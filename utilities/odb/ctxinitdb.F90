@@ -5,7 +5,7 @@ SUBROUTINE ctxinitdb(cdname, cdretr, kversion, knmxupd)
 USE yomdb
 USE context, only : ctx, NMAXCTX, NMAXCTX_ALLOC, &
  &  JPCASE_ROBHDR, JPCASE_MOBHDR, JPCASE_MOBODY, JPCASE_ROBODY, &
- &  JPCASE_SATHDR
+ &  JPCASE_SATHDR, JPCASE_ROBSU
 
 implicit none
 character(len=*), intent(in) :: cdname, cdretr
@@ -159,6 +159,13 @@ else if (cdretr == 'OBSTAT') then
     ctx(idctx,it)%view(4)%shared_index =3       ! ..., but use/share data from view#3
   enddo
 
+else if (cdretr == 'UPDATE_DESC' .and. kversion == 2) then
+!== Update modification times to @desc table upon CLOSEDB()-time
+  CALL next_context('UPDATE_DESC', version=2)
+  do it=1,inumt
+    ctx(idctx,it)%view(1)%name = 'update_desc_2'
+    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBSU
+  enddo
 endif
 
 !== Set the actual value of contexts to "NMAXCTX"

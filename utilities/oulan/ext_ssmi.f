@@ -84,16 +84,9 @@
       DL_MIN_LON          = PLONO
       DL_MAX_LON          = PLONE
 
-      DO J2=1,KNBMESS
-        DO J1=1,5
-          CL_DONNEES(J1,J2) = '                              '//
-     &      '                                                     '
-        ENDDO
-        DO J1=1,JP_DIM_STRUCT
-          Z_DONNEES(J1,J2) = RABSI
-          I_CQ_BDM(J1,J2)  = NABSI
-        ENDDO
-      ENDDO
+      CL_DONNEES          = ' '
+      Z_DONNEES           = RABSI
+      I_CQ_BDM            = NABSI
 
       KNBMECR = 0
       KPLEIN  = 0
@@ -182,8 +175,7 @@
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
 
-        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,IZERO,
-     &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
+        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,ZLAT,IOCH)
 
         IDAT = NINT( Z_DONNEES(11,JO) ) * 10000  +
      &         NINT( Z_DONNEES(12,JO) ) * 100    +
@@ -300,7 +292,7 @@
 !  temperatures de brillance
 
         DO JTB=1,JP_NBX_TB
-          IPTB = JOD + 20 + JTB
+          IPTB = 20 + JTB
           IF ( Z_DONNEES(IPTB,JO).NE.RABSI .AND.
      &         I_CQ_BDM(IPTB,JO).NE.2            ) THEN
             INBP = INBP + 1
@@ -319,7 +311,7 @@
         ENDDO
 
 !  preparation des wagons pour le contenu en eau precipitable,
-!                              l'intensit≈ du vent de surface,
+!                              l'intensite du vent de surface,
 !                              l'eau liquide nuageuse.
 
         IF ( INBP.GT.2 ) THEN

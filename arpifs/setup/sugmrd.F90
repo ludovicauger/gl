@@ -1,4 +1,4 @@
-SUBROUTINE SUGMRD(PSTRET,PSTRETE,PDGMRPC,PNEXPDH,KDGL,PMU &
+SUBROUTINE SUGMRD(LDNEWHDU,PSTRET,PSTRETE,PDGMRPC,PNEXPDH,KDGL,PMU &
                  &,KULOUT,PGMRA0,PGMRA1,PGMRA2)
 
 #ifdef DOC
@@ -26,11 +26,12 @@ SUBROUTINE SUGMRD(PSTRET,PSTRETE,PDGMRPC,PNEXPDH,KDGL,PMU &
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUGMRD(PSTRET,PSTRETE,PDGMRPC,PNEXPDH,KDGL,PMU
+!        *CALL* *SUGMRD(LDNEWHDU,PSTRET,PSTRETE,PDGMRPC,PNEXPDH,KDGL,PMU
 !                      ,KULOUT,PGMRA0,PGMRA1,PGMRA2)
 
 !        Explicit arguments :
 !        --------------------
+!         LDNEWHDU     - ideal (T) / approx (F) stretched diffusion (input)
 !         PSTRET:      - stretching coefficient c.                  (input)
 !         PSTRETE:     - value of polynomial**(1/r) at stretching   (input)
 !                        pole.
@@ -80,6 +81,9 @@ SUBROUTINE SUGMRD(PSTRET,PSTRETE,PDGMRPC,PNEXPDH,KDGL,PMU &
 IMPLICIT NONE
 
 
+!     DUMMY LOGICAL SCALARS
+LOGICAL :: LDNEWHDU
+
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KDGL
 INTEGER_M :: KULOUT
@@ -121,9 +125,15 @@ ZA2C=0.25_JPRB*PSTRETE**PNEXPDH
 ZA2U=-0.25_JPRB*(_ONE_/PSTRET)**PNEXPDH
 ZA2D=-_HALF_*PDGMRPC
 
-PGMRA0=ZA0C+ZA0U+ZA0D
-PGMRA1=ZA1C+ZA1U
-PGMRA2=ZA2C+ZA2U+ZA2D
+IF(LDNEWHDU) THEN
+  PGMRA0=_HALF_*(PSTRET + _ONE_/PSTRET)
+  PGMRA1=_HALF_*(PSTRET - _ONE_/PSTRET)
+  PGMRA2=_ZERO_
+ELSE
+  PGMRA0=ZA0C+ZA0U+ZA0D
+  PGMRA1=ZA1C+ZA1U
+  PGMRA2=ZA2C+ZA2U+ZA2D
+ENDIF
 
 WRITE (KULOUT,*)
 WRITE (KULOUT,'(A)') ' SUBROUTINE SUGMRD:'
@@ -138,10 +148,11 @@ WRITE (KULOUT,'(A,E20.14)') '  GMRA2=',PGMRA2
 !              ------------------------------------------------------
 
 
-WRITE (KULOUT,*)
-ZA=_HALF_*(PSTRET+_ONE_/PSTRET)
-ZB=_HALF_*(PSTRET-_ONE_/PSTRET)
-DO JGL=1,KDGL
+IF (.NOT.LDNEWHDU) THEN
+ WRITE (KULOUT,*)
+ ZA=_HALF_*(PSTRET+_ONE_/PSTRET)
+ ZB=_HALF_*(PSTRET-_ONE_/PSTRET)
+ DO JGL=1,KDGL
   ZMU=PMU(JGL)
   ZGM    =ZA+ZB*ZMU
   ZGMR   =ZGM**PNEXPDH
@@ -155,8 +166,9 @@ DO JGL=1,KDGL
    &'; (a2 mu**2 + a1 mu + a0)**(1/',PNEXPDH,')=',ZGMAP,&
    &'; GM=',ZGM,&
    &'; RATIO**',PNEXPDH,' =',ZGMRAP/ZGMR
-ENDDO
-WRITE (KULOUT,*)
+ ENDDO
+ WRITE (KULOUT,*)
+ENDIF
 
 !     ------------------------------------------------------------------
 

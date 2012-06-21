@@ -23,7 +23,7 @@ USE BATODB_MODULE, ONLY : INBOBS, INBPOOL, IADRO, CLSID, ZOBIN, ISORT,  &
  &     NABSO, RABSO, RABSI, RADIANS, NCISTD, NCIOTP, NCIDAT, NCIETM,  &
  &     NCILAT, NCILON, NCIOCH, NCIALT, NCIRFL, NULOUT, ZDATALOC, ITNBOPO
 USE YOMCOCTP, ONLY : NGTHR1, NGTHR2, NGTHRB, NSATOB, NSATEM, NSYNOP, &
- &     NPILOT, NTEMP, NDRIBU, NSTB87
+ &     NPILOT, NTEMP, NDRIBU, NSTB87, NSCATT
 USE YOMVNMB, ONLY : NVNUMB
 USE YOMCMA, ONLY : NO1DVLV, NRESUPD
 USE YOMDB
@@ -85,7 +85,7 @@ implicit none
     ROBHDR(j,MDBINS) = NABSO
     ROBHDR(j,MDBREV2)= NABSO
     if ( icodmes == NGTHRB ) ROBHDR(j,MDBSSIA) = ZDATALOC(jobs,11) ! pk9int:sensor@hdr
-    if ((iotp == NSATOB).or.(iotp == NSATEM)) then
+    if ((iotp == NSATOB).or.(iotp == NSATEM).or.(iotp == NSCATT)) then
        read(CLSID(jobs),'(i8)')  isat
        ROBHDR(j,MDB_IDENT_AT_HDR)=isat
     endif
@@ -104,6 +104,12 @@ implicit none
     if (iotp == NPILOT) then 
       ROBHDR(j,MDBHOANP)=RABSO
       ROBHDR(j,MDBHOBAP)=RABSO
+    endif
+    if ((icodmes == NGTHRB).and.(CLSID(jobs)(6:8) == '784')) then  ! airs
+      ROBHDR(j,MDBREV2)=ZDATALOC(jobs,19)            ! couche nuageuse  xx provisoire xx
+      ROBHDR(j,MDB_SUBTYPE_AT_HDR)=ZDATALOC(jobs,20) ! numero orbite  xx provisoire xx
+      ROBHDR(j,MDBBOX)=ZDATALOC(jobs,21)             ! numero paquet  xx provisoire xx
+      ROBHDR(j,MDBINS)=ZDATALOC(jobs,22)             ! instrument   xx provisoire xx
     endif
 
 ! - I.2 - saisie des valeurs complexes de la loco
@@ -141,10 +147,11 @@ implicit none
     istd    = KBITEC(istd,itypcol,5)
     ROBHDR(j,MDBSTD) = istd     ! pk9int:sitedep@hdr
 
-! - I.2.4 - init odb MLNK_HDR2SAT(2)    + scatt , ssmi
-!---------------------------------------------------------
+! - I.2.4 - init odb MLNK_HDR2SAT(2)  
+!-----------------------------------------
     if ( (icodmes == NGTHR1).or.(icodmes == NGTHR2).or. & ! tovs/atovs ngthr1,ngthr2
      &   (icodmes == NGTHRB).or.                        & ! atovs bruts ngthrb
+     &   (iotp == NSCATT).or.                           & ! scatt
      &   (iotp == NSATOB) )  then                         ! satob
        inbosat = inbosat + 1
        ROBHDR(j,MLNK_HDR2SAT(2)) = 1  
@@ -173,7 +180,7 @@ implicit none
       read(CLSID(jobs),'(i8)') isat
       SATHDR(iobsat,MLNK_SAT2RTOVS(2)) = 1
       SATHDR(iobsat,MDB_SATID_AT_SAT) = isat
-    elseif (icodmes == NGTHRB)   then                       ! atovs bruts ngthrb
+    elseif (icodmes == NGTHRB)   then                       ! ngthrb
       iobsat = iobsat + 1
       read(CLSID(jobs),'(i8)') isat
       SATHDR(iobsat,MLNK_SAT2ATOVS(2)) = 1
@@ -182,6 +189,11 @@ implicit none
       iobsat = iobsat + 1
       read(CLSID(jobs),'(i8)') isat
       SATHDR(iobsat,MLNK_SAT2SATOB(2)) = 1
+      SATHDR(iobsat,MDB_SATID_AT_SAT) = isat
+    elseif (iotp == NSCATT ) then                           ! scatt
+      iobsat = iobsat + 1
+      read(CLSID(jobs),'(i8)') isat
+      SATHDR(iobsat,MLNK_SAT2SCATT(2)) = 1
       SATHDR(iobsat,MDB_SATID_AT_SAT) = isat
     endif
   enddo
@@ -214,15 +226,16 @@ implicit none
       josat = josat + 1
       SATHDR(josat,MDBSBCMM) = NABSO
       SATHDR(josat,MDBSBIUP) = NABSO
-      SATHDR(josat,MDBSBDPT) = NABSO
       if (icodmes == NSTB87) then
-        SATHDR(josat,MDBSBQI1) = ZDATALOC(jobs,22)
-        SATHDR(josat,MDBSBQI2) = ZDATALOC(jobs,23)
-        SATHDR(josat,MDBSBQI3) = ZDATALOC(jobs,24)
+        SATHDR(josat,MDBSBQI1) = ZDATALOC(jobs,11)   ! mdbsbqi1 - qi[1]@satob
+        SATHDR(josat,MDBSBQI2) = ZDATALOC(jobs,12)   ! mdbsbqi2 - qi[2]@satob
+        SATHDR(josat,MDBSBQI3) = ZDATALOC(jobs,13)   ! mdbsbqi3 - qi[3]@satob
+        SATHDR(josat,MDBSBDPT) = ZDATALOC(jobs,14)   ! mdbsbdpt - dataproc@satob
       else
         SATHDR(josat,MDBSBQI1) = RABSO
         SATHDR(josat,MDBSBQI2) = RABSO
         SATHDR(josat,MDBSBQI3) = RABSO
+        SATHDR(josat,MDBSBDPT) = NABSO
       endif
     enddo boucle_obs_satob
     call putatdb('@SATHDR',-1,info,3) 
@@ -327,13 +340,13 @@ implicit none
       if ( icodmes /= NGTHRB ) cycle boucle_obs_ngthrb
       josat = josat + 1
       SATHDR(josat,MLNK_ATOVS2ATOVS_PRED(2)) = 1
-      SATHDR(josat,MDBSTHA) = ZDATALOC(jobs,14)   ! pk9real:station_height@atovs
-      SATHDR(josat,MDBSAZA) = ZDATALOC(jobs,15)   ! pk9real:zenith@atovs
-      SATHDR(josat,MDBFOVA) = ZDATALOC(jobs,13)   ! pk9int:fov@atovs
-      SATHDR(josat,MDBSABA) = ZDATALOC(jobs,16)   ! pk9real:bearing_azimuth@atovs
-      SATHDR(josat,MDBSOZA) = ZDATALOC(jobs,17)   ! pk9real:solar_zenith@atovs
-      SATHDR(josat,MDBSOBA) = ZDATALOC(jobs,18)   ! pk9real:solar_azimuth@atovs
-      SATHDR(josat,MDBSCLA) = ZDATALOC(jobs,12)   ! pk9int:scanline@atovs
+      SATHDR(josat,MDBSTHA) = ZDATALOC(jobs,14)   ! mdbstha - station_height@atovs
+      SATHDR(josat,MDBSAZA) = ZDATALOC(jobs,15)   ! mdbsaza - zenith@atovs
+      SATHDR(josat,MDBFOVA) = ZDATALOC(jobs,13)   ! mdbfova - fov@atovs
+      SATHDR(josat,MDBSABA) = ZDATALOC(jobs,16)   ! mdbsaba - bearing_azimuth@atovs
+      SATHDR(josat,MDBSOZA) = ZDATALOC(jobs,17)   ! mdbsoza - solar_zenith@atovs
+      SATHDR(josat,MDBSOBA) = ZDATALOC(jobs,18)   ! mdbsoba - solar_azimuth@atovs
+      SATHDR(josat,MDBSCLA) = ZDATALOC(jobs,12)   ! mdbscla - scanline@atovs
     enddo boucle_obs_ngthrb
     call putatdb('@SATHDR',-1,info,3) 
     info(1) = KTNBDATA(kpool,NSATEM,5)  
@@ -344,6 +357,32 @@ implicit none
       & ') info : ', info(1:3)
     SATPRED(:,:) = RABSO
     call putatdb('@SATPRED',-1,info,3)
+  endif
+
+! - III.3.4 - SCATT
+!.........................................................
+  if ( KTNBDATA(kpool,NSCATT,1) /= 0) then 
+    info(1) = KTNBDATA(kpool,NSCATT,1)
+    info(2) = kpool
+    info(3) = NSCATT
+    call getatdb('@SATHDR',-1,info,3)  ! allocate SATHDR
+    write(NULOUT,*) 'SATHDR-scatt : SATHDR(',ubound(SATHDR,1)-1,',',ubound(SATHDR,2),  &
+      & ') info : ', info(1:3)
+    josat=0
+    SATHDR(:,:) = 0
+    boucle_obs_scatt : do j=1,ITNBOPO(kpool)
+      jobs=int(sum(ITNBOPO(0:kpool-1)))+j
+      ioad = IADRO(jobs)
+      icodmes = mod( int(ZOBIN(ioad+NCIOCH)) , 1000 )
+      iotp    = int(ZOBIN(ioad+NCIOTP))
+      if ( iotp /= NSCATT ) cycle boucle_obs_scatt
+      josat = josat + 1
+      SATHDR(josat,MLNK_SCATT2SCATT_BODY(2)) = ZDATALOC(jobs,1)
+      SATHDR(josat,MDBSCSAT) = ZDATALOC(jobs,11)  ! mdbscsat - track@scatt
+      SATHDR(josat,MDBSCCNO) = ZDATALOC(jobs,12)  ! mdbsccno - cellno@scatt
+      SATHDR(josat,MDBSCPFL) = ZDATALOC(jobs,13)  ! mdbscpfl - prodflag@scatt
+    enddo boucle_obs_scatt
+    call putatdb('@SATHDR',-1,info,3)
   endif
 
 RETURN
@@ -362,7 +401,7 @@ SUBROUTINE batodb_ecrbody(kpool,KTNBDATA)
 #include "tsmbkind.h"
 USE BATODB_MODULE
 USE YOMCOCTP, ONLY : NSYNOP, NTEMP, NPILOT, NSATEM, NWPPCD, NEWPPCD, &
-  &   NGTHR1, NGTHR2
+  &   NGTHR1, NGTHR2, NSCATT
 USE YOMVNMB, ONLY : NVNUMB
 USE YOMCST, ONLY : RD, RG
 USE PARDIMO, ONLY : JPNOTP
@@ -371,11 +410,11 @@ implicit none
 #include "batodb_fonction.h"
 
   INTEGER_M, intent(IN) :: kpool, KTNBDATA(INBPOOL,JPNOTP,6)
-  INTEGER_M :: jobs, iwagon, jw, iwag0, icodmes, irdfl, ivcv, ivpa
+  INTEGER_M :: jobs, iwagon, jw, icodmes, irdfl, ivcv, ivpa
   INTEGER_M :: ibnsv, ibnst, ibnvx, ibtro, ibsur, ibpar, iidnv
-  INTEGER_M :: iflg, idsta, iotp, itypins, inlv, ioadw, iflgz
-  INTEGER_M :: iflgp, iniv, iovnm, j, jj, ingth, jtyp
-  INTEGER_M :: ilndiap(JPMXVNM), ilndiapw, ilnloc, ilnlocw
+  INTEGER_M :: iflg, idsta, iotp, iprod, inlv, ioadw, iflgz
+  INTEGER_M :: iflgp, iniv, iovnm, j, jj, ingth, jtyp, ioff
+  INTEGER_M :: ilndiap(JPMXVNM), ilndiapw, itlnloc(10), ilnlocw
   INTEGER_M :: info(3)
   REAL_B :: RAD2DEG, zalt, zpres, zzdt, zzdz, zu, zv, zdir
   RAD2DEG(zdir) = 57.295779513082323_JPRB * zdir
@@ -399,12 +438,11 @@ implicit none
     jobs=int(sum(ITNBOPO(0:kpool-1)))+j
     iotp  = int(ZOBIN(IADRO(jobs)+NCIOTP))
     icodmes = mod( int(ZOBIN(IADRO(jobs)+NCIOCH)) , 1000 )
-    itypins = mod( int(ZOBIN(IADRO(jobs)+NCIOCH))/1000 , 100 )
+    iprod = mod( int(ZOBIN(IADRO(jobs)+NCIOCH))/1000 , 1000 )
     inlv  = int(ZOBIN(IADRO(jobs)+NCINLV))
-    iwag0 = int(ZDATALOC(jobs,9))+1
 
-    call batodb_saisielndiap(jobs,iotp,icodmes,itypins,ilndiap)
-    call batodb_saisielnloc(iotp,icodmes,CLSID(jobs),ilnloc)
+    call batodb_saisielndiap(jobs,iotp,icodmes,ilndiap)
+    call batodb_saisielnloc(iotp,icodmes,CLSID(jobs),iprod,itlnloc)
 
 !  - I.1 -  Saisie des parametres "simples" des wagons et
 !           de la partie dependante du type de l'obs.
@@ -419,14 +457,18 @@ implicit none
       ROBODY(iwagon,MDBVCO) = _ONE_                 ! pk5int:vertco_type@body 
       ROBODY(iwagon,MDBDEV1) = _ZERO_               ! DATUM_EVENT1_t:event1@body
       ROBODY(iwagon,MDBDBLE) = _ZERO_               ! DATUM_BLACKLIST_t:blacklist@body
-      ROBODY(iwagon,MDBESQN) = iwag0                ! pk5int:entryno@body
-      if ( ZOBIN(ioadw+NCIPPP) == RABSI ) then
+      ROBODY(iwagon,MDBESQN) = iwagon               ! pk5int:entryno@body
+      if ((ZOBIN(ioadw+NCIPPP) == RABSI).or.(iotp == NSCATT)) then
         ROBODY(iwagon,MDBPPP) = RABSO               ! pk9real:press@body
         ROBODY(iwagon,MDBPRL) = RABSO          
 	ZDATAWAG(iwagon,4) = NABSO
       else
-        ROBODY(iwagon,MDBPRL) = abs( ZOBIN(ioadw+NCIPPP) )  ! pk9real:press_rl@body
-        ROBODY(iwagon,MDBPPP) = ROBODY(iwagon,MDBPRL)       ! pk9real:press@body
+	ROBODY(iwagon,MDBPPP) = abs( ZOBIN(ioadw+NCIPPP) )  ! pk9real:press_rl@body
+	if (CLSID(jobs)(6:8) /= '784') then
+	  ROBODY(iwagon,MDBPRL) = ROBODY(iwagon,MDBPPP)       ! pk9real:press@body
+        else
+	  ROBODY(iwagon,MDBPRL) = abs( ZOBIN(ioadw+NCIPRL) )
+        endif
 	ZDATAWAG(iwagon,4) = _ONE_     ! canari standard
       endif
 ! partie dependante de l'obs
@@ -454,15 +496,24 @@ implicit none
 
 ! - I.2.1 - codes qualite base de donnees (NCMRDFL)
 !---------------------------------------------------------
-      irdfl = 0
-      ivcv  = 0
-      ivpa  = 0
-      if ( int(ZOBIN(ioadw+NCIFLG)) /= NABSI ) then
-        if (KBITLU(int(ZOBIN(ioadw+NCIFLG)),1,2) == 2) ivcv=3 ! cq coor. verticale
-        if (KBITLU(int(ZOBIN(ioadw+NCIFLG)),3,2) == 2) ivpa=3 ! cq parametre mesure
+      if (iotp /= NSCATT) then
+	if (CLSID(jobs)(6:8) /= '784') then
+          irdfl = 0
+          ivcv  = 0
+          ivpa  = 0
+          if ( int(ZOBIN(ioadw+NCIFLG)) /= NABSI ) then
+            if (KBITLU(int(ZOBIN(ioadw+NCIFLG)),1,2) == 2) ivcv=3 ! cq coor. verticale
+            if (KBITLU(int(ZOBIN(ioadw+NCIFLG)),3,2) == 2) ivpa=3 ! cq parametre mesure
+          endif
+          irdfl = KBITEC(irdfl,ivcv,4)      ! cq coor. verticale  bits 4 et 5
+          irdfl = KBITEC(irdfl,ivpa,19)     ! cq para. mesure  bits 4 et 5 -> 19 et 20
+	else  ! airs
+	  ivpa  = 0
+	  irdfl = 0
+	  if ( KBITLU(int(ZOBIN(ioadw+NCIFLG)),1,9) /= 2 ) ivpa=3    ! 1 pb quelque part
+	  irdfl = KBITEC(irdfl,ivpa,19)     ! cq para. mesure  bits 4 et 5 -> 19 et 20
+        endif
       endif
-      irdfl = KBITEC(irdfl,ivcv,4)      ! cq coor. verticale  bits 4 et 5
-      irdfl = KBITEC(irdfl,ivpa,19)     ! cq para. mesure  bits 4 et 5 -> 19 et 20
       ROBODY(iwagon,MDBRDFL) = irdfl    ! DATUM_RDBFLAG_t:rdbflag@body
 
 ! - I.2.3 - conversion altitude en pression si necessaire
@@ -505,7 +556,7 @@ implicit none
       idsta = KBITEC(idsta,IPPASSIF(iovnm),2)
       ilnlocw=0; ilndiapw=ilndiap(iovnm)
       if(ilndiap(iovnm) > 0) call batodb_saisielndiapw(ilndiap(iovnm),iwagon,ilndiapw)
-      if(ilnloc /= 0) call batodb_saisielnlocw(ilnloc,iovnm,jobs,iwagon,ilnlocw)
+      if(sum(itlnloc(:)) /= 0) call batodb_saisielnlocw(itlnloc,iovnm,jobs,iwagon,ilnlocw)
       if ( (ilndiapw < 0).or.(ilnlocw == -1)) then  ! noir-listage
         iflg  = KBITEC(iflg,1,20)
         idsta = KBITEC(idsta,1,4)
@@ -521,106 +572,80 @@ implicit none
 
 ! - 4.1 - Saisie d'un vent (conversion de DD et FF en u et v)
 !---------------------------------------------------------------
-      if ( (iovnm == NVNUMB(1)).or.(iovnm == NVNUMB(56)).or. &
-       &   (iovnm == NVNUMB(62)) ) then
+      if ( (iovnm == NVNUMB(1)).or.(iovnm == NVNUMB(56)) ) then
         iwagon = iwagon + 1    ! dedoublement du wagon
-	iwag0 = iwag0 + 1
-        ROBODY(iwagon,MDBVCO:MDBTORB)  = ROBODY(iwagon-1,MDBVCO:MDBTORB)
-        ROBODY(iwagon,MDBESQN) = iwag0
+        ROBODY(iwagon,MDBVCO:MDBTELID)  = ROBODY(iwagon-1,MDBVCO:MDBTELID)
+        ROBODY(iwagon,MDBESQN) = iwagon
         ROBODY(iwagon-1,MDBVAR) = - ZOBIN(ioadw+NCIPRL) *  &   ! real8:obsvalue@body
          &        sin(ZOBIN(ioadw+NCIVAR)*RADIANS)
         ROBODY(iwagon,MDBVAR) = -ZOBIN(ioadw+NCIPRL) * &
          &        cos(ZOBIN(ioadw+NCIVAR)*RADIANS)
         ROBODY(iwagon-1,MDB_AUX1_AT_BODY) = ZOBIN(ioadw+NCIPRL)  ! ff
         ROBODY(iwagon,MDB_AUX1_AT_BODY)   = ZOBIN(ioadw+NCIVAR)  ! dd
-        if ( iovnm == NVNUMB(62) ) then                             ! scatt
-          ROBODY(iwagon,MDBVNM) = NVNUMB(61)                        ! 62 -> 61
-        else                                                        ! u , z
-          ROBODY(iwagon,MDBVNM) = int(ZOBIN(ioadw+NCIVNM))+1        ! 1 -> 2, 56 -> 57
-        endif
+        ROBODY(iwagon,MDBVNM) = int(ZOBIN(ioadw+NCIVNM))+1        ! 1 -> 2, 56 -> 57
         if ( int(ZOBIN(ioadw+NCIFLG)) /= NABSI ) then        ! adaptation NCMRBVC
           iflgp = 0; iflgz = 0
           iflgp = KBITLU(int(ZOBIN(ioadw+NCIFLG)),12,1)  ! Pascals
           iflgz = KBITLU(int(ZOBIN(ioadw+NCIFLG)),13,1)  ! Metres
           if (iflgp == 1) then
-            ZDATAWAG(iwagon:iwagon+1,4) = 1
+            ZDATAWAG(iwagon-1:iwagon,4) = 1
           else if (iflgz == 1) then
-            ZDATAWAG(iwagon:iwagon+1,4) = 2
+            ZDATAWAG(iwagon-1:iwagon,4) = 2
           endif
         endif
-
 
 ! - 4.2 - Saisie des composantes u et v des PROFILER
 !----------------------------------------------------
       else if ( iovnm == NVNUMB(2) ) then
-         iwagon = iwagon + 1    ! dedoublement du wagon
-	 iwag0 = iwag0 + 1
-         ROBODY(iwagon-1,MDBVNM) = NVNUMB(1)    ! wagon 1
-         ROBODY(iwagon-1,MDBVAR) = ZOBIN(ioadw+NCIVAR)
-         ROBODY(iwagon,MDBVNM) = NVNUMB(2)      ! wagon 2
-         ROBODY(iwagon,MDBVCO)  = ROBODY(iwagon-1,MDBVCO)
-         ROBODY(iwagon,MDBRDFL) = ROBODY(iwagon-1,MDBRDFL)
-         ROBODY(iwagon,MDBFLG)  = ROBODY(iwagon-1,MDBFLG)
-         ROBODY(iwagon,MDBDSTA) = ROBODY(iwagon-1,MDBDSTA)
-         ROBODY(iwagon,MDBDEV1) = ROBODY(iwagon-1,MDBDEV1)
-         ROBODY(iwagon,MDBDBLE) = ROBODY(iwagon-1,MDBDBLE)
-         ROBODY(iwagon,MDBESQN) = iwag0  
-         ROBODY(iwagon,MDBPPP)  = ROBODY(iwagon-1,MDBPPP)
-         ROBODY(iwagon,MDBPRL)  = ROBODY(iwagon-1,MDBPRL)
-         ROBODY(iwagon,MDBVAR)  = ZOBIN(ioadw+NCIPRL)
-	 zu = ROBODY(iwagon-1,MDBVAR)
-	 zv = ROBODY(iwagon,MDBVAR)
-	 ROBODY(iwagon-1,MDB_AUX1_AT_BODY) = SQRT(zu*zu + zv*zv)
-	 if (zu==0 .and. zv == 0) then
-	   zdir=0
-         else
-	   zdir = ATAN2(zu,zv)
-         endif
-	 zdir = RAD2DEG(zdir)
-	 if (zv > 0) zdir=zdir+180
-	 if (zdir < 0) zdir=zdir+360
-	 ROBODY(iwagon,MDB_AUX1_AT_BODY) = zdir
-         ROBODY(iwagon,MDBTELID) = ROBODY(iwagon-1,MDBTELID)  ! LEVEL_t:level@body   MDBTELID=MDBPILID
-         ZDATAWAG(iwagon,4) = ZDATAWAG(iwagon-1,4)
+        iwagon = iwagon + 1    ! dedoublement du wagon
+        ROBODY(iwagon-1,MDBVNM) = NVNUMB(1)    ! wagon 1
+        ROBODY(iwagon-1,MDBVAR) = ZOBIN(ioadw+NCIVAR)
+        ROBODY(iwagon,MDBVNM) = NVNUMB(2)      ! wagon 2
+        ROBODY(iwagon,MDBVCO)  = ROBODY(iwagon-1,MDBVCO)
+        ROBODY(iwagon,MDBRDFL) = ROBODY(iwagon-1,MDBRDFL)
+        ROBODY(iwagon,MDBFLG)  = ROBODY(iwagon-1,MDBFLG)
+        ROBODY(iwagon,MDBDSTA) = ROBODY(iwagon-1,MDBDSTA)
+        ROBODY(iwagon,MDBDEV1) = ROBODY(iwagon-1,MDBDEV1)
+        ROBODY(iwagon,MDBDBLE) = ROBODY(iwagon-1,MDBDBLE)
+        ROBODY(iwagon,MDBESQN) = iwagon 
+        ROBODY(iwagon,MDBPPP)  = ROBODY(iwagon-1,MDBPPP)
+        ROBODY(iwagon,MDBPRL)  = ROBODY(iwagon-1,MDBPRL)
+        ROBODY(iwagon,MDBVAR)  = ZOBIN(ioadw+NCIPRL)
+        zu = ROBODY(iwagon-1,MDBVAR)
+        zv = ROBODY(iwagon,MDBVAR)
+	ROBODY(iwagon-1,MDB_AUX1_AT_BODY) = SQRT(zu*zu + zv*zv)
+	if (zu==0 .and. zv == 0) then
+	  zdir=0
+        else
+	  zdir = ATAN2(zu,zv)
+        endif
+	zdir = RAD2DEG(zdir)
+	if (zv > 0) zdir=zdir+180
+	if (zdir < 0) zdir=zdir+360
+	ROBODY(iwagon,MDB_AUX1_AT_BODY) = zdir
+        ROBODY(iwagon,MDBTELID) = ROBODY(iwagon-1,MDBTELID)  ! LEVEL_t:level@body   MDBTELID=MDBPILID
+        ZDATAWAG(iwagon,4) = ZDATAWAG(iwagon-1,4)
 
-! - 4.3 - Saisie d'un geopotentiel
+! - 4.3 - Saisie d'une humidite (passage de pourcents a l'intervalle 0,1)
 !----------------------------------------------------
-      else if ( iovnm == NVNUMB(3) ) then
-        ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR)
-
-! - 4.4 - Saisie d'une humidite (passage de pourcents a l'intervalle 0,1)
-!----------------------------------------------------
-      else if ((iovnm == NVNUMB(5)).or.(iovnm == NVNUMB(7)).or. &
+      else if ((iovnm == NVNUMB(5)).or.(iovnm == NVNUMB(7)).or. & 
        &  (iovnm == NVNUMB(58)) ) then
          ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR) * 0.01_JPRB
 
-! - 4.5 - Saisie d'une humidite specifique
+! - 4.4 - Saisie d'une humidite specifique
 !----------------------------------------------------
       else if ( iovnm == NVNUMB(63) ) then
         ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR)
 	ZDATAWAG(iwagon,3) = ZOBIN(ioadw+NCIPRL)
 
-! - 4.6 - Saisie de temperature
-!----------------------------------------------------
-      else if ((iovnm == NVNUMB(8)).or.(iovnm == NVNUMB(9)).or. &
-       &  (iovnm == NVNUMB(10)).or.(iovnm == NVNUMB(11)).or.    &
-       &  (iovnm == NVNUMB(12)) ) then
-        ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR)
-
-! - 4.7 - Saisie de temperature de brillance
+! - 4.5 - Saisie de temperature de brillance
 !----------------------------------------------------
       else if ( iovnm == NVNUMB(50) ) then
         ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR)
         ROBODY(iwagon,MDBVCO) = 3_JPRB
         ZDATAWAG(iwagon,4) = 3
 
-! - 4.8 - Saisie d'epaisseur de couche (pour les SATEM)
-!----------------------------------------------------
-      else if ( iovnm == NVNUMB(4) ) then
-        ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR)
-        ROBODY(iwagon,MDBPRL) = ZOBIN(ioadw+NCIPRL)
-
-! - 4.9 - Saisie de temperature virtuelle (conversion en epaisseur)
+! - 4.6 - Saisie de temperature virtuelle (conversion en epaisseur)
 !----------------------------------------------------
       else if ( iovnm == NVNUMB(67) ) then
         ROBODY(iwagon,MDBVNM) = NVNUMB(4)
@@ -628,58 +653,76 @@ implicit none
         ROBODY(iwagon,MDBVAR) = RCOEF * ZOBIN(ioadw+NCIVAR) * &
          &    log10(ROBODY(iwagon,MDBPRL)/ROBODY(iwagon,MDBPPP)) * RG
 
-! - 4.10 - Saisie des precipitations (passage de mm en kg/m2/s)
+! - 4.7 - Saisie des precipitations (passage de mm en kg/m2/s)
 !  (duree stockee dans NCMPRL)
 !----------------------------------------------------
       else if ( iovnm == NVNUMB(34) ) then
         ROBODY(iwagon,MDBPRL) = ZOBIN(ioadw+NCIPRL)
         ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR) / ROBODY(iwagon,MDBPRL)
 
-! - 4.11 - Saisie de la neige (passage de  m en kg.m-2 avec d = 100 kg.m-3)
+! - 4.8 - Saisie de la neige (passage de  m en kg.m-2 avec d = 100 kg.m-3)
 !----------------------------------------------------
       else if ( iovnm == NVNUMB(46) ) then
         if ( ZOBIN(ioadw+NCIPRL) /= RABSI )  &
          &  ROBODY(iwagon,MDBPRL) = ZOBIN(ioadw+NCIPRL)
         ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR) * 100._JPRB
 
-! - 4.12 - Saisie des contenus en eau precipitable
+! - 4.8 - Saisie des vents scatt
 !----------------------------------------------------
-      else if ( iovnm == NVNUMB(6) ) then
+      else if ( (iovnm == NVNUMB(62)).or.(iovnm == NVNUMB(61)) ) then  
+        ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR)
+	ZDATAWAG(iwagon,3) = ZOBIN(ioadw+NCIPPP) ! MDBSCIRF - invresid[1]@scatt_body 
+	ZDATAWAG(iwagon,5) = ZOBIN(ioadw+NCIPRL) ! MDBSCDIS - dirskill@scatt_body 
+
+! - 4.9 - Saisie VAR + PRL        
+!----------------------------------------------------
+      else if ( iovnm == NVNUMB(4) ) then  ! epaisseur de couche (pour les SATEM)
+        ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR)
+        ROBODY(iwagon,MDBPRL) = ZOBIN(ioadw+NCIPRL)
+      else if ( iovnm == NVNUMB(6) ) then  ! contenus en eau precipitable
         ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR)
         ROBODY(iwagon,MDBPRL) = ZOBIN(ioadw+NCIPRL)
 
-! - 4.13 - Saisie des nebulosites
+! - 4.10 - Saisie VAR 
 !----------------------------------------------------
-      else if ( iovnm == NVNUMB(45) ) then
+      else if ( iovnm == NVNUMB(3) ) then    ! geopotentiel
+        ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR)
+      else if ((iovnm == NVNUMB(8)).or.(iovnm == NVNUMB(9)).or. &  ! temperature
+       &  (iovnm == NVNUMB(10)).or.(iovnm == NVNUMB(11)).or.    &
+       &  (iovnm == NVNUMB(12)) ) then
+        ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR)
+      else if ( iovnm == NVNUMB(45) ) then  ! nebulosites
+        ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR)
+      else if ( iovnm == NVNUMB(68) ) then  ! ozone
         ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR)
 
-! - 4.14 - Saisie de l'ozone
-!----------------------------------------------------
-      else if ( iovnm == NVNUMB(68) ) then
-        ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR)
-
-! - 4.15 - Autre parametre
+! - 4.11 - Autre parametre
 !----------------------------------------------------
       else
         ROBODY(iwagon,MDBVAR) = ZOBIN(ioadw+NCIVAR)
         ROBODY(iwagon,MDBPRL) = ZOBIN(ioadw+NCIPRL)
         write (NULOUT,401) int(ZOBIN(IADRO(jobs)+NCIOTP)),jobs,iovnm
       endif
-
-      iwag0 = iwag0 + 1
     enddo boucle_wagon_body
-
-    do jw = 1,INBWAG
-      ROBODY(jw,MDBRBVC) = ZDATAWAG(jw,4)    ! pk9int:mf_vertco_type@update
-    enddo 
 
   enddo boucle_obs_body
 
+  do jw = 1,INBWAG ! table update
+    ROBODY(jw,MDBOMN) = RABSO
+    ROBODY(jw,MDBOMF) = RABSO
+    ROBODY(jw,MDBFGC1) = RABSO
+    ROBODY(jw,MDBFGC2) = RABSO
+    ROBODY(jw,MDBRBVC) = ZDATAWAG(jw,4)    ! pk9int:mf_vertco_type@update
+  enddo
+
   ZDATAWAG(1:INBWAG,1) = ROBODY(1:INBWAG,MDBVNM)
+! pour paob, satob, temp, pilot - initialisation MDBOER
   ZDATAWAG(1:INBWAG,2) = ROBODY(1:INBWAG,MDBPPP)
 
   call putatdb('@BODY',-1,info,2)  
 
+! table  RTOVS_BODY
+!--------------------
   do jtyp=3,4  ! 3=ngthr1  4=ngthr2
   if ( KTNBDATA(kpool,NSATEM,jtyp) /= 0) then  
     if (jtyp == 3) ingth=NGTHR1
@@ -701,6 +744,37 @@ implicit none
   endif
   enddo
 
+! tables SCATT_BODY
+!------------------------
+  inlv=0
+  do j=1,ITNBOPO(kpool)
+    jobs = int(sum(ITNBOPO(0:kpool-1)))+j
+    iotp = int(ZDATALOC(jobs,3))
+    if (iotp == NSCATT) inlv = inlv + int(ZDATALOC(jobs,1))
+  enddo
+  info(1) = inlv
+  info(2) = kpool
+  info(3) = NSCATT
+  call getatdb('@SATBODY',-1,info,3)  ! allocate SATBODY
+  write(NULOUT,*) 'SATBODY-scatt : SATBODY(',ubound(SATBODY,1)-1,',',ubound(SATBODY,2),  &
+    & ') info : ', info(1:3)
+  iwagon=0
+  ioff=0
+  boucle_body_scatt : do j=1,ITNBOPO(kpool)
+    jobs=int(sum(ITNBOPO(0:kpool-1)))+j
+    iotp = int(ZDATALOC(jobs,3))
+    if (iotp == NSCATT) then
+      inlv=int(ZDATALOC(jobs,1))
+      do jw=1,inlv
+        iwagon=iwagon+1
+        SATBODY(iwagon,MDBSCIRF) = ZDATAWAG(ioff+jw,3)  ! invresid[1]@scatt_body
+        SATBODY(iwagon,MDBSCDIS) = ZDATAWAG(ioff+jw,5)  ! dirskill@scatt_body
+      enddo
+    endif
+    ioff = ioff + int(ZDATALOC(jobs,1))
+  enddo boucle_body_scatt
+  call putatdb('@SATBODY',-1,info,3)
+
 !---------- Formats d'impressions -----------------------------
  401 format(' Type d''obs. : ',I2,'   obs. numero ',I5, &
       &        '   code parametre : ',I3)
@@ -720,7 +794,7 @@ SUBROUTINE batodb_ecrerrstat(kpool)
 
 #include "tsmbkind.h"
 USE BATODB_MODULE, ONLY : JPNVS, INBOBS, INBWAG, ITNBOPO, REF_STAT, &
- &   ECTERO, PRPAOB, RABSO, NULOUT, JPMXVNM, ZDATALOC, ZDATAWAG
+ &   ECTERO, PRPAOB, RABSO, NULOUT, JPMXVNM, ZDATALOC, ZDATAWAG, CLSID
 USE YOMCOCTP, ONLY : NSYNOP, NAIREP, NSATOB,  NTEMP, NPILOT, NSATEM, &
  &   NATSHS, NSHRED, NABSCD, NSHSCD, NGTHR1, NGTHR2, NPAOB
 USE YOMVNMB, ONLY : NVNUMB
@@ -731,7 +805,7 @@ implicit none
 
   INTEGER_M, INTENT(IN)  :: kpool
   INTEGER_M :: jobs, iwagon, jwn, j, jj, iotp, ioch, icodmes, ipar
-  INTEGER_M :: iovnm, inivo, istp 
+  INTEGER_M :: iovnm, inivo, istp, inumsat 
   INTEGER_M :: info(2), invvnm(JPMXVNM)
   REAL_B :: zpress
   REAL_B :: zouave(JPNVS-1),zlogp(JPNVS)
@@ -801,11 +875,12 @@ implicit none
     endif
     istp=1
     if (iotp == NSATOB) then
-      select case (KBITLU(ioch,11,7)) ! code instrument
-        case (62); istp = 1    ! meteosat
-        case (60); istp = 2    ! goes 
-        case (68); istp = 3    ! gms
-        case (63); istp = 4    ! sat indien
+      read(CLSID(jobs),'(i8)') inumsat
+      select case (inumsat/100) ! code instrument
+        case (0); istp = 1    ! meteosat
+        case (2); istp = 2    ! goes 
+        case (1); istp = 3    ! gms
+        case (4); istp = 4    ! sat indien
         case default; istp = 5 ! autres
       end select
     else if (iotp == NSYNOP) then
@@ -967,8 +1042,8 @@ implicit none
   write(NULOUT,*) 'TIMESLOT_INDEX : MOBHDR(',ubound(MOBHDR,1)-1,',',ubound(MOBHDR,2),  &
       & ') info : ', info(1:2)
   do j=1,INBSLOT
-    MOBHDR(j,MDB_TIMESLOT_AT_TIMESLOT_INDEX) = itnbosl(j)
-    MOBHDR(j,MLNK_TIMESLOT_INDEX2INDEX(2)) = j
+    MOBHDR(j,MDB_TIMESLOT_AT_TIMESLOT_INDEX) = j
+    MOBHDR(j,MLNK_TIMESLOT_INDEX2INDEX(2)) = itnbosl(j)
   enddo
   call putatdb('@TIMESLOT_INDEX',-1,info,2)
 
@@ -1044,7 +1119,8 @@ implicit none
   info(1) = 1
   info(2) = kpool
   call getatdb('@DESC',-1,info,2)  ! allocate ROBHDR
-  write(NULOUT,*) 'DESC : ROBHDR( 1 , 7 ) info : ', info(1:2)
+  write(NULOUT,*) 'DESC : ROBDDR(',ubound(ROBDDR,1)-1,',',ubound(ROBDDR,2),  &
+      & ') info : ', info(1:2)
   ROBHDR(1,MDB_ANDATE_AT_DESC) = NDATE
   ROBHDR(1,MDB_ANTIME_AT_DESC) = NRESO*10000
   ROBHDR(1,MLNK_DESC2DDRS(2)) = NLENCD1 + NLENCD2

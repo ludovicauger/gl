@@ -1,6 +1,5 @@
-SUBROUTINE FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
- &KFLDSIZB,KFLDBUF,KFLDOFF,KDER,KDMP,LDNRST,LDMONO,KBOX,KL0,PW,&
- &LDMASK,PBUF,PROW)
+SUBROUTINE FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF, &
+ & KDER,KDMP,LDNRST,LDMONO,KBOX,KL0,PW,LDMASK,PBUF,PROW)
 
 #ifdef DOC
 
@@ -20,15 +19,6 @@ SUBROUTINE FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
 !                      9       3       4      10
 
 !                      15     11      12      16 
-!        Special case of "missing points" : 
-!        should any surrounding point be missing, then the nearest "non-missing"
-!        point is chosen instead of any interpolation.
-!        Should all surrounding points be missing, then the resulting point is
-!        considered to be missing as well(value = 0.)
-!        NB : a "missing point" is "found" whenever the product of the surrounding 
-!        points is less than 1.e-12 ... So beware of this esoteric option which 
-!        is used, actually, only for computing the very non-scientific ICAO jet !
-
 
 !**   INTERFACE.
 !     ----------
@@ -38,8 +28,7 @@ SUBROUTINE FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
 !        --------------------
 
 !        INPUT:
-!         KFIELDS  : Number of fields to treat
-!         KFLDROW  : number of fields in row.
+!         KFIELDS  : Number of fields in row
 !         KGPST    : first output point in row.
 !         KGPEND   : last output point in row.
 !         KFPROMA  : length of the output row.
@@ -69,8 +58,6 @@ SUBROUTINE FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
 !     METHOD.
 !     -------
 !        Horizontal interpolations : with 12 points.
-!        can also be used for buffer transfer if there is no 
-!        interpolations to perform.
 !        Note that the adress of the input field may depend of the 
 !        output point (in the case  field is considered as an 
 !        "horizontal derivative".
@@ -106,6 +93,7 @@ SUBROUTINE FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
 !           case no interpolations
 !        R. El Khatib 00-04-10 Security checks.
 !        R. El Khatib 01-10-03 Fix monotonic interpolations for land-sea dependant fields
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
 
@@ -115,7 +103,7 @@ USE YOMSC2   , ONLY : NFPWIDE
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KFIELDS, KFLDROW, KFLDSIZB
+INTEGER_M, INTENT(IN) :: KFIELDS, KFLDSIZB
 INTEGER_M, INTENT(IN) :: KGPST, KGPEND, KFPROMA, KDER(KFIELDS)
 INTEGER_M, INTENT(IN) :: KFLDBUF, KFLDOFF, KBOX(KFPROMA)
 INTEGER_M, INTENT(IN) :: KDMP(KFLDBUF)
@@ -124,13 +112,13 @@ LOGICAL,   INTENT(IN) :: LDMASK(KFIELDS)
 LOGICAL,   INTENT(IN) :: LDNRST(KFIELDS), LDMONO(KFIELDS)
 REAL_B,    INTENT(IN) :: PW(KFPROMA,4*NFPWIDE), PBUF(KFLDSIZB*KFLDBUF)
 
-REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
+REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFIELDS)
 
 !     IADD : field index in input buffer.
 !     INRST: location in input buffer of the points with highest weight 
 
 INTEGER_M :: IADD(KFPROMA), INRST(KFPROMA,2)
-INTEGER_M :: IMAX(1), IADDFLD, IMAX0(KFPROMA,2)
+INTEGER_M :: IADDFLD, IMAX0(KFPROMA,2)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JDER, JF, JI, JW, IPW, IFLDBUF
@@ -168,18 +156,32 @@ IF (ANY(LDNRST).OR.ANY(LDMONO)) THEN
   ENDDO
   DO JW=1,2
     DO JI=KGPST,KGPEND
-      IF (IMAX0(JI,JW) == 1) INRST(JI,JW)=KL0(JI,2)+1
-      IF (IMAX0(JI,JW) == 2) INRST(JI,JW)=KL0(JI,2)+2
-      IF (IMAX0(JI,JW) == 3) INRST(JI,JW)=KL0(JI,3)+1
-      IF (IMAX0(JI,JW) == 4) INRST(JI,JW)=KL0(JI,3)+2
-      IF (IMAX0(JI,JW) == 5) INRST(JI,JW)=KL0(JI,1)+1
-      IF (IMAX0(JI,JW) == 6) INRST(JI,JW)=KL0(JI,1)+2
-      IF (IMAX0(JI,JW) == 7) INRST(JI,JW)=KL0(JI,2)
-      IF (IMAX0(JI,JW) == 8) INRST(JI,JW)=KL0(JI,2)+3
-      IF (IMAX0(JI,JW) == 9) INRST(JI,JW)=KL0(JI,3)
-      IF (IMAX0(JI,JW) == 10) INRST(JI,JW)=KL0(JI,3)+3
-      IF (IMAX0(JI,JW) == 11) INRST(JI,JW)=KL0(JI,4)+1
-      IF (IMAX0(JI,JW) == 12) INRST(JI,JW)=KL0(JI,4)+2
+      SELECT CASE (IMAX0(JI,JW))
+        CASE (1)
+          INRST(JI,JW)=KL0(JI,2)+1
+        CASE (2)
+          INRST(JI,JW)=KL0(JI,2)+2
+        CASE (3)
+          INRST(JI,JW)=KL0(JI,3)+1 
+        CASE (4)
+          INRST(JI,JW)=KL0(JI,3)+2
+        CASE (5)
+          INRST(JI,JW)=KL0(JI,1)+1
+        CASE (6)
+          INRST(JI,JW)=KL0(JI,1)+2
+        CASE (7)
+          INRST(JI,JW)=KL0(JI,2) 
+        CASE (8)
+          INRST(JI,JW)=KL0(JI,2)+3
+        CASE (9)
+          INRST(JI,JW)=KL0(JI,3)
+        CASE (10)
+          INRST(JI,JW)=KL0(JI,3)+3
+        CASE (11)
+          INRST(JI,JW)=KL0(JI,4)+1
+        CASE (12)
+          INRST(JI,JW)=KL0(JI,4)+2 
+      END SELECT
     ENDDO
   ENDDO
 ENDIF
@@ -214,7 +216,8 @@ DO JF = 1, KFIELDS
 
     IF (.NOT.LDNRST(JF)) THEN
       DO JI=KGPST,KGPEND
-        PROW(JI,JF)=( PW(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
+        PROW(JI,JF)= &
+         &( PW(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
          &+ PW(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
          &+ PW(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
          &+ PW(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2)&

@@ -144,6 +144,7 @@ SAVE
 ! NSPEC2MX : maximun NSPEC2 among all PEs
 ! NS3D   : number of 3D fields in spectral space
 ! NS2D   : number of 2D fields in spectral space
+! NS1D   : number of 1D fields in spectral space (for Aladin consistency -CF)
 ! NSA    : number of antisymmetric Laplace coefficients
 ! NSS    :   "           symmetric    "        "
 ! NSAUX  : dimension of auxillary array ( MAX(NFAUX,NFPP3M) )
@@ -329,6 +330,7 @@ INTEGER_M :: NSPEC2
 INTEGER_M :: NSPEC2MX
 INTEGER_M :: NS3D
 INTEGER_M :: NS2D
+INTEGER_M :: NS1D
 INTEGER_M :: NSA
 INTEGER_M :: NSS
 INTEGER_M :: NSAUX

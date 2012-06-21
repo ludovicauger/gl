@@ -368,6 +368,7 @@ SUBROUTINE LARCIN(CDCONF &
 !         - bug corrections for thermodynamical ozone.
 !         - add option "lhvo3" for thermodynamical ozone.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
 !     ------------------------------------------------------------------
 #endif
 
@@ -634,7 +635,7 @@ IF (LDPLANE) THEN
    &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
    ! --- OUTPUT ---------------------------------------------------------------
    &,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)&
-   &,ILEV,ZDVER,ZVINTW,ZVDERW,ZHVW&
+   &,ILEV,ZDVER,ZVINTW,ZVINTWS,ZVDERW,ZHVW&
    ! --- INPUT-TEST -----------------------------------------------------------
    &,'ELASCAW')
 

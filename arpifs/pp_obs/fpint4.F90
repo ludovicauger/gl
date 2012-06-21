@@ -1,6 +1,5 @@
-SUBROUTINE FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
- &KFLDSIZB,KFLDBUF,KFLDOFF,KDER,KDMP,LDNRST,KBOX,KL0,PW,LDMASK,&
- &PBUF,PROW)
+SUBROUTINE FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,KDER, &
+ & KDMP,LDNRST,KBOX,KL0,PW,LDMASK,PBUF,PROW)
 
 #ifdef DOC
 
@@ -13,22 +12,10 @@ SUBROUTINE FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
 !        of fields.
 !        Numbering of the points (I is the interpolation point):
 
-!                      13      5       6      14
 
-!                      7       1       2       8
+!                              1       2        
 !                                 (I)
-!                      9       3       4      10
-
-!                      15     11      12      16
-
-!        Special case of "missing points" : 
-!        should any surrounding point be missing, then the nearest "non-missing"
-!        point is chosen instead of any interpolation.
-!        Should all surrounding points be missing, then the resulting point is
-!        considered to be missing as well(value = 0.)
-!        NB : a "missing point" is "found" whenever the product of the surrounding 
-!        points is less than 1.e-12 ... So beware of this esoteric option which 
-!        is used, actually, only for computing the very non-scientific ICAO jet !
+!                              3       4        
 
 
 !**   INTERFACE.
@@ -39,8 +26,7 @@ SUBROUTINE FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
 !        --------------------
 
 !        INPUT:
-!         KFIELDS  : number of fields to treat
-!         KFLDROW  : number of fields in row.
+!         KFIELDS  : number of fields in row.
 !         KGPST    : first output point in row.
 !         KGPEND   : last output point in row.
 !         KFPROMA  : length of the output row.
@@ -68,9 +54,7 @@ SUBROUTINE FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
 
 !     METHOD.
 !     -------
-!        Horizontal interpolations : with 12, 4 or the nearest point(s).
-!        can also be used for buffer transfer if there is no 
-!        interpolations to perform.
+!        Horizontal interpolations : with 4 or the nearest point(s).
 !        Note that the adress of the input field may depend of the 
 !        output point (in the case  field is considered as an 
 !        "horizontal derivative".
@@ -93,6 +77,7 @@ SUBROUTINE FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,&
 !     --------------
 !        ORIGINAL : 98-09-07 from FPINT12
 !       Modified  : 2000-03-01 by  Jaouad Boutahar (Debug bilinear interpolation) 
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     -----------------------------------------------------------------------
 !
 #endif
@@ -104,7 +89,7 @@ USE YOMSC2   , ONLY : NFPWIDE
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KFIELDS, KFLDROW, KFLDSIZB
+INTEGER_M, INTENT(IN) :: KFIELDS, KFLDSIZB
 INTEGER_M, INTENT(IN) :: KGPST, KGPEND, KFPROMA, KDER(KFIELDS)
 INTEGER_M, INTENT(IN) :: KFLDBUF, KFLDOFF, KBOX(KFPROMA)
 INTEGER_M, INTENT(IN) :: KDMP(KFLDBUF)
@@ -112,19 +97,16 @@ INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
 LOGICAL,   INTENT(IN) :: LDNRST(KFIELDS), LDMASK(KFIELDS)
 REAL_B,    INTENT(IN) :: PW(KFPROMA,4), PBUF(KFLDSIZB*KFLDBUF)
 
-REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
+REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFIELDS)
 
 !     IADD : field index in input buffer.
 !     INRST: location in input buffer of the points with highest weight 
 
 INTEGER_M :: IADD(KFPROMA), INRST(KFPROMA)
-INTEGER_M :: IMAX(1), IADDFLD, IMAX0(KFPROMA,1)
+INTEGER_M :: IADDFLD, IMAX0(KFPROMA,1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JDER, JF, JI, JW, IPW, IFLDBUF
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZEPS
+INTEGER_M :: JDER, JF, JI, IPW, IFLDBUF
 
 !     ------------------------------------------------------------------
 
@@ -146,10 +128,16 @@ IF (ANY(LDNRST)) THEN
     IMAX0(JI,1:1)=MAXLOC(PW(JI,1:IPW))
   ENDDO
   DO JI=KGPST,KGPEND
-    IF (IMAX0(JI,1) == 1) INRST(JI)=KL0(JI,2)+1
-    IF (IMAX0(JI,1) == 2) INRST(JI)=KL0(JI,2)+2
-    IF (IMAX0(JI,1) == 3) INRST(JI)=KL0(JI,3)+1
-    IF (IMAX0(JI,1) == 4) INRST(JI)=KL0(JI,3)+2
+    SELECT CASE (IMAX0(JI,1))
+      CASE (1)
+        INRST(JI)=KL0(JI,2)+1
+      CASE (2)
+        INRST(JI)=KL0(JI,2)+2
+      CASE (3)
+        INRST(JI)=KL0(JI,3)+1
+      CASE (4)
+        INRST(JI)=KL0(JI,3)+2
+    END SELECT
   ENDDO
 ENDIF
 
@@ -182,7 +170,8 @@ DO JF = 1, KFIELDS
 
     IF (.NOT.LDNRST(JF)) THEN
       DO JI=KGPST,KGPEND
-        PROW(JI,JF)=( PW(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
+        PROW(JI,JF)=&
+         &( PW(JI, 1)*PBUF(IADD(JI)+KL0(JI,2)+1)&
          &+ PW(JI, 2)*PBUF(IADD(JI)+KL0(JI,2)+2)&
          &+ PW(JI, 3)*PBUF(IADD(JI)+KL0(JI,3)+1)&
          &+ PW(JI, 4)*PBUF(IADD(JI)+KL0(JI,3)+2) )

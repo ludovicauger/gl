@@ -242,8 +242,8 @@ implicit none
 
 !---------- Formats -------------------------------------------
  100 format(i2,1x,10x,1x,i3,1x,i3,1x,a8,1x,8x,1x,180a)
- 801 format(//,' Ouverture LISTE_NOIRE_DIAP impossible :  ' &
-   &         'Code reponse : ',I13,//)
+ 801 format(//,' Warning : Ouverture LISTE_NOIRE_DIAP impossible :  ' &
+   &         'Code : ',I13,//)
 
 !---------- Gestion des erreurs -------------------------------
 
@@ -296,11 +296,11 @@ implicit none
       il=il+1
 ! lecture des donnees obligatoires
 !------------------------------------
-      read (NULFLN,'(a1,i3,i4,a9,i4,1x,180a)',IOSTAT=ivg,END=1) cc,    &
-        & LN_LOC(il)%iotp,LN_LOC(il)%icodmes,LN_LOC(il)%cident,LN_LOC(il)%ivarno,  &
-        & chaine
+      read (NULFLN,'(a1,i3,i4,a9,i4,i4,1x,180a)',IOSTAT=ivg,END=1) cc,           &
+        & LN_LOC(il)%iotp,LN_LOC(il)%icodmes,LN_LOC(il)%cident,LN_LOC(il)%iprod, &
+	& LN_LOC(il)%ivarno, chaine
       if ( ivg > 0 ) then
-	write (NULOUT,802)
+	write (NULOUT,802) ivg
 	stop 2
       endif
 ! lecture des donnees facultatives
@@ -315,7 +315,7 @@ implicit none
 
 !---------- Formats -------------------------------------------
  801 format(//,' Warning : pas de fichier LISTE_LOC ',//)
- 802 format(//,' ERR : pb de format sur LISTE_LOC ',//)
+ 802 format(//,' ERR : pb de format sur LISTE_LOC ',i10,//)
 
 RETURN
 END SUBROUTINE batodb_leclloc

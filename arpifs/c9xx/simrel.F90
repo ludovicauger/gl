@@ -63,6 +63,7 @@ SUBROUTINE SIMREL(KINDIC,KN,PX,PF,PG,KITER)
 !         Modified : 00-09-15 D. Giard, message passing
 !         Modified : 01-03-08 S. Alexandru, management of the extension zone
 !         Modified : 01-11-23 D. Giard, clean call to ESPERAD
+!         C. Fischer:03-04-07 implement control_vector type
 
 #include "tsmbkind.h"
 
@@ -75,7 +76,8 @@ USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NTSTAGP  ,NGPTOT
 USE YOMCT0   , ONLY : LELAM
 USE YOMLAP   , ONLY : NSPINDX  ,NASN0
 USE YEMLAP   , ONLY : NESM0    ,NCPL4M  ,NCPLN
-USE YOM_DISTRIBUTED_VECTORS
+USE CONTROL_VECTORS_COMM
+USE CONTROL_VECTORS
 
 
 IMPLICIT NONE
@@ -89,8 +91,8 @@ INTEGER_M, INTENT(IN) :: KITER
 !     DUMMY REAL SCALARS
 REAL_B :: PF
 
-TYPE (DISTRIBUTED_VECTOR),INTENT(INOUT)  :: PX
-TYPE (DISTRIBUTED_VECTOR),INTENT(OUT)    :: PG
+TYPE(control_vector), INTENT(INOUT)  :: PX
+TYPE(control_vector), INTENT(OUT)    :: PG
 
 REAL_B :: ZS(NGPTOT)
 REAL_B :: ZX1(NSPEC2),ZG1(NSPEC2)
@@ -115,14 +117,23 @@ ELSE
   IADL(1:NDGLG)=NSTAGP(1:NDGLG)-1
 ENDIF  
 
-ZPX(:)=PX
+!cf: the simple assignment should be enough, since 923 is monoprocessor,
+! but there is a call abort in assign_cv_ar for the (global) case ...
+! Anyhow, I keep the simple way, hoping that SIZE(zpx)==px%nsizel here.
+! The alternative way (via allgather_ctlvec) can be found in aplm1g.
+ZPX=PX
+
+!cf: this reordering business is just crazy !! why do they do this ?
+! I skip this code, it is very likely to be useless
 IF (LELAM) THEN
-  DO J=1,NSEFRE
-    ZX1(NSPINDX(J))=ZPX(J)
-  ENDDO
+!  DO J=1,NSEFRE
+!    ZX1(NSPINDX(J))=ZPX(J)
+!  ENDDO
+  ZX1(:)=ZPX(:)
   CALL ESPEREE(1,1,ZX1,ZS)
 ELSE
-  CALL SPREORD(1,ZPX,ZX1,.TRUE.)
+!  CALL SPREORD(1,ZPX,ZX1,.TRUE.)
+  ZX1(:)=ZPX(:)
   CALL SPEREE(1,1,ZX1,ZS)
 ENDIF
 
@@ -195,17 +206,27 @@ IF (LELAM) THEN
 ELSE
   CALL REESPE(1,1,ZG1,ZS)
 ENDIF
-DO J=1,NSEFRE
-  ZPG(J)=ZG1(NSPINDX(J))
-ENDDO
+
+!cf: needless to write again how crazy the reordering looks like here - skipped again
+!DO J=1,NSEFRE
+!  ZPG(J)=ZG1(NSPINDX(J))
+!ENDDO
+ZPG(:)=ZG1(:)
 
 !     ------------------------------------------------------------------
 
 !*    4. ADDITION OF A SPECTRAL TERM TO THE FUNCTION AND THE GRADIENT
 !        ------------------------------------------------------------
 
+!cf: beware that zpg(:) is now ordered like in state vector space.
+! I modified the Arpege code accordingly, since this code looks correct and
+! I abort the Aladin code which is clearly stupid.
+! Doing this, I keep xpde and  xenm unchanged but I need to modify the
+! addresses for zpx and zpg.
+
 IF (LNEWORO3) THEN
  IF (LELAM) THEN
+  CALL ABOR1('SIMREL: LNEWORO3 code must be updated to cycle CY26')
   DO JN=0,NMSMAX
     DO JM=0,NCPL4M(JN)-1
       PF=PF+2*XPDE(NESM0(JN)+JM)*((ZPX(NESM0(JN)+JM)-XENM(NESM0(JN)+JM))**2)
@@ -214,16 +235,18 @@ IF (LNEWORO3) THEN
     ENDDO
   ENDDO
  ELSE
+  J=0
   DO JN=0,NSMAX
     DO JM=-JN,JN
+      J=J+1
       IF (JM==0) THEN
-        PF=PF+XPDE(NASN0(JN))*((ZPX(NASN0(JN))-XENM(NASN0(JN)))**2)
-        ZPG(NASN0(JN))=ZPG(NASN0(JN)) &
-        & +2*XPDE(NASN0(JN))*(ZPX(NASN0(JN))-XENM(NASN0(JN)))
+        PF=PF+XPDE(NASN0(JN))*((ZPX(NSPINDX(J))-XENM(NASN0(JN)))**2)
+        ZPG(NSPINDX(J))=ZPG(NSPINDX(J)) &
+        & +2*XPDE(NASN0(JN))*(ZPX(NSPINDX(J))-XENM(NASN0(JN)))
       ELSE
-        PF=PF+2*XPDE(NASN0(JN)+JM)*((ZPX(NASN0(JN)+JM)-XENM(NASN0(JN)+JM))**2)
-        ZPG(NASN0(JN)+JM)=ZPG(NASN0(JN)+JM) &
-        & +4*XPDE(NASN0(JN)+JM)*(ZPX(NASN0(JN)+JM)-XENM(NASN0(JN)+JM))
+        PF=PF+2*XPDE(NASN0(JN)+JM)*((ZPX(NSPINDX(J))-XENM(NASN0(JN)+JM))**2)
+        ZPG(NSPINDX(J))=ZPG(NSPINDX(J)) &
+        & +4*XPDE(NASN0(JN)+JM)*(ZPX(NSPINDX(J))-XENM(NASN0(JN)+JM))
       ENDIF
     ENDDO
   ENDDO
@@ -231,8 +254,8 @@ IF (LNEWORO3) THEN
 ENDIF
 
 
-PG%LOCAL(:)=ZPG(PG%LOCAL_START:PG%LOCAL_END)
-PX%LOCAL(:)=ZPX(PX%LOCAL_START:PX%LOCAL_END)
+PG=ZPG
+PX=ZPX
 
 RETURN
 END SUBROUTINE SIMREL

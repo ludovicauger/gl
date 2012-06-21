@@ -46,6 +46,7 @@ SUBROUTINE SUECT0(KULOUT)
 !        Modified : 00-10-24 M. Szczech: remove leiols
 !        Modified : 02-03-22 M. Jerczynski: removal of NGRSP
 !        R. El Khatib : 01-08-07 Pruning options
+!        O.Spaniel    : 03-04-15 cleaning - syntax expression
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -131,10 +132,10 @@ WRITE(UNIT=KULOUT,FMT='('' NECRIPL = '',I2)') NECRIPL
 WRITE(KULOUT,*) ' == COUPLING SWITCHES IN TL/AD MODELS == '
 WRITE(KULOUT,*) ' NECOAD = ',NECOAD,' NECOTL = ',NECOTL,&
  &' LE0COTA = ',LE0COTA
-WRITE(UNIT=KULOUT,'('' NFRLSG = '',I2,'' N1LSG = '',I2)') NFRLSG,N1LSG
-WRITE(UNIT=KULOUT,*) ' NLSGTS =  ',NLSGTS(0),(NLSGTS(J),J=1,ABS(NLSGTS(0)))
-WRITE(UNIT=KULOUT,'('' LRDLSG = '',L2)') LRDLSG
-WRITE(UNIT=KULOUT,'('' RLSDX  = '',E12.5,'' NECRILSG = '',I2)') RLSDX,NECRILSG
+WRITE(UNIT=KULOUT,FMT='('' NFRLSG = '',I2,'' N1LSG = '',I2)') NFRLSG,N1LSG
+WRITE(KULOUT,*) ' NLSGTS =  ',NLSGTS(0),(NLSGTS(J),J=1,ABS(NLSGTS(0)))
+WRITE(UNIT=KULOUT,FMT='('' LRDLSG = '',L2)') LRDLSG
+WRITE(UNIT=KULOUT,FMT='('' RLSDX  = '',E12.5,'' NECRILSG = '',I2)') RLSDX,NECRILSG
 !     ------------------------------------------------------------------
 
 RETURN

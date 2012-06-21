@@ -1,5 +1,13 @@
 MODULE YOMFPSC2
 
+!    Control variables for horizontal post-processing
+
+! NFPSORT  : Location of points in post-processing buffer
+! NFPSTART : Start index of points in a working array
+! NFPEND   : End index of points in a working array
+! NFPROMA  : Size of working arrays for horizontal post-processing
+! NFPBLOCS : Number of NFPROMA-sized blocs
+
 
 #include "tsmbkind.h"
 
@@ -7,28 +15,14 @@ IMPLICIT NONE
 
 SAVE
 
-!     ------------------------------------------------------------------
 
-!*    Control variables for Scan2m Full-POS rows
+INTEGER_M,ALLOCATABLE :: NFPSORT(:,:)
+INTEGER_M,ALLOCATABLE :: NFPSTART(:)
+INTEGER_M,ALLOCATABLE :: NFPEND(:)
 
-! NFPLENR  : NUMBER OF ACTIVE POINTS IN EACH POST-PROCESSING ROW (DM-LOCAL)
-! NFPROMAG : WORKING DIMENSION FOR HORIZONTAL POST-PROCESSING    (DM-GLOBAL)
-! NFPROMAL : WORKING DIMENSION FOR HORIZONTAL POST-PROCESSING    (DM-LOCAL)
-!            DM-LOCAL VERSION OF NFPROMAG
-! NFPBSR   : NUMBER OF SUB-ROWS IN EACH POST-PROCESSING ROW      (DM-LOCAL)
-! NFPTBSRL : TOTAL NUMBER OF SUB-ROWS IN POST-PROCESSING BUFFER  (DM-LOCAL)
-
-
-INTEGER_M,ALLOCATABLE:: NFPBSR(:)
-INTEGER_M,ALLOCATABLE:: NFPLENR(:)
-
-INTEGER_M :: NFPROMAG
-INTEGER_M :: NFPROMAL
-INTEGER_M :: NFPTBSRL
-
-
-
-
+INTEGER_M :: NFPROMA
+INTEGER_M :: NFPBLOCS
 
 !     ------------------------------------------------------------------
+
 END MODULE YOMFPSC2

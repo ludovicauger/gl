@@ -2,7 +2,7 @@ MODULE TESTVAR
 
 #include "tsmbkind.h"
 
-USE YOMCT0, ONLY: NCONF, LFPOS
+USE YOMCT0, ONLY: NCONF, LFPOS, LELAM
 USE YOMVAR, ONLY: NUPTRA
 USE YOMDIM, ONLY: NFLEVG, NPROMA, NGPBLKS, NFLEVL, NSPEC2
 USE YOMGEM, ONLY: NGPTOTG
@@ -42,10 +42,12 @@ SUBROUTINE SAVE_TESTVAR(PGP,kdim,ku,kv,kt,kq,ksp,kstep)
 !     Modifications.
 !     --------------
 !       Original    06-08-01
+!        O.Spaniel    : 03-04-15 cleaning-ordering of declaration
+!       C. Fischer  03-04-01 adapted calling sequences to Aladin impacts
 ! --------------------------------------
 
-REAL_B, INTENT(IN) :: PGP(NPROMA,kdim,NGPBLKS)
 INTEGER_M, INTENT(IN) :: kdim,ku,kv,kt,kq,ksp,kstep
+REAL_B, INTENT(IN) :: PGP(NPROMA,kdim,NGPBLKS)
 
 INTEGER_M :: iflds, ii
 CHARACTER(LEN=20) :: cfile
@@ -53,7 +55,7 @@ LOGICAL :: lcubic=.true.
 LOGICAL :: llfpos
 REAL_B,ALLOCATABLE :: ZGRID(:,:,:)
 REAL_B,ALLOCATABLE :: ZSPVOR(:,:), ZSPDIV(:,:), ZSP(:,:)
-REAL_B,ALLOCATABLE :: ZSPEC(:,:,:), ZSPSP(:)
+REAL_B,ALLOCATABLE :: ZSPEC(:,:,:), ZSPSP(:), ZSP1D(:,:)
 TYPE(SPECTRAL_FIELD) :: spectest
 INTEGER_M :: IVSETSC(1+2*NFLEVG)
 
@@ -65,6 +67,7 @@ END INTERFACE
 
 llfpos=LFPOS
 LFPOS=.false.
+IF (LELAM) CALL ABOR1(' TESTVAR: lelam case not implemented ')
 IF (kstep==0) CALL INIT_GRIB_TEST  ! local subroutine
 
 IF ( MOD(kstep,nstep_testvar)==0 ) THEN
@@ -88,7 +91,7 @@ IF ( MOD(kstep,nstep_testvar)==0 ) THEN
   ZGRID(:,4*NFLEVG+1,:)=PGP(:,ksp,:)
 
   IF (LTESTSPEC) THEN
-    CALL ALLOCATE_SPEC(spectest,nsmax_testvar,4,1,igribsp3,igribsp2)
+    CALL ALLOCATE_SPEC(spectest,nsmax_testvar,nsmax_testvar,4,1,0,igribsp3,igribsp2)
     ALLOCATE(ZSPVOR(NFLEVL,NSPEC2))
     ALLOCATE(ZSPDIV(NFLEVL,NSPEC2))
     ALLOCATE(ZSP(2*NFLEVL+1,NSPEC2))
@@ -105,6 +108,7 @@ IF ( MOD(kstep,nstep_testvar)==0 ) THEN
 
     ALLOCATE(ZSPEC(NFLEVL,NSPEC2,4))
     ALLOCATE(ZSPSP(NSPEC2))
+    ALLOCATE(ZSP1D(NFLEVL,0))
 
     ZSPEC(:,:,1)=ZSPVOR(:,:)
     ZSPEC(:,:,2)=ZSPDIV(:,:)
@@ -116,11 +120,12 @@ IF ( MOD(kstep,nstep_testvar)==0 ) THEN
     DEALLOCATE(ZSPDIV)
     DEALLOCATE(ZSP)
 
-    CALL copy_spa_spec(4,1,ZSPEC,ZSPSP,spectest)
+    CALL copy_spa_spec(4,1,0,ZSPEC,ZSPSP,ZSP1D,spectest)
     CALL WRITE_SPEC_GRIB(cfile,spectest)
 
     DEALLOCATE(ZSPEC)
     DEALLOCATE(ZSPSP)
+    DEALLOCATE(ZSP1D)
     CALL DEALLOCATE_SPEC(spectest)
   ELSE
     CALL WRITE_GRID_GRIB(cfile,test_grib,igribgg,4,1,zgrid,lcubic)

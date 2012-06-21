@@ -14,7 +14,7 @@ USE YOMDYN   , ONLY : TSTEP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMOP    , ONLY : CFNPL    ,LINC
 USE YOMFPOP  , ONLY : CFPFN    ,CFPCA    ,CFPFNBG  ,CFPCABG
-USE YOMFPDIM , ONLY : NFPFBUF
+USE YOM4FPOS , ONLY : NFPOSPHY
 USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBG
 
 #ifdef DOC
@@ -67,6 +67,7 @@ USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBG
 !     --------------
 !        ORIGINAL : 98-12-31  from wrhfpsm/dm
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
 
@@ -161,9 +162,9 @@ ENDIF
 !*    3. Miscellaneous
 
 IF (CFPFMT == 'MODEL') THEN
-  KBARP = NFPSPBG+NDYNFPL+NFPFBUF
+  KBARP = NFPSPBG+NDYNFPL+NFPOSPHY
 ELSE
-  KBARP = NDYNFPL+NFPFBUF
+  KBARP = NDYNFPL+NFPOSPHY
 ENDIF
 
 !-----------------------------------------------------------------------

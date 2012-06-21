@@ -37,6 +37,7 @@ SUBROUTINE ETRANSINV_MDLAD(PSPVOR,PSPDIV,PSPSP,PSPSV,PSPHV,PGP,&
 !     Modifications.
 !     --------------
 !        Original : 00-10-25
+!        C. Soci : 03-06-02 pruning
 
 !     ------------------------------------------------------------------
 
@@ -60,8 +61,8 @@ LOGICAL :: LDERR
 
 ! === END OF INTERFACE BLOCK ===
 
-REAL_B :: ZSP(NFLEVL*(NFTHER+NFPASS)+1,NSPEC2),ZDUM
-INTEGER_M :: IST,JJ,JBLK,JLEV,JROF,ISTG
+REAL_B :: ZSP(NFLEVL*(NFTHER+NFPASS)+1,NSPEC2)
+INTEGER_M :: IST,JJ,ISTG
 INTEGER_M :: IVSETSC(NFLEVG*(NFTHER+NFPASS)+1)  ! V-set for spectral scalar fields
 LOGICAL :: LLUVDER,LLVOR,LLSCDERS,LLDIVGP
 

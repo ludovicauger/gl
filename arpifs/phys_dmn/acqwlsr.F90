@@ -82,6 +82,7 @@ SUBROUTINE ACQWLSR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !        97-08, introduce CDLOCK - J.M. Piriou.
 !        99-12, no evaporation under rain (if LSMOOTHB=.T.) - F. Bouyssel.
+!        03-06, move rnlcurv rnegat into yomphy0 (F. Bouyssel, C. Fischer)
 
 
 !-----------------------------------------------------------------------
@@ -90,6 +91,7 @@ SUBROUTINE ACQWLSR ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 #include "tsmbkind.h"
 
 USE YOMPHY   , ONLY : NBITER   ,LNEIGE
+USE YOMPHY0  , ONLY : RNEGAT   ,RNLCURV
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
             &RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
@@ -127,7 +129,7 @@ INTEGER_M :: JIT, JLEV, JLON
 !     LOCAL REAL SCALARS
 REAL_B :: ZABS, ZCPVMS, ZCPVMW, ZDCP, ZDELQ, ZDELT,&
           &ZDELTA, ZDQW, ZESP, ZEW, ZGDTI, ZLOG2COSH, &
-          &ZNEGAT, ZNLCURV, ZNLMINQ, ZQ, ZQW
+          &ZNLMINQ, ZQ, ZQW
 
 
 
@@ -320,12 +322,10 @@ DO JLEV=KTDIA,KLEV
 
     IF (LSMOOTHD) THEN
       IF (ZFPT(JLON,JLEV) > _ZERO_)THEN
-        ZNEGAT=-7.E-05_JPRB
-        ZNLCURV=7.E+04_JPRB
         ZNLMINQ=_ZERO_
 
-        ZFPT(JLON,JLEV)=ZNEGAT+ZFPT(JLON,JLEV)
-        ZQ=ZNLCURV*(ZFPT(JLON,JLEV)-ZNLMINQ)
+        ZFPT(JLON,JLEV)=RNEGAT+ZFPT(JLON,JLEV)
+        ZQ=RNLCURV*(ZFPT(JLON,JLEV)-ZNLMINQ)
         IF (ZQ > 17._JPRB) THEN
           ZFPT(JLON,JLEV)=ZFPT(JLON,JLEV)
         ELSEIF (ZQ < -17._JPRB) THEN
@@ -333,7 +333,7 @@ DO JLEV=KTDIA,KLEV
         ELSE
           ZABS=ABS(ZQ)
           ZLOG2COSH=ZABS+LOG(_ONE_+EXP(-ZABS-ZABS))
-          ZFPT(JLON,JLEV)=_HALF_*(ZLOG2COSH/ZNLCURV+ZFPT(JLON,JLEV)+ZNLMINQ)
+          ZFPT(JLON,JLEV)=_HALF_*(ZLOG2COSH/RNLCURV+ZFPT(JLON,JLEV)+ZNLMINQ)
         ENDIF
       ENDIF
     ENDIF

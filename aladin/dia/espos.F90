@@ -1,18 +1,4 @@
-SUBROUTINE ESPOS(KM)
-
-
-#include "tsmbkind.h"
-
-USE YOMAFN   , ONLY : TFP_Z    ,TFP_T    ,TFP_HU   ,TFP_MSL
-USE YOMDIM   , ONLY : NMSMAX   ,NSMAX
-USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
-USE YOMFPC   , ONLY : NFPDOM
-USE YOMFP4   , ONLY : NSPAFP   ,NSPDFP   ,NGT0FPB  ,NGT03FP
-USE PTRFP4   , ONLY : NFLDAFP
-USE YOMFPF   , ONLY : RFPBEG   ,RFPBET   ,RFPBEP   ,&
-            &RFPBEH   ,RFPBED   ,LFPBEG   ,LFPBET   ,&
-            &LFPBEP   ,LFPBEH   ,LFPBED
-USE YEMLAP   , ONLY : NCPL4M   ,NESM0
+SUBROUTINE ESPOS
 
 #ifdef DOC
 
@@ -20,15 +6,13 @@ USE YEMLAP   , ONLY : NCPL4M   ,NESM0
 
 !     PURPOSE.
 !     --------
-!        To modify the post-processed fields in the spectral space :
-!        -Overtruncation of each field if required
-!        -Horizontal filter for each derivative
+!        To filter the post-processed fields in spectral space
 
 !**   INTERFACE.
 !     ----------
 !       *CALL* *ESPOS*
 
-!        EXPLICIT ARGUMENTS  :   KM (input)
+!        EXPLICIT ARGUMENTS  :
 !        --------------------
 
 !        IMPLICIT ARGUMENTS
@@ -58,100 +42,82 @@ USE YEMLAP   , ONLY : NCPL4M   ,NESM0
 !      R. El Khatib : 00-08-18 derived type
 !      R. El Khatib : 01-05-04 Enable post-processing of filtered spectra
 !      R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 03-04-17 Fullpos improvments
 !     ------------------------------------------------------------------
 #endif
+
+
+#include "tsmbkind.h"
+
+USE YOMAFN   , ONLY : TFP_DYNDS
+USE YOMDIM   , ONLY : NSMAX    ,NUMP     ,NSPEC2   ,NMSMAX
+USE YOMLAP   , ONLY : NVALUE
+USE YOMFPSP  , ONLY : SPBFP
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
+USE YEMLAP   , ONLY : MVALUE
 
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KM
-
-
-
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IADR, IEWRT, IN, JDOM, JF, JFLD, JM, JMPLUS
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLBEL
+INTEGER_M :: IN, JDOM, JSE, J, IJ, JL, ISPB, IM, IFPSPB
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZARG, ZB, ZARGM
-
+REAL_B :: ZB, ZARG
+REAL_B :: ZN2, Z1SNX2, ZARGN
+REAL_B :: ZM2, Z1SMX2, ZARGM
 
 !     ------------------------------------------------------------------
 
-!*       1.    PREPARATIONS
-!              ------------
+!*       0.    LAM-SPECIFIC PREPARATIONS
+!              -------------------------
 
+SELECT CASE (NMSMAX)
+  CASE (0)
+    Z1SMX2=_ZERO_
+  CASE DEFAULT
+    Z1SMX2=_ONE_/REAL(NMSMAX,JPRB)**2
+END SELECT
 
-IEWRT=NCPL4M(KM)
-IF (NMSMAX.NE.0) THEN
-  ZARGM=REAL(KM,JPRB)**2/REAL(NMSMAX,JPRB)**2
-ELSE
-  ZARGM=_ZERO_
-ENDIF
+!*       1.    COMPUTATIONS FOR NON-DERIVATIVES
+!              --------------------------------
 
+Z1SNX2=_ONE_/REAL(NSMAX**2,JPRB)
+IFPSPB=SIZE(SPBFP,DIM=1)
 
-!*       3.    BELL-SHAPED FILTER
-!              ------------------
-
-
-DO JFLD=1,NSPAFP
-  IF (JFLD <= NSPAFP-(NGT0FPB-NGT03FP)) THEN
-    IF(NFLDAFP(JFLD) == TFP_Z%ICOD) THEN
-      LLBEL=LFPBEG
-      IF (LFPBEG) ZB=-_HALF_*RFPBEG
-    ELSEIF (NFLDAFP(JFLD) == TFP_T%ICOD) THEN
-      LLBEL=LFPBET
-      IF (LFPBET) ZB=-_HALF_*RFPBET
-    ELSEIF (NFLDAFP(JFLD) == TFP_HU%ICOD) THEN
-      LLBEL=LFPBEH
-      IF (LFPBEH) ZB=-_HALF_*RFPBEH
-    ELSE
-      LLBEL=.FALSE. 
-    ENDIF
-  ELSE
-    IF (NFLDAFP(JFLD) == TFP_MSL%ICOD) THEN
-      LLBEL=LFPBEP
-      IF (LFPBEP) ZB=-_HALF_*RFPBEP
-    ELSE
-      LLBEL=.FALSE.
-    ENDIF
-  ENDIF
-  IF (LLBEL) THEN
-    DO JMPLUS=0,NCPL4M(KM)-1
-      IADR=NESM0(KM)+JMPLUS
-      IN=JMPLUS/4
-      ZARG=ZARGM + REAL(IN,JPRB)**2/REAL(NSMAX,JPRB)**2
-      SPAFP(JFLD,IADR)=SPAFP(JFLD,IADR)*EXP(ZB*ZARG)
-    ENDDO
-  ENDIF
-ENDDO
-
-IF (LFPBED) THEN
-  ZB=-_HALF_*RFPBED
-  DO JFLD=1,NSPDFP
-    DO JMPLUS=0,NCPL4M(KM)-1
-      IADR=NESM0(KM)+JMPLUS
-      IN=JMPLUS/4
-      ZARG=ZARGM + REAL(IN,JPRB)**2/REAL(NSMAX,JPRB)**2
-      SPDFP(JFLD,IADR)=SPDFP(JFLD,IADR)*EXP(ZB*ZARG)
-    ENDDO
-  ENDDO
-ENDIF
-IF (NSPDFP > 0) THEN
-  DO JDOM=1,NFPDOM
-    DO JF=1,NSPDFP
-      DO JM=1,IEWRT
-        IADR=NESM0(KM)+JM-1
-        SPBFP((JF-1)*NFPDOM+JDOM,IADR)=SPDFP(JF,IADR)
+ISPB=1
+DO J=1,NFPOSDYN
+  IJ=NFPTRDYN(J)
+  SELECT CASE (QFPTYPE%ISF(IJ))
+    CASE (1:)
+      SELECT CASE (QFPTYPE%ISF(IJ))
+        CASE (2)
+          ZB=-_HALF_*TFP_DYNDS(IJ)%ZFK
+      END SELECT
+      DO JL=1,QFPTYPE%ILEV(IJ)
+        IF (QFPTYPE%ISET(JL,IJ)==MYSFSET) THEN
+          DO JDOM=1,QFPTYPE%ISPD(JL,IJ)
+            SELECT CASE (QFPTYPE%ISF(IJ))
+              CASE (2)
+                DO JSE=1,NSPEC2
+                  IN=NVALUE(JSE)
+                  ZN2=REAL(IN,JPRB)**2
+                  ZARGN=ZN2*Z1SNX2
+                  IM=MVALUE(JSE)
+                  ZM2=REAL(IM,JPRB)**2
+                  ZARGM=ZM2*Z1SMX2
+                  ZARG=ZARGM+ZARGN
+                  SPBFP(ISPB,JSE)=SPBFP(ISPB,JSE)*EXP(ZB*ZARG) 
+                ENDDO
+            END SELECT
+            ISPB=ISPB+1
+          ENDDO
+        ENDIF
       ENDDO
-    ENDDO
-  ENDDO
-ENDIF
-
+  END SELECT
+ENDDO
+IF (ISPB-1 /= IFPSPB) CALL ABOR1('ESPOS:INTERNAL ERROR IN ISPB')
 
 RETURN
 END SUBROUTINE ESPOS

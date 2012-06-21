@@ -56,6 +56,7 @@ USE MPL_MODULE
 !        99-01-26 R. El Khatib LAM domain to global model ("bogussing") + NFPCT0
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
 
@@ -145,7 +146,7 @@ IF (NFPCT0 /= 0) THEN
       WRITE(NULOUT,FMT='('' NFPCT0 = '',I2,'' FPINCR = '',F4.1)')&
        &NFPCT0, FPINCR
     ENDIF
-    CALL GRIDFPOS(.TRUE.,.TRUE.,.TRUE.,.TRUE.,.FALSE.)
+    CALL GRIDFPOS(.TRUE.,.TRUE.,.FALSE.)
     CALL DYNFPOS(CDCONF,.FALSE.)
     CDCONF(2:9)='00000000'
     CALL STEPO(CDCONF)
@@ -161,7 +162,7 @@ IF (NFPCT0 /= 0) THEN
         ENDIF
         IFILE=9
         CALL SUINIF(IFILE)
-        CALL GRIDFPOS(.TRUE.,.TRUE.,.TRUE.,.TRUE.,.FALSE.)
+        CALL GRIDFPOS(.TRUE.,.TRUE.,.FALSE.)
         CDCONF(1:1)='0'
         CALL DYNFPOS(CDCONF,.FALSE.)
         CDCONF(2:9)='00000000'
@@ -195,7 +196,7 @@ ELSE
 
 !           2.2  VERTICAL POST-PROCESSING
 
-  CALL GRIDFPOS(.TRUE.,.TRUE.,.TRUE.,.TRUE.,.FALSE.)
+  CALL GRIDFPOS(.TRUE.,.TRUE.,.FALSE.)
   CDCONF(1:1)='0'
   CALL DYNFPOS(CDCONF,.TRUE.)
   CDCONF(2:9)='00000000'

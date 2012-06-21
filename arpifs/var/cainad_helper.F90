@@ -16,6 +16,7 @@ SUBROUTINE CAINAD_HELPER(PVAZG,KSCALE)
 !     Modifications.
 !     --------------
 !        Original : 02-08-05
+!     C.Fischer   03-04-02 Aladin spectral treatment added.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -29,6 +30,7 @@ USE YEMSP   , ONLY: SPA1
 USE YOMTVRAD, ONLY: TOVSCVX
 USE YOMDIMO , ONLY: NOBTOV
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NVATOVV, RSCALP_DV
+USE YEMCVA  , ONLY: NVA1D
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
@@ -101,12 +103,14 @@ ENDIF
 
 ! MEAN WIND (LAM)
 ! ---------------
-IF (PVAZG%lelam) THEN
+IF (PVAZG%lam1d) THEN
   ii=PVAZG%bgn_la-1
   DO jf=1,2
     DO jl=1,NFLEVL
-      ii=ii+1
-      PVAZG%data(ii) = PVAZG%data(ii) + SPA1(jl,jf) * RSCALP_DV%data(ii)
+      IF (NVA1D(jf,jl)==1) THEN
+        ii=ii+1
+        PVAZG%data(ii) = PVAZG%data(ii) + SPA1(jl,jf) * RSCALP_DV%data(ii)
+      ENDIF
     ENDDO
   ENDDO
   IF (ii/=PVAZG%end_la) CALL ABOR1('CAINAD: LAM control variable wrong length')

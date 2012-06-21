@@ -2,7 +2,7 @@ SUBROUTINE LANHSI( &
  ! --- INPUT ------------------------------------------------------------------
  & KPROMA,KSTART,KPROF,KFLEV &
  &,LDTWOTL,LDSPRT,LDIMPF &
- &,PRD,PRG,PSITR &
+ &,PRD,PRG,PSITR,PSITRA &
  &,PUT0,PVT0,PDIVT0,PQT0,PLT0,PIT0,PSVDT0,PSPDT0 &
  &,PUT9,PVT9,PDIVT9,PQT9,PLT9,PIT9,PSVDT9,PSPDT9 &
  &,PTT0L,PTT0M,PSPT0L,PSPT0M,PSPD0L,PSPD0M &
@@ -46,6 +46,7 @@ SUBROUTINE LANHSI( &
 !          PRD      - dry air constant.
 !          PRG      - constant g (gravity acceleration).
 !          PSITR    - reference temperature Tref for SI scheme.
+!          PSITRA   - reference acoustic temperature Tref for SI scheme.
 !          PUT0     - U-component of the wind at t.
 !          PVT0     - V-component of the wind at t.
 !          PDIVT0   - divergence at t.
@@ -156,6 +157,7 @@ LOGICAL,INTENT(IN)   :: LDIMPF
 REAL_B,INTENT(IN)    :: PRD
 REAL_B,INTENT(IN)    :: PRG
 REAL_B,INTENT(IN)    :: PSITR
+REAL_B,INTENT(IN)    :: PSITRA
 REAL_B,INTENT(IN)    :: PUT0(KPROMA,KFLEV)
 REAL_B,INTENT(IN)    :: PVT0(KPROMA,KFLEV)
 REAL_B,INTENT(IN)    :: PDIVT0(KPROMA,KFLEV)
@@ -241,7 +243,7 @@ CALL SIDD(KPROMA,1,PGAGT0M(KSTART,1),ZDUM(KSTART,1) &
  &,PSPD0M(KSTART,1),PTT0M(KSTART,1),PSPT0M(KSTART),IPROFS)
 !   - Computation of SI terms for rescaled "pseudo" vertical divergence eqn.
 CALL SEVE(KPROMA,1,PSPDT0(KSTART,1),PLPD0(KSTART,1),IPROFS)
-PLPD0(KSTART:KPROF,1:KFLEV)=(PRG*PRG/(PRD*PSITR))*PLPD0(KSTART:KPROF,1:KFLEV)
+PLPD0(KSTART:KPROF,1:KFLEV)=(PRG*PRG/(PRD*PSITRA))*PLPD0(KSTART:KPROF,1:KFLEV)
 
 !   - Obtain SI term for gw equation from SI term for d_hat equation.
 IF ( LGWADV ) THEN
@@ -274,7 +276,7 @@ IF (.NOT.LDTWOTL) THEN
    &,PSPD9M(KSTART,1),PTT9M(KSTART,1),PSPT9M(KSTART),IPROFS)
 !   - Computation of SI terms for rescaled "pseudo" vertical divergence eqn.
   CALL SEVE(KPROMA,1,PSPDT9(KSTART,1),PLPD9(KSTART,1),IPROFS)
-  PLPD9(KSTART:KPROF,1:KFLEV)=(PRG*PRG/(PRD*PSITR))*PLPD9(KSTART:KPROF,1:KFLEV)
+  PLPD9(KSTART:KPROF,1:KFLEV)=(PRG*PRG/(PRD*PSITRA))*PLPD9(KSTART:KPROF,1:KFLEV)
 
 !   - Obtain SI term for gw equation from SI term for d_hat equation.
   IF ( LGWADV ) THEN

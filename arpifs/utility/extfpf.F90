@@ -4,12 +4,10 @@ SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,PGPBUF,KLENGPB,KSTAGPB,KSTAF,PREALG,KFPD1,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSAL
-USE YOMFPSC2 , ONLY : NFPBSR   ,NFPROMAL ,NFPTBSRL
-USE YOMFPSC2B, ONLY : NFPINT   ,NFPSORT  ,NFPSTAP
-USE YOMFPG   , ONLY : NFPRGPL, NFPRGPLX
+USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT
+USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPLX
 USE YOMCT0   , ONLY : NPROC
-USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
+USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
 #ifdef DOC
 
 !**** *EXTFPF*  - extracts 2-D fields from gridpoint post-processing file
@@ -18,7 +16,7 @@ USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 !     --------
 !        Write out the post-processed fields of the post-processing gridpoint
 !        buffer. 
-!        Performs a transposision from ordering by the NFPROMAL-based
+!        Performs a transposision from ordering by the NFPROMA-based
 !        sub-rows of packets used in the gridpoint calculations to an ordering
 !        by fields. The result is in the form of an array PREALG dimensioned
 !        PREALG containing the global extracted fields sorted out from the 
@@ -48,7 +46,6 @@ USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
-!          YOMCT0 PARDIM YOMDIM YOMSC2 YOMFPSC2 YOMFPSC2B
 
 !     METHOD.
 !     -------
@@ -78,6 +75,8 @@ USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 !        R. El Khatib : 98-10-07 Simplified scanning
 !        R. El Khatib : 99-02-04 Remove KFLDPTP, cleanups
 !        R. El Khatib : 01-08-07 Pruning options
+!      R. El Khatib : 03-01-29 Remove SM aspects.
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
 
@@ -89,20 +88,16 @@ IMPLICIT NONE
 INTEGER_M,INTENT(IN) :: KNFG, KFIELDS,  KNFL
 INTEGER_M,INTENT(IN) :: KLENGPB, KSTAF, KFPD1
 INTEGER_M,INTENT(IN) :: KNFD(NPROC), KFLDOFF(NPROC)
-INTEGER_M,INTENT(IN) :: KSTAGPB(NFPTBSRL)
+INTEGER_M,INTENT(IN) :: KSTAGPB(NFPBLOCS)
 REAL_B,   INTENT(IN) :: PGPBUF(KLENGPB)
 
 REAL_B,INTENT(OUT)   :: PREALG(KFPD1,KNFL)
 
 !     LOCAL:
-REAL_B :: ZGFP(NFPROMAL,KFIELDS), ZREALL(NFPRGPL,KNFG)
-INTEGER_M :: IAFPIO(KNFG)
+REAL_B :: ZGFP(NFPROMA,KFIELDS), ZREALL(NFPRGPL,KNFG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IFLD, IFPCT, IREADS, ISORT, IST, JBSR, JFLD, JFP, JSLBR
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDUM
+INTEGER_M :: IEND, IFLD, IST, JBLOC, JFLD, JFP
 
 
 INTERFACE
@@ -111,24 +106,20 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
-!*       2. COPY FROM LOCAL NFPROMAL FORMAT TO LOCAL FIELD FORMAT
+!*       2. COPY FROM LOCAL NFPROMA FORMAT TO LOCAL FIELD FORMAT
 !           -----------------------------------------------------
 
-DO JBSR=1,NFPBSR(1)
+DO JBLOC=1,NFPBLOCS
   
-  IFPCT=NFPSTAP(1)+JBSR
-  IST =NFPINT(IFPCT,1)
-  IEND=NFPINT(IFPCT,2)
+  IST =NFPSTART(JBLOC)
+  IEND=NFPEND(JBLOC)
 
-  CALL SC2RDGFP(NFPROMAL,KFIELDS,PGPBUF,KSTAGPB(IFPCT),IST,IEND,ZGFP)
+  CALL SC2RDGFP(NFPROMA,KFIELDS,PGPBUF,KSTAGPB(JBLOC),IST,IEND,ZGFP)
 
   DO JFLD=1,KNFG
     IFLD=JFLD+KSTAF-1
     DO JFP=IST,IEND
-      ISORT=NFPSORT(JFP,IFPCT)
-      IF (ISORT > 0) THEN
-        ZREALL(ISORT,JFLD)=ZGFP(JFP,IFLD)
-      ENDIF
+      ZREALL(NFPSORT(JFP,JBLOC),JFLD)=ZGFP(JFP,IFLD)
     ENDDO
   ENDDO
 

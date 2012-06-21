@@ -49,6 +49,7 @@
       INCQ(2) = 3
       INCQ(3) = 1
 
+      IZERO   = 0
       ICQUN   = 1
 
 !-----------------------------------------------------------------------
@@ -77,22 +78,9 @@
       DL_MIN_LON        = PLONO
       DL_MAX_LON        = PLONE
 
-      DO J2=1,KNBMESS
-        CL_DONNEES(1,J2) = '                              '//
-     &   '                                                     '
-        CL_DONNEES(2,J2) = '                              '//
-     &   '                                                     '
-        CL_DONNEES(3,J2) = '                              '//
-     &   '                                                     '
-        CL_DONNEES(4,J2) = '                              '//
-     &   '                                                     '
-        CL_DONNEES(5,J2) = '                              '//
-     &   '                                                     '
-        DO J1=1,700
-          Z_DONNEES(J1,J2) = RABSI
-          I_CQ_BDM(J1,J2)  = NABSI
-        ENDDO
-      ENDDO
+      CL_DONNEES          = ' '
+      Z_DONNEES           = RABSI
+      I_CQ_BDM            = NABSI
 
 !-----------------------------------------------------------------------
 
@@ -174,10 +162,8 @@
         WRITE (CLLON(2:11),'(F10.5)') ZLON
         IOCH    = 0
         ITYPSTA = 3
-        IZERO   = 0
         IF (Z_DONNEES(12,JO).NE.RABSI) ITYPSTA = NINT(Z_DONNEES(12,JO))
-        CALL OULAN_CAROBS(IOTP,CDTYPM,ITYPSTA,IZERO,IZERO,IZERO,
-     &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ITYPSTA,IZERO,IZERO,ZLAT,IOCH)
         IDAT = NINT( Z_DONNEES(13,JO) ) * 10000  +
      &         NINT( Z_DONNEES(14,JO) ) * 100    +
      &         NINT( Z_DONNEES(15,JO) )

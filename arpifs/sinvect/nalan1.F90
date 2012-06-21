@@ -60,6 +60,7 @@ USE CONTROL_VECTORS
 !        C. Fischer     : 98-05-13 Update for Aladin/LAM model
 !        T. Bergot      : 98-08    tests if not LECMWF
 !        Y.Tremolet     : 02-08-09 Use control_vectors.
+!        C. Fischer     : 03-04-02 echormtl -> echnorm (avec ctl_vec...)
 !     -----------------------------------------------------------------
 #endif
 
@@ -254,7 +255,7 @@ DO JEIG =1,IRITZREAD
     IF (LNEWNORMT0) THEN
       ZWRK=ZVEIG
       IF (LELAM) THEN
-        CALL ECHNORMTL(ZWRK,ZVEIG)
+        CALL ECHNORM(ZWRK,ZVEIG)
       ELSE
         CALL CHNORM(ZWRK,ZVEIG)
       ENDIF
@@ -326,8 +327,7 @@ DO JEIG =1,IRITZREAD
 ! ecriture du SV numero jeig en fichier FA a t=0
 
     if (LELAM) then
-      call ABOR1('Where is EWRTSV?')
-      call EWRTSV(ZVEIG,KDIM,JEIG)
+      call EWRTSV(ZVEIG,JEIG)
     else
       call WRTSV(ZVEIG,JEIG)
     endif
@@ -357,7 +357,7 @@ DO JEIG =1,IRITZREAD
 
       CALL CAININ(ZVEIG)
       IF (LELAM) THEN
-        CALL EWRTSV(ZVEIG,KDIM,JEIG)
+        CALL EWRTSV(ZVEIG,JEIG)
       ELSE
         CALL WRTSV(ZVEIG,JEIG)
       ENDIF

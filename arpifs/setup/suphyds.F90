@@ -62,8 +62,6 @@ USE PTRGPD   , ONLY : MVARSF   ,MVCLIP   ,MVCLIV   ,MVRADF   ,MVO3A    ,&
                     & MVO3B    ,MVO3C    ,MVEXTRA  ,MVEXTR2  ,MVDIAG   ,&
 		    & MVCLIX   ,MVO3ABC
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMAFN   , ONLY : CNPVX2   ,CNAMPDS
-USE PARFPOS  , ONLY : JPOSFSU  ,JPOSVX2
 
 #ifdef DOC
 
@@ -123,6 +121,7 @@ USE PARFPOS  , ONLY : JPOSFSU  ,JPOSVX2
 !        D.Dent       : 02-05-15 Checks for extra field codes
 !        Y. Bouteloup : 02-03-29 Climatological ozone profiles (xxO3ABC)
 !        E. Bazile    : 02-09-04 New snow scheme (LVGSN).
+!    R. El Khatib : 03-04-17 Cleanups
 !     ------------------------------------------------------------------
 #endif
 
@@ -252,6 +251,12 @@ DO JF=1,JPVDIAG
   VDIAGDF (JF) = _ZERO_
 ENDDO
 
+DO JF=1,JPO3ABC
+  CVO3ABC  (JF) = '                '
+  NVO3ABCGB(JF) = -999
+  VO3ABCDF (JF) = _ZERO_
+ENDDO
+
 DO JF=1,JPVCLIX
   CVCLIX  (JF) = '                '
   NVCLIXGB(JF) = -999
@@ -264,11 +269,6 @@ DO JF=1,JPCAN
   FCANRIDF(JF) = _ZERO_
 ENDDO
 
-DO JF=1,JPO3ABC
-  CVO3ABC  (JF) = '                '
-  NVO3ABCGB(JF) = -999
-  VO3ABCDF (JF) = _ZERO_
-ENDDO
 
 !        1.2 Modify default values according to LECMWF
 
@@ -696,6 +696,11 @@ DO JV=1,NVCLIV
   NFLDGB (IFIELD)=NVCLIVGB(JV)
 ENDDO
 
+DO JV=1,NVO3ABC
+  IFIELD=IFIELD+1
+  NFLDPTP(IFIELD)=MVO3ABC-1+JV
+ENDDO
+
 DO JV=1,NVRADF
   IFIELD=IFIELD+1
   NFLDPTP(IFIELD)=MVRADF-1+(JV-1)*NCRADF+1
@@ -717,11 +722,6 @@ DO JV=1,NVXTR2
   ENDIF
   WRITE(NULOUT,'(/'' SUPHYDS PRINTS ''/)')
   NFLDGB (IFIELD)=NVEXTR2GB(JV)
-! IF(LECMWF) THEN
-!   WRITE(CNPVX2(JV),'(''SURF.'',I3.3)') NVEXTR2GB(JV)
-!       note dependence on table position JPOSFSU defined in 'suafn2'
-!   CNAMPDS(JPOSFSU+JPOSVX2+1-JV)=CNPVX2(JV)
-! ENDIF
 ENDDO
 
 DO JV=1,NVDIAG
@@ -782,6 +782,8 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(NULOUT,'(1I4,2X,A,2X,I5)')(J1,CVCLIP(J1),NVCLIPGB(J1),J1=1,NVCLIP)
   WRITE(NULOUT,'('' VCLIV - '',2X,I4)')NVCLIV
   WRITE(NULOUT,'(1I4,2X,A,2X,I5)')(J1,CVCLIV(J1),NVCLIVGB(J1),J1=1,NVCLIV)
+  WRITE(NULOUT,'('' VO3ABC - '',2X,I4)')NVO3ABC
+  WRITE(NULOUT,'(1I4,2X,A,2X,I5)')(J1,CVO3ABC(J1),NVO3ABCGB(J1),J1=1,NVO3ABC)  
   WRITE(NULOUT,'('' VRADF - '',2X,I4)')NVRADF
   WRITE(NULOUT,'(1I4,2X,A,2X,I5)')(J1,CVRADF(J1),NVRADFGB(J1),J1=1,NVRADF)
   WRITE(NULOUT,'('' VEXTRA - '',2X,I4)')NVEXTR

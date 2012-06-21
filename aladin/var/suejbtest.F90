@@ -45,6 +45,7 @@ USE YOMCVA   , ONLY : VAZX     ,VAZG
 !     97-11-26  ORIGINAL
 !     99-06-10  C. Fischer update for al11t2
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!    C. Fischer : 03-06-02 Modified layout of nespzero
 !     ------------------------------------------------------------------
 #endif
 
@@ -82,25 +83,25 @@ LSUBFG=.FALSE.
 
 LOOPXY : DO JXY=1,2
   DO JL=1,NFLEVG
-    CALL RANDOM_NUMBER(ZRAND)
+    CALL RANDOM_NUMBER1(ZRAND,NSPEC2)
     SPVOR(JL,:) = _ONE_-_TWO_*ZRAND(:)
     SPVOR(JL,NESM0(0)) = _ZERO_
-    CALL RANDOM_NUMBER(ZRAND)
+    CALL RANDOM_NUMBER1(ZRAND,NSPEC2)
     SPDIV(JL,:) = _ONE_-_TWO_*ZRAND(:)
     SPDIV(JL,NESM0(0)) = _ZERO_
-    CALL RANDOM_NUMBER(ZRAND)
+    CALL RANDOM_NUMBER1(ZRAND,NSPEC2)
     SPT  (JL,:) = _ONE_-_TWO_*ZRAND(:)
-    CALL RANDOM_NUMBER(ZRAND)
+    CALL RANDOM_NUMBER1(ZRAND,NSPEC2)
     SPQ  (JL,:) = _ONE_-_TWO_*ZRAND(:)
-    CALL RANDOM_NUMBER(ZRANDM)
+    CALL RANDOM_NUMBER1(ZRANDM,2)
     SPA1 (JL,:) = _ONE_ -_TWO_*ZRANDM(:)
   ENDDO
-  CALL RANDOM_NUMBER(ZRAND)
+  CALL RANDOM_NUMBER1(ZRAND,NSPEC2)
   SPSP(:) = _ONE_-_TWO_*ZRAND(:)
 !
 !  force mean value coefficients to zero - only global
 !
-  DO JJ = 0, 2*(NMSMAX+NSMAX+1)
+  DO JJ = 1, 2*(NSMAX+1)
     SPA3(:,NESPZERO(JJ),:)=_ZERO_
     SPSP(NESPZERO(JJ))=_ZERO_
   ENDDO

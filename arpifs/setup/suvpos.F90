@@ -1,17 +1,21 @@
 SUBROUTINE SUVPOS(CDCONF,PPLEV,KPPLEV,KI2FLD,KN2FLD,KI3FLD,KN3FLD,KINDLEV,&
- &KLEVS,PLEV,KFPLEV,KSDO3,KSDO2,KSDP3,KSDP2,LDFIT3,LDFIT2,LDDIL,LDSURF)
+ &KLEVS,PLEV,KFPLEV,KSDO3,KSDO2,KSDP3,KSDP2,LDSURF)
 
 
 #include "tsmbkind.h"
 
 USE PARFPOS  , ONLY : JPOSDYN
 USE YOMAFN   , ONLY : TFP_DYNDS,TFP_U    ,TFP_V    ,TFP_PSI  ,TFP_KHI  ,&
-           &TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,&
-           &TFP_HUX  ,TFP_UJET ,TFP_VJET
-USE YOMFPC   , ONLY : NFPDOM   ,CFPFMT   ,NFPXLEV
-USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN
+          & TFP_ABS  ,TFP_VOR  ,TFP_DIV  ,TFP_TN   ,TFP_TX   ,TFP_HUN  ,&
+          & TFP_HUX  ,TFP_UJET ,TFP_VJET ,TFP_P    ,TFP_TH   ,TFP_PV   ,&
+          & TFP_SMC  ,TFP_ASMC 
+USE YOMFPC   , ONLY : NFPDOM   ,CFPFMT   ,NFPXLEV  ,LFITP    ,LFITT    ,&
+          & LFITV
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
 USE YOMCT0   , ONLY : NPRTRV
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NCMAX
+USE YOMMP    , ONLY : MYSETV
+USE YOMFPF   , ONLY : LFPBED
 
 #ifdef DOC
 
@@ -44,9 +48,6 @@ USE YOMDIM   , ONLY : NFLEVG
 !        KSDO3  : number of subdomains for each level of each 3D field
 !        KSDP2  : subdomain indexes for each 2D field
 !        KSDP3  : subdomain indexes for each level of each 3D field
-!        LDFIT3 : .TRUE. if upper air fields to be spectrally fitted
-!        LDFIT2 : .TRUE. if surface fields to be spectrally fitted
-!        LDDIL  : .TRUE. all fields should be dilated to the max. resol. spec. space
 !        LDSURF : .TRUE. to compute surface fields in this scan
 
 !          OUTPUT
@@ -84,6 +85,7 @@ USE YOMDIM   , ONLY : NFLEVG
 !    D. Dent      : 00-04-12  support for computation of Montgomery geopotential
 !    R. El Khatib : 01-05-07 control HUn,HUx
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 03-04-17 Fullpos improvments
 !     ------------------------------------------------------------------
 #endif
 
@@ -98,19 +100,21 @@ INTEGER_M, INTENT(IN)  :: KI2FLD(KN2FLD)
 INTEGER_M, INTENT(IN)  :: KSDO2(KN2FLD), KSDO3(KPPLEV,KN3FLD)
 INTEGER_M, INTENT(IN)  :: KSDP2(NFPDOM,KN2FLD), KSDP3(NFPDOM,KPPLEV,KN3FLD)
 REAL_B,    INTENT(IN)  :: PPLEV(KPPLEV)
-LOGICAL,   INTENT(IN)  :: LDFIT3, LDFIT2, LDDIL, LDSURF
+LOGICAL,   INTENT(IN)  :: LDSURF
 INTEGER_M, INTENT(OUT) :: KFPLEV
 REAL_B,    INTENT(OUT) :: PLEV(NFPXLEV)
 
 
-INTEGER_M :: JDOM, J, JLEV, ICOD, I, IB, JTEST, IJ, IVSET, ISPREAD
+INTEGER_M :: JDOM, J, JLEV, ICOD, I, IB, JJ, IJ, IVSET, ISPREAD, IU, IV
 
-INTEGER_M :: IVCOUNT(NPRTRV)  ! Number of fields for each V-set in spectral transform
-INTEGER_M :: IVPTR(NPRTRV)    ! Pointer of fields for each V-set in output array
+INTEGER_M :: IVCOUNT(NPRTRV) ! Number of fields for each V-set in spectral transform
+INTEGER_M :: IVPTR(NPRTRV)   ! Pointer of fields for each V-set in output array
+INTEGER_M :: ISFPPLEV        ! Filter indicator of the current pp. level
 INTEGER_M :: ILOC(1)
 
 LOGICAL :: LLSUPL  ! a supplementary condition
 LOGICAL :: LLMODEL ! .T. if post-processing on model grid
+LOGICAL :: LLFIT   ! Overwriting of the atribute fit/no-fit
 
 !     ------------------------------------------------------------------
 
@@ -120,6 +124,7 @@ LOGICAL :: LLMODEL ! .T. if post-processing on model grid
 LLMODEL = (CFPFMT == 'MODEL')
 
 QFPTYPE%LL(:)=.FALSE.
+
 
 !*       2.    SETUP REQUEST
 !              -------------
@@ -138,19 +143,25 @@ IF (CDCONF /= 'M') THEN
   IF (LDSURF) THEN
     DO J=1,KN2FLD
       ICOD=KI2FLD(J)
-      QFPTYPE%LLSRF(ICOD)=.TRUE.
 !     The next line enable to remove automatically the uncomputable fields
       QFPTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0).OR.LLMODEL
-      IF (LDFIT2.AND..NOT.TFP_DYNDS(ICOD)%LLGP) THEN
-        QFPTYPE%IFIT(ICOD)=1
-      ELSE
-        QFPTYPE%IFIT(ICOD)=0
-      ENDIF
-      IF (LDDIL.OR.(TFP_DYNDS(ICOD)%IORDR > 1)) THEN
-        QFPTYPE%IDIL(ICOD)=1
-      ELSE
-        QFPTYPE%IDIL(ICOD)=0
-      ENDIF
+      SELECT CASE (TFP_DYNDS(ICOD)%LLGP)
+        CASE (.TRUE.)
+          IF (ICOD == TFP_ASMC%ICOD .OR. ICOD == TFP_SMC%ICOD) THEN
+!           Force spectral fit
+            QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,1)
+          ELSE
+!           No spectral fit
+            QFPTYPE%ISF(ICOD)=0
+          ENDIF
+        CASE DEFAULT
+          SELECT CASE (CDCONF)
+            CASE ('Z','E')
+              QFPTYPE%ISF(ICOD)=0
+            CASE DEFAULT
+              QFPTYPE%ISF(ICOD)=TFP_DYNDS(ICOD)%ISF
+          END SELECT 
+      END SELECT
       QFPTYPE%ILEV(ICOD)=1
       QFPTYPE%ILVP(1,ICOD)=1
       QFPTYPE%IDOM(1,ICOD)=KSDO2(J)
@@ -165,21 +176,40 @@ IF (CDCONF /= 'M') THEN
 
 !*       2.3  Request on 3D fields 
 
+  SELECT CASE (CDCONF)
+    CASE ('B')
+      ISFPPLEV=TFP_P%ISF
+      LLFIT=LFITP
+    CASE ('T')
+      ISFPPLEV=TFP_TH%ISF
+      LLFIT=LFITT
+    CASE ('V')
+      ISFPPLEV=TFP_PV%ISF
+      LLFIT=LFITV
+    CASE ('S')
+      ISFPPLEV=1
+      LLFIT=.TRUE.
+    CASE DEFAULT
+      ISFPPLEV=0
+      LLFIT=.FALSE.
+  END SELECT
+
   DO J=1,KN3FLD
     ICOD=KI3FLD(J)
-    QFPTYPE%LLSRF(ICOD)=.FALSE.
 !   The next line enable to remove automatically the uncomputable fields
     QFPTYPE%LL(ICOD)=(INDEX(TFP_DYNDS(ICOD)%CLNIL,CDCONF) == 0)
-    IF (LDFIT3.AND..NOT.TFP_DYNDS(ICOD)%LLGP) THEN
-      QFPTYPE%IFIT(ICOD)=1
-    ELSE
-      QFPTYPE%IFIT(ICOD)=0
-    ENDIF
-    IF (LDDIL.OR.(TFP_DYNDS(ICOD)%IORDR > 1)) THEN
-      QFPTYPE%IDIL(ICOD)=1
-    ELSE
-      QFPTYPE%IDIL(ICOD)=0
-    ENDIF
+    SELECT CASE (TFP_DYNDS(ICOD)%LLGP)
+      CASE (.TRUE.)
+!       No spectral fit
+        QFPTYPE%ISF(ICOD)=0
+      CASE DEFAULT
+        SELECT CASE (LLFIT)
+          CASE (.TRUE.)
+            QFPTYPE%ISF(ICOD)=MAX(TFP_DYNDS(ICOD)%ISF,ISFPPLEV)
+          CASE DEFAULT
+            QFPTYPE%ISF(ICOD)=0
+        END SELECT 
+    END SELECT
     QFPTYPE%ILEV(ICOD)=KLEVS(J)
   ENDDO
   DO J=1,KN3FLD
@@ -208,9 +238,7 @@ ELSE
   ENDDO
   DO J=1, JPOSDYN
     QFPTYPE%LL(J)=(TFP_DYNDS(J)%ILMOD > 0)
-    QFPTYPE%LLSRF(J)=(TFP_DYNDS(J)%ILMOD == 1)
-    QFPTYPE%IFIT(J)=0
-    QFPTYPE%IDIL(J)=0
+    QFPTYPE%ISF(J)=0
     QFPTYPE%ILEV(J)=TFP_DYNDS(J)%ILMOD
   ENDDO
   DO J=1, JPOSDYN
@@ -226,90 +254,131 @@ ENDIF
 !*       3.    CONTROL REQUESTS
 !              ----------------
 
-!        3.1   U & V, Psi & Khi never dilated
+!        3.0   For continuity with the previous libraries
 
-QFPTYPE%IDIL(TFP_U%ICOD) = 0
-QFPTYPE%IDIL(TFP_V%ICOD) = 0
-QFPTYPE%IDIL(TFP_PSI%ICOD) = 0
-QFPTYPE%IDIL(TFP_KHI%ICOD) = 0
+! U,V,Psi,Khi are not filtered if "THX" filter is selected
+IF (LFPBED) THEN
+  QFPTYPE%ISF(TFP_U%ICOD)=MIN(1,QFPTYPE%ISF(TFP_U%ICOD))
+  QFPTYPE%ISF(TFP_V%ICOD)=MIN(1,QFPTYPE%ISF(TFP_V%ICOD))
+  QFPTYPE%ISF(TFP_PSI%ICOD)=MIN(1,QFPTYPE%ISF(TFP_PSI%ICOD))
+  QFPTYPE%ISF(TFP_KHI%ICOD)=MIN(1,QFPTYPE%ISF(TFP_KHI%ICOD))
+ENDIF
 
-!        3.2   Add missing requests : this is important to make the spectral direct transform work !!
+!        3.1 Tensor aspects
 
-DO JTEST=1,4
-  IF (JTEST == 1) THEN
-    I=TFP_U%ICOD ; IB=TFP_V%ICOD ; LLSUPL=.TRUE.
-  ELSEIF (JTEST == 2) THEN
-    I=TFP_V%ICOD ; IB=TFP_U%ICOD ; LLSUPL=.TRUE.
-  ELSEIF (JTEST == 3) THEN
-    I=TFP_PSI%ICOD ; IB=TFP_KHI%ICOD ; LLSUPL=LDFIT3
-  ELSEIF (JTEST == 4) THEN
-    I=TFP_KHI%ICOD ; IB=TFP_PSI%ICOD ; LLSUPL=LDFIT3
-  ENDIF
-  IF (LLSUPL) THEN
-    IF (QFPTYPE%LL(I).AND..NOT.QFPTYPE%LL(IB)) THEN
-!     Add missing component : 
-      QFPTYPE%LL(IB)=.TRUE.
-      QFPTYPE%IFIT(IB)=QFPTYPE%IFIT(I)
-      QFPTYPE%IDIL(IB)= QFPTYPE%IDIL(I)
-      QFPTYPE%ILEV(IB)=QFPTYPE%ILEV(I)
-      DO JLEV=1,QFPTYPE%ILEV(I)
-        QFPTYPE%ILVP(JLEV,IB)=QFPTYPE%ILVP(JLEV,I)
-        QFPTYPE%IDOM(JLEV,IB)=QFPTYPE%IDOM(JLEV,I)
-      ENDDO
-      DO JLEV=1,QFPTYPE%ILEV(I)
-        DO JDOM=1,QFPTYPE%IDOM(JLEV,I)
-          QFPTYPE%IDMP(JDOM,JLEV,IB)=QFPTYPE%IDMP(JDOM,JLEV,I)
-        ENDDO
-      ENDDO
-    ENDIF
+QFPTYPE%ILED(:)=0
+! Vorticities, divergence :
+QFPTYPE%ILED(TFP_ABS%ICOD)=2
+QFPTYPE%ILED(TFP_VOR%ICOD)=2
+QFPTYPE%ILED(TFP_DIV%ICOD)=3
+! Psi and Khi are computed from U and V in spectral space :
+QFPTYPE%ILED(TFP_KHI%ICOD)=1
+QFPTYPE%ILED(TFP_PSI%ICOD)=-TFP_KHI%ICOD
+! Surface Moisture Convergence is computed as DIV(q.Ucls,q.Vcls) ;
+QFPTYPE%ILED(TFP_SMC%ICOD)=3
+QFPTYPE%ILED(TFP_ASMC%ICOD)=3
+! Vectors :
+DO J=1,JPOSDYN
+  IF (TFP_DYNDS(J)%IORDR < 0) THEN
+!   V => find U :
+    DO JJ=1,JPOSDYN
+      IF (TFP_DYNDS(JJ)%CLPAIR == TFP_DYNDS(J)%CLPAIR .AND. JJ /= J) THEN
+        QFPTYPE%ILED(JJ)=1
+        QFPTYPE%ILED(J)=-JJ
+        EXIT
+      ENDIF
+    ENDDO
   ENDIF
 ENDDO
 
-!        3.3   Number of fields needed in each space and special computations :
+!        3.2 The case of auxilary fields
 
-QFPTYPE%ISKP(:)=1
-QFPTYPE%ILED(:)=0
-QFPTYPE%ILEI(:)=0
-
-! Khi and Psi will be computed from U and V in spectral space
-IF (QFPTYPE%LL(TFP_KHI%ICOD).AND.QFPTYPE%LL(TFP_PSI%ICOD).AND.&
- &QFPTYPE%IFIT(TFP_KHI%ICOD)==1.AND.QFPTYPE%IFIT(TFP_PSI%ICOD)==1) THEN
-  QFPTYPE%ILED(TFP_KHI%ICOD)=1
-  QFPTYPE%ILED(TFP_PSI%ICOD)=-(TFP_KHI%ICOD)
-ELSE
-  QFPTYPE%LL(TFP_KHI%ICOD)=.FALSE.
-  QFPTYPE%LL(TFP_PSI%ICOD)=.FALSE.
-ENDIF
-
-! Vor and Div are computed from U and V if spectral fit is active
-QFPTYPE%ISKP(TFP_ABS%ICOD)=1+QFPTYPE%IFIT(TFP_ABS%ICOD)
-QFPTYPE%ISKP(TFP_VOR%ICOD)=1+QFPTYPE%IFIT(TFP_VOR%ICOD)
-QFPTYPE%ISKP(TFP_DIV%ICOD)=1+QFPTYPE%IFIT(TFP_DIV%ICOD)
-QFPTYPE%ILED(TFP_ABS%ICOD)=2*QFPTYPE%IFIT(TFP_ABS%ICOD)
-QFPTYPE%ILED(TFP_VOR%ICOD)=2*QFPTYPE%IFIT(TFP_VOR%ICOD)
-QFPTYPE%ILED(TFP_DIV%ICOD)=3*QFPTYPE%IFIT(TFP_DIV%ICOD)
-
-IF (.NOT.LLMODEL) THEN
-! U and V will be spectrally fitted as Vor and Div
-  QFPTYPE%ILED(TFP_U%ICOD)=QFPTYPE%IFIT(TFP_U%ICOD)
-  QFPTYPE%ILED(TFP_V%ICOD)=-QFPTYPE%IFIT(TFP_V%ICOD)*TFP_U%ICOD
-  QFPTYPE%ILEI(TFP_U%ICOD)=-1*QFPTYPE%IFIT(TFP_U%ICOD)
-  QFPTYPE%ILEI(TFP_V%ICOD)=-2*QFPTYPE%IFIT(TFP_V%ICOD)
-ENDIF
- 
-!        3.4   Special difficulties if spectral outputs : 
+QFPTYPE%LLXR(:)=.FALSE.
 
 IF (LLMODEL) THEN
-  IF (QFPTYPE%LL(TFP_ABS%ICOD).AND.QFPTYPE%IFIT(TFP_ABS%ICOD)==1) THEN
-!   => needs to add the Coriolis parameter just before writing out to file
-!   Better remove it for the time being ... (cf ESPFP)
-    QFPTYPE%LL(TFP_ABS%ICOD)=.FALSE.
-  ENDIF
-! Computation of Extrema are out of object since cls fields are at disposal.
+! Vectors will be considered as individual "scalars" if fitted
+  DO J=1,JPOSDYN
+    IF (ABS(TFP_DYNDS(J)%IORDR) == 1) THEN
+      QFPTYPE%ILED(J)=QFPTYPE%ILED(J)*(1-MIN(QFPTYPE%ISF(J),1))
+    ENDIF
+  ENDDO 
+ELSE
+! Add missing components (for spectral fit or compass)
+  DO J=1,JPOSDYN
+    IF (QFPTYPE%ILED(J) < 0) THEN
+      IU=J
+      IV=-QFPTYPE%ILED(J)
+      LLSUPL=.FALSE.
+      SELECT CASE (QFPTYPE%LL(IU))
+        CASE (.TRUE.)
+          IF (.NOT.QFPTYPE%LL(IV)) THEN
+            I=IU
+            IB=IV
+            LLSUPL=.TRUE.
+          ENDIF
+        CASE DEFAULT
+          IF (QFPTYPE%LL(IV)) THEN
+            IB=IU
+            I=IV
+            LLSUPL=.TRUE.
+          ENDIF
+      END SELECT 
+      IF (LLSUPL) THEN
+        QFPTYPE%LL(IB)=.TRUE.
+        QFPTYPE%LLXR(IB)=.TRUE. 
+        QFPTYPE%ISF(IB)=QFPTYPE%ISF(I)
+        QFPTYPE%ILEV(IB)=QFPTYPE%ILEV(I)
+        DO JLEV=1,QFPTYPE%ILEV(I)
+          QFPTYPE%ILVP(JLEV,IB)=QFPTYPE%ILVP(JLEV,I)
+          QFPTYPE%IDOM(JLEV,IB)=QFPTYPE%IDOM(JLEV,I)
+        ENDDO
+        DO JLEV=1,QFPTYPE%ILEV(I)
+          DO JDOM=1,QFPTYPE%IDOM(JLEV,I)
+            QFPTYPE%IDMP(JDOM,JLEV,IB)=QFPTYPE%IDMP(JDOM,JLEV,I)
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+ENDIF
+
+!        3.3   Number of fields needed in gridpoint space :
+
+QFPTYPE%ISKP(:)=1
+
+! Vor and Div are computed from U and V if spectral fit is active
+QFPTYPE%ISKP(TFP_ABS%ICOD)=1+MIN(QFPTYPE%ISF(TFP_ABS%ICOD),1)
+QFPTYPE%ISKP(TFP_VOR%ICOD)=1+MIN(QFPTYPE%ISF(TFP_VOR%ICOD),1)
+QFPTYPE%ISKP(TFP_DIV%ICOD)=1+MIN(QFPTYPE%ISF(TFP_DIV%ICOD),1)
+
+! Surface Moisture Convergence is computed as DIV(q.Ucls,q.Vcls) ;
+QFPTYPE%ISKP(TFP_SMC%ICOD)=2
+QFPTYPE%ISKP(TFP_ASMC%ICOD)=2
+
+!        3.4   Special difficulties related to spectral space :
+
+! Khi, Psi can be computed only in spectral space :
+I=TFP_KHI%ICOD  ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(QFPTYPE%ISF(I) >= 1)
+I=TFP_PSI%ICOD  ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(QFPTYPE%ISF(I) >= 1)
+
+IF (LLMODEL) THEN
+
+! Absolute Vorticity as spectral field would need to add the Coriolis parameter
+! just before writing out to file and thus extra spectral transforms.
+! Better remove it for the time being :
+  I=TFP_ABS%ICOD ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(QFPTYPE%ISF(I) == 0)
+
+! Computation of Extrema are out of object since cls fields are at disposal :
   QFPTYPE%LL(TFP_TX%ICOD)=.FALSE.
   QFPTYPE%LL(TFP_TN%ICOD)=.FALSE.
   QFPTYPE%LL(TFP_HUX%ICOD)=.FALSE.
   QFPTYPE%LL(TFP_HUN%ICOD)=.FALSE.
+
+! Moisture convergence as a gridpoint field would need
+! an extra inverse spectral transform. Better remove it for the time being :
+  I=TFP_SMC%ICOD  ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(QFPTYPE%ISF(I) >= 1)
+  I=TFP_ASMC%ICOD ; QFPTYPE%LL(I)=QFPTYPE%LL(I).AND.(QFPTYPE%ISF(I) >= 1)
+
 ENDIF
 
 !        3.5   Nullify dimensions for non-requested fields and count requested ones
@@ -317,11 +386,9 @@ ENDIF
 NFPOSDYN=0
 DO J=1,JPOSDYN
   IF (.NOT.QFPTYPE%LL(J)) THEN
-    QFPTYPE%IFIT(J)=0
-    QFPTYPE%IDIL(J)=0
+    QFPTYPE%ISF(J)=0
     QFPTYPE%ISKP(J)=0
     QFPTYPE%ILED(J)=0
-    QFPTYPE%ILEI(J)=0
     QFPTYPE%ILEV(J)=0
   ELSE
     NFPOSDYN=NFPOSDYN+1
@@ -334,7 +401,7 @@ ENDDO
 QFPTYPE%ISPD(:,:)=0
 DO J=1,NFPOSDYN
   IJ=NFPTRDYN(J)
-  ISPREAD=QFPTYPE%IFIT(IJ)*QFPTYPE%IDIL(IJ)
+  ISPREAD=MAX(0,QFPTYPE%ISF(IJ)-2)*MAX(0,MIN(1,NCMAX-NSMAX))
   DO JLEV=1,QFPTYPE%ILEV(IJ)
     QFPTYPE%ISPD(JLEV,IJ)=ISPREAD*(QFPTYPE%IDOM(JLEV,IJ))+(1-ISPREAD)
   ENDDO
@@ -348,7 +415,7 @@ IF (NPRTRV > 1) THEN
 ! Make 2 scans to improve balance : first those which have more that 1 field : 
   DO J=1,NFPOSDYN
     IJ=NFPTRDYN(J)
-    IF (QFPTYPE%IFIT(IJ) == 1 .AND. QFPTYPE%ISKP(IJ) > 1) THEN
+    IF (QFPTYPE%ISF(IJ) >= 1 .AND. QFPTYPE%ISKP(IJ) > 1) THEN
       DO JLEV=1,QFPTYPE%ILEV(IJ)
         IF (QFPTYPE%ILED(IJ) /= 1) THEN
 !         Any field but U-vector momenta in direct transforms :
@@ -368,7 +435,7 @@ IF (NPRTRV > 1) THEN
   ENDDO
   DO J=1,NFPOSDYN
     IJ=NFPTRDYN(J)
-    IF (QFPTYPE%IFIT(IJ) == 1 .AND. QFPTYPE%ISKP(IJ) == 1) THEN
+    IF (QFPTYPE%ISF(IJ) >= 1 .AND. QFPTYPE%ISKP(IJ) == 1) THEN
       DO JLEV=1,QFPTYPE%ILEV(IJ)
         IF (QFPTYPE%ILED(IJ) /= 1) THEN
 !         Any field but U-vector momenta in direct transforms :
@@ -392,7 +459,7 @@ QFPTYPE%ILOC(:,:)=0
 IVPTR(:)=0
 DO J=1,NFPOSDYN
   IJ=NFPTRDYN(J)
-  IF (QFPTYPE%IFIT(IJ) == 1) THEN
+  IF (QFPTYPE%ISF(IJ) >= 1) THEN
     DO JLEV=1,QFPTYPE%ILEV(IJ)
       IVSET=QFPTYPE%ISET(JLEV,IJ)
       IVPTR(IVSET)=IVPTR(IVSET)+1
@@ -400,6 +467,8 @@ DO J=1,NFPOSDYN
     ENDDO
   ENDIF
 ENDDO 
+
+MYSFSET=MYSETV
 
 !     ------------------------------------------------------------------
 

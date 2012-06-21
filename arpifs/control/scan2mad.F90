@@ -70,6 +70,8 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !        Modified 01-06-20 D.Salmond   : Introduce GP_MODEL_AD
 !        Modified 02-10-01 G.Mozdzynski: support for radiation on-demand comms
 !        Modified 02-09-30 P. Smolikova : Interface to SC2CGAP for d4 in NH
+!        Modified 03-06-02 C. Soci : nullify GPP when reallocated
+!        C. Fischer : 03-06-03 use igpcomp/ngptot_cap in call to cobs for LAM/Jo
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -133,7 +135,8 @@ REAL_B :: ZPARITY(NFLDOBB1)
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IBL, ICEND, IDUM, IOBB1,&
              &IVORT1,IDIVT1,ICSTA,IGPTRAJFLDS, &
-             &INUL,IOFF,IPTX,ILFB,JKGLO
+             &INUL,IOFF,IPTX,ILFB,JKGLO, &
+             &JBLK,JLEV,JROF,IGPCOMP,ICENDE
 INTEGER_M :: JFLD
 
 ! * LOCAL LOGICAL SCALARS:
@@ -210,8 +213,29 @@ MFLDSGT1 = 2*NFLEVG+1+NFTHER*NFLEVG+NFPASS*NFLEVG
 IF ( ALLOCATED(GPP)) THEN
   IF (SIZE(GPP,2) < NGT0+NFGPUA) DEALLOCATE(GPP)
 ENDIF
-IF (.NOT.ALLOCATED(GPP)) ALLOCATE (GPP(NPROMA,NGT0+NFGPUA,NGPBLKS))
+IF (.NOT.ALLOCATED(GPP)) THEN
+  ALLOCATE (GPP(NPROMA,NGT0+NFGPUA,NGPBLKS))
+!$OMP PARALLEL PRIVATE(JBLK,JLEV,JROF)
+!$OMP DO
+  DO JBLK=1,NGPBLKS
+    DO JLEV=1,NGT0+NFGPUA
+      DO JROF=1,NPROMA
+        GPP(JROF,JLEV,JBLK) = _ZERO_
+      ENDDO
+    ENDDO
+  ENDDO
+!$OMP END DO
+!$OMP END PARALLEL
+ENDIF
 IGPTRAJFLDS=NG3D5*NFLEVG+NG2D5
+
+! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
+! used for model computations
+IF(.NOT.LELAM) THEN
+  IGPCOMP=NGPTOT
+ELSE
+  IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
+ENDIF
 
 !    -------------------------------------------------------------------
 !*       0.    TRAJECTORY HANDLING.
@@ -290,14 +314,15 @@ IF(CDCONF(6:6) /= '0')THEN
 
 
       CALL GSTATS(1043,0)
-!$OMP PARALLEL PRIVATE(JKGLO,ICEND,IBL,IOFF)
+!$OMP PARALLEL PRIVATE(JKGLO,ICEND,ICENDE,IBL,IOFF)
 !$OMP DO SCHEDULE(DYNAMIC,1)
-      DO JKGLO=1,NGPTOT,NPROMA
-        ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      DO JKGLO=1,IGPCOMP,NPROMA
+        ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
+        ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
         IBL=(JKGLO-1)/NPROMA+1
         IOFF=JKGLO
         GPP(:,:,IBL) = _ZERO_
-        CALL COBSAD(1,ICEND,JKGLO,ZOBBUF1 &
+        CALL COBSAD(1,ICEND,JKGLO,ICENDE,ZOBBUF1 &
          &,GM(IOFF)&
          &,GPP(1,MUT0,IBL),GPP(1,MVT0,IBL)&
          &,GPP(1,MTT0,IBL),GPP(1,MQT0,IBL)&

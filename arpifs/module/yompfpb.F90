@@ -9,20 +9,21 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-!*    Buffer of horizontally post-processed physical fields
+!*    Buffer for horizontally post-processed auxilary surface fields
 
-! NLENPFPBL             : length of buffer (DM-LOCAL)
-! GPFPBUF(NLENPFPBL)    : buffer (DM-LOCAL)
-! NSTAPFPB              : start adresses for post-processed packets
-!                         of points within buffer. (DM-LOCAL)
+! NLENGFPB : Core-zone buffer length
+! NELENGFP : Extension-zone buffer length
+! NSTAGFPB : Start adresses of NFPROMA-sized blocks in Core-zone buffer
+! NESTAGFP : Start adresses of NFPROMEL-sized blocks in Extension-zone buffer
+! GFPBUF   : Core-zone buffer for
+! GEFPBUF  : Extension-zone buffer for
 
-INTEGER_M :: NLENPFPBL
-
-REAL_B,ALLOCATABLE:: GPFPBUF(:)
-INTEGER_M,ALLOCATABLE:: NSTAPFPB(:)
-
-!      containing pointers
-
+INTEGER_M :: NLENGFPB
+INTEGER_M :: NELENGFP
+INTEGER_M, ALLOCATABLE :: NSTAGFPB(:)
+INTEGER_M, ALLOCATABLE :: NESTAGFP(:)
+REAL_B, ALLOCATABLE :: GFPBUF(:)
+REAL_B, ALLOCATABLE :: GEFPBUF(:)
 
 !     ------------------------------------------------------------------
 END MODULE YOMPFPB

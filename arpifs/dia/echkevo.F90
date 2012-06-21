@@ -80,6 +80,7 @@ USE MPL_MODULE
 !                   - reset nchktend to optimized value for DM
 !                   - allocate tendchk here instead of suallo
 !        R. El Khatib : 01-08-07 Pruning options
+!        O.Spaniel    : 03-04-15 cleaning-empty interface
 !     ------------------------------------------------------------------
 #endif
 
@@ -122,8 +123,6 @@ LOGICAL :: LLDONE, LLEXIST, LLWAIT
 !     LOCAL REAL SCALARS
 REAL_B :: ZSUMA, ZSUMR
 
-INTERFACE
-END INTERFACE
 
 !           0. Initial set up of local arrays
 !              ------------------------------

@@ -1,188 +1,522 @@
-SUBROUTINE EBICLI (KFIELDS,KNIV,CDPREF,CDSUFF,KNUM,PFIELDS,LDBIP,LDWRITE)
+SUBROUTINE EBICLI(KFIELDS,KNIV,CDPREF,CDSUFF,KNUM,PFIELDS,LDBIP,LDWRITE)
+
+!**** *EBICLI * - Biperiodicization of climate fields
+
+!     Purpose.
+!     --------
+!       Biperiodicization and correction of climate fields and writing to fa
+
+!**   Interface. 
+!     ----------
+!       CALL EBICLI(KFIELDS,KNIV,CDPREF,CDSUFF,KNUM,PFIELDS,LDBIP,LDWRITE)
+
+!     Explicit arguments :
+!     --------------------
+!       KFIELDS : Number of field
+!       KNIV    : Vertical leve index
+!       CDPREF  : Prefix of *FA* name
+!       CDSUFF  : Suffix of *FA* name
+!       KNUM    : Logical unit number of *FA* file
+!       PFIELDS : Climatology fields  array
+!       LDBIP   : .TRUE. if the field should be biperiodicized
+!       LDWRITE : .TRUE. if the field should be written out to *FA* file
+
+!     Externals.
+!     ----------
+!
+
+!     Reference.
+!     ----------
+!        Fullpos technical & users guide.
+
+!     Author.
+!     -------
+!        T. Szabo
+
+!     Modifications.
+!     --------------
+!       Original : 98-10-29
+!       D. Giard : 99-07-02 cleaning
+!       D. Giard : 00-11-09 call to fpcorphy corrected
+!   R. El Khatib : 01-12-06 Cleaning sm variables
+!   R. El Khatib : 01-08-07 Pruning options
+!   R. El Khatib : 03-04-17 Rewrite
+!     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGLG    ,NDLON   ,NDGUNG   ,NDGUXG   ,NDLUNG  ,NDLUXG
-USE YOMAFN   , ONLY : CNSDOG  ,CNACOT  ,CNDPAT
 USE YOMLUN   , ONLY : NULOUT
-USE YOMFPSC2 , ONLY : NFPROMAL
-USE YOMRFPDS , ONLY : NRFPOS
-USE PTRFPB2  , ONLY : NFPVT0
-
-#ifdef DOC
-!**** *EBICLI*
-
-!     PURPOSE
-!     -------
-!     Biperiodicization and correction of climate fields and writing to fa
-
-!**   INTERFACE
-!     ---------
-
-!     CALL EBICLI ()
-
-!     EXPLICIT ARGUMENTS
-!     ------------------
-!     KFIELDS:   num. of fields
-!     KNIV():    level for faienc
-!     CDPREF():  prefix for faienc
-!     CDSUFF():  suffix for faienc
-!     KNUM:      unit num. for faienc
-!     PFIELDS(): array of climate fields
-!     LDBIP():   TRUE if the field can be biperiodicized
-!     LDWRITE(): TRUE if the field should be written to fa
-
-!     METHOD
-!     ------
-!     See documentation
-
-!     AUTHOR
-!     -------
-!     T. Szabo
-
-!     MODIFICATIONS
-!     -------------
-!     Original: 98-10-29
-!     D. Giard : 99-07-02 cleaning
-!     D. Giard : 00-11-09 call to fpcorphy corrected
-!    R. El Khatib : 01-12-06 Cleaning sm variables
-! R. El Khatib : 01-08-07 Pruning options
-#endif
-
-!---------------------------------------------------------------------
-! INCLUDES
-!---------------------------------------------------------------------
-!---------------------------------------------------------------------
-! ARGUMENTS
-!---------------------------------------------------------------------
+USE YOMCT0   , ONLY : NPROC
+USE YOMGEM   , ONLY : NGPTOTG
+USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG
+USE PARFPOS  , ONLY : JPOSPHY 
+USE YOMFPC   , ONLY : NFPCLI   ,NFPLAKE  ,NFPDOM   ,WSXI     ,WDXI     , &
+          & WSXO     ,WDXO     ,LTRACEFP ,NFPCAPE  ,CFPPHY   ,NFPPHY   , &
+          & CFPXFU   ,NFPXFU   ,CFP2DF   ,NFP2DF   ,NFP3H    ,NFP3S    , &
+          & CFPFMT
+USE YOMFPD   , ONLY : NFPSIZEG ,NLAT     ,NLON     ,NFPLUX   ,NFPGUX
+USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPLX ,NFPRGPG  ,LFPOSBUF ,LFPOSHOR , &
+          & LFPEZO
+USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
+USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,NFPROMEL , &
+          & NFPEBLKS, NEFPSTART,NEFPEND
+USE YOMFPIOS , ONLY : NFPXFLD
+USE YOMFPDIM , ONLY : NFPBFOUT
+USE YOM4FPOS , ONLY : NFPOSPHY
+USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT
+USE PTRFPB2  , ONLY : NFPVT0   ,MFPVT0
+USE YOMRFPDS , ONLY : MOFPTR
+USE PTRFP4   , ONLY : YRQGFP
+USE YOMDFPB  , ONLY : NELENHFP ,HEFPBUF  ,NESTAHFP, HFPBUF   , NSTAHFPB
+USE YOMPFPB  , ONLY : GEFPBUF  ,NESTAGFP
+USE YOMPFPB  , ONLY : NELENGFP ,GEFPBUF  ,NESTAGFP, GFPBUF   ,NSTAGFPB
+USE YOMAFN   , ONLY : GFP_SSW  ,GFP_DSW  ,GFP_PHYDS,GFP_PADOU,GFP_PADOV, &
+          & GFP_FSU  ,GFP_ACOT ,GFP_DPAT ,GFP_SDOG 
+USE TYPE_FPRQPHYS, ONLY : ALLOCATE_FPRQPHY
 
 IMPLICIT NONE
-INTEGER_M :: KFIELDS
-INTEGER_M :: KNUM
-CHARACTER*8 CDPREF(KFIELDS)
-CHARACTER*12 CDSUFF(KFIELDS)
-INTEGER_M :: KNIV(KFIELDS)
-REAL_B :: PFIELDS(NDLON*NDGLG,KFIELDS)
-LOGICAL LDBIP(KFIELDS)
-LOGICAL LDWRITE(KFIELDS)
+
+INTEGER_M,        INTENT(IN)    :: KFIELDS
+INTEGER_M,        INTENT(IN)    :: KNUM
+INTEGER_M,        INTENT(IN)    :: KNIV(KFIELDS)
+CHARACTER(LEN=*), INTENT(IN)    :: CDPREF(KFIELDS)
+CHARACTER(LEN=*), INTENT(IN)    :: CDSUFF(KFIELDS)
+LOGICAL,          INTENT(IN)    :: LDBIP(KFIELDS)
+LOGICAL,          INTENT(IN)    :: LDWRITE(KFIELDS)
+REAL_B,           INTENT(INOUT) :: PFIELDS(NGPTOTG,KFIELDS)
+
+
+
+INTEGER_M :: JF, JI, JT, JLON, JGL, JBLOC
+INTEGER_M :: IFPROMEL, ILEN, IFLD, IST, IEND, IOFF, IOFF0, IREP, IERR, IA, ID
+INTEGER_M :: ISDO, IOFFE
+INTEGER_M :: ILOC(KFIELDS),ICODS(KFIELDS), INFD(NPROC), IFLDOFF(NPROC)
+INTEGER_M :: ILOCX(JPOSPHY), IFPTR(JPOSPHY), ICODM(KFIELDS)
+
+REAL_B :: ZMAX, ZMIN, ZAVE, ZRSIZE, ZEMIN, ZEMAX, ZRCSIZE
+REAL_B, ALLOCATABLE :: ZREAL(:,:), ZGFP(:,:), ZA(:), ZD(:), ZU(:), ZV(:)
+REAL_B, ALLOCATABLE :: ZSDO(:), ZCI(:), ZE(:)
+
+CHARACTER(LEN=16) :: CLNAME
+CHARACTER(LEN=1)  :: CLCONF
+
+LOGICAL :: LLCONV, LLU, LLV
+
+INTERFACE
+#include "sc2wrgfp.h"
+END INTERFACE
 
 !---------------------------------------------------------------------
-! LOCALS
-!---------------------------------------------------------------------
 
-LOGICAL LLCONV,LLU,LLV,LLUSE
-REAL_B :: ZAUX(NDLON*NDGLG,KFIELDS)
-REAL_B :: ZDUM1(NFPROMAL,NRFPOS)
-REAL_B :: ZDUM2(NFPROMAL,NFPVT0)
-REAL_B :: ZDUMM(NDLON*NDGLG,1)
-INTEGER_M :: ICLAC(NDLON*NDGLG)
-CHARACTER*1 CLCONF
-CHARACTER*16 CLNAME(KFIELDS)
+!      1. Biperiodicization
+!         -----------------
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDUM, IEND, IFPROMA, IREP, IST, ISTD, IU, IV, J, JF
+IF (NDGLG > NDGUXG .OR. NDLON > NDLUXG .OR. ANY(LDBIP)) THEN
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDUM, ZMAX, ZMIN
+!      1.1 Mini-setup for fullpos 
 
+!      1.1.1 "User-control" variables
 
-!---------------------------------------------------------------------
-!* Preparation of fields for biperiodicization
+  NFPCLI   = 0
+  NFPLAKE  = 0
+  NFPDOM   = 1
+  NFPCAPE  = 1
+  LTRACEFP = .TRUE.
+  CFPFMT   = 'LELAM'
 
-IST=1
-IEND=NDLON*NDGLG
-IFPROMA=NDLON*NDGLG
-IDUM=1
+  NLAT     = NDGLG
+  NLON     = NDLON
+  NFPLUX   = NDLUXG
+  NFPGUX   = NDGUXG
 
-ICLAC(:)=0
-ZDUM1(:,:)=_ZERO_
-ZDUM2(:,:)=_ZERO_
-ZDUM=_ZERO_
+  NFPXFLD  = -999
 
-CLCONF='C'
-DO JF=1,KFIELDS
-  CLNAME(JF)=CDPREF(JF)(1:4)//CDSUFF(JF)
-ENDDO
+!      1.1.2 Internal variables
 
-CALL FPFILLB(IST,IEND,IFPROMA,IDUM,IDUM,PFIELDS,KFIELDS,&
-            &ZDUM1,IDUM,ZDUM2,ZDUM,IDUM,CLCONF,IDUM,CLNAME)
+! Control
 
+  NFPRGPG  = NFPLUX*NFPGUX
+  NFPEG    = NLON(1)*NLAT(1)-NFPLUX*NFPGUX 
+  LFPOSBUF =.TRUE.
+  LFPOSHOR =.FALSE.
+  LFPEZO   =.TRUE.
 
-!* Biperiodicization.
+  SELECT CASE (NPROC)
 
-DO JF=1,KFIELDS
-  IF (LDBIP(JF))&
-   &CALL FPBIPER(NDLUXG,NDGUXG,NDLON,NDGLG,1,IFPROMA,PFIELDS(1,JF))
-ENDDO
+    CASE (1)
 
-!* Set to -999 the pointers of climate fields
+!     Distribution
 
-CALL SURFPDS
+      NFPRGPL  = NFPRGPG
+      NFPRGPLX = NFPRGPG
+      NFPSIZEG(1)=NFPRGPG
+      ALLOCATE(NFPRGPNUM(1))
+      NFPRGPNUM(1)=NFPRGPL
+      ALLOCATE(NFPRGPIND(NFPRGPL,1))
+      DO JI=1,NFPRGPL
+        NFPRGPIND(JI,1)=JI
+      ENDDO
+      NSTREFP = 1
+      NFPEL   = NFPEG
+      NFPEX   = NFPEG
 
-!* Correction of fields
+!     Intra-node segmentation
 
-DO JF=1,KFIELDS
-  IF (CLNAME(JF) == CNACOT) CLNAME(JF)='SURF.U.ANISO.DIR'
-  IF (CLNAME(JF) == CNDPAT) CLNAME(JF)='SURF.V.ANISO.DIR'
-ENDDO
+      CALL SUFPSC2
+      IFPROMEL=MIN(NFPROMA,NFPEL)
+      NFPROMEL=MAX(1,IFPROMEL+1-MOD(IFPROMEL,2))
+      NFPEBLKS=(NFPEL-1)/NFPROMEL + 1
+      ALLOCATE(NEFPSTART(NFPEBLKS))
+      ALLOCATE(NEFPEND(NFPEBLKS))
+      DO JBLOC=1,NFPEBLKS-1
+        NEFPSTART(JBLOC)=1
+        NEFPEND  (JBLOC)=NFPROMEL
+      ENDDO
+      IF (NFPEBLKS > 0) THEN
+        NEFPSTART(NFPEBLKS)=1
+        NEFPEND  (NFPEBLKS)=NFPEL-(NFPEBLKS-1)*NFPROMEL
+      ENDIF
 
-LLUSE=.FALSE.
-IDUM=1 
-ZDUMM(:,:)=_ZERO_
-CALL FPCORPHY(IST,IEND,IFPROMA,KFIELDS,KFIELDS,PFIELDS,&
-             &IDUM,ZDUMM,ICLAC,IDUM,ZDUMM,CLNAME,LLUSE)
+    CASE DEFAULT
 
-DO JF=1,KFIELDS
-  IF (CLNAME(JF) == 'SURF.U.ANISO.DIR') CLNAME(JF)=CNACOT
-  IF (CLNAME(JF) == 'SURF.V.ANISO.DIR') CLNAME(JF)=CNDPAT
-ENDDO
+      CALL ABOR1('EBICLI : NOT READY FOR NPROC /= 1 !')
 
-!* Instead of fpnilphy.F:
+  END SELECT
 
-IU=-999
-IV=-999
-ISTD=-999
-DO JF=1,KFIELDS
-  IF (CLNAME(JF) == CNACOT) THEN
-    IU=JF
-  ELSEIF (CLNAME(JF) == CNDPAT) THEN
-    IV=JF
-  ELSEIF (CLNAME(JF) == CNSDOG) THEN
-    ISTD=JF
-  ENDIF
-ENDDO
-IF (IU /= -999.AND.IV /= -999.AND.ISTD /= -999) THEN
-!     Anisotropy of orography  => Deconvolution
-  ZAUX=PFIELDS
-  LLCONV=.FALSE.
-  LLU=.TRUE.
-  LLV=.TRUE.
-  CALL CVLANISO(IST,IEND,IFPROMA,LLCONV,LLU,LLV,&
-               &PFIELDS(1,IU),PFIELDS(1,IV),&
-	            &ZAUX(1,IU),ZAUX(1,IV),PFIELDS(1,ISTD))
-ENDIF
+! Input fields interface
 
-!* Writing
+  IFPTR(:)=0
+  ICODM(:)=0
+  IERR=0
+  DO JF=1,KFIELDS
+    CLNAME=TRIM(CDPREF(JF))//CDSUFF(JF) ! Should be enough
+    DO JT=1,JPOSPHY
+      IF (GFP_PHYDS(JT)%CLNAME == CLNAME) THEN
+        IFPTR(JT)=JF
+        ICODM(JF)=JT
+        EXIT
+      ENDIF
+    ENDDO
+    IF (ICODM(JF) == 0) THEN
+      IERR=IERR+1
+!     Temporary fix 1 : let it free
+      WRITE(NULOUT,*) 'FULLPOS : UNKNOWN FIELD ''',CLNAME,'''', &
+       & ' => TREATED AS GFP_FSU(',IERR,')'
+      IFPTR(GFP_FSU(IERR)%ICOD)=JF
+      ICODM(JF)=GFP_FSU(IERR)%ICOD
+!     End Temporary fix 1
+    ENDIF
+  ENDDO
+!     Temporary fix 2
+!  IF (IERR /= 0) CALL ABOR1('EBICLI : UNKNOWN FIELDS')
+!     End Temporary fix 2
 
-DO JF=1,KFIELDS
+!      1.2 Fullpos biperiodicization
 
-  ZMAX=-1E30_JPRB
-  ZMIN= 1E30_JPRB
+! 2nd setup
 
-  DO J=1,NDLON*NDGLG
-    IF (ZMAX < PFIELDS(J,JF)) ZMAX=PFIELDS(J,JF)
-    IF (ZMIN > PFIELDS(J,JF)) ZMIN=PFIELDS(J,JF)
+  CFPXFU(:) = ' '
+  CFP2DF(:) = ' '
+  NFPXFU    = 0
+  NFP2DF    = 0
+  NFP3H     = 0
+  NFP3S     = 0
+  IFLD= 0
+  ICODS(:)= 0
+  DO JF=1,KFIELDS
+    IF (LDBIP(JF)) THEN
+      IFLD=IFLD+1
+      CFPPHY(IFLD)=GFP_PHYDS(ICODM(JF))%CLNAME
+      ICODS(IFLD)=ICODM(JF)
+      ILOC(IFLD)=JF
+    ENDIF
+    IF (ICODM(JF) == GFP_SSW%ICOD) THEN
+      WSXI=MAXVAL(PFIELDS(:,JF))
+      WRITE(NULOUT,*) 'WSXI = ',WSXI
+      WSXO=WSXI
+    ELSEIF(ICODM(JF) == GFP_DSW%ICOD) THEN
+      WDXI=MAXVAL(PFIELDS(:,JF))
+      WRITE(NULOUT,*) 'WDXI = ',WDXI
+      WDXO=WDXI
+    ENDIF
+  ENDDO
+  NFPPHY=IFLD
+  NFPOSPHY=NFPPHY
+  CALL SUFPTR2
+  ILOCX(:)=0
+  DO JT=1,NFPVT0
+    DO JF=1,KFIELDS
+      IF (ICODM(JF) == MFPVT0(JT)) THEN
+        ILOCX(JT)=JF
+        EXIT
+      ENDIF
+    ENDDO
+  ENDDO
+  MOFPTR(:)=0
+
+  DO JF=1,KFIELDS
+    IF (ICODM(JF) == GFP_ACOT%ICOD .OR. ICODM(JF) == GFP_DPAT%ICOD) THEN
+      IA=IFPTR(GFP_ACOT%ICOD)
+      ID=IFPTR(GFP_DPAT%ICOD)
+      ISDO=IFPTR(GFP_SDOG%ICOD)
+      IF (IA <= 0 .OR. ID <= 0 .OR. ISDO <= 0) THEN
+        CALL ABOR1('EBICLI : ERROR IA/ID/ISDO')
+      ENDIF
+      ALLOCATE(ZA(NFPRGPG))
+      ALLOCATE(ZD(NFPRGPG))
+      ALLOCATE(ZSDO(NFPRGPG))
+      ALLOCATE(ZU(NFPRGPG))
+      ALLOCATE(ZV(NFPRGPG))
+      IOFF=0
+      IOFF0=0
+      DO JGL=1,NDGUXG
+        DO JLON=1,NDLUXG
+          ZA(IOFF0+JLON)=PFIELDS(IOFF+JLON,IA)
+          ZD(IOFF0+JLON)=PFIELDS(IOFF+JLON,ID)
+          ZSDO(IOFF0+JLON)=PFIELDS(IOFF+JLON,ISDO)
+        ENDDO
+        IOFF=IOFF+NDLON
+        IOFF0=IOFF0+NDLUXG
+      ENDDO
+      LLCONV=.TRUE.
+      LLU=.TRUE.
+      LLV=.TRUE.
+      DO JBLOC=1,NFPBLOCS
+        IST =NFPSTART(JBLOC)
+        IEND=NFPEND(JBLOC)
+        IOFF=(JBLOC-1)*NFPROMA+1
+        CALL CVLANISO(IST,IEND,NFPROMA,LLCONV,LLU,LLV,ZA(IOFF),ZD(IOFF), &
+       &   ZU(IOFF),ZV(IOFF),ZSDO(IOFF))
+      ENDDO
+      DEALLOCATE(ZA)
+      DEALLOCATE(ZD)
+      DEALLOCATE(ZSDO)
+      EXIT
+    ENDIF
   ENDDO
 
-  WRITE(NULOUT,*) ' EBICLI: FIELD ',CDPREF(JF),CDSUFF(JF),&
-                 &' MAXIMUM VALUE: ',ZMAX,' MINIMUM VALUE: ',ZMIN
-  IF (LDBIP(JF)) WRITE(NULOUT,*) ' BIPERIODIZATION'
-  IF (LDWRITE(JF)) THEN
-    WRITE(NULOUT,*) ' WRITING'
-    CALL FAIENC(IREP,KNUM,CDPREF(JF),KNIV(JF),CDSUFF(JF),&
-               &PFIELDS(1,JF),.FALSE.)
+! Treatment of auxilary fields
+
+  IF (NFPVT0 > 0) THEN
+    NFPBFOUT=NFPVT0
+    CALL ALLOCATE_FPRQPHY(YRQGFP,NFPDOM,1,NFPBFOUT)
+    DO JF=1,NFPBFOUT
+      YRQGFP%ICOD(JF)=MFPVT0(JF)
+    ENDDO
+    ALLOCATE(NSTAGFPB(NFPBLOCS))
+    CALL SUFPSC2B(NFPBFOUT,NSTAGFPB,ILEN,NFPROMA,NFPBLOCS)
+    ALLOCATE(GFPBUF(ILEN))
+    ALLOCATE(ZREAL(NFPRGPG,NFPBFOUT))
+    DO JF=1,NFPBFOUT
+      IF (ILOCX(JF) /= 0) THEN
+        IOFF=0
+        IOFF0=0
+        DO JGL=1,NDGUXG
+            DO JLON=1,NDLUXG
+              ZREAL(IOFF0+JLON,JF)=PFIELDS(IOFF+JLON,ILOCX(JF))
+            ENDDO
+          IOFF=IOFF+NDLON
+          IOFF0=IOFF0+NDLUXG
+        ENDDO
+      ELSEIF (YRQGFP%ICOD(JF) == GFP_PADOU%ICOD) THEN
+        DO JI=1,NFPRGPG
+          ZREAL(JI,JF)=ZU(JI)
+        ENDDO 
+      ELSEIF (YRQGFP%ICOD(JF) == GFP_PADOV%ICOD) THEN
+        DO JI=1,NFPRGPG
+          ZREAL(JI,JF)=ZV(JI)
+        ENDDO
+      ELSE
+        CALL ABOR1('EBICLI : MISSING INPUT FIELD')
+      ENDIF
+    ENDDO
+    ALLOCATE(ZGFP(NFPROMA,NFPBFOUT))
+    DO JBLOC=1,NFPBLOCS
+      IST =NFPSTART(JBLOC)
+      IEND=NFPEND(JBLOC)
+      DO JF=1,NFPBFOUT
+        DO JI=IST,IEND
+          ZGFP(JI,JF)=ZREAL(NFPSORT(JI,JBLOC),JF)
+        ENDDO
+      ENDDO
+      CALL SC2WRGFP(NFPROMA,NFPBFOUT,GFPBUF,NSTAGFPB(JBLOC),IST,IEND,ZGFP)
+    ENDDO
+    DEALLOCATE(ZGFP)
+    DEALLOCATE(ZREAL)
+    ALLOCATE(NESTAGFP(NFPEBLKS))
+    CALL SUFPSC2B(NFPBFOUT,NESTAGFP,NELENGFP,NFPROMEL,NFPEBLKS)
+    ALLOCATE(GEFPBUF(NELENGFP))
+    CLCONF='G'   
+    CALL FPEZO2H(CLCONF)
   ENDIF
 
+! Treatment of actual fields
+
+  IF (NFPOSPHY > 0) THEN
+    NFPBFOUT=NFPOSPHY
+    CALL ALLOCATE_FPRQPHY(YRQGFP,NFPDOM,1,NFPBFOUT)
+    DO JF=1,NFPBFOUT
+      YRQGFP%ICOD(JF)=ICODS(JF)
+    ENDDO
+    ALLOCATE(NSTAHFPB(NFPBLOCS))
+    CALL SUFPSC2B(NFPBFOUT,NSTAHFPB,ILEN,NFPROMA,NFPBLOCS)
+    ALLOCATE(HFPBUF(ILEN))
+    ALLOCATE(ZREAL(NFPRGPG,NFPBFOUT))
+    DO JF=1,NFPBFOUT
+      IF (ILOC(JF) /= 0) THEN
+        IOFF=0
+        IOFF0=0
+        DO JGL=1,NDGUXG
+          DO JLON=1,NDLUXG
+            ZREAL(IOFF0+JLON,JF)=PFIELDS(IOFF+JLON,ILOC(JF))
+          ENDDO
+          IOFF=IOFF+NDLON
+          IOFF0=IOFF0+NDLUXG
+        ENDDO
+      ELSEIF (YRQGFP%ICOD(JF) == GFP_PADOU%ICOD) THEN
+        DO JI=1,NFPRGPG
+          ZREAL(JI,JF)=ZU(JI)
+        ENDDO
+      ELSEIF (YRQGFP%ICOD(JF) == GFP_PADOV%ICOD) THEN
+        DO JI=1,NFPRGPG
+          ZREAL(JI,JF)=ZV(JI)
+        ENDDO
+      ELSE
+        CALL ABOR1('EBICLI : MISSING INPUT FIELD')
+      ENDIF
+    ENDDO
+    ALLOCATE(ZGFP(NFPROMA,NFPBFOUT))
+    DO JBLOC=1,NFPBLOCS
+      IST =NFPSTART(JBLOC)
+      IEND=NFPEND(JBLOC)
+      DO JF=1,NFPBFOUT
+        DO JI=IST,IEND
+          ZGFP(JI,JF)=ZREAL(NFPSORT(JI,JBLOC),JF)
+        ENDDO
+      ENDDO
+      CALL SC2WRGFP(NFPROMA,NFPBFOUT,HFPBUF,NSTAHFPB(JBLOC),IST,IEND,ZGFP)
+    ENDDO
+    DEALLOCATE(ZGFP)
+    DEALLOCATE(ZREAL)
+    ALLOCATE(NESTAHFP(NFPEBLKS))
+    CALL SUFPSC2B(NFPBFOUT,NESTAHFP,NELENHFP,NFPROMEL,NFPEBLKS)
+    ALLOCATE(HEFPBUF(NELENHFP))
+    CLCONF='P'
+    CALL FPEZO2H(CLCONF)
+
+!   Get out biperiodicized fields
+    IST=1
+    CALL SUMPIOH(NFPBFOUT,NPROC,NPROC,INFD,IFLDOFF)
+    ALLOCATE(ZREAL(NGPTOTG,NFPBFOUT))
+    CALL EXTFPF(NFPBFOUT,NFPBFOUT,NFPBFOUT,HFPBUF,ILEN,NSTAHFPB,IST, &
+     & ZREAL,NGPTOTG,INFD,IFLDOFF)
+    CALL EXBIP(IST,NFPBFOUT,ZREAL,NGPTOTG,NFPBFOUT,INFD,IFLDOFF,NFPBFOUT)
+    DO JF=1,NFPBFOUT
+      DO JI=1,NGPTOTG
+        PFIELDS(JI,ILOC(JF))=ZREAL(JI,JF)
+      ENDDO
+    ENDDO
+    DEALLOCATE(ZREAL)
+
+  ENDIF
+
+! Deallocations
+
+  DEALLOCATE(NFPRGPNUM)
+  DEALLOCATE(NFPRGPIND)
+  DEALLOCATE(NFPSTART)
+  DEALLOCATE(NFPEND)
+  DEALLOCATE(NFPSORT)
+  DEALLOCATE(NEFPSTART)
+  DEALLOCATE(NEFPEND)
+  DEALLOCATE(MFPVT0)
+  IF (NFPVT0 > 0) THEN
+    DEALLOCATE(NSTAGFPB)
+    DEALLOCATE(GFPBUF)
+    DEALLOCATE(NESTAGFP)
+    DEALLOCATE(GEFPBUF)
+  ENDIF
+  IF (NFPOSPHY > 0) THEN
+    DEALLOCATE(NSTAHFPB)
+    DEALLOCATE(HFPBUF)
+    DEALLOCATE(NESTAHFP)
+    DEALLOCATE(HEFPBUF)
+  ENDIF
+  IF (ALLOCATED(ZU)) DEALLOCATE(ZU)
+  IF (ALLOCATED(ZV)) DEALLOCATE(ZV)
+ENDIF
+
+!      2. Diagnostics
+!         -----------
+
+ZRSIZE=_ONE_/REAL(NGPTOTG,JPRB)
+
+!      2.1 Not biperiodicized fields
+
+IF (.NOT.ALL(LDBIP)) THEN
+  WRITE(NULOUT,'(1X,A16,'' : '',3(9X,A3,10X))') &
+   & '  EBICLI NORMS  ', 'MAX','AVE','MIN'
+  DO JF=1,KFIELDS
+    IF (LDBIP(JF)) CYCLE
+    CLNAME=TRIM(CDPREF(JF))//CDSUFF(JF)
+    ZMAX=MAXVAL(PFIELDS(:,JF))
+    ZMIN=MINVAL(PFIELDS(:,JF))
+    ZAVE=SUM(PFIELDS(:,JF))*ZRSIZE
+    WRITE(NULOUT,'(1X,A16,'' : '',3(E21.15,1X))') CLNAME,ZMAX,ZAVE,ZMIN
+  ENDDO
+ENDIF
+
+!      2.2 Biperiodicized fields
+
+IF (ANY(LDBIP)) THEN
+  WRITE(NULOUT,'(1X,A16,'' : '',3(7X,A7,8X),2(8X,A5,9X))') &
+   & '  EBICLI NORMS  ','C+I/MAX','C+I/AVE','C+I/MIN','E/MAX','E/MIN'
+  ZRCSIZE=_ONE_/REAL(NFPRGPG,JPRB)
+  ALLOCATE(ZCI(NFPRGPG))
+  ALLOCATE(ZE(NFPEG))
+  DO JF=1,KFIELDS
+    IF (.NOT.LDBIP(JF)) CYCLE
+    CLNAME=TRIM(CDPREF(JF))//CDSUFF(JF)
+    IOFF=0
+    IOFF0=0
+    IOFFE=0 
+    DO JGL=1,NDGUXG
+      DO JLON=1,NDLUXG
+        ZCI(IOFF0+JLON)=PFIELDS(IOFF+JLON,JF)
+      ENDDO
+      IOFF0=IOFF0+NDLUXG
+      DO JLON=NDLUXG+1,NDLON
+        ZE(IOFFE+JLON-NDLUXG)=PFIELDS(IOFF+JLON,JF)
+      ENDDO
+      IOFFE=IOFFE+NDLON-NDLUXG
+      IOFF=IOFF+NDLON
+    ENDDO
+    DO JGL=NDGUXG+1,NDGLG
+      DO JLON=1,NDLON
+        ZE(IOFFE+JLON)=PFIELDS(IOFF+JLON,JF)
+      ENDDO
+      IOFFE=IOFFE+NDLON
+      IOFF=IOFF+NDLON
+    ENDDO
+    ZMAX=MAXVAL(ZCI)
+    ZMIN=MINVAL(ZCI)
+    ZAVE=SUM(ZCI)*ZRCSIZE
+    ZEMAX=MAXVAL(ZE)
+    ZEMIN=MINVAL(ZE)
+    WRITE(NULOUT,'(1X,A16,'' : '',5(E21.15,1X))') CLNAME,ZMAX,ZAVE,ZMIN, &
+     & ZEMAX,ZEMIN
+  ENDDO
+  DEALLOCATE(ZCI)
+  DEALLOCATE(ZE)
+ENDIF
+
+!      3. Output
+!         ------
+
+DO JF=1,KFIELDS
+  IF (LDWRITE(JF)) THEN
+    CALL FAIENC(IREP,KNUM,CDPREF(JF),KNIV(JF),CDSUFF(JF),PFIELDS(1,JF),.FALSE.)
+  ENDIF
 ENDDO
 
 RETURN

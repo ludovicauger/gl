@@ -1,17 +1,14 @@
-SUBROUTINE FPNILPHY(KFIELDS,KST,KEND,PROW,KFLDROW,KFPROMA,LDNIL,&
-                    &PAUX,KFLDAUX,CDNAME,KIND)
+SUBROUTINE FPNILPHY(KFIELDS,KST,KEND,PROW,KFPROMA,LDNIL,PAUX,KFLDAUX,LDINTER)
 
 #include "tsmbkind.h"
 
-USE PTRFPB2  , ONLY : MASDO    ,MADOU    ,MADOV
-USE YOMRFPDS , ONLY : MFPANIO  ,MFPDIRO  ,MFPBSRO  ,MFPBAALO ,&
-           &MFPIVEGO ,MFPRSMINO,MFPARGO  ,MFPSABO  ,MFPD2O   ,&
-           &MFPLAIO  ,MFPZ0HO  ,MFPALSO  ,MFPALVO
-USE YOMAFN   , ONLY : CNACOT   ,CNALS    ,CNALV    ,&
-           &CNDPAT   ,CNRSMIN  ,CNARG    ,CNSAB    ,CND2     ,&
-           &CNIVEG   ,CNLAI    ,CNZ0H    ,CNBSR    ,CNBAAL
+USE PTRFP4   , ONLY : YRQGFP
+USE PTRFPB2  , ONLY : MAFPTR
+USE YOMRFPDS , ONLY : MOFPTR
+USE YOMAFN   , ONLY : GFP_SDOG ,GFP_PADOU,GFP_PADOV,GFP_ACOT ,GFP_ALS  , &
+           & GFP_ALV ,GFP_DPAT ,GFP_RSMIN,GFP_ARG  ,GFP_SAB  ,GFP_D2   , &
+           & GFP_IVEG,GFP_LAI  ,GFP_Z0H  ,GFP_BSR  ,GFP_BAAL ,GFP_PHYDS
 USE YOMLUN   , ONLY : NULOUT
-USE YOMFPG   , ONLY : LFPOSHOR
 
 #ifdef DOC
 
@@ -31,15 +28,13 @@ USE YOMFPG   , ONLY : LFPOSHOR
 !        --------------------
 
 !        INPUT:
-!         KFIELDS: number of fields to treat in output row.
+!         KFIELDS: number of fields in row.
 !         KST    : first output point in row.
 !         KEND   : last output point in row.
-!         KFLDROW: total number of fields in row.
 !         KFPROMA: length of the output row.
 !         PAUX   : auxilary fields row
 !         KFLDAUX: total number of fields in auxilary fields row
-!         CDNAME : name of the fields to treat
-!         KIND   : kind of interpolation (0 if "nearest point" => no interpolations)
+!         LDINTER: .TRUE. if horizontal interpolation active
 
 !        OUTPUT:
 !         LDNIL : logical mask : .TRUE. if the non-interpolatable 
@@ -80,6 +75,7 @@ USE YOMFPG   , ONLY : LFPOSHOR
 !                            content removed
 !        D. Giard   00-10-25 Two more fields for ISBA
 !      R. El Khatib 01-03-26 Modified test on KIND to prevent abort in Aladin E-zone
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
 
@@ -87,116 +83,84 @@ USE YOMFPG   , ONLY : LFPOSHOR
 IMPLICIT NONE
 
 
-INTEGER_M,   INTENT(IN) :: KFIELDS, KFLDROW, KST, KEND, KFPROMA
-INTEGER_M,   INTENT(IN) :: KFLDAUX, KIND
+INTEGER_M,   INTENT(IN) :: KFIELDS, KST, KEND, KFPROMA
+INTEGER_M,   INTENT(IN) :: KFLDAUX
+LOGICAL,     INTENT(IN) :: LDINTER
 REAL_B,      INTENT(IN) :: PAUX(KFPROMA,KFLDAUX)
-CHARACTER,   INTENT(IN) :: CDNAME(KFIELDS)*16
 
 LOGICAL, INTENT(OUT) :: LDNIL(KFIELDS)
-REAL_B,  INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
+REAL_B,  INTENT(OUT) :: PROW(KFPROMA,KFIELDS)
 
 REAL_B :: ZDUMM(KFPROMA)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, JFLD
+INTEGER_M :: IERR, JFLD, ICOD
+INTEGER_M :: IASDO, IADOU, IADOV
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLALFA, LLCONV, LLGAMA
-LOGICAL :: LLPOSHOR ! .TRUE. if there are actual interpolations
 
 !     ------------------------------------------------------------------
+
+IASDO=MAFPTR(GFP_SDOG%ICOD)
+IADOU=MAFPTR(GFP_PADOU%ICOD)
+IADOV=MAFPTR(GFP_PADOV%ICOD)
 
 !*       1. LOOP ON PHYSICAL FIELDS
 !           -----------------------
 
-LLPOSHOR=LFPOSHOR.AND.(KIND > 0)
 IERR=0
 
-LDNIL(:)=.TRUE.
 DO JFLD=1,KFIELDS
-  IF (CDNAME(JFLD) == CNACOT.AND.MFPANIO <= 0) THEN    
-!         Anisotropy of orography
-!         => Deconvolution of vector (sigma**2)*(1-gamma)/(1+gamma)
-    IF (MASDO > 0.AND.MADOU > 0.AND.MADOV > 0) THEN
-      LLCONV=.FALSE.
-      LLGAMA=.TRUE.
-      LLALFA=.FALSE.
-      CALL CVLANISO(KST,KEND,KFPROMA,LLCONV,LLGAMA,LLALFA,&
-       &PROW(1,JFLD),ZDUMM,PAUX(1,MADOU),PAUX(1,MADOV),&
-       &PAUX(1,MASDO))
-    ELSE
-      CALL ABOR1('FPNILPHY : INTERNAL ERROR MASDO/MADOU/MADOV')
+
+  ICOD=YRQGFP%ICOD(JFLD)
+  IF (MOFPTR(ICOD) <= 0) THEN
+
+    IF (ICOD == GFP_ACOT%ICOD) THEN    
+!     Anisotropy of orography
+!     => Deconvolution of vector (sigma**2)*(1-gamma)/(1+gamma)
+      IF (IASDO > 0.AND.IADOU > 0.AND.IADOV > 0) THEN
+        LLCONV=.FALSE.
+        LLGAMA=.TRUE.
+        LLALFA=.FALSE.
+        CALL CVLANISO(KST,KEND,KFPROMA,LLCONV,LLGAMA,LLALFA,PROW(1,JFLD), &
+         & ZDUMM,PAUX(1,IADOU),PAUX(1,IADOV),PAUX(1,IASDO))
+        LDNIL(JFLD)=.TRUE.
+      ELSE
+        CALL ABOR1('FPNILPHY : INTERNAL ERROR IASDO/IADOU/IADOV')
+      ENDIF
+    ELSEIF(ICOD == GFP_DPAT%ICOD) THEN
+!     Main axis of orography
+!     => Deconvolution of vector (sigma**2)*(1-gamma)/(1+gamma)
+      IF (IADOU > 0.AND.IADOV > 0) THEN
+        LLCONV=.FALSE.
+        LLGAMA=.FALSE.
+        LLALFA=.TRUE.
+        CALL CVLANISO(KST,KEND,KFPROMA,LLCONV,LLGAMA,LLALFA,ZDUMM, &
+         & PROW(1,JFLD),PAUX(1,IADOU),PAUX(1,IADOV),ZDUMM)
+        LDNIL(JFLD)=.TRUE.
+      ELSE
+        CALL ABOR1('FPNILPHY : INTERNAL ERROR IADOU/IADOV')
+      ENDIF
+    ELSEIF(LDINTER.AND.GFP_PHYDS(ICOD)%INTER > 0) THEN
+      IF (ICOD == GFP_IVEG%ICOD  .OR. &
+       &  ICOD == GFP_RSMIN%ICOD .OR. &
+       &  ICOD == GFP_ARG%ICOD   .OR. &
+       &  ICOD == GFP_SAB%ICOD   .OR. &
+       &  ICOD == GFP_D2%ICOD    .OR. &
+       &  ICOD == GFP_LAI%ICOD   .OR. &
+       &  ICOD == GFP_BSR%ICOD   .OR. &
+       &  ICOD == GFP_BAAL%ICOD  .OR. &
+       &  ICOD == GFP_ALS%ICOD   .OR. &
+       &  ICOD == GFP_ALV%ICOD   .OR. &
+       &  ICOD == GFP_Z0H%ICOD) THEN
+        WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON FIELD '',A16)') &
+         & GFP_PHYDS(ICOD)%CLNAME
+        IERR=IERR+1
+      ENDIF 
     ENDIF
-  ELSEIF(CDNAME(JFLD) == CNDPAT.AND.MFPDIRO <= 0) THEN
-!         Direction of orography
-!         => Deconvolution of vector (sigma**2)*(1-gamma)/(1+gamma)
-    IF (MADOU > 0.AND.MADOV > 0) THEN
-      LLCONV=.FALSE.
-      LLGAMA=.FALSE.
-      LLALFA=.TRUE.
-      CALL CVLANISO(KST,KEND,KFPROMA,LLCONV,LLGAMA,LLALFA,&
-       &ZDUMM,PROW(1,JFLD),PAUX(1,MADOU),PAUX(1,MADOV),ZDUMM)
-    ELSE
-      CALL ABOR1('FPNILPHY : INTERNAL ERROR MADOU/MADOV')
-    ENDIF
-  ELSEIF(CDNAME(JFLD) == CNIVEG.AND.MFPIVEGO <= 0 .AND.LLPOSHOR) THEN
-!         Index of vegetation
-    WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
-     &A16)') CDNAME(JFLD)
-    IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNRSMIN.AND.MFPRSMINO <= 0 .AND.LLPOSHOR) THEN
-!         Stomatal minimum resistance
-    WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
-     &A16)') CDNAME(JFLD)
-    IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNARG.AND.MFPARGO <= 0 .AND.LLPOSHOR) THEN
-!         Percentage of clay within soil
-    WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
-     &A16)') CDNAME(JFLD)
-    IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNSAB.AND.MFPSABO <= 0 .AND.LLPOSHOR) THEN
-!         Percentage of sand within soil
-    WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
-     &A16)') CDNAME(JFLD)
-    IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CND2.AND.MFPD2O <= 0 .AND.LLPOSHOR) THEN
-!         Root depth
-    WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
-     &A16)') CDNAME(JFLD)
-    IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNLAI.AND.MFPLAIO <= 0 .AND.LLPOSHOR) THEN
-!         Leaf area index
-    WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
-     &A16)') CDNAME(JFLD)
-    IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNBSR.AND.MFPBSRO <= 0 .AND.LLPOSHOR) THEN
-!         Roughness length of bare surface, times g
-    WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
-     &A16)') CDNAME(JFLD)
-    IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNBAAL.AND.MFPBAALO <= 0 .AND.LLPOSHOR) THEN
-!         Bareground albedo (old)
-    WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
-     &A16)') CDNAME(JFLD)
-    IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNALS.AND.MFPALSO <= 0 .AND.LLPOSHOR) THEN
-!         Albedo of bare ground
-    WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
-     &A16)') CDNAME(JFLD)
-    IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNALV.AND.MFPALVO <= 0 .AND.LLPOSHOR) THEN
-!         Albedo of vegetation
-    WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
-     &A16)') CDNAME(JFLD)
-    IERR=IERR+1
-  ELSEIF(CDNAME(JFLD) == CNZ0H.AND.MFPZ0HO <= 0 .AND.LLPOSHOR) THEN
-!         Roughness length for heat times g
-    WRITE(NULOUT,'(''INTERPOLATION NOT ALLOWED ON ISBA FIELD '',&
-     &A16)') CDNAME(JFLD)
-    IERR=IERR+1
-  ELSE
-    LDNIL(JFLD)=.FALSE.
   ENDIF
+
 ENDDO
 
 IF (IERR > 0) THEN

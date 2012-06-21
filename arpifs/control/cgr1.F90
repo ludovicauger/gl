@@ -213,7 +213,7 @@ ELSEIF(LELAM .AND. LWREINI) THEN
 
 !        3.1   Write perturbed initial file for Aladin 
 !              --------------------------------------
-  CALL EWREINI(SIM4D,IVADIM,VAZX,VAZG,RDX)
+  CALL EWREINI(SIM4D,VAZX,VAZG,RDX)
 ENDIF
 !      -----------------------------------------------------------------
 

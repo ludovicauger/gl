@@ -2,359 +2,341 @@ MODULE YOMAFN
 
 #include "tsmbkind.h"
 
-USE PARFPOS, ONLY : JPOSDYN, JPOSSCVA, JPOSPHY, JPOSVX2, JPOSFSU,&
-           &JPOSCFU, JPOSXFU
-USE FULLPOS_TYPES, ONLY : fullpos_descriptor
-
+USE PARFPOS, ONLY : JPOSDYN, JPOSSCVA, JPOSPHY, JPOSVX2, JPOSFSU
+USE FULLPOS_TYPES, ONLY : FULLPOS_TYPE
+USE TYPE_FPDSPHYS, ONLY : FPDSPHY
 
 IMPLICIT NONE
 
 SAVE
 
-!     -----------------------------------------------
-
-!*                Fields descriptors
-!----------------------------------------------------
-!          !  ARPEGE/ALADIN !  ECMWF   ! Number of  !
-!          !  Fields names  ! gribcode ! GP bits in !
-!          !                !          !   FULLPOS  !
-!          !                !          !   outputs  !
-!          !                !          !            !
-!----------------------------------------------------
-!          ! CNAMPDS,C1NAMP ! MNAMPDS  !   NBITPDS  !
-! physical ! CNAMPDS,C1NAMP ! MNAMPDS  !   NBITPDS  !
-!----------------------------------------------------
-!   CFU    ! CNAMCDS,C1NAMC ! MNAMCDS  !   NBITCDS  !
-! fluxes   ! CNAMCDS,C1NAMC ! MNAMCDS  !   NBITCDS  !
-!----------------------------------------------------
-!   XFU    ! CNAMXDS,C1NAMX ! MNAMXDS  !   NBITXDS  !
-! fluxes   ! CNAMXDS,C1NAMX ! MNAMXDS  !   NBITXDS  !
-!----------------------------------------------------
 
 !  All fields for dynamics : 
 
-TYPE(fullpos_descriptor) :: TFP_DYNDS(JPOSDYN)
+TYPE(FULLPOS_TYPE) :: TFP_DYNDS(JPOSDYN)
 
 
 !  Individual 3D dynamic :
 
-TYPE(fullpos_descriptor) :: TFP_Z     !Geopotential
-TYPE(fullpos_descriptor) :: TFP_T     !Temperature
-TYPE(fullpos_descriptor) :: TFP_U     !U-momentum
-TYPE(fullpos_descriptor) :: TFP_V     !V-momentum
-TYPE(fullpos_descriptor) :: TFP_Q     !Specific Humidity
-TYPE(fullpos_descriptor) :: TFP_HU    !Relative Humidity
-TYPE(fullpos_descriptor) :: TFP_VV    !Vertical velocity
-TYPE(fullpos_descriptor) :: TFP_VOR   !Vorticity
-TYPE(fullpos_descriptor) :: TFP_DIV   !Divergence
-TYPE(fullpos_descriptor) :: TFP_PSI   !Velocity potential
-TYPE(fullpos_descriptor) :: TFP_KHI   !Stream function
-TYPE(fullpos_descriptor) :: TFP_W     !atmospheric liquid water
-TYPE(fullpos_descriptor) :: TFP_S     !atmospheric solid water
-TYPE(fullpos_descriptor) :: TFP_TH    !Potential temperature
-TYPE(fullpos_descriptor) :: TFP_THPW  !wet bulb potential temperature
-TYPE(fullpos_descriptor) :: TFP_CLF   !cloud fraction
-TYPE(fullpos_descriptor) :: TFP_O3MX  !ozone mixing ratio
-TYPE(fullpos_descriptor) :: TFP_WND   !Wind velocity
-TYPE(fullpos_descriptor) :: TFP_ETH   !Equivalent potential temperature
-TYPE(fullpos_descriptor) :: TFP_ABS   !Absolute Vorticity
-TYPE(fullpos_descriptor) :: TFP_STD   !Stretching Deformation
-TYPE(fullpos_descriptor) :: TFP_PV    !Potential Vorticity
-TYPE(fullpos_descriptor) :: TFP_SHD   !Shearing Deformation
-TYPE(fullpos_descriptor) :: TFP_P     !Pressure
-TYPE(fullpos_descriptor) :: TFP_MG    !Montgomery geopotential
-TYPE(fullpos_descriptor) :: TFP_PD    !Pressure departure (NH)
-TYPE(fullpos_descriptor) :: TFP_VD    !Vertical Divergence (NH)
-TYPE(fullpos_descriptor) :: TFP_VW    !true vertical velocity w (NH)
-TYPE(fullpos_descriptor) :: TFP_FUA(JPOSVX2)  !Free upper air fields
-TYPE(fullpos_descriptor) :: TFP_SCVA(JPOSSCVA) !Passive scalars
-
+TYPE(FULLPOS_TYPE) :: TFP_Z     ! Geopotential
+TYPE(FULLPOS_TYPE) :: TFP_T     ! Temperature
+TYPE(FULLPOS_TYPE) :: TFP_U     ! U-momentum
+TYPE(FULLPOS_TYPE) :: TFP_V     ! V-momentum
+TYPE(FULLPOS_TYPE) :: TFP_Q     ! Specific Humidity
+TYPE(FULLPOS_TYPE) :: TFP_HU    ! Relative Humidity
+TYPE(FULLPOS_TYPE) :: TFP_VV    ! Vertical velocity
+TYPE(FULLPOS_TYPE) :: TFP_VOR   ! Vorticity
+TYPE(FULLPOS_TYPE) :: TFP_DIV   ! Divergence
+TYPE(FULLPOS_TYPE) :: TFP_PSI   ! Velocity potential
+TYPE(FULLPOS_TYPE) :: TFP_KHI   ! Stream function
+TYPE(FULLPOS_TYPE) :: TFP_W     ! atmospheric liquid water
+TYPE(FULLPOS_TYPE) :: TFP_S     ! atmospheric solid water
+TYPE(FULLPOS_TYPE) :: TFP_TH    ! Potential temperature
+TYPE(FULLPOS_TYPE) :: TFP_THPW  ! wet bulb potential temperature
+TYPE(FULLPOS_TYPE) :: TFP_CLF   ! cloud fraction
+TYPE(FULLPOS_TYPE) :: TFP_O3MX  ! ozone mixing ratio
+TYPE(FULLPOS_TYPE) :: TFP_WND   ! Wind velocity
+TYPE(FULLPOS_TYPE) :: TFP_ETH   ! Equivalent potential temperature
+TYPE(FULLPOS_TYPE) :: TFP_ABS   ! Absolute Vorticity
+TYPE(FULLPOS_TYPE) :: TFP_STD   ! Stretching Deformation
+TYPE(FULLPOS_TYPE) :: TFP_PV    ! Potential Vorticity
+TYPE(FULLPOS_TYPE) :: TFP_SHD   ! Shearing Deformation
+TYPE(FULLPOS_TYPE) :: TFP_P     ! Pressure
+TYPE(FULLPOS_TYPE) :: TFP_MG    ! Montgomery geopotential
+TYPE(FULLPOS_TYPE) :: TFP_PD    ! Pressure departure (NH)
+TYPE(FULLPOS_TYPE) :: TFP_VD    ! Vertical Divergence (NH)
+TYPE(FULLPOS_TYPE) :: TFP_VW    ! true vertical velocity w (NH)
+TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)  ! Free upper air fields
+TYPE(FULLPOS_TYPE) :: TFP_SCVA(JPOSSCVA) ! Passive scalars
 
 
 ! Individual 2D dynamic :
 
-TYPE(fullpos_descriptor) :: TFP_SP    !Surface pressure
-TYPE(fullpos_descriptor) :: TFP_MSL   !Mean sea level pressure
-TYPE(fullpos_descriptor) :: TFP_FIS   !Spectral Surface geopotential
-TYPE(fullpos_descriptor) :: TFP_GM    !Map factor
-TYPE(fullpos_descriptor) :: TFP_FOL   !Tropopause Folding Indicator
-TYPE(fullpos_descriptor) :: TFP_WWS   !Surface vertical velocity (NH)
-TYPE(fullpos_descriptor) :: TFP_LNSP  !Log of surface pressure
-TYPE(fullpos_descriptor) :: TFP_UCLS  !U cls
-TYPE(fullpos_descriptor) :: TFP_VCLS  !V cls
-TYPE(fullpos_descriptor) :: TFP_TCLS  !T cls
-TYPE(fullpos_descriptor) :: TFP_QCLS  !Q cls
-TYPE(fullpos_descriptor) :: TFP_RCLS  !HU cls
-TYPE(fullpos_descriptor) :: TFP_FCLS  !module of wind cls
-TYPE(fullpos_descriptor) :: TFP_TX    !maxi temperature
-TYPE(fullpos_descriptor) :: TFP_TN    !mini temperature
-TYPE(fullpos_descriptor) :: TFP_CAPE  !CAPE
-TYPE(fullpos_descriptor) :: TFP_CIEN  !CIEN
-TYPE(fullpos_descriptor) :: TFP_MOCO  !MOCON
-TYPE(fullpos_descriptor) :: TFP_TWV   !Total water vapour
-TYPE(fullpos_descriptor) :: TFP_UGST  !U gusts
-TYPE(fullpos_descriptor) :: TFP_VGST  !V gusts
-TYPE(fullpos_descriptor) :: TFP_FGST  !module of gusts
-TYPE(fullpos_descriptor) :: TFP_HCLP  !Height of the PBL
-TYPE(fullpos_descriptor) :: TFP_UJET  !ICAO jet U
-TYPE(fullpos_descriptor) :: TFP_VJET  !ICAO jet V
-TYPE(fullpos_descriptor) :: TFP_PJET  !ICAO jet pressure
-TYPE(fullpos_descriptor) :: TFP_TCAO  !ICAO tropopause temperature
-TYPE(fullpos_descriptor) :: TFP_PCAO  !ICAO tropopause pressure
-TYPE(fullpos_descriptor) :: TFP_PT0B  ! Pressure of iso-T=0 Kelvin, from bottom
-TYPE(fullpos_descriptor) :: TFP_HT0B  ! altitude of iso-T=0 Kelvin, from bottom
-TYPE(fullpos_descriptor) :: TFP_HTPW  ! altitude of iso-T'w=0 Kelvin, from bottom
-TYPE(fullpos_descriptor) :: TFP_FSU(JPOSFSU) !Free surface field
-
-
-!     Physics :
-
-CHARACTER*16 CNAMPDS(JPOSPHY)
-CHARACTER*(16*JPOSPHY) C1NAMP
-INTEGER_M :: NBITPDS(JPOSPHY), MNAMPDS(JPOSPHY)
-
-CHARACTER*16 CNLSM   ; INTEGER :: NBLSM   !Land/sea mask
-CHARACTER*16 CNGFIS  ; INTEGER :: NBGFIS  !OUTPUT Grid-point orography (times g)
-CHARACTER*16 CNST    ; INTEGER :: NBST    !Surface temperature
-CHARACTER*16 CNDST   ; INTEGER :: NBDST   !Deep soil temperature
-CHARACTER*16 CNRDST  ; INTEGER :: NBRDST  !INTERPOLATED surface temperature
-CHARACTER*16 CNSSW   ; INTEGER :: NBSSW   !Surface soil wetness
-CHARACTER*16 CNDSW   ; INTEGER :: NBDSW   !Deep soil wetness
-CHARACTER*16 CNFSSW  ; INTEGER :: NBFSSW  !Frozen superficial soil wetness
-CHARACTER*16 CNFDSW  ; INTEGER :: NBFDSW  !Frozen deep soil wetness
-CHARACTER*16 CNRDSW  ; INTEGER :: NBRDSW  !Climatology relaxation relative soil wetness
-CHARACTER*16 CNCSSW  ; INTEGER :: NBCSSW  !Climatology relative surface soil wetness
-CHARACTER*16 CNCDSW  ; INTEGER :: NBCDSW  !Climatology relative deep soil wetness
-CHARACTER*16 CNSD    ; INTEGER :: NBSD    !Snow depth
-CHARACTER*16 CNSR    ; INTEGER :: NBSR    !Surface roughness (times g)
-CHARACTER*16 CNBSR   ; INTEGER :: NBBSR   !Roughness length of the bare surface (times g)
-CHARACTER*16 CNAL    ; INTEGER :: NBAL    !Albedo
-CHARACTER*16 CNEMIS  ; INTEGER :: NBEMIS  !Emissivity
-CHARACTER*16 CNSDOG  ; INTEGER :: NBSDOG  !Standart deviation of orography (times g)
-CHARACTER*16 CNVEG   ; INTEGER :: NBVEG   !percentage of vegetation
-CHARACTER*16 CNLAN   ; INTEGER :: NBLAN   !percentage of land
-CHARACTER*16 CNACOT  ; INTEGER :: NBACOT  !Anisotropy coefficient of topography
-CHARACTER*16 CNDPAT  ; INTEGER :: NBDPAT  !Direction of the principal axis of the topography
-CHARACTER*16 CNIVEG  ; INTEGER :: NBIVEG  !Stomatal minimum resistance
-CHARACTER*16 CNRSMIN ; INTEGER :: NBRSMIN !Stomatal minimum resistance
-CHARACTER*16 CNARG   ; INTEGER :: NBARG   !Silt Percentage within soil
-CHARACTER*16 CNSAB   ; INTEGER :: NBSAB   !Percentage of sand within soil
-CHARACTER*16 CND2    ; INTEGER :: NBD2    !Soil Depth
-CHARACTER*16 CNLAI   ; INTEGER :: NBLAI   !Leaf area index
-CHARACTER*16 CNHV    ; INTEGER :: NBHV    !Resistance to evapotranspiration
-CHARACTER*16 CNZ0H   ; INTEGER :: NBZ0H   !Roughness length for heat (times g)
-CHARACTER*16 CNIC    ; INTEGER :: NBIC    !Interception content
-CHARACTER*16 CNALSN  ; INTEGER :: NBALSN  !Surface snow albedo
-CHARACTER*16 CNSNDE  ; INTEGER :: NBSNDE  !Surface snow density
-CHARACTER*16 CNBAAL  ; INTEGER :: NBBAAL  !Albedo of the bare surface (old)
-CHARACTER*16 CNALS   ; INTEGER :: NBALS   !Albedo of bare ground
-CHARACTER*16 CNALV   ; INTEGER :: NBALV   !Albedo of vegetation
-CHARACTER*16 CNPSRHU ; INTEGER :: NBPSRHU !Surface relative moisture
-CHARACTER*16 CNPADOU ; INTEGER :: NBPADOU !U-component of vector anisotropy
-CHARACTER*16 CNPADOV ; INTEGER :: NBPADOV !V-component of vector anisotropy
-CHARACTER*16 CNPCAAG ; INTEGER :: NBPCAAG !Analysed RMS of geopotential (out of CANARI)
-CHARACTER*16 CNPCAPG ; INTEGER :: NBPCAPG !Forecasted RMS of geopotential (out of CANARI)
-CHARACTER*16 CNSTL1  ; INTEGER :: NBSTL1  !?
-CHARACTER*16 CNSTL2  ; INTEGER :: NBSTL2  !?
-CHARACTER*16 CNSTL3  ; INTEGER :: NBSTL3  !?
-CHARACTER*16 CNSTL4  ; INTEGER :: NBSTL4  !?
-CHARACTER*16 CNSWL1  ; INTEGER :: NBSWL1  !?
-CHARACTER*16 CNSWL2  ; INTEGER :: NBSWL2  !?
-CHARACTER*16 CNSWL3  ; INTEGER :: NBSWL3  !?
-CHARACTER*16 CNSWL4  ; INTEGER :: NBSWL4  !?
-CHARACTER*16 CNTSN   ; INTEGER :: NBTSN   !?
-CHARACTER*16 CNISOR  ; INTEGER :: NBISOR  !?
-CHARACTER*16 CNANOR  ; INTEGER :: NBANOR  !?
-CHARACTER*16 CNSLOR  ; INTEGER :: NBSLOR  !?
-CHARACTER*16 CNLSRH  ; INTEGER :: NBLSRH  !?
-CHARACTER*16 CNSRC   ; INTEGER :: NBSRC   !?
-CHARACTER*16 CNSKT   ; INTEGER :: NBSKT   !?
-CHARACTER*16 CNLSP   ; INTEGER :: NBLSP   !?
-CHARACTER*16 CNCP    ; INTEGER :: NBCP    !?
-CHARACTER*16 CNSF    ; INTEGER :: NBSF    !?
-CHARACTER*16 CNBLD   ; INTEGER :: NBBLD   !?
-CHARACTER*16 CNSSHF  ; INTEGER :: NBSSHF  !?
-CHARACTER*16 CNSLHF  ; INTEGER :: NBSLHF  !?
-CHARACTER*16 CNMSLD  ; INTEGER :: NBMSLD  !?
-CHARACTER*16 CNTCC   ; INTEGER :: NBTCC   !?
-CHARACTER*16 CN10U   ; INTEGER :: NB10U   !?
-CHARACTER*16 CN10V   ; INTEGER :: NB10V   !?
-CHARACTER*16 CN2T    ; INTEGER :: NB2T    !?
-CHARACTER*16 CN2D    ; INTEGER :: NB2D    !?
-CHARACTER*16 CNSSR   ; INTEGER :: NBSSR   !?
-CHARACTER*16 CNSTR   ; INTEGER :: NBSTR   !?
-CHARACTER*16 CNTSR   ; INTEGER :: NBTSR   !?
-CHARACTER*16 CNTTR   ; INTEGER :: NBTTR   !?
-CHARACTER*16 CNEWSS  ; INTEGER :: NBEWSS  !?
-CHARACTER*16 CNNSSS  ; INTEGER :: NBNSSS  !?
-CHARACTER*16 CNE     ; INTEGER :: NBE     !?
-CHARACTER*16 CNCCC   ; INTEGER :: NBCCC   !?
-CHARACTER*16 CNLCC   ; INTEGER :: NBLCC   !?
-CHARACTER*16 CNMCC   ; INTEGER :: NBMCC   !?
-CHARACTER*16 CNHCC   ; INTEGER :: NBHCC   !?
-CHARACTER*16 CNLGWS  ; INTEGER :: NBLGWS  !?
-CHARACTER*16 CNMGWS  ; INTEGER :: NBMGWS  !?
-CHARACTER*16 CNGWD   ; INTEGER :: NBGWD   !?
-CHARACTER*16 CNMX2T  ; INTEGER :: NBMX2T  !?
-CHARACTER*16 CNMN2T  ; INTEGER :: NBMN2T  !?
-CHARACTER*16 CNRO    ; INTEGER :: NBRO    !?
-CHARACTER*16 CNALB   ; INTEGER :: NBALB   !?
-CHARACTER*16 CNIEWSS ; INTEGER :: NBIEWSS !?
-CHARACTER*16 CNINSSS ; INTEGER :: NBINSSS !?
-CHARACTER*16 CNISSHF ; INTEGER :: NBISSHF !?
-CHARACTER*16 CNIE    ; INTEGER :: NBIE    !?
-CHARACTER*16 CNCSF   ; INTEGER :: NBCSF   !?
-CHARACTER*16 CNLSF   ; INTEGER :: NBLSF   !?
-CHARACTER*16 CNZ0F   ; INTEGER :: NBZ0F   !?
-CHARACTER*16 CNLZ0H  ; INTEGER :: NBLZ0H  !?
-CHARACTER*16 CNTCW   ; INTEGER :: NBTCW   !?
-CHARACTER*16 CNTCWV  ; INTEGER :: NBTCWV  !?
-CHARACTER*16 CNSSRD  ; INTEGER :: NBSSRD  !?
-CHARACTER*16 CNSTRD  ; INTEGER :: NBSTRD  !?
-CHARACTER*16 CNTCO3  ; INTEGER :: NBTCO3  !?
-CHARACTER*16 CNSUND  ; INTEGER :: NBSUND  !?
-CHARACTER*16 CNCHAR  ; INTEGER :: NBCHAR  !?
-CHARACTER*16 CNBLH   ; INTEGER :: NBBLH   !?
-CHARACTER*16 CNBV    ; INTEGER :: NBBV    !?
-CHARACTER*16 CNPVX2(JPOSVX2) ; INTEGER :: NBVX2(JPOSVX2) ! Extra surface fields
-CHARACTER*16 CNPFSU(JPOSFSU) ; INTEGER :: NBFSU(JPOSFSU) ! Free surface fields
-CHARACTER*16 CNCVL   ; INTEGER :: NBCVL   !Low vegetation cover
-CHARACTER*16 CNCVH   ; INTEGER :: NBCVH   !High vegetation cover
-CHARACTER*16 CNTVL   ; INTEGER :: NBTVL   !Low vegetation type
-CHARACTER*16 CNTVH   ; INTEGER :: NBTVH   !High vegetation type
-CHARACTER*16 CNCI    ; INTEGER :: NBCI    !Sea ice cover
-CHARACTER*16 CNASN   ; INTEGER :: NBASN   !Snow albedo
-CHARACTER*16 CNRSN   ; INTEGER :: NBRSN   !Snow density
-CHARACTER*16 CNSST   ; INTEGER :: NBSST   !Sea surface temperature
-CHARACTER*16 CNISTL1 ; INTEGER :: NBISTL1 !Ice surface temperature - layer 1
-CHARACTER*16 CNISTL2 ; INTEGER :: NBISTL2 !Ice surface temperature - layer 2
-CHARACTER*16 CNISTL3 ; INTEGER :: NBISTL3 !Ice surface temperature - layer 3
-CHARACTER*16 CNISTL4 ; INTEGER :: NBISTL4 !Ice surface temperature - layer 4
-CHARACTER*16 CNTSRC  ; INTEGER :: NBTSRC  !Top solar radiation clear sky
-CHARACTER*16 CNTTRC  ; INTEGER :: NBTTRC  !Top thermal radiation clear sky
-CHARACTER*16 CNSSRC  ; INTEGER :: NBSSRC  !Surface solar radiation clear sky
-CHARACTER*16 CNSTRC  ; INTEGER :: NBSTRC  !Surface thermal radiation clear sky
-CHARACTER*16 CNES    ; INTEGER :: NBES    !Evaporation of snow
-CHARACTER*16 CNSMLT  ; INTEGER :: NBSMLT  !Snow melt
-CHARACTER*16 CNLSPF  ; INTEGER :: NBLSPF  !large scale precipitation fraction
-CHARACTER*16 CN10FG  ; INTEGER :: NB10FG  !Wind gust at 10 m (max since previous pp)
-
-
-!     Surface Cumulated fluxes :
-
-CHARACTER*16 CNAMCDS(JPOSCFU)
-CHARACTER*(16*JPOSCFU) C1NAMC
-INTEGER_M :: NBITCDS(JPOSCFU), MNAMCDS(JPOSCFU)
-
-CHARACTER*16 CNCLSP  ; INTEGER :: NBCLSP  !Large Scale Precipitation
-CHARACTER*16 CNCCP   ; INTEGER :: NBCCP   !Convective precipitation
-CHARACTER*16 CNCLSS  ; INTEGER :: NBCLSS  !Large Scale Snow fall
-CHARACTER*16 CNCCSF  ; INTEGER :: NBCCSF  !Convective Snow Fall
-CHARACTER*16 CNCUSS  ; INTEGER :: NBCUSS  !U-stress
-CHARACTER*16 CNCVSS  ; INTEGER :: NBCVSS  !V-stress
-CHARACTER*16 CNCSSH  ; INTEGER :: NBCSSH  !Surface Sensible Heat Flux
-CHARACTER*16 CNCSLH  ; INTEGER :: NBCSLH  !Surface Latent Heat Flux
-CHARACTER*16 CNCTSP  ; INTEGER :: NBCTSP  !Tendency of Surface pressure
-CHARACTER*16 CNCTCC  ; INTEGER :: NBCTCC  !Total Cloud cover
-CHARACTER*16 CNCBLD  ; INTEGER :: NBCBLD  !Boundary Layer Dissipation
-CHARACTER*16 CNCSMR  ; INTEGER :: NBCSMR  !Surface downward moon radiation
-CHARACTER*16 CNCSSR  ; INTEGER :: NBCSSR  !Surface solar radiation
-CHARACTER*16 CNCSTR  ; INTEGER :: NBCSTR  !Surface Thermal radiation
-CHARACTER*16 CNCTSR  ; INTEGER :: NBCTSR  !Top Solar radiation
-CHARACTER*16 CNCTTR  ; INTEGER :: NBCTTR  !Top Thermal radiation
-CHARACTER*16 CNCCCC  ; INTEGER :: NBCCCC  !Convective Cloud Cover
-CHARACTER*16 CNCHCC  ; INTEGER :: NBCHCC  !High Cloud Cover
-CHARACTER*16 CNCMCC  ; INTEGER :: NBCMCC  !Medium Cloud ;over
-CHARACTER*16 CNCLCC  ; INTEGER :: NBCLCC  !Low Cloud Cover
-CHARACTER*16 CNCUGW  ; INTEGER :: NBCUGW  !U-Gravity-Wave Stress
-CHARACTER*16 CNCVGW  ; INTEGER :: NBCVGW  !V-Gravity-Wave Stress
-CHARACTER*16 CNCE    ; INTEGER :: NBCE    !Water Evaporation
-CHARACTER*16 CNCS    ; INTEGER :: NBCS    !Snow Sublimation
-CHARACTER*16 CNCLHE  ; INTEGER :: NBCLHE  !Latent Heat Evaporation
-CHARACTER*16 CNCLHS  ; INTEGER :: NBCLHS  !Latent Heat Sublimation
-CHARACTER*16 CNCWS   ; INTEGER :: NBCWS   !Soil Moisture
-CHARACTER*16 CNCSNS  ; INTEGER :: NBCSNS  !Snow mass
-CHARACTER*16 CNCQTO  ; INTEGER :: NBCQTO  !Total precipitable water
-CHARACTER*16 CNCTO3  ; INTEGER :: NBCTO3  !Total Ozone
-CHARACTER*16 CNCTME  ; INTEGER :: NBCTME  !Top mesospheric enthalpy
-CHARACTER*16 CNCICE  ; INTEGER :: NBCICE  !Solid specific moisture
-CHARACTER*16 CNCLI   ; INTEGER :: NBCLI   !Liquid specific moisture
-CHARACTER*16 CNCCVU  ; INTEGER :: NBCCVU  !Contribution of Convection to U
-CHARACTER*16 CNCCVV  ; INTEGER :: NBCCVV  !Contribution of Convection to V
-CHARACTER*16 CNCCVQ  ; INTEGER :: NBCCVQ  !Contribution of Convection to Q
-CHARACTER*16 CNCCVS  ; INTEGER :: NBCCVS  !Contribution of Convection to Cp.T
-CHARACTER*16 CNCTUQ  ; INTEGER :: NBCTUQ  !Contribution of Turbulence to Q
-CHARACTER*16 CNCTUS  ; INTEGER :: NBCTUS  !Contribution of Turbulence to Cp.T
-CHARACTER*16 CNCSOC  ; INTEGER :: NBCSOC  !Surface clear sky shortwave radiative flux
-CHARACTER*16 CNCTSOC ; INTEGER :: NBCTSOC !Top clear sky shortwave radiative flux
-CHARACTER*16 CNCTHC  ; INTEGER :: NBCTHC  !Surface clear sky longwave radiative flux
-CHARACTER*16 CNCTTHC ; INTEGER :: NBCTTHC !Top clear sky longwave radiative flux
-CHARACTER*16 CNCSOP  ; INTEGER :: NBCSOP  !SURFACE PARALLEL SOLAR FLUX
-CHARACTER*16 CNCTOP  ; INTEGER :: NBCTOP  !TOP PARALLEL SOLAR FLUX
-CHARACTER*16 CNCSOD  ; INTEGER :: NBCSOD  !SURFACE DOWN SOLAR FLUX
-CHARACTER*16 CNCTHD  ; INTEGER :: NBCTHD  !SURFACE DOWN THERMIC FLUX
-CHARACTER*16 CNCFON  ; INTEGER :: NBCFON  !FLUX DE FONTE DE LA NEIGE
-CHARACTER*16 CNCCHS  ; INTEGER :: NBCCHS  !FLUX DE CHALEUR DANS LE SOL
-CHARACTER*16 CNCEAS  ; INTEGER :: NBCEAS  !FLUX D'EAU DANS LE SOL
-CHARACTER*16 CNCSRU  ; INTEGER :: NBCSRU  !RUISELLEMENT DU RESERVOIR SUPERFICIEL
-CHARACTER*16 CNCDRU  ; INTEGER :: NBCDRU  !RUISELLEMENT DU RESERVOIR PROFOND
-CHARACTER*16 CNCIRU  ; INTEGER :: NBCIRU  !RUISELLEMENT DU RESERVOIR D'INTERCEPTION
-CHARACTER*16 CNCETP  ; INTEGER :: NBCETP  !FLUX D'EVAPOTRANSPIRATION
-CHARACTER*16 CNCTP   ; INTEGER :: NBCTP   !FLUX DE TRANSPIRATION
+TYPE(FULLPOS_TYPE) :: TFP_SP    ! Surface pressure
+TYPE(FULLPOS_TYPE) :: TFP_MSL   ! Mean sea level pressure
+TYPE(FULLPOS_TYPE) :: TFP_FIS   ! Spectral Surface geopotential
+TYPE(FULLPOS_TYPE) :: TFP_GM    ! Map factor
+TYPE(FULLPOS_TYPE) :: TFP_FOL   ! Tropopause Folding Indicator
+TYPE(FULLPOS_TYPE) :: TFP_WWS   ! Surface vertical velocity (NH)
+TYPE(FULLPOS_TYPE) :: TFP_LNSP  ! Log of surface pressure
+TYPE(FULLPOS_TYPE) :: TFP_UCLS  ! U cls
+TYPE(FULLPOS_TYPE) :: TFP_VCLS  ! V cls
+TYPE(FULLPOS_TYPE) :: TFP_TCLS  ! T cls
+TYPE(FULLPOS_TYPE) :: TFP_QCLS  ! Q cls
+TYPE(FULLPOS_TYPE) :: TFP_RCLS  ! HU cls
+TYPE(FULLPOS_TYPE) :: TFP_FCLS  ! module of wind cls
+TYPE(FULLPOS_TYPE) :: TFP_TX    ! maxi temperature
+TYPE(FULLPOS_TYPE) :: TFP_TN    ! mini temperature
+TYPE(FULLPOS_TYPE) :: TFP_CAPE  ! CAPE
+TYPE(FULLPOS_TYPE) :: TFP_CIEN  ! CIEN
+TYPE(FULLPOS_TYPE) :: TFP_MOCO  ! MOCON
+TYPE(FULLPOS_TYPE) :: TFP_TWV   ! Total water vapour
+TYPE(FULLPOS_TYPE) :: TFP_UGST  ! U gusts
+TYPE(FULLPOS_TYPE) :: TFP_VGST  ! V gusts
+TYPE(FULLPOS_TYPE) :: TFP_FGST  ! module of gusts
+TYPE(FULLPOS_TYPE) :: TFP_HCLP  ! Height of the PBL
+TYPE(FULLPOS_TYPE) :: TFP_UJET  ! ICAO jet U
+TYPE(FULLPOS_TYPE) :: TFP_VJET  ! ICAO jet V
+TYPE(FULLPOS_TYPE) :: TFP_PJET  ! ICAO jet pressure
+TYPE(FULLPOS_TYPE) :: TFP_TCAO  ! ICAO tropopause temperature
+TYPE(FULLPOS_TYPE) :: TFP_PCAO  ! ICAO tropopause pressure
+TYPE(FULLPOS_TYPE) :: TFP_PT0B  ! Pressure of iso-T=0 Kelvin, from bottom
+TYPE(FULLPOS_TYPE) :: TFP_HT0B  ! altitude of iso-T=0 Kelvin, from bottom
+TYPE(FULLPOS_TYPE) :: TFP_HTPW  ! altitude of iso-T'w=0 Kelvin, from bottom
+TYPE(FULLPOS_TYPE) :: TFP_HUX   ! Recomputed maximum relative moisture at 2 meters
+TYPE(FULLPOS_TYPE) :: TFP_HUN   ! Recomputed minimum relative moisture at 2 meters
+TYPE(FULLPOS_TYPE) :: TFP_IET   ! Virtual potential temperature
+TYPE(FULLPOS_TYPE) :: TFP_PT1B  ! Pressure of iso-T=-10 Celsius, from bottom
+TYPE(FULLPOS_TYPE) :: TFP_HT1B  ! Altitude of iso-T=-10 Celsius, from bottom
+TYPE(FULLPOS_TYPE) :: TFP_SMC   ! Surface moisture convergence
+TYPE(FULLPOS_TYPE) :: TFP_ASMC  ! Analysed surface moisture convergence
+TYPE(FULLPOS_TYPE) :: TFP_FSU(JPOSFSU) ! Free surface field
 
 
 
-!     Surface Instantaneous fluxes :
+!  All fields for physics :
 
-CHARACTER*16 CNAMXDS(JPOSXFU)
-CHARACTER*(16*JPOSXFU) C1NAMX
-INTEGER_M :: NBITXDS(JPOSXFU), MNAMXDS(JPOSXFU)
+TYPE(FPDSPHY) :: GFP_PHYDS(JPOSPHY)
 
-CHARACTER*16 CNXTCC  ; INTEGER :: NBXTCC  !Total Cloud cover
-CHARACTER*16 CNX10U  ; INTEGER :: NBX10U  !10 meters U
-CHARACTER*16 CNX10V  ; INTEGER :: NBX10V  !10 meters V
-CHARACTER*16 CNX10FF ; INTEGER :: NBX10FF !10 meters wind
-CHARACTER*16 CNX2T   ; INTEGER :: NBX2T   !2 meters Temerature
-CHARACTER*16 CNX2SH  ; INTEGER :: NBX2SH  !2 meters Specific Humidity
-CHARACTER*16 CNX2RH  ; INTEGER :: NBX2RH  !2 meters Relative Humidity
-CHARACTER*16 CNXCCC  ; INTEGER :: NBXCCC  !Convective Cloud Cover
-CHARACTER*16 CNXHCC  ; INTEGER :: NBXHCC  !High Cloud Cover
-CHARACTER*16 CNXMCC  ; INTEGER :: NBXMCC  !Medium Cloud ;over
-CHARACTER*16 CNXLCC  ; INTEGER :: NBXLCC  !Low Cloud Cover
-CHARACTER*16 CNXX2T  ; INTEGER :: NBXX2T  !Maximum Temperature at 2 meters since previous post-processing
-CHARACTER*16 CNXN2T  ; INTEGER :: NBXN2T  !Minimum Temperature at 2 meters since previous post-processing
-CHARACTER*16 CNXCVU  ; INTEGER :: NBXCVU  !Contribution of Convection to U
-CHARACTER*16 CNXCVV  ; INTEGER :: NBXCVV  !Contribution of Convection to V
-CHARACTER*16 CNXCVQ  ; INTEGER :: NBXCVQ  !Contribution of Convection to Q
-CHARACTER*16 CNXCVS  ; INTEGER :: NBXCVS  !Contribution of Convection to Cp.T
-CHARACTER*16 CNXTUU  ; INTEGER :: NBXTUU  !Contribution of Turbulence to U
-CHARACTER*16 CNXTUV  ; INTEGER :: NBXTUV  !Contribution of Turbulence to V
-CHARACTER*16 CNXTUQ  ; INTEGER :: NBXTUQ  !Contribution of Turbulence to Q
-CHARACTER*16 CNXTUS  ; INTEGER :: NBXTUS  !Contribution of Turbulence to Cp.T
-CHARACTER*16 CNXGDU  ; INTEGER :: NBXGDU  !Contribution of Gravity Wave drag to U
-CHARACTER*16 CNXGDV  ; INTEGER :: NBXGDV  !Contribution of Gravity Wave drag to V
-CHARACTER*16 CNXLSP  ; INTEGER :: NBXLSP  !Large Scale Precipitation
-CHARACTER*16 CNXCP   ; INTEGER :: NBXCP   !Convective precipitation
-CHARACTER*16 CNXLSS  ; INTEGER :: NBXLSS  !Large Scale Snow fall
-CHARACTER*16 CNXCSF  ; INTEGER :: NBXCSF  !Convective Snow Fall
-CHARACTER*16 CNXSSR  ; INTEGER :: NBXSSR  !Surface solar radiation
-CHARACTER*16 CNXSTR  ; INTEGER :: NBXSTR  !Surface Thermal radiation
-CHARACTER*16 CNXTSR  ; INTEGER :: NBXTSR  !Top Solar radiation
-CHARACTER*16 CNXTTR  ; INTEGER :: NBXTTR  !Top Thermal radiation
-CHARACTER*16 CNXCAPE ; INTEGER :: NBXCAPE !CAPE out of the model
-CHARACTER*16 CNXMOCO ; INTEGER :: NBXMOCO !MOCON out of the model
-CHARACTER*16 CNXCLPH ; INTEGER :: NBXCLPH !Height (in meters) of the PBL out of the model
-CHARACTER*16 CNXGUST ; INTEGER :: NBXGUST !Gusts out of the model
-CHARACTER*16 CNXUGST ; INTEGER :: NBXUGST !U-momentum of gusts out of the model
-CHARACTER*16 CNXVGST ; INTEGER :: NBXVGST !V-momentum of gusts out of the model
+! Individual surface physical fields :
 
-CHARACTER*16 CNCDUTP ; INTEGER :: NBCDUTP !Duration of total precipitations
-CHARACTER*16 CNXX2HU ; INTEGER :: NBXX2HU !Maximum relative moisture at 2 meters
-CHARACTER*16 CNXN2HU ; INTEGER :: NBXN2HU !Minimum relative moisture at 2 meters
-TYPE(fullpos_descriptor) :: TFP_HUX  ! Recomputed maximum relative moisture at 2 meters
-TYPE(fullpos_descriptor) :: TFP_HUN  ! Recomputed minimum relative moisture at 2 meters
-TYPE(fullpos_descriptor) :: TFP_IET   !Virtual potential temperature
-TYPE(fullpos_descriptor) :: TFP_PT1B  ! Pressure of iso-T=-10 Celsius, from bottom
-TYPE(fullpos_descriptor) :: TFP_HT1B  ! altitude of iso-T=-10 Celsius, from bottom
+TYPE(FPDSPHY) :: GFP_LSM   !Land/sea mask
+TYPE(FPDSPHY) :: GFP_GFIS  !OUTPUT Grid-point orography (times g)
+TYPE(FPDSPHY) :: GFP_SFIS  !INPUT Grid-point orography (times g)
+TYPE(FPDSPHY) :: GFP_ST    !Surface temperature
+TYPE(FPDSPHY) :: GFP_DST   !Deep soil temperature
+TYPE(FPDSPHY) :: GFP_RDST  !INTERPOLATED surface temperature
+TYPE(FPDSPHY) :: GFP_SSW   !Surface soil wetness
+TYPE(FPDSPHY) :: GFP_DSW   !Deep soil wetness
+TYPE(FPDSPHY) :: GFP_FSSW  !Frozen superficial soil wetness
+TYPE(FPDSPHY) :: GFP_FDSW  !Frozen deep soil wetness
+TYPE(FPDSPHY) :: GFP_RDSW  !Climatology relaxation relative soil wetness
+TYPE(FPDSPHY) :: GFP_CSSW  !Climatology relative surface soil wetness
+TYPE(FPDSPHY) :: GFP_CDSW  !Climatology relative deep soil wetness
+TYPE(FPDSPHY) :: GFP_SD    !Snow depth
+TYPE(FPDSPHY) :: GFP_SR    !Surface roughness (times g)
+TYPE(FPDSPHY) :: GFP_BSR   !Roughness length of the bare surface (times g)
+TYPE(FPDSPHY) :: GFP_AL    !Albedo
+TYPE(FPDSPHY) :: GFP_EMIS  !Emissivity
+TYPE(FPDSPHY) :: GFP_SDOG  !Standart deviation of orography (times g)
+TYPE(FPDSPHY) :: GFP_VEG   !percentage of vegetation
+TYPE(FPDSPHY) :: GFP_LAN   !percentage of land
+TYPE(FPDSPHY) :: GFP_ACOT  !Anisotropy coefficient of topography
+TYPE(FPDSPHY) :: GFP_DPAT  !Direction of the principal axis of the topography
+TYPE(FPDSPHY) :: GFP_IVEG  !Stomatal minimum resistance
+TYPE(FPDSPHY) :: GFP_RSMIN !Stomatal minimum resistance
+TYPE(FPDSPHY) :: GFP_ARG   !Silt Percentage within soil
+TYPE(FPDSPHY) :: GFP_SAB   !Percentage of sand within soil
+TYPE(FPDSPHY) :: GFP_D2    !Soil Depth
+TYPE(FPDSPHY) :: GFP_LAI   !Leaf area index
+TYPE(FPDSPHY) :: GFP_HV    !Resistance to evapotranspiration
+TYPE(FPDSPHY) :: GFP_Z0H   !Roughness length for heat (times g)
+TYPE(FPDSPHY) :: GFP_IC    !Interception content
+TYPE(FPDSPHY) :: GFP_ALSN  !Surface snow albedo
+TYPE(FPDSPHY) :: GFP_SNDE  !Surface snow density
+TYPE(FPDSPHY) :: GFP_BAAL  !Albedo of the bare surface (old)
+TYPE(FPDSPHY) :: GFP_ALS   !Albedo of bare ground
+TYPE(FPDSPHY) :: GFP_ALV   !Albedo of vegetation
+TYPE(FPDSPHY) :: GFP_PSRHU !Surface relative moisture
+TYPE(FPDSPHY) :: GFP_PADOU !U-component of vector anisotropy
+TYPE(FPDSPHY) :: GFP_PADOV !V-component of vector anisotropy
+TYPE(FPDSPHY) :: GFP_PCAAG !Analysed RMS of geopotential (out of CANARI)
+TYPE(FPDSPHY) :: GFP_PCAPG !Forecasted RMS of geopotential (out of CANARI)
+TYPE(FPDSPHY) :: GFP_IDZ0  !Interpolated dynamic surface roughness length 
+TYPE(FPDSPHY) :: GFP_ITZ0  !Interpolated thermal surface roughness length
+TYPE(FPDSPHY) :: GFP_PVGMX !Maximum proportion of vegetation
+TYPE(FPDSPHY) :: GFP_Z0V   !Roughness length for vegetation (times g)
+TYPE(FPDSPHY) :: GFP_PURB  !Proportion of urbanisation
+TYPE(FPDSPHY) :: GFP_D2MX  !Maximum soil depth
+TYPE(FPDSPHY) :: GFP_STL1  !?
+TYPE(FPDSPHY) :: GFP_STL2  !?
+TYPE(FPDSPHY) :: GFP_STL3  !?
+TYPE(FPDSPHY) :: GFP_STL4  !?
+TYPE(FPDSPHY) :: GFP_SWL1  !?
+TYPE(FPDSPHY) :: GFP_SWL2  !?
+TYPE(FPDSPHY) :: GFP_SWL3  !?
+TYPE(FPDSPHY) :: GFP_SWL4  !?
+TYPE(FPDSPHY) :: GFP_TSN   !?
+TYPE(FPDSPHY) :: GFP_ISOR  !?
+TYPE(FPDSPHY) :: GFP_ANOR  !?
+TYPE(FPDSPHY) :: GFP_SLOR  !?
+TYPE(FPDSPHY) :: GFP_LSRH  !?
+TYPE(FPDSPHY) :: GFP_SRC   !?
+TYPE(FPDSPHY) :: GFP_SKT   !?
+TYPE(FPDSPHY) :: GFP_LSP   !?
+TYPE(FPDSPHY) :: GFP_CP    !?
+TYPE(FPDSPHY) :: GFP_SF    !?
+TYPE(FPDSPHY) :: GFP_BLD   !?
+TYPE(FPDSPHY) :: GFP_SSHF  !?
+TYPE(FPDSPHY) :: GFP_SLHF  !?
+TYPE(FPDSPHY) :: GFP_MSLD  !?
+TYPE(FPDSPHY) :: GFP_TCC   !?
+TYPE(FPDSPHY) :: GFP_10U   !?
+TYPE(FPDSPHY) :: GFP_10V   !?
+TYPE(FPDSPHY) :: GFP_2T    !?
+TYPE(FPDSPHY) :: GFP_2D    !?
+TYPE(FPDSPHY) :: GFP_SSR   !?
+TYPE(FPDSPHY) :: GFP_STR   !?
+TYPE(FPDSPHY) :: GFP_TSR   !?
+TYPE(FPDSPHY) :: GFP_TTR   !?
+TYPE(FPDSPHY) :: GFP_EWSS  !?
+TYPE(FPDSPHY) :: GFP_NSSS  !?
+TYPE(FPDSPHY) :: GFP_E     !?
+TYPE(FPDSPHY) :: GFP_CCC   !?
+TYPE(FPDSPHY) :: GFP_LCC   !?
+TYPE(FPDSPHY) :: GFP_MCC   !?
+TYPE(FPDSPHY) :: GFP_HCC   !?
+TYPE(FPDSPHY) :: GFP_LGWS  !?
+TYPE(FPDSPHY) :: GFP_MGWS  !?
+TYPE(FPDSPHY) :: GFP_GWD   !?
+TYPE(FPDSPHY) :: GFP_MX2T  !?
+TYPE(FPDSPHY) :: GFP_MN2T  !?
+TYPE(FPDSPHY) :: GFP_RO    !?
+TYPE(FPDSPHY) :: GFP_ALB   !?
+TYPE(FPDSPHY) :: GFP_IEWSS !?
+TYPE(FPDSPHY) :: GFP_INSSS !?
+TYPE(FPDSPHY) :: GFP_ISSHF !?
+TYPE(FPDSPHY) :: GFP_IE    !?
+TYPE(FPDSPHY) :: GFP_CSF   !?
+TYPE(FPDSPHY) :: GFP_LSF   !?
+TYPE(FPDSPHY) :: GFP_Z0F   !?
+TYPE(FPDSPHY) :: GFP_LZ0H  !?
+TYPE(FPDSPHY) :: GFP_TCW   !?
+TYPE(FPDSPHY) :: GFP_TCWV  !?
+TYPE(FPDSPHY) :: GFP_SSRD  !?
+TYPE(FPDSPHY) :: GFP_STRD  !?
+TYPE(FPDSPHY) :: GFP_TCO3  !?
+TYPE(FPDSPHY) :: GFP_SUND  !?
+TYPE(FPDSPHY) :: GFP_CHAR  !?
+TYPE(FPDSPHY) :: GFP_BLH   !?
+TYPE(FPDSPHY) :: GFP_BV    !?
+TYPE(FPDSPHY) :: GFP_VX2(JPOSVX2) ! Extra surface fields
+TYPE(FPDSPHY) :: GFP_FSU(JPOSFSU) ! Free surface fields
+TYPE(FPDSPHY) :: GFP_CVL   !Low vegetation cover
+TYPE(FPDSPHY) :: GFP_CVH   !High vegetation cover
+TYPE(FPDSPHY) :: GFP_TVL   !Low vegetation type
+TYPE(FPDSPHY) :: GFP_TVH   !High vegetation type
+TYPE(FPDSPHY) :: GFP_CI    !Sea ice cover
+TYPE(FPDSPHY) :: GFP_ASN   !Snow albedo
+TYPE(FPDSPHY) :: GFP_RSN   !Snow density
+TYPE(FPDSPHY) :: GFP_SST   !Sea surface temperature
+TYPE(FPDSPHY) :: GFP_ISTL1 !Ice surface temperature - layer 1
+TYPE(FPDSPHY) :: GFP_ISTL2 !Ice surface temperature - layer 2
+TYPE(FPDSPHY) :: GFP_ISTL3 !Ice surface temperature - layer 3
+TYPE(FPDSPHY) :: GFP_ISTL4 !Ice surface temperature - layer 4
+TYPE(FPDSPHY) :: GFP_TSRC  !Top solar radiation clear sky
+TYPE(FPDSPHY) :: GFP_TTRC  !Top thermal radiation clear sky
+TYPE(FPDSPHY) :: GFP_SSRC  !Surface solar radiation clear sky
+TYPE(FPDSPHY) :: GFP_STRC  !Surface thermal radiation clear sky
+TYPE(FPDSPHY) :: GFP_ES    !Evaporation of snow
+TYPE(FPDSPHY) :: GFP_SMLT  !Snow melt
+TYPE(FPDSPHY) :: GFP_LSPF  !large scale precipitation fraction
+TYPE(FPDSPHY) :: GFP_10FG  !Wind gust at 10 m (max since previous pp)
+
+! Individual surface cumulated fluxes :
+
+TYPE(FPDSPHY) :: GFP_CLSP  !Large Scale Precipitation
+TYPE(FPDSPHY) :: GFP_CCP   !Convective precipitation
+TYPE(FPDSPHY) :: GFP_CLSS  !Large Scale Snow fall
+TYPE(FPDSPHY) :: GFP_CCSF  !Convective Snow Fall
+TYPE(FPDSPHY) :: GFP_CUSS  !U-stress
+TYPE(FPDSPHY) :: GFP_CVSS  !V-stress
+TYPE(FPDSPHY) :: GFP_CSSH  !Surface Sensible Heat Flux
+TYPE(FPDSPHY) :: GFP_CSLH  !Surface Latent Heat Flux
+TYPE(FPDSPHY) :: GFP_CTSP  !Tendency of Surface pressure
+TYPE(FPDSPHY) :: GFP_CTCC  !Total Cloud cover
+TYPE(FPDSPHY) :: GFP_CBLD  !Boundary Layer Dissipation
+TYPE(FPDSPHY) :: GFP_CSMR  !Surface downward moon radiation
+TYPE(FPDSPHY) :: GFP_CSSR  !Surface solar radiation
+TYPE(FPDSPHY) :: GFP_CSTR  !Surface Thermal radiation
+TYPE(FPDSPHY) :: GFP_CTSR  !Top Solar radiation
+TYPE(FPDSPHY) :: GFP_CTTR  !Top Thermal radiation
+TYPE(FPDSPHY) :: GFP_CCCC  !Convective Cloud Cover
+TYPE(FPDSPHY) :: GFP_CHCC  !High Cloud Cover
+TYPE(FPDSPHY) :: GFP_CMCC  !Medium Cloud ;over
+TYPE(FPDSPHY) :: GFP_CLCC  !Low Cloud Cover
+TYPE(FPDSPHY) :: GFP_CUGW  !U-Gravity-Wave Stress
+TYPE(FPDSPHY) :: GFP_CVGW  !V-Gravity-Wave Stress
+TYPE(FPDSPHY) :: GFP_CE    !Water Evaporation
+TYPE(FPDSPHY) :: GFP_CS    !Snow Sublimation
+TYPE(FPDSPHY) :: GFP_CLHE  !Latent Heat Evaporation
+TYPE(FPDSPHY) :: GFP_CLHS  !Latent Heat Sublimation
+TYPE(FPDSPHY) :: GFP_CWS   !Soil Moisture
+TYPE(FPDSPHY) :: GFP_CSNS  !Snow mass
+TYPE(FPDSPHY) :: GFP_CQTO  !Total precipitable water
+TYPE(FPDSPHY) :: GFP_CTO3  !Total Ozone
+TYPE(FPDSPHY) :: GFP_CTME  !Top mesospheric enthalpy
+TYPE(FPDSPHY) :: GFP_CICE  !Solid specific moisture
+TYPE(FPDSPHY) :: GFP_CLI   !Liquid specific moisture
+TYPE(FPDSPHY) :: GFP_CCVU  !Contribution of Convection to U
+TYPE(FPDSPHY) :: GFP_CCVV  !Contribution of Convection to V
+TYPE(FPDSPHY) :: GFP_CCVQ  !Contribution of Convection to Q
+TYPE(FPDSPHY) :: GFP_CCVS  !Contribution of Convection to Cp.T
+TYPE(FPDSPHY) :: GFP_CTUQ  !Contribution of Turbulence to Q
+TYPE(FPDSPHY) :: GFP_CTUS  !Contribution of Turbulence to Cp.T
+TYPE(FPDSPHY) :: GFP_CSOC  !Surface clear sky shortwave radiative flux
+TYPE(FPDSPHY) :: GFP_CTSOC !Top clear sky shortwave radiative flux
+TYPE(FPDSPHY) :: GFP_CTHC  !Surface clear sky longwave radiative flux
+TYPE(FPDSPHY) :: GFP_CTTHC !Top clear sky longwave radiative flux
+TYPE(FPDSPHY) :: GFP_CSOP  !SURFACE PARALLEL SOLAR FLUX
+TYPE(FPDSPHY) :: GFP_CTOP  !TOP PARALLEL SOLAR FLUX
+TYPE(FPDSPHY) :: GFP_CSOD  !SURFACE DOWN SOLAR FLUX
+TYPE(FPDSPHY) :: GFP_CTHD  !SURFACE DOWN THERMIC FLUX
+TYPE(FPDSPHY) :: GFP_CFON  !FLUX DE FONTE DE LA NEIGE
+TYPE(FPDSPHY) :: GFP_CCHS  !FLUX DE CHALEUR DANS LE SOL
+TYPE(FPDSPHY) :: GFP_CEAS  !FLUX D'EAU DANS LE SOL
+TYPE(FPDSPHY) :: GFP_CSRU  !RUISELLEMENT DU RESERVOIR SUPERFICIEL
+TYPE(FPDSPHY) :: GFP_CDRU  !RUISELLEMENT DU RESERVOIR PROFOND
+TYPE(FPDSPHY) :: GFP_CIRU  !RUISELLEMENT DU RESERVOIR D'INTERCEPTION
+TYPE(FPDSPHY) :: GFP_CETP  !FLUX D'EVAPOTRANSPIRATION
+TYPE(FPDSPHY) :: GFP_CTP   !FLUX DE TRANSPIRATION
+TYPE(FPDSPHY) :: GFP_CDUTP !Duration of total precipitations
+
+! Individual surface instantaneous fluxes/diagnostics :
+
+TYPE(FPDSPHY) :: GFP_XTCC  !Total Cloud cover
+TYPE(FPDSPHY) :: GFP_X10U  !10 meters U
+TYPE(FPDSPHY) :: GFP_X10V  !10 meters V
+TYPE(FPDSPHY) :: GFP_X10FF !10 meters wind
+TYPE(FPDSPHY) :: GFP_X2T   !2 meters Temerature
+TYPE(FPDSPHY) :: GFP_X2SH  !2 meters Specific Humidity
+TYPE(FPDSPHY) :: GFP_X2RH  !2 meters Relative Humidity
+TYPE(FPDSPHY) :: GFP_XCCC  !Convective Cloud Cover
+TYPE(FPDSPHY) :: GFP_XHCC  !High Cloud Cover
+TYPE(FPDSPHY) :: GFP_XMCC  !Medium Cloud ;over
+TYPE(FPDSPHY) :: GFP_XLCC  !Low Cloud Cover
+TYPE(FPDSPHY) :: GFP_XX2T  !Maximum Temperature at 2 meters since previous post-processing
+TYPE(FPDSPHY) :: GFP_XN2T  !Minimum Temperature at 2 meters since previous post-processing
+TYPE(FPDSPHY) :: GFP_XCVU  !Contribution of Convection to U
+TYPE(FPDSPHY) :: GFP_XCVV  !Contribution of Convection to V
+TYPE(FPDSPHY) :: GFP_XCVQ  !Contribution of Convection to Q
+TYPE(FPDSPHY) :: GFP_XCVS  !Contribution of Convection to Cp.T
+TYPE(FPDSPHY) :: GFP_XTUU  !Contribution of Turbulence to U
+TYPE(FPDSPHY) :: GFP_XTUV  !Contribution of Turbulence to V
+TYPE(FPDSPHY) :: GFP_XTUQ  !Contribution of Turbulence to Q
+TYPE(FPDSPHY) :: GFP_XTUS  !Contribution of Turbulence to Cp.T
+TYPE(FPDSPHY) :: GFP_XGDU  !Contribution of Gravity Wave drag to U
+TYPE(FPDSPHY) :: GFP_XGDV  !Contribution of Gravity Wave drag to V
+TYPE(FPDSPHY) :: GFP_XLSP  !Large Scale Precipitation
+TYPE(FPDSPHY) :: GFP_XCP   !Convective precipitation
+TYPE(FPDSPHY) :: GFP_XLSS  !Large Scale Snow fall
+TYPE(FPDSPHY) :: GFP_XCSF  !Convective Snow Fall
+TYPE(FPDSPHY) :: GFP_XSSR  !Surface solar radiation
+TYPE(FPDSPHY) :: GFP_XSTR  !Surface Thermal radiation
+TYPE(FPDSPHY) :: GFP_XTSR  !Top Solar radiation
+TYPE(FPDSPHY) :: GFP_XTTR  !Top Thermal radiation
+TYPE(FPDSPHY) :: GFP_XCAPE !CAPE out of the model
+TYPE(FPDSPHY) :: GFP_XMOCO !MOCON out of the model
+TYPE(FPDSPHY) :: GFP_XCLPH !Height (in meters) of the PBL out of the model
+TYPE(FPDSPHY) :: GFP_XGUST !Gusts out of the model
+TYPE(FPDSPHY) :: GFP_XUGST !U-momentum of gusts out of the model
+TYPE(FPDSPHY) :: GFP_XVGST !V-momentum of gusts out of the model
+TYPE(FPDSPHY) :: GFP_XX2HU !Maximum relative moisture at 2 meters
+TYPE(FPDSPHY) :: GFP_XN2HU !Minimum relative moisture at 2 meters
+TYPE(FPDSPHY) :: GFP_INCTX !Increment to maxi temperature
+TYPE(FPDSPHY) :: GFP_INCTN !Increment to mini temperature
+TYPE(FPDSPHY) :: GFP_INCHX !Increment to maxi relative moisture
+TYPE(FPDSPHY) :: GFP_INCHN !Increment to mini temperature
+
 !     ------------------------------------------------------------------
 END MODULE YOMAFN

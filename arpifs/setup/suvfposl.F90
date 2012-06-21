@@ -41,6 +41,7 @@ SUBROUTINE SUVFPOSL
 !    R. El Khatib : 98-04-06  Tunable spectral packing
 !    R. El Khatib : 00-08-25 remove arrays for packing
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 03-04-17 Fullpos improvments
 !     ------------------------------------------------------------------
 #endif
 
@@ -52,12 +53,11 @@ USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR  ,LFPART2
 USE YOMFPC   , ONLY : LTRACEFP ,NFPDOM   ,CFPFMT
 USE YOMFPDIM , ONLY : NFPAUXB  ,NFPSPB   ,NFPDYNB
 USE YOMVPOS  , ONLY : QFPTYPE  ,XFPLEV   ,NFPOSDYN ,NFPTRDYN
-USE YOMMP    , ONLY : MYSETV
 USE YOMFP4L
+USE YOMAFN   , ONLY : TFP_DYNDS
 
 IMPLICIT NONE
 
-REAL_B :: ZDUM
 INTEGER_M :: IU, J, INC, IGP, ISPA, JL, JD, IJ
 LOGICAL :: LLP, LLMODEL, LLSURF
 LOGICAL,SAVE  :: LLFIRST=.TRUE.
@@ -140,8 +140,8 @@ ISPA=0
 DO J=1, NFPOSDYN
   IJ=NFPTRDYN(J)
   INC=QFPTYPE%ILEV(IJ)
-  LLSURF=QFPTYPE%LLSRF(IJ)
-  IF ((QFPTYPE%IFIT(IJ)==1).AND.LLMODEL) THEN
+  LLSURF=TFP_DYNDS(IJ)%LLSRF
+  IF ((QFPTYPE%ISF(IJ)>=1).AND.LLMODEL) THEN
 !   Spectral array
     DO JL=1,INC
       ISPA=ISPA+1

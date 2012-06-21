@@ -81,6 +81,7 @@
       ICODMI            = 0
       ICODMI( 1)        = 1
 
+      IZERO             = 0
       ICQUN             = 1
 
       DO J1=1,30
@@ -127,22 +128,9 @@
       DL_MIN_LON          = PLONO
       DL_MAX_LON          = PLONE
 
-      DO J2=1,KNBMESS
-      CL_DONNEES(1,J2)    = '                              '//
-     & '                                                     '
-      CL_DONNEES(2,J2)    = '                              '//
-     & '                                                     '
-      CL_DONNEES(3,J2)    = '                              '//
-     & '                                                     '
-      CL_DONNEES(4,J2)    = '                              '//
-     & '                                                     '
-      CL_DONNEES(5,J2)    = '                              '//
-     & '                                                     '
-        DO J1=1,250
-          Z_DONNEES(J1,J2) = RABSI
-          I_CQ_BDM(J1,J2)  = NABSI
-        ENDDO
-      ENDDO
+      CL_DONNEES          = ' '
+      Z_DONNEES           = RABSI
+      I_CQ_BDM            = NABSI
 
 !-----------------------------------------------------------------------
 
@@ -265,7 +253,6 @@
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
         IOCH     = 0
-        IZERO    = 0
         INUACOUV = 0
         IMETINV  = 0
 
@@ -322,12 +309,9 @@
 
 ! appel pour format TOVS120	
         CDTYPM='ATOVS     '
-        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,IZERO,
-     &                    IZERO,INCV,IMTINV,ZLAT,IOCH)
-
         ITERMER = 3
         IF (Z_DONNEES(20,JO).NE.RABSI) ITERMER = NINT(Z_DONNEES(20,JO))
-        IOCH    = IOCH + ITERMER*100000000
+        CALL OULAN_CAROBS(IOTP,CDTYPM,INCV,IMTINV,ITERMER,ZLAT,IOCH)
 
         IDAT = NINT( Z_DONNEES( 7,JO) ) * 10000  +
      &         NINT( Z_DONNEES( 8,JO) ) * 100    +

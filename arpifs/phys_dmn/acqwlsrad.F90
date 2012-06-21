@@ -100,6 +100,7 @@ SUBROUTINE ACQWLSRAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !        97-08, introduce CDLOCK - J.M. Piriou.
 !        99-12, no evaporation under rain (if LSMOOTHB=.T.) - F. Bouyssel.
+!        03-06, move rnlcurv rnegat into yomphy0 (F. Bouyssel, C. Fischer)
 
 !-----------------------------------------------------------------------
 
@@ -107,6 +108,7 @@ SUBROUTINE ACQWLSRAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 #include "tsmbkind.h"
 
 USE YOMPHY   , ONLY : NBITER   ,LNEIGE
+USE YOMPHY0  , ONLY : RNEGAT   ,RNLCURV
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
             &RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
@@ -161,7 +163,7 @@ INTEGER_M :: JIT, JJ, JLEV, JLON
 !     LOCAL REAL SCALARS
 REAL_B :: ZABS5, ZCPVMS, ZCPVMW, ZDCP, ZDELQ, ZDELT,&
           &ZDELTA, ZDLEW, ZDQW, ZESP, ZEW, ZGDTI, ZLOG2COSH5, &
-          &ZNEGAT, ZNLCURV, ZNLMINQ, ZQW, ZZZ
+          &ZNLMINQ, ZQW, ZZZ
 
 
 
@@ -392,12 +394,10 @@ DO JLEV=KTDIA,KLEV
 
     IF (LSMOOTHA) THEN
       IF (ZFPT15(JLON,JLEV) > _ZERO_)THEN
-        ZNEGAT=-7.E-05_JPRB
-        ZNLCURV=7.E+04_JPRB
         ZNLMINQ=_ZERO_
-        ZFPT5(JLON,JLEV)=ZNEGAT+ZFPT15(JLON,JLEV)
+        ZFPT5(JLON,JLEV)=RNEGAT+ZFPT15(JLON,JLEV)
 
-        ZQ5(JLON,JLEV)=ZNLCURV*(ZFPT5(JLON,JLEV)-ZNLMINQ)
+        ZQ5(JLON,JLEV)=RNLCURV*(ZFPT5(JLON,JLEV)-ZNLMINQ)
         IF (ZQ5(JLON,JLEV) > 17._JPRB) THEN
           ZFPT5(JLON,JLEV)=ZFPT5(JLON,JLEV)
         ELSEIF (ZQ5(JLON,JLEV) < -17._JPRB) THEN
@@ -405,7 +405,7 @@ DO JLEV=KTDIA,KLEV
         ELSE
           ZABS5=ABS(ZQ5(JLON,JLEV))
           ZLOG2COSH5=ZABS5+LOG(_ONE_+EXP(-ZABS5-ZABS5))
-          ZFPT5(JLON,JLEV)=_HALF_*(ZLOG2COSH5/ZNLCURV &
+          ZFPT5(JLON,JLEV)=_HALF_*(ZLOG2COSH5/RNLCURV &
            &+ZFPT5(JLON,JLEV)+ZNLMINQ)
         ENDIF
       ELSE
@@ -487,8 +487,6 @@ DO JLEV=KLEV,KTDIA,-1
 
     IF (LSMOOTHA) THEN
       IF (ZFPT15(JLON,JLEV) > _ZERO_)THEN
-        ZNEGAT=-7.E-05_JPRB
-        ZNLCURV=7.E+04_JPRB
         ZNLMINQ=_ZERO_
 
         IF (ZQ5(JLON,JLEV) > 17._JPRB) THEN

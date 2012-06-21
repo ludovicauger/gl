@@ -51,6 +51,7 @@ SUBROUTINE WRPLFP(CDCONF)
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !       D.Dent     :02-05-15 remove references to extra field 099
 !    D. Salmond   : 05-22-02 Fix to stop Orography overwriting of Geopotential
+!    R. El Khatib : 03-04-17 Fullpos improvments
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -81,13 +82,13 @@ USE YOMGEM   , ONLY : NGPTOT
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMAFN   , ONLY : TFP_DYNDS
 USE YOMFPC   , ONLY : CFPFMT   ,MFP3DFP  ,MFP2DF   ,&
-            &NFP3DFP  ,NFP2DF   ,LFIT2D   ,LFITP
+            &NFP3DFP  ,NFP2DF   ,LFITP
 USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPG  ,NFPRGPLX
-USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF  ,NSTADFPB
+USE YOMDFPB  , ONLY : HFPBUF
 USE YOMFP4L  , ONLY : NFLDFPL  ,NDYNFPL  ,NFPSPBL  ,NFPSPBG  ,RFPSLEVG ,&
            &LFPSSRFG ,NFPSFLDG ,LFPSRFL  ,NFPSSETG ,NFPSLOCG ,RLEVFPL
 USE YOMFPSP  , ONLY : SPBFP
-USE YOMFPSC2 , ONLY : NFPROMAL
+USE YOMFPSC2 , ONLY : NFPROMA
 
 IMPLICIT NONE
 
@@ -107,31 +108,12 @@ INTEGER_M,ALLOCATABLE  :: ISKIPU(:)
 INTEGER_M,ALLOCATABLE  :: IGRIBIOSH(:,:),IGRIBIOGG(:,:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAUX3, IBSET, &
-             &ICODE, IDIV, IDIVTYPE, &
-             &IEND, IERR, IFIELDST, &
-             &IFLD, IFLDOUT, IFLDSCH, IGRIBCD, &
-             &II, IINC, &
-             &IJUMP, ILEV, ILEVEL, &
-             &ILOCLV,IGGMAX, &
-             &IMAXDYFLD, IMAXFLD, IMAXLOOP, IMAXPTS, &
-             &IMSL, IMSLTYPE, IMTS, IO3, IO3TYPE, &
-             &IPARAM, IPTFLD, IQ, IQTYPE, &
-             &IRCV, IRHUM, IRHUMTYPE, ISHMAX, &
-             &ISKIP, ISND, ISP, ISPA2, ISPA2L, ISPA3, ISPEC2, &
-             &ISPEC2G, ISPECG, ISPTYPE, IST, ISTAT, ISTROUT, &
-             &IT, ITAG, ITTYPE, ITYPE, IU, IUGG, &
-             &ITH, ITHTYPE,IPV, IPVTYPE, &
-             &IUSH, IUTYPE, IV, IVOR, IVORTYPE, IVTYPE, &
-             &IVV, IVVTYPE, IWORD, IYYMMD, IYYYY, IYYYY1, IFF,&
-             &IZ, IZTYPE, J, JA, JF, JFLD, JFLOOP, JLEV, &
-             &JNM, JSCAN, IF,IFLDS
+INTEGER_M :: IBSET, IEND, IFIELDST, IFLD, IGRIBCD, II, IJUMP, ILEVEL, ILOCLV, &
+           & IGGMAX, IMAXDYFLD, IMAXPTS, ISKIP, ISPEC2, IST, IFF, J, JF,      &
+           & JFLD, JNM, IF, IFLDS
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLCC, LLCLWC, LLDIV, LLDYN, LLGEOP, &
-           &LLIWC, LLMSLP, LLO3, LLRHUM, LLSHUM, LLSP, LLLNSP, &
-           &LLSURF, LLTEMP, LLUPPER, LLUWND, LLVOR, LLVWND, &
-           &LLWWND, LLPV, LLTH
+LOGICAL :: LLDYN, LLSURF, LLUPPER
 
 !     LOCAL REAL SCALARS
 REAL_B :: RDAY, ZMEAN
@@ -165,7 +147,6 @@ ISPEC2  = NSPEC2
 LLDYN=CDCONF == 'E'.OR.CDCONF == 'U'.OR.CDCONF == 'Y'.OR.&
       &CDCONF == 'M'.OR.CDCONF == 'Z'
 
-IMAXFLD=NDYNFPL
 IMAXDYFLD = NDYNFPL
 
 IF (LLDYN.AND.(NFP3DFP+NFP2DF) > 0) THEN
@@ -314,7 +295,7 @@ IF (LLDYN.AND.(NFP3DFP+NFP2DF) > 0) THEN
   IFIELDST = NDYNFPL
 
   IF( CFPFMT == 'GAUSS' ) THEN
-    IJUMP    = MIN(NFPRGPL,NFPROMAL)
+    IJUMP    = MIN(NFPRGPL,NFPROMA)
     IMAXPTS  = NFPRGPL
   ELSE
     IJUMP    = MIN(NGPTOT,NPROMA)
@@ -341,7 +322,7 @@ IF (LLDYN.AND.(NFP3DFP+NFP2DF) > 0) THEN
         ISKIP = IEND-IST+1
         DO J=IST,IEND
           IF( CFPFMT == 'GAUSS' ) THEN
-            ZREAL(J,IFF) = GDFPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
+            ZREAL(J,IFF) = HFPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
           ELSE
 !mf This needs changing. Gridpoint buffers should be accessed using SC2RDG.
             ZREAL(J,IFF) = GAUXBUF%GPBUF(II*IJUMP+(IFLDPTU(JF)-1)*ISKIP+J-IST+1)
@@ -373,6 +354,7 @@ IF (LLDYN.AND.(NFP3DFP+NFP2DF) > 0) THEN
   IF( LFITP ) THEN
     DEALLOCATE(IGRIBIOSH)
   ENDIF
+  IF (ALLOCATED(SPBFP)) DEALLOCATE(SPBFP)
 ENDIF
 
 !     ------------------------------------------------------------------

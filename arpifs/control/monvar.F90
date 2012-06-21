@@ -1,4 +1,4 @@
-SUBROUTINE MONVAR(KREFTS,KANATS,KGRATS)
+SUBROUTINE MONVAR(KREFTS,KANATS,KGRATS,KHECPS)
 
 !**** *MONVAR* - Management of the 3-D/4-D VAR  events
 
@@ -15,6 +15,7 @@ SUBROUTINE MONVAR(KREFTS,KANATS,KGRATS)
 !        KREFTS : ARRAY CONTAINING SIMULATED OBS. EVENTS STEPS
 !        KANATS : ARRAY CONTAINING ANALYSIS WRITE-OUT EVENTS
 !        KGRATS : ARRAY CONTAINING GRADIENT WRITE-OUT EVENTS
+!        KHECPS : ARRAY CONTAINING AVARC I/O EVENTS
 
 !        Implicit arguments :
 !        --------------------
@@ -39,6 +40,7 @@ SUBROUTINE MONVAR(KREFTS,KANATS,KGRATS)
 !     --------------
 !        Original : 91-09-05
 !        Modified by Erik Andersson: 91-11-01 AN/GR events added
+!        Modified by R. Brozkova   : 01-04-27 AVARC events added
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -47,21 +49,38 @@ USE YOMCT0   , ONLY : NSTART   ,NSTOP
 USE YOMVAR   , ONLY : NREFTS   ,NANATS   ,NGRATS   ,&
             &NSIMU    ,NDIAG    ,NFRREF   ,NFRANA   ,&
             &NFRGRA   ,NSIM4DL
+USE YOMHCP   , ONLY : NHECP
+USE YOMDYN   , ONLY : TSTEP
 
 
 IMPLICIT NONE
 
 INTEGER_M :: KREFTS(0:NSTOP/NFRREF)
 INTEGER_M :: KANATS(0:NSIM4DL/NFRANA),KGRATS(0:NSIM4DL/NFRGRA)
+INTEGER_M :: KHECPS(0:NSTOP)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ISS, JS
+INTEGER_M :: ISS, ILS, JS
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZISS, ZISSX, ZLS, ZTSTEP, ZUNIT
 
 
 !      -----------------------------------------------------------
 
 !*       1.    Prepare occurences of simulated obs. events.
 !              --------------------------------------------
+
+!  ZUNIT  : NUMBER OF SECONDS IN TIME UNIT
+ZUNIT=3600._JPRB
+IF(ABS(TSTEP) < TINY(ZLS))THEN
+  ZTSTEP=TINY(ZLS)
+ELSE
+  ZTSTEP=TSTEP
+ENDIF
+ZISSX=REAL(HUGE(ILS),JPRB)
+
+KHECPS(:)=0
 
 DO JS=NSTART,NSTOP/NFRREF
   KREFTS(JS)=0
@@ -84,6 +103,18 @@ ELSE
   ENDDO
 ENDIF
 
+!*    1.6   AVARC EVENTS (trajectory corrections)
+!      -------------------------------------------
+IF(NHECP(0) > 0) THEN
+  DO JS=1,NHECP(0)
+    ZISS=ZUNIT*REAL(NHECP(JS),JPRB)/ZTSTEP
+    ZISS=MIN(ZISSX,ZISS)
+    ISS=NINT(ZISS)
+    IF(ISS >= NSTART.AND.ISS <= NSTOP)THEN
+      KHECPS(ISS)=1
+    ENDIF
+  ENDDO
+ENDIF
 
 !      -----------------------------------------------------------------
 

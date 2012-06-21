@@ -32,7 +32,7 @@
 
       CHARACTER CLINDIC*12,CLSATOUT(10)*3,CLNBSATOUT(10)*6
       INTEGER   ICODM(KNBMESS),IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR)
-      INTEGER   INCQ(0:3),ICODL(0:3),ICODC(0:18),INBSATOUT(10)
+      INTEGER   INCQ(0:3),INBSATOUT(10)
       INTEGER   INOSAT(30),INBSAT(30)
       REAL      ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
@@ -44,31 +44,6 @@
       INCQ(1) = 2
       INCQ(2) = 3
       INCQ(3) = 1
-
-      ICODL(0) = 0
-      ICODL(1) = 1
-      ICODL(2) = 0
-      ICODL(3) = 0
-
-      ICODC( 0) = 1
-      ICODC( 1) = 0
-      ICODC( 2) = 0
-      ICODC( 3) = 1
-      ICODC( 4) = 0
-      ICODC( 5) = 0
-      ICODC( 6) = 0
-      ICODC( 7) = 1
-      ICODC( 8) = 0
-      ICODC( 9) = 0
-      ICODC(10) = 0
-      ICODC(11) = 1
-      ICODC(12) = 0
-      ICODC(13) = 0
-      ICODC(14) = 0
-      ICODC(15) = 1
-      ICODC(16) = 0
-      ICODC(17) = 0
-      ICODC(18) = 0
 
       IZERO     = 0
       ICQUN     = 1
@@ -113,16 +88,9 @@
       DL_MIN_LON          = PLONO
       DL_MAX_LON          = PLONE
 
-      DO J2=1,KNBMESS
-        DO J1=1,5
-          CL_DONNEES(J1,J2) = '                              '//
-     &    '                                                     '
-        ENDDO
-        DO J1=1,JP_DIM_STRUCT
-          Z_DONNEES(J1,J2) = RABSI
-          I_CQ_BDM(J1,J2)  = NABSI
-        ENDDO
-      ENDDO
+      CL_DONNEES          = ' '
+      Z_DONNEES           = RABSI
+      I_CQ_BDM            = NABSI
 
       KNBMECR = 0
       KPLEIN  = 0
@@ -198,8 +166,9 @@
      &   ) CYCLE BOUCLE_MESSAGE
 
         IF ( LHIRSECH ) THEN
-          INOL = MOD( Z_DONNEES(16,JO) , NHIRSSAUT+1 )
-          INOC = MOD( Z_DONNEES(17,JO) , NHIRSSAUT+1 )
+          Z_SAUT = NHIRSSAUT + 1
+          INOL   = MOD( Z_DONNEES(16,JO) , Z_SAUT )
+          INOC   = MOD( Z_DONNEES(17,JO) , Z_SAUT )
           IF ( INOL*INOC.NE.1 ) ILSAUTE = 1
         ENDIF
         IRLN     = NABSO
@@ -244,8 +213,7 @@
         IF ( ICODPRO.NE.74 .AND. ICODPRO.NE.98 .AND.
      &       ICODPRO.NE.211 ) ICODPRO = 0
 
-        CALL OULAN_CAROBS(IOTP,CDTYPM,ICODPRO,IZERO,IZERO,IZERO,
-     &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ICODPRO,IZERO,IZERO,ZLAT,IOCH)
 
         IDAT = NINT( Z_DONNEES(21,JO) ) * 10000  +
      &         NINT( Z_DONNEES(22,JO) ) * 100    +

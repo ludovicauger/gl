@@ -14,7 +14,7 @@ implicit none
 
 ! definitions liste noire locale
    TYPE TAB_LN
-     INTEGER_M :: iaction,iotp,icodmes,ivarno
+     INTEGER_M :: iaction,iotp,icodmes,iprod,ivarno
      character :: cident*8, code*4
      REAL_B :: vref(20)
    END TYPE TAB_LN

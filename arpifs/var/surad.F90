@@ -60,6 +60,7 @@ SUBROUTINE SURAD
 !     Jan Haseler    : 01-05-15 Real MDI for ERA40 satob method
 !     Erik Andersson : 01-09-21 Allow RT-calculations for SATOBs
 !     Antje Dethof   : 02-07-03 Add ozone sensors for MLS and ENVISAT
+!     O.Spaniel      : 03-04-15 cleaning-a same named entity from modules
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -85,8 +86,7 @@ USE YOMTVRAD , ONLY : RADPRE   ,MNRCH    ,MCHNUM   ,&
             &TVTSBGE_LAND,TVTSBGE_SEA,TVTSBGE_ICE,CHSERIES,&
             &SATOBGRP_TABLE,NSATOBGRP,CHMETHOD,CHGEOSATN,MXGEOSATN,&
             &MBGE_SATID_TOVS    ,MBGE_SATID_ATOVS , MBGE_SATID_SSMI ,&
-            &MBGE_RTCOEF_TOVS   ,MBGE_RTCOEF_ATOVS, MBGE_RTCOEF_SSMI,&
-            &NSATOBGRP,SATOBGRP_TABLE
+            &MBGE_RTCOEF_TOVS   ,MBGE_RTCOEF_ATOVS, MBGE_RTCOEF_SSMI
 USE YOMOBS   , ONLY : LMFSCREEN
 USE YOMCST   , ONLY : RG
 USE YOMANCS  , ONLY : NMDI

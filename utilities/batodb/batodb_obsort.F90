@@ -53,7 +53,7 @@ INTEGER_M :: iper_tslot_obstype(JPMXOTP,INBSLOT)
 logical :: LLremap
 
 INTEGER_M  ikey(1), ipool, numwagon, iwork(INBOBS), itnbwag(INBOBS)
-REAL_B :: vlat,vlon,tsave(INBOBS,1)
+REAL_B :: vlat,vlon,tsave(INBOBS,1),vl
 
 !-----------------------------------------------------------------------
 !**   Automatic arrays
@@ -84,7 +84,8 @@ number_of_obs = INBOBS
 call batodb_initslot(ioadro,it_date_slot,itslot)
 do jobs=1,number_of_obs
   vlat=int((90. - ZOBIN(ioadro(jobs)+NCILAT))*100000)
-  vlon=mod(ZOBIN(ioadro(jobs)+NCILON)*100000+36000000,36000000)/100000000.
+  vl=36000000.
+  vlon=mod(ZOBIN(ioadro(jobs)+NCILON)*100000+vl,vl)/100000000.
   tsave(jobs,1)=itslot(jobs)*100000000 + vlat + vlon
 enddo
 ikey(1)=1
@@ -358,7 +359,6 @@ do jobs=1,INBOBS
   ZDATALOC(jobs,1)=iodate(ISORT(jobs)) ! reorganisation nb niveaux
   ZDATALOC(jobs,5)=itslot(ISORT(jobs))
   ZDATALOC(jobs,8)=iotime(ISORT(jobs)) ! reorganisation pool
-  ZDATALOC(jobs,9)=itnbwag(ISORT(jobs)) 
 enddo
 
 END SUBROUTINE batodb_obsort

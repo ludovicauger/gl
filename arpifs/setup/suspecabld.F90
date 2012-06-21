@@ -85,6 +85,10 @@ REAL_B :: ZEPS
 INTEGER_M :: IFILE, JS, JVAR
 LOGICAL   :: LLDATA
 
+INTERFACE
+#include "suspeca.h"
+END INTERFACE
+
 !      -----------------------------------------------------------
 
 

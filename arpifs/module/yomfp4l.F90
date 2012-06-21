@@ -12,24 +12,24 @@ SAVE
 !*    "lagged" variables needed to write out post-processed fields
 
 
-! === POST-PROCESSING GRID POINT ARRAY ===
+! === GRID POINT ARRAY ===
 
 !     NDYNFPL: number of fields
-!     NFLDFPL: field pointer
+!     NFLDFPL: field codes
 !     RLEVFPL: level values
 !     NDOMFPL: number of subdomains for each field
 !     NINDFPL: indexes of subdomains for each field
 !     LFPSRFL: dimension aspects (ua/srf)
 
-! === MODEL-SHAPED SPECTRAL ARRAYS ===
+! === SPECTRAL ARRAYS ===
 
-!     NFPSPBL  : number of fields in SPBFP
-!     NFPSPBG  : global number of non-derived spectral fields in output
-!     NFPSFLDG : global field pointers for non-derived fields in output
-!     RFPSLEVG : global level values for non-derived fields in output
-!     LFPSSRFG : global dimension aspects (ua/srf) for non-derived fields in output
-!     NFPSSETG : V-set for all spectral fields in output
-!     NFPSLOCG : Local field adress for all spectral fields in output
+!     NFPSPBL  : local number of fields
+!     NFPSPBG  : global number of fields
+!     NFPSFLDG : global field codes
+!     RFPSLEVG : global level values
+!     LFPSSRFG : global dimension aspects (ua/srf)
+!     NFPSSETG : V-set for each field (global)
+!     NFPSLOCG : Local field adress for each field
 
 
 INTEGER_M :: NDYNFPL

@@ -8,12 +8,44 @@ MODULE CONTROL_VECTORS
 !   -------------- 
 !     Original   02-08-01  
 !     Y.Tremolet 02-08-20  Split in several files.
+!     C.Fischer  03-03-05  Aladin spectral treatment added.
+!      N.B.1: the mean wind profiles, 2*nflev values, resp. mean U and mean V,
+!             are treated as an extra appended stripe to the control vector
+!             (addressed between bgn_la and end_la, as proposed by yannick).
+!             however, they do actually belong to the Aladin state vector as well,
+!             so that I decided to include them inside the spectral_fields
+!             f90 structure (spec%sp1d). this somewhat mixed situation looks
+!             uggly, but appears to me as the best compromise between 2 conflicting
+!             properties of these bloody dangerous coefficients: they are part
+!             of the spectral state, but they are not at all distributed the
+!             same way as the usual (horizontal) spectral fields.
+!             Actually, the mean wind profiles are assumed to be duplicated on
+!             all processors (the Aladin/IFS code should make sure that SPA1
+!             is indeed present and equal on all procs, as output from the direct
+!             spectral transforms).
+!      N.B.2: the 1D spectral profiles in the control vector are controlled
+!             by two distinct variables:
+!             * key cva%lam1d  tells you that this appendix indeed should be
+!               present in the control
+!             * integer cva%ns1d tells you how many fields it contains. This is
+!               usually 2 (or 0 if absent) for zonal and meridional mean winds
+!             Note that the CONTROL_VECTORS module now handles two distinct
+!             logicals for aladin: one simply tells that we must handle the
+!             Aladin horizontal spectra (key LELAM in CONTROL_VECTOR_DATA) while
+!             the other tells that the mean wind is or not in the cv (key cva%lam1d
+!             which used to be cva%lelam in Yannick's original version).
+!      N.B.3: for Ald, very strictly coding, one should also modify the
+!             nserr truncation into nserr+nmserr to level up with nsmax+nmsmax.
+!             the present use of only one nserr dictates that the model error
+!             control variable only works for square domains.
+!      N.B.4: the mean wind component would also be missing in the model error
+!             term since it belongs to the state vector.
 ! ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE CONTROL_VECTORS_DATA, ONLY: nsmax, nserr, nobtov, nobtovg, nvatovv, &
-                              & nflevl, nflevg, mytovoff, nctl3, nctl2, &
+USE CONTROL_VECTORS_DATA, ONLY: nsmax, nmsmax, nserr, nobtov, nobtovg, nvatovv, &
+                              & nflevl, nflevg, mytovoff, nctl3, nctl2, nctl1, &
                               & ngrb3, ngrb2, mylevs, ltovscv, lmoderr, lelam
 USE SPECTRAL_FIELDS
 USE MPL_MODULE
@@ -30,12 +62,12 @@ TYPE CONTROL_VECTOR
   REAL_B, POINTER :: data(:) => NULL()
   LOGICAL :: lalloc = .false.
   INTEGER_M :: nsizel, nsizeg
-  LOGICAL :: lmoderr, ltovscv, lelam
+  LOGICAL :: lmoderr, ltovscv, lam1d
   INTEGER_M :: bgn_ic, end_ic
   INTEGER_M :: bgn_tv, end_tv
   INTEGER_M :: bgn_me, end_me
   INTEGER_M :: bgn_la, end_la
-  INTEGER_M :: nsmax, nserr, ns3d, ns2d
+  INTEGER_M :: nsmax, nmsmax, nserr, ns3d, ns2d, ns1d
 END TYPE CONTROL_VECTOR
 
 ! ------------------------------------------------------------------
@@ -84,13 +116,13 @@ END INTERFACE
 CONTAINS
 ! ------------------------------------------------------------------
 
-SUBROUTINE setup_ctlvec(kctl3,kctl2,kgrb3,kgrb2,ksmax,ldmerr,kserr, &
+SUBROUTINE setup_ctlvec(kctl3,kctl2,kctl1,kgrb3,kgrb2,ksmax,kmsmax,ldmerr,kserr, &
                       & ldtovs,kobtov,kobtovg,kvatovv,ldlam,kflevl,kflevg, &
                       & kvatovoff,kylevs)
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: kctl3,kctl2,ksmax,kserr
+INTEGER_M, INTENT(IN) :: kctl3,kctl2,kctl1,ksmax,kmsmax,kserr
 INTEGER_M, INTENT(IN) :: kgrb3(kctl3),kgrb2(kctl2)
 LOGICAL, INTENT(IN) :: ldmerr, ldtovs
 INTEGER_M, INTENT(IN) :: kobtov, kobtovg, kvatovv
@@ -102,9 +134,11 @@ nctl2=kctl2
 nctl3=kctl3
 IF (.NOT.ALLOCATED(ngrb2)) ALLOCATE(ngrb2(nctl2))
 IF (.NOT.ALLOCATED(ngrb3)) ALLOCATE(ngrb3(nctl3))
+nctl1=kctl1
 ngrb2(:)=kgrb2(:)
 ngrb3(:)=kgrb3(:)
 nsmax=ksmax
+nmsmax=kmsmax
 lmoderr=ldmerr
 nserr=kserr
 ltovscv=ldtovs
@@ -126,35 +160,42 @@ END SUBROUTINE setup_ctlvec
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE allocate_cv(cv,ksmax,kserr,ldmerr,ldtovs,ldlam,ks3d,ks2d)
+SUBROUTINE allocate_cv(cv,ksmax,kmsmax,kserr,ldmerr,ldtovs,ldlam,ks3d,ks2d,ks1d)
 
 TYPE(control_vector), INTENT(OUT) :: cv
-INTEGER_M, OPTIONAL, INTENT(IN) :: ksmax,kserr
+INTEGER_M, OPTIONAL, INTENT(IN) :: ksmax,kmsmax,kserr
 LOGICAL, OPTIONAL, INTENT(IN) :: ldmerr,ldtovs,ldlam
-INTEGER_M, OPTIONAL, INTENT(IN) :: ks3d, ks2d
+INTEGER_M, OPTIONAL, INTENT(IN) :: ks3d, ks2d, ks1d
 
 INTEGER_M :: ilen
 TYPE(SPECTRAL_FIELD) :: zfld
 
 ! Default values
 cv%nsmax = nsmax
+cv%nmsmax = nmsmax
 cv%nserr = nserr
 cv%lmoderr=lmoderr
 cv%ltovscv=ltovscv
-cv%lelam  =lelam
+cv%lam1d  =lelam
 cv%ns2d  = nctl2
 cv%ns3d  = nctl3
+cv%ns1d  = nctl1
 
 ! Check for optional arguments
 IF (PRESENT(ksmax)) cv%nsmax=ksmax
+IF (PRESENT(kmsmax)) cv%nmsmax=kmsmax
 IF (PRESENT(kserr)) cv%nserr=kserr
 IF (PRESENT(ldmerr)) cv%lmoderr=ldmerr
 IF (PRESENT(ldtovs)) cv%ltovscv=ldtovs
-IF (PRESENT(ldlam )) cv%lelam  =ldlam
+IF (PRESENT(ldlam )) cv%lam1d  =ldlam
 IF (PRESENT(ks2d)) cv%ns2d=ks2d
 IF (PRESENT(ks3d)) cv%ns3d=ks3d
+IF (PRESENT(ks1d)) cv%ns1d=ks1d
 
-CALL inq_spec(zfld,cv%nsmax,cv%ns3d,cv%ns2d)
+!cf To avoid stupid array bound violation
+IF (cv%ns1d==0) cv%lam1d=.false.
+
+CALL inq_spec(zfld,cv%nsmax,cv%nmsmax,cv%ns3d,cv%ns2d,cv%ns1d)
 ilen=zfld%nspsizel
 cv%bgn_ic=1
 cv%end_ic=ilen
@@ -165,7 +206,7 @@ CALL deallocate_spec(zfld)
 
 IF (cv%lmoderr) THEN
   CALL ABOR1('Trying to allocate model error CV')
-  CALL inq_spec(zfld,cv%nserr,cv%ns3d,cv%ns2d)
+  CALL inq_spec(zfld,cv%nserr,cv%nserr,cv%ns3d,cv%ns2d,cv%ns1d)
   ilen=zfld%nspsizel
   cv%bgn_me = cv%nsizel + 1
   cv%end_me = cv%nsizel + ilen
@@ -189,13 +230,12 @@ ELSE
   cv%end_tv = -1
 ENDIF
 
-IF (cv%lelam) THEN
-  CALL ABOR1('Trying to allocate LAM CV')
-  ilen=nflevl*2
+IF (cv%lam1d) THEN
+  ilen=nflevl*cv%ns1d
   cv%bgn_la = cv%nsizel + 1
   cv%end_la = cv%nsizel + ilen
   cv%nsizel = cv%nsizel + ilen
-  cv%nsizeg = cv%nsizeg + nflevg*2
+  cv%nsizeg = cv%nsizeg + nflevg*cv%ns1d
 ELSE
   cv%bgn_la = -1
   cv%end_la = -1
@@ -216,11 +256,11 @@ LOGICAL llmerr,lltovs,lllam
 
 llmerr=cvin%lmoderr
 lltovs=cvin%ltovscv
-lllam =cvin%lelam
+lllam =cvin%lam1d
 
-CALL allocate_cv(cv, ksmax=cvin%nsmax, kserr=cvin%nserr, &
+CALL allocate_cv(cv, ksmax=cvin%nsmax, kmsmax=cvin%nmsmax, kserr=cvin%nserr, &
                & ldmerr=llmerr, ldtovs=lltovs, ldlam=lllam, &
-               & ks3d=cvin%ns3d, ks2d=cvin%ns2d)
+               & ks3d=cvin%ns3d, ks2d=cvin%ns2d, ks1d=cvin%ns1d)
 
 RETURN
 END SUBROUTINE allocate_cv_cv
@@ -249,14 +289,15 @@ IF (cv1.NEQV.cv2) THEN
   CALL ABOR1('Control vectors are incompatible')
 ENDIF
 
-IF ((cv1%nsmax==cv2%nsmax) .AND. (cv1%nserr==cv2%nserr)) THEN
+IF ((cv1%nsmax==cv2%nsmax) .AND. (cv1%nserr==cv2%nserr) .AND. &
+ &((cv1%nmsmax==cv2%nmsmax).OR.(.NOT.LELAM))) THEN
   cv1%data = cv2%data
 ELSE
-  IF (cv1%nsmax==cv2%nsmax) THEN
+  IF (cv1%nsmax==cv2%nsmax .AND. ((cv1%nmsmax==cv2%nmsmax).OR.(.NOT.LELAM))) THEN
     cv1%data(cv1%bgn_ic:cv1%end_ic) = cv2%data(cv2%bgn_ic:cv2%end_ic)
   ELSE
-    CALL allocate_spec(zspec1,cv1%nsmax,cv1%ns3d,cv1%ns2d,ngrb3,ngrb2)
-    CALL allocate_spec(zspec2,cv2%nsmax,cv2%ns3d,cv2%ns2d,ngrb3,ngrb2)
+    CALL allocate_spec(zspec1,cv1%nsmax,cv1%nmsmax,cv1%ns3d,cv1%ns2d,cv1%ns1d,ngrb3,ngrb2)
+    CALL allocate_spec(zspec2,cv2%nsmax,cv2%nmsmax,cv2%ns3d,cv2%ns2d,cv2%ns1d,ngrb3,ngrb2)
     zspec2=cv2%data(cv2%bgn_ic:cv2%end_ic)
     zspec1=zspec2  ! spectral_field type does change of resolution
     cv1%data(cv1%bgn_ic:cv1%end_ic)=zspec1
@@ -267,8 +308,8 @@ ELSE
     IF (cv1%nserr==cv2%nserr) THEN
       cv1%data(cv1%bgn_me:cv1%end_me) = cv2%data(cv2%bgn_me:cv2%end_me)
     ELSE
-      CALL allocate_spec(zspec1,cv1%nserr,cv1%ns3d,cv1%ns2d,ngrb3,ngrb2)
-      CALL allocate_spec(zspec2,cv2%nserr,cv2%ns3d,cv2%ns2d,ngrb3,ngrb2)
+      CALL allocate_spec(zspec1,cv1%nserr,cv1%nserr,cv1%ns3d,cv1%ns2d,cv1%ns1d,ngrb3,ngrb2)
+      CALL allocate_spec(zspec2,cv2%nserr,cv2%nserr,cv2%ns3d,cv2%ns2d,cv2%ns1d,ngrb3,ngrb2)
       zspec2=cv2%data(cv2%bgn_me:cv2%end_me)
       zspec1=zspec2  ! spectral_field type does change of resolution
       cv1%data(cv1%bgn_me:cv1%end_me)=zspec1
@@ -279,7 +320,7 @@ ELSE
   IF (cv1%ltovscv) THEN
     cv1%data(cv1%bgn_tv:cv1%end_tv) = cv2%data(cv2%bgn_tv:cv2%end_tv)
   ENDIF
-  IF (cv1%lelam) THEN
+  IF (cv1%lam1d) THEN
     cv1%data(cv1%bgn_la:cv1%end_la) = cv2%data(cv2%bgn_la:cv2%end_la)
   ENDIF
 ENDIF
@@ -312,14 +353,14 @@ CALL check(cv)
 IF (SIZE(pvec) == cv%nsizel) then
   cv%data = pvec
 ELSEIF (SIZE(pvec) == cv%nsizeg) then
-  CALL allocate_spec(zfld,cv%nsmax,cv%ns3d,cv%ns2d,ngrb3,ngrb2)
+  CALL allocate_spec(zfld,cv%nsmax,cv%nmsmax,cv%ns3d,cv%ns2d,cv%ns1d,ngrb3,ngrb2)
   ilen=zfld%nspsizeg
   zfld=pvec(1:ilen)
   cv%data(cv%bgn_ic:cv%end_ic)=zfld
   ioff=ilen
   CALL deallocate_spec(zfld)
   IF (cv%lmoderr) THEN
-    CALL allocate_spec(zfld,cv%nserr,cv%ns3d,cv%ns2d,ngrb3,ngrb2)
+    CALL allocate_spec(zfld,cv%nserr,cv%nserr,cv%ns3d,cv%ns2d,cv%ns1d,ngrb3,ngrb2)
     ilen=zfld%nspsizeg
     zfld=pvec(ioff+1:ioff+ilen)
     cv%data(cv%bgn_me:cv%end_me)=zfld
@@ -336,9 +377,9 @@ ELSEIF (SIZE(pvec) == cv%nsizeg) then
       ioff=ioff+NOBTOVG
     ENDDO
   ENDIF
-  IF (cv%lelam) THEN
+  IF (cv%lam1d) THEN
     jj=cv%bgn_la-1
-    DO jf=1,2
+    DO jf=1,cv%ns1d
       DO jl=1,NFLEVL
         il=MYLEVS(jl)
         jj=jj+1
@@ -439,7 +480,8 @@ IF (cv1.NEQV.cv2) THEN
   CALL ABOR1('Control vectors are incompatible')
 ENDIF
 
-IF ((cv1%nsmax/=cv2%nsmax) .OR. (cv1%nserr/=cv2%nserr)) THEN
+IF ((cv1%nsmax/=cv2%nsmax) .OR. (cv1%nserr/=cv2%nserr) .OR. &
+ &((cv1%nmsmax/=cv2%nmsmax).AND.(LELAM))) THEN
   CALL ABOR1('Control vectors have different resolution')
 ENDIF
 
@@ -456,10 +498,11 @@ LOGICAL :: ll
 ll = .true.
 ll = ll .AND. (cv1%lmoderr.EQV.cv2%lmoderr)
 ll = ll .AND. (cv1%ltovscv.EQV.cv2%ltovscv)
-ll = ll .AND. (cv1%lelam  .EQV.cv2%lelam  )
+ll = ll .AND. (cv1%lam1d  .EQV.cv2%lam1d  )
 
 ll = ll .AND. (cv1%ns2d == cv2%ns2d)
 ll = ll .AND. (cv1%ns3d == cv2%ns3d)
+ll = ll .AND. (cv1%ns1d == cv2%ns1d)
 
 equiv_cv=ll
 END FUNCTION equiv_cv
@@ -512,9 +555,20 @@ END FUNCTION dot_product_weight
 SUBROUTINE get_cv_init(cv,spec)
 TYPE(control_vector), INTENT(IN) :: cv
 TYPE(spectral_field), INTENT(INOUT) :: spec
+INTEGER_M :: ii, jf, jl, il
 
-CALL allocate_spec(spec,cv%nsmax,cv%ns3d,cv%ns2d,ngrb3,ngrb2)
+CALL allocate_spec(spec,cv%nsmax,cv%nmsmax,cv%ns3d,cv%ns2d,cv%ns1d,ngrb3,ngrb2)
 spec=cv%data(cv%bgn_ic:cv%end_ic)
+IF (lelam) THEN
+  ii=1
+  DO jf=1,cv%ns1d
+    DO jl=1,NFLEVL
+      il=MYLEVS(jl)
+      spec%sp1d(il,jf)=cv%data(cv%bgn_la+ii)
+      ii=ii+1
+    ENDDO
+  ENDDO
+ENDIF
 
 RETURN
 END SUBROUTINE get_cv_init
@@ -524,8 +578,19 @@ END SUBROUTINE get_cv_init
 SUBROUTINE set_cv_init(cv,spec)
 TYPE(spectral_field), INTENT(IN) :: spec
 TYPE(control_vector), INTENT(INOUT) :: cv
+INTEGER_M :: ii, jf, jl, il
 
 cv%data(cv%bgn_ic:cv%end_ic)=spec
+IF (cv%lam1d) THEN
+  ii=1
+  DO jf=1,spec%ns1d
+    DO jl=1,NFLEVL
+      il=MYLEVS(jl)
+      cv%data(cv%bgn_la+ii)=spec%sp1d(il,jf)
+      ii=ii+1
+    ENDDO
+  ENDDO
+ENDIF
 
 RETURN
 END SUBROUTINE set_cv_init

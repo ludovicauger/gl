@@ -3,7 +3,7 @@ MODULE YOMVPOS
 
 #include "tsmbkind.h"
 
-USE FULLPOS_TYPES, ONLY : fullpos_request
+USE TYPE_FPRQDYNS, ONLY : TYPE_FPRQDYN
 
 IMPLICIT NONE
 
@@ -18,14 +18,17 @@ SAVE
 !     QFPTYPE   : current request description for calculation
 !     NFPOSDYN  : number of requested fields for the current scan
 !     NFPTRDYN  : internal codes of the requested fields for the current scan
+!     MYSFSET   : Index of my spectral fields set
 
 INTEGER_M :: NXFPLEV
 INTEGER_M :: NFPOSDYN
+INTEGER_M :: MYSFSET
 
 INTEGER_M, ALLOCATABLE :: NFPTRDYN(:)
 REAL_B, ALLOCATABLE:: XFPLEV(:)
 
-TYPE(fullpos_request) :: QFPTYPE
+TYPE(TYPE_FPRQDYN) :: QFPTYPE
+
 
 !     ------------------------------------------------------------------
 END MODULE YOMVPOS

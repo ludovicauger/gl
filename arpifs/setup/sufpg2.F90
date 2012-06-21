@@ -78,6 +78,7 @@ USE YOMLEG   , ONLY : RMU
 !        00-05-31 R. El Khatib Do not use EGGX if "latlon" format
 !        01-04-14 M. Janousek: Replacement of EGGX by EGGPACK functions
 !        R. El Khatib : 01-08-07 Pruning options
+!        O.Spaniel    : 03-04-15 cleaning
 #endif
 !-----------------------------------------------------------------------
 
@@ -119,7 +120,7 @@ REAL_B, ALLOCATABLE :: ZZLA(:), ZZLO(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IERR, IFPGUX, IFPLUX, IPTR, ISOTRP, ISTTYP, ITRIV
-INTEGER_M :: J, JDOM, JGL, JI, JIN, JLON, JOUT
+INTEGER_M :: J, JDOM, JGL, JI, JIN, JLON, JOUT, JJ
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLSUBSET
@@ -202,8 +203,8 @@ ELSEIF (CFPFMT == 'LELAM'.OR.(CFPFMT == 'MODEL'.AND.LELAM)) THEN
     ENDIF
 
     WRITE(NULOUT,*) 'Call EGGX_N by SUFPG2'
-
-    CALL EGGX_N(RPI,RA,-1,0.,0.,0.,ZLONW,ZLATS,&
+    JJ = -1
+    CALL EGGX_N(RPI,RA,JJ,0.,0.,0.,ZLONW,ZLATS,&
      &ZLONE,ZLATN,ZLON0,ZLAT0,FPRPK,NULOUT,ISOTRP,0,&
      &ZGELAM(IPTR),ZGELAT(IPTR),PFPGM(IPTR),ZFPNX2(IPTR),&
      &ZFPNY2(IPTR),1,IFPLUX,1,IFPGUX,1,IFPLUX,&

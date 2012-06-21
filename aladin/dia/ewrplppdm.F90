@@ -54,6 +54,8 @@ SUBROUTINE EWRPLPPDM(CDCONF)
 !                                           and bell shape filter
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !        R. El Khatib : 01-08-07 Pruning options
+!        A. Bogatchev : 03-04-14 Introducing KVSETUV after G.R.
+!        O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -66,7 +68,7 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG    ,NDLON    ,&
             &NFLEVG    ,NFPASS   ,NFLSUR   ,NMSMAX   ,NSMAX    ,&
             &NSPEC2   ,NS3D     ,NS2D     ,NSAUX    ,NUMP     ,&
-            &NSPEC2G  ,NFLEVG   ,NFLEVL   ,NSEFRE
+            &NSPEC2G  ,NFLEVL   ,NSEFRE
 USE YOMLAP   , ONLY : MYMS
 USE YOMSP    , ONLY : SPAUX    ,SPVOR    ,SPDIV    ,SPT      ,&
             &SPQ      ,SPSV     ,SPSP
@@ -80,7 +82,7 @@ USE YOMVAR   , ONLY : NSIM4D
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NGPTOT   ,NGPTOTG
 USE YOMGC    , ONLY : GM
 USE YEMLAP   , ONLY : NCPLM    ,NESM0
-USE YOMMP    , ONLY : MYPROC   ,NSTROUT
+USE YOMMP    , ONLY : MYPROC   ,NSTROUT  ,NBSETLEV
 
 
 IMPLICIT NONE
@@ -116,7 +118,7 @@ INTEGER_M :: ILONGD (NFLEVG)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDIMG, IEND, IFL, IFLD, IINC, IMOVIE, IMTS,&
-             &INBARI, INBARP, INDEX, INIMES, IOPROC &
+             &INBARI, INBARP, INDEX, INIMES, IOPROC, &
              &IREP, ISEC, ISTART, J, JDIM, JFF, JFLD, JLEV, &
              &JM, JMLOC, JN, JSP, JVAR, KM, NGMOV
 
@@ -246,7 +248,7 @@ ENDIF
 
 
 IF (LLVOR .AND. LLDIV) THEN
-  CALL EINV_TRANS(PSPVOR=SPVOR,PSPDIV=SPDIV,KPROMA=NGPTOT,PMEANU=SPUB,PMEANV=SPVB,PGP=ZGP)
+  CALL EINV_TRANS(PSPVOR=SPVOR,PSPDIV=SPDIV,KPROMA=NGPTOT,PMEANU=SPUB,PMEANV=SPVB,PGP=ZGP,KVSETUV=NBSETLEV)
   ZREEU(1:NGPTOT,1:NFLEVG)=ZGP(1:NGPTOT,1:NFLEVG,1)
   ZREEV(1:NGPTOT,1:NFLEVG)=ZGP(1:NGPTOT,NFLEVG+1:2*NFLEVG,1)
   ZMREEU=_ZERO_

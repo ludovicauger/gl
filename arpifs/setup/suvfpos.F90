@@ -1,5 +1,5 @@
 SUBROUTINE SUVFPOS(CDCONF,KGT1,KAUX,KSPD,KSPB,KVDDIR,KSCDIR,KGT0,KGP,&
- &KVDDIRG,KSCDIRG,KVDINV,KSCINV,KVDINVG,KSCINVG)
+ &KVDDIRG,KSCDIRG,KVDINV,KSCINV,KVDINVG,KSCINVG,KUVMN)
 
 
 #include "tsmbkind.h"
@@ -11,8 +11,7 @@ USE YOM4FPOS , ONLY : NOFPP    ,NOFPH    ,NOFPS    ,NOFPPV   ,&
             &NISFP    ,NPFP     ,NHFP     ,NTFP     ,NVFP     ,&
             &NSFP     ,NOFP2A   ,NC2FP    ,NI2FP    ,NOFP2F   ,&
             &NTFPP    ,NTFPH    ,NTFPTH   ,NTFPPV   ,NTFPS
-USE YOMVPOS  , ONLY : XFPLEV   ,NXFPLEV   ,QFPTYPE ,NFPOSDYN ,NFPTRDYN 
-USE YOMMP    , ONLY : MYSETV
+USE YOMVPOS  , ONLY : XFPLEV   ,NXFPLEV   ,QFPTYPE ,NFPOSDYN ,NFPTRDYN ,MYSFSET
 
 #ifdef DOC
 
@@ -46,10 +45,11 @@ USE YOMMP    , ONLY : MYSETV
 !        KSCINV: number of scalar fields in spectral arrays - inverse transforms
 !        KVDINVG: global number of vector fields in spectral arrays - inverse transforms
 !        KSCINVG: global number of scalar fields in spectral arrays - inverse transforms
+!        KUVMN : number of pairs (U,V)<=>(Vor,Div)
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
-!           YOM4FPOS YOMVPOS YOMAFN
+!           YOM4FPOS YOMVPOS
 
 !     METHOD.
 !     -------
@@ -77,6 +77,7 @@ USE YOMMP    , ONLY : MYSETV
 !    R. El Khatib : 01-04-05 cleaning on YOMVPOS
 !    R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 03-04-17 Fullpos improvments
 !     ------------------------------------------------------------------
 #endif
 
@@ -91,13 +92,14 @@ INTEGER_M :: KAUX
 INTEGER_M :: KGP
 INTEGER_M :: KSPB
 INTEGER_M :: KSPD
+INTEGER_M :: KUVMN
 INTEGER_M :: KVDDIR, KSCDIR, KVDDIRG, KSCDIRG
 INTEGER_M :: KVDINV, KSCINV, KVDINVG, KSCINVG
 
 CHARACTER*1 CDCONF
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: J, IJ, JL, IVSET, ISDIR, ISINV, INC
+INTEGER_M :: J, IJ, JL, ISDIR, ISINV, INC
 INTEGER_M :: IMOMDIR, IMOMDIRG, IMOMINV, IMOMINVG
 
 
@@ -115,36 +117,61 @@ CALL UPDVPOS(CDCONF,&
 
 !*       2. COMPUTE DIMENSIONS
 
-!        2.1 Global dimensions
+!        2.1 Global dimensions for fitted/non-fitted fields in gp space
 
 KGP  = 0
 KAUX = 0
-KGT1 = 0
-KGT0 = 0
-KSCDIRG=0
-IMOMDIRG=0
-KSCINVG=0
-IMOMINVG=0
 DO J=1,NFPOSDYN
   IJ=NFPTRDYN(J)
   KGP  = KGP  + QFPTYPE%ILEV(IJ)
-  KAUX = KAUX + (1-QFPTYPE%IFIT(IJ))*QFPTYPE%ILEV(IJ)
+  KAUX = KAUX + (1-MIN(QFPTYPE%ISF(IJ),1))*QFPTYPE%ILEV(IJ)
 ENDDO
+
+!        2.2 Global/Local dimensions
+
+KGT1     = 0
+KGT0     = 0
+KSCDIRG  = 0
+IMOMDIRG = 0
+KSCINVG  = 0
+IMOMINVG = 0
+KSPD     = 0 
+KSPB     = 0
+KSCDIR   = 0
+IMOMDIR  = 0
+KSCINV   = 0
+IMOMINV  = 0
+KUVMN    = 0
 DO J=1,NFPOSDYN
   IJ=NFPTRDYN(J)
-  ISDIR=MAX(0,(1-ABS(QFPTYPE%ILED(IJ))))
-  ISINV=MIN(1,MAX(QFPTYPE%ILEI(IJ)+1,0))
-  IF (QFPTYPE%IFIT(IJ) == 1) THEN
-    DO JL=1,QFPTYPE%ILEV(IJ)
-      INC = QFPTYPE%ISPD(JL,IJ)
-      KGT1 = KGT1 + QFPTYPE%ISKP(IJ)
-      KSCDIRG  = KSCDIRG + QFPTYPE%ISKP(IJ)*ISDIR
-      IMOMDIRG = IMOMDIRG + QFPTYPE%ISKP(IJ)*(1-ISDIR)
-      KGT0 = KGT0 + INC
-      KSCINVG  = KSCINVG + INC*ISINV
-      IMOMINVG = IMOMINVG + INC*(1-ISINV)
-    ENDDO
-  ENDIF
+  SELECT CASE (QFPTYPE%ISF(IJ))
+    CASE (1:)
+      ISDIR=MAX(0,(1-ABS(QFPTYPE%ILED(IJ))))
+      IF (QFPTYPE%ILED(IJ)==1.OR.QFPTYPE%ILED(IJ)<0) THEN
+        ISINV=0
+      ELSE
+        ISINV=1
+      ENDIF
+      DO JL=1,QFPTYPE%ILEV(IJ)
+        INC      = QFPTYPE%ISPD(JL,IJ)
+        KGT1     = KGT1     + QFPTYPE%ISKP(IJ)
+        KSCDIRG  = KSCDIRG  + QFPTYPE%ISKP(IJ)*ISDIR
+        IMOMDIRG = IMOMDIRG + QFPTYPE%ISKP(IJ)*(1-ISDIR)
+        KGT0     = KGT0     + INC
+        KSCINVG  = KSCINVG  + INC*ISINV
+        IMOMINVG = IMOMINVG + INC*(1-ISINV)
+        IF (QFPTYPE%ISET(JL,IJ)==MYSFSET) THEN
+!         V-set local dimensions
+          KSPD    = KSPD    + MAX(0,QFPTYPE%ISF(IJ)-2)
+          KSCDIR  = KSCDIR  + QFPTYPE%ISKP(IJ)*ISDIR
+          IMOMDIR = IMOMDIR + QFPTYPE%ISKP(IJ)*(1-ISDIR)
+          KSPB    = KSPB    + INC
+          KSCINV  = KSCINV  + INC*ISINV
+          IMOMINV = IMOMINV + INC*(1-ISINV)
+          KUVMN   = KUVMN   + MAX(0,-SIGN(1,QFPTYPE%ILED(IJ)))
+        ENDIF
+      ENDDO
+  END SELECT
 ENDDO
 IF (MOD(IMOMDIRG,2) /= 0) THEN
   CALL ABOR1('SUVFPOS : INTERNAL ERROR ON DIR VECTOR FIELDS => SEE SUVPOS')
@@ -154,30 +181,6 @@ ELSE
   KVDDIRG = IMOMDIRG/2
   KVDINVG = IMOMINVG/2
 ENDIF
-
-!        2.1 Local dimensions
-
-KSPD = 0
-KSPB = 0
-KSCDIR = 0
-IMOMDIR = 0
-KSCINV=0
-IMOMINV=0
-DO J=1,NFPOSDYN
-  IJ=NFPTRDYN(J)
-  ISDIR=MAX(0,(1-ABS(QFPTYPE%ILED(IJ))))
-  ISINV=MIN(1,MAX(QFPTYPE%ILEI(IJ)+1,0))
-  DO JL=1,QFPTYPE%ILEV(IJ)
-    INC = QFPTYPE%ISPD(JL,IJ)
-    IVSET=QFPTYPE%IFIT(IJ)*MAX(0,(1-ABS((MYSETV-QFPTYPE%ISET(JL,IJ))))) 
-    KSPD    = KSPD    + IVSET*QFPTYPE%IDIL(IJ)
-    KSCDIR  = KSCDIR  + IVSET*QFPTYPE%ISKP(IJ)*ISDIR
-    IMOMDIR = IMOMDIR + IVSET*QFPTYPE%ISKP(IJ)*(1-ISDIR)
-    KSPB    = KSPB    + IVSET*INC
-    KSCINV  = KSCINV  + IVSET*INC*ISINV
-    IMOMINV = IMOMINV + IVSET*INC*(1-ISINV)
-  ENDDO
-ENDDO
 IF (MOD(IMOMDIR,2) /= 0) THEN
   CALL ABOR1 &
    &('SUVFPOS : INTERNAL ERROR ON LOCAL DIR VECTOR FIELDS => SEE SUVPOS')

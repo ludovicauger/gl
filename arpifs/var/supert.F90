@@ -47,10 +47,13 @@ SUBROUTINE SUPERT(PERTURB,PVAL)
 !                             provide scaled perturbations for the mean wind
 !                             in Aladin
 !     Y.Tremolet   02-11-12 : Use control_vectors.
+!     C.Soci       03-05-23 : Provisional switch off of setimzero for LAM
+!                             (zeros produce corrupted TL tests in e501)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
+USE YOMCT0, ONLY: LELAM
 USE YOMCVA, ONLY: RSCALPSQRT_DV
 USE CONTROL_VECTORS
 use yomlun, only: nulout
@@ -75,7 +78,7 @@ perturb%data(:) = pval * (_ONE_-_TWO_*perturb%data(:))
 perturb%data(:) = perturb%data(:) * RSCALPSQRT_DV%data(:)
 
 IF (perturb%ltovscv) perturb%data(perturb%bgn_tv:perturb%end_tv) = _ZERO_
-CALL SETIMZERO(perturb)
+IF (.NOT.LELAM) CALL SETIMZERO(perturb)
 
 RETURN
 END SUBROUTINE SUPERT

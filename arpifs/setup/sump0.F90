@@ -37,6 +37,8 @@ subroutine sump0(kulout,kulnam)
 !        V. Saravanne : 98-01-14, default value for LSPLITIN and LSPLITOUT
 !                                                   NSTRIN and NPROC
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!        A. Bogatchev 03-04-13 : Removing protection of aladin LSPLIT 
+!                                after G.R. b-level work
 
 !     ------------------------------------------------------------------
 
@@ -139,11 +141,6 @@ IF (LWRTCFOU.AND.LSPLIT) THEN
   WRITE(KULOUT,'(1X,A,A)') ' SUMP0: when LWRTCFOU=T ,'&
    &,' LSPLIT must be equal to .FALSE. .'
   WRITE(KULOUT,'(1X,A)') '        Relaunch job with LSPLIT = .FALSE.'
-  CALL FLUSH(KULOUT)
-  CALL ABOR1(' SUMP0: ABOR1 CALLED')
-ENDIF
-IF (LELAM.AND.LSPLIT) THEN
-    WRITE(KULOUT,'(1X,A)') '        Relaunch job with LSPLIT = .FALSE.'
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SUMP0: ABOR1 CALLED')
 ENDIF

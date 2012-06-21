@@ -245,9 +245,8 @@
 	   ENDIF
 !
  	   IF(ISCI.NE.84.and.ISCI.NE.85) THEN
-	   ISCI=85
 	   WRITE(KULOUT,*) ' **************************** '
-	   WRITE(KULOUT,*) ' Attention forcage Numero centre'
+	   WRITE(KULOUT,*) ' Attention Numero centre ',ISCI
 	   WRITE(KULOUT,*) ' ***************************** '
 	   ENDIF
 !

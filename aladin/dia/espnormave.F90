@@ -1,8 +1,6 @@
-SUBROUTINE ESPNORMAVE(KLEVXG,LDKINER,PNORM,PAVE)
+SUBROUTINE ESPNORMAVE(KLEVXG,PNORM,PMEAN,PAVE)
 
 #include "tsmbkind.h"
-
-USE YEMSP    , ONLY : SPUB     ,SPVB
 
 #ifdef DOC
 
@@ -21,8 +19,8 @@ USE YEMSP    , ONLY : SPUB     ,SPVB
 !        Explicit arguments :
 !        --------------------
 !        KLEVXG  : number of levels to compute
-!        LDKINER : true if kinetic energy computation
-!        PNORM   : Average norm for each level
+!        PNORM   : Average Vor/Div contribution for each level
+!        PMEAN   : Average mean wind contribution for each level
 !        PAVE    : Average norm for all levels
 
 !        Implicit arguments :  none.
@@ -46,34 +44,29 @@ USE YEMSP    , ONLY : SPUB     ,SPVB
 !     Modifications.
 !     --------------
 !        Original : 99-02-08
+!  Ryad El Khatib : 03-05-19 B-level distribution
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
 INTEGER_M, INTENT(IN)    :: KLEVXG
-LOGICAL, INTENT(IN)    :: LDKINER
+REAL_B,    INTENT(IN)    :: PMEAN(KLEVXG)
 REAL_B,    INTENT(INOUT) :: PNORM(KLEVXG)
 REAL_B,    INTENT(OUT)   :: PAVE
 
-REAL_B :: ZNORM(KLEVXG), ZAVE
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV
 
 !     ------------------------------------------------------------------
 
-!*       1.    Computes norm.
-!              --------------
+DO JLEV=1,KLEVXG
+  PNORM(JLEV)=PNORM(JLEV)+PMEAN(JLEV)
+ENDDO
+PAVE=SUM(PNORM(1:KLEVXG))
+PAVE=PAVE/REAL(KLEVXG,JPRB)
 
-IF (LDKINER) THEN
-  DO JLEV=1,KLEVXG
-    ZNORM(JLEV)=_HALF_*(SPUB(JLEV)*SPUB(JLEV)+SPVB(JLEV)*SPVB(JLEV))
-    PNORM(JLEV)=PNORM(JLEV)+ZNORM(JLEV)
-  ENDDO
-  PAVE=SUM(PNORM(1:KLEVXG))
-  PAVE=PAVE/REAL(KLEVXG,JPRB)
-ENDIF
 !     ------------------------------------------------------------------
 
 RETURN

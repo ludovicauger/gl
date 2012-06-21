@@ -61,6 +61,7 @@ USE YOMMP    , ONLY : MYPROC   ,NPSP
 !                               and checking
 !        R. El Khatib 99-02-03 Harmonisation with Aladin.
 !        A Peuch  : 99-06-28 Ozone
+!        R. El Khatib : 03-05-19 Aladin B-level distribution
 !     ------------------------------------------------------------------
 #endif
 
@@ -89,6 +90,7 @@ REAL_B :: ZMKE(NFLEVL,NUMP)
 REAL_B, ALLOCATABLE :: ZNKEG(:,:)
 REAL_B, ALLOCATABLE :: ZMKEG(:,:)
 REAL_B :: ZKENORM(NFLEVG)
+REAL_B :: ZKEMEAN(NFLEVG)
 
 REAL_B :: ZNTHE(NFLEVL,NUMP,NFTHER)
 REAL_B :: ZMTHE(NFLEVL,NUMP,NFTHER)
@@ -296,6 +298,10 @@ CALL COMMSPNORM(IAUXVAR,LLPRTAL,LLCOROG,LLNWAVE,ISMAX,IOMASTER,&
 CALL GSTATS(56,1)
 CALL GSTATS(12,3)
 
+IF (LELAM) THEN
+  CALL ECOMMSPNORM(IOMASTER,ZKEMEAN)
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       4.    Print out spectral norms on PE1
@@ -307,7 +313,7 @@ IF (MYPROC == IOMASTER) THEN
   CALL SPNORMAVE(ISMAX,ZMDIVG,NFLEVG,ILEVXG,.FALSE.,ZDIVNORM,ZDIVAVE)
   CALL SPNORMAVE(ISMAX,ZMKEG,NFLEVG,ILEVXG,.TRUE.,ZKENORM,ZKEAVE)
   IF (LELAM) THEN
-    CALL ESPNORMAVE(NFLEVG,.TRUE.,ZKENORM,ZKEAVE)
+    CALL ESPNORMAVE(NFLEVG,ZKENORM,ZKEMEAN,ZKEAVE)
   ENDIF
 
   DO JVAR=1,NFTHER

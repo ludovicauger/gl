@@ -9,20 +9,22 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-!*    Buffer of auxilary fields (geometry,climatology) for horizontal pp
+!*    Buffer for climatology & geometry fields in post processing geometry
 
-! NLENRFPBL             : length of buffer. (DM-LOCAL)
-! RFPBUF(NLENRFPBL)     : buffer. (DM-LOCAL)
-! NSTARFPB              : start adresses for post-processed packets
-!                         of points within buffer. (DM-LOCAL)
+! NLENRFPB : Core-zone buffer length
+! NELENRFP : Extension-zone buffer length
+! NSTARFPB : Start adresses of NFPROMA-sized blocks in Core-zone buffer
+! NESTARFP : Start adresses of NFPROMEL-sized blocks in Extension-zone buffer
+! RFPBUF   : Core-zone buffer for
+! REFPBUF  : Extension-zone buffer for
 
-INTEGER_M :: NLENRFPBL
-
-REAL_B,ALLOCATABLE:: RFPBUF(:)
-INTEGER_M,ALLOCATABLE:: NSTARFPB(:)
-
-!      containing pointers
-
+INTEGER_M :: NLENRFPB
+INTEGER_M :: NELENRFP
+INTEGER_M, ALLOCATABLE :: NSTARFPB(:)
+INTEGER_M, ALLOCATABLE :: NESTARFP(:)
+REAL_B, ALLOCATABLE :: RFPBUF(:)
+REAL_B, ALLOCATABLE :: REFPBUF(:)
 
 !     ------------------------------------------------------------------
+
 END MODULE YOMRFPB

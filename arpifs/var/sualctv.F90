@@ -56,12 +56,13 @@ SUBROUTINE SUALCTV
 !     R. El Khatib 01-08-07 : Pruning options
 !     F.Taillefer  02-11-01 : return if CANARI
 !     Y.Tremolet   02-08-14 : Use control_vectors.
+!     C. Fischer   03-04-01 : Update Setup_ctlvec for aladin
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL, NFLEVG   ,NFTHER   ,NFD2D    ,NSMAX    ,&
-            &NS3D     ,NS2D     ,NSEFRE
+            &NS3D     ,NS2D     ,NSEFRE  ,NMSMAX
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LCANARI  ,LALLOPR  ,LELAM    , &
                     & NPROC
 USE YOMDIMO  , ONLY : NOBTOVG  ,NOBTOV   ,NOBTOVBP
@@ -81,9 +82,10 @@ USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-LOGICAL LLP, llvalam
+LOGICAL LLP
 INTEGER_M :: IU,IV,IVAFIE,JFIE,JVAR,J,JLEV,JV,JL,JSCALE,INPM1,INPP1,IFRE
-INTEGER_M :: iserr, i3d, i2d, igrb3(NS3D), igrb2(NS3D), ivatovoff
+INTEGER_M :: iserr, i3d, i2d, i1d, igrb3(NS3D), igrb2(NS3D), ivatovoff
+INTEGER_M :: ii1d(NFLEVG)
 
 !      -----------------------------------------------------------------
 
@@ -127,10 +129,9 @@ ENDDO
 DO JFIE=1,NS2D
   NVA2D(JFIE)=IV
 ENDDO
-LLVALAM=.false.
+
 IF (LELAM) THEN
   IF (NCONF  /=  131) THEN
-    LLVALAM=.true.
     DO JFIE=1,2
       DO JLEV=1,NFLEVG
         NVA1D(JFIE,JLEV)=IV
@@ -220,9 +221,17 @@ IF (LTOVSCV) THEN
 ELSE
   ivatovoff=0
 ENDIF
+IF (LELAM) THEN
+  DO JLEV=1,NFLEVG
+    ii1d(JLEV)=NVA1D(1,JLEV)+NVA1D(2,JLEV)
+  ENDDO
+ELSE
+  ii1d(:)=0
+ENDIF
+i1d=MAXVAL(ii1d(:))
 
-CALL SETUP_CTLVEC(i3d,i2d,igrb3(1:i3d),igrb2(1:i2d),nsmax,lmoderr,iserr, &
-                & ltovscv,nobtov,nobtovg,nvatovv,llvalam,nflevl,nflevg, &
+CALL SETUP_CTLVEC(i3d,i2d,i1d,igrb3(1:i3d),igrb2(1:i2d),nsmax,nmsmax,lmoderr,iserr, &
+                & ltovscv,nobtov,nobtovg,nvatovv,lelam,nflevl,nflevg, &
                 & ivatovoff,mylevs)
 
 !      -----------------------------------------------------------

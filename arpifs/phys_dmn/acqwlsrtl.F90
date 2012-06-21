@@ -100,6 +100,7 @@ SUBROUTINE ACQWLSRTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !        97-08, introduce CDLOCK - J.M. Piriou.
 !        99-12, no evaporation under rain (if LSMOOTHB=.T.) - F. Bouyssel.
+!        03-06, move rnlcurv rnegat into yomphy0 (F. Bouyssel, C. Fischer)
 
 !-----------------------------------------------------------------------
 
@@ -107,6 +108,7 @@ SUBROUTINE ACQWLSRTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 #include "tsmbkind.h"
 
 USE YOMPHY   , ONLY : NBITER   ,LNEIGE
+USE YOMPHY0  , ONLY : RNEGAT   ,RNLCURV
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMCST   , ONLY : RG       ,RV       ,RCPD     ,RCPV     ,&
             &RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
@@ -152,7 +154,7 @@ INTEGER_M :: JIT, JLEV, JLON
 REAL_B :: ZABS5, ZCPVMS, ZCPVMW, ZDCP, ZDELQ, ZDELQ5,&
           &ZDELT, ZDELT5, ZDELTA, ZDLEW, ZDLEW5, ZDQW, &
           &ZDQW5, ZESP, ZESP5, ZEW, ZEW5, ZGDTI, ZLOG2COSH5, &
-          &ZNEGAT, ZNLCURV, ZNLMINQ, ZQ5, ZQW, ZQW5
+          &ZNLMINQ, ZQ5, ZQW, ZQW5
 
 
 
@@ -439,14 +441,12 @@ DO JLEV=KTDIA,KLEV
 
     IF (LSMOOTHA) THEN
       IF (ZFPT5(JLON,JLEV) > _ZERO_)THEN
-        ZNEGAT=-7.E-05_JPRB
-        ZNLCURV=7.E+04_JPRB
         ZNLMINQ=_ZERO_
 
-        ZFPT5(JLON,JLEV)=ZNEGAT+ZFPT5(JLON,JLEV)
+        ZFPT5(JLON,JLEV)=RNEGAT+ZFPT5(JLON,JLEV)
         ZFPT(JLON,JLEV)=ZFPT(JLON,JLEV)
 
-        ZQ5=ZNLCURV*(ZFPT5(JLON,JLEV)-ZNLMINQ)
+        ZQ5=RNLCURV*(ZFPT5(JLON,JLEV)-ZNLMINQ)
         IF (ZQ5 > 17._JPRB) THEN
           ZFPT5(JLON,JLEV)=ZFPT5(JLON,JLEV)
           ZFPT(JLON,JLEV)=ZFPT(JLON,JLEV)
@@ -456,7 +456,7 @@ DO JLEV=KTDIA,KLEV
         ELSE
           ZABS5=ABS(ZQ5)
           ZLOG2COSH5=ZABS5+LOG(_ONE_+EXP(-ZABS5-ZABS5))
-          ZFPT5(JLON,JLEV)=_HALF_*(ZLOG2COSH5/ZNLCURV &
+          ZFPT5(JLON,JLEV)=_HALF_*(ZLOG2COSH5/RNLCURV &
            &+ZFPT5(JLON,JLEV)+ZNLMINQ)
           ZFPT(JLON,JLEV)=_HALF_*(TANH(ZQ5)+_ONE_)*ZFPT(JLON,JLEV)
         ENDIF

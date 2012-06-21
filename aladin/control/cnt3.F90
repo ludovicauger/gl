@@ -11,7 +11,6 @@ USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
 USE YOMINI   , ONLY : NEINI
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMVAR   , ONLY : LTEST
-USE YOMVFP   , ONLY : LREFFP
 USE YOMMP    , ONLY : NUMVMO
 USE YOEPHY   , ONLY : LEO3CH
 USE YOMSTOPH , ONLY : LFORCENL 
@@ -79,6 +78,7 @@ USE YOMSTOPH , ONLY : LFORCENL
 !        R. El Khatib : 01-08-07 Pruning options
 !        Modified : 02-09-30 V.Guidard&C.Fischer - 3dfgat coupling switched on
 !        J. Masek : 12-10-2002: Call of SUPONG moved from SUDYN.
+!        A. Bogatchev : 03-04-06 Phasing to CY26
 !     ------------------------------------------------------------------
 #endif
 
@@ -156,9 +156,6 @@ IF (.NOT.LELAM) THEN
 
     IF(LOBSC1) THEN
       CALL UPSPEC
-      IF(LFPOS .AND. .NOT.LREFFP) THEN
-        RETURN
-      ENDIF
     ENDIF
 
   ENDIF
@@ -247,7 +244,7 @@ IF (.NOT.LFPART2) THEN
   CALL CNT4
 
 ELSE
-  CALL SU4FPOS(.TRUE.,.FALSE.,0)
+  CALL SU4FPOS(0)
   CLCONF(1:1)='0'
   CALL CPREP4(CLCONF,LLOVER)
 ENDIF

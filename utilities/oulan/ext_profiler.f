@@ -45,6 +45,7 @@
       INCQ(2) = 3
       INCQ(3) = 1
 
+      IZERO   = 0
       ICQUN   = 1
 
 !-----------------------------------------------------------------------
@@ -62,33 +63,20 @@
       CL_LISTE_STAT(1)    = 'NULL'
       CL_LISTE_PARAM(1)   = 'NULL           '
 
-      I_PAS_DE_TPS      = 0
-      I_NB_PARAM        = 0
-      I_TYPE_SORTIE     = 3
-      I_NBRE_STAT       = 0
-      I_NB_MESS         = KNBMESS
+      I_PAS_DE_TPS        = 0
+      I_NB_PARAM          = 0
+      I_TYPE_SORTIE       = 3
+      I_NBRE_STAT         = 0
+      I_NB_MESS           = KNBMESS
 
-      DL_MIN_LAT        = PLATS
-      DL_MAX_LAT        = PLATN
-      DL_MIN_LON        = PLONO
-      DL_MAX_LON        = PLONE
+      DL_MIN_LAT          = PLATS
+      DL_MAX_LAT          = PLATN
+      DL_MIN_LON          = PLONO
+      DL_MAX_LON          = PLONE
 
-      DO J2=1,KNBMESS
-        CL_DONNEES(1,J2) = '                              '//
-     S    '                                                     '
-        CL_DONNEES(2,J2) = '                              '//
-     S    '                                                     '
-        CL_DONNEES(3,J2) = '                              '//
-     S    '                                                     '
-        CL_DONNEES(4,J2) = '                              '//
-     S    '                                                     '
-        CL_DONNEES(5,J2) = '                              '//
-     S    '                                                     '
-        DO J1=1,500
-          Z_DONNEES(J1,J2) = RABSI
-          I_CQ_BDM(J1,J2)  = NABSI
-        ENDDO
-      ENDDO
+      CL_DONNEES          = ' '
+      Z_DONNEES           = RABSI
+      I_CQ_BDM            = NABSI
 
 !-----------------------------------------------------------------------
 
@@ -171,10 +159,8 @@
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
         IOCH    = 0
-        IZERO   = 0
         ITYPMES = 0
-        CALL OULAN_CAROBS(IOTP,CDTYPM,ITYPMES,IZERO,IZERO,IZERO,
-     &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ITYPMES,IZERO,IZERO,ZLAT,IOCH)
         IDAT = NINT( Z_DONNEES(11,JO) ) * 10000  +
      &         NINT( Z_DONNEES(12,JO) ) * 100    +
      &         NINT( Z_DONNEES(13,JO) )

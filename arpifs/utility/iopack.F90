@@ -63,21 +63,18 @@ SUBROUTINE IOPACK(CDCONF)
 !        K. YESSAD (10-2002): option lwrtcfou=T: allow to store a temporal
 !         average of transmission coefficients.
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 03-04-18 Move aladin fullpos computations into stepo.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LARPEGEF ,NCONF   ,NSTOP   ,LFDBOP  ,LELAM , &
-                    & LRPLANE  ,LWRTCFOU
+USE YOMCT0   , ONLY : LARPEGEF ,NCONF   ,NSTOP   ,LFDBOP  ,LELAM ,LWRTCFOU
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVRTL  , ONLY : LTLINT
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMSENS  , ONLY : NJROPT
 USE YOMVAR   , ONLY : LTRREF
-USE YOMFPG   , ONLY : LFPEZO
-USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS ,EZOBUF   ,NSTAEDFPB,NLENEDFPBL
-USE YOMFPDIM , ONLY : NFPDYNB
 
 !     ------------------------------------------------------------------
 
@@ -223,21 +220,9 @@ IF(LLHS) THEN
     ENDIF
   ELSE
     IF (CFPFMT == 'MODEL') THEN
-      IF (LRPLANE) THEN
-        CALL ESPFP
-      ENDIF
       CALL WRSFP(CDCONF)
     ELSE
-      IF (LFPEZO) THEN
-        ALLOCATE(NSTAEDFPB(NFPEBLKS))
-        CALL SUFPSC2B(NFPDYNB,NSTAEDFPB,NLENEDFPBL,NFPROMEL,NFPEBLKS)
-        ALLOCATE(EZOBUF(NLENEDFPBL))
-        CALL FPEZO2H(CDCONF)
-      ENDIF
       CALL WRHFP(CDCONF)
-      IF (LFPEZO) THEN
-        DEALLOCATE(EZOBUF)
-      ENDIF
     ENDIF
   ENDIF
 ENDIF

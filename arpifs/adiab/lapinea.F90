@@ -420,7 +420,7 @@ IF (LRPLANE) THEN
    &,PR,PS &
    &,PUF,PVF &
    &,KL0,KLH0,PDLO &
-   &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+   &,PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS &
    &,'ELARMES')
 
 ! * Use PSINLA and PCOPHI to transfer origin point coordinates to LAPINEB

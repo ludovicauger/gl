@@ -54,6 +54,7 @@ SUBROUTINE TESTLI
 !        C.Fischer  : 00-01-11 Add nonhydrostatic option and correct DM
 !        Modified by R. El Khatib  : 01-05-09 reset yomct2 after changing NSTOP
 !        Y.Tremolet : 02-08-08 Use control_vectors.
+!        C. Soci/C. Fischer:03-05-21 Reorder fields for prints + lam mean wind
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -228,7 +229,15 @@ DO JLAMDA=IPST,IPEND,-1
   INMAS=VAZX%NSIZEG/50
   IPARA=NFLSUR*NSEFRE
   DO JNME=1,VAZX%NSIZEG,INMAS
-    IF(JNME <= IPARA) THEN
+    IF(JNME <= NSEFRE) THEN
+      WRITE(UNIT=NULOUT,FMT='('' PRES.  I = '',I7,'' RAT = '',&
+       &E22.16,2X,&
+       &7(E11.5,1X))')&
+       &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&
+       &ZVATRA_ND(JNME,6),ZVATRA_ND(JNME,5),&
+       &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
+       &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
+    ELSEIF(JNME <= (IPARA+NSEFRE)) THEN
       WRITE(UNIT=NULOUT,FMT='('' VORT.  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
@@ -236,7 +245,7 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,6),ZVATRA_ND(JNME,5),&
        &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
-    ELSEIF(JNME <= 2*IPARA) THEN
+    ELSEIF(JNME <= (2*IPARA+NSEFRE)) THEN
       WRITE(UNIT=NULOUT,FMT='('' DIVE.  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
@@ -244,7 +253,7 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,6),ZVATRA_ND(JNME,5),&
        &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
-    ELSEIF(JNME <= 3*IPARA) THEN
+    ELSEIF(JNME <= (3*IPARA+NSEFRE)) THEN
       WRITE(UNIT=NULOUT,FMT='('' TEMP.  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
@@ -252,7 +261,7 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,6),ZVATRA_ND(JNME,5),&
        &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
-    ELSEIF(JNME <= 4*IPARA) THEN
+    ELSEIF(JNME <= (4*IPARA+NSEFRE)) THEN
       WRITE(UNIT=NULOUT,FMT='('' HUMI.  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
@@ -260,7 +269,7 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,6),ZVATRA_ND(JNME,5),&
        &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
-    ELSEIF(JNME <= 5*IPARA .AND. LSPO3) THEN
+    ELSEIF(JNME <= (5*IPARA+NSEFRE) .AND. LSPO3) THEN
       WRITE(UNIT=NULOUT,FMT='('' OZONE  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
@@ -268,7 +277,7 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,6),ZVATRA_ND(JNME,5),&
        &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
-    ELSEIF(JNME <= 5*IPARA .AND. LNHDYN) THEN
+    ELSEIF(JNME <= (5*IPARA+NSEFRE) .AND. LNHDYN) THEN
       WRITE(UNIT=NULOUT,FMT='('' PRES. DEP.  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
@@ -276,16 +285,8 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,6),ZVATRA_ND(JNME,5),&
        &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
-    ELSEIF(JNME <= 6*IPARA .AND. LNHDYN) THEN
+    ELSEIF(JNME <= (6*IPARA+NSEFRE) .AND. LNHDYN) THEN
       WRITE(UNIT=NULOUT,FMT='('' VERT. DIV.  I = '',I7,'' RAT = '',&
-       &E22.16,2X,&
-       &7(E11.5,1X))')&
-       &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&
-       &ZVATRA_ND(JNME,6),ZVATRA_ND(JNME,5),&
-       &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
-       &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
-    ELSE
-      WRITE(UNIT=NULOUT,FMT='('' PRES.  I = '',I7,'' RAT = '',&
        &E22.16,2X,&
        &7(E11.5,1X))')&
        &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&
@@ -294,12 +295,36 @@ DO JLAMDA=IPST,IPEND,-1
        &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
     ENDIF
   ENDDO
+  IF (LELAM) THEN
+    INMAS=VAZX%NSIZEG-(2*NFLSUR)+1
+    IPARA=NFLSUR/5
+    DO JNME=INMAS,VAZX%NSIZEG,IPARA
+      IF(JNME <= INMAS+NFLSUR) THEN
+        WRITE(UNIT=NULOUT,FMT='('' MEAN WIND U: I = '',I7,'' RAT = '',&
+         &E22.16,2X,&
+         &7(E11.5,1X))')&
+         &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&
+         &ZVATRA_ND(JNME,6),ZVATRA_ND(JNME,5),&
+         &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
+         &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
+      ELSE
+        WRITE(UNIT=NULOUT,FMT='('' MEAN WIND V: I = '',I7,'' RAT = '',&
+         &E22.16,2X,&
+         &7(E11.5,1X))')&
+         &JNME,ZVATRA_ND(JNME,8),ZVATRA_ND(JNME,7),&
+         &ZVATRA_ND(JNME,6),ZVATRA_ND(JNME,5),&
+         &ZVATRA_ND(JNME,4),ZVATRA_ND(JNME,3),&
+         &ZVATRA_ND(JNME,2),ZVATRA_ND(JNME,1)
+      ENDIF
+    ENDDO
+  ENDIF
 
 ENDDO
 
 DO JJ=1,8
   CALL DEALLOCATE_CTLVEC(ZVATRA(JJ))
 ENDDO
+DEALLOCATE(ZVATRA_ND)
 
 !     ------------------------------------------------------------------
 RETURN

@@ -11,8 +11,8 @@ USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SIDPHI   ,TDT      ,BETADT   ,VESL     ,XIDT,&
-            &SITLAF  ,SITR     ,NPDVAR
-USE YOMDYNA  , ONLY : NVDVAR
+            &SITLAF  ,SITR
+USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR
 
 #ifdef DOC
 !**** *GNHSIM* - Prepare the "Y" non linear term of D3 in elastic dyn.

@@ -7,7 +7,7 @@
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 
-      PARAMETER ( JP_NB_TYPE_OBS = 31 )
+      PARAMETER ( JP_NB_TYPE_OBS = 40 )
 
 #include "oulan_pardimo.h"
 #include "oulan_yomdirs.h"
@@ -27,8 +27,10 @@
       CHARACTER   CLRH2Q*3,CLFTSY*3,CLCUTOFF*3,CLSATSEL(10)*3
       CHARACTER   CLSSMIECH*3,CLAMSUAECH*3,CLHIRSECH*3
       CHARACTER   CL_T_NE*3,CL_T_LA*3,CL_AT_NE*3,CL_AT_LA*3
-      CHARACTER   CL_TA_LA*3,CL_TA_BR*3,CL_TA_CEP*3
+      CHARACTER   CL_TA_LA*3,CL_TA_BR*3,CL_TA_CEP*3,CL_TA_EUM*3
       CHARACTER   CL_TH_LA*3,CL_TH_BR*3,CL_TH_CEP*3
+      CHARACTER   CL_GW_ELW*3,CL_GW_HRV*3,CL_GW_HWW*3,CL_GW_WVW*3
+      CHARACTER   CL_TB_AIRS*3,CL_TB_AMSUA*3,CL_TB_HSB*3
       INTEGER     ILNMOIS(12)
 
       CLADAT        = '                    '
@@ -174,7 +176,7 @@
         WRITE (CLERESO(1:2),'(I2)') NRESO
       ENDIF
 
-      DO J=1,31
+      DO J=1,JP_NB_TYPE_OBS
         CLTYPO(J) = '   '
         CLNBOB(J) = '      '
       ENDDO
@@ -205,11 +207,14 @@
       IF ( LTOVS120    ) CLTYPO(24) = '.T.'
       IF ( LATOVS      ) CLTYPO(25) = '.T.'
       IF ( LSSMI       ) CLTYPO(26) = '.T.'
-      IF ( LTOVSHIRS   ) CLTYPO(27) = '.T.'
-      IF ( LTOVSMSU    ) CLTYPO(28) = '.T.'
-      IF ( LTOVSAMSUA  ) CLTYPO(29) = '.T.'
-      IF ( LCYCLONE    ) CLTYPO(30) = '.T.'
-      IF ( LERS1UWI    ) CLTYPO(31) = '.T.'
+      IF ( LSSMICE     ) CLTYPO(27) = '.T.'
+      IF ( LTOVSHIRS   ) CLTYPO(28) = '.T.'
+      IF ( LTOVSMSU    ) CLTYPO(29) = '.T.'
+      IF ( LTOVSAMSUA  ) CLTYPO(30) = '.T.'
+      IF ( LCYCLONE    ) CLTYPO(31) = '.T.'
+      IF ( LERS1UWI    ) CLTYPO(32) = '.T.'
+      IF ( LQUIKSCAT   ) CLTYPO(33) = '.T.'
+      IF ( LAIRSBT     ) CLTYPO(34) = '.T.'
 
       IF ( LZONEA ) THEN
         WRITE (CLIMP1(23:26),'(I4)') INT(ALANZA)
@@ -352,6 +357,12 @@
         CL_TA_CEP = '.F.'
       ENDIF
 
+      IF ( L_TAMSUA_EUMETSAT ) THEN
+        CL_TA_EUM = '.T.'
+      ELSE
+        CL_TA_EUM = '.F.'
+      ENDIF
+
       IF ( L_THIRS_LANNION ) THEN
         CL_TH_LA  = '.T.'
       ELSE
@@ -368,6 +379,48 @@
         CL_TH_CEP = '.T.'
       ELSE
         CL_TH_CEP = '.F.'
+      ENDIF
+
+      IF ( L_GW_ELW ) THEN
+        CL_GW_ELW = '.T.'
+      ELSE
+        CL_GW_ELW = '.F.'
+      ENDIF
+
+      IF ( L_GW_HRV ) THEN
+        CL_GW_HRV = '.T.'
+      ELSE
+        CL_GW_HRV = '.F.'
+      ENDIF
+
+      IF ( L_GW_HWW ) THEN
+        CL_GW_HWW = '.T.'
+      ELSE
+        CL_GW_HWW = '.F.'
+      ENDIF
+
+      IF ( L_GW_WVW ) THEN
+        CL_GW_WVW = '.T.'
+      ELSE
+        CL_GW_WVW = '.F.'
+      ENDIF
+
+      IF ( L_AIRSBT_AIRS ) THEN
+        CL_TB_AIRS = '.T.'
+      ELSE
+        CL_TB_AIRS = '.F.'
+      ENDIF
+
+      IF ( L_AIRSBT_AMSUA ) THEN
+        CL_TB_AMSUA = '.T.'
+      ELSE
+        CL_TB_AMSUA = '.F.'
+      ENDIF
+
+      IF ( L_AIRSBT_HSB ) THEN
+        CL_TB_HSB = '.T.'
+      ELSE
+        CL_TB_HSB = '.F.'
       ENDIF
 
       IF ( LSYNOP      ) WRITE (CLNBOB( 1),'(I6)') NBSYNOP
@@ -396,11 +449,14 @@
       IF ( LTOVS120    ) WRITE (CLNBOB(24),'(I6)') NBTOVS120
       IF ( LATOVS      ) WRITE (CLNBOB(25),'(I6)') NBATOVS   
       IF ( LSSMI       ) WRITE (CLNBOB(26),'(I6)') NBSSMI
-      IF ( LTOVSHIRS   ) WRITE (CLNBOB(27),'(I6)') NBTOVSHIRS
-      IF ( LTOVSMSU    ) WRITE (CLNBOB(28),'(I6)') NBTOVSMSU
-      IF ( LTOVSAMSUA  ) WRITE (CLNBOB(29),'(I6)') NBTOVSAMSUA
-      IF ( LCYCLONE    ) WRITE (CLNBOB(30),'(I6)') NBCYCLONE
-      IF ( LERS1UWI    ) WRITE (CLNBOB(31),'(I6)') NBERS1UWI
+      IF ( LSSMICE     ) WRITE (CLNBOB(27),'(I6)') NBSSMICE
+      IF ( LTOVSHIRS   ) WRITE (CLNBOB(28),'(I6)') NBTOVSHIRS
+      IF ( LTOVSMSU    ) WRITE (CLNBOB(29),'(I6)') NBTOVSMSU
+      IF ( LTOVSAMSUA  ) WRITE (CLNBOB(30),'(I6)') NBTOVSAMSUA
+      IF ( LCYCLONE    ) WRITE (CLNBOB(31),'(I6)') NBCYCLONE
+      IF ( LERS1UWI    ) WRITE (CLNBOB(32),'(I6)') NBERS1UWI
+      IF ( LQUIKSCAT   ) WRITE (CLNBOB(33),'(I6)') NBQUIKSCAT
+      IF ( LAIRSBT     ) WRITE (CLNBOB(34),'(I6)') NBAIRSBT
 
 !-----------------------------------------------------------------------
 
@@ -416,16 +472,18 @@
       ENDIF
       IF ( LCUTOFF ) WRITE (NULOUT,415) NDIFFCO,CDATFIN(4)
       WRITE (NULOUT,402)
-      WRITE (NULOUT,403) (CLTYPO(J),J=1,JP_NB_TYPE_OBS)
+      WRITE (NULOUT,403) (CLTYPO(J),J=1,34)
       WRITE (NULOUT,404) CLIMP5,CLIMP1,CLIMP2,CLIMP3,CLIMP4
       WRITE (NULOUT,405)
-      WRITE (NULOUT,403) (CLNBOB(J),J=1,JP_NB_TYPE_OBS)
+      WRITE (NULOUT,403) (CLNBOB(J),J=1,34)
       WRITE (NULOUT,411) CLRH2Q,CLFTSY,CLCUTOFF,NINIT,CLSSMIECH,
      &                   NSSMISAUT,CLAMSUAECH,NAMSUASAUT,CLHIRSECH,
      &                   NHIRSSAUT
       WRITE (NULOUT,412) CL_T_NE,CL_T_LA,CL_AT_NE,CL_AT_LA
-      WRITE (NULOUT,416) CL_TA_LA,CL_TA_BR,CL_TA_CEP,
-     &                   CL_TH_LA,CL_TH_BR,CL_TH_CEP
+      WRITE (NULOUT,416) CL_TA_LA,CL_TA_BR,CL_TA_CEP,CL_TA_EUM,
+     &                   CL_TH_LA,CL_TH_BR,CL_TH_CEP,
+     &                   CL_GW_ELW,CL_GW_HRV,CL_GW_HWW,CL_GW_WVW,
+     &                   CL_TB_AIRS,CL_TB_AMSUA,CL_TB_HSB
 
       WRITE (NULOUT,413)
       IF ( LSATOB ) THEN
@@ -518,6 +576,46 @@
         WRITE (NULOUT,414) CDTPMBDM(N_SSMI),
      &                     MNBSATSEL(N_SSMI),CLSATSEL
       ENDIF
+      IF ( LSSMICE ) THEN
+        DO J=1,10
+          CLSATSEL(J) = '   '
+        ENDDO
+        DO J=1,MNBSATSEL(N_SSMICE)
+          WRITE (CLSATSEL(J),'(I3)') MNOSATSEL(N_SSMICE,J)
+        ENDDO
+        WRITE (NULOUT,414) CDTPMBDM(N_SSMICE),
+     &                     MNBSATSEL(N_SSMICE),CLSATSEL
+      ENDIF
+      IF ( LGEOWIND ) THEN
+        DO J=1,10
+          CLSATSEL(J) = '   '
+        ENDDO
+        DO J=1,MNBSATSEL(N_GEOWIND)
+          WRITE (CLSATSEL(J),'(I3)') MNOSATSEL(N_GEOWIND,J)
+        ENDDO
+        WRITE (NULOUT,414) CDTPMBDM(N_GEOWIND),
+     &                     MNBSATSEL(N_GEOWIND),CLSATSEL
+      ENDIF
+      IF ( LQUIKSCAT ) THEN
+        DO J=1,10
+          CLSATSEL(J) = '   '
+        ENDDO
+        DO J=1,MNBSATSEL(N_QUIKSCAT)
+          WRITE (CLSATSEL(J),'(I3)') MNOSATSEL(N_QUIKSCAT,J)
+        ENDDO
+        WRITE (NULOUT,414) CDTPMBDM(N_QUIKSCAT),
+     &                     MNBSATSEL(N_QUIKSCAT),CLSATSEL
+      ENDIF
+      IF ( LAIRSBT ) THEN
+        DO J=1,10
+          CLSATSEL(J) = '   '
+        ENDDO
+        DO J=1,MNBSATSEL(N_AIRSBT)
+          WRITE (CLSATSEL(J),'(I3)') MNOSATSEL(N_AIRSBT,J)
+        ENDDO
+        WRITE (NULOUT,414) CDTPMBDM(N_AIRSBT),
+     &                     MNBSATSEL(N_AIRSBT),CLSATSEL
+      ENDIF
 
 !-----------------------------------------------------------------------
 
@@ -540,10 +638,11 @@
      &  '   TEMPSHIP   : ',A6,'   TEMPDROP   : ',A6,'   TEMPMOBIL  : ',
      &  A6,/,'  PILOT      : ',A6,'   PILOTSHIP  : ',A6,'   PILOTMOBI',
      &  'L : ',A6,/,'  EUROPROFIL : ',A6,'   PROFILER   : ',A6,/,'  S',
-     &  'ATEM      : ',A6,'   TOVS120    : ',A6,'   ATOVS      : ',A6,
-     &  '   SSMI       : ',A6,/,'  TOVSHIRS   : ',A6,'   TOVSMSU    : '
-     &  ,A6,'   TOVSAMSUA  : ',A6,/,'  CYCLONE    : ',A6,/,'  ERS1UWI ',
-     &  '   : ',A6,/)
+     &  'ATEM      : ',A6,'   TOVS120    : ',A6,'   ATOVS      : ',A6,/,
+     &  '  SSMI',7X,': ',A6,'   SSMICE     : ',A6,/,'  TOVSHIRS   : ',
+     &  A6,'   TOVSMSU    : ',A6,'   TOVSAMSUA  : ',A6,/,'  CYCLONE  ',
+     &  '  : ',A6,/,'  ERS1UWI    : ',A6,'   QUIKSCAT   : ',A6,
+     &  '   AIRSBT     : ',A6,/)
  404  FORMAT('     Zones geographiques de recherche ',//,
      &       A90,//,A90,/,A90,/,A90,/,A90,/)
  405  FORMAT(/,'     Nombres maximum de messages a extraire ')
@@ -560,15 +659,20 @@
      &       '   = ',A3,//,' NINIT      = ',I2,//,' LSSMIECH   = ',A3,/,
      &       ' NSSMISAUT  = ',I2,/,' LAMSUAECH  = ',A3,/,' NAMSUASAUT ',
      &       '= ',I2,/,' LHIRSECH   = ',A3,/,' NHIRSSAUT  = ',I2,/)
- 412  FORMAT(/,' L_TOVS_NESDIS    = ',A3,/,' L_TOVS_LANNION   = ',A3,/,
-     &         ' L_ATOVS_NESDIS   = ',A3,/,' L_ATOVS_LANNION  = ',A3,/)
+ 412  FORMAT(' L_TOVS_NESDIS     = ',A3,/,' L_TOVS_LANNION    = ',A3,//,
+     &       ' L_ATOVS_NESDIS    = ',A3,/,' L_ATOVS_LANNION   = ',A3,/)
  413  FORMAT(/,'  selection des satellites',/,2X,24('-'),/)
  414  FORMAT(5X,A10,4X,I2,' |  ',10(A3,2X))
  415  FORMAT(2X,' A T T E N T I O N  :  extraction avec cut-off ',//,
      &       8X,' NDIFFCO = ',I4,6X,' heure de coupure : ',A14,//)
- 416  FORMAT(/,' L_TAMSUA_LANNION = ',A3,/,' L_TAMSUA_BRACK   = ',A3,/,
-     &         ' L_TAMSUA_CEP     = ',A3,/,' L_THIRS_LANNION  = ',A3,/,
-     &         ' L_THIRS_BRACK    = ',A3,/,' L_THIRS_CEP      = ',A3,/)
+ 416  FORMAT(' L_TAMSUA_LANNION  = ',A3,/,' L_TAMSUA_BRACK    = ',A3,/,
+     &       ' L_TAMSUA_CEP      = ',A3,/,' L_TAMSUA_EUMETSAT = ',A3,//,
+     &       ' L_THIRS_LANNION   = ',A3,/,' L_THIRS_BRACK     = ',A3,/,
+     &       ' L_THIRS_CEP       = ',A3,//,
+     &       ' L_GW_ELW          = ',A3,/,' L_GW_HRV          = ',A3,/,
+     &       ' L_GW_HWW          = ',A3,/,' L_GW_WVW          = ',A3,//,
+     &       ' L_AIRSBT_AIRS     = ',A3,/,' L_AIRSBT_AMSUA    = ',A3,/,
+     &       ' L_AIRSBT_HSB      = ',A3,/)
 
 !-----------------------------------------------------------------------
 

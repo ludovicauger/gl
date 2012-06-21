@@ -30,11 +30,10 @@
       DOUBLE PRECISION  DL_MIN_LAT , DL_MAX_LAT
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
 
-      CHARACTER  CLINDIC*12,CLIDSB*12,CLNOSAT(8)*3
+      CHARACTER  CLINDIC*12,CLIDSB*12,CLNOSAT(9)*3
       CHARACTER  CLSATOUT(10)*3,CLNBSATOUT(10)*6
       INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
       INTEGER    INBMSB(8),INBSATOUT(10)
-      INTEGER    ICMASAT(0:9)
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
 
@@ -52,36 +51,21 @@
         CL_WHERE(J:J)  = ' '
       ENDDO
 
-      DO J=1,8
-        CLNOSAT(J) = '   '
-        INBMSB(J)  = 0
-      ENDDO
+      CLNOSAT      = '   '
+      INBMSB       = 0
+      INBSB        = 0
 
-      INBSB    = 0
+      INCQ(0)      = 0
+      INCQ(1)      = 2
+      INCQ(2)      = 3
+      INCQ(3)      = 1
 
-      ICMASAT(0) = 62
-      ICMASAT(1) = 68
-      ICMASAT(2) = 60
-      ICMASAT(3) = 64
-      ICMASAT(4) = 63
-      ICMASAT(5) = 69
-      ICMASAT(6) = 69
-      ICMASAT(7) = 69
-      ICMASAT(8) = 69
-      ICMASAT(9) = 69
+      IZERO        = 0
+      ICQUN        = 1
 
-      INCQ(0)  = 0
-      INCQ(1)  = 2
-      INCQ(2)  = 3
-      INCQ(3)  = 1
-
-      ICQUN    = 1
-
-      DO J=1,10
-        CLNBSATOUT(J) = '      '
-        CLSATOUT(J)   = '   '
-        INBSATOUT(J)  = 0
-      ENDDO
+      CLNBSATOUT   = '      '
+      CLSATOUT     = '   '
+      INBSATOUT    = 0
 
       I_NB_SAT_OUT = 0
 
@@ -102,33 +86,20 @@
       CL_BASE(1:1)        = 'Y'
       CL_WHERE(1:19)      = ' and dd is not null'
 
-      I_PAS_DE_TPS      = 0
-      I_NB_PARAM        = 0
-      I_TYPE_SORTIE     = 3
-      I_NBRE_STAT       = 0
-      I_NB_MESS         = KNBMESS
+      I_PAS_DE_TPS        = 0
+      I_NB_PARAM          = 0
+      I_TYPE_SORTIE       = 3
+      I_NBRE_STAT         = 0
+      I_NB_MESS           = KNBMESS
 
-      DL_MIN_LAT        = PLATS
-      DL_MAX_LAT        = PLATN
-      DL_MIN_LON        = PLONO
-      DL_MAX_LON        = PLONE
+      DL_MIN_LAT          = PLATS
+      DL_MAX_LAT          = PLATN
+      DL_MIN_LON          = PLONO
+      DL_MAX_LON          = PLONE
 
-      DO J2=1,KNBMESS
-        CL_DONNEES(1,J2) = '                              '//
-     S    '                                                     '
-        CL_DONNEES(2,J2) = '                              '//
-     S    '                                                     '
-        CL_DONNEES(3,J2) = '                              '//
-     S    '                                                     '
-        CL_DONNEES(4,J2) = '                              '//
-     S    '                                                     '
-        CL_DONNEES(5,J2) = '                              '//
-     S    '                                                     '
-        DO J1=1,30
-          Z_DONNEES(J1,J2) = RABSI
-          I_CQ_BDM(J1,J2)  = NABSI
-        ENDDO
-      ENDDO
+      CL_DONNEES          = ' '
+      Z_DONNEES           = RABSI
+      I_CQ_BDM            = NABSI
 
 !-----------------------------------------------------------------------
 
@@ -168,10 +139,6 @@
 
 !  Traitements
 !  -----------
-
-      I252  = 0
-      I253  = 0
-      I254  = 0
 
       OBS_BCLE: DO JO=1,I_NB_MESS
         IF ( Z_DONNEES(16,JO).EQ.RABSI .OR.
@@ -232,15 +199,15 @@
 !   origine        --------- BDM ---------           CMAFOC
 !                 I1I2I2  ->  I6I6I6 F3F3F3        OCH   SID
 !  ---------------------------------------------------------------------------
-!   Meteosat-5      005         052    254          62   052     Europe
-!   Meteosat-6      006         053    254          62   053     Europe
-!   Meteosat-7                  054    254          62   054     Europe
-!   GMS-5           105         152     34          68   152     Japon
-!   GOES-8        221/252       252      7          60   252     Etats-Unis
-!   GOES-9        222/253       253      7          60   253     Etats-Unis
-!   GOES-10         254         254      7          60   254     Etats-Unis
-!   Indsat          420                             63   420     Inde
-!   autre             ?                             69
+!   Meteosat-5      005         052    254         254   052     Europe
+!   Meteosat-6      006         053    254         254   053     Europe
+!   Meteosat-7                  054    254         254   054     Europe
+!   GMS-5           105         152     34          34   152     Japon
+!   GOES-8        221/252       252      7           7   252     Etats-Unis
+!   GOES-9        222/253       253      7           7   253     Etats-Unis
+!   GOES-10         254         254      7           7   254     Etats-Unis
+!   GOES-12         256         256      7           7   256     Etats-Unis
+!   Indsat          420                                  420     Inde
 
         IF ( Z_DONNEES(1,JO).NE.RABSI ) THEN
           IINDIC = NINT( Z_DONNEES(1,JO) )
@@ -265,21 +232,7 @@
             ENDIF
             CYCLE OBS_BCLE
           ENDIF
-          ICODPROD = IINDIC / 100
-          IF ( ICODPROD.GE.0 .AND. ICODPROD.LE.9 )
-     &      INOSAT = ICMASAT(ICODPROD)
-          IF ( INOSAT.EQ.60 ) THEN
-            IF ( CLINDIC(9:10).EQ.'52' ) THEN
-              I252 = I252 + 1
-!             IF ( MOD(I252,4).NE.1 ) CYCLE OBS_BCLE
-            ELSE IF ( CLINDIC(9:10).EQ.'53' ) THEN
-              I253 = I253 + 1
-!             IF ( MOD(I253,4).NE.1 ) CYCLE OBS_BCLE
-            ELSE IF ( CLINDIC(9:10).EQ.'54' ) THEN
-              I254 = I254 + 1
-!             IF ( MOD(I254,4).NE.1 ) CYCLE OBS_BCLE
-            ENDIF
-          ENDIF
+          ICODPROD = NINT( Z_DONNEES(27,JO) )
           ILYENA = 0
           DO JSB=1,INBSB
             IF ( CLINDIC(8:10).EQ.CLNOSAT(JSB) ) ILYENA = JSB
@@ -296,9 +249,7 @@
           CYCLE OBS_BCLE
         ENDIF
 
-        IZERO = 0
-        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,INOSAT,
-     &                    IZERO,IZERO,IMETMES,ZLAT,IOCH)
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ICODPROD,IMETMES,IZERO,ZLAT,IOCH)
 
         IDAT = NINT( Z_DONNEES( 9,JO) ) * 10000  +
      &         NINT( Z_DONNEES(10,JO) ) * 100    +
@@ -391,7 +342,7 @@
 
       IF ( ITOT.GT.0 ) THEN
         WRITE (NULOUT,301)
-        DO J=1,8
+        DO J=1,9
           IF ( CLNOSAT(J).EQ.'052' ) THEN
             CLIDSB = ' Meteosat-5 '
           ELSE IF ( CLNOSAT(J).EQ.'053' ) THEN
@@ -404,6 +355,8 @@
             CLIDSB = ' GOES-9     '
           ELSE IF ( CLNOSAT(J).EQ.'254' ) THEN
             CLIDSB = ' GOES-10    '
+          ELSE IF ( CLNOSAT(J).EQ.'256' ) THEN
+            CLIDSB = ' GOES-12    '
           ELSE IF ( CLNOSAT(J).EQ.'152' ) THEN
             CLIDSB = ' GMS-5      '
           ELSE IF ( CLNOSAT(J).EQ.'420' ) THEN

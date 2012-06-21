@@ -3,12 +3,10 @@ SUBROUTINE INI2WRFP(CDCONF,LDYN,LDCOSP,KFIELDS,KFPDOM,KOFF,CDPREF,&
 
 #include "tsmbkind.h"
 
-USE YOMFPDIM , ONLY : NFPPHYB  ,NFPCFUB  ,NFPXFUB
-USE YOMAFN   , ONLY : TFP_DYNDS,CNAMPDS  ,CNAMCDS  ,CNAMXDS
-USE YOMFPC   , ONLY : NFPPHY   ,NFPCFU   ,NFPXFU
+USE YOMAFN   , ONLY : TFP_DYNDS,GFP_PHYDS
 USE YOMFP4L  , ONLY : NFLDFPL  ,NFPSFLDG ,NDOMFPL  ,NINDFPL  ,&
            &LFPSRFL  ,LFPSSRFG ,RLEVFPL  ,RFPSLEVG
-USE PTRFP4   , ONLY : NBITFPP  ,NFLDFPP  ,NDOMFPP  ,NINDFPP
+USE PTRFP4   , ONLY : YRQGFP
 
 #ifdef DOC
 
@@ -59,11 +57,13 @@ USE PTRFP4   , ONLY : NBITFPP  ,NFLDFPP  ,NDOMFPP  ,NINDFPP
 !     -------
 !        RYAD EL KHATIB *METEO-FRANCE*
 
-!     MODIFICATIONS.
+!     MODIFICATIONS
 !     --------------
 !        ORIGINAL : 98-12-17 from wrhfpsm/dm and wrsfpsm/dm
 !        R. El Khatib : 00-08-18 derived types
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
+!    R. El Khatib : 03-05-27 Enable Pressure level below 1000 hPa despite *FA*
 !     ------------------------------------------------------------------
 #endif
 
@@ -95,16 +95,14 @@ INTEGER_M  ,INTENT(OUT) :: KMASK(KFIELDS,KFPDOM)
 REAL_B :: ZUNIT
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ID, IFLDA, IFLDR, JD, JFL, JFLD
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLCFU, LLPAR, LLXFU
-
+INTEGER_M :: ID, IFLDA, IFLDR, JD, JFL
 
 !     ------------------------------------------------------------------
 
 !*       1. PREPARATIONS
 !           ------------
+
+IF (LEN(CDPREF) < 7) CALL ABOR1('INI2WRFP : CDPREF TOO SHORT')
 
 IF (LDYN) THEN
   IF (CDCONF == 'E') THEN
@@ -136,30 +134,16 @@ KMASK(:,:)=0
 DO JFL=1,KFIELDS
   IFLDR=KOFF+JFL
   IF (CDCONF=='I') THEN
-    KBITS(JFL)=NBITFPP(IFLDR)
-    DO JD=1,NDOMFPP(IFLDR)
-      ID=NINDFPP(JD,IFLDR)
+!   Not ready for upper air physical post-processing
+    DO JD=1,YRQGFP%IDOM(1,IFLDR)
+      ID=YRQGFP%IDMP(JD,1,IFLDR)
       KMASK(JFL,ID)=1
     ENDDO
-    IFLDA=NFLDFPP(IFLDR)
+    IFLDA=YRQGFP%ICOD(IFLDR)
+    KBITS(JFL)=GFP_PHYDS(IFLDA)%IBITS
     KLEV(JFL)=0
-    LLPAR=NFPPHYB > 0.AND.IFLDR > 0.AND.IFLDR <= NFPPHYB
-    LLCFU=NFPCFUB > 0.AND.IFLDR > NFPPHYB.AND.IFLDR <= NFPPHYB+NFPCFUB
-    LLXFU=NFPXFUB > 0.AND.&
-     &IFLDR > NFPPHYB+NFPCFUB.AND.&
-     &IFLDR <= NFPPHYB+NFPCFUB+NFPXFUB
-    IF (LLPAR) THEN
-      CDPREF(JFL)=CNAMPDS(IFLDA)(1:4)
-      CDSUFF(JFL)=CNAMPDS(IFLDA)(5:)
-    ELSEIF (LLCFU) THEN
-      CDPREF(JFL)=CNAMCDS(IFLDA)(1:4)
-      CDSUFF(JFL)=CNAMCDS(IFLDA)(5:)
-    ELSEIF (LLXFU) THEN
-      CDPREF(JFL)=CNAMXDS(IFLDA)(1:4)
-      CDSUFF(JFL)=CNAMXDS(IFLDA)(5:)
-    ELSE
-      CALL ABOR1(' INI2WRFP : INTERNAL ERROR IN PHYSICS')
-    ENDIF
+    CDPREF(JFL)=GFP_PHYDS(IFLDA)%CLNAME(1:4)
+    CDSUFF(JFL)=GFP_PHYDS(IFLDA)%CLNAME(5:)
   ELSEIF(LDCOSP) THEN
     IFLDA=NFPSFLDG(IFLDR)
     KBITS(JFL)=TFP_DYNDS(IFLDA)%IBITS
@@ -171,6 +155,15 @@ DO JFL=1,KFIELDS
     ELSE
       KLEV(JFL)=NINT(RFPSLEVG(IFLDR)*ZUNIT)
       CDSUFF(JFL)=TFP_DYNDS(IFLDA)%CLNAME(1:12)
+      SELECT CASE (CDCONF)
+        CASE ('E')
+!         This enables pressure level below 1000 hPa in spite of *FA* limit.
+!         level value is then written on 4 digits instead of 3
+          IF (KLEV(JFL) > 100000) THEN
+            CDPREF(JFL)(2:)=' '
+            WRITE(CDPREF(JFL)(2:7),'(I6)') KLEV(JFL)
+          ENDIF 
+      END SELECT
     ENDIF
   ELSE
     DO JD=1,NDOMFPL(IFLDR)
@@ -186,6 +179,15 @@ DO JFL=1,KFIELDS
     ELSE 
       KLEV(JFL)=NINT(RLEVFPL(IFLDR)*ZUNIT)
       CDSUFF(JFL)=TFP_DYNDS(IFLDA)%CLNAME(1:12)
+      SELECT CASE (CDCONF)
+        CASE ('E')
+!         This enables pressure level below 1000 hPa in spite of *FA* limit.
+!         level value is then written on 4 digits instead of 3
+          IF (KLEV(JFL) > 100000) THEN
+            CDPREF(JFL)(2:)=' '
+            WRITE(CDPREF(JFL)(2:7),'(I6)') KLEV(JFL)
+          ENDIF
+      END SELECT
     ENDIF
   ENDIF
 ENDDO

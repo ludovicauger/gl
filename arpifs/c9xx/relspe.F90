@@ -55,6 +55,7 @@ SUBROUTINE RELSPE(KPDG,POCE,PREL,PSPCM)
 !         Modified 99-09-27 by V. Ivanovici : two way diagnostics for modified envelope
 !         Modified 99-11-17 by D. Giard : new spectral transforms
 !         Modified 00-09-15 by D. Giard : message passing
+!         03-04-07: C. Fischer - use control_vector type (phasing for CY26)
 
 #include "tsmbkind.h"
 
@@ -64,7 +65,8 @@ USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV
 USE YOMGEM   , ONLY : NLOENG   ,NSTAGP
 USE YOMLAP   , ONLY : NSPINDX
 USE YOMCLA   , ONLY : LNEWORO3 ,NDIAOR 
-USE YOM_DISTRIBUTED_VECTORS
+USE CONTROL_VECTORS_COMM
+USE CONTROL_VECTORS
 
 
 IMPLICIT NONE
@@ -82,7 +84,7 @@ REAL_B :: POCE(KPDG),PREL(KPDG)
 
 !     LOCAL ARRAYS
 REAL_B :: ZRNM(NSPEC2)
-TYPE (DISTRIBUTED_VECTOR) :: ZXRNM,ZXSNM
+TYPE(control_vector) :: ZXRNM,ZXSNM
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IADR, IBID, ID, IMODE, INDC, INDK, IRZ, ITERMAX, &
@@ -127,10 +129,14 @@ CALL INIPZ(POCE,PSPCM,KPDG)
 CALL REESPE(1,1,ZRNM,XREV)
 
 !     Reorder from model state form to control variable form
+!cf: this is now useless since in control_vector type, the coeff are ordered
+! the same way in the state and control vector spaces (zrnm could be cleaned).
+! Anyhow, this copy is nothing else than a call cain under camouflage.
 
-DO JSP=1,NSEFRE
-  XRNM(JSP)=ZRNM(NSPINDX(JSP))
-ENDDO
+!DO JSP=1,NSEFRE
+!  XRNM(JSP)=ZRNM(NSPINDX(JSP))
+!ENDDO
+XRNM(:)=ZRNM(:)
 
 !     Renew grid-point orography
 INDK=0
@@ -152,17 +158,21 @@ IF (LNEWORO3 .AND. NDIAOR == 2) THEN
 
   ZF  = _ZERO_
   IBID= 0
-  CALL ALLOCATE_VECTOR(ZXRNM,NSEFRE)
-  CALL ALLOCATE_VECTOR(ZXSNM,NSEFRE)
-  ZXRNM%LOCAL(:)=XRNM(ZXRNM%LOCAL_START:ZXRNM%LOCAL_END)
-  ZXSNM%LOCAL(:)=XSNM(ZXSNM%LOCAL_START:ZXSNM%LOCAL_END)
+  CALL ALLOCATE_CTLVEC(ZXRNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+  CALL ALLOCATE_CTLVEC(ZXSNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+  ZXRNM=XRNM
+  ZXSNM=XSNM
   
   CALL SIMREL(IBID,NSEFRE,ZXRNM,ZF,ZXSNM,0)
   
-  XRNM(:)=ZXRNM
-  XSNM(:)=ZXSNM
-  CALL DEALLOCATE_VECTOR(ZXRNM)
-  CALL DEALLOCATE_VECTOR(ZXSNM)
+!cf: the simple assignment should be enough, since 923 is monoprocessor,
+! but there is a call abort in assign_cv_ar for the (global) case ...
+! Anyhow, I keep the simple way, hoping that SIZE(xrnm)==zxrnm%nsizel here.
+! The alternative way (via allgather_ctlvec) can be found in aplm1g.
+  XRNM=ZXRNM
+  XSNM=ZXSNM
+  CALL DEALLOCATE_CTLVEC(ZXRNM)
+  CALL DEALLOCATE_CTLVEC(ZXSNM)
   
   WRITE(NULOUT,9002 ) ZF
   
@@ -182,10 +192,12 @@ IF (LNEWORO3 .AND. NDIAOR == 2) THEN
   CALL CHKREL(1)
 
 !*    Reorder from model state form to control variable form
+!cf: useless with control_vector type
 
-  DO JSP=1,NSEFRE
-    XRNM(JSP)=ZRNM(NSPINDX(JSP))
-  ENDDO
+!  DO JSP=1,NSEFRE
+!    XRNM(JSP)=ZRNM(NSPINDX(JSP))
+!  ENDDO
+  XRNM(:)=ZRNM(:)
 
 !*    Renew grid-point orography
   INDK=0
@@ -209,15 +221,16 @@ IF (NDIAOR == 1) CALL CHKREL(1)
 
 ZSJ=_ZERO_
 IBID=_ZERO_
-CALL ALLOCATE_VECTOR(ZXRNM,NSEFRE)
-CALL ALLOCATE_VECTOR(ZXSNM,NSEFRE)
-ZXRNM%LOCAL(:)=XRNM(ZXRNM%LOCAL_START:ZXRNM%LOCAL_END)
-ZXSNM%LOCAL(:)=XSNM(ZXSNM%LOCAL_START:ZXSNM%LOCAL_END)
+CALL ALLOCATE_CTLVEC(ZXRNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+CALL ALLOCATE_CTLVEC(ZXSNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+ZXRNM=XRNM
+ZXSNM=XSNM
 CALL SIMREL(IBID,NSEFRE,ZXRNM,ZSJ,ZXSNM,0)
-XRNM(:)=ZXRNM
-XSNM(:)=ZXSNM
-CALL DEALLOCATE_VECTOR(ZXRNM)
-CALL DEALLOCATE_VECTOR(ZXSNM)
+!cf: see my comment above concerning the ctl_vec to array assignment
+XRNM=ZXRNM
+XSNM=ZXSNM
+CALL DEALLOCATE_CTLVEC(ZXRNM)
+CALL DEALLOCATE_CTLVEC(ZXSNM)
 WRITE(NULOUT,9001)ZSJ
 
 !     Minimisation
@@ -232,8 +245,10 @@ CALL APLM1G(ZSJ,ZRXMIN,ZDF1,IMODE,ITERMAX,IRZ)
 
 !     Return to grid point
 !     First reorder from control variable form to model state form
+!cf: useless with control_vector type
 
-CALL SPREORD(1,XRNM,ZRNM,.TRUE.)
+!CALL SPREORD(1,XRNM,ZRNM,.TRUE.)
+ZRNM(:)=XRNM(:)
 
 CALL SPEREE(1,1,ZRNM,XREV)
 INDK=0

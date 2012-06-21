@@ -69,6 +69,7 @@ USE YOMNUD   , ONLY : LNUDG
 !        Original   : 96-12-12  Based on spcad.F and spcdm.F plus 
 !                               modifications by J.Latour
 !        M. Szczech 00-04-18: add horizontal diffusion on thermodynamic ozon
+!        K. YESSAD 03-04-16: bug correction in call MXTURHD.
 
 !     ------------------------------------------------------------------
 #endif
@@ -277,7 +278,7 @@ CALL GSTATS(1035,1)
           ENDDO
 
           IS0=NSE0(IM)
-          CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.TRUE.,&
+          CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-3,.TRUE.,&
            &RDHU(1,IS0+1,1),RDHU(1,IS0+1,4),RDHU(1,IS0+1,5),&
            &ZSPY(1,IM,1),ZSPX(1,IM,1))
           CALL MXTURHD(NSMAX+1-IM,ILL,ILL,2,.FALSE.,&
@@ -286,7 +287,7 @@ CALL GSTATS(1035,1)
 
 
           IF (IM > 0) THEN
-            CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.TRUE.,&
+            CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-3,.TRUE.,&
              &RDHU(1,IS0+1,1),RDHU(1,IS0+1,4),RDHU(1,IS0+1,5),&
              &ZSPY(1,IM,2),ZSPX(1,IM,2))
             CALL MXTURHD(NSMAX+1-IM,ILL,ILL,2,.FALSE.,&

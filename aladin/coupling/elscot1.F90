@@ -1,4 +1,4 @@
-SUBROUTINE ELSCOT1 (KGL,PGM,POROG,PALFA,&
+SUBROUTINE ELSCOT1 (PGM,PALFA,&
  &PUT1,PVT1,PTT1,PQT1,PO3T1,PLT1,PIT1,PSPD1,PSVD1,PSVT1,PSPT1)
 
 !**** *ELSCOT1* - Coupling and Doubly-periodicisation on time level t1
@@ -12,7 +12,6 @@ SUBROUTINE ELSCOT1 (KGL,PGM,POROG,PALFA,&
 !              *CALL* *ELSCOT1(....)
 !              Explicit arguments :
 !              -------------------
-!              KGL  - first y dimension in packets (input)
 !              ICST
 !              PGT1      : gridpoint array time t1 (generic)
 !              PUT1      : zonal wind time t1
@@ -56,6 +55,9 @@ SUBROUTINE ELSCOT1 (KGL,PGM,POROG,PALFA,&
 !        J .Vivoda  03-2002    PC schemes for NH dynamics (LPC_XXXX keys)
 !        R. El Khatib : 01-08-07 Pruning options
 !        P.Smolikova 02-09-30 : interface to SC2CGAP for d4 in NH
+!        P.Termonia 03-04-03 : implement Radnoti's new coupling design
+!        A. Bogatchev : 03-05-01 B-level - add npsp in sc2cgap
+!        R.Brozkova 03-05-16 : coupling of the grid-point UA arrays   
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -64,37 +66,40 @@ USE YOMCT0   , ONLY : LRUBC    ,LCANARI  ,NCONF    ,LNHDYN   ,&
             &LPC_OLD  ,LPC_NOTR
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YEMCT0   , ONLY : NECOTL
-USE YOMDIM   , ONLY : NDLON    ,NFLEVG   ,NFPASS   ,NPROMA
+USE YOMDIM   , ONLY : NDLON    ,NFLEVG   ,NFPASS   ,NPROMA, NFGPUA
 USE YEMDIM   , ONLY : NG3D3    ,NG2D3    ,NGALEF
-USE YOMMP    , ONLY : MYSETB   ,NONL     ,NPTRFLOFF
+USE YOMMP    , ONLY : MYSETB   ,NONL     ,NPTRFLOFF,NPSP
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VDELB    ,VC
-
+USE YEMGT3B  , ONLY : NEDLST
+USE YOMLUN   , ONLY : NULOUT
 !----------------------------------------------------------------------
 
 IMPLICIT NONE
 
 
 ! * DUMMY:
-INTEGER_M :: KGL
-REAL_B :: PUT1(NDLON,NFLEVG)
-REAL_B :: PVT1(NDLON,NFLEVG)
-REAL_B :: PTT1(NDLON,NFLEVG)
-REAL_B :: PQT1(NDLON,NFLEVG)
-REAL_B :: PO3T1(NDLON,NFLEVG)
-REAL_B :: PLT1(NDLON,NFLEVG)
-REAL_B :: PIT1(NDLON,NFLEVG)
-REAL_B :: PSPD1(NDLON,NFLEVG)
-REAL_B :: PSVD1(NDLON,NFLEVG)
-REAL_B :: PSVT1(NDLON,NFLEVG,NFPASS)
-REAL_B :: PSPT1(NDLON)
-REAL_B :: PGM(NDLON)
-REAL_B :: POROG(NDLON)
-REAL_B :: PALFA(NDLON,NGALEF)
+
+
+
+
+REAL_B :: PUT1(NEDLST,NFLEVG)
+REAL_B :: PVT1(NEDLST,NFLEVG)
+REAL_B :: PTT1(NEDLST,NFLEVG)
+REAL_B :: PQT1(NEDLST,NFLEVG)
+REAL_B :: PO3T1(NEDLST,NFLEVG)
+REAL_B :: PLT1(NEDLST,NFLEVG)
+REAL_B :: PIT1(NEDLST,NFLEVG)
+REAL_B :: PSPD1(NEDLST,NFLEVG)
+REAL_B :: PSVD1(NEDLST,NFLEVG)
+REAL_B :: PSVT1(NEDLST,NFLEVG,NFPASS)
+REAL_B :: PSPT1(NEDLST)
+REAL_B :: PGM(NEDLST)
+REAL_B :: PALFA(NEDLST,NGALEF)
 
 !----------------------------------------------------------------------
 
 ! * LOCAL REAL ARRAYS:
-REAL_B :: ZGT3 (NDLON,NG3D3*NFLEVG+NG2D3)
+REAL_B :: ZGT3 (NEDLST,NG3D3*NFLEVG+NFGPUA+NG2D3)
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IAT3, IEND, IEVT3, IFIELDS, IFLDSFLT,&
@@ -108,10 +113,6 @@ INTEGER_M :: IAT3, IEND, IEVT3, IFIELDS, IFLDSFLT,&
 
 ! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLDER, LLGP, LLNO_TIME_INTER
-
-!-----------------------------------------------------------------------
-
-IFIELDS=NG3D3*NFLEVG+NG2D3
 
 !------------------------------------------------------------------------
 !*     2. COMPUTE ADRESSES
@@ -144,19 +145,20 @@ CALL SC2CGAP(IVORT3,IVIDT3,IUT3,IVT3,IUT3L,IVT3L,&
  &IQT3L,IO3T3L,ILT3L,IIT3L,ISPD3L,ISVD3L,IHVT3M,ITT3M,&
  &IQT3M,IO3T3M,ILT3M,IIT3M,ISPD3M,ISVD3M,ISVT3,ISVT3L,&
  &ISVT3M,ISPT3,ISPT3L,ISPT3M,IEVT3,IAT3,INUL,INUL,INUL,&
- &IFIELDS,IFLDSFLT,LLDER,.FALSE.,.FALSE.,1,NFLEVG,&
+ &IFIELDS,IFLDSFLT,LLDER,.FALSE.,.FALSE.,NPSP,NFLEVG,&
  &INUL,INUL,INUL,INUL)
 !-----------------------------------------------------------------------
 !*     3. INITIALIZE GT3
 !        --------------
 
+IFIELDS = IFIELDS + NFGPUA
 ITIMLEV=1
 LLNO_TIME_INTER=(NECOTL /= -1).AND.(NCONF == 401.OR.&
  &NCONF == 501.OR.NCONF == 601)
 
 IF (.NOT.LLNO_TIME_INTER) THEN
   LLGP=.TRUE.
-  CALL ESC2R(ITIMLEV,LLGP,KGL,IFIELDS,ZGT3,NDLON)
+  CALL ESC2R(ITIMLEV,LLGP,IFIELDS,ZGT3,NEDLST)
 ENDIF
 IF (NCURRENT_ITER>0.AND.((LPC_OLD.AND.LNHDYN).OR.LPC_NOTR))THEN
   ZGT3=_ZERO_
@@ -171,8 +173,9 @@ ENDIF
 !          4.2  RELAXATION
 !               ----------
 IST =1
-IEND=NONL(NPTRFLOFF+KGL,MYSETB)
-CALL ESRLXT1(NDLON,IST,IEND,NFLEVG,NGALEF &
+IEND=NEDLST
+
+CALL ESRLXT1(NEDLST,IST,IEND,NFLEVG,NGALEF &
  &,PALFA,PGM &
  &,ZGT3(1,IUT3),ZGT3(1,IVT3),ZGT3(1,ITT3),ZGT3(1,IQT3),ZGT3(1,IO3T3)&
  &,ZGT3(1,ILT3),ZGT3(1,IIT3),ZGT3(1,ISPD3),ZGT3(1,ISVD3)&

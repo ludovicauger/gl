@@ -24,7 +24,7 @@ USE YOMCST   , ONLY : RDAY
  INTEGER_M                 ::   INLATI, INXLON, INIVER,ITRONC,jlev,ITYPTR 
  
  REAL_B                    ::   zsinla(322)
- REAL_B                    ::   ZSLAPO,ZPEPS 
+ REAL_B                    ::   ZPEPS 
  REAL_B                    ::   zvalh(0:100),zvbh(0:100)     
  REAL_B                    ::   zspec1(100000),zspec2(100000),zspec3(100000)
  REAL_B                    ::   NSIGN,RINC,ZVT1,ZVT2,ZVT3  
@@ -175,11 +175,11 @@ ENDIF
 !     checking cadre
 
  CALL echien('CADRE LECTURE   ',11,ityptr,llmap,itronc,inlati,inxlon,INLOPA,&
-&INOZPA,zsinla,zslapo,iniver,zref,zvalh,zvbh,1,ZPEPS,6)		 
+&INOZPA,zsinla,iniver,zref,zvalh,zvbh,1,ZPEPS,6)		 
  CALL echien('CADRE LECTURE1  ',12,ityptr,llmap,itronc,inlati,inxlon,INLOPA,&
-&INOZPA,zsinla,zslapo,iniver,zref,zvalh,zvbh,0,ZPEPS,6)
+&INOZPA,zsinla,iniver,zref,zvalh,zvbh,0,ZPEPS,6)
  CALL echien('CADRE LECTURE2  ',12,ityptr,llmap,itronc,inlati,inxlon,INLOPA,&
-&INOZPA,zsinla,zslapo,iniver,zref,zvalh,zvbh,0,ZPEPS,6)
+&INOZPA,zsinla,iniver,zref,zvalh,zvbh,0,ZPEPS,6)
 
 ! correct date/hours and cadre ("analysis")
 

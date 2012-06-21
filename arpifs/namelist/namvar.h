@@ -12,12 +12,12 @@ NAMELIST/NAMVAR/LTEST,LZOWA,&
             &NFRANA,NANATS,NFRGRA,NGRATS,&
             &NUPTRA,  NPCVECS, NBGVECS, NFGFCLEN, NWRIEVEC,&
             &NITERGCV,&
-            &RCVGE, RDX, ALPHAG, RXMIN,  &
+            &RCVGE, RDX, ALPHAG, ALPHAV, RXMIN,  &
             &R_NORM_REDUCTION_ABORT_LEVEL, R_MAX_CNUM_PC,&
             &CFNSIGB, CFNSIGA, CFNSIGF, CFNPCV, LWREINI,LN1CG1,&
             &LCONGRAD,N1IMP,NPRECO,NSELECT,&
             &ZEPSNEG, L3DFGAT, LTESTVAR,LAMV_REASSIGN_PASSIVE,&
-            &LSKIPMIN, LREPRO4DVAR
+            &LSKIPMIN, LREPRO4DVAR, LAVARC
 
 !     ------------------------------------------------------------------
 

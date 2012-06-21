@@ -6,7 +6,7 @@ SUBROUTINE SUSPECA(KFILE,LDATA,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,PSPSV,&
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFPASS   ,NFLSUR   ,NSPEC2G  ,&
+USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NFLSUR   ,NSPEC2G  ,&
            &NSPEC2   ,LSPQ     ,LSPL     ,LSPI     ,LSPO3    ,&
            &NSEFRE   ,NS3D
 USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
@@ -74,6 +74,8 @@ USE YOMAFN   , ONLY : TFP_SP   ,TFP_FIS  ,TFP_T    ,TFP_Q    ,TFP_W    ,&
 !      C. Fischer   : 02-03-08 Removed test on n3dini when calling gnhpdvdconv
 !      P. Smolikova : 02-09-30 rescaling of d4 if NH
 !      K. YESSAD    : 02-11-14 some cleanings
+!    R. El Khatib : 03-04-17 Cleanups
+!    R. El Khatib : 03-05-14 New interfaces euvgeovd
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -130,13 +132,13 @@ LOGICAL   :: LLCOSP = .TRUE.
 LOGICAL   :: LLFILE_TO_MODEL = .TRUE.
 LOGICAL   :: LLINOR, LLSPOR
 CHARACTER*12 :: CLU, CLV
-CHARACTER*16 :: CLFIS
 
 INTEGER_M,    ALLOCATABLE :: ILEVG (:), IVSET (:), ILEVL (:), IVDIS(:) 
 INTEGER_M,    ALLOCATABLE :: ILEVG2(:), IVSET2(:), ILEVL2(:), IFLDSCH(:)
 CHARACTER*4,  ALLOCATABLE :: CLPREF(:), CLPREF2(:)
 CHARACTER*12, ALLOCATABLE :: CLSUFF(:), CLSUFF2(:)
 REAL_B ,      ALLOCATABLE :: ZSPBUF(:,:), ZSPU(:,:), ZSPV(:,:), ZDATA(:)
+REAL_B,       ALLOCATABLE :: ZSP(:)
 
 !      -----------------------------------------------------------
 
@@ -152,13 +154,6 @@ END INTERFACE
 
 I3DINI=N3DINI
 LLINOR=LDINOR
-
-! Temporarily fix : 
-! the name 'SPECSURFGEOPOTENTIEL' is hard-coded because : 
-! PROGRIB cannot read any field named 'SPECSURFGEOPOTENTIEL',
-! so the name in namelist TFP_FIS is changed for PROGRIB to 
-! 'INTSURFGEOPOTENTIEL' ; but then TFP_FIS cannot be used here.
-CLFIS='SPECSURFGEOPOTEN'
 
 !     ----------------------------------------------------------------------------
 
@@ -221,10 +216,10 @@ IF (IFLDSPG > 0) THEN
       CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
     ELSE
       IPT=IPT+1
-      CLPREF(IPT)=CLFIS(1:4)
+      CLPREF(IPT)=TFP_FIS%CLNAME(1:4)
       ILEVG (IPT)=0
       ILEVL (IPT)=0
-      CLSUFF(IPT)=CLFIS(5:)
+      CLSUFF(IPT)=TFP_FIS%CLNAME(5:)
       IVSET (IPT)=NBSETSP
     ENDIF
   ENDIF
@@ -437,7 +432,7 @@ IF (IFLDSPG > 0) THEN
           ENDIF
           DO JFLD=1,INFD(JROC)
             IFLDG=ICHOFF+IFLDOFF(JROC)+JFLD
-            IF     (CLSUFF(IFLDG) == CLFIS(5:)) THEN
+            IF     (CLSUFF(IFLDG) == TFP_FIS%CLNAME(5:)) THEN
 !             Orography :
               DO JSP=1,NSPEC2
                 PSPOR(JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
@@ -545,7 +540,12 @@ IF (IFLDSPG > 0) THEN
 ! unless KFILE=3 (file contains increments)
   IF (KFILE /= 3) THEN
     IF (I3DINI == 0) THEN
-      CALL SUSPSP(PSPSP)
+!     Copy argument to ZSP to avoid an explicit interface 
+      ALLOCATE(ZSP(NSPEC2))
+      ZSP(:)=PSPSP(:)
+      CALL SUSPSP(ZSP)
+      PSPSP(:)=ZSP(:)
+      DEALLOCATE(ZSP)
     ENDIF
   ENDIF
 
@@ -553,7 +553,7 @@ IF (IFLDSPG > 0) THEN
 
   IF (LELAM) THEN
     WRITE (NULOUT,*)' SUSPECA : U.GEO,V.GEO --> VOR,DIV + MEAN U,V '
-    CALL EUVGEOVD(NFLSUR,NFLEVL,PSPVOR,PSPDIV,PSPUB,PSPVB,ZSPU,ZSPV)
+    CALL EUVGEOVD(ZSPU,ZSPV,PSPVOR,PSPDIV,PSPUB,PSPVB)
   ENDIF
 
 !       2.7 Scale NH variables

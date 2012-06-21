@@ -1,21 +1,5 @@
 SUBROUTINE SPOS
 
-
-#include "tsmbkind.h"
-
-USE YOMAFN   , ONLY : TFP_Z    ,TFP_T    ,TFP_HU   ,TFP_MSL  ,TFP_KHI  ,&
-           &TFP_PSI 
-USE YOMDIM   , ONLY : NSMAX    ,NCMAX    ,NUMP     ,NSPEC2
-USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,RLAPIN
-USE YOMFPSP  , ONLY : SPBFP
-USE YOMFPDIM , ONLY : NFPSPB   ,NFPSPD
-USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT   ,RFPBED   ,&
-           &RFPBEG   ,RFPBET   ,RFPBEP   ,RFPBEH   ,LFPBED   ,&
-           &LFPBEG   ,LFPBET   ,LFPBEP   ,LFPBEH
-USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN
-USE YOMMP    , ONLY : MYSETV
-USE YOMFPC   , ONLY : NFPDOM
-
 #ifdef DOC
 
 !**** *SPOS*  - SPECTRAL POST-PROCESSING - FULL POS
@@ -63,8 +47,21 @@ USE YOMFPC   , ONLY : NFPDOM
 !    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra + cleaning
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
+
+
+#include "tsmbkind.h"
+
+USE YOMAFN   , ONLY : TFP_KHI  ,TFP_PSI,  TFP_DYNDS
+USE YOMDIM   , ONLY : NSMAX    ,NUMP     ,NSPEC2
+USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,RLAPIN
+USE YOMFPSP  , ONLY : SPBFP
+USE YOMFPDIM , ONLY : NFPSPD
+USE YOMFPF   , ONLY : LFPFIL   ,RFPFIL   ,RFPMAT
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
+USE YOMFPC   , ONLY : NFPDOM
 
 
 IMPLICIT NONE
@@ -81,89 +78,81 @@ REAL_B,ALLOCATABLE :: ZSPD(:,:,:)
 REAL_B,ALLOCATABLE :: ZSPB(:,:,:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDIM, II, IM, IN, ISE, ISM, JDOM, JMLOC, JN, JSE, J,&
-            &IJ, JL, ISPB, ISPD, JD
+INTEGER_M :: IN, JDOM, JSE, J, IJ, JL, ISPB, IM
+INTEGER_M :: IDIM, II, ISE, ISM, JN, ISPD, JD, JMLOC, IFPSPB
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLBEL, LLDIL, LLPSIKHI, LLTHX
+LOGICAL :: LLPSIKHI
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZB, ZN2
-
+REAL_B :: ZB, ZARG
+REAL_B :: ZN2, Z1SNX2, ZARGN
 
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTATIONS FOR NON-DERIVATIVES OR NON-STRETCHED FIELDS
 !              --------------------------------------------------------
 
+Z1SNX2=_ONE_/REAL(NSMAX**2,JPRB)
+IFPSPB=SIZE(SPBFP,DIM=1)
+
 ISPB=1
 DO J=1,NFPOSDYN
   IJ=NFPTRDYN(J)
-  IF (QFPTYPE%IFIT(IJ) == 1) THEN
-    LLPSIKHI=(IJ == TFP_KHI%ICOD .OR. IJ == TFP_PSI%ICOD)
-    LLDIL=(QFPTYPE%IDIL(IJ)==1)
-    IF (LLDIL) THEN
-      LLTHX=(LFPBED .AND. NSMAX==NCMAX)
-      LLBEL=.FALSE.
-    ELSE
-      LLTHX=.FALSE.
-      IF (IJ == TFP_Z%ICOD) THEN
-        LLBEL=LFPBEG
-        IF (LFPBEG) ZB=-_HALF_*RFPBEG/REAL(NSMAX**2,JPRB)
-      ELSEIF (IJ == TFP_T%ICOD) THEN
-        LLBEL=LFPBET
-        IF (LFPBET) ZB=-_HALF_*RFPBET/REAL(NSMAX**2,JPRB)
-      ELSEIF (IJ == TFP_HU%ICOD) THEN
-        LLBEL=LFPBEH
-        IF (LFPBEH) ZB=-_HALF_*RFPBEH/REAL(NSMAX**2,JPRB)
-      ELSEIF (IJ == TFP_MSL%ICOD) THEN
-        LLBEL=LFPBEP
-        IF (LFPBEP) ZB=-_HALF_*RFPBEP/REAL(NSMAX**2,JPRB)
-      ELSE
-        LLBEL=.FALSE.
-      ENDIF
-    ENDIF
-    DO JL=1,QFPTYPE%ILEV(IJ)
-      IF (MYSETV == QFPTYPE%ISET(JL,IJ)) THEN
-        DO JDOM=1,QFPTYPE%ISPD(JL,IJ) 
+  SELECT CASE (QFPTYPE%ISF(IJ))
+    CASE (1:)
+      LLPSIKHI=(IJ == TFP_KHI%ICOD .OR. IJ == TFP_PSI%ICOD)
+      SELECT CASE (QFPTYPE%ISF(IJ))
+        CASE (2) 
+          ZB=-_HALF_*TFP_DYNDS(IJ)%ZFK
+        CASE DEFAULT 
+          ZB=_ZERO_ 
+      END SELECT
+      DO JL=1,QFPTYPE%ILEV(IJ)
+        IF (QFPTYPE%ISET(JL,IJ)==MYSFSET) THEN
+          DO JDOM=1,QFPTYPE%ISPD(JL,IJ) 
 
-!         1.1 Compute stream function & velocity potential from U & V
+!           1.1 Compute stream function & velocity potential from U & V
 
-          IF (LLPSIKHI) THEN
-            DO JSE=1,NSPEC2
-              SPBFP(ISPB,JSE) = SPBFP(ISPB,JSE)*RLAPIN(NVALUE(JSE))
-            ENDDO
-          ENDIF
+            IF (LLPSIKHI) THEN
+              DO JSE=1,NSPEC2
+                SPBFP(ISPB,JSE) = SPBFP(ISPB,JSE)*RLAPIN(NVALUE(JSE))
+              ENDDO
+            ENDIF
 
-!         1.2 Spectral filters
+!           1.2 Spectral filters
   
-          IF (LLTHX .AND. NFMAX(JDOM) < NSMAX) THEN
-            DO JSE=1,NSPEC2
-              IN=NVALUE(JSE)
-              SPBFP(ISPB,JSE)=SPBFP(ISPB,JSE)*RFPFIL(IN,JDOM)
-            ENDDO
-          ENDIF
-          IF (LLBEL) THEN
-            DO JSE=1,NSPEC2
-              IN=NVALUE(JSE)
-              ZN2=REAL(IN,JPRB)**2
-              SPBFP(ISPB,JSE)=SPBFP(ISPB,JSE)*EXP(ZB*ZN2)
-            ENDDO
-          ENDIF
+            SELECT CASE (QFPTYPE%ISF(IJ))
+              CASE (2)
+                DO JSE=1,NSPEC2
+                  IN=NVALUE(JSE)
+                  ZN2=REAL(IN,JPRB)**2
+                  ZARGN=ZN2*Z1SNX2
+                  ZARG=ZARGN
+                  SPBFP(ISPB,JSE)=SPBFP(ISPB,JSE)*EXP(ZB*ZARG)
+                ENDDO
+              CASE (3)
+                IF (NFPSPD == 0 .AND. LFPFIL(JDOM)) THEN
+                  DO JSE=1,NSPEC2
+                    IN=NVALUE(JSE)
+                    SPBFP(ISPB,JSE)=SPBFP(ISPB,JSE)*RFPFIL(IN,JDOM)
+                  ENDDO
+                ENDIF
+            END SELECT
 
-          ISPB=ISPB+1
-        ENDDO
-      ENDIF
-    ENDDO
-  ENDIF
+            ISPB=ISPB+1
+          ENDDO
+        ENDIF
+      ENDDO
+  END SELECT
 ENDDO
-IF (ISPB-1 /= NFPSPB) CALL ABOR1('SPOS:INTERNAL ERROR IN ISPB')
+IF (ISPB-1 /= IFPSPB) CALL ABOR1('SPOS:INTERNAL ERROR IN ISPB')
 
 
 !*       2.    FILTERING OF DERIVATIVES IN THE STRETCHED MODEL
 !              -----------------------------------------------
 
-IF (NFPSPD > 0 .AND. LFPBED .AND. NSMAX < NCMAX) THEN
+IF (NFPSPD > 0 .AND. ANY(LFPFIL)) THEN
 
   DO JMLOC=1,NUMP
 
@@ -183,10 +172,10 @@ IF (NFPSPD > 0 .AND. LFPBED .AND. NSMAX < NCMAX) THEN
     ISPD=1
     DO J=1, NFPOSDYN
       IJ=NFPTRDYN(J)
-      IF (QFPTYPE%IFIT(IJ)==1) THEN
+      IF (QFPTYPE%ISF(IJ) >= 1) THEN
         DO JL=1,QFPTYPE%ILEV(IJ)
-          IF (MYSETV == QFPTYPE%ISET(JL,IJ)) THEN
-            IF (QFPTYPE%IDIL(IJ)==1) THEN
+          IF (QFPTYPE%ISET(JL,IJ)==MYSFSET) THEN
+            IF (QFPTYPE%ISF(IJ)==3) THEN
               DO JN=IM,NSMAX
                 ISE=NASM0(IM)+2*(JN-IM)
                 ZSPD(JN+1-IM,ISPD,1)=SPBFP(ISPB,ISE  )
@@ -200,24 +189,24 @@ IF (NFPSPD > 0 .AND. LFPBED .AND. NSMAX < NCMAX) THEN
       ENDIF
     ENDDO
     IF (ISPD-1 /= NFPSPD) CALL ABOR1('SPOS:INTERNAL ERROR IN TRANSFER - ISPD')
-    IF (ISPB-1 /= NFPSPB) CALL ABOR1('SPOS:INTERNAL ERROR IN TRANSFER - ISPB')
+    IF (ISPB-1 /= IFPSPB) CALL ABOR1('SPOS:INTERNAL ERROR IN TRANSFER - ISPB')
 
 !*             2.3 Filter then output memory transfer
 
 !       Prevent unitialized values :
     ZSPB(:,:,2)=_ZERO_
     DO JDOM=1,NFPDOM
-      IF (NFMAX(JDOM) < NCMAX) THEN
+      IF (LFPFIL(JDOM)) THEN
         CALL MXMAOP(RFPMAT(ISM+1,JDOM),1,NSMAX+1-IM,ZSPD,1,IDIM,ZSPB,1,IDIM,&
          &NSMAX+1-IM,NSMAX+1-IM,II*NFPSPD)
         ISPB=1
         ISPD=1
         DO J=1, NFPOSDYN
           IJ=NFPTRDYN(J)
-          IF (QFPTYPE%IFIT(IJ)==1) THEN
+          IF (QFPTYPE%ISF(IJ) >= 1) THEN
             DO JL=1,QFPTYPE%ILEV(IJ)
-              IF (MYSETV == QFPTYPE%ISET(JL,IJ)) THEN
-                IF (QFPTYPE%IDIL(IJ)==1) THEN
+              IF (QFPTYPE%ISET(JL,IJ)==MYSFSET) THEN
+                IF (QFPTYPE%ISF(IJ)==3) THEN
                   DO JD=1,QFPTYPE%IDOM(JL,IJ)
                     IF (QFPTYPE%IDMP(JD,JL,IJ) == JDOM) THEN
                       DO JN=IM,NSMAX
@@ -236,7 +225,7 @@ IF (NFPSPD > 0 .AND. LFPBED .AND. NSMAX < NCMAX) THEN
           ENDIF
         ENDDO
         IF (ISPD-1 /= NFPSPD) CALL ABOR1('SPOS:INTERNAL ERROR ON ISPD')
-        IF (ISPB-1 /= NFPSPB) CALL ABOR1('SPOS:INTERNAL ERROR IN ISPB')
+        IF (ISPB-1 /= IFPSPB) CALL ABOR1('SPOS:INTERNAL ERROR IN ISPB')
       ENDIF
     ENDDO
 

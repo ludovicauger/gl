@@ -1,4 +1,4 @@
-      SUBROUTINE EXT_TOVSAMSUA(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
+      SUBROUTINE EXT_TOVSAMSUA(CD_CODPRO,KNBMESS,KNBMECR,CDTYPM,KNBWAG,
      &                         PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
 
@@ -14,14 +14,17 @@
 
       PARAMETER ( JP_NBX_PAR = 20      , JP_DIM_STRUCT = 133          )
 
-      CHARACTER  CLLAT            * 12 , CLLON                     * 12
-      CHARACTER  CDTYPM           * 10 , CL_NULL                   *  5
+      CHARACTER  CLLAT            *  12 , CLLON                  *   12
+      CHARACTER  CDTYPM           *  10 , CD_CODPRO              *    3
+      CHARACTER  CL_NULL          *   5
 
-      CHARACTER  CL_TYPE_MESS     * 20 , CL_VERS_MESS              * 20
-      CHARACTER  CL_MIN_DATE      * 14 , CL_MAX_DATE               * 14
-      CHARACTER  CL_LAST_ARRIVED  *  1 , CL_LISTE_PARAM(1)         * 15
-      CHARACTER  CL_LISTE_STAT(1) *  4 , CL_DONNEES(5,KNBMESS)     * 80
-      CHARACTER  CL_AUTORISATION  * 30
+      CHARACTER  CL_TYPE_MESS     *  20 , CL_VERS_MESS           *   20
+      CHARACTER  CL_MIN_DATE      *  14 , CL_MAX_DATE            *   14
+      CHARACTER  CL_LAST_ARRIVED  *   1 , CL_LISTE_PARAM(1)      *   15
+      CHARACTER  CL_LISTE_STAT(1) *   4 , CL_DONNEES(5,KNBMESS)  *   80
+      CHARACTER  CL_FROM          *   1 , CL_ORDER               *    1
+      CHARACTER  CL_BASE          *   1 , CL_WHERE               * 1023
+      CHARACTER  CL_AUTORISATION  *  30
       INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
       INTEGER    I_CQ_BDM(JP_DIM_STRUCT,KNBMESS)
       INTEGER    I_CODE_RETOUR_EXT , I_NB_MESS
@@ -31,46 +34,25 @@
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
 
       CHARACTER CLINDIC*12,CLSATOUT(10)*3,CLNBSATOUT(10)*6
-      CHARACTER CLSATECH(10)*3,CLNBSATECH(10)*6
+      CHARACTER CLSATECH(10)*3,CLNBSATECH(10)*6,CLPROD*9,CLSOUL*9
       INTEGER   INBSATOUT(10),INBSATECH(10)
       INTEGER   IORD(KNBMESS),IPROST(11),INOSTVU(11),ISCRET(56)
       INTEGER   ICODM(KNBMESS),IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR)
-      INTEGER   INCQ(0:3),ICODL(0:3),ICODC(0:18),INOSAT(30),INBSAT(30)
+      INTEGER   INCQ(0:3),INOSAT(30),INBSAT(30)
       REAL      ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
 #include "oulan_yombitu.h"
 
       CL_NULL  = 'NULL'//CHAR(0)
 
+      DO J=1,1023
+        CL_WHERE(J:J)  = ' '
+      ENDDO
+
       INCQ(0) = 0
       INCQ(1) = 2
       INCQ(2) = 3
       INCQ(3) = 1
-
-      ICODL(0) = 0
-      ICODL(1) = 1
-      ICODL(2) = 0
-      ICODL(3) = 0
-
-      ICODC( 0) = 1
-      ICODC( 1) = 0
-      ICODC( 2) = 0
-      ICODC( 3) = 1
-      ICODC( 4) = 0
-      ICODC( 5) = 0
-      ICODC( 6) = 0
-      ICODC( 7) = 1
-      ICODC( 8) = 0
-      ICODC( 9) = 0
-      ICODC(10) = 0
-      ICODC(11) = 1
-      ICODC(12) = 0
-      ICODC(13) = 0
-      ICODC(14) = 0
-      ICODC(15) = 1
-      ICODC(16) = 0
-      ICODC(17) = 0
-      ICODC(18) = 0
 
       IZERO     = 0
       ICQUN     = 1
@@ -100,6 +82,28 @@
 
       I_NB_SAT_OUT = 0
 
+! code producteur :  Lannion    211
+! ---------------    Bracknell   74
+!                    CEPMMT      98
+!                    EUMETSAT   254
+
+      IF ( CD_CODPRO.EQ.'211' ) THEN
+        CLPROD = 'Lannion  '
+        CLSOUL = '-------  '
+      ELSE IF ( CD_CODPRO.EQ.' 74' ) THEN
+        CLPROD = 'Bracknell'
+        CLSOUL = '---------'
+      ELSE IF ( CD_CODPRO.EQ.' 98' ) THEN
+        CLPROD = 'CEPMMT   '
+        CLSOUL = '------   '
+      ELSE IF ( CD_CODPRO.EQ.'254' ) THEN
+        CLPROD = 'EUMETSAT '
+        CLSOUL = '-------- '
+      ENDIF
+
+      KNBMECR = 0
+      KPLEIN  = 0
+
 !-----------------------------------------------------------------------
 
 !  Initialisations des arguments de la fonction d'extraction
@@ -115,6 +119,11 @@
       CL_LISTE_STAT(1)    = 'NULL'
       CL_LISTE_PARAM(1)   = 'NULL           '
 
+      CL_FROM             = '?'
+      CL_ORDER            = '?'
+      CL_BASE             = 'Y'
+      CL_WHERE(1:19)      = ' AND PROD_ORI = '//CD_CODPRO
+
       I_PAS_DE_TPS        = 0
       I_NB_PARAM          = 0
       I_TYPE_SORTIE       = 3
@@ -126,19 +135,9 @@
       DL_MIN_LON          = PLONO
       DL_MAX_LON          = PLONE
 
-      DO J2=1,KNBMESS
-        DO J1=1,5
-          CL_DONNEES(J1,J2) = '                              '//
-     &    '                                                     '
-        ENDDO
-        DO J1=1,JP_DIM_STRUCT
-          Z_DONNEES(J1,J2) = RABSI
-          I_CQ_BDM(J1,J2)  = NABSI
-        ENDDO
-      ENDDO
-
-      KNBMECR = 0
-      KPLEIN  = 0
+      CL_DONNEES          = ' '
+      Z_DONNEES           = RABSI
+      I_CQ_BDM            = NABSI
 
 !-----------------------------------------------------------------------
 
@@ -146,17 +145,27 @@
 !  ----------
 
       PRINT *,' '
-      PRINT *,' Extraction des ',CDTYPM
+      PRINT *,' Extraction des ',CDTYPM,' ',CLPROD
       PRINT *,' '
 
-      CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
-     &                       CL_MAX_DATE , CL_AUTORISATION ,
-     &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
-     &                       CL_NULL , I_NB_PARAM , Z_DONNEES ,
-     &                       CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
-     &                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
-     &                       DL_MIN_LON , DL_MAX_LON , CL_NULL ,
-     &                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
+!     CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
+!    &                       CL_MAX_DATE , CL_AUTORISATION ,
+!    &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
+!    &                       CL_NULL , I_NB_PARAM , Z_DONNEES ,
+!    &                       CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
+!    &                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
+!    &                       DL_MIN_LON , DL_MAX_LON , CL_NULL ,
+!    &                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
+
+      CALL RDLLTDOMCLAUSE( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
+     &                     CL_MAX_DATE , CL_AUTORISATION ,
+     &                     CL_LAST_ARRIVED , I_PAS_DE_TPS ,
+     &                     CL_NULL , I_NB_PARAM , Z_DONNEES ,
+     &                     CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
+     &                     I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
+     &                     DL_MIN_LON , DL_MAX_LON , CL_NULL ,
+     &                     I_NBRE_STAT , CL_FROM , CL_WHERE ,
+     &                     CL_ORDER , CL_BASE , I_CODE_RETOUR_EXT )
 
       PRINT *,' '
       PRINT *,' Fin de l''extraction '
@@ -179,19 +188,6 @@
 !  -----------
 
 ! 133 valeurs pour 1 message
-
-      IF ( MNBSATSEL(N_TOVSAMSUA).GT.5 ) THEN
-      ELSE
-        DO JSAT=1,MNBSATSEL(N_TOVSAMSUA)
-          MNOSATSEL(N_TOVSAMSUA,MNBSATSEL(N_TOVSAMSUA)+JSAT) = 
-     &      MNOSATSEL(N_TOVSAMSUA,JSAT) + 100
-        ENDDO
-        MNBSATSEL(N_TOVSAMSUA) = MNBSATSEL(N_TOVSAMSUA) * 2
-      ENDIF
-      BOUCLE_LANNION: DO JO=1,I_NB_MESS
-        IF ( Z_DONNEES(2,JO).EQ.211 ) 
-     &    Z_DONNEES(12,JO) = Z_DONNEES(12,JO) + 100.
-      ENDDO BOUCLE_LANNION
         
       IF ( LAMSUAECH ) THEN
         I_NB_SAT_ECH = 0
@@ -254,14 +250,6 @@
         ENDDO
       ENDIF
 
-      I_NB_LANNION   = 0
-      I_NB_BRACK     = 0
-      I_NB_CEP       = 0
-      I_NB_AUTRE     = 0
-      I_NB_LANNION_P = 0
-      I_NB_BRACK_P   = 0
-      I_NB_CEP_P     = 0
-      I_NB_AUTRE_P   = 0
       BOUCLE_MESSAGE: DO JOD=1,I_NB_MESS
         JO = JOD
         IF ( LAMSUAECH ) JO = IORD(JOD)
@@ -269,22 +257,6 @@
      &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE BOUCLE_MESSAGE
         INBEXTOT = INBEXTOT + 1
         ILSAUTE  = 0
-        IF ( NINT(Z_DONNEES(2,JO)).EQ.211 ) THEN
-          I_NB_LANNION = I_NB_LANNION + 1
-        ELSE IF ( NINT(Z_DONNEES(2,JO)).EQ.74 ) THEN
-          I_NB_BRACK   = I_NB_BRACK + 1
-        ELSE IF ( NINT(Z_DONNEES(2,JO)).EQ.98 ) THEN
-          I_NB_CEP     = I_NB_CEP + 1
-        ELSE
-          I_NB_AUTRE   = I_NB_AUTRE + 1
-        ENDIF
-
-!  Selection en fonction du producteur
-
-      IF (  ( NINT(Z_DONNEES(2,JO)).EQ.211 .AND. .NOT.L_TAMSUA_LANNION ) 
-     & .OR. ( NINT(Z_DONNEES(2,JO)).EQ.74  .AND. .NOT.L_TAMSUA_BRACK   )
-     & .OR. ( NINT(Z_DONNEES(2,JO)).EQ.98  .AND. .NOT.L_TAMSUA_CEP     )
-     &   ) CYCLE BOUCLE_MESSAGE
 
         IF ( LAMSUAECH ) THEN
           I_NB_MES_PAQ = NINT(Z_DONNEES(133,JO))
@@ -295,6 +267,7 @@
           IF ( INOSCAN.GE.1 .AND. INOSCAN.LE.30 ) INOC = ISCRET(INOSCAN)
           IF ( INOL*INOC.NE.1 ) ILSAUTE = 1
         ENDIF
+
         IRLN      = NABSO
         IOTP      = NABSO
         IOCH      = NABSO
@@ -333,11 +306,10 @@
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
         ICODPRO = NINT(Z_DONNEES(2,JO))
-        IF ( ICODPRO.NE.74 .AND. ICODPRO.NE.98 .AND.
-     &       ICODPRO.NE.211 ) ICODPRO = 0
+        IF ( ICODPRO.NE.74  .AND. ICODPRO.NE.98  .AND.
+     &       ICODPRO.NE.211 .AND. ICODPRO.NE.254       ) ICODPRO = 0
 
-        CALL OULAN_CAROBS(IOTP,CDTYPM,ICODPRO,IZERO,IZERO,IZERO,
-     &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ICODPRO,IZERO,IZERO,ZLAT,IOCH)
 
         IDAT = NINT( Z_DONNEES(21,JO) ) * 10000  +
      &         NINT( Z_DONNEES(22,JO) ) * 100    +
@@ -414,8 +386,13 @@
      &    ZPOB(1) = Z_DONNEES(13,JO)  
         IF ( Z_DONNEES(16,JO).NE.RABSI )
      &    ZPRL(1) = Z_DONNEES(16,JO)
-        IF ( Z_DONNEES(17,JO).NE.RABSI )
-     &    ZVAR(1) = Z_DONNEES(17,JO)
+        IF ( Z_DONNEES(17,JO).NE.RABSI ) THEN
+          IF ( CD_CODPRO.EQ.'254' ) THEN
+            ZVAR(1) = Z_DONNEES(17,JO) + 1.
+          ELSE
+            ZVAR(1) = Z_DONNEES(17,JO)
+          ENDIF
+        ENDIF
 
 ! info 2  NCMSTHA, NCMSAZA, NCMSABA
 
@@ -471,15 +448,6 @@
 !  Copie de l'observation sur le fichier d'obs.
 
         IF ( INBP.GT.3 ) THEN
-          IF ( NINT(Z_DONNEES(2,JO)).EQ.211 ) THEN
-            I_NB_LANNION_P = I_NB_LANNION_P + 1
-          ELSE IF ( NINT(Z_DONNEES(2,JO)).EQ.74 ) THEN
-            I_NB_BRACK_P   = I_NB_BRACK_P + 1
-          ELSE IF ( NINT(Z_DONNEES(2,JO)).EQ.98 ) THEN
-            I_NB_CEP_P     = I_NB_CEP_P + 1
-          ELSE
-            I_NB_AUTRE_P   = I_NB_AUTRE_P + 1
-          ENDIF
           INBRETOT       = INBRETOT + 1
           INBSAT(ILENVE) = INBSAT(ILENVE) + 1
           WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
@@ -494,30 +462,24 @@
 
 !-----------------------------------------------------------------------
 
-      WRITE (NULOUT,301) INBEXTOT,INBRETOT
+      WRITE (NULOUT,301) CLPROD,CLSOUL,INBEXTOT,INBRETOT
       DO JNST=1,INUMST
         WRITE (NULOUT,302) INOSAT(JNST),INBSAT(JNST)
       ENDDO
       WRITE (NULOUT,303)
-      WRITE (NULOUT,305) I_NB_LANNION,I_NB_LANNION_P,I_NB_BRACK,
-     &  I_NB_BRACK_P,I_NB_CEP,I_NB_CEP_P,I_NB_AUTRE,I_NB_AUTRE_P
       DO J=1,10
         IF ( INBSATOUT(J).GT.0 )
      &    WRITE (CLNBSATOUT(J),'(I6)') INBSATOUT(J)
       ENDDO
       IF ( I_NB_SAT_OUT.GT.0 ) WRITE (NULOUT,304) CLSATOUT,CLNBSATOUT
 
- 301  FORMAT(/,'     Extraction des donnees TOVSAMSUA',/,5X,32('-'),//,
-     &  ' Nombre messages extraits   : ',I6,/,' Nombre messages rete',
-     &  'nus    : ',I6,/)
+ 301  FORMAT(/,'     Extraction des donnees TOVSAMSUA ',A9,/,5X,33('-'),
+     &  A9,//,' Nombre messages extraits   : ',I6,/,' Nombre messages ',
+     &  'retenus    : ',I6,/)
  302  FORMAT(' Satellite :  ',I3,6X,I6,' messages')
  303  FORMAT(/)
  304  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,
      &       36X,10(A6,2X))
- 305  FORMAT(/,'   producteur      nombre de messages extraits     no',
-     & 'mbre de messsages retenus',//,5X,'Lannion',18X,I6,26X,I6,/,5X,
-     & 'Bracknell',16X,I6,26X,I6,/,5X,'CEP',22X,I6,26X,I6,/,5X,'autre',
-     & 20X,I6,26X,I6,/)
 
       RETURN
       END

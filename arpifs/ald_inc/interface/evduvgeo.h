@@ -1,34 +1,33 @@
-SUBROUTINE EVDUVGEO(KFLSUR,KLEV,PVOR,PDIV,PMEANU,PMEANV,PU,PV)
+SUBROUTINE EVDUVGEO(PVOR,PDIV,PMU,PMV,PSPU,PSPV)
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NSPEC2
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : GM
+USE YOMMP    , ONLY : NBSETLEV
 
 #ifdef DOC
 
-!**** *EVDUVGEO*  - Compute spectral geographical wind from spectral Vor, Div & real mean wind.
+!**** *EVDUVGEO*  - Compute spectral geographical wind
+!                   from spectral (VOR,DIV) + mean wind
 
 !     Purpose.
 !     --------
 
 !**   Interface.
 !     ----------
-!        *CALL* *EVDUVGEO(KFLSUR,KLEV,PVOR,PDIV,PMEANU,PMEANV,PU,PV)
+!        *CALL* *EVDUVGEO(PVOR,PDIV,PMU,PMV,PSPU,PSPV)
 
 !        Explicit arguments :
 !        --------------------
-!           KFLSUR : overdimension for levels
-!           KLEV   : actual number of levels
-!           PVOR   : Vorticity
-!           PDIV   : Divergence
-!           PMEANU : Mean U
-!           PMEANV : Mean V
-!           PU     : Geographical wind along X axis
-!           PV     : Geographical wind along Y axis
-
+!           PVOR   : Spectral Vorticity
+!           PDIV   : Spectral Divergence
+!           PMU    : Mean wind along X axis
+!           PMV    : Mean wind along Y axis
+!           PSPU   : Spectral geographical wind along X axis
+!           PSPV   : Spectral geographical wind along Y axis
 
 !        Implicit arguments :
 !        --------------------
@@ -52,14 +51,15 @@ USE YOMGC    , ONLY : GM
 !     Modifications.
 !     --------------
 !        Original : 98-03-30 from espvduv etc.
+!                   G. Radnoti 01-03-17 adjustment totranspack
+!        03-05-13 R. El Khatib B-level distribution + cleanings
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
-INTEGER_M, INTENT(IN)  :: KFLSUR, KLEV
-REAL_B, INTENT(IN)  :: PVOR(KFLSUR,NSPEC2), PDIV(KFLSUR,NSPEC2)
-REAL_B, INTENT(IN)  :: PMEANU(KFLSUR), PMEANV(KFLSUR)
-REAL_B, INTENT(OUT) :: PU(KFLSUR,NSPEC2), PV(KFLSUR,NSPEC2)
+
+REAL_B, INTENT(IN)  :: PVOR(:,:), PDIV(:,:), PMU(:), PMV(:)
+REAL_B, INTENT(OUT) :: PSPU(:,:), PSPV(:,:)
 
 END SUBROUTINE EVDUVGEO

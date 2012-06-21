@@ -5,9 +5,9 @@ SUBROUTINE INI1WRFP(CDCONF,LDCOSP,KFIELDS,KPTR,KREC,LDYN,KSIZEG,KSIZPK)
 
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPD   , ONLY : NFPSIZEG ,NFPSIZEL
-USE YOMFPDIM , ONLY : NFPFBUF
+USE PTRFP4   , ONLY : YRQGFP
+USE YOMFPDIM , ONLY : NFPBFOUT
 USE YOMFP4L  , ONLY : NDOMFPL  ,NINDFPL  ,NDYNFPL  ,NFPSPBG
-USE PTRFP4   , ONLY : NDOMFPP  ,NINDFPP
 USE YOMDIM   , ONLY : NSEFRE
 
 #ifdef DOC
@@ -64,6 +64,7 @@ USE YOMDIM   , ONLY : NSEFRE
 !     --------------
 !        ORIGINAL : 98-12-17 from wrhfpsm/dm & wrsfpsm/dm
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
 
@@ -79,7 +80,7 @@ INTEGER_M, INTENT(OUT)  :: KSIZEG(NFPDOM), KSIZPK(NFPDOM)
 LOGICAL,   INTENT(OUT)  :: LDYN
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JD, JFLD
+INTEGER_M :: JD, JF, JL
 
 
 !     ------------------------------------------------------------------
@@ -106,11 +107,13 @@ ENDDO
 
 IF (CDCONF /= '0') THEN
   IF (CDCONF == 'I') THEN
-    KFIELDS=NFPFBUF
+    KFIELDS=NFPBFOUT
     KREC(:)=0
-    DO JFLD=1, KFIELDS
-      DO JD=1,NDOMFPP(JFLD)
-        KREC(NINDFPP(JD,JFLD))=KREC(NINDFPP(JD,JFLD))+1
+    DO JF=1, NFPBFOUT
+      DO JL=1, YRQGFP%ILEV(JF)
+        DO JD=1,YRQGFP%IDOM(JL,JF)
+          KREC(YRQGFP%IDMP(JD,JL,JF))=KREC(YRQGFP%IDMP(JD,JL,JF))+1
+        ENDDO
       ENDDO
     ENDDO
     LDYN=.FALSE.
@@ -121,9 +124,9 @@ IF (CDCONF /= '0') THEN
   ELSE
     KFIELDS=NDYNFPL
     KREC(:)=0
-    DO JFLD=1, KFIELDS
-      DO JD=1,NDOMFPL(JFLD)
-        KREC(NINDFPL(JD,JFLD))=KREC(NINDFPL(JD,JFLD))+1
+    DO JF=1, KFIELDS
+      DO JD=1,NDOMFPL(JF)
+        KREC(NINDFPL(JD,JF))=KREC(NINDFPL(JD,JF))+1
       ENDDO
     ENDDO
     LDYN=.TRUE.

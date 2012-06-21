@@ -1,25 +1,13 @@
-SUBROUTINE FPINTPHY(KFIELDS,KFLDOFF,KGPST,KGPEND,PROW,PWSTD,&
- &PWLSM,PBUF,KL0,KFLDROW,KFPROMA,KFLDBUF,KFLDSIZB,KW,LDCLI,LDNIL,&
- &LDONE,CDNAM)
+SUBROUTINE FPINTPHY(KFIELDS,KFLDOFF,KGPST,KGPEND,PROW,PWSTD,PWLSM,PBUF,KL0, &
+ & KFPROMA,KFLDBUF,KFLDSIZB,KW,LDCLI,LDNIL,LDONE)
 
 
 #include "tsmbkind.h"
 
-USE PARFPOS  , ONLY : JPOSFSU
-USE YOMAFN   , ONLY : CNXX2T   ,CNXN2T   ,CNGFIS   ,CNSDOG   ,CNLSM    ,&
-           &CNCLSP   ,CNCCP    ,CNCLSS   ,CNCCSF   ,CNXLSP   ,CNXCP    ,&
-           &CNXLSS   ,CNXCSF   ,CNCTCC   ,CNXTCC   ,CNCCCC   ,CNXCCC   ,&
-           &CNCHCC   ,CNXHCC   ,CNCMCC   ,CNXMCC   ,CNCLCC   ,CNXLCC   ,&
-           &CNCTSP   ,CNCSSR   ,CNCSMR   ,CNXSSR   ,CNCSTR   ,CNXSTR   ,&
-           &CNCTSR   ,CNXTSR   ,CNCTTR   ,CNXTTR   ,CNCSOC   ,CNCTHC   ,&
-           &CNCSOP   ,CNCTOP   ,CNCSOD   ,CNCTHD   ,CNCSSH   ,CNCSLH   ,&
-           &CNCLHE   ,CNCLHS   ,CNCE     ,CNCS     ,CNCQTO   ,CNCTO3   ,&
-           &CNCTME   ,CNPCAAG  ,CNPCAPG  ,CNCTSOC  ,CNCTTHC  ,CNXCAPE  ,&
-           &CNXMOCO  ,CNXCLPH  ,CNXGUST  ,CNXUGST  ,CNXVGST  ,CNPFSU   ,&
-           &CNHV     ,CNCDUTP  ,CNCICE   ,CNCLI    ,TFP_FIS  ,CNXN2HU  ,&
-           &CNXX2HU
-USE YOMFPC   , ONLY : NFPINPHY
+USE YOMAFN   , ONLY : GFP_PHYDS
+USE PTRFP4   , ONLY : YRQGFP
 USE YOMSC2   , ONLY : NFPWIDE
+USE YOMFPC   , ONLY : NFPINPHY
 
 #ifdef DOC                 
 
@@ -36,7 +24,7 @@ USE YOMSC2   , ONLY : NFPWIDE
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !        INPUT:
-!         KFIELDS  : number of fields to treat
+!         KFIELDS  : number of fields in row
 !         KFLDOFF  : offset between two consecutive fields in input buffer
 !         KGPST    : first output point in row.
 !         KGPEND   : last output point in row.
@@ -45,7 +33,6 @@ USE YOMSC2   , ONLY : NFPWIDE
 !         PBUF     : buffer which contain the fields to interpolate.
 !         KL0      : indexes of the western points, from north to south :
 !                    4 points (n³13,7,9,15) if NFPWIDE=3 ;
-!         KFLDROW  : number of fields in row.
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
 !         KFLDSIZB : dimension of a field in the buffer.
@@ -55,7 +42,6 @@ USE YOMSC2   , ONLY : NFPWIDE
 !                    KW=0 : no interpolations : just buffers transfers
 !         LDCLI    : .T. if the field is overwritten by the climatology
 !         LDNIL    : .T. if the field is not interpolatable
-!         CDNAM   : name of the fields to treat
 
 !        OUTPUT:
 !         LDONE    : .T. if the field has been interpolated
@@ -105,6 +91,7 @@ USE YOMSC2   , ONLY : NFPWIDE
 !       R. El Khatib : 00-12-18 Monotonic interpolations for interpolated roughness length
 !       R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
 !       R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
 
@@ -112,16 +99,14 @@ USE YOMSC2   , ONLY : NFPWIDE
 IMPLICIT NONE
 
 
-INTEGER_M,   INTENT(IN) :: KFIELDS, KFLDOFF, KGPST, KGPEND, KW
-INTEGER_M,   INTENT(IN) :: KFLDROW, KFPROMA, KFLDBUF, KFLDSIZB
-INTEGER_M,   INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
-REAL_B,      INTENT(IN) :: PWSTD(KFPROMA,4*KW), PWLSM(KFPROMA,4*KW)
-REAL_B,      INTENT(IN) :: PBUF(KFLDSIZB*KFLDBUF)
-LOGICAL,   INTENT(IN) :: LDCLI(KFIELDS), LDNIL(KFIELDS)
-CHARACTER, INTENT(IN) :: CDNAM(KFIELDS)*16
-
-LOGICAL, INTENT(OUT) :: LDONE(KFIELDS)
-REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
+INTEGER_M, INTENT(IN)  :: KFIELDS, KFLDOFF, KGPST, KGPEND, KW
+INTEGER_M, INTENT(IN)  :: KFPROMA, KFLDBUF, KFLDSIZB
+INTEGER_M, INTENT(IN)  :: KL0(KFPROMA,NFPWIDE+1)
+REAL_B,    INTENT(IN)  :: PWSTD(KFPROMA,4*KW), PWLSM(KFPROMA,4*KW)
+REAL_B,    INTENT(IN)  :: PBUF(KFLDSIZB*KFLDBUF)
+LOGICAL,   INTENT(IN)  :: LDCLI(KFIELDS), LDNIL(KFIELDS)
+LOGICAL,   INTENT(OUT) :: LDONE(KFIELDS)
+REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFIELDS)
 
 !     IDER   : Number of "boxes"  for each field (for "horizontal derivative")
 !     LLMONO : .TRUE. for monotonic interpolations
@@ -136,123 +121,23 @@ LOGICAL LLLSM(KFIELDS),  LLMASK(KFIELDS)
 LOGICAL LLMNMX(KFIELDS), LLMONO(KFIELDS)
 INTEGER_M :: IBOX(KFPROMA), IDER(KFIELDS), IDMP(KFLDBUF)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JF
-INTEGER_M :: IVARSU, JVAR
-
+INTEGER_M :: JF, ICOD
 
 !     ------------------------------------------------------------------
 
 !*       1. PREPARATIONS
 !           ------------
 
-!     No "derivatives" : 
-IDER(:)=1
-IBOX(:)=1
+DO JF=1,KFIELDS
+  ICOD=YRQGFP%ICOD(JF)
+  LLMONO(JF)=GFP_PHYDS(ICOD)%LLMON
+  LLMNMX(JF)=(GFP_PHYDS(ICOD)%INTER == 0).OR.(NFPINPHY == 0)
+  LLLSM (JF)=GFP_PHYDS(ICOD)%LLLSM
+  IDER  (JF)=1
+  IBOX  (JF)=1
+ENDDO
+
 IDMP(:)=0
-
-!     Precipitations fields are monotonic : 
-LLMONO(:)=.FALSE.
-DO JF=1,KFIELDS
-  IF (CDNAM(JF) == CNCLSP.OR.CDNAM(JF) == CNCCP .OR.&
-   &CDNAM(JF) == CNCLSS.OR.CDNAM(JF) == CNCCSF.OR.&
-   &CDNAM(JF) == CNCDUTP.OR.&
-   &CDNAM(JF) == CNXLSP.OR.CDNAM(JF) == CNXCP .OR.&
-   &CDNAM(JF) == CNXLSS.OR.CDNAM(JF) == CNXCSF) THEN
-    LLMONO(JF)=.TRUE.
-  ENDIF
-ENDDO
-! Resistance to evapotranspiration is monotonic : 
-DO JF=1,KFIELDS
-  IF (CDNAM(JF) == CNHV) THEN
-    LLMONO(JF)=.TRUE.
-  ENDIF
-ENDDO
-! Interpolated roughness length is monotonic :
-DO JF=1,KFIELDS
-  IF (CDNAM(JF) == 'INTSURFZ0.FOIS.G' .OR. &
-   &CDNAM(JF) == 'INTSURFGZ0.THERM') THEN
-    LLMONO(JF)=.TRUE.
-  ENDIF
-ENDDO
-
-!     Option "nearest point" : 
-LLMNMX(:)=(NFPINPHY == 0)
-!     For temperature or moisture extrema (as well as the increments), always nearest point :
-DO JF=1,KFIELDS
-  IF (CDNAM(JF) == CNXX2T.OR.CDNAM(JF) == CNXN2T.OR.&
-   &CDNAM(JF) =='SURFINCREMENT.TX'.OR.CDNAM(JF) =='SURFINCREMENT.TN'.OR.&
-   &CDNAM(JF) =='SURFINCREMENT.HX'.OR.CDNAM(JF) =='SURFINCREMENT.HN'.OR.&
-   &CDNAM(JF) == CNXX2HU.OR.CDNAM(JF) == CNXN2HU) THEN
-    LLMNMX(JF)=.TRUE.
-  ENDIF
-ENDDO
-
-!     Standart weights or land-sea mask-dependant weights :
-LLLSM(:)=.TRUE.
-DO JF=1,KFIELDS
-  IVARSU=0
-  DO JVAR=1,JPOSFSU
-    IF (CDNAM(JF) == CNPFSU(JVAR)) THEN
-      IVARSU=JVAR
-      EXIT
-    ENDIF
-  ENDDO
-  IF (CDNAM(JF) == CNGFIS.OR.CDNAM(JF) == CNSDOG.OR.&
-   &CDNAM(JF) == CNPCAAG .OR. CDNAM(JF) == CNPCAPG .OR.&
-   &CDNAM(JF) == CNLSM .OR.CDNAM(JF) == TFP_FIS%CLNAME) THEN
-!           Orography ("output" or "interpolated"), Std. dev. of 
-!           orography, Land-sea mask, Forecasted RMS of geopotential,
-!           Analysed RMS of geopotential : 
-    LLLSM(JF)=.FALSE.
-  ELSEIF (CDNAM(JF) == CNCLSP.OR.CDNAM(JF) == CNCCP .OR.&
-   &CDNAM(JF) == CNCLSS.OR.CDNAM(JF) == CNCCSF.OR.&
-   &CDNAM(JF) == CNXLSP.OR.CDNAM(JF) == CNXCP .OR.&
-   &CDNAM(JF) == CNXLSS.OR.CDNAM(JF) == CNXCSF) THEN
-!            Precipitations : 
-    LLLSM(JF)=.FALSE.
-  ELSEIF (CDNAM(JF) == CNCTCC.OR.CDNAM(JF) == CNXTCC.OR.&
-   &CDNAM(JF) == CNCDUTP.OR.&
-   &CDNAM(JF) == CNCCCC.OR.CDNAM(JF) == CNXCCC.OR.&
-   &CDNAM(JF) == CNCHCC.OR.CDNAM(JF) == CNXHCC.OR.&
-   &CDNAM(JF) == CNCMCC.OR.CDNAM(JF) == CNXMCC.OR.&
-   &CDNAM(JF) == CNCLCC.OR.CDNAM(JF) == CNXLCC) THEN
-!            Cloudiness : 
-    LLLSM(JF)=.FALSE.
-  ELSEIF (CDNAM(JF) == CNCTSP) THEN
-!            Tendency of surface pressure : 
-    LLLSM(JF)=.FALSE.
-  ELSEIF (CDNAM(JF) == CNCSSR.OR.CDNAM(JF) == CNXSSR.OR.&
-   &CDNAM(JF) == CNCSTR.OR.CDNAM(JF) == CNXSTR.OR.&
-   &CDNAM(JF) == CNCSMR.OR.&
-   &CDNAM(JF) == CNCTSR.OR.CDNAM(JF) == CNXTSR.OR.&
-   &CDNAM(JF) == CNCTTR.OR.CDNAM(JF) == CNXTTR.OR.&
-   &CDNAM(JF) == CNCSOC.OR.CDNAM(JF) == CNCTHC.OR.&
-   &CDNAM(JF) == CNCTSOC.OR.CDNAM(JF) == CNCTTHC.OR.&
-   &CDNAM(JF) == CNCSOP.OR.CDNAM(JF) == CNCTOP.OR.&
-   &CDNAM(JF) == CNCSOD.OR.CDNAM(JF) == CNCTHD) THEN
-!            Radiations : 
-    LLLSM(JF)=.FALSE.
-  ELSEIF (CDNAM(JF) == CNCSSH.OR.CDNAM(JF) == CNCSLH.OR.&
-   &CDNAM(JF) == CNCLHE.OR.CDNAM(JF) == CNCLHS) THEN
-!            Heats : 
-    LLLSM(JF)=.FALSE.
-  ELSEIF (CDNAM(JF) == CNXCAPE .OR. CDNAM(JF) == CNXMOCO .OR. &
-   &CDNAM(JF) == CNXCLPH .OR. CDNAM(JF) == CNXGUST .OR. &
-   &CDNAM(JF) == CNXUGST .OR. CDNAM(JF) == CNXVGST ) THEN
-!            Convection indexes and PBL diagnostics :
-    LLLSM(JF)=.FALSE. 
-  ELSEIF (CDNAM(JF) == CNCE  .OR.CDNAM(JF) == CNCS  .OR.&
-   &CDNAM(JF) == CNCQTO.OR.CDNAM(JF) == CNCTO3.OR.&
-   &CDNAM(JF) == CNCTME.OR.CDNAM(JF) == CNCICE.OR.&
-   &CDNAM(JF) == CNCLI) THEN
-!            Other atmospheric quantities : 
-    LLLSM(JF)=.FALSE.
-  ELSEIF (IVARSU > 0) THEN
-!   Compute here !
-  ENDIF
-ENDDO
-
 
 !*       2. INTERPOLATIONS
 !           --------------
@@ -263,13 +148,11 @@ DO JF=1,KFIELDS
   LLMASK(JF)=(.NOT.LLLSM(JF)) .OR. LDCLI(JF) .OR. LDNIL(JF)
 ENDDO
 IF (KW == 3) THEN
-  CALL FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
-   &KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,LLMONO,IBOX,KL0,PWLSM,&
-   &LLMASK,PBUF,PROW)
+  CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,IDER, &
+   & IDMP,LLMNMX,LLMONO,IBOX,KL0,PWLSM,LLMASK,PBUF,PROW)
 ELSEIF(KW == 1) THEN
-  CALL FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
-   &KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,IBOX,KL0,PWLSM,LLMASK,&
-   &PBUF,PROW)
+  CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,IDER, &
+   & IDMP,LLMNMX,IBOX,KL0,PWLSM,LLMASK,PBUF,PROW)
 ELSE
   CALL ABOR1('FPINTPHY : INTERNAL ERROR ON KW')
 ENDIF
@@ -284,13 +167,11 @@ DO JF=1,KFIELDS
   LLMASK(JF)=LLLSM(JF) .OR. LDCLI(JF) .OR. LDNIL(JF)
 ENDDO
 IF (KW == 3) THEN
-  CALL FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
-   &KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,LLMONO,IBOX,KL0,PWSTD,&
-   &LLMASK,PBUF,PROW)
+  CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,IDER, &
+   & IDMP,LLMNMX,LLMONO,IBOX,KL0,PWSTD,LLMASK,PBUF,PROW)
 ELSEIF(KW == 1) THEN
-  CALL FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
-   &KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,IBOX,KL0,PWSTD,LLMASK,&
-   &PBUF,PROW)
+  CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,IDER, &
+   & IDMP,LLMNMX,IBOX,KL0,PWSTD,LLMASK,PBUF,PROW)
 ELSE
   CALL ABOR1('FPINTPHY : INTERNAL ERROR ON KW')
 ENDIF
@@ -298,13 +179,6 @@ ENDIF
 DO JF=1,KFIELDS
   LDONE(JF)=LDONE(JF).OR.(.NOT.LLMASK(JF))
 ENDDO
-
-!*       2.3 CONTROLS
-
-!     Set to zero remaining fields for security (useful ?)
-IF (KFLDROW > KFIELDS) THEN
-  PROW(KGPST:KGPEND,KFIELDS+1:KFLDROW)=_ZERO_
-ENDIF
 
 !     ------------------------------------------------------------------
 

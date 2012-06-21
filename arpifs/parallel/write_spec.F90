@@ -17,7 +17,7 @@ SUBROUTINE WRITE_SPEC(cfile, spec)
 
 USE YOMLUN, ONLY: NULERR
 USE YOMMSC, ONLY: NINTLEN
-USE YOMCT0, ONLY: NPRTRW
+USE YOMCT0, ONLY: NPRTRW, LELAM
 USE YOMMP , ONLY: MYPROC, MYSETV, MYSETW
 USE MPL_MODULE
 USE GRIB_HEADER_DEF
@@ -43,6 +43,8 @@ INTERFACE
 END INTERFACE
 
 ! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+
+IF (LELAM) CALL ABOR1(' WRITE_SPEC: lelam case not implemented ')
 
 ALLOCATE(igrib(spec%nspec2g))
 CALL allocate_grib_header(grib_head)

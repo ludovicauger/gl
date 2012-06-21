@@ -1,9 +1,8 @@
-SUBROUTINE PPLTEMP(KPROMA,KST,KND,KFLEV,PRESF,PT,PXTEMP,PSURF,PTSURF,LDTOP,&
- &PXPRES)
+SUBROUTINE PPLTEMP(KPROMA,KST,KND,KFLEV,PGEO,PT,PXTEMP,LDTOP,PXGEO)
 
 #ifdef DOC
 
-!**** *PPLTEMP* Compute the pressure value for a given temperature in a vertical profile
+!**** *PPLTEMP* Compute the geopotential for a given temperature in a vertical profile
 
 !      PURPOSE.
 !      --------
@@ -19,19 +18,23 @@ SUBROUTINE PPLTEMP(KPROMA,KST,KND,KFLEV,PRESF,PT,PXTEMP,PSURF,PTSURF,LDTOP,&
 !           KST      : start of work.                         (INPUT)
 !           KND      : depth of work.                         (INPUT)
 !           KFLEV    : number of input model levels.          (INPUT)
-!           PRESF    : model full level pressures.            (INPUT)
+!           PGEO     : model full level geopotential          (INPUT)
 !           PT       : temperature at full levels             (INPUT)
 !           PXTEMP   : value of the given temperature         (INPUT)
-!           PSURF    : surface pressure                       (INPUT)
-!           PTSURF   : surface temperature                    (INPUT)
 !           LDTOP    : search from the top ; else from bottom (INPUT) 
-!           PXPRES   : pressure of the given temperature      (OUTPUT)
+!           PXGEO   : geopotential of the given temperature  (OUTPUT)
 
 !     METHOD.
 !     -------
 !        SEE DOCUMENTATION
-!        Vertical interpolation : linear in pressure.
-!        If no level is found, the outut value is the surface.
+!        Vertical interpolation : linear in geopotential. 
+!        Research is performed below the tropopause to avoid selecting
+!        a level inthe statosphere.
+!        If no level is found, the outut value is either :
+!         - the top of the atmosphere if the temperature profile is always 
+!           above PXTEMP,
+!         - an extrapolated value (following the standard gradient) if the 
+!           temperature profile is always below PXTEMP
 
 !      EXTERNALS.
 !      ----------
@@ -48,68 +51,64 @@ SUBROUTINE PPLTEMP(KPROMA,KST,KND,KFLEV,PRESF,PT,PXTEMP,PSURF,PTSURF,LDTOP,&
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 2000-12-04
+!    R. El Khatib : 03-04-17 Extrapolation below surface.
 !      -----------------------------------------------------------------
 #endif
 
-
 #include "tsmbkind.h"
+
+USE YOMSTA   , ONLY : RDTDZ1   ,RZTROP   ,STZ      ,NLEXTRAP
+USE YOMCST   , ONLY : RG
 
 IMPLICIT NONE
 
 INTEGER_M, INTENT(IN)  :: KST, KND, KPROMA, KFLEV 
-LOGICAL,   INTENT(IN)  :: LDTOP
 REAL_B,    INTENT(IN)  :: PXTEMP
 REAL_B,    INTENT(IN)  :: PT(KPROMA,KFLEV)
-REAL_B,    INTENT(IN)  :: PRESF(KPROMA,KFLEV)
-REAL_B,    INTENT(IN)  :: PSURF(KPROMA), PTSURF(KPROMA)
-REAL_B,    INTENT(OUT) :: PXPRES(KPROMA)
+REAL_B,    INTENT(IN)  :: PGEO(KPROMA,KFLEV)
+LOGICAL,   INTENT(IN)  :: LDTOP
+REAL_B,    INTENT(OUT) :: PXGEO(KPROMA)
 
 INTEGER_M :: ILEVT(KPROMA), ILEVB(KPROMA)
 
-INTEGER_M :: JROF, JLEV, ISTLEV, IENDLEV, IINCLEV
-
-REAL_B :: ZT(KPROMA,KFLEV+1)   ! overdimensionned array for T and Ts
-REAL_B :: ZPRES(KPROMA,KFLEV+1) ! overdimensionned array for P
+INTEGER_M :: JROF, JLEV, ISTLEV, IENDLEV, IINCLEV, ILEVTOP
 
 REAL_B :: ZDT, ZSECUR, ZDIFF, ZDP, ZINCT
 
-LOGICAL :: LLDONE(KPROMA)
+LOGICAL :: LLDONE(KPROMA), LLEXTRA(KPROMA)
 
 !     ------------------------------------------------------------------
 
-
-!*       1.    PREPARE FOR INTERPOLATIONS BETWEEN LAST LEVEL AND SURFACE
-!              ---------------------------------------------------------
-
-ZT   (KST:KND,1:KFLEV)=PT    (KST:KND,1:KFLEV)
-ZPRES(KST:KND,1:KFLEV)=PRESF (KST:KND,1:KFLEV)
-
-ZT   (KST:KND,KFLEV+1)=PTSURF(KST:KND)
-ZPRES(KST:KND,KFLEV+1)=PSURF (KST:KND)
-
-
-!*       2.    COMPUTE LEVELS SURROUNDING THE SEARCHED VALUE
+!*       1.    COMPUTE LEVELS SURROUNDING THE SEARCHED VALUE
 !              ---------------------------------------------
 
-ILEVT(KST:KND)=KFLEV+1
-ILEVB(KST:KND)=KFLEV+1
-LLDONE(KST:KND)=.FALSE.
+DO JLEV=2,KFLEV
+  IF (STZ(JLEV) < RZTROP) THEN
+    ILEVTOP=JLEV-1
+    EXIT
+  ENDIF
+ENDDO
 
 IF (LDTOP) THEN
-  ISTLEV=2
-  IENDLEV=KFLEV+1
+  ISTLEV=ILEVTOP+1
+  IENDLEV=KFLEV
   IINCLEV=1
 ELSE
-  ISTLEV=KFLEV+1
-  IENDLEV=2
+  ISTLEV=KFLEV
+  IENDLEV=ILEVTOP+1
   IINCLEV=-1
 ENDIF
+
+ILEVT(KST:KND)=1
+ILEVB(KST:KND)=1
+LLDONE(KST:KND)=.FALSE.
+LLEXTRA(KST:KND)=.FALSE.
 
 ZSECUR=EPSILON(_ONE_)*1000._JPRB
 DO JLEV=ISTLEV,IENDLEV,IINCLEV
   DO JROF=KST,KND
     IF (.NOT.LLDONE(JROF)) THEN
-      ZDIFF=(ZT(JROF,JLEV)-PXTEMP)*(PXTEMP-ZT(JROF,JLEV-1))
+      ZDIFF=(PT(JROF,JLEV)-PXTEMP)*(PXTEMP-PT(JROF,JLEV-1))
       IF (ZDIFF > -ZSECUR) THEN
         ILEVT(JROF)=JLEV-1
         ILEVB(JROF)=JLEV
@@ -119,20 +118,32 @@ DO JLEV=ISTLEV,IENDLEV,IINCLEV
   ENDDO
 ENDDO
 
+DO JROF=KST,KND
+  IF (LLDONE(JROF)) THEN
+    LLEXTRA(JROF) = .FALSE.
+  ELSE
+    LLEXTRA(JROF) = (MAXVAL(PT(JROF,ILEVTOP:KFLEV)) < PXTEMP)
+  ENDIF
+ENDDO
 
-!*       3.    INTERPOLATIONS
-!              --------------
+!*       2.    INTERPOLATIONS/EXTRAPOLATIONS
+!              -----------------------------
 
 DO JROF=KST,KND
-  ZDT=ZT(JROF,ILEVT(JROF))-ZT(JROF,ILEVB(JROF))
-  ZDP=ZPRES(JROF,ILEVT(JROF))-ZPRES(JROF,ILEVB(JROF))
-  ZINCT=PXTEMP-ZT(JROF,ILEVB(JROF))
-  IF (ABS(ZDT) < ZSECUR) THEN
-    ZINCT=_ZERO_
-    ZDT=_ONE_
+  IF (.NOT.LLEXTRA(JROF)) THEN
+    ZDT=PT(JROF,ILEVT(JROF))-PT(JROF,ILEVB(JROF))
+    ZDP=PGEO(JROF,ILEVT(JROF))-PGEO(JROF,ILEVB(JROF))
+    ZINCT=PXTEMP-PT(JROF,ILEVB(JROF))
+    IF (ABS(ZDT) < ZSECUR) THEN
+      ZINCT=_ZERO_
+      ZDT=_ONE_
+    ENDIF
+    PXGEO(JROF)=PGEO(JROF,ILEVB(JROF))+ZINCT*ZDP/ZDT
+  ELSE
+    PXGEO(JROF)=PGEO(JROF,NLEXTRAP)+(PXTEMP-PT(JROF,NLEXTRAP))*RG/RDTDZ1
   ENDIF
-  PXPRES(JROF)=ZPRES(JROF,ILEVB(JROF))+ZINCT*ZDP/ZDT
 ENDDO
+
 !     -----------------------------------------------------------------
 
 RETURN

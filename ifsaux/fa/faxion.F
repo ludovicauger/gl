@@ -45,6 +45,10 @@ C     uniquement inferieurs a MIN(MTRONC(),(NXLOPA()-1)/3): on
 C     s'affranchit de l'influence des grands nb d'onde sur des
 C     grilles lineaires pour le choix du Dolby.
 C
+C  Mars 2003, R. El Khatib CNRM/GMAP:
+C
+C    -Optimisation : ISAMAX remplace par MAXLOC
+C
 #include "precision.h"
 C
 #include "facomp.h"
@@ -54,6 +58,7 @@ C
       INTEGER KTRONC, KXLOPA
 C
       INTEGER KNOZPA (JPXIND)
+      INTEGER ILOC(1)
 C
       REAL (KIND=JPDBLR) PMIN, PMAX, PEPSIL, PECART
       REAL (KIND=JPDBLR) PCHAME (KLCHAM), PCHAMS (KLCHAM)
@@ -68,9 +73,6 @@ C
       REAL (KIND=JPDBLR) ZYPR, ZYP0, ZCRITR, ZCRIT0, ZCOEFF, ZEPSIL
 C
       LOGICAL LLPREA
-C
-      INTEGER ISAMAX
-      EXTERNAL ISAMAX
 C
       SAVE LLPREA, ISCALX, ZEPSIL
 C
@@ -302,7 +304,8 @@ C
 C
  1070   CONTINUE
       ELSE
-        KECART=KDIMNC+ISAMAX (ILCHADO-KDIMNC,PCHAMS(KDIMNC+1),1)
+        ILOC=MAXLOC(PCHAMS(KDIMNC+1:ILCHADO))
+        KECART=KDIMNC+ILOC(1)
         PECART=ABS (PCHAMS(KECART))
       ENDIF
 C

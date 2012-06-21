@@ -90,9 +90,9 @@ implicit none
     write(NULOUT,*) ' **** Traitement du pool :',ipool,' ****'
     j=int(sum(ITNBOPO(0:ipool-1)))
     INBWAG=int(sum(ZDATALOC(j+1:j+ITNBOPO(ipool),1)))
-    allocate ( ZDATAWAG(INBWAG,4) )
+    allocate ( ZDATAWAG(INBWAG,5) )
     write(NULOUT,*) 'zdatawag ',shape(ZDATAWAG)
-    ZDATAWAG(:,4) = RABSO
+    ZDATAWAG(:,:) = RABSO
     call batodb_ecrloco(ipool,ITNBDATA)
     call batodb_ecrbody(ipool,ITNBDATA)  
     call batodb_ecrerrstat(ipool)

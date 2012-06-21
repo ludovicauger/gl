@@ -58,6 +58,7 @@
 !      12/02/2002 modif mise a zero de ksec1(19) pour le passer a pochec 
 !                                 programme pour echeance min et max des temperatures
 !      25/12/2002 ajout champs niveaux modeles et changement table 128 pour des flux
+!      10/03/2003 07/04/03 ajout des champs iso zero -10 et iso T'W
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -218,8 +219,29 @@
 !				Pression Sol
               KSEC1(6)=1
               KFCC=16
+	  ELSEIF(CDSUFF.EQ.'ISOT0.MALTIT') THEN
+!                   Altitude en m Isotherme a zero celcius
+                KSEC1(1)=128
+		KSEC1(6)=8
+                KSEC1(7)=115
+                KSEC1(8)=27315
+		KFCC=16
+          ELSEIF(CDSUFF.EQ.'ISOTM10.MALT') THEN
+!                   Altitude en m Isotherme a -10 celcius
+                KSEC1(1)=128
+                KSEC1(6)=8
+                KSEC1(7)=115
+                KSEC1(8)=26315
+                KFCC=16
+          ELSEIF(CDSUFF.EQ.'ISOTPW0.MALT') THEN
+!                   Altitude en m T'W a zero celcius
+                KSEC1(1)=128
+                KSEC1(6)=8
+                KSEC1(7)=20
+                KSEC1(8)=27315
+                KFCC=16
           ELSEIF(CDSUFF.EQ.'TOT.WAT.VAPO') THEN
-!    contenu int≈gr≈ en vapeur d'eau  instantan≈  kg/m**2 Vapeur  
+!    contenu integre en vapeur d'eau  instantane  kg/m**2 Vapeur  
               KSEC1(6)=167
               KFCC=12
 	  ELSEIF(CDSUFF.EQ.'PREC.EAU.CON')THEN
@@ -788,6 +810,10 @@
 !      			temperature
           KSEC1(6)=11
           KFCC=12
+          ELSEIF(CDSUFF.EQ.'PRESSURE') THEN
+!			pressure
+          KSEC1(6)=1
+          KFCC=16
 	  ELSEIF(CDSUFF.EQ.'HUMI_RELAT') THEN
 !      			humidite relative
           KSEC1(6)=52
@@ -846,6 +872,10 @@
 !      			temperature
           KSEC1(6)=11
           KFCC=12
+          ELSEIF(CDSUFF.EQ.'PRESSURE') THEN
+!			pressure
+          KSEC1(6)=1
+          KFCC=16
 	  ELSEIF(CDSUFF.EQ.'HUMI_RELAT') THEN
 !      			humidite relative
           KSEC1(6)=52

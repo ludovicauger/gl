@@ -1,23 +1,19 @@
-SUBROUTINE HPOS(CDCONF,KNUMB,KSTGLO,PRCORI,&
- &PGM,POROG,KFLDFPB,KGT0FPB,KFLDAUX,KFLDXFU,KFLDCFU,KFLDPHY,PGT0,&
- &PARFP1,PFPBUF1)
+SUBROUTINE HPOS(CDCONF,KNUMB,KSTGLO,PRCORI,PGM,POROG,KGT0FPB,KFLDAUX, &
+ & PGT0,PARFP1,PFPBUF1)
 
 
 #include "tsmbkind.h"
 
-USE PARFPOS  , ONLY : JPOSFSU
+USE PARFPOS  , ONLY : JPOSFSU  ,JPOSVX2
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGSAL   ,&
-            &NDGENG   ,NFLEVG   ,NPROMA
-USE YOMFPDIM , ONLY : NFPAUXB
-USE YOMGEM   , ONLY : NLOENG   ,VAH      ,VBH
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMFPDIM , ONLY : NFPBFIN  ,NFPBFOUT
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMDPHY  , ONLY : NGP      ,NCSS     ,NVXTR2
 USE YOMGPPB  , ONLY : GPPBUF
-USE PTRGP0   , ONLY : MSOILB0  ,MTSLNU0  ,MQLINU0  ,MFSNNU0  ,&
-            &MCANRI0  ,&
-            &MTRENU0  ,MWRENU0  ,MWAVES0  ,&
-            &MTILINU0 ,MASNU0   ,MRSNU0   ,MTSNU0
+USE PTRGP0   , ONLY : MSOILB0  ,MTSLNU0  ,MQLINU0  ,MFSNNU0  ,MCANRI0  , &
+          & MTRENU0  ,MWRENU0  ,MWAVES0  ,MTILINU0 ,MASNU0   ,MRSNU0   , &
+          & MTSNU0
 USE PTRGPD   , ONLY : MVFZ0F   ,MVFALBF  ,MVFEMISF ,MVFGETRL ,&
             &MVFITM   ,MVFVEG   ,MVFVRLAN ,MVFVRLDI ,MVFSIG   ,&
             &MVFLZ0H  ,MVPTPC   ,MVDLSP   ,MVDCP    ,&
@@ -40,7 +36,7 @@ USE PTRGPD   , ONLY : MVFZ0F   ,MVFALBF  ,MVFEMISF ,MVFGETRL ,&
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LHMTO    ,LOZONE   ,LSOLV, LFGEL
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMCFU   , ONLY : NFDCFU   ,LTSTRD   ,LTSTRC   ,LTSTRT   ,&
-            &LTFPLC   ,LTFPLS   ,LTFR
+           & LTFPLC   ,LTFPLS   ,LTFR
 USE YOMGFUB  , ONLY : GFUBUF
 USE PTRGFU   , ONLY : MSTRDU   ,MSTRDV   ,MSTRCU   ,MSTRCV   ,&
             &MFDICQ   ,MFDICS   ,MSTRTU   ,MSTRTV   ,MFDITQ   ,&
@@ -63,65 +59,54 @@ USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,&
             &MXCAPE   ,MXMOCON  ,MXCLPH   ,MXUGST   ,MXVGST   ,&
             &MXHUX    ,MXHUN    ,&
             &MXTX     ,MXNBCON  ,MXNBHAU  ,MXNBMOY  ,MXNBBAS
-USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNLSM    ,&
-            &CNGFIS   ,CNST     ,CNDST    ,CNRDST   ,CNSSW    ,&
-            &CNDSW    ,CNCSSW   ,CNCDSW   ,CNSD     ,CNSR     ,&
-            &CNAL     ,CNEMIS   ,CNSDOG   ,CNVEG    ,CNACOT   ,&
-            &CNDPAT   ,CNSTL1   ,CNSTL2   ,CNSTL3   ,CNSTL4   ,&
-            &CNSWL1   ,CNSWL2   ,CNSWL3   ,CNSWL4   ,CNISOR   ,&
-            &CNANOR   ,CNSLOR   ,CNLSRH   ,CNSRC    ,&
-            &CNSKT    ,CNLSP    ,CNCP     ,CNSF     ,CNBLD    ,&
-            &CNSSHF   ,CNSLHF   ,CNMSLD   ,CNTCC    ,CN10U    ,&
-            &CN10V    ,CN2T     ,CN2D     ,CNSSR    ,CNSTR    ,&
-            &CNTSR    ,CNTTR    ,CNEWSS   ,CNNSSS   ,CNE      ,&
-            &CNCCC    ,CNLCC    ,CNMCC    ,CNHCC    ,CNLGWS   ,&
-            &CNMGWS   ,CNGWD    ,CNMX2T   ,CNMN2T   ,CNRO     ,&
-            &CNALB    ,CNIEWSS  ,CNINSSS  ,CNISSHF  ,CNIE     ,&
-            &CNCSF    ,CNLSF    ,CNZ0F    ,CNLZ0H   ,CNTCW    ,&
-            &CNPSRHU  ,CNPADOU  ,CNPADOV  ,CNPCAAG  ,CNPCAPG  ,&
-            &CNPFSU   ,TFP_FIS  ,&
-            &CNSSRD   ,CNSTRD   ,CNTCO3   ,CNCHAR   ,&
-            &CNCLSP   ,CNCCP    ,CNCDUTP  ,&
-            &CNCLSS   ,CNCCSF   ,CNCUSS   ,CNCVSS   ,CNCSSH   ,&
-            &CNCSLH   ,CNCTSP   ,CNCTCC   ,CNCBLD   ,CNCSSR   ,&
-            &CNCSTR   ,CNCTSR   ,CNCTTR   ,CNCCCC   ,CNCHCC   ,&
-            &CNCMCC   ,CNCLCC   ,CNCUGW   ,CNCVGW   ,CNCE     ,&
-            &CNCS     ,CNCLHE   ,CNCLHS   ,CNCWS    ,&
-            &CNCSNS   ,CNCQTO   ,CNCTO3   ,CNCTME   ,CNCICE   ,&
-            &CNCLI    ,CNCCVU   ,CNCCVV   ,CNCCVQ   ,CNCCVS   ,&
-            &CNCTUQ   ,CNCTUS   ,CNCSOC   ,CNCTHC   ,CNCSOP   ,&
-            &CNCTOP   ,CNCSOD   ,CNCTHD   ,CNCFON   ,CNCCHS   ,&
-            &CNCEAS   ,CNCSRU   ,CNCDRU   ,CNCIRU   ,CNCETP   ,&
-            &CNCTSOC  ,CNCTTHC  ,&
-            &CNCTP    ,CNXTCC   ,CNX10U   ,CNX10V   ,CNX2T    ,&
-            &CNX2SH   ,CNX2RH   ,CNXCCC   ,CNXHCC   ,CNXMCC   ,&
-            &CNXLCC   ,CNXX2T   ,CNXN2T   ,CNXCVU   ,&
-            &CNXCVV   ,CNXCVQ   ,CNXCVS   ,CNXTUU   ,CNXTUV   ,&
-            &CNXTUQ   ,CNXTUS   ,CNXGDU   ,CNXGDV   ,CNXLSP   ,&
-            &CNXCP    ,CNXLSS   ,CNXCSF   ,CNXSSR   ,CNXSTR   ,&
-            &CNX10FF  ,CNXCAPE  ,CNXMOCO  ,CNXCLPH  ,CNXGUST  ,&
-            &CNXUGST  ,CNXVGST  ,CNXX2HU  ,CNXN2HU  ,&
-            &CNXTSR   ,CNXTTR   ,&
-            &CNBAAL   ,CNBSR    ,CNSNDE   ,CNALS    ,CNALV    ,&
-            &CNALSN   ,CNIC     ,CNZ0H    ,CNHV     ,CNLAI    ,&
-            &CND2     ,CNSAB    ,CNARG    ,CNRSMIN  ,CNIVEG   ,&
-            &CNFSSW   ,CNFDSW   ,TFP_DYNDS,TFP_SP   ,&
-            &TFP_UJET ,TFP_VJET ,TFP_U    ,TFP_V    ,TFP_STD  ,&
-            &TFP_SHD  ,TFP_VOR  ,TFP_DIV  ,TFP_ABS  ,CNCSMR   ,&
-            &CNTCWV   ,TFP_LNSP ,CNTSN    ,CNASN    ,CNRSN    ,&
-            &CNCI     ,CNSST    ,CNISTL1  ,CNISTL2  ,CNISTL3  ,&
-            &CNISTL4  ,CNCVL    ,CNCVH    ,CNTVL    ,CNTVH    ,&
-            &CNBLH    ,CNSUND   ,CNTSRC   ,CNTTRC   ,CNSSRC   ,&
-            &CNSTRC   ,CNES     ,CNSMLT   ,CN10FG   ,CNLSPF
-USE YOMFPC   , ONLY : NFPCLI   ,LFPLOSP,&
-            &WSXI     ,WDXI     ,RFPCORR  ,RFPCSAB  ,RFPCD2
-USE PTRFP4   , ONLY : NFLDFPP
+USE YOMAFN   , ONLY : TFP_DYNDS,TFP_SP   ,TFP_ABS  ,GFP_PHYDS,GFP_LSM  , &
+          & GFP_GFIS ,GFP_ST   ,GFP_DST  ,GFP_RDST ,GFP_SSW  ,GFP_ISTL3, &
+          & GFP_DSW  ,GFP_CSSW ,GFP_CDSW ,GFP_SD   ,GFP_SR   ,GFP_ISTL2, &
+          & GFP_AL   ,GFP_EMIS ,GFP_SDOG ,GFP_VEG  ,GFP_ACOT ,GFP_ISTL1, &
+          & GFP_DPAT ,GFP_STL1 ,GFP_STL2 ,GFP_STL3 ,GFP_STL4 ,GFP_SST  , &
+          & GFP_SWL1 ,GFP_SWL2 ,GFP_SWL3 ,GFP_SWL4 ,GFP_ISOR ,GFP_CI   , &
+          & GFP_ANOR ,GFP_SLOR ,GFP_LSRH ,GFP_SRC  ,GFP_TTRC ,GFP_ISTL4, &
+          & GFP_SKT  ,GFP_LSP  ,GFP_CP   ,GFP_SF   ,GFP_BLD  ,GFP_RSN  , &
+          & GFP_SSHF ,GFP_SLHF ,GFP_MSLD ,GFP_TCC  ,GFP_10U  ,GFP_ASN  , &
+          & GFP_10V  ,GFP_2T   ,GFP_2D   ,GFP_SSR  ,GFP_STR  ,GFP_TSN  , &
+          & GFP_TSR  ,GFP_TTR  ,GFP_EWSS ,GFP_NSSS ,GFP_E    ,GFP_TCWV , &
+          & GFP_CCC  ,GFP_LCC  ,GFP_MCC  ,GFP_HCC  ,GFP_LGWS ,GFP_CVL  , &
+          & GFP_MGWS ,GFP_GWD  ,GFP_MX2T ,GFP_MN2T ,GFP_RO   ,GFP_SSRC , &
+          & GFP_ALB  ,GFP_IEWSS,GFP_INSSS,GFP_ISSHF,GFP_IE   ,GFP_CSMR , &
+          & GFP_CSF  ,GFP_LSF  ,GFP_Z0F  ,GFP_LZ0H ,GFP_TCW  ,GFP_FDSW , &
+          & GFP_PSRHU,GFP_PADOU,GFP_PADOV,GFP_PCAAG,GFP_PCAPG,GFP_FSSW , &
+          & GFP_FSU  ,GFP_SSRD ,GFP_STRD ,GFP_TCO3 ,GFP_CHAR ,GFP_IVEG , &
+          & GFP_CLSP ,GFP_CCP  ,GFP_CDUTP,GFP_SMLT ,GFP_TSRC ,GFP_RSMIN, &
+          & GFP_CLSS ,GFP_CCSF ,GFP_CUSS ,GFP_CVSS ,GFP_CSSH ,GFP_ARG  , &
+          & GFP_CSLH ,GFP_CTSP ,GFP_CTCC ,GFP_CBLD ,GFP_CSSR ,GFP_SAB  , &
+          & GFP_CSTR ,GFP_CTSR ,GFP_CTTR ,GFP_CCCC ,GFP_CHCC ,GFP_D2   , &
+          & GFP_CMCC ,GFP_CLCC ,GFP_CUGW ,GFP_CVGW ,GFP_CE   ,GFP_LAI  , &
+          & GFP_CS   ,GFP_CLHE ,GFP_CLHS ,GFP_CWS  ,GFP_SUND ,GFP_HV   , &
+          & GFP_CSNS ,GFP_CQTO ,GFP_CTO3 ,GFP_CTME ,GFP_CICE ,GFP_Z0H  , &
+          & GFP_CLI  ,GFP_CCVU ,GFP_CCVV ,GFP_CCVQ ,GFP_CCVS ,GFP_IC   , &
+          & GFP_CTUQ ,GFP_CTUS ,GFP_CSOC ,GFP_CTHC ,GFP_CSOP ,GFP_ALSN , &
+          & GFP_CTOP ,GFP_CSOD ,GFP_CTHD ,GFP_CFON ,GFP_CCHS ,GFP_ALV  , &
+          & GFP_CEAS ,GFP_CSRU ,GFP_CDRU ,GFP_CIRU ,GFP_CETP ,GFP_ALS  , &
+          & GFP_CTSOC,GFP_CTTHC,GFP_LSPF ,GFP_ES   ,GFP_BLH  ,GFP_SNDE , &
+          & GFP_CTP  ,GFP_XTCC ,GFP_X10U ,GFP_X10V ,GFP_X2T  ,GFP_BSR  , &
+          & GFP_X2SH ,GFP_X2RH ,GFP_XCCC ,GFP_XHCC ,GFP_XMCC ,GFP_BAAL , &
+          & GFP_XLCC ,GFP_XX2T ,GFP_XN2T ,GFP_XCVU ,GFP_TVH  ,GFP_CVH  , &
+          & GFP_XCVV ,GFP_XCVQ ,GFP_XCVS ,GFP_XTUU ,GFP_XTUV ,GFP_STRC , &
+          & GFP_XTUQ ,GFP_XTUS ,GFP_XGDU ,GFP_XGDV ,GFP_XLSP ,GFP_10FG , &
+          & GFP_XCP  ,GFP_XLSS ,GFP_XCSF ,GFP_XSSR ,GFP_XSTR ,GFP_XTTR , &
+          & GFP_X10FF,GFP_XCAPE,GFP_XMOCO,GFP_XCLPH,GFP_XGUST,GFP_XTSR , &
+          & GFP_XUGST,GFP_XVGST,GFP_XX2HU,GFP_XN2HU,GFP_TVL  ,GFP_IDZ0 , &
+          & GFP_ITZ0 ,GFP_INCTX,GFP_INCTN,GFP_INCHX,GFP_INCHN,GFP_VX2  , &
+          & GFP_SFIS
+USE YOMFPC   , ONLY : NFPCLI   ,LFPLOSP  ,WSXI     ,WDXI     ,RFPCORR  , &
+          & RFPCSAB  ,RFPCD2
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN 
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMFPG   , ONLY : LFPOSHOR
 USE YOMPHY1  , ONLY : GCONV    ,RD1
-USE PTRFPB2  , ONLY : NFPVT0, CFPVT0
+USE PTRFPB2  , ONLY : MFPVT0
+USE PTRFP4   , ONLY : YRQGFP
 
 
 #ifdef DOC
@@ -147,12 +132,8 @@ USE PTRFPB2  , ONLY : NFPVT0, CFPVT0
 !          PRCORI : Coriolis parameter
 !          PGM    : mapping factor
 !          POROG  : orography.
-!          KFLDFPB: number of fields in the output post-processing buffer
 !          KGT0FPB: number of input fitted fields
 !          KFLDAUX: number of input unfitted fields
-!          KFLDXFU: number of instantaneous fields to extract
-!          KFLDCFU: number of cumulated fields to extract
-!          KFLDPHY: number of physical fields to extract
 !          PGT0   : input fitted fields array (for dynamics only)
 
 !         OUTPUT:
@@ -170,7 +151,6 @@ USE PTRFPB2  , ONLY : NFPVT0, CFPVT0
 
 !     EXTERNALS.
 !     ----------
-!     MGETBUF,EXTMERB,EXTPOLB,INIPEX if SM
 !     SC2RDG,CVLANISO,ACSOLW
 
 !     REFERENCE.
@@ -219,6 +199,7 @@ USE PTRFPB2  , ONLY : NFPVT0, CFPVT0
 !    R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    D.Dent       : 02-05-15 Improve handling of 2D extra fields
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
 
@@ -229,17 +210,16 @@ IMPLICIT NONE
 !     DUMMY:
 CHARACTER*1,INTENT(IN) :: CDCONF
 INTEGER_M,INTENT(IN) :: KNUMB,KSTGLO
-INTEGER_M,INTENT(IN) :: KFLDFPB,KGT0FPB
-INTEGER_M,INTENT(IN) :: KFLDAUX,KFLDXFU,KFLDCFU,KFLDPHY
+INTEGER_M,INTENT(IN) :: KGT0FPB
+INTEGER_M,INTENT(IN) :: KFLDAUX
 REAL_B,INTENT(IN) :: PRCORI(KNUMB), PGM(KNUMB), POROG(KNUMB)
 REAL_B,INTENT(IN) :: PGT0(NPROMA,KGT0FPB)
-REAL_B,INTENT(OUT) :: PARFP1(KFLDFPB)
-REAL_B,INTENT(OUT) :: PFPBUF1(NPROMA,KFLDFPB)
+REAL_B,INTENT(OUT) :: PARFP1(NFPBFIN)
+REAL_B,INTENT(OUT) :: PFPBUF1(NPROMA,NFPBFIN)
 
 !     LOCAL:
 CHARACTER*7 CLLOCK
-CHARACTER*14 :: CLEXTRA='SURFEXTRAFIELD'
-REAL_B :: ZAUX(NPROMA,NFPAUXB)
+REAL_B :: ZAUX(NPROMA,KFLDAUX)
 REAL_B :: ZGPP(NPROMA,NGP)
 REAL_B :: ZGFU(NPROMA,NFDCFU)
 REAL_B :: ZXFU(NPROMA,NFDXFU)
@@ -248,13 +228,12 @@ REAL_B :: ZWFC(NPROMA),ZWPMX(NPROMA),ZWSAT(NPROMA),ZWSMX(NPROMA),ZWWILT(NPROMA)
 REAL_B :: ZDUMM(NPROMA)
 REAL_B :: ZGM2(NPROMA)
 REAL_B :: ZRCORI(NPROMA), ZGM(NPROMA), ZOROG(NPROMA)
-CHARACTER  CL2FIELD*16
 
 !     LOCAL INTEGER SCALARS
 
 INTEGER_M :: INC, I0, IORDER, IG0, IGX, IFLD, IPCT, IST, IEND, IJ
-INTEGER_M :: INFLEV, IVARSU, IEXTR2, IFLDPHY, IFLDXFU
-INTEGER_M :: J, JVAR, JFLD, JROF, JL
+INTEGER_M :: INFLEV, IVARSU, IEXTR2
+INTEGER_M :: J, JVAR, JFLD, JROF, JL, IC, JI, IANO
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCONV, LLHMT, LLU, LLV
@@ -300,7 +279,9 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
     CALL SC2RDG(GAUXBUF,IPCT,KSTGLO,IST,IEND,ZAUX)
   ENDIF
 
-  ZGM2(IST:IEND)=ZGM(IST:IEND)**2
+  DO JI=IST,IEND
+    ZGM2(JI)=ZGM(JI)**2
+  ENDDO
 
   IG0=1
   IGX=KGT0FPB+1
@@ -310,56 +291,76 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
     DO  JL=1, QFPTYPE%ILEV(IJ)
       INC=INC+QFPTYPE%ISPD(JL,IJ)
     ENDDO
-    IORDER=TFP_DYNDS(IJ)%IORDR
-    IF (QFPTYPE%IFIT(IJ) == 1) THEN
+    IF (QFPTYPE%ISF(IJ) >= 1) THEN
 !     Spectrally fitted data
       I0=QFPTYPE%IGT1(IJ,0)
       IFLD=IG0
-      PFPBUF1(IST:IEND,IFLD:IFLD+INC-1)=PGT0(IST:IEND,I0:I0+INC-1)
+      DO JI=IST,IEND
+        PFPBUF1(JI,IFLD:IFLD+INC-1)=PGT0(JI,I0:I0+INC-1)
+      ENDDO
       IG0=IG0+INC
     ELSE
 !     Non-spectrally fitted data
       I0=QFPTYPE%IGPX(IJ)
       IFLD=IGX
-      PFPBUF1(IST:IEND,IFLD:IFLD+INC-1)=ZAUX(IST:IEND,I0:I0+INC-1)
+      DO JI=IST,IEND
+        PFPBUF1(JI,IFLD:IFLD+INC-1)=ZAUX(JI,I0:I0+INC-1)
+      ENDDO
       IGX=IGX+INC
     ENDIF
 !   Tensors aspects : 
-    IF ((IORDER == 1 .OR. IORDER < 0) .AND. LFPOSHOR) THEN
-!     Vectors => multiply by map factor if actual horizontal interpolations
-      DO JFLD=IFLD,IFLD+INC-1
-        PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)*ZGM(IST:IEND)
-      ENDDO
-      PARFP1(IFLD:IFLD+INC-1)=-_ONE_        
-    ELSEIF ((IORDER == 1 .OR. IORDER < 0) .AND. .NOT.LFPOSHOR) THEN
-!     Vectors but no actual horizontal interpolations
+    IORDER=ABS(TFP_DYNDS(IJ)%IORDR)
+    IF (IORDER == 1) THEN
       PARFP1(IFLD:IFLD+INC-1)=-_ONE_
-    ELSEIF (IORDER == 2 .AND. LFPOSHOR) THEN
-!     2nd order derivatives => multiply by square map factor if actual horizontal interpolations
-      DO JFLD=IFLD,IFLD+INC-1
-        PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)*ZGM2(IST:IEND)
-      ENDDO
-      PARFP1(IFLD:IFLD+INC-1)=+_ONE_
     ELSE
-!     Scalar fields
       PARFP1(IFLD:IFLD+INC-1)=+_ONE_
+    ENDIF
+    IF (LFPOSHOR .AND. IORDER > 0) THEN
+      SELECT CASE (IORDER)
+        CASE (1) 
+!         Vectors => multiply by map factor if actual horizontal interpolations
+          DO JFLD=IFLD,IFLD+INC-1
+            DO JI=IST,IEND
+              PFPBUF1(JI,JFLD)=PFPBUF1(JI,JFLD)*ZGM(JI)
+            ENDDO
+          ENDDO
+        CASE (2)
+!         2nd order derivatives => multiply by square map factor 
+!         if actual horizontal interpolations
+          DO JFLD=IFLD,IFLD+INC-1
+            DO JI=IST,IEND
+              PFPBUF1(JI,JFLD)=PFPBUF1(JI,JFLD)*ZGM2(JI)
+            ENDDO
+          ENDDO
+        CASE (3:)
+          DO JFLD=IFLD,IFLD+INC-1
+            DO JI=IST,IEND
+              PFPBUF1(JI,JFLD)=PFPBUF1(JI,JFLD)*ZGM(JI)**IORDER
+            ENDDO
+          ENDDO
+      END SELECT
     ENDIF 
 !   Particular cases :
     IF (IJ==TFP_ABS%ICOD .AND. LFPOSHOR) THEN
 !     Absolute vorticity => add Coriolis parameter
       DO JFLD=IFLD,IFLD+INC-1
-        PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)+ZRCORI(IST:IEND)
+        DO JI=IST,IEND
+          PFPBUF1(JI,JFLD)=PFPBUF1(JI,JFLD)+ZRCORI(JI)
+        ENDDO
       ENDDO
     ELSEIF (IJ==TFP_ABS%ICOD .AND. .NOT.LFPOSHOR) THEN
 !     (Reduced) Absolute vorticity => add (Reduced) Coriolis parameter
       DO JFLD=IFLD,IFLD+INC-1
-        PFPBUF1(IST:IEND,JFLD)=PFPBUF1(IST:IEND,JFLD)&
-         &+ZRCORI(IST:IEND)/ZGM2(IST:IEND)
+        DO JI=IST,IEND
+          PFPBUF1(JI,JFLD)=PFPBUF1(JI,JFLD)+ZRCORI(JI)/ZGM2(JI)
+        ENDDO
       ENDDO
     ELSEIF (IJ==TFP_SP%ICOD .AND. LFPOSHOR .AND.(.NOT.LFPLOSP) ) THEN
 !     Ps => Ln(Ps)
       DO JFLD=IFLD,IFLD+INC-1
-        PFPBUF1(IST:IEND,JFLD)=LOG(PFPBUF1(IST:IEND,JFLD))
+        DO JI=IST,IEND
+          PFPBUF1(JI,JFLD)=LOG(PFPBUF1(JI,JFLD))
+        ENDDO
       ENDDO
     ENDIF
   ENDDO
@@ -380,7 +381,9 @@ IF (NGP > 0) THEN
   CALL SC2RDG(GPPBUF,IPCT,KSTGLO,IST,IEND,ZGPP)
 
   IF (NFPCLI >= 2) THEN
-    ZDIF(IST:IEND)=ABS(ZOROG(IST:IEND)-ZGPP (IST:IEND,MVXORO))
+    DO JI=IST,IEND
+      ZDIF(JI)=ABS(ZOROG(JI)-ZGPP (JI,MVXORO))
+    ENDDO
     ZDIFMAX=MAXVAL(ZDIF(IST:IEND))
     IF (ZDIFMAX > RFPCORR) THEN
       WRITE (NULOUT,FMT='(&
@@ -396,7 +399,9 @@ IF (NGP > 0) THEN
     ENDIF
   ENDIF
   IF (NFPCLI >= 3 .AND. LMPHYS) THEN
-    ZDIF(IST:IEND)=ABS(ZGPP(IST:IEND,MVVSAB)-ZGPP(IST:IEND,MVXSAB))
+    DO JI=IST,IEND
+      ZDIF(JI)=ABS(ZGPP(JI,MVVSAB)-ZGPP(JI,MVXSAB))
+    ENDDO
     ZDIFMAX=MAXVAL(ZDIF(IST:IEND))
     IF (ZDIFMAX > RFPCSAB) THEN
       WRITE (NULOUT,FMT='(&
@@ -409,7 +414,9 @@ IF (NGP > 0) THEN
        &''OR INCREASE RFPCSAB IN NAMELIST NAMFPC '')')
       CALL ABOR1(' HPOS: SOURCE AND MODEL SAND MISMATCH ')
     ENDIF
-    ZDIF(IST:IEND)=ABS(ZGPP(IST:IEND,MVVD2)-ZGPP (IST:IEND,MVXD2))
+    DO JI=IST,IEND
+      ZDIF(JI)=ABS(ZGPP(JI,MVVD2)-ZGPP (JI,MVXD2))
+    ENDDO
     ZDIFMAX=MAXVAL(ZDIF(IST:IEND))
     IF (ZDIFMAX > RFPCD2) THEN
       WRITE (NULOUT,FMT='(&
@@ -426,490 +433,499 @@ IF (NGP > 0) THEN
 
 ENDIF
 
+IF (CDCONF == 'P'.AND. NFDCFU > 0) THEN
+  CALL SC2RDG(GFUBUF,IPCT,KSTGLO,IST,IEND,ZGFU)
+ENDIF
+
 
 IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
 
-!*       5.2 Initialize parity array and fill buffer.
-
-  IF (CDCONF == 'P') THEN
-    IFLDPHY=KFLDPHY
-  ELSE
-    IFLDPHY=NFPVT0
+  IF (NFDXFU > 0) THEN
+    CALL SC2RDG(XFUBUF,IPCT,KSTGLO,IST,IEND,ZXFU)
   ENDIF
 
-  ZDUMM(:)=_ONE_
+!*       5.2 Initialize parity array and fill buffer.
 
-  IFLD=0
+  ZDUMM(:)=_ONE_
   IEXTR2=0
 
-  DO JFLD=1,IFLDPHY
+  DO JFLD=1,NFPBFOUT
 
+    IFLD=JFLD
     IF (CDCONF == 'P') THEN
-      IFLD=IFLD+1
-      CL2FIELD=CNAMPDS(NFLDFPP(IFLD))
+      IC=YRQGFP%ICOD(IFLD)
     ELSE
-      IFLD=JFLD
-      CL2FIELD=CFPVT0(JFLD)
+      IC=MFPVT0(JFLD)
+    ENDIF
+
+    IF (LFPOSHOR) THEN
+      IANO=GFP_PHYDS(IC)%IANO
+    ELSE
+!     No interpolation => only buffers transfers
+      IANO=0
     ENDIF
 
     IVARSU=0
     DO JVAR=1,JPOSFSU
-      IF (CL2FIELD == CNPFSU(JVAR)) THEN
+      IF (IC == GFP_FSU(JVAR)%ICOD) THEN
         IVARSU=JVAR
         EXIT
       ENDIF
     ENDDO
-    IF (CL2FIELD(1:14) == CLEXTRA) THEN
-      IEXTR2=IEXTR2+1
-    ENDIF
 
-    IF     (CL2FIELD == CNLSM) THEN
-!           Land-sea mask
+    DO JVAR=1,JPOSVX2
+      IF (IC == GFP_VX2(JVAR)%ICOD) THEN
+        IEXTR2=IEXTR2+1
+      ENDIF
+    ENDDO 
+
+    IF     (IC == GFP_LSM%ICOD) THEN
+!     Land-sea mask
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFITM)
-    ELSEIF (CL2FIELD == CNRDST) THEN
-!           Interpolated surface temperature
+    ELSEIF (IC == GFP_RDST%ICOD) THEN
+!     Interpolated surface temperature
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MTRENU0)
-    ELSEIF (CL2FIELD == CNST ) THEN
-!           Surface temperature
-      IF (NFPCLI <= 1) THEN
-!             Interpolation of Ts
+    ELSEIF (IC == GFP_ST%ICOD) THEN
+!     Surface temperature
+      IF (IANO == 0 .OR. NFPCLI <= 1) THEN
+!       Interpolation of Ts
         PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MTRENU0)
       ELSE
-!              Interpolation of the anomaly Ts-Ts*
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MTRENU0)&
-         &-ZGPP(IST:IEND,MVXTSC)&
-         &-ZDTSGDZ*(ZOROG(IST:IEND)-ZGPP(IST:IEND,MVXORO))
+!       Interpolation of the anomaly Ts-Ts*
+        DO JI=IST,IEND
+          PFPBUF1(JI,IFLD)=ZGPP(JI,MTRENU0)-ZGPP(JI,MVXTSC) &
+           & -ZDTSGDZ*(ZOROG(JI)-ZGPP(JI,MVXORO))
+        ENDDO
       ENDIF
 
 !        ECMWF extra fields (CNSKT to CNDPAT).
 
-    ELSEIF (CL2FIELD == CNSKT ) THEN
+    ELSEIF (IC == GFP_SKT%ICOD) THEN
 !           Interpolation of skin temp.
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MTRENU0)
-    ELSEIF (CL2FIELD == CNSTL1 ) THEN
+    ELSEIF (IC == GFP_STL1%ICOD) THEN
 !           Interpolation of TsLev1
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MSOILB0)
-    ELSEIF (CL2FIELD == CNSTL2 ) THEN
+    ELSEIF (IC == GFP_STL2%ICOD) THEN
 !           Interpolation of TsLev2
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MSOILB0+1)
-    ELSEIF (CL2FIELD == CNSTL3 ) THEN
+    ELSEIF (IC == GFP_STL3%ICOD ) THEN
 !           Interpolation of TsLev3
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MSOILB0+2)
-    ELSEIF (CL2FIELD == CNSTL4 ) THEN
+    ELSEIF (IC == GFP_STL4%ICOD ) THEN
 !           Interpolation of TsLev4
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MSOILB0+3)
-    ELSEIF (CL2FIELD == CNSRC ) THEN
+    ELSEIF (IC == GFP_SRC%ICOD ) THEN
 !           Interpolation of SRC
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0)
-    ELSEIF (CL2FIELD == CNSWL1 ) THEN
+    ELSEIF (IC == GFP_SWL1%ICOD ) THEN
 !           Interpolation of SWLev1
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0)
-    ELSEIF (CL2FIELD == CNSWL2 ) THEN
+    ELSEIF (IC == GFP_SWL2%ICOD ) THEN
 !           Interpolation of SWLev2
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0+1)
-    ELSEIF (CL2FIELD == CNSWL3 ) THEN
+    ELSEIF (IC == GFP_SWL3%ICOD ) THEN
 !           Interpolation of SWLev3
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0+2)
-    ELSEIF (CL2FIELD == CNSWL4 ) THEN
+    ELSEIF (IC == GFP_SWL4%ICOD ) THEN
 !           Interpolation of SWLev4
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0+3)
-    ELSEIF (CL2FIELD == CNISTL1 ) THEN
+    ELSEIF (IC == GFP_ISTL1%ICOD ) THEN
 !              Interpolation of ISTLev1
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MTILINU0)
-    ELSEIF (CL2FIELD == CNISTL2 ) THEN
+    ELSEIF (IC == GFP_ISTL2%ICOD ) THEN
 !              Interpolation of ISTLev2
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MTILINU0+1)
-    ELSEIF (CL2FIELD == CNISTL3 ) THEN
+    ELSEIF (IC == GFP_ISTL3%ICOD ) THEN
 !              Interpolation of ISTLev3
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MTILINU0+2)
-    ELSEIF (CL2FIELD == CNISTL4 ) THEN
+    ELSEIF (IC == GFP_ISTL4%ICOD ) THEN
 !              Interpolation of ISTLev4
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MTILINU0+3)
-    ELSEIF (CL2FIELD == CNCI ) THEN
+    ELSEIF (IC == GFP_CI%ICOD ) THEN
 !              Interpolation of ice cover.                                
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFCI)
-    ELSEIF (CL2FIELD == CNCVL ) THEN
+    ELSEIF (IC == GFP_CVL%ICOD ) THEN
 !              Interpolation of CVL.                                
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFCVL)
-    ELSEIF (CL2FIELD == CNCVH ) THEN
+    ELSEIF (IC == GFP_CVH%ICOD ) THEN
 !              Interpolation of CVH.                                
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFCVH)
-    ELSEIF (CL2FIELD == CNTVL ) THEN
+    ELSEIF (IC == GFP_TVL%ICOD ) THEN
 !              Interpolation of TVL.                                
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFTVL)
-    ELSEIF (CL2FIELD == CNTVH ) THEN
+    ELSEIF (IC == GFP_TVH%ICOD ) THEN
 !              Interpolation of TVH.                                
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFTVH)
-    ELSEIF (CL2FIELD == CNTSN ) THEN
+    ELSEIF (IC == GFP_TSN%ICOD ) THEN
 !              Interpolation of snow temperature.                                
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MTSNU0)
-    ELSEIF (CL2FIELD == CNASN ) THEN
+    ELSEIF (IC == GFP_ASN%ICOD ) THEN
 !              Interpolation of snow albedo.                                
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MASNU0)
-    ELSEIF (CL2FIELD == CNRSN ) THEN
+    ELSEIF (IC == GFP_RSN%ICOD ) THEN
 !              Interpolation of snow density.                                
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MRSNU0)
-    ELSEIF (CL2FIELD == CNSST ) THEN
+    ELSEIF (IC == GFP_SST%ICOD ) THEN
 !              Interpolation of sea surface temperature.                                
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFSST)
-    ELSEIF (CL2FIELD == CNDST) THEN
-      IF (NFPCLI == 0.AND..NOT.LFPOSHOR) THEN
-!             Buffer transfer
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MTSLNU0)
+    ELSEIF (IC == GFP_DST%ICOD) THEN
+      IF (IANO == 0) THEN
+!       Interpolation of Tp
+        DO JI=IST,IEND
+          PFPBUF1(JI,IFLD)=ZGPP(JI,MTSLNU0)
+        ENDDO
       ELSEIF (NFPCLI <= 1) THEN
-!             Interpolation of Tp-Ts
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MTSLNU0)&
-         &-ZGPP(IST:IEND,MTRENU0)
+!       Interpolation of Tp-Ts
+        DO JI=IST,IEND
+          PFPBUF1(JI,IFLD)=ZGPP(JI,MTSLNU0)-ZGPP(JI,MTRENU0)
+        ENDDO
       ELSE
-!             Interpolation of the anomaly Tp-Ts*
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MTSLNU0)&
-         &-ZGPP(IST:IEND,MVXTPC)&
-         &-ZDTSGDZ*(ZOROG(IST:IEND)-ZGPP(IST:IEND,MVXORO))
+!       Interpolation of Tp-Tp*
+        DO JI=IST,IEND
+          PFPBUF1(JI,IFLD)=ZGPP(JI,MTSLNU0)-ZGPP(JI,MVXTPC) &
+           & -ZDTSGDZ*(ZOROG(JI)-ZGPP(JI,MVXORO))
+        ENDDO 
       ENDIF
-    ELSEIF (CL2FIELD == CNSSW) THEN
-      Z1SWSX=_ONE_/WSXI
-      IF (NFPCLI == 0.AND..NOT.LFPOSHOR) THEN
-!             Buffer transfer
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0)
-      ELSEIF (NFPCLI <= 1) THEN
-!             Interpolation of relative value Ws/Wsmax
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0)*Z1SWSX
-      ELSEIF(NFPCLI <= 2)THEN
-!              Interpolation of the anomaly of Ws/Wsmax
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0)*&
-                                  &Z1SWSX-ZGPP(IST:IEND,MVXPWS)
+    ELSEIF (IC == GFP_SSW%ICOD) THEN
+      IF (IANO == 0) THEN
+!       Interpolation of Ws
+        DO JI=IST,IEND
+          PFPBUF1(JI,IFLD)=ZGPP(JI,MWRENU0)
+        ENDDO
       ELSE
-!              ISBA option
-        LLHMT=.FALSE.
-        CLLOCK='ACSOLW '
-        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
-         &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
-         &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
-!              Interpolation of the anomaly of Ws/Wsmax
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0)&
-         &/ZWSMX(IST:IEND)-ZGPP(IST:IEND,MVXPWS)
-      ENDIF
-    ELSEIF (CL2FIELD == CNDSW) THEN
-      Z1SWDX=_ONE_/WDXI
-      IF (NFPCLI == 0.AND..NOT.LFPOSHOR) THEN
-!             Buffer transfer
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0)
-      ELSEIF (NFPCLI <= 1) THEN
-!             Interpolation of relative value Wd/Wdmax
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0)*Z1SWDX
-      ELSEIF(NFPCLI <= 2)THEN
-!              Interpolation of the anomaly of Wd/Wdmax
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0)*Z1SWDX&
-                                 &-ZGPP(IST:IEND,MVXPWP)
-      ELSE
-!              ISBA option
-        LLHMT=.FALSE.
-        CLLOCK='ACSOLW '
-        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
-         &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
-         &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
-!              Interpolation of the anomaly of Wd/Wdmax
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0)&
-         &/ZWPMX(IST:IEND)-ZGPP(IST:IEND,MVXPWP)
-      ENDIF
-    ELSEIF (CL2FIELD == CNFSSW) THEN
-      IF (LFGEL) THEN
-        IF (NFPCLI <= 2) THEN
-          PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0+2)
-        ELSE
-!              ISBA option
+!       Compute Wsmax 
+        IF (LSOLV) THEN
+!         ISBA option
           LLHMT=.FALSE.
           CLLOCK='ACSOLW '
-          CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
-           &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
-           &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
-!               Interpolation of Wsf/Wsmax
-          PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0+2)/ZWSMX(IST:IEND)
+          CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),          &
+         &   ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,ZWFC,ZWPMX, &
+         &   ZWSAT,ZWSMX,ZWWILT,CLLOCK)
+        ELSE
+          ZWSMX(IST:IEND)=WSXI
         ENDIF
+        IF (NFPCLI <= 1) THEN
+!         Interpolation of relative value Ws/Wsmax
+          PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0)/ZWSMX(IST:IEND)
+        ELSE
+!         Interpolation of the anomaly of Ws/Wsmax 
+          PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0)/ZWSMX(IST:IEND) &
+         & -ZGPP(IST:IEND,MVXPWS)
+        ENDIF
+      ENDIF
+    ELSEIF (IC == GFP_DSW%ICOD) THEN
+      IF (IANO == 0) THEN
+!       Interpolation of Wd
+        DO JI=IST,IEND
+          PFPBUF1(JI,IFLD)=ZGPP(JI,MQLINU0)
+        ENDDO
       ELSE
+!       Compute Wdmax
+        IF (LSOLV) THEN
+!         ISBA option
+          LLHMT=.FALSE.
+          CLLOCK='ACSOLW '
+          CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),          &
+         &   ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,ZWFC,ZWPMX, &
+         &   ZWSAT,ZWSMX,ZWWILT,CLLOCK)
+        ELSE
+          ZWPMX(IST:IEND)=WDXI
+        ENDIF
+        IF (NFPCLI <= 1) THEN
+!         Interpolation of relative value Wd/Wdmax
+          PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0)/ZWPMX(IST:IEND)
+        ELSE
+!         Interpolation of the anomaly of Wd/Wdmax
+          PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0)/ZWPMX(IST:IEND) &
+           & -ZGPP(IST:IEND,MVXPWP)
+        ENDIF
+      ENDIF
+    ELSEIF (IC == GFP_FSSW%ICOD) THEN
+      IF (.NOT.LFGEL) THEN
         PFPBUF1(IST:IEND,IFLD)=_ZERO_  
-      ENDIF
-    ELSEIF (CL2FIELD == CNFDSW) THEN
-      IF (LFGEL) THEN
-        IF (NFPCLI <= 2) THEN
-          PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0+NCSS)
-        ELSE
-!              ISBA option
+      ELSEIF (IANO == 0) THEN
+!       Interpolation of Wsf
+        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0+2)
+      ELSE
+!       Interpolation of Wsf/Wsmax
+        IF (LSOLV) THEN
+!         ISBA option
           LLHMT=.FALSE.
           CLLOCK='ACSOLW '
-          CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
-           &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
-           &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
-!             Interpolation of Wdf/Wdmax
-          PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0+NCSS)&
-           &/ZWPMX(IST:IEND)
+          CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),          &
+         &   ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,ZWFC,ZWPMX, &
+         &   ZWSAT,ZWSMX,ZWWILT,CLLOCK)
+        ELSE
+          ZWSMX(IST:IEND)=WSXI
         ENDIF
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=_ZERO_
+        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0+2)/ZWSMX(IST:IEND)
       ENDIF
-    ELSEIF (CL2FIELD == CNCSSW) THEN
+    ELSEIF (IC == GFP_FDSW%ICOD) THEN
+      IF (.NOT.LFGEL) THEN
+        PFPBUF1(IST:IEND,IFLD)=_ZERO_
+      ELSEIF (IANO == 0) THEN
+!       Interpolation of Wdf
+        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0+NCSS)
+      ELSE
+!       Interpolation of Wdf/Wdmax
+        IF (LSOLV) THEN
+!         ISBA option
+          LLHMT=.FALSE.
+          CLLOCK='ACSOLW '
+          CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),          &
+         &   ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,ZWFC,ZWPMX, &
+         &   ZWSAT,ZWSMX,ZWWILT,CLLOCK)
+        ELSE
+          ZWPMX(IST:IEND)=WDXI
+        ENDIF
+        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MQLINU0+NCSS)/ZWPMX(IST:IEND)
+      ENDIF
+    ELSEIF (IC == GFP_CSSW%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVXWSC)
-    ELSEIF (CL2FIELD == CNCDSW) THEN
+    ELSEIF (IC == GFP_CDSW%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVPTPC)
-    ELSEIF (CL2FIELD == CNSD  ) THEN
-      IF (NFPCLI <= 1) THEN
-!             Interpolation of absolute snow depth
+    ELSEIF (IC == GFP_SD%ICOD) THEN
+      IF (IANO == 0 .OR. NFPCLI <= 1) THEN
+!       Interpolation of absolute snow depth
         PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MFSNNU0)
       ELSE
-!             Interpolation of snow depth anomaly
-        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MFSNNU0)&
-         &-ZGPP(IST:IEND,MVXSNO)
+!       Interpolation of snow depth anomaly
+        PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MFSNNU0)-ZGPP(IST:IEND,MVXSNO)
       ENDIF
-    ELSEIF (CL2FIELD == CNSR  ) THEN
+    ELSEIF (IC == GFP_SR%ICOD  ) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFZ0F)
-    ELSEIF (CL2FIELD == 'INTSURFZ0.FOIS.G') THEN
+    ELSEIF (IC == GFP_IDZ0%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFZ0F)
-    ELSEIF (CL2FIELD == 'INTSURFGZ0.THERM') THEN
+    ELSEIF (IC == GFP_ITZ0%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVVZ0H)
-    ELSEIF (CL2FIELD == CNZ0H) THEN
+    ELSEIF (IC == GFP_Z0H%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVVZ0H)
-    ELSEIF (CL2FIELD == CNAL  ) THEN
+    ELSEIF (IC == GFP_AL%ICOD  ) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFALBF)
-    ELSEIF (CL2FIELD == CNEMIS) THEN
+    ELSEIF (IC == GFP_EMIS%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFEMISF)
-    ELSEIF (CL2FIELD == CNSDOG) THEN
+    ELSEIF (IC == GFP_SDOG%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFGETRL)
-    ELSEIF (CL2FIELD == CNVEG ) THEN
+    ELSEIF (IC == GFP_VEG%ICOD ) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFVEG)
-    ELSEIF (CL2FIELD == CNISOR) THEN
+    ELSEIF (IC == GFP_ISOR%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFVRLAN)
-    ELSEIF (CL2FIELD == CNANOR) THEN
+    ELSEIF (IC == GFP_ANOR%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFVRLDI)
-    ELSEIF (CL2FIELD == CNSLOR) THEN
+    ELSEIF (IC == GFP_SLOR%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFSIG)
-    ELSEIF (CL2FIELD == CNLSRH) THEN
+    ELSEIF (IC == GFP_LSRH%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFLZ0H)
-    ELSEIF (CL2FIELD == CNGFIS.OR. CL2FIELD == TFP_FIS%CLNAME) THEN
+    ELSEIF (IC == GFP_GFIS%ICOD .OR. IC == GFP_SFIS%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZOROG(IST:IEND)
-    ELSEIF (CL2FIELD == CNACOT) THEN
+    ELSEIF (IC == GFP_ACOT%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFVRLAN)
-    ELSEIF (CL2FIELD == CNDPAT) THEN
+    ELSEIF (IC == GFP_DPAT%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFVRLDI)
-    ELSEIF (CL2FIELD == CNIVEG)  THEN
+    ELSEIF (IC == GFP_IVEG%ICOD)  THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVVIVEG)
-    ELSEIF (CL2FIELD == CNRSMIN) THEN
+    ELSEIF (IC == GFP_RSMIN%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVVRSMIN)
-    ELSEIF (CL2FIELD == CNARG)   THEN
+    ELSEIF (IC == GFP_ARG%ICOD)   THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVVARG)
-    ELSEIF (CL2FIELD == CNSAB) THEN
+    ELSEIF (IC == GFP_SAB%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVVSAB)
-    ELSEIF (CL2FIELD == CND2) THEN
+    ELSEIF (IC == GFP_D2%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVVD2)
-    ELSEIF (CL2FIELD == CNLAI) THEN
+    ELSEIF (IC == GFP_LAI%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVVLAI)
-    ELSEIF (CL2FIELD == CNHV) THEN
+    ELSEIF (IC == GFP_HV%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVVHV)
-    ELSEIF (CL2FIELD == CNALS) THEN
+    ELSEIF (IC == GFP_ALS%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVVALS)
-    ELSEIF (CL2FIELD == CNALV) THEN
+    ELSEIF (IC == GFP_ALV%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVVALV)
-    ELSEIF (CL2FIELD == CNIC)  THEN
+    ELSEIF (IC == GFP_IC%ICOD)  THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWRENU0+1)
-    ELSEIF (CL2FIELD == CNALSN) THEN
+    ELSEIF (IC == GFP_ALSN%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MFSNNU0+1)
-    ELSEIF (CL2FIELD == CNSNDE) THEN
+    ELSEIF (IC == GFP_SNDE%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MFSNNU0+2)
-    ELSEIF (CL2FIELD == CNBSR) THEN
+    ELSEIF (IC == GFP_BSR%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFZ0RLF)
-    ELSEIF (CL2FIELD == CNBAAL) THEN
+    ELSEIF (IC == GFP_BAAL%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVFALBSF)
-    ELSEIF (CL2FIELD == CNPADOU) THEN
-!           first component of vector
-!              (sigma**2)*(1-gamma)/(1+gamma) * (cos(2*alpha),sin(2*alpha))
-!           where sigma = standard deviation of orography
-!                 gamma = Anisotropy coefficient of topography
-!                 alpha = Direction of the principal axis of the topography
+    ELSEIF (IC == GFP_PADOU%ICOD) THEN
+!     first component of vector
+!        (sigma**2)*(1-gamma)/(1+gamma) * (cos(2*alpha),sin(2*alpha))
+!     where sigma = standard deviation of orography
+!           gamma = Anisotropy coefficient of topography
+!           alpha = Direction of the principal axis of the topography
       LLCONV=.TRUE.
       LLU=.TRUE.
       LLV=.FALSE.
-      CALL CVLANISO(IST,IEND,NPROMA,LLCONV,LLU,LLV,&
-       &ZGPP(1,MVFVRLAN),ZGPP(1,MVFVRLDI),PFPBUF1(1,JFLD),&
-       &ZDUMM,ZGPP(1,MVFGETRL))
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNPADOV) THEN
-!           Second component of vector
-!              (sigma**2)*(1-gamma)/(1+gamma) * (cos(2*alpha),sin(2*alpha))
-!           where sigma = standard deviation of orography
-!                 gamma = Anisotropy coefficient of topography
-!                 alpha = Direction of the principal axis of the topography
+      CALL CVLANISO(IST,IEND,NPROMA,LLCONV,LLU,LLV,ZGPP(1,MVFVRLAN), &
+       & ZGPP(1,MVFVRLDI),PFPBUF1(1,JFLD),ZDUMM,ZGPP(1,MVFGETRL))
+      IF (LFPOSHOR) THEN
+!       Simulate a "reduced" field :
+        DO JI=IST,IEND
+          PFPBUF1(JI,IFLD)=PFPBUF1(JI,IFLD)/ZGM(JI)
+        ENDDO
+      ENDIF
+    ELSEIF (IC == GFP_PADOV%ICOD) THEN
+!     Second component of vector
+!        (sigma**2)*(1-gamma)/(1+gamma) * (cos(2*alpha),sin(2*alpha))
+!     where sigma = standard deviation of orography
+!           gamma = Anisotropy coefficient of topography
+!           alpha = Direction of the principal axis of the topography
       LLCONV=.TRUE.
       LLU=.FALSE.
       LLV=.TRUE.
-      CALL CVLANISO(IST,IEND,NPROMA,LLCONV,LLU,LLV,&
-       &ZGPP(1,MVFVRLAN),ZGPP(1,MVFVRLDI),ZDUMM,&
-       &PFPBUF1(1,JFLD),ZGPP(1,MVFGETRL))
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNPSRHU) THEN
-!           Relative surface moisture
-      IF(NFPCLI <= 2) THEN
-        Z1SWSX=_ONE_/WSXI
-        PFPBUF1(IST:IEND,JFLD)=&
-       &_HALF_*(_ONE_-COS(RPI*ZGPP(IST:IEND,MWRENU0)*Z1SWSX))
-      ELSE
-!             ISBA option
-        LLHMT=.TRUE.
-        CLLOCK='ACSOLW '
-        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
-         &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
-         &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
-        DO JROF=IST,IEND
-          Z1SWSX=_ONE_/(ZWFC(JROF)*GCONV*RD1)
-          PFPBUF1(JROF,JFLD)=&
-           &_HALF_*(_ONE_-COS(RPI*MIN(ZGPP(JROF,MWRENU0)*Z1SWSX,_ONE_)))
+      CALL CVLANISO(IST,IEND,NPROMA,LLCONV,LLU,LLV,ZGPP(1,MVFVRLAN), &
+       & ZGPP(1,MVFVRLDI),ZDUMM,PFPBUF1(1,JFLD),ZGPP(1,MVFGETRL))
+      IF (LFPOSHOR) THEN
+!       Simulate a "reduced" field :
+        DO JI=IST,IEND
+          PFPBUF1(JI,IFLD)=PFPBUF1(JI,IFLD)/ZGM(JI)
         ENDDO
       ENDIF
-    ELSEIF (CL2FIELD == CNPCAPG) THEN
+    ELSEIF (IC == GFP_PSRHU%ICOD) THEN
+!     Relative surface moisture
+      IF (NFPCLI <= 2) THEN
+        Z1SWSX=_ONE_/WSXI
+        PFPBUF1(IST:IEND,JFLD)=_HALF_* &
+         & (_ONE_-COS(RPI*ZGPP(IST:IEND,MWRENU0)*Z1SWSX))
+      ELSE
+!       ISBA option
+        LLHMT=.TRUE.
+        CLLOCK='ACSOLW '
+        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2), &
+         & ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,ZWFC,ZWPMX, &
+         & ZWSAT,ZWSMX,ZWWILT,CLLOCK)
+        DO JROF=IST,IEND
+          Z1SWSX=_ONE_/(ZWFC(JROF)*GCONV*RD1)
+          PFPBUF1(JROF,JFLD)=_HALF_* &
+           & (_ONE_-COS(RPI*MIN(ZGPP(JROF,MWRENU0)*Z1SWSX,_ONE_)))
+        ENDDO
+      ENDIF
+    ELSEIF (IC == GFP_PCAPG%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MCANRI0)
-    ELSEIF (CL2FIELD == CNPCAAG) THEN
+    ELSEIF (IC == GFP_PCAAG%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MCANRI0+1)
 
 !        add the ECMWF diagnostics/physics fields (CNLSP to CNTCO3).
 
-    ELSEIF (CL2FIELD == CNLSP) THEN
+    ELSEIF (IC == GFP_LSP%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDLSP)
-    ELSEIF (CL2FIELD == CNCP) THEN
+    ELSEIF (IC == GFP_CP%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDCP)
-    ELSEIF (CL2FIELD == CNSF) THEN
+    ELSEIF (IC == GFP_SF%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDSF)
-    ELSEIF (CL2FIELD == CNBLD) THEN
+    ELSEIF (IC == GFP_BLD%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDBLD)
-    ELSEIF (CL2FIELD == CNSSHF) THEN
+    ELSEIF (IC == GFP_SSHF%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDSSHF)
-    ELSEIF (CL2FIELD == CNSLHF) THEN
+    ELSEIF (IC == GFP_SLHF%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDSLHF)
-    ELSEIF (CL2FIELD == CNMSLD) THEN
+    ELSEIF (IC == GFP_MSLD%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDMSL)
-    ELSEIF (CL2FIELD == CNTCC) THEN
+    ELSEIF (IC == GFP_TCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDTCC)
-    ELSEIF (CL2FIELD == CN10U) THEN
+    ELSEIF (IC == GFP_10U%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVD10U)
-    ELSEIF (CL2FIELD == CN10V) THEN
+    ELSEIF (IC == GFP_10V%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVD10V)
-    ELSEIF (CL2FIELD == CN2T) THEN
+    ELSEIF (IC == GFP_2T%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVD2T)
-    ELSEIF (CL2FIELD == CN2D) THEN
+    ELSEIF (IC == GFP_2D%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVD2D)
-    ELSEIF (CL2FIELD == CNSSR) THEN
+    ELSEIF (IC == GFP_SSR%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDSSR)
-    ELSEIF (CL2FIELD == CNSTR) THEN
+    ELSEIF (IC == GFP_STR%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDSTR)
-    ELSEIF (CL2FIELD == CNTSR) THEN
+    ELSEIF (IC == GFP_TSR%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDTSR)
-    ELSEIF (CL2FIELD == CNTTR) THEN
+    ELSEIF (IC == GFP_TTR%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDTTR)
-    ELSEIF (CL2FIELD == CNEWSS) THEN
+    ELSEIF (IC == GFP_EWSS%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDEWSS)
-    ELSEIF (CL2FIELD == CNNSSS) THEN
+    ELSEIF (IC == GFP_NSSS%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDNSSS)
-    ELSEIF (CL2FIELD == CNE) THEN
+    ELSEIF (IC == GFP_E%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDE)
-    ELSEIF (CL2FIELD == CNCCC) THEN
+    ELSEIF (IC == GFP_CCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDCCC)
-    ELSEIF (CL2FIELD == CNLCC) THEN
+    ELSEIF (IC == GFP_LCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDLCC)
-    ELSEIF (CL2FIELD == CNMCC) THEN
+    ELSEIF (IC == GFP_MCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDMCC)
-    ELSEIF (CL2FIELD == CNHCC) THEN
+    ELSEIF (IC == GFP_HCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDHCC)
-    ELSEIF (CL2FIELD == CNLGWS) THEN
+    ELSEIF (IC == GFP_LGWS%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDLGWS)
-    ELSEIF (CL2FIELD == CNMGWS) THEN
+    ELSEIF (IC == GFP_MGWS%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDMGWS)
-    ELSEIF (CL2FIELD == CNGWD) THEN
+    ELSEIF (IC == GFP_GWD%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDGWD)
-    ELSEIF (CL2FIELD == CNMX2T) THEN
+    ELSEIF (IC == GFP_MX2T%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDMX2T)
-    ELSEIF (CL2FIELD == CNMN2T) THEN
+    ELSEIF (IC == GFP_MN2T%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDMN2T)
-    ELSEIF (CL2FIELD == CNRO) THEN
+    ELSEIF (IC == GFP_RO%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDRO)
-    ELSEIF (CL2FIELD == CNALB) THEN
+    ELSEIF (IC == GFP_ALB%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDALB)
-    ELSEIF (CL2FIELD == CNIEWSS) THEN
+    ELSEIF (IC == GFP_IEWSS%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDIEWSS)
-    ELSEIF (CL2FIELD == CNINSSS) THEN
+    ELSEIF (IC == GFP_INSSS%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDINSSS)
-    ELSEIF (CL2FIELD == CNISSHF) THEN
+    ELSEIF (IC == GFP_ISSHF%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDISSHF)
-    ELSEIF (CL2FIELD == CNIE) THEN
+    ELSEIF (IC == GFP_IE%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDIE)
-    ELSEIF (CL2FIELD == CNCSF) THEN
+    ELSEIF (IC == GFP_CSF%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDCSF)
-    ELSEIF (CL2FIELD == CNLSF) THEN
+    ELSEIF (IC == GFP_LSF%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDLSSF)
-    ELSEIF (CL2FIELD == CNZ0F) THEN
+    ELSEIF (IC == GFP_Z0F%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDZ0F)
-    ELSEIF (CL2FIELD == CNLZ0H) THEN
+    ELSEIF (IC == GFP_LZ0H%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDLZ0H)
-    ELSEIF (CL2FIELD == CNTCW) THEN
+    ELSEIF (IC == GFP_TCW%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDTCW)
-    ELSEIF (CL2FIELD == CNTCWV) THEN
+    ELSEIF (IC == GFP_TCWV%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDTCWV)
-    ELSEIF (CL2FIELD == CNSSRD) THEN
+    ELSEIF (IC == GFP_SSRD%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDSSRD)
-    ELSEIF (CL2FIELD == CNSTRD) THEN
+    ELSEIF (IC == GFP_STRD%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDSTRD)
-    ELSEIF (CL2FIELD == CNBLH) THEN
+    ELSEIF (IC == GFP_BLH%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDBLH)
-    ELSEIF (CL2FIELD == CNSUND) THEN
+    ELSEIF (IC == GFP_SUND%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDSUND)
-    ELSEIF (CL2FIELD == CNTSRC) THEN
+    ELSEIF (IC == GFP_TSRC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDTSRC)
-    ELSEIF (CL2FIELD == CNTTRC) THEN
+    ELSEIF (IC == GFP_TTRC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDTTRC)
-    ELSEIF (CL2FIELD == CNSSRC) THEN
+    ELSEIF (IC == GFP_SSRC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDSSRC)
-    ELSEIF (CL2FIELD == CNSTRC) THEN
+    ELSEIF (IC == GFP_STRC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDSTRC)
-    ELSEIF (CL2FIELD == CNES) THEN
+    ELSEIF (IC == GFP_ES%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDES)
-    ELSEIF (CL2FIELD == CNSMLT) THEN
+    ELSEIF (IC == GFP_SMLT%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDSMLT)
-    ELSEIF (CL2FIELD == CN10FG) THEN
+    ELSEIF (IC == GFP_10FG%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVD10FG)
-    ELSEIF (CL2FIELD == CNLSPF) THEN
+    ELSEIF (IC == GFP_LSPF%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDLSPF)
-    ELSEIF (CL2FIELD == CNTCO3) THEN
+    ELSEIF (IC == GFP_TCO3%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVDTCO3)
-    ELSEIF (CL2FIELD == CNCHAR) THEN
+    ELSEIF (IC == GFP_CHAR%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MWAVES0)
     ELSEIF (IVARSU > 0) THEN
 !     Compute here !
       PFPBUF1(IST:IEND,IFLD)=_ZERO_
     ELSEIF (IEXTR2 > 0) THEN
 !     Additional extra physics fields
-            PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVEXTR2+IEXTR2-1)
-    ELSEIF (CDCONF /='G') THEN
-      PFPBUF1(IST:IEND,IFLD)=_ZERO_
-    ENDIF
-  ENDDO
-
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       7. COPY CUMULATED FLUXES
-!           FROM MODEL ARRAYS/WORKFILES TO BUFFER PFPBUF1.
-!           ------------------------------------------------
-
-IF (CDCONF == 'P'.AND. KFLDCFU > 0) THEN
-
-!*       7.1 Read model fields
-
-  CALL SC2RDG(GFUBUF,IPCT,KSTGLO,IST,IEND,ZGFU)
-
-!*       7.2 Fill buffer
-
-  DO JFLD=1,KFLDCFU
-
-    IFLD=IFLD+1
-    CL2FIELD=CNAMCDS(NFLDFPP(IFLD))
-    IF     (CL2FIELD == CNCLSP) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZGPP(IST:IEND,MVEXTR2+IEXTR2-1)
+    ELSEIF (IC == GFP_CLSP%ICOD) THEN
 !           Stratiform precipitations
       IF(LTFPLS)THEN
         INFLEV=NFLEVG
@@ -917,7 +933,7 @@ IF (CDCONF == 'P'.AND. KFLDCFU > 0) THEN
         INFLEV=0
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MFPLSL)
-    ELSEIF (CL2FIELD == CNCCP ) THEN
+    ELSEIF (IC == GFP_CCP%ICOD ) THEN
 !           Convective precipitations
       IF(LTFPLC)THEN
         INFLEV=NFLEVG
@@ -925,7 +941,7 @@ IF (CDCONF == 'P'.AND. KFLDCFU > 0) THEN
         INFLEV=0
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MFPLCL)
-    ELSEIF (CL2FIELD == CNCLSS.AND.LNEIGE) THEN
+    ELSEIF (IC == GFP_CLSS%ICOD.AND.LNEIGE) THEN
 !           Stratiform snow
       IF(LTFPLS)THEN
         INFLEV=NFLEVG
@@ -933,7 +949,7 @@ IF (CDCONF == 'P'.AND. KFLDCFU > 0) THEN
         INFLEV=0
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MFPLSN)
-    ELSEIF (CL2FIELD == CNCCSF.AND.LNEIGE) THEN
+    ELSEIF (IC == GFP_CCSF%ICOD.AND.LNEIGE) THEN
 !           Convective snow
       IF(LTFPLC)THEN
         INFLEV=NFLEVG
@@ -941,45 +957,35 @@ IF (CDCONF == 'P'.AND. KFLDCFU > 0) THEN
         INFLEV=0
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MFPLCN)
-    ELSEIF (CL2FIELD == CNCUSS) THEN
+    ELSEIF (IC == GFP_CUSS%ICOD) THEN
 !           Turbulence on U
       IF(LTSTRT)THEN
         INFLEV=NFLEVG
       ELSE
         INFLEV=0
       ENDIF
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRTU)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRTU)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNCVSS) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRTU)
+    ELSEIF (IC == GFP_CVSS%ICOD) THEN
 !           Turbulence on V
       IF(LTSTRT)THEN
         INFLEV=NFLEVG
       ELSE
         INFLEV=0
       ENDIF
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRTV)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRTV)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNCSSH) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRTV)
+    ELSEIF (IC == GFP_CSSH%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFCS)
-    ELSEIF (CL2FIELD == CNCSMR) THEN
+    ELSEIF (IC == GFP_CSMR%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRSOLU)
-    ELSEIF (CL2FIELD == CNCSLH) THEN
+    ELSEIF (IC == GFP_CSLH%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFCL)
-    ELSEIF (CL2FIELD == CNCTSP) THEN
+    ELSEIF (IC == GFP_CTSP%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MSPRES)
-    ELSEIF (CL2FIELD == CNCTCC) THEN
+    ELSEIF (IC == GFP_CTCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFNEBT)
-    ELSEIF (CL2FIELD == CNCBLD) THEN
+    ELSEIF (IC == GFP_CBLD%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFDISH)
-    ELSEIF (CL2FIELD == CNCSSR) THEN
+    ELSEIF (IC == GFP_CSSR%ICOD) THEN
 !           Surface solar radiative flux
       IF(LTFR)THEN
         INFLEV=NFLEVG
@@ -987,7 +993,7 @@ IF (CDCONF == 'P'.AND. KFLDCFU > 0) THEN
         INFLEV=1
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MFRSO)
-    ELSEIF (CL2FIELD == CNCSTR) THEN
+    ELSEIF (IC == GFP_CSTR%ICOD) THEN
 !           Surface thermic radiative flux
       IF(LTFR)THEN
         INFLEV=NFLEVG
@@ -995,95 +1001,75 @@ IF (CDCONF == 'P'.AND. KFLDCFU > 0) THEN
         INFLEV=1
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MFRTH)
-    ELSEIF (CL2FIELD == CNCTSR) THEN
+    ELSEIF (IC == GFP_CTSR%ICOD) THEN
 !           Top solar radiative flux
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRSO)
-    ELSEIF (CL2FIELD == CNCTTR) THEN
+    ELSEIF (IC == GFP_CTTR%ICOD) THEN
 !           Top thermic radiative flux
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRTH)
-    ELSEIF (CL2FIELD == CNCCCC) THEN
+    ELSEIF (IC == GFP_CCCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MNEBCON)
-    ELSEIF (CL2FIELD == CNCHCC) THEN
+    ELSEIF (IC == GFP_CHCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MNEBHAU)
-    ELSEIF (CL2FIELD == CNCMCC) THEN
+    ELSEIF (IC == GFP_CMCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MNEBMOY)
-    ELSEIF (CL2FIELD == CNCLCC) THEN
+    ELSEIF (IC == GFP_CLCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MNEBBAS)
-    ELSEIF (CL2FIELD == CNCUGW) THEN
+    ELSEIF (IC == GFP_CUGW%ICOD) THEN
 !           Gravity wave drag on U
       IF(LTSTRD)THEN
         INFLEV=NFLEVG
       ELSE
         INFLEV=0
       ENDIF
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRDU)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRDU)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNCVGW) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRDU)
+    ELSEIF (IC == GFP_CVGW%ICOD) THEN
 !           Gravity wave drag on V
       IF(LTSTRD)THEN
         INFLEV=NFLEVG
       ELSE
         INFLEV=0
       ENDIF
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRDV)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRDV)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNCE) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRDV)
+    ELSEIF (IC == GFP_CE%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFEVL)
-    ELSEIF (CL2FIELD == CNCS  ) THEN
+    ELSEIF (IC == GFP_CS%ICOD  ) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFEVN)
-    ELSEIF (CL2FIELD == CNCLHE) THEN
+    ELSEIF (IC == GFP_CLHE%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFCLL)
-    ELSEIF (CL2FIELD == CNCLHS) THEN
+    ELSEIF (IC == GFP_CLHS%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFCLN)
-    ELSEIF (CL2FIELD == CNCWS ) THEN
+    ELSEIF (IC == GFP_CWS%ICOD ) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MWS)
-    ELSEIF (CL2FIELD == CNCSNS) THEN
+    ELSEIF (IC == GFP_CSNS%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MSNS)
-    ELSEIF (CL2FIELD == CNCQTO) THEN
+    ELSEIF (IC == GFP_CQTO%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MQTOT)
-    ELSEIF (CL2FIELD == CNCTO3.AND.LOZONE) THEN
+    ELSEIF (IC == GFP_CTO3%ICOD.AND.LOZONE) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MOZONT)
-    ELSEIF (CL2FIELD == CNCTME) THEN
+    ELSEIF (IC == GFP_CTME%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFTOPH)
-    ELSEIF (CL2FIELD == CNCICE) THEN
+    ELSEIF (IC == GFP_CICE%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MQICE)
-    ELSEIF (CL2FIELD == CNCLI ) THEN
+    ELSEIF (IC == GFP_CLI%ICOD ) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MQLI)
-    ELSEIF (CL2FIELD == CNCCVU) THEN
+    ELSEIF (IC == GFP_CCVU%ICOD) THEN
 !           Convection on U
       IF(LTSTRC)THEN
         INFLEV=NFLEVG
       ELSE
         INFLEV=0
       ENDIF
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRCU)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRCU)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNCCVV) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRCU)
+    ELSEIF (IC == GFP_CCVV%ICOD) THEN
 !           Convection on V
       IF(LTSTRC)THEN
         INFLEV=NFLEVG
       ELSE
         INFLEV=0
       ENDIF
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRCV)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRCV)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNCCVQ) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MSTRCV)
+    ELSEIF (IC == GFP_CCVQ%ICOD) THEN
 !           Convection on Q
       IF(LTSTRC)THEN
         INFLEV=NFLEVG
@@ -1091,7 +1077,7 @@ IF (CDCONF == 'P'.AND. KFLDCFU > 0) THEN
         INFLEV=0
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MFDICQ)
-    ELSEIF (CL2FIELD == CNCCVS) THEN
+    ELSEIF (IC == GFP_CCVS%ICOD) THEN
 !           Convection on Cp.T
       IF(LTSTRC)THEN
         INFLEV=NFLEVG
@@ -1099,7 +1085,7 @@ IF (CDCONF == 'P'.AND. KFLDCFU > 0) THEN
         INFLEV=0
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MFDICS)
-    ELSEIF (CL2FIELD == CNCTUQ) THEN
+    ELSEIF (IC == GFP_CTUQ%ICOD) THEN
 !           Turbulence on Q
       IF(LTSTRT)THEN
         INFLEV=NFLEVG
@@ -1107,7 +1093,7 @@ IF (CDCONF == 'P'.AND. KFLDCFU > 0) THEN
         INFLEV=0
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MFDITQ)
-    ELSEIF (CL2FIELD == CNCTUS) THEN
+    ELSEIF (IC == GFP_CTUS%ICOD) THEN
 !           Turbulence on Cp.T
       IF(LTSTRT)THEN
         INFLEV=NFLEVG
@@ -1115,201 +1101,137 @@ IF (CDCONF == 'P'.AND. KFLDCFU > 0) THEN
         INFLEV=0
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,INFLEV+MFDITS)
-    ELSEIF (CL2FIELD == CNCTSOC) THEN
+    ELSEIF (IC == GFP_CTSOC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRSOC0)
-    ELSEIF (CL2FIELD == CNCSOC) THEN
+    ELSEIF (IC == GFP_CSOC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRSOC1)
-    ELSEIF (CL2FIELD == CNCTTHC) THEN
+    ELSEIF (IC == GFP_CTTHC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRTHC0)
-    ELSEIF (CL2FIELD == CNCTHC) THEN
+    ELSEIF (IC == GFP_CTHC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRTHC1)
-    ELSEIF (CL2FIELD == CNCSOP) THEN
+    ELSEIF (IC == GFP_CSOP%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRSOPS)
-    ELSEIF (CL2FIELD == CNCTOP) THEN
+    ELSEIF (IC == GFP_CTOP%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRSOPT)
-    ELSEIF (CL2FIELD == CNCSOD) THEN
+    ELSEIF (IC == GFP_CSOD%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRSODS)
-    ELSEIF (CL2FIELD == CNCTHD) THEN
+    ELSEIF (IC == GFP_CTHD%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFRTHDS)
-    ELSEIF (CL2FIELD == CNCFON) THEN
+    ELSEIF (IC == GFP_CFON%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFONTE)
-    ELSEIF (CL2FIELD == CNCCHS) THEN
+    ELSEIF (IC == GFP_CCHS%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFCHSP)
-    ELSEIF (CL2FIELD == CNCEAS) THEN
+    ELSEIF (IC == GFP_CEAS%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFLWSP)
-    ELSEIF (CL2FIELD == CNCSRU) THEN
+    ELSEIF (IC == GFP_CSRU%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MRUISS)
-    ELSEIF (CL2FIELD == CNCDRU) THEN
+    ELSEIF (IC == GFP_CDRU%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MRUISP)
-    ELSEIF (CL2FIELD == CNCIRU.AND.LSOLV) THEN
+    ELSEIF (IC == GFP_CIRU%ICOD.AND.LSOLV) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MRUISL)
-    ELSEIF (CL2FIELD == CNCETP.AND.LSOLV) THEN
+    ELSEIF (IC == GFP_CETP%ICOD.AND.LSOLV) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFEVV)
-    ELSEIF (CL2FIELD == CNCTP.AND.LSOLV ) THEN
+    ELSEIF (IC == GFP_CTP%ICOD.AND.LSOLV ) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFTR)
-    ELSEIF (CL2FIELD == CNCDUTP) THEN
+    ELSEIF (IC == GFP_CDUTP%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZGFU(IST:IEND,MFDUTP)
-    ELSE
-      PFPBUF1(IST:IEND,IFLD)=_ZERO_
-    ENDIF
-
-  ENDDO
-
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       8. COPY INSTANTANEOUS FLUXES
-!           FROM MODEL ARRAYS/WORKFILES TO BUFFER PFPBUF1.
-!           ------------------------------------------------
-
-IF (NFDXFU > 0) THEN
-
-!*       8.1 Read model fields
-
-  CALL SC2RDG(XFUBUF,IPCT,KSTGLO,IST,IEND,ZXFU)
-
-ENDIF
-
-
-IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
-
-!*       8.2 Initialize parity array and fill buffer
-
-  IF (CDCONF == 'P') THEN
-    IFLDXFU=KFLDXFU
-  ELSE
-    IFLDXFU=NFPVT0
-  ENDIF
-
-  DO JFLD=1,IFLDXFU
-
-    IF (CDCONF == 'P') THEN
-      IFLD=IFLD+1
-      CL2FIELD=CNAMXDS(NFLDFPP(IFLD))
-    ELSE
-      IFLD=JFLD
-      CL2FIELD=CFPVT0(JFLD)
-    ENDIF
-    IF     (CL2FIELD == CNXTCC) THEN
+    ELSEIF (IC == GFP_XTCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXNEBT)
-    ELSEIF (CL2FIELD == CNX10U.AND.LHMTO) THEN
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXUCLS)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXUCLS)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNX10V.AND.LHMTO) THEN
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXVCLS)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXVCLS)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNX10FF.AND.LHMTO) THEN
+    ELSEIF (IC == GFP_X10U%ICOD.AND.LHMTO) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXUCLS)
+    ELSEIF (IC == GFP_X10V%ICOD.AND.LHMTO) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXVCLS)
+    ELSEIF (IC == GFP_X10FF%ICOD.AND.LHMTO) THEN
       PFPBUF1(IST:IEND,IFLD)=SQRT(&
        &(ZXFU(IST:IEND,MXUCLS)*ZGM(IST:IEND))**2+&
        &(ZXFU(IST:IEND,MXVCLS)*ZGM(IST:IEND))**2)
-    ELSEIF (CL2FIELD == CNX2T.AND.LHMTO ) THEN
-      IF (.NOT.LFPOSHOR.AND.NFPCLI==0) THEN
+    ELSEIF (IC == GFP_X2T%ICOD.AND.LHMTO ) THEN
+      IF (IANO == 0) THEN
         PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXTCLS)
       ELSE
-!           Interpolation of T2m-Ts
+!       Interpolation of T2m-Ts
         PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXTCLS)-ZGPP(IST:IEND,MTRENU0)
       ENDIF
-    ELSEIF (CL2FIELD == CNX2SH.AND.LHMTO) THEN
+    ELSEIF (IC == GFP_X2SH%ICOD.AND.LHMTO) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXQCLS)
-    ELSEIF (CL2FIELD == CNX2RH.AND.LHMTO) THEN
-!           Interpolation of HU2m-HUs rather than HU2m
-      IF(NFPCLI <= 2) THEN
+    ELSEIF (IC == GFP_X2RH%ICOD.AND.LHMTO) THEN
+      IF (IANO == 0) THEN
+        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXRHCLS)
+      ELSEIF(NFPCLI <= 2) THEN
+!       Interpolation of HU2m-HUs
         Z1SWSX=_ONE_/WSXI
-        IF (.NOT.LFPOSHOR.AND.NFPCLI==0) THEN
-           PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXRHCLS)
-        ELSE
-          PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXRHCLS)-&
-           &_HALF_*(_ONE_-COS(RPI*ZGPP(IST:IEND,MWRENU0)*Z1SWSX))
-        ENDIF
+        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXRHCLS) &
+         & - _HALF_*(_ONE_-COS(RPI*ZGPP(IST:IEND,MWRENU0)*Z1SWSX))
       ELSE
-!              ISBA option
+!       ISBA option
         LLHMT=.TRUE.
         CLLOCK='ACSOLW '
-        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
-         &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
-         &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
+        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),          &
+         & ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,ZWFC,ZWPMX, &
+         & ZWSAT,ZWSMX,ZWWILT,CLLOCK)
         DO JROF=IST,IEND
           Z1SWSX=_ONE_/(ZWFC(JROF)*GCONV*RD1)
-          PFPBUF1(JROF,IFLD)=ZXFU(JROF,MXRHCLS)-&
-           &_HALF_*(_ONE_-COS(RPI*MIN(ZGPP(JROF,MWRENU0)*Z1SWSX,_ONE_)))
+          PFPBUF1(JROF,IFLD)=ZXFU(JROF,MXRHCLS) &
+           & - _HALF_*(_ONE_-COS(RPI*MIN(ZGPP(JROF,MWRENU0)*Z1SWSX,_ONE_)))
         ENDDO
       ENDIF
-    ELSEIF (CL2FIELD == CNXCCC) THEN
+    ELSEIF (IC == GFP_XCCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXNBCON)
-    ELSEIF (CL2FIELD == CNXHCC) THEN
+    ELSEIF (IC == GFP_XHCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXNBHAU)
-    ELSEIF (CL2FIELD == CNXMCC) THEN
+    ELSEIF (IC == GFP_XMCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXNBMOY)
-    ELSEIF (CL2FIELD == CNXLCC) THEN
+    ELSEIF (IC == GFP_XLCC%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXNBBAS)
-    ELSEIF (CL2FIELD == CNXX2T.AND.LHMTO) THEN
-      IF (LFPOSHOR.OR.NFPCLI > 0) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXTX)-ZXFU(IST:IEND,MXTCLS)
-      ELSE
+    ELSEIF (IC == GFP_XX2T%ICOD.AND.LHMTO) THEN
+      IF (IANO == 0) THEN
         PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXTX)
+      ELSE
+        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXTX)-ZXFU(IST:IEND,MXTCLS)
       ENDIF 
-    ELSEIF (CL2FIELD == CNXN2T.AND.LHMTO) THEN
-      IF (LFPOSHOR.OR.NFPCLI > 0) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXTN)-ZXFU(IST:IEND,MXTCLS)
-      ELSE
+    ELSEIF (IC == GFP_XN2T%ICOD.AND.LHMTO) THEN
+      IF (IANO == 0) THEN
         PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXTN)
-      ENDIF
-    ELSEIF (CL2FIELD == CNXX2HU.AND.LHMTO) THEN
-      IF (LFPOSHOR.OR.NFPCLI > 0) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUX)-ZXFU(IST:IEND,MXRHCLS)
       ELSE
+        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXTN)-ZXFU(IST:IEND,MXTCLS)
+      ENDIF
+    ELSEIF (IC == GFP_XX2HU%ICOD.AND.LHMTO) THEN
+      IF (IANO == 0) THEN
         PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUX)
-      ENDIF
-    ELSEIF (CL2FIELD == CNXN2HU.AND.LHMTO) THEN
-      IF (LFPOSHOR.OR.NFPCLI > 0) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUN)-ZXFU(IST:IEND,MXRHCLS)
       ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUN)
+        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUX)-ZXFU(IST:IEND,MXRHCLS)
       ENDIF
-    ELSEIF (CL2FIELD == 'SURFINCREMENT.TX'.AND.LHMTO) THEN
+    ELSEIF (IC == GFP_XN2HU%ICOD.AND.LHMTO) THEN
+      IF (IANO == 0) THEN
+        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUN)
+      ELSE
+        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUN)-ZXFU(IST:IEND,MXRHCLS)
+      ENDIF
+    ELSEIF (IC == GFP_INCTX%ICOD .AND.LHMTO) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXTX)-ZXFU(IST:IEND,MXTCLS)
-    ELSEIF (CL2FIELD == 'SURFINCREMENT.TN'.AND.LHMTO) THEN
+    ELSEIF (IC == GFP_INCTN%ICOD .AND.LHMTO) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXTN)-ZXFU(IST:IEND,MXTCLS)
-    ELSEIF (CL2FIELD == 'SURFINCREMENT.HN'.AND.LHMTO) THEN
+    ELSEIF (IC == GFP_INCHN%ICOD .AND.LHMTO) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUN)-ZXFU(IST:IEND,MXRHCLS)
-    ELSEIF (CL2FIELD == 'SURFINCREMENT.HX'.AND.LHMTO) THEN
+    ELSEIF (IC == GFP_INCHX%ICOD .AND.LHMTO) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXHUX)-ZXFU(IST:IEND,MXRHCLS)
-    ELSEIF (CL2FIELD == CNXCVU) THEN
+    ELSEIF (IC == GFP_XCVU%ICOD) THEN
 !           Convection on U
       IF(LTXTRC)THEN
         INFLEV=NFLEVG
       ELSE
         INFLEV=0
       ENDIF
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRCU)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRCU)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNXCVV) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRCU)
+    ELSEIF (IC == GFP_XCVV%ICOD) THEN
 !           Convection on V
       IF(LTXTRC)THEN
         INFLEV=NFLEVG
       ELSE
         INFLEV=0
       ENDIF
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRCV)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRCV)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNXCVQ) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRCV)
+    ELSEIF (IC == GFP_XCVQ%ICOD) THEN
 !           Convection on Q
       IF(LTXTRC)THEN
         INFLEV=NFLEVG
@@ -1317,7 +1239,7 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
         INFLEV=0
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXDICQ)
-    ELSEIF (CL2FIELD == CNXCVS) THEN
+    ELSEIF (IC == GFP_XCVS%ICOD) THEN
 !           Convection on Cp.T
       IF(LTXTRC)THEN
         INFLEV=NFLEVG
@@ -1325,33 +1247,23 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
         INFLEV=0
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXDICS)
-    ELSEIF (CL2FIELD == CNXTUU) THEN
+    ELSEIF (IC == GFP_XTUU%ICOD) THEN
 !           Turbulence on U
       IF(LTXTRT)THEN
         INFLEV=NFLEVG
       ELSE
         INFLEV=0
       ENDIF
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRTU)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRTU)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNXTUV) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRTU)
+    ELSEIF (IC == GFP_XTUV%ICOD) THEN
 !           Turbulence on V
       IF(LTXTRT)THEN
         INFLEV=NFLEVG
       ELSE
         INFLEV=0
       ENDIF
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRTV)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRTV)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNXTUQ) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRTV)
+    ELSEIF (IC == GFP_XTUQ%ICOD) THEN
 !           Turbulence on Q
       IF(LTXTRT)THEN
         INFLEV=NFLEVG
@@ -1359,7 +1271,7 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
         INFLEV=0
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXDITQ)
-    ELSEIF (CL2FIELD == CNXTUS) THEN
+    ELSEIF (IC == GFP_XTUS%ICOD) THEN
 !           Turbulence on Cp.T
       IF(LTXTRT)THEN
         INFLEV=NFLEVG
@@ -1367,45 +1279,35 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
         INFLEV=0
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXDITS)
-    ELSEIF (CL2FIELD == CNXGDU) THEN
+    ELSEIF (IC == GFP_XGDU%ICOD) THEN
 !           Gravity wave drag on U
       IF(LTXTRD)THEN
         INFLEV=NFLEVG
       ELSE
         INFLEV=0
       ENDIF
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRDU)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRDU)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNXGDV) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRDU)
+    ELSEIF (IC == GFP_XGDV%ICOD) THEN
 !           Gravity wave drag on V
       IF(LTXTRD)THEN
         INFLEV=NFLEVG
       ELSE
         INFLEV=0
       ENDIF
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRDV)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRDV)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNXLSP) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV+MXTRDV)
+    ELSEIF (IC == GFP_XLSP%ICOD) THEN
 !     Stratiform precipitations
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXPLSL)
-    ELSEIF (CL2FIELD == CNXCP ) THEN
+    ELSEIF (IC == GFP_XCP%ICOD ) THEN
 !     Convective precipitations
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXPLCL)
-    ELSEIF (CL2FIELD == CNXLSS.AND.LNEIGE) THEN
+    ELSEIF (IC == GFP_XLSS%ICOD.AND.LNEIGE) THEN
 !     Stratiform snow
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXPLSN)
-    ELSEIF (CL2FIELD == CNXCSF.AND.LNEIGE) THEN
+    ELSEIF (IC == GFP_XCSF%ICOD.AND.LNEIGE) THEN
 !     Convective snow
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXPLCN)
-    ELSEIF (CL2FIELD == CNXSSR) THEN
+    ELSEIF (IC == GFP_XSSR%ICOD) THEN
 !           Surface solar radiative flux
       IF(LTXR)THEN
         INFLEV=NFLEVG
@@ -1413,7 +1315,7 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
         INFLEV=1
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV-1+MXRSO)
-    ELSEIF (CL2FIELD == CNXSTR) THEN
+    ELSEIF (IC == GFP_XSTR%ICOD) THEN
 !           Surface thermic radiative flux
       IF(LTXR)THEN
         INFLEV=NFLEVG
@@ -1421,42 +1323,54 @@ IF (CDCONF == 'P' .OR. CDCONF == 'G') THEN
         INFLEV=1
       ENDIF
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,INFLEV-1+MXRTH)
-    ELSEIF (CL2FIELD == CNXTSR) THEN
+    ELSEIF (IC == GFP_XTSR%ICOD) THEN
 !           Top solar radiative flux
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXRSO)
-    ELSEIF (CL2FIELD == CNXTTR) THEN
+    ELSEIF (IC == GFP_XTTR%ICOD) THEN
 !           Top thermic radiative flux
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXRTH)
-    ELSEIF (CL2FIELD == CNXCAPE) THEN
+    ELSEIF (IC == GFP_XCAPE%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXCAPE)
-    ELSEIF (CL2FIELD == CNXMOCO) THEN
+    ELSEIF (IC == GFP_XMOCO%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXMOCON)
-    ELSEIF (CL2FIELD == CNXCLPH) THEN
+    ELSEIF (IC == GFP_XCLPH%ICOD) THEN
       PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXCLPH)
-    ELSEIF (CL2FIELD == CNXUGST) THEN
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXUGST)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXUGST)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
-    ELSEIF (CL2FIELD == CNXVGST) THEN
-      IF (LFPOSHOR) THEN
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXVGST)*ZGM(IST:IEND)
-      ELSE
-        PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXVGST)
-      ENDIF
-      PARFP1(IFLD)=-_ONE_
+    ELSEIF (IC == GFP_XUGST%ICOD) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXUGST)
+    ELSEIF (IC == GFP_XVGST%ICOD) THEN
+      PFPBUF1(IST:IEND,IFLD)=ZXFU(IST:IEND,MXVGST)
     ELSEIF (CDCONF /='G') THEN
       PFPBUF1(IST:IEND,IFLD)=_ZERO_
     ENDIF
 
-  ENDDO
+!   Tensors aspects :
+    IORDER=ABS(GFP_PHYDS(IC)%IORDR)
+    IF (IORDER == 1) THEN
+      PARFP1(IFLD)=-_ONE_
+    ELSE
+      PARFP1(IFLD)=+_ONE_
+    ENDIF
+    IF (LFPOSHOR .AND. IORDER > 0) THEN
+      SELECT CASE (IORDER)
+        CASE (1)
+!         Vectors => multiply by map factor if actual horizontal interpolations
+          DO JI=IST,IEND
+            PFPBUF1(JI,IFLD)=PFPBUF1(JI,IFLD)*ZGM(JI)
+          ENDDO
+        CASE (2)
+!         2nd order derivatives => multiply by square map factor
+!         if actual horizontal interpolations
+          DO JI=IST,IEND
+            PFPBUF1(JI,IFLD)=PFPBUF1(JI,IFLD)*ZGM2(JI)
+          ENDDO
+        CASE (3:)
+          DO JI=IST,IEND
+            PFPBUF1(JI,IFLD)=PFPBUF1(JI,IFLD)*ZGM(JI)**IORDER
+          ENDDO
+      END SELECT
+    ENDIF
 
-  IF (IFLD /= KFLDFPB .AND. CDCONF /= 'G') THEN
-    WRITE(NULOUT,*) 'HPOS : ',IFLD,KFLDFPB,CDCONF
-    CALL ABOR1(' HPOS : INTERNAL ERROR : FIELDS ARE MISSING !!')
-  ENDIF
+  ENDDO
 
 ENDIF
 

@@ -2,7 +2,6 @@ SUBROUTINE SUAFN
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NPRINTLEV
 USE YOMLUN   , ONLY : NULNAM
 USE YOMAFN
 
@@ -52,6 +51,7 @@ USE YOMAFN
 !           instructions in YOMAFN.
 !        Modified by D. Giard (97-12-16) : frozen deep soil water
 !        R. El Khatib : 98-04-08 SUAFN --> SUAFN+SUAFN3
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
 
@@ -85,9 +85,7 @@ CALL SUAFN2
 !*       4. PRINT OUT FINAL VALUES
 !           ----------------------
 
-IF (NPRINTLEV >= 1) THEN
-  CALL SUAFN3
-ENDIF
+CALL SUAFN3
 
 RETURN
 END SUBROUTINE SUAFN

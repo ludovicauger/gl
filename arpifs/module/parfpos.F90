@@ -21,7 +21,8 @@ SAVE
 !     JPOSGL  : Maximum number of latitude rows of the output gaussian grid
 
 !     JPOSSCVA: Maximum number of post-processable passive scalars
-!     JPOSPHY : Maximum number of surface fields
+!     JPOSPHY : Maximum number of physical fields
+!     JPOSSGP : Maximum number of surface gridpoint fields
 !     JPOSCFU : Maximum number of cumulated fluxes
 !     JPOSXFU : Maximum number of instantaneous fluxes
 !     JPOS3P  : Maximum number of pp. pressure levels
@@ -29,7 +30,6 @@ SAVE
 !     JPOS3TH : Maximum number of pp. potential temperature levels
 !     JPOS3PV : Maximum number of pp. potential vorticity levels
 !     JPOS3S  : Maximum number of pp. eta levels
-!     JPOSVSO : Maximum number of climatology fields of output format or auxilary fields
 !     JPOSSCVA: Maximum number of passive scalars
 !     JPOSVX2 : Maximum number of free gp/sp upper air fields or extra surface fields
 !     JPOSFSU : Maximum number of free gp/sp surface fields 
@@ -47,16 +47,16 @@ INTEGER_M, PARAMETER :: JPOSGL=JPMXGL
 
 INTEGER_M, PARAMETER :: JPOSCFU=63
 INTEGER_M, PARAMETER :: JPOSXFU=63
-INTEGER_M, PARAMETER :: JPOS3P=31
+INTEGER_M, PARAMETER :: JPOS3P=43
 INTEGER_M, PARAMETER :: JPOS3H=127
 INTEGER_M, PARAMETER :: JPOS3TH=15
 INTEGER_M, PARAMETER :: JPOS3PV=15
 INTEGER_M, PARAMETER :: JPOS3S=JPOSLE
-INTEGER_M, PARAMETER :: JPOSVSO=31
 INTEGER_M, PARAMETER :: JPOSSCVA=5
 INTEGER_M, PARAMETER :: JPOSVX2=70
 INTEGER_M, PARAMETER :: JPOSFSU=15
-INTEGER_M, PARAMETER :: JPOSPHY=157+JPOSVX2+JPOSFSU+JPOSCFU+JPOSXFU
+INTEGER_M, PARAMETER :: JPOSSGP=157+JPOSVX2+JPOSFSU
+INTEGER_M, PARAMETER :: JPOSPHY=JPOSSGP+JPOSCFU+JPOSXFU
 INTEGER_M, PARAMETER :: JPOS3DF=63+JPOSSCVA+JPOSVX2
 INTEGER_M, PARAMETER :: JPOS2DF=63+JPOSFSU
 INTEGER_M, PARAMETER :: JPOSDYN=JPOS3DF+JPOS2DF

@@ -3,10 +3,12 @@ SUBROUTINE SUAFN3
 
 #include "tsmbkind.h"
 
-USE PARFPOS  , ONLY : JPOSPHY  ,JPOSSCVA ,JPOSVX2  ,JPOSFSU, JPOSDYN
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE PARFPOS  , ONLY : JPOSSCVA ,JPOSVX2  ,JPOSFSU
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LARPEGEF ,NPRINTLEV
 USE YOMAFN
-USE YOMCT0B  , ONLY : LECMWF
+USE FULLPOS_TYPES, ONLY : FULLPOS_TYPE
+USE TYPE_FPDSPHYS, ONLY : FPDSPHY
 
 #ifdef DOC
 
@@ -60,6 +62,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        F. Vana    : 02-07-03 Virtual potential temperature
 !        R. El Khatib : 02-09-04 Iso -10 Celsius
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
 
@@ -67,568 +70,564 @@ USE YOMCT0B  , ONLY : LECMWF
 IMPLICIT NONE
 
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: I,J,JVAR, ILIMIT, IERR
+INTEGER_M :: J,JVAR, IERR, ISIZE, ILIMIT
 
+CHARACTER(LEN=25) :: CLTEXT
+CHARACTER(LEN=12) :: CLVARN
 
 !     ------------------------------------------------------------------
 
-!*       1. PRINT OUT DESCRIPTORS
-!           ----------------------
+!*       1. Print out descriptors
+!           ---------------------
 
-WRITE(UNIT=NULOUT,FMT='('' MODULE YOMAFN'')')
+IF (NPRINTLEV >=1) THEN
 
-WRITE(UNIT=NULOUT,FMT='(/,'' UPPER AIR FIELDS FROM DYNAMIC :'')')
+  ILIMIT=3
 
-WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '',&
- &1X,''    %CLNAME     '',1X,''%IGRIB'',1X,''%IBITS'',1X,''%INTER'',&
- &1X,''%IORDR'',1X,''%LLGP'',1X,''%ICOD'',1X,''%CLNIL'')')
+  WRITE(UNIT=NULOUT,FMT='('' MODULE YOMAFN'')')
 
-ILIMIT=3
-I=NULOUT
-WRITE(I,9) 'Geopotential.............','TFP_Z   ',TFP_Z
-WRITE(I,9) 'Temperature..............','TFP_T   ',TFP_T
-WRITE(I,9) 'U-momentum of wind.......','TFP_U   ',TFP_U
-WRITE(I,9) 'V-momentum of wind.......','TFP_V   ',TFP_V
-WRITE(I,9) 'Specific humidity........','TFP_Q   ',TFP_Q
-WRITE(I,9) 'Relative humidity........','TFP_HU  ',TFP_HU
-WRITE(I,9) 'Vertical velocity........','TFP_VV  ',TFP_VV
-WRITE(I,9) 'Vorticity................','TFP_VOR ',TFP_VOR
-WRITE(I,9) 'Divergence...............','TFP_DIV ',TFP_DIV
-WRITE(I,9) 'Velocity potential.......','TFP_PSI ',TFP_PSI
-WRITE(I,9) 'Stream function..........','TFP_KHI ',TFP_KHI
-WRITE(I,9) 'Atmospheric liquid water.','TFP_W   ',TFP_W
-WRITE(I,9) 'Atmospheric solid water..','TFP_S   ',TFP_S
-WRITE(I,9) 'Potential temperature....','TFP_TH  ',TFP_TH
-WRITE(I,9) 'Wet bulb pot. temperature','TFP_THPW',TFP_THPW
-WRITE(I,9) 'Cloud fraction...........','TFP_CLF ',TFP_CLF
-WRITE(I,9) 'Ozone....................','TFP_O3MX',TFP_O3MX
-WRITE(I,9) 'Wind velocity............','TFP_WND ',TFP_WND
-WRITE(I,9) 'Equiv. pot. temperature..','TFP_ETH ',TFP_ETH
-WRITE(I,9) 'Virtual pot. temperature.','TFP_IET ',TFP_IET
-WRITE(I,9) 'Absolute Vorticity.......','TFP_ABS ',TFP_ABS
-WRITE(I,9) 'Stretching Deformation...','TFP_STD ',TFP_STD
-WRITE(I,9) 'Potential Vorticity......','TFP_PV  ',TFP_PV
-WRITE(I,9) 'Shearing Deformation.....','TFP_SHD ',TFP_SHD
-WRITE(I,9) 'Pressure.................','TFP_P   ',TFP_P
-WRITE(I,9) 'Pressure Departure.......','TFP_PD  ',TFP_PD
-WRITE(I,9) 'Montgomery potential.....','TFP_MG  ',TFP_MG
-WRITE(I,9) 'Pseudo Vertic. Divergence','TFP_VD  ',TFP_VD
-WRITE(I,9) 'True Vertical NH Velocity','TFP_VW  ',TFP_VW
-DO JVAR=1,JPOSSCVA
-  WRITE(I,8) 'Passive scalar nr ',JVAR,'TFP_SCVA(',&
-   &JVAR,').....',TFP_SCVA(JVAR)  
-  IF (JVAR == ILIMIT) THEN
-    WRITE(I,7) '(truncated list - ',JPOSSCVA,' variables)'
-    EXIT
-  ENDIF    
-ENDDO
-DO JVAR=1,JPOSVX2
-  WRITE(I,8) 'Free upper air field n ',JVAR,'TFP_FUA(',&
-   &JVAR,')',TFP_FUA(JVAR) 
-  IF (JVAR == ILIMIT) THEN
-    WRITE(I,7) '(truncated list - ',JPOSVX2,' variables)'
-    EXIT
-  ENDIF    
-ENDDO
+  WRITE(UNIT=NULOUT,FMT='(/,'' UPPER AIR FIELDS FROM DYNAMIC :'')')
 
-WRITE(UNIT=NULOUT,FMT='(/,'' SURFACE FIELDS FROM DYNAMIC :'')')
+  CALL PRINT_TFP
 
-WRITE(I,9) 'Surface pressure.........','TFP_SP  ',TFP_SP
-WRITE(I,9) 'Mean sea level pressure..','TFP_MSL ',TFP_MSL
-WRITE(I,9) 'Surface geopotential.....','TFP_FIS ',TFP_FIS
-WRITE(I,9) 'Map factor...............','TFP_GM  ',TFP_GM
-WRITE(I,9) 'Tropo. Folding Indicator.','TFP_FOL ',TFP_FOL
-WRITE(I,9) 'U-momentum of ICAO jet...','TFP_UJET',TFP_UJET
-WRITE(I,9) 'V-momentum of ICAO jet...','TFP_VJET',TFP_VJET
-WRITE(I,9) 'ICAO jet pressure........','TFP_PJET',TFP_PJET
-WRITE(I,9) 'ICAO Tropopause pressure.','TFP_PCAO',TFP_PCAO
-WRITE(I,9) 'ICAO Tropo. temperature..','TFP_TCAO',TFP_TCAO
-WRITE(I,9) 'Pressure of iso-t=0 deg C','TFP_PT0B',TFP_PT0B
-WRITE(I,9) 'altitude of iso-t=0 deg C','TFP_HT0B',TFP_HT0B
-WRITE(I,9) 'Pressure of iso-t=-10 C..','TFP_PT1B',TFP_PT1B
-WRITE(I,9) 'altitude of iso-t=-10 C..','TFP_HT1B',TFP_HT1B
-WRITE(I,9) 'altitude of iso-tprimw=0 ','TFP_HTPW',TFP_HTPW
-WRITE(I,9) 'Surface Vertical Velocity','TFP_WWS ',TFP_WWS
-WRITE(I,9) 'Log. of Surface pressure.','TFP_LNSP',TFP_LNSP
-WRITE(I,9) 'U cls....................','TFP_UCLS',TFP_UCLS
-WRITE(I,9) 'V cls....................','TFP_VCLS',TFP_VCLS
-WRITE(I,9) 'T cls....................','TFP_TCLS',TFP_TCLS
-WRITE(I,9) 'Q cls....................','TFP_QCLS',TFP_QCLS
-WRITE(I,9) 'HU cls...................','TFP_RCLS',TFP_RCLS
-WRITE(I,9) 'Module of wind cls.......','TFP_FCLS',TFP_FCLS
-WRITE(I,9) 'Maxi. temperature in cls.','TFP_TX  ',TFP_TX
-WRITE(I,9) 'Mini. temperature in cls.','TFP_TN  ',TFP_TN
-WRITE(I,9) 'Maxi. rel. moist. in cls.','TFP_HUX ',TFP_HUX
-WRITE(I,9) 'Mini. rel. moist. in cls.','TFP_HUN ',TFP_HUN
-WRITE(I,9) 'CAPE.....................','TFP_CAPE',TFP_CAPE
-WRITE(I,9) 'CIEN.....................','TFP_CIEN',TFP_CIEN
-WRITE(I,9) 'MOCON....................','TFP_MOCO',TFP_MOCO
-WRITE(I,9) 'Total water vapour.......','TFP_TWV ',TFP_TWV
-WRITE(I,9) 'U gusts..................','TFP_UGST',TFP_UGST
-WRITE(I,9) 'V gusts..................','TFP_VGST',TFP_VGST
-WRITE(I,9) 'Module of gusts..........','TFP_FGST',TFP_FGST
-WRITE(I,9) 'Height of the PBL........','TFP_HCLP',TFP_HCLP
-DO JVAR=1,JPOSFSU
-  WRITE(I,8) 'Free surface field nr ',JVAR,'TFP_FSU(',&
-   &JVAR,').',TFP_FSU(JVAR)  
-  IF (JVAR == ILIMIT) THEN
-    WRITE(I,7) '(truncated list - ',JPOSFSU,' variables)'
-    EXIT
-  ENDIF    
-ENDDO
+  CALL PRINT_TFP('Geopotential.............','TFP_Z   ',TFP_Z   )
+  CALL PRINT_TFP('Temperature..............','TFP_T   ',TFP_T   )
+  CALL PRINT_TFP('U-momentum of wind.......','TFP_U   ',TFP_U   )
+  CALL PRINT_TFP('V-momentum of wind.......','TFP_V   ',TFP_V   )
+  CALL PRINT_TFP('Specific humidity........','TFP_Q   ',TFP_Q   )
+  CALL PRINT_TFP('Relative humidity........','TFP_HU  ',TFP_HU  )
+  CALL PRINT_TFP('Vertical velocity........','TFP_VV  ',TFP_VV  )
+  CALL PRINT_TFP('Vorticity................','TFP_VOR ',TFP_VOR )
+  CALL PRINT_TFP('Divergence...............','TFP_DIV ',TFP_DIV )
+  CALL PRINT_TFP('Velocity potential.......','TFP_PSI ',TFP_PSI )
+  CALL PRINT_TFP('Stream function..........','TFP_KHI ',TFP_KHI )
+  CALL PRINT_TFP('Atmospheric liquid water.','TFP_W   ',TFP_W   )
+  CALL PRINT_TFP('Atmospheric solid water..','TFP_S   ',TFP_S   )
+  CALL PRINT_TFP('Potential temperature....','TFP_TH  ',TFP_TH  )
+  CALL PRINT_TFP('Wet bulb pot. temperature','TFP_THPW',TFP_THPW)
+  CALL PRINT_TFP('Cloud fraction...........','TFP_CLF ',TFP_CLF )
+  CALL PRINT_TFP('Ozone....................','TFP_O3MX',TFP_O3MX)
+  CALL PRINT_TFP('Wind velocity............','TFP_WND ',TFP_WND )
+  CALL PRINT_TFP('Equiv. pot. temperature..','TFP_ETH ',TFP_ETH )
+  CALL PRINT_TFP('Virtual pot. temperature.','TFP_IET ',TFP_IET )
+  CALL PRINT_TFP('Absolute Vorticity.......','TFP_ABS ',TFP_ABS )
+  CALL PRINT_TFP('Stretching Deformation...','TFP_STD ',TFP_STD )
+  CALL PRINT_TFP('Potential Vorticity......','TFP_PV  ',TFP_PV  )
+  CALL PRINT_TFP('Shearing Deformation.....','TFP_SHD ',TFP_SHD )
+  CALL PRINT_TFP('Pressure.................','TFP_P   ',TFP_P   )
+  CALL PRINT_TFP('Pressure Departure.......','TFP_PD  ',TFP_PD  )
+  CALL PRINT_TFP('Montgomery potential.....','TFP_MG  ',TFP_MG  )
+  CALL PRINT_TFP('Pseudo Vertic. Divergence','TFP_VD  ',TFP_VD  )
+  CALL PRINT_TFP('True Vertical NH Velocity','TFP_VW  ',TFP_VW  )
+  DO JVAR=1,JPOSSCVA
+    WRITE(CLTEXT,FMT='(A18,I2.2,A5)') 'Passive scalar nr ',JVAR,'.....'
+    WRITE(CLVARN,FMT='(A9,I2.2,A1)') 'TFP_SCVA(',JVAR,')'
+    CALL PRINT_TFP(CLTEXT,CLVARN,TFP_SCVA(JVAR))
+    IF (JVAR == ILIMIT) THEN
+      WRITE(UNIT=NULOUT, &
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSSCVA
+      EXIT
+    ENDIF    
+  ENDDO
+  DO JVAR=1,JPOSVX2
+    WRITE(CLTEXT,FMT='(A23,I2.2)') 'Free upper air field n ',JVAR
+    WRITE(CLVARN,FMT='(A9,I2.2,A1)') ' TFP_FUA(',JVAR,')'
+    CALL PRINT_TFP(CLTEXT,CLVARN,TFP_FUA(JVAR))
+    IF (JVAR == ILIMIT) THEN
+      WRITE(UNIT=NULOUT, &
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSVX2
+      EXIT
+    ENDIF    
+  ENDDO
 
-! Now we should control that all the FA names are differents
-IF (.NOT.LECMWF) THEN
-  IERR=0
-  DO J=1,JPOSDYN
-    DO JVAR=J+1,JPOSDYN
-      IF ((TFP_DYNDS(J)%CLNAME /= ' ') .AND. &
-       &(TFP_DYNDS(J)%CLNAME==TFP_DYNDS(JVAR)%CLNAME)) THEN
-        IERR=IERR+1
-        WRITE(NULOUT,*) 'SAME *FA* NAME DETECTED FOR TFP_*%ICOD = ',&
-         &J, ' AND ',JVAR
+  WRITE(UNIT=NULOUT,FMT='(/,'' SURFACE FIELDS FROM DYNAMIC :'')')
+
+  CALL PRINT_TFP('Surface pressure.........','TFP_SP  ',TFP_SP  )
+  CALL PRINT_TFP('Mean sea level pressure..','TFP_MSL ',TFP_MSL )
+  CALL PRINT_TFP('Surface geopotential.....','TFP_FIS ',TFP_FIS )
+  CALL PRINT_TFP('Map factor...............','TFP_GM  ',TFP_GM  )
+  CALL PRINT_TFP('Tropo. Folding Indicator.','TFP_FOL ',TFP_FOL )
+  CALL PRINT_TFP('U-momentum of ICAO jet...','TFP_UJET',TFP_UJET)
+  CALL PRINT_TFP('V-momentum of ICAO jet...','TFP_VJET',TFP_VJET)
+  CALL PRINT_TFP('ICAO jet pressure........','TFP_PJET',TFP_PJET)
+  CALL PRINT_TFP('ICAO Tropopause pressure.','TFP_PCAO',TFP_PCAO)
+  CALL PRINT_TFP('ICAO Tropo. temperature..','TFP_TCAO',TFP_TCAO)
+  CALL PRINT_TFP('Pressure of iso-t=0 deg C','TFP_PT0B',TFP_PT0B)
+  CALL PRINT_TFP('altitude of iso-t=0 deg C','TFP_HT0B',TFP_HT0B)
+  CALL PRINT_TFP('Pressure of iso-t=-10 C..','TFP_PT1B',TFP_PT1B)
+  CALL PRINT_TFP('altitude of iso-t=-10 C..','TFP_HT1B',TFP_HT1B)
+  CALL PRINT_TFP('altitude of iso-tprimw=0 ','TFP_HTPW',TFP_HTPW)
+  CALL PRINT_TFP('Surface Vertical Velocity','TFP_WWS ',TFP_WWS )
+  CALL PRINT_TFP('Log. of Surface pressure.','TFP_LNSP',TFP_LNSP)
+  CALL PRINT_TFP('U cls....................','TFP_UCLS',TFP_UCLS)
+  CALL PRINT_TFP('V cls....................','TFP_VCLS',TFP_VCLS)
+  CALL PRINT_TFP('T cls....................','TFP_TCLS',TFP_TCLS)
+  CALL PRINT_TFP('Q cls....................','TFP_QCLS',TFP_QCLS)
+  CALL PRINT_TFP('HU cls...................','TFP_RCLS',TFP_RCLS)
+  CALL PRINT_TFP('Module of wind cls.......','TFP_FCLS',TFP_FCLS)
+  CALL PRINT_TFP('Maxi. temperature in cls.','TFP_TX  ',TFP_TX  )
+  CALL PRINT_TFP('Mini. temperature in cls.','TFP_TN  ',TFP_TN  )
+  CALL PRINT_TFP('Maxi. rel. moist. in cls.','TFP_HUX ',TFP_HUX )
+  CALL PRINT_TFP('Mini. rel. moist. in cls.','TFP_HUN ',TFP_HUN )
+  CALL PRINT_TFP('CAPE.....................','TFP_CAPE',TFP_CAPE)
+  CALL PRINT_TFP('CIEN.....................','TFP_CIEN',TFP_CIEN)
+  CALL PRINT_TFP('MOCON....................','TFP_MOCO',TFP_MOCO)
+  CALL PRINT_TFP('Total water vapour.......','TFP_TWV ',TFP_TWV )
+  CALL PRINT_TFP('U gusts..................','TFP_UGST',TFP_UGST)
+  CALL PRINT_TFP('V gusts..................','TFP_VGST',TFP_VGST)
+  CALL PRINT_TFP('Module of gusts..........','TFP_FGST',TFP_FGST)
+  CALL PRINT_TFP('Height of the PBL........','TFP_HCLP',TFP_HCLP)
+  CALL PRINT_TFP('Analysed surface MOCON...','TFP_ASMC',TFP_ASMC)
+  CALL PRINT_TFP('Forecasted surface MOCON.','TFP_SMC' ,TFP_SMC )
+  DO JVAR=1,JPOSFSU
+    WRITE(CLTEXT,FMT='(A22,I2.2,A1)') 'Free surface field nr ',JVAR,'.'
+    WRITE(CLVARN,FMT='(A9,I2.2,A1)') ' TFP_FSU(',JVAR,')'
+    CALL PRINT_TFP(CLTEXT,CLVARN,TFP_FSU(JVAR))
+    IF (JVAR == ILIMIT) THEN
+      WRITE(UNIT=NULOUT, &
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSFSU
+      EXIT
+    ENDIF
+  ENDDO
+
+
+  WRITE(UNIT=NULOUT,FMT='(/,'' SURFACE FIELDS FROM PHYSIC :'')')
+
+  CALL PRINT_GFP
+
+  CALL PRINT_GFP('Land/sea mask.....................','GFP_LSM  ',GFP_LSM  )
+  CALL PRINT_GFP('OUTPUT gp orography (*g)..........','GFP_GFIS ',GFP_GFIS )
+  CALL PRINT_GFP('INTERPOLATED gp orography (*g)....','GFP_SFIS ',GFP_SFIS )
+  CALL PRINT_GFP('Surface temperature...............','GFP_ST   ',GFP_ST   )
+  CALL PRINT_GFP('Deep soil temperature.............','GFP_DST  ',GFP_DST  )
+  CALL PRINT_GFP('INTERPOLATED Ts...................','GFP_RDST ',GFP_RDST )
+  CALL PRINT_GFP('Surface soil wetness..............','GFP_SSW  ',GFP_SSW  )
+  CALL PRINT_GFP('Deep soil wetness.................','GFP_DSW  ',GFP_DSW  )
+  CALL PRINT_GFP('Relax. deep soil wetness..........','GFP_RDSW ',GFP_RDSW )
+  CALL PRINT_GFP('Clim. rel. surf soil wetness......','GFP_CSSW ',GFP_CSSW )
+  CALL PRINT_GFP('Clim. rel. deep soil wetness......','GFP_CDSW ',GFP_CDSW )
+  CALL PRINT_GFP('Snow depth........................','GFP_SD   ',GFP_SD   )
+  CALL PRINT_GFP('Surface roughness (*g)............','GFP_SR   ',GFP_SR   )
+  CALL PRINT_GFP('Roughness length (*g).............','GFP_BSR  ',GFP_BSR  )
+  CALL PRINT_GFP('Albedo............................','GFP_AL   ',GFP_AL   )
+  CALL PRINT_GFP('Emissivity........................','GFP_EMIS ',GFP_EMIS )
+  CALL PRINT_GFP('Std. dev. of orography (*g).......','GFP_SDOG ',GFP_SDOG )
+  CALL PRINT_GFP('percentage of vegetation..........','GFP_VEG  ',GFP_VEG  )
+  CALL PRINT_GFP('percentage of land................','GFP_LAN  ',GFP_LAN  )
+  CALL PRINT_GFP('Anisotropy of topography..........','GFP_ACOT ',GFP_ACOT )
+  CALL PRINT_GFP('Topography main direction.........','GFP_DPAT ',GFP_DPAT )
+  CALL PRINT_GFP('Index of vegetation...............','GFP_IVEG ',GFP_IVEG )
+  CALL PRINT_GFP('Stomatal minimum resistance.......','GFP_RSMIN',GFP_RSMIN)
+  CALL PRINT_GFP('Percentage of clay in soil........','GFP_ARG  ',GFP_ARG  )
+  CALL PRINT_GFP('Percentage of sand in soil........','GFP_SAB  ',GFP_SAB  )
+  CALL PRINT_GFP('Soil depth........................','GFP_D2   ',GFP_D2   )
+  CALL PRINT_GFP('Leaf area index...................','GFP_LAI  ',GFP_LAI  )
+  CALL PRINT_GFP('Resist. to evapotranspir..........','GFP_HV   ',GFP_HV   )
+  CALL PRINT_GFP('Heat roughness length (*g)........','GFP_Z0H  ',GFP_Z0H  )
+  CALL PRINT_GFP('Interception content..............','GFP_IC   ',GFP_IC   )
+  CALL PRINT_GFP('Surface snow albedo...............','GFP_ALSN ',GFP_ALSN )
+  CALL PRINT_GFP('Surface snow density..............','GFP_SNDE ',GFP_SNDE )
+  CALL PRINT_GFP('Surf. albedo for non snowed areas.','GFP_BAAL ',GFP_BAAL )
+  CALL PRINT_GFP('Surf. albedo for bare ground......','GFP_ALS  ',GFP_ALS  )
+  CALL PRINT_GFP('Surf. albedo for vegetation.......','GFP_ALV  ',GFP_ALV  )
+  CALL PRINT_GFP('Frozen deep soil wetness..........','GFP_FDSW ',GFP_FDSW )
+  CALL PRINT_GFP('Frozen surface soil wetness.......','GFP_FSSW ',GFP_FSSW )
+  CALL PRINT_GFP('Surface relative moisture.........','GFP_PSRHU',GFP_PSRHU)
+  CALL PRINT_GFP('Anisotropy vector/U-momentum......','GFP_PADOU',GFP_PADOU)
+  CALL PRINT_GFP('Anisotropy vector/V-momentum......','GFP_PADOV',GFP_PADOV)
+  CALL PRINT_GFP('Analysed RMS of PHI (CANARI)......','GFP_PCAAG',GFP_PCAAG)
+  CALL PRINT_GFP('Forecasted RMS of PHI (CANARI)....','GFP_PCAPG',GFP_PCAPG)
+  CALL PRINT_GFP('Interpolated dynamic surf. g*Z0...','GFP_IDZ0 ',GFP_IDZ0 )
+  CALL PRINT_GFP('Interpolated thermal surf. g*Z0...','GFP_ITZ0 ',GFP_ITZ0 )
+  CALL PRINT_GFP('Maximum proportion of vegetation..','GFP_PVGMX',GFP_PVGMX)
+  CALL PRINT_GFP('Vegetation roughness length (*g)..','GFP_Z0V  ',GFP_Z0V  )
+  CALL PRINT_GFP('Proportion of urbanisation........','GFP_PURB ',GFP_PURB )
+  CALL PRINT_GFP('Maximum soil depth................','GFP_D2MX ',GFP_D2MX )
+
+  DO JVAR=1,JPOSVX2
+    WRITE(CLTEXT,FMT='(A14,I2.2,A9)') 'Extra field n ',JVAR,'.........'
+    WRITE(CLVARN,FMT='(A9,I2.2,A1)') ' GFP_VX2(',JVAR,')'
+    CALL PRINT_GFP(CLTEXT,CLVARN,GFP_VX2(JVAR))
+    IF (JVAR == ILIMIT) THEN
+      WRITE(UNIT=NULOUT, &
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSVX2
+      EXIT
+    ENDIF
+  ENDDO
+  DO JVAR=1,JPOSFSU
+    WRITE(CLTEXT,FMT='(A14,I2.2,A9)') 'Free field nr ',JVAR,'.........'
+    WRITE(CLVARN,FMT='(A9,I2.2,A1)') ' GFP_FSU(',JVAR,')'
+    CALL PRINT_GFP(CLTEXT,CLVARN,GFP_FSU(JVAR))
+    IF (JVAR == ILIMIT) THEN
+      WRITE(UNIT=NULOUT, &
+       & FMT='(29X,''(truncated list - '',I2,'' variables)'')') JPOSFSU
+      EXIT
+    ENDIF
+  ENDDO
+
+  CALL PRINT_GFP('WIND GUST 10 M  ..................','GFP_10FG ',GFP_10FG )
+  CALL PRINT_GFP('10M.UWIND       ..................','GFP_10U  ',GFP_10U  )
+  CALL PRINT_GFP('10M.VWIND       ..................','GFP_10V  ',GFP_10V  )
+  CALL PRINT_GFP('2M.DEWPOINT     ..................','GFP_2D   ',GFP_2D   )
+  CALL PRINT_GFP('2M.TEMPERATURE  ..................','GFP_2T   ',GFP_2T   )
+  CALL PRINT_GFP('ALBEDO          ..................','GFP_ALB  ',GFP_ALB  )
+  CALL PRINT_GFP('ANGLE.SUB.SOROG ..................','GFP_ANOR ',GFP_ANOR )
+  CALL PRINT_GFP('SNOW ALBEDO     ..................','GFP_ASN  ',GFP_ASN  )
+  CALL PRINT_GFP('PBL.DISSIP.     ..................','GFP_BLD  ',GFP_BLD  )
+  CALL PRINT_GFP('BOUND.LAY.HEIGHT..................','GFP_BLH  ',GFP_BLH  )
+  CALL PRINT_GFP('BUDGET VALUES   ..................','GFP_BV   ',GFP_BV   )
+  CALL PRINT_GFP('CONV.CC         ..................','GFP_CCC  ',GFP_CCC  )
+  CALL PRINT_GFP('CHARNOCK.PARAM  ..................','GFP_CHAR ',GFP_CHAR )
+  CALL PRINT_GFP('SEA ICE COVER   ..................','GFP_CI   ',GFP_CI   )
+  CALL PRINT_GFP('CONV.PRECIP.    ..................','GFP_CP   ',GFP_CP   )
+  CALL PRINT_GFP('CONV.SNOWFALL   ..................','GFP_CSF  ',GFP_CSF  )
+  CALL PRINT_GFP('HIGH VEG. COVER ..................','GFP_CVH  ',GFP_CVH  )
+  CALL PRINT_GFP('LOW VEG. COVER  ..................','GFP_CVL  ',GFP_CVL  )
+  CALL PRINT_GFP('EVAPORATION     ..................','GFP_E    ',GFP_E    )
+  CALL PRINT_GFP('EVA. SNOW       ..................','GFP_ES   ',GFP_ES   )
+  CALL PRINT_GFP('U-STRESS        ..................','GFP_EWSS ',GFP_EWSS )
+  CALL PRINT_GFP('EVA. SNOW       ..................','GFP_ES   ',GFP_ES   )
+  CALL PRINT_GFP('U-STRESS        ..................','GFP_EWSS ',GFP_EWSS )
+  CALL PRINT_GFP('GRAV.WAVE.DISSIP..................','GFP_GWD  ',GFP_GWD  )
+  CALL PRINT_GFP('HIGH.CC         ..................','GFP_HCC  ',GFP_HCC  )
+  CALL PRINT_GFP('INST.S.MOI.FLUX ..................','GFP_IE   ',GFP_IE   )
+  CALL PRINT_GFP('INST.X-SURF.ST. ..................','GFP_IEWSS',GFP_IEWSS)
+  CALL PRINT_GFP('INST.X-SURF.ST. ..................','GFP_IEWSS',GFP_IEWSS)
+  CALL PRINT_GFP('INST.Y-SURF.ST. ..................','GFP_INSSS',GFP_INSSS)
+  CALL PRINT_GFP('ANISO.SUB.SOROG ..................','GFP_ISOR ',GFP_ISOR )
+  CALL PRINT_GFP('INST.S.HEAT.FLUX..................','GFP_ISSHF',GFP_ISSHF)
+  CALL PRINT_GFP('ICE SURF.TEMP. 1..................','GFP_ISTL1',GFP_ISTL1)
+  CALL PRINT_GFP('ICE SURF.TEMP. 2..................','GFP_ISTL2',GFP_ISTL2)
+  CALL PRINT_GFP('ICE SURF.TEMP. 3..................','GFP_ISTL3',GFP_ISTL3)
+  CALL PRINT_GFP('ICE SURF.TEMP. 4..................','GFP_ISTL4',GFP_ISTL4)
+  CALL PRINT_GFP('LOW.CC          ..................','GFP_LCC  ',GFP_LCC  )
+  CALL PRINT_GFP('LAT.GRAV.WAVE.ST..................','GFP_LGWS ',GFP_LGWS )
+  CALL PRINT_GFP('LARGE.SCALE.SNOW..................','GFP_LSF  ',GFP_LSF  )
+  CALL PRINT_GFP('LARGESCAPRECIP. ..................','GFP_LSP  ',GFP_LSP  )
+  CALL PRINT_GFP('LSC PREC. FRACT...................','GFP_LSPF ',GFP_LSPF )
+  CALL PRINT_GFP('LSC PREC. FRACT...................','GFP_LSPF ',GFP_LSPF )
+  CALL PRINT_GFP('LOG.SURF.ROUGH  ..................','GFP_LSRH ',GFP_LSRH )
+  CALL PRINT_GFP('LOG.S.ROUGH.HEAT..................','GFP_LZ0H ',GFP_LZ0H )
+  CALL PRINT_GFP('MEDIUM.CC       ..................','GFP_MCC  ',GFP_MCC  )
+  CALL PRINT_GFP('MER.GRAV.WAVE.ST..................','GFP_MGWS ',GFP_MGWS )
+  CALL PRINT_GFP('MIN.TEMP.       ..................','GFP_MN2T ',GFP_MN2T )
+  CALL PRINT_GFP('MSL             ..................','GFP_MSLD ',GFP_MSLD )
+  CALL PRINT_GFP('MAX.TEMP.       ..................','GFP_MX2T ',GFP_MX2T )
+  CALL PRINT_GFP('V-STRESS        ..................','GFP_NSSS ',GFP_NSSS )
+  CALL PRINT_GFP('RUNOFF          ..................','GFP_RO   ',GFP_RO   )
+  CALL PRINT_GFP('SNOW DENSITY    ..................','GFP_RSN  ',GFP_RSN  )
+  CALL PRINT_GFP('SNOWFALL        ..................','GFP_SF   ',GFP_SF   )
+  CALL PRINT_GFP('SKINTEMPERATURE ..................','GFP_SKT  ',GFP_SKT  )
+  CALL PRINT_GFP('S.L.HEAT.FLUX.  ..................','GFP_SLHF ',GFP_SLHF )
+  CALL PRINT_GFP('SLOPE.SUB.SOROG ..................','GFP_SLOR ',GFP_SLOR )
+  CALL PRINT_GFP('SLOPE.SUB.SOROG ..................','GFP_SLOR ',GFP_SLOR )
+  CALL PRINT_GFP('SNOW MELT       ..................','GFP_SMLT ',GFP_SMLT )
+  CALL PRINT_GFP('SKINRESERV.EAU  ..................','GFP_SRC  ',GFP_SRC  )
+  CALL PRINT_GFP('S.S.HEAT.FLUX.  ..................','GFP_SSHF ',GFP_SSHF )
+  CALL PRINT_GFP('SURF SOLAR CLEAR..................','GFP_SSRC ',GFP_SSRC )
+  CALL PRINT_GFP('S.SOLAR.RAD.DOWN..................','GFP_SSRD ',GFP_SSRD )
+  CALL PRINT_GFP('SURF SOLAR CLEAR..................','GFP_SSRC ',GFP_SSRC )
+  CALL PRINT_GFP('S.SOLAR.RAD.DOWN..................','GFP_SSRD ',GFP_SSRD )
+  CALL PRINT_GFP('SEA SURF. TEMP. ..................','GFP_SST  ',GFP_SST  )
+  CALL PRINT_GFP('LEV1TEMPERATURE ..................','GFP_STL1 ',GFP_STL1 )
+  CALL PRINT_GFP('LEV2TEMPERATURE ..................','GFP_STL2 ',GFP_STL2 )
+  CALL PRINT_GFP('LEV3TEMPERATURE ..................','GFP_STL3 ',GFP_STL3 )
+  CALL PRINT_GFP('LEV4TEMPERATURE ..................','GFP_STL4 ',GFP_STL4 )
+  CALL PRINT_GFP('S.THERMAL.RAD.  ..................','GFP_STR  ',GFP_STR  )
+  CALL PRINT_GFP('SURF THERM CLEAR..................','GFP_STRC ',GFP_STRC )
+  CALL PRINT_GFP('S.THERM.RAD.DOWN..................','GFP_STRD ',GFP_STRD )
+  CALL PRINT_GFP('SURF THERM CLEAR..................','GFP_STRC ',GFP_STRC )
+  CALL PRINT_GFP('S.THERM.RAD.DOWN..................','GFP_STRD ',GFP_STRD )
+  CALL PRINT_GFP('SUNSHI. DURATION..................','GFP_SUND ',GFP_SUND )
+  CALL PRINT_GFP('LEV1RESERV.EAU  ..................','GFP_SWL1 ',GFP_SWL1 )
+  CALL PRINT_GFP('LEV2RESERV.EAU  ..................','GFP_SWL2 ',GFP_SWL2 )
+  CALL PRINT_GFP('LEV3RESERV.EAU  ..................','GFP_SWL3 ',GFP_SWL3 )
+  CALL PRINT_GFP('LEV4RESERV.EAU  ..................','GFP_SWL4 ',GFP_SWL4 )
+  CALL PRINT_GFP('TOTAL.CC        ..................','GFP_TCC  ',GFP_TCC  )
+  CALL PRINT_GFP('TOT.COL.OZON    ..................','GFP_TCO3 ',GFP_TCO3 )
+  CALL PRINT_GFP('TOT.COL.WATER   ..................','GFP_TCW  ',GFP_TCW  )
+  CALL PRINT_GFP('TOT.COL.WATVAPOU..................','GFP_TCWV ',GFP_TCWV )
+  CALL PRINT_GFP('TOT.COL.WATVAPOU..................','GFP_TCWV ',GFP_TCWV )
+  CALL PRINT_GFP('TEMP.SNOWLAYER  ..................','GFP_TSN  ',GFP_TSN  )
+  CALL PRINT_GFP('T.SOLAR.RAD.    ..................','GFP_TSR  ',GFP_TSR  )
+  CALL PRINT_GFP('TOP SOLAR  CLEAR..................','GFP_TSRC ',GFP_TSRC )
+  CALL PRINT_GFP('TOP SOLAR  CLEAR..................','GFP_TSRC ',GFP_TSRC )
+  CALL PRINT_GFP('T.THERMAL.RAD.  ..................','GFP_TTR  ',GFP_TTR  )
+  CALL PRINT_GFP('TOP THERMALCLEAR..................','GFP_TTRC ',GFP_TTRC )
+  CALL PRINT_GFP('TOP THERMALCLEAR..................','GFP_TTRC ',GFP_TTRC )
+  CALL PRINT_GFP('HIG VEG. TYPE   ..................','GFP_TVH  ',GFP_TVH  )
+  CALL PRINT_GFP('LOW VEG. TYPE   ..................','GFP_TVL  ',GFP_TVL  )
+  CALL PRINT_GFP('SURF.ROUGHNESS  ..................','GFP_Z0F  ',GFP_Z0F  )
+
+  WRITE(UNIT=NULOUT,FMT='(/,'' CUMULATED FLUXES :'')')
+
+  CALL PRINT_GFP('Large Scale Precipitation.........','GFP_CLSP ',GFP_CLSP )
+  CALL PRINT_GFP('Convective precipitation..........','GFP_CCP  ',GFP_CCP  )
+  CALL PRINT_GFP('Large Scale Snow fall.............','GFP_CLSS ',GFP_CLSS )
+  CALL PRINT_GFP('Convective Snow Fall..............','GFP_CCSF ',GFP_CCSF )
+  CALL PRINT_GFP('U-stress..........................','GFP_CUSS ',GFP_CUSS )
+  CALL PRINT_GFP('V-stress..........................','GFP_CVSS ',GFP_CVSS )
+  CALL PRINT_GFP('Surface Sensible Heat Flux........','GFP_CSSH ',GFP_CSSH )
+  CALL PRINT_GFP('Surface Latent Heat Flux..........','GFP_CSLH ',GFP_CSLH )
+  CALL PRINT_GFP('Tendency of Surface pressure......','GFP_CTSP ',GFP_CTSP )
+  CALL PRINT_GFP('Total Cloud cover.................','GFP_CTCC ',GFP_CTCC )
+  CALL PRINT_GFP('Boundary Layer Dissipation........','GFP_CBLD ',GFP_CBLD )
+  CALL PRINT_GFP('Surface solar radiation...........','GFP_CSSR ',GFP_CSSR )
+  CALL PRINT_GFP('Surface Thermal radiation.........','GFP_CSTR ',GFP_CSTR )
+  CALL PRINT_GFP('Top Solar radiation...............','GFP_CTSR ',GFP_CTSR )
+  CALL PRINT_GFP('Top Thermal radiation.............','GFP_CTTR ',GFP_CTTR )
+  CALL PRINT_GFP('Convective Cloud Cover............','GFP_CCCC ',GFP_CCCC )
+  CALL PRINT_GFP('High Cloud Cover..................','GFP_CHCC ',GFP_CHCC )
+  CALL PRINT_GFP('Medium Cloud Cover................','GFP_CMCC ',GFP_CMCC )
+  CALL PRINT_GFP('Low Cloud Cover...................','GFP_CLCC ',GFP_CLCC )
+  CALL PRINT_GFP('U-Gravity-Wave Stress.............','GFP_CUGW ',GFP_CUGW )
+  CALL PRINT_GFP('V-Gravity-Wave Stress.............','GFP_CVGW ',GFP_CVGW )
+  CALL PRINT_GFP('Water Evaporation.................','GFP_CE   ',GFP_CE   )
+  CALL PRINT_GFP('Snow Sublimation..................','GFP_CS   ',GFP_CS   )
+  CALL PRINT_GFP('Latent Heat Evaporation...........','GFP_CLHE ',GFP_CLHE )
+  CALL PRINT_GFP('Latent Heat Sublimation...........','GFP_CLHS ',GFP_CLHS )
+  CALL PRINT_GFP('Soil Moisture.....................','GFP_CWS  ',GFP_CWS  )
+  CALL PRINT_GFP('Snow mass.........................','GFP_CSNS ',GFP_CSNS )
+  CALL PRINT_GFP('Total precipitable water..........','GFP_CQTO ',GFP_CQTO )
+  CALL PRINT_GFP('Total Ozone.......................','GFP_CTO3 ',GFP_CTO3 )
+  CALL PRINT_GFP('Top mesospheric enthalpy..........','GFP_CTME ',GFP_CTME )
+  CALL PRINT_GFP('Solid specific moisture...........','GFP_CICE ',GFP_CICE )
+  CALL PRINT_GFP('Liquid specific moisture..........','GFP_CLI  ',GFP_CLI  )
+  CALL PRINT_GFP('Contrib. of Convection to U.......','GFP_CCVU ',GFP_CCVU )
+  CALL PRINT_GFP('Contrib. of Convection to V.......','GFP_CCVV ',GFP_CCVV )
+  CALL PRINT_GFP('Contrib. of Convection to Q.......','GFP_CCVQ ',GFP_CCVQ )
+  CALL PRINT_GFP('Contrib. of Convection to Cp.T....','GFP_CCVS ',GFP_CCVS )
+  CALL PRINT_GFP('Contrib. of Turbulence to Q.......','GFP_CTUQ ',GFP_CTUQ )
+  CALL PRINT_GFP('Contrib. of Turbulence to Cp.T....','GFP_CTUS ',GFP_CTUS )
+  CALL PRINT_GFP('Clear sky shortwave radiation.....','GFP_CSOC ',GFP_CSOC )
+  CALL PRINT_GFP('Clear sky longwave radiation......','GFP_CTHC ',GFP_CTHC )
+  CALL PRINT_GFP('Surface parallel solar flux.......','GFP_CSOP ',GFP_CSOP )
+  CALL PRINT_GFP('Top parallel solar flux...........','GFP_CTOP ',GFP_CTOP )
+  CALL PRINT_GFP('Surface down solar flux...........','GFP_CSOD ',GFP_CSOD )
+  CALL PRINT_GFP('Surface down thermic flux.........','GFP_CTHD ',GFP_CTHD )
+  CALL PRINT_GFP('melt snow.........................','GFP_CFON ',GFP_CFON )
+  CALL PRINT_GFP('flux de chaleur dans le sol.......','GFP_CCHS ',GFP_CCHS )
+  CALL PRINT_GFP('flux d eau dans le sol............','GFP_CEAS ',GFP_CEAS )
+  CALL PRINT_GFP('Surf. water content run-off.......','GFP_CSRU ',GFP_CSRU )
+  CALL PRINT_GFP('Deep soil water content run-off...','GFP_CDRU ',GFP_CDRU )
+  CALL PRINT_GFP('Interception water content run-off','GFP_CIRU ',GFP_CIRU )
+  CALL PRINT_GFP('Evapotranspiration................','GFP_CETP ',GFP_CETP )
+  CALL PRINT_GFP('Transpiration.....................','GFP_CTP  ',GFP_CTP  )
+  CALL PRINT_GFP('Surface moon radiation............','GFP_CSMR ',GFP_CSMR )
+  CALL PRINT_GFP('Top clear sky shortwave radiation.','GFP_CTSOC',GFP_CTSOC)
+  CALL PRINT_GFP('Top clear sky longwave radiation..','GFP_CTTHC',GFP_CTTHC)
+  CALL PRINT_GFP('Duration of total precipitations..','GFP_CDUTP',GFP_CDUTP)
+
+  WRITE(UNIT=NULOUT,FMT='(/,'' INSTANTANEOUS DIAGNOSTICS :'')')
+
+  CALL PRINT_GFP('Total Cloud cover.................','GFP_XTCC ',GFP_XTCC )
+  CALL PRINT_GFP('U-component of wind at PBL height.','GFP_X10U ',GFP_X10U )
+  CALL PRINT_GFP('V-component of wind at PBL height.','GFP_X10V ',GFP_X10V )
+  CALL PRINT_GFP('Temperature at PBL height.........','GFP_X2T  ',GFP_X2T  )
+  CALL PRINT_GFP('Specific Humidity at PBL height...','GFP_X2SH ',GFP_X2SH )
+  CALL PRINT_GFP('Relative Humidity at PBL height...','GFP_X2RH ',GFP_X2RH )
+  CALL PRINT_GFP('Convective Cloud Cover............','GFP_XCCC ',GFP_XCCC )
+  CALL PRINT_GFP('High Cloud Cover..................','GFP_XHCC ',GFP_XHCC )
+  CALL PRINT_GFP('Medium Cloud Cover................','GFP_XMCC ',GFP_XMCC )
+  CALL PRINT_GFP('Low Cloud Cover...................','GFP_XLCC ',GFP_XLCC )
+  CALL PRINT_GFP('Maximum temperature at PBL height.','GFP_XX2T ',GFP_XX2T )
+  CALL PRINT_GFP('Minimum temperature at PBL height.','GFP_XN2T ',GFP_XN2T )
+  CALL PRINT_GFP('Contribution of Convection to U...','GFP_XCVU ',GFP_XCVU )
+  CALL PRINT_GFP('Contribution of Convection to V...','GFP_XCVV ',GFP_XCVV )
+  CALL PRINT_GFP('Contribution of Convection to Q...','GFP_XCVQ ',GFP_XCVQ )
+  CALL PRINT_GFP('Contribution of Convection to Cp.T','GFP_XCVS ',GFP_XCVS )
+  CALL PRINT_GFP('Contribution of Turbulence to U...','GFP_XTUU ',GFP_XTUU )
+  CALL PRINT_GFP('Contribution of Turbulence to V...','GFP_XTUV ',GFP_XTUV )
+  CALL PRINT_GFP('Contribution of Turbulence to Q...','GFP_XTUQ ',GFP_XTUQ )
+  CALL PRINT_GFP('Contribution of Turbulence to Cp.T','GFP_XTUS ',GFP_XTUS )
+  CALL PRINT_GFP('Contribution of GWD to U..........','GFP_XGDU ',GFP_XGDU )
+  CALL PRINT_GFP('Contribution of GWD to V..........','GFP_XGDV ',GFP_XGDV )
+  CALL PRINT_GFP('Large Scale Precipitation.........','GFP_XLSP ',GFP_XLSP )
+  CALL PRINT_GFP('Convective precipitation..........','GFP_XCP  ',GFP_CCP  )
+  CALL PRINT_GFP('Large Scale Snow fall.............','GFP_XLSS ',GFP_XLSS )
+  CALL PRINT_GFP('Convective Snow Fall..............','GFP_XCSF ',GFP_XCSF )
+  CALL PRINT_GFP('Surface solar radiation...........','GFP_XSSR ',GFP_XSSR )
+  CALL PRINT_GFP('Surface Thermal radiation.........','GFP_XSTR ',GFP_XSTR )
+  CALL PRINT_GFP('Top Solar radiation...............','GFP_XTSR ',GFP_XTSR )
+  CALL PRINT_GFP('Top Thermal radiation.............','GFP_XTTR ',GFP_XTTR )
+  CALL PRINT_GFP('wind intensity at PBL height......','GFP_X10FF',GFP_X10FF)
+  CALL PRINT_GFP('CAPE from the model...............','GFP_XCAPE',GFP_XCAPE)
+  CALL PRINT_GFP('MOCON from the model..............','GFP_XMOCO',GFP_XMOCO)
+  CALL PRINT_GFP('Height of the PBL.................','GFP_XCLPH',GFP_XCLPH)
+  CALL PRINT_GFP('Gusts from of the model...........','GFP_XGUST',GFP_XGUST)
+  CALL PRINT_GFP('U-momentum of gusts from the model','GFP_XUGST',GFP_XUGST)
+  CALL PRINT_GFP('V-momentum of gusts from the model','GFP_XVGST',GFP_XVGST)
+  CALL PRINT_GFP('Max. rel. moisture at PBL height..','GFP_XX2HU',GFP_XX2HU)
+  CALL PRINT_GFP('Min. rel. moisture at PBL height..','GFP_XN2HU',GFP_XN2HU)
+  CALL PRINT_GFP('Increment to mini temperature.....','GFP_INCTN',GFP_INCTN)
+  CALL PRINT_GFP('Increment to maxi temperature.....','GFP_INCTX',GFP_INCTX)
+  CALL PRINT_GFP('Increment to mini rel. moisture...','GFP_INCHN',GFP_INCHN)
+  CALL PRINT_GFP('Increment to maxi rel. moisture...','GFP_INCHX',GFP_INCHX)
+
+ENDIF
+
+
+!*       2. Control duplicated names/gribcodes
+!           ----------------------------------
+
+IERR=0
+IF (LARPEGEF) THEN
+! We should control that all the FA names are differents
+  ISIZE=SIZE(TFP_DYNDS)
+  DO J=1,ISIZE
+    DO JVAR=J+1,ISIZE
+      IF (TFP_DYNDS(J)%CLNAME /= ' ') THEN
+        IF (TFP_DYNDS(J)%CLNAME==TFP_DYNDS(JVAR)%CLNAME) THEN
+          IERR=IERR+1
+          WRITE(NULOUT,*) 'SAME *FA* NAME DETECTED FOR TFP_*%ICOD = ',J, &
+           & ' AND ',JVAR, ' : ',TFP_DYNDS(J)%CLNAME
+        ENDIF
       ENDIF
     ENDDO
   ENDDO
-  IF (IERR /= 0) THEN
-    CALL ABOR1('SUAFN3 : ABOR1 CALLED')
-  ENDIF
+  ISIZE=SIZE(GFP_PHYDS)
+  DO J=1,ISIZE
+    DO JVAR=J+1,ISIZE
+      IF (GFP_PHYDS(J)%CLNAME /= ' ') THEN
+        IF (GFP_PHYDS(J)%CLNAME==GFP_PHYDS(JVAR)%CLNAME) THEN
+          IERR=IERR+1
+          WRITE(NULOUT,*) 'SAME *FA* NAME DETECTED FOR GFP_*%ICOD = ',J, &
+           & ' AND ',JVAR, ' : ',GFP_PHYDS(J)%CLNAME
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDDO
+ELSE
+! We should control that all the grib codes (if valid) are different for upper
+! air field on one side, and surface fields on the other side.
+  ISIZE=SIZE(TFP_DYNDS)
+  DO J=1,ISIZE
+    DO JVAR=J+1,ISIZE
+      IF (TFP_DYNDS(J)%IGRIB > 0) THEN
+        IF (TFP_DYNDS(J)%IGRIB==TFP_DYNDS(JVAR)%IGRIB) THEN
+          SELECT CASE (TFP_DYNDS(J)%LLSRF)
+            CASE (.TRUE.)
+              IF (TFP_DYNDS(JVAR)%LLSRF) THEN
+                IERR=IERR+1
+                WRITE(NULOUT,*) 'SAME GRIB CODE DETECTED FOR TFP_*%ICOD = ', &
+                 & J, ' AND ',JVAR, ' : ',TFP_DYNDS(J)%IGRIB
+              ENDIF 
+            CASE (.FALSE.)
+              IF (.NOT.TFP_DYNDS(JVAR)%LLSRF) THEN
+                IERR=IERR+1
+                WRITE(NULOUT,*) 'SAME GRIB CODE DETECTED FOR TFP_*%ICOD = ', &
+                 & J, ' AND ',JVAR, ' : ',TFP_DYNDS(J)%IGRIB
+              ENDIF
+          END SELECT
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDDO
+  ISIZE=SIZE(GFP_PHYDS)
+  DO J=1,ISIZE
+    DO JVAR=J+1,ISIZE
+      IF (GFP_PHYDS(J)%IGRIB > 0) THEN
+        IF (GFP_PHYDS(J)%IGRIB==GFP_PHYDS(JVAR)%IGRIB) THEN
+          SELECT CASE (GFP_PHYDS(J)%LLSRF)
+            CASE (.TRUE.)
+              IF (GFP_PHYDS(JVAR)%LLSRF) THEN
+                IERR=IERR+1
+                WRITE(NULOUT,*) 'SAME GRIB CODE DETECTED FOR GFP_*%ICOD = ', &
+                 & J, ' AND ',JVAR, ' : ',GFP_PHYDS(J)%IGRIB
+              ENDIF
+            CASE (.FALSE.)
+              IF (.NOT.GFP_PHYDS(JVAR)%LLSRF) THEN
+                IERR=IERR+1
+                WRITE(NULOUT,*) 'SAME GRIB CODE DETECTED FOR GFP_*%ICOD = ', &
+                 & J, ' AND ',JVAR, ' : ',GFP_PHYDS(J)%IGRIB
+              ENDIF
+          END SELECT 
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDDO
+ENDIF
+IF (IERR /= 0) THEN
+  CALL ABOR1('SUAFN3 : ABOR1 CALLED')
 ENDIF
 
-WRITE(UNIT=NULOUT,FMT='(/,'' SURFACE FIELDS FROM PHYSIC :'')')
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNLSM  = '',A16,''   NBLSM  = '',I2)')&
- &'Land/sea mask',CNLSM,NBLSM
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNGFIS = '',A16,''   NBGFIS = '',I2)')&
- &'OUTPUT Grid-point orography (times g)',CNGFIS,NBGFIS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNST   = '',A16,''   NBST   = '',I2)')&
- &'Surface temperature',CNST,NBST
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNDST  = '',A16,''   NBDST  = '',I2)')&
- &'Deep soil temperature',CNDST,NBDST
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNRDST = '',A16,''   NBRDST = '',I2)')&
- &'INTERPOLATED surface temperature',CNRDST,NBRDST
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSSW  = '',A16,''   NBSSW  = '',I2)')&
- &'Surface soil wetness',CNSSW,NBSSW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNDSW  = '',A16,''   NBDSW  = '',I2)')&
- &'Deep soil wetness',CNDSW,NBDSW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNRDSW = '',A16,''   NBRDSW = '',I2)')&
- &'Relaxation deep soil wetness',CNRDSW,NBRDSW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCSSW = '',A16,''   NBCSSW = '',I2)')&
- &'Clim. relative surface soil wetness',CNCSSW,NBCSSW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCDSW = '',A16,''   NBCDSW = '',I2)')&
- &'Clim. relative deep soil wetness',CNCDSW,NBCDSW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSD   = '',A16,''   NBSD   = '',I2)')&
- &'Snow depth',CNSD,NBSD
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSR   = '',A16,''   NBSR   = '',I2)')&
- &'Surface roughness (times g)',CNSR,NBSR
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNBSR  = '',A16,''   NBBSR  = '',I2)')&
- &'Roughness length of bare surface (times g)',CNBSR,NBBSR
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNAL   = '',A16,''   NBAL   = '',I2)')&
- &'Albedo',CNAL,NBAL
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNEMIS = '',A16,''   NBEMIS = '',I2)')&
- &'Emissivity',CNEMIS,NBEMIS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSDOG = '',A16,''   NBSDOG = '',I2)')&
- &'Std. deviation of orography (times g)',CNSDOG,NBSDOG
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNVEG  = '',A16,''   NBVEG  = '',I2)')&
- &'percentage of vegetation',CNVEG,NBVEG
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNLAN  = '',A16,''   NBLAN  = '',I2)')&
- &'percentage of land',CNLAN,NBLAN
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNACOT = '',A16,''   NBACOT = '',I2)')&
- &'Anisotropy coeff. of topography',CNACOT,NBACOT
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNDPAT = '',A16,''   NBDPAT = '',I2)')&
- &'Direction of main axis of topography',CNDPAT,NBDPAT
-! * ISBA fields 
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNIVEG = '',A16,''   NBIVEG = '',I2)')&
- &'Index of vegetation',CNIVEG,NBIVEG
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNRSMIN= '',A16,''   NBRSMIN= '',I2)')&
- &'Stomatal minimum resistance',CNRSMIN,NBRSMIN
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNARG  = '',A16,''   NBARG  = '',I2)')&
- &'Percentage of clay within soil',CNARG,NBARG
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSAB  = '',A16,''   NBSAB  = '',I2)')&
- &'Percentage of sand within soil',CNSAB,NBSAB
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CND2   = '',A16,''   NBD2   = '',I2)')&
- &'Soil depth',CND2,NBD2
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNLAI  = '',A16,''   NBLAI  = '',I2)')&
- &'Leaf area index',CNLAI,NBLAI
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNHV   = '',A16,''   NBHV   = '',I2)')&
- &'Resistance to evapotranspiration',CNHV,NBHV
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNZ0H  = '',A16,''   NBZ0H  = '',I2)')&
- &'(Roughness length for heat)*g',CNZ0H,NBZ0H
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNIC   = '',A16,''   NBIC   = '',I2)')&
- &'Interception content',CNIC,NBIC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNALSN = '',A16,''   NBALSN = '',I2)')&
- &'Surface snow albedo',CNALSN,NBALSN
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNSNDE = '',A16,''   NBSNDE = '',I2)')&
- &'Surface snow density',CNSNDE,NBSNDE
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNBAAL = '',A16,''   NBBAAL = '',I2)')&
- &'Surface albedo for non snowed areas',CNBAAL,NBBAAL
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNALS  = '',A16,''   NBALS  = '',I2)')&
- &'Surface albedo for bare ground',CNALS,NBALS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNALV  = '',A16,''   NBALV  = '',I2)')&
- &'Surface albedo for vegetation',CNALV,NBALV
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNFDSW = '',A16,''   NBFDSW = '',I2)')&
- &'Frozen deep soil wetness',CNFDSW,NBFDSW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNFSSW = '',A16,''   NBFSSW = '',I2)')&
- &'Frozen superficial soil wetness',CNFSSW,NBFSSW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNPSRHU= '',A16,''   NBPSRHU= '',I2)')&
- &'Surface relative moisture',CNPSRHU,NBPSRHU
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNPADOU= '',A16,''   NBPADOU= '',I2)')&
- &'U-momentum of vector anisotropy',CNPADOU,NBPADOU
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNPADOV= '',A16,''   NBPADOV= '',I2)')&
- &'V-momentum of vector anisotropy',CNPADOV,NBPADOV
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNPCAAG= '',A16,''   NBPCAAG= '',I2)')&
- &'Analysed RMS of geopotential (out of CANARI)',CNPCAAG,NBPCAAG
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNPCAPG= '',A16,''   NBPCAPG= '',I2)')&
- &'Forecasted RMS of geopotential (out of CANARI)',CNPCAPG,NBPCAPG
-DO JVAR=1,JPOSVX2
-  WRITE(UNIT=NULOUT,FMT=&
-   &'(1X,A42,1X,I2,'' : CNPVX2 = '',A16,''    NBVX2 = '',I2)')&
-   &'Extra field nr',JVAR,CNPVX2(JVAR),NBVX2(JVAR)
-ENDDO
-DO JVAR=1,JPOSFSU
-  WRITE(UNIT=NULOUT,FMT=&
-   &'(1X,A42,1X,I2,'' : CNPFSU = '',A16,''    NBFSU = '',I2)')&
-   &'Free field nr',JVAR,CNPFSU(JVAR),NBFSU(JVAR)
-ENDDO
-
-WRITE(UNIT=NULOUT,FMT='(/,'' CUMULATED FLUXES :'')')
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCLSP = '',A16,''   NBCLSP = '',I2)')&
- &'Large Scale Precipitation',CNCLSP,NBCLSP
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCCP  = '',A16,''   NBCCP  = '',I2)')&
- &'Convective precipitation',CNCCP,NBCCP
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCLSS = '',A16,''   NBCLSS = '',I2)')&
- &'Large Scale Snow fall',CNCLSS,NBCLSS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCCSF = '',A16,''   NBCCSF = '',I2)')&
- &'Convective Snow Fall',CNCCSF,NBCCSF
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCUSS = '',A16,''   NBCUSS = '',I2)')&
- &'U-stress',CNCUSS,NBCUSS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCVSS = '',A16,''   NBCVSS = '',I2)')&
- &'V-stress',CNCVSS,NBCVSS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCSSH = '',A16,''   NBCSSH = '',I2)')&
- &'Surface Sensible Heat Flux',CNCSSH,NBCSSH
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCSLH = '',A16,''   NBCSLH = '',I2)')&
- &'Surface Latent Heat Flux',CNCSLH,NBCSLH
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCTSP = '',A16,''   NBCTSP = '',I2)')&
- &'Tendency of Surface pressure',CNCTSP,NBCTSP
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCTCC = '',A16,''   NBCTCC = '',I2)')&
- &'Total Cloud cover',CNCTCC,NBCTCC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCBLD = '',A16,''   NBCBLD = '',I2)')&
- &'Boundary Layer Dissipation',CNCBLD,NBCBLD
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCSSR = '',A16,''   NBCSSR = '',I2)')&
- &'Surface solar radiation',CNCSSR,NBCSSR
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCSTR = '',A16,''   NBCSTR = '',I2)')&
- &'Surface Thermal radiation',CNCSTR,NBCSTR
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCTSR = '',A16,''   NBCTSR = '',I2)')&
- &'Top Solar radiation',CNCTSR,NBCTSR
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCTTR = '',A16,''   NBCTTR = '',I2)')&
- &'Top Thermal radiation',CNCTTR,NBCTTR
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCCCC = '',A16,''   NBCCCC = '',I2)')&
- &'Convective Cloud Cover',CNCCCC,NBCCCC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCHCC = '',A16,''   NBCHCC = '',I2)')&
- &'High Cloud Cover',CNCHCC,NBCHCC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCMCC = '',A16,''   NBCMCC = '',I2)')&
- &'Medium Cloud Cover',CNCMCC,NBCMCC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCLCC = '',A16,''   NBCLCC = '',I2)')&
- &'Low Cloud Cover',CNCLCC,NBCLCC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCUGW = '',A16,''   NBCUGW = '',I2)')&
- &'U-Gravity-Wave Stress',CNCUGW,NBCUGW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCVGW = '',A16,''   NBCVGW = '',I2)')&
- &'V-Gravity-Wave Stress',CNCVGW,NBCVGW
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCE   = '',A16,''   NBCE   = '',I2)')&
- &'Water Evaporation',CNCE,NBCE
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCS   = '',A16,''   NBCS   = '',I2)')&
- &'Snow Sublimation',CNCS,NBCS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCLHE = '',A16,''   NBCLHE = '',I2)')&
- &'Latent Heat Evaporation',CNCLHE,NBCLHE
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCLHS = '',A16,''   NBCLHS = '',I2)')&
- &'Latent Heat Sublimation',CNCLHS,NBCLHS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCWS  = '',A16,''   NBCWS  = '',I2)')&
- &'Soil Moisture',CNCWS,NBCWS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCSNS = '',A16,''   NBCSNS = '',I2)')&
- &'Snow mass',CNCSNS,NBCSNS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCQTO = '',A16,''   NBCQTO = '',I2)')&
- &'Total precipitable water',CNCQTO,NBCQTO
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCTO3 = '',A16,''   NBCTO3 = '',I2)')&
- &'Total Ozone',CNCTO3,NBCTO3
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCTME = '',A16,''   NBCTME = '',I2)')&
- &'Top mesospheric enthalpy',CNCTME,NBCTME
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCICE = '',A16,''   NBCICE = '',I2)')&
- &'Solid specific moisture',CNCICE,NBCICE
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCLI  = '',A16,''   NBCLI  = '',I2)')&
- &'Liquid specific moisture',CNCLI,NBCLI
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCCVU = '',A16,''   NBCCVU = '',I2)')&
- &'Contribution of Convection to U',CNCCVU,NBCCVU
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCCVV = '',A16,''   NBCCVV = '',I2)')&
- &'Contribution of Convection to V',CNCCVV,NBCCVV
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCCVQ = '',A16,''   NBCCVQ = '',I2)')&
- &'Contribution of Convection to Q',CNCCVQ,NBCCVQ
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCCVS = '',A16,''   NBCCVS = '',I2)')&
- &'Contribution of Convection to Cp.T',CNCCVS,NBCCVS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCTUQ = '',A16,''   NBCTUQ = '',I2)')&
- &'Contribution of Turbulence to Q',CNCTUQ,NBCTUQ
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCTUS = '',A16,''   NBCTUS = '',I2)')&
- &'Contribution of Turbulence to Cp.T',CNCTUS,NBCTUS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCSOC = '',A16,''   NBCSOC = '',I2)')&
- &'Clear sky shortwave radiative flux',CNCSOC,NBCSOC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCTHC = '',A16,''   NBCTHC = '',I2)')&
- &'Clear sky longwave radiative flux',CNCTHC,NBCTHC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCSOP = '',A16,''   NBCSOP = '',I2)')&
- &'Surface parallel solar flux',CNCSOP,NBCSOP
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCTOP = '',A16,''   NBCTOP = '',I2)')&
- &'Top parallel solar flux',CNCTOP,NBCTOP
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCSOD = '',A16,''   NBCSOD = '',I2)')&
- &'Surface down solar flux',CNCSOD,NBCSOD
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCTHD = '',A16,''   NBCTHD = '',I2)')&
- &'Surface down thermic flux',CNCTHD,NBCTHD
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCFON = '',A16,''   NBCFON = '',I2)')&
- &'melt snow',CNCFON,NBCFON
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCCHS = '',A16,''   NBCCHS = '',I2)')&
- &'flux de chaleur dans le sol',CNCCHS,NBCCHS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCEAS = '',A16,''   NBCEAS = '',I2)')&
- &'flux d eau dans le sol',CNCEAS,NBCEAS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCSRU = '',A16,''   NBCSRU = '',I2)')&
- &'Ruissellement du reservoir superficiel',CNCSRU,NBCSRU
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCDRU = '',A16,''   NBCDRU = '',I2)')&
- &'Ruissellement du reservoir profond',CNCDRU,NBCDRU
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCIRU = '',A16,''   NBCIRU = '',I2)')&
- &'Ruissellement du reservoir d interception',CNCIRU,NBCIRU
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCETP = '',A16,''   NBCETP = '',I2)')&
- &'Evapotranspiration',CNCETP,NBCETP
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCTP  = '',A16,''   NBCTP  = '',I2)')&
- &'Transpiration',CNCTP,NBCTP
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCSMR = '',A16,''   NBCSMR = '',I2)')&
- &'Surface downward moon radiation',CNCSMR,NBCSMR
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCTSOC= '',A16,''   NBCTSOC= '',I2)')&
- &'Top clear sky shortwave radiative flux',CNCTSOC,NBCTSOC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCTTHC= '',A16,''   NBCTTHC= '',I2)')&
- &'Top clear sky longwave radiative flux',CNCTTHC,NBCTTHC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCDUTP= '',A16,''   NBCDUTP= '',I2)')&
- &'Duration of total precipitations',CNCDUTP,NBCDUTP
-
-WRITE(UNIT=NULOUT,FMT='(/,'' INSTANTANEOUS DIAGNOSTICS :'')')
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXTCC = '',A16,''   NBXTCC = '',I2)')&
- &'Total Cloud cover',CNXTCC,NBXTCC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNX10U = '',A16,''   NBX10U = '',I2)')&
- &'U-component of wind at 10 meters (pbl)',CNX10U,NBX10U
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNX10V = '',A16,''   NBX10V = '',I2)')&
- &'V-component of wind at 10 meters (pbl)',CNX10V,NBX10V
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNX2T  = '',A16,''   NBX2T  = '',I2)')&
- &'Temperature at 2 meters (pbl)',CNX2T,NBX2T
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNX2SH = '',A16,''   NBX2SH = '',I2)')&
- &'Specific Humidity at 2 meters (pbl)',CNX2SH,NBX2SH
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNX2RH = '',A16,''   NBX2RH = '',I2)')&
- &'Relative Humidity at 2 meters (pbl)',CNX2RH,NBX2RH
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXCCC = '',A16,''   NBXCCC = '',I2)')&
- &'Convective Cloud Cover',CNXCCC,NBXCCC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXHCC = '',A16,''   NBXHCC = '',I2)')&
- &'High Cloud Cover',CNXHCC,NBXHCC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXMCC = '',A16,''   NBXMCC = '',I2)')&
- &'Medium Cloud Cover',CNXMCC,NBXMCC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXLCC = '',A16,''   NBXLCC = '',I2)')&
- &'Low Cloud Cover',CNXLCC,NBXLCC
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXX2T = '',A16,''   NBXX2T = '',I2)')&
- &'Maximum temperature at 2 meters',CNXX2T,NBXX2T
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXN2T = '',A16,''   NBXN2T = '',I2)')&
- &'Minimum temperature at 2 meters',CNXN2T,NBXN2T
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXCVU = '',A16,''   NBXCVU = '',I2)')&
- &'Contribution of Convection to U',CNXCVU,NBXCVU
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXCVV = '',A16,''   NBXCVV = '',I2)')&
- &'Contribution of Convection to V',CNXCVV,NBXCVV
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXCVQ = '',A16,''   NBXCVQ = '',I2)')&
- &'Contribution of Convection to Q',CNXCVQ,NBXCVQ
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXCVS = '',A16,''   NBXCVS = '',I2)')&
- &'Contribution of Convection to Cp.T',CNXCVS,NBXCVS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXTUU = '',A16,''   NBXTUU = '',I2)')&
- &'Contribution of Turbulence to U',CNXTUU,NBXTUU
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXTUV = '',A16,''   NBXTUV = '',I2)')&
- &'Contribution of Turbulence to V',CNXTUV,NBXTUV
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXTUQ = '',A16,''   NBXTUQ = '',I2)')&
- &'Contribution of Turbulence to Q',CNXTUQ,NBXTUQ
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXTUS = '',A16,''   NBXTUS = '',I2)')&
- &'Contribution of Turbulence to Cp.T',CNXTUS,NBXTUS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXGDU = '',A16,''   NBXGDU = '',I2)')&
- &'Contribution of Gravity Wave drag to U',CNXGDU,NBXGDU
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXGDV = '',A16,''   NBXGDV = '',I2)')&
- &'Contribution of Gravity Wave drag to V',CNXGDV,NBXGDV
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXLSP = '',A16,''   NBXLSP = '',I2)')&
- &'Large Scale Precipitation',CNXLSP,NBXLSP
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXCP  = '',A16,''   NBXCP  = '',I2)')&
- &'Convective precipitation',CNXCP,NBCCP
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXLSS = '',A16,''   NBXLSS = '',I2)')&
- &'Large Scale Snow fall',CNXLSS,NBXLSS
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXCSF = '',A16,''   NBXCSF = '',I2)')&
- &'Convective Snow Fall',CNXCSF,NBXCSF
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXSSR = '',A16,''   NBXSSR = '',I2)')&
- &'Surface solar radiation',CNXSSR,NBXSSR
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXSTR = '',A16,''   NBXSTR = '',I2)')&
- &'Surface Thermal radiation',CNXSTR,NBXSTR
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXTSR = '',A16,''   NBXTSR = '',I2)')&
- &'Top Solar radiation',CNXTSR,NBXTSR
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXTTR = '',A16,''   NBXTTR = '',I2)')&
- &'Top Thermal radiation',CNXTTR,NBXTTR
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNX10FF= '',A16,''   NBX10FF= '',I2)')&
- &'10 meters wind',CNX10FF,NBX10FF
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXCAPE= '',A16,''   NBXCAPE= '',I2)')&
- &'CAPE out of the model',CNXCAPE,NBXCAPE
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXMOCO= '',A16,''   NBXMOCO= '',I2)')&
- &'MOCON out of the model',CNXMOCO,NBXMOCO
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXCLPH= '',A16,''   NBXCLPH= '',I2)')&
- &'Height (in meters) of the PBL out of the model',CNXCLPH,NBXCLPH
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXGUST= '',A16,''   NBXGUST= '',I2)')&
- &'Gusts out of the model',CNXGUST,NBXGUST
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXUGST= '',A16,''   NBXUGST= '',I2)')&
- &'U-momentum of gusts out of the model',CNXUGST,NBXUGST
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXVGST= '',A16,''   NBXVGST= '',I2)')&
- &'V-momentum of gusts out of the model',CNXVGST,NBXVGST
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXX2HU= '',A16,''   NBXX2HU= '',I2)')&
- &'Maximum relative moisture at 2 meters',CNXX2HU,NBXX2HU
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXN2HU= '',A16,''   NBXN2HU= '',I2)')&
- &'Minimum relative moisture at 2 meters',CNXN2HU,NBXN2HU
-
-
-WRITE(UNIT=NULOUT,FMT='(4('' ('',I5,'')''))')(MNAMPDS(J),J=1,JPOSPHY)
-
-9 FORMAT(1X,A25,' : ',A12,1X,A16,1X,I6,3X,I2,5X,I2,4X,I4,4X,L1,4X,I3,2X,A10,&
- &1X,I1)
-8 FORMAT(1X,A23,I2.2,' : ',A9,I2.2,A1,1X,A16,1X,I6,3X,I2,5X,I2,4X,I4,4X,L1,&
- &4X,I3,2X,A10,1X,I1)
-7 FORMAT(29X,A18,I2,A11)
 
 RETURN
+
+!------------------------------------------------------------------------------
+
+CONTAINS
+
+  SUBROUTINE PRINT_TFP(CDTEXT,CDFP_X,YFP_X)
+
+! This tiny subroutine enables any sequence of the type.
+
+  CHARACTER(LEN=*),   OPTIONAL, INTENT(IN) :: CDTEXT
+  CHARACTER(LEN=*),   OPTIONAL, INTENT(IN) :: CDFP_X
+  TYPE(FULLPOS_TYPE), OPTIONAL, INTENT(IN) :: YFP_X
+
+  IF (LARPEGEF) THEN
+    IF (PRESENT(CDTEXT).AND.PRESENT(CDFP_X).AND.PRESENT(YFP_X)) THEN
+      WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,1X,A16,3X,I2,5X,I2,4X,I4,4X,A8,  &
+       & L1,4X,I2,2X,F4.1,2X,A10)')                                          &
+       & CDTEXT,CDFP_X, YFP_X%CLNAME, YFP_X%IBITS, YFP_X%INTER, YFP_X%IORDR, &
+       & YFP_X%CLPAIR, YFP_X%LLGP, YFP_X%ISF, YFP_X%ZFK, YFP_X%CLNIL
+    ELSE
+      WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '', &
+       & 1X,''    %CLNAME     '',1X,''%IBITS'',1X,''%INTER'',1X,''%IORDR'',1X, &
+       & ''%CLPAIR'',1X,''%LLGP'',1X,''%ISF'',1X,''%ZFK'',1X,''%CLNIL'')')
+    ENDIF
+  ELSE
+    IF (PRESENT(CDTEXT).AND.PRESENT(CDFP_X).AND.PRESENT(YFP_X)) THEN
+      IF (YFP_X%IGRIB > 0) THEN
+        WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,1X,I6,3X,I2,5X,I2,4X,I4,4X,A8,  &
+         & L1,4X,I2,2X,F4.1,2X,A10)')                                         &
+         & CDTEXT,CDFP_X, YFP_X%IGRIB, YFP_X%IBITS, YFP_X%INTER, YFP_X%IORDR, &
+         & YFP_X%CLPAIR, YFP_X%LLGP, YFP_X%ISF, YFP_X%ZFK, YFP_X%CLNIL
+      ENDIF
+    ELSE
+      WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '', &
+       & 1X,''%IGRIB'',1X,''%IBITS'',1X,''%INTER'',1X,''%IORDR'',1X,           &
+       & ''%CLPAIR'',1X,''%LLGP'',1X,''%ISF'',1X,''%ZFK'',1X,''%CLNIL'')')
+    ENDIF
+  ENDIF
+
+  END SUBROUTINE PRINT_TFP
+
+  SUBROUTINE PRINT_GFP(CDTEXT,CDFP_X,YFP_X)
+
+! This tiny subroutine enables any sequence of the type.
+
+  CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDTEXT
+  CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDFP_X
+  TYPE(FPDSPHY),    OPTIONAL, INTENT(IN) :: YFP_X
+
+  IF (LARPEGEF) THEN
+    IF (PRESENT(CDTEXT).AND.PRESENT(CDFP_X).AND.PRESENT(YFP_X)) THEN
+      WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,1X,A16,3X,I2,5X,I2,3X,I4,5X,A8,  &
+       & 1X,L1,4X,I2,6X,L1,6X,L1)')                                          &
+       & CDTEXT,CDFP_X, YFP_X%CLNAME, YFP_X%IBITS, YFP_X%INTER, YFP_X%IORDR, &
+       & YFP_X%CLPAIR, YFP_X%LLLSM, YFP_X%IANO, YFP_X%LLMON, YFP_X%LLSRF
+    ELSE
+      WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '', &
+       & 1X,''    %CLNAME     '',1X,''%IBITS'',1X,''%INTER'',1X,''%IORDR'',1X, &
+       & ''%CLPAIR'',1X,''%LLLSM'',1X,''%IANO'',1X,''%LLMON'',1X,''%LLSRF'')')
+    ENDIF
+  ELSE
+    IF (PRESENT(CDTEXT).AND.PRESENT(CDFP_X).AND.PRESENT(YFP_X)) THEN
+      IF (YFP_X%IGRIB > 0) THEN
+        WRITE(NULOUT,FMT='(1X,A25,'' : '',A12,I6,4X,I2,5X,I2,3X,I4,5X,A8,  &
+         & 1X,L1,4X,I2,6X,L1,6X,L1)')                                         &
+         & CDTEXT,CDFP_X, YFP_X%IGRIB, YFP_X%IBITS, YFP_X%INTER, YFP_X%IORDR, &
+         & YFP_X%CLPAIR, YFP_X%LLLSM, YFP_X%IANO, YFP_X%LLMON, YFP_X%LLSRF
+      ENDIF
+    ELSE
+      WRITE(UNIT=NULOUT,FMT='(3X,''Description'',12X,'' : '','' TYPE NAME  '', &
+       & 1X,''%IGRIB'',1X,''%IBITS'',1X,''%INTER'',1X,''%IORDR'',1X,           &
+       & ''%CLPAIR'',1X,''%LLLSM'',1X,''%IANO'',1X,''%LLMON'',1X,''%LLSRF'')')
+    ENDIF
+  ENDIF
+
+  END SUBROUTINE PRINT_GFP
+
 END SUBROUTINE SUAFN3

@@ -50,6 +50,7 @@ SUBROUTINE SUPHY2(KULOUT)
 !        R. EL Khatib : 2000-08-21 Turbulent gusts setup
 !        J.M. Piriou  : 2002-01-10 set default values to operational ones.
 !        Modified by R. EL Khatib : 02-03-29 Control XMULAF<0 ; add LMULAF
+!        Modified by D. Banciu    : 02-12-09 Introduction of XDAMP
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -59,7 +60,7 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMGEM   , ONLY : VALH     ,VBH
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,LMULAF   ,&
-                      &XMULAF   ,HCLP     ,HTCLS    ,&
+                      &XMULAF   ,XDAMP    ,HCLP     ,HTCLS    ,&
                       &RIPBLC   ,&
                       &LRAFTUR  ,GZ0RAF   ,FACRAF   ,&
                       &HVCLS    ,HTSHM    ,HTSML    ,&
@@ -92,6 +93,7 @@ REAL_B :: ZVETAF
 
 XMULAF=-1.75_JPRB
 XMUCVPP=0._JPRB
+XDAMP=0._JPRB
 HCLP=1500._JPRB
 HTCLS=2._JPRB
 HVCLS=10._JPRB
@@ -147,6 +149,7 @@ ENDDO
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY2 '')')
 WRITE(UNIT=KULOUT,FMT='('' XMUCVPP = '',E10.4,'' XMULAF = '',E10.4 &
+     &,'' XDAMP = '',E10.4 &
      &,'' LMULAF = '',L2,/,'' HTCLS = '',E10.4 &
      &,'' HVCLS = '',E10.4,'' HCLP = '',E10.4,/&
      &,'' RIPBLC  = '',F8.4 &
@@ -154,7 +157,7 @@ WRITE(UNIT=KULOUT,FMT='('' XMUCVPP = '',E10.4,'' XMULAF = '',E10.4 &
      &,'' HTSHM = '',F8.4,'' NTSHM = '',I3,'' HTSML = '',F8.4 &
      &,'' NTSML = '',I3 &
      &)')&
- &XMUCVPP,XMULAF,LMULAF,&
+ &XMUCVPP,XMULAF,XDAMP,LMULAF,&
  &HTCLS,HVCLS,HCLP,&
  &RIPBLC,&
  &LRAFTUR,GZ0RAF,FACRAF,&
@@ -164,7 +167,13 @@ WRITE(UNIT=KULOUT,FMT='('' XMUCVPP = '',E10.4,'' XMULAF = '',E10.4 &
 !              -------
 
 IF (XMULAF > _ZERO_) THEN
-  CALL ABOR1('SUPHY2 : XMULAF SHOULD BE NEGATIVE')
+  WRITE(UNIT=KULOUT,*) 'XMULAF SHOULD BE NEGATIVE'
+  CALL ABOR1('SUPHY2 : ABOR1 CALLED')
+ENDIF
+
+IF ((XDAMP /= _ZERO_).AND.(XMUCVPP /= _ZERO_)) THEN
+   WRITE(UNIT=KULOUT,FMT='(A)') 'INCONSISTENCY BETWEEN XDAMP AND XMUCVPP !'
+   CALL ABOR1('XDAMP/=0. IMPLIES XMUCVPP=0.!...')
 ENDIF
 
 !     ------------------------------------------------------------------

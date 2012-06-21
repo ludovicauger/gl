@@ -84,6 +84,9 @@ INTEGER_M :: IAT1, IFLDSGT1, IGPA, IGPI, IGPL, IGPO3,&
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLHFP
 
+INTERFACE
+#include "sc2rdg.h"
+END INTERFACE
 
 !      -----------------------------------------------------------
 

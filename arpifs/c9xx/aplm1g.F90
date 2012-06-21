@@ -39,6 +39,8 @@ SUBROUTINE APLM1G(PF,PRXMIN,PDF1,KMODE,KNITER,KRZ)
 !        Modified by R. EL Khatib : 94-03-08 comdeck PTRSPOR
 !        Modified by P. Le Moigne : 98-09-29 minimization parallelized.
 !        Modified by D. Giard     : 01-11-22 printing unit + misc.
+!        Modified by Y. Tremollet : 02-??-?? control_vectors used (CF)
+!        Modified by C. Fischer   : 03-04-02 added ks1d as optional arg
 
 
 #include "tsmbkind.h"
@@ -87,16 +89,16 @@ ZEPSS = 1.E-12_JPRB
 ISIM = 2*KNITER
 KMODE = 1
 
-CALL ALLOCATE_CTLVEC(ZXRNM, KS3D=0, KS2D=1, LDMERR=.false., LDTOVS=.false.)
-CALL ALLOCATE_CTLVEC(ZXSNM, KS3D=0, KS2D=1, LDMERR=.false., LDTOVS=.false.)
+CALL ALLOCATE_CTLVEC(ZXRNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+CALL ALLOCATE_CTLVEC(ZXSNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
 ZXRNM=XRNM
 ZXSNM=XSNM
 
 CALL GRTEST(SIMREL,PRSPL2,ZXRNM,ZEPSS,10,NULOUT)
 
-CALL ALLOCATE_CTLVEC(ZDIAG, KS3D=0, KS2D=1, LDMERR=.false., LDTOVS=.false.)
-CALL ALLOCATE_CTLVEC(ZYBAR, KS3D=0, KS2D=1, LDMERR=.false., LDTOVS=.false.)
-CALL ALLOCATE_CTLVEC(ZSBAR, KS3D=0, KS2D=1, LDMERR=.false., LDTOVS=.false.)
+CALL ALLOCATE_CTLVEC(ZDIAG, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+CALL ALLOCATE_CTLVEC(ZYBAR, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+CALL ALLOCATE_CTLVEC(ZSBAR, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
 
 CALL M1QN3(SIMREL,PRSPL2,CTONB,CTCAB,NSEFRE,ZXRNM,PF,ZXSNM,PRXMIN &
           &,PDF1,ZEPSR,IMPR,IOUT,KMODE &

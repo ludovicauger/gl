@@ -1,4 +1,4 @@
-SUBROUTINE COBSAD(KSTART,KPROF,KSTGLO,PB1,PGM &
+SUBROUTINE COBSAD(KSTART,KPROF,KSTGLO,KPROFE,PB1,PGM &
                  &,PUT,PVT,PTT,PQT,PO3T,PSPT &
                  &,PLT,PIT,PAT)
 
@@ -36,6 +36,7 @@ SUBROUTINE COBSAD(KSTART,KPROF,KSTGLO,PB1,PGM &
 !       - removal of LRPOLE in YOMCT0.
 !       - removal of code under LRPOLE.
 !       - use routine INIPEX.
+!     C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -57,6 +58,7 @@ IMPLICIT NONE
 
 ! * DUMMY:
 INTEGER_M :: KPROF
+INTEGER_M :: KPROFE
 INTEGER_M :: KSTART
 INTEGER_M :: KSTGLO
 REAL_B :: PGM(NPROMA)
@@ -84,7 +86,7 @@ IPCT = 1
 IST   = KSTART
 IEND  = KPROF
 ISTC  = KSTART
-IENDC = KPROF
+IENDC = KPROFE
 
 
 !    -------------------------------------------------------------------

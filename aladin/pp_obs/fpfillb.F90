@@ -1,52 +1,50 @@
-SUBROUTINE FPFILLB(KST,KEND,KFPROMA,KFPCT,KSTAFPB,PFP,&
- &KDIM,PRFP,KSTAAUX,PFPAUX,PCBUF1,KLEN1,CDCONF,CDNAME)
+SUBROUTINE FPFILLB(KST,KND,PGIN,KCOD,PCLI,PAUX,CDCONF,POUT)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFPPHYB  ,NFPDYNB
-USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNST     ,TFP_SP   ,&
-           &CNDST    ,CNSSW    ,CNFSSW   ,CNDSW    ,CNFDSW   ,CNSD     ,&
-           &CNX2T    ,CNX2RH   ,CNACOT   ,CNDPAT   ,CNSDOG
-USE YOMFPC   , ONLY : NFPCLI   ,WSXI     ,WDXI
-USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
-USE PTRFP4   , ONLY : NFLDFPP
-USE YOMFP4L  , ONLY : NDYNFPL, NGT0FPL, NGT03FPL, NSPAFPL,&
-                     &NSPDFPL,NAUX3FPL, NFLDFPL
-USE PTRFPB2  , ONLY : NFPVT0   ,MATS0    ,MAHS0    ,MADOU    ,MADOV
-USE YOMFPSC2 , ONLY : NFPROMAL ,NFPTBSRL
-USE YOMRFPDS , ONLY : NRFPOS   ,MFPLSMO  ,MFPCSTO  ,MFPCSWO  ,MFPSDO   ,&
-                     &MFPDSTO  ,MFPDSWO  ,MFPDEVO  ,MFPANIO  ,MFPDIRO  ,&
-                     &MFPIVEGO ,MFPARGO  ,MFPSABO  ,MFPD2O 
-USE YOMPHY  , ONLY  : LHMTO
-USE YOMFPEZO, ONLY  : GFPAUXBUF
+USE YOMAFN   , ONLY : TFP_SP   ,GFP_ST   ,GFP_DST  ,GFP_ARG  ,GFP_LSM  , &
+         & GFP_IVEG  ,GFP_SAB  ,GFP_CDSW ,GFP_CSSW ,GFP_SSW  ,GFP_FSSW , &
+         & GFP_DSW   ,GFP_FDSW ,GFP_SD   , GFP_X2T ,GFP_X2RH ,GFP_PSRHU, &
+         & GFP_D2    ,GFP_PHYDS
+USE YOMFPC   , ONLY : WSXI     ,WDXI     ,NFPCLI
+USE PTRFPB2  , ONLY : NFPVT0   ,MAFPTR
+USE YOMRFPDS , ONLY : NRFPOS   ,MOFPTR
+USE YOMFPSC2 , ONLY : NFPROMA
+USE YOMFPDIM , ONLY : NFPBFOUT
+USE YOMPHY   , ONLY : LSOLV
 
 #ifdef DOC
-!**** *FPFILLB*  - FULL-POS:
-!               PREPARATION FOR BIPERIODICIZATION OF FULLPOS FIELDS
-!               OR FIELDS IN E923
-!               corrections before biperiodicization
-!        EXPLICIT ARGUMENTS
-!        --------------------
-!                KST    :(input) first point of computation
-!                KEND   :(input) last point of computation
-!                KFPROMA:(input) length of one field
-!                KFPCT  :(input) packet number
-!                KSTAFPB:(input) starting address in buffer
-!                PFP    :(input) array to be biperiodicized (dyn or phys)
-!                KDIM   :(input) max num of fields in PFP
-!                PRFP   :(input) array of output climate fields
-!                KSTAAUX:(input) starting address in aux buffer
-!                PFPAUX :(input) array of auxilliary fields
-!                PCBUF1 :(output) corrected dyn or phys buffer
-!                KLEN1  :(input) length of buffer
-!                CDCONF :(input) 'D' for dyn 'P' for phys fields 'C' for e923
-!                CDNAME:(input) array of names of climate fields in E923
+
+!**** *FPFILLB*
+
+!     PURPOSE
+!     -------
+!       To fill a biperiodicization buffer.
+
+!     EXPLICIT ARGUMENTS
+!     ------------------
+
+!       KST     : First point of computation
+!       KND     : Last point of computation
+!       PGIN    : Array of input fields
+!       KCOD    : Array of fields code
+!       PCLI    : Climatology fields array
+!       PAUX    : Auxilary fields array
+!       CDCONF  : Configuration of work :
+!                 'A' <=> Dynamics
+!                 'P' <=> Physics (auxilary fields possibly available)
+!                 'G' <=> auxilary fields (no auxilary data)
+!       POUT    : Array of fields to biperiodicize
+
 !     METHOD.
 !     -------
-!        SEE DOCUMENTATION
+!       To fill a buffer with the proper data to biperiodicize.
 
-!     Calls SC2WRG, ACSOLW, CVLANISO
-!     Is called by EPOS
+!     EXTERNALS
+!     ---------
+
+!       ACSOLW
+
 !     AUTHOR.
 !     -------
 !        G. Radnoti
@@ -59,6 +57,7 @@ USE YOMFPEZO, ONLY  : GFPAUXBUF
 !       00-11-02 R. Randriamampianina remove one argument (KIOFP)
 !    R. El Khatib : 00-08-18 derived type
 !    R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 03-04-17 Fullpos improvments
 !     ------------------------------------------------------------------
 
 #endif
@@ -67,280 +66,428 @@ USE YOMFPEZO, ONLY  : GFPAUXBUF
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KST,KEND,KFPROMA,KFPCT,KSTAFPB,KDIM,KSTAAUX,KLEN1,KIOFP
+INTEGER_M,         INTENT(IN) :: KST
+INTEGER_M,         INTENT(IN) :: KND
+INTEGER_M,         INTENT(IN) :: KCOD(NFPBFOUT)
+REAL_B,            INTENT(IN) :: PGIN(NFPROMA,NFPBFOUT)
+REAL_B,            INTENT(IN) :: PCLI(NFPROMA,NRFPOS)
+REAL_B,            INTENT(IN) :: PAUX(NFPROMA,NFPVT0)
+CHARACTER(LEN=1),  INTENT(IN) :: CDCONF
 
-REAL_B :: PCBUF1(KLEN1)
-REAL_B :: PFP(KFPROMA,KDIM)
-REAL_B :: PRFP(NFPROMAL,NRFPOS),PFPAUX(NFPROMAL,NFPVT0)
-CHARACTER*1 CDCONF
-CHARACTER*16 CDNAME(KDIM)
-
-REAL_B :: ZWFC(NFPROMAL),ZWPMX(NFPROMAL),ZWSAT(NFPROMAL),&
-         &ZWSMX(NFPROMAL),ZWWILT(NFPROMAL),ZDUMM(NFPROMAL),&
-         &ZFP(KFPROMA,KDIM)
-CHARACTER*7 CLLOCK
-
-CHARACTER*16 CL2FIELD
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IANI, IDIR, IFLD, ISTO, JF1, JF2, JFLD, JROF
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLCONV, LLHMT, LLU, LLV
-
-!     LOCAL REAL SCALARS
-REAL_B :: Z1SWDX, Z1SWSX, ZDUM
+REAL_B,            INTENT(OUT) :: POUT(NFPROMA,NFPBFOUT)
 
 
-INTERFACE
-#include "sc2wrgfp.h"
-END INTERFACE
+REAL_B :: ZWSMX(NFPROMA), ZWPMX(NFPROMA)
+REAL_B :: ZWFC(NFPROMA), ZWSAT(NFPROMA), ZWWILT(NFPROMA)
+REAL_B :: ZSAB(NFPROMA), ZIVG(NFPROMA), ZD2(NFPROMA), ZLSM(NFPROMA)
+REAL_B :: ZARG(NFPROMA), ZRHS(NFPROMA), ZTS(NFPROMA)
 
-! Filling PCBUF1 with dynamical fields
+CHARACTER(LEN=7) :: CL_ACSOLW
 
-IF  (CDCONF == 'D') THEN
-!  Overwriting Ps by logPs
-  DO JFLD=1,NDYNFPL
-    IF(NFLDFPL(JFLD) == TFP_SP%ICOD)&
-     &PFP(KST:KEND,JFLD)=LOG(PFP(KST:KEND,JFLD))
-  ENDDO
-  CALL SC2WRGFP(NFPROMAL,NFPDYNB,PCBUF1,KSTAFPB,KST,KEND,PFP)
-ENDIF
+INTEGER_M :: JF, JI, IC, IANO
+INTEGER_M :: IXTS0, IXHS0, IATS0, IAHS0
+INTEGER_M :: ICSSW, ICDSW, ICTS0, ICTD0, ICSND
+INTEGER_M :: IAARG, IASAB, IAD2, IALSM, IAIVG
+INTEGER_M :: IXARG, IXSAB, IXD2, IXLSM, IXIVG
+INTEGER_M :: ICARG, ICSAB, ICD2, ICLSM, ICIVG
 
+LOGICAL :: LLHMT
+LOGICAL :: LLARG, LLSAB, LLD2, LLSM, LLIVG, LLTS0, LLHS0
 
-! Filling PCBUF1 and PCBUF2 with physical fields + auxilliary surface fields + fluxes
+! --------------------------------------------------------------------------
 
-IF (CDCONF == 'P') THEN
-  DO JFLD=1,NPHYFPB
-    CL2FIELD=CNAMPDS(NFLDFPP(JFLD))
-!  anomaly Ts-Ts*
-    IF (NFPCLI > 1.AND.CL2FIELD == CNST) THEN
-      DO JROF=KST,KEND
-        PFP(JROF,JFLD)=PFP(JROF,JFLD)-PRFP(JROF,MFPCSTO)
-      ENDDO
-    ENDIF
-!  Tp-Ts or Tp-Ts*
-    IF (CL2FIELD == CNDST) THEN
-      IF (NFPCLI <= 1) THEN
-        IF (MATS0 <= 0)&
-         &CALL ABOR1 &
-         &(' Ts not in auxilliary, Tds requested!!, and NFPCLI<2')
-        DO JROF=KST,KEND
-          PFP(JROF,JFLD)=PFP(JROF,JFLD)-PFPAUX(JROF,MATS0)
+SELECT CASE (CDCONF)
+
+  CASE ('A') ! Fill row with fields from dynamics
+
+    DO JF=1,NFPBFOUT
+      IF (KCOD(JF) == TFP_SP%ICOD) THEN
+!       Replace Ps by Ln(Ps) :
+        DO JI=KST,KND
+          POUT(JI,JF)=LOG(PGIN(JI,JF))
         ENDDO
       ELSE
-        DO JROF=KST,KEND
-          PFP(JROF,JFLD)=PFP(JROF,JFLD)-PRFP(JROF,MFPDSTO)
+        DO JI=KST,KND
+          POUT(JI,JF)=PGIN(JI,JF)
         ENDDO
       ENDIF
-    ENDIF
-! Ws/wsmax or anomaly of Ws/wsmax or ISBA
-    IF (CL2FIELD == CNSSW) THEN
-      Z1SWSX=_ONE_/WSXI
-      IF (NFPCLI <= 1) THEN
-        DO JROF=KST,KEND
-          PFP(JROF,JFLD)=PFP(JROF,JFLD)*Z1SWSX
-        ENDDO
-      ELSEIF (NFPCLI == 2) THEN
-        DO JROF=KST,KEND
-          PFP(JROF,JFLD)=PFP(JROF,JFLD)*Z1SWSX-PRFP(JROF,MFPCSWO)
-        ENDDO
-      ELSE
-        LLHMT=.FALSE.
-        CLLOCK='ACSOLW '
-        CALL ACSOLW(KST,KEND,NFPROMAL,PRFP(1,MFPARGO),&
-                   &PRFP(1,MFPD2O),PRFP(1,MFPLSMO),PRFP(1,MFPIVEGO),&
-                   &PRFP(1,MFPSABO),LLHMT,&
-                   &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
-        DO JROF=KST,KEND
-          PFP(JROF,JFLD)=PFP(JROF,JFLD)/ZWSMX(JROF)- PRFP(JROF,MFPCSWO)
-        ENDDO
-      ENDIF
-    ENDIF
-! Wsf or Wsf/Wsmax
-    IF (CL2FIELD == CNFSSW) THEN
-      IF (NFPCLI > 2) THEN
-        LLHMT=.FALSE.
-        CLLOCK='ACSOLW '
-        CALL ACSOLW(KST,KEND,NFPROMAL,PRFP(1,MFPARGO),&
-                   &PRFP(1,MFPD2O),PRFP(1,MFPLSMO),PRFP(1,MFPIVEGO),&
-                   &PRFP(1,MFPSABO),LLHMT,&
-                   &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
-        DO JROF=KST,KEND
-          PFP(JROF,JFLD)=PFP(JROF,JFLD)/ZWSMX(JROF)
-        ENDDO
-      ENDIF
-    ENDIF
-! Wd/wdmax or anomaly of Wd/wdmax or ISBA
-    IF (CL2FIELD == CNDSW) THEN
-      Z1SWDX=_ONE_/WDXI
-      IF (NFPCLI <= 1) THEN
-        DO JROF=KST,KEND
-          PFP(JROF,JFLD)=PFP(JROF,JFLD)*Z1SWDX
-        ENDDO
-      ELSEIF (NFPCLI == 2) THEN
-        DO JROF=KST,KEND
-          PFP(JROF,JFLD)=PFP(JROF,JFLD)*Z1SWDX- PRFP(JROF,MFPDSWO)
-        ENDDO
-      ELSE
-        LLHMT=.FALSE.
-        CLLOCK='ACSOLW '
-        CALL ACSOLW(KST,KEND,NFPROMAL,PRFP(1,MFPARGO),&
-                   &PRFP(1,MFPD2O),PRFP(1,MFPLSMO),PRFP(1,MFPIVEGO),&
-                   &PRFP(1,MFPSABO),LLHMT,&
-                   &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
-        DO JROF=KST,KEND
-          PFP(JROF,JFLD)=PFP(JROF,JFLD)/ZWPMX(JROF)- PRFP(JROF,MFPDSWO)
-        ENDDO
-      ENDIF
-    ENDIF
-! Wdf or Wdf/Wdmax
-    IF (CL2FIELD == CNFDSW) THEN
-      IF (NFPCLI > 2) THEN
-        LLHMT=.FALSE.
-        CLLOCK='ACSOLW '
-        CALL ACSOLW(KST,KEND,NFPROMAL,PRFP(1,MFPARGO),&
-                   &PRFP(1,MFPD2O),PRFP(1,MFPLSMO),PRFP(1,MFPIVEGO),&
-                   &PRFP(1,MFPSABO),LLHMT,&
-                   &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
-        DO JROF=KST,KEND
-          PFP(JROF,JFLD)=PFP(JROF,JFLD)/ZWPMX(JROF)
-        ENDDO
-      ENDIF
-    ENDIF
-! Snow depth anomaly
-    IF (CL2FIELD == CNSD.AND.NFPCLI > 1) THEN
-      DO JROF=KST,KEND
-        PFP(JROF,JFLD)=PFP(JROF,JFLD)- PRFP(JROF,MFPSDO)
-      ENDDO
-    ENDIF
-    IF (CL2FIELD == 'SURF.U.ANISO.DIR') THEN
-! convolution of anisotropy&angle of sub-grid scale orography
-      LLCONV=.TRUE.
-      LLU=.TRUE.
-      LLV=.FALSE.
-      IF (NFPCLI >= 1) THEN
-        CALL CVLANISO(KST,KEND,NFPROMAL,LLCONV,LLU,LLV,&
-                     &PRFP(1,MFPANIO),PRFP(1,MFPDIRO),&
-                     &PFP(1,JFLD),ZDUMM,PRFP(1,MFPDEVO))
-      ELSEIF (MADOU > _ZERO_) THEN
-        PFP(KST:KEND,JFLD)=PFPAUX(KST:KEND,MADOU)
-      ELSE
-        CALL ABOR1('subgrid orog. params not in clim and in aux')
-      ENDIF
-    ENDIF
-    IF (CL2FIELD == 'SURF.V.ANISO.DIR') THEN
-! convolution of anisotropy&angle of sub-grid scale orography
-      LLCONV=.TRUE.
-      LLU=.FALSE.
-      LLV=.TRUE.
-      IF (NFPCLI >= 1) THEN
-        CALL CVLANISO(KST,KEND,NFPROMAL,LLCONV,LLU,LLV,&
-                     &PRFP(1,MFPANIO),PRFP(1,MFPDIRO),&
-                     &ZDUMM,PFP(1,JFLD),PRFP(1,MFPDEVO))
-      ELSEIF (MADOV > 0) THEN
-        PFP(KST:KEND,JFLD)=PFPAUX(KST:KEND,MADOV)
-      ELSE
-        CALL ABOR1('subgrid orog. params not in clim and in aux')
-      ENDIF
-    ENDIF
-    IF (CL2FIELD == 'SURFHUMI.RELATIV') THEN
-      IF (MAHS0 <= 0)CALL ABOR1(' HUs not in auxilliary')
-      DO JROF=KST,KEND
-        PFP(JROF,IFLD)=PFPAUX(JROF,MAHS0)
-      ENDDO
-    ENDIF
-  ENDDO
+    ENDDO
 
-!  Instantaneous fluxes
-  IFLD=MAX(0,NPHYFPB) + MAX(0,NCFUFPB)
-  DO JFLD=1,NXFUFPB
-    IFLD=IFLD+1
-    CL2FIELD=CNAMXDS(NFLDFPP(IFLD))
-! T2m-Ts
-    IF (CL2FIELD == CNX2T.AND.LHMTO) THEN
-      IF (MATS0 <= 0)CALL ABOR1(' Ts not in auxilliary for T2m')
-      DO JROF=KST,KEND
-        PFP(JROF,IFLD)=PFP(JROF,IFLD)-PFPAUX(JROF,MATS0)
-      ENDDO
-    ENDIF
-!HU2m-HUs
-    IF (CL2FIELD == CNX2RH.AND.LHMTO) THEN
+  CASE ('G','P') ! Fill row with fields from physics
 
-      IF (MAHS0 <= 0)CALL ABOR1(' HUs not in auxilliary for HU2m')
-      DO JROF=KST,KEND
-        PFP(JROF,IFLD)=PFP(JROF,IFLD)-PFPAUX(JROF,MAHS0)
-      ENDDO
-    ENDIF
-  ENDDO
-  CALL SC2WRGFP(NFPROMAL,NFPPHYB,PCBUF1,KSTAFPB,KST,KEND,PFP)
-
-! Fill auxilliary buffer
-  DO JFLD=1,NFPVT0
-! Ts - Ts*
-    IF (JFLD == MATS0.AND.NFPCLI > 1) THEN
-      DO JROF=KST,KEND
-        PFPAUX(JROF,JFLD)=PFPAUX(JROF,JFLD)-PRFP(JROF,MFPCSTO)
-      ENDDO
-    ENDIF
-! convolution of anisotropy&angle of sub-grid scale orography
-    IF (JFLD == MADOU) THEN
-      LLCONV=.TRUE.
-      LLU=.TRUE.
-      LLV=.FALSE.
-      IF (NFPCLI >= 1) THEN
-        CALL CVLANISO(KST,KEND,NFPROMAL,LLCONV,LLU,LLV,&
-                     &PRFP(1,MFPANIO),PRFP(1,MFPDIRO),&
-                     &PFPAUX(1,JFLD),ZDUMM,PRFP(1,MFPDEVO))
+!   Search some fields in the working row :
+    IATS0=0
+    IAHS0=0
+    IAARG=0
+    IAD2 =0
+    IALSM=0
+    IAIVG=0
+    IASAB=0
+    DO JF=1,NFPBFOUT
+      IC=KCOD(JF)
+      IF (IC == GFP_ST%ICOD) THEN
+        IATS0=JF
+      ELSEIF (IC == GFP_PSRHU%ICOD) THEN
+        IAHS0=JF
+      ELSEIF (IC == GFP_ARG%ICOD) THEN
+        IAARG=JF
+      ELSEIF (IC == GFP_D2%ICOD) THEN
+        IAD2=JF
+      ELSEIF (IC == GFP_LSM%ICOD) THEN
+        IALSM=JF
+      ELSEIF (IC == GFP_IVEG%ICOD) THEN
+        IAIVG=JF
+      ELSEIF (IC == GFP_SAB%ICOD) THEN
+        IASAB=JF 
       ENDIF
-    ENDIF
-    IF (JFLD == MADOV) THEN
-! convolution of anisotropy&angle of sub-grid scale orography
-      LLCONV=.TRUE.
-      LLU=.FALSE.
-      LLV=.TRUE.
-      IF (NFPCLI >= 1) THEN
-        CALL CVLANISO(KST,KEND,NFPROMAL,LLCONV,LLU,LLV,&
-                     &PRFP(1,MFPANIO),PRFP(1,MFPDIRO),&
-                     &ZDUMM,PFPAUX(1,JFLD),PRFP(1,MFPDEVO))
-      ENDIF
-    ENDIF
-  ENDDO
-  CALL SC2WRGFP(NFPROMAL,NFPVT0,GFPAUXBUF,KSTAAUX,KST,KEND,PFPAUX)
-ENDIF
+    ENDDO
+!   Search some fields in auxilary row :
+    SELECT CASE (CDCONF)
+      CASE ('P')
+        IXTS0=MAFPTR(GFP_ST%ICOD)
+        IXHS0=MAFPTR(GFP_PSRHU%ICOD)
+        IXARG=MAFPTR(GFP_ARG%ICOD)
+        IXD2 =MAFPTR(GFP_D2%ICOD)
+        IXLSM=MAFPTR(GFP_LSM%ICOD)
+        IXIVG=MAFPTR(GFP_IVEG%ICOD)
+        IXSAB=MAFPTR(GFP_SAB%ICOD)
+      CASE DEFAULT
+        IXTS0=0
+        IXHS0=0
+        IXARG=0
+        IXD2 =0
+        IXLSM=0
+        IXIVG=0
+        IXSAB=0
+    END SELECT
+!   Search some fields in climatology row :
+    SELECT CASE (NFPCLI)
+      CASE (0)
+        ICTS0=0
+        ICTD0=0
+        ICSND=0
+        ICSSW=0
+        ICDSW=0
+        ICARG=0
+        ICD2 =0
+        ICLSM=0
+        ICIVG=0
+        ICSAB=0
+      CASE DEFAULT ! There can be climatology data :
+        ICTS0=MOFPTR(GFP_ST%ICOD)
+        ICTD0=MOFPTR(GFP_DST%ICOD)
+        ICSND=MOFPTR(GFP_SD%ICOD)
+        ICSSW=MOFPTR(GFP_CSSW%ICOD)
+        ICDSW=MOFPTR(GFP_CDSW%ICOD)
+        ICARG=MOFPTR(GFP_ARG%ICOD)
+        ICD2 =MOFPTR(GFP_D2%ICOD)
+        ICLSM=MOFPTR(GFP_LSM%ICOD)
+        ICIVG=MOFPTR(GFP_IVEG%ICOD)
+        ICSAB=MOFPTR(GFP_SAB%ICOD)
+    END SELECT
 
+    LLARG=.TRUE.
+    IF (ICARG > 0) THEN
+      ZARG(KST:KND)=PCLI(KST:KND,ICARG)
+    ELSEIF (IXARG > 0) THEN
+      ZARG(KST:KND)=PAUX(KST:KND,IXARG)
+    ELSEIF (IAARG > 0) THEN
+      ZARG(KST:KND)=PGIN(KST:KND,IAARG)
+    ELSE
+      LLARG=.FALSE.
+    ENDIF
 
-IF (CDCONF == 'C') THEN
-  IANI=-999
-  IDIR=-999
-  ISTO=-999
-  DO JF1=1,KDIM
-    IF (CDNAME(JF1) == CNDST) THEN
-      DO JF2=1,KDIM
-        IF (CDNAME(JF2) == CNST) THEN
-!  Tp-Ts
-          DO JROF=KST,KEND
-            PFP(JROF,JF1)=PFP(JROF,JF1)-PFP(JROF,JF2)
+    LLTS0=.TRUE.
+    IF (IXTS0 > 0) THEN
+      ZTS(KST:KND)=PAUX(KST:KND,IXTS0)
+    ELSEIF (IATS0 > 0) THEN
+      ZTS(KST:KND)=PGIN(KST:KND,IXTS0)
+    ELSE
+      LLTS0=.FALSE.
+    ENDIF
+
+    LLHS0=.TRUE.
+    IF (IXHS0 > 0) THEN
+      ZRHS(KST:KND)=PAUX(KST:KND,IXHS0)
+    ELSEIF (IAHS0 > 0) THEN
+      ZRHS(KST:KND)=PGIN(KST:KND,IAHS0)
+    ELSE
+      LLHS0=.FALSE.
+    ENDIF
+
+    LLSAB=.TRUE.
+    IF (ICSAB > 0) THEN
+      ZSAB(KST:KND)=PCLI(KST:KND,ICSAB)
+    ELSEIF (IXSAB > 0) THEN
+      ZSAB(KST:KND)=PAUX(KST:KND,IXSAB)
+    ELSEIF (IASAB > 0) THEN
+      ZSAB(KST:KND)=PGIN(KST:KND,IASAB)
+    ELSE
+      LLSAB=.FALSE.
+    ENDIF
+
+    LLD2=.TRUE.
+    IF (ICD2 > 0) THEN
+      ZD2(KST:KND)=PCLI(KST:KND,ICD2)
+    ELSEIF (IXD2 > 0) THEN
+      ZD2(KST:KND)=PAUX(KST:KND,IXD2)
+    ELSEIF (IAD2 > 0) THEN
+      ZD2(KST:KND)=PGIN(KST:KND,IAD2)
+    ELSE
+      LLD2=.FALSE.
+    ENDIF
+
+    LLSM=.TRUE.
+    IF (ICLSM > 0) THEN
+      ZLSM(KST:KND)=PCLI(KST:KND,ICLSM)
+    ELSEIF (IXLSM > 0) THEN
+      ZLSM(KST:KND)=PAUX(KST:KND,IXLSM)
+    ELSEIF (IALSM > 0) THEN
+      ZLSM(KST:KND)=PGIN(KST:KND,IALSM)
+    ELSE
+      LLSM=.FALSE.
+    ENDIF
+
+    LLIVG=.TRUE.
+    IF (ICIVG > 0) THEN
+      ZIVG(KST:KND)=PCLI(KST:KND,ICIVG)
+    ELSEIF (IXIVG > 0) THEN
+      ZIVG(KST:KND)=PAUX(KST:KND,IXIVG)
+    ELSEIF (IAIVG > 0) THEN
+      ZIVG(KST:KND)=PGIN(KST:KND,IAIVG)
+    ELSE
+      LLIVG=.FALSE.
+    ENDIF
+
+    DO JF=1,NFPBFOUT
+
+      IC=KCOD(JF)
+      IANO=GFP_PHYDS(IC)%IANO
+
+      IF (IC == GFP_ST%ICOD) THEN
+        IF (IANO == 0 .OR. NFPCLI <= 1) THEN
+!         Biperiodicization of Ts
+          DO JI=KST,KND
+            POUT(JI,JF)=PGIN(JI,JF)
+          ENDDO
+        ELSE
+!         Biperiodicization of Ts-Ts.clim
+          IF (ICTS0 > 0) THEN
+            DO JI=KST,KND
+              POUT(JI,JF)=PGIN(JI,JF)-PCLI(JI,ICTS0)
+            ENDDO
+          ELSE
+            CALL ABOR1('FPFILLB : CLIM. SURFTEMPERATURE MISSING !')
+          ENDIF
+        ENDIF
+      ELSEIF(IC == GFP_DST%ICOD) THEN
+        IF (IANO == 0) THEN
+!         Biperiodicization of Tp
+          DO JI=KST,KND
+            POUT(JI,JF)=PGIN(JI,JF)
+          ENDDO
+        ELSEIF (NFPCLI <= 1) THEN
+!         Biperiodicization of Tp-Ts
+          IF (LLTS0) THEN
+            DO JI=KST,KND
+              POUT(JI,JF)=PGIN(JI,JF)-ZTS(JI)
+            ENDDO
+          ELSE
+            CALL ABOR1('FPFILLB : SURFTEMPERATURE MISSING !')
+          ENDIF
+        ELSE 
+!         Biperiodicization of Tp-Tp.clim
+          IF (ICTD0 > 0) THEN
+            DO JI=KST,KND
+              POUT(JI,JF)=PGIN(JI,JF)-PCLI(JI,ICTD0)
+            ENDDO
+          ELSE
+            CALL ABOR1('FPFILLB : CLIM. PROFTEMPERATURE MISSING !')
+          ENDIF
+        ENDIF
+      ELSEIF(IC == GFP_SSW%ICOD) THEN
+        IF (IANO == 0) THEN
+!         Biperiodicization of Ws
+          DO JI=KST,KND
+            POUT(JI,JF)=PGIN(JI,JF)
+          ENDDO
+        ELSE
+!         Compute Wsmax
+          IF (LSOLV) THEN
+!           ISBA option
+            IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
+              CL_ACSOLW='ACSOLW '
+              LLHMT=.FALSE.
+              CALL ACSOLW(KST,KND,NFPROMA,ZARG,ZD2,ZLSM,ZIVG,ZSAB,LLHMT,ZWFC, &
+               & ZWPMX,ZWSAT,ZWSMX,ZWWILT,CL_ACSOLW)
+            ELSE
+               CALL ABOR1('FPFILLB : MISSING FIELDS TO CALL ACSOLW !')
+            ENDIF
+          ELSE
+            ZWSMX(KST:KND)=WSXI
+          ENDIF
+          IF (NFPCLI <= 1) THEN
+!           Biperiodicization of Ws/Wsmax
+            DO JI=KST,KND
+              POUT(JI,JF)=PGIN(JI,JF)/ZWSMX(JI)
+            ENDDO
+          ELSE
+!           Biperiodicization of (Ws/Wsmax -Wsclim/Wsclim.max)
+            IF (ICSSW > 0) THEN
+              DO JI=KST,KND
+                POUT(JI,JF)=PGIN(JI,JF)/ZWSMX(JI)-PCLI(JI,ICSSW)
+              ENDDO
+            ELSE
+              CALL ABOR1('FPFILLB : ERROR ICSSW')
+            ENDIF
+          ENDIF
+        ENDIF
+      ELSEIF(IC == GFP_FSSW%ICOD) THEN
+        IF (IANO == 0) THEN
+!         Biperiodicization of Wsf
+          DO JI=KST,KND
+            POUT(JI,JF)=PGIN(JI,JF)
+          ENDDO
+        ELSE
+!         Biperiodicization of Wsf/Wsmax
+          IF (LSOLV) THEN
+!           ISBA option
+            IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
+              CL_ACSOLW='ACSOLW '
+              LLHMT=.FALSE.
+              CALL ACSOLW(KST,KND,NFPROMA,ZARG,ZD2,ZLSM,ZIVG,ZSAB,LLHMT,ZWFC, &
+               & ZWPMX,ZWSAT,ZWSMX,ZWWILT,CL_ACSOLW)
+            ELSE
+               CALL ABOR1('FPFILLB : MISSING FIELDS TO CALL ACSOLW !')
+            ENDIF
+          ELSE
+            ZWSMX(KST:KND)=WSXI
+          ENDIF
+          DO JI=KST,KND
+            POUT(JI,JF)=PGIN(JI,JF)/ZWSMX(JI)
           ENDDO
         ENDIF
-      ENDDO
-    ENDIF
-    IF (CDNAME(JF1) == CNACOT) IANI=JF1
-    IF (CDNAME(JF1) == CNDPAT) IDIR=JF1
-    IF (CDNAME(JF1) == CNSDOG) ISTO=JF1
-  ENDDO
-  IF (IANI /= -999.AND.IDIR /= -999.AND.ISTO /= -999) THEN
-! convolution of anisotropy&angle of sub-grid scale orography
-    ZFP=PFP
-    LLCONV=.TRUE.
-    LLU=.TRUE.
-    LLV=.TRUE.
-    CALL CVLANISO(KST,KEND,KFPROMA,LLCONV,LLU,LLV,&
-                 &ZFP(1,IANI),ZFP(1,IDIR),&
-                 &PFP(1,IANI),PFP(1,IDIR),PFP(1,ISTO))
-  ENDIF
-ENDIF
+      ELSEIF(IC == GFP_DSW%ICOD) THEN
+        IF (IANO == 0) THEN
+!         Biperiodicization of Wd
+          DO JI=KST,KND
+            POUT(JI,JF)=PGIN(JI,JF)
+          ENDDO
+        ELSE
+!         Compute Wpmax
+          IF (LSOLV) THEN
+!           ISBA option
+            IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
+              CL_ACSOLW='ACSOLW '
+              LLHMT=.FALSE.
+              CALL ACSOLW(KST,KND,NFPROMA,ZARG,ZD2,ZLSM,ZIVG,ZSAB,LLHMT,ZWFC, &
+               & ZWPMX,ZWSAT,ZWSMX,ZWWILT,CL_ACSOLW)
+            ELSE
+               CALL ABOR1('FPFILLB : MISSING FIELDS TO CALL ACSOLW !')
+            ENDIF
+          ELSE
+            ZWPMX(KST:KND)=WDXI
+          ENDIF
+          IF (NFPCLI <= 1) THEN
+!           Biperiodicization of Wp/Wpmax
+            DO JI=KST,KND
+              POUT(JI,JF)=PGIN(JI,JF)/ZWPMX(JI)
+            ENDDO
+          ELSE
+!           Biperiodicization of (Wp/Wpmax -Wpclim/Wpclim.max)
+            IF (ICDSW > 0) THEN
+              DO JI=KST,KND
+                POUT(JI,JF)=PGIN(JI,JF)/ZWPMX(JI)-PCLI(JI,ICDSW)
+              ENDDO
+            ELSE
+              CALL ABOR1('FPFILLB : ERROR ICDSW')
+            ENDIF
+          ENDIF
+        ENDIF
+      ELSEIF(IC == GFP_FDSW%ICOD) THEN
+        IF (IANO == 0) THEN
+!         Biperiodicization of Wdf
+          DO JI=KST,KND
+            POUT(JI,JF)=PGIN(JI,JF)
+          ENDDO
+        ELSE
+!         Biperiodicization of Wdf/Wdmax
+          IF (LSOLV) THEN
+!           ISBA option
+            IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
+              CL_ACSOLW='ACSOLW '
+              LLHMT=.FALSE.
+              CALL ACSOLW(KST,KND,NFPROMA,ZARG,ZD2,ZLSM,ZIVG,ZSAB,LLHMT,ZWFC, &
+               & ZWPMX,ZWSAT,ZWSMX,ZWWILT,CL_ACSOLW)
+            ELSE
+               CALL ABOR1('FPFILLB : MISSING FIELDS TO CALL ACSOLW !')
+            ENDIF
+          ELSE
+            ZWPMX(KST:KND)=WDXI
+          ENDIF
+          DO JI=KST,KND
+            POUT(JI,JF)=PGIN(JI,JF)/ZWPMX(JI)
+          ENDDO
+        ENDIF
+      ELSEIF(IC == GFP_SD%ICOD) THEN
+        IF (IANO == 0 .OR. NFPCLI <= 1) THEN
+!         Biperiodicization of absolute snow depth
+          DO JI=KST,KND
+            POUT(JI,JF)=PGIN(JI,JF)
+          ENDDO
+        ELSE
+!         Biperiodicization of snow depth anomaly
+          IF (ICSND > 0) THEN
+            DO JI=KST,KND
+              POUT(JI,JF)=PGIN(JI,JF)-PCLI(JI,ICSND)
+            ENDDO
+          ELSE
+            CALL ABOR1('FPFILLB : CLIM. SNOW DEPTH MISSING !')
+          ENDIF
+        ENDIF
+      ELSEIF(IC == GFP_X2T%ICOD) THEN
+        IF (IANO == 0) THEN
+          DO JI=KST,KND
+            POUT(JI,JF)=PGIN(JI,JF)
+          ENDDO
+        ELSE
+!         Biperiodicization of T2m-Ts
+          IF (LLTS0) THEN
+            DO JI=KST,KND
+              POUT(JI,JF)=PGIN(JI,JF)-ZTS(JI)
+            ENDDO
+          ELSE
+            CALL ABOR1('FPFILLB : SURFTEMPERATURE MISSING !')
+          ENDIF
+        ENDIF
+      ELSEIF(IC == GFP_X2RH%ICOD) THEN
+        IF (IANO == 0) THEN
+          DO JI=KST,KND
+            POUT(JI,JF)=PGIN(JI,JF)
+          ENDDO
+        ELSE
+!         Biperiodicization of HU2m-HUs
+          IF (LLHS0) THEN
+            DO JI=KST,KND
+              POUT(JI,JF)=PGIN(JI,JF)-ZRHS(JI)
+            ENDDO
+          ELSE
+            CALL ABOR1('FPFILLB : SURF.REL.HUMIDITY MISSING !')
+          ENDIF
+        ENDIF
+      ELSE
+        DO JI=KST,KND
+          POUT(JI,JF)=PGIN(JI,JF)
+        ENDDO
+      ENDIF
+
+    ENDDO
+
+  CASE DEFAULT
+
+    CALL ABOR1('FPFILLB : ERROR CDCONF')
+
+END SELECT
 
 RETURN
 END SUBROUTINE FPFILLB

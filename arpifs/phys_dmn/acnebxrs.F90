@@ -1,0 +1,127 @@
+!OPTIONS XOPT(NOEVAL)
+SUBROUTINE ACNEBXRS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+!-----------------------------------------------------------------------
+! - INPUT  2D .
+                   &PQ,PQC,PQSAT,&
+! - OUTPUT 2D .
+                   &PNEB)
+
+!**** *ACNEBXR* - CALCUL DE LA NEBULOSITE XU-RANDALL.
+!                 COMPUTATION OF XU-RANDALL CLOUDINESS.
+
+!     Sujet.
+!     ------
+!     CALCUL DE LA NEBULOSITE CONFORMEMENT A XU ET RANDALL, JAS 96.
+!     CLOUDINESS COMPUTATION, AS IN XU AND RANDALL, JAS 96.
+
+!**   Interface.
+!     ----------
+!        *CALL* *ACNEBXR*
+
+! -   ARGUMENTS D'ENTREE.
+!     -------------------
+
+! - NOM DES PARAMETRES DE DIMENSIONNEMENT DE LA PHYSIQUE.
+
+! KIDIA, KFDIA : BORNES BOUCLES HORIZONTALES   (IST,IEND DANS CPG).
+! KIDIA, KFDIA : START/END OF HORIZONTAL LOOP  (IST,IEND IN *CPG*).
+! KLON : DIMENSION HORIZONTALE                 (NPROMA DANS CPG).
+! KLON : HORIZONTAL DIMENSION                  (NPROMA IN *CPG*).
+! KTDIA : DEBUT BOUCLE VERTICALE DANS LA PHYSIQUE.
+! KTDIA : START OF THE VERTICAL LOOP IN THE PHYSICS (IF SOME LEVELS ARE
+!                     SKIPPED AT THE TOP OF THE MODEL).
+! KLEV : FIN BOUCLE VERTICE ET DIMENSION VERTICALE (NFLEV DANS CPG).
+! KLEV : END OF VERTICAL LOOP AND VERTICAL DIMENSION(NFLEV IN *CPG*).
+
+! - NOM DES VARIABLES DE LA PHYSIQUE (PAR ORDRE ALPHABETIQUE DANS CHAQUE
+!   CATEGORIE).
+
+! - 2D (1:KLEV) .
+
+! PQ         : HUMIDITE SPECIFIQUE DE LA VAPEUR D'EAU.
+! PQ         : SPECIFIC HUMIDITY OF WATER VAPOUR.
+! PQC        : HUMIDITE SPECIFIQUE DE L'EAU CONDENSEE (LIQUIDE + GLACE).
+! PQC        : SPECIFIC HUMIDITY OF CONDENSATED WATER.
+! PQSAT      : HUMIDITE SPECIFIQUE DE SATURATION.
+! PQSAT      : SPECIFIC HUMIDITY AT SATURATION.
+
+! -   ARGUMENTS DE SORTIE.
+!     --------------------
+
+! - 2D (1:KLEV) .
+
+! PNEB       : NEBULOSITE PARTIELLE "RADIATIVE".
+! PNEB       : FRACTIONAL CLOUDINESS FOR RADIATION.
+
+!-----------------------------------------------------------------------
+
+! -   ARGUMENTS IMPLICITES.
+!     ---------------------
+
+! COMMON/YOMPHY0/
+
+!-----------------------------------------------------------------------
+
+!     Externes.
+!     ---------
+
+!     Methode.
+!     --------
+
+!     Auteur.
+!     -------
+!        2002-01, J.M. Piriou.
+
+!     Modifications.
+!     --------------
+
+!-----------------------------------------------------------------------
+
+
+#include "tsmbkind.h"
+
+USE YOMPHY0  , ONLY : QXRAL    ,QXRDEL   ,QXRR
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLEV
+INTEGER_M :: KLON
+INTEGER_M :: KTDIA
+
+
+
+
+REAL_B :: PQ(KLON,KLEV),PQC(KLON,KLEV),PQSAT(KLON,KLEV)
+REAL_B :: PNEB(KLON,KLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JLON
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZEPS1, ZRH, ZRHLIM, ZNEB, ZBIN
+
+
+!*
+!     ------------------------------------------------------------------
+!     I - CALCUL DE LA NEBULOSITE.
+!         CLOUDINESS COMPUTATION.
+
+
+ZEPS1=1.E-6_JPRB
+
+DO JLEV=KTDIA,KLEV
+  DO JLON=KIDIA,KFDIA
+    ZRH=PQ(JLON,JLEV)/PQSAT(JLON,JLEV)
+    ZRHLIM=MAX(ZEPS1,MIN(_ONE_-ZEPS1,ZRH))
+    ZNEB=ZRHLIM**QXRR*(_ONE_-EXP(-QXRAL*PQC(JLON,JLEV)/((_ONE_-ZRHLIM)*PQSAT(JLON,JLEV))**QXRDEL))
+    ZBIN=MAX(_ZERO_,SIGN(_ONE_,ZRH-_ONE_))
+    PNEB(JLON,JLEV)=MAX(ZEPS1,MIN(_ONE_-ZEPS1,ZBIN+(_ONE_-ZBIN)*ZNEB))
+  ENDDO
+ENDDO
+
+END SUBROUTINE ACNEBXRS

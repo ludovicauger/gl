@@ -1,8 +1,4 @@
 
-# cpp
-
-CPP=/usr/ccs/lib/cpp
-
 # compiler
 
 VCCNAME=vcc

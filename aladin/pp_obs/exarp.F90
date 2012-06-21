@@ -6,10 +6,9 @@ USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMCT1   , ONLY : LRFILAF
-USE YOMFPCT0 , ONLY : FPINCR   ,NFPCT0
+USE YOMFPCT0 , ONLY : FPINCR
 USE YEMFPG   , ONLY : NFPLOC
 USE YOMFPG   , ONLY : NFPRGPG
-USE YOMAFN   , ONLY : TFP_SP
 USE YOMCT0   , ONLY : NPOSTS   ,NFRPOS
 
 !**** *EXARP*  - extraction of arpege background data to which post-processed
@@ -65,6 +64,7 @@ USE YOMCT0   , ONLY : NPOSTS   ,NFRPOS
 !        ORIGINAL : 99-01-15
 !    R. El Khatib : 00-08-18 derived type
 !    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event
+!    R. El Khatib : 03-05-16 merge with cy26 => use Ln(Ps), no more Ps.
 !     ------------------------------------------------------------------
 
 
@@ -87,11 +87,6 @@ REAL_B,        INTENT(INOUT) :: PREAL(KLENPACK,KFLDS)
 ! IFILE  : kind of file to open
 
 
-!     LOCAL REAL PARAMETERS
-REAL_B :: PPLNP
-
-PARAMETER(PPLNP=12._JPRB)
-
 CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN(NFPDOM), CLSTTU*7
 CHARACTER*16 CLLEC(NFPDOM)
 
@@ -102,12 +97,7 @@ REAL_B :: ZFIELD(KLENPACK,KFLDS)
 
 LOGICAL :: LLCOSP, LLFICP
 
-!     LOCAL INTEGER SCALARS
 INTEGER_M :: ILEN, INBARP, INDEX, IREP, ILENZ, JD, JFLD, JFP, IDTIME, IFPCT0
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZMEAN
-
 
 !      -----------------------------------------------------------
 
@@ -148,18 +138,6 @@ DO JD=1,NFPDOM
   DO JFLD=1,KFLDS
     CALL FACILE(IREP,IULFP(JD),CDPREF(JFLD),KLEV(JFLD),&
      &CDSUFF(JFLD),ZFIELD(INDEX,JFLD),LLCOSP)
-    IF (ABS(NFPCT0) == 2) THEN
-      IF (CDPREF(JFLD)(1:4)//CDSUFF(JFLD)(1:12) == TFP_SP%CLNAME) THEN
-!             Background file is expected to contain true surface pressure !
-        ZMEAN=RSUM(KDIMG(JD),ZFIELD(INDEX,JFLD)/REAL(KDIMG(JD),JPRB))
-        IF (ZMEAN <= PPLNP) THEN
-          WRITE(NULOUT,*) ' BACKGROUND FILES FOR BOGUSSING ',&
-           &'SHOULD CONTAIN SURFACE PRESSURE, ',&
-           &'NOT LOG (SURFACE PRESSURE) !'
-          CALL ABOR1('EXARP : ABOR1 CALLED')
-        ENDIF
-      ENDIF
-    ENDIF
   ENDDO
   INDEX=INDEX+KDIMG(JD)
 ENDDO

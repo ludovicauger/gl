@@ -11,7 +11,8 @@
 #include "oulan_yomdate.h"
 #include "oulan_yomcsts.h"
 
-      PARAMETER ( JP_NBX_PAR = 3      )
+      PARAMETER ( JP_NBX_PAR = 3        , JP_DIM_STRUCT = 146          )
+      PARAMETER ( JP_NBX_SAT = 10       , JP_NB_TYP_MES = 4            )
 
       CHARACTER  CLLAT            *  12 , CLLON                   *   12
       CHARACTER  CDTYPM           *  10 , CL_NULL                 *    5
@@ -20,12 +21,11 @@
       CHARACTER  CL_MIN_DATE      *  14 , CL_MAX_DATE             *   14
       CHARACTER  CL_LAST_ARRIVED  *   1 , CL_LISTE_PARAM(1)       *   15
       CHARACTER  CL_LISTE_STAT(1) *   4 , CL_DONNEES(5,KNBMESS)   *   80
-      CHARACTER  CL_FROM          * 127 , CL_ORDER                *  127
-      CHARACTER  CL_BASE          *   1 , CL_WHERE                * 1023
       CHARACTER  CL_AUTORISATION  *  30
       INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
-      INTEGER    I_CQ_BDM(110,KNBMESS) , I_CODE_RETOUR_EXT , I_NB_MESS
-      REAL       Z_DONNEES(109,KNBMESS)
+      INTEGER    I_CODE_RETOUR_EXT , I_NB_MESS
+      INTEGER    I_CQ_BDM(JP_DIM_STRUCT,KNBMESS)
+      REAL       Z_DONNEES(JP_DIM_STRUCT,KNBMESS)
 
       DOUBLE PRECISION  DL_MIN_LAT , DL_MAX_LAT
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
@@ -34,58 +34,31 @@
       CHARACTER  CLSATOUT(10)*3,CLNBSATOUT(10)*6
       INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
       INTEGER    INBMSB(8),INBSATOUT(10)
-      INTEGER    ICMASAT(0:9)
+      INTEGER    I_NB_MTYP(JP_NBX_SAT,JP_NB_TYP_MES)
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
 
 #include "oulan_yombitu.h"
 
-      KNBMECR = 0
-      KPLEIN  = 0
+      KNBMECR      = 0
+      KPLEIN       = 0
 
-      CL_NULL  = 'NULL'//CHAR(0)
+      CL_NULL      = 'NULL'//CHAR(0)
 
-      DO J=1,127
-        CL_FROM(J:J)  = ' '
-        CL_ORDER(J:J) = ' '
-      ENDDO
-
-      DO J=1,1023
-        CL_WHERE(J:J)  = ' '
-      ENDDO
-
-      DO J=1,8
-        CLNOSAT(J) = '   '
-        INBMSB(J)  = 0
-      ENDDO
-
-      INBSB    = 0
-
-      ICMASAT(0) = 62
-      ICMASAT(1) = 68
-      ICMASAT(2) = 60
-      ICMASAT(3) = 64
-      ICMASAT(4) = 63
-      ICMASAT(5) = 69
-      ICMASAT(6) = 69
-      ICMASAT(7) = 69
-      ICMASAT(8) = 69
-      ICMASAT(9) = 69
-
-      INCQ(0)  = 0
-      INCQ(1)  = 2
-      INCQ(2)  = 3
-      INCQ(3)  = 1
-
-      ICQUN    = 1
-
-      DO J=1,10
-        CLNBSATOUT(J) = '      '
-        CLSATOUT(J)   = '   '
-        INBSATOUT(J)  = 0
-      ENDDO
-
+      CLNOSAT      = '   '
+      INBMSB       = 0
+      INBSB        = 0
+      INCQ(0)      = 0
+      INCQ(1)      = 2
+      INCQ(2)      = 3
+      INCQ(3)      = 1
+      IZERO        = 0
+      ICQUN        = 1
+      CLNBSATOUT   = '      '
+      CLSATOUT     = '   '
+      INBSATOUT    = 0
       I_NB_SAT_OUT = 0
+      I_NB_MTYP    = 0
 
 !-----------------------------------------------------------------------
 
@@ -101,36 +74,21 @@
       CL_LAST_ARRIVED     = 'Y'
       CL_LISTE_STAT(1)    = 'NULL'
       CL_LISTE_PARAM(1)   = 'NULL           '
-      CL_BASE(1:1)        = 'Y'
-      CL_WHERE(1:19)      = ' and dd is not null'
 
-      I_PAS_DE_TPS      = 0
-      I_NB_PARAM        = 0
-      I_TYPE_SORTIE     = 3
-      I_NBRE_STAT       = 0
-      I_NB_MESS         = KNBMESS
+      I_PAS_DE_TPS        = 0
+      I_NB_PARAM          = 0
+      I_TYPE_SORTIE       = 3
+      I_NBRE_STAT         = 0
+      I_NB_MESS           = KNBMESS
 
-      DL_MIN_LAT        = PLATS
-      DL_MAX_LAT        = PLATN
-      DL_MIN_LON        = PLONO
-      DL_MAX_LON        = PLONE
+      DL_MIN_LAT          = PLATS
+      DL_MAX_LAT          = PLATN
+      DL_MIN_LON          = PLONO
+      DL_MAX_LON          = PLONE
 
-      DO J2=1,KNBMESS
-        CL_DONNEES(1,J2) = '                              '//
-     S    '                                                     '
-        CL_DONNEES(2,J2) = '                              '//
-     S    '                                                     '
-        CL_DONNEES(3,J2) = '                              '//
-     S    '                                                     '
-        CL_DONNEES(4,J2) = '                              '//
-     S    '                                                     '
-        CL_DONNEES(5,J2) = '                              '//
-     S    '                                                     '
-        DO J1=1,30
-          Z_DONNEES(J1,J2) = RABSI
-          I_CQ_BDM(J1,J2)  = NABSI
-        ENDDO
-      ENDDO
+      CL_DONNEES          = ' '
+      Z_DONNEES           = RABSI
+      I_CQ_BDM            = NABSI
 
 !-----------------------------------------------------------------------
 
@@ -141,15 +99,6 @@
       PRINT *,' Extraction des ',CDTYPM
       PRINT *,' '
 
-!     CALL RDLLTDOMCLAUSE( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
-!    &                     CL_MAX_DATE , CL_AUTORISATION ,
-!    &                     CL_LAST_ARRIVED , I_PAS_DE_TPS ,
-!    &                     CL_NULL , I_NB_PARAM , Z_DONNEES ,
-!    &                     CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
-!    &                     I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
-!    &                     DL_MIN_LON , DL_MAX_LON , CL_NULL ,
-!    &                     I_NBRE_STAT , CL_FROM , CL_WHERE ,
-!    &                     CL_ORDER , CL_BASE , I_CODE_RETOUR_EXT )
       CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
      &                       CL_MAX_DATE , CL_AUTORISATION ,
      &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
@@ -164,10 +113,10 @@
       PRINT *,' '
 
       IF ( I_CODE_RETOUR_EXT.NE.0 .AND.
-     S     I_CODE_RETOUR_EXT.NE.1       ) THEN
+     &     I_CODE_RETOUR_EXT.NE.1       ) THEN
         PRINT 101,CDTYPM,I_CODE_RETOUR_EXT
  101    FORMAT(/,' Probleme lors de l''extraction des ',A10,
-     S         ' I_CODE_RETOUR_EXT = ',I2,/)
+     &         ' I_CODE_RETOUR_EXT = ',I2,/)
         RETURN
       ENDIF
 
@@ -180,22 +129,47 @@
 !  -----------
 
       OBS_BCLE: DO JO=1,I_NB_MESS
-      ivg = 0
-      if ( jo.le.3 .and. ivg.eq.1 ) then
-        print *,'========================================'
-        print *,' '
-        do jjk=1,5
-          print *,' ',jjk,' -',cl_donnees(jjk,jo),'- '
-        enddo
-        print *,' '
-        do jjk=1,50
-          print *,' ',jjk,'  ',z_donnees(jjk,jo)
-        enddo
-        print *,' '
-      endif
-        IF ( Z_DONNEES(22,JO).EQ.RABSI ) CYCLE OBS_BCLE
+
+!--------------------------------------------------------------------------
+
+!  Selection en fonction du type de message
+
+!  methode de calcul du vent                1       2       3       5
+!                              ----------------------------------------
+!  sous type message             6                 HRV     HWW
+!                               87         ELW     ELW     ELW     WVW
+
+!  comptage (ITYPMES) :  ELW --> 1   HRV --> 2   HWW --> 3   WVW --> 4
+
+        IF ( Z_DONNEES(21,JO).EQ.RABSI .OR. Z_DONNEES(22,JO).EQ.RABSI
+     &       .OR. Z_DONNEES(110,JO).EQ.RABSI ) CYCLE OBS_BCLE
         IF ( LCUTOFF .AND. 
      &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
+
+        IF ( Z_DONNEES(110,JO).EQ.6 ) THEN
+          IF ( Z_DONNEES(21,JO).EQ.2 ) THEN
+            IF ( .NOT.L_GW_HRV ) CYCLE OBS_BCLE
+            ITYPMES = 2
+          ELSE IF ( Z_DONNEES(21,JO).EQ.3 ) THEN
+            IF ( .NOT.L_GW_HWW ) CYCLE OBS_BCLE
+            ITYPMES = 3
+          ELSE
+            CYCLE OBS_BCLE
+          ENDIF
+        ELSE IF ( Z_DONNEES(110,JO).EQ.87 ) THEN
+          IF ( Z_DONNEES(21,JO).GE.1 .AND. Z_DONNEES(21,JO).LE.3 ) THEN
+            IF ( .NOT.L_GW_ELW ) CYCLE OBS_BCLE
+            ITYPMES = 1
+          ELSE IF ( Z_DONNEES(21,JO).EQ.5 ) THEN
+            IF ( .NOT.L_GW_WVW ) CYCLE OBS_BCLE
+            ITYPMES = 4
+          ELSE 
+            CYCLE OBS_BCLE
+          ENDIF
+        ELSE
+          CYCLE OBS_BCLE
+        ENDIF
+
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO
@@ -233,21 +207,19 @@
         WRITE (CLLON(2:11),'(F10.5)') ZLON
         IOCH    = 0
         IMETMES = 0
-        INOSAT  = 69
 
 
 !   origine        --------- BDM ---------           CMAFOC
 !                 I1I2I2  ->  I6I6I6 F3F3F3        OCH   SID
 !  ---------------------------------------------------------------------------
-!   Meteosat-5      005         052    254          62   052     Europe
-!   Meteosat-6      006         053    254          62   053     Europe
-!   Meteosat-7                  054    254          62   054     Europe
-!   GMS-5           105         152     34          68   152     Japon
-!   GOES-8        221/252       252      7          60   252     Etats-Unis
-!   GOES-9        222/253       253      7          60   253     Etats-Unis
-!   GOES-10         254         254      7          60   254     Etats-Unis
-!   Indsat          420                             63   420     Inde
-!   autre             ?                             69
+!   Meteosat-5      005         052    254         254   052     Europe
+!   Meteosat-6      006         053    254         254   053     Europe
+!   Meteosat-7                  054    254         254   054     Europe
+!   GMS-5           105         152     34          34   152     Japon
+!   GOES-8        221/252       252      7           7   252     Etats-Unis
+!   GOES-9        222/253       253      7           7   253     Etats-Unis
+!   GOES-10         254         254      7           7   254     Etats-Unis
+!   Indsat          420                                  420     Inde
 
         IF ( Z_DONNEES(2,JO).NE.RABSI ) THEN
           IINDIC = NINT( Z_DONNEES(2,JO) )
@@ -272,21 +244,7 @@
             ENDIF
             CYCLE OBS_BCLE
           ENDIF
-          ICODPROD = IINDIC / 100
-          IF ( ICODPROD.GE.0 .AND. ICODPROD.LE.9 )
-     &      INOSAT = ICMASAT(ICODPROD)
-          IF ( INOSAT.EQ.60 ) THEN
-            IF ( CLINDIC(9:10).EQ.'52' ) THEN
-              I252 = I252 + 1
-!             IF ( MOD(I252,4).NE.1 ) CYCLE OBS_BCLE
-            ELSE IF ( CLINDIC(9:10).EQ.'53' ) THEN
-              I253 = I253 + 1
-!             IF ( MOD(I253,4).NE.1 ) CYCLE OBS_BCLE
-            ELSE IF ( CLINDIC(9:10).EQ.'54' ) THEN
-              I254 = I254 + 1
-!             IF ( MOD(I254,4).NE.1 ) CYCLE OBS_BCLE
-            ENDIF
-          ENDIF
+          ICODPROD = NINT( Z_DONNEES(3,JO) )
           ILYENA = 0
           DO JSB=1,INBSB
             IF ( CLINDIC(8:10).EQ.CLNOSAT(JSB) ) ILYENA = JSB
@@ -296,16 +254,19 @@
             IF ( INBSB.GT.7 ) INBSB = 8
             CLNOSAT(INBSB) = CLINDIC(8:10)
             INBMSB(INBSB)  = INBMSB(INBSB) + 1
+            I_NB_MTYP(INBSB,ITYPMES) = I_NB_MTYP(INBSB,ITYPMES) + 1
           ELSE
             INBMSB(ILYENA) = INBMSB(ILYENA) + 1
+            I_NB_MTYP(ILYENA,ITYPMES) = I_NB_MTYP(ILYENA,ITYPMES) + 1
           ENDIF
         ELSE
           CYCLE OBS_BCLE
         ENDIF
 
-        IZERO = 0
-        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,INOSAT,
-     &                    IZERO,IZERO,IMETMES,ZLAT,IOCH)
+        IMETMES = NINT(Z_DONNEES(21,JO))
+        ISTPMES = NINT(Z_DONNEES(110,JO))
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ICODPROD,IMETMES,ISTPMES,ZLAT,
+     &                    IOCH)
 
         IDAT = NINT( Z_DONNEES(12,JO) ) * 10000  +
      &         NINT( Z_DONNEES(13,JO) ) * 100    +
@@ -320,6 +281,26 @@
         IF ( Z_DONNEES(10,JO).NE.RABSI )
      &     ISTD = INT(Z_DONNEES(10,JO)+REPSILON)
 
+!  information auxiliaire
+
+! code qualité, flag et valeur du seuil pour controles avec ebauche
+! et instrument utilise pour le traitement des donnees (dans IFLG)
+
+        IVNM(1) = NVNUMB(59)
+        IF ( Z_DONNEES(113,JO).NE.RABSI ) ZPOB(1) = Z_DONNEES(113,JO)  
+        IF ( Z_DONNEES(119,JO).NE.RABSI ) ZPRL(1) = Z_DONNEES(119,JO)
+        IF ( Z_DONNEES(125,JO).NE.RABSI ) ZVAR(1) = Z_DONNEES(125,JO)
+        IF ( Z_DONNEES( 20,JO).NE.RABSI ) IFLG(1) = Z_DONNEES( 20,JO)
+
+! code qualité, flag et valeur du seuil pour controles sans ebauche
+
+!       IVNM(2) = NVNUMB(59)
+!       IF ( Z_DONNEES(131,JO).NE.RABSI ) ZPOB(2) = Z_DONNEES(131,JO)
+!       IF ( Z_DONNEES(137,JO).NE.RABSI ) ZPRL(2) = Z_DONNEES(137,JO)
+!       IF ( Z_DONNEES(143,JO).NE.RABSI ) ZVAR(2) = Z_DONNEES(143,JO)
+
+        INBP = 1
+
 !  Saisie des wagons
 
 !  composition du code qualite (IFLG) :
@@ -327,12 +308,10 @@
 !     bits 1 et 2   code qualite coordonnee verticale
 !     bits 3 et 4   code qualite parametre mesure
 !     bit    12     coordonnee verticale en Pascals
-!     bit    13     coordonnee verticale en metres
 
         ZPRESS = Z_DONNEES(22,JO)
-        ICQCV = 3
-        ICQPA = 3
-        INBP = 0
+        ICQCV  = 3
+        ICQPA  = 3
 
 !  direction et force du vent
 
@@ -355,7 +334,7 @@
 
 !  Copie de l'observation sur le fichier d'obs.
 
-        IF ( INBP.GT.0 ) THEN
+        IF ( INBP.GT.1 ) THEN
           WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
      &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,
      &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
@@ -408,12 +387,25 @@
      &    WRITE (CLNBSATOUT(J),'(I6)') INBSATOUT(J)
       ENDDO
       IF ( I_NB_SAT_OUT.GT.0 ) WRITE (NULOUT,304) CLSATOUT,CLNBSATOUT
+      WRITE (NULOUT,305)
+      DO J=1,10
+        IF ( I_NB_MTYP(J,1)+I_NB_MTYP(J,2)+
+     &       I_NB_MTYP(J,3)+I_NB_MTYP(J,4).GT.0 )
+     &    WRITE (NULOUT,306) CLNOSAT(J),I_NB_MTYP(J,1),I_NB_MTYP(J,2),
+     &                       I_NB_MTYP(J,3),I_NB_MTYP(J,4)
+      ENDDO
 
- 301  FORMAT(/,4X,' Extraction des messages GEOWIND ',/,5X,29('-'),/)
+ 301  FORMAT(/,4X,' Extraction des messages GEOWIND ',/,5X,31('-'),/)
  302  FORMAT(2X,A12,2X,A3,5X,I5)
- 303  FORMAT(//)
+ 303  FORMAT(/)
  304  FORMAT(/,' Satellites extraits, non retenus : ',10(3X,A3,2X),/,
      &       36X,10(A6,2X))
+ 305  FORMAT(' Expanded Low resolution cloud motion Winds   ELW ',/,
+     &       ' High Resolution Visible winds                HRV ',/,
+     &       ' High resolution Water vapor Winds            HWW ',/,
+     &       ' clear sky Wator Vapor Winds                  WVW ',//,
+     &       ' satellites ',8X,'ELW',5X,'HRV',5X,'HWW',5X,'WVW',/)
+ 306  FORMAT(5X,A3,8X,4I8)
 
 !-----------------------------------------------------------------------
 

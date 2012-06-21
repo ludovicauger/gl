@@ -1,35 +1,32 @@
-SUBROUTINE EUVGEOVD(KFLSUR,KLEV,PVOR,PDIV,PMEANU,PMEANV,PU,PV)
+SUBROUTINE EUVGEOVD(PSPU,PSPV,PVOR,PDIV,PMU,PMV)
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NSPEC2  
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS
 USE YOMGEM   , ONLY : NGPTOT  
 USE YOMGC    , ONLY : GM
+USE YOMMP    , ONLY : NBSETLEV
 
 #ifdef DOC
 
-!**** *EUVGEOVD*  - Compute spectral Vor, Div & real mean wind
-!                   from spectral Vor, Div & real mean wind.
-!                   WARNING : in output, PU,PV are changed into reduced wind !
+!**** *EUVGEOVD*  - Compute spectral (VOR,DIV) + mean wind
+!                   from spectral geographical wind
 !     Purpose.
 !     --------
 
 !**   Interface.
 !     ----------
-!        *CALL* *EUVGEOVD(KFLSUR,KLEV,PVOR,PDIV,PMEANU,PMEANV,PU,PV)
+!        *CALL* *EUVGEOVD(PSPU,PSPV,PVOR,PDIV,PMU,PMV)
 
 !        Explicit arguments :
 !        --------------------
-!           KFLSUR : overdimension for levels
-!           KLEV   : actual number of levels
-!           PVOR   : Vorticity
-!           PDIV   : Divergence
-!           PMEANU : Mean U
-!           PMEANV : Mean V
-!           PU     : Geographical wind along X axis
-!           PV     : Geographical wind along Y axis
-
+!           PSPU   : Spectral geographical wind along X axis
+!           PSPV   : Spectral geographical wind along Y axis
+!           PVOR   : Spectral Vorticity
+!           PDIV   : Spectral Divergence
+!           PMU    : Mean wind along X axis
+!           PMV    : Mean wind along Y axis
 
 !        Implicit arguments :
 !        --------------------
@@ -54,74 +51,72 @@ USE YOMGC    , ONLY : GM
 !     --------------
 !        Original : 98-03-30 from espuvvd etc.
 !                   01-03-11 G. Radnoti transpack+remove LMESSP
+!        03-05-13 R. El Khatib B-level distribution + cleanings
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
-INTEGER_M, INTENT(IN) :: KFLSUR, KLEV
-REAL_B, INTENT(INOUT) :: PU(KFLSUR,NSPEC2), PV(KFLSUR,NSPEC2)
-REAL_B, INTENT(OUT)   :: PVOR(KFLSUR,NSPEC2), PDIV(KFLSUR,NSPEC2)
-REAL_B, INTENT(OUT)   :: PMEANU(KFLSUR), PMEANV(KFLSUR)
 
+REAL_B, INTENT(IN)  :: PSPU(:,:), PSPV(:,:)
+REAL_B, INTENT(OUT) :: PVOR(:,:), PDIV(:,:), PMU(:), PMV(:)
 
 ! === END OF INTERFACE BLOCK ===
-REAL_B, ALLOCATABLE :: ZUR(:,:),ZVR(:,:),ZUVR(:,:,:),ZSPEC(:,:)
-REAL_B, ALLOCATABLE :: ZSPVOR(:,:),ZSPDIV(:,:)
-REAL_B, ALLOCATABLE :: ZFFTUV(:,:), ZFFTVD(:,:)
-REAL_B, ALLOCATABLE :: ZMEANU(:),ZMEANV(:)
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDIV, ILED, IM, IU, IV, IVOR, JGL, JLEV, JLON, JMLOC
+
+REAL_B :: ZGP(NPROMA,2*NFLEVG,NGPBLKS), Z1SGM(NPROMA)
+
+INTEGER_M :: ISTAU, ISTAV, IENDU, IENDV, JROF, JLEV, JBLK, IST, IEND, IKGLO
 
 
 INTERFACE
+#include "einv_trans.h"
 #include "edir_trans.h"
 END INTERFACE
+
 !      -----------------------------------------------------------
 
-!*       1.    DIVIDE WIND BY MAP FACTOR
+!*       1.    COMPUTE GEOGRAPHICAL WIND
 !              -------------------------
 
-ALLOCATE(ZSPEC(KFLSUR,NSPEC2))
-ALLOCATE(ZUR(NGPTOT,KLEV))
-ALLOCATE(ZVR(NGPTOT,KLEV))
-ALLOCATE(ZUVR(NGPTOT,2*KLEV,1))
-ALLOCATE(ZSPVOR(KLEV,NSPEC2))
-ALLOCATE(ZSPDIV(KLEV,NSPEC2))
-ALLOCATE(ZMEANU(KLEV))
-ALLOCATE(ZMEANV(KLEV))
-ZSPEC(:,:)=PU(:,:) ! copy to avoid an explicit interface
-CALL ESPEREE(KFLSUR,KLEV,ZSPEC,ZUR)
-DO JLEV = 1,KLEV
-    ZUR(1:NGPTOT,JLEV) = ZUR(1:NGPTOT,JLEV)/GM(1:NGPTOT)
+ISTAU=1
+IENDU=NFLEVG
+ISTAV=NFLEVG+1
+IENDV=2*NFLEVG
+CALL EINV_TRANS(PSPSCALAR=PSPU,KPROMA=NPROMA,KVSETSC=NBSETLEV, &
+ & PGP=ZGP(:,ISTAU:IENDU,:))
+CALL EINV_TRANS(PSPSCALAR=PSPV,KPROMA=NPROMA,KVSETSC=NBSETLEV, &
+ & PGP=ZGP(:,ISTAV:IENDV,:))
+
+
+!*       2.    DIVIDE GEOGRAPHICAL WIND BY MAP FACTOR
+!              --------------------------------------
+
+!$OMP PARALLEL PRIVATE(JBLK,JLEV,JROF,IKGLO,IST,IEND)
+!$OMP DO
+DO JBLK=1,NGPBLKS
+  IKGLO=(JBLK-1)*NPROMA+1
+  IST =1
+  IEND=MIN(NPROMA,NGPTOT-IKGLO+1)
+  DO JROF=IST,IEND
+    Z1SGM(JROF)=_ONE_/GM(IKGLO-1+JROF)
+  ENDDO
+  DO JLEV=1,2*NFLEVG
+    DO JROF=IST,IEND
+      ZGP(JROF,JLEV,JBLK)=ZGP(JROF,JLEV,JBLK)*Z1SGM(JROF)
+    ENDDO
+  ENDDO
 ENDDO
-ZSPEC(:,:)=PV(:,:) ! copy to avoid an explicit interface
-CALL ESPEREE(KFLSUR,KLEV,ZSPEC,ZVR)
-DO JLEV = 1,KLEV
-    ZVR(1:NGPTOT,JLEV) = ZVR(1:NGPTOT,JLEV)/GM(1:NGPTOT)
-ENDDO
-DO JLEV = 1,KLEV
-    ZUVR(1:NGPTOT,JLEV,1) = ZUR(1:NGPTOT,JLEV)
-    ZUVR(1:NGPTOT,KLEV+JLEV,1) = ZVR(1:NGPTOT,JLEV)
-ENDDO
-CALL EREESPE(KFLSUR,KLEV,ZSPEC,ZUR)
-PU(:,:)=ZSPEC(:,:) ! copy to avoid an explicit interface
-CALL EREESPE(KFLSUR,KLEV,ZSPEC,ZVR)
-PV(:,:)=ZSPEC(:,:) ! copy to avoid an explicit interface
-CALL EDIR_TRANS(PSPVOR=ZSPVOR,PSPDIV=ZSPDIV,KPROMA=NGPTOT,PGP=ZUVR,PMEANU=ZMEANU,PMEANV=ZMEANV)
-PVOR(1:KLEV,:)=ZSPVOR
-PDIV(1:KLEV,:)=ZSPDIV
-PMEANU(1:KLEV)=ZMEANU
-PMEANV(1:KLEV)=ZMEANV
-DEALLOCATE(ZSPEC)
-DEALLOCATE(ZSPVOR)
-DEALLOCATE(ZSPDIV)
-DEALLOCATE(ZUR)
-DEALLOCATE(ZVR)
-DEALLOCATE(ZUVR)
-DEALLOCATE(ZMEANU)
-DEALLOCATE(ZMEANV)
-!     ------------------------------------------------------------------
+!$OMP END DO
+!$OMP END PARALLEL
+
+
+!*       3.    TRANSFORM REDUCED WIND TO (VOR,DIV) + MEAN WIND
+!              -----------------------------------------------
+
+CALL EDIR_TRANS(PSPVOR=PVOR,PSPDIV=PDIV,KPROMA=NPROMA,KVSETUV=NBSETLEV, &
+ & PGP=ZGP,PMEANU=PMU,PMEANV=PMV)
+
+! ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE EUVGEOVD

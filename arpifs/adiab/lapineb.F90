@@ -398,6 +398,7 @@ USE YOMPHY2  , ONLY : TSPHY
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
 !        Modified 02-09-30 by P. Smolikova : variable d4 in NH
+!        Modified 03-2003 by J. Vivoda : bugfix for option LGWADV=T.
 !     ------------------------------------------------------------------
 #endif
 
@@ -1255,14 +1256,15 @@ IF(LNHDYN.AND.LGWADV) THEN
   !   Currently coded for NVDVAR=0 only.
   !   Has to be moved in a new routine GNH_GWSI_2_SVDSI
   !    when coding the other cases.
-  DO JLEV=1,NFLEVG
+  DO JLEV=NFLEVG,1,-1
     PVWVSI(KSTART:KPROF,JLEV)=&
-     &(PVWVSI(KSTART:KPROF,JLEV-1)-PVWVSI(KSTART:KPROF,JLEV))/SIDPHI(JLEV)
+     &-(PVWVSI(KSTART:KPROF,JLEV)-PVWVSI(KSTART:KPROF,JLEV-1))/SIDPHI(JLEV)
   ENDDO
 
   ! * Put zero in PVWVT1(jlev=0) and PVWVSI(jlev=0).
   !   (this part of these arrays is normally useless from now on
   !   if the code is well coded).
+  !   AT THIS STAGE PVWV ARRAYS CONTAINS d KIND VARIABLE *FULL LEVEL*
   PVWVT1(KSTART:KPROF,0)=_ZERO_
   PVWVSI(KSTART:KPROF,0)=_ZERO_
 

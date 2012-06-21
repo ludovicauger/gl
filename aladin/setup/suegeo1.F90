@@ -58,13 +58,14 @@ SUBROUTINE SUEGEO1(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !        M. Janousek 01-04-09 : Port of new EGGX parameters
 !        C. Fischer & J.D. Gril 02-04-16 : Improve new EGGX calls
+!        O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,&
-            &NSMAX   ,NMSMAX   ,NDGSAG    ,NDGNH    ,NDLSUR   ,&
+            &NSMAX   ,NMSMAX   ,NDGNH    ,NDLSUR   ,&
             &NDGUNG  ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGLG
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
             &RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,&

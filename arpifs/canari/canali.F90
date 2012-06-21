@@ -12,6 +12,7 @@ SUBROUTINE CANALI
 !-----------------------------------------------------------------------
 ! CAUTION :    modif. :  QC for snow excluded - temporary solution
 !        R. El Khatib : 01-08-07 Pruning options
+!        O.Spaniel    : 03-04-15 cleaning-syntax expression
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -570,8 +571,7 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 
 811 FORMAT(/,' Impression de QALORI ',/,&
             &' -------------------- ',/,&
-&' RCALPH = alpha                                   : ',F6.2,/,&
-&)
+&' RCALPH = alpha                                   : ',F6.2)
 
 812 FORMAT(/,' Impression de QAMCOK ',/,&
             &' -------------------- ',/,&

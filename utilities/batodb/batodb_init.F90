@@ -233,8 +233,6 @@ implicit none
    read (NULNAM,NADIRS,ERR=902,END=903)
 901 close (NULNAM)
 
-  write(6,*) 'llprint ',LLPRINT,ECTERO(1,1,1,1)
-
 RETURN
 
 !---------- Gestion des erreurs ------------------
@@ -281,7 +279,7 @@ implicit none
       if ( icodmes /= NGTHR1 .AND. icodmes /= NGTHR2 .AND. &
        &  icodmes /= NGTHRB ) THEN
 	if ( iovnm == NVNUMB( 1) .or. iovnm == NVNUMB( 2) .or. &
-         &       iovnm == NVNUMB(56) .or. iovnm == NVNUMB(62)    ) &
+         &       iovnm == NVNUMB(56) ) &
 	 &    inws = inws + 1
       endif
       if ( iovnm == 200) then

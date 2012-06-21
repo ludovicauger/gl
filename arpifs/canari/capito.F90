@@ -7,6 +7,7 @@ SUBROUTINE CAPITO( KUNIT )
 !  Modifications :  - LG 03/00 rms for snow added
 !  -------------    - FT 08/00 CMAFOC --> ODB
 !                   - FT 01/01 suppression logiques sur observations
+!        O.Spaniel  : 03-04-15 cleaning-a same named entity from modules
 !
 !  Argument d'entree :
 !  -----------------
@@ -33,7 +34,6 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
 USE YOMTAG   , ONLY : MTAGCOST
 USE MPL_MODULE
 USE QAREF    , ONLY : REF_STAT
-USE QAETEO   , ONLY : ECTERO   ,ETEOST   ,ETEOHU
 USE QAETEO   , ONLY : ECTERO   ,ETEOST   ,ETEOHU
 
 IMPLICIT NONE

@@ -22,7 +22,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,&
             &NPROMP   ,NPROME   ,NPROMM   ,NPROMV   ,&
             &NVARMAX  ,NMSMAX   ,&
             &NSMAX    ,NSEFRE   ,NSPECG   ,NSPEC2G  ,NS3D     ,&
-            &NS2D     ,NSA      ,NSS      ,NSAUX    ,NSMIN    ,&
+            &NS2D     ,NS1D     ,NSA      ,NSS      ,NSAUX    ,NSMIN    ,&
             &NSPOLEG  ,NCMAX    ,NTCMAX   ,NMTCMAX  ,&
             &NDGUNG   ,NDGUXG   ,NDLUNG   ,&
             &NDLUXG   ,NXMAX    ,NXPECG   ,NTMAX    ,NLEI1    ,&
@@ -285,6 +285,7 @@ USE YOMDYNA  , ONLY : LGWADV
 !      Modified 09-2002 K. YESSAD: some cleanings and bug corrections in part 5.
 !      Modified by JM Audoin : 02-11-29 reset NG2D9=3*IFD2DD 2TL tendency coupling
 !      Modified 03-01-31 P.Smolikova : variable d4 in 2tl PC NH
+!      C. Fischer 03-04-01 : Added NS1D for aladin consistency
 !     ------------------------------------------------------------------
 #endif
 
@@ -957,6 +958,7 @@ ENDIF
 NS3D  =NF3D
 NSVDAUX=NFVDAUX
 NS2D  =NFD2D+NFC2D
+NS1D  =2
 NSAUX=MAX(NFAUX,NFPP3M+IFPP2T3)
 NSA   =(NSMAX+1)*(NSMAX+1)/4
 NSS   =(NSMAX+2)*(NSMAX+2)/4
@@ -974,9 +976,9 @@ WRITE(NULOUT,'('' LAPLACE SPACE DIMENSIONING '')')
 WRITE(NULOUT,'('' NSMAX ='',I6,'' NMSMAX='',I6,&
                &'' NSEFRE='',I6,'' NSPECG ='',I6,&
                &'' NSPEC2G='',I6,'' NS3D  ='',I6,&
-               &'' NSVDAUX='',I6,'' NS2D  ='',I6,&
+               &'' NSVDAUX='',I6,'' NS2D  ='',I6,'' NS1D  ='',I6,&
                &'' NSA   ='',I6,'' NSS   ='',I6,'' NSAUX ='',I6)')&
- &NSMAX ,NMSMAX,NSEFRE,NSPECG,NSPEC2G,NS3D,NSVDAUX,NS2D,NSA,NSS,&
+ &NSMAX ,NMSMAX,NSEFRE,NSPECG,NSPEC2G,NS3D,NSVDAUX,NS2D,NS1D,NSA,NSS,&
  &NSAUX
 WRITE(NULOUT,'('' NVARMAX ='',I6)') NVARMAX
 WRITE(NULOUT,'('' NTCMAX ='',I6,'' NMTCMAX='',I6)') NTCMAX,NMTCMAX

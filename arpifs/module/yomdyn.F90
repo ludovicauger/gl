@@ -164,6 +164,7 @@ SAVE
 ! REFGEO  : reference geopotentiel for shallow-water model.
 ! SIPR    : reference surface pressure.
 ! SITR    : reference temperature.
+! SITRA   : acoustic reference temperature.
 ! SITRUB : ref. temper. for SI corr. of temper.(for LRUBC=.T.)
 ! SIPRUB : coef. for SI corr. of surf. press.  (for LRUBC=.T.)
 ! SITIME  : =TDT (if not, Helmholtz matrices are recomputed in CNT4).
@@ -396,6 +397,7 @@ REAL_B :: BETADT
 REAL_B :: REFGEO
 REAL_B :: SIPR
 REAL_B :: SITR
+REAL_B :: SITRA
 REAL_B :: SITRUB
 REAL_B :: SIPRUB
 REAL_B :: SITIME

@@ -283,6 +283,7 @@ SUBROUTINE LARCINA( &
 !         are interpolated and no longer winds if lvercor=true).
 !         Restore options with Hermite vertical interpolations.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
 !     ------------------------------------------------------------------
 #endif
 
@@ -443,7 +444,7 @@ IF (LDPLANE) THEN
    &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
    ! --- OUTPUT ---------------------------------------------------------------
    &,PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0) &
-   &,KLEV,PDVER,PVINTW,PVDERW,PHVW &
+   &,KLEV,PDVER,PVINTW,PVINTWS,PVDERW,PHVW &
    ! --- INPUT-TEST -----------------------------------------------------------
    &,'ELASCAW')
 

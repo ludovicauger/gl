@@ -7,11 +7,12 @@ MODULE CONTROL_VECTORS_COMM
 !   Modifications.
 !   --------------
 !     Original   02-10-28
+!     C.Fischer  03-03-06  Aladin spectral treatment added.
 ! ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0,  ONLY: NPROC, NPRTRV, NPRTRW
+USE YOMCT0,  ONLY: NPROC, NPRTRV, NPRTRW, LELAM
 USE YOMDIM,  ONLY: NFLEVL, NFLEVG
 USE YOMMP ,  ONLY: MYPROC, NPTRLL, NUMLL
 USE YOMDIMO, ONLY: NOBTOVG, NOBTOV, NOBTOVBP
@@ -71,6 +72,7 @@ ENDDO
 ilenr=cv%nsizel
 
 ileng=SUM(ilens(:))  ! ileng is NOT cv%nsizeg because LAM var is duplicated.
+!?cf I don't understand this comment for the LAM ?
 IF (myproc==kproc) THEN
   ALLOCATE(zbuf(ileng))
 ELSE
@@ -172,6 +174,7 @@ IF (SIZE(pcv)/=cv%nsizeg) CALL ABOR1('ALLGATHER_CTLVEC: pcv wrong size')
 CALL get_cvlengths(cv,ilenr)
 ilens=cv%nsizel
 ileng=SUM(ilenr(:))   ! ileng is NOT cv%nsizeg because LAM var is duplicated.
+!?cf I don't understand this comment for the LAM ?
 ALLOCATE(zbuf(ileng))
 
 ! Exchange data
@@ -211,7 +214,7 @@ TYPE(control_vector), INTENT(IN) :: cv
 INTEGER_M, INTENT(IN) :: kstart, kend
 REAL_B, INTENT(OUT) :: psec(kstart:kend)
 REAL_B, ALLOCATABLE :: zwork(:)
-INTEGER_M :: iv,iw,jv,jw,jj,it,jm,im,jp
+INTEGER_M :: iv,iw,jv,jw,jj,it,jm,im,jp,isplen
 TYPE(SPECTRAL_FIELD) :: zspec
 
 CALL GSTATS(252,0)
@@ -223,8 +226,16 @@ IF (kstart>kend   ) CALL ABOR1('ALLGATHER_CVSECTION: kstart>kend')
 ! are the M=0 components of the first 2D field. They are 2 times
 ! NSMAX+1 elements on the same processor. In current 4D-Var this
 ! is more than we need.
-IF (kend<=2*(cv%nsmax+1)) THEN
-  CALL inq_spec(zspec,cv%nsmax,cv%ns3d,cv%ns2d)
+! In Aladin, this is 4 times NSMAX+1 for wavenumber M=0.
+
+IF (LELAM) THEN
+  isplen=4*(cv%nsmax+1)
+ELSE
+  isplen=2*(cv%nsmax+1)
+ENDIF
+
+IF (kend<=isplen) THEN
+  CALL inq_spec(zspec,cv%nsmax,cv%nmsmax,cv%ns3d,cv%ns2d,cv%ns1d)
   jj=0
   DO iv=1,NPRTRV
     IF (zspec%ns2l(iv)>0) THEN
@@ -288,7 +299,7 @@ TYPE(control_vector), INTENT(INOUT) :: cv
 INTEGER_M, INTENT(IN) :: kstart, kend
 REAL_B, ALLOCATABLE :: zwork(:)
 TYPE(SPECTRAL_FIELD) :: zspec
-INTEGER_M :: iv,iw,jv,jw,jj,jm,im,jp
+INTEGER_M :: iv,iw,jv,jw,jj,jm,im,jp,isplen
 
 CALL GSTATS(252,0)
 IF (kstart<1      ) CALL ABOR1('SET_CVSECTION: kstart<1')
@@ -299,8 +310,16 @@ IF (kstart>kend   ) CALL ABOR1('SET_CVSECTION: kstart>kend')
 ! are the M=0 components of the first 2D field. They are 2 times
 ! NSMAX+1 elements on the same processor. In current 4D-Var this
 ! is more than we need.
-IF (kend<=2*(cv%nsmax+1)) THEN
-  CALL inq_spec(zspec,cv%nsmax,cv%ns3d,cv%ns2d)
+! In Aladin, this is 4 times NSMAX+1 for wavenumber M=0.
+
+IF (LELAM) THEN
+  isplen=4*(cv%nsmax+1)
+ELSE
+  isplen=2*(cv%nsmax+1)
+ENDIF
+
+IF (kend<=isplen) THEN
+  CALL inq_spec(zspec,cv%nsmax,cv%nmsmax,cv%ns3d,cv%ns2d,cv%ns1d)
   jj=0
   DO iv=1,NPRTRV
     IF (zspec%ns2l(iv)>0) THEN
@@ -359,42 +378,8 @@ CALL PE2SET(MYPROC,ia,ib,ja,jb)
 
 ! initial condition
 ! -----------------
-CALL inq_spec(zspec,cv%nsmax,cv%ns3d,cv%ns2d)
-DO jf=1,zspec%ns2d
-  DO jm=1,zspec%NUMP
-    im=zspec%ms_proc(jm,ja)
-    ilen=2*(zspec%nsmax-im+1)
-    jsoff=jfoff+zspec%NASM0G(im)-1
-    DO jn=1,ilen
-      ii=ii+1
-      kindx(ii)=jsoff+jn
-    ENDDO
-  ENDDO
-  jfoff=jfoff+zspec%nspec2g
-ENDDO
-jfoff=zspec%nspec2g*zspec%ns2g
-DO jf=1,zspec%ns3d
-  DO jm=1,zspec%NUMP
-    im=zspec%ms_proc(jm,ja)
-    ilen=2*(zspec%nsmax-im+1)
-    jsoff=jfoff+(zspec%NASM0G(im)-1)*zspec%nflevg
-    DO jn=1,ilen
-      DO jl=1,zspec%nflevl
-        il=zspec%nptrll(jb)+jl-1
-        ii=ii+1
-        kindx(ii)=jsoff+il
-      ENDDO
-      jsoff=jsoff+zspec%nflevg
-    ENDDO
-  ENDDO
-  jfoff=jfoff+zspec%nspec2g*zspec%nflevg
-ENDDO
-CALL deallocate_spec(zspec)
-
-! model error if needed
-! ---------------------
-IF (cv%lmoderr) THEN
-  CALL inq_spec(zspec,cv%nserr,cv%ns3d,cv%ns2d)
+CALL inq_spec(zspec,cv%nsmax,cv%nmsmax,cv%ns3d,cv%ns2d,cv%ns1d)
+IF (.NOT.LELAM) THEN
   DO jf=1,zspec%ns2d
     DO jm=1,zspec%NUMP
       im=zspec%ms_proc(jm,ja)
@@ -407,7 +392,22 @@ IF (cv%lmoderr) THEN
     ENDDO
     jfoff=jfoff+zspec%nspec2g
   ENDDO
-  jfoff=zspec%nspec2g*zspec%ns2g
+ELSE
+  DO jf=1,zspec%ns2d
+    DO jm=1,zspec%NUMP
+      im=zspec%ms_proc(jm,ja)
+      ilen=zspec%ncpl4m(im)
+      jsoff=jfoff+zspec%NESM0G(im)-1
+      DO jn=1,ilen
+        ii=ii+1
+        kindx(ii)=jsoff+jn
+      ENDDO
+    ENDDO
+    jfoff=jfoff+zspec%nspec2g
+  ENDDO
+ENDIF
+jfoff=zspec%nspec2g*zspec%ns2g
+IF (.NOT.LELAM) THEN
   DO jf=1,zspec%ns3d
     DO jm=1,zspec%NUMP
       im=zspec%ms_proc(jm,ja)
@@ -424,6 +424,93 @@ IF (cv%lmoderr) THEN
     ENDDO
     jfoff=jfoff+zspec%nspec2g*zspec%nflevg
   ENDDO
+ELSE
+  DO jf=1,zspec%ns3d
+    DO jm=1,zspec%NUMP
+      im=zspec%ms_proc(jm,ja)
+      ilen=zspec%ncpl4m(im)
+      jsoff=jfoff+(zspec%NESM0G(im)-1)*zspec%nflevg
+      DO jn=1,ilen
+        DO jl=1,zspec%nflevl
+          il=zspec%nptrll(jb)+jl-1
+          ii=ii+1
+          kindx(ii)=jsoff+il
+        ENDDO
+        jsoff=jsoff+zspec%nflevg
+      ENDDO
+    ENDDO
+    jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+  ENDDO
+ENDIF
+CALL deallocate_spec(zspec)
+
+! model error if needed
+! ---------------------
+IF (cv%lmoderr) THEN
+  CALL inq_spec(zspec,cv%nserr,cv%nserr,cv%ns3d,cv%ns2d,cv%ns1d)
+  IF (.NOT.LELAM) THEN
+    DO jf=1,zspec%ns2d
+      DO jm=1,zspec%NUMP
+        im=zspec%ms_proc(jm,ja)
+        ilen=2*(zspec%nsmax-im+1)
+        jsoff=jfoff+zspec%NASM0G(im)-1
+        DO jn=1,ilen
+          ii=ii+1
+          kindx(ii)=jsoff+jn
+        ENDDO
+      ENDDO
+      jfoff=jfoff+zspec%nspec2g
+    ENDDO
+  ELSE
+    DO jf=1,zspec%ns2d
+      DO jm=1,zspec%NUMP
+        im=zspec%ms_proc(jm,ja)
+        ilen=zspec%ncpl4m(im)
+        jsoff=jfoff+zspec%NESM0G(im)-1
+        DO jn=1,ilen
+          ii=ii+1
+          kindx(ii)=jsoff+jn
+        ENDDO
+      ENDDO
+      jfoff=jfoff+zspec%nspec2g
+    ENDDO
+  ENDIF
+  jfoff=zspec%nspec2g*zspec%ns2g
+  IF (.NOT.LELAM) THEN
+    DO jf=1,zspec%ns3d
+      DO jm=1,zspec%NUMP
+        im=zspec%ms_proc(jm,ja)
+        ilen=2*(zspec%nsmax-im+1)
+        jsoff=jfoff+(zspec%NASM0G(im)-1)*zspec%nflevg
+        DO jn=1,ilen
+          DO jl=1,zspec%nflevl
+            il=zspec%nptrll(jb)+jl-1
+            ii=ii+1
+            kindx(ii)=jsoff+il
+          ENDDO
+          jsoff=jsoff+zspec%nflevg
+        ENDDO
+      ENDDO
+      jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+    ENDDO
+  ELSE
+    DO jf=1,zspec%ns3d
+      DO jm=1,zspec%NUMP
+        im=zspec%ms_proc(jm,ja)
+        ilen=zspec%ncpl4m(im)
+        jsoff=jfoff+(zspec%NESM0G(im)-1)*zspec%nflevg
+        DO jn=1,ilen
+          DO jl=1,zspec%nflevl
+            il=zspec%nptrll(jb)+jl-1
+            ii=ii+1
+            kindx(ii)=jsoff+il
+          ENDDO
+          jsoff=jsoff+zspec%nflevg
+        ENDDO
+      ENDDO
+      jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+    ENDDO
+  ENDIF
   CALL deallocate_spec(zspec)
 ENDIF
 
@@ -441,8 +528,8 @@ ENDIF
 
 ! LAM variable if needed
 ! -----------------------
-IF (cv%lelam) THEN
-  DO jf=1,2
+IF (cv%lam1d) THEN
+  DO jf=1,cv%ns1d
     DO jl=1,NFLEVL
       il=nptrll(jb)-1+jl
       ii=ii+1
@@ -474,13 +561,21 @@ DO jp=1,NPROC
 
 ! initial condition
 ! -----------------
-  CALL inq_spec(zspec,cv%nsmax,cv%ns3d,cv%ns2d)
+  CALL inq_spec(zspec,cv%nsmax,cv%nmsmax,cv%ns3d,cv%ns2d,cv%ns1d)
   ispec2=0
-  DO jm=1,zspec%NUMPP(ja)
-    im=zspec%ms_proc(jm,ja)
-    ilen=zspec%nsmax-im+1
-    ispec2=ispec2+2*ilen
-  ENDDO
+  IF (.NOT.LELAM) THEN
+    DO jm=1,zspec%NUMPP(ja)
+      im=zspec%ms_proc(jm,ja)
+      ilen=zspec%nsmax-im+1
+      ispec2=ispec2+2*ilen
+    ENDDO
+  ELSE
+    DO jm=1,zspec%NUMPP(ja)
+      im=zspec%ms_proc(jm,ja)
+      ilen=zspec%ncpl4m(im)
+      ispec2=ispec2+ilen
+    ENDDO
+  ENDIF
   klen(jp)=ispec2*zspec%ns3d*zspec%numll(jb)  ! 3D fields
   klen(jp)=klen(jp)+ispec2*zspec%ns2l(jb)     ! 2D fields
   CALL deallocate_spec(zspec)
@@ -488,13 +583,21 @@ DO jp=1,NPROC
 ! model error
 ! -----------
   IF (cv%lmoderr) THEN
-    CALL inq_spec(zspec,cv%nserr,cv%ns3d,cv%ns2d)
+    CALL inq_spec(zspec,cv%nserr,cv%nserr,cv%ns3d,cv%ns2d,cv%ns1d)
     ispec2=0
-    DO jm=1,zspec%NUMPP(ja)
-      im=zspec%ms_proc(jm,ja)
-      ilen=zspec%nsmax-im+1
-      ispec2=ispec2+2*ilen
-    ENDDO
+    IF (.NOT.LELAM) THEN
+      DO jm=1,zspec%NUMPP(ja)
+        im=zspec%ms_proc(jm,ja)
+        ilen=zspec%nsmax-im+1
+        ispec2=ispec2+2*ilen
+      ENDDO
+    ELSE
+      DO jm=1,zspec%NUMPP(ja)
+        im=zspec%ms_proc(jm,ja)
+        ilen=zspec%ncpl4m(im)
+        ispec2=ispec2+ilen
+      ENDDO
+    ENDIF
     klen(jp)=klen(jp)+ispec2*zspec%ns3d*zspec%numll(jb) ! 3D fields
     klen(jp)=klen(jp)+ispec2*zspec%ns2l(jb)             ! 2D fields
     CALL deallocate_spec(zspec)
@@ -508,8 +611,8 @@ DO jp=1,NPROC
 
 ! LAM variable
 ! ------------
-  IF (cv%lelam) THEN
-    klen(jp)=klen(jp)+2*numll(jb)
+  IF (cv%lam1d) THEN
+    klen(jp)=klen(jp)+cv%ns1d*numll(jb)
   ENDIF
 ENDDO
 
@@ -537,42 +640,8 @@ DO jp=1,NPROC
 
 ! Pack initial condition
 ! ----------------------
-  CALL inq_spec(zspec,cv%nsmax,cv%ns3d,cv%ns2d)
-  DO jf=1,zspec%ns2l(jb)
-    DO jm=1,zspec%NUMPP(ja)
-      im=zspec%ms_proc(jm,ja)
-      ilen=2*(zspec%nsmax-im+1)
-      jsoff=jfoff+zspec%NASM0G(im)-1
-      DO jn=1,ilen
-        ii=ii+1
-        pbuf(ii)=pcv(jsoff+jn)
-      ENDDO
-    ENDDO
-    jfoff=jfoff+zspec%nspec2g
-  ENDDO
-  jfoff=zspec%nspec2g*zspec%ns2g
-  DO jf=1,zspec%ns3d
-    DO jm=1,zspec%NUMPP(ja)
-      im=zspec%ms_proc(jm,ja)
-      ilen=2*(zspec%nsmax-im+1)
-      jsoff=jfoff+(zspec%NASM0G(im)-1)*zspec%nflevg
-      DO jn=1,ilen
-        DO jl=1,zspec%numll(jb)
-          il=zspec%nptrll(jb)+jl-1
-          ii=ii+1
-          pbuf(ii)=pcv(jsoff+il)
-        ENDDO
-        jsoff=jsoff+zspec%nflevg
-      ENDDO
-    ENDDO
-    jfoff=jfoff+zspec%nspec2g*zspec%nflevg
-  ENDDO
-  CALL deallocate_spec(zspec)
-
-! Pack model error if needed
-! --------------------------
-  IF (cv%lmoderr) THEN
-    CALL inq_spec(zspec,cv%nserr,cv%ns3d,cv%ns2d)
+  CALL inq_spec(zspec,cv%nsmax,cv%nmsmax,cv%ns3d,cv%ns2d,cv%ns1d)
+  IF (.NOT.LELAM) THEN
     DO jf=1,zspec%ns2l(jb)
       DO jm=1,zspec%NUMPP(ja)
         im=zspec%ms_proc(jm,ja)
@@ -585,7 +654,22 @@ DO jp=1,NPROC
       ENDDO
       jfoff=jfoff+zspec%nspec2g
     ENDDO
-    jfoff=zspec%nspec2g*zspec%ns2g
+  ELSE
+    DO jf=1,zspec%ns2l(jb)
+      DO jm=1,zspec%NUMPP(ja)
+        im=zspec%ms_proc(jm,ja)
+        ilen=zspec%ncpl4m(im)
+        jsoff=jfoff+zspec%NESM0G(im)-1
+        DO jn=1,ilen
+          ii=ii+1
+          pbuf(ii)=pcv(jsoff+jn)
+        ENDDO
+      ENDDO
+      jfoff=jfoff+zspec%nspec2g
+    ENDDO
+  ENDIF
+  jfoff=zspec%nspec2g*zspec%ns2g
+  IF (.NOT.LELAM) THEN
     DO jf=1,zspec%ns3d
       DO jm=1,zspec%NUMPP(ja)
         im=zspec%ms_proc(jm,ja)
@@ -602,6 +686,93 @@ DO jp=1,NPROC
       ENDDO
       jfoff=jfoff+zspec%nspec2g*zspec%nflevg
     ENDDO
+  ELSE
+    DO jf=1,zspec%ns3d
+      DO jm=1,zspec%NUMPP(ja)
+        im=zspec%ms_proc(jm,ja)
+        ilen=zspec%ncpl4m(im)
+        jsoff=jfoff+(zspec%NESM0G(im)-1)*zspec%nflevg
+        DO jn=1,ilen
+          DO jl=1,zspec%numll(jb)
+            il=zspec%nptrll(jb)+jl-1
+            ii=ii+1
+            pbuf(ii)=pcv(jsoff+il)
+          ENDDO
+          jsoff=jsoff+zspec%nflevg
+        ENDDO
+      ENDDO
+      jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+    ENDDO
+  ENDIF
+  CALL deallocate_spec(zspec)
+
+! Pack model error if needed
+! --------------------------
+  IF (cv%lmoderr) THEN
+    CALL inq_spec(zspec,cv%nserr,cv%nserr,cv%ns3d,cv%ns2d,cv%ns1d)
+    IF (.NOT.LELAM) THEN
+      DO jf=1,zspec%ns2l(jb)
+        DO jm=1,zspec%NUMPP(ja)
+          im=zspec%ms_proc(jm,ja)
+          ilen=2*(zspec%nsmax-im+1)
+          jsoff=jfoff+zspec%NASM0G(im)-1
+          DO jn=1,ilen
+            ii=ii+1
+            pbuf(ii)=pcv(jsoff+jn)
+          ENDDO
+        ENDDO
+        jfoff=jfoff+zspec%nspec2g
+      ENDDO
+    ELSE
+      DO jf=1,zspec%ns2l(jb)
+        DO jm=1,zspec%NUMPP(ja)
+          im=zspec%ms_proc(jm,ja)
+          ilen=zspec%ncpl4m(im)
+          jsoff=jfoff+zspec%NESM0G(im)-1
+          DO jn=1,ilen
+            ii=ii+1
+            pbuf(ii)=pcv(jsoff+jn)
+          ENDDO
+        ENDDO
+        jfoff=jfoff+zspec%nspec2g
+      ENDDO
+    ENDIF
+    jfoff=zspec%nspec2g*zspec%ns2g
+    IF (.NOT.LELAM) THEN
+      DO jf=1,zspec%ns3d
+        DO jm=1,zspec%NUMPP(ja)
+          im=zspec%ms_proc(jm,ja)
+          ilen=2*(zspec%nsmax-im+1)
+          jsoff=jfoff+(zspec%NASM0G(im)-1)*zspec%nflevg
+          DO jn=1,ilen
+            DO jl=1,zspec%numll(jb)
+              il=zspec%nptrll(jb)+jl-1
+              ii=ii+1
+              pbuf(ii)=pcv(jsoff+il)
+            ENDDO
+            jsoff=jsoff+zspec%nflevg
+          ENDDO
+        ENDDO
+        jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+      ENDDO
+    ELSE
+      DO jf=1,zspec%ns3d
+        DO jm=1,zspec%NUMPP(ja)
+          im=zspec%ms_proc(jm,ja)
+          ilen=zspec%ncpl4m(im)
+          jsoff=jfoff+(zspec%NESM0G(im)-1)*zspec%nflevg
+          DO jn=1,ilen
+            DO jl=1,zspec%numll(jb)
+              il=zspec%nptrll(jb)+jl-1
+              ii=ii+1
+              pbuf(ii)=pcv(jsoff+il)
+            ENDDO
+            jsoff=jsoff+zspec%nflevg
+          ENDDO
+        ENDDO
+        jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+      ENDDO
+    ENDIF
     CALL deallocate_spec(zspec)
   ENDIF
 
@@ -619,8 +790,8 @@ DO jp=1,NPROC
 
 ! Pack LAM variable if needed
 ! ----------------------------
-  IF (cv%lelam) THEN
-    DO jf=1,2
+  IF (cv%lam1d) THEN
+    DO jf=1,cv%ns1d
       DO jl=1,numll(jb)
         il=nptrll(jb)-1+jl
         ii=ii+1
@@ -656,42 +827,8 @@ DO jp=1,NPROC
 
 ! Unpack initial condition
 ! ------------------------
-  CALL inq_spec(zspec,cv%nsmax,cv%ns3d,cv%ns2d)
-  DO jf=1,zspec%ns2l(jb)
-    DO jm=1,zspec%NUMPP(ja)
-      im=zspec%ms_proc(jm,ja)
-      ilen=2*(zspec%nsmax-im+1)
-      jsoff=jfoff+zspec%NASM0G(im)-1
-      DO jn=1,ilen
-        ii=ii+1
-        pcv(jsoff+jn)=pbuf(ii)
-      ENDDO
-    ENDDO
-    jfoff=jfoff+zspec%nspec2g
-  ENDDO
-  jfoff=zspec%nspec2g*zspec%ns2g
-  DO jf=1,zspec%ns3d
-    DO jm=1,zspec%NUMPP(ja)
-      im=zspec%ms_proc(jm,ja)
-      ilen=2*(zspec%nsmax-im+1)
-      jsoff=jfoff+(zspec%NASM0G(im)-1)*zspec%nflevg
-      DO jn=1,ilen
-        DO jl=1,zspec%numll(jb)
-          il=zspec%nptrll(jb)+jl-1
-          ii=ii+1
-          pcv(jsoff+il)=pbuf(ii)
-        ENDDO
-        jsoff=jsoff+zspec%nflevg
-      ENDDO
-    ENDDO
-    jfoff=jfoff+zspec%nspec2g*zspec%nflevg
-  ENDDO
-  CALL deallocate_spec(zspec)
-
-! Unpack model error if needed
-! ----------------------------
-  IF (cv%lmoderr) THEN
-    CALL inq_spec(zspec,cv%nserr,cv%ns3d,cv%ns2d)
+  CALL inq_spec(zspec,cv%nsmax,cv%nmsmax,cv%ns3d,cv%ns2d,cv%ns1d)
+  IF (.NOT.LELAM) THEN
     DO jf=1,zspec%ns2l(jb)
       DO jm=1,zspec%NUMPP(ja)
         im=zspec%ms_proc(jm,ja)
@@ -704,7 +841,22 @@ DO jp=1,NPROC
       ENDDO
       jfoff=jfoff+zspec%nspec2g
     ENDDO
-    jfoff=zspec%nspec2g*zspec%ns2g
+  ELSE
+    DO jf=1,zspec%ns2l(jb)
+      DO jm=1,zspec%NUMPP(ja)
+        im=zspec%ms_proc(jm,ja)
+        ilen=zspec%ncpl4m(im)
+        jsoff=jfoff+zspec%NESM0G(im)-1
+        DO jn=1,ilen
+          ii=ii+1
+          pcv(jsoff+jn)=pbuf(ii)
+        ENDDO
+      ENDDO
+      jfoff=jfoff+zspec%nspec2g
+    ENDDO
+  ENDIF
+  jfoff=zspec%nspec2g*zspec%ns2g
+  IF (.NOT.LELAM) THEN
     DO jf=1,zspec%ns3d
       DO jm=1,zspec%NUMPP(ja)
         im=zspec%ms_proc(jm,ja)
@@ -721,6 +873,93 @@ DO jp=1,NPROC
       ENDDO
       jfoff=jfoff+zspec%nspec2g*zspec%nflevg
     ENDDO
+  ELSE
+    DO jf=1,zspec%ns3d
+      DO jm=1,zspec%NUMPP(ja)
+        im=zspec%ms_proc(jm,ja)
+        ilen=zspec%ncpl4m(im)
+        jsoff=jfoff+(zspec%NESM0G(im)-1)*zspec%nflevg
+        DO jn=1,ilen
+          DO jl=1,zspec%numll(jb)
+            il=zspec%nptrll(jb)+jl-1
+            ii=ii+1
+            pcv(jsoff+il)=pbuf(ii)
+          ENDDO
+          jsoff=jsoff+zspec%nflevg
+        ENDDO
+      ENDDO
+      jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+    ENDDO
+  ENDIF
+  CALL deallocate_spec(zspec)
+
+! Unpack model error if needed
+! ----------------------------
+  IF (cv%lmoderr) THEN
+    CALL inq_spec(zspec,cv%nserr,cv%nserr,cv%ns3d,cv%ns2d,cv%ns1d)
+    IF (.NOT.LELAM) THEN
+      DO jf=1,zspec%ns2l(jb)
+        DO jm=1,zspec%NUMPP(ja)
+          im=zspec%ms_proc(jm,ja)
+          ilen=2*(zspec%nsmax-im+1)
+          jsoff=jfoff+zspec%NASM0G(im)-1
+          DO jn=1,ilen
+            ii=ii+1
+            pcv(jsoff+jn)=pbuf(ii)
+          ENDDO
+        ENDDO
+        jfoff=jfoff+zspec%nspec2g
+      ENDDO
+    ELSE
+      DO jf=1,zspec%ns2l(jb)
+        DO jm=1,zspec%NUMPP(ja)
+          im=zspec%ms_proc(jm,ja)
+          ilen=zspec%ncpl4m(im)
+          jsoff=jfoff+zspec%NESM0G(im)-1
+          DO jn=1,ilen
+            ii=ii+1
+            pcv(jsoff+jn)=pbuf(ii)
+          ENDDO
+        ENDDO
+        jfoff=jfoff+zspec%nspec2g
+      ENDDO
+    ENDIF
+    jfoff=zspec%nspec2g*zspec%ns2g
+    IF (.NOT.LELAM) THEN
+      DO jf=1,zspec%ns3d
+        DO jm=1,zspec%NUMPP(ja)
+          im=zspec%ms_proc(jm,ja)
+          ilen=2*(zspec%nsmax-im+1)
+          jsoff=jfoff+(zspec%NASM0G(im)-1)*zspec%nflevg
+          DO jn=1,ilen
+            DO jl=1,zspec%numll(jb)
+              il=zspec%nptrll(jb)+jl-1
+              ii=ii+1
+              pcv(jsoff+il)=pbuf(ii)
+            ENDDO
+            jsoff=jsoff+zspec%nflevg
+          ENDDO
+        ENDDO
+        jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+      ENDDO
+    ELSE
+      DO jf=1,zspec%ns3d
+        DO jm=1,zspec%NUMPP(ja)
+          im=zspec%ms_proc(jm,ja)
+          ilen=zspec%ncpl4m(im)
+          jsoff=jfoff+(zspec%NESM0G(im)-1)*zspec%nflevg
+          DO jn=1,ilen
+            DO jl=1,zspec%numll(jb)
+              il=zspec%nptrll(jb)+jl-1
+              ii=ii+1
+              pcv(jsoff+il)=pbuf(ii)
+            ENDDO
+            jsoff=jsoff+zspec%nflevg
+          ENDDO
+        ENDDO
+        jfoff=jfoff+zspec%nspec2g*zspec%nflevg
+      ENDDO
+    ENDIF
     CALL deallocate_spec(zspec)
   ENDIF
 
@@ -738,8 +977,8 @@ DO jp=1,NPROC
 
 ! Unpack LAM variable if needed
 ! -----------------------------
-  IF (cv%lelam) THEN
-    DO jf=1,2
+  IF (cv%lam1d) THEN
+    DO jf=1,cv%ns1d
       DO jl=1,numll(jb)
         il=nptrll(jb)-1+jl
         ii=ii+1

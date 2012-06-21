@@ -18,7 +18,7 @@ USE YOMCT0   , ONLY : NCONF    ,NOPGMR    ,LSLAG    ,LAPRXPK  ,LTWOTL   ,&
             &NSTOP    ,LRUBC    ,NPRINTLEV,LALLOPR  ,LFULLIMP ,LVERCOR  ,&
             &LPC_OLD  ,LPC_NOTR ,LPC_NESC ,LPC_FULL, LPC_XIDT
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMDYNA  , ONLY : NVDVAR
+USE YOMDYNA  , ONLY : NVDVAR, LNEWHDU
 USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &SIDELP   ,SIRDEL   ,SITLAH   ,SITLAF   ,SIDPHI   ,&
             &SIB      ,SIMO     ,SIMI     ,SIVP     ,SIRUB    ,&
@@ -32,7 +32,7 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &SLEVDHU  ,SLEVDHU2 ,HDURVOR  ,HDURDIV  ,HDURT    ,&
             &HDURQ    ,HDURO3   ,HDURPD   ,HDURVD   ,HDURSV   ,&
             &HDURSP   ,BETADT   ,REFGEO   ,SIPR     ,&
-            &SITR     ,SITIME   ,SIRPRG   ,SIRPRN   ,&
+            &SITR     ,SITRA    ,SITIME   ,SIRPRG   ,SIRPRN   ,&
             &FRANDH   ,SLEVDH   ,SLEVDH2  ,VNORM    ,&
             &VMAX1    ,VMAX2    ,VESL     ,FLCCRI   ,&
             &RFREIN   ,REPSM1   ,REPSM2   ,RCMSLP0  ,XIDT     ,&
@@ -266,14 +266,12 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
 !        R. El Khatib : 03-01-14 Remove fullpos aspects (see pos.F90)
+!    R. El Khatib : 03-04-17 Use MAXVAL
 !     ------------------------------------------------------------------
 
 #endif
 
 IMPLICIT NONE
-
-!     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: ISAMAX
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KULOUT
@@ -657,7 +655,7 @@ ELSE
     LADVF=.TRUE.
     RW2TLFF=0._JPRB
     LSETTLS=.TRUE.
-    NITMP=2
+    NITMP=3
     RCMSLP0=1._JPRB
     XIDT=0.05_JPRB
     VESL=0._JPRB
@@ -668,7 +666,7 @@ ELSE
     LADVF=.TRUE.
     RW2TLFF=0._JPRB
     LSETTLS=.TRUE.
-    NITMP=2
+    NITMP=3
     RCMSLP0=1._JPRB
     XIDT=0._JPRB
     VESL=0.1_JPRB
@@ -679,7 +677,7 @@ ELSE
     LADVF=.FALSE.
     RW2TLFF=0._JPRB
     LSETTLS=.FALSE.
-    NITMP=2
+    NITMP=3
     RCMSLP0=1._JPRB
     XIDT=0._JPRB
     VESL=0.1_JPRB
@@ -698,6 +696,8 @@ ELSE
     SIPR=80000._JPRB
   ENDIF
 ENDIF
+
+SITRA=0.
 
 IF (LECMWF) THEN
   NVLAG=3
@@ -929,6 +929,9 @@ IF(LLN2HYD) THEN
 ENDIF
 TDT=TSTEP
 
+IF (SITRA .LT. 0.00001) THEN
+  SITRA=SITR
+ENDIF
 
 IF (NCONF/100 == 1 .AND. LJCDFI) THEN
   IF (TSTEP /= RTDFI .OR. NSTOP /= 2*NSTDFI) THEN
@@ -1344,9 +1347,10 @@ WRITE(UNIT=KULOUT,FMT='(&
       &SLEVDH,SLEVDH2,NSREFDH
 WRITE(UNIT=KULOUT,FMT='('' BETADT = '',E14.8,'' XIDT = '',E14.8 &
      &,'' SITR   = '',E14.8 &
+     &,'' SITRA  = '',E14.8 &
      &,'' SIPR   = '',E14.8 &
      &,'' NSITER = '',I2)')&
- &BETADT,XIDT,SITR,SIPR,NSITER
+ &BETADT,XIDT,SITR,SITRA,SIPR,NSITER
 WRITE(UNIT=KULOUT,FMT='('' NITMP= '',I2)') NITMP
 WRITE(UNIT=KULOUT,FMT='('' REFGEO = '',E14.8 &
      &,'' NVLAG  = '',I8,'' NWLAG  = '',I8 &
@@ -1471,7 +1475,7 @@ IF(NFLEVG > 1) THEN
     SIVP(NFLEVG+1-JL1)=ZFR(JL1)
   ENDDO
 
-  ZTES=ZFI(ISAMAX(NFLEVG,ZFI,1))
+  ZTES=MAXVAL(ZFI)
 
 !        4.5   NORMALIZE THE VERTICAL MODES
 !                               --
@@ -1567,7 +1571,7 @@ IF (NOPGMR == 2) THEN
   CALL SUGMRA(RSTRET,ZSTRETEN,ZSTRETEX,ZNEXPDHV,NDGLG,RMU(1),RW(1)&
    &,100,KULOUT,ZDGMRPC,ZSTRETE)
 
-  CALL SUGMRD(RSTRET,ZSTRETE,ZDGMRPC,ZNEXPDHV,NDGLG,RMU(1)&
+  CALL SUGMRD(LNEWHDU,RSTRET,ZSTRETE,ZDGMRPC,ZNEXPDHV,NDGLG,RMU(1)&
    &,KULOUT,ZGMRA0,ZGMRA1,ZGMRA2)
 
   WRITE (KULOUT,'(A,A)') ' SUDYN: CALL TO SUGMRE TO ',&

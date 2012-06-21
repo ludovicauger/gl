@@ -1,34 +1,20 @@
 SUBROUTINE SUFPSC2
 
-
-#include "tsmbkind.h"
-
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV
-USE YOMDIM   , ONLY : NDGSAL   ,NDGSAG   ,NDGENG   ,NPROMA
-USE YOMFPG   , ONLY : RFPLA    ,NFPRGPL  ,NFPRGPG  ,LFPOSBUF
-USE YOMFPSC2 , ONLY : NFPBSR   ,NFPROMAG ,NFPROMAL ,NFPTBSRL
-USE YOMFPSC2B, ONLY : NFPINT   ,NFPSORT  ,NFPSTAP
-USE YOMMP    , ONLY : MYPROC
-USE YOMTAG   , ONLY : MTAGPART
-USE YOMGEM   , ONLY : NLOENG
-USE YOMFPC   , ONLY : LTRACEFP
-
 #ifdef DOC
 
 !**** *SUFPSC2*  - FULL-POS HORIZONTAL SCANNING
 
 !     PURPOSE.
 !     --------
-!        TO SET UP MODULES YOMFPSC2/YOMFPSC2 WHICH CONTAINS THE CONTROL
-!        PARAMETERS AND ARRAYS TO SCAN THE POST-PROCESSING BUFFERS PER ROW
+!        TO SET UP MODULE YOMFPSC2 WHICH CONTAINS THE CONTROL PARAMETERS AND
+!        ARRAYS TO SCAN THE POST-PROCESSING BUFFERS PER ROW
 
 !**   INTERFACE.
 !     ----------
 !       *CALL* *SUFPSC2*
 
 !        EXPLICIT ARGUMENTS
-!        --------------------
+!        ------------------
 !        NONE.
 
 !        IMPLICIT ARGUMENTS
@@ -63,8 +49,23 @@ USE YOMFPC   , ONLY : LTRACEFP
 !      Modified : ??-??-?? J.Latour ?? tidied up by M.Hamrud
 !      R. El Khatib : 98-07-29 Unification SM/DM ; communicate row length
 !      R. El Khatib : 98-10-06 LFPOSBUF ; SUFPSORT ; reunification of scanning
-!     ------------------------------------------------------------------
+!      R. El Khatib : 03-01-29 Remove SM aspects/cleanings
+!    R. El Khatib : 03-04-17 Fullpos improvments
+!-----------------------------------------------------------------------------
 #endif
+
+
+#include "tsmbkind.h"
+
+
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMCT0   , ONLY : NPROC
+USE YOMDIM   , ONLY : NPROMA
+USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPG  ,LFPOSBUF
+USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT
+USE YOMMP    , ONLY : MYPROC
+USE YOMTAG   , ONLY : MTAGPART
+USE YOMFPC   , ONLY : LTRACEFP
 
 
 IMPLICIT NONE
@@ -72,242 +73,175 @@ IMPLICIT NONE
 
 #include "namfpsc2.h"
 
-!     IEMPTY,IACTIV        : number of empty/non-empty pp. rows
-!     ISLBRN,IPROCN,ISMALL : index, processor and length of the smallest pp. row
-!     ISLBRX,IPROCX,IBIG   : index, processor and length of the biggest pp. row
-!     IMEAN  : mean size of non-empty pp. rows
-!     IFPLENRG : global array containing rows lengths for each processor
 
-! * LOCAL INTEGER ARRAYS:
-INTEGER_M :: IFPLENRG(NDGSAG:NDGENG,NPROC), INFOG(2,NPROC), IWAG(NPROC)
+INTEGER_M :: ILENROWS(NPROC)       ! Rows lengths for each processor
+INTEGER_M :: IPROCN(1), IPROCX(1)  ! Processor of the smallest/biggest pp. row
+INTEGER_M :: IACTIVG(1), IIDLEG(1) ! Number of active/idle proc. for pp. work
 
-! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IACTIV, IBIG, IDIMX, IEMPTY, IFPCT, &
-             &IFPROMAL, IMEAN, &
-             &IPROCN, IPROCX, IRANGE, ISLBRN, ISLBRX, &
-             &ISMALL, ITAG, JCOUNT, JFP, JFPCT, &
-             &JROC, JSLBR
+INTEGER_M :: ISMALLG, IBIGG        ! Size of the smallest/biggest pp. row 
+INTEGER_M :: IMEAN                 ! Mean size of active pp. rows
 
-! * LOCAL REAL SCALARS:
-REAL_B :: ZINFO, ZWAG
+INTEGER_M :: IDIM, IBLOC, IPROMA, IRANK, ITAG, J, JROC, IPROC
 
+REAL_B :: ZFILL(NPROC) ! Buffer fill-up ratio
+REAL_B :: ZWORK(NPROC) ! Working ratio
+REAL_B :: ZNUME(NPROC) ! For more statistics : numerator
+REAL_B :: ZDENO(NPROC) ! For more statistics : denominator
 
-!     ------------------------------------------------------------------
+REAL_B :: ZRFPRGPG     ! 1/NFPRGPG
 
-!*       1.    PRELIMINARY ALLOCATIONS 
-!              -----------------------
-
-ALLOCATE(NFPBSR (1:1))
-IF(LTRACEFP) THEN
-  WRITE(UNIT=NULOUT,FMT='(A)') ' SUFPSC2: ALLOCATIONS OF ARRAYS:'
-  WRITE(NULOUT,9990) 'NFPBSR   ',SIZE(NFPBSR   ),SHAPE(NFPBSR   )
-ENDIF
+CHARACTER(LEN=39) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 
 !     ------------------------------------------------------------------
 
-!*       2.    FIND THE LENGTH OF EACH LOCAL OUTPUT ROW
-!              ----------------------------------------
-
-!       There is only one packet : all points are inside
-
-
-!     ------------------------------------------------------------------
-
-!*       3. COMPUTES SEGMENTATION 
+!*       1. COMPUTES SEGMENTATION 
 !           ---------------------
 
-IF (LFPOSBUF) THEN
+SELECT CASE (LFPOSBUF)
 
-!*       3.1a Statistics on the lengths of non-empty output rows
+  CASE (.TRUE.)
 
-!       Preinitialisation :
-  IFPLENRG(:,:)=-999
+!        1.1 Statistics on the lengths of non-empty output rows
 
-!       Fill my row lengths :
-  IFPLENRG(1:1,MYPROC)=NFPRGPL
+!   Preinitialisation :
+    ILENROWS(:)=-999
 
-!       Broadcast the row lengths :
-  IF (NPROC > 1) THEN
-    IDIMX=NDGENG-NDGSAG+1
-    DO JROC=1,NPROC
-      ITAG=MTAGPART+NPROC+JROC
-      CALL BROADCINT(IFPLENRG(NDGSAG,JROC),IDIMX,JROC,ITAG)
-    ENDDO
-  ENDIF
+!   Fill my own row length :
+    ILENROWS(MYPROC)=NFPRGPL
 
-!       Number of empty and active rows ; smallest and biggest row :
-  IEMPTY=0
-  IACTIV=0
-  IPROCN=1
-  ISLBRN=NDGSAG
-  ISMALL=NFPRGPG+1
-  IPROCX=1
-  ISLBRX=NDGSAG
-  IBIG=-999
+!   Broadcast my row length / gather the other rows lengths :
+    SELECT CASE (NPROC)
+      CASE (2:)
+        IDIM=1
+        DO JROC=1,NPROC
+          ITAG=MTAGPART+NPROC+JROC
+          IPROC=JROC
+          CALL BROADCINT(ILENROWS(IPROC),IDIM,IPROC,ITAG)
+        ENDDO
+      CASE(1)
+        CONTINUE
+      CASE DEFAULT
+        CALL ABOR1('SUFPSC2:ILLEGAL VALUE NPROC')
+    END SELECT   
 
-  DO JROC=1,NPROC
-    DO JSLBR=NDGSAG,NDGENG
-      IF (IFPLENRG(JSLBR,JROC) >= 0) THEN
-        IF (IFPLENRG(JSLBR,JROC) == 0) THEN
-          IEMPTY=IEMPTY+1
-        ELSE
-          IACTIV=IACTIV+1
-        ENDIF
-        IF (IFPLENRG(JSLBR,JROC) > IBIG) THEN
-          IBIG=IFPLENRG(JSLBR,JROC)
-          ISLBRX=JSLBR
-          IPROCX=JROC
-        ENDIF
-        IF (IFPLENRG(JSLBR,JROC) < ISMALL) THEN
-          ISMALL=IFPLENRG(JSLBR,JROC)
-          ISLBRN=JSLBR
-          IPROCN=JROC
-        ENDIF
-      ENDIF
-    ENDDO
-  ENDDO
+!   Number of active/idle processors :
+    IIDLEG(1)=COUNT(ILENROWS==0)
+    IACTIVG(1)=COUNT(ILENROWS>0)
+    IF (IIDLEG(1)+IACTIVG(1) /= NPROC) THEN
+      CALL ABOR1('SUFPSC2:ILLEGAL VALUE ILENROWS')
+    ENDIF
 
-!       Mean length of active row : 
-  IF (IACTIV == 0) THEN
-    IMEAN=0
-  ELSE
-    IMEAN=NINT(REAL(NFPRGPG,JPRB)/REAL(IACTIV,JPRB))
-  ENDIF
+!   Smallest and biggest rows :
+    IPROCN=MINLOC(ILENROWS)
+    IPROCX=MAXLOC(ILENROWS)
+    ISMALLG=ILENROWS(IPROCN(1))
+    IBIGG=ILENROWS(IPROCX(1))
 
-  IF(LTRACEFP) THEN
-    WRITE(UNIT=NULOUT,FMT='(A)')&
-     &' SUFPSC2: GLOBAL STATISTICS FOR ALL POST-PROCESSED POINTS:'
-    WRITE(UNIT=NULOUT,FMT='('' MINIMUM SIZE OF ROWS = '',I6,&
-     &'' INDEX = '',I4,'' PROC # '',I4)') ISMALL,ISLBRN,IPROCN   
-    WRITE(UNIT=NULOUT,FMT='('' MAXIMUM SIZE OF ROWS = '',I6,&
-     &'' INDEX = '',I4,'' PROC # '',I4)') IBIG,ISLBRX,IPROCX 
-    WRITE(UNIT=NULOUT,FMT='('' MEAN SIZE OF ROWS '',I6)') IMEAN
-    WRITE(UNIT=NULOUT,FMT='('' NUMBER OF EMPTY ROWS = '',I3)') IEMPTY
-  ENDIF
+!   Mean value of active row lengths :
+    IMEAN=NINT(REAL(NFPRGPG,JPRB)/REAL(IACTIVG(1),JPRB))
 
-!*       3.1b Read namelist
+    IF (LTRACEFP) THEN
+      WRITE(UNIT=NULOUT,FMT='(A)') &
+       & ' SUFPSC2 : GLOBAL STATISTICS FOR ALL POST-PROCESSED POINTS :'
+      WRITE(UNIT=NULOUT,FMT='('' MINIMUM SIZE OF ROWS = '',I6, &
+       & '' PROC # '',I4)') ISMALLG,IPROCN
+      WRITE(UNIT=NULOUT,FMT='('' MAXIMUM SIZE OF ROWS = '',I6, &
+       & '' PROC # '',I4)') IBIGG,IPROCX
+      WRITE(UNIT=NULOUT,FMT='('' MEAN SIZE OF ROWS '',I6)') IMEAN
+      WRITE(UNIT=NULOUT,FMT='('' NUMBER OF IDLE PROCESSORS = '',I3)') IIDLEG(1)
+    ENDIF
 
-  NFPROMAG=IMEAN
-  CALL POSNAM(NULNAM,'NAMFPSC2')
-  READ(NULNAM,NAMFPSC2)
-  IFPROMAL=MIN(NFPROMAG,NFPRGPL)
-  NFPROMAL=MAX(1,IFPROMAL+1-MOD(IFPROMAL,2))
+!        1.2 Read namelist & control
 
-ELSE
+    NFPROMA=IMEAN
+    CALL POSNAM(NULNAM,'NAMFPSC2')
+    READ(NULNAM,NAMFPSC2)
 
-!*       3.2 Use model-shaped buffer segmentation
+    IPROMA=MIN(NFPROMA,NFPRGPL)
+    NFPROMA=MAX(1,IPROMA+1-MOD(IPROMA,2))
 
-  NFPROMAG=NPROMA
-  NFPROMAL=NPROMA
+  CASE DEFAULT
 
-ENDIF
+!   Use model-shaped buffer segmentation :
+    NFPROMA=NPROMA
+
+END SELECT
 
 !     ------------------------------------------------------------------
 
-!*       4. COMPUTES NUMBER OF SUB-ROWS 
-!           ---------------------------
+!*       2. COMPUTES NUMBER OF BLOCS AND RELATED CONTROL ARRAYS
+!           ---------------------------------------------------
 
-NFPTBSRL=0
-IF (NFPRGPL > 0) THEN
-  NFPBSR(1)=(NFPRGPL-1)/NFPROMAL +1
-  NFPTBSRL=NFPTBSRL+NFPBSR(1)
-ELSE
-  NFPBSR(1)=0
+SELECT CASE (NFPRGPL)
+  CASE (1:)
+    NFPBLOCS=(NFPRGPL-1)/NFPROMA +1
+  CASE (0)
+    NFPBLOCS=0
+  CASE DEFAULT
+    CALL ABOR1('SUFPSC2:ILLEGAL VALUE NFPRGPL')
+END SELECT
+
+ALLOCATE(NFPSTART(NFPBLOCS))
+ALLOCATE(NFPEND(NFPBLOCS))
+IF (LTRACEFP) THEN
+  WRITE(NULOUT,CLFMT) 'NFPSTART ',SIZE(NFPSTART),SHAPE(NFPSTART)
+  WRITE(NULOUT,CLFMT) 'NFPEND   ',SIZE(NFPEND),SHAPE(NFPEND)
+ENDIF
+DO J=1,NFPBLOCS-1
+  NFPSTART(J)=1
+  NFPEND  (J)=NFPROMA
+ENDDO
+IF (NFPBLOCS > 0) THEN
+  NFPSTART(NFPBLOCS)=1
+  NFPEND  (NFPBLOCS)=NFPRGPL-(NFPBLOCS-1)*NFPROMA
 ENDIF
 
-IF (LFPOSBUF) THEN
-!       Look how deep the buffers are filled
-  INFOG(1,MYPROC)=NFPRGPL
-  IF (NFPRGPL /= 0) THEN
-    ZINFO=100._JPRB*REAL(NFPRGPL,JPRB)/REAL(NFPTBSRL*NFPROMAL,JPRB)
-    INFOG(2,MYPROC)=NINT(ZINFO)
-  ELSE
-    INFOG(2,MYPROC)=-999
-  ENDIF
-  IF (NPROC > 1) THEN
-    DO JROC=1,NPROC
-      ITAG=MTAGPART+2*NPROC+JROC
-      CALL BROADCINT(INFOG(1,JROC),2,JROC,ITAG)
-    ENDDO
-  ENDIF
-  DO JROC=1,NPROC
-    ZWAG=100._JPRB*INFOG(1,JROC)/NFPRGPG
-    IWAG(JROC)=NINT(ZWAG)
-  ENDDO
-  IF(LTRACEFP) THEN
-    WRITE(NULOUT,*) ' (PROCESSOR  NFPRGPL  WORK AMOUNT(%)  FILL-UP RATIO(%) )'
-    WRITE(NULOUT,'('' # '',4I8)')&
-     &(JROC, INFOG(1,JROC), IWAG(JROC), INFOG(2,JROC), JROC=1,NPROC)
-  ENDIF
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       5.  INITIALIZE CONTROL ARRAYS ON SUB-ROWS
-!            -------------------------------------
-
-!*       5.1  ALLOCATIONS
-
-ALLOCATE(NFPINT(NFPTBSRL,2))
-IF(LTRACEFP) WRITE(NULOUT,9990) 'NFPINT   ',SIZE(NFPINT   ),SHAPE(NFPINT   )
-ALLOCATE(NFPSORT(NFPROMAL,NFPTBSRL))
-IF(LTRACEFP) WRITE(NULOUT,9990) 'NFPSORT   ',SIZE(NFPSORT ),SHAPE(NFPSORT )
-ALLOCATE(NFPSTAP(1:1))
-IF(LTRACEFP) WRITE(NULOUT,9990) 'NFPSTAP   ',SIZE(NFPSTAP ),SHAPE(NFPSTAP )
-
-!*       5.2  START POINTER
-
-NFPSTAP(NDGSAL)=0
-!OCL NOUNROLL,SCALAR,NOEVAL,NOPREEX
-DO JSLBR=NDGSAL+1,1
-  NFPSTAP(JSLBR)=NFPSTAP(JSLBR-1)+NFPBSR(JSLBR-1)
+ALLOCATE(NFPSORT(NFPROMA,NFPBLOCS))
+IF (LTRACEFP) WRITE(NULOUT,CLFMT) 'NFPSORT   ',SIZE(NFPSORT),SHAPE(NFPSORT)
+DO J=1,NFPRGPL
+  IBLOC=(J-1)/NFPROMA+1
+  IRANK=J-(IBLOC-1)*NFPROMA
+  NFPSORT(IRANK,IBLOC)=J
 ENDDO
 
-!*       5.3  INTERLACEMENT
-
-!       There is only 1 model packet => put points one after the other
-
-NFPINT(:,1)=1
-NFPINT(:,2)=0
-DO JCOUNT=1,NFPRGPL
-  IFPCT=(JCOUNT-1)/NFPROMAL+1
-  IRANGE=JCOUNT-(IFPCT-1)*NFPROMAL
-  NFPSORT(IRANGE,IFPCT)=JCOUNT
-  NFPINT(IFPCT,2)=NFPINT(IFPCT,2)+1
-ENDDO
-
-
 !     ------------------------------------------------------------------
 
-!*       6.  PRINT OUT FINAL VALUES
+!*       3.  PRINT OUT FINAL VALUES
 !            ----------------------
 
-IF(LTRACEFP) THEN
-  WRITE(NULOUT,'(A)') ' '
-  WRITE(NULOUT,'('' COMMON YOMFPSC2 '')')
-  WRITE(NULOUT,'('' NFPROMAG = '',I6,'' NFPROMAL = '',I6,&
-    &'' NFPTBSR = '',I6)') NFPROMAG, NFPROMAL, NFPTBSRL  
-  WRITE(NULOUT,'(3I6)')(JSLBR,NFPBSR(JSLBR),JSLBR=1,1)
+IF (LTRACEFP) THEN
 
-  WRITE(UNIT=NULOUT,FMT='(A)') ' '
-  WRITE(NULOUT,'('' COMMON YOMFPSC2B '')')
-  WRITE(NULOUT,'('' (JGL NFPSTAP) '')')
-  WRITE(NULOUT,'(12(1X,''('',I4,I4,'')''))')&
-     &(JSLBR,NFPSTAP(JSLBR),JSLBR=1,1)
-  WRITE(NULOUT,'('' (IFPCT NFPINT(.,1) NFPINT(.,2) ) '')')
-  WRITE(NULOUT,'(5(1X,''('',I4,2I6,'')''))')&
-     &(IFPCT,NFPINT(IFPCT,1),NFPINT(IFPCT,2),IFPCT=1,NFPTBSRL)
-  IF (LTRACEFP .AND. NPRINTLEV == 2) THEN
-! Quite long and useless
-!   DO JFPCT=1,NFPTBSRL
-!     WRITE(NULOUT,'('' JFP NFPSORT(JFP,'',I4,'')'')') JFPCT
-!     WRITE(NULOUT,'(18I7)') &
-!      &(JFP,NFPSORT(JFP,JFPCT),JFP=NFPINT(JFPCT,1),NFPINT(JFPCT,2))
-!   ENDDO
+  IF (LFPOSBUF) THEN
+!   More statistics : buffers fill-up ratio :
+    ZRFPRGPG=_ONE_/REAL(NFPRGPG,JPRB)
+    DO JROC=1,NPROC
+      ZNUME(JROC)=100._JPRB*REAL(ILENROWS(JROC),JPRB)
+      ZWORK(JROC)=ZNUME(JROC)*ZRFPRGPG
+      ZDENO(JROC)=REAL(((ILENROWS(JROC)-1)/NFPROMA +1)*NFPROMA,JPRB)
+    ENDDO
+    DO JROC=1,NPROC
+      SELECT CASE (ILENROWS(JROC))
+        CASE (1:)
+          ZFILL(JROC)=ZNUME(JROC)/ZDENO(JROC)
+        CASE DEFAULT
+          ZFILL(JROC)=-999._JPRB
+      END SELECT
+    ENDDO
+    WRITE(NULOUT,*) ' (PROCESSOR  LENGHT  WORKING RATIO(%)  FILL-UP RATIO(%) )'
+    WRITE(NULOUT,'('' # '',4I8)') &
+     & (JROC,ILENROWS(JROC),NINT(ZWORK(JROC)),NINT(ZFILL(JROC)),JROC=1,NPROC)
   ENDIF
+
+  WRITE(NULOUT,'(A)') ' '
+  WRITE(NULOUT,'('' MODULE YOMFPSC2 '')')
+  WRITE(NULOUT,'('' NFPROMA = '',I6,'' NFPBLOCS = '',I6)') NFPROMA, NFPBLOCS
+  WRITE(NULOUT,'('' (IBLOC NFPSTART NFPEND) '')')
+  WRITE(NULOUT,'(4(1X,''('',I4,2I6,'')''))') &
+   & (J,NFPSTART(J),NFPEND(J), J=1, NFPBLOCS)
+
 ENDIF
+
 ! -------------------------------------------------------------------
-9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 RETURN
 END SUBROUTINE SUFPSC2

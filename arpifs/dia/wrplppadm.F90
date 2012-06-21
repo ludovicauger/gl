@@ -1,4 +1,4 @@
-SUBROUTINE WRPLPPADM(CDCONF)
+SUBROUTINE WRPLPPADM
 
 !**** *WRPLPPADM*  - WRITES OUT THE PRESSURE LEVEL POST-PROCESSED FIELDS
 
@@ -9,9 +9,9 @@ SUBROUTINE WRPLPPADM(CDCONF)
 
 !**   INTERFACE.
 !     ----------
-!        *CALL* *WRPLPPADM(CDCONF)
+!        *CALL* *WRPLPPADM
 
-!        EXPLICIT ARGUMENTS :     CDCONF - CONFIGURATION OF CALL
+!        EXPLICIT ARGUMENTS :
 !        --------------------
 
 
@@ -44,6 +44,7 @@ SUBROUTINE WRPLPPADM(CDCONF)
 !        Modified : 98-09-10 C. Fischer change name of passive tracers
 !    R. El Khatib : 99-12-28 remove poles rows
 !S. Ivatek-Sahdan : 01-03-20 call DIWRSPE -> call DIWRSPE0
+!    R. El Khatib : 03-04-17 Cleanups
 !     -----------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -73,7 +74,6 @@ USE YOMMPG   , ONLY : NPOSSP
 IMPLICIT NONE
 
 
-CHARACTER*1  CDCONF
 CHARACTER*16 CLFNSH,CLPAS,CLFCFIC
 CHARACTER CLPROC*3
 CHARACTER*16 CLPARA(MAXFIELD)
@@ -96,7 +96,7 @@ INTEGER_M :: ILONGD (NOPLEV)
 INTEGER_M :: IFL, IFLD, IINC, IMOVIE, IMTS, INBARI,&
              &INBARP, IND, INIMES, IOPROC, IPARAM, IREP, &
              &ISEC, J, JDIM, JLEV, JLEVG, JSP, JVAR, NGMOV, &
-             &NGPAR, NOPLEVG, IBSETV
+             &NGPAR, IBSETV
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLDIV, LLGEOP, LLMSLP, LLRHUM, LLSHUM, LLTEMP, LLVOR, LLVWND
@@ -227,8 +227,7 @@ IPARAM=0
 IMOVIE=0
 ! up to now post-processed pressure levels are not level distributed 
 ! Need NPROCB=1 NAMPAR0 -> YOMMPP etc...
-! SO, AT THAT STAGE,  NOPLEVG=NOPLEVL=NOPLEV AND JLEVG=JLEVL=JLEV
-NOPLEVG=NOPLEV
+! SO, AT THAT STAGE,  NOPLEVL=NOPLEV AND JLEVG=JLEVL=JLEV
 
 !*       2.1   CODE AND WRITE OUT GEOPOTENTIAL.
 IF (LLGEOP) THEN

@@ -20,22 +20,12 @@ SAVE
 ! NSTREFP  : number of processors for the DM computations of pp. ext. zone
 ! NFPEBLKS : number of blocks in local extension zone buffer
 ! NFPROMEL : max; lenght of a block in local extension zone buffer
-! NSTAEFPB : start adresses of blocs in local extension zone buffer
-! NLENEFPBL: lenght of local extension zone buffer
+! NEFPSTART: Start index of points in a working array
+! NEFPEND  : End index of points in a working array
 ! EFPGM    : map-factor over local/global extension zone  
 ! EFPNORX  : compass (first component)  over local/global extension zone
 ! EFPNORY  : compass (second component)  over local/global extension zon
-! EFPBUF   : ezone buffer of climatology (local)
 
-! NSTAFPAUX: starting addresses of packets in fullpos auxilliary buffer
-! NLENAUXFPBL: length of fullpos aux. buffer
-! GFPAUXBUF: fullpos aux buffer 
-! EZOBUF   : main ezone buffer
-
-! NSTAEDFPB : start adresses of blocs in local Ezone buffer of dynamical fields
-! NSTAEPFPB : start adresses of blocs in local Ezone buffer of physical fields
-! NLENEDFPBL: buffer lenght of Ezone dynamical fields
-! NLENEPFPBL: buffer lenght of Ezone physical fields
 
 INTEGER_M :: NFPEL
 INTEGER_M :: NFPEX
@@ -43,21 +33,13 @@ INTEGER_M :: NFPEG
 INTEGER_M :: NSTREFP
 INTEGER_M :: NFPEBLKS
 INTEGER_M :: NFPROMEL
-INTEGER_M :: NLENEFPBL
-INTEGER_M :: NLENAUXFPBL
-INTEGER_M :: NLENEDFPBL
-INTEGER_M :: NLENEPFPBL
 
 INTEGER_M, ALLOCATABLE:: NFPSTAE(:)
-INTEGER_M, ALLOCATABLE:: NSTAFPAUX(:)
-INTEGER_M, ALLOCATABLE:: NSTAEFPB(:)
-INTEGER_M, ALLOCATABLE:: NSTAEDFPB(:)
-INTEGER_M, ALLOCATABLE:: NSTAEPFPB(:)
+INTEGER_M,ALLOCATABLE :: NEFPSTART(:)
+INTEGER_M,ALLOCATABLE :: NEFPEND(:)
 REAL_B, ALLOCATABLE:: EFPGM(:)
 REAL_B, ALLOCATABLE:: EFPNORX(:)
 REAL_B, ALLOCATABLE:: EFPNORY(:)
-REAL_B, ALLOCATABLE:: EFPBUF(:)
-REAL_B, ALLOCATABLE:: GFPAUXBUF(:)
-REAL_B, ALLOCATABLE:: EZOBUF(:)
-!     ------------------------------------------------------------------
+
+
 END MODULE YOMFPEZO

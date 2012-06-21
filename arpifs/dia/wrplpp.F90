@@ -44,6 +44,7 @@ SUBROUTINE WRPLPP(CDCONF)
 !        Modified 31/5/92 C. Periard, A. Joly, 'modern pp fields'
 !       Modified  94-06-20 M.Hamrud (split in two routines, one for
 !       writing out in GRIB, one for ARPEGE file output)  
+!    R. El Khatib : 03-04-17 Fullpos improvments
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -72,7 +73,7 @@ ENDIF
 
 !*       1.2   ARPEGE FILE OUTPUT
 IF(.NOT.LGRBOP) THEN
-  CALL WRPLPPADM(CDCONF)
+  CALL WRPLPPADM
 ENDIF
 
 !*     2.   AUXILIARY BUFFER GAUXBUF NO LONGER NEEDED.

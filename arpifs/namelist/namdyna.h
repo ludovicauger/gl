@@ -1,4 +1,4 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMDYNA/LGWADV,NPDVAR,NVDVAR,ND4SYS
+NAMELIST/NAMDYNA/LGWADV,LNEWHDU,NPDVAR,NVDVAR,ND4SYS
 !     ------------------------------------------------------------------
 

@@ -1,10 +1,11 @@
-SUBROUTINE HPOSLAG(KFLDFPB,KDYN,KPHY,KAFPB1,CDCONF,PFPBUF1)
+SUBROUTINE HPOSLAG(KAFPB1,CDCONF,PFPBUF1)
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGSAFPH ,NDGENFPH
 USE YOMMP    , ONLY : NFPOFF
+USE YOMFPDIM , ONLY : NFPBFIN
 
 #ifdef DOC
 
@@ -23,14 +24,11 @@ USE YOMMP    , ONLY : NFPOFF
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!          Variables KFPB1,KFLDFPB,KDYN,KPHY,CDCONF are DM-global.
+!          Variables KFPB1,CDCONF are DM-global.
 !          Variables KGL1,KGL2,KAFPB1,PFPBUF1 are DM-local.
 
 !          All dummy arguments are input variables.
 
-!          KFLDFPB: number of fields in the output post-processing buffer
-!          KDYN   : number of input dynamic fields
-!          KPHY   : number of input physical fields
 !          KAFPB1 : horizontal dimension of a field in the buffer
 !          CDCONF : configuration of work
 !          PFPBUF1: interpolation buffer containing the fields to interpolate  
@@ -67,6 +65,8 @@ USE YOMMP    , ONLY : NFPOFF
 !          - cleaning for cy18: corrections of false comments.
 !        R. El Khatib 98-10-08 Remove useless KSTGLO, replace by KGL1, case NFPWIDE=0
 !        R. El Khatib 00-07-28 specific configuration 'G' for buffer 2
+!      R. El Khatib : 03-01-29 Remove SM aspects.
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
 
@@ -75,17 +75,15 @@ IMPLICIT NONE
 
 
 ! * DUMMY (INPUT):
-INTEGER_M,INTENT(IN) :: KFLDFPB,KDYN,KPHY,KAFPB1
+INTEGER_M,INTENT(IN) :: KAFPB1
 CHARACTER*1,INTENT(IN) :: CDCONF
-REAL_B,INTENT(IN) :: PFPBUF1(KAFPB1,KFLDFPB,1)
+REAL_B,INTENT(IN) :: PFPBUF1(KAFPB1,NFPBFIN)
 
 ! * LOCAL INTEGER ARRAYS:
 INTEGER_M :: ISTALAT(NDGSAFPH:NDGENFPH)
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IPCT   ! packet pointer of the working task
 INTEGER_M :: JGLLOC
-
 
 !     ------------------------------------------------------------------
 
@@ -98,14 +96,10 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-
-
 !*       2. HORIZONTAL INTERPOLATIONS
 !           -------------------------
 
-IPCT=1
-CALL FPOSHOR(IPCT,1,NDGSAFPH,NDGENFPH,PFPBUF1,KAFPB1,&
-             &KFLDFPB,KDYN,KPHY,ISTALAT,CDCONF)
+CALL FPOSHOR(NDGSAFPH,NDGENFPH,PFPBUF1,KAFPB1,ISTALAT,CDCONF)
 
 !     ------------------------------------------------------------------
 

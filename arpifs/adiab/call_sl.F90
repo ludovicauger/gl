@@ -1,6 +1,7 @@
 SUBROUTINE CALL_SL( &
  ! --- INPUT ------------------------------------------------------------------
  & CDCONF &
+ &,KFLDSLB2,KAUXFLDS &
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  &,KVSEPC,KVSEPL &
  &,PB1,PB2,PB2AUX &
@@ -17,7 +18,7 @@ USE YOMCT2   , ONLY : NSTOP2
 USE YOMGC    , ONLY : GEMU     ,GECLO    ,GESLO  ,GM       ,OROG     ,&
             &OROGL    ,OROGM    ,&
             &GNORDL   ,GNORDM   ,GSQM2    ,GOMVRL   ,GOMVRM
-USE YOMSC2   , ONLY : NSLB1    ,NFLDSLB2  ,NSLWIDE   ,NFLDSLB1
+USE YOMSC2   , ONLY : NSLB1    ,NSLWIDE   ,NFLDSLB1
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
             &NGPTOT   ,NLOENG
 USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,NPROMVC   ,&
@@ -57,7 +58,7 @@ USE YOMPHY   , ONLY : LMPHYS
 USE YOMFIMP  , ONLY : &
           & MSLB1UVD,MSLB1VVD,MSLB1TVD,MSLB1QVD,MSLB1LVD,MSLB1IVD,MSLB1AVD, &
           & BCOR
-USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1, NFLDSLB2AUX
+USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1
 
 #ifdef DOC
 !**** *CALL_SL* - Semi-Lagrangian Interpolation
@@ -74,6 +75,8 @@ USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1, NFLDSLB2AUX
 !        --------------------
 !        INPUT:
 !          CDCONF      - conf. of work (will be needed for impl. physics)
+!          KFLDSLB2    - second dimension of PB2 (must be >= NFLDSLB2)
+!          KAUXFLDS - second dimension of PB2AUX 
 
 !        INPUT/OUTPUT:
 !          KVSEPC      - vertical separation (used in SL adjoint, cubic interp.)
@@ -137,6 +140,7 @@ USE YOMAUX   , ONLY : MSLB1VDAUX9, MSLB2VDAUX1, NFLDSLB2AUX
 !     Modified 09-2002  P.Smolikova: variable d4 in NH
 !     Modified 08-2002  C. Smith : use "w" as prognostic variable in the
 !      semi-lag advection of vertical divergence in the NH model.
+!     Modified 04-2003  K. YESSAD: bug correction.
 !     ------------------------------------------------------------------
 #endif
 
@@ -144,12 +148,14 @@ IMPLICIT NONE
 
 ! * INPUT:
 CHARACTER*1,INTENT(IN)    :: CDCONF
+INTEGER_M,INTENT(IN)      :: KFLDSLB2
+INTEGER_M,INTENT(IN)      :: KAUXFLDS
 ! * INPUT/OUTPUT:
 INTEGER_M,INTENT(INOUT)   :: KVSEPC(NGPBLKS)
 INTEGER_M,INTENT(INOUT)   :: KVSEPL(NGPBLKS)
 REAL_B,INTENT(INOUT)      :: PB1(NASLB1,NFLDSLB1)
-REAL_B,INTENT(INOUT)      :: PB2(NPROMA,NFLDSLB2,NGPBLKS)
-REAL_B,INTENT(INOUT)      :: PB2AUX(NPROMA,NFLDSLB2AUX,NGPBLKS)
+REAL_B,INTENT(INOUT)      :: PB2(NPROMA,KFLDSLB2,NGPBLKS)
+REAL_B,INTENT(INOUT)      :: PB2AUX(NPROMA,KAUXFLDS,NGPBLKS)
 ! * OUTPUT:
 REAL_B,INTENT(OUT)        :: PUP9 (NPROMA,NFLEVG,NGPBLKS)
 REAL_B,INTENT(OUT)        :: PVP9 (NPROMA,NFLEVG,NGPBLKS)

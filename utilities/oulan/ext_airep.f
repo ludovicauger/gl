@@ -50,6 +50,7 @@
       INCQ(2) = 3
       INCQ(3) = 1
 
+      IZERO   = 0
       ICQUN   = 1
 
 !-----------------------------------------------------------------------
@@ -67,33 +68,20 @@
       CL_LISTE_STAT(1)    = 'NULL'
       CL_LISTE_PARAM(1)   = 'NULL           '
 
-      I_PAS_DE_TPS      = 0
-      I_NB_PARAM        = 0
-      I_TYPE_SORTIE     = 3
-      I_NBRE_STAT       = 0
-      I_NB_MESS         = KNBMESS
+      I_PAS_DE_TPS        = 0
+      I_NB_PARAM          = 0
+      I_TYPE_SORTIE       = 3
+      I_NBRE_STAT         = 0
+      I_NB_MESS           = KNBMESS
 
-      DL_MIN_LAT        = PLATS
-      DL_MAX_LAT        = PLATN
-      DL_MIN_LON        = PLONO
-      DL_MAX_LON        = PLONE
+      DL_MIN_LAT          = PLATS
+      DL_MAX_LAT          = PLATN
+      DL_MIN_LON          = PLONO
+      DL_MAX_LON          = PLONE
 
-      DO J2=1,KNBMESS
-      CL_DONNEES(1,J2) = '                              '//
-     & '                                                     '
-      CL_DONNEES(2,J2) = '                              '//
-     & '                                                     '
-      CL_DONNEES(3,J2) = '                              '//
-     & '                                                     '
-      CL_DONNEES(4,J2) = '                              '//
-     & '                                                     '
-      CL_DONNEES(5,J2) = '                              '//
-     & '                                                     '
-        DO J1=1,30
-          Z_DONNEES(J1,J2) = RABSI
-          I_CQ_BDM(J1,J2)  = NABSI
-        ENDDO
-      ENDDO
+      CL_DONNEES          = ' '
+      Z_DONNEES           = RABSI
+      I_CQ_BDM            = NABSI
 
 !-----------------------------------------------------------------------
 
@@ -176,15 +164,13 @@
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
         IOCH    = 0
-        IZERO   = 0
         IPHVOL  = 7
         ISYSNAV = 7
         IF (Z_DONNEES(15,JO).NE.RABSI) IPHVOL  = NINT(Z_DONNEES(15,JO))
         IF ( IPHVOL.NE.2 .AND. IPHVOL.NE.3 .AND. IPHVOL.NE.4 .AND.
      &       IPHVOL.NE.5 .AND. IPHVOL.NE.6 ) IPHVOL = 7
         IF (Z_DONNEES( 2,JO).NE.RABSI) ISYSNAV = NINT(Z_DONNEES( 2,JO))
-        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,ISYSNAV,IPHVOL,IZERO,
-     &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ISYSNAV,IPHVOL,IZERO,ZLAT,IOCH)
         IDAT = NINT( Z_DONNEES( 8,JO) ) * 10000  +
      &         NINT( Z_DONNEES( 9,JO) ) * 100    +
      &         NINT( Z_DONNEES(10,JO) )

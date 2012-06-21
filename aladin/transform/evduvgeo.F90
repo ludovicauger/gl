@@ -1,34 +1,33 @@
-SUBROUTINE EVDUVGEO(KFLSUR,KLEV,PVOR,PDIV,PMEANU,PMEANV,PU,PV)
+SUBROUTINE EVDUVGEO(PVOR,PDIV,PMU,PMV,PSPU,PSPV)
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NSPEC2 
-USE YOMGEM   , ONLY : NGPTOT   
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : GM
+USE YOMMP    , ONLY : NBSETLEV
 
 #ifdef DOC
 
-!**** *EVDUVGEO*  - Compute spectral geographical wind from spectral Vor, Div & real mean wind.
+!**** *EVDUVGEO*  - Compute spectral geographical wind
+!                   from spectral (VOR,DIV) + mean wind
 
 !     Purpose.
 !     --------
 
 !**   Interface.
 !     ----------
-!        *CALL* *EVDUVGEO(KFLSUR,KLEV,PVOR,PDIV,PMEANU,PMEANV,PU,PV)
+!        *CALL* *EVDUVGEO(PVOR,PDIV,PMU,PMV,PSPU,PSPV)
 
 !        Explicit arguments :
 !        --------------------
-!           KFLSUR : overdimension for levels
-!           KLEV   : actual number of levels
-!           PVOR   : Vorticity
-!           PDIV   : Divergence
-!           PMEANU : Mean U
-!           PMEANV : Mean V
-!           PU     : Geographical wind along X axis
-!           PV     : Geographical wind along Y axis
-
+!           PVOR   : Spectral Vorticity
+!           PDIV   : Spectral Divergence
+!           PMU    : Mean wind along X axis
+!           PMV    : Mean wind along Y axis
+!           PSPU   : Spectral geographical wind along X axis
+!           PSPV   : Spectral geographical wind along Y axis
 
 !        Implicit arguments :
 !        --------------------
@@ -53,39 +52,68 @@ USE YOMGC    , ONLY : GM
 !     --------------
 !        Original : 98-03-30 from espvduv etc.
 !                   G. Radnoti 01-03-17 adjustment totranspack
+!        03-05-13 R. El Khatib B-level distribution + cleanings
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
-INTEGER_M, INTENT(IN)  :: KFLSUR, KLEV
-REAL_B, INTENT(IN)  :: PVOR(KFLSUR,NSPEC2), PDIV(KFLSUR,NSPEC2)
-REAL_B, INTENT(IN)  :: PMEANU(KFLSUR), PMEANV(KFLSUR)
-REAL_B, INTENT(OUT) :: PU(KFLSUR,NSPEC2), PV(KFLSUR,NSPEC2)
 
+REAL_B, INTENT(IN)  :: PVOR(:,:), PDIV(:,:), PMU(:), PMV(:)
+REAL_B, INTENT(OUT) :: PSPU(:,:), PSPV(:,:)
 
 ! === END OF INTERFACE BLOCK ===
-REAL_B :: ZSPVOR(KLEV,NSPEC2),ZSPDIV(KLEV,NSPEC2)
-REAL_B :: ZSPMEANU(KLEV),ZSPMEANV(KLEV)
-REAL_B :: ZUR(NGPTOT,KLEV),ZVR(NGPTOT,KLEV)
-REAL_B :: ZUVR(NGPTOT,2*KLEV,1)
-INTEGER_M :: JLEV
+
+REAL_B :: ZGP(NPROMA,2*NFLEVG,NGPBLKS)
+
+INTEGER_M :: ISTAU, ISTAV, IENDU, IENDV, JROF, JLEV, JBLK, IST, IEND, IKGLO
+
 
 INTERFACE
 #include "einv_trans.h"
+#include "edir_trans.h"
 END INTERFACE
+
 !      -----------------------------------------------------------
-ZSPVOR(1:KLEV,:)=PVOR(1:KLEV,:)
-ZSPDIV(1:KLEV,:)=PDIV(1:KLEV,:)
-ZSPMEANU(1:KLEV)=PMEANU(1:KLEV)
-ZSPMEANV(1:KLEV)=PMEANV(1:KLEV)
-CALL EINV_TRANS(PSPVOR=ZSPVOR,PSPDIV=ZSPDIV,PMEANU=ZSPMEANU,PMEANV=ZSPMEANV,KPROMA=NGPTOT,PGP=ZUVR)
-DO JLEV=1,KLEV
-ZUR(1:NGPTOT,JLEV)=ZUVR(1:NGPTOT,JLEV,1)*GM(1:NGPTOT)
-ZVR(1:NGPTOT,JLEV)=ZUVR(1:NGPTOT,KLEV+JLEV,1)*GM(1:NGPTOT)
+
+!*       1.    TRANSFORM (VOR,DIV) + MEAN WIND TO REDUCED WIND
+!              -----------------------------------------------
+
+CALL EINV_TRANS(PSPVOR=PVOR,PSPDIV=PDIV,KPROMA=NPROMA,KVSETUV=NBSETLEV, &
+ & PGP=ZGP,PMEANU=PMU,PMEANV=PMV)
+
+
+!*       2.    MULTIPLY REDUCED WIND BY MAP FACTOR
+!              -----------------------------------
+
+!$OMP PARALLEL PRIVATE(JBLK,JLEV,JROF,IKGLO,IST,IEND)
+!$OMP DO
+DO JBLK=1,NGPBLKS
+  IKGLO=(JBLK-1)*NPROMA+1
+  IST =1
+  IEND=MIN(NPROMA,NGPTOT-IKGLO+1)
+  DO JLEV=1,2*NFLEVG
+    DO JROF=IST,IEND
+      ZGP(JROF,JLEV,JBLK)=ZGP(JROF,JLEV,JBLK)*GM(IKGLO-1+JROF)
+    ENDDO
+  ENDDO
 ENDDO
-CALL EREESPE(KFLSUR,KLEV,PU,ZUR)
-CALL EREESPE(KFLSUR,KLEV,PV,ZVR)
+!$OMP END DO
+!$OMP END PARALLEL
+
+!*       3.    COMPUTE SPECTRAL GEOGRAPHICAL WIND
+!              ----------------------------------
+
+ISTAU=1
+IENDU=NFLEVG
+ISTAV=NFLEVG+1
+IENDV=2*NFLEVG
+CALL EDIR_TRANS(PSPSCALAR=PSPU,KPROMA=NPROMA,KVSETSC=NBSETLEV, &
+ & PGP=ZGP(:,ISTAU:IENDU,:))
+CALL EDIR_TRANS(PSPSCALAR=PSPV,KPROMA=NPROMA,KVSETSC=NBSETLEV, &
+ & PGP=ZGP(:,ISTAV:IENDV,:))
+
+! ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE EVDUVGEO

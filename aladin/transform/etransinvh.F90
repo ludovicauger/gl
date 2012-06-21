@@ -30,7 +30,7 @@ SUBROUTINE ETRANSINVH(CDCONF)
 !     --------------
 !        Original : 00-10-25
 !        Modified : 02-09-30 P. Smolikova (PGPAUX for d4 in NH)
-
+!    R. El khatib : 03-04-24 Phasing with cy26
 !     ------------------------------------------------------------------
 
 
@@ -46,7 +46,7 @@ USE YOMDIM     , ONLY : LADER   ,NGT0    ,NGT1     ,NFGPUA   ,&
  & NFLEVG   ,NFTHER   ,NFPASS   ,NUNDEFLD,NPROMA   ,NGPBLKS  ,&
  & NG3D5    ,NG2D5
 USE YOMOMPDIST , ONLY : LOMPDIST, GPP ,GT5
-USE YOMFP4   , ONLY : NGT0FPB
+USE YOMFPDIM , ONLY : NFPGT0B
 USE YOMSC2   , ONLY : NFLDSLB2
 USE YOMFHD   , ONLY : LFGPHD
 USE YOMAUX   , ONLY : LVDAUX    ,GPPAUX   ,NFVDAUX ,NFLDSLB2AUX,&
@@ -118,7 +118,7 @@ IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
               &NGT1+NFGPUA,2*NFLEVG+1+NFTHER*NFLEVG+NFPASS*NFLEVG)
 ELSEIF (CDCONF(3:3) == 'P') THEN
 ! Fullpos specific dimensionning
-  IMAXFLDS=NGT0FPB
+  IMAXFLDS=NFPGT0B
 ELSE
   IMAXFLDS=1
 ENDIF

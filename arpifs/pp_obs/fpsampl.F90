@@ -1,4 +1,4 @@
-SUBROUTINE FPSAMPL(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
+SUBROUTINE FPSAMPL(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
  &KFLDOFF,KFLDBUF,PBUF,PROW,PW,KL0,KW,LDONE,LDSAMPL)
 
 
@@ -29,7 +29,7 @@ SUBROUTINE FPSAMPL(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
 !        --------------------
 
 !        INPUT:
-!         KFIELDS  : number of fields to treat
+!         KFIELDS  : number of fields in row
 !         KFLDOFF  : offset between two consecutive fields in input buffer
 !         KGPST    : first output point in row.
 !         KGPEND   : last output point in row.
@@ -37,7 +37,6 @@ SUBROUTINE FPSAMPL(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
 !         PBUF     : buffer which contain the fields to interpolate.
 !         KL0      : indexes of the western points, from north to south :
 !                    4 points (n³13,7,9,15) if NFPWIDE=3 ;
-!         KFLDROW  : number of fields in row.
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
 !         KFLDSIZB : dimension of a field in the buffer.
@@ -75,6 +74,7 @@ SUBROUTINE FPSAMPL(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
 !     --------------
 !        ORIGINAL : 98-09-09
 !        Modified :2000-03-01 by  Jaouad Boutahar (bilinear interpolation)
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     --------------------------------------------------------------------
 !
 #endif
@@ -87,12 +87,12 @@ USE YOMSC2   , ONLY : NFPWIDE
 IMPLICIT NONE
 
 INTEGER_M, INTENT(IN) :: KFIELDS, KFLDOFF, KGPST, KGPEND, KW
-INTEGER_M, INTENT(IN) :: KFLDROW, KFPROMA, KFLDBUF, KFLDSIZB
+INTEGER_M, INTENT(IN) :: KFPROMA, KFLDBUF, KFLDSIZB
 INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
 REAL_B,    INTENT(IN) :: PW(KFPROMA,4*KW), PBUF(KFLDSIZB*KFLDBUF)
 LOGICAL, INTENT(IN) :: LDONE(KFIELDS)
 
-REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
+REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFIELDS)
 LOGICAL, INTENT(OUT) :: LDSAMPL(KFIELDS)
 
 !     IDER   : number of "boxes" for each field (for derivatives)
@@ -137,11 +137,11 @@ ELSE
   LLMNMX(:)=.TRUE.
   IF (KW == 3) THEN
 ! temporarily ; later the setup should be so that KW=1
-    CALL FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
+    CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
      &KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,LLMONO,IBOX,KL0,PW,&
      &LDONE,PBUF,PROW)        
   ELSEIF(KW == 1) THEN
-    CALL FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
+    CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
      &KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,IBOX,KL0,PW,LDONE,PBUF,&
      &PROW)
   ELSE
@@ -153,11 +153,6 @@ ENDIF
 
 !*    2. CONTROL
 !        -------
-
-!     Set to zero remaining fields for security (useful ?)
-IF (KFLDROW > KFIELDS) THEN
-  PROW(KGPST:KGPEND,KFIELDS+1:KFLDROW)=_ZERO_
-ENDIF
 
 !     Signal sampling has been done
 DO JFLD=1,KFIELDS

@@ -50,11 +50,13 @@ SUBROUTINE SUALLT
 !      Modified 00-02-15 by C. Temperton - allocate semi-Lag. trajectory
 !      Modified 00-08-09 by Y. Tremolet - use module TRAJECTORY
 !      Modified 01-05-03 by C. Fischer - allocate_traj under key for 801
+!      Modified 03-06-02 by C. Soci - reintroduce test on allocate_traj under 801
+!                        needed because suallt is called twice under sim4d in 801
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,LRUBC    ,LSLAG
+USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,LRUBC    ,LSLAG    ,NCONF
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFTHER   ,NFPASS   ,NFD2D    ,NFC2D    ,&
@@ -72,6 +74,7 @@ USE YOMGT0B  , ONLY : GPDEPART
 USE YOMTRSL  , ONLY : NLENGTSLB,TRAJSL
 USE YOMVAR   , ONLY : L3DFGAT
 USE TRAJECTORY, ONLY: allocate_trajectory
+USE TRAJ_DATA, ONLY : LTRAJSAVE
 
 !     ------------------------------------------------------------------
 
@@ -138,9 +141,11 @@ IF(NFC2D > 0) THEN
   SP5OR   => SP5A2(1:NSPEC2,NFD2D+1)
 ENDIF
 
-CALL GSTATS(15,0)
-CALL ALLOCATE_TRAJECTORY
-CALL GSTATS(15,1)
+IF (.NOT.(NCONF==801.AND.LTRAJSAVE)) THEN
+  CALL GSTATS(15,0)
+  CALL ALLOCATE_TRAJECTORY
+  CALL GSTATS(15,1)
+ENDIF
 
 IF (LSLAG.AND..NOT.ALLOCATED(TRAJSL)) THEN
   ALLOCATE(TRAJSL(NLENGTSLB,0:NSTOP))

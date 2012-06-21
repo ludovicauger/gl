@@ -3,15 +3,15 @@ SUBROUTINE SUEJBCOR(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGLG     ,NFLEVG   ,NSMAX    ,&
-            &NSPEC2G  ,NMSMAX
-USE YOMJG    , ONLY : LCORCOSU ,FGSCNM   ,FGEDVNS  ,FGEGVNS  ,&
+USE YOMDIM   , ONLY : NDLON     ,NFLEVG   ,NSMAX    ,&
+            &NSPEC2G  ,NMSMAX  ,NSPEC2
+USE YOMJG    , ONLY : FGSCNM   ,FGEDVNS  ,FGEGVNS  ,&
             &FGEDVNU  ,FGEGVNU  ,FGEDVND  ,FGEGVND  ,FGEDVNQ  ,&
             &FGEGVNQ
-USE YOMCST   , ONLY : RPI      ,RA
-USE YEMLAP   , ONLY : NCPLM    ,RLEPDIN  ,NPME
+USE YOMCST   , ONLY : RPI
+USE YEMGEO   , ONLY : EDELX
+USE YEMLAP   , ONLY : NCPLM    ,RLEPDIN  ,NPNE
 USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT
-USE YOMLEG   , ONLY : RMU
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMMP    , ONLY : MYPROC   ,MYSETW
 USE YEMMP    , ONLY : NUEMP    ,NEPROCN
@@ -52,6 +52,8 @@ USE YEMMP    , ONLY : NUEMP    ,NEPROCN
 !     01-03-14 : C. Fischer: remove lmessp / fgscnm becomes a structure
 !     01-08-13 : C. Fischer: add 10^-20 for fgscnm (zspec can be 0 in aladin)
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!     03-04-03 : C. Fischer & V. Guidard: correction of various bugs
+!     03-04-16 : C. Fischer & V. Guidard: remove aborts when lcorcosu
 !     ------------------------------------------------------------------
 #endif
 
@@ -81,7 +83,7 @@ REAL_B :: ZTCOVTPS(NFLEVG+1,NFLEVG+1),&
 REAL_B :: ZSPECM(NFLEVG,0:KNUMB-1),ZSPECD(NFLEVG,0:KNUMB-1),&
      &ZSPECQ(NFLEVG,0:KNUMB-1),&
      &ZSPECT(NFLEVG,0:KNUMB-1),ZSPECPS(0:KNUMB-1)
-REAL_B :: ZSPEC(NFLEVG,0:NSMAX),ZSPECS(NFLEVG,NSPEC2G),ZSPLSC(NFLEVG),&
+REAL_B :: ZSPEC(NFLEVG,0:NSMAX),ZSPECS(NFLEVG,NSPEC2),ZSPLSC(NFLEVG),&
      &ZREEL(NGPTOT,NFLEVG)
 REAL_B :: ZTCORTPS(NFLEVG+1,NFLEVG+1),&
      &ZTCORP(NFLEVG,NFLEVG),&
@@ -119,14 +121,6 @@ IF (CDJBTYPE=='STABAL96') THEN
    &CALL ABOR1('BAD INTERFACE TO SUEJBCOR')
 ELSE
   CALL ABOR1('Unknown Jb correlation config')
-ENDIF
-
-!        0.2 Prepare Legendre polynomials for compact horiz correls
-!cf  at this place, we had a nice message passing of legendre polynomials
-!    which i removed (obviously only arpege business)
-
-IF (LCORCOSU) THEN
-  CALL ABOR1('* LCORCOSU option should not be valid for ALADIN ! *')
 ENDIF
 
 !    ------------------------------------------------------------------
@@ -240,8 +234,10 @@ DO J1=1,NFLEVG+1
 ENDDO
 IF (CDJBTYPE=='STABAL96') THEN
   DO J1=1,NFLEVG
-    PCOVP(J1,J1,0)=_ZERO_
-    PCOVD(J1,J1,0)=_ZERO_
+    DO J2=1,NFLEVG
+      PCOVP(J1,J2,0)=_ZERO_
+      PCOVD(J1,J2,0)=_ZERO_
+    ENDDO
   ENDDO
 ENDIF
 DO J1=1,NFLEVG
@@ -291,13 +287,6 @@ HORIZ_LOOP : DO JFIL=1,IVARMAX
 
   IFLEV=NFLEVG
   IF(JFIL == 6) IFLEV=1
-
-!              2.2.1 Enforce compactly supported structures by convolution
-!                    with gridpoint mask (also, smooth spectra)
-
-  IF (LCORCOSU) THEN
-    CALL ABOR1('* LCORCOSU option should not be valid for ALADIN ! *')
-  ENDIF
 
 !              2.2.2 Check positiveness of correlation spectrum
 !                    i.e. of diagonal of inner Jb operator
@@ -451,8 +440,6 @@ ENDIF
 
 !     Warning: this will make sense only if FGSCNM contains Ch^-1/2, not Ch
 
-!  diagnostics bellow was not checked (ms)
-
 WRITE(NULOUT,*) ' Diagnostics of the horizontal correlations :'
 VARIABLE_LOOP : DO JFIL=1,IVARMAX
   IFLEV=NFLEVG
@@ -466,17 +453,17 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
       IFIL=JLEV+(JFIL-1)*NFLEVG
       ZSUM=_ZERO_
       DO JN=0,NSMAX
-        IF (JFIL==1) ZSUM=ZSUM+RLEPDIN(NPME(1)+JN) &
+        IF (JFIL==1) ZSUM=ZSUM+RLEPDIN(NPNE(JN)) &
                     &                    /(FGSCNM%VOR(JLEV,JN)**2)
-        IF (JFIL==2) ZSUM=ZSUM+RLEPDIN(NPME(1)+JN) &
+        IF (JFIL==2) ZSUM=ZSUM+RLEPDIN(NPNE(JN)) &
                     &                    /(FGSCNM%DIV(JLEV,JN)**2)
-        IF (JFIL==3) ZSUM=ZSUM+RLEPDIN(NPME(1)+JN) &
+        IF (JFIL==3) ZSUM=ZSUM+RLEPDIN(NPNE(JN)) &
                     &                    /(FGSCNM%TU(JLEV,JN)**2)
-        IF (JFIL==4) ZSUM=ZSUM+RLEPDIN(NPME(1)+JN) &
+        IF (JFIL==4) ZSUM=ZSUM+RLEPDIN(NPNE(JN)) &
                     &                    /(FGSCNM%Q(JLEV,JN)**2)
-        IF (JFIL==5) ZSUM=ZSUM+RLEPDIN(NPME(1)+JN) &
+        IF (JFIL==5) ZSUM=ZSUM+RLEPDIN(NPNE(JN)) &
                     &                    /(FGSCNM%TU(JLEV,JN)**2)
-        IF (JFIL==6) ZSUM=ZSUM+RLEPDIN(NPME(1)+JN) &
+        IF (JFIL==6) ZSUM=ZSUM+RLEPDIN(NPNE(JN)) &
                     &                    /(FGSCNM%PSU(JN)**2)
       ENDDO
       ZSPLSC(JLEV)=SQRT( -_TWO_/ ZSUM )
@@ -509,38 +496,41 @@ VARIABLE_LOOP : DO JFIL=1,IVARMAX
     CLOSE(NULTMP)
   ENDIF
 
-  IF(KPRT >= 2.AND.MYPROC == 1)THEN
+  IF(KPRT >= 2) THEN
+    IF (MYPROC == 1)THEN
 !         Print gridpoint structure for polar autocorrelation - big output !
-!         Grid-point values are displayed at truncation NSMAX because
-!         SPEREESM cannot work at NCMAX in stretched model.
-    WRITE(NULOUT,*) 'Printing gridpoint correlations for each ',&
-     &' variable & level on file jbdiag.lst (big !)'
-    OPEN(NULTMP,FILE='jbdiag.lst',POSITION='APPEND')
-    ZSPECS(:,:)=_ZERO_
+!         Grid-point values are displayed at truncation NSMAX
+      WRITE(NULOUT,*) 'Printing gridpoint correlations for each ',&
+       &' variable & level on file jbdiag.lst (big !)'
+      OPEN(NULTMP,FILE='jbdiag.lst',POSITION='APPEND')
+    ENDIF
+    ZSPEC(:,:)=_ZERO_
     DO JLEV=1,IFLEV
       IFIL=JLEV+(JFIL-1)*NFLEVG
       DO JN=0,NSMAX
-        IF (JFIL==1) ZSPECS(JLEV,JN+1)=_ONE_/(FGSCNM%VOR(JLEV,JN)**2)
-        IF (JFIL==2) ZSPECS(JLEV,JN+1)=_ONE_/(FGSCNM%DIV(JLEV,JN)**2)
-        IF (JFIL==3) ZSPECS(JLEV,JN+1)=_ONE_/(FGSCNM%TU (JLEV,JN)**2)
-        IF (JFIL==4) ZSPECS(JLEV,JN+1)=_ONE_/(FGSCNM%Q  (JLEV,JN)**2)
-        IF (JFIL==5) ZSPECS(JLEV,JN+1)=_ONE_/(FGSCNM%TU (JLEV,JN)**2)
-        IF (JFIL==6) ZSPECS(JLEV,JN+1)=_ONE_/(FGSCNM%PSU(JN)**2)
+        IF (JFIL==1) ZSPEC(JLEV,JN)=_ONE_/(FGSCNM%VOR(JLEV,JN)**2)
+        IF (JFIL==2) ZSPEC(JLEV,JN)=_ONE_/(FGSCNM%DIV(JLEV,JN)**2)
+        IF (JFIL==3) ZSPEC(JLEV,JN)=_ONE_/(FGSCNM%TU (JLEV,JN)**2)
+        IF (JFIL==4) ZSPEC(JLEV,JN)=_ONE_/(FGSCNM%Q  (JLEV,JN)**2)
+        IF (JFIL==5) ZSPEC(JLEV,JN)=_ONE_/(FGSCNM%TU (JLEV,JN)**2)
+        IF (JFIL==6) ZSPEC(JLEV,JN)=_ONE_/(FGSCNM%PSU(JN)**2)
       ENDDO
     ENDDO
+    CALL EFILL_ISOTROPIC(NFLEVG,0,NSMAX,NSPEC2,ZSPEC,ZSPECS,'SP')
     CALL ESPEREE(NFLEVG,IFLEV,ZSPECS,ZREEL)
-    DO JLEV=1,IFLEV
-      WRITE(NULTMP,*) 'GRIDPOINT CORRELATION FOR VARIABLE ',&
-       &JFIL,' AT LEVEL ',JLEV,' :'
-      WRITE(NULTMP,*) '  dist(km)    correl       mu       colat'
-      DO JGL=1,NDGLG
-        WRITE(NULTMP,FMT='(4(1X,E11.4))')&
-         &RA*ACOS(RMU(JGL))/1000._JPRB,&
-         &ZREEL(1+NSTAGP(JGL),JLEV),&
-         &RMU(JGL),ACOS(RMU(JGL))*180._JPRB/RPI
+    IF (MYPROC == 1)THEN
+      DO JLEV=1,IFLEV
+        WRITE(NULTMP,*) 'GRIDPOINT CORRELATION FOR VARIABLE ',&
+         &JFIL,' AT LEVEL ',JLEV,' :'
+        WRITE(NULTMP,*) '  dist(km)         correl       '
+        DO JGL=1,NDLON
+          WRITE(NULTMP,FMT='(2(1X,E11.4))')&
+           &(REAL(JGL-1,JPRB))*EDELX/1000._JPRB,&
+           &ZREEL(JGL,JLEV)
+        ENDDO
       ENDDO
-    ENDDO
-    CLOSE(NULTMP)
+      CLOSE(NULTMP)
+    ENDIF
   ENDIF
 ENDDO VARIABLE_LOOP
 

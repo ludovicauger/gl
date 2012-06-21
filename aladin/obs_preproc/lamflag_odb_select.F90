@@ -1,5 +1,9 @@
 SUBROUTINE lamflag_odb_select
 
+#ifdef DOC
+
+!**** *LAMFLAG_ODB_SELECT* - Select C+I observations and flag them
+
 !-----------------------------------------------------------------------
 !
 !   PURPOSE
@@ -72,9 +76,11 @@ SUBROUTINE lamflag_odb_select
 !     C. FISCHER 2002-09-19  plug in the model library geometry EGG* and 
 !                            change SUBTYPE into ZONE
 !     C. FISCHER 2002-10-10  introduce REDZONE (reduction inside C+I border)
+!     C. FISCHER 2003-04-09  phase to CY26
 !
 !
 !---------------------------------------------------------------------------
+#endif
 
 
 !-------------------------------------------------------
@@ -246,7 +252,7 @@ ENDIF
   
  INFO(:)=0
   
- CALL GETDB('SMALL',0,INBOBS,INFO,0,ZINFO,0,-1,-1,-1,-1,-1)
+ CALL GETDB('SMALL',0,INBOBS,INFO,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
 
  IF (INBOBS == 0) RETURN
   

@@ -1,6 +1,4 @@
-SUBROUTINE FPEZONE(LDBIP,KFIELDS,KFLDST,&
-                   &PBIBUF,KLENBUF,KSTABUF,&
-                   &PEBUF,KLENEBUF,KSTAEBUF)
+SUBROUTINE FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,PEBUF,KLENEBUF,KSTAEBUF)
 
 #include "tsmbkind.h"
 
@@ -10,7 +8,8 @@ USE YOMFPEZO , ONLY : NSTREFP  ,NFPEG    ,NFPEBLKS
 USE YOMFPD   , ONLY : NFPSIZEG ,NLAT     ,NLON     ,NFPLUX   ,NFPGUX
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPIOS , ONLY : NFPXFLD
-USE YOMFPSC2 , ONLY : NFPTBSRL
+USE YOMFPSC2 , ONLY : NFPBLOCS
+USE YOMFPDIM , ONLY : NFPBFOUT
 
 #ifdef DOC
 
@@ -22,15 +21,12 @@ USE YOMFPSC2 , ONLY : NFPTBSRL
 
 !**    Interface.
 !      ----------
-!      *CALL* *FPEZONE(LDBIP,KFIELDS,KFLDST,
-!                      PBIBUF,KLENBUF,KSTABUF,
+!      *CALL* *FPEZONE(LDBIP,PBIBUF,KLENBUF,KSTABUF,
 !                      PEBUF,KLENEBUF,KSTAEBUF)
 
 !      Explicit arguments :
 !      --------------------
 !        LDBIP   : logical array: TRUE if the given field is to be biperiodicized
-!        KFIELDS : total number of fields in buffer/workfile
-!        KFLDST  : number of fields to be extracted from buffer/workfile
 !        PBIBUF  : biperiodicisation buffer
 !        KLENBUF : length of biperiodicisation buffer
 !        KSTABUF : starting address of rows in biperiodicisation buffer
@@ -54,18 +50,18 @@ USE YOMFPSC2 , ONLY : NFPTBSRL
 !                              symetry EXTFPEZO/INCFPEZO.
 !        R. Randriamampianina Remove all *IO* 
 !        R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 03-04-17 Fullpos improvments
 !     -------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
-INTEGER_M,   INTENT(IN)  :: KFIELDS, KFLDST, KLENBUF, KLENEBUF
-INTEGER_M,   INTENT(IN)  :: KSTABUF(NFPTBSRL), KSTAEBUF(NFPEBLKS)
-LOGICAL,     INTENT(IN)  :: LDBIP(KFLDST)
+INTEGER_M,   INTENT(IN)  :: KLENBUF, KLENEBUF
+INTEGER_M,   INTENT(IN)  :: KSTABUF(NFPBLOCS), KSTAEBUF(NFPEBLKS)
+LOGICAL,     INTENT(IN)  :: LDBIP(NFPBFOUT)
 REAL_B,      INTENT(IN)  :: PBIBUF(KLENBUF)
 REAL_B,      INTENT(OUT) :: PEBUF(KLENEBUF)
 
-!     IFIELDST : Number of fields to be extracted from buffer/workfile :
 !     IFLDSCH  : maximum number of fields in a chunk
 !     ICHUNKS  : number of chunks of fields
 !     IBFA     : Absolute first field to be extracted
@@ -88,7 +84,7 @@ REAL_B, ALLOCATABLE :: ZFIELDEG(:,:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBFA, IBFAL, ICHUNKS, IEFA, IEFAL, IFIELD,&
-             &IFIELDST, IFLDA, IFLDSCH, IND, IND1, INFG, &
+             &IFLDA, IFLDSCH, IND, IND1, INFG, &
              &INFL, IPRBIP, ISTART, IZVAL, JCH, JD, JDOM, &
              &JFIELD, JLAT, JLON
 
@@ -97,9 +93,13 @@ INTEGER_M :: IBFA, IBFAL, ICHUNKS, IEFA, IEFAL, IFIELD,&
 !*       1. INITIALISATIONS
 !           ---------------
 
-IFIELDST=KFLDST
-IFLDSCH=NFPXFLD
-ICHUNKS=(IFIELDST-1)/IFLDSCH+1
+!     Maximum size of fields chunks :
+IF (NFPXFLD <= 0) THEN
+  IFLDSCH=NFPBFOUT
+ELSE
+  IFLDSCH=NFPXFLD
+ENDIF
+ICHUNKS=(NFPBFOUT-1)/IFLDSCH+1
 
 DO JD=1,NFPDOM
   ISIZEG(JD)=NFPSIZEG(JD)+NFPEG
@@ -116,13 +116,12 @@ ENDDO
 !*       2. EXTRACTION OF (C+I), BIPERIODICISATION AND INCLUSION OF (E)
 !           -----------------------------------------------------------
 
-CHUNKS_LOOP : DO JCH=1,ICHUNKS
-!     -----------
+DO JCH=1,ICHUNKS
 
 !*       2.1 SETUP DISTRIBUTION AMONG PROCESSOR COMPUTING E-ZONE (<=> INFL>0)
 
   IBFA=(JCH-1)*IFLDSCH+1
-  IEFA=MIN(JCH*IFLDSCH,IFIELDST)
+  IEFA=MIN(JCH*IFLDSCH,NFPBFOUT)
   INFG=IEFA-IBFA+1
   IPRBIP=NSTREFP ! but it could be NSTROUT, NSTRIN, NPROC ... as well
   CALL SUMPIOH(INFG,NPROC,IPRBIP,INFD,IFLDOFF)
@@ -135,7 +134,7 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
 !*       2.3 EXTRACT CORE AND DISTRIBUTE IT TO PROCESSOR COMPUTING E-ZONE
 
-  CALL EXTFPF(INFG,INFL,KFIELDS,PBIBUF,KLENBUF,KSTABUF,IBFA,ZREAL,IZVAL,INFD,&
+  CALL EXTFPF(INFG,INFL,NFPBFOUT,PBIBUF,KLENBUF,KSTABUF,IBFA,ZREAL,IZVAL,INFD,&
    &IFLDOFF)
 
 !*       2.4 "E-ZONE" PROCESSORS BIPERIODICISE THEN EXTRACT GLOBAL E-ZONE
@@ -184,14 +183,14 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
 
 !*      2.5 GO FROM FIELD-DISTRIBUTED E-ZONE TO E-ZONE-DISTRIBUTED FIELDS
 
-  CALL INCFPEZO(INFG,INFL,KFIELDS,PEBUF,KLENEBUF,KSTAEBUF,IBFA,ZFIELDEG,INFD,&
+  CALL INCFPEZO(INFG,INFL,NFPBFOUT,PEBUF,KLENEBUF,KSTAEBUF,IBFA,ZFIELDEG,INFD,&
    &IFLDOFF)
 
   DEALLOCATE(ZFIELDEG)
 
 
-ENDDO CHUNKS_LOOP
-!     -----------------
+ENDDO
+
 
 RETURN
 END SUBROUTINE FPEZONE

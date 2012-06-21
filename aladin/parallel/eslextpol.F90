@@ -29,6 +29,7 @@ SUBROUTINE ESLEXTPOL(KASLB1,KFLDSLB1,PB1A)
 !     --------------
 !        Original : 96-06-28
 !        C. Fischer - 99-11-03 - add OpenMP directives
+!        R. Ajjaji  - 03-05-19 - correct OpenMP directives for IBM/Casa
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -63,8 +64,7 @@ ILFB=MIN(NDGUXG,MYLSTACTLAT +NSLWIDE)-NFRSTLOFF
 ! right as does EXTX in vectorial version.
 
 !$OMP PARALLEL&
-!$OMP&PRIVATE(JL,IST,IEND,JFLD)
-
+!$OMP& PRIVATE(JL,IST,IEND,JFLD)
 !$OMP DO
 DO JL=ILSB,ILFB
   IF (NDLON == NSLONL(JL)) THEN
@@ -78,7 +78,6 @@ DO JL=ILSB,ILFB
   ENDIF
 ENDDO
 !$OMP END DO
-
 !$OMP END PARALLEL
 
 RETURN

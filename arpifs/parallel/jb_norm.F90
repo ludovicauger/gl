@@ -11,6 +11,7 @@ SUBROUTINE jb_norm(cv,pcost)
 !   Modifications.
 !   --------------
 !     Original   02-10-24
+!     C.Fischer  03-03-07 Aladin spectral treatment added.
 ! ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -31,6 +32,7 @@ REAL_B, INTENT(OUT) :: pcost
 TYPE(SPECTRAL_FIELD) :: zfld
 REAL_B :: zz
 INTEGER_M, ALLOCATABLE :: igrb3(:),igrb2(:)
+INTEGER_M :: jj
 
 ! This could be optimized. Each of the dot products contains a
 ! MPL_ALLGATHER, they should be combined together like in
@@ -41,7 +43,7 @@ ALLOCATE(igrb3(cv%ns3d))
 ALLOCATE(igrb2(cv%ns2d))
 igrb3(:)=0
 igrb2(:)=0
-CALL allocate_spec(zfld,cv%nsmax,cv%ns3d,cv%ns2d,igrb3,igrb2)
+CALL allocate_spec(zfld,cv%nsmax,cv%nmsmax,cv%ns3d,cv%ns2d,cv%ns1d,igrb3,igrb2)
 zfld=cv%data(cv%bgn_ic:cv%end_ic)
 zz=SPECTRAL_NORM(zfld, LDSQR=.true.)
 CALL deallocate_spec(zfld)
@@ -53,6 +55,13 @@ IF (cv%ltovscv) THEN
   CALL dot_product_tovs(cv%data(cv%bgn_tv:cv%end_tv), &
                       & cv%data(cv%bgn_tv:cv%end_tv), zz)
   pcost=pcost+zz
+ENDIF
+
+! contribution from mean wind components if LAM and if present in cv
+IF (cv%lam1d) THEN
+  DO jj=cv%bgn_la,cv%end_la
+    pcost=pcost+cv%data(jj)*cv%data(jj)
+  ENDDO
 ENDIF
 
 RETURN

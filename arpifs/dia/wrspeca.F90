@@ -76,21 +76,24 @@ USE YOMGEM   , ONLY : NGPTOT   ,VP00
 !        Original : 01-04-17 from suspeca
 !        Modified 02-03-08 C. Fischer - rescaling of new NH variables
 !        Modified 02-09-30 P. Smolikova - rescaling of d4 in NH
+!        O.Spaniel    : 03-04-15 cleaning-see interface wrspeca.h
+!    R. El Khatib : 03-04-17 Cleanups
+!        Modified 03-05-01 A. Bogatchev - check sizes and gnhpdvdconv
 !     ----------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 INTEGER_M, INTENT(IN) :: KUNIT
-REAL_B,    INTENT(IN) :: PSPVOR(NFLSUR,NSPEC2),PSPDIV(NFLSUR,NSPEC2)
-REAL_B,    INTENT(IN) :: PSPT  (NFLSUR,NSPEC2),PSPQ  (NFLSUR,NSPEC2)
-REAL_B,    INTENT(IN) :: PSPW  (NFLSUR,NSPEC2),PSPS  (NFLSUR,NSPEC2)
-REAL_B,    INTENT(IN) :: PSPSPD(NFLSUR,NSPEC2),PSPSVD(NFLSUR,NSPEC2)
-REAL_B,    INTENT(IN) :: PSPVDAUX(NFLSUR,NSPEC2)
-REAL_B,    INTENT(IN) :: PSPSV (NFLSUR,NSPEC2,NFPASS)
-REAL_B,    INTENT(IN) :: PSPO3 (NFLSUR,NSPEC2)
-REAL_B,    INTENT(IN) :: PSPSP (NSPEC2),PSPOR(NSPEC2),PSP5SP(NSPEC2)
-REAL_B,    INTENT(IN) :: PSPUB (NFLSUR),PSPVB(NFLSUR)
+REAL_B,    INTENT(IN) :: PSPVOR(:,:),PSPDIV(:,:)
+REAL_B,    INTENT(IN) :: PSPT  (:,:),PSPQ  (:,:)
+REAL_B,    INTENT(IN) :: PSPW  (:,:),PSPS  (:,:)
+REAL_B,    INTENT(IN) :: PSPSPD(:,:),PSPSVD(:,:)
+REAL_B,    INTENT(IN) :: PSPVDAUX(:,:)
+REAL_B,    INTENT(IN) :: PSPSV (:,:,:)
+REAL_B,    INTENT(IN) :: PSPO3 (:,:)
+REAL_B,    INTENT(IN) :: PSPSP (:),PSPOR(:),PSP5SP(:)
+REAL_B,    INTENT(IN) :: PSPUB (:),PSPVB(:)
 
 !     IFLDSPG: total number of fields to read
 !     IFLDSCH: number of fields in each chunk
@@ -129,7 +132,6 @@ LOGICAL   :: LLCOSP = .TRUE.
 LOGICAL   :: LLFILE_TO_MODEL = .FALSE.
 LOGICAL   :: LLINOR, LLERFA, LLIMST 
 CHARACTER*12 :: CLU, CLV
-CHARACTER*16 :: CLFIS
 CHARACTER*16 :: CLFILE
 CHARACTER*6  :: CLSTTU
 REAL_B    :: ZMAX, ZMIN, ZAVE, ZWGHT(NFLEVL)
@@ -154,13 +156,6 @@ END INTERFACE
 I3DINI=0
 LLINOR = .TRUE.
 
-! Temporarily fix : 
-! the name 'SPECSURFGEOPOTENTIEL' is hard-coded because : 
-! PROGRIB cannot read any field named 'SPECSURFGEOPOTENTIEL',
-! so the name in namelist TFP_FIS is changed for PROGRIB to 
-! 'INTSURFGEOPOTENTIEL' ; but then TFP_FIS cannot be used here.
-CLFIS='SPECSURFGEOPOTEN'
-
 IF (MYPROC <= NSTROUT) THEN
   ALLOCATE(ZDATA(NSEFRE))
 ENDIF
@@ -174,7 +169,11 @@ IF (LELAM) THEN
   ALLOCATE(ZSPU(NFLSUR,NSPEC2))
   ALLOCATE(ZSPV(NFLSUR,NSPEC2))
   WRITE (NULOUT,*)' WRSPECA : VOR,DIV + MEAN U,V --> U.GEO,V.GEO '
-  CALL EVDUVGEO(NFLSUR,NFLEVL,PSPVOR,PSPDIV,PSPUB,PSPVB,ZSPU,ZSPV)
+  WRITE (NULOUT,*)' WRSPECA : ',NFLSUR,NFLEVL,NFLEVG,nspec2
+  WRITE (NULOUT,*)' WRSPECA : PSPVOR ',SIZE(PSPVOR),SHAPE(PSPVOR)
+  WRITE (NULOUT,*)' WRSPECA : PSPDIV ',SIZE(PSPDIV),SHAPE(PSPDIV)
+  WRITE (NULOUT,*)' SUSPECA : PSPDIV ',SIZE(PSPUB),SHAPE(PSPUB)
+  CALL EVDUVGEO(PSPVOR,PSPDIV,PSPUB,PSPVB,ZSPU,ZSPV)
 ENDIF
 
 !        0.2. Scale NH variables
@@ -229,10 +228,10 @@ IF (IFLDSPG > 0) THEN
       CALL ABOR1('WRSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
     ELSE
       IPT=IPT+1
-      CLPREF(IPT)=CLFIS(1:4)
+      CLPREF(IPT)=TFP_FIS%CLNAME(1:4)
       ILEVG (IPT)=0
       ILEVL (IPT)=0
-      CLSUFF(IPT)=CLFIS(5:)
+      CLSUFF(IPT)=TFP_FIS%CLNAME(5:)
       IVSET (IPT)=NBSETSP
     ENDIF
   ENDIF
@@ -425,7 +424,7 @@ IF (IFLDSPG > 0) THEN
           ENDIF
           DO JFLD=1,INFD(JROC)
             IFLDG=ICHOFF+IFLDOFF(JROC)+JFLD
-            IF     (CLSUFF(IFLDG) == CLFIS(5:)) THEN
+            IF     (CLSUFF(IFLDG) == TFP_FIS%CLNAME(5:)) THEN
 !             Orography :
               DO JSP=1,NSPEC2
                 ZSPBUF(JSP+ISPOFF,JFLD)=PSPOR(JSP)
@@ -595,7 +594,7 @@ IF (IFLDSPG > 0) THEN
         DO JFLD=1,INFD(MYPROC)
           CALL SPREORD(1,ZDATA,ZSPBUF(1,JFLD),LLFILE_TO_MODEL)
           IFLDG=ICHOFF+IFLDOFF(MYPROC)+JFLD
-          IF (TRIM(CLPREF(IFLDG))//CLSUFF(IFLDG) == CLFIS) THEN
+          IF (TRIM(CLPREF(IFLDG))//CLSUFF(IFLDG) == TFP_FIS%CLNAME) THEN
 !           Do not pack surface geopotential             
             CALL FAVEUR(IREP,IUNTIN,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
             INGRIG=0
@@ -604,7 +603,7 @@ IF (IFLDSPG > 0) THEN
           CALL FACOND(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
            &ZDATA,LLCOSP,CLNOMA(JFLD),ILNOMA(JFLD),ZVALCO(1,JFLD),&
            &ILONGD(JFLD))
-          IF (TRIM(CLPREF(IFLDG))//CLSUFF(IFLDG) == CLFIS) THEN
+          IF (TRIM(CLPREF(IFLDG))//CLSUFF(IFLDG) == TFP_FIS%CLNAME) THEN
 !           Reset packing after the treatment of surface geopotential           
             CALL FAGOTE(IREP,IUNTIN,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
           ENDIF

@@ -47,6 +47,7 @@ SUBROUTINE ELSIRF(KFIC,LDFIRST)
 !        Modified : anonymous   99-02-11 (for canari, do not read 3D fields)
 !        Modified : R. ElKhatib 99-07-29 IFILE for SUSPEC etc
 !        Modified : P. Smolikova 02-09-30 (interface to SUSPEC for d4 in NH)
+!        R. El Khatib : 02-02-19 SPECFITADM rewritten
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -109,14 +110,10 @@ ENDIF
 !*    1. Read the spectral fields :
 !        ------------------------
 
-IF (LFPART2) THEN
-  IFILE=5
+IF (LDFIRST) THEN
+  IFILE=0
 ELSE
-  IF (LDFIRST) THEN
-    IFILE=0
-  ELSE
-    IFILE=9
-  ENDIF
+  IFILE=9
 ENDIF
 
 IF (.NOT.(LDFIRST)) THEN
@@ -132,7 +129,8 @@ ENDIF
 
 IF (KFIC /= 8.OR.NCONF /= 701) THEN
   IF (LFPART2) THEN
-      CALL SPECFITADM
+    CALL SPECFITADM
+    RETURN
   ENDIF
   LLINOR=.TRUE.
   CALL SUSPEC(LDFIRST,IFILE,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,&
@@ -147,25 +145,17 @@ IF (LREASUR.AND.LDFIRST.AND.NGP>0) THEN
   CALL SUGRIDF(LDFIRST,KFIC,SPOR,LDINOR,LDSPOR)
 ENDIF
 IF (LREACFU.AND.LCUMFU.AND.LDFIRST) THEN
-  IF (LFPART2) THEN
-    CALL SUGRCFU(IFILE)
+  IF(LFBDAP) THEN
+    CALL SUGRCFU(0)
   ELSE
-    IF(LFBDAP) THEN
-      CALL SUGRCFU(0)
-    ELSE
-      CALL SUGRCFU(6)
-    ENDIF
+    CALL SUGRCFU(6)
   ENDIF
 ENDIF
 IF (LREAXFU.AND.LXFU.AND.LDFIRST) THEN
-  IF (LFPART2) THEN
-    CALL SUGRXFU(IFILE)
+  IF (LFBDAP) THEN
+    CALL SUGRXFU(0)
   ELSE
-    IF (LFBDAP) THEN
-      CALL SUGRXFU(0)
-    ELSE
-      CALL SUGRXFU(7)
-    ENDIF
+    CALL SUGRXFU(7)
   ENDIF
 ENDIF
 

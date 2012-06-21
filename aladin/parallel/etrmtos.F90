@@ -64,6 +64,7 @@ SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PPSPD,PPSVD,PPSVDAUX,&
 !        01-03-16 C.Fischer new mpl message passing
 !        01-03-16 M.Szczech ozone included
 !        02-09-30 P. Smolikova : auxiliary variable for d4 in NH
+!        03-04-14 A. Bogatchev : cleaning mis-typing errors after G.R.
 !     ------------------------------------------------------------------
 
 
@@ -198,12 +199,12 @@ DO JROCB=1,NPRTRV-1
         ENDIF
         IF (LNHDYN) THEN
           IPOS=IPOS+1
-          ZCOMBUF(IPOS)=PPSPD(JL,ISP)
+          ZCOMBUF(IPOS)=PPSPD(JL,JSP)
           IPOS=IPOS+1
-          ZCOMBUF(IPOS)=PPSVD(JL,ISP)
+          ZCOMBUF(IPOS)=PPSVD(JL,JSP)
           IF (NVDVAR == 4) THEN
             IPOS=IPOS+1
-            ZCOMBUF(IPOS)=PPSVDAUX(JL,ISP)
+            ZCOMBUF(IPOS)=PPSVDAUX(JL,JSP)
           ENDIF
         ENDIF
       ENDDO
@@ -240,27 +241,27 @@ DO JROCB=1,NPRTRV-1
       DO JSP=1,NSPEC2V
         DO JL=NPTRLL(IRECVSET),NPTRLL(IRECVSET+1)-1
           IPOS=IPOS+1
-          PSPVORG(JSP,JL)=ZCOMBUF(IPOS)
+          PSPVORG(JL,JSP)=ZCOMBUF(IPOS)
           IPOS=IPOS+1
-          PSPDIVG(JSP,JL)=ZCOMBUF(IPOS)
+          PSPDIVG(JL,JSP)=ZCOMBUF(IPOS)
           IPOS=IPOS+1
-          PSPTG(JSP,JL)=ZCOMBUF(IPOS)
+          PSPTG(JL,JSP)=ZCOMBUF(IPOS)
           IF (.NOT.LGPQ) THEN
             IPOS=IPOS+1
-            PSPQG(JSP,JL)=ZCOMBUF(IPOS)
+            PSPQG(JL,JSP)=ZCOMBUF(IPOS)
           ENDIF
           IF (LSPO3) THEN
             IPOS=IPOS+1
-            PSPO3G(JSP,JL)=ZCOMBUF(IPOS)
+            PSPO3G(JL,JSP)=ZCOMBUF(IPOS)
           ENDIF
           IF (LNHDYN) THEN
             IPOS=IPOS+1
-            PSPSPDG(JSP,JL)=ZCOMBUF(IPOS)
+            PSPSPDG(JL,JSP)=ZCOMBUF(IPOS)
             IPOS=IPOS+1
-            PSPSVDG(JSP,JL)=ZCOMBUF(IPOS)
+            PSPSVDG(JL,JSP)=ZCOMBUF(IPOS)
             IF (NVDVAR == 4) THEN
               IPOS=IPOS+1
-              PSPSVDAUXG(JSP,JL)=ZCOMBUF(IPOS)
+              PSPSVDAUXG(JL,JSP)=ZCOMBUF(IPOS)
             ENDIF
           ENDIF
         ENDDO

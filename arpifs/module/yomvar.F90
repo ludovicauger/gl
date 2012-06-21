@@ -51,6 +51,7 @@ SAVE
 ! RDX     : starting point for GRTEST (generally 1.E-15)
 ! RXMIN   : minimum distance in the sup-norm distinguishable by the optimizer
 ! ALPHAG  : weighting coefficient for the weak constraint term Jc.
+! ALPHAV  : weighting coefficient to scale the Jr cost function & gradient
 ! NOANEF  : Number of analysis error fields
 ! NPCKFANE: Packing factor for analysis error
 ! NEXPBANE: Number of bits for exponent of analysis error
@@ -97,6 +98,8 @@ SAVE
 !     2) IF NREFTS(0)>0 NREFTS(0) SIGNIFICANT NUMBERS IN
 ! NREFTS ARE THEN CONSIDERED AND :
 !       ACTION FOR JSTEP=NREFTS(.)*NFRREF
+! LAVARC    : activates the 4d-var assimilation of corrections provided
+!             by forecaster. Method called "AVARC"
 
 !========= WRITES CURRENT ANALYSIS ON FILES =================
 
@@ -165,6 +168,7 @@ INTEGER_M :: NITERGCV
 INTEGER_M :: NWRIEVEC
 REAL_B :: RDX
 REAL_B :: ALPHAG
+REAL_B :: ALPHAV
 REAL_B :: RXMIN
 REAL_B :: EVBCGL
 REAL_B :: RCVGE
@@ -214,6 +218,7 @@ LOGICAL LN1CG1
 LOGICAL LCONGRAD
 LOGICAL L3DFGAT
 LOGICAL LFDBERR
+LOGICAL LAVARC
 LOGICAL :: LAMV_REASSIGN_PASSIVE
 INTEGER_M :: N1IMP
 INTEGER_M :: NPRECO

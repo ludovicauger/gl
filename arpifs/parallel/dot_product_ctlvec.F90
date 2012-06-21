@@ -1,9 +1,24 @@
 SUBROUTINE dot_product_ctlvec(cv1,cv2,prod)
 
+!   Purpose.
+!   --------
+!     Scalar product for distributed control variable
+!
+!   Author.
+!   -------
+!     Yannick Tremolet
+!
+!   Modifications.
+!   --------------
+!     Original   02-03-19
+!     C.Fischer  03-03-05 Aladin spectral treatment added.
+!
+! ------------------------------------------------------------------
+
 #include "tsmbkind.h"
 
 USE YOMVAR, ONLY: LTOVSREP
-USE YOMCT0, ONLY: NPRTRV, NPRTRW
+USE YOMCT0, ONLY: NPRTRV, NPRTRW, LELAM
 USE YOMMP , ONLY: MYSETV
 USE YOMLAP, ONLY: MYMS
 USE YOMCVA, ONLY: NVATOVV
@@ -31,7 +46,7 @@ REAL_B, ALLOCATABLE :: zprodms(:), zallms(:), zloclevs(:), zalllevs(:)
 CALL GSTATS(255,0)
 CALL check(cv1,cv2)
 
-CALL inq_spec(zspic,cv1%nsmax,cv1%ns3d,cv1%ns2d)
+CALL inq_spec(zspic,cv1%nsmax,cv1%nmsmax,cv1%ns3d,cv1%ns2d,cv1%ns1d)
 iflds=zspic%nflevl
 IF (zspic%ns2d>0) iflds=iflds+1
 ilic=iflds*zspic%NUMP
@@ -44,7 +59,7 @@ inumlev(:)=zspic%numll(:)
 WHERE (zspic%ns2l(:)>0) inumlev(:)=inumlev(:)+1
 
 IF (cv1%lmoderr) THEN
-  CALL inq_spec(zspme,cv1%nserr,cv1%ns3d,cv1%ns2d)
+  CALL inq_spec(zspme,cv1%nserr,cv1%nserr,cv1%ns3d,cv1%ns2d,cv1%ns1d)
   ilme=iflds*zspme%NUMP
   ilens=ilens+ilme
   ilenr(:)=ilenr(:)+iflds*zspme%numpp(:)
@@ -83,7 +98,9 @@ IF (cv1%ltovscv) THEN
   ilens=ilens+iltv
 ENDIF
 
-IF (cv1%lelam) THEN
+!cf this is needed to save place for the U**2+V**2(jlev) from pack_loc_lam
+! (computed - hopefully - the same way on every processor)
+IF (cv1%lam1d) THEN
   ilevl=ilevl+zspic%nflevl
   ilevg=ilevg+zspic%nflevg
   inumlev(:)=inumlev(:)+zspic%numll(:)
@@ -131,9 +148,9 @@ IF (cv1%ltovscv) THEN
   ioff=ioff+itvw
 ENDIF
 IF (ALLOCATED(zallms)) DEALLOCATE(zallms)
-IF (cv1%lelam) THEN
+IF (cv1%lam1d) THEN
 ! Nothing until now because this stuff is already on all procs
-  CALL pack_loc_lam(cv1%data(cv1%bgn_la:cv1%end_la), &
+  CALL pack_loc_lam(zspic,cv1%data(cv1%bgn_la:cv1%end_la), &
                   & cv2%data(cv2%bgn_la:cv2%end_la), &
                   & zloclevs(ioff+1:ioff+zspic%nflevl))
 ENDIF
@@ -160,7 +177,7 @@ IF (cv1%ltovscv) THEN
   CALL sum_all_tovs(zalllevs,jdisp,zz)
   prod=prod+zz
 ENDIF
-IF (cv1%lelam) THEN
+IF (cv1%lam1d) THEN
   zspic%ns2g=0
   zspic%ns2d=0
   zspic%ns2l(:)=0
@@ -204,35 +221,67 @@ prodms(:)=_ZERO_
 ! For OpenMP, parallelisation on jf loop will NOT give
 ! reproducible results, parallelisation on jm will. YT
 j2d=spec%ns2d*spec%nspec2
-DO jm=1,spec%NUMP
-  DO jf=1,spec%ns3d
-    jfoff=j2d+(jf-1)*spec%nspec2*spec%nflevl
-    jmoff=(jm-1)*spec%nflevl
-    im=MYMS(jm)
-    js1=spec%NASM0(im)-1
-    ilen=2*(spec%NSMAX-im+1)
-    DO js=js1+1,js1+ilen
-      jsoff=jfoff+(js-1)*spec%nflevl
-      DO jl=1,spec%nflevl
-        prodms(jmoff+jl) = prodms(jmoff+jl) + psp1(jsoff+jl)*psp2(jsoff+jl)
+IF (.NOT.LELAM) THEN
+  DO jm=1,spec%NUMP
+    DO jf=1,spec%ns3d
+      jfoff=j2d+(jf-1)*spec%nspec2*spec%nflevl
+      jmoff=(jm-1)*spec%nflevl
+      im=MYMS(jm)
+      js1=spec%NASM0(im)-1
+      ilen=2*(spec%NSMAX-im+1)
+      DO js=js1+1,js1+ilen
+        jsoff=jfoff+(js-1)*spec%nflevl
+        DO jl=1,spec%nflevl
+          prodms(jmoff+jl) = prodms(jmoff+jl) + psp1(jsoff+jl)*psp2(jsoff+jl)
+        ENDDO
       ENDDO
     ENDDO
   ENDDO
-ENDDO
+ELSE
+  DO jm=1,spec%NUMP
+    DO jf=1,spec%ns3d
+      jfoff=j2d+(jf-1)*spec%nspec2*spec%nflevl
+      jmoff=(jm-1)*spec%nflevl
+      im=MYMS(jm)
+      js1=spec%NESM0(im)-1
+      ilen=spec%NCPL4M(im)
+      DO js=js1+1,js1+ilen
+        jsoff=jfoff+(js-1)*spec%nflevl
+        DO jl=1,spec%nflevl
+          prodms(jmoff+jl) = prodms(jmoff+jl) + psp1(jsoff+jl)*psp2(jsoff+jl)
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
 
 j3d=0
 jmoff=spec%nflevl*spec%NUMP
-DO jm=1,spec%NUMP
-  DO jf=1,spec%ns2d
-    jfoff=j3d+(jf-1)*spec%nspec2
-    im=MYMS(jm)
-    jsoff=jfoff+spec%NASM0(im)-1
-    ilen=2*(spec%NSMAX-im+1)
-    DO js=1,ilen
-      prodms(jmoff+jm) = prodms(jmoff+jm) + psp1(jsoff+js) * psp2(jsoff+js)
+IF (.NOT.LELAM) THEN
+  DO jm=1,spec%NUMP
+    DO jf=1,spec%ns2d
+      jfoff=j3d+(jf-1)*spec%nspec2
+      im=MYMS(jm)
+      jsoff=jfoff+spec%NASM0(im)-1
+      ilen=2*(spec%NSMAX-im+1)
+      DO js=1,ilen
+        prodms(jmoff+jm) = prodms(jmoff+jm) + psp1(jsoff+js) * psp2(jsoff+js)
+      ENDDO
     ENDDO
   ENDDO
-ENDDO
+ELSE
+  DO jm=1,spec%NUMP
+    DO jf=1,spec%ns2d
+      jfoff=j3d+(jf-1)*spec%nspec2
+      im=MYMS(jm)
+      jsoff=jfoff+spec%NESM0(im)-1
+      ilen=spec%NCPL4M(im)
+      DO js=1,ilen
+        prodms(jmoff+jm) = prodms(jmoff+jm) + psp1(jsoff+js) * psp2(jsoff+js)
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
 
 END SUBROUTINE pack_loc_ms
 
@@ -245,7 +294,7 @@ REAL_B, INTENT(IN) :: pallms(:)
 REAL_B, INTENT(OUT) :: prodsp(:)
 INTEGER_M, INTENT(INOUT) :: kdisp(NPRTRW)
 
-INTEGER_M :: jm, jl, ja, iflds, im, jj
+INTEGER_M :: jm, jl, ja, iflds, im, jj, iiismax
 REAL_B, ALLOCATABLE :: zallms(:,:)
 
 ! ------------------------------------------------------------------
@@ -254,7 +303,13 @@ iflds=spec%nflevl
 IF (spec%ns2d>0) iflds=iflds+1
 IF (SIZE(prodsp)/=iflds) CALL ABOR1('prodsp wrong size')
 
-ALLOCATE(zallms(iflds,0:spec%nsmax))
+IF (LELAM) THEN
+  iiismax=spec%nmsmax
+ELSE
+  iiismax=spec%nsmax
+ENDIF
+
+ALLOCATE(zallms(iflds,0:iiismax))
 
 ! Reorder Ms for reproducibility
 ! ------------------------------
@@ -280,7 +335,7 @@ ENDDO
 ! Total scalar products
 ! ---------------------
 prodsp(:) = zallms(:,0)
-DO jm=1,spec%nsmax
+DO jm=1,iiismax
   prodsp(:) = prodsp(:) + zallms(:,jm)
 ENDDO
 
@@ -434,15 +489,24 @@ END SUBROUTINE sum_all_tovs
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE pack_loc_lam(psp1d1,psp1d2,prods)
+SUBROUTINE pack_loc_lam(spec,psp1d1,psp1d2,prods)
 
-REAL_B, INTENT(IN) :: psp1d1(NFLEVL*2), psp1d2(NFLEVL*2)
-REAL_B, INTENT(OUT) :: prods(NFLEVL)
+TYPE(SPECTRAL_FIELD), INTENT(IN) :: spec
+REAL_B, INTENT(IN) :: psp1d1(:), psp1d2(:)
+REAL_B, INTENT(OUT) :: prods(:)
+INTEGER_M :: ii, jf, jl
 
-CALL ABOR1('This subroutine could not be tested at ECMWF')
+! 1st loop: U*U / 2nd loop: V*V for every vertical level
 
-prods(:)=psp1d1(1:NFLEVL)*psp1d2(1:NFLEVL)
-prods(:)=prods(:)+psp1d1(NFLEVL+1:2*NFLEVL)*psp1d2(NFLEVL+1:2*NFLEVL)
+prods(:)=_ZERO_
+ii=1
+
+DO jf=1,spec%ns1d
+  DO jl=1,spec%nflevl
+    prods(jl)=prods(jl) + psp1d1(ii)*psp1d2(ii)
+    ii=ii+1
+  ENDDO
+ENDDO
 
 END SUBROUTINE pack_loc_lam
 

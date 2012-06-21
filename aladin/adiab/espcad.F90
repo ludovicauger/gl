@@ -53,13 +53,15 @@ SUBROUTINE ESPCAD(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !                            and code non-hydrostatic first draft (not tested !)
 !        Modified : 99-11-10 C. Fischer debug NHS/AD
 !        Modified : 00-04-10 C. Fischer change CDCONF='N'/'Y' to 'S'/'T'
+!        Modified : 03-04-15 O. Spaniel - phasing CY26 
+!        Modified : 03-05-19 R. Ajjaji - correct OpenMP directives for IBM
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  ,NSPEC2V
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NSPEC2   ,NUMP     ,LGPQ
+USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NSPEC2   ,NUMP     ,LSPQ
 USE YOMCST   , ONLY : RPI      ,RG       ,RD       ,RCPD     ,RCVD
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
 USE YOMDYN   , ONLY : RCORDIT  ,TSTEP    ,TDT      ,BETADT   ,&
@@ -127,8 +129,9 @@ ISPCOL=KEND-KSTA+1
 IF (CDCONF == 'A') THEN
 
   ZDT=ABS(TDT)
+CALL GSTATS(1035,0)
 !$OMP PARALLEL&
-!$OMP&PRIVATE(JLEV,JSP,IN,IM,ISP,JVAR)
+!$OMP& PRIVATE(JLEV,JSP,IN,IM,ISP,JVAR)
 
 !$OMP DO
 #ifdef SX4
@@ -161,7 +164,7 @@ IF (CDCONF == 'A') THEN
 
       PSPTG  (JLEV,JSP)=PSPTG  (JLEV,JSP)/(_ONE_+ZDT*RDITE(JLEV,ISP))
 
-      IF(.NOT.LGPQ) THEN
+      IF(LSPQ) THEN
         PSPQG(JLEV,JSP)=PSPQG(JLEV,JSP)/(_ONE_+ZDT*RDIQE(JLEV,ISP))
       ENDIF
       IF(LNHDYN) THEN
@@ -192,6 +195,7 @@ IF (CDCONF == 'A') THEN
 !$OMP END DO
 
 !$OMP END PARALLEL
+CALL GSTATS(1035,1)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -222,7 +226,7 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
          &RFREIN*MAX(_ZERO_,ZCFL(JLEV)-FLCCRI)&
          &*ZFACFR
         PSPTG  (JLEV,JSP)=PSPTG  (JLEV,JSP)*ZFACFR
-        IF(.NOT.LGPQ) THEN
+        IF(LSPQ) THEN
           PSPQG(JLEV,JSP)=PSPQG(JLEV,JSP)*ZFACFR
         ENDIF
       ENDDO

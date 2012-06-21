@@ -95,6 +95,7 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
 !        M. Szczech 00-04-18: Add horizontal diffusion for thermodynamic ozon
 !        M. Tolstykh 02-02-12: No diffusion on the work sphere if
 !                              Fourier diffusion is chosen
+!        K. YESSAD 03-04-16: bug correction in call MXTURHD.
 !     ------------------------------------------------------------------
 #endif
 
@@ -336,7 +337,7 @@ CALL GSTATS(1031,1)
 
 
           IS0=NSE0(IM)
-          CALL MXTURHD(NSMAX+1-IM,ILL,ILL,2,.TRUE.,&
+          CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
            &RDHU(1,IS0+1,1),RDHU(1,IS0+1,2),RDHU(1,IS0+1,3),&
            &ZSPX(1,IM,1),ZSPY(1,IM,1))
           CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
@@ -345,7 +346,7 @@ CALL GSTATS(1031,1)
 
 
           IF (IM > 0) THEN
-            CALL MXTURHD(NSMAX+1-IM,ILL,ILL,2,.TRUE.,&
+            CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
              &RDHU(1,IS0+1,1),RDHU(1,IS0+1,2),RDHU(1,IS0+1,3),&
              &ZSPX(1,IM,2),ZSPY(1,IM,2))
             CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&

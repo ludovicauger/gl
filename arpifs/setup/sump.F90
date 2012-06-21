@@ -54,6 +54,7 @@ SUBROUTINE SUMP
 !        Modified : 00-09-05 K. YESSAD: relaxation of thin layer hypothesis.
 !        R. El Khatib 01-08-24 Cleaning on the loop initializing NPTRMF
 !        Modified : 02-03-08 Y.Tremolet Setup distributed spectral field type.
+!        C. Fischer:03-04-01 Update Setup spectral fields for aladin variables
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -79,7 +80,7 @@ USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGLG    ,&
             &NDGLL    ,NDGNH    ,NDGSAG   ,NDGSAL   ,NDGENG   ,&
             &NDGENL   ,NFLEVL   ,NFLEVG   ,NPROMA   ,NPROMP   ,&
             &NPROMM   ,NPROME   ,NPROMV   ,NPROMNH  ,NSMAX    ,&
-            &NSPEC    ,NSPEC2   ,NSPEC2MX ,NCMAX    ,&
+            &NSPEC    ,NSPEC2   ,NSPEC2MX ,NCMAX    ,NMSMAX   ,&
             &NDGUNL   ,NDGUXL   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
             &NDLUXG   ,NCPEC    ,NCPEC2   ,NXMAX    ,NTMAX    ,&
             &NTPEC2   ,NUMP     ,NUMCP    ,NUMTP    ,NGPBLKS  ,&
@@ -92,7 +93,7 @@ USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
             &NGPTOTG  ,NGPTOTMX ,RMUCEN   ,RLOCEN   ,&
             &RSTRET   ,RNLGINC  ,NMENG   ,NDGLU    ,NGPTOT_CAP,&
             &NGPTOTL
-USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPRINTLEV,&
+USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPRINTLEV,LELAM    ,&
             &NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRNS  ,NPRTRV   ,&
             &NPRTRN   ,LOUTPUT  ,LALLOPR  ,LWRTCFOU
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
@@ -520,8 +521,8 @@ ENDDO
 
 !  Setup distributed spectral field type
 
-CALL SETUP_SPEC(nprtrv,nprtrw,mysetv,mysetw,nflevl,nflevg,numcp,myms, &
-              & nsmax,nallms,nptrms,numll,nptrll,npsurf)
+CALL SETUP_SPEC(lelam,nprtrv,nprtrw,mysetv,mysetw,nflevl,nflevg,numcp,myms, &
+              & nsmax,nmsmax,nallms,nptrms,numll,nptrll,npsurf)
 
 ! Mapping between physical latitude number and local latitude number
 

@@ -25,7 +25,7 @@ USE YOMCST   , ONLY : RDAY
        INTEGER_M :: IA, IM, ID, inrgrpoi, NDGL, NDLON, NTVMER,NTVGLA
        INTEGER_M :: IREP,INMAX
 		 
-       REAL_B    :: RINC, ZVT1,ZVT3,zref,ZSLAPO,ZSLOPO,ZCLOPO
+       REAL_B    :: RINC, ZVT1,ZVT3,zref,ZSLOPO,ZCLOPO
        REAL_B    :: zsinla(322),zvalh(0:100),zvbh(0:100)     
        REAL_B    :: zsur1(:),zsur3(:),wsat(:),ZD2(:),SAB(:),VEG(:)
        REAL_B    :: LAI(:),ZITM(:),ZIVEG(:),WPMX(:),WSMX(:),Wp(:),Ws(:) 
@@ -179,7 +179,7 @@ G2WSAT=0.4943E+00_JPRB
 !      checking cadre
        
 		 call echien('CADRE LECTURE   ',11,ityptr,llmap,itronc,inlati,&
-		 &inxlon,inlopa,inozpa,zsinla,zslapo,iniver,zref,zvalh,zvbh,1,ZPEPS,6)
+		 &inxlon,inlopa,inozpa,zsinla,iniver,zref,zvalh,zvbh,1,ZPEPS,6)
 	  
 		 ndgl=inlati
 		 ndlon=inxlon
@@ -187,7 +187,7 @@ G2WSAT=0.4943E+00_JPRB
 		 write(*,*) 'Pass echien CADRE LECTURE '
        
 		 call echien('CADRE LECTURE1  ',13,ityptr,llmap,itronc,inlati,&
-		 &inxlon,inlopa,inozpa,zsinla,zslapo,iniver,zref,zvalh,zvbh,0,ZPEPS,6)
+		 &inxlon,inlopa,inozpa,zsinla,iniver,zref,zvalh,zvbh,0,ZPEPS,6)
 
        write(*,*) 'Pass echien CADRE LECTURE1 '
 

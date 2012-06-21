@@ -1,13 +1,12 @@
 SUBROUTINE SUESCAL
 
-
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NUMP
+USE YOMDIM   , ONLY : NFLEVG   ,NUMP     ,NFLEVL
 USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,&
             &SIRPRG   ,SIRPRN   ,SITLAF
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
-USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LNHDYN
+USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LNHDYN   ,LBACKG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCST   , ONLY : RCPD     ,RLVTT    ,RD       ,RG
 USE YOMLAP   , ONLY : MYMS
@@ -16,16 +15,16 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
             &SPT      ,SPQ      ,SPSP     ,SPOR     ,SPSVD    ,&
             &SPSPD
 USE YEMSP    , ONLY : SPUB     ,SPVB
-USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT,SCALP_DV ,&
-            &SCALPSQRT_DV       ,NVATOVV ,NVATOV   ,NVAFRE   ,NVAFIE,&
-            &RSCALPSQRT_DV
-USE YOMVAR   , ONLY : LTOVSCV
+USE YOMCVA   , ONLY : SCALP_DV ,RSCALP_DV, SCALPSQRT_DV, RSCALPSQRT_DV
+USE YOMVAR   , ONLY : LTOVSCV  ,LJCDFI
 USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC   ,LFORCE
-USE YOM_DISTRIBUTED_VECTORS
-USE YOMCAIN  , ONLY : CAININ
+USE YOMCAIN  , ONLY : CAIN     ,CAININ
+USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES
 USE YOMTVRAD , ONLY : TOVSCVX
-
-USE YOMVAR   , ONLY : LJCDFI
+USE YOMGEM   , ONLY : VAH      ,VBH
+USE YOMMP    , ONLY : MYLEVS
+USE CONTROL_VECTORS_COMM
+USE CONTROL_VECTORS
 
 #ifdef DOC
 !**** *SUESCAL*  - Initialize scalar product for variational job
@@ -76,18 +75,19 @@ USE YOMVAR   , ONLY : LJCDFI
 !        Modified : 00-05-18 C. Fischer add q-term in total energy for e601
 !     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        Modified : 02-03-13 C. Fischer merge ecain* into cain*
+!        Modified : 03-04-07 C. Fischer adapt to control_vector + q-norm for 801
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-REAL_B, ALLOCATABLE :: ZSCAL(:)
+TYPE(control_vector) :: ZSCAL
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IESCA, IM, IN, INM, JLEV, JMLOC, JN
+INTEGER_M :: IESCA, IM, IN, INM, JLEV, JMLOC, JN, JSCALE, ILEV
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZMFACT, ZRGEO, ZSIQR
+REAL_B :: ZMFACT, ZRGEO, ZSIQR, ZQFACT, ZFRAC, ZPRES
 
 !      -----------------------------------------------------------
 
@@ -121,23 +121,24 @@ IF((NCONF == 131.AND..NOT.LGUESS).OR.&
       INM=NESM0(IM)+JN
       IN=INT(JN/4)
       ZMFACT=REAL(2**(MIN(1,IM)),JPRB)*REAL(2**(MIN(1,IN)),JPRB)
-      DO JLEV=1,NFLEVG
-        SPVOR(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(JLEV)/_TWO_)
-        SPDIV(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(JLEV)/_TWO_)
+      DO JLEV=1,NFLEVL
+        ILEV=MYLEVS(JLEV)
+        SPVOR(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(ILEV)/_TWO_)
+        SPDIV(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(ILEV)/_TWO_)
         IF (LNHDYN) THEN
           SPSVD(JLEV,INM)=ZMFACT &
-           &*(RD*RD*SITR*SITR*SIDELP(JLEV)*SIDELP(JLEV)&
-           &/(RG*RG*SITLAF(JLEV)*SITLAF(JLEV)))*&
-           &SIDELP(JLEV)/_TWO_
+           &*(RD*RD*SITR*SITR*SIDELP(ILEV)*SIDELP(ILEV)&
+           &/(RG*RG*SITLAF(ILEV)*SITLAF(ILEV)))*&
+           &SIDELP(ILEV)/_TWO_
         ENDIF
         IF(NCONF == 601) THEN
           IF(NLANNORM == 1) THEN
-            SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(JLEV)/SITR/_TWO_
+            SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/_TWO_
             SPQ(JLEV,INM)=COEQTERM*ZMFACT &
               &*( (RLVTT**2)/(RCPD*SITR) )&
-              &*SIDELP(JLEV)/_TWO_
+              &*SIDELP(ILEV)/_TWO_
             IF (LNHDYN) THEN
-              SPSPD(JLEV,INM)=ZMFACT*(RD*RD*SITR/RCPD)*SIDELP(JLEV)/_TWO_
+              SPSPD(JLEV,INM)=ZMFACT*(RD*RD*SITR/RCPD)*SIDELP(ILEV)/_TWO_
             ENDIF
           ELSEIF(NLANNORM == 2) THEN
             SPT(JLEV,INM)=_ZERO_
@@ -146,7 +147,7 @@ IF((NCONF == 131.AND..NOT.LGUESS).OR.&
               SPSPD(JLEV,INM)=_ZERO_
             ENDIF
           ELSEIF(NLANNORM == 3) THEN
-            SPVOR(JLEV,INM)=ZMFACT*SIDELP(JLEV)/_TWO_
+            SPVOR(JLEV,INM)=ZMFACT*SIDELP(ILEV)/_TWO_
             SPDIV(JLEV,INM)=_ZERO_
             SPT(JLEV,INM)=_ZERO_
             SPQ(JLEV,INM)=_ZERO_
@@ -156,17 +157,30 @@ IF((NCONF == 131.AND..NOT.LGUESS).OR.&
             ENDIF
           ENDIF
         ELSEIF(NCONF == 801) THEN
-          SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(JLEV)/SITR/_TWO_
+          SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/_TWO_
           IF (LNHDYN) THEN
-            SPSPD(JLEV,INM)=ZMFACT*(RD*RD*SITR/RCPD)*SIDELP(JLEV)/_TWO_
+            SPSPD(JLEV,INM)=ZMFACT*(RD*RD*SITR/RCPD)*SIDELP(ILEV)/_TWO_
           ENDIF
-          SPQ(JLEV,INM)=_ZERO_
+          ZQFACT=_ZERO_
+          ZFRAC =0.8
+          ZPRES=VAH(ILEV)+VBH(ILEV)*1013.0E2
+          IF ((ZPRES>3.E4).AND.(ZPRES<=8.E4)) THEN
+            ZQFACT=(ZPRES-30000.)/50000.
+          ELSEIF(ZPRES>8.E4) THEN
+            ZQFACT=((ZFRAC-1.)*ZPRES+1013.0E2-&
+                    &80000.*ZFRAC)/(1013.0E2-80000.)
+          ENDIF
+          IF (ZQFACT /= _ZERO_) ZQFACT=1./ZQFACT 
+
+          SPQ(JLEV,INM)=  COEQTERM*ZMFACT*ZQFACT &
+           &*( (RLVTT**2)/(RCPD*SITR) )&
+           &*SIDELP(ILEV)/_TWO_
         ELSE
-          SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(JLEV)/SITR/_TWO_
+          SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(ILEV)/SITR/_TWO_
           IF (LNHDYN) THEN
-            SPSPD(JLEV,INM)=ZMFACT*(RD*RD*SITR/RCPD)*SIDELP(JLEV)/_TWO_
+            SPSPD(JLEV,INM)=ZMFACT*(RD*RD*SITR/RCPD)*SIDELP(ILEV)/_TWO_
           ENDIF
-          SPQ(JLEV,INM)=ZMFACT*RLVTT*SIDELP(JLEV)/ZSIQR/_TWO_
+          SPQ(JLEV,INM)=ZMFACT*RLVTT*SIDELP(ILEV)/ZSIQR/_TWO_
         ENDIF
       ENDDO
     ENDDO
@@ -203,7 +217,12 @@ ELSEIF((NCONF == 131.AND..NOT.LGUESS).OR.&
   ENDDO
 ENDIF
 
-
+IF( NCONF == 801 .AND. LBACKG) THEN
+  NCNTVAR=2
+  CALL ESCALJGS
+  NCNTVAR=1
+  SPQ(:,:)=COEQTERM*SPQ(:,:)
+END IF
 
 !*       1.2   VORTICITY EQUATION MODEL
 !           (SCALAR PRODUCT ENSTROPHY OR ENERGY)
@@ -244,7 +263,7 @@ ENDIF
 
 IF(NCONF == 131.AND.LGUESS)THEN
 !        COMPUTE INNER PRODUCT FOR JG - grid point computations
-  IF (NCNTVAR == 1) CALL ESCALJGS
+  IF (NCNTVAR == 1) CALL SCALJGG
 !        COMPUTE INNER PRODUCT FOR JG - spectral space computations
   CALL ESCALJGS
 ENDIF
@@ -254,8 +273,13 @@ ENDIF
 !*       2.    Initialize scalar product array.
 !              --------------------------------
 
-ALLOCATE(ZSCAL(NVADIM))
-CALL CAININ (ZSCAL)
+IF (LJBWAVELET) THEN
+!  ALLOCATE(ZSCAL(NVAFRE*NVAFIE+NVATOV))
+!  CALL CAININ (ZSCAL)
+  CALL ABOR1('LJBWAVELET not supported in Aladin')
+ELSE
+  CALL CAININ(SCALP_DV)
+ENDIF
 
 !     Overwrite SPA3-SPA2 and SPA1 to define the inner product for the Jc
 !     cost function based on the digital filter.
@@ -269,31 +293,25 @@ ENDIF
 !           J=SCALP*(Xnstop - Xref)**2 ===> GradJ = Xnstop - Xref
 
 IF (NCONF == 801) THEN
-  ZSCAL(:)=_TWO_*ZSCAL(:)
+  SCALP_DV%data=_TWO_*SCALP_DV%data
 ENDIF
 
 !*    2.2   Check positivness.
 
-IF(NVADIM > 0) THEN
-  IF(MINVAL(ZSCAL(:)) < _ZERO_)THEN
-    WRITE(UNIT=NULOUT,FMT='('' SCALP NEGATIVE '')')
-    CALL ABOR1('SUESCAL')
-  ENDIF
+IF (MINVAL(SCALP_DV%data)<_ZERO_) CALL ABOR1('SUESCAL:SCALP NEGATIVE')
+
+!*    2.3   Get the SCALP for the wavelet Jb control variable
+
+IF (LJBWAVELET) THEN
+  DO JSCALE=1,N_WAVELET_SCALES+1
+    CALL CAIN(SCALP_DV)
+    CALL CAININ(SCALP_DV,JSCALE)
+  ENDDO
 ENDIF
 
-
-SCALP(:) = ZSCAL(:)
-SCALPSQRT(:) = SQRT(SCALP(:))
-SCALP_DV = SCALP
-SCALPSQRT_DV = SCALPSQRT
-
-WHERE (SCALPSQRT_DV%local(:) /= _ZERO_ )
-  RSCALPSQRT_DV%local(:) = _ONE_ / SCALPSQRT_DV%local(:)
-ELSEWHERE
-  RSCALPSQRT_DV%local(:) = _ZERO_
-ENDWHERE
-
-DEALLOCATE(ZSCAL)
+SCALPSQRT_DV%data = SQRT(SCALP_DV%data)
+CALL INVERSE(SCALP_DV, RSCALP_DV)
+CALL INVERSE(SCALPSQRT_DV, RSCALPSQRT_DV)
 
 !     2.4   Write the weigth SCALP
 
@@ -308,17 +326,17 @@ IF(NCONF == 601) THEN
       WRITE(NULOUT,9915) IESCA
       OPEN(IESCA,FORM='UNFORMATTED')
       WRITE(IESCA) 1
-      CALL EWRTLLCZ (IESCA,SCALP)
+      CALL EWRTLLCZ (IESCA,SCALP_DV)
       CLOSE(IESCA)
     ELSE
 
 ! FA Format
 
       WRITE(NULOUT,'('' >> Sub SUESCAL: ecriture fic FA'')')
-      ALLOCATE (ZSCAL(NVADIM))
+      CALL ALLOCATE_CTLVEC(ZSCAL)
       CALL CAININ(ZSCAL)
-      CALL EWRTSV(ZSCAL,NVADIM,0)
-      DEALLOCATE (ZSCAL)
+      CALL EWRTSV(ZSCAL,0)
+      CALL DEALLOCATE_CTLVEC(ZSCAL)
     ENDIF
   ENDIF
 ENDIF

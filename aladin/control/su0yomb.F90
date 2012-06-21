@@ -69,7 +69,6 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !      SUDIL  - INITIALIZE DILATATION AND CONTRACTION MATRIX.
 !      SUROT  - INITIALIZE ROTATION MATRIX.
 !      MATOPEN- OPEN ROTATION, DILATATION AND CONTRACTION MATRIXES
-!      SUFFT  - INITIALIZE FFT'S
 !      SUMDDH - INITIALIZE DOMAINE AND MASKS FOR DDH
 !      SUSIMPR- INITIALIZE COMPUTATION OF THE WEIGHTS AS FOR DDH
 !      SUGRIB - INITIALIZE GRIB CODING PARAMETERS
@@ -168,6 +167,8 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        R. El Khatib : 01-08-07 Pruning options
 !        J. Masek      : 01-05-25 modified interface to SUEGEO2
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!        Y. Tremolet   : 02-08-14 Moved SUALCTV here.
+!        A. Bogatchev  : 03-04-06 Phasing to CY26
 !     ------------------------------------------------------------------
 #endif
 
@@ -180,6 +181,7 @@ REAL_B :: ZGNORY(0:NDLSUR,NDGSAG:NDGENG)
 REAL_B :: ZGELAM(0:NDLSUR,NDGSAG:NDGENG)
 REAL_B :: ZGELAT(0:NDLSUR,NDGSAG:NDGENG)
 
+! * LOCAL CHARACTER SCALARS:
 CHARACTER*35 CLINE
 
 !     LOCAL INTEGER SCALARS
@@ -239,6 +241,11 @@ IF (LELAM) THEN
   CALL SUEMP
 ELSE
   CALL SUMP
+ENDIF
+
+!     Allocate space for control variable
+IF (NCONF/100 /= 9 .AND. NCONF /= 1) THEN
+  CALL SUALCTV
 ENDIF
 
 !     Allocate spectral arrays
@@ -327,11 +334,6 @@ IF (LRETCFOU.OR.LWRTCFOU.OR.NUNDEFLD >= 1) THEN
   WRITE(NULOUT,*) '---- Set up basis of Fourier for TC -',CLINE
   CALL SURCOFTC
 ENDIF
-
-!*    Initialize FFT'S.
-WRITE(NULOUT,*) '---- Set up Fast Fourier Transforms -',CLINE
-CALL SUFFT
-IF (LELAM) CALL SUEFFT
 
 !*    Initialize buffers for gridpoint scanning, part1
 IF (NCONF /= 951) THEN
@@ -482,11 +484,13 @@ IF (LBACKG) THEN
     ENDIF
   ENDIF
 
-  WRITE(NULOUT,*) '---- Set up Background fields --',CLINE
-  CALL SUECGES
+  IF(.NOT.(ICONF == 8)) THEN
+   WRITE(NULOUT,*) '---- Set up Background fields --',CLINE
+   CALL SUECGES
 
-  WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
-  IF(.NOT.LELAM) CALL SUINFCE
+   WRITE(NULOUT,*) '---- Set up Jb gridpoint background error stdev --',CLINE
+   IF(.NOT.LELAM) CALL SUINFCE
+  ENDIF
 ENDIF
 
 !*    Initialize scalar product

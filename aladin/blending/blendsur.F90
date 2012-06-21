@@ -25,7 +25,7 @@ USE YOMCST   , ONLY : RDAY
        INTEGER_M :: INLATI, INXLON, INIVER
        INTEGER_M :: ISSSS, IUSSSS, ISHOUR, ISDAY, INC, IUDATE
        INTEGER_M :: IA, IM, ID, JVARA
-       REAL_B :: ZSLAPO, ZSLOPO, ZCLOPO, ZCODIL, ZREF
+       REAL_B :: ZSLOPO, ZCLOPO, ZCODIL, ZREF
        REAL_B :: zsinla(322),zvalh(0:100),zvbh(0:100)     
        REAL_B :: ZSIGNL,ZSIGNS
        REAL_B :: RINC, ZVT1, ZVT2, ZVT3
@@ -179,7 +179,7 @@ ZPEPS=REAL(1.e-07,JPRB)
 !      checking cadre
        call echien('CADRE LECTURE   ',11,ityptr,llmap,itronc,&
      & inlati,inxlon,inlopa,inozpa,zsinla,&
-     &            zslapo,iniver,ZREF,zvalh,zvbh,1,&
+     &            iniver,ZREF,zvalh,zvbh,1,&
      &            ZPEPS,6)
 !
        WRITE(*,*) ' NDGL = ',INLATI,' NDLON = ',INXLON
@@ -187,11 +187,11 @@ ZPEPS=REAL(1.e-07,JPRB)
 !
        call echien('CADRE LECTURE1  ',12,ityptr,llmap,itronc,&
      & inlati,inxlon,inlopa,inozpa,zsinla,&
-     &            zslapo,iniver,ZREF,zvalh,zvbh,0,&
+     &            iniver,ZREF,zvalh,zvbh,0,&
      &            ZPEPS,6)
        call echien('CADRE LECTURE2  ',13,ityptr,llmap,itronc,&
      & inlati,inxlon,inlopa,inozpa,zsinla,&
-     &            zslapo,iniver,ZREF,zvalh,zvbh,0,&
+     &            iniver,ZREF,zvalh,zvbh,0,&
      &            ZPEPS,6)
 !
 ! Dimension and allocation

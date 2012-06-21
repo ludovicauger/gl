@@ -8,6 +8,7 @@ USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMMP    , ONLY : MYPROC
 USE YEMLAP   , ONLY : NCPLM
+USE YOMJG    , ONLY : LCORCOSU ,NJBVERB
 
 #ifdef DOC
 !**** *SUEJBDAT* - Input data for the background constraint Jb for Aladin
@@ -51,6 +52,7 @@ USE YEMLAP   , ONLY : NCPLM
 !    98-06-24  M.Siroka : checking domain params. (EDOG routine)
 !    99-06-11  C. Fischer: update for cy21t2
 !    02-03-26  M. Jerczynski: removal of LGSA
+!    03-01-22  C. Fischer: implement LCORCOSU
 !    ------------------------------------------------------------------
 #endif
 
@@ -269,6 +271,17 @@ ENDDO
 
 ! here - for Arpege - they reset q correlations above 100hPa to 0 
 ! nothing done for ALADIN ? (ms)
+
+!------------------------------------------------------------------------
+
+!       5.1  Make covariance matrices compactly supported
+
+IF (LCORCOSU) THEN
+  IF((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
+    CALL SUEJBCOSU(NJBVERB,PCOVTPS,PCOVP,PCOVD,PCOVQ,&
+                  &SIZE(PCOVP,1),SIZE(PCOVP,3))
+  ENDIF
+ENDIF
 
 RETURN
 END SUBROUTINE SUEJBDAT96

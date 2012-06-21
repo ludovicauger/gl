@@ -16,20 +16,22 @@ SUBROUTINE CAININAD_HELPER(PVAZG,KSCALE)
 !     Modifications.
 !     --------------
 !        Original : 2002-08-05
+!     C.Fischer   03-04-02 Aladin spectral treatment added.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM  , ONLY: NSMAX, NMSMAX, NSPEC2, NS3D, NS2D, NFLEVL, NUMP
+USE YOMDIM  , ONLY: NSMAX, NSPEC2, NS3D, NS2D, NFLEVL, NUMP
 USE YOMCT0  , ONLY: NCONF, LELAM
 USE YOMMP   , ONLY: MYSETW, NPROCM, NPSP
-USE YOMLAP  , ONLY: NSPZERO, NASM0
-USE YEMLAP  , ONLY: NESPZERO
+USE YOMLAP  , ONLY: NSPZERO, NASM0, MYMS
+USE YEMLAP  , ONLY: NESPZERO, NESM0
 USE YOMSP   , ONLY: SPA3, SPA2
 USE YEMSP   , ONLY: SPA1
 USE YOMTVRAD, ONLY: TOVSCVX
 USE YOMDIMO , ONLY: NOBTOV
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NVATOVV, SCALP_DV
+USE YEMCVA  , ONLY: NVA1D
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
@@ -113,12 +115,14 @@ ENDIF
 
 ! MEAN WIND (LAM)
 ! ---------------
-IF (PVAZG%lelam) THEN
+IF (PVAZG%lam1d) THEN
   ii=PVAZG%bgn_la-1
   DO jf=1,2
     DO jl=1,NFLEVL
-      ii=ii+1
-      SPA1(jl,jf) = PVAZG%data(ii) * SCALP_DV%data(ii)
+      IF (NVA1D(jf,jl)==1) THEN
+        ii=ii+1
+        SPA1(jl,jf) = PVAZG%data(ii) * SCALP_DV%data(ii)
+      ENDIF
     ENDDO
   ENDDO
   IF (ii/=PVAZG%end_la) &
@@ -130,10 +134,10 @@ ENDIF
 ! Set imaginary coef for m=0 to zero.
 IF (MYSETW == NPROCM(0)) THEN
   IF (LELAM) THEN
-    DO JNM=0,2*(NSMAX+NMSMAX+1)
+    DO JNM=1,2*(NSMAX+1)
       SPA2(NESPZERO(JNM),:)=_ZERO_
     ENDDO
-    DO JNM=0,2*(NSMAX+NMSMAX+1)
+    DO JNM=1,2*(NSMAX+1)
       SPA3(:,NESPZERO(JNM),:)=_ZERO_
     ENDDO
 !  ELSE
@@ -144,6 +148,20 @@ IF (MYSETW == NPROCM(0)) THEN
 !      SPA3(:,NSPZERO(jn),:)=_ZERO_
 !    ENDDO
   ENDIF
+ENDIF
+
+! Set imaginary coef for n=0 to zero.
+IF (LELAM) THEN
+  DO JNM=1,NUMP
+    IM=MYMS(JNM)
+    SPA2(NESM0(IM)+1,:)=_ZERO_
+    SPA2(NESM0(IM)+3,:)=_ZERO_
+  ENDDO 
+  DO JNM=1,NUMP
+    IM=MYMS(JNM)
+    SPA3(:,NESM0(IM)+1,:)=_ZERO_
+    SPA3(:,NESM0(IM)+3,:)=_ZERO_
+  ENDDO
 ENDIF
 
 RETURN

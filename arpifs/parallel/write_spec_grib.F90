@@ -18,7 +18,7 @@ SUBROUTINE WRITE_SPEC_GRIB(cfile,spec)
 #include "tsmbkind.h"
 
 USE YOMDIM, ONLY : NFLEVLMX ,NSPEC2MX
-USE YOMCT0, ONLY : NPROC
+USE YOMCT0, ONLY : NPROC    ,LELAM
 USE YOMLAP, ONLY : MYMS
 USE YOMMP , ONLY : NPRCIDS  ,MYPROC   ,MYLEVS
 USE YOMTAG, ONLY : MTAGDISTSP
@@ -48,6 +48,8 @@ INTERFACE
 END INTERFACE
 
 ! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+
+IF (LELAM) CALL ABOR1(' WRITE_SPEC_GRIB: lelam case not implemented ')
 
 ioproc=1
 

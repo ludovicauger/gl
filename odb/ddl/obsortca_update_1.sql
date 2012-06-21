@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'obsortca_update_1.sql'
 //
-//   Last updated:  26-Mar-2002
+//   Last updated:  11-Apr-2003
 //
 
 READONLY;

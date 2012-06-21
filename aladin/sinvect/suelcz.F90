@@ -49,11 +49,12 @@ SUBROUTINE SUELCZ
 !                    C Fischer: 99-11-04 Phase with CY21T2_r5 (remove liolan)
 !             Jan Barkmeijer : 00-11-06  LFORCE for computing forcing SVs
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!    C. Fischer   : 03-04-07 lrain and adapt to control_vector type
 !     -----------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NPROMA
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LELAM    ,NSTART   ,NSTOP
 USE YOMCT0B  , ONLY : LECMWF
@@ -67,10 +68,12 @@ USE YOMLCZ   , ONLY : RLANBUF  ,NITERL   ,NWEIGL   ,&
             &LOCNORM  ,LSPTRLC0 ,LSPTRLC1 ,LSELU    ,&
             &LSELV    ,LSELT    ,LSELQ    ,LSELSP   ,LNEWNORMT0,&
             &LJACDAV  ,MEMBFGS  ,GREDBFGS ,LCHSYMEIG,&
-            &LFORCE   ,LFORCEWR
-USE YOMCVA   , ONLY : NVADIM
+            &LFORCE   ,LFORCEWR ,LRAIN    ,RLRAIN   ,NRAINSTART,&
+            &LSYMCHECK
+USE YOMCVA   , ONLY : VAZX
 USE YOMGRB   , ONLY : NSEC1
 USE YOMNMIA  , ONLY : LNMIRQ
+USE YOMDYN   , ONLY : TSTEP
 USE YEMGEO   , ONLY : ELON1    ,ELAT1    ,ELON2    ,ELAT2
 
 
@@ -104,6 +107,9 @@ LSCALC=.FALSE.
 LSPTRLC0=.FALSE.
 LSPTRLC1=.FALSE.
 LCHSYMEIG=.FALSE.
+LSYMCHECK=.FALSE.
+LRAIN=.FALSE.
+NRAINSTART=0
 NITERL=100
 NLANTYPE=1
 NLANCOUNT=0
@@ -227,7 +233,22 @@ IF ((.NOT.LBACKG).AND.(ABS(NCONF)/100 == 6).AND.(NLANTYPE > 1)) THEN
   LBACKG=.TRUE.
 ENDIF
 
+!     rain SVs
+
+      IF (LRAIN) THEN
+        LSELU=.FALSE.
+        LSELV=.FALSE.
+        LSELT=.FALSE.
+        LSELQ=.FALSE.
+        LSELSP=.FALSE.
+        NRAINSTART=INT(NRAINSTART*(3600._JPRB/TSTEP))
+        ALLOCATE(RLRAIN(NPROMA))
+        RLRAIN(:)= _ZERO_
+        WRITE(NULOUT,9990) 'RLRAIN  ',SIZE(RLRAIN ),SHAPE(RLRAIN )
+      ENDIF
+
 !       Check for Aladin boundaries (C+I domain only)
+
 IF (LELAM.AND.LOCNORM) THEN
   ZZALON1=ALON1
   ZZALON3=ALON3
@@ -302,6 +323,7 @@ WRITE(NULOUT,'(''                           5     rot-kin en'')')
 WRITE(NULOUT,'(''                 NLANNORM= '',I10)') NLANNORM
 WRITE(NULOUT,'('' Coeff for q-term in tot-en= '',E26.20)')COEQTERM
 WRITE(NULOUT,'('' Compute the unstable pertur = '',L1)') LANCZOS
+IF (LRAIN) WRITE(NULOUT,*) 'RAIN singular vectors from step',NRAINSTART
 WRITE(NULOUT,'('' NOT initial BUT tendency pertur = '',L1)') LFORCE
 WRITE(NULOUT,'('' Write basic/TL evolution    = '',L1)') LEVOLC
 WRITE(NULOUT,'('' Write the scal prod weight  = '',L1)') LSCALC
@@ -340,7 +362,7 @@ ENDIF
 !     ----------------
 
 IF(NCONF/100 == 6) THEN
-  ALLOCATE(RLANBUF(NVADIM,NITERL+2))
+  ALLOCATE(RLANBUF(VAZX%NSIZEG,NITERL+2))
   WRITE(NULOUT,9990) 'RLANBUF  ',SIZE(RLANBUF  ),SHAPE(RLANBUF  )
 ENDIF
 

@@ -43,6 +43,7 @@ SUBROUTINE SLINTAD(&
 !     98-05-27 M. Siroka   : correction in calling ELASCAW
 !     98-07-31 K. YESSAD   : removal of useless seq 2.02 and arg ZIL in LASCAW.
 !     99-06-23 A. Horanyi  : correcting the call of ELASCAW (removing ZIL) 
+!     03-05-15 C. Fischer  : add arg in call to elascaw (usual monkey business)
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -136,13 +137,13 @@ ZLEV(:,:) = _ZERO_
 !*          1.2.2  INTERPOLATION/BUFFER PARAMETERS
 
 IF (LRPLANE) THEN
-  CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,&
+  CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,1,1,NDGSAH,NDGENH,&
    &NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
    &IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,&
    &PLON,PLAT,ZLEV,&
    &ZDUM1,ZDUM1BIS,IDUM1,ZDUM2,1,_ONE_,&
    &ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,&
-   &ZDVER,ZDUM3,ZDUM4,ZDUM5)
+   &ZDVER,ZDUM3,ZDUM3,ZDUM4,ZDUM5,'ELASCAW')
 ELSE
   CALL LASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,&
    &IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,&

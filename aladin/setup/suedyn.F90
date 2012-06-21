@@ -56,15 +56,16 @@ SUBROUTINE SUEDYN
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LRUBC
+USE YOMCT0   , ONLY : LRUBC    ,NSTOP    ,LFPART2
 USE YOMCST   , ONLY : RD       ,RCVD     ,RKAPPA   ,RPI
-USE YOMDIM   , ONLY : NSMAX
+USE YOMDIM   , ONLY : NSMAX    ,NFLEVG
 USE YOMDYN   , ONLY : TSTEP    ,SITIME   ,RTEMRB   ,NRUBC
 USE YEMDYN   , ONLY : NEFRCL   ,TEFRCL   ,XKCOEF   ,HDRUBC,  TCDIS
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,RSTRET
 USE YEMGEO   , ONLY : ELX      ,ELY
 USE YEMLAP   , ONLY : NCPLN    ,NPNE
+USE YOMINI   , ONLY : NEINI
 
 
 IMPLICIT NONE
@@ -126,8 +127,10 @@ ENDIF
 !*       3.    SOLVE INVERSE HELMHOLTZ EQUATION
 !              --------------------------------
 
-SITIME=-1
-CALL SUEHEL(0)
+IF (NFLEVG > 1 .AND. ((NSTOP > 0 .OR. NEINI > 0) .AND. .NOT.LFPART2)) THEN
+  SITIME=-1
+  CALL SUEHEL(0)
+ENDIF
 
 !     ------------------------------------------------------------------
 

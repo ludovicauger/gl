@@ -34,6 +34,7 @@ SUBROUTINE EWMOVIEDM (CDCOMM,KLEV,PFPDAT,KPARAM,KTYP)
 !        Phasing  : 98-12-13 M. Zitouni: Removed LMESSP,NSTAGP,NLOENG because
 !                                        they were not used.
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!        O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -44,7 +45,7 @@ USE YOMDIM   , ONLY : NDGLG      ,NDLON    ,NSPEC2   ,&
 USE YOMPPC   , ONLY : MPLEV
 USE YOMDYN   , ONLY : TSTEP
 USE YOMCT3   , ONLY : NSTEP
-USE YOMGEM   , ONLY : NGPTOTG  ,NGPTOT   ,NGPTOT
+USE YOMGEM   , ONLY : NGPTOTG  ,NGPTOT
 USE YOMMP    , ONLY : MYPROC
 USE YOMOP    , ONLY : MAXFIELD ,NAGDIO
 

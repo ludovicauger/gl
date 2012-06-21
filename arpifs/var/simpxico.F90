@@ -55,12 +55,17 @@ SUBROUTINE SIMPXICO(KM,KSMAX,KFLEV,KFLSUR,PDENIM,&
 !       L. Isaksen 96-12-12 : Spectral data layout changed
 !       M. Cullen  99-05-20 : Modified from SIMPLICO to solve equation
 !         required for balance operator
+!       O.Spaniel    : 03-04-15 cleaning-ordering of declaration
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 IMPLICIT NONE
+
+!      INTEGER ARGUMENTS
+
+INTEGER_M KM,KSMAX,KFLEV,KFLSUR
 
 !     INPUT:
 REAL_B PDENIM(KM:KSMAX+1)
@@ -73,10 +78,6 @@ REAL_B PY(KFLSUR,2,KM:KSMAX)
 REAL_B PX(KFLSUR,2,KM:KSMAX)
 !     WORK ARRAY:
 REAL_B ZWORK(KFLSUR,KM:KSMAX)
-
-!      INTEGER ARGUMENTS
-
-INTEGER_M KM,KSMAX,KFLEV,KFLSUR
 
 !  LOCAL REALS
 REAL_B ZGAM,ZSUPR,ZGAMMA,ZMU,ZSUBR,&

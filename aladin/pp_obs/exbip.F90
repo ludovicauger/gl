@@ -1,12 +1,11 @@
-SUBROUTINE EXBIP(LDYN,KBF,KNFG,PREAL,KDIM,KNFL,KNFD,KFLDOFF)
+SUBROUTINE EXBIP(KBF,KNFG,PREAL,KDIM,KNFL,KNFD,KFLDOFF,KFIELDS)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFPPHYB  ,NFPDYNB
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPLUX   ,NFPGUX
-USE YOMFPEZO , ONLY : NFPEG    ,EZOBUF   ,NFPEBLKS ,NSTAEDFPB,&
-            &NSTAEPFPB,NLENEDFPBL,NLENEPFPBL
+USE YOMFPEZO , ONLY : NFPEG    ,NFPEBLKS
+USE YOMDFPB  , ONLY : HEFPBUF  ,NESTAHFP ,NELENHFP
 USE YOMCT0   , ONLY : NPROC
 
 #ifdef DOC
@@ -26,7 +25,6 @@ USE YOMCT0   , ONLY : NPROC
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
-!            LDYN   : .TRUE. if dynamic fields conf. ; else physical fields
 !            KBF    : Absolute adress of first field to be extracted
 !            KNFG   : Global number of fields to be extracted
 !            PREAL  : Data on C+I in input ; on C+I+E in output
@@ -34,6 +32,7 @@ USE YOMCT0   , ONLY : NPROC
 !            KNFL   : Local number of fields to be extracted
 !            KNFD   : number of fields in each processor
 !            KFLDOFF: offset before the first global field belonging to my proc.
+!            KFIELDS: Number of fields in buffer to extract
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -60,6 +59,7 @@ USE YOMCT0   , ONLY : NPROC
 !       R. El Khatib 99-01-28 Contigus distribution + simplifications
 !       R. Randriamampianina remove all *IO*
 !       R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 03-04-17 Fullpos improvments
 !     ------------------------------------------------------------------
 #endif
 
@@ -67,9 +67,8 @@ USE YOMCT0   , ONLY : NPROC
 IMPLICIT NONE
 
 
-INTEGER_M, INTENT(IN)    :: KBF, KNFG, KDIM, KNFL
+INTEGER_M, INTENT(IN)    :: KBF, KNFG, KDIM, KNFL, KFIELDS
 INTEGER_M, INTENT(IN)    :: KFLDOFF(NPROC), KNFD(NPROC)
-LOGICAL, INTENT(IN)    :: LDYN
 REAL_B,    INTENT(INOUT) :: PREAL(KDIM,KNFL)
 
 !     ZEZONE : extracted and field-distributed global extension zone
@@ -86,13 +85,8 @@ INTEGER_M :: ISTART, ISUM, ISUMCI, ISUME, JDOM, JFLD, JLAT, JLON
 !*    1. EXTRACT EXTENSION ZONE FROM BUFFER AND DISTRIBUTE TO "I/O" PROCS
 !        ----------------------------------------------------------------
 
-IF (LDYN) THEN
-  CALL EXTFPEZO(KNFG,KNFL,NFPDYNB,&
-   &EZOBUF,NLENEDFPBL,NSTAEDFPB,KBF,ZEZONE,KNFD,KFLDOFF)
-ELSE
-  CALL EXTFPEZO(KNFG,KNFL,NFPPHYB,&
-   &EZOBUF,NLENEPFPBL,NSTAEPFPB,KBF,ZEZONE,KNFD,KFLDOFF)
-ENDIF
+CALL EXTFPEZO(KNFG,KNFL,KFIELDS,HEFPBUF,NELENHFP,NESTAHFP,KBF,ZEZONE,KNFD, &
+ & KFLDOFF)
 
 !*    2. MOVE C+I+E DATA AT THE RIGHT PLACE IN THE OUTPUT ARRAY
 !        ------------------------------------------------------

@@ -4,7 +4,9 @@ MODULE YOMFPC
 
 #include "tsmbkind.h"
 
-USE PARFPOS
+USE PARFPOS, ONLY : JPOS2DF  ,JPOS3DF  ,JPOS3H   ,JPOS3P   ,JPOS3PV  , &
+        & JPOS3S   ,JPOS3TH  ,JPOSCFU  ,JPOSDIR  ,JPOSLEN  ,JPOSDOM  , &
+        &JPOSSGP  ,JPOSXFU
 
 
 IMPLICIT NONE
@@ -36,8 +38,8 @@ SAVE
 
 !     Variables used for ECMWF 
 
-!     MFP3DFS: Gribcodes of the 3D dynamics fields to be post-processed on model levels (LFITS=true)
-!     MFP3DFH: Gribcodes of the 3D dynamics fields to be post-processed on H levels (LFITH=true)
+!     MFP3DFS: Gribcodes of the 3D dynamics fields to be post-processed on model levels
+!     MFP3DFH: Gribcodes of the 3D dynamics fields to be post-processed on H levels
 !     MFP3DFT: Gribcodes of the 3D dynamics fields to be post-processed on THETA levels (LFITT=true)
 !     MFP3DFV: Gribcodes of the 3D dynamics fields to be post-processed on PV levels (LFITV=true)
 !     MFP3DFP: Gribcodes of the 3D dynamics fields to be post-processed on P levels (LFITP=true)
@@ -76,6 +78,7 @@ SAVE
 !     NFPXLEV: max. number of pp. levels
 !     MFP3DYN : max. number of 3D-dynamic fields neeeded for LFPART2
 !     MFP2DYN : max. number of 2D-dynamic fields neeeded for LFPART2
+!     NFPDPHY : maximum number of physical fields
 
 !     The next keys are telling to create the primitive variables
 !     it the don t exist in the model :
@@ -96,12 +99,9 @@ SAVE
 
 !     LFPSPEC: =.T. if pp. dyn. fields are written out as spectral coefficients
 !              =.F. if pp. dyn. fields are written out as grid point values.
-!     LFIT2D : =1 if 2D dyn. pp. fields should be fited ; =0 otherwise
 !     LFITP  : =1 if pp. fields on P levels should be fited ; =0 otherwise
-!     LFITH  : =1 if pp. fields on H levels should be fited ; =0 otherwise
 !     LFITT  : =1 if pp. fields on THETA levels should be fited ; =0 otherwise
 !     LFITV  : =1 if pp. fields on PV levels should be fited ; =0 otherwise
-!     LFITS  : =1 if pp. fields on eta levels should be fited ; =0 otherwise
 
 !     NFPCLI : usage level for climatology
 !              =0 no climatology
@@ -160,7 +160,7 @@ CHARACTER*12 CFP3DFH(JPOS3DF)
 CHARACTER*12 CFP3DFT(JPOS3DF)
 CHARACTER*12 CFP3DFV(JPOS3DF)
 CHARACTER*16 CFP2DF(JPOS2DF)
-CHARACTER*16 CFPPHY(JPOSPHY)
+CHARACTER*16 CFPPHY(JPOSSGP)
 CHARACTER*16 CFPCFU(JPOSCFU)
 CHARACTER*16 CFPXFU(JPOSXFU)
 CHARACTER*(12*JPOS3DF) C1FP3DF
@@ -170,7 +170,7 @@ CHARACTER*(12*JPOS3DF) C1FP3DFH
 CHARACTER*(12*JPOS3DF) C1FP3DFT
 CHARACTER*(12*JPOS3DF) C1FP3DFV
 CHARACTER*(16*JPOS2DF) C1FP2DF
-CHARACTER*(16*JPOSPHY) C1FPPHY
+CHARACTER*(16*JPOSSGP) C1FPPHY
 CHARACTER*(16*JPOSCFU) C1FPCFU
 CHARACTER*(16*JPOSXFU) C1FPXFU
 CHARACTER*(JPOSLEN*JPOSDOM) C1FPDOM
@@ -180,7 +180,7 @@ INTEGER_M :: MFP3DFH(JPOS3DF)
 INTEGER_M :: MFP3DFT(JPOS3DF)
 INTEGER_M :: MFP3DFV(JPOS3DF)
 INTEGER_M :: MFP2DF(JPOS2DF)
-INTEGER_M :: MFPPHY(JPOSPHY)
+INTEGER_M :: MFPPHY(JPOSSGP)
 
 REAL_B :: RFP3P(JPOS3P)
 REAL_B :: RFP3H(JPOS3H)
@@ -223,12 +223,9 @@ REAL_B :: RFPCSAB
 REAL_B :: RFPCD2
 REAL_B :: RFPVCAP
 LOGICAL LFPSPEC
-LOGICAL LFIT2D
 LOGICAL LFITP
-LOGICAL LFITH
 LOGICAL LFITT
 LOGICAL LFITV
-LOGICAL LFITS
 LOGICAL LFPQ
 LOGICAL LTRACEFP
 LOGICAL LFPCNT
@@ -246,5 +243,6 @@ LOGICAL LFPLOSP
 LOGICAL LFPRH100
 INTEGER_M :: NFPLAKE
 INTEGER_M :: NFPXLEV
+INTEGER_M :: NFPDPHY
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

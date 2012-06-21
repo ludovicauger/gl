@@ -61,17 +61,19 @@ SUBROUTINE ESPC(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !        Modified : 01-03-12 M. Szczech phasing->al15
 !        Modified : 01-03-16 M. Szczech thermodynamcal ozone
 !        Modified : 02-09-30 P. Smolikova - variable d4 in NH
+!        Modified : 03-04-15 O. Spaniel - phasing CY26
+!        Modified : 03-05-19 R. Ajjaji - correct OpenMP directives for IBM
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  ,NSPEC2V
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NSPEC2   ,NUMP     ,LGPQ    ,&
+USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NSPEC2   ,NUMP     ,LSPQ    ,&
             &LSPO3
 USE YOMCST   , ONLY : RPI      ,RG       ,RD       ,RCPD     ,RCVD
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
 USE YOMDYN   , ONLY : RCORDIT  ,TSTEP    ,TDT      ,BETADT   ,&
-            &SITR     ,VESL     ,FLCCRI   ,RFREIN   ,XIDT     ,&
+            &SITR     ,SITRA   ,VESL     ,FLCCRI   ,RFREIN   ,XIDT     ,&
             &LFREIN
 USE YOMDYNA  , ONLY : NVDVAR
 USE YOMVX    , ONLY : VMAX
@@ -202,8 +204,9 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I'.OR.&
 !cdir nodep
 #endif
       DO JSP=KSTA,KEND
-        ZSRHS(JLEV,JSP)=ZBTCMH*(ZSRHS(JLEV,JSP)-&
-         &ZWORK(JLEV,JSP))+ZSVED(JLEV,JSP)
+        ZSRHS(JLEV,JSP)=ZBTCMH*(SITR/SITRA)*&
+	 &(ZSRHS(JLEV,JSP)-ZWORK(JLEV,JSP))+&
+	 &ZSVED(JLEV,JSP)
       ENDDO
     ENDDO
   ENDIF
@@ -349,7 +352,7 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I') THEN
         PSPTG  (JLEV,JSP)=(PSPTG (JLEV,JSP)+RCORDIT(JLEV)*&
          &PSPSPG(JSP)*RFREIN*MAX(_ZERO_,ZCFL(JLEV)-FLCCRI))&
          &*ZFACFR
-        IF(.NOT.LGPQ) THEN
+        IF(LSPQ) THEN
           PSPQG(JLEV,JSP)=PSPQG(JLEV,JSP)*ZFACFR
         ENDIF
         IF(LSPO3) THEN
@@ -367,8 +370,9 @@ ENDIF
 IF (CDCONF == 'A') THEN
 
   ZDT=ABS(TDT)
+CALL GSTATS(1031,0)
 !$OMP PARALLEL&
-!$OMP&PRIVATE(JLEV,JSP,IN,IM,ISP,JVAR)
+!$OMP& PRIVATE(JLEV,JSP,IN,IM,ISP,JVAR)
 
 !$OMP DO
   DO JLEV=1,NFLEVG
@@ -387,7 +391,7 @@ IF (CDCONF == 'A') THEN
        &+RCORDIT(JLEV)*PSPSPG(JSP)*ZDT*RDITE(JLEV,ISP))&
        &/(_ONE_+ZDT*RDITE(JLEV,ISP))
 
-      IF(.NOT.LGPQ) THEN
+      IF(LSPQ) THEN
         PSPQG(JLEV,JSP)=PSPQG(JLEV,JSP)/(_ONE_+ZDT*RDIQE(JLEV,ISP))
       ENDIF
       IF(LSPO3) THEN
@@ -433,6 +437,7 @@ IF (CDCONF == 'A') THEN
 !$OMP END DO
 
 !$OMP END PARALLEL
+CALL GSTATS(1031,1)
 ENDIF
 
 

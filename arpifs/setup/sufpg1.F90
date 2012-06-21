@@ -84,6 +84,7 @@ USE YOMFPEZO , ONLY : NFPEG
 !        R. El Khatib : 00-01-31 Correct default computation for FPNLGINC/NFPMEN
 !        M. Janousek : 01-04-13 New domain and projection definition
 !        R. El Khatib : 01-08-07 Pruning options + LDESAME
+!    R. El Khatib : 03-04-17 Fullpos improvments
 #endif
 !-----------------------------------------------------------------------
 
@@ -205,7 +206,13 @@ IF (.NOT.LELAM) THEN
     ELSEIF (CFPDOM(1) == 'OPMA') THEN
       FPLON0= -7.00000000000002_JPRB
       FPLAT0= 31.56059436_JPRB
-    ELSEIF (CFPDOM(1) == 'LACE') THEN
+    ELSEIF (CFPDOM(1) == 'LACE12') THEN
+      FPLON0= 17.0_JPRB
+      FPLAT0= 46.24470064_JPRB
+   ELSEIF (CFPDOM(1) == 'LACE14') THEN
+      FPLON0= 17.0_JPRB
+      FPLAT0= 46.24470064_JPRB
+   ELSEIF (CFPDOM(1) == 'LACE20') THEN
       FPLON0= 17.0_JPRB
       FPLAT0= 46.24470064_JPRB
     ELSEIF (CFPDOM(1) == 'ROUM') THEN
@@ -629,8 +636,8 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(UNIT=NULOUT,FMT='('' COMMON YOMFPG'')')
   WRITE(UNIT=NULOUT,FMT='('' NFPTTYP = '',&
       &I6,'' NFPHTYP = '',I6)') NFPTTYP, NFPHTYP
-  WRITE(UNIT=NULOUT,FMT='('' FPMUCEN = '',E13.7,'' FPLOCEN = '',&
-      &E13.7,'' FPSTRET = '',E13.7,'' FPNLGINC = '',E13.7)') &
+  WRITE(UNIT=NULOUT,FMT='('' FPMUCEN = '',E15.7,'' FPLOCEN = '',&
+      &E15.7,'' FPSTRET = '',E15.7,'' FPNLGINC = '',E15.7)') &
       &FPMUCEN,FPLOCEN,FPSTRET,FPNLGINC
   IF (CFPFMT == 'GAUSS'.OR.(CFPFMT == 'MODEL'.AND..NOT.LELAM)) THEN
     WRITE(UNIT=NULOUT,FMT='('' (J,NFPRGRI,NFPMEN) '')')
@@ -639,9 +646,9 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   ENDIF
   WRITE(UNIT=NULOUT,FMT='('' LFPMAP = '',L2)') LFPMAP
   IF (.NOT.LFPMAP) THEN
-    WRITE(UNIT=NULOUT,FMT='('' FPLX = '',E13.7,'' FPLY = '',E13.7)') FPLX, FPLY
+    WRITE(UNIT=NULOUT,FMT='('' FPLX = '',E15.7,'' FPLY = '',E15.7)') FPLX, FPLY
   ENDIF
-  WRITE(UNIT=NULOUT,FMT='('' FPLON0 = '',E13.7,'' FPLAT0 = '',E13.7)')&
+  WRITE(UNIT=NULOUT,FMT='('' FPLON0 = '',E15.7,'' FPLAT0 = '',E15.7)')&
       &FPLON0,FPLAT0
 
   WRITE(UNIT=NULOUT,FMT='('' (J  NFPMAX  NFPSIZEG NFPSIZEL) '')')

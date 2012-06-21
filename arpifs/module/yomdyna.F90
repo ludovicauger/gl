@@ -30,12 +30,17 @@ SAVE
 !                space is "d_nvdvar").
 !         .F. => "vwv" prognostic variable in NH model is "d_nvdvar".
 
+! LNEWHDU: .T. => "ideal"  spectral Horizontal Diffusion Unified
+!          .F. => "approx" spectral Horizontal Diffusion Unified 
+!             (for the stretched global model, see Benard's note)
+
 ! ----------------------------------------------------------------------
 
 INTEGER_M :: NPDVAR
 INTEGER_M :: NVDVAR
 INTEGER_M :: ND4SYS
 LOGICAL :: LGWADV
+LOGICAL :: LNEWHDU
 
 ! ----------------------------------------------------------------------
 END MODULE YOMDYNA

@@ -1,4 +1,4 @@
-SUBROUTINE FPCORDYN(KFIELDS,KGPST,KGPEND,PROW,KFLDROW,KFPROMA)
+SUBROUTINE FPCORDYN(KFIELDS,KGPST,KGPEND,PROW,KFPROMA)
 
 
 #include "tsmbkind.h"
@@ -25,10 +25,9 @@ USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 !        --------------------
 
 !        INPUT:
-!         KFIELDS  : number of fields to treat
+!         KFIELDS  : number of fields in row
 !         KGPST    : first output point in row.
 !         KGPEND   : last output point in row.
-!         KFLDROW  : number of fields in row.
 !         KFPROMA  : length of the output row.
 !        INPUT/OUTPUT:
 !         PROW     : fields rows to correct.
@@ -62,6 +61,7 @@ USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 !    R. El Khatib : 00-08-18 derived types
 !    R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
 
@@ -70,14 +70,14 @@ IMPLICIT NONE
 
 
 INTEGER_M, INTENT(IN) :: KFIELDS, KGPST, KGPEND
-INTEGER_M, INTENT(IN) :: KFLDROW, KFPROMA
+INTEGER_M, INTENT(IN) :: KFPROMA
 
-REAL_B,    INTENT(INOUT) :: PROW(KFPROMA,KFLDROW)
+REAL_B,    INTENT(INOUT) :: PROW(KFPROMA,KFIELDS)
 
 REAL_B :: ZDUM(KFPROMA), ZMIN(KFPROMA), ZMAX(KFPROMA)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICOR, JFLD, JI, IJ, IPTR, INC
+INTEGER_M :: ICOR, JFLD, JI, IJ, IPTR, INC, JL, IFLD
 
 
 !     ------------------------------------------------------------------
@@ -104,8 +104,10 @@ DO JFLD=1,NFPOSDYN
 !   After interpolation of log(Ps) for better consistency with PHIs,
 !   Recover Ps or keep Log(Ps) :
     IF (.NOT.LFPLOSP) THEN
-      DO JI=IPTR,IPTR+INC-1
-        PROW(KGPST:KGPEND,JI)=EXP(PROW(KGPST:KGPEND,JI))
+      DO JL=IPTR,IPTR+INC-1
+        DO JI=KGPST,KGPEND
+          PROW(JI,JL)=EXP(PROW(JI,JL))
+        ENDDO
       ENDDO
     ENDIF
     ICOR=0
@@ -117,14 +119,15 @@ DO JFLD=1,NFPOSDYN
     ICOR=0
   ENDIF
   IF (ICOR /= 0) THEN
-    DO JI=IPTR,IPTR+INC-1
-      CALL FPHOR12(JI,KGPST,KGPEND,PROW,KFLDROW,KFPROMA,ICOR,ZDUM,&
-       &ZDUM,ZMIN,ZMAX,ZDUM,ZDUM)
+    DO JL=IPTR,IPTR+INC-1
+      IFLD=JL
+      CALL FPHOR12(IFLD,KGPST,KGPEND,PROW,KFIELDS,KFPROMA,ICOR,ZDUM,ZDUM, &
+       & ZMIN,ZMAX,ZDUM,ZDUM)
     ENDDO
   ENDIF
   IPTR=IPTR+INC
 ENDDO
-if (IPTR-1 /= KFIELDS) call abor1('fpcordyn internal error')
+IF (IPTR-1 /= KFIELDS) CALL ABOR1('FPCORDYN : INTERNAL ERROR')
 
 !     ------------------------------------------------------------------
 

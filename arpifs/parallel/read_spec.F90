@@ -17,7 +17,7 @@ SUBROUTINE READ_SPEC(cfile, spec)
 
 USE YOMLUN, ONLY : NULERR, NULOUT
 USE YOMMSC, ONLY : NINTLEN
-USE YOMCT0, ONLY: NPRTRW
+USE YOMCT0, ONLY: NPRTRW, LELAM
 USE YOMMP , ONLY: MYPROC, MYSETV, MYSETW
 USE MPL_MODULE
 USE GRIB_HEADER_DEF
@@ -39,6 +39,8 @@ INTEGER_M, ALLOCATABLE :: igrib(:)
 TYPE(grib_header) :: gribh
 
 ! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+
+IF (LELAM) CALL ABOR1(' READ_SPEC: lelam case not implemented ')
 
 ALLOCATE(ispec2l(NPRTRW))
 ispec2l(:)=0

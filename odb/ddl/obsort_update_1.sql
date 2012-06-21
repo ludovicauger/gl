@@ -12,7 +12,8 @@ SET $pe = 0;
 CREATE VIEW obsort_update_1 AS
   SELECT target, "*@update[1]"
     FROM index, hdr, update[1], body
-   WHERE ($all = 1 OR status.active@hdr = 1)
-     AND ($all = 1 OR status.active@body = 1)
+   WHERE ( ($all = 1)
+         OR ($all = 0 AND status.active@hdr = 1 AND status.active@body = 1)
+	 OR ($all = 2 AND zone@hdr = 1) )
      AND  paral($pe, target)
 ;

@@ -664,6 +664,7 @@ REAL_B :: ZVCASRS9F_USELESS
 
 INTERFACE
 #include "sc2rdg.h"
+#include "sc2wrg.h"
 END INTERFACE
 !     ------------------------------------------------------------------
 

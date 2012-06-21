@@ -3,25 +3,24 @@ SUBROUTINE SUFPTR2
 
 #include "tsmbkind.h"
 
+USE PARFPOS  , ONLY : JPOSPHY
 USE YOMLUN   , ONLY : NULOUT
-USE YOMAFN   , ONLY : CNACOT   ,CNDPAT   ,TFP_FIS  ,CNLSM    ,CNSDOG   ,&
-           &CNRDST   ,CNST     ,CNSD     ,CNSSW    ,CNHV     ,CNFSSW   ,&
-           &CNPADOU  ,CNPADOV  ,CNX2T    ,CNXX2T   ,CNXN2T   ,CNPSRHU  ,&
-           &CNX10U   ,CNX10V   ,CNXGUST  ,CNXUGST  ,CNXVGST  ,CNX10FF  ,&
-           &CNST     ,CNX2RH   ,TFP_SP   ,TFP_LNSP ,TFP_WWS  ,TFP_UCLS ,&
-           &TFP_VCLS ,TFP_TCLS ,TFP_QCLS ,TFP_RCLS ,TFP_FCLS ,TFP_TX   ,&
-           &TFP_TN   ,TFP_CAPE ,TFP_CIEN ,TFP_UGST ,TFP_VGST ,TFP_FGST ,&
-           &TFP_HT0B ,TFP_PT0B ,TFP_HTPW ,TFP_HUX  ,TFP_HUN  ,CNX2RH   ,&
-           &CNXX2HU  ,CNXN2HU  ,TFP_HT1B ,TFP_PT1B
-USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY   ,CFPXFU   ,NFPXFU   ,CFP2DF   ,&
-           &NFP2DF   ,NFP3H    ,NFP3S    ,LTRACEFP ,NFPCLI   ,RFP3H    ,&
-           &CFPFMT   ,NFPCAPE  ,NFPLAKE
+USE YOMCT0   , ONLY : LALLOPR  ,LARPEGEF
+USE YOMAFN   , ONLY : GFP_ACOT ,GFP_DPAT ,GFP_SFIS ,GFP_LSM  ,GFP_SDOG , &
+          & GFP_RDST ,GFP_ST   ,GFP_SD   ,GFP_SSW  ,GFP_HV   ,GFP_FSSW , &
+          & GFP_PADOU,GFP_PADOV,GFP_X2T  ,GFP_XX2T ,GFP_XN2T ,GFP_PSRHU, &
+          & GFP_X10U ,GFP_X10V ,GFP_XGUST,GFP_XUGST,GFP_XVGST,GFP_X10FF, &
+          & GFP_X2RH ,GFP_XX2HU,GFP_XN2HU,GFP_IDZ0 ,GFP_ITZ0 ,GFP_GFIS , &
+          & GFP_INCTX,GFP_INCTN,GFP_INCHX,GFP_INCHN,GFP_PHYDS,           &
+          & TFP_SP   ,TFP_LNSP ,TFP_WWS  ,TFP_UCLS ,TFP_PT1B, TFP_HT1B , &
+          & TFP_VCLS ,TFP_TCLS ,TFP_QCLS ,TFP_RCLS ,TFP_FCLS ,TFP_TX   , &
+          & TFP_TN   ,TFP_CAPE ,TFP_CIEN ,TFP_UGST ,TFP_VGST ,TFP_FGST , &
+          & TFP_HT0B ,TFP_PT0B ,TFP_HTPW ,TFP_HUX  ,TFP_HUN
+USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY   ,CFPXFU   ,NFPXFU   ,CFP2DF   , &
+          & NFP2DF   ,NFP3H    ,NFP3S    ,LTRACEFP ,NFPCLI   ,CFPFMT   , &
+          & NFPCAPE  ,NFPLAKE
 USE YOMFPG   , ONLY : LFPOSHOR ,LFPEZO
-USE PTRFPB2  , ONLY : NFPVT0   ,CFPVT0   ,MATS0    ,MATSI    ,MAHS0    ,&
-           &MASDO    ,MADOU    ,MADOV    ,MAACT    ,MAFIS    ,MASD0    ,&
-           &MASW0    ,MASF0    ,MAHV0    ,MASR0    ,MAT2M    ,MAU2M    ,&
-           &MAV2M    ,MAUGU    ,MAVGU    ,MATXI    ,MATNI    ,MAQ2M    ,&
-           &MATR0    ,MAHNI    ,MAHXI
+USE PTRFPB2  , ONLY : NFPVT0   ,MFPVT0   ,MAFPTR
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
 
@@ -76,6 +75,8 @@ USE YOEPHY   , ONLY : LEPHYS
 !     R. El Khatib : 01-04-23 MAQ2M -> relative moisture ; HUn,HUx
 !     R. El Khatib : 01-06-14 Interpolated Ts+alt.corr for iso-0 & NFPLAKE
 !        R. El Khatib : 02-09-04 Iso -10 Celsius
+!        O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
+!    R. El Khatib : 03-04-17 Fullpos improvments
 !     ------------------------------------------------------------------
 #endif
 
@@ -83,7 +84,9 @@ USE YOEPHY   , ONLY : LEPHYS
 IMPLICIT NONE
 
 
-INTEGER_M :: JFLD
+INTEGER_M :: JFLD, IPTR
+
+INTEGER_M :: IFPVT0(JPOSPHY) ! temporary list of auxilary fields codes
 
 LOGICAL :: LLDYPP ! Surface-dependent vertical post-processing is expected
 LOGICAL :: LLTS   ! Physical surface temperature requested
@@ -95,34 +98,13 @@ LOGICAL :: LLPBL  ! Recomputation of PBL fields
 LOGICAL :: LLCAPE ! Computation of cape
 LOGICAL :: LLDY2D ! any dynamical surface-dependant 2D-fields
 
+CHARACTER(LEN=35) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 !     ------------------------------------------------------------------
 
 !*       1.    PRELIMINAR CONTROLS
 !              -------------------
 
-MATS0 = 0
-MATSI = 0
-MAHS0 = 0
-MASDO = 0
-MADOU = 0
-MADOV = 0
-MAACT = 0
-MAFIS = 0
-MASD0 = 0
-MASW0 = 0
-MASF0 = 0
-MAHV0 = 0
-MASR0 = 0
-MATR0 = 0
-MAT2M = 0
-MAU2M = 0
-MAV2M = 0
-MAUGU = 0
-MAVGU = 0
-MATXI = 0
-MATNI = 0
-MAHXI = 0
-MAHNI = 0
+MAFPTR(:)=0
 
 !*       2.  COMPUTE MAIN LOGICAL KEYS
 !            -------------------------
@@ -187,15 +169,13 @@ ENDIF
 !*       2.  COMPUTE POINTERS, DESCRIPTORS & AND RESULTING DIMENSION
 !            -------------------------------------------------------
 
-NFPVT0=0
+IPTR=0
 
 !        2.1 Orography
 
 ! Interpolated orography needed for surface-dependent vertical post-processing
 IF (LLDYPP) THEN
-  NFPVT0=NFPVT0+1
-  MAFIS=NFPVT0
-  CFPVT0(NFPVT0)=TFP_FIS%CLNAME
+  CALL SET_NEXT(GFP_SFIS%ICOD)
 ENDIF
 
 !        2.2 Surface physical fields
@@ -205,26 +185,24 @@ IF (LMPHYS.OR.LEPHYS) THEN
 !        2.2.1 Climatology fields
 
 ! Interpolated land-sea mask needed for any correction on surface fields
+! except surface geopotential
   IF (NFPCLI == 0 .AND. (LFPOSHOR.OR.LFPEZO)) THEN
-    NFPVT0=NFPVT0+1
-    MAACT=NFPVT0
-    CFPVT0(NFPVT0)=CNLSM
+    DO JFLD=1,NFPPHY
+      IF (CFPPHY(JFLD) == GFP_SFIS%CLNAME) CYCLE
+      IF (CFPPHY(JFLD) == GFP_GFIS%CLNAME) CYCLE
+      CALL SET_NEXT(GFP_LSM%ICOD)
+      EXIT
+    ENDDO
   ENDIF
 
 ! if no climatology, anisotropy and direction of topography are computed
 ! from the vector "anisotropy"
   IF (NFPCLI <= 1 .AND. (LFPOSHOR.OR.LFPEZO)) THEN
     DO JFLD=1,NFPPHY
-      IF (CFPPHY(JFLD)==CNDPAT .OR. CFPPHY(JFLD)==CNACOT) THEN
-        NFPVT0=NFPVT0+1
-        MASDO=NFPVT0
-        CFPVT0(NFPVT0)=CNSDOG
-        NFPVT0=NFPVT0+1
-        MADOU=NFPVT0
-        CFPVT0(NFPVT0)=CNPADOU
-        NFPVT0=NFPVT0+1
-        MADOV=NFPVT0
-        CFPVT0(NFPVT0)=CNPADOV
+      IF (CFPPHY(JFLD)==GFP_DPAT%CLNAME .OR. CFPPHY(JFLD)==GFP_ACOT%CLNAME) THEN
+        CALL SET_NEXT(GFP_SDOG%ICOD)
+        CALL SET_NEXT(GFP_PADOU%ICOD)
+        CALL SET_NEXT(GFP_PADOV%ICOD)
         EXIT
       ENDIF
     ENDDO
@@ -235,39 +213,33 @@ IF (LMPHYS.OR.LEPHYS) THEN
 ! Interpolated surface temperature is needed for surface-dependent 
 ! vertical interpolations and lake option
   IF (LLDYPP.OR.(NFPLAKE == -1)) THEN
-    NFPVT0=NFPVT0+1
-    MATSI=NFPVT0
-    CFPVT0(NFPVT0)=CNRDST
+    CALL SET_NEXT(GFP_RDST%ICOD)
   ENDIF
 
 ! Cls temperature needed for XFU extreme temperatures and sometimes CAPE
   LLTCLS=(LLCAPE.AND.NFPCAPE==4)
   IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
     DO JFLD=1,NFPXFU
-      IF (CFPXFU(JFLD)==CNXX2T.OR.CFPXFU(JFLD)==CNXN2T) THEN
+      IF (CFPXFU(JFLD)==GFP_XX2T%CLNAME.OR.CFPXFU(JFLD)==GFP_XN2T%CLNAME) THEN
         LLTCLS=.TRUE.
       ENDIF
     ENDDO
   ENDIF
   IF (LLTCLS) THEN
-    NFPVT0=NFPVT0+1
-    MAT2M=NFPVT0
-    CFPVT0(NFPVT0)=CNX2T
+    CALL SET_NEXT(GFP_X2T%ICOD)
   ENDIF
 
 ! Cls relative moisture needed for XFU extreme moistures and CAPE sometimes
   LLRHCLS=(LLCAPE.AND.NFPCAPE==4)
   IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
     DO JFLD=1,NFPXFU
-      IF (CFPXFU(JFLD)==CNXX2HU.OR.CFPXFU(JFLD)==CNXN2HU) THEN
+      IF (CFPXFU(JFLD)==GFP_XX2HU%CLNAME.OR.CFPXFU(JFLD)==GFP_XN2HU%CLNAME) THEN
         LLRHCLS=.TRUE.
       ENDIF
     ENDDO
   ENDIF
   IF (LLRHCLS) THEN
-    NFPVT0=NFPVT0+1
-    MAQ2M=NFPVT0
-    CFPVT0(NFPVT0)=CNX2RH
+    CALL SET_NEXT(GFP_X2RH%ICOD)
   ENDIF
 
 ! Output surface temperature is needed for surface-dependent 
@@ -277,23 +249,21 @@ IF (LMPHYS.OR.LEPHYS) THEN
   IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
 !   Surface temperature needed for snow depth correction
     DO JFLD=1,NFPPHY
-      IF (CFPPHY(JFLD)==CNSD) THEN
+      IF (CFPPHY(JFLD)==GFP_SD%CLNAME) THEN
         LLTS=.TRUE.
         EXIT
       ENDIF
     ENDDO
 !   Surface temperature needed for cls temperature
     DO JFLD=1,NFPXFU
-      IF (CFPXFU(JFLD)==CNX2T) THEN
+      IF (CFPXFU(JFLD)==GFP_X2T%CLNAME) THEN
         LLTS=.TRUE.
         EXIT
       ENDIF
     ENDDO
   ENDIF
   IF (LLTS) THEN
-    NFPVT0=NFPVT0+1
-    MATS0=NFPVT0
-    CFPVT0(NFPVT0)=CNST
+    CALL SET_NEXT(GFP_ST%ICOD)
   ENDIF
 
 ! Interpolated orography may be needed for surface temperature :
@@ -302,47 +272,37 @@ IF (LMPHYS.OR.LEPHYS) THEN
     IF (LMPHYS .AND. (NFPCLI == 1 .OR. NFPLAKE == -1) .AND. &
      &(LFPOSHOR.OR.LFPEZO)) THEN
       DO JFLD=1,NFPPHY
-        IF (CFPPHY(JFLD)==CNST) THEN
+        IF (CFPPHY(JFLD)==GFP_ST%CLNAME) THEN
           LLORO=.TRUE.
           EXIT
         ENDIF
       ENDDO
-      DO JFLD=1,NFPVT0
-        IF (CFPVT0(JFLD)==CNST) THEN
+      DO JFLD=1,IPTR
+        IF (IFPVT0(JFLD)==GFP_ST%ICOD) THEN
           LLORO=.TRUE.
           EXIT
         ENDIF
       ENDDO
     ENDIF
     IF (LLORO) THEN
-      NFPVT0=NFPVT0+1
-      MAFIS=NFPVT0
-      CFPVT0(NFPVT0)=TFP_FIS%CLNAME
+      CALL SET_NEXT(GFP_SFIS%ICOD) 
     ENDIF
   ENDIF
 
 ! Cls wind intensity is computed from the components
   DO JFLD=1,NFPXFU
-    IF (CFPXFU(JFLD)==CNX10FF) THEN
-      NFPVT0=NFPVT0+1
-      MAU2M=NFPVT0 
-      CFPVT0(NFPVT0)=CNX10U
-      NFPVT0=NFPVT0+1
-      MAV2M=NFPVT0 
-      CFPVT0(NFPVT0)=CNX10V
+    IF (CFPXFU(JFLD)==GFP_X10FF%CLNAME) THEN
+      CALL SET_NEXT(GFP_X10U%ICOD)
+      CALL SET_NEXT(GFP_X10V%ICOD)
       EXIT
     ENDIF
   ENDDO
 
 ! Gusts intensity is computed from the components
   DO JFLD=1,NFPXFU
-    IF (CFPXFU(JFLD)==CNXGUST) THEN
-      NFPVT0=NFPVT0+1
-      MAUGU=NFPVT0 
-      CFPVT0(NFPVT0)=CNXUGST
-      NFPVT0=NFPVT0+1
-      MAVGU=NFPVT0 
-      CFPVT0(NFPVT0)=CNXVGST
+    IF (CFPXFU(JFLD)==GFP_XGUST%CLNAME) THEN
+      CALL SET_NEXT(GFP_XUGST%ICOD)
+      CALL SET_NEXT(GFP_XVGST%ICOD)
       EXIT
     ENDIF
   ENDDO
@@ -351,109 +311,103 @@ IF (LMPHYS.OR.LEPHYS) THEN
   LLRHSRF=LLRHCLS
   IF (NFPCLI > 0 .OR. LFPOSHOR .OR. LFPEZO) THEN
     DO JFLD=1,NFPXFU
-      IF (CFPXFU(JFLD)==CNX2RH) THEN
+      IF (CFPXFU(JFLD)==GFP_X2RH%CLNAME) THEN
         LLRHSRF=.TRUE.
         EXIT
       ENDIF
     ENDDO
   ENDIF
   IF (LLRHSRF) THEN
-    NFPVT0=NFPVT0+1
-    MAHS0=NFPVT0 
-    CFPVT0(NFPVT0)=CNPSRHU
+    CALL SET_NEXT(GFP_PSRHU%ICOD)
   ENDIF
 
 ! Advanced PBL post-processing for U,V,T,Q & HU :
   IF (LLPBL) THEN
 !   Model snow depth :
-    NFPVT0=NFPVT0+1
-    MASD0=NFPVT0
-    CFPVT0(NFPVT0)=CNSD
+    CALL SET_NEXT(GFP_SD%ICOD)
 !   Model surface water content :
-    NFPVT0=NFPVT0+1
-    MASW0=NFPVT0
-    CFPVT0(NFPVT0)=CNSSW
+    CALL SET_NEXT(GFP_SSW%ICOD)
 !   Interpolated dynamic surface roughness length :
-    NFPVT0=NFPVT0+1
-    MASR0=NFPVT0
-    CFPVT0(NFPVT0)='INTSURFZ0.FOIS.G'
+    CALL SET_NEXT(GFP_IDZ0%ICOD)
 !   Resistance to evapotranspiration : 
-    NFPVT0=NFPVT0+1
-    MAHV0=NFPVT0
-    CFPVT0(NFPVT0)=CNHV
+    CALL SET_NEXT(GFP_HV%ICOD)
 !   Interpolated thermal surface roughness length :
-    NFPVT0=NFPVT0+1
-    MATR0=NFPVT0
-    CFPVT0(NFPVT0)='INTSURFGZ0.THERM'
+    CALL SET_NEXT(GFP_ITZ0%ICOD)
 !   surface frost
-    NFPVT0=NFPVT0+1
-    MASF0=NFPVT0
-    CFPVT0(NFPVT0)=CNFSSW
+    CALL SET_NEXT(GFP_FSSW%ICOD)
   ENDIF
   DO JFLD=1,NFP2DF
     IF (CFP2DF(JFLD)==TFP_TX%CLNAME) THEN
 !     Increment to maxi temperature :
-      NFPVT0=NFPVT0+1
-      MATXI=NFPVT0
-      CFPVT0(NFPVT0)='SURFINCREMENT.TX'
+      CALL SET_NEXT(GFP_INCTX%ICOD)
       EXIT
     ENDIF
   ENDDO
   DO JFLD=1,NFP2DF
     IF (CFP2DF(JFLD)==TFP_TN%CLNAME) THEN
 !     Increment to mini temperature :
-      NFPVT0=NFPVT0+1
-      MATNI=NFPVT0
-      CFPVT0(NFPVT0)='SURFINCREMENT.TN'
+      CALL SET_NEXT(GFP_INCTN%ICOD)
       EXIT
     ENDIF
   ENDDO
   DO JFLD=1,NFP2DF
     IF (CFP2DF(JFLD)==TFP_HUX%CLNAME) THEN
-!     Increment to maxi temperature :
-      NFPVT0=NFPVT0+1
-      MAHXI=NFPVT0
-      CFPVT0(NFPVT0)='SURFINCREMENT.HX'
+!     Increment to maxi relative moisture :
+      CALL SET_NEXT(GFP_INCHX%ICOD)
       EXIT
     ENDIF
   ENDDO
   DO JFLD=1,NFP2DF
     IF (CFP2DF(JFLD)==TFP_HUN%CLNAME) THEN
 !     Increment to mini temperature :
-      NFPVT0=NFPVT0+1
-      MAHNI=NFPVT0
-      CFPVT0(NFPVT0)='SURFINCREMENT.HN'
+      CALL SET_NEXT(GFP_INCHN%ICOD) 
       EXIT
     ENDIF
   ENDDO
 
 ENDIF
 
-NFPVT0=NFPVT0
+NFPVT0=IPTR
+ALLOCATE(MFPVT0(NFPVT0))
+IF (LALLOPR) THEN
+  WRITE(NULOUT,CLFMT) 'MFPVT0   ',SIZE(MFPVT0),SHAPE(MFPVT0)
+ENDIF
+MFPVT0(1:NFPVT0)=IFPVT0(1:NFPVT0)
 
 
 !*       3.  PRINT OUT FINAL VALUES
 !            ----------------------
 
-IF(LTRACEFP) THEN
-  WRITE(UNIT=NULOUT,FMT='(A)') ' '
-  WRITE(NULOUT,'('' MODULE PTRFPB2 '')')
-  WRITE(NULOUT,'('' NFPVT0 = '',I2 &
-   &,'' MATS0 = '',I4,'' MAHS0 = '',I4,'' MATSI = '',I4,'' MASDO = '',I4 &
-   &,'' MADOU = '',I4,'' MADOV = '',I4,'' MAACT = '',I4,'' MAFIS = '',I4 &
-   &,'' MASD0 = '',I4,'' MASW0 = '',I4,'' MASF0 = '',I4,'' MAHV0 = '',I4 &
-   &,'' MASR0 = '',I4,'' MAT2M = '',I4,'' MAU2M = '',I4,'' MAV2M = '',I4 &
-   &,'' MAUGU = '',I4,'' MAVGU = '',I4,'' MATXI = '',I4,'' MATNI = '',I4 &
-   &,'' MATR0 = '',I4,'' MAHXI = '',I4,'' MAHNI = '',I4 &
-   &)') NFPVT0,&
-   &MATS0,MAHS0,MATSI,MASDO,MADOU,MADOV,MAACT,MAFIS,MASD0,MASW0,MASF0,MAHV0,&
-   &MASR0,MAT2M,MAU2M,MAV2M,MAUGU,MAVGU,MATXI,MATNI,MATR0,MAHXI,MAHNI
+IF (LTRACEFP) THEN
+  WRITE(NULOUT,'(/,'' MODULE PTRFPB2 '')')
+  WRITE(UNIT=NULOUT,FMT='('' NFPVT0 = '',I2)') NFPVT0
   IF (NFPVT0 > 0) THEN
-    WRITE(UNIT=NULOUT,FMT='('' (JF CFPVT0 )'')')
-    WRITE(UNIT=NULOUT,FMT='(6('' ('',I2,1X,A16,'')''))')&
-     &(JFLD, CFPVT0(JFLD), JFLD=1,NFPVT0)
+    IF (LARPEGEF) THEN
+      WRITE(NULOUT,FMT='(''(MAFPTR GFP_PHYDS%CLNAME)'')')
+      WRITE(UNIT=NULOUT,FMT='(6('' ('',I2,1X,A16,'')''))') &
+       & (MAFPTR(MFPVT0(JFLD)),GFP_PHYDS(MFPVT0(JFLD))%CLNAME, JFLD=1,NFPVT0)
+    ELSE
+      WRITE(NULOUT,FMT='(''(MAFPTR GFP_PHYDS%IGRIB)'')')
+      WRITE(UNIT=NULOUT,FMT='(6('' ('',I2,1X,I5,'')''))') &
+       & (MAFPTR(MFPVT0(JFLD)),GFP_PHYDS(MFPVT0(JFLD))%IGRIB, JFLD=1,NFPVT0) 
+    ENDIF
   ENDIF
 ENDIF
 
 RETURN
+
+!------------------------------------------------------------------------------
+
+CONTAINS
+
+  SUBROUTINE SET_NEXT(KCOD)
+
+    INTEGER_M, INTENT(IN)    :: KCOD
+
+    IPTR=IPTR+1
+    IFPVT0(IPTR)=KCOD
+    MAFPTR(KCOD)=IPTR
+
+  END SUBROUTINE SET_NEXT
+
 END SUBROUTINE SUFPTR2

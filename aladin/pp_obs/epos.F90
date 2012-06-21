@@ -1,16 +1,17 @@
-SUBROUTINE EPOS(KFPCT,CDCONF,PCBUF1,KLEN1,KSTABUF)
+SUBROUTINE EPOS(KBLOC,CDCONF,PBUF,KLEN,KSTABUF)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFPPHYB  ,NFPDYNB
+USE YOMFPDIM , ONLY : NFPBFOUT
 USE PTRFPB2  , ONLY : NFPVT0
-USE YOMFPSC2 , ONLY : NFPROMAL
+USE YOMFPSC2 , ONLY : NFPROMA  ,NFPSTART ,NFPEND
 USE YOMRFPDS , ONLY : NRFPOS
-USE YOMFPSC2B, ONLY : NFPINT
-USE YOMPFPB  , ONLY : GPFPBUF  ,NSTAPFPB
-USE YOMDFPB  , ONLY : GDFPBUF  ,NSTADFPB
+USE YOMDFPB  , ONLY : HFPBUF   ,NSTAHFPB
 USE YOMRFPB  , ONLY : RFPBUF   ,NSTARFPB
-USE YOMFPEZO,  ONLY : GFPAUXBUF,NSTAFPAUX
+USE YOMPFPB  , ONLY : GFPBUF   ,NSTAGFPB
+USE YOMFPC   , ONLY : NFPCLI
+USE PTRFP4   , ONLY : YRQGFP
+USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 
 #ifdef DOC
 
@@ -24,15 +25,15 @@ USE YOMFPEZO,  ONLY : GFPAUXBUF,NSTAFPAUX
 
 !**   INTERFACE.
 !     ----------
-!       *CALL* *EPOS(KFPCT,CDCONF,PCBUF1,KLEN1,KSTABUF)*
+!       *CALL* *EPOS(KBLOC,CDCONF,PBUF,KLEN,KSTABUF)*
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
-!        KFPCT  : working packet number
-!        CDCONF : 'I' for physical, else dynamical fields
-!        PCBUF1 : biperiodicisation buffer of phys or dyn fields
-!        KLEN1  : biperiodicisation buffer length
-!        KSTABUF: start adress of the current packet in biperiodicisation buffer
+!        KBLOC   : block index
+!        CDCONF  : Configuration of work
+!        PBUF    : Input buffer
+!        KLEN    : Input buffer length
+!        KSTABUF : Start adress in input buffer
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -45,7 +46,6 @@ USE YOMFPEZO,  ONLY : GFPAUXBUF,NSTAFPAUX
 !     EXTERNALS.
 !     ----------
 !     Calls FPFILLB
-!     Is called by FPEZO2M.
 
 !     REFERENCE.
 !     ----------
@@ -62,84 +62,100 @@ USE YOMFPEZO,  ONLY : GFPAUXBUF,NSTAFPAUX
 !        R. El Khatib : 99-02-18 interface
 !        R. Randriamampianina 00-11-02 remove two arguments KIO.. and LDIO..
 !        R. El Khatib : 01-08-07 Pruning options
+!    R. El Khatib : 03-04-17 Fullpos improvments
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
-INTEGER_M,   INTENT(IN)  :: KLEN1, KFPCT, KSTABUF
-CHARACTER, INTENT(IN)  :: CDCONF*1
-REAL_B,      INTENT(OUT) :: PCBUF1(KLEN1)
 
-!     ZAUX   : row of auxilary fields
-!     ZRFP   : row of climatological fields
-!     ZROW   : row of post-processed fields
-!     CLNAME : array of fields names (useless here)
-!     CLCONF : configuration of work for FPFILLB
 
-REAL_B :: ZAUX(NFPROMAL,NFPVT0)
-REAL_B :: ZRFP(NFPROMAL,NRFPOS)
-REAL_B, ALLOCATABLE :: ZROW(:,:)
-CHARACTER*1 CLCONF
-CHARACTER*16, ALLOCATABLE :: CLNAME(:)
+INTEGER_M,        INTENT(IN)  :: KLEN, KBLOC, KSTABUF
+CHARACTER(LEN=1), INTENT(IN)  :: CDCONF
+REAL_B,           INTENT(OUT) :: PBUF(KLEN)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IFLDROW, IST, ISTAFPB
 
+REAL_B :: ZAUX(NFPROMA,NFPVT0)   ! row of auxilary fields
+REAL_B :: ZCLI(NFPROMA,NRFPOS)   ! row of climatological fields
+REAL_B :: ZROW(NFPROMA,NFPBFOUT) ! row of post-processed fields
+REAL_B :: ZEGP(NFPROMA,NFPBFOUT) ! row of fields to biperiodicize
+
+INTEGER_M :: IEND, IST, JF, IPTR, IJ, JL
+
+INTEGER_M :: ICOD(NFPBFOUT)
 
 INTERFACE
 #include "sc2rdgfp.h"
+#include "sc2wrgfp.h"
 END INTERFACE
+
 !     ------------------------------------------------------------------
 
-!     0. PREPARATIONS
-!        ------------
+!     1. Preparations
 
-IST =NFPINT(KFPCT,1)
-IEND=NFPINT(KFPCT,2)
+IST =NFPSTART(KBLOC)
+IEND=NFPEND  (KBLOC)
 
-!     1. READ THE CLIMATOLOGY
-!        --------------------
 
-IF (NRFPOS > 0) THEN
-  CALL SC2RDGFP(NFPROMAL,NRFPOS,RFPBUF,NSTARFPB(KFPCT),IST,IEND,ZRFP)
-ENDIF
+!     2. Read input fields & fields codes
 
-!     2. READ THE AUXILARY FIELDS FROM POST-PROCESSING
-!        ---------------------------------------------
+SELECT CASE (CDCONF)
 
-IF (CDCONF == 'I'.AND.NFPVT0 > 0) THEN
-  CALL SC2RDGFP(NFPROMAL,NFPVT0,GFPAUXBUF,NSTAFPAUX(KFPCT),IST,IEND,ZAUX)
-ENDIF
+  CASE ('A') ! Dynamics
 
-!     3. READ THE FIELDS TO TREAT
-!        ------------------------
+    IPTR=0
+    DO JF=1,NFPOSDYN
+      IJ=NFPTRDYN(JF)
+      DO JL=1,QFPTYPE%ILEV(IJ)
+        IPTR=IPTR+1
+        ICOD(IPTR)=IJ
+      ENDDO
+    ENDDO
+    IF (IPTR /= NFPBFOUT) CALL ABOR1('EPOS : INTERNAL ERROR IN IPTR')
+    CALL SC2RDGFP(NFPROMA,NFPBFOUT,HFPBUF,NSTAHFPB(KBLOC),IST,IEND,ZROW)
 
-IF (CDCONF == 'I') THEN
-  IFLDROW=NFPPHYB
-  ALLOCATE(ZROW(NFPROMAL,NFPPHYB))
-  ISTAFPB=NSTAPFPB(KFPCT)
-  CALL SC2RDGFP(NFPROMAL,NFPPHYB,GPFPBUF,NSTAPFPB(KFPCT),IST,IEND,ZROW)
-  CLCONF='P'
-ELSE
-  IFLDROW=NFPDYNB
-  ALLOCATE(ZROW(NFPROMAL,NFPDYNB))
-  ISTAFPB=NSTADFPB(KFPCT)
-  CALL SC2RDGFP(NFPROMAL,NFPDYNB,GDFPBUF,NSTADFPB(KFPCT),IST,IEND,ZROW)
-  CLCONF='D'
-ENDIF
+  CASE ('G') ! Auxilary surface fields
+    
+    DO JF=1,NFPBFOUT
+      ICOD(JF)=YRQGFP%ICOD(JF)
+    ENDDO
+    CALL SC2RDGFP(NFPROMA,NFPBFOUT,GFPBUF,NSTAGFPB(KBLOC),IST,IEND,ZROW)
 
-!     4. FILL THE BIPERIODICISATION BUFFER
-!        ---------------------------------
+    IF (NFPCLI > 0) THEN
+      CALL SC2RDGFP(NFPROMA,NRFPOS,RFPBUF,NSTARFPB(KBLOC),IST,IEND,ZCLI)
+    ENDIF
 
-ALLOCATE(CLNAME(IFLDROW))
-CLNAME='????????????????'
-!     KSTABUF to be used soon for safety
-CALL FPFILLB(IST,IEND,NFPROMAL,KFPCT,ISTAFPB,ZROW,IFLDROW,ZRFP,&
- &NSTAFPAUX(KFPCT),ZAUX,PCBUF1,KLEN1,CLCONF,CLNAME)
+  CASE ('P') ! Main surface fields
 
-DEALLOCATE(ZROW)
-DEALLOCATE(CLNAME)
+    DO JF=1,NFPBFOUT
+      ICOD(JF)=YRQGFP%ICOD(JF)
+    ENDDO
+    CALL SC2RDGFP(NFPROMA,NFPBFOUT,HFPBUF,NSTAHFPB(KBLOC),IST,IEND,ZROW)
+
+    IF (NFPCLI > 0) THEN
+      CALL SC2RDGFP(NFPROMA,NRFPOS,RFPBUF,NSTARFPB(KBLOC),IST,IEND,ZCLI)
+    ENDIF
+
+    IF (NFPVT0 > 0) THEN
+      CALL SC2RDGFP(NFPROMA,NFPVT0,GFPBUF,NSTAGFPB(KBLOC),IST,IEND,ZAUX)
+    ENDIF
+
+  CASE DEFAULT
+
+    CALL ABOR1('EPOS : UNKNOWN CONFIGURATION')
+
+END SELECT
+
+
+!     3. Compute fields to biperiodicize
+
+CALL FPFILLB(IST,IEND,ZROW,ICOD,ZCLI,ZAUX,CDCONF,ZEGP)
+
+
+!     4. Fill buffer with fields to biperiodicize
+
+CALL SC2WRGFP(NFPROMA,NFPBFOUT,PBUF,KSTABUF,IST,IEND,ZEGP)
+
 
 RETURN
 END SUBROUTINE EPOS

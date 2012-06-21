@@ -87,6 +87,8 @@ USE YEMLAP   , ONLY : NCPL4M   ,NESM0G
 !        M. Szczech: 01-03-16 thermodynamical ozone
 !        R. El Khatib : 01-12-06 Cleaning sm variables
 !        P. Smolikova 02-09-30 : variable d4 in NH
+!        R. El Khatib : 03-04-17 Harmonization espos/spos
+!        A. Bogatchev : 03-05-01 B-level - no modification
 !     ------------------------------------------------------------------
 #endif
 
@@ -168,10 +170,7 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.&
 
 !           * FILTERING OF FULL-POS SPECTRAL FIELDS.
 
-    DO JMLOC=1,NUMP
-      IM=MYMS(JMLOC)
-      CALL ESPOS(IM)
-    ENDDO
+    CALL ESPOS
 
   ELSE
 
@@ -180,7 +179,6 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.&
 
     I3DF=4+(2*INH)+IVDAUX
     IBUFLEN=MAX((I3DF*NFLSUR+1)*NSPEC2,(I3DF*NFLEVG+1)*NSPEC2V)
-
     CALL GSTATS(54,0)
     CALL ETRMTOS(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,SPSPD,SPSVD,SPVDAUX,&
      &ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSPG,ZSPSPDG,ZSPSVDG,&

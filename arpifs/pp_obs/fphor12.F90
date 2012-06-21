@@ -11,18 +11,18 @@ SUBROUTINE FPHOR12(KFLD,KST,KEND,PROW,KFLDROW,KFPROMA,KORR,PSEA,&
 !     --------
 !        Correct each point of a row, according to a rule defined by
 !        KORR :
-!        - option 1 is usually for deep soil temperature :
-!                   over sea, the output field is reset to an other given
-!                   field (surface temperature usualy)
+!        - option 1 is usually for ECMWF skin reservoir contents,snow depth :
+!                   The output field is filtered in order to remain above
+!                   a minimum value over land and set to a fixed value over sea
 !        - option 2 is usually for snow cover :
 !                   The output field is filtered in order to remain above
 !                   zero.Then it is reset to zero over sea, and over land
 !                   if the surface temperature at this point is below a
 !                   threshold.
-!        - option 3 is usually for wetness :
+!        - option 3 is usually for wetness or constant fields :
 !                   The output field is filtered in order to remain between
-!                   a minimum and a maximum value ; then it is reset to
-!                   the maximum value over sea
+!                   a minimum and a maximum value ; then it is reset to a
+!                   given value over sea
 !        - option 4 is usually for positive fields :
 !                   The output field is filtered in order to remain above
 !                   a minimum value
@@ -31,21 +31,6 @@ SUBROUTINE FPHOR12(KFLD,KST,KEND,PROW,KFLDROW,KFPROMA,KORR,PSEA,&
 !        - option 6 is usually for normed fields :
 !                   The output field is filtered in order to remain between
 !                   a minimum value and a maximum value.
-!        - option 7 is usually for ECMWF skin reservoir contents,snow depth :
-!                   The output field is filtered in order to remain above
-!                   a minimum value over land and set to a fixed value over sea
-!        - option 8 is usually for constant fields or ECMWF soil wetness :
-!                   The output field is filtered in order to remain between
-!                   a minimum value and a maximum value over land, and set to
-!                   a fixed value over sea.
-!        - option 9 is usually for normed and reduced fields :
-!                   The output field is filtered in order to remain between
-!                   a minimum value and a maximum value, then a scaling factor
-!                   is applied.
-!        - option 10 is as option 9 but considering the land-sea mask :
-!                   The output field is filtered in order to remain between
-!                   a minimum value and a maximum value, it is reset to a fixed
-!                   value over sea, then a scaling factor is applied.
 
 
 !**   INTERFACE.
@@ -105,6 +90,7 @@ SUBROUTINE FPHOR12(KFLD,KST,KEND,PROW,KFLDROW,KFPROMA,KORR,PSEA,&
 !        R. El Khatib 98-09-02 substantial rewrite
 !        P. Le Moigne 99-02-19 option KCOR=9 for Wpi
 !        D. Giard     99-02-26 option KCOR=10
+!        R. El Khatib 03-04-23 merge KCOR=10, 8 and 3 => new KCOR=3 + remove KORR=9
 !     ------------------------------------------------------------------
 #endif
 
@@ -130,59 +116,38 @@ INTEGER_M :: JFP
 !*       1. SPECIFIC CORRECTIONS
 !           --------------------
 
-IF (KORR == 1) THEN
-  DO JFP=KST,KEND
-    PROW(JFP,KFLD) = PSCAL(JFP)*&
-     &(PLSM(JFP)*PROW(JFP,KFLD) + (_ONE_-PLSM(JFP))*PSEA(JFP))
-  ENDDO
-ELSEIF (KORR == 2) THEN
-  DO JFP=KST,KEND
-    PROW(JFP,KFLD) = PSCAL(JFP)*&
-     &MAX(_ZERO_,PROW(JFP,KFLD))*&
-     &PLSM(JFP)*MAX(_ZERO_,SIGN(_ONE_,PTT(JFP)-PSEA(JFP)))
-  ENDDO
-ELSEIF (KORR == 3) THEN
-  DO JFP=KST,KEND
-    PROW(JFP,KFLD)=MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
-    PROW(JFP,KFLD) = PSCAL(JFP)*&
-     &(PLSM(JFP)*PROW(JFP,KFLD) + (_ONE_-PLSM(JFP))*PMAX(JFP))
-  ENDDO
-ELSEIF (KORR == 4) THEN
-  DO JFP=KST,KEND
-    PROW(JFP,KFLD) = MAX(PMIN(JFP),PROW(JFP,KFLD))
-  ENDDO
-ELSEIF (KORR == 5) THEN
-  DO JFP=KST,KEND
-    PROW(JFP,KFLD) = MAX(_ZERO_,SIGN(_ONE_,PROW(JFP,KFLD)-PTT(JFP)))
-  ENDDO
-ELSEIF (KORR == 6) THEN
-  DO JFP=KST,KEND
-    PROW(JFP,KFLD)=MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
-  ENDDO
-ELSEIF (KORR == 7) THEN
-  DO JFP=KST,KEND
-    PROW(JFP,KFLD) = PLSM(JFP)*MAX(PMIN(JFP),PROW(JFP,KFLD))&
-     &+ (_ONE_-PLSM(JFP))*PSEA(JFP)
-  ENDDO
-ELSEIF (KORR == 8) THEN
-  DO JFP=KST,KEND
-    PROW(JFP,KFLD)=PLSM(JFP)*&
-     &MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))&
-     &+ (_ONE_-PLSM(JFP))*PSEA(JFP)
-  ENDDO
-ELSEIF (KORR == 9) THEN
-  DO JFP=KST,KEND
-    PROW(JFP,KFLD)=PSCAL(JFP)*MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
-  ENDDO
-ELSEIF (KORR == 10) THEN
-  DO JFP=KST,KEND
-    PROW(JFP,KFLD)=MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
-    PROW(JFP,KFLD)=PSCAL(JFP)*&
-     &(PLSM(JFP)*PROW(JFP,KFLD) + (_ONE_-PLSM(JFP))*PSEA(JFP))
-  ENDDO
-ELSE
-  CALL ABOR1(' FPHOR12 : INTERNAL ERROR ON KORR')
-ENDIF
+SELECT CASE (KORR)
+  CASE (1)
+    DO JFP=KST,KEND
+      PROW(JFP,KFLD) = PLSM(JFP)*MAX(PMIN(JFP),PROW(JFP,KFLD)) &
+       &                        + (_ONE_-PLSM(JFP))*PSEA(JFP)
+    ENDDO
+  CASE (2)
+    DO JFP=KST,KEND
+      PROW(JFP,KFLD) = PSCAL(JFP)*MAX(_ZERO_,PROW(JFP,KFLD))*PLSM(JFP) &
+                      & *MAX(_ZERO_,SIGN(_ONE_,PTT(JFP)-PSEA(JFP)))
+    ENDDO
+  CASE (3)
+    DO JFP=KST,KEND
+      PROW(JFP,KFLD) = MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
+      PROW(JFP,KFLD) = PSCAL(JFP)*(PLSM(JFP)*PROW(JFP,KFLD) &
+       &                           + (_ONE_-PLSM(JFP))*PSEA(JFP))
+    ENDDO
+  CASE (4)
+    DO JFP=KST,KEND
+      PROW(JFP,KFLD) = MAX(PMIN(JFP),PROW(JFP,KFLD))
+    ENDDO
+  CASE (5)
+    DO JFP=KST,KEND
+      PROW(JFP,KFLD) = MAX(_ZERO_,SIGN(_ONE_,PROW(JFP,KFLD)-PTT(JFP)))
+    ENDDO
+  CASE (6)
+    DO JFP=KST,KEND
+      PROW(JFP,KFLD)=MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
+    ENDDO
+  CASE DEFAULT
+    CALL ABOR1(' FPHOR12 : INTERNAL ERROR ON KORR')
+END SELECT
 
 !     ------------------------------------------------------------------
 

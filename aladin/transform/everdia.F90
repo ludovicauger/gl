@@ -57,7 +57,7 @@ INTEGER_M :: KPROF
 INTEGER_M :: KPROMA
 INTEGER_M :: KSTART
 
-
+CHARACTER(LEN=6) :: CLLOCK
 
 
 !     ------------------------------------------------------------------
@@ -92,15 +92,17 @@ REAL_B :: ZCVCP, ZDELF0, ZDUM
 
 
 !     ------------------------------------------------------------------
-CALL GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,ZWWW)
+CLLOCK='GPHLWI'
+CALL GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,ZWWW,CLLOCK)
 
 ! Use of GPHLUV with limited to 8 first args:
 IF (LVSLWBC) CALL ABOR1('EVERDIA - LVSLWBC=.TRUE. NOT SUPPORTED')
 ZDUM=_ZERO_
+CLLOCK='GPHLUV'
 CALL GPHLUV(KPROMA,KSTART,KPROF,PUT0,PVT0,&
            &ZLHU,ZLHV,ZWWW,&
            &ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
-           &ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
+           &ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,CLLOCK)
 
 !*       1.    X - Term
 !              -----------------------------

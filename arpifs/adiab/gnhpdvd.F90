@@ -161,6 +161,7 @@ SUBROUTINE GNHPDVD( &
 !        Modified 02-09-30 P. Smolikova : variable d4 in NH
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
+!        Modified 03-2003 by J. Vivoda : bugfix for option LGWADV=T.
 !     ------------------------------------------------------------------
 #endif
 
@@ -327,7 +328,7 @@ IF ( LDGWADV ) THEN
 
 ! * Calculate RHS term for gw equation for internal half-layers.
 
-  DO JLEV=2, KFLEV - 1
+  DO JLEV=1, KFLEV - 1
     DO JROF=KSTART,KPROF
       PTNDGW(JROF,JLEV) = ZRG2 *  &
        &                  ( ZPTILD(JROF,JLEV+1) - ZPTILD(JROF,JLEV) ) / &
@@ -378,7 +379,10 @@ IF ( LDGWADV ) THEN
      &+ POROGMM(JROF)*PVT0(JROF,KFLEV)**2 &
      &+ _TWO_*POROGLM(JROF)*PUT0(JROF,KFLEV)*PVT0(JROF,KFLEV)
 
-    PTNDGW(JROF,0) = _ZERO_
+    ! * This upper boundary condition assumes that:
+    !   - top hydrostatic pressure is zero (prehyd_top=0)
+    !   - top anhydrostatic anomaly of pressure is zero ([pre - prehyd]_top=0)
+    PTNDGW(JROF,0) = ZRG2*ZPTILD(JROF,1)/PRES0F(JROF,1)
 
     PTNDGW(JROF,KFLEV) = ZRG2 * ( ZACUGF +ZACVGF +ZJACOB )
 

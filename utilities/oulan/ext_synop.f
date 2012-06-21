@@ -79,6 +79,7 @@
       INCQ(2) = 3
       INCQ(3) = 1
 
+      IZERO   = 0
       ICQUN   = 1
 
       ICUTOFF = 1
@@ -124,22 +125,9 @@
         DL_MIN_LON      = 110.
         DL_MAX_LON      = 180.
 
-        DO J2=1,KNBMESS
-          CL_DONNEES(1,J2) = '                              '//
-     &      '                                                     '
-          CL_DONNEES(2,J2) = '                              '//
-     &      '                                                     '
-          CL_DONNEES(3,J2) = '                              '//
-     &      '                                                     '
-          CL_DONNEES(4,J2) = '                              '//
-     &      '                                                     '
-          CL_DONNEES(5,J2) = '                              '//
-     &      '                                                     '
-          DO J1=1,150
-            Z_DONNEES(J1,J2) = RABSI
-            I_CQ_BDM(J1,J2)  = NABSI
-          ENDDO
-        ENDDO
+        CL_DONNEES      = ' '
+        Z_DONNEES       = RABSI
+        I_CQ_BDM        = NABSI
 
         CALL RDLLTDOMCLAUSE( CL_TYPE_MESS , CL_VERS_MESS ,
      &    CL_MIN_DATE , CL_MAX_DATE , CL_AUTORISATION ,
@@ -163,24 +151,11 @@
         DL_MIN_LON  = PLONO
         DL_MAX_LON  = PLONE
 
-        DO J2=1,KNBMESS
-          CL_DONNEES(1,J2) = '                              '//
-     &      '                                                     '
-          CL_DONNEES(2,J2) = '                              '//
-     &     '                                                     '
-          CL_DONNEES(3,J2) = '                              '//
-     &      '                                                     '
-          CL_DONNEES(4,J2) = '                              '//
-     &      '                                                     '
-          CL_DONNEES(5,J2) = '                              '//
-     &      '                                                     '
-          DO J1=1,150
-            Z_DONNEES(J1,J2) = RABSI
-            I_CQ_BDM(J1,J2)  = NABSI
-          ENDDO
-        ENDDO
+        CL_DONNEES  = ' '
+        Z_DONNEES   = RABSI
+        I_CQ_BDM    = NABSI
 
-       CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS ,
+        CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS ,
      &    CL_MIN_DATE , CL_MAX_DATE , CL_AUTORISATION ,
      &    CL_LAST_ARRIVED , I_PAS_DE_TPS , CL_LISTE_PARAM ,
      &    I_NB_PARAM , Z_DONNEES , CL_DONNEES , I_CQ_BDM ,
@@ -250,10 +225,8 @@
      &    CYCLE OBS_BCLE
         IOCH    = 0
         ITYPSTA = 3
-        IZERO   = 0
         IF (Z_DONNEES(12,JO).NE.RABSI) ITYPSTA = NINT(Z_DONNEES(12,JO))
-        CALL OULAN_CAROBS(IOTP,CDTYPM,ITYPSTA,IZERO,IZERO,IZERO,
-     &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ITYPSTA,IZERO,IZERO,ZLAT,IOCH)
         IITY = MOD( IOCH , 1000 )
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON

@@ -7,6 +7,7 @@ SUBROUTINE CASPIA( KANTY  , LDVERT , LDFLAJ , PDELTA , PDELPI ,&
 !            autour d'un point.
 !
 !   auteur : M.-C. Pierrard 05/90
+!   Mod. O.Spaniel  : 03-04-15 cleaning-a same named entity from modules
 !--------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -18,7 +19,6 @@ USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMLUN   , ONLY : NULOUT
 USE QAVARA   , ONLY : NVXINV
-USE QAKEKI   , ONLY : NCQFCO   ,NCQFIN
 USE QAKEKI   , ONLY : NCQFCO   ,NCQFIN
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 

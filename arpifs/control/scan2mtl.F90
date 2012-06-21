@@ -77,6 +77,7 @@ SUBROUTINE SCAN2MTL(CDCONF)
 !        Modified 01-06-20 D.Salmond   : Introduce GP_MODEL_TL
 !        Modified 02-10-01 G.Mozdzynski: support for radiation on-demand comms
 !        Modified 02-09-30 P. Smolikova : Interface to SC2CGAP for d4 in NH
+!        C. Fischer 03-06-03 : use igpcomp/ngptot_cap in call to cobs for LAM/Jo
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -144,7 +145,7 @@ REAL_B :: ZPARITY(NFLDOBB1)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBL, ICEND, ICSTA, IGPTRAJFLDS, INUL, IOFF, IPTX, &
            & JKGLO, JROF, JLEV, ILEV, JL, JFLD, IGPCOMP,IMAXFLDS, &
-           & IDUM
+           & IDUM, ICENDE
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLDERR
@@ -295,10 +296,11 @@ IF (CDCONF(6:6) == 'V') THEN
     IF (.NOT. ALLOCATED(ZOBBUF5))   ALLOCATE (ZOBBUF5(NASLB1,NFLDOBB1))
 
 CALL GSTATS(1041,0)
-!$OMP PARALLEL PRIVATE(JKGLO,ICEND,IBL,IOFF)
+!$OMP PARALLEL PRIVATE(JKGLO,ICEND,ICENDE,IBL,IOFF)
 !$OMP DO SCHEDULE(DYNAMIC,1)
-    DO JKGLO=1,NGPTOT,NPROMA
-      ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    DO JKGLO=1,IGPCOMP,NPROMA
+      ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
+      ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
       IBL=(JKGLO-1)/NPROMA+1
       IOFF=JKGLO
       IF(CDCONF(4:4) == '0')   THEN
@@ -312,7 +314,7 @@ CALL GSTATS(1041,0)
 !                 Grab & fill trajectory buffers first
 !                 Only needs to be done once when GOM5 arrys kept
         IF (NSIM4D == 0) THEN
-          CALL COBS(1,ICEND,JKGLO&
+          CALL COBS(1,ICEND,JKGLO,ICENDE&
            &,ZOBBUF5,GNORDL(IOFF),GNORDM(IOFF)&
            &,ESIG(1,IOFF)&
            &,GM(IOFF),OROG(IOFF),RCORI(IOFF)&
@@ -324,7 +326,7 @@ CALL GSTATS(1041,0)
         ENDIF
 
 !                 fill perturbation buffers later
-        CALL COBSTL(1,ICEND,JKGLO &
+        CALL COBSTL(1,ICEND,JKGLO,ICENDE &
          &,ZOBBUF1,GNORDL(IOFF),GNORDM(IOFF)&
          &,GM(IOFF),OROG(IOFF),RCORI(IOFF)&
          &,GPP(1,MUT0,IBL),GPP(1,MVT0,IBL)&
@@ -335,7 +337,7 @@ CALL GSTATS(1041,0)
 
       ELSE
 !                 Do COBS on X5+X0 arrays = X+dX
-        CALL COBS(1,ICEND,JKGLO&
+        CALL COBS(1,ICEND,JKGLO,ICENDE&
          &,ZOBBUF1,GNORDL(IOFF),GNORDM(IOFF)&
          &,ESIG(1,IOFF)&
          &,GM(IOFF),OROG(IOFF),RCORI(IOFF)&

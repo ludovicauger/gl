@@ -391,6 +391,7 @@ USE YOMAUX   , ONLY : NFLDSLB2AUX, MSLB2VDAUX1
 !      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !       semi-lag advection of vertical divergence in the NH model.
 !      03-01-31 : P. Smolikova - variable d4 in 2tl PC NH
+!      03-05-01 : P. Termonia - change argument in call gptenc KEND -> KENDC
 
 !     ------------------------------------------------------------------
 #endif
@@ -716,7 +717,7 @@ IF(.NOT.LDLNHSITER) THEN
       CALL ABOR1('CPG_GP: ABOR1 CALLED: LTENC.AND..NOT.LTWOTL')
   ENDIF
   IF (NSTEP > 0.AND.LTENC) THEN
-       CALL GPTENC(KEND,KSTGLO,PSPT0,PSPT0L,PSPT0M,&
+       CALL GPTENC(KENDC,KSTGLO,PSPT0,PSPT0L,PSPT0M,&
                  &PSPT9,PSPT9L,PSPT9M)
   ENDIF                 
 

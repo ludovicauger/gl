@@ -82,7 +82,7 @@ REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
-ZDUML=_ZERO_
+ZDUML(:,:)=_ZERO_
 CALL TRMTOS(ZDUML,SPDIV, SPT,  SPQ,   ZDUML,SPSP,&
             &ZSZPG,ZSDIVG,ZSPTG,ZSHUMG,ZDUMG,ZSPSPG,&
             &1,.FALSE.)
@@ -90,7 +90,8 @@ CALL TRMTOS(ZDUML,SPDIV, SPT,  SPQ,   ZDUML,SPSP,&
 !  2.    Convert from P and unbalanced fields to full fields
 !        ---------------------------------------------------
 
-
+CALL GSTATS(1092,0)
+!$OMP PARALLEL DO PRIVATE(JSP,IN,IM,IKSTAR,ZDIV,ZTPS,ZIN,ZHUM,ZIH)
 DO JSP=1,NSPEC2V
   IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
   IM=MVALUE(JSP+NPTRSV(MYSETN)-1)
@@ -128,6 +129,8 @@ DO JSP=1,NSPEC2V
   ZSPSPG(JSP)          = ZSPSPG(JSP) + ZIH(3*NFLEVG+1)
 
 ENDDO
+!$OMP END PARALLEL DO
+CALL GSTATS(1092,1)
 
 !  3.  Transpose data from vertical columns back to level structure
 !      ------------------------------------------------------------

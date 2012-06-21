@@ -80,6 +80,7 @@ SUBROUTINE ESRLXT1 (KPROMA,KSTART,KPROF,KFLEV,KGALEF &
 !        C. Fischer 00-07-06  change cdonf4/='N' into /='S' (pred/corr)
 !        Modified : 01-03-15 M. Szczech  thermodynamical ozone
 !        13-10-2002, J. Masek: PC bugfix.
+!        A. Bogatchev : 03-05-01 B-level - add npsp in tests
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -89,6 +90,8 @@ USE YOMDYN   , ONLY : TDT      ,NCURRENT_ITER
 USE YOMDIM   , ONLY : NFPASS   ,LSPL     ,LSPI     ,LSPO3
 USE YEMBICU  , ONLY : NFALFA
 
+USE YOMMP    , ONLY : NPSP
+USE YOMLUN   , ONLY : NULOUT
 
 IMPLICIT NONE
 
@@ -206,9 +209,11 @@ IF(NCONF/100 /= 7.AND.(NCURRENT_ITER.EQ.0.OR.LPC_FULL)) THEN
     ENDDO
   ENDDO
 
-  DO JPRO=KSTART,KPROF
-    PSPT3(JPRO)=PSPT3(JPRO)+ZSPSIC(JPRO)
-  ENDDO
+  IF(NPSP==1) THEN
+    DO JPRO=KSTART,KPROF
+      PSPT3(JPRO)=PSPT3(JPRO)+ZSPSIC(JPRO)
+    ENDDO
+  ENDIF
 !*
 ENDIF
 
@@ -242,10 +247,12 @@ ENDDO
 
 ! Surface pressure
 
-DO JROF = KSTART, KPROF
-  PSPT1(JROF) =(_ONE_-PALFA(JROF,IALFP))* PSPT1(JROF) +&
-   &PALFA(JROF,IALFP) * PSPT3(JROF)
-ENDDO
+IF(NPSP==1) THEN
+  DO JROF = KSTART, KPROF
+    PSPT1(JROF) =(_ONE_-PALFA(JROF,IALFP))* PSPT1(JROF) +&
+     &PALFA(JROF,IALFP) * PSPT3(JROF)
+  ENDDO
+ENDIF
 
 ! Ozone
 

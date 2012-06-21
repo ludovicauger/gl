@@ -1,6 +1,5 @@
-SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,&
-                    &KMASK,LDCOSP,KGRIB,KBITS,CDLEC,KNOMA,KLONGA,&
-                    &CDNOMA,KSTART,KLEN,KLENPACK)
+SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KMASK,LDCOSP, &
+ & KGRIB,KBITS,CDLEC,KNOMA,KLONGA,CDNOMA,KSTART,KLEN,KLENPACK)
 
 
 !**** *PREPACKA*  - preliminar packing of gridpoint or spectral data 
@@ -62,6 +61,7 @@ SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,&
 !     --------------
 !        ORIGINAL : 98-12-18 from wrpxfa
 !      R. El Khatib 99-12-23 Fix : no possible shift in start pointers
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -95,7 +95,7 @@ LOGICAL LLNOM, LLERFA, LLIMST
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBIT, ICOD, IDMOPL, INBARI, INBARP, INBCSP, INBPDG, INGRIB,&
-             &INIMES, IPUILA, IREP, ISTRON, IUNTIN, JFLD, JD
+             &INIMES, IPUILA, IREP, ISTRON, IUNTIN, JFLD, JD, JI
 
 
 !      -----------------------------------------------------------
@@ -119,15 +119,19 @@ ALLOCATE(ZVALCO(MAXVAL(KLENPACK)))
 IF (KDOM > 1) THEN
   DO JFLD=1,KFLDS
     DO JD=2,KDOM
-      ZWORK(KSTART(JD):KSTART(JD)-1+KLEN(JD))=&
-      &PREAL(KSTART(JD):KSTART(JD)-1+KLEN(JD),JFLD)
+      DO JI=KSTART(JD),KSTART(JD)-1+KLEN(JD) 
+        ZWORK(JI)=PREAL(JI,JFLD)
+      ENDDO 
     ENDDO
     DO JD=2,KDOM
-      PREAL(KSTART(JD)+JPFAOVRSZ:KSTART(JD)+JPFAOVRSZ-1+KLEN(JD),JFLD)=&
-       &ZWORK(KSTART(JD):KSTART(JD)-1+KLEN(JD))
+      DO JI=KSTART(JD),KSTART(JD)-1+KLEN(JD)
+        PREAL(JI+JPFAOVRSZ,JFLD)=ZWORK(JI)
+      ENDDO
     ENDDO
   ENDDO
-  KSTART(2:)=KSTART(2:)+JPFAOVRSZ
+  DO JD=2,KDOM
+    KSTART(JD)=KSTART(JD)+JPFAOVRSZ
+  ENDDO
 ENDIF
 
 DO JD=1,KDOM
@@ -147,8 +151,10 @@ DO JD=1,KDOM
 
 !*        2.1 Extract a global field from global array
 
-      ZFIELD(1:KLEN(JD))=PREAL(KSTART(JD):KSTART(JD)+KLEN(JD)-1,JFLD)
-
+      DO JI=1,KLEN(JD)
+        ZFIELD(JI)=PREAL(KSTART(JD)-1+JI,JFLD)
+      ENDDO 
+      
 !*        2.2 Prepare for packing
 
       IF (KBITS(JFLD) > JPMAXBIT) THEN
@@ -156,28 +162,20 @@ DO JD=1,KDOM
       ELSE
         ICOD=KGRIB
       ENDIF
-      IF (ICOD /= 0) THEN
-        IBIT=KBITS(JFLD)
-      ELSE
-!       prevent abort in FAGOTE
-        IF (LDCOSP) THEN
-          IBIT=INBPDG
-        ELSE
-          IBIT=INBCSP
-        ENDIF
-      ENDIF
-      CALL FAGOTE(IREP,IUNTIN,ICOD,IBIT,INBCSP,ISTRON,IPUILA,IDMOPL)
+!     Prevent abort in FAGOTE :
+      IBIT=MIN(JPMAXBIT,KBITS(JFLD))
+      CALL FAGOTE(IREP,IUNTIN,ICOD,IBIT,IBIT,ISTRON,IPUILA,IDMOPL)
 
 !*        2.3 Pack
 
-      CALL FACOND(IREP,IUNTIN,CDPREF(JFLD),KLEV(JFLD),CDSUFF(JFLD),&
-       &ZFIELD,LDCOSP,CDNOMA(JFLD,JD),KNOMA(JFLD,JD),ZVALCO,&
-       &KLONGA(JFLD,JD))
+      CALL FACOND(IREP,IUNTIN,CDPREF(JFLD),KLEV(JFLD),CDSUFF(JFLD),ZFIELD, &
+       & LDCOSP,CDNOMA(JFLD,JD),KNOMA(JFLD,JD),ZVALCO,KLONGA(JFLD,JD))
 
 !*        2.4 Re-inject the global field in global array
 
-      PREAL(KSTART(JD):KSTART(JD)+KLONGA(JFLD,JD)-1,JFLD)=&
-       &ZVALCO(1:KLONGA(JFLD,JD))
+      DO JI=1,KLONGA(JFLD,JD)
+        PREAL(KSTART(JD)-1+JI,JFLD)=ZVALCO(JI)
+      ENDDO
 
     ENDIF
 

@@ -1,35 +1,32 @@
-SUBROUTINE EUVGEOVD(KFLSUR,KLEV,PVOR,PDIV,PMEANU,PMEANV,PU,PV)
+SUBROUTINE EUVGEOVD(PSPU,PSPV,PVOR,PDIV,PMU,PMV)
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NSPEC2
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : GM
+USE YOMMP    , ONLY : NBSETLEV
 
 #ifdef DOC
 
-!**** *EUVGEOVD*  - Compute spectral Vor, Div & real mean wind
-!                   from spectral Vor, Div & real mean wind.
-!                   WARNING : in output, PU,PV are changed into reduced wind !
+!**** *EUVGEOVD*  - Compute spectral (VOR,DIV) + mean wind
+!                   from spectral geographical wind
 !     Purpose.
 !     --------
 
 !**   Interface.
 !     ----------
-!        *CALL* *EUVGEOVD(KFLSUR,KLEV,PVOR,PDIV,PMEANU,PMEANV,PU,PV)
+!        *CALL* *EUVGEOVD(PSPU,PSPV,PVOR,PDIV,PMU,PMV)
 
 !        Explicit arguments :
 !        --------------------
-!           KFLSUR : overdimension for levels
-!           KLEV   : actual number of levels
-!           PVOR   : Vorticity
-!           PDIV   : Divergence
-!           PMEANU : Mean U
-!           PMEANV : Mean V
-!           PU     : Geographical wind along X axis
-!           PV     : Geographical wind along Y axis
-
+!           PSPU   : Spectral geographical wind along X axis
+!           PSPV   : Spectral geographical wind along Y axis
+!           PVOR   : Spectral Vorticity
+!           PDIV   : Spectral Divergence
+!           PMU    : Mean wind along X axis
+!           PMV    : Mean wind along Y axis
 
 !        Implicit arguments :
 !        --------------------
@@ -53,14 +50,15 @@ USE YOMGC    , ONLY : GM
 !     Modifications.
 !     --------------
 !        Original : 98-03-30 from espuvvd etc.
+!                   01-03-11 G. Radnoti transpack+remove LMESSP
+!        03-05-13 R. El Khatib B-level distribution + cleanings
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
-INTEGER_M, INTENT(IN) :: KFLSUR, KLEV
-REAL_B, INTENT(INOUT) :: PU(KFLSUR,NSPEC2), PV(KFLSUR,NSPEC2)
-REAL_B, INTENT(OUT)   :: PVOR(KFLSUR,NSPEC2), PDIV(KFLSUR,NSPEC2)
-REAL_B, INTENT(OUT)   :: PMEANU(KFLSUR), PMEANV(KFLSUR)
+
+REAL_B, INTENT(IN)  :: PSPU(:,:), PSPV(:,:)
+REAL_B, INTENT(OUT) :: PVOR(:,:), PDIV(:,:), PMU(:), PMV(:)
 
 END SUBROUTINE EUVGEOVD

@@ -37,12 +37,15 @@ SUBROUTINE ESPECRT(KDIR)
 !     --------------
 !        Original : 01-03-20
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!    O.Spaniel    : 03-04-15 cleaning-a same named entity from modules 
+!    C. Fischer   : 03-03-01 Corrected call to ereespe
+!    R. Ajjaji    : 03-05-19 correct OpenMP directives for IBM
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMSP    , ONLY : SPT      ,SPQ      ,SPW      ,SPS
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOT
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFGPUA   ,NFLSUR   ,&
             &LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LSPL     ,LSPI
 USE YOMCST   , ONLY : RD
@@ -97,7 +100,7 @@ ENDIF
 CALL ESPEREE(NFLSUR,NFLEVG,SPT,ZT)
 IF(LGPQ) THEN
 !$OMP PARALLEL DO &
-!$OMP&PRIVATE(JKGLO,IST,IEND,IOFF,ZGPP,JLEV,JL)
+!$OMP& PRIVATE(JKGLO,IST,IEND,IOFF,ZGPP,JLEV,JL)
   DO JKGLO=1,NGPTOT,NPROMA
     IST =1
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
@@ -115,7 +118,7 @@ ELSE
 ENDIF
 IF(LGPL) THEN
 !$OMP PARALLEL DO &
-!$OMP&PRIVATE(JKGLO,IST,IEND,IOFF,ZGPP,JLEV,JL)
+!$OMP& PRIVATE(JKGLO,IST,IEND,IOFF,ZGPP,JLEV,JL)
   DO JKGLO=1,NGPTOT,NPROMA
     IST =1
     IOFF=JKGLO
@@ -133,7 +136,7 @@ ELSEIF(LSPL) THEN
 ENDIF
 IF(LGPI) THEN
 !$OMP PARALLEL DO &
-!$OMP&PRIVATE(JKGLO,IST,IEND,IOFF,ZGPP,JLEV,JL)
+!$OMP& PRIVATE(JKGLO,IST,IEND,IOFF,ZGPP,JLEV,JL)
   DO JKGLO=1,NGPTOT,NPROMA
     IOFF=JKGLO
     IST =1
@@ -178,7 +181,7 @@ ELSE
 !$OMP END PARALLEL DO
 ENDIF
 
-CALL REESPE(NFLSUR,NFLEVG,SPT,ZT)
+CALL EREESPE(NFLSUR,NFLEVG,SPT,ZT)
 
 
 !     ------------------------------------------------------------------

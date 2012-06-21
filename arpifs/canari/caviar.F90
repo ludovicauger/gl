@@ -13,6 +13,7 @@ SUBROUTINE CAVIAR
 !      Ph.Caille   04/96
 !      F.Taillefer 06/00 : cas DM code
 !      F.Taillefer 12/00 : CMAFOC --> ODB
+!      O.Spaniel   04/03 : cleaning-a same named entity from modules
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -23,7 +24,6 @@ USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCT0   , ONLY : LELAM
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
-USE YOMCT0   , ONLY : LELAM
 USE QAKEKI   , ONLY : NCQFCO   ,NCUPS    ,NCUUVT   ,NCUHU    ,NCUSN    ,&
                      &NCUT2M   ,NCUH2M   ,NCUV10   ,NCURR    ,NCUSST
 

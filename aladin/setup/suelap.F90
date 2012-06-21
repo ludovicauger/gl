@@ -42,6 +42,7 @@ SUBROUTINE SUELAP
 !        Modified : 98-12-11 C.Fischer compute NESPZERO
 !        R. El Khatib : 01-08-07 Pruning options
 !        R. El Khatib : 02-05-07 Cleaning i=on printouts
+!        C. Fischer   : 03-04-07 Modified layout for nespzero
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -233,22 +234,22 @@ IF (ICONF /= 0.AND.ICONF /= 2) THEN
   ENDDO
 ENDIF
 
-!       Global adresses of those spectral coefficients which are always zero
+!       Global and local addresses of those spectral coefficients which are always zero:
+! from AL11T2 to AL25T2: nespzero contained all zeros both for n=0 and m=0
+! therefore it was dimensioned (0:2*(NSMAX+NMSMAX+1))
+! from AL26 onwards, nespzero only contains the zeros for m=0
+! thus it is dimensioned (1:2*(NSMAX+1))
+! all the n=0 zeros are addressed via NESM0 or NESM0G 
+! this modification is linked to the recoding with control_vector type and
+! is mainly due to the fact that m=0 zeros all are on the MYSETW=NPROCM(0)
+! sets , while the n=0 zeros are distributed among all the sets.
 
-NESPZERO(0) = NESM0G(0) + 1
 I = 1
 ! m=0
 DO JN = 0,NSMAX
   NESPZERO(I) = NESM0G(0) + 2 + 4*JN
   I = I + 1
   NESPZERO(I) = NESM0G(0) + 3 + 4*JN
-  I = I + 1
-ENDDO
-! n=0
-DO JM = 1,NMSMAX
-  NESPZERO(I) = NESM0G(JM) + 1
-  I = I + 1
-  NESPZERO(I) = NESM0G(JM) + 3
   I = I + 1
 ENDDO
 

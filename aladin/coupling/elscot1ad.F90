@@ -1,4 +1,4 @@
-SUBROUTINE ELSCOT1AD(KGL,PGM,POROG,PALFA,&
+SUBROUTINE ELSCOT1AD(PGM,PALFA,&
  &PUT1,PVT1,PTT1,PQT1,PLT1,PIT1,PSPD1,PSVD1,PSVT1,PSPT1)
 
 !**** *ELSCOT1AD* - Adjoint of the Coupling and Doubly-periodicisation
@@ -14,7 +14,6 @@ SUBROUTINE ELSCOT1AD(KGL,PGM,POROG,PALFA,&
 !              *CALL* *ELSCOT1AD(....)
 !              Explicit arguments :
 !              -------------------
-!              KGL  - first y dimension in packets (input)
 !              ICST
 !                          Below, sensitivities to ...
 !              PGT1      : gridpoint array time t1 (generic)
@@ -55,6 +54,8 @@ SUBROUTINE ELSCOT1AD(KGL,PGM,POROG,PALFA,&
 !        R. El Khatib : 01-08-07 Pruning options
 !        J .Vivoda  03-2002    PC schemes for NH dynamics (LPC_XXXX keys)
 !        P.Smolikova 02-09-30 : interface to SC2CGAP for d4 in NH
+!        P. Termonia 03-04-03 : implement Radnoti's new coupling design
+!	 R.Brozkova 03-05-16 : coupling of the grid-point UA arrays
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -64,10 +65,11 @@ USE YOMCT0   , ONLY : LRUBC   ,LCANARI   ,LNHDYN   ,&
              &LPC_OLD  ,LPC_NOTR
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YEMCT0   , ONLY : NECOAD
-USE YOMDIM   , ONLY : NDLON    ,NFLEVG   ,NFPASS   ,NPROMA
+USE YOMDIM   , ONLY : NDLON    ,NFLEVG   ,NFPASS   ,NPROMA, NFGPUA
 USE YEMDIM   , ONLY : NG3D3    ,NG2D3    ,NGALEF
 USE YOMMP    , ONLY : MYSETB   ,NONL     ,NPTRFLOFF
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VDELB    ,VC
+USE YEMGT3B  , ONLY : NEDLST
 
 !----------------------------------------------------------------------
 
@@ -75,25 +77,22 @@ IMPLICIT NONE
 
 
 ! * DUMMY:
-INTEGER_M :: KGL
-REAL_B :: PUT1(NDLON,NFLEVG)
-REAL_B :: PVT1(NDLON,NFLEVG)
-REAL_B :: PTT1(NDLON,NFLEVG)
-REAL_B :: PQT1(NDLON,NFLEVG)
-REAL_B :: PLT1(NDLON,NFLEVG)
-REAL_B :: PIT1(NDLON,NFLEVG)
-REAL_B :: PSPD1(NDLON,NFLEVG)
-REAL_B :: PSVD1(NDLON,NFLEVG)
-REAL_B :: PSVT1(NDLON,NFLEVG,NFPASS)
-REAL_B :: PSPT1(NDLON)
-REAL_B :: PGM(NDLON)
-REAL_B :: POROG(NDLON)
-REAL_B :: PALFA(NDLON,NGALEF)
+REAL_B :: PUT1(NEDLST,NFLEVG)
+REAL_B :: PVT1(NEDLST,NFLEVG)
+REAL_B :: PTT1(NEDLST,NFLEVG)
+REAL_B :: PQT1(NEDLST,NFLEVG)
+REAL_B :: PLT1(NEDLST,NFLEVG)
+REAL_B :: PIT1(NEDLST,NFLEVG)
+REAL_B :: PSPD1(NEDLST,NFLEVG)
+REAL_B :: PSVD1(NEDLST,NFLEVG)
+REAL_B :: PSVT1(NEDLST,NFLEVG,NFPASS)
+REAL_B :: PSPT1(NEDLST)
+REAL_B :: PGM(NEDLST)
+REAL_B :: PALFA(NEDLST,NGALEF)
 
 !----------------------------------------------------------------------
-
 ! * LOCAL REAL ARRAYS:
-REAL_B :: ZGT3 (NDLON,NG3D3*NFLEVG+NG2D3)
+REAL_B :: ZGT3 (NEDLST,NG3D3*NFLEVG+NFGPUA+NG2D3)
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IAT3, IEND, IEVT3, IFIELDS, IFLDSFLT,&
@@ -113,8 +112,6 @@ LOGICAL :: LLDER, LLGP
 !         ---------------------------
 
 ZGT3(:,:) = _ZERO_
-
-IFIELDS=NG3D3*NFLEVG+NG2D3
 
 !------------------------------------------------------------------------
 !*     2. COMPUTE ADRESSES
@@ -146,6 +143,7 @@ CALL SC2CGAP(IVORT3,IVIDT3,IUT3,IVT3,IUT3L,IVT3L,&
  &IFIELDS,IFLDSFLT,LLDER,.FALSE.,.FALSE.,1,NFLEVG,&
  &INUL,INUL,INUL,INUL)
 
+IFIELDS = IFIELDS + NFGPUA
 !-----------------------------------------------------------------------
 !*     4. RELAXATION AND DOUBLY PERIODICISATION - ADJOINED
 !        -------------------------------------------------
@@ -156,13 +154,13 @@ CALL SC2CGAP(IVORT3,IVIDT3,IUT3,IVT3,IUT3L,IVT3L,&
 !          4.2  RELAXATION
 !               ----------
 IST =1
-IEND=NONL(NPTRFLOFF+KGL,MYSETB)
+IEND=NEDLST
 IF (LRUBC) THEN
   WRITE(NULOUT,*) ' LRUBC = TRUE  IS NOT ',&
    &'IMPLEMENTED - WE STOP THE MESS HERE !'
   CALL ABOR1('ELSCOT1AD: UNDEFINED CONFIGURATION')
 ENDIF
-CALL ESRLXT1AD(NDLON,IST,IEND,NFLEVG,NGALEF &
+CALL ESRLXT1AD(NEDLST,IST,IEND,NFLEVG,NGALEF &
  &,PALFA,PGM &
  &,ZGT3(1,IUT3),ZGT3(1,IVT3),ZGT3(1,ITT3),ZGT3(1,IQT3)&
  &,ZGT3(1,ILT3),ZGT3(1,IIT3),ZGT3(1,ISPD3),ZGT3(1,ISVD3)&
@@ -180,7 +178,7 @@ ENDIF
 IF (NECOAD == -1) THEN
   ITIMLEV=1
   LLGP=.TRUE.
-  CALL ESC2RAD(ITIMLEV,LLGP,KGL,IFIELDS,ZGT3,NDLON)
+  CALL ESC2RAD(ITIMLEV,LLGP,IFIELDS,ZGT3,NEDLST)
 ENDIF
 
 

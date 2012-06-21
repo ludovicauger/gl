@@ -89,7 +89,8 @@ CALL TRMTOS(PSPZZP,SPDIV, SPT,  SPQ,   ZDUML,SPSP,&
 
 !  2.    Convert from P and unbalanced fields to full fields
 !        ---------------------------------------------------
-
+CALL GSTATS(1090,0)
+!$OMP PARALLEL DO PRIVATE(JSP,IN,IM,IKSTAR,ZIH,ZHUM,ZIN,ZTPS,ZDIV)
 DO JSP=1,NSPEC2V
   IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
   IM=MVALUE(JSP+NPTRSV(MYSETN)-1)
@@ -127,6 +128,8 @@ DO JSP=1,NSPEC2V
   ZSDIVG(1:NFLEVG,JSP) = ZSDIVG(1:NFLEVG,JSP)+ZDIV(1:NFLEVG)
 
 ENDDO
+!$OMP END PARALLEL DO
+CALL GSTATS(1090,1)
 
 !  3.   Transpose data from vertical columns back to level structure
 !       ------------------------------------------------------------

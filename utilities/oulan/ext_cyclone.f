@@ -45,6 +45,7 @@
       INCQ(2) = 3
       INCQ(3) = 1
 
+      IZERO    = 0
       ICQUN    = 1
 
 !-----------------------------------------------------------------------
@@ -73,22 +74,9 @@
       DL_MIN_LON        = PLONO
       DL_MAX_LON        = PLONE
 
-      DO J2=1,KNBMESS
-      CL_DONNEES(1,J2) = '                              '//
-     & '                                                     '
-      CL_DONNEES(2,J2) = '                              '//
-     & '                                                     '
-      CL_DONNEES(3,J2) = '                              '//
-     & '                                                     '
-      CL_DONNEES(4,J2) = '                              '//
-     & '                                                     '
-      CL_DONNEES(5,J2) = '                              '//
-     & '                                                     '
-        DO J1=1,JP_LN_STRUCT
-          Z_DONNEES(J1,J2) = RABSI
-          I_CQ_BDM(J1,J2)  = NABSI
-        ENDDO
-      ENDDO
+      CL_DONNEES          = ' '
+      Z_DONNEES           = RABSI
+      I_CQ_BDM            = NABSI
 
 !-----------------------------------------------------------------------
 
@@ -129,12 +117,32 @@
 !  Traitements
 !  -----------
 
+      I_NB_CRC   = 0
+      I_NB_JAP   = 0
+      I_NB_USA   = 0
+      I_NB_AUT   = 0
+      I_NB_CRC_P = 0
+      I_NB_JAP_P = 0
+      I_NB_USA_P = 0
+      I_NB_AUT_P = 0
+
       OBS_BCLE: DO JO=1,I_NB_MESS
         IF ( LCUTOFF .AND. 
      &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
         IF ( (Z_DONNEES(23,JO).EQ.RABSI.OR.I_CQ_BDM(23,JO).EQ.2) .AND.
      &       (Z_DONNEES(41,JO).EQ.RABSI.OR.I_CQ_BDM(41,JO).EQ.2)
      &     ) CYCLE OBS_BCLE
+        ICODPRO = NINT(Z_DONNEES(1,JO))
+        IF ( ICODPRO.EQ.25 ) THEN
+          I_NB_CRC = I_NB_CRC + 1
+        ELSE IF ( ICODPRO.EQ.34 ) THEN
+          I_NB_JAP = I_NB_JAP + 1
+        ELSE IF ( ICODPRO.EQ.52 ) THEN
+          I_NB_USA = I_NB_USA + 1
+        ELSE
+          I_NB_AUT = I_NB_AUT + 1
+        ENDIF
+
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO
@@ -173,9 +181,7 @@
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
         IOCH    = 0
-        IZERO   = 0
-        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,IZERO,
-     &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ICODPRO,IZERO,IZERO,ZLAT,IOCH)
         IDAT = NINT( Z_DONNEES( 9,JO) ) * 10000  +
      &         NINT( Z_DONNEES(10,JO) ) * 100    +
      &         NINT( Z_DONNEES(11,JO) )
@@ -243,6 +249,15 @@
 !  Copie de l'observation sur le fichier d'obs.
 
         IF ( INBP.GT.0 ) THEN
+          IF ( ICODPRO.EQ.25 ) THEN
+            I_NB_CRC_P = I_NB_CRC_P + 1
+          ELSE IF ( ICODPRO.EQ.34 ) THEN
+            I_NB_JAP_P   = I_NB_JAP_P + 1
+          ELSE IF ( ICODPRO.EQ.52 ) THEN
+            I_NB_USA_P     = I_NB_USA_P + 1
+          ELSE
+            I_NB_AUT_P   = I_NB_AUT_P + 1
+          ENDIF
           WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
      &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,
      &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
@@ -252,6 +267,26 @@
         ENDIF
 
       ENDDO OBS_BCLE
+
+!-----------------------------------------------------------------------
+
+      WRITE (NULOUT,301) I_NB_CRC,I_NB_CRC_P,I_NB_JAP,I_NB_JAP_P,
+     &                   I_NB_USA,I_NB_USA_P,I_NB_AUT,I_NB_AUT_P
+ 301  FORMAT(/,'     Extraction des donnees CYCLONE',/,5X,30('-'),//,
+     & '   producteur      nombre de messages extraits     no',
+     & 'mbre de messsages retenus',//,2X,'CRC La Reunion',14X,I6,26X,
+     & I6,/,5X,'Japon',20X,I6,26X,I6,/,6X,'USA',21X,I6,26X,I6,/,5X,
+     & 'autre',20X,I6,26X,I6,/)
+
+!-----------------------------------------------------------------------
+
+      IL_EST_LA = 0
+      IL_EST_LA = I_NB_JAP + I_NB_USA + I_NB_AUT
+      IF ( IL_EST_LA.GT.0 ) THEN
+        OPEN (69,FILE='COUCOU',FORM='FORMATTED',STATUS='NEW')
+        WRITE (69,*) I_NB_JAP,I_NB_USA,I_NB_AUT
+        CLOSE (69)
+      ENDIF
 
 !-----------------------------------------------------------------------
 

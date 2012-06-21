@@ -64,6 +64,8 @@ SUBROUTINE SUEGEO2
 !        Modified 01-11-09 by C. Moussy(jma) : EALFAL,EALFAM + modify NGPLAT for LMAP=F
 !        Modified 02-10-23 by K. YESSAD: make possible the use of
 !         NTCMAX=NDLON/2.
+!        Modified 03-04-14 by A.Bogatchev NLOEN after G.R. b-level
+!        Modified 03-12-03 by JM.AUDOIN incorrect merge for NGPLAT 
 !     ------------------------------------------------------------------
 
 
@@ -84,7 +86,7 @@ USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
 USE YEMGEO   , ONLY : LMAP
 USE YEMBICU  , ONLY : EALFA,  EALFAL  ,EALFAM
 USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE  ,LOUTPUT   ,NPRINTLEV,&
-            &LRETCFOU ,LWRTCFOU  
+            &LRETCFOU ,LWRTCFOU  , LTENC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLEG   , ONLY : RMU      ,RSQM2    ,RLATIG
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
@@ -94,7 +96,8 @@ USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
             &OROGM    ,OROGLL   ,OROGMM   ,OROGLM   ,GAW, NGPLAT, &
             &NUNIQUEGP,RCORIC
 USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NPTRLS   ,NSTA     ,&
-            &NONL     ,MYLATS   ,NPTRFLOFF,NFRSTLAT ,NLSTLAT 
+            &NONL     ,MYLATS   ,NPTRFLOFF,NFRSTLAT ,NLSTLAT ,&
+            &MYSETW
 
 !     ------------------------------------------------------------------
 
@@ -118,8 +121,8 @@ IENDL=NDGENL
 
 ! * Compute NMEN and NLOEN:
 DO JGL=ISTAL,IENDL
-  IGLGLO = NPTRLS(MYSETA)+JGL-1
-  NLOEN(JGL)=NONL(IGLGLO,MYSETB)
+  IGLGLO = NPTRLS(MYSETW)+JGL-1
+  NLOEN(JGL)=NLOENG(IGLGLO)
   NMEN (JGL)=NMENG(IGLGLO)
 ENDDO
 
@@ -327,9 +330,18 @@ IF (LMAP) THEN
 !$OMP END PARALLEL DO
 
 ELSE
- IROF=1
+
+!$OMP PARALLEL DO PRIVATE(IROF)
+  DO IROF=1,NGPTOT
+    NUNIQUEGP(IROF)=0
+    NGPLAT(IROF)=0
+  ENDDO
+!$OMP END PARALLEL DO
+!-    tendency coupling 
+   IF (LTENC) THEN
+   IROF=1
 !$OMP PARALLEL DO PRIVATE(JGL,IGLG,ISTLON,IENDLON,IROF,JLON)
-  DO JGL =ISTLAT,IENDLAT
+   DO JGL =ISTLAT,IENDLAT
       IGLG=MYLATS(JGL)
       ISTLON=NSTA(NPTRFLOFF+JGL,MYSETB)
       IENDLON=NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
@@ -338,14 +350,9 @@ ELSE
       NGPLAT(IROF)=IGLG
       IROF=IROF+1
     ENDDO
-  ENDDO
+   ENDDO
 !$OMP END PARALLEL DO
-!$OMP PARALLEL DO PRIVATE(IROF)
-  DO IROF=1,NGPTOT
-    NUNIQUEGP(IROF)=0
-    NGPLAT(IROF)=0
-  ENDDO
-!$OMP END PARALLEL DO
+   ENDIF
 
 ENDIF
 

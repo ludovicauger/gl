@@ -37,7 +37,7 @@
 
       NSRSCD   =   11
       NATSCD   =   14
-      NSYNOR   =   15
+      NSYRCD   =   15
       NRADOH   =   16
       NSHSCD   =   21
       NABSCD   =   22
@@ -70,6 +70,7 @@
       NEWPCD   =  134
       NMBPLT   =  132
       NSTMCD   =   86
+      NSTR03   =  206
       NSTOVS   =  186
       NSTDWL   =  185
       NSTTOV   =  184
@@ -84,7 +85,9 @@
       NTYPHO   =  181
       NSCAT1   =    8
       NSCAT2   =  122
-      NSCAT3   =  123
+      NSCAT3   =  511
+      NSCAT4   =  300
+      NSCAT5   =  301
       NRARA1   =    1
 
       NPRESVC  =    1
@@ -192,6 +195,9 @@
       N_ERS1UWI     = 29
       N_RADOMEH     = 30
       N_GEOWIND     = 31
+      N_QUIKSCAT    = 32
+      N_SSMICE      = 33
+      N_AIRSBT      = 34
 
       DO J=1,40
         CDTPMBDM(J)  = '          '
@@ -228,6 +234,9 @@
       CDTPMBDM(29)  = 'ERS1UWI   '
       CDTPMBDM(30)  = 'RADOMEH   '
       CDTPMBDM(31)  = 'GEOWIND   '
+      CDTPMBDM(32)  = 'QUIKSCAT  '
+      CDTPMBDM(33)  = 'SSMICE    '
+      CDTPMBDM(34)  = 'AIRSBT    '
 
 !--------------------------------------------------------------------
 
@@ -340,77 +349,93 @@
 !  - 3.1 -  initialisation  NADIRS
 !           ----------------------
 
-      NDATE            = 0
-      NRESO            = 0
-      NDIFFM1          = 0
-      NDIFFP1          = 0
-      NDIFFM2          = 0
-      NDIFFP2          = 0
-      NDIFFCO          = 0
-      NINIT            = 0
+      NDATE             = 0
+      NRESO             = 0
+      NDIFFM1           = 300
+      NDIFFP1           = 259
+      NDIFFM2           = 300
+      NDIFFP2           = 259
+      NDIFFCO           = 0
+      NINIT             = 0
 
-      LSYNOP           = .FALSE.
-      LSHIP            = .FALSE.
-      LSYNOR           = .FALSE.
-      LRADOMEH         = .FALSE.
-      LCYCLONE         = .FALSE.
-      LAIREP           = .FALSE.
-      LAMDAR           = .FALSE.
-      LSATOB           = .FALSE.
-      LSATGEO          = .FALSE.
-      LGEOWIND         = .FALSE.
-      LBUOY            = .FALSE.
-      LBATHY           = .FALSE.
-      LTESAC           = .FALSE.
-      LTEMP            = .FALSE.
-      LTEMPSHIP        = .FALSE.
-      LTEMPMOBIL       = .FALSE.
-      LPILOT           = .FALSE.
-      LPILOTSHIP       = .FALSE.
-      LPILOTMOBIL      = .FALSE.
-      LEUROPROFIL      = .FALSE.
-      LPROFILER        = .FALSE.
-      LSATEM           = .FALSE.
-      LMOD1C           = .FALSE.
-      LTOVS120         = .FALSE.
-      LHIRS            = .FALSE.
-      LMSU             = .FALSE.
-      LSSU             = .FALSE.
-      LTVQEP           = .FALSE.
-      LATOVS           = .FALSE.
-      LHIRSA           = .FALSE.
-      LAMSUA           = .FALSE.
-      LAMSUB           = .FALSE.
-      LTOVSHIRS        = .FALSE.
-      LTOVSMSU         = .FALSE.
-      LTOVSAMSUA       = .FALSE.
-      LERS1UWI         = .FALSE.
-      LSSMI            = .FALSE.
-      LSSMIECH         = .TRUE.
-      NSSMISAUT        = 4
-      LAMSUAECH        = .TRUE.
-      NAMSUASAUT       = 2
-      LHIRSECH         = .TRUE.
-      NHIRSSAUT        = 4
-      L_TOVS_NESDIS    = .TRUE.
-      L_TOVS_LANNION   = .FALSE.
-      L_ATOVS_NESDIS   = .TRUE.
-      L_ATOVS_LANNION  = .FALSE.
-      L_TAMSUA_LANNION = .FALSE.
-      L_TAMSUA_BRACK   = .TRUE.
-      L_TAMSUA_CEP     = .FALSE.
-      L_THIRS_LANNION  = .FALSE.
-      L_THIRS_BRACK    = .TRUE.
-      L_THIRS_CEP      = .FALSE.
-      LCUTOFF          = .FALSE.
-      LZONEA           = .TRUE.
-      LZONEB           = .FALSE.
-      LZONEC           = .FALSE.
-      LNIVPA           = .FALSE.
-      LNIVPB           = .FALSE.
-      LNIVPC           = .FALSE.
-      LRH2Q            = .FALSE.
-      LFTSYSUP         = .FALSE.
+      LSYNOP            = .FALSE.
+      LSHIP             = .FALSE.
+      LSYNOR            = .FALSE.
+      LRADOMEH          = .FALSE.
+      LCYCLONE          = .FALSE.
+      LAIREP            = .FALSE.
+      LAMDAR            = .FALSE.
+      LSATOB            = .FALSE.
+      LSATGEO           = .FALSE.
+      LGEOWIND          = .FALSE.
+      LBUOY             = .FALSE.
+      LBATHY            = .FALSE.
+      LTESAC            = .FALSE.
+      LTEMP             = .FALSE.
+      LTEMPSHIP         = .FALSE.
+      LTEMPMOBIL        = .FALSE.
+      LPILOT            = .FALSE.
+      LPILOTSHIP        = .FALSE.
+      LPILOTMOBIL       = .FALSE.
+      LEUROPROFIL       = .FALSE.
+      LPROFILER         = .FALSE.
+      LSATEM            = .FALSE.
+      LMOD1C            = .FALSE.
+      LTOVS120          = .FALSE.
+      LHIRS             = .FALSE.
+      LMSU              = .FALSE.
+      LSSU              = .FALSE.
+      LTVQEP            = .FALSE.
+      LATOVS            = .FALSE.
+      LHIRSA            = .FALSE.
+      LAMSUA            = .FALSE.
+      LAMSUB            = .FALSE.
+      LTOVSHIRS         = .FALSE.
+      LTOVSMSU          = .FALSE.
+      LTOVSAMSUA        = .FALSE.
+      LAIRSBT           = .FALSE.
+      LERS1UWI          = .FALSE.
+      LSSMI             = .FALSE.
+      LSSMICE           = .FALSE.
+      LQUIKSCAT         = .FALSE.
+
+      LSSMIECH          = .TRUE.
+      NSSMISAUT         = 4
+      LAMSUAECH         = .TRUE.
+      NAMSUASAUT        = 2
+      LHIRSECH          = .TRUE.
+      NHIRSSAUT         = 4
+
+      L_TOVS_NESDIS     = .TRUE.
+      L_TOVS_LANNION    = .FALSE.
+      L_ATOVS_NESDIS    = .TRUE.
+      L_ATOVS_LANNION   = .FALSE.
+      L_TAMSUA_BRACK    = .TRUE.
+      L_TAMSUA_CEP      = .FALSE.
+      L_TAMSUA_LANNION  = .FALSE.
+      L_TAMSUA_EUMETSAT = .FALSE.
+      L_THIRS_BRACK     = .TRUE.
+      L_THIRS_CEP       = .FALSE.
+      L_THIRS_LANNION   = .FALSE.
+
+      L_GW_ELW          = .TRUE.
+      L_GW_HRV          = .TRUE.
+      L_GW_HWW          = .TRUE.
+      L_GW_WVW          = .TRUE.
+
+      L_AIRSBT_AIRS     = .TRUE.
+      L_AIRSBT_AMSUA    = .TRUE.
+      L_AIRSBT_HSB      = .FALSE.
+
+      LCUTOFF           = .FALSE.
+      LZONEA            = .TRUE.
+      LZONEB            = .FALSE.
+      LZONEC            = .FALSE.
+      LNIVPA            = .FALSE.
+      LNIVPB            = .FALSE.
+      LNIVPC            = .FALSE.
+      LRH2Q             = .FALSE.
+      LFTSYSUP          = .FALSE.
 
       DO J=1,19
         LTHIRSTB(J) = .TRUE.
@@ -486,8 +511,8 @@
       MNOSATSEL(N_SATOB,1)     = 052
       MNOSATSEL(N_SATOB,2)     = 054
       MNOSATSEL(N_SATOB,3)     = 152
-      MNOSATSEL(N_SATOB,4)     = 252
-      MNOSATSEL(N_SATOB,5)     = 254
+      MNOSATSEL(N_SATOB,4)     = 254
+      MNOSATSEL(N_SATOB,5)     = 256
       MNOSATSEL(N_SATOB,6)     = 420
 
 !  selection des satellites pour les SATGEO
@@ -527,8 +552,10 @@
 
 !  selection des satellites pour les TOVSHIRS
 
-      MNBSATSEL(N_TOVSHIRS)    = 1
+      MNBSATSEL(N_TOVSHIRS)    = 3
       MNOSATSEL(N_TOVSHIRS,1)  = 206
+      MNOSATSEL(N_TOVSHIRS,2)  = 207
+      MNOSATSEL(N_TOVSHIRS,3)  = 208
 
 !  selection des satellites pour les TOVSMSU
 
@@ -537,14 +564,32 @@
 
 !  selection des satellites pour les TOVSAMSUA
 
-      MNBSATSEL(N_TOVSAMSUA)   = 1
+      MNBSATSEL(N_TOVSAMSUA)   = 3
       MNOSATSEL(N_TOVSAMSUA,1) = 206
+      MNOSATSEL(N_TOVSAMSUA,2) = 207
+      MNOSATSEL(N_TOVSAMSUA,3) = 208
 
 !  selection des satellites pour les SSMI
 
       MNBSATSEL(N_SSMI)        = 2
       MNOSATSEL(N_SSMI,1)      = 246
       MNOSATSEL(N_SSMI,2)      = 247
+
+!  selection des satellites pour les SSMICE
+
+      MNBSATSEL(N_SSMICE)      = 2
+      MNOSATSEL(N_SSMICE,1)    = 246
+      MNOSATSEL(N_SSMICE,2)    = 248
+
+!  selection des satellites pour les QUIKSCAT
+
+      MNBSATSEL(N_QUIKSCAT)    = 1
+      MNOSATSEL(N_QUIKSCAT,1)  = 281
+
+!  selection des satellites pour les AIRSBT
+
+      MNBSATSEL(N_AIRSBT)      = 1
+      MNOSATSEL(N_AIRSBT,1)    = 784
 
 !  - 6.2 -  initialisation  NANBOB
 !           ----------------------
@@ -576,10 +621,13 @@
       NBEUROPROFIL    = 0
       NBPROFILER      = 0
       NBSSMI          = 0
+      NBSSMICE        = 0
+      NBQUIKSCAT      = 0
       NBCYCLONE       = 0
       NBTOVSHIRS      = 0
       NBTOVSMSU       = 0
       NBTOVSAMSUA     = 0
+      NBAIRSBT        = 0
 
 !--------------------------------------------------------------------
  

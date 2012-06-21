@@ -54,6 +54,7 @@ SUBROUTINE ERELSPE(KPDG,POCE,PREL,PSPCM)
 !        V. Ivanovici, 990921 : call of ECHKREL
 !        D. Giard, 000915 : PREL as input only
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!         03-04-07: C. Fischer - use control_vector type (phasing for CY26)
 
 #endif
 
@@ -65,7 +66,8 @@ USE YOMDIM   , ONLY : NSEFRE   ,NSPEC2
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMLAP   , ONLY : NSPINDX
 USE YOMCLA   , ONLY : LNEWORO3 ,NDIAOR
-USE YOM_DISTRIBUTED_VECTORS
+USE CONTROL_VECTORS_COMM
+USE CONTROL_VECTORS
 
 
 IMPLICIT NONE
@@ -83,7 +85,7 @@ REAL_B :: POCE(KPDG),PREL(KPDG)
 
 !     LOCAL ARRAYS
 REAL_B :: ZRNM(NSPEC2),ZREV(NGPTOT)
-TYPE (DISTRIBUTED_VECTOR) :: ZXRNM,ZXSNM
+TYPE(control_vector) :: ZXRNM,ZXSNM
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBID, IMODE, IRZ, ITERMAX, JS
@@ -115,9 +117,15 @@ CALL INIPZ(POCE,PSPCM,KPDG)
 
 CALL EREESPE(1,1,ZRNM,ZREV)
 
-DO JS=1,NSEFRE
-  XRNM(JS)=ZRNM(NSPINDX(JS))
-ENDDO
+!     Reorder from model state form to control variable form
+!cf: this is now useless since in control_vector type, the coeff are ordered
+! the same way in the state and control vector spaces (zrnm could be cleaned).
+! Anyhow, this copy is nothing else than a call cain under camouflage.
+
+!DO JS=1,NSEFRE
+!  XRNM(JS)=ZRNM(NSPINDX(JS))
+!ENDDO
+XRNM(:)=ZRNM(:)
 
 !*    COMPUTE THE USUAL ENVELOPE OROGRAPHY IF REQUIRED
 
@@ -132,17 +140,21 @@ IF (LNEWORO3 .AND. NDIAOR == 2) THEN
 
   ZF  = _ZERO_
   IBID= 0
-  CALL ALLOCATE_VECTOR(ZXRNM,NSEFRE)
-  CALL ALLOCATE_VECTOR(ZXSNM,NSEFRE)
-  ZXRNM%LOCAL(:)=XRNM(ZXRNM%LOCAL_START:ZXRNM%LOCAL_END)
-  ZXSNM%LOCAL(:)=XSNM(ZXSNM%LOCAL_START:ZXSNM%LOCAL_END)
+  CALL ALLOCATE_CTLVEC(ZXRNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+  CALL ALLOCATE_CTLVEC(ZXSNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+  ZXRNM=XRNM
+  ZXSNM=XSNM
 
   CALL SIMREL(IBID,NSEFRE,ZXRNM,ZF,ZXSNM,0)
 
-  XRNM(:)=ZXRNM
-  XSNM(:)=ZXSNM
-  CALL DEALLOCATE_VECTOR(ZXRNM)
-  CALL DEALLOCATE_VECTOR(ZXSNM)
+!cf: the simple assignment should be enough, since 923 is monoprocessor,
+! but there is a call abort in assign_cv_ar for the (global) case ...
+! Anyhow, I keep the simple way, hoping that SIZE(xrnm)==zxrnm%nsizel here.
+! The alternative way (via allgather_ctlvec) can be found in aplm1g.
+  XRNM=ZXRNM
+  XSNM=ZXSNM
+  CALL DEALLOCATE_CTLVEC(ZXRNM)
+  CALL DEALLOCATE_CTLVEC(ZXSNM)
 
   WRITE(NULOUT,9001 ) ZF
 
@@ -161,9 +173,13 @@ IF (LNEWORO3 .AND. NDIAOR == 2) THEN
 
   CALL ECHKREL(1)
 
-  DO JS=1,NSEFRE
-    XRNM(JS)=ZRNM(NSPINDX(JS))
-  ENDDO
+!*    Reorder from model state form to control variable form
+!cf: useless with control_vector type
+
+!  DO JS=1,NSEFRE
+!    XRNM(JS)=ZRNM(NSPINDX(JS))
+!  ENDDO
+  XRNM(:)=ZRNM(:)
 
   XREV(:)=ZREV(:)
 
@@ -176,17 +192,18 @@ IF (NDIAOR == 1) CALL ECHKREL(1)
 
 ZF  = _ZERO_
 IBID= 0
-CALL ALLOCATE_VECTOR(ZXRNM,NSEFRE)
-CALL ALLOCATE_VECTOR(ZXSNM,NSEFRE)
-ZXRNM%LOCAL(:)=XRNM(ZXRNM%LOCAL_START:ZXRNM%LOCAL_END)
-ZXSNM%LOCAL(:)=XSNM(ZXSNM%LOCAL_START:ZXSNM%LOCAL_END)
+CALL ALLOCATE_CTLVEC(ZXRNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+CALL ALLOCATE_CTLVEC(ZXSNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
+ZXRNM=XRNM
+ZXSNM=XSNM
 
 CALL SIMREL(IBID,NSEFRE,ZXRNM,ZF,ZXSNM,0)
 
-XRNM(:)=ZXRNM
-XSNM(:)=ZXSNM
-CALL DEALLOCATE_VECTOR(ZXRNM)
-CALL DEALLOCATE_VECTOR(ZXSNM)
+!cf: see my comment above concerning the ctl_vec to array assignment
+XRNM=ZXRNM
+XSNM=ZXSNM
+CALL DEALLOCATE_CTLVEC(ZXRNM)
+CALL DEALLOCATE_CTLVEC(ZXSNM)
 
 WRITE(NULOUT,9002 ) ZF
 
@@ -206,10 +223,13 @@ CALL APLM1G(ZF,ZRXMIN,ZDF1,IMODE,ITERMAX,IRZ)
 IF (NDIAOR >= 1) CALL ECHKREL(2)
 
 !*    RETURN TO GRID-POINT SPACE
+!     First reorder from control variable form to model state form
+!cf: useless with control_vector type
 
-DO JS=1,NSEFRE
-  ZRNM(NSPINDX(JS))=XRNM(JS)
-ENDDO
+!DO JS=1,NSEFRE
+!  ZRNM(NSPINDX(JS))=XRNM(JS)
+!ENDDO
+ZRNM(:)=XRNM(:)
 
 CALL ESPEREE(1,1,ZRNM,XREV)
 

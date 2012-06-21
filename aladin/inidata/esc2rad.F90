@@ -1,4 +1,4 @@
-SUBROUTINE ESC2RAD(KTIMLEV,LDGP,KGL,KFIELDS,PDATA,KDIM)
+SUBROUTINE ESC2RAD(KTIMLEV,LDGP,KFIELDS,PDATA,KDIM)
 
 
 !**** *ESC2RAD* - Write in Large scale gridpoint/spectral array
@@ -52,6 +52,7 @@ SUBROUTINE ESC2RAD(KTIMLEV,LDGP,KGL,KFIELDS,PDATA,KDIM)
 !        Original : 98-11-19
 !                   after the cleaned esc2r from cycle AL09
 !        Claude Fischer 99-08-02 : phase to cy11t2 on ryad's modif in esc2r
+!        Cornel Soci 03-05-23 : pruning
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -60,8 +61,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGSAL   ,NSPEC2
 USE YEMCT3   , ONLY : EWB1     ,EWB2     ,LESWLS
 USE YOMCT0   , ONLY : NCONF
-USE YEMGT3B  , ONLY : NBZONLW  ,NBZONLE  ,NELOEN   ,NBZONC   ,&
-            &NEDLST   ,GT3BUF   ,SP3UBC
+USE YEMGT3B  , ONLY : NEDLST   ,GT3BUF   ,SP3UBC
 USE YEMDYN   , ONLY : NEFRCL
 USE YOMDYN   , ONLY : TSTEP
 USE YOMINI   , ONLY : LBIAS
@@ -72,7 +72,7 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M, INTENT(IN)  :: KDIM, KFIELDS, KGL, KTIMLEV
+INTEGER_M, INTENT(IN)  :: KDIM, KFIELDS,  KTIMLEV
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL, INTENT(IN)  :: LDGP
@@ -82,19 +82,16 @@ LOGICAL, INTENT(IN)  :: LDGP
 REAL_B,    INTENT(IN) :: PDATA(KDIM,KFIELDS)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I3SIZE, ICOUNT, IGPOFF, IGT3, ILEN, ISTART,&
-             &ISWAP1, ISWAP2, ISWP0, ISWP1, ISWP2, IZGT, &
-             &JAREA, JF, JGL, JLON, JSE
+INTEGER_M :: I3SIZE, IGT3, ISTART,&
+             &ISWAP1, ISWAP2, ISWP0, ISWP1, ISWP2, &
+             &JF, JSE
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLSKIP
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZINC, ZWB0, ZWB1, ZWB2
 
-!     IZGT  : index of gridpoint output data (for 1 field)
 !     IGT3  : index of gridpoint coupling data (for ALL fields)
-!     IGPOFF: offset due to gridpoint latitudes scanning
 !     ISWP0 : start adress of 1st coupling data in GT3BUF/SP3UBC if quadratic coupling
 !     ISWP1 : start adress of 1st or 2nd (if quadratic coupling) coupling data in
 !             GT3BUF/SP3UBC
@@ -184,93 +181,47 @@ IF (LDGP) THEN
 !       2.1 Gridpoint data
 !           --------------
 
-!       2.1.1 Gridpoint latitudes offset
-!             --------------------------
 
-  ICOUNT=0
-  DO JGL=1,KGL-1
-    DO JLON=1,NBZONLW(JGL)
-      ICOUNT=ICOUNT+1
-    ENDDO
-    DO JLON=1,NBZONLE(JGL)
-      ICOUNT=ICOUNT+1
-    ENDDO
-    DO JLON=1,NELOEN(JGL)
-      ICOUNT=ICOUNT+1
-    ENDDO
-  ENDDO
-  IGPOFF=ICOUNT*KFIELDS
 
 !       2.1.2 Compute
 !             -------
 
-  IGT3=IGPOFF
-  DO JF=1,KFIELDS
-    IZGT=0
-    DO JAREA=1,4
-      IF (JAREA == 1) THEN
-!             West coupled area
-        ILEN=NBZONLW(KGL)
-        LLSKIP=.FALSE.
-      ELSEIF(JAREA == 2) THEN
-!             Central uncoupled area
-        ILEN=NBZONC(KGL)
-        LLSKIP=.TRUE.
-      ELSEIF(JAREA == 3) THEN
-!             East coupled area
-        ILEN=NBZONLE(KGL)
-        LLSKIP=.FALSE.
-      ELSEIF(JAREA == 4) THEN
-!             Extension zone
-        ILEN=NELOEN(KGL)
-        LLSKIP=.FALSE.
+  DO JF=1,NEDLST
+    IF (NCONF == 701) THEN
+      GT3BUF(ISWAP2+1+(JF-1)*KFIELDS:ISWAP2+JF*KFIELDS)=PDATA(JF,1:KFIELDS)
+    ELSE
+      IF (LQCPL) THEN
+        GT3BUF(ISWP0+1+(JF-1)*KFIELDS:ISWP0+JF*KFIELDS)=ZWB0*PDATA(JF,1:KFIELDS)
+        GT3BUF(ISWP1+1+(JF-1)*KFIELDS:ISWP1+JF*KFIELDS)=ZWB1*PDATA(JF,1:KFIELDS)
+        GT3BUF(ISWP2+1+(JF-1)*KFIELDS:ISWP2+JF*KFIELDS)=ZWB2*PDATA(JF,1:KFIELDS) 
       ELSE
-        CALL ABOR1('EPAK3W : INTERNAL ERROR JAREA')
+        GT3BUF(ISWAP1+1+(JF-1)*KFIELDS:ISWAP1+JF*KFIELDS)=ZWB1*PDATA(JF,1:KFIELDS)
+        GT3BUF(ISWAP2+1+(JF-1)*KFIELDS:ISWAP2+JF*KFIELDS)=ZWB2*PDATA(JF,1:KFIELDS)
       ENDIF
-      IF (.NOT.LLSKIP) THEN
-        DO JLON=1,ILEN
-          IZGT=IZGT + 1
-          IGT3=IGT3 + 1
-          IF (NCONF == 701) THEN
-            GT3BUF(ISWAP2+IGT3)=PDATA(IZGT,JF)
-          ELSE
-            IF (LQCPL) THEN
-              GT3BUF(ISWP0+IGT3)=ZWB0*PDATA(IZGT,JF)
-              GT3BUF(ISWP1+IGT3)=ZWB1*PDATA(IZGT,JF)
-              GT3BUF(ISWP2+IGT3)=ZWB2*PDATA(IZGT,JF)
-            ELSE
-              GT3BUF(ISWAP1+IGT3)=ZWB1*PDATA(IZGT,JF)
-              GT3BUF(ISWAP2+IGT3)=ZWB2*PDATA(IZGT,JF)
-            ENDIF
-          ENDIF
-        ENDDO
-      ELSE
-        IZGT = IZGT + ILEN
-      ENDIF
-    ENDDO
+    ENDIF
   ENDDO
 
 ELSE
 
 !       2.2 Spectral data
 !           -------------
-
-  DO JF=1,KFIELDS
-    DO JSE=1,NSPEC2
-      IF (NCONF == 701) THEN
-        GT3BUF(ISWAP2+IGT3)=PDATA(JSE,JF)
-      ELSE
-        IF (LQCPL) THEN
-          SP3UBC(JSE,JF,ISWP0)=ZWB0*PDATA(JSE,JF)
-          SP3UBC(JSE,JF,ISWP1)=ZWB1*PDATA(JSE,JF)
-          SP3UBC(JSE,JF,ISWP2)=ZWB2*PDATA(JSE,JF)
-        ELSE
-          SP3UBC(JSE,JF,ISWAP1)=ZWB1*PDATA(JSE,JF)
-          SP3UBC(JSE,JF,ISWAP2)=ZWB2*PDATA(JSE,JF)
-        ENDIF
-      ENDIF
-    ENDDO
-  ENDDO
+  CALL ABOR1('LRUBC option is not maintained for coupling') 
+!! PT commented out:  DO JF=1,KFIELDS
+!    DO JSE=1,NSPEC2
+!      IF (NCONF == 701) THEN
+!        GT3BUF(ISWAP2+IGT3)=PDATA(JSE,JF)
+!      ELSE
+!        IF (LQCPL) THEN
+!          SP3UBC(JSE,JF,ISWP0)=ZWB0*PDATA(JSE,JF)
+!          SP3UBC(JSE,JF,ISWP1)=ZWB1*PDATA(JSE,JF)
+!          SP3UBC(JSE,JF,ISWP2)=ZWB2*PDATA(JSE,JF)
+!        ELSE
+!          SP3UBC(JSE,JF,ISWAP1)=ZWB1*PDATA(JSE,JF)
+!          SP3UBC(JSE,JF,ISWAP2)=ZWB2*PDATA(JSE,JF)
+!        ENDIF
+!      ENDIF
+!    ENDDO
+!  ENDDO
 
 ENDIF
 

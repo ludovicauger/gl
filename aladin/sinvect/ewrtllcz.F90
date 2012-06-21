@@ -1,17 +1,19 @@
-SUBROUTINE EWRTLLCZ (KUNIT,PVEIG)
+SUBROUTINE EWRTLLCZ (KUNIT,PCV)
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSEFRE   ,NSPEC2G  ,NS3D     ,NS2D
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NMSMAX   ,NSPEC2G  ,NS3D     ,NS2D
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCVA   , ONLY : NVADIM   ,NVA3D    ,NVA2D
-USE YOMLAP   , ONLY : NSPINDXG ,NSPZERO
+USE YOMCVA   , ONLY : NVA3D    ,NVA2D
+USE YEMLAP   , ONLY : NESPZERO ,NESM0G
 USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM
 USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC2SPM ,NSEC3    ,&
             &NSEC4    ,RSEC3    ,RSEC2
 USE YOMMSC   , ONLY : NINTLEN
 USE YEMCVA   , ONLY : NVA1D
+USE CONTROL_VECTORS
+USE CONTROL_VECTORS_COMM
 
 #ifdef DOC
 
@@ -54,22 +56,21 @@ USE YEMCVA   , ONLY : NVA1D
 !        L. Isaksen : 96-05-05  Adapted for Message Passing
 !        R. Buizza  : 96-06-05  Output in GRIB format
 !        C Fischer  : 98-05-19  Add mean wind perturbation in Aladin case
+!        C Fischer  : 03-04-07  Adapt to control_vector MP
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KUNIT
-
+INTEGER_M, INTENT(IN) :: KUNIT
+TYPE(control_vector), INTENT(IN) :: PCV
 
 !     ------------------------------------------------------------------
 INTEGER_M :: IGRIB(NSPEC2G)
 INTEGER_M :: IGRIBOUT(NSPEC2G*(NS3D*NFLEVG+NS2D))
-REAL_B :: PVEIG(NVADIM)
 
-REAL_B :: ZSPA3D(NFLEVG,NSEFRE,NS3D), ZSPA2D(NSEFRE,NS2D)
+REAL_B :: ZSPA3D(NFLEVG,NSPEC2G,NS3D), ZSPA2D(NSPEC2G,NS2D)
 REAL_B :: ZSPVORG(NSPEC2G,NFLEVG)&
     &,ZSPDIVG(NSPEC2G,NFLEVG)&
     &,ZSPTG(NSPEC2G,NFLEVG)&
@@ -77,10 +78,11 @@ REAL_B :: ZSPVORG(NSPEC2G,NFLEVG)&
     &,ZSPP0G(NSPEC2G)&
     &,ZFPDAT(NSPEC2G)
 REAL_B :: ZSPA1D(NFLEVG,2)
+REAL_B, ALLOCATABLE :: ZBUF(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDIME, IERR, IOFF, IOMASTER, IPARAM, IWORD,&
-             &JFIE, JLEV, JN, JNM, JSP
+             &JFIE, JLEV, JN, JNM, JSP, JM
 
 !     ------------------------------------------------------------------
 
@@ -89,81 +91,97 @@ INTEGER_M :: IDIME, IERR, IOFF, IOMASTER, IPARAM, IWORD,&
 
 WRITE(NULOUT,'('' >> Sub EWRTLLCZ <<'')')
 WRITE(NULOUT,'('' - write to unit = '',I10)') KUNIT
+
+IOMASTER=1
 !     ------------------------------------------------------------------
 
 !     2. From IFS format to mars format
 !     ---------------------------------
 
-!     2.1 Decompose the state vector PVEIG into 3D fields
+IF (MYPROC == IOMASTER) THEN
+  ALLOCATE(ZBUF(PCV%nsizeg))
+ELSE
+  ALLOCATE(ZBUF(1))
+ENDIF
+
+CALL GATHER_CTLVEC(PCV,IOMASTER,ZBUF)
+
+!     2.1 Decompose the state vector into 3D fields
 !           (ZSPA3D) and 2D field (ZSPA2D)
 
-IDIME=0
-DO JFIE=1,NS3D
-  IF(NVA3D(JFIE) == 1) THEN
-    DO JNM=1,NSEFRE
-      DO JLEV=1,NFLEVG
+IF (MYPROC == IOMASTER) THEN
+  IDIME=0
+  DO JFIE=1,NS2D
+    IF(NVA2D(JFIE) == 1) THEN
+      DO JNM=1,NSPEC2G
         IDIME=IDIME+1
-        ZSPA3D(JLEV,JNM,JFIE)=PVEIG(IDIME)
+        ZSPA2D(JNM,JFIE)=ZBUF(IDIME)
       ENDDO
-    ENDDO
-  ENDIF
-ENDDO
-
-DO JFIE=1,NS2D
-  IF(NVA2D(JFIE) == 1) THEN
-    DO JNM=1,NSEFRE
-      IDIME=IDIME+1
-      ZSPA2D(JNM,JFIE)=PVEIG(IDIME)
-    ENDDO
-  ENDIF
-ENDDO
-
-DO JFIE=1,2
-  DO JLEV=1,NFLEVG
-    IF (NVA1D(JFIE,JLEV) == 1) THEN
-      IDIME=IDIME+1
-      ZSPA1D(JLEV,JFIE)=PVEIG(IDIME)
     ENDIF
   ENDDO
-ENDDO
 
-IF(IDIME /= NVADIM) THEN
-  WRITE(NULOUT,'('' ERROR NALAN1 IDIME /= NVADIM'')')
-  CALL ABOR1('EWRTLLCZ: ABOR1 CALLED')
-ENDIF
+  DO JFIE=1,NS3D
+    IF(NVA3D(JFIE) == 1) THEN
+      DO JNM=1,NSPEC2G
+        DO JLEV=1,NFLEVG
+          IDIME=IDIME+1
+          ZSPA3D(JLEV,JNM,JFIE)=ZBUF(IDIME)
+        ENDDO
+      ENDDO
+    ENDIF
+  ENDDO
+
+  DO JFIE=1,2
+    DO JLEV=1,NFLEVG
+      IF (NVA1D(JFIE,JLEV) == 1) THEN
+        IDIME=IDIME+1
+        ZSPA1D(JLEV,JFIE)=ZBUF(IDIME)
+      ENDIF
+    ENDDO
+  ENDDO
 
 !     2.2 Decompose the 3D fields into vor, div, t, q, and
 !         the 2D field into p0 (ALSO CHANGE SPECTRAL ORDERING)
 
-DO JLEV=1,NFLEVG
-  DO JSP=1,NSEFRE
-    ZSPVORG(NSPINDXG(JSP),JLEV)=ZSPA3D(JLEV,JSP,1)
-    ZSPDIVG(NSPINDXG(JSP),JLEV)=ZSPA3D(JLEV,JSP,2)
-    ZSPTG  (NSPINDXG(JSP),JLEV)=ZSPA3D(JLEV,JSP,3)
-    ZSPQG  (NSPINDXG(JSP),JLEV)=ZSPA3D(JLEV,JSP,4)
-  ENDDO
-  IF (MYSETW == NPROCM(0)) THEN
-    DO JN=0,NSMAX
-      ZSPVORG(NSPZERO(JN),JLEV)=_ZERO_
-      ZSPDIVG(NSPZERO(JN),JLEV)=_ZERO_
-      ZSPTG  (NSPZERO(JN),JLEV)=_ZERO_
-      ZSPQG  (NSPZERO(JN),JLEV)=_ZERO_
+  DO JLEV=1,NFLEVG
+    DO JSP=1,NSPEC2G
+      ZSPVORG(JSP,JLEV)=ZSPA3D(JLEV,JSP,1)
+      ZSPDIVG(JSP,JLEV)=ZSPA3D(JLEV,JSP,2)
+      ZSPTG  (JSP,JLEV)=ZSPA3D(JLEV,JSP,3)
+      ZSPQG  (JSP,JLEV)=ZSPA3D(JLEV,JSP,4)
     ENDDO
-  ENDIF
-ENDDO
 
-DO JSP=1,NSEFRE
-  ZSPP0G(NSPINDXG(JSP))=ZSPA2D(JSP,1)
-ENDDO
-IF (MYSETW == NPROCM(0)) THEN
-  DO JN=0,NSMAX
-    ZSPP0G(NSPZERO(JN))=_ZERO_
+    DO JN=1,2*(NSMAX+1)
+      ZSPVORG(NESPZERO(JN),JLEV)=_ZERO_
+      ZSPDIVG(NESPZERO(JN),JLEV)=_ZERO_
+      ZSPTG  (NESPZERO(JN),JLEV)=_ZERO_
+      ZSPQG  (NESPZERO(JN),JLEV)=_ZERO_
+    ENDDO
+
+    DO JM=0,NMSMAX
+      ZSPVORG(NESM0G(JM)+1,JLEV)=_ZERO_
+      ZSPVORG(NESM0G(JM)+3,JLEV)=_ZERO_
+      ZSPDIVG(NESM0G(JM)+1,JLEV)=_ZERO_
+      ZSPDIVG(NESM0G(JM)+3,JLEV)=_ZERO_
+      ZSPTG  (NESM0G(JM)+1,JLEV)=_ZERO_
+      ZSPTG  (NESM0G(JM)+3,JLEV)=_ZERO_
+      ZSPQG  (NESM0G(JM)+1,JLEV)=_ZERO_
+      ZSPQG  (NESM0G(JM)+3,JLEV)=_ZERO_
+    ENDDO
   ENDDO
-ENDIF
+
+  DO JSP=1,NSPEC2G
+    ZSPP0G(JSP)=ZSPA2D(JSP,1)
+  ENDDO
+  DO JN=1,2*(NSMAX+1)
+    ZSPP0G(NESPZERO(JN))=_ZERO_
+  ENDDO
+  DO JM=0,NMSMAX
+    ZSPP0G(NESM0G(JM)+1)=_ZERO_
+    ZSPP0G(NESM0G(JM)+3)=_ZERO_
+  ENDDO
 
 !     2.4 Write the singular vectors in GRIB format
-
-IOMASTER=1
 
 !     Control
 
@@ -171,7 +189,7 @@ IOMASTER=1
 !      DO JN=1,55
 !        WRITE(NULOUT,'('' NSEC1('',I2,'')='',I9)') JN,NSEC1(JN)
 !      ENDDO
-IF (MYPROC == IOMASTER) THEN
+
   IOFF=0
 
 !     - vorticity
@@ -301,6 +319,8 @@ IF (MYPROC == IOMASTER) THEN
   ENDDO
 
 ENDIF
+
+DEALLOCATE(ZBUF)
 !     -----------------------------------------------------------------
 RETURN
 END SUBROUTINE EWRTLLCZ

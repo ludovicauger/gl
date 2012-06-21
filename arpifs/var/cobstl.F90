@@ -1,4 +1,4 @@
-SUBROUTINE COBSTL(KSTART,KPROF,KSTGLO,PB1 &
+SUBROUTINE COBSTL(KSTART,KPROF,KSTGLO,KPROFE,PB1 &
                  &,PGNORDL,PGNORDM,PGM,POROG,PRCORI &
                  &,PUT,PVT,PTT,PQT,PO3T,PSPT &
                  &,PLT,PIT,PAT)
@@ -36,6 +36,7 @@ SUBROUTINE COBSTL(KSTART,KPROF,KSTGLO,PB1 &
 !      P.Moll       99-08-03 : implementation of achmt in cy21t1
 !      P.Viterbo    99-09-01 : Surface tiles
 !        R. El Khatib : 01-08-07 Pruning options
+!     C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -63,6 +64,7 @@ IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KPROF
+INTEGER_M :: KPROFE
 INTEGER_M :: KSTART
 INTEGER_M :: KSTGLO
 
@@ -99,7 +101,7 @@ IPCT  = 1
 IST   = KSTART
 IEND  = KPROF
 ISTC  = KSTART
-IENDC = KPROF
+IENDC = KPROFE
 
 !    -------------------------------------------------------------------
 !*       2.    Interface to global arrays.

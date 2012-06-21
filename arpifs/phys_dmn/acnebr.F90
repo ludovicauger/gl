@@ -155,7 +155,9 @@ SUBROUTINE ACNEBR ( KTURB,KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,&
 !        98-02, Utilise un nouveau profil de long. de mlg.  - M. Deque
 !        98-02, Nouvelle nebulosite convective (extr ACNEBN)- M. Deque
 !        98-08, Nouvelle longueur de melange (LNEBCO+LNEBR) - V. Lorant 
-!      2002-10, Change definition of PQLI and PQICE: they become grid-size values - J.M. Piriou.
+!        02-02, Changement de module pour QSUSX - F. Bouyssel
+!        02-10, Change definition of PQLI and PQICE: they become grid-size values - J.M. Piriou.
+!        03-03, Remplacement de QSUSX par QSUSXC - F. Bouyssel
 
 !-----------------------------------------------------------------------
 
@@ -167,10 +169,10 @@ USE YOMPHY   , ONLY : LNEIGE   ,LRNUMX   ,LNEBCO   ,LRAY     ,&
 USE YOMPHY0  , ONLY : TYM      ,ALMAV    ,GALP     ,&
             &SENSL    ,TURB     ,VKARMN   ,XNBMAX   ,&
             &EDB      ,EDC      ,EDD      ,USURIC   ,&
-            &QSSUSC   ,QSNEBC   ,&
+            &QSSUSC   ,QSNEBC   ,QSUSXC   ,&
             &AHCLPV
 USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,TSPHY
-USE YOMPHY3  , ONLY : QLIP0    ,QSUSX
+USE YOMPHY3  , ONLY : QLIP0
 USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPV     ,&
             &RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
             &RTT      ,RDT      ,RALPW    ,RBETW    ,RGAMW    ,&
@@ -819,7 +821,7 @@ DO JLEV=KLEV,KTDIAN,-1
     ELSEIF(LNEBCO.AND.LLNEBN)THEN
       ZQLIC=MAX(_ZERO_,PNEBH(JLON,JLEV+1)-PNEBH(JLON,JLEV))&
        &*PRDELP(JLON,JLEV)*RG*QSSUSC*TSPHY
-      ZQLIC=QSUSX*(_ONE_-EXP(-ZQLIC/QSUSX))
+      ZQLIC=QSUSXC*(_ONE_-EXP(-ZQLIC/QSUSXC))
       ZCNCP=MAX(ZEPNEBS,MIN(_ONE_-ZEPNEBS,QSNEBC*ZQLIC))
       IF (LRNUMX) THEN
         PNEB(JLON,JLEV)=MAX(PNEBS(JLON,JLEV),ZCNCP)

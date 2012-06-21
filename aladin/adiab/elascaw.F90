@@ -11,7 +11,7 @@ SUBROUTINE ELASCAW(&
                   &,PVETAF,PVETAH,KVAUT &
                   &,PVCUICO,KRLEVX,PVRLEVX &
                   ! --- OUTPUT ------------------------------------------------
-                  &,PDLAT,PCLA,PDLO,KL0,KLH0,KLEV,PDVER,PVINTW &
+                  &,PDLAT,PCLA,PDLO,KL0,KLH0,KLEV,PDVER,PVINTW,PVINTWS &
                   &,PVDERW,PHVW &
                   ! --- INPUT-TEST --------------------------------------------
                   &,CDLOCK)
@@ -22,6 +22,7 @@ SUBROUTINE ELASCAW(&
 USE YOMCT0   , ONLY : NPROC
 USE YOMMP    , ONLY : NSLEXT   ,NFRSTLOFF
 USE YOMMASK  , ONLY : MASK_SL2, LSLONDEM_ACTIVE
+USE YOMCVER  , ONLY : RFAA ,RFBB ,RFCC ,RFDD
 USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -106,6 +107,7 @@ USE YOMLUN   , ONLY : NULOUT
 !          PDVER   - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights
+!          PVINTWS - Vertical spline interpolation weights
 !          PVDERW  - weights to compute vertical derivatives necessary for
 !                    Hermite cubic vertical interpolation.
 !          PHVW    - Hermite vertical cubic interpolation weights.
@@ -151,6 +153,7 @@ USE YOMLUN   , ONLY : NULOUT
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
 !         => adapt to use this routine for both interlayer and layer data.
+!        Modified 04-2003 : O.Spaniel phasing CY26
 !     ------------------------------------------------------------------
 #endif
 
@@ -182,9 +185,9 @@ REAL_B,INTENT(IN)    ::  PLAT(KPROMB,KSLEV:KFLEV)
 REAL_B,INTENT(IN)    ::  PLEV(KPROMB,KSLEV:KFLEV)
 REAL_B,INTENT(IN)    ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN)    ::  PVETAH(0:KFLEV)
+INTEGER_M,INTENT(IN) ::  KRLEVX
 INTEGER_M,INTENT(IN) ::  KVAUT(0:KRLEVX)
 REAL_B,INTENT(IN)    ::  PVCUICO(4,0:KFLEV-KSLEV)
-INTEGER_M,INTENT(IN) ::  KRLEVX
 REAL_B,INTENT(IN)    ::  PVRLEVX
 
 ! * OUTPUT:
@@ -196,6 +199,7 @@ INTEGER_M,INTENT(OUT) :: KLH0(KPROMB,KSLEV:KFLEV,0:3)
 INTEGER_M,INTENT(OUT) :: KLEV(KPROMB,KSLEV:KFLEV)
 REAL_B,INTENT(OUT)    :: PDVER(KPROMB,KSLEV:KFLEV)
 REAL_B,INTENT(OUT)    :: PVINTW(KPROMB,KSLEV:KFLEV,2:4)
+REAL_B,INTENT(OUT)    :: PVINTWS(KPROMB,KSLEV:KFLEV,1:4)
 REAL_B,INTENT(OUT)    :: PVDERW(KPROMB,KSLEV:KFLEV,2*KHVI,2*KHVI)
 REAL_B,INTENT(OUT)    :: PHVW(KPROMB,KSLEV:KFLEV,4*KHVI)
 
@@ -580,6 +584,115 @@ IF (KWIS == 104) THEN
       ENDIF
     ENDDO
   ENDDO
+ENDIF
+
+
+!        1.05  Coordinates and weights for ( horizontal 12 points
+!              + vertical cubic + 32 points interpolations ) or
+!              ( horizontal 12 points + 32 points interpolations )
+!              with vertical Hermite cubic interpolations.
+!              For vertical interpolation cubic B-spline
+!              interpolation are used.  
+
+IF (KWIS == 105) THEN
+
+  ZFAC=PVRLEVX/(PVETAF(KFLEV+1)-PVETAF(0))
+
+  DO JLEV=KSLEV,KFLEV
+    IF (KHOR == 0) ILEV=JLEV
+    IF (KHOR == 1) ILEV=KFLDN
+
+!OCL NOVREC
+    DO JROF=KSTART,KPROF
+      ILAG=INT(PLAT(JROF,JLEV))-1
+      ILA=ILAG - NFRSTLOFF
+      PDLAT(JROF,JLEV)=PLAT(JROF,JLEV)-REAL(ILAG+1,JPRB)
+      ZDA=PLAT(JROF,JLEV)-REAL(ILAG,JPRB)
+      ZDB=ZDA-_ONE_
+      ZDC=ZDA-_TWO_
+      ZDD=ZDA-3._JPRB
+      PCLA(JROF,JLEV,2)= ZDA    *ZDC*ZDD/_TWO_
+      PCLA(JROF,JLEV,3)=-ZDA*ZDB    *ZDD/_TWO_
+      PCLA(JROF,JLEV,4)= ZDA*ZDB*ZDC    /6._JPRB
+
+      ILO=INT(PLON(JROF,JLEV))-1
+      PDLO(JROF,JLEV,0)=PLON(JROF,JLEV)-REAL(ILO+1,JPRB)
+      PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,0)
+      PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,0)
+      PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,0)
+
+      ILEVV=KVAUT(INT(PLEV(JROF,JLEV)*ZFAC))-1
+      IF(ILEVV < IFLVM2.AND.&
+       &(PLEV(JROF,JLEV)-ZVETA(ILEVV+2)) > _ZERO_) ILEVV=ILEVV+1
+
+      KLEV(JROF,JLEV)=ILEVV
+      PDVER(JROF,JLEV)=(PLEV(JROF,JLEV)-ZVETA(ILEVV+1))/&
+       &(ZVETA(ILEVV+2)-ZVETA(ILEVV+1))
+
+      ILA1=ILA+1
+      ILA1=MIN(MAX(ILA1,KGLN),KDGUX-NFRSTLOFF)
+      ILA2=ILA+2
+      ILA2=MIN(MAX(ILA2,KGLN),KDGUX-NFRSTLOFF)
+      ILA3=ILA+3
+      ILA3=MIN(MAX(ILA3,KGLN),KDGUX-NFRSTLOFF)
+      ILA =MIN(MAX(ILA ,KGLN),KDGUX-NFRSTLOFF)
+      ILO =MIN(MAX(ILO,IDLUN1),IDLUX1)
+      KL0(JROF,JLEV,0)=IADDR(ILA )+NSLEXT(ILO,ILA)
+      KL0(JROF,JLEV,1)=IADDR(ILA1)+NSLEXT(ILO,ILA1)
+      KL0(JROF,JLEV,2)=IADDR(ILA2)+NSLEXT(ILO,ILA2)
+      KL0(JROF,JLEV,3)=IADDR(ILA3)+NSLEXT(ILO,ILA3)
+
+      IF(NPROC.GT.1.AND.LSLONDEM_ACTIVE)THEN
+        MASK_SL2(KL0(JROF,JLEV,0))=4
+        MASK_SL2(KL0(JROF,JLEV,1))=4
+        MASK_SL2(KL0(JROF,JLEV,2))=4
+        MASK_SL2(KL0(JROF,JLEV,3))=4
+      ENDIF
+
+      KL0(JROF,JLEV,0)=KL0(JROF,JLEV,0)+KPROMA*ILEVV
+      KL0(JROF,JLEV,1)=KL0(JROF,JLEV,1)+KPROMA*ILEVV
+      KL0(JROF,JLEV,2)=KL0(JROF,JLEV,2)+KPROMA*ILEVV
+      KL0(JROF,JLEV,3)=KL0(JROF,JLEV,3)+KPROMA*ILEVV
+
+      KLH0(JROF,JLEV,0)=IADDR(ILA )+NSLEXT(ILO,ILA)+KPROMA*ILEV
+      KLH0(JROF,JLEV,1)=IADDR(ILA1)+NSLEXT(ILO,ILA1)+KPROMA*ILEV
+      KLH0(JROF,JLEV,2)=IADDR(ILA2)+NSLEXT(ILO,ILA2)+KPROMA*ILEV
+      KLH0(JROF,JLEV,3)=IADDR(ILA3)+NSLEXT(ILO,ILA3)+KPROMA*ILEV
+
+    ENDDO
+
+    DO JROF=KSTART,KPROF
+      ILEVV=KLEV(JROF,JLEV)
+! weights for cubic Lagrange interpolation
+      IF(ILEVV >= KSLEV.AND.ILEVV <= KFLEV-3) THEN
+        ZD1=PLEV(JROF,JLEV)-ZVETA(ILEVV  )
+        ZD2=PLEV(JROF,JLEV)-ZVETA(ILEVV+1)
+        ZD3=PLEV(JROF,JLEV)-ZVETA(ILEVV+2)
+        ZD4=PLEV(JROF,JLEV)-ZVETA(ILEVV+3)
+        PVINTW(JROF,JLEV,2)=ZD1    *ZD3*ZD4*PVCUICO(2,ILEVV)
+        PVINTW(JROF,JLEV,3)=ZD1*ZD2    *ZD4*PVCUICO(3,ILEVV)
+        PVINTW(JROF,JLEV,4)=ZD1*ZD2*ZD3    *PVCUICO(4,ILEVV)
+      ELSE
+        PVINTW(JROF,JLEV,2)=_ONE_-PDVER(JROF,JLEV)
+        PVINTW(JROF,JLEV,3)=PDVER(JROF,JLEV)
+        PVINTW(JROF,JLEV,4)=_ZERO_
+      ENDIF
+
+! weights for cubic spline interpolation
+
+      ZD2=PLEV(JROF,JLEV)-PVETAF(ILEVV+1)
+
+      PVINTWS(JROF,JLEV,1)=RFAA(4,ILEVV  )+ZD2*( RFBB(4,ILEVV  ) + &
+       & ZD2*(RFCC(4,ILEVV   ) + ZD2*RFDD(4,ILEVV  ) ) )
+      PVINTWS(JROF,JLEV,2)=RFAA(3,ILEVV+1)+ZD2*( RFBB(3,ILEVV+1) + &
+       & ZD2*( RFCC(3,ILEVV+1) + ZD2*RFDD(3,ILEVV+1) ) )
+      PVINTWS(JROF,JLEV,3)=RFAA(2,ILEVV+2)+ZD2*( RFBB(2,ILEVV+2) + &
+       & ZD2*( RFCC(2,ILEVV+2) + ZD2*RFDD(2,ILEVV+2) ) )
+      PVINTWS(JROF,JLEV,4)=RFAA(1,ILEVV+3)+ZD2*( RFBB(1,ILEVV+3) + &
+       & ZD2*( RFCC(1,ILEVV+3) + ZD2*RFDD(1,ILEVV+3) ) )
+    ENDDO
+  ENDDO
+
 ENDIF
 
 !     ----------------------------------------------------------------

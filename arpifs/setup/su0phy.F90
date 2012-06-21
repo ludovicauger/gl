@@ -11,10 +11,10 @@ USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
             &LGWDC    ,LHMTO    ,LNEBCO   ,LNEBN    ,LNEBR    ,&
             &LNEBT    ,LOZONE   ,LRAY     ,LRAYFM   ,LRAYFM15 ,&
             &LRRMES   ,LSFHYD   ,LSNV     ,LSOLV    ,LFGEL    ,&
-            &LSRCON   ,LSRCONT  ,LSLC     ,LCVPPLIS ,LRRGUST  ,&
+            &LSRCON   ,LSRCONT  ,LSLC     ,LRRGUST  ,&
             &LO3ABC   ,LSTRA    ,LSTRAS   ,LTHERMO  ,LVDIF    ,&
-            &LRAYLU   ,LREWS    ,LRAYPL   ,LCVLIS   ,LCVCAS   ,&
-            &LVGSN
+            &LRAYLU   ,LREWS	,LRAYPL	  ,LCVLIS   ,LCVCAS   ,&
+            &LVGSN    ,LNEBNXR  ,LFPCOR   ,LNOIAS
 USE YOEPHY   , ONLY : LEPHYS    ,&
             &LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
             &LEOZOC   ,LEQNGT   ,LERADI   ,LERADS   ,&
@@ -114,15 +114,19 @@ USE YOMDYNA  , ONLY : LGWADV
 !        Modified by J.M. Piriou  : 99-06-18 LCVLIS and LCVCAS
 !        Modified by J.M. Piriou  : 99-07-07 Introduce reproductibility in physics (NPHYREP).
 !        Modified by D. Giard     : 2000-10-25 LVGSN (snow and vegetation)
-!        Modified by E. Bazile    : 2000-11-12 CYCORA's defaul value.      
+!        Modified by E. Bazile    : 2000-11-12 CYCORA's default value.      
 !        Modified by F. Bouyssel  : 2001-03-03 LRRMESSP     
 !        Modified by J.M. Piriou  : 2001-11-27 LSRCONT
+!        Modified by J.M. Piriou  : 2002-11-15 LNEBNXR
 !        Modified by F. Bouyssel  : 2002-06-25 LCVPPLIS and LRRGUST
 !        R. El Khatib : 2001-08-07 Pruning options
 !        J.M. Piriou  : 2002-01-10 set default values to operational ones.
 !        Modified by Y. Bouteloup : 2002-03-05 LO3ABC
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
-!         semi-lag advection of vertical divergence in the NH model.
+!         semi-lag advection of vertical divergence in the NH model. 
+!        Modified by F. Bouyssel  : 2002-12-18 Cleaning of LCVPPLIS
+!        Modified by E. Bazile	  : 2003-02-13 LFPCOR
+!        Modified by E. Bazile	  : 2003-02-18 LNOIAS
 !     ------------------------------------------------------------------
 #endif
 
@@ -162,7 +166,6 @@ LCONDWT=.FALSE.
 LCVCAS=.FALSE.
 LCVLIS=.FALSE.
 LCVPP=.FALSE.
-LCVPPLIS=.FALSE.
 LCVDD=.FALSE.
 LHUNEG=.TRUE.
 LNEIGE=.TRUE.
@@ -177,6 +180,7 @@ LGWD=.FALSE.
 LHMTO=.FALSE.
 LNEBCO=.FALSE.
 LNEBN=.FALSE.
+LNEBNXR=.FALSE.
 LNEBR=.FALSE.
 LNEBT=.FALSE.
 LOZONE=.FALSE.
@@ -199,6 +203,8 @@ LSTRAS=.FALSE.
 LTHERMO=.FALSE.
 LVDIF=.FALSE.
 LVGSN=.FALSE.
+LFPCOR=.FALSE.
+LNOIAS=.FALSE.
 
 NBITER=2
 NDPSFI=0
@@ -315,23 +321,23 @@ RDEGREW=1.5_JPRB
 
 
 IF (LECMWF) THEN
-  LEPCLD=.TRUE.
-  LEVDIF=.TRUE.
-  LESURF=.TRUE.
-  LECOND=.FALSE.
-  LECUMF=.TRUE.
-  LEEVAP=.TRUE.
-  LEGWDG=.TRUE.
-  LEOZOC=.TRUE.
-  LEQNGT=.TRUE.
-  LERADI=.TRUE.
-  LERADS=.TRUE.
-  LESICE=.TRUE.
-  LEDCLD=.TRUE.
-  LEO3CH=.FALSE.
-  LEMETHOX=.TRUE.
   IF(NCONF == 1) THEN
     LEPHYS=.TRUE.
+    LEPCLD=.TRUE.
+    LEVDIF=.TRUE.
+    LESURF=.TRUE.
+    LECOND=.FALSE.
+    LECUMF=.TRUE.
+    LEEVAP=.TRUE.
+    LEGWDG=.TRUE.
+    LEOZOC=.TRUE.
+    LEQNGT=.TRUE.
+    LERADI=.TRUE.
+    LERADS=.TRUE.
+    LESICE=.TRUE.
+    LEDCLD=.TRUE.
+    LEO3CH=.FALSE.
+    LEMETHOX=.TRUE.
   ENDIF
   IF(NCONF == 131) THEN
     LERADI2 = .TRUE.
@@ -342,8 +348,18 @@ IF (LECMWF) THEN
     LECOND2 = .TRUE.
     IF(L131TL) THEN
       LEPHYS=.TRUE.
+      LEVDIF=.TRUE.
+      LESURF=.TRUE.
       LECOND=.TRUE.
-      LEPCLD=.FALSE.
+      LECUMF=.TRUE.
+      LEEVAP=.TRUE.
+      LEGWDG=.TRUE.
+      LEOZOC=.TRUE.
+      LEQNGT=.TRUE.
+      LERADI=.TRUE.
+      LERADS=.TRUE.
+      LESICE=.TRUE.
+      LEDCLD=.TRUE.
     ENDIF
     LSPHLC=.TRUE.
     LVDFLC=.TRUE.
@@ -351,25 +367,26 @@ IF (LECMWF) THEN
     LZMCON=.TRUE.
     LKEXP =.TRUE.
   ENDIF
-  IF (NCONF == 401 .OR. NCONF == 501) THEN
-    LEPHYS = .TRUE.
-    LECOND = .TRUE.
-    LEPCLD = .FALSE.
-
-    LETRAJP = .TRUE.
-    LERADI2 = .TRUE.
-    LERADS2 = .TRUE.
-    LEVDIF2 = .TRUE.
-    LEGWDG2 = .TRUE.
-    LECUMF2 = .TRUE.
-    LECOND2 = .TRUE.
-  ENDIF
-    
   IF(NCONF == 601.OR.NCONF == 801) THEN
 
 !      Full physics when computing the trajectory
 
     LEPHYS=.TRUE.
+    LEPCLD=.TRUE.
+    LEVDIF=.TRUE.
+    LESURF=.TRUE.
+    LECOND=.FALSE.
+    LECUMF=.TRUE.
+    LEEVAP=.TRUE.
+    LEGWDG=.TRUE.
+    LEOZOC=.TRUE.
+    LEQNGT=.TRUE.
+    LERADI=.TRUE.
+    LERADS=.TRUE.
+    LESICE=.TRUE.
+    LEDCLD=.TRUE.
+    LEO3CH=.FALSE.
+    LEMETHOX=.TRUE.
 
 !      Simple scheme for TL and ADJ
 
@@ -405,6 +422,7 @@ ELSE
     LMPHYS=.TRUE.
     LNEBN=.TRUE.
     LNEBT=.FALSE.
+    LNEBNXR=.FALSE.
     LNEIGE=.TRUE.
     LRAY=.TRUE.
     LRAYLU=.TRUE.
@@ -573,23 +591,25 @@ WRITE(UNIT=KULOUT,FMT='('' LCONDWT='',L5,'' LCVPP = '',L5,&
       &'' L2PHYS = '',L5,&
       &'' LCVDD = '',L5,'' LCAPE= '',L5,'' LSRCON = '',L5,&
       &'' LCVLIS = '',L5,'' LCVCAS= '',L5,'' LSRCONT= '',L5,'' LO3ABC= '',L5  &
-      &'' LSLC = '',L5,'' LCVPPLIS = '',L5,'' LRRGUST= '',L5 &
+      &'' LSLC = '',L5,'' LRRGUST= '',L5 &
      &)')&
  &LCONDWT,LCVPP,LNEIGE,LRNUMX,LHUNEG,L2PHYS,LCVDD,&
- &LCAPE, LSRCON, LCVLIS, LCVCAS, LSRCONT, LO3ABC, LSLC, LCVPPLIS, LRRGUST
-WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 &
+ &LCAPE, LSRCON, LCVLIS, LCVCAS, LSRCONT, LO3ABC, LSLC, LRRGUST
+WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 ,'' LFPCOR = '',L5&
+     &,'' LNOIAS = '',L5 &
      &,'' LGWD = '',L5,'' LHMTO = '',L5,'' LRAY = '',L5 &
      &,'' LSFHYD = '',L5,'' LSTRA = '',L5,'' LTHERMO = '',L5,/&
      &,'' LVDIF = '',L5,'' LNEBCO = '',L5,'' LNEBT = '',L5,/&
      &,'' LRRMES = '',L5,'' LOZONE = '',L5,'' LNEBR = '',L5,/&
      &,'' LSNV = '',L5,'' LSOLV = '',L5,'' LFGEL = '',L5,/&
      &,'' LVGSN ='',L5,/&
-     &,'' LNEBN = '',L5,'' LSTRAS = '',L5,'' LGWDC  = '',L5,'' LRAYFM = '',L5 &
-     &,'' LRAYFM15= '',L5,'' LRAYLU  = '',L5,'' LREWS = '',L5 &
-     &,'' LRAYPL = '',L5 )')&
- &LCVRA,LGWD,LHMTO,LRAY,LSFHYD,LSTRA,LTHERMO,LVDIF,LNEBCO,&
+     &,'' LNEBN = '',L5,'' LNEBNXR = '',L5,'' LSTRAS = '',L5,/&
+     &,'' LGWDC	 = '',L5,'' LRAYFM = '',L5,'' LRAYFM15= '',L5,/&
+     &,'' LRAYLU  = '',L5,'' LREWS  = '',L5,'' LRAYPL = '',L5 &
+     &)')&
+ &LCVRA,LFPCOR,LNOIAS,LGWD,LHMTO,LRAY,LSFHYD,LSTRA,LTHERMO,LVDIF,LNEBCO,&
  &LNEBT,LRRMES,LOZONE,LNEBR,LSNV,LSOLV,LFGEL,LVGSN,&
- &LNEBN,LSTRAS,LGWDC,&
+ &LNEBN,LNEBNXR,LSTRAS,LGWDC,&
  &LRAYFM,LRAYFM15,LRAYLU,LREWS,LRAYPL
 WRITE(UNIT=KULOUT,FMT='('' NBITER = '',I2,'' NDPSFI = '',I2,'' NPHYREP = '',I2)') &
  &NBITER,NDPSFI,NPHYREP

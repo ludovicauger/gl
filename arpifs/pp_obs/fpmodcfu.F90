@@ -4,7 +4,7 @@ SUBROUTINE FPMODCFU
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMAFN   , ONLY : CNCLSP   ,CNCCP    ,CNCLSS   ,CNCCSF
+USE YOMAFN   , ONLY : GFP_CLSP ,GFP_CCP  ,GFP_CLSS ,GFP_CCSF
 USE YOMFPC   , ONLY : C1FPCFU
 USE YOMCFU   , ONLY : NFDCFU   ,LTFPLC   ,LTFPLS
 USE YOMGFUB  , ONLY : GFUBUF
@@ -48,6 +48,7 @@ USE PTRGFU   , ONLY : MFPLCL   ,MFPLSL   ,MFPLCN   ,MFPLSN
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 96-08-06
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     ------------------------------------------------------------------
 #endif
 
@@ -66,7 +67,7 @@ INTEGER_M :: IFLD
 !        ---------------------
 
 IFLD=0
-IF (INDEX(C1FPCFU,CNCLSP) /= 0) THEN   ! Large scale rain
+IF (INDEX(C1FPCFU,GFP_CLSP%CLNAME) /= 0) THEN   ! Large scale rain
   IFLD=IFLD+1
   IF (LTFPLS)THEN
     IFLDPTR(IFLD)=NFLEVG+MFPLSL
@@ -74,7 +75,7 @@ IF (INDEX(C1FPCFU,CNCLSP) /= 0) THEN   ! Large scale rain
     IFLDPTR(IFLD)=MFPLSL
   ENDIF
 ENDIF
-IF (INDEX(C1FPCFU,CNCCP) /= 0) THEN    ! Convective rain
+IF (INDEX(C1FPCFU,GFP_CCP%CLNAME) /= 0) THEN    ! Convective rain
   IFLD=IFLD+1
   IF (LTFPLC)THEN
     IFLDPTR(IFLD)=NFLEVG+MFPLCL
@@ -82,7 +83,7 @@ IF (INDEX(C1FPCFU,CNCCP) /= 0) THEN    ! Convective rain
     IFLDPTR(IFLD)=MFPLCL
   ENDIF
 ENDIF
-IF (INDEX(C1FPCFU,CNCLSS) /= 0) THEN   ! Large Scale Snow fall
+IF (INDEX(C1FPCFU,GFP_CLSS%CLNAME) /= 0) THEN   ! Large Scale Snow fall
   IFLD=IFLD+1
   IF (LTFPLS)THEN
     IFLDPTR(IFLD)=NFLEVG+MFPLSN
@@ -90,7 +91,7 @@ IF (INDEX(C1FPCFU,CNCLSS) /= 0) THEN   ! Large Scale Snow fall
     IFLDPTR(IFLD)=MFPLSN
   ENDIF
 ENDIF
-IF (INDEX(C1FPCFU,CNCCSF) /= 0) THEN   ! Convective  Snow fall
+IF (INDEX(C1FPCFU,GFP_CCSF%CLNAME) /= 0) THEN   ! Convective  Snow fall
   IFLD=IFLD+1
   IF (LTFPLC)THEN
     IFLDPTR(IFLD)=NFLEVG+MFPLCN

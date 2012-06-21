@@ -13,50 +13,34 @@ SAVE
 
 !*    Full-POS spectral filter
 
-! NFMAX  : maximum truncation of the output subdomains
+! NFMAX  : maximum truncation of the output subdomains.
+!          If negative : means no filter at all.
 
-! LFPFIL : .TRUE. if "THX" filter for dilated fields is active
+! LFPFIL : .TRUE. if the filter for dilated fields is active (arpege only) for
+!          the corresponding (sub)domain
 ! RFPFIL : value of the filter for each zonal wavenumber and each subdomain
 ! RFPMAT : filtering matrixes
 
-! LFPBEG : .TRUE. if "bell-shape" filter is active for geopotential
-! RFPBEG : coefficient of the exponential function in the "bell-shape" filter
-!          for geopotential
+! LFPBED :  .TRUE. to use the old "THX" filter on the homogenous resolution
+!           space (arpege only) ; else the new 
+!           gaussian filter is used.
+! RFPBED : coefficient of the exponential function in the old "THX" filter.
+! RFPLTF : coefficient of the exponential function in the new gaussian filter
+!          Also used for the current exponential function in aladin when fields
+!          are post-processed on a surface to be filtered.
+! RFPFIL : Filtering function per wave number in the homogenous resolution 
+!          spectrum
+! RFPMAT : Filtering matrix in the homogenous resolution space
 
-! LFPBET : .TRUE. if "bell-shape" filter is active for temperature
-! RFPBET : coefficient of the exponential function in the "bell-shape" filter
-!          for temperature
-
-! LFPBEP : .TRUE. if "bell-shape" filter is active for msl pressure
-! RFPBEP : coefficient of the exponential function in the "bell-shape" filter
-!          for msl pressure
-
-! LFPBEH : .TRUE. if "bell-shape" filter is active for relative moisture
-! RFPBEH : coefficient of the exponential function in the "bell-shape" filter
-!          for relative moisture
-
-! LFPBED :  .TRUE. if "bell-shape" or "THX" filter is active for "derivatives"
-! RFPBED : coefficient of the exponential function in the "bell-shape" or "THX" filter
-!          for "derivatives"
-
-! LFPBE  : .TRUE. if any of LFPBEx
+LOGICAL LFPBED
+LOGICAL, ALLOCATABLE :: LFPFIL(:)
 
 INTEGER_M :: NFMAX(JPOSDOM)
-REAL_B,ALLOCATABLE:: RFPFIL(:,:)
-REAL_B,ALLOCATABLE:: RFPMAT(:,:)
 
-REAL_B :: RFPBEG
-REAL_B :: RFPBET
-REAL_B :: RFPBEP
-REAL_B :: RFPBEH
+REAL_B :: RFPLTF
 REAL_B :: RFPBED
-LOGICAL LFPBEG
-LOGICAL LFPBET
-LOGICAL LFPBEP
-LOGICAL LFPBEH
-LOGICAL LFPBED
-LOGICAL LFPBE
-LOGICAL LFPFIL
+REAL_B, ALLOCATABLE :: RFPFIL(:,:)
+REAL_B, ALLOCATABLE :: RFPMAT(:,:)
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPF

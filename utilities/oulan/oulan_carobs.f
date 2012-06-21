@@ -1,26 +1,11 @@
-      SUBROUTINE OULAN_CAROBS(KTYPO,CDTYPM,KTYPSTA,KSYSNAV,KPHVOL,
-     &                        KSATSB,KTYPINS,KNUACOUV,KMETINV,PLAT,
+      SUBROUTINE OULAN_CAROBS(KTYPO,CDTYPM,
+     &                        KVAL1,KVAL2,KVAL3,ZVAL,
      &                        KNCMOCH)
 !-----------------------------------------------------------------------
 !  SP OULAN_CAROBS : initialisation du descripteur du message (NCMOCH)
 !  ---------------   en fonction du type de message
 !  Auteur        : Ph. Caille                                    11/94
 !  Modifications :
-!-----------------------------------------------------------------------
-!  KTYPSTA :  0  station automatique
-!             1  station dotee de personnel
-!             2  station mixte, automatique et dotee de personnel
-!             3  information manquante
-!
-!  KSYSNAV :  0  systeme de navigation par inertie
-!             1  OMEGA
-!             7  donnèe manquante
-!
-!  KPHVOL  :  3  niveau de vol, observation de routine
-!             4  niveau de vol, observation de maximum de vent
-!             5  phase ascendante
-!             6  phase descendante
-!             7  donnee manquante
 !-----------------------------------------------------------------------
 
 !  - 0 -  Declaration et initialisations des variables
@@ -41,27 +26,27 @@
 !         ---------------------------------
 
          IF ( CDTYPM.EQ.'SYNOP     ' ) THEN
-            IF ( KTYPSTA.EQ.0 ) THEN
+            IF ( KVAL1.EQ.0 ) THEN
                KNCMOCH = NATSCD
-            ELSE IF ( KTYPSTA.EQ.1 ) THEN
+            ELSE IF ( KVAL1.EQ.1 ) THEN
                KNCMOCH = NSRSCD
-            ELSE IF ( KTYPSTA.EQ.2 ) THEN
+            ELSE IF ( KVAL1.EQ.2 ) THEN
                KNCMOCH = NSRSCD
             ELSE
                KNCMOCH = NSRSCD
             ENDIF
          ELSE IF ( CDTYPM.EQ.'SHIP      ' ) THEN
-            IF ( KTYPSTA.EQ.0 ) THEN
+            IF ( KVAL1.EQ.0 ) THEN
                KNCMOCH = NATSHS
-            ELSE IF ( KTYPSTA.EQ.1 ) THEN
+            ELSE IF ( KVAL1.EQ.1 ) THEN
                KNCMOCH = NSHSCD
-            ELSE IF ( KTYPSTA.EQ.2 ) THEN
+            ELSE IF ( KVAL1.EQ.2 ) THEN
                KNCMOCH = NSHSCD
             ELSE
                KNCMOCH = NSHSCD
             ENDIF
          ELSE IF ( CDTYPM.EQ.'SYNOR     ' ) THEN
-            KNCMOCH = NSYNOR
+            KNCMOCH = NSYRCD
          ELSE IF ( CDTYPM.EQ.'RADOMEH   ' ) THEN
             KNCMOCH = NRADOH
          ELSE IF ( CDTYPM.EQ.'SPEMET    ' ) THEN
@@ -112,6 +97,8 @@
             KNCMOCH = NGTHR1
          ELSE IF ( CDTYPM.EQ.'SSMI      ' ) THEN
             KNCMOCH = NSSMI
+         ELSE IF ( CDTYPM.EQ.'SSMICE    ' ) THEN
+            KNCMOCH = NSSMI
          ELSE IF ( CDTYPM.EQ.'RADIANCE  ' ) THEN
             KNCMOCH = NRARA1
          ELSE IF ( CDTYPM.EQ.'WAVEOB    ' ) THEN
@@ -124,6 +111,8 @@
             KNCMOCH = NABSI
          ELSE IF ( CDTYPM.EQ.'ERS1UWI   ' ) THEN
             KNCMOCH = NSCAT1
+         ELSE IF ( CDTYPM.EQ.'QUIKSCAT  ' ) THEN
+            KNCMOCH = NSCAT5
          ELSE IF ( CDTYPM.EQ.'CYCLONE   ' ) THEN
             KNCMOCH = NTYPHO
          ELSE IF ( CDTYPM.EQ.'TOVSHIRS  ' ) THEN
@@ -132,51 +121,122 @@
             KNCMOCH = NGTHRB
          ELSE IF ( CDTYPM.EQ.'TOVSAMSUA ' ) THEN
             KNCMOCH = NGTHRB
+         ELSE IF ( CDTYPM.EQ.'AIRSBT    ' ) THEN
+            KNCMOCH = NGTHRB
          ELSE
             KNCMOCH = NABSI
          ENDIF
 
 !--------------------------------------------------------------------
 
-!  - 2 -  Initialisation du type d'instrument
-!         -----------------------------------
+!  - 2 -  Autres initialisations
+!         ----------------------
 
+!----------------------------------------------------------------
          IF ( KTYPO.EQ.NSYNOP .OR. KTYPO.EQ.NDRIBU .OR.
      &        KTYPO.EQ.NTEMP  .OR. KTYPO.EQ.NPILOT      ) THEN
-            KNCMOCH = KNCMOCH + KTYPSTA*1000
+!----------------------------------------------------------------
+
+!  KVAL1 :  0  station automatique
+!           1  station dotee de personnel
+!           2  station mixte, automatique et dotee de personnel
+!           3  information manquante
+
+            KNCMOCH = KNCMOCH + KVAL1*1000
+
+!----------------------------------------------------------------
          ELSE IF ( KTYPO.EQ.NAIREP ) THEN
-            KNCMOCH = KNCMOCH + KSYSNAV*1000 + KPHVOL*10000
-         ELSE IF ( KTYPO.EQ.NSATOB ) THEN
-            KNCMOCH = KNCMOCH + KSATSB*1000
-         ELSE IF ( KTYPO.EQ.NSATEM ) THEN
-            KNCMOCH = KNCMOCH + KTYPINS*1000
+!----------------------------------------------------------------
+
+!  KVAL1 :  0  systeme de navigation par inertie
+!           1  OMEGA
+!           7  donnèe manquante
+
+!  KVAL2 :  3  niveau de vol, observation de routine
+!           4  niveau de vol, observation de maximum de vent
+!           5  phase ascendante
+!           6  phase descendante
+!           7  donnee manquante
+
+            KNCMOCH = KNCMOCH + KVAL1*1000 + KVAL2*10000
+
+!----------------------------------------------------------------
+         ELSE IF ( CDTYPM.EQ.'SATOB     ' .OR.
+     &             CDTYPM.EQ.'SATGEO    ' .OR.
+     &             CDTYPM.EQ.'GEOWIND   '      ) THEN
+!----------------------------------------------------------------
+
+!  KVAL1 : code producteur
+
+!           7  Etats Unis
+!          34  Tokyo
+!         254  EUMETSAT
+
+!  KVAL2 : methode de calcul du vent
+
+!   0 pas d'information
+!   1 vent derive du deplacement des nuages observe dans le canal infra-rouge
+!   2 vent derive du deplacement des nuages observe dans le canal visible
+!   3 vent derive des mouvements observes dans le canal vapeur d'eau
+!   4 vent derive des mouvements observes dans plusieurs canaux spectraux combines
+!   5 vent derive des mouvements dans le canal vapeur d'eau en ciel clair
+!   6 vent derive des mouvements dans le canal de l'ozone
+!   7 vent derive du deplacement observe dans le canal vapeur (couverture non precisee)
+
+!  KVAL3 : sous-type de message (uniquement pour les GEOWIND)
+!           6  HRV ou HWW
+!          87  ELW ou WVW
+
+            IF ( CDTYPM.NE.'GEOWIND   ' ) KVAL3 = 0
+
+            KNCMOCH = KNCMOCH + KVAL1*1000
+     &                        + KVAL2*1000000
+     &                        + KVAL3*10000000
+
+!----------------------------------------------------------------
+         ELSE IF ( CDTYPM.EQ.'SATEM     ' .OR.
+     &             CDTYPM.EQ.'TOVS120   ' .OR.
+     &             CDTYPM.EQ.'ATOVS     '      ) THEN
+!----------------------------------------------------------------
+
+            KNCMOCH = KNCMOCH + KVAL1*1000
+     &                        + KVAL2*10000
+     &                        + KVAL3*100000
+
+!----------------------------------------------------------------
          ELSE IF ( CDTYPM.EQ.'TOVSAMSUA ' .OR.
      &             CDTYPM.EQ.'TOVSHIRS  '      ) THEN
-            KNCMOCH = KNCMOCH + KTYPSTA*1000
-         ENDIF
+!----------------------------------------------------------------
 
-!--------------------------------------------------------------------
+!  KVAL1 : code producteur
 
-!  - 3 -  Initialisation de la technique d'inversion
-!         ------------------------------------------
+!          74  Bracknell
+!          98  CEPMMT
+!         211  Lannion
+!         254  EUMETSAT
 
-         IF ( KTYPO.EQ.NSATOB ) THEN
-            KNCMOCH = KNCMOCH + KMETINV*100000
-         ELSE IF ( KTYPO.EQ.NSATEM ) THEN
-            KNCMOCH = KNCMOCH + KNUACOUV*100000 + KMETINV*1000000
-         ENDIF
+            KNCMOCH = KNCMOCH + KVAL1*1000
 
-!--------------------------------------------------------------------
+!----------------------------------------------------------------
+         ELSE IF ( CDTYPM.EQ.'CYCLONE   ' ) THEN
+!----------------------------------------------------------------
 
-!  - 4 -  Initialisation de la zone gèographique
-!         --------------------------------------
+!  KVAL1 : code producteur
 
-         IF ( PLAT.LE.90. .AND. PLAT.GT.20. ) THEN
-            KNCMOCH = KNCMOCH + 10000000
-         ELSE IF ( PLAT.LE.20. .AND. PLAT.GT.-20. ) THEN
-            KNCMOCH = KNCMOCH + 20000000
-         ELSE IF ( PLAT.LE.-20. .AND. PLAT.GE.-90. ) THEN
-            KNCMOCH = KNCMOCH + 30000000
+!          25  CRC La Reunion
+!          34  Japon
+!          52  USA
+
+            KNCMOCH = KNCMOCH + KVAL1*1000
+
+!----------------------------------------------------------------
+         ELSE IF ( CDTYPM.EQ.'AIRSBT    ' ) THEN
+!----------------------------------------------------------------
+
+!  KVAL1 : code producteur
+
+            KNCMOCH = KNCMOCH + KVAL1*1000
+
          ENDIF
 
 !-----------------------------------------------------------------------

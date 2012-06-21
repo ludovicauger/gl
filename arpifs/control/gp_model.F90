@@ -49,8 +49,9 @@ SUBROUTINE GP_MODEL(CDCONF)
 !     K. YESSAD (10-2002): option lwrtcfou=T: allow to store a temporal
 !      average of transmission coefficients + cleanings.
 !     P.Smolikova 02-09-30 : variable d4 in NH (GPPAUX etc.)
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!     R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !     Modified 02-10-01 G.Mozdzynski: support for radiation on-demand comms
+!     K. YESSAD (04-2003): bug correction for CALL_SL.
 !     ------------------------------------------------------------------
 
 
@@ -87,7 +88,7 @@ USE YOMSTOPH , ONLY : RSTOPHU  ,RSTOPHV  ,RSTOPHT  ,RSTOPHQ
 USE YOMSEP   , ONLY : NVSEPC, NVSEPL, LFINDVSEP
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMLCZ   , ONLY : GPFORCEU ,GPFORCEV ,GPFORCET , GPFORCEQ
-USE YOMAUX   , ONLY : GPPAUX,LVDAUX,NFVDAUX,NFLDSLB2AUX,MSVDAUXT1, &
+USE YOMAUX   , ONLY : GPPAUX,LVDAUX,NFLDSLB2AUX,MSVDAUXT1, &
                      &MFLDSGT1AUX,MSVDAUXT0,MSVDAUXT0L,MSVDAUXT0M
 USE PTRGPP   , ONLY : MUT1,MVT1,MSPT1,MTT1,MQT1,MO3T1,MLT1,MIT1&
                      &,MAT1,MSPDT1,MSVDT1,MSVT1,MVVELPP,MTPP&
@@ -172,7 +173,7 @@ IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
   ENDIF
 ! Auxiliary fields needed only if d4 in NH
   IF (LVDAUX) THEN
-    IAUXFLDS=3*MAX(MFLDSGT1AUX,NFLDSLB2AUX,NFVDAUX*NFLEVG)
+    IAUXFLDS=3*NFLDSLB2AUX
     IF(.NOT.ALLOCATED(GPPAUX)) THEN
       CALL ABOR1('GP_MODEL: GPPAUX NOT ALLOCATED')
     ENDIF
@@ -311,7 +312,7 @@ IF (.NOT.LL2D) THEN
 !FIELDS: GPPAUX contains PB2 auxiliary fields for d4 (input and output)
 
 
-    CALL CALL_SL(CDCONF(4:4),IVSEPC,IVSEPL,ZSLBUF1,GPP,GPPAUX &
+    CALL CALL_SL(CDCONF(4:4),IMAXFLDS,IAUXFLDS,IVSEPC,IVSEPL,ZSLBUF1,GPP,GPPAUX &
                &,ZPBUP9,ZPBVP9,ZPBTP9,ZPBQP9,ZPBO3P9,ZPBLP9,ZPBIP9,ZPBAP9 &
                &,'CALL_SL')
 

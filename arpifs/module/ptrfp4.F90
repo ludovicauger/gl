@@ -3,23 +3,19 @@ MODULE PTRFP4
 
 #include "tsmbkind.h"
 
+USE TYPE_FPRQPHYS, ONLY : TYPE_FPRQPHY
+
 IMPLICIT NONE
 
 SAVE
 
 !     ------------------------------------------------------------------
 
-! === PHYSICS AND FLUXES ===
+!*    Control variables for post-processing of physical files
 
-!     NFLDFPP : field pointer
-!     NBITFPP : number of bit when writing output file
-!     NDOMFPP : number of subdomains for each field
-!     NINDFPP : indexes of subdomains for each field
+!     YRQGFP   : current request description for calculation
 
-INTEGER_M,ALLOCATABLE:: NBITFPP(:)
-INTEGER_M,ALLOCATABLE:: NFLDFPP(:)
-INTEGER_M,ALLOCATABLE:: NDOMFPP(:)
-INTEGER_M,ALLOCATABLE:: NINDFPP(:,:)
+TYPE(TYPE_FPRQPHY) :: YRQGFP
 
 !     ------------------------------------------------------------------
 END MODULE PTRFP4

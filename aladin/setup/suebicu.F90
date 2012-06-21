@@ -32,26 +32,28 @@ SUBROUTINE SUEBICU
 !        01-03-14 M. Szczech : Phasing ->AL15 (no more lmessp)
 !        R. El Khatib : 01-08-07 Pruning options
 !        02-09-09 C. Moussy : Calculate the derivatives of EALFA, set them to zero when EALFA=1 or EALFA=0
+!        R. El Khatib : 03-05-19 B-level distribution + cleaning
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE PERDIM   , ONLY : JPALFNM
-USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,&
-            &NDLON    ,NDLSM    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
-            &NDLUXG ,NSPEC2
+USE YOMDIM   , ONLY : NDGLG    ,NDGENL   ,NDLON    ,NDGUNG   ,NDGUXG   , &
+          & NDLUNG   ,NDLUXG ,NSPEC2
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NGALEF   ,LECOBI
-USE YOMCT0   , ONLY : LNHDYN   ,LOUTPUT
+USE YOMCT0   , ONLY : LNHDYN   ,LOUTPUT  ,NPROC    ,NPRTRV
 USE YEMCT0   , ONLY : NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
             &NBICPD   ,NBICVD
 USE YEMBICU  , ONLY : EALFA    ,REPA     ,NFALFA   ,NEAL     ,NNAL     ,NMAL,&
             &EALFAL  ,EALFAM
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP,  NGPTOT  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
+USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF, &
+          & MYSETV
 
 
 IMPLICIT NONE
+
 INTERFACE
 #include "edir_trans.h"
 #include "einv_trans.h" 
@@ -63,16 +65,14 @@ END INTERFACE
 REAL_B :: ZB     (NBZONL+1,NBZONG+1,NGALEF)
 REAL_B :: ZEALP  (NGALEF)
 REAL_B :: ZEPA   (JPALFNM)
-REAL_B :: ZEALFA(0:NDLSM,NGALEF,NDGSAG:NDGENG)
-REAL_B :: ZRM(NGPTOT,1,1)
-REAL_B :: ZSPM(1,NSPEC2)
-REAL_B :: ZRMOUT(NGPTOT,3,1)
+REAL_B :: ZEALFA(NDLON,NGALEF,NDGLG)
 
+REAL_B, ALLOCATABLE :: ZGP(:,:,:), ZSPM(:,:)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IA, IENDLAT, IENDLON, IGLG, IIA, IJA, IK,&
-             &IROF, ISTLAT, ISTLON, ISUP, JA, JFLD, JGL, &
-             &JIA, JJA, JLON, JL
+INTEGER_M :: IVSETSC(NGALEF), INFD(NPROC) ,IFLDOFF(NPROC)
+
+INTEGER_M :: IA, IENDLON, IGLG, IIA, IJA, IK, IROF, ISTLON, ISUP, JA, JFLD, & 
+          & JGL, JIA, JJA, JLON, JL, IFLD, IL, IM, ILF
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZA, ZE, ZEPS, ZO, ZRZONG, ZRZONL, ZT, ZXA, ZYA
@@ -90,7 +90,6 @@ IF (LECOBI) THEN
 
   ZEPA(:)=2.16_JPRB
   ZEPA(3)=5.52_JPRB
-  ZEALFA=0
 
   CALL POSNAM(NULNAM,'NEMBICU')
   READ(NULNAM,NEMBICU)
@@ -192,16 +191,40 @@ IF (LECOBI) THEN
   ENDDO
 
 !-------------------------------------------------------------
-!*    3.  Initialize the center domain to O. and the outer domain to 1
-!         -------------------------------------------------------------
-  ZEALFA(NDLUNG+NBZONL:NDLUXG-NBZONL,:,NDGUNG+NBZONG:NDGUXG-NBZONG)=_ZERO_
 
-  ZEALFA(:,:,NDGSAG:NDGUNG-1)=_ONE_
-  ZEALFA(:,:,NDGUXG+1:NDGENG)=_ONE_
-  ZEALFA(0:NDLUNG-1,:,NDGUNG:NDGUXG)=_ONE_
-  ZEALFA(NDLUXG+1:NDLSM,:,NDGUNG:NDGUXG)=_ONE_
+!*    3.  Initialize the center domain to 0. and the outer domain to 1.
+!         -------------------------------------------------------------
+
+  DO JFLD=1,NGALEF
+    DO JGL=NDGUNG+NBZONG,NDGUXG-NBZONG
+      DO JLON=NDLUNG+NBZONL,NDLUXG-NBZONL
+        ZEALFA(JLON,JFLD,JGL)=_ZERO_
+      ENDDO
+    ENDDO
+    DO JGL=1,NDGUNG-1
+      DO JLON=1,NDLON
+        ZEALFA(JLON,JFLD,JGL)=_ONE_
+      ENDDO
+    ENDDO
+    DO JGL=NDGUXG+1,NDGLG
+      DO JLON=1,NDLON
+        ZEALFA(JLON,JFLD,JGL)=_ONE_
+      ENDDO
+    ENDDO
+    DO JLON=1,NDLUNG-1
+      DO JGL=NDGUNG,NDGUXG
+        ZEALFA(JLON,JFLD,JGL)=_ONE_
+      ENDDO
+    ENDDO
+    DO JLON=NDLUXG+1,NDLON
+      DO JGL=NDGUNG,NDGUXG
+        ZEALFA(JLON,JFLD,JGL)=_ONE_
+      ENDDO
+    ENDDO
+  ENDDO
 
 !--------------------------------------------------------------------
+
 !*     4. Compute in the relaxation area
 !         -----------------------------
 
@@ -362,11 +385,8 @@ IF (LECOBI) THEN
 
   DO JFLD=1,NGALEF
 
-    ISTLAT=1
-    IENDLAT=NDGENL
-
     IROF=1
-    DO JGL=ISTLAT,IENDLAT
+    DO JGL=1,NDGENL
       IGLG=MYLATS(JGL)
       ISTLON=NSTA(NPTRFLOFF+JGL,MYSETB)
       IENDLON=NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
@@ -380,16 +400,39 @@ IF (LECOBI) THEN
 
 !   Calculate derivatives of EALFA
 
+  ALLOCATE(ZGP(NGPTOT,NGALEF,1))
   DO JFLD=1,NGALEF
+    DO JL=1,NGPTOT
+      ZGP(JL,JFLD,1)=EALFA(JL,JFLD)
+    ENDDO
+  ENDDO
+  CALL SUMPIOH(NGALEF,NPROC,NPRTRV,INFD,IFLDOFF)
+! Local number of field :
+  ILF=INFD(MYSETV)
+! Global distribution of fields :
+  DO JA=1,NPRTRV
+    DO JFLD=1,INFD(JA)
+      IVSETSC(IFLDOFF(JA)+JFLD)=JA
+    ENDDO
+  ENDDO
+  ALLOCATE(ZSPM(ILF,NSPEC2))
+  CALL EDIR_TRANS(PSPSCALAR=ZSPM,PGP=ZGP,KPROMA=NGPTOT,KVSETSC=IVSETSC)
+  DEALLOCATE(ZGP)
+! Compute derivatives (distributed)
+  IFLD=3*NGALEF
+  ALLOCATE(ZGP(NGPTOT,IFLD,1))
+  CALL EINV_TRANS(PSPSCALAR=ZSPM,PGP=ZGP,KPROMA=NGPTOT,KVSETSC=IVSETSC, &
+   & LDSCDERS=.TRUE.)
+  DO JFLD=1,NGALEF
+    IL=3*(JFLD-1)+2
+    IM=3*(JFLD-1)+3
+    DO JL=1,NGPTOT
+      EALFAL(JL,JFLD)=ZGP(JL,IL,1)
+      EALFAM(JL,JFLD)=ZGP(JL,IM,1)
+    ENDDO
+  ENDDO
 
-    ZRM(1:NGPTOT,1,1)=EALFA(1:NGPTOT,JFLD)
-    CALL EDIR_TRANS(PSPSCALAR=ZSPM,PGP=ZRM,KPROMA=NGPTOT)
-    ZRMOUT=_ZERO_
-    EALFAL(:,JFLD)=_ZERO_
-    EALFAM(:,JFLD)=_ZERO_
-    CALL EINV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
-    EALFAL(:,JFLD)=ZRMOUT(1:NGPTOT,2,1)
-    EALFAM(:,JFLD)=ZRMOUT(1:NGPTOT,3,1)
+  DO JFLD=1,NGALEF
     DO JL=1,NGPTOT
       IF (EALFA(JL,JFLD) == _ONE_.OR.EALFA(JL,JFLD) == _ZERO_) THEN
         EALFAL(JL,JFLD) = _ZERO_
@@ -398,7 +441,6 @@ IF (LECOBI) THEN
         CALL ABOR1('SUEBICU: EALFA IS OUT OF [0,1]')
       ENDIF
     ENDDO
-
   ENDDO
 !
 
@@ -413,7 +455,7 @@ IF (LECOBI) THEN
        &,''NMAL = '',I3)') NEAL(JFLD),NNAL(JFLD),NMAL(JFLD)
       WRITE(UNIT=NULOUT,FMT=' (''REPA = '',F5.2)')  REPA(JFLD)
       WRITE(UNIT=NULOUT,FMT=' (''EALFA FOR JFLD=1'')')
-      DO JGL=NDGSAL,NDGENL,100
+      DO JGL=1,NDGENL,100
         IGLG=MYLATS(JGL)
 !        WRITE(UNIT=NULOUT,FMT='(''EALFA  ROW = '',I4)') IGLG
         WRITE(UNIT=NULOUT,FMT='(14(1X,E8.2))')&

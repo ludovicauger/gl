@@ -1,5 +1,5 @@
-SUBROUTINE FPINTDYN(KFIELDS,KFLDOFF,KGPST,KGPEND,PROW,PW,PBUF,&
- &KL0,KFLDROW,KFPROMA,KFLDBUF,KFLDSIZB,KBOX,KW)
+SUBROUTINE FPINTDYN(KFIELDS,KFLDOFF,KGPST,KGPEND,PROW,PW,PBUF,KL0,KFPROMA, &
+ & KFLDBUF,KFLDSIZB,KBOX,KW)
 
 
 #include "tsmbkind.h"
@@ -7,6 +7,7 @@ SUBROUTINE FPINTDYN(KFIELDS,KFLDOFF,KGPST,KGPEND,PROW,PW,PBUF,&
 USE YOMFPC   , ONLY : NFPINDYN ,NFPDOM
 USE YOMSC2   , ONLY : NFPWIDE
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
+USE YOMAFN   , ONLY : TFP_DYNDS
 
 #ifdef DOC
 
@@ -24,7 +25,7 @@ USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 !        --------------------
 
 !        INPUT:
-!         KFIELDS  : number of fields to treat
+!         KFIELDS  : number of fields in row
 !         KFLDOFF  : offset between two consecutive fields in input buffer
 !         KGPST    : first output point in row.
 !         KGPEND   : last output point in row.
@@ -32,7 +33,6 @@ USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 !         PBUF     : buffer which contain the fields to interpolate.
 !         KL0      : indexes of the western points, from north to south :
 !                    4 points (n³13,7,9,15) if NFPWIDE=3 ;
-!         KFLDROW  : number of fields in row.
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
 !         KFLDSIZB : dimension of a field in the buffer.
@@ -79,6 +79,7 @@ USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 !             - Search of the nearst point, instead of the interpolation.
 !    R. El Khatib : 00-08-18 derived types
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!    R. El Khatib : 03-04-17 Fullpos improvemnts
 !     -----------------------------------------------------------------------
 #endif
 
@@ -87,12 +88,12 @@ IMPLICIT NONE
 
 
 INTEGER_M, INTENT(IN) :: KFIELDS, KFLDOFF, KGPST, KGPEND, KW
-INTEGER_M, INTENT(IN) :: KFLDROW, KFPROMA, KFLDBUF, KFLDSIZB
+INTEGER_M, INTENT(IN) :: KFPROMA, KFLDBUF, KFLDSIZB
 INTEGER_M, INTENT(IN) :: KBOX(KFPROMA)
 INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
 REAL_B,    INTENT(IN) :: PW(KFPROMA,4*KW), PBUF(KFLDSIZB*KFLDBUF)
 
-REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
+REAL_B,    INTENT(OUT) :: PROW(KFPROMA,KFIELDS)
 
 !     LLMONO : .TRUE. for monotonic interpolations
 !     LLMNMX : .TRUE. to replace interpolations by the search of the 
@@ -113,8 +114,6 @@ INTEGER_M :: IDMP(KFLDBUF)
 !*       1. PREPARATIONS
 !           ------------
 
-!     Monotonic fields : 
-LLMONO(:)=.FALSE.
 
 !     Search for fields with missing points / "derivatives"
 IDMP(:)=0
@@ -125,6 +124,7 @@ DO JFLD=1,NFPOSDYN
   INC=QFPTYPE%ILEV(IJ)
   DO JL=1,INC
     IDER(IPTR+JL-1)=QFPTYPE%ISPD(JL,IJ)
+    LLMNMX(IPTR+JL-1)=(NFPINDYN == 0).OR.(TFP_DYNDS(IJ)%INTER == 0)
   ENDDO
   DO JL=1,INC
     IDOM=QFPTYPE%ISPD(JL,IJ)
@@ -137,11 +137,10 @@ DO JFLD=1,NFPOSDYN
   ENDDO
   IPTR=IPTR+INC
 ENDDO
-if (IPTR-1 /= KFIELDS) call abor1('fpintdyn error IPTR')
-if (IPTRBUF-1 /= KFLDBUF) call abor1('fpintdyn error IPTRBUF')
+IF (IPTR-1 /= KFIELDS) CALL ABOR1('FPINTDYN : INTERNAL ERROR IPTR')
+IF (IPTRBUF-1 /= KFLDBUF) CALL ABOR1('FPINTDYN : INTERNAL ERROR IPTRBUF')
 
-!     Any replacement by search of nearest point ?
-LLMNMX(:)=(NFPINDYN == 0)
+LLMONO(:)=.FALSE.
 
 
 !*       2. INTERPOLATIONS
@@ -150,20 +149,13 @@ LLMNMX(:)=(NFPINDYN == 0)
 !     Interpolate everything :
 LLMASK(:)=.FALSE.
 IF (KW == 3) THEN
-  CALL FPINT12(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
-   &KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,LLMONO,KBOX,KL0,PW,LLMASK,&
-   &PBUF,PROW)
+  CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,IDER, &
+   & IDMP,LLMNMX,LLMONO,KBOX,KL0,PW,LLMASK,PBUF,PROW)
 ELSEIF(KW == 1) THEN
-  CALL FPINT4(KFIELDS,KFLDROW,KGPST,KGPEND,KFPROMA,KFLDSIZB,&
-   &KFLDBUF,KFLDOFF,IDER,IDMP,LLMNMX,KBOX,KL0,PW,LLMASK,PBUF,&
-   &PROW)
+  CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDSIZB,KFLDBUF,KFLDOFF,IDER, &
+   & IDMP,LLMNMX,KBOX,KL0,PW,LLMASK,PBUF,PROW)
 ELSE
   CALL ABOR1('FPINTDYN : INTERNAL ERROR ON KW')
-ENDIF
-
-!     Set to zero remaining fields for security (useful ?)
-IF (KFLDROW > KFIELDS) THEN
-  PROW(KGPST:KGPEND,KFIELDS+1:KFLDROW)=_ZERO_
 ENDIF
 
 !     ------------------------------------------------------------------

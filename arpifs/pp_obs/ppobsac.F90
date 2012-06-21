@@ -252,9 +252,8 @@ ELSEIF (CDPAR == 'T2') THEN
   ENDDO
   WHERE(ZREJ(1:ILEN) > ZS2) PXPP(1:ILEN,1,1)=RMDI
 ELSEIF (CDPAR == 'TS') THEN
-!  cas des SST : on suppose que l'obs est forcement au niveau modele
-!  ZINCR(1:ILEN)=RDTDZ1*(POROG(1:ILEN)-PALTI(1:ILEN))/RG
-  ZINCR(1:ILEN)=_ZERO_
+!  cas des SST : l'altitude de l'obs est consideree a 0 metre.
+  ZINCR(1:ILEN)=RDTDZ1*POROG(1:ILEN)/RG
   PXPP(1:ILEN,1,1) = PSST5(1:ILEN)-ZINCR(1:ILEN)
   DO JC = 2,IMXCNT
     WHERE(KCOUNT(1:ILEN) >= JC) PXPP(1:ILEN,JC,1)=PXPP(1:ILEN,1,1)

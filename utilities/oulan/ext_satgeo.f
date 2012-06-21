@@ -49,28 +49,20 @@
         CL_WHERE(J:J)  = ' '
       ENDDO
 
-      DO J=1,30
-        CLSAT(J)  = '            '
-        INBMSB(J) = 0
-        ISTNUM(J) = 0
-      ENDDO
-
-      CL_NULL  = 'NULL'//CHAR(0)
-
-      INCQ(0)  = 0
-      INCQ(1)  = 2
-      INCQ(2)  = 3
-      INCQ(3)  = 1
-
-      ICQUN    = 1
-      INUMST   = 0
-
-      DO J=1,10
-        CLNBSATOUT(J) = '      '
-        CLSATOUT(J)   = '   '
-        INBSATOUT(J)  = 0
-      ENDDO
-
+      CL_NULL      = 'NULL'//CHAR(0)
+      CLSAT        = '            '
+      INBMSB       = 0
+      ISTNUM       = 0
+      INCQ(0)      = 0
+      INCQ(1)      = 2
+      INCQ(2)      = 3
+      INCQ(3)      = 1
+      IZERO        = 0
+      ICQUN        = 1
+      INUMST       = 0
+      CLNBSATOUT   = '      '
+      CLSATOUT     = '   '
+      INBSATOUT    = 0
       I_NB_SAT_OUT = 0
 
 !-----------------------------------------------------------------------
@@ -87,33 +79,20 @@
       CL_BASE             = 'Y'
       CL_WHERE            = ' and dd is not null'
 
-      I_PAS_DE_TPS      = 0
-      I_NB_PARAM        = 0
-      I_TYPE_SORTIE     = 3
-      I_NBRE_STAT       = 0
-      I_NB_MESS         = KNBMESS
+      I_PAS_DE_TPS        = 0
+      I_NB_PARAM          = 0
+      I_TYPE_SORTIE       = 3
+      I_NBRE_STAT         = 0
+      I_NB_MESS           = KNBMESS
 
-      DL_MIN_LAT        = PLATS
-      DL_MAX_LAT        = PLATN
-      DL_MIN_LON        = PLONO
-      DL_MAX_LON        = PLONE
+      DL_MIN_LAT          = PLATS
+      DL_MAX_LAT          = PLATN
+      DL_MIN_LON          = PLONO
+      DL_MAX_LON          = PLONE
 
-      DO J2=1,KNBMESS
-        CL_DONNEES(1,J2) = '                              '//
-     &    '                                                     '
-        CL_DONNEES(2,J2) = '                              '//
-     &    '                                                     '
-        CL_DONNEES(3,J2) = '                              '//
-     &    '                                                     '
-        CL_DONNEES(4,J2) = '                              '//
-     &    '                                                     '
-        CL_DONNEES(5,J2) = '                              '//
-     &    '                                                     '
-        DO J1=1,30
-          Z_DONNEES(J1,J2) = RABSI
-          I_CQ_BDM(J1,J2)  = NABSI
-        ENDDO
-      ENDDO
+      CL_DONNEES          = ' '
+      Z_DONNEES           = RABSI
+      I_CQ_BDM            = NABSI
 
 !-----------------------------------------------------------------------
 
@@ -215,9 +194,8 @@
 !   origine        --------- BDM ---------           CMAFOC
 !                 I1I2I2  ->  I6I6I6 F3F3F3        OCH   SID
 !  ---------------------------------------------------------------------------
-!   Meteosat-5      005         052    254          62   052     Europe
-!   Meteosat-7                  054    254          62   054     Europe
-!   autre             ?                             69
+!   Meteosat-5      005         052    254         254   052     Europe
+!   Meteosat-7                  054    254         254   054     Europe
 
         IF ( Z_DONNEES(1,JO).NE.RABSI ) THEN
           INOSAT = 0
@@ -255,19 +233,12 @@
             INOSAT = INUMST
           ENDIF
           INBMSB(INOSAT) = INBMSB(INOSAT) + 1
-          INOSAT = NINT( Z_DONNEES(1,JO) ) / 100
-          IF ( INOSAT.EQ.0 ) THEN
-            INOSAT = 62
-          ELSE
-            INOSAT = 69
-          ENDIF
+          ICODPROD = NINT( Z_DONNEES(20,JO) )
         ELSE
           CYCLE OBS_BCLE
         ENDIF
 
-        IZERO = 0
-        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,INOSAT,
-     &                    IZERO,IZERO,IMETMES,ZLAT,IOCH)
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ICODPROD,IMETMES,IZERO,ZLAT,IOCH)
 
         IDAT = NINT( Z_DONNEES( 7,JO) ) * 10000  +
      &         NINT( Z_DONNEES( 8,JO) ) * 100    +

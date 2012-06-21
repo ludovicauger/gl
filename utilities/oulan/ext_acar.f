@@ -45,6 +45,7 @@
       INCQ(2) = 3
       INCQ(3) = 1
 
+      IZERO   = 0
       ICQUN   = 1
 
 !-----------------------------------------------------------------------
@@ -73,24 +74,9 @@
       DL_MIN_LON          = PLONO
       DL_MAX_LON          = PLONE
 
-      DO J2=1,KNBMESS
-        CL_DONNEES(1,J2) = '                              '//
-     &   '                                                     '
-        CL_DONNEES(2,J2) = '                              '//
-     &   '                                                     '
-        CL_DONNEES(3,J2) = '                              '//
-     &   '                                                     '
-        CL_DONNEES(4,J2) = '                              '//
-     &   '                                                     '
-        CL_DONNEES(5,J2) = '                              '//
-     &   '                                                     '
-        CL_DONNEES(6,J2) = '                              '//
-     &   '                                                     '
-        DO J1=1,JP_LN_STRUCT
-          Z_DONNEES(J1,J2) = RABSI
-          I_CQ_BDM(J1,J2)  = NABSI
-        ENDDO
-      ENDDO
+      CL_DONNEES          = ' '
+      Z_DONNEES           = RABSI
+      I_CQ_BDM            = NABSI
 
 !-----------------------------------------------------------------------
 
@@ -175,15 +161,13 @@
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
         IOCH    = 0
-        IZERO   = 0
         IPHVOL  = 7
         ISYSNAV = 7
         IF (Z_DONNEES(22,JO).NE.RABSI) IPHVOL  = NINT(Z_DONNEES(22,JO))
         IF ( IPHVOL.NE.2 .AND. IPHVOL.NE.3 .AND. IPHVOL.NE.4 .AND.
      &       IPHVOL.NE.5 .AND. IPHVOL.NE.6 ) IPHVOL = 7
         IF (Z_DONNEES(9,JO).NE.RABSI) ISYSNAV = NINT(Z_DONNEES(9,JO))
-        CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,ISYSNAV,IPHVOL,IZERO,
-     &                    IZERO,IZERO,IZERO,ZLAT,IOCH)
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ISYSNAV,IPHVOL,IZERO,ZLAT,IOCH)
         IDAT = NINT( Z_DONNEES(15,JO) ) * 10000  +
      &         NINT( Z_DONNEES(16,JO) ) * 100    +
      &         NINT( Z_DONNEES(17,JO) )

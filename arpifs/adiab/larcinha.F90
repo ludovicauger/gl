@@ -133,6 +133,7 @@ SUBROUTINE LARCINHA( &
 !     --------------
 !        Original : AUGUST 2002.
 !        Modifications:
+!        Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
 !     ------------------------------------------------------------------
 #endif
 
@@ -197,6 +198,7 @@ INTEGER_M :: IHOR, IWIS
 ! * LOCAL REAL ARRAYS:
 REAL_B    :: ZVDERWH(KPROMA,0:KFLEV,2*KHVI,2*KHVI)
 REAL_B    :: ZPHVWH(KPROMA,0:KFLEV,4*KHVI)
+REAL_B    :: ZVINTWS
 
 !     ------------------------------------------------------------------
 
@@ -259,7 +261,7 @@ IF (LDPLANE) THEN
    &,PVETAF,PVETAH,KVAUTH,PVCUICOH,KRLEVX,PVRLEVX &
    ! --- OUTPUT ---------------------------------------------------------------
    &,PDLATH,PCLAH(1,0,2),PDLOH(1,0,0),KL0H(1,0,0),ILH0H(1,0,0) &
-   &,ILEVH,PDVERH,PVINTWH,ZVDERWH,ZPHVWH &
+   &,ILEVH,PDVERH,PVINTWH,ZVINTWS,ZVDERWH,ZPHVWH &
    ! --- INPUT-TEST -----------------------------------------------------------
    &,'ELASCAW')
 

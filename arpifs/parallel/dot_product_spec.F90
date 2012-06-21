@@ -11,12 +11,13 @@ SUBROUTINE dot_product_spec(spec1,spec2,prod,lnorm)
 !   Modifications.
 !   --------------
 !     Original   02-03-19
+!     C.Fischer  03-03-05 Aladin spectral treatment added.
 !
 ! ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0, ONLY: NPROC, NPRTRV, NPRTRW
+USE YOMCT0, ONLY: NPROC, NPRTRV, NPRTRW, LELAM
 USE YOMLAP, ONLY: MYMS
 USE SPECTRAL_FIELDS
 USE MPL_MODULE
@@ -36,7 +37,7 @@ REAL_B :: zprod2
 CALL GSTATS(261,0)
 
 IF (spec1.NEQV.spec2) CALL ABOR1('Spectral fields are not compatible')
-IF (spec1%nsmax/=spec2%nsmax) &
+IF ((spec1%nsmax/=spec2%nsmax).OR.((spec1%nmsmax/=spec2%nmsmax).AND.LELAM)) &
     & CALL ABOR1('Scalar product requires fields at the same resolution')
 
 ifldl=spec1%nflevl
@@ -103,7 +104,7 @@ LOGICAL, INTENT(IN) :: lnorm
 REAL_B, INTENT(OUT) :: prodsp(:)
 
 INTEGER_M :: jf, jm, jn, jl, ja, js, iflds, im, ilen, ilens, ileng, jj, j3d
-INTEGER_M :: ilenr(NPRTRW)
+INTEGER_M :: ilenr(NPRTRW), iiismax, in
 REAL_B, ALLOCATABLE :: zbufs(:), zbufr(:)
 REAL_B, ALLOCATABLE :: zallms(:,:)
 
@@ -118,38 +119,75 @@ ilenr(:)=iflds*spec1%numpp(:)
 ileng=SUM(ilenr)
 ALLOCATE(zbufs(ilens))
 ALLOCATE(zbufr(ileng))
-ALLOCATE(zallms(iflds,0:spec1%nsmax))
+IF (LELAM) THEN
+  iiismax=spec1%nmsmax
+ELSE
+  iiismax=spec1%nsmax
+ENDIF
+ALLOCATE(zallms(iflds,0:iiismax))
 zbufs(:)=_ZERO_
 
 ! Partial products for local Ms in send buffer
 ! --------------------------------------------
 jl=spec1%nflevl
-DO jf=1,spec1%ns3d
-  jj=0
-  DO jm=1,spec1%NUMP
-    im=MYMS(jm)
-    js=spec1%NASM0(im)-1
-    ilen=2*(spec1%NSMAX-im+1)
-    DO jn=1,ilen
-      zbufs(jj+1:jj+jl) = zbufs(jj+1:jj+jl) &
-          & + spec1%sp3d(:,js+jn,jf) * spec2%sp3d(:,js+jn,jf)
+IF (.not.LELAM) THEN
+  DO jf=1,spec1%ns3d
+    jj=0
+    DO jm=1,spec1%NUMP
+      im=MYMS(jm)
+      js=spec1%NASM0(im)-1
+      ilen=2*(spec1%NSMAX-im+1)
+      DO jn=1,ilen
+        zbufs(jj+1:jj+jl) = zbufs(jj+1:jj+jl) &
+            & + spec1%sp3d(:,js+jn,jf) * spec2%sp3d(:,js+jn,jf)
+      ENDDO
+      jj=jj+jl
     ENDDO
-    jj=jj+jl
   ENDDO
-ENDDO
+ELSE
+  DO jf=1,spec1%ns3d
+    jj=0
+    DO jm=1,spec1%NUMP
+      im=MYMS(jm)
+      js=spec1%NESM0(im)-1
+      ilen=spec1%NCPL4M(im)
+      DO jn=1,ilen
+        in=(jn-1)/4
+        zbufs(jj+1:jj+jl) = zbufs(jj+1:jj+jl) &
+            & + spec1%sp3d(:,js+jn,jf) * spec2%sp3d(:,js+jn,jf)
+      ENDDO
+      jj=jj+jl
+    ENDDO
+  ENDDO
+ENDIF
 
 j3d=spec1%nflevl*spec1%NUMP
-DO jf=1,spec1%ns2d
-  DO jm=1,spec1%NUMP
-    im=MYMS(jm)
-    js=spec1%NASM0(im)-1
-    ilen=2*(spec1%NSMAX-im+1)
-    DO jn=1,ilen
-      zbufs(j3d+jm) = zbufs(j3d+jm) &
-          & + spec1%sp2d(js+jn,jf) * spec2%sp2d(js+jn,jf)
+IF (.not.LELAM) THEN
+  DO jf=1,spec1%ns2d
+    DO jm=1,spec1%NUMP
+      im=MYMS(jm)
+      js=spec1%NASM0(im)-1
+      ilen=2*(spec1%NSMAX-im+1)
+      DO jn=1,ilen
+        zbufs(j3d+jm) = zbufs(j3d+jm) &
+            & + spec1%sp2d(js+jn,jf) * spec2%sp2d(js+jn,jf)
+      ENDDO
     ENDDO
   ENDDO
-ENDDO
+ELSE
+  DO jf=1,spec1%ns2d
+    DO jm=1,spec1%NUMP
+      im=MYMS(jm)
+      js=spec1%NESM0(im)-1
+      ilen=spec1%NCPL4M(im)
+      DO jn=1,ilen
+        in=(jn-1)/4
+        zbufs(j3d+jm) = zbufs(j3d+jm) &
+            & + spec1%sp2d(js+jn,jf) * spec2%sp2d(js+jn,jf)
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
 
 ! Communicate to get all the Ms
 ! -----------------------------
@@ -180,12 +218,12 @@ ENDDO
 ! Total scalar products
 ! ---------------------
 prodsp(:) = _ZERO_
-DO jm=1,spec1%nsmax  ! Start from M=1
+DO jm=1,iiismax  ! Start from M=1
   prodsp(:) = prodsp(:) + zallms(:,jm)
 ENDDO
 
-! Apply weight if computing spectral norm
-IF (lnorm) prodsp(:) = _TWO_ * prodsp(:)
+! Apply weight if computing spectral norm for IFS only
+IF (lnorm.AND..NOT.LELAM) prodsp(:) = _TWO_ * prodsp(:)
 
 ! Weights do not apply to M=0
 prodsp(:) = prodsp(:) + zallms(:,0)

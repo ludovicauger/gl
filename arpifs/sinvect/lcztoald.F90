@@ -45,43 +45,46 @@ SUBROUTINE LCZTOALD(KTYPE,PVIN,PVOUT)
 !        Original  : 98-05-12
 !        C. Fischer  99-11-05 correction of ZFACTOR (transpose of spectral
 !                             array reordering)
+!        C. Fischer  03-03-31 Use control_vectors.
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NSEFRE   ,NS3D     ,NS2D
-USE YEMLAP   , ONLY : NCPLN
 USE YOMLUN   , ONLY : NULOUT, NULERR
-USE YOMCVA   , ONLY : NVA3D    ,NVA2D
+USE YOMLAP   , ONLY : MYMS
+USE SPECTRAL_FIELDS
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
 TYPE(control_vector), INTENT(IN)    :: PVIN
 TYPE(control_vector), INTENT(INOUT) :: PVOUT
+TYPE(spectral_field) :: zspec
 INTEGER_M, INTENT(IN)  :: KTYPE
 
-INTEGER_M :: III,JN,JM,IDIME,JFIE,JNM,JLEV
+INTEGER_M :: III,JN,JM,JNM,IN,IM,JF
 REAL_B :: ZZ
-REAL_B :: ZFACTOR(NSEFRE)
+REAL_B, ALLOCATABLE :: ZFACTOR(:)
 
 IF(KTYPE < 1.OR.KTYPE > 4) THEN
   WRITE(NULOUT,'('' >> ERROR IN LCZTOALD BAD KTYPE '')')
   CALL ABOR1('LCZTOALD: ABOR1 CALLED')
 ENDIF
 
-WRITE(NULERR,*)'NCPLN is never allocated nor defined in the IFS'
-CALL ABOR1('This subroutine could not be tested at ECMWF')
+CALL get_cv_init(pvin,zspec)
+ALLOCATE(ZFACTOR(zspec%nspec2))
 
 !     1. Calculate the weighting factors
 !     ----------------------------------
 
 III=0
-DO JN=0,NSMAX
-  DO JM=0,NCPLN(JN)-1
+DO JM=1,zspec%nump
+  im=MYMS(jm)
+  DO JNM=1,zspec%ncpl4m(im)
+    IN=(JNM-1)/4
     III=III+1
-    ZZ=REAL(2**MIN(1,JM),JPRB)*REAL(2**MIN(1,JN),JPRB)
+    ZZ=REAL(2**MIN(1,IM),JPRB)*REAL(2**MIN(1,IN),JPRB)
     IF(KTYPE == 1) THEN
       ZFACTOR(III)=SQRT( _ONE_/ZZ)
     ELSEIF(KTYPE == 2) THEN
@@ -97,32 +100,24 @@ ENDDO
 !     2. Multiply by weighting factors
 !     --------------------------------
 
-!IDIME=0
-!DO JFIE=1,NS3D
-!  IF(NVA3D(JFIE) == 1) THEN
-!    DO JNM=1,NSEFRE
-!      DO JLEV=1,NFLEVG
-!        IDIME=IDIME+1
-!        IF (IDIME >= KSTART .AND. IDIME <= KEND)&
-!         &PVOUT(IDIME)=PVIN(IDIME)*ZFACTOR(JNM)
-!      ENDDO
-!    ENDDO
-!  ENDIF
-!ENDDO
-!
-!DO JFIE=1,NS2D
-!  IF(NVA2D(JFIE) == 1) THEN
-!    DO JNM=1,NSEFRE
-!      IDIME=IDIME+1
-!      PVOUT(IDIME)=PVIN(IDIME)*ZFACTOR(JNM)
-!    ENDDO
-!  ENDIF
-!ENDDO
-!
-!IF(IDIME /= NVADIM) THEN
-!  WRITE(NULOUT,'('' >> ERROR LCZTOALD IDIME /= NVADIM'')')
-!  CALL ABOR1('LCZTOALD: ABOR1 CALLED')
-!ENDIF
+DO jf=1,zspec%ns3d
+  DO jnm=1,zspec%nspec2
+    zspec%sp3d(:,jnm,jf) = ZFACTOR(jnm) * zspec%sp3d(:,jnm,jf)
+  ENDDO
+ENDDO
+
+DO jf=1,zspec%ns2d
+  DO jnm=1,zspec%nspec2
+    zspec%sp2d(jnm,jf) = ZFACTOR(jnm) * zspec%sp2d(jnm,jf)
+  ENDDO
+ENDDO
+
+DEALLOCATE(ZFACTOR)
+
+CALL set_cv_init(pvout,zspec)
+CALL DEALLOCATE_SPEC(zspec)
+
+PVOUT%data(pvout%end_ic+1:pvout%nsizel)=PVIN%data(pvin%end_ic+1:pvin%nsizel)
 
 RETURN
 END SUBROUTINE LCZTOALD

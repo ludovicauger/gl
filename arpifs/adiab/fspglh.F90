@@ -74,6 +74,10 @@ REAL_B :: ZSP(2,0:KDGL+1)
 REAL_B :: ZCOS2,ZSIN2
 INTEGER_M :: JGL,JLEV,IR,ILEV,ILEN
 
+INTERFACE
+#include "brptobl.h"
+END INTERFACE
+
 !     ------------------------------------------------------------------
 
 

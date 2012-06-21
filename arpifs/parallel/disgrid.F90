@@ -70,7 +70,7 @@ REAL_B :: ZFLD(NGPTOTMX)
 REAL_B :: ZFLDTMP(NGPTOT)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IERR, IGL1, IGL2, IGLOFF, ILAST, ILEN,&
+INTEGER_M :: I, IGL1, IGL2, IGLOFF, ILAST, ILEN,&
              &ILOFF, IOFF, IPARAM, IRCV, ISENDER, ISND, &
              &ITAG, ITAGR, J, JA, JB, JGL, JLON
 
@@ -121,13 +121,13 @@ IF (KIND == 0) THEN
           ENDIF
         ELSE
           DO I=1,NGPTOT
-            PREAL(I)=ZFLD(I)
+            ZFLDTMP(I)=ZFLD(I)
           ENDDO
         ENDIF
       ENDIF
     ENDDO
   ENDDO
-
+  PREAL(1:NGPTOT)=ZFLDTMP(1:NGPTOT)
 ELSE
 
 !     Receive field

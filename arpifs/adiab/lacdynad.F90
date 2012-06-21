@@ -43,7 +43,6 @@ USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,SIALPH   ,&
             &SITR     ,VESL     ,&
             &RCMSLP0  ,XIDT     ,LADVAMV  ,&
             &LADVF    ,LIMPF    ,L2TLFF   ,LSETTLS  ,&
-            &RCMSLP0  ,XIDT     ,LADVAMV  ,&
             &LELTRA
 USE YOMSTA   , ONLY : RTSUR
 USE YOMGEM   , ONLY : VETAH    ,VDELB    ,RSTRET
@@ -221,6 +220,7 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 !        Modified 2000-12  by A. Untch: call to LASSIEAD changed
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
+!        O.Spaniel    : 03-04-15 cleaning-a same named entity from modules
 !  ------------------------------------------------------------------
 #endif
 

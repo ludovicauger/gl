@@ -170,6 +170,7 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX &
 !               - improvement of code readability (indentation and numbering
 !                 of comments for ex.).
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
 !     ------------------------------------------------------------------
 #endif
 
@@ -269,7 +270,7 @@ INTEGER_M :: IHOR, ILEVUSELESS, IVAUTFUSELESS, &
 ! * LOCAL REAL SCALARS:
 REAL_B :: ZDVERUSELESS, ZHVWUSELESS, ZLEVUSELESS, ZVCUICOUSELESS,&
           &ZVDERWUSELESS, ZVETAFUSELESS, ZVETAHUSELESS, &
-          &ZVINTWUSELESS
+          &ZVINTWUSELESS,ZVINTWSUSELESS
 
 !     ------------------------------------------------------------------
 
@@ -333,7 +334,7 @@ IF (LDPLANE) THEN
    &,ZVCUICOUSELESS,1,_ONE_ &
    ! --- OUTPUT ---------------------------------------------------------------
    &,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)&
-   &,ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVDERWUSELESS &
+   &,ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVINTWSUSELESS,ZVDERWUSELESS &
    &,ZHVWUSELESS &
    ! --- INPUT-TEST -----------------------------------------------------------
    &,'ELASCAW')

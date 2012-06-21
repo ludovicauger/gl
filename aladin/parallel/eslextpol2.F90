@@ -31,6 +31,7 @@ SUBROUTINE ESLEXTPOL2(KASLB1,KFLDSLB1,PB1A)
 !     Modifications.
 !     --------------
 !        Original : 01-03-16 (merge of ESLEXTPOL and SLEXTPOL2)
+!        Modified : 03-05-19 - R. Ajjaji - correct OpenMP directives for IBM
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -70,8 +71,7 @@ ILFB=MIN(NDGUXG,MYLSTACTLAT +NSLWIDE)-NFRSTLOFF
 
 CALL GSTATS(1131,0)
 !$OMP PARALLEL&
-!$OMP&PRIVATE(JL,IST,IEND,JFLD)
-
+!$OMP& PRIVATE(JL,IST,IEND,JFLD)
 !$OMP DO
 DO JL=ILSB,ILFB
   IF (NDLON == NSLONL(JL)) THEN
@@ -90,7 +90,6 @@ DO JL=ILSB,ILFB
   ENDIF
 ENDDO
 !$OMP END DO
-
 !$OMP END PARALLEL
 CALL GSTATS(1131,1)
 

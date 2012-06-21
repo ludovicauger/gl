@@ -121,6 +121,7 @@ SUBROUTINE SLINT(&
 !     00-10-20 F.Taillefer : Land/sea mask reform
 !     02-10-01 G.Mozdzynski: support for radiation on-demand comms
 !     02-05-22 F.Taillefer : Add SST in obs equivalent estimation
+!     03-05-15 C.Fischer   : Add arg in call to elascaw (al26t1)
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -309,13 +310,13 @@ ZLEV(:,:) = _ZERO_
 !           -----------------------------------
 
 IF ( LRPLANE ) THEN
-  CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,&
+  CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,1,1,NDGSAH,NDGENH,&
               &NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
               &IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,&
               &PLON,PLAT,ZLEV,&
               &ZDUM1F,ZDUM1H,IDUM1,ZDUM2,1,_ONE_,&
               &ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,&
-              &ZDVER,ZDUM3,ZDVERW,ZHVW)
+              &ZDVER,ZDUM3,ZDUM3,ZDVERW,ZHVW,'ELASCAW')
 ELSE
   CALL LASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,&
              &IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,&
@@ -532,13 +533,13 @@ IF (IWIS == 203) THEN
   IWIS  = 201
   IHOR  = 0
   IF ( LRPLANE ) THEN
-    CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,&
+    CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,1,1,NDGSAH,NDGENH,&
                 &NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
                 &IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,&
                 &PLON,PLAT,ZLEV,&
                 &ZDUM1F,ZDUM1H,IDUM1,ZDUM2,1,_ONE_,&
                 &ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,&
-                &ZDVER,ZDUM3,ZDVERW,ZHVW)
+                &ZDVER,ZDUM3,ZDUM3,ZDVERW,ZHVW,'ELASCAW')
   ELSE
     CALL LASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,&
                &IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,&

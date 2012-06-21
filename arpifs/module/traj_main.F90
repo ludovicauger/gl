@@ -12,6 +12,8 @@ MODULE TRAJ_MAIN
 !     --------------
 !        Original : 09-10-01
 !        Modified : 02-09-16 G. Desroziers - also treat Aladin mean wind trajectory
+!        O.Spaniel    : 03-04-15 cleaning-ordering of declaration
+!        Modified : 03-03-31 C. Fischer - readapted Aladin mean wind to control_vectors
 
 !     ------------------------------------------------------------------
 
@@ -22,7 +24,8 @@ USE YOMCT0, ONLY: NSTART, NSTOP, LIFSTRAJ, LSPRT, LELAM
 USE YOMVAR, ONLY: NUPTRA
 USE YOMDYN, ONLY: TSTEP
 USE YOMDIM, ONLY: NFLEVG, NFLEVL, NSPEC2, NS3D, NPROMA, NGPBLKS, &
-                & NG3D0, NG2D0, LSPO3, LGPO3, LGPQ, LVOR, LUVDER
+                & NG3D0, NG2D0, LSPO3, LGPO3, LGPQ, LVOR, LUVDER, &
+                & NMSMAX, NS1D
 USE YOMMP , ONLY: NBSETLEV, NBSETSP, MYSETV
 USE YOMNMIA,ONLY: NITNMI
 USE YOMGRB, ONLY: NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
@@ -33,8 +36,6 @@ USE TRAJ_DATA, ONLY: TRAJ_SPEC, TRAJ_GRD, TRAJ_BUF, NSMAX_TRAJ, &
                    & MSTEPTRAJW, MSTEPTRAJR
 
 IMPLICIT NONE
-
-REAL_B, ALLOCATABLE :: TRAJ_SP1D(:,:,:)
 
 PRIVATE
 PUBLIC ALLOCATE_TRAJ_MAIN, DEALLOCATE_TRAJ_MAIN, &
@@ -71,21 +72,16 @@ ELSE
 ENDIF
 IF (LTRAJGP.OR.LIFSTRAJ) THEN
   ALLOCATE(TRAJ_SPEC(mstart:mstart))
-  CALL ALLOCATE_SPEC(TRAJ_SPEC(mstart),NSMAX_TRAJ,NSPTRAJ,1, &
+  CALL ALLOCATE_SPEC(TRAJ_SPEC(mstart),NSMAX_TRAJ,NMSMAX,NSPTRAJ,1,NS1D, &
                    & igribsp3(1:NSPTRAJ),igribsp2(1))
 ELSE
   ALLOCATE(TRAJ_SPEC(NSTEPTRAJ))
   DO ii=1,NSTEPTRAJ
-    CALL ALLOCATE_SPEC(TRAJ_SPEC(ii),NSMAX_TRAJ,NSPTRAJ,1, &
+    CALL ALLOCATE_SPEC(TRAJ_SPEC(ii),NSMAX_TRAJ,NMSMAX,NSPTRAJ,1,NS1D, &
                      & igribsp3(1:NSPTRAJ),igribsp2(1))
   ENDDO
 ENDIF
 WRITE(NULOUT,9)'TRAJ_SPEC ',SIZE(TRAJ_SPEC)
-IF (LELAM) THEN
-  ALLOCATE(TRAJ_SP1D(NFLEVL,2,NSTEPTRAJ))
-  TRAJ_SP1D(:,:,:) = HUGE(TRAJ_SP1D)
-  WRITE(NULOUT,*)'TRAJ_SP1D ALLOCATED ',SIZE(TRAJ_SP1D),SHAPE(TRAJ_SP1D)
-ENDIF
 
 ! Grid point trajectory
 ! ---------------------
@@ -120,7 +116,6 @@ DEALLOCATE(TRAJ_SPEC)
 WRITE(NULOUT,*)'TRAJ_SPEC DEALLOCATED'
 IF (ALLOCATED(TRAJ_GRD)) DEALLOCATE (TRAJ_GRD)
 WRITE(NULOUT,*)'TRAJ_GRD DEALLOCATED'
-IF (ALLOCATED(TRAJ_SP1D)) DEALLOCATE (TRAJ_SP1D)
 
 RETURN
 END SUBROUTINE DEALLOCATE_TRAJ_MAIN
@@ -129,10 +124,10 @@ END SUBROUTINE DEALLOCATE_TRAJ_MAIN
 
 SUBROUTINE STORE_TRAJ_MAIN(PSP3D,PSPSP,PSP1D,PGRID,KDFLD,KSTEP)
 
-REAL_B,INTENT(IN):: PSP3D(NFLEVL,NSPEC2,NS3D),PSPSP(NSPEC2)
-REAL_B,INTENT(IN):: PSP1D(NFLEVL,2)
-REAL_B,INTENT(IN):: PGRID(NPROMA,kdfld,NGPBLKS)
 INTEGER_M,INTENT(IN):: kdfld,kstep
+REAL_B,INTENT(IN):: PSP3D(NFLEVL,NSPEC2,NS3D),PSPSP(NSPEC2)
+REAL_B,INTENT(IN):: PSP1D(NFLEVL,NS1D)
+REAL_B,INTENT(IN):: PGRID(NPROMA,kdfld,NGPBLKS)
 
 REAL_B, ALLOCATABLE :: ZGP(:,:,:), ZSP(:,:)
 INTEGER_M :: IVSETSC(NFLEVG)
@@ -176,7 +171,7 @@ IF (istep>0) THEN
     write(cfile(18:20),'(I3.3)')istep
     write(nulout,*)'Saving main trajectory in ',cfile
 
-    CALL copy_spa_spec(NSPTRAJ,1,TRAJ_BUF,PSPSP,traj_spec(mstart))
+    CALL copy_spa_spec(NSPTRAJ,1,NS1D,TRAJ_BUF,PSPSP,PSP1D,traj_spec(mstart))
     CALL WRITE_SPEC(cfile,traj_spec(mstart))
 
     DEALLOCATE(TRAJ_BUF)
@@ -191,8 +186,7 @@ IF (istep>0) THEN
       TRAJ_GRD(:,:,:,istep)=PGRID(:,1:ngptraj,:)
     ENDIF
     IF(.NOT.LTRAJGP .OR. kstep==NSTART) THEN
-      CALL copy_spa_spec(NS3D,1,PSP3D,PSPSP,traj_spec(istep))
-      IF (LELAM) TRAJ_SP1D(:,:,istep)=PSP1D(:,:)
+      CALL copy_spa_spec(NS3D,1,NS1D,PSP3D,PSPSP,PSP1D,traj_spec(istep))
     ENDIF
   ENDIF
 ENDIF
@@ -205,7 +199,7 @@ END SUBROUTINE STORE_TRAJ_MAIN
 SUBROUTINE GET_TRAJ_SPEC(PSP3D,PSPSP,PSP1D,KSTEP)
 
 REAL_B, INTENT(OUT) :: PSP3D(NFLEVL,NSPEC2,NS3D),PSPSP(NSPEC2)
-REAL_B, INTENT(OUT) :: PSP1D(NFLEVL,2)
+REAL_B, INTENT(OUT) :: PSP1D(NFLEVL,NS1D)
 INTEGER_M, OPTIONAL, INTENT(IN) :: KSTEP
 INTEGER_M :: istep, ii, jf
 REAL_B, ALLOCATABLE :: ZGP(:,:,:)
@@ -221,7 +215,7 @@ ELSE
 ENDIF
 
 IF (.NOT.ltrajgp .OR. istep==MSTART) THEN
-  CALL copy_spec_spa(NS3D,1,traj_spec(istep),PSP3D,PSPSP)
+  CALL copy_spec_spa(NS3D,1,NS1D,traj_spec(istep),PSP3D,PSPSP,PSP1D)
 ELSE
   ALLOCATE(ZGP(NPROMA,NGPTRAJ,NGPBLKS))
   ZGP(:,:,:)=TRAJ_GRD(:,:,:,istep)
@@ -252,7 +246,6 @@ ELSE
   DEALLOCATE(ZSP)
   DEALLOCATE(ZGP)
 ENDIF
-IF (LELAM) PSP1D(:,:)=TRAJ_SP1D(:,:,istep)
 
 RETURN
 END SUBROUTINE GET_TRAJ_SPEC
@@ -266,7 +259,7 @@ INTEGER_M,INTENT(IN):: kdfld,kstep
 INTEGER_M :: istep, ii, jj, ll, ist,jblk
 LOGICAL :: llder, lluvder, llvor
 REAL_B, ALLOCATABLE :: ZSP(:,:), ZGP(:,:,:), ZSPVOR(:,:), ZSPDIV(:,:)
-REAL_B, ALLOCATABLE :: ZSPEC(:,:,:)
+REAL_B, ALLOCATABLE :: ZSPEC(:,:,:), ZSP1D(:,:)
 INTEGER_M :: IVSETSC(1+(NSPTRAJ-2)*NFLEVG)
 
 istep=MSTEPTRAJR(kstep)
@@ -295,10 +288,11 @@ ELSE
   ALLOCATE(ZSPDIV(NFLEVL,NSPEC2))
   ALLOCATE(ZSP(1+NFLEVL*(nsptraj-2),NSPEC2))
   ALLOCATE(ZGP(NPROMA,NGPTRAJ,NGPBLKS))
+  ALLOCATE(ZSP1D(NFLEVL,NS1D))
 
   ZGP(:,:,:)=_ZERO_
 
-  CALL copy_spec_spa(nsptraj,1,traj_spec(istep),ZSPEC,ZSP(1,:))
+  CALL copy_spec_spa(nsptraj,1,ns1d,traj_spec(istep),ZSPEC,ZSP(1,:),ZSP1D)
   ZSPVOR(:,:)=ZSPEC(:,:,1)
   ZSPDIV(:,:)=ZSPEC(:,:,2)
   IF(NBSETSP == MYSETV) THEN
@@ -334,6 +328,7 @@ ELSE
   DEALLOCATE(ZSPDIV)
   DEALLOCATE(ZSP)
   DEALLOCATE(ZGP)
+  DEALLOCATE(ZSP1D)
 ENDIF
 
 RETURN
@@ -345,7 +340,7 @@ SUBROUTINE READ_TRAJ_MAIN(kstep)
 
 INTEGER_M, INTENT(IN) :: kstep
 INTEGER_M :: ii, jj, ll, jstep, ist
-REAL_B :: zsp2d(NSPEC2)
+REAL_B :: zsp2d(NSPEC2), zsp1d(NFLEVL,NS1D)
 LOGICAL :: llder, lluvder, llvor
 CHARACTER(LEN=20) :: cfile
 REAL_B, ALLOCATABLE :: ZSP(:,:), ZGP(:,:,:)
@@ -368,7 +363,7 @@ IF (ltrajgp) THEN
 
   ALLOCATE(TRAJ_BUF(NFLEVL,NSPEC2,NSPTRAJ))
 
-  CALL copy_spec_spa(NSPTRAJ,1,traj_spec(jstep),traj_buf,zsp2d)
+  CALL copy_spec_spa(NSPTRAJ,1,NS1D,traj_spec(jstep),traj_buf,zsp2d,zsp1d)
 
 ! TRANSINV_MDL cannot be used because the number of fields in
 ! SP5HV is hard wired inside TRANSINV_MDL. In particular, if LGPQ

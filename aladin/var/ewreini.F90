@@ -1,4 +1,4 @@
-SUBROUTINE EWREINI(SIMUL,KDIM,PX,PG,PDX)
+SUBROUTINE EWREINI(SIMUL,PX,PG,PDX)
 
 #ifdef DOC
 !********  EWREINI
@@ -9,7 +9,6 @@ SUBROUTINE EWREINI(SIMUL,KDIM,PX,PG,PDX)
 
 !       Explicit arguments
 !       ------------------
-!       KDIM - input space dimension
 !       PX   - state variable
 !       PG   - precomputed gradient
 !       PDX  - initial perturbation
@@ -25,6 +24,7 @@ SUBROUTINE EWREINI(SIMUL,KDIM,PX,PG,PDX)
 !       -------------
 !          Original : 98-09-30
 !          Modified 02-03-13 by C. Fischer: merge ecain* into cain*
+!          C. Fischer 03-04-07: implement control_vector type
 !     ------------------------------------------------------------------
 #endif
 
@@ -33,7 +33,7 @@ SUBROUTINE EWREINI(SIMUL,KDIM,PX,PG,PDX)
 USE YOMCAIN  , ONLY : CAIN
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : LTWGRA, LGRASCAL
-USE YOM_DISTRIBUTED_VECTORS
+USE CONTROL_VECTORS
 
 !      IMPLICIT NONE
 
@@ -41,23 +41,22 @@ USE YOM_DISTRIBUTED_VECTORS
 
 IMPLICIT NONE
 EXTERNAL SIMUL
-INTEGER_M, INTENT(IN) :: KDIM
 REAL_B, INTENT(IN) :: PDX
-TYPE (DISTRIBUTED_VECTOR), INTENT(IN) :: PX,PG
+TYPE(control_vector), INTENT(IN) :: PX,PG
 
 !        Main local variables
-TYPE (DISTRIBUTED_VECTOR) :: ZX
-TYPE (DISTRIBUTED_VECTOR) :: ZG
+TYPE(control_vector) :: ZX
+TYPE(control_vector) :: ZG
 
 !        1. Initialization
 
-CALL ALLOCATE_VECTOR(ZX,KDIM)
-CALL ALLOCATE_VECTOR(ZG,KDIM)
+CALL ALLOCATE_CTLVEC(ZX)
+CALL ALLOCATE_CTLVEC(ZG)
 
 !        2. Compute f at the new point X=Xini-alpha.Grad(J)
 
-ZG%LOCAL(:)=-PG%LOCAL(:)
-ZX%LOCAL(:)=PX%LOCAL(:)+PDX*ZG%LOCAL(:)
+ZG%data(:)=-PG%data(:)
+ZX%data(:)=PX%data(:)+PDX*ZG%data(:)
 
 !        3. Write perturbed initial file
 
@@ -70,8 +69,8 @@ CALL STEPO('A00000000')
 
 !        4. Deallocate
 
-CALL DEALLOCATE_VECTOR(ZX)
-CALL DEALLOCATE_VECTOR(ZG)
+CALL DEALLOCATE_CTLVEC(ZX)
+CALL DEALLOCATE_CTLVEC(ZG)
 
 RETURN
 END SUBROUTINE EWREINI
