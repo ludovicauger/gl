@@ -2,18 +2,14 @@
 SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! ----------------------------------------------------------------------
 ! - INPUT  2D .
-                &KNACT,&
-                &PCP, PLHS, PLHV,&
-                &PIPOI, PPOID, PQU,PTU,PUU,PVU,PUDAL, PUDOM,&
-! - INPUT/OUTPUT  1D .
-                &PSIGPC,&
+                &PSIGDE, PUDAL,&
+                &PFCCQL,PFCCQN,PFCSQL,PFCSQN, &
+! - OUTPUT  1D .
+                &PSIGP, PSIGPC,&
+! - OUTPUT  2D .
+                &PUNEBH,&
 ! - INPUT/OUTPUT  2D .
-                &PDQ, PQV,PQI,PQL,PQR,PQS,PQW,&
-                &PT, PTW, PU,PV, PNEBE, POME, PSIGDE, &
-                &PDIFCQ,PDIFCQL,PDIFCQI,PDIFCS, &
-                &PFCCQL,PFCCQN,PFCSQL,PFCSQN, PSTRCU,PSTRCV,&
-                &PFCQVNG,PFCQING,PFCQLNG,&
-                &PFCQRNG,PFCQSNG,&
+                &PNEBE,&
 ! - LOCK ARGUMENTS .
                 &CDLOCK)
 ! **** *ACUPU * - UPDATE INTERNAL STATE AFTER UPDRAUGHT
@@ -37,25 +33,10 @@ SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! - PHYSICAL VARIABLES
 
 ! - 2D (1:KLEV) .
-! PCP
-! PLHS
-! PLHV
-! PIPOI     : g*dt/delta p
-! PPOID     : delta p/g*dt
-! PQU
-! PTU
-! PUU
-! PVU
-! PUDOM
+! PSIGDE
 ! PUDAL
 ! 
 ! - 2D FLUXES (0:KLEV) .
-! PDIFCQ
-! PDIFCS
-! PDIFCQI
-! PDIFCQL
-! PSTRCU
-! PSTRCV
 ! PFCCQL
 ! PFCCQN
 ! PFCSQL
@@ -65,113 +46,66 @@ SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! -   OUTPUT ARGUMENTS (I/O because initialized to zero in aplpar)
 !     ----------------
 ! - 1D
+! PSIGP     : PRECIPITATION MESH FRACTION
 ! PSIGPC    : CONVECTIVE FRACTION OF THE PRECIPITATION FLUX
+! - 2D
+! PUNEBH : pseudo-historic convective cloud fraction
 ! ----------------------------------------------------------------------
 ! -   INPUT/OUTPUT ARGUMENTS (I/O because update here)
 !     ----------------------
 ! - 2D (1:KLEV)
-! PDQ ( en reserve)
-! PQV
-! PQI
-! PQL
-! PQR
-! PQS
-! PQW
-! PT
-! PTW
-! PU
-! PV
-! PNEBE
-! POME
-! PSIGDE
+! PNEBE  : input=strat cloud fraction, output=equiv cloud fraction.
 ! 
 ! - 2D FLUXES (0:KLEV)
-! PFCQVNG
-! PFCQING
-! PFCQLNG
-! PFCQRNG (for later use)
-! PFCQSNG (for later use)
 ! ----------------------------------------------------------------------
 !     Author.
 !     -------
-!     01-2006, L. Gerard 
+!     01-2007, L. Gerard 
 
 !     Modifications.
 !     --------------
+!     04-2007, L. Gerard 
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMPHY   , ONLY : LUDEN
 USE YOMPHY0  , ONLY : GRRMINA
-USE YOMPHY2  , ONLY : TSPHY
 
 IMPLICIT NONE
 
 ! ----------------------------------------------------------------------
 ! SUBROUTINE ARGUMENTS
-INTEGER(KIND=JPIM) ,INTENT(IN) :: KFDIA
-INTEGER(KIND=JPIM) ,INTENT(IN) :: KIDIA
-INTEGER(KIND=JPIM) ,INTENT(IN) :: KLEV
-INTEGER(KIND=JPIM) ,INTENT(IN) :: KLON
-INTEGER(KIND=JPIM) ,INTENT(IN) :: KTDIA
-INTEGER(KIND=JPIM) ,INTENT(IN) :: KNACT(KLON,KLEV)
+INTEGER(KIND=JPIM) :: KFDIA
+INTEGER(KIND=JPIM) :: KIDIA
+INTEGER(KIND=JPIM) :: KLEV
+INTEGER(KIND=JPIM) :: KLON
+INTEGER(KIND=JPIM) :: KTDIA
 
 CHARACTER (LEN=5) :: CDLOCK
 
-REAL(KIND=JPRB) ,INTENT(IN) :: PCP(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PLHS(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PLHV(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PIPOI(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PPOID(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PQU(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PTU(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PUU(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PVU(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(IN) :: PUDOM(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PSIGDE(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PUDAL(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PDIFCQ(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PDIFCQI(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PDIFCQL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PDIFCS(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PSTRCU(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PSTRCV(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCCQL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCCQN(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCSQL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCSQN(KLON,0:KLEV)
-! - INPUT/OUTPUT  1D .
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PSIGPC(KLON)
+REAL(KIND=JPRB) ,INTENT(IN) :: PFCCQL(KLON,0:KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PFCCQN(KLON,0:KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PFCSQL(KLON,0:KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PFCSQN(KLON,0:KLEV)
+! - OUTPUT  1D .
+REAL(KIND=JPRB) ,INTENT(OUT) :: PSIGP(KLON)
+REAL(KIND=JPRB) ,INTENT(OUT) :: PSIGPC(KLON)
+! - OUTPUT  2D .
+REAL(KIND=JPRB) ,INTENT(OUT) :: PUNEBH(KLON,KLEV)
 ! - INPUT/OUTPUT  2D .
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PDQ(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PQV(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PQI(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PQL(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PQR(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PQS(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PQW(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PT(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PTW(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PU(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PV(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(INOUT) :: PNEBE(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: POME(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PSIGDE(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQVNG(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQING(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQLNG(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQRNG(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQSNG(KLON,0:KLEV)
 
 ! ----------------------------------------------------------------------
 ! LOCALS
 INTEGER (KIND=JPIM) :: JLEV, JLON
-REAL(KIND=JPRB) :: ZISIGP(KLON)
-REAL(KIND=JPRB)  :: ZEPS0,ZEPSNEB,ZFRCE,ZFRCO,&
+REAL (KIND=JPRB) :: ZPX(KLON)
+REAL(KIND=JPRB)  :: ZADE, ZEPS0,ZEPS1, ZEPSNEB,ZFRCE,ZFRCO,ZFRST,&
            &        ZZNEBC, ZNEBC,ZNEBS, ZNEI,ZNEQ,&
            &        ZOKNEBC, ZOKNEBS, &
-           &        ZQID, ZQLD, ZQIS, ZQLS, ZQISM, ZQLSM, ZQIU, ZQLU, &
-           &        ZSIGS, ZSIGDE,ZZ,ZZ1,ZZ2
+           &        ZQISM, ZQLSM, &
+           &        ZQIU, ZQLU, ZSIGE, ZSIGS, ZSIGDE,ZZ,ZZ1,ZZ2
  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ----------------------------------------------------------------------
 #include "abor1.intfb.h"
@@ -187,125 +121,43 @@ ENDIF
 ! *
 ! ------------------------------------------------------------------
 !     I - INITIALISATIONS
- 
+!
 ZEPS0=1.E-12_JPRB
-ZISIGP(:)=0.0_JPRB
+ZEPS1=1.E-10_JPRB
 ZEPSNEB=GRRMINA
 
 ! ------------------------------------------------------------------
 !    II - CALCULATIONS
 
+ZPX=0.0_JPRB
+PSIGP(KIDIA:KFDIA)=1.0_JPRB
 DO JLEV=KTDIA,KLEV
-  DO JLON=KIDIA,KFDIA
- 
+ DO JLON=KIDIA,KFDIA
+!
 ! EVALUATION of the Mean Grid Box CONVECTIVE fraction of condensate
 !         based on the ratio of  CONDENSATION  fluxes
 ! ZFRCO = Convective fraction of the condensate at each level
- 
-! clip detrainment fraction, keep unclipped value in ZSIGDE:
-    ZSIGDE=PSIGDE(JLON,JLEV)
-    ZZ=1.0_JPRB-PUDAL(JLON,JLEV)
-    PSIGDE(JLON,JLEV)=MIN(PSIGDE(JLON,JLEV),ZZ)
+!
+! clip detrainment fraction, into ZSIGDE:
+   ZZ=1.0_JPRB-PUDAL(JLON,JLEV)
+! MIN UD ENVT over vertical
+   PSIGP(JLON)=MIN(PSIGP(JLON),ZZ)
+   ZSIGDE=MIN(PSIGDE(JLON,JLEV),ZZ)
 ! Final ZNEBC:
-    ZNEBC=PSIGDE(JLON,JLEV)+PUDAL(JLON,JLEV)
-    ZZ= MAX(0.0_JPRB, PFCCQL(JLON,JLEV)+PFCCQN(JLON,JLEV)&
-                   & -PFCCQL(JLON,JLEV-1)-PFCCQN(JLON,JLEV-1))
-    ZZ1=ZZ+MAX(0.0_JPRB, PFCSQL(JLON,JLEV)+PFCSQN(JLON,JLEV)&
-                      & -PFCSQL(JLON,JLEV-1)-PFCSQN(JLON,JLEV-1))
+   ZNEBC=ZSIGDE+PUDAL(JLON,JLEV)
+!  PUNEBH(JLON,JLEV)=ZNEBC
+!  pseudo-historic variable will contain detrainment fraction only.
+!  updraught fraction is added after advection (next time step).
+   PUNEBH(JLON,JLEV)=ZSIGDE
+   ZZ= MAX(0.0_JPRB, PFCCQL(JLON,JLEV)+PFCCQN(JLON,JLEV))
+   ZZ1=ZZ+MAX(0.0_JPRB, PFCSQL(JLON,JLEV)+PFCSQN(JLON,JLEV))
    ! The convective fraction is reset to zero 
    ! also if ZNEBC is too small
-    ZZ2=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZZ1-ZEPS0))&
-     & *MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNEBC-GRRMINA))
-    ZFRCO=ZZ2*ZZ/(ZZ1+(1.0_JPRB-ZZ2))
-   ! To use afterwards:
-    PSIGPC(JLON)= PSIGPC(JLON)+ZZ
-    ZISIGP(JLON)=ZISIGP(JLON)+ZZ1
-!--------------
- 
-!   -------------------------------------------------
-!   PASS TO THE UPDRAUGHT ENVIRONMENT
-!   -------------------------------------------------
- 
-! The updraught environment vertical velocity
-! beware, pudom is (omega_u-omega_e)
-    POME(JLON,JLEV)=POME(JLON,JLEV)&
-                     & -PUDAL(JLON,JLEV)*PUDOM(JLON,JLEV)*TSPHY
-    IF (LUDEN) THEN
-! Unclipped  znebc for evaluation of updraught condensate
-      ZZNEBC=ZSIGDE +PUDAL(JLON,JLEV)
-      ZOKNEBC=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZZNEBC-ZEPSNEB))
-! Stratiform fraction:
-      ZNEBS=PNEBE(JLON,JLEV)
-      ZOKNEBS=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNEBS-ZEPSNEB))
-! MGB Pure stratiform condensates
-      ZQLSM=ZOKNEBS*(1.0-ZFRCO)*PQL(JLON,JLEV)
-      ZQISM=ZOKNEBS*(1.0-ZFRCO)*PQI(JLON,JLEV)
-! Updraught intensive condensates
-      ZQLU=ZOKNEBC*ZFRCO*PQL(JLON,JLEV)/(MAX(ZZNEBC,ZEPSNEB))&
-          & + ZQLSM
-      ZQIU=ZOKNEBC*ZFRCO*PQI(JLON,JLEV)/(MAX(ZZNEBC,ZEPSNEB))&
-          & + ZQISM
-! Stratiform intensive condensates::
-      ZQLS=ZQLSM/MAX(ZNEBS, ZEPSNEB)
-      ZQIS=ZQISM/MAX(ZNEBS, ZEPSNEB)
-! Purely stratiform cloud fraction:
-      ZSIGS=ZNEBS*(1.0_JPRB-ZNEBC)
-! Intensive Detrained condensates:
-      ZZ=ZSIGDE/MAX(ZEPSNEB,PSIGDE(JLON,JLEV))
-      ZQLD=ZQLU*ZZ
-      ZQID=ZQIU*ZZ
-! Compute the convective fraction on the environment
-      ZFRCE=PSIGDE(JLON,JLEV)*(ZQLD+ZQID-ZQLSM-ZQISM)
-      ZZ=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZFRCE-ZEPS0))
-      ZFRCE=ZZ*ZFRCE/&
-       &    MAX(ZEPS0,(ZFRCE+(1.0_JPRB-PUDAL(JLON,JLEV))*(ZQLSM+ZQISM)))
-
-! Compute Equivalent cloud fraction
-      PNEBE(JLON,JLEV)=PSIGDE(JLON,JLEV)+(1.0_JPRB-ZFRCE)*ZSIGS
- 
-! BRING INTERNAL STATE TO 1-PUDAL
- 
-      ZZ=1.0_JPRB/(1.0_JPRB-PUDAL(JLON,JLEV))
-   ! Water
-      PQI(JLON,JLEV)=ZZ* &
-               & (PQI(JLON,JLEV)-PUDAL(JLON,JLEV)*ZQIU)
-      PQL(JLON,JLEV)=ZZ* &
-               & (PQL(JLON,JLEV)-PUDAL(JLON,JLEV)*ZQLU)
-      PQV(JLON,JLEV)=ZZ* &
-               & (PQV(JLON,JLEV)-PUDAL(JLON,JLEV)*PQU(JLON,JLEV))
-   ! Temperature
-      PT(JLON,JLEV)=ZZ* &
-               & (PT(JLON,JLEV)-PUDAL(JLON,JLEV)*PTU(JLON,JLEV))
-   ! Momentum
-      PU(JLON,JLEV)=ZZ* &
-               & (PU(JLON,JLEV)-PUDAL(JLON,JLEV)*PUU(JLON,JLEV))
-      PV(JLON,JLEV)=ZZ* &
-               & (PV(JLON,JLEV)-PUDAL(JLON,JLEV)*PVU(JLON,JLEV))
- 
-! RE-COMPUTE PTW, PQW, PDQ
-! (but it seems difficult to simply interpolate this kind of things...)
-
-! CONCENTRATE ALL FLUXES OVER THE SMALLER AREA 
-! (because must be combine to components over sigma_e
-!  then total rediluted over whole area)
-      PDIFCS(JLON,JLEV)=PDIFCS(JLON,JLEV)*ZZ
-      PDIFCQ(JLON,JLEV)=PDIFCQ(JLON,JLEV)*ZZ
-      PDIFCQL(JLON,JLEV)=PDIFCQL(JLON,JLEV)*ZZ
-      PDIFCQI(JLON,JLEV)=PDIFCQI(JLON,JLEV)*ZZ
-      PSTRCU(JLON,JLEV)=PSTRCU(JLON,JLEV)*ZZ
-      PSTRCV(JLON,JLEV)=PSTRCV(JLON,JLEV)*ZZ
-      PFCCQL(JLON,JLEV)=PFCCQL(JLON,JLEV)*ZZ
-      PFCCQN(JLON,JLEV)=PFCCQN(JLON,JLEV)*ZZ
-      PFCSQL(JLON,JLEV)=PFCSQL(JLON,JLEV)*ZZ
-      PFCSQN(JLON,JLEV)=PFCSQN(JLON,JLEV)*ZZ
-      PFCQVNG(JLON,JLEV)=PFCQVNG(JLON,JLEV)*ZZ
-      PFCQLNG(JLON,JLEV)=PFCQLNG(JLON,JLEV)*ZZ
-      PFCQING(JLON,JLEV)=PFCQING(JLON,JLEV)*ZZ
-      PFCQRNG(JLON,JLEV)=PFCQRNG(JLON,JLEV)*ZZ
-      PFCQSNG(JLON,JLEV)=PFCQSNG(JLON,JLEV)*ZZ
-
-    ELSE ! normal case
- 
+   ZZ2=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZZ1-ZEPS0))&
+         & *MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNEBC-GRRMINA))
+   ZFRCO=ZZ2*ZZ/(ZZ1+(1.0_JPRB-ZZ2))
+!
+!
 !    COMPUTE REDUCED CLOUD FRACTIONS 
 !    -------------------------------
 ! such that their sum is the (updated) total cloudiness
@@ -314,14 +166,17 @@ DO JLEV=KTDIA,KLEV
       ZZ1=ZNEBC+PNEBE(JLON,JLEV)
 ! n_tot=nc+ns-nc*ns
       ZZ2=ZZ1-ZNEBC*PNEBE(JLON,JLEV)
+! STORE THE MAXIMUM CLOUD and MIN ud envt OVER VERTICAL
+      ZPX(JLON)=MAX(ZPX(JLON),ZZ2)
+!
       ZZ=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZZ1-GRRMINA))
-! nc'=nc*(nc+ns)/ntot  or zero if (nc+ns)<1E-5
+! nc'=nc*ntot/(nc+ns)  or zero if (nc+ns)<1E-5
       ZNEBC=ZZ*ZNEBC*ZZ2/(ZZ1+(1.0_JPRB-ZZ))
-! ns'=ns*(nc+ns)/ntot  or zero if (nc+ns)<1E-5
+! ns'=ns*ntot/(nc+ns)  or zero if (nc+ns)<1E-5
       PNEBE(JLON,JLEV)=ZZ*PNEBE(JLON,JLEV)*ZZ2/(ZZ1+(1.0_JPRB-ZZ))
- 
+!
 !--------------
- 
+!
 ! ne: equivalent cloud fraction for microphysics
 !                (based on nc', ns' and zfrco)
 !          1/ne= (1-ZFRCO)^2/ns' + ZFRCO^2/nc'
@@ -338,18 +193,18 @@ DO JLEV=KTDIA,KLEV
           &+ZFRCO*ZFRCO/(ZNEBC+(1.0_JPRB-ZZ2)) 
 !   \--> this must be greater than 1 !
 ! Put the result ne (equiv cloud fraction) in PNEBE
-      PNEBE(JLON,JLEV)=ZNEQ + ZZ1*ZZ2*(ZZ*ZZ+ZFRCO*ZFRCO)/MAX(0.0_JPRB,ZNEI)
-
-    ENDIF ! LUDEN
-
-  ENDDO
+      PNEBE(JLON,JLEV)=ZNEQ + ZZ1*ZZ2/MAX(0.0_JPRB,ZNEI)
+ ENDDO
 ENDDO
 DO JLON=KIDIA, KFDIA
-!Now we put in Psigpc  the convective fraction of the precipitation
-! diagnosed as  the vert. integrated conv cond/ vert. int. cond tot
-  ZZ2=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZISIGP(JLON)-ZEPS0))
-  PSIGPC(JLON)=ZZ2*PSIGPC(JLON)/(ZISIGP(JLON)+(1.0_JPRB-ZZ2))
+   ZZ= MAX(0.0_JPRB, PFCCQL(JLON,KLEV)+PFCCQN(JLON,KLEV))
+   ZZ1=ZZ+MAX(0.0_JPRB, PFCSQL(JLON,KLEV)+PFCSQN(JLON,KLEV))
+   ZZ2=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZZ1-ZEPS0))
+   PSIGPC(JLON)=ZZ2*ZZ/(MAX(ZZ1,ZEPS0))
+! Precipitation area available for dd:
+   PSIGP(JLON)=MIN(PSIGP(JLON), ZPX(JLON))
 ENDDO
+
 
 IF (LHOOK) CALL DR_HOOK('ACUPU',1,ZHOOK_HANDLE)
 END SUBROUTINE ACUPU

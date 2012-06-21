@@ -21,5 +21,5 @@
                      & HIRS_SCL_BEGI, HIRS_FOV_END, HIRS_SCL_END,&
                      & SSMI_FOV_SAUT, SSMI_SCL_SAUT, SSMI_FOV_BEGI,&
                      & SSMI_SCL_BEGI, SSMI_FOV_END, SSMI_SCL_END,&
-                     & LMKCMARPL,NFREQ_SEV,NLON_GRIB,NLAT_GRIB,ASCAT_RESOL
+                     & LMKCMARPL,NLON_GRIB,NLAT_GRIB,ASCAT_RESOL
 

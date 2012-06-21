@@ -1,4 +1,4 @@
-#if defined(BLAS)
+#if defined(BLAS) && !defined(USE_MATMUL)
 !OCL  NOUNROLL,NOPREEX,NOEVAL
       SUBROUTINE SGEMMX(NRP,NCP,M,
      &                  ONE,SA,IAC,IAR,SB,IBC,IBR,

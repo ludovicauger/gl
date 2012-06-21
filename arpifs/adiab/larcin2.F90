@@ -172,6 +172,7 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified 2004-Nov by F. Vana: update of arguments for (E)LASCAW
 !        Modified 09-Jan-2007 by F. Vana: update of arguments for ELASCAW
+!        Modified 28-Aug-2007 by F. Vana: update of arguments for (E)LASCAW
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -265,7 +266,7 @@ INTEGER(KIND=JPIM) :: IHOR, ILEVUSELESS(1), IVAUTFUSELESS(1), &
 
 REAL(KIND=JPRB) :: ZDVERUSELESS(1), ZHVWUSELESS(1), ZLEVUSELESS(1), ZVCUICOUSELESS(1),&
  & ZVDERWUSELESS(1), ZVETAFUSELESS(1), ZVETAHUSELESS(1), &
- & ZVINTWUSELESS(1), ZVINTWSUSELESS(1), ZVINTDSUSELESS(1)
+ & ZVINTWUSELESS(1), ZVINTWSUSELESS(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -345,7 +346,7 @@ IF (LDPLANE) THEN
    & ZVCUICOUSELESS,1,1.0_JPRB,&
    ! --- OUTPUT ---------------------------------------------------------------
    & ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0),&
-   & ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVINTWSUSELESS,ZVINTDSUSELESS,&
+   & ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVINTWSUSELESS,&
    & ZVDERWUSELESS,ZHVWUSELESS,IDEP,&
    ! --- INPUT-TEST -----------------------------------------------------------
    & 'ELASCAW')  
@@ -367,7 +368,7 @@ ELSE
    & ZVCUICOUSELESS,1,1.0_JPRB,&
    & ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0),&
    & ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVINTWUSELESS,&
-   & ZVINTDSUSELESS,ZVDERWUSELESS,ZHVWUSELESS)  
+   & ZVDERWUSELESS,ZHVWUSELESS)  
 
 ENDIF
 

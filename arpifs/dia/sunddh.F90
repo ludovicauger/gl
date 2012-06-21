@@ -69,7 +69,9 @@ SUBROUTINE SUNDDH
 !     JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
 !     JJMorcrette 20060807 PP of VIMD
 !     05-09-26 S. Serrar: NDHVFS and NDHFFS incremented to include GHG + SF6 diagnostics
-!     --------------------------------------------------------------------------------------
+!     07-05-01  T.Kovacic : changed the number of phy. fluxes and variables if
+!                   L3MT.OR.LSTRAPRO)
+!------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -103,8 +105,8 @@ USE YOEPHY   , ONLY : LAGPHY   ,LEPCLD
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDPHY  , ONLY : NCSI     ,NCSNEC   ,NTILES
 USE SURFACE_FIELDS  , ONLY : YSP_SBD
-USE YOMPHY   , ONLY : LCONDWT ,LPROCLD  , LRAYFM, & 
- &  NPHY     ,JPHYARO
+USE YOMPHY   , ONLY : LCONDWT ,LPROCLD  , LRAYFM,  NPHY ,JPHYARO,& 
+ & L3MT, LSTRAPRO, NDPSFI
 USE YOM_YGFL , ONLY : NGFL_EXT, LGHGSFC, NGHG , YTRAC
 USE YOMARPHY , ONLY : LMPA, LMICRO, LTURB, LKFBCONV, LBUFLUX
 USE YOMARAR  , ONLY : LOWARM
@@ -162,7 +164,7 @@ LHDEFD = .FALSE.
 
 LHDLIST = .FALSE.
 
-LONLYVAR = .TRUE.
+LONLYVAR = NPHY==JPHYARO
 LHDORIGP = .TRUE.
 LHDCDPI = .FALSE.
 
@@ -254,15 +256,28 @@ IF(LHDHKS) THEN
     IF ((LECMWF.AND.LEPCLD).OR.(.NOT.LECMWF.AND.(.NOT.LMPA))) THEN
       !        DIAGNOSTIC D'EAU LIQUIDE ET NEIGEUSE.
       LHDQLN=.TRUE.
-      NHDQLNVA=2
-      NHDQLNTD=2
-      NHDQLNFD=2
-      IF (LCONDWT.AND.LPROCLD) THEN
-        NHDQLNFP=14
+      IF ( L3MT.OR.LSTRAPRO )THEN
+        NHDQLNVA= 4  ! total number of variables for water
+        NHDQLNTD= 2  ! number of dyn. tendencies
+        NHDQLNFD= 2  ! number of dyn. fluxes
+        ! number of physical fluxes
+        IF (NDPSFI==1) THEN
+          NHDQLNFP= 22 
+        ELSE
+          NHDQLNFP= 20 
+        ENDIF
+        NHDQLNTP= 0  ! number of physical tendencies
       ELSE
-        NHDQLNFP=10
+        NHDQLNVA=2
+        NHDQLNTD=2
+        NHDQLNFD=2
+        IF (LCONDWT.AND.LPROCLD) THEN
+          NHDQLNFP=14
+        ELSE
+          NHDQLNFP=10
+        ENDIF
+        NHDQLNTP=0
       ENDIF
-      NHDQLNTP=0
     ELSE
       LHDQLN=.FALSE.
       NHDQLNVA=0
@@ -334,7 +349,8 @@ NDHVEN = 1
 !     TENDANCES DYNAMIQUES SI LHDHKS
 SELECT CASE (NPHY)
 CASE(JPHYARO)
-  NDHAHKD = 13+NHDQLNTD+NHDADDTD+NHDPASTD
+!  NDHAHKD = 13+NHDQLNTD+NHDADDTD+NHDPASTD
+  NDHAHKD = NHDQLNTD+NHDADDTD+NHDPASTD
 CASE DEFAULT
   NDHAHKD = 13+NHDQLNTD+NHDADDTD+NHDPASTD
 END SELECT
@@ -365,6 +381,7 @@ CASE(JPHYARO)
   NDHAHKP = 26+NHDQLNFP+NHDADDFP+NHDPASFP
 CASE DEFAULT
   NDHAHKP = 26+NHDQLNFP+NHDADDFP+NHDPASFP
+  IF ( (L3MT.OR.LSTRAPRO).AND.(NDPSFI==1) ) NDHAHKP = NDHAHKP + 2
 END SELECT
 !     FLUX PHYSIQUES SI LHDMCI
 NDHAMCP = 9

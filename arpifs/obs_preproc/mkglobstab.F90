@@ -39,6 +39,7 @@ SUBROUTINE MKGLOBSTAB
 !     S. Healy    : 11-May-2005 Changes for 2D operators
 !     C.Fischer   : 16-Jun-2005 Bloody Mats ! - forces me to re-introduce Aladin
 !     E.Wattrelot : 10-Nov-2006 Changes for baysian inversion of reflectivities
+!     R. El Khatib: 31-Aug-2007 Some omp directives disabled if NECSX
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -272,7 +273,7 @@ DO JTSLOT = 1,NACTIM
 ! transform lat, lon of my vicinity in X,Y coordinates
 ! only for the working grid
 !         For the limited area model ALADIN
-!
+
 ! initial parameter
   Z2PI=2.0_JPRB*RPI
   Z180SPI  = 180._JPRB/RPI
@@ -281,23 +282,23 @@ DO JTSLOT = 1,NACTIM
   ZELAT2 = ELAT2 + ZEXT
   ZELON1 = ELON1 - ZEXT
   ZELON2 = ELON2 + ZEXT
-!
+
   IF (ZELON1 < 0.0_JPRB) ZELON1 = ZELON1 + Z2PI
   IF (ZELON2 < 0.0_JPRB) ZELON2 = ZELON2 + Z2PI
-!
+
 !  calculation of the limites of the domain C+I in the working grid
   ZX1 = REAL(NDLUNG-1,JPRB)
   ZX2 = REAL(NDLUXG-1,JPRB)
   ZY1 = REAL(NDGUNG-1,JPRB)
   ZY2 = REAL(NDGUXG-1,JPRB)
-!
+
 !  initialisation (X,Y) coordinates to the missing value (RMDI)
 !  DO JCOUNT = 1 , NOBSPROFS(IOBSTYPE)
 !    IAD = JCOUNT
 !    ROBHDR(IAD,MDBTLA) = RMDI
 !    ROBHDR(IAD,MDBTLO) = RMDI
 !  ENDDO
-!
+
 !  transformation from the sphere to the working grid
   IOBS = 0
   ALLOCATE(Z_PGX(NOBSPROFS(IOBSTYPE)))
@@ -357,6 +358,8 @@ DO JTSLOT = 1,NACTIM
     ELSE
       WRITE(NULOUT,*) 'GREPGEOM Obs at position lat = ',ZLAT_2D(JCOUNT),&
        & ' lon = ',ZLON_2D(JCOUNT),' not found in C+I in mkglob for radar'
+      ZTLAT_2D(JCOUNT) = ZY1
+      ZTLON_2D(JCOUNT) = ZX1
     ENDIF
   ENDDO
 DEALLOCATE(Z_PGX)
@@ -543,10 +546,13 @@ IF ( LELAM ) THEN
 ELSE
 
   CALL GSTATS(1019,0)
+#ifndef NECSX
+! This looks like a compiler bug on NEC. REK
 !$OMP PARALLEL DO SCHEDULE(STATIC,1)&
 !$OMP& PRIVATE (JA,ISTAL,IENDL,IGLOFF,JB,IPE) &
 !$OMP& PRIVATE (JGL,IGLG,ZLATRN,ZLATRS,ZDPISNL,IPTW,ZLONW,IPTE) & 
 !$OMP& PRIVATE (ZLONE,JTSLOT,IOFF,JOBS,ZLAT,ZLON)
+#endif
  DO JA=1,N_REGIONS_NS
     ISTAL=NFRSTLAT(JA)
     IENDL=NLSTLAT(JA)
@@ -581,11 +587,13 @@ ELSE
             IF(ZLAT <= ZLATRN .AND. ZLAT > ZLATRS) THEN
               ZLON = ZLONOBS2(IOFF+JOBS)
               IF(ZLON >= ZLONW .AND. ZLON < ZLONE) THEN  
+#ifndef NECSX
 !!$                IF(IPROCPROF(IOFF+JOBS) /= -99 .AND. IPROCPROF(IOFF+JOBS) /= IPE ) THEN
 !!$                  WRITE(NULERR,*) 'MKGLOBSTAB OBS ',JTSLOT,JOBS,' MULTIPLE ASSIGN ', &
 !!$                   & IPROCPROF(IOFF+JOBS),IPE
 !!$                  CALL ABOR1('MKGLOBSTAB:MULTIPLE ASSIGN ')
 !!$                ENDIF
+#endif
                 !             Processor that has to compute
                 IPROCPROF(IOFF+JOBS) = IPE
                 !             Count how many profiles to recieve for each proc. and timeslot
@@ -597,7 +605,9 @@ ELSE
       ENDDO
     ENDDO
   ENDDO
+#ifndef NECSX
 !$OMP END PARALLEL DO
+#endif
   CALL GSTATS(1019,1)
 
 ENDIF
@@ -1192,7 +1202,7 @@ IF (ALLOCATED(IPROFAD))     DEALLOCATE(IPROFAD)
 !     ------------------------------------------------------------------
 !*       3.    CUMPUTE GLOBAL UNIQUE SEQUENCE NUMBER INDEX FOR COMPUTING JO (IN EVCOST)
 !              ----------------------------------------------------------------------- 
-!
+
 ALLOCATE(NUSEQIND(NOBTOTG))
 IF(LLP)WRITE(IU,9) 'NUSEQIND ',SIZE(NUSEQIND ),SHAPE(NUSEQIND )
 ALLOCATE(NUSEQOBS(NOBTOTG))
@@ -1372,7 +1382,7 @@ ENDIF
 !              CONTRIBUTIONS ADDED IN REPRODUCIBLE MANNER IN ADJOINT OF 
 !              INTERPOLATION
 !              ----------------------------------------------------------------------- 
-!
+
 
 IF(.NOT.((LELAM.AND.LCANARI) .OR. NCONF == 1)) THEN
   ALLOCATE(ISORTTBLAD(MTOTRECVOBSAD,4))

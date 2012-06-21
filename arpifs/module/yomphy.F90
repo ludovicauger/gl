@@ -406,9 +406,10 @@ INTEGER (KIND=JPIM) :: NSMDNEB
 INTEGER (KIND=JPIM) :: NPRAG, NPRAC, NPRRI
 INTEGER(KIND=JPIM)  :: NPHY  
 ! Values that NPHY can obtain: 
-INTEGER(KIND=JPIM), PARAMETER  ::   JPHYEC =   1  ! for ECMWF physics
-INTEGER(KIND=JPIM), PARAMETER  ::   JPHYMF =   2  ! for MF physics
-INTEGER(KIND=JPIM), PARAMETER  ::  JPHYARO =   3  ! for AROME physics
+INTEGER(KIND=JPIM), PARAMETER  ::    JPHYEC =   1  ! for ECMWF physics
+INTEGER(KIND=JPIM), PARAMETER  ::    JPHYMF =   2  ! for MF physics
+INTEGER(KIND=JPIM), PARAMETER  ::   JPHYARO =   3  ! budget package initially introduced for AROME physics
+INTEGER(KIND=JPIM), PARAMETER  ::   JPBP002 =   4  ! budget package initially introduced for ALARO physics
 LOGICAL :: LNEBECT
 LOGICAL :: LEDMF
 !     ------------------------------------------------------------------

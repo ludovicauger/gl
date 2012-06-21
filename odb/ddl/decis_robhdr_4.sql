@@ -22,6 +22,7 @@ CREATE VIEW decis_robhdr_4 AS
          areatype UPDATED,             // possibly updated (in ECMA)
          cellno,                       // r/o
          prodflag,                     // r/o
+         wvc_qf,                       // r/o
          nretr_amb,                    // r/o
          lat, lon
   FROM   timeslot_index, index, hdr, sat, scatt

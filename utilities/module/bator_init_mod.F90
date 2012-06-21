@@ -1,3 +1,9 @@
+MODULE BATOR_INIT_MOD
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE BATOR_MODULE
+
 !------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    05/2004
 !-------------------------------------------------------------
@@ -6,6 +12,8 @@
 !                    init tslot, decompte, sst
 !   bator_initsoh : 
 !=============================================================
+
+CONTAINS
 
 SUBROUTINE bator_initloc
 
@@ -29,9 +37,7 @@ SUBROUTINE bator_initloc
 !                              and case sevb 
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
+USE BATOR_IMPR_MOD
 USE YOMCOCTP, ONLY : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATTSQ, NSCAT2SQ, NSCAT3SQ, NRADAR
 USE YOMCMA, ONLY : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
 USE YOMERSCA, ONLY : ASCAT_RESOL
@@ -272,10 +278,6 @@ ECTERO(NRADAR,1,195,:) = 1.5_JPRB
 !-------------------------------------------------------------------
 INBOTP(:) = 0    ! nb d'obs par type d'obs
 
-! init des sauts
-!--------------------
-ITNBSAUT(:)=1 ; ITNBSAUT(11)=1
-
 ! init du nombre de stations radar
 !---------------------------------
 JPXRADS = 0
@@ -285,22 +287,9 @@ JPXRADS = 0
 
 ! lecture des namelists
 LLPRINT=.false.
-NBSAUT=0
 NFREQ_SEV=5
 NLON_GRIB=1150
 NLAT_GRIB=700
-AQUA_FOV_SAUT  = 0; AQUA_SCL_SAUT  =   0; AQUA_FOV_BEGI  =   1
-AQUA_SCL_BEGI  = 1; AQUA_FOV_END   = 999; AQUA_SCL_END   = 999
-AIRS_FOV_SAUT  = 0; AIRS_SCL_SAUT  =   0; AIRS_FOV_BEGI  =   1
-AIRS_SCL_BEGI  = 1; AIRS_FOV_END   = 999; AIRS_SCL_END   = 999
-AMSUA_FOV_SAUT = 0; AMSUA_SCL_SAUT =   0; AMSUA_FOV_BEGI =   1
-AMSUA_SCL_BEGI = 1; AMSUA_FOV_END  = 999; AMSUA_SCL_END  = 999
-AMSUB_FOV_SAUT = 0; AMSUB_SCL_SAUT =   0; AMSUB_FOV_BEGI =   1
-AMSUB_SCL_BEGI = 1; AMSUB_FOV_END  = 999; AMSUB_SCL_END  = 999
-HIRS_FOV_SAUT  = 0; HIRS_SCL_SAUT  =   0; HIRS_FOV_BEGI  =   1
-HIRS_SCL_BEGI  = 1; HIRS_FOV_END   = 999; HIRS_SCL_END   = 999
-SSMI_FOV_SAUT  = 0; SSMI_SCL_SAUT  =   0; SSMI_FOV_BEGI  =   1
-SSMI_SCL_BEGI  = 1; SSMI_FOV_END   = 999; SSMI_SCL_END   = 999
 
 LMKCMARPL(:,:)=.FALSE. ! init lmkcmarpl !VOIR coherence ds screening avec declaration commune
 LMKCMARPL(2,9)=.TRUE.
@@ -354,9 +343,6 @@ SUBROUTINE bator_initgene
 ! Modifications  ODB
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
 USE YOMCOCTP, ONLY : NGTHRB, NSRSCD, NATSCD, NTEMP, &
               NSHTCD, NROCSH, NSCATT
 USE YOMVNMB, ONLY : NVNUMB
@@ -440,9 +426,6 @@ SUBROUTINE bator_initdate
 !       initialisation des dates
 !-------------------------------------------------------------
 
-USE BATOR_MODULE
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomana, only : NANDAT, NANTIM
 implicit none
 
@@ -471,8 +454,6 @@ END SUBROUTINE bator_initdate
 !=============================================================
 
 SUBROUTINE bator_initsoh(kcd1soh)
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 INTEGER(KIND=JPIM), INTENT(OUT) :: kcd1soh
 INTEGER(KIND=JPIM) :: j
@@ -509,8 +490,6 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
 ! kilw = longueur d'un wagon
 ! kilsup = longueur des infos complémentaires 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
 CHARACTER(len=8), INTENT(IN) :: kcdata
 CHARACTER(len=16),  INTENT(IN) :: kctype
 INTEGER(KIND=JPIM), INTENT(OUT) :: kcoobs,knbw,kilw,kilsup
@@ -546,7 +525,9 @@ elseif (trim(kcdata) == 'BUFR') then
     case ('ssmi')
       knbw=7 ; kilsup=10
     case ('radarv')
-      knbw=2; kilw=12; kilsup=0; kcoobs=262144
+      knbw=3; kilw=12; kilsup=0; kcoobs=262144
+    case ('iasi')
+      knbw=314 ; kilsup=11
   end select
 elseif(trim(kcdata) == 'GRIB') then  
   kilsup=0
@@ -561,4 +542,5 @@ endif
 RETURN
 END SUBROUTINE bator_initlong
 
+END MODULE BATOR_INIT_MOD
 !=============================================================

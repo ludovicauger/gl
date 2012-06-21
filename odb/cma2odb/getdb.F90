@@ -82,11 +82,11 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
 ! therefore stdout is used (after all this is just for debugging)
 ! if this is not convenient to any other platforms a cpp macro could be used.
 !  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
-  write(0,'(i4,a,i2,a,i5,a)') &
-   & ODBMP_myproc, '> GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
-   & ', db='//trim(COPENDB(NACTIVEDB))
-  write(0,'(a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
-   & '       set=',iset, ', tslot=',itslot,', poolno=',kpoolno, &
+  write(6,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
+   & ODBMP_myproc, &
+   & '> GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
+   & ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
+   & ', tslot=',itslot,', poolno=',kpoolno, &
    & ', obstype=',iobstype,', codetype=',icodetype, &
    & ', sensor=',isensor,')' 
 endif
@@ -320,13 +320,13 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
 ! therefore stdout is used (after all this is just for debugging)
 ! if this is not convenient to any other platforms a cpp macro could be used.
 !  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a,i8)') &
-  write(0,'(i4,a,i2,a,i5,a)') &
-   & ODBMP_myproc, '> GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
-   & ', db='//trim(COPENDB(NACTIVEDB))
-  write(0,'(a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
-   & '       set=',iset, ', tslot=',itslot,', poolno=',kpoolno, &
+  write(6,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a,i8)') &
+   & ODBMP_myproc, &
+   & '< GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
+   & ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
+   & ', tslot=',itslot,', poolno=',kpoolno, &
    & ', obstype=',iobstype,', codetype=',icodetype, &
-   & ', sensor=',isensor,')' 
+   & ', sensor=',isensor,')::retcode=',kret 
 endif
 
 IF (LHOOK) CALL DR_HOOK('GETDB',1,ZHOOK_HANDLE)
@@ -359,7 +359,7 @@ SUBROUTINE preproc_hretr()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREPROC_HRETR',0,ZHOOK_HANDLE)
-LLexecv(3:6) = .FALSE.
+LLexecv(3:8) = .FALSE.
 if (LLRAD1C) then
   LLexecv(3) = .TRUE.   ! for 'sathdr_screen_atovs'
 else if (LLSATOB) then
@@ -368,6 +368,9 @@ else if (LLREO3) then
   LLexecv(5) = .TRUE.   ! for 'sathdr_screen_reo3'
 else if (LLLRAD) then
   LLexecv(6) = .TRUE.   ! for 'sathdr_screen_lrad'
+else if (LLRADAR) then
+  LLexecv(7) = .TRUE.   ! for 'sathrd_radar'
+  LLexecv(8) = .TRUE.   ! for 'satbody_radar'
 endif
 IF (LHOOK) CALL DR_HOOK('PREPROC_HRETR',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hretr
@@ -572,6 +575,13 @@ ELSEIF (cdretr == 'OBSORT_SATHDR') then
 !         ROBSU(JLOOP, MLNK_ATOVS2ATOVS_PRED(2)) =  <LEAVE UNCHANGED>
         ENDDO
       ENDIF
+      LLsafe = (MLNK_ATOVS2ATOVS_BODY(1) /= UNDEFDB_actual)
+      IF (LLsafe) THEN
+        DO JLOOP=1,NROWS_ROBSU
+          ROBSU(JLOOP, MLNK_ATOVS2ATOVS_BODY(1)) = 0
+!         ROBSU(JLOOP, MLNK_ATOVS2ATOVS_BODY(2)) =  <LEAVE UNCHANGED>
+        ENDDO
+      ENDIF
     else if (cla == 'obsort_ssmi') then
       LLsafe = (MLNK_SSMI2SSMI_BODY(1) /= UNDEFDB_actual)
       IF (LLsafe) THEN
@@ -619,6 +629,20 @@ ELSEIF (cdretr == 'OBSORT_SATHDR') then
 !         ROBSU(JLOOP, MLNK_ATOVS2ATOVS_PRED(2)) =  <LEAVE UNCHANGED>
         ENDDO
       ENDIF
+      ! Note: SATHDR now contains the result of the query 'obsort_hdr2atovs_body'
+      ! Also: Safeguard against the possibility that obsort_hdr2atovs_body.sql will NEVER be executed
+      LLsafe = associated(SATHDR) 
+      LLsafe = LLsafe .and. (MLNK_ATOVS2ATOVS_BODY(1) /= UNDEFDB_actual)
+      LLsafe = LLsafe .and. (MLNK_ATOVS2ATOVS_BODY(2) /= UNDEFDB_actual)
+      if (LLsafe) then
+         CALL alloc_hdr2body(NROWS_ROBSU, NROWS_SATHDR)
+         DO JLOOP=1,NROWS_ROBSU
+            ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
+            ROBSU(JLOOP, MLNK_ATOVS2ATOVS_BODY(1)) = 0
+            ROBSU(JLOOP, MLNK_ATOVS2ATOVS_BODY(2)) = ILEN ! Note: Here we do NOT have <LEAVE UNCHANGED> !!
+         ENDDO
+         CALL dealloc_hdr2body()
+      endif
     else if (cla == 'obsort_reo3') then
        ! Note: SATHDR now contains the result of the query 'obsort_hdr2reo3_body'
        ! Also: Safeguard against the possibility that obsort_hdr2reo3_body.sql will NEVER be executed
@@ -635,8 +659,8 @@ ELSEIF (cdretr == 'OBSORT_SATHDR') then
           CALL dealloc_hdr2body()
        endif
     else if (cla == 'obsort_radar') then
-       ! Note: SATHDR now contains the result of the query 'obsort_hdr2radar_body'
-       ! Also: Safeguard against the possibility that obsort_hdr2radar_body.sql will NEVER be executed
+       ! Note: SATHDR now contains the result of the query 'obsort_hdr2reo3_body'
+       ! Also: Safeguard against the possibility that obsort_hdr2reo3_body.sql will NEVER be executed
        LLsafe = associated(SATHDR) 
        LLsafe = LLsafe .and. (MLNK_RADAR2RADAR_BODY(1) /= UNDEFDB_actual)
        LLsafe = LLsafe .and. (MLNK_RADAR2RADAR_BODY(2) /= UNDEFDB_actual)

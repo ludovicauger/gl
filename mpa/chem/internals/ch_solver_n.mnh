@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE CH_SOLVER_n(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT)
+      SUBROUTINE CH_SOLVER_n(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, KMI)
 !!    ######################################################################### 
 !!
 !!*** *CH_SOLVER_n*
@@ -30,6 +30,7 @@
 !!    31/07/96 KS: add TPK to parameterlist (some solver desactivated !@)
 !!    01/08/01 (C. Mari)  change routine to _n
 !!    01/12/03 (D. Gazen)   change Chemical scheme interface
+!!    01/06/07 (P. Tulet)  model number in argument (for AROME)
 !!
 !!    EXTERNAL
 !!    --------
@@ -40,7 +41,6 @@ USE MODI_CH_CRANCK
 !USE MODI_CH_SVODE
 USE MODI_CH_QSSA
 USE MODI_CH_EXQSSA
-USE MODE_MODELN_HANDLER
 !@USE MODI_CH_D02EAF
 !@USE MODI_CH_D02EBF
 !@USE MODI_CH_D02NBF
@@ -61,13 +61,12 @@ REAL,    INTENT(IN) :: PTSIMUL  ! time of simulation
 REAL,    INTENT(IN) :: PDTACT   ! actual time-step
 INTEGER, INTENT(IN) :: KEQ      ! dimension of the problem to solve
 INTEGER, INTENT(IN) :: KVECNPT
+INTEGER, INTENT(IN) :: KMI      ! model number
 REAL, INTENT(IN),  DIMENSION(KVECNPT,KEQ) :: PCONC    ! concentration vector at PTSIMUL
 REAL, INTENT(OUT), DIMENSION(KVECNPT,KEQ) :: PNEWCONC ! solution at PTSIMUL + PDTACT
-INTEGER :: IMI
 !
 !------------------------------------------------------------------------------
 !
-IMI=GET_CURRENT_MODEL_INDEX()
 !
 !*       1.   CALL THE SOLVERS
 !        ---------------------
@@ -77,56 +76,56 @@ SELECT CASE (CSOLVER)
 CASE ('SIS')
 !
   ! call SIS
-  CALL CH_SIS(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT,IMI)
+  CALL CH_SIS(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT,KMI)
   !
 CASE ('LINSSA', 'LinSSA')
 !
   ! call LinSSA
-  CALL CH_LINSSA(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, IMI, &
+  CALL CH_LINSSA(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, KMI, &
                  NSSA, NSSAINDEX)
 !
 CASE ('CRANCK')
 !
   ! call Cranck-Nicholson method
-  CALL CH_CRANCK(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, IMI, & 
+  CALL CH_CRANCK(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, KMI, & 
                  XALPHA)
 !
 CASE ('D02EAF')
 !
   ! call NAG's stiff-solver D02EAF
-  !@CALL CH_D02EAF(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, IMI)
+  !@CALL CH_D02EAF(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KMI)
   STOP 'CH_SOLVER_n SORRY: requested solver currently not supported (CSOLVER)'
 !
 CASE ('D02EBF')
 !
   ! call NAG's stiff-solver D02EBF
-  !@CALL CH_D02EBF(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, IMI)
+  !@CALL CH_D02EBF(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KMI)
   STOP 'CH_SOLVER_n SORRY: requested solver currently not supported (CSOLVER)'
 !
 CASE ('D02NBF')
 !
   ! call NAG's stiff-solver D02NBF
-  !@CALL CH_D02NBF(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, IMI)
+  !@CALL CH_D02NBF(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KMI)
   STOP 'CH_SOLVER_n SORRY: requested solver currently not supported (CSOLVER)'
 !
 CASE ('SVODE')
 !
   ! call SVODE solver
 
- ! CALL CH_SVODE(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, IMI, &
+ ! CALL CH_SVODE(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, KMI, &
  !               XRTOL, XATOL, NPED)
   STOP 'CH_SOLVER_n SORRY: requested solver currently not supported (CSOLVER) until Masdev47'
 !
 CASE ('QSSA')
 !
   ! call QSSA
-  CALL CH_QSSA(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, IMI, &
+  CALL CH_QSSA(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, KMI, &
                XSLOW, XFAST, NQSSAITER)
   !
 CASE ('EXQSSA')
 !
   ! call EXQSSA
-  CALL CH_EXQSSA(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, IMI, &
+  CALL CH_EXQSSA(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, KMI, &
                  XSLOW, XFAST, XDTMAX)
   !
 CASE ('NONE')

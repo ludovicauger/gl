@@ -200,6 +200,7 @@ SUBROUTINE LARCINBAD(KASLB1,KPROMA,KSTGLO,&
 !      F. Vana 06/12/12: - LDPLANE=.T. (special treatment for LVECADIN=.T.)
 !                        - NEC-SX optimization
 !      Modified 19-Mar-2007 K. Yessad: reorder according to LARCINB.
+!      F. Vana 17-Jul-2007 - cleaning + further optimization for NEC (vect.)
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM     ,JPRB
@@ -344,7 +345,7 @@ INTEGER(KIND=JPIM) :: ISIGN(KFLDSLB1)
 INTEGER(KIND=JPIM) :: IENOUGH, IHOR, ISEP, &
  & ITLAG, IVLAG, IWIS, IWLAG, JLEV, &
  & JROF, INCA, JINC, JFLD, JGFL,&
- & ILEVELS,ISTART,ISTOP,IOFF, JSTAR, IPOI
+ & ILEVELS,ISTART,ISTOP,IOFF, JSTAR, IPOI, IPROF
 
 REAL(KIND=JPRB) :: ZD1,ZD2,Z6_R
 
@@ -369,7 +370,6 @@ REAL(KIND=JPRB) :: ZDEPI, ZPIS2
 #include "elaidditlad.intfb.h"
 #include "laitli_init.intfb.h"
 #include "laitlitlad.intfb.h"
-#include "elaitlitlad.intfb.h"
 #include "laitri_init.intfb.h"
 #include "laitritlad.intfb.h"
 #include "elaitritlad.intfb.h"
@@ -416,10 +416,6 @@ ENDDO
 IF (LVECADIN) THEN
   ALLOCATE(ZINC(KDIM*KFLEV+1,KPROMA))
   ALLOCATE(INC(KDIM*KFLEV+1,KPROMA))
-  IF (LDPLANE) THEN
-    ZINC(:,:)=0.0_JPRB
-    INC(:,:)=0
-  ENDIF
 ELSE
   ALLOCATE(ZINC(KDIM,1))
   ALLOCATE(INC(KDIM,1))
@@ -494,11 +490,11 @@ IF (LDPLANE .AND. LVECADIN) THEN  !* LAM geometry on vector platforms
 
     ! --- part of the RHS requiring a trilinear interpolation:
     ! ZUF(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
-    CALL ELAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
      & MSLB1U0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1U0)),&
-     & KDEP,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
      & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & INC(INCA,1),ZINC(INCA,1),KDIM,PUSL25,PUF)  
+     & INC(INCA,1),ZINC(INCA,1),KDIM,PUSL2,PUSL25,PUF)
     INCA=INCA+8
 
     ! --- save U in some cases:
@@ -535,11 +531,11 @@ IF (LDPLANE .AND. LVECADIN) THEN  !* LAM geometry on vector platforms
 
     ! --- part of the RHS requiring a trilinear interpolation:
     ! ZVF(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
-    CALL ELAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
      & MSLB1V0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1V0)),&
-     & KDEP,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
      & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & INC(INCA,1),ZINC(INCA,1),KDIM,PVSL25,PVF)  
+     & INC(INCA,1),ZINC(INCA,1),KDIM,PVSL2,PVSL25,PVF)
     INCA=INCA+8
 
     ! --- save V in some cases:
@@ -575,11 +571,11 @@ IF (LDPLANE .AND. LVECADIN) THEN  !* LAM geometry on vector platforms
   IF(ITLAG == 3) THEN
     ! --- part of the RHS requiring a trilinear interpolation:
     ! ZTF(KSTART:KPROF,1:KFLEV)=PTF(KSTART:KPROF,1:KFLEV)
-    CALL ELAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
      & MSLB1T0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1T0)),&
-     & KDEP,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
      & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & INC(INCA,1),ZINC(INCA,1),KDIM,PTSL25,PTF)  
+     & INC(INCA,1),ZINC(INCA,1),KDIM,PTSL2,PTSL25,PTF)
     INCA=INCA+8
   ENDIF
 
@@ -788,11 +784,11 @@ IF (LDPLANE .AND. LVECADIN) THEN  !* LAM geometry on vector platforms
 
   ! --- 3D part of the RHS requiring a trilinear interpolation:
   IF(IVLAG == 3) THEN
-    CALL ELAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
      & MSLB1C9,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1C9)),&
-     & KDEP,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
      & PDLAT5,PDLO5(1,1,1),PDVER5,&
-     & INC(INCA,1),ZINC(INCA,1),KDIM,PCSL5,PCF)  
+     & INC(INCA,1),ZINC(INCA,1),KDIM,PCSL,PCSL5,PCF)
     INCA=INCA+8
   ENDIF
 
@@ -871,7 +867,12 @@ IF (LVECADIN) THEN
     CALL ABOR1('LARCINBAD: KDIM /= INCA')
   ENDIF
   
-  DO JROF=KSTART,KPROF
+  ! Following loop is manually unrolled by factor 2 which
+  ! results in like 10% of additional performance improvement.
+  IPROF=(KPROF-KSTART+1)/2
+  IPROF=IPROF*2 + KSTART-1
+
+  DO JROF=KSTART,IPROF,2
     ISTOP=0
     DO JLEV=1,ISEP
       ILEVELS=(KFLEV-JLEV)/ISEP + 1
@@ -885,10 +886,30 @@ IF (LVECADIN) THEN
 !CDIR NODEP
 #endif
       DO JINC=ISTART,ISTOP
-        PSLBUF1(INC(JINC,JROF))=PSLBUF1(INC(JINC,JROF))+ZINC(JINC,JROF)  
+        PSLBUF1(INC(JINC,JROF  ))=PSLBUF1(INC(JINC,JROF  ))+ZINC(JINC,JROF  )  
+        PSLBUF1(INC(JINC,JROF+1))=PSLBUF1(INC(JINC,JROF+1))+ZINC(JINC,JROF+1)
       ENDDO
     ENDDO
   ENDDO
+
+  IF (IPROF < KPROF) THEN
+    ISTOP=0
+    DO JLEV=1,ISEP
+      ILEVELS=(KFLEV-JLEV)/ISEP + 1
+      ISTART=ISTOP+1
+      ISTOP=ISTART+ILEVELS*INCA-1
+#if defined(VPP)
+!OCL NOVREC
+#elif defined(NECSX)
+!CDIR VWORK=STACK
+!CDIR VWORKSZ=4M
+!CDIR NODEP
+#endif
+      DO JINC=ISTART,ISTOP
+        PSLBUF1(INC(JINC,KPROF))=PSLBUF1(INC(JINC,KPROF))+ZINC(JINC,KPROF)  
+      ENDDO
+    ENDDO
+  ENDIF
 
 ENDIF
 

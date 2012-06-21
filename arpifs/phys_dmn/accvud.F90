@@ -1,4 +1,3 @@
-!OPTIONS XOPT(NOEVAL)
 SUBROUTINE ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !-----------------------------------------------------------------------
 ! - INPUT  2D .
@@ -24,10 +23,6 @@ SUBROUTINE ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !**** *ACCVUD * - MASS FLUX PROGNOSTIC UPDRAUGHT /CONVECTIVE SCHEME 
 !     IN A FRAME OF PROGNOSTIC SUSPENDED CONDENSED PHASES MICROPHYSICS
 !
-!         =============================================
-!               METISSAGE ACVUVIMP -- ACCVMT
-!         =============================================
-
 !     Sujet.
 !     ------
 !     - MASS-FLUX DEEP CONVECTION SCHEME, COMPUTING CONDENSATE AND
@@ -169,7 +164,7 @@ SUBROUTINE ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : NBITER   ,NPHYREP, LNEIGE   ,LCVDD    ,&
+USE YOMPHY   , ONLY : NBITER   ,NPHYREP  ,LCVDD    ,&
             &LCAPE, LSLC, LSCMF,LENTCH,LCDDPRO
 USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,RDT     ,&
             &RCPV     ,RETV     ,RCW      ,RCS      ,RLVTT    ,&
@@ -178,7 +173,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,RDT     ,&
             &RGAMD    ,RLVZER   ,RLSZER
 USE YOMPHY0  , ONLY : ECMNP    ,SCO      ,TENTR    ,TENTRX   ,&
             &TUDGP    ,USDMLT   ,GCVADS  ,GCVBETA  ,&
-            &GCVALFA  ,GCVNU    ,GCVMLT  , ETACUT, RDTFAC    ,&
+            &GCVALFA  ,GCVNU    ,ETACUT, RDTFAC    ,&
             &TUDBU    ,TUDFR    ,GCVACHI ,GCVALMX  ,&
             &GCVBEE   ,GCVEEX   ,&
             &ECMNPI   ,GPEIPHI  ,GPETAU  ,GPEMAX   ,GPEFDC
@@ -260,8 +255,8 @@ REAL(KIND=JPRB) :: ZA13(KLON,KLEV),ZA14(KLON,KLEV)&
     &,ZQC(KLON,KLEV)&
     &,ZRMIX(KLON,KLEV),ZSDN(KLON,KLEV)&
     &,ZTVE(KLON,KLEV),ZTVN(KLON,KLEV)&
-    &,ZUM(KLON,KLEV),ZVM(KLON,KLEV)&
-    &,ZFORM(KLON,0:KLEV)
+    &,ZUM(KLON,KLEV),ZVM(KLON,KLEV),ZQBW(KLON),ZTBW(KLON),ZDELNL(KLON)&
+    &,ZFORM(KLON,0:KLEV),ZDQCA(KLON,0:KLEV)
 
 
 INTEGER(KIND=JPIM) :: INBAS(KLON,KLEV),INDET(KLON,KLEV),INBU(KLON,KLEV)
@@ -278,10 +273,11 @@ REAL(KIND=JPRB) :: ZBL(KLON),ZCP(KLON)&
     &,ZRBB(KLON),ZRBH(KLON),ZRVH(KLON)&
     &,ZS3(KLON),ZS4(KLON),ZS5(KLON)&
     &,ZS10(KLON)&
-    &,ZS11(KLON),ZS13(KLON),ZS14(KLON)&
+    &,ZS13(KLON),ZS14(KLON)&
     &,ZS15(KLON),ZS16(KLON),ZS17(KLON)&
     &,ZSIG9(KLON),ZSIGB(KLON)&
-    &,ZSUM(KLON),ZTB(KLON), ZLCL(KLON)
+    &,ZSUM(KLON),ZTB(KLON), ZLCL(KLON)&
+    &,ZFMDQC(KLON),ZCR(KLON)
 
 
 !     LOCAL INTEGER SCALARS
@@ -301,10 +297,10 @@ REAL(KIND=JPRB) :: ZARLII,ZBAS,ZBLUE, &
   &ZINDX, ZCORIO, ZVORT0, ZFETA, &
   !**Prognostic Convection**
   &ZA,ZB,ZBU,ZC,ZC1, ZC2, ZC3,ZD,ZEPSALN,&
-  &ZEPSDOM,ZEPSDOME,ZEPSDOM0,&
+  &ZEPSDOM,ZEPSDOM0,&
   &ZIDT, ZKSG, ZTPHY, ZDEQC, ZEPSL, ZFAC,&
   &ZFFAND, ZFRAA, ZHS_REE, ZOD, ZSCO,&
-  &ZZDQI, ZZDQL
+  &ZZDQI, ZZDQL, ZFMDQCL,ZINCRQ,ZDELTBW,ZLHTBW,ZCPBW
 ! Prognostic entrainment:
 REAL(KIND=JPRB) :: ZEPFDC, ZEPFAC, ZEPTUR, ZITTAU, ZFD, ZFA
 
@@ -312,7 +308,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     LOCAL LOGICAL SCALARS
 
-LOGICAL :: LLLCL, LLNEWM, LLCONRES, LLDIVENT, LLSIGPROP, LLEXPL
+LOGICAL :: LLLCL, LLDIVENT
 
 !-----------------------------------------------------
 #include "abor1.intfb.h"
@@ -330,27 +326,15 @@ IF(CDLOCK/='ACCVUD') CALL ABOR1('ACCVUD: BAD NUMBER OF ARGUMENTS!')
 !*
 !     -------------------
 !     0 - INITIALISATIONS
-ZTPHY=TSPHY                     !*GLUC_DTM
-!
-!   PARAMETERS YOMLUC AND YOMLUC0
+ZTPHY=TSPHY                     
 !
 ! FOR TESTS ONLY:
-LLNEWM=.FALSE.
-LLNEWM=LLNEWM.AND. LNEIGE .AND. GCVMLT>0.0_JPRB   ! TRUE  libre
-LLCONRES=.TRUE.                  ! TRUE  libre
+IZNNN=1 ! allows to suppress auto-advection of pudom by setting to zero.
 LLDIVENT=.FALSE.
-LLSIGPROP=.FALSE.
-LLEXPL=.FALSE.                   ! libre
 !--------------------------------------------------
-! FOR REGULAR NAMELIST:
-! Inverse of max height of cloud from the base in m2/s2 (for zfraa)
-! GPEIPHI: ZEPIPHIX=1.1E-5_JPRB
-! GPETAU: ZEPTAU=6.0E+2_JPRB
-! GPEMAX: ZEPMAX=4.0E-3_JPRB
-! GPEFDC=10
 IF(LENTCH) THEN
    ZEPFDC=GPEFDC*ZTPHY/GPETAU
-   ! car pddom c'est omega_d et PUDOM dedans c'est omega_u*dt
+   ! because pddom is omega_d while PUDOM inside accvud is  omega_u*dt
    ZEPFAC=GCVBEE
    ZEPTUR=TENTRX
    ZITTAU=1.0_JPRB/(1.0_JPRB+ZTPHY/GPETAU)
@@ -364,25 +348,10 @@ ENDIF
 
 ! - TEMPORAIRE(S) 1D .
 
-! ZS3       : ENTRAINMENT RATE AT JLEV+1 THEN
-!             WEIGHTED INTEGRAL OF THE "U" WIND TENDENCY.
-! ZS4       : MASS FLUX AT JLEV+1 THEN
-!             WEIGHTED INTEGRAL OF THE "V" WIND TENDENCY.
-! ZS10      : EXPLICIT ENTRAINMENT TERM THEN
-!             WEIGHTED INTEGRAL OF THE ENVIRONMENT "U" WIND.
-! ZS11      : ... THEN
-!             WEIGHTED INTEGRAL OF THE ENVIRONMENT "V" WIND.
-! ZS13      : ... THEN
-!             WEIGHTED INTEGRAL OF (1-BETA)*K*U_AVERAGE
-! ZS14      : ... THEN
-!             WEIGHTED INTEGRAL OF (1-BETA)*K*U_AVERAGE
-! ZS17      : THE ESTIMATED CLOUD EXCESS IN MOIST ENTHALPY FOR ENTRAINMENT.
-
 ZS3 =0.0_JPRB
 ZS4 =0.0_JPRB
 ZS5 =0.0_JPRB
 ZS10=0.0_JPRB
-ZS11=0.0_JPRB
 ZS13=0.0_JPRB
 ZS14=0.0_JPRB
 ZS17=0.0_JPRB
@@ -397,9 +366,9 @@ ZEPS6=1.E-03_JPRB
 ZEPS7=1.E-11_JPRB
 ZEPS9=1.E-01_JPRB
 
-ZEPSALN=1.E-11_JPRB! ignorer les fractions advectees plus petites 
-ZEPSDOM0=-1.E-12! vitesse min a considerer pour avoir du detrainement...
-! Valeur min de ZLDN pour detrainer
+ZEPSALN=1.E-11_JPRB! ignore advected fractions smaller than this
+ZEPSDOM0=-1.E-12! min vert vel. allowing to have detrainment
+! Minimum value of ZLDN to start detraining
 ZEPSL=1.E-9_JPRB
 ZEPSALDE=1.E-10_JPRB
 
@@ -427,9 +396,6 @@ ZGDTI=1.0_JPRB/ZGDT
 
 !----------------------------------------------------------
 
-!-! TO FIND BACK OLD SCHEME WITHOUT ACTIVE SEGMENTS.:
-!-IOLD=0
-!-IF (LCVCAS) IOLD=1
 IOLD=1
 
 ZENTRN=TENTR*SQRT(SQRT(TENTR/TENTRX))
@@ -437,24 +403,16 @@ ZENTRN=TENTR*SQRT(SQRT(TENTR/TENTRX))
 ! prognostic omega_u equation:
 ZKSG=TUDFR/RG
 ZBU= ZGDT*ZGDT/(RD*(1.0_JPRB+TUDBU))
-! Activity History: -1Pa/s advecte rend la couche active d'office
+! Activity Hist.: advected omega_u<-GCVACHI Pa/s enforces layer activity
   ZEPSDOM=-ZTPHY*GCVACHI
-! Pour ZS10, lié à GCVBEE mais maintenant *sigma_u => x1E-4
-  ZEPSDOME=-0.5E-4_JPRB*ZTPHY
-
 !*
 !     ------------------------------------------------------------------
 !     III - CALCULS PRELIMINAIRES
 !           PRELIMINARY CALCULATIONS
 !     ------------------------------------------------------------------
 
-! On force ZQC>=0 dans APLPAR.
-IF (LLCONRES) THEN
+!  ZQC guaranteed >=0 from APLPAR.
    ZQC=PQI+PQL
-ELSE
-! Pas de condensat d'environnement pris en compte.
-   ZQC=0.0_JPRB
-ENDIF
 
 !     "LATENT HEAT" ARRAYS INITIALIZATION.
 ! ZLHE      : ARRAY FOR ENVIRONMENT LOCAL LATENT HEAT.
@@ -521,7 +479,7 @@ DO JLEV=KLEV-1,KTDIA,-1
   ENDDO
 ENDDO
 
-!*PcmP*
+!
 ! Cleaning up the prognostic variables 
 !  coming back from their advection by the resolved flow
 !
@@ -551,44 +509,36 @@ ENDDO
 ! NOW LEAVE  THE MEAN ADVECTED FRACTION IN ZSIG9
 
 DO JLON=KIDIA,KFDIA
-  ZSIG9(JLON)=ZSIG9(JLON)/MAX(ZEPS9,ZS3(JLON))
+  ZSIG9(JLON)=MIN(GCVALMX, ZSIG9(JLON)/MAX(ZEPS9,ZS3(JLON)))
 ENDDO
 
-IF (.NOT. LLSIGPROP) THEN
 ! Put the average ZSIG9 at all active PUDAL / or everywhere in PUDAL
-  DO JLEV=KTDIA,KLEV
-    DO JLON=KIDIA,KFDIA
-      PUDAL(JLON,JLEV)=ZSIG9(JLON) *INDET(JLON,JLEV) 
-    ENDDO
+DO JLEV=KTDIA,KLEV
+  DO JLON=KIDIA,KFDIA
+    PUDAL(JLON,JLEV)=ZSIG9(JLON) *INDET(JLON,JLEV) 
   ENDDO
-! Else we manage PUDAL varying over the vertical
-ENDIF
+ENDDO
 
 ! Compute flux coefficients for prognostic equation
 !
 
-IZNNN=1      ! NLUC(3)
-
-IF (IZNNN.EQ.1) THEN
+! ZFORM: AUTO-ADVECTION COEFFICIENT  IN PROGNOSTIC EQUATION
+DO JLON=KIDIA,KFDIA
+  ZS3(JLON)= (1.0_JPRB-PUDAL(JLON,KLEV))*PUDOM(JLON,KLEV)
+  ZFORM(JLON,KLEV)=0.0_JPRB
+  ZFORM(JLON,KTDIA-1)=0.0_JPRB
+ENDDO
+DO JLEV=KLEV-1,KTDIA,-1
   DO JLON=KIDIA,KFDIA
-     ZS3(JLON)= (1.0_JPRB-PUDAL(JLON,KLEV))*PUDOM(JLON,KLEV)
-     ZFORM(JLON,KLEV)=0.0_JPRB
-     ZFORM(JLON,KTDIA-1)=0.0_JPRB
-  ENDDO
-  DO JLEV=KLEV-1,KTDIA,-1
-     DO JLON=KIDIA,KFDIA
-        ZZ=(1.0_JPRB-PUDAL(JLON,JLEV))*PUDOM(JLON,JLEV)
-        ZFORM(JLON,JLEV)=(ZZ+ZS3(JLON))*0.25_JPRB 
-        ZS3(JLON)=ZZ
-     ENDDO   
-  ENDDO
-ELSE
-  ZFORM=0.0_JPRB
-ENDIF
+    ZZ=(1.0_JPRB-PUDAL(JLON,JLEV))*PUDOM(JLON,JLEV)
+    ZFORM(JLON,JLEV)=(ZZ+ZS3(JLON))*0.25_JPRB 
+    ZS3(JLON)=ZZ
+  ENDDO   
+ENDDO
 
 ! now can re-use ZS3
 IF (LENTCH.AND.LCDDPRO) THEN
-! Laisser pddal tel quel en bas et en haut.
+! take pddal unchanged at top and bottom.
   DO JLON=KIDIA,KFDIA
     PENTCH(JLON,KTDIA)=0.0_JPRB
     ZS3(JLON)=PDDAL(JLON,KLEV)
@@ -637,7 +587,6 @@ DO JLON=KIDIA,KFDIA
 ! ZQDN       : WATER VAPOUR SPECIFIC HUMIDITY OF THE CLOUDY ASCENT.
 ! ZLDN       : CONDENSED SPECIFIC HUMIDITY OF THE CLOUDY ASCENT.
 ! ZIFRAC     : SOLID FRACTION OF THE UPDRAUGHT CONDENSATE
-!*PcmP*
 ! ZTVN      : VIRTUAL CLOUD TEMPERATURE 
 ! ZTVE      : VIRTUAL ENVIRONMENT TEMPERATURE 
 ! ZBL       : BUOYANCY TERM IN PUDOM EQUATION AT LEVEL JLEV+1
@@ -647,7 +596,8 @@ DO JLON=KIDIA,KFDIA
   ZLCL(JLON)=PQSAT(JLON,KLEV)-PQW(JLON,KLEV)
   ZLDN(JLON,KLEV)=MAX(0.0_JPRB,ZQC(JLON,KLEV)-&
     & (PQW(JLON,KLEV)-PQ(JLON,KLEV)) )
-  ZIFRAC(JLON,KLEV)=0.0_JPRB
+  ZDELTA=FONICE(PTW(JLON,KLEV))
+  ZIFRAC(JLON,KLEV)=ZDELTA
   ZSDN(JLON,KLEV)=(RCPD+ZCPVMD*PQU(JLON,KLEV))*PTU(JLON,KLEV)&
     & +PAPHIF(JLON,KLEV)
   ZTVN(JLON,KLEV)=(1.0_JPRB-ZLDN(JLON,KLEV)+RETV*PQU(JLON,KLEV))&
@@ -662,13 +612,11 @@ DO JLON=KIDIA,KFDIA
 ! ZFDQA     : "0.5*ZFORML" TIME THE VERTICAL SPECIFIC HUMIDITY JUMP.
 ! ZICVG     : L TIME DELP TIME THE HUMIDITY CONVERGENCE.
 !
-  ZA13(JLON,KLEV)=0.0_JPRB            ! ZHCMH dans accvimp
+  ZA13(JLON,KLEV)=0.0_JPRB            ! ZHCMH in accvimp
   ZRMIX(JLON,KLEV)=0.0_JPRB
-  ZFDQA(JLON)=0.0_JPRB
-  ZFDSA(JLON)=0.0_JPRB
   ZICVG(JLON)=PDELP(JLON,KLEV)*PCVGQ(JLON,KLEV)*ZLHE(JLON,KLEV)
 !
-! Autres suppléments en KLEV:
+! Other additions at KLEV:
 !
   ZKUO1=ZTVN(JLON,KLEV)-ZTVE(JLON,KLEV)
   ZBL(JLON)= - PAPRSF(JLON,KLEV)*ZBU*ZKUO1/&
@@ -722,15 +670,14 @@ DO JLEV=KLEV-1,KTDIA,-1
     ENDIF
 
     IF(LLDIVENT.AND.LSCMF) THEN
-! Pour faire comme accvimp, on divise par 1-sigma
+! To do as in accvimp, one divides by 1-sigma
       ZZ=1.0_JPRB/(1.0_JPRB-ZSIG9(JLON))
       ZS3(JLON)=ZENTR*ZZ
     ELSE
-!**: store ZENTR in ZS3 !! contient pas Dphi !
+!**: store ZENTR in ZS3 (does not include Dphi !)
       ZS3(JLON)=ZENTR
     ENDIF
 
-!*PcmP*
 !  ZENT         : ACTUAL ENTRAINMENT at FULL LEVEL JLEV+1
 !  ZRMIX        : TO APPLY WHEN COMPUTING PROFILE AT JLEV
 !
@@ -741,11 +688,31 @@ DO JLEV=KLEV-1,KTDIA,-1
     ZRMIX(JLON,JLEV)=ZMIX
     ZTB(JLON)=PTU(JLON,JLEV+1)+ZMIX*(PT(JLON,JLEV+1)-PTU(JLON,JLEV+1))
     ZQB(JLON)=PQU(JLON,JLEV+1)+ZMIX*(PQ(JLON,JLEV+1)-PQU(JLON,JLEV+1))
+    ZTBW(JLON)=PTU(JLON,JLEV+1)+ZMIX*(PTW(JLON,JLEV+1)-PTU(JLON,JLEV+1))
+    ZQBW(JLON)=PQU(JLON,JLEV+1)+ZMIX*(PQW(JLON,JLEV+1)-PQU(JLON,JLEV+1))
 ! beware: phase separation is done in the same loop
 ! ZLDN contains the total condensate
 ! This must stay >0 as zmix<1
     ZLB(JLON)=ZLDN(JLON,JLEV+1)+ &
       & ZMIX*(ZQC(JLON,JLEV+1)-ZLDN(JLON,JLEV+1))
+
+! RE-ESTIMATION DE LA SATURATION APRES MELANGE
+ 
+!   ice fraction and latent heat for mixed air temperature 
+
+    ZDELTBW=FONICE(ZTBW(JLON))
+    ZLHTBW=FOLH(ZTBW(JLON),ZDELTBW)
+    ZCPBW=RCPD+ZCPVMD*ZQBW(JLON)
+
+!   computation of new equilibrium of mixed air
+
+    ZEW= FOEW (ZTBW(JLON),ZDELTBW)
+    ZESP=ZEW/PAPRSF(JLON,JLEV+1)
+    ZQW= FOQS (ZESP)
+    ZDQW=FODQS (ZQW,ZESP, FODLEW (ZTBW(JLON),ZDELTBW))
+    ZINCRQ=(ZQW-ZQBW(JLON))*ZCPBW/(ZCPBW+ZLHTBW*ZDQW)
+    ZQBW(JLON)=ZQBW(JLON)+ZINCRQ
+    ZQBW(JLON)=MIN(ZQBW(JLON),ZQB(JLON)+ZLB(JLON))
 
 
 ! MOIST STATIC ENERGY AT THE BASE OF THE LAYER AFTER MIXING
@@ -785,19 +752,9 @@ DO JLEV=KLEV-1,KTDIA,-1
     ZRVH(JLON)=ZRVH(JLON)*ZFFAND
 
 !     SNOW OPTION DEPENDENT CALCULATIONS.
-    IF (LLNEWM) THEN
-       ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-ZTB(JLON)))
-    ELSE
-!*PcmP* Diagnostic ice fraction 
-       ZDELTA=FONICE(ZTB(JLON))
-    ENDIF
-!
-! RE-ESTIMATION DE LA SATURATION APRES MELANGE
-!
-      ZEW= FOEW (ZTB(JLON),ZDELTA)
-      ZESP=ZEW/PAPRSF(JLON,JLEV)
-      ZQW= FOQS (ZESP)
-
+! Diagnostic ice fraction 
+    ZDELTA=FONICE(ZTB(JLON))
+    ZDELNL(JLON)=ZDELTA
 !
 !     CALL TO THE DEFINED FUNCTION FOR THE COMPUTATION OF THE PSEUDO
 !     LATENT HEAT AT THE BOTTOM (AMONG THREE CHARACTERISTIC PARAMETERS).
@@ -828,12 +785,9 @@ DO JLEV=KLEV-1,KTDIA,-1
     DO JLON=KIDIA,KFDIA
 
 !     SNOW OPTION DEPENDENT COMPUTATIONS.
-      IF (LLNEWM) THEN
-         ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PTU(JLON,JLEV)))
-      ELSE
 !        Diagnostic ice fraction
-         ZDELTA=FONICE(PTU(JLON,JLEV))
-      ENDIF
+
+      ZDELTA=ZDELNL(JLON)
 !
 !     SATURATION CALCULATIONS USING DEFINED FUNCTIONS.
 !
@@ -862,11 +816,13 @@ DO JLEV=KLEV-1,KTDIA,-1
 
   DO JLON=KIDIA,KFDIA
 
+    ZDQCA(JLON,JLEV)=ZQBW(JLON)-PQU(JLON,JLEV)
+
 !     IN CASE OF A "COOLER" CLOUD THAN THE ENVIRONMENT ONE SETS BACK
 !     TEMPERATURE AND SPECIFIC HUMIDITY OF THE CLOUD TO THAT OF THE WET
 !     BULB CHARACTERISTICS OF THE ENVIRONMENT.
 !
-!   ZLCL est adapté Avant l'adaptation nuage froid
+!   ZLCL is diagnosed Before "cold cloud" adaptation 
     ZLCL(JLON)=MIN(ZLCL(JLON),PQSAT(JLON,JLEV)-PQU(JLON,JLEV))
 !
 ! ZBLUE=1 if back to blue point
@@ -879,32 +835,22 @@ DO JLEV=KLEV-1,KTDIA,-1
 !   PHASE PARTITION IN THE UPDRAUGHT
 !   SIMPLY STORE THE UPDRAUGHT ICE FRACTION in ZIFRAC
 !
-    IF (LLNEWM) THEN
-       ZDELTA=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PTU(JLON,JLEV)))
-    ELSE
-       ZDELTA=FONICE(PTU(JLON,JLEV))
-    ENDIF
+    ZDELTA=FONICE(PTU(JLON,JLEV))
     ZIFRAC(JLON,JLEV)=ZDELTA
     ZECMNP=ZDELTA*ECMNPI+(1.0_JPRB-ZDELTA)*ECMNP
 
 ! Total condensate after condensation
     ZLDN(JLON,JLEV)=MAX(0.0_JPRB,ZBLUE*(ZQC(JLON,JLEV)-ZDELQ))&
       & +(1.0_JPRB-ZBLUE)* ( ZLB(JLON)&
-      & +MAX(0.0_JPRB,ZQB(JLON)-PQU(JLON,JLEV)) )
+      & +MAX(0.0_JPRB,ZDQCA(JLON,JLEV)) )
 !
 !   NOW COMPUTE THE NET INCREMENT OF CONDENSATE ALONG THE CLOSED ASCENT
-!   La conservation de l'eau totale valide aussi avec retour au pt bleu
+!   ZDELQ reset to zero if ZBLUE=1 (back to blue point)
 !
-! Si Zblue=1, la valeur est celle calculée ci-dessus: environnement
-! Sinon, découle de l'ascendence.
-! ZDELQ mis à zero si ZBLUE, 
-!       ainsi pas d'incrément des flux de condensation
+    ZDELQ=MAX(0.0_JPRB,ZDQCA(JLON,JLEV))*(1.0_JPRB-ZBLUE)
 !
-    ZDELQ=MAX(0.0_JPRB,-(PQU(JLON,JLEV)-ZQB(JLON)))*(1.0_JPRB-ZBLUE)
-!
-! LIMITATION DU CONDENSAT EMPORTE LE LONG DU PROFIL
-! (pas de limitation si ZECMNP-> infini)
-! ? Mais si retour au pt bleu, pas de détrainement ?
+! LIMITATION of the CONDENSATED born ahead along the profile
+! (no limitation if ZECMNP-> infinity)
 !
     ZLIQ=ZECMNP/(ZRBB(JLON)*ZTB(JLON)+(ZRBH(JLON)+ZRVH(JLON)&
       & *(PQU(JLON,JLEV)-ZQB(JLON)))*PTU(JLON,JLEV))
@@ -962,10 +908,9 @@ DO JLEV=KLEV-1,KTDIA,-1
 !
 !    FINAL VALUE OF THE UPDRAUGHT DRY STATIC ENERGY
 !
-!*PcmP now we keep the separation between the
+! now we keep the separation between the
 !      vapour PQU and condensate ZLDN
-! ET on ne doit PLUS re-evaporer le condensat pour l'ajouter a la vapeur
-! detrainee:
+!
      ZSDN(JLON,JLEV)=(RCPD+ZCPVMD*PQU(JLON,JLEV))*PTU(JLON,JLEV)&
        &+PAPHIF(JLON,JLEV)
 !
@@ -982,7 +927,6 @@ DO JLEV=KLEV-1,KTDIA,-1
          & ((1.0_JPRB-ZZ)+PUDOM(JLON,JLEV))*0.5_JPRB
      ENDIF
 
-!^^^
 !    PROGNOSTIC VERTICAL MOTION EQUATION
 !    -----------------------------------
 !    COMPUTATION OF PUDOM at LEVEL JLEV+1 BECAUSE
@@ -1003,7 +947,7 @@ DO JLEV=KLEV-1,KTDIA,-1
     ZD=ZZ*(ZS3(JLON) + ZKSG)
     ZA=(ZD+1.0_JPRB-PUDAL(JLON,ILEV))/PAPRSF(JLON,ILEV)
 ! B
-    ZB=1.0_JPRB-ZFORM(JLON,JLEV)*PRDELP(JLON,ILEV)
+    ZB=1.0_JPRB-IZNNN* ZFORM(JLON,JLEV)*PRDELP(JLON,ILEV)
 ! C
     ZC1=ZBL(JLON)+PUDOM(JLON,ILEV)
 
@@ -1012,7 +956,7 @@ DO JLEV=KLEV-1,KTDIA,-1
     ZC2=ZFORM(JLON,ILEV)*(PUDOM(JLON,ILEV+II)-0.5_JPRB*ZS14(JLON))
     ZC3=ZFORM(JLON,JLEV)*0.5_JPRB*ZD
     ZS14(JLON)=ZD
-    ZC=ZC1-II*PRDELP(JLON,ILEV)*(ZC2+ZC3)
+    ZC=ZC1-IZNNN* II*PRDELP(JLON,ILEV)*(ZC2+ZC3)
 
 ! A x^2 -B x +C = 0
 ! ZC must be <0 and ZA must be >0
@@ -1033,7 +977,7 @@ DO JLEV=KLEV-1,KTDIA,-1
     ZS5(JLON)=ZS5(JLON)+INBU(JLON,JLEV)*(PAPHIF(JLON,JLEV)&
       &-PAPHIF(JLON,JLEV+1))
     IF (.NOT.LCAPE) THEN
-! Pour test ZKUO2
+! For ZKUO2-test
       ZS4(JLON)=ZS4(JLON)+INBU(JLON,JLEV+1)*ZICVG(JLON)
       ZICVG(JLON)=ZICVGL
     ENDIF
@@ -1119,7 +1063,6 @@ IF (ITOP < KLEV+1) THEN
 !     ZFORM(KLEV) stays zero.
 
   DO JLON=KIDIA,KFDIA
-    INDET(JLON,KLEV)=INDET(JLON,KLEV)*INBU(JLON,KLEV)
     ZSUM(JLON)=INBU(JLON,KLEV)*(ZSUM(JLON)+ITRAN*PDELP(JLON,KLEV)&
       & /MIN(ZEPSDOM0,PUDOM(JLON,KLEV)))
     ITRAN=ITRAN*(1-INBAS(JLON,KLEV))* &
@@ -1150,7 +1093,8 @@ IF (ITOP < KLEV+1) THEN
 !
 !       CAPE closure
 !
-! Premier niveau:
+    ZDMF(KIDIA:KFDIA,:)=1.0_JPRB
+! Top level:
     DO JLON=KIDIA,KFDIA
       ZS15(JLON)=KNACT(JLON,ITOP)&
         &*PDELP(JLON,ITOP)/PAPRSF(JLON,ITOP)&
@@ -1158,7 +1102,7 @@ IF (ITOP < KLEV+1) THEN
       ZFDQB=0.5_JPRB*ZFORM(JLON,ITOP)*(PQ(JLON,ITOP+1)-PQ(JLON,ITOP))
       ZFDSB=0.5_JPRB*ZFORM(JLON,ITOP)*&
         &(ZDSE(JLON,ITOP+1)-ZDSE(JLON,ITOP))
-      ZS16(JLON)= - KNACT(JLON,ITOP) * (&
+      ZS16(JLON)=  KNACT(JLON,ITOP) * (&
         &(1.0_JPRB+RETV*PQ(JLON,ITOP))/PCP(JLON,ITOP)*&
         &(ZFDSB) + RETV * PT(JLON,ITOP) *&
         &(ZFDQB) )&
@@ -1169,7 +1113,7 @@ IF (ITOP < KLEV+1) THEN
     DO JLEV=ITOP+1,KLEV-1
       DO JLON=KIDIA,KFDIA
 ! Cape in ZS15, now
-! remettre à zéro juste après le plus bas niveau actif
+! back to zero immediately after lowest active level
         ZS15(JLON)=ZS15(JLON) +KNACT(JLON,JLEV)&
           &*PDELP(JLON,JLEV)/PAPRSF(JLON,JLEV)&
           &*(ZTVN(JLON,JLEV)-ZTVE(JLON,JLEV))
@@ -1177,7 +1121,7 @@ IF (ITOP < KLEV+1) THEN
         ZFDQB=0.5_JPRB*ZFORM(JLON,JLEV)*(PQ(JLON,JLEV+1)-PQ(JLON,JLEV))
         ZFDSB=0.5_JPRB*ZFORM(JLON,JLEV)*&
           & (ZDSE(JLON,JLEV+1)-ZDSE(JLON,JLEV))
-        ZS16(JLON)= ZS16(JLON)  - KNACT(JLON,JLEV) * (&
+        ZS16(JLON)= ZS16(JLON)  + KNACT(JLON,JLEV) * (&
           &(1.0_JPRB+RETV*PQ(JLON,JLEV))/PCP(JLON,JLEV)*&
           &(ZFDSB+ZFDSA(JLON)) + RETV * PT(JLON,JLEV) *&
           &(ZFDQB+ZFDQA(JLON)) )&
@@ -1187,51 +1131,42 @@ IF (ITOP < KLEV+1) THEN
       ENDDO
     ENDDO
     DO JLON=KIDIA,KFDIA
-! Compléter en KLEV:
+! Complete at KLEV:
       ZS15(JLON)=ZS15(JLON)+KNACT(JLON,KLEV)&
         &*PDELP(JLON,KLEV)/PAPRSF(JLON,KLEV)&
         &*(ZTVN(JLON,KLEV)-ZTVE(JLON,KLEV))
-! Output the CAPE: (a verifier !!!)
+! Output the CAPE (to test)
       PCAPE(JLON)=ZS15(JLON)*RD
 ! 
-      ZS16(JLON)= ZS16(JLON) - KNACT(JLON,KLEV) * (&
+      ZS16(JLON)= ZS16(JLON) + KNACT(JLON,KLEV) * (&
         &(1.0_JPRB+RETV*PQ(JLON,KLEV))/PCP(JLON,KLEV)*&
         &(ZFDSA(JLON)) + RETV * PT(JLON,KLEV) *&
         &(ZFDQA(JLON)) )&
         &/PAPRSF(JLON,KLEV)
-! Tout en bas
-      ZSIGB(JLON)= INBAS(JLON,KLEV)*ZTPHY*MAX(0.0_JPRB,ZS15(JLON))&
+! Bottom
+      ZSIGB(JLON)= ZTPHY*MAX(0.0_JPRB,ZS15(JLON))&
         & /(MAX(PTAUX(JLON),ZEPS7) * MAX(ZEPS16,ZS16(JLON)) )&
         & * MAX(0.0_JPRB,SIGN(1.0_JPRB, (ZS16(JLON)-ZEPS16)))
-      INDET(JLON,KLEV)= INBAS(JLON,KLEV)*&
-        & NINT(MAX(0.0_JPRB,SIGN(1.0_JPRB,ZSIGB(JLON))) &
-        & * MAX(0.0_JPRB,SIGN(1.0_JPRB,GCVALMX-ZSIGB(JLON))))
-      PUDAL(JLON,KLEV)=INDET(JLON,KLEV)*ZSIGB(JLON)
+! Limitation between 0 and GCVALMX: done when copying into pudal
     ENDDO
+!^^ end of cape closure ^^------------------------------------
+! also when NCVCLO < 5
   ELSE ! NOT LCAPE
+!
+! GLOBAL CVGQ CLOSURE
 !
 !     WATER VAPOUR MOISTURE CONVERGENCE PROGNOSTIC CLOSURE
 !     Temporary integrals:
 !     ZS16: sum (hu-he) dp (ZS2 dans accvimp)
-!      sum L TMC dp: inutile, ça se trouve déjà dans ZS4
-!     ZS17: sum L (omega_u dt dq/dp dp) (zs6 dans accvimp)
+!     sum L TMC dp: already in ZS4
+!     ZS17: sum L (omega_u dt dq/dp dp) (zs6 in accvimp)
 !
-    IF (LLSIGPROP) THEN
-! recyclage de l'array ZDMF
-! Sigma_u proportionnel a
-      ZDMF(KIDIA:KFDIA,:)=-PUDOM(KIDIA:KFDIA,:)*PRDELP(KIDIA:KFDIA,:)&
-                     & *KNACT(KIDIA:KFDIA,:)
-! Valeur max du facteur sur chaque verticale:
-      ZS14(KIDIA:KFDIA)=MAXVAL(ZDMF(KIDIA:KFDIA,:),DIM=2)
-    ELSE
+! recycle array ZDMF
 ! Sigma_u constant 
-      ZDMF(KIDIA:KFDIA,:)=REAL(KNACT(KIDIA:KFDIA,:),JPRB)
-! In this case we set PUDAL equal to ZSIG9 at all levels
-      ZS14=1.0_JPRB
-    ENDIF
+    ZDMF(KIDIA:KFDIA,:)=REAL(KNACT(KIDIA:KFDIA,:),JPRB)
 ! LEVEL ITOP
     DO JLON=KIDIA,KFDIA
-      ZS15(JLON)=KNACT(JLON,ITOP)*ZA13(JLON,ITOP)*PDELP(JLON,ITOP)&
+      ZS15(JLON)=ZA13(JLON,ITOP)*PDELP(JLON,ITOP)&
         & *PUDAL(JLON,ITOP)
       ZS16(JLON)=ZDMF(JLON,ITOP)* &
         & ZA13(JLON,ITOP)*PDELP(JLON,ITOP)
@@ -1239,16 +1174,14 @@ IF (ITOP < KLEV+1) THEN
       ZS17(JLON)=ZDMF(JLON,ITOP)*&
         &(ZFDQB)*ZLHE(JLON,ITOP)
       ZFDQA(JLON)=ZFDQB
-! ITOP ne saurait etre la base d'un updraught
-      INDET(JLON,ITOP)=0
       PUDAL(JLON,ITOP)=0.0_JPRB
     ENDDO
     DO JLEV=ITOP+1,KLEV-1
       DO JLON=KIDIA,KFDIA
-! Additional array when ZZ15=1, ie LLSIGPROP
-        ZS15(JLON)=ZS15(JLON)-KNACT(JLON,JLEV)* &
+! Additional array when ZZ15=1, ie (NCVCLO=1)
+        ZS15(JLON)=ZS15(JLON)+ &
           & ZA13(JLON,JLEV)*PDELP(JLON,JLEV)*PUDAL(JLON,JLEV)
-! ZDMF is 1 if not LLSIGPROP
+! ZDMF is KNACT
         ZS16(JLON)=ZS16(JLON)+ZDMF(JLON,JLEV)* &
           & ZA13(JLON,JLEV)*PDELP(JLON,JLEV)
         ZFDQB=0.5_JPRB*ZFORM(JLON,JLEV)*(PQ(JLON,JLEV+1)-PQ(JLON,JLEV))
@@ -1260,7 +1193,7 @@ IF (ITOP < KLEV+1) THEN
     DO JLON=KIDIA,KFDIA
 ! Complete at KLEV:
 ! Additional array when ZZ15=1, ie LLSIGPROP
-      ZS15(JLON)=ZS15(JLON)-KNACT(JLON,KLEV)* &
+      ZS15(JLON)=ZS15(JLON)+ &
         & ZA13(JLON,KLEV)*PDELP(JLON,KLEV)*PUDAL(JLON,KLEV)
       ZS16(JLON)=ZS16(JLON)+ZDMF(JLON,KLEV)* &
         & ZA13(JLON,KLEV)*PDELP(JLON,KLEV)
@@ -1274,25 +1207,23 @@ IF (ITOP < KLEV+1) THEN
         & / (ZZ+MAX(ZEPS7, ZS17(JLON))) &
 ! set to Zero  if ZS17  not enough >0
         & *MAX(0.0_JPRB,SIGN(1.0_JPRB,ZS17(JLON)-ZEPS7) )
-! The actual max mudal =< ZSIGB*ZS14
-      INDET(JLON,KLEV)= INBAS(JLON,KLEV)*&
-        & NINT(MAX(0.0_JPRB,SIGN(1.0_JPRB,ZSIGB(JLON))) &
-        & * MAX(0.0_JPRB,SIGN(1.0_JPRB,GCVALMX-ZSIGB(JLON)*ZS14(JLON))))
 !
-      PUDAL(JLON,KLEV)=INDET(JLON,KLEV)*ZSIGB(JLON)*ZDMF(JLON,KLEV)
     ENDDO
-  ENDIF ! CAPE
+  ENDIF ! global cvgq closure
 !
 ! FIRST TEST OF PHYSICAL VALIDITY OF THE OBTAINED ZSIGB
 !
   DO JLON=KIDIA,KFDIA
-    KNND(JLON)=NINT(MAX(0.0_JPRB,SIGN(1.0_JPRB,ZSIGB(JLON))) &
-      & * MAX(0.0_JPRB,SIGN(1.0_JPRB,GCVALMX-ZSIGB(JLON))))
+    KNND(JLON)=NINT(MAX(0.0_JPRB,SIGN(1.0_JPRB,ZSIGB(JLON))))
+!     & * MAX(0.0_JPRB,SIGN(1.0_JPRB,GCVALMX-ZSIGB(JLON))))
   ENDDO
   DO JLEV=KLEV,KTDIA,-1
     DO JLON=KIDIA,KFDIA
       KNACT(JLON,JLEV)=KNND(JLON)*KNACT(JLON,JLEV)
-      PUDAL(JLON,JLEV)=KNACT(JLON,JLEV)*ZSIGB(JLON)*ZDMF(JLON,JLEV) 
+      PUDAL(JLON,JLEV)=MAX(0.0_JPRB,MIN(GCVALMX, &
+                & KNACT(JLON,JLEV)*ZSIGB(JLON)*ZDMF(JLON,JLEV) ))
+! TENDANCE de sigma_u.  PLUTOT UTILISER LA TENDANCE DE LA MOYENNE:
+      ZDAL(JLON,JLEV)=KNACT(JLON,JLEV)*(PUDAL(JLON,JLEV)-ZSIG9(JLON))
     ENDDO
   ENDDO
 
@@ -1303,8 +1234,6 @@ IF (ITOP < KLEV+1) THEN
 !
   DO JLEV=KLEV,ITOP,-1
     DO JLON=KIDIA,KFDIA
-! TENDANCE de sigma_u.  PLUTOT UTILISER LA TENDANCE DE LA MOYENNE:
-      ZDAL(JLON,JLEV)=KNACT(JLON,JLEV)*(PUDAL(JLON,JLEV)-ZSIG9(JLON))
 !
 !* EFFECTIVE MASS FLUX AT THE INTERFACE
 !  ZFORM already contains -PUDOM at interface *inbu
@@ -1408,9 +1337,8 @@ IF (ITOP < KLEV+1) THEN
 !     AS IN THIS CASE TUDGP=0, THE LOOP BELOW PRODUCES
 !     ZUM(KLEV-1)= ZUM(KLEV)+ZMIX*0 = ZUM(KLEV) =PU(KLEV) AND IT IS OK.
 !
-! A LA BASE: ZBE=1, ZUM=PU, ZVM=PV, SAFI !
-!            ZA13=PU, ZA14=PV
-! Couches inactives ou base => ZUM=PU, ZVM=PV
+! AT BASE: ZBE=1, ZUM=PU, ZVM=PV, ZA13=PU, ZA14=PV
+! Inactive layers and base => ZUM=PU, ZVM=PV
 
     ZBET(JLON,KLEV)=INBAS(JLON,KLEV)
     ZUM(JLON,KLEV)=PU(JLON,KLEV)
@@ -1425,9 +1353,9 @@ IF (ITOP < KLEV+1) THEN
   DO JLEV=KLEV-1,ITOP,-1
     DO JLON=KIDIA,KFDIA
 
-! ZNBA=1 si ACTIF ET PAS LA BASE
-! ZBAS=1  si LA BASE (ET DONC ACTIF)
-! TOUS LES DEUX SONT 0 DANS LES COUCHES INACTIVES
+! ZNBA=1 where ACTIVE and not BASE
+! ZBAS=1  at BASE (and then active)
+! BOTH are 0 in INACTIVE layers
       ZBAS=REAL(INBAS(JLON,JLEV),JPRB)
       ZNBA=REAL(1-INBAS(JLON,JLEV),JPRB)*KNACT(JLON,JLEV)
 
@@ -1443,7 +1371,7 @@ IF (ITOP < KLEV+1) THEN
       ZMIX=ZRMIX(JLON,JLEV)
       ZBET(JLON,JLEV)= ZNBA*ZBET(JLON,JLEV+1)*(1.0_JPRB-ZMIX) +ZBAS 
 
-! ZUM remis à PU si KNACT=0 ou INBAS=1
+! ZUM back to PU if  KNACT=0 or INBAS=1
       ZUM(JLON,JLEV)=(ZUM(JLON,JLEV+1)&
        &+(ZMIX*(PU(JLON,JLEV+1)-ZUM(JLON,JLEV+1))&
        &+TUDGP*(PU(JLON,JLEV)-PU(JLON,JLEV+1)))&
@@ -1458,9 +1386,9 @@ IF (ITOP < KLEV+1) THEN
 !
 ! CLOUD BASE VELOCITY=MEAN GRID BOX VELOCITY
 !
-! ZA13,ZA14 : Vitesse de base du segment actif:
-! La meme jusqu'à la base suivante
-! (Dans les couches inactives, multipliée par ZBET=0)
+! ZA13,ZA14 : wind at base of active segment
+! Same value up to next base
+! (In inactive layers, multiplied by ZBET=0)
 !
       ZA13(JLON,JLEV)=ZA13(JLON,JLEV+1)*ZNBA+PU(JLON,JLEV)*ZBAS
       ZA14(JLON,JLEV)=ZA14(JLON,JLEV+1)*ZNBA+PV(JLON,JLEV)*ZBAS
@@ -1483,8 +1411,8 @@ IF (ITOP < KLEV+1) THEN
       ZVM(JLON,JLEV)=ZZ*ZVM(JLON,JLEV)+ZBET(JLON,JLEV)*ZA14(JLON,JLEV)
     ENDDO
   ENDDO
-  PUU(:,:)=ZUM(:,:)
-  PVU(:,:)=ZVM(:,:)
+  PUU(KIDIA:KFDIA,:)=ZUM(KIDIA:KFDIA,:)
+  PVU(KIDIA:KFDIA,:)=ZVM(KIDIA:KFDIA,:)
 
 
 !*
@@ -1515,17 +1443,16 @@ IF (ITOP < KLEV+1) THEN
     ZDQL(JLON,KLEV)=0.5_JPRB*ZDQL(JLON,KLEV)
   ENDDO
 ! 
-! FIRST GUESS OF ZDEQC, TO BE SQUEEZED VERTICALLY
 !
+! Recycle ZA13, ZA14
   ZA13=0.0_JPRB
   ZA14=0.0_JPRB
   DO JLEV=ITOP,KLEV
     DO JLON=KIDIA,KFDIA
 !
-! Mass flux at the full level (USE ADJUSTED VALUE AGAINST INL)
+! Mass flux at the full level (USE ADJUSTED VALUE AGAINST NLI)
 !
       ZFF=(ZFORM(JLON,JLEV)+ZFORM(JLON,JLEV-1))*0.5_JPRB*KNACT(JLON,JLEV)
-! Recycle ZA13, ZBET, ZA14
       ZA13(JLON,JLEV)=ZFF
       ZENTR=ZENT(JLON,JLEV)*ZFF
 !
@@ -1549,30 +1476,17 @@ IF (ITOP < KLEV+1) THEN
 
   DO JLEV=ITOP,KLEV
     DO JLON=KIDIA,KFDIA
-! Partition of the produced condensate between ice and liquid:
-      ZZDQI=ZDQL(JLON,JLEV)*ZIFRAC(JLON,JLEV)
-      ZZDQL=ZDQL(JLON,JLEV)-ZZDQI
 ! Use the 3D  storages  ZA13, ZA14:
 ! Full level mass flux :
       ZFF=ZA13(JLON,JLEV)
 ! ZDEQC=\sigma_D q_{cD}
       ZDEQC=ZA14(JLON,JLEV)*PRDELP(JLON,JLEV)
-! ZZ=Mf/(g dt)
-      ZZ=ZFF*ZGDTI
-      ZZDQI=ZZDQI*ZZ
-      ZZDQL=ZZDQL*ZZ
-!
-! CONDENSATION FLUXES
-!
-      PFCCQL(JLON,JLEV)=PFCCQL(JLON,JLEV-1) + ZZDQL
-      PFCCQI(JLON,JLEV)=PFCCQI(JLON,JLEV-1) + ZZDQI
 !
 ! SECURITY against divisions by ZLDN:
       ZZ3=KNACT(JLON,JLEV)*MAX(0.0_JPRB,SIGN(1.0_JPRB,ZLDN(JLON,JLEV)-ZEPSL))
 !
 !
 ! DETRAINED PROPERTIES AND MESH FRACTION
-!
 !
 ! One makes sigma_D = D*dt i.e.  qcde=qcu 
       PFRDE(JLON,JLEV)=ZZ3* ZDEQC/(ZLDN(JLON,JLEV)+(1.0_JPRB-ZZ3))
@@ -1584,80 +1498,79 @@ IF (ITOP < KLEV+1) THEN
     ENDDO
   ENDDO
 
+! New computation of the condensation fluxes: overwites the old one => for tests  
+  DO JLON=KIDIA,KFDIA
+    ZFMDQC(JLON)=MAX(0.0_JPRB,ZFORM(JLON,ITOP)*ZDQCA(JLON,ITOP)&
+   & *ZGDTI*0.5_JPRB)
+    ZCR(JLON)=ZFMDQC(JLON)*PRDELP(JLON,ITOP)
+! Partition of the condensate rate between ice and liquid
+    ZZDQI=ZCR(JLON)*ZIFRAC(JLON,ITOP)
+    ZZDQL=ZCR(JLON)-ZZDQI 
+    PFCCQL(JLON,ITOP)=ZZDQL*PDELP(JLON,ITOP)
+    PFCCQI(JLON,ITOP)=ZZDQI*PDELP(JLON,ITOP) 
+  ENDDO
+
+  DO JLEV=ITOP+1,KLEV-1 
+    DO JLON=KIDIA,KFDIA
+      ZAUX=1.0_JPRB/(PDELP(JLON,JLEV)+ZFORM(JLON,JLEV-1))
+      ZFMDQCL=MAX(0.0_JPRB,ZFORM(JLON,JLEV)*ZDQCA(JLON,JLEV)&
+     & *ZGDTI*0.5_JPRB)
+      ZCR(JLON)=ZAUX*(ZFMDQC(JLON)+ZFMDQCL+ZCR(JLON)*ZFORM(JLON,JLEV-1))
+      ZFMDQC(JLON)=ZFMDQCL
+! Partition of the condensate rate between ice and liquid 
+      ZZDQI=ZCR(JLON)*ZIFRAC(JLON,JLEV) 
+      ZZDQL=ZCR(JLON)-ZZDQI
+      PFCCQL(JLON,JLEV)=PFCCQL(JLON,JLEV-1) + ZZDQL*PDELP(JLON,JLEV)  
+      PFCCQI(JLON,JLEV)=PFCCQI(JLON,JLEV-1) + ZZDQI*PDELP(JLON,JLEV)
+    ENDDO
+  ENDDO 
+
+  DO JLON=KIDIA,KFDIA
+    ZAUX=1.0_JPRB/(PDELP(JLON,KLEV)+ZFORM(JLON,KLEV-1))
+    ZCR(JLON)=ZAUX*(ZFMDQC(JLON)+ZCR(JLON)*ZFORM(JLON,KLEV-1))
+! Partition of the condensate rate between ice and liquid   
+    ZZDQI=ZCR(JLON)*ZIFRAC(JLON,KLEV) 
+    ZZDQL=ZCR(JLON)-ZZDQI     
+    PFCCQL(JLON,KLEV)=PFCCQL(JLON,KLEV-1) + ZZDQL*PDELP(JLON,KLEV)  
+    PFCCQI(JLON,KLEV)=PFCCQI(JLON,KLEV-1) + ZZDQI*PDELP(JLON,KLEV)
+  ENDDO
+
 !*   ---------------------------
 !    CONVECTIVE TRANSPORT FLUXES
 !*   ---------------------------
+! Implicit calculation
 !
-  ZS10=0.0_JPRB
-  ZS11=0.0_JPRB
-  ZS13=0.0_JPRB
-  ZS14=0.0_JPRB
-  ZS15=0.0_JPRB
-  ZS16=0.0_JPRB
-
-  IF (LLEXPL) THEN ! explicit fluxes calculation
-! ZFORM is at interface, all the others must be interpolated
-    DO JLEV=KLEV,ITOP,-1
-      DO JLON=KIDIA,KFDIA
-        ZFF=-ZGDTI*ZFORM(JLON,JLEV)
-! Momentum:  we finally stored the cloud momentum profile in ZUM, ZVM
-        ZZ=0.5_JPRB*(ZUM(JLON,JLEV)-PU(JLON,JLEV))
-        PSTRCU(JLON,JLEV)=ZFF*(ZZ+ZS10(JLON))
-        ZS10(JLON)=ZZ
-        ZZ=0.5_JPRB*(ZVM(JLON,JLEV)-PV(JLON,JLEV))
-        PSTRCV(JLON,JLEV)=ZFF*(ZZ+ZS11(JLON))
-        ZS11(JLON)=ZZ
-! Moisture
-        ZZ=0.5_JPRB*(PQU(JLON,JLEV)-PQ(JLON,JLEV))
-        PDIFCQ(JLON,JLEV)=ZFF*(ZZ+ZS13(JLON))
-        ZS13(JLON)=ZZ
-        ZZ2=ZLDN(JLON,JLEV)*ZIFRAC(JLON,JLEV)
-        ZZ=0.5_JPRB*(ZLDN(JLON,JLEV)-ZZ2-PQL(JLON,JLEV))
-        PDIFCQL(JLON,JLEV)=ZFF*(ZZ+ZS14(JLON))
-        ZS14(JLON)=ZZ
-        ZZ=0.5_JPRB*(ZZ2-PQI(JLON,JLEV))
-        PDIFCQI(JLON,JLEV)=ZFF*(ZZ+ZS15(JLON))
-        ZS15(JLON)=ZZ
-! Dry static energy
-        ZZ=0.5_JPRB*(ZSDN(JLON,JLEV)-ZDSE(JLON,JLEV))
-        PDIFCS(JLON,JLEV)=ZFF*(ZZ+ZS16(JLON))
-        ZS16(JLON)=ZZ
-      ENDDO
-    ENDDO
-  ELSE 
-! implicit calculation
 ! replace the updraught values by the difference (psi-psi_u)
-    ZA13(KIDIA:KFDIA,:)=PQ(KIDIA:KFDIA,:)-PQU(KIDIA:KFDIA,:)
-    ZSDN(KIDIA:KFDIA,:)=ZDSE(KIDIA:KFDIA,:)-ZSDN(KIDIA:KFDIA,:)
-    ZQC=PQI(KIDIA:KFDIA,:)&
+  ZA13(KIDIA:KFDIA,:)=PQ(KIDIA:KFDIA,:)-PQU(KIDIA:KFDIA,:)
+  ZSDN(KIDIA:KFDIA,:)=ZDSE(KIDIA:KFDIA,:)-ZSDN(KIDIA:KFDIA,:)
+  ZQC(KIDIA:KFDIA,:)=PQI(KIDIA:KFDIA,:)&
      &-ZIFRAC(KIDIA:KFDIA,:)*ZLDN(KIDIA:KFDIA,:) ! ice
-    ZLDN=PQL(KIDIA:KFDIA,:)&
+  ZLDN(KIDIA:KFDIA,:)=PQL(KIDIA:KFDIA,:)&
      & -(1.0_JPRB-ZIFRAC(KIDIA:KFDIA,:))*ZLDN(KIDIA:KFDIA,:) ! liquid
-    ZUM(KIDIA:KFDIA,:)=PU(KIDIA:KFDIA,:)-ZUM(KIDIA:KFDIA,:)
-    ZVM(KIDIA:KFDIA,:)=PV(KIDIA:KFDIA,:)-ZVM(KIDIA:KFDIA,:)
+  ZUM(KIDIA:KFDIA,:)=PU(KIDIA:KFDIA,:)-ZUM(KIDIA:KFDIA,:)
+  ZVM(KIDIA:KFDIA,:)=PV(KIDIA:KFDIA,:)-ZVM(KIDIA:KFDIA,:)
 ! Above itop: all fluxes are zero
 ! Level klev: ZFORM=0 there, hence all the fluxes are zero, too.
 ! Elsewhere we need ZFORM >=0 - AVOID the rounding errors
 ! Require at least that pdifcq<0
-    DO JLEV=ITOP,KLEV-1
+  DO JLEV=ITOP,KLEV-1
       DO JLON=KIDIA,KFDIA
         ZAUX=ZFORM(JLON,JLEV)/(PDELP(JLON,JLEV)+ZFORM(JLON,JLEV))
         ZDPSGDT=PDELP(JLON,JLEV)*ZGDTI*0.5_JPRB
-        PDIFCQ(JLON,JLEV)=MIN(0.0_JPRB, ZAUX*( PDIFCQ(JLON,JLEV-1)+ &
-         & ZDPSGDT*(ZA13(JLON,JLEV)+ZA13(JLON,JLEV+1)) ))
+        PDIFCQ(JLON,JLEV)=ZAUX*( PDIFCQ(JLON,JLEV-1)+ &
+         & ZDPSGDT*(ZA13(JLON,JLEV)+ZA13(JLON,JLEV+1)) )
         PDIFCQL(JLON,JLEV)=ZAUX*( PDIFCQL(JLON,JLEV-1)+ &
          & ZDPSGDT*(ZLDN(JLON,JLEV)+ZLDN(JLON,JLEV+1)) )
         PDIFCQI(JLON,JLEV)=ZAUX*( PDIFCQI(JLON,JLEV-1)+ &
          & ZDPSGDT*(ZQC(JLON,JLEV)+ZQC(JLON,JLEV+1)) )
-        PDIFCS(JLON,JLEV)=MIN(0.0_JPRB,ZAUX*( PDIFCS(JLON,JLEV-1)+ &
-         & ZDPSGDT*(ZSDN(JLON,JLEV)+ZSDN(JLON,JLEV+1)) ))
+        PDIFCS(JLON,JLEV)=ZAUX*( PDIFCS(JLON,JLEV-1)+ &
+         & ZDPSGDT*(ZSDN(JLON,JLEV)+ZSDN(JLON,JLEV+1)) )
         PSTRCU(JLON,JLEV)=ZAUX*( PSTRCU(JLON,JLEV-1)+ &
          & ZDPSGDT*(ZUM(JLON,JLEV)+ZUM(JLON,JLEV+1)) )
         PSTRCV(JLON,JLEV)=ZAUX*( PSTRCV(JLON,JLEV-1)+ &
          & ZDPSGDT*(ZVM(JLON,JLEV)+ZVM(JLON,JLEV+1)) )
       ENDDO
-     ENDDO
-  ENDIF
+  ENDDO
 
 
 !*          -------------
@@ -1684,13 +1597,12 @@ IF (ITOP < KLEV+1) THEN
     ZZVAL=PFCCQL(JLON,KLEV)+PFCCQI(JLON,KLEV)-ZSCO
     KNND(JLON)=KNND(JLON)*MAX(0.0_JPRB,-SIGN(1.0_JPRB,0.0_JPRB-ZZVAL))
   ENDDO
-!
+
+!------------------------------------------------------------------
 !      BEFORE LEAVING 
 !      - LEAVE IN PUDOM THE RELATIVE UPDRAUGHT VELOCITY FOR ADVECTION
 !      - RESET ALL FLUXES TO ZERO WHERE KNND IS !
 !        AND ALSO RESET PUDOM AND PUDAL
-!      ------------------------------------------
-!
 !------------------------------------------------------------------
 
   DO JLEV=KTDIA,KLEV
@@ -1701,7 +1613,7 @@ IF (ITOP < KLEV+1) THEN
       PFRDE(JLON,JLEV)=PFRDE(JLON,JLEV)*KNND(JLON)
       PUDAL(JLON,JLEV)=KNND(JLON)*PUDAL(JLON,JLEV)
       PUDOM(JLON,JLEV)=KNND(JLON)*PUDOM(JLON,JLEV)*ZIDT
-! If not active, bring back to zeptur
+! If not active, bring back prognostic mixing to zeptur
       IF (LENTCH) &
       & PENTCH(JLON,JLEV)=KNND(JLON)*PENTCH(JLON,JLEV)&
       & +(1-KNND(JLON))*ZEPTUR

@@ -230,6 +230,8 @@ SUBROUTINE SUDYN(KULOUT)
 !   29-Sep-2006 M. Bellus: Add prognostic convection variables (ALARO-0)
 !   31-Jan-2007 K. Yessad: Modularisation (GFL attributes) and big cleaning.
 !   07-Mar-2007 K. Yessad: Remove LREPHD and LVERAVE_HLUV.
+!   28-Aug-2007 F. Vana: Remove LRSPLINE_[x] and better setup for supp. diff.
+!   K. Yessad Aug-2007: allow to relax the C1 constraint (NDLNPR=0) in NH
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -242,7 +244,7 @@ USE YOMARG   , ONLY : UTSTEP
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NMSMAX
 USE YOMGEM   , ONLY : VAH      ,NSTTYP   ,RSTRET   ,NGPTOT   ,VP00     ,RNLGINC
 USE YOMLUN   , ONLY : NULNAM
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LAPRXPK  ,LTWOTL   ,LNHDYN   ,&
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LNHDYN   ,&
  & LELAM    ,LSITRIC  ,NSTOP    ,LRUBC    ,LVERCOR  ,LPC_OLD  ,LPC_NESC ,&
  & LPC_FULL ,N2DINI
 USE YOMCT0B  , ONLY : LECMWF
@@ -266,9 +268,8 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIVP     ,SITRUB   ,SIPRUB   ,&
  & VCAK     ,VCTR     ,VCPR     ,LADVFW   ,RW2TLFF  ,SLHDA0   ,SLHDA    ,&
  & SLHDB    ,SLHDD0   ,ALPHINT  ,GAMMAX0  ,GAMMAX   ,SLHDKMAX ,LSTRHD   ,&
  & LSIDG    ,RDAMPHDS ,SDRED    ,REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,RDAMPDIVS,&
- & RDAMPVORS,RDAMPVDS ,NCURRENT_ITER      ,LPC_XIDT ,&
- & LSL_UNLPHY_F,NCOMP_CVGQ ,LDRY_ECMWF,LRHDI_LASTITERPC,&
- & LRSPLINE_W, LRSPLINE_T, LRSPLINE_SPD, LRSPLINE_SVD, LRSPLINE_P
+ & RDAMPVORS,RDAMPVDS ,NCURRENT_ITER      ,LPC_XIDT ,NITERHELM,&
+ & LSL_UNLPHY_F,NCOMP_CVGQ ,LDRY_ECMWF,LRHDI_LASTITERPC
 USE YOMCST   , ONLY : RD
 USE YOMJG    , ONLY : LJBENER  ,SIBI
 USE YOMPPC   , ONLY : LMOVPH
@@ -542,27 +543,16 @@ NSREFDH=NSMAX
 !*       1.04b Semi Lagrangian diffusion (SLHD)
 
 ! * RDAMP[X]S:
-IF(LECMWF) THEN
-  RDAMPDIVS= 0._JPRB
-  RDAMPVORS= 0._JPRB
-  RDAMPVDS = 0._JPRB
-  RDAMPHDS=1.5_JPRB
-ELSE
-  RDAMPDIVS= 0._JPRB
-  RDAMPVORS= 0._JPRB
-  IF(LNHDYN) THEN
-    RDAMPVDS=1._JPRB
-  ELSE
-    RDAMPVDS=0._JPRB
-  ENDIF
-  RDAMPHDS=1.5_JPRB
-ENDIF
+RDAMPDIVS= 0._JPRB
+RDAMPVORS= 0._JPRB
+RDAMPVDS = 0._JPRB
+RDAMPHDS = 1._JPRB
 IF(LSLHD_W .OR. LSLHD_SVD) RDAMPHDS= 1.5_JPRB - RNLGINC * 0.5_JPRB
 IF(LSLHD_W) THEN
   RDAMPDIVS= 1._JPRB
   RDAMPVORS= 5._JPRB
 ENDIF
-IF(LSLHD_SVD) RDAMPVDS = 1._JPRB
+IF(LSLHD_SVD) RDAMPVDS = 15._JPRB
 
 ! * Reset RDAMPQ to zero if SLHD is applied on moisture.
 IF(YQ_NL%LSLHD) RDAMPQ= 0._JPRB
@@ -626,7 +616,7 @@ GMASS0=0._JPRB
 GMASS9=0._JPRB
 
 !*       1.07  Dynamical quantities:
-!         - SI scheme: BETADT,REFGEO,SIPR,SITR,SITRA
+!         - SI scheme: BETADT,REFGEO,SIPR,SITR,SITRA,NITERHELM
 !         - Coriolis term: LADVF,LIMPF
 !         - Advec scheme, SL traj: LELTRA,RW2TLFF,LSETTLS,NITMP,RCMSLP0,LSVTSM
 !         - Uncentering: XIDT,VESL
@@ -765,9 +755,10 @@ ELSE
   LSVTSM=.FALSE.
 ENDIF
 
+NITERHELM=0
+
 !*       1.08  Semi-Lagrangian interpolators for GMV and GMVS variables.
 !              - Quasi-monotonic interpolations: LQM[X], LQMH[X].
-!              - Second-order spline interpolations: LRSPLINE_[X].
 
 IF (LSLAG.AND.NCONF == 1) THEN
   LQMHW = .TRUE.
@@ -791,22 +782,6 @@ LQMHPD= .FALSE.
 LQMVD = .FALSE.
 LQMHVD= .FALSE.
 
-LRSPLINE_W   = .FALSE.
-LRSPLINE_T   = .FALSE.
-LRSPLINE_SPD = .FALSE.
-LRSPLINE_SVD = .FALSE.
-LRSPLINE_P   = .FALSE.
-
-! Remark Filip Vana and K. Yessad:
-! the logicals LRSPLINE_[X] are provisionally kept to .FALSE.
-! (some validation remains to be done); it is planned to put them
-! to .TRUE. if SLHD diffusion, in the future.
-!neu ! Use spline interpolation for variables diffused by SLHD
-!neu IF(LSLHD_W) LRSPLINE_W   = .TRUE.
-!neu IF(LSLHD_T) LRSPLINE_T   = .TRUE.
-!neu IF(LSLHD_SPD) LRSPLINE_SPD = .TRUE.
-!neu IF(LSLHD_SVD) LRSPLINE_SVD = .TRUE.
-!neu IF(LSLHD_W.AND.LSLHD_T) LRSPLINE_P=.TRUE.
 
 !*       1.09  ICI (PC) schemes.
 
@@ -1391,19 +1366,6 @@ ENDIF
 
 !*       3.12  NH dynamics.
 
-! * Use improper options for NH dynamics?
-IF(LNHDYN) THEN
-  IF(LAPRXPK) THEN
-    WRITE(KULOUT,*) 'You have a wrong option for full-level'
-    WRITE(KULOUT,*) 'pressures. LAPRXPK must be .F. in NH dyn.'
-    CALL ABOR1('SUDYN: ABOR1 CALLED')
-  ENDIF
-  IF(NDLNPR /= 1) THEN
-    WRITE(KULOUT,*) 'NH dyn cannot work with your NDLNPR.'
-    WRITE(KULOUT,*) 'Set it to 1, please.'
-    CALL ABOR1('SUDYN: ABOR1 CALLED')
-  ENDIF
-ENDIF
 ! * Use LRUBC in spherical geometry or improper options for LRUBC?
 IF (LRUBC) THEN
   IF (.NOT.LELAM) THEN
@@ -1584,6 +1546,7 @@ WRITE(UNIT=KULOUT,FMT='('' BETADT = '',E14.8,'' XIDT = '',E14.8 &
  & ,'' SIPR   = '',E14.8 &
  & ,'' NSITER = '',I2)')&
  & BETADT,XIDT,SITR,SITRA,SIPR,NSITER  
+WRITE(UNIT=KULOUT,FMT='('' NITERHELM= '',I2)') NITERHELM
 WRITE(UNIT=KULOUT,FMT='('' LPC_XIDT  = '',L2)') LPC_XIDT
 WRITE(UNIT=KULOUT,FMT='('' NITMP= '',I2)') NITMP
 WRITE(UNIT=KULOUT,FMT='('' REFGEO = '',E14.8 &
@@ -1603,13 +1566,6 @@ WRITE(UNIT=KULOUT,FMT='('' NSVDLAG = '',I8 &
 !WRITE(UNIT=KULOUT,FMT='('' LQMPD = '',L2 &
 ! & ,'' LQMHPD  = '',L2,'' LQMVD  = '',L2,'' LQMHVD  = '',L2)')&
 ! & LQMPD,LQMHPD,LQMVD,LQMHVD  
-!WRITE(UNIT=KULOUT,FMT='('' LRSPLINE_W = '',L2 &
-! & ,'' LRSPLINE_T  = '',L2,'' LRSPLINE_SPD  = '',L2 &
-! & ,'' LRSPLINE_SVD  = '',L2,'' LRSPLINE_P  = '',L2)')&
-! & LRSPLINE_W,LRSPLINE_T,LRSPLINE_SPD,LRSPLINE_SVD,LRSPLINE_P
-!WRITE(UNIT=KULOUT,FMT='('' LRSPLINE_Q = '',L2 &
-! & ,'' LRSPLINE_O3  = '',L2,'' LRSPLINE_V  = '',L2)')&
-! & LRSPLINE_Q,LRSPLINE_O3,LRSPLINE_V
 !WRITE(UNIT=KULOUT,FMT='('' LHVO3 = '',L2)') LHVO3
 
 WRITE(UNIT=KULOUT,FMT='('' VNORM  = '',F6.3)') VNORM
@@ -1642,7 +1598,7 @@ IF (LRUBC) THEN
 ENDIF
 WRITE(UNIT=KULOUT,FMT='('' NRUBC = '',I1)') NRUBC
 WRITE(UNIT=KULOUT,FMT='('' LVERFLT = '',L2,'' REPSVFVO = '',E10.4 &
- & ,'' REPSVFVO = '',E10.4,'' NLEVVF = '',I4)')&
+ & ,'' REPSVFDI = '',E10.4,'' NLEVVF = '',I4)')&
  & LVERFLT,REPSVFVO,REPSVFDI,NLEVVF  
 WRITE(UNIT=KULOUT,FMT='('' VCPR ='',E14.8)') VCPR
 WRITE(UNIT=KULOUT,FMT='('' VCAK ='',E14.8)') VCAK
@@ -1688,7 +1644,6 @@ ENDIF
 IF ((NSTOP > 0.OR.NEINI /= 0).AND.(NFLEVG > 1)) THEN
 
   IF (LNHDYN) THEN
-    ! * remark: for the time being, for LELAM, SUEHEL is still called.
     SITIME=-1.0_JPRB
     CALL SUNHSI(KULOUT,.TRUE.)
   ELSE

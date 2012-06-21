@@ -168,6 +168,7 @@ USE YOMCST    ,ONLY : RPI                 !! Temporary fix !!
 !                                start of LAIDEP to end of LARMES.
 !        D.Salmond     08-Feb-2005 SLADJTR replaced by LARMES5
 !        F.Vana  09-Jan-2007 update of arguments for LARCINA
+!        F.Vana  28-Aug-2007 update of arguments for LARCINA
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -260,7 +261,6 @@ INTEGER(KIND=JPIM) :: IROT, JITER, JLEV, JROF, IDUM
 REAL(KIND=JPRB)    :: ZPU5,ZLEVO5,ZINT5,ZDUM(1),ZPW5,ZPV5,ZSPHSV5, &
  & ZDTS62,ZDTSA,ZDTS22,ZNOR25,ZLEVB,ZLEVT
 REAL(KIND=JPRB)    :: ZCLA(1,1,2:4),ZVINTW(1,1,2:4),ZVINTWS(1,1,1:4)
-REAL(KIND=JPRB)    :: ZVINTDS(KPROMA,KFLEV,2:4)
 
 LOGICAL :: LL_LDUM
 LOGICAL :: LLINTV
@@ -447,7 +447,7 @@ DO JITER=1,KITER
      & PLON5(1,1,JITER),PLAT5(1,1,JITER),PR5(1,1,JITER),PS5(1,1,JITER),&
      & PUF5(1,1,JITER),PVF5(1,1,JITER),PWF5(1,1,JITER),ZDUM,&
      & KL0(1,1,0,JITER),KLH0(1,1,0),PDLO5(1,1,0,JITER),&
-     & PDLAT5(1,1,JITER),ZCLA,KLEV,PDVER5(1,1,JITER),ZVINTW,ZVINTWS,ZVINTDS,&
+     & PDLAT5(1,1,JITER),ZCLA,KLEV,PDVER5(1,1,JITER),ZVINTW,ZVINTWS,&
      & ZDUM,ZDUM,IDEP,&
      & 'LARCINA')
 

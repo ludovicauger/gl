@@ -307,6 +307,12 @@ INTEGER(KIND=JPIM) :: NRUBC
 !  LPC_FULL=.T.), the horizontal diffusion is done at the last iteration
 !  of the corrector step (resp. all iterations of the predictor-corrector
 !  scheme).
+! NITERHELM : in the NH model, when the C1 constraint is not matched,
+!  NITERHELM is the number of corrector iterations required to solve
+!  the implicit part of the semi-implicit scheme (including the Helmoltz eqn).
+!  This variable is not used in the hydrostatic model, and in the NH model
+!  when the constraint C1 is matched: in this case there is no corrector
+!  iteration in the SI scheme.
 
 ! * PRESSURES LINKED TO A REFERENCE PRESSURE = SIPR
 ! SIALPH(NFLEVG)  : coefficients "alpha" of hydrostatics.
@@ -361,6 +367,7 @@ REAL(KIND=JPRB) :: SIRPRN
 INTEGER(KIND=JPIM) :: NSITER
 INTEGER(KIND=JPIM) :: NCURRENT_ITER
 LOGICAL :: LRHDI_LASTITERPC
+INTEGER(KIND=JPIM) :: NITERHELM
 
 REAL(KIND=JPRB),ALLOCATABLE:: SIALPH(:)
 REAL(KIND=JPRB),ALLOCATABLE:: SILNPR(:)
@@ -452,13 +459,6 @@ REAL(KIND=JPRB) :: VNORM
 ! LQMVD   :  Use quasi-monotone three-dimensional interpolations for d-hat eqn.
 ! LQMHVD  :  Use quasi-monotone interpolations in the horizontal for d-hat eqn.
 
-! * Switches for use of spline interpolations:
-! LRSPLINE_W   : Use of spline for wind
-! LRSPLINE_T   : Use of spline for temperature
-! LRSPLINE_P   : Use of spline for continuity equation
-! LRSPLINE_SPD : Use of spline for pressure departure
-! LRSPLINE_SVD : Use of spline for vertical divergence
-
 
 ! * Treatment of Coriolis term:
 ! LADVF   : if TRUE then use "advective" treatment of Coriolis terms (SL);
@@ -522,11 +522,6 @@ LOGICAL :: LQMHPD
 LOGICAL :: LQMVD
 LOGICAL :: LQMHVD
 LOGICAL :: LADVF
-LOGICAL :: LRSPLINE_W
-LOGICAL :: LRSPLINE_T
-LOGICAL :: LRSPLINE_P
-LOGICAL :: LRSPLINE_SPD
-LOGICAL :: LRSPLINE_SVD
 LOGICAL :: LIMPF
 LOGICAL :: L2TLFF
 REAL(KIND=JPRB) :: RCMSLP0

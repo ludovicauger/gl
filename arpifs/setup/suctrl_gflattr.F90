@@ -39,6 +39,7 @@ SUBROUTINE SUCTRL_GFLATTR
 !     Modifications.
 !     --------------
 !        Original : 31-01-2007
+!        28-Aug-2007 F. Vana: removing LRSPLINE attribute
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -114,7 +115,7 @@ IF (YQ_NL%LVSPLIP &
 ENDIF
 
 IF (YO3_NL%LVSPLIP .AND. (YO3_NL%LSLHD.OR.YO3_NL%LQM.OR.YO3_NL%LQMH &
- & .OR. YO3_NL%LRSPLINE .OR. YO3_NL%LHV) ) THEN
+ & .OR. YO3_NL%LHV) ) THEN
   CALL ABOR1('SUCTRL_GFLATTR: if YO3_NL%LVSPLIP == .T., all others YO3_NL interpolation descriptors must be .F.!')
 ENDIF
 
@@ -194,8 +195,8 @@ IF (YQ_NL%LHV .OR. YA_NL%LHV .OR. YI_NL%LHV .OR. YL_NL%LHV &
   CALL ABOR1('SUCTRL_GFLATTR, CALL ABOR1: LHV can only be used with YO3')
 ENDIF
 
-IF (YO3_NL%LHV .AND. (YO3_NL%LSLHD.OR.YO3_NL%LRSPLINE) ) THEN
-  CALL ABOR1('SUCTRL_GFLATTR CALL ABOR1: if YO3_NL%LHV == .T., YO3_NL%LSLHD and YO3_NL%LRSPLINE can not be .T.!')
+IF (YO3_NL%LHV .AND. YO3_NL%LSLHD ) THEN
+  CALL ABOR1('SUCTRL_GFLATTR CALL ABOR1: if YO3_NL%LHV == .T., YO3_NL%LSLHD can not be .T.!')
 ENDIF
 
 IF (YO3_NL%LHV.AND.LRPLANE) THEN

@@ -39,7 +39,9 @@ TYPE CH_SOLVER_t
 !
   INTEGER                  :: NSSA = 0  ! number of variables to be treated
 				      ! as "steady state"
-  INTEGER, DIMENSION(1000)  :: NSSAINDEX ! index set of steady state variables
+!JUAN
+  INTEGER, DIMENSION(:), POINTER  :: NSSAINDEX => NULL() ! index set of steady state variables
+!JUAN
 !
 !*       0.3  tolerances (used by NAG and SVODE solvers)
 !
@@ -94,6 +96,9 @@ TYPE CH_SOLVER_t
 END TYPE CH_SOLVER_t
 
 TYPE(CH_SOLVER_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: CH_SOLVER_MODEL
+!JUAN
+LOGICAL          , DIMENSION(JPMODELMAX),         SAVE :: CH_SOLVER_FIRST_CALL = .TRUE.
+!JUAN
 
 CHARACTER*32, POINTER :: CSOLVER=>NULL()
 INTEGER, POINTER :: NSSA=>NULL()
@@ -120,6 +125,13 @@ CONTAINS
 SUBROUTINE CH_SOLVER_GOTO_MODEL(KFROM, KTO)
 INTEGER, INTENT(IN) :: KFROM, KTO
 !
+!JUAN
+IF (CH_SOLVER_FIRST_CALL(KTO)) THEN
+ALLOCATE (CH_SOLVER_MODEL(KTO)%NSSAINDEX(1000))
+CH_SOLVER_FIRST_CALL(KTO) = .FALSE.
+ENDIF
+!JUAN
+
 ! Save current state for allocated arrays
 !
 ! Current model is set to model KTO

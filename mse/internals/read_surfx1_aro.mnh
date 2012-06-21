@@ -34,6 +34,7 @@
 !!
 !!      original                                                     01/08/03
 !!        modularization in order to add the NPROMA loop (V. Masson) dec 2005
+!!        Jun 2007 Reading a field from a GAUSSian Grid (ARPEGE field) - EAC A.Alias
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -43,6 +44,7 @@ USE MODI_FMREAD
 !
 USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,          &
                              CMODE,                                 &
+                             LGAUSS, NGPTOTG,                       &
                              NI, NJ, NMASDEV,                       &
                              NEXTI, NEXTJ, NGPTOT, NOFFSET, CFILETYPE,&
                              NBLOCK, NPROMA, NINDX1, NINDX2, NKPROMA, &
@@ -75,6 +77,7 @@ REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
 REAL, DIMENSION(:),   ALLOCATABLE :: ZWORKALD_FULL! work array read in the file
 REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOT  ! work array read in the file
 REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOTMX! work array read in the file
+REAL, DIMENSION(:),   ALLOCATABLE :: ZDUMMY! work array read in the file NGPTOTG+2
 !-------------------------------------------------------------------------------
 !
 KRESP = 0
@@ -94,9 +97,38 @@ IF (HDIR=='H') THEN
 !----------------------------------------------------------------------------
   IF (LREAD) THEN
 !----------------------------------------------------------------------------
+
+   IF(LGAUSS) THEN
 !
-!*      1.1   Reading of the physical part of the field in the file
-!             -----------------------------------------------------
+!*      1.1.1   Reading of the physical part of the field in the file 
+!               -----------------------------------------------------
+!* Reading of any 1D field in GAUSSian GRID
+!
+!  tableau contenant tout le domaine ARPEGE
+    IGPTOT=NGPTOTG
+    ALLOCATE(ZWORKALD_FULL(IGPTOT))
+    ALLOCATE(ZDUMMY(IGPTOT+2))
+    IF (CFILETYPE=='LFI') THEN
+       CALL FMREAD(CFILE,HREC,COUT,IGPTOT,ZWORKALD_FULL(:),IGRID,ILENCH,HCOMMENT,KRESP)
+       IF (KRESP/=0) THEN
+          CALL FMREAD(CFILE,HREC,COUT,IGPTOT+2,ZDUMMY(:),IGRID,ILENCH,HCOMMENT,KRESP)
+          DO JI=1,IGPTOT
+             ZWORKALD_FULL(JI) = ZDUMMY(JI+1)
+          END DO
+       ENDIF
+      CALL ERROR_READ(NLUOUT,HREC,KRESP)
+    ELSEIF (CFILETYPE=='LFA') THEN
+      print*, 'ajouter la routine pour lire un champ 2D dans un LFA'
+      STOP
+    END IF
+    DEALLOCATE(ZDUMMY)
+
+   ELSE
+
+!
+!*      1.1.2   Reading of the physical part of the field in the file
+!               -----------------------------------------------------
+!* Reading 2D field (ALADIN ...)
 !
     ALLOCATE(ZWORK(NI,NJ))
     IF (CFILETYPE=='LFI') THEN
@@ -107,8 +139,8 @@ IF (HDIR=='H') THEN
     END IF
 !
 !
-!*      1.2   Adds E Aladin zone
-!             ------------------
+!* Adds E Aladin zone
+!  ------------------
 !
 !dimension du tableau 1D Aladin total (C+I+E)
     IGPTOT=(NI+NEXTI)*(NJ+NEXTJ)
@@ -123,8 +155,10 @@ IF (HDIR=='H') THEN
       END DO
     END DO
     DEALLOCATE(ZWORK)
+
+  ENDIF
 !
-!*      1.3   Distribution of each processor of its part of field
+!*      1.2   Distribution of each processor of its part of field
 !             ---------------------------------------------------
 !
 !decoupage par proc
@@ -136,7 +170,7 @@ IF (HDIR=='H') THEN
     DEALLOCATE(ZWORKALD_FULL)
 !
 !
-!*      1.4   Stores field in buffer in order to avoid further reading
+!*      1.3   Stores field in buffer in order to avoid further reading
 !             --------------------------------------------------------
 !
 ! This is done when counting is finished, so that buffer is allocated.

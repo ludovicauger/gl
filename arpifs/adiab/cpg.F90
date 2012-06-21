@@ -337,6 +337,7 @@ USE YOMCOAPHY   , ONLY : NPHYINT
 !   13-Apr-2007 S.Ivatek-S: Bf. initalisation of ZVMX
 !   17-Apr-2007 S.Ivatek-S: Over dimensioning of ZGPAR to NGPAR+1 and ZGPNH to 
 !                           NFGPNH+1, boundary checking problem if NGPAR=0 bf
+!   31-May-2007 T.Kovacic:  ZFCQRNG, ZFCQSNG, ZFEPFP, ZFCMPCQ, ZFCMPSN, ZFCMPSL
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -484,6 +485,10 @@ REAL(KIND=JPRB) :: ZFHSCL(NPROMM,0:NFLEVG)           ! cf. PFHSCL in MF_PHYS
 REAL(KIND=JPRB) :: ZFHSCN(NPROMM,0:NFLEVG)           ! cf. PFHSCN in MF_PHYS
 REAL(KIND=JPRB) :: ZFHSSL(NPROMM,0:NFLEVG)           ! cf. PFHSSL in MF_PHYS
 REAL(KIND=JPRB) :: ZFHSSN(NPROMM,0:NFLEVG)           ! cf. PFHSSN in MF_PHYS
+REAL(KIND=JPRB) :: ZFEPFP(NPROMM,0:NFLEVG)           ! cf. PFEPFP  in MF_PHYS
+REAL(KIND=JPRB) :: ZFCMPCQ(NPROMM,0:NFLEVG)          ! cf. PFCMPCQ in MF_PHYS
+REAL(KIND=JPRB) :: ZFCMPSN(NPROMM,0:NFLEVG)          ! cf. PFCMPSN in MF_PHYS
+REAL(KIND=JPRB) :: ZFCMPSL(NPROMM,0:NFLEVG)          ! cf. PFCMPSL in MF_PHYS
 REAL(KIND=JPRB) :: ZRH(NPROMA,NFLEVG)                ! cf. PRH in MF_PHYS
 REAL(KIND=JPRB) :: ZFRSOC(NPROMM,0:1)                ! cf. PFRSOC in MF_PHYS
 REAL(KIND=JPRB) :: ZFRTHC(NPROMM,0:1)                ! cf. PFRTHC in MF_PHYS
@@ -537,6 +542,8 @@ REAL(KIND=JPRB) :: ZIRCD(NPROMM)                     ! cf. PIRCD in MF_PHYS
 REAL(KIND=JPRB) :: ZIRCL(NPROMM)                     ! cf. PIRCL in MF_PHYS
 REAL(KIND=JPRB) :: ZWVCD(NPROMM)                     ! cf. PWVCD in MF_PHYS
 REAL(KIND=JPRB) :: ZWVCL(NPROMM)                     ! cf. PWVCL in MF_PHYS
+REAL(KIND=JPRB) :: ZFCQRNG(NPROMM,0:NFLEVG)          ! cf. PFCQRNG in MF_PHYS
+REAL(KIND=JPRB) :: ZFCQSNG(NPROMM,0:NFLEVG)          ! cf. PFCQSNG in MF_PHYS
 REAL(KIND=JPRB) :: ZVMX(NFLEVG,NGPBLKS)
 ! - quantities at time 9 (could become 'allocatable' later).
 REAL(KIND=JPRB) :: ZW9(NPROMA,NFLEVG)                ! for AROME Physics
@@ -800,6 +807,7 @@ DO JSPLIT=1,ILP
 !$OMP& PRIVATE (ZUCLS,ZVCLS,ZTCLS,ZUGST,ZVGST) &
 !$OMP& PRIVATE (ZMOCON,ZFDIS) &
 !$OMP& PRIVATE (ZFHPCL,ZFHPCN,ZFHPSL,ZFHPSN,ZFHSCL,ZFHSCN,ZFHSSL,ZFHSSN) &
+!$OMP& PRIVATE (ZFEPFP, ZFCMPCQ, ZFCMPSN, ZFCMPSL, ZFCQRNG, ZFCQSNG) &
 !$OMP& PRIVATE (ZTENDU,ZTENDV)  &
 !$OMP& PRIVATE (ZDHCV,IDDHI)
 
@@ -1039,10 +1047,12 @@ DO JSPLIT=1,ILP
          & ZIRCD ,ZIRCL ,ZWVCD ,ZWVCL ,&
          & ZMOCON,ZFDIS, &
          & ZFHPCL,ZFHPCN,ZFHPSL,ZFHPSN,ZFHSCL,ZFHSCN,ZFHSSL,ZFHSSN, &
+         & ZFEPFP, ZFCMPCQ, ZFCMPSN, ZFCMPSL,&
          & ZTENDU,ZTENDV, &
          & ZQSOL(1,ILL), &
          & ZFPFPSL,ZFPFPSN,ZFPFPCL,ZFPFPCN,ZFPEVPSL,ZFPEVPSN, &
          & ZFPEVPCL,ZFPEVPCN,ZDRNSHF, &
+         & ZFCQRNG, ZFCQSNG, &
          & GFL(1,1,YEZDIAG(1)%MP,IBL), &
          & 'MF_')  
 
@@ -1127,8 +1137,10 @@ DO JSPLIT=1,ILP
            & ZIRCD ,ZIRCL ,ZWVCD ,ZWVCL ,&
            & ZMOCON,ZFDIS, &
            & ZFHPCL,ZFHPCN,ZFHPSL,ZFHPSN,ZFHSCL,ZFHSCN,ZFHSSL,ZFHSSN, &
+           & ZFEPFP, ZFCMPCQ, ZFCMPSN, ZFCMPSL, &
            & ZFPFPSL,ZFPFPSN,ZFPFPCL,ZFPFPCN,ZFPEVPSL,ZFPEVPSN, &
            & ZFPEVPCL,ZFPEVPCN,ZGPAR(1,1,ILL), &
+           & ZFCQRNG, ZFCQSNG, &
            & ZDHCV, ZDRNSHF, &
            & 'CPG_DIA')  
       ENDIF

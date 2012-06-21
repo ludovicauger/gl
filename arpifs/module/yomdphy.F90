@@ -41,6 +41,7 @@ SAVE
 !     NVTEND: number of tendencies used in 2.order scheme
 
 !     LTPROF: .T. if more than 1 vertical layer in deep soil
+!     LDIRCLSMOD: L to take 2m model equivalent directly from input file
 
 INTEGER(KIND=JPIM) :: NVXP
 INTEGER(KIND=JPIM) :: NVXP2
@@ -66,5 +67,6 @@ INTEGER(KIND=JPIM) :: NCHIN
 INTEGER(KIND=JPIM) :: NSIRA
 INTEGER(KIND=JPIM) :: NVTEND
 LOGICAL            :: LTPROF
+LOGICAL            :: LDIRCLSMOD
 !     ------------------------------------------------------------------
 END MODULE YOMDPHY

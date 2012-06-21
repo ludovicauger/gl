@@ -37,7 +37,7 @@ INTEGER(KIND=JPIM), parameter :: imult = 100
 
 INTEGER(KIND=JPIM) :: idctx, j, jj, jjssa
 
-TYPE(nameid_t) :: tables(19 + knmxupd)
+TYPE(nameid_t) :: tables(20 + knmxupd)
 logical :: LLretr
 logical :: LLdbifs, LLtranslator, LLssa, LLdbifs_METEO
 logical :: LLECMA, LLCCMA, LLECMASCR
@@ -103,7 +103,7 @@ tables( 3) = nameid_t('BODY', JPCASE_ROBODY, 0, 'body', .TRUE., ' ')
 
 tables( 4) = nameid_t('ERRSTAT', JPCASE_ROBODY, 0, 'errstat', .TRUE., ' ')
 
-tables( 5) = nameid_t('SATHDR', JPCASE_SATHDR, NGTHRB*IMULT + NSATEM, 'atovs', .TRUE., ' ')
+tables( 5) = nameid_t('SATHDR', JPCASE_SATHDR, NGTHRB*IMULT + NSATEM, 'atovs', .TRUE., 'hdr2atovs_body')
 
 tables( 6) = nameid_t('SATHDR', JPCASE_SATHDR, NSTRO3*IMULT + NSATEM, 'reo3', .TRUE., 'hdr2reo3_body')
 
@@ -117,21 +117,23 @@ tables(10) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NRADAR, 'radar_sta
 
 tables(11) = nameid_t('SATHDR', JPCASE_SATHDR, NRADA1*IMULT + NRADAR, 'radar', .TRUE., 'hdr2radar_body')
 
-tables(12) = nameid_t('SATBODY', JPCASE_SATBODY,      0*IMULT + NSCATT, 'scatt_body', .TRUE., ' ')
+tables(12) = nameid_t('SATBODY', JPCASE_ROBODY, NGTHRB*IMULT + NSATEM, 'atovs_body', .TRUE., ' ')
 
-tables(13) = nameid_t('SATBODY', JPCASE_SATBODY,  NSSMI*IMULT + NSATEM, 'ssmi_body', .TRUE., ' ')
+tables(13) = nameid_t('SATBODY', JPCASE_SATBODY,      0*IMULT + NSCATT, 'scatt_body', .TRUE., ' ')
 
-tables(14) = nameid_t('SATBODY', JPCASE_SATBODY, NRADA1*IMULT + NRADAR, 'radar_body', .TRUE., ' ')
+tables(14) = nameid_t('SATBODY', JPCASE_SATBODY,  NSSMI*IMULT + NSATEM, 'ssmi_body', .TRUE., ' ')
 
-tables(15) = nameid_t('SATPRED', JPCASE_SATPRED, NGTHRB*IMULT + NSATEM, 'atovs_pred', .TRUE., ' ')
+tables(15) = nameid_t('SATBODY', JPCASE_SATBODY, NRADA1*IMULT + NRADAR, 'radar_body', .TRUE., ' ')
 
-tables(16) = nameid_t('INDEX' , JPCASE_ROBHDR ,  0, 'index', .TRUE., ' ')
+tables(16) = nameid_t('SATPRED', JPCASE_SATPRED, NGTHRB*IMULT + NSATEM, 'atovs_pred', .TRUE., ' ')
 
-tables(17) = nameid_t('DDRS' , JPCASE_ROBDDR ,  0, 'ddrs', .TRUE., ' ')
+tables(17) = nameid_t('INDEX' , JPCASE_ROBHDR ,  0, 'index', .TRUE., ' ')
 
-tables(18) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NLIMB, 'limb', .TRUE., ' ')
+tables(18) = nameid_t('DDRS' , JPCASE_ROBDDR ,  0, 'ddrs', .TRUE., ' ')
 
-tables(19) = nameid_t('SATBODY', JPCASE_SATBODY, NSTRO3*IMULT + NSATEM, 'reo3_body', .TRUE., ' ')
+tables(19) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NLIMB, 'limb', .TRUE., ' ')
+
+tables(20) = nameid_t('SATBODY', JPCASE_SATBODY, NSTRO3*IMULT + NSATEM, 'reo3_body', .TRUE., ' ')
 
 jj = 0
 do j=size(tables)-knmxupd+1, size(tables)
@@ -1119,7 +1121,7 @@ INTEGER(KIND=JPIM), save :: sufger_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), save :: pertobs_uncorr_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), save :: pertobs_corr_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), save :: thinn_nviews(9) = (/2,2,2,2,2,2,2,2,2/)
-INTEGER(KIND=JPIM), save :: pre_thinn_nviews(9) = (/2,2,2,2,2,2,2,2,2/)
+INTEGER(KIND=JPIM), save :: pre_thinn_nviews(10) = (/2,2,2,2,2,2,2,2,2,2/)
 INTEGER(KIND=JPIM), save :: new_thinn_nviews(10) = (/1,1,1,2,2,1,1,1,1,2/)
 INTEGER(KIND=JPIM), save :: post_thinn_nviews(9) = (/2,2,2,2,2,2,2,2,2/)
 INTEGER(KIND=JPIM), save :: conventional_nviews(1) = (/2/)
@@ -1192,13 +1194,15 @@ else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
       ctx(idctx,it)%view(7)%ncase = JPCASE_SATHDR
       ctx(idctx,it)%view(8)%name = 'satbody_radar'
       ctx(idctx,it)%view(8)%ncase = JPCASE_SATBODY
+
+   
     enddo ! do it=1,inumt
   endif
 
 else if (cdretr == 'HRETR') then
 
   if (LLdbifs) then
-    CALL next_context(cdretr, version=kversion, nviews=6) ! *** Note: kversion means NUPTRA
+    CALL next_context(cdretr, version=kversion, nviews=8) ! *** Note: kversion means NUPTRA
     do it=1,inumt
       if (LLECMA) ctx(idctx,it)%needs_poolmask = .TRUE.
 
@@ -1209,6 +1213,9 @@ else if (cdretr == 'HRETR') then
 
       ctx(idctx,it)%view(2)%name = 'robody_screen'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+
+!      ctx(idctx,it)%view(3)%name = 'satbody_screen_atovs'
+!      ctx(idctx,it)%view(3)%ncase = JPCASE_SATBODY
 
       ctx(idctx,it)%view(3)%name = 'sathdr_screen_atovs'
       ctx(idctx,it)%view(3)%ncase = JPCASE_SATHDR
@@ -1221,6 +1228,12 @@ else if (cdretr == 'HRETR') then
 
       ctx(idctx,it)%view(6)%name = 'sathdr_screen_lrad'
       ctx(idctx,it)%view(6)%ncase = JPCASE_SATHDR    
+
+      ctx(idctx,it)%view(7)%name='sathdr_radar'
+      ctx(idctx,it)%view(7)%ncase = JPCASE_SATHDR
+      ctx(idctx,it)%view(8)%name = 'satbody_radar'
+      ctx(idctx,it)%view(8)%ncase = JPCASE_SATBODY
+
     enddo ! do it=1,inumt
   endif
 

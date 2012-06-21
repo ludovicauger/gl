@@ -9,10 +9,9 @@ SUBROUTINE LARCINB( &
  & KWISA,KXLAG,KROT,LDPLANE,LDNHDYN,&
  & LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP,&
  & LDQMVD,LDQMHVD,LDQMPD,LDQMHPD,&
- & LDSPLINEW,LDSPLINET,LDSPLINEPD,LDSPLINEVD,LDSPLINEP,&
  & LDSLPHY,LD2TLFF1,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
  & PVDERW,PHVW,&
  & PURL0,PVRL0,PX,&
  & PUSL,PVSL,PUSL2,PVSL2,PTSL,PTSL2,&
@@ -83,9 +82,6 @@ SUBROUTINE LARCINB( &
 !          LDQMH[X]    - Use quasi-monotone interpolation in the horizontal
 !                        for field X (Wind,Temp,Pressure,Q,passive Variables,
 !                        NH variables).
-!          LDSPLINE[X] - Use of three-dimensional spline interpolation for
-!                        GMV fields (wind, temp, pressure, NH variables and
-!                        pressure) and 2D parts of pressure and VD.
 !          LDSLPHY     - split physics in semi lagrangian mode.
 !          LD2TLFF1    - .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                        the origin point when there is t-dt (or t in SL2TL)
@@ -106,7 +102,6 @@ SUBROUTINE LARCINB( &
 !                        on a same vertical.
 !          PVINTW      - Vertical cubic interpolation weights.
 !          PVINTWS     - Vertical spline interpolation weights.
-!          PVINTDS     - Vertical distances for spline interpolation.
 !          PVDERW      - weights to compute vertical derivatives necessary for
 !                        Hermite cubic vertical interpolation.
 !          PHVW        - Hermite vertical cubic interpolation weights.
@@ -203,7 +198,7 @@ SUBROUTINE LARCINB( &
 !     ----------
 
 !        Called by LAINOR.
-!        Calls LAITLI,LAIDDI,LAIDQM,LAIDSP,LAIDSPQM,
+!        Calls LAITLI,LAIDDI,LAIDQM,
 !              LAITRE_GMV,LAITRE_GFL
 
 !     Reference.
@@ -328,6 +323,7 @@ SUBROUTINE LARCINB( &
 !   19-Nov-2004 F. Vana    introducing LAITRE_GMV and LAITRE_GFL
 !   14-Feb-2005 F. Vana    - Split of the global LSLHD key.
 !                          - 2D spline interpolations.
+!   28-Aug-2007 F. Vana  removing the 4-points splines.
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -373,11 +369,6 @@ LOGICAL           ,INTENT(IN)    :: LDQMVD
 LOGICAL           ,INTENT(IN)    :: LDQMHVD 
 LOGICAL           ,INTENT(IN)    :: LDQMPD 
 LOGICAL           ,INTENT(IN)    :: LDQMHPD 
-LOGICAL           ,INTENT(IN)    :: LDSPLINEW
-LOGICAL           ,INTENT(IN)    :: LDSPLINET
-LOGICAL           ,INTENT(IN)    :: LDSPLINEPD
-LOGICAL           ,INTENT(IN)    :: LDSPLINEVD
-LOGICAL           ,INTENT(IN)    :: LDSPLINEP
 LOGICAL           ,INTENT(IN)    :: LDSLPHY 
 LOGICAL           ,INTENT(IN)    :: LD2TLFF1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMA,KFLEV,0:3) 
@@ -389,7 +380,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWS(KPROMA,KFLEV,1:4) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTDS(KPROMA,KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHVW(KPROMA,KFLEV,4*KHVI) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL0(KASLB1,KFLDN:KFLDX) 
@@ -474,8 +464,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "laiddi.intfb.h"
 #include "laidqm.intfb.h"
-#include "laidsp.intfb.h"
-#include "laidspqm.intfb.h"
 #include "laitli.intfb.h"
 #include "laitre_gmv.intfb.h"
 #include "laitre_gfl.intfb.h"
@@ -609,8 +597,8 @@ IF (KWISA == 3) THEN
 
   ! --- part of the RHS requiring a "high order" interpolation:
   CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-   & LLSLHD_W,LDSPLINEW,LDQMW,LDQMHW,&
-   & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS,PKAPPA,PUSL,&
+   & LLSLHD_W,LDQMW,LDQMHW,&
+   & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PUSL,&
    & PUF,'LAITRE_GMV')
 
   IF(IWLAG == 3) THEN
@@ -620,8 +608,8 @@ IF (KWISA == 3) THEN
       ! Interpolate U at the origin point and use PUFZ
       ! to store the interpolated quantities.
       CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-       & LLSLHD_W,LDSPLINEW,LDQMW,LDQMHW,&
-       & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS,PKAPPA,PURL0,&
+       & LLSLHD_W,LDQMW,LDQMHW,&
+       & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PURL0,&
        & PUFZ,'LAITRE_GMV')
     ELSE
       ! Save PUF in case of refined treatment of
@@ -654,8 +642,8 @@ IF (KWISA == 3) THEN
 
   ! --- part of the RHS requiring a "high order" interpolation:
   CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-   & LLSLHD_W,LDSPLINEW,LDQMW,LDQMHW,&
-   & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS,PKAPPA,PVSL,&
+   & LLSLHD_W,LDQMW,LDQMHW,&
+   & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PVSL,&
    & PVF,'LAITRE_GMV')
 
   IF(IWLAG == 3) THEN
@@ -665,8 +653,8 @@ IF (KWISA == 3) THEN
       ! Interpolate V at the origin point and use PVFZ
       ! to store the interpolated quantities.
       CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-       & LLSLHD_W,LDSPLINEW,LDQMW,LDQMHW,&
-       & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS,PKAPPA,PVRL0,&
+       & LLSLHD_W,LDQMW,LDQMHW,&
+       & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PVRL0,&
        & PVFZ,'LAITRE_GMV')
 
     ELSE
@@ -700,8 +688,8 @@ IF (KWISA == 3) THEN
 
   ! --- part of the RHS requiring a "high order" interpolation:
   CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-   & LLSLHD_T,LDSPLINET,LDQMT,LDQMHT,&
-   & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS,PKAPPA,PTSL,&
+   & LLSLHD_T,LDQMT,LDQMHT,&
+   & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PTSL,&
    & PTF,'LAITRE_GMV')
 
   IF(ITLAG == 3) THEN
@@ -733,8 +721,8 @@ IF (KWISA == 3) THEN
 
     ! --- part of the RHS requiring a "high order" interpolation:
     CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & LLSLHD_SPD,LDSPLINEPD,LDQMPD,LDQMHPD,&
-     & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS,PKAPPA,PSPDSL,&
+     & LLSLHD_SPD,LDQMPD,LDQMHPD,&
+     & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PSPDSL,&
      & PSPDF,'LAITRE_GMV')
 
     ! --- part of the RHS requiring a trilinear interpolation:
@@ -759,8 +747,8 @@ IF (KWISA == 3) THEN
 
     ! --- part of the RHS requiring a "high order" interpolation:
     CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & LLSLHD_SVD,LDSPLINEVD,LDQMVD,LDQMHVD,&
-     & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS,PKAPPA,PSVDSL,&
+     & LLSLHD_SVD,LDQMVD,LDQMHVD,&
+     & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PSVDSL,&
      & PSVDF,'LAITRE_GMV')
 
     ! --- "X" variable requiring a "high order" interpolation,
@@ -768,8 +756,8 @@ IF (KWISA == 3) THEN
     !     applied to this quantity):
     IF (NVDVAR == 4) THEN
       CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-       & LLNOSLHD,LDSPLINEVD,LDQMVD,LDQMHVD,&
-       & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS,PKAPPA,PNHXSL,&
+       & LLNOSLHD,LDQMVD,LDQMHVD,&
+       & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PNHXSL,&
        & PNHXF,'LAITRE_GMV')
     ENDIF
 
@@ -804,7 +792,7 @@ IF (KWISA == 3) THEN
       CALL LAITRE_GFL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
        & KHVI,YGFLC(JGFL)%CSLINT,LLSLHD_GFL,&
        & KL0(1,1,0),PDLO,&
-       & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
+       & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
        & PVDERW,PHVW,PKAPPA,&
        & PGFLSL(1,KFLDN,YGFLC(JGFL)%MP_SL1),&
        & PGFLSPSL(1,KFLDN,YGFLC(JGFL)%MP_SPL),&
@@ -830,7 +818,7 @@ ENDIF
 ! * The interpolations are tri-dimensional and 2D ones.
 !   Remark: 
 !   The available 2D "high order" interpolators are
-!   LAIDDI, LAIDQM, LAIDSP and LAIDSPQM.
+!   LAIDDI, LAIDQM.
 !   The SLHD interpolator is never applied to continuity equation.
 
 IF (KWISA == 3) THEN
@@ -842,8 +830,8 @@ IF (KWISA == 3) THEN
   ! --- 3D part of the RHS requiring a "high order" interpolation:
   IF(IVLAG == 2) THEN
     CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & LLNOSLHD,LDSPLINEP,LDQMP,LDQMHP,&
-     & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS,PKAPPA,PCSL,&
+     & LLNOSLHD,LDQMP,LDQMHP,&
+     & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PCSL,&
      & PCF,'LAITRE_GMV')
   ENDIF
 
@@ -855,26 +843,14 @@ IF (KWISA == 3) THEN
   ENDIF
 
   ! --- 2D part of the RHS requiring a "high order" interpolation:
-  IF(LDSPLINEP) THEN
-    IF(.NOT.LDQMP.AND..NOT.LDQMHP) THEN
-      CALL LAIDSP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PDLO,KLH0(1,1,0),&
-       & PX,PDP)  
-    ELSE
-      CALL LAIDSPQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PDLO,KLH0(1,1,0),&
-       & PX,PDP)  
-    ENDIF
+  IF(.NOT.LDQMP.AND..NOT.LDQMHP) THEN
+    CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,PDLAT,PCLA,PDLO,KLH0(1,1,0),&
+     & PX,PDP)  
   ELSE
-    IF(.NOT.LDQMP.AND..NOT.LDQMHP) THEN
-      CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PCLA,PDLO,KLH0(1,1,0),&
-       & PX,PDP)  
-    ELSE
-      CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PCLA,PDLO,KLH0(1,1,0),&
-       & PX,PDP)  
-    ENDIF
+    CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,PDLAT,PCLA,PDLO,KLH0(1,1,0),&
+     & PX,PDP)  
   ENDIF
 
 ENDIF
@@ -888,10 +864,10 @@ ENDIF
 !   the horizontal quantity "GWD" which requires a horizontal
 !   interpolation).
 !   Remark: the available 3D "high order" interpolators are
-!   LAITRI,LAITQM and LAITQMH and their spline equivalents here;
+!   LAITRI,LAITQM and LAITQMH here;
 !   the 3D trilinear interpolator is LAITLI;
 !   the available 2D "high order" interpolators are
-!   LAIDDI, LAIDQM, LAIDSP and LAIDSPQM.
+!   LAIDDI, LAIDQM.
 !   The SLHD interpolator is never applied on these variables.
 
 IF (KWISA == 3) THEN
@@ -912,8 +888,8 @@ IF (KWISA == 3) THEN
   !
   IF (LDVERCOR.AND.LDADVFW) THEN
     CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & LLNOSLHD,LDSPLINEW,LDQMW,LDQMHW,&
-     & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS,PKAPPA,PVCRSSASL,&
+     & LLNOSLHD,LDQMW,LDQMHW,&
+     & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PVCRSSASL,&
      & PVCRSSAF,'LAITRE_GMV')
   ENDIF
 
@@ -931,43 +907,31 @@ IF (KWISA == 3) THEN
   !
   IF (LDNHDYN.AND.LRDBBC) THEN
 
-    IF(LDSPLINEVD) THEN
-      IF(.NOT.LDQMHVD.AND..NOT.LDQMVD) THEN
-        CALL LAIDSP(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-         & KFLDX,PDLAT(1:KPROMA,KFLEV),&
-         & PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)  
-      ELSE
-        CALL LAIDSPQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-         & KFLDX,PDLAT(1:KPROMA,KFLEV),&
-         & PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)  
-      ENDIF
+    IF(.NOT.LDQMHVD.AND..NOT.LDQMVD) THEN
+      CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+       & KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4),&
+       & PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)  
     ELSE
-      IF(.NOT.LDQMHVD.AND..NOT.LDQMVD) THEN
-        CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-         & KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4),&
-         & PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)  
-      ELSE
-        CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-         & KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4),&
-         & PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)  
-      ENDIF
+      CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+       & KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4),&
+       & PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)  
     ENDIF
 
     IF (ISVDLAG == 2) THEN
 
       CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,KFLDX,&
-       & LLNOSLHD,LDSPLINEVD,LDQMVD,LDQMHVD,&
+       & LLNOSLHD,LDQMVD,LDQMHVD,&
        & KL0(1:KPROMA,KFLEV,0:3),PDLO(1:KPROMA,KFLEV,0:3),&
        & PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4),&
        & PDVER(1:KPROMA,KFLEV),PVINTW(1:KPROMA,KFLEV,2:4),&
-       & PVINTDS(1:KPROMA,KFLEV,2:4),PKAPPA,PDBBC,&
+       & PKAPPA,PDBBC,&
        & PDBBCF,'LAITRE_GMV')
       CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,KFLDX,&
-       & LLNOSLHD,LDSPLINEVD,LDQMVD,LDQMHVD,&
+       & LLNOSLHD,LDQMVD,LDQMHVD,&
        & KL0(1:KPROMA,KFLEV,0:3),PDLO(1:KPROMA,KFLEV,0:3),&
        & PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4),&
        & PDVER(1:KPROMA,KFLEV),PVINTW(1:KPROMA,KFLEV,2:4),&
-       & PVINTDS(1:KPROMA,KFLEV,2:4),PKAPPA,PDPHI,&
+       & PKAPPA,PDPHI,&
        & PDPHIF,'LAITRE_GMV')
 
     ELSEIF (ISVDLAG == 3) THEN

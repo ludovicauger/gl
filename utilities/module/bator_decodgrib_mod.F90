@@ -1,7 +1,196 @@
-!=============================================================
-!  liste des modules
-!         bator_lgrib_sev
-!=============================================================
+MODULE BATOR_DECODGRIB_MOD
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE BATOR_MODULE
+
+CONTAINS
+
+!========================================================================
+! liste des modules
+!     bator_decodgrib_sev    Read SEVIRI GRIB file via GRIBEX  A. Trojakova
+!     bator_lgrib_sev        MSG/Seviri data Grib to bator converter
+!     bator_lgrib_sevb        ""    ""     A. Trojakova
+!========================================================================
+
+SUBROUTINE BATOR_DECODGRIB_SEV(NOMFIC,PLON,PLAT,PSEV)
+
+IMPLICIT NONE
+!
+!     Purpose.
+!     --------
+!
+!     Read SEVIRI GRIB file via GRIBEX
+!
+!     Externals.
+!     ----------
+!
+!     GRIBEX
+!     PBOPEN
+!     PBGRIB
+!     PBCLOSE
+!
+!     Reference.
+!     ----------
+!
+!     WMO Manual on Codes for GRIB definition.
+!     WMO Publication No. 9, Volume B, for grid catalogue numbers.
+!
+!     See accessing GRIB and BUFR data for a description of the subroutines
+!     PBOPEN, PBGRIB and PBCLOSE.
+!
+!     Author.
+!     ---------
+!
+!     A. Trojakova  2006/10/03  following grdemo.F
+
+!     -----------------------------------------------------------------
+!
+!     Arrays are dimensioned to accommodate GRIB with 1150 lon and 700 lat.
+!
+INTEGER, PARAMETER :: JPACK=1200000
+INTEGER, PARAMETER :: JPBYTES=4
+!                        `---> The number of bytes in an INTEGER
+!
+!     Integer arguments for GRIBEX call
+!
+INTEGER (KIND=JPIM) :: KSEC0(2)
+INTEGER (KIND=JPIM) :: KSEC1(1024)
+INTEGER (KIND=JPIM) :: KSEC2(1024)
+INTEGER (KIND=JPIM) :: KSEC3(2)
+INTEGER (KIND=JPIM) :: KSEC4(512)
+!
+!     Floating point arguments for GRIBEX call
+!
+REAL (KIND=JPRB) :: PSEC2(512)
+REAL (KIND=JPRB) :: PSEC3(2)
+REAL (KIND=JPRB) :: PSEC4(JPACK*5)
+!
+!     Array for the GRIB product
+!
+INTEGER (KIND=JPIM) :: KGRIB(JPACK)
+!
+INTEGER (KIND=JPIM) :: FILE, JCOUNT, KLENG, LENOUT
+INTEGER (KIND=JPIM) :: KLENP, KRET, KWORD
+INTEGER (KIND=JPIM) :: I,J,K,II,KPARAM
+
+! 17 products should be read from one GRIB file
+INTEGER, PARAMETER :: NPARAM=17
+
+INTEGER (KIND=JPIM) :: PLON,PLAT
+REAL (KIND=JPRB) :: PSEV(PLON,PLAT,NPARAM)
+
+! name of input GRIB file
+CHARACTER(len=13),  INTENT(IN)    :: NOMFIC
+!
+!     Open the data file
+!
+CALL PBOPEN( FILE,trim(NOMFIC), 'r', KRET)
+IF( KRET.NE.0 ) THEN
+   WRITE (*, *) 'DECODEGRIB: Return code from PBOPEN = ',KRET
+   CALL PBCLOSE(FILE, KRET)
+   STOP 'Fault in PBOPEN'
+ENDIF
+!
+!     Loop through GRIB products in the file.
+!
+JCOUNT = 0
+!
+   50 CONTINUE
+!
+!       Increment count of products.
+!
+   JCOUNT = JCOUNT + 1
+!
+!       Read the GRIB-coded field into KGRIB.
+!
+   KLENG = JPACK*JPBYTES
+   CALL PBGRIB( FILE, KGRIB, KLENG, LENOUT, KRET )
+   IF( KRET.LT.0 ) THEN
+     IF( KRET.EQ.-1 ) THEN
+        WRITE (*,*) 'DECODEGRIB: End of file.'
+        WRITE (*,*) 'DECODEGRIB: Number of products in grib file =',(JCOUNT-1)
+        CALL PBCLOSE(FILE, KRET)
+        RETURN 
+     ELSE
+        WRITE (*, *) 'DECODEGRIB: Return code from PBGRIB = ',KRET
+        WRITE (*, *) 'DECODEGRIB: after ', JCOUNT,' products.'
+        CALL PBCLOSE(FILE, KRET)
+        STOP 'Fault in PBGRIB'
+     ENDIF
+   ENDIF
+   WRITE (*,*) 'DECODEGRIB: Return length from PBGRIB = ',LENOUT
+!
+!       Decode (unpack) entire GRIB message.
+!
+   KLENG = (LENOUT+JPBYTES-1)/JPBYTES
+   KLENP = JPACK*5
+   KRET = 1
+   CALL GRIBEX(KSEC0,KSEC1,KSEC2,PSEC2,KSEC3,PSEC3,KSEC4, &
+       &                   PSEC4,KLENP,KGRIB,KLENG,KWORD,'D',KRET)
+!
+!       Check return code.
+!
+   WRITE (*,*) 'DECODEGRIB: GRIBEX return code = ',KRET
+   IF( KRET.GT.0 ) THEN
+     STOP 'DECODEGRIB: Error in GRIBEX '
+   ENDIF
+   WRITE(*,*) "KSEC1(6)=",KSEC1(6),"KSEC1(8)=",KSEC1(8)
+   ! KSEC1(6) and KSEC1(8) defines product of GRIB file
+   ! and their values are harcoded in to_grib.F90
+   IF ((KSEC1(6).EQ.1).AND.(KSEC1(8).EQ.39)) THEN
+     KPARAM=1
+   ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.62)) THEN
+     KPARAM=2
+   ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.73)) THEN
+     KPARAM=3
+   ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.87)) THEN
+     KPARAM=4
+   ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.97)) THEN
+     KPARAM=5
+   ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.108)) THEN
+     KPARAM=6
+   ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.120)) THEN
+     KPARAM=7
+   ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.134)) THEN
+     KPARAM=8
+   ELSEIF (KSEC1(6).EQ.2 ) THEN
+     KPARAM=9
+   ELSEIF (KSEC1(6).EQ.3 ) THEN
+     KPARAM=10
+   ELSEIF (KSEC1(6).EQ.4 ) THEN
+     KPARAM=11
+   ELSEIF (KSEC1(6).EQ.5 ) THEN
+     KPARAM=12
+   ELSEIF (KSEC1(6).EQ.6 ) THEN
+     KPARAM=13
+   ELSEIF (KSEC1(6).EQ.7 ) THEN
+     KPARAM=14
+   ELSEIF (KSEC1(6).EQ.8 ) THEN
+     KPARAM=15
+   ELSEIF (KSEC1(6).EQ.9 ) THEN
+     KPARAM=16
+   ELSEIF (KSEC1(6).EQ.10 ) THEN
+     KPARAM=17
+   ELSE
+    WRITE(*,*) "Wrong data"
+    STOP 'Wrong data'
+   ENDIF
+   ! create predefined PSEV array for bator_decodgrib_sev
+   II=1
+   DO J=1,PLAT
+     DO I=1,PLON
+       PSEV(I,J,KPARAM)=PSEC4(II)
+       II=II+1
+     ENDDO
+   ENDDO
+!
+!       Go round again for the next GRIB message.
+!
+GOTO 50
+!
+END SUBROUTINE BATOR_DECODGRIB_SEV
+
 
 !=============================================================
 !  T. Montmerle   CNRM/GMAP/OBS     07/2004
@@ -244,3 +433,313 @@ RETURN
 804 format(/,'ERR : lecgrib_sev : grib file missing  numfic = ',i2)
 
 END SUBROUTINE bator_lgrib_sev
+
+!=============================================================
+!  T. Montmerle   CNRM/GMAP/OBS     07/2004
+!      mise en forme    D. Puech  01/2006
+!  04/2006 : Trojakova A. : adding decoding via GRIBEX 
+!
+!  MSG/Seviri data Grib to bator converter
+!=============================================================
+
+SUBROUTINE bator_lgrib_sevb(kobs,kw) 
+
+implicit none
+
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER, PARAMETER :: nbfic = 17          ! Number of SEVIRI fields to extract
+
+CHARACTER(LEN=13) :: nomfic             ! input grib file name
+
+REAL(KIND=JPRB),ALLOCATABLE :: ptab(:,:,:)   ! Decoded files
+REAL(KIND=JPRB),ALLOCATABLE :: values(:,:,:) ! Decoded files
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+INTEGER(KIND=JPIM) jfic, nbfovtot, nbscantot, nbfov, nbscan
+INTEGER(KIND=JPIM) jfov,jscan,iflg, jc, nbchannels
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LGRIB_SEV',0,ZHOOK_HANDLE)
+
+nbchannels=8
+iflg=32783  ! rdbflag@body  num 1 2 3 4 9
+
+! Namelist parameters 
+WRITE(NULOUT,*) "NFREQ_SEV=",NFREQ_SEV,"NLON_GRIB=",NLON_GRIB,"NLAT_GRIB=",NLAT_GRIB
+nomfic='GRIB.sevb'
+nbfovtot=NLON_GRIB
+nbscantot=NLAT_GRIB
+
+! Grid size
+
+nbfov = int(nbfovtot/NFREQ_SEV)
+nbscan = int(nbscantot/NFREQ_SEV)
+if (allocated(values)) deallocate(values)
+allocate (values(nbfov,nbscan,nbfic))
+write(NULOUT,101) nbfov,nbscan,NFREQ_SEV
+if (allocated(ptab)) deallocate(ptab)
+allocate(ptab(nbfovtot,nbscantot,nbfic))
+call decodegrib(nomfic,nbfovtot,nbscantot,ptab)
+
+! thinning
+do jfic=1,nbfic
+  do jfov=NFREQ_SEV,nbfovtot,NFREQ_SEV
+    do jscan=NFREQ_SEV,nbscantot,NFREQ_SEV
+      values(INT(jfov/NFREQ_SEV),INT(jscan/NFREQ_SEV),jfic) = ptab(jfov,jscan,jfic)
+    enddo
+  enddo
+enddo
+
+write(NULOUT,*); write(NULOUT,401); write(NULOUT,402)
+write(NULOUT,403) values(10,10,14),values(10,10,15)
+write(NULOUT,404) values(10,10,16),values(10,10,17)
+write(NULOUT,405) values(10,10,1),values(10,10,2),values(10,10,3),values(10,10,4), &
+  &               values(10,10,5),values(10,10,6),values(10,10,7),values(10,10,8)
+write(NULOUT,406) int(values(10,10,10)),int(values(10,10,12))
+write(NULOUT,407) int(values(10,10,11)),int(values(10,10,13))
+write(NULOUT,401); write(NULOUT,*)
+
+! ecriture pour bator
+!-------------------------------------------------------------------------
+subset : do jfov=1,nbfov
+         do jscan=1,nbscan
+
+! verification de tb
+  do jc=1,8
+    if ((values(jfov,jscan,1) < 100.).or.(values(jfov,jscan,1) > 500.)) &
+      & cycle subset
+  enddo
+
+  kobs = kobs +1
+  CLSID(kobs) = "     071"            ! Meteosat-8 (MSG)
+
+  ZENT(kobs,NCIOTP) = 7               ! Observation type (SATEM)
+  ZENT(kobs,NCIRFL) = 11111 
+  ZENT(kobs,NCIOCH) = 211210
+  ZENT(kobs,NCIALT) = 36000000        ! Altitude of the measurements
+  ZENT(kobs,NCIDAT) = NDATE           ! YYYYMMDD
+  ZENT(kobs,NCIETM) = NRESO*10000     ! HHmm
+  ZENT(kobs,NCILAT) = values(jfov,jscan,14)  ! Latitude
+  ZENT(kobs,NCILON) = values(jfov,jscan,15)  ! Longitude
+  ZENT(kobs,NCINLV) = nbchannels      ! Channels number
+  ZENTSUP(kobs,1) = 29                ! SEVIRI sensor number (MDBSSIA)  
+  ZENTSUP(kobs,2) = jscan                ! Scan line (MDBSCLA)
+  ZENTSUP(kobs,3) = jfov                ! Field of view (MDBFOVA)
+  ZENTSUP(kobs,4) = values(jfov,jscan,10)    ! Cloud type (MDBCLDNE_1)
+  ZENTSUP(kobs,5) = 36000000          ! Altitude (MDBSTHA)
+  ZENTSUP(kobs,6) = values(jfov,jscan,17)    ! Zenithal angle (MDBSAZA)
+  ZENTSUP(kobs,7) = values(jfov,jscan,16)    ! Azimuthal angle (MDBSABA)
+  ZENTSUP(kobs,8) = values(jfov,jscan,12)    ! Cloud type QF (MDBCLDNE_2)
+  ZENTSUP(kobs,9) = values(jfov,jscan,17)    ! Solar zenith (MDBSOZA)
+  ZENTSUP(kobs,10)= values(jfov,jscan,16)    ! Solar azimuth (MDBSOBA)
+  ZENTSUP(kobs,11)= values(jfov,jscan,11)    ! Cloud Top Pressure (MDBCLDTOP_1)
+  ZENTSUP(kobs,12)= values(jfov,jscan,13)    ! Cloud Top Pressure QF (MDBCLDTOP_2)
+  wagons : do jc=1,nbchannels
+    kw=kw+1
+    ZWAGON(kw,1) = 119
+    ZWAGON(kw,2) = jc
+    ZWAGON(kw,4) = values(jfov,jscan,jc)
+    ZWAGON(kw,5) = iflg
+  enddo wagons
+   
+enddo
+enddo subset
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LGRIB_SEV',1,ZHOOK_HANDLE)
+RETURN
+
+! - formats
+!---------------------------------------
+101 format(/,'Number of SEVIRI pixels to process: ',i4,' x ',i4,'  (NFREQ_SEV=',i2,')')
+401 format('*******************************************************************')
+402 format('example for the (10,10) gridpoint')
+403 format(' lat :',F10.2,7x,' lon :',F10.2)
+404 format(' azimuth :',F10.2,7x,' zenith :',F10.2)
+405 format(' tb : ',4F10.2,/,6x,4F10.2)
+406 format(' cloud type  :',i6,'    quality flag :',i6)
+407 format(' cloud press :',i6,'    quality flag :',i6)
+
+END SUBROUTINE bator_lgrib_sevb
+
+!=============================================================
+
+SUBROUTINE DECODEGRIB(NOMFIC,PLON,PLAT,PSEV)
+
+IMPLICIT NONE
+!
+!     Purpose.
+!     --------
+!
+!     Read SEVIRI GRIB file via GRIBEX
+!
+!     Externals.
+!     ----------
+!
+!     GRIBEX
+!     PBOPEN
+!     PBGRIB
+!     PBCLOSE
+!
+!     Reference.
+!     ----------
+!
+!     WMO Manual on Codes for GRIB definition.
+!     WMO Publication No. 9, Volume B, for grid catalogue numbers.
+!
+!     See accessing GRIB and BUFR data for a description of the subroutines
+!     PBOPEN, PBGRIB and PBCLOSE.
+!
+!     Author.
+!     ---------
+!
+!     A. Trojakova  2006/10/03  following grdemo.F
+
+!     -----------------------------------------------------------------
+!
+!     Arrays are dimensioned to accommodate GRIB with 1150 lon and 700 lat.
+!
+INTEGER, PARAMETER :: JPACK=1200000
+INTEGER, PARAMETER :: JPBYTES=4
+!                        `---> The number of bytes in an INTEGER
+!
+!     Integer arguments for GRIBEX call
+!
+INTEGER (KIND=JPIM) :: KSEC0(2)
+INTEGER (KIND=JPIM) :: KSEC1(1024)
+INTEGER (KIND=JPIM) :: KSEC2(1024)
+INTEGER (KIND=JPIM) :: KSEC3(2)
+INTEGER (KIND=JPIM) :: KSEC4(512)
+!
+!     Floating point arguments for GRIBEX call
+!
+REAL (KIND=JPRB) :: PSEC2(512)
+REAL (KIND=JPRB) :: PSEC3(2)
+REAL (KIND=JPRB) :: PSEC4(JPACK*5)
+!
+!     Array for the GRIB product
+!
+INTEGER (KIND=JPIM) :: KGRIB(JPACK)
+!
+INTEGER (KIND=JPIM) :: FILE, JCOUNT, KLENG, LENOUT
+INTEGER (KIND=JPIM) :: KLENP, KRET, KWORD
+INTEGER (KIND=JPIM) :: I,J,K,II,KPARAM
+
+! 17 products should be read from one GRIB file
+INTEGER, PARAMETER :: NPARAM=17
+
+INTEGER (KIND=JPIM) :: PLON,PLAT
+REAL (KIND=JPRB) :: PSEV(PLON,PLAT,NPARAM)
+
+! name of input GRIB file
+CHARACTER(len=13),  INTENT(IN)    :: NOMFIC
+!
+!     Open the data file
+!
+CALL PBOPEN( FILE,trim(NOMFIC), 'r', KRET)
+IF( KRET.NE.0 ) THEN
+   WRITE (*, *) 'DECODEGRIB: Return code from PBOPEN = ',KRET
+   CALL PBCLOSE(FILE, KRET)
+   STOP 'Fault in PBOPEN'
+ENDIF
+!
+!     Loop through GRIB products in the file.
+!
+JCOUNT = 0
+!
+   50 CONTINUE
+!
+!       Increment count of products.
+!
+   JCOUNT = JCOUNT + 1
+!
+!       Read the GRIB-coded field into KGRIB.
+!
+   KLENG = JPACK*JPBYTES
+   CALL PBGRIB( FILE, KGRIB, KLENG, LENOUT, KRET )
+   IF( KRET.LT.0 ) THEN
+     IF( KRET.EQ.-1 ) THEN
+        WRITE (*,*) 'DECODEGRIB: End of file.'
+        WRITE (*,*) 'DECODEGRIB: Number of products in grib file =',(JCOUNT-1)
+        CALL PBCLOSE(FILE, KRET)
+        RETURN 
+     ELSE
+        WRITE (*, *) 'DECODEGRIB: Return code from PBGRIB = ',KRET
+        WRITE (*, *) 'DECODEGRIB: after ', JCOUNT,' products.'
+        CALL PBCLOSE(FILE, KRET)
+        STOP 'Fault in PBGRIB'
+     ENDIF
+   ENDIF
+   WRITE (*,*) 'DECODEGRIB: Return length from PBGRIB = ',LENOUT
+!
+!       Decode (unpack) entire GRIB message.
+!
+   KLENG = (LENOUT+JPBYTES-1)/JPBYTES
+   KLENP = JPACK*5
+   KRET = 1
+   CALL GRIBEX(KSEC0,KSEC1,KSEC2,PSEC2,KSEC3,PSEC3,KSEC4, &
+       &                   PSEC4,KLENP,KGRIB,KLENG,KWORD,'D',KRET)
+!
+!       Check return code.
+!
+   WRITE (*,*) 'DECODEGRIB: GRIBEX return code = ',KRET
+   IF( KRET.GT.0 ) THEN
+     STOP 'DECODEGRIB: Error in GRIBEX '
+   ENDIF
+   WRITE(*,*) "KSEC1(6)=",KSEC1(6),"KSEC1(8)=",KSEC1(8)
+   ! KSEC1(6) and KSEC1(8) defines product of GRIB file
+   ! and their values are harcoded in to_grib.F90
+   IF ((KSEC1(6).EQ.1).AND.(KSEC1(8).EQ.39)) THEN
+     KPARAM=1
+   ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.62)) THEN
+     KPARAM=2
+   ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.73)) THEN
+     KPARAM=3
+   ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.87)) THEN
+     KPARAM=4
+   ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.97)) THEN
+     KPARAM=5
+   ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.108)) THEN
+     KPARAM=6
+   ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.120)) THEN
+     KPARAM=7
+   ELSEIF ((KSEC1(6).EQ.1) .AND. (KSEC1(8).EQ.134)) THEN
+     KPARAM=8
+   ELSEIF (KSEC1(6).EQ.2 ) THEN
+     KPARAM=9
+   ELSEIF (KSEC1(6).EQ.3 ) THEN
+     KPARAM=10
+   ELSEIF (KSEC1(6).EQ.4 ) THEN
+     KPARAM=11
+   ELSEIF (KSEC1(6).EQ.5 ) THEN
+     KPARAM=12
+   ELSEIF (KSEC1(6).EQ.6 ) THEN
+     KPARAM=13
+   ELSEIF (KSEC1(6).EQ.7 ) THEN
+     KPARAM=14
+   ELSEIF (KSEC1(6).EQ.8 ) THEN
+     KPARAM=15
+   ELSEIF (KSEC1(6).EQ.9 ) THEN
+     KPARAM=16
+   ELSEIF (KSEC1(6).EQ.10 ) THEN
+     KPARAM=17
+   ELSE
+    WRITE(*,*) "Wrong data"
+    STOP 'Wrong data'
+   ENDIF
+   ! create predefined PSEV array for bator_decodgrib
+   II=1
+   DO J=1,PLAT
+     DO I=1,PLON
+       PSEV(I,J,KPARAM)=PSEC4(II)
+       II=II+1
+     ENDDO
+   ENDDO
+!
+!       Go round again for the next GRIB message.
+!
+GOTO 50
+!
+END SUBROUTINE DECODEGRIB
+
+!=============================================================
+
+END MODULE BATOR_DECODGRIB_MOD

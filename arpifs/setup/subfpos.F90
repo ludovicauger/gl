@@ -60,6 +60,7 @@ SUBROUTINE SUBFPOS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     R. El Khatib     20-May-2005 NFPWIDE moved to YOMFPDS
 !        K. Yessad: 27-02-2007 Optimisation of distributed memory in FULL-POS
+!        K. Yessad Aug-2007: allow to relax the C1 constraint (NDLNPR=0) in NH
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -87,7 +88,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "sualfpos.intfb.h"
 #include "sufpf.intfb.h"
 #include "sufpg.intfb.h"
@@ -201,11 +201,6 @@ IF (LFPOS) THEN
   IF (NRFPOS > 0) CALL SURFPBUF
 
   CALL SUWFPBUF
-
-  ! Temporary : 
-  IF ((LFPNHPD.OR.LFPNHVD.OR.LFPNHVW).AND.(NDLNPR /= 1)) THEN
-    CALL ABOR1('POST-PROCESSING OF NH FIELDS NEEDS NDLNPR=1 !')
-  ENDIF
 
 ELSE
 

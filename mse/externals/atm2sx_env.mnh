@@ -1,5 +1,5 @@
 !     #######################################################
-      SUBROUTINE ATM2SX_ENV(HINMODEL,KYPROC,KGPTOT,KPRCIDS,KTAG,KDLUXG,KDGUXG,KEXTI,KEXTJ,KYEAR,KMONTH,KDAY,KTIME,KLUOUT)
+      SUBROUTINE ATM2SX_ENV(HINMODEL,KYPROC,KGPTOT,KPRCIDS,KTAG,KDLUXG,KDGUXG,KEXTI,KEXTJ,KGPGLO,KYEAR,KMONTH,KDAY,KTIME,KLUOUT)
 !     #######################################################
 !
 !!****  *ATM2SX_ENV* - routine to send a a field from an atmospheric model to SURFEX
@@ -29,6 +29,7 @@
 !!    -------------
 !!      Original    03/2005 
 !!      Y.Seity     08/2006 Correction for NEC prepsurfex (pbs len/=6)
+!!      A.Alias     06/2007 Addition of KGPGLO(YNAME=NGPGLO) for a Gaussian Grid (ARPEGE)
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -52,6 +53,7 @@ INTEGER, OPTIONAL,            INTENT(IN)   :: KDLUXG       !
 INTEGER, OPTIONAL,            INTENT(IN)   :: KDGUXG       !
 INTEGER, OPTIONAL,            INTENT(IN)   :: KEXTI        !
 INTEGER, OPTIONAL,            INTENT(IN)   :: KEXTJ        !
+INTEGER, OPTIONAL,            INTENT(IN)   :: KGPGLO       ! Number of points of teh GAUSSian GRID
 INTEGER, OPTIONAL,            INTENT(IN)   :: KYEAR        !
 INTEGER, OPTIONAL,            INTENT(IN)   :: KMONTH       !
 INTEGER, OPTIONAL,            INTENT(IN)   :: KDAY         !
@@ -206,6 +208,22 @@ ENDIF
 IF( PRESENT (KEXTJ) ) THEN
    YNAME='NEXTJ '
    CALL PUT_BUFN0(YNAME,KEXTJ,IRET)
+!
+   IF (IRET /=0) THEN
+      WRITE(ILUOUT,*) ' '
+      WRITE(ILUOUT,*) 'ERROR'
+      WRITE(ILUOUT,*) '-------'
+      WRITE(ILUOUT,*) ' '
+      WRITE(ILUOUT,*) 'error when buffering article', YNAME,' IRET=',IRET
+      WRITE(ILUOUT,*) ' '
+      STOP
+   ENDIF
+!
+ENDIF
+!
+IF( PRESENT (KGPGLO) ) THEN
+   YNAME='NGPGLO'
+   CALL PUT_BUFN0(YNAME,KGPGLO,IRET)
 !
    IF (IRET /=0) THEN
       WRITE(ILUOUT,*) ' '

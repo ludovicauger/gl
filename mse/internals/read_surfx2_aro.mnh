@@ -34,6 +34,7 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!        Jun 2007 Reading a field from a GAUSSian Grid (ARPEGE field) - EAC A.Alias
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -43,6 +44,7 @@ USE MODI_FMREAD
 !
 USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,  &
                              CMODE,                         &
+                             LGAUSS, NGPTOTG,               &
                              NI, NJ,                        &
                              NEXTI, NEXTJ, NGPTOT, NOFFSET, &
                              CFILETYPE,                     &
@@ -99,11 +101,30 @@ IF (HDIR=='H') THEN
 !----------------------------------------------------------------------------
   IF (LREAD) THEN
 !----------------------------------------------------------------------------
+
+   IF(LGAUSS) THEN
 !
 !
-!*      1.1   Reading of the physical part of the field in the file
-!             -----------------------------------------------------
+!*      1.1.1   Reading of the physical part of the field in the file
+!               -----------------------------------------------------
+!* Reading of a field in GAUSSian GRID
 !
+!  tableau contenant tout le domaine ARPEGE
+    IGPTOT=NGPTOTG
+    ALLOCATE(ZWORKALD_FULL(IGPTOT,KL2))
+    ZWORKALD_FULL=0.
+    IF (CFILETYPE=='LFI') THEN
+      CALL READ_IN_LFI_X2(HREC,IGPTOT,KL2,ZWORKALD_FULL,KRESP,HCOMMENT)
+    ELSEIF (CFILETYPE=='LFA') THEN
+      print*, 'ajouter la routine pour lire un champ 2D dans un LFA'
+      STOP
+    END IF
+
+   ELSE
+!
+!*      1.1.2   Reading of the physical part of the field in the file
+!               -----------------------------------------------------
+!* Reading of a field in 2D GRID (ALADIN ....)
 !! Reading of a 3D field, masked (2 first dimensions) and with
 !! 2 first dimensions packed into only 1 (results in a 2D array instead of 3D)
 !
@@ -118,8 +139,8 @@ IF (HDIR=='H') THEN
 !
 
 !
-!*      1.2   Adds E Aladin zone
-!             ------------------
+!*Adds E Aladin zone
+! ------------------
 !
 !dimension du tableau 1D Aladin total (C+I+E)
     IGPTOT=(NI+NEXTI)*(NJ+NEXTJ)
@@ -134,8 +155,10 @@ IF (HDIR=='H') THEN
       END DO
     END DO
     DEALLOCATE(ZWORK)
+
+  ENDIF
 !
-!*      1.3   Distribution of each processor of its part of field
+!*      1.2   Distribution of each processor of its part of field
 !             ---------------------------------------------------
 !
 !decoupage par proc

@@ -175,6 +175,7 @@
 #define MLNK_SAT2RADAR_STATION o_(it)%mlnk_sat2radar_station
 #define MLNK_SAT2RADAR o_(it)%mlnk_sat2radar
 #define MLNK_ATOVS2ATOVS_PRED o_(it)%mlnk_atovs2atovs_pred
+#define MLNK_ATOVS2ATOVS_BODY o_(it)%mlnk_atovs2atovs_body
 #define MLNK_SSMI2SSMI_BODY o_(it)%mlnk_ssmi2ssmi_body
 #define MLNK_SCATT2SCATT_BODY o_(it)%mlnk_scatt2scatt_body
 #define MLNK_RADAR2RADAR_BODY o_(it)%mlnk_radar2radar_body
@@ -462,7 +463,7 @@
 #define MDB_PAK_AT_REO3_BODY o_(it)%mdb_pak_at_reo3_body
 #define MDB_WAK_AT_REO3_BODY o_(it)%mdb_wak_at_reo3_body
 #define MLNK_REO32REO3_BODY  o_(it)%mlnk_reo32reo3_body
-!*** New @atovs entries proposed by Fatima Karbou [16/04/2007]
+!*** New @atovs_body entries proposed by Fatima Karbou [16/04/2007]
 #define MDB_MWEMIS_ATLAS1   o_(it)%mdb_mwemis_atlas1
 #define MDB_MWEMIS_ATLAS2   o_(it)%mdb_mwemis_atlas2
 #define MDB_MWEMIS_ATLAS3   o_(it)%mdb_mwemis_atlas3

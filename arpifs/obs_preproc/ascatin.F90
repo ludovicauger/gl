@@ -39,11 +39,13 @@ SUBROUTINE ASCATIN  (KSCATP,&
 !        FILFBDE  - UPDATE  BODY ENTRY
 !        ERRSTAT  - OBS. ERROR
 !        PPVAFL   - PRESSURE/VARIABLE FLAG RESET
-!        OBINSTP  - INTSTRUMENT TYPE
+!        OBINSTP  - INSTRUMENT TYPE
 !        OBSCHAR  - OBS. CHARACTERISTICS
 
 !     MODIFICATIONS
 !     -------------
+!        2007-06  C. Payan : CY32T0 instype initialized by MDB_INSTTYPE_AT_HDR (producter
+!        code at Meteo-France), set to NMDI (in OBINSTP) only if initial value is 0
 
 !-----------------------------------------------------------------------
 
@@ -174,7 +176,7 @@ CALL OBINSTP(ZLAT,ZLON,ISTID,&
 !*          2.3         SET INSTRUMENT TYPE INTO OBSERVATION
 !                       CHARACTERISTICS
 
-ROBHDR(KSCATP,MDB_INSTTYPE_AT_HDR) = INSTYP
+IF (ROBHDR(KSCATP,MDB_INSTTYPE_AT_HDR) == 0._JPRB) ROBHDR(KSCATP,MDB_INSTTYPE_AT_HDR) = INSTYP
 
 !*
 !-----------------------------------------------------------------------

@@ -4,9 +4,13 @@
 !     ###################################
 
 !Interface pour préparer l'appel des output de la surface externalisée
+!
+! modifications:
+!  July 2007 : A.Alias ajout du traitement de la grille de GAUSS
 
 USE MODD_PARAMETERS, ONLY : XUNDEF
 USE MODD_IO_SURF_ARO, ONLY : NCOUNT_TAG, COUT, COUTFILE, NMASDEV,    &
+     LGAUSS, NGPTOTG, &
      NIU, NJU, NIB, NJB, NIE, NJE, NI, NJ,                            &
      NEXTI, NEXTJ, NGPTOTMX, NPROMA, NBLOCK, LWRITE, NGPTOT, &
      NINDX1, NINDX2, NKPROMA, NBLOCKTOT, XGPGW, NCOUNTW, LWRITE, &
@@ -142,15 +146,21 @@ END IF
 !
 !!!!!    PROVISOIRE : ecriture des precipitations dans fichiers MNH
 !
+IF (LGAUSS) THEN
+    IGPTOT=NGPTOTG
+ELSE
 !dimension du tableau 1D Aladin total (C+I+E)
     IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
+ENDIF
 
 !
 !tableau contenant tout le domaine Aladin
     ALLOCATE(ZGPG(IGPTOT))
 !
+IF (.NOT.LGAUSS) THEN
 !tableau taille des champs ecrit dans fichier meso-NH
     ALLOCATE(ZWORK(NIU,NJU))
+ENDIF
 !
 !!!      precip pluies instantanées
 !
@@ -164,18 +174,24 @@ IF (IYPROC==1) THEN
 !transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
 !garde)
 !
+ IF (.NOT.LGAUSS) THEN
    ZWORK(:,:) = 0.
     DO JJ=1,NJE-NJB+1
        DO JI=1,NIE-NIB+1
           ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
        END DO
     END DO
+ ENDIF
 !
 YRECFM='INPRR'
 YCOMMENT=' '
 IGRID=4
 ILENCH=LEN(YCOMMENT)
-CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
+ IF (LGAUSS) THEN
+   CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZGPG(:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
+ ELSE
+   CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
+ ENDIF
 !
 !
  IF (IRESP /=0) THEN
@@ -205,18 +221,24 @@ IF (IYPROC==1) THEN
 !transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
 !garde)
 !
+ IF (.NOT.LGAUSS) THEN
    ZWORK(:,:) = 0.
     DO JJ=1,NJE-NJB+1
        DO JI=1,NIE-NIB+1
           ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
        END DO
     END DO
+ ENDIF
 !
 YRECFM='ACPRR'
 YCOMMENT=' '
 IGRID=4
 ILENCH=LEN(YCOMMENT)
-CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
+ IF (LGAUSS) THEN
+   CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZGPG(:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
+ ELSE
+   CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
+ ENDIF
 !
 !
  IF (IRESP /=0) THEN
@@ -246,18 +268,24 @@ IF (IYPROC==1) THEN
 !transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
 !garde)
 !
+ IF (.NOT.LGAUSS) THEN
    ZWORK(:,:) = 0.
     DO JJ=1,NJE-NJB+1
        DO JI=1,NIE-NIB+1
           ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
        END DO
     END DO
+ ENDIF
 !
 YRECFM='INPRS'
 YCOMMENT=' '
 IGRID=4
 ILENCH=LEN(YCOMMENT)
-CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
+ IF (LGAUSS) THEN
+   CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZGPG(:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
+ ELSE
+   CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
+ ENDIF
 !
 !
  IF (IRESP /=0) THEN
@@ -287,18 +315,24 @@ IF (IYPROC==1) THEN
 !transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
 !garde)
 !
+ IF (.NOT.LGAUSS) THEN
    ZWORK(:,:) = 0.
     DO JJ=1,NJE-NJB+1
        DO JI=1,NIE-NIB+1
           ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
        END DO
     END DO
+ ENDIF
 !
 YRECFM='ACPRS'
 YCOMMENT=' '
 IGRID=4
 ILENCH=LEN(YCOMMENT)
-CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
+ IF (LGAUSS) THEN
+  CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZGPG(:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
+ ELSE
+  CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
+ ENDIF
 !
 !
  IF (IRESP /=0) THEN
@@ -328,18 +362,24 @@ IF (IYPROC==1) THEN
 !transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
 !garde)
 !
+ IF (.NOT.LGAUSS) THEN
    ZWORK(:,:) = 0.
     DO JJ=1,NJE-NJB+1
        DO JI=1,NIE-NIB+1
           ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
        END DO
     END DO
+ ENDIF
 !
 YRECFM='INPRG'
 YCOMMENT=' '
 IGRID=4
 ILENCH=LEN(YCOMMENT)
-CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
+ IF (LGAUSS) THEN
+  CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZGPG(:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
+ ELSE
+  CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
+ ENDIF
 !
 !
  IF (IRESP /=0) THEN
@@ -369,18 +409,24 @@ IF (IYPROC==1) THEN
 !transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
 !garde)
 !
+ IF (.NOT.LGAUSS) THEN
    ZWORK(:,:) = 0.
     DO JJ=1,NJE-NJB+1
        DO JI=1,NIE-NIB+1
           ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
        END DO
     END DO
+ ENDIF
 !
 YRECFM='ACPRG'
 YCOMMENT=' '
 IGRID=4
 ILENCH=LEN(YCOMMENT)
-CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
+ IF (LGAUSS) THEN
+  CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZGPG(:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
+ ELSE
+  CALL FMWRIT(YFMFILE,YRECFM,COUT,ILEN,ZWORK(:,:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
+ ENDIF
 !
 !
  IF (IRESP /=0) THEN
@@ -400,8 +446,10 @@ ENDIF
 !!
 !!
 !!
-DEALLOCATE(ZWORK)
 DEALLOCATE(ZGPG)
+IF (.NOT.LGAUSS) THEN
+  DEALLOCATE(ZWORK)
+ENDIF
 !
 ! 
 !
@@ -462,6 +510,7 @@ DO NBLOCK = 0,NBLOCKTOT
   END IF
   !
   !print*, 'NBLOCK/NBLOCK_TOT=',NBLOCK,'/',NBLOCKTOT,' NCOUNTW_TOT=', NCOUNTW_TOT, 'NCOUNTR_TOT=', NCOUNTR_TOT
+
 
   CALL WRITE_SURF_ATM_n('AROME ','ALL')
   CALL WRITE_DIAG_SURF_ATM_n('AROME ','ALL')

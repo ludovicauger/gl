@@ -124,7 +124,6 @@ LOGICAL :: LADV                 ! Field advected or not
 LOGICAL :: LQM                  ! quasi-monotonous interpolation for field
 LOGICAL :: LQMH                 ! quasi-monotonous interpolation in horizontal for field
 LOGICAL :: LSLHD                ! Semi-lagrangian horizontal diffusion used for fiels
-LOGICAL :: LRSPLINE             ! 12 points spline interpolation used for field
 LOGICAL :: LHV                  ! Hermite vertical interpolation used for field (only ozone sofar)
 LOGICAL :: LVSPLIP              ! vertical spline interpolation used for field (only ozone sofar)
 INTEGER(KIND=JPIM) :: NCOUPLING ! 1 if field is coupled by Davies relaxation, 0 if not,

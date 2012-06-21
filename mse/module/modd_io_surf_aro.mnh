@@ -50,6 +50,9 @@ REAL                                 :: XRPK, XLON0, XBETA
 !
 CHARACTER(LEN=6),SAVE  :: CMODE            ! Configuration in which the surface is used
                                            ! 'RUN' (NCONF=01), 'PRE' (NCONF=927)
+! GAUSSian GRID (ARPEGE)
+LOGICAL                              :: LGAUSS ! .TRUE. if fields on GAUSSian GRID 
+INTEGER                              :: NGPTOTG !Total number of grid columns on the Globe
 ! dimensions for MNH files 
 INTEGER                              :: NIU,NJU
 INTEGER                              :: NIB,NJB,NIE,NJE

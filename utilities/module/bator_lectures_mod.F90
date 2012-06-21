@@ -1,3 +1,10 @@
+MODULE BATOR_LECTURES_MOD
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE BATOR_MODULE
+USE BATOR_UTIL_MOD
+
 !=============================================================
 !  D. Puech   CNRM/GMAP/AAD    01/2000
 !
@@ -9,6 +16,8 @@
 !     bator_leclloc : lecture liste locale  LISTE_LOC
 !     bator_leclnchaine
 !=============================================================
+
+CONTAINS
 
 SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
 
@@ -24,9 +33,6 @@ SUBROUTINE bator_lecobsoul(kfic,kobs,kw)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
 implicit none
 INTEGER(KIND=JPIM), INTENT(IN) :: kfic              
 INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs, kw
@@ -222,10 +228,7 @@ SUBROUTINE bator_lecobsoul0(kfic)
 !                          nouveau 200 x x x   (nb x = klnsup)
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCOCTP, ONLY : NSATOB, NGTHRB, NSCATT, NSTB87, NSSMI
-USE BATOR_MODULE
 
 implicit none
 INTEGER(KIND=JPIM), INTENT(IN) :: kfic
@@ -328,15 +331,12 @@ SUBROUTINE bator_lecbufr(kfic,kobs,kw)
 !  Objet : appel du programme de decodage ad-hoc
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
 USE bufr_module
+USE BATOR_DECODBUFR_MOD
 
 implicit none
 INTEGER(KIND=JPIM), INTENT(IN) :: kfic    
 INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
-INTEGER(KIND=JPIM)                :: nobs,nelev
 CHARACTER(len=13) nomfic
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -375,9 +375,9 @@ case ('gpsro')
 case ('ssmi')
   call bator_lbufr_ssmi(nomfic,kobs,kw)
 case ('radarv')
-  nobs = TREF_FICOBS(kfic)%coobs
-  nelev = TREF_FICOBS(kfic)%nbsubset
-  call bator_lbufr_radar(nomfic,kobs,kw,nobs,nelev)
+  call bator_lbufr_radar(nomfic,kobs,kw,kfic)
+case ('iasi')
+  call bator_lbufr_iasi(nomfic,kobs,kw)
 case default
   write(NULOUT,701) TREF_FICOBS(kfic)%type
   stop 1
@@ -401,14 +401,11 @@ SUBROUTINE bator_lecbufr0(kfic)
 !  Objet : lecture preliminaire 
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
 USE bufr_module
 
 implicit none
 INTEGER(KIND=JPIM), INTENT(IN) :: kfic
-INTEGER(KIND=JPIM) :: iret, iword, inbloc, nbw, inbsup
+INTEGER(KIND=JPIM) :: iret, iword, inbloc
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 CHARACTER(len=13) :: nomfic  
 
@@ -446,11 +443,15 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
     write(NULOUT,701) TREF_FICOBS(kfic)%type
     stop 1
   endif
-  TREF_FICOBS(kfic)%nbsubset = inbloc
+  TREF_FICOBS(kfic)%nbsubset=1
+  if (TREF_FICOBS(kfic)%type == 'radarv') then
+    TREF_FICOBS(kfic)%nbsubset=inbloc
+    inbloc=1
+  endif
   inbloc=inbloc*TREF_FICOBS(kfic)%coobs
   INBOBS=INBOBS+inbloc
-  INBWAG=INBWAG+inbloc*TREF_FICOBS(kfic)%nbwag
-  write(NULOUT,601) nomfic,inbloc,inbloc*TREF_FICOBS(kfic)%nbwag
+  INBWAG=INBWAG+inbloc*TREF_FICOBS(kfic)%nbwag*TREF_FICOBS(kfic)%nbsubset
+  write(NULOUT,601) nomfic,inbloc,inbloc*TREF_FICOBS(kfic)%nbwag*TREF_FICOBS(kfic)%nbsubset
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',1,ZHOOK_HANDLE)
 RETURN
@@ -474,9 +475,7 @@ SUBROUTINE bator_lecgrib(kfic,kobs,kw)
 !          appel du programme de decodage ad-hoc
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB, JPIM
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
+USE BATOR_DECODGRIB_MOD
 
 implicit none
 INTEGER(KIND=JPIM), INTENT(IN) :: kfic
@@ -515,13 +514,9 @@ SUBROUTINE bator_lecgrib0(kfic)
 !  Objet : lecture preliminaire 
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
-
 implicit none
 INTEGER(KIND=JPIM), INTENT(IN) :: kfic
-INTEGER(KIND=JPIM) :: iret, nbw, inbsup, i1, nb1, i2, nb2, inbsaut, inbloc
+INTEGER(KIND=JPIM) :: iret, i1, nb1, i2, nb2, inbsaut, inbloc
 CHARACTER(LEN=12) :: cgrid
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -605,17 +600,13 @@ SUBROUTINE bator_leclndiap
 !        ajout de la valeur du code message dans LISTE_NOIRE_DIAP
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
-
 implicit none
 INTEGER(KIND=JPIM) :: ivg, j, il
 character :: chaine*180
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECLNDIAP',0,ZHOOK_HANDLE)
-INBLNDIAP(:)=0
+NBLNDIAP(:)=0
 LN_DIAP(:)%iaction=0 ! blacklistage
 LN_DIAP(:)%code=''
 LN_DIAP(:)%cident=''
@@ -640,7 +631,7 @@ else
      & LN_DIAP(il)%ivarno,               &! numero de variable (NCMVNM)
      & LN_DIAP(il)%cident,               &! indicatif 
      & chaine  
-    INBLNDIAP(LN_DIAP(il)%iotp) = INBLNDIAP(LN_DIAP(il)%iotp) + 1
+    NBLNDIAP(LN_DIAP(il)%iotp) = NBLNDIAP(LN_DIAP(il)%iotp) + 1
     if ((chaine(1:1) /= '').and.(chaine(1:1) /= '!')) &
      & call bator_leclnchaine(chaine,il,0)  
   enddo
@@ -678,12 +669,9 @@ SUBROUTINE bator_leclloc
 ! Modifications  
 !--------------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
 implicit none
 
-character :: chaine*180, cc*1, cvarno*3
+character :: chaine*180, cc*1, cvarno*3, chain0*250
 INTEGER(KIND=JPIM) :: il,in,ivg,j
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
  
@@ -701,14 +689,17 @@ open (NULFLN,FILE='LISTE_LOC',FORM='FORMATTED',STATUS='OLD',IOSTAT=ivg)
 if ( ivg /= 0 ) then
   write (NULOUT,801) 
 else
-  do in=1,5
-    read (NULFLN,*) 
-  enddo
   ligne : do  ! lecture du fichier
+    read (NULFLN,'(250a)',IOSTAT=ivg,END=1) chain0
+    if ( ivg > 0 ) then
+      write (NULOUT,802) ivg
+      stop 2
+    endif
+    if ((chain0(1:1)=="!").or.(chain0(1:1)=="x")) cycle
     il=il+1
 ! lecture des donnees obligatoires
 !------------------------------------
-    read (NULFLN,'(a1,i3,i4,a9,i4,1x,a3,1x,180a)',IOSTAT=ivg,END=1) cc,           &
+    read (chain0,'(a1,i3,i4,a9,i4,1x,a3,1x,180a)',IOSTAT=ivg,END=1) cc,           &
      & LN_LOC(il)%iotp,LN_LOC(il)%icodmes,LN_LOC(il)%cident,LN_LOC(il)%iprod, &
      & cvarno, chaine  
      if ( cvarno /= '   ') read(cvarno,'(i3)') LN_LOC(il)%ivarno
@@ -719,11 +710,11 @@ else
 ! lecture des donnees facultatives
 !----------------------------------------------
     select case (cc)
-      case ('N')  ; LN_LOC(il)%iaction=0   ! blacklist
+      case ('N')  ; LN_LOC(il)%iaction=0 ; NBLNLOC(2)=NBLNLOC(2)+1  ! blacklist
       case ('E')  
-        LN_LOC(il)%iaction=-1  ! elimination
+        LN_LOC(il)%iaction=-1 ; NBLNLOC(1)=NBLNLOC(1)+1 ! elimination
         LELIM = .true.
-      case ('O')  ; LN_LOC(il)%iaction=1   ! forcage
+      case ('O')  ; LN_LOC(il)%iaction=1 ; NBLNLOC(3)=NBLNLOC(3)+1  ! forcage
     end select
     if ((chaine(1:1) /= '').and.(chaine(1:1) /= '!')) &
      & call bator_leclnchaine(chaine,il,1)  
@@ -731,7 +722,7 @@ else
 endif
 1 continue
 close(NULFLN)
-INBLNLOC=il-1
+NBLOCMAX=il
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECLLOC',1,ZHOOK_HANDLE)
 RETURN
@@ -754,10 +745,6 @@ SUBROUTINE bator_leclnchaine(chaine,kl,ktype)
 !--------------------------------------------------------------------------------------
 ! Modifications  
 !--------------------------------------------------------------------------------------
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
 
 implicit none
 
@@ -838,15 +825,13 @@ SUBROUTINE bator_lecrefdata(knbfic)
 ! Modifications  
 !--------------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
+USE BATOR_INIT_MOD
 
 implicit none
 INTEGER(KIND=JPIM), INTENT(OUT) :: knbfic
 INTEGER(KIND=JPIM) :: j, iret, inbgrib
 CHARACTER(len=256) :: cl_env
-CHARACTER(len=200) :: chaine(10)
+CHARACTER(len=200) :: chaine(50)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECREFDATA',0,ZHOOK_HANDLE)
@@ -918,27 +903,24 @@ END SUBROUTINE bator_lecrefdata
 
 !=============================================================
 !  D. Puech   CNRM/GMAP/AAD    11/2005
-!     klw = dimension ZWAGON
 ! 
 !  elim  LAMFLAG et ZENT(jobs,15)==1  (idem zone)
 !        ou lecture LISTE_LOC (E)        
 !=============================================================
 
-SUBROUTINE bator_elim(klw)
+SUBROUTINE bator_elim
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE BATOR_MODULE
+USE BATOR_SAISIES_MOD
 USE YOMCOCTP, ONLY : NSATEM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
 #include "bator_fonction.h"
 
-INTEGER(KIND=JPIM), INTENT(IN) :: klw
-INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, iprod, inlv, itlnloc(NBLLOC), inbniv
+INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, iprod, inlv, itlnloc(NBLOCMAX), inbniv
 INTEGER(KIND=JPIM) :: ilnlocw, ivref, iw0, jw, iovnm, iwecr, ioecr
-REAL(KIND=JPRB) :: ZENTbis(INBOBS,NCILET), ZWAGONbis(INBWAG,klw), vppp
-REAL(KIND=JPRB), allocatable :: ZENTSUPbis(:,:)
-character(8) :: CLSIDbis(INBOBS)
+REAL(KIND=JPRB) :: vppp
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_ELIM',0,ZHOOK_HANDLE)
@@ -949,14 +931,13 @@ IF (LHOOK) CALL DR_HOOK('BATOR_ELIM',0,ZHOOK_HANDLE)
 write(NULOUT,101)
 
 iw0=0 ; iwecr=0 ; ioecr=0
-if (lexsup) allocate ( ZENTSUPbis(INBOBS,ubound(ZENTSUP,2)) )
 
 boucle_obs : do jobs=1,INBOBS
   iotp=int(ZENT(jobs,NCIOTP))
   icodmes = mod( int(ZENT(jobs,NCIOCH)) , 1000 )
   iprod = mod( int(ZENT(jobs,NCIOCH))/1000 , 1000 )
   inlv  = int(ZENT(jobs,NCINLV))  
-  call bator_saisielnloc(iotp,icodmes,CLSID(jobs),iprod,itlnloc)
+  call bator_saisielnloc(-1,iotp,icodmes,CLSID(jobs),iprod,itlnloc)
 
   if(iotp == NSATEM) then
     ivref = int(ZENTSUP(jobs,1))
@@ -978,15 +959,15 @@ boucle_obs : do jobs=1,INBOBS
         inbniv=inbniv-1 
       else ! ecriture
         iwecr=iwecr+1
-        ZWAGONbis(iwecr,:)=ZWAGON(iw0+jw,:)
+        ZWAGON(iwecr,:)=ZWAGON(iw0+jw,:)
       endif
     enddo boucle_wagon
     if (inbniv > 0) then ! ecriture obs 
       ioecr=ioecr+1
-      ZENTbis(ioecr,:)=ZENT(jobs,:)
-      ZENTbis(ioecr,NCINLV)=inbniv
-      if (lexsup) ZENTSUPbis(ioecr,:)=ZENTSUP(jobs,:)
-      CLSIDbis(ioecr)=CLSID(jobs)
+      ZENT(ioecr,:)=ZENT(jobs,:)
+      ZENT(ioecr,NCINLV)=inbniv
+      if (lexsup) ZENTSUP(ioecr,:)=ZENTSUP(jobs,:)
+      CLSID(ioecr)=CLSID(jobs)
     endif
   endif
   iw0=iw0+inlv
@@ -995,10 +976,10 @@ enddo boucle_obs
 
 if (ioecr > 0) then
   INBOBS=ioecr ; INBWAG=iwecr
-  ZENT(1:ioecr,:)=ZENTbis(1:ioecr,:)
-  if (lexsup) ZENTSUP(1:ioecr,:)=ZENTSUPbis(1:ioecr,:)
-  ZWAGON(1:iwecr,:)=ZWAGONbis(1:iwecr,:)
-  CLSID(1:ioecr)=CLSIDbis(1:ioecr)
+  ZENT(ioecr+1:,:)=RABSO
+  if (lexsup) ZENTSUP(ioecr+1:,:)=RABSO
+  ZWAGON(iwecr+1:,:)=RABSO
+  CLSID(ioecr+1:)=''
   write(NULOUT,102) INBOBS,INBWAG 
 else
   write(NULOUT,103) 
@@ -1014,4 +995,5 @@ endif
 IF (LHOOK) CALL DR_HOOK('BATOR_ELIM',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_elim
 
+END MODULE BATOR_LECTURES_MOD
 !=============================================================

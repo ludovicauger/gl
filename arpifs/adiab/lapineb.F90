@@ -7,9 +7,9 @@ SUBROUTINE LAPINEB( &
  & PGNORDL,PGNORDM,POMVRL,POMVRM,PINDX,PINDY,&
  & POROGL_RE,POROGM_RE,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
  & PVDERW,PHVW,&
- & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
+ & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,&
  & PB2VCVWEI,&
  & PURL9,PVRL9,&
  & PX9,&
@@ -45,9 +45,7 @@ USE YOMDYNA  , ONLY : LGWADV   ,LRDBBC   ,NVDVAR
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  , &
  &                    LADVFW   ,LADVF    ,LQMW     ,LQMHW    ,LQMT     , &
  &                    LQMHT    ,LQMP     ,LQMHP    ,LQMPD    ,LQMHPD   , &
- &                    LQMVD    ,LQMHVD   ,LRSPLINE_W         ,LRSPLINE_T,&
- &                    LRSPLINE_SPD       ,LRSPLINE_SVD       ,LRSPLINE_P,&
- &                    L2TLFF   ,RW2TLFF  ,&
+ &                    LQMVD    ,LQMHVD   ,L2TLFF   ,RW2TLFF  ,&
  &                    NCURRENT_ITER
 USE YOMGEM   , ONLY : VDELB    ,VRDETAH  ,NSTTYP   ,RMUCEN   ,RLOCEN   , &
  &                    RSTRET   ,RC2P1    ,RC2M1    ,VBH      ,VAH      , &
@@ -124,12 +122,11 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC,YQ,YCVGQ
 !                        on a same vertical.
 !          PVINTW      - Vertical cubic interpolation weights.
 !          PVINTWS     - Vertical spline interpolation weights.
-!          PVINTDS     - Verticel distances for spline interpolation.
 !          PVDERW      - weights to compute vertical derivatives necessary for
 !                        Hermite cubic vertical interpolation.
 !          PHVW        - Hermite vertical cubic interpolation weights.
-!          KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH:
-!                      - The same as KL0,PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS
+!          KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH:
+!                      - The same as KL0,PDLO,PDLAT,PCLA,PDVER,PVINTW
 !                        but for half-level quantities.
 !          PB2VCVWEI   - weight for vertical integrals, at "t", on layers.
 !          PURL9       - U-component of "(a/rs)*wind", to be interpolated at O
@@ -377,6 +374,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC,YQ,YCVGQ
 !   K. Yessad 07-02-2007: Call GPUVS everywhere to compute (U,V)_surf.
 !   K. Yessad 07-02-2007: Cleaning (indentations).
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
+!   28-Aug-2007 F. Vana : Removing splines
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -415,7 +413,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,NFLEVG,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWS(KPROMA,NFLEVG,1:4) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTDS(KPROMA,NFLEVG,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDERW(KPROMA,NFLEVG,2,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHVW(KPROMA,NFLEVG,4) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0H(KPROMA,0:NFLEVG-1,0:3) 
@@ -424,7 +421,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLATH(KPROMA,0:NFLEVG-1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLAH(KPROMA,0:NFLEVG-1,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVERH(KPROMA,0:NFLEVG-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWH(KPROMA,0:NFLEVG-1,2:4) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTDSH(KPROMA,0:NFLEVG-1,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2VCVWEI(KPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL9(KASLB1,KFLDN:KFLDX) 
@@ -737,10 +733,9 @@ CALL LARCINB(&
  & IWISA,IXLAG,IROT,LRPLANE,LNHDYN,&
  & LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,&
  & LQMVD,LQMHVD,LQMPD,LQMHPD,&
- & LRSPLINE_W,LRSPLINE_T,LRSPLINE_SPD,LRSPLINE_SVD,LRSPLINE_P,&
  & LDSLPHY,LL2TLFFO,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,PVDERW,PHVW,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVDERW,PHVW,&
  & PURL9,PVRL9,PX9,&
  & PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,&
  & PGFLL9,PGFLSPL9,PCL9,&
@@ -772,8 +767,8 @@ IF (LNHDYN.AND.LGWADV.AND.(.NOT.LVERTFE)) THEN
   CALL LARCINHB( &
    ! --- INPUT --------------------------------------------------------------
    & KASLB1,KPROMA,KSTART,KPROF,NFLEVG,KFLDN,KFLDX,&
-   & IWISA,NSVDLAG,LQMVD,LQMHVD,LRSPLINE_SVD,&
-   & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
+   & IWISA,NSVDLAG,LQMVD,LQMHVD,&
+   & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,&
    & PVWVL9,PVWVL0,&
    ! --- OUTPUT -------------------------------------------------------------
    & ZVWV9,&

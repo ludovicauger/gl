@@ -10,7 +10,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,LSPLIT    ,&
  & NSTRIN   ,NSTROUT  ,NFLDIN   ,&
  & NFLDOUT  ,NSLPAD   ,NINTYPE  ,NOUTTYPE ,&
  & NUMLL    ,NPSURF   ,NAPSETS  ,LEQ_REGIONS ,&
- & NCOMBFLEN,LOCKIO  
+ & NCOMBFLEN,LOCKIO   ,LSYNC_SLCOM ,LSYNC_TRANS  
 USE YOMOMPDIST , ONLY : LOMPDIST
 USE YOMIO    , ONLY : NPPBUFLEN,NPPFILES ,LPPTSF
 USE YOMMASK  , ONLY : LSLONDEM, LSLONDEM_ACTIVE
@@ -58,7 +58,7 @@ USE YOMCPG   , ONLY : LCPG_SPLIT
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        R. El Khatib  11-May-2007 LSLONDEM=.T. as default
-
+!        Y. Seity      31-Aug-2007 LSYNC_SLCOM LSYNC_TRANS
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -137,6 +137,8 @@ nppbuflen=100000
 nppfiles=0
 
 lompdist=.false.
+lsync_slcom=.false.
+lsync_trans=.false.
 
 call posnam(kulnam,'NAMPAR1')
 read(kulnam,nampar1)
@@ -189,6 +191,8 @@ if(llp)write(iu,9) 'NPRCIDS  ',size(nprcids  ),shape(nprcids  )
 9 format(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 write(iu,'('' NCOMBFLEN  '',I12)') ncombflen
+write(iu,'('' LSYNC_SLCOM  '',L2)') lsync_slcom
+write(iu,'('' LSYNC_TRANS  '',L2)') lsync_trans
 write(iu,'('' LOMPDIST = '',L2,'' LSLONDEM = '',L2)')LOMPDIST,LSLONDEM
 write(iu,'('' NOUTTYPE = '',I2,'' NSTRIN = '',I2,'' NSTROUT = '',I2)') &
  & NOUTTYPE,NSTRIN,NSTROUT  

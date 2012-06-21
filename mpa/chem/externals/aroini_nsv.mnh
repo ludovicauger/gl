@@ -1,6 +1,6 @@
 !!    ##############################
       SUBROUTINE AROINI_NSV(KSV_CHEMBEG, KSV_CHEMEND, KSV_AERBEG, KSV_AEREND, &
-                            KSV_DSTBEG, KSV_DSTEND)
+                            KSV_DSTBEG, KSV_DSTEND, KSV_CO2)
 !!    ##############################
 !!
 !!*** *AROINI_MNHC*
@@ -33,10 +33,10 @@ IMPLICIT NONE
 !*       0.   Declarations of arguments
 !
 INTEGER, INTENT(IN)  :: KSV_CHEMBEG, KSV_CHEMEND, KSV_AERBEG, KSV_AEREND, &
-                        KSV_DSTBEG, KSV_DSTEND
+                        KSV_DSTBEG, KSV_DSTEND, KSV_CO2
 
 
-INTEGER :: JMOMENTS, JMODE, JMODEIDX, JMOM, JSV_NAME, JSV, JN
+INTEGER :: JMOMENTS, JMODE, JMODEIDX, JMOM, JSV_NAME, JSV, JN, ICO2
 !-------------------------------------------------------------------------------
 !
 ! Initialize NSV and CSV (names of chemical aerosols and dusts species)
@@ -44,6 +44,7 @@ INTEGER :: JMOMENTS, JMODE, JMODEIDX, JMOM, JSV_NAME, JSV, JN
 !
 ! Initialize NSV
 ! 
+write(20,*) 'INI_NSV: LUSECHEM =',LUSECHEM
 IF (LUSECHEM) THEN
   NSV_CHEMBEG     = KSV_CHEMBEG
   NSV_CHEMEND     = KSV_CHEMEND
@@ -55,6 +56,7 @@ ELSE
   NSV_CHEMEND     = 0
   NSV_CHEM        = 0
 END IF
+write(20,*) 'NSV_CHEMBEG,NSV_CHEMEND =',NSV_CHEMBEG,NSV_CHEMEND
 
 IF (LORILAM) THEN
   NSV_AERBEG     = KSV_AERBEG
@@ -84,7 +86,10 @@ ELSE
   NSV_DST        = 0
 END IF 
 
-NSV  = NSV_DST + NSV_CHEM + NSV_AER
+NSV_CO2     = KSV_CO2
+ICO2 = 0
+IF (NSV_CO2 > 0) ICO2 = 1
+NSV  = NSV_DST + NSV_CHEM + NSV_AER + ICO2
 !
 ! Initialize CSV
 ! 
@@ -97,6 +102,7 @@ ENDIF
 
 DO JN=NSV_CHEMBEG,NSV_CHEMEND
  CSV(JN) = CNAMES(JN-NSV_CHEMBEG+1)
+write(20,*) 'CSV: ',JN,' =',CSV(JN)
 END DO
 
 DO JN=NSV_AERBEG,NSV_AEREND

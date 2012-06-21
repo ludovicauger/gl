@@ -16,6 +16,7 @@ SUBROUTINE CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,&
 !****      Mod : F. Bouyssel 02/04 : Seuil utilisant l'angle zenithal solaire
 !****      Mod : E. Bazile 01/2007 : Parametre pour la correction PSNS et WPI
 !        M.Hamrud      01-Jul-2006  Revised surface fields
+!        A.Trojakova   27-Jun-2007 bugfixing ZV10M (surface pointers)
 !****---------------------------------------------------------------------------
 !**  BUT : INITIALISE LES CHAMPS DE SURFACE PROGNOSTIQUES
 !**  ---
@@ -202,7 +203,7 @@ DO JROF = 1 , KNBPT
 ! conditions locales d'analyse effective des champs de surface
 ! calcul du temps solaire local utile
       IF ( LSOLV ) THEN
-        ZV10M=SQRT(PSP_CI(JROF,YSP_CI%YCI(4)%MP0)**2+PSP_CI(JROF,YSP_CI%YCI(5)%MP0)**2)
+        ZV10M=SQRT(PSP_CI(JROF,YSP_CI%YCI(6)%MP0)**2+PSP_CI(JROF,YSP_CI%YCI(7)%MP0)**2)
         ZPRECIP = PSP_X2(JROF,YSP_X2%YX2(1)%MP0)+ PSP_X2(JROF,YSP_X2%YX2(2)%MP0) &
          & + PSP_X2(JROF,YSP_X2%YX2(3)%MP0)+ PSP_X2(JROF,YSP_X2%YX2(4)%MP0)  
         CALL TSL(IH,IDJ,ZMU0,PGELAT(JROF),PGELAM(JROF),PGEMU(JROF))

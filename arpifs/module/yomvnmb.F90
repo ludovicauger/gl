@@ -99,9 +99,9 @@ SAVE
 !     NVNUMB( 86)   I     Ratio of fine mode to total aerosol optical depth at 0.55 microns (RAO) 
 !     NVNUMB( 87)   I     Aerosol reflectance multi-channel (RFA) 
 !     NVNUMB( 88)   I     Aerosol optical depth multi-channel (ODA)
-!     NVNUMB( 89)   I     RADAR RADIAL WIND
+!     NVNUMB( 89)   I     SOIL MOISTURE
 !     NVNUMB( 90)   I     NORMALIZED SOIL MOISTURE (0-100%) 
-!     NVNUMB( 91)   I     SOIL MOISTURE 
+!     NVNUMB( 91)   I     RADAR RADIAL WIND
 
 
 INTEGER(KIND=JPIM) :: NOVARIB  ,NVNUMAX

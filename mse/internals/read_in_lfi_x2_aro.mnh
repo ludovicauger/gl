@@ -33,6 +33,7 @@
 !!    -------------
 !!
 !!      original                                                     dec 2005
+!!      A.Alias June 2007 - Reading a GAussian GRid field (ARPEGE)
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -41,7 +42,8 @@
 USE MODI_FMREAD
 !
 USE MODD_PARAMETERS,  ONLY : XUNDEF
-USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT, NIU, NJU, NMASDEV, NIB, NJB, NIE, NJE
+USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT, NIU, NJU, NMASDEV, NIB, NJB, NIE, NJE, &
+                           & LGAUSS
 !
 IMPLICIT NONE
 !
@@ -106,8 +108,14 @@ ELSE IF (YREC=='XX' .OR. YREC=='YY'.OR. YREC=='DX' .OR. YREC=='DY') THEN
 !              ------------------------------------------------------------------
 !
 ELSE
-  ALLOCATE(ZWORK(NIU,NJU))
+  IF (LGAUSS) THEN
+! Gaussian Grid (ARPEGE)
+    ALLOCATE(ZWORK(KI,KJ))
+  ELSE
+! 2D grid (ALADIN, AROME ...)
+    ALLOCATE(ZWORK(NIU,NJU))
 !
+  ENDIF
   ILEN=SIZE(ZWORK)
   CALL FMREAD(CFILE,YREC,COUT,ILEN,ZWORK(:,:),IGRID,ILENCH,HCOMMENT,KRESP)
 !
@@ -119,13 +127,19 @@ ELSE
     IF (     YREC(1:8)=='T_CANYON' .OR. YREC(1:8)=='R_CANYON' &
         .OR. YREC(1:5)=='Z0SEA'    .OR. YREC(1:7)=='Z0WATER'  ) KRESP = 0 
   END IF
-
-  IF (KRESP==0) THEN
-    PFIELD(:,:) = ZWORK(NIB:NIE,NJB:NJE)
-  END IF
-
+!
+  IF (LGAUSS) THEN
+    IF (KRESP==0) THEN
+      PFIELD(:,:) = ZWORK(:,:)
+    END IF
+  ELSE
+    IF (KRESP==0) THEN
+      PFIELD(:,:) = ZWORK(NIB:NIE,NJB:NJE)
+    END IF
+  ENDIF
+!
   CALL ERROR_READ(NLUOUT,YREC,KRESP)
-
+!
   DEALLOCATE(ZWORK)
 END IF
 !

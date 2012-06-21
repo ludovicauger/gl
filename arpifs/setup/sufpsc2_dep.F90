@@ -58,6 +58,7 @@ SUBROUTINE SUFPSC2_DEP
 !      R. El Khatib : 23-may-2005 NFPBLOFF
 !      M. Jidane    : 19-04-2006  Correction of a bug in allocation of NFPBLOFF
 !      K. Yessad    : 27-Feb-2007 Rename into SUFPSC2_DEP, adapt, clean.
+!      R. El Khatib : 17-Sep-2007 Proper default value for NFPROMA_DEP if the default is negative
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -179,8 +180,18 @@ CASE (.TRUE.)
   CALL POSNAM(NULNAM,'NAMFPSC2_DEP')
   READ(NULNAM,NAMFPSC2_DEP)
 
-  IPROMA=MIN(NFPROMA_DEP,NFPRGPL_DEP)
-  NFPROMA_DEP=MAX(1,IPROMA+1-MOD(IPROMA,2))
+  IF (NFPROMA_DEP < 0) THEN
+!   Keep the absolute value
+    NFPROMA_DEP=ABS(NFPROMA_DEP)
+  ELSEIF (NFPROMA_DEP > 0) THEN
+!   Ensure that the value is odd. We could make it more clever later (a divider of the number of blocks).
+    IPROMA=MIN(NFPROMA_DEP,NFPRGPL_DEP)
+    NFPROMA_DEP=MAX(1,IPROMA+1-MOD(IPROMA,2))
+  ELSE
+!   What a strange value. Keep the default calculation as the mean value of blocks.
+    IPROMA=MIN(IMEAN,NFPRGPL_DEP)
+    NFPROMA_DEP=MAX(1,IPROMA+1-MOD(IPROMA,2))
+  ENDIF
 
 CASE DEFAULT
 

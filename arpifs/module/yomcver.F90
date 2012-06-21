@@ -15,12 +15,15 @@ SAVE
 !           3: Hermite cubic functions.
 ! RINTE   : matricial operator for vertical integrations in the
 !           finite element vertical discretisation.
-! RDERI   : matricial operator for vertical derivatives in the
+! RDERI   : matricial operator for vertical first-order derivatives in the
 !           finite element vertical discretisation.
+! RDDERI  : matricial operator for vertical second-order derivatives in the
+!           finite element vertical discretisation (NH model only).
 LOGICAL :: LVERTFE
 INTEGER(KIND=JPIM) :: NVSCH
 REAL(KIND=JPRB),ALLOCATABLE :: RINTE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: RDERI(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: RDDERI(:,:)
 
 ! -----------------------------------------------------------------------------
 

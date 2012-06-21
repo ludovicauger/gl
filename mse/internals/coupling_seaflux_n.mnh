@@ -269,6 +269,16 @@ IF (NDSTEQ>0) THEN
                          ZUSTAR,ZRESA_SEA,PTA,PRHOA)   
 ENDIF
 IF (NSLTEQ>0) THEN
+        CALL SLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND),&
+                         PSFTS(:,NSV_SLTBEG:NSV_SLTEND),&
+                         ZUSTAR,ZRESA_SEA,PTA,PRHOA)   
+ENDIF
+ELSE
+  IF (NDSTEQ>0) PSFTS(:,NSV_DSTBEG:NSV_DSTEND) =0.
+  IF (NSLTEQ>0) PSFTS(:,NSV_SLTBEG:NSV_SLTEND) =0.
+ENDIF
+
+IF (NSLTEQ>0) THEN
         ISLT = NSV_SLTEND - NSV_SLTBEG + 1
         CALL COUPLING_SLT_n(        &
           SIZE(ZUSTAR,1)         &   !I [nbr] number of sea point
@@ -279,10 +289,6 @@ IF (NSLTEQ>0) THEN
           !O: M3 in kg/m2/s (index #2)
           !O: M6 in moles m6/moles air m/s *(MWdst/MWair*rhoair)(index #3)
 
-        CALL SLT_DEP(PSV(:,NSV_SLTBEG:NSV_SLTEND),&
-                         PSFTS(:,NSV_SLTBEG:NSV_SLTEND),&
-                         ZUSTAR,ZRESA_SEA,PTA,PRHOA)   
-ENDIF
 ENDIF
 !
 !

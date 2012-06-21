@@ -142,6 +142,7 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 !        K. Yessad     07-Sep-2005 Now calls directly LARCINA.
 !        F. Vana       01-Jun-2006 LRPLANE=.T.
 !        F. Vana       08-Jan-2007  fix + vectorization in LAM adjoint 
+!        F. Vana       Nov-2004  one less dummy to LARCINA
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -241,7 +242,6 @@ REAL(KIND=JPRB) :: ZDEPI, ZDSTRET
 REAL(KIND=JPRB), ALLOCATABLE :: ZUSELESS1(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZUSELESS2(:,:,:)
 REAL(KIND=JPRB) :: ZVINTWS5(KPROMA,NFLEVG,1:4)
-REAL(KIND=JPRB) :: ZVINTDS5(KPROMA,NFLEVG,2:4)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -373,7 +373,7 @@ IF(LD_AD)THEN
    & ZUF0,ZVF0,ZWF0,ZWFSM,&
    & KL0(1,1,0,NITMP),KLH0(1,1,0),PDLO5(1,1,0,NITMP),&
    & PDLAT5(1,1,NITMP),PCLA5,ILEV,&
-   & PDVER5(1,1,NITMP),PVINTW5,ZVINTWS5,ZVINTDS5,&
+   & PDVER5(1,1,NITMP),PVINTW5,ZVINTWS5,&
    & ZUSELESS1,ZUSELESS2,KDEP(1,1,NITMP),&
    & 'LARCINA')
 

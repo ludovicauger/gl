@@ -2,6 +2,7 @@ MODULE QACTEX
 !--------------------------------------------------------------------
 !  QACTEX : Contient les variables logiques controlant les
 !  ------   differentes phases de CANARI
+!           Logical variables controling the different CANARI steps.
 !--------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -9,6 +10,36 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 IMPLICIT NONE
 
 SAVE
+
+!  * LAEINC  : .T. incremental (3 input files)
+!  * LAEOMF  : .T. computation and taking of residuals through NCMOMF
+!  * LAEOMN  : .T. computation and taking of residuals through NCMOMN
+!  * LAECHK  : .T. observation quality control
+!  * LAEPDS  : .T. surface pressure analysis
+!  * LAEUVT  : .T. wind and temperature analysis
+!  * LAEHUM  : .T. humidity analysis
+!  * LAET2M  : .T. 2 meter temperature analysis
+!  * LAEH2M  : .T. 2 meter humidity analysis
+!  * LAEV1M  : .T. 10 meter wind analysis
+!  * LAESNM  : .T. snow analysis (Cressman)
+!  * LAESST  : .T. SST analysis
+!  * LAEICS  : .T. surface fields initialisation
+!  * LAECDS  : .T. surface diagnostic fields calculation
+!  * LAESTU  : .T. use assimilated statistics
+!  * LAESTA  : .T. statistics assimilation
+!  * LAEWIO  : .T. write an ARPEGE file containing analysed fields
+!  * LAERFO  : .T. copy file CMAFOC when ending analysis
+!  * LAEUPFLG: .T. unplug the update of the observation use flag
+!  * LVERAL  : .T. non-update of the observation quality flags
+!  * NAEINC  :  0 --> OMF (default), 1 --> OMF + FC1, 2 --> OMN
+!  * RCLIMCA : rappel coefficient towards surface fields climatology
+!  * RCLISST : rappel coefficient towards SST climatology
+!  * NSSTLIS : rappel towards US SST (and number of possible delay days)
+!  * NSEAICE : use SSM/I ice limit (and number of possible delay days)
+!  * RSNSA   : A-coefficient for snow analysis
+!  * RSNSB   : B-coefficient for snow analysis
+!  * RWPIA   : A-coefficient for ice analysis
+!  * RWPIB   : B-coefficient for ice analysis
 
 LOGICAL :: LAEINC
 LOGICAL :: LAEOMF

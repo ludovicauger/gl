@@ -19,16 +19,17 @@
 //     14  |     |     |     |     |     +---> ssmi_body
 //     15  |     |     |     |     +---> atovs
 //     16  |     |     |     |     |     +---> atovs_pred
-//     17  |     |     |     |     +---> limb
-//     18  |     |     |     |     +---> radar_station
-//     19  |     |     |     |     +---> radar            
-//     20  |     |     |     |     |     +---> radar_body 
-//     21  |     |     |     +---> bufr
-//     22  |     |     |     +---> body
-//     23  |     |     |     +---> errstat
-//     24  |     |     |     +---> update_1
-//     25  |     |     |     +---> update_2
-//     26  |     |     |     +---> update_3
+//     17  |     |     |     |     |     +---> atovs_body
+//     18  |     |     |     |     +---> limb
+//     19  |     |     |     |     +---> radar_station
+//     20  |     |     |     |     +---> radar            
+//     21  |     |     |     |     |     +---> radar_body 
+//     22  |     |     |     +---> bufr
+//     23  |     |     |     +---> body
+//     24  |     |     |     +---> errstat
+//     25  |     |     |     +---> update_1
+//     26  |     |     |     +---> update_2
+//     27  |     |     |     +---> update_3
 //
 //  CCMA table hierarchy:
 //
@@ -45,15 +46,16 @@
 //     10  |     |     |     |     +---> satob
 //     11  v     v     v     v     +---> atovs
 //     12  |     |     |     |     |     +---> atovs_pred
-//     13  |     |     |     |     +---> limb
-//     14  |     |     |     |     +---> radar_station
-//     15  |     |     |     |     +---> radar            
-//     16  |     |     |     |     |     +---> radar_body 
-//     17  |     |     |     +---> body
-//     18  |     |     |     +---> errstat
-//     19  |     |     |     +---> update_1
-//     20  |     |     |     +---> update_2
-//     21  |     |     |     +---> update_3
+//     13  |     |     |     |     |     +---> atovs_body
+//     14  |     |     |     |     +---> limb
+//     15  |     |     |     |     +---> radar_station
+//     16  |     |     |     |     +---> radar            
+//     17  |     |     |     |     |     +---> radar_body 
+//     18  |     |     |     +---> body
+//     19  |     |     |     +---> errstat
+//     20  |     |     |     +---> update_1
+//     21  |     |     |     +---> update_2
+//     22  |     |     |     +---> update_3
 //
 // Variables
 //
@@ -65,7 +67,7 @@ SET  $NUMTHBOX = 3; // No. of thinning boxes (see also ifs/module/yomdb.F90)
 
 // Aligned tables (contain the same no. of rows when requested over the @LINK)
 RESET ALIGN;
-ALIGN(body,errstat,update[1:$NMXUPD],scatt_body,ssmi_body,radar_body,reo3_body);
+ALIGN(body,errstat,update[1:$NMXUPD],atovs_body,scatt_body,ssmi_body,radar_body,reo3_body);
 ALIGN(atovs,atovs_pred);
 
 // @LINKs with maximum jump of one ("one-loopers")
@@ -547,10 +549,6 @@ CREATE TABLE atovs AS (
   iterno_conv_1dvar pk1int,             // 1D VAR NO. OF ITER. FOR CONVERGENCE
   failure_1dvar pk1int,                 // 1D VAR FAILURE INDICATOR
   landsea_obs pk1int,                   //  land/sea surface from obs report
-  mwemis_atlas[4] pk9real,              //  microwave emiss. from atlas under construction mean/std  - mean/std
-  mwemis_sat[2] pk9real,                //  microwave emissivity from satellite tbs  new/old
-  mwskin[2] pk9real,                    //  microwave skin temperature  new/old
-  mwatmo_trans pk9real,                 //  atmospheric transmissivity
 #endif //* ECMA *//
 #ifdef CCMA
   scanline pk1int,                      // SCAN LINE NUMBER                   
@@ -559,6 +557,7 @@ CREATE TABLE atovs AS (
   zenith pk9real,                       // SATELLITE ZENITH ANGLE 
 #endif //* CCMA *//
   atovs_pred @LINK,  
+  atovs_body @LINK, 
 );
 
 CREATE TABLE atovs_pred AS (
@@ -713,6 +712,12 @@ CREATE TABLE update[1:$NMXUPD] AS (
   final pk9real,               // OBS. MINUS UPD. U FINAL VALUE
 );
 
+CREATE TABLE atovs_body AS (
+  mwemis_atlas[4] pk9real,              //  microwave emiss. from atlas under construction mean/std  - mean/std
+  mwemis_sat[2] pk9real,                //  microwave emissivity from satellite tbs  new/old
+  mwskin[2] pk9real,                    //  microwave skin temperature  new/old
+  mwatmo_trans pk9real,                 //  atmospheric transmissivity
+);
 
 #ifdef ECMA
 CREATE TABLE ssmi_body AS (

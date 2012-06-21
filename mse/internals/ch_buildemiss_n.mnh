@@ -1,4 +1,4 @@
-!!    #####################################################################
+!     ######spl
        SUBROUTINE BUILD_EMISSTAB_n(HPROGRAM,KCH,HEMIS_GR_NAME, KNBTIMES,&
             &KEMIS_GR_TIME,KOFFNDX,TPEMISS,KSIZE,KLUOUT, KVERB,PRHODREF)
 !!    #####################################################################
@@ -91,6 +91,7 @@ READ(KCH,'(A3)') YUNIT
 ALLOCATE (XCONVERSION(SIZE(PRHODREF,1)))
 ! determine the conversion factor
   XCONVERSION(:) = 1.
+print*,' UNIT FLUX =',YUNIT
 SELECT CASE (YUNIT)
 CASE ('MIX') ! flux given ppp*m/s,  conversion to molec/m2/s
 ! where 1 molecule/cm2/s = (224.14/6.022136E23) ppp*m/s
@@ -143,7 +144,9 @@ DO JSPEC=1,SIZE(TPEMISS) ! loop on offline emission species
       TPEMISS(JSPEC)%XEMISDATA(:,:) = 0. 
     END WHERE
       DO ITIME=1,INBTS
-      TPEMISS(JSPEC)%XEMISDATA(:,ITIME) = TPEMISS(JSPEC)%XEMISDATA(:,ITIME) * XCONVERSION(:)
+      ! XCONVERSION HAS BEEN ALREADY APPLY IN CH_EMISSION_FLUXN 
+      !TPEMISS(JSPEC)%XEMISDATA(:,ITIME) = TPEMISS(JSPEC)%XEMISDATA(:,ITIME) * XCONVERSION(:)
+      TPEMISS(JSPEC)%XEMISDATA(:,ITIME) = TPEMISS(JSPEC)%XEMISDATA(:,ITIME)
       END DO
     ELSE
 ! Read window size is smaller than number of emission times
@@ -165,7 +168,7 @@ DO JSPEC=1,SIZE(TPEMISS) ! loop on offline emission species
        &TPEMISS(JSPEC)%NETIMES(:))/NDAYSEC)*NDAYSEC))
 !
 ! Some display
-  IF (KVERB >= 6) THEN
+!  IF (KVERB >= 6) THEN
     WRITE(KLUOUT,*) '====== Species ',TRIM(TPEMISS(JSPEC)%CNAME), ' ======'
     WRITE(KLUOUT,*) '  Emission Times :' ,TPEMISS(JSPEC)%NETIMES
     WRITE(KLUOUT,*) '  Current time index :' ,TPEMISS(JSPEC)%NTX
@@ -178,7 +181,7 @@ DO JSPEC=1,SIZE(TPEMISS) ! loop on offline emission species
     ELSE
       WRITE(KLUOUT,*) ' -> Data already in memory.'
     END IF
-  END IF
+!  END IF
 END DO
 
 IF (KVERB >= 5) THEN
@@ -186,4 +189,3 @@ IF (KVERB >= 5) THEN
 END IF
 
 END SUBROUTINE BUILD_EMISSTAB_n
-

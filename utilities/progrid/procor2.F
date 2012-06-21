@@ -73,6 +73,7 @@
 !       23/08/2006  rectification erreur MOcage sur TCCH4
 !       12/10/2006   rectification pour cobel (inversion)
 !       26/01/2007 rajout champs arome ( flux,refectivite,eau nuage..)
+!       06/08/2007 rajout champ mocage ( dust  sec humide)
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -121,7 +122,7 @@
         KSEC1(8)=0
         KSEC1(9)=0
 !	
-	KFCC=0
+	KFCC=12
 !
 !           pour le reste  des dates  car probleme des tmin/tmax
 !
@@ -472,6 +473,36 @@
 !                     mais ce doit vraiment etre du PAN !!!!
           KSEC1(1)=159
           KSEC1(6)= 21 
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'TC_DUST') THEN
+!         masse de poussieres desertiques integree sur la verticale
+          KSEC1(1)=159
+          KSEC1(6)= 94
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'OD_DUST') THEN
+!         epaisseur optique a 400 nm des poussieres desertiques
+          KSEC1(1)=159
+          KSEC1(6)= 95
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'DSEC_DUST') THEN
+!     flux massique horaire de depot sec des poussieres desertiques
+          KSEC1(1)=159
+          KSEC1(6)= 96
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'DHUM_DUST') THEN
+!     flux massique horaire de depot humide de poussieres desertiques
+          KSEC1(1)=159
+          KSEC1(6)= 97
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'DSEDI_DUST') THEN
+!     flux massique horaire de depot de poussieres desertiques par sedimentaion
+          KSEC1(1)=159
+          KSEC1(6)= 98
+          KFCC=12
+          ELSEIF(CDSUFF.EQ.'EMISS_DUST') THEN
+!     flux massique horaire d' emission de poussieres desertiques
+          KSEC1(1)=159
+          KSEC1(6)= 99
           KFCC=12
           ELSEIF(CDSUFF.EQ.'ANAMOCON') THEN
 !         Diagnostic instantane de convergence d humidite
@@ -1042,6 +1073,11 @@
                KSEC1(6)=38
                KSEC1(1)=159
                KFCC=16
+          ELSEIF(CDSUFF.EQ.'DUST')THEN
+!         concentration massique de poussieres desertique 
+               KSEC1(6)=93
+               KSEC1(1)=159
+               KFCC=12
 	  ELSE
 !      			Autres
 	  KSEC1(6)=-999
@@ -1302,6 +1338,11 @@
                KSEC1(6)=38
                KSEC1(1)=159
                KFCC=16
+          ELSEIF(CDSUFF.EQ.'DUST')THEN 
+!         concentration massique de poussieres desertique
+               KSEC1(6)=93
+               KSEC1(1)=159
+               KFCC=12
 	  ELSE          	  
 !      			Autres
           WRITE(*,*)' Champs sans reference grib ', CDNOMA

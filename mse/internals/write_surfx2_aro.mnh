@@ -34,6 +34,7 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!      A.Alias  06/2007 Write a 2D field from a GAUSSian Grid
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -42,6 +43,7 @@
 USE MODI_FMWRIT
 !
 USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , NLUOUT, NMASK, CMODE,                   &
+                             LGAUSS, NGPTOTG,                                         &
                              NI, NJ, NEXTI, NEXTJ, NCOUNT_TAG, NGPTOT, MYPROC, NPROC, &
                              NGPTOTLS, NGPTOTMX, NPRCIDS, NTAG, CFILETYPE,            &
                              NBLOCK, NPROMA, NINDX1, NINDX2, NKPROMA,                 &
@@ -127,9 +129,14 @@ IF (HDIR=='H') THEN
 !du champ total aladin associé au proc courant (et non masqué)
      ALLOCATE(ZGPTOT(NGPTOT))
      ZGPTOT = 0.
-!dimension du tableau 1D Aladin total (C+I+E)
-    IGPTOT=(NI+NEXTI)*(NJ+NEXTJ)
-!tableau contenant tout le domaine Aladin
+    IF(LGAUSS) THEN
+!     dimension du tableau 1D de la grille de GAUSS
+      IGPTOT=NGPTOTG
+    ELSE
+!     dimension du tableau 1D Aladin total (C+I+E)
+      IGPTOT=(NI+NEXTI)*(NJ+NEXTJ)
+    ENDIF
+!   Tableau contenant tout le domaine Aladin/Arpege 
     ALLOCATE(ZGPG(IGPTOT,KL2))
     ZGPG=0.
 
@@ -145,12 +152,30 @@ IF (HDIR=='H') THEN
 !-------------------------------------------------------------------------------
 !
 !
-!*      1.4   Keeps only physical points (removes zone E)
-!             -------------------------------------------
 !
     IF (MYPROC==1) THEN
-!transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
-!garde)
+     IF(LGAUSS) THEN
+!
+!*      1.4   Field on a GAUSSian Grid (ARPEGE)
+!             ---------------------------------
+!
+       IF (CFILETYPE=='LFI') THEN
+         IGRID=4
+         CALL FMWRIT(COUTFILE,HREC,COUT,NGPTOTG,ZGPG,IGRID,LEN(HCOMMENT),HCOMMENT,KRESP)
+          CALL ERROR_READ(NLUOUT,HREC,KRESP)
+       ELSEIF (CFILETYPE=='LFA') THEN
+         print*, 'ajouter la routine pour ecrire un champ 2D dans un LFA'
+         STOP
+       ENDIF
+
+     ELSE
+
+!*      1.5   2D field (ALADIN)
+!             -------------------------------------------
+!*   Keeps only physical points (removes zone E)
+!
+!     transvasement de la zone C+I du grand tableau Aladin dans 
+!     la partie physique des champs MNH (partie hors points de garde)
         ALLOCATE(ZWORK(NI,NJ,KL2))
         DO JJ=1,NJ
           DO JI=1,NI
@@ -159,8 +184,7 @@ IF (HDIR=='H') THEN
         END DO
 !
 !
-!*      1.5   Writes the entire field
-!             -----------------------
+!*   Writes the entire field
 !
         IF (CFILETYPE=='LFI') THEN
           CALL WRITE_IN_LFI_X3(HREC,NI,NJ,KL2,ZWORK,KRESP,HCOMMENT)
@@ -171,6 +195,8 @@ IF (HDIR=='H') THEN
         END IF
 !
        DEALLOCATE(ZWORK)
+
+     ENDIF
 ! 
     END IF
     DEALLOCATE(ZGPG)

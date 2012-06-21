@@ -46,6 +46,7 @@ SUBROUTINE SUOBS
 !     A. Dethof  24/04/2003 : Introduce call to SUREO3 
 !     N. Bormann 23/12/2004 : Introduce call to SULIMB to set up LIMB obs
 !     C. Payan   13/04/2007 : LMKCMARPL becomes a 2D array
+!     R. El Khatib 31-Aug-2007 : initialize NVCGLPC
 
 !     ------------------------------------------------------------------
 
@@ -59,6 +60,7 @@ USE YOMCT0   , ONLY : LCANARI  , LSCREEN, NPROC, L_SPLIT_SCREEN, L_SCREEN_CALL
 USE YOMANA   , ONLY : NANDAT
 USE YOMCST   , ONLY : RPI      ,RG
 USE YOMVAR   , ONLY :    LAVCGL   ,LMPCGL
+USE YOMVCGL  , ONLY : NVCGLPC
 USE YOMECTAB , ONLY :    NTSLTOB  ,NTSLTOBOFF,NTSLTOV  ,&
  & NTSLTOVOFF,NTSLNTV  ,NTSLNTVOFF,NTSLSCA  ,NTSLSCAOFF,&
  & NTSLOTNO  
@@ -374,6 +376,8 @@ CALL SUOBAREA(-1,NOBTOT)
 IF(LECFIO) CALL MKGLOBSTAB
 
 !     Preconditioner for minimization, etc.
+
+NVCGLPC=0
 IF (LMPCGL) THEN
   WRITE(NULOUT,*) '---- Set up Preconditioner Matrix ---'
   CALL PREPPCM

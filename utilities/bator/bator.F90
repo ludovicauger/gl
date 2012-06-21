@@ -19,6 +19,13 @@ PROGRAM bator
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
+USE BATOR_DECODBUFR_MOD
+USE BATOR_ECRITURES_MOD
+USE BATOR_IMPR_MOD
+USE BATOR_INIT_MOD
+USE BATOR_LECTURES_MOD
+USE BATOR_SAISIES_MOD
+USE BATOR_UTIL_MOD
 USE YOMDB  
 USE YOMCOCTP  , ONLY : NSCATT, NRADAR
 USE CONTEXT, ONLY : mctx_debug_proc
@@ -34,6 +41,7 @@ character(len=256) :: cl_env
 INTEGER(KIND=JPIM) :: inbfic, ilnsup, jfic, jobs, ierr
 ! definitions odb
 character(len=20) :: dbname
+character(len=3) :: type_open
 INTEGER(KIND=JPIM) :: info(32), j, ipool, iw0, ilw, jw
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -60,6 +68,13 @@ call getenv('BATOR_NBSLOT',cl_env)
 call getenv('BATOR_NBPOOL',cl_env)
   INBPOOL=1
   if (cl_env /= ' ') read(cl_env(1:2),'(i2)') INBPOOL
+call getenv('BATOR_BASE',cl_env)
+  IPOOL0=0 ; type_open='NEW'
+  if (cl_env /= ' ') then
+    if (trim(cl_env) == 'OLD') then
+      IPOOL0=-1 ; type_open='OLD'
+    endif
+  endif  
 call getenv('BATOR_LAMFLAG',cl_env)
   LAMFLAG = (trim(cl_env) == '1')
 ! lecture du contenu de refdata et controles de coherences
@@ -118,6 +133,8 @@ allocate ( ZWAGON (INBWAG,ilw) )  ! obsoul
 if (INBSLOT > 0) then
   allocate ( IT_DATE_SLOT(0:INBSLOT,2) )
   call bator_initdate
+else
+  IDATDEB=0 ; IDATFIN=900000000
 endif
 allocate ( ITNBDATA(INBPOOL,JPNOTP,6) )
 jobs=0 ; jw=0
@@ -149,7 +166,7 @@ ZENT(:,NCIZON)=0
 ! - 5 - Mise en forme des donnees
 !-----------------------------------
 if (LAMFLAG) call bator_lamflag
-if (LELIM.or.LAMFLAG) call bator_elim(ilw)
+if (LELIM.or.LAMFLAG) call bator_elim
 if (INBOBS <= 0) then
   write(NULOUT,802) ; STOP
 endif
@@ -162,16 +179,23 @@ call bator_saisieddr(ITNBDATA)  ! -> itnbdata
 
 ! - 6 - declaration pour odb et ouverture
 !------------------------------------------
-info(1)=1
-call opendb(dbname,'NEW',info,size(info))
+info=0 
+call opendb(dbname,type_open,info,size(info))
 
 ! - 7 - remplissage des tables
 !---------------------------------
 iw0=0
 if(mctx_debug_proc > 0) write(NULOUT,300) 
-if (INBPOOL > 1) call addpoolsdb(INBPOOL-1)
+! lecture eventuelle radar_station (obsoul) / unicité 
+if(sum(ITNBDATA(:,NRADAR,1)) > 0) call bator_saisieradsta
+if (IPOOL0 == 0) then ! base new
+  if (INBPOOL > 1) call addpoolsdb(INBPOOL-1) !new
+else
+  if (INBPOOL > 0) call addpoolsdb(INBPOOL) ! old 
+  IPOOL0=info(1) ! old
+endif
 do ipool=1,INBPOOL
-  if(mctx_debug_proc > 0) write(NULOUT,*) ' **** Traitement du pool :',ipool,' ****'
+  if(mctx_debug_proc > 0) write(NULOUT,*) ' **** Traitement du pool :',ipool+IPOOL0,' ****'
   j=int(sum(ITNBOPO(0:ipool-1)))
   INBWAG=int(sum(ZDATALOC(j+1:j+ITNBOPO(ipool),1)))
   ilw=4   
@@ -185,7 +209,7 @@ do ipool=1,INBPOOL
   call bator_ecrerrstat(ipool) 
   call bator_ecrgene(ipool)  ! desc, ddrs
   deallocate ( ZDATAWAG )
-  call swapoutdb('*',ipool,.true.)
+  call swapoutdb('*',ipool+IPOOL0,.true.)
 enddo
 write(NULOUT,*)
 

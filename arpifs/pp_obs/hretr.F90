@@ -76,6 +76,9 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET,KHORIZ)
 !     S.Saarinen      16/08/06 : More vectorization by use of MBODYJOBS
 !     N. Bormann      06/07/14 : Move HIRS cloud dection from thinning to here
 !     N. Bormann      06/08/15 : Move varbc to before rad1cemis
+!     E. Wattrelot    07/07/16 : Add inversion of radar reflectivities
+!     ------------------------------------------------------------------
+!     F. Karbou, N. Bormann 09/05/2007 : Add and optimize mw emissivity calculations over land
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,6 +86,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPPM
 USE YOMDIMO  , ONLY : NLSAT    ,NMXTCHU, NPNAV
+USE GOMS     , ONLY : YGOMS
 USE YOMCT0   , ONLY : LCANARI, L_SCREEN_CALL
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
  & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,RBETW    ,&
@@ -104,7 +108,7 @@ USE YOMTVRAD , ONLY : RADPRE   ,&
  & MSENSOR_HIRS        ,MSENSOR_MSG      ,MSENSOR_MSG_HR    , &
  & MSENSOR_AMSUA       ,MSENSOR_SSMI      ,MSENSOR_SSMIS ,MSENSOR_AMSRE,&
  & MSENSOR_TMI         ,MSENSOR_AIRS      ,&
- & MMETHOD_WVMW        ,MXSENSOR
+ & MMETHOD_WVMW        ,MXSENSOR      ,MSENSOR_AMSUB, MSENSOR_MHS
 USE YOMLIMB , ONLY : Y_LIMBGRP_TABLE
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,RALVDCP  ,&
@@ -114,6 +118,12 @@ USE YOMNMEV  , ONLY : ND1EVENT ,NR1EVENT
 USE YOMDB
 USE YOMNNE   , ONLY : LNNBC 
 USE GEMS_PROFILES
+USE YOMEMIS , ONLY : LATLAS_AMSU, LDYN_AMSU, LSKIN_AMSU     ,&
+ & LATLAS_SSMI, LDYN_SSMI, LSKIN_SSMI     ,&
+ & LATLAS_SSMIS, LDYN_SSMIS, LSKIN_SSMIS, &
+ & LATLAS_TMI, LDYN_TMI, LSKIN_TMI     ,&
+ & LATLAS_AMSRE, LDYN_AMSRE, LSKIN_AMSRE, &
+ & RLSTH
 
 IMPLICIT NONE
 
@@ -187,6 +197,9 @@ REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZSLM5,ZWS5,ZVEG5,ZWL5,ZSN5,ZZ05
 !   Effective cloud top and effective cloud effective emissivity
 REAL(KIND=JPRB), DIMENSION(KDLEN,3) :: ZEFF_PTOP, ZEFF_NE
 
+!   Effective skin temperature and surface emissivities (for dynam emis)
+REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZSKIN_NEW, ZEMIS_NEW, ATLAS
+
 !   ZOROGOB :   Elevation*RG of observation
 !   ZORDIF  :   Model minus Observation orography (ZOROG5-ZOROGOB)
 !   ZP_AT_OBALT: Model pressure at Observation orography
@@ -244,12 +257,24 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZEM5(:,:), ZVPOBS(:,:), ZOBSC(:,:), ZRADM(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZVARBC(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: ICLDFLG(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZOMF(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZEFF_PTOPP(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZVEG(:,:)
+REAL(KIND=JPRB)  :: ZZOBSV19, ZZOBSH19, ATLAS_EMIS, ATLAS_EMISCH, &
+     & ZZOBSV50, ZZOBSH91, ZZDIFF 
+REAL(KIND=JPRB)  :: ZZOBSH85, ZZOBSH37,ZZOBSV85, ZZOBSV37,ZZOBSV22
+
+REAL(KIND=JPRB)  :: ZZEMIS_DYN, ZZEMIS_DYN2
+
 
 ! For AIRS cloud detection
 INTEGER(KIND=JPIM) :: IMETHOD, IMINLEV(1)
 
 ! For AIRS neural network bias correction
 REAL(KIND=JPRB), ALLOCATABLE :: ZOBS(:,:), ZNNBIAS(:,:)
+
+! For statistic inversion of radar reflectivities
+REAL(KIND=JPRB), ALLOCATABLE :: ZXPP(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZXPP_2D(:,:,:,:)
 
 !   ZW   : Weights used for mean layer winds
 !   ZTAU : Transmittances on RTTOV pressure levels
@@ -264,14 +289,19 @@ INTEGER(KIND=JPIM) :: ILEN,IOBSTYPE,ICDTYP,ICDTYP_TOVS,ICDTYP_LIMB,IGRP,IMXBDY,&
  & ISELE,IVNM,IVNM2,IBODY,&
  & ISERIES,ISATID,ICOEF,&
  & IDFS,ISENSOR,IS,INFO(1),IRET,ISUR_M,ICHAN,&
- & IMXCOUNT,ITSLOT,ISENSOR_GETDB
+ & IMXCOUNT,ITSLOT,ISENSOR_GETDB,IDF,JPROF
 INTEGER(KIND=JPIM)  :: IODATE, IOTIME, IMM, IHH, IDD
 REAL(KIND=JPRB)     :: ZSOE
 CHARACTER (LEN = 6) ::  CLGET(2),CLPUT(2)
 CHARACTER (LEN = 3) ::  CLPP
-INTEGER(KIND=JPIM) :: JOBS,JLEV,JCASE,JBODY
-REAL(KIND=JPRB) :: Z500HPA,ZOBALT,ZPRED(8,1),ZPSOL,ZPSOLPPP
+INTEGER(KIND=JPIM) :: JOBS,JLEV,JCASE,JBODY,IPOSM
+! add ipnlv integer array , zrhmin, zrhmax, ZPRH,ZPES for inversion of radar reflectivities
+INTEGER(KIND=JPIM), DIMENSION(KDLEN,KDBDY) :: IVAR,IPNLV
+REAL(KIND=JPRB) :: Z500HPA,ZOBALT,ZPRED(8,1),ZPSOL,ZPSOLPPP, ZRHMIN, ZRHMAX
+REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,KHORIZ) :: ZPRH,ZPES
+! end of adding variables for reflectivities
 REAL(KIND=JPRB) :: ZBIAS,ZOBSV,ZINFO(1),ZSOLEL,ZCLEAR
+REAL(KIND=JPRB) :: ZBATS_VEG
 REAL(KIND=JPRB) :: ZTFG, ZMPS
 LOGICAL :: LLRAD1C,LLSSMI_1D,&
  & LLEXTLI,LL_SFC_OP,LL_RAD_OP,LLREO3, LL_WVMW, LL_MF
@@ -304,12 +334,14 @@ END INTERFACE
 #include "preintr.intfb.h"
 #include "preints.intfb.h"
 #include "qneglim.intfb.h"
+#include "suemis_conf.intfb.h"
 #include "rad1cemis.intfb.h"
 #include "rad1cnne.intfb.h"
 #include "rad1cobe.intfb.h"
 #include "radtr.intfb.h"
 #include "radtrb.intfb.h"
 #include "radtrcld.intfb.h"
+#include "radtrskin.intfb.h"
 #include "reo3bcor.intfb.h"
 #include "pppmer.intfb.h"
 #include "rtl_oberror.intfb.h"
@@ -320,6 +352,10 @@ END INTERFACE
 #include "addoer.intfb.h"
 #include "cloud_detect.intfb.h"
 #include "diurnal.intfb.h"
+#include "gprh.intfb.h"
+#include "inv_refl1dstat.intfb.h"
+#include "reflsim_2dop.intfb.h"
+#include "reflsim.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -753,6 +789,55 @@ IF(LCANARI) THEN
   RETURN
 ENDIF
 
+!****************************************
+! Add loop for inversion of reflectivities
+!
+   ICOUNT(:)=0
+    DO JBODY = 1,IMXBDY
+      DO JOBS = 1,ILEN
+        IBODY = MLNKH2B(JOBS) + JBODY -1
+        IF(ROBODY(IBODY,MDBVNM) == 192) THEN
+           ICOUNT(JOBS)=ICOUNT(JOBS)+1
+           IPNLV(JOBS,ICOUNT(JOBS))=JBODY
+        ENDIF
+      ENDDO
+    ENDDO
+    IMXCOUNT = MAXVAL(ICOUNT(1:ILEN))
+! Add allocation for statistic inversion of radar reflectivities
+    IDF = 2
+    ALLOCATE(ZXPP(KDLEN,IMXCOUNT,IDF))
+    ALLOCATE(ZXPP_2D(KDLEN,IMXCOUNT,IDF,KHORIZ))
+    IF (IMXCOUNT == 0) THEN
+!      do nothing
+    ELSE
+       IF (KHORIZ == 1) THEN
+
+       CALL REFLSIM(KDLEN,KDBDY,ILEN,IMXCOUNT,ICOUNT,IPNLV,ZTF5,ZQF5,ZCLWF5,&
+       & ZCIWF5,ZCSWF5,ZCRWF5,ZCGWF5,ZGEOPF5,IDF,ZXPP)
+
+       ELSE
+
+! call to the 2d_operator in order to inverse reflectivities
+
+       ZXPP(:,:,:)=0.0_JPRB
+       CALL REFLSIM_2DOP(KDLEN,KDBDY,ILEN,KHORIZ,IMXCOUNT,ICOUNT,&
+       &  IPNLV,ZTF5_2D,ZQF5_2D,&
+       &  ZCLWF5_2D, ZCIWF5_2D,ZCSWF5_2D,ZCRWF5_2D,ZCGWF5_2D,&
+       &  ZGEOPF5_2D,IDF,ZXPP_2D)
+
+      ZRHMIN=-0.2_JPRB
+      ZRHMAX=1.2_JPRB
+      DO JPROF = 1, KHORIZ
+       CALL GPRH(.TRUE.,KDLEN,1,ILEN,NFLEVG,ZRHMAX,ZRHMIN,&
+       &  ZQF5_2D(1,1,JPROF),ZTF5_2D(1,1,JPROF),ZPXP5_2D(1,1,2,JPROF),ZPES(1,1,JPROF),ZPRH(1,1,JPROF))
+      ENDDO
+
+       CALL INV_REFL1DSTAT(KDLEN,KDBDY,ILEN,KHORIZ,IMXCOUNT,ICOUNT,&
+       & IPNLV,ZTF5_2D,ZPRH(1,1,1),ZXPP_2D,ZGEOPF5_2D,ZPRESF5_2D,IDF)
+
+      ENDIF ! condition on khoriz
+  ENDIF ! condition on imxcount
+
 !*
 !     ------------------------------------------------------------------
 !*
@@ -794,6 +879,14 @@ ENDIF
 
 !*          5.4    Rad-1C preparations
 IF(LLRAD1C) THEN
+
+  
+   IF(.NOT.LECMWF) THEN
+
+     CALL SUEMIS_CONF
+    
+  ENDIF
+
   OBS_LOOP_1C_A: DO JOBS= 1, ILEN
 
 !*          5.4.1 Fill the input arrays with model values
@@ -875,10 +968,14 @@ IF(LLRAD1C) THEN
     ZSNIN  = ZSN5(JOBS)*1000._JPRB          ! snow depth
 
     ISUR_M=0
+    ZBATS_VEG=0
+
     IF (L_SCREEN_CALL) THEN
-      CALL RAD1CEMIS(JOBS,ISERIES,ISATID,ISENSOR,ZNVANG(JOBS),ZZEANG(JOBS),&
+
+     CALL RAD1CEMIS(JOBS,ISERIES,ISATID,ISENSOR,ZNVANG(JOBS),ZZEANG(JOBS),&
                    & ZU10IN,ZV10IN,ZLS5(JOBS),ZTS5(JOBS),ZCI5(JOBS),&
-                   & ZSNIN,ZWSIN,.FALSE.,ISUR_M)
+                   & ZSNIN,ZWSIN,ZLAT(JOBS),ZLON(JOBS),IFOVOB(JOBS),&
+                   & .FALSE.,ISUR_M,ZBATS_VEG)
     ENDIF
 !*          5.4.4 Load into obs. array other variables for feedback
 
@@ -974,6 +1071,445 @@ IF(LLRAD1C) THEN
 
   ENDDO OBS_LOOP_1C_B
 
+!*          6.   Surface emissivity/skin temp. computation (1c TOVS and ATOVS only)
+
+!* options: LDYN_SENSOR, LSKIN_SENSOR, LATLAS_SENSOR
+!*----------------------
+
+IF((LLRAD1C).AND.(.NOT.LECMWF)) THEN
+  IF (((ISENSOR == MSENSOR_AMSUA).OR.(ISENSOR == MSENSOR_AMSUB)&
+   &                             .OR.(ISENSOR == MSENSOR_MHS)) &
+   &  .AND. (LDYN_AMSU .OR. LATLAS_AMSU .OR. LSKIN_AMSU)) THEN
+
+    ALLOCATE(ZRADM(KDLEN,IMXBDY,3))
+    ALLOCATE(ZEM5(KDLEN,IMXBDY))
+    ALLOCATE(ZVEG(KDLEN,IMXBDY))
+    ALLOCATE(ZOBSC(KDLEN,IMXBDY))
+    ALLOCATE(ICLDFLG(KDLEN,IMXBDY))
+    ALLOCATE(ZOBS(KDLEN,IMXBDY))
+    ALLOCATE(ZEFF_PTOPP(KDLEN,IMXBDY,9))    
+
+
+    ZEM5(1:ILEN,:)=1.0_JPRB
+    ZVEG(:,:)=0.0_JPRB
+    ZVPOBS = 0.0_JPRB
+    ZOBS   = 0.0_JPRB
+    ZOBSC  = 0.0_JPRB
+    ZRADM  = 0.0_JPRB
+    ICLDFLG= 0.0_JPRB
+
+    RLSTH=0.5_JPRB
+
+
+    ICOUNT(1:ILEN) = 0
+    DO IBODY=1,MLNKH2B(ILEN+1)-1
+      JOBS = MBODYJOBS(IBODY)
+
+      IF(ROBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN       ! Radiance datum
+        ZOBSV=ROBODY(IBODY,MDBVAR)
+        IF(ZOBSV /= RMDI) THEN
+          ICOUNT(JOBS)=ICOUNT(JOBS)+1                     ! Count rad. data
+          ZVPOBS(JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPPP)
+          ZOBS  (JOBS,ICOUNT(JOBS))=ZOBSV
+          ZOBSC (JOBS,ICOUNT(JOBS))=ZOBSV
+          IF( ZLS5 (JOBS) > RLSTH) THEN
+           ZEM5  (JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDB_MWEMIS_ATLAS1)  ! Emissivity from atlas has been saved here 
+            IF (      ZEM5(JOBS,ICOUNT(JOBS)) > 1.0_JPRB &
+               & .OR. ZEM5(JOBS,ICOUNT(JOBS)) < 0.01_JPRB) THEN
+              ZEM5(JOBS,ICOUNT(JOBS))=0.95_JPRB
+            ENDIF
+            ELSE
+              ZEM5  (JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPER)
+          END IF
+        ENDIF
+      ENDIF
+    ENDDO
+
+
+
+!*          6.2   Interface to the actual radiation code : RTTOV-6M
+!*                + CO2 slicing
+
+    ZEFF_PTOPP(:,:,:) = 0.001_JPRB
+    
+    ZEMIS_NEW(:) = 0.0_JPRB
+   
+    ATLAS(:) = 0.0_JPRB
+  
+    ZSKIN_NEW(:) = 0.0_JPRB
+
+    IF (.NOT.LECMWF) THEN
+      ZCCF5  = 0.0_JPRB
+      ZCLWF5 = 0.0_JPRB
+      ZCIWF5 = 0.0_JPRB
+    ENDIF
+ 
+    CALL RADTRSKIN(ZZEANG,ICOEF,IMXBDY,ICOUNT,ZVPOBS,KDLEN,ILEN,ISENSOR,&
+     & ZTQOPP5,YLGEMSPROF5,ZPS5,ZTS5,ZLS5,ZT2M_TOVS5,ZQ2M_TOVS5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),&
+     & ZEM5,ZOBSC,&
+     & ZTF5,ZCLWF5,ZCIWF5,ZCCF5,ZPRESF5,ZPRESH5,&
+     & ZRADM,ZEFF_PTOPP)  
+
+        IF (ISENSOR == MSENSOR_AMSUA) THEN   
+
+           ZEMIS_NEW(:)=ZEFF_PTOPP(:,2,2)
+           ZSKIN_NEW(:)=ZEFF_PTOPP(:,2,1)
+           ATLAS(:)=ZEM5(:,2)
+        ENDIF
+        IF (ISENSOR == MSENSOR_AMSUB.OR.ISENSOR == MSENSOR_MHS) THEN 
+
+           ZEMIS_NEW(:)=ZEFF_PTOPP(:,1,2)
+           ZSKIN_NEW(:)=ZEFF_PTOPP(:,1,1)
+           ATLAS(:)=ZEM5(:,1)
+        ENDIF
+
+!*          6.3.1   Save departures to ODB
+                     
+    ICOUNT(1:ILEN) = 0
+    DO IBODY=1,MLNKH2B(ILEN+1)-1
+      JOBS = MBODYJOBS(IBODY)
+
+      IF(ROBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN             ! Radiance datum
+        ICHAN = NINT(ROBODY(IBODY,MDBPPP))                    ! Chan number from body
+        ZOBSV=ROBODY(IBODY,MDBVAR)
+
+        IF(ZOBSV /= RMDI) THEN
+          ICOUNT(JOBS)=ICOUNT(JOBS)+1                         ! Count rad. data
+          ZZEMIS_DYN=ZEMIS_NEW(JOBS)
+          ZZEMIS_DYN2=ZEMIS_NEW(JOBS)
+          ATLAS_EMISCH=ATLAS(JOBS)
+          ATLAS_EMIS=ZEM5(JOBS,ICOUNT(JOBS))
+ 
+          IF ((ZZEMIS_DYN > 0.01_JPRB).and.(ZZEMIS_DYN <= 1.0_JPRB)&
+           &  .and.(ATLAS_EMIS > 0.01_JPRB).and.(ATLAS_EMIS <= 1.0_JPRB)) THEN
+            ZZDIFF=ZZEMIS_DYN-ATLAS_EMIS
+          ELSE
+            ZZDIFF=-500.55_JPRB
+          ENDIF
+
+          IF ((LATLAS_AMSU).and.(ZLS5(JOBS) > RLSTH)) THEN
+            IF((ATLAS_EMIS > 0.01_JPRB).and.(ATLAS_EMIS <= 1.0_JPRB)) THEN
+              ROBODY(IBODY,MDBPER)=ATLAS_EMIS
+            ENDIF
+          END IF
+         
+          IF ((LDYN_AMSU).and.(ZLS5(JOBS) > RLSTH).and.&
+            &(ZZEMIS_DYN > 0.01_JPRB).and.(ZZEMIS_DYN <= 1.0_JPRB)&
+             & .and.(ABS(ZZDIFF) <= 0.2_JPRB)) THEN
+
+             ROBODY(IBODY,MDBPER)=ZZEMIS_DYN
+                      
+          ELSE
+              IF((ATLAS_EMIS > 0.01_JPRB).and.(ATLAS_EMIS <= 1.0_JPRB)) THEN
+                ROBODY(IBODY,MDBPER)=ATLAS_EMIS
+              ENDIF
+          END IF
+
+          IF ((LSKIN_AMSU).and.(ZLS5(JOBS) > RLSTH)) THEN
+            IF((ATLAS_EMIS.gt.0.01).and.(ATLAS_EMIS.le.1)) THEN
+              ROBODY(IBODY,MDBPER)=ATLAS_EMIS
+            ENDIF
+          END IF
+!  new odb entrees
+! should be added to robody_screen to be used
+
+          ROBODY(IBODY,MDB_MWEMIS_SAT2)=ZEFF_PTOPP(JOBS,ICOUNT(JOBS),2) !* dynamic emis
+          ROBODY(IBODY,MDB_MWEMIS_SAT1)=ZEFF_PTOPP(JOBS,ICOUNT(JOBS),3) !* old emis including fastem emis
+          ROBODY(IBODY,MDB_MWSKIN2)=ZEFF_PTOPP(JOBS,ICOUNT(JOBS),1) !* Ts at all channels
+          ROBODY(IBODY,MDB_MWSKIN1)=ZTS5(JOBS) !* Old Ts
+          ROBODY(IBODY,MDB_MWATMO_TRANS)=ZEFF_PTOPP(JOBS,ICOUNT(JOBS),4) !* atmospheric transmissivity
+
+        ENDIF
+      ENDIF
+    ENDDO
+     
+    DO JOBS= 1, ILEN
+      IPOSM   = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX) 
+      IF ((LSKIN_AMSU).and.(ZLS5(JOBS) > RLSTH)) THEN
+        IF ((ZSKIN_NEW(JOBS) > 90.0_JPRB).and.(ZSKIN_NEW(JOBS) < 360.0_JPRB)) THEN
+           SATPRED(JOBS,MDB1BCP11A) = ZSKIN_NEW(JOBS)
+           SATPRED(JOBS,MDB1BCP3A) = ZSKIN_NEW(JOBS)
+           YGOMS(IPOSM)%TS = ZSKIN_NEW(JOBS)
+        ENDIF
+      ENDIF
+    ENDDO 
+ 
+        
+    IF (ALLOCATED(ZRADM)) DEALLOCATE(ZRADM)
+    IF (ALLOCATED(ZEM5)) DEALLOCATE(ZEM5)
+    IF (ALLOCATED(ZVEG)) DEALLOCATE(ZVEG)
+    IF (ALLOCATED(ZOBSC)) DEALLOCATE(ZOBSC)
+    IF (ALLOCATED(ICLDFLG)) DEALLOCATE(ICLDFLG)
+    IF (ALLOCATED(ZOBS)) DEALLOCATE(ZOBS)
+    IF (ALLOCATED(ZEFF_PTOPP)) DEALLOCATE(ZEFF_PTOPP)
+
+  ENDIF ! IF (amsua or amsub) THEN ...
+ENDIF ! IF(LLRAD1C) THEN ...
+
+
+
+IF((LLRAD1C).AND.(.NOT.LECMWF)) THEN
+  IF (((ISENSOR == MSENSOR_SSMI).AND. (LDYN_SSMI .OR. LATLAS_SSMI .OR. LSKIN_SSMI))&
+       & .OR.((ISENSOR == MSENSOR_SSMIS).AND. (LDYN_SSMIS .OR. LATLAS_SSMIS .OR. LSKIN_SSMIS))&
+       & .OR.((ISENSOR == MSENSOR_TMI).AND. (LDYN_TMI .OR. LATLAS_TMI .OR. LSKIN_TMI))&
+       & .OR.((ISENSOR == MSENSOR_AMSRE).AND. (LDYN_SSMI .OR. LATLAS_AMSRE .OR. LSKIN_AMSRE))) THEN
+
+    ALLOCATE(ZRADM(KDLEN,IMXBDY,3))
+    ALLOCATE(ZEM5(KDLEN,IMXBDY))
+    ALLOCATE(ZOBSC(KDLEN,IMXBDY))
+    ALLOCATE(ICLDFLG(KDLEN,IMXBDY))
+    ALLOCATE(ZEFF_PTOPP(KDLEN,IMXBDY,9))
+    ALLOCATE(ZOBS(KDLEN,IMXBDY))
+   
+
+    ZEM5(1:ILEN,:)=1.0_JPRB
+    ZVPOBS = 0.0_JPRB
+    ZOBSC(:,:)   = 0.0_JPRB
+ 
+    ZRADM(:,:,:)  = 0.0_JPRB
+    ICLDFLG(:,:) = 0.0_JPRB
+    RLSTH=0.5_JPRB
+
+    ICOUNT(1:ILEN) = 0
+    DO IBODY=1,MLNKH2B(ILEN+1)-1
+      JOBS = MBODYJOBS(IBODY)
+
+      IF(ROBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN             ! Radiance datum  
+        ZOBSV=ROBODY(IBODY,MDBVAR)
+        IF(ZOBSV /= RMDI) THEN
+          ICOUNT(JOBS)=ICOUNT(JOBS)+1                         ! Count rad. data
+          ZVPOBS(JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPPP)
+          ZOBS  (JOBS,ICOUNT(JOBS)) = ZOBSV
+          ZOBSC (JOBS,ICOUNT(JOBS)) = ZOBSV
+          IF( ZLS5 (JOBS) > RLSTH) THEN
+           ZEM5  (JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDB_MWEMIS_ATLAS1)  ! Emissivity from atlas has been saved here 
+            IF (      ZEM5(JOBS,ICOUNT(JOBS)) > 1.0_JPRB &
+               & .OR. ZEM5(JOBS,ICOUNT(JOBS)) < 0.01_JPRB) THEN
+              ZEM5(JOBS,ICOUNT(JOBS))=0.95_JPRB
+            ENDIF
+          ELSE
+             ZEM5  (JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPER)
+          END IF
+
+        ENDIF
+      ENDIF
+    ENDDO
+
+!*          6.2   Interface to the actual radiation code : RTTOV-6M
+
+    ZEFF_PTOPP(:,:,:) = 0.0_JPRB
+
+    ZEMIS_NEW(:) = 0.0_JPRB
+    ZSKIN_NEW(:) = 0.0_JPRB
+
+    IF (.NOT.LECMWF) THEN
+      ZCCF5  = 0.0_JPRB
+      ZCLWF5 = 0.0_JPRB
+      ZCIWF5 = 0.0_JPRB
+    ENDIF
+
+   CALL RADTRSKIN(ZZEANG,ICOEF,IMXBDY,ICOUNT,ZVPOBS,KDLEN,ILEN,ISENSOR,&
+     & ZTQOPP5,YLGEMSPROF5,ZPS5,ZTS5,ZLS5,ZT2M_TOVS5,ZQ2M_TOVS5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),&
+     & ZEM5,ZOBSC,&
+     & ZTF5,ZCLWF5,ZCIWF5,ZCCF5,ZPRESF5,ZPRESH5,&
+     & ZRADM,ZEFF_PTOPP)  
+
+    IF (ISENSOR == MSENSOR_SSMIS) THEN   
+       ZSKIN_NEW(:)=ZEFF_PTOPP(:,13,1)
+    ENDIF
+    IF (ISENSOR == MSENSOR_SSMI) THEN   
+       ZSKIN_NEW(:)=ZEFF_PTOPP(:,1,1)
+    ENDIF   
+
+!*          6.3.1   Save departures to ODB
+ !======================
+! FOR SSMI processing
+!======================                    
+    ZZOBSV19=0.0_JPRB
+    ZZOBSH19=0.0_JPRB
+ 
+    ICOUNT(1:ILEN) = 0
+    DO IBODY=1,MLNKH2B(ILEN+1)-1
+      JOBS = MBODYJOBS(IBODY)
+
+      IF(ROBODY(IBODY,MDBVNM) == NVNUMB(50)) THEN             ! Radiance datum  
+        ZOBSV=ROBODY(IBODY,MDBVAR)
+        ATLAS_EMIS=ZEM5(JOBS,ICOUNT(JOBS)) ! Emissivity from atlas has been saved here 
+        IF(ZOBSV /= RMDI) THEN
+          ICOUNT(JOBS)=ICOUNT(JOBS)+1                         ! Count rad. data
+          ICHAN = NINT(ROBODY(IBODY,MDBPPP)) !chan # from body
+!======================
+! FOR SSMI processing
+!======================        
+          IF ((ISENSOR == MSENSOR_SSMI).AND.(LDYN_SSMI).and.(ZLS5(JOBS) > RLSTH)) THEN
+            
+            ZZOBSV19=ZEFF_PTOPP(JOBS,1,2)
+            ZZOBSH19=ZEFF_PTOPP(JOBS,2,2)
+
+            IF((ZZOBSV19 > 0.01_JPRB).and.(ZZOBSV19 <= 1.0_JPRB)) THEN
+              IF (ICHAN == 1) ROBODY(IBODY,MDBPER)=ZZOBSV19
+              IF (ICHAN == 3) ROBODY(IBODY,MDBPER)=ZZOBSV19
+              IF (ICHAN == 4) ROBODY(IBODY,MDBPER)=ZZOBSV19
+              IF (ICHAN == 6) ROBODY(IBODY,MDBPER)=ZZOBSV19
+            END IF
+            IF((ZZOBSH19 > 0.01_JPRB).and.(ZZOBSH19 <= 1.0_JPRB)) THEN
+              IF(ICHAN == 2) ROBODY(IBODY,MDBPER)=ZZOBSH19
+              IF(ICHAN == 5) ROBODY(IBODY,MDBPER)=ZZOBSH19
+              IF(ICHAN == 7) ROBODY(IBODY,MDBPER)=ZZOBSH19
+            END IF
+          ENDIF
+
+!======================
+! FOR SSMIS processing
+!======================  
+          IF ((ISENSOR == MSENSOR_SSMIS).AND.(LDYN_SSMIS).and.(ZLS5(JOBS) > RLSTH)) THEN
+            ZZOBSV19=ZEFF_PTOPP(JOBS,13,2)
+            ZZOBSH19=ZEFF_PTOPP(JOBS,12,2)
+
+            ZZOBSV50=ZEFF_PTOPP(JOBS,1,2)
+            ZZOBSH91=ZEFF_PTOPP(JOBS,18,2)
+
+              
+            IF(((ICHAN <= 11).AND.(ICHAN >= 8)).OR.(ICHAN == 18)) THEN
+              IF ((ZZOBSH91.gt.0.01).and.(ZZOBSH91.le.1)) THEN
+                ROBODY(IBODY,MDBPER)=ZZOBSH91
+              ELSE
+                IF((ATLAS_EMIS > 0.01_JPRB).and.(ATLAS_EMIS <= 1.0_JPRB)) THEN
+                  ROBODY(IBODY,MDBPER)=ATLAS_EMIS
+                ENDIF
+              ENDIF
+            ENDIF
+
+            IF(((ICHAN <= 7).AND.(ICHAN >= 1)).OR.(ICHAN >= 19)) THEN
+              IF ((ZZOBSV50.gt.0.01).and.(ZZOBSV50.le.1)) THEN
+                ROBODY(IBODY,MDBPER)=ZZOBSV50
+              ELSE
+                IF((ATLAS_EMIS.gt.0.01).and.(ATLAS_EMIS.le.1)) THEN
+                  ROBODY(IBODY,MDBPER)=ATLAS_EMIS
+                ENDIF
+              ENDIF
+            ENDIF
+
+            IF((ICHAN == 12).OR.(ICHAN == 15)) THEN
+              IF ((ZZOBSH19.gt.0.01).and.(ZZOBSH19.le.1)) THEN
+                ROBODY(IBODY,MDBPER)=ZZOBSH19
+              ELSE
+                IF((ATLAS_EMIS.gt.0.01).and.(ATLAS_EMIS.le.1)) THEN
+                  ROBODY(IBODY,MDBPER)=ATLAS_EMIS
+                ENDIF
+              ENDIF
+            ENDIF
+
+            IF((ICHAN == 13).OR.(ICHAN == 14).OR.(ICHAN == 17).OR.(ICHAN == 16)) THEN
+              IF ((ZZOBSV19.gt.0.01).and.(ZZOBSV19.le.1)) THEN
+                ROBODY(IBODY,MDBPER)=ZZOBSV19
+              ELSE
+                IF((ATLAS_EMIS.gt.0.01).and.(ATLAS_EMIS.le.1)) THEN
+                  ROBODY(IBODY,MDBPER)=ATLAS_EMIS
+                ENDIF
+              ENDIF
+            ENDIF                
+               
+          ENDIF
+
+          IF ((ISENSOR == MSENSOR_SSMIS).AND.(LSKIN_SSMIS).and.(ZLS5(JOBS) > RLSTH)) THEN
+               
+            IF((ATLAS_EMIS > 0.01_JPRB).and.(ATLAS_EMIS <= 1.0_JPRB)) THEN
+              ROBODY(IBODY,MDBPER)=ATLAS_EMIS              
+            ENDIF
+          ENDIF
+
+          IF ((ISENSOR == MSENSOR_SSMIS).AND.(LATLAS_SSMIS).and.(ZLS5(JOBS) > 0.1)) THEN
+                    
+            IF((ATLAS_EMIS > 0.01_JPRB).and.(ATLAS_EMIS <= 1.0_JPRB)) THEN
+              ROBODY(IBODY,MDBPER)=ATLAS_EMIS
+                 
+            ENDIF
+          ENDIF
+!======================
+! FOR TMI processing
+!======================
+          IF ((ISENSOR == MSENSOR_TMI).AND.(LDYN_TMI).and.(ZLS5(JOBS) > RLSTH)) THEN
+            ZZOBSV19=ZEFF_PTOPP(JOBS,1,2)
+            ZZOBSH19=ZEFF_PTOPP(JOBS,2,2)
+          
+            IF((ZZOBSV19 > 0.01_JPRB).and.(ZZOBSV19 <= 1.0_JPRB)) THEN
+              IF (ICHAN == 1) ROBODY(IBODY,MDBPER)=ZZOBSV19
+              IF ((ICHAN == 3).OR.(ICHAN == 5).OR.(ICHAN == 6) &
+	       & .OR.(ICHAN ==8)) ROBODY(IBODY,MDBPER)=ZZOBSV19
+            ENDIF
+            IF((ZZOBSH19 > 0.01_JPRB).and.(ZZOBSH19 <= 1.0_JPRB)) THEN
+              IF (ICHAN == 2) ROBODY(IBODY,MDBPER)=ZZOBSH19
+              IF ((ICHAN == 4).OR.(ICHAN == 7) &
+	       & .OR.(ICHAN ==9)) ROBODY(IBODY,MDBPER)=ZZOBSH19
+            ENDIF
+             
+          ENDIF
+
+!======================
+! FOR AMSRE processing
+!======================             
+
+          IF ((ISENSOR == MSENSOR_AMSRE).AND.(LDYN_AMSRE).and.(ZLS5(JOBS) > RLSTH)) THEN
+            ZZOBSV19=ZEFF_PTOPP(JOBS,1,2)
+            ZZOBSH19=ZEFF_PTOPP(JOBS,2,2)
+
+            IF((ZZOBSV19 > 0.01_JPRB).and.(ZZOBSV19 <= 1.0_JPRB)) THEN
+              IF (ICHAN == 1) ROBODY(IBODY,MDBPER)=ZZOBSV19
+              IF ((ICHAN == 3).OR.(ICHAN == 5).OR.(ICHAN == 7) &
+	       & .OR.(ICHAN ==9).OR.(ICHAN == 11)) ROBODY(IBODY,MDBPER)=ZZOBSV19
+            ENDIF
+            IF((ZZOBSH19 > 0.01_JPRB).and.(ZZOBSH19 <= 1.0_JPRB)) THEN
+              IF (ICHAN == 2) ROBODY(IBODY,MDBPER)=ZZOBSH19
+              IF ((ICHAN == 4).OR.(ICHAN == 6).OR.(ICHAN == 8) &
+	       & .OR.(ICHAN ==10).OR.(ICHAN == 12)) ROBODY(IBODY,MDBPER)=ZZOBSH19
+            ENDIF
+
+          ENDIF
+
+!======================
+! FOR all instruments
+!======================     
+! new odb entrees
+! should be added to robody_screen to be used
+
+          ROBODY(IBODY,MDB_MWEMIS_SAT2)=ZEFF_PTOPP(JOBS,ICOUNT(JOBS),2) !* dynamic emis
+          ROBODY(IBODY,MDB_MWEMIS_SAT1)=ZEFF_PTOPP(JOBS,ICOUNT(JOBS),3) !* old emis including fastem emis
+          ROBODY(IBODY,MDB_MWSKIN2)=ZEFF_PTOPP(JOBS,ICOUNT(JOBS),1) !* Ts at all channels
+          ROBODY(IBODY,MDB_MWSKIN1)=ZTS5(JOBS) !* Old Ts
+          ROBODY(IBODY,MDB_MWATMO_TRANS)=ZEFF_PTOPP(JOBS,ICOUNT(JOBS),4) !* atmospheric transmissivity
+
+        ENDIF
+      ENDIF
+    ENDDO
+
+    DO JOBS= 1, ILEN
+      IPOSM   = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX) 
+      IF ((LSKIN_SSMIS).and.(ZLS5(JOBS) > RLSTH)) THEN
+        IF ((ZSKIN_NEW(JOBS) > 90.0_JPRB).and.(ZSKIN_NEW(JOBS) < 360.0_JPRB)) THEN
+           SATPRED(JOBS,MDB1BCP11A) = ZSKIN_NEW(JOBS)
+           SATPRED(JOBS,MDB1BCP3A) = ZSKIN_NEW(JOBS)
+           YGOMS(IPOSM)%TS = ZSKIN_NEW(JOBS)
+        ENDIF
+      ENDIF
+      IF ((LSKIN_SSMI).and.(ZLS5(JOBS) > RLSTH)) THEN
+        IF ((ZSKIN_NEW(JOBS) > 90.0_JPRB).and.(ZSKIN_NEW(JOBS) < 360.0_JPRB)) THEN
+           SATPRED(JOBS,MDB1BCP11A) = ZSKIN_NEW(JOBS)
+           SATPRED(JOBS,MDB1BCP3A) = ZSKIN_NEW(JOBS)
+           YGOMS(IPOSM)%TS = ZSKIN_NEW(JOBS)
+        ENDIF
+      ENDIF
+    ENDDO 
+          
+    IF (ALLOCATED(ZEM5)) DEALLOCATE(ZEM5)
+    IF (ALLOCATED(ZOBSC)) DEALLOCATE(ZOBSC)
+    IF (ALLOCATED(ZRADM)) DEALLOCATE(ZRADM)
+    IF (ALLOCATED(ICLDFLG)) DEALLOCATE(ICLDFLG)
+    IF (ALLOCATED(ZEFF_PTOPP)) DEALLOCATE(ZEFF_PTOPP)
+    IF (ALLOCATED(ZOBS)) DEALLOCATE(ZOBS)
+
+  ENDIF ! IF (ssmi) THEN ...
+ENDIF ! IF(LLRAD1C) THEN ...
 
 
 !*          6.     Cloudy radiance computation (1c TOVS and ATOVS only)

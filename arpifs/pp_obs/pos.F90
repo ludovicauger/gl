@@ -525,7 +525,7 @@ LOGICAL :: LL_VOR     ! Relative Vorticity
 LOGICAL :: LL_ABS     ! Absolute Vorticity
 LOGICAL :: LL_TH      ! Potential temperature
 LOGICAL :: LL_ETH     ! Equivalent pot. temperature
-LOGICAL :: LL_IET     ! Virtual potential temperature
+LOGICAL :: LL_IET     ! Isobaric equivalent temperature
 LOGICAL :: LL_SRE     ! Simulated reflectivity
 LOGICAL :: LL_THV     ! virtual t or theta 
 LOGICAL :: LL_STD     ! Stretching Deformation
@@ -1260,7 +1260,7 @@ IF (LL_ETH) THEN
    & ZPRESF,ZEPTH(1,1))  
 ENDIF
 
-!*      1.3.5   MODEL LEVEL VIRTUAL POTENTIAL TEMPERATURE
+!*      1.3.5   MODEL LEVEL ISOBARIC EQUIVALENT TEMPERATURE
 
 IF (LL_IET) THEN
   CALL GPIET (NPROMA,KST,KND,NFLEVG,ZQT0(1,1),ZTT0(1,1),ZCP0,&
@@ -2280,7 +2280,7 @@ IF (LL_FOL) THEN
    & ZWORK,ZLNWORK,ZFOLDIN)  
 ENDIF
 
-!*      2.2.8   VIRTUAL POTENTIAL TEMPERATURE
+!*      2.2.8   ISOBARIC EQUIVALENT TEMPERATURE
 
 IF (LL_IET) THEN
   IF (CDCONF /= 'M') THEN

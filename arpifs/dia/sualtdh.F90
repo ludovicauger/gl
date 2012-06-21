@@ -45,6 +45,7 @@ SUBROUTINE SUALTDH
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud     : 20-Apr-2004 OpenMP improvements of DDH
 !        T.Kovacic    : 16-Mar-2007 Allocation of APFT  
+!        T.Kovacic    : 01-May-2007 INIAPFT_BP002
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,6 +61,8 @@ USE YOMDIM,    ONLY : NPROMA, NFLEVG
 USE YOMPHFT,   ONLY : NAPHFT, APFT
 USE YOMARAR,   ONLY : LAROBU_ENABLE
 
+USE YOMPHY   , ONLY : L3MT, LSTRAPRO, NDPSFI
+USE YOMARPHY , ONLY : LMPA
 
 IMPLICIT NONE
 
@@ -67,6 +70,8 @@ INTEGER(KIND=JPIM) :: IU,ITHRMAX
 
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "iniapft_bp002.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUALTDH',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
@@ -110,7 +115,9 @@ IF ( LSDDH ) THEN
   HDCVB1(:,:,:)=0.0_JPRB
   HDCS0(:,:,:)=0.0_JPRB
   HDCS1(:,:,:)=0.0_JPRB
+  IF (.NOT.LMPA.AND.( L3MT.OR.LSTRAPRO) ) CALL INIAPFT_BP002(NULOUT)
 ENDIF
+
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 

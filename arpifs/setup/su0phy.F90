@@ -21,7 +21,7 @@ USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
  & LCVPGY   ,LPROCLD  ,LEVAPP   ,LCOLLEC  ,LPTKE    ,L3MT     ,&
  & LCVPRO   ,LCDDPRO  ,LENTCH   ,LCDDEVPRO,LUDEN    ,&
  & LSCMF    ,LVOIGT   ,LVFULL   ,LNSMLIS  ,LPHCDPI   ,&
- & NPHY     ,JPHYEC   ,JPHYMF   ,JPHYARO  , & 
+ & NPHY     ,JPHYEC   ,JPHYMF   ,JPHYARO  ,JPBP002  ,& 
  & LAJUCV   ,LPBLE    ,LNEBGR   ,LNEBGY   ,&
  & LBCCOND  ,LCVRAV3  ,LZ0HSREL ,LBLVAR   ,&
  & LADJCLD  ,LAUTONEB ,LSSD     ,LCVPPKF  ,LECTFL ,&
@@ -31,7 +31,7 @@ USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
  & LNEBECT  ,LEDMF    ,LMLH     ,LNODIFQC
 USE YOMARPHY , ONLY : LMPA    ,LMICRO   ,LTURB    ,&
  & LMSE  ,LKFBCONV ,LKFBD    ,LKFBS    ,LUSECHEM ,&
- & LORILAM  ,LRDUST, LBUFLUX ,CCOUPLING 
+ & LORILAM  ,LRDUST, LRCO2, LBUFLUX ,CCOUPLING 
 USE YOEPHY   , ONLY : LEPHYS    ,&
  & LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
  & LEOZOC   ,LEQNGT   ,LERADI   ,LERADS   ,&
@@ -185,6 +185,8 @@ USE YOMCOAPHY   , ONLY : NPHYINT
 !        E. Bazile :  20070510   : New logical LNEBECT, LEDMF
 !        Modified by A.Alias : 2007/03 LMLH/LNODIFQC added 
 !                              P. Marquet : ACNEBR,ACDIFUS
+!     R. El Khatib: 31-Aug-2007 Initialise uninitialised variable
+!        Modified by P. Tulet    : add LRCO2
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -364,6 +366,7 @@ LKFBS=.FALSE.
 LUSECHEM=.FALSE.
 LORILAM=.FALSE.
 LRDUST=.FALSE.
+LRCO2=.FALSE.
 LBUFLUX=.TRUE.
 CCOUPLING='E'
 
@@ -433,6 +436,7 @@ LECURR=.FALSE.
 LVDFTRAC=.TRUE.
 LMFTRAC=.TRUE.
 LERAIN=.FALSE.
+LEMWAVE=.FALSE.
 LE4ALB=.FALSE.
 RTHRFRTI=0.0_JPRB
 NPHYINT=0
@@ -623,6 +627,7 @@ ELSE
     LTHERMO=.TRUE.
     LVDIF=.TRUE.
     NPHY = JPHYMF
+    IF ( L3MT.OR.LSTRAPRO ) NPHY = JPBP002
     IF(LAROME.AND..NOT.LFPOS) THEN
       !extinction of MF phsic's keys for arome's run
       !lfpos is added for 927 confs for example.
@@ -659,6 +664,7 @@ ELSE
       LUSECHEM=.FALSE.
       LORILAM=.FALSE.
       LRDUST=.FALSE.
+      LRCO2=.FALSE.
       NPHY = JPHYARO 
     ENDIF
   ENDIF
@@ -986,9 +992,10 @@ WRITE(UNIT=KULOUT,FMT='('' LMPA = '',L5, &
  & '' LMICRO = '',L5,'' LTURB = '',L5, &
  & '' LMSE = '',L5,'' LKFBCONV = '',L5,&
  & '' LKFBD = '',L5,'' LKFBS = '',L5,&
- & '' LUSECHEM = '',L5,'' LORILAM = '',L5,'' LRDUST = '',L5)')&
+ & '' LUSECHEM = '',L5,'' LORILAM = '',L5,'' LRDUST = '',L5,&
+ & '' LRCO2 = '',L5)')&
  & LMPA,LMICRO,LTURB,LMSE,LKFBCONV,LKFBD,LKFBS,LUSECHEM,&
- & LORILAM,LRDUST
+ & LORILAM,LRDUST,LRCO2
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOEPHY '')')
 WRITE(UNIT=KULOUT,FMT='('' LEPHYS = '',L5, &
@@ -1010,6 +1017,7 @@ WRITE(UNIT=KULOUT,FMT='('' LEPCLD = '',L5,'' LEMETHOX= '',L5 &
  & ,'' LE4ALB = '',L5 &
  & )')&
  & LEPCLD,LEMETHOX,LE4ALB  
+WRITE(UNIT=KULOUT,FMT='('' LERAIN = '',L5,'' LEMWAVE = '',L5)') LERAIN,LEMWAVE
 
 ! Do not allow storage of trajectory in TL physics if tracers 
 ! are to be included in linearized physics (temporary) 

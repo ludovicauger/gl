@@ -79,6 +79,7 @@ SUBROUTINE GNHX( &
 !   01-Oct-2003 M. Hamrud     CY28 Cleaning
 !   03-Jun-2004 J. Masek      NH cleaning (NPDVAR)
 !   24-Jan-2005 K. Yessad     cleaning and more modularization.
+!   21-Aug-2007 K. Yessad     remove useless calculations.
 ! End Modifications
 !---------------------------------------------------------------------
 #endif
@@ -170,8 +171,6 @@ REAL(KIND=JPRB) :: ZNHPREF(KPROMA,NFLEVG)    ! "pre" at full levels.
 REAL(KIND=JPRB) :: ZNHPPI (KPROMA,NFLEVG)    ! "pre/prehyd" at full levels.
 REAL(KIND=JPRB) :: ZRNHPPI(KPROMA,NFLEVG)    ! "prehyd/pre" at full levels.
 REAL(KIND=JPRB) :: ZPDEP  (KPROMA,NFLEVG)    ! "pre-prehyd" at full levels.
-REAL(KIND=JPRB) :: ZNHPREH(KPROMA,0:NFLEVG)  ! "pre" at half levels.
-REAL(KIND=JPRB) :: ZDELNHPRE(KPROMA,NFLEVG)  ! "Delta pre" at full levels.
 REAL(KIND=JPRB) :: ZNHPREL(KPROMA,NFLEVG)    ! zon comp of "grad pre" (full lev)
 REAL(KIND=JPRB) :: ZNHPREM(KPROMA,NFLEVG)    ! mer comp of "grad pre" (full lev)
 REAL(KIND=JPRB) :: ZLNNHPREFL(KPROMA,NFLEVG) ! zon comp grad(ZNHPREF)/ZNHPREF
@@ -183,7 +182,6 @@ REAL(KIND=JPRB) :: ZQCHAM(KPROMA,NFLEVG)     ! merid comp grad(log(pre/prehyd))
 
 #include "gnhgrpre.intfb.h"
 #include "gnhpre.intfb.h"
-#include "gnhpreh.intfb.h"
 #include "gpgrgeo.intfb.h"
 #include "gpgrxyb.intfb.h"
 #include "gphluv.intfb.h"
@@ -243,7 +241,6 @@ CALL GPRCP(KPROMA,KSTART,KEND,NFLEVG,PQ=PQ,PQI=PI,PQL=PL,PQR=PR,PQS=PS,PQG=PG,&
 ! -----
 
 CALL GNHPRE(KPROMA,NFLEVG,KSTART,KEND,PSPD,ZPIF,ZNHPREF,ZNHPPI,ZRNHPPI,ZPDEP)
-CALL GNHPREH(KPROMA,NFLEVG,KSTART,KEND,PSPD,ZPIH,ZNHPREH,ZDELNHPRE)
 CALL GNHGRPRE(KPROMA,NFLEVG,KSTART,KEND,ZRTGR,ZPISL,ZPISM, &
  & ZNHPREF,PSPDL,PSPDM, &
  & ZNHPREL,ZNHPREM,ZLNNHPREFL,ZLNNHPREFM,ZQCHAL,ZQCHAM &

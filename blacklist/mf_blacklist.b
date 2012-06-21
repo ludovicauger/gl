@@ -8,6 +8,7 @@
 !
 !	 09/07/2006  A. Trojakova : bf for msg_hr,amsua(chanel 13) and synop rh2m check
 !        07/03/2007  P. Poli : added blacklisting capability for GPSRO
+!        17/07/2007  P. Poli : blacklisting GPSRO data below 6km in NH
 !
 !
 
@@ -351,7 +352,7 @@ endif;
 
 if (OBSTYP = scatt) then
 
-    if VARIAB notin (ambigv,ambigu) then fail(CONSTANT); endif;
+!   if VARIAB notin (ambigv,ambigu) then fail(CONSTANT); endif;
     if (RLSMASK > scattland) then fail(CONSTANT); endif;
 
 endif;
@@ -491,8 +492,8 @@ if (OBSTYP = satem) then
             endif;      ! AREA5
         endif;
         
-        if PRESS in (11,12) and (FG_DEPARTURE < -3.) then fail(EXPERIMENTAL); endif;
-        if (abs(WINCHAN_DEP) > 10.) and (PRESS = 12) then fail(EXPERIMENTAL); endif;
+        if PRESS in (11,12) and (FG_DEPARTURE < -3.) then fail(CONSTANT); endif;
+        if (abs(WINCHAN_DEP) > 10.) and (PRESS = 12) then fail(CONSTANT); endif;
 
 
     endif;       ! SENSOR = HIRS
@@ -589,8 +590,8 @@ if (OBSTYP = satob) then
                 fail(MONTHLY); endif;
         endif;
                                                     ! geowinds + satobs
-        if (RLSMASK > satobland) and (LAT > 30) then fail(EXPERIMENTAL); endif;
-        if (LAT > 30) and (LON >- 100) and (LON < -55) then fail(EXPERIMENTAL); endif;
+        if (RLSMASK > satobland) and (LAT > 30) then fail(CONSTANT); endif;
+        if (LAT > 30) and (LON >- 100) and (LON < -55) then fail(CONSTANT); endif;
     endif;
 
 endif;  ! SATOB
@@ -607,17 +608,21 @@ if (OBSTYP = limb) and (CODTYP = pgpsro) then
 
    ! latitude-dependent selection
    if (abs(LAT) > 60.) then
-       if (PRESS_RL < 1000.) then fail(EXPERIMENTAL); endif;
+       if (PRESS_RL < 1000.) then fail(CONSTANT); endif;
    else
       if (abs(LAT) > 45.) then
-         if (PRESS_RL < 2000.) then fail(EXPERIMENTAL); endif;
+         if (PRESS_RL < 2000.) then fail(CONSTANT); endif;
       else
          if (abs(LAT) > 30.) then
-            if (PRESS_RL < 4000.) then fail(EXPERIMENTAL); endif;
+            if (PRESS_RL < 4000.) then fail(CONSTANT); endif;
          else
-            if (PRESS_RL < 6000.) then fail(EXPERIMENTAL); endif;
+            if (PRESS_RL < 6000.) then fail(CONSTANT); endif;
          endif;
       endif;
+   endif;
+
+   if (LAT > 0.) and (PRESS_RL < 6000.) then
+       fail(CONSTANT);
    endif;
 
 endif;  ! GPSRO

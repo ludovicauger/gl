@@ -29,7 +29,7 @@ TYPE DUMMY_SURF_FIELDS_t
 !
   INTEGER                                          :: NDUMMY_NBR
 !                          ! number of dummy pgd fields chosen by user
-  CHARACTER(LEN=3) , DIMENSION(1000)               :: CDUMMY_AREA
+  CHARACTER(LEN=3) , DIMENSION(:), POINTER         :: CDUMMY_AREA =>  NULL()
 !                          ! areas where dummy pgd fields are defined
 !                          ! 'ALL' : everywhere
 !                          ! 'SEA' : where sea exists
@@ -40,9 +40,9 @@ TYPE DUMMY_SURF_FIELDS_t
 !                          ! 'STR' : where streets are present
 !                          ! 'BLD' : where buildings are present
 !                          !
-  CHARACTER(LEN=20), DIMENSION(1000)               :: CDUMMY_NAME
+  CHARACTER(LEN=20), DIMENSION(:), POINTER         :: CDUMMY_NAME =>  NULL()
 !                          ! name of the dummy pgd fields (for information)
-  REAL,              DIMENSION(:,:), POINTER   :: XDUMMY_FIELDS
+  REAL,              DIMENSION(:,:), POINTER       :: XDUMMY_FIELDS
 !                          ! dummy pgd fields themselves
 !
 !-------------------------------------------------------------------------------
@@ -50,6 +50,7 @@ TYPE DUMMY_SURF_FIELDS_t
 END TYPE DUMMY_SURF_FIELDS_t
 
 TYPE(DUMMY_SURF_FIELDS_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: DUMMY_SURF_FIELDS_MODEL
+LOGICAL    , DIMENSION(JPMODELMAX),         SAVE :: DUMMY_SURF_FIELDS_FIRST_CALL = .TRUE.
 
 INTEGER, POINTER :: NDUMMY_NBR=>NULL()
 CHARACTER(LEN=3) , DIMENSION(:), POINTER :: CDUMMY_AREA=>NULL()
@@ -64,6 +65,11 @@ INTEGER, INTENT(IN) :: KFROM, KTO
 ! Save current state for allocated arrays
 DUMMY_SURF_FIELDS_MODEL(KFROM)%XDUMMY_FIELDS=>XDUMMY_FIELDS
 !
+IF (DUMMY_SURF_FIELDS_FIRST_CALL(KTO)) THEN
+ALLOCATE (DUMMY_SURF_FIELDS_MODEL(KTO)%CDUMMY_AREA(1000))
+ALLOCATE (DUMMY_SURF_FIELDS_MODEL(KTO)%CDUMMY_NAME(1000))
+DUMMY_SURF_FIELDS_FIRST_CALL(KTO) = .FALSE.
+ENDIF
 ! Current model is set to model KTO
 NDUMMY_NBR=>DUMMY_SURF_FIELDS_MODEL(KTO)%NDUMMY_NBR
 CDUMMY_AREA=>DUMMY_SURF_FIELDS_MODEL(KTO)%CDUMMY_AREA
