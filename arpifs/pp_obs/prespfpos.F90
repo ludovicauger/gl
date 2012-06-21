@@ -1,23 +1,5 @@
 SUBROUTINE PRESPFPOS(CDCONF,LDVPP,LDHFP,LDRESP)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LFPOS    ,NSTOP
-USE YOMSP    , ONLY : SPA2     ,SPA3
-USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NS2D     ,NS3D
-USE YOMGPSK  , ONLY : GPSSUBUF
-USE YOMDPHY  , ONLY : NGP
-USE YOMGPPB  , ONLY : GPPBUF
-USE PTRGP0   , ONLY : MTRENU0
-USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
- & ALLOCATE_GRIDPOINT_BUFFER,  &
- & DEALLOCATE_GRIDPOINT_BUFFER  
-USE YOMFPC   , ONLY : NFPINCR
-USE YOMFA    , ONLY : NVGRIB
-
-#ifdef DOC
-
 !**** *PRESPFPOS*  - Prepare before dynamic post-processing
 
 !     Purpose.
@@ -57,7 +39,8 @@ USE YOMFA    , ONLY : NVGRIB
 !     ----------    
 !        WRSPEC   - write out spectral arrays
 !        RDSPEC   - read in spectral arrays
-!        SPACONVERT - convert model fields spectral array into file fields spectral arrays and reverse
+!        SPACONVERT - convert model fields spectral array into file fields
+!                     spectral arrays and reverse
 !        PKGRIDA  - pack gridpoint arrays/workfile - Arpege
 !        PKGRIDG  - pack gridpoint arrays/workfile - Ifs
 !        CPGRIDF  - copy gridpoint arrays/workfile
@@ -82,8 +65,25 @@ USE YOMFA    , ONLY : NVGRIB
 !     M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     K.Yessad (Dec 2003): cleaning in horizontal diffusion.
 !     R. El Khatib : 04-12-08 remove broken backup of upper-air gp fields
+!     R. El Khatib  25-Apr-2005 SPA* not saved if 1st part 927 (Only 1 scan)
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LFPOS    ,NSTOP
+USE YOMSP    , ONLY : SPA2     ,SPA3
+USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NS2D     ,NS3D
+USE YOMGPSK  , ONLY : GPSSUBUF
+USE YOMDPHY  , ONLY : NGP
+USE YOMGPPB  , ONLY : GPPBUF
+USE PTRGP0   , ONLY : MTRENU0
+USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
+ & ALLOCATE_GRIDPOINT_BUFFER,  &
+ & DEALLOCATE_GRIDPOINT_BUFFER  
+USE YOMFPC   , ONLY : NFPINCR
+USE YOMFA    , ONLY : NVGRIB
+USE YOMFPCT0 , ONLY : NFPCT0
 
 IMPLICIT NONE
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
@@ -93,7 +93,7 @@ LOGICAL           ,INTENT(INOUT) :: LDRESP
 
 !     ------------------------------------------------------------------
 
-LOGICAL,SAVE  :: LLFSCAN=.TRUE. ! LLFSCAN: .TRUE. if first scan of post-processing
+LOGICAL,SAVE  :: LLFSCAN=.TRUE. ! LLFSCAN: .TRUE. if first scan of post-proc.
 
 REAL(KIND=JPRB) :: ZSPEC(NSPEC2,NFLEVL*NS3D+NS2D)
 INTEGER(KIND=JPIM) ::  ITRENU0(NGP)
@@ -148,7 +148,7 @@ IF (LFPOS.OR.LDVPP) THEN
   ENDIF
   IF (CDCONF /= '0'.AND.LDVPP) THEN
 !         Save model spectral arrays
-    IF(LLFSCAN) THEN
+    IF(LLFSCAN .AND. NFPCT0 >= 0) THEN
       CALL WRSPEC
       LDRESP=.TRUE.
     ENDIF

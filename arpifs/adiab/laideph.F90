@@ -6,8 +6,10 @@ SUBROUTINE LAIDEPH( &
  & LDADJO,LDPLANE,&
  & PVETAF,PVETAH,&
  & KRLEVX,KVAUTH,PVCUICOH,PVRLEVX,&
- ! --- INPUT/OUTPUT --------------------------------------------------
- & PCOSCO,PSINCO,PLEV,&
+ & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
+ & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
+ & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
+ & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
  ! --- OUTPUT --------------------------------------------------------
  & KL0H,PDLOH,&
  & PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
@@ -60,14 +62,38 @@ SUBROUTINE LAIDEPH( &
 !          PVCUICOH- Contains denominators of the weights of cubic
 !                    vertical interpolations.
 !          PVRLEVX - REAL(KRLEVX).
-
-!        INPUT AND OUTPUT:
+!          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
+!          PDSTRET - 2*c (where c is the stretching factor).
+!          PC2M1   - c*c-1.
+!          PC2P1   - c*c+1.
+!          P4JP    - Approximative inverse of the differences of latitudes.
+!          PI      - number PI
+!          PDEPI   - 2 * PI
+!          PIS2    - PI / 2
+!          PLOCEN  - geographical longitude of the stretching pole.
+!          PMUCEN  - sine of the geographical latitude of the stretching pole.
+!          PLSDEPI - (Number of points by latitude) / (2 * PI) .
+!          PLATI   - latitude on the computational sphere.
+!          PIPI0   - coefficients for the bicubic interpolations.
+!          PIPI1   -      "
+!          PIPI2   -      "
+!          PCOLON  - cosine of the grid-point longitude on the
+!                    computational sphere.
+!          PSILON  - sine of the grid-point longitude on the
+!                    computational sphere.
+!          PGEMU   - sine of the grid-point geographical latitude.
+!          PGSQM2  - cosine of the grid-point geographical latitude.
+!          PGECLO  - cosine of the grid-point geographical longitude.
+!          PGESLO  - sine of the grid-point geographical longitude.
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
 !          PSINCO  - sin(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
+!          PSINLA  - sine of the interpolation point geographical latitude.
+!          PCOPHI  - cosine of the geographical angle between the
+!                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
 
 !        OUTPUT:
@@ -113,6 +139,9 @@ SUBROUTINE LAIDEPH( &
 !        Modifications:
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F. Vana  2004-Nov : New argument PVINTDSH
+!        K. Yessad and J. Vivoda (Mar 2005): move calculation of
+!         ZSINCOH, ZCOSCOH, ZLEVH in LARCINHA, and adapt the code
+!         for spherical geometry also.
 !     ------------------------------------------------------------------
 #endif
 
@@ -146,8 +175,31 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAH(0:KFLEV)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUTH(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICOH(4,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTTYP
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2P1
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PI
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDEPI
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI0(KGLN:KGLX)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI1(KGLN:KGLX)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI2(KGLN:KGLX)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV(KPROMA,KFLEV) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0H(KPROMA,0:KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLOH(KPROMA,0:KFLEV,0:3) 
@@ -160,13 +212,8 @@ CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IROT, ITIP, JLEV, JROF
+INTEGER(KIND=JPIM) :: IROT, ITIP
 
-REAL(KIND=JPRB) :: ZVETAON, ZVETAOX
-
-REAL(KIND=JPRB) :: ZSINCOH(KPROMA,0:KFLEV)
-REAL(KIND=JPRB) :: ZCOSCOH(KPROMA,0:KFLEV)
-REAL(KIND=JPRB) :: ZLEVH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -186,67 +233,6 @@ IF(CDLOCK /= 'LAIDEPH') CALL ABOR1('LAIDEPH: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
-!*       1.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
-!              ------------------------------------------------
-
-ZVETAON=PVETAH(0)
-ZVETAOX=PVETAH(KFLEV)
-
-! Obtain the departure points for half-level grid-points from the coordinates
-! of full-level departure points.
-! Notes:
-! a) On the upper and lower boundaries there is no vertical displacement:
-!    that is, a particle initially on the upper or lower boundary remains
-!    within that boundary for all time.
-!    The horizontal displacement within these boundary surfaces is 
-!    obtained by vertical extrapolation of displacements at full-levels.
-!    The safest extrapolation is used: constant extrapolation.
-
-! b) For interior half-levels, the departure point coordinates are
-!    obtained by averaging of the departure point coordinates on the
-!    two neighbouring full-levels. This averaging could be done using
-!    linear interpolation in eta or any other valid vertical coordinate.
-!    Logarithmic pressure thickness may offer desirable conservation
-!    properties if used for this purpose.
-
-IF(LDPLANE) THEN
-
-  DO JROF=KSTART,KPROF
-    ! Horizontal coordinates of departure points for grid-points on upper
-    ! and lower boundaries.
-    ZSINCOH(JROF,0) = PSINCO(JROF,1)
-    ZCOSCOH(JROF,0) = PCOSCO(JROF,1)
-    ZSINCOH(JROF,KFLEV) = PSINCO(JROF,KFLEV)
-    ZCOSCOH(JROF,KFLEV) = PCOSCO(JROF,KFLEV)
-    ! Vertical coordinates reflecting zero normal displacement at boundaries
-    ZLEVH(JROF,0) = 0.0_JPRB
-    ZLEVH(JROF,KFLEV) = 1.0_JPRB
-  ENDDO
-
-  DO JLEV=1,KFLEV-1
-    DO JROF=KSTART,KPROF
-
-      ! * computations on horizontal plans.
-      ZSINCOH(JROF,JLEV) = 0.5_JPRB * ( PSINCO(JROF,JLEV) +    &
-       & PSINCO(JROF,JLEV+1) )  
-      ZCOSCOH(JROF,JLEV) = 0.5_JPRB * ( PCOSCO(JROF,JLEV) +    &
-       & PCOSCO(JROF,JLEV+1) )  
-
-      ! * computations on a vertical.
-      ZLEVH(JROF,JLEV) = 0.5_JPRB * ( PLEV(JROF,JLEV) + PLEV(JROF,JLEV+1) )
-      ZLEVH(JROF,JLEV)=MAX(ZVETAON,MIN(ZVETAOX,ZLEVH(JROF,JLEV)))
-
-    ENDDO
-  ENDDO
-
-ELSE
- 
-  CALL ABOR1('LAIDEPH: only plane geometry coded.')
-
-ENDIF
-
-!     ------------------------------------------------------------------
-
 !*       2.    CALL OF LARCINA TO COMPUTE INTERPOLATION GRID AND WEIGHTS.
 !              ----------------------------------------------------------
 
@@ -261,7 +247,10 @@ CALL LARCINHA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,&
  & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
  & KHVI,KSTABUF,&
  & ITIP,IROT,LDPLANE,&
- & ZCOSCOH,ZSINCOH,ZLEVH,&
+ & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
+ & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
+ & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
+ & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
  & PVETAF,PVETAH,KRLEVX,KVAUTH,PVCUICOH,PVRLEVX,&
  & KL0H,PDLOH,&
  & PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&

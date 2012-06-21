@@ -54,8 +54,8 @@
       INUMAX  = 0
       IDECMIN = -15
       IDECMAX =   5
-      XTINYR4 = 1.17E-38
-      XHUGER4 = 3.41E+38
+      XTINYR4 = TINY(1._4)
+      XHUGER4 = HUGE(1._4)
       INBINT  = 2**KNBIT -1
       XNBINT  = FLOAT(INBINT)
 ! Cas du facteur decimal nul (reference a calculer dans tous les cas)

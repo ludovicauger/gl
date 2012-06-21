@@ -48,7 +48,7 @@ USE YOMCT0   , ONLY : LRUBC    ,LNHDYN   ,LTWOTL   ,LSPRT    ,LPC_OLD  ,&
 USE YOMIOPNH , ONLY : NG3NH95  ,LTRAJNH
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RD       ,RV
-USE YOMDYN   , ONLY : SITLAF   ,SITLAH   ,SIDPHI   ,NCURRENT_ITER  
+USE YOMDYN   , ONLY : SITLAF   ,NCURRENT_ITER  
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,RSTRET  
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
@@ -223,6 +223,7 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5, NTRAJ_CST
 ! -------------
 !   Original : 08 Jul 2004
 !   06-Jan-2005 K. Yessad: old GPGRP renamed into GPGRP_OLD.
+!   31-Mar-2005 K. Yessad: new GPGRP.
 !------------------------------------------------------------------
 #endif
 
@@ -286,8 +287,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVVEL5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDVBC5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRT5L(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRT5M(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHL5(NPROMNH,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHM5(NPROMNH,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHL5(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHM5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGRAWL5(NPROMNH,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGRAWM5(NPROMNH,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV5(NPROMA,0:NFLEVG) 
@@ -325,7 +326,7 @@ INTEGER(KIND=JPIM) :: IFLAG, IITFIELDS, INHFIELDS, IPROMVC
 INTEGER(KIND=JPIM) :: IFIELDS, I_KSTEP, IBLK
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
-LOGICAL :: LLNEWGRP,LLVERCOR
+LOGICAL :: LLVERCOR
 LOGICAL :: LLSTR
 
 REAL(KIND=JPRB) :: ZKAP95(NPROMA,NFLEVG)      ! "R/cp" (time t-dt).
@@ -338,6 +339,23 @@ REAL(KIND=JPRB) :: ZPSPT95(NPROMT)
 REAL(KIND=JPRB) :: ZQIT95(NPROMM,NFLEVG)
 REAL(KIND=JPRB) :: ZQLT95(NPROMM,NFLEVG)
 
+REAL(KIND=JPRB) :: ZALPH5L(NPROMA,NFLEVG)    ! cf. PALPHL in GPGRXYB (time t).
+REAL(KIND=JPRB) :: ZALPH5M(NPROMA,NFLEVG)    ! cf. PALPHM in GPGRXYB (time t).
+REAL(KIND=JPRB) :: ZALPHPL5L(NPROMA,NFLEVG)  ! cf. PALPHPLL in GPGRXYB (time t)
+REAL(KIND=JPRB) :: ZALPHPL5M(NPROMA,NFLEVG)  ! cf. PALPHPLM in GPGRXYB (time t)
+REAL(KIND=JPRB) :: ZLNPR5L(NPROMA,NFLEVG)    ! cf. PLNPRL in GPGRXYB (time t).
+REAL(KIND=JPRB) :: ZLNPR5M(NPROMA,NFLEVG)    ! cf. PLNPRM in GPGRXYB (time t).
+REAL(KIND=JPRB) :: ZRNHPPI5(NPROMA,NFLEVG)   ! "prehyd/pre" on layers (time t).
+REAL(KIND=JPRB) :: ZQCHA5L(NPROMNH,NFLEVG)   ! zonal comp grad(log(pre/prehyd))
+REAL(KIND=JPRB) :: ZQCHA5M(NPROMNH,NFLEVG)   ! merid comp grad(log(pre/prehyd))
+REAL(KIND=JPRB) :: ZPHI5FL(NPROMA,NFLEVG)    ! zonal comp grad(gz) on layers
+REAL(KIND=JPRB) :: ZPHI5FM(NPROMA,NFLEVG)    ! merid comp grad(gz) on layers
+REAL(KIND=JPRB) :: ZDELNHPRE5(NPROMNH,NFLEVG)! "Delta pre" on layers (time t).
+REAL(KIND=JPRB) :: ZLNNHPREF5L(NPROMNH,NFLEVG)! zon cmp grad(PNHPRE5F)/PNHPRE5F
+REAL(KIND=JPRB) :: ZLNNHPREF5M(NPROMNH,NFLEVG)! mer cmp grad(PNHPRE5F)/PNHPRE5F
+REAL(KIND=JPRB) :: ZSGRTS5L(NPROMNH)         ! cf. PSGRT5L but at the surface
+REAL(KIND=JPRB) :: ZSGRTS5M(NPROMNH)         ! cf. PSGRT5M but at the surface
+
 REAL(KIND=JPRB) :: ZDUM(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZDUMSPT(NPROMA)
 REAL(KIND=JPRB) :: ZDUM_LLVERCOR(1,1)
@@ -347,10 +365,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "gnhgrp.intfb.h"
 #include "gpcty.intfb.h"
 #include "gpgeo.intfb.h"
-#include "gpgrp_old.intfb.h"
+#include "gpgrgeo.intfb.h"
+#include "gpgrp.intfb.h"
+#include "gpgrxyb.intfb.h"
 #include "gphluv.intfb.h"
 #include "gphlwi.intfb.h"
 #include "gpmpfc.intfb.h"
@@ -526,17 +545,20 @@ CALL GPXYB(NPROMA,KST,KEND,NFLEVG,VDELB,VC,&
 
 CALL GPPREF(NPROMA,KST,KEND,NFLEVG,VAH,VBH,PALPH5,PRE5,PRE5F)
 
-!*       3.1.2b Case of finite elements
-
-IF(LVERTFE) THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=KST,KEND
-      PRPREF5(JROF,JLEV)=1.0_JPRB/PRE5F(JROF,JLEV)
-    ENDDO
-  ENDDO
-ENDIF
-
 IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
+
+  IF(LVERTFE) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KEND
+        PRPREF5(JROF,JLEV)=1.0_JPRB/PRE5F(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+
+  CALL GPGRXYB(NPROMA,KST,KEND,NFLEVG,VC,VBH,&
+   & PRE5L,PRE5M,PRDELP5,PRPRE5,PRPP5,PLNPR5,PALPH5,PRTGR5,&
+   & ZLNPR5L,ZLNPR5M,ZALPH5L,ZALPH5M,ZALPHPL5L,ZALPHPL5M,&
+   & 'GPGRXYB')
 
 !*       3.1.3  Compute R, Cp and Kappa
 
@@ -545,14 +567,15 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
 !*       3.1.4  Compute quantities for NH model.
 
-  IF(LNHDYN) THEN
-    DO JLEV=1,NFLEVG
-      DO JROF=KST,KEND
-        PRRED5(JROF,JLEV)=PR5(JROF,JLEV)/(1.0_JPRB+PGMV5(JROF,JLEV,YT5%MSPD)*&
-         & SITLAF(JLEV)/PRE5F(JROF,JLEV))
-        PRTR5(JROF,JLEV)=PRRED5(JROF,JLEV)*PGMV5(JROF,JLEV,YT5%MT)
-      ENDDO
-    ENDDO
+  IF (LNHDYN) THEN
+    CALL ABOR1(' CPG5_GP: NH model not yet coded for AD and TL ')
+    ! not yet coded (see CPG_GP)
+    ! call GNHPRE
+    ! calculation of PRRED5,PRTR5
+    ! call GNHPREH
+    ! call GNHGRPRE
+  ELSE
+    ZRNHPPI5(1:NPROMA,1:NFLEVG)=1.0_JPRB
   ENDIF
 
 !*       3.1.5  Solve continuity equation
@@ -577,6 +600,8 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 !*       3.1.7  Integrate Hydrostatics
 !               Computes the geopotential height "gz" and its gradient.
 
+  ! * "gz" on layers and interlayers.
+
   DO JROF=KST,KEND
     PHI5(JROF,NFLEVG)=POROG(JROF)
   ENDDO
@@ -589,6 +614,17 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
      & PGMV5(1,1,YT5%MT),PR5,PLNPR5,PALPH5)
   ENDIF
 
+  ! * "rssavnabla gz" on layers and interlayers.
+                                                                                
+  CALL GPGRGEO(LNHDYN,&
+   & NPROMA,KST,KEND,NFLEVG,&
+   & ZRNHPPI5,PGMV5(1,1,YT5%MT),PR5,PRT5L,PRT5M,&
+   & PLNPR5,ZLNPR5L,ZLNPR5M,PALPH5,ZALPH5L,ZALPH5M,&
+   & ZQCHA5L,ZQCHA5M,&
+   & POROGL,POROGM,&
+   & ZPHI5FL,ZPHI5FM,PGPHL5,PGPHM5,&
+   & 'GPGRGEO')
+
 !*       3.1.8  Compute half-level winds for non-hydrostatic.
 
   IF(LNHDYN) THEN
@@ -600,38 +636,21 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
 !*       3.1.9  Computation of the pressure force for the momentum eqn RHS.
 
-  ! For the time being the new version of GPGRP (implemented in the direct
-  ! code) is not yet used here. 
-
-  IF(LNHDYN) THEN
-
-    CALL GNHGRP(NPROMA,KST,KEND,NFLEVG,VC,VBH,&
-     & PRTR5,PRT5L,PRT5M,PRE5L,PRE5M,&
-     & PRPP5,PLNPR5,PALPH5,PRE5,POROGL,POROGM,&
-     & PRE5F,POROGLL,POROGMM,POROGLM,&
-     & PGMV5(1,1,YT5%MSPDL),PGMV5(1,1,YT5%MSPDM),&
-     & PGMV5(1,1,YT5%MVOR),PGMV5(1,1,YT5%MDIV),&
-     & PGMV5(1,1,YT5%MSVD),PGMV5(1,1,YT5%MSVDL),PGMV5(1,1,YT5%MSVDM),&
-     & ZDUM,ZDUM,ZDUM,&
-     & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MUL),&
-     & PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MVL),PGMV5(1,1,YT5%MSPD),&
-     & PRDELP5,PGMV5(1,1,YT5%MT),PGMV5(1,1,YT5%MTL),PGMV5(1,1,YT5%MTM),PRTGR5,&
-     & SITLAF,SIDPHI,SITLAH,&
-     & ZDUM,ZDUM,PGPHL5,PGPHM5,PGRAWL5,PGRAWM5,&
-     & 'GNHGRP')
-
-  ELSE
-
-    LLNEWGRP=LLVERCOR
-    CALL GPGRP_OLD(LLNEWGRP,LLVERCOR,&
-     & NPROMA,IPROMVC,KST,KEND,NFLEVG,VC,VBH,&
-     & PRT5,PRT5L,PRT5M,PRE5L,PRE5M,&
-     & PRPRE5,PRPP5,PLNPR5,ZDUM,ZDUM,PALPH5,ZDUM,ZDUM,&
-     & POROGL,POROGM,&
-     & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
-     & PSGRT5L,PSGRT5M,PRPREF5,&
-     & 'GPGRP_OLD')
-  ENDIF
+  CALL GPGRP( &
+   ! --- INPUT ----------------------------------------------------------------
+   & LLVERCOR, &
+   & NPROMA,IPROMVC,NPROMNH,KST,KEND,NFLEVG, &
+   & PRT5,PRT5L,PRT5M,PRDELP5,PRE5L,PRE5M,PRTGR5, &
+   & PLNPR5,ZLNPR5L,ZLNPR5M,PALPH5,ZALPHPL5L,ZALPHPL5M, &
+   & ZDELNHPRE5,ZLNNHPREF5L,ZLNNHPREF5M, &
+   & ZRNHPPI5,ZQCHA5L,ZQCHA5M, &
+   & PGPHL5,PGPHM5,ZPHI5FL,ZPHI5FM, &
+   & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM, &
+   ! --- OUTPUT ---------------------------------------------------------------
+   & PSGRT5L,PSGRT5M,ZSGRTS5L,ZSGRTS5M, &
+   ! --- INPUT-TEST -----------------------------------------------------------
+   & 'GPGRP' &
+   & )
 
 ENDIF
 

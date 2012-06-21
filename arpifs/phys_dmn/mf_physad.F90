@@ -53,6 +53,7 @@ USE YOMFOUTC , ONLY : RFORAB3C ,RFORAB4C ,RFORAB6C ,RFORAB3N ,&
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9
 USE YOMGMV   , ONLY : YT1
 USE YOM_YGFL , ONLY : YGFLC, YGFL, YQ
+USE YOMDYN   , ONLY : LSL_UNLPHY_F
 
 #ifdef DOC
 !**** *MF_PHYSAD* - METEO-FRANCE physics: adjoint grid point calculations.
@@ -352,7 +353,6 @@ REAL(KIND=JPRB) :: ZAC_HC(NFLEVG+1,NFLEVG+1)   ! horizontally-constant field for
 
 INTEGER(KIND=JPIM) :: IFIELDSS, IFIELDST, IJL, IPQ, JL1, JL2, JLEV, JROF, JSG
 
-LOGICAL :: LLSL_UNLPHY_F
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -574,20 +574,18 @@ ENDIF
 
 IPQ=(YQ%MP_SL1-1)*(NFLEVG+2*NFLSUL)
 
-! Remark: when LLSL_UNLPHY_F=.TRUE.,
+! Remark: when LSL_UNLPHY_F=.TRUE.,
 ! the approximation currently (and provisionally) made is that the
 ! non-lagged physics is evaluated at the final point of the SL-trajectory in
 ! the semi-Lagrangian scheme, for the AD of the simplified physics.
 ! So tendencies are put in PB2 in all cases (and not PB1 for the
 ! SL scheme as it is done in the direct code).
 
-LLSL_UNLPHY_F=.TRUE.
-
 IF (LSLAG.AND.LTWOTL) THEN
 
  ! * SL2TL
 
- IF (LLSL_UNLPHY_F) THEN
+ IF (LSL_UNLPHY_F) THEN
 
   CALL CPUTQYSAD (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
    & ZTENDH5,ZTENDQ5,ZTENDU5,ZTENDV5,&
@@ -613,7 +611,7 @@ ELSEIF (LSLAG.AND.(.NOT.LTWOTL)) THEN
 
  ! * SL3TL
 
- IF (LLSL_UNLPHY_F) THEN
+ IF (LSL_UNLPHY_F) THEN
 
   CALL CPUTQYSAD (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
    & ZTENDH5,ZTENDQ5,ZTENDU5,ZTENDV5,&

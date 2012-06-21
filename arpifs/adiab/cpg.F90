@@ -962,7 +962,7 @@ DO JSPLIT=1,ILP
          & ZPHI0(1,0,ILL),ZPHIF0(1,1,ILL), &
          & ZPRE0(1,0,ILL),ZPRE0F(1,1,ILL),ZPRE0PHY(1,0),ZPRE0FPHY(1,1), &
          & ZALPH0(1,1,ILL),ZLNPR0(1,1,ILL), &
-         & ZVCASRS0F(1,1,ILL),ZVCASRS0H(1,0,ILL),ZVCTS0F(1,1,ILL), &
+         & ZVCASRS0H(1,0,ILL), &
          & PGMV(1,1,YT9%MU,IBL),PGMV(1,1,YT9%MV,IBL),ZW9(1,1),&
          & PGMV(1,1,YT9%MT,IBL),GFL(1,1,YQ%MP9,IBL),GFL(1,1,YL%MP9,IBL), &
          & GFL(1,1,YI%MP9,IBL),GFL(1,1,YS%MP,IBL),GFL(1,1,YR%MP,IBL), &
@@ -981,7 +981,7 @@ DO JSPLIT=1,ILP
          & PGMV(1,1,YT9%MVL,IBL),PGMV(1,1,YT9%MVOR,IBL),PGMV(1,1,YT9%MUL,IBL),&
          ! --------------------------------------------------------------------
          & ZEVEL0(1,0,ILL),ZVVEL0(1,1,ILL), &
-         & ZSDFI0(1,0,ILL),ZSDVBC0(1,0,ILL),ZVCW0F(1,1,ILL), &
+         & ZSDFI0(1,0,ILL),ZSDVBC0(1,0,ILL), &
          & ZSLBUF1AU(1,1,ILL),PB2(1,1,IBL),&
          & PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL), &
          & ZGP(1,1,ILL),ZGPAR(1,1,ILL) ,ZGP1(1,1,ILL), &

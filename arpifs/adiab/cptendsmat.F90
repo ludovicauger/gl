@@ -188,6 +188,9 @@ INTEGER(KIND=JPIM) :: JLEV, JLON, JROF
 REAL(KIND=JPRB) :: ZCPI5, ZCVMCD, ZCVMCS, ZCVMCW, ZDPSFI, ZFPDP5, ZTI5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ---------------------------------------------------
+#include "abor1.intfb.h"
+
 !*
 !     ---------------------------------------------------
 !     I - AUXILIARY CONSTANTS
@@ -197,6 +200,13 @@ ZDPSFI = REAL( NDPSFI ,JPRB)
 ZCVMCD = RCPV - RCPD
 ZCVMCW = RCPV - RCW
 ZCVMCS = RCPV - RCS
+
+!     -----------------------------------------------------
+!     0. 1 - Test for deltam=1.
+!     -----------------------------------------------------
+IF (NDPSFI==1_JPIM) THEN
+  CALL ABOR1('deltam=1 not properly coded in cptendsmat')
+ ENDIF
 
 !*
 !     -----------------------------------------------------

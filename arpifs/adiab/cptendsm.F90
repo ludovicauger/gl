@@ -180,8 +180,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZFHSCL(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZFHSCN(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZFHSSL(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZFHSSN(KPROMA,0:KFLEV) 
-!     ZH : ENTHALPIE = CpT + Phi + Ec
-REAL(KIND=JPRB) :: ZH(KPROMA,KFLEV),ZGSDP(KPROMA,KFLEV),ZCP(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZGSDP(KPROMA,KFLEV),ZCP(KPROMA,KFLEV)
 !C
 REAL(KIND=JPRB) :: ZFHP  (KPROMA,0:KFLEV),ZFP   (KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZFEPFP(KPROMA,0:KFLEV)
@@ -190,7 +189,7 @@ REAL(KIND=JPRB) :: ZCPS (KPROMA)
 
 INTEGER(KIND=JPIM) :: JLEV, JLON, JROF
 
-REAL(KIND=JPRB) :: ZCPI, ZCVMCD, ZCVMCS, ZCVMCW, ZDPSFI, ZFPDP, ZTI
+REAL(KIND=JPRB) :: ZCPI, ZDPSFI, ZFPDP, ZTI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*
@@ -199,9 +198,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CPTENDSM',0,ZHOOK_HANDLE)
 ZDPSFI = REAL( NDPSFI ,JPRB)
-ZCVMCD = RCPV - RCPD
-ZCVMCW = RCPV - RCW
-ZCVMCS = RCPV - RCS
 
 !*
 !     -----------------------------------------------------
@@ -368,75 +364,46 @@ ENDDO
 
 !*
 !------------------------------------------------------------------------
-!     V - EVENTUAL TRANSPORT OF DRY STATIC ENERGY, THE QUANTITY OF
-!         MOVEMENT BY RAIN 
-
+!     V -  CAS "delta m=1"
+!     ------------------------------------------------------------------
 IF ( NDPSFI == 1 ) THEN
-
-! - CALCULATION OF THE ENTHALPY.
-!-------------------------------
-
+                                                                                
+  ! * Traitement de l'humidite specifique:
   DO JLEV = 1, KFLEV
     DO JROF = KSTART, KPROF
-      ZH(JROF,JLEV) = ZCP(JROF,JLEV) * PT(JROF,JLEV)&
-       & + PAPHIF(JROF,JLEV) + 0.5_JPRB * ( PU(JROF,JLEV)*PU(JROF,JLEV)&
-       & + PV(JROF,JLEV)*PV(JROF,JLEV) )  
-      PTENDQ(JROF,JLEV) = PTENDQ(JROF,JLEV)&
-       & - ZGSDP(JROF,JLEV) * PQ(JROF,JLEV) &
-       & * (ZFP (JROF,JLEV-1) - ZFP (JROF,JLEV))  
+      PTENDQ(JROF,JLEV) = PTENDQ(JROF,JLEV) -&
+       & ZGSDP(JROF,JLEV) * PQ(JROF,JLEV) *&
+       & (ZFP   (JROF,JLEV-1) - ZFP   (JROF,JLEV) )
       ZGSDP(JROF,JLEV)= - 0.5_JPRB * ZGSDP(JROF,JLEV)
     ENDDO
   ENDDO
-
-! - COMPUTATION AT THE TOP.
-!--------------------------
-
+                                                                                
+  ! * Terme supplementaire au sommet lie a "dq/d prehyd"
+  !   q_top est suppose etre egal a q(l=1)
   DO JROF = KSTART, KPROF
     ZFPDP = ZGSDP(JROF,1) * ZFP(JROF,1)
-    PTENDU(JROF,1)=PTENDU(JROF,1)+ZFPDP*(PU(JROF,2)-PU(JROF,1))
-    PTENDV(JROF,1)=PTENDV(JROF,1)+ZFPDP*(PV(JROF,2)-PV(JROF,1))
-    PTENDH(JROF,1)=PTENDH(JROF,1)+ZFPDP*(ZH(JROF,2)-ZH(JROF,1))
+    PTENDQ(JROF,1)=PTENDQ(JROF,1)-ZFPDP*(PQ(JROF,2)-PQ(JROF,1))
   ENDDO
-
-! - COMPUTATION IN THE MIDDLE.
-!------------------------------
-
+ 
+  ! * Terme supplementaire sur les couches 2 a kflev-1 lie a "dq/d prehyd"
   DO JLEV = 2, KFLEV-1
     DO JROF = KSTART, KPROF
-
-      PTENDU(JROF,JLEV) = PTENDU(JROF,JLEV) + ZGSDP(JROF,JLEV)&
-       & *( ZFP(JROF,JLEV-1) * (PU(JROF,JLEV)-PU(JROF,JLEV-1)) &
-       & +  ZFP(JROF,JLEV  ) * (PU(JROF,JLEV+1)-PU(JROF,JLEV)))  
-
-      PTENDV(JROF,JLEV) = PTENDV(JROF,JLEV) + ZGSDP(JROF,JLEV)&
-       & *( ZFP(JROF,JLEV-1) * (PV(JROF,JLEV)-PV(JROF,JLEV-1)) &
-       & +  ZFP(JROF,JLEV  ) * (PV(JROF,JLEV+1)-PV(JROF,JLEV)))  
-
-      PTENDH(JROF,JLEV) = PTENDH(JROF,JLEV) + ZGSDP(JROF,JLEV)&
-       & *( ZFP(JROF,JLEV-1) * (ZH(JROF,JLEV)-ZH(JROF,JLEV-1)) &
-       & +  ZFP(JROF,JLEV  ) * (ZH(JROF,JLEV+1)-ZH(JROF,JLEV)))  
-
+      PTENDQ(JROF,JLEV) = PTENDQ(JROF,JLEV) - ZGSDP(JROF,JLEV) * (&
+       & ZFP(JROF,JLEV-1) * (PQ(JROF,JLEV)-PQ(JROF,JLEV-1)) +&
+       & ZFP(JROF,JLEV)   * (PQ(JROF,JLEV+1)-PQ(JROF,JLEV)) )
     ENDDO
   ENDDO
-
-! - CONDITION AT THE BOTTOM: OROGRAPHY.
-!--------------------------------------
+ 
+  ! * Terme supplementaire a la surface lie a "dq/d prehyd"
   DO JROF = KSTART, KPROF
-
-    PTENDU(JROF,KFLEV) = PTENDU(JROF,KFLEV)+ZGSDP(JROF,KFLEV)&
-     & *(ZFP(JROF,KFLEV-1) * (PU(JROF,KFLEV)-PU(JROF,KFLEV-1))&
-     & - 2.0_JPRB * ZFP(JROF,KFLEV) * PU(JROF,KFLEV) )  
-    PTENDV(JROF,KFLEV) = PTENDV(JROF,KFLEV)+ZGSDP(JROF,KFLEV)&
-     & *(ZFP(JROF,KFLEV-1) * (PV(JROF,KFLEV)-PV(JROF,KFLEV-1))&
-     & - 2.0_JPRB * ZFP(JROF,KFLEV) * PV(JROF,KFLEV) )  
-
-    PTENDH(JROF,KFLEV) = PTENDH(JROF,KFLEV)+ZGSDP(JROF,KFLEV)&
-     & *(ZFP(JROF,KFLEV-1) * (ZH(JROF,KFLEV)-ZH(JROF,KFLEV-1)) &
-     & + 2.0_JPRB * ZFP(JROF,KFLEV) * ( (RCPD + ZCVMCD*PQS(JROF)) &
-     & * PTS(JROF) + POROG(JROF) - ZH(JROF,KFLEV) ) )  
+    PTENDQ(JROF,KFLEV) = PTENDQ(JROF,KFLEV) - ZGSDP(JROF,KFLEV) * (&
+     & ZFP(JROF,KFLEV-1) * (PQ(JROF,KFLEV)-PQ(JROF,KFLEV-1)) +&
+     & 2.0_JPRB * ZFP(JROF,KFLEV) * (PQS(JROF)-PQ(JROF,KFLEV)) )
   ENDDO
 
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPTENDSM',1,ZHOOK_HANDLE)
 END SUBROUTINE CPTENDSM

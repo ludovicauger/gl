@@ -35,6 +35,7 @@ USE YOMFPG   , ONLY : LFPOSHOR
 USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,SEMIN    ,SEMIX    ,SDEPN    ,&
  & SDEPX    ,SARGN    ,SARGX    ,SSABN    ,SSABX    ,&
  & SRSMN    ,SRSMX    ,SZZ0M    ,STHER  
+USE YOMARPHY , ONLY : LGROUND
 
 #ifdef DOC
 
@@ -821,7 +822,7 @@ DO JF=1,KFIELDS
 !     4.2 Surface water content
 
   ELSEIF (ICOD == GFP_SSW%ICOD) THEN
-    IF (LSOLV) THEN
+    IF (LSOLV.OR.LGROUND) THEN
 !     Wsmax can be computed by ACSOLW (ISBA scheme)
 !     even if climatology is not present (pre-interpolated fields)
       IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
@@ -875,7 +876,7 @@ DO JF=1,KFIELDS
       IF (IANO == 0) THEN
         ICOR=1
       ELSE
-        IF (LSOLV) THEN
+        IF (LSOLV.OR.LGROUND) THEN
 !         Wsmax can be computed by ACSOLW (ISBA scheme)
 !         even if climatology is not present (pre-interpolated fields)
           IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
@@ -901,7 +902,7 @@ DO JF=1,KFIELDS
 !     4.4 Deep soil water content
 
   ELSEIF (ICOD == GFP_DSW%ICOD) THEN
-    IF (LSOLV) THEN
+    IF (LSOLV.OR.LGROUND) THEN
 !     Wsmax can be computed by ACSOLW (ISBA scheme)
 !     even if climatology is not present (pre-interpolated fields)
       IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
@@ -957,7 +958,7 @@ DO JF=1,KFIELDS
         ZSCAL(KST:KEND)=1.0_JPRB
         ZMAX(KST:KEND)=GWPIMX
       ELSE
-        IF (LSOLV) THEN
+        IF (LSOLV.OR.LGROUND) THEN
 !         Wsmax can be computed by ACSOLW (ISBA scheme)
 !         even if climatology is not present (pre-interpolated fields)
           IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN

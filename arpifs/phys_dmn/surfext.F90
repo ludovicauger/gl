@@ -33,11 +33,11 @@ SUBROUTINE SURFEXT
 !-------------------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-!*       0.     DECLARATIONS
-!               ------------
-
-USE YOMMNH
+USE YOMMNH    ,ONLY : NGPAR, MSWDIR, MSWDIF, MFRTHDS, MINPRR, MINPRS, MINPRG, &
+     &MACPRR,MACPRS, MACPRG, MUM    ,MVM    , MTM   , MQVM  , &
+     &MPABSM,MPSURF, MZZ   ,MRHODREF,NRR    , XSW_BANDS     , &
+     &MALBDIR,MALBSCA,MSFTH,MSFU    ,MSFV   ,MSFRV  ,MVEMIS , &
+     &MVTS   ,NDIAGFR 
 USE YOMGPPB, ONLY : GPARBUF
 USE YOMRIP   , ONLY : NINDAT, NSSSSS, RSOVR, RCODEC, RSIDEC,RCOVSR   ,RSIVSR
 USE YOMGC, ONLY : GELAM, GEMU,OROG
@@ -51,6 +51,10 @@ USE YOMCST   , ONLY : RG
 USE YOMMP    , ONLY : MYPROC
 
 IMPLICIT NONE
+
+!*       0.     DECLARATIONS
+!               ------------
+
 
 !*      0.1    declarations of arguments
 

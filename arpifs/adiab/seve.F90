@@ -7,6 +7,21 @@ SUBROUTINE SEVE(KLEV,KLON,PV1,PV2,KNLON)
 !           Operator L to compute vertical Laplacian in non-hydrostatic
 !           dynamics: formulation for semi - implicit
 
+!           Remark: this routine is currently not yet coded for the vertical
+!           finite element discretisation.
+
+!           The discretisation of the vertical Laplacian must remain
+!           consistent with the discretisation of the equivalent quantity
+!           in the non linear part (pieces of codes spread in GNHPREH,
+!           GNH_TNDLAGADIAB_GW and GNH_TNDLAGADIAB_SVD).
+
+!           This vertical Laplacian is applied to a quantity "X" (in PV1)
+!           which matches the following conditions:
+!           X_top = 0
+!           X_surf = X(l=nflevg)
+!           (see for example the calculation of the top and bottom
+!           pressure departure variable in GNHPREH).
+
 !**   Interface.
 !     ----------
 !        *CALL* *SEVE(KLEV,KLON,PV1,PV2,KNLON)
@@ -47,14 +62,18 @@ SUBROUTINE SEVE(KLEV,KLON,PV1,PV2,KNLON)
 !     --------------
 !        Original : 93-03-21
 !        L. Isaksen 96-05-05  Adapted for Message Passing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud   01-Oct-2003 CY28 Cleaning
+!        K.Yessad   16-Mar-2005 Cleaning 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMDYN   , ONLY : SILNPR   ,SIDELP
+USE YOMDYN   , ONLY : SILNPR   ,SITLAF   ,SIPR
+USE YOMGEM   , ONLY : VBH      ,VAH
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -63,48 +82,69 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNLON 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV1(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV2(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
-REAL(KIND=JPRB) :: ZA (NFLEVG), ZC(NFLEVG)
-REAL(KIND=JPRB) :: ZPRF(NFLEVG)
 
-INTEGER(KIND=JPIM) :: IBOT1, IBOT2, ILEV1, ILEV2, ILEV3, ITOP1, ITOP2, JLEV, JLON
+!     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZB1, ZBN
+REAL(KIND=JPRB) :: ZA(NFLEVG), ZC(NFLEVG)
+REAL(KIND=JPRB) :: ZPRTOP
+
+INTEGER(KIND=JPIM) :: IBOT1, IBOT2, ILEV1, ILEV2, ILEV3, ITOP1, ITOP2
+INTEGER(KIND=JPIM) :: JLEV, JLON
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SEVE',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    INITIATE COEFFICIENTS OF OPERATOR L
 !              -----------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SEVE',0,ZHOOK_HANDLE)
-DO JLEV = 1, NFLEVG
-  ZPRF(JLEV) = SIDELP(JLEV)/SILNPR(JLEV)
-ENDDO
-
-ZB1 = -ZPRF(2)/(SILNPR(1)*(ZPRF(2)-ZPRF(1)))
-
-ZBN = -ZPRF(NFLEVG)/(SILNPR(NFLEVG)*(ZPRF(NFLEVG) -ZPRF(NFLEVG-1)))
-
+! * Compute the coefficients A and C at full levels 2 to nflevg-1:
 DO JLEV = 2, NFLEVG-1
-  ZA(JLEV) = ZPRF(JLEV-1)/(SILNPR(JLEV)*(ZPRF(JLEV)-ZPRF(JLEV-1)))
-  ZC(JLEV) = ZPRF(JLEV+1)/(SILNPR(JLEV)*(ZPRF(JLEV+1)-ZPRF(JLEV)))
+  ZA(JLEV) = SITLAF(JLEV-1)/(SILNPR(JLEV)*(SITLAF(JLEV)-SITLAF(JLEV-1)))
+  ZC(JLEV) = SITLAF(JLEV+1)/(SILNPR(JLEV)*(SITLAF(JLEV+1)-SITLAF(JLEV)))
 ENDDO
+
+! * Compute the coefficients "A" and "C" at full level 1:
+!   "A" must be zero if the top pressure of the model is zero.
+ZPRTOP=VAH(0)+VBH(0)*SIPR
+ZA(1)=ZPRTOP/(SILNPR(1)*(SITLAF(1)-ZPRTOP))
+ZC(1)=SITLAF(2)/(SILNPR(1)*(SITLAF(2)-SITLAF(1)))
+
+! * Compute the coefficients "A" and "C" at full level nflevg:
+!   "C" must be zero.
+ZA(NFLEVG)=SITLAF(NFLEVG-1)/(SILNPR(NFLEVG)*(SITLAF(NFLEVG)-SITLAF(NFLEVG-1)))
+ZC(NFLEVG)=0
 
 !     ------------------------------------------------------------------
 
 !*       2.    DERIVATE PV1 AND PUT IT IN PV2
 !              ------------------------------
 
-!*                    Top and Bottom
+!*                    Top
 
 DO JLON = 1, KNLON
   ITOP1 = 1 + (JLON-1)*KLON
   ITOP2 = ITOP1 + KLEV
+  PV2(ITOP1) = -ZA(1)*PV1(ITOP1)+ZC(1)*(PV1(ITOP2)-PV1(ITOP1))
+ENDDO
+
+!*                    Bottom
+
+DO JLON = 1, KNLON
   IBOT1 = 1 + (NFLEVG-2)*KLEV + (JLON-1)*KLON
   IBOT2 = IBOT1 + KLEV
-
-  PV2(ITOP1) =  ZB1*(PV1(ITOP1)-PV1(ITOP2))
-  PV2(IBOT2) = -ZBN*ZPRF(NFLEVG-1)*PV1(IBOT1)/ZPRF(NFLEVG) +ZBN*PV1(IBOT2)
+  PV2(IBOT2) = ZA(NFLEVG)*(PV1(IBOT1)-PV1(IBOT2)) &
+   & - ZA(NFLEVG)*(SITLAF(NFLEVG)/SITLAF(NFLEVG-1) - 1.0_JPRB)*PV1(IBOT2)
+  ! KY: This above bottom boundary condition reproduces what were coded
+  !     in the CY29T1 version of seve.F90, but it seems that it does not
+  !     completely match the documentation about NH model and also the
+  !     non linear model. An alternative bottom boundary condition would be
+  !     to take the general formula and to replace ZC by zero:
+  !     PV2(IBOT2) = ZA(NFLEVG)*(PV1(IBOT1)-PV1(IBOT2))
 ENDDO
 
 !*                    Other Levels
@@ -114,11 +154,12 @@ DO JLEV = 2, NFLEVG-1
     ILEV1 = 1 + (JLEV-2)*KLEV + (JLON-1)*KLON
     ILEV2 = ILEV1 + KLEV
     ILEV3 = ILEV2 + KLEV
-
     PV2(ILEV2) = ZA(JLEV)*(PV1(ILEV1)-PV1(ILEV2))&
      & + ZC(JLEV)*(PV1(ILEV3)-PV1(ILEV2))  
   ENDDO
 ENDDO
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SEVE',1,ZHOOK_HANDLE)
 END SUBROUTINE SEVE

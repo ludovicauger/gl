@@ -55,7 +55,7 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,&
  & ALPHINT  ,GAMMAX0  ,GAMMAX   ,SLHDKMAX ,LSTRHD   ,LSIDG    ,&
  & RDAMPHDS ,SDRED    ,&
  & REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,RDAMPDIVS,RDAMPVORS,RDAMPVDS ,&
- & LPC_XIDT 
+ & LPC_XIDT ,LSL_UNLPHY_F
 USE YOMCST   , ONLY : RD       
 USE YOMJG    , ONLY : LJBENER  ,SIBI
 USE YOMPPC   , ONLY : LMOVPH
@@ -803,6 +803,8 @@ ELSE
   VCTR=0._JPRB
   LADVFW=.FALSE.
 ENDIF
+
+LSL_UNLPHY_F=.TRUE.
 
 !*       1.7 Physical fields for animation.
 
@@ -1579,6 +1581,7 @@ IF (LSLHD) THEN
   WRITE(UNIT=KULOUT,FMT='('' RDAMPVDS= '',E14.8)') RDAMPVDS
   WRITE(UNIT=KULOUT,FMT='('' RDAMPHDS = '',E14.8)') RDAMPHDS
 ENDIF
+WRITE(UNIT=KULOUT,FMT='('' LSL_UNLPHY_F = '',L2)') LSL_UNLPHY_F
 
 !     ------------------------------------------------------------------
 

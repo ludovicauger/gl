@@ -158,11 +158,18 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 ! AROME SPECIFIC
-USE YOMMNH 
+USE YOMMNH   , ONLY : NGPAR , NRR  ,NSV    ,MINPRR ,MINPRS, MINPRG, MACPRR,&
+   & MACPRG ,MACPRS,MSFTH  ,MSFU   ,MSFV  , MSFRV , LDIAGWMAX,&
+   & NDIAGWMAX,LOSUBG_AUCV,LOSIGMAS,LOSUBG_COND,NSWB_MNH,&
+   & MALBDIR  ,MALBSCA ,MVEMIS, MVTS,MSWDIR,MSWDIF,MFRTHDS,&
+   & NPRINTFR,NPTP,LSQUALL,NRRI,NRRL,LOWARM,NSPLITR,MUM,MVM,&
+   & MTM, MQVM, MPABSM,MPSURF,MZZ,MRHODREF,NREFROI2,NREFROI1
 USE YOMARPHY , ONLY : LMICRO, LTURB, LGROUND, LKFBCONV
 
 ! OTHERS
-USE YOMCST 
+USE YOMCST   , ONLY : RG       ,RCPD     ,RD       ,RATM, RTT, RCW, RCPV,RLVTT,&
+   &RCS,RLSTT,RGAMW,RBETW,RALPW,RGAMS,RBETS,RALPS, RGAMD,RBETD,&
+   &RALPD,RETV,RV
 USE YOERAD   , ONLY : NAER     ,NMODE    ,NRADFR   ,NRPROMA, NSW, NOZOCL
 USE YOERDI   , ONLY : RCARDI
 USE YOMPHY   , ONLY : LRAYFM,LO3ABC 
@@ -245,7 +252,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KLON)
 REAL(KIND=JPRB), DIMENSION (KFDIA-KIDIA+1,1,KLEV+2,NRR) :: ZRM,ZRS, ZRSAVE
 !    3D arrays
 REAL(KIND=JPRB), DIMENSION (KFDIA-KIDIA+1,1,KLEV+2) :: ZZZ,ZZZF,ZPABSM,&
- & ZTHM,ZTHS,ZCIT,ZZERO3,ZEXNREFM,ZSIGM,ZSIGS,ZTHSAVE,ZNEBMNH  
+ & ZTHM,ZTHS,ZCIT,ZMFM,ZEXNREFM,ZSIGM,ZSIGS,ZTHSAVE,ZNEBMNH  
 REAL(KIND=JPRB), DIMENSION (KLON,KLEV) ::  ZQDM, ZQV,ZGEOSLC
 
 !    2D arrays
@@ -301,7 +308,8 @@ REAL(KIND=JPRB), DIMENSION (KFDIA-KIDIA+1,1,KLEV+2) :: ZUM,ZVM,ZWM,ZUS,ZVS,ZWS&
 
 REAL(KIND=JPRB), DIMENSION (KFDIA-KIDIA+1,1,KLEV+2) :: ZTKEM,ZTKES,ZTKESAVE
 REAL(KIND=JPRB), DIMENSION (KFDIA-KIDIA+1,1,KLEV+2) :: ZSRCS 
-REAL(KIND=JPRB), DIMENSION (KFDIA-KIDIA+1,KLEV+2) :: ZCVTENDT, ZCVTENDRV, ZCVTENDRC, ZCVTENDRI
+REAL(KIND=JPRB), DIMENSION (KFDIA-KIDIA+1,KLEV+2) :: ZCVTENDT, ZCVTENDRV,&
+                                              & ZCVTENDRC, ZCVTENDRI,ZMFS
 
 REAL(KIND=JPRB), DIMENSION (KFDIA-KIDIA+1) :: ZCVTENDPR, ZCVTENDPRS
 
@@ -317,7 +325,7 @@ REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE     :: ZSFRV ! surface flux of vapo
 REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE   :: ZSFSV ! surface flux of scalars
 REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE   :: ZSFCO2 ! surface flux of CO2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-LOGICAL :: LOLDAER  ! F by default,T to activate old way aerosols initialisation
+LOGICAL :: LLOLDAER  ! F by default,T to activate old way aerosols initialisation
 
 #include "abor1.intfb.h"
 #include "acradin.intfb.h"
@@ -471,6 +479,10 @@ ZSFCO2=0.0_JPRB
 ZNEBMNH=0.0_JPRB
 ZSIGS=0.0_JPRB
 ZSRCS=0.0_JPRB
+ZMFM=0.0_JPRB
+ZMFS=0.0_JPRB
+ZSIGM=0.0_JPRB
+ZSIGS=0.0_JPRB
 
 DO JCHA = 1, 6
   DO JLEV = KTDIA, KLEV
@@ -481,7 +493,7 @@ DO JCHA = 1, 6
 ENDDO
 
 !Aerososls key
-LOLDAER=.FALSE.
+LLOLDAER=.FALSE.
 !    ------------------------------------------------------------------
 !     2 - CHANGEMENTS DE VARIABLES ET INVERSION DES NIVEAUX 
 !     --------------------------------------------------------------------
@@ -588,16 +600,32 @@ IF (LMICRO.OR.LTURB.OR.LGROUND.OR.LKFBCONV) THEN
     ZTKEM(JLON,1,1)= ZTKEM(JLON,1,2)
     ZTKEM(JLON,1,KLEV+2)= ZTKEM(JLON,1,KLEV+1)
   ENDDO
-
-  DO JLEV = 2 , KLEV+1
-    DO JLON = KIDIA,KFDIA
-      ZSIGM(JLON,1,JLEV)= PSIGM(JLON,KLEV+1+1-JLEV)
+  !initialise sigma for subgrid condensation comming
+  !from previous time step turbulence scheme
+  IF (LOSIGMAS) THEN
+    DO JLEV = 2 , KLEV+1
+      DO JLON = KIDIA,KFDIA
+        ZSIGM(JLON,1,JLEV)= PSIGM(JLON,KLEV+1+1-JLEV)
+      ENDDO
     ENDDO
-  ENDDO
-  DO JLON = KIDIA,KFDIA
-    ZSIGM(JLON,1,1)= ZSIGM(JLON,1,2)
-    ZSIGM(JLON,1,KLEV+2)= ZSIGM(JLON,1,KLEV+1)
-  ENDDO
+    DO JLON = KIDIA,KFDIA
+      ZSIGM(JLON,1,1)= ZSIGM(JLON,1,2)
+      ZSIGM(JLON,1,KLEV+2)= ZSIGM(JLON,1,KLEV+1)
+    ENDDO
+  ENDIF
+  !initialise convective mas flux for subgrid condensation comming 
+  !from previous time step convection scheme
+  IF ( LKFBCONV.AND.LOSUBG_COND.AND..NOT.LOSIGMAS) THEN
+    DO JLEV = 2 , KLEV+1
+      DO JLON = KIDIA,KFDIA
+        ZMFM(JLON,1,JLEV)=PSIGM(JLON,KLEV+1+1-JLEV) 
+      ENDDO
+    ENDDO
+    DO JLON = KIDIA,KFDIA
+      ZMFM(JLON,1,1)=ZMFM(JLON,1,2) 
+      ZMFM(JLON,1,KLEV+2)= ZMFM(JLON,1,KLEV+1)
+    ENDDO
+  ENDIF
 !!! initialisation des variables d etat MNH à t
 
   !initialisation de ZTHM
@@ -760,14 +788,6 @@ IF (LMICRO.OR.LTURB.OR.LGROUND.OR.LKFBCONV) THEN
     ENDDO
   ENDIF
    
-  !initialisation des tableaux de 0 pour les arguments qui ne servent pas
-   
-  DO JLEV = 1 , KLEV+2
-    DO JLON = KIDIA,KFDIA
-      ZZERO3(JLON,1,JLEV)=0.0_JPRB
-    ENDDO
-  ENDDO
-
 ENDIF
 !    ------------------------------------------------------------------
 !     3 - PRINTS FOR DIAGNOSTICS IF NEEDED
@@ -811,7 +831,7 @@ IF (LMICRO) THEN
    & ZPABSM,&
    & ZTHM,&
    & ZRM,ZSIGM,&
-   & ZZERO3,&
+   & ZMFM,&
    & ZTHS,ZRS,&
    & ZSRCS,ZNEBMNH)  
   
@@ -1012,7 +1032,7 @@ IF (LRAYFM) THEN
     !initialisation of aerosols
     ! as in ECMWF (this part will disappear when the way in clim file will be 
     ! validated
-    IF(LOLDAER.AND.NAER/=0) THEN
+    IF(LLOLDAER.AND.NAER/=0) THEN
       !initialisation of half level temperature
       ZCHTIX=300._JPRB
       DO JK = 2,KLEV
@@ -1044,7 +1064,7 @@ IF (LRAYFM) THEN
     ENDIF
 
     !as in Meteo-France ( in clim files)
-    IF (.NOT.LOLDAER) THEN
+    IF (.NOT.LLOLDAER) THEN
       IF((NAER /= 0).AND.(NVCLIA < 4)) THEN
           CALL ABOR1('APL_AROME: PB AEROSOLS!')
       ENDIF
@@ -1080,10 +1100,10 @@ IF (LRAYFM) THEN
     ENDIF
     ! comme au CEP si nozocl=1
     IF (NOZOCL==1) THEN
-      CALL RADOZC ( KIDIA, KFDIA , KLON, KTDIA, KLEV &
-       &, 1 , NGPTOT , 0  &
-       &, PAPRSM , PGEMU &
-       &, ZROZ   )
+      CALL RADOZC ( KIDIA, KFDIA , KLON, KTDIA, KLEV, &
+      & 1 , NGPTOT , 0,  &
+      & PAPRSM , PGEMU, &
+      & ZROZ   )
       DO JK=1,KLEV
         DO JL=1,KLON
           ZQO3(JL,JK)=ZROZ(JL,JK)/PDELPM(JL,JK)
@@ -1195,7 +1215,7 @@ IF(LKFBCONV) THEN
    & ZRM(:,:,:,1),ZRM(:,:,:,2),&
    & ZRM(:,:,:,4),ZRHODREFM,&
    & ZUM,ZVM,&
-   & ZWM,ZCVTENDT,&
+   & ZWM,ZMFS,ZCVTENDT,&
    & ZCVTENDRV,ZCVTENDRC,&
    & ZCVTENDRI,ZCVTENDPR,&
    & ZCVTENDPRS&
@@ -1236,6 +1256,16 @@ IF(LKFBCONV) THEN
     ZINPRS(JLON,1)=ZINPRS(JLON,1)+ZCVTENDPRS(JLON)
     ZACPRS(JLON,1)=ZACPRS(JLON,1)+ZCVTENDPRS(JLON)*PDT
   ENDDO
+  ! avance temporelle et inversion niveau pour ZMFS
+  ! on utilise PSIGS pour le flux de masse pour la condensation sous maille 
+  ! car PSIGS n est utilise que si LOSIGMAS=T
+  IF (LOSUBG_COND.AND..NOT.LOSIGMAS) THEN
+    DO JLEV = 1 ,KLEV
+      DO JLON = KIDIA,KFDIA
+        PSIGS(JLON,JLEV)=ZMFS(JLON,KLEV+2-JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
   IF(MOD(KSTEP,NPRINTFR)==0) THEN
     WRITE(NULOUT,*)"aps CONV, TENRV, TENRC, TENRI"
     DO JLEV=1,KLEV
@@ -1338,11 +1368,13 @@ IF (LTURB) THEN
   ENDIF
 
   ! avance temporelle et inversion niveau pour ZSIGS
-  DO JLEV = 1 ,KLEV
-    DO JLON = KIDIA,KFDIA
-      PSIGS(JLON,JLEV)=ZSIGS(JLON,1,KLEV+2-JLEV)
+  IF (LOSIGMAS) THEN
+    DO JLEV = 1 ,KLEV
+      DO JLON = KIDIA,KFDIA
+        PSIGS(JLON,JLEV)=ZSIGS(JLON,1,KLEV+2-JLEV)
+      ENDDO
     ENDDO
-  ENDDO
+  ENDIF
   
   !8.3. traitement des sorties pour repasser dans le monde Aladin
   !calcul de tendance et inversion des niveaux pour le vent horizontal et la TKE

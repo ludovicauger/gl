@@ -3,17 +3,6 @@ SUBROUTINE FPACHMT(KPROMA,KSTART,KPROF,KFLEV,PFISO,PTT0,PQT0,PIT0,PLT0,PRRT0,&
  & PSAB,PSNS,PWS,PWSI,PHV,PQCLS,PRHCLS,PTCLS,PUCLS,PVCLS,PFCLS,PUGST,PVGST,  &
  & PFGST,PRPCLS,CDLOCK)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-USE YOMCST   , ONLY : RG
-USE YOMPHY   , ONLY : LSOLV    ,LSNV
-USE YOMPHY2  , ONLY : HVCLS    ,HTCLS    ,LRAFTUR
-USE YOMDPHY  , ONLY : NVCLIV
-
-#ifdef DOC
-
 !     PURPOSE.
 !     --------
 !        Full-POS interface to ACHMT, to compute pressure, humidity,
@@ -93,13 +82,22 @@ USE YOMDPHY  , ONLY : NVCLIV
 !        ORIGINAL   : 2000-03-08 by Witold Owcarz
 !      R. El Khatib : 2000-10-05 Wind velocity instead of pressure in output
 !      R. El Khatib : 2001-01-05 Gusts
-!      J.M. Piriou / J.F Geleyn  : 2001-08-23 New definition and use of the thermal mixing length.
+!      J.M. Piriou / J.F Geleyn  : 2001-08-23 New definition and use of the
+!                      thermal mixing length.
 !      M. Bellus    : 2003-04-24 Change of arguments in ACHMT calling
 !                                + removing LSOLV and some cleaning
 !      M. Tudor  : 2003-10-21 Change args in ACHMT, reintroduce LSOLV
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
+USE YOMCST   , ONLY : RG
+USE YOMPHY   , ONLY : LSOLV    ,LSNV
+USE YOMPHY2  , ONLY : HVCLS    ,HTCLS    ,LRAFTUR
+USE YOMDPHY  , ONLY : NVCLIV
 
 IMPLICIT NONE
 
@@ -163,10 +161,7 @@ REAL(KIND=JPRB) :: ZNEIJG(KPROMA), ZNEIJV(KPROMA), ZWFC(KPROMA)
 REAL(KIND=JPRB) :: ZCDROV(KPROMA),ZCHROV(KPROMA),ZDQSTS(KPROMA),ZGWDCS(KPROMA)
 REAL(KIND=JPRB) :: ZHQ(KPROMA),ZHU(KPROMA), ZSTAB(KPROMA)
 
-REAL(KIND=JPRB) :: ZC1(KPROMA), ZC2(KPROMA), ZCT(KPROMA)
-REAL(KIND=JPRB) :: ZWP(KPROMA), ZWPI(KPROMA), ZRHONS(KPROMA)
-REAL(KIND=JPRB) :: ZWPMX(KPROMA), ZWSEQ(KPROMA), ZWSMX(KPROMA), ZWWILT(KPROMA)
-REAL(KIND=JPRB) :: ZC3(KPROMA), ZCG(KPROMA), ZCN(KPROMA)
+REAL(KIND=JPRB) :: ZWPMX(KPROMA), ZWSMX(KPROMA), ZWWILT(KPROMA), ZWSAT(KPROMA)
 
 REAL(KIND=JPRB) :: ZR0   (KPROMA,KFLEV), ZCP0  (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZDELP (KPROMA,KFLEV)
@@ -187,7 +182,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "achmt.intfb.h"
-#include "acsol.intfb.h"
+#include "acsolw.intfb.h"
 #include "gpgeo.intfb.h"
 #include "gppref.intfb.h"
 #include "gppreh.intfb.h"
@@ -216,7 +211,7 @@ ENDIF
 !*       1.    COMPUTATION OF Cp, R AND R/Cp FROM Q
 !              ------------------------------------
 CALL GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQT0,PIT0,PLT0,PRRT0,PSNT0,PGRT0,&
-	   &ZCP0,ZR0,ZKAP0)
+ & ZCP0,ZR0,ZKAP0)
 
 !*       2.    COMPUTATION OF MODEL LEVELS PRESSURES
 !              -------------------------------------
@@ -239,12 +234,8 @@ CALL GPGEO(KPROMA,KSTART,KPROF,KFLEV,ZGEOPH,ZGEOPF,PTT0,ZR0,ZLNPR,ZALPH)
 LLHMT=.TRUE.
 
 IF (LSOLV) THEN
-  CALL ACSOL (KSTART,KPROF,KPROMA,&
-   & PARG,PD2,PGZ0F,ZGZ0RLF,PITM,PIVEG,&
-   & ZRHONS,PSAB,PSNS,PTS,PVEG0,ZWP,ZWPI,PWS,PWSI,&
-   & LLHMT,&
-   & ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,&
-   & ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,'ACSOL  ')  
+  CALL ACSOLW (KSTART,KPROF,KPROMA,PARG,PD2,PITM,PIVEG,PSAB,LLHMT,ZWFC,ZWPMX,&
+   & ZWSAT,ZWSMX,ZWWILT,'ACSOLW ')  
 ENDIF
 
 ZDPHIV(KSTART:KPROF)=RG*HVCLS

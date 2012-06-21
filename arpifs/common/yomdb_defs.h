@@ -383,29 +383,29 @@
 !*** checksum@hdr-word added to get over reproducibility problems for good [18/3/04 SS]
 #define MDB_CHECKSUM_AT_HDR o_(it)%mdb_checksum_at_hdr
 #define MDB_ANAPROP_AT_RADAR_BODY o_(it)%mdb_anaprop_at_radar_body
- #define MDB_ANTENHT_AT_RADAR_STATION o_(it)%mdb_antenht_at_radar_station
- #define MDB_BEAMWIDTH_AT_RADAR_STATION o_(it)%mdb_beamwidth_at_radar_station
- #define MDB_DISTANCE_AT_RADAR_BODY o_(it)%mdb_distance_at_radar_body
- #define MDB_ELEVATION_AT_RADAR_BODY o_(it)%mdb_elevation_at_radar_body
- #define MDB_FAILURE_1DV_AT_RADAR o_(it)%mdb_failure_1dv_at_radar
- #define MDB_FLGDYN_AT_RADAR_BODY o_(it)%mdb_flgdyn_at_radar_body
- #define MDB_FREQUENCY_AT_RADAR_STATION o_(it)%mdb_frequency_at_radar_station
- #define MDB_IDENT_AT_RADAR_STATION o_(it)%mdb_ident_at_radar_station
- #define MDB_ITERNOCONV_1DV_AT_RADAR o_(it)%mdb_iternoconv_1dv_at_radar
- #define MDB_LAT_AT_RADAR_STATION o_(it)%mdb_lat_at_radar_station
- #define MDB_LON_AT_RADAR_STATION o_(it)%mdb_lon_at_radar_station
- #define MDB_POLARISATION_AT_RADAR_BODY o_(it)%mdb_polarisation_at_radar_body
- #define MDB_PRESS_AT_RADAR_BODY o_(it)%mdb_press_at_radar_body
- #define MDB_Q1_AT_RADAR_BODY o_(it)%mdb_q1_at_radar_body
- #define MDB_Q2_AT_RADAR_BODY o_(it)%mdb_q2_at_radar_body
- #define MDB_Q_1DV_AT_RADAR_BODY o_(it)%mdb_q_1dv_at_radar_body
- #define MDB_REFLCOST_AT_RADAR_BODY o_(it)%mdb_reflcost_at_radar_body
- #define MDB_STALT_AT_RADAR_STATION o_(it)%mdb_stalt_at_radar_station
- #define MDB_TEMP1_AT_RADAR_BODY o_(it)%mdb_temp1_at_radar_body
- #define MDB_TEMP2_AT_RADAR_BODY o_(it)%mdb_temp2_at_radar_body
- #define MDB_TEMP_1DV_AT_RADAR_BODY o_(it)%mdb_temp_1dv_at_radar_body
- #define MDB_TIME_AT_RADAR_BODY o_(it)%mdb_time_at_radar_body
- #define MDB_TYPE_AT_RADAR_STATION o_(it)%mdb_type_at_radar_station
+#define MDB_ANTENHT_AT_RADAR_STATION o_(it)%mdb_antenht_at_radar_station
+#define MDB_BEAMWIDTH_AT_RADAR_STATION o_(it)%mdb_beamwidth_at_radar_station
+#define MDB_DISTANCE_AT_RADAR_BODY o_(it)%mdb_distance_at_radar_body
+#define MDB_ELEVATION_AT_RADAR_BODY o_(it)%mdb_elevation_at_radar_body
+#define MDB_FAILURE_1DV_AT_RADAR o_(it)%mdb_failure_1dv_at_radar
+#define MDB_FLGDYN_AT_RADAR_BODY o_(it)%mdb_flgdyn_at_radar_body
+#define MDB_FREQUENCY_AT_RADAR_STATION o_(it)%mdb_frequency_at_radar_station
+#define MDB_IDENT_AT_RADAR_STATION o_(it)%mdb_ident_at_radar_station
+#define MDB_ITERNOCONV_1DV_AT_RADAR o_(it)%mdb_iternoconv_1dv_at_radar
+#define MDB_LAT_AT_RADAR_STATION o_(it)%mdb_lat_at_radar_station
+#define MDB_LON_AT_RADAR_STATION o_(it)%mdb_lon_at_radar_station
+#define MDB_POLARISATION_AT_RADAR_BODY o_(it)%mdb_polarisation_at_radar_body
+#define MDB_PRESS_AT_RADAR_BODY o_(it)%mdb_press_at_radar_body
+#define MDB_Q1_AT_RADAR_BODY o_(it)%mdb_q1_at_radar_body
+#define MDB_Q2_AT_RADAR_BODY o_(it)%mdb_q2_at_radar_body
+#define MDB_Q_1DV_AT_RADAR_BODY o_(it)%mdb_q_1dv_at_radar_body
+#define MDB_REFLCOST_AT_RADAR_BODY o_(it)%mdb_reflcost_at_radar_body
+#define MDB_STALT_AT_RADAR_STATION o_(it)%mdb_stalt_at_radar_station
+#define MDB_TEMP1_AT_RADAR_BODY o_(it)%mdb_temp1_at_radar_body
+#define MDB_TEMP2_AT_RADAR_BODY o_(it)%mdb_temp2_at_radar_body
+#define MDB_TEMP_1DV_AT_RADAR_BODY o_(it)%mdb_temp_1dv_at_radar_body
+#define MDB_TIME_AT_RADAR_BODY o_(it)%mdb_time_at_radar_body
+#define MDB_TYPE_AT_RADAR_STATION o_(it)%mdb_type_at_radar_station
 #define MDB1DREP o_(it)%mdb1drep
 #define MDB_RAD_FG_DEPAR_AT_SSMI_BODY o_(it)%mdb_rad_fg_depar_at_ssmi_body
 #define MDB_RAD_AN_DEPAR_AT_SSMI_BODY o_(it)%mdb_rad_an_depar_at_ssmi_body

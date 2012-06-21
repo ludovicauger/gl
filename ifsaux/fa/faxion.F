@@ -103,7 +103,7 @@ C     0.  -  INITIALISATIONS FAITES AU PREMIER APPEL DU SOUS-PROGRAMME.
 C-----------------------------------------------------------------------
 C
       IF (LLPREA) THEN
-        ZEPSIL=1.E-290
+        ZEPSIL=TINY(ZEPSIL)
         ISCALX=99
         LLPREA=.FALSE.
       ENDIF

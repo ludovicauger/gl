@@ -1,0 +1,26 @@
+MODULE YOMTRANS
+
+USE PARKIND1  ,ONLY : JPIM
+
+IMPLICIT NONE
+
+SAVE
+
+!     ------------------------------------------------------------------
+
+!*    SPECTRAL TRANSFORMS CONTROL VARIABLES
+
+!     NPROMATR : max. number of fields to be transformed at each call in
+!                arpege/ifs inverse transforms
+!                = 0 : all fields
+!                > 0 : such number of fields
+!     NEPROMATR : max. number of fields to be transformed at each call in
+!                aladin inverse transforms
+!                = 0 : all fields
+!                > 0 : such number of fields
+
+INTEGER(KIND=JPIM) :: NPROMATR
+INTEGER(KIND=JPIM) :: NEPROMATR
+
+!     ------------------------------------------------------------------
+END MODULE YOMTRANS

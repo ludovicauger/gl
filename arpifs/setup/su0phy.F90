@@ -18,7 +18,8 @@ USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
  & LNEBNXR  ,LFPCOR   ,LNOIAS   ,CGMIXLEN ,LGLT     ,&
  & LNEWD    ,LRTPP    ,LRTDL    ,LDIFCONS ,LECT     ,&
  & LCVPGY   ,LPROCLD  ,LEVAPP   ,LCOLLEC
-USE YOMARPHY , ONLY : LARPHY    ,LMICRO   ,LTURB    ,LGROUND ,LKFBCONV 
+USE YOMARPHY , ONLY : LARPHY    ,LMICRO   ,LTURB    ,&
+ & LGROUND  ,LKFBCONV ,LKFBD    ,LKFBS    ,LUSECHEM 
 USE YOEPHY   , ONLY : LEPHYS    ,&
  & LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
  & LEOZOC   ,LEQNGT   ,LERADI   ,LERADS   ,&
@@ -138,6 +139,7 @@ USE YOMDYNA  , ONLY : LGWADV
 !            for namarphy keys,read namarphy, switch off arp/ald physics keys
 !        Modified by R. Brozkova : 2004-11 modifs for Xu-Randall cloud. scheme
 !        P. Marquet and F. Bouyssel : 2004-08-18 (Lopez) 
+!        G. Hello : 2005-04-25 Lground initialization (surfex and arome)
 !     ------------------------------------------------------------------
 #endif
 
@@ -259,6 +261,9 @@ LMICRO=.FALSE.
 LTURB=.FALSE.
 LGROUND=.FALSE.
 LKFBCONV=.FALSE.
+LKFBD=.FALSE.
+LKFBS=.FALSE.
+LUSECHEM=.FALSE.
 
 !*    1.1.2  Set default values for simplified physical parametrization
 !            of Meteo-France
@@ -509,6 +514,9 @@ ELSE
       LTURB=.FALSE.
       LGROUND=.FALSE.
       LKFBCONV=.FALSE.
+      LUSECHEM=.FALSE.
+      LKFBD=.FALSE.
+      LKFBS=.FALSE.
     ENDIF
   ENDIF
 ENDIF
@@ -523,7 +531,14 @@ READ(NULNAM,NAMPHY)
 
 CALL POSNAM(NULNAM,'NAMARPHY')
 READ(NULNAM,NAMARPHY)
-
+IF(LGROUND) THEN
+  LSOLV=.FALSE.
+  LFGEL=.FALSE.
+  LSNV=.FALSE.
+  LVGSN=.FALSE.
+  WRITE(NULOUT,'('' INFO -old isba-lsolv,lfgel,lsnv,lvgsn- reset to .F. '' &
+                 &'' when using lground i.e. surfex '')')
+ENDIF
 CALL POSNAM(NULNAM,'NAEPHY')
 READ(NULNAM,NAEPHY)
 IF(     NCONF == 201.OR.NCONF == 202 &
@@ -654,15 +669,6 @@ IF(LGWADV .AND. (NDPSFI==1)) THEN
   WRITE(KULOUT,'(1X,A)') '         - LGWADV=.FALSE. '
 ENDIF
 
-! * Use simplified physics with LARPHY=T?
-IF(LARPHY.AND.LSIMPH) THEN
-  ! * Simplified physics is not consistent with AROME physics 
-  !   concerning most of the physical parameterizations.
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,'(1X,A)') ' SU0PHY: LARPHY and LSIMPH cannot be both to T.'
-ENDIF
-
 IF (IERR >= 1) THEN
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SU0PHY: ABOR1 CALLED')
@@ -767,8 +773,10 @@ ENDIF
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMARPHY '')')
 WRITE(UNIT=KULOUT,FMT='('' LARPHY = '',L5, &
  & '' LMICRO = '',L5,'' LTURB = '',L5, &
- & '' LGROUND = '',L5,'' LKFBCONV = '',L5)')&
- & LARPHY,LMICRO,LTURB,LGROUND,LKFBCONV
+ & '' LGROUND = '',L5,'' LKFBCONV = '',L5,&
+ & '' LKFBD = '',L5,'' LKFBS = '',L5,&
+ & '' LUSECHEM = '',L5)')&
+ & LARPHY,LMICRO,LTURB,LGROUND,LKFBCONV,LKFBD,LKFBS,LUSECHEM
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOEPHY '')')
 WRITE(UNIT=KULOUT,FMT='('' LEPHYS = '',L5, &

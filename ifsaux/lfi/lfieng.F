@@ -136,6 +136,9 @@ C    -31 ==> Logical unit has no multiply factor predefined.
 C            (LFISFM)
 C-----------------------------------------------------------------------
 C
+#ifndef f77
+      USE SDL_MODULE   , ONLY : SRL_ABORT
+#endif
 #include "lficom0.h"
 #ifndef f77
 #include "precision.h"
@@ -481,13 +484,12 @@ C
 C
         ENDIF
 C
+        WRITE (UNIT=*,FMT='(A)') CLMESA
         IF (LDFATA.AND.KCODE.NE.0) THEN
 C
 C            Aborts program.
 C
-          CALL ABOR2 (CLMESA)
-        ELSE
-          WRITE (UNIT=*,FMT='(A)') CLMESA
+          CALL SRL_ABORT
         ENDIF
 C
       ENDIF

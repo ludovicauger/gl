@@ -90,7 +90,7 @@ SUBROUTINE CPTEND ( KPROMA, KSTART, KPROF, KFLEV,&
 ! --- INPUT 2D (1:KLEV).
 !     -----------------.
 ! PRDELP     : INVERSE DE L'EPAISSEUR EN PRESSION DE LA COUCHE.
-! PAPHIF      : GEOPOTENTIEL AUX NIVEAUX DES COUCHES.
+! PAPHIF     : GEOPOTENTIEL AUX NIVEAUX DES COUCHES.
 ! PCP        : CHALEUR MASSIQUE A PRESSION CONSTANTE DE L'AIR.
 ! PU         : COMPOSANTE EN X DU VENT.
 ! PV         : COMPOSANTE EN Y DU VENT.
@@ -107,7 +107,7 @@ SUBROUTINE CPTEND ( KPROMA, KSTART, KPROF, KFLEV,&
 
 ! --- ARGUMENTS IMPLICITES.
 !     --------------------.
-! CONSTANTES UNIVERSELLES = COMMON /YOMCST/: RG,RCPV,RCPD
+! CONSTANTES UNIVERSELLES = COMMON /YOMCST/: RG
 ! INDICATEURS LOGIQUES    = COMMON /YOMPHY/: NDPSFI,LCONDWT
 
 ! --- SORTIES 2D (1,KFLEV).
@@ -132,13 +132,16 @@ SUBROUTINE CPTEND ( KPROMA, KSTART, KPROF, KFLEV,&
 !                          PFPFP and PFADVP only for Lopez) 
 !                          The signs of the fluxes PFPEVPP, PFPFP and 
 !                          PFADVP have changed in ADVPRC.
+!        2005-04-21 K. Yessad and Y.Seity: reformulation of "delta m=1".
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RG       ,RCPD     ,RCPV 
+USE YOMCST   , ONLY : RG
 USE YOMPHY   , ONLY : NDPSFI   ,LCONDWT  ,LPROCLD
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -198,29 +201,23 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQ(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQI(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQR(KPROMA,KFLEV) 
-!     ZH : ENTHALPIE = CpT + Phi + Ec
-REAL(KIND=JPRB) :: ZH     (KPROMA,KFLEV), ZGSDP  (KPROMA,KFLEV)
-
-INTEGER(KIND=JPIM) :: JLEV, JROF
-
-REAL(KIND=JPRB) :: ZCVMCD, ZFPDP
-
-! * INPUT-TEST
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+REAL(KIND=JPRB) :: ZGSDP(KPROMA,KFLEV)
+
+INTEGER(KIND=JPIM) :: JLEV, JROF
+
+REAL(KIND=JPRB) ::  ZFPDP
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPTEND',0,ZHOOK_HANDLE)
 
 !    -------------------------------------------------------------------
 
-ZCVMCD = RCPV - RCPD
-
-
-!  ------------------------------------------------------------
 !   1. CALCUL DE L'EVOLUTION DE Q ET CALCUL PARTIEL DE dU/dT ET
 !  ET DE dH/dt ( avec H = CpT + Phi + Ec )
 !  ------------------------------------------------------------
@@ -344,22 +341,6 @@ IF (LCONDWT) THEN
     ENDDO
   ENDIF
 
-  ! - - - - - - - - - - - - - - - - - - - - - - - - - -
-  ! Corrections in case of "variable mass" hypothese
-  ! - - - - - - - - - - - - - - - - - - - - - - - - - -
-  IF (NDPSFI == 1) THEN
-    DO JLEV = 1, KFLEV
-      DO JROF = KSTART, KPROF
-        PTENDQI(JROF,JLEV) = PTENDQI(JROF,JLEV) -&
-         & ZGSDP(JROF,JLEV) * PQI(JROF,JLEV) *&
-         & (PFP   (JROF,JLEV-1) - PFP   (JROF,JLEV) )  
-        PTENDQL(JROF,JLEV) = PTENDQL(JROF,JLEV) -&
-         & ZGSDP(JROF,JLEV) * PQL(JROF,JLEV) *&
-         & (PFP   (JROF,JLEV-1) - PFP   (JROF,JLEV) )  
-      ENDDO
-    ENDDO
-  ENDIF
-
 ELSE
   DO JLEV = 1, KFLEV
     DO JROF = KSTART, KPROF
@@ -370,20 +351,14 @@ ELSE
 ENDIF
 
 !     ------------------------------------------------------------------
-!     ON NE FAIT RIEN SI LA PLUIE EST REMPLACEE PAR DE L AIR
-!     ------------------------------------------------------------------
-!     2.- TRANSPORT EVENTUEL D ENERGIE STATIQUE SECHE , DE LA QUANTITE
-!     DE MOUVEMENT PAR LA PLUIE
+!     2. CAS "delta m=1"
 !     ------------------------------------------------------------------
 
 IF ( NDPSFI == 1 ) THEN
-! - CALCUL DE L'ENTHALPIE.
-!------------------------.
+
+  ! * Traitement de l'humidite specifique:
   DO JLEV = 1, KFLEV
     DO JROF = KSTART, KPROF
-      ZH(JROF,JLEV) = PCP(JROF,JLEV) * PT(JROF,JLEV) +&
-       & PAPHIF(JROF,JLEV) + 0.5_JPRB * ( PU(JROF,JLEV)*PU(JROF,JLEV)&
-       & + PV(JROF,JLEV)*PV(JROF,JLEV) )  
       PTENDQ(JROF,JLEV) = PTENDQ(JROF,JLEV) -&
        & ZGSDP(JROF,JLEV) * PQ(JROF,JLEV) *&
        & (PFP   (JROF,JLEV-1) - PFP   (JROF,JLEV) )  
@@ -391,53 +366,83 @@ IF ( NDPSFI == 1 ) THEN
     ENDDO
   ENDDO
 
-! - LIMITE SUPERIEURE.
-!--------------------.
+  ! * Terme supplementaire au sommet lie a "dq/d prehyd"
+  !   q_top est suppose etre egal a q(l=1)
   DO JROF = KSTART, KPROF
     ZFPDP = ZGSDP(JROF,1) * PFP(JROF,1)
-    PTENDU(JROF,1)=PTENDU(JROF,1)+ZFPDP*(PU(JROF,2)-PU(JROF,1))
-    PTENDV(JROF,1)=PTENDV(JROF,1)+ZFPDP*(PV(JROF,2)-PV(JROF,1))
-    PTENDH(JROF,1)=PTENDH(JROF,1)+ZFPDP*(ZH(JROF,2)-ZH(JROF,1))
+    PTENDQ(JROF,1)=PTENDQ(JROF,1)-ZFPDP*(PQ(JROF,2)-PQ(JROF,1)) 
   ENDDO
 
-! - MILIEU.
-!---------.
+  ! * Terme supplementaire sur les couches 2 a kflev-1 lie a "dq/d prehyd"
   DO JLEV = 2, KFLEV-1
     DO JROF = KSTART, KPROF
-
-      PTENDU(JROF,JLEV) = PTENDU(JROF,JLEV) + ZGSDP(JROF,JLEV) * (&
-       & PFP(JROF,JLEV-1) * (PU(JROF,JLEV)-PU(JROF,JLEV-1)) +&
-       & PFP(JROF,JLEV)   * (PU(JROF,JLEV+1)-PU(JROF,JLEV)) )  
-
-      PTENDV(JROF,JLEV) = PTENDV(JROF,JLEV) + ZGSDP(JROF,JLEV) * (&
-       & PFP(JROF,JLEV-1) * (PV(JROF,JLEV)-PV(JROF,JLEV-1)) +&
-       & PFP(JROF,JLEV)   * (PV(JROF,JLEV+1)-PV(JROF,JLEV)) )  
-
-      PTENDH(JROF,JLEV) = PTENDH(JROF,JLEV) + ZGSDP(JROF,JLEV) * (&
-       & PFP(JROF,JLEV-1) * (ZH(JROF,JLEV)-ZH(JROF,JLEV-1)) +&
-       & PFP(JROF,JLEV  ) * (ZH(JROF,JLEV+1)-ZH(JROF,JLEV)) )  
-
+      PTENDQ(JROF,JLEV) = PTENDQ(JROF,JLEV) - ZGSDP(JROF,JLEV) * (&
+       & PFP(JROF,JLEV-1) * (PQ(JROF,JLEV)-PQ(JROF,JLEV-1)) +&
+       & PFP(JROF,JLEV)   * (PQ(JROF,JLEV+1)-PQ(JROF,JLEV)) )  
     ENDDO
   ENDDO
 
-! - CONDITION A LA LIMITE INFERIEURE: L OROGRAPHIE.
-!-------------------------------------------------.
+  ! * Terme supplementaire a la surface lie a "dq/d prehyd"
   DO JROF = KSTART, KPROF
-
-    PTENDU(JROF,KFLEV) = PTENDU(JROF,KFLEV)+ZGSDP(JROF,KFLEV)*(&
-     & PFP(JROF,KFLEV-1) * (PU(JROF,KFLEV)-PU(JROF,KFLEV-1))&
-     & - 2.0_JPRB * PFP(JROF,KFLEV) * PU(JROF,KFLEV) )  
-    PTENDV(JROF,KFLEV) = PTENDV(JROF,KFLEV)+ZGSDP(JROF,KFLEV)*(&
-     & PFP(JROF,KFLEV-1) * (PV(JROF,KFLEV)-PV(JROF,KFLEV-1))&
-     & - 2.0_JPRB * PFP(JROF,KFLEV) * PV(JROF,KFLEV) )  
-
-    PTENDH(JROF,KFLEV) = PTENDH(JROF,KFLEV)+ZGSDP(JROF,KFLEV)*(&
-     & PFP(JROF,KFLEV-1) * ( ZH(JROF,KFLEV)-ZH(JROF,KFLEV-1) ) +&
-     & 2.0_JPRB * PFP(JROF,KFLEV) * ( (RCPD + ZCVMCD*PQS(JROF)) *&
-     & PTS(JROF) + POROG(JROF) - ZH(JROF,KFLEV) ) )  
+    PTENDQ(JROF,KFLEV) = PTENDQ(JROF,KFLEV) - ZGSDP(JROF,KFLEV) * &
+     & (PFP(JROF,KFLEV-1) * (PQ(JROF,KFLEV)-PQ(JROF,KFLEV-1)) &
+     & + 2.0_JPRB * PFP(JROF,KFLEV) * (PQS(JROF)-PQ(JROF,KFLEV)) )  
   ENDDO
 
+  IF (LCONDWT) THEN
+
+    ! * Traitement de qi et ql:
+    DO JLEV = 1, KFLEV
+      DO JROF = KSTART, KPROF
+        PTENDQL(JROF,JLEV) = PTENDQL(JROF,JLEV) -&
+         & ZGSDP(JROF,JLEV) * PQL(JROF,JLEV) *&
+         & (PFP   (JROF,JLEV-1) - PFP   (JROF,JLEV) )
+        PTENDQI(JROF,JLEV) = PTENDQI(JROF,JLEV) -&
+         & ZGSDP(JROF,JLEV) * PQI(JROF,JLEV) *&
+         & (PFP   (JROF,JLEV-1) - PFP   (JROF,JLEV) )
+      ENDDO
+    ENDDO
+
+    ! * Terme supplementaire au sommet lie a "dql/d prehyd" 
+    !   et "dqi/d prehyd".
+    !   ql_top est suppose etre egal a ql(l=1)
+    !   qi_top est suppose etre egal a qi(l=1)
+    DO JROF = KSTART, KPROF
+      ZFPDP = ZGSDP(JROF,1) * PFP(JROF,1)
+      PTENDQL(JROF,1)=PTENDQL(JROF,1)-ZFPDP*(PQL(JROF,2)-PQL(JROF,1)) 
+      PTENDQI(JROF,1)=PTENDQI(JROF,1)-ZFPDP*(PQI(JROF,2)-PQI(JROF,1)) 
+    ENDDO
+
+    ! * Terme supplementaire sur les couches 2 a kflev-1 lie a "dql/d prehyd"
+    !   et "dqi/d prehyd".
+    DO JLEV = 2, KFLEV-1
+      DO JROF = KSTART, KPROF
+        PTENDQL(JROF,JLEV) = PTENDQL(JROF,JLEV) - ZGSDP(JROF,JLEV) * &
+         & (PFP(JROF,JLEV-1) * (PQL(JROF,JLEV)-PQL(JROF,JLEV-1)) +&
+         & PFP(JROF,JLEV)   * (PQL(JROF,JLEV+1)-PQL(JROF,JLEV)) )  
+        PTENDQI(JROF,JLEV) = PTENDQI(JROF,JLEV) - ZGSDP(JROF,JLEV) * &
+         & (PFP(JROF,JLEV-1) * (PQI(JROF,JLEV)-PQI(JROF,JLEV-1)) +&
+         & PFP(JROF,JLEV)   * (PQI(JROF,JLEV+1)-PQI(JROF,JLEV)) )  
+      ENDDO
+    ENDDO
+
+    ! * Terme supplementaire a la surface lie a "dql/d prehyd"
+    !   et "dqi/d prehyd".
+    !   ql_surf et qi_surf sont supposes nuls.
+    DO JROF = KSTART, KPROF
+      PTENDQL(JROF,KFLEV) = PTENDQL(JROF,KFLEV) - ZGSDP(JROF,KFLEV) * &
+       & (PFP(JROF,KFLEV-1) * (PQL(JROF,KFLEV)-PQL(JROF,KFLEV-1)) &
+       & - 2.0_JPRB * PFP(JROF,KFLEV) * PQL(JROF,KFLEV) )  
+      PTENDQI(JROF,KFLEV) = PTENDQI(JROF,KFLEV) - ZGSDP(JROF,KFLEV) * &
+       & (PFP(JROF,KFLEV-1) * (PQI(JROF,KFLEV)-PQI(JROF,KFLEV-1)) &
+       & - 2.0_JPRB * PFP(JROF,KFLEV) * PQI(JROF,KFLEV) )  
+    ENDDO
+
+  ENDIF
+
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPTEND',1,ZHOOK_HANDLE)
 END SUBROUTINE CPTEND

@@ -304,8 +304,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "cpdyn.intfb.h"
-#include "gnhdyn.intfb.h"
+#include "cpeuldyn.intfb.h"
 #include "gnhsim.intfb.h"
 #include "lacdyn.intfb.h"
 #include "vdiflcz.intfb.h"
@@ -448,86 +447,59 @@ IF ( &
  & .NOT.LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))&
  & ) THEN
 
-  IF(LNHDYN) THEN
+!*       3.1   Dynamics with Eulerian advection treatment 
 
-!*       3.1   Eulerian NH dynamics (not lagged part).
+  CALL CPEULDYN(&
+   ! --- INPUT ----------------------------------------------------
+   & CDCONF ,LVERCOR,&
+   & NPROMVC,NPROMA,KST,KEND,PDT,&
+   & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),&
+   & PGFL,&
+   & PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),&
+   & PTSOL,PQSOL,&
+   & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),PGMV(1,1,YT0%MTL),&
+   & PGMVS(1,YT0%MSPL),&
+   & PGMV(1,1,YT0%MTM),PGMVS(1,YT0%MSPM),&
+   & PGMV(1,1,YT0%MSPD),PGMV(1,1,YT0%MSVD),&
+   & PGMV(1,1,YT0%MSPDL),PGMV(1,1,YT0%MSPDM),&
+   & PGMV(1,1,YT0%MSVDL),PGMV(1,1,YT0%MSVDM),&
+   & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),&
+   & PGMV(1,1,YT9%MDIV),&
+   & PGMV(1,1,YT9%MSPD),PGMV(1,1,YT9%MSVD),&
+   & PGMV(1,1,YT9%MSVDAUX),&
+   & PGMV(1,1,YT9%MTL),PGMVS(1,YT9%MSPL),&
+   & PGMV(1,1,YT9%MSPDL),PGMV(1,1,YT9%MTM),PGMVS(1,YT9%MSPM),&
+   & PGMV(1,1,YT9%MSPDM),&
+   & PGMV(1,1,YAUX%MSVDAUX),PGMV(1,1,YAUX%MSVDAUXL),PGMV(1,1,YAUX%MSVDAUXM),&
+   & PGNORDL,PGNORDM,&
+   & PRCORI,PRCORIC,PGM,PRATATH,PRATATX,PSDVBC0,PKENE0,PEVEL0,PVVEL0,&
+   & PSGRTL,PSGRTM,&
+   & PVCASRS0F,PVCASRS0H,PVCW0F,&
+   & PRE0,PRDELP0,&
+   & PKAP0,&
+   & PTNDPD,PTNDVD,P3DIVG,PD3Y9,&
+   ! --- INPUT/OUTPUT ---------------------------------------------
+   & PD3Y0,&
+   & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT),&
+   & PGFLT1,&
+   & PGMVT1(1,1,YT1%MSPD),PGMVT1(1,1,YT1%MSVD),PGMVT1S(1,YT1%MSP),&
+   & PGMV(1,1,YT9%MUNL  )  , PGMV(1,1,YT9%MVNL  ) , PGMV(1,1,YT9%MTNL  ),&
+   & PGMV(1,1,YT9%MSPDNL)  , PGMV(1,1,YT9%MVWVNL) , PGMVS(1,YT9%MSPNL)  ,&
+   & PGMV(1,1,YT9%MCUNL  ) , PGMV(1,1,YT9%MCVNL  ), PGMV(1,1,YT9%MCTNL) ,&
+   & PGMV(1,1,YT9%MCSPDNL) , PGMV(1,1,YT9%MCVWVNL), PGMVS(1,YT9%MCSPNL) ,&
+   & PGMV(1,1,YT9%MD3YNL)  , PGMV(1,1,YT9%MCD3YNL),&
+   & PGMV(1,1,YT9%MCURHS  ),&
+   & PGMV(1,1,YT9%MCVRHS  ), PGMV(1,1,YT9%MCTRHS  ),&
+   & PGMV(1,1,YT9%MCSPDRHS), PGMV(1,1,YT9%MCSVDRHS), PGMVS(1,YT9%MCSPRHS),&
+   & PGFLPC,&
+   ! --- OUTPUT ---------------------------------------------------
+   & PSVDAUXT1,&
+   & PB2(1,MSLB2USI),PB2(1,MSLB2VSI),PB2(1,MSLB2TSI),&
+   & PB2(1,MSLB2SPSI),PB2(1,MSLB2PDSI),PB2(1,MSLB2VDSI),&
+   ! --- INPUT-TEST -----------------------------------------------
+   & 'CPEULDYN')  
 
-    CALL GNHDYN(&
-     ! --- INPUT ----------------------------------------------------
-     & CDCONF,&
-     & NPROMA,KST,KEND,PDT,&
-     & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),&
-     & PGFL,&
-     & PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),&
-     & PTSOL,PQSOL,&
-     & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),PGMV(1,1,YT0%MTL),&
-     & PGMVS(1,YT0%MSPL),&
-     & PGMV(1,1,YT0%MTM),PGMVS(1,YT0%MSPM),&
-     & PGMV(1,1,YT0%MSPD),PGMV(1,1,YT0%MSVD),&
-     & PGMV(1,1,YT0%MSPDL),PGMV(1,1,YT0%MSPDM),&
-     & PGMV(1,1,YT0%MSVDL),PGMV(1,1,YT0%MSVDM),&
-     & PGMV(1,1,YT9%MDIV),&
-     & PGMV(1,1,YT9%MSPD),PGMV(1,1,YT9%MSVD),&
-     & PGMV(1,1,YT9%MSVDAUX),&
-     & PGMV(1,1,YT9%MTL),PGMVS(1,YT9%MSPL),&
-     & PGMV(1,1,YT9%MSPDL),PGMV(1,1,YT9%MTM),PGMVS(1,YT9%MSPM),&
-     & PGMV(1,1,YT9%MSPDM),&
-     & PGMV(1,1,YAUX%MSVDAUX),PGMV(1,1,YAUX%MSVDAUXL),PGMV(1,1,YAUX%MSVDAUXM),&
-     & PRCORI,PGM,PRATATH,PRATATX,PSDVBC0,PKENE0,PEVEL0,&
-     & PSGRTL,PSGRTM,&
-     & PRE0,PRDELP0,&
-     & PKAP0,&
-     & PTNDPD,PTNDVD,P3DIVG,PD3Y9,&
-     ! --- INPUT/OUTPUT ---------------------------------------------
-     & PD3Y0,&
-     & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT),&
-     & PGFLT1,&
-     & PGMVT1(1,1,YT1%MSPD),PGMVT1(1,1,YT1%MSVD),PGMVT1S(1,YT1%MSP),&
-     & PGMV(1,1,YT9%MUNL  )  , PGMV(1,1,YT9%MVNL  ) , PGMV(1,1,YT9%MTNL  ),&
-     & PGMV(1,1,YT9%MSPDNL)  , PGMV(1,1,YT9%MVWVNL) , PGMVS(1,YT9%MSPNL)  ,&
-     & PGMV(1,1,YT9%MCUNL  ) , PGMV(1,1,YT9%MCVNL  ), PGMV(1,1,YT9%MCTNL) ,&
-     & PGMV(1,1,YT9%MCSPDNL) , PGMV(1,1,YT9%MCVWVNL), PGMVS(1,YT9%MCSPNL) ,&
-     & PGMV(1,1,YT9%MD3YNL)  , PGMV(1,1,YT9%MCD3YNL),&
-     & PGMV(1,1,YT9%MCURHS  ),&
-     & PGMV(1,1,YT9%MCVRHS  ), PGMV(1,1,YT9%MCTRHS  ),&
-     & PGMV(1,1,YT9%MCSPDRHS), PGMV(1,1,YT9%MCSVDRHS), PGMVS(1,YT9%MCSPRHS),&
-     & PGFLPC,&
-     ! --- OUTPUT ---------------------------------------------------
-     & PSVDAUXT1,&
-     & PB2(1,MSLB2USI),PB2(1,MSLB2VSI),PB2(1,MSLB2TSI),&
-     & PB2(1,MSLB2SPSI),PB2(1,MSLB2PDSI),PB2(1,MSLB2VDSI),&
-     ! --- INPUT-TEST -----------------------------------------------
-     & 'GNHDYN')  
-
-  ELSE
-
-!*       3.2   Eulerian hydrostatic dynamics (not lagged part).
-
-    CALL CPDYN(CDCONF,&
-     & LVERCOR,&
-     & NPROMVC,KST,KEND,PDT,&
-     & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),&
-     & PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),PTSOL,PQSOL,&
-     & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),&
-     & PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
-     & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
-     & PGFL,&
-     & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),&
-     & PGMV(1,1,YT9%MDIV),PGMV(1,1,YT9%MTL),PGMV(1,1,YT9%MTM),&
-     & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
-     & PGNORDL,PGNORDM,&
-     & PRCORI,PRCORIC,PGM,PRATATH,PRATATX,&
-     & PSDVBC0,PKENE0,PEVEL0,PVVEL0,PSGRTL,PSGRTM,&
-     & PVCASRS0F,PVCASRS0H,PVCW0F,&
-     & PRE0,PRDELP0,PKAP0,&
-     & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT),&
-     & PGMVT1S(1,YT1%MSP),PGFLT1,&
-     & PB2(1,MSLB2USI),PB2(1,MSLB2VSI),PB2(1,MSLB2TSI),PB2(1,MSLB2SPSI),&
-     & 'CPDYN')  
-
-  ENDIF
-
-!*       3.3   Simple physics.
+!*       3.2   Simple physics.
 
   IF ((.NOT.LDLADNMI).AND.(.NOT.(LMPHYS.OR.LEPHYS)).AND.LSPHLC) THEN
     CALL VDIFLCZ (KST,KEND,NPROMA,NFLEVG,&

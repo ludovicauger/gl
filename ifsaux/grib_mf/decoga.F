@@ -205,6 +205,9 @@ C
 C
 C
 C
+
+      USE SDL_MODULE   , ONLY : SRL_ABORT
+
 #include "precision.h"
 C
       INTEGER KLENF, KBITS, KNBIT, KLENV, KLENG, KWORD, KJLENV, KJLENF
@@ -1001,9 +1004,7 @@ C
  9002         FORMAT (1H ,'NUMBER OF BITS PER DATA VALUE, ',I3,
      C                'EXCEEDS WORD LENGTH, ',I3,' OR MAXIMUM ',
      C                ' PERMITTED VALUE, ',I3)
-              CALL ABOR2 (
-     S  'NUMBER OF BITS PER DATA VALUE TOO BIG, SEE LISTING')
-              RETURN
+              CALL SRL_ABORT
 C
       ELSEIF (LDARPE) THEN
 C
@@ -1044,9 +1045,7 @@ C
  9004         FORMAT (' OUTPUT ARRAY LENGTH (',I7,
      S                ' WORDS) TOO SHORT, START OCTET OF PACKED DATA =',
      S                I9)
-              CALL ABOR2 (
-     S'OUTPUT ARRAY LENGTH TOO SHORT FOR COMPLETE DECODING, SEE LISTING'
-     S                )
+              CALL SRL_ABORT
       ENDIF
 C
 C     GET LAPLACIAN SCALING FACTOR
@@ -1155,10 +1154,7 @@ C
              WRITE (*,9003) KJLENF,KLENF
  9003        FORMAT (1H ,'NUMBER OF VALUES TO BE DECODED IS - ',I7,
      C                    ', ARRAY SIZE - ',I7)
-             CALL ABOR2 (
-     S'OUTPUT ARRAY LENGTH TOO SHORT FOR COMPLETE DECODING, SEE LISTING'
-     S                )
-             RETURN
+             CALL SRL_ABORT
          ENDIF
 C
       IF (IMISS.EQ.0.AND.ZSCALE.GT.0.) THEN

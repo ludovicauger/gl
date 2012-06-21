@@ -138,6 +138,9 @@ C   -127 ==> (LAM) Description incoherente de l'ellipse contenant les troncature
 C   -128 ==> Message GRIB incorrect dans l'appel a DECF10
 C <-1000 ==> Erreur rapportee par GRIBEX
 C
+
+      USE SDL_MODULE   , ONLY : SRL_ABORT
+
 #include "precision.h"
 C
 #include "facomp.h"
@@ -810,10 +813,9 @@ C
      S         //CLJOLI
         WRITE (UNIT=*,FMT='(A)') CLMESA
 C
+        PRINT*,CLMESA
         IF (LDFATA.AND.KCODE.NE.0) THEN
-          CALL ABOR2 (CLMESA)
-        ELSE
-          PRINT*,CLMESA
+          CALL SRL_ABORT
         ENDIF
 C
       ENDIF

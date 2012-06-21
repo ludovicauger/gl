@@ -484,6 +484,12 @@ REAL(KIND=JPRB) :: VNORM
 
 ! LADVAMV : if TRUE advect "additional moisture vars" else not
 
+! * Treatment of MF simplified physics in the semi-Lagrangian TL and AD codes.
+
+! LSL_UNLPHY_F : if TRUE diabatic terms are evaluated at the final point F.
+!                if FALSE diabatic terms are evaluated at the orig point O.
+!                Remark: this variable is involved only in MF physics.
+
 INTEGER(KIND=JPIM) :: NVLAG
 INTEGER(KIND=JPIM) :: NWLAG
 INTEGER(KIND=JPIM) :: NTLAG
@@ -526,6 +532,7 @@ LOGICAL :: LIMPF
 LOGICAL :: L2TLFF
 REAL(KIND=JPRB) :: RCMSLP0
 LOGICAL :: LADVAMV
+LOGICAL :: LSL_UNLPHY_F
 
 !=========== RELAXATION OF THIN LAYER HYPOTHESIS ==============================
 ! (for more details about "rs", "Ts" see routines gpvcrs.F90 and gpvcts.F90)

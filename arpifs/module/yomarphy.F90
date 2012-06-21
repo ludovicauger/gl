@@ -19,12 +19,17 @@ SAVE
 !    LGROUND : CLE D'APPEL DU SHEMA DE SURFACE EXTERNALISE
 !              SWITCH FOR THE EXTERNALIZED SURFACE SCHEME
 !    LKFBCONV: Control key to KFB convection scheme (deep and/or shallow)
+!    LKFBD   : Control key to KFB deep convection 
+!    LKFBS   : Control key to KFB shallow convection 
+!    LUSECHEM: Contol key for calling the Chemistry scheme
 
 LOGICAL :: LARPHY
 LOGICAL :: LMICRO
 LOGICAL :: LTURB
 LOGICAL :: LGROUND
 LOGICAL :: LKFBCONV
+LOGICAL :: LKFBD,LKFBS
+LOGICAL :: LUSECHEM
 
 !    -------------------------------------------------------------------
 END MODULE YOMARPHY

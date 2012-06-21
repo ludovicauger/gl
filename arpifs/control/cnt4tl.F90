@@ -114,6 +114,7 @@ USE CONTROL_VECTORS
 !   Y.Tremolet    18-Mar-2004 Model error changes
 !        V.Guidard&C.Fischer: 01-Apr-2004 Introduction of Jk event
 !   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
+!   K. Yessad     21-Apr-2005 cleanings for SPNORM-printings.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -176,6 +177,7 @@ INTEGER(KIND=JPIM) :: IACTIM,IDIGLST,IOUTTYPE, ISTOP, J, JS, JSTEP, I, IAVARE &
                    &, JSITER
 
 LOGICAL :: LL3DVAR, LLDIAB, LLFDBOP, LLMLPP, LLPLPP, LLSLOT, LLSLHD_TL
+LOGICAL :: LLSPNRM
 
 REAL(KIND=JPRB) :: ZCT, ZVT, ZWT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -391,12 +393,14 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
 
 !*       3.8  Reset time dependent variables
 
+  LLSPNRM=ISDITS(JSTEP/MAX(1,NFRSDI)) == 1.AND.MOD(JSTEP,MAX(1,NFRSDI)) == 0
   LLMLPP = LTWSKFY .AND. IHISTS(JSTEP/NFRHIS) == 1 &
    & .AND. MOD(JSTEP,NFRHIS) == 0  
 
 !*       3.8.2  Some diagnostics
 
-  IF(ISDITS(JSTEP/NFRSDI) == 1.AND.MOD(JSTEP,NFRSDI) == 0) THEN
+  IF(LLSPNRM) THEN
+    WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4TL '',I4)')NSTEP
     CALL SPNORM(0)
   ENDIF
 

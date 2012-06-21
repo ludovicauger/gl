@@ -10,7 +10,7 @@ SUBROUTINE MF_PHYS &
  & PST0,PRT0,PGT0,PTKET0,PCLF0,PSRC0,PDIVT0,PVORT0, &
  & PCP0,PR0,PDELP0,PRDELP0,PHI0,PHIF0, &
  & PRE0,PRE0F,PREPHY0,PREPHY0F,PALPH0,PLNPR0, &
- & PVCASRS0F,PVCASRS0H,PVCTS0F, &
+ & PVCASRS0H, &
  & PUT9,PVT9,PWT9,PTT9,PQT9,PLT9,PIT9,PST9,PRT9,PGT9,PTKET9,PCLF9,PSRC9, &
  & PO3T9, &
  & PSPT9, &
@@ -25,7 +25,7 @@ SUBROUTINE MF_PHYS &
  & PVT9L,PVORT9,PUT9L,             &
  
  ! - INPUT/OUTPUT .
- & PEVEL0,PVVEL0,PSDFI0,PSDVBC0,PVCW0F, &
+ & PEVEL0,PVVEL0,PSDFI0,PSDVBC0, &
  & PB1,PB2,PGMVT1,PGMVT1S,PGFLT1,PGP,PGPAR,PGP1,PCLF1,PSRC1, &
  !---------------------------------------------------------------------
  ! - OUTPUT .
@@ -60,6 +60,7 @@ USE YOMCT0   , ONLY :    LSLAG    ,LTWOTL   ,LVERCOR  ,&
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMDYNA  , ONLY : LGWADV
+USE YOMDYN   , ONLY : LSL_UNLPHY_F
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2 
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG
 USE YOMSNU   , ONLY : XPNUDG
@@ -173,9 +174,7 @@ USE YOMCHET  , ONLY : GCHETN
 !        PREPHY0F  : input pressure "pre" for AROME on layers at time t.
 !        PALPH0    : "alpha" on layers at time t.
 !        PLNPR0    : "delta" on layers at time t.
-!        PVCASRS0F : "a/rs" on layers at time t.
 !        PVCASRS0H : "a/rs" on interlayers at time t.
-!        PVCTS0F   : "Ts" on layers at time t (ref temperature for lvercor=t).
 !        PUT9      : zonal wind time t-dt.
 !        PVT9      : meridian wind time t-dt.
 !        PWT9      : Vertical wind time t-dt.
@@ -223,7 +222,6 @@ USE YOMCHET  , ONLY : GCHETN
 !                    "lrubc" and with "delta m=1" contributions
 !                    for "etadot d prehyd / d eta", but without the
 !                    physics of "delta m=1".
-!        PVCW0F    : "W=Drs/Dt" on layers at time t.
 !        PB1       : "SLB1"-buffer, used for interpolations in the SL scheme.
 !        PB2       : "SLB2"-buffer.
 !        PGFLT1    : GFL t+dt
@@ -391,6 +389,7 @@ USE YOMCHET  , ONLY : GCHETN
 !       2004-07-06 K. Yessad: use GFL ozone instead of obsolete pas. scalar one
 !       2004-11-18 Y.Seity : AROME new arguments and calls
 !       2004-12-20 K. Yessad : Rewrite part 4 (AROME) and add case LGWADV=T.
+!       2005-04-21 K. Yessad and Y.Seity: reformulation of "delta m=1".
 !     -------------------------------------------------------------------------
 #endif
 
@@ -453,9 +452,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PREPHY0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREPHY0F(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR0(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRS0F(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCASRS0H(NPROMVC,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCTS0F(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWT9(NPROMA,NFLEVG) 
@@ -502,7 +499,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVEL0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVVEL0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDFI0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDVBC0(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCW0F(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1) 
 REAL(KIND=JPRB)                  :: PB2(NPROMA,NFLDSLB2) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
@@ -617,7 +613,6 @@ CHARACTER(LEN=3)  ,INTENT(IN)    :: CDLOCK
 !     ------------------------------------------------------------------
 
 LOGICAL :: LL_CALL_CPPFTTCDIR       ! CPPFTTCDIR is called if .T.
-LOGICAL :: LLSL_UNLPHY_F
 LOGICAL :: LLDIAB
 
 INTEGER(KIND=JPIM) :: IFIELDS, IFIELDSS, IFIELDST
@@ -770,7 +765,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cpwts.intfb.h"
 #include "gnhgw2svdarome.intfb.h"
 #include "gpinither.intfb.h"
-#include "gpvcw.intfb.h"
 #include "initaplpar.intfb.h"
 #include "profilechet.intfb.h"
 #include "rdradcoef.intfb.h"
@@ -1202,7 +1196,7 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LARPHY)) THEN
      & ZFHP   , ZFP    ,&
      & PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
      & PSTRTU , PSTRTV , PSTRMU , PSTRMV ,&
-     & PRDELP0, PHIF0 , PCP0   ,&
+     & PRDELP0, PHIF0  , PCP0   ,&
      & PUT0   , PVT0   , PTT0   ,&
      & PQT0   , PIT0   , PLT0   ,&
      & PGP(1,MTRENU0 ) , PQS    , POROG  ,&
@@ -1231,7 +1225,7 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LARPHY)) THEN
      & ZFHP   , ZFP    ,&
      & PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
      & PSTRTU , PSTRTV , PSTRMU , PSTRMV ,&
-     & PRDELP9, PHIF9 , PCP9   ,&
+     & PRDELP9, PHIF9  , PCP9   ,&
      & PUT9   , PVT9   , PTT9   ,&
      & PQT9   , PIT9   , PLT9   ,&
      & PGP(1,MTRENU9)  , PQS    , POROG  ,&
@@ -1330,26 +1324,22 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH)) THEN
   IF (NDPSFI == 1) THEN
     IF (LSLAG .AND. LTWOTL) THEN
       CALL CPMVVPS ( LVERCOR, NPROMA, NPROMVC, KST, KEND, NFLEVG, PDTPHY,&
-       & PVCASRS0F, PVCASRS0H, ZFP , PRDELP0, PALPH0, PLNPR0,&
+       & PVCASRS0H, ZFP , PRDELP0, &
        & PRE0(1,NFLEVG), PFEVL, PFEVN,&
-       & PEVEL0, PSDVBC0, PSDFI0, PVVEL0, PB1(1,MSLB1SP9),&
+       & PEVEL0, PSDVBC0, PSDFI0, PB1(1,MSLB1SP9),&
        & 'CPMVVPS')  
     ELSEIF (LSLAG .AND. (.NOT.LTWOTL)) THEN
       CALL CPMVVPS ( LVERCOR, NPROMA, NPROMVC, KST, KEND, NFLEVG, PDTPHY,&
-       & PVCASRS0F, PVCASRS0H, ZFP , PRDELP0, PALPH0, PLNPR0,&
+       & PVCASRS0H, ZFP , PRDELP0, &
        & PRE9(1,NFLEVG), PFEVL, PFEVN,&
-       & PEVEL0, PSDVBC0, PSDFI0, PVVEL0, PB1(1,MSLB1SP9),&
+       & PEVEL0, PSDVBC0, PSDFI0, PB1(1,MSLB1SP9),&
        & 'CPMVVPS')  
     ELSE
       CALL CPMVVPS ( LVERCOR, NPROMA, NPROMVC, KST, KEND, NFLEVG, PDTPHY,&
-       & PVCASRS0F, PVCASRS0H, ZFP , PRDELP0, PALPH0, PLNPR0,&
+       & PVCASRS0H, ZFP , PRDELP0, &
        & PRE9(1,NFLEVG), PFEVL, PFEVN,&
-       & PEVEL0, PSDVBC0, PSDFI0, PVVEL0, PGMVT1S(1,YT1%MSP),&
+       & PEVEL0, PSDVBC0, PSDFI0, PGMVT1S(1,YT1%MSP),&
        & 'CPMVVPS')  
-    ENDIF
-    ! * recompute "W" with the updated version of "omega/prehyd".
-    IF (LVERCOR) THEN
-      CALL GPVCW(NPROMVC,KST,KEND,NFLEVG,PVCTS0F,PVVEL0,PVCW0F,'GPVCW')
     ENDIF
   ENDIF
 
@@ -1736,8 +1726,7 @@ ENDIF
 IF (LSIMPH.AND.(.NOT.LDLADNMI)) THEN
 
   IF (LSLAG.AND.(NCONF == 501)) THEN
-   LLSL_UNLPHY_F=.TRUE.
-   IF (LLSL_UNLPHY_F) THEN
+   IF (LSL_UNLPHY_F) THEN
 !   Remark: the approximation currently (and provisionally) made is that the
 !   non-lagged physics is evaluated at the final point of the SL-trajectory in
 !   the semi-Lagrangian scheme, for the TL and AD of the simplified physics.
@@ -1820,7 +1809,7 @@ IF (LARPHY.AND.(.NOT.LDLADNMI)) THEN
      & PLT0,PIT0,PRT0,PST0,PGT0,PTKET0,PSRC0, &
      & PUT0    , PVT0, PWT0, &
      & PGPAR,&
-     & PGP(1,MVREMTD ) , PGP(1,MVREMTU ) , PGP(1,MVRTRSW ) ,PGP(1,MTRENU0), &
+     & PGP(1,MVREMTD ) , PGP(1,MVREMTU ) , PGP(1,MVRTRSW ) ,PGP1(1,MTRENU1), &
      ! outputs
      & PCLF1,PSRC1,&
      & ZTENDT, ZTENDR, PTENDU, PTENDV,ZTENDW, ZTENDTKE,&
@@ -1836,7 +1825,7 @@ IF (LARPHY.AND.(.NOT.LDLADNMI)) THEN
      & PLT9,PIT9,PRT9,PST9,PGT9,PTKET9,PSRC9, &
      & PUT9    , PVT9, PWT9, &
      & PGPAR,&
-     & PGP(1,MVREMTD ) , PGP(1,MVREMTU ) , PGP(1,MVRTRSW ) ,PGP(1,MTRENU9),&
+     & PGP(1,MVREMTD ) , PGP(1,MVREMTU ) , PGP(1,MVRTRSW ) ,PGP1(1,MTRENU1),&
      ! outputs
      & PCLF1,PSRC1,&
      & ZTENDT, ZTENDR, PTENDU, PTENDV,ZTENDW, ZTENDTKE,&

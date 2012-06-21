@@ -168,6 +168,7 @@ USE YEMJK    , ONLY : LEJK
 !   R. El Khatib : 05-02-21 specific frequency array to reset instant. fluxes
 !   V.Guidard & C.Fischer: 01-Apr-2004 Jk event: call to EVARJKINI 
 !   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
+!   K. Yessad     21-Apr-2005 cleanings for SPNORM-printings.
 ! End Modifications
 !----------------------------------------------------------------
 
@@ -619,7 +620,14 @@ DO JSTEP=NSTAR2,ISTOP
 
 !*       3.8.2  Diagnostics
 
-  IF(LLSPNRM) CALL SPNORM(0)
+  IF(LLSPNRM) THEN
+    IF (NSITER > 0) THEN
+      WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4 (PREDICTOR) '',I4)')JSTEP
+    ELSE
+      WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4 '',I4)')JSTEP
+    ENDIF
+    CALL SPNORM(0)
+  ENDIF
   IF (LMCUF) CALL SPMCUF
 
 !*       3.8.3  Fluxes outputs
@@ -916,8 +924,11 @@ DO JSTEP=NSTAR2,ISTOP
 
       CLCONF(1:9)='0AAS00AAS'
 
-      CALL SPNORM(0)
-      CALL FLUSH(NULOUT)
+      IF(LLSPNRM) THEN
+        WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4 (CORRECTOR) '',I4)')JSTEP
+        WRITE(NULOUT,'(A,I4)') ' Corrector step number ',NCURRENT_ITER
+        CALL SPNORM(0)
+      ENDIF
       CALL STEPO(CLCONF)
 
     ENDDO
@@ -928,8 +939,11 @@ DO JSTEP=NSTAR2,ISTOP
 
     CLCONF(1:9)='0AAS00AAA'
 
-    CALL SPNORM(0)
-    CALL FLUSH(NULOUT)
+    IF(LLSPNRM) THEN
+      WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4 (CORRECTOR) '',I4)')JSTEP
+      WRITE(NULOUT,'(A,I4)') ' Last corrector step number ',NCURRENT_ITER
+      CALL SPNORM(0)
+    ENDIF
     CALL STEPO(CLCONF)
 
   ENDIF

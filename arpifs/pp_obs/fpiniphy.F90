@@ -48,6 +48,7 @@ SUBROUTINE FPINIPHY(KINDEF)
 !        Modified : 02-09-04 E. Bazile (new snow scheme LVGSN)
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        G. Hello : 05-04-25 lground option (surfex)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,6 +73,7 @@ USE YOMAFN   , ONLY :  GFP_LSM  ,GFP_ST   ,GFP_DST  ,GFP_SSW  ,GFP_ALV  , &
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY
 USE YOMPHY   , ONLY : LSNV     ,LSOLV    ,LFGEL    ,LVGSN
 USE YOMDPHY  , ONLY : NVSG     ,NVSO     ,NVRS     ,NVCAN     ,NVXTR2
+USE YOMARPHY , ONLY : LGROUND
 
 IMPLICIT NONE
 
@@ -140,9 +142,11 @@ DO JFLD=1,NFPPHY
      & .OR.(CFPPHY(JFLD) == GFP_IC%CLNAME   .AND.&
      & (.NOT.(LSOLV.AND.NVRS >= 3)))&
      & .OR.(CFPPHY(JFLD) == GFP_FDSW%CLNAME .AND.&
-     & (.NOT.(LSOLV.AND.LFGEL.AND.NVSO >= 3)))&
+     & (.NOT.(LSOLV.AND.LFGEL.AND.NVSO >= 3).AND.&
+     &  .NOT.LGROUND))&
      & .OR.(CFPPHY(JFLD) == GFP_FSSW%CLNAME .AND.&
-     & (.NOT.(LSOLV.AND.LFGEL.AND.NVRS >= 4)))&
+     & (.NOT.(LSOLV.AND.LFGEL.AND.NVRS >= 4).AND.&
+     &  .NOT.LGROUND))&
      & ) THEN  
     IERR=IERR+1
     CLMARK=CFPPHY(JFLD)//' IS UNDEFINED !'

@@ -59,8 +59,8 @@ USE PTRGPD   , ONLY :  MVARSF   ,MVCLIP   ,MVCLIV   ,&
  & MVDLZ0H  ,MVDTCW   ,MVDTCWV  ,MVDTCLW  ,MVDTCIW  ,&  
  & MVDTCO3  ,MVDSSRD  ,&
  & MVDSTRD  ,MVCLIX   ,MVXTSC   ,MVXSNO   ,MVXPWS   ,&
- & MVXSAB   ,MVXD2    ,MVREMTC  ,MVRTRSC  ,&
- & MVXPWP   ,MVXORO   ,MVXTPC   ,MVXWPC   ,&
+ & MVXSAB   ,MVXD2    ,MVXLSM   ,MVREMTC  ,MVRTRSC  ,&
+ & MVXPWP   ,MVXORO   ,MVXTPC   ,MVXWPC   ,MVXIVEG  ,&
  & MVFCVL   ,MVFCVH   ,MVFTVL   ,MVFTVH   ,&
  & MVFCI    ,MVDBLH   ,MVDSUND  ,MVDSPAR  ,MVDSUVB  ,&
  & MVDCAPE  ,MVVALS   ,MVVALV   ,&
@@ -139,6 +139,7 @@ USE YOM_YGFL, ONLY : YO3
 !        Modified 02-09-30 by A. Tompkins: adding TCLW, TCIW
 !        Modified 03-10-17 by M. Tudor: MVRRCV and MVRRSV removed
 !        Modified 04-06-30 by E. Bazile interactive BLH.
+!        Modified 05-04-26 by G. Hello VCLIV reordering
 !     ------------------------------------------------------------------
 #endif
 
@@ -602,18 +603,6 @@ ELSE
   MVCLIV  = INDEF
 ENDIF
 IF(NVCLIV >= 1) THEN
-  MVVIVEG = IPTR
-  IPTR    = IPTR+1
-ELSE
-  MVVIVEG = INDEF
-ENDIF
-IF(NVCLIV >= 2) THEN
-  MVVRSMIN= IPTR
-  IPTR    = IPTR+1
-ELSE
-  MVVRSMIN= INDEF
-ENDIF
-IF(NVCLIV >= 3) THEN
   MVVARG  = IPTR
   IPTR    = IPTR+1
   MVVARG5 = IPT5
@@ -622,7 +611,7 @@ ELSE
   MVVARG  = INDEF
   MVVARG5 = INDEF
 ENDIF
-IF(NVCLIV >= 4) THEN
+IF(NVCLIV >= 2) THEN
   MVVSAB  = IPTR
   IPTR    = IPTR+1
   MVVSAB5 = IPT5
@@ -631,11 +620,23 @@ ELSE
   MVVSAB  = INDEF
   MVVSAB5 = INDEF
 ENDIF
-IF(NVCLIV >= 5) THEN
+IF(NVCLIV >= 3) THEN
   MVVD2   = IPTR
   IPTR    = IPTR+1
 ELSE
   MVVD2   = INDEF
+ENDIF
+IF(NVCLIV >= 4) THEN
+  MVVIVEG = IPTR
+  IPTR    = IPTR+1
+ELSE
+  MVVIVEG = INDEF
+ENDIF
+IF(NVCLIV >= 5) THEN
+  MVVRSMIN= IPTR
+  IPTR    = IPTR+1
+ELSE
+  MVVRSMIN= INDEF
 ENDIF
 IF(NVCLIV >= 6) THEN
   MVVLAI  = IPTR
@@ -1223,6 +1224,18 @@ IF(NVCLIX >= 8) THEN
 ELSE
   MVXD2   = INDEF
 ENDIF
+IF(NVCLIX >= 9) THEN
+  MVXLSM   = IPTR
+  IPTR     = IPTR + 1
+ELSE
+  MVXLSM   = INDEF
+ENDIF
+IF(NVCLIX >= 10) THEN
+  MVXIVEG   = IPTR
+  IPTR      = IPTR + 1
+ELSE
+  MVXIVEG   = INDEF
+ENDIF
 
 IF (allocated(MTRAJCST)) DEALLOCATE(MTRAJCST)
 NTRAJ_CST=ipt5-1
@@ -1328,9 +1341,9 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   WRITE(I,'('' MVCLIX  ='',I8,'' MVXTSC  ='',I8,&
    & '' MVXSNO  ='',I8,'' MVXPWS  ='',I8,''  MVXPWP ='',I8,/,&
    & '' MVXORO  ='',I8,'' MVXTPC  ='',I8,''  MVXWPC ='',I8,/,&
-   & '' MVXSAB  ='',I8,'' MVXD2   ='',I8)')&
+   & '' MVXSAB  ='',I8,'' MVXD2   ='',I8,'' MVXLSM   ='',I8)')&
    & MVCLIX,MVXTSC,MVXSNO,MVXPWS,MVXPWP,MVXORO,MVXTPC,MVXWPC,&
-   & MVXSAB,MVXD2  
+   & MVXSAB,MVXD2,MVXLSM  
 ENDIF
 
 !     ------------------------------------------------------------------

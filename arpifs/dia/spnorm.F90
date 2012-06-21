@@ -15,6 +15,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULREF
 USE YOMSPNRM , ONLY : AVNRMDIV
 USE YOMMP    , ONLY : MYPROC   ,NPSP
 USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
+USE YOMDYNA  , ONLY : NPDVAR   ,NVDVAR
 
 #ifdef DOC
 
@@ -64,6 +65,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YO3
 !        A Peuch  : 99-06-28 Ozone
 !        R. El Khatib : 03-05-19 Aladin B-level distribution
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad : Apr 2005 Update the printings for NH model, + bugfix.
 !     ------------------------------------------------------------------
 #endif
 
@@ -140,6 +142,10 @@ REAL(KIND=JPRB) :: ZMETKE(NSPECG)
 
 CHARACTER (LEN = 4) ::  CLVAR
 CHARACTER (LEN = 12) ::  CL_CNAME
+CHARACTER (LEN = 21) ::  CLSPD
+CHARACTER (LEN = 21) ::  CLSVD
+CHARACTER (LEN = 30) ::  CLNSPD
+CHARACTER (LEN = 30) ::  CLNSVD
 CHARACTER (LEN = 130) ::  CL_CDUMMY
 
 LOGICAL :: LLCOROG, LLEXIST, LLNWAVE, LLPRTAV, LLPRTLV, LLPRTAL
@@ -159,6 +165,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 SAVE LLCOROG
 SAVE ZSPORNORM, ZSPORAVE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "commspnorm.intfb.h"
 #include "ecommspnorm.intfb.h"
@@ -170,18 +178,26 @@ SAVE ZSPORNORM, ZSPORAVE
 #include "suemetric.intfb.h"
 #include "sumetric.intfb.h"
 
+!     ------------------------------------------------------------------
+
 DATA LLCOROG /.TRUE./
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SPNORM',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    INITIALISATIONS
 !              ---------------
-IF (LHOOK) CALL DR_HOOK('SPNORM',0,ZHOOK_HANDLE)
+
 CALL GSTATS(12,0)
 !     Determine level of output diagnostics
 LLPRTAV=NSPPR >= 0
 LLPRTLV=NSPPR >= 1
 LLPRTAL=NSPPR >= 2
+
+IF (NSPPR >= 1) WRITE(NULOUT,*)
 
 !     ZNxxx and ZNxxxG are only available if nproc.eq.1.and.nsppr.ge.2
 LLNWAVE=NSPPR >= 2.AND.NPROC == 1
@@ -232,6 +248,7 @@ ALLOCATE(ZMTHEDEG(NFLEVG,0:INSMAX,NFTHER))
 ALLOCATE(ZMGFLDEG(NFLEVG,0:INSMAX,YGFL%NUMSPFLDS)) 
 ALLOCATE(ZNSPDEG(0:INSMAX))
 ALLOCATE(ZMSPDEG(0:INSMAX))
+
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTE SPECTRUMS.
@@ -352,6 +369,7 @@ IF (MYPROC == IOMASTER) THEN
 !*       4.4  STORE AWAY COMPUTED AVERAGE NORMS FOR USE IN OPDIS
 
   AVNRMDIV=ZDIVAVE
+
 !     ------------------------------------------------------------------
 
 !*       5.    Print Global Averages.
@@ -423,11 +441,19 @@ IF (MYPROC == IOMASTER) THEN
   ENDIF
 
   IF(LNHDYN) THEN
+
     ISPD=MIN(2,NFTHER)
+    IF (NPDVAR == 2) CLSPD='  LOG(PRE/PREHYD)    '
+
     ISVD=MIN(3,NFTHER)
+    IF (NVDVAR == 3) THEN
+      CLSVD='  VERT  DIVERGENCE   '
+    ELSEIF (NVDVAR == 4) THEN
+      CLSVD='  d4 = VERT DIV + X  '
+    ENDIF
+
     IF(LLPRTAV) THEN
-      WRITE(NULOUT,'(3(1X,A))') 'LEV','  PRESS DEPARTURE    '&
-       & ,'  VERT  DIVERGENCE   '  
+      WRITE(NULOUT,'(3(1X,A))') 'LEV',CLSPD,CLSVD
       WRITE(NULOUT,'(1X,A,2(1X,E21.15))')'AVE',ZTHEAVE(ISPD),ZTHEAVE(ISVD)
     ENDIF
     IF(LLPRTLV) THEN
@@ -436,12 +462,28 @@ IF (MYPROC == IOMASTER) THEN
          & ,ZTHENORM(JLEV,ISPD),ZTHENORM(JLEV,ISVD)  
       ENDDO
     ENDIF
+
+    ! Remark KY about case NVDVAR=4:
+    !  after the cleaning of the auxiliary variable
+    !  (planned for cycle 30t1) it would be interesting
+    !  to print both d4 and vertical divergence.
+
   ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       6.    Generate reference output
 !              -------------------------
+
+  ! Remark K.Y.: for this part and also for part 7,
+  !  we assume that the comparison index "ZERROR"
+  !  is computed exactly in the same manner for both
+  !  non-hydrostatic and hydrostatic models.
+  !  Of course, if the model is non-hydrostatic,
+  !  the errors on NH variables will contaminate the
+  !  "hydrostatic" variables, so it is not necessary
+  !  to take account of the non-hydrostatic variables
+  !  in the calculation of ZERROR.
 
   IF( LREFGEN .AND. NSTEP == NSTOP )THEN
     WRITE(CL_CNAME,'("ref_",I3.3,"_",I4.4)') INSMAX, NSTOP
@@ -637,9 +679,34 @@ IF (MYPROC == IOMASTER) THEN
     CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZNDIVG)
 
     IF(NFTHER > 0)THEN
+
       WRITE(NULOUT,'('' TEMPERATURE    SPECTRUM '')')
       CLVAR='NT  '
       CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZNTHEG(1,0,IT))
+
+      IF (LNHDYN) THEN
+
+        IF (NPDVAR == 2) CLNSPD=' LOG(PRE/PREHYD) SPECTRUM     '
+        WRITE(NULOUT,'(A)') CLNSPD
+        CLVAR='NSPD'
+        CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZNTHEG(1,0,ISPD))
+
+        IF (NVDVAR == 3) THEN
+          CLNSVD=' VERT DIVERGENCE SPECTRUM     '
+        ELSEIF (NVDVAR == 4) THEN
+          CLNSVD=' (d4 = VERT DIV + X) SPECTRUM '
+        ENDIF
+        WRITE(NULOUT,'(A)') CLNSVD
+        CLVAR='NSVD'
+        CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZNTHEG(1,0,ISVD))
+
+        ! Remark KY about case NVDVAR=4:
+        !  after the cleaning of the auxiliary variable
+        !  (planned for cycle 30t1) it would be interesting
+        !  to print both d4 and vertical divergence.
+
+      ENDIF
+
     ENDIF
 
     IF(YQ%LSP)THEN
@@ -679,15 +746,40 @@ IF (MYPROC == IOMASTER) THEN
     CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZMDIVG)
 
     IF(NFTHER > 0)THEN
+
       WRITE(NULOUT,'('' TEMPERATURE    SPECTRUM '')')
       CLVAR='MT  '
       CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZMTHEG(1,0,IT))
+
+      IF (LNHDYN) THEN
+
+        IF (NPDVAR == 2) CLNSPD=' LOG(PRE/PREHYD) SPECTRUM     '
+        WRITE(NULOUT,'(A)') CLNSPD
+        CLVAR='MSPD'
+        CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZMTHEG(1,0,ISPD))
+
+        IF (NVDVAR == 3) THEN
+          CLNSVD=' VERT DIVERGENCE SPECTRUM     '
+        ELSEIF (NVDVAR == 4) THEN
+          CLNSVD=' (d4 = VERT DIV + X) SPECTRUM '
+        ENDIF
+        WRITE(NULOUT,'(A)') CLNSVD
+        CLVAR='MSVD'
+        CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZMTHEG(1,0,ISVD))
+
+        ! Remark KY about case NVDVAR=4:
+        !  after the cleaning of the auxiliary variable
+        !  (planned for cycle 30t1) it would be interesting
+        !  to print both d4 and vertical divergence.
+
+      ENDIF
+
     ENDIF
 
     IF(YQ%LSP)THEN
       WRITE(NULOUT,'('' HUMIDITY       SPECTRUM '')')
       CLVAR='MQ  '
-      CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZMTHEG(1,0,IQ))
+      CALL PRTSPNO(NULOUT,NFLEVG,ILEVXG,INSMAX,CLVAR,ZMGFLG(1,0,IQ))
     ENDIF
 
     WRITE(NULOUT,'('' SURFACE PRESSURE  SPECTRUM '')')
@@ -708,7 +800,7 @@ IF (MYPROC == IOMASTER) THEN
   IF(LLPRTAL) THEN
     DO JVAR=1,NFTHER
       CALL SPNORMAVE(INSMAX,ZMTHEDEG(1,0,JVAR),NFLEVG,ILEVXG,&
-       & .FALSE.,ZTHENORM(1,JVAR),ZGFLAVE(JVAR))  
+       & .FALSE.,ZTHENORM(1,JVAR),ZTHEAVE(JVAR))  
     ENDDO
     DO JVAR=1,YGFL%NUMSPFLDS
       CALL SPNORMAVE(INSMAX,ZMGFLDEG(1,0,JVAR),NFLEVG,ILEVXG,&
@@ -729,6 +821,7 @@ IF (MYPROC == IOMASTER) THEN
   IF(LLPRTAL) THEN
 
     WRITE(NULOUT,'(A)')' *** NORMS OF DERIVATIVES IN SPECTRAL SPACE ***'
+
     IF (NFTHER > 0 .AND. YGFL%NUMSPFLDS>0 .AND. YQ%LSP) THEN
       WRITE(NULOUT,'(4(1X,A))') 'LEV','    TEMPERATURE     '&
        & ,'     HUMIDITY       ',' SURFACE PRESSURE   '  
@@ -750,6 +843,20 @@ IF (MYPROC == IOMASTER) THEN
       WRITE(NULOUT,'(1X,A)') ' SURFACE PRESSURE   '
       WRITE(NULOUT,'(1X,A,1X,E21.15)') 'AVE',ZSPNORM
     ENDIF
+
+    IF (LNHDYN) THEN
+      WRITE(NULOUT,'(3(1X,A))') 'LEV',CLSPD,CLSVD
+      WRITE(NULOUT,'(1X,A,2(1X,E21.15))') 'AVE',ZTHEAVE(ISPD),ZTHEAVE(ISVD)
+      DO JLEV=1,ILEVXG
+        WRITE(NULOUT,'(1X,I3,2(1X,E21.15))')JLEV,ZTHENORM(JLEV,ISPD)&
+         & ,ZTHENORM(JLEV,ISVD)
+      ENDDO
+      ! Remark KY about case NVDVAR=4:
+      !  after the cleaning of the auxiliary variable
+      !  (planned for cycle 30t1) it would be interesting
+      !  to print both d4 and vertical divergence.
+    ENDIF
+
   ENDIF
 
 ENDIF
@@ -785,6 +892,10 @@ IF(ALLOCATED(ZNGFLDEG)) DEALLOCATE(ZNGFLDEG)
 IF(ALLOCATED(ZMGFLDEG)) DEALLOCATE(ZMGFLDEG)
 IF(ALLOCATED(ZNSPDEG))  DEALLOCATE(ZNSPDEG)
 IF(ALLOCATED(ZMSPDEG))  DEALLOCATE(ZMSPDEG)
+
+IF (NSPPR >= 1) WRITE(NULOUT,*)
+
+CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
 

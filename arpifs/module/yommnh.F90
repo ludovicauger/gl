@@ -50,21 +50,21 @@ INTEGER(KIND=JPIM) :: MPSURF      !pointer on surface pressure
 INTEGER(KIND=JPIM) :: MZZ         !pointer on height of first model layer
 INTEGER(KIND=JPIM) :: MRHODREF    !pointer on RHODREF
 
-CHARACTER(LEN=6),DIMENSION(:), ALLOCATABLE :: CSV  ! ??? (missing comment)
-REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE  :: XSW_BANDS  ! ??? (miss. comment)
-LOGICAL :: LOSUBG_COND ! ??? (missing comment)
-LOGICAL :: LOSUBG_AUCV ! ??? (missing comment)
-LOGICAL :: LOWARM      ! ??? (missing comment)
-LOGICAL :: LOSIGMAS    ! ??? (missing comment)
+REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE  :: XSW_BANDS  !SW spectral bands
+					      ! for ext. surface scheme
+LOGICAL :: LOSUBG_COND ! see OSUBG_COND in mesoNH
+LOGICAL :: LOSUBG_AUCV ! see OSUBG_AUCV in mesoNH
+LOGICAL :: LOWARM      ! see OWARM in mesoNH
+LOGICAL :: LOSIGMAS    ! see OSIGMAS in mesoNH
 
 ! * for the squall line case:
 LOGICAL :: LSQUALL ! use for the squall line case
-INTEGER(KIND=JPIM) :: NREFROI1 ! ??? (missing comment)
-INTEGER(KIND=JPIM) :: NREFROI2 ! ??? (missing comment)
+INTEGER(KIND=JPIM) :: NREFROI1 !starting point for cooling 
+INTEGER(KIND=JPIM) :: NREFROI2 !end point for cooling
 REAL(KIND=JPRB) :: VSQUALL ! mean velocity displacement of the squall line.
 
 ! * for the MESO-NH physics printings:
-INTEGER(KIND=JPIM) :: NPTP ! ??? (missing comment)
+INTEGER(KIND=JPIM) :: NPTP ! index in NPROMA paquet where the print will be done
 INTEGER(KIND=JPIM) :: NPRINTFR !frequency of physical prints in apl_arome
                                ! (default 1/h) 
 
@@ -73,8 +73,8 @@ INTEGER(KIND=JPIM) :: NDIAGFR  ! frequency of surface scheme diagnostics
 
 !* for other diagnostics
 !  wmax per vertical level 
-LOGICAL :: LDIAGWMAX ! ??? (missing comment)
-INTEGER(KIND=JPIM) :: NDIAGWMAX ! ??? (missing comment)
+LOGICAL :: LDIAGWMAX !activate print of WMAX in apl_arome
+INTEGER(KIND=JPIM) :: NDIAGWMAX ! frequency of preceding prints (in time step)
 
 !     ------------------------------------------------------------------
 END MODULE YOMMNH

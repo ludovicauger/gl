@@ -43,6 +43,7 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMFA    , ONLY : NVGRIB
 USE YOM_YGFL , ONLY : YO3
+USE YOMARPHY , ONLY : LGROUND
 
 #ifdef DOC
 
@@ -128,6 +129,7 @@ USE YOM_YGFL , ONLY : YO3
 !    R. El Khatib : 03-09-03 LTRACEFP active per default if not LECMWF
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!    G. Hello     : 05-04-25 lground specificities (Arome + ee927)
 !     ------------------------------------------------------------------
 #endif
 
@@ -738,7 +740,7 @@ ENDIF
 !      Case of ISBA fields    
 
 IF (NFPCLI == 3) THEN
-  IF (LMPHYS.AND..NOT.LSOLV) THEN
+  IF (LMPHYS.AND..NOT.LSOLV.AND..NOT.LGROUND) THEN
     IERR=IERR+1
     WRITE(NULOUT,FMT='('' POST-PROCESSING OF ISBA FIELDS '',&
      & ''IS NOT ALLOWED WITHOUT ISBA FILE'')')   

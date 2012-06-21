@@ -248,6 +248,7 @@ SUBROUTINE LAPINEA( &
 !        A.Bogatchev   06-Oct-2004 Add PWRLA in call to ELARMES
 !        A.Trojakova   17-Oct-2004 phasing CY29 (fix PLON,PLAT)
 !        F. Vana     November 2004 3D spline interpolation
+!        K. Yessad and J. Vivoda 22-Mar-2005: adapt LGWADV for spherical geom.
 !     ------------------------------------------------------------------
 #endif
 
@@ -525,7 +526,11 @@ IF (LNHDYN.AND.LGWADV) THEN
    & LLADJO,LRPLANE,&
    & VETAF,VETAH,&
    & NRLEVX,NVAUTH,VCUICOH,VRLEVX,&
-   & PCOSCO,PSINCO,ZLEV,&
+   & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2,&
+   & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
+   & RIPI1(NDGSAH),RIPI2(NDGSAH),&
+   & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
+   & PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,&
    & KL0H,PDLOH,&
    & PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
    & 'LAIDEPH')  

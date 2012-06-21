@@ -227,17 +227,6 @@ ENDIF
 
 !* --- Tests on LGWADV ---
 
-IF (LGWADV.AND.(.NOT.LELAM)) THEN
-  ! * Use LGWADV with spherical geometry?
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) ' LGWADV=true is not coded for spherical geometry.'
-  ! ky: in this case there are still missing in LASCAW the
-  !     modifications which have been brought in ELASCAW between
-  !     AL25T1 and AL25T2 (including the use of a lower dimension
-  !     KSLEV), and there is still missing the call of LASCAW
-  !     in LARCINHA.
-ENDIF
 IF (LGWADV.AND.(.NOT.LSLAG)) THEN
   ! * Use Eulerian scheme when LGWADV=true?
   IERR=IERR+1

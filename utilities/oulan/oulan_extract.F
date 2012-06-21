@@ -899,10 +899,13 @@
                 IF ( ZLONO.LT.-70.    ) ZLONOP = -70.
                 IF ( ZLONE.GT.50.     ) ZLONEP = 50.
                 IF ( ZLONOP.GT.ZLONEP ) ZLONOP = ZLONEP
-                CALL EXT_TOVSAMSUB(CL_CODPRO,NBTOVSAMSUB,INBTAMSUB,
+                CALL EXT_TOVSAMSUB(CL_CODPRO,NBTOVSAMSUB,INBTAMSUBP,
      &            CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
      &            IPLEIN(N_TOVSAMSUB))
-                IF ( INBTAMSUB.GT.0 ) INBOBS = INBOBS + INBTAMSUB
+                IF ( INBTAMSUBP.GT.0 ) THEN
+                  INBTAMSUB = INBTAMSUB + INBTAMSUBP
+		  INBOBS = INBOBS + INBTAMSUBP
+                ENDIF
               ENDIF
  
 ! donnees CEPMMT
@@ -936,10 +939,13 @@
                 CL_CODPRO  = '254'
                 ZLATSP     = ZLATS
                 IF ( ZLATS.LT.0. ) ZLATSP = 0.
-                CALL EXT_TOVSAMSUB(CL_CODPRO,NBTOVSAMSUB,INBTAMSUB,
+                CALL EXT_TOVSAMSUB(CL_CODPRO,NBTOVSAMSUB,INBTAMSUBP,
      &            CLTYPM,INBWAG,ZLATN,ZLATSP,ZLONO,ZLONE,
      &            IPLEIN(N_TOVSAMSUB))
-                IF ( INBTAMSUB.GT.0 ) INBOBS = INBOBS + INBTAMSUB
+                IF ( INBTAMSUBP.GT.0 ) THEN
+                  INBTAMSUB = INBTAMSUB + INBTAMSUBP
+		  INBOBS = INBOBS + INBTAMSUBP
+                ENDIF
               ENDIF
               IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
             ENDIF

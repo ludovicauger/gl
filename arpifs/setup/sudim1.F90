@@ -75,6 +75,7 @@ USE YOMAUX   , ONLY : LVDAUX
 USE YOPHNC   , ONLY : LENCLD2
 USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YS_NL,YR_NL,YG_NL,YTKE_NL,&
 &YA_NL,YO3_NL,YSRC_NL,YEXT_NL,NGFL_EXT,JPGFL,JPNAMED_GFL,YCPF_NL,YSPF_NL
+USE YOMARPHY , ONLY : LGROUND
 
 #ifdef DOC
 
@@ -291,7 +292,8 @@ USE YOM_YGFL , ONLY : YQ_NL,YI_NL,YL_NL,YS_NL,YR_NL,YG_NL,YTKE_NL,&
 !      Modified by C. Temperton : 04-01-30 Fix for shallow water equations
 !        M.Hortal      01-Dec-2003 NVEXTRDYN: Extra-fields coming from dynamics
 !      Modified by A. Tompkins: 11-02-04 Added 2 to NVDIAG for new TCLW,TCIW
-!        20-Feb-2005 J. Vivoda     3TL Eul PC scheme, GWADV scheme for PC_FULL
+!         20-Feb-2005 J. Vivoda     3TL Eul PC scheme, GWADV scheme for PC_FULL
+!      Modified by G. Hello : 05-04-25 lground option (ee927 for arome + surfex)
 !     ----------------------------------------------------------------------
 #endif
 
@@ -756,6 +758,7 @@ ELSE
   ENDIF
   IF (.NOT.LFPART2.AND.LFPOS.AND.(NFPCLI == 3)) THEN
     NVCLIX=8
+    IF(LGROUND) NVCLIX=10
   ELSEIF (LCANARI) THEN
     NVCLIX=6
   ENDIF
@@ -771,6 +774,12 @@ ELSE
       NVCLIV=10
       NVSG=4
     ENDIF
+  ENDIF
+  IF (LGROUND) THEN
+     NVRS=3
+     NVSO=3
+     NVSG=1
+     NVCLIV=3
   ENDIF
 ENDIF
 
@@ -1328,7 +1337,7 @@ IF (LMPHYS.AND.(LNEBN.AND.(LNEBT.OR.LNEBCO.OR.LGWDC))) THEN
 ENDIF
 IF (LSOLV.AND.NCONF /= 923) THEN
   IF ( NVCLIV < 7.OR.NCSS < 1.OR.NVSO < 2.OR.NVRS < 3 ) THEN
-    CALL ABOR1('SUDIM1: LSOLV INCONSISTENT WITH YOMDPHY ')
+     CALL ABOR1('SUDIM1: LSOLV INCONSISTENT WITH YOMDPHY ')
   ENDIF
   IF (LFGEL.AND.(NVSO < 3)) THEN
     CALL ABOR1('SUDIM1: LFGEL INCONSISTENT WITH YOMDPHY ')

@@ -6,6 +6,7 @@ SUBROUTINE GPGRP( &
  & PRT,PRTL,PRTM,PRDELP,PREL,PREM,PRTGR, &
  & PLNPR,PLNPRL,PLNPRM,PALPH,PALPHPLL,PALPHPLM, &
  & PDELNHPRE,PLNNHPREFL,PLNNHPREFM, &
+ & PRNHPPI,PQCHAL,PQCHAM, &
  & PHIHL,PHIHM,PHIFL,PHIFM, &
  & PVCTSF,PVCTSFL,PVCTSFM,PVCMUSF,PVCMUSFL,PVCMUSFM, &
  ! --- OUTPUT ----------------------------------------------------------------
@@ -92,6 +93,9 @@ USE YOMCVER  , ONLY : LVERTFE
 !           PDELNHPRE   : [Delta pre] on layers
 !           PLNNHPREFL  : zonal component of "[rssavnabla pre]/pre" on layers
 !           PLNNHPREFM  : merid component of "[rssavnabla pre]/pre" on layers
+!           PRNHPPI     : (prehyd/pre) at full levels
+!           PQCHAL      : zonal comp of "grad (log(pre/prehyd))" at full levels
+!           PQCHAM      : merid comp of "grad (log(pre/prehyd))" at full levels
 !           PHIHL       : zonal component of "rssavnabla[gz]" on half levels
 !           PHIHM       : merid component of "rssavnabla[gz]" on half levels
 !           PHIFL       : zonal component of "rssavnabla[gz]" on full levels
@@ -174,6 +178,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHPLM(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELNHPRE(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNNHPREFL(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNNHPREFM(KPROMNH,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRNHPPI(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAL(KPROMNH,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAM(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIHL(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIHM(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIFL(KPROMA,KFLEV) 
@@ -196,6 +203,7 @@ REAL(KIND=JPRB) :: ZGPHL(KPROMA,0:KFLEV),ZGPHM(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZINL(KPROMA,KFLEV),ZINM(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZDPRESDPREHYD(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZLNPREFL(KPROMA,KFLEV),ZLNPREFM(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZRNHPPI(KPROMA,KFLEV)
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
@@ -231,6 +239,7 @@ IF (LNHDYN) THEN
       ZDPRESDPREHYD(JROF,JLEV)=PDELNHPRE(JROF,JLEV)*PRDELP(JROF,JLEV)
       ZLNPREFL(JROF,JLEV)=PLNNHPREFL(JROF,JLEV)
       ZLNPREFM(JROF,JLEV)=PLNNHPREFM(JROF,JLEV)
+      ZRNHPPI(JROF,JLEV)=PRNHPPI(JROF,JLEV)
     ENDDO
   ENDDO
 ELSE
@@ -242,6 +251,7 @@ ELSE
       ZDPRESDPREHYD(JROF,JLEV)=1.0_JPRB
       ZLNPREFL(JROF,JLEV)=PRTGR(JROF,JLEV)*PREL(JROF)
       ZLNPREFM(JROF,JLEV)=PRTGR(JROF,JLEV)*PREM(JROF)
+      ZRNHPPI(JROF,JLEV)=1.0_JPRB
     ENDDO
   ENDDO
 ENDIF
@@ -314,48 +324,87 @@ ELSE
   ! * The pressure gradient term calculation requires some
   !   calculations on half levels.
 
+  ! * In the hydrostatic model, an accurate way to code this
+  !   is to exhibit the quantity "rssavnabla alpha + log prehyd"
+  !   which is simpler to compute than the separate terms
+  !   "rssavnabla alpha" and "log prehyd"
+  !   (some quantities cancel each other).
+  !   One starts from half level "grad(Phi)" and write:
+  !   [grad(Phi) + RT grad(log(prehyd))]_l
+  !   = [grad(Phi)]_lbar
+  !   + [alpha]_l [grad(RT)]_l
+  !   + [RT]_l [grad(alpha + log(prehyd))]_l
+
+  !   In the NH model, this term writes:
+  !   (delta pre/delta prehyd) grap(Phi) + RT grad(pre) / pre
+  !   For its discretisation we prefer to rewrite it as follows:
+  !   [ grad(Phi) + (prehyd/pre) RT grad(log(prehyd)) ]
+  !   + [ ((delta pre / delta prehyd) - 1) * grad(Phi) ]
+  !   + [ RT grad(log(pre/prehyd)) ]
+  !   + [ RT (1 - prehyd/pre) grad(log(prehyd)) ]
+  !   The three last terms are non-zero only in the NH model.
+  !   The first term [ grad(Phi) + (prehyd/pre) RT grad(log(prehyd)) ]
+  !   looks like the hydrostatic pressure gradient term, but with an
+  !   additional factor "prehyd/pre" and an additional term
+  !   containing " (prehyd/pre) * grad(log(pre/prehyd)) ".
+  !   This way of writing avoids the quasi cancellation of terms
+  !   which have the same magnitude.
+
+  ! * First get "rssavnabla[gz]" on half levels.
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      PSGRTL(JROF,JLEV)=PHIHL(JROF,JLEV)
+      PSGRTM(JROF,JLEV)=PHIHM(JROF,JLEV)
+    ENDDO
+  ENDDO
+
+  ! * Calculation of [ grad(Phi) + (prehyd/pre) RT grad(log(prehyd)) ]
+  !   at full levels (cf. what is done in GPGRGEO to compute "grad(Phi)"
+  !   at full levels, but replacing (palphl,palphm) by (palphpll,palphplm)):
+
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      PSGRTL(JROF,JLEV)=PSGRTL(JROF,JLEV)&
+       & +ZRNHPPI(JROF,JLEV)*&
+       & (PALPH(JROF,JLEV)*PRTL(JROF,JLEV)&
+       & +PALPHPLL(JROF,JLEV)*PRT(JROF,JLEV))
+      PSGRTM(JROF,JLEV)=PSGRTM(JROF,JLEV)&
+       & +ZRNHPPI(JROF,JLEV)*&
+       & (PALPH(JROF,JLEV)*PRTM(JROF,JLEV)&
+       & +PALPHPLM(JROF,JLEV)*PRT(JROF,JLEV))
+    ENDDO
+  ENDDO
+
+  IF (LNHDYN) THEN
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        PSGRTL(JROF,JLEV)=PSGRTL(JROF,JLEV)&
+         & -ZRNHPPI(JROF,JLEV)*&
+         & PALPH(JROF,JLEV)*PRT(JROF,JLEV)*PQCHAL(JROF,JLEV)
+        PSGRTM(JROF,JLEV)=PSGRTM(JROF,JLEV)&
+         & -ZRNHPPI(JROF,JLEV)*&
+         & PALPH(JROF,JLEV)*PRT(JROF,JLEV)*PQCHAM(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+
+  ! * Calculation of the additional anhydrostatic contributions
+  !   at full levels:
+
   IF (LNHDYN) THEN
 
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
-        PSGRTL(JROF,JLEV)=ZDPRESDPREHYD(JROF,JLEV)*PHIFL(JROF,JLEV) &
-         & +PRT(JROF,JLEV)*ZLNPREFL(JROF,JLEV)
-        PSGRTM(JROF,JLEV)=ZDPRESDPREHYD(JROF,JLEV)*PHIFM(JROF,JLEV) &
-         & +PRT(JROF,JLEV)*ZLNPREFM(JROF,JLEV)
-      ENDDO
-    ENDDO
-
-  ELSE
-
-    ! The LNHDYN code can be applied to this case but it is less
-    ! accurate than the proposed one. The hydrostatic case exhibits
-    ! the quantity "rssavnabla alpha + log prehyd" which is simpler
-    ! to compute than the separate terms "rssavnabla alpha" and
-    ! "log prehyd" (some quantities cancel each other).
-
-    ! * First get "rssavnabla[gz]" on half levels.
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        PSGRTL(JROF,JLEV)=PHIHL(JROF,JLEV)
-        PSGRTM(JROF,JLEV)=PHIHM(JROF,JLEV)
-      ENDDO
-    ENDDO
-
-    ! * Calculation of the "RT" terms in the pressure gradient term,
-    !   combine it with the increment
-    !   "rssavnabla[gz](l) - rssavnabla[gz](lbar)":
-    !   "alpha" and "rssavnabla alpha + log prehyd" terms contributions.
-    !   This combination exhibits the quantity
-    !   "rssavnabla alpha + log prehyd". 
-
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
         PSGRTL(JROF,JLEV)=PSGRTL(JROF,JLEV)&
-         & +PALPH(JROF,JLEV)*PRTL(JROF,JLEV)&
-         & +PALPHPLL(JROF,JLEV)*PRT(JROF,JLEV)  
+         & + (ZDPRESDPREHYD(JROF,JLEV)-1.0_JPRB)*PHIFL(JROF,JLEV) &
+         & + PRT(JROF,JLEV)*PQCHAL(JROF,JLEV) &
+         & + PRT(JROF,JLEV)*(1.0_JPRB-ZRNHPPI(JROF,JLEV))*PRTGR(JROF,JLEV) &
+         & *PREL(JROF)
         PSGRTM(JROF,JLEV)=PSGRTM(JROF,JLEV)&
-         & +PALPH(JROF,JLEV)*PRTM(JROF,JLEV)&
-         & +PALPHPLM(JROF,JLEV)*PRT(JROF,JLEV)  
+         & + (ZDPRESDPREHYD(JROF,JLEV)-1.0_JPRB)*PHIFM(JROF,JLEV) &
+         & + PRT(JROF,JLEV)*PQCHAM(JROF,JLEV) &
+         & + PRT(JROF,JLEV)*(1.0_JPRB-ZRNHPPI(JROF,JLEV))*PRTGR(JROF,JLEV) &
+         & *PREM(JROF)
       ENDDO
     ENDDO
 
