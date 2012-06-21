@@ -61,6 +61,7 @@ SUBROUTINE SUINIF(KFILE)
 !        P. Neytchev : 98-06-28 Removing argument from the call of ESPECRT
 !        R. El Khatib : 00-12-01 Fix for the adiabatic model
 !        M. Szczech : 01-03-20 Adding argument for the call of ESPECRT
+!        P.Smolikova 02-09-30 : Interface to SUSPEC for d4 in NH
 !     -----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -76,6 +77,7 @@ USE YOMPHY   , ONLY : LREASUR
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
 USE YEMSP    , ONLY : SPUB     ,SPVB
+USE YOMAUX   , ONLY : SPVDAUX
 
 
 IMPLICIT NONE
@@ -120,7 +122,7 @@ ENDIF
 LLINOR=(NCONF /= 131.OR. LFPART2) .AND.(KFILE /= 6.AND. KFILE /= 7)
 LLFIRST=.TRUE.
 CALL SUSPEC(LLFIRST,KFILE,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,&
-            &SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
+            &SPSPD,SPSVD,SPVDAUX,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
 
 !     ------------------------------------------------------------------
 

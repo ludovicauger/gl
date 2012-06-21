@@ -37,7 +37,7 @@ SUBROUTINE TRANSINV_MDL(PSPVOR,PSPDIV,PSPSP,PSPSV,PSPHV,PGP,&
 !     Modifications.
 !     --------------
 !        Original : 00-10-25
-
+!        R. El Khatib 02-09-05 : Fix for passive scalars.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -60,7 +60,7 @@ LOGICAL :: LDERR,LDFSCOMP
 
 REAL_B :: ZSP(NFLEVL*(NFTHER+NFPASS)+1,NSPEC2)
 INTEGER_M :: IST,JJ,ISTG
-INTEGER_M :: IVSETSC(1+NFTHER*NFLEVG)  ! V-set for spectral scalar fields
+INTEGER_M :: IVSETSC(NFLEVG*(NFTHER+NFPASS)+1)  ! V-set for spectral scalar fields
 LOGICAL :: LLUVDER,LLVOR,LLSCDERS,LLDIVGP
 
 EXTERNAL FSPGLH

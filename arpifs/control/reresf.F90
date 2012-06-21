@@ -56,6 +56,8 @@ SUBROUTINE RERESF
 !        Modified 00-09-01 by D.Dent : MPE to MPL conversion
 !        Modified : 01-06-13 R. El Khatib (ISP restart)
 !        R. El Khatib : 01-08-07 Pruning options
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -65,7 +67,7 @@ USE YOMCT0   , ONLY : NSTOP    ,NPROC    ,NPRTRW   ,NPRTRV   ,&
             &LNF
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMDIM   , ONLY : NFLEVG   ,&
-            &NPROMA   ,NFGPUA   ,NFLSUR   ,NG2D9    ,NG3D9    ,&
+            &NPROMA   ,NFGPUA   ,NFLSUR   ,NG2D9    ,NG3D9    ,NG3DH9   ,&
             &NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D     ,LGPUA   ,&
             &LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPOR
@@ -288,7 +290,7 @@ IF (LLEXIST) THEN
 !              -------------------------------
 
   IPCT=1
-  IMAXFLDS=MAX(NGP,NFGPUA,NFDCFU,NG3D9*NFLEVG+NG2D9)
+  IMAXFLDS=MAX(NGP,NFGPUA,NFDCFU,NG3D9*NFLEVG+NG3DH9*(NFLEVG+1)+NG2D9)
   ALLOCATE (ZGPAUX(NGPTOT,IMAXFLDS))
   ALLOCATE (ZNPROMABUF(NPROMA,IMAXFLDS))
 
@@ -301,7 +303,7 @@ IF (LLEXIST) THEN
   ENDIF
 
   IF(.NOT.LLFSTEP) THEN
-    IFLDT9  = NG3D9*NFLEVG+NG2D9
+    IFLDT9  = NG3D9*NFLEVG+NG3DH9*(NFLEVG+1)+NG2D9
     I = INDEX(CIOTMRF,' ')-1
 
     IF( MYPROC == 1 )THEN

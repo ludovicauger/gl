@@ -1,21 +1,25 @@
-SUBROUTINE LAVABO(KPROMA,KPROMNH,KPROMVC &
+SUBROUTINE LAVABO( &
+                 ! --- INPUT --------------------------------------------------
+                 & KPROMA,KPROMNH,KPROMVC &
                  &,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KFPASS &
                  &,KVLAG,KWLAG,KTLAG,KSVDLAG,KSPDLAG &
                  &,LDNHDYN &
                  &,LDSLPHY,LD2TLFF1 &
                  &,LDADVO3,LDADVL,LDADVI,LDADVA &
                  &,LDVERCOR,LDADVFW &
+                 ! --- INPUT/OUTPUT -------------------------------------------
                  &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9 &
                  &,PCL9,PSVL9 &
-                 &,PSVDL9,PSPDL9,PYL9 &
+                 &,PVWVL9,PSPDL9,PYL9 &
                  !--------- PC_NOTR arrays (jv, 03/2002) --
                  &,PCU9  ,PCV9 ,PCT9 &
                  &,PCSPD9,PCSVD9,PCSP9 &
                  !-----------------------------------------
                  &,PVCRSSAL9 &
-                 &,PUL0,PVL0,PTL0,PSVDL0,PSPDL0 &
+                 &,PUL0,PVL0,PTL0,PVWVL0,PSPDL0 &
                  &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
                  &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
+                 ! --- INPUT-TEST ---------------------------------------------
                  &,CDLOCK)
 
 #ifdef DOC
@@ -27,6 +31,12 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH,KPROMVC &
 !          This subroutine do upper and lower extrapolations of
 !          semi-lagrangian quantities for extra-levels JLEV=0
 !          and JLEV=KFLEV+1.
+!          Abbreviation "vwv" stands for "vertical wind variable".
+
+!          --- Caution !!! ---------------------------------------
+!          Case (LGWADV,LPC_NOTR)=(T,T) not yet coded.
+!          Special treatment for PCSVD9 in this case, to be coded. 
+!          -------------------------------------------------------
 
 !**   Interface.
 !     ----------
@@ -76,7 +86,7 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH,KPROMVC &
 !          PSVL9   - SL quantity to be interpolated at O
 !                    for the passive scalar equations.
 !          PSPDL9  - SL quantity to be interpolated at O for "P-hat" eqn.
-!          PSVDL9  - SL quantity to be interpolated at O for "d-hat" eqn.
+!          PVWVL9  - SL quantity to be interpolated at O for "vwv" eqn.
 !          PYL9    - SL quantity to be interpolated at O for Y-term (NH).
 !          PC[X]L9  - SL quantity to be interpolated at O for PC_NOTR scheme
 !          PVCRSSAL9 "rs/a" at t-dt (3TL) ot t (2TL) to be interpolated at O.
@@ -89,9 +99,9 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH,KPROMVC &
 !          PTL0    - second SL quantity to be
 !                    interpolated (linearly) at O if KTLAG=3,
 !                    for the temperature equation.
-!          PSVDL0  - second SL quantity to be
+!          PVWVL0  - second SL quantity to be
 !                    interpolated (linearly) at O if KSVDLAG=3,
-!                    for the "d-hat" equation.
+!                    for the "vwv" equation.
 !          PSPDL0  - second SL quantity to be
 !                    interpolated (linearly) at O if KSPDLAG=3,
 !                    for the "P-hat" equation.
@@ -180,12 +190,15 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH,KPROMVC &
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
 !        03 - 2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
 
 USE YOMCT0  , ONLY : LPC_OLD, LPC_NOTR
+USE YOMDYNA , ONLY : LGWADV
 
 IMPLICIT NONE
 
@@ -226,7 +239,7 @@ REAL_B,INTENT(INOUT) ::  PIL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PAL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PCL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSVL9(KPROMA,KFLSA:KFLEN,KFPASS)
-REAL_B,INTENT(INOUT) ::  PSVDL9(KPROMNH,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PVWVL9(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSPDL9(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PYL9(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PCU9  (KPROMA,KFLSA:KFLEN)
@@ -239,7 +252,7 @@ REAL_B,INTENT(INOUT) ::  PVCRSSAL9(KPROMVC,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PUL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTL0(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PSVDL0(KPROMNH,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PVWVL0(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSPDL0(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PURL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVRL0(KPROMA,KFLSA:KFLEN)
@@ -272,8 +285,7 @@ IF(CDLOCK /= 'LAVABO') CALL ABOR1('LAVABO: BAD NUMBER OF ARGUMENTS!')
 !              BY 0. WE PUT THEM TO 0.
 !              --------------------------------------------------------
 
-!        1.1   U,V,T,q,O3,ql,qi,neb and passive scalars.
-
+! * P[X]RL0 and P[X]RL9 for [X]=U,V,W:
 PURL0(KSTART:KPROF,0)=_ZERO_
 PVRL0(KSTART:KPROF,0)=_ZERO_
 PWRL0(KSTART:KPROF,0)=_ZERO_
@@ -286,6 +298,8 @@ IF (LD2TLFF1) THEN
   PURL9(KSTART:KPROF,KFLEV+1)=_ZERO_
   PVRL9(KSTART:KPROF,KFLEV+1)=_ZERO_
 ENDIF
+
+! * P[X]L0 and P[X]L9 for [X]=U,V,T,Q,O3,L,I,A,SV:
 PUL9(KSTART:KPROF,0)=_ZERO_
 PVL9(KSTART:KPROF,0)=_ZERO_
 PTL9(KSTART:KPROF,0)=_ZERO_
@@ -294,11 +308,13 @@ IF(LDADVO3) PO3L9(KSTART:KPROF,0)=_ZERO_
 IF(LDADVL) PLL9(KSTART:KPROF,0)=_ZERO_
 IF(LDADVI) PIL9(KSTART:KPROF,0)=_ZERO_
 IF(LDADVA) PAL9(KSTART:KPROF,0)=_ZERO_
+PSVL9(KSTART:KPROF,0,1:KFPASS)=_ZERO_
 IF (KWLAG /= 2) THEN
   PUL0(KSTART:KPROF,0)=_ZERO_
   PVL0(KSTART:KPROF,0)=_ZERO_
 ENDIF
 IF (KTLAG /= 2) PTL0(KSTART:KPROF,0)=_ZERO_
+
 PUL9(KSTART:KPROF,KFLEV+1)=_ZERO_
 PVL9(KSTART:KPROF,KFLEV+1)=_ZERO_
 PTL9(KSTART:KPROF,KFLEV+1)=_ZERO_
@@ -307,25 +323,51 @@ IF(LDADVO3) PO3L9(KSTART:KPROF,KFLEV+1)=_ZERO_
 IF(LDADVL) PLL9(KSTART:KPROF,KFLEV+1)=_ZERO_
 IF(LDADVI) PIL9(KSTART:KPROF,KFLEV+1)=_ZERO_
 IF(LDADVA) PAL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+PSVL9(KSTART:KPROF,KFLEV+1,1:KFPASS)=_ZERO_
 IF (KWLAG /= 2) THEN
   PUL0(KSTART:KPROF,KFLEV+1)=_ZERO_
   PVL0(KSTART:KPROF,KFLEV+1)=_ZERO_
 ENDIF
 IF (KTLAG /= 2) PTL0(KSTART:KPROF,KFLEV+1)=_ZERO_
+
+! * P[X]L0 and P[X]L9 for [X]=SPD,VWV:
 IF (LDNHDYN) THEN
-  PSVDL9(KSTART:KPROF,0) = _ZERO_
-  PSPDL9(KSTART:KPROF,0) = _ZERO_
-  PSVDL9(KSTART:KPROF,KFLEV+1) = _ZERO_
-  PSPDL9(KSTART:KPROF,KFLEV+1) = _ZERO_
-  IF (KSVDLAG /= 2) THEN
-    PSVDL0(KSTART:KPROF,0) = _ZERO_
-    PSVDL0(KSTART:KPROF,KFLEV+1) = _ZERO_
+
+  IF ( LGWADV ) THEN
+    PVWVL9(KSTART:KPROF,0) = _ZERO_
+  ELSE
+    PVWVL9(KSTART:KPROF,0) = _ZERO_
+    PVWVL9(KSTART:KPROF,KFLEV+1) = _ZERO_
   ENDIF
+
+  PSPDL9(KSTART:KPROF,0) = _ZERO_
+  PSPDL9(KSTART:KPROF,KFLEV+1) = _ZERO_
+
+  IF (KSVDLAG /= 2) THEN
+
+    IF ( LGWADV ) THEN
+      PVWVL0(KSTART:KPROF,0) = _ZERO_
+    ELSE
+      PVWVL0(KSTART:KPROF,0) = _ZERO_
+      PVWVL0(KSTART:KPROF,KFLEV+1) = _ZERO_
+    ENDIF
+
+  ENDIF
+
   IF (KSPDLAG /= 2) THEN
     PSPDL0(KSTART:KPROF,0) = _ZERO_
     PSPDL0(KSTART:KPROF,KFLEV+1) = _ZERO_
   ENDIF
+
 ENDIF
+
+! * P[X]L0 and P[X]L9 for [X]=C (continuity equation):
+IF (KVLAG == 2.OR.KVLAG == 3) THEN
+  PCL9(KSTART:KPROF,0)=_ZERO_
+  PCL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+ENDIF
+
+! * PCY9 and PC[X]9 for [X]=U,V,T,SPD,SVD,SP:
 IF(LDNHDYN.AND.LPC_OLD)THEN
   PYL9(KSTART:KPROF,0) = _ZERO_
   PYL9(KSTART:KPROF,KFLEV+1) = _ZERO_
@@ -350,9 +392,8 @@ ELSEIF( LPC_NOTR )THEN
   PCSP9(KSTART:KPROF,0) = _ZERO_
   PCSP9(KSTART:KPROF,KFLEV+1) = _ZERO_
 ENDIF
-PSVL9(KSTART:KPROF,0,1:KFPASS)=_ZERO_
-PSVL9(KSTART:KPROF,KFLEV+1,1:KFPASS)=_ZERO_
 
+! * P[X]LP9 for [X]=U,V,T,Q,O3,L,I,A:
 IF( LDSLPHY ) THEN
   PULP9(KSTART:KPROF,KFLEV+1)=_ZERO_
   PVLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
@@ -365,17 +406,11 @@ IF( LDSLPHY ) THEN
   IF(LDADVA) PALP9(KSTART:KPROF,KFLEV+1)=_ZERO_
 ENDIF
 
+! * P[X]L9 for [X]=VCRSSA:
 IF (LDVERCOR.AND.LDADVFW) THEN
 ! * need to interpolate "rs/a" (instant t-dt or t according to "ltwotl") at O.
   PVCRSSAL9(KSTART:KPROF,0)=_ZERO_
   PVCRSSAL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-ENDIF
-
-!        1.2   Continuity equation terms.
-
-IF (KVLAG == 2.OR.KVLAG == 3) THEN
-  PCL9(KSTART:KPROF,0)=_ZERO_
-  PCL9(KSTART:KPROF,KFLEV+1)=_ZERO_
 ENDIF
 
 !     ------------------------------------------------------------------

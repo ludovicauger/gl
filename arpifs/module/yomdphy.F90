@@ -39,6 +39,7 @@ SAVE
 !     NVCLIP : number of variables in the generic VCLIP
 !     NVCLIV : number of variables in the generic VCLIV
 !     NVCLIN : number of variables in the generic VCLIN
+!     NVCLIH : number of variables in the generic VCLIH
 !     NVCLIA : number of variables in the generic VCLIA
 !     NVCLIG : number of variables in the generic VCLIG
 !     NVRADF : number of variables in the generic VRADF
@@ -98,6 +99,7 @@ INTEGER_M :: NVSF
 INTEGER_M :: NVCLIP
 INTEGER_M :: NVCLIV
 INTEGER_M :: NVCLIN
+INTEGER_M :: NVCLIH
 INTEGER_M :: NVCLIA
 INTEGER_M :: NVCLIG
 INTEGER_M :: NVCLIU

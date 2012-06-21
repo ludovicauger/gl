@@ -2,15 +2,19 @@
 
 set -x
 
-libtmp=libtmp.a
+libmpidum=../lib/libmpidum.a
 entry=viewer.o
 viewer=viewer.x
-libpath=$MKTOP/../lib
-binpath=$MKTOP/../bin
 
-cd $binpath
+# cleaning
 
-\rm -f *.f90 *.c *.o *.a
+cd $MKTOP/../bin
+\rm -f *.f90 *.F *.c *.o $libmpidum
+
+#
+# build dummies for mpi-serial
+# ----------------------------
+#
 
 # convin
 
@@ -390,31 +394,243 @@ rsort32_(const    int *Mode,
 }
 EOF
 
+# mpi_barrier
+
+cat >| mpi_barrier.F << EOF
+      subroutine mpi_barrier
+      return
+      end
+EOF
+
+# mpi_bsend
+
+cat >| mpi_bsend.F << EOF
+      subroutine mpi_bsend
+      call abort()
+      return
+      end
+EOF
+
+# mpi_buffer_attach
+
+cat >| mpi_buffer_attach.F << EOF
+      subroutine mpi_buffer_attach
+      return
+      end
+EOF
+
+# mpi_buffer_detach
+
+cat >| mpi_buffer_detach.F << EOF
+      subroutine mpi_buffer_detach
+      return
+      end
+EOF
+
+# mpi_comm_rank
+
+cat >| mpi_comm_rank.F << EOF
+      subroutine mpi_comm_rank(ic,ir,ie)
+      ir=0
+      ie=0
+      return
+      end
+EOF
+
+# mpi_comm_size
+
+cat >| mpi_comm_size.F << EOF
+      subroutine mpi_comm_size(ic,is,ie)
+      is=1
+      ie=0
+      return
+      end
+EOF
+
+# mpi_error_string
+
+cat >| mpi_error_string.F << EOF
+      subroutine mpi_error_string
+      call abort()
+      return
+      end
+EOF
+
+# mpi_finalize
+
+cat >| mpi_finalize.F << EOF
+      subroutine mpi_finalize(ie)
+      ie=0
+      return
+      end
+EOF
+
+# mpi_get_count
+
+cat >| mpi_get_count.F << EOF
+      subroutine mpi_get_count
+      call abort()
+      return
+      end
+EOF
+
+# mpi_init
+
+cat >| mpi_init.F << EOF
+      subroutine mpi_init(ierr)
+      ierr=0
+      return
+      end
+EOF
+
+# mpi_iprobe
+
+cat >| mpi_iprobe.F << EOF
+      subroutine mpi_iprobe
+      call abort()
+      return
+      end
+EOF
+
+# mpi_irecv
+
+cat >| mpi_irecv.F << EOF
+      subroutine mpi_irecv
+      call abort()
+      return
+      end
+EOF
+
+# mpi_isend
+
+cat >| mpi_isend.F << EOF
+      subroutine mpi_isend
+      call abort()
+      return
+      end
+EOF
+
+# mpi_probe
+
+cat >| mpi_probe.F << EOF
+      subroutine mpi_probe
+      call abort()
+      return
+      end
+EOF
+
+
+# mpi_recv
+
+cat >| mpi_recv.F << EOF
+      subroutine mpi_recv
+      call abort()
+      return
+      end
+EOF
+
+# mpi_send
+
+cat >| mpi_send.F << EOF
+      subroutine mpi_send
+      call abort()
+      return
+      end
+EOF
+
+# mpi_waitall
+
+cat >| mpi_waitall.F << EOF
+      subroutine mpi_waitall
+      call abort()
+      return
+      end
+EOF
+
+# vpp_abort
+
+cat >| vpp_abort.F << EOF
+      subroutine vpp_abort
+      return
+      end
+EOF
+
+# mpi_allgatherv
+
+cat >| mpi_allgatherv.F << EOF
+      subroutine mpi_allgatherv
+      return
+      end
+EOF
+
+# mpi_allreduce
+
+cat >| mpi_allreduce.F << EOF
+      subroutine mpi_allreduce
+      return
+      end
+EOF
+
+# vpp_barrier
+
+cat >| vpp_barrier.F << EOF
+      subroutine vpp_barrier
+      return
+      end
+EOF
+
+# mpi_end
+
+cat >| mpi_end.F << EOF
+      subroutine mpi_end(ierr)
+      ierr=0
+      return
+      end
+EOF
+
+# tracecalls
+
+cat >| tracecalls.c << EOF
+/* dummy.c */
+
+#include <stdio.h>
+
+void _TraceCalls()
+{
+  perror("You are not supposed to enter '_TraceCalls'");
+  return;
+}
+EOF
+
+
 # conf
 
 . $MKTOP/main/odb/flags/conf.$(echo $ARCH | tr [A-Z] [a-z])
 F90FLAGS="-c -g +cpp=yes -DHPPA +ppu +Z"
+F77FLAGS="-c -g +cpp=yes -DHPPA +ppu +Z"
 
-# fabrication de libtmp.a
+# fabrication de $libmpidum
 
 eval $(gmak getenv:INC_PATH)
 
-$FRTNAME $F90FLAGS +cpp=yes $INC_PATH *.f90
+$FRTNAME $F90FLAGS $INC_PATH *.f90
+$FRTNAME $F77FLAGS $INC_PATH *.F
 $VCCNAME -c $VCCFLAGS *.c
 
-\rm -f $libtmp
-ar rv $libtmp *.o
+lib=$(basename $libmpidum)
+ar rv $lib *.o
+\mv $lib ../lib
 
-\ls -l *.o *.a
+\ls -l *.o $libmpidum 
 
 # viewer
 
-\rm -f *.f90 *.c *.o
+\rm -f *.f90 *.F *.c *.o
 ar xv ../lib/libodbmain.a $entry 
 
-$FRTNAME -g -Wl,+s $entry -L$libpath -lodb -lext -L/u/marp/marp001/lib/mpi -lmpi_serial -L$binpath -ltmp -L$libpath -lodbdummy -lmalloc -o $viewer
+$FRTNAME -g -Wl,+s $entry -L../lib -lodb -lext -lmpidum -lodbdummy -lmalloc -o $viewer
 
-\rm -f $entry $libtmp
+\rm -f $entry
 
 chmod +x $viewer 
 

@@ -53,6 +53,7 @@ SUBROUTINE SU1YOM
 !        E. Holm    :  97-12-01 - Call to SUSPEC changed (incl. ozone)
 !        M.Hamrud   :  98-03-08 - Remove call to SUCNTVVA
 !        Y.Tremolet :  00-08-09 - Remove NTRAJE, use module TRAJECTORY
+!        P.Smolikova 02-09-30 -  Interface to SUSPEC for d4 in NH
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -72,6 +73,7 @@ USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMLDDH  , ONLY : LSDDH    ,LHDPR    ,LHDEFG   ,LHDEFZ   ,LHDEFD
 USE YOMVRTL  , ONLY : L801TL
 USE TRAJECTORY, ONLY: ltrajgp
+USE YOMAUX   , ONLY : SPVDAUX
 
 IMPLICIT NONE
 
@@ -109,7 +111,7 @@ IF(ANY(SPREAD(ICONF,1,5) == (/1,4,5,6,8/))) THEN
     IF (.NOT.L801TL) THEN
       LLFIRST=.TRUE.
       CALL SUSPEC(LLFIRST,0,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,&
-       &SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,&
+       &SPSPD,SPSVD,SPVDAUX,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,&
        &LLSPOR)
       LLINOR=.FALSE.
       IF(.NOT.LLSPOR) THEN

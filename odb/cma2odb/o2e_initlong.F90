@@ -33,7 +33,8 @@ INTEGER_M, INTENT(OUT) :: KHEADER(NMXHEL)
       ILOCOTO = NCM11DS-1 + NO1DVSLV + NO1DVLV*NO1DVVA + 16
       ILOCOIO = 2
     else if (KCCDTYP == NGTHRB) then
-      ILOCOTO = 2 + 15 + 7 + NO1DVSLVA + NO1DVLVA*NO1DVVAA + 16
+!x      ILOCOTO = 2 + 15 + 7 + NO1DVSLVA + NO1DVLVA*NO1DVVAA + 16
+      ILOCOTO = 2 + 15 + 16 + NRESUPD
       ILOCOIO = 2
     endif
   endif
@@ -48,13 +49,15 @@ INTEGER_M, INTENT(OUT) :: KHEADER(NMXHEL)
   IWAGTO = 0 ; IWAGIO = 0 
   if (KCOBTYP == NSYNOP) then          ! obs
     IWAGTO = 2 ; IWAGIO = 2
-  else if ((KCOBTYP == NAIREP).or.(KCOBTYP == NSATOB).or. &
-   & (KCOBTYP == NDRIBU).or.(KCOBTYP == NSATEM)) then
+  else if ((KCOBTYP == NAIREP).or.(KCOBTYP == NSATOB).or.(KCOBTYP == NDRIBU) &
+   & .or.((KCOBTYP == NSATEM).and.(KCCDTYP /= NGTHRB))) then
     IWAGTO = 1 ; IWAGIO = 1                      
   else if ((KCOBTYP == NTEMP).or.(KCOBTYP == NPILOT)) then
     IWAGTO = 5 ; IWAGIO = 2
   else if (KCOBTYP == NSCATT) then
     IWAGTO = 7 ; IWAGIO = 1
+  else if ((KCOBTYP == NSATEM).and.(KCCDTYP == NGTHRB)) then
+    IWAGTO = 4 ; IWAGIO = 1
   endif
   KBODYEL = IWAGTF + IWAGTE + IWAGTO
 

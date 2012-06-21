@@ -1,8 +1,8 @@
 SUBROUTINE CPGLAG(KCURRENT_ITER,LDFULLIMP,LDNHDYN,CDCONF,&
  &KNUMB,KSTGLO,KNUMBE,&
- &PB2,&
- &PGM,&
- &PUT1,PVT1,PTT1,PQT1,PO3T1,PLT1,PIT1,PSPD1,PSVD1,PSVT1,PSPT1,&
+ &PB2,PB2AUX,PGM,&
+ &PUT1,PVT1,PTT1,PQT1,PO3T1,PLT1,PIT1,PSPD1,&
+ &PSVD1,PSVDAUX1,PSVT1,PSPT1,&
  &PAT1,PVVELPP,PTPP)
 
 
@@ -15,6 +15,7 @@ USE YOMDYN   , ONLY : NSITER   ,TSTEP    ,TDT
 USE YOMNMIA  , ONLY : NACUMTS  ,NACUMTF  ,RTACUMT  ,LACUMTND
 USE YOMSC2   , ONLY : NFLDSLB2
 USE YOMTEND  , ONLY : GTENDU   ,GTENDV   ,GTENDT   ,GTNDPS 
+USE YOMAUX   , ONLY : MSLB2VDAUX1, NFLDSLB2AUX
 USE YOMGEM   , ONLY : RSTRET   ,NSTTYP
 USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
             &MSLB2O31 ,MSLB2L1  ,MSLB2I1  ,MSLB2A1  ,MSLB2PD1 ,&
@@ -46,6 +47,7 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
 !        KSTGLO    : global offset (used in message passing version)
 !        --- KNUMBE : missing some comments ---
 !        PB2       : "SLB2" second buffer.
+!        PB2AUX    : auxiliary "SLB2" buffer.
 !        PGM       : mapping factor.
 !        PUT1      : u at time t+dt
 !        PVT1      : v at time t+dt
@@ -54,8 +56,9 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
 !        PO3T1     : ozone mixing ratio at time t+dt
 !        PLT1      : ql at time t+dt
 !        PIT1      : qi at time t+dt
-!        PSPD1     : Scaled Pressure Departure at time t+dt
-!        PSVD1     : Scaled Vertical Divergence at time t+dt
+!        PSPD1     : pressure departure at time t+dt
+!        PSVD1     : vertical divergence at time t+dt
+!        PSVDAUX1  : auxiliary vertical divergence at time t+dt
 !        PSVT1     : passive scalar var at time t+dt
 !        PSPT1     : surface pressure variable at time t+dt
 !        PAT1      : cloud fraction at time t+dt
@@ -141,6 +144,7 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
 !      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !      Modified 01-08-07 by R. El Khatib - Pruning options
 !      03-2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
+!      Modified 02-09-30 by P. Smolikova - variable d4 in NH
 !     ------------------------------------------------------------------
 #endif
 
@@ -157,6 +161,7 @@ INTEGER_M :: KNUMB
 INTEGER_M :: KSTGLO
 INTEGER_M :: KNUMBE
 REAL_B :: PB2  (NPROMA,NFLDSLB2)
+REAL_B :: PB2AUX(NPROMA,NFLDSLB2AUX)
 REAL_B :: PGM  (NPROMA)
 REAL_B :: PUT1 (NPROMA,NFLEVG)
 REAL_B :: PVT1 (NPROMA,NFLEVG)
@@ -167,6 +172,7 @@ REAL_B :: PLT1 (NPROMA,NFLEVG)
 REAL_B :: PIT1 (NPROMA,NFLEVG)
 REAL_B :: PSPD1(NPROMA,NFLEVG)
 REAL_B :: PSVD1(NPROMA,NFLEVG)
+REAL_B :: PSVDAUX1(NPROMA,NFLEVG)
 REAL_B :: PSVT1(NPROMA,NFLEVG,NFPASS)
 REAL_B :: PSPT1(NPROMA)
 REAL_B :: PAT1 (NPROMA,NFLEVG)
@@ -176,15 +182,13 @@ REAL_B :: PTPP (NPROMA,NFLEVG)
 !     ------------------------------------------------------------------
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IEND, IENDC, IFIELDS, IFLD0, IFLD9, &
-             &ILEV, IPCT, IST, ISTC, &
-             &JFLD, JLEV, JROF
+INTEGER_M :: IEND, IENDC, ILEV, IPCT, IST, ISTC, JLEV, JROF
 
 ! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLADNMI, LLMLPP, LLNHSFIRST, LLNHSITER, LLNOTR, LLPC_FULL_C
 
 ! * LOCAL REAL SCALARS:
-REAL_B :: ZDT, ZDTPHY, ZNORM
+REAL_B :: ZDT, ZNORM
 
 !     ------------------------------------------------------------------
 
@@ -273,7 +277,7 @@ IF(LLNHSITER) THEN
     ENDIF
   
     DO JROF=IST,IEND
-       PSPT1(JROF) = PB2(JROF,MSLB2SP1)
+      PSPT1(JROF) = PB2(JROF,MSLB2SP1)
     ENDDO 
 
   ENDIF
@@ -286,14 +290,14 @@ ELSE
    &,PB2(1,MSLB2U1)  ,PB2(1,MSLB2V1)  ,PB2(1,MSLB2T1)&
    &,PB2(1,MSLB2Q1)  ,PB2(1,MSLB2O31) ,PB2(1,MSLB2L1)&
    &,PB2(1,MSLB2I1)  ,PB2(1,MSLB2A1)&
-   &,PB2(1,MSLB2PD1) ,PB2(1,MSLB2VD1) ,PB2(1,MSLB2SV1)&
-   &,PB2(1,MSLB2SP1)&
+   &,PB2(1,MSLB2PD1) ,PB2(1,MSLB2VD1) ,PB2AUX(1,MSLB2VDAUX1)&
+   &,PB2(1,MSLB2SV1) ,PB2(1,MSLB2SP1)&
    &,PB2(1,MSLB2U0)  ,PB2(1,MSLB2V0)  ,PB2(1,MSLB2T0)&
    &,PB2(1,MSLB2SP0) ,PB2(1,MSLB2VVEL)&
    &,PB2(1,MSLB2USI) ,PB2(1,MSLB2VSI) ,PB2(1,MSLB2TSI)&
    &,PB2(1,MSLB2SPSI),PB2(1,MSLB2PDSI),PB2(1,MSLB2VDSI)&
    &,PUT1    ,PVT1     ,PTT1    ,PQT1   ,PO3T1  ,PLT1   ,PIT1  ,PAT1 &
-   &,PSPD1   ,PSVD1    ,PSVT1   ,PSPT1  ,PVVELPP,PTPP)
+   &,PSPD1   ,PSVD1    ,PSVDAUX1,PSVT1   ,PSPT1  ,PVVELPP,PTPP)
 
 ENDIF
 

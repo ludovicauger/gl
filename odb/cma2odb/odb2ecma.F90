@@ -624,13 +624,15 @@ DO WHILE (I < JPHDR)
       POBSAR(IOFF+NCMSKTA) = SATHDR(IADDR,MDBSKTA) ! pk9real:skintemp@atovs
       POBSAR(IOFF+NCMPP2A) = SATHDR(IADDR,MDBPP2A) ! pk9real:press_2@atovs
       POBSAR(IOFF+NCMVS4A) = SATHDR(IADDR,MDBVS4A) ! pk9int:vertsign_4@atovs
-      POBSAR(IOFF+NCM1DITA) = SATHDR(IADDR,MDB1DITA) ! pk9int:iterno_1dvar@atovs
-      POBSAR(IOFF+NCM1DERA) = SATHDR(IADDR,MDB1DERA) ! pk9int:error_1dvar@atovs
-      POBSAR(IOFF+NCM1DCUA) = SATHDR(IADDR,MDB1DCUA) ! pk9int:channel_1dvar_0@atovs
-      POBSAR(IOFF+NCM1DCU1A) = SATHDR(IADDR,MDB1DCU1A) ! pk9int:channel_1dvar_1@atovs
-      POBSAR(IOFF+NCM1DPFA) = SATHDR(IADDR,MDB1DPFA) ! pk9int:presat_flags@atovs
-      POBSAR(IOFF+NCM11DINA) = SATHDR(IADDR,MDB11DINA) ! pk9int:iterno_conv_1dvar@atovs
-      POBSAR(IOFF+NCM11DFIA) = SATHDR(IADDR,MDB11DFIA) ! pk9int:failure_1dvar@atovs
+      if (LECMWF) then
+        POBSAR(IOFF+NCM1DITA) = SATHDR(IADDR,MDB1DITA) ! pk9int:iterno_1dvar@atovs
+        POBSAR(IOFF+NCM1DERA) = SATHDR(IADDR,MDB1DERA) ! pk9int:error_1dvar@atovs
+        POBSAR(IOFF+NCM1DCUA) = SATHDR(IADDR,MDB1DCUA) ! pk9int:channel_1dvar_0@atovs
+        POBSAR(IOFF+NCM1DCU1A) = SATHDR(IADDR,MDB1DCU1A) ! pk9int:channel_1dvar_1@atovs
+        POBSAR(IOFF+NCM1DPFA) = SATHDR(IADDR,MDB1DPFA) ! pk9int:presat_flags@atovs
+        POBSAR(IOFF+NCM11DINA) = SATHDR(IADDR,MDB11DINA) ! pk9int:iterno_conv_1dvar@atovs
+        POBSAR(IOFF+NCM11DFIA) = SATHDR(IADDR,MDB11DFIA) ! pk9int:failure_1dvar@atovs
+      endif
 !*** ssmi
     ELSE IF (ITYPE == NSSMI*IMULT + NSATEM) THEN
       IADDR = IADDR + 1

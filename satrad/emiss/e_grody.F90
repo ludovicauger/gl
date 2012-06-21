@@ -5,7 +5,7 @@
 !* Grody (IEEE TGARS, 26, 850-859, 1988), Eq. 5 for snow, 2nd and multi-yr. sea ice, Eq. 6 for others
 
       USE YOAMSU
-      USE YOMLUN, ONLY : NULOUT
+      USE YOMLUN2 , ONLY : NULOUT
 
       IMPLICIT NONE
 

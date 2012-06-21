@@ -1,10 +1,8 @@
 !     ------------------------------------------------------------------
 !*    NAMELIST NAMPONG
 
-!               NAMELIST FOR THE SPONGE AND FOR ACADEMIC VERTICAL
-!               PLANE REGIMES
-
+!     NAMELIST FOR SETTING THE SPONGE (VERTICAL 2D PLANE MODEL)
 !     ------------------------------------------------------------------
-NAMELIST/NAMPONG/LEPONGE,REPONCO,REPONTP,REPONBT,RWIDTH,RU00,RV00,RT00,RSV00
-! ----------------------------------------------------------------------
+
+NAMELIST/NAMPONG/ NSPONGE, REPONBT, REPONTP, REPONTAU, RT00, RU00, RV00
 

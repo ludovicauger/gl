@@ -8,6 +8,7 @@ SUBROUTINE SHUFFLE_ODB(log_io, shuffle_all, force_writable, force_swapout, &
 !
 
 #include "tsmbkind.h"
+#include "yomdb_defs.h"
 
 USE yomwt, only : NWTMETHOD, LWTINDEP, LWTREMAP
 USE yomdb
@@ -33,7 +34,8 @@ END INTERFACE
 
 INTEGER_M :: info(6), iversion
 INTEGER_M, external :: isopendb
-INTEGER_M, intent(in) :: log_io, kandat, kantim, kprocA, kprocB
+INTEGER_M, intent(in) :: log_io, kprocA, kprocB
+INTEGER_M, intent(inout) :: kandat, kantim
 INTEGER_M, intent(in) :: ktbmar, ktfmar, num_time_slots
 logical  , intent(in) :: shuffle_all, force_writable, force_swapout
 character(len=20) :: dbase_in, dbase_out
@@ -45,6 +47,9 @@ INTEGER_M :: i_yyyy_new, i_mm_new, i_day_new
 logical opened_here, is_writable
 REAL_B :: ZINFO
 character(len=30) :: cltransmode
+character(len=100) :: env
+
+#include "openmp_obs.h"
 
 !== The following database combinations are valid
 !   Valid for : ECMASCR --> ECMA  (everything will be shuffled)
@@ -99,7 +104,47 @@ NULOUT = log_io
 PRINT_NFIRST_OBS = 0
 WRITE_MAP = .false.
 
+!== Open input database (if not already open)
+
+iuptra = NUPTRA
+NUPTRA = -9999 ! Turn translator mode on
+
+j = isopendb(dbase_in)
+is_writable = force_writable
+L_swapout = force_swapout
+
+if (j == 0) then
+  info(1) = 0  ! The actual no. of pools upon return
+  if (is_writable) then
+    CALL OPENDB(dbase_in, 'OLD', info, 1)
+  else
+    CALL OPENDB(dbase_in, 'READONLY', info, 1)
+  endif
+  npools = info(1)
+  opened_here = .TRUE.
+else
+  CALL ctxinitdb(dbase_in, ' ', 0)
+  npools = NPOOLSDB(j)
+  opened_here = .FALSE.
+endif
+
 !==   Calculate start time & date to be supplied for OBSORT
+
+if (kandat == 0) then
+ info(1)=-1
+ CALL GETATDB('@DESC', -1, INFO, 1)
+ kandat=ROBHDR(1,MDB_ANDATE_AT_DESC)
+ kantim=ROBHDR(1,MDB_ANTIME_AT_DESC)
+ info(1)=-1
+ CALL PUTATDB('@DESC', -1, INFO, 1)
+endif
+call getenv("ODB_ANALYSIS_DATE",env)
+if (env == ' ') then
+  write(env,'(''ODB_ANALYSIS_DATE='',i8)') kandat
+  call putenv(env)
+  write(env,'(''ODB_ANALYSIS_TIME='',i6.6)') kantim
+  call putenv(env)
+endif
 
 i_hour = KANTIM/10000 - abs(KTBMAR)/60
 i_min  = mod(KANTIM/100,100) - mod(abs(KTBMAR),60)
@@ -158,30 +203,6 @@ CLUSTER_CHECK = .false. ! Spatial cluster checking across proc. boundaries
 !CLUSTER_CHECK = .true. ! Spatial cluster checking across proc. boundaries
 CLUSTER_TOL = 10000    ! Spatial cluster checking tolerance in microdegrees
 
-!== Open input database (if not already open)
-
-iuptra = NUPTRA
-NUPTRA = -9999 ! Turn translator mode on
-
-j = isopendb(dbase_in)
-is_writable = force_writable
-L_swapout = force_swapout
-
-if (j == 0) then
-  info(1) = 0  ! The actual no. of pools upon return
-  if (is_writable) then
-    CALL OPENDB(dbase_in, 'OLD', info, 1)
-  else
-    CALL OPENDB(dbase_in, 'READONLY', info, 1)
-  endif
-  npools = info(1)
-  opened_here = .TRUE.
-else
-  CALL ctxinitdb(dbase_in, ' ', 0)
-  npools = NPOOLSDB(j)
-  opened_here = .FALSE.
-endif
-
 !== Establish destination processors
 
 info(:) =  0
@@ -190,14 +211,14 @@ info(2) = -1
 info(6) = iall
 
 iret = 0
-CALL GETDB('OBSORT', iversion, iret, info(4), 3, ZINFO, 0, &
-           -1, MDIDB, -1, MDIDB, MDIDB)
+ CALL GETDB('OBSORT', iversion, iret, info(4), 3, ZINFO, 0, &
+          -1, MDIDB, -1, MDIDB, MDIDB)
 
-if (iret > 0) then
-  CALL SORT_PREPARE_ODB(log_io)
-  CALL OBS_SORT_ODB(log_io)
-  CALL PUTDB('OBSORT', iversion, iret, info, 0, ZINFO, 0)
-endif
+ if (iret > 0) then
+   CALL SORT_PREPARE_ODB(log_io)
+   CALL OBS_SORT_ODB(log_io)  
+   CALL PUTDB('OBSORT', iversion, iret, info, 0, ZINFO, 0)
+ endif
 
 !== Open output database
 

@@ -42,6 +42,7 @@ subroutine sumpini(kulnam)
 !        Modified 00-05-26 by E. Sevault: introduction of LMPOFF
 !        Modified 00-09-01 by D.Dent    : MPE to MPL conversion
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        Modified 02-09-06 by C. Moussy    :LTENC    ,LALLTC   ,RTENC 
 
 !     ------------------------------------------------------------------
 
@@ -77,7 +78,8 @@ USE YOMCT0   , ONLY : JPNPST,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
             &LSITRIC  ,LNOBGON  ,&
             &LREFGEN  ,LRETCFOU ,LWRTCFOU ,LRFOUTCNORM,LRGPTCNORM,&
             &LVERCOR  ,LVSLWBC  ,LPC_OLD  ,LPC_NOTR ,&
-            &LPC_NESC ,LPC_XIDT ,LPC_FULL
+            &LPC_NESC ,LPC_XIDT ,LPC_FULL,&
+            &LTENC    ,LALLTC   ,RTENC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMMP    , ONLY : MYPROC   ,NPRCIDS, MP_TYPE ,MBX_SIZE, LIMP, LIMP_NOOLAP

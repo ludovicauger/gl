@@ -303,7 +303,7 @@ IF (LO3ABC) THEN
   ENDDO
 ENDIF  
 
-IF (KFILE == 6) IFIELD=NVSF+NVCLIP+NVCLIV
+IF (KFILE == 6) IFIELD=NVSF+NVCLIP+NVCLIV+NVO3ABC
 
 !     ------------------------------------------------------------------
 !*       3.    READ IN FIELDS FROM ARPEGE FILE.
@@ -395,6 +395,8 @@ ENDIF
 ! VCLIV : VVALV   albedo of vegetation
         IF (NVCLIV >= 10)&
          &ZGPP(JL,MVVALV) = ZFIELD(JSTGLO+JL-1,MVVALV  -MVARSF+1) 
+        IF (LO3ABC) &
+         &ZGPP(JL,MVO3ABC) = ZFIELD(JSTGLO+JL-1,MVO3ABC -MVARSF+1)
       ENDDO
     ENDIF
 

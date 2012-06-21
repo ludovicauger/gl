@@ -1,6 +1,6 @@
-SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PPSPD,PPSVD,&
+SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PPSPD,PPSVD,PPSVDAUX,&
                   &PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
-                  &PSPSPDG,PSPSVDG,KBUFLEN)
+                  &PSPSPDG,PSPSVDG,PSPSVDAUXG,KBUFLEN)
 
 !**** *etrmtos * - transposition from horizontal to vertical spectral
 !                 coefficients
@@ -24,6 +24,7 @@ SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PPSPD,PPSVD,&
 !                             PPSP    -  distributed surface pressure
 !                             PPSPD   -  distributed pressure departure (NHS)
 !                             PPSVD   -  distributed vertical divergence (NHS)
+!                             PPSVDAUX - distr.auxiliary vert.divergence (NHS)
 !                             PSPVORG -  vorticity columns
 !                             PSPDIVG -  divergence columns
 !                             PSPTG   -  temperature columns
@@ -32,6 +33,7 @@ SUBROUTINE ETRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PPSPD,PPSVD,&
 !                             PSPSPG  -  surface pressure
 !                             PSPSPDG -  pressure departure columns
 !                             PSPSVDG -  vertical divergence columns
+!                             PSPSVDAUXG - auxiliary vert.divergence columns
 !                             KBUFLEN -  size of communication buffer
 
 !        Implicit arguments :
@@ -86,8 +88,10 @@ REAL_B,INTENT(IN)  :: PPVOR(:,:),PPDIV(:,:)
 REAL_B,INTENT(IN)  :: PPT(:,:),PPQ(:,:),PPSP(:)
 REAL_B,INTENT(IN)  :: PPO3(:,:)
 REAL_B,INTENT(IN)  :: PPSPD(:,:),PPSVD(:,:)
+REAL_B,INTENT(IN)  :: PPSVDAUX(:,:)
 REAL_B,INTENT(OUT) :: PSPVORG(:,:),PSPDIVG (:,:)
 REAL_B,INTENT(OUT) :: PSPTG (:,:),PSPQG (:,:)
 REAL_B,INTENT(OUT) :: PSPO3G (:,:),PSPSPG (:)
 REAL_B,INTENT(OUT) :: PSPSPDG(:,:),PSPSVDG(:,:)
+REAL_B,INTENT(OUT) :: PSPSVDAUXG(:,:)
 END SUBROUTINE ETRMTOS

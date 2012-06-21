@@ -1,6 +1,5 @@
 MODULE YOMPONG
 
-
 #include "tsmbkind.h"
 
 IMPLICIT NONE
@@ -9,42 +8,44 @@ SAVE
 
 !===========   SPONGE FUNCTION  ==========================
 
-!  REPONGF(NFLEVG)  : SPONGE AT FULL LEVELS
-!  REPONGH(0:NFLEVG)  : SPONGE AT HALF LEVELS
+!  REPONGH(0:NFLEV) : SPONGE FUNCTION AT HALF LEVELS
+!  REPONGF(  NFLEV) : SPONGE FUNCTION AT FULL LEVELS
+
+!===========   BACKGROUND FIELDS =========================
+
+!  RT_SPNG(NFLEV)   : BACKGROUND TEMPERATURE PROFILE
+!  RU_SPNG(NFLEV)   : BACKGROUND U-WIND PROFILE
+!  RV_SPNG(NFLEV)   : BACKGROUND V-WIND PROFILE
+
+!  RT00             : BACKGROUND TEMPERATURE FOR OLD SPONGE
+!  RU00             : BACKGROUND U-WIND FOR OLD SPONGE
+!  RV00             : BACKGROUND V-WIND FOR OLD SPONGE
 
 !===========   SPONGE COEFFICIENTS =======================
 
-!  REPONCO         : DIMENSIONLESS SPONGE INTENSITY
-!  REPONTP         : TOP OF THE SPONGE LAYER (in metres)
-!  REPONBT         : BOTTOM OF THE SPONGE LAYER (in metres)
-
-!===========   PARAMETERS OF THE BELL-SHAPE MOUNTAIN =====
-
-!  RWIDTH          : HALF-WITH (Usually equal to 5 * delta x)
-
-!===========   PARAMETERS OF THE ACADEMIC EXPERIMENT =====
-
-!  RU00            : WIND REFERENCE ATMOSPHERE U-component (0 usually)
-!  RV00            : WIND REFERENCE ATMOSPHERE V-component
-!  RT00            : TEMPERATURE OF ISOTERM. REFERENCE ATMOSPHERE
-!  RSV00           : PASSIVE SCALAR BACKGROUND REFERENCE ATMOSPHERE
-!  RBRVAF          : BRUNT-VAISALA FREQUENCY (calculated from RT00)
-!  RNTOK           : NORMALIZATION FLUX (Initialized)
+!  REPONBT          : BOTTOM OF THE SPONGE LAYER [m]
+!  REPONTP          : TOP OF THE SPONGE LAYER    [m]
+!  REPONTAU         : TIME SCALE OF ABSORPTION   [s]
 
 !===========   SPONGE ACTIVATION =========================
 
-!  LEPONGE         : SPONGE ACTIVE IF TRUE
+!  NSPONGE          : TYPE OF SPONGE:
+!                       0 - SPONGE IS OFF
+!                       1 - OLD SPONGE
+!                       2 - NEW SPONGE
+!=========================================================
 
+INTEGER_M :: NSPONGE
 
-LOGICAL LEPONGE
-REAL_B ::    REPONCO
-REAL_B ::    REPONTP, REPONBT
-REAL_B ::    RWIDTH
-REAL_B ::    RU00   , RBRVAF , RNTOK
-REAL_B ::    RT00   , RV00   ,RSV00
+REAL_B :: REPONBT, REPONTP, REPONTAU, RT00, RU00, RV00
 
-REAL_B, ALLOCATABLE :: REPONGF(:)
 REAL_B, ALLOCATABLE :: REPONGH(:)
+REAL_B, ALLOCATABLE :: REPONGF(:)
+REAL_B, ALLOCATABLE :: RT_SPNG(:)
+REAL_B, ALLOCATABLE :: RU_SPNG(:)
+REAL_B, ALLOCATABLE :: RV_SPNG(:)
 
-!     ------------------------------------------------------------------
+!=========================================================
+
 END MODULE YOMPONG
+

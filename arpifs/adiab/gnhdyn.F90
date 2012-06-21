@@ -1,17 +1,24 @@
-SUBROUTINE GNHDYN(CDCONF &
+SUBROUTINE GNHDYN( &
+ ! --- INPUT ------------------------------------------------------------------
+ & CDCONF &
  &,KPROMA,KSTART,KPROF,KFPASS,PDT &
  &,PUT0,PVT0,PTT0,PQT0,PLT0,PIT0,PVORT0,PDIVT0,PSVT0,PTSOL,PQSOL &
  &,PUT0L,PVT0L,PTT0L,PQT0L,PSPT0L,PSVT0L,POROGL,POROGM &
  &,PTT0M,PQT0M,PSPT0M,PSVT0M,POROGLL,POROGMM,POROGLM &
- &,PSPDT0,PSVDT0,PRRED0,PLHU0,PLHV0 &
- &,PSPDT0L,PSPDT0M,PSVDT0L,PSVDT0M,PLT0L,PLT0M,PIT0L,PIT0M &
- &,PUT9,PVT9,PDIVT9,PTT9,PRES9F,PSPDT9,PSVDT9,PLHU9,PLHV9 &
- &,PTT9L,PSPT9L,PSPDT9L,PSVDT9L,PTT9M,PSPT9M,PSPDT9M,PSVDT9M &
+ &,PSPDT0,PSVDT0,PSVDAUXT0,PRRED0,PLHU0,PLHV0 &
+ &,PSPDT0L,PSPDT0M,PSVDT0L,PSVDT0M &
+ &,PLT0L,PLT0M,PIT0L,PIT0M &
+ &,PUT9,PVT9,PDIVT9,PTT9,PRES9F,PSPDT9,PSVDT9,PSVDAUXT9,PLHU9,PLHV9 &
+ &,PTT9L,PSPT9L,PSPDT9L,PTT9M,PSPT9M,PSPDT9M &
  &,PRCORI,PGM,PRATATH,PRATATX,PSDVBC,PKENE,PEVEL,PVVEL &
  &,PSGRTL,PSGRTM,PGPHL,PGPHM,PGRAWL,PGRAWM &
  &,PRES0,PRES0F,PRDELP,PLNPR0,PLNPR9,PALPH0,PRTR0,PKAP &
- &,PUT1,PVT1,PTT1,PQT1,PLT1,PIT1,PSPDT1,PSVDT1,PSPT1,PSVT1 &
- &,PD3Y0,PUSIC,PVSIC,PTSIC,PSPSIC,PSPDSIC,PSVDSIC)
+ ! --- INPUT/OUTPUT -----------------------------------------------------------
+ &,PUT1,PVT1,PTT1,PQT1,PLT1,PIT1,PSPDT1,PSVDT1,PSVDAUXT1,PSPT1,PSVT1 &
+ ! --- OUTPUT -----------------------------------------------------------------
+ &,PD3Y0,PUSIC,PVSIC,PTSIC,PSPSIC,PSPDSIC,PSVDSIC &
+ ! --- INPUT-TEST -------------------------------------------------------------
+ &,CDLOCK)
 
 !**** *GNHDYN* - dynamic grid point calculations in nonhydrostatic
 
@@ -64,6 +71,7 @@ SUBROUTINE GNHDYN(CDCONF &
 !          POROGLM - second order crossed derivative of the orography.
 !          PSPDT0  - pressure departure at t.
 !          PSVDT0  - vertical divergence at t.
+!          PSVDAUXT0 - auxiliary variable for vert.div. at t (NVDVAR=4).
 !          PRRED0  - reduced gas constant by (1.+Prond) in nh at t.
 !          PLHU0   - half-level u-wind at t.
 !          PLHV0   - half-level v-wind at t.
@@ -82,18 +90,17 @@ SUBROUTINE GNHDYN(CDCONF &
 !          PRES9F  - pressure on a layer at t-dt.
 !          PSPDT9  - pressure departure at t-dt.
 !          PSVDT9  - vertical divergence at t-dt.
+!          PSVDAUXT9 - auxiliary var. for vert.div. at t-dt (NVDVAR=4).
 !          PLHU9   - half-level u-wind at t-dt.
 !          PLHV9   - half-level v-wind at t-dt.
 !          PTT9L   - zonal derivative of the t-dt temperature.
 !          PSPT9L  - zonal derivative of the pressure
 !                    prognostic variable at t-dt (ps or ln(ps)).
 !          PSPDT9L - zonal derivative of the t-dt pressure departure.
-!          PSVDT9L - zonal derivative of dcha at t-dt.
 !          PTT9M   - meridian derivative of the t-dt temperature.
 !          PSPT9M  - meridian derivative of the pressure
 !                    prognostic variable at t-dt (ps or ln(ps)).
 !          PSPDT9M - meridional derivative of the t-dt pressure departure.
-!          PSVDT9M - zonal derivative of dcha at t-dt.
 !          PRCORI  - Coriolis parameter 2.OMEGA .
 !          PGM     - mapping factor.
 !          PRATATH - curvature term Cy = dm/dy (used when plane).
@@ -143,6 +150,7 @@ SUBROUTINE GNHDYN(CDCONF &
 !                    (as input contains the non lagged physics).
 
 !        OUTPUT:
+!          PSVDAUXT1 - t+dt term for auxiliary variable d3 (NVDVAR=4).
 !          PD3Y0   - term 'Y' at t.
 !          PUSIC   - SI correction for U-wind equation.
 !          PVSIC   - SI correction for V-wind equation.
@@ -150,6 +158,10 @@ SUBROUTINE GNHDYN(CDCONF &
 !          PSPSIC  - SI correction for continuity equation.
 !          PSPDSIC - SI correction for "Pcha" equation.
 !          PSVDSIC - SI correction for "dcha" equation.
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments : none.
 !        --------------------
@@ -179,16 +191,18 @@ SUBROUTINE GNHDYN(CDCONF &
 !         - correct "lrubc" and "delta m=1" cases.
 !        R. El Khatib : 01-08-07 Pruning options      
 !        J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
+!        P.Smolikova 02-09-30 : variable d4 in NH
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,LGRAQ    ,LGPL     ,LGPI     ,LSPL     ,LSPI
-USE YOMCST   , ONLY : RG       ,RD       ,RETV
+USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD     ,RETV
 USE YOMCT0   , ONLY : LSPRT    ,LRPLANE  ,LVSLWBC  ,LPC_OLD
 USE YOMDYN   , ONLY : SIDELP   ,SIRDEL   ,SITLAF   ,SIDPHI   ,&
-            &BETADT   ,SITR     ,LADVAMV
+            &BETADT   ,SITR     ,LADVAMV  ,ND4SYS
 USE YOMGEM   , ONLY : RSTRET
+USE YOMDYNA  , ONLY : NVDVAR
 
 
 IMPLICIT NONE
@@ -228,6 +242,7 @@ REAL_B,INTENT(IN)      :: POROGMM(KPROMA)
 REAL_B,INTENT(IN)      :: POROGLM(KPROMA)
 REAL_B,INTENT(IN)      :: PSPDT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PSVDT0(KPROMA,NFLEVG)
+REAL_B,INTENT(IN)      :: PSVDAUXT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PRRED0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PLHU0(KPROMA,0:NFLEVG)
 REAL_B,INTENT(IN)      :: PLHV0(KPROMA,0:NFLEVG)
@@ -246,16 +261,15 @@ REAL_B,INTENT(IN)      :: PTT9(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PRES9F(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PSPDT9(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PSVDT9(KPROMA,NFLEVG)
+REAL_B,INTENT(IN)      :: PSVDAUXT9(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PLHU9(KPROMA,0:NFLEVG)
 REAL_B,INTENT(IN)      :: PLHV9(KPROMA,0:NFLEVG)
 REAL_B,INTENT(IN)      :: PTT9L(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PSPT9L(KPROMA)
 REAL_B,INTENT(IN)      :: PSPDT9L(KPROMA,NFLEVG)
-REAL_B,INTENT(IN)      :: PSVDT9L(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PTT9M(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PSPT9M(KPROMA)
 REAL_B,INTENT(IN)      :: PSPDT9M(KPROMA,NFLEVG)
-REAL_B,INTENT(IN)      :: PSVDT9M(KPROMA,NFLEVG)
 REAL_B,INTENT(IN)      :: PRCORI(KPROMA)
 REAL_B,INTENT(IN)      :: PGM(KPROMA)
 REAL_B,INTENT(IN)      :: PRATATH(KPROMA)
@@ -288,6 +302,7 @@ REAL_B,INTENT(INOUT)   :: PLT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)   :: PIT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)   :: PSPDT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)   :: PSVDT1(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT)   :: PSVDAUXT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)   :: PSPT1(KPROMA)
 REAL_B,INTENT(INOUT)   :: PSVT1(KPROMA,NFLEVG,KFPASS)
 
@@ -299,6 +314,11 @@ REAL_B,INTENT(OUT)     :: PTSIC(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)     :: PSPSIC(KPROMA)
 REAL_B,INTENT(OUT)     :: PSPDSIC(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)     :: PSVDSIC(KPROMA,NFLEVG)
+
+! * INPUT-TEST:
+CHARACTER*6,INTENT(IN) :: CDLOCK
+
+!     ------------------------------------------------------------------
 
 ! * LOCAL REAL ARRAYS:
 REAL_B :: ZD3Y9 (KPROMA,NFLEVG)
@@ -327,12 +347,17 @@ REAL_B :: Z3DIVG(KPROMA,NFLEVG)
 INTEGER_M :: IPROFS, JLEV, JROF, JVAR
 
 ! * LOCAL LOGICAL:
-LOGICAL :: LLSLAG, LLTWOTL
+LOGICAL :: LLSLAG, LLTWOTL, LLGWADV
 
 ! * LOCAL REAL SCALARS:
 REAL_B :: ZBDT, ZCPCV, ZDIM, ZED, ZRCV
+REAL_B :: ZTNDGW_USELESS
 
+!     ------------------------------------------------------------------
 
+!      CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'GNHDYN') CALL ABOR1('GNHDYN: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -341,19 +366,22 @@ REAL_B :: ZBDT, ZCPCV, ZDIM, ZED, ZRCV
 
 LLSLAG=.FALSE.
 LLTWOTL=.FALSE.
+LLGWADV=.FALSE.
 CALL GNHPDVD(KPROMA,KPROMA,KSTART,KPROF,NFLEVG &
  &,LLSLAG,LLTWOTL,LRPLANE,LVSLWBC &
+ &,LLGWADV &
  &,RG,SIDPHI,SITLAF,SIDELP,SIRDEL &
  &,PRCORI,PRATATX,PRATATH &
  &,POROGL,POROGM,POROGLL,POROGMM,POROGLM &
  &,PUT0,PVT0,PLHU0,PLHV0,PUT9,PVT9,PLHU9,PLHV9 &
  &,PDIVT0,PEVEL,PVVEL,PRDELP,PLNPR0,PLNPR9 &
- &,PRES0F,PRES9F &
- &,PRTR0,PRRED0,PSPDT0,PSVDT0,PTT9,PSPDT9,PSVDT9 &
+ &,PRES0F,PRES9F,PRTR0,PRRED0,PSPDT0 &
+ &,PSVDT0,PSVDAUXT0,PTT9,PSPDT9,PSVDT9 &
  &,PKAP,PSGRTL,PSGRTM,PGPHL,PGPHM,PGRAWL,PGRAWM &
  &,PVORT0,PUT0L,PVT0L &
  &,PALPH0 &
- &,ZTNDPD,ZTNDVD,Z3DIVG,PD3Y0,ZD3Y9)
+ &,ZTNDPD,ZTNDVD,ZTNDGW_USELESS,Z3DIVG,PD3Y0,ZD3Y9 &
+ &,'GNHPDVD')
 
 !     ------------------------------------------------------------------
 
@@ -500,6 +528,50 @@ DO JLEV=1,NFLEVG
   ENDDO
 ENDDO
 
+IF (NVDVAR == 4) THEN
+! Personal warning:  PDT = 2*TSTEP for leap-frog scheme !!
+
+  IF (ND4SYS == 1) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=KSTART,KPROF
+        PSVDAUXT1(JROF,JLEV)=PSVDAUXT9(JROF,JLEV)-&
+         & PSVDT9(JROF,JLEV)-_TWO_*PD3Y0(JROF,JLEV)+&
+         & _TWO_*ZD3Y9(JROF,JLEV)
+        PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)+_TWO_*(PD3Y0(JROF,JLEV) &
+         & -ZD3Y9(JROF,JLEV))
+      ENDDO
+    ENDDO
+  ELSEIF (ND4SYS == 2) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=KSTART,KPROF
+        PSVDAUXT1(JROF,JLEV)=PSVDT9(JROF,JLEV)-&
+         & PSVDAUXT9(JROF,JLEV)-_TWO_*PD3Y0(JROF,JLEV)
+        PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)+_TWO_*(PD3Y0(JROF,JLEV) &
+         & -ZD3Y9(JROF,JLEV))
+      ENDDO
+    ENDDO
+  ELSEIF (ND4SYS == 3) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=KSTART,KPROF
+        PSVDAUXT1(JROF,JLEV)=PSVDT9(JROF,JLEV)-&
+         & PSVDAUXT9(JROF,JLEV)-_TWO_*PD3Y0(JROF,JLEV)
+        PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)+_TWO_*(PD3Y0(JROF,JLEV) &
+         & -PSVDT9(JROF,JLEV)+PSVDAUXT9(JROF,JLEV))
+      ENDDO
+    ENDDO
+  ELSEIF (ND4SYS == 4) THEN
+    DO JLEV=1,NFLEVG
+      DO JROF=KSTART,KPROF
+        PSVDAUXT1(JROF,JLEV)=PSVDAUXT9(JROF,JLEV)-&
+         & PSVDT9(JROF,JLEV)-_TWO_*PD3Y0(JROF,JLEV)+&
+         & _TWO_*ZD3Y9(JROF,JLEV)
+        PSVDT1(JROF,JLEV)=PSVDT1(JROF,JLEV)+_TWO_*(PD3Y0(JROF,JLEV) &
+         & -ZD3Y9(JROF,JLEV))
+      ENDDO
+    ENDDO
+  ENDIF
+ENDIF
+
 PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF) &
  & -PDT*PSDVBC(KSTART:KPROF,NFLEVG)/PRES0(KSTART:KPROF,NFLEVG)
 
@@ -629,6 +701,19 @@ DO JLEV=1,NFLEVG
     PSVDSIC(JROF,JLEV)= -ZBDT*ZDIM*ZSIVD(JROF,JLEV)*PDT*_HALF_
   ENDDO
 ENDDO
+
+IF ((NVDVAR==4).AND.(ND4SYS==4)) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
+      PTSIC(JROF,JLEV)=PTSIC(JROF,JLEV)-ZBDT*(RD*SITR/RCVD)* &
+       & PDT*(PSVDAUXT9(JROF,JLEV)-PSVDT9(JROF,JLEV) &
+       & +ZD3Y9(JROF,JLEV))
+      PSPDSIC(JROF,JLEV)=PSPDSIC(JROF,JLEV)-ZBDT*(RCPD/RCVD)* &
+       & PDT*(PSVDAUXT9(JROF,JLEV)-PSVDT9(JROF,JLEV) &
+       & +ZD3Y9(JROF,JLEV))
+    ENDDO
+  ENDDO
+ENDIF
 
 DO JROF=KSTART,KPROF
   PSPSIC(JROF)= -ZBDT*ZSISP(JROF)*PDT*_HALF_

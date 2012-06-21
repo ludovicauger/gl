@@ -1,0 +1,233 @@
+SUBROUTINE CLOUD_DETECT(IMETHOD,KNCH,KCHANID,PALLMOD,&
+                            PALLOBS,PALLLEVEL,PALLCLOUDF)
+
+!*** *CLOUD_DETECT* - CLOUD FLAGGING FOR AIRS USING DIGITAL FILTER
+!                     OR CHI-SQUARED METHODS
+
+!    AUTHOR: PHIL WATTS      DATE : 02-01-21
+
+!    PURPOSE.
+!    -------
+!    FLAG THE PRESENCE OR OTHERWISE OF CLOUD CONTAMINATION IN AIRS
+!    CHANNELS USING A RANK-SORTED/MODEL DIFFERENCE METHOD. METHODS
+!    SUPPORTED ARE DIGITAL FILTER AND CHI-SQUARED FILTER.
+
+!**  INTERFACE.
+!    ---------
+!**  *CALL* * CLOUD_DETECT( )* (FROM RADTRCLD)
+!    WHERE IMETHOD      : Method choice - 1=Digital else = Chi-squared
+!          KNCH         : Number of channels
+!          PCHANID      : AIRS channel indicies of input channels
+!          PALLMOD      : Clear brightness temperatures from Model
+!          PALLOBS      : Potentially cloudy observations
+!          PALLLEVEL    : Pressure level assignment to channel (RADTRCLD)
+!          PALLCLOUDF   : Cloud flag by channel; 0=clear, 1=cloudy
+!
+!**  EXTERNALS
+!    ---------
+!    KEYSORT, CF_DIGITAL, CF_CHISQR, MOVINGA
+!
+!    MODIFICATIONS
+!    -------------
+!    NONE
+!*   -----------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE ECSORT   , ONLY : KEYSORT
+
+IMPLICIT NONE
+
+!* 0.1 Global arrays
+
+INTEGER_M, INTENT(IN) :: IMETHOD            ! filter choice
+INTEGER_M, INTENT(IN) :: KNCH               ! no. of channels
+INTEGER_M, INTENT(IN) :: KCHANID(KNCH)      ! AIRS channel IDs
+REAL_B,    INTENT(IN) :: PALLMOD(KNCH)      ! Model clear radiance estimates
+REAL_B,    INTENT(IN) :: PALLOBS(KNCH)      ! Observed radiances
+REAL_B,    INTENT(INOUT) :: PALLLEVEL(KNCH) ! channel pressure level
+INTEGER_M, INTENT(OUT):: PALLCLOUDF(KNCH)   ! cloud flags
+
+!* 0.2 local variables
+!REAL_B :: DBT(KNCH),DBTA(KNCH)    ! OBS-MOD (cloud/noise signal), filtered OBS-MOD
+INTEGER_M IST,ICOUNT,I,J,K 
+
+!* 0.3 Local variables - band splitting details
+INTEGER_M IBANDID(130,5),IBANDCT(5)        ! store for AIRS chan IDs per band
+LOGICAL LMISSBAND(5)
+REAL_B, ALLOCATABLE :: ZDBT(:),ZLEVEL(:)
+INTEGER_M, ALLOCATABLE :: INDEX(:),ID(:),ICLOUDF(:)
+
+!* 0.4 Local variables - digital filter parameters
+INTEGER_M ICHAN_HIGH / 1 /      ! First channel clear of high stratospheric model errors
+INTEGER_M ICHAN_LOW             ! Lowest channel considered
+REAL_B ZTHRESH_DT / 0.5_JPRB /       ! Solution contaminated threshold
+REAL_B ZTHRESH_GRAD / 0.02_JPRB /    ! Gradient threshold at which to stop filter procession
+REAL_B ZMAXLEV / 44.0_JPRB /         ! Maximum level below which channels are considered always cloudy
+! Note: ZMAXLEV depends on RTTOV level spec.. > ideally would be pressure > RTTOV level
+
+INTEGER_M IWINDOW(5) / 10,6,8,5,8 /        ! Window widths for smoothing filter
+
+!* 0.5 Band channels
+ DATA IBANDID / &
+   1,   6,   7,  10,  11,  15,  16,  17,  20,  21,&   !15M band
+  22,  24,  27,  28,  30,  36,  39,  40,  42,  51,&
+  52,  54,  55,  56,  59,  62,  63,  68,  69,  71,&
+  72,  73,  74,  75,  76,  77,  78,  79,  80,  82,&
+  83,  84,  86,  92,  93,  98,  99, 101, 104, 105,&
+ 108, 110, 111, 113, 116, 117, 123, 124, 128, 129,&
+ 138, 139, 144, 145, 150, 151, 156, 157, 159, 162,&
+ 165, 168, 169, 170, 172, 173, 174, 175, 177, 179,&
+ 180, 182, 185, 186, 190, 192, 198, 201, 204, 207,&
+ 210, 215, 216, 221, 226, 227, 232, 252, 253, 256,&
+ 257, 261, 262, 267, 272, 295, 299, 300, 305, 310,&
+ 321, 325, 333, 338, 355, 362, 375, 453, 475, 484,&
+ 497, 528, 587, 672, 787, 791, 843, 870, 914, 950,& 
+ 1003,1012,1019,1024,1030,1038,1048,1069,1079,1082,&  !O3 band
+ 1083,1088,1090,1092,1095,1104,1111,1115,1116,1119,&
+ 1120,1123,1130,1138,1142,1178,1199,1206,1221,1237,&
+ 1252,1260,1263,1266,1285,   0,   0,   0,   0,   0,& 
+ 0,0,0,0,0,0,0,0,0,0,& 
+ 0,0,0,0,0,0,0,0,0,0,& 
+ 0,0,0,0,0,0,0,0,0,0,& 
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,& 
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,& 
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,& 
+ 1301,1304,1329,1371,1382,1415,1424,1449,1455,1466,&
+ 1477,1500,1519,1538,1545,1565,1574,1583,1593,1614,&
+ 1627,1636,1644,1652,1669,1674,1681,1694,1708,1717,&
+ 1723,1740,1748,1751,1756,1763,1766,1771,1777,1780,&
+ 1783,1794,1800,1803,1806,1812,1826,1843,   0,   0,&
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,& 
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,& 
+ 0,0,0,0,0,0,0,0,0,0,&
+ 1852,1865,1866,1868,1869,1872,1873,1876,1881,1882,&
+ 1883,1911,1917,1918,1924,1928,1937,   0,   0,   0,&
+ 0,0,0,0,0,0,0,0,0,0,& 
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,& 
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,& 
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,&
+ 1941,2099,2100,2101,2103,2104,2106,2107,2108,2109,&
+ 2110,2111,2112,2113,2114,2115,2116,2117,2118,2119,&
+ 2120,2121,2122,2123,2128,2134,2141,2145,2149,2153,&
+ 2164,2189,2197,2209,2226,2234,2280,2318,2321,2325,&
+ 2328,2333,2339,2348,2353,2355,2357,2363,2370,2371,&
+ 2377,   0,   0,   0,   0,   0,   0,   0,   0,   0,& 
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,& 
+ 0,0,0,0,0,0,0,0,0,0,&
+ 0,0,0,0,0,0,0,0,0,0,& 
+ 0,0,0,0,0,0,0,0,0,0 /
+ 
+ DATA IBANDCT /130, 35, 48, 17, 51 /
+ DATA LMISSBAND / .false.,4*.FALSE. /
+
+ PALLCLOUDF(:)=1       ! initialise ALL channels to cloudy
+ 
+!1 Loop over 5 bands  
+ DO I=1,5                      ! Loop over band
+  IF (LMISSBAND(I)) CYCLE 
+  ALLOCATE (ZDBT(IBANDCT(I)))
+  ALLOCATE (ZLEVEL(IBANDCT(I)))
+  ALLOCATE (ICLOUDF(IBANDCT(I)))
+  ALLOCATE (INDEX(IBANDCT(I)))
+  ALLOCATE (ID(IBANDCT(I)))
+
+!1.1 find channels within current band
+! K=0
+! DO J=1,IBANDCT(I)
+!  DO WHILE (KCHANID(K) .ne. IBANDID(J,I))
+!  K=K+1
+!  IF(K > KNCH) CALL ABOR1('CLOUD_DETECT:requested AIRS-channel not in NRT')
+!  ENDDO
+!  ZDBT(J)=PALLOBS(K)-PALLMOD(K)
+!  ZLEVEL(J)=PALLLEVEL(K)
+!  INDEX(J)=J
+!  ID(J)=K
+! ENDDO
+
+!1.1 Alternative -----------------------------------------------------------
+  DO J=1,IBANDCT(I)
+   DO K=1,KNCH
+    IF (KCHANID(K) == IBANDID(J,I)) THEN
+     ZDBT(J)=PALLOBS(K)-PALLMOD(K)
+     ZLEVEL(J)=PALLLEVEL(K)
+     INDEX(J)=J
+     ID(J)=K
+    ENDIF
+   ENDDO
+  ENDDO
+!----------------------------------------------------------------------------
+    
+ IST=0
+ ICOUNT=IBANDCT(I)
+ ICLOUDF(:)=1
+
+! WRITE(NULOUT,*) IBANDCT(I),' Band:',I
+! WRITE(NULOUT,*) 'Unsorted dBTs:'
+! WRITE(NULOUT,10) ZDBT 
+! WRITE(NULOUT,*) 'Unsorted Levels:'
+! WRITE(NULOUT,10) ZLEVEL 
+
+!1. Sort according to level assignment
+  CALL KEYSORT(IST,ZLEVEL,ICOUNT,INDEX=INDEX)
+! CALL tri_bulles(ZLEVEL(:ICOUNT),ICOUNT,INDEX)
+
+! WRITE(NULOUT,*) 'Sorted dBTs:'
+! WRITE(NULOUT,10) ZDBT(INDEX) 
+! WRITE(NULOUT,*) 'Sorted Levels:'
+! WRITE(NULOUT,10) ZLEVEL(INDEX)
+
+!1.1 Find ICHAN_LOW - lowest channel considered based on level assignment
+   J=1
+  DO WHILE (J < IBANDCT(I) .AND. ZLEVEL(INDEX(J)) < ZMAXLEV)
+   J=J+1
+  ENDDO
+   IF (J==IBANDCT(I)) THEN
+   WRITE(NULOUT,*)'CLOUD_DETECT:NO CHANNELS EXCEEDING MAXLEV BAND=',I   
+    ICHAN_LOW=IBANDCT(I)-1  !fix later  and link to filter padding
+   ELSE
+    ICHAN_LOW=J-1
+   ENDIF
+   
+!2. Call cloud detector
+
+ IF (IMETHOD .eq. 1) THEN
+!  ICLOUDF=PALLCLOUDF(ID)
+  CALL CF_DIGITAL(IBANDCT(I),ZDBT,INDEX,ICHAN_HIGH,ICHAN_LOW,ZTHRESH_DT,&
+                      ZTHRESH_GRAD,IWINDOW(I),ICLOUDF)
+		      
+!  WRITE(NULOUT,*) 'CLOUD_DETECT: cloud flags'
+!  WRITE(NULOUT,11) (ICLOUDF(J),J=1,ICOUNT)
+  PALLCLOUDF(ID)=ICLOUDF 
+ ELSE
+! CALL CF_CHISQR()
+  WRITE(NULOUT,*) 'Chi-squared not yet implemented..'
+ ENDIF
+! Deallocate arrays
+  DEALLOCATE (ZDBT,ZLEVEL,ICLOUDF,INDEX,ID)
+ 
+ENDDO                      ! Loop over band
+
+10 FORMAT(1X,10F8.3)
+11 FORMAT(1X,10I8)
+RETURN
+END SUBROUTINE CLOUD_DETECT

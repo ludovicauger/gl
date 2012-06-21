@@ -3,7 +3,7 @@ SUBROUTINE SUECGES
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NSPEC2
+USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD
 USE YOMCT3   , ONLY : NSTEP
@@ -94,6 +94,7 @@ USE YOMFCEB  , ONLY : BLTOP
 !        M. Siroka  :  99-06-16 - debug ALADIN 3D-VAR 
 !        M. Fisher  :  00-10-26 - Removed setup of variances to SU0YOMB
 !        M. Fisher  :  00-10-26 - setup for Jb vertical coordinate
+!        P.Smolikova:  02-09-30 - Interface to SUSPEC for d4 in NH
 !     ------------------------------------------------------------------
 #endif
 
@@ -101,6 +102,9 @@ IMPLICIT NONE
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: J
+
+!     LOCAL REAL ARRAYS
+REAL_B :: ZSPVDAUX(NFLSUR,NSPEC2)
 
 ! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
@@ -121,7 +125,7 @@ NSTEP=-999
 LLFIRST=.TRUE.
 LLINOR=.TRUE.
 CALL SUSPEC(LLFIRST,2,SP7VOR,SP7DIV,SP7T,SP7Q,SP7O3,SP7W,&
- &SP7S,SP7SPD,SP7SVD,SP7SV,SP7SP,SP7OR,SP7UB,&
+ &SP7S,SP7SPD,SP7SVD,ZSPVDAUX,SP7SV,SP7SP,SP7OR,SP7UB,&
  &SP7VB,LLINOR,LLSPOR)
 
 !*    1.2   Ensure spor to be correct.

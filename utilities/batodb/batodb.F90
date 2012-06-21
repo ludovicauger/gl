@@ -91,7 +91,6 @@ implicit none
 
 ! - 6 - fermeture base de donnees
 !---------------------------------
-22 continue
   call closedb(.true.)
 
 ! - 7 - formats

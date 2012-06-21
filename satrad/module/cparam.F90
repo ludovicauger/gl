@@ -20,26 +20,26 @@ MODULE cparam
   ! Software Standards:    "European Standards for Writing and Documenting
   !                              Exchangeable Fortran 90 code".
   !
-  USE YOMLUN, ONLY: NULOUT
+  USE YOMLUN2 , ONLY: NULOUT
 
   IMPLICIT NONE
   
   ! Global parameters:
-  INTEGER_M, PARAMETER :: jpnoaa = 12       ! Max no. of sats in coef file
-  INTEGER_M, PARAMETER :: jptovs = 16       ! Max no. of sats in coef file
+  INTEGER_M, PARAMETER :: jpnoaa = 13       ! Max no. of sats in coef file
+  INTEGER_M, PARAMETER :: jptovs = 17       ! Max no. of sats in coef file
   INTEGER_M, PARAMETER :: jpdmsp =  9       ! Max no. of sats in coef file
   INTEGER_M, PARAMETER :: jpmet  =  4       ! Max no. of sats in coef file
   INTEGER_M, PARAMETER :: jpgoes =  5       ! Max no. of sats in coef file
   INTEGER_M, PARAMETER :: jpgms  =  5       ! Max no. of sats in coef file
-  INTEGER_M, PARAMETER :: jpnsat = 12       ! Total max sats to be used
+  INTEGER_M, PARAMETER :: jpnsat = 13       ! Total max sats to be used
   INTEGER_M, PARAMETER :: jplev  = 43       ! No. of pressure levels
   INTEGER_M, PARAMETER :: jpnav  =  4       ! No. of profile variables
   INTEGER_M, PARAMETER :: jpnsav =  5       ! No. of surface air variables
   INTEGER_M, PARAMETER :: jpnssv =  6       ! No. of skin variables
   INTEGER_M, PARAMETER :: jpncv  =  2       ! No. of cloud variables
   INTEGER_M, PARAMETER :: jppf   = 65       ! Max no. profiles
-  INTEGER_M, PARAMETER :: jpch   = 47       ! Max. no. of tovs channels
-! INTEGER_M, PARAMETER :: jpch   = 2378     ! Max. no. of tovs channels
+!  INTEGER_M, PARAMETER :: jpch   = 47       ! Max. no. of tovs channels
+ INTEGER_M, PARAMETER :: jpch   = 2378     ! Max. no. of tovs channels
   INTEGER_M, PARAMETER :: jphir  = 20       ! Max. no. of hirs channels
   INTEGER_M, PARAMETER :: jpmsu  = 4        ! Max. no. of msu channels
   INTEGER_M, PARAMETER :: jpamsu = 20       ! Max. no. of amsu channels
@@ -50,8 +50,8 @@ MODULE cparam
   INTEGER_M, PARAMETER :: jpavhrr = 3       ! Max. no. of avhrr channels
   INTEGER_M, PARAMETER :: jpgoesim = 4      ! Max. no. of goes imager channels
   INTEGER_M, PARAMETER :: jpgoessnd = 18    ! Max. no. of goes sounder channels
-! INTEGER_M, PARAMETER :: jpchus = 175    ! Max. no. of channels used tovs
-  INTEGER_M, PARAMETER :: jpchus = 47     ! Max. no. of channels used tovs
+ INTEGER_M, PARAMETER :: jpchus = 281    ! Max. no. of channels used tovs
+!  INTEGER_M, PARAMETER :: jpchus = 47     ! Max. no. of channels used tovs
   INTEGER_M, PARAMETER :: jpchpf = jppf*jpchus ! Max no. of profs * chans used
   INTEGER_M, PARAMETER :: jpcofm = 15       ! Mixed gas coeffs (max
   INTEGER_M, PARAMETER :: jpcofw = 15       ! Water vapour coeffs (max

@@ -4,7 +4,8 @@ SUBROUTINE SC2CGAP(KVOR,KDIV,KU,KV,KUL,KVL,&
                    &KHVM,KTM,KQM,KO3M,KWM,KSM,KPDM,KVDM,&
                    &KSV,KSVL,KSVM,KSP,KSPL,KSPM,KEVT,KCLD,&
                    &KOR,KORL,KORM,KFIELDS,KFIELDSFL,LDDERR,&
-                   &LDOROG,LDEVT,KPSP,KFLEV)
+                   &LDOROG,LDEVT,KPSP,KFLEV,&
+                   &KVDAUX,KVDAUXL,KVDAUXM,KFIELDAUX)
 
 !**** *SC2CGAP* - Compute the pointers for the t0 gridpoint arrays
 
@@ -63,6 +64,11 @@ SUBROUTINE SC2CGAP(KVOR,KDIV,KU,KV,KUL,KVL,&
 !                              LDOROG    - .TRUE. if orog. req. (input)
 !                              KPSP      - 1 if PS is on this PE(input)
 !                              KFLEV     - number of levels     (input)
+!                              === pointers for auxiliary fields ===
+!                              KVDAUX    - pointer to auxiliary vert.div(output)
+!                              KVDAUXL   - pointer to auxiliary vert.div(output)
+!                              KVDAUXM   - pointer to auxiliary vert.div(output)
+!                              KFIELDAUX - total number of auxiliary Fourier fields (output)
 
 !        Implicit arguments :  None
 !        --------------------
@@ -90,6 +96,7 @@ SUBROUTINE SC2CGAP(KVOR,KDIV,KU,KV,KUL,KVL,&
 !        Modified : 95-10-01 MPP Group *ECMWF* Adapted for distributed memory
 !        Modified : 96-03 A. Untch (Pointer for grid-point prog. ozone)
 !        Modified : 96-12-18 E. Holm (Changed call to include spectral ozone)
+!        Modified : 02-09-30 P. Smolikova (auxiliary fields for d4 in NH)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -99,6 +106,7 @@ USE YOMDIM   , ONLY : NFTHER   ,NFPASS   ,LVOR     ,LGRAQ    ,&
             &LGPL     ,LGPI     ,LGPA     ,LSPQ     ,LSPO3    ,&
             &LSPL     ,LSPI     ,NUNDEFLD
 USE YOMCT0   , ONLY : LNHDYN
+USE YOMAUX   , ONLY : LVDAUX
 
 
 IMPLICIT NONE
@@ -110,6 +118,7 @@ INTEGER_M :: KDIV
 INTEGER_M :: KEVT
 INTEGER_M :: KFIELDS
 INTEGER_M :: KFIELDSFL
+INTEGER_M :: KFIELDAUX
 INTEGER_M :: KFLEV
 INTEGER_M :: KHV
 INTEGER_M :: KHVL
@@ -150,6 +159,9 @@ INTEGER_M :: KVOR
 INTEGER_M :: KW
 INTEGER_M :: KWL
 INTEGER_M :: KWM
+INTEGER_M :: KVDAUX
+INTEGER_M :: KVDAUXL
+INTEGER_M :: KVDAUXM
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDDERR
@@ -209,6 +221,9 @@ KCLD=NUNDEFLD
 KOR =NUNDEFLD
 KORL=NUNDEFLD
 KORM=NUNDEFLD
+KVDAUX=NUNDEFLD
+KVDAUXL=NUNDEFLD
+KVDAUXM=NUNDEFLD
 
 IPTR=1
 
@@ -467,6 +482,22 @@ IF (LGPUA) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
+
+!*       6.    AUXILIARY FIELDS IN NH
+!              -----------------------
+
+IPTR=1
+
+IF (LVDAUX) THEN
+  KVDAUX  = IPTR
+  IPTR    = IPTR + KFLEV
+  KVDAUXM = IPTR
+  IPTR    = IPTR + KFLEV
+  KVDAUXL = IPTR
+  IPTR    = IPTR + KFLEV
+ENDIF
+
+KFIELDAUX = IPTR-1
 
 RETURN
 END SUBROUTINE SC2CGAP

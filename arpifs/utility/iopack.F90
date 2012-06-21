@@ -60,6 +60,8 @@ SUBROUTINE IOPACK(CDCONF)
 !                                       FPEZO2H called with CDCONF
 !                                       Simplify fullpos control
 !        Modified 00-08-09 Y.Tremolet   Cleaning
+!        K. YESSAD (10-2002): option lwrtcfou=T: allow to store a temporal
+!         average of transmission coefficients.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -75,17 +77,19 @@ USE YOMVAR   , ONLY : LTRREF
 USE YOMFPG   , ONLY : LFPEZO
 USE YOMFPEZO , ONLY : EZOBUF   ,NLENEDFPBL
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
+! * INPUT:
 CHARACTER*1 CDCONF
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IOUTTYPE
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LL801, LLA, LLB, LLC, LLE, LLFDBOP, LLHS,&
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LL801, LLA, LLB, LLC, LLFDBOP, LLHS,&
            &LLI, LLJ, LLL, LLR, LLT, LLV
-
 
 !     ------------------------------------------------------------------
 
@@ -96,7 +100,6 @@ CALL GSTATS(11,0)
 LLA  = CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'D'
 LLB  = CDCONF == 'B'
 LLC  = CDCONF == 'C'
-LLE  = CDCONF == 'E'
 LLI  = CDCONF == 'I'
 LLJ  = CDCONF == 'J'
 LLR  = CDCONF == 'F'.OR.CDCONF == 'R'
@@ -271,7 +274,7 @@ ENDIF
 
 
 ! * storage in Fourier coefficients.
-IF (LWRTCFOU.AND.NSTEP == 2) THEN
+IF (LWRTCFOU.AND.NSTEP == NSTOP) THEN
   CALL WRTCFOU
   LWRTCFOU=.FALSE.
 ENDIF

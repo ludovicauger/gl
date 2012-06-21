@@ -34,6 +34,9 @@
 !                                et modification longueur char et nb domaines 
 !                      JMA 8/11/99 nouveau domaine WMED025
 !                             et modification nb domaines
+!                      JMA 17/10/02 nouveau domaine GLOB05
+!                             et modification nombre de domaines
+!
 ! -----------------------------------------------------------------------------
 !
         IMPLICIT NONE
@@ -49,8 +52,8 @@
 	INTEGER ::  JD	
 	REAL    ::  ZPI
 !		
-	INTEGER,PARAMETER ::  JPDOM=23
-	INTEGER,PARAMETER ::  JELIM= 22
+	INTEGER,PARAMETER ::  JPDOM=24
+	INTEGER,PARAMETER ::  JELIM= 23
 !                              NOMBRE DE DOMAINES POSSIBLES et actuels
 !
 !      CARACTERISTIQUES DES DOMAINES REFERENCES
@@ -63,7 +66,7 @@
      &  "EURAT5      ","GRID25      ","ATOUR10     ","EUROC25     ",
      &  "GLOB25      ","FRANCE01    ","LACE040     ","LACE015     ",
      &  "FRANP01     ","FRANX01     ","REUNION05   ","OCINDIEN15  ",
-     &  "KOSOVO125   ","WMED025     ","------------"/) 
+     &  "KOSOVO125   ","WMED025     ","GLOB05      ","------------"/) 
    
 !      			        nombre de latitudes des domaines	
        INTEGER,DIMENSION (JPDOM) :: KLAT = ( / 
@@ -72,7 +75,7 @@
      &   105   ,   21   ,   81   ,  105  ,
      &    73   ,  171   ,   55   ,  145  ,
      &   201   ,  221   ,   61   ,   67  ,
-     &    81   ,   73   ,   9999/)
+     &    81   ,   73   ,  361   , 9999/)
 !      			               nombre de longitudes des domaines     
 	INTEGER,DIMENSION (JPDOM) :: KLON = ( /
      & 	  180 ,   90   ,  180   ,   61  , 
@@ -80,7 +83,7 @@
      &    149 ,   41   ,  166   ,  129  ,
      &    144 ,  231   ,   79   ,  209  ,
      &    251 ,  281   ,  141   ,   89  , 
-     &    105 ,  193   , 9999/)
+     &    105 ,  193   ,  720   , 9999/)
 !      			                      latitude nord des domaines    
         REAL,DIMENSION (JPDOM)    :: PRLATN = ( /
      &   89.25 ,  -1.5  , -0.75  ,  53.25 ,
@@ -88,7 +91,7 @@
      &   72.0  ,  75.0  , 80.0   ,  61.0  , 
      &   90.0  ,  55.0  , 56.4   ,  56.4  ,
      &   55.0  ,  57.0  , -5.0   ,  33.0  ,
-     &   48.0  ,  48.0  ,999.9/)
+     &   48.0  ,  48.0  , 90.0   ,999.9/)
 !      			                      latitude sud  des domaines
 	REAL,DIMENSION (JPDOM)    :: PRLATS = (/
      &    0.75 ,  -88.5  ,  -89.25 ,  38.25 ,
@@ -96,7 +99,7 @@
      &   20.0  ,   25.0  ,    0.0  ,  35.0  , 
      &  -90.0  ,   38.0  ,   34.8  ,  34.8  ,
      &   35.0  ,   35.0  ,  -35.0  , -66.0  , 
-     &   38.0  ,   30.0  ,999.9/)  
+     &   38.0  ,   30.0  ,  -90.0  ,999.9/)  
 !      		 	                  longitude Ouest  des domaines
         REAL,DIMENSION (JPDOM)    :: PRLONW = (/
      &    0.0  ,    0.0   ,     0.0   ,  -8.0  ,
@@ -104,7 +107,7 @@
      &  -32.0  ,  -50.0   ,  -100.0   , -15.0  , 
      &    0.0  ,   -9.00  ,     1.2   ,   1.2  , 
      &  -11.0  ,  -11.0   ,    30.0   ,   0.0  ,
-     &   12.0  ,   -6.0   , 999.9  /) 
+     &   12.0  ,   -6.0   ,     0.0   ,999.9  /) 
 !      			                      longitude Est des domaines	
         REAL,DIMENSION (JPDOM)    :: PRLONE = (/
      &	358.0  ,  356.0  , 358.0   ,  12.0  ,
@@ -112,7 +115,7 @@
      &   42.0  ,   50.0  ,  65.0   ,  17.0  ,
      &  357.5  ,   14.0  ,  32.4   ,  32.4  ,
      &   14.0  ,   17.0  , 100.0   , 132.0  , 
-     &   25.0  ,    42.0  ,999.9/)
+     &   25.0  ,    42.0  , 359.5  ,999.9/)
 !     
 !         1.0 initialisation du domaine 
 !

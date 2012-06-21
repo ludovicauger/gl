@@ -1610,7 +1610,7 @@ else if (cdretr == 'DECIS') then
           ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
           ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
 
-          isize = 6
+          isize = 7
           allocate(ctx(idctx,it)%view(3)%update_col(isize))
           ctx(idctx,it)%view(3)%update_col(1) = 'status@body'
           ctx(idctx,it)%view(3)%update_col(2) = 'event1@body'
@@ -1618,7 +1618,7 @@ else if (cdretr == 'DECIS') then
           ctx(idctx,it)%view(3)%update_col(4) = 'press@body'
           ctx(idctx,it)%view(3)%update_col(5) = 'final_obs_error@errstat'
           ctx(idctx,it)%view(3)%update_col(6) = 'obs_error@errstat'
-
+          ctx(idctx,it)%view(3)%update_col(7) = 'fg_error@errstat'
           isize = 3
           allocate(ctx(idctx,it)%view(4)%update_col(isize))
           ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
@@ -1801,14 +1801,16 @@ else if (cdretr == 'REDUN') then
           ctx(idctx,it)%view(4)%update_col(1) = 'status@body'
 
         else if (j == 6) then
-          isize = 2
+          isize = 3
           allocate(ctx(idctx,it)%view(1)%update_col(isize))
           ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
-          ctx(idctx,it)%view(1)%update_col(2) = 'statid@hdr'
+          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
+          ctx(idctx,it)%view(1)%update_col(3) = 'statid@hdr'
 
-          isize = 1
+          isize = 2
           allocate(ctx(idctx,it)%view(2)%update_col(isize))
           ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
+          ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
 
           isize = 2
           allocate(ctx(idctx,it)%view(3)%update_col(isize))
@@ -1980,6 +1982,17 @@ else if (cdretr == 'THINN') then
           allocate(ctx(idctx,it)%view(2)%update_col(isize))
           ctx(idctx,it)%view(2)%update_col(1) = 'status@hdr'
           ctx(idctx,it)%view(2)%update_col(2) = 'event1@hdr'
+
+      else if (j == 7) then
+          isize = 2
+          allocate(ctx(idctx,it)%view(1)%update_col(isize))
+          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
+          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
+
+          isize = 2
+          allocate(ctx(idctx,it)%view(2)%update_col(isize))
+          ctx(idctx,it)%view(1)%update_col(1) = 'status@hdr'
+          ctx(idctx,it)%view(1)%update_col(2) = 'event1@hdr'
 
         else ! No updates otherwise
           ctx(idctx,it)%view(1:thinn_nviews(j))%cancel = .TRUE.

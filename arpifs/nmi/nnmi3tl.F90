@@ -91,6 +91,7 @@ REAL_B :: ZT1, ZT2
 !        L Isaksen : 96-02-02 : Message Passing option added
 !        D.Dent     : 97-10-03 : Changed SECOND to USER_CLOCK
 !        C.Temperton: 01-01-24 : Add LEULNMI to TL code
+!	 G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !***************************************************************************
 #endif
 
@@ -98,6 +99,9 @@ REAL_B :: ZT1, ZT2
 INTERFACE
 #include "user_clock.h"
 END INTERFACE
+
+!    DUMMY REAL
+REAL_B :: ZDUM(1,1)
 
 !*******************************************************
 !**  ARRAYS ON THE T"NSMAX" OF THE TRANSFORMED SPHERE **
@@ -223,7 +227,7 @@ ITERATION_LOOP: DO JITER=1,NITNMI
     IF (LTRREF) THEN
       CLCONF(1:9) = 'BE0000000'
     ELSE
-      CALL get_traj_spec(SP5A3,SP5A2,nstep)
+      CALL get_traj_spec(SP5A3,SP5A2,ZDUM,nstep)
       CLCONF(1:9)='0E0000000'
     ENDIF
     CALL STEPO(CLCONF)

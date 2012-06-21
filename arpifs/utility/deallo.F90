@@ -16,7 +16,7 @@ USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
             &NLACN    ,NLCN     ,NASN0    ,NASM0    ,&
             &NASM0G   ,NASRN    ,NACM0    ,NATM0    ,NATLM0   ,&
             &NVALUE   ,NCVALUE  ,NTVALUE  ,NSTREL   ,MYMS     ,&
-            &NSPINDX  ,NSPZERO  ,NSE0     ,NATCM0   ,&
+            &NSPINDX  ,NSPZERO  ,NSE0     ,&
             &RLAPDI   ,RLAPIN   ,RCAPDI   ,RCAPIN   ,&
             &RTAPDI   ,RTAPIN   ,RLGRIDFAC,&
             &NTCINDX
@@ -29,7 +29,7 @@ USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
             &RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,NMEN     ,&
             &NMENTC   ,NMENG    ,NDGLU    ,VALH     ,VBH      ,&
             &VETAH    ,VAH      ,VC       ,VDELB    ,VETAF    ,&
-            &VCUICO   ,NVAUTF   ,NSTAGP   ,VAF      ,&
+            &VCUICO   ,VCUICOH  ,NVAUTF   ,NVAUTH   ,NSTAGP   ,VAF      ,&
             &VBF      ,VDELA    ,VRDETAH
 USE YOMSTA   , ONLY : STPRE    ,STPHI    ,STTEM    ,STDEN    ,STZ
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
@@ -219,6 +219,8 @@ USE YOMOML
 !        Modified 00-11-21 by R. Randriamampianina add missing deallocations 
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
 !     ------------------------------------------------------------------
 
 #endif
@@ -321,6 +323,8 @@ IF (ALLOCATED(VETAH  )) DEALLOCATE(VETAH  )
 IF (ALLOCATED(VETAF  )) DEALLOCATE(VETAF  )
 IF (ALLOCATED(VCUICO )) DEALLOCATE(VCUICO )
 IF (ALLOCATED(NVAUTF )) DEALLOCATE(NVAUTF )
+IF (ALLOCATED(VCUICOH)) DEALLOCATE(VCUICOH)
+IF (ALLOCATED(NVAUTH )) DEALLOCATE(NVAUTH )
 IF (ALLOCATED(VAH    )) DEALLOCATE(VAH    )
 IF (ALLOCATED(VC     )) DEALLOCATE(VC     )
 IF (ALLOCATED(VDELA  )) DEALLOCATE(VDELA  )
@@ -475,7 +479,6 @@ IF (ALLOCATED(RCORDIF)) DEALLOCATE(RCORDIF)
 IF (ALLOCATED(RKRF)) DEALLOCATE(RKRF)
 IF (ALLOCATED(RLGRIDFAC)) DEALLOCATE(RLGRIDFAC)
 IF (ALLOCATED(NASM0G)) DEALLOCATE(NASM0G)
-IF (ALLOCATED(NATCM0)) DEALLOCATE(NATCM0)
 IF (ALLOCATED(RLATIG)) DEALLOCATE(RLATIG)
 IF (ALLOCATED(NLOENG)) DEALLOCATE(NLOENG)
 IF (ALLOCATED(NMENTC)) DEALLOCATE(NMENTC)

@@ -149,8 +149,8 @@ IF ( LDFLAI(JPPYU) .OR. LDFLAI(JPPYV) .OR.&
   DO JJPRE = 1 , JPNVY
     DO JSEL = 1 , KNSELS(JJPRE)
       IAD    = KOSELS(JJPRE,JSEL)
-      ZLAT   = MOBHDR(IAD,MDBLAT)
-      ZLON   = MOBHDR(IAD,MDBLON)
+      ZLAT   = ROBHDR(IAD,MDBLAT)
+      ZLON   = ROBHDR(IAD,MDBLON)
       ZSINUS = CASINU(PLAT,PLON,ZLAT,ZLON)
       IF (ZSINUS < 1.E-10_JPRB) THEN
         ZSINPX(JJPRE,JSEL) = _ZERO_
@@ -228,7 +228,7 @@ IF ( LDFLAI(JPPXT) ) THEN
   DO JSEL = 1 , KNSELS(IPRE)
     IY  = IY + 1
     PCOREL(IY,IX,1) = FRHTU(PDSELS(IPRE,JSEL),ZH2Z,ZNU2,ZMU,&
-     &ZSINPY(IPRE,JSEL))
+                           &ZSINPY(IPRE,JSEL))
   ENDDO
   IPRE = JPPYV
   DO JSEL = 1 , KNSELS(IPRE)
@@ -660,7 +660,7 @@ DO JIP = 1 , KNBPV
     DO JSEL = 1 , KNSELS(IPRE)
       IY    = IY + 1
       PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-                        & FRVBLBL(ZPRESS,PRESS(KNBPV),ZKPBL)
+                         &FRVBLBL(ZPRESS,PRESS(KNBPV),ZKPBL)
     ENDDO
   ENDIF
 
@@ -736,13 +736,13 @@ DO JIP = 1 , KNBPV
     DO JSEL = 1 , KNSELS(IPRE)
       IY    = IY + 1
       PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-                        & FRVBLBL(ZPRESS,PRESS(KNBPV),ZKPBL)
+                         &FRVBLBL(ZPRESS,PRESS(KNBPV),ZKPBL)
     ENDDO
     IPRE = JPPYV1
     DO JSEL = 1 , KNSELS(IPRE)
       IY    = IY + 1
       PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-                        & FRVBLBL(ZPRESS,PRESS(KNBPV),ZKPBL)
+                         &FRVBLBL(ZPRESS,PRESS(KNBPV),ZKPBL)
     ENDDO
   ENDIF
 
@@ -818,13 +818,13 @@ DO JIP = 1 , KNBPV
     DO JSEL = 1 , KNSELS(IPRE)
       IY    = IY + 1
       PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-                        & FRVBLBL(ZPRESS,PRESS(KNBPV),ZKPBL)
+                         &FRVBLBL(ZPRESS,PRESS(KNBPV),ZKPBL)
     ENDDO
     IPRE = JPPYV1
     DO JSEL = 1 , KNSELS(IPRE)
       IY    = IY + 1
       PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-                        & FRVBLBL(ZPRESS,PRESS(KNBPV),ZKPBL)
+                         &FRVBLBL(ZPRESS,PRESS(KNBPV),ZKPBL)
     ENDDO
   ENDIF
 
@@ -851,7 +851,7 @@ DO JIP = 1 , KNBPV
     DO JSEL = 1 , KNSELS(IPRE)
       IY    = IY + 1
       PCOREL(IY,IX,JIP) = PCOREL(IY,IX,JIP) *&
-                        & FRVBLBL(ZPRESS,PRESS(KNBPV),ZKPBL)
+                         &FRVBLBL(ZPRESS,PRESS(KNBPV),ZKPBL)
     ENDDO
   ENDIF
 

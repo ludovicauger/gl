@@ -43,6 +43,7 @@ SUBROUTINE GETSATID(KLEN,KBUFID,KBUFTYP)
 !                     id's and subtypes
 ! Rose Munro (Jan 98) DOCTORIZE'd 
 ! Elisabeth Gerard (Nov 1998) All the DMSP satids F7-->F14 for ERA40
+! Tony Mc Jan 2001 add NASA series and sensor AIRS
 
 ! ----------------------------------------------------------------------
 
@@ -59,7 +60,7 @@ USE YOMTVRAD , ONLY : MSATDIM   ,MSUBDIM   ,MEMIS_SW  ,&
                      &MBGE_SATID_TOVS , MBGE_SATID_ATOVS,&
                      &MBGE_RTCOEF_TOVS   ,MBGE_RTCOEF_ATOVS,&
                      &MSERIES_NOAA,MSERIES_DMSP,MSERIES_METEOSAT,&
-                     &MSERIES_GOES,MSERIES_GMS
+                     &MSERIES_GOES,MSERIES_GMS,MSERIES_NASA
 USE YOMCOCTP , ONLY : NGTHR1    ,NGTHR2    ,NGTHRB    ,NSSMI
 USE YOMVAR   , ONLY : LBGOBS
 USE YOMANA   , ONLY : NANDAT
@@ -75,14 +76,15 @@ INTEGER_M, INTENT(IN)  :: KBUFTYP(KLEN)
 ! Parameter statements
 ! --------------------
 
-INTEGER_M, PARAMETER :: JPNNOAA_SATIDS = 17, JPNNOAA_SUBTYPES = 3
+INTEGER_M, PARAMETER :: JPNNOAA_SATIDS = 18, JPNNOAA_SUBTYPES = 3
 INTEGER_M, PARAMETER :: JPNDMSP_SATIDS = 16, JPNDMSP_SUBTYPES = 1
 INTEGER_M, PARAMETER :: JPNMETO_SATIDS =  3, JPNMETO_SUBTYPES = 1
 INTEGER_M, PARAMETER :: JPNGOES_SATIDS =  2, JPNGOES_SUBTYPES = 1
 INTEGER_M, PARAMETER :: JPNGMS_SATIDS  =  2, JPNGMS_SUBTYPES  = 1
+INTEGER_M, PARAMETER :: JPNNASA_SATIDS =  1, JPNNASA_SUBTYPES = 1
 
-INTEGER_M, PARAMETER :: JPMAXSERIES  = 5   ! Maximum values of above
-INTEGER_M, PARAMETER :: JPMAXSATID   = 17
+INTEGER_M, PARAMETER :: JPMAXSERIES  = 6   ! Maximum values of above
+INTEGER_M, PARAMETER :: JPMAXSATID   = 20
 INTEGER_M, PARAMETER :: JPMAXSUBTYPE = 3
 
 ! Namelists
@@ -93,18 +95,21 @@ INTEGER_M :: ISATDM(JPNDMSP_SATIDS,2)
 INTEGER_M :: ISATME(JPNMETO_SATIDS,2)
 INTEGER_M :: ISATGO(JPNGOES_SATIDS,2)
 INTEGER_M :: ISATGM(JPNGMS_SATIDS,2)
+INTEGER_M :: ISATNA(JPNNASA_SATIDS,2) !query
 
 INTEGER_M :: ISUBTV(JPNNOAA_SUBTYPES,2)
 INTEGER_M :: ISUBDM(JPNDMSP_SUBTYPES,2)
 INTEGER_M :: ISUBME(JPNMETO_SUBTYPES,2)
 INTEGER_M :: ISUBGO(JPNGOES_SUBTYPES,2)
 INTEGER_M :: ISUBGM(JPNGMS_SUBTYPES,2)
+INTEGER_M :: ISUBNA(JPNNASA_SUBTYPES,2)
 
 #include "namtovs.h"
 #include "namdmsp.h"
 #include "nammeteosat.h"
 #include "namgoes.h"
 #include "namgms.h"
+#include "namnasa.h"
 
 ! Input and output variables
 ! Local Variables
@@ -147,7 +152,7 @@ ISATTV( 8,1:2) = (/ 908,12 /)
 ISATTV( 9,1:2) = (/ 909,13 /)
 ISATTV(10,1:2) = (/ 910,14 /)
 ISATTV(11,1:2) = (/ 911,15 /)
-ISATTV(12,1:2) = (/ 208,10 /)
+!ISATTV(12,1:2) = (/ 208,10 /)
 ISATTV(13,1:2) = (/ 201,11 /)
 ISATTV(14,1:2) = (/ 202,12 /)
 ISATTV(15,1:2) = (/ 206,14 /)
@@ -385,7 +390,7 @@ DEALLOCATE(IBUFR_SATIDS,IRTTOV_SATIDS,&
  &LLSATIDS_FOUND,LLSUBTYPES_FOUND)
 
 !-----------------------------------------------------------------------
-!*       3. NEXT GET METOSAT ids
+!*       3. NEXT GET METEOSAT ids
 !-----------------------------------------------------------------------
 !..initialise arrays ISATME and ISUBME, Set defaults for NAMDMSP
 
@@ -466,6 +471,96 @@ IF (ISATID_FOUND /= 0) THEN                  ! If some satid's have been found .
 
 ELSE
   JISERIES = JISERIES - 1                     ! If no METO satid's found then
+ENDIF                                        ! reset the series counter
+
+! Deallocate temporary arrays
+
+DEALLOCATE(IBUFR_SATIDS,IRTTOV_SATIDS,&
+ &IBUFR_SUBTYPES,IRTTOV_SUBTYPES,&
+ &LLSATIDS_FOUND,LLSUBTYPES_FOUND)
+
+!-----------------------------------------------------------------------
+!*       3. NEXT GET NASA ids
+!-----------------------------------------------------------------------
+!..initialise arrays ISATNA and ISUBNA, Set defaults for NAMNASA
+
+ISATNA(:,:) = 0
+ISUBNA(:,:) = 0
+
+ISATNA( 1,1:2) = (/784, 1 /)
+
+ISUBNA(1,1:2)  = (/ NGTHRB, 1 /)
+
+write(nulout,*)'about to read NASA namelist'
+CALL POSNAM(NULNAM,'NAMNASA')
+READ(NULNAM,NAMNASA)
+WRITE(NULOUT,NAMNASA)
+
+! Allocate temporary arrays
+
+ALLOCATE(IBUFR_SATIDS(JPNNASA_SATIDS))
+ALLOCATE(IRTTOV_SATIDS(JPNNASA_SATIDS))
+ALLOCATE(IBUFR_SUBTYPES(JPNNASA_SUBTYPES))
+ALLOCATE(IRTTOV_SUBTYPES(JPNNASA_SUBTYPES))
+ALLOCATE(LLSATIDS_FOUND(JPNNASA_SATIDS))
+ALLOCATE(LLSUBTYPES_FOUND(JPNNASA_SUBTYPES))
+
+IBUFR_SATIDS    = ISATNA(1:JPNNASA_SATIDS,1)
+IRTTOV_SATIDS   = ISATNA(1:JPNNASA_SATIDS,2)
+IBUFR_SUBTYPES  = ISUBNA(1:JPNNASA_SUBTYPES,1)
+IRTTOV_SUBTYPES = ISUBNA(1:JPNNASA_SUBTYPES,2)
+LLSATIDS_FOUND   = .FALSE.
+LLSUBTYPES_FOUND = .FALSE.
+
+ISATID_FOUND   = 0
+ISUBTYPE_FOUND = 0
+
+! Search for satellite id's and subtype in the CMA
+! Assign logical arrays to indicate the position in ISATME and ISUBME of the
+! required satellite id's and subtypes.
+
+DO JS=1,KLEN
+  IF(ANY(KBUFID(JS)  == IBUFR_SATIDS(:)) .AND. &
+   & ANY(KBUFTYP(JS) == IBUFR_SUBTYPES(:))) THEN
+    LLSATIDS_FOUND   = LLSATIDS_FOUND   .OR. (IBUFR_SATIDS   == KBUFID(JS))
+    LLSUBTYPES_FOUND = LLSUBTYPES_FOUND .OR. (IBUFR_SUBTYPES == KBUFTYP(JS))
+  ENDIF
+ENDDO
+
+JISERIES = JISERIES + 1                      ! Increment the series indicator
+DO J=1,JPNNASA_SATIDS
+  IF (LLSATIDS_FOUND(J)) THEN
+    ISATID_FOUND = ISATID_FOUND + 1
+    ITMP_KSATID(JISERIES,ISATID_FOUND) = IRTTOV_SATIDS(J)  ! Pack required satellite id's
+    ITMP_BSATID(JISERIES,ISATID_FOUND) = IBUFR_SATIDS(J)   ! Pack required satellite id's
+    WRITE(NULOUT,1115)IBUFR_SATIDS(J),IRTTOV_SATIDS(J)
+  ENDIF
+ENDDO
+1115 FORMAT(' GETSATID: NASA ID FOUND, ',I3,'= NASA-',I2)
+
+IF (ISATID_FOUND /= 0) THEN                  ! If some satid's have been found ...
+  ITMP_KSERIES(JISERIES) = MSERIES_NASA      ! put NASA series next in the list,
+  ITMP_NSATID(JISERIES)  = ISATID_FOUND      ! assign number of satid's found and
+
+  DO J=1,JPNNASA_SUBTYPES                    ! load subtypes found.
+    IF (LLSUBTYPES_FOUND(J)) THEN
+      ISUBTYPE_FOUND = ISUBTYPE_FOUND + 1
+      ITMP_KSUBTYPE(JISERIES,ISUBTYPE_FOUND) = IRTTOV_SUBTYPES(J)
+      ITMP_BSUBTYPE(JISERIES,ISUBTYPE_FOUND) = IBUFR_SUBTYPES(J)
+      WRITE(NULOUT,1116)IBUFR_SUBTYPES(J),IRTTOV_SUBTYPES(J)
+    ENDIF
+  ENDDO
+  1116 FORMAT(' GETSATID: NASA SUBTYPE FOUND, ',I3,'= SUBTYPE-',I2)
+
+  IF (ISUBTYPE_FOUND == 0) THEN               ! Stop if no subtypes found
+    CALL ABOR1('GETSATID: NASA SATIDS FOUND, SUBTYPES NOT FOUND')
+  ELSE
+    ITMP_NSUBTYPE(JISERIES) = ISUBTYPE_FOUND  ! Assign number of subtypes found.
+  ENDIF
+
+ELSE
+  JISERIES = JISERIES - 1                     ! If no NASA satid's found then
+  WRITE(NULOUT,*)' GETSATID: NO NASA DATA FOUND'
 ENDIF                                        ! reset the series counter
 
 ! Deallocate temporary arrays

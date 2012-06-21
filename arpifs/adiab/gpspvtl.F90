@@ -1,0 +1,123 @@
+SUBROUTINE GPSPVTL(CDCONF,LDFULLIMP,LDNHSITER,LDLADNMI,KST,KEND,PGM &
+                &,PSPT5L,PSPT5M &
+                &,PZPRE5,PZPRE95 &
+                &,PSPT0 ,PSPT0L,PSPT0M ,PSPT9  ,PSPT9L ,PSPT9M &
+                &,PZSPT0,PZPRE0,PZSPT0L,PZPRE0L,PZSPT0M,PZPRE0M &
+                &,PZSPT9,PZPRE9,PZSPT9L,PZSPT9M,CDLOCK)
+
+
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
+USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL  ,LNHDYN
+USE YOMSIMPHL, ONLY : LSIMPH
+
+#ifdef DOC
+!**** *GPSPVTL* - 
+
+!     Purpose.
+!     --------
+!           
+
+!**   Interface.
+!     ----------
+!        *CALL* *GPSPVTL(...)*
+
+!        Explicit arguments :
+!        --------------------
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+       
+
+!     Author.
+!     -------
+!     C. Fischer : 02-06-27  * METEO-FRANCE *
+
+
+!     Modifications.
+!     --------------
+!     ------------------------------------------------------------------
+#endif
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+CHARACTER*1 CDCONF
+LOGICAL LDFULLIMP, LDNHSITER, LDLADNMI
+INTEGER_M :: KEND
+INTEGER_M :: KST
+
+CHARACTER*7,INTENT(IN) :: CDLOCK
+
+REAL_B :: PGM    (NPROMA)
+REAL_B :: PSPT0  (NPROMA)
+REAL_B :: PSPT0L (NPROMA)
+REAL_B :: PSPT0M (NPROMA)
+REAL_B :: PSPT9  (NPROMA)
+REAL_B :: PSPT9L (NPROMA)
+REAL_B :: PSPT9M (NPROMA)
+REAL_B :: PZSPT0 (NPROMA)
+REAL_B :: PZSPT0L(NPROMA)
+REAL_B :: PZSPT0M(NPROMA)
+REAL_B :: PZSPT9 (NPROMA)
+REAL_B :: PZSPT9L(NPROMA)
+REAL_B :: PZSPT9M(NPROMA)
+REAL_B :: PZPRE0 (NPROMA,0:NFLEVG)
+REAL_B :: PZPRE9 (NPROMA,0:NFLEVG)
+REAL_B :: PZPRE0L(NPROMA)
+REAL_B :: PZPRE0M(NPROMA)
+
+REAL_B :: PSPT5L (NPROMA)
+REAL_B :: PSPT5M (NPROMA)
+REAL_B :: PZPRE5 (NPROMA,0:NFLEVG)
+REAL_B :: PZPRE95(NPROMA,0:NFLEVG)
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JROF
+LOGICAL LLCT,LL9,LLPRE9
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'GPSPVTL') CALL ABOR1('GPSPVTL: BAD NUMBER OF ARGUMENTS!')
+
+LLCT=(LDFULLIMP.AND.CDCONF.EQ.'T').OR.(LPC_FULL.AND.CDCONF.EQ.'S')
+LL9=(.NOT.LTWOTL.AND..NOT.LDNHSITER).OR.LLCT
+LLPRE9=((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN)
+
+
+DO JROF=KST,KEND
+  PZSPT0 (JROF       )=PSPT0 (JROF)
+  PZPRE0 (JROF,NFLEVG)=PSPT0(JROF) *PZPRE5(JROF,NFLEVG)
+  PZSPT0L(JROF       )=PSPT0L(JROF)*PGM(JROF)
+  PZPRE0L(JROF       )=(PSPT5L(JROF)*PZPRE0(JROF,NFLEVG)&
+   &+PZPRE5(JROF,NFLEVG)*PSPT0L(JROF))*PGM(JROF)
+  PZSPT0M(JROF       )=PSPT0M(JROF)*PGM(JROF)
+  PZPRE0M(JROF       )=(PSPT5M(JROF)*PZPRE0(JROF,NFLEVG)&
+   &+PZPRE5(JROF,NFLEVG)*PSPT0M(JROF))*PGM(JROF)
+  IF (LL9) THEN
+    PZSPT9 (JROF       )=PSPT9 (JROF)
+    PZSPT9L(JROF       )=PSPT9L(JROF)    *PGM(JROF)
+    PZSPT9M(JROF       )=PSPT9M(JROF)    *PGM(JROF)
+    IF (LLPRE9) THEN
+      PZPRE9 (JROF,NFLEVG)=PSPT9(JROF) *PZPRE95(JROF,NFLEVG)
+    ENDIF
+  ENDIF
+ENDDO
+
+RETURN
+END SUBROUTINE GPSPVTL

@@ -36,11 +36,13 @@ SUBROUTINE LCNORTL
 !     Modifications.
 !     --------------
 !        Original : 93-02-01
+!	 G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !     ------------------------------------------------------------------
 
 USE YOMVAR   , ONLY : LTRREF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSP    , ONLY : SP5A3, SP5A2
+USE YEMSP    , ONLY : SP5A1
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 #include "tsmbkind.h"
@@ -66,7 +68,7 @@ IF (.NOT.LTRAJGP) THEN
   IF (LTRREF) THEN
     CALL STEPO('BK0000000')
   ELSE
-    CALL get_traj_spec(SP5A3,SP5A2,nstep)
+    CALL get_traj_spec(SP5A3,SP5A2,SP5A1,nstep)
     CALL STEPO('0K0000000')
   ENDIF
 ENDIF

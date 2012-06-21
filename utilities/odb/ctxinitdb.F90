@@ -47,27 +47,8 @@ idctx = NMAXCTX
 !== Retrieval "MANDALAY"
 
 if (cdretr == 'MANDALAY') then
-  CALL next_context('MANDALAY', version=0)
-  do it=1,inumt
-    ctx(idctx,it)%view(1)%name = 'mandalay'
-    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
-  enddo
 
-  CALL next_context('MANDALAY', version=1)
-  do it=1,inumt
-      ctx(idctx,it)%view(1)%name = 'manda_laelalo'
-      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
-  enddo
-
-  CALL next_context('MANDALAY', version=8)
-  do it=1,inumt
-      ctx(idctx,it)%view(1)%name = 'manda_update'
-      ctx(idctx,it)%view(1)%ncase = JPCASE_ROBODY
-      allocate(ctx(idctx,it)%view(1)%update_col(1))
-      ctx(idctx,it)%view(1)%update_col(1) = 'subtype@hdr'
-  enddo
-
-  CALL next_context('MANDALAY', version=9, nviews=4)
+  CALL next_context('MANDALAY', version=0, nviews=4)
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'manda_gene_hdr'
     ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
@@ -100,27 +81,6 @@ else if (cdretr == 'FCQ') then
     write(ctx(idctx,it)%view(3)%name,'(a,i1)') 'fcq_robody_',kversion
     ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
     ctx(idctx,it)%view(4)%name = 'fcq_mobody'
-    ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
-    ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
-    ctx(idctx,it)%view(4)%shared_index =3       ! ..., but use/share data from view#3
-  enddo
-
-else if (cdretr == 'EXTRTOVS') then
-  CALL next_context('EXTRTOVS', version=0, nviews=4)  ! French O/I only
-  do it=1,inumt
-
-    ctx(idctx,it)%view(1)%name = 'extrtovs_robhdr'
-    ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
-    ctx(idctx,it)%view(2)%name = 'extrtovs_mobhdr'
-    ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
-    ctx(idctx,it)%view(2)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
-    ctx(idctx,it)%view(2)%shared_index = 1      ! ..., but use/share data from view#1
-
-    ctx(idctx,it)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
-
-    ctx(idctx,it)%view(3)%name = 'extrtovs_robody'
-    ctx(idctx,it)%view(3)%ncase = JPCASE_ROBODY
-    ctx(idctx,it)%view(4)%name = 'extrtovs_mobody'
     ctx(idctx,it)%view(4)%ncase = JPCASE_MOBODY
     ctx(idctx,it)%view(4)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
     ctx(idctx,it)%view(4)%shared_index =3       ! ..., but use/share data from view#3
@@ -180,7 +140,6 @@ else if (cdretr == 'OBSTAT') then
     ctx(idctx,it)%view(4)%shared_index =3       ! ..., but use/share data from view#3
   enddo
 
-
 else if (cdretr == 'CYCLE_BIASPREP') then
   CALL next_context('CYCLE_BIASPREP', version=0, nviews=6)  ! French O/I only
   do it=1,inumt
@@ -191,7 +150,6 @@ else if (cdretr == 'CYCLE_BIASPREP') then
     ctx(idctx,it)%view(2)%ncase = JPCASE_MOBHDR
     ctx(idctx,it)%view(2)%execute = .FALSE.     ! Means: Do NOT ODB_get/put with this, ...
     ctx(idctx,it)%view(2)%shared_index = 1      ! ..., but use/share data from view#1
-
     ctx(idctx,it)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
 
     ctx(idctx,it)%view(3)%name = 'cycle_biasprep_robody'

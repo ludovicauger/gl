@@ -29,12 +29,14 @@ SUBROUTINE ETRANSDIRH(CDCONF,LDCPL)
 !     Modifications.
 !     --------------
 !        Original : 00-10-25
+!        Modified : 02-09-30 P. Smolikova (GPPAUX for d4 in NH)
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMOMPDIST , ONLY : LOMPDIST, GPP
+USE YOMAUX     , ONLY : LVDAUX  , GPPAUX
 
 IMPLICIT NONE
 CHARACTER*9 CDCONF
@@ -49,22 +51,20 @@ IF(CDCONF(8:8) == 'T') THEN
   CALL ABOR1('TRANSDIRH:CDCONF=T NOT CATERDE FOR YET')
 ENDIF
 IF(CDCONF(8:8) /= 'P') THEN
-  CALL ETRANSDIR_MDL(CDCONF(8:8),GPP,LDCPL)
+  IF (LVDAUX) THEN
+    CALL ETRANSDIR_MDL(CDCONF=CDCONF(8:8),PGP=GPP,PGPAUX=GPPAUX,LDCPL=LDCPL)
+  ELSE
+    CALL ETRANSDIR_MDL(CDCONF=CDCONF(8:8),PGP=GPP,LDCPL=LDCPL)
+  ENDIF
 ELSE
   CALL ETRANSDIR_FP(GPP)
 ENDIF
 
 IF (ALLOCATED(GPP).AND..NOT.LOMPDIST) DEALLOCATE(GPP)
+IF (ALLOCATED(GPPAUX).AND..NOT.LOMPDIST) DEALLOCATE(GPPAUX)
 
 !     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE ETRANSDIRH
-
-
-
-
-
-
-
 

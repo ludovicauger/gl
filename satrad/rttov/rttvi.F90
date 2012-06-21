@@ -54,12 +54,14 @@ SUBROUTINE RTTVI(                                          &
   jppf   ,&     ! Max no. profiles
   jpch   ,&     ! Max. no. of tovs channels
   jpchus ,&     ! Max. no. of channels used tovs
+  jpcofm ,&     ! Mixed gas coeffs
+  jpcofw ,&     ! Water vapour coeffs
+  jpcofo ,&     ! Ozone coeffs
   jpnav  ,&     ! No. of profile variables
   jpnsav ,&     ! No. of surface air variables
   jpnssv ,&     ! No. of skin variables
   jpncv  ,&     ! No. of cloud variables
   rcnv   ,&     ! kg/kg--> ppmv
-  nulout ,&     ! unit for error messages
   ! Imported Scalar Variables with intent (in):
   niu1          ! Unit for rt files 
 
@@ -90,7 +92,8 @@ SUBROUTINE RTTVI(                                          &
   ! Imported Array Variables with intent (in):
   pref          ! Reference pressure profile in hPa
 
-
+  USE TAUCFN, ONLY : cfm, cfw, cfo
+ 
   IMPLICIT NONE
   ! Subroutine arguments
   ! scalar arguments with intent(in):
@@ -188,7 +191,15 @@ SUBROUTINE RTTVI(                                          &
      RETURN
   END IF
   !
-  !*    1.2  Set up satellite-specific data for tovs/meteosat/goes/airs
+  !*    1.2  Set up transmittance coefficients arrays
+  !
+
+  IF (.NOT.ALLOCATED(cfm)) ALLOCATE(cfm(jplev,jpch,jpnsat,jpcofm))
+  IF (.NOT.ALLOCATED(cfw)) ALLOCATE(cfw(jplev,jpch,jpnsat,jpcofw))
+  IF (.NOT.ALLOCATED(cfo)) ALLOCATE(cfo(jplev,jpch,jpnsat,jpcofo))
+
+  !
+  !*    1.3  Set up satellite-specific data for tovs/meteosat/goes/airs
   !
   msat = 0
   ref_ind = 0
@@ -218,10 +229,10 @@ SUBROUTINE RTTVI(                                          &
                 nsatid(iseries), ivch)  ! avhrr
            IF (ref_ind == 0) ref_ind = msat
         CASE(6)
- !         CALL airscf(kerr, msat, ksatid(iseries,1:nsatid(iseries)), &
- !              nsatid(iseries), ivch)  ! airs sounder
- !         advsnd=.TRUE.
- !         IF (ref_ind == 0) ref_ind = msat
+           CALL airscf(kerr, msat, ksatid(iseries,1:nsatid(iseries)), &
+                nsatid(iseries), ivch)  ! airs sounder
+           advsnd=.TRUE.
+           IF (ref_ind == 0) ref_ind = msat
         CASE(7)
            CALL goessndcf(kerr, msat, ksatid(iseries,1:nsatid(iseries)), &
                 nsatid(iseries), ivch)  ! goes sounder
@@ -236,7 +247,7 @@ SUBROUTINE RTTVI(                                          &
   !               array for ifs
   !
   IF (ref_ind == 0) THEN
-     IF (( nseries == 1 ) .AND. ( kseries(1) == 2 )) THEN
+     IF (( nseries == 1 ) .AND. (( kseries(1) == 2 ).OR.( kseries(1) == 6 ))) THEN
         RETURN
      ELSE       
         kerr = 12
@@ -282,3 +293,4 @@ SUBROUTINE RTTVI(                                          &
   !
   RETURN
 END SUBROUTINE RTTVI
+ 

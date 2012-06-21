@@ -11,6 +11,7 @@ SUBROUTINE ECOUPL1AD(PGTF,KENDROWL,KFIELDS,KFFIELDS,KLEN,KSTA,KPTRGP)
 !       G. Radnoti
 !     Modifications.
 !      G. Radnoti: bug correction: mandatory argument KPTRGP
+!      P.Smolikova 02-09-30 : interface to SC2CGAP for d4 in NH
 !     --------------
 !        Original : 01-03-12
 
@@ -45,7 +46,7 @@ INTEGER_M :: IAT1,IDIVT1,&
              &IIT1L, IIT1M,ILT1, &
              &ILT1L, ILT1M, INUL, IO3T1, IO3T1L, IO3T1M, &
              &IQT1, IQT1L, IQT1M, ISPD1, ISPD1L, &
-             &ISPD1M, ISPT1, ISPT1L, ISPT1M, IST, ISTRIDE, &
+             &ISPD1M, ISPT1, ISPT1L, ISPT1M, IST, &
              &ISTV, ISVD1, ISVD1L, ISVD1M, ISVT1, ISVT1L, &
              &ISVT1M, ITT1, ITT1L, ITT1M, IUT1, IUT1L, &
              &IVORT1, IVT1, IVT1L,  JGL, JJ, JI
@@ -58,7 +59,7 @@ CALL SC2CGAP(IVORT1,IDIVT1,IUT1,IVT1,IUT1L,IVT1L &
            &,IHVT1M,ITT1M,IQT1M,IO3T1M,ILT1M,IIT1M,ISPD1M,ISVD1M &
            &,ISVT1,ISVT1L,ISVT1M,ISPT1,ISPT1L,ISPT1M,INUL,IAT1,INUL &
            &,INUL,INUL,IFLDSGT1,IFLDSFLT,.FALSE.,.FALSE.,.FALSE.&
-           &,NPSP,NFLEVG)
+           &,NPSP,NFLEVG,INUL,INUL,INUL,INUL)
 
 ALLOCATE(ZALFA(NDLON,NGALEF))
 

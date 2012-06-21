@@ -1,23 +1,29 @@
 SUBROUTINE MF_PHYSTL &
+!----------------------------------------------------------------------------
+! - INPUT .
  & (KST,KEND,KPCT,KGL3,KGL4,KOFF,KSTGLO,LDRETCFOU,PDTPHY, &
- & PBASCOTC,PBASSITC,PFORAB3C,PFORAB4C,PFORAB6C,PFORAB3N,PFORAB4N,PFORAB6N, &
- & PFORAT1C,PFORAT2C,PFORAT3C,PFORAT4C,PFORAT5C,PFORAT1N,PFORAT2N,PFORAT3N, &
- & PFORAT4N,PFORAT5N,PFOCOR,PFOAC, &
  & PGELAM,PGEMU,PGM,POROG, &
  & PUT0,PVT0,PTT0,PQT0,PQT0L,PQT0M, &
  & PCP0,PDELP0,PRDELP0,PHI0,PHIF0,PRE0,PRE0F,PEVEL0, &
  & PUT9,PVT9,PTT9,PQT9, &
  & PCP9,PDELP9,PRDELP9,PHI9,PHIF9,PRE9,PRE9F, &
  & PQS,PQS1,PSNS,PTS,PTS1, &
+!----------------------------------------------------------------------------
+! - INPUT/OUTPUT .
  & PB2, &
+!----------------------------------------------------------------------------
+! - OUTPUT .
  & KFIELDS, &
- & PRAB3C,PRAB4C,PRAB6C,PRAB3N,PRAB4N,PRAB6N,PRAT1C,PRAT2C,PRAT3C,PRAT4C, &
- & PRAT5C,PRAT1N,PRAT2N,PRAT3N,PRAT4N,PRAT5N,PCOR,PAC, &
+!----------------------------------------------------------------------------
+! - INPUT FOR TRAJECTORY
  & PUT5,PVT5,PTT5,PQT5,PQT5L,PQT5M, &
  & PCP5,PDELP5,PRDELP5,PHI5,PHIF5,PRE5,PRE5F,PEVEL5, &
  & PUT95,PVT95,PTT95,PQT95, &
  & PCP95,PDELP95,PRDELP95,PHI95,PHIF95,PRE95,PRE95F, &
- & PGP5CST,CDLOCK)
+ & PGP5CST, &
+!----------------------------------------------------------------------------
+!- INPUT-TEST
+ & CDLOCK)
 !
 #include "tsmbkind.h"
 !
@@ -35,6 +41,11 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1
 USE TRAJ_CONST, ONLY: MVFZ0F5  ,MVFALBF5 ,MVFEMISF5,MVFGETRL5,&
            &MVFITM5  ,MVFVEG5  ,MVFVRLAN5,MVFVRLDI5,NTRAJ_CST
 USE TRAJECTORY, ONLY: get_traj_sfc, NGP5
+USE YOMFFTTC , ONLY : RBASCOTC ,RBASSITC
+USE YOMFOUTC , ONLY : RFORAB3C ,RFORAB4C ,RFORAB6C ,RFORAB3N ,&
+           &RFORAB4N ,RFORAB6N ,RFORAT1C ,RFORAT2C ,RFORAT3C ,&
+           &RFORAT4C ,RFORAT5C ,RFORAT1N ,RFORAT2N ,RFORAT3N ,&
+           &RFORAT4N ,RFORAT5N ,RFOCOR ,RFOAC  
 !
 !
 !
@@ -63,26 +74,6 @@ USE TRAJECTORY, ONLY: get_traj_sfc, NGP5
 !        KSTGLO    : global offset.
 !        LDRETCFOU : .T. -> CPPFTTCINV is called.
 !        PDTPHY    : timestep used in the physics.
-!        PBASCOTC  : cosine basis for Fourier transforms done in CPPFTTCINV.
-!        PBASSITC  : sine basis for Fourier transforms done in CPPFTTCINV.
-!        PFORAB3C  : clear-sky parallel/diffuse reflectivity (in Fourier).
-!        PFORAB4C  : clear-sky diffuse transmissivity (in Fourier).
-!        PFORAB6C  : clear-sky diffuse reflectivity (in Fourier).
-!        PFORAB3N  : cloudy parallel/diffuse reflectivity (in Fourier).
-!        PFORAB4N  : cloudy diffuse transmissivity (in Fourier).
-!        PFORAB6N  : cloudy diffuse reflectivity (in Fourier).
-!        PFORAT1C  : clear-sky parallel transmissivity (in Fourier).
-!        PFORAT2C  : clear-sky parallel/diffuse transmissivity (in Fourier).
-!        PFORAT3C  : clear-sky parallel/diffuse reflectivity (in Fourier).
-!        PFORAT4C  : clear-sky diffuse transmissivity (in Fourier).
-!        PFORAT5C  : clear-sky diffuse reflectivity (in Fourier).
-!        PFORAT1N  : cloudy parallel transmissivity (in Fourier).
-!        PFORAT2N  : cloudy parallel/diffuse transmissivity (in Fourier).
-!        PFORAT3N  : cloudy parallel/diffuse reflectivity (in Fourier).
-!        PFORAT4N  : cloudy diffuse transmissivity (in Fourier).
-!        PFORAT5N  : cloudy diffuse reflectivity (in Fourier).
-!        PFOCOR    : correction for cloudiness for thermal radiation (in Four.).
-!        PFOAC     : Curtis matrix for thermal rad. for clear sky (in Four.).
 !        PGELAM    : geographic longitude.
 !        PGEMU     : sine of geographic latitude.
 !        PGM       : mapping factor.
@@ -127,24 +118,6 @@ USE TRAJECTORY, ONLY: get_traj_sfc, NGP5
 !     -------
 !        KFIELDS   : number of "physical tendencies" fields to be stored
 !                    on trajectory buffer.
-!        PRAB3C    : clear-sky parallel/diffuse reflectivity (in g.p.).
-!        PRAB4C    : clear-sky diffuse transmissivity (in g.p.).
-!        PRAB6C    : clear-sky diffuse reflectivity (in g.p.).
-!        PRAB3N    : cloudy parallel/diffuse reflectivity (in g.p.).
-!        PRAB4N    : cloudy diffuse transmissivity (in g.p.).
-!        PRAB6N    : cloudy diffuse reflectivity (in g.p.).
-!        PRAT1C    : clear-sky parallel transmissivity (in g.p.).
-!        PRAT2C    : clear-sky parallel/diffuse transmissivity (in g.p.).
-!        PRAT3C    : clear-sky parallel/diffuse reflectivity (in g.p.).
-!        PRAT4C    : clear-sky diffuse transmissivity (in g.p.).
-!        PRAT5C    : clear-sky diffuse reflectivity (in g.p.).
-!        PRAT1N    : cloudy parallel transmissivity (in g.p.).
-!        PRAT2N    : cloudy parallel/diffuse transmissivity (in g.p.).
-!        PRAT3N    : cloudy parallel/diffuse reflectivity (in g.p.).
-!        PRAT4N    : cloudy diffuse transmissivity (in g.p.).
-!        PRAT5N    : cloudy diffuse reflectivity (in g.p.).
-!        PCOR      : correction for cloudiness for thermal radiation in g.p.
-!        PAC       : Curtis matrix for thermal radiation for clear sky in g.p.
 !
 !     INPUT FOR TRAJECTORY ("5" ARRAYS):
 !     ----------------------------------
@@ -217,26 +190,6 @@ INTEGER_M,INTENT(IN)  :: KOFF
 INTEGER_M,INTENT(IN)  :: KSTGLO
 LOGICAL,INTENT(IN)    :: LDRETCFOU
 REAL_B,INTENT(IN)     :: PDTPHY
-REAL_B,INTENT(IN)     :: PBASCOTC(NTCMAX,NPROMM)
-REAL_B,INTENT(IN)     :: PBASSITC(NTCMAX,NPROMM)
-REAL_B,INTENT(IN)     :: PFORAB3C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAB4C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAB6C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAB3N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAB4N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAB6N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAT1C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAT2C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAT3C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAT4C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAT5C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAT1N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAT2N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAT3N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAT4N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFORAT5N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFOCOR(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN)     :: PFOAC((NFLEVG+1)*(NFLEVG+1),0:2*NTCMAX,KGL3:KGL4)
 REAL_B,INTENT(IN)     :: PGELAM(NPROMA)
 REAL_B,INTENT(IN)     :: PGEMU(NPROMA)
 REAL_B,INTENT(IN)     :: PGM(NPROMA)
@@ -277,24 +230,6 @@ REAL_B,INTENT(INOUT)  :: PB2(NPROMA,NFLDSLB2)
 
 ! * OUTPUT:
 INTEGER_M,INTENT(OUT) :: KFIELDS
-REAL_B,INTENT(OUT)    :: PRAB3C(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAB4C(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAB6C(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAB3N(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAB4N(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAB6N(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAT1C(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAT2C(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAT3C(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAT4C(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAT5C(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAT1N(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAT2N(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAT3N(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAT4N(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PRAT5N(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PCOR(NPROMM,NFLEVG)
-REAL_B,INTENT(OUT)    :: PAC(NPROMM,(NFLEVG+1)*(NFLEVG+1))
 
 ! * INPUT FOR TRAJECTORY ("5" ARRAYS):
 REAL_B,INTENT(IN)     :: PUT5(NPROMT,NFLEVG)
@@ -385,9 +320,27 @@ REAL_B :: ZTENDH(NPROMM,NFLEVG), ZTENDQ(NPROMM,NFLEVG)
 REAL_B :: ZTENDU5(NPROMM,NFLEVG), ZTENDV5(NPROMM,NFLEVG)
 REAL_B :: ZTENDH5(NPROMM,NFLEVG), ZTENDQ5(NPROMM,NFLEVG)
 
-!     RADIATION COEFFICIENTS (for preliminary solution)
-
-REAL_B :: ZAC(NFLEVG+1,NFLEVG+1)
+!     RADIATION COEFFICIENTS  FOR SIMPLIFIED PHYSICS IN GRID POINT
+!      (for preliminary solution)
+REAL_B :: ZRAB3C(NPROMM,NFLEVG)   ! clear-sky parallel/diffuse reflectivity
+REAL_B :: ZRAB4C(NPROMM,NFLEVG)   ! clear-sky diffuse transmissivity
+REAL_B :: ZRAB6C(NPROMM,NFLEVG)   ! clear-sky diffuse reflectivity
+REAL_B :: ZRAB3N(NPROMM,NFLEVG)   ! cloudy parallel/diffuse reflectivity
+REAL_B :: ZRAB4N(NPROMM,NFLEVG)   ! cloudy diffuse transmissivity
+REAL_B :: ZRAB6N(NPROMM,NFLEVG)   ! cloudy diffuse reflectivity
+REAL_B :: ZRAT1C(NPROMM,NFLEVG)   ! clear-sky parallel transmissivity
+REAL_B :: ZRAT2C(NPROMM,NFLEVG)   ! clear-sky parallel/diffuse transmissivity
+REAL_B :: ZRAT3C(NPROMM,NFLEVG)   ! clear-sky parallel/diffuse reflectivity
+REAL_B :: ZRAT4C(NPROMM,NFLEVG)   ! clear-sky diffuse transmitivity
+REAL_B :: ZRAT5C(NPROMM,NFLEVG)   ! clear-sly diffuse reflectivity
+REAL_B :: ZRAT1N(NPROMM,NFLEVG)   ! cloudy parallel transmissivity
+REAL_B :: ZRAT2N(NPROMM,NFLEVG)   ! cloudy parallel/diffuse transmissivity
+REAL_B :: ZRAT3N(NPROMM,NFLEVG)   ! cloudy parallel/diffuse reflectivity
+REAL_B :: ZRAT4N(NPROMM,NFLEVG)   ! cloudy diffuse ransmissivity
+REAL_B :: ZRAT5N(NPROMM,NFLEVG)   ! cloudy diffuse reflectivity
+REAL_B :: ZCOR(NPROMM,NFLEVG)     ! correction for cloudiness for thermal rad.
+REAL_B :: ZAC(NPROMM,(NFLEVG+1)*(NFLEVG+1))  ! Curtis matrix
+REAL_B :: ZAC_HC(NFLEVG+1,NFLEVG+1)  ! horizontally-constant field for ZAC
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IFIELDSS, IFIELDST, IJL, JL1, JL2
@@ -418,21 +371,24 @@ CALL CPPHINPTL(KST,KEND,&
 !
 IF (LDRETCFOU) THEN
   CALL CPPFTTCINV(KGL3,KGL4,KOFF &
-    &,PBASCOTC,PBASSITC &
-    &,PFORAB3C,PFORAB4C,PFORAB6C,PFORAB3N,PFORAB4N,PFORAB6N &
-    &,PFORAT1C,PFORAT2C,PFORAT3C,PFORAT4C,PFORAT5C &
-    &,PFORAT1N,PFORAT2N,PFORAT3N,PFORAT4N,PFORAT5N &
-    &,PFOCOR,PFOAC &
-    &,PRAB3C,PRAB4C,PRAB6C,PRAB3N,PRAB4N,PRAB6N &
-    &,PRAT1C,PRAT2C,PRAT3C,PRAT4C,PRAT5C &
-    &,PRAT1N,PRAT2N,PRAT3N,PRAT4N,PRAT5N &
-    &,PCOR,PAC)
-! * Simplified physics now reads a horizontally-constant field for PAC:
-!   take PFOAC(..,0,kgl3) to initialize ZAC.
+    &,RBASCOTC(1,KOFF),RBASSITC(1,KOFF) &
+    &,RFORAB3C(1,0,KGL3),RFORAB4C(1,0,KGL3),RFORAB6C(1,0,KGL3) &
+    &,RFORAB3N(1,0,KGL3),RFORAB4N(1,0,KGL3),RFORAB6N(1,0,KGL3) &
+    &,RFORAT1C(1,0,KGL3),RFORAT2C(1,0,KGL3),RFORAT3C(1,0,KGL3) &
+    &,RFORAT4C(1,0,KGL3),RFORAT5C(1,0,KGL3) &
+    &,RFORAT1N(1,0,KGL3),RFORAT2N(1,0,KGL3),RFORAT3N(1,0,KGL3) &
+    &,RFORAT4N(1,0,KGL3),RFORAT5N(1,0,KGL3) &
+    &,RFOCOR(1,0,KGL3),RFOAC(1,0,KGL3) &
+    &,ZRAB3C,ZRAB4C,ZRAB6C,ZRAB3N,ZRAB4N,ZRAB6N &
+    &,ZRAT1C,ZRAT2C,ZRAT3C,ZRAT4C,ZRAT5C &
+    &,ZRAT1N,ZRAT2N,ZRAT3N,ZRAT4N,ZRAT5N &
+    &,ZCOR,ZAC)
+! * Simplified physics now reads a horizontally-constant field for ZAC:
+!   take RFOAC(..,0,kgl3) to initialize ZAC_HC.
   DO JL2=1,NFLEVG+1
     DO JL1=1,NFLEVG+1
       IJL=JL1+(JL2-1)*(NFLEVG+1)
-      ZAC(JL1,JL2)=PFOAC(IJL,0,KGL3)
+      ZAC_HC(JL2,JL1)=RFOAC(IJL,0,KGL3)
     ENDDO
   ENDDO
 ENDIF
@@ -441,9 +397,9 @@ IF (LRAYSP.AND.LRCOEF) THEN
   IFIELDSS=NG3SR*NFLEVG
   IFIELDST=NGMTR*(NFLEVG+1)
   CALL RDRADCOEF(KST,KEND,KSTGLO,KPCT,IFIELDSS,IFIELDST,&
-    &PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,&
-    &PRAT1C,PRAT1N,PRAT2C,PRAT2N,PRAT3C,PRAT3N,&
-    &PRAT4C,PRAT4N,PRAT5C,PRAT5N,PCOR,ZAC)
+    &ZRAB3C,ZRAB3N,ZRAB4C,ZRAB4N,ZRAB6C,ZRAB6N,&
+    &ZRAT1C,ZRAT1N,ZRAT2C,ZRAT2N,ZRAT3C,ZRAT3N,&
+    &ZRAT4C,ZRAT4N,ZRAT5C,ZRAT5N,ZCOR,ZAC_HC)
 ENDIF
 
 !
@@ -462,10 +418,10 @@ IF (LTWOTL) THEN
     &PGP5CST(1,MVFGETRL5),PGP5CST(1,MVFITM5),PGP5CST(1,MVFVEG5),&
     &PGP5CST(1,MVFZ0F5),PGP5CST(1,MVFVRLAN5),PGP5CST(1,MVFVRLDI5),&
     &PGP5CST(1,MVFALBF5),PGP5CST(1,MVFEMISF5),ZMU0,PGM,&
-    &ZAC,PCOR,&
-    &PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,&
-    &PRAT1C,PRAT1N,PRAT2C,PRAT2N,PRAT3C,PRAT3N,&
-    &PRAT4C,PRAT4N,PRAT5C,PRAT5N,&
+    &ZAC_HC,ZCOR,&
+    &ZRAB3C,ZRAB3N,ZRAB4C,ZRAB4N,ZRAB6C,ZRAB6N,&
+    &ZRAT1C,ZRAT1N,ZRAT2C,ZRAT2N,ZRAT3C,ZRAT3N,&
+    &ZRAT4C,ZRAT4N,ZRAT5C,ZRAT5N,&
     &ZDIFCQ5,ZDIFCS5,ZDIFTQ5,ZDIFTS5,&
     &ZFCCQL5,ZFCCQN5,ZFCSQL5,ZFCSQN5,&
     &ZFPLCL5,ZFPLCN5,ZFPLSL5,ZFPLSN5,ZFRSO5,ZFRTH5,&
@@ -490,10 +446,10 @@ ELSE
     &PGP5CST(1,MVFGETRL5),PGP5CST(1,MVFITM5),PGP5CST(1,MVFVEG5),&
     &PGP5CST(1,MVFZ0F5),PGP5CST(1,MVFVRLAN5),PGP5CST(1,MVFVRLDI5),&
     &PGP5CST(1,MVFALBF5),PGP5CST(1,MVFEMISF5),ZMU0,PGM,&
-    &ZAC,PCOR,&
-    &PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,&
-    &PRAT1C,PRAT1N,PRAT2C,PRAT2N,PRAT3C,PRAT3N,&
-    &PRAT4C,PRAT4N,PRAT5C,PRAT5N,&
+    &ZAC_HC,ZCOR,&
+    &ZRAB3C,ZRAB3N,ZRAB4C,ZRAB4N,ZRAB6C,ZRAB6N,&
+    &ZRAT1C,ZRAT1N,ZRAT2C,ZRAT2N,ZRAT3C,ZRAT3N,&
+    &ZRAT4C,ZRAT4N,ZRAT5C,ZRAT5N,&
     &ZDIFCQ5,ZDIFCS5,ZDIFTQ5,ZDIFTS5,&
     &ZFCCQL5,ZFCCQN5,ZFCSQL5,ZFCSQN5,&
     &ZFPLCL5,ZFPLCN5,ZFPLSL5,ZFPLSN5,ZFRSO5,ZFRTH5,&

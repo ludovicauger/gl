@@ -1,10 +1,14 @@
- SUBROUTINE SC2RDT9(LDFULLIMP,LDRDVCASRST9,KSTA,KEND,KJUMP &
+ SUBROUTINE SC2RDT9( &
+ ! --- INPUT ------------------------------------------------------------------
+ & LDFULLIMP,LDRDVCASRST9,KSTA,KEND,KJUMP &
+ ! --- OUTPUT -----------------------------------------------------------------
  &,PDIVT9,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9,PSPT9 &
  &,PTT9L,PTT9M,PSPT9L,PSPT9M &
- &,PSPD9,PSVD9,PSPD9L,PSVD9L,PSPD9M,PSVD9M &
- &,PEDOTT9,PVCASRST9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSVDNLT9,PSPDNLT9,PYNLT9 &
- &,PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCSVDNLT9 &
- &,PVORT9,PUT9L,PVT9L &
+ &,PSPD9,PSVD9,PSVDAUX9,PSPD9L,PSVD9L,PSPD9M,PSVD9M &
+ &,PEDOTT9,PVCASRST9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PVWVNLT9,PSPDNLT9,PYNLT9 &
+ &,PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCVWVNLT9 &
+ &,PVORT9,PUT9L,PVT9L,PNHXT9 &
+ ! --- INPUT-TEST -------------------------------------------------------------
  &,CDLOCK)
 
 !**** *SC2RDT9* - Read in gridpoint array from work file
@@ -14,6 +18,13 @@
 !               Optionally the fields are unpacked after reading.
 !               Release gridpoint array.
 
+!               --- Caution !!! ---------------------------------------
+!               Case (LGWADV,LPC_NOTR)=(T,T) not yet coded.
+!               Case (LGWADV,LPC_NESC)=(T,T) not yet coded.
+!               Case (LGWADV,LPC_XIDT)=(T,T) not yet coded.
+!               Case (LGWADV,LPC_FULL)=(T,T) not yet coded.
+!               -------------------------------------------------------
+
 !**   Interface.
 !     ----------
 !        *CALL* *SC2RDT9(...)*
@@ -22,6 +33,7 @@
 !        --------------------
 !        abbreviations: 
 !         NH = non hydrostatic; NL = non linear; SI = semi-implicit.
+!         "vwv" stands for "vertical wind variable".
 
 !         INPUT:
 !           LDFULLIMP    - predictor/corrector activated
@@ -46,10 +58,11 @@
 !           PTT9M      - meridian derivative of t-dt temperature.
 !           PSPT9L     - zonal derivative of t-dt ps or ln(ps).
 !           PSPT9M     - meridian derivative of t-dt ps or ln(ps).
-!           PSPD9      - t-dt rescaled pressure departure 'P-hat' (NH).
-!           PSVD9      - t-dt rescaled pseudo vertical divergence 'd-hat' (NH).
-!           PSPD9L     - zonal derivative of t-dt 'P-hat' (NH).
-!           PSVD9L     - zonal derivative of t-dt 'd-hat' (NH).
+!           PSPD9      - t-dt rescaled pressure departure 'P' (NH).
+!           PSVD9      - t-dt rescaled pseudo vertical divergence 'd' (NH).
+!           PSVDAUX9   - t-dt auxiliary pseudo vert.divergence in NH (NVDVAR=4).
+!           PSPD9L     - zonal derivative of t-dt 'P' (NH).
+!           PSVD9L     - zonal derivative of t-dt 'd' (NH).
 !           PSPD9M     - meridian derivative of t-dt 'P-hat' (NH).
 !           PSVD9M     - meridian derivative of t-dt 'd-hat' (NH).
 !           PEDOTT9    - t-dt 'eta dot' (used in SL2TL for traj research).
@@ -58,20 +71,20 @@
 !           PVNLT9     - t-dt NL term for extrapolation in 2TLSL V-wind eqn. (predictor)
 !           PTNLT9     - t-dt NL term for extrapolation in 2TLSL T eqn. (predictor)
 !           PSPNLT9    - t-dt NL term for extrapolation in 2TLSL continuity eq. (predictor)
-!           PSVDNLT9   - t-dt NL term for extrapolation in 2TLSL 'd-hat' eqn. (predictor)
+!           PVWVNLT9   - t-dt NL term for extrapolation in 2TLSL 'vwv' eqn. (predictor)
 !           PSPDNLT9   - t-dt NL term for extrapolation in 2TLSL 'P-hat' eqn. (predictor)
 !           PYNLT9     - t-dt NL term for extrapolation in 2TLSL eqns,
 !                        relative to the 'Y' term (NL SI terms).
-!          PCUNLT9      - nonlinear term in U-equn at t. (corrector)
-!          PCVNLT9      - nonlinear term in V-equn at t. (corrector)
-!          PCTNLT9      - nonlinear term in T-equn at t. (corrector)
-!          PCSPDNLT9    - nonlinear term in "P-hat"-equn at t. (corrector)
-!          PCSVDNLT9    - nonlinear term in "d-hat"-equn at t. (corrector)
-!          PCSPNLT9    - nonlinear term in continuity-equn at t      (corrector)
-
+!           PCUNLT9    - nonlinear term in U-equn at t. (corrector)
+!           PCVNLT9    - nonlinear term in V-equn at t. (corrector)
+!           PCTNLT9    - nonlinear term in T-equn at t. (corrector)
+!           PCSPDNLT9  - nonlinear term in "P-hat"-equn at t. (corrector)
+!           PCVWVNLT9  - nonlinear term in "vwv"-equn at t. (corrector)
+!           PCSPNLT9   - nonlinear term in continuity-equn at t (corrector)
 !           PVORT9     - t-dt vorticity.
 !           PUT9L      - zonal derivative of t-dt U-wind.
 !           PVT9L      - zonal derivative of t-dt V-wind.
+!           PNHXT9     - X term for extrapolation in case that d4 used in NH.
 
 !         INPUT-TEST:
 !           CDLOCK     - contains the name of the current subroutine;
@@ -86,13 +99,11 @@
 !     Externals.
 !     ----------
 !      EMPTB
-!      MIOREAD
-!      Is called by CPG, CPGAD, CPGTL, CPG2, CPG2AD, CPG2TL.
+!      Is called by CPG_GP, CPGAD, CPGTL, CPG2, CPG2AD, CPG2TL.
 
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
-!        MIO documentation
 
 !     Author.
 !     -------
@@ -120,16 +131,21 @@
 !        Modified 01-07-10 by K. YESSAD: relaxation of thin layer hyp for SL2TL.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        J.Vivoda (03-2002) PC scheme for NH dynamics (PC_XXXX keys)
+!        Modified 02-09-06 by C. MOUSSY: reads t9 surface pressure and its derivatives when LTENC=.T.
+!        P.Smolikova 02-09-30 : variable d4 in NH
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,&
+USE YOMDIM   , ONLY : NSLEVW   ,NFLEVG   ,NFTHER   ,NFPASS   ,&
             &NPROMA   ,NPROMVC  ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,&
             &LSPO3    ,LSPL     ,LSPI     ,LSPA
 USE YOMCT0   , ONLY : LTWOTL    ,LNHDYN   ,LVSLWBC  ,&
-            &LPC_NESC  ,LPC_XIDT ,LPC_OLD, LPC_FULL, LPC_NOTR
+            &LPC_NESC  ,LPC_XIDT ,LPC_OLD, LPC_FULL, LPC_NOTR, LTENC
 USE YOMGT9B  , ONLY : GT9BUF
+USE YOMDYNA  , ONLY : LGWADV,NVDVAR
 
 !     ------------------------------------------------------------------
 
@@ -160,6 +176,7 @@ REAL_B,INTENT(OUT) ::  PSPT9L  (NPROMA)
 REAL_B,INTENT(OUT) ::  PSPT9M  (NPROMA)
 REAL_B,INTENT(OUT) ::  PSPD9   (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PSVD9   (NPROMA,NFLEVG)
+REAL_B,INTENT(OUT) ::  PSVDAUX9(NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PSPD9L  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PSVD9L  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PSPD9M  (NPROMA,NFLEVG)
@@ -170,7 +187,7 @@ REAL_B,INTENT(OUT) ::  PUNLT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PVNLT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PTNLT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PSPNLT9 (NPROMA,NFLEVG)
-REAL_B,INTENT(OUT) ::  PSVDNLT9(NPROMA,NFLEVG)
+REAL_B,INTENT(OUT) ::  PVWVNLT9(NPROMA,NSLEVW:NFLEVG)
 REAL_B,INTENT(OUT) ::  PSPDNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PYNLT9  (NPROMA,NFLEVG)
 
@@ -178,13 +195,13 @@ REAL_B,INTENT(OUT) ::  PCUNLT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PCVNLT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PCTNLT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PCSPNLT9 (NPROMA,NFLEVG)
-REAL_B,INTENT(OUT) ::  PCSVDNLT9(NPROMA,NFLEVG)
+REAL_B,INTENT(OUT) ::  PCVWVNLT9(NPROMA,NSLEVW:NFLEVG)
 REAL_B,INTENT(OUT) ::  PCSPDNLT9(NPROMA,NFLEVG)
-
 
 REAL_B,INTENT(OUT) ::  PVORT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PUT9L   (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PVT9L   (NPROMA,NFLEVG)
+REAL_B,INTENT(OUT) ::  PNHXT9  (NPROMA,NFLEVG)
 
 ! * INPUT-TEST:
 CHARACTER*7,INTENT(IN) :: CDLOCK
@@ -227,10 +244,10 @@ IJUMP=KJUMP-1
 IF (IPACK == 1) THEN
   ISTAGPB = 1+IJUMP*IFIELDS
 ELSE
-!         * It is assumed that GT9BUF data always is read/written in
-!           NPROMA chunks (except for the last potentially smaller chunk).
-!           Restrictions are necessary because reading/writing of packed
-!           data has to start on a word boundary.
+! * It is assumed that GT9BUF data always is read/written in
+!   NPROMA chunks (except for the last potentially smaller chunk).
+!   Restrictions are necessary because reading/writing of packed
+!   data has to start on a word boundary.
   IBLOCKS=IJUMP/NPROMA
   IF (IBLOCKS*NPROMA /= IJUMP)&
    &CALL ABOR1('SC2RDT9: INCONSISTENT WRITING OF PACKED DATA')
@@ -314,7 +331,10 @@ IF (LTWOTL) THEN
         CALL EMPTB(IWORDS,PCSPNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
          &IPACK,IEXPB)
         IF (LNHDYN) THEN
-          CALL EMPTB(IWORDS,PCSVDNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+          ! ??? PCVWVNLT9: code only valid for case LGWADV=false,
+          !     case LGWADV=true to be done later
+          !     (probably the same thing to do as for PVWVNLT9). 
+          CALL EMPTB(IWORDS,PCVWVNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
            &IPACK,IEXPB)
           CALL EMPTB(IWORDS,PCSPDNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
            &IPACK,IEXPB)
@@ -322,13 +342,23 @@ IF (LTWOTL) THEN
     ENDIF
     IF(LNHDYN) THEN
       IF( (LPC_NESC.AND.LPC_XIDT).OR..NOT.LPC_NESC )THEN
-        CALL EMPTB(IWORDS,PSVDNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,&
+        IF (LGWADV.AND.(JF == 1)) THEN
+        ! * PVWVNLT9:
+        !   do interlayer number zero just before interlayer number 1.
+          CALL EMPTB(IWORDS,PVWVNLT9(KSTA,0),GT9BUF%GPBUF,ILENB,&
+           &ISTAGPB,IPACK,IEXPB)
+        ENDIF
+        CALL EMPTB(IWORDS,PVWVNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,&
          &ISTAGPB,IPACK,IEXPB)
         CALL EMPTB(IWORDS,PSPDNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,&
          &ISTAGPB,IPACK,IEXPB)
       ENDIF
       IF(LPC_OLD)THEN
         CALL EMPTB(IWORDS,PYNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+      ENDIF
+      IF (NVDVAR==4) THEN
+        CALL EMPTB(IWORDS,PNHXT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
          &IPACK,IEXPB)
       ENDIF
     ENDIF
@@ -340,6 +370,8 @@ IF (LTWOTL) THEN
          &ILENB,ISTAGPB,IPACK,IEXPB)
       ENDDO
     ENDDO
+   ENDIF
+  IF(LDFULLIMP.OR.LPC_FULL.OR.LTENC)THEN  
     CALL EMPTB(IWORDS,PSPT9(KSTA),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
     CALL EMPTB(IWORDS,PSPT9L(KSTA),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
     CALL EMPTB(IWORDS,PSPT9M(KSTA),GT9BUF%GPBUF,ILENB,ISTAGPB,IPACK,IEXPB)
@@ -383,6 +415,10 @@ ELSE
        &IPACK,IEXPB)
       CALL EMPTB(IWORDS,PSVD9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
        &IPACK,IEXPB)
+      IF (NVDVAR == 4) THEN
+        CALL EMPTB(IWORDS,PSVDAUX9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+      ENDIF
       CALL EMPTB(IWORDS,PSPD9L(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
        &IPACK,IEXPB)
       CALL EMPTB(IWORDS,PSVD9L(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&

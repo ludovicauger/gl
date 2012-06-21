@@ -52,7 +52,12 @@
 !      22/01/2002 rajout 3 niveaux standard P et autres champs Fonction courant
 !               potentiel de vitesse P50000SURFMOCON,SURFCAPE.POS.F04
 !                    attention ces champs sont pour aladin trihoraire
-!
+!      01/02/2002 modif du nb de bits de gribage pour Vitesse verticale
+!                                      tension,tourbillon et pression hauteur 
+!                                      ne sert que pour information
+!      12/02/2002 modif mise a zero de ksec1(19) pour le passer a pochec 
+!                                 programme pour echeance min et max des temperatures
+!      25/12/2002 ajout champs niveaux modeles et changement table 128 pour des flux
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -108,10 +113,8 @@
         KSEC1(ICO+10)= KDATE(ICO+1)
         ENDDO
 !
-!        pour corriger deux valeurs internes des fichiers FA  
+!        pour corriger valeur interne des fichiers FA  
         IF(KDATE(9).EQ.10) KSEC1(18)=0
-        KSEC1(19)=0
-!         valeur de l'echeance precedente ( prob marine)
 !
 !	1./ ON TRAITE D ABORD LES CHAMPS MONO NIVEAU
 !
@@ -282,6 +285,7 @@
  	  ELSEIF(CDSUFF.EQ.'FLU.RAY.SOLA') THEN
 !	 			Rayonnement solaire au sol
                  KSEC1(6)=111
+                 KSEC1(1)=128
                  KFCC=16
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
@@ -290,6 +294,7 @@
 	  ELSEIF(CDSUFF.EQ.'FLU.RAY.THER') THEN
 !				Rayonnement thermique au sol
                  KSEC1(6)=112
+                 KSEC1(1)=128
                  KFCC=16
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
@@ -314,6 +319,7 @@
 	  ELSEIF(CDSUFF.EQ.'FLU.CHA.SENS') THEN
 !				Flux de chaleur sensible
                  KSEC1(6)=122
+                 KSEC1(1)=128
                  KFCC=16
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
@@ -322,6 +328,7 @@
 	  ELSEIF(CDSUFF.EQ.'FLU.LAT.MEVA') THEN
 !				Flux de chaleur latente d evaporation
                  KSEC1(6)=9999121
+                 KSEC1(1)=128
                  KFCC=16
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
@@ -330,6 +337,7 @@
           ELSEIF(CDSUFF.EQ.'FLU.LAT.MSUB') THEN
 !				Flux de chaleurlatente de sublimation
                  KSEC1(6)=9999121
+                 KSEC1(1)=128
                  KFCC=16
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
@@ -354,7 +362,7 @@
 	  ELSEIF(CDSUFF.EQ.'TENS.DMOG.ZO') THEN
 !				tension DMOG ZONAL regroupementt
                  KSEC1(6)=9999130
-                 KFCC=12
+                 KFCC=16
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
@@ -362,13 +370,13 @@
 	  ELSEIF(CDSUFF.EQ.'TENS.TURB.ZO') THEN
 !				tension TURB ZONAL regroupement
                  KSEC1(6)=9999130
-                 KFCC=12
+                 KFCC=16
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
                  KSEC1(16)=0
           ELSEIF(CDSUFF.EQ.'TENS.DMOG.ME') THEN
-!				Tension DMOG MERIDIEN regroupement
+!				tension DMOG MERIDIEN regroupement
                  KSEC1(6)=9999131
                  KFCC=16
 !              champs cumule depuis le depart ....
@@ -402,6 +410,7 @@
 	  IF(CDSUFF.EQ.'FLU.RAY.SOLA') THEN
 !	 			Rayonnement solaire au sommet
                  KSEC1(6)=113
+                 KSEC1(1)=128
                  KFCC=16
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
@@ -410,6 +419,7 @@
 	  ELSEIF(CDSUFF.EQ.'FLU.RAY.THER') THEN
 !				Rayonnement thermique au sommet
                  KSEC1(6)=114
+                 KSEC1(1)=128
                  KFCC=16
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
@@ -535,7 +545,7 @@
 	  IF(CDSUFF.EQ.'TROP.PRESSUR') THEN
 !				Pression au niveau de la tropopause
            KSEC1(6)=1
-           KFCC=12
+           KFCC=16
 	  ELSEIF(CDSUFF.EQ.'TROP.TEMPERA') THEN
 ! 				Temperature au niveau de la tropopause
            KSEC1(6)=11
@@ -558,7 +568,7 @@
 	  IF(CDSUFF.EQ.'PRESSURE') THEN
 !      			Pression au niveau du jet
            KSEC1(6)=1
-           KFCC=12
+           KFCC=16
 	  ELSEIF(CDSUFF.EQ.'VENT_ZONAL') THEN
 ! 				Vent U au niveau du jet
            KSEC1(6)=33
@@ -623,7 +633,7 @@
 	  ELSEIF(CDSUFF.EQ.'VITESSE_VE') THEN
 ! 				Vitesse Verticale
           KSEC1(6)=39
-          KFCC=12
+          KFCC=16
 	  ELSEIF(CDSUFF.EQ.'THETA_PRIM') THEN
 ! 				THETA PRIM
           KSEC1(6)=14
@@ -640,7 +650,7 @@
 ! 				Tourbillon potentielle (bdap)
           KSEC1(6)=4
 !                      ancien code 149
-          KFCC=12
+          KFCC=16
 	  ELSEIF(CDSUFF.EQ.'DIVERGENCE') THEN
 ! 				Divergence
           KSEC1(6)=44
@@ -693,7 +703,7 @@
 	  IF(CDSUFF.EQ.'PRESSURE') THEN
 !      			pressure
           KSEC1(6)=1
-          KFCC=12
+          KFCC=16
 	  ELSEIF(CDSUFF.EQ.'TEMPERATUR') THEN
 !      			temperature
           KSEC1(6)=11
@@ -730,7 +740,7 @@
 !				Tourbillon potentielle (bdap)
 	  KSEC1(6)=4
 !				ancien code 149
-	  KFCC=12
+	  KFCC=16
           ELSEIF(CDSUFF.EQ.'DIVERGENCE') THEN
 !					Divergence
           KSEC1(6)=44
@@ -797,7 +807,7 @@
 	  ELSEIF(CDSUFF.EQ.'VITESSE_VE') THEN
 ! 				Vitesse Verticale
           KSEC1(6)=39
-          KFCC=12
+          KFCC=16
 	  ELSEIF(CDSUFF.EQ.'TEMPE_POTENT') THEN
 ! 				temperature potentielle
           KSEC1(6)=13
@@ -855,7 +865,7 @@
 	  ELSEIF(CDSUFF.EQ.'VITESSE_VE') THEN
 ! 				Vitesse Verticale
           KSEC1(6)=39
-          KFCC=12
+          KFCC=16
 	  ELSEIF(CDSUFF.EQ.'ABS_VORTIC') THEN
 ! 				Tourbillon absolu
           KSEC1(6)=41
@@ -864,7 +874,7 @@
 ! 				Tourbillon potentiel
            KSEC1(6)=4
 !                        ancienne valeur 149
-          KFCC=12
+          KFCC=16
 	  ELSEIF(CDSUFF.EQ.'DIVERGENCE') THEN
 ! 				Divergence
           KSEC1(6)=44
@@ -903,6 +913,14 @@
           ELSEIF(CDSUFF.EQ.'POT.VITESSE') THEN
           KSEC1(6)=36
           KFCC=24
+          ELSEIF(CDSUFF.EQ.'PRESSURE') THEN
+!			pressure
+          KSEC1(6)=1
+          KFCC=16
+          ELSEIF(CDSUFF.EQ.'GEOPOTENTIEL') THEN
+!				GEOPOTENTIEL
+          KSEC1(6)=8
+          KFCC=24
           ELSEIF(CDSUFF.EQ.'TEMPERATURE') THEN
 !      			temperature
           KSEC1(6)=11
@@ -911,6 +929,11 @@
 !				  Humidite specifique
            KSEC1(6)=51
            KFCC=12
+          ELSEIF(CDSUFF.EQ.'HUMI_RELAT') THEN
+!			humidite relative
+          KSEC1(6)=52
+          KFCC=12
+
           ELSEIF(CDSUFF.EQ.'VENT_ZONAL') THEN
 !      			Vent V
           KSEC1(6)=33
@@ -963,6 +986,11 @@
 	KSEC1(6)=-999
 !
 	ENDIF
+!
+!------- valeur de l'echeance precedente ( prob marine)
+!         mise a zero mais necessaire pour pochec 
+        KSEC1(19)=0
+!        
 	RETURN
 !
 300     CONTINUE

@@ -76,11 +76,14 @@ USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !        D.Dent     : 97-10-03 : Changed SECOND to USER_CLOCK
 !        C.Temperton: 98-04-06 : Correction of (benign?) bug  
 !        C.Temperton: 01-01-24 : Add LEULNMI to adjoint code  
+!	 G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !***************************************************************************
 #endif
 
 IMPLICIT NONE
 
+!     DUMMY REAL
+REAL_B :: ZDUM(1,1)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: I, IMODE, IMODES, ISPACE, J, JITER, JK
@@ -205,7 +208,7 @@ ITERATION_LOOP: DO JITER=NITNMI,1,-1
     IF (LTRREF) THEN
       CLCONF(1:9) = 'BE0000000'
     ELSE
-      CALL get_traj_spec(SP5A3,SP5A2,nstep)
+      CALL get_traj_spec(SP5A3,SP5A2,ZDUM,nstep)
       CLCONF(1:9)='0E0000000'
     ENDIF
     CALL STEPO(CLCONF)

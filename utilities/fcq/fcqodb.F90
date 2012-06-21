@@ -18,12 +18,12 @@ PROGRAM fcqodb
 #include "tsmbkind.h"
 USE FCQODB_MODULE 
 USE YOMDB
-implicit none
-#include "openmp_obs.h"
 
+implicit none
 ! definitions odb
   character(len=4) :: nombase = '    '
   INTEGER_M :: info(32), ierr
+  REAL_B :: zinfo
 
 !  - 1 - initialisations
 !-----------------------------------
@@ -47,6 +47,7 @@ implicit none
 !-----------------------------------
     call fcqodb_synop(nombase)
     call fcqodb_synor(nombase)
+    call fcqodb_radome(nombase)
     call fcqodb_ship(nombase)
     if(nombase == 'ECMA') then
       call fcqodb_AIREP

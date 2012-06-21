@@ -51,7 +51,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        Modified by Luc Gerard: 97-02-26 (entrainement de la qte de mvt horizontale).
 !        Modified by J.M. Piriou: 97-02-28 (schema de nebulosite ACNEBN).
 !        Modified by J.M. Piriou: 97-04-17 (valeurs par defaut).
-!        Modified by J.L. Ricard : seuil (SCO) sur les precip. conv. 
+!        Modified by J.L. Ricard : seuil (SCO) sur les precip. conv.
 !                                  modif de la turbulence residuelle
 !        Modified by J.M. Piriou: 97-08-21 (introduce Xu-Randall cloudiness).
 !        Modified by M. Deque   : 97-10-21 (introduce GWD lift).
@@ -67,8 +67,11 @@ SUBROUTINE SUPHY0(KULOUT)
 !        Modified by J.M. Piriou: 2000-08-23 (new use of the Richardson critical number (USURID)).
 !        Modified by J.M. Piriou: 2000-08-23 (cloud core buoyancy as a fraction of an undilute plume (GCVNU)).
 !        Modified by J.M. Piriou: 2000-10-06 (exponent USURIDE).
-!        Modified by E. Bazile  : 2000-12-12 CYCORA's default value. 
+!        Modified by E. Bazile  : 2000-12-12 CYCORA's default value.
 !        Modified by J.M. Piriou: 2001-04-05 (introduce GCVMLT).
+!        Modified by Y. Bouteloup:2002-06-14 (introduce RCVEVAP).
+!        Modified by F. Bouyssel: 2002-06-25 (introduce UTILGUST, RRGAMMA, RRSCALE).
+!        Modified by J.M. Piriou: 2002-08-19 (introduce GPBLH*).
 !        R. El Khatib : 2001-08-07 Pruning options
 !        J.M. Piriou  : 2002-01-10 set default values to operational ones.
 !     ------------------------------------------------------------------
@@ -91,7 +94,8 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
            &TVF      ,UHDIFV   ,USDMLT   ,USUPRC   ,USURIC   ,USURID   ,&
            &USURIDE  ,USURICE  ,USURICL  ,VCHRNK   ,VKARMN   ,VZ0CM    ,&
            &XNBMAX   ,RICRLM   ,XBLM     ,XMINLM   ,XMAXLM   ,XWSALM   ,&
-           &XWSBLM   ,GCVNU    ,GCVMLT
+           &XWSBLM   ,GCVNU    ,GCVMLT   ,RCVEVAP  ,GPBLHK0  ,GPBLHRA  ,&
+	   &UTILGUST ,RRGAMMA  ,RRSCALE
 
 
 IMPLICIT NONE
@@ -132,6 +136,8 @@ GCVNU=2.5E-05_JPRB
 GCVPSI=0.5_JPRB
 GDDEVA=0.25_JPRB
 GDDSDE=0.5_JPRB
+GPBLHK0=0.25_JPRB
+GPBLHRA=4._JPRB
 GRCVPP=1._JPRB
 GWDAMP=0.6_JPRB
 GWDBC=2._JPRB
@@ -154,6 +160,7 @@ QSSUSS=0.25_JPRB
 QXRAL=100._JPRB
 QXRDEL=0.49_JPRB
 QXRR=0.25_JPRB
+RCVEVAP=0._JPRB
 REVGSL=80._JPRB
 RTCAPE=10800._JPRB
 SCO=-20._JPRB
@@ -183,12 +190,15 @@ USURID=0.035_JPRB
 USURIDE=_ONE_
 USURICE=0.5_JPRB
 USURICL=4._JPRB
+UTILGUST=0.125_JPRB
 VCHRNK=0.021_JPRB
 VKARMN=0.4_JPRB
 VZ0CM=1.5E-04_JPRB
 XNBMAX=1._JPRB
 AHCLPV=1000._JPRB
 RICRLM=0.5_JPRB
+RRGAMMA=0.8_JPRB
+RRSCALE=1.15E-4_JPRB
 XBLM=6.5_JPRB
 XMAXLM=3000._JPRB
 XMINLM=500._JPRB
@@ -225,7 +235,7 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E10.4,'' AERCS3 = '',E10.4 &
  &,'' VCHRNK = '',E10.4,'' VKARMN = '',E10.4 &
  &,'' SNNBCO = '',E10.4,/,'' SPNBCO = '',E10.4 &
  &,'' SXNBCO = '',E10.4,'' HOBST = '',E10.4,'' NPCLO1 = '',I4 &
- &,'' NPCLO2 = '',I4,'' REVGSL = '',E10.4,/&
+ &,'' NPCLO2 = '',I4,'' RCVEVAP = '',E10.4,'' REVGSL = '',E10.4,/&
  &,'' RTCAPE= '',E10.4,'' GCOMOD= '',E10.4,/&
  &,'' UHDIFV = '',E10.4,'' VZ0CM = '',E10.4 &
  &,'' XNBMAX = '',E10.4,'' GALP = '',E10.4,'' SENSL = '',E10.4 &
@@ -245,7 +255,7 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E10.4,'' AERCS3 = '',E10.4 &
  &AERCS1,AERCS3,AERCS5,ALMAV,ECMNP,EDB,EDC,EDD,EVAP,FONT,GWDAMP,&
  &GWDSE,GWDBC,GWDCD,&
  &HUCOE,HUTIL,VCHRNK,VKARMN,SNNBCO,SPNBCO,SXNBCO,HOBST,&
- &NPCLO1,NPCLO2,REVGSL,RTCAPE,GCOMOD,&
+ &NPCLO1,NPCLO2,RCVEVAP,REVGSL,RTCAPE,GCOMOD,&
  &UHDIFV,VZ0CM,XNBMAX,GALP,SENSL,TCA,TCT,TCW,&
  &TURB,TVF,TYM,QSMIN,QSSC,BEDIFV,SCO,USDMLT,&
  &GDDEVA,GDDSDE,GWDCCO,&
@@ -268,9 +278,11 @@ WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E10.4,'' XWSBLM = '',E10.4 &
  &,'' GCVALFA= '',E10.4,'' GCVPSI = '',E10.4 &
  &,'' USURICL= '',E10.4,'' USURICE= '',E10.4,/ &
  &,'' USURID= '',E10.4,'' USURIDE= '',E10.4,'' GCVNU= '',E10.4 &
- &,'' GCVMLT= '',E10.4 &
+ &,'' GCVMLT= '',E10.4,'' GPBLHK0= '',E10.4,'' GPBLHRA = '',E10.4 &
+ &,'' UTILGUST= '',E10.4,'' RRGAMMA= '',E10.4,'' RRSCALE = '',E10.4 &
      &)')&
- &XWSALM,XWSBLM,GCVALFA,GCVPSI,USURICL,USURICE,USURID,USURIDE,GCVNU,GCVMLT
+ &XWSALM,XWSBLM,GCVALFA,GCVPSI,USURICL,USURICE,USURID,USURIDE,GCVNU,GCVMLT,GPBLHK0 &
+ &,GPBLHRA,UTILGUST,RRGAMMA,RRSCALE
 
 !     ------------------------------------------------------------------
 

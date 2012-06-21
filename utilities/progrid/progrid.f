@@ -49,24 +49,31 @@
 !                  JMA  fev 99
 !                  JMA  sep 99
 !                  JMA  jan 01
+!                  JMA  aout 02
+!                  JMA  oct  02
 !------------------------------------------------------------------
 !
         IMPLICIT NONE
 !                         Nb de bits pour les entiers 64 sur FA	
         INTEGER,PARAMETER  :: JPINTLEN=8
+!                         Nb de fichiers fullpos pouvant etre lus arbitraire
+        INTEGER,PARAMETER  :: JPMAX=20
 	
 !                        fichier de directive
 !    
         INTEGER :: ILEC=97
         INTEGER :: INUMOD
         INTEGER :: ISCI
+        INTEGER :: ISCIZ
         CHARACTER (LEN=4) :: CAT
         CHARACTER (LEN=5) :: CATS
+        CHARACTER (LEN=5) :: CATZ
         CHARACTER (LEN=7) :: CBAVAR
         CHARACTER (LEN=3) :: CBAVE
         CHARACTER (LEN=6) :: COMPA
         CHARACTER (LEN=1) :: CHOPER
-!     compression du compactage  maxi(K) ou mini(C)        
+!     compression du compactage moyen (K) ou mini(C)        
+!                              ou MAX (X) ou MAX light (L)
 	LOGICAL  :: LLBAVE
 !
 !                                Fichier d'entree
@@ -82,6 +89,7 @@
 	INTEGER  :: ICHALU 
         LOGICAL  ::  LLNOMM, LLERFA, LLIMST
         LOGICAL  ::  LLOUT		
+        LOGICAL  ::  LLEXIST,LLEXISTN
 	REAL,DIMENSION(18)   ::  ZGEOM
 	CHARACTER (LEN=16)   :: CADRE
 !	
@@ -94,9 +102,21 @@
         INTEGER            ::  IULSOR,IREPON
         CHARACTER(LEN=128) ::  CLFSOR
         CHARACTER (LEN=1)  :: CLMSOR='w'	
+        CHARACTER(LEN=128) , DIMENSION(JPMAX) :: CLFSORT
 !
         CHARACTER (LEN=12 )   :: CDOMT
 !                          domaine 	
+!       pour la namelist
+        INTEGER  :: IN
+        INTEGER  :: NBDOM
+        CHARACTER  (LEN=24),DIMENSION(JPMAX) :: CDNOMF
+        CHARACTER  (LEN=24) :: CDNOM
+        INTEGER  :: IULNAM=4
+      NAMELIST /NAML/INUMOD,LLBAVE,NBDOM,CDNOMF,
+     & CLFSORT,CHOPER,ISCI,ISCIZ
+!      namelist sur fort.4 ou doit se trouver la liste des fichiers ..
+!
+! 
        INTEGER,DIMENSION(37) :: KSEC1
 !   	    parameter for GRIB code section 1
        INTEGER,DIMENSION(22) :: KSEC2
@@ -134,47 +154,125 @@
 !                101 à 131 reserve pour la previ saisonniere
 !                mais pour un centre emetteur 84
 !
-!                      Valeur par defaut de DAPDIR
+!       en octobre 2002 
+!                  211 pour prevision cutt-off court et 12 pour assimilation
+!                  pour la prevision PEACE et numero de sous centre 100 a 110
+!             Valeur par defaut  parametre d entree
+!            
         LLBAVE=.FALSE.
         INUMOD=-999
         ISCI=85   
-        CHOPER='C'
+        ISCIZ=0
+        CHOPER='K'
+! nombre de domaine
+        NBDOM=1
+! par defaut nom des fichiers domaines etc...
+        CDNOMF(1)='fort.11'
+        CDNOM=' '
+        CLFSORT(1)='INCONNU'
+        LLNOMM=.FALSE.
 !
+        WRITE(KULOUT,*) ' -----------------------------'
+        WRITE(KULOUT,*)  '  PROGRAMME PROGRID           '
+        WRITE(KULOUT,*) ' -----------------------------'
+!
+! 0.1   fichier DAPDIR existe 
+!
+        INQUIRE(FILE='DAPDIR',EXIST=LLEXIST)
+        IF (LLEXIST) THEN
+!
+        WRITE(KULOUT,*) ' APPEL A DAPDIR'
+        WRITE(KULOUT,*) ' OPTION OBSOLETE !!! '
+        WRITE(KULOUT,*) ' -----------------------------'
+!       appel du fichier DAPDIR 
         OPEN(UNIT=ILEC,FILE='DAPDIR',FORM='FORMATTED',ERR=100)
         READ(UNIT=ILEC,FMT='(A4,I3.3)',ERR=100,END=100) CAT,INUMOD
         READ(UNIT=ILEC,FMT='(A6,A1)',ERR=100,END=100) COMPA,CHOPER
         READ(UNIT=ILEC,FMT='(A7,A3)',ERR=100,END=100) CBAVAR,CBAVE
 !    test pour previ saisonniere
          READ(UNIT=ILEC,FMT='(A5,I3.3)',ERR=100,END=100) CATS,ISCI
+!    pour la prevision PEACE
+         READ(UNIT=ILEC,FMT='(A5,I3.3)',ERR=100,END=100) CATZ,ISCIZ
 !
 100     CONTINUE
 !
 !        initialisation par defaut de lecture 
 ! 
-        IF(CBAVE.EQ.'OUI'.OR.CBAVE.EQ.'oui') THEN
-        LLBAVE=.TRUE.
-        ENDIF
-        IF(CHOPER.NE.'C'.AND.CHOPER.NE.'K') THEN
-        CHOPER='C'
-        ENDIF
-        IF(ISCI.NE.84.and.ISCI.NE.85) THEN
-        ISCI=85
-        WRITE(KULOUT,*) ' *********************************** '
-        WRITE(KULOUT,*) '   Attention forcage Numero de centre'
-        WRITE(KULOUT,*) ' ************************************ '
-        ENDIF
-
+           IF(CBAVE.EQ.'OUI'.OR.CBAVE.EQ.'oui') THEN
+           LLBAVE=.TRUE.
+           ENDIF
+! 
+        ELSE
 !
+!  0.2  appel par namelist
+!
+        CLFSORT='INCONNU'
+!
+        INQUIRE(FILE='fort.4',EXIST=LLEXISTN)
+        IF (LLEXISTN) THEN
+!
+        WRITE(KULOUT,*) ' APPEL  PAR  NAMELIST '
+        WRITE(KULOUT,*) ' ----------------------------'
+        
+        OPEN(IULNAM,STATUS='UNKNOWN')
+!
+        READ(IULNAM,NAML,END=1000)
+!
+
+        WRITE(*,*) ' NB DE FICHIER A TRAITER',NBDOM
+        WRITE(*,*) ' LISTE DES FICHIERS A TRAITER ',
+     &         (CDNOMF(IN),IN=1,NBDOM)
+!
+        LLNOMM=.TRUE.
+!
+        ELSE
+!
+!  0.3   NI DAPDIR NI NAMELIST 
+!
+         WRITE(KULOUT,*) ' ATTENTION  CAUTION '
+         WRITE(KULOUT,*) ' NI NAMELIST NI DAPDIR '
+         WRITE(KULOUT,*) ' fort.11 et autres params PAR DEFAUT '
+         LLBAVE=.TRUE.
+!
+         ENDIF
+!
+         ENDIF
+!
+!    suite initialisation
+           IF(CHOPER.NE.'C'.AND.CHOPER.NE.'K'
+     &      .AND.CHOPER.NE.'X'.AND.CHOPER.NE.'L') THEN
+	   CHOPER='K'
+	   ENDIF
+!
+ 	   IF(ISCI.NE.84.and.ISCI.NE.85) THEN
+	   ISCI=85
+	   WRITE(KULOUT,*) ' **************************** '
+	   WRITE(KULOUT,*) ' Attention forcage Numero centre'
+	   WRITE(KULOUT,*) ' ***************************** '
+	   ENDIF
+!
+         WRITE(KULOUT,*) ' ------------------------------------'
+!
+! ------------------------- boucle n Domaine  
+        DO IN=1,NBDOM
+!
+        WRITE (*,*) ' TRAITEMENT DU FICHIER ', CDNOMF(IN),IN
+!
+        INQUIRE(FILE=CDNOMF(IN),EXIST=LLEXIST)
+!
+         IF(LLEXIST) THEN
 !
 !       1./RECUPERATION DU CADRE DU FICHIER ARPEGE EN ENTREE
 !
 ! 	1.0/ INITIALISATION
 !      	unite d'entree
-
-        LLNOMM=.FALSE.
+        IUFD=10+IN
         LLERFA=.FALSE.
         LLIMST=.FALSE.
-	CADRE='FULLPOS'
+        IF (LLNOMM) CDNOM=CDNOMF(IN)
+!        cas fort.11 ou nom de fichier implicite 
+        CADRE="C"//CDNOMF(IN)(1:15)
+        ICHALU=0
 !	
 !      INIMES et le CALL LFIDEB sont necessaires pour debugger LFI/et LFA	
 !        INIMES=2
@@ -182,7 +280,7 @@
 !
 !       1.1/ OUVERTURE DU FICHIER ARPEGE
 !
-        CALL FAITOU(IREP,IUFD,LLNOMM,' ','UNKNOWN',LLERFA,
+        CALL FAITOU(IREP,IUFD,LLNOMM,CDNOM,'UNKNOWN',LLERFA,
      &            LLIMST,INIMES,IBARP,IBARI,CADRE)
 !
 !
@@ -256,6 +354,14 @@
         WRITE(KULOUT,*) '  ' 
         ENDIF
 !
+	IF(ISCIZ.NE.0) THEN
+	WRITE(KULOUT,*) ' '
+	WRITE(KULOUT,*) ' PREVISION PEACE Indice Run ',ISCIZ
+	WRITE(KULOUT,*) '  '
+
+	WRITE(KULOUT,*) '  '
+	ENDIF
+!
 !       3.0/ DETERMINATION DU DOMAINE ET CONTROLE
 !
 	CALL PRODOM(INLATI,INXLON,ZGEOM(4),ZGEOM(5),ZGEOM(6),ZGEOM(7),
@@ -264,18 +370,35 @@
 !
 !       4.0/ OUVERTURE DU FICHIER DE SORTIE GRIBE
 !
+        IULSOR=30+IN
+!
+        IF(CLFSORT(IN).NE.'INCONNU') THEN
+!          nom implicite du fichier 
+        CLFSOR=CLFSORT(IN)
+!
+        ELSEIF(CDNOMF(IN).NE.'fort.11') THEN
+!           nom trouve en decortiquant le fichier d entree
+        CLFSOR='GRID'//CDNOMF(IN) (7:13)
+!
+        ELSE
+!            cas fort.11
 	CLFSOR='GRID'//CDOMT 
+!
+        ENDIF
+!
 	CALL PBOPEN(IULSOR,CLFSOR,CLMSOR,IREPON)
         IF (IREPON.NE.0) THEN
         GO TO 1003 
         ENDIF
 !	
-	IF(LLBAVE) WRITE(KULOUT,*) 'UNITE DE SORTIE ',IULSOR
+        WRITE(KULOUT,*) ' -----------------------------'
+	WRITE(KULOUT,*) ' FICHIER SORTIE ',CLFSOR
+        WRITE(KULOUT,*) ' -----------------------------'
 	
 !
 !    	5.0/ PREFACE DU FICHIER GRIB
 !
-	CALL PROFAC(KDATE,INUMOD,ISCI,PLATS,PLATN,
+	CALL PROFAC(KDATE,INUMOD,ISCI,ISCIZ,PLATS,PLATN,
      &      PLONW,PLONE,INXLON,INLATI,KSEC1,KSEC2,KFCC)
 !
 !      6.0 / TRAITEMENT DES CHAMPS
@@ -298,8 +421,18 @@
 	IF (IREPON.NE.0) THEN
         GO TO 1003
         ENDIF
+        WRITE(KULOUT,*) '------- FIN TRAITEMENT FICHIER ----------'
 !	
+        ELSE
+!
+        WRITE(KULOUT,*) ' Fichier de donnees INEXISTANT '
+        ENDIF
+!
+        ENDDO
+!
         STOP 
+1000    WRITE(KULOUT,*) 'ERREUR NAMELIST fort.4'
+        STOP 10
 1001    WRITE(KULOUT,*) ' ERREUR DANS LE FICHIER LFI : ',IREP
         STOP 11
 1003    WRITE(KULOUT,*) ' PROBLEME FICHIER SORTIE ',IULSOR,IREPON

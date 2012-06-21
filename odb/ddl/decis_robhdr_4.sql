@@ -17,6 +17,7 @@ CREATE VIEW decis_robhdr_4 AS
          cellno,                       // r/o
          prodflag,                     // r/o
          track,                        // r/o
+         lat, lon,
   FROM   index, hdr, sat, scatt
   WHERE	 (obstype = $scatt)
     AND  (kset = $kset OR $kset = -1)

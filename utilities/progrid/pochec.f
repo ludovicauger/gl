@@ -39,6 +39,10 @@
 !                JMA 7/04/2000 tableau d echeance nouvelle formule
 !                           et appel a un fichier pour affiner     
 !                JMA 24/01/00 previ saisonniere suite
+!                JMA 12/08/02 test directement le fichier fullpos
+!                             en cas de prevision  ksec1(19)=echeance precedente
+!                             on conserve les data et le fichier referant pour
+!                             les vieux fulllpos 
 !------------------------------------------------------------------------------
 !     
         IMPLICIT NONE
@@ -173,6 +177,19 @@
 !
 !        5. On est dans une prevision  
 !
+!         5. 0  cas courant
+         IF(KSEC1(19).NE.0) THEN
+! il s agit d un fichier Fullpos nouveau avec echeance precedente
+          WRITE(KULOUT,*) 'Echeance prec lue dans Fullpos'
+                IDEB=KSEC1(19)
+                IFIN=KSEC1(16)
+                IECA=2
+                KSEC1(16)=IDEB
+                KSEC1(17)=IFIN
+                KSEC1(18)=IECA
+!
+         ELSE
+!
 !        5. 1  un fichier existe
 !                
       OPEN(UNIT=ILECH,FILE='DAPECH',STATUS='OLD',
@@ -286,5 +303,7 @@
          ENDDO
             WRITE(KULOUT,*) '** PROB echances  pour ',
      &      CDOMT,KSEC1(3),KSEC1(13),' ech ',KSEC1(16)
+!
+         ENDIF
             RETURN
          END

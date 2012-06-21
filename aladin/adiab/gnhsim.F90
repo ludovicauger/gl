@@ -11,7 +11,8 @@ USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SIDPHI   ,TDT      ,BETADT   ,VESL     ,XIDT,&
-            &SITLAF  ,SITR     ,NPDVAR   , NVDVAR
+            &SITLAF  ,SITR     ,NPDVAR
+USE YOMDYNA  , ONLY : NVDVAR
 
 #ifdef DOC
 !**** *GNHSIM* - Prepare the "Y" non linear term of D3 in elastic dyn.
@@ -90,13 +91,9 @@ USE YOMDYN   , ONLY : SIDPHI   ,TDT      ,BETADT   ,VESL     ,XIDT,&
 
 IMPLICIT NONE
 
-
-
-!     DUMMY INTEGER SCALARS
+! * DUMMY:
 INTEGER_M :: KPROF
 INTEGER_M :: KSTART
-
-
 REAL_B :: POROGL(NPROMA), POROGM(NPROMA)
 REAL_B :: PUT1  (NPROMA,  NFLEVG)
 REAL_B :: PVT1  (NPROMA,  NFLEVG)
@@ -113,21 +110,18 @@ REAL_B :: PLHU (NPROMA,0:NFLEVG)
 REAL_B :: PLHV (NPROMA,0:NFLEVG)
 REAL_B :: PLNPR(NPROMA,  NFLEVG)
 
+!     ----------------------------------------------------------------------
 
-!*     Pointer blocks.
-!      ---------------
-!* local arrays:
-
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZGPHL      (NPROMA,0:NFLEVG),    ZGPHM  (NPROMA,0:NFLEVG)
 REAL_B :: ZYY        (NPROMA,  NFLEVG)
 REAL_B :: ZPPI       (NPROMA) 
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IITFIELDS, JLEV, JROF
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: JLEV, JROF
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZBDT, ZDELF, ZLVG1
-
 
 !     ------------------------------------------------------------------
 
@@ -209,6 +203,8 @@ DO JLEV = 1, NFLEVG
     PGSPD1(JROF,JLEV) = ZYY(JROF,JLEV)
   ENDDO
 ENDDO
+
+!     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE GNHSIM

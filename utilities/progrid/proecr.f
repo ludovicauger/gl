@@ -41,7 +41,7 @@
 !      JMA 3/O1 en version test puis 23/01/02 Aladin horaire-trihoraire
 !             ajout d'un masque pour un numero de modele 178
 !                et pour certains champs valeur masque -500
-!
+!      JMA 23/08/02 ajout des options de compactages Max (X) et Maxlight (L)
 !---------------------------------------------------------------------------
 !     
       IMPLICIT NONE  
@@ -75,9 +75,9 @@
         INTEGER,DIMENSION(42) ::  KSEC4=(/(0*IFUN,IFUN=1,42)/)
 !        	parameter for GRIB data section 4
         INTEGER :: KFCC 
-        CHARACTER (LEN=1) :: HOPER 
+        CHARACTER (LEN=1) :: HOPER ,HOPERV
 !                pour dire ce que l'on fait du compactage    C ou K    
-!
+!                                                           ou X ou L
        INTEGER,DIMENSION(KLON*KLAT) :: IARRAY
 !              tableau d entier contenant le champ compacte
         REAL,DIMENSION(KLON,KLAT) ::   PSEC4
@@ -179,12 +179,37 @@
         KSEC4(2)=KFCC
         IBAV=0
 !
+!  Compactage 
+!
+        HOPERV=HOPER
         IF(HOPER.EQ.'K') THEN
         KSEC4(4)=64
         KSEC4(6)=16
         KSEC4(9)=0
         KSEC4(10)=16
         KSEC4(11:15)=0
+        ELSEIF(HOPER.EQ.'X') THEN
+        HOPERV='K'
+        KSEC4(4)=64
+        KSEC4(6)=16
+        KSEC4(7:9)=0
+        KSEC4(10)=16
+        KSEC4(11)=0
+        KSEC4(12)=8
+        KSEC4(13)=4
+        KSEC4(14)=-1
+        KSEC4(15)=0   
+        ELSEIF(HOPER.EQ.'L') THEN
+        HOPERV='K'
+        KSEC4(4)=64
+        KSEC4(6)=16
+        KSEC4(7:9)=0
+        KSEC4(10)=16
+        KSEC4(11)=0
+        KSEC4(12)=8
+        KSEC4(13)=4
+        KSEC4(14)=2
+        KSEC4(15)=0
         ENDIF
 !       
         ILENP=KLON*KLAT
@@ -205,7 +230,7 @@
         CALL GRSVCK(IARG)
 !                        appel gribex proprement dit
         CALL GRIBEX(KSEC0,KSEC1,KSEC2,PSEC2,KSEC3,PSEC3,
-     &        KSEC4,PSEC4,ILENP,IARRAY,ILENG,IWORD,HOPER,IRET)
+     &      KSEC4,PSEC4,ILENP,IARRAY,ILENG,IWORD,HOPERV,IRET)
 !
            IF(IRET.NE.0) THEN
            WRITE(KULOUT,*) ' ERREUR DANS LE COMPACTAGE GRIB',

@@ -55,6 +55,7 @@ SUBROUTINE SUPHY1(KULOUT)
 !        Modified by D. Giard    : 97-11-13 defaults for veget. features
 !        Modified by E. Bazile   : 97-12-08 Soil freezing.
 !        Modified by E. Bazile   : 00-12-12 Default value for soil freezing.
+!        Modified by E. Bazile   : 02-10-29 Defaults for the snow scheme LVGSN.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -82,7 +83,8 @@ USE YOMPHY1  , ONLY : GF3      ,GF4      ,TREF4    ,RCTVEG   ,&
             &TOLIN    ,WCRIN    ,WCRINC   ,WCRING   ,WNEW     ,&
             &WPMX     ,WSMX     ,XCRINR   ,XCRINV   ,LIMC     ,&
             &LIMW     ,LC1VAP   ,NTVGLA   ,NTVMER   ,GCGELS   ,&
-            &GVEGMXS  ,GLAIMXS  ,GNEIMXS
+            &GVEGMXS  ,GLAIMXS  ,GNEIMXS  ,ALB1     ,ALB2     ,&
+            &RLAIMX   ,RLAI
 USE YOMVDOZ  , ONLY : VDHJS    ,VDHJH    ,VDHNS    ,VDHNH    ,&
             &VDPJS    ,VDPJH    ,VDPNS    ,VDPNH    ,VDEJS    ,&
             &VDEJH    ,VDENS    ,VDENH    ,VDAJS    ,VDAJH    ,&
@@ -270,6 +272,11 @@ DO J=1,99
   VDNNS(J)=-999._JPRB
   VDNNH(J)=-999._JPRB
 ENDDO
+! New snow scheme (LVGSN)
+ALB1=0.87_JPRB
+ALB2=0.84_JPRB
+RLAIMX=7._JPRB
+RLAI=3._JPRB
 
 !        1.2 Modify default values according to LECMWF
 
@@ -356,6 +363,11 @@ WRITE(UNIT=KULOUT,FMT='(&
     &'' GCGELS  ='',E10.4,'' GVEGMXS ='',E10.4 &
    &,'' GLAIMXS ='',E10.4,'' GNEIMXS ='',E10.4)')&
  &GCGELS,GVEGMXS,GLAIMXS,GNEIMXS
+
+WRITE(UNIT=KULOUT,FMT='(&
+    &'' ALB1  ='',E10.4,'' ALB2 ='',E10.4 &
+   &,'' RLAIMX ='',E10.4,'' RLAI ='',E10.4)')&
+ &ALB1,ALB2,RLAIMX,RLAI
 
 WRITE(UNIT=KULOUT,FMT='('' GCZ0H ='',/,4(1X,4E11.4,/))')GCZ0H
 

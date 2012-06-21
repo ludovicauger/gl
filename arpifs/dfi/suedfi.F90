@@ -4,7 +4,7 @@ SUBROUTINE SUEDFI
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : NSTOP    ,NCONF    ,LELAM
+USE YOMCT0   , ONLY : NSTOP    ,NCONF    ,LELAM, LTENC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR
 USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,HWREC    ,NTPDFI   ,&
@@ -59,6 +59,7 @@ USE YOMVAR   , ONLY : LJCDFI
 !     D. Giard     : 99-10-22 Dolph window (from P. Gauthier)
 !     D. Giard     : 00-07-11 NSTOP reset to 0 in EDFI2 for finalisation
 !     Y. Tremolet  : 00-03-20 Removed test on NEINI (pb if LJCDFI)
+!     C. Moussy(jma) : 02-09-06 Abort with LTENC
 !     ------------------------------------------------------------------
 #endif
 
@@ -209,6 +210,10 @@ ENDIF
 IF (NARGS /= 0 .AND. NCONF/100 == 1) THEN
   IF (RTDFI /= UTSTEP) CALL ABOR1(' JC-DFI : TIMESTEPS DIFFER')
   IF (2*NSTDFI /= NSTOP) CALL ABOR1(' JC-DFI : SPANS DIFFER')
+   ENDIF
+!          tendancy coupling not coded for this case
+IF (NEINI == 2.AND.NEDFI == 6.AND.LTENC) THEN
+  CALL ABOR1('SUEDFI: bad DFI options with LTENC')
 ENDIF
 
 !       4. COMPUTE FILTERING WEIGHTS

@@ -1,6 +1,6 @@
 SUBROUTINE EDIR_TRANS(PSPVOR,PSPDIV,PSPSCALAR,&
 & KPROMA,KVSETUV,KVSETSC,KRESOL,&
-& PGP,PMEANU,PMEANV,CPL_PROC)
+& PGP,PMEANU,PMEANV,CPL_PROC,AUX_PROC)
 
 
 !**** *EDIR_TRANS* - Direct spectral transform (from grid-point to spectral).
@@ -31,8 +31,6 @@ SUBROUTINE EDIR_TRANS(PSPVOR,PSPDIV,PSPSCALAR,&
 !                   spectral wave space.  
 !     KRESOL   - resolution tag  which is required ,default is the
 !                first defined resulution (input)
-!     PMEANU(:),PMEANV(:) - mean wind
-!     CPL_PROC   - optional external procedure for coupling 
 !     PGP(:,:,:) - gridpoint fields (input)
 !                  PGP need to  dimensioned (NPROMA,IF_GP,NGPBLKS) where
 !                  NPROMA is the blocking factor, IF_GP the total number
@@ -50,6 +48,11 @@ SUBROUTINE EDIR_TRANS(PSPVOR,PSPDIV,PSPSCALAR,&
 !     length of KVESETSC (or by number of fields in PSPSCALAR if no spectral
 !     'b-set' split
 ! 
+!     PMEANU(:),PMEANV(:) - mean wind
+!     CPL_PROC   - optional external procedure for coupling 
+!     AUX_PROC   - optional external procedure for biperiodization of 
+!                  aux.fields
+!
 !     Method.
 !     -------
 
@@ -65,6 +68,7 @@ SUBROUTINE EDIR_TRANS(PSPVOR,PSPDIV,PSPSCALAR,&
 !     --------------
 !        Original : 00-03-03
 !            G. Radnoti: 01-03-13 adaptation to aladin
+!            P. Smolikova 02-09-30 : AUX_PROC for d4 in NH
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -97,6 +101,9 @@ REAL_B    ,OPTIONAL,INTENT(OUT) :: PMEANU(:)
 REAL_B    ,OPTIONAL,INTENT(OUT) :: PMEANV(:)
 EXTERNAL CPL_PROC
 OPTIONAL CPL_PROC
+EXTERNAL AUX_PROC
+OPTIONAL AUX_PROC
+
 !ifndef INTERFACE
 
 ! Local variables
@@ -228,7 +235,8 @@ ENDIF
 !     ------------------------------------------------------------------
 
 CALL EDIR_TRANS_CTL(IF_UV_G,IF_SCALARS_G,IF_GP,IF_FS,IF_UV,IF_SCALARS,&
- & PSPVOR,PSPDIV,PSPSCALAR,KVSETUV,KVSETSC,PGP,PMEANU,PMEANV,CPL_PROC)
+ & PSPVOR,PSPDIV,PSPSCALAR,KVSETUV,KVSETSC,PGP,PMEANU,PMEANV,&
+ &CPL_PROC,AUX_PROC)
 
 !     ------------------------------------------------------------------
 !endif INTERFACE

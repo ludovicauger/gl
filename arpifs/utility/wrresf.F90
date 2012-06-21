@@ -56,6 +56,8 @@ SUBROUTINE WRRESF
 !        Modified : 00-09-01 D.Dent: convert from MPE to MPL
 !        Modified : 01-06-13 R. El Khatib ISP restart + fix
 !        Modified : 01-08-07 by R. El Khatib - Pruning options
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -65,7 +67,7 @@ USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,NPRTRV
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : &
             &NFLEVG   ,NPROMA   ,NFGPUA   ,NFLSUR   ,NG2D9    ,&
-            &NG3D9    ,NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D     ,&
+            &NG3D9    ,NG3DH9   ,NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D     ,&
             &LGPUA
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMDPHY  , ONLY : NGP
@@ -290,7 +292,7 @@ ENDIF
 !              --------------------------------
 
 IPCT=1
-IMAXFLDS=MAX(NGP,NFGPUA,NFDCFU,NG3D9*NFLEVG+NG2D9)
+IMAXFLDS=MAX(NGP,NFGPUA,NFDCFU,NG3D9*NFLEVG+NG3DH9*(NFLEVG+1)+NG2D9)
 ALLOCATE (ZGPAUX(NPROMA,IMAXFLDS))
 
 I2=INDEX(CIOTMRF,' ')-1
@@ -308,7 +310,7 @@ IF( MYPROC == 1 )THEN
   ENDIF
 ENDIF
 
-IFLDT9=NG3D9*NFLEVG+NG2D9
+IFLDT9=NG3D9*NFLEVG+NG3DH9*(NFLEVG+1)+NG2D9
 
 
 DO JF=1,IFLDT9

@@ -1,247 +1,443 @@
-SUBROUTINE GPSPNG(KSTART,KPROF,&
-    &PUT0,PUT0L,PVT0,PVT0L,PDIVT0,PVORT0,&
-    &PTT0,PTT0L,PTT0M,PQT0,PQT0L,PQT0M,&
-    &PO3T0,PO3T0L,PO3T0M,&
-    &PLT0,PLT0L,PLT0M,&
-    &PIT0,PIT0L,PIT0M,&
-    &PAT0,&
-    &PSPD0,PSPD0L,PSPD0M,&
-    &PSVD0,PSVD0L,PSVD0M,&
-    &PSVT0,PSVT0L,PSVT0M,&
-! for vertical velocity calculation
-    &POROGL,POROGM,POROGLL,POROGMM,POROGLM,&
-    &PSIDPHI &
-    &)
+SUBROUTINE GPSPNG( &
+  & KSTART  ,&! (I)   start of work
+  & KEND    ,&! (I)   end of work
+  & POROGL  ,&! (I)   zonal derivative of surface geopotential
+  & POROGM  ,&! (I)   meridional derivative of surface geopotential
+  & POROGLL ,&! (I)   xx-derivative of surface geopotential
+  & POROGMM ,&! (I)   yy-derivative of surface geopotential
+  & POROGLM ,&! (I)   xy-derivative of surface geopotential
+  & PSPT0   ,&! (I)   ln(pi_S)
+  & PSPT0L  ,&! (I)   zonal derivative of ln(pi_S)
+  & PSPT0M  ,&! (I)   meridional derivative of ln(pi_S)
+  & PUT0    ,&! (I/O) U-wind
+  & PUT0L   ,&! (I/O) zonal derivative of U-wind
+  & PVT0    ,&! (I/O) V-wind
+  & PVT0L   ,&! (I/O) zonal derivative of V-wind
+  & PDIVT0  ,&! (I/O) divergence
+  & PVORT0  ,&! (I/O) vorticidy
+  & PTT0    ,&! (I/O) temperature
+  & PTT0L   ,&! (I/O) zonal derivative of temperature
+  & PTT0M   ,&! (I/O) meridional derivative of temperature
+  & PQT0    ,&! (I/O) specific humidity
+  & PQT0L   ,&! (I/O) zonal derivative of specific humidity
+  & PQT0M   ,&! (I/O) meridional derivative of specific humidity
+  & PO3T0   ,&! (I/O) ozone fraction
+  & PO3T0L  ,&! (I/O) zonal derivative of ozone fraction
+  & PO3T0M  ,&! (I/O) meridional derivative of ozone fraction
+  & PLT0    ,&! (I/O) liquid water fraction
+  & PLT0L   ,&! (I/O) zonal derivative of liquid water fraction
+  & PLT0M   ,&! (I/O) meridional derivative of liquid water fraction
+  & PIT0    ,&! (I/O) ice fraction
+  & PIT0L   ,&! (I/O) zonal derivative of ice fraction
+  & PIT0M   ,&! (I/O) meridional derivative of ice fraction
+  & PAT0    ,&! (I/O) cloud fraction
+  & PSPD0   ,&! (I/O) NH pressure departure
+  & PSPD0L  ,&! (I/O) zonal derivative of NH pressure departure
+  & PSPD0M  ,&! (I/O) meridional derivative of NH pressure departure
+  & PSVD0   ,&! (I/O) (pseudo)vertical divergence
+  & PSVD0L  ,&! (I/O) zonal derivative of (pseudo)vertical divergence
+  & PSVD0M  ,&! (I/O) meridional derivative of (pseudo)vertical divergence
+  & PSVT0   ,&! (I/O) passive scalar fraction
+  & PSVT0L  ,&! (I/O) zonal derivative of passive scalar fraction
+  & PSVT0M   &! (I/O) meridional derivative of passive scalar fraction
+& )
 
-!**** *GPSPNG* - Sponge in grid point for plane version of model
+! GPSPNG - gridpoint sponge for vertical plane 2D model
 
-!     Purpose.
-!     --------
-!           Perform "coupling" towards background values in upper
-!           troposphere
+! Purpose.
+! --------
+!    Perform relaxation towards background state in upper part 
+!    of model domain.
+!    See SUPONG for description of sponge deficiencies.
 
-!**   Interface.
-!     ----------
-!        *CALL* *GPSPNG(...)
+! Explicit arguments :
+! --------------------
+!    See interface
 
-!        Explicit arguments :
-!        --------------------
-!                              KSTART  - start of work
-!                              KPROF   - depth of work
-!                              P..T0   - timestep t
+! Implicit arguments :
+! --------------------
 
-!        Implicit arguments :  None
-!        --------------------
+! Method.
+! -------
+!    Temperature and U, V components of wind are relaxed
+!    to horizontaly homogeneous background state, determined
+!    by profiles RT_SPNG, RU_SPNG, RV_SPNG. Other quantities
+!    including horizontal gradients are relaxed to zero.
+!    For NH case sponge is applied to vertical velocity w
+!    rather than (pseudo)vertical divergence vd.
 
-!     Method.
-!     -------
-!        See documentation
+! Externals.
+! ----------
 
-!     Externals.  None.
-!     ----------
+! Reference.
+! ----------
+!    ECMWF Research Department documentation of the IFS
 
-!     Reference.
-!     ----------
-!        ECMWF Research Department documentation of the IFS
+! Author.
+! -------
+!    Jozef Vivoda (SHMI)
 
-!     Author.
-!     -------
-!        Jozef Vivoda  *SHMI*
-
-!     Modifications.
-!     --------------
-!      Original : 15-05-1999
-!     ------------------------------------------------------------------
+! Modifications.
+! --------------
+!  15-05-1999, J. Vivoda:
+!    Original.
+!
+!  11-10-2002, J. Masek:
+!    Addition of new sponge (correct diagnostics of w), comments, 
+!    cleaning.
+!
+! ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,NPROMA   ,&
-            &LGPQ     ,LGPO3    ,LGPL     ,LGPI     ,LGPA    ,&
-            &LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA    ,&
-            &LUVDER   ,LGRAQ    ,LVOR     ,NPROMNH
-USE YOMCT0   , ONLY : LNHDYN
-USE YOMPONG  , ONLY : REPONGF  ,REPONGH  ,RU00     ,RV00     ,RT00     ,RSV00
-
+USE YOMCT0 , ONLY : LNHDYN
+USE YOMDIM , ONLY : NFLEVG , NFTHER , NFPASS , NPROMA , NPROMNH, &
+                  & LGPQ   , LGPO3  , LGPL   , LGPI   , LGPA   , &
+                  & LSPQ   , LSPO3  , LSPL   , LSPI   , LSPA   , &
+                  & LUVDER , LGRAQ  , LVOR   , NSPEC2
+USE YOMDYN , ONLY : SIDPHI
+USE YOMDYNA, ONLY : NVDVAR
+USE YOMLUN , ONLY : NULOUT
+USE YOMPONG, ONLY : NSPONGE, REPONGF, REPONGH, RT_SPNG, RU_SPNG, &
+                  & RV_SPNG
 
 IMPLICIT NONE
 
-INTEGER_M :: KSTART,KPROF
-REAL_B :: PUT0(NPROMA,NFLEVG),PUT0L(NPROMA,NFLEVG)
-REAL_B :: PVT0(NPROMA,NFLEVG),PVT0L(NPROMA,NFLEVG)
-REAL_B :: PDIVT0(NPROMA,NFLEVG),PVORT0(NPROMA,NFLEVG)
-REAL_B :: PTT0(NPROMA,NFLEVG),PTT0L(NPROMA,NFLEVG),PTT0M(NPROMA,NFLEVG)
-REAL_B :: PQT0(NPROMA,NFLEVG),PQT0L(NPROMA,NFLEVG),PQT0M(NPROMA,NFLEVG)
-REAL_B :: PLT0(NPROMA,NFLEVG),PLT0L(NPROMA,NFLEVG),PLT0M(NPROMA,NFLEVG)
-REAL_B :: PIT0(NPROMA,NFLEVG),PIT0L(NPROMA,NFLEVG),PIT0M(NPROMA,NFLEVG)
-REAL_B :: PAT0(NPROMA,NFLEVG)
-REAL_B :: PO3T0(NPROMA,NFLEVG),PO3T0L(NPROMA,NFLEVG),PO3T0M(NPROMA,NFLEVG)
-REAL_B :: PSVT0(NPROMA,NFLEVG,NFPASS),PSVT0L(NPROMA,NFLEVG,NFPASS),&
-     &PSVT0M(NPROMA,NFLEVG,NFPASS)
-REAL_B :: PSPD0(NPROMA,NFLEVG),PSPD0L(NPROMA,NFLEVG),PSPD0M(NPROMA,NFLEVG)
-REAL_B :: PSVD0(NPROMA,NFLEVG),PSVD0L(NPROMA,NFLEVG),PSVD0M(NPROMA,NFLEVG)
+INTERFACE
+#include "edir_trans.h"
+#include "einv_trans.h"
+END INTERFACE
 
-REAL_B :: POROGL(NPROMA) ,POROGM(NPROMA)
-REAL_B :: POROGLL(NPROMNH),POROGMM(NPROMNH)
-REAL_B :: POROGLM(NPROMNH)
-REAL_B :: PSIDPHI(NFLEVG)
+! -----
+! ARGUMENTS
+! -----
 
-REAL_B :: ZALPHAF,ZALPHAH
-INTEGER_M :: JK,JL,JVAR
+INTEGER_M :: KSTART, KEND
 
-! * JV variables for NH to perform sponge on vertical velocity
-! * JV rather than on pseudovertical divergence
+REAL_B, INTENT(IN) :: POROGL (NPROMA)
+REAL_B, INTENT(IN) :: POROGM (NPROMA)
+REAL_B, INTENT(IN) :: POROGLL(NPROMNH)
+REAL_B, INTENT(IN) :: POROGMM(NPROMNH)
+REAL_B, INTENT(IN) :: POROGLM(NPROMNH)
+REAL_B, INTENT(IN) :: PSPT0  (NPROMA)
+REAL_B, INTENT(IN) :: PSPT0L (NPROMA)
+REAL_B, INTENT(IN) :: PSPT0M (NPROMA)
 
-!   ZW(NPROMA,0:NFLEVG)  - g * vertical velocity
-!   ZWL(NPROMA,0:NFLEVG) - g * vertical velocity x-derivative
-!   ZWM(NPROMA,0:NFLEVG) - g * vertical velocity y-derivative
+REAL_B, INTENT(INOUT) :: PUT0  (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PUT0L (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PVT0  (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PVT0L (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PDIVT0(NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PVORT0(NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PTT0  (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PTT0L (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PTT0M (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PQT0  (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PQT0L (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PQT0M (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PLT0  (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PLT0L (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PLT0M (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PIT0  (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PIT0L (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PIT0M (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PAT0  (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PO3T0 (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PO3T0L(NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PO3T0M(NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PSPD0 (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PSPD0L(NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PSPD0M(NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PSVD0 (NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PSVD0L(NPROMA, NFLEVG)
+REAL_B, INTENT(INOUT) :: PSVD0M(NPROMA, NFLEVG)
 
-! LOCAL VARIABLE
+REAL_B, INTENT(INOUT) :: PSVT0 (NPROMA, NFLEVG, NFPASS)
+REAL_B, INTENT(INOUT) :: PSVT0L(NPROMA, NFLEVG, NFPASS)
+REAL_B, INTENT(INOUT) :: PSVT0M(NPROMA, NFLEVG ,NFPASS)
 
-REAL_B :: ZW(NPROMA,0:NFLEVG)
-REAL_B :: ZWL(NPROMA,0:NFLEVG)
-REAL_B :: ZWM(NPROMA,0:NFLEVG)
+! -----
+! LOCAL VARIABLES
+! -----
 
-REAL_B :: ZUT0M,ZVT0M
+INTEGER_M :: JL, JVAR
 
-!*-------------------------------------------------------------------
+REAL_B :: ZUSM  (NPROMA)
+REAL_B :: ZVSM  (NPROMA)
 
-!*       0. CALCULATE vertical velocity for NH
-!           ----------------------------
+REAL_B :: ZGW   (NPROMA, 0:NFLEVG)
+REAL_B :: ZGWL  (NPROMA, 0:NFLEVG)
+REAL_B :: ZGWM  (NPROMA, 0:NFLEVG)
+REAL_B :: ZNHX  (NPROMA,   NFLEVG)
 
-IF(LNHDYN) THEN
-  DO JL=KSTART,KPROF
+REAL_B :: ZRM   (NPROMA, 1, 1)
+REAL_B :: ZRMOUT(NPROMA, 3, 1)
 
-! * calculate derivatives in y-direction
+REAL_B :: ZSPM(1, NSPEC2)
 
-    ZUT0M = PVT0L (JL,NFLEVG) - PVORT0(JL,NFLEVG)
-    ZVT0M = PDIVT0(JL,NFLEVG) - PUT0L (JL,NFLEVG)
+! -----
+! transform vd ---> gw (g times vertical velocity w)
+! -----
 
-! * bottom level
+IF ( LNHDYN ) THEN
 
-    ZW (JL,NFLEVG)=PUT0 (JL,NFLEVG)*POROGL (JL) +&
-     &PVT0 (JL,NFLEVG)*POROGM (JL)
+  IF ( NSPONGE == 1 ) THEN
 
-    ZWL(JL,NFLEVG)=PUT0L(JL,NFLEVG)*POROGL (JL) +&
-     &PUT0 (JL,NFLEVG)*POROGLL(JL) +&
-     &PVT0L(JL,NFLEVG)*POROGM (JL) +&
-     &PVT0 (JL,NFLEVG)*POROGLM(JL)
+    ! -----
+    ! OLD SPONGE (correct only for d_hat)
+    ! -----
 
-    ZWM(JL,NFLEVG)=ZUT0M            *POROGL (JL) +&
-     &PUT0 (JL,NFLEVG)*POROGLM(JL) +&
-     &ZVT0M            *POROGM (JL) +&
-     &PVT0 (JL,NFLEVG)*POROGMM(JL)
+    ! calculate meridional derivatives of U, V at lowest full level
+    ZUSM(KSTART:KEND) = PVT0L (KSTART:KEND, NFLEVG) - &
+      & PVORT0(KSTART:KEND, NFLEVG)
+    ZVSM(KSTART:KEND) = PDIVT0(KSTART:KEND, NFLEVG) - &
+      & PUT0L (KSTART:KEND, NFLEVG)
 
-! * free atmosphere except top
+    ! bottom half level - free slip boundary condition
+    ZGW(KSTART:KEND, NFLEVG) = &
+      & PUT0(KSTART:KEND, NFLEVG)*POROGL(KSTART:KEND) + &
+      & PVT0(KSTART:KEND, NFLEVG)*POROGM(KSTART:KEND)
+    ZGWL(KSTART:KEND, NFLEVG) = &
+      & PUT0L(KSTART:KEND, NFLEVG)*POROGL (KSTART:KEND) + &
+      & PUT0 (KSTART:KEND, NFLEVG)*POROGLL(KSTART:KEND) + &
+      & PVT0L(KSTART:KEND, NFLEVG)*POROGM (KSTART:KEND) + &
+      & PVT0 (KSTART:KEND, NFLEVG)*POROGLM(KSTART:KEND)
+    ZGWM(KSTART:KEND, NFLEVG) = &
+      & ZUSM (KSTART:KEND        )*POROGL (KSTART:KEND) + &
+      & PUT0 (KSTART:KEND, NFLEVG)*POROGLM(KSTART:KEND) + &
+      & ZVSM (KSTART:KEND        )*POROGM (KSTART:KEND) + &
+      & PVT0 (KSTART:KEND, NFLEVG)*POROGMM(KSTART:KEND)
 
-    DO JK=NFLEVG,2,-1
-      ZW(JL,JK-1)= ZW(JL,JK)+ PSVD0(JL,JK) * PSIDPHI(JK)
-      ZWL(JL,JK-1)= ZWL(JL,JK)+ PSVD0L(JL,JK) * PSIDPHI(JK)
-      ZWM(JL,JK-1)= ZWM(JL,JK)+ PSVD0M(JL,JK) * PSIDPHI(JK)
+    ! upper half levels
+    DO JL = NFLEVG, 1, -1
+
+      ZGW (KSTART:KEND, JL - 1) = ZGW (KSTART:KEND, JL) + &
+        & PSVD0 (KSTART:KEND, JL) * SIDPHI(JL)
+      ZGWL(KSTART:KEND, JL - 1) = ZGWL(KSTART:KEND, JL) + &
+        & PSVD0L(KSTART:KEND, JL) * SIDPHI(JL)
+      ZGWM(KSTART:KEND, JL - 1) = ZGWM(KSTART:KEND, JL) + &
+        & PSVD0M(KSTART:KEND, JL) * SIDPHI(JL)
+
     ENDDO
 
-! * top half level
+  ELSEIF ( NSPONGE == 2 ) THEN
 
-    ZW(JL,0)=ZW(JL,1) + PSVD0(JL,1)*PSIDPHI(1)
-    ZWL(JL,0)=ZWL(JL,1) + PSVD0L(JL,1)*PSIDPHI(1)
-    ZWM(JL,0)=ZWM(JL,1) + PSVD0M(JL,1)*PSIDPHI(1)
+    ! -----
+    ! NEW SPONGE
+    ! -----
 
-  ENDDO
+    ! compute X-term (needed for d_4)
+    IF ( NVDVAR == 4 ) THEN
+
+      CALL GNHX( &
+        & KSTART , KEND   , POROGL , POROGM , POROGLL, &
+        & POROGLM, POROGMM, PSPT0  , PSPT0L , PSPT0M , &
+        & PTT0   , PTT0L  , PTT0M  , PQT0   , PQT0L  , &
+        & PQT0M  , PLT0   , PLT0L  , PLT0M  , PIT0   , &
+        & PIT0L  , PIT0M  , PUT0   , PUT0L  , PVT0   , &
+        & PVT0L  , PVORT0 , PDIVT0 , PSPD0  , PSPD0L , &
+        & PSPD0M , ZNHX                                &
+      & )
+
+    ELSE
+
+      ! X-term will not be used, but initialize it with zeros
+      ZNHX(:, :) = _ZERO_
+
+    ENDIF
+
+    ! transform vd ---> gw (g times verical velocity w)
+    CALL GNHSVD2GW( &
+      & KSTART , KEND   , PSPT0           , PTT0            , PSPD0  , &
+      & POROGL , POROGM , PUT0(:, NFLEVG) , PVT0(:, NFLEVG) , ZNHX   , &
+      & PSVD0  , ZGW                                                   &
+    & )
+
+  ENDIF
+
 ENDIF
 
-!*-------------------------------------------------------------------
-!*       1. PERFORM SPONGE CALCULATION
-!           ----------------------------
+! -----
+! perform sponge calculation
+! -----
 
-! * top level for vertical velocity
-
-IF(LNHDYN)THEN
-  DO JL=KSTART,KPROF
-    ZALPHAH = _ONE_ - REPONGH(0)
-    ZW(JL,0) =ZALPHAH*ZW(JL,0)
-    ZWL(JL,0)=ZALPHAH*ZWL(JL,0)
-    ZWM(JL,0)=ZALPHAH*ZWM(JL,0)
-  ENDDO
+! top level for vertical velocity
+IF ( LNHDYN ) THEN
+  ZGW(KSTART:KEND, 0) = REPONGH(0)*ZGW(KSTART:KEND, 0)
 ENDIF
 
-DO JK=1,NFLEVG
-  ZALPHAF = _ONE_ - REPONGF(JK)
-  ZALPHAH = _ONE_ - REPONGH(JK)
-  DO JL=KSTART,KPROF
-    PUT0(JL,JK)   = ZALPHAF*PUT0(JL,JK)+REPONGF (JK)*RU00
-    PVT0(JL,JK)   = ZALPHAF*PVT0(JL,JK)+REPONGF (JK)*RV00
-    PDIVT0(JL,JK) = ZALPHAF*PDIVT0(JL,JK)
-    IF(LVOR) THEN
-      PVORT0(JL,JK) = ZALPHAF*PVORT0(JL,JK)
-    ENDIF
-    IF(LUVDER) THEN
-      PUT0L(JL,JK)   = ZALPHAF*PUT0L(JL,JK)
-      PVT0L(JL,JK)   = ZALPHAF*PVT0L(JL,JK)
-    ENDIF
-    IF(NFTHER >= 1) THEN
-      PTT0(JL,JK)   = ZALPHAF*PTT0(JL,JK)+REPONGF (JK)*RT00
-      PTT0L(JL,JK)   = ZALPHAF*PTT0L(JL,JK)
-      PTT0M(JL,JK)   = ZALPHAF*PTT0M(JL,JK)
-    ENDIF
-    IF(LSPQ.OR.LGPQ) THEN
-      PQT0(JL,JK)   = ZALPHAF*PQT0(JL,JK)
-      IF(LGRAQ) THEN
-        PQT0L(JL,JK)   = ZALPHAF*PQT0L(JL,JK)
-        PQT0M(JL,JK)   = ZALPHAF*PQT0M(JL,JK)
-      ENDIF
-    ENDIF
-    IF(LSPO3.OR.LGPO3) THEN
-      PO3T0(JL,JK)   = ZALPHAF*PO3T0(JL,JK)
-      PO3T0L(JL,JK)   = ZALPHAF*PO3T0L(JL,JK)
-      PO3T0M(JL,JK)   = ZALPHAF*PO3T0M(JL,JK)
-    ENDIF
-    IF(LSPL.OR.LGPL) THEN
-      PLT0(JL,JK)   = ZALPHAF*PLT0(JL,JK)
-      IF(LGRAQ) THEN
-        PLT0L(JL,JK)   = ZALPHAF*PLT0L(JL,JK)
-        PLT0M(JL,JK)   = ZALPHAF*PLT0M(JL,JK)
-      ENDIF
-    ENDIF
-    IF(LSPI.OR.LGPI) THEN
-      PIT0(JL,JK)   = ZALPHAF*PIT0(JL,JK)
-      IF(LGRAQ) THEN
-        PIT0L(JL,JK)   = ZALPHAF*PIT0L(JL,JK)
-        PIT0M(JL,JK)   = ZALPHAF*PIT0M(JL,JK)
-      ENDIF
-    ENDIF
-    IF(LSPA.OR.LGPA) THEN
-      PAT0(JL,JK)   = ZALPHAF*PAT0(JL,JK)
-    ENDIF
-    IF(LNHDYN) THEN
-      PSPD0(JL,JK)   = ZALPHAF*PSPD0(JL,JK)
-      PSPD0L(JL,JK)   = ZALPHAF*PSPD0L(JL,JK)
-      PSPD0M(JL,JK)   = ZALPHAF*PSPD0M(JL,JK)
+! loop through levels
+DO JL = 1, NFLEVG
 
-      ZW(JL,JK) =ZALPHAH*ZW(JL,JK)
-      ZWL(JL,JK)=ZALPHAH*ZWL(JL,JK)
-      ZWM(JL,JK)=ZALPHAH*ZWM(JL,JK)
+  ! U and V wind
+  PUT0(KSTART:KEND, JL) = &
+    & REPONGF(JL)*(PUT0(KSTART:KEND, JL) - RU_SPNG(JL)) + RU_SPNG(JL)
+  PVT0(KSTART:KEND, JL) = &
+    & REPONGF(JL)*(PVT0(KSTART:KEND, JL) - RV_SPNG(JL)) + RV_SPNG(JL)
 
-! * backward transformation into pseudovertical divergence
+  ! divergence
+  PDIVT0(KSTART:KEND, JL) = REPONGF(JL)*PDIVT0(KSTART:KEND, JL)
 
-      PSVD0(JL,JK) = (ZW (JL,JK-1)-ZW (JL,JK))/PSIDPHI(JK)
-      PSVD0L(JL,JK) =(ZWL(JL,JK-1)-ZWL(JL,JK))/PSIDPHI(JK)
-      PSVD0M(JL,JK) =(ZWM(JL,JK-1)-ZWM(JL,JK))/PSIDPHI(JK)
+  ! vorticity
+  IF ( LVOR ) THEN
+    PVORT0(KSTART:KEND, JL) = REPONGF(JL)*PVORT0(KSTART:KEND, JL)
+  ENDIF
+
+  ! zonal derivatives of U, V
+  IF ( LUVDER ) THEN
+    PUT0L(KSTART:KEND, JL) = REPONGF(JL)*PUT0L(KSTART:KEND, JL)
+    PVT0L(KSTART:KEND, JL) = REPONGF(JL)*PVT0L(KSTART:KEND, JL)
+  ENDIF
+
+  ! temperature
+  IF ( NFTHER >= 1 ) THEN
+    PTT0 (KSTART:KEND, JL) = &
+      & REPONGF(JL)*(PTT0(KSTART:KEND, JL) - RT_SPNG(JL)) + RT_SPNG(JL)
+    PTT0L(KSTART:KEND, JL) = REPONGF(JL)*PTT0L(KSTART:KEND, JL)
+    PTT0M(KSTART:KEND, JL) = REPONGF(JL)*PTT0M(KSTART:KEND, JL)
+  ENDIF
+
+  ! specific humidity
+  IF ( LSPQ.OR.LGPQ ) THEN
+    PQT0(KSTART:KEND, JL) = REPONGF(JL)*PQT0(KSTART:KEND, JL)
+    IF(LGRAQ) THEN
+      PQT0L(KSTART:KEND, JL) = REPONGF(JL)*PQT0L(KSTART:KEND, JL)
+      PQT0M(KSTART:KEND, JL) = REPONGF(JL)*PQT0M(KSTART:KEND, JL)
     ENDIF
+  ENDIF
+
+  ! ozone
+  IF ( LSPO3.OR.LGPO3 ) THEN
+    PO3T0 (KSTART:KEND, JL) = REPONGF(JL)*PO3T0 (KSTART:KEND, JL)
+    PO3T0L(KSTART:KEND, JL) = REPONGF(JL)*PO3T0L(KSTART:KEND, JL)
+    PO3T0M(KSTART:KEND, JL) = REPONGF(JL)*PO3T0M(KSTART:KEND, JL)
+  ENDIF
+
+  ! liquid water
+  IF ( LSPL.OR.LGPL ) THEN
+    PLT0(KSTART:KEND, JL) = REPONGF(JL)*PLT0(KSTART:KEND, JL)
+    IF ( LGRAQ ) THEN
+      PLT0L(KSTART:KEND, JL) = REPONGF(JL)*PLT0L(KSTART:KEND, JL)
+      PLT0M(KSTART:KEND, JL) = REPONGF(JL)*PLT0M(KSTART:KEND, JL)
+    ENDIF
+  ENDIF
+ 
+  ! ice
+  IF ( LSPI.OR.LGPI ) THEN
+    PIT0(KSTART:KEND, JL) = REPONGF(JL)*PIT0(KSTART:KEND, JL)
+    IF ( LGRAQ ) THEN
+      PIT0L(KSTART:KEND, JL) = REPONGF(JL)*PIT0L(KSTART:KEND, JL)
+      PIT0M(KSTART:KEND, JL) = REPONGF(JL)*PIT0M(KSTART:KEND, JL)
+    ENDIF
+  ENDIF
+
+  ! cloud fraction
+  IF ( LSPA.OR.LGPA ) THEN
+    PAT0(KSTART:KEND, JL) = REPONGF(JL)*PAT0(KSTART:KEND, JL)
+  ENDIF
+
+  ! passive scalars
+  DO JVAR = 1, NFPASS
+    PSVT0 (KSTART:KEND, JL, JVAR) = &
+      & REPONGF(JL)*PSVT0 (KSTART:KEND, JL, JVAR)
+    PSVT0L(KSTART:KEND, JL, JVAR) = &
+      & REPONGF(JL)*PSVT0L(KSTART:KEND, JL, JVAR)
+    PSVT0M(KSTART:KEND, JL, JVAR) = &
+      & REPONGF(JL)*PSVT0M(KSTART:KEND, JL, JVAR)
   ENDDO
+
+  ! NH variables
+  IF ( LNHDYN ) THEN
+
+    ! NH pressure departure
+    PSPD0 (KSTART:KEND, JL) = REPONGF(JL)*PSPD0 (KSTART:KEND, JL)
+    PSPD0L(KSTART:KEND, JL) = REPONGF(JL)*PSPD0L(KSTART:KEND, JL)
+    PSPD0M(KSTART:KEND, JL) = REPONGF(JL)*PSPD0M(KSTART:KEND, JL)
+
+    ! gw (g times vertical velocity w)
+    ZGW(KSTART:KEND, JL) = REPONGH(JL)*ZGW(KSTART:KEND, JL)
+    IF ( NSPONGE == 1 ) THEN
+      ZGWL(KSTART:KEND, JL) = REPONGH(JL)*ZGWL(KSTART:KEND, JL)
+      ZGWM(KSTART:KEND, JL) = REPONGH(JL)*ZGWM(KSTART:KEND, JL)
+    ENDIF
+
+  ENDIF
+
 ENDDO
 
-DO JVAR=1,NFPASS
-  DO JK=1,NFLEVG
-    ZALPHAF = _ONE_ - REPONGF(JK)
-    ZALPHAH = _ONE_ - REPONGH(JK)
-    DO JL=KSTART,KPROF
-      PSVT0(JL,JK,JVAR)   = ZALPHAF*PSVT0(JL,JK,JVAR)+REPONGF (JK)*RSV00
-      PSVT0L(JL,JK,JVAR)   = ZALPHAF*PSVT0L(JL,JK,JVAR)
-      PSVT0M(JL,JK,JVAR)   = ZALPHAF*PSVT0M(JL,JK,JVAR)
+! -----
+! transform gw ---> vd, compute derivatives of vd
+! -----
+
+IF ( LNHDYN ) THEN
+
+  IF ( NSPONGE == 1 ) THEN
+
+    ! -----
+    ! OLD SPONGE (correct only for d_hat)
+    ! -----
+
+    DO JL = 1, NFLEVG
+
+      PSVD0 (KSTART:KEND, JL) = &
+        & (ZGW (KSTART:KEND, JL - 1) - ZGW (KSTART:KEND, JL))/SIDPHI(JL)
+      PSVD0L(KSTART:KEND, JL) = &
+        & (ZGWL(KSTART:KEND, JL - 1) - ZGWL(KSTART:KEND, JL))/SIDPHI(JL)
+      PSVD0M(KSTART:KEND, JL) =  &
+        & (ZGWM(KSTART:KEND, JL - 1) - ZGWM(KSTART:KEND, JL))/SIDPHI(JL)
+
     ENDDO
-  ENDDO
-ENDDO
 
-!     ------------------------------------------------------------------
+  ELSEIF ( NSPONGE == 2 ) THEN
+
+    ! -----
+    ! NEW SPONGE
+    ! -----
+
+    ! compute X-term (needed for d_4)
+    IF ( NVDVAR == 4 ) THEN
+
+      CALL GNHX( &
+        & KSTART , KEND   , POROGL , POROGM , POROGLL, &
+        & POROGLM, POROGMM, PSPT0  , PSPT0L , PSPT0M , &
+        & PTT0   , PTT0L  , PTT0M  , PQT0   , PQT0L  , &
+        & PQT0M  , PLT0   , PLT0L  , PLT0M  , PIT0   , &
+        & PIT0L  , PIT0M  , PUT0   , PUT0L  , PVT0   , &
+        & PVT0L  , PVORT0 , PDIVT0 , PSPD0  , PSPD0L , &
+        & PSPD0M , ZNHX                                &
+      & )
+
+    ENDIF
+
+    ! transform gw ---> vd
+    CALL GNHGW2SVD( &
+      & KSTART , KEND   , PSPT0  , PTT0   , PSPD0  , &
+      & ZNHX   , ZGW    , PSVD0                                       &
+    & )
+
+    ! compute grad(vd) - dirty part using spectral transforms
+    DO JL = 1, NFLEVG
+
+      ZRM(1:NPROMA, 1, 1) = PSVD0(1:NPROMA, JL)
+
+      CALL EDIR_TRANS(PGP = ZRM   , PSPSCALAR = ZSPM, KPROMA = NPROMA)
+      CALL EINV_TRANS(PGP = ZRMOUT, PSPSCALAR = ZSPM, KPROMA = NPROMA, &
+      & LDSCDERS = .TRUE.)
+
+      PSVD0L(1:NPROMA, JL) = ZRMOUT(1:NPROMA, 3, 1)
+      PSVD0M(1:NPROMA, JL) = ZRMOUT(1:NPROMA, 2, 1)
+
+      ! this is for consistency between vd and grad(vd)
+      PSVD0 (1:NPROMA, JL) = ZRMOUT(1:NPROMA, 1, 1)
+
+    ENDDO
+
+  ENDIF
+
+ENDIF
+
+! -----
 
 RETURN
 END SUBROUTINE GPSPNG
+

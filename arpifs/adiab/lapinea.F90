@@ -1,16 +1,22 @@
-SUBROUTINE LAPINEA(KSTART,KPROF,KASLB1 &
+SUBROUTINE LAPINEA( &
+ ! --- INPUT ------------------------------------------------------------------
+ & KSTART,KPROF,KASLB1 &
  &,KPROMA,KFLDN,KFLDX,KBUF &
  &,PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO &
  &,PGNORDL,PGNORDM,PINDX,PINDY &
  &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
+ ! --- INPUT/OUTPUT -----------------------------------------------------------
  &,KVSEPC,KVSEPL &
+ ! --- OUTPUT -----------------------------------------------------------------
  &,PQX,PQY,PR,PS &
  &,PUF,PVF &
  &,KL0,KLH0,PDLO &
  &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+ &,KL0H,PDLOH &
+ &,PDLATH,PCLAH,PDVERH,PVINTWH &
  &,PCOSCO,PSINCO,PCOPHI,PSINLA &
- &,PLEV &
  &,PVDERW,PHVW & 
+ ! --- INPUT-TEST -------------------------------------------------------------
  &,CDLOCK)
 
 #include "tsmbkind.h"
@@ -20,13 +26,14 @@ USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,&
             &NDLUXG   ,NFLEVG   ,NFPASS   ,NDGSAH   ,NDGENH   ,&
             &NRLEVX   ,LGPO3    ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LRPLANE  ,LVERCOR
+USE YOMCT0   , ONLY : LRPLANE  ,LVERCOR  ,LNHDYN
+USE YOMDYNA  , ONLY : LGWADV
 USE YOMDYN   , ONLY : NITMP    ,VMAX1    ,VMAX2    ,VETAON   ,&
             &VETAOX   ,LHVSV    ,LHVO3    ,LSETTLS  ,LELTRA   ,LADVF
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
-USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,VCUICO   ,&
-            &NVAUTF   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,&
+USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,VCUICO   ,VCUICOH  ,&
+            &NVAUTF   ,NVAUTH   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,&
             &RSTRET   ,R4JP     ,RC2P1    ,RC2M1    ,VRLEVX
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
@@ -111,6 +118,9 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !          PDVER   - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
+!          KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH:
+!                  - The same as KL0,PDLO,PDLAT,PCLA,PDVER,PVINTW but
+!                    for interpolation of half-levels data.
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
@@ -122,7 +132,6 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !          PSINLA  - sine of the interpolation point geographical latitude.
 !          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
-!          PLEV    - vertical coordinate of the interpolation point.
 !          PVDERW  - weights to compute vertical derivatives necessary for
 !                    Hermite cubic vertical interpolation.
 !          PHVW    - Hermite vertical cubic interpolation weights.
@@ -245,6 +254,8 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !         - restore options using Hermite vertical interpolations.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
 !     ------------------------------------------------------------------
 #endif
 
@@ -296,11 +307,16 @@ REAL_B,INTENT(OUT)      :: PCLA(KPROMA,NFLEVG,2:4)
 INTEGER_M,INTENT(OUT)   :: KLEV(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)      :: PDVER(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)      :: PVINTW(KPROMA,NFLEVG,2:4)
+INTEGER_M,INTENT(OUT)   :: KL0H(KPROMA,0:NFLEVG,0:3)
+REAL_B,INTENT(OUT)      :: PDLOH(KPROMA,0:NFLEVG,0:3)
+REAL_B,INTENT(OUT)      :: PDLATH(KPROMA,0:NFLEVG)
+REAL_B,INTENT(OUT)      :: PCLAH(KPROMA,0:NFLEVG,2:4)
+REAL_B,INTENT(OUT)      :: PDVERH(KPROMA,0:NFLEVG)
+REAL_B,INTENT(OUT)      :: PVINTWH(KPROMA,0:NFLEVG,2:4)
 REAL_B,INTENT(OUT)      :: PCOSCO(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)      :: PSINCO(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)      :: PCOPHI(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)      :: PSINLA(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT)      :: PLEV(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT)      :: PVDERW(KPROMA,NFLEVG,2,2)
 REAL_B,INTENT(OUT)      :: PHVW(KPROMA,NFLEVG,4)
 
@@ -326,6 +342,7 @@ REAL_B :: ZDSTRET
 REAL_B :: ZGMDTX(KPROMA)
 REAL_B :: ZGMDTY(KPROMA)
 REAL_B :: ZLAT(KPROMA,NFLEVG)
+REAL_B :: ZLEV(KPROMA,NFLEVG)
 REAL_B :: ZLON(KPROMA,NFLEVG)
 REAL_B :: ZLSDEPI(NDGSAH:NDGENH)
 REAL_B :: ZPIS2
@@ -397,7 +414,7 @@ IF (LRPLANE) THEN
    &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
    &,KVSEPC,KVSEPL &
    &,ZLON,ZLAT &
-   &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
+   &,PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV &
    &,PR,PS &
    &,PUF,PVF &
    &,KL0,KLH0,PDLO &
@@ -430,7 +447,7 @@ ELSE
    &,PGNORDL,PGNORDM &
    &,KVSEPC,KVSEPL &
    &,ZLON,ZLAT &
-   &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
+   &,PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV &
    &,PR,PS &
    &,PUF,PVF &
    &,KL0,KLH0,PDLO &
@@ -445,6 +462,9 @@ ENDIF
 !              PREPARE INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
 
+!*       3.1   Full-level Quantities.
+!              ---------------------
+
 CALL LAIDEP(KASLB1,KPROMA,KSTART,KPROF,NFLEVG &
  &,NDGSAH,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
  &,IHVIO,LFINDVSEP,KBUF,ISTALAT &
@@ -457,13 +477,29 @@ CALL LAIDEP(KASLB1,KPROMA,KSTART,KPROF,NFLEVG &
  &,RIPI1(NDGSAH),RIPI2(NDGSAH) &
  &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
  &,KVSEPC,KVSEPL &
- &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
+ &,PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV &
  &,ZLON,ZLAT &
  &,PQX,PQY &
  &,KL0,KLH0,PDLO &
  &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
  &,PVDERW,PHVW &
  &,'LAIDEP')
+
+!*       3.2   Half-level Quantities.
+!              ---------------------
+
+IF (LNHDYN.AND.LGWADV) THEN
+  CALL LAIDEPH(KASLB1,KPROMA,KSTART,KPROF,NFLEVG &
+   &,NDGSAH,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
+   &,IHVIO,ISTALAT &
+   &,LLADJO,LRPLANE &
+   &,VETAF,VETAH &
+   &,NRLEVX,NVAUTH,VCUICOH,VRLEVX &
+   &,PCOSCO,PSINCO,ZLEV &
+   &,KL0H,PDLOH &
+   &,PDLATH,PCLAH,PDVERH,PVINTWH &
+   &,'LAIDEPH')
+ENDIF
 
 !     ------------------------------------------------------------------
 

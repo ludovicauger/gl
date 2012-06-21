@@ -103,16 +103,16 @@ USE MPL_MODULE
 !        D.Dent        : 00-09-01  MPE to MPL conversion
 !        R. El Khatib  : 01-01-26 SUCDDH moved inside SUNDDH
 !        R. El Khatib  : 01-02-01 SUCFU/XFU moved from su0yoma to su0yomb after calling susta
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
 
+! * LOCAL CHARACTER SCALARS:
 CHARACTER*35 CLINE
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR
 
 !     ------------------------------------------------------------------
 CLINE='----------------------------------'
@@ -143,6 +143,10 @@ CALL SUARG
 WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
 CALL SUCT0(NULOUT)
 IF (LELAM)  CALL SUECT0(NULOUT)
+
+!*    Initialize dynamics: part A
+WRITE(NULOUT,*) '--- Set up dynamics part A ---------',CLINE
+CALL SUDYNA(NULOUT)
 
 !*    Initialize message passing interface
 WRITE(NULOUT,*) '--- Set up message passing interface ',CLINE

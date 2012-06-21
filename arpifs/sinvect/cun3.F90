@@ -53,6 +53,7 @@ SUBROUTINE CUN3
 !        Mike Fisher    : 97-01-31 write vectors for SKF
 !        Mike Fisher    : 97-12-03 spectral SCALP for NLANTYPE=5,6,8,9
 !        Mike Fisher    : 97-12-05 call cun3 directly from CNT0
+!        P.Smolikova    : 02-09-30 interface to SUSPEC for d4 in NH
 !     ------------------------------------------------------------------
 #endif
 
@@ -99,6 +100,7 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMSKF   , ONLY : LWRISKF  ,NWRISKF  ,MSKFVEC  ,LTWSKFY  ,LTWSKFZ  ,LSKF&
                     &,SKFROT
 USE YOMCAIN  , ONLY : CAIN     ,CAININ   ,CAININAD
+USE YOMAUX   , ONLY : SPVDAUX
 USE YOM_DISTRIBUTED_VECTORS
 USE SUB_SCAAS
 
@@ -153,7 +155,7 @@ IF(LSIMOB)THEN
     LLSPOR=.FALSE.
   ENDIF
   CALL SUSPEC(LLFIRST,2,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,&
-   &SPSVD,SPSV,SPSP,SPOR,ZSPUB,ZSPVB,LLINOR,LLSPOR)
+   &SPSVD,SPVDAUX,SPSV,SPSP,SPOR,ZSPUB,ZSPVB,LLINOR,LLSPOR)
   LTRREF=.TRUE.
   IF(LELAM)THEN
     DO JLEV=1,NFLEVG

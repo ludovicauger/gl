@@ -8,7 +8,6 @@ SUBROUTINE CASINO
 
 USE QAPABO   , ONLY : JPBLAN   ,JPBLAS   ,JPBLOE   ,JPBLOW   ,&
                      &NBODLA   ,NBODLO   ,NBONLB   ,NBONLP
-USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOBA   , ONLY : MPROTP   ,MNBOTP
 USE YOMANCS  , ONLY : RADIANS
@@ -24,36 +23,9 @@ USE QAKEKI   , ONLY : NDBCVS   ,NDBCVPR  ,NDBCVF   ,NDBCVCQ  ,&
 USE QABOIT   , ONLY : MPROBO   ,MNBOBO
 USE QALOLA   , ONLY : RLAB     ,RLOB
 USE QAVARA   , ONLY : NVMXINV
-USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
-
-#ifdef DOC
-
-!  But : initialisations de toutes les variables  et indices utilises
-!  ---   dans le traitement des observations dans CANARI
-
-!  Sequence d'appel     : CALL CASINO
-!  ----------------
-!  Arguments d'entree   : Tout se passe dans les COMMON
-!  ------------------
-!  Arguments de sortie  : Tout se passe dans les COMMON
-!  -------------------
-!  Sous-programme amont : CAN1
-!  --------------------
-!  Sous-programmes aval :
-!  --------------------
-!  COMMON utilises      : YOMANCS  YOMVNMB  YOMLUN  YOMCOCTP  YOMCMDDR
-!  ---------------        QALOLA  QABOIT  QAKEKI  QAVARA  QACTEX  QAFICO
-!                         YOMGEM
-
-!  Algorithme : initialisations diverses
-!  ----------
-!        R. El Khatib : 01-08-07 Pruning options
-!-----------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-!     LOCAL INTEGER SCALARS
 INTEGER_M :: ILAR, ILOT, J
 
 !----------------------------------------------------------------------
@@ -79,15 +51,15 @@ MPROBO(:,:) = 0
 ILOT = MOD( (JPBLOE-JPBLOW) , NBODLO )
 ILAR = MOD( (JPBLAN-JPBLAS) , NBODLA )
 
-IF ( ILOT /= 0.OR. ILAR /= 0 ) THEN
+IF ( ILOT /= 0 .OR. ILAR /= 0 ) THEN
   WRITE (NULOUT,311) JPBLAN,JPBLAS,JPBLOE,JPBLOW,NBODLA,NBODLO
   311 FORMAT(/,' ***** CASINO : PB DEFINITION BOITE *****',&
-   &/,10X,'Latitude maximale nord    : ',I5,&
-   &/,10X,'Latitude minimale sud     : ',I5,&
-   &/,10X,'Longitude maximale est    : ',I5,&
-   &/,10X,'Longitude maximale ouest  : ',I5,&
-   &/,10X,'Long. boite sur meridien  : ',I5,&
-   &/,10X,'Long. boite sur parallele : ',I5,/)
+            &/,10X,'Latitude maximale nord    : ',I5,&
+            &/,10X,'Latitude minimale sud     : ',I5,&
+            &/,10X,'Longitude maximale est    : ',I5,&
+            &/,10X,'Longitude maximale ouest  : ',I5,&
+            &/,10X,'Long. boite sur meridien  : ',I5,&
+            &/,10X,'Long. boite sur parallele : ',I5,/)
   CALL ABOR1 (' ***** CASINO : PROBLEME BOITE ***** ')
 ENDIF
 
@@ -226,6 +198,6 @@ NCUSN    = 28
 NCUSST   = 29
 NCUVAR   = 30
 
-
+!----------------------------------------------------------------------
 RETURN
 END SUBROUTINE CASINO

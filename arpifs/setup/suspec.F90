@@ -1,6 +1,6 @@
 SUBROUTINE SUSPEC(LDFIRST,KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,&
- &PSPW,PSPS,PSPSPD,PSPSVD,PSPSV,PSPSP,PSPOR,PSPUB,PSPVB,LDINOR,&
- &LDSPOR)
+ &PSPW,PSPS,PSPSPD,PSPSVD,PSPVDAUX,PSPSV,PSPSP,PSPOR,PSPUB,PSPVB,&
+ &LDINOR,LDSPOR)
 
 
 #include "tsmbkind.h"
@@ -11,6 +11,7 @@ USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,&
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
             &LSPO3    ,LSPL     ,LSPI     
+USE YOMDYNA  , ONLY : NVDVAR
 
 #ifdef DOC
 
@@ -97,6 +98,7 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
 !        Modified 99-04-16 by R. El Khatib suspecasm+dm => suspeca + suspecabld
 !        Modified 00-04-18 by M. SZCZECH: spectral thermodynamic ozon
 !        Modified 01-04-20 by R. El Khatib : LARPEGEF + N3DINI for tests
+!        Modified 02-09-30 by P.Smolikova : d4 in NH (interface to SUSPECA)
 !     ------------------------------------------------------------------
 #endif
 
@@ -117,7 +119,7 @@ REAL_B :: PSPVOR(:,:),PSPDIV(:,:)
 REAL_B :: PSPT  (:,:),PSPQ  (:,:)
 REAL_B :: PSPO3 (:,:),PSPW  (:,:)
 REAL_B :: PSPS  (:,:),PSPSPD(:,:)
-REAL_B :: PSPSVD(:,:)
+REAL_B :: PSPSVD(:,:),PSPVDAUX(:,:)
 REAL_B :: PSPSV (:,:,:)
 REAL_B :: PSPSP (:),PSPOR(:)
 REAL_B :: PSPUB (:),PSPVB(:)
@@ -166,7 +168,7 @@ ELSEIF(NCONF == 1 &
 !*       2.1   INITIALIZE SPECTRAL FIELDS FROM *FA* FILE.
 
     CALL SUSPECA(KFILE,LLDATA,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,PSPSV,&
-     &PSPSP,PSPOR,PSPSPD,PSPSVD,PSPO3,PSPUB,PSPVB,LDINOR)
+     &PSPSP,PSPOR,PSPSPD,PSPSVD,PSPVDAUX,PSPO3,PSPUB,PSPVB,LDINOR)
     LDSPOR=.TRUE.
 
   ELSEIF ( N3DINI == 0 ) THEN
@@ -208,6 +210,9 @@ ELSEIF(NCONF == 1 &
       IF(LNHDYN) THEN
         PSPSPD(JLEV,JSP) = _ZERO_
         PSPSVD(JLEV,JSP) = _ZERO_
+        IF (NVDVAR==4) THEN
+          PSPVDAUX(JLEV,JSP) = _ZERO_
+        ENDIF
       ENDIF
     ENDDO
   ENDDO

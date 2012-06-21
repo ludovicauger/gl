@@ -132,6 +132,7 @@ SUBROUTINE ACNEBT ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KNEBH,&
 !        97-05, gestion des cles de recouvrement - M. Deque
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        R. El Khatib : 01-08-07 Pruning options
+!      2002-10, change definition of PQLI and PQICE: they become grid-size values - J.M. Piriou.
 !-----------------------------------------------------------------------
 
 
@@ -418,8 +419,8 @@ DO JLEV=KTDIA,KLEV
   DO JLON=KIDIA,KFDIA
     ZRED=_ONE_/(_ONE_+QLIMI*PNEB(JLON,JLEV)*(PQLI(JLON,JLEV)&
      &+PQICE(JLON,JLEV)))
-    PQLI(JLON,JLEV)=ZRED*PQLI(JLON,JLEV)
-    PQICE(JLON,JLEV)=ZRED*PQICE(JLON,JLEV)
+    PQLI(JLON,JLEV)=ZRED*PQLI(JLON,JLEV)*PNEB(JLON,JLEV)
+    PQICE(JLON,JLEV)=ZRED*PQICE(JLON,JLEV)*PNEB(JLON,JLEV)
   ENDDO
 ENDDO
 
@@ -453,5 +454,4 @@ DO JLON=KIDIA,KFDIA
   PCLCT(JLON)=_ONE_-PCLCT(JLON)
 ENDDO
 
-RETURN
 END SUBROUTINE ACNEBT

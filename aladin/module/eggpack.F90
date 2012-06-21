@@ -1,6 +1,6 @@
 MODULE EGGPACK
 !
-! Version 2000.0306 by JD GRIL
+! Version 2002.1003 by JD GRIL
 !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! DOC !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !
@@ -8,15 +8,15 @@ MODULE EGGPACK
 !Case" for Lambert Conic Comformal, Polar Stereographic and Mercator. A Domain
 !Maker subroutine for grid points domain defined by its center is present.
 ! * The functions are classed in three types :
-!  - Independent functions
-!  - Specific functions -| theses functions work for single point data structure
-!  - Generic functions  -| or for array of single point data structure (rank of
+!  - Independants functions
+!  - Specifics functions -| theses functions work for single point data structure
+!  - Generics functions  -| or for array of single point data structure (rank of
 !                         | array is one)
 ! * One subroutine to make domain
 !
 ! -1- Decription of Functions :
 !
-!  -1.1- Independent functions : 
+!  -1.1- Independants functions : 
 !
 !    Theses functions have not direct relations with projection but are usefull 
 !    for this package.
@@ -40,7 +40,7 @@ MODULE EGGPACK
 !     Lambert projections (return 0.0 in Mercator : no sense) depending the coor-
 !     dinates of reference point REF_COORD structure of type LOLA (in Degrees).
 !
-!  -1.2- Specific functions : 
+!  -1.2- Specifics functions : 
 !
 !    These functions are only used in Polar Stereographic or Lambert projection
 !    type. Depending the type of arguments (arrays or not) the generic caller-
@@ -67,7 +67,7 @@ MODULE EGGPACK
 !     TETA is angle with reference point longitude (negative in clockwise).
 !            Remark -> PT_XY and PT_RTETA are on projection plane !
 !
-!  -1.3- Generic functions :
+!  -1.3- Generics functions :
 !
 !    These functions are standards for all types of projections (M,L,S). the most
 !    important is :
@@ -192,10 +192,7 @@ MODULE EGGPACK
 !                      longitude.  
 !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-! Author : Jean-Daniel GRIL , CNRM/GMAP/EXT , March 06 2000
-!
-!  Modified:
-!    April 2001 by M. Janousek: A few modifs to plug the module into ALADIN
+! Author : Jean-Daniel GRIL , CNRM/GMAP/EXT , March 28 2002
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !
 !
@@ -204,11 +201,17 @@ MODULE EGGPACK
 !     Include Kinds
 !     -------------
 !
-
-#include "tsmbkind.h"
-
+#ifndef DEBUG
+! force no print info in makdo by default
 #define _DEFP_ .FALSE.
-
+#else
+! force print info in makdo by default
+#define _DEFP_ .TRUE.
+#endif
+#ifndef CLASSIC
+#include "tsmbkind.h"
+! Kinds def for operational : needs tsmbkind.h and PARKIND1.f90 files
+#define FLOAT(a) REAL(a,KIND=JPRB)
 #define _IZERO_ 0_JPIM
 #define _IONE_ 1_JPIM
 #define _ITWO_ 2_JPIM
@@ -226,6 +229,33 @@ MODULE EGGPACK
 #define _70DG_ 70.0_JPRB
 #define _20DG_ 20.0_JPRB
 #define _REAR_ 6371229._JPRB
+#else
+! Kinds def for classic Fortran (no file needed)
+#define FLOAT(a) REAL(a)
+#define INTEGER_M INTEGER
+#define REAL_B REAL
+#define _IZERO_ 0
+#define _IONE_ 1
+#define _ITWO_ 2
+#define _ITHREE_ 3
+#define _IFOUR_ 4
+#define _IFIVE_ 5
+#define _ISIX_ 6
+#define _ISEVEN_ 7
+#define _IEIGHT_ 8
+!
+#define _HALF_ 0.5
+#define _ZERO_ 0.0
+#define _ONE_ 1.0
+#define _TWO_ 2.0
+#define _THREE_ 3.0
+#define _FOUR_ 4.0
+#define _PIDG_ 180.0
+#define _90DG_ 90.0
+#define _70DG_ 70.0
+#define _20DG_ 20.0
+#define _REAR_ 6371229.
+#endif
 !
 ! ******************* Loading module ********************************************
 !
@@ -358,14 +388,21 @@ CONTAINS
     WRITE(TKOUT,'(13X,A7,10X,A7)') " On X  "," On Y  " 
     WRITE(TKOUT,'(13X,I7,10X,I7)') G_INFO%G_SIZE%ONX,G_INFO%G_SIZE%ONY
     WRITE(TKOUT,*) "  -Most important points informations :"
-    WRITE(TKOUT,'(X,A7,X,"|",X,A9,X,"|",X,A8,X,"|",X,A16)') " Points ","Longitude","Latitude","   Map Factor   " 
+    WRITE(TKOUT,'(1X,A7,1X,"|",1X,A9,1X,"|",1X,A8,1X,"|",1X,A16)') &
+         " Points ","Longitude","Latitude","   Map Factor   " 
     WRITE(TKOUT,'(A47)') "------------------------------------------------"
-    WRITE(TKOUT,'(X,A7,X,"|",2X,F7.2,2X,"|",2X,F7.2,X,"|",X,G16.10)') "Center ",G_INFO%CT_COORD%LON,G_INFO%CT_COORD%LAT,G_INFO%MF_CT
-    WRITE(TKOUT,'(X,A7,X,"|",2X,F7.2,2X,"|",2X,F7.2,X,"|",X,G16.10)') "Refer. ",G_INFO%RF_COORD%LON,G_INFO%RF_COORD%LAT,G_INFO%MF_RF
-    WRITE(TKOUT,'(X,A7,X,"|",2X,F7.2,2X,"|",2X,F7.2,X,"|",X,G16.10)') "S.West ",G_INFO%SW_COORD%LON,G_INFO%SW_COORD%LAT,G_INFO%MF_SW
-    WRITE(TKOUT,'(X,A7,X,"|",2X,F7.2,2X,"|",2X,F7.2,X,"|",X,G16.10)') "S.East ",G_INFO%SE_COORD%LON,G_INFO%SE_COORD%LAT,G_INFO%MF_SE
-    WRITE(TKOUT,'(X,A7,X,"|",2X,F7.2,2X,"|",2X,F7.2,X,"|",X,G16.10)') "N.East ",G_INFO%NE_COORD%LON,G_INFO%NE_COORD%LAT,G_INFO%MF_NE
-    WRITE(TKOUT,'(X,A7,X,"|",2X,F7.2,2X,"|",2X,F7.2,X,"|",X,G16.10)') "N.West ",G_INFO%NW_COORD%LON,G_INFO%NW_COORD%LAT,G_INFO%MF_NW
+    WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
+         "Center ",G_INFO%CT_COORD%LON,G_INFO%CT_COORD%LAT,G_INFO%MF_CT
+    WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
+         "Refer. ",G_INFO%RF_COORD%LON,G_INFO%RF_COORD%LAT,G_INFO%MF_RF
+    WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
+         "S.West ",G_INFO%SW_COORD%LON,G_INFO%SW_COORD%LAT,G_INFO%MF_SW
+    WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
+         "S.East ",G_INFO%SE_COORD%LON,G_INFO%SE_COORD%LAT,G_INFO%MF_SE
+    WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
+         "N.East ",G_INFO%NE_COORD%LON,G_INFO%NE_COORD%LAT,G_INFO%MF_NE
+    WRITE(TKOUT,'(1X,A7,1X,"|",2X,F7.2,2X,"|",2X,F7.2,1X,"|",1X,G16.10)') &
+         "N.West ",G_INFO%NW_COORD%LON,G_INFO%NW_COORD%LAT,G_INFO%MF_NW
     WRITE(TKOUT,*) "============================================================="   
   END SUBROUTINE INFO_DOMI_PRINT
 ! -------------------------------------------------------------------------------
@@ -394,8 +431,8 @@ CONTAINS
     WRITE(TKOUT,*) 
     WRITE(TKOUT,*) "  -Reference Point Coordinates :"
     WRITE(TKOUT,'(13X,A7,10X,A7)') "Degrees","Radians"
-    WRITE(TKOUT,'(X,"Longitude : ",F7.2,5X,G16.10)') P_P%REF_PT%LON/DTR,P_P%REF_PT%LON
-    WRITE(TKOUT,'(X,"Latitude  : ",F7.2,5X,G16.10)') P_P%REF_PT%LAT/DTR,P_P%REF_PT%LAT
+    WRITE(TKOUT,'(1X,"Longitude : ",F7.2,5X,G16.10)') P_P%REF_PT%LON/DTR,P_P%REF_PT%LON
+    WRITE(TKOUT,'(1X,"Latitude  : ",F7.2,5X,G16.10)') P_P%REF_PT%LAT/DTR,P_P%REF_PT%LAT
     WRITE(TKOUT,*) "  -Projection Characteristics  :"
     WRITE(TKOUT,'(13X,A16,5X,A18)') "   ERPK or KL   ","Type of Projection"
     WRITE(TKOUT,'(13X,G16.10,13X,A1)') P_P%KL,P_P%TYPE_PJ
@@ -481,7 +518,7 @@ CONTAINS
 ! ******************* Specifics functions ***************************************
 !
 ! STPL : STEREOGRAPHIQUE POLAIRE / LAMBERT MODE FONCTIONS 
-! Transform LAT-LON to R-TETA, R-TETA to XY in STD Origin and reverse 
+! Transform LAT-LON to R-TETA, R-TETA to XY in STD Origin and reverse (-+R)
 ! -------------------------------------------------------------------------------
   TYPE (RTETA) FUNCTION STPL_LATLON_TO_RTETA_S(PT_COORD,P_PJ,PI) RESULT (PT_RTETA)
     ! PT_COORD in Radians
@@ -515,7 +552,7 @@ CONTAINS
     TYPE (PARAM_PROJ), INTENT(IN)                                     :: P_PJ
     REAL_B, INTENT(IN), OPTIONAL                                      :: PI
 
-    REAL_B                                        :: TPI
+    REAL_B                                        :: TPI,TATNG
 
     IF (PRESENT(PI)) THEN
        TPI = PI
@@ -523,7 +560,16 @@ CONTAINS
        TPI = ASIN(_ONE_)*_TWO_
     END IF
     PT_RTETA%R    = SQRT((PT_XY%X*PT_XY%X)+(PT_XY%Y*PT_XY%Y))
-    PT_RTETA%TETA = TPI*SIGN(_ONE_,PT_XY%X)*(SIGN(_HALF_,P_PJ%POLE*PT_XY%Y)+_HALF_)+ATAN(-P_PJ%POLE*(PT_XY%X/PT_XY%Y))
+    IF (PT_XY%Y == _ZERO_) THEN
+       IF (PT_XY%X == _ZERO_) THEN
+          TATNG = TPI
+       ELSE
+          TATNG = SIGN(TPI/_TWO_,-P_PJ%POLE*PT_XY%X)
+       END IF
+    ELSE
+       TATNG = ATAN(-P_PJ%POLE*(PT_XY%X/PT_XY%Y))
+    END IF
+    PT_RTETA%TETA = TPI*SIGN(_ONE_,PT_XY%X)*(SIGN(_HALF_,P_PJ%POLE*PT_XY%Y)+_HALF_)+TATNG
     ! This term   : <-------------------------------------------------------------> modifies the value of atan() according 
     ! the square defined by :  y<0 => 0 ; x>0 and y>0 => pi ; x<0 and y>0 => -pi
   END FUNCTION STLP_XY_TO_RTETA_S
@@ -579,8 +625,9 @@ CONTAINS
     TYPE (PARAM_PROJ), INTENT(IN)                                     :: P_PJ
     REAL_B, INTENT(IN), OPTIONAL                                      :: PI
     TYPE (RTETA), DIMENSION(SIZE(PT_XY))                              :: PT_RTETA
-
+    
     REAL_B                                        :: TPI
+    REAL_B, DIMENSION(SIZE(PT_XY))                :: TATNG   
 
     IF (PRESENT(PI)) THEN
        TPI = PI
@@ -588,7 +635,16 @@ CONTAINS
        TPI = ASIN(_ONE_)*_TWO_
     END IF
     PT_RTETA(:)%R    = SQRT((PT_XY(:)%X*PT_XY(:)%X)+(PT_XY(:)%Y*PT_XY(:)%Y))
-    PT_RTETA(:)%TETA = TPI*SIGN(_ONE_,PT_XY(:)%X)*(SIGN(_HALF_,P_PJ%POLE*PT_XY(:)%Y)+_HALF_)+ATAN(-P_PJ%POLE*(PT_XY(:)%X/PT_XY(:)%Y))
+    WHERE (PT_XY(:)%Y == _ZERO_)
+       WHERE (PT_XY(:)%X == _ZERO_)
+          TATNG = TPI
+       ELSEWHERE
+          TATNG = SIGN(TPI/_TWO_,-P_PJ%POLE*PT_XY(:)%X)
+       END WHERE
+    ELSEWHERE
+       TATNG = ATAN(-P_PJ%POLE*(PT_XY(:)%X/PT_XY(:)%Y))
+    END WHERE
+    PT_RTETA(:)%TETA = TPI*SIGN(_ONE_,PT_XY(:)%X)*(SIGN(_HALF_,P_PJ%POLE*PT_XY(:)%Y)+_HALF_)+TATNG(:)
     ! This term      : <-------------------------------------------------------------------> modifies the value of atan() according 
     ! the square defined by :  y<0 => 0 ; x>0 and y>0 => pi ; x<0 and y>0 => -pi
   END FUNCTION STLP_XY_TO_RTETA_V
@@ -614,10 +670,10 @@ CONTAINS
 !
 ! ******************* Generics functions ****************************************
 !
-! Creation of Structure Definition projection type
+! Creation of Structure Definition projection type (-+D)
 ! -------------------------------------------------------------------------------
   TYPE (PARAM_PROJ) FUNCTION REF_DATAS (REF_COORD,PI,RA) RESULT (P_P)
-    ! REF_COORD in Degrees
+    ! REF_COORD in -+Degrees
     TYPE (LOLA), INTENT(IN)                                           :: REF_COORD
     REAL_B, INTENT(IN), OPTIONAL                                      :: PI, RA
 
@@ -634,6 +690,7 @@ CONTAINS
        TPI = ASIN(_ONE_)*_TWO_
     END IF
     DTR = TPI/_PIDG_
+    ! P_P%REF in -+Radians
     P_P%REF_PT%LON  = REF_COORD%LON*DTR
     P_P%REF_PT%LAT  = REF_COORD%LAT*DTR  
     P_P%POLE        = POLE_IS(REF_COORD)
@@ -646,10 +703,10 @@ CONTAINS
     END IF
   END FUNCTION REF_DATAS
 ! -------------------------------------------------------------------------------  
-! Change of origine between STD and NEW and reverse
+! Change of origine between STD and NEW and reverse (-+D) 
 ! -------------------------------------------------------------------------------
   TYPE (XY) FUNCTION XY_NEW_TO_STD_ORIGIN_S(NEW_ORIGIN_COORD,PT_XY_IN_NEW_ORIGIN,P_PJ,PI) RESULT (PT_XY_IN_STD_ORIGIN)
-    ! NEW_ORIGIN_COORD in Degrees
+    ! NEW_ORIGIN_COORD in -+Degrees
     TYPE (LOLA), INTENT(IN)                                           :: NEW_ORIGIN_COORD
     TYPE (XY), INTENT(IN)                                             :: PT_XY_IN_NEW_ORIGIN
     TYPE (PARAM_PROJ), INTENT(IN)                                     :: P_PJ
@@ -673,7 +730,7 @@ CONTAINS
   END FUNCTION XY_NEW_TO_STD_ORIGIN_S
 ! -------------------------------------------------------------------------------
   TYPE (XY) FUNCTION XY_STD_TO_NEW_ORIGIN_S(NEW_ORIGIN_COORD,PT_XY_IN_STD_ORIGIN,P_PJ,PI) RESULT (PT_XY_IN_NEW_ORIGIN)
-    ! NEW_ORIGIN_COORD in Degrees
+    ! NEW_ORIGIN_COORD in -+Degrees
     TYPE (LOLA), INTENT(IN)                                           :: NEW_ORIGIN_COORD
     TYPE (XY), INTENT(IN)                                             :: PT_XY_IN_STD_ORIGIN
     TYPE (PARAM_PROJ), INTENT(IN)                                     :: P_PJ
@@ -697,7 +754,7 @@ CONTAINS
   END FUNCTION XY_STD_TO_NEW_ORIGIN_S
 ! -------------------------------------------------------------------------------
   FUNCTION XY_NEW_TO_STD_ORIGIN_V(NEW_ORIGIN_COORD,PT_XY_IN_NEW_ORIGIN,P_PJ,PI) RESULT (PT_XY_IN_STD_ORIGIN)
-    ! NEW_ORIGIN_COORD in Degrees
+    ! NEW_ORIGIN_COORD in -+Degrees
     TYPE (LOLA), INTENT(IN)                                           :: NEW_ORIGIN_COORD
     TYPE (XY), DIMENSION(:), INTENT(IN)                               :: PT_XY_IN_NEW_ORIGIN
     TYPE (PARAM_PROJ), INTENT(IN)                                     :: P_PJ  
@@ -723,7 +780,7 @@ CONTAINS
   END FUNCTION XY_NEW_TO_STD_ORIGIN_V
 ! -------------------------------------------------------------------------------
   FUNCTION XY_STD_TO_NEW_ORIGIN_V(NEW_ORIGIN_COORD,PT_XY_IN_STD_ORIGIN,P_PJ,PI) RESULT (PT_XY_IN_NEW_ORIGIN)
-    ! NEW_ORIGIN_COORD in Degrees
+    ! NEW_ORIGIN_COORD in -+Degrees
     TYPE (LOLA), INTENT(IN)                                           :: NEW_ORIGIN_COORD
     TYPE (XY), DIMENSION(:), INTENT(IN)                               :: PT_XY_IN_STD_ORIGIN
     TYPE (PARAM_PROJ), INTENT(IN)                                     :: P_PJ
@@ -747,10 +804,10 @@ CONTAINS
     PT_XY_IN_NEW_ORIGIN(:)%Y = PT_XY_IN_STD_ORIGIN(:)%Y-N_O_PT_XY%Y
   END FUNCTION XY_STD_TO_NEW_ORIGIN_V
 ! -------------------------------------------------------------------------------  
-! Coordinates transforms between XY in STD Origin and LAT-LON
+! Coordinates transforms between XY in STD Origin and LAT-LON (-+R)
 ! -------------------------------------------------------------------------------
   TYPE (XY) FUNCTION LATLON_TO_XY_S(PT_COORD,P_PJ,PI) RESULT (PT_XY)
-    ! PT_COORD in Radians
+    ! PT_COORD in -+Radians
     ! PT_XY in STD Origin 
     TYPE (LOLA), INTENT(IN)                                           :: PT_COORD
     TYPE (PARAM_PROJ), INTENT(IN)                                     :: P_PJ
@@ -773,7 +830,7 @@ CONTAINS
 ! -------------------------------------------------------------------------------
   TYPE (LOLA) FUNCTION XY_TO_LATLON_S(PT_XY,P_PJ,PI) RESULT (PT_COORD)
     ! PT_XY in STD Origin 
-    ! PT_COORD in Radians
+    ! PT_COORD in -+Radians??
     TYPE (XY), INTENT(IN)                                             :: PT_XY
     TYPE (PARAM_PROJ), INTENT(IN)                                     :: P_PJ
     REAL_B, INTENT(IN), OPTIONAL                                      :: PI
@@ -794,7 +851,7 @@ CONTAINS
   END FUNCTION XY_TO_LATLON_S
 ! -------------------------------------------------------------------------------
   FUNCTION LATLON_TO_XY_V(PT_COORD,P_PJ,PI) RESULT (PT_XY)
-    ! PT_COORD in Radians
+    ! PT_COORD in -+Radians
     ! PT_XY in STD Origin 
     TYPE (LOLA), DIMENSION(:), INTENT(IN)                             :: PT_COORD
     TYPE (PARAM_PROJ), INTENT(IN)                                     :: P_PJ
@@ -818,7 +875,7 @@ CONTAINS
 ! -------------------------------------------------------------------------------
   FUNCTION XY_TO_LATLON_V(PT_XY,P_PJ,PI) RESULT (PT_COORD)
     ! PT_XY in STD Origin 
-    ! PT_COORD in Radians
+    ! PT_COORD in -+Radians??
     TYPE (XY), DIMENSION(:), INTENT(IN)                               :: PT_XY
     TYPE (PARAM_PROJ), INTENT(IN)                                     :: P_PJ
     REAL_B, INTENT(IN), OPTIONAL                                      :: PI
@@ -842,7 +899,7 @@ CONTAINS
 ! Functions MAP_FACTOR and GN 
 ! -------------------------------------------------------------------------------
   REAL_B FUNCTION MAP_FACTOR_S(PT_COORD,P_PJ,PI,RA)
-    ! PT_COORD in Radians
+    ! PT_COORD in -+Radians??
     TYPE (LOLA), INTENT(IN)                                           :: PT_COORD
     TYPE (PARAM_PROJ), INTENT(IN)                                     :: P_PJ
     REAL_B, INTENT(IN), OPTIONAL                                      :: RA, PI
@@ -869,7 +926,7 @@ CONTAINS
   END FUNCTION MAP_FACTOR_S
 ! -------------------------------------------------------------------------------
   FUNCTION MAP_FACTOR_V(PT_COORD,P_PJ,PI,RA)
-    ! PT_COORD in Radians
+    ! PT_COORD in -+Radians??
     TYPE (LOLA), DIMENSION(:),  INTENT(IN)                            :: PT_COORD
     TYPE (PARAM_PROJ), INTENT(IN)                                     :: P_PJ
     REAL_B, INTENT(IN), OPTIONAL                                      :: RA, PI
@@ -897,7 +954,7 @@ CONTAINS
   END FUNCTION MAP_FACTOR_V
 ! -------------------------------------------------------------------------------
   TYPE (PGN) FUNCTION GN_S(PT_COORD,P_PJ)
-    ! PT_COORD in Radians
+    ! PT_COORD in -+Radians??
     TYPE (LOLA), INTENT(IN)                                           :: PT_COORD
     TYPE (PARAM_PROJ), INTENT(IN)                                     :: P_PJ  
 
@@ -911,7 +968,7 @@ CONTAINS
   END FUNCTION GN_S
 ! -------------------------------------------------------------------------------
   FUNCTION GN_V(PT_COORD,P_PJ)
-    ! PT_COORD in Radians
+    ! PT_COORD in -+Radians??
     TYPE (LOLA), DIMENSION(:),  INTENT(IN)                            :: PT_COORD
     TYPE (PARAM_PROJ), INTENT(IN)                                     :: P_PJ
     TYPE (PGN), DIMENSION(SIZE(PT_COORD))                             :: GN_V
@@ -932,7 +989,7 @@ CONTAINS
 !
 ! -------------------------------------------------------------------------------
   SUBROUTINE MAKDO(REF_COORD,CENTER_COORD,PDEL,NB_PTS,GRID_COORD,GRID_MF,GRID_PGN,GRID_INFO,ERR_CODE,LIP,AUTO_STOP,PI,RA,KOUT)
-    ! Input Coordinates are in Degrees, output in Radians excepted in GRID_INFO
+    ! Input Coordinates are in -+Degrees, output in 0+Radians excepted in GRID_INFO : 0+D sauf Ref & Cen -+D
     TYPE (LOLA), INTENT(INOUT)                                        :: REF_COORD, CENTER_COORD
     TYPE (DELTA), INTENT(IN)                                          :: PDEL
     TYPE (NBPTS), INTENT(IN)                                          :: NB_PTS
@@ -1012,8 +1069,8 @@ CONTAINS
     ! Compute XY grid points under CENTER origin
     DO i=_IONE_,NB_PTS%ONX
        DO j=_IONE_,NB_PTS%ONY
-          GRID_XY_C(i,j)%X = (REAL(i,JPRB)-(REAL(NB_PTS%ONX+_IONE_,JPRB)/_TWO_))*PDEL%ONX
-          GRID_XY_C(i,j)%Y = (REAL(j,JPRB)-(REAL(NB_PTS%ONY+_IONE_,JPRB)/_TWO_))*PDEL%ONY
+          GRID_XY_C(i,j)%X = (FLOAT(i)-(FLOAT(NB_PTS%ONX+_IONE_)/_TWO_))*PDEL%ONX
+          GRID_XY_C(i,j)%Y = (FLOAT(j)-(FLOAT(NB_PTS%ONY+_IONE_)/_TWO_))*PDEL%ONY
        END DO
     END DO 
     ! Change XY coordinates in CENTER Origin in STD Origin
@@ -1032,7 +1089,7 @@ CONTAINS
          TEST_5: IF (RETURN_PRINT(ERR_CODE,_IFIVE_,TAS,TKOUT)) THEN; RETURN; END IF TEST_5
       CASE('L')
          ! Validation of Lambert projection
-         IF ((ABS(GRID_INFO%RF_COORD%LAT) < _20DG_).OR.(ABS(GRID_INFO%RF_COORD%LAT) > _70DG_)) ERR_CODE = TAB_ERR_DEF(_IFOUR_)     
+         IF ((ABS(GRID_INFO%RF_COORD%LAT) < _20DG_).OR.(ABS(GRID_INFO%RF_COORD%LAT) > _70DG_)) ERR_CODE = TAB_ERR_DEF(_IFOUR_)
          TEST_6: IF (RETURN_PRINT(ERR_CODE,_ISIX_,TAS,TKOUT)) THEN; RETURN; END IF TEST_6
          IF (((GRID_XY_P(1,1)%X*GRID_XY_P(NB_PTS%ONX,1)%X) < _ZERO_).AND.    &
              ((GRID_XY_P(1,1)%Y*GRID_XY_P(1,NB_PTS%ONY)%Y) < _ZERO_)) ERR_CODE = TAB_ERR_DEF(-_IFIVE_)
@@ -1068,3 +1125,5 @@ CONTAINS
   END SUBROUTINE MAKDO
 ! -------------------------------------------------------------------------------
 END MODULE EGGPACK
+
+

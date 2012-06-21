@@ -34,7 +34,7 @@ USE YOMJCDFI   , ONLY : RACCSPA3, RACCSPA2, RACCSPA1, &
                       & RSTOSPA3, RSTOSPA2, RSTOSPA1
 
 USE YOMSP    , ONLY: SPA3, SPD2D, SP5A3, SP5A2
-USE YEMSP    , ONLY: SPA1
+USE YEMSP    , ONLY: SPA1, SP5A1
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 #ifdef DOC
@@ -94,6 +94,7 @@ USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !        C. Temperton 99-08-16: removed redundant RKROMA
 !        P. GAUTHIER  99-07-21: introduction of JC-DFI
 !        Y.Tremolet   00-08-11: use module TRAJECTORY
+!	 G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !     ------------------------------------------------------------------
 #endif
 
@@ -303,7 +304,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
     IF (LTRREF) THEN
       CLCONF(1:1)='B'
     ELSE
-      CALL GET_TRAJ_SPEC(SP5A3,SP5A2,JSTEP)
+      CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,JSTEP)
       CLCONF(1:1)='0'
     ENDIF
     IF(LL3DVAR) THEN

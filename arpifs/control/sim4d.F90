@@ -30,6 +30,7 @@ USE YEMLAP   , ONLY : NCPL4N
 USE YOMDIMO  , ONLY : NOBTOVG
 USE YOMWAVELET,ONLY : LJBWAVELET,N_WAVELET_CUTOFFS,N_WAVELET_SCALES
 USE YOMLCZ   ,ONLY  : LFORCE   ,LFORCEWR
+USE YOMAUX   ,ONLY  : SPVDAUX
 USE YOM_DISTRIBUTED_VECTORS
 USE SUB_SCAAS
 
@@ -123,6 +124,7 @@ USE SUB_SCAAS
 !        F. Bouttier   99-12-13 : cater for cost-functions without a Jb
 !        J. Barkmeijer 00-11-06 : option LFORCE to use perturbed tendencies
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        P. Smolikova 02-09-30 : interface to SUSPEC for d4 in NH
 !     ----------------------------------------------------------------------
 
 #endif
@@ -312,6 +314,9 @@ IF(LGUESS)THEN
       DO J=1,NOBTOVG
         I=I+1
         ZVAZG(I) = _TWO_*ZVAZX(I)
+        IF (I.LE.50) THEN
+          WRITE(0,*)'SIM4D ',I,ZVAZG(I)
+        ENDIF
         ZFJBCOSTG(IFIE,1)=ZFJBCOSTG(IFIE,1)+ZVAZX(I)*ZVAZX(I)
       ENDDO
     ENDDO
@@ -361,7 +366,7 @@ LLINOR=.FALSE.
 LLFIRST=.TRUE.
 IF(ICONF /= 1) THEN
   CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,&
-   &SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
+   &SPSVD,SPVDAUX,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
   CALL ALLOCATE_VECTOR (ZWORK1_DV,NVADIM)
   CALL CHAVAR (ZWORK1_DV)
   CALL CAIN   (ZWORK1_DV)

@@ -153,6 +153,7 @@ implicit none
   write (NULOUT,101) NDATE,NRESO
 
   INBOBS = 0
+  krlntot = 0
 
 100 continue
   read (NULOBI,*,ERR=902,END=200) &
@@ -213,7 +214,7 @@ SUBROUTINE batodb_leclndiap
 USE BATODB_MODULE
 
 implicit none
-  INTEGER_M :: inbcode, in, ivg, j, il, i0, iheure, ireso
+  INTEGER_M :: ivg, j, il
   character chaine*180
 
   INBLNDIAP(:)=0
@@ -241,28 +242,8 @@ implicit none
         &   LN_DIAP(il)%cident,             &  ! indicatif 
 	&   chaine
       INBLNDIAP(LN_DIAP(il)%iotp) = INBLNDIAP(LN_DIAP(il)%iotp) + 1
-      if ( chaine(1:1) /= '') then
-        LN_DIAP(il)%code=chaine(1:4)
-        read(chaine(5:5),'(i1)') inbcode
-        LN_DIAP(il)%vref(1)=inbcode
-	do in=1,inbcode
-	  i0=6+(in-1)*5
-	  read(chaine(i0:i0+4),*) LN_DIAP(il)%vref(in+1)
-	enddo
-	do in=1,inbcode+1
-	  i0=6+(inbcode)*5+(in-1)*2
-	  read(chaine(i0:i0+1),*) LN_DIAP(il)%vref(in+inbcode+1)
-	enddo
-	i0=i0+3
-	ireso=1
-	if (chaine(i0:i0) == ' ') ireso=0
-	do while (chaine(i0:i0) == 'H') 
-	  read(chaine(i0+1:i0+2),*) iheure
-	  if (iheure == NRESO) ireso=0
-	  i0=i0+4
-	enddo
-	il=il-ireso
-      endif
+      if ((chaine(1:1) /= '').and.(chaine(1:1) /= '!')) &
+	& call batodb_leclnchaine(chaine,il,0)
     enddo
   endif
 1 close (NULFLN)
@@ -302,7 +283,7 @@ USE YOMCOCTP, ONLY : NWPPCD, NEWPPCD, NMBPLT
 implicit none
 
   character chaine*180, cc*1
-  INTEGER_M inbcode,il,i0,in,ivg,j,ireso,iheure
+  INTEGER_M il,in,ivg,j
  
   LN_LOC(:)%iaction=-1 ! blacklistage
   LN_LOC(:)%code=''
@@ -333,34 +314,8 @@ implicit none
 ! lecture des donnees facultatives
 !----------------------------------------------
       if ( cc == 'O' ) LN_LOC(il)%iaction=1 ! forcage
-      if ( chaine(1:1) == '!' ) cycle ligne
-      LN_LOC(il)%code=chaine(1:4)
-      read(chaine(5:5),'(i1)') inbcode
-      if (LN_LOC(il)%code /= 'PROF') then
-        do in=1,inbcode
-          i0=6+(in-1)*8
-          read(chaine(i0:i0+8),*) LN_LOC(il)%vref(in)
-        enddo
-      else
-	LN_LOC(il)%vref(1)=inbcode
-        do in=1,inbcode
-	  i0=6+(in-1)*8
-	  read(chaine(i0:i0+8),*) LN_LOC(il)%vref(in+1)
-	enddo
-	do in=1,inbcode+1
-	  i0=6+(inbcode)*8+(in-1)*2
-	  read(chaine(i0:i0+1),*) LN_LOC(il)%vref(in+inbcode+1)
-        enddo
-	i0=i0+3
-	ireso=1
-	if (chaine(i0:i0) == ' ') ireso=0
-	do while (chaine(i0:i0) == 'H')
-	  read(chaine(i0+1:i0+2),*) iheure
-	  if (iheure == NRESO) ireso=0
-	  i0=i0+4
-        enddo
-	il=il-ireso
-      endif
+      if ((chaine(1:1) /= '').and.(chaine(1:1) /= '!')) &
+	& call batodb_leclnchaine(chaine,il,1)
     enddo ligne
   endif
   1 close(NULFLN)
@@ -372,3 +327,70 @@ implicit none
 
 RETURN
 END SUBROUTINE batodb_leclloc
+
+!===============================================================================
+
+SUBROUTINE batodb_leclnchaine(chaine,kl,ktype)
+
+!--------------------------------------------------------------------------------------
+!  D. Puech   CNRM/GMAP/AAD    06/2002
+!
+!    decodage chaine  liste noire
+!
+!--------------------------------------------------------------------------------------
+! Modifications  
+!--------------------------------------------------------------------------------------
+
+#include "tsmbkind.h"
+USE BATODB_MODULE
+
+implicit none
+
+  character chaine*180
+  INTEGER_M kl,ktype
+  INTEGER_M i0,in,ireso,iheure, inbcode
+  TYPE(TAB_LN) :: tab_loc(1)
+ 
+  if (ktype == 0) then
+    tab_loc(1)=LN_DIAP(kl)
+  else
+    tab_loc(1)=LN_LOC(kl)
+  endif
+  i0=1
+  if ( chaine(1:1) /= 'H' ) then
+    tab_loc(1)%code=chaine(1:4)
+    read(chaine(5:5),'(i1)') inbcode
+    if (tab_loc(1)%code /= 'PROF') then
+      do in=1,inbcode
+        i0=6+(in-1)*8
+        read(chaine(i0:i0+8),*) tab_loc(1)%vref(in)
+      enddo
+    else
+      tab_loc(1)%vref(1)=inbcode
+      do in=1,inbcode
+        i0=6+(in-1)*8
+        read(chaine(i0:i0+8),*) tab_loc(1)%vref(in+1)
+      enddo
+      do in=1,inbcode+1
+        i0=6+(inbcode)*8+(in-1)*2
+        read(chaine(i0:i0+1),*) tab_loc(1)%vref(in+inbcode+1)
+      enddo
+     i0=i0+3
+    endif
+    if (ktype == 0) then
+      LN_DIAP(kl)=tab_loc(1)
+    else
+      LN_LOC(kl)=tab_loc(1)
+    endif
+  endif
+  ireso=1
+  if (chaine(i0:i0) == ' ') ireso=0
+  do while (chaine(i0:i0) == 'H')
+    read(chaine(i0+1:i0+2),*) iheure
+    if (iheure == NRESO) ireso=0
+    i0=i0+4
+  enddo
+  if (kl > 1) kl=kl-ireso
+
+RETURN
+END SUBROUTINE batodb_leclnchaine

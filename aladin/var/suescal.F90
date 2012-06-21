@@ -19,9 +19,12 @@ USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT,SCALP_DV ,&
             &SCALPSQRT_DV       ,NVATOVV ,NVATOV   ,NVAFRE   ,NVAFIE,&
             &RSCALPSQRT_DV
+USE YOMVAR   , ONLY : LTOVSCV
 USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC   ,LFORCE
 USE YOM_DISTRIBUTED_VECTORS
 USE YOMCAIN  , ONLY : CAININ
+USE YOMTVRAD , ONLY : TOVSCVX
+
 USE YOMVAR   , ONLY : LJCDFI
 
 #ifdef DOC
@@ -65,6 +68,7 @@ USE YOMVAR   , ONLY : LJCDFI
 !        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
 !        Modified : 98-05-11 C. Fischer weighting factor ZMFACT
 !        Modified : 98-06-15 C. Soci, phasing with CY19 of Arpege/Ifs
+!     E.Andersson 98-07-06 : TOVS control variable
 !        Modified : 98-09-01 C. Fischer write SCALP in FA format (601)
 !        Modified : 99-05-31 C. Fischer non-hydrostatic norms
 !        Modified : 99-08-02 C. Fischer Jc-DFI scalar product setup
@@ -96,6 +100,7 @@ SPA3(:,:,:)=_ONE_
 SPA2(:,:)=_ONE_
 SPUB(:)=_ONE_
 SPVB(:)=_ONE_
+IF(LTOVSCV) TOVSCVX(:,:)=_ONE_
 ZSIQR=1.E-5_JPRB
 
 
@@ -190,7 +195,8 @@ ENDIF
 IF(NCONF == 601 .AND. NLANNORM == 3) THEN
   SPUB(:)=_ZERO_
   SPVB(:)=_ZERO_
-ELSE
+ELSEIF((NCONF == 131.AND..NOT.LGUESS).OR.&
+ &ANY(SPREAD(NCONF,1,5) == (/1,401,501,601,801/))) THEN
   DO JLEV=1,NFLEVG
     SPUB(JLEV)=SIDELP(JLEV)/_TWO_
     SPVB(JLEV)=SIDELP(JLEV)/_TWO_
@@ -238,7 +244,7 @@ ENDIF
 
 IF(NCONF == 131.AND.LGUESS)THEN
 !        COMPUTE INNER PRODUCT FOR JG - grid point computations
-  IF (NCNTVAR == 1.OR. NCNTVAR == 3) CALL ESCALJGS
+  IF (NCNTVAR == 1) CALL ESCALJGS
 !        COMPUTE INNER PRODUCT FOR JG - spectral space computations
   CALL ESCALJGS
 ENDIF

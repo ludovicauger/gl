@@ -699,10 +699,9 @@ SUBROUTINE batodb_ecrerrstat(KNLVT)
 
 #include "tsmbkind.h"
 USE BATODB_MODULE, ONLY : JPNVS, INBOBS, REF_STAT, &
- &   PRSATEM7, ETEOST, ECTERO, RABSO, NULOUT, JPMXVNM, &
- &   ZDATALOC, ZDATAWAG
+ &   ECTERO, PRPAOB, RABSO, NULOUT, JPMXVNM, ZDATALOC, ZDATAWAG
 USE YOMCOCTP, ONLY : NSYNOP, NAIREP, NSATOB,  NTEMP, NPILOT, NSATEM, &
- &   NATSHS, NSHRED, NABSCD, NSHSCD, NGTHR1, NGTHR2
+ &   NATSHS, NSHRED, NABSCD, NSHSCD, NGTHR1, NGTHR2, NPAOB
 USE YOMVNMB, ONLY : NVNUMB
 USE YOMCST, ONLY : RD, RG
 USE YOMDB
@@ -812,15 +811,14 @@ implicit none
         ROBODY(iwagon,MDBFOE) = ROBODY(iwagon,MDBOER)
         cycle boucle_wagon_2
       endif
-! SATEM
-      if (iotp == NSATEM) then
-        if (int(ZDATAWAG(iwagon,1)) /= NVNUMB(4)) cycle boucle_wagon_2
-        ROBODY(iwagon,MDBOER) = 9999.99_JPRB
-        do j=1,7
-	  if ( abs(ZDATAWAG(iwagon,3)-PRSATEM7(j+1)) < 1.E-5_JPRB ) then
-            ROBODY(iwagon,MDBOER) = ETEOST(8 - j)          
+! PAOB
+      if (iotp == NPAOB) then
+	ROBODY(iwagon,MDBOER) = ECTERO(iotp,istp,ipar,1)
+	do j=4,2,-1
+	  if ( ZDATAWAG(iwagon,3) < PRPAOB(j-1) ) then
+	    ROBODY(iwagon,MDBOER) = ECTERO(iotp,istp,ipar,j)
 	    cycle
-          endif
+	  endif
         enddo
 ! AIREP, SATOB, TEMP, PILOT
       elseif ((iotp == NAIREP).or.(iotp == NSATOB).or. &

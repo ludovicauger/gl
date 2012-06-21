@@ -1,6 +1,6 @@
 SUBROUTINE EDIR_TRANS(PSPVOR,PSPDIV,PSPSCALAR,&
 & KPROMA,KVSETUV,KVSETSC,KRESOL,&
-& PGP,PMEANU,PMEANV,CPL_PROC)
+& PGP,PMEANU,PMEANV,CPL_PROC,AUX_PROC)
 
 
 !**** *EDIR_TRANS* - Direct spectral transform (from grid-point to spectral).
@@ -47,7 +47,12 @@ SUBROUTINE EDIR_TRANS(PSPVOR,PSPDIV,PSPSCALAR,&
 !     IF_SCALARS_G is the GLOBAL number of scalar fields as giben by the 
 !     length of KVESETSC (or by number of fields in PSPSCALAR if no spectral
 !     'b-set' split
-! 
+!
+!     PMEANU(:),PMEANV(:) - mean wind
+!     CPL_PROC   - optional external procedure for coupling
+!     AUX_PROC   - optional external procedure for biperiodization of
+!                  aux.fields
+!
 !     Method.
 !     -------
 
@@ -86,4 +91,6 @@ REAL_B    ,OPTIONAL, INTENT(OUT) :: PMEANU(:)
 REAL_B    ,OPTIONAL, INTENT(OUT) :: PMEANV(:)
 EXTERNAL CPL_PROC
 OPTIONAL CPL_PROC
+EXTERNAL AUX_PROC
+OPTIONAL AUX_PROC
 END SUBROUTINE EDIR_TRANS

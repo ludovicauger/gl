@@ -49,8 +49,8 @@ SUBROUTINE GETBIAS(ISERIES,ISATID,ISUBTYPE,KSCPOS,P1DIN,PAV, &
 !     Converted to F90, generalized predictors, B. Harris (Apr 97)
 !     Rose Munro (July 97) Modified for multiple satellite series, id's and subtypes
 
-      USE YOMLUN , ONLY : NULOUT
-      USE YOAMSU,  ONLY : MFREQ
+      USE YOMLUN2 , ONLY : NULOUT
+      USE YOAMSU  , ONLY : MFREQ
 
       USE PARAM_1DVAR   
       USE COMIDSAT   

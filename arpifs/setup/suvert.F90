@@ -12,15 +12,17 @@ USE YOMARG   , ONLY : NARGS    ,UVALH    ,UVBH
 USE YOMDIM   , ONLY : NFLEVG   ,NRLEVX
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LSLAG    ,&
-            &LREGETA  ,LOUTPUT
+            &LREGETA  ,LOUTPUT  ,LNHDYN
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMGEM   , ONLY : VALH     ,VBH      ,VETAH    ,VAH      ,&
             &VC       ,VDELB    ,VETAF   ,VCUICO   ,NVAUTF   ,&
+            &VCUICOH  ,NVAUTH   ,&
             &VP00     ,VRLEVX  ,VAF      ,VBF      ,&
             &VDELA    ,VRDETAH 
 USE YOMVV1   , ONLY : VVP00    ,DVALH    ,DVBH
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH
 USE YOMMP    , ONLY : MYPROC
+USE YOMDYNA  , ONLY : LGWADV
 
 #ifdef DOC
 
@@ -40,12 +42,7 @@ USE YOMMP    , ONLY : MYPROC
 
 !        Implicit arguments :
 !        --------------------
-!        PARDIM
-!        YOMDIM
-!        YOMLUN
-!        YOMGEM
-!        YOMVV1
-!        YOMARG
+!        see the modules used above.
 
 !     Method.
 !     -------
@@ -80,6 +77,9 @@ USE YOMMP    , ONLY : MYPROC
 !                       integer NRLEVX.
 !        Modified : 95-11-16 R. El Khatib (Fullpos LFPART2 without arguments)
 !        Modified by M. Hortal :2000-05 Setup of vertical finite element scheme
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
+!         => new arrays VCUICOH and NVAUTH.
 !     ------------------------------------------------------------------
 #endif
 
@@ -169,7 +169,7 @@ IF(NFLEVG > 1) THEN
   ENDIF
 
   WRITE(UNIT=NULOUT,FMT='(1X,''VP00 = '',E13.7)') VP00
-!* The division by VP00 is here just for continuity with ECMWF archives
+  !* The division by VP00 is here just for continuity with ECMWF archives
   DO JLEV=0,NFLEVG
     VAH(JLEV)=REAL(DVALH(JLEV),JPKS)
     VALH(JLEV)=REAL(DVALH(JLEV),JPKS)/VP00
@@ -197,8 +197,8 @@ IF (NFLEVG > 1) THEN
     ENDIF
     IF(JLEV > 0) VETAF(JLEV)=(VETAH(JLEV)+VETAH(JLEV-1))*_HALF_
   ENDDO
-  VETAF(0)=0._JPRB
-  VETAF(NFLEVG+1)=_ONE_
+  VETAF(0)=VETAH(0) ! equal to zero if the top pressure is zero.
+  VETAF(NFLEVG+1)=VETAH(NFLEVG) ! equal to one.
 
   IF (LSLAG) THEN
 
@@ -218,6 +218,66 @@ IF (NFLEVG > 1) THEN
       VCUICO(3,JLEV)= _ONE_/(ZD2*ZD4*ZD6)
       VCUICO(4,JLEV)=-_ONE_/(ZD3*ZD5*ZD6)
     ENDDO
+    IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICO(1,JLEV) '')')
+      DO JLEV=1,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,VCUICO(1,JLEV)
+      ENDDO
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICO(2,JLEV) '')')
+      DO JLEV=1,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,VCUICO(2,JLEV)
+      ENDDO
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICO(3,JLEV) '')')
+      DO JLEV=1,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,VCUICO(3,JLEV)
+      ENDDO
+      WRITE(NULOUT,*) ''
+      WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICO(4,JLEV) '')')
+      DO JLEV=1,NFLEVG-3
+        WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,VCUICO(4,JLEV)
+      ENDDO
+    ENDIF
+
+
+    IF (LNHDYN.AND.LGWADV) THEN
+      DO JLEV=0,NFLEVG-3
+        ZD1=VETAH(JLEV  )-VETAH(JLEV+1)
+        ZD2=VETAH(JLEV  )-VETAH(JLEV+2)
+        ZD3=VETAH(JLEV  )-VETAH(JLEV+3)
+        ZD4=VETAH(JLEV+1)-VETAH(JLEV+2)
+        ZD5=VETAH(JLEV+1)-VETAH(JLEV+3)
+        ZD6=VETAH(JLEV+2)-VETAH(JLEV+3)
+        VCUICOH(1,JLEV)= _ONE_/(ZD1*ZD2*ZD3)
+        VCUICOH(2,JLEV)=-_ONE_/(ZD1*ZD4*ZD5)
+        VCUICOH(3,JLEV)= _ONE_/(ZD2*ZD4*ZD6)
+        VCUICOH(4,JLEV)=-_ONE_/(ZD3*ZD5*ZD6)
+      ENDDO
+      IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
+        WRITE(NULOUT,*) ''
+        WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICOH(1,JLEV)'')')
+        DO JLEV=0,NFLEVG-3
+          WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,VCUICOH(1,JLEV)
+        ENDDO
+        WRITE(NULOUT,*) ''
+        WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICOH(2,JLEV)'')')
+        DO JLEV=0,NFLEVG-3
+          WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,VCUICOH(2,JLEV)
+        ENDDO
+        WRITE(NULOUT,*) ''
+        WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICOH(3,JLEV)'')')
+        DO JLEV=0,NFLEVG-3
+          WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,VCUICOH(3,JLEV)
+        ENDDO
+        WRITE(NULOUT,*) ''
+        WRITE(UNIT=NULOUT,FMT='(1X,''JLEV'',1X,5X,''     VCUICOH(4,JLEV)'')')
+        DO JLEV=0,NFLEVG-3
+          WRITE(UNIT=NULOUT,FMT='(1X,I3,2X,(5X,F20.10))')JLEV,VCUICOH(4,JLEV)
+        ENDDO
+      ENDIF
+    ENDIF
 
 !           Test if correct value of NRLEVX.
 
@@ -235,15 +295,24 @@ IF (NFLEVG > 1) THEN
       CALL ABOR1('SUVERT: ABOR1 CALLED')
     ENDIF
 
-!           Computation of NVAUTF.
+!           Computation of NVAUTF and NVAUTH.
 
     VRLEVX=REAL(NRLEVX,JPRB)
-    IREF=1
     ZFAC=(VETAF(NFLEVG+1)-VETAF(0))/VRLEVX
+
+    IREF=1
     DO JL=0,NRLEVX
       IF(JL*ZFAC >= VETAF(IREF+1).AND.IREF < NFLEVG-1) IREF=IREF+1
       NVAUTF(JL)=IREF
     ENDDO
+
+    IF (LNHDYN.AND.LGWADV) THEN
+      IREF=0
+      DO JL=0,NRLEVX
+        IF(JL*ZFAC >= VETAH(IREF+1).AND.IREF < NFLEVG-1) IREF=IREF+1
+        NVAUTH(JL)=IREF
+      ENDDO
+    ENDIF
 
   ENDIF
 

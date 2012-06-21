@@ -35,7 +35,7 @@ USE YOMDFI     , ONLY : NSTDFI
 USE YOMJCDFI   , ONLY : RACCSPA3, RACCSPA2, RACCSPA1 &
                       &,RSTOSPA3, RSTOSPA2, RSTOSPA1
 USE YOMSP    , ONLY: SPA3, SPD2D, SP5A3, SP5A2
-USE YEMSP    , ONLY: SPA1
+USE YEMSP    , ONLY: SPA1, SP5A1
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 #ifdef DOC
@@ -97,6 +97,7 @@ USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !        C. Soci:00-04-05 array for large scale gradients timesteps managing
 !        Y.Tremolet   00-08-11: use module TRAJECTORY
 !        J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
+!        G. Desroziers 02-09-16: also treat Aladin mean wind trajectory
 !     ------------------------------------------------------------------
 #endif
 
@@ -324,8 +325,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
     IF (LTRREF) THEN
       CLCONF(1:1)='B'
     ELSE
-      CALL GET_TRAJ_SPEC(SP5A3,SP5A2,JSTEP)
-      IF(LELAM) CALL ECOPTRA('B')
+      CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,JSTEP)
       CLCONF(1:1)='0'
     ENDIF
     IF(LL3DVAR) THEN

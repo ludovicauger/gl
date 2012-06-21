@@ -661,7 +661,7 @@ CALL LAINOR(CLCONF,LLFULLIMP &
            &,PURL95,PVRL95 &
            &,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PQL95 &
            &,PO3L95,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,PCL95,PX95 &
-           &,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1 &
+           &,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1 &
            !--- iterative schemes arguments (jv) --
            &,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1 &
            !--------------------------------------
@@ -677,7 +677,7 @@ CALL LAINOR(CLCONF,LLFULLIMP &
            &,ZLON5,ZLAT5 &
            &,ZP5,ZQ5 &
            &,ZDUM,ZU95,ZV95,ZDUM,ZDUM &
-           &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
+           &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
            !--- iterative schemes arguments (jv) --
            &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
            !--------------------------------------

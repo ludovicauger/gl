@@ -6,14 +6,16 @@ SUBROUTINE CPG_END( &
  & KGPN3Y,KGPNRR,KGPNGL,KGPNGM,KGPNWW, &
  & LDLNHSITER,LDFULLIMP,LDLADNMI,LDLDIAB,LDLLSTEP,LDLNHSFIRST, &
  & PGM, &
- & PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0,PSPDT0,PSVDT0,PSPT0,PZSPT0, &
+ & PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0, &
+ & PSPDT0,PSVDT0,PSVDAUXT0,PSPT0,PZSPT0, &
  & PSPT0L,PSPT0M, &
  & PD3Y0,PRRED0,PGPHL,PGPHM,PWW0, &
  & PQS, &
- & PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9,PSPDT9,PSVDT9,PSPT9,PZSPT9, &
+ & PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9, &
+ & PSPDT9,PSVDT9,PSVDAUXT9,PSPT9,PZSPT9, &
  & PVCASRS9F, &
- & PEDOTT9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSPDNLT9,PSVDNLT9,PYNLT9, &
- & PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCSVDNLT9 , &
+ & PEDOTT9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSPDNLT9,PVWVNLT9,PYNLT9,PNHXT9, &
+ & PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCVWVNLT9 , &
  & PGP1, &
 !---------------------------------------------------------------------
 ! - INPUT/OUTPUT .
@@ -21,7 +23,7 @@ SUBROUTINE CPG_END( &
  & PDIVT0,PVORT0, &
  & PUT0L,PVT0L,PTT0L,PTT0M,PQT0L,PQT0M,PO3T0L,PO3T0M, &
  & PLT0L,PLT0M,PIT0L,PIT0M,PSVT0L,PSVT0M, &
- & PSPDT0L,PSPDT0M,PSVDT0L,PSVDT0M, &
+ & PSPDT0L,PSPDT0M,PSVDT0L,PSVDT0M,PSVDAUXT0L,PSVDAUXT0M, &
  & PUT9,PVT9, &
  & PDIVT9,PVORT9, &
  & PUT9L,PVT9L,PTT9L,PTT9M,PSPDT9L,PSPDT9M,PSVDT9L,PSVDT9M,PSPT9L,PSPT9M, &
@@ -33,6 +35,7 @@ SUBROUTINE CPG_END( &
 
 #include "tsmbkind.h"
 
+USE YOMDYN  , ONLY : NCURRENT_ITER
 USE PTRSLB2  , ONLY : MSLB2U9  ,MSLB2V9  ,MSLB2T9  ,MSLB2Q9  ,&
             &MSLB2O39 ,MSLB2L9  ,MSLB2I9  ,MSLB2A9  ,MSLB2SP9
 USE PTRGP0   , ONLY : MGP0     ,MFSNNU0  ,MTRENU0
@@ -40,12 +43,12 @@ USE PTRGP9   , ONLY : MGP9     ,MFSNNU9  ,MTRENU9
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCT0   , ONLY : NSTOP    ,LSLAG    ,LTWOTL   ,LNHDYN    ,LVERCOR ,&
-            &LPC_OLD  ,LPC_FULL ,LPC_XIDT
+            &LPC_OLD  ,LPC_FULL ,LPC_XIDT, LTENC
 USE YOMIOP   , ONLY : NG2DS5
 USE YOEPHY   , ONLY : LAGPHY
 USE YOPHLC   , ONLY : LSPHLC
 USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,NPROMNH   ,&
-            &NPROMM   ,NFGPNH  ,NPROMVC
+            &NPROMM   ,NFGPNH  ,NPROMVC  ,NSLEVW
 USE YOMGPPB  , ONLY : GPPBUF
 USE YEMGNHB  , ONLY : GPNHBUF
 USE YOMDPHY  , ONLY : NGP      ,NGPP
@@ -71,6 +74,8 @@ USE YOMFIMP  , ONLY : MSLB2UP9,MSLB2VP9,MSLB2TP9,MSLB2QP9,MSLB2LP9, &
 !           For example the couple of arrays containing the components of
 !           "vnabla' ln(prehyds)" is called
 !           (PSPT0L;PSPT0M) as in routine GPSPV.
+
+!           Abbreviation "vwv" stands for "vertical wind variable".
 
 !**   Interface.
 !     ----------
@@ -109,8 +114,9 @@ USE YOMFIMP  , ONLY : MSLB2UP9,MSLB2VP9,MSLB2TP9,MSLB2QP9,MSLB2LP9, &
 !        PIT0      : ice "qi" at t.
 !        PAT0      : cloud fraction "qa" at t.
 !        PSVT0     : passive scalars at t.
-!        PSPDT0    : NH variable "P-hat" at time t.
-!        PSVDT0    : NH variable "d-hat" at time t.
+!        PSPDT0    : NH variable "P" at time t.
+!        PSVDT0    : NH variable "d" at time t.
+!        PSVDAUXT0 : auxiliary NH variable "d3" at time t (if NVDVAR=4).
 !        PSPT0     : "ln(prehyds)" at t.
 !        PZSPT0    : the same as PSPT0.
 !        PSPT0L    : zonal component of
@@ -132,8 +138,9 @@ USE YOMFIMP  , ONLY : MSLB2UP9,MSLB2VP9,MSLB2TP9,MSLB2QP9,MSLB2LP9, &
 !        PIT9      : ice at t-dt.
 !        PAT9      : cloud fraction at t-dt.
 !        PSVT9     : passive scalars at t-dt.
-!        PSPDT9    : NH variable "P-hat" at t-dt.
-!        PSVDT9    : NH variable "d-hat" at t-dt.
+!        PSPDT9    : NH variable "P" at t-dt.
+!        PSVDT9    : NH variable "d" at t-dt.
+!        PSVDAUXT9 : auxiliary NH variable "d3" at t-dt (if NVDVAR=4).
 !        PSPT9     : "ln(prehyds)" at t-dt.
 !        PZSPT9    : the same as PSPT9.
 !        PVCASRS9F : "a/rs" on layers at t-dt.
@@ -142,17 +149,18 @@ USE YOMFIMP  , ONLY : MSLB2UP9,MSLB2VP9,MSLB2TP9,MSLB2QP9,MSLB2LP9, &
 !        PVNLT9    : nonlinear term in V-equn at t-dt. (predictor)
 !        PTNLT9    : nonlinear term in T-equn at t-dt. (predictor)
 !        PSPNLT9   : nonlinear term in ps-equn at t-dt. (predictor)
-!        PSPDNLT9  : nonlinear term in "P-hat"-equn at t-dt. (predictor)
-!        PSVDNLT9  : nonlinear term in "d-hat"-equn at t-dt. (predictor)
+!        PSPDNLT9  : nonlinear term in "P"-equn at t-dt. (predictor)
+!        PVWVNLT9  : nonlinear term in "vwv"-equn at t-dt. (predictor)
 
-!        PCUNLT9      - nonlinear term in U-equn at t. (corrector)
-!        PCVNLT9      - nonlinear term in V-equn at t. (corrector)
-!        PCTNLT9      - nonlinear term in T-equn at t. (corrector)
-!        PCSPDNLT9    - nonlinear term in "P-hat"-equn at t. (corrector)
-!        PCSVDNLT9    - nonlinear term in "d-hat"-equn at t. (corrector)
-!        PCSPNLT9    - nonlinear term in continuity-equn at t      (corrector)
+!        PCUNLT9   : nonlinear term in U-equn at t. (corrector)
+!        PCVNLT9   : nonlinear term in V-equn at t. (corrector)
+!        PCTNLT9   : nonlinear term in T-equn at t. (corrector)
+!        PCSPDNLT9 : nonlinear term in "P"-equn at t. (corrector)
+!        PCVWVNLT9 : nonlinear term in "vwv"-equn at t. (corrector)
+!        PCSPNLT9  : nonlinear term in continuity-equn at t (corrector)
 
 !        PYNLT9    : nonlinear term in Y-corr. s.-i. at t-dt.
+!        PNHXT9    : term X at time t-dt for extrapolations if d4 in NH.
 !        PGP1      : grid-point surface fields at t+dt.
 
 !     INPUT/OUTPUT:
@@ -179,10 +187,12 @@ USE YOMFIMP  , ONLY : MSLB2UP9,MSLB2VP9,MSLB2TP9,MSLB2QP9,MSLB2LP9, &
 !        PIT0M     : meridian component of "rssavnabla qi" at t.
 !        PSVT0L    : zonal component of "rssavnabla 'pass scal'" at t.
 !        PSVT0M    : meridian component of "rssavnabla 'pass scal'" at t.
-!        PSPDT0L   : zonal component of "rssavnabla P-hat" at t (NH).
-!        PSPDT0M   : meridian component of "rssavnabla P-hat" at t (NH).
-!        PSVDT0L   : zonal component of "rssavnabla d-hat" at t (NH).
-!        PSVDT0M   : meridian component of "rssavnabla d-hat" at t (NH).
+!        PSPDT0L   : zonal component of "rssavnabla P" at t (NH).
+!        PSPDT0M   : meridian component of "rssavnabla P" at t (NH).
+!        PSVDT0L   : zonal component of "rssavnabla d" at t (NH).
+!        PSVDT0M   : meridian component of "rssavnabla d" at t (NH).
+!        PSVDAUXT0L: zonal component of "rssavnabla d3" at t (NH).
+!        PSVDAUXT0M: meridian component of "rssavnabla d3" at t (NH).
 !        PUT9      : zonal wind time t-dt on layers.
 !        PVT9      : meridian wind time t-dt on layers.
 !        PDIVT9    : divergence at t-dt.
@@ -191,10 +201,10 @@ USE YOMFIMP  , ONLY : MSLB2UP9,MSLB2VP9,MSLB2TP9,MSLB2QP9,MSLB2LP9, &
 !        PVT9L     : zonal component of "rssavnabla V-wind" at t-dt.
 !        PTT9L     : zonal component of "rssavnabla T" at t-dt.
 !        PTT9M     : meridian component of "rssavnabla T" at t-dt.
-!        PSPDT9L   : zonal component of "rssavnabla P-hat" at t-dt (NH).
-!        PSPDT9M   : meridian component of "rssavnabla P-hat" at t-dt (NH).
-!        PSVDT9L   : zonal component of "rssavnabla d-hat" at t-dt (NH).
-!        PSVDT9M   : meridian component of "rssavnabla d-hat" at t-dt (NH).
+!        PSPDT9L   : zonal component of "rssavnabla P" at t-dt (NH).
+!        PSPDT9M   : meridian component of "rssavnabla P" at t-dt (NH).
+!        PSVDT9L   : zonal component of "rssavnabla d" at t-dt (NH).
+!        PSVDT9M   : meridian component of "rssavnabla d" at t-dt (NH).
 !        PSPT9L    : zonal component of
 !                    "vnabla' ln(prehyds)" at t-dt (reduced gradient).
 !        PSPT9M    : meridian component of
@@ -231,7 +241,12 @@ USE YOMFIMP  , ONLY : MSLB2UP9,MSLB2VP9,MSLB2TP9,MSLB2QP9,MSLB2LP9, &
 !     --------------
 !      Original : 01-08-14
 !      04 JAN 2002: K.YESSAD - pruning; thin layer hyp relaxation for SL.
-!      Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
+!         03-2002, J. Vivoda: PC schemes for NH dynamics (LPC_XXXX keys)
+!      30-09-02 P.Smolikova : variable d4 in NH
+!      12-10-2002, J. Masek : PC bugfix.
+!      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!       semi-lag advection of vertical divergence in the NH model.
+!      18 SEP 2002: C.MOUSSY - Surface pressure and its derivatives
 !     ------------------------------------------------------------------
 #endif
 
@@ -268,6 +283,7 @@ REAL_B,INTENT(IN)     :: PAT0(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PSVT0(NPROMA,NFLEVG,NFPASS)
 REAL_B,INTENT(IN)     :: PSPDT0(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PSVDT0(NPROMA,NFLEVG)
+REAL_B,INTENT(IN)     :: PSVDAUXT0(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PSPT0(NPROMA)
 REAL_B,INTENT(IN)     :: PZSPT0(NPROMA)
 REAL_B,INTENT(IN)     :: PSPT0L(NPROMA)
@@ -289,7 +305,7 @@ REAL_B,INTENT(IN)     :: PAT9(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PSVT9(NPROMA,NFLEVG,NFPASS)
 REAL_B,INTENT(IN)     :: PSPDT9(NPROMNH,NFLEVG)
 REAL_B,INTENT(IN)     :: PSVDT9(NPROMNH,NFLEVG)
-REAL_B,INTENT(IN)     :: PSPT9(NPROMA)
+REAL_B,INTENT(IN)     :: PSVDAUXT9(NPROMNH,NFLEVG)
 REAL_B,INTENT(IN)     :: PZSPT9(NPROMA)
 REAL_B,INTENT(IN)     :: PVCASRS9F(NPROMVC,NFLEVG)
 ! * additional quantities to be saved for the following time-step
@@ -299,15 +315,16 @@ REAL_B,INTENT(IN)     :: PUNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PVNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PTNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(IN)     :: PSPNLT9(NPROMA,NFLEVG)
-REAL_B,INTENT(IN)     :: PSVDNLT9(NPROMNH,NFLEVG)
+REAL_B,INTENT(IN)     :: PVWVNLT9(NPROMNH,NSLEVW:NFLEVG)
 REAL_B,INTENT(IN)     :: PSPDNLT9(NPROMNH,NFLEVG)
 REAL_B,INTENT(IN)     :: PYNLT9(NPROMNH,NFLEVG)
+REAL_B,INTENT(IN)     :: PNHXT9(NPROMNH,NFLEVG)
 
 REAL_B,INTENT(INOUT) ::  PCUNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PCVNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PCTNLT9(NPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PCSPDNLT9(NPROMNH,NFLEVG)
-REAL_B,INTENT(INOUT) ::  PCSVDNLT9(NPROMNH,NFLEVG)
+REAL_B,INTENT(INOUT) ::  PCVWVNLT9(NPROMNH,NSLEVW:NFLEVG)
 REAL_B,INTENT(INOUT) ::  PCSPNLT9(NPROMA,NFLEVG)
 
 ! * grid-point buffers.
@@ -337,6 +354,8 @@ REAL_B,INTENT(INOUT)  :: PSPDT0L(NPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT)  :: PSPDT0M(NPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT)  :: PSVDT0L(NPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT)  :: PSVDT0M(NPROMNH,NFLEVG)
+REAL_B,INTENT(INOUT)  :: PSVDAUXT0L(NPROMNH,NFLEVG)
+REAL_B,INTENT(INOUT)  :: PSVDAUXT0M(NPROMNH,NFLEVG)
 ! * t-dt quantities.
 REAL_B,INTENT(INOUT)  :: PUT9(NPROMA,NFLEVG)
 REAL_B,INTENT(INOUT)  :: PVT9(NPROMA,NFLEVG)
@@ -350,6 +369,7 @@ REAL_B,INTENT(INOUT)  :: PSPDT9L(NPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT)  :: PSPDT9M(NPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT)  :: PSVDT9L(NPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT)  :: PSVDT9M(NPROMNH,NFLEVG)
+REAL_B,INTENT(INOUT)  :: PSPT9(NPROMA)
 REAL_B,INTENT(INOUT)  :: PSPT9L(NPROMA)
 REAL_B,INTENT(INOUT)  :: PSPT9M(NPROMA)
 ! * grid-point buffers.
@@ -361,6 +381,9 @@ REAL_B,INTENT(INOUT)  :: PGPNH(NPROMA,NFGPNH)
 CHARACTER*7,INTENT(IN) :: CDLOCK
 
 !     ------------------------------------------------------------------
+
+! * LOCAL LOGICAL SCALARS:
+LOGICAL    :: LLPC_CORRECTOR
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IFLAG, ISTEP, JLEV
@@ -452,12 +475,18 @@ ENDIF
 
 IF ((.NOT.LAGPHY).AND.(.NOT.LDLADNMI)) THEN
   IFLAG=1
-  CALL GPMPFC(LDLNHSITER,KST,KEND,IFLAG,PGM,&
-   &PUT0,PVT0,PDIVT0,PTT0L,PTT0M,PSPDT0L,PSPDT0M,PSVDT0L,PSVDT0M,&
+  CALL GPMPFC(&
+   ! --- INPUT ---------------------------------------------------------
+   &LDLNHSITER,KST,KEND,IFLAG,PGM,&
+   ! --- INPUT/OUTPUT --------------------------------------------------
+   &PUT0,PVT0,PDIVT0,PTT0L,PTT0M,PSPDT0L,PSPDT0M,&
+   &PSVDT0L,PSVDT0M,PSVDAUXT0L,PSVDAUXT0M,&
    &PUT9,PVT9,PDIVT9,PTT9L,PTT9M,PSPDT9L,PSPDT9M,PSVDT9L,PSVDT9M,&
    &PUT0L,PVT0L,PVORT0,PQT0L,PQT0M,PO3T0L,PO3T0M,PLT0L,PLT0M,&
    &PIT0L,PIT0M,PSVT0L,PSVT0M,&
-   &PVORT9,PUT9L,PVT9L)
+   &PVORT9,PUT9L,PVT9L,&
+   ! --- INPUT-TEST ----------------------------------------------------
+   &'GPMPFC')
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -469,32 +498,53 @@ ENDIF
 
 IF(.NOT.(LDFULLIMP.AND.CDCONF.EQ.'T').AND..NOT.(LPC_FULL.AND.CDCONF=='S'))THEN
   IF (.NOT.LDLNHSITER) THEN
-    CALL GPTF1(LDFULLIMP,KST,KEND,LDLLSTEP,&
+    CALL GPTF1(&
+     ! --- INPUT ---------------------------------------------------------
+     &LDFULLIMP,KST,KEND,LDLLSTEP,&
+     ! --- INPUT for P.T0.; INPUT/OUTPUT for P.T9. -----------------------
      &PUT0,PVT0,PTT0,PQT0,PO3T0,PDIVT0,PTT0L,PTT0M,PSVT0,PSPT0,PSPT0L,&
-     &PSPT0M,PLT0,PIT0,PAT0,PSPDT0,PSVDT0,PSPDT0L,PSVDT0L,PSPDT0M,PSVDT0M,&
+     &PSPT0M,PLT0,PIT0,PAT0,PSPDT0,PSVDT0,PSVDAUXT0,&
+     &PSPDT0L,PSVDT0L,PSPDT0M,PSVDT0M,&
      &PUT9,PVT9,PTT9,PQT9,PO3T9,PDIVT9,PTT9L,PTT9M,PSVT9,PSPT9,&
-     &PSPT9L,&
-     &PSPT9M,PLT9,PIT9,PAT9,PSPDT9,PSVDT9,PSPDT9L,PSVDT9L,PSPDT9M,PSVDT9M,&
-     &PVORT0,PUT0L,PVT0L,PVORT9,PUT9L,PVT9L)
+     &PSPT9L,PSPT9M,PLT9,PIT9,PAT9,PSPDT9,PSVDT9,PSVDAUXT9,&
+     &PSPDT9L,PSVDT9L,PSPDT9M,PSVDT9M,&
+     &PVORT0,PUT0L,PVT0L,PVORT9,PUT9L,PVT9L,&
+     ! --- INPUT-TEST ----------------------------------------------------
+     &'GPTF1')
   ENDIF
 ENDIF
+
+
+!     ------------------------------------------------------------------
+
+!*    6.    SURFACE PRESSURE AND ITS DERIVATIVES.
+!           -------------------------------------
+
+IF (LTWOTL.AND.LTENC) THEN
+        PSPT9=PSPT0
+        PSPT9L=PSPT0L
+        PSPT9M=PSPT0M
+ENDIF        
 
 !     ------------------------------------------------------------------
 
 !*    5.    WRITE TO WORK FILES.
 !           --------------------
 
-IF((.NOT.LDLLSTEP).AND.(.NOT.LDLNHSITER) &
+LLPC_CORRECTOR = LPC_FULL.AND.NCURRENT_ITER>0
+
+IF(((.NOT.LDLLSTEP).AND.(.NOT.LDLNHSITER).AND..NOT.LLPC_CORRECTOR) &
   &.OR.(LDFULLIMP.AND.(CDCONF.NE.'T')) &
   &.OR.(LPC_FULL .AND.(CDCONF.NE.'S')))&
  &THEN
+
   CALL SC2WRT9(LDFULLIMP,LVERCOR,KSTC,KENDC,KSTGLO &
    &,PDIVT9,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9,PSPT9 &
    &,PTT9L,PTT9M,PSPT9L,PSPT9M &
-   &,PSPDT9,PSVDT9,PSPDT9L,PSVDT9L,PSPDT9M,PSVDT9M &
-   &,PEDOTT9,PVCASRS9F,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSVDNLT9,PSPDNLT9,PYNLT9 &
-   &,PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCSVDNLT9  &
-   &,PVORT9,PUT9L,PVT9L &
+   &,PSPDT9,PSVDT9,PSVDAUXT9,PSPDT9L,PSVDT9L,PSPDT9M,PSVDT9M &
+   &,PEDOTT9,PVCASRS9F,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PVWVNLT9,PSPDNLT9,PYNLT9 &
+   &,PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPNLT9 ,PCSPDNLT9 ,PCVWVNLT9  &
+   &,PVORT9,PUT9L,PVT9L,PNHXT9 &
    &,'SC2WRT9')
 
   IF( (LPC_FULL.AND.LPC_XIDT).AND.CDCONF.NE.'S' )THEN

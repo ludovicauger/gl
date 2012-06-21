@@ -1,7 +1,7 @@
 MODULE EFTDIR_CTL_MOD
 CONTAINS
 SUBROUTINE EFTDIR_CTL(PGP,KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
- & KVSETUV,KVSETSC,KPTRGP,CPL_PROC)
+ & KVSETUV,KVSETSC,KPTRGP,CPL_PROC,AUX_PROC)
 
 
 !**** *EFTDIR_CTL - Direct Fourier transform control
@@ -44,6 +44,8 @@ SUBROUTINE EFTDIR_CTL(PGP,KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
 !           G. Radnoti 01-03-13 adaptation to aladin (coupling)
 !        01-08-28 : G. Radnoti & R. El Khatib Fix for NPROMATR /= 0
 !        19-11-01 : G. Radnoti  bug corection by introducing cpl_int interface
+!        02-09-30 : P. Smolikova  AUX_PROC for d4 in NH
+
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -70,10 +72,13 @@ INTEGER_M ,OPTIONAL, INTENT(IN) :: KVSETSC(:)
 INTEGER_M ,OPTIONAL, INTENT(IN) :: KPTRGP(:)
 EXTERNAL CPL_PROC
 OPTIONAL CPL_PROC
+EXTERNAL AUX_PROC
+OPTIONAL AUX_PROC
 ! Local variables
 REAL_B,ALLOCATABLE :: ZGTF(:,:)
+REAL_B :: ZDUM
 
-INTEGER_M :: IST
+INTEGER_M :: IST, INUL
 INTEGER_M :: IVSETUV(KF_UV_G)
 INTEGER_M :: IVSETSC(KF_SCALARS_G)
 INTEGER_M :: IVSET(KF_GP)
@@ -124,8 +129,14 @@ CALL GSTATS(158,1)
 IF (PRESENT(CPL_PROC)) THEN 
   CALL CPL_INT(ZGTF,D%NDGL_FS,KF_FS,KF_GPB,D%NLENGTF,D%NSTAGTF,CPL_PROC,KPTRGP)
 ENDIF
-! Fourier transform
 
+! Periodization of auxiliary fields in x direction
+IF (PRESENT(AUX_PROC)) THEN 
+  CALL AUX_PROC(ZGTF,ZDUM,KF_FS,D%NLENGTF,1,D%NDGL_FS,0,.TRUE.,&
+   & D%NSTAGTF,INUL,INUL,INUL)
+ENDIF
+
+! Fourier transform
 CALL GSTATS(106,0)
 IF(KF_FS>0) THEN
   CALL FTDIR(ZGTF,KF_FS)

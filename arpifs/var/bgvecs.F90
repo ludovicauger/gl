@@ -52,6 +52,7 @@ subroutine bgvecs
 !     E.Andersson  96-08-01 : Precalculated SQRT(SCALP)
 !     E.Andersson  98-02-04 : Sigma_b and BgQC for radiances
 !     Y.Tremolet   00-08-15 : module TRAJECTORY
+!     G.Desroziers 02-09-16 : also treat Aladin mean wind trajectory
 
 !-----------------------------------------------------------------------
 
@@ -77,6 +78,8 @@ USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
 
 IMPLICIT NONE
 
+!    DUMMY REAL
+REAL_B :: ZDUM(1,1)
 
 REAL_B :: zchi(NVADIM),zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
 
@@ -128,7 +131,7 @@ IF (NBGVECS > 0) THEN
 
 !--- Take Bg to Fourier space.
   IF(.NOT.(LBGM .OR. LTRAJGP)) THEN
-    CALL get_traj_spec(SP5A3,SP5A2)
+    CALL get_traj_spec(SP5A3,SP5A2,ZDUM)
     call STEPO('0E0000000')
   ENDIF
 

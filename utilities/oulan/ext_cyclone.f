@@ -11,7 +11,7 @@
 #include "oulan_yomdate.h"
 #include "oulan_yomcsts.h"
 
-      PARAMETER ( JP_NBX_PAR = 1        , JP_LN_STRUCT = 80            )
+      PARAMETER ( JP_NBX_PAR = 1        , JP_LN_STRUCT = 100           )
 
       CHARACTER  CLLAT            *  12 , CLLON                    *  12
       CHARACTER  CDTYPM           *  10 , CL_NULL                 *    5

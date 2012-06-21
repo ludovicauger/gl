@@ -3,9 +3,9 @@ SUBROUTINE SUGRIDVADM(KDEB,KFIN,KGP,KFIRST,PFIELD)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDPHY  , ONLY : NVSF     ,NVCLIP   ,NVCLIV
+USE YOMDPHY  , ONLY : NVSF     ,NVCLIP   ,NVCLIV   ,NVO3ABC
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
-USE YOMPHYDS , ONLY : CVARSF   ,CVCLIP   ,CVCLIV   ,NFLDPTP
+USE YOMPHYDS , ONLY : CVARSF   ,CVCLIP   ,CVCLIV   ,CVO3ABC   ,NFLDPTP
 USE YOMMCC   , ONLY : LMCC01
 USE YOMOP    , ONLY : NAGDIO   ,MAXFIELD
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN
@@ -61,6 +61,7 @@ USE YOMMP    , ONLY : MYPROC   ,NSTRIN
 !     Modifications.
 !     --------------
 !        ORIGINAL : 97-12-03
+!        Y. Bouteloup : 02-09-11 xxO3ABC => Climatological ozone profiles
 !     ------------------------------------------------------------------
 #endif
 
@@ -164,6 +165,31 @@ DO JV=1,NVCLIV
         INDEX=IINDEX
         CALL RDGPFA(IUNTIN,CVCLIV(JV),KDEB,KFIN,INDEX,ZFIELDBUF,&
          &JV,0,NFLDPTP(IFIELD),'CLIMATE','VCLIV',&
+         &.FALSE.)           
+        CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+! for myself (I/O)
+        PFIELD(1:NGPTOT,IND)=ZFIELDBUF(1:NGPTOT)
+      ENDIF
+    ELSE
+      WRITE(NULOUT,*) ' MAXFIELD TOO SMALL !'
+      CALL ABOR1('SUGRIDVADM : ABOR1 CALLED')
+    ENDIF
+  ENDIF
+ENDDO
+
+!*       3.4    VO3ABC
+
+DO JV=1,NVO3ABC
+  IFIELD=IFIELD+1
+  IND=IND+1
+  IF (CVO3ABC(JV) /= '                ') THEN
+    INUM=INUM+1
+    IF (INUM <= MAXFIELD) THEN
+      IFLD(INUM)=IND
+      IF (NAGDIO(1,INUM) == MYPROC) THEN
+        INDEX=IINDEX
+        CALL RDGPFA(IUNTIN,CVO3ABC(JV),KDEB,KFIN,INDEX,ZFIELDBUF,&
+         &JV,0,NFLDPTP(IFIELD),'CLIMATE','VO3ABC',&
          &.FALSE.)           
         CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
 ! for myself (I/O)

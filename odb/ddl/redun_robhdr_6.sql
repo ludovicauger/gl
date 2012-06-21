@@ -15,6 +15,7 @@ CREATE VIEW redun_robhdr_6 AS
          obstype,                      // r/o
          obschar,                      // r/o
          status,                       // possibly updated (in ECMA)
+         event1,                       // possibly updated (in ECMA)
          statid,                       // possibly updated (in ECMA)
          trlat,                        // r/o
          trlon,                        // r/o

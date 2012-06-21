@@ -7,8 +7,8 @@
       
 #include "tsmbkind.h"
 
-      USE YOAMSU, ONLY : NFREQ, MFREQ, NCOFF, A, ICHID
-      USE YOMLUN, ONLY : NULOUT
+      USE YOAMSU  , ONLY : NFREQ, MFREQ, NCOFF, A, ICHID
+      USE YOMLUN2 , ONLY : NULOUT
       
       IMPLICIT NONE
       

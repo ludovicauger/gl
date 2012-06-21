@@ -107,6 +107,7 @@ SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of some obsolete comments about poles.
 !        Modified 01-04-09 by M. Janousek: New geographic parameters
+!        Modified 12-10-2002 by J. Masek : Bugfix for 2D model (LMAP=.F.).
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -212,6 +213,7 @@ IF(ZSINLA(1) >= _ZERO_) THEN
   WRITE(KULOUT,*) ' the cadre >>',CDNAMC,'<< has the old EGGX format'
   WRITE(KULOUT,*) ' => consistency check of the geometry in the cadre&
                    & will be more forgiving'
+
   ZEPS=PEPS*1000._JPRB
 
   ZRPK=ZSINLA(10)
@@ -223,8 +225,12 @@ IF(ZSINLA(1) >= _ZERO_) THEN
   ZLAT2=ZSINLA(7)
   ZELX=ZSINLA(13)
   ZELY=ZSINLA(14)
+  ZDELX=ZSINLA(15)
+  ZDELY=ZSINLA(16)
   ZEXWN=ZSINLA(17)
   ZEYWN=ZSINLA(18)
+  ZLONC=ZSINLA(2)
+  ZLATC=ZSINLA(3)
 
   IF (ZRPK < _ZERO_) THEN
 !   latlon case :

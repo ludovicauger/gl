@@ -1,0 +1,276 @@
+SUBROUTINE LARCINHA( &
+          ! --- INPUT ---------------------------------------------------------
+          & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
+          &,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
+          &,KHVI,KSTABUF &
+          &,KTIP,KROT,LDPLANE &
+          &,PCOSCOH,PSINCOH,PLEVH &
+          &,PVETAF,PVETAH,KRLEVX,KVAUTH,PVCUICOH,PVRLEVX &
+          ! --- OUTPUT --------------------------------------------------------
+          &,KL0H,PDLOH &
+          &,PDLATH,PCLAH,PDVERH,PVINTWH &
+          ! --- INPUT-TEST ----------------------------------------------------
+          &,CDLOCK)
+
+
+#ifdef DOC
+!**** *LARCINHA  -  semi-LAgrangian scheme:(Trajectory)
+!                 Research of the Coordinates (of the medium or origin
+!                 point) and INterpolations.
+
+!     Purpose.
+!     --------
+!       Computes the longitude and latitude of the interpolation
+!       point from its cartesian coordinates.
+!       Then computes the vector displacement matrix
+!                        I po pq I
+!                        I       I
+!                        I-pq po I
+!       from the interpolation point to the grid point.
+!       At last determines the interpolation grid:
+!       - computation of the latitude and the longitude of the
+!         point situated at the upper left corner of the 16 points
+!         square, and of the interpolation point.
+!       - optionally, interpolates "(a/rs)*wind" field for next iteration 
+!         of the algorithm to find the medium/departure point.
+
+!       Version of LARCINA used for interlayer quantities.
+
+!**   Interface.
+!     ----------
+!        *CALL* *LARCINHA(......)
+
+!        Explicit arguments :
+!        --------------------
+
+!        INPUT:
+!          KASLB1  - horizontal dimension of SLBUF1.
+!          KPROMA  - horizontal dimension.
+!          KSTART  - first element of arrays where
+!                    computations are performed.
+!          KPROF   - depth of work.
+!          KFLEV   - vertical dimension.
+!          KGLN    - lower dimension for latitude.
+!          KGLX    - upper dimension for latitude.
+!          KFLDN   - number of the first field.
+!          KFLDX   - number of the last field.
+!          KDLUN   - first column on the cartesian plane grid.
+!          KDLUX   - last  column on the cartesian plane grid.
+!          KDGUN   - first row    on the cartesian plane grid.
+!          KDGUX   - last  row    on the cartesian plane grid.
+!          KHVI    - 1/0: Cubic Hermite vertical interpolations are needed/not
+!                         needed.
+!          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
+!                    address of the element corresponding to
+!                    (ILON=1,IGL) in the KPROMA arrays.
+!          KTIP    - 1: interpolation grid for wind used in the traj research.
+!                    2: interpolation grid for origin point (RHS of eqns).
+!                    3: interpolation grid for origin point, U and V only
+!                       (used in adjoint of semi-Lagrangian scheme). 
+!          KROT    - KROT=1: computation of the elements po and pq
+!                    of the wind displacement matrix.
+!                    KROT=0: no computation.
+!          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
+!          PCOSCOH - cos(Longitude-Longitude(grid-point))*cos(Latitude)
+!                    of the interpolation point (geographical longitude
+!                    and latitude).
+!                    ! if LDPLANE: x - coordinate (fractional system).
+!          PSINCOH - sin(Longitude-Longitude(grid-point))*cos(Latitude)
+!                    of the interpolation point (geographical longitude
+!                    and latitude).
+!                    ! if LDPLANE: y - coordinate (fractional system).
+!          PLEVH   - vertical coordinate of the interpolation point.
+!          PVETAF  - Values of ETA at full levels
+!          PVETAH  - Values of ETA at half levels
+!          KRLEVX  - Dimension of KVAUTH
+!          KVAUTH  - Help table for vertical box search: gives the number
+!                    of the interlayer immediately above eta.
+!          PVCUICOH- Contains denominators of the weights of cubic
+!                    vertical interpolations.
+!          PVRLEVX - REAL(KRLEVX).
+
+!        OUTPUT:
+!          KL0H     - index of the four western points
+!                    of the 16 points interpolation grid.
+!          PDLOH   - weights (distances) for horizontal interpolation
+!                    on a same longitude.
+!          PDLATH  - weight (distance) for horizontal interpolation
+!                    on a same latitude.
+!          PCLAH   - weights (distances) for horizontal cubic interpolation
+!                    on a same latitude.
+!          PDVERH  - weights (distances) for vertical linear interpolation
+!                    on a same vertical.
+!          PVINTWH - Vertical cubic interpolation weights.
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
+
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!        Called by LAIDEPH.
+!        Calls ELASCAWH.
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!        C. SMITH, mirrors the LAIDEP -> ELASCAW calling sequence.
+!        K. YESSAD, after the subroutine LAGINT0 written by Maurice IMBARD
+!        Alain CRAPLET and Michel ROCHAS  METEO FRANCE/EERM/CRMD
+
+!     Modifications.
+!     --------------
+!        Original : AUGUST 2002.
+!        Modifications:
+!     ------------------------------------------------------------------
+#endif
+
+#include "tsmbkind.h"
+
+USE YOMLUN, ONLY : NULOUT
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+! * INPUT:
+INTEGER_M,INTENT(IN) ::  KASLB1
+INTEGER_M,INTENT(IN) ::  KPROMA
+INTEGER_M,INTENT(IN) ::  KSTART
+INTEGER_M,INTENT(IN) ::  KPROF
+INTEGER_M,INTENT(IN) ::  KFLEV
+INTEGER_M,INTENT(IN) ::  KGLN
+INTEGER_M,INTENT(IN) ::  KGLX
+INTEGER_M,INTENT(IN) ::  KFLDN
+INTEGER_M,INTENT(IN) ::  KFLDX
+INTEGER_M,INTENT(IN) ::  KDLUN
+INTEGER_M,INTENT(IN) ::  KDLUX
+INTEGER_M,INTENT(IN) ::  KDGUN
+INTEGER_M,INTENT(IN) ::  KDGUX
+INTEGER_M,INTENT(IN) ::  KHVI
+INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
+INTEGER_M,INTENT(IN) ::  KTIP
+INTEGER_M,INTENT(IN) ::  KROT
+LOGICAL,INTENT(IN) ::  LDPLANE
+REAL_B,INTENT(IN) ::  PCOSCOH(KPROMA,0:KFLEV)
+REAL_B,INTENT(IN) ::  PSINCOH(KPROMA,0:KFLEV)
+REAL_B,INTENT(IN) ::  PLEVH(KPROMA,0:KFLEV)
+REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
+REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
+INTEGER_M,INTENT(IN) ::  KRLEVX
+INTEGER_M,INTENT(IN) ::  KVAUTH(0:KRLEVX)
+REAL_B,INTENT(IN) ::  PVCUICOH(4,0:KFLEV)
+REAL_B,INTENT(IN) ::  PVRLEVX
+
+! * OUTPUT (declaration INOUT for some output data to avoid some problems):
+INTEGER_M,INTENT(INOUT) :: KL0H(KPROMA,0:KFLEV,0:3)
+REAL_B,INTENT(INOUT)    :: PDLOH(KPROMA,0:KFLEV,0:3)
+REAL_B,INTENT(INOUT)    :: PDLATH(KPROMA,0:KFLEV)
+REAL_B,INTENT(INOUT)    :: PCLAH(KPROMA,0:KFLEV,2:4)
+REAL_B,INTENT(INOUT)    :: PDVERH(KPROMA,0:KFLEV)
+REAL_B,INTENT(INOUT)    :: PVINTWH(KPROMA,0:KFLEV,2:4)
+
+! * INPUT-TEST:
+CHARACTER*8,INTENT(IN)  :: CDLOCK
+
+!     ------------------------------------------------------------------
+
+! * LOCAL INTEGER ARRAYS:
+INTEGER_M :: IUSELESS1(KGLN:KGLX)
+INTEGER_M :: ILEVH(KPROMA,0:KFLEV)
+INTEGER_M :: ILH0H(KPROMA,0:KFLEV,0:3)
+
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IHOR, IWIS
+
+! * LOCAL REAL ARRAYS:
+REAL_B    :: ZVDERWH(KPROMA,0:KFLEV,2*KHVI,2*KHVI)
+REAL_B    :: ZPHVWH(KPROMA,0:KFLEV,4*KHVI)
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LARCINHA') CALL ABOR1('LARCINHA: BAD NUMBER OF ARGUMENTS!')
+
+!     ------------------------------------------------------------------
+
+!*       1.    PRELIMINARY INITIALISATIONS.
+!              ----------------------------
+
+IHOR=1
+
+! * Input variable IWIS for LASCAWH.
+IF (KTIP == 1) THEN
+! * trajectory research.
+  CALL ABOR1('LARCINHA: interpolation for trajectory search not coded.')
+  IWIS=101
+ELSEIF (KTIP == 2) THEN
+! * origin point interpolations.
+  IWIS=103+KHVI
+ELSEIF (KTIP == 3) THEN
+  IWIS=103
+ENDIF
+
+IF ( IWIS .NE. 103 ) THEN
+!  CALL ABOR1('LARCINHA: only cubic Lagrange interpolation is coded.')
+  WRITE(NULOUT,*) 'IWIS = ', IWIS
+  IWIS = 103
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       2.    COMPUTE INTERPOLATION WEIGHTS AND GRID.
+!              ---------------------------------------
+
+IF (LDPLANE) THEN
+
+  IF (KROT == 1) THEN
+    CALL ABOR1('LARCINHA: ELARCHE not coded for LGWADV=.T.')
+!    CALL ELARCHE(......)
+  ENDIF
+
+!neu  CALL ELASCAWH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
+!neu   &,KDLUN,KDLUX,KDGUN,KDGUX &
+!neu   &,KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS &
+!neu   &,PCOSCOH,PSINCOH,PLEVH &
+!neu   &,PVETAF,PVETAH,KVAUTF &
+!neu   &,PVCUICO,KRLEVX,PVRLEVX &
+!neu   &,PDLATH,PCLAH(1,0,2),PDLOH(1,0,0),KL0H(1,0,0),PDVERH,PVINTWH &
+!neu   &,'ELASCAWH')
+
+  CALL ELASCAW( &
+   ! --- INPUT ----------------------------------------------------------------
+   & KASLB1,KPROMA,KSTART,KPROF,0,KFLEV,KGLN,KGLX &
+   &,KDLUN,KDLUX,KDGUN,KDGUX &
+   &,KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS,IHOR,KHVI &
+   &,PCOSCOH,PSINCOH,PLEVH &
+   &,PVETAF,PVETAH,KVAUTH,PVCUICOH,KRLEVX,PVRLEVX &
+   ! --- OUTPUT ---------------------------------------------------------------
+   &,PDLATH,PCLAH(1,0,2),PDLOH(1,0,0),KL0H(1,0,0),ILH0H(1,0,0) &
+   &,ILEVH,PDVERH,PVINTWH,ZVDERWH,ZPHVWH &
+   ! --- INPUT-TEST -----------------------------------------------------------
+   &,'ELASCAW')
+
+ELSE
+
+  CALL ABOR1('LARCINHA: only plane geometry is coded.')
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+RETURN
+END SUBROUTINE LARCINHA
+

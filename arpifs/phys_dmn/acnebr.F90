@@ -155,6 +155,7 @@ SUBROUTINE ACNEBR ( KTURB,KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,&
 !        98-02, Utilise un nouveau profil de long. de mlg.  - M. Deque
 !        98-02, Nouvelle nebulosite convective (extr ACNEBN)- M. Deque
 !        98-08, Nouvelle longueur de melange (LNEBCO+LNEBR) - V. Lorant 
+!      2002-10, Change definition of PQLI and PQICE: they become grid-size values - J.M. Piriou.
 
 !-----------------------------------------------------------------------
 
@@ -846,10 +847,10 @@ DO JLEV=KLEV,KTDIAN,-1
       ZGAUSS=_ONE_/(_TWO_*RDT**2)
       ZH=MAX(_ZERO_,SIGN(_ONE_,RTT-PT(JLON,JLEV)))
       ZHE=ZH*(_ONE_-EXP(-(PT(JLON,JLEV)-RTT)**2*ZGAUSS))
-      PQLI(JLON,JLEV)=ZQLI*(_ONE_-ZHE)
-      PQICE(JLON,JLEV)=ZQLI*ZHE
+      PQLI(JLON,JLEV)=ZQLI*(_ONE_-ZHE)*PNEB(JLON,JLEV)
+      PQICE(JLON,JLEV)=ZQLI*ZHE*PNEB(JLON,JLEV)
     ELSE
-      PQLI(JLON,JLEV)=ZQLI
+      PQLI(JLON,JLEV)=ZQLI*PNEB(JLON,JLEV)
       PQICE(JLON,JLEV)=_ZERO_
     ENDIF
 
@@ -967,5 +968,5 @@ ENDDO
 DO JLON=KIDIA,KFDIA
   PCLCT(JLON)=_ONE_-PCLCT(JLON)
 ENDDO
-RETURN
+
 END SUBROUTINE ACNEBR

@@ -31,6 +31,7 @@ SUBROUTINE SUEBICU
 !        Modified : 96-06-11 L.D. ->AL06
 !        01-03-14 M. Szczech : Phasing ->AL15 (no more lmessp)
 !        R. El Khatib : 01-08-07 Pruning options
+!        02-09-09 C. Moussy : Calculate the derivatives of EALFA, set them to zero when EALFA=1 or EALFA=0
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -38,18 +39,23 @@ SUBROUTINE SUEBICU
 USE PERDIM   , ONLY : JPALFNM
 USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,&
             &NDLON    ,NDLSM    ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
-            &NDLUXG
+            &NDLUXG ,NSPEC2
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NGALEF   ,LECOBI
 USE YOMCT0   , ONLY : LNHDYN   ,LOUTPUT
 USE YEMCT0   , ONLY : NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
             &NBICPD   ,NBICVD
-USE YEMBICU  , ONLY : EALFA    ,REPA     ,NFALFA   ,NEAL     ,NNAL     ,NMAL
-USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
+USE YEMBICU  , ONLY : EALFA    ,REPA     ,NFALFA   ,NEAL     ,NNAL     ,NMAL,&
+            &EALFAL  ,EALFAM
+USE YOMGEM   , ONLY : NLOEN    ,NSTAGP,  NGPTOT  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMMP    , ONLY : MYSETB   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
 
 
 IMPLICIT NONE
+INTERFACE
+#include "edir_trans.h"
+#include "einv_trans.h" 
+END INTERFACE
 
 
 !* local arrays.
@@ -58,11 +64,15 @@ REAL_B :: ZB     (NBZONL+1,NBZONG+1,NGALEF)
 REAL_B :: ZEALP  (NGALEF)
 REAL_B :: ZEPA   (JPALFNM)
 REAL_B :: ZEALFA(0:NDLSM,NGALEF,NDGSAG:NDGENG)
+REAL_B :: ZRM(NGPTOT,1,1)
+REAL_B :: ZSPM(1,NSPEC2)
+REAL_B :: ZRMOUT(NGPTOT,3,1)
+
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IA, IENDLAT, IENDLON, IGLG, IIA, IJA, IK,&
              &IROF, ISTLAT, ISTLON, ISUP, JA, JFLD, JGL, &
-             &JIA, JJA, JLON
+             &JIA, JJA, JLON, JL
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZA, ZE, ZEPS, ZO, ZRZONG, ZRZONL, ZT, ZXA, ZYA
@@ -368,6 +378,29 @@ IF (LECOBI) THEN
 
   ENDDO   ! JFLD
 
+!   Calculate derivatives of EALFA
+
+  DO JFLD=1,NGALEF
+
+    ZRM(1:NGPTOT,1,1)=EALFA(1:NGPTOT,JFLD)
+    CALL EDIR_TRANS(PSPSCALAR=ZSPM,PGP=ZRM,KPROMA=NGPTOT)
+    ZRMOUT=_ZERO_
+    EALFAL(:,JFLD)=_ZERO_
+    EALFAM(:,JFLD)=_ZERO_
+    CALL EINV_TRANS(PSPSCALAR=ZSPM,PGP=ZRMOUT,LDSCDERS=.TRUE.,KPROMA=NGPTOT)
+    EALFAL(:,JFLD)=ZRMOUT(1:NGPTOT,2,1)
+    EALFAM(:,JFLD)=ZRMOUT(1:NGPTOT,3,1)
+    DO JL=1,NGPTOT
+      IF (EALFA(JL,JFLD) == _ONE_.OR.EALFA(JL,JFLD) == _ZERO_) THEN
+        EALFAL(JL,JFLD) = _ZERO_
+        EALFAM(JL,JFLD) = _ZERO_
+      ELSEIF (EALFA(JL,JFLD) > _ONE_.OR.EALFA(JL,JFLD) < _ZERO_) THEN
+        CALL ABOR1('SUEBICU: EALFA IS OUT OF [0,1]')
+      ENDIF
+    ENDDO
+
+  ENDDO
+!
 
 !*   6. Print final Values
 !       -------------------

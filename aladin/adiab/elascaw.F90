@@ -2,14 +2,19 @@
 !ocl list_copy(32,PVETAF)
 !ocl list_copy(32,PVETAH)
 !ocl list_copy(32,PVCUICO)
-SUBROUTINE ELASCAW(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KGLN,KGLX &
+SUBROUTINE ELASCAW(&
+                  ! --- INPUT -------------------------------------------------
+                  & KPROMA,KPROMB,KSTART,KPROF,KSLEV,KFLEV,KGLN,KGLX &
                   &,KDLUN,KDLUX,KDGUN,KDGUX &
                   &,KFLDN,KFLDX,KSTABUF,KBUFP,KWIS,KHOR,KHVI &
                   &,PLON,PLAT,PLEV &
-                  &,PVETAF,PVETAH,KVAUTF &
+                  &,PVETAF,PVETAH,KVAUT &
                   &,PVCUICO,KRLEVX,PVRLEVX &
+                  ! --- OUTPUT ------------------------------------------------
                   &,PDLAT,PCLA,PDLO,KL0,KLH0,KLEV,PDVER,PVINTW &
-                  &,PVDERW,PHVW)
+                  &,PVDERW,PHVW &
+                  ! --- INPUT-TEST --------------------------------------------
+                  &,CDLOCK)
 
 
 #include "tsmbkind.h"
@@ -17,6 +22,7 @@ SUBROUTINE ELASCAW(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KGLN,KGLX &
 USE YOMCT0   , ONLY : NPROC
 USE YOMMP    , ONLY : NSLEXT   ,NFRSTLOFF
 USE YOMMASK  , ONLY : MASK_SL2, LSLONDEM_ACTIVE
+USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
 !**** *ELASCAW  -  semi-Lagrangian scheme:
@@ -31,6 +37,9 @@ USE YOMMASK  , ONLY : MASK_SL2, LSLONDEM_ACTIVE
 !         square, and of the interpolation point.
 !       - computation of weights.
 !       Storage of coordinates and weights.
+!       This routine can be used for both layer and interlayer data
+!       for parts 1.01, 1.02, 1.03, 2.01, 2.02.
+!       Part 1.04 is currently valid for layer data only.
 
 !**   Interface.
 !     ----------
@@ -44,6 +53,9 @@ USE YOMMASK  , ONLY : MASK_SL2, LSLONDEM_ACTIVE
 !          KPROMB  - horizontal dimension for interpolation point quantities.
 !          KSTART  - first element of arrays where computations are performed.
 !          KPROF   - depth of work.
+!          KSLEV   - start vertical dimension (0 or 1).
+!                    if zero, the routine is used for interlayer data.
+!                    if one, the routine is used for layer data.
 !          KFLEV   - vertical dimension.
 !          KGLN    - lower dimension for latitude.
 !          KGLX    - upper dimension for latitude.
@@ -71,11 +83,10 @@ USE YOMMASK  , ONLY : MASK_SL2, LSLONDEM_ACTIVE
 !          PLEV    - vertical coordinate of the interpolation point.
 !          PVETAF  - Values of ETA at full levels
 !          PVETAH  - Values of ETA at half levels.
-!          KVAUTF  - Help table for vertical box search: gives the number
-!                    of the layer immediately above eta.
-!          PVCUICO - Denominators of the vertical cubic interpolation
-!                    coefficients
-!          KRLEVX  - Dimension of KVAUTF.
+!          KVAUT   - Help table for vertical box search: gives the number
+!                    of the layer or interlayer immediately above eta.
+!          PVCUICO - Denominators of the vertical cubic interpolation coef.
+!          KRLEVX  - Dimension of KVAUT.
 !          PVRLEVX - REAL(KRLEVX).
 
 !        OUTPUT:
@@ -91,13 +102,17 @@ USE YOMMASK  , ONLY : MASK_SL2, LSLONDEM_ACTIVE
 !                    of the 16 points interpolation grid if needed.
 !                    Hermite interpolations or 12 points interpolations.
 !          KLEV    - lower level of the vertical interpolation
-!                    grid needed for vertical interpolations (LAIVRE).
+!                    grid needed for vertical interpolations.
 !          PDVER   - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights
 !          PVDERW  - weights to compute vertical derivatives necessary for
 !                    Hermite cubic vertical interpolation.
 !          PHVW    - Hermite vertical cubic interpolation weights.
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments. 
 
 !        Implicit arguments :
 !        --------------------
@@ -110,7 +125,7 @@ USE YOMMASK  , ONLY : MASK_SL2, LSLONDEM_ACTIVE
 !     ----------
 
 !        No external.
-!        Called by LARCIN.
+!        Called by LARCINA and LARCINHA.
 
 !     Reference.
 !     ----------
@@ -132,7 +147,10 @@ USE YOMMASK  , ONLY : MASK_SL2, LSLONDEM_ACTIVE
 !                          kvautn, ilevm1, ilevp1, following LASCAW
 !        Modified 02-03-21 by K. YESSAD: adapt to LASCAW (including pruning)
 !        01-09-05 : C. Fischer - debug mask computation for on-demand SL/screening
-!    R. El Khatib : 01-12-06 Cleaning sm variables
+!        R. El Khatib : 01-12-06 Cleaning sm variables
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
+!         => adapt to use this routine for both interlayer and layer data.
 !     ------------------------------------------------------------------
 #endif
 
@@ -144,6 +162,7 @@ INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KPROMB
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
+INTEGER_M,INTENT(IN) ::  KSLEV
 INTEGER_M,INTENT(IN) ::  KFLEV
 INTEGER_M,INTENT(IN) ::  KGLN
 INTEGER_M,INTENT(IN) ::  KGLX
@@ -158,27 +177,30 @@ INTEGER_M,INTENT(IN) ::  KBUFP(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KWIS
 INTEGER_M,INTENT(IN) ::  KHOR
 INTEGER_M,INTENT(IN) ::  KHVI
-REAL_B,INTENT(IN)    ::  PLON(KPROMB,KFLEV)
-REAL_B,INTENT(IN)    ::  PLAT(KPROMB,KFLEV)
-REAL_B,INTENT(IN)    ::  PLEV(KPROMB,KFLEV)
+REAL_B,INTENT(IN)    ::  PLON(KPROMB,KSLEV:KFLEV)
+REAL_B,INTENT(IN)    ::  PLAT(KPROMB,KSLEV:KFLEV)
+REAL_B,INTENT(IN)    ::  PLEV(KPROMB,KSLEV:KFLEV)
 REAL_B,INTENT(IN)    ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN)    ::  PVETAH(0:KFLEV)
-INTEGER_M,INTENT(IN) ::  KVAUTF(0:KRLEVX)
-REAL_B,INTENT(IN)    ::  PVCUICO(4,0:KFLEV-1)
+INTEGER_M,INTENT(IN) ::  KVAUT(0:KRLEVX)
+REAL_B,INTENT(IN)    ::  PVCUICO(4,0:KFLEV-KSLEV)
 INTEGER_M,INTENT(IN) ::  KRLEVX
 REAL_B,INTENT(IN)    ::  PVRLEVX
 
 ! * OUTPUT:
-REAL_B,INTENT(OUT)    :: PDLAT(KPROMB,KFLEV)
-REAL_B,INTENT(OUT)    :: PCLA (KPROMB,KFLEV,2:4)
-REAL_B,INTENT(OUT)    :: PDLO (KPROMB,KFLEV,0:3)
-INTEGER_M,INTENT(OUT) :: KL0 (KPROMB,KFLEV,0:3)
-INTEGER_M,INTENT(OUT) :: KLH0(KPROMB,KFLEV,0:3)
-INTEGER_M,INTENT(OUT) :: KLEV(KPROMB,KFLEV)
-REAL_B,INTENT(OUT)    :: PDVER(KPROMB,KFLEV)
-REAL_B,INTENT(OUT)    :: PVINTW(KPROMB,KFLEV,2:4)
-REAL_B,INTENT(OUT)    :: PVDERW(KPROMB,KFLEV,2*KHVI,2*KHVI)
-REAL_B,INTENT(OUT)    :: PHVW(KPROMB,KFLEV,4*KHVI)
+REAL_B,INTENT(OUT)    :: PDLAT(KPROMB,KSLEV:KFLEV)
+REAL_B,INTENT(OUT)    :: PCLA (KPROMB,KSLEV:KFLEV,2:4)
+REAL_B,INTENT(OUT)    :: PDLO (KPROMB,KSLEV:KFLEV,0:3)
+INTEGER_M,INTENT(OUT) :: KL0 (KPROMB,KSLEV:KFLEV,0:3)
+INTEGER_M,INTENT(OUT) :: KLH0(KPROMB,KSLEV:KFLEV,0:3)
+INTEGER_M,INTENT(OUT) :: KLEV(KPROMB,KSLEV:KFLEV)
+REAL_B,INTENT(OUT)    :: PDVER(KPROMB,KSLEV:KFLEV)
+REAL_B,INTENT(OUT)    :: PVINTW(KPROMB,KSLEV:KFLEV,2:4)
+REAL_B,INTENT(OUT)    :: PVDERW(KPROMB,KSLEV:KFLEV,2*KHVI,2*KHVI)
+REAL_B,INTENT(OUT)    :: PHVW(KPROMB,KSLEV:KFLEV,4*KHVI)
+
+! * INPUT-TEST:
+CHARACTER*7,INTENT(IN) :: CDLOCK
 
 !     ----------------------------------------------------------------
 
@@ -193,6 +215,9 @@ INTEGER_M :: IDLUN1, IDLUX1, IFLVM2, ILA, ILA1, ILA2, ILA3, ILAG, ILEV, ILEVV, &
 REAL_B :: PD, ZD1, ZD2, ZD3, ZD4, ZDA, ZDB, ZDC, ZDD,&
           &ZDEN1, ZDEN2, ZDVER, ZFAC, ZNUM
 
+! * LOCAL REAL ARRAYS:
+REAL_B :: ZVETA(0:KFLEV+KSLEV)
+
 ! * LOCAL REAL FUNCTIONS:
 REAL_B :: FHLO1
 REAL_B :: FHLO2
@@ -206,6 +231,11 @@ FHLO2(PD)= PD*PD*(3._JPRB-_TWO_*PD)
 FHLO3(PD)= PD*(_ONE_-PD)*(_ONE_-PD)
 FHLO4(PD)=-PD*PD*(_ONE_-PD)
 
+!     ----------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'ELASCAW') CALL ABOR1('ELASCAW: BAD NUMBER OF ARGUMENTS!')
 
 !     ----------------------------------------------------------------
 
@@ -213,10 +243,13 @@ FHLO4(PD)=-PD*PD*(_ONE_-PD)
 !              ----------------------------
 
 DO JLAT=KGLN,KGLX
-  IADDR(JLAT)=KSTABUF(JLAT)+KPROMA*(0-KFLDN)
+  IADDR(JLAT)=KSTABUF(JLAT)+KPROMA*(0-KFLDN)+KPROMA*(1-KSLEV)
 ENDDO
 
 IFLVM2=KFLEV-2
+
+IF (KSLEV==1) ZVETA(0:KFLEV+KSLEV)=PVETAF(0:KFLEV+KSLEV)
+IF (KSLEV==0) ZVETA(0:KFLEV+KSLEV)=PVETAH(0:KFLEV+KSLEV)
 
 !     ----------------------------------------------------------------
 
@@ -232,7 +265,7 @@ IF (KWIS == 101) THEN
 
   ZFAC=PVRLEVX/(PVETAF(KFLEV+1)-PVETAF(0))
 
-  DO JLEV=1,KFLEV
+  DO JLEV=KSLEV,KFLEV
 !OCL NOVREC
     DO JROF=KSTART,KPROF
       ILAG=INT(PLAT(JROF,JLEV))-1
@@ -242,14 +275,14 @@ IF (KWIS == 101) THEN
       PDLO(JROF,JLEV,1)=PLON(JROF,JLEV)-REAL(ILO+1,JPRB)
       PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,1)
 
-      ILEV  =KVAUTF(INT(PLEV(JROF,JLEV)*ZFAC))-1
+      ILEV  =KVAUT(INT(PLEV(JROF,JLEV)*ZFAC))-1
       IF(ILEV < IFLVM2.AND.&
-       &(PLEV(JROF,JLEV)-PVETAF(ILEV+2)) > _ZERO_) ILEV=ILEV+1
+       &(PLEV(JROF,JLEV)-ZVETA(ILEV+2)) > _ZERO_) ILEV=ILEV+1
 
       KLEV(JROF,JLEV)=ILEV
 
-      PDVER(JROF,JLEV)=(PLEV(JROF,JLEV)-PVETAF(ILEV+1))/&
-       &(PVETAF(ILEV+2)-PVETAF(ILEV+1))
+      PDVER(JROF,JLEV)=(PLEV(JROF,JLEV)-ZVETA(ILEV+1))/&
+       &(ZVETA(ILEV+2)-ZVETA(ILEV+1))
 
       ILA1=ILA+1
       ILA1=MIN(MAX(ILA1,KGLN),KDGUX-NFRSTLOFF)
@@ -279,7 +312,7 @@ IF (KWIS == 102) THEN
 
   ZFAC=PVRLEVX/(PVETAF(KFLEV+1)-PVETAF(0))
 
-  DO JLEV=1,KFLEV
+  DO JLEV=KSLEV,KFLEV
     IF (KHOR == 0) ILEV=JLEV
     IF (KHOR == 1) ILEV=KFLDN
 !OCL NOVREC
@@ -292,14 +325,14 @@ IF (KWIS == 102) THEN
       PDLO(JROF,JLEV,1)=PLON(JROF,JLEV)-REAL(ILO+1,JPRB)
       PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,1)
 
-      ILEVV =KVAUTF(INT(PLEV(JROF,JLEV)*ZFAC))-1
+      ILEVV =KVAUT(INT(PLEV(JROF,JLEV)*ZFAC))-1
       IF(ILEVV < IFLVM2.AND.&
-       &(PLEV(JROF,JLEV)-PVETAF(ILEVV+2)) > _ZERO_) ILEVV=ILEVV+1
+       &(PLEV(JROF,JLEV)-ZVETA(ILEVV+2)) > _ZERO_) ILEVV=ILEVV+1
 
       KLEV(JROF,JLEV)=ILEVV
 
-      PDVER(JROF,JLEV)=(PLEV(JROF,JLEV)-PVETAF(ILEVV+1))/&
-       &(PVETAF(ILEVV+2)-PVETAF(ILEVV+1))
+      PDVER(JROF,JLEV)=(PLEV(JROF,JLEV)-ZVETA(ILEVV+1))/&
+       &(ZVETA(ILEVV+2)-ZVETA(ILEVV+1))
 
       ILA1=ILA+1
       ILA1=MIN(MAX(ILA1,KGLN),KDGUX-NFRSTLOFF)
@@ -334,7 +367,7 @@ IF (KWIS == 103) THEN
 
   ZFAC=PVRLEVX/(PVETAF(KFLEV+1)-PVETAF(0))
 
-  DO JLEV=1,KFLEV
+  DO JLEV=KSLEV,KFLEV
     IF (KHOR == 0) ILEV=JLEV
     IF (KHOR == 1) ILEV=KFLDN
 
@@ -357,13 +390,13 @@ IF (KWIS == 103) THEN
       PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,0)
       PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,0)
 
-      ILEVV=KVAUTF(INT(PLEV(JROF,JLEV)*ZFAC))-1
+      ILEVV=KVAUT(INT(PLEV(JROF,JLEV)*ZFAC))-1
       IF(ILEVV < IFLVM2.AND.&
-       &(PLEV(JROF,JLEV)-PVETAF(ILEVV+2)) > _ZERO_) ILEVV=ILEVV+1
+       &(PLEV(JROF,JLEV)-ZVETA(ILEVV+2)) > _ZERO_) ILEVV=ILEVV+1
 
       KLEV(JROF,JLEV)=ILEVV
-      PDVER(JROF,JLEV)=(PLEV(JROF,JLEV)-PVETAF(ILEVV+1))/&
-       &(PVETAF(ILEVV+2)-PVETAF(ILEVV+1))
+      PDVER(JROF,JLEV)=(PLEV(JROF,JLEV)-ZVETA(ILEVV+1))/&
+       &(ZVETA(ILEVV+2)-ZVETA(ILEVV+1))
 
       ILA1=ILA+1
       ILA1=MIN(MAX(ILA1,KGLN),KDGUX-NFRSTLOFF)
@@ -399,11 +432,11 @@ IF (KWIS == 103) THEN
 
     DO JROF=KSTART,KPROF
       ILEVV=KLEV(JROF,JLEV)
-      IF(ILEVV >= 1.AND.ILEVV <= KFLEV-3) THEN
-        ZD1=PLEV(JROF,JLEV)-PVETAF(ILEVV  )
-        ZD2=PLEV(JROF,JLEV)-PVETAF(ILEVV+1)
-        ZD3=PLEV(JROF,JLEV)-PVETAF(ILEVV+2)
-        ZD4=PLEV(JROF,JLEV)-PVETAF(ILEVV+3)
+      IF(ILEVV >= KSLEV.AND.ILEVV <= KFLEV-3) THEN
+        ZD1=PLEV(JROF,JLEV)-ZVETA(ILEVV  )
+        ZD2=PLEV(JROF,JLEV)-ZVETA(ILEVV+1)
+        ZD3=PLEV(JROF,JLEV)-ZVETA(ILEVV+2)
+        ZD4=PLEV(JROF,JLEV)-ZVETA(ILEVV+3)
         PVINTW(JROF,JLEV,2)=ZD1    *ZD3*ZD4*PVCUICO(2,ILEVV)
         PVINTW(JROF,JLEV,3)=ZD1*ZD2    *ZD4*PVCUICO(3,ILEVV)
         PVINTW(JROF,JLEV,4)=ZD1*ZD2*ZD3    *PVCUICO(4,ILEVV)
@@ -417,7 +450,20 @@ IF (KWIS == 103) THEN
 
 ENDIF
 
+!        1.04  Coordinates and weights for ( horizontal 12 points
+!              + vertical Hermite cubic + 32 points interpolations ) or
+!              ( horizontal 12 points + 32 points interpolations )
+!              with vertical Hermite cubic interpolations.
+
 IF (KWIS == 104) THEN
+
+  ! * !!! case KWIS=104 valid only for KSLEV=1 !!!
+
+  IF (KSLEV == 0) THEN
+    WRITE(NULOUT,*) ' ELASCAW: OPTION KWIS=104 IS NOT YET CODED'
+    WRITE(NULOUT,*) ' FOR INTERPOLATIONS ON HALF-LAYER DATA.'
+    CALL ABOR1(' ELASCAW: ABOR1')
+  ENDIF
 
   ZFAC=PVRLEVX/(PVETAF(KFLEV+1)-PVETAF(0))
 
@@ -444,7 +490,7 @@ IF (KWIS == 104) THEN
       PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,0)
       PDLO(JROF,JLEV,3)=PDLO(JROF,JLEV,0)
 
-      ILEVV=KVAUTF(INT(PLEV(JROF,JLEV)*ZFAC))-1
+      ILEVV=KVAUT(INT(PLEV(JROF,JLEV)*ZFAC))-1
       IF(ILEVV < IFLVM2.AND.&
        &(PLEV(JROF,JLEV)-PVETAF(ILEVV+2)) > _ZERO_) ILEVV=ILEVV+1
 
@@ -547,7 +593,7 @@ ENDIF
 
 IF (KWIS == 201) THEN
 
-  DO JLEV=1,KFLEV
+  DO JLEV=KSLEV,KFLEV
     IF (KHOR == 0) ILEV=JLEV
     IF (KHOR == 1) ILEV=KFLDN
 !OCL NOVREC
@@ -582,7 +628,7 @@ ENDIF
 
 IF (KWIS == 203) THEN
 
-  DO JLEV=1,KFLEV
+  DO JLEV=KSLEV,KFLEV
     IF (KHOR == 0) ILEV=JLEV
     IF (KHOR == 1) ILEV=KFLDN
 !OCL NOVREC

@@ -21,7 +21,7 @@ USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNSSW    ,&
             &CNPSRHU  ,CNPADOU  ,CNPADOV  ,CNPCAAG  ,CNPCAPG  ,&
             &CNFSSW   ,CNBV     ,CNALS    ,CNALV
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY
-USE YOMPHY   , ONLY : LSNV     ,LSOLV    ,LFGEL
+USE YOMPHY   , ONLY : LSNV     ,LSOLV    ,LFGEL    ,LVGSN
 USE YOMDPHY  , ONLY : NVSG     ,NVSO     ,NVRS     ,NVCAN     ,NVXTR2
 
 #ifdef DOC
@@ -71,6 +71,7 @@ USE YOMDPHY  , ONLY : NVSG     ,NVSO     ,NVRS     ,NVCAN     ,NVXTR2
 !                   momentum, RMS of geopotential)
 !        Modified : 00-10-25 D. Giard (Albedos for bare ground & vegetation)
 !        R. El Khatib : 01-08-07 Pruning options
+!        Modified : 02-09-04 E. Bazile (new snow scheme LVGSN)
 !     ------------------------------------------------------------------
 #endif
 
@@ -130,9 +131,9 @@ DO JFLD=1,NFPPHY
    &.OR.(CFPPHY(JFLD) == CNPCAPG.AND.MCANRI0 == KINDEF.AND.NVCAN<1)&
    &.OR.(CFPPHY(JFLD) == CNPCAAG.AND.MCANRI0 == KINDEF.AND.NVCAN<2)&
    &.OR.(CFPPHY(JFLD) == CNALSN .AND.&
-   &(.NOT.(LSNV .AND.NVSG >= 3)))&
+   &(.NOT.((LSNV.OR.LVGSN) .AND.NVSG >= 3)))&
    &.OR.(CFPPHY(JFLD) == CNSNDE .AND.&
-   &(.NOT.(LSNV .AND.NVSG >= 3)))&
+   &(.NOT.((LSNV.OR.LVGSN) .AND.NVSG >= 3)))&
    &.OR.(CFPPHY(JFLD) == CNIC   .AND.&
    &(.NOT.(LSOLV.AND.NVRS >= 3)))&
    &.OR.(CFPPHY(JFLD) == CNFDSW .AND.&

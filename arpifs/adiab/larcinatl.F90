@@ -1,4 +1,6 @@
-SUBROUTINE LARCINATL(KASLB1,KPROMA &
+SUBROUTINE LARCINATL( &
+          ! --- INPUT ---------------------------------------------------------
+          & KASLB1,KPROMA &
           &,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
           &,KBUF,KSTABUF &
@@ -11,6 +13,7 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
           &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
           &,PURL0,PVRL0,PWRL0 &
           &,PURL05,PVRL05,PWRL05 &
+          ! --- OUTPUT --------------------------------------------------------
           &,PLON,PLAT,PO,PQ &
           &,PUF0,PVF0,PWF0 &
           &,PLON5,PLAT5,PO5,PQ5 &
@@ -19,6 +22,7 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
           &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
           &,PDLO5 &
           &,PDLAT5,PCLA5,PDVER5,PVINTW5 &
+          ! --- INPUT-TEST ----------------------------------------------------
           &,CDLOCK)
 
 
@@ -379,13 +383,14 @@ IF (LDPLANE) THEN
 !    &PCOSCO,PSINCO,PO,PQ,PLON,PLAT)
 ! ENDIF
 
-! CALL ELASCAW(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
+! CALL ELASCAW(KASLB1,KPROMA,KSTART,KPROF,1,KFLEV,KGLN,KGLX &
 !    &,KDLUN,KDLUX,KDGUN,KDGUX &
 !    &,KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS,IHOR,KHVI &
 !    &,PCOSCO,PSINCO,PLEV &
 !    &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
-!    &,PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0)&
-!    &,KLEV,PDVER,PVINTW,ZVDERW,ZHVW)
+!    &,PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0) &
+!    &,KLEV,PDVER,PVINTW,ZVDERW,ZHVW &
+!    &,'ELASCAW')
 
 ELSE
 

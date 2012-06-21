@@ -11,7 +11,8 @@ USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,          &
                     & NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVRADF   ,&
                     & NVEXTR   ,NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,&
                     & NVCLIX   ,NVCAN    ,NVO3ABC
-USE YOMPHY   , ONLY : LMPHYS   ,LSNV     ,LSOLV    ,LFGEL    ,LO3ABC
+USE YOMPHY   , ONLY : LMPHYS   ,LSNV     ,LSOLV    ,LFGEL    ,LO3ABC   ,&
+                    & LVGSN
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMGRB   , ONLY : NGRBZ    ,NGRBTCW  ,NGRBTCWV ,NGRBSTL1 ,          &
                     & NGRBSWL1 ,NGRBSD   ,NGRBLSP  ,NGRBCP   ,NGRBSF   ,&
@@ -120,6 +121,7 @@ USE PARFPOS  , ONLY : JPOSFSU  ,JPOSVX2
 !        D. Giard     : 00-10-25 Albedos for vegetation and bare-ground
 !        R. El Khatib : 01-08-07 Pruning options
 !        Y. Bouteloup : 02-03-29 Climatological ozone profiles (xxO3ABC)
+!        E. Bazile    : 02-09-04 New snow scheme (LVGSN).
 !     ------------------------------------------------------------------
 #endif
 
@@ -342,11 +344,15 @@ IF(LECMWF) THEN
     NSNOWGGB(4) = NGRBTSN
   ENDIF
 ELSE
-  IF(LSNV.AND.NVSG >= 3)THEN
+  IF((LSNV.OR.LVGSN).AND.NVSG >= 3)THEN
     CSNOWG(2)  =   'SURFALBEDO NEIGE'
     NSNOWGGB(2)   = -999
     CSNOWG(3)  =   'SURFDENSIT.NEIGE'
     NSNOWGGB(3)   = -999
+    IF (LVGSN) THEN
+       CSNOWG(4)  =   'SURFALBEDO HISTO'
+       NSNOWGGB(4)   = -999
+    ENDIF
   ENDIF
 ENDIF
 

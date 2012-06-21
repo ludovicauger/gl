@@ -18,7 +18,7 @@
 ! Parameters to be written to the top of the bias file 
 ! to describe how many satellites and subtypes are included.
 
-  INTEGER           :: no_sat  = 2
+  INTEGER           :: no_sat  = 3
   INTEGER           :: sat_offset  = 14
   INTEGER, PARAMETER :: no_sub  = 3
   INTEGER, PARAMETER :: no_chan = 47
@@ -269,6 +269,7 @@
         WRITE(iutmp,204) i, sccoefb(i,1:kscan2,band,isat,isub+jsub_off)
        if( isat == 15 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
        if( isat == 16 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
+       if( isat == 17 .and. isub == 3 )WRITE(iutmp,204) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
        if( zsat > 700 .and. isub == 3 )WRITE(iutmp,202) i, sccoefb(i,kscan2:kscan(isat,isub),band,isat,isub)
 !  print * ,' scan c loop ',i,band,ksat,isub,isat,jsub_off,kscan2
       ENDDO

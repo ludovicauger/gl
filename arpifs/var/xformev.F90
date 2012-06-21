@@ -53,6 +53,7 @@ subroutine xformev (kdprob,kmxvec,ldanerr)
 !       M.Hamrud    98-01-10 - Minimisation fully parallelized
 !       E.Andersson 98-05-19 - Sigma_b and BgQC for radiances
 !       Y.Tremolet  00-08-15 - use module TRAJECTORY
+!	G.Desroziers 02-09-16 - also treat Aladin mean wind trajectory
 
 !-----------------------------------------------------------------------
 
@@ -84,6 +85,8 @@ USE YOMOP    , ONLY : CFNCGL
 
 IMPLICIT NONE
 
+!    DUMMY REAL
+REAL_B :: ZDUM(1,1)
 
 TYPE (distributed_vector), ALLOCATABLE, DIMENSION(:) :: zcglwk
 
@@ -214,7 +217,7 @@ call allocate_vector (zy,NVADIM)
 
 !--- Take bg to Fourier space, if necessary.
 IF (ldanerr .and. .NOT.(LBGM .OR. LTRAJGP)) THEN
-  CALL get_traj_spec(SP5A3,SP5A2)
+  CALL get_traj_spec(SP5A3,SP5A2,ZDUM)
   call STEPO('0E0000000')
 ENDIF
 

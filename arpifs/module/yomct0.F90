@@ -229,6 +229,17 @@ SAVE
 !           .F. = global model (sphere)
 ! LRPLANE : .T. = plane cartesian geometry
 !           .F. = spherical geometry
+! LTENC	  : TRUE if tendency coupling of surface pressure
+!		    FALSE if no tend. coupling of surf. pressure
+! LALLTC  : used together with LTENC when LTENC=.T.
+!		   - no meaning for quadratic tendency coupling, where just t1 coupling
+!		is applied at every NEFRCL time step
+!	   - for lin. tendency coupling:
+!		 TRUE if tendency coupling of surf. pres. at every step
+!		 FALSE if tend. coupl., except at every NEFRCL time steps
+!				when just t1 coupling
+! RTENC	 : multiplier of EALFA in the tendency coupling scheme
+!	  for stability reasons (RTENC<=1. close to 1)
 
 !========== DISTRIBUTED MEMORY SWITCHES =======================================
 
@@ -385,6 +396,9 @@ INTEGER_M :: NSTEPINI
 ! * ALADIN:
 LOGICAL LELAM
 LOGICAL LRPLANE
+LOGICAL LTENC
+LOGICAL LALLTC
+REAL_B :: RTENC
 
 ! * Distributed memory:
 LOGICAL LMPOFF

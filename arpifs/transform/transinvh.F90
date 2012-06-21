@@ -30,6 +30,7 @@ SUBROUTINE TRANSINVH(CDCONF)
 !     --------------
 !        Original : 00-10-25
 !    R. El Khatib : 01-03-07 Fix
+!    P.Smolikova  : 02-09-30 Interface to INI2SCAN2M for d4 in NH
 !     ------------------------------------------------------------------
 
 
@@ -79,7 +80,7 @@ LOGICAL :: LLHFP
 INTEGER_M :: IMAXFLDS,IFLDSGT1
 INTEGER_M :: IGT1,IUT1,IVT1,ISPT1,ITT1,IQT1,IO3T1,ILT1,IIT1
 INTEGER_M :: IAT1,ISPD1,ISVD1,ISVT1,IVVELPP,ITPP,IGPUA
-INTEGER_M :: JBLK,JLEV,JROF
+INTEGER_M :: JBLK,JLEV,JROF,INUL
 
 INTERFACE
 #include "transinv_mdl.h"
@@ -107,7 +108,7 @@ LLHFP =   (CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'Z')&
 CALL INI2SCAN2M(CDCONF(8:8),LLHFP,&
                &IGT1,IUT1,IVT1,ISPT1,ITT1,IQT1,IO3T1,ILT1,IIT1,&
                &IAT1,ISPD1,ISVD1,ISVT1,IVVELPP,ITPP,IGPUA,&
-               &IFLDSGT1)
+               &IFLDSGT1,INUL,INUL)
 
 
 IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN

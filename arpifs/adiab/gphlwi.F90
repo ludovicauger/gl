@@ -1,4 +1,4 @@
-SUBROUTINE GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,PWW)
+SUBROUTINE GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,PWW,CDLOCK)
 
 !**** *GPHLWI* - to half-levels interpolation weights
 
@@ -38,7 +38,8 @@ SUBROUTINE GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,PWW)
 !     Modifications.
 !     --------------
 !        Original : November 1997
-!     ------------------------------------------------------------------
+!        Modified 02-07-02 by C. Fischer : remove pww5 computation + intents
+!     ----------------------------------------------------------------------
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG
@@ -55,15 +56,21 @@ INTEGER_M :: KPROF
 INTEGER_M :: KPROMA
 INTEGER_M :: KSTART
 
-REAL_B :: PLNPR (KPROMA,NFLEVG), PALPH (KPROMA,NFLEVG)
+CHARACTER*6,INTENT(IN) :: CDLOCK
 
-REAL_B :: PWW   (KPROMA,NFLEVG)
+REAL_B,INTENT(IN) :: PLNPR (KPROMA,NFLEVG), PALPH (KPROMA,NFLEVG)
+
+REAL_B,INTENT(OUT) :: PWW   (KPROMA,NFLEVG)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JROF
 
 
 !     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'GPHLWI') CALL ABOR1('GPHLWI: BAD NUMBER OF ARGUMENTS!')
 
 DO JROF=KSTART,KPROF
   DO JLEV=1, NFLEVG - 1

@@ -38,7 +38,7 @@
 !                         JMA  fev 99 ( Hoper argument)
 !                         JMA  oct 2000 ( avancee de lecture
 !                                      en cas de plantage FACILE)
-!
+!                         JMA Aout 2002 Forcage totale du grib par Full_pos
 !---------------------------------------------------------------------------
 !--
 	IMPLICIT NONE
@@ -132,7 +132,7 @@
 !          WRITE(KULOUT,*) ' FANION -> KNGRIB ', KNGRIB
 !          ENDIF
 !
-           IF (KFCC.GT.KNBITS.AND.KNBITS.NE.0)  THEN
+           IF (KFCC.NE.KNBITS.AND.KNBITS.NE.0)  THEN
 !--------------------- on  force a la valeur de compactage rentrante
            IF(LLBAVE) WRITE(KULOUT,*) 'POUR ',CDNOMA,' KFCC ',
      &                  KFCC,' et KNBITS ',KNBITS

@@ -1,4 +1,6 @@
-SUBROUTINE LANHSI(KPROMA,KSTART,KPROF,KFLEV &
+SUBROUTINE LANHSI( &
+ ! --- INPUT ------------------------------------------------------------------
+ & KPROMA,KSTART,KPROF,KFLEV &
  &,LDTWOTL,LDSPRT,LDIMPF &
  &,PRD,PRG,PSITR &
  &,PUT0,PVT0,PDIVT0,PQT0,PLT0,PIT0,PSVDT0,PSPDT0 &
@@ -6,10 +8,12 @@ SUBROUTINE LANHSI(KPROMA,KSTART,KPROF,KFLEV &
  &,PTT0L,PTT0M,PSPT0L,PSPT0M,PSPD0L,PSPD0M &
  &,PTT9L,PTT9M,PSPT9L,PSPT9M,PSPD9L,PSPD9M &
  &,PRCORI,PREDIV &
+ ! --- OUTPUT -----------------------------------------------------------------
  &,PSDIV0,PSDIV9,PTOD0,PTOD9 &
  &,PGAGT0L,PGAGT0M,PGAGT9L,PGAGT9M &
- &,PSPDS0,PSPDS9,PLPD0,PLPD9 &
- &)
+ &,PSPDS0,PSPDS9,PLPD0,PLPD9,PDPD0,PDPD9 &
+ ! --- INPUT-TEST -------------------------------------------------------------
+ &,CDLOCK)
 
 #ifdef DOC
 !**** *LANHSI*   Semi-Lagrangian scheme.
@@ -94,7 +98,12 @@ SUBROUTINE LANHSI(KPROMA,KSTART,KPROF,KFLEV &
 !          PSPDS9   - semi-implicit term at time t-dt for P-hat equation.
 !          PLPD0    - semi-implicit term at time t for d equation.
 !          PLPD9    - semi-implicit term at time t-dt for d equation.
+!          PDPD0    - semi-implicit term at time t for gw equation.
+!          PDPD9    - semi-implicit term at time t-dt for gw equation.
 
+!        INPUT-TEST:
+!          CDLOCK   - contains the name of the current subroutine;
+!                     is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -124,10 +133,15 @@ SUBROUTINE LANHSI(KPROMA,KSTART,KPROF,KFLEV &
 !        Modified NOV 1999 by K. YESSAD:
 !         - rewrite according the Eulerian code using SITNU and SIGAM.
 !         - additional cleaning.
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
+
+USE YOMDYN, ONLY  : SIDPHI
+USE YOMDYNA, ONLY : LGWADV
 
 IMPLICIT NONE
 
@@ -185,6 +199,11 @@ REAL_B,INTENT(OUT)   :: PSPDS0 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT)   :: PSPDS9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT)   :: PLPD0  (KPROMA,KFLEV)
 REAL_B,INTENT(OUT)   :: PLPD9  (KPROMA,KFLEV)
+REAL_B,INTENT(OUT)   :: PDPD0  (KPROMA,0:KFLEV)
+REAL_B,INTENT(OUT)   :: PDPD9  (KPROMA,0:KFLEV)
+
+! * INPUT-TEST:
+CHARACTER*6,INTENT(IN) :: CDLOCK
 
 ! * LOCAL REAL ARRAYS:
 REAL_B :: ZCP9 (KPROMA,KFLEV)
@@ -196,6 +215,12 @@ REAL_B :: ZDUM(KPROMA,KFLEV)
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IPROFS, JLEV, JROF
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LANHSI') CALL ABOR1('LANHSI: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -218,6 +243,21 @@ CALL SIDD(KPROMA,1,PGAGT0M(KSTART,1),ZDUM(KSTART,1) &
 CALL SEVE(KPROMA,1,PSPDT0(KSTART,1),PLPD0(KSTART,1),IPROFS)
 PLPD0(KSTART:KPROF,1:KFLEV)=(PRG*PRG/(PRD*PSITR))*PLPD0(KSTART:KPROF,1:KFLEV)
 
+!   - Obtain SI term for gw equation from SI term for d_hat equation.
+IF ( LGWADV ) THEN
+
+! a) SI term for gw equation is zero on lower boundary.
+  PDPD0(KSTART:KPROF,KFLEV) = _ZERO_
+
+! b) Vertical summation of d_hat SI term to obtain SI term for gw at 
+!    all interface levels above lower boundary.
+  DO JLEV=KFLEV,1,-1
+    PDPD0(KSTART:KPROF,JLEV-1) = PDPD0(KSTART:KPROF,JLEV) + &
+     &                           PLPD0(KSTART:KPROF,JLEV) * SIDPHI(JLEV)
+  ENDDO
+
+ENDIF
+
 ! * Variables at time 9 (SL3TL only).
 
 IF (.NOT.LDTWOTL) THEN
@@ -235,6 +275,22 @@ IF (.NOT.LDTWOTL) THEN
 !   - Computation of SI terms for rescaled "pseudo" vertical divergence eqn.
   CALL SEVE(KPROMA,1,PSPDT9(KSTART,1),PLPD9(KSTART,1),IPROFS)
   PLPD9(KSTART:KPROF,1:KFLEV)=(PRG*PRG/(PRD*PSITR))*PLPD9(KSTART:KPROF,1:KFLEV)
+
+!   - Obtain SI term for gw equation from SI term for d_hat equation.
+  IF ( LGWADV ) THEN
+
+!   a) SI term for gw equation is zero on lower boundary.
+    PDPD9(KSTART:KPROF,KFLEV) = _ZERO_
+
+!   b) Vertical summation of d_hat SI term to obtain SI term for gw at
+!      all interface levels above lower boundary.
+    DO JLEV=KFLEV,1,-1
+      PDPD9(KSTART:KPROF,JLEV-1) = PDPD9(KSTART:KPROF,JLEV) + &
+       &                           PLPD9(KSTART:KPROF,JLEV) * SIDPHI(JLEV)
+    ENDDO
+
+  ENDIF
+
 ENDIF
 
 ! * For "spectral RT" option, adjust semi-implicit term in

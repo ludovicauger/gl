@@ -38,6 +38,8 @@ SUBROUTINE SUESC2
 !        Modified : 01-03-14 M. Szczech Phasing ->AL15 ( + no more lmessp)
 !        Modified : 02-04-09 A. Bogatchev correct number of arguments for 
 !                               ALLOCATE_GRIDPOINT_BUFFER
+!        Modified : 02-09-06 C. Moussy(JMA): modify the size of GT3BUF for tendency coupling 
+ 
 !     ------------------------------------------------------------------
 
 
@@ -48,7 +50,7 @@ USE YOMDIM   , ONLY : NDGSAL   ,NDGENL   ,NFLEVG   ,NFGPNH   ,&
             &NDGUXG   ,NDLUNG   ,NDLUXG   ,NSPEC2
 USE YEMDIM   , ONLY : NBZONG   ,NBZONL   ,NG3D3    ,NG2D3    ,LECOBI
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LNHDYN   ,&
-            &NPRINTLEV,LALLOPR
+            &NPRINTLEV,LALLOPR, LTENC   ,LALLTC
 USE YEMCT0   , ONLY : LQCPL
 USE YOMGEM   , ONLY : NLOEN    ,NGPTOT
 USE YEMIOS   , ONLY : NPCKFGN  ,NEXPBGN
@@ -67,7 +69,7 @@ IMPLICIT NONE
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IEND, IFLDS3B, IGL1, IGL2, IGLG, ILEN, IST,&
-             &ISUMMEN, IW, JGL, JJPCT
+             &ISUMMEN, IW, JGL, JJPCT, IWS
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLP
@@ -208,8 +210,13 @@ ENDDO
 
 IF (LQCPL) THEN
   IW=3
+  IWS=3
+ELSEIF (LTENC.AND.LALLTC) THEN
+  IW=3
+  IWS=2 
 ELSE
   IW=2
+  IWS=2
 ENDIF
 IFLDS3B=IW*(NG3D3*NFLEVG+NG2D3)
 IF (NRUBC == 2) THEN
@@ -230,7 +237,7 @@ ELSE
   NLENGT3B=1
 ENDIF
 ALLOCATE(GT3BUF(NLENGT3B))
-ALLOCATE(SP3UBC(NSPEC2,NSP3UBC,IW))
+ALLOCATE(SP3UBC(NSPEC2,NSP3UBC,IWS))
 IF (LLP) THEN
   WRITE(NULOUT,9990) 'GT3BUF   ',SIZE(GT3BUF   ),SHAPE(GT3BUF   )
   WRITE(NULOUT,9990) 'SP3UBC   ',SIZE(SP3UBC   ),SHAPE(SP3UBC   )

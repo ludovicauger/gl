@@ -6,13 +6,13 @@ SUBROUTINE SU0PHY(KULOUT)
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
-            &LCAPE    ,LCONDWT  ,LCVPP    ,LCVDD    ,LCVEVAP  ,LHUNEG   ,&
+            &LCAPE    ,LCONDWT  ,LCVPP    ,LCVDD    ,LHUNEG   ,&
             &LNEIGE   ,LRNUMX   ,L2PHYS   ,LCVRA    ,LGWD     ,&
             &LGWDC    ,LHMTO    ,LNEBCO   ,LNEBN    ,LNEBR    ,&
             &LNEBT    ,LOZONE   ,LRAY     ,LRAYFM   ,LRAYFM15 ,&
             &LRRMES   ,LSFHYD   ,LSNV     ,LSOLV    ,LFGEL    ,&
-            &LSRCON   ,LSRCONT  ,LO3ABC   ,&
-            &LSTRA    ,LSTRAS   ,LTHERMO  ,LVDIF    ,&
+            &LSRCON   ,LSRCONT  ,LSLC     ,LCVPPLIS ,LRRGUST  ,&
+            &LO3ABC   ,LSTRA    ,LSTRAS   ,LTHERMO  ,LVDIF    ,&
             &LRAYLU   ,LRAYPL   ,LCVLIS   ,LCVCAS   ,LVGSN
 USE YOEPHY   , ONLY : LEPHYS    ,&
             &LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
@@ -41,6 +41,7 @@ USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LTRAJPST ,&
             &LGWDSP   ,LRAYSP   ,LSTRASP  ,LVDIFSP  ,LRRMESSP ,LCLOUDS
 USE YOMRCOEF , ONLY : LRCOEF    ,LTLADDIA ,LGLOBRAD
 USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
+USE YOMDYNA  , ONLY : LGWADV
 
 #ifdef DOC
 
@@ -61,7 +62,6 @@ USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
 
 !        Implicit arguments :
 !        --------------------
-!        COMMON YOMPHY, YOEPHY
 
 !     Method.
 !     -------
@@ -115,9 +115,12 @@ USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
 !        Modified by E. Bazile    : 2000-11-12 CYCORA's defaul value.      
 !        Modified by F. Bouyssel  : 2001-03-03 LRRMESSP     
 !        Modified by J.M. Piriou  : 2001-11-27 LSRCONT
+!        Modified by F. Bouyssel  : 2002-06-25 LCVPPLIS and LRRGUST
 !        R. El Khatib : 2001-08-07 Pruning options
 !        J.M. Piriou  : 2002-01-10 set default values to operational ones.
 !        Modified by Y. Bouteloup : 2002-03-05 LO3ABC
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
 !     ------------------------------------------------------------------
 #endif
 
@@ -131,6 +134,7 @@ INTEGER_M :: KULOUT
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: NG2D95, NG3D95, NG3P95, NG3S95, NG3T95
+INTEGER_M :: IERR
 
 
 #include "namphy.h"
@@ -156,11 +160,12 @@ LCONDWT=.FALSE.
 LCVCAS=.FALSE.
 LCVLIS=.FALSE.
 LCVPP=.FALSE.
+LCVPPLIS=.FALSE.
 LCVDD=.FALSE.
-LCVEVAP=.FALSE.
 LHUNEG=.TRUE.
 LNEIGE=.TRUE.
 LRNUMX=.FALSE.
+LRRGUST=.FALSE.
 L2PHYS=.FALSE.
 LO3ABC=.FALSE.
 
@@ -185,6 +190,7 @@ LSOLV=.FALSE.
 LFGEL=.FALSE.
 LSRCON=.FALSE.
 LSRCONT=.FALSE.
+LSLC=.FALSE.
 LSTRA=.FALSE.
 LSTRAS=.FALSE.
 LTHERMO=.FALSE.
@@ -460,14 +466,21 @@ READ (NULNAM,NAMTRAJP)
 CALL POSNAM(NULNAM,'NAMSIMPHL')
 READ(NULNAM,NAMSIMPHL)
 
-IF (LTRAJPS) THEN
-  CALL POSNAM(NULNAM,'NAMRCOEF')
-  READ(NULNAM,NAMRCOEF)
-ENDIF
+CALL POSNAM(NULNAM,'NAMRCOEF')
+READ(NULNAM,NAMRCOEF)
+
+!     ------------------------------------------------------------------
+
+!*       3.    Do tests of consistency.
+!              ------------------------
+
+IERR=0
 
 ! * Test that adequate physics is activated when at least one of the
 !   options LRETCFOU, LWRTCFOU, LRCOEF,is set to .TRUE.
 IF( LWRTCFOU .AND. ((.NOT.LMPHYS).OR.LEPHYS.OR.LAGPHY) ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SU0PHY: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
    &'LWRTC, LWRTCFOU ',&
    &'require the following options for physics:'
@@ -480,20 +493,20 @@ IF( LWRTCFOU .AND. ((.NOT.LMPHYS).OR.LEPHYS.OR.LAGPHY) ) THEN
      &'require the following option for simplified physics:'
     WRITE(KULOUT,'(1X,A)') '         - LRAYSP=.TRUE. '
   ENDIF
-  CALL FLUSH(KULOUT)
-  CALL ABOR1(' SU0PHY: ABOR1 CALLED')
 ENDIF
 IF( LRETCFOU .AND. ((.NOT.(LMPHYS.OR.LSIMPH)).OR.LEPHYS.OR.LAGPHY) ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SU0PHY: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: option ',&
    &' LRETCFOU ',&
    &'require the following options for physics:'
   WRITE(KULOUT,'(1X,A)') '         - LMPHYS=.TRUE. or LSIMPH=.TRUE.'
   WRITE(KULOUT,'(1X,A)') '         - LEPHYS=.FALSE. '
   WRITE(KULOUT,'(1X,A)') '         - LAGPHY=.FALSE. '
-  CALL FLUSH(KULOUT)
-  CALL ABOR1(' SU0PHY: ABOR1 CALLED')
 ENDIF
 IF( LRCOEF .AND. ((.NOT.LMPHYS).OR.LEPHYS.OR.LAGPHY) ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SU0PHY: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
    &'LRCOEF ',&
    &'require the following options for physics:'
@@ -506,25 +519,56 @@ IF( LRCOEF .AND. ((.NOT.LMPHYS).OR.LEPHYS.OR.LAGPHY) ) THEN
      &'require the following option for simplified physics:'
     WRITE(KULOUT,'(1X,A)') '         - LRAYSP=.TRUE. '
   ENDIF
-  CALL FLUSH(KULOUT)
-  CALL ABOR1(' SU0PHY: ABOR1 CALLED')
 ENDIF
 
 ! * Test that options LRETCFOU, LWRTCFOU are set to .FALSE.
 !   when at least LRCOEF=.TRUE. 
 IF( (LRCOEF) .AND. (LRETCFOU.OR.LWRTCFOU) ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SU0PHY: ERROR NR ',IERR,' !!!'
   WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
    &'LRCOEF ',&
    &'require that:'
   WRITE(KULOUT,'(1X,A)') '         - LRETCFOU=.FALSE. '
   WRITE(KULOUT,'(1X,A)') '         - LWRTCFOU=.FALSE. '
+ENDIF
+
+! * Test that option LSRCONT is set to .FALSE. when LSRCON=.FALSE. 
+IF( (LSRCONT) .AND. (.NOT.LSRCON) ) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SU0PHY: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
+   &'LSRCONT ',&
+   &'require that:'
+  WRITE(KULOUT,'(1X,A)') '         - LSRCON=.TRUE. '
+ENDIF
+
+! * Use NDPSFI=1 when not available or inconsistent with some other options?
+IF(LGWADV .AND. (NDPSFI==1)) THEN
+  ! * these two options actually can run together on an informatic
+  !   point of view, but the current assumptions done with LGWADV=T
+  !   are that a particle which is on the Earth surface remains
+  !   on the Earth surface; this is equivalent to assume that "etadot_surf"
+  !   is always zero. This condition is satisfied when NDPSFI=0
+  !   but not when NDPSFI=1 which gives a non-zero value to "etadot_surf".
+  !   So one forbids combination "LGWADV .AND. (NDPSFI==1)" which leads
+  !   to inconsistencies in the model at the surface.
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' !!! SU0PHY: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
+   &'NDPSFI=1 ',&
+   &'require that:'
+  WRITE(KULOUT,'(1X,A)') '         - LGWADV=.FALSE. '
+ENDIF
+
+IF (IERR >= 1) THEN
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SU0PHY: ABOR1 CALLED')
 ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       3.    Print final values.
+!*       4.    Print final values.
 !              -------------------
 
 
@@ -532,12 +576,13 @@ WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY '')')
 WRITE(UNIT=KULOUT,FMT='('' LMPHYS= '',L5,'' LREASUR = '',L5)')LMPHYS,LREASUR
 WRITE(UNIT=KULOUT,FMT='('' LCONDWT='',L5,'' LCVPP = '',L5,&
       &'' LNEIGE = '',L5,'' LRNUMX = '',L5,'' LHUNEG = '',L5,&
-      &'' L2PHYS = '',L5,'' LCVEVAP = '',L5,&
+      &'' L2PHYS = '',L5,&
       &'' LCVDD = '',L5,'' LCAPE= '',L5,'' LSRCON = '',L5,&
       &'' LCVLIS = '',L5,'' LCVCAS= '',L5,'' LSRCONT= '',L5,'' LO3ABC= '',L5  &
+      &'' LSLC = '',L5,'' LCVPPLIS = '',L5,'' LRRGUST= '',L5 &
      &)')&
- &LCONDWT,LCVPP,LNEIGE,LRNUMX,LHUNEG,L2PHYS,LCVEVAP,LCVDD,&
- &LCAPE, LSRCON, LCVLIS, LCVCAS, LSRCONT, LO3ABC
+ &LCONDWT,LCVPP,LNEIGE,LRNUMX,LHUNEG,L2PHYS,LCVDD,&
+ &LCAPE, LSRCON, LCVLIS, LCVCAS, LSRCONT, LO3ABC, LSLC, LCVPPLIS, LRRGUST
 WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 &
      &,'' LGWD = '',L5,'' LHMTO = '',L5,'' LRAY = '',L5 &
      &,'' LSFHYD = '',L5,'' LSTRA = '',L5,'' LTHERMO = '',L5,/&

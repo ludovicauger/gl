@@ -33,6 +33,7 @@ SUBROUTINE COSJC
 !     MODIFICATIONS.
 !     --------------
 !        M Hamrud    : 98-01-10 - Remove use of CAIN.. for temp. storing
+!	 G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 
 
 
@@ -50,6 +51,9 @@ USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 IMPLICIT NONE
 
+!    DUMMY REAL
+REAL_B :: ZDUM(1,1)
+
 REAL_B :: ZSPA3(NFLSUR,NSPEC2,NS3D),ZSPA2(NSPEC2,NS2D)
 !     ------------------------------------------------------------------
 
@@ -62,7 +66,7 @@ WRITE(UNIT=NULOUT,FMT='('' START JC COMPUTATIONS '')')
 !*    2.    Read trajectory.
 !           ----------------
 
-CALL GET_TRAJ_SPEC(SP5A3,SP5A2,NSTEP)
+CALL GET_TRAJ_SPEC(SP5A3,SP5A2,ZDUM,NSTEP)
 IF(.NOT.LTRAJGP) THEN
   CALL STEPO('0E0000000')
 ENDIF

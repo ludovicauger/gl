@@ -19,8 +19,9 @@ CREATE VIEW decis_robhdr_1 AS
          status,                       // possibly updated (in ECMA)
          rdbflag,                      // r/o
          stalt,                        // r/o
-         lat, lon,                     // r/o
+         trlat, trlon,                 // r/o
          modoro,                       // possibly updated (in ECMA)
+         lat,lon,
   FROM   index, hdr
   WHERE	 (kset = $kset)
     AND  (($tslot == -1 AND tslot > 0) OR (tslot == $tslot))

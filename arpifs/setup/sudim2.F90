@@ -10,13 +10,13 @@ USE YOMARG   , ONLY : NULIM    ,NARGS    ,NUTMAX   ,NUCMAX   ,&
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,&
             &NDGSAG   ,NDGENG   ,NDLON    ,&
             &NDSUR1   ,NDLSUR   ,NDLSM    ,&
-            &NFLEVL   ,NFLEVLMX ,&
+            &NFLEVL   ,NFLEVLMX ,NSLEVW   ,&
             &NFLEVG   ,NFTHER   ,NFPASS   ,NFAUX    ,NF3D     ,&
             &NFD2D    ,NFC2D    ,NPROMA   ,NFGPUA   ,NFTHERG  ,&
             &NFPASSG  ,NFLSUR   ,NFGPNH   ,NFLSUL   ,NFLSA    ,&
-            &NFLEN    ,NFPP3M   ,NFLPFLPSUR,NFTC1    ,NFTC2    ,&
-            &NGTC     ,NPPM     ,NG2D0    ,NG2D1    ,NG2D9    ,&
-            &NG3D0    ,NG3D1    ,NG3D9    ,NG2C     ,NG2D5    ,&
+            &NFLEN    ,NFPP3M   ,&
+            &NPPM     ,NG2D0    ,NG2D1    ,NG2D9    ,&
+            &NG3D0    ,NG3D1    ,NG3D9    ,NG3DH9   ,NG2C     ,NG2D5    ,&
             &NG3D5    ,NG3L0    ,NG3L9    ,NGT0     ,&
             &NGT1     ,NPROMB   ,NPROMC   ,&
             &NPROMP   ,NPROME   ,NPROMM   ,NPROMV   ,&
@@ -47,7 +47,7 @@ USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NOPGMR   ,NPRTRV   ,&
             &LRUBC    ,LVSLWBC  ,&
             &LRETCFOU ,LWRTCFOU ,LFULLIMP ,&
             &LVERCOR  ,LPC_OLD  ,LPC_NESC ,LPC_XIDT ,LPC_FULL ,&
-            &LPC_NOTR
+            &LPC_NOTR, LTENC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMNMIA  , ONLY : NLEX     ,NVMOD    ,NTIDL    ,NFILTN   ,&
             &NOPTDIA  ,NXTIDE   ,LNMIRQ   ,LNMIDB   ,LEXTIDE  ,&
@@ -101,17 +101,19 @@ USE YOPHLC   , ONLY : LSPHLC
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
             &REFLCAPE ,REFLKUO  ,&
             &RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC
+USE YOMAUX   , ONLY : LVDAUX   ,NFVDAUX  ,NSVDAUX
+USE YOMDYNA  , ONLY : LGWADV
 
 #ifdef DOC
 
-!**** *SUDIM * - Setting up of the dimensioning of the model
+!**** *SUDIM2* - Setting up of the dimensioning of the model
 
 !     Purpose.
 !     --------
 !           Initialization of YOMDIM, and some prints
 !**   Interface.
 !     ----------
-!        *CALL* *SUDIM*
+!        *CALL* *SUDIM2*
 
 !        Explicit arguments :
 !        --------------------
@@ -282,6 +284,11 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
 !      Modified by M. Hamrud    : 01-03-25 Split SUDIM in SUDIM1 and SUDIM2
 !      D.Salmond (15-10-01) FULLIMP mods
 !      J.Vivoda (03-2002) PC schemes for NH dynamics
+!      Modified by C. Moussy   : 02-09-06 set NG2D9=3 for 2TL tendency coupling
+!      Modified by P.Smolikova  : 02-09-30 option NVDVAR=4 for d4 in NH
+!      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!       semi-lag advection of vertical divergence in the NH model.
+!      Modified 09-2002 K. YESSAD: some cleanings and bug corrections in part 5.
 !     ------------------------------------------------------------------
 #endif
 
@@ -479,7 +486,7 @@ ELSE
 ENDIF
 IF(.NOT.LFPOS) THEN
   IF ((NCONF == 1).AND.LLGRID.AND..NOT.LSLAG) THEN
-    CALL ABOR1('SUDIM:EULERIAN SHOULD BE USED ON LINEAR GRID')
+    CALL ABOR1('SUDIM2:EULERIAN SHOULD BE USED ON LINEAR GRID')
   ENDIF
 ENDIF
 
@@ -496,6 +503,11 @@ IF(LSPL)  NFTHER=NFTHER+1
 IF(LSPI)  NFTHER=NFTHER+1
 IF(LNHDYN) THEN
   NFTHER=NFTHER+2
+ENDIF
+IF (LVDAUX) THEN
+  NFVDAUX=1
+ELSE
+  NFVDAUX=0
 ENDIF
 IF(LNHDYN.AND.LPC_OLD)THEN
   !
@@ -566,7 +578,7 @@ ELSE
   LUVDER=.FALSE.
 ENDIF
 
-!*      2.7    GOM arrays require that model fields are there.
+!*    GOM arrays require that model fields are there.
 
 LGOMQ  =LGOMQ   .AND. (LGPQ.OR.LSPQ)
 LGOMO3 =LGOMO3.AND. (LGPO3.OR.LSPO3)
@@ -618,7 +630,6 @@ NPSP=NPSURF(MYSETV)
 !!li  Fix until IFS works if NFLSUR>NFLEVL
 NFLSUR=NFLEVL
 
-NFLPFLPSUR=(NFLEVG+1)*(NFLEVG+1)+MOD((NFLEVG+1)*(NFLEVG+1)+1,2)
 IF (LL2D) THEN
   NFLSUL=0
 ELSE
@@ -631,12 +642,25 @@ ENDIF
 NFLSA=1-NFLSUL
 NFLEN=NFLEVG+NFLSUL
 NFD2D=IFD2DD+IFD2DU
+
+!     Define lower dimension for arrays containing
+!     "vertical wind variable" data in the NH model.
+
+IF (LGWADV) THEN
+  NSLEVW=0
+ELSE
+  NSLEVW=1
+ENDIF
+
+!     Some printings
+
 WRITE(NULOUT,'('' NUMBER OF FIELDS '')')
 WRITE(UNIT=NULOUT,FMT='('' NFLEVG ='',I6,'' NFLEVL ='',I6,&
         &'' NPSP='',I6,'' NFTHER='',I6,&
         &'' NFPASS='',I6,'' NFAUX ='',I6,'' NF3D  ='',I6,&
+	&'' NFVDAUX='',I6,&
         &'' NFD2D ='',I6,'' NFC2D ='',I6)')&
-  &NFLEVG, NFLEVL,NPSP,NFTHER,NFPASS,NFAUX ,NF3D  ,NFD2D ,NFC2D
+  &NFLEVG, NFLEVL,NPSP,NFTHER,NFPASS,NFAUX,NF3D,NFVDAUX,NFD2D ,NFC2D
 WRITE(UNIT=NULOUT,FMT='('' NFTHERG='',I6,&
         &'' NFPASSG='',I6,'' NFGPUA ='',I6,'' NFGPNH ='',I6)')&
   &NFTHERG,NFPASSG,NFGPUA,NFGPNH
@@ -644,9 +668,9 @@ WRITE(UNIT=NULOUT,FMT='(&
         &'' NFLSUR ='',I6,'' NFPP3M='',I6,'' NPPM = '',I6,/,&
         &'' NFLSUL='',I6,'' NFLSA ='',I6,'' NFLEN ='',I6)')&
   &NFLSUR,NFPP3M,NPPM,NFLSUL,NFLSA,NFLEN
-WRITE(UNIT=NULOUT,FMT='('' NFLPFLPSUR='',I6)')NFLPFLPSUR
 WRITE(UNIT=NULOUT,FMT='('' NFPPYX='',I6,'' NFPPYE='',I6)')NFPPYX,NFPPYE
 WRITE(UNIT=NULOUT,FMT='('' NRLEVX='',I10)')NRLEVX
+WRITE(UNIT=NULOUT,FMT='('' NSLEVW='',I10)')NSLEVW
 
 !     ------------------------------------------------------------------
 !*       4. Initialize the number of fields in Full Post-processing
@@ -682,10 +706,18 @@ WRITE(UNIT=NULOUT,FMT='('' NFPGT1  = '',I4,'' NFPAUXB = '',I4,&
 !*       5. Initialize grid point array dimensioning.
 !           ----------------------------------------
 
+!*       5.1      COMPUTE IFPP2T3.
+
 IFPP2T3=0
+
+!*       5.2      COMPUTE:
+!                 NG2C,NG52C;
+!                 NG3D0,NG3D1,NG3D5,NG3D9,NG3DH9;
+!                 NG2D0,NG2D1,NG2D5,NG2D9;
+
 IF(NCONF == 701) THEN
 
-!*       5.1      REDUCE DIMENSIONING FOR OPTIMAL INTERPOLATION.
+  !*     5.2.1    REDUCE DIMENSIONING FOR OPTIMAL INTERPOLATION.
 
   NG2C =14+NFC2D
   IF(LNHDYN) THEN
@@ -697,6 +729,7 @@ IF(NCONF == 701) THEN
   NG3D1=NF3D+MAX(NFAUX,NFPP3M+IFPP2T3)
   NG3D5=0
   NG3D9=0
+  NG3DH9=0
 
   NG2D0=0
   NG2D1=IFD2DD
@@ -709,8 +742,8 @@ IF(NCONF == 701) THEN
 
 ELSEIF(NCONF == 911.OR.NCONF == 912) THEN
 
-!*       5.2      REDUCE DIMENSIONING FOR ROTATION OR DILATATION MATRIX
-!*                INITIALIZATION.
+  !*     5.2.2    REDUCE DIMENSIONING FOR ROTATION OR DILATATION MATRIX
+  !*              INITIALIZATION.
 
   NG2C =0
   NG52C=0
@@ -719,6 +752,7 @@ ELSEIF(NCONF == 911.OR.NCONF == 912) THEN
   NG3D1=0
   NG3D5=0
   NG3D9=0
+  NG3DH9=0
 
   NG2D0=0
   NG2D1=0
@@ -728,119 +762,146 @@ ELSEIF(NCONF == 911.OR.NCONF == 912) THEN
 
 ELSE
 
-!*       5.4      OTHER CONFIGURATIONS
+  !*     5.2.3    OTHER CONFIGURATIONS
+
+  ! * Computation of NG2C, NG52C, NG3D0, NG2D0, NG3D1, NG2D1.
 
   NG2C =14+NFC2D
   IF(LNHDYN) THEN
     NG2C=17+NFC2D
   ENDIF
   NG52C=0
-! (vor) div u v ul vl T q Tl ql tm qm pas pasl pasm
+  ! (vor) div u v ul vl T q Tl ql tm qm pas pasl pasm
   NG3D0=NF3D+IWIND*IDERI+IVOR+2*IWIND*IUVDER+2*(IGRAQ+NFPASS)
   NG2D0=(1+2*IDERI)*IFD2DD + IFD2DU
   NG3D1=NF3D+MAX(NFAUX,NFPP3M+IFPP2T3)
   NG2D1=IFD2DD
 
-!       * Computation of NG3D9 and NG2D9 (has to be consistent with the
-!         number of fields read/written in SC2RDT9/SC2WRT9).
+  ! * Computation of NG3D9 and NG3DH9 (has to be consistent with the
+  !   number of 3D fields read/written in SC2RDT9/SC2WRT9).
+
   IF ( (NSTOP == 0.AND.NEINI == 0) .OR. LL2D .OR. &
    &((NCONF == 131.AND.NSTOP == 0) .AND..NOT.LLNMI)) THEN
-!   * no t-dt 3D quantity is used in this case.
+    ! * no t-dt 3D quantity is used in this case.
     NG3D9=0
+    NG3DH9=0
   ELSE
+
+    ! * valid at least for configurations 1, 401, 501, 601, 801
+    !   and some options of configuration 131.
+
     IF (LTWOTL) THEN
-!           * the t-dt 3D variables used are:
-!             - "UT9","VT9","EDOTT9","UNLT9","VNLT9","SPNLT9" (always)
-!             - "TNLT9" if NFTHER > 0
-!             - "SVDNLT9","SPDNLT9","YNLT9" if LNHDYN.
-!             - "VCASRST9" if LVERCOR.
+      ! * see below for the list of the t-dt 3D variables used:
+
       !
       ! * wind for trajectories
       !
-      NG3D9=3                            
+      NG3D9=3                                       ! UT9,VT9,EDOTT9
+
+      !
+      ! * additional data required for relaxation of thin layer hypothesis.
+      !
+      IF (LVERCOR) NG3D9=NG3D9+1                    ! VCASRST9 ("rs")
 
       !
       ! * nonlinear predictor terms at time t-dt (U,V,SP)
-      ! * stored in arrays P[X]NLT9
+      !   stored in arrays P[X]NLT9
       !
       IF( (LPC_NESC.AND.LPC_XIDT).OR..NOT.LPC_NESC)THEN
-        NG3D9=NG3D9+3                          ! U,V,SP 
-        IF (NFTHER > 0) NG3D9=NG3D9+1          ! T
-        IF (LNHDYN) NG3D9=NG3D9+2              ! PD, VD
+        NG3D9=NG3D9+3                               ! UNLT9,VNLT9,SPNLT9
+        IF (NFTHER > 0) NG3D9=NG3D9+1               ! TNLT9
+        IF (LNHDYN) NG3D9=NG3D9+1                   ! SPDNLT9
+        IF (LNHDYN.AND.LGWADV) NG3DH9=NG3DH9+1      ! VWVNLT9="gw" in this case
+        IF (LNHDYN.AND.(.NOT.LGWADV)) NG3D9=NG3D9+1 ! VWVNLT9="d-hat" in this case
       ENDIF
 
-      IF (LVERCOR) NG3D9=NG3D9+1
-
-      ! * arrays  CXNLT99 or PYNLT9 for LPC_OLD
+      ! * arrays  PCXNLT99 or PYNLT9 for LPC... options
       IF( LNHDYN.AND.LPC_OLD)THEN
-        NG3D9=NG3D9+1                          ! Y
+        NG3D9=NG3D9+1                               ! YNLT9
       ELSEIF( LPC_FULL.OR.LPC_NOTR )THEN
-        NG3D9=NG3D9+3                          ! U,V,SP 
-        IF (NFTHER > 0) NG3D9=NG3D9+1          ! T
-        IF (LNHDYN) NG3D9=NG3D9+2              ! PD, VD
+        NG3D9=NG3D9+3                               ! CUNLT9,CVNLT9,CSPNLT9
+        IF (NFTHER > 0) NG3D9=NG3D9+1               ! CTNLT9
+        IF (LNHDYN) NG3D9=NG3D9+1                   ! CSPDNLT9
+        IF (LNHDYN.AND.LGWADV) NG3DH9=NG3DH9+1      ! CVWVNLT9="gw" in this case
+        IF (LNHDYN.AND.(.NOT.LGWADV)) NG3D9=NG3D9+1 ! CVWVNLT9="d-hat" in this case
       ENDIF
 
-      ! P[X]T9 arrays used to store X(t) for corrector
+      ! * P[X]T9 arrays used to store X(t) for corrector
       IF(LFULLIMP.OR.LPC_FULL)THEN
         !
         ! * arrays XT9
         !
-        NG3D9=NG3D9+3
-        IF (NFTHER > 0)    NG3D9=NG3D9+4
-        IF (LSPO3.OR.LGPO3) NG3D9=NG3D9+1
-        IF (LSPL.OR.LGPL)  NG3D9=NG3D9+1
-        IF (LSPI.OR.LGPI)  NG3D9=NG3D9+1
-        IF (LSPA.OR.LGPA)  NG3D9=NG3D9+1
-        IF (NFPASS > 0)    NG3D9=NG3D9+NFPASS
-        IF (LNHDYN)        NG3D9=NG3D9+6
+        IF (NFTHER > 0)    NG3D9=NG3D9+4            ! TT9,QT9,TT9L,TT9M
+        IF (LSPO3.OR.LGPO3) NG3D9=NG3D9+1           ! O3T9
+        IF (LSPL.OR.LGPL)  NG3D9=NG3D9+1            ! LT9 (ql)
+        IF (LSPI.OR.LGPI)  NG3D9=NG3D9+1            ! IT9 (qi)
+        IF (LSPA.OR.LGPA)  NG3D9=NG3D9+1            ! AT9 (qa)
+        IF (NFPASS > 0)    NG3D9=NG3D9+NFPASS       ! SVT9 (passive scalars)
+        IF (LNHDYN)        NG3D9=NG3D9+3            ! SPDT9,SPDT9L,SPDT9M
+        IF (LNHDYN)        NG3D9=NG3D9+3            ! SVDT9,SVDT9L,SVDT9M
       ENDIF
 
+      ! * Additional auxiliary (term X for d4 in NH model). 
+      IF (LVDAUX) NG3D9=NG3D9+1                     ! NHXT9
+
     ELSE
-!           * the t-dt 3D variables used are:
-!             - "DIVT9","UT9","VT9" (always).
-!             - "VORT9","UT9L","VT9L" if LVSLWBC=T.
-!             - "TT9","TT9L","TT9M" if NFTHER > 0
-!             - "QT9" if (LSPQ=T or LGPQ=T).
-!             - "O3T9"if (LSPO3=T or LGPO3=T).
-!             - "LT9" if (LSPL=T or LGPL=T).
-!             - "IT9" if (LSPI=T or LGPI=T).
-!             - "AT9" if (LSPA=T or LGPA=T) [LSPA=T is currently not yet coded].
-!             - "SPD9","SVD9","SPD9L","SVD9L","SPD9M","SVD9M" if LNHDYN.
-!             - "SVT9" if NFPASS>0 [the cases NFPASSG>O if LGPA=F, or
-!               NFPASSG>1 if LGPA=T, are not coded and not taken in account].
-      IG3D9=3
-      IF (LVSLWBC) IG3D9=IG3D9+3
-      IF (NFTHER > 0)    IG3D9=IG3D9+3
-      IF (LSPQ.OR.LGPQ)   IG3D9=IG3D9+1
-      IF (LSPO3.OR.LGPO3) IG3D9=IG3D9+1
-      IF (LSPL.OR.LGPL)   IG3D9=IG3D9+1
-      IF (LSPI.OR.LGPI)   IG3D9=IG3D9+1
-      IF (LSPA.OR.LGPA)   IG3D9=IG3D9+1
-      IF (LNHDYN)         IG3D9=IG3D9+6
-      IF (NFPASS > 0)    IG3D9=IG3D9+NFPASS
+      ! * the t-dt 3D variables used are:
+      !   - "DIVT9","UT9","VT9" (always).
+      !   - "VORT9","UT9L","VT9L" if LVSLWBC=T.
+      !   - "TT9","TT9L","TT9M" if NFTHER > 0
+      !   - "QT9" if (LSPQ=T or LGPQ=T).
+      !   - "O3T9"if (LSPO3=T or LGPO3=T).
+      !   - "LT9" if (LSPL=T or LGPL=T).
+      !   - "IT9" if (LSPI=T or LGPI=T).
+      !   - "AT9" if (LSPA=T or LGPA=T) [LSPA=T is currently not yet coded].
+      !   - "SPDT9","SVDT9","SPDT9L","SVDT9L","SPDT9M","SVDT9M" if LNHDYN.
+      !   - "SVT9" if NFPASS>0 [the cases NFPASSG>O if LGPA=F, or
+      !     NFPASSG>1 if LGPA=T, are not coded and not taken in account].
+      !   - SVDAUX9 if d4 used as vertical divergence variable.
+      IG3D9=3                                       ! DIVT9,UT9,VT9
+      IF (LVSLWBC) IG3D9=IG3D9+3                    ! VORT9,UT9L,VT9L
+      IF (NFTHER > 0)    IG3D9=IG3D9+3              ! TT9,TT9L,TT9M
+      IF (LSPQ.OR.LGPQ)   IG3D9=IG3D9+1             ! QT9
+      IF (LSPO3.OR.LGPO3) IG3D9=IG3D9+1             ! O3T9
+      IF (LSPL.OR.LGPL)   IG3D9=IG3D9+1             ! LT9 (ql)
+      IF (LSPI.OR.LGPI)   IG3D9=IG3D9+1             ! IT9 (qi)
+      IF (LSPA.OR.LGPA)   IG3D9=IG3D9+1             ! AT9 (qa)
+      IF (LNHDYN)         IG3D9=IG3D9+6             ! SPDT9,SPDT9L,SPDT9M,SVDT9,SVDT9L,SVDT9M
+      IF (LVDAUX)         IG3D9=IG3D9+1             ! SVDAUXT9
+      IF (NFPASS > 0)    IG3D9=IG3D9+NFPASS         ! SVT9
       NG3D9=IG3D9
     ENDIF
   ENDIF
+
+  ! * Computation of NG2D9 (has to be consistent with the
+  !   number of 2D fields read/written in SC2RDT9/SC2WRT9).
+
   IF((NCONF == 131.AND.NSTOP == 0).AND..NOT.LLNMI)THEN
     NG2D9=0
   ELSEIF (LL2D) THEN
     IF (LTWOTL) THEN
-!           * the t-dt variables used are "UT9","VT9","SPNLT9".
+      ! * the t-dt variables used are "UT9","VT9","SPNLT9".
       NG2D9=3
     ELSE
-!           * the t-dt var used are "DIVT9","UT9","VT9","SPT9","SPT9L","SPT9M".
+      ! * the t-dt var used are "DIVT9","UT9","VT9","SPT9","SPT9L","SPT9M".
       NG2D9=6
     ENDIF
   ELSE
     IF (LTWOTL) THEN
-!           * no t-dt 2D quantity is used in this case.
-      NG2D9=0
+      ! * the t-dt 2D variables used are "SPT9","SPT9L","SPT9M".
+      !   but only in the case "LFULLIMP.OR.LPC_FULL".
+
+      ! [X]T9 arrays used to store X(t) for corrector
+      IF(LFULLIMP.OR.LPC_FULL.OR.LTENC)THEN
+        NG2D9=3*IFD2DD                              ! SPT9,SPT9L,SPT9M
+      ENDIF
     ELSE
-!           * the t-dt 2D variables used are "SPT9","SPT9L","SPT9M".
-!             (IFD2DD=1 for config calling CPG or CPGAD or CPGTL).
-      NG2D9=3*IFD2DD
+      ! * the t-dt 2D variables used are "SPT9","SPT9L","SPT9M".
+      NG2D9=3*IFD2DD                                ! SPT9,SPT9L,SPT9M
     ENDIF
   ENDIF
+
+  ! * Computation of NG3D5 and NG2D5.
 
   IF(NCONF/100 == 0.OR.NCONF/100 == 2) THEN
     NG3D5=0
@@ -849,30 +910,26 @@ ELSE
     NG3D5=NG3D0
     NG2D5=NG2D0
   ENDIF
+
 ENDIF
+
+!*       5.3      COMPUTE NGT0 AND NGT1.
+
 NGT0=MAX(NG3D0*NFLEVG+NG2D0,NFPGT0B)
 NGT1=MAX(NG3D1*NFLEVG+NG2D1,NFPGT1)
 
-!*       5.5      SPECIFIC VARIABLES FOR TRANSMISSION COEFFICIENTS.
+!*       5.4      SPECIFIC VARIABLES FOR TRANSMISSION COEFFICIENTS.
 
 IF (LRETCFOU.OR.LWRTCFOU) THEN
-  NFTC1=17
-  NFTC2=1
   NG3SR=0
   NGMTR=0
 ELSE IF (LRCOEF) THEN
-  NFTC1=17
-  NFTC2=1
   NG3SR=17
   NGMTR=1
 ELSE
-  NFTC1=0
-  NFTC2=0
   NG3SR=0
   NGMTR=0
 ENDIF
-!       max(1,...) to avoid array bounds problems
-NGTC=MAX(1,NFTC1*NFLEVG+NFTC2*(NFLEVG+1)*(NFLEVG+1))
 
 NLATWR=0
 NLATRD=0
@@ -880,6 +937,8 @@ NPCKFSR=1
 NPCKFTHR=1
 NEXPBSR=6
 NEXPBTHR=6
+
+!*       5.5      PRINTINGS.
 
 WRITE(NULOUT,'('' GRID POINT ARRAY DIMENSIONING '')')
 WRITE(UNIT=NULOUT,FMT='('' NG2D0 ='',I6,'' NG2D1 ='',I6,&
@@ -903,10 +962,7 @@ WRITE(UNIT=NULOUT,FMT='(&
         &'' LSPI  ='',L2,'' LSPA ='',L2)')&
   &LSPQ,LSPO3,LSPL,LSPI,LSPA
 WRITE(UNIT=NULOUT,FMT='('' NGT0 = '',I6,'' NGT1 = '',I6)')NGT0,NGT1
-WRITE(UNIT=NULOUT,FMT='('' NFTC1 = '',I6,'' NFTC2 = '',I6,&
-                        &'' NGTC = '',I6,'' NG3SR = '',I6,&
-                        &'' NGMTR = '',I6)')&
-      &NFTC1,NFTC2,NGTC,NG3SR,NGMTR
+WRITE(UNIT=NULOUT,FMT='('' NG3SR = '',I6,'' NGMTR = '',I6)') NG3SR,NGMTR
 
 !     ------------------------------------------------------------------
 !*       6. Initialize Laplace space dimensioning.
@@ -932,6 +988,7 @@ ELSE
 ENDIF
 
 NS3D  =NF3D
+NSVDAUX=NFVDAUX
 NS2D  =NFD2D+NFC2D
 NSAUX=MAX(NFAUX,NFPP3M+IFPP2T3)
 NSA   =(NSMAX+1)*(NSMAX+1)/4
@@ -949,9 +1006,10 @@ ENDIF
 WRITE(NULOUT,'('' LAPLACE SPACE DIMENSIONING '')')
 WRITE(NULOUT,'('' NSMAX ='',I6,'' NMSMAX='',I6,'' NPMAX ='',I6,&
                &'' NSEFRE='',I6,'' NSPECG ='',I6,&
-               &'' NSPEC2G='',I6,'' NS3D  ='',I6,'' NS2D  ='',I6,&
+               &'' NSPEC2G='',I6,'' NS3D  ='',I6,&
+	       &'' NSVDAUX='',I6,'' NS2D  ='',I6,&
                &'' NSA   ='',I6,'' NSS   ='',I6,'' NSAUX ='',I6)')&
- &NSMAX ,NMSMAX,NPMAX,NSEFRE,NSPECG,NSPEC2G,NS3D,NS2D,NSA,NSS,&
+ &NSMAX ,NMSMAX,NPMAX,NSEFRE,NSPECG,NSPEC2G,NS3D,NSVDAUX,NS2D,NSA,NSS,&
  &NSAUX
 WRITE(NULOUT,'('' NVARMAX ='',I6)') NVARMAX
 WRITE(NULOUT,'('' NTCMAX ='',I6,'' NMTCMAX='',I6)') NTCMAX,NMTCMAX

@@ -12,7 +12,7 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
           &,LDSLPHY,LDADVO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
           &,PURL,PVRL,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
           &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PX &
-          &,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9 &
+          &,PSVDL9,PSVDL0,PSVDAUXL9,PSPDL9,PSPDL0,PYL9 &
           !--------- JV PC ---------------
           &,PCUL9  , PCVL9  ,PCTL9  &
           &,PCSPDL9, PCSVDL9,PCSPL9 &
@@ -29,7 +29,7 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
           &,PLON,PLAT &
           &,PO,PQ &
           &,PDP9,PU9,PV9,PT9,PQ9 &
-          &,PO39,PL9,PI9,PA9,PSV9,PC9,PSVD9,PSPD9,PY9 &
+          &,PO39,PL9,PI9,PA9,PSV9,PC9,PSVD9,PSVDAUX9,PSPD9,PY9 &
           !--------- JV PC ---------------
           &,PCU9  , PCV9  ,PCT9 &
           &,PCSPD9, PCSVD9,PCSP9 &
@@ -128,12 +128,14 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
 !                        passive scalars equations.
 !          PCL9        - 3D quantity to interpolate at O in continuity eqn.
 !          PX          - 2D quantity to interpolate at O in continuity eqn.
-!          PSVDL9      - 3D quantity to interpolate at O in "d-hat" equation.
-!          PSVDL0      - Second quantity to interpolate at O in "d-hat" eqn.
-!                        if NSVDLAG=3.
-!          PSPDL9      - 3D quantity to interpolate at O in "P-hat" equation.
-!          PSPDL0      - Second quantity to interpolate at O in "P-hat" eqn.
-!                        if NSPDLAG=3.
+!          PSVDL9      - 3D quantity to interpolate at O in vert.div. eqn.
+!          PSVDL0      - Second quantity to interpolate at O in vert.div.
+!                        eqn. if NSVDLAG=3.
+!          PSVDAUXL9   - 3D quantity to interpolate at O in auxiliary 
+!                        vertical divergence equation (if NVDVAR=4).
+!          PSPDL9      - 3D quantity to interpolate at O in pressure dep. eqn.
+!          PSPDL0      - Second quantity to interpolate at O in press.dep.
+!                        eqn. if NSPDLAG=3.
 !          PYL9        - 3D quantity to interpolate at O in the Y-term.
 !          PC[X]L9      - 3D quantity to interpolate at O for LPC_NOTR scheme
 !          PVCRSSAL9   - "rs/a" to interpolate at O.
@@ -220,8 +222,10 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
 !          PSV9        - Interpolated quantity at O in the
 !                        passive scalars equations.
 !          PC9         - Interpolated 3D quantity at O in the cont. eqn.
-!          PSVD9       - Interpolated 3D quantity at O in the "d-hat" eqn.
-!          PSPD9       - Interpolated 3D quantity at O in the "P-hat" eqn.
+!          PSVD9       - Interpolated 3D quantity at O in vert.div. eqn.
+!          PSVDAUX9    - Interpolated 3D quantity at O in auxiliary
+!                        vertical divergence equation (if NVDVAR=4).
+!          PSPD9       - Interpolated 3D quantity at O in press.dep. eqn.
 !          PY9         - Interpolated 3D quantity at O in the Y-term.
 !          PC[X]9      - Interpolated 3D quantity at O for LPC_NOTR scheme
 !          PVCRSSA9    - Interpolated "rs/a" at O.
@@ -341,7 +345,8 @@ SUBROUTINE LAINOR(CDCONF,LDFULLIMP &
 !         - Relaxation of thin layer hypothesis.
 !         - Restore options using Hermite vertical interpolations.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!       J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
+!        J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
+!        Modified 02-09-30 by P. Smolikova : variable d4 in NH
 !     ------------------------------------------------------------------
 #endif
 
@@ -415,6 +420,7 @@ REAL_B,INTENT(IN)         :: PCL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PX(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSVDL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSVDL0(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PSVDAUXL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSPDL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSPDL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PYL9(KASLB1,KFLDN:KFLDX,KBUF)
@@ -485,6 +491,7 @@ REAL_B,INTENT(OUT)        :: PA9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PSV9(KPROMA,KFLEV,KFPASS)
 REAL_B,INTENT(OUT)        :: PC9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PSVD9(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)        :: PSVDAUX9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PSPD9(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PY9(KPROMA,KFLEV)
 
@@ -569,7 +576,7 @@ CALL LARCINB(CDCONF,LDFULLIMP &
            &,PURL,PVRL,PX &
            &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
            &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9 &
-           &,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9 &
+           &,PSVDL9,PSVDL0,PSVDAUXL9,PSPDL9,PSPDL0,PYL9 &
           !--------- JV PC ---------------
            &,PCUL9  , PCVL9  ,PCTL9  &
            &,PCSPDL9, PCSVDL9,PCSPL9 &
@@ -581,7 +588,7 @@ CALL LARCINB(CDCONF,LDFULLIMP &
            &,PO,PQ &
            &,PDP9 &
            &,PU9,PV9,PT9,PQ9 &
-           &,PO39,PL9,PI9,PA9,PSV9,PC9,PSVD9,PSPD9,PY9 &
+           &,PO39,PL9,PI9,PA9,PSV9,PC9,PSVD9,PSVDAUX9,PSPD9,PY9 &
            !--------- JV PC ---------------
            &,PCU9  , PCV9  ,PCT9 &
            &,PCSPD9, PCSVD9,PCSP9 &

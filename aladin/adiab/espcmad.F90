@@ -8,6 +8,7 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
             &SPO3    ,SPSPD    ,SPSVD    ,SPSP
 USE YOMMP    , ONLY : NSPEC2V  ,NSPEC2VF
 USE YOMDYN   , ONLY : LIMPF
+USE YOMAUX   , ONLY : SPVDAUX
 USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -50,6 +51,7 @@ USE YOMLUN   , ONLY : NULOUT
 !        Modified : 99-04-21 C. Fischer cleaning and merge ESPCSM and ESPCDM
 !        C. Fischer 00-06-20 change test cdconf=N or Y into S or T
 !        M. Szczech 01-03-15 phasing->al15 (+ lmessp cleaning)
+!        P. Smolikova 02-09-30 : interface to ETRMTOS,ETRSTOM for d4 in NH
 !     ------------------------------------------------------------------
 #endif
 
@@ -83,6 +85,7 @@ REAL_B ::  ZSPSPG (MAX(NSPEC2V,NSPEC2VF))
 REAL_B ::  ZSPO3G (NFLEVG,MAX(NSPEC2V,NSPEC2VF))
 
 REAL_B, ALLOCATABLE :: ZSPSPDG(:,:), ZSPSVDG(:,:)
+REAL_B, ALLOCATABLE :: ZSPVDAUXG(:,:)
 
 !     ------------------------------------------------------------------
 
@@ -96,6 +99,7 @@ ELSE
 ENDIF
 ALLOCATE(ZSPSPDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INH))
 ALLOCATE(ZSPSVDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INH))
+ALLOCATE(ZSPVDAUXG(NFLEVG,0))
 
 !*       1.    LOOP OVER ZONAL WAVENUMBER M.
 !              -----------------------------
@@ -134,9 +138,9 @@ ENDIF
     IBUFLEN=MAX((I3DF*NFLSUR+1)*NSPEC2,(I3DF*NFLEVG+1)*NSPEC2V)
 
     CALL GSTATS(86,0)
-    CALL ETRMTOS(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,SPSPD,SPSVD,&
+    CALL ETRMTOS(SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,SPSPD,SPSVD,SPVDAUX,&
      &ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSPG,ZSPSPDG,ZSPSVDG,&
-     &IBUFLEN)
+     &ZSPVDAUXG,IBUFLEN)
     CALL GSTATS(86,2)
 
     CALL GSTATS(36,0)
@@ -151,7 +155,8 @@ ENDIF
 
     CALL GSTATS(86,3)
     CALL ETRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPQG,ZSPO3G,ZSPSPG,ZSPSPDG,&
-     &ZSPSVDG,SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,SPSPD,SPSVD,IBUFLEN)
+     &ZSPSVDG,ZSPVDAUXG,SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,SPSPD,SPSVD,&
+     &SPVDAUX,IBUFLEN)
     CALL GSTATS(86,1)
     CALL GSTATS(36,3)
 
@@ -167,6 +172,7 @@ ENDIF
 
 DEALLOCATE(ZSPSPDG)
 DEALLOCATE(ZSPSVDG)
+DEALLOCATE(ZSPVDAUXG)
 !     ------------------------------------------------------------------
 
 RETURN

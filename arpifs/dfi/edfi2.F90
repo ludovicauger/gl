@@ -14,6 +14,7 @@ USE YOMSP    , ONLY : SPA3     ,SPVOR    ,SPDIV    ,SPT      ,&
 USE YOMPHY   , ONLY : LMPHYS   ,LREASUR
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMINI   , ONLY : LBIAS    ,LINCR    ,LSCRINI
+USE YOMAUX   , ONLY : SPVDAUX
 
 #ifdef DOC
 
@@ -84,6 +85,7 @@ USE YOMINI   , ONLY : LBIAS    ,LINCR    ,LSCRINI
 !        D. Giard : 98-08-27 modifications for finalisation
 !        D. Giard : 00-07-11 screening and corrections for finalisation
 !        D. Giard : 00-11-06 fix bug in incremental for ALADIN
+!        P. Smolikova 02-09-30 : interface to SUSPEC for d4 in NH
 !     ------------------------------------------------------------------
 #endif
 
@@ -257,7 +259,7 @@ IF ((LDCOR.AND.LDIAB) .OR. (LBIAS.AND.IDFI == 999)) THEN
   IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
 ELSEIF (LBIAS) THEN
   CALL SUSPEC(LLFIRST,8,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,&
-             &SPSVD,SPSV,SPSP,SPOR,ZSPUB,ZSPVB,LLINOR,LLSPOR)
+             &SPSVD,SPVDAUX,SPSV,SPSP,SPOR,ZSPUB,ZSPVB,LLINOR,LLSPOR)
   IF (LELAM) THEN
     DO JL=1,NFLEVL
       ZUVAVG(JL,1)=ZSPUB(JL)
@@ -268,7 +270,7 @@ ELSEIF (LBIAS) THEN
   IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
 ELSEIF (LINCR) THEN
   CALL SUSPEC(LLFIRST,3,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,&
-             &SPSVD,SPSV,SPSP,SPOR,ZSPUB,ZSPVB,LLINOR,LLSPOR)
+             &SPSVD,SPVDAUX,SPSV,SPSP,SPOR,ZSPUB,ZSPVB,LLINOR,LLSPOR)
   IF (LELAM) THEN
     DO JL=1,NFLEVL
       ZUVAVG(JL,1)=ZSPUB(JL)

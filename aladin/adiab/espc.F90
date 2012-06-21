@@ -1,6 +1,6 @@
 SUBROUTINE ESPC(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
       &PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
-      &PSPSVG,PSPSPDG,PSPSVDG)
+      &PSPSVG,PSPSPDG,PSPSVDG,PSPSVDAUXG)
 
 !**** *ESPC* - SPECTRAL SPACE COMPUTATIONS FOR DISTRIBUTED MEMORY
 !              AND SHARED MEMORY  FOR ALADIN
@@ -29,6 +29,7 @@ SUBROUTINE ESPC(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !                              PSPSVG - scalar tracer columns
 !                              PSPSPDG- nhs pressure departure col.
 !                              PSPSVDG- nhs vertical divergence col.
+!                              PSPSVDAUXG- nhs auxiliary vert.divergence col.
 
 
 !     Method.
@@ -59,6 +60,7 @@ SUBROUTINE ESPC(CDCONF,KSTA,KEND,LDONEM,KSPEC2V,&
 !        Modified : 00-04-10 C. Fischer change CDCONF='N'/'Y' to 'S'/'T'
 !        Modified : 01-03-12 M. Szczech phasing->al15
 !        Modified : 01-03-16 M. Szczech thermodynamcal ozone
+!        Modified : 02-09-30 P. Smolikova - variable d4 in NH
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -71,6 +73,7 @@ USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
 USE YOMDYN   , ONLY : RCORDIT  ,TSTEP    ,TDT      ,BETADT   ,&
             &SITR     ,VESL     ,FLCCRI   ,RFREIN   ,XIDT     ,&
             &LFREIN
+USE YOMDYNA  , ONLY : NVDVAR
 USE YOMVX    , ONLY : VMAX
 USE YEMDYN   , ONLY : SIEHEL   ,RDIVORE  ,RDIDIVE  ,RDITE    ,&
             &RDIQE    ,RDIO3E   ,RDIPDE   ,RDIVDE   ,RDISVE   ,RDISPE
@@ -95,6 +98,7 @@ REAL_B,INTENT(INOUT) :: PSPSPG(KSTA:KEND)
 REAL_B,INTENT(INOUT) :: PSPSVG(NFLEVG,KSTA:KEND,NFPASS)
 REAL_B,INTENT(INOUT) :: PSPSPDG(NFLEVG,KSTA:KEND)
 REAL_B,INTENT(INOUT) :: PSPSVDG(NFLEVG,KSTA:KEND)
+REAL_B,INTENT(INOUT) :: PSPSVDAUXG(NFLEVG,KSTA:KEND)
 
 ! === END OF INTERFACE BLOCK ===
 REAL_B :: ZSDIV(NFLEVG,KSTA:KEND)
@@ -267,6 +271,17 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I'.OR.&
     ENDDO
 
     CALL SIPTP(1,NFLEVG,ZWORK,PSPSVDG,ZSNHP,ZST,ZSP,ISPCOL)
+
+    IF (NVDVAR == 4) THEN
+      DO JLEV=1,NFLEVG
+#ifdef SX4
+!cdir nodep
+#endif
+        DO JSP=KSTA,KEND
+          PSPSVDAUXG(JLEV,JSP)=PSPSVDAUXG(JLEV,JSP)+PSPSVDG(JLEV,JSP)
+        ENDDO
+      ENDDO
+    ENDIF
 
   ELSE
 

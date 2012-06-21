@@ -30,9 +30,8 @@ SUBROUTINE EMISS &
   !
   ! Declarations:
   ! Modules used:
-  USE YOMLUN, ONLY: NULOUT  
-  
-  USE CPARAM , ONLY : &
+  USE YOMLUN2 , ONLY : NULOUT  
+  USE CPARAM  , ONLY : &
   ! Imported Parameter:
   jppf     ,&   ! Max no. profiles
   jpchpf ,&     ! Max no. of profs * chans used

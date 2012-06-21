@@ -20,7 +20,7 @@ USE YOMDPHY  , ONLY : NCOC     ,NCSN     ,NCSS     ,NCSV     ,NCWV     ,&
                     & NCXP     ,NGP      ,NGPP     ,NVCAN    ,NVCLIP   ,&
                     & NVCLIV   ,NVDIAG   ,NVEG     ,NVOC     ,NVRS     ,&
                     & NVSC     ,NVSF     ,NVSG     ,NVSO     ,NVWV     ,&
-                    & NVXP     ,NVXP2
+                    & NVXP     ,NVXP2    ,NVO3ABC
 USE YOMDYN   , ONLY : SIDELP   ,SIDPHI   ,SITLAF
 USE YOMGC    , ONLY : GM
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  ,NSTAGP
@@ -37,7 +37,8 @@ USE YOMOP    , ONLY : CFNHWF   ,MAXFIELD ,NAGDIO   ,NASPIO   ,NBGOUT
 USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
 USE YOMPHYDS , ONLY : CCANRI   ,CEXTRP   ,COCEAN   ,CRESVR   ,CSNOWC   ,&
                     & CSNOWG   ,CSOILB   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
-                    & CVDIAG   ,CVEGET   ,CWAVES   ,CXTRP2   ,NFLDPTP
+                    & CVDIAG   ,CVEGET   ,CWAVES   ,CXTRP2   ,NFLDPTP  ,&
+                    & CVO3ABC
 USE YOMPPC   , ONLY : LRMLP    ,LRSUP
 USE YOMSENS  , ONLY : LGRVOL
 USE YOMSP    , ONLY : SP5SP    ,SPDIV    ,SPHV     ,SPOR     ,SPSP     ,&
@@ -45,6 +46,7 @@ USE YOMSP    , ONLY : SP5SP    ,SPDIV    ,SPHV     ,SPOR     ,SPSP     ,&
                     & SPT      ,SPQ      ,SPW      ,SPS      ,SPO3
 USE YOMVAR   , ONLY : LTWGRA
 USE YOMXFU   , ONLY : LXFU
+USE YOMAUX   , ONLY : SPVDAUX
 
 #ifdef DOC
 
@@ -104,6 +106,7 @@ USE YOMXFU   , ONLY : LXFU
 !        R. El Khatib : 01-08-07 Pruning options + wrspeca
 !        Modified 01-10-17 P. Marquet: INUMG instead of IFIELD in ZREALG
 !        Modified 02-03-08 C. Fischer: rescaling of NH var. moved to wrspeca
+!        Modified 02-09-30 P. Smolikova : interface to WRSPECA for d4 in NH
 !     -------------------------------------------------------------------------
 #endif
 
@@ -147,7 +150,7 @@ INTEGER_M:: IBF, IDIMG, IEF, IEND, IFCAN,&
 !             -------------
 
  INUMG=0
- IMAXFL=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG
+ IMAXFL=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG+NVO3ABC
  IMAXFLSGP=IMAXFL+2+NFLEVG*(2+NFPASS+NFTHER)+3
  IVALCO = MAX(NGPTOTG+2,NSEFRE+2)
  JDIM=2+NGPTOTG
@@ -179,8 +182,8 @@ INTEGER_M:: IBF, IDIMG, IEF, IEND, IFCAN,&
 
 IF (LRMLP.AND.(CDCONF == 'A').OR.(CDCONF == 'F').OR.(CDCONF == 'D').OR.&
  &(CDCONF == 'J')) THEN
-  CALL WRSPECA(NTRJSH,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,SPSV,SPSP,SPOR,SPSPD,SPSVD,&
-   &SPO3,SPUB,SPVB,SP5SP) 
+  CALL WRSPECA(NTRJSH,SPVOR,SPDIV,SPT,SPQ,SPW,SPS,SPSV,SPSP,SPOR,&
+   &SPSPD,SPSVD,SPVDAUX,SPO3,SPUB,SPVB,SP5SP) 
 ENDIF
 
 
@@ -551,6 +554,29 @@ IF( (LRSUP.AND.(LMPHYS.OR.LEPHYS).AND.(CDCONF == 'A'.OR.&
           ELSE
             DO J=1,NGPTOT
               ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
+            ENDDO
+          ENDIF
+        ENDIF
+      ENDIF
+    ENDDO
+
+    DO JV=1,NVO3ABC
+      IFIELD=IFIELD+1
+      IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
+        IFIELM=IFIELD-IBF+1+IFIELM1
+        IF(CVO3ABC(JV) /= '                '.AND..NOT.LMCC01) THEN
+          INUMG=INUMG+1
+          CLTYP(INUMG)=CVO3ABC(JV)(1:4)
+          CLPARA(INUMG)=CVO3ABC(JV)(5:)
+          ILEV(INUMG)=0
+          JNUMG=INUMG
+!  Send grid point field
+          IF (NAGDIO(1,JNUMG) /= MYPROC) THEN
+            IOPROC=NAGDIO(1,JNUMG)
+            CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
+          ELSE
+            DO J=1,NGPTOT
+              ZREALG(J,IFIELD)=ZREALBUF(J,IFIELM)
             ENDDO
           ENDIF
         ENDIF

@@ -145,6 +145,8 @@ SAVE
 ! REPSVFVO: coefficient for 2-del-eta vertical filter on vorticity
 ! REPSVFDI: coefficient for 2-del-eta vertical filter on divergence
 ! NLEVVF  : vertical filter applied for levs 1 to NLEVVF
+! LVERAVE_HLUV: switch to filter (vertically) the half-level wind
+!               which is computed in routine GPHLUV.
 
 !==== UPPER RADIATIVE BOUNDARY CONDITION ======================================
 
@@ -307,11 +309,8 @@ SAVE
 !         1: P = (p-pi)/pi
 !         2: q_hat = ln(p/pi)
 
-! NVDVAR : switch for type of variable used for pseudo vertical divergence
-!         0: d_hat = -g (pisi/(msi.R.Tsi)) d_parc w/d_parc eta
-!         1: d1 = -g (pisi/(msi.R.T)) d_parc w/d_parc eta
-!         2: d2 = -g (pi/(m.R.T)) d_parc w/d_parc eta
-!         3: d3 = -g (p/(m.R.T)) d_parc w/d_parc eta
+! ND4SYS : switch for the system of prognostic equations used
+!          in case that NVDVAR=4 (it has value between 1 and 4)
 
 !     -------------------------------------------------------------------------
 
@@ -483,6 +482,7 @@ LOGICAL LVERFLT
 REAL_B :: REPSVFVO
 REAL_B :: REPSVFDI
 INTEGER_M :: NLEVVF
+LOGICAL :: LVERAVE_HLUV
 
 REAL_B :: VCPR
 REAL_B :: VCTR
@@ -490,7 +490,7 @@ REAL_B :: VCAK
 LOGICAL :: LADVFW
 
 INTEGER_M :: NPDVAR
-INTEGER_M :: NVDVAR
+INTEGER_M :: ND4SYS
 
 !     ------------------------------------------------------------------
 END MODULE YOMDYN

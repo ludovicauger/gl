@@ -1,12 +1,13 @@
 SUBROUTINE SUSPECA(KFILE,LDATA,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,PSPSV,&
-                  &PSPSP,PSPOR,PSPSPD,PSPSVD,PSPO3,PSPUB,PSPVB,LDINOR)
+                  &PSPSP,PSPOR,PSPSPD,PSPSVD,PSPVDAUX,PSPO3,PSPUB,PSPVB,&
+                  &LDINOR)
 
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFPASS   ,NFLSUR   ,NSPEC2G  ,&
-           &NSPEC2   ,LSPQ     ,LSPL     ,LSPI     ,LSPA     ,LSPO3    ,&
+           &NSPEC2   ,LSPQ     ,LSPL     ,LSPI     ,LSPO3    ,&
            &NSEFRE   ,NS3D
 USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
 USE YOMCT0   , ONLY : N3DINI   ,NPROC    ,LNHDYN   ,LELAM    ,NPRTRV   ,&
@@ -32,10 +33,10 @@ USE YOMAFN   , ONLY : TFP_SP   ,TFP_FIS  ,TFP_T    ,TFP_Q    ,TFP_W    ,&
 
 !        Explicit arguments :
 !        --------------------
-!        KFILE : an indicator for which spectral file is to be read
-!        LDATA : .TRUE. if data is returned from file
-!        PSPVOR etc. - spectral fields
-!        LDINOR - switch for initializing the orography
+!        KFILE : an indicator for which spectral file is to be read  (I)
+!        LDATA : .TRUE. if data is returned from file                (O)
+!        PSPVOR etc. - spectral fields                               (O)
+!        LDINOR - switch for initializing the orography              (I)
 
 !        Implicit arguments :
 !        --------------------
@@ -48,13 +49,7 @@ USE YOMAFN   , ONLY : TFP_SP   ,TFP_FIS  ,TFP_T    ,TFP_Q    ,TFP_W    ,&
 !     Externals.
 !     ----------
 
-!        ABOR1
-!        OPENFA
-!        FAIRME
-!        FACILE
-!        SPREORD
-!        DISSPEC0
-!        SUMPIOH
+!        see calls below.
 
 !     Reference.
 !     ----------
@@ -68,32 +63,43 @@ USE YOMAFN   , ONLY : TFP_SP   ,TFP_FIS  ,TFP_T    ,TFP_Q    ,TFP_W    ,&
 
 !     Modifications.
 !     --------------
-!        Original : 99-04-23 (replacement of suspecasm/dm)
-!    R. El Khatib : 00-02-17 Prints for blending
-!        Modified by M. SZCZECH : 00-04-18: spectral thermodynamic ozon.
-!        Modified by M. SZCZECH : 00-10-04: additional test for ozon 
+!      Original     : 99-04-23 (replacement of suspecasm/dm)
+!      R. El Khatib : 00-02-17 Prints for blending
+!      M. SZCZECH   : 00-04-18 spectral thermodynamic ozon.
+!      M. SZCZECH   : 00-10-04 additional test for ozon 
 !      R. El Khatib : 00-08-18 derived type
-!          J. Masek : 01-06-25 rescaling of new NH variables
+!      J. Masek     : 01-06-25 rescaling of new NH variables
 !      R. El Khatib : 01-05-10 Harmonization with wrspeca ; remove blending (dead)
-!        R. El Khatib : 01-08-07 Pruning options
-!      C. Fischer : 02-03-08 Removed test on n3dini when calling gnhpdvdconv
+!      R. El Khatib : 01-08-07 Pruning options
+!      C. Fischer   : 02-03-08 Removed test on n3dini when calling gnhpdvdconv
+!      P. Smolikova : 02-09-30 rescaling of d4 if NH
+!      K. YESSAD    : 02-11-14 some cleanings
 !     ----------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
+! * INPUT:
 INTEGER_M, INTENT(IN)  :: KFILE
 LOGICAL,   INTENT(IN)  :: LDINOR
+
+! * OUTPUT:
 LOGICAL,   INTENT(OUT) :: LDATA
 REAL_B,    INTENT(OUT) :: PSPVOR(NFLSUR,NSPEC2),PSPDIV(NFLSUR,NSPEC2)
 REAL_B,    INTENT(OUT) :: PSPT  (NFLSUR,NSPEC2),PSPQ  (NFLSUR,NSPEC2)
 REAL_B,    INTENT(OUT) :: PSPW  (NFLSUR,NSPEC2),PSPS  (NFLSUR,NSPEC2)
 REAL_B,    INTENT(OUT) :: PSPSPD(NFLSUR,NSPEC2),PSPSVD(NFLSUR,NSPEC2)
+REAL_B,    INTENT(OUT) :: PSPVDAUX(NFLSUR,NSPEC2)
 REAL_B,    INTENT(OUT) :: PSPSV (NFLSUR,NSPEC2,NFPASS)
 REAL_B,    INTENT(OUT) :: PSPO3 (NFLSUR,NSPEC2)
 REAL_B,    INTENT(OUT) :: PSPSP (NSPEC2),PSPOR(NSPEC2)
 REAL_B,    INTENT(OUT) :: PSPUB (NFLSUR),PSPVB(NFLSUR)
 
+! === END OF INTERFACE BLOCK ===
+
+!     ----------------------------------------------------------------------------
+
+! * LOCAL:
 !     IFLDSPG: total number of fields to read
 !     IFLDSCH: number of fields in each chunk
 !     ICHUNKS: number of chunks of fields
@@ -132,6 +138,7 @@ CHARACTER*4,  ALLOCATABLE :: CLPREF(:), CLPREF2(:)
 CHARACTER*12, ALLOCATABLE :: CLSUFF(:), CLSUFF2(:)
 REAL_B ,      ALLOCATABLE :: ZSPBUF(:,:), ZSPU(:,:), ZSPV(:,:), ZDATA(:)
 
+!      -----------------------------------------------------------
 
 INTERFACE
 #include "euvgeovd.h"
@@ -139,6 +146,9 @@ INTERFACE
 END INTERFACE
 
 !      -----------------------------------------------------------
+
+!*       0. PRELIMINAR INITIALISATIONS
+!           --------------------------
 
 I3DINI=N3DINI
 LLINOR=LDINOR
@@ -150,6 +160,7 @@ LLINOR=LDINOR
 ! 'INTSURFGEOPOTENTIEL' ; but then TFP_FIS cannot be used here.
 CLFIS='SPECSURFGEOPOTEN'
 
+!     ----------------------------------------------------------------------------
 
 !*       1. FIND NUMBER OF FIELDS TO READ FROM FILE
 !           ---------------------------------------
@@ -166,7 +177,7 @@ ELSE
   ENDIF
 ENDIF
 
-!        2.0 Conditional allocations
+!        1.2 Conditional allocations
 
 IF (LELAM) THEN
   ALLOCATE(ZSPU(NFLSUR,NSPEC2))
@@ -174,7 +185,7 @@ IF (LELAM) THEN
 ENDIF
 
 
-!        1.2 Count fields
+!        1.3 Count fields
 
 IFLDSPG=0
 ! Orography :
@@ -185,6 +196,8 @@ ENDIF
 IF (I3DINI == 0) THEN
   IFLDSPG = IFLDSPG + 1 + NS3D*NFLEVG
 ENDIF
+
+!     ----------------------------------------------------------------------------
 
 !*       2. INITIALIZE FROM FILE
 !           --------------------
@@ -549,25 +562,28 @@ IF (IFLDSPG > 0) THEN
     IF (.NOT.LFPART2) THEN
 !     Inside the post-processing the variables are not scaled 
 !     in order to remain independent from the model SI scheme. 
-      CALL GNHPDVDCONV(PSPSP,PSPT,PSPSPD,PSPSVD,.FALSE.)
+      CALL GNHPDVDCONV(PSPSP,PSPT,PSPVOR,PSPDIV,PSPSPD,PSPSVD,&
+                       & PSPVDAUX,PSPQ,PSPW,PSPS,.FALSE.)
     ENDIF
   ENDIF
 
 ENDIF ! (IFLDSPG > 0)
 
-!       2.6.b Release conditionnally allocated arrays
+!       2.8 Release conditionnally allocated arrays
 
 IF (LELAM) THEN
   DEALLOCATE(ZSPU)
   DEALLOCATE(ZSPV)
 ENDIF
 
-!       2.8 Close file and release descriptors
+!       2.9 Close file and release descriptors
 
 IF (MYPROC <= NSTRIN) THEN
   CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
   DEALLOCATE(ZDATA)
 ENDIF
+
+!     ----------------------------------------------------------------------------
 
 !*       3. INITIALIZE WITH ARTIFICIAL DATA
 !           -------------------------------
@@ -581,7 +597,7 @@ IF (I3DINI /= 0) THEN
    &LLINOR,LLSPOR)
 ENDIF
 
+!     ----------------------------------------------------------------------------
 
 RETURN
-
 END SUBROUTINE SUSPECA

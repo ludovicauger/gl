@@ -163,7 +163,7 @@ IF(NCONF == 131) THEN
   ELSE
     CALL SUCOS
   ENDIF
-  LTRAJSAVE=.TRUE.
+!  LTRAJSAVE=.TRUE.
 
   IF (lifsmin.and.ltrajhr) THEN
     CALL SU2YOM

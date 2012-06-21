@@ -49,6 +49,7 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !     --------------
 !        Original : 00-03-03
 !        02-04-11 A. Bogatchev: Passing of TCDIS
+!        02-11-14 C. Fischer: soften test on KDGL
 
 !     ------------------------------------------------------------------
 
@@ -164,8 +165,8 @@ R%NDGL  = KDGL
 RALD%NDGLSUR=KDGL+2
 R%NDLON =KLOEN(1)
 
-IF (KDGL <= 0 .OR. MOD(KDGL,2) /= 0) THEN
-  CALL ABOR1 ('ESETUP_TRANS: KDGL IS NOT A POSITIVE, EVEN NUMBER')
+IF (KDGL <= 0) THEN
+  CALL ABOR1 ('ESETUP_TRANS: KDGL IS NOT A POSITIVE NUMBER')
 ENDIF
 
 

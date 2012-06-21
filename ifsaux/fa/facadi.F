@@ -159,70 +159,52 @@ C
         GOTO 1001
       ENDIF
 C
-      IF (.NOT.LLMLAM) THEN
-         IF (KTRONC.LE.0.OR.KTRONC.GT.NXTRON) THEN
-           KREP=-70
-           GOTO 1001
-         ELSEIF (KNLATI.LE.0.OR.KNLATI.GT.NXLATI) THEN
-           KREP=-71
-           GOTO 1001
-         ELSEIF (KNIVER.LE.0.OR.KNIVER.GT.NXNIVV) THEN
-           KREP=-72
-           GOTO 1001
-         ELSEIF (PCODIL.LT.1.) THEN
-           KREP=-73
-           GOTO 1001
-         ELSEIF (KTYPTR.LE.0.OR.KTYPTR.GT.NTYPTX) THEN
-           KREP=-109
-           GOTO 1001
-         ELSEIF (MAX (ABS (PSLAPO),ABS (PCLOPO),ABS (PSLOPO)).GT.1.)
-     S   THEN
-           KREP=-100
-           GOTO 1001
-         ELSEIF (ABS (1.-(PCLOPO**2+PSLOPO**2)).GT.1.E-5) THEN
-           KREP=-101
-           GOTO 1001
-         ELSEIF (2*KTRONC+1.GT.4*(KNLATI/2)) THEN
+      IF (KTRONC.LE.0.OR.KTRONC.GT.NXTRON) THEN
+        KREP=-70
+        GOTO 1001
+      ELSEIF (KNLATI.LE.0.OR.KNLATI.GT.NXLATI) THEN
+        KREP=-71
+        GOTO 1001
+      ELSEIF (KNIVER.LE.0.OR.KNIVER.GT.NXNIVV) THEN
+        KREP=-72
+        GOTO 1001
+      ELSEIF (KNXLON.LE.0.OR.KNXLON.GT.NXLONG) THEN
+        KREP=-83
+        GOTO 1001
+      ENDIF
+
+      IF (LLMLAM) THEN
+        IF (-2*KTYPTR+1.GT.KNXLON) THEN
+          KREP=-115
+          GOTO 1001
+        ELSEIF (2*KTRONC+1.GT.KNLATI) THEN
+          KREP=-116
+          GOTO 1001
+        ENDIF
+      ELSE
+        IF (PCODIL.LT.1.) THEN
+          KREP=-73
+          GOTO 1001
+        ELSEIF (KTYPTR.LE.0.OR.KTYPTR.GT.NTYPTX) THEN
+          KREP=-109
+          GOTO 1001
+        ELSEIF (MAX(ABS(PSLAPO),ABS(PCLOPO),ABS(PSLOPO)).GT.1.) THEN
+          KREP=-100
+          GOTO 1001
+        ELSEIF (ABS (1.-(PCLOPO**2+PSLOPO**2)).GT.1.E-5) THEN
+          KREP=-101
+          GOTO 1001
+        ELSEIF (2*KTRONC+1.GT.KNXLON) THEN
+          KREP=-84
+          GOTO 1001
+        ELSEIF (2*KTRONC+1.GT.4*(KNLATI/2)) THEN
 C
-C        Le test ci-dessus est "dur" car il fait l'hypothese que,
+C       Le test ci-dessus est "dur" car il fait l'hypothese que,
 C     dans le cas ou KNLATI est impair, la grille comporte les poles.
 C
-           KREP=-79
-           GOTO 1001
-         ELSEIF (KNXLON.LE.0.OR.KNXLON.GT.NXLONG) THEN
-           KREP=-83
-           GOTO 1001
-         ELSEIF (2*KTRONC+1.GT.KNXLON) THEN
-           KREP=-84
-           GOTO 1001
-         ENDIF
-C
-      ELSE
-C
-C        *****  ERROR HANDLING FOR LAM CASE  *****
-C
-         IF (KTRONC.LE.0.OR.KTRONC.GT.NXTRON) THEN
-           KREP=-70
-           GOTO 1001
-         ELSEIF (KNLATI.LE.0.OR.KNLATI.GT.NXLATI) THEN
-           KREP=-71
-           GOTO 1001
-         ELSEIF (KNIVER.LE.0.OR.KNIVER.GT.NXNIVV) THEN
-           KREP=-72
-           GOTO 1001
-         ELSEIF (ABS (PSLAPO).GT.1.) THEN
-           KREP=-100
-           GOTO 1001
-         ELSEIF (KNXLON.LE.0.OR.KNXLON.GT.NXLONG) THEN
-           KREP=-83
-           GOTO 1001
-         ELSEIF (2*KTRONC+1.GT.KNLATI) THEN
-           KREP=-84
-           GOTO 1001
-         ELSEIF (-2*KTYPTR+1.GT.KNXLON) THEN
-           KREP=-84
-           GOTO 1001
-         ENDIF
+          KREP=-79
+          GOTO 1001
+        ENDIF
       ENDIF
 C
       IF (KPHASE.EQ.1) THEN
@@ -235,12 +217,32 @@ C-----------------------------------------------------------------------
 C
   200 CONTINUE
 C
-      IF (.NOT.LLMLAM) THEN
 C
-         IF (PREFER.LT.0..OR.PREFER.GT.REAL (10*MPRESX)) THEN
-           KREP=-108
-           GOTO 1001
-         ENDIF
+      IF (PREFER.LT.0..OR.PREFER.GT.REAL (10*MPRESX)) THEN
+        KREP=-108
+        GOTO 1001
+      ENDIF
+C
+      DO 202 J=0,KNIVER
+      IPREC=MAX (0,J-1)
+      ZMIN=MIN (PAHYBR(J),PBHYBR(J))
+      ZPMIN=PREFER*PAHYBR(J)+SPSMIN*PBHYBR(J)
+      ZPMAX=PREFER*PAHYBR(J)+SPSMAX*PBHYBR(J)
+      ZPMINP=PREFER*PAHYBR(IPREC)+SPSMIN*PBHYBR(IPREC)
+      ZPMAXP=PREFER*PAHYBR(IPREC)+SPSMAX*PBHYBR(IPREC)
+C
+      IF (ZMIN.LT.0..OR.PBHYBR(J).GT.1.) THEN
+        KREP=-80
+        GOTO 1001
+      ELSEIF (J.NE.0.AND.(PBHYBR(J).LT.PBHYBR(IPREC).OR.
+     S                 ZPMIN.LE.ZPMINP.OR.ZPMAX.LE.ZPMAXP)) THEN
+        KREP=-81
+        GOTO 1001
+      ENDIF
+C
+  202 CONTINUE
+C
+      IF (.NOT.LLMLAM) THEN
 C
          DO 201 J=1,INPAHE
          IPREC=MAX (1,J-1)
@@ -270,61 +272,32 @@ C
 C
   201    CONTINUE
 C
-         DO 202 J=0,KNIVER
-         IPREC=MAX (0,J-1)
-         ZMIN=MIN (PAHYBR(J),PBHYBR(J))
-         ZPMIN=PREFER*PAHYBR(J)+SPSMIN*PBHYBR(J)
-         ZPMAX=PREFER*PAHYBR(J)+SPSMAX*PBHYBR(J)
-         ZPMINP=PREFER*PAHYBR(IPREC)+SPSMIN*PBHYBR(IPREC)
-         ZPMAXP=PREFER*PAHYBR(IPREC)+SPSMAX*PBHYBR(IPREC)
-C
-         IF (ZMIN.LT.0..OR.PBHYBR(J).GT.1.) THEN
-           KREP=-80
-           GOTO 1001
-         ELSEIF (J.NE.0.AND.(PBHYBR(J).LT.PBHYBR(IPREC).OR.
-     S                    ZPMIN.LE.ZPMINP.OR.ZPMAX.LE.ZPMAXP)) THEN
-           KREP=-81
-           GOTO 1001
-         ENDIF
-C
-  202 CONTINUE
-C
       ELSE
-C
 C
 C        *****  ERROR HANDLING FOR LAM CASE
 C
-C
-         IF (PREFER.LT.0..OR.PREFER.GT.REAL (10*MPRESX)) THEN
-           KREP=-108
-           GOTO 1001
-         ENDIF
-         IF (KNLOPA(1).LT.0.OR.KNLOPA(1).GT.MIN(KTRONC,-KTYPTR)) THEN
-           KREP=-74
-           GOTO 1001
-         ELSEIF (ABS(KNLOPA(2)).GT.1) THEN
-           KREP=-75
+         IF (ABS(KNLOPA(2)).GT.1) THEN
+           KREP=-117
            GOTO 1001
          ELSEIF (KNLOPA(3).LE.0.OR.KNLOPA(3).GT.KNXLON) THEN
-           KREP=-75
+           KREP=-118
            GOTO 1001
          ELSEIF (KNLOPA(4).LT.KNLOPA(3).OR.KNLOPA(4).GT.KNXLON) THEN
-           KREP=-75
+           KREP=-119
            GOTO 1001
          ELSEIF (KNLOPA(5).LE.0.OR.KNLOPA(5).GT.KNLATI) THEN
-           KREP=-75
+           KREP=-120
            GOTO 1001
          ELSEIF (KNLOPA(6).LE.KNLOPA(5).OR.KNLOPA(6).GT.KNLATI) THEN
-           KREP=-75
+           KREP=-121
            GOTO 1001
          ELSEIF (2*KNLOPA(7).GT.(KNLOPA(4)-KNLOPA(3))) THEN
-           KREP=-75
+           KREP=-122
            GOTO 1001
          ELSEIF (2*KNLOPA(8).GT.(KNLOPA(6)-KNLOPA(5))) THEN
-           KREP=-75
+           KREP=-123
            GOTO 1001
          ENDIF
-C
 C
       ENDIF
 C

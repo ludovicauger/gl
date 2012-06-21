@@ -6,14 +6,14 @@ SUBROUTINE SUALLO
 USE PARDIM   , ONLY : JPMXLE
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,LSLAG    ,LFPOS    ,&
             &LGUESS   ,LOBS     ,LALLOPR  ,LELAM    ,&
-            &LRETCFOU ,LWRTCFOU
+            &LRETCFOU ,LWRTCFOU ,LNHDYN
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,&
             &NDGENG   ,NDLSM    ,NFLEVL   ,NFLEVG   ,&
-            &NFPASS   ,NFLSUR   ,NFLPFLPSUR,&
+            &NFPASS   ,NFLSUR   ,&
             &NMSMAX   ,NSMAX    ,NSPEC2G  ,NCMAX    ,&
-            &NTCMAX   ,NXMAX    ,NXPECG   ,NTMAX    ,&
+            &NXMAX    ,NXPECG   ,NTMAX    ,&
             &NRLEVX   ,NUNDEFLD
 USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,&
             &NVCLIX   ,NVCLIS   ,NTOZ1D   ,NTOZ2D   ,NTOZ3D   ,&
@@ -21,7 +21,7 @@ USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,&
 USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
             &NLACN    ,NLCN     ,NASN0    ,NASM0    ,&
             &NASM0G   ,NASRN    ,NACM0    ,NATM0    ,NATLM0   ,&
-            &NSPZERO  ,NSE0     ,NATCM0   ,&
+            &NSPZERO  ,NSE0     ,&
             &RLAPDI   ,RLAPIN   ,RCAPDI   ,RCAPIN   ,RTAPDI   ,&
             &RTAPIN   ,RLGRIDFAC
 USE YOMLEG   , ONLY : RW       ,RMU      ,R1MU2    ,R1MUI    ,&
@@ -34,8 +34,8 @@ USE YOMNMIB  , ONLY : LTYPGR   ,LTYPDB   ,LTYPTD   ,FREQ     ,&
             &FREQ2    ,FILT     ,TIDET    ,TIDE
 USE YOMGEM   , ONLY : NLOEN    ,NLOENG   ,NMEN     ,NMENTC   ,&
             &NMENG    ,NDGLU    ,VALH     ,VBH      ,VETAH    ,&
-            &VAH      ,VC       ,VDELB    ,VETAF    ,VCUICO   ,&
-            &NVAUTF   ,VAF      ,VBF      ,VDELA    ,&
+            &VAH      ,VC       ,VDELB    ,VETAF    ,VCUICO   ,VCUICOH  ,&
+            &NVAUTF   ,NVAUTH   ,VAF      ,VBF      ,VDELA    ,&
             &VRDETAH
 USE YOMSTA   , ONLY : STPRE    ,STPHI    ,STTEM    ,STDEN    ,STZ
 USE YOMGRB   , ONLY : NSEC2GG  ,RSEC2
@@ -62,6 +62,7 @@ USE YOMNUD   , ONLY : NFNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   ,&
             &LNUDSH   ,LNUDSV   ,LNUDTE   ,LNUDVO
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,RINTE
 USE YOMOML
+USE YOMDYNA  , ONLY : LGWADV
 
 #ifdef DOC
 
@@ -190,7 +191,9 @@ USE YOMOML
 !       - 'ndgsa' becomes 'ndgsag'.
 !       - 'ndgen' becomes 'ndgeng'.
 !       - 'nflev' becomes 'nflevg'.
-!      C.Fisher, L. Gaytandjieva 01-04-02 remove allocation of tendchk
+!      C.Fischer, L. Gaytandjieva 01-04-02 remove allocation of tendchk
+!      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!       semi-lag advection of vertical divergence in the NH model.
 !     ------------------------------------------------------------------
 
 #endif
@@ -254,8 +257,6 @@ ALLOCATE(NACM0 (0:NCMAX))
 IF(LLP)WRITE(IU,9) 'NACM0    ',SIZE(NACM0    ),SHAPE(NACM0    )
 ALLOCATE(NATM0 (0:NTMAX))
 IF(LLP)WRITE(IU,9) 'NATM0    ',SIZE(NATM0    ),SHAPE(NATM0    )
-ALLOCATE(NATCM0(0:NTCMAX))
-IF(LLP)WRITE(IU,9) 'NATCM0   ',SIZE(NATCM0   ),SHAPE(NATCM0   )
 ALLOCATE(NATLM0(0:NSMAX))
 IF(LLP)WRITE(IU,9) 'NATLM0   ',SIZE(NATLM0   ),SHAPE(NATLM0   )
 ALLOCATE(NSPZERO(0:NSMAX))
@@ -354,6 +355,12 @@ IF (LSLAG) THEN
   IF(LLP)WRITE(IU,9) 'VCUICO   ',SIZE(VCUICO   ),SHAPE(VCUICO   )
   ALLOCATE(NVAUTF (0:NRLEVX))
   IF(LLP)WRITE(IU,9) 'NVAUTF   ',SIZE(NVAUTF   ),SHAPE(NVAUTF   )
+  IF (LNHDYN.AND.LGWADV) THEN
+    ALLOCATE(VCUICOH(4,0:NFLEVG))
+    IF(LLP)WRITE(IU,9) 'VCUICOH  ',SIZE(VCUICOH  ),SHAPE(VCUICOH  )
+    ALLOCATE(NVAUTH (0:NRLEVX))
+    IF(LLP)WRITE(IU,9) 'NVAUTH   ',SIZE(NVAUTH   ),SHAPE(NVAUTH   )
+  ENDIF
 ENDIF
 
 IF(LVERTFE) THEN

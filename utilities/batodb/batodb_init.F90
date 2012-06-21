@@ -118,10 +118,8 @@ implicit none
      &                855.242499193597_JPRB,    104.993475601419_JPRB,   63.391525334372_JPRB, &
      &                  3.602902265547_JPRB,      0.333210677676_JPRB,    0.024586801041_JPRB /)
 
-! niveaux satem
-   PRSATEM7(1:8)=(/ 100000._JPRB, 70000._JPRB, 50000._JPRB, &
-    &  30000._JPRB,  10000._JPRB,  5000._JPRB,  3000._JPRB, &
-    &   1000._JPRB /)
+! niveaux paob
+  PRPAOB(1:3)=(/ 99000._JPRB, 96500._JPRB, 93500._JPRB /)
 
 ! init pointeurs fichier oulan
    NCILET   =   12  ! longueur partie fixe entete obs (nb valeurs)
@@ -150,9 +148,9 @@ implicit none
 !  ref_stat(11:20,2)=(/17.7,19.2,22.6,25.,27.4,30.,33.,35.5,40. /)
 !  do ji=1,JPNVS
 !    ref_stat(ji,2)=RG * ref_stat(ji,2)
-!    ref_stat(ji,5)=0.5 * (RD*ref_stat(ji,3)/ref_stat(ji,2))**2
-!    ref_stat(ji,5)=REAL(NINT(ref_stat(ji,5)*100.)) * 0.01
-!    ref_stat(ji,6)=ref_stat(ji,2)/ref_stat(ji,4)*ROMEGA)
+!    ref_stat(ji,3)=0.5 * (RD*ref_stat(ji,3)/ref_stat(ji,2))**2
+!    ref_stat(ji,4)=REAL(NINT(ref_stat(ji,5)*100.)) * 0.01
+!    ref_stat(ji,5)=ref_stat(ji,2)/ref_stat(ji,4)*ROMEGA)
 !    ref_stat(ji,6)=REAL(NINT(ref_stat(ji,6)*0.0001)) * 10000.
 !-------------------------------------------------------------------
    REF_STAT( 1:19,1)=(/100000._JPRB, 95000._JPRB, 90000._JPRB, &
@@ -223,22 +221,10 @@ implicit none
    ECTERO(NTEMP,1,1,1:JPNVS)=ECTERO(NTEMP,1,1,1:JPNVS)*RG
    ECTERO(NTEMP,1,4,1:JPNVS) = 0.12_JPRB                           ! temp hum relative
    ECTERO(NPILOT,1,3,1:JPNVS) = ECTERO(NTEMP,1,3,1:JPNVS)     ! pilot
-   ECTERO(NPAOB,2,1,1) = 8.0 * RG                            ! cyclone sur NPABCD
-
-   ETEOST = v99
-   ij = 0
-   do jb = 1,JPNVS-1
-   do jh = jb+1, JPNVS
-     ij = ij + 1
-     ETEOST(ij) = 1.5_JPRB * FSIGDZ (REF_STAT(jb,2),REF_STAT(jh,2), &
-    &  LOG(REF_STAT(jb,1)),LOG(REF_STAT(jh,1)),REF_STAT(jh,5))
-   enddo
-   enddo
-   ETEOST(1:7)=(/ 69._JPRB, 32._JPRB, 40._JPRB, 49._JPRB, 23._JPRB, &
-     &            16._JPRB, 18._JPRB /)
-   ETEOST(1:7)=ETEOST(1:7)*RG
-
-   ETEOHU(1:3)=(/ 0.20_JPRB, 0.17_JPRB, 0.14_JPRB /)
+   ECTERO(NPAOB,1,1,1) =  8.0 * RG                            ! cyclone sur NPABCD
+   ECTERO(NPAOB,1,1,2) = 12.0 * RG
+   ECTERO(NPAOB,1,1,3) = 16.0 * RG
+   ECTERO(NPAOB,1,1,4) = 20.0 * RG
 
 ! impression eventuelle des initialisations
 !-------------------------------------------------------------------

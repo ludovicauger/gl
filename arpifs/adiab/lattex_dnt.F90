@@ -1,6 +1,6 @@
 SUBROUTINE LATTEX_DNT(&
                   ! INPUT
-		  &  CDCONF,LDFULLIMP &
+                  &  CDCONF,LDFULLIMP &
                   &, KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KSTEP &
                   &, LDSETTLS &
                   &, KXLAG ,PESGP , PESGM ,PXI  ,PXIGP ,PXIGM, PBC1, PBC2 &
@@ -53,6 +53,7 @@ SUBROUTINE LATTEX_DNT(&
 !     Modifications.
 !     --------------
 !        Original : March 2002
+!        12-10-2002, J. Masek: PC bugfix.
 !     ------------------------------------------------------------------
 #endif
 #include "tsmbkind.h"
@@ -60,9 +61,11 @@ SUBROUTINE LATTEX_DNT(&
 
 USE YOMCT0 , ONLY : LPC_NESC, LPC_FULL
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!      INPUT:
+! * INPUT:
 !------------------------------------------
 !          CDCONF      - Configuration
 !          LDFULLIMP   - predictor-corrector timestepping activated
@@ -107,7 +110,7 @@ REAL_B,INTENT(IN)    :: PXT0  (KPROMA,KFLEV)
 REAL_B,INTENT(IN)    :: PXT9  (KPROMA,KFLEV)
 REAL_B,INTENT(IN)    :: PMOY1X(KPROMA,KFLEV)
 
-!      INPUT/OUTPUT:
+! * INPUT/OUTPUT:
 !------------------------------------------
 !          PXSI    -   semi-implicit linear model at time t    [- (Delta t/2) "cursive" B]
 !          PXNLT9  -   buffer used during predictor resp. SI time step
@@ -124,8 +127,10 @@ REAL_B,INTENT(INOUT) ::  PXT1  (KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PXL0  (KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PXL9  (KPROMA,KFLSA:KFLEN)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JROF, JVAR
+!     ------------------------------------------------------------------
+
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: JLEV
 
 ! * LOCAL REAL ARRAYS:
 !     * ZMOY[X]NL (used only for 2TL SL scheme) is the non linear term
@@ -138,7 +143,8 @@ REAL_B :: ZMOYXNL(KPROMA)
 REAL_B :: ZXNLT0(KPROMA)
 REAL_B :: ZXIDT0,ZXIDT9
 
-LOGICAL   LLSI_XIDT
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLSI_XIDT
 LOGICAL :: LLCT
 
 !     ------------------------------------------------------------------
@@ -203,7 +209,7 @@ IF( .NOT.(LLCT.AND.LPC_FULL) )THEN
               ELSEIF( LPC_NESC )THEN
                 IF(LLSI_XIDT)THEN
                   ZMOYXNL(KSTART:KPROF)=ZXNLT0(KSTART:KPROF)&
-                   &-PXI*( 1.5_JPRB*PXSI(KSTART:KPROF,JLEV) &
+                   &+PXI*( 1.5_JPRB*PXSI(KSTART:KPROF,JLEV) &
                    &-_HALF_*PXNLT9(KSTART:KPROF,JLEV) )
                 ELSE
                   ZMOYXNL(KSTART:KPROF)=ZXNLT0(KSTART:KPROF)
@@ -338,20 +344,6 @@ IF( .NOT.(LLCT.AND.LPC_FULL) )THEN
             PXT1(KSTART:KPROF,JLEV)=PXT1(KSTART:KPROF,JLEV)+PBC2*PMOY1X(KSTART:KPROF,JLEV)
           ENDIF
 
-          !
-          ! addition of preliminary quantity for LAGPHY physics
-          !
-          IF( .NOT.(LPC_FULL.OR.LDFULLIMP) )THEN
-            IF(LLSI_XIDT)THEN
-              PXT1(KSTART:KPROF,JLEV)=PXT1(KSTART:KPROF,JLEV)&
-               &-PXIGP*PXSI(KSTART:KPROF,JLEV)
-              PXSI(KSTART:KPROF,JLEV)=PXIGP*PXSI(KSTART:KPROF,JLEV)
-            ELSE
-              PXT1(KSTART:KPROF,JLEV)=PXT1(KSTART:KPROF,JLEV)&
-               &-PESGP*PXSI(KSTART:KPROF,JLEV)
-              PXSI(KSTART:KPROF,JLEV)=PESGP*PXSI(KSTART:KPROF,JLEV)    
-            ENDIF
-          ENDIF
           
         ENDDO
 
@@ -401,6 +393,25 @@ ELSE
           ENDIF
 
         ENDDO
+
+ENDIF
+
+!########################################################
+! 4. addition of preliminary quantity for LAGPHY physics
+!########################################################
+
+IF( .NOT.LDFULLIMP)THEN
+  DO JLEV=1,KFLEV
+    IF(LLSI_XIDT)THEN
+      PXT1(KSTART:KPROF,JLEV)=PXT1(KSTART:KPROF,JLEV)&
+       &-PXIGP*PXSI(KSTART:KPROF,JLEV)
+      PXSI(KSTART:KPROF,JLEV)=PXIGP*PXSI(KSTART:KPROF,JLEV)
+    ELSE
+      PXT1(KSTART:KPROF,JLEV)=PXT1(KSTART:KPROF,JLEV)&
+       &-PESGP*PXSI(KSTART:KPROF,JLEV)
+      PXSI(KSTART:KPROF,JLEV)=PESGP*PXSI(KSTART:KPROF,JLEV)    
+    ENDIF
+  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------

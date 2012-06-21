@@ -175,6 +175,7 @@ SUBROUTINE LATTES(LDNHSITER,CDCONF,LDFULLIMP,LDVERCOR &
 !        R. El Khatib : 01-08-07 Pruning options
 !        D.Salmond (15-10-01) FULLIMP mods
 !        J.Vivoda (03-2002) - rationalization, PC schemes for NH dynamics (LPC_XXXX keys)
+!        J. Masek (12-10-2002) - PC bugfix.
 !     ------------------------------------------------------------------
 #endif
 
@@ -432,7 +433,6 @@ IF (LDTWOTL) THEN
           DO JLEV=1,KFLEV
 
             IF(KVLAG.NE.4)THEN
-
               !
               ! nonlinear residual time t
               !
@@ -457,7 +457,7 @@ IF (LDTWOTL) THEN
                 ELSEIF( LPC_NESC )THEN
                   IF(LLXIDT)THEN
                     ZMOYSPNL(KSTART:KPROF)=ZSPNLT0(KSTART:KPROF)&
-                     &-PXI*( 1.5_JPRB*PSPSI(KSTART:KPROF) &
+                     &+PXI*( 1.5_JPRB*PSPSI(KSTART:KPROF) &
                      &-_HALF_*PSPNLT9(KSTART:KPROF,JLEV) )
                   ELSE
                     ZMOYSPNL(KSTART:KPROF)=ZSPNLT0(KSTART:KPROF)
@@ -490,11 +490,13 @@ IF (LDTWOTL) THEN
     
               ENDIF
   
-              IF( LPC_NESC.AND.LLXIDT )THEN
+              IF( LPC_NESC )THEN
                 !
                 ! save linear model t to be used as t-dt next time step
                 !
-                PSPNLT9(KSTART:KPROF,JLEV)=PSPSI(KSTART:KPROF)
+                IF( LLXIDT )THEN
+                  PSPNLT9(KSTART:KPROF,JLEV)=PSPSI(KSTART:KPROF)
+                ENDIF
               ELSE
                 !
                 ! save of nonlinear residual at time t
@@ -667,22 +669,6 @@ IF (LDTWOTL) THEN
             ENDDO
        
           ENDIF
-          !
-          ! add preliminary quantity for LAPGHY physics
-          !
-          IF(.NOT.(LPC_FULL.OR.LDFULLIMP))THEN
-              IF( LLXIDT )THEN
-                DO JROF=KSTART,KPROF
-                  PSPT1(JROF)=PSPT1(JROF)-ZXIGP*PSPSI(JROF)  
-                  PSPSI(JROF)=ZXIGP*PSPSI(JROF)
-                ENDDO
-              ELSE
-                DO JROF=KSTART,KPROF
-                  PSPT1(JROF)=PSPT1(JROF)-PESGP*PSPSI(JROF)
-                  PSPSI(JROF)=PESGP*PSPSI(JROF)
-                ENDDO
-              ENDIF
-          ENDIF
 
   ELSE
   !############################################
@@ -739,6 +725,24 @@ IF (LDTWOTL) THEN
 
   ENDIF
 
+  !
+  ! add preliminary quantity for LAPGHY physics
+  !
+  ! JV IF(.NOT.(LPC_FULL.OR.LDFULLIMP))THEN
+  IF(.NOT.LDFULLIMP)THEN
+      IF( LLXIDT )THEN
+        DO JROF=KSTART,KPROF
+          PSPT1(JROF)=PSPT1(JROF)-ZXIGP*PSPSI(JROF)  
+          PSPSI(JROF)=ZXIGP*PSPSI(JROF)
+        ENDDO
+      ELSE
+        DO JROF=KSTART,KPROF
+          PSPT1(JROF)=PSPT1(JROF)-PESGP*PSPSI(JROF)
+          PSPSI(JROF)=PESGP*PSPSI(JROF)
+        ENDDO
+      ENDIF
+  ENDIF
+
 ELSE
 
   IF (KVLAG == 2) THEN
@@ -783,15 +787,6 @@ ELSE
 ENDIF
 
 ENDIF
-
-! ???
-! rescale nonlinear model for PC_NOTR scheme
-! IF(LPC_NOTR)THEN
-!   DO JLEV=1,KFLEV
-!      PMOY1SP(KSTART:KPROF,JLEV) = &
-!        &PMOY1SP(KSTART:KPROF,JLEV)*PBDT(KSTART:KPROF)/PDTS2
-!   ENDDO
-! ENDIF
 
 !     ------------------------------------------------------------------
 

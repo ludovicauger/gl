@@ -70,11 +70,17 @@ SAVE
 !     VBH   : (0:NFLEVG)
 !     VETAH : (0:NFLEVG) ; VERTICAL COORDINATE = VALH+VBH
 !     VETAF : (0:NFLEVG+1) ; VERTICAL COORDINATE ON LAYERS.
-!     VCUICO: (4,0:NFLEVG-1) ; USED TO COMPUTE DENOMINATORS OF WEIGHTS
-!                             FOR SEMI-LAGRANGIAN VERTICAL INTERPOLATIONS.
+!     VCUICO: is used to compute denominators of weights
+!             for semi-Lagrangian vertical interpolations
+!             applied to full-level variables.
+!     VCUICOH:is used to compute denominators of weights 
+!             for semi-Lagrangian vertical interpolations
+!             applied to half-level variables.
 !     VRLEVX: REAL(NRLEVX)
-!     NVAUTF: (0:NRLEVX)  ;  NVAUTF(VRLEVX*ETA) IS THE NUMBER OF THE LAYER
-!                            IMMEDIATELY ABOVE ETA.
+!     NVAUTF: NVAUTF(VRLEVX*eta) is the number of the layer (full level)
+!             immediately above "eta", and is bounded by 1 and nflevg-1.
+!     NVAUTH: NVAUTH(VRLEVX*eta) is the number of the interlayer (half level)
+!             immediately above "eta", and is bounded by 0 and nflevg-1.
 !     VAH   : (0:NFLEVG) ;  =VALH*VP00
 !     VC    : (NFLEVG)   ;  =VA(J)*VB(J-1)-VA(J-1)*VB(J)
 !     VDELB : (NFLEVG)   ;  =VB(J)-VB(J-1)
@@ -127,7 +133,9 @@ REAL_B,ALLOCATABLE:: VDELA(:)
 REAL_B,ALLOCATABLE:: VETAF(:)
 REAL_B,ALLOCATABLE:: VRDETAH(:)
 REAL_B,ALLOCATABLE:: VCUICO(:,:)
+REAL_B,ALLOCATABLE:: VCUICOH(:,:)
 INTEGER_M,ALLOCATABLE:: NVAUTF(:)
+INTEGER_M,ALLOCATABLE:: NVAUTH(:)
 
 INTEGER_M :: NSTTYP
 INTEGER_M :: NHTYP

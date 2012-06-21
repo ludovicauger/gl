@@ -10,8 +10,8 @@
 !  NA NAARG : NAMELIST NAARG, contenant les arguments pour le 
 !              programme extrtovs.f
 !
-!     NBSAT :  2        :  nb de satellites a traiter   
-!     NTSAT : 203 - 205 :  numeros des satellites  
+!     NBSAT :  3        :  nb de satellites a traiter   
+!     NTSAT : 204 - 208 :  numeros des satellites  
 !
 !-----------------------------------------------------------------------
       NAMELIST / NAARG / NBRESM, NBSAT, NTSAT

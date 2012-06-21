@@ -54,6 +54,7 @@ SUBROUTINE ELSCOT1AD(KGL,PGM,POROG,PALFA,&
 !        G. Radnoti   01-04-18 : make sure coupling with zeros in iter step
 !        R. El Khatib : 01-08-07 Pruning options
 !        J .Vivoda  03-2002    PC schemes for NH dynamics (LPC_XXXX keys)
+!        P.Smolikova 02-09-30 : interface to SC2CGAP for d4 in NH
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -68,16 +69,13 @@ USE YEMDIM   , ONLY : NG3D3    ,NG2D3    ,NGALEF
 USE YOMMP    , ONLY : MYSETB   ,NONL     ,NPTRFLOFF
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VDELB    ,VC
 
+!----------------------------------------------------------------------
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
+! * DUMMY:
 INTEGER_M :: KGL
-
-
-
-
 REAL_B :: PUT1(NDLON,NFLEVG)
 REAL_B :: PVT1(NDLON,NFLEVG)
 REAL_B :: PTT1(NDLON,NFLEVG)
@@ -92,25 +90,22 @@ REAL_B :: PGM(NDLON)
 REAL_B :: POROG(NDLON)
 REAL_B :: PALFA(NDLON,NGALEF)
 
+!----------------------------------------------------------------------
 
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZGT3 (NDLON,NG3D3*NFLEVG+NG2D3)
 
-REAL_B :: ZALPH(NDLON,NFLEVG),          ZLNPR(NDLON,NFLEVG)
-REAL_B :: ZPREH(NDLON,0:NFLEVG)
-REAL_B :: ZCP(NDLON,NFLEVG), ZR(NDLON,NFLEVG), ZKAP(NDLON,NFLEVG)
-REAL_B :: ZPHI(NDLON,0:NFLEVG),         ZDUM(NDLON,NFLEVG)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAT3, IEND, IEVT3, IFIELDS, IFIN, IFLDSFLT,&
-             &IGPTSK, IHVT3, IHVT3L, IHVT3M, IIT3, IIT3L, &
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IAT3, IEND, IEVT3, IFIELDS, IFLDSFLT,&
+             &IHVT3, IHVT3L, IHVT3M, IIT3, IIT3L, &
              &IIT3M, ILT3, ILT3L, ILT3M, INUL, IO3T3, IO3T3L, &
              &IO3T3M, IQT3, IQT3L, IQT3M, ISPD3, ISPD3L, &
              &ISPD3M, ISPT3, ISPT3L, ISPT3M, IST, ISVD3, &
-             &ISVD3L, ISVD3M, ISVT3, ISVT3L, ISVT3M, ITASK, &
+             &ISVD3L, ISVD3M, ISVT3, ISVT3L, ISVT3M, &
              &ITIMLEV, ITT3, ITT3L, ITT3M, IUT3, IUT3L, &
              &IVIDT3, IVORT3, IVT3, IVT3L
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLDER, LLGP
 
 !-----------------------------------------------------------------------
@@ -148,7 +143,8 @@ CALL SC2CGAP(IVORT3,IVIDT3,IUT3,IVT3,IUT3L,IVT3L,&
  &IQT3L,IO3T3L,ILT3L,IIT3L,ISPD3L,ISVD3L,IHVT3M,ITT3M,&
  &IQT3M,IO3T3M,ILT3M,IIT3M,ISPD3M,ISVD3M,ISVT3,ISVT3L,&
  &ISVT3M,ISPT3,ISPT3L,ISPT3M,IEVT3,IAT3,INUL,INUL,INUL,&
- &IFIELDS,IFLDSFLT,LLDER,.FALSE.,.FALSE.,1,NFLEVG)
+ &IFIELDS,IFLDSFLT,LLDER,.FALSE.,.FALSE.,1,NFLEVG,&
+ &INUL,INUL,INUL,INUL)
 
 !-----------------------------------------------------------------------
 !*     4. RELAXATION AND DOUBLY PERIODICISATION - ADJOINED

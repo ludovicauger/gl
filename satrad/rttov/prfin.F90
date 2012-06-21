@@ -91,7 +91,7 @@ SUBROUTINE PRFIN &
                 ! calculation; from top down; in mb=hpa.
 
 
-  USE YOMLUN, ONLY : NULOUT
+  USE YOMLUN2 , ONLY : NULOUT
 
   IMPLICIT NONE
 

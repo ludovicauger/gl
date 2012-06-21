@@ -46,6 +46,7 @@ SUBROUTINE ESC2R(KTIMLEV,LDGP,KGL,KFIELDS,PDATA,KDIM)
 !          Modified : 98-11-19  C.Fischer: cleaning
 !        R. El Khatib 99-04-07 : spectral aspect + cleanups
 !             C. Soci 00-04-05 : boundary data perturbations added
+!          Modified : 02-09-11 : C. Moussy(JMA): KTIMLEV=9 for tendency coupling 
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -56,8 +57,10 @@ USE YEMGT3B  , ONLY : NBZONLW  ,NBZONLE  ,NELOEN   ,NBZONC   ,&
             &NEDLST   ,GT3BUF   ,SP3UBC  ,GT3GRD
 USE YEMDYN   , ONLY : NEFRCL
 USE YEMCT0   , ONLY : LQCPL    ,LRDLSG    ,RLSDX
-USE YEMCT3   , ONLY : EWB1     ,EWB2     ,LESWLS
-USE YOMCT0   , ONLY : NCONF
+USE YEMCT3   , ONLY : EWB1     ,EWB2     ,LESWLS, NETLS1
+USE YOMCT0   , ONLY : NCONF,   LTENC    ,LALLTC
+USE YOMCT2   , ONLY : NSTAR2
+USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
 USE YOMINI   , ONLY : LBIAS
 
@@ -71,14 +74,14 @@ REAL_B,    INTENT(OUT) :: PDATA(KDIM,KFIELDS)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: I3SIZE, ICOUNT, IGPOFF, IGT3, ILEN, ISTART,&
-             &ISWAP1, ISWAP2, ISWP0, ISWP1, ISWP2, IZGT, &
+             &ISWAP1, ISWAP2, ISWAP3, ISWP0, ISWP1, ISWP2, IZGT, &
              &JAREA, JF, JGL, JLON, JSE
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLSKIP
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZINC, ZWB0, ZWB1, ZWB2
+REAL_B :: ZINC, ZWB0, ZWB1, ZWB2, ZWB3
 
 
 !     IZGT  : index of gridpoint output data (for 1 field)
@@ -95,7 +98,11 @@ REAL_B :: ZINC, ZWB0, ZWB1, ZWB2
 
 !     1.     PREPARATIONS
 !            ------------
-
+!  
+IF (KTIMLEV == 9.AND.(.NOT.LDGP.OR..NOT.LTENC)) THEN
+  CALL ABOR1('ESC2R : ABOR1 CALLED: KTIMLEV == 9.AND.(.NOT.LDGP.OR..NOT.LTENC)')
+ENDIF
+!
 !     1.1 Size of a coupling dataset
 !         --------------------------
 
@@ -122,6 +129,7 @@ ELSE
     ISWAP1=ISTART
     ISWAP2=ISTART+I3SIZE
   ENDIF
+    ISWAP3=ISTART+I3SIZE*2
 ENDIF
 
 !     1.3 Time management
@@ -137,6 +145,14 @@ IF ( NCONF /= 701 ) THEN
       ELSE
         ZWB2=EWB2-_ONE_
       ENDIF
+    ELSEIF(KTIMLEV == 9) THEN
+      IF (NSTEP == NETLS1) THEN
+        CALL ABOR1('ESC2R : ABOR1 CALLED: NSTEP == NETLS1 and KTIMLEV == 9')
+      ELSEIF (TSTEP > _ZERO_) THEN
+        ZWB2=EWB2-_ONE_
+      ELSE
+        ZWB2=EWB2+_ONE_
+      ENDIF 
     ELSE
       CALL ABOR1('ESC2R : INTERNAL ERROR KTIMLEV')
     ENDIF
@@ -146,6 +162,7 @@ IF ( NCONF /= 701 ) THEN
     IF (KTIMLEV == 0) THEN
       ZWB1=EWB1
       ZWB2=EWB2
+      ZWB3=_ZERO_
     ELSEIF(KTIMLEV == 1) THEN
       IF (TSTEP > _ZERO_) THEN
         ZINC=_ONE_/REAL(NEFRCL,JPRB)
@@ -158,6 +175,33 @@ IF ( NCONF /= 701 ) THEN
       ENDIF
       ZWB1=EWB1-ZINC
       ZWB2=EWB2+ZINC
+      ZWB3=_ZERO_
+    ELSEIF(KTIMLEV == 9) THEN
+      IF (NSTEP == NSTAR2.OR.(NSTEP == NETLS1.AND..NOT.LALLTC)) THEN
+          CALL ABOR1('ESC2R : ABOR1 CALLED: should not be called with KTIMLEV == 9')
+      ELSEIF(TSTEP > _ZERO_) THEN
+        IF (NSTEP == NETLS1) THEN
+          ZWB3=_ONE_/REAL(NEFRCL,JPRB)
+          ZWB1=_ONE_-ZWB3
+          ZWB2=_ZERO_
+        ELSE
+          ZINC=-_ONE_/REAL(NEFRCL,JPRB)
+          IF (LBIAS) THEN
+            ZINC=-ZINC
+          ENDIF
+          ZWB1=EWB1-ZINC
+          ZWB2=EWB2+ZINC
+          ZWB3=_ZERO_
+        ENDIF
+      ELSE
+        ZINC=_ONE_/REAL(NEFRCL,JPRB)
+        IF (LBIAS) THEN
+          ZINC=-ZINC
+        ENDIF
+        ZWB1=EWB1-ZINC
+        ZWB2=EWB2+ZINC
+        ZWB3=_ZERO_
+      ENDIF 
     ELSE
       CALL ABOR1('ESC2R : INTERNAL ERROR KTIMLEV')
     ENDIF
@@ -229,8 +273,14 @@ IF (LDGP) THEN
                &+ZWB2*GT3BUF(ISWP2+IGT3)
             ELSE
 	      IF(.NOT.LRDLSG) THEN
+	       IF (LTENC.AND.LALLTC) THEN
                 PDATA(IZGT,JF)=ZWB1*GT3BUF(ISWAP1+IGT3)&
+                 &+ZWB2*GT3BUF(ISWAP2+IGT3)&
+                 &+ZWB3*GT3BUF(ISWAP3+IGT3)
+               ELSE
+	         PDATA(IZGT,JF)=ZWB1*GT3BUF(ISWAP1+IGT3)&
                  &+ZWB2*GT3BUF(ISWAP2+IGT3)
+               ENDIF
               ELSE
 	        PDATA(IZGT,JF)=ZWB1*(GT3BUF(ISWAP1+IGT3)-RLSDX*GT3GRD(ISWAP1+IGT3))&
 		 &+ZWB2*(GT3BUF(ISWAP2+IGT3)-RLSDX*GT3GRD(ISWAP2+IGT3))

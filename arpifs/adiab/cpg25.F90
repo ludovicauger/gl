@@ -7,17 +7,13 @@ SUBROUTINE CPG25(CDCONF,KNUMB,KSTGLO,KSLB2,PB1,PB2,&
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGENG   ,&
-            &NPROMA   ,NG2D9    ,NG3D9
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LSIDG    ,LTWOTL
-USE YOMCT2   , ONLY : NSTOP2
+USE YOMDIM   , ONLY : NPROMA
+USE YOMCT0   , ONLY : LTWOTL
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : SIVP     ,TDT      ,BETADT   ,LELTRA   ,LIMPF
-USE YOMGEM   , ONLY : NLOENG   ,RSTRET
-USE YOMSC2   , ONLY : NSLB1    ,NSLB2    ,NFLDSLB1 ,&
-            &NFLDSLB2
+USE YOMDYN   , ONLY : TDT      ,LELTRA
+USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOMTRSL  , ONLY : NTRSLTYPE
-USE PTRSLB1  , ONLY : RPARSL1  ,MSLB1U95 ,MSLB1V95 ,MSLB1SP95,&
+USE PTRSLB1  , ONLY : MSLB1U95 ,MSLB1V95 ,MSLB1SP95,&
             &MSLB1U05 ,MSLB1V05 ,MSLB1SP05,MSLB1UR05,MSLB1VR05,&
             &MSLBUF1
 USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2USI5,&
@@ -45,6 +41,7 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2USI5,&
 !        KNUMB     : number of elements of arrays for which          
 !                    computations are performed (MP version)     (I)
 !        KSTGLO    : global offset (MP version)                  (I)
+!        KSLB2     :                                             (I)
 !        PB1       : SL buffer for quantities to be interpolated (O)
 !        PB2       : Buffer for t+dt quantities                  (O)
 !        PRCORI    : Coriolis parameter                          (I)
@@ -97,6 +94,7 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2USI5,&
 !        Modified 99-08-16 by C.Temperton: removed redundant RKROMA
 !        Modified 99-08-20 by C.Temperton: RDSLTRAJ -> RDSLTRAJ2
 !        Modified 99-11-19 by C.Temperton: bugfix, NSLB2 -> KSLB2
+!        Modified 02-11-14 by K. YESSAD  : cleanings.
 !     ------------------------------------------------------------------
 #endif
 
@@ -105,14 +103,14 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-!     DUMMY:
+! * DUMMY:
 CHARACTER*1,INTENT(IN) ::  CDCONF
 INTEGER_M,INTENT(IN) ::  KNUMB
 INTEGER_M,INTENT(IN) ::  KSTGLO
 INTEGER_M,INTENT(IN) ::  KSLB2 
 REAL_B,INTENT(OUT) ::  PB1(NPROMA,NFLDSLB1)
 REAL_B,INTENT(OUT) ::  PB2(NPROMA,NFLDSLB2)
-!     * geometry, orography:
+! * geometry, orography:
 REAL_B,INTENT(IN) ::  PRCORI(NPROMA)
 REAL_B,INTENT(IN) ::  PGM(NPROMA)
 REAL_B,INTENT(IN) ::  PRATATH(NPROMA)
@@ -122,7 +120,7 @@ REAL_B,INTENT(IN) ::  PGOMVRM(NPROMA)
 REAL_B,INTENT(IN) ::  POROG(NPROMA)
 REAL_B,INTENT(INOUT) ::  POROGL(NPROMA)
 REAL_B,INTENT(INOUT) ::  POROGM(NPROMA)
-!     * time 0.
+! * time 0.
 REAL_B,INTENT(INOUT) ::  PUT0  (NPROMA)
 REAL_B,INTENT(INOUT) ::  PVT0  (NPROMA)
 REAL_B,INTENT(INOUT) ::  PUT0L (NPROMA)
@@ -133,8 +131,10 @@ REAL_B,INTENT(IN) ::  PSPT0 (NPROMA)
 REAL_B,INTENT(INOUT) ::  PSPT0L(NPROMA)
 REAL_B,INTENT(INOUT) ::  PSPT0M(NPROMA)
 
-!     LOCAL:
-!     * time 9:
+!     ------------------------------------------------------------------
+
+! * LOCAL REAL ARRAYS:
+! * time 9:
 REAL_B :: ZDIVT9  (NPROMA)
 REAL_B :: ZUT9    (NPROMA)
 REAL_B :: ZVT9    (NPROMA)
@@ -142,21 +142,17 @@ REAL_B :: ZSPT9   (NPROMA)
 REAL_B :: ZSPT9L  (NPROMA)
 REAL_B :: ZSPT9M  (NPROMA)
 REAL_B :: ZSPNLT9 (NPROMA)
-!     * other:
-REAL_B :: ZBDT(NPROMA)
+! * other:
 REAL_B :: ZDUM(NPROMA)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IENDC, IFLDSLB1, IPCT,&
-             &IPCTY, IST, ISTC, IUSE, IUSEY, IX, IY, JGL, &
-             &JROF
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IEND, IPCT, IST
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLFSTEP, LLLSTEP, LLNEWB, LLREAD, LLSHW, LLVEQ
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLFSTEP, LLREAD
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZDT, ZTE
-
+! * LOCAL REAL SCALARS:
+REAL_B :: ZDT
 
 !     ------------------------------------------------------------------
 
@@ -165,19 +161,13 @@ REAL_B :: ZDT, ZTE
 
 IF    (CDCONF == 'A')THEN
   ZDT=TDT
-  ZTE=_ONE_
 ELSEIF(CDCONF == 'E')THEN
   ZDT=_ONE_
-  ZTE=_ZERO_
 ELSEIF(CDCONF == 'B')THEN
   ZDT=_ZERO_
-  ZTE=_ONE_
 ELSE
-  CALL ABOR1(' CPG2 - UNKNOWN CONFIGURATION ')
+  CALL ABOR1(' CPG25 - UNKNOWN CONFIGURATION ')
 ENDIF
-
-LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
-LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
 
 IPCT=1
 IF(NSTEP > 0) THEN
@@ -185,16 +175,9 @@ IF(NSTEP > 0) THEN
 ELSE
   LLFSTEP=.TRUE.
 ENDIF
-IF(NSTEP < NSTOP2) THEN
-  LLLSTEP=.FALSE.
-ELSE
-  LLLSTEP=.TRUE.
-ENDIF
 
 IST =1
 IEND=KNUMB
-ISTC =1
-IENDC=KNUMB
 
 !     ------------------------------------------------------------------
 
@@ -209,7 +192,9 @@ PB2(IST:IEND,MSLBUF2:NFLDSLB2)=_ZERO_
 
 IF (NTRSLTYPE <= 1) THEN
 
-!*         2.1   GET t-dt VARIABLES.
+!*       2.1   CASE NTRSLTYPE <=1.
+
+!*         2.1.1   GET t-dt VARIABLES.
 
   LLREAD=.NOT.LLFSTEP
 
@@ -219,44 +204,43 @@ IF (NTRSLTYPE <= 1) THEN
      &ZDUM,ZDUM)
   ENDIF
 
-!*         2.2   TIME FILTER (PART 2).
+!*         2.1.2   TIME FILTER (PART 2).
 
-!       CALL GPTF2(IST,IEND,LLFSTEP,
-!    &   PUT0,PVT0,ZDUM,ZDUM,ZDUM,PDIVT0,ZDUM,ZDUM,ZDUM,PSPT0,PSPT0L,
-!    &   PSPT0M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
-!    &   ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDIVT9,ZDUM,ZDUM,ZDUM,ZSPT9,ZSPT9L,
-!    &   ZSPT9M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
+!       CALL GPTF2(&
+!        ! --- INPUT ---------------------------------------------------------
+!    &   IST,IEND,LLFSTEP,&
+!        ! --- INPUT for P.T0.; INPUT/OUTPUT for P.T9. -----------------------
+!    &   PUT0,PVT0,ZDUM,ZDUM,ZDUM,PDIVT0,ZDUM,ZDUM,ZDUM,PSPT0,PSPT0L,&
+!    &   PSPT0M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
+!    &   ZUT9,ZVT9,ZDUM,ZDUM,ZDUM,ZDIVT9,ZDUM,ZDUM,ZDUM,ZSPT9,ZSPT9L,&
+!    &   ZSPT9M,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
+!    &   ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
+!        ! --- INPUT-TEST ----------------------------------------------------
+!    &   'GPTF2')
 
-!*         2.3   MAP FACTOR
+!*         2.1.3   MAP FACTOR
 
-  DO JROF=IST,IEND
-    PUT0  (JROF)=PUT0  (JROF)* PGM(JROF)
-    PVT0  (JROF)=PVT0  (JROF)* PGM(JROF)
-    PUT0L (JROF)=PUT0L (JROF)*(PGM(JROF)**2)
-    PVT0L (JROF)=PVT0L (JROF)*(PGM(JROF)**2)
-    PDIVT0(JROF)=PDIVT0(JROF)*(PGM(JROF)**2)
-    PVORT0(JROF)=PVORT0(JROF)*(PGM(JROF)**2)
-    PSPT0L(JROF)=PSPT0L(JROF)* PGM(JROF)
-    PSPT0M(JROF)=PSPT0M(JROF)* PGM(JROF)
-    IF (LLREAD.AND..NOT.LELTRA) THEN
-      ZUT9  (JROF)=ZUT9  (JROF)* PGM(JROF)
-      ZVT9  (JROF)=ZVT9  (JROF)* PGM(JROF)
-    ENDIF
-    IF (.NOT.LTWOTL) THEN
-      ZDIVT9(JROF)=ZDIVT9(JROF)*(PGM(JROF)**2)
-      ZSPT9L(JROF)=ZSPT9L(JROF)* PGM(JROF)
-      ZSPT9M(JROF)=ZSPT9M(JROF)* PGM(JROF)
-    ENDIF
-    POROGL(JROF)=POROGL(JROF)* PGM(JROF)
-    POROGM(JROF)=POROGM(JROF)* PGM(JROF)
-  ENDDO
+  PUT0  (IST:IEND)=PUT0  (IST:IEND)* PGM(IST:IEND)
+  PVT0  (IST:IEND)=PVT0  (IST:IEND)* PGM(IST:IEND)
+  PUT0L (IST:IEND)=PUT0L (IST:IEND)*(PGM(IST:IEND)**2)
+  PVT0L (IST:IEND)=PVT0L (IST:IEND)*(PGM(IST:IEND)**2)
+  PDIVT0(IST:IEND)=PDIVT0(IST:IEND)*(PGM(IST:IEND)**2)
+  PVORT0(IST:IEND)=PVORT0(IST:IEND)*(PGM(IST:IEND)**2)
+  PSPT0L(IST:IEND)=PSPT0L(IST:IEND)* PGM(IST:IEND)
+  PSPT0M(IST:IEND)=PSPT0M(IST:IEND)* PGM(IST:IEND)
+  IF (LLREAD.AND..NOT.LELTRA) THEN
+    ZUT9  (IST:IEND)=ZUT9  (IST:IEND)* PGM(IST:IEND)
+    ZVT9  (IST:IEND)=ZVT9  (IST:IEND)* PGM(IST:IEND)
+  ENDIF
+  IF (.NOT.LTWOTL) THEN
+    ZDIVT9(IST:IEND)=ZDIVT9(IST:IEND)*(PGM(IST:IEND)**2)
+    ZSPT9L(IST:IEND)=ZSPT9L(IST:IEND)* PGM(IST:IEND)
+    ZSPT9M(IST:IEND)=ZSPT9M(IST:IEND)* PGM(IST:IEND)
+  ENDIF
+  POROGL(IST:IEND)=POROGL(IST:IEND)* PGM(IST:IEND)
+  POROGM(IST:IEND)=POROGM(IST:IEND)* PGM(IST:IEND)
 
-!     ------------------------------------------------------------------
-
-!*       3.    SHALLOW WATER MODEL.
-!              --------------------
-
-!*      3.2  SEMI-LAGRANGIAN SCHEME.
+!*         2.1.4   SHALLOW WATER MODEL: SEMI-LAGRANGIAN SCHEME.
 
 !     * Fill buffers.
 
@@ -276,6 +260,8 @@ IF (NTRSLTYPE <= 1) THEN
    &,'LACDYNSHW')
 
 ELSEIF (NTRSLTYPE == 2) THEN
+
+!*       2.2   CASE NTRSLTYPE =2.
 
   CALL RDSLTRAJ2(NSTEP,IST,IEND,KSTGLO,IPCT,14,ZDUM,ZDUM,ZDUM,&
    &PB1(1,MSLB1U95),PB1(1,MSLB1V95),&

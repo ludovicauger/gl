@@ -11,7 +11,7 @@ USE YOMMP    , ONLY : NSLSTA   ,NSLONL   ,NSLOFF   ,NSLEXT   ,&
 USE YOMDIM   , ONLY :  NDGLL    ,NPROMA   ,NDGLG    ,NDGSAL   ,NFLEVG   ,&
             &NDGSUR   ,NFPASS   ,NDGENL   ,NDLON    ,NDGENG   ,&
             &NDGSAG   ,NGPBLKS  ,NDGSAH   ,&
-            &NDGENH   ,NFPAUXB  ,NG2D9    ,NG3D9    ,&
+            &NDGENH   ,NFPAUXB  ,NG2D9    ,NG3D9    ,NG3DH9   ,&
             &NXMAX    ,NSMAX    ,NCPEC    ,NCPEC2   ,&
             &LGPUA    ,NFGPUA   ,LSPO3    ,LGPO3    ,NLED2
 USE YOMCST   , ONLY : RPI      ,RA
@@ -212,6 +212,8 @@ USE YOMMASK  , ONLY : LSLONDEM, MASK_SL1
 !        C.Temperton : 01-01-25 Bit-reproducibility for NCONF=601,801
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
 !     ------------------------------------------------------------------
 #endif
 
@@ -611,8 +613,8 @@ ENDIF
 
 !*        3.3.1   TIMESTEP T - DT FOR GRIDPOINT
 
-IF (NG3D9 /= 0.OR.NG2D9 /= 0) THEN
-  IFLDSGT9 = NG3D9 * NFLEVG + NG2D9
+IF (NG3D9 /= 0.OR.NG3DH9 /= 0.OR.NG2D9 /= 0) THEN
+  IFLDSGT9 = NG3D9 * NFLEVG + NG3DH9 * (NFLEVG+1) + NG2D9
   CALL ALLOCATE_GRIDPOINT_BUFFER ('GT9BUF',GT9BUF,IFLDSGT9,NPCKFT9)
 ENDIF
 

@@ -1,5 +1,5 @@
 SUBROUTINE CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,PGP,PGELAT,PGELAM,PGEMU)
-!****-------------------------------------------------------------------
+!****---------------------------------------------------------------------------
 !****   CACSTS : INITIALISE LES CHAMPS DE SURFACE
 !****   ------
 !****  Auteurs :   CB 01/91, BU 05/92, VC 05/93, DG 03/94, PA 09/95, DG 05/96
@@ -9,7 +9,8 @@ SUBROUTINE CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,PGP,PGELAT,PGELAM,PGEMU)
 !****      Mod : D. Giard  03/99 ACSOL -> ACSOLW
 !****            E. Bazile , F. Bouyssel : Remplacement du logique LLLACW par
 !****                une fonction continue ZDACW (LSOLV).
-!****-------------------------------------------------------------------
+!****      Mod : F. Taillefer 09/02 : mise a jour constantes surface selon SST
+!****---------------------------------------------------------------------------
 !**  BUT : INITIALISE LES CHAMPS DE SURFACE PROGNOSTIQUES
 !**  ---
 !**  SEQUENCE D'APPEL :
@@ -56,36 +57,37 @@ SUBROUTINE CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,PGP,PGELAT,PGELAM,PGEMU)
 #include "tsmbkind.h"
 
 USE YOMDPHY  , ONLY : NGP      ,NCSS
-USE YOMCST   , ONLY : RPI      ,RTT
+USE YOMCST   , ONLY : RPI      ,RTT      ,RG
 USE YOMPHY   , ONLY : LSOLV    ,LFGEL
 USE YOMPHY1  , ONLY : SODELX   ,GCONV    ,RD1      ,RTINER   ,          &
-                    & WCRIN    ,WPMX     ,WSMX     ,NTVGLA
+                     &WCRIN    ,WPMX     ,WSMX     ,NTVGLA   ,TMERGL
 USE YOMDAG   , ONLY : NECHGU
+USE YOMCLI   , ONLY : SALBB    ,SALBM    ,SEMIB    ,SEMIM    ,SZZ0B    ,&
+                     &SZZ0M
 USE QACLIM   , ONLY : LCLIM
 USE QACTEX   , ONLY : LAESNM   ,LAEICS   ,RCLIMCA  ,RCLISST
 USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,          &
-                    & VGAH2    ,VGAH3    ,VGBT1    ,VGBT2    ,VGBT3    ,&
-                    & VGBH1    ,VGBH2    ,VGBH3    ,VGCT1    ,VGCT2    ,&
-                    & VGCH1    ,VGCH2    ,SIGT2MP  ,SIGHP1   ,SIGHP2   ,&
-                    & SIGT2MR  ,SIGH2MR  ,                              &
-                    & ADWR     ,NLISSEW  ,LSGOBS   ,LIMVEG   ,MINDJ    ,&
-                    & V10MX    ,SPRECIP  ,SWFC     ,LHUMID   ,LISSEW   ,&
-                    & SIGT2MO  ,SIGH2MO  ,ANEBUL   ,NNEBUL   ,SNEIGT   ,&
-                    & NNEIGT   ,SNEIGW   ,NNEIGW   ,SCOEFT   ,SCOEFH   ,&
-                    & RCLIMTS  ,RCLIMTP  ,RCLIMWS  ,RCLIMWP  ,RCLIMN   ,&
-                    & RCLIMV   ,SEVAP    ,SICE
+                     &VGAH2    ,VGAH3    ,VGBT1    ,VGBT2    ,VGBT3    ,&
+                     &VGBH1    ,VGBH2    ,VGBH3    ,VGCT1    ,VGCT2    ,&
+                     &VGCH1    ,VGCH2    ,SIGT2MP  ,SIGHP1   ,SIGHP2   ,&
+                     &SIGT2MR  ,SIGH2MR  ,                              &
+                     &ADWR     ,NLISSEW  ,LSGOBS   ,LIMVEG   ,MINDJ    ,&
+                     &V10MX    ,SPRECIP  ,SWFC     ,LHUMID   ,LISSEW   ,&
+                     &SIGT2MO  ,SIGH2MO  ,ANEBUL   ,NNEBUL   ,SNEIGT   ,&
+                     &NNEIGT   ,SNEIGW   ,NNEIGW   ,SCOEFT   ,SCOEFH   ,&
+                     &RCLIMTS  ,RCLIMTP  ,RCLIMWS  ,RCLIMWP  ,RCLIMN   ,&
+                     &RCLIMV   ,SEVAP    ,SICE
 USE PTRGP0   , ONLY : MXTRP20  ,MTSLNU0  ,MQLINU0  ,MFSNNU0  ,          &
-                    & MTRENU0  ,MWRENU0  ,MCANRI0
+                     &MTRENU0  ,MWRENU0  ,MCANRI0
 USE PTRGPD   , ONLY : MVFZ0F   ,MVFITM   ,MVFVEG   ,MVVIVEG  ,          &
-                    & MVVRSMIN ,MVVARG   ,MVVSAB   ,MVVD2    ,MVVLAI   ,&
-                    & MVXTSC   ,MVXSNO   ,MVXPWS   ,MVXPWP   ,MVXTPC
+                     &MVVRSMIN ,MVVARG   ,MVVSAB   ,MVVD2    ,MVVLAI   ,&
+                     &MVXTSC   ,MVXSNO   ,MVXPWS   ,MVXPWP   ,MVXTPC   ,&
+                     &MVFALBF  ,MVFEMISF
 
 IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KNBPT
-INTEGER_M :: KPROMA
-INTEGER_M :: KTASK
+INTEGER_M :: KNBPT, KPROMA, KTASK
 
 REAL_B :: PGP (KPROMA,NGP), PGEMU(KNBPT)
 REAL_B :: PT2INC(KNBPT), PH2INC(KNBPT), PGELAM(KNBPT), PGELAT(KNBPT)
@@ -101,13 +103,13 @@ LOGICAL :: LLDHMT
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCLIM, ZCLIMCA, ZCOEF, ZCWPH, ZCWPT, ZCWSH,&
-        & ZCWST, ZDW, ZECHGU, ZEPS, ZEPW, ZEVAP, ZGEL, &
-        & ZH2D, ZHEFF, ZHSA, ZHSP, ZLAISRS, ZMSN, ZNEIG, &
-        & ZPDN, ZPDS, ZPDT, ZPRECIP, ZSNA, ZSNC, ZT2D, &
-        & ZTEFF, ZTINER, ZTPC, ZTSC, ZV10M, ZVEG, ZWP, &
-        & ZWPA, ZWPC, ZWPD, ZWPD1, ZWPD2, ZWPDX, ZWPMIN, &
-        & ZWPR, ZWSA, ZWSC, ZWSD, ZWSD1, ZWSD2, ZWSMSPI, &
-        & ZWSR, ZZH, ZZT, ZDACW
+         &ZCWST, ZDW, ZECHGU, ZEPS, ZEPW, ZEVAP, ZGEL, &
+         &ZH2D, ZHEFF, ZHSA, ZHSP, ZLAISRS, ZMSN, ZNEIG, &
+         &ZPDN, ZPDS, ZPDT, ZPRECIP, ZSNA, ZSNC, ZT2D, &
+         &ZTEFF, ZTINER, ZTPC, ZTSC, ZV10M, ZVEG, ZWP, &
+         &ZWPA, ZWPC, ZWPD, ZWPD1, ZWPD2, ZWPDX, ZWPMIN, &
+         &ZWPR, ZWSA, ZWSC, ZWSD, ZWSD1, ZWSD2, ZWSMSPI, &
+         &ZWSR, ZZH, ZZT, ZDACW
 
 #include "fctveg.h"
 
@@ -445,7 +447,25 @@ DO JROF = 1 , KNBPT
     PGP(JROF,MTSLNU0) = PGP(JROF,MTRENU0)
   ENDIF
 
-!*   2.6  Calcul des increments d'analyse
+!*   2.6  Mise a jour des constantes de surface sur mer,
+!*        en fonction de la banquise
+
+! voir s'il faut traiter les longueurs de rugosite !!!
+  IF ( PGP(JROF,MVFITM) <= _HALF_ ) THEN
+    IF ( PGP(JROF,MTRENU0) <= TMERGL ) THEN
+      PGP(JROF,MVFALBF) = SALBB
+      PGP(JROF,MVFEMISF) = SEMIB
+!      PGP(JROF,MVFZ0F ) = SZZ0B*RG
+!      PGP(JROF,MVVZ0H ) = SZZ0B*RG  ???
+    ELSE
+      PGP(JROF,MVFALBF) = SALBM
+      PGP(JROF,MVFEMISF) = SEMIM
+!      PGP(JROF,MVFZ0F ) = SZZ0M*RG
+!      PGP(JROF,MVZZ0H ) = SZZ0M*RG  ???
+    ENDIF
+  ENDIF
+
+!*   2.7  Calcul des increments d'analyse
 
   ZITS(JROF) = PGP(JROF,MTRENU0) - ZITS(JROF)
   ZITP(JROF) = PGP(JROF,MTSLNU0) - ZITP(JROF)

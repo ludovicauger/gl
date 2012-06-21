@@ -32,6 +32,7 @@ USE YOMCAIN  , ONLY : CAIN, CAININ, CAINAD
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMSP    , ONLY : SP5A3    ,SP5A2
+USE YEMSP    , ONLY : SP5A1
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 USE YOMCMA   , ONLY : NMXOTP
 
@@ -109,6 +110,7 @@ USE YOMJCDFI   , ONLY : RSTOSPA3, RSTOSPA2, RSTOSPA1
 !        P. Gauthier :99-08-10: Jc-dfi (adjoint)
 !        C. Temperton 00-03-24: bugfixes for 2TL scheme: RSTATI=>ZSTATI
 !        Y. Tremolet  00-08-11: use module TRAJECTORY
+!        G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !     ------------------------------------------------------------------
 #endif
 
@@ -276,7 +278,7 @@ IF (.NOT.LSIMOB) THEN
         IF (LTRREF) THEN
           CLCONF(1:9) = 'B00000000'
         ELSE
-          CALL GET_TRAJ_SPEC(SP5A3,SP5A2,NSTEP)
+          CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,NSTEP)
         ENDIF
         IF(LL3DVAR) THEN
           CLCONF(2:2) = 'K'
@@ -307,7 +309,7 @@ ELSE
   IF (LTRREF) THEN
     CLCONF(1:9) = 'B00000000'
   ELSE
-    CALL GET_TRAJ_SPEC(SP5A3,SP5A2,NSTEP)
+    CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,NSTEP)
   ENDIF
 ENDIF
 
@@ -466,7 +468,7 @@ DO JSTEP=NSTOP2-1,NSTAR2,-1
     CLCONF(1:9) = 'BE0000000'
   ELSE
     IF(.NOT.LTRAJGP) THEN
-      CALL GET_TRAJ_SPEC(SP5A3,SP5A2,NSTEP)
+      CALL GET_TRAJ_SPEC(SP5A3,SP5A2,SP5A1,NSTEP)
     ENDIF
     CLCONF(1:9)='0E0000000'
   ENDIF

@@ -54,7 +54,7 @@ SUBROUTINE RTTOV &
   njpcofw  ,&   ! Water vapour coeffs (max)
   njpcofo       ! Ozone coeffs (max)
   
-  USE YOMLUN, ONLY : NULOUT
+  USE YOMLUN2 , ONLY : NULOUT
 
   IMPLICIT NONE
   ! Subroutine arguments

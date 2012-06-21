@@ -6,14 +6,14 @@ SUBROUTINE SUGEM1B
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGNH    ,&
             &NDGSUR   ,NDGSAG   ,NDGENG   ,NDGSAL   ,NDGENL   ,&
-            &NSMAX    ,NTCMAX   ,NDSUR1   ,NDLON
+            &NSMAX    ,NMSMAX   ,NTCMAX   ,NDSUR1   ,NDLON
 USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,&
             &NMEN     ,NMENTC   ,NMENG    ,NSTAGP   ,&
             &NHTYP    ,NGPTOT   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
             &R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
             &RCOR2    ,REFLCAPE ,REFLKUO  ,TEQC     ,TEQK
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,&
-            &LOUTPUT  ,LALLOPR  ,LRETCFOU ,LWRTCFOU
+            &LOUTPUT  ,LALLOPR  ,LRETCFOU ,LWRTCFOU ,LELAM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MYSETB   ,MYSETW   ,NPTRLS   ,NSTA     ,&
             &NONL     ,MYLATS   ,NPTRFLOFF,&
@@ -82,6 +82,8 @@ USE YOMLEG   , ONLY : RMU      ,RSQM2
 !                                      REFLKUO, TEQK, REFLCAPE, TEQC)
 !        Modified: 99-01-04 J.M. Piriou (initialize TEQK and TEQC from NDLON).
 !        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!        Modified 02-10-23 by K. YESSAD: make possible the use of
+!         NTCMAX=NDLON/2.
 !     ------------------------------------------------------------------
 #endif
 
@@ -91,8 +93,8 @@ IMPLICIT NONE
 
 
 ! * LOCAL INTEGER SCALARS:
-INTEGER_M :: IENDL, IENDLAT, IGL, IGLGLO, INDGLL,&
-             &IROF, ISTAL, ISTALAT, IU, JGL, JGLLOC, JLON
+INTEGER_M :: IENDL, IENDLAT, IGL, IGLGLO, &
+             &IROF, ISTAL, ISTALAT, IU, JGL, JGLLOC, JGLGLO, JLON
 
 ! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLP
@@ -110,32 +112,48 @@ IF (NCONF == 911.OR.NCONF == 912) RETURN
 
 !     ------------------------------------------------------------------
 
-!*       2.    Initialize NLOEN and NMEN.
-!              --------------------------
+!*       2.    Initialize NLOEN, NMEN, NMENTC.
+!              -------------------------------
 
 ISTAL=1
 IENDL=NDGLL
-INDGLL=NLSTLAT(MYSETA)+1-NFRSTLAT(MYSETA)
 
+! * Compute NMEN and NLOEN:
 DO JGL=ISTAL,IENDL
   IGLGLO = NPTRLS(MYSETW)+JGL-1
   NMEN(JGL) = NMENG(IGLGLO)
   NLOEN(JGL) = NLOENG(IGLGLO)
 ENDDO
+
+! * Compute NMENTC:
 IF (LRETCFOU.OR.LWRTCFOU) THEN
-  DO JGL=ISTAL,INDGLL
-    NMENTC(JGL)=MIN(NMENG(IGLGLO),NTCMAX)
-  ENDDO
+
+  ! * Case NTCMAX=NDLON/2:
+  IF (NTCMAX == NDLON/2) NMENTC(1:NDGLG)=NLOENG(1:NDGLG)/2
+
+  ! * Other cases: one always assumes that:
+  !   - NTCMAX <= NSMAX in spherical geometry.
+  !   - NTCMAX <= NMSMAX in plane geometry.
+  IF (.NOT.(NTCMAX == NDLON/2)) THEN
+    DO JGLGLO=1,NDGLG
+      NMENTC(JGLGLO)=MIN(NMENG(JGLGLO),NTCMAX)
+    ENDDO
+  ENDIF
+
 ENDIF
 
-
-!*       2.1    Print NLOEN, NMEN
-
+! * Print NLOEN, NMEN, NMENTC.
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
 
   WRITE(UNIT=NULOUT,FMT='('' (JGL,NLOEN,NMEN) '')')
   WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,I4,'')''))')&
    &(JGL,NLOEN(JGL),NMEN(JGL),JGL=ISTAL,IENDL)
+  IF (LRETCFOU.OR.LWRTCFOU) THEN
+    WRITE(UNIT=NULOUT,FMT='('' (-- print DM-global array NMENTC --) '')')
+    WRITE(UNIT=NULOUT,FMT='('' (JGLGLO,NMENTC) '')')
+    WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,'')''))')&
+     &(JGLGLO,NMENTC(JGLGLO),JGLGLO=1,NDGLG)
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

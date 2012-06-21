@@ -65,9 +65,10 @@ SUBROUTINE ELSWA3
 !                            to be package-conform: filling GT3BUF done below
 !                            the package (true passed to etransinvh means that),
 !                            after that only RUBC business + ERDLSGRAD
-!    R. El Khatib : 01-12-06 Cleaning sm variables                           
+!        R. El Khatib : 01-12-06 Cleaning sm variables                           
 !        Modified 02-03-22 : A. Bogatchev: remove reference for NFFTCR,NUBLITB,
 !                            NUBLITD,NSLBR
+!        Modified 02-09-30 : P. Smolikova - interface to SC2CGAP for d4 in NH
 !     ------------------------------------------------------------------
 
 
@@ -81,7 +82,6 @@ USE YOMDIM   , ONLY : NDGENL, NDGLG    ,NDGLG, NDGSAL   ,NDLON    ,NDLSUR   ,&
 USE YEMDIM   , ONLY : NG3D3    ,NG2D3
 USE YOMCT0   , ONLY : NCONF    ,NPRTRV   ,LRUBC, NPRGPEW
 USE YOMSC2   , ONLY : NCIST    ,NCIEND 
-USE YOMFFT   , ONLY : NFFTW
 USE YEMGT3B  , ONLY : NLENGT3B ,NEDLST
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOT   ,NGPTOTMX ,NSTAGP
 USE YOMDYN   , ONLY : NRUBC
@@ -92,39 +92,43 @@ USE YEMDYN   , ONLY : HDRUBC
 USE YOMMP    , ONLY : MYSETW, LSPLIT
 USE YEMCT0   , ONLY : LRDLSG
 USE YOMOMPDIST, ONLY : GPP
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
+!     ------------------------------------------------------------------
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAT0, IBL, IBUFLEN, IDIVT0, IDUM, IEND, IENDROW,&
-             &IEVT0, IFLDSFLT, IFLDSGT0, IFLDSGTMX, IFLEN0, &
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IAT0, IBL, IDIVT0, IDUM, IEND, IENDROW,&
+             &IEVT0, IFLDSFLT, IFLDSGT0, IFLEN0, &
              &IGEND, IGST, IGT0, IHVT0, IHVT0L, IHVT0M, &
              &IIT0, IIT0L, IIT0M, ILT0, ILT0L, ILT0M, &
-             &IM, IMLAT, IN, INM, INUL, IO3T0, IO3T0L, &
-             &IO3T0M, IOFF, IPSP, IQT0, IQT0L, IQT0M, IROF, &
+             &IM, IN, INM, INUL, IO3T0, IO3T0L, &
+             &IO3T0M, IOFF, IPSP, IQT0, IQT0L, IQT0M, &
              &ISPD0, ISPD0L, ISPD0M, ISPFIELDS, ISPT0, &
-             &ISPT0L, ISPT0M, IST, ISTRIDE, ISTROW, ISVD0, &
+             &ISPT0L, ISPT0M, IST, ISVD0, &
              &ISVD0L, ISVD0M, ISVT0, ISVT0L, ISVT0M, ITT0, &
              &ITT0L, ITT0M, IUT0, IUT0L, IVORT0, IVT0, &
-             &IVT0L, IWORK, J4N, JGL, JKGLO, JMLOC, JSLBR, &
+             &IVT0L, J4N, JGL, JKGLO, JMLOC, &
              &JI, JJ, JFLD
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLDER, LLEVT, LLGP, LLOROG
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZARG
 
+! * LOCAL REAL ARRAYS:
+!   - ZGEOTOP: gridpoint geopotential on top of the atmosphere
+REAL_B, ALLOCATABLE :: ZGEOTOP(:)
+REAL_B, ALLOCATABLE :: ZSPEC(:),ZGT3(:,:),ZGP(:,:)
 
-
-!     ZGEOTOP: gridpoint geopotential on top of the atmosphere
-
-REAL_B, ALLOCATABLE :: ZGEOTOP(:), ZSPEC(:),ZGT3(:,:),ZGP(:,:)
-
+! * LOCAL CHARACTER SCALARS:
 CHARACTER*9 CLCONF
 
+! * LOCAL INTEGER ARRAYS:
 INTEGER_M, ALLOCATABLE :: ITABLE0(:,:,:)
-INTEGER_M :: IVAR0(NPRTRV)
 
 !---------------------------------------------------------------------
 
@@ -156,7 +160,7 @@ CALL SC2CGAP(IVORT0,IDIVT0,IUT0,IVT0,IUT0L,IVT0L &
      &,IHVT0M,ITT0M,IQT0M,IO3T0M,ILT0M,IIT0M,ISPD0M,ISVD0M &
      &,ISVT0,ISVT0L,ISVT0M,ISPT0,ISPT0L,ISPT0M,IEVT0,IAT0,INUL &
      &,INUL,INUL,IFLDSGT0,IFLDSFLT,LLDER,LLOROG,LLEVT,IPSP &
-     &,NFLEVG)
+     &,NFLEVG,INUL,INUL,INUL,INUL)
 IF (NRUBC > 0) THEN
         IFLDSFLT=IFLDSFLT+1
 
@@ -172,7 +176,6 @@ IF (NRUBC > 0) THEN
         ISPFIELDS=1 
 !             Transpose the longitudinal fft data structure to grid columns
 !             Loop on NPROMA-sized rows :
-        IROF=0
         DO JKGLO=1,NGPTOT,NPROMA
           IGST=1
           IGEND=MIN(NPROMA,NGPTOT-JKGLO+1)
@@ -245,6 +248,8 @@ IF (NRUBC == 2) THEN
   DEALLOCATE(ZGEOTOP)
   DEALLOCATE(ITABLE0)
 ENDIF
+
+!---------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE ELSWA3

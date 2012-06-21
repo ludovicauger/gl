@@ -2,8 +2,9 @@ SUBROUTINE CNT3
 
 #include "tsmbkind.h"
 
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LNF      ,&
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LNF      ,&
             &LFPOS    ,LOBSC1   ,LELAM
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
             &LNPROJ   ,LIFILT
@@ -76,6 +77,8 @@ USE YOMSTOPH , ONLY : LFORCENL
 !        Modified : 99-09-17 M. Fisher    - Don't modify SITR and SIPR
 !        Modified : 00-11-06 J. Barkmeijer- Use perturbed tendencies
 !        R. El Khatib : 01-08-07 Pruning options
+!        Modified : 02-09-30 V.Guidard&C.Fischer - 3dfgat coupling switched on
+!        J. Masek : 12-10-2002: Call of SUPONG moved from SUDYN.
 !     ------------------------------------------------------------------
 #endif
 
@@ -214,10 +217,16 @@ ELSE
 
   IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
    &NCONF == 501.OR.NCONF == 401.OR.&
+   &((NCONF/100==1).AND.(NSTOP>0)).OR.&
    &NCONF == 601) THEN
     IF(LTEST.AND.NCONF == 801) CALL SWAP37
     CALL ELSAC
     IF(LTEST.AND.NCONF == 801) CALL SWAP73
+  ENDIF
+
+  ! sponge setup
+  IF ( NFLEVG > 1 ) THEN
+    CALL SUPONG
   ENDIF
 
 ENDIF

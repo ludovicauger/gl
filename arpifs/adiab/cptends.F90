@@ -108,12 +108,13 @@ SUBROUTINE CPTENDS ( KPROMA, KSTART, KPROF, KFLEV, KCSS, PDT,&
 !          97-02 soil inertia: PCT used also in .NOT.LSOLV case. - J.M. Piriou.
 !          97-12 Gel de l'eau du sol. - E. Bazile
 !          98-01 Gel de l'eau de surface: LFGELS. - E. Bazile.
-!        R. El Khatib : 01-08-07 Pruning options
+!              R. El Khatib : 01-08-07 Pruning options
+!          02-09 Schema de neige LVGSN. - E. Bazile.
 
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RDAY     ,RLMLT
-USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL
+USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL    ,LVGSN
 USE YOMPHY1  , ONLY : SODELX   ,ALBMIN   ,RHOMAX   ,RHOMIN   ,&
             &RTINER   ,TOEXP    ,TOLIN    ,WNEW
 USE YOMPHY0  , ONLY : USUPRC
@@ -180,7 +181,7 @@ IF (LSOLV) THEN
     PTDTP(JROF,KCSS) = PITM(JROF) * (SODELX(0)/SODELX(KCSS))&
      &*PCT(JROF)*PFCHSP(JROF,KCSS)
     IF (LFGEL) THEN
-      PTDTP(JROF,KCSS) = PTDTP(JROF,KCSS) + PITM(JROF) *&
+      PTDTP(JROF,1) = PTDTP(JROF,1) + PITM(JROF) *&
        &PCT(JROF)*RLMLT*PFGEL(JROF)
     ENDIF
   ENDDO
@@ -279,7 +280,7 @@ IF ( LNEIGE ) THEN
   DO JROF = KSTART, KPROF
     PTDSNS(JROF) = PITM(JROF) * ( PFPLCN(JROF,KFLEV) +&
      &PFPLSN(JROF,KFLEV) - PFONTE(JROF)+PFEVN(JROF)-PFEVI(JROF))
-    IF (LSNV) THEN
+    IF (LSNV.OR.LVGSN) THEN
       ZPRECN=PITM(JROF)*(PFPLCN(JROF,KFLEV)+PFPLSN(JROF,KFLEV))
       IF (PFONTE(JROF) > _ZERO_) THEN
         PTDALBNS(JROF) = -TOEXP*(PALBNS1(JROF)-ALBMIN)+ZPRECN/WNEW

@@ -52,6 +52,7 @@ USE YOMGPUAB , ONLY : GPUABUF
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !        R. El Khatib 98-12-15 Fully rewritten
+!        P.Smolikova 02-09-30 : Interface to INI2SCAN2M for d4 in NH
 !     ------------------------------------------------------------------
 #endif
 
@@ -76,10 +77,10 @@ INTEGER_M :: ILEVS(NFLEVG)
 INTEGER_M :: IFLDPTP(NFGPUA)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAT1, IDUM, IFLDSGT1, IGPA, IGPI, IGPL, IGPO3,&
+INTEGER_M :: IAT1, IFLDSGT1, IGPA, IGPI, IGPL, IGPO3,&
              &IGPQ, IGPUA, IGT1, IIT1, ILT1, IO3T1, IPTGP, &
              &IQT1, ISPD1, ISPT1, ISVD1, ISVT1, ITPP, ITT1, &
-             &IUT1, IVT1, IVVELPP, JF, JLEV
+             &IUT1, IVT1, IVVELPP, JF, JLEV, INUL
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLHFP
@@ -95,7 +96,7 @@ LOGICAL :: LLHFP
 CLCONF='0'
 LLHFP=.FALSE.
 CALL INI2SCAN2M(CLCONF,LLHFP,IGT1,IUT1,IVT1,ISPT1,ITT1,IQT1,IO3T1,&
- &ILT1,IIT1,IAT1,ISPD1,ISVD1,ISVT1,IVVELPP,ITPP,IGPUA,IFLDSGT1)
+ &ILT1,IIT1,IAT1,ISPD1,ISVD1,ISVT1,IVVELPP,ITPP,IGPUA,IFLDSGT1,INUL,INUL)
 
 !*       1.2    Set up descriptor
 

@@ -27,8 +27,8 @@
 !*        E_RET  = surface emissivity at 23.8, 31.4, 50.3, 89.9 GHz
 !*        TB_DEP = departures (TB_obs - T_skin * emissivity)
 
-      USE YOAMSU, ONLY : NFREQ, NSFC
-      USE YOMLUN, ONLY : NULOUT
+      USE YOAMSU  , ONLY : NFREQ, NSFC
+      USE YOMLUN2 , ONLY : NULOUT
       
       IMPLICIT NONE
       

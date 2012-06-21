@@ -4,7 +4,7 @@ SUBROUTINE SUSLB
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,LGPO3    ,LGPL     ,&
+USE YOMDIM   , ONLY : NSLEVW   ,NFLEVG   ,NFPASS   ,LGPO3    ,LGPL     ,&
             &LGPI     ,LGPA     ,LSPQ     ,LSPO3    ,LSPL     ,&
             &LSPI     ,LSPA     ,NUNDEFLD
 USE YOMSLPHY , ONLY : LSLPHY
@@ -17,6 +17,8 @@ USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NTLAG    ,&
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
+USE YOMAUX   , ONLY : LVDAUX, MSLB1VDAUX9, MSLBUF2AUX,&
+	    &MSLB2VDAUX1, NFLDSLB2AUX
 USE PTRSLB1  , ONLY : RPARSL1  ,MSLBUF1  ,MSLB1U9  ,MSLB1V9  ,&
             &MSLB1T9  ,MSLB1Q9  ,MSLB1O39 ,MSLB1L9  ,&
             &MSLB1I9  ,MSLB1A9  ,MSLB1SV9 ,MSLB1PD9 ,MSLB1VD9 ,&
@@ -58,7 +60,7 @@ USE YOMFIMP  , ONLY : &
 !     --------
 !           Initialize PTRSLB1 and PTRSLB2, modules that contain
 !           the relative pointers for the semi-lagrangian buffers.
-!           These are used in CPG and CPGLAG to compute the absolute
+!           These are used under GP_MODEL to compute the absolute
 !           pointers required. Also computes the parities needed for
 !           the extension of semi-lagrangian buffer 1 over the poles.
 !           Compute total number of fields in semi-lagrangian buffers.
@@ -81,7 +83,7 @@ USE YOMFIMP  , ONLY : &
 !     Externals.
 !     ----------
 !      None
-!      Is called by SUSC2.
+!      Is called by SUSC2B.
 
 !     Reference.
 !     ----------
@@ -150,6 +152,9 @@ USE YOMFIMP  , ONLY : &
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        D.Salmond (15-10-01) FULLIMP mods
 !        J.Vivoda (03-2002) PC scheme for NH dynamics
+!        P.Smolikova 02-09-30 : buffer SLBUF2AUX + pointers for d4 in NH
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
 !     ------------------------------------------------------------------
 
 #endif
@@ -194,6 +199,7 @@ INTEGER_M :: IV0
 INTEGER_M :: IV9
 INTEGER_M :: IVD0
 INTEGER_M :: IVD9
+INTEGER_M :: IVDAUX9
 INTEGER_M :: IVP9
 INTEGER_M :: IVR0
 INTEGER_M :: IVR9
@@ -252,15 +258,16 @@ MSLB2I1  =NUNDEFLD
 MSLB2A1  =NUNDEFLD
 MSLB2PD1 =NUNDEFLD
 MSLB2VD1 =NUNDEFLD
+MSLB2SV1 =NUNDEFLD
+MSLB2SP1 =NUNDEFLD
 MSLB2Y1  =NUNDEFLD
+! * MSLB2PC[X]1
 MSLB2PCU1  =NUNDEFLD
 MSLB2PCV1  =NUNDEFLD
 MSLB2PCT1  =NUNDEFLD
 MSLB2PCPD1 =NUNDEFLD
 MSLB2PCVD1 =NUNDEFLD
 MSLB2PCSP1 =NUNDEFLD
-MSLB2SV1 =NUNDEFLD
-MSLB2SP1 =NUNDEFLD
 ! * MSLB2[X]SI
 MSLB2USI =NUNDEFLD
 MSLB2VSI =NUNDEFLD
@@ -357,9 +364,20 @@ IF(LNHDYN) THEN
   IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2PD1  = ',IPTX,NFLEVG
   IPTX      = IPTX + NFLEVG
   MSLB2VD1  = IPTX
-  IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VD1  = ',IPTX,NFLEVG
-  IPTX      = IPTX + NFLEVG
+  IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VD1  = ',IPTX,NFLEVG+1-NSLEVW
+  IPTX      = IPTX + NFLEVG+1-NSLEVW
 ENDIF
+IF(NFPASS /= 0) THEN
+  MSLB2SV1  = IPTX
+  IF (LLP)WRITE(IU,'(1X,A12,2I4)') 'MSLB2SV1  = ' ,IPTX,NFLEVG*NFPASS
+  IPTX      = IPTX + NFLEVG*NFPASS
+ENDIF
+MSLB2SP1  = IPTX
+IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2SP1  = ',IPTX,1
+IPTX      = IPTX + 1
+
+! * MSLB2Y1 and MSLB2PC[X]1
+
 IF( LPC_OLD.AND.LNHDYN )THEN
   MSLB2Y1   = IPTX
   IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2Y1   = ',IPTX,NFLEVG
@@ -381,8 +399,8 @@ ELSEIF( LPC_NOTR )THEN
     IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2PCPD1 = ',IPTX,NFLEVG
     IPTX      = IPTX + NFLEVG
     MSLB2PCVD1   = IPTX
-    IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2PCVD1 = ',IPTX,NFLEVG
-    IPTX      = IPTX + NFLEVG
+    IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2PCVD1 = ',IPTX,NFLEVG+1-NSLEVW
+    IPTX      = IPTX + NFLEVG+1-NSLEVW
   ENDIF
 
   MSLB2PCSP1   = IPTX
@@ -390,14 +408,6 @@ ELSEIF( LPC_NOTR )THEN
   IPTX      = IPTX + 1
 
 ENDIF
-IF(NFPASS /= 0) THEN
-  MSLB2SV1  = IPTX
-  IF (LLP)WRITE(IU,'(1X,A12,2I4)') 'MSLB2SV1  = ' ,IPTX,NFLEVG*NFPASS
-  IPTX      = IPTX + NFLEVG*NFPASS
-ENDIF
-MSLB2SP1  = IPTX
-IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2SP1  = ',IPTX,1
-IPTX      = IPTX + 1
 
 ! * MSLB2[X]SI
 
@@ -415,8 +425,8 @@ IF(LNHDYN) THEN
   IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2PDSI = ',IPTX,NFLEVG
   IPTX      = IPTX + NFLEVG
   MSLB2VDSI = IPTX
-  IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VDSI = ',IPTX,NFLEVG
-  IPTX      = IPTX + NFLEVG
+  IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VDSI = ',IPTX,NFLEVG+1-NSLEVW
+  IPTX      = IPTX + NFLEVG+1-NSLEVW
 ENDIF
 MSLB2SPSI = IPTX
 IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2SPSI = ',IPTX,1
@@ -590,6 +600,31 @@ ENDIF
 IFLDSLB2 = IPTR2-1
 NFLDSLB2 = IFLDSLB2
 
+!*       1.1b COMPUTE POINTERS FOR SLBUF2AUX (YOMAUX)
+
+!*       1.1b.1 Preliminary set pointers to value for undefined/unused fields
+
+! * MSLB2[X]AUX1
+MSLB2VDAUX1=NUNDEFLD
+
+!*       1.1b.2 Definite computation of pointers.
+
+IF (LVDAUX) THEN
+
+  !* Pointers for auxiliary buffer SLBUF2AUX used for d4 in NH
+
+  IF (LLP) WRITE (IU,'(A)') ' 1b) BUFFER SLBUF2AUX (YOMAUX):'
+  IPTX = 1
+
+  ! * MSLB2[X]AUX1
+
+  MSLB2VDAUX1 = IPTX
+  IF (LLP) WRITE(IU,'(1X,A12,2I4)') 'MSLB2VDAUX1 = ',IPTX,NFLEVG
+  IPTX    = IPTX + NFLEVG
+  NFLDSLB2AUX = IPTX-1
+
+ENDIF
+
 !*       1.2  COMPUTE POINTERS FOR SLBUF1
 
 !*       1.2.1 Preliminary set pointers to value for undefined/unused fields
@@ -611,9 +646,18 @@ MSLB1SP9 =NUNDEFLD
 MSLB1C9  =NUNDEFLD
 MSLB1SV9 =NUNDEFLD
 MSLB1VD9 =NUNDEFLD
+MSLB1VDAUX9=NUNDEFLD
 MSLB1PD9 =NUNDEFLD
-MSLB1Y9  =NUNDEFLD
 MSLB1RSSA9=NUNDEFLD
+
+! * MSLB1Y9 and MSLB1PC[X]9
+MSLB1Y9  =NUNDEFLD
+MSLB1PCU9 =NUNDEFLD
+MSLB1PCV9 =NUNDEFLD
+MSLB1PCT9 =NUNDEFLD
+MSLB1PCPD9 =NUNDEFLD
+MSLB1PCVD9 =NUNDEFLD
+MSLB1PCSP9 =NUNDEFLD
 
 ! * MSLB1[X]VD
 MSLB1UVD  = NUNDEFLD
@@ -642,14 +686,6 @@ MSLB1O3P9=NUNDEFLD
 MSLB1LP9 =NUNDEFLD
 MSLB1IP9 =NUNDEFLD
 MSLB1AP9 =NUNDEFLD
-
-! * MSLB1PC[X]9
-MSLB1PCU9 =NUNDEFLD
-MSLB1PCV9 =NUNDEFLD
-MSLB1PCT9 =NUNDEFLD
-MSLB1PCPD9 =NUNDEFLD
-MSLB1PCVD9 =NUNDEFLD
-MSLB1PCSP9 =NUNDEFLD
 
 ! * MSLB1[X]95 and MSLB1[X]05
 MSLB1U95 =NUNDEFLD
@@ -743,10 +779,26 @@ IF(LSLAG) THEN
     MSLB1VD9 = IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1VD9    = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
+    IF (LVDAUX) THEN
+      MSLB1VDAUX9 = IPTX
+      IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1VDAUX9 = ',IPTX,ILVP2
+      IPTX   = IPTX + ILVP2
+    ENDIF
     MSLB1PD9 = IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1PD9    = ',IPTX,ILVP2
     IPTX     = IPTX + ILVP2
   ENDIF
+  IF (LVERCOR.AND.LADVFW) THEN
+    MSLB1RSSA9 = IPTX
+    IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1RSSA9  = ',IPTX,ILVP2
+    IPTX     = IPTX + ILVP2
+  ENDIF
+
+!        * Buffers for high order interpolations,
+!          for terms specific to predictor-corrector scheme
+!          (cases LPC_OLD or LPC_NOTR).
+!          MSLB1Y9 and MSLB1PC[X]9
+
   IF(LPC_OLD.AND.LNHDYN)THEN
     MSLB1Y9  = IPTX
     IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1Y9     = ',IPTX,ILVP2
@@ -780,14 +832,10 @@ IF(LSLAG) THEN
     IPTX     = IPTX + ILVP2   
 
   ENDIF
-  IF (LVERCOR.AND.LADVFW) THEN
-    MSLB1RSSA9 = IPTX
-    IF (LLP) WRITE(IU,'(1X,A14,2I4)') 'MSLB1RSSA9  = ',IPTX,ILVP2
-    IPTX     = IPTX + ILVP2
-  ENDIF
 
 !        * Buffers for high order interpolations,
-!          for terms specific to predictor-corrector scheme.
+!          for terms specific to predictor-corrector scheme
+!          (case LFULLIMP).
 !          MSLB1[X]VD
 
   IF (LFULLIMP) THEN
@@ -1000,8 +1048,9 @@ IF (LSLAG) THEN
 !        2.11 Computation of RPARSL1
 !             for U,V,T,q,O3,q,ql,qi,qa,dcha,Pcha equations terms.
 
-! * MSLB1[X]9
   DO JF=1,ILVP2
+
+    ! * MSLB1[X]9
     IF (LL2TLFF1) THEN
       IUR9=MSLB1UR9-1
       RPARSL1(JF+IUR9)=-_ONE_
@@ -1037,9 +1086,19 @@ IF (LSLAG) THEN
     IF (LNHDYN) THEN
       IVD9=MSLB1VD9-1
       RPARSL1(JF+IVD9)=_ONE_
+      IF (LVDAUX) THEN
+        IVDAUX9=MSLB1VDAUX9-1
+        RPARSL1(JF+IVDAUX9)=_ONE_
+      ENDIF
       IPD9=MSLB1PD9-1
       RPARSL1(JF+IPD9)=_ONE_
     ENDIF
+    IF (LVERCOR.AND.LADVFW) THEN
+      IRSSA9=MSLB1RSSA9-1
+      RPARSL1(JF+IRSSA9)=_ONE_
+    ENDIF
+
+    ! * MSLB1Y9 and MSLB1PC[X]9
     IF(LPC_OLD.AND.LNHDYN)THEN
       IY9=MSLB1Y9-1
       RPARSL1(JF+IY9)=_ONE_
@@ -1059,13 +1118,8 @@ IF (LSLAG) THEN
       IPC=MSLB1PCSP9-1
       RPARSL1(JF+IPC)=_ONE_   
     ENDIF
-    IF (LVERCOR.AND.LADVFW) THEN
-      IRSSA9=MSLB1RSSA9-1
-      RPARSL1(JF+IRSSA9)=_ONE_
-    ENDIF
 
-
-! * MSLB1[X]VD
+    ! * MSLB1[X]VD
     IF (LFULLIMP) THEN
       IU9=MSLB1UVD-1
       RPARSL1(JF+IU9)=-_ONE_
@@ -1083,7 +1137,7 @@ IF (LSLAG) THEN
       RPARSL1(JF+IA9)=_ONE_
     ENDIF
 
-! * MSLB1[X]0
+    ! * MSLB1[X]0
     IUR0=MSLB1UR0-1
     RPARSL1(JF+IUR0)=-_ONE_
     IVR0=MSLB1VR0-1
@@ -1111,7 +1165,7 @@ IF (LSLAG) THEN
       ENDIF
     ENDIF
 
-! * MSLB1[X]P9
+    ! * MSLB1[X]P9
     IF( LSLPHY ) THEN
       IUP9=MSLB1UP9-1
       RPARSL1(JF+IUP9)=-_ONE_
@@ -1144,7 +1198,7 @@ IF (LSLAG) THEN
 
 !        2.12 Computation of RPARSL1 for passive scalars equations terms.
 
-! * MSLB1SV9
+  ! * MSLB1SV9
   DO JVAR=1,NFPASS
     DO JF=1,ILVP2
       ISV9=MSLB1SV9-1+(JVAR-1)*ILVP2
@@ -1154,7 +1208,7 @@ IF (LSLAG) THEN
 
 !        2.13 Computation of RPARSL1 for 3D continuity equation terms.
 
-! * MSLB1C9 and MSLB1C0
+  ! * MSLB1C9 and MSLB1C0
   DO JF=1,ILVP2
     IF (NVLAG == 2.OR.NVLAG == 3.OR.NVLAG == 4) THEN
       IC9=MSLB1C9-1
@@ -1169,13 +1223,13 @@ IF (LSLAG) THEN
 
 !        2.14 Computation of RPARSL1 for 2D continuity equation terms.
 
-! * MSLB1SP9
+  ! * MSLB1SP9
   ISP9=MSLB1SP9-1
   RPARSL1(1+ISP9)=_ONE_
 
 !        2.15 Computation of RPARSL1 for TL/AD of semi-Lagrangian.
 
-! * MSLB1[X]95 and MSLB1[X]05
+  ! * MSLB1[X]95 and MSLB1[X]05
   IF (NCONF == 131.OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601&
    &.OR.NCONF == 801) THEN
 

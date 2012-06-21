@@ -79,11 +79,12 @@ SUBROUTINE ESRLXT1 (KPROMA,KSTART,KPROF,KFLEV,KGALEF &
 !        Modified : 96-06-12  L.D. ->AL06
 !        C. Fischer 00-07-06  change cdonf4/='N' into /='S' (pred/corr)
 !        Modified : 01-03-15 M. Szczech  thermodynamical ozone
+!        13-10-2002, J. Masek: PC bugfix.
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NCONF    ,LNHDYN
+USE YOMCT0   , ONLY : NCONF    ,LNHDYN   ,LPC_FULL
 USE YOMDYN   , ONLY : TDT      ,NCURRENT_ITER
 USE YOMDIM   , ONLY : NFPASS   ,LSPL     ,LSPI     ,LSPO3
 USE YEMBICU  , ONLY : NFALFA
@@ -180,7 +181,7 @@ IALFS = IALFQ
 !*
 !--------------------------------------------------------------------
 
-IF(NCONF/100 /= 7.AND.NCURRENT_ITER.EQ.0) THEN
+IF(NCONF/100 /= 7.AND.(NCURRENT_ITER.EQ.0.OR.LPC_FULL)) THEN
 !     No semi implicit corection in case of CANARI and ITERATIVE step
 
 !     1. SEMI IMPLICIT CORRECTION ON LARGE SCALE FIELDS

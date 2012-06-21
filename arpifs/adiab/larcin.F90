@@ -632,13 +632,18 @@ IF (LDPLANE) THEN
      &PCOSCO,PSINCO,PO,PQ,PLON,PLAT)
   ENDIF
 
-  CALL ELASCAW(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
+  CALL ELASCAW( &
+   ! --- INPUT ----------------------------------------------------------------
+   & KASLB1,KPROMA,KSTART,KPROF,1,KFLEV,KGLN,KGLX &
    &,KDLUN,KDLUX,KDGUN,KDGUX &
    &,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,KHVI &
    &,PCOSCO,PSINCO,PLEV &
    &,PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX &
+   ! --- OUTPUT ---------------------------------------------------------------
    &,ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0)&
-   &,ILEV,ZDVER,ZVINTW,ZVDERW,ZHVW)
+   &,ILEV,ZDVER,ZVINTW,ZVDERW,ZHVW&
+   ! --- INPUT-TEST -----------------------------------------------------------
+   &,'ELASCAW')
 
 ELSE
 

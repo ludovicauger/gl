@@ -159,61 +159,6 @@ OBS_LOOP: DO JOBS = 1,NOBTOT
     ILEV = JNLV
     IVAR = MOBODY(ILEV,MDBVNM)
 
-!  check u/v consistency rejection under LMFSCREEN
-
-    IF ( LMFSCREEN ) THEN
-      IF ( IVAR /= NVNUMB(1) .AND. IVAR /= NVNUMB(56) .AND.&
-       &IVAR /= NVNUMB(2) .AND. IVAR /= NVNUMB(57)       )&
-       &ICDUV(JNLV) = 1 
-      IF ( ( IVAR == NVNUMB(1) .OR. IVAR == NVNUMB(56) .OR.&
-       &IVAR == NVNUMB(2) .OR. IVAR == NVNUMB(57)      ) &
-       &.AND. ICDUV(JNLV) == 0 ) THEN
-        IPW1        = ILEV
-        INW1        = JNLV
-        ICDUV(INW1) = 1
-        ZPPP1       = ROBODY(ILEV,MDBPPP)
-        IVAR2       = MOBODY(ILEV,MDBVNM)
-        IUVOK       = 0
-        IF ( IVAR2 == NVNUMB(1) .OR. IVAR2 == NVNUMB(56) .OR.&
-         &IVAR2 == NVNUMB(2) .OR. IVAR2 == NVNUMB(57)    ) THEN
-          ZPPP2 = ROBODY(ILEV,MDBPPP)
-          IF ( ABS(ZPPP1-ZPPP2) <= 5 ) THEN
-            IPW2        = ILEV+1
-            INW2        = JNLV+1
-            ICDUV(INW2) = 1
-            IUVOK       = 1
-          ENDIF
-        ENDIF
-        IF ( IUVOK == 0.AND. JNLV < ICMNLV ) THEN
-          DO JNLVB=JNLV+1,MLNKH2B(JOBS+1)-1
-            IF ( ICDUV(JNLVB) == 1 .OR. IUVOK==1 ) CYCLE
-            ILEVB = JNLVB
-            IVARB = MOBODY(ILEVB,MDBVNM)
-            IF ( IVARB == NVNUMB(1) .OR. IVARB == NVNUMB(56) .OR.&
-             &IVARB == NVNUMB(2) .OR. IVARB == NVNUMB(57) )THEN
-              ZPPP2 = ROBODY(ILEVB,MDBPPP)
-              IF ( ABS(ZPPP1-ZPPP2) <= 5 ) THEN
-                IPW2        = ILEVB
-                INW2        = JNLVB
-                ICDUV(INW2) = 1
-                IUVOK       = 1
-              ENDIF
-            ENDIF
-          ENDDO
-        ENDIF
-        IF ( IUVOK == 1 ) THEN
-          CALL NGEDSTA(MOBODY(IPW1,MDBDSTA),INSTA,IDSTA)
-          CALL NGEDSTA(MOBODY(IPW2,MDBDSTA),INSTA,IDSTAB)
-          IF ( (IDSTA(2)==1.OR.IDSTA(3)==1.OR.IDSTA(4)==1).AND.&
-               (IDSTAB(2)/=1.AND.IDSTAB(3)/=1.AND.IDSTAB(4)/=1) ) THEN
-               MOBODY(IPW2,MDBDSTA) = MOBODY(IPW1,MDBDSTA)
-          ELSEIF ( (IDSTAB(2)==1.OR.IDSTAB(3)==1.OR.IDSTAB(4)==1).AND.&
-                   (IDSTA(2)/=1.AND.IDSTA(3)/=1.AND.IDSTA(4)/=1) ) THEN
-               MOBODY(IPW1,MDBDSTA) = MOBODY(IPW2,MDBDSTA)
-          ENDIF
-        ENDIF
-      ENDIF
-    ENDIF
 !*
 !           2.6   INCREASE COUNTER IF DATUM STATUS REJECTED/BLACKLISTED
 

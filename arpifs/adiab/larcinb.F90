@@ -1,4 +1,6 @@
-SUBROUTINE LARCINB(CDCONF,LDFULLIMP &
+SUBROUTINE LARCINB( &
+          ! --- INPUT ---------------------------------------------------------
+          & CDCONF,LDFULLIMP &
           &,KASLB1,KPROMA,KPROMVC &
           &,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
           &,KHVI,LDHVSV,LDHVO3,KFPASS,KBUF &
@@ -18,18 +20,20 @@ SUBROUTINE LARCINB(CDCONF,LDFULLIMP &
           &,PURL0,PVRL0,PX &
           &,PUSL,PVSL,PUSL2,PVSL2,PTSL,PTSL2,PQSL &
           &,PO3SL,PLSL,PISL,PASL,PSVSL,PCSL &
-          &,PSVDSL,PSVDSL2,PSPDSL,PSPDSL2,PYSL &
+          &,PSVDSL,PSVDSL2,PSVDAUXSL,PSPDSL,PSPDSL2,PYSL &
           !-------- PC_NOTR arrays (jv 03/2002) --
           &,PCUSL  , PCVSL  ,PCTSL  &
           &,PCSPDSL, PCSVDSL,PCSPSL &
           !---------------------------------------
           &,PVCRSSASL &
           &,PUSLP,PVSLP,PTSLP,PQSLP,PO3SLP,PLSLP,PISLP,PASLP &
+          ! --- INPUT/OUTPUT --------------------------------------------------
           &,KVSEPC,KVSEPL &
+          ! --- OUTPUT --------------------------------------------------------
           &,PLON,PLAT,PO,PQ &
           &,PDP &
           &,PUF,PVF,PTF,PQF &
-          &,PO3F,PLF,PIF,PAF,PSVF,PCF,PSVDF,PSPDF,PYF &
+          &,PO3F,PLF,PIF,PAF,PSVF,PCF,PSVDF,PSVDAUXF,PSPDF,PYF &
           !-------- PC_NOTR arrays (jv 03/2002) --
           &,PCUF  , PCVF  ,PCTF &
           &,PCSPDF, PCSVDF,PCSPF &
@@ -37,6 +41,7 @@ SUBROUTINE LARCINB(CDCONF,LDFULLIMP &
           &,PVCRSSAF &
           &,PUFZ,PVFZ &
           &,PUPF,PVPF,PTPF,PQPF,PO3PF,PLPF,PIPF,PAPF &
+          ! --- INPUT-TEST ----------------------------------------------------
           &,CDLOCK)
 
 
@@ -172,12 +177,14 @@ SUBROUTINE LARCINB(CDCONF,LDFULLIMP &
 !          PSVSL       - Quantity to interpolate at O in 
 !                        passive scalars equations.
 !          PCSL        - 3D quantity to interpolate at O in continuity eqn.
-!          PSVDSL      - 3D quantity to interpolate at O in "d-hat" eqn.
+!          PSVDSL      - 3D quantity to interpolate at O in vert.div. eqn.
 !          PSVDSL2     - Second quantity to interpolate at O
-!                        (if NSVDLAG=3) in the "d-hat" equation.
-!          PSPDSL      - 3D quantity to interpolate at O in "P-hat" eqn.
+!                        (if NSVDLAG=3) in vert.div. equation.
+!          PSVDAUXSL   - 3D quantity to interpolate at O in auxiliary
+!                        vertical divergence equation (if NVDVAR==4).
+!          PSPDSL      - 3D quantity to interpolate at O in pressure dep. eqn.
 !          PSPDSL2     - Second quantity to interpolate at O
-!                        (if NSPDLAG=3) in the "P-hat" equation.
+!                        (if NSPDLAG=3) in pressure dep. equation.
 !          PYSL        - 3D quantity to interpolate at O in the Y-term.
 !          PC[X]SL     - 3D quantity to interpolate at O in the PC_NOTR scheme
 !          PVCRSSASL   - "rs/a" to interpolate at O.
@@ -219,8 +226,10 @@ SUBROUTINE LARCINB(CDCONF,LDFULLIMP &
 !          PSVF        - Interpolated quantity at O in the 
 !                        passive scalars equations.
 !          PCF         - Interpolated 3D quantity at O in the cont. eqn.
-!          PSVDF       - Interpolated 3D quantity at O in the "d-hat" eqn.
-!          PSPDF       - Interpolated 3D quantity at O in the "P-hat" eqn.
+!          PSVDF       - Interpolated 3D quantity at O in vert.div. eqn.
+!          PSVDAUXF    - Interpolated 3D quantity at O in auxiliary
+!                        vertical divergence equation (if NVDVAR=4).
+!          PSPDF       - Interpolated 3D quantity at O in pressure dep. eqn.
 !          PYF         - Interpolated 3D quantity at O in the Y-term.
 !          PC[X]F      - Interpolated 3D quantity at O in PC_NOTR scheme
 !          PVCRSSAF    - Interpolated "rs/a" at O.
@@ -370,7 +379,11 @@ SUBROUTINE LARCINB(CDCONF,LDFULLIMP &
 !         - Restore options using Hermite vertical interpolations.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        D.Salmond (15-10-01) FULLIMP mods
-!       J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
+!        J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
+!        Modified 02-09-30 by P. Smolikova : variable d4 in NH
+!        J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
+!        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
+!         semi-lag advection of vertical divergence in the NH model.
 !     ------------------------------------------------------------------
 #endif
 
@@ -378,6 +391,9 @@ SUBROUTINE LARCINB(CDCONF,LDFULLIMP &
 
 USE YOMFIMP  , ONLY : LFULLIMP_A2
 USE YOMCT0   , ONLY : LPC_OLD, LPC_NOTR
+USE YOMDYNA  , ONLY : LGWADV  ,NVDVAR
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -472,16 +488,17 @@ REAL_B,INTENT(IN)         :: PSVSL(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PCSL(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSVDSL(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSVDSL2(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PSVDAUXSL(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSPDSL(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PSPDSL2(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PYSL(KASLB1,KFLDN:KFLDX,KBUF)
 
-REAL_B,INTENT(IN)         ::  PCUSL  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         ::  PCVSL  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         ::  PCTSL  (KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         ::  PCSPDSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         ::  PCSVDSL(KASLB1,KFLDN:KFLDX,KBUF)
-REAL_B,INTENT(IN)         ::  PCSPSL (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PCUSL  (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PCVSL  (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PCTSL  (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PCSPDSL(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PCSVDSL(KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN)         :: PCSPSL (KASLB1,KFLDN:KFLDX,KBUF)
 
 REAL_B,INTENT(IN)         :: PVCRSSASL(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN)         :: PUSLP(KASLB1,KFLDN:KFLDX,KBUF)
@@ -514,6 +531,7 @@ REAL_B,INTENT(OUT)        :: PAF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PSVF(KPROMA,KFLEV,KFPASS)
 REAL_B,INTENT(OUT)        :: PCF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PSVDF(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)        :: PSVDAUXF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PSPDF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PYF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT)        :: PCUF  (KPROMA,KFLEV)
@@ -544,8 +562,8 @@ INTEGER_M :: ISEP (KPROMA)
 REAL_B :: ZUF     (KPROMA,KFLEV)
 REAL_B :: ZVF     (KPROMA,KFLEV)
 REAL_B :: ZTF     (KPROMA,KFLEV)
-REAL_B :: ZSVDF   (KPROMA,KFLEV)
-REAL_B :: ZSPDF   (KPROMA,KFLEV)
+REAL_B,ALLOCATABLE :: ZSVDF(:,:)
+REAL_B,ALLOCATABLE :: ZSPDF(:,:)
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IFLDN, &
@@ -564,8 +582,8 @@ IF(CDLOCK /= 'LARCINB') CALL ABOR1('LARCINB: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
-!*       1.    PRELIMINARY INITIALISATIONS.
-!              ----------------------------
+!*       1.    PRELIMINARY INITIALISATIONS + ALLOCATIONS.
+!              ------------------------------------------
 
 
 ! * I[X]LAG:
@@ -585,6 +603,10 @@ IF(LDFULLIMP)THEN
   CALL ABOR1('LARCINB: WRONG VALUE for IWLAG with LDFULLIMP')
   ENDIF
 ENDIF
+
+! * Allocations:
+IF (LDNHDYN.AND.(.NOT.LGWADV).AND.(ISVDLAG == 3)) ALLOCATE (ZSVDF(KPROMA,KFLEV))
+IF (LDNHDYN.AND.(ISPDLAG == 3)) ALLOCATE (ZSPDF(KPROMA,KFLEV))
 
 !     ------------------------------------------------------------------
 
@@ -687,6 +709,7 @@ IF (KWISA == 3) THEN
 !                 - for the prognostic ozone equation quantity.
 !                 - for the passive scalar equation quantity
 !                 - for the vertical divergence equation quantity
+!                 - for the aux.vert.div. equation quantity
 !                 - for the pressure departure equation quantity
 !                 - for the Y-term (s.-i. n.-h. iterations) quantity
 !                   if vertical interpolating scheme.
@@ -1016,7 +1039,7 @@ IF (KWISA == 3) THEN
       ENDIF
     ENDDO
 !   * Additional NH variables equations.
-    IF (LDNHDYN) THEN
+    IF (LDNHDYN.AND.(.NOT.LGWADV)) THEN
 !     * Vertical divergence equation.
       IF(.NOT.LDQMHVD.AND..NOT.LDQMVD) THEN
         CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
@@ -1031,6 +1054,22 @@ IF (KWISA == 3) THEN
          &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
          &,PSVDSL,PSVDF)
       ENDIF
+!     * Auxiliary variable in vert. div. eq.
+      IF (NVDVAR == 4) THEN
+        IF(.NOT.LDQMHVD.AND..NOT.LDQMVD) THEN
+          CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+           &,PSVDAUXSL,PSVDAUXF)
+        ELSEIF(LDQMVD) THEN
+          CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+           &,PSVDAUXSL,PSVDAUXF)
+        ELSE
+          CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+           &,KFLDX,KBUF,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW &
+           &,PSVDAUXSL,PSVDAUXF)
+        ENDIF
+      ENDIF
       IF(ISVDLAG == 3) THEN
         CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
          &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
@@ -1041,6 +1080,8 @@ IF (KWISA == 3) THEN
           ENDDO
         ENDDO
       ENDIF
+    ENDIF
+    IF (LDNHDYN) THEN
 !     * Pressure departure equation.
       IF(.NOT.LDQMHPD.AND..NOT.LDQMPD) THEN
         CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
@@ -1090,7 +1131,9 @@ IF (KWISA == 3) THEN
         CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
          &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
          &,PCSPDSL,PCSPDF)
+      ENDIF
 
+      IF( LDNHDYN.AND.(.NOT.LGWADV) )THEN
         CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
          &,KFLDX,KBUF,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER &
          &,PCSVDSL,PCSVDF)
@@ -1209,6 +1252,13 @@ IF (KWISA == 4) THEN
   ENDDO
 
 ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       7.    DESALLOCATIONS.
+
+IF (ALLOCATED(ZSVDF)) DEALLOCATE(ZSVDF)
+IF (ALLOCATED(ZSPDF)) DEALLOCATE(ZSPDF)
 
 !     ------------------------------------------------------------------
 

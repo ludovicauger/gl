@@ -31,10 +31,11 @@ USE YOMCOCTP , ONLY : NSATEM   ,NGTHR1   ,NGTHR2    ,NGTHRB    ,&
             &NSCATT
 USE YOMANCS  , ONLY : RDEGREES
 USE YOMCTOBS , ONLY : ECLSMA
-
+USE YOMTVRAD , ONLY : MXSENSOR, MSENSOR_HIRS, MSENSOR_AMSUA, &
+	             &MSENSOR_AIRS
 
 IMPLICIT NONE
-INTEGER_M,PARAMETER :: JPTCHAN=47
+INTEGER_M,PARAMETER :: JPTCHAN=2425 !47(ATOVS) + 2378(AIRS)
 #include "fcobs.h"
 #include "qabitu.h"
 
@@ -42,10 +43,10 @@ INTEGER_M, INTENT(IN) :: KSET
 INTEGER_M :: JOBS, IOBTYP, ICMDPT
 INTEGER_M :: ICMLSQ, JNLV, ICMVNM
 INTEGER_M :: ICMPPP, ISCPOS
-INTEGER_M :: ICDT, IWINDOW_CH(0:30), ISSIOB, ICHOFF
-INTEGER_M :: IP
-REAL_B :: ZWCD(0:30), ZWCD_CH12, ZWCD_CH4, ZWCD_CH5
+INTEGER_M :: ICDT, IWINDOW_CH(0:MXSENSOR), ISSIOB, ICHOFF
+REAL_B :: ZWCD(0:MXSENSOR), ZWCD_CH12, ZWCD_CH4, ZWCD_CH5
 REAL_B :: ZMODOR, ZCMLAT, ZTS, ZCMLSQ
+REAL_B :: PRED_SST,ZVR_CH791,ZVR_CH914,ZVR_CH1285,ZVR_CH1301
 REAL_B :: ZTB(JPTCHAN), ZDP(JPTCHAN), ZVR(JPTCHAN)
 
 ! initialisations pour tovs
@@ -56,6 +57,7 @@ INTEGER_M :: IBL_NUAGEUX(JPTCHAN)
 INTEGER_M :: IBL_LAT(JPTCHAN)
 INTEGER_M :: IBL_SEAICE(JPTCHAN)
 INTEGER_M :: IBL_SET(JPTCHAN)
+INTEGER_M :: INDEX(281)
 LOGICAL LFLAG
 
 
@@ -109,14 +111,41 @@ IBL_MER(28:42)       =(/  1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1 /)
 IBL_SEAICE(28:42)    =(/  1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1 /)
 IBL_NUAGEUX(28:42)   =(/  1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1 /)
 IBL_LAT(28:42)       =(/  1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1 /)
+
+!281 canaux1    2    3    4    5    6    7    8    9   10   11   12   13   14   15   16   17   18   19   20
+! AIRS
+INDEX=(/   1,   6,   7,  10,  11,  15,  16,  17,  20,  21,  22,  24,  27,  28,  30,  36,  39,  40,  42,  51,&
+          52,  54,  55,  56,  59,  62,  63,  68,  69,  71,  72,  73,  74,  75,  76,  77,  78,  79,  80,  82,&
+          83,  84,  86,  92,  93,  98,  99, 101, 104, 105, 108, 110, 111, 113, 116, 117, 123, 124, 128, 129,&
+         138, 139, 144, 145, 150, 151, 156, 157, 159, 162, 165, 168, 169, 170, 172, 173, 174, 175, 177, 179,&
+         180, 182, 185, 186, 190, 192, 198, 201, 204, 207, 210, 215, 216, 221, 226, 227, 232, 252, 253, 256,&
+         257, 261, 262, 267, 272, 295, 299, 300, 305, 310, 321, 325, 333, 338, 355, 362, 375, 453, 475, 484,&
+         497, 528, 587, 672, 787, 791, 843, 870, 914, 950,1003,1012,1019,1024,1030,1038,1048,1069,1079,1082,&
+        1083,1088,1090,1092,1095,1104,1111,1115,1116,1119,1120,1123,1130,1138,1142,1178,1199,1206,1221,1237,&
+        1252,1260,1263,1266,1285,1301,1304,1329,1371,1382,1415,1424,1449,1455,1466,1477,1500,1519,1538,1545,&
+        1565,1574,1583,1593,1614,1627,1636,1644,1652,1669,1674,1681,1694,1708,1717,1723,1740,1748,1751,1756,&
+        1753,1766,1771,1777,1780,1783,1794,1800,1803,1806,1812,1826,1843,1852,1865,1866,1868,1869,1872,1873,&
+        1876,1881,1882,1883,1911,1917,1918,1924,1928,1937,1941,2099,2100,2101,2103,2104,2106,2107,2108,2109,&
+        2110,2111,2112,2113,2114,2115,2116,2117,2118,2119,2120,2121,2122,2123,2128,2134,2141,2145,2149,2153,&
+        2164,2189,2197,2209,2226,2234,2280,2318,2321,2325,2328,2333,2339,2348,2353,2355,2357,2363,2370,2371,&
+        2377 /)
+INDEX(:)=INDEX(:)+47
+IBL_TERRE(INDEX)=0
+IBL_MODORO(48:371)=IBL_TERRE(48:371)
+IBL_MER(48:371)=IBL_TERRE(48:371)
+IBL_SEAICE(48:371)=IBL_TERRE(48:371)
+IBL_NUAGEUX(48:371)=IBL_TERRE(48:371)
+IBL_LAT(48:371)=IBL_TERRE(48:371)
+
 !*
 !     ------------------------------------------------------------------
 
 IF(KSET == 1)WRITE(NULOUT,'('' *** BLACKLISTING DES TOVS et ERS '')')
 
 IWINDOW_CH(:) = 0
-IWINDOW_CH(0) = 8
-IWINDOW_CH(3) = 4
+IWINDOW_CH(MSENSOR_HIRS) = 8
+IWINDOW_CH(MSENSOR_AMSUA)= 4
+IWINDOW_CH(MSENSOR_AIRS) = 787
 
 !     ------------------------------------------------------------------
 
@@ -131,6 +160,26 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 ! traitement des tovs
 !------------------------
   IF ( ICDT == NGTHR1 .OR. ICDT == NGTHR2 ) THEN  ! traitement TOVS
+
+    IBL_TERRE(1:27)=(/  0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 1, 1,&
+                  &     1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1 /)
+    IBL_MODORO(1:27)=(/ 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
+                  &     1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1 /)
+    IBL_MER(1:27)=(/    0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0,&
+                  &     0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1 /)
+    IBL_NUAGEUX(1:27)=(/0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
+                  &     1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1 /)
+    IBL_LAT(1:27)=(/    0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
+                  &     1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 1 /)
+    IBL_SEAICE(1:27)=(/ 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1,&
+                  &     1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1 /)
+
+    IBL_TERRE(28:42)=(/  1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1 /)
+    IBL_MODORO(28:42)=(/ 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1 /)
+    IBL_MER(28:42)=  (/  1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1 /)
+    IBL_NUAGEUX(28:42)=(/1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1 /)
+    IBL_LAT(28:42)=(/    1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1 /)
+    IBL_SEAICE(28:42)=(/ 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1 /)
 
     IBL_SET = 0
     ZMODOR = ROBHDR(JOBS,MDBMOR) ! orography modele
@@ -170,7 +219,6 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
   ELSE IF ( ICDT == NGTHRB ) THEN
 
     IBL_SET = 0
-!   IP=0
     ZMODOR = ROBHDR(JOBS,MDB1BCP2A) ! orography modele
     ZCMLAT = ROBHDR(JOBS,MDBLAT)*RDEGREES ! latitude obs
     ZCMLSQ = ROBHDR(JOBS,MDB1BCP1A) ! model land-sea mask : 0=sea
@@ -186,11 +234,13 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 
 
     ZWCD = 1000000.0_JPRB
-    IF(ISSIOB.NE.0.AND.ISSIOB.NE.3) WRITE(0,*) 'PB in ISSIOB'
+    IF(ISSIOB.NE.0.AND.ISSIOB.NE.3.AND.ISSIOB.NE.11) WRITE(0,*) 'PB in ISSIOB',ISSIOB
     IF (ISSIOB.EQ.0) THEN
     IF(ISCPOS.LT.1.OR.ISCPOS.GT.56) WRITE(0,*) 'PB in MDBFOVA '
     ELSEIF (ISSIOB.EQ.3) THEN
     IF(ISCPOS.LT.1.OR.ISCPOS.GT.30) WRITE(0,*) 'PB in MDBFOVA '
+    ELSEIF (ISSIOB.EQ.11) THEN
+    IF(ISCPOS.LT.1.OR.ISCPOS.GT.90) WRITE(0,*) 'PB in MDBFOVA ',ISCPOS
     ENDIF
 ! boucle sur le nombre d'obs (canaux) pour initialisation 
 
@@ -200,7 +250,7 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
           ZWCD(ISSIOB) = ROBODY(JNLV,MDBOMF)
        ENDIF
 !  Evaluate Obs-guess departure for HIRS channels 12, 4, 5 and 6
-       IF (ISSIOB == 0) THEN
+       IF (ISSIOB == MSENSOR_HIRS ) THEN
           IF (ICMPPP == 12) THEN
             ZWCD_CH12= ROBODY(JNLV,MDBOMF)
           ENDIF
@@ -211,6 +261,20 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
             ZWCD_CH5= ROBODY(JNLV,MDBOMF)
           ENDIF
        ENDIF
+!  Evaluate predicted SST for AIRS from channels 791, 914, 1285 & 1301
+       IF (ISSIOB == MSENSOR_AIRS ) THEN
+          IF (ICMPPP == 791) THEN
+            ZVR_CH791= ROBODY(JNLV,MDBOMF)
+          ELSEIF (ICMPPP == 914) THEN
+            ZVR_CH914= ROBODY(JNLV,MDBOMF)
+          ELSEIF (ICMPPP == 1285) THEN
+            ZVR_CH1285= ROBODY(JNLV,MDBOMF)
+          ELSEIF (ICMPPP == 1301) THEN
+            ZVR_CH1301= ROBODY(JNLV,MDBOMF)
+          ENDIF
+       PRED_SST=8.28206-0.97957*ZVR_CH791+0.60529*ZVR_CH914 &
+		+1.7444*ZVR_CH1285-0.40379*ZVR_CH1301
+       ENDIF
        ZTB(ICMPPP)=ROBODY(JNLV,MDBVAR)-ROBODY(JNLV,MDBOMF)
        ZVR(ICMPPP)=ROBODY(JNLV,MDBVAR)
        ZDP(ICMPPP)=ROBODY(JNLV,MDBOMF)
@@ -220,7 +284,7 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 
 !   Tests on HIRS channels
 
-     IF (ISSIOB == 0 ) THEN
+     IF (ISSIOB == MSENSOR_HIRS ) THEN
         IF (ICMLSQ == 1) THEN
           IBL_SET(1:19) = IBL_SET(1:19) + IBL_TERRE(1:19)
           IF(ZMODOR > 1500) IBL_SET(1:19) = &
@@ -235,9 +299,6 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
            IBL_SET(1:19) = IBL_SET(1:19) + IBL_NUAGEUX(1:19)
            IF( ABS(ZCMLAT) < 30._JPRB ) IBL_SET(1:19) = &
                          &  IBL_SET(1:19) + IBL_LAT(1:19)
-        ENDIF
-        IF (ZWCD_CH12 < -10.0_JPRB) THEN
-           IBL_SET(1:19) = IBL_SET(1:19) + IBL_NUAGEUX(1:19)
         ENDIF
         IF ( (ZWCD_CH12 < -10.0_JPRB) .OR. &
          &  ((ABS(ZWCD_CH4) > 1.0_JPRB).AND.&
@@ -254,12 +315,11 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 ! Blacklist all HIRS !!!!
 !       IBL_SET(1:19)=1
 ! Blacklist all HIRS !!!!
-     ENDIF
 
 !   Tests on AMSUA channels
 !   3 Pixels on each scan edge are eliminated
 
-     IF (ISSIOB == 3 ) THEN
+     ELSE IF (ISSIOB == MSENSOR_AMSUA ) THEN
        IF ((ISCPOS.LE.3) .OR. (ISCPOS.GE.28)) THEN
              IBL_SET(28:42)=1
        ELSE
@@ -283,6 +343,25 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
          ENDIF
 
        ENDIF
+
+!   Tests on AIRS channels
+
+     ELSE IF (ISSIOB == MSENSOR_AIRS ) THEN
+        IF (ICMLSQ == 1) THEN
+          IBL_SET(48:371) = IBL_SET(48:371) + IBL_TERRE(48:371)
+          IF(ZMODOR > 1500) IBL_SET(48:371) = &
+                         &  IBL_SET(48:371) + IBL_MODORO(48:371)
+        ENDIF
+        IF (ICMLSQ == 0 ) THEN
+          IBL_SET(48:371) = IBL_SET(48:371) + IBL_MER(48:371)
+          IF(ZTS < 271.45_JPRB) IBL_SET(48:371) = &
+                         &  IBL_SET(48:371) + IBL_SEAICE(48:371)
+        ENDIF
+        IF (((ZTS-PRED_SST)>1.8_JPRB).OR.((ZTS-PRED_SST)<-0.2_JPRB)) THEN
+           IBL_SET(48:371) = IBL_SET(48:371) + IBL_NUAGEUX(48:371)
+           IF( ABS(ZCMLAT) < 30._JPRB ) IBL_SET(48:371) = &
+                         &  IBL_SET(48:371) + IBL_LAT(48:371)
+        ENDIF
      ENDIF
     ENDIF
 
@@ -304,6 +383,8 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
         ICHOFF=24
       ELSEIF (ISSIOB == 3 ) THEN
         ICHOFF=27
+      ELSEIF (ISSIOB == 11) THEN
+        ICHOFF=47
       ENDIF
 
       IF(ICMVNM /= NVNUMB(50)) CYCLE DATUM_LOOP2  ! TOVS uniquement
@@ -314,13 +395,14 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 
       IF  ((ZTB(ICMPPP) < 150_JPRB) .OR. &
                  & (ZTB(ICMPPP) > 350_JPRB)) THEN
-           WRITE(NULOUT, *) 'BACKGROUND TB PROBLEM !'
+           WRITE(NULOUT, *) 'BACKGROUND TB PROBLEM :',ZTB(ICMPPP)
            IBL_SET(ICMPPP+ICHOFF)=1 ! channel  eliminated
       ELSEIF ((ZVR(ICMPPP) < 150_JPRB) .OR. &
                  & (ZVR(ICMPPP) > 350_JPRB)) THEN
-           WRITE(NULOUT, *) 'MEASUREMENT  PROBLEM !'
+           WRITE(NULOUT, *) 'MEASUREMENT  PROBLEM :',ZVR(ICMPPP)
            IBL_SET(ICMPPP+ICHOFF)=1 ! channel  eliminated
       ELSEIF (ABS(ZDP(ICMPPP)) > 20_JPRB) THEN
+           WRITE(NULOUT, *) 'DEPARTURE PROBLEM :',ZDP(ICMPPP)
            IBL_SET(ICMPPP+ICHOFF)=1 ! channel  eliminated
       ENDIF
 

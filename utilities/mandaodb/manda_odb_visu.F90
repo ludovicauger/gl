@@ -2,231 +2,358 @@
 !  D. Puech   CNRM/GMAP/OBS1    11/2001
 !-----------------------------------------------------------------------
 !  les arguments
-!     OPTION    "general"    'selection'  'update'   def="general"
 !     VERSION   version du contexte   
+!         1 : manda_gene_hdr.sql, manda_gene_body.sql 
 !         mandalay.sql  (utilisateur)  -> 0
 !         manda_laelalo.sql  -> 1
-!         manda_gene_hdr.sql, manda_gene_body.sql (9 definie en interne)
-!         manda_update.sql    (8 definie en interne)
+!         manda_update.sql 
 !     ODB_CMA   CCMA, ECMA, ECMASCR     def=ECMA
+!     DEGRE    transformation en degre si =1
 !-----------------------------------------------------------------------
 ! contexte MANDALAY
 !
-! option '  '  -> general  sans format - version predefinie
-!    version  =  9     manda_gene_hdr.sql, manda_gene_body.sql
+!    version  =  0     manda_gene_hdr.sql, manda_gene_body.sql
 !
-! option 'selection'
-!    version  =  0     mandalay.sql  definie par l'utilisateur
-!       format =  101 F  102 E  111 *  
-!        +1000  -> lat/lon en radians
+!    version  =  1     mandalay.sql  definie par l'utilisateur
+!                1-1   run sur nb de proc
 !       
-!    version  =  1     manda_laelalo.sql
-!       format =  201 202 203   lalo    obstype/obschar/ident
-!        +1000  -> lat/lon en radians
+!    version  =  2-x     manda_laelalo.sql
+!       x = 1,2,3   obstype/obschar/ident
+!
+!    version = 3-x   update    ECMA*
+!       x=1  zone=1 
+!       x=2  status.active=0  elimination
+!       x=3  status.active=1  forcage
 !-------------------------------------------------------------
 
 PROGRAM manda_odb
 
 #include "tsmbkind.h"
-USE ODB, ONLY : ODB_init, ODB_end
-USE YOMDB
 
 implicit none
 ! definitions odb
   character(len=20) :: dbname 
-  character :: l_option*20, l_version*1, l_opendb*8
-  INTEGER_M :: info(32), iversion
+  character :: l_version*3, l_degre*1
+  INTEGER_M :: iversion,idegre,ibig
 
-#include "openmp_obs.h"
+!x#include "openmp_obs.h"
 
 ! lecture des informations exterieures 
 !-----------------------------------------
-  call getenv('OPTION',l_option) ! selection ou general
   call getenv('VERSION',l_version)  ! numero version contexte mandalay
+  call getenv('DEGRE',l_degre)  ! conversion des lat/lon si 1
   call getenv('ODB_CMA',dbname)  
 
-  l_opendb='READONLY'
-  if (l_option == 'update') l_opendb='OLD'
-  if (dbname /= ' ') then
-    call opendb(trim(dbname),l_opendb,info,0)
-  else
-    call opendb('ECMA',l_opendb,info,0)
+  read(l_version,'(i1)') iversion
+  read(l_degre,'(i1)') idegre
+
+  if (dbname == '') then
+    dbname='ECMA'
   endif
+  call setcomcm(6)
   call sucmoctp(6)
 
 ! impressions
 !-------------------
-  open(10,FILE='fic_odb.lst')
+  if (iversion /= 1) open(10,FILE='fic_odb.lst')
 
-  if (l_option == 'selection') then
-    read(l_version,'(i1)') iversion
-    call mandaodb_select(iversion)
-  elseif (l_option == 'update') then
-    call mandaodb_update
-  else
-    call mandaodb_general(dbname)  ! version 9
-  endif
+  select case (iversion)
+  case (0)  ! informations generales
+    call mandaodb_gene(dbname)
+  case (1)  ! lecture
+    read(l_version,'(2x,i1)') ibig
+    if (ibig /= 1) then
+      call mandaodb_lecture(dbname,idegre)
+    else 
+      call mandaodb_biglect(dbname,idegre)
+    endif
+  case (2)  ! laelalo
+    call mandaodb_laelalo(dbname,l_version)
+  case (3)  ! update
+    call mandaodb_update(dbname,l_version)
+  end select
 
-  close(10)
+  if (iversion /= 1) close(10)
 
 stop
 END PROGRAM manda_odb
 
-SUBROUTINE mandaodb_select(kversion)
+!===========================================================================
 
-!-------------------------------------------------------------
-!  D. Puech   CNRM/GMAP/OBS1    11/2001
-!  kversion =   0  -> mandalay.sql
-!               1  -> mandalay_laelalo
-!-------------------------------------------------------------
+SUBROUTINE mandaodb_lecture(dbname,kdegre)
 
-#include "tsmbkind.h"
-USE YOMDB
+USE ODB_MODULE
 
 implicit none
 
-  INTEGER_M, INTENT(IN) :: kversion
 ! definitions odb
-  character(len=8) :: clstid
-  character*100 format
-  character(len=20) :: l_nformat
+  character :: dbname*20
+  integer(4) :: kdegre, ihandle, nbpool, irc, nbval, nbvar
+  integer(4) :: imyproc, inproc, ligne, ivar, idirect
+  real(8) :: raddeg
+  real(8), allocatable :: ROBODY(:,:)
+  character(len=64) :: clvecteur(2)
+  integer :: indexvecteur(2), MDBLAT, MDBLON
   character(len=12) :: chaine(50)
-  INTEGER_M :: info(32), iret, nformat, ival, ivlue, nbval, irad, ligne
-  REAL_B :: zinfo, raddeg
-#include "openmp_obs.h"
+  character*1 :: l_direct
 
   raddeg = 180./(2.*asin(1.))
-  irad=0
+  call getenv('DIRECT',l_direct)  ! ecriture directe 
+  read(l_direct,'(i1)') idirect
+  if (idirect > 0) open(20,FILE='fic_odb_direct.lst')
 
-  call getenv('NUM_FORMAT',l_nformat)
-  read(l_nformat,'(i20)') nformat
-  if (nformat > 1000) then
-    nformat = nformat - 1000
-    irad=1
-  endif
-  write(6,*) 'format = ',nformat,'  -  irad = ',irad
+  irc=ODB_init(myproc=imyproc,nproc=inproc)
+  ihandle=ODB_open(trim(dbname),'READONLY',nbpool)
 
-! definition des formats
-!----------------------------
-! 111 format = '*'
-  select case (nformat)
-  case (101,201,202,203)
-    format = '(F12.2)' 
-  case (102)
-    format = '(E12.2)'
-  end select
+  irc=ODB_addview(ihandle,'mandalay')
 
-! lecture de la vue
-!----------------------
-!x  info(:)=0
-  iret=0
-!x  set,numslot,pool,obstype,codetype
-  call getdb('MANDALAY',kversion,iret,info,0,zinfo,0,-1,-1,-1,-1,-1)
-  write(6,100) iret
-  nbval=ubound(ROBODY,2)
+  clvecteur(1)='lat@hdr'
+  clvecteur(2)='lon@hdr'
+  irc=ODB_varindex(ihandle,'mandalay',clvecteur,indexvecteur)
+  MDBLAT=indexvecteur(1)
+  MDBLON=indexvecteur(2)
 
-! impressions
-!-------------------
-  if (nformat/10 == 20) then    ! laelalo
-    write(10,'(a4)') '#GEO'
-    write(10,'(11a)') '#FORMAT LLV'
-    write(10,'(a5)') '#DATA'
-    ivlue = nformat-200+2
-    nbval=3
-  endif
+  irc=ODB_select(ihandle,'mandalay',nbval,nbvar)
+  allocate(ROBODY(nbval,0:nbvar))
+  irc=ODB_get(ihandle,'mandalay',ROBODY,nbval)
 
-  lecligne : do ligne=1,iret
-    if (nformat == 111) then
-      write(10,*) ROBODY(ligne,1:nbval)
-    else
-      lecval : do ival=1,ubound(ROBODY,2)
-        if (MDBSID == ival) then
-	  clstid = TRANSFER(ROBODY(ligne,ival),clstid)
-	  chaine(ival)='  '//clstid//'  '
-        else
-	  if (nformat/10 == 20) then    ! laelalo
-	    if (ival == MDBOCH)  ROBODY(ligne,ival)=IBITS(int(ROBODY(ligne,ival)),0,10)
-	    if (ival > 2) then
-	      if (ival == ivlue) write(chaine(3),'(I12)') int(ROBODY(ligne,ival))
-	      cycle lecval
-	    endif
-	  endif
-          if ((irad == 0).and.((ival == MDBLAT).or.(ival == MDBLON)))  &
-	    & ROBODY(ligne,ival)=ROBODY(ligne,ival)*raddeg
-          write(chaine(ival),format) ROBODY(ligne,ival)
-        endif
-      enddo lecval     
-      write(10,*) chaine(1:nbval)
-    endif
+  lecligne : do ligne=1,nbval
+    lecvar : do ivar=1,nbvar
+      if ((kdegre == 1).and.((ivar == MDBLAT).or.(ivar == MDBLON)))  &
+        & ROBODY(ligne,ivar)=ROBODY(ligne,ivar)*raddeg
+      write(chaine(ivar),'(F12.3)') ROBODY(ligne,ivar)
+    enddo lecvar     
+    if (idirect > 0) write(20,*) chaine(1:nbvar)
   enddo lecligne   
+  if( idirect < 2) call manda_print(ihandle,'mandalay',ROBODY,nbval,nbvar,0)
 
-! fermeture de la base et de la vue
-!--------------------------------------
-  call putdb('MANDALAY',kversion,iret,info,0,zinfo,0)
+  irc=ODB_cancel(ihandle,'mandalay')
+!x  irc=ODB_swapout(ihandle,'*') ! elimination des datas du pool jp de la memoire
+  deallocate(ROBODY)
 
-  call closedb(.false.)
-
-! formats
-!-------------
-100  format(/,'nb de lignes : ',I8,/)
+  irc=ODB_close(ihandle,save=.false.)
+  irc=ODB_end()
+  if(idirect > 0 ) close(20)
 
 RETURN
-END SUBROUTINE mandaodb_select
+END SUBROUTINE mandaodb_lecture
 
 !==============================================================
 
-SUBROUTINE mandaodb_update              
+SUBROUTINE mandaodb_biglect(dbname,kdegre)
+
+!-------------------------------------------------------------
+!  D. Puech   CNRM/GMAP/OBS1    11/2001
+!-------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE odb
+use odbutil, only : ODB_varindex
+
+implicit none
+  character(len=20), INTENT(IN) :: dbname
+  INTEGER_M :: ihandle, nbpool, irc, nbval, nbvar, ip, ipn, ipool
+  integer(4) :: imyproc, inproc, ligne, ivar, kdegre, idirect
+  REAL_B :: raddeg
+  character(len=12) :: chaine(50), nomfile
+  real(8), allocatable :: ROBODY(:,:)
+  character(len=64) :: clvecteur(2)
+  integer(4) :: indexvecteur(2), MDBLAT, MDBLON
+  character*1 :: l_direct
+
+  raddeg = 180./(2.*asin(1.))
+  call getenv('DIRECT',l_direct)  ! ecriture directe
+  read(l_direct,'(i1)') idirect
+  if (idirect > 0) open(20,FILE='fic_odb_direct.lst')
+
+  irc=ODB_init(myproc=imyproc,nproc=inproc)
+  ihandle=ODB_open(trim(dbname),'READONLY',nbpool)
+  irc=ODB_addview(ihandle,'mandalay')
+
+  clvecteur(1)='lat@hdr'
+  clvecteur(2)='lon@hdr'
+  irc=ODB_varindex(ihandle,'mandalay',clvecteur,indexvecteur)
+  MDBLAT=indexvecteur(1)
+  MDBLON=indexvecteur(2)
+
+  do ipool=1,nbpool
+    irc=ODB_select(ihandle,'mandalay',nbval,nbvar,poolno=ipool)
+    allocate(ROBODY(nbval,0:nbvar))
+    irc=ODB_get(ihandle,'mandalay',ROBODY,nbval,poolno=ipool)
+    lecligne : do ligne=1,nbval
+      lecvar : do ivar=1,nbvar
+        if ((kdegre == 1).and.((ivar == MDBLAT).or.(ivar == MDBLON)))  &
+	  & ROBODY(ligne,ivar)=ROBODY(ligne,ivar)*raddeg
+        write(chaine(ivar),'(F12.3)') ROBODY(ligne,ivar)
+      enddo lecvar
+      if (idirect > 0) write(20,*) chaine(1:nbvar)
+    enddo lecligne
+    ip=ipool
+    if (ipool==nbpool) ip=-1
+    if( idirect < 2) call manda_print(ihandle,'mandalay',ROBODY,nbval,nbvar,ip)
+    irc=ODB_swapout(ihandle,'mandalay',ipool)
+    irc=ODB_cancel(ihandle,'mandalay',ipool)
+    deallocate(ROBODY)
+  enddo
+  irc=ODB_close(ihandle,save=.false.)
+  irc=ODB_end()
+  if(idirect > 0 ) close(20)
+
+RETURN
+END SUBROUTINE mandaodb_biglect
+
+!===========================================================================
+
+SUBROUTINE mandaodb_laelalo(dbname,l_version)
+
+USE ODB_MODULE
+
+implicit none
+
+! definitions odb
+  character :: dbname*20, l_version*3, clstid*8
+  character(len=12) :: chaine(50)
+  integer(4) :: ihandle, nbpool, irc, nbval, nbvar
+  integer(4) :: imyproc, inproc, ivlue, ligne, ivar
+  real(8) :: raddeg
+  real(8), allocatable :: ROBODY(:,:)
+  character(len=64) :: clvecteur(4)
+  integer(4) :: indexvecteur(4), MDBLAT, MDBLON, MDBOCH, MDBSID
+
+  raddeg = 180./(2.*asin(1.))
+
+  write(10,'(a4)') '#GEO'
+  write(10,'(11a)') '#FORMAT LLV'
+  write(10,'(a5)') '#DATA'
+  read(l_version,'(2x,i1)') ivlue
+
+  irc=ODB_init(myproc=imyproc,nproc=inproc)
+  ihandle=ODB_open(trim(dbname),'READONLY',nbpool)
+
+  irc=ODB_addview(ihandle,'manda_laelalo')
+
+  clvecteur(1)='lat@hdr'
+  clvecteur(2)='lon@hdr'
+  clvecteur(3)='obschar@hdr'
+  clvecteur(4)='statid@hdr'
+  irc=ODB_varindex(ihandle,'manda_laelalo',clvecteur,indexvecteur)
+  MDBLAT=indexvecteur(1)
+  MDBLON=indexvecteur(2)
+  MDBOCH=indexvecteur(3)
+  MDBSID=indexvecteur(4)
+
+  irc=ODB_select(ihandle,'manda_laelalo',nbval,nbvar)
+  allocate(ROBODY(nbval,0:nbvar))
+  irc=ODB_get(ihandle,'manda_laelalo',ROBODY,nbval)
+
+  lecligne : do ligne=1,nbval
+    lecval : do ivar=1,nbvar
+      if (MDBSID == ivar) then
+        clstid = adjustl(TRANSFER(ROBODY(ligne,ivar),clstid))
+        chaine(ivar)='  '//clstid//'  '
+      else if ((ivar == MDBLAT).or.(ivar == MDBLON)) then
+        ROBODY(ligne,ivar)=ROBODY(ligne,ivar)*raddeg
+        write(chaine(ivar),'(F12.2)') ROBODY(ligne,ivar)
+      else if (ivar == MDBOCH)  then
+        ROBODY(ligne,ivar)=IBITS(int(ROBODY(ligne,ivar)),0,10)
+        write(chaine(ivar),'(i12)') int(ROBODY(ligne,ivar))
+      else
+        write(chaine(ivar),'(i12)') int(ROBODY(ligne,ivar))
+      endif
+    enddo lecval     
+    write(10,*) chaine(1:2),chaine(2+ivlue)
+  enddo lecligne   
+
+  irc=ODB_cancel(ihandle,'manda_laelalo')
+!x  irc=ODB_swapout(ihandle,'*') ! elimination des datas de la memoire
+
+  deallocate(ROBODY)
+  irc=ODB_close(ihandle,save=.false.)
+  irc=ODB_end()
+
+RETURN
+END SUBROUTINE mandaodb_laelalo
+
+!==============================================================
+
+SUBROUTINE mandaodb_update(dbname,l_version)              
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/OBS1    05/2002
 !-------------------------------------------------------------
 
-#include "tsmbkind.h"
-USE YOMDB
+USE ODB_MODULE
 
 implicit none
 ! definitions odb
-  INTEGER_M :: info(32), iret, ival, ivlue, nbval, ligne
-  REAL_B :: zinfo
+  character :: dbname*20, l_version*3 
+  integer(4) :: ihandle, nbpool, irc, nbval, nbvar
+  integer(4) :: imyproc, inproc, ivlue
+  real(8), allocatable :: ROBODY(:,:)
+  character(len=64) :: clvecteur(1), cformat(3)
+  integer :: indexvecteur(1), MDB_update,j
 
-#include "openmp_obs.h"
+  cformat(1)='update zone'
+  cformat(2)='update status@hdr : elimination actif'
+  cformat(3)='update status@hdr : forcage actif'
 
-! lecture de la vue
-!----------------------
-!x  info(:)=0
-  iret=0
-!x  set,numslot,pool,obstype,codetype
-  call getdb('MANDALAY',8,iret,info,0,zinfo,0,-1,-1,-1,-1,-1)
-  write(6,100) iret
-  if (MDB_SUBTYPE_AT_HDR == MDIDB) then
-     write(6,200) 
-     call closedb(.false.)
+  read(l_version,'(2x,i1)') ivlue
+
+  irc=ODB_init(myproc=imyproc,nproc=inproc)
+  ihandle=ODB_open(trim(dbname),'OLD',nbpool)
+
+  irc=ODB_addview(ihandle,'manda_update')
+
+  write(6,100) cformat(ivlue)
+  if (ivlue == 1) then
+    clvecteur(1)='zone@hdr'
+  else
+    clvecteur(1)='status@hdr'
+  endif
+  irc=ODB_varindex(ihandle,'manda_update',clvecteur,indexvecteur)
+  MDB_update=indexvecteur(1)
+  if (MDB_update == 0) then
+     write(6,200) trim(clvecteur(1))
+     irc=ODB_close(ihandle)
      return
   endif
 
-! update     
-!-------------------
-  lecligne : do ligne=1,iret
-    ROBODY(ligne,MDB_SUBTYPE_AT_HDR)=1
-  enddo lecligne   
+  irc=ODB_select(ihandle,'manda_update',nbval,nbvar)
+  allocate(ROBODY(nbval,0:nbvar))
+  irc=ODB_get(ihandle,'manda_update',ROBODY,nbval)
+  write(6,300) nbval
 
-! fermeture de la base et de la vue
-!--------------------------------------
-  call putdb('MANDALAY',8,iret,info,0,zinfo,0)
+  select case (ivlue)
+  case (1)  ! update zone
+    ROBODY(1:nbval,MDB_update)=1
+  case (2)  ! elim active
+    ROBODY(1:nbval,MDB_update)=0
+  case (3)  ! forcage active
+    ROBODY(1:nbval,MDB_update)=IOR(int(ROBODY(1:nbval,MDB_update)),ISHFT(1,0))
+  end select
 
-  call closedb(.true.)
+  irc=ODB_put(ihandle,'manda_update',ROBODY,nbval)
+  irc=ODB_store(ihandle)
+  irc=ODB_cancel(ihandle,'manda_update')
+  irc=ODB_swapout(ihandle,'*')
+
+  deallocate(ROBODY)
+  irc=ODB_close(ihandle,save=.true.)
+  irc=ODB_end()
 
 ! formats
 !-------------
-100  format(/,'nb de lignes : ',I8,/)
-200  format(/,'ERR update : subtype non selectionne ',/)
+100  format(/,a64)
+200  format(/,'ERR update : ',a12,' non selectionne ',/)
+300  format('  -> ',i7,' update')
 
 RETURN
 END SUBROUTINE mandaodb_update
 
 !==============================================================
 
-SUBROUTINE mandaodb_general(dbname)
+SUBROUTINE mandaodb_gene(dbname)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/OBS1    11/2001
@@ -241,9 +368,9 @@ USE YOMCOCTP, ONLY : NSATOB, NSATEM, NGTHR1, NGTHR2
 implicit none
   character(len=20), INTENT(IN) :: dbname
   character :: ch1*8,ch2*2
-  INTEGER_M :: iret, info(2), j, jobs, jw, k, iobstype, icodmes, inbsatob, inbtovs, inumvar
+  INTEGER_M :: iret, info(2), j, jobs, jw, k, iobstype, icodmes, inbsatob, inbtovs, inumvar, islot
   INTEGER_M :: itnbobs(10),itnbtype(10,350),itstath(10,350,2),itstatb(10,200,2),itnbsatob(500)
-  INTEGER_M :: itnbtovs(200:220), itnbvar(10,200), itnbslot(7)
+  INTEGER_M :: itnbtovs(200:220), itnbvar(10,200), itnbslot(7), inbwag
   REAL_B :: zinfo
   character :: ch_obs(10)*7, ch_mess(350)*20, ch_sat(500)*20, ch_var(200)*20
 
@@ -252,7 +379,7 @@ implicit none
   DATA ch_obs/'synop','airep','satob','dribu','temp', &
      &        'pilot','satem','paob','scatt','rarad' /
 
-  itnbobs(:)=0
+  itnbobs(:)=0; inbwag=0
   itnbtype(:,:)=0
   itstath(:,:,:)=0
   itstatb(:,:,:)=0
@@ -305,54 +432,65 @@ implicit none
   ch_var(41)='vent zonal 10m' ; ch_var(42)='vent mer. 10m'     ! (56) (57)
   ch_var(7)='hum specifique'                                   ! (63)
 
+! ouverture de la base
+!--------------------------
+  call opendb(trim(dbname),'READONLY',info,1)
+
 ! table DDRS
 !--------------------------
   info(1)=-1  
-  info(2)=1
-  call getatdb('@DDRS',-1,info,2)  ! allocate ROBDDR
-  write(ch1,'(i8)') int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
-  write(ch2,'(i2)') int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))/10000
+  call getatdb('@DESC',-1,info,1)  ! allocate ROBHDR
+  write(ch1,'(i8)') int(ROBHDR(1,MDB_ANDATE_AT_DESC))
+  write(ch2,'(i2)') int(ROBHDR(1,MDB_ANTIME_AT_DESC))/10000
   write(10,101) ch1(7:8),ch1(5:6),ch1(1:4),ch2,dbname
   info(1)=-1
-  call putatdb('@DDRS',-1,info,2)
+  call putatdb('@DESC',-1,info,1)
+
+  do islot=1,7 ! boucle sur le nombre de timeslot
 
 ! vue mandalay_gene
 !--------------------------
-  iret=0
-  call getdb('MANDALAY',9,iret,info,0,zinfo,0,-1,-1,-1,-1,-1)
+    iret=0
+    call getdb('MANDALAY',0,iret,info,0,zinfo,0,-1,islot,-1,-1,-1)
 
 ! decomptes
 !-------------------
-  do jobs=1,iret
-    iobstype=MOBHDR(jobs,MDBOTP)
-    icodmes=IBITS(MOBHDR(jobs,MDBOCH),0,10) 
-    itnbobs(iobstype)=itnbobs(iobstype)+1
-    itnbtype(iobstype,icodmes)=itnbtype(iobstype,icodmes)+1
-    itstath(iobstype,icodmes,1)=itstath(iobstype,icodmes,1)+IBITS(MOBHDR(jobs,MDBRST),0,1) ! active
-    itstath(iobstype,icodmes,2)=itstath(iobstype,icodmes,2)+IBITS(MOBHDR(jobs,MDBRST),3,1) ! liste noire
-    if (iobstype == NSATOB) then
-      inbsatob=inbsatob+1
-      itnbsatob(MOBHDR(jobs,MDB_IDENT_AT_HDR))=itnbsatob(MOBHDR(jobs,MDB_IDENT_AT_HDR))+1
-    endif
-    if ((iobstype == NSATEM).and.((icodmes == NGTHR1).or.(icodmes == NGTHR2)) ) then
-      inbtovs=inbtovs+1
-      itnbtovs(MOBHDR(jobs,MDB_IDENT_AT_HDR))=itnbtovs(MOBHDR(jobs,MDB_IDENT_AT_HDR))+1
-    endif
-    itnbslot(MOBHDR(jobs,MDB_TSLOT_AT_INDEX))=itnbslot(MOBHDR(jobs,MDB_TSLOT_AT_INDEX))+1
-    do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
-      inumvar=MOBODY(jw,MDBVNM)
-      itnbvar(iobstype,inumvar)=itnbvar(iobstype,inumvar)+1
-      itstatb(iobstype,inumvar,1)=itstatb(iobstype,inumvar,1)+IBITS(MOBODY(jw,MDBDSTA),0,1) ! active
-      itstatb(iobstype,inumvar,2)=itstatb(iobstype,inumvar,2)+IBITS(MOBODY(jw,MDBDSTA),3,1) ! liste noire
+    do jobs=1,iret
+      iobstype=MOBHDR(jobs,MDBOTP)
+      icodmes=IBITS(MOBHDR(jobs,MDBOCH),0,10) 
+      itnbobs(iobstype)=itnbobs(iobstype)+1
+      itnbtype(iobstype,icodmes)=itnbtype(iobstype,icodmes)+1
+      itstath(iobstype,icodmes,1)=itstath(iobstype,icodmes,1)+IBITS(MOBHDR(jobs,MDBRST),0,1) ! active
+      itstath(iobstype,icodmes,2)=itstath(iobstype,icodmes,2)+IBITS(MOBHDR(jobs,MDBRST),3,1) ! liste noire
+      if (iobstype == NSATOB) then
+        inbsatob=inbsatob+1
+        itnbsatob(MOBHDR(jobs,MDB_IDENT_AT_HDR))=itnbsatob(MOBHDR(jobs,MDB_IDENT_AT_HDR))+1
+      endif
+      if ((iobstype == NSATEM).and.((icodmes == NGTHR1).or.(icodmes == NGTHR2)) ) then
+        inbtovs=inbtovs+1
+        itnbtovs(MOBHDR(jobs,MDB_IDENT_AT_HDR))=itnbtovs(MOBHDR(jobs,MDB_IDENT_AT_HDR))+1
+      endif
+      itnbslot(islot)=itnbslot(islot)+1
+      do jw=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
+        inumvar=MOBODY(jw,MDBVNM)
+        itnbvar(iobstype,inumvar)=itnbvar(iobstype,inumvar)+1
+        itstatb(iobstype,inumvar,1)=itstatb(iobstype,inumvar,1)+IBITS(MOBODY(jw,MDBDSTA),0,1) ! active
+        itstatb(iobstype,inumvar,2)=itstatb(iobstype,inumvar,2)+IBITS(MOBODY(jw,MDBDSTA),3,1) ! liste noire
+	inbwag=inbwag+1
+      enddo
     enddo
-  enddo
+
+    call putdb('MANDALAY',0,iret,info,0,zinfo,0)
+
+  enddo ! fin boucle timeslot
 
 ! impressions
 !---------------------
   write(10,102) ch_obs
   write(10,103) itnbobs
+  write(10,203) sum(itnbobs)
   write(10,202) 
-  write(10,203) itnbslot
+  write(10,204) itnbslot
   write(10,104)
   write(10,105)
   do j=1,10
@@ -371,7 +509,7 @@ implicit none
   do j=200,220
     if(itnbtovs(j) /= 0) write(10,109) ch_sat(j),j,itnbtovs(j)
   enddo
-  write(10,110) 
+  write(10,110) inbwag
   write(10,102) ch_obs
   do j=1,200
     if(ch_var(j)(1:1) /= "") write(10,113) ch_var(j),itnbvar(:,j)
@@ -387,26 +525,29 @@ implicit none
     if(ch_var(j)(1:1) /= "") write(10,113) ch_var(j),itstatb(:,j,2)
   enddo
 
-  call putdb('MANDALAY',9,iret,info,0,zinfo,0)
+  call closedb(.false.)
 
 ! Formats
 !---------------
 101 format(//,' ***   Lecture du fichier d''observations du ',a2,'/',a2,'/',a4,' a ',a2, &
        & ' utc  ***',/,20x,'base de type : ',a20,//)
-102 format(20x,10a7,/)
+102 format(20x,6a7,a9,3a7,/)
 202 format(22x,'1',6x,'2',6x,'3',6x,'4',6x,'5',6x,'6',6x,'7',/)
-103 format('Nb observations   ',10i7,/)
-203 format('Nb obs / tslot    ',10i7,/)
+103 format('Nb observations   ',10i7)
+203 format('  total = ',i10,/)
+204 format('Nb obs / tslot    ',10i7,/)
 104 format(//,'***  nb d''observation par code message ***',/)
 105 format(6x,'type de message',19x,'nb d''obs',8x,'liste noire',9x,'active',/)
 106 format(6x,a20,5x,'(',i3,')',4x,3(i7,10x))
 107 format(//,'***  observations satellites - NSATOB ***   total = ',i7,/)
 108 format(//,'***  observations satellites - NSATEM   (a)tovs  ***   total = ',i7,/)
 109 format(a20,2x,'(',i3,')',6x,I7)
-110 format(//,'***  parametres ',/)
+110 format(//,'***  parametres :   total =',i10,/)
 111 format(//,'***  parametres - actifs',/)
 112 format(//,'***  parametres - liste noire',/)
-113 format(a18,10i7)
+113 format(a18,6i7,i9,3i7)
 
 RETURN
-END SUBROUTINE mandaodb_general
+END SUBROUTINE mandaodb_gene
+
+!==============================================================

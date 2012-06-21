@@ -141,6 +141,7 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 !        G. Radnoti   : 01-03-15 Aladin spectral transform package
 !        R. El Khatib : 01-08-07 Pruning options
 !        J.Vivoda     : 03-2002  PC schemes for NH dynamics (LPC_XXXX keys)
+!        V.Guidard&C.Fischer: 02-09-30 3dfgat coupling switched on for Aladin
 !     ------------------------------------------------------------------
 #endif
 
@@ -205,6 +206,7 @@ LLCPL = (LELAM.AND.LECOBI.AND.NECRIPL == 1.AND.&
         &CDCONF(6:6) == '1').AND.CDCONF(5:5) == '0') .AND.&
         &(NCONF/100 == 0.OR.NCONF/100 == 2.OR.&
          &NCONF/100 == 7.OR.NCONF == 801.OR.&
+         &((NCONF/100==1).AND.(NSTOP>0)).OR.&
          &(NECOTL < 0.AND.(NCONF == 401.OR.&
          &NCONF == 501.OR.NCONF == 601)))
 

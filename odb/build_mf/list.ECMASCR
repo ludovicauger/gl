@@ -57,6 +57,7 @@ ddl/obsortca_hdr2body.sql
 ddl/obsortca_index.sql
 ddl/obsortca_update.sql
 ddl/robhdrca_obsort.sql
+ddl/small.sql
 ddl/CMA.inc
 ddl/mdi.inc
 ddl/obstype.inc

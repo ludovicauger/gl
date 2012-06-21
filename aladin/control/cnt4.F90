@@ -53,6 +53,7 @@ USE YOMXFUB  , ONLY : XFUBUF
 USE YOMGFUB  , ONLY : GFUBUF
 USE MPL_MODULE
 USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS,NTSLOTNOE
+USE YOMAUX   , ONLY : GPPAUX
 #ifdef DOC
 
 !**** *CNT4*  - Controls integration job at level 4
@@ -145,6 +146,8 @@ USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS,NTSLOTNOE
 !        R. El Khatib : 01-08-07 Pruning options
 !        R. El Khatib : 02-01-17 Fix to initialize E-zone in CFU buffers
 !        J.Vivoda (03-2002) PC schemes for NH dynamics (LPC_XXXX keys)
+!        V.Guidard&C.Fischer: 02-09-30 3dfgat coupling switched on
+!        P.Smolikova 02-09-30 : GPPAUX for d4 in NH
 #endif
 !     ------------------------------------------------------------------
 
@@ -159,14 +162,14 @@ CHARACTER*20 CLSETEV
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IACTIM, ICPLEN, IERR, IFILE, IHOUR, IINC,&
-             &ILAG, IMIN, IOUTTYPE, IPPTR, IRET, ISTAT, &
+             &IMIN, IOUTTYPE, IPPTR, ISTAT, &
              &ISTEP, ISTM1, ISTOP, ITIME, J, JSITER, &
              &JSTEP
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LL2D, LLAGPHY, LLCFU, LLCOLA,&
            &LLECH, LLECRAD, LLFDBOP, &
-           &LLGPNRM, LLGRID, LLMLPP, LLMLPP9, LLMLPPL, &
+           &LLGPNRM, LLGRID, LLMLPP, LLMLPPL, &
            &LLMLPPLG, LLMLPPLO, LLNOPPFIL, LLOVER, LLPISP, &
            &LLPLPP, LLPLPP9, LLRQCFU, LLRQXFU, LLSLOT, &
            &LLSPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
@@ -433,6 +436,7 @@ DO JSTEP=NSTAR2,ISTOP
   IF(LECOBI.AND.LELAM.AND.(NSTOP /= 0.OR.NEINI /= 0)) THEN
     IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
      &NCONF == 501.OR.NCONF == 401.OR.&
+     &((NCONF/100 == 1).AND.(NSTOP>0)).OR.&
      &NCONF == 601) THEN
       CALL ELSRW(.FALSE.)
     ENDIF
@@ -464,11 +468,9 @@ DO JSTEP=NSTAR2,ISTOP
   IF (JSTEP >= 1) THEN
     LLGPNRM=IGDITS(ISTM1/NFRGDI) == 1.AND.MOD(ISTM1,NFRGDI) == 0
     LLPLPP9=IPOSTS(ISTM1/NFRPOS) == 1.AND.MOD(ISTM1,NFRPOS) == 0
-    LLMLPP9=IHISTS(ISTM1/NFRHIS) == 1.AND.MOD(ISTM1,NFRHIS) == 0
   ELSE
     LLGPNRM=.FALSE.
     LLPLPP9=.FALSE.
-    LLMLPP9=.FALSE.
   ENDIF
 
 !*       3.61  Prepare Full post-processing
@@ -843,7 +845,7 @@ DO JSTEP=NSTAR2,ISTOP
       LFGPHD = .FALSE.
     ENDIF
 
-    IF(NCONF == 1 .AND. JSTEP == 2 .AND. LWRTCFOU) THEN
+    IF(NCONF == 1 .AND. JSTEP == NSTOP .AND. LWRTCFOU) THEN
       CLCONF(1:1)='K'
     ENDIF
     IF (CLCONF=='T00000000') CLCONF(2:4)='AAA'
@@ -967,7 +969,6 @@ DO JSTEP=NSTAR2,ISTOP
         CALL UTIL_CGETENV(CPENV, 'NOSMS', CLSMSNAME, ICPLEN)
 
         IF (ICPLEN > 0.AND.CLSMSNAME(1:5) /= 'NOSMS') THEN
-          IRET=ISHELL(CLSETEV)
           WRITE(UNIT=NULOUT,FMT='('' SMS meter '',I5,'' posted '')') IPPTR
         ELSE
           WRITE(UNIT=NULOUT,&
@@ -1117,6 +1118,7 @@ LFINDVSEP=.FALSE.
 
 IF (LOMPDIST) THEN
   IF (ALLOCATED(GPP)    ) DEALLOCATE(GPP)
+  IF (ALLOCATED(GPPAUX) ) DEALLOCATE(GPPAUX)
 ENDIF
 
 !     ------------------------------------------------------------------

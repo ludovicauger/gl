@@ -152,7 +152,8 @@ SUBROUTINE LAVENT(CDCONF &
 !         - correction of false comments.
 !         - some cleanings, especially for better vectorization.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        03 - 2002 J.Vivoda PC schemes for NH dynamics (LPC_XXXX keys)
+!           03-2002, J. Vivoda: PC schemes for NH dynamics (LPC_XXXX keys)
+!        12-10-2002, J. Masek : PC bugfix.
 !     ------------------------------------------------------------------
 #endif
 #include "tsmbkind.h"
@@ -397,6 +398,7 @@ IF (LDTWOTL) THEN
         ENDIF
       ENDDO
 
+      
       !######################
       ! PREDICTOR
       !######################
@@ -469,19 +471,6 @@ IF (LDTWOTL) THEN
           ENDIF
 	ENDIF
 
-        IF (LDVERCOR) THEN
-          PURL0(KD:KF,1:KFLEV)=&
-           & PUT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)
-          PVRL0(KD:KF,1:KFLEV)=&
-           & PVT0(KD:KF,1:KFLEV)*PVCASRS0F(KD:KF,1:KFLEV)
-        ELSE
-          PURL0(KD:KF,1:KFLEV)=PUT0(KD:KF,1:KFLEV)
-          PVRL0(KD:KF,1:KFLEV)=PVT0(KD:KF,1:KFLEV)
-        ENDIF
-        PWRL0(KD:KF,1:KFLEV)=ZWRL0(KD:KF,1:KFLEV)*ZBC1
-        PURL(KD:KF,1:KFLEV)=PURL0(KD:KF,1:KFLEV)
-        PVRL(KD:KF,1:KFLEV)=PVRL0(KD:KF,1:KFLEV)
-        PWRL(KD:KF,1:KFLEV)=ZWRL0(KD:KF,1:KFLEV)*ZBC2
       ELSE 
       !######################
       ! CORRECTOR

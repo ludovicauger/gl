@@ -103,6 +103,7 @@ SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        99-09, Nebulosite de convection peu profonde (QSSC) - J.M.Piriou.
 !      2001-11, Reproductibilite en KLON du calcul - J.M. Piriou / J.F. Geleyn.
+!      2002-10, Change definition of PQLI and PQICE: they become grid-size values - J.M. Piriou.
 
 !-----------------------------------------------------------------------
 
@@ -263,13 +264,6 @@ DO JLEV=KLEV,KTDIA,-1
       PQICE(JLON,JLEV)=_ZERO_
     ENDIF
 
-!             PQLI ET PQICE DOIVENT REPRESENTER LA QUANTITE
-!             SUSTENDUE DANS LE NUAGE, ET NON A L'ECHELLE DE LA MAILLE.
-!             PQLI AND PQICE HAVE TO BE THE SPECIFIC VALUES
-!             IN THE CLOUD AND NOT AT THE GRID-POINT SCALE.
-
-    PQLI(JLON,JLEV)=PQLI(JLON,JLEV)/PNEB(JLON,JLEV)
-    PQICE(JLON,JLEV)=PQICE(JLON,JLEV)/PNEB(JLON,JLEV)
   ENDDO
 ENDDO
 
@@ -390,5 +384,5 @@ ENDDO
 DO JLON=KIDIA,KFDIA
   PCLCT(JLON)=_ONE_-PCLCT(JLON)
 ENDDO
-RETURN
+
 END SUBROUTINE ACNEBN

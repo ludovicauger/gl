@@ -69,7 +69,7 @@ INTEGER_M,INTENT(IN)     :: KPROM
 INTEGER_M,INTENT(IN)     :: KDLSUR
 INTEGER_M,INTENT(IN)     :: KROF0(KDGLN:KDGLX)
 INTEGER_M,INTENT(IN)     :: KLONG(KDGLN:KDGLX)
-CHARACTER*5,INTENT(IN)   :: CDF
+CHARACTER*7,INTENT(IN)   :: CDF
 REAL_B,INTENT(IN)        :: PF(KPROM,1:KF)
 
 ! * LOCAL INTEGER:
@@ -151,9 +151,9 @@ IF (LDGPTCNORM(1)) THEN
    &ZMOY,', ',ZSTD
 ENDIF
 
-!     ------------------------------------------------------------------
+! ------------------------------------------------------------------
 
-!     3/ Statistics per latitude:
+! 3/ Statistics per latitude:
 
 IF (LDGPTCNORM(2)) THEN
 ! * average ZMOY2 and standard deviation ZSTD2:

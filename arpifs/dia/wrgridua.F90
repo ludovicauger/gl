@@ -50,6 +50,7 @@ USE YOMGPUAB , ONLY : GPUABUF
 !     --------------
 !        Original : 01-03-21 S. Ivatek-Sahdan
 !        Modified :
+!          02-09-30 P. Smolikova - interface to INI2SCAN2M for d4 in NH
 !
 !     ------------------------------------------------------------------
 #endif
@@ -78,7 +79,7 @@ INTEGER_M :: IAT1, IFLDSGT1, IGPA, IGPI, IGPL, IGPO3,&
              &IGPQ, IGPUA, IGT1, IIT1, ILT1, IO3T1, IPTGP, &
              &IQT1, ISPD1, ISPT1, ISVD1, ISVT1, ITPP, ITT1, &
              &IUT1, IVT1, IVVELPP, JF, JLEV, &
-             &IST, IPCT, JKGLO, IEND, JROF
+             &IST, IPCT, JKGLO, IEND, JROF, INUL
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLHFP
@@ -94,7 +95,7 @@ LOGICAL :: LLHFP
 CLCONF='0'
 LLHFP=.FALSE.
 CALL INI2SCAN2M(CLCONF,LLHFP,IGT1,IUT1,IVT1,ISPT1,ITT1,IQT1,IO3T1,&
- &ILT1,IIT1,IAT1,ISPD1,ISVD1,ISVT1,IVVELPP,ITPP,IGPUA,IFLDSGT1)
+ &ILT1,IIT1,IAT1,ISPD1,ISVD1,ISVT1,IVVELPP,ITPP,IGPUA,IFLDSGT1,INUL,INUL)
 
 !*       1.2    Set up descriptor
 

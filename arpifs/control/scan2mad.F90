@@ -66,14 +66,15 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !        Modified 00-07-19 G. Mozdzynski: bit reproducibility support
 !        Modified 00-10-26 M. Fisher: wavelet Jb and Jb vertical coordinate
 !        Modified 00-10-25 M.Hamrud     : Transform package
-!     C. Fischer   01-03-06: Merge LAM version into global code
+!        C. Fischer   01-03-06: Merge LAM version into global code
 !        Modified 01-06-20 D.Salmond   : Introduce GP_MODEL_AD
+!        Modified 02-09-30 P. Smolikova : Interface to SC2CGAP for d4 in NH
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,&
-           &NFTHER   ,NFPASS   ,NPROMA   ,NFGPUA   ,NGTC     ,&
+           &NFTHER   ,NFPASS   ,NPROMA   ,NFGPUA   ,&
            &NG2D5    ,NG3D5    ,NGT0     ,NGT1     ,LSPQ     ,&
            &LSPO3    ,NG2D0    ,NG3D0    ,NGPBLKS  ,&
            &NUNDEFLD
@@ -114,31 +115,26 @@ USE PTRGPP , ONLY : MGT1,MUT1,MVT1,MSPT1,MTT1,MQT1,MO3T1,MLT1,MIT1&
                   &,MSVT0,MSVT0L,MSVT0M,MSPT0,MSPT0L,MSPT0M,MEVT0,MAT0 &
                   &,MFLDSGT0
 
+!    -------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
-
-
+! * DUMMY:
 CHARACTER*9 CDCONF
+
+!    -------------------------------------------------------------------
+
+! * LOCAL REAL ARRAYS:
 REAL_B, ALLOCATABLE :: ZOBBUF1AUX(:,:,:), ZOBBUF1(:,:)
 REAL_B :: ZPARITY(NFLDOBB1)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IAC, IBL, IBLTC, ICEND, ICENDE, IGPCOMP, ICOR,IOBB1,&
-             &IVORT1,IDIVT1,&
-             &ICSTA, IDUM, &
-             &IEXPB, &
-             &IFLDSGTC, IFLDSLB1, IGPTRAJ, &
-             &IGPTRAJFLDS, &
-             &INUL, &
-             &IOFF, &
-             &IPTX,  &
-             &ILSB, ILFB, JGLLOC, IST, IEND, &
-             &JKGLO, JROF, &
-             &ISLB2,JFLD,IGPTOT
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IBL, ICEND, IOBB1,&
+             &IVORT1,IDIVT1,ICSTA,IGPTRAJFLDS, &
+             &INUL,IOFF,IPTX,ILFB,JKGLO
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LL2D, LLALT0, LLDERR, LLINC
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLALT0, LLDERR
 
 !    -------------------------------------------------------------------
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
@@ -154,19 +150,6 @@ IF(CDCONF(3:3) == 'B' .OR. CDCONF(3:3) == 'D')  THEN
 ELSE
   LLDERR=.TRUE.
 ENDIF
-IF(NCONF/100 == 2.OR.NCONF/10 == 42.OR.NCONF/10 == 52) THEN
-  LL2D=.TRUE.
-ELSE
-  LL2D=.FALSE.
-ENDIF
-
-! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
-! used for model computations
-IF(.NOT.LELAM) THEN
-  IGPCOMP=NGPTOT
-ELSE
-  IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
-ENDIF
 
 LLALT0=.FALSE.
 
@@ -175,13 +158,15 @@ CALL SC2CGAP(MVORT5,MDIVT5,MUT5,MVT5,MUT5L,MVT5L &
   &,MHVT5L,MTT5L,MQT5L,MO3T5L,MLT5L,MIT5L,MSPDT5L,MSVDT5L &
   &,MHVT5M,MTT5M,MQT5M,MO3T5M,MLT5M,MIT5M,MSPDT5M,MSVDT5M &
   &,MSVT5,MSVT5L,MSVT5M,MSPT5,MSPT5L,MSPT5M,INUL,MAT5,INUL &
-  &,INUL,INUL,MFLDSGT5,MFLDSFLT,LLDERR,.FALSE.,LRUBC,1,NFLEVG)
+  &,INUL,INUL,MFLDSGT5,MFLDSFLT,LLDERR,.FALSE.,LRUBC,1,NFLEVG &
+  &,INUL,INUL,INUL,INUL)
 CALL SC2CGAP(MVORT0,MDIVT0,MUT0,MVT0,MUT0L,MVT0L &
   &,MHVT0,MTT0,MQT0,MO3T0,MLT0,MIT0,MSPDT0,MSVDT0 &
   &,MHVT0L,MTT0L,MQT0L,MO3T0L,MLT0L,MIT0L,MSPDT0L,MSVDT0L &
   &,MHVT0M,MTT0M,MQT0M,MO3T0M,MLT0M,MIT0M,MSPDT0M,MSVDT0M &
   &,MSVT0,MSVT0L,MSVT0M,MSPT0,MSPT0L,MSPT0M,MAT0,INUL,INUL &
-  &,INUL,INUL,MFLDSGT0,MFLDSFLT,LLDERR,.FALSE.,LRUBC,1,NFLEVG)
+  &,INUL,INUL,MFLDSGT0,MFLDSFLT,LLDERR,.FALSE.,LRUBC,1,NFLEVG &
+  &,INUL,INUL,INUL,INUL)
 
 IVORT1   = 1
 IDIVT1   = IVORT1+NFLEVG

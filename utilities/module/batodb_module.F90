@@ -45,8 +45,8 @@ implicit none
 ! tableaux et constantes atmosphere standard
    REAL_B :: RATMSZ(JPNVAS),RATMST(JPNVAS),RATMSP(JPNVAS),RDTDZ(JPNVAS)
 
-! niveaux pressions satem 7 couches
-   REAL_B :: PRSATEM7(8)
+! niveaux pressions paob
+   REAL_B :: PRPAOB(3)
 
 ! indices tableaux pointeurs fichier oulan
    INTEGER_M :: NCILET,NCILBO,NCIRLN,NCIOTP,NCIOCH,NCILAT,NCILON,NCIDAT
@@ -56,7 +56,6 @@ implicit none
 ! modele statistique
    REAL_B :: REF_STAT(JPNVS,6)      ! module arpege qaref
    REAL_B :: ECTERO(JPNOTP,JPEOTO,JPEOPO,JPNVS)  ! module arpege qaeteo
-   REAL_B :: ETEOST(JPNVS*(JPNVS-1)/2),ETEOHU(3) !   "
 
 ! tableaux de donnees
    INTEGER_M :: NDATE,NRESO

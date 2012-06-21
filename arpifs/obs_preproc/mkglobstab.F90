@@ -32,6 +32,7 @@ SUBROUTINE MKGLOBSTAB
 !     F.Taillefer : 00-10-20  Observation LSM introduction for CANARI
 !     E. Holm     : 00-09-19  Retrieved ozone layers added
 !     D.Dent      : 00-09-01  convert from MPE to MPL
+!     V.Guidard/C.Fischer: 02-09-13 correct rlatobs/rlonobs for LAM/4D
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -198,16 +199,16 @@ WRITE(NULOUT,'(A,/(10I8))') 'NSTAGLOBS = ',NSTAGLOBS
 !*       1.1   CONTRIBUTION FROM MY PROCESSOR
 
 ITOV=0
+IBTOT = 0
+IF(LELAM) THEN
+  ZLATOBS(:)=RMDI
+  ZLONOBS(:)=RMDI
+  RLATOBS(:)=RMDI
+  RLONOBS(:)=RMDI
+ENDIF
 DO JTSLOT = 1,NACTIM
   IOFF = NSTAGLOBS(MYPROC,JTSLOT)
   IOBSPO = NTSLPT(JTSLOT)
-  IBTOT = 0
-  IF(LELAM) THEN
-    ZLATOBS(:)=RMDI
-    ZLONOBS(:)=RMDI
-    RLATOBS(:)=RMDI
-    RLONOBS(:)=RMDI
-  ENDIF
   DO JOBS = 1,NTSLTOBP(MYPROC,JTSLOT)
     IOBSPO = IOBSPO + 1
     IF(LELAM.AND.ROBSU(IOBSPO,MDBTLA) /= RMDI &

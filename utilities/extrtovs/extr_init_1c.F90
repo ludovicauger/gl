@@ -49,8 +49,8 @@ implicit none
 !      contient tous les satellites utilisables
 
   NBRESM = 80
-  NBSAT = 2
-  NTSAT(1:2)=(/ 206,207 /)
+  NBSAT = 3
+  NTSAT(1:3)=(/ 206,207,208 /)
   NTNBOBSAT(:) = 0
 
 !  - 3 -  initialisation common REFDATA
@@ -68,6 +68,9 @@ implicit none
    &   (/ (j,j=1,8) , (j+1,j=9,14) , (j+17,j=15,25) /)
   NTNBCANO(207)=25      ! NOAA16 hirs-amsua
   NTNUMCANO(207,1:NTNBCANO(207)) = &
+   &   (/ (j,j=1,8) , (j+1,j=9,14) , (j+17,j=15,25) /)
+  NTNBCANO(208)=25      ! NOAA17 hirs-amsua
+  NTNUMCANO(208,1:NTNBCANO(208)) = &
    &   (/ (j,j=1,8) , (j+1,j=9,14) , (j+17,j=15,25) /)
 
 !  - 4 -  Initialisation niveaux pression
@@ -107,11 +110,14 @@ implicit none
 !  - 1 -  lecture des donnees de references
 !----------------------------------------
   info(1) = -1
-  info(2) = 1
-  call getatdb('@DESC',-1,info,2) ! allocate ROBHDR
+! info(2) = 1
+! call getatdb('@DESC',-1,info,2) ! allocate ROBHDR
+  call getatdb('@DESC',-1,info,1) ! allocate ROBHDR
   NDATRESO = int( ROBHDR(1,MDB_ANDATE_AT_DESC))
   NHRESO = int( ROBHDR(1,MDB_ANTIME_AT_DESC))/10000
-  call putatdb('@DESC',-1,info,2) 
+  info(1) = -1
+! call putatdb('@DESC',-1,info,2) 
+  call putatdb('@DESC',-1,info,1) 
 
 return
 END SUBROUTINE extr_init_1c_1

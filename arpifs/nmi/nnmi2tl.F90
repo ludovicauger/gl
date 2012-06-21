@@ -79,6 +79,7 @@ USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !        D. Giard   : 95-09-06 : corrections
 !        M.Hamrud   : 95-10-30 : Changed CLCONF def.
 !        R. El Khatib : 01-08-07 Pruning options
+!	 G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 !***************************************************************************
 #endif
 
@@ -88,6 +89,8 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KTYPE
 
+!     DUMMY REAL
+REAL_B :: ZDUM(1,1)
 
 !*******************************************************
 !**  ARRAYS ON THE T"NSMAX" OF THE TRANSFORMED SPHERE **
@@ -225,7 +228,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
       IF (LTRREF) THEN
         CLCONF(1:9) = 'BE0000000'
       ELSE
-        CALL get_traj_spec(SP5A3,SP5A2,nstep)
+        CALL get_traj_spec(SP5A3,SP5A2,ZDUM,nstep)
         CLCONF(1:9)='0E0000000'
       ENDIF
       CALL STEPO(CLCONF)

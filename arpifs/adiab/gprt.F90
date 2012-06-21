@@ -1,5 +1,5 @@
 SUBROUTINE GPRT(LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,PR,&
-                &PT,PTL,PTM,PQL,PQM,PRT,PRTL,PRTM)
+                &PT,PTL,PTM,PQL,PQM,PRT,PRTL,PRTM,CDLOCK)
 
 !*    *GPRT* 
 
@@ -36,6 +36,7 @@ SUBROUTINE GPRT(LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,PR,&
 !     Modifications
 !     -------------
 !           Original: 97/06/06
+!        C. Fischer 02-06-27 : cdlock
 
 !----------------------------------------------------------
 
@@ -51,6 +52,8 @@ INTEGER_M :: KLEV
 INTEGER_M :: KPROMA
 INTEGER_M :: KSTART
 
+CHARACTER*4,INTENT(IN) :: CDLOCK
+
 !     DUMMY REAL SCALARS
 REAL_B :: PRD
 REAL_B :: PRV
@@ -65,6 +68,11 @@ REAL_B, INTENT(OUT) :: PRTL(KPROMA,KLEV),PRTM(KPROMA,KLEV)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JLH
 
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'GPRT') CALL ABOR1('GPRT: BAD NUMBER OF ARGUMENTS!')
 
 !---------------------------------------------------------------
 !*       1. Compute RT and its derivatives

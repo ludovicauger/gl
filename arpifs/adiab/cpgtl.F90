@@ -5,39 +5,30 @@ SUBROUTINE CPGTL(CDCONF,LDRETCFOU,&
  &PRCORI,PGM,PGEMU,PGELAM,&
  &PRATATH,PRATATX,POROG,POROGL,&
  &POROGM,POROGLL,POROGMM,POROGLM,&
- &PBASCOTC,PBASSITC,&
  &PVORT0,PDIVT0,PUT0,PVT0,PTT0,PQT0,PO3T0,PSVT0,PSPT0,&
- &PSPD0,PSVD0,&
+ &PSPDT0,PSVDT0,&
  &PUT0L,PVT0L,PTT0L,PQT0L,PO3T0L,PSVT0L,PSPT0L,&
- &PSPD0L,PSVD0L,&
+ &PSPDT0L,PSVDT0L,&
  &PTT0M,PQT0M,PO3T0M,PSVT0M,PSPT0M,&
- &PSPD0M,PSVD0M,&
+ &PSPDT0M,PSVDT0M,&
  &PVORT5,PDIVT5,PUT5,PVT5,PTT5,PQT5,PO3T5,PSVT5,PSPT5,&
- &PSPD5,PSVD5,&
+ &PSPDT5,PSVDT5,&
  &PUT5L,PVT5L,PTT5L,PQT5L,PO3T5L,PSVT5L,PSPT5L,&
- &PSPD5L,PSVD5L,&
+ &PSPDT5L,PSVDT5L,&
  &PTT5M,PQT5M,PO3T5M,PSVT5M,PSPT5M,&
- &PSPD5M,PSVD5M,&
- &PFORAB3C,PFORAB4C,PFORAB6C,PFORAB3N,PFORAB4N,PFORAB6N,&
- &PFORAT1C,PFORAT2C,PFORAT3C,PFORAT4C,PFORAT5C,&
- &PFORAT1N,PFORAT2N,PFORAT3N,PFORAT4N,PFORAT5N,&
- &PFOCOR,PFOAC,&
- &PRAB3C,PRAB4C,PRAB6C,PRAB3N,PRAB4N,PRAB6N,&
- &PRAT1C,PRAT2C,PRAT3C,PRAT4C,PRAT5C,&
- &PRAT1N,PRAT2N,PRAT3N,PRAT4N,PRAT5N,&
- &PCOR,PAC)
+ &PSPDT5M,PSVDT5M)
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFPASS   ,NPROMA   ,&
-            &NPROMNH  ,NTCMAX   ,&
+            &NPROMNH  ,NPROMVC  ,&
             &NPROMM   ,LVOR     ,LGRAQ    ,&
             &LUVDER   ,LSPO3   ,LGPO3    ,NFGPNH
 USE YOMDIMT  , ONLY : NPROMT
-USE YOMCT0   , ONLY : LSLAG    ,&
+USE YOMCT0   , ONLY : LSLAG    ,LVERCOR  ,&
             &LRUBC    ,LNHDYN   ,LVSLWBC  ,LTWOTL  ,LSPRT    ,&
-            &LPC_OLD  ,LPC_NOTR ,LPC_FULL
+            &LPC_OLD  ,LPC_NOTR
 USE YOMIOPNH , ONLY : NG3NH95  ,LTRAJNH
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
@@ -128,8 +119,8 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SLAG, GET_TRAJ_SFC, NGP5
 !        PO3T0     : ozone time t
 !        PSVT0     : passiv scalars time t
 !        PSPT0     : surface pressure variable time t
-!        PSPD0     : scaled pressure departure (nh) time t
-!        PSVD0     : pseudo vertical divergence (nh) time t
+!        PSPDT0     : scaled pressure departure (nh) time t
+!        PSVDT0     : pseudo vertical divergence (nh) time t
 !   --  longitudinal derivatives ---
 !        PUT0L     : zonal wind time t
 !        PVT0L     : meridional wind time t
@@ -138,16 +129,16 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SLAG, GET_TRAJ_SFC, NGP5
 !        PO3T0L    : ozone time t
 !        PSVT0L    : passiv scalars time t
 !        PSPT0L    : surface pressure variable time t
-!        PSPD0L    : scaled pressure departure (nh) time t
-!        PSVD0L    : pseudo vertical divergence (nh) time t
+!        PSPDT0L    : scaled pressure departure (nh) time t
+!        PSVDT0L    : pseudo vertical divergence (nh) time t
 !   --  meridional derivatives ---
 !        PTT0M     : temperature time t
 !        PQT0M     : humidity time t
 !        PO3T0M    : ozone time t
 !        PSVT0M    : passiv scalars time t
 !        PSPT0M    : surface pressure variable time t
-!        PSPD0M    : scaled pressure departure (nh) time t
-!        PSVD0M    : pseudo vertical divergence (nh) time t
+!        PSPDT0M    : scaled pressure departure (nh) time t
+!        PSVDT0M    : pseudo vertical divergence (nh) time t
 !   same thing but for trajectory.
 !        PVORT5    : vorticity  time t
 !        PDIVT5    : divergence  time t
@@ -158,8 +149,8 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SLAG, GET_TRAJ_SFC, NGP5
 !        PO3T5     : ozone time t
 !        PSVT5     : passiv scalars time t
 !        PSPT5     : surface pressure variable time t
-!        PSPD5     : scaled pressure departure (nh) time t
-!        PSVD5     : pseudo vertical divergence (nh) time t
+!        PSPDT5     : scaled pressure departure (nh) time t
+!        PSVDT5     : pseudo vertical divergence (nh) time t
 !   --  longitudinal derivatives ---
 !        PUT5L     : zonal wind time t
 !        PVT5L     : meridional wind time t
@@ -168,44 +159,16 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SLAG, GET_TRAJ_SFC, NGP5
 !        PO3T5L    : ozone time t
 !        PSVT5L    : passiv scalars time t
 !        PSPT5L    : surface pressure variable time t
-!        PSPD5L    : scaled pressure departure (nh) time t
-!        PSVD5L    : pseudo vertical divergence (nh) time t
+!        PSPDT5L    : scaled pressure departure (nh) time t
+!        PSVDT5L    : pseudo vertical divergence (nh) time t
 !   --  meridional derivatives ---
 !        PTT5M     : temperature time t
 !        PQT5M     : humidity time t
 !        PO3T5M    : ozone time t
 !        PSVT5M    : passiv scalars time t
 !        PSPT5M    : surface pressure variable time t
-!        PSPD5M    : scaled pressure departure (nh) time t
-!        PSVD5M    : pseudo vertical divergence (nh) time t
-
-! - CONSTANTES FOR SIMPLIFIED RADIATION SCHEME
-
-! PAC       : Curtis matrix for thermal radiation for clear sky
-! PCOR      : correction for cloudiness for thermal radiation
-
-! PRAB3C    : clear-sky parallel/diffuse reflectivity.  ---
-! PRAB4C    : clear-sky diffuse transmissivity.            | equivalent
-! PRAB6C    : clear-sky diffuse reflectivity.              | coefficients
-! PRAB3N    : cloudy parallel/diffuse reflectivity.        | from bottom
-! PRAB4N    : cloudy diffuse transmissivity.               | to given
-! PRAB6N    : cloudy diffuse reflectivity.              ---  level
-
-! PRAT1C    : clear-sky parallel transmissivity.        ---
-! PRAT2C    : clear-sky parallel/diffuse transmissivity.   |
-! PRAT3C    : clear-sky parallel/diffuse reflectivity.     |
-! PRAT4C    : clear-sky diffuse transmissivity.            | equivalent
-! PRAT5C    : clear-sky diffuse reflectivity.              | coefficients
-! PRAT1N    : cloudy parallel transmissivity.              | from top
-! PRAT2N    : cloudy parallel/diffuse transmissivity.      | to given
-! PRAT3N    : cloudy parallel/diffuse reflectivity.        | level
-! PRAT4N    : cloudy diffuse transmissivity.               |
-! PRAT5N    : cloudy diffuse reflectivity.              ---
-
-! PFORAB3C,PFORAB4C,PFORAB6C,PFORAB3N,PFORAB4N,PFORAB6N,
-! PFORAT1C,PFORAT2C,PFORAT3C,PFORAT4C,PFORAT5C,
-! PFORAT1N,PFORAT2N,PFORAT3N,PFORAT4N,PFORAT5N,
-! PFOCOR,PFOAC: the same as PRAB3C to PAC but in Fourier coefficients.
+!        PSPDT5M    : scaled pressure departure (nh) time t
+!        PSVDT5M    : pseudo vertical divergence (nh) time t
 
 
 !        Implicit arguments :
@@ -270,7 +233,20 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SLAG, GET_TRAJ_SFC, NGP5
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
 !        J.Vivoda 03-2002 interface to SC2...9 routines
-!      Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
+!        Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
+!        Modified 02-07-09 by C. Fischer and K. Yessad (as supervisor):
+!               make code more modular and reorder operations (before splitting)
+!         1. scalar and local initializations
+!         2. allocations
+!         3. gridpoint computations for the trajectory (later cpg_gp5)
+!         4. perturbation computations prior to MF physics
+!         5. physics
+!         6. dynamics (+ Buizza's physics)
+!         7. final gridpoint computations
+!         8. final operations on trajectory arrays: map factor ...
+!         9. deallocations
+!        Modified 03-2002  J.Vivoda : PC schemes for NH dynamics (LPC_XXXX keys)
+!        P.Smolikova 02-09-30 : interface to SC2...9 for d4 in NH
 !     ------------------------------------------------------------------
 #endif
 
@@ -315,8 +291,6 @@ REAL_B :: PGOMVRM(NPROMA )
 REAL_B :: POROGLL(NPROMA )
 REAL_B :: POROGMM(NPROMA )
 REAL_B :: POROGLM(NPROMA )
-REAL_B,INTENT(IN) :: PBASCOTC(NTCMAX,NPROMM)
-REAL_B,INTENT(IN) :: PBASSITC(NTCMAX,NPROMM)
 REAL_B :: PVORT0(NPROMA,NFLEVG)
 REAL_B :: PDIVT0(NPROMA,NFLEVG)
 REAL_B :: PUT0(NPROMA,NFLEVG)
@@ -326,8 +300,8 @@ REAL_B :: PQT0(NPROMA,NFLEVG)
 REAL_B :: PO3T0(NPROMA,NFLEVG)
 REAL_B :: PSVT0(NPROMA,NFLEVG,NFPASS)
 REAL_B :: PSPT0(NPROMA)
-REAL_B :: PSPD0(NPROMA,NFLEVG)
-REAL_B :: PSVD0(NPROMA,NFLEVG)
+REAL_B :: PSPDT0(NPROMA,NFLEVG)
+REAL_B :: PSVDT0(NPROMA,NFLEVG)
 REAL_B :: PUT0L(NPROMA,NFLEVG)
 REAL_B :: PVT0L(NPROMA,NFLEVG)
 REAL_B :: PTT0L(NPROMA,NFLEVG)
@@ -335,15 +309,15 @@ REAL_B :: PQT0L(NPROMA,NFLEVG)
 REAL_B :: PO3T0L(NPROMA,NFLEVG)
 REAL_B :: PSVT0L(NPROMA,NFLEVG,NFPASS)
 REAL_B :: PSPT0L(NPROMA)
-REAL_B :: PSPD0L(NPROMA,NFLEVG)
-REAL_B :: PSVD0L(NPROMA,NFLEVG)
+REAL_B :: PSPDT0L(NPROMA,NFLEVG)
+REAL_B :: PSVDT0L(NPROMA,NFLEVG)
 REAL_B :: PTT0M(NPROMA,NFLEVG)
 REAL_B :: PQT0M(NPROMA,NFLEVG)
 REAL_B :: PO3T0M(NPROMA,NFLEVG)
 REAL_B :: PSVT0M(NPROMA,NFLEVG,NFPASS)
 REAL_B :: PSPT0M(NPROMA)
-REAL_B :: PSPD0M(NPROMA,NFLEVG)
-REAL_B :: PSVD0M(NPROMA,NFLEVG)
+REAL_B :: PSPDT0M(NPROMA,NFLEVG)
+REAL_B :: PSVDT0M(NPROMA,NFLEVG)
 REAL_B :: PVORT5(NPROMA,NFLEVG)
 REAL_B :: PDIVT5(NPROMA,NFLEVG)
 REAL_B :: PUT5(NPROMA,NFLEVG)
@@ -353,8 +327,8 @@ REAL_B :: PQT5(NPROMA,NFLEVG)
 REAL_B :: PO3T5(NPROMA,NFLEVG)
 REAL_B :: PSVT5(NPROMA,NFLEVG,NFPASS)
 REAL_B :: PSPT5(NPROMA)
-REAL_B :: PSPD5(NPROMA,NFLEVG)
-REAL_B :: PSVD5(NPROMA,NFLEVG)
+REAL_B :: PSPDT5(NPROMA,NFLEVG)
+REAL_B :: PSVDT5(NPROMA,NFLEVG)
 REAL_B :: PUT5L(NPROMA,NFLEVG)
 REAL_B :: PVT5L(NPROMA,NFLEVG)
 REAL_B :: PTT5L(NPROMA,NFLEVG)
@@ -362,47 +336,15 @@ REAL_B :: PQT5L(NPROMA,NFLEVG)
 REAL_B :: PO3T5L(NPROMA,NFLEVG)
 REAL_B :: PSVT5L(NPROMA,NFLEVG,NFPASS)
 REAL_B :: PSPT5L(NPROMA)
-REAL_B :: PSPD5L(NPROMA,NFLEVG)
-REAL_B :: PSVD5L(NPROMA,NFLEVG)
+REAL_B :: PSPDT5L(NPROMA,NFLEVG)
+REAL_B :: PSVDT5L(NPROMA,NFLEVG)
 REAL_B :: PTT5M(NPROMA,NFLEVG)
 REAL_B :: PQT5M(NPROMA,NFLEVG)
 REAL_B :: PO3T5M(NPROMA,NFLEVG)
 REAL_B :: PSVT5M(NPROMA,NFLEVG,NFPASS)
 REAL_B :: PSPT5M(NPROMA)
-REAL_B :: PSPD5M(NPROMA,NFLEVG)
-REAL_B :: PSVD5M(NPROMA,NFLEVG)
-
-
-REAL_B,INTENT(IN) :: PFORAB3C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAB4C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAB6C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAB3N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAB4N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAB6N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAT1C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAT2C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAT3C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAT4C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAT5C(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAT1N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAT2N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAT3N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAT4N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFORAT5N(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFOCOR(NFLEVG,0:2*NTCMAX,KGL3:KGL4)
-REAL_B,INTENT(IN) :: PFOAC((NFLEVG+1)*(NFLEVG+1),0:2*NTCMAX,KGL3:KGL4)
-
-REAL_B :: PAC(NPROMM,(NFLEVG+1)*(NFLEVG+1))
-REAL_B :: PCOR(NPROMM,NFLEVG)
-
-REAL_B :: PRAB3C(NPROMM,NFLEVG),PRAB3N(NPROMM,NFLEVG),&
-     &PRAB4C(NPROMM,NFLEVG),PRAB4N(NPROMM,NFLEVG),&
-     &PRAB6C(NPROMM,NFLEVG),PRAB6N(NPROMM,NFLEVG)
-REAL_B :: PRAT1C(NPROMM,NFLEVG),PRAT1N(NPROMM,NFLEVG),&
-     &PRAT2C(NPROMM,NFLEVG),PRAT2N(NPROMM,NFLEVG),&
-     &PRAT3C(NPROMM,NFLEVG),PRAT3N(NPROMM,NFLEVG),&
-     &PRAT4C(NPROMM,NFLEVG),PRAT4N(NPROMM,NFLEVG),&
-     &PRAT5C(NPROMM,NFLEVG),PRAT5N(NPROMM,NFLEVG)
+REAL_B :: PSPDT5M(NPROMA,NFLEVG)
+REAL_B :: PSVDT5M(NPROMA,NFLEVG)
 
 !     ------------------------------------------------------------------
 
@@ -445,12 +387,12 @@ REAL_B :: ZTT9L   (NPROMA,NFLEVG)
 REAL_B :: ZTT9M   (NPROMA,NFLEVG)
 REAL_B :: ZZSPT9L (NPROMA)
 REAL_B :: ZZSPT9M (NPROMA)
-REAL_B :: ZSPD9   (NPROMA,NFLEVG)
-REAL_B :: ZSVD9   (NPROMA,NFLEVG)
-REAL_B :: ZSPD9L  (NPROMA,NFLEVG)
-REAL_B :: ZSVD9L  (NPROMA,NFLEVG)
-REAL_B :: ZSPD9M  (NPROMA,NFLEVG)
-REAL_B :: ZSVD9M  (NPROMA,NFLEVG)
+REAL_B :: ZSPDT9   (NPROMA,NFLEVG)
+REAL_B :: ZSVDT9   (NPROMA,NFLEVG)
+REAL_B :: ZSPDT9L  (NPROMA,NFLEVG)
+REAL_B :: ZSVDT9L  (NPROMA,NFLEVG)
+REAL_B :: ZSPDT9M  (NPROMA,NFLEVG)
+REAL_B :: ZSVDT9M  (NPROMA,NFLEVG)
 REAL_B :: ZEDOTT9 (NPROMA,NFLEVG)
 REAL_B :: ZUNLT9  (NPROMA,NFLEVG)
 REAL_B :: ZVNLT9  (NPROMA,NFLEVG)
@@ -580,7 +522,7 @@ REAL_B :: ZLHU9 (NPROMNH,0:NFLEVG) ,ZLHV9 (NPROMNH,0:NFLEVG)
 
 REAL_B :: ZD3Y5 (NPROMNH,  NFLEVG)
 REAL_B :: ZRRED5(NPROMNH,  NFLEVG) ,ZRRED95(NPROMNH,  NFLEVG)
-REAL_B :: ZSPD95(NPROMNH,  NFLEVG) ,ZSVD95 (NPROMNH,  NFLEVG)
+REAL_B :: ZSPDT95(NPROMNH,  NFLEVG) ,ZSVDT95 (NPROMNH,  NFLEVG)
 REAL_B :: ZRTR5 (NPROMNH,  NFLEVG) ,ZWW5   (NPROMNH,  NFLEVG)
 REAL_B :: ZLHU5 (NPROMNH,0:NFLEVG) ,ZLHV5 (NPROMNH,0:NFLEVG)
 REAL_B :: ZLHU95(NPROMNH,0:NFLEVG) ,ZLHV95(NPROMNH,0:NFLEVG)
@@ -673,6 +615,7 @@ REAL_B :: ZPRE0L(NPROMA),ZPRE0M(NPROMA)
 REAL_B :: ZPRE5L(NPROMA),ZPRE5M(NPROMA)
 
 REAL_B :: ZDUM(NPROMA,NFLEVG)
+REAL_B :: ZDUMSPT(NPROMA)
 REAL_B :: ZGP5(NPROMA,NGP5),ZGP5CST(NPROMA,NTRAJ_CST)
 
 !     ==== FIELDS FOR SIMPL.PHYS.PARAM. ====
@@ -692,21 +635,23 @@ REAL_B :: ZQS1(NPROMM),ZTS1(NPROMM),ZSNS1(NPROMM)
 REAL_B ,ALLOCATABLE :: ZGPNH(:,:)
 REAL_B ,ALLOCATABLE :: ZGPNH5(:,:)
 
+!     GEOGRAPHICAL DERIVATIVES OF OROGRAPHY:
+REAL_B :: ZOROGL (NPROMA )
+REAL_B :: ZOROGM (NPROMA )
+REAL_B :: ZOROGLL(NPROMA )
+REAL_B :: ZOROGMM(NPROMA )
+REAL_B :: ZOROGLM(NPROMA )
+
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IFIELDS, &
-             &IEND, IENDC, ILEV, ILO31, ILQ1, ILT1, &
-             &ILU1, ILV1, IOZONE, IPROMVC, IST, ISTC, &
-             &JLEV, JROF,&
-             &ILSPD1, ILSVD1, INHFIELDS,  &
-             &IPCT, &
-             &JVAR, KSTEP, ILVVEL, IBLK, &
+INTEGER_M :: IFIELDS, IEND, IENDC, IOZONE, IPROMVC, IST, ISTC, &
+             &JLEV, JROF, INHFIELDS, IPCT, KSTEP, ILVVEL, IBLK, &
              &IGPN3Y, IGPNGL, IGPNGM, IGPNH, IGPNRR, IGPNWW, &
              &IGPN3Y5, IGPNGL5, IGPNGM5, IGPNH5, IGPNRR5, IGPNWW5, &
              &IITFIELDS
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLADNMI, LLFSTEP, LLLSTEP, LLFULLIMP
-LOGICAL :: LLVERCOR, LLNHSITER, LLNHSFIRST, LLNOTR , LLPC_FULL_C
+LOGICAL :: LLVERCOR, LLNHSITER, LLNHSFIRST, LLNOTR
 LOGICAL :: LLRDVCASRS9F
 LOGICAL :: LLWRVCASRS9F
 
@@ -722,8 +667,11 @@ INTERFACE
 END INTERFACE
 !     ------------------------------------------------------------------
 
-!*       1.    Interface to global arrays/work files.
-!              --------------------------------------
+!*       1.    Local scalar initializations.
+!              -----------------------------
+
+!*       1.1    Local control switches and array init.
+!               --------------------------------------
 
 ! --- Relaxation of thin layer hypothesis not yet coded ----------------------
 LLVERCOR=.FALSE.
@@ -744,8 +692,6 @@ ENDIF
 
 LLFULLIMP=.FALSE.
 
-! corrector of full iterative process 
-LLPC_FULL_C=LPC_FULL.AND.CDCONF == 'S'
 ! PC routines without trajectories reiteration
 LLNOTR = (LNHDYN.AND.LPC_OLD).OR.LPC_NOTR
 ! Initial predictive step in the case of NHS iterations to come afterwards
@@ -765,516 +711,31 @@ IEND=KNUMB
 ISTC =1
 IENDC=KNUMBE
 
+ZDUM(:,:)=_ZERO_
+ZDUMSPT(:)=_ZERO_
+
+!*       1.2    Non-hydrostatic array indexes (perturb.)
+!               --------------------------------------
+
 IF (LNHDYN) THEN
-  IF (.NOT.ALLOCATED(ZGPNH)) ALLOCATE(ZGPNH(NPROMA,NFGPNH))
-  IF (.NOT.ALLOCATED(ZGPNH5)) ALLOCATE(ZGPNH5(NPROMA,NFGPNH))
   IGPNH= 1
   IGPN3Y = IGPNH
   IGPNRR = IGPN3Y+NFLEVG
   IGPNGL = IGPNRR+NFLEVG
   IGPNGM = IGPNGL+NFLEVG
   IGPNWW = IGPNGM+NFLEVG
-  ZGPNH=_ZERO_
+
   IGPNH5= 1
   IGPN3Y5 = IGPNH5
   IGPNRR5 = IGPN3Y5+NFLEVG
   IGPNGL5 = IGPNRR5+NFLEVG
   IGPNGM5 = IGPNGL5+NFLEVG
   IGPNWW5 = IGPNGM5+NFLEVG
-  ZGPNH5=_ONE_
-  IF (LLNHSITER) THEN
-    CALL SC2RDG(GPNHBUF,IPCT,KSTGLO,ISTC,IENDC,ZGPNH)
-  ENDIF
-ENDIF
-
-!     ------------------------------------------------------------------
-
-! switch off most of T-DT in case where we are in the NHS iteration
-
-IF (.NOT.LLNHSITER) THEN
-
-!*             Read of stored model trajectory at t-dt
-!              ---------------------------------------
-
-  IF (LTRAJPS.AND..NOT.LLADNMI) THEN
-    IFIELDS=NG3D95*NFLEVG+NG2D95
-    CALL RDPHTRAJM(NSTEP,IST,IEND,KSTGLO,IPCT,IFIELDS,&
-     &ZUT95,ZVT95,ZTT95,ZQT95,ZPSPT95)
-    CALL RDPHTRSF(NSTEP,IST,IEND,KSTGLO,IPCT,NG2DS5,ZQS,ZTS,ZSNS)
-    KSTEP=NSTEP+1
-    CALL RDPHTRSF(KSTEP,IST,IEND,KSTGLO,IPCT,NG2DS5,ZQS1,ZTS1,ZSNS1)
-
-  ENDIF
-  IF (LNHDYN.AND.LTRAJNH) THEN
-    INHFIELDS=NG3NH95*NFLEVG+1
-    CALL RDNHTRAJM(NSTEP,IST,IEND,KSTGLO,IPCT,INHFIELDS,&
-     &ZSPD95,ZSVD95,ZVORT95,ZDIVT95,ZUT95L,ZVT95L,&
-     &ZUT95,ZVT95,ZTT95,ZPSPT95)
-  ENDIF
-
-!*       1.1   T-DT INCLUDING PART 2 OF TIME FILTER
-
-  IF(.NOT.LLFSTEP) THEN
-    LLRDVCASRS9F=.FALSE.
-    CALL SC2RDT9(.FALSE.,LLRDVCASRS9F,ISTC,IENDC,KSTGLO&
-     &,ZDIVT9,ZUT9,ZVT9,ZTT9,ZQT9,ZO3T9,ZLT9,ZIT9,ZAT9,ZSVT9,ZZSPT9 &
-     &,ZTT9L,ZTT9M,ZZSPT9L,ZZSPT9M &
-     &,ZSPD9,ZSVD9,ZSPD9L,ZSVD9L,ZSPD9M,ZSVD9M &
-     &,ZEDOTT9,ZVCASRS9F_USELESS,ZUNLT9,ZVNLT9,ZTNLT9,ZSPNLT9 &
-     &,ZDUM,ZDUM,ZDUM &
-     &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
-     &,ZVORT9,ZUT9L,ZVT9L &
-     &,'SC2RDT9')
-  ENDIF
-
-  CALL GPTF2(IST,IEND,LLFSTEP,&
-   &PUT0,PVT0,PTT0,PQT0,PO3T0,PDIVT0,PTT0L,PTT0M,PSVT0,PSPT0,&
-   &PSPT0L,PSPT0M,ZDUM,ZDUM,ZDUM,PSPD0,PSVD0,PSPD0L,PSVD0L,PSPD0M,&
-   &PSVD0M,&
-   &ZUT9,ZVT9,ZTT9,ZQT9,ZO3T9,ZDIVT9,ZTT9L,ZTT9M,ZSVT9,ZZSPT9,&
-   &ZZSPT9L,ZZSPT9M,ZDUM,ZDUM,ZDUM,ZSPD9,ZSVD9,ZSPD9L,ZSVD9L,ZSPD9M,&
-   &ZSVD9M,PVORT0,PUT0L,PVT0L,ZVORT9,ZUT9L,ZVT9L)
-
-! end of test on llnhsiter
 
 ENDIF
 
-! NHS iteration: corrective step: read trajectory
-
-IF (LLNHSITER.AND.LTRAJNH) THEN
-
-  IITFIELDS=13*NFLEVG+1
-  CALL RDITTRAJM(NSTEP,IST,IEND,KSTGLO,IPCT,IITFIELDS,&
-   &PUT5,PVT5,PTT5,PSVD5,ZGPNH5(1,IGPN3Y5),ZGPNH5(1,IGPNRR5),&
-   &ZGPNH5(1,IGPNGL5),ZGPNH5(1,IGPNGM5),ZGPNH5(1,IGPNWW5),&
-   &PVORT5,PDIVT5,PUT5L,PVT5L,PSPT5)
-
-ENDIF
-
-!*       1.2   BOUNDARY CONDITIONS MAP FACTOR
-
-DO JROF=IST,IEND
-  POROGL (JROF)=POROGL (JROF)*PGM(JROF)
-  POROGM (JROF)=POROGM (JROF)*PGM(JROF)
-  IF(LNHDYN) THEN
-    POROGLL(JROF)=POROGLL(JROF)*PGM(JROF)**2
-    POROGMM(JROF)=POROGMM(JROF)*PGM(JROF)**2
-    POROGLM(JROF)=POROGLM(JROF)*PGM(JROF)**2
-  ENDIF
-ENDDO
-
-!*       1.3   SURFACE PRESSURE VARIABLES AND SURFACE VARIABLES
-
-DO JROF=IST,IEND
-  ZPRE5 (JROF,NFLEVG)=EXP(PSPT5(JROF))
-  ZPRE5L(JROF      )=PSPT5L(JROF)*ZPRE5(JROF,NFLEVG)*PGM(JROF)
-  ZPRE5M(JROF      )=PSPT5M(JROF)*ZPRE5(JROF,NFLEVG)*PGM(JROF)
-  ZSPT0 (JROF      )=PSPT0 (JROF)
-  ZPRE0 (JROF,NFLEVG)=PSPT0(JROF) *ZPRE5(JROF,NFLEVG)
-  ZSPT0L(JROF      )=PSPT0L(JROF)  *PGM(JROF)
-  ZPRE0L(JROF      )=(PSPT5L(JROF)*ZPRE0(JROF,NFLEVG)&
-   &+ZPRE5(JROF,NFLEVG)*PSPT0L(JROF))*PGM(JROF)
-  ZSPT0M(JROF      )=PSPT0M(JROF)   *PGM(JROF)
-  ZPRE0M(JROF      )=(PSPT5M(JROF)*ZPRE0(JROF,NFLEVG)&
-   &+ZPRE5(JROF,NFLEVG)*PSPT0M(JROF))*PGM(JROF)
-  IF (.NOT.LTWOTL.AND..NOT.LLNHSITER) THEN
-    ZSPT9 (JROF      )=ZZSPT9 (JROF)
-    ZSPT9L(JROF      )=ZZSPT9L(JROF)    *PGM(JROF)
-    ZSPT9M(JROF      )=ZZSPT9M(JROF)    *PGM(JROF)
-    IF ((LSIMPH.AND..NOT.LLADNMI).OR.LNHDYN) THEN
-      ZPRE95(JROF,NFLEVG)=EXP(ZPSPT95(JROF))
-      ZPRE9 (JROF,NFLEVG)=ZZSPT9(JROF) *ZPRE95(JROF,NFLEVG)
-    ENDIF
-  ENDIF
-ENDDO
-
-
-!    SURFACE VARIABLES
-
-IBLK=(KSTGLO-1)/NPROMA+1
-IF (.NOT.LLNHSITER.AND.(LSIMPH.OR.LSPHLC)) THEN
-  CALL GET_TRAJ_SFC(ZGP5,ZGP5CST,NSTEP,IBLK,IST,IEND)
-ENDIF
-
-!*       1.4   OZONE PHYSICO-CHEMICAL PROPERTIES
-!              NOT CODED YET
-
-!*       1.5  INFORMATION ON INTERNAL AREAS - DIAGNOSTICS DDH
-!              NOT CODED YET
-
-!*       1.6   MAP FACTOR
-
-IF(.NOT.(RSTRET == _ONE_.AND.NSTTYP == 1)) THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=IST,IEND
-      PUT0  (JROF,JLEV) = PUT0  (JROF,JLEV)      * PGM(JROF)
-      PVT0  (JROF,JLEV) = PVT0  (JROF,JLEV)      * PGM(JROF)
-      IF (.NOT.LLNHSITER) THEN
-        ZUT9  (JROF,JLEV) = ZUT9  (JROF,JLEV)      * PGM(JROF)
-        ZVT9  (JROF,JLEV) = ZVT9  (JROF,JLEV)      * PGM(JROF)
-      ENDIF
-      PDIVT0(JROF,JLEV) = PDIVT0(JROF,JLEV)      *(PGM(JROF)**2)
-      PTT0L (JROF,JLEV) = PTT0L (JROF,JLEV)      * PGM(JROF)
-      PTT0M (JROF,JLEV) = PTT0M (JROF,JLEV)      * PGM(JROF)
-      IF (.NOT.LTWOTL.AND..NOT.LLNHSITER) THEN
-        ZDIVT9(JROF,JLEV)=ZDIVT9(JROF,JLEV)      *(PGM(JROF)**2)
-        ZTT9L (JROF,JLEV)=ZTT9L (JROF,JLEV)      * PGM(JROF)
-        ZTT9M (JROF,JLEV)=ZTT9M (JROF,JLEV)      * PGM(JROF)
-      ENDIF
-!        trajectory
-      PUT5  (JROF,JLEV) = PUT5  (JROF,JLEV)      * PGM(JROF)
-      PVT5  (JROF,JLEV) = PVT5  (JROF,JLEV)      * PGM(JROF)
-      PDIVT5(JROF,JLEV) = PDIVT5(JROF,JLEV)      *(PGM(JROF)**2)
-      PTT5L (JROF,JLEV) = PTT5L (JROF,JLEV)      * PGM(JROF)
-      PTT5M (JROF,JLEV) = PTT5M (JROF,JLEV)      * PGM(JROF)
-
-      IF(LUVDER) THEN
-        PUT0L (JROF,JLEV) = PUT0L (JROF,JLEV)   *(PGM(JROF)**2)
-        PVT0L (JROF,JLEV) = PVT0L (JROF,JLEV)   *(PGM(JROF)**2)
-        IF ((.NOT.LTWOTL).AND.LVSLWBC.AND..NOT.LLNHSITER) THEN
-          ZUT9L(JROF,JLEV) = ZUT9L(JROF,JLEV)   *(PGM(JROF)**2)
-          ZVT9L(JROF,JLEV) = ZVT9L(JROF,JLEV)   *(PGM(JROF)**2)
-        ENDIF
-!        trajectory
-        PUT5L (JROF,JLEV) = PUT5L (JROF,JLEV)   *(PGM(JROF)**2)
-        PVT5L (JROF,JLEV) = PVT5L (JROF,JLEV)   *(PGM(JROF)**2)
-      ENDIF
-      IF(LVOR) THEN
-        PVORT0(JROF,JLEV) = PVORT0(JROF,JLEV)   *(PGM(JROF)**2)
-        IF ((.NOT.LTWOTL).AND.LVSLWBC.AND..NOT.LLNHSITER) THEN
-          ZVORT9(JROF,JLEV) = ZVORT9(JROF,JLEV) *(PGM(JROF)**2)
-        ENDIF
-!        trajectory
-        PVORT5(JROF,JLEV) = PVORT5(JROF,JLEV)   *(PGM(JROF)**2)
-      ENDIF
-      IF(LGRAQ) THEN
-        PQT0L (JROF,JLEV) = PQT0L (JROF,JLEV)   * PGM(JROF)
-        PQT0M (JROF,JLEV) = PQT0M (JROF,JLEV)   * PGM(JROF)
-!        trajectory
-        PQT5L (JROF,JLEV) = PQT5L (JROF,JLEV)   * PGM(JROF)
-        PQT5M (JROF,JLEV) = PQT5M (JROF,JLEV)   * PGM(JROF)
-      ENDIF
-      IF(LSPO3) THEN
-        PO3T0L(JROF,JLEV) = PO3T0L(JROF,JLEV)   * PGM(JROF)
-        PO3T0M(JROF,JLEV) = PO3T0M(JROF,JLEV)   * PGM(JROF)
-!        trajectory
-        PO3T5L(JROF,JLEV) = PO3T5L(JROF,JLEV)   * PGM(JROF)
-        PO3T5M(JROF,JLEV) = PO3T5M(JROF,JLEV)   * PGM(JROF)
-      ENDIF
-      IF(LNHDYN) THEN
-        PSPD0L(JROF,JLEV) = PSPD0L(JROF,JLEV)   * PGM(JROF)
-        PSVD0L(JROF,JLEV) = PSVD0L(JROF,JLEV)   * PGM(JROF)
-        PSPD0M(JROF,JLEV) = PSPD0M(JROF,JLEV)   * PGM(JROF)
-        PSVD0M(JROF,JLEV) = PSVD0M(JROF,JLEV)   * PGM(JROF)
-        IF (.NOT.LTWOTL.AND..NOT.LLNHSITER) THEN
-          ZSPD9L(JROF,JLEV) = ZSPD9L(JROF,JLEV)   * PGM(JROF)
-          ZSPD9M(JROF,JLEV) = ZSPD9M(JROF,JLEV)   * PGM(JROF)
-          ZSVD9L(JROF,JLEV) = ZSVD9L(JROF,JLEV)   * PGM(JROF)
-          ZSVD9M(JROF,JLEV) = ZSVD9M(JROF,JLEV)   * PGM(JROF)
-        ENDIF
-!        trajectory
-        PSPD5L(JROF,JLEV) = PSPD5L(JROF,JLEV)   * PGM(JROF)
-        PSVD5L(JROF,JLEV) = PSVD5L(JROF,JLEV)   * PGM(JROF)
-        PSPD5M(JROF,JLEV) = PSPD5M(JROF,JLEV)   * PGM(JROF)
-        PSVD5M(JROF,JLEV) = PSVD5M(JROF,JLEV)   * PGM(JROF)
-      ENDIF
-    ENDDO
-  ENDDO
-
-  DO JVAR=1,NFPASS
-    DO JLEV=1,NFLEVG
-      DO JROF=IST,IEND
-        PSVT0L(JROF,JLEV,JVAR) = PSVT0L(JROF,JLEV,JVAR)* PGM(JROF)
-        PSVT0M(JROF,JLEV,JVAR) = PSVT0M(JROF,JLEV,JVAR)* PGM(JROF)
-!        trajectory
-        PSVT5L(JROF,JLEV,JVAR) = PSVT5L(JROF,JLEV,JVAR)* PGM(JROF)
-        PSVT5M(JROF,JLEV,JVAR) = PSVT5M(JROF,JLEV,JVAR)* PGM(JROF)
-      ENDDO
-    ENDDO
-  ENDDO
-ENDIF
-
-!*       1.7   SEMI-LAGRANGIAN BUFFERS
-! zero the SL2 buffer:
-  PB2(:,:)=_ZERO_            ! (OK for LMESSP?)
-! zero the SL1 buffer:
-  PB1(:,:)=_ZERO_            ! (OK for LMESSP?)
-
-!     ------------------------------------------------------------------
-
-!*       2.    Initialize auxillary variables
-!              ------------------------------
-
-
-!*    2.1   Compute pressure
-
-CALL GPPREH  (NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE5)
-CALL GPPREHTL(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE0)
-IF ((.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI).OR.&
- &(LNHDYN.AND..NOT.LLNHSITER.AND..NOT.LTWOTL)) THEN
-  CALL GPPREH  (NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE95)
-  CALL GPPREHTL(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE9)
-ENDIF
-
-!*    2.2   Compute auxillary arrays related to the vertical
-
-CALL GPXYB(NPROMA,IST,IEND,NFLEVG,VDELB,VC &
-          &,ZPRE5,ZDELP5(1,1),ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5 &
-          &,ZRPRE5,ZRPP5)
-CALL GPXYBTL(NPROMA,IST,IEND,NFLEVG,VDELB,VC &
-          &,ZPRE0,ZDELP0(1,1),ZRDELP0,ZLNPR0,ZALPH0,ZRTGR0 &
-          &,ZRPRE0,ZRPP0 &
-          &,ZPRE5,ZDELP5(1,1),ZRDELP5,ZLNPR5,ZRPRE5,ZRPP5)
-CALL GPPREF  (NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH5,ZPRE5,ZPRE5F)
-CALL GPPREFTL(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH0,ZPRE0,ZPRE0F &
-                                           &,ZALPH5,ZPRE5,ZPRE5F)
-IF(LVERTFE) THEN
-  DO JLEV = 1, NFLEVG
-    DO JROF = IST,IEND
-      ZRPREF5(JROF,JLEV)=_ONE_/ZPRE5F(JROF,JLEV)
-      ZRPREF0(JROF,JLEV)=-ZPRE0F(JROF,JLEV)*ZRPREF5(JROF,JLEV)**2
-    ENDDO
-  ENDDO
-ENDIF
-
-IF ((.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI).OR.&
- &(LNHDYN.AND..NOT.LLNHSITER.AND..NOT.LTWOTL)) THEN
-  CALL GPXYB(NPROMA,IST,IEND,NFLEVG,VDELB,VC &
-   &,ZPRE95,ZDELP95(1,1),ZRDELP95,ZLNPR95,ZALPH95 &
-   &,ZRTGR95,ZRPRE95,ZRPP95)
-  CALL GPXYBTL(NPROMA,IST,IEND,NFLEVG,VDELB,VC &
-   &,ZPRE9,ZDELP9(1,1),ZRDELP9,ZLNPR9,ZALPH9,ZRTGR9 &
-   &,ZRPRE9,ZRPP9 &
-   &,ZPRE95,ZDELP95(1,1),ZRDELP95,ZLNPR95,ZRPRE95,ZRPP95)
-  CALL GPPREF  (NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH95,ZPRE95,ZPRE95F)
-  CALL GPPREFTL(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH9,ZPRE9 &
-   &,ZPRE9F,ZALPH95,ZPRE95,ZPRE95F)
-ENDIF
-
-IF (.NOT.LLNHSITER) THEN
-
-!*    2.3   Compute R, Cp and Kappa
-
-  CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PQT5,ZDUM,ZDUM,ZCP5,ZR5,ZKAP5)
-  CALL GPRCPTL(NPROMA,IST,IEND,NFLEVG,PQT0,ZDUM,ZDUM,ZCP0,ZR0,ZKAP0,ZCP5,ZR5)
-  IF (.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI) THEN
-    CALL GPRCP(NPROMA,IST,IEND,NFLEVG,ZQT95,ZDUM,ZDUM,ZCP95,ZR95,ZKAP95)
-    CALL GPRCPTL(NPROMA,IST,IEND,NFLEVG,ZQT9,ZDUM,ZDUM,ZCP9,ZR9 &
-     &,ZKAP9,ZCP95,ZR95)
-  ENDIF
-
-  IF(LNHDYN) THEN
-    DO JLEV = 1, NFLEVG
-      DO JROF = IST,IEND
-        ZRRED5(JROF,JLEV) = ZR5(JROF,JLEV)/(_ONE_+PSPD5(JROF,JLEV)*&
-         &SITLAF(JLEV)/ZPRE5F(JROF,JLEV))
-        ZRRED0(JROF,JLEV) = ZR0(JROF,JLEV)/(_ONE_+PSPD5(JROF,JLEV)*&
-         &SITLAF(JLEV)/ZPRE5F(JROF,JLEV)) -&
-         &(SITLAF(JLEV)*ZR5(JROF,JLEV)/ZPRE5F(JROF,JLEV))/&
-         &(_ONE_+SITLAF(JLEV)*PSPD5(JROF,JLEV)/ZPRE5F(JROF,JLEV) )**2 *&
-         &(PSPD0(JROF,JLEV) - PSPD5(JROF,JLEV)/ZPRE5F(JROF,JLEV) *&
-         &ZPRE0F(JROF,JLEV))
-        IF(.NOT.LTWOTL.AND.LSIMPH) THEN
-          ZRRED95(JROF,JLEV) = ZR95(JROF,JLEV)/(_ONE_+ZSPD95(JROF,JLEV)&
-           &*SITLAF(JLEV)/ZPRE95F(JROF,JLEV))
-          ZRRED9(JROF,JLEV) = ZR9(JROF,JLEV)/(_ONE_+ZSPD95(JROF,JLEV)*&
-           &SITLAF(JLEV)/ZPRE95F(JROF,JLEV)) -&
-           &(SITLAF(JLEV)*ZR95(JROF,JLEV)/ZPRE95F(JROF,JLEV))/&
-           &(_ONE_+SITLAF(JLEV)*ZSPD95(JROF,JLEV)/ZPRE95F(JROF,JLEV))**2 &
-           &*(ZSPD9(JROF,JLEV) - ZSPD95(JROF,JLEV)/&
-           &ZPRE95F(JROF,JLEV)*ZPRE9F(JROF,JLEV))
-        ENDIF
-        ZRTR5(JROF,JLEV)  = ZRRED5(JROF,JLEV)*PTT5(JROF,JLEV)
-        ZRTR0(JROF,JLEV)  = ZRRED5(JROF,JLEV)*PTT0(JROF,JLEV) +&
-         &ZRRED0(JROF,JLEV)*PTT5(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ENDIF
-
-!*    2.4   Solve continuity equation
-
-  CALL GPCTY(LLVERCOR,NPROMA,IPROMVC,IST,IEND,NFLEVG,VDELB,VBH &
-          &,PUT5  ,PVT5  ,PDIVT5,ZEVT0,LRUBC &
-          &,ZDELP5(1,1)  ,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,ZPRE5L,ZPRE5M &
-          &,ZVCRSSA5F,ZVCRSSA5H,ZVCASRS5F,ZVCASRS5H,ZVCRSSA5FL,ZVCRSSA5FM &
-          &,ZEVEL5,ZVVEL5,ZSDIV5,ZSDVBC5,ZDIVP5,ZRPREF5 &
-          &,'GPCTY')
-
-  CALL GPCTYTL(NPROMA,IST,IEND,NFLEVG,VDELB,VBH &
-          &,PUT0  ,PVT0  ,PDIVT0 &
-          &,ZDELP0(1,1)  ,ZRDELP0,ZLNPR0,ZALPH0,ZRTGR0 &
-          &,ZPRE0L,ZPRE0M ,ZEVEL0,ZVVEL0,ZSDIV0 &
-          &,ZDIVP0,ZRPREF0 &
-          &,PUT5  ,PVT5  ,PDIVT5 &
-          &,ZDELP5(1,1)  ,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5 &
-          &,ZPRE5L,ZPRE5M,ZSDIV5 ,ZRPREF5 &
-          &)
-
-!*    2.4.1  Compute perturbation of vertical velocity
-
-  DO JLEV=1,NFLEVG
-    ILVVEL=MSLB2VVEL+JLEV-1
-    DO JROF=IST,IEND
-      PB2(JROF,ILVVEL)=ZVVEL5(JROF,JLEV)*ZPRE0F(JROF,JLEV)&
-       &+ZPRE5F(JROF,JLEV)*ZVVEL0(JROF,JLEV)
-    ENDDO
-  ENDDO
-
-!*    2.5   Integrate Hydrostatics
-
-  DO JROF=IST,IEND
-    ZPHI0(JROF,NFLEVG)=_ZERO_
-    ZPHI9(JROF,NFLEVG)=_ZERO_
-    ZPHI5(JROF,NFLEVG)=POROG(JROF)
-    IF (.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI) THEN
-      ZPHI95(JROF,NFLEVG)=POROG(JROF)
-    ENDIF
-  ENDDO
-
-  IF(LNHDYN) THEN
-    CALL GPGEO(NPROMA,IST,IEND,NFLEVG,ZPHI5,ZPHIF5,PTT5,ZRRED5,ZLNPR5,ZALPH5)
-    CALL GPGEOTL(NPROMA,IST,IEND,NFLEVG &
-     &,ZPHI0,ZPHIF0,PTT0,ZRRED0,ZLNPR0,ZALPH0 &
-     &,PTT5,ZRRED5,ZLNPR5,ZALPH5)
-    IF(.NOT.LTWOTL.AND.LSIMPH) THEN
-      CALL GPGEO(NPROMA,IST,IEND,NFLEVG &
-       &,ZPHI95,ZPHIF95,ZTT95,ZRRED95,ZLNPR95,ZALPH95)
-      CALL GPGEOTL(NPROMA,IST,IEND,NFLEVG &
-       &,ZPHI9,ZPHIF9,ZTT9,ZRRED9,ZLNPR9,ZALPH9 &
-       &,ZTT95,ZRRED95,ZLNPR95,ZALPH95)
-    ENDIF
-  ELSE
-    CALL GPGEO(NPROMA,IST,IEND,NFLEVG,ZPHI5,ZPHIF5,PTT5,ZR5,ZLNPR5,ZALPH5)
-    CALL GPGEOTL(NPROMA,IST,IEND,NFLEVG &
-     &,ZPHI0,ZPHIF0,PTT0,ZR0,ZLNPR0,ZALPH0 &
-     &,PTT5,ZR5,ZLNPR5,ZALPH5)
-    IF (.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI) THEN
-      CALL GPGEO(NPROMA,IST,IEND,NFLEVG &
-       &,ZPHI95,ZPHIF95,ZTT95,ZR95,ZLNPR95,ZALPH95)
-      CALL GPGEOTL(NPROMA,IST,IEND,NFLEVG &
-       &,ZPHI9,ZPHIF9,ZTT9,ZR9,ZLNPR9,ZALPH9 &
-       &,ZTT95,ZR95,ZLNPR95,ZALPH95)
-    ENDIF
-  ENDIF
-
-!*    2.6   Computes kinetic energy
-
-  DO JLEV=1,NFLEVG
-    DO JROF=IST,IEND
-      ZKENE0(JROF,JLEV)=(PUT0(JROF,JLEV)*PUT5(JROF,JLEV)&
-       &+PVT0(JROF,JLEV)*PVT5(JROF,JLEV))
-    ENDDO
-  ENDDO
-
-! end of test on llnhsiter
-
-ENDIF
-
-!*    2.6.2 Compute half-level winds for non-hydrostatic
-
-IF(LNHDYN) THEN
-  IF (.NOT.LLNHSITER) THEN
-    CALL GPHLWITL(NPROMA,IST,IEND,ZLNPR5,ZALPH5,ZWW5,ZLNPR0,ZALPH0,ZWW0)
-    CALL GPHLUVTL(NPROMA,IST,IEND,PUT5,PVT5,ZLHU5,ZLHV5,ZWW5 &
-     &,POROGL,POROGM,POROGLL,POROGMM,POROGLM &
-     &,PVORT5,PDIVT5,PUT5L,PVT5L &
-     &,ZALPH5,PTT5,ZRRED5 &
-     &,PUT0,PVT0,ZLHU0,ZLHV0,ZWW0 &
-     &,PVORT0,PDIVT0,PUT0L,PVT0L &
-     &,ZALPH0,PTT0,ZRRED0)
-    IF (.NOT.LTWOTL) THEN
-      CALL GPHLUVTL(NPROMA,IST,IEND,ZUT95,ZVT95,ZLHU95,ZLHV95,ZWW5 &
-       &,POROGL,POROGM,POROGLL,POROGMM,POROGLM &
-       &,ZVORT95,ZDIVT95,ZUT95L,ZVT95L &
-       &,ZALPH95,ZTT95,ZRRED95 &
-       &,ZUT9,ZVT9,ZLHU9,ZLHV9,ZWW0 &
-       &,ZVORT9,ZDIVT9,ZUT9L,ZVT9L &
-       &,ZALPH9,ZTT9,ZRRED9)
-    ENDIF
-  ELSE
-    CALL GPHLUVTL(NPROMA,IST,IEND,PUT5,PVT5,ZLHU5,ZLHV5,ZGPNH5(1,IGPNWW5) &
-     &,POROGL,POROGM,POROGLL,POROGMM,POROGLM &
-     &,PVORT5,PDIVT5,PUT5L,PVT5L &
-     &,ZALPH5,PTT5,ZGPNH5(1,IGPNRR5) &
-     &,PUT0,PVT0,ZLHU0,ZLHV0,ZGPNH(1,IGPNWW) &
-     &,PVORT0,PDIVT0,PUT0L,PVT0L &
-     &,ZALPH0,PTT0,ZGPNH(1,IGPNRR))
-  ENDIF
-ENDIF
-
-IF (.NOT.LLNHSITER) THEN
-
-!*    2.7   Computation of the pressure force
-
-!*    2.7.1 Computations of RT and its derivatives
-
-  DO JLEV=1,NFLEVG
-    DO JROF=IST,IEND
-      ZRT5(JROF,JLEV)=ZR5(JROF,JLEV)*PTT5(JROF,JLEV)
-      ZRT0(JROF,JLEV)= ZR5(JROF,JLEV)*PTT0(JROF,JLEV)&
-       &+ZR0(JROF,JLEV)*PTT5(JROF,JLEV)
-      IF (LSPRT) THEN
-        ZRT5L(JROF,JLEV)=RD*PTT5L(JROF,JLEV)
-        ZRT5M(JROF,JLEV)=RD*PTT5M(JROF,JLEV)
-        ZRT0L(JROF,JLEV)=RD*PTT0L(JROF,JLEV)
-        ZRT0M(JROF,JLEV)=RD*PTT0M(JROF,JLEV)
-      ELSE
-        ZRT5L(JROF,JLEV)=(RV-RD)*PTT5(JROF,JLEV)*PQT5L(JROF,JLEV)&
-         &+ ZR5(JROF,JLEV)*PTT5L(JROF,JLEV)
-        ZRT5M(JROF,JLEV)=(RV-RD)*PTT5(JROF,JLEV)*PQT5M(JROF,JLEV)&
-         &+ ZR5(JROF,JLEV)*PTT5M(JROF,JLEV)
-        ZRT0L(JROF,JLEV)= (RV-RD)*PTT5(JROF,JLEV)*PQT0L(JROF,JLEV)&
-         &+(RV-RD)*PTT0(JROF,JLEV)*PQT5L(JROF,JLEV)&
-         &+ ZR5(JROF,JLEV)*PTT0L(JROF,JLEV)&
-         &+ ZR0(JROF,JLEV)*PTT5L(JROF,JLEV)
-        ZRT0M(JROF,JLEV)= (RV-RD)*PTT5(JROF,JLEV)*PQT0M(JROF,JLEV)&
-         &+(RV-RD)*PTT0(JROF,JLEV)*PQT5M(JROF,JLEV)&
-         &+ ZR5(JROF,JLEV)*PTT0M(JROF,JLEV)&
-         &+ ZR0(JROF,JLEV)*PTT5M(JROF,JLEV)
-      ENDIF
-    ENDDO
-  ENDDO
-
-  IF(LNHDYN) THEN
-
-    CALL GNHGRPTL(NPROMA ,IST    ,IEND   ,NFLEVG  ,VC ,VBH &
-     &,ZRTR0  ,ZRT0L  ,ZRT0M  ,ZPRE0L ,ZPRE0M &
-     &,ZRPP0  ,ZLNPR0 ,ZALPH0 ,ZPRE0 ,POROGL ,POROGM &
-     &,ZPRE0F ,POROGLL,POROGMM,POROGLM &
-     &,PSPD0L ,PSPD0M &
-     &,PVORT0 ,PDIVT0 ,PSVD0L ,PSVD0M &
-     &,PUT0   ,PUT0L  ,PVT0   ,PVT0L  ,PSPD0 &
-     &,ZRDELP0,ZRTGR0 ,SITLAF ,SIDPHI ,SITLAH &
-     &,ZSGRTL ,ZSGRTM ,ZGPHL  ,ZGPHM  ,ZGRAWL ,ZGRAWM &
-     &,ZRTR5  ,ZRT5L  ,ZRT5M  ,ZPRE5L ,ZPRE5M &
-     &,ZRPP5  ,ZLNPR5 ,ZALPH5 ,ZPRE5 &
-     &,ZPRE5F ,PSPD5L ,PSPD5M &
-     &,PVORT5 ,PDIVT5 ,PSVD5L ,PSVD5M &
-     &,PUT5   ,PUT5L  ,PVT5   ,PVT5L  ,PSPD5 &
-     &,ZRDELP5,ZRTGR5 &
-     &,ZGPHL5 ,ZGPHM5 ,ZGRAWL5,ZGRAWM5)
-
-  ELSE
-
-    CALL GPGRPTL(NPROMA,IST,IEND,NFLEVG ,VC    ,VBH &
-     &,ZRT5  ,ZRT5L ,ZRT5M ,ZPRE5L,ZPRE5M &
-     &,ZRPRE5,ZRPREF5,ZRPP5,ZLNPR5,ZALPH5 &
-     &,POROGL,POROGM &
-     &,ZRT0  ,ZRT0L ,ZRT0M ,ZPRE0L,ZPRE0M &
-     &,ZRPRE0,ZRPREF0,ZRPP0,ZLNPR0,ZALPH0 &
-     &,ZSGRTL,ZSGRTM,ZSGRT5L,ZSGRT5M &
-     &)
-  ENDIF
-
-! end of test on llnhsiter
-
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       3.    Time dimension.
-!              --------------
-
+!*       1.3    Time dimension.
+!               --------------------------------------
 
 ZDT=_ZERO_
 ZDTPHY=_ZERO_
@@ -1291,74 +752,684 @@ ELSEIF(CDCONF == 'E'.OR.CDCONF == 'F') THEN
   ZTE=_ZERO_
 ENDIF
 
+!     ------------------------------------------------------------------
+
+!*       2.    Allocations.
+!              -------------
+
+!*       2.1    Non-hydrostatic array allocation (iteration)
+!               --------------------------------------
+
+IF (LNHDYN) THEN
+  IF (.NOT.ALLOCATED(ZGPNH)) ALLOCATE(ZGPNH(NPROMA,NFGPNH))
+  IF (.NOT.ALLOCATED(ZGPNH5)) ALLOCATE(ZGPNH5(NPROMA,NFGPNH))
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       3.    Gridpoint computations for the trajectory
+!              -----------------------------------------
+
+!*       3.0    Geographical derivatives of orography
+!               --------------------------------------
+
+DO JROF=IST,IEND
+  ZOROGL (JROF)=POROGL (JROF)*PGM(JROF)
+  ZOROGM (JROF)=POROGM (JROF)*PGM(JROF)
+  IF(LNHDYN) THEN
+    ZOROGLL(JROF)=POROGLL(JROF)*PGM(JROF)**2
+    ZOROGMM(JROF)=POROGMM(JROF)*PGM(JROF)**2
+    ZOROGLM(JROF)=POROGLM(JROF)*PGM(JROF)**2
+  ENDIF
+ENDDO
+
+!*       3.1    Initialization of NHS traj array (iteration)
+!               --------------------------------------
+
+IF (LNHDYN)  ZGPNH5=_ONE_
+
+!*       3.2    Read stored model trajectory at t-dt
+!               --------------------------------------
+
+! switch off most of T-DT in case where we are in the NHS iteration
+
 IF (.NOT.LLNHSITER) THEN
 
-  DO JLEV=1,NFLEVG
-    ILU1 = MSLB2U1 +JLEV-1
-    ILV1 = MSLB2V1 +JLEV-1
-    ILT1 = MSLB2T1 +JLEV-1
-    ILQ1 = MSLB2Q1 +JLEV-1
-    ILO31= MSLB2O31+JLEV-1
-    ILSPD1= MSLB2PD1+JLEV-1
-    ILSVD1= MSLB2VD1+JLEV-1
-    IF (LTWOTL) THEN
-      DO JROF=IST,IEND
-        PB2(JROF,ILU1)=PUT0(JROF,JLEV)*ZTE*ZLS
-        PB2(JROF,ILV1)=PVT0(JROF,JLEV)*ZTE*ZLS
-        PB2(JROF,ILT1)=PTT0(JROF,JLEV)*ZTE*ZLS
-        PB2(JROF,ILQ1)=PQT0(JROF,JLEV)*ZTE*ZLS
-        IF (LGPO3.OR.LSPO3) THEN
-          PB2(JROF,ILO31)=PO3T0(JROF,JLEV)*ZTE*ZLS
-        ENDIF
-      ENDDO
-    ELSE
-      DO JROF=IST,IEND
-        PB2(JROF,ILU1)=ZUT9(JROF,JLEV)*ZTE*ZLS
-        PB2(JROF,ILV1)=ZVT9(JROF,JLEV)*ZTE*ZLS
-        PB2(JROF,ILT1)=ZTT9(JROF,JLEV)*ZTE*ZLS
-        PB2(JROF,ILQ1)=ZQT9(JROF,JLEV)*ZTE*ZLS
-        IF (LGPO3.OR.LSPO3) THEN
-          PB2(JROF,ILO31)=ZO3T9(JROF,JLEV)*ZTE*ZLS
-        ENDIF
-        IF (LNHDYN) THEN
-          PB2(JROF,ILSPD1)=ZSPD9(JROF,JLEV)*ZTE*ZLS
-          PB2(JROF,ILSVD1)=ZSVD9(JROF,JLEV)*ZTE*ZLS
-        ENDIF
-      ENDDO
-    ENDIF
-  ENDDO
+  IF (LTRAJPS.AND..NOT.LLADNMI) THEN
+    IFIELDS=NG3D95*NFLEVG+NG2D95
+    CALL RDPHTRAJM(NSTEP,IST,IEND,KSTGLO,IPCT,IFIELDS,&
+     &ZUT95,ZVT95,ZTT95,ZQT95,ZPSPT95)
+    CALL RDPHTRSF(NSTEP,IST,IEND,KSTGLO,IPCT,NG2DS5,ZQS,ZTS,ZSNS)
+    KSTEP=NSTEP+1
+    CALL RDPHTRSF(KSTEP,IST,IEND,KSTGLO,IPCT,NG2DS5,ZQS1,ZTS1,ZSNS1)
 
-  IF (LTWOTL) THEN
-    DO JROF=IST,IEND
-      PB2(JROF,MSLB2SP1)=PSPT0(JROF)*ZTE*ZLS
-    ENDDO
-  ELSE
-    DO JROF=IST,IEND
-      PB2(JROF,MSLB2SP1)=ZSPT9(JROF)*ZTE*ZLS
-    ENDDO
   ENDIF
-
-!*          3.1    Scalar variables
-
-  DO JVAR=1,NFPASS
-    DO JLEV=1,NFLEVG
-      ILEV=MSLB2SV1+(JVAR-1)*NFLEVG+JLEV-1
-      IF (LTWOTL) THEN
-        DO JROF=IST,IEND
-          PB2(JROF,ILEV)=PSVT0(JROF,JLEV,JVAR)*ZTE*ZLS
-        ENDDO
-      ELSE
-        DO JROF=IST,IEND
-          PB2(JROF,ILEV)=ZSVT9(JROF,JLEV,JVAR)*ZTE*ZLS
-        ENDDO
-      ENDIF
-    ENDDO
-  ENDDO
+  IF (LNHDYN.AND.LTRAJNH) THEN
+    INHFIELDS=NG3NH95*NFLEVG+1
+    CALL RDNHTRAJM(NSTEP,IST,IEND,KSTGLO,IPCT,INHFIELDS,&
+     &ZSPDT95,ZSVDT95,ZVORT95,ZDIVT95,ZUT95L,ZVT95L,&
+     &ZUT95,ZVT95,ZTT95,ZPSPT95)
+  ENDIF
 
 ENDIF
 
-!*    3.2   Initialization of indices for the scalar variables
-!           which pass through physics
+! NHS iteration: corrective step: read trajectory
+
+IF (LLNHSITER.AND.LTRAJNH) THEN
+
+  IITFIELDS=13*NFLEVG+1
+  CALL RDITTRAJM(NSTEP,IST,IEND,KSTGLO,IPCT,IITFIELDS,&
+   &PUT5,PVT5,PTT5,PSVDT5,ZGPNH5(1,IGPN3Y5),ZGPNH5(1,IGPNRR5),&
+   &ZGPNH5(1,IGPNGL5),ZGPNH5(1,IGPNGM5),ZGPNH5(1,IGPNWW5),&
+   &PVORT5,PDIVT5,PUT5L,PVT5L,PSPT5)
+
+ENDIF
+
+!*       3.3    Get surface variables from incore traj
+!               --------------------------------------
+
+IBLK=(KSTGLO-1)/NPROMA+1
+IF (.NOT.LLNHSITER.AND.(LSIMPH.OR.LSPHLC)) THEN
+  CALL GET_TRAJ_SFC(ZGP5,ZGP5CST,NSTEP,IBLK,IST,IEND)
+ENDIF
+
+!*       3.4    Map factor
+!               --------------------------------------
+
+IF(.NOT.(RSTRET == _ONE_.AND.NSTTYP == 1)) THEN
+
+  CALL GPMPFC(&
+   ! --- INPUT ---------------------------------------------------------
+   &LLNHSITER,IST,IEND,0,PGM,&
+   ! --- INPUT/OUTPUT --------------------------------------------------
+   &PUT5,PVT5,PDIVT5,PTT5L,PTT5M,PSPDT5L,PSPDT5M,PSVDT5L,PSVDT5M,&
+   &ZDUM,ZDUM,&
+   &ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
+   &PUT5L,PVT5L,PVORT5,PQT5L,PQT5M,PO3T5L,PO3T5M,ZDUM,ZDUM,&
+   &ZDUM,ZDUM,PSVT5L,PSVT5M,&
+   &ZDUM,ZDUM,ZDUM,&
+   ! --- INPUT-TEST ----------------------------------------------------
+   &'GPMPFC')
+
+ENDIF
+
+!*       3.5    surface pressure variables and surface variables
+!               --------------------------------------
+
+CALL GPSPV(CDCONF,LLFULLIMP,LLNHSITER,LLADNMI,.TRUE.,IST,IEND,PGM &
+ &,PSPT5  ,PSPT5L,PSPT5M ,ZPSPT95,ZDUMSPT,ZDUMSPT &
+ &,ZDUMSPT,ZPRE5 ,ZDUMSPT,ZPRE5L ,ZDUMSPT,ZPRE5M &
+ &,ZDUMSPT,ZPRE95,ZDUMSPT,ZDUMSPT,ZDUMSPT,ZDUMSPT,'GPSPV')
+
+! Initialize auxillary variables
+! ------------------------------
+
+!*       3.6    Compute pressure
+!               --------------------------------------
+
+CALL GPPREH  (NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE5)
+
+IF ((.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI).OR.&
+ &(LNHDYN.AND..NOT.LLNHSITER.AND..NOT.LTWOTL)) THEN
+  CALL GPPREH  (NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE95)
+
+ENDIF
+
+!*       3.7    Compute auxillary arrays related to the vertical
+!               --------------------------------------
+
+CALL GPXYB(NPROMA,IST,IEND,NFLEVG,VDELB,VC &
+          &,ZPRE5,ZDELP5(1,1),ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5 &
+          &,ZRPRE5,ZRPP5)
+
+!*       3.8    Compute pressure at full levels
+!               --------------------------------------
+
+CALL GPPREF  (NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH5,ZPRE5,ZPRE5F)
+
+!*       3.9    Case of finite elements
+!               --------------------------------------
+
+IF(LVERTFE) THEN
+  DO JLEV = 1, NFLEVG
+    DO JROF = IST,IEND
+      ZRPREF5(JROF,JLEV)=_ONE_/ZPRE5F(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
+
+!*       3.10/3.11    t-dt auxillary arrays
+!               --------------------------------------
+
+IF ((.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI).OR.&
+ &(LNHDYN.AND..NOT.LLNHSITER.AND..NOT.LTWOTL)) THEN
+  CALL GPXYB(NPROMA,IST,IEND,NFLEVG,VDELB,VC &
+   &,ZPRE95,ZDELP95(1,1),ZRDELP95,ZLNPR95,ZALPH95 &
+   &,ZRTGR95,ZRPRE95,ZRPP95)
+
+  CALL GPPREF  (NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH95,ZPRE95,ZPRE95F)
+
+ENDIF
+
+IF (.NOT.LLNHSITER) THEN
+
+!*       3.12   Compute R, Cp and Kappa
+!               --------------------------------------
+
+  CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PQT5,ZDUM,ZDUM,ZCP5,ZR5,ZKAP5)
+
+  IF (.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI) THEN
+    CALL GPRCP(NPROMA,IST,IEND,NFLEVG,ZQT95,ZDUM,ZDUM,ZCP95,ZR95,ZKAP95)
+
+  ENDIF
+
+!*       3.13   Compute reduced NHS "R"
+!               --------------------------------------
+
+  IF(LNHDYN) THEN
+    DO JLEV = 1, NFLEVG
+      DO JROF = IST,IEND
+        ZRRED5(JROF,JLEV) = ZR5(JROF,JLEV)/(_ONE_+PSPDT5(JROF,JLEV)*&
+         &SITLAF(JLEV)/ZPRE5F(JROF,JLEV))
+
+        IF(.NOT.LTWOTL.AND.LSIMPH) THEN
+          ZRRED95(JROF,JLEV) = ZR95(JROF,JLEV)/(_ONE_+ZSPDT95(JROF,JLEV)&
+           &*SITLAF(JLEV)/ZPRE95F(JROF,JLEV))
+
+        ENDIF
+        ZRTR5(JROF,JLEV)  = ZRRED5(JROF,JLEV)*PTT5(JROF,JLEV)
+
+      ENDDO
+    ENDDO
+  ENDIF
+
+!*       3.14   Solve continuity equation
+!               --------------------------------------
+
+  CALL GPCTY(LLVERCOR,NPROMA,IPROMVC,IST,IEND,NFLEVG,VDELB,VBH &
+          &,PUT5  ,PVT5  ,PDIVT5,ZEVT0,LRUBC &
+          &,ZDELP5(1,1)  ,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,ZPRE5L,ZPRE5M &
+          &,ZVCRSSA5F,ZVCRSSA5H,ZVCASRS5F,ZVCASRS5H,ZVCRSSA5FL,ZVCRSSA5FM &
+          &,ZEVEL5,ZVVEL5,ZSDIV5,ZSDVBC5,ZDIVP5,ZRPREF5 &
+          &,'GPCTY')
+
+!*       3.15   Computations of RT and its derivatives
+!               --------------------------------------
+
+  CALL GPRT(LSPRT,NPROMA,IST,IEND,NFLEVG,RD,RV,ZR5,&
+   &PTT5,PTT5L,PTT5M,PQT5L,PQT5M,ZRT5,ZRT5L,ZRT5M,'GPRT')
+
+!*       3.16/3.17   Integrate Hydrostatics
+!               --------------------------------------
+
+  DO JROF=IST,IEND
+    ZPHI5(JROF,NFLEVG)=POROG(JROF)
+    IF (.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI) THEN
+      ZPHI95(JROF,NFLEVG)=POROG(JROF)
+    ENDIF
+  ENDDO
+
+  IF(LNHDYN) THEN
+    CALL GPGEO(NPROMA,IST,IEND,NFLEVG,ZPHI5,ZPHIF5,PTT5,ZRRED5,ZLNPR5,ZALPH5)
+
+    IF(.NOT.LTWOTL.AND.LSIMPH) THEN
+      CALL GPGEO(NPROMA,IST,IEND,NFLEVG &
+       &,ZPHI95,ZPHIF95,ZTT95,ZRRED95,ZLNPR95,ZALPH95)
+
+    ENDIF
+  ELSE
+    CALL GPGEO(NPROMA,IST,IEND,NFLEVG,ZPHI5,ZPHIF5,PTT5,ZR5,ZLNPR5,ZALPH5)
+
+    IF (.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI) THEN
+      CALL GPGEO(NPROMA,IST,IEND,NFLEVG &
+       &,ZPHI95,ZPHIF95,ZTT95,ZR95,ZLNPR95,ZALPH95)
+
+    ENDIF
+  ENDIF
+
+! end of test on llnhsiter
+
+ENDIF
+
+!*       3.18/3.19   Compute half-level winds for non-hydrostatic
+!               --------------------------------------
+
+IF(LNHDYN) THEN
+  IF (.NOT.LLNHSITER) THEN
+    CALL GPHLWI(NPROMA,IST,IEND,ZLNPR5,ZALPH5,ZWW5,'GPHLWI')
+
+    CALL GPHLUV(NPROMA,IST,IEND,PUT5,PVT5,ZLHU5,ZLHV5,ZWW5 &
+     &,ZOROGL,ZOROGM,ZOROGLL,ZOROGMM,ZOROGLM &
+     &,PVORT5,PDIVT5,PUT5L,PVT5L &
+     &,ZALPH5,PTT5,ZRRED5,'GPHLUV')
+
+    IF (.NOT.LTWOTL) THEN
+      CALL GPHLUV(NPROMA,IST,IEND,ZUT95,ZVT95,ZLHU95,ZLHV95,ZWW5 &
+       &,ZOROGL,ZOROGM,ZOROGLL,ZOROGMM,ZOROGLM &
+       &,ZVORT95,ZDIVT95,ZUT95L,ZVT95L &
+       &,ZALPH95,ZTT95,ZRRED95,'GPHLUV')
+
+    ENDIF
+  ELSE
+    CALL GPHLUV(NPROMA,IST,IEND,PUT5,PVT5,ZLHU5,ZLHV5,ZGPNH5(1,IGPNWW5) &
+     &,ZOROGL,ZOROGM,ZOROGLL,ZOROGMM,ZOROGLM &
+     &,PVORT5,PDIVT5,PUT5L,PVT5L &
+     &,ZALPH5,PTT5,ZGPNH5(1,IGPNRR5),'GPHLUV')
+
+  ENDIF
+ENDIF
+
+!*       3.20   Computation of the pressure force
+!               --------------------------------------
+
+IF (.NOT.LLNHSITER) THEN
+
+  IF(LNHDYN) THEN
+
+    CALL GNHGRP(NPROMA ,IST    ,IEND   ,NFLEVG  ,VC ,VBH &
+     &,ZRTR5  ,ZRT5L  ,ZRT5M  ,ZPRE5L ,ZPRE5M &
+     &,ZRPP5  ,ZLNPR5 ,ZALPH5 ,ZPRE5  ,ZOROGL ,ZOROGM &
+     &,ZPRE5F ,ZOROGLL,ZOROGMM,ZOROGLM,PSPDT5L ,PSPDT5M &
+     &,PVORT5 ,PDIVT5 ,PSVDT5  ,PSVDT5L ,PSVDT5M &
+     &,PUT5   ,PUT5L  ,PVT5   ,PVT5L  ,PSPDT5 &
+     &,ZRDELP5,PTT5   ,PTT5L  ,PTT5M  ,ZRTGR5 &
+     &,SITLAF ,SIDPHI ,SITLAH &
+     &,ZDUM   ,ZDUM   ,ZGPHL5 ,ZGPHM5 ,ZGRAWL5,ZGRAWM5 &
+     &,'GNHGRP')
+
+  ELSE
+
+    IF (LVERCOR) CALL ABOR1('CPGTL: LVERCOR NOT YET CODED !')
+    CALL GPGRP(.FALSE.,.FALSE. &
+     &,NPROMA,NPROMVC,IST,IEND,NFLEVG,VC,VBH &
+     &,ZRT5  ,ZRT5L ,ZRT5M ,ZPRE5L,ZPRE5M &
+     &,ZRPRE5,ZRPP5,ZLNPR5,ZDUM,ZDUM,ZALPH5,ZDUM,ZDUM &
+     &,ZOROGL,ZOROGM &
+     &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
+     &,ZSGRT5L,ZSGRT5M,ZRPREF5 &
+     &,'GPGRP')
+  ENDIF
+
+! end of test on llnhsiter
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       4.    Gridpoint computations before physics for perturbations
+!              at t-dt and t
+!              -------------
+
+!*       4.1    Initialization of NHS pert array (iteration)
+!               --------------------------------------
+
+IF (LNHDYN)  ZGPNH=_ZERO_
+
+!*       4.2    Fill pert array from buffer (iteration)
+!               --------------------------------------
+
+IF (LNHDYN.AND.LLNHSITER) THEN
+  CALL SC2RDG(GPNHBUF,IPCT,KSTGLO,ISTC,IENDC,ZGPNH)
+ENDIF
+
+!*       4.3    Fill t-dt arrays from buffer
+!               --------------------------------------
+
+IF (.NOT.LLNHSITER) THEN
+
+  IF(.NOT.LLFSTEP) THEN
+    LLRDVCASRS9F=.FALSE.
+    CALL SC2RDT9(.FALSE.,LLRDVCASRS9F,ISTC,IENDC,KSTGLO&
+     &,ZDIVT9,ZUT9,ZVT9,ZTT9,ZQT9,ZO3T9,ZLT9,ZIT9,ZAT9,ZSVT9,ZZSPT9 &
+     &,ZTT9L,ZTT9M,ZZSPT9L,ZZSPT9M &
+     &,ZSPDT9,ZSVDT9,ZDUM,ZSPDT9L,ZSVDT9L,ZSPDT9M,ZSVDT9M &
+     &,ZEDOTT9,ZVCASRS9F_USELESS,ZUNLT9,ZVNLT9,ZTNLT9,ZSPNLT9 &
+     &,ZDUM,ZDUM,ZDUM &
+     &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
+     &,ZVORT9,ZUT9L,ZVT9L,ZDUM &
+     &,'SC2RDT9')
+  ENDIF
+
+!*       4.4    part 2 of time filter inluding t-dt
+!               --------------------------------------
+
+  CALL GPTF2(&
+   ! --- INPUT ---------------------------------------------------------
+   &IST,IEND,LLFSTEP,&
+   ! --- INPUT for P.T0.; INPUT/OUTPUT for P.T9. -----------------------
+   &PUT0,PVT0,PTT0,PQT0,PO3T0,PDIVT0,PTT0L,PTT0M,PSVT0,PSPT0,PSPT0L,&
+   &PSPT0M,ZDUM,ZDUM,ZDUM,PSPDT0,PSVDT0,ZDUM,PSPDT0L,PSVDT0L,PSPDT0M,PSVDT0M,&
+   &ZUT9,ZVT9,ZTT9,ZQT9,ZO3T9,ZDIVT9,ZTT9L,ZTT9M,ZSVT9,ZZSPT9,ZZSPT9L,&
+   &ZZSPT9M,ZDUM,ZDUM,ZDUM,ZSPDT9,ZSVDT9,ZDUM,ZSPDT9L,ZSVDT9L,ZSPDT9M,ZSVDT9M,&
+   &PVORT0,PUT0L,PVT0L,ZVORT9,ZUT9L,ZVT9L,&
+   ! --- INPUT-TEST ----------------------------------------------------
+   &'GPTF2')
+
+! end of test on llnhsiter
+
+ENDIF
+
+!*       4.7    Map factor
+!               --------------------------------------
+
+IF(.NOT.(RSTRET == _ONE_.AND.NSTTYP == 1)) THEN
+
+  CALL GPMPFC(&
+   ! --- INPUT ---------------------------------------------------------
+   &LLNHSITER,IST,IEND,0,PGM,&
+   ! --- INPUT/OUTPUT --------------------------------------------------
+   &PUT0,PVT0,PDIVT0,PTT0L,PTT0M,PSPDT0L,PSPDT0M,PSVDT0L,PSVDT0M,&
+   &ZDUM,ZDUM,&
+   &ZUT9,ZVT9,ZDIVT9,ZTT9L,ZTT9M,ZSPDT9L,ZSPDT9M,ZSVDT9L,ZSVDT9M,&
+   &PUT0L,PVT0L,PVORT0,PQT0L,PQT0M,PO3T0L,PO3T0M,ZDUM,ZDUM,&
+   &ZDUM,ZDUM,PSVT0L,PSVT0M,&
+   &ZVORT9,ZUT9L,ZVT9L,&
+   ! --- INPUT-TEST ----------------------------------------------------
+   &'GPMPFC')
+
+ENDIF
+
+!*       4.8    surface pressure variables and surface variables
+!               --------------------------------------
+
+CALL GPSPVTL(CDCONF,LLFULLIMP,LLNHSITER,LLADNMI,IST,IEND,PGM &
+ &,PSPT5L,PSPT5M &
+ &,ZPRE5 ,ZPRE95 &
+ &,PSPT0 ,PSPT0L,PSPT0M,ZZSPT9,ZZSPT9L,ZZSPT9M &
+ &,ZSPT0 ,ZPRE0 ,ZSPT0L,ZPRE0L,ZSPT0M,ZPRE0M &
+ &,ZSPT9 ,ZPRE9 ,ZSPT9L,ZSPT9M,'GPSPVTL')
+
+!*       4.9    semi-lagrangian buffers
+!               --------------------------------------
+
+! zero the SL2 buffer:
+  PB2(:,:)=_ZERO_            ! (OK for LMESSP?)
+! zero the SL1 buffer:
+  PB1(:,:)=_ZERO_            ! (OK for LMESSP?)
+
+! Initialize auxillary variables
+! ------------------------------
+
+!*       4.10    Compute pressure
+!               --------------------------------------
+
+CALL GPPREHTL(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE0)
+
+IF ((.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI).OR.&
+ &(LNHDYN.AND..NOT.LLNHSITER.AND..NOT.LTWOTL)) THEN
+  CALL GPPREHTL(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRE9)
+ENDIF
+
+!*       4.11    Compute auxillary arrays related to the vertical
+!               --------------------------------------
+
+CALL GPXYBTL(NPROMA,IST,IEND,NFLEVG,VDELB,VC &
+          &,ZPRE0,ZDELP0(1,1),ZRDELP0,ZLNPR0,ZALPH0,ZRTGR0 &
+          &,ZRPRE0,ZRPP0 &
+          &,ZPRE5,ZDELP5(1,1),ZRDELP5,ZLNPR5,ZRPRE5,ZRPP5)
+
+!*       4.12    Compute pressure at full levels
+!               --------------------------------------
+
+CALL GPPREFTL(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH0,ZPRE0,ZPRE0F &
+                                           &,ZALPH5,ZPRE5,ZPRE5F)
+
+!*       4.13    Case of finite elements
+!               --------------------------------------
+
+IF(LVERTFE) THEN
+  DO JLEV = 1, NFLEVG
+    DO JROF = IST,IEND
+      ZRPREF0(JROF,JLEV)=-ZPRE0F(JROF,JLEV)*ZRPREF5(JROF,JLEV)**2
+    ENDDO
+  ENDDO
+ENDIF
+
+!*       4.14/4.15    t-dt auxillary arrays
+!               --------------------------------------
+
+IF ((.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI).OR.&
+ &(LNHDYN.AND..NOT.LLNHSITER.AND..NOT.LTWOTL)) THEN
+  CALL GPXYBTL(NPROMA,IST,IEND,NFLEVG,VDELB,VC &
+   &,ZPRE9,ZDELP9(1,1),ZRDELP9,ZLNPR9,ZALPH9,ZRTGR9 &
+   &,ZRPRE9,ZRPP9 &
+   &,ZPRE95,ZDELP95(1,1),ZRDELP95,ZLNPR95,ZRPRE95,ZRPP95)
+
+  CALL GPPREFTL(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH9,ZPRE9 &
+   &,ZPRE9F,ZALPH95,ZPRE95,ZPRE95F)
+ENDIF
+
+IF (.NOT.LLNHSITER) THEN
+
+!*       4.16   Compute R, Cp and Kappa
+!               --------------------------------------
+
+  CALL GPRCPTL(NPROMA,IST,IEND,NFLEVG,PQT0,ZDUM,ZDUM,ZCP0,ZR0,ZKAP0,ZCP5,ZR5)
+
+  IF (.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI) THEN
+    CALL GPRCPTL(NPROMA,IST,IEND,NFLEVG,ZQT9,ZDUM,ZDUM,ZCP9,ZR9 &
+     &,ZKAP9,ZCP95,ZR95)
+  ENDIF
+
+!*       4.17   Compute reduced NHS "R"
+!               --------------------------------------
+
+  IF(LNHDYN) THEN
+    DO JLEV = 1, NFLEVG
+      DO JROF = IST,IEND
+
+        ZRRED0(JROF,JLEV) = ZR0(JROF,JLEV)/(_ONE_+PSPDT5(JROF,JLEV)*&
+         &SITLAF(JLEV)/ZPRE5F(JROF,JLEV)) -&
+         &(SITLAF(JLEV)*ZR5(JROF,JLEV)/ZPRE5F(JROF,JLEV))/&
+         &(_ONE_+SITLAF(JLEV)*PSPDT5(JROF,JLEV)/ZPRE5F(JROF,JLEV) )**2 *&
+         &(PSPDT0(JROF,JLEV) - PSPDT5(JROF,JLEV)/ZPRE5F(JROF,JLEV) *&
+         &ZPRE0F(JROF,JLEV))
+
+        IF(.NOT.LTWOTL.AND.LSIMPH) THEN
+
+          ZRRED9(JROF,JLEV) = ZR9(JROF,JLEV)/(_ONE_+ZSPDT95(JROF,JLEV)*&
+           &SITLAF(JLEV)/ZPRE95F(JROF,JLEV)) -&
+           &(SITLAF(JLEV)*ZR95(JROF,JLEV)/ZPRE95F(JROF,JLEV))/&
+           &(_ONE_+SITLAF(JLEV)*ZSPDT95(JROF,JLEV)/ZPRE95F(JROF,JLEV))**2 &
+           &*(ZSPDT9(JROF,JLEV) - ZSPDT95(JROF,JLEV)/&
+           &ZPRE95F(JROF,JLEV)*ZPRE9F(JROF,JLEV))
+        ENDIF
+
+        ZRTR0(JROF,JLEV)  = ZRRED5(JROF,JLEV)*PTT0(JROF,JLEV) +&
+         &ZRRED0(JROF,JLEV)*PTT5(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+
+!*       4.18   Solve continuity equation
+!               --------------------------------------
+
+  CALL GPCTYTL(NPROMA,IST,IEND,NFLEVG,VDELB,VBH &
+          &,PUT0  ,PVT0  ,PDIVT0 &
+          &,ZDELP0(1,1)  ,ZRDELP0,ZLNPR0,ZALPH0,ZRTGR0 &
+          &,ZPRE0L,ZPRE0M ,ZEVEL0,ZVVEL0,ZSDIV0 &
+          &,ZDIVP0,ZRPREF0 &
+          &,PUT5  ,PVT5  ,PDIVT5 &
+          &,ZDELP5(1,1)  ,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5 &
+          &,ZPRE5L,ZPRE5M,ZSDIV5 ,ZRPREF5 &
+          &)
+
+!*       4.19   Compute perturbation of vertical velocity
+!               --------------------------------------
+
+  DO JLEV=1,NFLEVG
+    ILVVEL=MSLB2VVEL+JLEV-1
+    DO JROF=IST,IEND
+      PB2(JROF,ILVVEL)=ZVVEL5(JROF,JLEV)*ZPRE0F(JROF,JLEV)&
+       &+ZPRE5F(JROF,JLEV)*ZVVEL0(JROF,JLEV)
+    ENDDO
+  ENDDO
+
+!*       4.20   Computations of RT and its derivatives
+!               --------------------------------------
+
+  CALL GPRTTL(LSPRT,NPROMA,IST,IEND,NFLEVG,RD,RV,&
+   &ZR5,PTT5,PTT5L,PTT5M,PQT5L,PQT5M,&
+   &ZR0,PTT0,PTT0L,PTT0M,PQT0L,PQT0M,ZRT0,ZRT0L,ZRT0M,'GPRTTL')
+
+!*       4.21/4.22   Integrate Hydrostatics
+!               --------------------------------------
+
+  DO JROF=IST,IEND
+    ZPHI0(JROF,NFLEVG)=_ZERO_
+    ZPHI9(JROF,NFLEVG)=_ZERO_
+  ENDDO
+
+  IF(LNHDYN) THEN
+
+    CALL GPGEOTL(NPROMA,IST,IEND,NFLEVG &
+     &,ZPHI0,ZPHIF0,PTT0,ZRRED0,ZLNPR0,ZALPH0 &
+     &,PTT5,ZRRED5,ZLNPR5,ZALPH5)
+
+    IF(.NOT.LTWOTL.AND.LSIMPH) THEN
+      CALL GPGEOTL(NPROMA,IST,IEND,NFLEVG &
+       &,ZPHI9,ZPHIF9,ZTT9,ZRRED9,ZLNPR9,ZALPH9 &
+       &,ZTT95,ZRRED95,ZLNPR95,ZALPH95)
+    ENDIF
+
+  ELSE
+
+    CALL GPGEOTL(NPROMA,IST,IEND,NFLEVG &
+     &,ZPHI0,ZPHIF0,PTT0,ZR0,ZLNPR0,ZALPH0 &
+     &,PTT5,ZR5,ZLNPR5,ZALPH5)
+
+    IF (.NOT.LTWOTL.AND.LSIMPH.AND..NOT.LLADNMI) THEN
+      CALL GPGEOTL(NPROMA,IST,IEND,NFLEVG &
+       &,ZPHI9,ZPHIF9,ZTT9,ZR9,ZLNPR9,ZALPH9 &
+       &,ZTT95,ZR95,ZLNPR95,ZALPH95)
+    ENDIF
+
+  ENDIF
+
+!*       4.23   Computes kinetic energy
+!               --------------------------------------
+
+  DO JLEV=1,NFLEVG
+    DO JROF=IST,IEND
+      ZKENE0(JROF,JLEV)=(PUT0(JROF,JLEV)*PUT5(JROF,JLEV)&
+       &+PVT0(JROF,JLEV)*PVT5(JROF,JLEV))
+    ENDDO
+  ENDDO
+
+! end of test on llnhsiter
+
+ENDIF
+
+!*       4.24   Compute half-level winds for non-hydrostatic
+!               --------------------------------------
+
+IF(LNHDYN) THEN
+
+  IF (.NOT.LLNHSITER) THEN
+
+    CALL GPHLWITL(NPROMA,IST,IEND,ZLNPR5,ZALPH5,ZWW5,ZLNPR0,ZALPH0,ZWW0,'GPHLWITL')
+
+    CALL GPHLUVTL(NPROMA,IST,IEND,PUT5,PVT5,ZLHU5,ZLHV5,ZWW5 &
+     &,ZOROGL,ZOROGM,ZOROGLL,ZOROGMM,ZOROGLM &
+     &,PVORT5,PDIVT5,PUT5L,PVT5L &
+     &,ZALPH5,PTT5,ZRRED5 &
+     &,PUT0,PVT0,ZLHU0,ZLHV0,ZWW0 &
+     &,PVORT0,PDIVT0,PUT0L,PVT0L &
+     &,ZALPH0,PTT0,ZRRED0,'GPHLUVTL')
+
+    IF (.NOT.LTWOTL) THEN
+      CALL GPHLUVTL(NPROMA,IST,IEND,ZUT95,ZVT95,ZLHU95,ZLHV95,ZWW5 &
+       &,ZOROGL,ZOROGM,ZOROGLL,ZOROGMM,ZOROGLM &
+       &,ZVORT95,ZDIVT95,ZUT95L,ZVT95L &
+       &,ZALPH95,ZTT95,ZRRED95 &
+       &,ZUT9,ZVT9,ZLHU9,ZLHV9,ZWW0 &
+       &,ZVORT9,ZDIVT9,ZUT9L,ZVT9L &
+       &,ZALPH9,ZTT9,ZRRED9,'GPHLUVTL')
+    ENDIF
+
+  ELSE
+
+    CALL GPHLUVTL(NPROMA,IST,IEND,PUT5,PVT5,ZLHU5,ZLHV5,ZGPNH5(1,IGPNWW5) &
+     &,ZOROGL,ZOROGM,ZOROGLL,ZOROGMM,ZOROGLM &
+     &,PVORT5,PDIVT5,PUT5L,PVT5L &
+     &,ZALPH5,PTT5,ZGPNH5(1,IGPNRR5) &
+     &,PUT0,PVT0,ZLHU0,ZLHV0,ZGPNH(1,IGPNWW) &
+     &,PVORT0,PDIVT0,PUT0L,PVT0L &
+     &,ZALPH0,PTT0,ZGPNH(1,IGPNRR),'GPHLUVTL')
+
+  ENDIF
+ENDIF
+
+!*       4.25   Computation of the pressure force
+!               --------------------------------------
+
+IF (.NOT.LLNHSITER) THEN
+
+  IF(LNHDYN) THEN
+
+    CALL GNHGRPTL(NPROMA ,IST    ,IEND   ,NFLEVG  ,VC ,VBH &
+     &,ZRTR0  ,ZRT0L  ,ZRT0M  ,ZPRE0L ,ZPRE0M &
+     &,ZRPP0  ,ZLNPR0 ,ZALPH0 ,ZPRE0 ,ZOROGL ,ZOROGM &
+     &,ZPRE0F ,ZOROGLL,ZOROGMM,ZOROGLM &
+     &,PSPDT0L ,PSPDT0M &
+     &,PVORT0 ,PDIVT0 ,PSVDT0L ,PSVDT0M &
+     &,PUT0   ,PUT0L  ,PVT0   ,PVT0L  ,PSPDT0 &
+     &,ZRDELP0,ZRTGR0 ,SITLAF ,SIDPHI ,SITLAH &
+     &,ZSGRTL ,ZSGRTM ,ZGPHL  ,ZGPHM  ,ZGRAWL ,ZGRAWM &
+     &,ZRTR5  ,ZRT5L  ,ZRT5M  ,ZPRE5L ,ZPRE5M &
+     &,ZRPP5  ,ZLNPR5 ,ZALPH5 ,ZPRE5 &
+     &,ZPRE5F ,PSPDT5L ,PSPDT5M &
+     &,PVORT5 ,PDIVT5 ,PSVDT5L ,PSVDT5M &
+     &,PUT5   ,PUT5L  ,PVT5   ,PVT5L  ,PSPDT5 &
+     &,ZRDELP5,ZRTGR5 &
+     &,ZGPHL5 ,ZGPHM5 ,ZGRAWL5,ZGRAWM5,'GNHGRPTL')
+
+  ELSE
+
+    CALL GPGRPTL(NPROMA,IST,IEND,NFLEVG ,VC    ,VBH &
+     &,ZRT5  ,ZRT5L ,ZRT5M ,ZPRE5L,ZPRE5M &
+     &,ZRPRE5,ZRPREF5,ZRPP5,ZLNPR5,ZALPH5 &
+     &,ZOROGL,ZOROGM &
+     &,ZRT0  ,ZRT0L ,ZRT0M ,ZPRE0L,ZPRE0M &
+     &,ZRPRE0,ZRPREF0,ZRPP0,ZLNPR0,ZALPH0 &
+     &,ZSGRTL,ZSGRTM &
+     &,'GPGRPTL')
+  ENDIF
+
+! end of test on llnhsiter
+
+ENDIF
+
+!*       4.26   Initialize PB2 buffer
+!               --------------------------------------
+
+IF (.NOT.LLNHSITER) THEN
+
+  CALL GPINISLB(&
+   ! --- INPUT ---------------------------------------------------------
+   & CDCONF,IST,IEND,.FALSE.,ZLS,ZLS,ZTE &
+   &,PUT0,PVT0,PTT0,PQT0,PO3T0,ZDUM,ZDUM,ZDUM &
+   &,PSPDT0,PSVDT0,ZDUM,PSVT0,PSPT0 &
+   &,ZUT9,ZVT9,ZTT9,ZQT9,ZO3T9,ZDUM,ZDUM,ZDUM &
+   &,ZSPDT9,ZSVDT9,ZDUM,ZSVT9,ZSPT9 &
+   &,ZDUM,ZDUM,ZDUM &
+   ! --- OUTPUT --------------------------------------------------------
+   &,PB2(1,MSLB2U1),PB2(1,MSLB2V1),PB2(1,MSLB2T1) &
+   &,PB2(1,MSLB2Q1),PB2(1,MSLB2O31),ZDUM &
+   &,ZDUM,ZDUM &
+   &,PB2(1,MSLB2PD1),PB2(1,MSLB2VD1),ZDUM,PB2(1,MSLB2SV1) &
+   &,PB2(1,MSLB2SP1) &
+   &,ZDUM,ZDUM,ZDUM &
+   &,ZDUMSPT &
+   &,ZDUM,ZDUM,ZDUM &
+   ! --- INPUT-TEST ----------------------------------------------------
+   &,'GPINISLB')
+
+ENDIF
+
+!*       4.27   Initialization of indices for the scalar variables
+!               which pass through physics
+!               --------------------------------------
 
 IOZONE=0
 IF (LOZONE) THEN
@@ -1375,8 +1446,8 @@ ENDIF
 !*       5.    Call physics.
 !              -------------
 
-!        5. 1  Call simplified physics
-!              -----------------------
+!        5.1  Call simplified physics
+!             -----------------------
 
 !        5.1.1 Call parametrization
 !              --------------------
@@ -1385,9 +1456,6 @@ IF (LSIMPH.AND..NOT.LLADNMI.AND..NOT.LLNHSITER) THEN
 
   CALL MF_PHYSTL &
  & (IST,IEND,IPCT,KGL3,KGL4,KOFF,KSTGLO,LDRETCFOU,ZDTPHY, &
- & PBASCOTC,PBASSITC,PFORAB3C,PFORAB4C,PFORAB6C,PFORAB3N,PFORAB4N,PFORAB6N, &
- & PFORAT1C,PFORAT2C,PFORAT3C,PFORAT4C,PFORAT5C,PFORAT1N,PFORAT2N,PFORAT3N, &
- & PFORAT4N,PFORAT5N,PFOCOR,PFOAC, &
  & PGELAM,PGEMU,PGM,POROG, &
  & PUT0,PVT0,PTT0,PQT0,PQT0L,PQT0M, &
  & ZCP0,ZDELP0,ZRDELP0,ZPHI0,ZPHIF0,ZPRE0,ZPRE0F,ZEVEL0, &
@@ -1396,8 +1464,6 @@ IF (LSIMPH.AND..NOT.LLADNMI.AND..NOT.LLNHSITER) THEN
  & ZQS,ZQS1,ZSNS,ZTS,ZTS1, &
  & PB2, &
  & IFIELDS, &
- & PRAB3C,PRAB4C,PRAB6C,PRAB3N,PRAB4N,PRAB6N,PRAT1C,PRAT2C,PRAT3C,PRAT4C, &
- & PRAT5C,PRAT1N,PRAT2N,PRAT3N,PRAT4N,PRAT5N,PCOR,PAC, &
  & PUT5,PVT5,PTT5,PQT5,PQT5L,PQT5M, &
  & ZCP5,ZDELP5,ZRDELP5,ZPHI5,ZPHIF5,ZPRE5,ZPRE5F,ZEVEL5, &
  & ZUT95,ZVT95,ZTT95,ZQT95, &
@@ -1408,27 +1474,27 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       7.    Dynamics.
+!*       6.    Dynamics.
 !              ---------
 
-
-!*    7.1   Schema semi-lagrangien.
-
 IF(LLNHSITER) THEN
-!     ------------------------------------------------------------------
-!*       7.0   NHS iteration: corrective step: trajectory read in 1.1
-!
-!*             corrector computation
+
+!*       6.1   NHS iteration: corrective step
+!              ------------------------------
+!              corrector computation
 
   CALL GNHSIMTL(IST,IEND,&
-   &POROGL,POROGM,&
-   &PUT0,PVT0,PTT0,PSVD0,ZLHU0,ZLHV0,ZLNPR0,&
+   &ZOROGL,ZOROGM,&
+   &PUT0,PVT0,PTT0,PSVDT0,ZLHU0,ZLHV0,ZLNPR0,&
    &ZGPNH(1,IGPN3Y),ZGPNH(1,IGPNRR),ZGPNH(1,IGPNGL),ZGPNH(1,IGPNGM),&
    &PB2(1,MSLB2PD1),&
-   &PUT5,PVT5,PTT5,PSVD5,ZLHU5,ZLHV5,ZLNPR5,&
+   &PUT5,PVT5,PTT5,PSVDT5,ZLHU5,ZLHV5,ZLNPR5,&
    &ZGPNH5(1,IGPN3Y5),ZGPNH5(1,IGPNRR5),ZGPNH5(1,IGPNGL5),ZGPNH5(1,IGPNGM5))
 
 ELSEIF(LSLAG) THEN
+
+!*       6.2   Semi-lagrangian scheme 
+!              -----------------------
 
   CALL LACDYNTL(CDCONF,NPROMA,IST,IEND,NFPASS,ZDT &
    &,ZUT9,ZVT9 &
@@ -1443,7 +1509,7 @@ ELSEIF(LSLAG) THEN
    &,ZPRE5,ZKAP5,ZDELP5,ZRDELP5,ZEVEL5,ZVVEL5 &
    &,ZSGRT5L,ZSGRT5M &
    &,PGM,PRCORI,PGOMVRL,PGOMVRM &
-   &,POROG,POROGL,POROGM &
+   &,POROG,ZOROGL,ZOROGM &
    &,ZEDOTT9,ZUNLT9,ZVNLT9,ZTNLT9,ZSPNLT9 & 
    &,ZEDOTT95,ZUNLT95,ZVNLT95,ZTNLT95,ZSPNLT95 &
    &,PB1(1,MSLB1U9),PB1(1,MSLB1V9),PB1(1,MSLB1T9) &
@@ -1471,8 +1537,8 @@ ELSEIF(LSLAG) THEN
    &,'LACDYNTL')
 !       Wow!
 
-!     7.15 SIMPLE PHYSICS.
-!     -------------------
+!        6.3   simplified physics.
+!              -------------------
 
   IF (CDCONF /= 'E'.AND.CDCONF /= 'F'.AND.LSPHLC) THEN
 
@@ -1489,6 +1555,9 @@ ELSEIF(LSLAG) THEN
      &,PB2(1,MSLB2U1),PB2(1,MSLB2V1),PB2(1,MSLB2T1))
 
   ENDIF
+
+!        6.4   Read elements for semi-lagrangian trajectory into PB.
+!              -----------------------------------------------------
 
   IF (NTRSLTYPE == 2) THEN
     IBLK=(KSTGLO-1)/NPROMA+1
@@ -1508,14 +1577,18 @@ ELSEIF(LSLAG) THEN
 ELSE
 
   IF(LNHDYN) THEN
+
+!*       6.5   Eulerian scheme : NHS
+!              -----------------------
+
     CALL GNHDYNTL(CDCONF,NPROMA,IST,IEND,NFPASS,ZDT &
      &,PUT0,PVT0,PTT0,PQT0,PVORT0,PDIVT0,PSVT0 &
-     &,PUT0L,PVT0L,PTT0L,PQT0L,ZSPT0L,PSVT0L,POROGL,POROGM &
-     &,PTT0M,PQT0M,ZSPT0M,PSVT0M,POROGLL,POROGMM,POROGLM &
-     &,PSPD0,PSVD0,ZRRED0,ZLHU0,ZLHV0 &
-     &,PSPD0L,PSPD0M,PSVD0L,PSVD0M &
-     &,ZUT9,ZVT9,ZDIVT9,ZTT9,ZSPD9,ZSVD9,ZLHU9,ZLHV9 &
-     &,ZTT9L,ZSPT9L,ZSPD9L,ZSVD9L,ZTT9M,ZSPT9M,ZSPD9M,ZSVD9M &
+     &,PUT0L,PVT0L,PTT0L,PQT0L,ZSPT0L,PSVT0L,ZOROGL,ZOROGM &
+     &,PTT0M,PQT0M,ZSPT0M,PSVT0M,ZOROGLL,ZOROGMM,ZOROGLM &
+     &,PSPDT0,PSVDT0,ZRRED0,ZLHU0,ZLHV0 &
+     &,PSPDT0L,PSPDT0M,PSVDT0L,PSVDT0M &
+     &,ZUT9,ZVT9,ZDIVT9,ZTT9,ZSPDT9,ZSVDT9,ZLHU9,ZLHV9 &
+     &,ZTT9L,ZSPT9L,ZSPDT9L,ZSVDT9L,ZTT9M,ZSPT9M,ZSPDT9M,ZSVDT9M &
      &,PRCORI,PGM,PRATATH,PRATATX,ZSDIV0,ZKENE0,ZEVEL0,ZVVEL0 &
      &,ZSGRTL,ZSGRTM,ZGPHL,ZGPHM,ZGRAWL,ZGRAWM &
      &,ZPRE0,ZPRE0F,ZRDELP0,ZLNPR0,ZLNPR9,ZALPH0,ZRTR0,ZKAP0 &
@@ -1530,13 +1603,18 @@ ELSE
      &,PUT5,PVT5,PTT5,PQT5,PVORT5,PDIVT5,PSVT5 &
      &,PUT5L,PVT5L,PTT5L,PQT5L,PSVT5L &
      &,PTT5M,PQT5M,PSVT5M &
-     &,PSPD5,PSVD5,ZRRED5,ZLHU5,ZLHV5 &
-     &,PSPD5L,PSPD5M,PSVD5L,PSVD5M &
-     &,ZUT95,ZVT95,ZDIVT95,ZTT95,ZSPD95,ZSVD95,ZLHU95,ZLHV95 &
+     &,PSPDT5,PSVDT5,ZRRED5,ZLHU5,ZLHV5 &
+     &,PSPDT5L,PSPDT5M,PSVDT5L,PSVDT5M &
+     &,ZUT95,ZVT95,ZDIVT95,ZTT95,ZSPDT95,ZSVDT95,ZLHU95,ZLHV95 &
      &,ZSDVBC5,ZEVEL5,ZVVEL5,ZGPHL5,ZGPHM5,ZGRAWL5,ZGRAWM5 &
      &,ZPRE5,ZPRE5F,ZRDELP5,ZLNPR5,ZLNPR95,ZALPH5,ZRTR5,ZKAP5 &
      &,ZD3Y5 )
+
   ELSE
+
+!*       6.6   Eulerian scheme : Hydrostatic
+!              -----------------------------
+
     CALL CPDYNTL(CDCONF &
      &,NPROMA,IST,IEND,NFPASS,ZDT &
      &,PUT0,PVT0,PTT0,PQT0,PO3T0,PVORT0,PDIVT0,PSVT0 &
@@ -1556,9 +1634,8 @@ ELSE
      &,PSVT5L,PSVT5M,ZSDVBC5,ZEVEL5,ZVVEL5,ZPRE5,ZRDELP5,ZKAP5)
   ENDIF
 
-!     7.3 SIMPLE PHYSICS.
-!     -------------------
-
+!*       6.7   simplified physics
+!              -------------------
 
   IF (CDCONF /= 'E'.AND.CDCONF /= 'F'.AND.LSPHLC) THEN
 
@@ -1578,8 +1655,13 @@ ELSE
 
 ENDIF
 
-!*    7.4     FILL THE SL BUFFERS FOR T-DT
-!     ------------------------------------
+!     ------------------------------------------------------------------
+
+!*       7.    Final part of vector gridpoint operations.
+!              ------------------------------------------
+
+!*       7.1   fill the SL buffers for t-dt
+!              ----------------------------
 
 CALL GPINISLB9(IST,IEND,LLADNMI,LLNHSITER &
  &,PUT0   ,PVT0    ,PTT0   ,PQT0  ,PO3T0 ,ZDUM  ,ZDUM ,ZDUM &
@@ -1591,129 +1673,49 @@ CALL GPINISLB9(IST,IEND,LLADNMI,LLNHSITER &
  &,PB2(1,MSLB2I9) ,PB2(1,MSLB2A9) ,PB2(1,MSLB2SP9)&
  &)
 
-!     ------------------------------------------------------------------
-
-!*       9.    Interface to global arrays.
-!              ---------------------------
-
-
-!*    9.1   Extension over the poles
-
-!*    9.2   SURFACE FIELDS TIMESTEPPING
-!*    9.4 PSEUDO HISTORICAL CLOUDINESS
-
-!*    9.5   CUMUL OF FLUX DIAGNOSTICS
-
-!*    9.6   MAP FACTOR
+!*       7.3   division by map factor: pert.
+!              ----------------------------
 
 IF(.NOT.(RSTRET == _ONE_.AND.NSTTYP == 1)) THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=IST,IEND
-      PUT0  (JROF,JLEV) = PUT0  (JROF,JLEV)      / PGM(JROF)
-      PVT0  (JROF,JLEV) = PVT0  (JROF,JLEV)      / PGM(JROF)
-      IF (.NOT.LLNHSITER) THEN
-        ZUT9  (JROF,JLEV) = ZUT9  (JROF,JLEV)      / PGM(JROF)
-        ZVT9  (JROF,JLEV) = ZVT9  (JROF,JLEV)      / PGM(JROF)
-      ENDIF
-      PDIVT0(JROF,JLEV) = PDIVT0(JROF,JLEV)      /(PGM(JROF)**2)
-      IF (.NOT.LTWOTL.AND..NOT.LLNHSITER) THEN
-        ZDIVT9(JROF,JLEV) = ZDIVT9(JROF,JLEV)      /(PGM(JROF)**2)
-      ENDIF
-      PTT0L (JROF,JLEV) = PTT0L (JROF,JLEV)      / PGM(JROF)
-      PTT0M (JROF,JLEV) = PTT0M (JROF,JLEV)      / PGM(JROF)
-      IF (.NOT.LTWOTL.AND..NOT.LLNHSITER) THEN
-        ZTT9L (JROF,JLEV) = ZTT9L (JROF,JLEV)      / PGM(JROF)
-        ZTT9M (JROF,JLEV) = ZTT9M (JROF,JLEV)      / PGM(JROF)
-      ENDIF
-      ! trajectory
-      PUT5  (JROF,JLEV) = PUT5  (JROF,JLEV)      / PGM(JROF)
-      PVT5  (JROF,JLEV) = PVT5  (JROF,JLEV)      / PGM(JROF)
-      PDIVT5(JROF,JLEV) = PDIVT5(JROF,JLEV)      /(PGM(JROF)**2)
-      PTT5L (JROF,JLEV) = PTT5L (JROF,JLEV)      / PGM(JROF)
-      PTT5M (JROF,JLEV) = PTT5M (JROF,JLEV)      / PGM(JROF)
-      IF(LUVDER) THEN
-        PUT0L (JROF,JLEV) = PUT0L (JROF,JLEV)   /(PGM(JROF)**2)
-        PVT0L (JROF,JLEV) = PVT0L (JROF,JLEV)   /(PGM(JROF)**2)
-        IF (.NOT.LTWOTL.AND.LVSLWBC.AND..NOT.LLNHSITER) THEN
-          ZUT9L(JROF,JLEV) = ZUT9L(JROF,JLEV)   /(PGM(JROF)**2)
-          ZVT9L(JROF,JLEV) = ZVT9L(JROF,JLEV)   /(PGM(JROF)**2)
-        ENDIF
-        ! trajectory
-        PUT5L (JROF,JLEV) = PUT5L (JROF,JLEV)   /(PGM(JROF)**2)
-        PVT5L (JROF,JLEV) = PVT5L (JROF,JLEV)   /(PGM(JROF)**2)
-      ENDIF
-      IF(LVOR) THEN
-        PVORT0(JROF,JLEV) = PVORT0(JROF,JLEV)   /(PGM(JROF)**2)
-        IF (.NOT.LTWOTL.AND.LVSLWBC.AND..NOT.LLNHSITER) THEN
-          ZVORT9(JROF,JLEV) = ZVORT9(JROF,JLEV) /(PGM(JROF)**2)
-        ENDIF
-        ! trajectory
-        PVORT5(JROF,JLEV) = PVORT5(JROF,JLEV)   /(PGM(JROF)**2)
-      ENDIF
-      IF(LGRAQ) THEN
-        PQT0L (JROF,JLEV) = PQT0L (JROF,JLEV)   / PGM(JROF)
-        PQT0M (JROF,JLEV) = PQT0M (JROF,JLEV)   / PGM(JROF)
-        ! trajectory
-        PQT5L (JROF,JLEV) = PQT5L (JROF,JLEV)   / PGM(JROF)
-        PQT5M (JROF,JLEV) = PQT5M (JROF,JLEV)   / PGM(JROF)
-      ENDIF
-      IF(LSPO3) THEN
-        PO3T0L(JROF,JLEV) = PO3T0L(JROF,JLEV)   / PGM(JROF)
-        PO3T0M(JROF,JLEV) = PO3T0M(JROF,JLEV)   / PGM(JROF)
-        ! trajectory
-        PO3T5L(JROF,JLEV) = PO3T5L(JROF,JLEV)   / PGM(JROF)
-        PO3T5M(JROF,JLEV) = PO3T5M(JROF,JLEV)   / PGM(JROF)
-      ENDIF
-      IF(LNHDYN) THEN
-        PSPD0L(JROF,JLEV) = PSPD0L(JROF,JLEV)   / PGM(JROF)
-        PSVD0L(JROF,JLEV) = PSVD0L(JROF,JLEV)   / PGM(JROF)
-        PSPD0M(JROF,JLEV) = PSPD0M(JROF,JLEV)   / PGM(JROF)
-        PSVD0M(JROF,JLEV) = PSVD0M(JROF,JLEV)   / PGM(JROF)
-        IF (.NOT.LTWOTL.AND..NOT.LLNHSITER) THEN
-          ZSPD9L(JROF,JLEV) = ZSPD9L(JROF,JLEV)   / PGM(JROF)
-          ZSPD9M(JROF,JLEV) = ZSPD9M(JROF,JLEV)   / PGM(JROF)
-          ZSVD9L(JROF,JLEV) = ZSVD9L(JROF,JLEV)   / PGM(JROF)
-          ZSVD9M(JROF,JLEV) = ZSVD9M(JROF,JLEV)   / PGM(JROF)
-        ENDIF
-        ! trajectory
-        PSPD5L(JROF,JLEV) = PSPD5L(JROF,JLEV)   / PGM(JROF)
-        PSVD5L(JROF,JLEV) = PSVD5L(JROF,JLEV)   / PGM(JROF)
-        PSPD5M(JROF,JLEV) = PSPD5M(JROF,JLEV)   / PGM(JROF)
-        PSVD5M(JROF,JLEV) = PSVD5M(JROF,JLEV)   / PGM(JROF)
-      ENDIF
-    ENDDO
-  ENDDO
 
-  DO JVAR=1,NFPASS
-    DO JLEV=1,NFLEVG
-      DO JROF=IST,IEND
-        PSVT0L(JROF,JLEV,JVAR)=PSVT0L(JROF,JLEV,JVAR)/PGM(JROF)
-        PSVT0M(JROF,JLEV,JVAR)=PSVT0M(JROF,JLEV,JVAR)/PGM(JROF)
-        !     trajectory
-        PSVT5L(JROF,JLEV,JVAR)=PSVT5L(JROF,JLEV,JVAR)/PGM(JROF)
-        PSVT5M(JROF,JLEV,JVAR)=PSVT5M(JROF,JLEV,JVAR)/PGM(JROF)
-      ENDDO
-    ENDDO
-  ENDDO
+  CALL GPMPFC(&
+   ! --- INPUT ---------------------------------------------------------
+   &LLNHSITER,IST,IEND,1,PGM,&
+   ! --- INPUT/OUTPUT --------------------------------------------------
+   &PUT0,PVT0,PDIVT0,PTT0L,PTT0M,PSPDT0L,PSPDT0M,PSVDT0L,PSVDT0M,&
+   &ZDUM,ZDUM,&
+   &ZUT9,ZVT9,ZDIVT9,ZTT9L,ZTT9M,ZSPDT9L,ZSPDT9M,ZSVDT9L,ZSVDT9M,&
+   &PUT0L,PVT0L,PVORT0,PQT0L,PQT0M,PO3T0L,PO3T0M,ZDUM,ZDUM,&
+   &ZDUM,ZDUM,PSVT0L,PSVT0M,&
+   &ZVORT9,ZUT9L,ZVT9L,&
+   ! --- INPUT-TEST ----------------------------------------------------
+   &'GPMPFC')
+
 ENDIF
 
-!*       9.7   TIME FILTER (PART 1)
+!*       7.5   part 1 of time filter
+!              ----------------------------
 
-! switch off time filter at T if NHS iteration is on
+! switch off time filter at t if NHS iteration is on
 
 IF (.NOT.LLNHSITER) THEN
 
-  CALL GPTF1(LLFULLIMP,IST,IEND,LLLSTEP,&
+  CALL GPTF1(&
+   ! --- INPUT ---------------------------------------------------------
+   &LLFULLIMP,IST,IEND,LLLSTEP,&
+   ! --- INPUT for P.T0.; INPUT/OUTPUT for P.T9. -----------------------
    &PUT0,PVT0,PTT0,PQT0,PO3T0,PDIVT0,PTT0L,PTT0M,PSVT0,PSPT0,PSPT0L,&
-   &PSPT0M,ZDUM,ZDUM,ZDUM,PSPD0,PSVD0,PSPD0L,PSVD0L,PSPD0M,PSVD0M,&
-   &ZUT9,ZVT9,ZTT9,ZQT9,ZO3T9,ZDIVT9,ZTT9L,ZTT9M,ZSVT9,ZZSPT9,&
-   &ZZSPT9L,&
-   &ZZSPT9M,ZDUM,ZDUM,ZDUM,ZSPD9,ZSVD9,ZSPD9L,ZSVD9L,ZSPD9M,ZSVD9M,&
-   &PVORT0,PUT0L,PVT0L,ZVORT9,ZUT9L,ZVT9L)
+   &PSPT0M,ZDUM,ZDUM,ZDUM,PSPDT0,PSVDT0,ZDUM,PSPDT0L,PSVDT0L,PSPDT0M,PSVDT0M,&
+   &ZUT9,ZVT9,ZTT9,ZQT9,ZO3T9,ZDIVT9,ZTT9L,ZTT9M,ZSVT9,ZZSPT9,ZZSPT9L,&
+   &ZZSPT9M,ZDUM,ZDUM,ZDUM,ZSPDT9,ZSVDT9,ZDUM,ZSPDT9L,ZSVDT9L,ZSPDT9M,ZSVDT9M,&
+   &PVORT0,PUT0L,PVT0L,ZVORT9,ZUT9L,ZVT9L,&
+   ! --- INPUT-TEST ----------------------------------------------------
+   &'GPTF1')
 
 ENDIF
 
-!*       9.8   WRITE TO WORK FILES
+!*       7.6   write to work files
+!              ----------------------------
 
 IF(.NOT.LLLSTEP.AND..NOT.LLNHSITER) THEN
 
@@ -1721,17 +1723,18 @@ IF(.NOT.LLLSTEP.AND..NOT.LLNHSITER) THEN
   CALL SC2WRT9(.FALSE.,LLWRVCASRS9F,ISTC,IENDC,KSTGLO &
    &,ZDIVT9,ZUT9,ZVT9,ZTT9,ZQT9,ZO3T9,ZLT9,ZIT9,ZAT9,ZSVT9,ZZSPT9 &
    &,ZTT9L,ZTT9M,ZZSPT9L,ZZSPT9M &
-   &,ZSPD9,ZSVD9,ZSPD9L,ZSVD9L,ZSPD9M,ZSVD9M &
+   &,ZSPDT9,ZSVDT9,ZDUM,ZSPDT9L,ZSVDT9L,ZSPDT9M,ZSVDT9M &
    &,ZEDOTT9,ZVCASRS9F_USELESS,ZUNLT9,ZVNLT9,ZTNLT9,ZSPNLT9 &
    &,ZDUM,ZDUM,ZDUM &
    &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
-   &,ZVORT9,ZUT9L,ZVT9L &
+   &,ZVORT9,ZUT9L,ZVT9L,ZDUM &
    &,'SC2WRT9')
 
 ENDIF
 
-!*  Save the intermediate "strangers" for the corrective NHS
-!   iteration, if needed (arrays will be read in section 1)
+!*       7.7/7.8   Save the intermediate "strangers" for the corrective NHS
+!              iteration, if needed (arrays will be read in the iter.)
+!              -------------------------------------------------------
 
 IF(LLNHSFIRST) THEN
   DO JLEV=1, NFLEVG
@@ -1746,19 +1749,38 @@ IF(LLNHSFIRST) THEN
   CALL SC2WRG(GPNHBUF,IPCT,KSTGLO,ISTC,IENDC,ZGPNH)
 ENDIF
 
-!*       9.9   BOUNDARY CONDITIONS MAP FACTOR SCALING
+!     ------------------------------------------------------------------
 
-DO JROF=IST,IEND
-  POROGL (JROF)=POROGL (JROF)/PGM(JROF)
-  POROGM (JROF)=POROGM (JROF)/PGM(JROF)
-  IF(LNHDYN) THEN
-    POROGLL(JROF)=POROGLL(JROF)/PGM(JROF)**2
-    POROGMM(JROF)=POROGMM(JROF)/PGM(JROF)**2
-    POROGLM(JROF)=POROGLM(JROF)/PGM(JROF)**2
-  ENDIF
-ENDDO
+!*       8.    Division by M or M**2 for derivatives: trajectory
+!              -------------------------------------------------
+
+!*       8.1   division by map factor: traj.
+!              ----------------------------
+
+IF(.NOT.(RSTRET == _ONE_.AND.NSTTYP == 1)) THEN
+
+  CALL GPMPFC(&
+   ! --- INPUT ---------------------------------------------------------
+   &LLNHSITER,IST,IEND,1,PGM,&
+   ! --- INPUT/OUTPUT --------------------------------------------------
+   &PUT5,PVT5,PDIVT5,PTT5L,PTT5M,PSPDT5L,PSPDT5M,PSVDT5L,PSVDT5M,&
+   &ZDUM,ZDUM,&
+   &ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
+   &PUT5L,PVT5L,PVORT5,PQT5L,PQT5M,PO3T5L,PO3T5M,ZDUM,ZDUM,&
+   &ZDUM,ZDUM,PSVT5L,PSVT5M,&
+   &ZDUM,ZDUM,ZDUM,&
+   ! --- INPUT-TEST ----------------------------------------------------
+   &'GPMPFC')
+
+ENDIF
 
 !     ------------------------------------------------------------------
+
+!*       9.    Deallocations
+!              -------------
+
+!*       9.1   deallocate NHS local arrays
+!              ----------------------------
 
 IF (ALLOCATED(ZGPNH)) DEALLOCATE(ZGPNH)
 IF (ALLOCATED(ZGPNH5)) DEALLOCATE(ZGPNH5)

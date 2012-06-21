@@ -71,6 +71,7 @@ USE YOMGEM   , ONLY : VP00
 !        R. El Khatib : 99-03-10 : Variables for bogussing ; frame name more robust.
 !        M. Janousek : 01-04-14 : New domain and projection parameters
 !        R. El Khatib : 01-08-07 Pruning options
+!        R. El Khatib : 02-09-03 Fix for aladin 2D model
 !     ------------------------------------------------------------------
 #endif
 
@@ -81,6 +82,7 @@ REAL_B :: ZVALH(0:NFPLEV)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ILENPR, ISTRON, ITRONC, J, JDOM, JLEV, IDOM
+INTEGER_M :: IBZONL, IBZONG
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLGARD
@@ -141,11 +143,13 @@ IF (LARPEGEF) THEN
     ELSE
       IDOM = 0
     ENDIF
+    IBZONL=MIN(8,(NFPLUX-1)/2)
+    IBZONG=MIN(8,(NFPGUX-1)/2)
     CALL SUEFRAME(CFPCA(1),LFPMAP,NMFPMAX,NFPMAX(1),NLAT(1),NLON(1),&
      &LLGARD,&
      &ZLON0,ZLAT0,ZLONC,ZLATC,RDELX(1),RDELY(1),&
      &ZLONW,ZLATS,ZLONE,ZLATN,FPRPK,&
-     &FPLX,FPLY,ZXWN,ZYWN,1,NFPLUX,1,NFPGUX,8,8,NFPLEV,VP00,&
+     &FPLX,FPLY,ZXWN,ZYWN,1,NFPLUX,1,NFPGUX,IBZONL,IBZONG,NFPLEV,VP00,&
      &ZVALH,FPVBH,IDOM,ISTRON)
 
 !*       4. INITIALISE OUTPUT FRAMES OF FILE *LATLON*
@@ -168,13 +172,15 @@ IF (LARPEGEF) THEN
       ITRONC=11 ! arbitrary values since there are no spectral fields in
       ISTRON=10 ! such files
       IDOM = 0
+      IBZONL=MIN(8,(NLON(J)-1)/2)
+      IBZONG=MIN(8,(NLAT(J)-1)/2)
       CALL SUEFRAME(CFPCA(J),LFPMAP,ITRONC,ITRONC,&
        &NLAT(J),NLON(J),LLGARD,&
        &ZLON0,ZLAT0,ZLONC,ZLATC,ZDELX,ZDELY,&
        &ZLONW,ZLATS,ZLONE,ZLATN,&
        &FPRPK,FPLX,FPLY,&
        &ZXWN,ZYWN,1,NLON(J),1,NLAT(J),&
-       &8,8,NFPLEV,VP00,ZVALH,FPVBH,IDOM,&
+       &IBZONL,IBZONG,NFPLEV,VP00,ZVALH,FPVBH,IDOM,&
        &ISTRON)
     ENDDO
   ENDIF

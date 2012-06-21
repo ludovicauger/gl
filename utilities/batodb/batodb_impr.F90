@@ -45,14 +45,7 @@ USE YOMCST, ONLY : RG
   write (NULOUT,1060)
   write (NULOUT,1061) (ECTERO(NPILOT,1,3,J1),J1=1,JPNVS)
   write(NULOUT,1070)
-  write(NULOUT,1071) (NINT(REF_STAT(J,1)*.01),J=JPNVS,2,-1)
-  J0 = JPNVS*(JPNVS-1)/2 + 1
-  do JB = JPNVS-1 , 1 , -1
-    write (NULOUT,1072) NINT(REF_STAT(JB,1)*.01),&
-      &                (ETEOST(J0-J1)/RG,J1=1,JPNVS-JB)
-    J0 = J0 - JPNVS + JB
-  enddo
-  write (NULOUT,1073) (ETEOHU(J1),J1=1,3)
+  write(NULOUT,1071) (ECTERO(NPAOB,1,1,J1),J1=1,4)
   
 ! Formats
 !------------
@@ -107,11 +100,8 @@ USE YOMCST, ONLY : RG
      &       '   600   500   400   300   250   200   150   100    70 ',&
      &       '   50    30    20    10',/)
 1061  FORMAT('      u/v        ',19F6.2)
-1070  FORMAT(//,'  Messages SATEM  (NSATEM)',/,'  -------------- ',/)
+1070  FORMAT(//,'  Messages PAOB   (NPAOB)',/,'  -------------- ',/)
 1071  FORMAT(4X,19I4)
-1072  FORMAT(I4,19F4.0)
-1073  FORMAT(/,'      humidite ',/,'      -------- ',//,&
-     &       ' 1000/700   700/500   500/300 ',/,3(F8.2,2X),/)
 
 RETURN
 END SUBROUTINE impr_init

@@ -1,4 +1,4 @@
-	SUBROUTINE PROFAC(KDATE,KNUMOD,KSCI,PLATS,PLATN,
+	SUBROUTINE PROFAC(KDATE,KNUMOD,KSCI,KSCIZ,PLATS,PLATN,
      &                     PLONW,PLONE,KNXLON,KNLATI,
      &      KSEC1,KSEC2)
 !
@@ -23,12 +23,14 @@
 !        JMA 1/98 f90 etc...
 !        JMA 7/9/99 modification jour/heure pour previ saisonniere
 !        JMA 24/01/01 ajout pour previ saisonniere indice suplementaire
+!        JMA 17/10/02 ajout pour previ PEACE indice sous-centre ISCIZ
 !-------------------------------------------------------------------
         IMPLICIT NONE    
 !
         INTEGER,DIMENSION(11) :: KDATE	
         INTEGER :: KNUMOD
         INTEGER :: KSCI
+        INTEGER :: KSCIZ
 	REAL    :: PLATS
 	REAL    :: PLATN
 	REAL    :: PLONW
@@ -121,6 +123,11 @@
             KDATE(7)=KDATE(7)/24
             KDATE(8)=KDATE(8)/24
             ENDIF
+!
+!   du a la prevision PEACE ajout de l'indice du run
+!              qui est mis a l emplacement du sous-centre 
+!
+            KSEC1(22)=KSCIZ
 
 !
 !       Maintenant le domaine et ses coordonnees

@@ -50,12 +50,14 @@ SUBROUTINE EPAK3W (PDATA,KDIM,KFIELDS,KGL,LDGP)
 !        Modified 97-05-09 : D.Dvorak -> quadratic inerpolation of LBC
 !        Modified 99-03-17 : C.Fischer - do some godam' cleaning
 !        R. El Khatib 99-04-07 : spectral aspect + cleanups
+!        Modified 02-09-06 : C. Moussy (JMA): tendency coupling
 !      --------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NSPEC2
+USE YOMCT0   , ONLY : LTENC    ,LALLTC
 USE YEMGT3B  , ONLY : NBZONLW  ,NBZONLE  ,NELOEN   ,NBZONC   ,&
             &NEDLST   ,GT3BUF   ,SP3UBC
 USE YEMDYN   , ONLY : NEFRCL
@@ -72,7 +74,7 @@ REAL_B,    INTENT(IN) :: PDATA(KDIM,KFIELDS)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: I3SIZE, ICOUNT, IGPOFF, IGT3, ILEN, ISTART,&
-             &ISWAP, ISWP1, ISWP2, ISWP3, IZGT, JAREA, &
+             &ISWAP,ISWAP1, ISWP1, ISWP2, ISWP3, IZGT, JAREA, &
              &JF, JGL, JLON, JSE
 
 !     LOCAL LOGICAL SCALARS
@@ -126,6 +128,7 @@ ELSE
   ELSE
     ISWAP=ISTART+I3SIZE
   ENDIF
+  ISWAP1=ISTART+I3SIZE*2 
 ENDIF
 
 
@@ -204,6 +207,9 @@ IF (LDGP) THEN
             ELSE
               CALL ABOR1('EPAK3W : INTERNAL ERROR NDD01')
             ENDIF
+          ELSEIF (LTENC.AND.LALLTC) THEN
+            GT3BUF(IGT3+ISWAP1)=GT3BUF(IGT3+ISWAP)
+            GT3BUF(IGT3+ISWAP)=PDATA(IZGT,JF)
           ELSE
             GT3BUF(IGT3+ISWAP)=PDATA(IZGT,JF)
           ENDIF

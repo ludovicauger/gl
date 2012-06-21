@@ -120,6 +120,17 @@ C   -113 ==> Sous-troncature implicite superieure ou egale a la
 C            limite usager de troncature.
 C   -114 ==> Ratio des troncatures (version LAM) superieur a 3.
 C            Garde-fou, modifiable dans FARCIS et FACSIM.
+C   -115 ==> (LAM) Le nombre maximum de points par parallele est insuffisant
+C            vis-a-vis de la troncature.
+C   -116 ==> (LAM) Le nombre maximum de points par meridien est insuffisant
+C            vis-a-vis de la troncature.
+C   -117 ==> (LAM) L'indicateur NDOMFP a une valeur hors de [-1,1]
+C   -118 ==> (LAM) L'indice de depart (C+I) en longitude est hors plage [1-KNXLON].
+C   -119 ==> (LAM) L'indice de fin (C+I) en longitude est errone.
+C   -120 ==> (LAM) L'indice de depart (C+I) en latitude est hors plage [1-KNLATI].
+C   -121 ==> (LAM) L'indice de fin (C+I) en latitude est errone.
+C   -122 ==> (LAM) La largeur de la zone de relaxation est trop large en longitude.
+C   -123 ==> (LAM) La largeur de la zone de relaxation est trop large en latitude.
 C
 #include "precision.h"
 C
@@ -657,8 +668,107 @@ C
           CLMESS=
      S       'RATIO DES TRONCATURES HORIZ. (VERSION LAM) SUPERIEUR A 3:
      S        GARDE-FOU, MODIFIABLE DANS FARCIS+FACSIM'
+C
+        ELSEIF (KCODE.EQ.-115) THEN
+          IF (KNUMER.EQ.JPNIIL) THEN
+            CLMESS='KNXLON<(-2*KTYPTR+1), CADRE "'
+     S             //CDACTI(1:ILACT2)//'"'
+          ELSE
+            WRITE (UNIT=CLMESS,FMT=
+     S         '(''KNXLON<(-2*KTYPTR+1), UNITE'',I3)') KNUMER
+          ENDIF
+C
+        ELSEIF (KCODE.EQ.-116) THEN
+          IF (KNUMER.EQ.JPNIIL) THEN
+            CLMESS='KNXLON<(2*KTRONC+1), CADRE "'
+     S             //CDACTI(1:ILACT2)//'"'
+          ELSE
+            WRITE (UNIT=CLMESS,FMT=
+     S         '(''KNXLON<(2*KTRONC+1), UNITE'',I3)') KNUMER
+          ENDIF
+C
+        ELSEIF (KCODE.EQ.-117) THEN
+C
+          IF (KNUMER.EQ.JPNIIL) THEN
+            CLMESS='INDICATEUR DE DOMAINE HORS [-1,1], CADRE "'
+     S             //CDACTI(1:ILACT2)//'"'
+          ELSE
+            WRITE (UNIT=CLMESS,FMT=
+     S    '(''INDICATEUR DE DOMAINE HORS [-1,1], UNITE'',
+     S       I3)')  KNUMER
+          ENDIF
+C
+        ELSEIF (KCODE.EQ.-118) THEN
+C
+          IF (KNUMER.EQ.JPNIIL) THEN
+            CLMESS=
+     S       'INDICE DE DEPART EN LONGITUDE HORS [1,KNXLON], CADRE "' 
+     S             //CDACTI(1:ILACT2)//'"'
+          ELSE
+            WRITE (UNIT=CLMESS,FMT=
+     S    '(''INDICE DE DEPART EN LONGITUDE HORS [1,KNXLON], UNITE'',
+     S       I3)')  KNUMER
+          ENDIF
+C
+        ELSEIF (KCODE.EQ.-119) THEN
+C
+          IF (KNUMER.EQ.JPNIIL) THEN
+            CLMESS='INDICE DE FIN EN LONGITUDE ERRONE, CADRE "'
+     S             //CDACTI(1:ILACT2)//'"'
+          ELSE
+            WRITE (UNIT=CLMESS,FMT=
+     S    '(''INDICE DE FIN EN LONGITUDE ERRONE, UNITE'',
+     S       I3)')  KNUMER
+          ENDIF
+C
+        ELSEIF (KCODE.EQ.-120) THEN
+C
+          IF (KNUMER.EQ.JPNIIL) THEN
+            CLMESS=
+     S       'INDICE DE DEPART EN LATITUDE HORS [1,KNLATI], CADRE "'
+     S             //CDACTI(1:ILACT2)//'"'
+          ELSE
+            WRITE (UNIT=CLMESS,FMT=
+     S    '(''INDICE DE DEPART EN LATITUDE HORS [1,KNLATI], UNITE'',
+     S       I3)')  KNUMER
+          ENDIF
+C
+        ELSEIF (KCODE.EQ.-121) THEN
+C
+          IF (KNUMER.EQ.JPNIIL) THEN
+            CLMESS='INDICE DE FIN EN LATITUDE ERRONE, CADRE "'
+     S             //CDACTI(1:ILACT2)//'"'
+          ELSE
+            WRITE (UNIT=CLMESS,FMT=
+     S    '(''INDICE DE FIN EN LATITUDE ERRONE, UNITE'',
+     S       I3)')  KNUMER
+          ENDIF
+C
+        ELSEIF (KCODE.EQ.-122) THEN
+C
+          IF (KNUMER.EQ.JPNIIL) THEN
+            CLMESS='ZONE DE RELAXATION TROP LARGE EN LONGITUDE, CADRE "'
+     S             //CDACTI(1:ILACT2)//'"'
+          ELSE
+            WRITE (UNIT=CLMESS,FMT=
+     S    '(''ZONE DE RELAXATION TROP LARGE EN LONGITUDE, UNITE'',
+     S       I3)')  KNUMER
+          ENDIF
+C
+        ELSEIF (KCODE.EQ.-123) THEN
+C
+          IF (KNUMER.EQ.JPNIIL) THEN
+            CLMESS='ZONE DE RELAXATION TROP LARGE EN LATITUDE, CADRE "'
+     S             //CDACTI(1:ILACT2)//'"'
+          ELSE
+            WRITE (UNIT=CLMESS,FMT=
+     S    '(''ZONE DE RELAXATION TROP LARGE EN LATITUDE, UNITE'',
+     S       I3)')  KNUMER
+          ENDIF
+C
         ELSEIF (KNUMER.EQ.JPNIIL) THEN
           WRITE (UNIT=CLMESS,FMT='(''ERREUR GLOBALE NUMERO'',I6)') KCODE
+C
         ELSE
           WRITE (UNIT=CLMESS,FMT='(''ERREUR GRIB'',I6,
      S           '' SUR UNITE LOGIQUE'',I3)') 200+KCODE,KNUMER

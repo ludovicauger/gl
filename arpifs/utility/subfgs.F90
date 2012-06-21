@@ -40,6 +40,7 @@ SUBROUTINE SUBFGS
 !        Modified : 98-07-06 E.Andersson- TOVS control variable
 !        Modified : 00-08-04 Y.Tremolet - use module TRAJECTORY
 !        Modified : 01-08-20 C. Fischer - get mean wind for LAM/Var
+!	 G. Desroziers : 02-09-16 also treat Aladin mean wind trajectory
 
 #include "tsmbkind.h"
 
@@ -60,7 +61,7 @@ IMPLICIT NONE
 !*    1.    SUBSTRACT THE TRAJECTORY at initial time FROM THE SP3 ARRAYS
 !           ------------------------------------------------------------
 
-CALL get_traj_spec(SP5A3,SP5A2)
+CALL get_traj_spec(SP5A3,SP5A2,SP5A1)
 IF(LELAM) CALL ECOPTRA('B')
 
 !     3-D FIELDS

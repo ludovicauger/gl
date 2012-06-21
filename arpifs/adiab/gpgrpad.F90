@@ -4,7 +4,7 @@ SUBROUTINE GPGRPAD(KPROMA,KSTART,KPROF ,KFLEV,PVC   ,PVBH &
                   &,PRT   ,PRTL   ,PRTM  ,PREL  ,PREM &
                   &,PRPRE ,PRPREF ,PRPP   ,PLNPR ,PALPH &
                   &,PSGRTL,PSGRTM &
-                  &)
+                  &,CDLOCK)
 
 
 #include "tsmbkind.h"
@@ -76,6 +76,7 @@ USE YOMDYN   , ONLY : NDLNPR
 !        Modified : 94-10-11 by Radmila Bubnova: correction in the case
 !                            of the other approximation of d (ln p).
 !        Modified : 2000-12  by A. Untch: vertical finite element scheme
+!        Modified : 02-07-09 by C. Fischer: add cdlock
 !     ------------------------------------------------------------------
 #endif
 
@@ -91,24 +92,25 @@ INTEGER_M :: KPROF
 INTEGER_M :: KPROMA
 INTEGER_M :: KSTART
 
+! * INPUT-TEST
+CHARACTER*7,INTENT(IN) :: CDLOCK
 
 
+REAL_B, INTENT(IN) :: PVC          (KFLEV), PVBH         (0:KFLEV)
+REAL_B, INTENT(IN) :: PRT5  (KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PRT5L (KPROMA,KFLEV), PRT5M (KPROMA,  KFLEV)
+REAL_B, INTENT(IN) :: PRE5L (KPROMA)      , PRE5M (KPROMA)
+REAL_B, INTENT(IN) :: PRPRE5(KPROMA,KFLEV), PRPP5 (KPROMA,  KFLEV)
+REAL_B, INTENT(IN) :: PRPREF5(KPROMA,KFLEV)
+REAL_B, INTENT(IN) :: PLNPR5(KPROMA,KFLEV), PALPH5(KPROMA,  KFLEV)
+REAL_B, INTENT(INOUT) :: PRT   (KPROMA,KFLEV)
+REAL_B, INTENT(INOUT) :: PRTL  (KPROMA,KFLEV), PRTM  (KPROMA,  KFLEV)
+REAL_B, INTENT(INOUT) :: PREL  (KPROMA)      , PREM  (KPROMA)
+REAL_B, INTENT(INOUT) :: PRPRE (KPROMA,KFLEV), PRPP  (KPROMA,  KFLEV)
+REAL_B, INTENT(INOUT) :: PRPREF(KPROMA,KFLEV)
+REAL_B, INTENT(INOUT) :: PLNPR (KPROMA,KFLEV), PALPH (KPROMA,  KFLEV)
 
-REAL_B :: PVC          (KFLEV), PVBH         (0:KFLEV)
-REAL_B :: PRT5  (KPROMA,KFLEV)
-REAL_B :: PRT5L (KPROMA,KFLEV), PRT5M (KPROMA,  KFLEV)
-REAL_B :: PRE5L (KPROMA)      , PRE5M (KPROMA)
-REAL_B :: PRPRE5(KPROMA,KFLEV), PRPP5 (KPROMA,  KFLEV)
-REAL_B :: PRPREF5(KPROMA,KFLEV)
-REAL_B :: PLNPR5(KPROMA,KFLEV), PALPH5(KPROMA,  KFLEV)
-REAL_B :: PRT   (KPROMA,KFLEV)
-REAL_B :: PRTL  (KPROMA,KFLEV), PRTM  (KPROMA,  KFLEV)
-REAL_B :: PREL  (KPROMA)      , PREM  (KPROMA)
-REAL_B :: PRPRE (KPROMA,KFLEV), PRPP  (KPROMA,  KFLEV)
-REAL_B :: PRPREF(KPROMA,KFLEV)
-REAL_B :: PLNPR (KPROMA,KFLEV), PALPH (KPROMA,  KFLEV)
-
-REAL_B :: PSGRTL(KPROMA,KFLEV), PSGRTM(KPROMA,  KFLEV)
+REAL_B, INTENT(INOUT) :: PSGRTL(KPROMA,KFLEV), PSGRTM(KPROMA,  KFLEV)
 
 !     ------------------------------------------------------------------
 REAL_B :: ZGPHL(KPROMA,0:KFLEV), ZGPHM(KPROMA,0:KFLEV)
@@ -120,6 +122,12 @@ INTEGER_M :: JLEV, JROF
 !     LOCAL REAL SCALARS
 REAL_B :: ZGT, ZGT5, ZRDELP, ZRDELP5, ZRT, ZRT5
 
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'GPGRPAD') CALL ABOR1('GPGRPAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

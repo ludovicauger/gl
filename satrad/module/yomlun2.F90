@@ -1,0 +1,11 @@
+MODULE YOMLUN2
+#include "tsmbkind.h" 
+
+      IMPLICIT NONE
+
+      INTEGER_M, PARAMETER :: NULOUT = 20
+      INTEGER_M, PARAMETER :: NULERR =  0
+
+END MODULE YOMLUN2
+
+

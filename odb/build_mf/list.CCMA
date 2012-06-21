@@ -51,6 +51,7 @@ ddl/sat_atovs.sql
 ddl/sat_rtovs.sql
 ddl/sat_rtovs_mlev.sql
 ddl/sat_satob.sql
+ddl/small.sql
 ddl/suobarea.sql
 ddl/suobarea_sat.sql
 ddl/suobarea_satob.sql

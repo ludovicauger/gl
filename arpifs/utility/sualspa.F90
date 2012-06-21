@@ -14,6 +14,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMFIMP  , ONLY : SPA3DIAG,&
             &SPVORX, SPTX, SPDIVO, SPDIVINC, SPDIVTD, SPDIVRH ,&
             &SPDIVX
+USE YOMAUX   , ONLY : LVDAUX   ,NSVDAUX  ,SPA3AUX  ,SPVDAUX
 
 #ifdef DOC
 
@@ -56,6 +57,7 @@ USE YOMFIMP  , ONLY : SPA3DIAG,&
 !     R. El Khatib  98-04-23 make the pointers point somewhere in any case for safety
 !        E.Holm     97-11-18 Ozone included
 !     R. El Khatib  01-08-20 make Ozone pointer point somewhere in any case for safety
+!        P.Smolikova 02-09-30 SPA3AUX allocation for d4 in NH
 !     ------------------------------------------------------------------
 
 #endif
@@ -67,7 +69,7 @@ IMPLICIT NONE
 INTEGER_M :: IPT, JF,JN,JV
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLFIRST, LLP
+LOGICAL :: LLP
 
 
 LLP = NPRINTLEV >= 1.OR. LALLOPR
@@ -83,7 +85,6 @@ ENDDO
 !$OMP END PARALLEL DO
 IF(LLP) THEN
   WRITE(NULOUT,9990) 'SPA3     ',SIZE(SPA3     ),SHAPE(SPA3     )
-  LLFIRST=.FALSE.
 ENDIF
 SPVOR => SPA3(1:NFLSUR,1:NSPEC2,1)
 SPDIV => SPA3(1:NFLSUR,1:NSPEC2,2)
@@ -136,6 +137,27 @@ IF(NFPASS > 0) THEN
   SPSV => SPA3(1:NFLSUR,1:NSPEC2,2+NFTHER+1:2+NFTHER+NFPASS)
 ELSE
   SPSV => SPA3(1:1,1:1,1:1)
+ENDIF
+
+IF (LVDAUX) THEN
+  ALLOCATE(SPA3AUX(NFLSUR,NSPEC2,NSVDAUX))
+!$OMP PARALLEL DO PRIVATE(JF,JN,JV)
+  DO JN=1,NSPEC2
+    DO JV=1,NSVDAUX
+      DO JF=1,NFLSUR
+        SPA3AUX(JF,JN,JV)=_ZERO_
+      ENDDO
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
+  IF(LLP) THEN
+    WRITE(NULOUT,9990) 'SPA3AUX  ',SIZE(SPA3AUX  ),SHAPE(SPA3AUX  )
+  ENDIF
+  SPVDAUX => SPA3AUX(1:NFLSUR,1:NSPEC2,1)
+ELSE
+  ! * useless SPA3AUX and SPVDAUX, arrays dimensioned with 1 for caution.
+  ALLOCATE(SPA3AUX(1,1,1))
+  SPVDAUX => SPA3AUX(1:1,1:1,1)
 ENDIF
 
 IF(LFULLIMP)THEN

@@ -46,6 +46,7 @@ numtsl = 7
 cfintraj = 'ECMA'
 LLmandalay=.FALSE.
 LL_internal_odb2ecma = .FALSE.
+basedate=0
 
 numargs = iargc()
 do j=1,numargs

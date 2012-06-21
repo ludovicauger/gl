@@ -1,6 +1,7 @@
 SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
-                   &PSPSPDG,PSPSVDG,&
-                   &PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PPSPD,PPSVD,KBUFLEN)
+                   &PSPSPDG,PSPSVDG,PSPSVDAUXG,&
+                   &PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PPSPD,PPSVD,&
+                   &PPSVDAUX,KBUFLEN)
 
 !**** *etrstom * - transposition from vertical to horizontal spectral
 !                 coefficients
@@ -24,6 +25,7 @@ SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
 !                             PSPSPG  - surface pressure
 !                             PSPSPDG - pressure departure columns (NHS)
 !                             PSPSVDG - pseudo-vertical divergence columns (NHS)
+!                             PSPSVDAUXG - auxiliary vert.div. columns (NHS)
 !                             PPVOR   - distributed vorticity
 !                             PPDIV   - distributed divergence
 !                             PPT     - distributed temperature
@@ -32,6 +34,7 @@ SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
 !                             PPSP    - distributed surface pressure
 !                             PPSPD   - distributed pressure departure
 !                             PPSVD   - distributed pseudo-vertical divergence
+!                             PPSVDAUX - auxiliary distr. vert. div.
 !                             KBUFLEN - size of communication buffer
 
 !        Implicit arguments :
@@ -61,12 +64,14 @@ SUBROUTINE ETRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
 !        00-04-11 C.Fischer Phase with CY22T1_r2 (remove mysendn etc)
 !        01-03-16 C.Fischer new mpl message passing
 !        01-03-16 M. Szczech thermodynamical ozone
+!        02-09-30 P. Smolikova : auxiliary variable for d4 in NH
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,LGPQ     ,LSPO3
+USE YOMDYNA  , ONLY : NVDVAR
 USE YOMCT0   , ONLY : NPROC    ,NPRTRN   ,NPRTRV   ,LNHDYN
 USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,&
             &NUMLL    ,NPTRLL   ,&
@@ -76,36 +81,36 @@ USE YOMTAG   , ONLY : MTAGSM
 USE YOMMPI   , ONLY : MREALT
 USE MPL_MODULE
 
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KBUFLEN
-
-
-
+! * DUMMY:
+INTEGER_M,INTENT(IN) :: KBUFLEN
 REAL_B,INTENT(IN) :: PSPVORG(:,:), PSPDIVG(:,:)
 REAL_B,INTENT(IN) :: PSPTG  (:,:), PSPQG  (:,:)
 REAL_B,INTENT(IN) :: PSPO3G (:,:), PSPSPG (:)
 REAL_B,INTENT(IN) :: PSPSPDG(:,:),PSPSVDG(:,:)
-
+REAL_B,INTENT(IN) :: PSPSVDAUXG(:,:)
 REAL_B,INTENT(OUT) :: PPVOR(:,:),PPDIV(:,:)
 REAL_B,INTENT(OUT) :: PPT  (:,:),PPQ  (:,:)
 REAL_B,INTENT(OUT) :: PPO3 (:,:), PPSP (:)
 REAL_B,INTENT(OUT) :: PPSPD(:,:),PPSVD(:,:)
+REAL_B,INTENT(OUT) :: PPSVDAUX(:,:)
 
 ! === END OF INTERFACE BLOCK ===
+!     ------------------------------------------------------------------
+
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZCOMBUF(KBUFLEN)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, ILRECV, INSFREC, IPOS, IRECV, IRECVD,&
-             &IRECVSET, ISEND, ISENDSET, ISP, ITAGR, IVERLL, &
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: ILRECV, INSFREC, IPOS, IRECV, IRECVD,&
+             &IRECVSET, ISEND, ISENDSET, ISP, IVERLL, &
              &JL, JROCB, JSP, JVERSP
 
-!     INTEGER FUNCTIONS
+! * INTEGER FUNCTIONS:
 INTEGER_M :: MYSENDSET,MYRECVSET
-
 
 !     ------------------------------------------------------------------
 IF (NPRTRN == 1) THEN
@@ -127,6 +132,9 @@ IF (NPRTRN == 1) THEN
   IF (LNHDYN) THEN
     PPSPD(:,:)=PSPSPDG(:,:)
     PPSVD(:,:)=PSPSVDG(:,:)
+    IF (NVDVAR == 4) THEN
+      PPSVDAUX(:,:)=PSPSVDAUXG(:,:)
+    ENDIF
   ENDIF
 ELSE
 
@@ -149,6 +157,9 @@ ELSE
       IF (LNHDYN) THEN
         PPSPD(JL,ISP)=PSPSPDG(IVERLL,JVERSP)
         PPSVD(JL,ISP)=PSPSVDG(IVERLL,JVERSP)
+        IF (NVDVAR == 4) THEN
+          PPSVDAUX(JL,ISP)=PSPSVDAUXG(IVERLL,JVERSP)
+        ENDIF
       ENDIF
     ENDDO
   ENDDO
@@ -193,6 +204,10 @@ DO JROCB=1,NPRTRN-1
           ZCOMBUF(IPOS)=PSPSPDG(JL,JSP)
           IPOS=IPOS+1
           ZCOMBUF(IPOS)=PSPSVDG(JL,JSP)
+          IF (NVDVAR == 4) THEN
+            IPOS=IPOS+1
+            ZCOMBUF(IPOS)=PSPSVDAUXG(JL,JSP)
+          ENDIF
         ENDIF
       ENDDO
     ENDDO
@@ -247,6 +262,10 @@ DO JROCB=1,NPRTRN-1
             PPSPD(JL,JSP)=ZCOMBUF(IPOS)
             IPOS=IPOS+1
             PPSVD(JL,JSP)=ZCOMBUF(IPOS)
+            IF (NVDVAR == 4) THEN
+              IPOS=IPOS+1
+              PPSVDAUX(JL,JSP)=ZCOMBUF(IPOS)
+            ENDIF
           ENDIF
         ENDDO
       ENDDO
@@ -275,6 +294,8 @@ IF ( NPRTRN > 1 .AND. NPROC > 1 ) THEN
   CALL MPL_BARRIER(CDSTRING='ETRSTOM:')
 
 ENDIF
+
+!     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE ETRSTOM

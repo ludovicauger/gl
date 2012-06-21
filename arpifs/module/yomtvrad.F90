@@ -93,10 +93,8 @@ INTEGER_M,ALLOCATABLE:: NVALCHAN(:,:)
 REAL_B :: TVTSBGE_LAND
 REAL_B :: TVTSBGE_SEA
 REAL_B :: TVTSBGE_ICE
-INTEGER_M :: MBGE_SATID_TOVS
-INTEGER_M :: MBGE_SATID_ATOVS
-INTEGER_M :: MBGE_RTCOEF_TOVS
-INTEGER_M :: MBGE_RTCOEF_ATOVS
+INTEGER_M :: MBGE_SATID_TOVS ,MBGE_SATID_ATOVS 
+INTEGER_M :: MBGE_RTCOEF_TOVS,MBGE_RTCOEF_ATOVS
 
 INTEGER_M :: NHULAY
 INTEGER_M :: NJPPF , NJPNSAT
@@ -142,14 +140,15 @@ INTEGER_M, ALLOCATABLE :: MKSATID(:,:), MKSUBTYPE(:,:)
 INTEGER_M, ALLOCATABLE :: MBSATID(:,:), MBSUBTYPE(:,:)
 
 ! Define series numbering.
-INTEGER_M, PARAMETER :: MXSERIES         =5
+INTEGER_M, PARAMETER :: MXSERIES         =6
 INTEGER_M, PARAMETER :: MSERIES_NOAA     =1
 INTEGER_M, PARAMETER :: MSERIES_DMSP     =2
 INTEGER_M, PARAMETER :: MSERIES_METEOSAT =3
 INTEGER_M, PARAMETER :: MSERIES_GOES     =4
 INTEGER_M, PARAMETER :: MSERIES_GMS      =5
+INTEGER_M, PARAMETER :: MSERIES_NASA     =6
 CHARACTER(LEN=8), PARAMETER :: CHSERIES(1:MXSERIES) = &
-   & (/'NOAA    ','DMSP    ','METEOSAT','GOES    ','GMS     '/)
+   & (/'NOAA    ','DMSP    ','METEOSAT','GOES    ','GMS     ','NASA    '/)
 
 ! Define sensor numbering.
 INTEGER_M, PARAMETER :: MXSENSOR         =30
@@ -162,10 +161,11 @@ INTEGER_M, PARAMETER :: MSENSOR_SSMI     = 6
 INTEGER_M, PARAMETER :: MSENSOR_VTPR1    = 7
 INTEGER_M, PARAMETER :: MSENSOR_VTPR2    = 8
 INTEGER_M, PARAMETER :: MSENSOR_METEOSAT =20
+INTEGER_M, PARAMETER :: MSENSOR_AIRS     =11
 CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
    & (/'HIRS    ','MSU     ','SSU     ','AMSUA   ','AMSUB   ','        '&
    &             ,'SSMI    ','VTPR1   ','VTPR2   ','        ','        '&
-   &             ,'        ','        ','        ','        ','        '&
+   &             ,'AIRS    ','        ','        ','        ','        '&
    &             ,'        ','        ','        ','        ','METEOSAT'&
    &             ,'        ','        ','        ','        ','        '&
    &             ,'        ','        ','        ','        ','        '/)
@@ -178,7 +178,7 @@ INTEGER_M, PARAMETER :: MSENSOR_CHANOFFL(0:MXSENSOR)= &
 LOGICAL :: LCLD_RTCALC(0:MXSENSOR)= &
  &  (/.TRUE.,.TRUE. ,.FALSE.,.TRUE. ,.FALSE.,.FALSE.,&
  &           .FALSE.,.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,&
- &           .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &           .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &           .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &           .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &           .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE./)

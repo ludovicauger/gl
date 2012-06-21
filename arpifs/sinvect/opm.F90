@@ -28,6 +28,7 @@ SUBROUTINE OPM(KDIM,PX,PY)
 !     ----------
 
 !     SPTRLCZTL,SPTRLCZAD,SIM4D,SUSCAL,   
+!     ESPTRLCZTL,ESPTRLCZAD,SIM4D,SUESCAL,
 
 !     Reference.
 !     ----------
@@ -42,11 +43,12 @@ SUBROUTINE OPM(KDIM,PX,PY)
 !        Original :       92-02-25
 !        Jan Barkmeijer : 96-10-21 option to evaluate the Hessian
 !        M.Hamrud       : 98-01-10 Extend use of parallel vectors
+!        C.Fischer: 02-09-11 Merge Aladin LAM with global IFS version
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LSIMOB
+USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LSIMOB   ,LELAM
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSP    , ONLY : SPQ
 USE YOMCVA   , ONLY : NVADIM   ,SCALPSQRT,SCALPSQRT_DV
@@ -113,7 +115,11 @@ IF (NLANTYPE==6 .OR. NLANTYPE==8) THEN
 
   IF (LJACDAV.AND.LSPTRLC0) THEN
     ZVAZX(:)=ZVAZY
-    CALL SPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
+    IF (.NOT.LELAM) THEN
+      CALL SPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
+    ELSE
+      CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
+    ENDIF
     ZVAZY=ZVAZG(:)
   ENDIF
 
@@ -129,7 +135,11 @@ IF (NLANTYPE==6 .OR. NLANTYPE==8) THEN
 
   IF (LJACDAV) THEN
     NCONF=131
-    CALL SUSCAL
+    IF (.NOT.LELAM) THEN
+      CALL SUSCAL
+    ELSE
+      CALL SUESCAL
+    ENDIF
     LSIMOB=.FALSE.
     LSUBFG=.TRUE.
   ENDIF
@@ -165,7 +175,11 @@ IF (NLANTYPE==6 .OR. NLANTYPE==8) THEN
 
   IF(LJACDAV .AND. LSPTRLC0) THEN
     ZVAZG(:)=PY
-    CALL SPTRLCZAD(ZVAZG,ZVAZX,NWTRMIN0,NWTRMAX0)
+    IF (.NOT.LELAM) THEN
+      CALL SPTRLCZAD(ZVAZG,ZVAZX,NWTRMIN0,NWTRMAX0)
+    ELSE
+      CALL ESPTRLCZAD(ZVAZG,ZVAZX,NWTRMIN0,NWTRMAX0)
+    ENDIF
     PY=ZVAZX(:)
   ENDIF
 

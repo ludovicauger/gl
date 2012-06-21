@@ -73,13 +73,14 @@ SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
 !      Modified 97-12-08 by E. Bazile    (Gel de l'eau du sol)
 !      Modified 99-01-04 by E. Bazile    (Gel de l'eau de surface)
 !        R. El Khatib : 01-08-07 Pruning options
+!      Modified 02-09-03 by E. Bazile    Schema de neige LVGSN.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RTT
 USE YOMDPHY  , ONLY : NVCLIP
-USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL
+USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL    ,LVGSN   
 USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,OMTPRO   ,OMWPRO   ,&
             &RHOMAX   ,RHOMIN   ,NTVGLA
 USE YOMMCC   , ONLY : LMCC02
@@ -198,7 +199,7 @@ IF ( LNEIGE ) THEN
       ENDIF
     ENDIF
     PSNS1(JROF) = MAX(_ZERO_,PSNS1(JROF))
-    IF (LSNV) THEN
+    IF (LSNV.OR.LVGSN) THEN
       IF (PSNS1(JROF) > _ZERO_) THEN
         PALBNS1(JROF) = PALBNS1(JROF)+PTDALBNS(JROF)*PDT
         PALBNS1(JROF) = MIN(MAX(PALBNS1(JROF),ALBMIN),ALBMAX)

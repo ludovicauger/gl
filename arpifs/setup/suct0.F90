@@ -37,12 +37,13 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,&
             &LREFGEN  ,LNEWFFT  ,LCASIG   ,LRUBC    ,&
             &LVSLWBC  ,LRETCFOU ,LWRTCFOU ,LRFOUTCNORM,LRGPTCNORM,&
             &LFULLIMP ,LVERCOR  ,NPROC, LIFSTRAJ, LIFSMIN ,&
-            &LPC_FULL ,LPC_NESC ,LPC_XIDT ,LPC_OLD ,LPC_NOTR
+            &LPC_FULL ,LPC_NESC ,LPC_XIDT ,LPC_OLD ,LPC_NOTR,&
+            &LTENC,LALLTC,RTENC            
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
 USE YOMCVER  , ONLY : LVERTFE, NVSCH
-USE YEMCT0   , ONLY : NFRLSG
+USE YEMCT0   , ONLY : NFRLSG, LRDLSG
 
 
 #ifdef DOC
@@ -143,6 +144,7 @@ USE YEMCT0   , ONLY : NFRLSG
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib 02-01-21 default value for LSLAG
 !        J. Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
+!        Modified 02-09-06 by C. Moussy( via jma): LTENC,LALLTC,RTENC
 !     ------------------------------------------------------------------
 #endif
 
@@ -230,6 +232,11 @@ ELSE
 ENDIF
 !     Advection scheme
 IF(NUSLAG >= 0) LSLAG=(NUSLAG==3)
+! Tendency coupling in ALADIN
+LTENC = .FALSE.
+LALLTC = .FALSE.
+RTENC = _ONE_
+
 !     Other variables may depend of the previous ones and the command line arg.
 
 LALLOPR  =.FALSE.
@@ -790,6 +797,13 @@ ELSE
   LLVERCOR=LVERCOR
 ENDIF
 LVERCOR=LLVERCOR
+! * caution tendancy coupling
+IF (.NOT.LTENC.AND.LALLTC) THEN
+  CALL ABOR1 ('SUCT0: ABOR1 CALLED: .NOT.LTENC.AND.LALLTC')
+ENDIF
+IF (LTENC.AND.LRDLSG) THEN
+  CALL ABOR1 ('SUCT0: ABOR1 CALLED: LTENC.AND.LRDLSG')
+ENDIF
 
 IF(.NOT.LVERTFE) NVSCH=0
 
@@ -929,6 +943,9 @@ WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(1) = ',LRGPTCNORM(1)
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(2) = ',LRGPTCNORM(2)
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LRGPTCNORM(3) = ',LRGPTCNORM(3)
 WRITE(UNIT=KULOUT,FMT='(A,L2)') ' LVERCOR = ',LVERCOR
+IF (LELAM) THEN
+  WRITE(KULOUT,*) ' LTENC = ',LTENC,' LALLTC = ',LALLTC,' RTENC = ',RTENC
+ENDIF
 
 !
 ! PC output

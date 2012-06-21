@@ -62,6 +62,7 @@ REAL_B,ALLOCATABLE :: zbuf_mean(:,:)
 REAL_B,DIMENSION(1536) :: zbufr_data
 REAL_B,ALLOCATABLE :: zbufr_mean(:,:)
 INTEGER :: jproc,irank,itag,itag_data,itag_mean
+INTEGER_M ,allocatable :: NPRCIDS(:)
 !*********************************************************************
 
 NAMELIST/NAMTEST/NPRGPNS,NPRTRW,NPROC
@@ -87,6 +88,12 @@ if(nproc > 1 ) then
   nout = 20
   write(clname,'(a,i2.2)') 'out.',myproc
   open(nout,file=clname)
+  allocate(nprcids(nproc))
+  do jproc=1,nproc
+   nprcids(jproc)=jproc
+  enddo
+  call mpl_buffer_method(kmp_type=2,kmbx_size=800000,kprocids=nprcids)
+
 else
   nout = 6
   write(nout,*)'voila le fichier de sortie'
@@ -223,7 +230,7 @@ zmeanv(1:nflevg)=ZSPV(1:nflevg,1)
 !**************************************
 
 !*******************************************
-allocate(ndim0g1(0:nsmax))
+allocate(ndim0g1(0:nmsmax))
 call etrans_inq(kdim0g=NDIM0G1)
 
 allocate(PSPFILE(NFLEVG,NSPEC2G))

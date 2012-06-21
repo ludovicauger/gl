@@ -24,7 +24,8 @@ CREATE VIEW black_robhdr_4 AS
          lat, lon,                     // r/o
          modoro,                       // r/o
          statid,                       // r/o
-  FROM   index, hdr, sat, atovs
+         predictor[1:16],              // possibly updated
+  FROM   index, hdr, sat, atovs, atovs_pred
   WHERE	 (obstype = $satem)
     AND  (obschar.codetype = $atovs)
     AND  (kset = $kset)

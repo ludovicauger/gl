@@ -28,8 +28,8 @@
 
 #define ODB_COMPILER_DEFAULT "'ODB_COMPILER undefined : '"
 
-#define VERSION_MAJOR 24
-#define VERSION_MINOR  4
+#define VERSION_MAJOR 25
+#define VERSION_MINOR  0
 
 #define MAXBITS 32
 

@@ -46,6 +46,7 @@ SUBROUTINE ELSIRF(KFIC,LDFIRST)
 !        Modified : R. ElKhatib 98-12-16 (emulate SUGRIDU)
 !        Modified : anonymous   99-02-11 (for canari, do not read 3D fields)
 !        Modified : R. ElKhatib 99-07-29 IFILE for SUSPEC etc
+!        Modified : P. Smolikova 02-09-30 (interface to SUSPEC for d4 in NH)
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -63,6 +64,7 @@ USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
 USE YOMDIM   , ONLY : LGPUA
 USE YOMDPHY  , ONLY : NGP
+USE YOMAUX   , ONLY : SPVDAUX
 
 IMPLICIT NONE
 
@@ -134,7 +136,7 @@ IF (KFIC /= 8.OR.NCONF /= 701) THEN
   ENDIF
   LLINOR=.TRUE.
   CALL SUSPEC(LDFIRST,IFILE,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,&
-   &SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,&
+   &SPSPD,SPSVD,SPVDAUX,SPSV,SPSP,SPOR,SPUB,SPVB,&
    &LLINOR,LLSPOR)
 ENDIF
 

@@ -67,6 +67,9 @@ SAVE
 ! NFLEVG : number of levels in grid point space
 ! NFLEVL : number of levels in Fourier and Legendre space
 ! NFLEVLMX : maximum NFLEVL among all PEs
+! NSLEVW : lower level for "vertical wind variable" in the NH model
+!          (0 or 1 according to the fact that the vertical wind variable
+!          is a half-layer variable or a layer variable).
 ! NFTHER : number of spectral thermodynamic variables
 ! NFPASS : number of spectral passive scalar variables
 ! NFAUX  : number of auxillary variables in t+dt array
@@ -87,11 +90,6 @@ SAVE
 ! NFTHERG: number of thermodynamics variables in upper air gridpoint
 ! NFPASSG: number of passive scalar variables in upper air gridpoint
 ! NFGPNH : number of (3D) fields in non hydrostatic gridpoint
-! NFTC1  : number of 'NFLSUR' transmission coefficients.
-! NFTC2  : number of '(0:NFLEVG)*(0:NFLEVG)' transmission coefficients.
-! NGTC   : equivalent total number of 2D fields to read or write or
-!          transform for transmission coefficients.
-! NFLPFLPSUR: odd number overdimension for (NFLEVG+1)*(NFLEVG+1).
 
 ! === GRID POINT ARRAYS ===
 
@@ -100,7 +98,8 @@ SAVE
 ! NG2D9 :  number of 2D fields in the t-dt array
 ! NG3D0 :  number of 3D fields in the  t   array
 ! NG3D1 :  number of 3D fields for the t+dt array dimensioning
-! NG3D9 :  number of 3D fields in the t-dt array
+! NG3D9 :  number of 3D full-level fields in the t-dt array
+! NG3DH9:  number of 3D half-level fields in the t-dt array
 ! NG2C  :  number of 2D fields in the boundary array
 ! NG2D5 :  number of 2D fields in the trajectory array
 ! NG3D5 :  number of 3D fields in the  trajectory array
@@ -297,6 +296,7 @@ INTEGER_M :: NDLSM
 INTEGER_M :: NFLEVL
 INTEGER_M :: NFLEVLMX
 INTEGER_M :: NFLEVG
+INTEGER_M :: NSLEVW
 INTEGER_M :: NFTHER
 INTEGER_M :: NFPASS
 INTEGER_M :: NFAUX
@@ -317,10 +317,6 @@ INTEGER_M :: NFLSUL
 INTEGER_M :: NFLSA
 INTEGER_M :: NFLEN
 INTEGER_M :: NFPP3M
-INTEGER_M :: NFLPFLPSUR
-INTEGER_M :: NFTC1
-INTEGER_M :: NFTC2
-INTEGER_M :: NGTC
 INTEGER_M :: NPPM
 INTEGER_M :: NG2D0
 INTEGER_M :: NG2D1
@@ -328,6 +324,7 @@ INTEGER_M :: NG2D9
 INTEGER_M :: NG3D0
 INTEGER_M :: NG3D1
 INTEGER_M :: NG3D9
+INTEGER_M :: NG3DH9
 INTEGER_M :: NG2C
 INTEGER_M :: NG2D5
 INTEGER_M :: NG3D5

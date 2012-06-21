@@ -13,7 +13,7 @@ find ../src/main/odb/odbmain -name "*.o" -print | xargs ar rv libodbmain.a
 find ../src/main/odb/odbport -name "*.o" -print | xargs ar rv libodbport.a
 
 if [ -d ../src/main/odb/ext_module ]; then
-  find ../../src/main/odb/ext_module -name "*.o" -print | grep -v "^mpl_" | xargs ar rv libext.a
+  find ../src/main/odb/ext_module -name "*.o" -print | xargs ar rv libext.a
 fi
 
 set +x

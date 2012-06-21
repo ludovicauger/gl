@@ -58,9 +58,12 @@ SUBROUTINE SUEGEO2
 !        Modified 01-06-06 by K. YESSAD:
 !          - relaxation of thin layer hypothesis: new geometric array RCORIC
 !        Modified 01-05-25 J. Masek: Cleaning, useless interface removed
-!    R. El Khatib : 01-12-06 Cleaning sm variables
+!        R. El Khatib : 01-12-06 Cleaning sm variables
 !        Modified 01-06-06 by K. YESSAD:
 !          - relaxation of thin layer hypothesis: new geometric array RCORIC
+!        Modified 01-11-09 by C. Moussy(jma) : EALFAL,EALFAM + modify NGPLAT for LMAP=F
+!        Modified 02-10-23 by K. YESSAD: make possible the use of
+!         NTCMAX=NDLON/2.
 !     ------------------------------------------------------------------
 
 
@@ -69,18 +72,18 @@ SUBROUTINE SUEGEO2
 USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGLG    ,&
             &NDGENL   ,NDLON    ,NDLSUR   ,NDLSM    ,NDGUNG   ,&
             &NDGUXG   ,NDLUNG   ,NDLUXG   ,NDSUR1   ,NTCMAX   ,&
-	    &NSMAX    ,NMSMAX
+            &NSMAX    ,NMSMAX
 USE YEMDIM   , ONLY : NGALEF
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,&
             &RATATH   ,RATATX   ,REFLCAPE ,REFLKUO ,&
-            &NLOEN    ,NMEN     ,NMENG    ,&
+            &NLOEN    ,NLOENG   ,NMEN     ,NMENG    ,&
             &NSTAGP   ,NESTAGP  ,NSTTYP   ,NHTYP    ,&
             &NGPTOT   ,NGPTOTG  ,NBEEGP   ,NBNEGP   ,&
             &RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC  ,NMENTC   ,&
             &NTSTAGP
 USE YEMGEO   , ONLY : LMAP
-USE YEMBICU  , ONLY : EALFA
-USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE  ,LOUTPUT   ,&
+USE YEMBICU  , ONLY : EALFA,  EALFAL  ,EALFAM
+USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE  ,LOUTPUT   ,NPRINTLEV,&
             &LRETCFOU ,LWRTCFOU  
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLEG   , ONLY : RMU      ,RSQM2    ,RLATIG
@@ -97,53 +100,63 @@ USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NPTRLS   ,NSTA     ,&
 
 IMPLICIT NONE
 
-! * INPUT:
 !     ------------------------------------------------------------------
 
 ! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IENDL, IENDLAT, IENDLON, IEROF, IGLG, IGLGLO,&
-             &INDGLL,&
              &IROF, IROFT,  ISTAL, ISTALAT, ISTLAT, &
-             &ISTLON, JGL, JLON
+             &ISTLON, JGL, JGLGLO, JLON
 
 !     ------------------------------------------------------------------
 
-!       Initialisation
-
-
-!*       2.1  Initialize NLOEN AND NMEN
-!             -------------------------
+!*       2.   Initialize NLOEN, NMEN, NMENTC.
+!             -------------------------------
 
 
 ISTAL=1
 IENDL=NDGENL
-INDGLL=NLSTLAT(MYSETA)+1-NFRSTLAT(MYSETA)
 
+! * Compute NMEN and NLOEN:
 DO JGL=ISTAL,IENDL
   IGLGLO = NPTRLS(MYSETA)+JGL-1
   NLOEN(JGL)=NONL(IGLGLO,MYSETB)
   NMEN (JGL)=NMENG(IGLGLO)
 ENDDO
+
+! * Compute NMENTC:
 IF (LRETCFOU.OR.LWRTCFOU) THEN
-  DO JGL=ISTAL,INDGLL
-    NMENTC(JGL)=MIN(NMENG(IGLGLO),NTCMAX)
-  ENDDO
+
+  ! * Case NTCMAX=NDLON/2:
+  IF (NTCMAX == NDLON/2) NMENTC(1:NDGLG)=NLOENG(1:NDGLG)/2
+
+  ! * Other cases: one always assumes that:
+  !   - NTCMAX <= NMSMAX in plane geometry.
+  IF (.NOT.(NTCMAX == NDLON/2)) THEN
+    DO JGLGLO=1,NDGLG
+      NMENTC(JGLGLO)=MIN(NMENG(JGLGLO),NTCMAX)
+    ENDDO
+  ENDIF 
 ENDIF
 
-!*       2.1    Print NLOEN, NMEN
-
-IF (LOUTPUT) THEN
+! * Print NLOEN, NMEN, NMENTC.
+IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
 
   WRITE(UNIT=NULOUT,FMT='(''(JGL,NLOEN,NMEN) '')')
   WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,I4,'')''))')&
    &(JGL,NLOEN(JGL),NMEN(JGL),JGL=ISTAL,IENDL)
+  IF (LRETCFOU.OR.LWRTCFOU) THEN
+    WRITE(UNIT=NULOUT,FMT='('' (-- print DM-global array NMENTC --) '')')
+    WRITE(UNIT=NULOUT,FMT='('' (JGLGLO,NMENTC) '')')
+    WRITE(UNIT=NULOUT,FMT='(8(1X,''('',I4,I4,'')''))')&
+     &(JGLGLO,NMENTC(JGLGLO),JGLGLO=1,NDGLG)
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
 
-
-!    ALLOCATE AND COMPUTE START POSITION OF LATITUDES IN GRID POINT
-!    ARRAYS LIKE RATATH
+!*	 3.   ALLOCATE AND COMPUTE START POSITION OF LATITUDES IN GRID POINT
+!             ARRAYS LIKE RATATH
+!             --------------------------------------------------------------
 
 ISTALAT=1
 IENDLAT=NDGENL
@@ -212,7 +225,8 @@ ENDIF
 !             -----------------------------------------------------
 
 !*       4.1.    ALLOCATE ARRAYS
-!              ---------------
+!                ---------------
+
 ALLOCATE(RCORI  (NGPTOT))
 WRITE(NULOUT,9990) 'RCORI    ',SIZE(RCORI    ),SHAPE(RCORI    )
 ALLOCATE(RCORIC (NGPTOT))
@@ -279,8 +293,15 @@ ALLOCATE(OROGLM (NGPTOT))
 WRITE(NULOUT,9990) 'OROGLM   ',SIZE(OROGLM   ),SHAPE(OROGLM   )
 ALLOCATE(EALFA(NGPTOT+1,NGALEF))
 WRITE(NULOUT,9990) 'EALFA    ',SIZE(EALFA    ),SHAPE(EALFA    )
+ALLOCATE(EALFAL(NGPTOT,NGALEF))
+WRITE(NULOUT,9990) 'EALFAL    ',SIZE(EALFAL    ),SHAPE(EALFAL    )
+ALLOCATE(EALFAM(NGPTOT,NGALEF))
+WRITE(NULOUT,9990) 'EALFAM    ',SIZE(EALFAM    ),SHAPE(EALFAM    )
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+!*       4.2.    CALCULATIONS 
+!                ------------
 
 ISTLAT=1
 IENDLAT=NDGENL
@@ -306,7 +327,19 @@ IF (LMAP) THEN
 !$OMP END PARALLEL DO
 
 ELSE
-
+ IROF=1
+!$OMP PARALLEL DO PRIVATE(JGL,IGLG,ISTLON,IENDLON,IROF,JLON)
+  DO JGL =ISTLAT,IENDLAT
+      IGLG=MYLATS(JGL)
+      ISTLON=NSTA(NPTRFLOFF+JGL,MYSETB)
+      IENDLON=NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
+!
+    DO JLON=ISTLON,IENDLON
+      NGPLAT(IROF)=IGLG
+      IROF=IROF+1
+    ENDDO
+  ENDDO
+!$OMP END PARALLEL DO
 !$OMP PARALLEL DO PRIVATE(IROF)
   DO IROF=1,NGPTOT
     NUNIQUEGP(IROF)=0
