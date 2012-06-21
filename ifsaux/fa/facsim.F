@@ -86,8 +86,9 @@ C
       ELSEIF (LLMLAM.AND.IMTRONC.LE.KSTRON) THEN
         KREP=-88
         GOTO 1001
-      ELSEIF (LLMLAM.AND.(IMTRONC.GT.2*ITRONC.OR.
-     S    ITRONC.GT.2*IMTRONC)) THEN
+      ELSEIF (LLMLAM.AND.(IMTRONC.GT.3*ITRONC.OR.
+     S    ITRONC.GT.3*IMTRONC)) THEN
+C Il s'agit d'un garde-fou, modifiable (ne pas oublier FARCIS)
         KREP=-114
         GOTO 1001
       ELSE       
@@ -99,7 +100,8 @@ C
 C
       IF (LLMLAM) THEN
          ILCHAM=NSFLAM(IRANGC)
-         IDIMNC=NOZPAR(5,IRANGC)+4*KSTRON-1
+         IDIMNC=4*(1+ITRONC+IMTRONC+(KSTRON*(KSTRON-1))/2)
+CDP      IDIMNC=NOZPAR(5,IRANGC)+4*KSTRON-1
       ELSE
          ILCHAM=(1+ITRONC)**2
          IDIMNC=(1+KSTRON)**2

@@ -54,6 +54,7 @@ USE MPL_MODULE
 !     --------------
 !        2000-11-29 : Original : S. Ivatek-Sahdan
 !        Modified : 2001-03-19 by S. Ivatek-Sahdan : MPE to MPL conversion
+!        Modified : 2001-07-06 by R. El Khatib : Fix on MPE to MPL conversion
 !     ------------------------------------------------------------------
 #endif
 
@@ -68,7 +69,7 @@ REAL_B, INTENT(INOUT) :: PSPEC(KSPEC2,KFIELDS)
 ! ZBUF    : communication buffer
 ! IBUFLEN : lenght ofcommunication buffer
 
-INTEGER_M :: ILEN, ISENDER, ITAG, ITAGR, JSETW, IBUFLEN, JFLD, IP, ISND
+INTEGER_M :: ILEN, ISENDER, ITAG, ITAGR, JSETW, IBUFLEN, JFLD, IP, ISND, ILENB
 REAL_B, ALLOCATABLE :: ZBUF(:)
 
 IF (KIND == 0) THEN
@@ -84,7 +85,7 @@ IF (KIND == 0) THEN
       ZBUF(IP:IP+KSPEC2-1)=PSPEC(1:KSPEC2,JFLD)
       IP=IP+KSPEC2
     ENDDO
-    ITAG=MTAGDISTSP
+    ITAG=MTAGDISTSP+KCH
     CALL MPL_SEND(ZBUF(1:IBUFLEN),KDEST=NPRCIDS(KIOPROC),KTAG=ITAG, &
            &   CDSTRING='DIWRSPE0:')
     IF (NPRINTLEV == 2) THEN
@@ -105,11 +106,11 @@ ELSE
 !     There is something to receive from somebody -ISND 
       IBUFLEN=ILEN*KFIELDS
       ALLOCATE(ZBUF(IBUFLEN))
-      ITAG=MTAGDISTSP
+      ITAG=MTAGDISTSP+KCH
       CALL MPL_RECV(ZBUF(1:IBUFLEN),KSOURCE=NPRCIDS(ISND),KTAG=ITAG, &
-       & KOUNT=ILEN,KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DIWRSPE0:')
-      IF (ILEN /= IBUFLEN) THEN
-        WRITE(NULOUT,*) 'ILEN = ',ILEN,' IBUFLEN = ',IBUFLEN
+       & KOUNT=ILENB,KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DIWRSPE0:')
+      IF (ILENB /= IBUFLEN) THEN
+        WRITE(NULOUT,*) 'ILENB = ',ILENB,' IBUFLEN = ',IBUFLEN
         CALL ABOR1('DIWRSPE0: INVALID RECEIVE MESSAGE LENGHT')
       ELSE
         IP=1

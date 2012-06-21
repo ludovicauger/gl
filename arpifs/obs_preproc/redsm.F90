@@ -50,10 +50,7 @@ USE YOMANA   , ONLY : NANDAT   ,NANTIM
 USE YOMANCS  , ONLY : RDEGREES
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMOBS   , ONLY : LMFSCREEN
-USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,&
-            &         MDBDAT   ,MDBETM   ,MDBSID   ,MDBOTP   ,&
-            &         MDBTLA   ,MDBTLO   ,MDBRST   ,MDBONM   ,&
-            &         MDBLAT   ,MDBLON
+USE YOMDB
 USE ecsort   , ONLY : keysort
 
 IMPLICIT NONE
@@ -79,6 +76,8 @@ INTEGER_M :: iret, isize, mkey(2)
 REAL_B :: ST, ZIDOBS, ZIDREF, ZOBLAT, ZOBLON, ZRFLAT, ZRFLON
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

@@ -56,10 +56,8 @@ USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMOBS   , ONLY : LMFSCREEN
-USE YOMDB    , ONLY : MLNKH2B  ,MOBODY   ,MOBHDR   ,ROBODY   ,&
-            &         MDBOTP   ,MDBRST   ,MDBREV2  ,MDBREV1  ,&
-            &         MDBVNM   ,MDBPPP   ,MDBDSTA  ,MDBDEV1  ,&
-            &         MDBDEV2
+USE YOMCMBDY , ONLY : NCMBVFBP ,NCMBORBP ,NCMBOROC
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -75,13 +73,15 @@ INTEGER_M :: IDSTAB(4),ICDUV(4000)
 INTEGER_M :: ICMNLV, ILEV,&
              &ILEVB, INRJLV, INSTA, INW1, INW2, &
              &IOBTYP, IPW1, IPW2, IUVOK, IVAR, IVAR2, IVARB, &
-             &JNLV, JNLVB, JOBS, ID2COUN
+             &JNLV, JNLVB, JOBS, ID2COUN, ICMRDFL, IWHITEFL
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZPPP1, ZPPP2
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ----------------------------------------------------------------
 
@@ -219,8 +219,20 @@ OBS_LOOP: DO JOBS = 1,NOBTOT
 
     CALL NGEDSTA(MOBODY(ILEV,MDBDSTA),INSTA,IDSTA)
     IF ( IDSTA(2) == 1 .OR. IDSTA(3) == 1 .OR. IDSTA(4) == 1 ) THEN
-      INRJLV = INRJLV + 1
-      CYCLE DAT_LOOP
+
+!*  check if datum is white listed (only at Meteo France)
+
+      IF ( LMFSCREEN ) THEN
+        ICMRDFL  = MOBODY(ILEV,MDBRDFL)
+        IWHITEFL = IBITS(ICMRDFL,NCMBVFBP+NCMBORBP,NCMBOROC)
+        IF ( IWHITEFL == 0 ) THEN
+          INRJLV = INRJLV + 1
+          CYCLE DAT_LOOP
+        ENDIF
+      ELSE
+        INRJLV = INRJLV + 1
+        CYCLE DAT_LOOP
+      ENDIF
     ENDIF
 !*
 !           2.7   REJECT TOVS THICKNESSES IF "NOT PREDEFINED LAYER"

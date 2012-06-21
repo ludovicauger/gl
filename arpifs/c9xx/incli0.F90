@@ -11,7 +11,7 @@ USE YOMMCC   , ONLY : N923     ,LMCC12   ,LMCC19   ,LN923
 USE YOMGEM   , ONLY : NSTAGP   ,RSTRET
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMCST   , ONLY : RPI
-USE YOMCLA   , ONLY : NPNPP    ,NFLIS    ,NLISSR   ,FACZ0    ,&
+USE YOMCLA   , ONLY : NFLIS    ,NLISSR   ,FACZ0    ,&
            &FENVN    ,FENVS    ,FACE     ,QMAX     ,QMIN     ,&
            &HDIM     ,HMIN     ,XINCOC   ,QPOWER   ,QCONST   ,&
            &LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF    ,&
@@ -93,6 +93,7 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !      D. Giard     : 00-09-12 Restore INCLIR, further cleanings
 !                              Suppress spectral ozone coefficients 
 !                     00-09-15 Message passing
+!      R. El Khatib : 01-08-07 Pruning options
 
 #endif
 
@@ -127,8 +128,6 @@ ZEPS=1.E-12_JPRB
 
 !*** Set values for *COMMON* *YOMCLA*
 
-!  NPNPP  : Size of the box for interpolation (odd, at least RSTRET*JPNAV/NDGL)
-NPNPP = 35
 !  NFLIS  : Number of calls to LISLAP to smooth the roughness length
 NFLIS = 3
 !  NLISSR : Number of calls to ELISLAP to smooth the orography (LAM case)

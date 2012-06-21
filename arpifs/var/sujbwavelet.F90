@@ -15,7 +15,7 @@ SUBROUTINE SUJBWAVELET
 !     -------------
 !        D.Dent     : 00-09-01  MPE to MPL conversion
 !        M.Fisher   : 00-10-26  Distributed the matrices over PEs
-
+!      R. El Khatib : 01-08-07  Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -29,7 +29,6 @@ USE YOMTAG,     ONLY : MTAGFCE
 USE YOMMPI,     ONLY : MREALT
 USE YOMLAP,     ONLY : RLAPIN
 USE YOMGEM   , ONLY : VP00     ,VAH      ,VBH
-USE YOMDYN   , ONLY : NLOSP
 USE YOMJG,      ONLY : REDNMC  ,FCEMN    ,FGSCNM  ,LJBENER, LCORCOSU
 USE YOMWAVELET, ONLY : N_WAVELET_SCALES, N_WAVELET_CUTOFFS,&
                      &  WAVELET_FILTERS,  WAVELET_VCOR_STRUCT,&
@@ -345,10 +344,8 @@ ENDIF
 WRITE(NULOUT,*) 'Background error standard deviations have been '//&
                &'multiplied by REDNMC=',REDNMC
 WRITE(NULOUT,*) 'Jb preliminary vertical stdev profiles:'
-IF (NLOSP==0) WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU*VP00
-IF (NLOSP==1) WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU
-IF (NLOSP==0) WRITE(NULOUT,*) ' total ps : ',FCEMN%PS *VP00
-IF (NLOSP==1) WRITE(NULOUT,*) ' total ps : ',FCEMN%PS
+WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU*VP00
+WRITE(NULOUT,*) ' total ps : ',FCEMN%PS *VP00
 IF(LSPO3)THEN
   WRITE(NULOUT,*) '       Vor      unbal Div  '//&
    &'    Wind        mass    '//&

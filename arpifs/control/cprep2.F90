@@ -13,7 +13,7 @@ USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NHTYP    ,NBDYSZ   ,&
             &VP00     ,VALH     ,VBH
 USE YOMOP    , ONLY : CFNISH   ,CFNIGG   ,CNMCA    ,CFNGSH
 USE YOMDIF   , ONLY : JPMAXFI  ,CFIELD   ,CXREF    ,NNIVO    ,&
-            &NRETGP   ,LEQUAL
+            &NRETGP
 USE YOMCST   , ONLY : RPI      ,R
 USE YOMGC    , ONLY : GELAM    ,GELAT    ,GM
 USE YOMLEG   , ONLY : RW       ,RLATIG
@@ -84,6 +84,7 @@ USE YOMLEG   , ONLY : RW       ,RLATIG
 !         - bugs corrections, major cleaning. 
 !         - correction of false comments.
 !        Modified 01-01-12 by K. YESSAD: bugfix for DM 1 proc.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -348,27 +349,6 @@ DO JM=1,JPMAXFI
     DO JSE=1,NSPEC2
       ZSDIF(JSE)=ZSEXP(JSE)-ZSREF(JSE)
     ENDDO
-    IF (LEQUAL) THEN
-      IF (NNIVO(JM) /= 1) THEN
-        WRITE(UNIT=CXREF(JM)(2:),FMT='(I5)') NNIVO(JM)
-      ENDIF
-      ZDIF=_ZERO_
-      DO JSE=1,NSPEC2
-        ZDIF=MAX(ZDIF,ABS(ZSDIF(JSE)))
-      ENDDO
-      IF (ZDIF == _ZERO_) THEN
-        WRITE(NULOUT,FMT='(A8,A20,A14)')&
-         &' FIELDS ',CXREF(JM)//CFIELD(JM), ' ARE IDENTICAL'
-      ELSE
-        WRITE(NULOUT,FMT='(A8,A20,A14)')&
-         &' FIELDS ',CXREF(JM)//CFIELD(JM), ' ARE DIFFERENT'
-        DO JSE=1,NSPEC2
-          WRITE(NULOUT,FMT='(A7,I5,3(A5,E13.6))')&
-           &' JSE = ',JSE, ' E = ',ZSEXP(JSE),&
-           &' R = ',ZSREF(JSE), ' D = ',ZSDIF(JSE)
-        ENDDO
-      ENDIF
-    ENDIF
 
 !*        2.2.2  COMPUTE DIFFERENCES AND WRITE OUTPUT FIELDS.
 
@@ -659,41 +639,6 @@ DO JM=1,JPMAXFI
 
       ENDIF
 
-    ENDIF
-
-!*        2.3.3  COMPARE GRID-POINT FIELD IF REQUIRED.
-!                - For files with poles, the polar values are not taken
-!                  into account.
-!                - For this comparison, the type of grid reduction used
-!                  is the file one.
-
-    IF (LEQUAL) THEN
-      ZDIF=_ZERO_
-      ILEN=0
-      DO JGL=1,NDGLG
-        DO JLON=1,INLOPA(JGL)
-          ZREXP(JLON,JGL)=ZLECE(JLON+ILEN+ILENE)
-          ZRREF(JLON,JGL)=ZLECR(JLON+ILEN+ILENR)
-          ZRDIF(JLON,JGL)=ZLECE(JLON+ILEN+ILENE)-ZLECR(JLON+ILEN+ILENR)
-          ZDIF=MAX(ZDIF,ABS(ZRDIF(JLON,JGL)))
-        ENDDO
-        ILEN=ILEN+INLOPA(JGL)
-      ENDDO
-      IF (ZDIF == _ZERO_) THEN
-        WRITE(NULOUT,FMT='(A8,A20,A14)')&
-         &' FIELDS ',CXREF(JM)//CFIELD(JM), ' ARE IDENTICAL'
-      ELSE
-        WRITE(NULOUT,FMT='(A8,A20,A14)')&
-         &' FIELDS ',CXREF(JM)//CFIELD(JM), ' ARE DIFFERENT'
-        DO JGL=1,NDGLG
-          DO JLON=1,INLOPA(JGL)
-            WRITE(NULOUT,FMT='(A7,I3,A8,I3,3(A5,E13.6))')&
-             &' JGL = ',JGL, ' JLON = ',JLON,&
-             &' E = ',ZREXP(JLON,JGL),' R = ',ZRREF(JLON,JGL),&
-             &' D = ',ZRDIF(JLON,JGL)
-          ENDDO
-        ENDDO
-      ENDIF
     ENDIF
 
   ENDIF

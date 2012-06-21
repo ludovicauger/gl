@@ -24,10 +24,7 @@ USE QAKEKI   , ONLY : NDBCVS   ,NDBCVPR  ,NDBCVF   ,NDBCVCQ  ,&
 USE QABOIT   , ONLY : MPROBO   ,MNBOBO
 USE QALOLA   , ONLY : RLAB     ,RLOB
 USE QAVARA   , ONLY : NVMXINV
-USE QACTEX   , ONLY : LAEKAL
 USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
-USE YOMPM3A  , ONLY : NKVERT
-USE YOMPM3B  , ONLY : QVALH    ,QVBH     ,NVERT
 
 #ifdef DOC
 
@@ -46,16 +43,17 @@ USE YOMPM3B  , ONLY : QVALH    ,QVBH     ,NVERT
 !  --------------------
 !  COMMON utilises      : YOMANCS  YOMVNMB  YOMLUN  YOMCOCTP  YOMCMDDR
 !  ---------------        QALOLA  QABOIT  QAKEKI  QAVARA  QACTEX  QAFICO
-!                         YOMGEM  YOMPM3A  YOMPM3B
+!                         YOMGEM
 
 !  Algorithme : initialisations diverses
 !  ----------
+!        R. El Khatib : 01-08-07 Pruning options
 !-----------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-REAL_B :: ZPIN(0:NFLEV),ZPOUT(0:NKVERT)
+REAL_B :: ZPIN(0:NFLEV)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ILAR, ILOT, J, JJ, JLEV
@@ -233,44 +231,6 @@ NCUSN    = 28
 NCUSST   = 29
 NCUVAR   = 30
 
-!--------------------------------------------------------------------
-!  - 6 -  Initialisation des niveaux des sorties utiles pour C351
-!         -------------------------------------------------------
 
-IF (LAEKAL) THEN
-
-!  Recherche des niveaux proches 
-
-  WRITE(NULOUT,'(/,'' Niveaux entrees '',/)')
-  ZP0=VP00/100._JPRB
-  DO JLEV = 0 , NFLEV
-    ZPIN(JLEV)=(VALH(JLEV)+VBH(JLEV))*ZP0
-    WRITE(NULOUT,650) JLEV,VALH(JLEV),VBH(JLEV),ZPIN(JLEV)
-  ENDDO
-  WRITE(NULOUT,'(/,'' Niveaux sorties '',//)')
-  DO JJ = 0 , NKVERT
-    ZPOUT(JJ)=(QVALH(JJ)+QVBH(JJ))*ZP0
-    WRITE(NULOUT,650) JJ,QVALH(JJ),QVBH(JJ),ZPOUT(JJ)
-  ENDDO
-
-  DO JJ = 0 , NKVERT
-    ZMIN=999999._JPRB
-    DO JLEV = 0 , NFLEV
-      ZDIF=ABS(ZPOUT(JJ)-ZPIN(JLEV))
-      IF (ZDIF < ZMIN) THEN
-        NVERT(JJ)=JLEV
-        ZMIN=ZDIF
-      ENDIF
-    ENDDO
-    WRITE(NULOUT,*) 'Pour le niveau de sortie : ',JJ
-    WRITE(NULOUT,*) 'Niveau trouve            : ',NVERT(JJ)
-    WRITE(NULOUT,*) '  '
-  ENDDO
-
-ENDIF
-
-650 FORMAT('JLEV : ',I3, ' VALH : ',F8.5,'  VBH : ',F8.5,'  Pression : ',F6.1)
-
-!--------------------------------------------------------------------
 RETURN
 END SUBROUTINE CASINO

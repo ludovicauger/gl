@@ -5,6 +5,6 @@
 !               OF MAP FACTOR
 !
 !     ------------------------------------------------------------------
-NAMELIST/NEMDYN/ TEFRCL,RBELL1,RBELL2,NTRUN,HDRUBC
+NAMELIST/NEMDYN/ TEFRCL,HDRUBC
 ! ----------------------------------------------------------------------
 

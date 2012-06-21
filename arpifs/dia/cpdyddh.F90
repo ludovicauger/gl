@@ -2,7 +2,6 @@
 SUBROUTINE CPDYDDH (&
 !     INPUT .
    &KPROMA,KPROMVC,KSTART,KPROF,KFLEV,KPASS,&
-   &KVDHGO, KVDHJ,&
    &LDVERCOR,&
    &PVCRSSAF,PVCRSSAFL,PVCRSSAFM,PVCRSSAH,PVCASRSF,PVCASRSH,&
    &PVCWF,PVCMUSF,&
@@ -200,8 +199,6 @@ SUBROUTINE CPDYDDH (&
 !      KPROF          : working length.
 !      KFLEV          : number of levels.
 !      KPASS          : number of passive scalars.
-!      KVDHGO         : = 1 if the control point is in the current plan.
-!      KVDHJ          : control point index.
 !      LDVERCOR       : .T./.F.: thin layer hypothesis relaxed/applied.
 
 !      PVCRSSAF       : "rs/a" on layers.
@@ -339,6 +336,7 @@ SUBROUTINE CPDYDDH (&
 !     00-08-08, K. YESSAD: relaxation of thin layer hypothesis.
 !     00-08-08, K. YESSAD: cleanings (dummy arguments, correct false comments)
 !     00-08-08, K. YESSAD: bug correction for "delta m=1".
+!     R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 
@@ -353,7 +351,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : VDELB
 USE YOMPHY   , ONLY : NDPSFI
 USE YOMCT0   , ONLY : LSLAG
-USE YOMLDDH  , ONLY : LHDHKS   ,LHDMCI   ,LHDENT   ,LHDLIST  ,LHDVRF
+USE YOMLDDH  , ONLY : LHDHKS   ,LHDMCI   ,LHDENT   ,LHDLIST
 USE YOMMDDH  , ONLY : NDHCVSU  ,NDHVV    ,NDHVHK   ,NDHVMC   ,&
             &NDHAVD   ,NDHAHKD  ,NDHBHKD  ,NDHAMCD  ,NDHBMCD
 USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN   ,LHDPAS
@@ -370,8 +368,6 @@ INTEGER_M,INTENT(IN) :: KSTART
 INTEGER_M,INTENT(IN) :: KPROF
 INTEGER_M,INTENT(IN) :: KFLEV
 INTEGER_M,INTENT(IN) :: KPASS
-INTEGER_M,INTENT(IN) :: KVDHGO
-INTEGER_M,INTENT(IN) :: KVDHJ
 !   DUMMY LOGICAL SCALARS
 LOGICAL,INTENT(IN)   :: LDVERCOR
 !   DUMMY REAL ARRAYS
@@ -1655,15 +1651,6 @@ ENDIF
 !     ------------------------------------------------------------------
 !*    4.- VERIFICATION/MAINTENANCE EVENTUELLE
 !         ADDITIONAL CHECK
-
-IF ( LHDVRF ) THEN
-  IF ( KVDHGO == 1 ) THEN
-!   * RELEVE D UNE VARIABLE (CODE A MODIFIER AU BESOIN)
-    CALL CPVRDH (KPROMA,0,KFLEV,PDHCV(1,0,2),'VAR',2,KVDHGO,KVDHJ)
-!   * RELEVE D UNE TENDANCE/FLUX
-!   CALL CPVRDH (KPROMA,1,KFLEV,PDIVDP,'TEN',-2,KVDHGO,KVDHJ)
-  ENDIF
-ENDIF
 
 IF ( LHDLIST ) THEN
   WRITE (NULOUT,*) ' DDH * CPDYDDH IDHCV=',IDHCV

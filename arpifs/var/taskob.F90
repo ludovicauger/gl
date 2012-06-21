@@ -74,21 +74,26 @@ ENDIF
 !   GET NEXT OBSERVATION SET NUMBER (LOOP START)
 !   COUNTING BACKWARDS IN ORDER TO DO TOVS FIRST
 
-ITYPOBPREV=-999
-DO JSET=NSETOT,1,-1
-  ICSET = JSET
+!ss: Lines with "!ss:" have been commented out as 'suspecious' for OPENMP-runs (23r4+).
+!ss: Please remove these comments, when their function under OPENMP is understood properly.
 
+!$OMP PARALLEL PRIVATE(JSET,ICSET,ITYPOB,ILEN,IDLEN,IMXBDY)
+!$OMP DO SCHEDULE(RUNTIME)
+!ss:ITYPOBPREV=-999
+DO JSET=NSETOT,1,-1
+!$  write(*,*)'TASKOB: MYPROC, TID, JSET=',MYPROC,OMP_GET_THREAD_NUM()+1,JSET
+  ICSET = JSET
 
 !*       1.1  OBSERVATION TYPE, AND FIRST DIMENSION (SHOULD BE ODD)
 
   ITYPOB = MOD(MTYPOB(ICSET),100)
 
 !      switch on counter for first ob of this type
-  IOBCOUNT=MIN(ITYPOB,10)+JPOBCOUNT_BASE-1
-  IF(ITYPOB /= ITYPOBPREV .AND. MMXBDY(ICSET) /= 0) THEN
-    CALL GSTATS(IOBCOUNT,0)
-    ITYPOBPREV=ITYPOB
-  ENDIF
+!ss:  IOBCOUNT=MIN(ITYPOB,10)+JPOBCOUNT_BASE-1
+!ss:  IF(ITYPOB /= ITYPOBPREV .AND. MMXBDY(ICSET) /= 0) THEN
+!ss:    CALL GSTATS(IOBCOUNT,0)
+!ss:    ITYPOBPREV=ITYPOB
+!ss:  ENDIF
 
   ILEN   = MLNSET(ICSET)
   IF(MOD(ILEN,2) == 0) THEN
@@ -108,17 +113,18 @@ DO JSET=NSETOT,1,-1
     IF(LLOBAD) CALL HOPAD(IDLEN,IMXBDY,ICSET)
 
 !      switch off counter for last ob of this type
-    IF(ICSET > 1 ) THEN
-      ITYPOBNEXT=MOD(MTYPOB(ICSET-1),100)
-    ELSE
-      ITYPOBNEXT=-999
-    ENDIF
-    IF(ITYPOB /= ITYPOBNEXT) THEN
-      CALL GSTATS(IOBCOUNT,1)
-    ENDIF
+!ss:    IF(ICSET > 1 ) THEN
+!ss:      ITYPOBNEXT=MOD(MTYPOB(ICSET-1),100)
+!ss:    ELSE
+!ss:      ITYPOBNEXT=-999
+!ss:    ENDIF
+!ss:    IF(ITYPOB /= ITYPOBNEXT) THEN
+!ss:      CALL GSTATS(IOBCOUNT,1)
+!ss:    ENDIF
   ENDIF
-
 ENDDO
+!$OMP END DO
+!$OMP END PARALLEL
 
 !-----------------------------------------------------------------------
 RETURN

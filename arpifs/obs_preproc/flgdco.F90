@@ -49,10 +49,7 @@ USE YOMALIM  , ONLY : NFLLIM
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMNMEV  , ONLY : ND1EVENT
-USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,MOBODY   ,MOBHDR   ,&
-            &         ROBODY   ,MDBOTP   ,MDBTLA   ,MDBTLO   ,&
-            &         MDBVNM   ,MDBVCO   ,MDBPPP   ,MDBDSTA  ,&
-            &         MDBDEV1  ,MDBFLG   ,MDBLAT   ,MDBLON
+USE YOMDB
 USE YOMOBS   , ONLY : LMFSCREEN
 
 IMPLICIT NONE
@@ -77,6 +74,8 @@ LOGICAL :: LLPRINT
 REAL_B :: ZLAT, ZLON, ZPPP, ZPRF
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

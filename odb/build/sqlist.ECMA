@@ -123,9 +123,7 @@ robhdr_screen.sql
 robhdr_tc.sql
 robody_screen.sql
 robody_tc.sql
-robody_traj_0.sql
-robody_traj_1.sql
-robody_traj_2.sql
+robody_traj.sql
 sat_atovs.sql
 sat_rtovs.sql
 sat_rtovs_mlev.sql
@@ -162,3 +160,11 @@ thinn_robody_5.sql
 thinn_robody_6.sql
 thinn_robody_7.sql
 update_ddrs.sql
+mobhdrca_obsort.sql
+obsortca_body.sql
+obsortca_errstat.sql
+obsortca_hdr.sql
+obsortca_hdr2body.sql
+obsortca_index.sql
+obsortca_update.sql
+robhdrca_obsort.sql

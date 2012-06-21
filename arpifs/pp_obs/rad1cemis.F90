@@ -48,8 +48,7 @@ SUBROUTINE RAD1CEMIS(KOBS,ISATID,ISENSOR,PANGL,ZANGL,&
 
 USE YOMDIMO  , ONLY : NMXTCH
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMDB    , ONLY : MLNKH2B  ,ROBODY   ,MDBPPP   ,MDBPER,   &
-             &   MDBVAR ,  MDBVNM,  MOBODY    
+USE YOMDB   
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMTVRAD , ONLY : MSENSOR_HIRS, MSENSOR_MSU, MSENSOR_SSU, &
              & MSENSOR_AMSUA, MSENSOR_AMSUB, MSENSOR_CHANOFFL, &
@@ -63,22 +62,9 @@ INTEGER_M :: ISATID
 INTEGER_M :: KOBS
 
 !     DUMMY REAL SCALARS
-REAL_B :: PANGL
-REAL_B :: ZANGL
-REAL_B :: ZLS5
-REAL_B :: ZSN5
-REAL_B :: ZTS5
-REAL_B :: ZUF5
-REAL_B :: ZVF5
-REAL_B :: ZWS5
-REAL_B :: ZCI5
-REAL_B :: Z23R
-REAL_B :: Z31R
-REAL_B :: Z50R
-REAL_B :: Z89R
-
-
-
+REAL_B :: PANGL,ZANGL
+REAL_B :: ZLS5 , ZSN5 , ZTS5 , ZUF5 , ZVF5 , ZWS5 , ZCI5
+REAL_B :: Z23R,Z31R,Z50R,Z89R
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDRADPP
@@ -86,73 +72,56 @@ LOGICAL LDRADPP
 REAL_B :: ZEMIS(NMXTCH)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IND, INN, JBODY
+INTEGER_M :: ICHAN, INN, JBODY
 
 #include "fcobs.h"
+#include "openmp_obs.h"
+
+ISUR_M=0
 
 IF(ISENSOR == MSENSOR_MSU .OR. ISENSOR == MSENSOR_AMSUA &
    &                     .OR. ISENSOR == MSENSOR_AMSUB) THEN
- IF(ISENSOR == MSENSOR_MSU .OR. ISENSOR == MSENSOR_AMSUA ) THEN
 
-  DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
-   IND = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
+  IF( MEMIS_SW == 1 ) THEN
+    Z23R = 270._JPRB
+    Z31R = 270._JPRB
+    Z50R = 270._JPRB
+    Z89R = 270._JPRB 
 
-     IF(MOBODY(JBODY,MDBVNM) == NVNUMB(50)) THEN
+    IF(ISENSOR == MSENSOR_MSU .OR. ISENSOR == MSENSOR_AMSUA ) THEN
+      DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
+        IF(MOBODY(JBODY,MDBVNM) == NVNUMB(50)) THEN
+          ICHAN = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
+          IF(ICHAN == 1  ) Z23R = ROBODY(JBODY,MDBVAR)
+          IF(ICHAN == 2  ) Z31R = ROBODY(JBODY,MDBVAR)
+          IF(ICHAN == 3  ) Z50R = ROBODY(JBODY,MDBVAR)
+          IF(ISENSOR == MSENSOR_MSU   .AND. ICHAN ==  4 ) Z89R = ROBODY(JBODY,MDBVAR)
+          IF(ISENSOR == MSENSOR_AMSUA .AND. ICHAN == 15 ) Z89R = ROBODY(JBODY,MDBVAR)
+        ENDIF
+      ENDDO
+    ENDIF
 
-
-!chan # eq chan # from body
-        IF(IND == 1  ) Z23R = ROBODY(JBODY,MDBVAR)
-        IF(IND == 2  ) Z31R = ROBODY(JBODY,MDBVAR)
-        IF(IND == 3  ) Z50R = ROBODY(JBODY,MDBVAR)
-        IF(ISENSOR == MSENSOR_MSU  .AND. IND ==  4 ) Z89R = ROBODY(JBODY,MDBVAR)
-        IF(ISENSOR == MSENSOR_AMSUA .AND. IND == 15 ) Z89R = ROBODY(JBODY,MDBVAR)
-     ENDIF
-
-
-  ENDDO
-
+    CALL EMIS_MW_N(ISENSOR,&
+     &PANGL,ZANGL,&
+     &ZUF5,ZVF5,ZLS5,ZTS5,ZSN5,ZWS5,ZCI5,&
+     &Z23R,Z31R,Z50R,Z89R,&
+     &ISUR_M,&
+     &ZEMIS    )
   ELSE
+    CALL EMIS_MW(ISENSOR,&
+     &PANGL,&
+     &ZANGL,&
+     &ZUF5,&
+     &ZVF5,&
+     &ZLS5,&
+     &ZTS5,&
+     &ZSN5,&
+     &ZWS5,&
+     &ZEMIS    )
 
-      Z23R = 270._JPRB
-      Z31R = 270._JPRB
-      Z50R = 270._JPRB
-      Z89R = 270._JPRB 
- ENDIF
-  ISUR_M=0
+  ENDIF
 
- IF( MEMIS_SW == 1 ) THEN
-
-  CALL EMIS_MW_N(ISENSOR,&
-   &PANGL,&
-   &ZANGL,&
-   &ZUF5,&
-   &ZVF5,&
-   &ZLS5,&
-   &ZTS5,&
-   &ZSN5,&
-   &ZWS5,&
-   &ZCI5,&
-   &Z23R,&
-   &Z31R,&
-   &Z50R,&
-   &Z89R,&
-   &ISUR_M,&
-   &ZEMIS    )
-  ELSE
-  CALL EMIS_MW(ISENSOR,&
-   &PANGL,&
-   &ZANGL,&
-   &ZUF5,&
-   &ZVF5,&
-   &ZLS5,&
-   &ZTS5,&
-   &ZSN5,&
-   &ZWS5,&
-   &ZEMIS    )
-
- ENDIF
-
-ELSEIF (ISENSOR == MSENSOR_HIRS .OR. ISENSOR == MSENSOR_METEOSAT .or. &
+ELSEIF (ISENSOR == MSENSOR_HIRS .OR. ISENSOR == MSENSOR_METEOSAT .OR. &
         ISENSOR == MSENSOR_VTPR1 .OR. ISENSOR == MSENSOR_VTPR2 ) THEN
 
   CALL EMIS_IR(ISATID,ISENSOR,&
@@ -175,13 +144,13 @@ ELSE
 ENDIF
 
 DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
-  IND = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
-  IF(LDRADPP) IND=IND-MSENSOR_CHANOFFL(ISENSOR)
+  ICHAN = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
+  IF(LDRADPP) ICHAN=ICHAN-MSENSOR_CHANOFFL(ISENSOR)
 
   IF(ISENSOR == MSENSOR_HIRS) THEN
 
     DO INN = 1,20
-      IF(INN == IND) THEN !chan # eq chan # from body
+      IF(INN == ICHAN) THEN !chan # eq chan # from body
         ROBODY(JBODY,MDBPER) = ZEMIS(INN+MSENSOR_CHANOFFL(ISENSOR))
       ENDIF
     ENDDO
@@ -189,7 +158,7 @@ DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
   ELSEIF(ISENSOR == MSENSOR_MSU) THEN
 
     DO INN = 1,4
-      IF(INN == IND) THEN !chan # eq chan # from body
+      IF(INN == ICHAN) THEN !chan # eq chan # from body
         ROBODY(JBODY,MDBPER) = ZEMIS(INN+MSENSOR_CHANOFFL(ISENSOR))
       ENDIF
     ENDDO
@@ -197,7 +166,7 @@ DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
   ELSEIF(ISENSOR == MSENSOR_SSU) THEN
 
     DO INN = 1,3
-      IF(INN == IND) THEN !chan # eq chan # from body
+      IF(INN == ICHAN) THEN !chan # eq chan # from body
         ROBODY(JBODY,MDBPER) = _ONE_        
       ENDIF
     ENDDO
@@ -205,7 +174,7 @@ DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
   ELSEIF(ISENSOR == MSENSOR_AMSUA) THEN
 
     DO INN = 1,15
-      IF(INN == IND) THEN !chan # eq chan # from body
+      IF(INN == ICHAN) THEN !chan # eq chan # from body
         ROBODY(JBODY,MDBPER) = ZEMIS(INN+MSENSOR_CHANOFFL(ISENSOR))
       ENDIF
     ENDDO
@@ -213,7 +182,7 @@ DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
   ELSEIF(ISENSOR == MSENSOR_AMSUB) THEN
 
     DO INN = 1,5
-      IF(INN == IND) THEN !chan # eq chan # from body
+      IF(INN == ICHAN) THEN !chan # eq chan # from body
         ROBODY(JBODY,MDBPER) = ZEMIS(INN+MSENSOR_CHANOFFL(ISENSOR))
       ENDIF
     ENDDO
@@ -221,7 +190,7 @@ DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
   ELSEIF(ISENSOR == MSENSOR_VTPR1 .OR. ISENSOR == MSENSOR_VTPR2) THEN
 
     DO INN = 1,8
-      IF(INN == IND) THEN !chan # eq chan # from body
+      IF(INN == ICHAN) THEN !chan # eq chan # from body
         ROBODY(JBODY,MDBPER) = ZEMIS(INN+MSENSOR_CHANOFFL(ISENSOR))
       ENDIF
     ENDDO
@@ -229,7 +198,7 @@ DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
   ELSEIF(ISENSOR == MSENSOR_METEOSAT) THEN
 
     DO INN = 1,2
-      IF(INN == IND) THEN !chan # eq chan # from body
+      IF(INN == ICHAN) THEN !chan # eq chan # from body
         ROBODY(JBODY,MDBPER) = ZEMIS(INN+MSENSOR_CHANOFFL(ISENSOR))
       ENDIF
     ENDDO

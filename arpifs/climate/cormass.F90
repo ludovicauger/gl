@@ -11,7 +11,7 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGL     ,NFLEV    ,NSMAX    ,NSEFRE   ,&
             &NSPEC2   ,NS3D     ,NS2D
 USE YOMLAP   , ONLY : NASM0    ,NSPINDX
-USE YOMDYN   , ONLY : NLOSP    ,TSTEP
+USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,NBDYSZ
 USE YOMLEG   , ONLY : RW
 USE YOMGC    , ONLY : GM
@@ -81,6 +81,7 @@ USE YOMGC    , ONLY : GM
 !        98-03-17  R. El Khatib    SPREORD
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of '.FALSE.' in 'CALL SPEREE'.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -508,23 +509,11 @@ ENDIF
 WRITE(NULOUT,*) ' MAKE THE CORRECTION OF MASS '
 WRITE(NULOUT,*) ' WRITE ON *FA* FINAL FILE '
 
-!     NLOSP=1 : SUFACE PRESSURE 
-IF (NLOSP == 1) THEN
-  DO JGL=1,NDGL
-    DO JLON=1,NLOEN(JGL)
-      ZPSF(JLON+NSTAGP(JGL)) = ZPSF(JLON+NSTAGP(JGL)) + ZAPCORM
-    ENDDO
+DO JGL=1,NDGL
+  DO JLON=1,NLOEN(JGL)
+    ZPSF(JLON+NSTAGP(JGL)) = LOG(ZPSF(JLON+NSTAGP(JGL))+ZAPCORM)
   ENDDO
-!     NLOSP=0 : ITS LOGARITHM
-ELSEIF (NLOSP == 0) THEN
-  DO JGL=1,NDGL
-    DO JLON=1,NLOEN(JGL)
-      ZPSF(JLON+NSTAGP(JGL)) = LOG(ZPSF(JLON+NSTAGP(JGL))+ZAPCORM)
-    ENDDO
-  ENDDO
-ELSE
-  CALL ABOR1('   WRONG VALUE FOR NLOSP ')
-ENDIF
+ENDDO
 
 !     Go back to spectral space (see WRMLPPA*)
 CALL REESPE(1,1,ZSPEC,ZPSF)

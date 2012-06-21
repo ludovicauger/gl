@@ -1,8 +1,6 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMFPG/NFPMAX,NFPLEV,FPMUCEN,FPLOCEN,FPVALH,FPVBH &
-            &,NFPHTYP,NFPRGRI,FPSTRET,NFPTTYP,NFPQUAD,FPBETA &
-            &,FPVP00,NMFPMAX,FPLX,FPLY &
-            &,NFPROTEQ,FPLONR,FPLATR,FPLON0,FPLAT0 &
-            &,FPRPK,NFPSOTRP,NFPGIV0,FPNLGINC
+NAMELIST/NAMFPG/NFPMAX   ,NFPLEV   ,FPMUCEN  ,FPLOCEN  ,FPVALH   ,FPVBH    ,&
+     &NFPHTYP  ,NFPRGRI  ,FPSTRET  ,NFPTTYP  ,FPBETA   ,NMFPMAX  ,NFPROTEQ ,&
+     &FPLONR   ,FPLATR   ,FPLON0   ,FPLAT0   ,FPRPK    ,FPNLGINC
 !     ------------------------------------------------------------------
 

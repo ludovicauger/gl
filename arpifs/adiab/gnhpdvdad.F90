@@ -178,6 +178,7 @@ SUBROUTINE GNHPDVDAD(KPROMA,KPROMNH,KSTART,KPROF,KFLEV &
 !                   correction of bug and introducing
 !                   Dirichlet condition for pressure at the top.
 !        C. Fischer:01-04-19 somehow adapted to Petra's corrections for cy24t1
+!        A. Deckmyn:01-10-19 bug correction for Petra's version
 #endif
 
 
@@ -1136,9 +1137,9 @@ DO JROF=KPROF,KSTART,-1
     ZCL = _ZERO_
 
     PRES0F(JROF,JLEV) = PRES0F(JROF,JLEV) - &
-     &(PRES5F(JROF,JLEV)-PRES5F(JROF,JLEV-1))**2 * ZAL
+     &_ONE_/(PRES5F(JROF,JLEV)-PRES5F(JROF,JLEV-1))**2 * ZAL
     PRES0F(JROF,JLEV-1) = PRES0F(JROF,JLEV-1) + &
-     &(PRES5F(JROF,JLEV)-PRES5F(JROF,JLEV-1))**2 * ZAL
+     &_ONE_/(PRES5F(JROF,JLEV)-PRES5F(JROF,JLEV-1))**2 * ZAL
     ZAL = _ZERO_
     
   ENDDO

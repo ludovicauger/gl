@@ -34,7 +34,7 @@ USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,NPRTRNS  ,&
             &NPRTRV   ,NPRINTLEV
 USE YOMCT3   , ONLY : NSTEP
 USE YOMOP    , ONLY : CFNGG    ,CFNPL    ,LINC
-USE YOMDYN   , ONLY : NLOSP    ,TSTEP
+USE YOMDYN   , ONLY : TSTEP
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMFPC   , ONLY : RFPCORR
 USE YOEWCOU  , ONLY : LWCOU    ,LWCOU2W
@@ -102,6 +102,7 @@ USE MPL_MODULE
 !                                     as alternative to surface pressure field
 !    R. El Khatib : 99-12-28 remove poles rows
 !      D.Dent     : 00-09-01  MPE to MPL conversion
+!        R. El Khatib : 01-08-07 Pruning options
 !     ---------------------------------------------------------------
 #endif
 
@@ -910,11 +911,7 @@ INGRIB:DO JFLOOP=1,IGGMAX
     ELSEIF( IPARAM == NGRBLNSP )THEN
       LLLNSP=.TRUE.
       DO J=1,ILENGG
-        IF (NLOSP == 0) THEN
-          ZREEL(J)=ZREAL(J)
-        ELSE
-          ZREEL(J)=LOG(ZREAL(J))
-        ENDIF
+        ZREEL(J)=ZREAL(J)
         ZLNSP(J)=ZREAL(J)
         ZSP(J)=EXP(ZLNSP(J))
       ENDDO

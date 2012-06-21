@@ -150,19 +150,9 @@ SAVE
 ! ----- advection scheme, semi-Lagrangian scheme:
 ! LSLAG     : .TRUE. = semi-lagrangian on
 ! LTWOTL    : .TRUE. if two-time-level semi-Lagrangian scheme will be used
-! LRDAORG   : .TRUE. if double averaging of orographic terms in SL scheme
 ! LRFRIC    : .TRUE. = Rayleigh friction in zonal wind (for p < 9.9hPa)
 ! LVENIN    : .T.: non interpolating vertical semi-Lagrangien scheme
 !             .F.: interpolating vertical semi-Lagrangien scheme
-! LCUD      : .F.: high-order horizontal interpolations are 12-points ones
-!                  in the semi-lagrangian scheme.
-!             .T.: high-order horizontal interpolations are CUD-5 ones 
-!                  (Hermite cubic with CUD-5 horizontal derivatives)
-!                  in the semi-lagrangian scheme.
-! LRADVTORO : in the SL scheme, refined computation of the origin point, then
-!             add a residual horizontal advection from 'O' (first position
-!             of the origin point where interpolations are done) to 'ON'
-!             (refined computation of the origin point).
 ! LVERCOR   : .T./.F.: thin layer hypothesis relaxed/applied.
 
 ! ----- vertical discretisation, vertical boundaries:
@@ -259,7 +249,9 @@ SAVE
 ! LSCREEN : .T. = observation screening for variational assimilation
 ! LOBSREF : .T. = comparison to observation for the trajectory (NCONF=131)
 ! LADJORO : .T. = if increments are initialised (incremental approach only)
-! LTRAJ   : .T. = f trajectory is saved on file (for/in another job)
+! LTRAJ   : .T. = if trajectory is saved on file (for/in another job)
+! LIFSMIN : .T. = if running minimisation
+! LIFSTRAJ: .T. = if running high resolution trajectory integration
 ! NCNTVAR : Definition of the control variable of a variational job.
 !           = 1 ===> control variables are model variables
 !           = 2 ===> control variables are normalized departures of
@@ -364,11 +356,8 @@ LOGICAL LMINIM
 ! * Model switches:
 LOGICAL LSLAG
 LOGICAL LTWOTL
-LOGICAL LRDAORG
 LOGICAL LRFRIC
 LOGICAL LVENIN
-LOGICAL LCUD
-LOGICAL LRADVTORO
 LOGICAL LVERCOR
 LOGICAL LAPRXPK
 LOGICAL LREGETA
@@ -424,6 +413,8 @@ LOGICAL LSCREEN
 LOGICAL LOBSREF
 LOGICAL LADJORO
 LOGICAL LTRAJ
+LOGICAL LIFSMIN
+LOGICAL LIFSTRAJ
 INTEGER_M :: NCNTVAR
 LOGICAL LOLDPP
 INTEGER_M :: NSTEPINI

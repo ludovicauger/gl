@@ -1,16 +1,25 @@
-SUBROUTINE LAVABO(KPROMA,KPROMNH &
+SUBROUTINE LAVABO(KPROMA,KPROMNH,KPROMVC &
                  &,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KFPASS &
-                 &,KLOSP,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG &
-                 &,LDDAORG,LDNHDYN,LDVENIN,LDSLPHY,LD2TLFF1 &
+                 &,KVLAG,KWLAG,KTLAG,KSVDLAG,KSPDLAG &
+                 &,LDNHDYN &
+! === begin of obsolete SLNI3TL scheme ========================================
+                 &,LDVENIN &
+! ===  end  of obsolete SLNI3TL scheme ========================================
+                 &,LDSLPHY,LD2TLFF1 &
                  &,LDADVO3,LDADVL,LDADVI,LDADVA &
-                 &,PUL9,PVL9,PTL9,PDATL9,PQL9,PO3L9,PLL9,PIL9,PAL9 &
-                 &,PCL9,PDACL9,PSVL9 &
-                 &,PSVDL9,PSPDL9,PYL9                           &
-                 &,PUL0,PVL0,PTL0,PQL0,PCL0,PSVDL0,PSPDL0 &
+                 &,LDVERCOR,LDADVFW &
+                 &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9 &
+                 &,PCL9,PSVL9 &
+                 &,PSVDL9,PSPDL9,PYL9 &
+                 &,PVCRSSAL9 &
+                 &,PUL0,PVL0,PTL0,PSVDL0,PSPDL0 &
+! === begin of obsolete SLNI3TL scheme ========================================
                  &,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9 &
                  &,PSVZ9 &
+! ===  end  of obsolete SLNI3TL scheme ========================================
                  &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
-                 &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9)
+                 &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
+                 &,CDLOCK)
 
 #ifdef DOC
 !**** *LAVABO*   Semi-Lagrangian scheme.
@@ -32,24 +41,23 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
 !        INPUT:
 !          KPROMA  - horizontal dimension.
 !          KPROMNH - horizontal dimension for NH variables.
+!          KPROMVC - horizontal dim. for arrays used only if "lvercor=T".
 !          KSTART  - first element of work.
 !          KPROF   - depth of work.
 !          KFLEV   - last precomputed level.
 !          KFLSA   - first level for dimensioning.
 !          KFLEN   - last level for dimensioning.
 !          KFPASS  - number of passive scalars.
-!          KLOSP   - 0 for ln(ps) and 1 for ps as prognostic variable.
 !          KVLAG   - type of discretization of continuity equation.
 !          KWLAG   - type of discretization of momentum equations.
 !          KTLAG   - type of discretization of temperature equation.
-!          KQLAG   - type of discretization of moisture equation.
 !          KSVDLAG - type of discretization of vertical divergence equation.
 !          KSPDLAG - type of discretization of pressure departure equation.
-!          LDDAORG - .T.: doubly sp.averaged orography
-!                    .F.: no double sp.averaging of orography.
 !          LDNHDYN - Non-hydrostatic dynamics
+! === begin of obsolete SLNI3TL scheme ========================================
 !          LDVENIN - .T.: non interpolating vertical scheme.
 !                    .F.: interpolating vertical scheme.
+! ===  end  of obsolete SLNI3TL scheme ========================================
 !          LDSLPHY - .T.: split physics tendencies
 !          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
@@ -58,113 +66,58 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
 !          LDADVL  - Advection of cloud liquid water.
 !          LDADVI  - Advection of cloud ice.
 !          LDADVA  - Advection of cloudiness.
+!          LDVERCOR- .T./.F.: thin layer hypothesis relaxed/applied.
+!          LDADVFW - .T./.F.: (Rochas implicit)/(No Rochas implicit)
+!                    formulation for "- 2 Omega Vec W k" Coriolis term.
 
 !        INPUT/OUTPUT:
-!          PUL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the wind equation: U-component.
-!          PVL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the wind equation: V-component.
-!          PTL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the temperature equation.
-!          PDATL9  - corrective quantity to be interpolated at the
-!                    origin point for T-eqn. with doubly sp.averaged orography.
-!          PQL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the humidity equation.
-!          PO3L9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the ozone mixing ratio (EC).
-!          PLL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the cloud liquid water.
-!          PIL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the cloud ice water.
-!          PAL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the cloud fraction.
-!          PCL9    - 3D semi-lagrangian quantity to be interpolated at the
-!                    origin point for the continuity equation.
-!          PDACL9  - 3D corrective quantity to be interpolated at the
-!                    origin point for the continuity eqn. with doubly 
-!                    sp.averaged orography.
-!          PSVL9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the passive scalar equations.
-!          PSVDL9  - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the vertical divergence equations.
-!          PSPDL9  - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the pressure departure equations.
-!          PYL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for Y-term s.-i. scheme iterations in
-!                    non-hydrostatic.
-!          PUL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KWLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KWLAG=3,
+!          PUL9    - SL quantity to be interpolated at O for U-wind eqn.
+!          PVL9    - SL quantity to be interpolated at O for V-wind eqn.
+!          PTL9    - SL quantity to be interpolated at O for "T" equation.
+!          PQL9    - SL quantity to be interpolated at O for "q" equation.
+!          PO3L9   - SL quantity to be interpolated at O for "O3" equation.
+!          PLL9    - SL quantity to be interpolated at O for "ql" equation.
+!          PIL9    - SL quantity to be interpolated at O for "qi" equation.
+!          PAL9    - SL quantity to be interpolated at O for "qa" equation.
+!          PCL9    - 3D SL quantity to be interpolated at O for continuity eqn.
+!          PSVL9   - SL quantity to be interpolated at O
+!                    for the passive scalar equations.
+!          PSPDL9  - SL quantity to be interpolated at O for "P-hat" eqn.
+!          PSVDL9  - SL quantity to be interpolated at O for "d-hat" eqn.
+!          PYL9    - SL quantity to be interpolated at O for Y-term (NH).
+!          PVCRSSAL9 "rs/a" at t-dt (3TL) ot t (2TL) to be interpolated at O.
+!          PUL0    - second SL quantity to be
+!                    interpolated (linearly) at O if KWLAG=3,
 !                    for the U-wind equation.
-!          PVL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KWLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KWLAG=3,
+!          PVL0    - second SL quantity to be
+!                    interpolated (linearly) at O if KWLAG=3,
 !                    for the V-wind equation.
-!          PTL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KTLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KTLAG=3,
+!          PTL0    - second SL quantity to be
+!                    interpolated (linearly) at O if KTLAG=3,
 !                    for the temperature equation.
-!          PQL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point for the moisture equation.
-!          PCL0    - 3D semi-lagrangian quantity to be interpolated at the
-!                    medium point for the continuity equation.
-!          PSVDL0  - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KSVDLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KSVDLAG=3,
-!                    for the vertical divergence equation.
-!          PSPDL0  - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KSPDLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KSPDLAG=3,
-!                    for the pressure departure equation.
-!          PUZ9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point (if KWLAG=2 or 3) or at the medium
-!                    point (if KWLAG=1) for the wind equation: U-component.
+!          PSVDL0  - second SL quantity to be
+!                    interpolated (linearly) at O if KSVDLAG=3,
+!                    for the "d-hat" equation.
+!          PSPDL0  - second SL quantity to be
+!                    interpolated (linearly) at O if KSPDLAG=3,
+!                    for the "P-hat" equation.
+! === begin of obsolete SLNI3TL scheme ========================================
+!          P[X]Z9, for [X]=U,V,T,Q,O3,L,I,A,SV:
+!                  - semi-lagrangian quantity to be interpolated at the
+!                    origin point for the X=U,V,T,q,O3,ql,qi,qa,SV-equation;
 !                    part containing the semi-lagrangian vertical advection
 !                    in the case of non interpolating vertical scheme.
-!          PVZ9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point (if KWLAG=2 or 3) or at the medium
-!                    point (if KWLAG=1) for the wind equation: V-component.
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!          PTZ9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point (if KTLAG=2 or 3) or at the medium
-!                    point (if KTLAG=1) for the temperature equation.
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!          PQZ9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point (if KQLAG=2) or at the medium
-!                    point (if KQLAG=1) for the humidity equation.
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!          PO3Z9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the ozone mixing ratio (EC):
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!          PLZ9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the cloud liquid water:
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!          PIZ9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the cloud ice water:
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!          PAZ9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the cloud fraction:
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!          PSVZ9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the passive scalar equations.
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!          PURL0   - U-component of the wind used for the
+!                    (as input contains zero).
+! ===  end  of obsolete SLNI3TL scheme ========================================
+!          PURL0   - U-component of the "(a/rs)*wind" used for the
 !                    research of the medium and origin points.
-!          PVRL0   - V-component of the wind used for the
+!          PVRL0   - V-component of the "(a/rs)*wind" used for the
 !                    research of the medium and origin points.
-!          PWRL0   - W-component of the wind used for the
+!          PWRL0   - "etadot" used for the
 !                    research of the medium and origin points.
-!          PURL9   - U-component of the wind to be interpolated at the
+!          PURL9   - U-component of the "(a/rs)*wind" to be interpolated at the
 !                    origin point (if LD2TLFF1=.T. only).
-!          PVRL9   - V-component of the wind to be interpolated at the
+!          PVRL9   - V-component of the "(a/rs)*wind" to be interpolated at the
 !                    origin point (if LD2TLFF1=.T. only).
 !          PULP9   - additional quantity in U-wind eqn for split physics to be
 !                    interpolated at the origin point (if LDSLPHY=.T. only).
@@ -182,6 +135,10 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
 !                    interpolated at the origin point (if LDSLPHY=.T. only).
 !          PALP9   - additional quantity in qa eqn for split physics to be
 !                    interpolated at the origin point (if LDSLPHY=.T. only).
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -232,6 +189,10 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !        Modified 99-08-16 by C. Temperton: removed KVINTSL (redundant) 
 !        Modified 00-02-24 by M. Szczech: ozone - LDGPO3 -> LDADVO3.
+!        Modified 01-06-22 by K. YESSAD:
+!         - relaxation of thin layer hypothesis.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -240,55 +201,55 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
 IMPLICIT NONE
 
 
-!     INPUT.
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KPROMNH
+INTEGER_M,INTENT(IN) ::  KPROMVC
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
 INTEGER_M,INTENT(IN) ::  KFLEV
 INTEGER_M,INTENT(IN) ::  KFLSA
 INTEGER_M,INTENT(IN) ::  KFLEN
 INTEGER_M,INTENT(IN) ::  KFPASS
-INTEGER_M,INTENT(IN) ::  KLOSP
 INTEGER_M,INTENT(IN) ::  KVLAG
 INTEGER_M,INTENT(IN) ::  KWLAG
 INTEGER_M,INTENT(IN) ::  KTLAG
-INTEGER_M,INTENT(IN) ::  KQLAG
 INTEGER_M,INTENT(IN) ::  KSVDLAG
 INTEGER_M,INTENT(IN) ::  KSPDLAG
-LOGICAL,INTENT(IN) ::  LDDAORG
 LOGICAL,INTENT(IN) ::  LDNHDYN
+! === begin of obsolete SLNI3TL scheme ========================================
 LOGICAL,INTENT(IN) ::  LDVENIN
+! ===  end  of obsolete SLNI3TL scheme ========================================
 LOGICAL,INTENT(IN) ::  LDSLPHY
 LOGICAL,INTENT(IN) ::  LD2TLFF1
 LOGICAL,INTENT(IN) ::  LDADVO3
 LOGICAL,INTENT(IN) ::  LDADVL
 LOGICAL,INTENT(IN) ::  LDADVI
 LOGICAL,INTENT(IN) ::  LDADVA
+LOGICAL,INTENT(IN) ::  LDVERCOR
+LOGICAL,INTENT(IN) ::  LDADVFW
 
-!     INPUT/OUTPUT.
+! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) ::  PUL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTL9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PDATL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PQL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PO3L9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PLL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PIL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PAL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PCL9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PDACL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSVL9(KPROMA,KFLSA:KFLEN,KFPASS)
 REAL_B,INTENT(INOUT) ::  PSVDL9(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSPDL9(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PYL9(KPROMNH,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PVCRSSAL9(KPROMVC,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PUL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTL0(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PQL0(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PCL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSVDL0(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSPDL0(KPROMNH,KFLSA:KFLEN)
+! === begin of obsolete SLNI3TL scheme ========================================
 REAL_B,INTENT(INOUT) ::  PUZ9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVZ9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTZ9(KPROMA,KFLSA:KFLEN)
@@ -298,6 +259,7 @@ REAL_B,INTENT(INOUT) ::  PLZ9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PIZ9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PAZ9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSVZ9(KPROMA,KFLSA:KFLEN,KFPASS)
+! ===  end  of obsolete SLNI3TL scheme ========================================
 REAL_B,INTENT(INOUT) ::  PURL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVRL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PWRL0(KPROMA,KFLSA:KFLEN)
@@ -312,6 +274,15 @@ REAL_B,INTENT(INOUT) ::  PLLP9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PILP9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PALP9(KPROMA,KFLSA:KFLEN)
 
+! * INPUT-TEST:
+CHARACTER*6,INTENT(IN) :: CDLOCK
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LAVABO') CALL ABOR1('LAVABO: BAD NUMBER OF ARGUMENTS!')
+
 !     ------------------------------------------------------------------
 
 !*       1.    UPPER AND LOWER LATERAL BOUNDARIES CONDITIONS.
@@ -322,118 +293,110 @@ REAL_B,INTENT(INOUT) ::  PALP9(KPROMA,KFLSA:KFLEN)
 
 !        1.1   U,V,T,q,O3,ql,qi,neb and passive scalars.
 
-  PURL0(KSTART:KPROF,0)=_ZERO_
-  PVRL0(KSTART:KPROF,0)=_ZERO_
-  PWRL0(KSTART:KPROF,0)=_ZERO_
-  PURL0(KSTART:KPROF,KFLEV+1)=_ZERO_
-  PVRL0(KSTART:KPROF,KFLEV+1)=_ZERO_
-  PWRL0(KSTART:KPROF,KFLEV+1)=_ZERO_
-  IF (LD2TLFF1) THEN
-    PURL9(KSTART:KPROF,0)=_ZERO_
-    PVRL9(KSTART:KPROF,0)=_ZERO_
-    PURL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    PVRL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+PURL0(KSTART:KPROF,0)=_ZERO_
+PVRL0(KSTART:KPROF,0)=_ZERO_
+PWRL0(KSTART:KPROF,0)=_ZERO_
+PURL0(KSTART:KPROF,KFLEV+1)=_ZERO_
+PVRL0(KSTART:KPROF,KFLEV+1)=_ZERO_
+PWRL0(KSTART:KPROF,KFLEV+1)=_ZERO_
+IF (LD2TLFF1) THEN
+  PURL9(KSTART:KPROF,0)=_ZERO_
+  PVRL9(KSTART:KPROF,0)=_ZERO_
+  PURL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  PVRL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+ENDIF
+PUL9(KSTART:KPROF,0)=_ZERO_
+PVL9(KSTART:KPROF,0)=_ZERO_
+PTL9(KSTART:KPROF,0)=_ZERO_
+PQL9(KSTART:KPROF,0)=_ZERO_
+IF(LDADVO3) PO3L9(KSTART:KPROF,0)=_ZERO_
+IF(LDADVL) PLL9(KSTART:KPROF,0)=_ZERO_
+IF(LDADVI) PIL9(KSTART:KPROF,0)=_ZERO_
+IF(LDADVA) PAL9(KSTART:KPROF,0)=_ZERO_
+IF (KWLAG /= 2) THEN
+  PUL0(KSTART:KPROF,0)=_ZERO_
+  PVL0(KSTART:KPROF,0)=_ZERO_
+ENDIF
+IF (KTLAG /= 2) PTL0(KSTART:KPROF,0)=_ZERO_
+PUL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+PVL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+PTL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+PQL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+IF(LDADVO3) PO3L9(KSTART:KPROF,KFLEV+1)=_ZERO_
+IF(LDADVL) PLL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+IF(LDADVI) PIL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+IF(LDADVA) PAL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+IF (KWLAG /= 2) THEN
+  PUL0(KSTART:KPROF,KFLEV+1)=_ZERO_
+  PVL0(KSTART:KPROF,KFLEV+1)=_ZERO_
+ENDIF
+IF (KTLAG /= 2) PTL0(KSTART:KPROF,KFLEV+1)=_ZERO_
+IF (LDNHDYN) THEN
+  PSVDL9(KSTART:KPROF,0) = _ZERO_
+  PSPDL9(KSTART:KPROF,0) = _ZERO_
+  PSVDL9(KSTART:KPROF,KFLEV+1) = _ZERO_
+  PSPDL9(KSTART:KPROF,KFLEV+1) = _ZERO_
+  IF (KSVDLAG /= 2) THEN
+    PSVDL0(KSTART:KPROF,0) = _ZERO_
+    PSVDL0(KSTART:KPROF,KFLEV+1) = _ZERO_
   ENDIF
-  PUL9(KSTART:KPROF,0)=_ZERO_
-  PVL9(KSTART:KPROF,0)=_ZERO_
-  PTL9(KSTART:KPROF,0)=_ZERO_
-  IF (LDDAORG) THEN
-    PDATL9(KSTART:KPROF,0)=_ZERO_
+  IF (KSPDLAG /= 2) THEN
+    PSPDL0(KSTART:KPROF,0) = _ZERO_
+    PSPDL0(KSTART:KPROF,KFLEV+1) = _ZERO_
   ENDIF
-  PQL9(KSTART:KPROF,0)=_ZERO_
-  IF(LDADVO3) PO3L9(KSTART:KPROF,0)=_ZERO_
-  IF(LDADVL) PLL9(KSTART:KPROF,0)=_ZERO_
-  IF(LDADVI) PIL9(KSTART:KPROF,0)=_ZERO_
-  IF(LDADVA) PAL9(KSTART:KPROF,0)=_ZERO_
-  IF (KWLAG /= 2) THEN
-    PUL0(KSTART:KPROF,0)=_ZERO_
-    PVL0(KSTART:KPROF,0)=_ZERO_
-  ENDIF
-  IF (KTLAG /= 2) PTL0(KSTART:KPROF,0)=_ZERO_
-  IF (LDVENIN.AND.KQLAG == 1) PQL0(KSTART:KPROF,0)=_ZERO_
-  PUL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  PVL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  PTL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  IF (LDDAORG) THEN
-    PDATL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  ENDIF
-  PQL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  IF(LDADVO3) PO3L9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  PYL9(KSTART:KPROF,0) = _ZERO_
+  PYL9(KSTART:KPROF,KFLEV+1) = _ZERO_
+ENDIF
+PSVL9(KSTART:KPROF,0,1:KFPASS)=_ZERO_
+PSVL9(KSTART:KPROF,KFLEV+1,1:KFPASS)=_ZERO_
+
+IF( LDSLPHY ) THEN
+  PULP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  PVLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  PTLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  PQLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+
+  IF(LDADVO3) PO3LP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  IF(LDADVL) PLLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  IF(LDADVI) PILP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  IF(LDADVA) PALP9(KSTART:KPROF,KFLEV+1)=_ZERO_
+ENDIF
+
+! === begin of obsolete SLNI3TL scheme ========================================
+IF (LDVENIN) THEN
+  PUZ9(KSTART:KPROF,0)=_ZERO_
+  PVZ9(KSTART:KPROF,0)=_ZERO_
+  PTZ9(KSTART:KPROF,0)=_ZERO_
+  PQZ9(KSTART:KPROF,0)=_ZERO_
+  IF(LDADVO3) PO3Z9(KSTART:KPROF,0)=_ZERO_
+  IF(LDADVL) PLZ9(KSTART:KPROF,0)=_ZERO_
+  IF(LDADVI) PIZ9(KSTART:KPROF,0)=_ZERO_
+  IF(LDADVA) PAZ9(KSTART:KPROF,0)=_ZERO_
+  PUZ9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  PVZ9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  PTZ9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  PQZ9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  IF(LDADVO3) PO3Z9(KSTART:KPROF,KFLEV+1)=_ZERO_
   IF(LDADVL) PLL9(KSTART:KPROF,KFLEV+1)=_ZERO_
   IF(LDADVI) PIL9(KSTART:KPROF,KFLEV+1)=_ZERO_
   IF(LDADVA) PAL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  IF (KWLAG /= 2) THEN
-    PUL0(KSTART:KPROF,KFLEV+1)=_ZERO_
-    PVL0(KSTART:KPROF,KFLEV+1)=_ZERO_
-  ENDIF
-  IF (KTLAG /= 2) PTL0(KSTART:KPROF,KFLEV+1)=_ZERO_
-  IF (LDVENIN.AND.KQLAG == 1) PQL0(KSTART:KPROF,KFLEV+1)=_ZERO_
-  IF (LDNHDYN) THEN
-    PSVDL9(KSTART:KPROF,0) = _ZERO_
-    PSPDL9(KSTART:KPROF,0) = _ZERO_
-    PSVDL9(KSTART:KPROF,KFLEV+1) = _ZERO_
-    PSPDL9(KSTART:KPROF,KFLEV+1) = _ZERO_
-    IF (KSVDLAG /= 2) THEN
-      PSVDL0(KSTART:KPROF,0) = _ZERO_
-      PSVDL0(KSTART:KPROF,KFLEV+1) = _ZERO_
-    ENDIF
-    IF (KSPDLAG /= 2) THEN
-      PSPDL0(KSTART:KPROF,0) = _ZERO_
-      PSPDL0(KSTART:KPROF,KFLEV+1) = _ZERO_
-    ENDIF
-    PYL9(KSTART:KPROF,0) = _ZERO_
-    PYL9(KSTART:KPROF,KFLEV+1) = _ZERO_
-  ENDIF
-  PSVL9(KSTART:KPROF,0,1:KFPASS)=_ZERO_
-  PSVL9(KSTART:KPROF,KFLEV+1,1:KFPASS)=_ZERO_
+  PSVZ9(KSTART:KPROF,0,1:KFPASS)=_ZERO_
+  PSVZ9(KSTART:KPROF,KFLEV+1,1:KFPASS)=_ZERO_
+ENDIF
+! ===  end  of obsolete SLNI3TL scheme ========================================
 
-  IF( LDSLPHY ) THEN
-    PULP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    PVLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    PTLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    PQLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-
-    IF(LDADVO3) PO3LP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    IF(LDADVL) PLLP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    IF(LDADVI) PILP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    IF(LDADVA) PALP9(KSTART:KPROF,KFLEV+1)=_ZERO_
-  ENDIF
-
-
-  IF (LDVENIN) THEN
-    PUZ9(KSTART:KPROF,0)=_ZERO_
-    PVZ9(KSTART:KPROF,0)=_ZERO_
-    PTZ9(KSTART:KPROF,0)=_ZERO_
-    PQZ9(KSTART:KPROF,0)=_ZERO_
-    IF(LDADVO3) PO3Z9(KSTART:KPROF,0)=_ZERO_
-    IF(LDADVL) PLZ9(KSTART:KPROF,0)=_ZERO_
-    IF(LDADVI) PIZ9(KSTART:KPROF,0)=_ZERO_
-    IF(LDADVA) PAZ9(KSTART:KPROF,0)=_ZERO_
-    PUZ9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    PVZ9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    PTZ9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    PQZ9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    IF(LDADVO3) PO3Z9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    IF(LDADVL) PLL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    IF(LDADVI) PIL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    IF(LDADVA) PAL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    PSVZ9(KSTART:KPROF,0,1:KFPASS)=_ZERO_
-    PSVZ9(KSTART:KPROF,KFLEV+1,1:KFPASS)=_ZERO_
-  ENDIF
+IF (LDVERCOR.AND.LDADVFW) THEN
+! * need to interpolate "rs/a" (instant t-dt or t according to "ltwotl") at O.
+  PVCRSSAL9(KSTART:KPROF,0)=_ZERO_
+  PVCRSSAL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+ENDIF
 
 !        1.2   Continuity equation terms.
 
-  IF (KVLAG == 1) THEN
-    PCL0(KSTART:KPROF,0)=_ZERO_
-    PCL0(KSTART:KPROF,KFLEV+1)=_ZERO_
-  ELSEIF (KVLAG == 2.OR.KVLAG == 3) THEN
-    PCL9(KSTART:KPROF,0)=_ZERO_
-    PCL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    IF (LDDAORG) THEN
-      PDACL9(KSTART:KPROF,0)=_ZERO_
-      PDACL9(KSTART:KPROF,KFLEV+1)=_ZERO_
-    ENDIF
-  ENDIF
+IF (KVLAG == 2.OR.KVLAG == 3) THEN
+  PCL9(KSTART:KPROF,0)=_ZERO_
+  PCL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+ENDIF
 
 !     ------------------------------------------------------------------
 

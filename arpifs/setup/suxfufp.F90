@@ -7,7 +7,7 @@ USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : NSTOP
 USE YOMAFN   , ONLY : CNXTCC   ,CNX10U   ,CNX10V   ,CNX2T    ,&
             &CNX2SH   ,CNX2RH   ,CNXCCC   ,CNXHCC   ,CNXMCC   ,&
-            &CNXLCC   ,CNXX2T   ,CNXN2T   ,CNXC     ,CNXCVU   ,&
+            &CNXLCC   ,CNXX2T   ,CNXN2T   ,CNXCVU   ,&
             &CNXCVV   ,CNXCVQ   ,CNXCVS   ,CNXTUU   ,CNXTUV   ,&
             &CNXTUQ   ,CNXTUS   ,CNXGDU   ,CNXGDV   ,CNXLSP   ,&
             &CNXCP    ,CNXLSS   ,CNXCSF   ,CNXSSR   ,CNXSTR   ,&
@@ -17,9 +17,8 @@ USE YOMAFN   , ONLY : CNXTCC   ,CNX10U   ,CNX10V   ,CNX2T    ,&
             &CNXUGST  ,CNXVGST
 USE YOMFPC   , ONLY : CFPXFU   ,NFPXFU   ,CFP2DF   ,NFP2DF   ,NFPCAPE
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,LXTTCLS  ,&
-           &LXTRT    ,LXPLC    ,LXPLS    ,LXR      ,LXNEB    ,LXQCLS   ,&
-           &LXICV    ,LXCLP    ,LXGST    ,LXTGST   ,LXNEBTT  ,LXNEBPA  ,&
-           &LXCLS    ,LXHHCLS
+           &LXTRT    ,LXPLC    ,LXPLS    ,LXR      ,LXQCLS   ,LXICV    ,&
+           &LXCLP    ,LXTGST   ,LXNEBTT  ,LXNEBPA  ,LXCLS    ,LXHHCLS
 
 #ifdef DOC
 
@@ -63,6 +62,7 @@ USE YOMXFU   , ONLY : LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,LXTTCLS  ,&
 !    R. El Khatib : 00-03-22 Support for convection indexes + PBL calculation out of the model
 !    R. El Khatib : 00-03-22 Remove redundant fields
 !    R. El Khatib : 01-04-23 LXQCLS, LXTTCLS,LXHHCLS
+!    R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -129,8 +129,6 @@ IF (NFPXFU > 0) THEN
     ELSEIF (CFPXFU(JFLD) == CNXN2HU) THEN
       LXHHCLS=.TRUE.
       LXCLS=.TRUE.
-    ELSEIF (CFPXFU(JFLD) == CNXC  ) THEN
-      LXNEB=.TRUE.
     ELSEIF (CFPXFU(JFLD) == CNXCVU) THEN
       LXTRC=.TRUE.
       IUCV=1
@@ -182,7 +180,7 @@ IF (NFPXFU > 0) THEN
     ELSEIF (CFPXFU(JFLD) == CNXCLPH) THEN
       LXCLP=.TRUE.
     ELSEIF (CFPXFU(JFLD) == CNXGUST) THEN
-      LXGST=.TRUE.
+      LXTGST=.TRUE.
     ELSEIF (CFPXFU(JFLD) == CNXUGST) THEN
       LXTGST=.TRUE.
       IUBL=1

@@ -35,9 +35,7 @@ SUBROUTINE STORD(KCURPO,LDLOCAL)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULERR
-USE YOMDB    , ONLY : MLNKH2B  ,MOBHDR   ,MOBODY,   ROBODY   ,&
-            &         MDBVNM   ,MDBVCO   ,MDBPPP,   MDBDSTA
-
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -63,6 +61,8 @@ REAL_B :: ZCMPPP, ZDIFF
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

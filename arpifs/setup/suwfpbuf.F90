@@ -14,7 +14,6 @@ USE YOMFPG   , ONLY : NFPRGPG  ,NFPRGPL  ,NFPRGPLX ,NFPNUMD
 USE YOMPHY1  , ONLY : TMERGL
 USE YOMFPSC2 , ONLY : NFPBSR   ,NFPROMAL ,NFPTBSRL
 USE YOMFPSC2B, ONLY : NFPINT   ,NFPSORT  ,NFPSTAP
-USE YOMFPIOS , ONLY : NPCKFFPW ,NEXPBFPW
 USE YOMWFPDS , ONLY : NWFPOS   ,MBOX     ,MILA     ,MILON    ,MILOS    ,&
             &MILONN   ,MILOSS   ,MWSTD    ,MWLSM   ,MWSTD4   ,MWLSM4   ,&
             &MWIC 
@@ -115,6 +114,7 @@ USE YEMGEO   , ONLY : EDELY
 !        D. Giard : 99-07-26 argument KBINL suppressed 
 !        R. El Khatib : 99-03-18 NFPSIZEL replaced by NFPNUMD
 !        J.Boutahar : 2000-03-01 new treatment of the Lakes in Fullpos
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #endif
@@ -397,8 +397,7 @@ DO JSLBR=1,1
       ENDDO
     ENDDO
 
-    CALL SC2WRGFP(NFPROMAL,IFPCT,NWFPOS,1,WFPBUF,NLENWFPBL,&
-     &NSTAWFPB(IFPCT),1,IST,IEND,NPCKFFPW,NEXPBFPW,ZFP)
+    CALL SC2WRGFP(NFPROMAL,NWFPOS,WFPBUF,NSTAWFPB(IFPCT),IST,IEND,ZFP)
 
   ENDDO
 ENDDO

@@ -72,8 +72,6 @@ INTEGER_M :: MNEBMOY ! MEAN STAGE CLOUDINESS
 INTEGER_M :: MNEBBAS ! LOW  STAGE CLOUDINESS
 INTEGER_M :: MFGEL   ! FLUX DE GEL DU RESERVOIR PROFOND
 INTEGER_M :: MFGELS  ! FLUX DE GEL DU RESERVOIR DE SURFACE
-INTEGER_M :: MFCAPE  ! Convective available potential energy
-INTEGER_M :: MFMOCON ! Moisture convergence
 INTEGER_M :: MFDUTP  ! Filtered duration of total precipitations
 
 !     -----------------------------------------------------------------

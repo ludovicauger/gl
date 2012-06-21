@@ -173,7 +173,7 @@ ALLOCATE(OBS_CMA(dim1_obs, global_nobs))
 call ALLOCATE_MSG(log_io,'OBS_CMA',sizeof_int,size(OBS_CMA), shape(OBS_CMA))
 
 obs_cma(:,:) = 0
-CALL read_obsmap(log_io, rc, obs_cma(1:4,:))
+CALL read_obsmap(log_io, rc, obs_cma)
 obs_cma(jp_key_proc,:) = NMDI
 
 !-----------------------------------------------------------------------

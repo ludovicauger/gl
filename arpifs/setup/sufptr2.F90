@@ -15,7 +15,7 @@ USE YOMAFN   , ONLY : CNACOT   ,CNDPAT   ,TFP_FIS  ,CNLSM    ,CNSDOG   ,&
            &CNXX2HU  ,CNXN2HU
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY   ,CFPXFU   ,NFPXFU   ,CFP2DF   ,&
            &NFP2DF   ,NFP3H    ,NFP3S    ,LTRACEFP ,NFPCLI   ,RFP3H    ,&
-           &CFPFMT   ,NFPCAPE
+           &CFPFMT   ,NFPCAPE  ,NFPLAKE
 USE YOMFPG   , ONLY : LFPOSHOR ,LFPEZO
 USE PTRFPB2  , ONLY : NFPVT0   ,CFPVT0   ,MATS0    ,MATSI    ,MAHS0    ,&
            &MASDO    ,MADOU    ,MADOV    ,MAACT    ,MAFIS    ,MASD0    ,&
@@ -74,6 +74,7 @@ USE YOEPHY   , ONLY : LEPHYS
 !        D.Dent :   00-01-10 control prints with LTRACEFP
 !     R. El Khatib : 01-01-05 plug-in FPCICA
 !     R. El Khatib : 01-04-23 MAQ2M -> relative moisture ; HUn,HUx
+!     R. El Khatib : 01-06-14 Interpolated Ts+alt.corr for iso-0 & NFPLAKE
 !     ------------------------------------------------------------------
 #endif
 
@@ -229,8 +230,8 @@ IF (LMPHYS.OR.LEPHYS) THEN
 !        2.2.1 Pronostic fields
 
 ! Interpolated surface temperature is needed for surface-dependent 
-! vertical interpolations
-  IF (LLDYPP) THEN
+! vertical interpolations and lake option
+  IF (LLDYPP.OR.(NFPLAKE == -1)) THEN
     NFPVT0=NFPVT0+1
     MATSI=NFPVT0
     CFPVT0(NFPVT0)=CNRDST
@@ -294,7 +295,9 @@ IF (LMPHYS.OR.LEPHYS) THEN
 
 ! Interpolated orography may be needed for surface temperature :
   IF (.NOT.LLDYPP) THEN
-    IF (LMPHYS .AND. NFPCLI == 1 .AND. (LFPOSHOR.OR.LFPEZO)) THEN
+    LLORO=.FALSE.
+    IF (LMPHYS .AND. (NFPCLI == 1 .OR. NFPLAKE == -1) .AND. &
+     &(LFPOSHOR.OR.LFPEZO)) THEN
       DO JFLD=1,NFPPHY
         IF (CFPPHY(JFLD)==CNST) THEN
           LLORO=.TRUE.
@@ -307,11 +310,11 @@ IF (LMPHYS.OR.LEPHYS) THEN
           EXIT
         ENDIF
       ENDDO
-      IF (LLORO) THEN
-        NFPVT0=NFPVT0+1
-        MAFIS=NFPVT0
-        CFPVT0(NFPVT0)=TFP_FIS%CLNAME
-      ENDIF
+    ENDIF
+    IF (LLORO) THEN
+      NFPVT0=NFPVT0+1
+      MAFIS=NFPVT0
+      CFPVT0(NFPVT0)=TFP_FIS%CLNAME
     ENDIF
   ENDIF
 

@@ -183,7 +183,7 @@ WRITE(NULOUT,'('' LGPA  ='',L1)') LGPA
 WRITE(NULOUT,'('' NFGPUA='',I5)') NFGPUA
 
 !!!!!!!!!!!!
-Write(nulout,*) 'OPK symmetric  ?????'
+Write(nulout,*) 'OPK symmetric  ????? '
 Write(nulout,*) 'spsp=0 essential: done in suscal !!!'
 
 ZVALU=_ONE_

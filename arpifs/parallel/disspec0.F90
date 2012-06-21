@@ -55,6 +55,7 @@ USE MPL_MODULE
 !        Modified : 97-12-08 R. El Khatib NPRINTLEV
 !        Modified : 99-04-21 R. El Khatib completely new purpose
 !        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
+!        Modified : 01-07-06 by R. El Khatib : Fix on MPE to MPL conversion
 !     ------------------------------------------------------------------
 #endif
 
@@ -88,7 +89,7 @@ IF (KIND == 0) THEN
         ZBUF(IP:IP+ILEN-1)=PSPEC(KPOSSP(JSETW):KPOSSP(JSETW)+ILEN-1,JFLD)
         IP=IP+ILEN
       ENDDO
-      ITAG=MTAGDISTSP
+      ITAG=MTAGDISTSP+KCH
       CALL MPL_SEND(ZBUF(1:IBUFLEN),KDEST=NPRCIDS(ISND),KTAG=ITAG, &
              &   CDSTRING='DISSPEC0:')
       IF (NPRINTLEV == 2) THEN
@@ -107,7 +108,7 @@ ELSE
 !   There is something to receive from somebody
     IBUFLEN=KSPEC2*KFIELDS
     ALLOCATE(ZBUF(IBUFLEN))
-    ITAG=MTAGDISTSP
+    ITAG=MTAGDISTSP+KCH
     CALL MPL_RECV(ZBUF(1:IBUFLEN),KSOURCE=NPRCIDS(KIOPROC),KTAG=ITAG, &
      & KOUNT=ILEN,KFROM=ISENDER,KRECVTAG=ITAGR,CDSTRING='DISSPEC0:')
     IF (NPRINTLEV == 2) THEN

@@ -3,7 +3,7 @@ NAMELIST/NAMCT0/LCRAYPVP,LFDBOP,LGRBOP,LFBDAP &
               &,LECMWF ,LARPEGEF,LSMSSIG,LOPDIS &
               &,CNMEXP,CFCLASS,CTYPE,CNPPATH,CFDIRLST,CNDISPP &
               &,NCONF ,NCYCLE,NFFTCR &
-              &,LSLAG,LAPRXPK,LTWOTL,LRDAORG &
+              &,LSLAG,LAPRXPK,LTWOTL &
               &,LSITRIC,LFPOS,CFPNCF,LAGHIS &
               &,NSTART,NSTOP ,NQUAD ,N2DINI &
               &,NSPPR, N3DINI &
@@ -20,14 +20,14 @@ NAMELIST/NAMCT0/LCRAYPVP,LFDBOP,LGRBOP,LFBDAP &
               &,LSPRT,LRFRIC,LNHDYN,LRUBC &
               &,LELAM ,LRPLANE,LALLOPR &
               &,LVENIN,LREGETA,LSIDG &
-              &,NOPGMR,LCUD,LREFOUT,LFAST &
+              &,NOPGMR,LREFOUT,LFAST &
               &,LGPOROG,LOLDPP &
               &,LBLEND,NI0,NI1 &
-              &,LREFGEN,LRETC,LWRTC,LNEWFFT,LVSLWBC,LSLPHY,LRADVTORO &
+              &,LREFGEN,LRETC,LWRTC,LNEWFFT,LVSLWBC,LSLPHY &
               &,LVERCOR &
               &,LRETCFOU,LWRTCFOU,LRFOUTCNORM,LRGPTCNORM &
               &,LTRAJNH &
-              &,LFULLIMP,LVERTFE,NVSCH,LSLADREP
+              &,LFULLIMP,LVERTFE,NVSCH,LSLADREP,LVECADIN
 
 !     ------------------------------------------------------------------
 

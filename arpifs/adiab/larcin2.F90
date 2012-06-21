@@ -12,7 +12,8 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX &
           &,PLON,PLAT,PO,PQ &
           &,PUF0,PVF0 &
           &,PUF,PVF,PCF &
-          &,PUFZ,PVFZ)
+          &,PUFZ,PVFZ &
+          &,CDLOCK)
 
 #ifdef DOC
 !**** *LARCIN2 -  semi-LAgrangian scheme:
@@ -58,16 +59,14 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX &
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
-!                    (ILON=0,IGL) in the KPROMA arrays.
+!                    (ILON=1,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
 !          KWISA   - array containing switches.
 !                    KWISA(1)=1: interpolations for wind to find trajectory.
-!                    KWISA(1)=2 (resp. 3): medium (resp. origin) point interp.
-!                    KWISA(2)=2          : 2D model.
-!                    KWISA(4)=0 (resp. 1): linear (resp. cubic) interpolations
-!                                          to find trajectory
+!                    KWISA(1)=3: origin point interp.
+!                    KWISA(2)=2: 2D model.
 !          KXLAG   - array containing switches concerning discretisations
-!                    of equations (NVLAG,NTLAG,NQLAG,NWLAG,NSVDLAG,NSPDLAG).
+!                    of equations (NVLAG,NTLAG,NWLAG,NSVDLAG,NSPDLAG).
 !                    Only KXLAG(1) and KXLAG(4) are used in the 2D model.
 !          KROT    - KROT=1: computation of the elements po and pq
 !                    of the wind displacement matrix.
@@ -84,20 +83,20 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX &
 !          PDEPI   - 2 * PI
 !          PIS2    - PI / 2
 !          PLOCEN  - geographical longitude of the stretching pole.
-!          PMUCEN  - sinus of the geographical latitude of the stretching pole.
+!          PMUCEN  - sine of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   -      "
 !          PIPI2   -      "
-!          PCOLON  - cosinus of the grid-point longitude on the
+!          PCOLON  - cosine of the grid-point longitude on the
 !                    computational sphere.
-!          PSILON  - sinus of the grid-point longitude on the
+!          PSILON  - sine of the grid-point longitude on the
 !                    computational sphere.
-!          PGEMU   - sinus of the grid-point geographical latitude.
-!          PGSQM2  - cosinus of the grid-point geographical latitude.
-!          PGECLO  - cosinus of the grid-point geographical longitude.
-!          PGESLO  - sinus of the grid-point geographical longitude.
+!          PGEMU   - sine of the grid-point geographical latitude.
+!          PGSQM2  - cosine of the grid-point geographical latitude.
+!          PGECLO  - cosine of the grid-point geographical longitude.
+!          PGESLO  - sine of the grid-point geographical longitude.
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
@@ -106,22 +105,19 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX &
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
 !                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA  - sinus of the interpolation point geographical latitude.
-!          PCOPHI  - cosinus of the geographical angle between the
+!          PSINLA  - sine of the interpolation point geographical latitude.
+!          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PURL0   - U-component of the wind.
 !          PVRL0   - V-component of the wind.
-!          PUSL    - Quantity to interpolate at the origin or medium point
-!                    in the U-component of the wind equation.
-!          PVSL    - Quantity to interpolate at the origin or medium point
-!                    in the V-component of the wind equation.
-!          PCSL    - Quantity to interpolate at the origin or medium point
-!                    in the continuity equation.
-!          PUSL2   - Second quantity to interpolate at the origin point
+!          PUSL    - Quantity to interpolate at O in the U-wind equation.
+!          PVSL    - Quantity to interpolate at O in the V-wind equation.
+!          PCSL    - Quantity to interpolate at O in the continuity equation.
+!          PUSL2   - Second quantity to interpolate at O
 !                    (if NWLAG=3) in the U-component of the wind equation.
-!          PVSL2   - Second quantity to interpolate at the origin point
+!          PVSL2   - Second quantity to interpolate at O
 !                    (if NWLAG=3) in the V-component of the wind equation.
-!          PCSL2   - Second quantity to interpolate at the origin point
+!          PCSL2   - Second quantity to interpolate at O
 !                    (if NVLAG=3) in the continuity equation.
 
 !        OUTPUT:
@@ -131,18 +127,17 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX &
 !          PQ      - second element of the wind displacement matrix.
 !          PUF0    - Interpolated U-wind at the medium point.
 !          PVF0    - Interpolated V-wind at the medium point.
-!          PUF     - Interpolated quantity at the origin or medium point
-!                    in the U-component of the wind equation.
-!          PVF     - Interpolated quantity at the origin or medium point
-!                    in the V-component of the wind equation.
-!          PCF     - Interpolated quantity at the origin or medium point
-!                    in the continuity equation.
-!          PUFZ    - Interpolated quantity at the origin point
-!                    in the U component of momentum equation
-!                    [used if L2TLFF=.T. in 2TL scheme]
-!          PVFZ    - Interpolated quantity at the origin point
-!                    in the V component of momentum equation
-!                    [used if L2TLFF=.T. in 2TL scheme]
+!          PUF     - Interpolated quantity at O in the U-wind equation.
+!          PVF     - Interpolated quantity at O in the V-wind equation.
+!          PCF     - Interpolated quantity at O in the continuity equation.
+!          PUFZ    - Interpolated quantity at O in the U-wind equation
+!                    in the SL2TL scheme for case L2TLFF=.T.
+!          PVFZ    - Interpolated quantity at O in the V-wind equation
+!                    in the SL2TL scheme for case L2TLFF=.T.
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -175,6 +170,7 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX &
 !               - correction of false comments.
 !               - improvement of code readability (indentation and numbering
 !                 of comments for ex.).
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ------------------------------------------------------------------
 #endif
 
@@ -183,7 +179,7 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX &
 IMPLICIT NONE
 
 
-!     INPUT:
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
@@ -239,7 +235,7 @@ REAL_B,INTENT(IN) ::  PUSL2(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PVSL2(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PCSL2(KASLB1,KFLDN:KFLDX,KBUF)
 
-!     OUTPUT:
+! * OUTPUT:
 REAL_B,INTENT(OUT) ::  PLON(KPROMA)
 REAL_B,INTENT(OUT) ::  PLAT(KPROMA)
 REAL_B,INTENT(OUT) ::  PO  (KPROMA)
@@ -252,28 +248,38 @@ REAL_B,INTENT(OUT) ::  PCF (KPROMA)
 REAL_B,INTENT(OUT) ::  PUFZ(KPROMA)
 REAL_B,INTENT(OUT) ::  PVFZ(KPROMA)
 
-!     LOCAL:
+! * INPUT-TEST:
+CHARACTER*7,INTENT(IN) :: CDLOCK
+
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZDLAT(KPROMA)
 REAL_B :: ZCLA (KPROMA,1,2:4)
 REAL_B :: ZDLO (KPROMA,1,0:3)
+REAL_B :: ZUF  (KPROMA)
+REAL_B :: ZVF  (KPROMA)
+REAL_B :: ZTF  (KPROMA)
+
+! * LOCAL INTEGER ARRAYS:
 INTEGER_M :: IL0  (KPROMA,1,0:3)
 INTEGER_M :: ILH0 (KPROMA,1,0:3)
-REAL_B :: ZUF     (KPROMA)
-REAL_B :: ZVF     (KPROMA)
-REAL_B :: ZTF     (KPROMA)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IHOR, ILEVUSELESS, IVAUTFUSELESS, IVAUTNUSELESS,&
              &IVLAG, IWIS, IWLAG, JROF, KDLX
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLCUTRA, LLTDLX
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLTDLX
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZDVERUSELESS, ZHVWUSELESS, ZLEVUSELESS, ZVCUICOUSELESS,&
           &ZVDERWUSELESS, ZVETAFUSELESS, ZVETAHUSELESS, &
           &ZVINTWUSELESS
 
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LARCIN2') CALL ABOR1('LARCIN2: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -282,30 +288,16 @@ REAL_B :: ZDVERUSELESS, ZHVWUSELESS, ZLEVUSELESS, ZVCUICOUSELESS,&
 
 IHOR=0
 
-!     * I[X]LAG:
+! * I[X]LAG:
 IVLAG=KXLAG(1)
 IWLAG=KXLAG(4)
 
-!     * Cubic interpolations required for trajectory or not.
-IF (KWISA(4) == 1) THEN
-  LLCUTRA=.TRUE.
-ELSE
-  LLCUTRA=.FALSE.
-ENDIF
-
-!     * Input variable IWIS for LASCAW.
+! * Input variable IWIS for LASCAW.
 IF (KWISA(1) == 1) THEN
-!       * trajectory research.
-  IF (LLCUTRA) THEN
-    IWIS=203
-  ELSE
-    IWIS=201
-  ENDIF
-ELSEIF (KWISA(1) == 2) THEN
-!       * medium point interpolations.
-  IWIS=203
+! * trajectory research.
+  IWIS=201
 ELSEIF (KWISA(1) == 3) THEN
-!       * origin point interpolations.
+! * origin point interpolations.
   IWIS=203
 ELSE
   IWIS=-999
@@ -374,40 +366,13 @@ ENDIF
 IF (KWISA(1) == 1) THEN
 
   LLTDLX=.FALSE.
-  IF (LLCUTRA) THEN
-!*        * 12 points interpolations.
-    CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
-     &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX &
-     &,PURL0,PUF0)
-    CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
-     &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX &
-     &,PVRL0,PVF0)
-  ELSE
-!*        * Bilinear interpolations.
-    CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
-     &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1)&
-     &,PURL0,PUF0)
-    CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
-     &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1)&
-     &,PVRL0,PVF0)
-  ENDIF
-
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       4.    MEDIUM POINT INTERPOLATIONS.
-!              ----------------------------
-
-IF (KWISA(1) == 2.AND.IVLAG == 1) THEN
-
-  LLTDLX=.FALSE.
-
-!*      12 points interpolations for continuity equation term.
-
-  CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
-   &,KFLDX,KBUF,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),LLTDLX,KDLX &
-   &,PCSL,PCF)
+! * Bilinear interpolations.
+  CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
+   &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1)&
+   &,PURL0,PUF0)
+  CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &
+   &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1)&
+   &,PVRL0,PVF0)
 
 ENDIF
 
@@ -445,8 +410,8 @@ IF (KWISA(1) == 3) THEN
   ENDIF
 
   IF (IWLAG == 3) THEN
-!         Save PUF,PVF in case of refined treatment of
-!         Coriolis term in 2TL scheme:
+!   Save PUF,PVF in case of refined treatment of
+!   Coriolis term in 2TL scheme:
     PUFZ(KSTART:KPROF)=PUF(KSTART:KPROF)
     PVFZ(KSTART:KPROF)=PVF(KSTART:KPROF)
     CALL LAIDLI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN &

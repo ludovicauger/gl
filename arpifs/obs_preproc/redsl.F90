@@ -47,10 +47,8 @@ USE YOMANCS  , ONLY : RDEGREES
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMNMEV  , ONLY : ND1EVENT
-USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,MOBHDR   ,MOBODY   ,MDBSID   ,&
-            &         MDBTLA   ,MDBTLO   ,MDBVNM   ,MDBDSTA  ,&
-            &         MDBDEV1  ,MDBOTP   ,MDBLAT   ,MDBLON
 USE YOMOBS   , ONLY : LMFSCREEN
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -72,6 +70,8 @@ LOGICAL :: LLREJECT, LLRH2M, LLT2M, LLTD2M, LLU10M, LLV10M
 REAL_B :: ZLAT, ZLON
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

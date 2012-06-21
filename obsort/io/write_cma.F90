@@ -10,7 +10,7 @@ USE YOMPARALLEL, ONLY : NPROC, MYPROC, MAX_MSGLEN
 USE YOMSIZEOF, ONLY : SIZEOF_REAL, SIZEOF_INT
 USE COMMWRITE
 USE yomvirt, only : is_virtual
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -19,9 +19,6 @@ REAL_B,    intent(in) :: CMA_DDRS(:, 0:)
 REAL_B,    intent(in) :: CMA_OUTPUT_ARRAY(:)
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE GLOBAL
-#include "int_global.h"
-END INTERFACE
 
 INTERFACE
 #include "optimal_msglen.h"
@@ -115,11 +112,11 @@ do j=1,min(NUM_OUTPUT_FILES,1)
     if (msgpass) then
       if (io_PE .and. cmp_method == 0) then
         CALL cma_is_packed(output, cmp_method)
+      else
+        cmp_method = 0
       endif
 
-      tmp(1) = cmp_method ! All but io_PE
-      CALL global('SUM', log_io, tmp(1:1), 1, -1)
-      cmp_method = tmp(1)
+      CALL MPL_ALLREDUCE(cmp_method, 'SUM')
     endif
 
     if (cmp_method == -1) next_j = .TRUE.
@@ -177,7 +174,7 @@ do j=1,min(NUM_OUTPUT_FILES,1)
       tmp(:) = 0
       tmp(        myproc) = chunksize(1)
       tmp(nproc + myproc) = chunksize(2)
-      CALL global('SUM', log_io, tmp, size(tmp), -1)
+      CALL MPL_ALLREDUCE(tmp, 'SUM')
 
       if (io_PE .and. write_mr2d_info) then
         info(:) = 0

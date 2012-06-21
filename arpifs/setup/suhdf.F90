@@ -13,7 +13,7 @@ USE YOMDYN   , ONLY : RDIVOR    ,RDIDIV   ,RDITG    ,RDIQ     ,&
             &RDIO3    ,RDIPD    ,RDIVD    ,RDISV    ,RDISP    ,&
             &RCORDIT  ,RCORDIH  ,RCORDIF  ,RDUVOR   ,RDUDIV   ,&
             &RDUT     ,RDUQ     ,RDUO3    ,RDUPD    ,RDUVD    ,&
-            &RDUSV    ,RDUSP    ,RKRF     ,NSREFDHU ,NLOSP    ,&
+            &RDUSV    ,RDUSP    ,RKRF     ,NSREFDHU ,&
             &NSREFDH  ,REXPDH   ,HDIRVOR  ,HDIRDIV  ,HDIRT    ,&
             &HDIRQ    ,HDIRO3   ,HDIRPD   ,HDIRVD   ,HDIRSV   ,&
             &HDIRSP   ,REXPDHU  ,SLEVDHU  ,SLEVDHU2 ,HDURVOR  ,&
@@ -85,6 +85,7 @@ USE YOMMP    , ONLY : MYLEVS
 !        A. Untch: 97-11-26 Diffusion for models with top at p<0.1hPa
 !        C. Temperton: 98-10-12 Repair shallow-water equation model!
 !        M. SZCZECH: 00-04-18 Horizontal diffusion for thermodynamic ozon
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #endif
@@ -591,9 +592,6 @@ IF (NFLEVG > 1) THEN
     RCORDIH(JLEV)=VBH(JLEV)*ZALPHA*ZTBH*VP00/ZPBH
     IF (ZTB > RTTROP) THEN
       ZZL=_HALF_*(VBH(JLEV)+VBH(JLEV-1))*ZALPHA*ZTB*VP00/ZPB
-      IF (NLOSP == 1) THEN
-        ZZL=ZZL/VP00
-      ENDIF
     ELSE
       ZZL=0._JPRB
     ENDIF

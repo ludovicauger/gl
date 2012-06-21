@@ -72,14 +72,14 @@ SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
 !      Modified 97-06-06 by D. Giard     (correction du test sur NVCLIP)
 !      Modified 97-12-08 by E. Bazile    (Gel de l'eau du sol)
 !      Modified 99-01-04 by E. Bazile    (Gel de l'eau de surface)
-
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RTT
 USE YOMDPHY  , ONLY : NVCLIP
-USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL    ,LFGELS
+USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL
 USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,OMTPRO   ,OMWPRO   ,&
             &RHOMAX   ,RHOMIN   ,NTVGLA
 USE YOMMCC   , ONLY : LMCC02
@@ -170,10 +170,8 @@ IF (LSOLV) THEN
     IF (LFGEL) THEN
       PWPI1(JROF) = PWPI1(JROF) + PDT * PTDWPI(JROF)
       PWPI1(JROF) = MAX(_ZERO_,PWPI1(JROF))
-      IF (LFGELS) THEN
-        PWSI1(JROF) = PWSI1(JROF) + PDT * PTDWSI(JROF)
-        PWSI1(JROF) = MAX(_ZERO_,PWSI1(JROF))
-      ENDIF
+      PWSI1(JROF) = PWSI1(JROF) + PDT * PTDWSI(JROF)
+      PWSI1(JROF) = MAX(_ZERO_,PWSI1(JROF))
     ENDIF
   ENDDO
 ELSE

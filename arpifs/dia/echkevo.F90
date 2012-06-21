@@ -10,7 +10,6 @@ USE YOMCT0   , ONLY : CNMEXP   ,NSTOP    ,LELAM    ,NPROC    ,NPRGPNS
 USE YOMCT2   , ONLY : NSTAR2
 USE YOMOP    , ONLY : CNMCA
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMDYN   , ONLY : NLOSP
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ   ,NGPTOTG  ,NTSTAGP  ,&
            &NGPTOT
 USE YOMGC    , ONLY : GELAM    ,GELAT    ,GM       ,GNORDL   ,GNORDM
@@ -80,6 +79,7 @@ USE MPL_MODULE
 !        C. Fisher,L. Gaytandjieva: 01-04-02 update for aladin AL15(ntstagp)
 !                   - reset nchktend to optimized value for DM
 !                   - allocate tendchk here instead of suallo
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -203,10 +203,10 @@ IF (KSTEP == NSTAR2) THEN
     IDOC(5)= NFTHER
     IDOC(6)= NFPASS
 !* Check conversion from ln(Ps) to Ps
-    ILOSP= NLOSP
+    ILOSP= 0
     IF (LECHKPS) ILOSP= 1
     IDOC(7)= ILOSP
-    LECHKPS= LECHKPS .AND. ILOSP > NLOSP
+    LECHKPS= LECHKPS .AND. ILOSP > 0
 !* Fields and gridpoints
     DO JF=1,NFLDCHK
       IDOC(JF+7)= NNFCHK(JF)

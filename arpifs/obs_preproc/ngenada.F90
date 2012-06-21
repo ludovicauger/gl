@@ -36,7 +36,7 @@ SUBROUTINE NGENADA(KOBS,KNADA)
 
 #include "tsmbkind.h"
 
-USE YOMDB    , ONLY : MLNKH2B, MOBODY, MDBDSTA
+USE YOMDB
 USE YOMCMBDY , ONLY : NCMDACBP ,NCMDACOC ,NCMDPABP ,NCMDPAOC ,&
             &         NCMDREBP ,NCMDREOC ,NCMDBLBP ,NCMDBLOC
 
@@ -52,6 +52,7 @@ INTEGER_M :: JL
 LOGICAL :: LLACT, LLPAS, LLREJ, LLBLA
 
 #include "fcobs.h"
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

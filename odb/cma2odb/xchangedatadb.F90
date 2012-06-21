@@ -9,8 +9,8 @@ USE str, only : toupper, tolower
 USE odbutil, only : ODB_getnames
 USE yomdb   , only : ROBSU, ROBHDR, ROBODY, SATHDR, SATBODY, &
                      SATPRED, SATSLEV, SATMLEV, MDB_target_AT_index, &
-                     CACTIVERETR, MDIDB, MOBHDR, &
-                     NROWS_ROBSU, LUNMAPDB_DO
+                     MDB_tslot_AT_index, CACTIVERETR, MDIDB, MOBHDR, &
+                     NROWS_ROBSU, LUNMAPDB_DO, L_canari
 USE odbmp, only : ODBMP_myproc
 
 implicit none
@@ -31,6 +31,7 @@ INTEGER_M, allocatable :: idx(:)
 INTEGER_M :: jpool, j, jcol, jrow, jpoolid, iret
 INTEGER_M :: nrows, nra, ncols, icount, ime, itgtidx, isum
 REAL_B :: ZINFO
+character(len=9) obsort_
 
 clwhat = cdwhat
 CALL toupper(clwhat)
@@ -58,7 +59,9 @@ info(2) = -1
 info(3) = ktype
 info(6) = kall
 
-clview = 'OBSORT_'//clwhat  ! Always shorter than (or equal) the length of cdview
+obsort_='OBSORT_'
+if (L_canari) obsort_='OBSORTCA_'
+clview = trim(obsort_)//clwhat  ! Always shorter than (or equal) the length of cdview
 CALL toupper(clview)
 iret = 0
 CALL GETDB(clview, ktype, iret, info(4), 3, ZINFO, 0, &
@@ -148,6 +151,7 @@ do jpool=1,kpools
   else if (LLmobhdr) then
     allocate(MOBHDR(nra,0:ncols))
     CALL ifillin(MOBHDR)
+    if ((L_canari).and.(clwhat == 'INDEX')) MOBHDR(:,MDB_tslot_AT_index)=1
   else if (LLrobody) then
     allocate(ROBODY(nra,0:ncols))
     CALL fillin(ROBODY)

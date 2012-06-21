@@ -7,6 +7,7 @@ SUBROUTINE CANALI
 ! NAMELIST : NALORI - NACTEX - NAIMPO - NAMCOK - NADOCK
 !-----------------------------------------------------------------------
 ! CAUTION :    modif. :  QC for snow excluded - temporary solution
+!        R. El Khatib : 01-08-07 Pruning options
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -17,22 +18,16 @@ USE QAPAVU   , ONLY : JPPXZ    ,JPPXT    ,JPPXU    ,JPPXV    ,          &
                      &JPPXH2   ,JPPXU1   ,JPPXV1
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMPM3A  , ONLY : NLON     ,NGL      ,NTINC    ,NPMSTART ,NPMOUT   ,&
-                     &NKVERT   ,QPRES    ,CCEXP    ,LTESK3D  ,LOPE     ,&
-                     &LCORR    ,LVERT    ,LASS     ,LRTRJ    ,LWTRJ    ,&
-                     &LP0      ,NPOINT   ,NINC     ,MPARAM   ,MSMAX    ,&
-                     &MLON     ,MGL      ,MSEFRE   ,LOPP
-USE YOMPM3B  , ONLY : QVALH    ,QVBH     ,NVERT
 USE YOMGEM   , ONLY : VP00     ,NBDYSZ
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,          &
                      &NTEMP    ,NPILOT   ,NSATEM
 USE YOMCT0   , ONLY : LELAM
-USE QALORI   , ONLY : RCALPH   ,RCAUTE   ,RCAPRP   ,NCAMNS   ,NCAPLS
+USE QALORI   , ONLY : RCALPH   ,RCAPRP   ,NCAMNS   ,NCAPLS
 USE QACTEX   , ONLY : LAEINC   ,LAEOMF   ,& 
                      &LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
                      &LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
                      &LAEICS   ,LAECDS   ,LAESTU   ,LAESTA   ,LAEWIO   ,&
-                     &LAERFO   ,LAEKAL   ,LVERAL   ,&
+                     &LAERFO   ,LVERAL   ,&
                      &NAEINC   ,RCLIMCA  ,RCLISST  ,NSSTLIS
 USE QACTAN   , ONLY : NCANLI   ,NCANLS
 USE YOMDPHY  , ONLY : NVCAN
@@ -41,7 +36,6 @@ USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,          &
                      &LAVOAN   ,NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,&
                      &NBTPVO   ,NBPLVO   ,NBSTVO   ,NINDVO   ,NBCLVO
 USE QAMCOK   , ONLY : RCOEFK
-USE QAGPSF   , ONLY : RCAPER
 USE QAPREX   , ONLY : JPANAL   ,NAPS     ,NATT     ,NAUV     ,NAHU     ,&
                      &NAT2     ,NAH2     ,NAV1     ,NASN     ,NAST
 USE QADOCK   , ONLY : NMXGBA   ,NMXGQA   ,QDSTRA   ,QDSTVA   ,          &
@@ -54,12 +48,9 @@ USE QALOLA   , ONLY : RLAB     ,RLOB
 
 IMPLICIT NONE
 
-REAL_B :: ZVALH(0:99),ZVBH(0:99)
-
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JJ, JVERT
 
-#include "nampm3d.h"
 #include "nalori.h"
 #include "nactex.h"
 #include "naimpo.h"
@@ -77,7 +68,6 @@ WRITE (NULOUT,801)
 !  - 1.1 -  initialisation de NALORI et QALORI
 
 RCALPH=_ZERO_
-RCAUTE=_ZERO_
 RCAPRP=_ZERO_
 NCAMNS=0
 NCAPLS=0
@@ -89,7 +79,7 @@ READ (NULNAM,NALORI,ERR=701,END=713)
 
 !  - 1.3 -  impression de NALORI
 
-WRITE (NULOUT,811) RCALPH , RCAUTE
+WRITE (NULOUT,811) RCALPH
 
 !--------------------------------------------------------------------
 !  - 2 -  Initialisation et impression de NACTEX.
@@ -113,7 +103,6 @@ LAEICS  = .FALSE.
 LAECDS  = .FALSE.
 LAESTU  = .FALSE.
 LAESTA  = .FALSE.
-LAEKAL  = .FALSE.
 LAEWIO  = .FALSE.
 LAERFO  = .FALSE.
 LVERAL  = .FALSE.
@@ -139,65 +128,8 @@ WRITE (NULOUT,802) LAEINC , LAEOMF , LAEOMN ,&
                   &LAECHK , LAEPDS , LAEUVT , LAEHUM ,&
                   &LAET2M , LAEH2M , LAEV1M , LAESNM
 WRITE (NULOUT,803) LAESST , LAEICS , LAECDS , LAESTU ,&
-                  &LAESTA , LAEKAL , LAEWIO , LAERFO , LVERAL ,&
+                  &LAESTA , LAEWIO , LAERFO , LVERAL ,&
                   &NAEINC , RCLIMCA, RCLISST, NSSTLIS
-
-!  - 2.4 -  Initialisation de ce qu'il faut pour extraire des
-!           variances necessaires a la conf 351 en consommant
-!           le moins de memoire possible      !!!
-
-IF (LAEKAL) THEN
-
-  NKVERT = 6
-  MSMAX  = 42
-  MLON   = 128
-  MGL    = 64
-
-  ZVALH(0) =  0.000000_JPRB         /  VP00
-  ZVALH(1) =  22632.414504_JPRB     /  VP00
-  ZVALH(2) =  27158.897404_JPRB     /  VP00
-  ZVALH(3) =  20369.173053_JPRB     /  VP00
-  ZVALH(4) =  9052.965802_JPRB      /  VP00
-  ZVALH(5) =  0.000000_JPRB         /  VP00
-  ZVALH(6) =  0.000000_JPRB         /  VP00
-
-  ZVBH(0) =   0.0000000000_JPRB
-  ZVBH(1) =   0.0000000000_JPRB
-  ZVBH(2) =    .1827433601_JPRB
-  ZVBH(3) =    .4611725603_JPRB
-  ZVBH(4) =    .7482300804_JPRB
-  ZVBH(5) =    .9568584003_JPRB
-  ZVBH(6) =   1.0000000000_JPRB
-
-!   Read specified namelist
-  CALL POSNAM(NULNAM,'NAMPM3D')
-  READ(NULNAM,NAMPM3D)
-  MSEFRE = (MSMAX+1)*(MSMAX+2)
-
-  ALLOCATE(NVERT (0:NKVERT))
-  ALLOCATE(RCAPER(3,NKVERT,NBDYSZ))
-  ALLOCATE(QVALH(0:NKVERT))
-  ALLOCATE(QVBH (0:NKVERT))
-  DO JVERT = 0 , NKVERT
-    QVALH(JVERT) = ZVALH(JVERT)
-    QVBH (JVERT) = ZVBH (JVERT)
-  ENDDO
-  RCAPER(:,:,:)=_ZERO_
-
-  WRITE(NULOUT,9900)
-  WRITE(NULOUT,9990)'RCAPER    ',SIZE(RCAPER    ),SHAPE(RCAPER    )
-  WRITE(NULOUT,9990)'NVERT     ',SIZE(NVERT     ),SHAPE(NVERT     )
-  WRITE(NULOUT,9990)'QVALH     ',SIZE(QVALH     ),SHAPE(QVALH     )
-  WRITE(NULOUT,9990)'QVBH      ',SIZE(QVBH      ),SHAPE(QVBH      )
-ELSE
-!   Il faut initialiser NKVERT dans le cas LAEKAL=.F.
-!   sinon allocation de ZCAPER par une memoire indefinie dans scan2mdm/sm
-  NKVERT=1
-  ALLOCATE(RCAPER(3,NKVERT,NBDYSZ))
-ENDIF
-
-9900 FORMAT(/,' ALLOCATION TABLEAUX SPECIAUX POUR C351 : ',/)
-9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !--------------------------------------------------------------------
 !  - 3 -  Initialisation et impression de QACOBS et QAPABO.
@@ -545,7 +477,6 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 &' LAECDS  = calcul champs diagnostics surface     :   .',L1,'.',/,&
 &' LAESTU  = utilisation de stat. assimilees       :   .',L1,'.',/,&
 &' LAESTA  = assimilation des statistiques         :   .',L1,'.',/,&
-&' LAEKAL  = ecriture des statistiques pour C351   :   .',L1,'.',/,&
 &' LAEWIO  = ecriture du fichier resultat          :   .',L1,'.',/,&
 &' LAERFO  = recopie du fichier CMAFOC             :   .',L1,'.',/,&
 &' LVERAL  = aucune action sur flags de qualite    :   .',L1,'.',/,&
@@ -580,7 +511,7 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 811 FORMAT(/,' Impression de NALORI ',/,&
             &' -------------------- ',/,&
 &' RCALPH = alpha                                      : ',F6.2,/,&
-&' RCAUTE = haut. car. pour le doub. du coef. d''ageos. : ',F6.2)
+&)
 
 812 FORMAT(/,' Impression de NAMCOK ',/,&
             &' -------------------- ',/,&

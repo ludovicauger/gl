@@ -44,12 +44,13 @@ SUBROUTINE NMICOST(PVORDI,PDIVDI,PTDI,PSPDI)
 !        Modified : 96-07-25 E.Andersson Fujitsu vectorisation
 !        Modified : 99-09-28 G.Mozdzynski Correct surface field(s) contribution
 !                                         to cost function when NPRTRV > 1
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NF3D     ,NSMAX    ,NSPEC2   ,NUMP
-USE YOMDYN   , ONLY : NLOSP    ,SIPR     ,SITR
+USE YOMDYN   , ONLY : SIPR     ,SITR
 USE YOMCOSJC , ONLY : FJCCOST  ,RINCLJC
 USE YOMCST   , ONLY : RD       ,RCPD
 USE YOMGEM   , ONLY : VAH      ,VDELB
@@ -97,14 +98,7 @@ DO JLEV=1,NFLEVL
   ZSIPR(JLEV)=VAH(ILEV)-VAH(ILEV-1) + SIPR*VDELB(ILEV)
 ENDDO
 
-IF(NLOSP == 0) THEN
-  ZSIC=SIPR
-ELSEIF(NLOSP == 1) THEN
-  ZSIC=_ONE_/SIPR
-ELSE
-  ZSIC=_ZERO_
-  CALL ABOR1('NMICOST - BAD NLOSP')
-ENDIF
+ZSIC=SIPR
 
 ZWKL(:,:,:)=_ZERO_
 ZWKS(:,:)=_ZERO_

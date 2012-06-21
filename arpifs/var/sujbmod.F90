@@ -8,7 +8,6 @@ USE YOMJG    , ONLY : LMOCV    ,NBMOCV   ,FP2TPS   ,FMOCVV   ,&
             &FMOCVD   ,FMOCVP   ,FMOCVQ   ,MAPMOCV
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMGEM   , ONLY : VBH      ,VAH      ,NBDYSZ   ,VP00
-USE YOMDYN   , ONLY : NLOSP
 USE YOMLAP   , ONLY : RLAPDI
 USE YOMCST   , ONLY : RPI
 USE YOMGC    , ONLY : GELAT
@@ -41,6 +40,7 @@ USE YOMGC    , ONLY : GELAT
 !     Modifications :
 !     ---------------
 !     96-02-07 F.Bouttier : write original
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -247,10 +247,6 @@ IF(CDJBTYPE == 'NONSEP93') THEN
 !         Direct copy of raw (T,lnps) cov data if available from GSA file
 !         And convert from LnPs to Ps if necessary
     ZMOCTPS(:,:)=ZMAT(:,:)
-    IF(NLOSP == 1)THEN
-      ZMOCTPS(IFLEV+1,:)=ZMOCTPS(IFLEV+1,:)*VP00
-      ZMOCTPS(:,IFLEV+1)=ZMOCTPS(:,IFLEV+1)*VP00
-    ENDIF
   ENDIF
 
   CALL SUPRECOV(KPRT,.TRUE.,ZSIG,.FALSE.,ZDUMMY1,ZDUMMY2,0,IDUMMY)

@@ -6,19 +6,19 @@ SUBROUTINE LADINEAD(KSTART,KPROF,KASLB1,KPROMA,KFLDN,KFLDX,KBUF &
                  &,PURL05,PVRL05,PURL5,PVRL5 &
                  &,PUL05,PVL05,PCL05,PUL95,PVL95,PCL95 &
                  &,PUSI,PVSI,PUSI5,PVSI5 &
-                 &,PUT1,PVT1,PSPT1,PUT15,PVT15)
+                 &,PUT1,PVT1,PSPT1,PUT15,PVT15 )
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,&
-            &NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,NDGSAH   ,&
+            &NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGSAH   ,&
             &NDGENH
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NITMP    ,&
-            &VMAX1    ,VMAX2    ,LADVF    ,LCORAN   ,LQMHW    ,&
-            &LQMHP    ,LSETTLS  ,L2TLFF   ,LELTRA   ,LCUTRA
+            &VMAX1    ,VMAX2    ,LADVF    ,LQMHW    ,&
+            &LQMHP    ,LSETTLS  ,L2TLFF   ,LELTRA
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,&
@@ -38,8 +38,8 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !     --------
 !           Grid point calculations in dynamics.
 
-!           Computes the medium point then interpolations at this point.
-!           Computes the origin point then interpolations at this point.
+!           Computes the medium point M and origin point O.
+!           Does interpolations at O.
 !           Computes lagrangian trends.
 
 !**   Interface.
@@ -59,14 +59,14 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !          KFLDX   - number of the last field for semi-lag variables.
 !          KBUF    - number of buffers.
 !          KBUFP   - position of the latitudes in the buffer.
-!          PCOLON  - cosinus of the grid-point longitude on the
-!                    work sphere.
-!          PSILON  - sinus of the grid-point longitude on the
-!                    work sphere.
-!          PGEMU   - sinus of the grid-point geographic latitude.
-!          PGSQM2  - cosinus of the grid-point geographic latitude.
-!          PGECLO  - cosinus of the grid-point geographic longitude.
-!          PGESLO  - sinus of the grid-point geographic longitude.
+!          PCOLON  - cosine of the grid-point longitude on the
+!                    computational sphere.
+!          PSILON  - sine of the grid-point longitude on the
+!                    computational sphere.
+!          PGEMU   - sine of the grid-point geographical latitude.
+!          PGSQM2  - cosine of the grid-point geographical latitude.
+!          PGECLO  - cosine of the grid-point geographical longitude.
+!          PGESLO  - sine of the grid-point geographical longitude.
 !          PGNORDL - zonal component of the normalized vector directed
 !                    towards the geographical north pole.
 !          PGNORDM - meridian component of the normalized vector directed
@@ -78,18 +78,15 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !          PVRL05  - V-component of the wind, to be interpolated.
 !          PURL5   - U-component of the wind for research of medium point.
 !          PVRL5   - V-component of the wind for research of medium point.
-!          PUL05   - Quantity to interpolate at the medium point in the
-!                    U-component of the wind equation.
-!          PVL05   - Quantity to interpolate at the medium point in the
-!                    V-component of the wind equation.
-!          PCL05   - Quantity to interpolate at the medium point in the
-!                    continuity equation.
-!          PUL95   - Quantity to interpolate at the origin point in the
-!                    U-component of the wind equation.
-!          PVL95   - Quantity to interpolate at the origin point in the
-!                    V-component of the wind equation.
-!          PCL95   - Quantity to interpolate at the origin point in the
-!                    continuity equation.
+!          PUL05   - Quantity to interpolate linearly at O in the
+!                    U-wind equation if NWLAG=3.
+!          PVL05   - Quantity to interpolate linearly at O in the
+!                    V-wind equation if NWLAG=3.
+!          PCL05   - Quantity to interpolate linearly at O in the
+!                    continuity equation if NVLAG=3.
+!          PUL95   - Quantity to interpolate at O in the U-wind equation.
+!          PVL95   - Quantity to interpolate at O in the V-wind equation.
+!          PCL95   - Quantity to interpolate at O in the continuity equation.
 !          PUSI5   - Semi-implicit term in the U-equation  ) needed for
 !          PVSI5   - Semi-implicit term in the V-equation  ) L2TLFF
 !          PUT15   - t+dt U-wind                           )
@@ -105,18 +102,15 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !          PVRL0   - V-component of the wind, to be interpolated.
 !          PURL    - U-component of the wind for research of medium point.
 !          PVRL    - V-component of the wind for research of medium point.
-!          PUL0    - Quantity to interpolate at the medium point in the
-!                    U-component of the wind equation.
-!          PVL0    - Quantity to interpolate at the medium point in the
-!                    V-component of the wind equation.
-!          PCL0    - Quantity to interpolate at the medium point in the
-!                    continuity equation.
-!          PUL9    - Quantity to interpolate at the origin point in the
-!                    U-component of the wind equation.
-!          PVL9    - Quantity to interpolate at the origin point in the
-!                    V-component of the wind equation.
-!          PCL9    - Quantity to interpolate at the origin point in the
-!                    continuity equation.
+!          PUL0    - Quantity to interpolate linearly at O in the
+!                    U-wind equation if NWLAG=3.
+!          PVL0    - Quantity to interpolate linearly at O in the
+!                    V-wind equation if NWLAG=3.
+!          PCL0    - Quantity to interpolate linearly at O in the
+!                    continuity equation if NVLAG=3.
+!          PUL9    - Quantity to interpolate at O in the U-wind equation.
+!          PVL9    - Quantity to interpolate at O in the V-wind equation.
+!          PCL9    - Quantity to interpolate at O in the continuity equation.
 !          PUSI    - Semi-implicit term in the U-equation  ) needed for
 !          PVSI    - Semi-implicit term in the V-equation  ) L2TLFF
 
@@ -156,6 +150,8 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !        Modified 99-06-23 by C.Temperton: L2TLFF option added.
 !        Modified 00-03-06 by C.Temperton: Repairs following optimization
 !                                          of 3-D semi-Lagrangian adjoint.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -164,7 +160,7 @@ IMPLICIT NONE
 
 
 
-!     INPUT:
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
 INTEGER_M,INTENT(IN) ::  KASLB1
@@ -198,7 +194,7 @@ REAL_B,INTENT(IN) ::  PVSI5 (KPROMA)
 REAL_B,INTENT(IN) ::  PUT15 (KPROMA)
 REAL_B,INTENT(IN) ::  PVT15 (KPROMA)
 
-!     INPUT AND OUTPUT:
+! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) ::  PSLBUF1(KASLB1,NFLDSLB1,NSLB1)
 REAL_B,INTENT(INOUT) ::  PUT1  (KPROMA)
 REAL_B,INTENT(INOUT) ::  PVT1  (KPROMA)
@@ -216,10 +212,10 @@ REAL_B,INTENT(INOUT) ::  PCL9  (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) ::  PUSI  (KPROMA)
 REAL_B,INTENT(INOUT) ::  PVSI  (KPROMA)
 
-!     LOCAL:
+!     ------------------------------------------------------------------
 
-!     trigonometric arrays.
-
+! * LOCAL REAL ARRAYS:
+! - trigonometric arrays.
 REAL_B :: ZSINCO(KPROMA)
 REAL_B :: ZCOSCO(KPROMA)
 REAL_B :: ZSINLA(KPROMA)
@@ -240,28 +236,25 @@ REAL_B :: ZSINCO6(KPROMA)
 REAL_B :: ZCOSCO6(KPROMA)
 REAL_B :: ZSINLA6(KPROMA)
 REAL_B :: ZCOPHI6(KPROMA)
-REAL_B :: ZP6    (KPROMA)
-REAL_B :: ZQ6    (KPROMA)
 REAL_B :: ZP7    (KPROMA)
 REAL_B :: ZQ7    (KPROMA)
 REAL_B :: ZSINCO7(KPROMA)
 REAL_B :: ZCOSCO7(KPROMA)
 REAL_B :: ZSINLA7(KPROMA)
 REAL_B :: ZCOPHI7(KPROMA)
-
-!     interpolated quantities arrays.
-
-REAL_B :: ZU0(KPROMA)
-REAL_B :: ZV0(KPROMA)
-REAL_B :: ZC0(KPROMA)
+REAL_B :: ZLON   (KPROMA)
+REAL_B :: ZLAT   (KPROMA)
+REAL_B :: ZLON5  (KPROMA)
+REAL_B :: ZLAT5  (KPROMA)
+REAL_B :: ZLON7  (KPROMA)
+REAL_B :: ZLAT7  (KPROMA)
+REAL_B :: ZLSDEPI(NDGSAH:NDGENH)
+! - interpolated quantities arrays.
 REAL_B :: ZU9(KPROMA)
 REAL_B :: ZV9(KPROMA)
 REAL_B :: ZC9(KPROMA)
 REAL_B :: ZZUZ9(KPROMA)         ! To allow L2TLFF option
 REAL_B :: ZZVZ9(KPROMA)         ! To allow L2TLFF option
-REAL_B :: ZU05(KPROMA)
-REAL_B :: ZV05(KPROMA)
-REAL_B :: ZC05(KPROMA)
 REAL_B :: ZU95(KPROMA)
 REAL_B :: ZV95(KPROMA)
 REAL_B :: ZC95(KPROMA)
@@ -276,31 +269,20 @@ REAL_B :: ZV97(KPROMA)
 REAL_B :: ZUT15(KPROMA)
 REAL_B :: ZVT15(KPROMA)
 
-REAL_B :: ZLON   (KPROMA )
-REAL_B :: ZLAT   (KPROMA )
-REAL_B :: ZLON5  (KPROMA )
-REAL_B :: ZLAT5  (KPROMA )
-REAL_B :: ZLON6  (KPROMA )
-REAL_B :: ZLAT6  (KPROMA )
-REAL_B :: ZLON7  (KPROMA )
-REAL_B :: ZLAT7  (KPROMA )
+! * LOCAL INTEGER ARRAYS:
 INTEGER_M :: ISTALAT(NDGSAH:NDGENH)
 
-!     LOCAL (TO USE LATER IN COMMON BLOCKS):
-REAL_B :: ZLSDEPI(NDGSAH:NDGENH)
-
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IGLGLO, JGL, JROF
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLSETTLS
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZCOPH, ZDEPI, ZDSTRET, ZPHI, ZPIS2, ZPP,&
-          &ZPP5, ZQQ, ZQQ5, ZSINX, ZUT1, ZVT1,&
+          &ZPP5, ZQQ, ZQQ5, ZSINX,&
           &ZPP95, ZQQ95, ZZUT15, ZZVT15, ZPHI5, ZCOPH5, ZSINX5,&
           &ZPP1, ZQQ1, ZZUT1, ZZVT1, ZPP9, ZQQ9
-
 
 !     ------------------------------------------------------------------
 
@@ -321,7 +303,7 @@ DO JGL=NDGSAH,NDGENH
   ISTALAT(JGL)=NSLOFF(JGL)
 ENDDO
 
-!     Zero local trig arrays:
+! * Zero local trig arrays:
 ZSINCO(1:KPROMA)=_ZERO_
 ZCOSCO(1:KPROMA)=_ZERO_
 ZSINLA(1:KPROMA)=_ZERO_
@@ -340,10 +322,10 @@ ZLAT(1:KPROMA)=_ZERO_
 
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
 CALL SLADJTR2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH &
-           &,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
+           &,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
            &,NULOUT,KBUF,ISTALAT,KBUFP &
            &,NVLAG,NWLAG,NITMP &
-           &,LRPLANE,LLSETTLS,LCUTRA,LELTRA &
+           &,LRPLANE,LLSETTLS,LELTRA &
            &,PURL05,PVRL05,PURL5,PVRL5 &
            &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
            &,RDTSA,RDTS62,RDTS22,RTDT &
@@ -352,7 +334,8 @@ CALL SLADJTR2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
            &,PGNORDL,PGNORDM &
            &,ZCOSCO5,ZSINCO5,ZSINLA5,ZCOPHI5 &
-           &,ZR5,ZS5,ZUF5,ZVF5)
+           &,ZR5,ZS5,ZUF5,ZVF5 &
+           &,'SLADJTR2')
 
 ZCOSCO6(KSTART:KPROF)=ZCOSCO5(KSTART:KPROF,NITMP)
 ZSINCO6(KSTART:KPROF)=ZSINCO5(KSTART:KPROF,NITMP)
@@ -365,7 +348,7 @@ ZCOPHI6(KSTART:KPROF)=ZCOPHI5(KSTART:KPROF,NITMP)
 ! In the 3-d model it will be worth having a special version.
 
 CALL LAINOR2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,KFLDX &
-           &,NDLUN,NDLUX,NDGUN,NDGUX &
+           &,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
            &,KBUF,ISTALAT,KBUFP &
            &,NVLAG,NWLAG &
            &,LRPLANE,LQMHW,LQMHP &
@@ -379,7 +362,8 @@ CALL LAINOR2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,KFLDX &
            &,ZLON5,ZLAT5 &
            &,ZP5,ZQ5 &
            &,ZU95,ZV95,ZC95 &
-           &,ZZUZ95,ZZVZ95)
+           &,ZZUZ95,ZZVZ95 &
+           &,'LAINOR2')
 
 IF (L2TLFF) THEN
 
@@ -390,7 +374,7 @@ IF (L2TLFF) THEN
     ZVT15(JROF) = PVT15(JROF) + ZPP5*ZV95(JROF) - ZQQ5*ZU95(JROF)
   ENDDO
 
-  IF (LADVF.AND.LCORAN) THEN
+  IF (LADVF) THEN
 
     CALL LACONE(KPROMA,KSTART,KPROF,1,NSTTYP &
      &,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN &
@@ -405,22 +389,23 @@ IF (L2TLFF) THEN
 
   ENDIF
 
-!         * compute new origin point:
+! * compute new origin point:
   DO JROF=KSTART,KPROF
+!   * old rotation and vector deplacement:
     ZPP5=ZP5(JROF)*PGNORDM(JROF)-ZQ5(JROF)*PGNORDL(JROF)
     ZQQ5=ZQ5(JROF)*PGNORDM(JROF)+ZP5(JROF)*PGNORDL(JROF)
     ZPP95=ZP5(JROF)
     ZQQ95=ZQ5(JROF)
     ZPP1=PGNORDM(JROF)
     ZQQ1=-PGNORDL(JROF)
-!         * new estimate of trajectory wind:
+!   * new estimate of trajectory wind:
     ZZUT15=_HALF_*(&
      &ZPP1*(ZUT15(JROF)-PUSI5(JROF))+ZQQ1*(ZVT15(JROF)-PVSI5(JROF))&
      &+ZPP95*ZZUZ95(JROF)+ZQQ95*ZZVZ95(JROF))
     ZZVT15=_HALF_*(&
      &-ZQQ1*(ZUT15(JROF)-PUSI5(JROF))+ZPP1*(ZVT15(JROF)-PVSI5(JROF))&
      &-ZQQ95*ZZUZ95(JROF)+ZPP95*ZZVZ95(JROF))
-!         * compute new origin point:
+!   * compute new origin point:
     ZPHI5=_HALF_*RTDT*SQRT(ZZUT15*ZZUT15+ZZVT15*ZZVT15)/RA
     ZCOPH5=_ONE_-_HALF_*ZPHI5*ZPHI5
     ZSINX5=ZCOPH5*RTDT*(_ONE_-ZPHI5*ZPHI5/6.0_JPRB)/RA
@@ -431,7 +416,7 @@ IF (L2TLFF) THEN
     ZSINCO7(JROF)=-ZZUT15*ZSINX5
     ZCOPHI7(JROF)=_TWO_*ZCOPH5*ZCOPH5-_ONE_
   ENDDO
-!       * compute rotation matrix and Coriolis term at the new origin point.
+! * compute rotation matrix and Coriolis term at the new origin point.
   CALL LARCHE(KPROMA,KSTART,KPROF,1,NSTTYP,ZDSTRET,RC2M1,RC2P1 &
    &,RPI,ZDEPI,RLOCEN,RMUCEN,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO &
    &,PGESLO,ZCOSCO7,ZSINCO7,ZSINLA7,ZCOPHI7,1,ZLON7,ZLAT7,ZP7,ZQ7)
@@ -455,7 +440,7 @@ ZZVZ9(1:KPROMA)=_ZERO_
 
 IF (L2TLFF) THEN 
  
-!       * add new estimate of advected Coriolis term:
+! * add new estimate of advected Coriolis term:
   DO JROF=KSTART,KPROF
     ZPP5=ZP7(JROF)*PGNORDM(JROF)-ZQ7(JROF)*PGNORDL(JROF)
     ZQQ5=ZQ7(JROF)*PGNORDM(JROF)+ZP7(JROF)*PGNORDL(JROF)
@@ -467,7 +452,7 @@ IF (L2TLFF) THEN
     ZQ(JROF)=ZQ(JROF)+PGNORDM(JROF)*ZQQ-PGNORDL(JROF)*ZPP
   ENDDO
 
-!       * compute rotation matrix and Coriolis term at the new origin point.
+! * compute rotation matrix and Coriolis term at the new origin point.
   CALL LACONEAD(KPROMA,KSTART,KPROF,1,NSTTYP &
    &,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN &
    &,RA,RPI,ZLON7,ZLAT7,ZU97,ZV97,ZLON,ZLAT,ZU9,ZV9)
@@ -478,30 +463,31 @@ IF (L2TLFF) THEN
   ZU9(1:KPROMA)=_ZERO_
   ZV9(1:KPROMA)=_ZERO_
 
-!         * compute new origin point:
+! * compute new origin point:
   DO JROF=KSTART,KPROF
+!   * old rotation and vector deplacement:
     ZPP5=ZP5(JROF)*PGNORDM(JROF)-ZQ5(JROF)*PGNORDL(JROF)
     ZQQ5=ZQ5(JROF)*PGNORDM(JROF)+ZP5(JROF)*PGNORDL(JROF)
     ZPP95=ZP5(JROF)
     ZQQ95=ZQ5(JROF)
     ZPP1=PGNORDM(JROF)
     ZQQ1=-PGNORDL(JROF)
-!         * new estimate of trajectory wind:
+!   * new estimate of trajectory wind:
     ZZUT15=_HALF_*(&
      &ZPP1*(ZUT15(JROF)-PUSI5(JROF))+ZQQ1*(ZVT15(JROF)-PVSI5(JROF))&
      &+ZPP95*ZZUZ95(JROF)+ZQQ95*ZZVZ95(JROF))
     ZZVT15=_HALF_*(&
      &-ZQQ1*(ZUT15(JROF)-PUSI5(JROF))+ZPP1*(ZVT15(JROF)-PVSI5(JROF))&
      &-ZQQ95*ZZUZ95(JROF)+ZPP95*ZZVZ95(JROF))
-!         * subtract old estimate of advected Coriolis term:
+!   * subtract old estimate of advected Coriolis term:
     ZUT15(JROF)=ZUT15(JROF)-ZPP5*ZU95(JROF)-ZQQ5*ZV95(JROF)
     ZVT15(JROF)=ZVT15(JROF)+ZQQ5*ZU95(JROF)-ZPP5*ZV95(JROF)
-!         * compute new origin point:
+!   * compute new origin point:
     ZPHI5=_HALF_*RTDT*SQRT(ZZUT15*ZZUT15+ZZVT15*ZZVT15)/RA
     ZCOPH5=_ONE_-_HALF_*ZPHI5*ZPHI5
     ZSINX5=ZCOPH5*RTDT*(_ONE_-ZPHI5*ZPHI5/6.0_JPRB)/RA
 
-!         * compute new origin point:
+!   * compute new origin point:
     ZCOPH=4.0_JPRB*ZCOPH5*ZCOPHI(JROF)
     ZZUT1=-ZSINX5*ZSINCO(JROF)
     ZSINX=-ZZUT15*ZSINCO(JROF)
@@ -518,12 +504,12 @@ IF (L2TLFF) THEN
      &(RA*SQRT(ZZUT15*ZZUT15+ZZVT15*ZZVT15))
     ZZVT1=ZZVT1+_HALF_*RTDT*ZZVT15*ZPHI/&
      &(RA*SQRT(ZZUT15*ZZUT15+ZZVT15*ZZVT15))
-!         * subtract old estimate of advected Coriolis term:
+!   * subtract old estimate of advected Coriolis term:
     ZU9(JROF) = ZU9(JROF) -ZPP5*PUT1(JROF) +ZQQ5*PVT1(JROF)
     ZV9(JROF) = ZV9(JROF) -ZQQ5*PUT1(JROF) -ZPP5*PVT1(JROF)
     ZPP = -ZU96(JROF)*PUT1(JROF) -ZV96(JROF)*PVT1(JROF)
     ZQQ = -ZV96(JROF)*PUT1(JROF) +ZU96(JROF)*PVT1(JROF)
-!         * new estimate of trajectory wind:
+!   * new estimate of trajectory wind:
     PUT1(JROF)=PUT1(JROF)+_HALF_*(ZPP1*ZZUT1-ZQQ1*ZZVT1)
     PVT1(JROF)=PVT1(JROF)+_HALF_*(ZQQ1*ZZUT1+ZPP1*ZZVT1)
     PUSI(JROF)=PUSI(JROF)-_HALF_*(ZPP1*ZZUT1-ZQQ1*ZZVT1)
@@ -532,7 +518,7 @@ IF (L2TLFF) THEN
     ZQQ9=_HALF_*(ZZVZ95(JROF)*ZZUT1-ZZUZ95(JROF)*ZZVT1)
     ZZUZ9(JROF)=ZZUZ9(JROF)+_HALF_*(ZPP95*ZZUT1-ZQQ95*ZZVT1)
     ZZVZ9(JROF)=ZZVZ9(JROF)+_HALF_*(ZQQ95*ZZUT1+ZPP95*ZZVT1)
-!         * compute new origin point:
+!   * compute new origin point:
     ZP(JROF)=ZP(JROF)+ZPP9
     ZQ(JROF)=ZQ(JROF)+ZQQ9
     ZP(JROF)=ZP(JROF)+PGNORDM(JROF)*ZPP+PGNORDL(JROF)*ZQQ
@@ -546,8 +532,8 @@ IF (L2TLFF) THEN
 
 ENDIF
 
-IF (LADVF.AND.LCORAN) THEN     !! LRPLANE version not done !!
-!     First run LACONE on trajectory values: (=> ZU96,ZV96)
+IF (LADVF) THEN     !! LRPLANE version not done !!
+! - First run LACONE on trajectory values: (=> ZU96,ZV96)
   CALL LACONE(KPROMA,KSTART,KPROF,1,NSTTYP &
    &,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN &
    &,RA,RPI,ZLON5,ZLAT5,ZU96,ZV96)
@@ -561,7 +547,7 @@ IF (LADVF.AND.LCORAN) THEN     !! LRPLANE version not done !!
     ZP(JROF)=ZP(JROF)+PGNORDM(JROF)*ZPP+PGNORDL(JROF)*ZQQ
     ZQ(JROF)=ZQ(JROF)+PGNORDM(JROF)*ZQQ-PGNORDL(JROF)*ZPP
   ENDDO
-!       N.B. ZU95 and ZV95 are not altered by LACONEAD:
+! - N.B. ZU95 and ZV95 are not altered by LACONEAD:
   CALL LACONEAD(KPROMA,KSTART,KPROF,1,NSTTYP &
    &,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN &
    &,RA,RPI,ZLON5,ZLAT5,ZU95,ZV95,ZLON,ZLAT,ZU9,ZV9)
@@ -582,30 +568,24 @@ ENDDO
 
 !*       4.2   CONTINUITY EQUATION.
 
-IF (NVLAG == 1) THEN
-  DO JROF=KSTART,KPROF
-    ZC0(JROF)=PSPT1(JROF)
-    ZC9(JROF)=PSPT1(JROF)
-  ENDDO
-ELSE
-  DO JROF=KSTART,KPROF
-    ZC9(JROF)=PSPT1(JROF)
-  ENDDO
-ENDIF
+DO JROF=KSTART,KPROF
+  ZC9(JROF)=PSPT1(JROF)
+ENDDO
 
 !     ------------------------------------------------------------------
 
 !*       3.    COMPUTATION OF THE ORIGIN POINT AND
 !              INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
-!     Restore:
+
+! - Restore:
 ZCOSCO6(KSTART:KPROF)=ZCOSCO5(KSTART:KPROF,NITMP)
 ZSINCO6(KSTART:KPROF)=ZSINCO5(KSTART:KPROF,NITMP)
 ZSINLA6(KSTART:KPROF)=ZSINLA5(KSTART:KPROF,NITMP)
 ZCOPHI6(KSTART:KPROF)=ZCOPHI5(KSTART:KPROF,NITMP)
 
 CALL LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN &
-           &,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
+           &,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
            &,KBUF,ISTALAT,KBUFP &
            &,NVLAG,NWLAG &
            &,LRPLANE,NFLDSLB1,NSLB1,PSLBUF1 &
@@ -624,7 +604,9 @@ CALL LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN &
            &,ZLON5,ZLAT5 &
            &,ZP5,ZQ5 &
            &,ZU95,ZV95,ZC95 &
-           &,ZZUZ9,ZZVZ9)
+           &,ZZUZ9,ZZVZ9 &
+           &,'LAINOR2AD')
+
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTATION OF THE MEDIUM POINT AND
@@ -633,13 +615,13 @@ CALL LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN &
 
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
 CALL LARMES2AD(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH &
-           &,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
+           &,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
            &,NULOUT,KBUF,ISTALAT,KBUFP &
            &,NVLAG,NWLAG,NITMP &
-           &,LRPLANE,LLSETTLS,LCUTRA,LELTRA &
+           &,LRPLANE,LLSETTLS,LELTRA &
            &,NFLDSLB1,NSLB1,PSLBUF1 &
-           &,PURL0,PVRL0,PURL,PVRL,PCL0 &
-           &,PURL05,PVRL05,PURL5,PVRL5,PCL05 &
+           &,PURL0,PVRL0,PURL,PVRL &
+           &,PURL05,PVRL05,PURL5,PVRL5 &
            &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
            &,RDTSA,RDTS62,RDTS22,RTDT &
            &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
@@ -648,10 +630,11 @@ CALL LARMES2AD(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH &
            &,PGNORDL,PGNORDM &
            &,ZLON,ZLAT &
            &,ZCOSCO,ZSINCO,ZSINLA,ZCOPHI &
-           &,ZR,ZS,ZC0 &
+           &,ZR,ZS &
            &,ZLON5,ZLAT5 &
            &,ZCOSCO5,ZSINCO5,ZSINLA5,ZCOPHI5 &
-           &,ZR5,ZS5,ZUF5,ZVF5,ZC05)
+           &,ZR5,ZS5,ZUF5,ZVF5 &
+           &,'LARMES2AD')
 
 !     ------------------------------------------------------------------
 

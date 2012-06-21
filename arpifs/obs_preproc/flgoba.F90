@@ -31,7 +31,7 @@ SUBROUTINE FLGOBA(KWAG,LDOK)
 
 #include "tsmbkind.h"
 
-USE YOMDB    , ONLY : MOBODY   ,MDBFLG
+USE YOMDB
 
 
 IMPLICIT NONE
@@ -53,6 +53,7 @@ INTEGER_M :: ICQFCO, IFLG
 #include "fcobs.h"
 #include "qabitu.h"
 
+#include "openmp_obs.h"
 !-----------------------------------------------------------------------
 
 LDOK   = .TRUE.

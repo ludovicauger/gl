@@ -78,6 +78,7 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   ,&
             &LNUDSH   ,LNUDSV   ,LNUDTE   ,LNUDVO
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,RINTE
+USE YOMOML
 
 #ifdef DOC
 
@@ -651,6 +652,9 @@ ENDIF
 IF (NCONF/100 /= 9) THEN
   IF (NCONF /= 1) CALL SUALCTV
 ENDIF
+
+! Initialise lock of OpenMP
+CALL OML_INIT_LOCK()
 
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

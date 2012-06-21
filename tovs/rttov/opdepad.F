@@ -1,5 +1,6 @@
       SUBROUTINE OPDEPAD(KNPF,KCHAN,KPROF,KNCHPF,KSAT,OPDP,SQQ,SQQA,
-     *SQQO,XXM,XXW,XXO,OPDP5,OPDPREF5,SQQ5,SQQA5,SQQO5,XXM5,XXW5,XXO5)
+     *SQQO,XXM,XXW,XXO,OPDP5,OPDPREF5,SQQ5,SQQA5,SQQO5,XXM5,XXW5,XXO5,
+     *SQTPTH)
 C
 C**** *OPDEPAD* - AD OF CALCULATION OF OPTICAL DEPTHS.
 C
@@ -71,7 +72,6 @@ C
 C          SEE *COMMON* DECK.
 #include "cparam.h"
 #include "tovchn.h"
-#include "geopth.h"
 #include "optdeptl.h"
 #include "prfcon.h"
 #include "taucfn.h"
@@ -80,6 +80,7 @@ C          SEE *COMMON* DECK.
 C
       INTEGER, INTENT(IN) :: KNCHPF
       INTEGER, INTENT(IN) :: KCHAN(KNCHPF),KPROF(KNCHPF)
+      REAL SQTPTH(JPPF)
       REAL ZOPDP(KNCHPF,NJPLEV)
       LOGICAL LINFRD
 

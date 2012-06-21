@@ -72,7 +72,8 @@ USE YOMCOCTP , ONLY :&
             &NSCAT3   ,NSCAT3SQ ,NRARAD   ,NRARADSQ ,NRARA1   ,&
             &NRARA1SQ ,NSYRCD   ,NSYRCDSQ ,NSCAT4   ,NSCAT4SQ ,&
             &NSCAT5   ,NSCAT5SQ ,&
-            &NEWPPCD  ,NEWPPCDSQ,NMBPLT   ,NMBPLTSQ
+            &NEWPPCD  ,NEWPPCDSQ,NMBPLT   ,NMBPLTSQ           ,&
+	    &NRADOH   ,NRADOHSQ ,NTYPHO   ,NTYPHOSQ
 
 
 IMPLICIT NONE
@@ -133,6 +134,11 @@ IF(CDMAP == 'CODETOSQ' )       THEN
 
     ELSEIF(KCDTYP == NSYRCD)      THEN
       KCDSQNO = NSYRCDSQ
+
+!*          1.1.8  FRENCH radome
+
+    ELSEIF(KCDTYP == NRADOH)      THEN
+      KCDSQNO = NRADOHSQ
 
 !*          1.1.9  UNKNOWN CMA CODE TYPE
 
@@ -438,6 +444,11 @@ IF(CDMAP == 'CODETOSQ' )       THEN
     IF(KCDTYP == NPABCD)            THEN
       KCDSQNO = NPABCDSQ
 
+!*          1.8.2  donnees cyclone
+
+    ELSEIF(KCDTYP == NTYPHO)            THEN
+      KCDSQNO = NTYPHOSQ
+
 !*          1.8.9  UNKNOWN CMA CODE TYPE
 
     ELSE
@@ -563,6 +574,11 @@ ELSEIF(CDMAP == 'SQTOCODE' )     THEN
 
     ELSEIF(KCDSQNO == NSYRCDSQ)      THEN
       KCDTYP  = NSYRCD
+
+!*          3.1.8  FRENCH radome
+
+    ELSEIF(KCDSQNO == NRADOHSQ)      THEN
+      KCDTYP  = NRADOH
 
 !*          3.1.9  UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 
@@ -855,6 +871,11 @@ ELSEIF(CDMAP == 'SQTOCODE' )     THEN
 
     IF(KCDSQNO == NPABCDSQ)            THEN
       KCDTYP  = NPABCD
+
+!*          3.8.2  donnees cyclone
+
+    ELSEIF(KCDSQNO == NTYPHOSQ)            THEN
+      KCDTYP  = NTYPHO
 
 !*          3.8.9  UNKNOWN CMA CODE TYPE SEQUENCE NUMBER
 

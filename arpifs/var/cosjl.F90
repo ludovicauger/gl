@@ -47,12 +47,13 @@ SUBROUTINE COSJL
 !       Modified G.Hello    : 98-      Surface of masq and cleaning
 !       Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREE'.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL, NUMP, NSMAX, NSPEC2, LSPO3
-USE YOMDYN   , ONLY : SIDELP ,NLOSP ,SIPR
+USE YOMDYN   , ONLY : SIDELP ,SIPR
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCOSJR , ONLY : FSPALT ,FSPSUR
@@ -64,6 +65,7 @@ USE YOMVAR   , ONLY : NSIM4D
 USE YOMLCZ   , ONLY : LOCNORM
 USE YOMGEM   , ONLY : NBDYSZ ,VP00
 USE YOMMP    , ONLY : MYSETW ,NPROCM ,MYLEVS ,NPSP
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -72,7 +74,7 @@ IMPLICIT NONE
 CHARACTER*9 :: CLCONF
 REAL_B :: ZSGLOB,ZSDOM,ZVERT,ZRAP
 REAL_B, DIMENSION (NBDYSZ) :: ZGDSP,ZGDSP2
-REAL_B, DIMENSION (6) :: ZZ,ZZTOT
+REAL_B, DIMENSION (6) :: ZZ
 REAL_B :: ZVOR,ZDIV,ZT,ZQ,ZSP,ZMET
 
 !     LOCAL INTEGER SCALARS
@@ -130,18 +132,12 @@ IF (MYSETW == NPROCM(0)) THEN
   SPT(:,NASM0(0))=SPT(:,NASM0(0))-STTEM(:)
 ENDIF
 
-IF(NLOSP == 1) THEN
-  IF(MYSETW == NPROCM(0).AND.NPSP == 1) THEN
-    SPSP(NASM0(0))=SPSP(NASM0(0))-VP00
-  ENDIF
-ELSE
-!         Log of surface pressure
-  CALL SPEREE(1,1,SPSP,ZGDSP)
-  DO JVAL=1,NBDYSZ
-    ZGDSP(JVAL)=EXP(ZGDSP(JVAL))-VP00
-  ENDDO
-  CALL REESPE(1,1,SPSP,ZGDSP)
-ENDIF
+! Log of surface pressure
+CALL SPEREE(1,1,SPSP,ZGDSP)
+DO JVAL=1,NBDYSZ
+  ZGDSP(JVAL)=EXP(ZGDSP(JVAL))-VP00
+ENDDO
+CALL REESPE(1,1,SPSP,ZGDSP)
 
 !*
 
@@ -230,25 +226,20 @@ IF (NPSP == 1) THEN
     ENDDO
   ENDIF
 !* 2DGradients *!
-  IF(NLOSP == 1) THEN
-    SPSP(:)=_ZERO_
-    IF (MYSETW == NPROCM(0)) SPSP(NASM0(0))=ZSP
-  ELSE
-    SPSP(:)=_ZERO_
-    ZGDSP(:)=_ZERO_
-    ZGDSP2(:)=_ZERO_
+  SPSP(:)=_ZERO_
+  ZGDSP(:)=_ZERO_
+  ZGDSP2(:)=_ZERO_
 !* Gradient w.r.t. Log(Ps) directly in gridpoint space *!
-    CALL SPEREE(1,1,SP5SP,ZGDSP)
-    DO JVAL=1,NBDYSZ
-      ZGDSP2(JVAL)=ZSP*EXP(ZGDSP(JVAL))
-    ENDDO
-    CALL REESPE(1,1,SPSP,ZGDSP2)
+  CALL SPEREE(1,1,SP5SP,ZGDSP)
+  DO JVAL=1,NBDYSZ
+    ZGDSP2(JVAL)=ZSP*EXP(ZGDSP(JVAL))
+  ENDDO
+  CALL REESPE(1,1,SPSP,ZGDSP2)
 
-    IF(MYSETW == NPROCM(0)) THEN
-      SPSP(2*(NSMAX+1):NSPEC2)=SPSP(2*(NSMAX+1):NSPEC2)*_TWO_
-    ELSE
-      SPSP(:)=SPSP(:)*_TWO_
-    ENDIF
+  IF(MYSETW == NPROCM(0)) THEN
+    SPSP(2*(NSMAX+1):NSPEC2)=SPSP(2*(NSMAX+1):NSPEC2)*_TWO_
+  ELSE
+    SPSP(:)=SPSP(:)*_TWO_
   ENDIF
 
 ENDIF
@@ -273,9 +264,10 @@ ENDIF
 
 !    Values are communicated here to achieve global values
 
+ZZ(:) = _ZERO_
 WRITE(NULOUT,*) 'Contributions to linear cost-function :'
 DO JLEV=1,NFLEVL
-  ZZ(1:5)=0
+  ZZ(1:5) = _ZERO_
   DO JMLOC=1,NUMP
     DO JVAR=1,4
       ZZ(JVAR)=ZZ(JVAR)+FSPALT(JLEV,JVAR,JMLOC)
@@ -298,11 +290,10 @@ IF (NPSP == 1) THEN
   312 FORMAT(' Cost Ps=',G14.3)
 ENDIF
 
-ZZTOT(:)=_ZERO_
-CALL GATHERSUM(ZZ,ZZTOT,6)
+CALL MPL_ALLREDUCE(ZZ,'SUM',LDREPROD=.FALSE.)
 
-WRITE(NULOUT,*) 'Total  U=',ZZTOT(1),' V=',ZZTOT(2),' T=',&
-  &ZZTOT(3),' Q=',ZZTOT(4),' O3=',ZZTOT(5),' Ps=',ZZTOT(6)
+WRITE(NULOUT,*) 'Total  U=',ZZ(1),' V=',ZZ(2),' T=',&
+  &ZZ(3),' Q=',ZZ(4),' O3=',ZZ(5),' Ps=',ZZ(6)
 
 
 !     ------------------------------------------------------------------

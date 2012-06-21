@@ -21,7 +21,7 @@ USE YOMSIZEOF, ONLY : SIZEOF_REAL
 USE YOMCMDDR , ONLY : NCD1OT   ,NCD1OD
 USE YOMCMHDR , ONLY : NCMRLN
 USE yomvirt  , only : vnproc
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -40,10 +40,6 @@ INTEGER_M, intent(out) :: global_nobs, k_obs
 ! === END OF INTERFACE BLOCK ===
 INTERFACE
 #include "ref_time.h"
-END INTERFACE
-
-INTERFACE GLOBAL
-#include "int_global.h"
 END INTERFACE
 
 character(len=MAXFILENAME_LEN) filename
@@ -201,7 +197,7 @@ if (LD_PER_PROC) then
   PER_PROC(2,myproc) = cmanobs
 
   msg = reshape(PER_PROC, shape(msg))
-  call GLOBAL('MAX',log_io, msg, size(msg), -1)
+  call MPL_ALLREDUCE(msg, 'MAX')
   PER_PROC(:,:) = reshape(msg, shape(PER_PROC(:,:)))
 
   CMA_GLOBAL_LEN  = sum(PER_PROC(1,:))

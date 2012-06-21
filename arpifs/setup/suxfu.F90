@@ -44,6 +44,7 @@ SUBROUTINE SUXFU(KULOUT)
 !        Modified: 00-03 by R. El Khatib - derived types + indefined pointer set to 0
 !                            + remove redundant fields
 !        Modified by R. El Khatib : 01-04-23 LXQCLS,HUn,HUx
+!        Modified: 01-08-07 by R. El Khatib - pruning options
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -52,17 +53,16 @@ USE YOMLUN   , ONLY : NULNAM
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMXFU   , ONLY : JPFUXT   ,NXFUTS   ,NFRXFU   ,TYPE_XFU ,NTYPXFU  ,&
            &NFDXFU   ,LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,LXTRT    ,&
-           &LXPLC    ,LXPLS    ,LXR      ,LXNEB    ,LXNEBTT  ,LXSOIL   ,&
-           &LXNEBPA  ,LTXTRD   ,LTXTRC   ,LTXTRT   ,LTXPLC   ,LXICV    ,&
-           &LTXPLS   ,LTXR     ,LTXNEB   ,LXCLS    ,LXCLP    ,LXGST    ,&
-           &LXTGST   ,LXTTCLS  ,LXHHCLS  ,LXQCLS
+           &LXPLC    ,LXPLS    ,LXR      ,LXNEBTT  ,LXSOIL   ,LXNEBPA  ,&
+           &LTXTRD   ,LTXTRC   ,LTXTRT   ,LXICV    ,LTXR     ,LTXNEB   ,&
+           &LXCLS    ,LXCLP    ,LXTGST   ,LXTTCLS  ,LXHHCLS  ,LXQCLS
 USE YOMPHY   , ONLY : LNEIGE   ,LSOLV
 USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,MXDICQ   ,&
            &MXDICS   ,MXTRTU   ,MXTRTV   ,MXDITQ   ,MXDITS   ,MXPLCL   ,&
            &MXPLSL   ,MXPLCN   ,MXPLSN   ,MXRSO    ,MXRTH    ,MXNEB    ,&
            &MXNEBT   ,MXFEVL   ,MXFONTE  ,MXFCHSP  ,MXFEVV   ,MXFLWSP  ,&
            &MXFTR    ,MXRUISL  ,MXRUISP  ,MXRUISS  ,MXNBCON  ,MXNBHAU  ,&
-           &MXNBMOY  ,MXCAPE   ,MXMOCON  ,MXNBBAS  ,MXCLPH   ,MXGUST   ,&
+           &MXNBMOY  ,MXCAPE   ,MXMOCON  ,MXNBBAS  ,MXCLPH   ,&
            &MXUGST   ,MXVGST   ,MXUCLS   ,MXVCLS   ,MXTCLS   ,MXQCLS   ,&
            &MXRHCLS  ,MXTN     ,MXTX     ,MXHUN    ,MXHUX
 USE YOMCT0   , ONLY : LFPOS
@@ -70,9 +70,9 @@ USE YOMCT0B  , ONLY : LECMWF
 USE FLUXES_TYPE, ONLY : TYPE_FLUX
 USE YOMSTA   , ONLY : STPRE
 USE YOMAFN   , ONLY : CNX10U   ,CNX10V   ,CNX2RH   ,CNX2SH   ,CNX2T    ,&
-           &CNXC     ,CNXCAPE  ,CNXCCC   ,CNXCLPH  ,CNXCP    ,CNXCSF   ,&
+           &CNXCAPE  ,CNXCCC   ,CNXCLPH  ,CNXCP    ,CNXCSF   ,&
            &CNXCVQ   ,CNXCVS   ,CNXCVU   ,CNXCVV   ,CNXGDU   ,CNXGDV   ,&
-           &CNXGUST  ,CNXHCC   ,CNXLCC   ,CNXLSP   ,CNXLSS   ,CNXMCC   ,&
+           &CNXHCC   ,CNXLCC   ,CNXLSP   ,CNXLSS   ,CNXMCC   ,&
            &CNXMOCO  ,CNXN2T   ,CNXSSR   ,CNXSTR   ,CNXTCC   ,CNXTUQ   ,&
            &CNXTUS   ,CNXTUU   ,CNXTUV   ,CNXUGST  ,CNXVGST  ,CNXX2T   ,&
            &CNXN2HU  ,CNXX2HU
@@ -113,12 +113,9 @@ LTXTRC = .FALSE.
 LXTRT  = .FALSE.
 LTXTRT = .FALSE.
 LXPLC  = .FALSE.
-LTXPLC = .FALSE.
 LXPLS  = .FALSE.
-LTXPLS = .FALSE.
 LXR    = .FALSE.
 LTXR   = .FALSE.
-LXNEB  = .FALSE.
 LTXNEB = .FALSE.
 LXNEBTT= .FALSE.
 LXNEBPA= .FALSE.
@@ -129,7 +126,6 @@ LXQCLS = .FALSE.
 LXTTCLS= .FALSE.
 LXHHCLS= .FALSE.
 LXCLP  = .FALSE.
-LXGST  = .FALSE.
 LXTGST = .FALSE.
 DO J=0,JPFUXT
   NXFUTS(J)=0
@@ -164,7 +160,7 @@ LXTRT  =LXTRT  .AND.LXFU
 LXPLC  =LXPLC  .AND.LXFU
 LXPLS  =LXPLS  .AND.LXFU
 LXR    =LXR    .AND.LXFU
-LXNEB  =LXNEB  .AND.LXFU
+LTXNEB =LTXNEB .AND.LXFU
 LXNEBTT=LXNEBTT.AND.LXFU
 LXNEBPA=LXNEBPA.AND.LXFU
 LXSOIL =LXSOIL .AND.LXFU
@@ -174,7 +170,6 @@ LXTTCLS=LXTTCLS.AND.LXFU
 LXQCLS =LXQCLS .AND.LXFU
 LXHHCLS=LXHHCLS.AND.LXFU
 LXCLP  =LXCLP  .AND.LXFU
-LXGST  =LXGST  .AND.LXFU
 LXTGST =LXTGST .AND.LXFU
 
 !      ----------------------------------------------------------------
@@ -324,13 +319,7 @@ ENDIF
 MXPLCL=0
 MXPLCN=0
 IF (LXPLC) THEN
-  IF (LTXPLC) THEN
-!   On each half level :
-    IK=1
-  ELSE
-!   At the surface :
-    IK=2
-  ENDIF
+  IK=2
   CLSU=CNXCP(5:)
   IP=IP+1 ; TYPE_XFU(IP)=TYPE_FLUX(CLPRE(1,IK),CLSU,INLEV(1,IK),ILEV(IK),0)
   MXPLCL=IADD ; IADD=IADD+ILEV(IK)
@@ -346,13 +335,7 @@ ENDIF
 MXPLSL=0
 MXPLSN=0
 IF (LXPLS) THEN
-  IF (LTXPLS) THEN
-!   On each half level :
-    IK=1
-  ELSE
-!   At the surface :
-    IK=2
-  ENDIF
+  IK=2
   CLSU=CNXLSP(5:)
   IP=IP+1 ; TYPE_XFU(IP)=TYPE_FLUX(CLPRE(1,IK),CLSU,INLEV(1,IK),ILEV(IK),0)
   MXPLSL=IADD ; IADD=IADD+ILEV(IK)
@@ -386,18 +369,11 @@ ENDIF
 !        3.2.7 NEBulosite (Cloudiness)  : as a 3D variable
 
 MXNEB=0
-IF (LXNEB) THEN
-  IF (LTXNEB) THEN
-!   On each full level :
-    IK=3
-  ELSE
-!   At the model level the closest to 550 hPa
-    IK=5
-    CALL SEAPRE(55000._JPRB,INF550,STPRE,NFLEVG)
-    INLEV(1,IK)=INF550-1
-  ENDIF
+IF (LTXNEB) THEN
+! On each full level :
+  IK=3
   IPAR=0
-  CLSU=CNXC(5:)
+  CLSU='NEBULOSI.XFU'
   IP=IP+1 ; TYPE_XFU(IP)=TYPE_FLUX(CLPRE(1,IK),CLSU,INLEV(1,IK),ILEV(IK),IPAR)
   MXNEB=IADD ; IADD=IADD+ILEV(IK)
 ENDIF
@@ -520,11 +496,6 @@ ENDIF
 
 !        3.2.14 Gusts 
 
-MXGUST=0
-IF (LXGST) THEN
-  IP=IP+1 ; CLL=CNXGUST(1:3) ; TYPE_XFU(IP)=TYPE_FLUX(CLL,CNXGUST(4:),I1,1,0)
-  MXGUST=IADD ; IADD=IADD+1
-ENDIF
 MXUGST=0
 MXVGST=0
 IF (LXTGST) THEN
@@ -553,18 +524,17 @@ WRITE(UNIT=KULOUT,FMT='('' NXFUTS = '',40(1X,I1,1X))')NXFUTS
 IF (LXFU) THEN
   WRITE(UNIT=KULOUT,FMT='('' LXTRD  = '',L2,'' LXTRC  = '',L2 &
    &,'' LXTRT  = '',L2,'' LXPLC  = '',L2,'' LXPLS  = '',L2 &
-   &,'' LXR    = '',L2,'' LXNEB  = '',L2,'' LXSOIL = '',L2 &
+   &,'' LXR    = '',L2,'' LXSOIL = '',L2 &
    &,'' LXNEBTT= '',L2,'' LXNEBPA= '',L2,'' LXICV  = '',L2 &
-   &,'' LXCLS  = '',L2,'' LXCLP  = '',L2,'' LXGST  = '',L2 &
+   &,'' LXCLS  = '',L2,'' LXCLP  = '',L2 &
    &,'' LXTGST = '',L2,'' LXTTCLS= '',L2,'' LXHHCLS= '',L2 &
    &,'' LXQCLS  = '',L2 &
    &)')&
-   &LXTRD,LXTRC,LXTRT,LXPLC,LXPLS,LXR,LXNEB,LXSOIL,LXNEBTT,LXNEBPA,LXICV,&
-   &LXCLS,LXCLP,LXGST,LXTGST,LXTTCLS,LXHHCLS,LXQCLS
+   &LXTRD,LXTRC,LXTRT,LXPLC,LXPLS,LXR,LXSOIL,LXNEBTT,LXNEBPA,LXICV,&
+   &LXCLS,LXCLP,LXTGST,LXTTCLS,LXHHCLS,LXQCLS
   WRITE(UNIT=KULOUT,FMT='('' LTXTRD  = '',L2,'' LTXTRC  = '',L2 &
-   &,'' LTXTRT  = '',L2,'' LTXPLC  = '',L2,'' LTXPLS  = '',L2 &
-   &,'' LTXR    = '',L2,'' LTXNEB  = '',L2)')&
-   &LTXTRD,LTXTRC,LTXTRT,LTXPLC,LTXPLS,LTXR,LTXNEB
+   &,'' LTXTRT  = '',L2,'' LTXR    = '',L2,'' LTXNEB  = '',L2)')&
+   &LTXTRD,LTXTRC,LTXTRT,LTXR,LTXNEB
   WRITE(UNIT=KULOUT,FMT='('' MXTRDU = '',I2,'' MXTRDV = '',I2 &
    &,'' MXTRCU = '',I2,'' MXTRCV = '',I2,'' MXDICQ = '',I2,'' MXDICS = '',I2 &
    &,'' MXTRTU = '',I2,'' MXTRTV = '',I2,'' MXDITQ = '',I2,'' MXDITS = '',I2 &
@@ -574,14 +544,14 @@ IF (LXFU) THEN
    &,'' MXFLWSP= '',I2,'' MXFTR  = '',I2,'' MXRUISL= '',I2,'' MXRUIS = '',I2 &
    &,'' MXRUISS= '',I2,'' MXNBCON= '',I2,'' MXNBHAU= '',I2,'' MXNBMOY= '',I2 &
    &,'' MXNBBAS= '',I2,'' MXCAPE = '',I2,'' MXMOCON= '',I2,'' MXCLPH = '',I2 &
-   &,'' MXGUST = '',I2,'' MXUGST = '',I2,'' MXVGST = '',I2,'' MXUCLS = '',I2 &
+   &,'' MXUGST = '',I2,'' MXVGST = '',I2,'' MXUCLS = '',I2 &
    &,'' MXVCLS = '',I2,'' MXTCLS = '',I2,'' MXQCLS = '',I2,'' MXRHCLS= '',I2 &
    &,'' MXTN   = '',I2,'' MXTX   = '',I2,'' MXHUN  = '',I2,'' MXHUX  = '',I2 &
    &)') &
    & MXTRDU,MXTRDV,MXTRCU,MXTRCV,MXDICQ,MXDICS,MXTRTU,MXTRTV,MXDITQ,MXDITS,&
    &MXPLCL,MXPLSL,MXPLCN,MXPLSN,MXRSO,MXRTH,MXNEB,MXNEBT,MXFEVL,&
    &MXFONTE,MXFCHSP,MXFEVV,MXFLWSP,MXFTR,MXRUISL,MXRUISP,MXRUISS,MXNBCON,&
-   &MXNBHAU,MXNBMOY,MXNBBAS,MXCAPE,MXMOCON,MXCLPH,MXGUST,MXUGST,MXVGST,&
+   &MXNBHAU,MXNBMOY,MXNBBAS,MXCAPE,MXMOCON,MXCLPH,MXUGST,MXVGST,&
    &MXUCLS,MXVCLS,MXTCLS,MXQCLS,MXRHCLS,MXTN,MXTX,MXHUN,MXHUX
   WRITE(UNIT=KULOUT,&
    &FMT='('' THE FOLLOWING INSTANTANEOUS FLUXES WILL BE HANDLED : '')')

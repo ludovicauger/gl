@@ -40,6 +40,7 @@ SUBROUTINE COBS(KSTART,KPROF,KSTGLO,PB1 &
 !       - use routine INIPEX.
 !     P.Moll       99-08-03 : implementation of achmt in cy21t1
 !     P.Viterbo    99-09-01 : Surface tiles
+!        R. El Khatib : 01-08-07 Pruning options
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -54,7 +55,7 @@ USE YOMCT0   , ONLY : NCONF    ,&
             &LCASIG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMECTAB , ONLY : NTSLOTNO
-USE YOMPHY   , ONLY : LSOLV    ,LFGELS
+USE YOMPHY   , ONLY : LSOLV    ,LFGEL
 USE YOEVEG   , ONLY : RVCOV
 USE YOMSC2   , ONLY : NFLDOBB1
 USE YOMGPPB  , ONLY : GPPBUF
@@ -347,7 +348,7 @@ IF ( (MOD(NCONF,100) /= 22.AND. NCONF /= 202) ) THEN
         IF (NVCLIV >= 8) THEN
           PB1(JROF,IOBB1Z0H) = ZGP(JROF,MVVZ0H)
         ENDIF
-        IF (LFGELS) THEN
+        IF (LFGEL) THEN
           PB1(JROF,IOBB1SAB) = ZGP(JROF,MWRENU0+2)
         ENDIF
       ENDIF
@@ -378,7 +379,7 @@ IF ( (MOD(NCONF,100) /= 22.AND. NCONF /= 202) ) THEN
         IF (NVCLIV >= 8) THEN
           PB1(JROF,IOBB1Z0H) = ZGP5CST(JROF,MVVZ0H5)
         ENDIF
-        IF (LFGELS) THEN
+        IF (LFGEL) THEN
           PB1(JROF,IOBB1SAB) = ZGP5(JROF,MWRENU5+2)
         ENDIF
       ENDIF

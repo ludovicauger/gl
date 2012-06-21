@@ -55,9 +55,7 @@ USE YOMCMA   , ONLY : NRESUPD
 USE YOMANCS  , ONLY : RMDI
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMCOSJO , ONLY : LVARQCG
-USE YOMDB    , ONLY : MOBODY   ,ROBODY   ,MDBFGC1  ,&
-            &         MDBIOM0  ,MDBFLG   ,MDBDSTA  ,MDBDEV1
-
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -83,6 +81,9 @@ INTEGER_M :: ICMBFL, ICMBRIL, IFL, IFLAG, IBODY,&
 REAL_B :: ZPGE
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
+
 !*
 !     ------------------------------------------------------------------
 

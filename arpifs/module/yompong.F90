@@ -21,7 +21,6 @@ SAVE
 !===========   PARAMETERS OF THE BELL-SHAPE MOUNTAIN =====
 
 !  RWIDTH          : HALF-WITH (Usually equal to 5 * delta x)
-!  RAGNESI         : HEIGHT   (also in metres)
 
 !===========   PARAMETERS OF THE ACADEMIC EXPERIMENT =====
 
@@ -40,7 +39,7 @@ SAVE
 LOGICAL LEPONGE
 REAL_B ::    REPONCO
 REAL_B ::    REPONTP, REPONBT
-REAL_B ::    RWIDTH , RAGNESI
+REAL_B ::    RWIDTH
 REAL_B ::    RU00   , RBRVAF , RNTOK
 REAL_B ::    RT00   , RV00   ,RSV00
 

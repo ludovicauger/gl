@@ -37,7 +37,7 @@ USE PARCMA   , ONLY : JPMXRE2
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMNMEV  , ONLY : NMXREV2  ,NR2EVENT
-USE YOMDB    , ONLY : MOBHDR   ,MDBREV2   ,MDBOTP   ,MDBOCH
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -51,6 +51,8 @@ INTEGER_M :: ICDSQNO, ICDTYP, ICMOCH, IOBTYP, IOFSET,&
              &IOTSQNO, IREVEN2, J, JRE2
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

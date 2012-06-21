@@ -37,7 +37,7 @@ SUBROUTINE NCHDEVE2(KOBS,KOBODY,KDATEV2)
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMNMEV  , ONLY : ND2EVENT
-USE YOMDB    , ONLY : MDBOTP   ,MDBOCH, MOBHDR
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -52,6 +52,8 @@ INTEGER_M :: ICDSQNO, ICDTYP, ICMOCH,&
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

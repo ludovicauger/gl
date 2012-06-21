@@ -26,7 +26,7 @@ USE YOMCMHDR , ONLY : NCMRLN   ,NCMHLN   ,NCMBLN   ,NCMONM   ,&
             &NCMSID6  ,NCMSID7  ,NCMSID8  ,NCMLAT   ,NCMLON   ,&
             &NCDTBP   ,NCDTOC
 USE yomvirt, only : vnproc
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -41,10 +41,6 @@ INTEGER_M, intent(in) ::  k_obs
 ! === END OF INTERFACE BLOCK ===
 INTERFACE
 #include "ref_time.h"
-END INTERFACE
-
-INTERFACE GLOBAL
-#include "int_global.h"
 END INTERFACE
 
 INTEGER_M, parameter :: max_obstype    = JPMXOTP
@@ -328,8 +324,7 @@ enddo
 
 if (NWTMETHOD ==   5.or. NWTMETHOD == 105) then
   global_obs_count(:) = obs_count(:)
-
-  CALL global('SUM',log_io, global_obs_count, size(global_obs_count), -1)
+  CALL MPL_ALLREDUCE(global_obs_count, 'SUM')
 
   do j=1,cmanobs
     jj = j + k_obs

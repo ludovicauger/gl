@@ -21,9 +21,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMOBA   , ONLY : MUTILW
 USE YOMANCS  , ONLY : RMDI
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,MLNKH2B  ,&
-                     &MDBTLA   ,MDBOTP   ,MDBVNM   ,MDBRBPIO ,MDBFLG   ,&
-                     &MDBESQN
+USE YOMDB
 USE QAKEKI   , ONLY : NCQFCO
 USE YOMCT0   , ONLY : LELAM
 
@@ -47,6 +45,7 @@ REAL_B :: ZINU2, ZMOY, ZMOYT, ZMOYTT, ZMOYTTT, ZPIO, ZVAR, ZVARTTTL
 
 
 #include "qabitu.h"
+#include "openmp_obs.h"
 
 !--------------------------------------------------------------------
 !  - 1 -  Initialisations diverses

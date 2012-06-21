@@ -6,7 +6,6 @@ USE YOMDIM   , ONLY : NFLEVG, NPROMA
 USE YOMDPHY  , ONLY : NGP
 USE YOMCST   , ONLY : RKAPPA, RG
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMDYN   , ONLY : NLOSP
 USE YOMGEM   , ONLY : VBH, VAH, VC, VDELB
 USE YOMFCEB  , ONLY : GPBUF_JBVCOORD, BLTOP
 USE YOMLUN   , ONLY : NULERR
@@ -57,7 +56,7 @@ USE YOMLUN   , ONLY : NULERR
 !     MODIFICATIONS.
 !     --------------
 !        00/10/26 M. Fisher : Boundary layer top is a coordinate surface
-
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -124,11 +123,7 @@ IPCT  = 1
 
 !      Calculate surface pressure and pressure on model half-levels
 
-IF (NLOSP == 1) THEN
-  ZPRSH(IST:IEND,NFLEVG) = PSPT0(IST:IEND)
-ELSE
-  ZPRSH(IST:IEND,NFLEVG)= EXP(PSPT0(IST:IEND))
-ENDIF
+ZPRSH(IST:IEND,NFLEVG)= EXP(PSPT0(IST:IEND))
 
 CALL GPPREH (NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPRSH)
 

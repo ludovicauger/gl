@@ -1,6 +1,6 @@
 MODULE EVDTUV_MOD
 CONTAINS
-SUBROUTINE EVDTUV(KM,KFIELD,PVOR,PDIV,PU,PV,PSPMEANU,PSPMEANV)
+SUBROUTINE EVDTUV(KM,KFIELD,KFLDPTR,PVOR,PDIV,PU,PV,PSPMEANU,PSPMEANV)
 
 #include "tsmbkind.h"
 
@@ -24,6 +24,7 @@ USE TPMALD_DISTR
 
 !        Explicit arguments :  KM -zonal wavenumber (input-c)
 !        --------------------  KFIELD - number of fields (input-c)
+!                              KFLDPTR - fields pointers
 !                              PEPSNM - REPSNM for wavenumber KM (input-c)
 !                              PVOR(NLEI1,2*KFIELD) - vorticity (input)
 !                              PDIV(NLEI1,2*KFIELD) - divergence (input)
@@ -61,19 +62,21 @@ USE TPMALD_DISTR
 !     Modifications.
 !     --------------
 !        Original : 00-02-01 From VDTUV in IFS CY22R1
-
+!        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KM,KFIELD
-REAL_B, INTENT(IN)    :: PVOR(:,:),PDIV(:,:)
-REAL_B, INTENT(OUT)   :: PU  (:,:),PV  (:,:)
-REAL_B, OPTIONAL, INTENT(IN)    :: PSPMEANU(:)
-REAL_B, OPTIONAL, INTENT(IN)    :: PSPMEANV(:)
+INTEGER_M, INTENT(IN)  :: KM, KFIELD
+REAL_B,    INTENT(IN)  :: PVOR(:,:),PDIV(:,:)
+REAL_B,    INTENT(OUT) :: PU  (:,:),PV  (:,:)
+
+INTEGER_M, OPTIONAL, INTENT(IN) :: KFLDPTR(:)
+REAL_B,    OPTIONAL, INTENT(IN) :: PSPMEANU(:),PSPMEANV(:)
+
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: II, IJ, IR, J, JN, ISMAX, IN
+INTEGER_M :: II, IJ, IR, J, JN, ISMAX, IN, IFLD
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZKM
@@ -103,11 +106,20 @@ DO JN=1,DALD%NCPL2M(KM)
     ENDDO
 ENDDO
 IF (KM == 0) THEN
-  DO J = 1, KFIELD
-       IR = 2*J-1
-       PU(1,IR)=PSPMEANU(J)
-       PV(1,IR)=PSPMEANV(J)
-  ENDDO
+  IF (PRESENT(KFLDPTR)) THEN
+    DO J = 1, KFIELD
+      IR = 2*J-1
+      IFLD=KFLDPTR(J)
+      PU(1,IR)=PSPMEANU(IFLD)
+      PV(1,IR)=PSPMEANV(IFLD)
+    ENDDO
+  ELSE
+    DO J = 1, KFIELD
+      IR = 2*J-1
+      PU(1,IR)=PSPMEANU(J)
+      PV(1,IR)=PSPMEANV(J)
+    ENDDO
+  ENDIF
 ENDIF
 
 END SUBROUTINE EVDTUV

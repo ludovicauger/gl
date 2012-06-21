@@ -5,7 +5,7 @@ NAMELIST/NAMPHY1/&
 &EWFC     , EWWILT   , GA       , GC1      ,&
 &GC1S1    , GC1S2    , GC1S3    , GC1S4    , GC1Y1    , GTSVAP   ,&
 &GVEGMX   , GLAIMX   , GNEIMX   , GWPIMX   , GCGEL    ,&
-&GC2      , GC2REF   , GC3      , GC31     , GC32     , GCONV    ,&
+&GC2      , GC2REF   , GC3      , GC31     , GC32     ,&
 &GCZ0H    , GF1      , GF3      , GF4      , GWFC     , GWLEX    ,&
 &GWLMX    , GWWILT   , G1B      ,&
 &G1CGSAT  , G1C1SAT  , G1P      , G1WSAT   , G2B      , G2CGSAT  ,&

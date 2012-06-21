@@ -16,8 +16,8 @@ SAVE
 !     MSLB2L1      - SLB2-pointer for grid-point quantity in liquid water eqn.
 !     MSLB2I1      - SLB2-pointer for grid-point quantity in ice eqn.
 !     MSLB2A1      - SLB2-pointer for grid-point quantity in cloudiness eqn.
-!     MSLB2PD1     - SLB2-pointer for grid-point quantity in Pcha eqn (NH).
-!     MSLB2VD1     - SLB2-pointer for grid-point quantity in dcha eqn (NH).
+!     MSLB2PD1     - SLB2-pointer for grid-point quantity in P-hat eqn (NH).
+!     MSLB2VD1     - SLB2-pointer for grid-point quantity in d-hat eqn (NH).
 !     MSLB2Y1      - SLB2-pointer for grid-point quantity in Y eqn (NH).
 !     MSLB2SV1     - SLB2-pointer for grid-point quantity in pass scal eqn.
 !     MSLB2SP1     - SLB2-pointer for grid-point quantity in continuity eqn.
@@ -33,9 +33,6 @@ SAVE
 !     MSLB2L9      - SLB2-pointer for t-dt ql qty used in lagged physics.
 !     MSLB2I9      - SLB2-pointer for t-dt ice qty used in lagged physics.
 !     MSLB2A9      - SLB2-pointer for t-dt qa qty used in lagged physics.
-!     MSLB2PD9     - SLB2-pointer for t-dt Pcha qty used in lagged physics.
-!     MSLB2VD9     - SLB2-pointer for t-dt dcha qty used in lagged physics.
-!     MSLB2SV9     - SLB2-pointer for t-dt pass scal qty used in lagged physics.
 !     MSLB2SP9     - SLB2-pointer for t-dt ps/lnps qty used in lagged physics.
 !     MSLB2USI     - SLB2-pointer for t SI quantity in U-wind eqn.
 !     MSLB2VSI     - SLB2-pointer for t SI quantity in V-wind eqn.
@@ -46,12 +43,10 @@ SAVE
 !     MSLB2VVEL    - SLB2-pointer for vertical velocity.
 !     MSLB2URL     - SLB2-pointer for gp U-wind used in the SL traj research. 
 !     MSLB2VRL     - SLB2-pointer for gp V-wind used in the SL traj research.
-!     MSLB2WRL     - SLB2-pointer for gp W-wind used in the SL traj research.
-!     MSLB2E1      - SLB2-pointer for ???. 
-!     MSLB2E9      - SLB2-pointer for ???.
+!     MSLB2WRL     - SLB2-pointer for gp "etadot"-wind used in the SL traj research.
 !     MSLB2URL5    - SLB2-pointer for gp U-wind used in the SL traj res (TL).
 !     MSLB2VRL5    - SLB2-pointer for gp V-wind used in the SL traj res (TL).
-!     MSLB2WRL5    - SLB2-pointer for gp W-wind used in the SL traj res (TL).
+!     MSLB2WRL5    - SLB2-pointer for gp "etadot" used in the SL traj res (TL).
 !     MSLB2USI5    - SLB2-pointer for t SI quantity in U-wind eqn
 !                    (same as MSLB2USI but for trajectory).
 !     MSLB2VSI5    - SLB2-pointer for t SI quantity in V-wind eqn
@@ -60,28 +55,7 @@ SAVE
 !                    (same as MSLB2U1 but for trajectory).
 !     MSLB2V15     - SLB2-pointer for grid-point quantity in V-wind eqn
 !                    (same as MSLB2V1 but for trajectory).
-!     MSLB2XU0L    - SLB2-pointer for first zonal der of U-wind.
-!     MSLB2XV0L    - SLB2-pointer for first zonal der of V-wind.
-!     MSLB2XT0L    - SLB2-pointer for first zonal der of T.
-!     MSLB2XQ0L    - SLB2-pointer for first zonal der of q.
-!     MSLB2XO30L   - SLB2-pointer for first zonal der of O3.
-!     MSLB2XL0L    - SLB2-pointer for first zonal der of liquid water.
-!     MSLB2XI0L    - SLB2-pointer for first zonal der of ice.
-!     MSLB2XSV0L   - SLB2-pointer for first zonal der of passive scalars.
-!     MSLB2XSPD0L  - SLB2-pointer for first zonal der of Pcha.
-!     MSLB2XSVD0L  - SLB2-pointer for first zonal der of dcha.
-!     MSLB2XSP0L   - SLB2-pointer for first zonal der of ps/ln(ps).
-!     MSLB2XU0M    - SLB2-pointer for first meridian der of U-wind.
-!     MSLB2XV0M    - SLB2-pointer for first meridian der of V-wind.
-!     MSLB2XT0M    - SLB2-pointer for first meridian der of T.
-!     MSLB2XQ0M    - SLB2-pointer for first meridian der of q.
-!     MSLB2XO30M   - SLB2-pointer for first meridian der of O3.
-!     MSLB2XL0M    - SLB2-pointer for first meridian der of liquid water.
-!     MSLB2XI0M    - SLB2-pointer for first meridian der of ice.
-!     MSLB2XSV0M   - SLB2-pointer for first meridian der of passive scalars.
-!     MSLB2XSPD0M  - SLB2-pointer for first meridian der of Pcha.
-!     MSLB2XSVD0M  - SLB2-pointer for first meridian der of dcha.
-!     MSLB2XSP0M   - SLB2-pointer for first meridian der of ps/ln(ps).
+!     MSLB2VCVWEI  - SLB2-pointer for the weight used in the vertical integrals.
 
 
 INTEGER_M :: MSLBUF2
@@ -110,9 +84,6 @@ INTEGER_M :: MSLB2O39
 INTEGER_M :: MSLB2L9
 INTEGER_M :: MSLB2I9
 INTEGER_M :: MSLB2A9
-INTEGER_M :: MSLB2PD9
-INTEGER_M :: MSLB2VD9
-INTEGER_M :: MSLB2SV9
 INTEGER_M :: MSLB2SP9
 INTEGER_M :: MSLB2USI
 INTEGER_M :: MSLB2VSI
@@ -124,8 +95,6 @@ INTEGER_M :: MSLB2VVEL
 INTEGER_M :: MSLB2URL
 INTEGER_M :: MSLB2VRL
 INTEGER_M :: MSLB2WRL
-INTEGER_M :: MSLB2E1
-INTEGER_M :: MSLB2E9
 INTEGER_M :: MSLB2URL5
 INTEGER_M :: MSLB2VRL5
 INTEGER_M :: MSLB2WRL5
@@ -133,27 +102,6 @@ INTEGER_M :: MSLB2USI5
 INTEGER_M :: MSLB2VSI5
 INTEGER_M :: MSLB2U15
 INTEGER_M :: MSLB2V15
-INTEGER_M :: MSLB2XU0L
-INTEGER_M :: MSLB2XV0L
-INTEGER_M :: MSLB2XT0L
-INTEGER_M :: MSLB2XQ0L
-INTEGER_M :: MSLB2XO30L
-INTEGER_M :: MSLB2XL0L
-INTEGER_M :: MSLB2XI0L
-INTEGER_M :: MSLB2XSV0L
-INTEGER_M :: MSLB2XSPD0L
-INTEGER_M :: MSLB2XSVD0L
-INTEGER_M :: MSLB2XSP0L
-INTEGER_M :: MSLB2XU0M
-INTEGER_M :: MSLB2XV0M
-INTEGER_M :: MSLB2XT0M
-INTEGER_M :: MSLB2XQ0M
-INTEGER_M :: MSLB2XO30M
-INTEGER_M :: MSLB2XL0M
-INTEGER_M :: MSLB2XI0M
-INTEGER_M :: MSLB2XSV0M
-INTEGER_M :: MSLB2XSPD0M
-INTEGER_M :: MSLB2XSVD0M
-INTEGER_M :: MSLB2XSP0M
+INTEGER_M :: MSLB2VCVWEI
 
 END MODULE PTRSLB2

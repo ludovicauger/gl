@@ -116,7 +116,7 @@ CALL GETDB('THINN',2,ILEN,INFO,0,ZINFO,0,&
 IF(ILEN == 0) GO TO 4
 WRITE(NULOUT,'(''     RAD1C REPORTS FOUND: '',I10)') ILEN
 
-!*
+
 !           3.2   THIN RAD1C DATA
 
 ISENSOR=MSENSOR_METEOSAT
@@ -155,8 +155,11 @@ WRITE(NULOUT,'(''     THINN_3; THINNING OF SSMI DATA '')')
 !           4.1   INITIALIZE DB (GLOBAL; NSSMI =215)
 
 ILEN = 0
+ILEN = 0
 CALL GETDB('THINN',3,ILEN,INFO,0,ZINFO,0,&
             -1, KTSLOT, -1, -1, -1)
+IF(ILEN == 0) GO TO 5
+WRITE(NULOUT,'(''     SSMI REPORTS FOUND: '',I10)') ILEN
 IF(ILEN == 0) GO TO 5
 WRITE(NULOUT,'(''     SSMI REPORTS FOUND: '',I10)') ILEN
 
@@ -206,7 +209,6 @@ CALL GETDB('THINN',4,ILEN,INFO,0,ZINFO,0,&
 IF(ILEN == 0) GO TO 6
 WRITE(NULOUT,'(''     APPROPRIATE SATOB REPORTS FOUND: '',I10)') ILEN
 
-!*
 !           5.2   FIRST 50 KM, THEN FINAL 250KM RESOLUTION
 
 IF(RMIND_SATOB > _ZERO_) &
@@ -238,7 +240,6 @@ CALL GETDB('THINN',5,ILEN,INFO,0,ZINFO,0,&
 IF(ILEN == 0) GO TO 7
 WRITE(NULOUT,'(''     APPROPRIATE SATOB REPORTS FOUND: '',I10)') ILEN
 
-!*
 !           6.2   FIRST 50 KM THEN 250KM
 
 IF(RMIND_SATAM > _ZERO_) &
@@ -252,7 +253,7 @@ CALL PUTDB('THINN',5,ILEN,INFO,0,ZINFO,0)
 
 !     ------------------------------------------------------------------
 
-!        6.       THINNING OF ACTIVE SCAT DATA.  Not yet tested!
+!        7.       THINNING OF ACTIVE SCAT DATA.  Not yet tested!
 !                 -----------------------------
 
 7 CONTINUE

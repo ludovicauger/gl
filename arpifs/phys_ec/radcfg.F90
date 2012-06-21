@@ -16,7 +16,7 @@ SUBROUTINE RADCFG(KST,KEND,KGL1,KGL2,KPROC &
 USE YOMDIM   , ONLY : NDGSA    ,NFLEV    ,NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : NSTART
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : NLOSP    ,TDT
+USE YOMDYN   , ONLY : TDT
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
 USE YOMRIP   , ONLY : RIP0     ,RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR
 USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
@@ -97,7 +97,7 @@ USE PTRGPD   , ONLY : MVFALBF  ,MVFEMISF ,MVFITM   ,&
 !     --------------
 !      Original : 94-12-5
 !      Modified : 99-03-26 P Viterbo: Tiling of the land-surface
-
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -231,11 +231,7 @@ IENDC=KEND
 IB2=1
 
 DO JROF=IST,IEND
-  IF(NLOSP == 0)THEN
-    PPRE9 (JROF,NFLEVG)=EXP(PB2(JROF,MSLB2SP9,IB2))
-  ELSEIF(NLOSP == 1)THEN
-    PPRE9 (JROF,NFLEVG)=PB2(JROF,MSLB2SP9,IB2)
-  ENDIF
+  PPRE9 (JROF,NFLEVG)=EXP(PB2(JROF,MSLB2SP9,IB2))
 ENDDO
 
 !*       1.6   SURFACE FIELDS FOR PHYSICS

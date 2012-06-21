@@ -5,7 +5,7 @@ SUBROUTINE SUSCAL
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NUMP     ,LSPO3    ,NFD2D
 USE YOMDIMO  , ONLY : NOBTOV
-USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,SIQR     ,&
+USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,&
             &SIRPRG   ,SIRPRN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS
@@ -84,6 +84,7 @@ USE YOMVAR  , ONLY: LJCDFI
 !     M.Hamrud    98-03-06 : Stop over-writing spectral orography
 !     E.Andersson 98-07-06 : TOVS control variable
 !     T. Bergot   98-08    : SCALP in FA format (601)
+!     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !    ----------------------------------------------------------------
 #endif
 
@@ -96,7 +97,7 @@ INTEGER_M :: IESCA, ILEV, IM, INM, IOMASTER, IRET, JIR,&
              &JLEV, JMLOC, JN, JSCALE
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZMFACT, ZRGEO
+REAL_B :: ZMFACT, ZRGEO, ZSIQR
 
 
 !*       1.    Initialize spectral array (used as work space).
@@ -109,6 +110,7 @@ IF(NPSP == 1) THEN       ! I have surface pressure on my processor
   SPA2(:,1:NFD2D)=_ONE_
 ENDIF
 IF(LTOVSCV) TOVSCVX(:,:)=_ONE_
+ZSIQR=1.E-5_JPRB
 
 !     Energy in configuration 601 - Modification Roberto Buizza
 !     - if NLANNORM=1 norm=total energy with q-term
@@ -190,7 +192,7 @@ IF((NCONF == 101.AND..NOT.LGUESS).OR.&
             IF(NCONF == 801) THEN
               SPQ(JLEV,INM)=_ZERO_
             ELSE
-              SPQ(JLEV,INM)=ZMFACT*RLVTT*SIDELP(ILEV)/SIQR/_TWO_
+              SPQ(JLEV,INM)=ZMFACT*RLVTT*SIDELP(ILEV)/ZSIQR/_TWO_
             ENDIF
             IF (LSPO3) THEN
               SPO3(JLEV,INM)=_ZERO_

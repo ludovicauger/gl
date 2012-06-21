@@ -69,6 +69,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        Modified by J.M. Piriou: 2000-10-06 (exponent USURIDE).
 !        Modified by E. Bazile  : 2000-12-12 CYCORA's default value. 
 !        Modified by J.M. Piriou: 2001-04-05 (introduce GCVMLT).
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -76,28 +77,20 @@ SUBROUTINE SUPHY0(KULOUT)
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMPHY   , ONLY : LCVCAS   ,LCVLIS   ,LCVRA
-USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,&
-            &AERCS1   ,AERCS3   ,AERCS5   ,ALMAV    ,BEDIFV   ,&
-            &EADPHC   ,ECMNP    ,EDB      ,EDC      ,EDD      ,&
-            &EVAP     ,FONT     ,GALP     ,GCCSV    ,GCOMOD   ,&
-            &GCVADS   ,GCVALFA  ,GCVBETA  ,GCVPSI   ,&
-            &GDDEVA   ,GDDSDE   ,GRCVPP   ,GWDAMP   ,&
-            &GWDBC    ,GWDCCO   ,GWDCD    ,GWDLT    ,AHCLPV   ,&
-            &GWDSE    ,HOBST    ,&
-            &HUCOE    ,HUCOE2   ,HUTIL    ,QSSC,QSMIN    ,QSNEBC   ,&
-            &QSNEBS   ,QSSUSC   ,QSSUSS   ,QXRAL    ,QXRDEL   ,&
-            &QXRR     ,REVGSL   ,RTCAPE   ,SCDW     ,SCFF     ,&
-            &SCO      ,&
-            &SECHC    ,SENSL    ,SEXPC    ,SGAMMA   ,SKDET    ,&
-            &SMC0     ,SNNBCO   ,SPNBCO   ,SPNCPP   ,SSCTOP   ,&
-            &SSEVV    ,SXNBCO   ,TCA      ,TCT      ,TCW      ,&
-            &TENTR    ,TENTRX   ,TDDGP    ,TUDGP    ,TURB     ,&
-            &TVF      ,&
-            &UHDIFV   ,USDMLT   ,USUPRC   ,USURIC   ,USURID   ,USURIDE   ,&
-            &USURICE  ,USURICL  ,VCHRNK   ,&
-            &VKARMN   ,VZ0CM    ,XNBMAX   ,LSUDW    ,LSUPR    ,&
-            &RICRLM   ,XBLM     ,XMINLM   ,&
-            &XMAXLM   ,XWSALM   ,XWSBLM   ,GCVNU    ,GCVMLT
+USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
+           &AERCS5   ,ALMAV    ,BEDIFV   ,ECMNP    ,EDB      ,EDC      ,&
+           &EDD      ,EVAP     ,FONT     ,GALP     ,GCCSV    ,GCOMOD   ,&
+           &GCVADS   ,GCVALFA  ,GCVBETA  ,GCVPSI   ,GDDEVA   ,GDDSDE   ,&
+           &GRCVPP   ,GWDAMP   ,GWDBC    ,GWDCCO   ,GWDCD    ,GWDLT    ,&
+           &AHCLPV   ,GWDSE    ,HOBST    ,HUCOE    ,HUCOE2   ,HUTIL    ,&
+           &QSSC     ,QSMIN    ,QSNEBC   ,QSNEBS   ,QSSUSC   ,QSSUSS   ,&
+           &QXRAL    ,QXRDEL   ,QXRR     ,REVGSL   ,RTCAPE   ,SCO      ,&
+           &SENSL    ,SNNBCO   ,SPNBCO   ,SXNBCO   ,TCA      ,TCT      ,&
+           &TCW      ,TENTR    ,TENTRX   ,TDDGP    ,TUDGP    ,TURB     ,&
+           &TVF      ,UHDIFV   ,USDMLT   ,USUPRC   ,USURIC   ,USURID   ,&
+           &USURIDE  ,USURICE  ,USURICL  ,VCHRNK   ,VKARMN   ,VZ0CM    ,&
+           &XNBMAX   ,RICRLM   ,XBLM     ,XMINLM   ,XMAXLM   ,XWSALM   ,&
+           &XWSBLM   ,GCVNU    ,GCVMLT
 
 
 IMPLICIT NONE
@@ -121,7 +114,6 @@ AERCS3=-0.4239_JPRB
 AERCS5=0.3595_JPRB
 ALMAV=75._JPRB
 BEDIFV=0.4_JPRB
-EADPHC=.7_JPRB
 ECMNP=7000._JPRB
 EDB=5._JPRB
 EDC=5._JPRB
@@ -150,8 +142,6 @@ HOBST=3._JPRB
 HUCOE=2._JPRB
 HUCOE2=0.4_JPRB
 HUTIL=1.8_JPRB
-LSUDW=.FALSE.
-LSUPR=.FALSE.
 NPCLO1=1
 NPCLO2=1
 QSSC=1600._JPRB
@@ -165,20 +155,10 @@ QXRDEL=0.49_JPRB
 QXRR=0.25_JPRB
 REVGSL=80._JPRB
 RTCAPE=10800._JPRB
-SCDW=.4_JPRB
-SCFF=100._JPRB
 SCO=-1._JPRB
-SECHC=250000._JPRB
 SENSL=1._JPRB
-SEXPC=3._JPRB
-SGAMMA=.25_JPRB
-SKDET=8.E-06_JPRB
-SMC0=.065_JPRB
 SNNBCO=0._JPRB
 SPNBCO=3000._JPRB
-SPNCPP=2._JPRB
-SSCTOP=.8_JPRB
-SSEVV=-5._JPRB
 SXNBCO=0.5_JPRB
 TCA=1._JPRB
 TCT=1.E-4_JPRB
@@ -253,15 +233,11 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E10.4,'' AERCS3 = '',E10.4 &
  &,'' TYM = '',5E11.4,'' QSMIN = '',E10.4,/&
  &,'' QSSC = '',E10.4 &
  &,'' BEDIFV = '',E10.4,'' SCO = '',E10.4 &
- &,'' USDMLT = '',E10.4,'' SCDW = '',E10.4 &
- &,'' SCFF = '',E10.4,'' SECHC = '',E10.4,/&
- &,'' SEXPC = '',E10.4,'' SGAMMA = '',E10.4 &
- &,'' SKDET = '',E10.4,'' GDDEVA = '',E10.4,'' GDDSDE = '',E10.4,/&
- &,'' SMC0 = '',E10.4,'' SSEVV = '',E10.4 &
- &,'' LSUDW = '',L5,'' LSUPR = '',L5,/&
- &,'' GWDCCO = '',E10.4,'' EADPHC = '',E10.4 &
- &,'' HUCOE2 = '',E10.4,'' SPNCPP = '',E10.4,/&
- &,'' SSCTOP = '',E10.4,'' TENTR = '',E10.4,'' TENTRX = '',E10.4 &
+ &,'' USDMLT = '',E10.4,/&
+ &,'' GDDEVA = '',E10.4,'' GDDSDE = '',E10.4,/&
+ &,'' GWDCCO = '',E10.4 &
+ &,'' HUCOE2 = '',E10.4,/&
+ &,E10.4,'' TENTR = '',E10.4,'' TENTRX = '',E10.4 &
  &,'' TUDGP = '',E10.4,'' TDDGP = '',E10.4 &
  &,'' GRCVPP = '',E10.4 &
  &)')&
@@ -271,9 +247,8 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E10.4,'' AERCS3 = '',E10.4 &
  &NPCLO1,NPCLO2,REVGSL,RTCAPE,GCOMOD,&
  &UHDIFV,VZ0CM,XNBMAX,GALP,SENSL,TCA,TCT,TCW,&
  &TURB,TVF,TYM,QSMIN,QSSC,BEDIFV,SCO,USDMLT,&
- &SCDW,SCFF,SECHC,SEXPC,SGAMMA,&
- &SKDET,GDDEVA,GDDSDE,SMC0,SSEVV,LSUDW,LSUPR,GWDCCO,EADPHC,&
- &HUCOE2,SPNCPP,SSCTOP,&
+ &GDDEVA,GDDSDE,GWDCCO,&
+ &HUCOE2,&
  &TENTR,TENTRX,TUDGP,TDDGP,GRCVPP
 WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E10.4,'' USURIC = '',E10.4 &
  &,'' QSNEBC = '',E10.4,'' QSNEBS = '',E10.4 &

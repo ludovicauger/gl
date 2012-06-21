@@ -11,7 +11,6 @@ USE YOMGEM   , ONLY : NGPTOT   ,NBDYSZ
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMCST   , ONLY : ROMEGA   ,RA
 USE YOMSTA   , ONLY : STTEM
-USE YOMDYN   , ONLY : NLOSP
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
 
 #ifdef DOC
@@ -52,6 +51,7 @@ USE YOMMP    , ONLY : MYLEVS   ,NPSP
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREE'.
 !        Modified 00-02-23 by M. SZCZECH: added initialization of ozone. 
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -174,17 +174,14 @@ ELSE
   ENDDO
 ENDIF
 
-IF( NLOSP == 0 )THEN
-
 ! CONVERT TO LN(PS)
 
-  ZREEL(:)=_ZERO_
-  CALL SPEREE(1,1,PSPSP,ZREEL)
-  DO J=1,NGPTOT
-    ZREEL(J)=LOG(ZREEL(J))
-  ENDDO
-  CALL REESPE(1,1,PSPSP,ZREEL)
-ENDIF
+ZREEL(:)=_ZERO_
+CALL SPEREE(1,1,PSPSP,ZREEL)
+DO J=1,NGPTOT
+  ZREEL(J)=LOG(ZREEL(J))
+ENDDO
+CALL REESPE(1,1,PSPSP,ZREEL)
 
 ! DEFINE TEMPERATURE AND HUMIDITY
 

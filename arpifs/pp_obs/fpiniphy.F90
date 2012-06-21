@@ -21,7 +21,7 @@ USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNSSW    ,&
             &CNPSRHU  ,CNPADOU  ,CNPADOV  ,CNPCAAG  ,CNPCAPG  ,&
             &CNFSSW   ,CNBV     ,CNALS    ,CNALV
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY
-USE YOMPHY   , ONLY : LSNV     ,LSOLV    ,LFGEL    ,LFGELS
+USE YOMPHY   , ONLY : LSNV     ,LSOLV    ,LFGEL
 USE YOMDPHY  , ONLY : NVSG     ,NVSO     ,NVRS     ,NVCAN     ,NVXTR2
 
 #ifdef DOC
@@ -70,6 +70,7 @@ USE YOMDPHY  , ONLY : NVSG     ,NVSO     ,NVRS     ,NVCAN     ,NVXTR2
 !        Modified : 00-03-28 R. El Khatib (surf. rel. moisture, anysotropy 
 !                   momentum, RMS of geopotential)
 !        Modified : 00-10-25 D. Giard (Albedos for bare ground & vegetation)
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -137,7 +138,7 @@ DO JFLD=1,NFPPHY
    &.OR.(CFPPHY(JFLD) == CNFDSW .AND.&
    &(.NOT.(LSOLV.AND.LFGEL.AND.NVSO >= 3)))&
    &.OR.(CFPPHY(JFLD) == CNFSSW .AND.&
-   &(.NOT.(LSOLV.AND.LFGELS.AND.NVRS >= 4)))&
+   &(.NOT.(LSOLV.AND.LFGEL.AND.NVRS >= 4)))&
    &) THEN
     IERR=IERR+1
     CLMARK=CFPPHY(JFLD)//' IS UNDEFINED !'

@@ -25,9 +25,6 @@ INTEGER_M, intent(in) ::  CMA_INPUT_PTR(:)
 INTEGER_M, intent(out)::  obs_vcma(dim1_obs, global_nobs)
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE COLLECT
-#include "int_collect.h"
-END INTERFACE
 
 INTERFACE
 #include "print_obs.h"
@@ -81,10 +78,11 @@ root = -1
 
 write(log_io,*)'VMATCHUP_PREPARE:  number_of_obs[in]=',number_of_obs
 
-CALL collect(log_io,&
-     &obs_vcma, dim1_obs, global_nobs,&
-     &k_obs, number_of_obs,&
-     &root)
+if (size(obs_vcma) > 0) then
+  CALL int_collect(obs_vcma(1,k_obs+1), dim1_obs * number_of_obs, &
+                   obs_vcma(1,1), dim1_obs * global_nobs)
+  number_of_obs = global_nobs
+endif
 
 write(log_io,*)'VMATCHUP_PREPARE: number_of_obs[out]=',number_of_obs
 

@@ -55,11 +55,7 @@ USE YOMCOSJO , ONLY : RBGQC    ,RBGQC_RAD1C,NVAR_T,NVAR_Z    ,&
             &         NVAR_PS  ,NVAR_DZ  ,NVAR_Q   ,NVAR_H   ,&
             &         NVAR_RAD ,NVAR_PWC ,NVAR_TO3
 USE YOMTVRAD , ONLY : MXSENSOR
-USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,&
-            &         MDBOTP   ,MDBOCH   ,MDBLAT   ,MDBLON   ,&
-            &         MDBSSIA  ,MDBVNM   ,MDBVCO             ,&
-            &         MDBPPP   ,MDBVAR   ,MDBOMF   ,MDBFOE   ,&
-            &         MDBFGE   ,MDBDEV1  ,MDBFLG
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -78,6 +74,7 @@ INTEGER_M :: JFLAG
 REAL_B :: Z, ZDEP, ZFAC, ZFG, ZFGE, ZFOE, ZLEFT, ZOBLAT,&
           &ZOBLON, ZPPP, ZRHSIDE, ZRIGHT
 
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

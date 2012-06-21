@@ -1,6 +1,6 @@
 MODULE EFTDIR_CTLAD_MOD
 CONTAINS
-SUBROUTINE EFTDIR_CTLAD(PGP,KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS, &
+SUBROUTINE EFTDIR_CTLAD(PGP,KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
  & KVSETUV,KVSETSC,KPTRGP,CPL_PROC)
 
 
@@ -19,6 +19,7 @@ SUBROUTINE EFTDIR_CTLAD(PGP,KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS, &
 !     KF_SCALARS_G - global number of scalar spectral fields
 !     KF_GP        - total number of output gridpoint fields
 !     KF_FS        - total number of fields in fourier space
+!     KF_GPB       - total global number of output gridpoint fields
 !     PGP     -  gridpoint array
 !     KVSETUV - "B" set in spectral/fourier space for
 !                u and v variables
@@ -40,7 +41,7 @@ SUBROUTINE EFTDIR_CTLAD(PGP,KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS, &
 !     Modifications.
 !     --------------
 !        Original : 00-03-03
-
+!        01-08-28 : G. Radnoti & R. El Khatib Fix for NPROMATR /= 0
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -59,7 +60,7 @@ IMPLICIT NONE
 
 ! Dummy arguments
 REAL_B , INTENT(OUT) :: PGP(:,:,:)
-INTEGER_M,INTENT(IN) :: KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS
+INTEGER_M,INTENT(IN) :: KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB
 INTEGER_M ,OPTIONAL, INTENT(IN) :: KVSETUV(:)
 INTEGER_M ,OPTIONAL, INTENT(IN) :: KVSETSC(:)
 INTEGER_M ,OPTIONAL, INTENT(IN) :: KPTRGP(:)
@@ -69,7 +70,7 @@ OPTIONAL CPL_PROC
 REAL_B,ALLOCATABLE :: ZGTF(:,:)
 
 
-INTEGER_M :: IST,IF_GPB
+INTEGER_M :: IST
 INTEGER_M :: IVSETUV(KF_UV_G)
 INTEGER_M :: IVSETSC(KF_SCALARS_G)
 INTEGER_M :: IVSET(KF_GP)
@@ -140,8 +141,7 @@ ENDIF
 CALL GSTATS(133,1)
 ! Coupling optionally
 IF (PRESENT(CPL_PROC)) THEN
-  IF_GPB=2*KF_UV_G+2*KF_SCALARS_G
-  CALL CPL_PROC(ZGTF,D%NDGL_FS,KF_FS,IF_GPB,D%NLENGTF,D%NSTAGTF,KPTRGP)
+  CALL CPL_PROC(ZGTF,D%NDGL_FS,KF_FS,KF_GPB,D%NLENGTF,D%NSTAGTF,KPTRGP)
 ENDIF
 
 ! Transposition

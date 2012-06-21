@@ -349,8 +349,12 @@ ENDIF
 ZPARITY(1:2*NFLEVG) = -1
 ZPARITY(2*NFLEVG+1:NFLDOBB1) = 1
 
-CALL SLEXTPOL2(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
- &NFLDOBB1,POBB1U5,ZPARITY)
+IF (.NOT.LELAM) THEN
+  CALL SLEXTPOL2(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
+     &NFLDOBB1,POBB1U5,ZPARITY)
+ELSE
+  CALL ESLEXTPOL2(NASLB1,NFLDOBB1,POBB1U5)
+ENDIF
 
 IF (IWIS == 201) THEN
   DO J1 = 1 , KPROMB
@@ -902,13 +906,11 @@ ENDIF
 
 !*       1.8    Consider land/sea mask  (FRENCH OI)
 
-! In the case of ALADIN, we want to reject the T2m and Hu2m of the observations
-! over ground which are surrounded by 4 sea guess points.
-! In the case of global model, we prefer to keep these observations and interpolate
-! the guess with the four sea points.
+! We want to reject the T2m and Hu2m of the observations which are surrounded
+! by 4 sea points over ground and with 4 land points over sea.
 ! To allow this rejection, we use the PSLEMIS array to "mark" the concerned obs.
 
-IF ( LCANARI .AND. LSLREJ .AND. LELAM ) THEN
+IF ( LCANARI .AND. LSLREJ ) THEN
   DO JROF = 1,KPROMB
     IF (KLSOBS(JROF) == 10) PSLEMIS(JROF) = PSLEMIS(JROF)+100._JPRB
   ENDDO

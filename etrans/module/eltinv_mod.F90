@@ -64,6 +64,7 @@ USE FSPGL_INT_MOD
 !     Modifications.
 !     --------------
 !        Original : 00-02-01 From LTINV in IFS CY22R1
+!        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !     ------------------------------------------------------------------
 #endif
 
@@ -119,8 +120,8 @@ IF (KF_UV > 0) THEN
   IUU   = 6*KF_UV
   IVL   = 6*KF_UV+1
   IVU   = 8*KF_UV
-  CALL EVDTUV(KM,KF_UV,ZIA(:,IVORL:IVORU),ZIA(:,IDIVL:IDIVU),&
-             ZIA(:,IUL:IUU),ZIA(:,IVL:IVU),PSPMEANU,PSPMEANV)
+  CALL EVDTUV(KM,KF_UV,KFLDPTRUV,ZIA(:,IVORL:IVORU),ZIA(:,IDIVL:IDIVU),&
+   & ZIA(:,IUL:IUU),ZIA(:,IVL:IVU),PSPMEANU,PSPMEANV)
 ENDIF
 
 IF (KF_SCDERS > 0) THEN

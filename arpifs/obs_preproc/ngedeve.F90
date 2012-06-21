@@ -35,7 +35,7 @@ SUBROUTINE NGEDEVE(KOBS,KEVENT,KLIST)
 #include "tsmbkind.h"
 
 USE PARCMA   , ONLY : JPMXDE1
-USE YOMDB    , ONLY : MOBODY   ,MDBDEV1
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -49,6 +49,8 @@ INTEGER_M :: KLIST(JPMXDE1)
 INTEGER_M :: J, IEVE, IDEVEN1
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

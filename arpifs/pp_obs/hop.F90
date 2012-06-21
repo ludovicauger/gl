@@ -114,13 +114,7 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMTVRAD , ONLY : MNDZL    ,MDZLNH   ,MDZLNL   ,RADPRE   ,&
             &         MNPWCL   ,MPWCLNH  ,MPWCLNL  ,MNRCH    ,&
             &         MCHNUM   ,MSENSOR_CHANOFFL   ,SATGRP_TABLE
-USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,SATSLEV  ,MOBODY   ,&
-            &         MOBHDR   ,ROBODY   ,MDBDSTA  ,MDBOCH   ,&
-            &         MDBLAT   ,MDBLON   ,MDBALT   ,MDBDAT   ,&
-            &         MDBETM   ,MDBSSIA  ,MDB1DAME ,MDBVNM   ,&
-            &         MDBPPP   ,MDBPRL   ,MDBIFC1  ,MDBPER   ,&
-            &         MDBVAR   ,MDBRBPIO ,&
-            &         MDBFGE   ,MDBRBOE
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -218,6 +212,9 @@ REAL_B :: ZINFO
 
 !     ------------------------------------------------------------------
 !*       1.       Introduction
+
+#include "openmp_obs.h"
+
 !                 ------------
 
 !*          1.1   Set length (=number of observations)
@@ -585,17 +582,10 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     ENDDO
   ENDDO
 
-  IF(LLRAD1C) THEN
+  IF(LLRAD1C.OR.LLTOVCC) THEN
     DO JNLV=1,IMXCOUNT
       WHERE(JNLV <= ICOUNT(1:ILEN)) &
      &  ZEM5(1:ILEN,JNLV)=ROBODY(MLNKH2B(1:ILEN)+IPNLV(1:ILEN,JNLV)-1,MDBPER)
-    ENDDO
-  ELSEIF(LLTOVCC) THEN
-    DO JNLV=1,IMXCOUNT
-      ICHO(1:ILEN)=NINT(ZVPOBS(1:ILEN,JNLV))
-      WHERE(ICHO(1:ILEN) == 21 .OR. ICHO(1:ILEN) == 22 .OR. &
-          & ICHO(1:ILEN) == 23 .OR. ICHO(1:ILEN) == 24) &
-      & ZEM5(1:ILEN,JNLV)=SATSLEV(1:ILEN,MDB1DAME) 
     ENDDO
   ENDIF
 

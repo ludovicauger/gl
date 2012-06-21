@@ -6,20 +6,18 @@ SUBROUTINE FPINTPHY(KFIELDS,KFLDOFF,KGPST,KGPEND,PROW,PWSTD,&
 #include "tsmbkind.h"
 
 USE PARFPOS  , ONLY : JPOSFSU
-USE YOMAFN   , ONLY : CNXX2T   ,CNXN2T   ,CNGFIS   ,CNSDOG   ,&
-            &CNLSM    ,CNCLSP   ,CNCCP    ,CNCLSS   ,CNCCSF   ,&
-            &CNXLSP   ,CNXCP    ,CNXLSS   ,CNXCSF   ,CNCTCC   ,&
-            &CNXTCC   ,CNCC     ,CNXC     ,CNCCCC   ,CNXCCC   ,&
-            &CNCHCC   ,CNXHCC   ,CNCMCC   ,CNXMCC   ,CNCLCC   ,&
-            &CNXLCC   ,CNCTSP   ,CNCSSR   ,CNCSMR   ,CNXSSR   ,CNCSTR   ,&
-            &CNXSTR   ,CNCTSR   ,CNXTSR   ,CNCTTR   ,CNXTTR   ,&
-            &CNCSOC   ,CNCTHC   ,CNCSOP   ,CNCTOP   ,CNCSOD   ,&
-            &CNCTHD   ,CNCSSH   ,CNCSLH   ,CNCLHE   ,CNCLHS   ,&
-            &CNCE     ,CNCS     ,CNCQTO   ,CNCTO3   ,CNCTME   ,&
-            &CNPCAAG  ,CNPCAPG  ,CNCTSOC  ,CNCTTHC  ,CNCCAPE  ,&
-            &CNCMOCO  ,CNXCAPE  ,CNXMOCO  ,CNXCLPH  ,CNXGUST  ,&
-            &CNXUGST  ,CNXVGST  ,CNPFSU   ,CNHV     ,CNCDUTP  ,&
-            &CNCICE   ,CNCLI    ,TFP_FIS  ,CNXN2HU  ,CNXX2HU
+USE YOMAFN   , ONLY : CNXX2T   ,CNXN2T   ,CNGFIS   ,CNSDOG   ,CNLSM    ,&
+           &CNCLSP   ,CNCCP    ,CNCLSS   ,CNCCSF   ,CNXLSP   ,CNXCP    ,&
+           &CNXLSS   ,CNXCSF   ,CNCTCC   ,CNXTCC   ,CNCCCC   ,CNXCCC   ,&
+           &CNCHCC   ,CNXHCC   ,CNCMCC   ,CNXMCC   ,CNCLCC   ,CNXLCC   ,&
+           &CNCTSP   ,CNCSSR   ,CNCSMR   ,CNXSSR   ,CNCSTR   ,CNXSTR   ,&
+           &CNCTSR   ,CNXTSR   ,CNCTTR   ,CNXTTR   ,CNCSOC   ,CNCTHC   ,&
+           &CNCSOP   ,CNCTOP   ,CNCSOD   ,CNCTHD   ,CNCSSH   ,CNCSLH   ,&
+           &CNCLHE   ,CNCLHS   ,CNCE     ,CNCS     ,CNCQTO   ,CNCTO3   ,&
+           &CNCTME   ,CNPCAAG  ,CNPCAPG  ,CNCTSOC  ,CNCTTHC  ,CNXCAPE  ,&
+           &CNXMOCO  ,CNXCLPH  ,CNXGUST  ,CNXUGST  ,CNXVGST  ,CNPFSU   ,&
+           &CNHV     ,CNCDUTP  ,CNCICE   ,CNCLI    ,TFP_FIS  ,CNXN2HU  ,&
+           &CNXX2HU
 USE YOMFPC   , ONLY : NFPINPHY
 USE YOMSC2   , ONLY : NFPWIDE
 
@@ -106,6 +104,7 @@ USE YOMSC2   , ONLY : NFPWIDE
 !       R. El Khatib : 00-12-06 Monotonic interpolations for resistance to evapotranspiration
 !       R. El Khatib : 00-12-18 Monotonic interpolations for interpolated roughness length
 !       R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
+!       R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -217,7 +216,6 @@ DO JF=1,KFIELDS
     LLLSM(JF)=.FALSE.
   ELSEIF (CDNAM(JF) == CNCTCC.OR.CDNAM(JF) == CNXTCC.OR.&
    &CDNAM(JF) == CNCDUTP.OR.&
-   &CDNAM(JF) == CNCC.OR.CDNAM(JF) == CNXC.OR.&
    &CDNAM(JF) == CNCCCC.OR.CDNAM(JF) == CNXCCC.OR.&
    &CDNAM(JF) == CNCHCC.OR.CDNAM(JF) == CNXHCC.OR.&
    &CDNAM(JF) == CNCMCC.OR.CDNAM(JF) == CNXMCC.OR.&
@@ -242,8 +240,7 @@ DO JF=1,KFIELDS
    &CDNAM(JF) == CNCLHE.OR.CDNAM(JF) == CNCLHS) THEN
 !            Heats : 
     LLLSM(JF)=.FALSE.
-  ELSEIF (CDNAM(JF) == CNCCAPE .OR. CDNAM(JF) == CNCMOCO .OR. &
-   &CDNAM(JF) == CNXCAPE .OR. CDNAM(JF) == CNXMOCO .OR. &
+  ELSEIF (CDNAM(JF) == CNXCAPE .OR. CDNAM(JF) == CNXMOCO .OR. &
    &CDNAM(JF) == CNXCLPH .OR. CDNAM(JF) == CNXGUST .OR. &
    &CDNAM(JF) == CNXUGST .OR. CDNAM(JF) == CNXVGST ) THEN
 !            Convection indexes and PBL diagnostics :

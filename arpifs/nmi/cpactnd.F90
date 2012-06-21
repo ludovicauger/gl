@@ -7,7 +7,7 @@ SUBROUTINE CPACTND(KSTART,KPROF,KSTGLO,PUT1,PVT1,PTT1,PQT1,PLT1,PIT1,&
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCST   , ONLY : RD
-USE YOMDYN   , ONLY : NLOSP    ,TDT
+USE YOMDYN   , ONLY : TDT
 USE YOMPHY   , ONLY : NDPSFI
 USE YOMCT0   , ONLY : LSPRT
 USE YOMCT3   , ONLY : NSTEP
@@ -103,6 +103,7 @@ USE YOMNMIA  , ONLY : NACUMTS
 !     --------------
 !      Original   : 95-02-15  Based on cpactnd{0,1,2}
 !      L. Isaksen : 96-02-20  NFLEV --> NFLEVG, F90-style
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -185,13 +186,7 @@ IF (NSTEP >= NACUMTS) THEN
 
   IF (NDPSFI == 1.AND. LDTEND) THEN
     DO JROF=KSTART,KPROF
-      IF (NLOSP == 0) THEN
-        ZFLAG= _ONE_/PRES(JROF,NFLEVG)
-      ELSEIF (NLOSP == 1) THEN
-        ZFLAG= _ONE_
-      ELSE
-        ZFLAG= _ZERO_
-      ENDIF
+      ZFLAG= _ONE_/PRES(JROF,NFLEVG)
       GTNDPS(JROF+KSTGLO-1)=GTNDPS(JROF+KSTGLO-1) +&
        &(PSDIVA(JROF,NFLEVG)-PSDIVD(JROF,NFLEVG))*ZFLAG
     ENDDO

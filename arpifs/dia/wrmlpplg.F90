@@ -51,6 +51,8 @@ SUBROUTINE WRMLPPLG(CDCONF)
 !       Modified : 97-10-14 G. Mozdzynski (support mpi-io)
 !    R. El Khatib : 99-12-28 remove poles rows
 !       Modified : 00-09-01 D.Dent: convert from MPE to MPL
+!       Modified : 00-12-21 G.Mozdzynski: perform grib encoding in
+!                                         parallel for NOUTTYPE=1
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
 !     ------------------------------------------------------------------
 
@@ -60,7 +62,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NSTROUT  ,&
             &NFLDOUT  ,NOUTTYPE ,NPROCM   ,NUMLL    ,NPTRLL   ,&
             &NBSETLEV ,NCOMBFLEN
 USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
-USE YOMTAG   , ONLY : MTAGDISTSP
+USE YOMTAG   , ONLY : MTAGDISTSP ,MTAGDISTGP
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NSTOP    ,NPROC    ,&
@@ -137,7 +139,7 @@ INTEGER_M :: IBF, IBSET, ICODE, ID1, IDAY, IDD, IEF, IEND,&
              &IPT, IPTS, IRCV, ISEC, ISHMAX, ISND, &
              &ISP, IST, ISTAT, ITAG, IWORD, IYYMMD, &
              &IYYYY, IYYYY1, J, JA, JCODE, JF, JFLOOP, &
-             &JGL, JLEV, JM, JN, JSTGLO
+             &JGL, JLEV, JM, JN, JSTGLO, IMUL
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLZGP
@@ -331,18 +333,19 @@ IF(NO3DSPM > 0) THEN
 
   ILEVLC = NUMLL(MYSETV)
 
-  IF( NOUTTYPE == 1 )THEN
-    IFLDOUT = 1
+  IF( NFLDOUT == 0 )THEN
+    IFLDOUT = ISHMAX
   ELSE
-    IF( NFLDOUT == 0 )THEN
-      IFLDOUT = ISHMAX
-    ELSE
-      IFLDOUT = MIN(NFLDOUT,ISHMAX)
-    ENDIF
-    IFLDOUT=MAX(1,MIN(IFLDOUT,(NCOMBFLEN/NSPEC2G)*NSTROUT))
-    IF( NPROC == 1 )THEN
-      IFLDOUT = 1
-    ENDIF
+    IFLDOUT = MIN(NFLDOUT,ISHMAX)
+  ENDIF
+  IF( NOUTTYPE == 1 )THEN
+    IMUL=2
+  ELSE
+    IMUL=1 
+  ENDIF
+  IFLDOUT=MAX(1,MIN(IFLDOUT,(NCOMBFLEN/(NSPEC2G*IMUL))*NSTROUT))
+  IF( NPROC == 1 )THEN
+    IFLDOUT = 1
   ENDIF
 
   DO JFLOOP=1,ISHMAX,IFLDOUT
@@ -413,15 +416,14 @@ IF(NO3DSPM > 0) THEN
           IPROCA = NPROCM(JM)
           DO JN=JM,NSMAX
             ISP = NDIM0G(JM)+(JN-JM)*2
-            II = II+1
-            ZFPDAT(II) = ZFPDAT1(ISP)
+            ZFPDAT(II+1) = ZFPDAT1(ISP)
             ISP = ISP+1
-            II = II+1
             IF(JM /= 0) THEN
-              ZFPDAT(II) = ZFPDAT1(ISP)
+              ZFPDAT(II+2) = ZFPDAT1(ISP)
             ELSE
-              ZFPDAT(II) = _ZERO_
+              ZFPDAT(II+2) = _ZERO_
             ENDIF
+            II = II+2
           ENDDO
         ENDDO
 
@@ -448,6 +450,24 @@ IF(NO3DSPM > 0) THEN
           CALL PPBUFFER(CLFNSH,IGRIB,IWORD)
         ENDIF
 
+      ENDIF
+
+      IRCV=IGRIBIOSH(5,JF)
+      ITAG = MTAGDISTSP+1
+      IF( NOUTTYPE == 1 .AND. IRCV /= 1 )THEN
+        IF( MYPROC == 1 )THEN
+          CALL MPL_RECV(IWORD, &
+           & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='WRMLPPLG:')
+          CALL MPL_RECV(IGRIB(1:IWORD), &
+           & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='WRMLPPLG:')
+          CALL PPBUFFER(CLFNSH,IGRIB,IWORD)
+        ELSEIF( MYPROC == IRCV )THEN
+          ISND=1
+          CALL MPL_SEND(IWORD, &
+           & KDEST=NPRCIDS(ISND),KTAG=ITAG,CDSTRING='WRMLPPLG:')
+          CALL MPL_SEND(IGRIB(1:IWORD), &
+           & KDEST=NPRCIDS(ISND),KTAG=ITAG,CDSTRING='WRMLPPLG:')
+        ENDIF
       ENDIF
 
     ENDDO
@@ -536,18 +556,19 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
     CALL PPOPEN(CLFNGG)
   ENDIF
 
-  IF( NOUTTYPE == 1 )THEN
-    IFLDOUT = 1
+  IF( NFLDOUT == 0 )THEN
+    IFLDOUT = IGGMAX
   ELSE
-    IF( NFLDOUT == 0 )THEN
-      IFLDOUT = IGGMAX
-    ELSE
-      IFLDOUT = MIN(NFLDOUT,IGGMAX)
-    ENDIF
-    IFLDOUT=MAX(1,MIN(IFLDOUT,(NCOMBFLEN/NGPTOTG)*NSTROUT))
-    IF( NPROC == 1 )THEN
-      IFLDOUT = 1
-    ENDIF
+    IFLDOUT = MIN(NFLDOUT,IGGMAX)
+  ENDIF
+  IF( NOUTTYPE == 1 )THEN
+    IMUL=2
+  ELSE
+    IMUL=1 
+  ENDIF
+  IFLDOUT=MAX(1,MIN(IFLDOUT,(NCOMBFLEN/(NGPTOTG*IMUL))*NSTROUT))
+  IF( NPROC == 1 )THEN
+    IFLDOUT = 1
   ENDIF
 
 
@@ -665,6 +686,24 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
         ENDIF
       ENDIF
 
+      IRCV=IGRIBIOGG(2,JF)
+      ITAG = MTAGDISTGP+1
+      IF( NOUTTYPE == 1 .AND. IRCV /= 1 )THEN
+        IF( MYPROC == 1 )THEN
+          CALL MPL_RECV(IWORD, &
+           & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='WRMLPPLG:')
+          CALL MPL_RECV(IGRIG(1:IWORD), &
+           & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='WRMLPPLG:')
+          CALL PPBUFFER(CLFNGG,IGRIG,IWORD)
+        ELSEIF( MYPROC == IRCV )THEN
+          ISND=1
+          CALL MPL_SEND(IWORD, &
+           & KDEST=NPRCIDS(ISND),KTAG=ITAG,CDSTRING='WRMLPPLG:')
+          CALL MPL_SEND(IGRIG(1:IWORD), &
+           & KDEST=NPRCIDS(ISND),KTAG=ITAG,CDSTRING='WRMLPPLG:')
+        ENDIF
+      ENDIF
+
     ENDDO
 
 ! Before going around again and sending more fields lets wait till
@@ -742,18 +781,19 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
       CALL PPOPEN(CLFNGG)
     ENDIF
 
-    IF( NOUTTYPE == 1 )THEN
-      IFLDOUT = 1
+    IF( NFLDOUT == 0 )THEN
+      IFLDOUT = IEXMAX
     ELSE
-      IF( NFLDOUT == 0 )THEN
-        IFLDOUT = IEXMAX
-      ELSE
-        IFLDOUT = MIN(NFLDOUT,IEXMAX)
-      ENDIF
-      IFLDOUT=MAX(1,MIN(IFLDOUT,(NCOMBFLEN/NGPTOTG)*NSTROUT))
-      IF( NPROC == 1 )THEN
-        IFLDOUT = 1
-      ENDIF
+      IFLDOUT = MIN(NFLDOUT,IEXMAX)
+    ENDIF
+    IF( NOUTTYPE == 1 )THEN
+      IMUL=2
+    ELSE
+      IMUL=1 
+    ENDIF
+    IFLDOUT=MAX(1,MIN(IFLDOUT,(NCOMBFLEN/(NGPTOTG*IMUL))*NSTROUT))
+    IF( NPROC == 1 )THEN
+      IFLDOUT = 1
     ENDIF
 
 
@@ -821,6 +861,24 @@ IF ( .NOT.(LTWBGV.OR.LTWCGL) .AND.&
             ENDIF
           ELSE
             CALL PPBUFFER(CLFNGG,IGRIG,IWORD)
+          ENDIF
+        ENDIF
+
+        IRCV=IGRIBIOEX(2,JF)
+        ITAG = MTAGDISTGP+1
+        IF( NOUTTYPE == 1 .AND. IRCV /= 1 )THEN
+          IF( MYPROC == 1 )THEN
+            CALL MPL_RECV(IWORD, &
+             & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='WRMLPPLG:')
+            CALL MPL_RECV(IGRIG(1:IWORD), &
+             & KSOURCE=NPRCIDS(IRCV),KTAG=ITAG,CDSTRING='WRMLPPLG:')
+            CALL PPBUFFER(CLFNGG,IGRIG,IWORD)
+          ELSEIF( MYPROC == IRCV )THEN
+            ISND=1
+            CALL MPL_SEND(IWORD, &
+             & KDEST=NPRCIDS(ISND),KTAG=ITAG,CDSTRING='WRMLPPLG:')
+            CALL MPL_SEND(IGRIG(1:IWORD), &
+             & KDEST=NPRCIDS(ISND),KTAG=ITAG,CDSTRING='WRMLPPLG:')
           ENDIF
         ENDIF
 

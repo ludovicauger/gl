@@ -1,5 +1,7 @@
       SUBROUTINE PRFTAUTL(KNPF,SQWVAP,SQOZON,SQQ,SQQA,SQQO,XXM,XXW,XXO,
-     *                  SQWVA5,SQOZO5,SQQ5,SQQA5,SQQO5,XXM5,XXW5,XXO5)
+     *                  SQWVA5,SQOZO5,SQQ5,SQQA5,SQQO5,XXM5,XXW5,XXO5,
+     *                  XPATH,XPATH1,SQTPTH,
+     *                  TEMP,WMIX,OZON)
 C
 C**** *PRFTAUTL* - TL OF STORE PROFILE VARIABLES FOR TRANSMITTANCE CALC.
 C
@@ -62,9 +64,9 @@ C          SEE *COMMON* DECK.
 #include "cparam.h"
 #include "prfcon.h"
 #include "prfref.h"
-#include "prfvartl.h"
-#include "geopth.h"
 #include "xxtautl.h"
+      REAL XPATH(JPPF),XPATH1(JPPF),SQTPTH(JPPF)
+      REAL TEMP(JPLEV,JPPF),WMIX(JPLEV,JPPF),OZON(JPLEV,JPPF)
 C
       INTEGER, INTENT(IN) :: KNPF
       REAL ZOZO(KNPF),ZUMTO(KNPF),ZUMTPO(KNPF),ZUMO(KNPF),ZUMOP(KNPF)

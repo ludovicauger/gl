@@ -39,6 +39,7 @@ SUBROUTINE SUBFGS
 !        Modified : 97-05-23 L. Dragulanescu -- 3DVAR ALADIN
 !        Modified : 98-07-06 E.Andersson- TOVS control variable
 !        Modified : 00-08-04 Y.Tremolet - use module TRAJECTORY
+!        Modified : 01-08-20 C. Fischer - get mean wind for LAM/Var
 
 #include "tsmbkind.h"
 
@@ -60,6 +61,7 @@ IMPLICIT NONE
 !           ------------------------------------------------------------
 
 CALL get_traj_spec(SP5A3,SP5A2)
+IF(LELAM) CALL ECOPTRA('B')
 
 !     3-D FIELDS
 

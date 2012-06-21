@@ -13,7 +13,7 @@ USE YOMDIM   , ONLY : NFPASS   ,NFPGT1   ,NFPAUXB  ,NFPSPA   ,&
             &NFPSPD   ,NFPSPB   ,NFPDYNB
 USE PARFPOS  , ONLY : JPOSDYN  ,JPOS3P   ,JPOS3H   ,&
             &JPOS3TH  ,JPOS3PV  ,JPOS3S
-USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LFPUVDZ  ,LTRACEFP
+USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LTRACEFP
 USE YOM4FPOS , ONLY : NOFPP    ,NOFPH    ,NOFPS    ,NOFPPV   ,&
             &NOFPTH   ,NCPFP    ,NCHFP    ,NCTFP    ,NCVFP    ,&
             &NCSFP    ,NAFPP    ,NAFPH    ,NAFPT    ,NAFPV    ,&
@@ -110,6 +110,7 @@ USE YOMAFN   , ONLY : TFP_PSI  ,TFP_DIV  ,TFP_VOR  ,TFP_ABS  ,TFP_SP   ,&
 !    R. El Khatib : 00-08-18 derived type
 !    D. Dent      : 00-04-12  support for computation of Montgomery geopotential
 !    R. El Khatib : 01-04-05 cleaning on YOMVPOS
+!    R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 

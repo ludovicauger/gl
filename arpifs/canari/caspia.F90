@@ -14,8 +14,7 @@ SUBROUTINE CASPIA( KANTY  , LDVERT , LDFLAJ , PDELTA , PDELPI ,&
 USE QAPABL   , ONLY : JPKZMA
 USE QAPAVU   , ONLY : JPNVY    ,JPNINV   ,JPPXHU   ,JPPXSN
 USE PARDIMO  , ONLY : JPNOTP
-USE YOMDB    , ONLY : MOBODY   ,ROBODY   ,MLNKH2B  ,MDBFLG   ,&
-                     &MDBPRL   ,MDBRBPIO ,MDBVNM
+USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMLUN   , ONLY : NULOUT
 USE QAVARA   , ONLY : NVXINV
@@ -133,6 +132,7 @@ REAL_B :: ZDEL, ZDIF, ZDTO, ZPBAS, ZPHAUT
 
 
 #include "qabitu.h"
+#include "openmp_obs.h"
 
 !--------------------------------------------------------------------
 !  - 1 -  Preambule

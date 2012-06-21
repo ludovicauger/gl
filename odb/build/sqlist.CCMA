@@ -36,8 +36,7 @@ robhdr_tc.sql
 robody_0.sql
 robody_1.sql
 robody_tc.sql
-robody_traj_1.sql
-robody_traj_2.sql
+robody_traj.sql
 sat_atovs.sql
 sat_rtovs.sql
 sat_rtovs_mlev.sql

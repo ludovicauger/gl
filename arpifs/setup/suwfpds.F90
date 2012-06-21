@@ -5,7 +5,7 @@ SUBROUTINE SUWFPDS
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMFPC   , ONLY : NFP2DF   ,NFPPHY   ,NFPCFU   ,NFPXFU   ,NFP3H    ,&
-           &NFP3S    ,NFPINDYN ,NFPINPHY ,LFPLAKE  ,LTRACEFP
+           &NFP3S    ,NFPINDYN ,NFPINPHY ,NFPLAKE  ,LTRACEFP
 USE YOMFPG   , ONLY : LFPOSHOR, LFPOSBUF
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMPHY   , ONLY : LMPHYS
@@ -60,6 +60,7 @@ USE YOMWFPDS , ONLY : NWFPOS   ,MBOX     ,MILA     ,MILON    ,MILOS    ,&
 !        Modified : 2000-03-01 J.Boutahar :
 !             - new treatment of the Lakes in Fullpos
 !             - Search of the nearst point, instead of the interpolation.
+!        R. El Khatib 01-06-14 LFPLAKE => NFPLAKE
 !     ------------------------------------------------------------------
 #endif
 
@@ -154,7 +155,7 @@ IF ((MWSTD4 > 0 .OR. MWLSM4 > 0) .AND. NFPWIDE.LT.1)&
 !*       5. INDICATOR FOR LAKES/ISLANDS
 !           ---------------------------
 
-IF (LFPOSBUF.AND.LFPLAKE) THEN
+IF (LFPOSBUF.AND.NFPLAKE /= 0) THEN
   IPTR=IPTR+1
   MWIC=IPTR
 ENDIF

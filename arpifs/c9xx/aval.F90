@@ -6,7 +6,7 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
            &PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,PR,&
            &PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,&
            &PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,PWF2,&
-           &PCP,PKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,LDOBS,&
+           &PCP,PKAPA,PV00,PDTDZSG,LDSPCH,LDOBS,&
            &LDHUM,LDWAT,LDICE,LDCFR,LDO3,LDPDEP,LDWHALF,LDWFULL,PEPS2)
 
 !**** *AVAL* - Arpege - Vertical - Arpege - Liasion.
@@ -26,7 +26,7 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !     *           PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,PR,
 !     *           PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,
 !     *           PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,PWF2,
-!     *           PCP,PKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,LDOBS,
+!     *           PCP,PKAPA,PV00,PDTDZSG,LDSPCH,LDOBS,
 !     *           LDHUM,LDWAT,LDICE,LDCFR,LDO3,LDPDEP,LDWHALF,LDWFULL,PEPS2)
 
 
@@ -74,8 +74,6 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !                               PDTDZSG   : - RDTDZ1/RG
 !                               LDSPCH    : .TRUE. : Specific Hum. kept
 !                                           .FALSE.: Relative Hum. kept
-!                               LDNEIG1   : key for input thermodynamics
-!                               LDNEIG2   : key for output thermodynamics
 !                               LDOBS     : key for obs-operator outputs:
 !                                         : .TRUE. : PFI2, PEORG outputs,
 !                                           .FALSE.: Standard output,
@@ -149,6 +147,7 @@ SUBROUTINE AVAL(KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !    R. El Khatib : 97-06-02  3 NH fields
 !    R. El Khatib : 98-09-01 Remove unused arg. PTS00
 !    R. El Khatib : 98-12-11 Cleanup pp of liquid water
+!    R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -172,8 +171,6 @@ INTEGER_M :: KPROMA
 INTEGER_M :: KSTART
 
 !     DUMMY LOGICAL SCALARS
-LOGICAL LDNEIG1
-LOGICAL LDNEIG2
 LOGICAL LDOBS
 LOGICAL LDSPCH
 
@@ -356,7 +353,7 @@ ELSE
 
     DO JLEV = 1,KLEV
       DO JROF = KSTART,KPROF
-        IF(LDNEIG1) THEN
+        IF(LNEIGE) THEN
           ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-PT1(JROF,JLEV)))
         ELSE
           ZDELTA=_ZERO_
@@ -370,7 +367,7 @@ ELSE
 
     DO JLEV = 1,KLEV
       DO JROF = KSTART,KPROF
-        IF(LDNEIG1) THEN
+        IF(LNEIGE) THEN
           ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-ZTE(JROF,JLEV)))
         ELSE
           ZDELTA=_ZERO_
@@ -457,7 +454,6 @@ CALL PPQ(KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
 
 !*       2.4   RELAT. HUM. 1 ---> POST PROC. ---> 2
 
-LNEIGE=LDNEIG1
 ZRHMAX=_ONE_
 ZRHMIN=_ZERO_
 CALL PPRH(.FALSE.,KPROMA,KSTART,KPROF,KLEV,KOPLEV,1,ILEVB,&
@@ -619,7 +615,7 @@ IF( .NOT. LECMWF ) THEN
 
     DO JLEV = 1,KOPLEV
       DO JROF = KSTART,KPROF
-        IF(LDNEIG2) THEN
+        IF(LNEIGE) THEN
           ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-PT2(JROF,JLEV)))
         ELSE
           ZDELTA=_ZERO_
@@ -652,7 +648,7 @@ IF( .NOT. LECMWF ) THEN
 
     DO JLEV = 1,KOPLEV
       DO JROF = KSTART,KPROF
-        IF(LDNEIG2) THEN
+        IF(LNEIGE) THEN
           ZDELTA=MAX(_ZERO_,SIGN(_ONE_,RTT-PT2(JROF,JLEV)))
         ELSE
           ZDELTA=_ZERO_

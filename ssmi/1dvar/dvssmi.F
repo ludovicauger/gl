@@ -18,11 +18,13 @@ C
 C PURPOSE.
 C --------
 C     ROUTINE CALLED BY IFS OBSERVATION SCREENING MODULE
-C     SWITCH KMODEDV CAN BE SET TO 0, 1 ,2 OR 3 IN NAMELIST NAMTCWV:
+C     SWITCH KMODEDV CAN BE SET TO 0, 1 ,2 3 AND 4 IN NAMELIST NAMTCWV:
 C     0: COMPUTE BACKGROUND PROFILE RADIANCES FOR BIAS CORRECTION
 C     1: 1 DVAR RETRIEVAL + REGRESSION PRODUCTS
 C     2: REGRESSION PRODUCTS ONLY
 C     3: 1 DVAR RETRIEVAL + REGRESSION PRODUCTS + TOVS BIAS CORRECTION
+C     4: 1 DVAR RETRIEVAL + REGRESSION PRODUCTS + TOVS BIAS CORRECTION&
+C        use non 85 channels in rain check
 C
 C INTERFACE.
 C ----------
@@ -139,6 +141,8 @@ C                              debug option (KDEBUG) in namelist NAMTCWV
 C Elisabeth Gerard  05/05/99 : satid switch in NAMTCWV 
 C                              quadratic function for surface wind speed error
 C graeme kelly      01/11/99 : add tovs bias getbias   
+C
+C graeme kelly      16/01/2001 add extra rain check when 85 chan fails
 C......................................................................
 C
       USE YOMCHAN
@@ -493,7 +497,7 @@ C
 C     Wind speed
       DO IOBS=1,KLGSET
         ZWINDSPM(IOBS)= SQRT ( PWINUM(IOBS)**2 + PWINVM(IOBS)**2 )
-      IF(MODEDV == 3 )THEN  
+      IF(MODEDV .GE. 3 )THEN  
 
 
 !    get bias correction tovs style
@@ -541,8 +545,11 @@ C     Apply Grody/Ferraro scattering detection over ocean
       CALL RAINOB (KLGSET,ZTBOBSU,LTEST,PRMISS,4,ZRAINREG,ZSIREG)
 C
 C     Compute surface rainrate from Bauer/Schluessel
-      CALL RAINBS (KLGSET,ZTBOBSU,LTEST,PRMISS,ZRAINREG)
-
+      IF(KMODEDV .LE. 3 )THEN
+        CALL RAINBS    (KLGSET,ZTBOBSU,LTEST,PRMISS,ZRAINREG)
+       ELSE
+        CALL RAINBS_85 (KLGSET,ZTBOBSU,LTEST,PRMISS,ZRAINREG)
+      ENDIF
 C        
 C     Compute TPW using Alishouse algo
       CALL ALITPW (KLGSET,ZTBOBSU,LTEST,PRMISS,ZTPWREG)
@@ -795,7 +802,7 @@ C       Only when SSM/I observations over the ocean are realistic
 C       or satid allowed
         IF (LTEST(IOBS)) THEN
 C         Write 1dvar output if MODEDV=1 or 3
-          IF (MODEDV.EQ.1 .OR. MODEDV .EQ. 3) THEN
+          IF (MODEDV.EQ.1 .OR. MODEDV .GE. 3) THEN
             DO I=1,KBOTLV-KTOPLV+1
               IAUX=(I-1)*2+IOFFBK+1
               P1DOUT(IOBS,IAUX)=ZQ1D(IOBS,I-1+KTOPLV)
@@ -814,7 +821,7 @@ C         Write 1dvar output if MODEDV=1 or 3
           ENDIF
 C
 C         Write no. of iterations if MODEDV = 0 or 1 or 3
-          IF (MODEDV.EQ.0 .OR. MODEDV.EQ.1 .OR. MODEDV.EQ.3) THEN
+          IF (MODEDV.EQ.0 .OR. MODEDV.EQ.1 .OR. MODEDV.GE.3) THEN
             P1DOUT(IOBS,IOFF1D+18)=NBITERS(IOBS)
           ENDIF
 C        
@@ -849,7 +856,7 @@ C
             P1DOUT(IOBS,IOFF1D+30)=1.
           ENDIF
 
-        ELSE IF (  MODEDV.EQ.3 ) THEN
+        ELSE IF (  MODEDV.GE.3 ) THEN
 !      print *, IFAILS(IOBS),ZCOSTOBS(IOBS),NBITERS(IOBS)
 !      print *,CLW1D(IOBS),ZRAINREG(IOBS),ZTPWREG(IOBS)
 
@@ -859,7 +866,7 @@ C
           IF(ZCOSTOBS(IOBS) <  .2)P1DOUT(IOBS,IOFF1D+30)=1   
 !  q/c 1dvar iterations
           IF(NBITERS(IOBS)  >  10)P1DOUT(IOBS,IOFF1D+30)=1
-!  q/c clw
+!  q/c clwINREG
           IF((CLW1D(IOBS)) > .12 )P1DOUT(IOBS,IOFF1D+30)=1.
           IF((CLW1D(IOBS)) < 0.  )P1DOUT(IOBS,IOFF1D+30)=1.
 !  q/c rain p b  

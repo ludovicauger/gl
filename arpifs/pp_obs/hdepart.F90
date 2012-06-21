@@ -45,9 +45,7 @@ USE YOMANCS  , ONLY : RMDI
 USE YOMVRTL  , ONLY : LOBSTL
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCOCTP , ONLY : NGTHRB
-USE YOMDB    , ONLY : ROBODY   ,MDBVAR   ,MDBOMN   ,MDBOMF   ,&
-            &         MDBFOE   ,MDBIFC1  ,MDBIFC2  ,MDBIOMN  ,&
-            &         MDBTORB  ,MLNKH2B
+USE YOMDB
 USE QALBAR   , ONLY : NRESECR
 
 IMPLICIT NONE
@@ -62,6 +60,7 @@ INTEGER_M :: IIVNM,IBODY,IRESECR
 REAL_B :: ZOBSV,ZOBSE,ZBIAS,ZDEP
 
 !     ------------------------------------------------------------------
+#include "openmp_obs.h"
 !*       0.       Define which departure type to implement
 !                 ----------------------------------------
 

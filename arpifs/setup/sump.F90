@@ -53,6 +53,7 @@ SUBROUTINE SUMP
 !        Modified : 00-11-01 M Hamrud : Intro of TRANS package
 
 !        Modified : 00-09-05 K. YESSAD: relaxation of thin layer hypothesis.
+!        R. El Khatib 01-08-24 Cleaning on the loop initializing NPTRMF
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -317,17 +318,18 @@ ENDDO
 
 IITER=0
 DO
-  LLBAL=.TRUE.
   IBSET=MIN(NPRTRV,NUMP)
   LLBAL=IITER /= 0
-  DO JB=MIN(2,NPRTRV),IBSET
-    IF( NPTRMF(JB) == -999 ) LLBAL=.FALSE.
-  ENDDO
+! At the first iteration NPTRMF is not yet initialized => the test is irrelevent
+  IF (LLBAL) THEN
+    DO JB=MIN(NPRTRV,2),IBSET
+      IF( NPTRMF(JB) == -999 ) LLBAL=.FALSE.
+    ENDDO
+  ENDIF
   IF( LLBAL ) EXIT
   IITER=IITER+1
   NPTRMF(:)=-999
   INUMSVF(:)=0
-  IBSET=MIN(NPRTRV,NUMP)
   NPTRMF(1)=1
   NPTRMF(IBSET+1:NPRTRV+1)=NUMP+1
   ISPEC2REM=NSPEC2

@@ -12,21 +12,23 @@ SUBROUTINE LAPINE5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX &
                  &,PLEV5 &
                  &,PCOSCO6,PSINCO6,PCOPHI6,PSINLA6 &
                  &,PLEV6 &
-                 &,KDLX)
+                 &,CDLOCK)
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,&
-            &NDGENG   ,NDGENL   ,NDGUN    ,NDGUX    ,NDLUN    ,&
-            &NDLUX    ,NFLEVG   ,NFPASS   ,NDGSAH   ,NDGENH   ,&
+            &NDGENG   ,NDGENL   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
+            &NDLUXG   ,NFLEVG   ,NFPASS   ,NDGSAH   ,NDGENH   ,&
             &NRLEVX   ,LGPO3    ,LGPL     ,LGPI     ,&
             &LGPA     ,LSPL     ,LSPI     ,LSPA     ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LVENIN   ,LNHDYN   ,LRPLANE       
-USE YOMDYN   , ONLY : NVLAG     ,NWLAG    ,&
-            &NTLAG    ,NQLAG    ,NSPDLAG  ,NSVDLAG  ,NITMP    ,&
+USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE  ,&
+! === begin of obsolete SLNI3TL scheme ========================================
+            &LVENIN
+! ===  end  of obsolete SLNI3TL scheme ========================================
+USE YOMDYN   , ONLY : NITMP    ,&
             &VMAX1    ,VMAX2    ,VESL     ,VETAON   ,&
-            &VETAOX   ,LVADRES  ,LADVAMV  ,LADVF    ,LCORAN   ,&
+            &VETAOX   ,LADVAMV  ,LADVF    ,&
             &L2TLFF   ,LHVSV    ,LSETTLS  ,LELTRA
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
@@ -38,7 +40,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
 USE YOMSC2   , ONLY : NSLWIDE  ,NFLDSLB1 ,NSLB1
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
+USE YOEPHY   , ONLY : LEPHYS
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 
@@ -55,6 +57,12 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !           Computes the medium point then interpolations at this point.
 !           Computes the origin point then interpolations at this point.
 !           Computes lagrangian trends.
+
+!           Remark: AD code matches with an old version of the direct + TL
+!           code where "LAPINE" had not yen been splitted into LAPINEA+LAPINEB.
+!           Rewriting (using LAPINEAAD+LAPINEBAD) and cleaning (especially
+!           comments and declaration of dummy arguments) has to be done
+!           in the future.
 
 !**   Interface.
 !     ----------
@@ -88,10 +96,10 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 ! ----------------------- trajectory variables --------------------------
 !          PURL05  - U-component of the wind, to be interpolated.
 !          PVRL05  - V-component of the wind, to be interpolated.
-!          PWRL05  - W-component of the wind, to be interpolated.
+!          PWRL05  - "etadot", to be interpolated.
 !          PURL5   - U-component of the wind for research of medium point.
 !          PVRL5   - V-component of the wind for research of medium point.
-!          PWRL5   - W-component of the wind for research of medium point.
+!          PWRL5   - "etadot" for research of medium point.
 ! -----------------------------------------------------------------------
 
 !        INPUT AND OUTPUT:
@@ -101,10 +109,7 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !                    of the 16 points interpolation grid if needed.
 !          KLEV    - lower level of the vertical interpolation
 !                    grid needed for vertical interpolations.
-!          KDLX    - for the package of latitudes considered, and level JLEV:
-!                     KDLX(JLEV)=0: all origin points O' verify level(O')=JLEV.
-!                     KDLX(JLEV)>0: level(O') may be different from JLEV.
-!       TRAJECTORY VARIABLES :
+! ----------------------- trajectory variables --------------------------
 !          PDLO5   - weights (distances) for horizontal interpolation
 !                    on a same longitude.
 !          PDLAT5  - weight (distance) for horizontal interpolation
@@ -122,10 +127,15 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
 !                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA5 - sinus of the interpolation point geographical latitude.
-!          PCOPHI5 - cosinus of the geographical angle between the
+!          PSINLA5 - sine of the interpolation point geographical latitude.
+!          PCOPHI5 - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV5   - vertical coordinate of the interpolation point.
+! -----------------------------------------------------------------------
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -160,7 +170,9 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !        Modified August 2000 by Deborah Salmond to split into _traj and _int
 !        Modified 00-11-10 by C. Temperton: streamlining.
 !        Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
-
+!        Modified 01-06-26 by K. YESSAD: update dummy arguments of LAIDEP.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -204,8 +216,6 @@ INTEGER_M,INTENT(OUT) :: KLEV(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT) :: PDVER5(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT) :: PVINTW5(KPROMA,NFLEVG,2:4)
 
-INTEGER_M :: KDLX(NFLEVG)
-
 !     WORKSPACE:
 
 !     trigonometric arrays.
@@ -231,35 +241,36 @@ REAL_B :: PUF5(KPROMA,NFLEVG,NITMP-1)
 REAL_B :: PVF5(KPROMA,NFLEVG,NITMP-1)
 REAL_B :: PWF5(KPROMA,NFLEVG,NITMP-1)
 
+! * INPUT-TEST:
+CHARACTER*7,INTENT(IN) :: CDLOCK
+
 !     geographical parameters.
 
 !REAL_B :: ZGMDTX(KPROMA) ! related to LDPLANE - not supported.
 !REAL_B :: ZGMDTY(KPROMA)
 !REAL_B :: ZINEZV(KPROMA)
-REAL_B :: ZLON(KPROMA,NFLEVG)
-REAL_B :: ZLAT(KPROMA,NFLEVG)
 REAL_B :: ZLSDEPI(NDGSAH:NDGENH)
 REAL_B :: ZLON5(KPROMA,NFLEVG)
 REAL_B :: ZLAT5(KPROMA,NFLEVG)
 
-INTEGER_M :: IDLX(NFLEVG)
 INTEGER_M :: ISTALAT(NDGSAH:NDGENH)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IGLGLO, IHVIM, IHVIO, JGL, JLEV, JROF,&
-             &IVSEPC, IVSEPL, JVAR
+INTEGER_M :: IGLGLO, IHVIO, IVSEPC, IVSEPL, JGL
+INTEGER_M :: JROF ! lrplane=.T. only: AD not yet coded.
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLCUTRA, LLSETTLS, LLADJO, LLVSEP
+LOGICAL :: LLSETTLS, LLADJO, LLVSEP
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZCOPH, ZDEPI, ZDGUN, ZDGUX, ZDLUN, ZDLUX,&
-          &ZDSTRET, ZDV, ZESGM, ZESGP, ZPHI, ZPIS2, &
-          &ZPP, ZPP1, ZPP9, ZQQ, ZQQ1, ZQQ9, ZRR, ZSINX, &
-          &ZSS, ZSV0, ZSVL0, ZTXO, ZTYO, ZZUT1, ZZVT1, ZSV9, &
-          &ZCOPH5, ZPHI5, ZPP5, ZPP95, ZQQ5, ZQQ95, &
-          &ZRR5, ZSINX5, ZSS5, ZZUT15, ZZVT15
+REAL_B :: ZDEPI, ZDSTRET, ZPIS2, ZUSELESS1, ZUSELESS2
+REAL_B :: ZDGUN, ZDGUX, ZDLUN, ZDLUX ! lrplane=.T. only: AD not yet coded.
 
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LAPINE5') CALL ABOR1('LAPINE5: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -275,20 +286,13 @@ DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
   ZLSDEPI(JGL)=REAL(NLOENG(IGLGLO),JPRB)/ZDEPI
 ENDDO
 
-DO JLEV=1,NFLEVG
-  IDLX(JLEV)=0
-ENDDO
-
-!     Dirty specification of LCUTRA:
-LLCUTRA=.FALSE.
-
-LLADJO=.TRUE.  ! tells LAINOR it's being called from LAPINE5
+LLADJO=.TRUE.  ! tells LAIDEP it's being called from LAPINE5
 
 !IF(LRPLANE) THEN          ! (T/L not done) !
-!  ZDLUN=REAL(NDLUN,JPRB)
-!  ZDLUX=REAL(NDLUX,JPRB)
-!  ZDGUN=REAL(NDGUN,JPRB)
-!  ZDGUX=REAL(NDGUX,JPRB)
+!  ZDLUN=REAL(NDLUNG,JPRB)
+!  ZDLUX=REAL(NDLUXG,JPRB)
+!  ZDGUN=REAL(NDGUNG,JPRB)
+!  ZDGUX=REAL(NDGUXG,JPRB)
 !  DO JROF = KSTART, KPROF
 !    ZGMDTX (JROF)=_HALF_*PGM(JROF)*RTDT/EDELX
 !    ZGMDTY (JROF)=_HALF_*PGM(JROF)*RTDT/EDELY
@@ -308,9 +312,9 @@ ENDDO
 
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
 CALL SLADJTR(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH &
-           &,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
+           &,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
            &,NULOUT,KBUF,ISTALAT,KBUFP,NITMP &
-           &,LRPLANE,LLSETTLS,LLCUTRA,LELTRA &
+           &,LRPLANE,LLSETTLS,LELTRA &
            &,PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5 &
            &,VETAF,VETAH,NVAUTF,NVAUTN,VCUICO,NRLEVX,VRLEVX &
            &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
@@ -320,7 +324,8 @@ CALL SLADJTR(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
            &,PGNORDL,PGNORDM &
            &,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5 &
-           &,PR5,PS5,PUF5,PVF5,PWF5)
+           &,PR5,PS5,PUF5,PVF5,PWF5 &
+           &,'SLADJTR')
 
 PCOSCO6(KSTART:KPROF,:)=PCOSCO5(KSTART:KPROF,:,NITMP)
 PSINCO6(KSTART:KPROF,:)=PSINCO5(KSTART:KPROF,:,NITMP)
@@ -332,24 +337,29 @@ PLEV6  (KSTART:KPROF,:)=PLEV5  (KSTART:KPROF,:,NITMP)
 
 IHVIO=0
 LLVSEP=.FALSE.
-CALL LAIDEP(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN &
-           &,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
-           &,IHVIO,IVSEPC,IVSEPL,LLVSEP,LLADJO &
-           &,KBUF,ISTALAT &
-           &,LVENIN,LRPLANE &
-           &,PINDX,PINDY &
-           &,VETAF,VETAH,VETAON,VETAOX &
-           &,NVAUTF,NVAUTN,VCUICO,NRLEVX,VRLEVX &
-           &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
-           &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
-           &,RIPI1(NDGSAH),RIPI2(NDGSAH) &
-           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,IDLX &
-           &,PCOSCO6,PSINCO6,PSINLA6,PCOPHI6,PLEV6 &
-           &,ZLON5,ZLAT5 &
-           &,ZP5,ZQ5 &
-           &,KL0,KLH0,PDLO5 &
-           &,PDLAT5,PCLA5,KLEV,PDVER5,PVINTW5 &
-           &,KDLX)
+
+CALL LAIDEP(KASLB1,KPROMA,KSTART,KPROF,NFLEVG &
+ &,NDGSAH,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
+ &,IHVIO,LLVSEP,KBUF,ISTALAT &
+! === begin of obsolete SLNI3TL scheme ========================================
+ &,LVENIN &
+! ===  end  of obsolete SLNI3TL scheme ========================================
+ &,LLADJO,LRPLANE &
+ &,PINDX,PINDY &
+ &,VETAF,VETAH,VETAON,VETAOX &
+ &,NRLEVX,NVAUTF,NVAUTN,VCUICO,VRLEVX &
+ &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
+ &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
+ &,RIPI1(NDGSAH),RIPI2(NDGSAH) &
+ &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
+ &,IVSEPC,IVSEPL &
+ &,PCOSCO6,PSINCO6,PSINLA6,PCOPHI6,PLEV6 &
+ &,ZLON5,ZLAT5 &
+ &,ZP5,ZQ5 &
+ &,KL0,KLH0,PDLO5 &
+ &,PDLAT5,PCLA5,KLEV,PDVER5,PVINTW5 &
+ &,ZUSELESS1,ZUSELESS2 &
+ &,'LAIDEP')
 
 
 RETURN

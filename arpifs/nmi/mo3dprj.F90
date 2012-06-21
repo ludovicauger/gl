@@ -15,7 +15,6 @@ USE YOMLAP   , ONLY : NACM0    ,NATM0    ,NCVALUE  ,NTVALUE  ,&
 USE YOMDYN   , ONLY : SIVP
 USE YOMNMIA  , ONLY : NVMODM   ,NVMODJB  ,LNMIRQ   ,LTIDEDG  ,&
             &LTIDCEP  ,LFLTBAL  ,LIFILT   ,LTRANS   ,LRGENE
-USE YOMLFI   , ONLY : LOPDIL   ,LOPROT
 USE YOMCT0   , ONLY : NPROC    ,NPRTRV
 USE YOMMUL   , ONLY : N
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRCV   ,NPTRTV   ,&
@@ -91,6 +90,7 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NPTRCV   ,NPTRTV   ,&
 !        Modified : L. Isaksen 95-01-20 Reproducible calculation of energy diagnostics
 !        Modified : L. Isaksen 95-06-06 Reordering of spectral arrays
 !        Modified : D. Giard   95-08-30 corrections 
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -253,7 +253,7 @@ ELSE
   IDIRTR  = 1
   WRITE(NULOUT,'(''   CALL TO TRAGEO, IDIR = +1 '')')
 
-  CALL TRAGEO(NULROTC,LOPROT,NULDILA,LOPDIL,NULOUT,IFIELD,&
+  CALL TRAGEO(NULROTC,NULDILA,NULOUT,IFIELD,&
    &IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,NCMAX,NACM0,&
    &NCPEC2,NUMCP,MYMS,ISPORTS,ITYPFLD,IDIRTR,RLOCEN,&
    &_ZERO_,ZVDTT,ZVDTR)
@@ -370,7 +370,7 @@ IF (KSPACE /= 2) THEN
 
     WRITE(NULOUT,'(''  CALL TO TRAGEO, DIR = -1 '')')
     IDIRTR = -1
-    CALL TRAGEO(NULROTC,LOPROT,NULCONT,LOPDIL,NULOUT,&
+    CALL TRAGEO(NULROTC,NULCONT,NULOUT,&
      &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMTP,NCMAX,&
      &NACM0,NCPEC2,NUMCP,MYMS,ISPORTS,ITYPFLD,IDIRTR,&
      &RLOCEN,_ZERO_,ZVDTT,ZVDTR)

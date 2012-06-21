@@ -51,6 +51,7 @@ SUBROUTINE RADCLB(KLEV   ,KRLON  ,KRLONR ,KSPROMA &
 !        JJMorcrette 99-01-28 sunshine duration
 !        JJMorcrette 9909     6 aerosol types
 !        D.Dent      00-09-01 : convert from MPE to MPL
+!        GMozdzynski 01-01-02 : make mailbox size safe
 !     ------------------------------------------------------------------
 
 
@@ -60,10 +61,11 @@ USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTAG   , ONLY : MTAGRCLB
 USE YOMMPI   , ONLY : MREALT
-USE YOMMP    , ONLY : NPRCIDS
+USE YOMMP    , ONLY : NPRCIDS  ,NCOMBFLEN
 USE YOERAD   , ONLY : NSW
 USE YOMPRAD  , ONLY : NRIMAXT  ,NRIMAXLT ,NRLPRCS  ,NRIMAXLA ,&
-            &NRIMAXLB ,NRIMAXLN
+            &NRIMAXLB ,NRIMAXLN, NRLBCHUNKS, NRLRCHUNKS ,&
+            &NRLBPOINTS, NRLRPOINTS, NRLBDATA, NRLRDATA
 USE MPL_MODULE
 
 
@@ -112,18 +114,18 @@ REAL_B :: PSALD  (KSPROMA,NSW)&
    &, PSEMIT (KSPROMA)&
    &, PSSUDU (KSPROMA)
 
-REAL_B :: ZBUF( IABS(NRIMAXT-NRIMAXLT)*(2*NSW+10+17*KLEV+7*(KLEV+1)) )
+REAL_B :: ZBUF(NCOMBFLEN)
+
+INTEGER_M :: ILBOFF(NRLPRCS)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBEG, IBUFLEN, IEND, ilrecv, IPOS,&
-             &ircvid, ircvtg, IRECV, IRLONI, ISEND, ITAG, &
-             &JJP, JK, JL, JN, JSW
+             &ircvid, ircvtg, IRECV, IRLONIS, IRLONIR, ISEND, ITAG, &
+             &JJP, JK, JL, JN, JSW, ILEN, JCHUNK, IPOINTS
 
 
 !     ------------------------------------------------------------------
 
-
-IBUFLEN=SIZE(ZBUF)
 
 ! SIMPLE CONFIDENCE TEST
 
@@ -142,7 +144,16 @@ ENDIF
 
 IF( NRIMAXT == NRIMAXLT )THEN
   KRLONR=NRIMAXT
-  GOTO 900
+ENDIF
+
+
+IBUFLEN=SIZE(ZBUF)
+
+IF( NRLPRCS > 0 )THEN
+  ILBOFF(1)=0
+  DO JJP=2,NRLPRCS
+    ILBOFF(JJP)=ILBOFF(JJP-1)+NRIMAXLN(JJP-1)
+  ENDDO
 ENDIF
 
 
@@ -155,222 +166,192 @@ IF( LDIR )THEN
 ! * WE ARE LOAD-BALANCING *
 ! *************************
 
+! LOOP OVER NUMBER OF MAILBOX SAFE SIZED CHUNKS
+
+  IRLONIS=NRIMAXLT+1
+  IRLONIR=NRIMAXT+1
+
+  DO JCHUNK=1,NRLBCHUNKS
+
 ! ARE WE A SENDER
 
-  IF( NRIMAXT > NRIMAXLT )THEN
-    KRLONR=NRIMAXLT
-    IRLONI=NRIMAXLT+1
-    DO JJP=1,NRLPRCS
-      IPOS=0
-      IBEG=IRLONI
-      IEND=IRLONI+NRIMAXLN(JJP)-1
+    IF( NRIMAXT > NRIMAXLT )THEN
+      KRLONR=NRIMAXLT
+      DO JJP=1,NRLPRCS
+        IPOINTS=MIN(NRLBPOINTS,NRIMAXLN(JJP)-(JCHUNK-1)*NRLBPOINTS)
+        IPOINTS=MAX(0,IPOINTS)
+        IF( IPOINTS > 0 )THEN
+          IPOS=0
+          IBEG=IRLONIS+ILBOFF(JJP)+(JCHUNK-1)*NRLBPOINTS
+          IEND=IBEG+IPOINTS-1
 
-      DO JSW=1,NSW
-        DO JL=IBEG,IEND
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSALD (JL,JSW)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSALP (JL,JSW)
-        ENDDO
-      ENDDO
-
-      DO JL=IBEG,IEND
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSALTE(JL)
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSALTW(JL)
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSMU0 (JL)
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSTS  (JL)
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSSLM (JL)
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSFRSOD(JL)
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSEMIT(JL)
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSSUDU(JL)
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSBAS (JL)
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSTOP (JL)
-      ENDDO
-      DO JK=1,KLEV
-        DO JL=IBEG,IEND
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSCLC (JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSIWA (JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSLWA (JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSDP  (JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSOZ  (JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSPR  (JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSQS  (JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSTI  (JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSWV  (JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSRWA (JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSRRA (JL,JK)
-        ENDDO
-      ENDDO
-      DO JN=1,6
-        DO JK=1,KLEV
-          DO JL=IBEG,IEND
-            IPOS=IPOS+1
-            ZBUF(IPOS)=PSAER (JL,JK,JN)
+          DO JSW=1,NSW
+            DO JL=IBEG,IEND
+              ZBUF(IPOS+1)=PSALD (JL,JSW)
+              ZBUF(IPOS+2)=PSALP (JL,JSW)
+              IPOS=IPOS+2
+            ENDDO
           ENDDO
-        ENDDO
+  
+          DO JL=IBEG,IEND
+            ZBUF(IPOS+1)=PSALTE(JL)
+            ZBUF(IPOS+2)=PSALTW(JL)
+            ZBUF(IPOS+3)=PSMU0 (JL)
+            ZBUF(IPOS+4)=PSTS  (JL)
+            ZBUF(IPOS+5)=PSSLM (JL)
+            ZBUF(IPOS+6)=PSFRSOD(JL)
+            ZBUF(IPOS+7)=PSEMIT(JL)
+            ZBUF(IPOS+8)=PSSUDU(JL)
+            ZBUF(IPOS+9)=PSBAS (JL)
+            ZBUF(IPOS+10)=PSTOP (JL)
+            IPOS=IPOS+10
+          ENDDO
+          DO JK=1,KLEV
+            DO JL=IBEG,IEND
+              ZBUF(IPOS+1)=PSCLC (JL,JK)
+              ZBUF(IPOS+2)=PSIWA (JL,JK)
+              ZBUF(IPOS+3)=PSLWA (JL,JK)
+              ZBUF(IPOS+4)=PSDP  (JL,JK)
+              ZBUF(IPOS+5)=PSOZ  (JL,JK)
+              ZBUF(IPOS+6)=PSPR  (JL,JK)
+              ZBUF(IPOS+7)=PSQS  (JL,JK)
+              ZBUF(IPOS+8)=PSTI  (JL,JK)
+              ZBUF(IPOS+9)=PSWV  (JL,JK)
+              ZBUF(IPOS+10)=PSRWA (JL,JK)
+              ZBUF(IPOS+11)=PSRRA (JL,JK)
+              IPOS=IPOS+11
+            ENDDO
+          ENDDO
+          DO JN=1,6
+            DO JK=1,KLEV
+              DO JL=IBEG,IEND
+                ZBUF(IPOS+1)=PSAER (JL,JK,JN)
+                IPOS=IPOS+1
+              ENDDO
+            ENDDO
+          ENDDO
+          DO JK=1,KLEV+1
+            DO JL=IBEG,IEND
+              ZBUF(IPOS+1)=PSHPR (JL,JK)
+              ZBUF(IPOS+2)=PSHTI (JL,JK)
+              ZBUF(IPOS+3)=PSTRSO(JL,JK)
+              ZBUF(IPOS+4)=PSLWFC(JL,JK)
+              ZBUF(IPOS+5)=PSSWFC(JL,JK)
+              ZBUF(IPOS+6)=PSFRTH(JL,JK)
+              ZBUF(IPOS+7)=PSFRSO(JL,JK)
+              IPOS=IPOS+7
+            ENDDO
+          ENDDO
+          IF( IPOS > IBUFLEN )THEN
+            WRITE(NULOUT,'(" RADCLB At 180 IPOS > IBUFLEN,IPOS=",&
+             &I6," IBUFLEN=",I6)') IPOS,IBUFLEN
+            CALL ABOR1(' **RADCLB** At 180 IPOS > IBUFLEN')
+          ENDIF
+          ITAG=mtagrclb+1
+          CALL SET2PE(ISEND,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
+          CALL MPL_SEND(ZBUF(1:IPOS),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+                 &   CDSTRING='RADCLB(L):')
+        ENDIF
       ENDDO
-      DO JK=1,KLEV+1
-        DO JL=IBEG,IEND
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSHPR (JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSHTI (JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSTRSO(JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSLWFC(JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSSWFC(JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSFRTH(JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSFRSO(JL,JK)
-        ENDDO
-      ENDDO
-      IF( IPOS > IBUFLEN )THEN
-        WRITE(NULOUT,'(" RADCLB At 180 IPOS > IBUFLEN,IPOS=",&
-         &I6," IBUFLEN=",I6)') IPOS,IBUFLEN
-        CALL ABOR1(' **RADCLB** At 180 IPOS > IBUFLEN')
-      ENDIF
-      ITAG=mtagrclb+1
-      CALL SET2PE(ISEND,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
-      CALL MPL_SEND(ZBUF(1:IPOS),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-             &   CDSTRING='RADCLB:')
-      IRLONI=IRLONI+NRIMAXLN(JJP)
-    ENDDO
-  ENDIF
-
+    ENDIF
+  
 ! ARE WE A RECEIVER
 
-  IF( NRIMAXT < NRIMAXLT )THEN
-    KRLONR=NRIMAXLT
-    IRLONI=NRIMAXT+1
-    DO JJP=1,NRLPRCS
-      ITAG=mtagrclb+1
-      CALL SET2PE(IRECV,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
-      CALL MPL_RECV(ZBUF(1:IBUFLEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
-       & KOUNT=ILRECV,KFROM=IRCVID,KRECVTAG=IRCVTG,CDSTRING='RADCLB:')
-      IF( ILRECV == 0.OR.IRCVID /= nprcids(IRECV) .OR.IRCVTG /= ITAG )THEN
-        WRITE(NULOUT,'(" RADCLB AT 200, ERROR IN RCV, ILRECV="&
-         &,I6," IRCVID=",I6," IRCVTG=",I6)')
-        CALL ABOR1(' **RADCLB** AT 200, ERROR IN RCV')
-      ENDIF
-      IPOS=0
-      IBEG=IRLONI
-      IEND=IRLONI+NRIMAXLN(JJP)-1
-
-      DO JSW=1,NSW
-        DO JL=IBEG,IEND
-          IPOS=IPOS+1
-          PSALD (JL,JSW)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSALP (JL,JSW)=ZBUF(IPOS)
-        ENDDO
-      ENDDO
-
-      DO JL=IBEG,IEND
-        IPOS=IPOS+1
-        PSALTE(JL)=ZBUF(IPOS)
-        IPOS=IPOS+1
-        PSALTW(JL)=ZBUF(IPOS)
-        IPOS=IPOS+1
-        PSMU0 (JL)=ZBUF(IPOS)
-        IPOS=IPOS+1
-        PSTS  (JL)=ZBUF(IPOS)
-        IPOS=IPOS+1
-        PSSLM (JL)=ZBUF(IPOS)
-        IPOS=IPOS+1
-        PSFRSOD(JL)=ZBUF(IPOS)
-        IPOS=IPOS+1
-        PSEMIT (JL)=ZBUF(IPOS)
-        IPOS=IPOS+1
-        PSSUDU (JL)=ZBUF(IPOS)
-        IPOS=IPOS+1
-        PSBAS  (JL)=ZBUF(IPOS)
-        IPOS=IPOS+1
-        PSTOP  (JL)=ZBUF(IPOS)
-      ENDDO
-      DO JK=1,KLEV
-        DO JL=IBEG,IEND
-          IPOS=IPOS+1
-          PSCLC (JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSIWA (JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSLWA (JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSDP  (JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSOZ  (JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSPR  (JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSQS  (JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSTI  (JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSWV  (JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSRWA (JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSRRA (JL,JK)=ZBUF(IPOS)
-        ENDDO
-      ENDDO
-      DO JN=1,6
-        DO JK=1,KLEV
-          DO JL=IBEG,IEND
-            IPOS=IPOS+1
-            PSAER (JL,JK,JN)=ZBUF(IPOS)
+    IF( NRIMAXT < NRIMAXLT )THEN
+      KRLONR=NRIMAXLT
+      DO JJP=1,NRLPRCS
+        IPOINTS=MIN(NRLBPOINTS,NRIMAXLN(JJP)-(JCHUNK-1)*NRLBPOINTS)
+        IPOINTS=MAX(0,IPOINTS)
+        IF( IPOINTS > 0 )THEN
+          ITAG=mtagrclb+1
+          CALL SET2PE(IRECV,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
+          ILEN=IPOINTS*NRLBDATA
+          CALL MPL_RECV(ZBUF(1:ILEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+           & KOUNT=ILRECV,KFROM=IRCVID,KRECVTAG=IRCVTG,CDSTRING='RADCLB(L):')
+          IF( ILRECV == 0.OR.IRCVID /= nprcids(IRECV) .OR.IRCVTG /= ITAG )THEN
+            WRITE(NULOUT,'(" RADCLB AT 200, ERROR IN RCV, ILRECV="&
+             &,I6," IRCVID=",I6," IRCVTG=",I6)')
+            CALL ABOR1(' **RADCLB** AT 200, ERROR IN RCV')
+          ENDIF
+          IPOS=0
+          IBEG=IRLONIR+ILBOFF(JJP)+(JCHUNK-1)*NRLBPOINTS
+          IEND=IBEG+IPOINTS-1
+  
+          DO JSW=1,NSW
+            DO JL=IBEG,IEND
+              PSALD (JL,JSW)=ZBUF(IPOS+1)
+              PSALP (JL,JSW)=ZBUF(IPOS+2)
+              IPOS=IPOS+2
+            ENDDO
           ENDDO
-        ENDDO
+    
+          DO JL=IBEG,IEND
+            PSALTE(JL)=ZBUF(IPOS+1)
+            PSALTW(JL)=ZBUF(IPOS+2)
+            PSMU0 (JL)=ZBUF(IPOS+3)
+            PSTS  (JL)=ZBUF(IPOS+4)
+            PSSLM (JL)=ZBUF(IPOS+5)
+            PSFRSOD(JL)=ZBUF(IPOS+6)
+            PSEMIT (JL)=ZBUF(IPOS+7)
+            PSSUDU (JL)=ZBUF(IPOS+8)
+            PSBAS  (JL)=ZBUF(IPOS+9)
+            PSTOP  (JL)=ZBUF(IPOS+10)
+            IPOS=IPOS+10
+          ENDDO
+          DO JK=1,KLEV
+            DO JL=IBEG,IEND
+              PSCLC (JL,JK)=ZBUF(IPOS+1)
+              PSIWA (JL,JK)=ZBUF(IPOS+2)
+              PSLWA (JL,JK)=ZBUF(IPOS+3)
+              PSDP  (JL,JK)=ZBUF(IPOS+4)
+              PSOZ  (JL,JK)=ZBUF(IPOS+5)
+              PSPR  (JL,JK)=ZBUF(IPOS+6)
+              PSQS  (JL,JK)=ZBUF(IPOS+7)
+              PSTI  (JL,JK)=ZBUF(IPOS+8)
+              PSWV  (JL,JK)=ZBUF(IPOS+9)
+              PSRWA (JL,JK)=ZBUF(IPOS+10)
+              PSRRA (JL,JK)=ZBUF(IPOS+11)
+              IPOS=IPOS+11
+            ENDDO
+          ENDDO
+          DO JN=1,6
+            DO JK=1,KLEV
+              DO JL=IBEG,IEND
+                PSAER (JL,JK,JN)=ZBUF(IPOS+1)
+                IPOS=IPOS+1
+              ENDDO
+            ENDDO
+          ENDDO
+          DO JK=1,KLEV+1
+            DO JL=IBEG,IEND
+              PSHPR (JL,JK)=ZBUF(IPOS+1)
+              PSHTI (JL,JK)=ZBUF(IPOS+2)
+              PSTRSO(JL,JK)=ZBUF(IPOS+3)
+              PSLWFC(JL,JK)=ZBUF(IPOS+4)
+              PSSWFC(JL,JK)=ZBUF(IPOS+5)
+              PSFRTH(JL,JK)=ZBUF(IPOS+6)
+              PSFRSO(JL,JK)=ZBUF(IPOS+7)
+              IPOS=IPOS+7
+            ENDDO
+          ENDDO
+          IF( IPOS /= ILRECV )THEN
+            WRITE(NULOUT,'(" RADCLB AT 280, ERROR IN RCV, IPOS=",&
+             &I6," ILRECV=",I6)') IPOS,ILRECV
+            CALL ABOR1(' **RADCLB** AT 280, ERROR IN RCV')
+          ENDIF
+        ENDIF
       ENDDO
-      DO JK=1,KLEV+1
-        DO JL=IBEG,IEND
-          IPOS=IPOS+1
-          PSHPR (JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSHTI (JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSTRSO(JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSLWFC(JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSSWFC(JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSFRTH(JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSFRSO(JL,JK)=ZBUF(IPOS)
-        ENDDO
-      ENDDO
-      IF( IPOS /= ILRECV )THEN
-        WRITE(NULOUT,'(" RADCLB AT 280, ERROR IN RCV, IPOS=",&
-         &I6," ILRECV=",I6)') IPOS,ILRECV
-        CALL ABOR1(' **RADCLB** AT 280, ERROR IN RCV')
-      ENDIF
-      IRLONI=IRLONI+NRIMAXLN(JJP)
-    ENDDO
-  ENDIF
+    ENDIF
+
+! Perform barrier synchronisation to guarantee all processors have
+! completed communication
+
+    IF( NPROC > 1 )THEN
+      CALL MPL_BARRIER(CDSTRING='RADCLB(L):')
+    ENDIF
+
+  ENDDO
+
 
 ELSE
 
@@ -378,117 +359,115 @@ ELSE
 ! * WE ARE RESTORING *
 ! ********************
 
+! LOOP OVER NUMBER OF MAILBOX SAFE SIZED CHUNKS
+
+  IRLONIS=NRIMAXT+1
+  IRLONIR=NRIMAXLT+1
+
+  DO JCHUNK=1,NRLRCHUNKS
+
 ! ARE WE A SENDER
 
-  IF( NRIMAXT < NRIMAXLT )THEN
-    IRLONI=NRIMAXT+1
-    DO JJP=1,NRLPRCS
-      IPOS=0
-      IBEG=IRLONI
-      IEND=IRLONI+NRIMAXLN(JJP)-1
-      DO JL=IBEG,IEND
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSMU0 (JL)
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSFRSOD(JL)
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSEMIT(JL)
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSSUDU(JL)
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSBAS (JL)
-        IPOS=IPOS+1
-        ZBUF(IPOS)=PSTOP (JL)
+    IF( NRIMAXT < NRIMAXLT )THEN
+      DO JJP=1,NRLPRCS
+        IPOINTS=MIN(NRLRPOINTS,NRIMAXLN(JJP)-(JCHUNK-1)*NRLRPOINTS)
+        IPOINTS=MAX(0,IPOINTS)
+        IF( IPOINTS > 0 )THEN
+          IPOS=0
+          IBEG=IRLONIS+ILBOFF(JJP)+(JCHUNK-1)*NRLRPOINTS
+          IEND=IBEG+IPOINTS-1
+          DO JL=IBEG,IEND
+            ZBUF(IPOS+1)=PSMU0 (JL)
+            ZBUF(IPOS+2)=PSFRSOD(JL)
+            ZBUF(IPOS+3)=PSEMIT(JL)
+            ZBUF(IPOS+4)=PSSUDU(JL)
+            ZBUF(IPOS+5)=PSBAS (JL)
+            ZBUF(IPOS+6)=PSTOP (JL)
+            IPOS=IPOS+6
+          ENDDO
+    
+          DO JK=1,KLEV+1
+            DO JL=IBEG,IEND
+              ZBUF(IPOS+1)=PSLWFC(JL,JK)
+              ZBUF(IPOS+2)=PSSWFC(JL,JK)
+              ZBUF(IPOS+3)=PSFRTH(JL,JK)
+              ZBUF(IPOS+4)=PSFRSO(JL,JK)
+              IPOS=IPOS+4
+            ENDDO
+          ENDDO
+          IF( IPOS > IBUFLEN )THEN
+            WRITE(NULOUT,'(" RADCLB At 380 IPOS > IBUFLEN,IPOS=",&
+             &I6," IBUFLEN=",I6)') IPOS,IBUFLEN
+            CALL ABOR1(' **RADCLB** At 380 IPOS > IBUFLEN')
+          ENDIF
+          ITAG=mtagrclb+2
+          CALL SET2PE(ISEND,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
+          CALL MPL_SEND(ZBUF(1:IPOS),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
+                 &   CDSTRING='RADCLB(R):')
+        ENDIF
       ENDDO
-
-      DO JK=1,KLEV+1
-        DO JL=IBEG,IEND
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSLWFC(JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSSWFC(JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSFRTH(JL,JK)
-          IPOS=IPOS+1
-          ZBUF(IPOS)=PSFRSO(JL,JK)
-        ENDDO
-      ENDDO
-      IF( IPOS > IBUFLEN )THEN
-        WRITE(NULOUT,'(" RADCLB At 380 IPOS > IBUFLEN,IPOS=",&
-         &I6," IBUFLEN=",I6)') IPOS,IBUFLEN
-        CALL ABOR1(' **RADCLB** At 380 IPOS > IBUFLEN')
-      ENDIF
-      ITAG=mtagrclb+2
-      CALL SET2PE(ISEND,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
-      CALL MPL_SEND(ZBUF(1:IPOS),KDEST=NPRCIDS(ISEND),KTAG=ITAG, &
-             &   CDSTRING='RADCLB:')
-      IRLONI=IRLONI+NRIMAXLN(JJP)
-    ENDDO
-  ENDIF
+    ENDIF
 
 ! ARE WE A RECEIVER
 
-  IF( NRIMAXT > NRIMAXLT )THEN
-    IRLONI=NRIMAXLT+1
-    DO JJP=1,NRLPRCS
-      ITAG=mtagrclb+2
-      CALL SET2PE(IRECV,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
-      CALL MPL_RECV(ZBUF(1:IBUFLEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
-       & KOUNT=ILRECV,KFROM=IRCVID,KRECVTAG=IRCVTG,CDSTRING='RADCLB:')
-      IF( ILRECV == 0.OR.IRCVID /= nprcids(IRECV) .OR.IRCVTG /= ITAG )THEN
-        WRITE(NULOUT,'(" RADCLB AT 400, ERROR IN RCV, ILRECV="&
-         &,I6," IRCVID=",I6," IRCVTG=",I6)')
-        CALL ABOR1(' **RADCLB** AT 400, ERROR IN RCV')
-      ENDIF
-      IPOS=0
-      IBEG=IRLONI
-      IEND=IRLONI+NRIMAXLN(JJP)-1
-      DO JL=IBEG,IEND
-        IPOS=IPOS+1
-        PSMU0 (JL) =ZBUF(IPOS)
-        IPOS=IPOS+1
-        PSFRSOD(JL)=ZBUF(IPOS)
-        IPOS=IPOS+1
-        PSEMIT (JL)=ZBUF(IPOS)
-        IPOS=IPOS+1
-        PSSUDU (JL)=ZBUF(IPOS)
-        IPOS=IPOS+1
-        PSBAS  (JL)=ZBUF(IPOS)
-        IPOS=IPOS+1
-        PSTOP  (JL)=ZBUF(IPOS)
+    IF( NRIMAXT > NRIMAXLT )THEN
+      DO JJP=1,NRLPRCS
+        IPOINTS=MIN(NRLRPOINTS,NRIMAXLN(JJP)-(JCHUNK-1)*NRLRPOINTS)
+        IPOINTS=MAX(0,IPOINTS)
+        IF( IPOINTS > 0 )THEN
+          ITAG=mtagrclb+2
+          CALL SET2PE(IRECV,NRIMAXLA(JJP),NRIMAXLB(JJP),0,0)
+          ILEN=IPOINTS*NRLRDATA
+          CALL MPL_RECV(ZBUF(1:ILEN),KSOURCE=NPRCIDS(IRECV),KTAG=ITAG, &
+           & KOUNT=ILRECV,KFROM=IRCVID,KRECVTAG=IRCVTG,CDSTRING='RADCLB(R):')
+          IF( ILRECV == 0.OR.IRCVID /= nprcids(IRECV) .OR.IRCVTG /= ITAG )THEN
+            WRITE(NULOUT,'(" RADCLB AT 400, ERROR IN RCV, ILRECV="&
+             &,I6," IRCVID=",I6," IRCVTG=",I6)')
+            CALL ABOR1(' **RADCLB** AT 400, ERROR IN RCV')
+          ENDIF
+          IPOS=0
+          IBEG=IRLONIR+ILBOFF(JJP)+(JCHUNK-1)*NRLRPOINTS
+          IEND=IBEG+IPOINTS-1
+          DO JL=IBEG,IEND
+            PSMU0 (JL) =ZBUF(IPOS+1)
+            PSFRSOD(JL)=ZBUF(IPOS+2)
+            PSEMIT (JL)=ZBUF(IPOS+3)
+            PSSUDU (JL)=ZBUF(IPOS+4)
+            PSBAS  (JL)=ZBUF(IPOS+5)
+            PSTOP  (JL)=ZBUF(IPOS+6)
+            IPOS=IPOS+6
+          ENDDO
+    
+          DO JK=1,KLEV+1
+            DO JL=IBEG,IEND
+              PSLWFC(JL,JK)=ZBUF(IPOS+1)
+              PSSWFC(JL,JK)=ZBUF(IPOS+2)
+              PSFRTH(JL,JK)=ZBUF(IPOS+3)
+              PSFRSO(JL,JK)=ZBUF(IPOS+4)
+              IPOS=IPOS+4
+            ENDDO
+          ENDDO
+          IF( IPOS /= ILRECV )THEN
+            WRITE(NULOUT,'(" RADCLB AT 480, ERROR IN RCV, IPOS=",&
+             &I6," ILRECV=",I6)') IPOS,ILRECV
+            CALL ABOR1(' **RADCLB** AT 480, ERROR IN RCV')
+          ENDIF
+        ENDIF
       ENDDO
-
-      DO JK=1,KLEV+1
-        DO JL=IBEG,IEND
-          IPOS=IPOS+1
-          PSLWFC(JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSSWFC(JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSFRTH(JL,JK)=ZBUF(IPOS)
-          IPOS=IPOS+1
-          PSFRSO(JL,JK)=ZBUF(IPOS)
-        ENDDO
-      ENDDO
-      IF( IPOS /= ILRECV )THEN
-        WRITE(NULOUT,'(" RADCLB AT 480, ERROR IN RCV, IPOS=",&
-         &I6," ILRECV=",I6)') IPOS,ILRECV
-        CALL ABOR1(' **RADCLB** AT 480, ERROR IN RCV')
-      ENDIF
-      IRLONI=IRLONI+NRIMAXLN(JJP)
-    ENDDO
-  ENDIF
-
-ENDIF
-
-
+    ENDIF
+  
 ! Perform barrier synchronisation to guarantee all processors have
 ! completed communication
 
-900 CONTINUE
-IF( NPROC > 1 )THEN
-  CALL MPL_BARRIER(CDSTRING='RADCLB:')
+    IF( NPROC > 1 )THEN
+      CALL MPL_BARRIER(CDSTRING='RADCLB(R):')
+    ENDIF
+
+  ENDDO
+
 ENDIF
+
+
 
 RETURN
 END SUBROUTINE RADCLB

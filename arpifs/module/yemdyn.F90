@@ -37,13 +37,6 @@ SAVE
 !    NEFRCL : frequency of updating the lateral boundary coupling fields.
 !             The LBC fields will be updated every NEFRCL time steps.
 
-! ============ BELL SHAPE FILTER COEFFICIENTS
-
-!    RBELL1, RBELL2: drive intensity of a smoothing effect. The filter acts
-!                    on the spectrum as a very classical dumping modulation:
-!                    ampl = ampl * e(-rbell((n/N)**2+(m/M)**2))
-!                    RBELL1 all the fields but msl press (RBELL2)
-
 REAL_B,ALLOCATABLE:: SIEHEL(:,:,:)
 REAL_B,ALLOCATABLE:: RDIVORE(:,:)
 REAL_B,ALLOCATABLE:: RDIDIVE(:,:)
@@ -55,8 +48,6 @@ REAL_B,ALLOCATABLE:: RDIVDE(:,:)
 REAL_B,ALLOCATABLE:: RDISVE(:,:)
 REAL_B,ALLOCATABLE:: RDISPE(:)
 REAL_B,ALLOCATABLE:: XKCOEF(:)
-REAL_B :: RBELL1
-REAL_B :: RBELL2
 
 INTEGER_M :: NEFRCL
 REAL_B :: TEFRCL

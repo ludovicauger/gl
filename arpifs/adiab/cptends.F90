@@ -108,12 +108,12 @@ SUBROUTINE CPTENDS ( KPROMA, KSTART, KPROF, KFLEV, KCSS, PDT,&
 !          97-02 soil inertia: PCT used also in .NOT.LSOLV case. - J.M. Piriou.
 !          97-12 Gel de l'eau du sol. - E. Bazile
 !          98-01 Gel de l'eau de surface: LFGELS. - E. Bazile.
-
+!        R. El Khatib : 01-08-07 Pruning options
 
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RDAY     ,RLMLT
-USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL    ,LFGELS
+USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL
 USE YOMPHY1  , ONLY : SODELX   ,ALBMIN   ,RHOMAX   ,RHOMIN   ,&
             &RTINER   ,TOEXP    ,TOLIN    ,WNEW
 USE YOMPHY0  , ONLY : USUPRC
@@ -179,7 +179,7 @@ IF (LSOLV) THEN
   DO JROF = KSTART, KPROF
     PTDTP(JROF,KCSS) = PITM(JROF) * (SODELX(0)/SODELX(KCSS))&
      &*PCT(JROF)*PFCHSP(JROF,KCSS)
-    IF (LFGELS) THEN
+    IF (LFGEL) THEN
       PTDTP(JROF,KCSS) = PTDTP(JROF,KCSS) + PITM(JROF) *&
        &PCT(JROF)*RLMLT*PFGEL(JROF)
     ENDIF
@@ -190,7 +190,7 @@ IF (LSOLV) THEN
 
 !     ... DE LA TEMPERATURE DE SURFACE :
 !     ---------------------------------
-    IF (LFGELS) THEN
+    IF (LFGEL) THEN
       ZFGEL=PFGELS(JROF)
     ELSE
       ZFGEL=PFGEL (JROF)
@@ -217,7 +217,7 @@ IF (LSOLV) THEN
      &(PC1(JROF)*ZBFLO-PFLWSP(JROF))/(_ONE_+ZCI) - PRUISS(JROF)&
      &- PFGELS(JROF) )
 
-    IF (LFGELS) THEN
+    IF (LFGEL) THEN
       PTDWSI(JROF) = PITM(JROF) * (PFGELS(JROF)+PFEVI(JROF))
     ENDIF
 

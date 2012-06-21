@@ -13,7 +13,7 @@ USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSIDG    ,&
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SCGMAP   ,SIRDEL   ,SIMO     ,SIMI     ,&
             &SIVP     ,SIHEG    ,SIHEG2   ,SITRICA  ,SITRICB  ,&
-            &SITRICC  ,NLOSP    ,TDT      ,BETADT   ,VESL     ,&
+            &SITRICC  ,TDT      ,BETADT   ,VESL     ,&
             &XIDT     ,LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,&
             &NLEVVF
 USE YOMLAP   , ONLY : NVALUE   ,NSE0     ,RLAPDI   ,RLAPIN
@@ -82,6 +82,7 @@ USE YOMMASS  , ONLY : XMSPT0   ,GMASSI   ,GMASS0   ,GMASS9   ,&
 !        Modified 12/12/96 by L.Isaksen: Merged with message passing
 !                                        version. Renamed and recoded.
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -167,13 +168,8 @@ IF(NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
 !                              for distributed memory on appropriate processor
       IF((LDONEM.AND.KM == 0.AND.NPSP == 1).OR.&
        &(.NOT.LDONEM.AND.MYSETW == NPROCM(0).AND.NPSP == 1)) THEN
-        IF (NLOSP == 0) THEN
-!                 ln(ps) : copy from XMSPT0=grid point average
-          GMASS0=XMSPT0
-        ELSEIF (NLOSP == 1) THEN
-!                 ps : Copy (M=0,N=0) spectral coefficient
-          GMASS0=PSPSPG(1)
-        ENDIF
+!       ln(ps) : copy from XMSPT0=grid point average
+        GMASS0=XMSPT0
 
         IF (NSTEP == NSTART) THEN
 !                 preserve mass at start of run.
@@ -205,12 +201,8 @@ IF(NCONF == 1.OR.NCONF == 101.OR.(NCONF == 151.AND.LNMIRQ)&
         IF (LMASCOR) THEN
 !                compute and apply mass correction.
 
-          IF (NLOSP == 0) THEN
-            ZLNRAT=LOG(GMASS9/GMASSI)
-            ZZSPSPG(KSTA)=PSPSPG(KSTA)-ZLNRAT
-          ELSEIF (NLOSP == 1) THEN
-            ZZSPSPG(KSTA)=GMASSI
-          ENDIF
+          ZLNRAT=LOG(GMASS9/GMASSI)
+          ZZSPSPG(KSTA)=PSPSPG(KSTA)-ZLNRAT
 
           IF (LMASPRT) THEN
             WRITE(NULOUT,*) '   Corrected value:'

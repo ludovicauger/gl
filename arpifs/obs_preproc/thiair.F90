@@ -56,9 +56,7 @@ USE YOMANA   , ONLY : NANDAT   ,NANTIM
 USE YOMANCS  , ONLY : RDEGREES
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMSCREE , ONLY : MIDPAI
-USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,MDBTLA   ,MDBTLO   ,&
-             &        MDBDAT   ,MDBETM   ,MDBSID   ,MDBONM   ,&
-             &        MDBLAT   ,MDBLON
+USE YOMDB
 USE ECSORT   , ONLY : KEYSORT
 USE YOMOBS   , ONLY : LMFSCREEN
 
@@ -92,6 +90,8 @@ REAL_B :: ZLAT, ZLON, ZOBLAT, ZOBLON
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

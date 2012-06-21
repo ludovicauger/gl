@@ -43,8 +43,7 @@ SUBROUTINE SUOBAREA(KTSLOTNO,KOBTOT,KOFFTOT)
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC  ,&
             &         NRETTBP  ,NRETTOC  ,NARETBP  ,NARETOC
 USE YOMTVRAD , ONLY : NSATGRP  ,SATGRP_TABLE   ,NSATOBGRP  ,SATOBGRP_TABLE
-USE YOMDB    , ONLY : ROBSU    ,MDBOCH   ,MDBSSIA  ,MDB_satid_AT_sat,&
-                    & MDBOTP   ,MDBSBCMM
+USE YOMDB
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMECTAB , ONLY : NTSLOTNO
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
@@ -62,6 +61,7 @@ REAL_B :: ZINFO
 
 #include "fcobs.h"
 
+#include "openmp_obs.h"
 !     -------------------------------------------------------------
 !*       1. INITIALIZE
 !*          ----------
@@ -75,7 +75,6 @@ ENDIF
 !     -------------------------------------------------------------
 !*       2. GET NON-SATELLITE DATA
 !*          ----------------------
-
 IRET = 0
 CALL GETDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO,0, &
             -1, KTSLOTNO, -1, -1, -1)
@@ -122,7 +121,7 @@ DO JGRP=1,NSATGRP
   DO JOBS = 1,IRET_SAT
     IOBSCHAR = ROBSU(JOBS,MDBOCH)
     ICDTYP = IBITS(IOBSCHAR, NCDTBP , NCDTOC)
-    ISATID = ROBSU(JOBS,MDB_satid_AT_sat)
+    ISATID = ROBSU(JOBS,MDB_SATID_AT_SAT)
     ISENSOR= ROBSU(JOBS,MDBSSIA)
 
 ! Satellite data groups are defined by their (bufrid,codetype,sensor)-triplet.
@@ -184,7 +183,7 @@ DO JGRP=1,NSATOBGRP
   DO JOBS = 1,IRET_SATOB
     IOBSCHAR = ROBSU(JOBS,MDBOCH)
     ICDTYP = IBITS(IOBSCHAR, NCDTBP , NCDTOC)
-    ISATID = ROBSU(JOBS,MDB_satid_AT_sat)
+    ISATID = ROBSU(JOBS,MDB_SATID_AT_SAT)
     IMETHOD= ROBSU(JOBS,MDBSBCMM)
 
 ! SATOB data groups are defined by their (bufrid,codetype,method)-triplet.

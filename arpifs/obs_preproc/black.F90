@@ -66,17 +66,7 @@ USE YOMANA   , ONLY : NANDAT, NANTIM
 USE YOMTVRAD , ONLY : MXSENSOR ,MSENSOR_HIRS,MSENSOR_MSU     ,&
             &         MSENSOR_AMSUA,MSENSOR_AMSUB            ,&
             &         MSENSOR_VTPR1,MSENSOR_VTPR2
-USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,SATHDR   ,MOBODY   ,&
-            &         MOBHDR   ,ROBODY   ,MDBOTP   ,MDBOCH   ,&
-            &         MDBDAT   ,MDBETM   ,MDBSID   ,MDBLAT   ,&
-            &         MDBLON   ,MDBALT   ,MDBMOR   ,MDBSBCMM ,&
-            &         MDBDPT   ,MDBSBQI1 ,MDBSBQI2 ,MDBSBQI3 ,&
-            &         MDBSLC   ,MDBSSIA  ,MDBFOVA  ,MDBSAZA  ,&
-            &         MDBRST   ,MDBVNM   ,MDBVCO   ,MDBESQN  ,&
-            &         MDBPPP   ,MDBPRL   ,MDBVAR   ,MDBOMF   ,&
-            &         MDBFOE   ,MDBFGE   ,MDBSYPC  ,MDBDSTA  ,&
-            &         MDBFLG   ,MDB_abnob_AT_index ,MDBRBLE  ,&
-            &         MDBDBLE
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -106,6 +96,8 @@ INTEGER_M, PARAMETER :: IMAX_BLINFO = 4
 INTEGER_M,      SAVE :: IMAP_BLINFO(0:IMAX_BLINFO) = (/0,1,2,4,8/)
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 
@@ -149,7 +141,7 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 
 !*          2.2   FIND OUT OBSERVATION POINTERS
 
-  IABNOB = MOBHDR(JOBS,MDB_abnob_AT_index)
+  IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
 
 !*
 !     ------------------------------------------------------------------

@@ -59,8 +59,6 @@ USE TPM_GEN
 
 IMPLICIT NONE
 
-#include "nempar.h"
-
 !     * DUMMY:
 INTEGER_M,INTENT(IN)  :: KDGSA
 INTEGER_M,INTENT(IN)  :: KDGL

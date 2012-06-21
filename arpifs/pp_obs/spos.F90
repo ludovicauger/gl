@@ -10,8 +10,8 @@ USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
 USE YOMFPC   , ONLY : NFPDOM
 USE YOMFP4   , ONLY : NSPAFP   ,NSPBFP   ,NSPDFP   ,NGT0FPB  ,NGT03FP
 USE PTRFP4   , ONLY : NFLDAFP
-USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT   ,RFPBED   ,RFPBEL   ,&
-           &RFPBEG   ,RFPBET   ,RFPBEP   ,RFPBEH   ,LFPBED   ,LFPBEL   ,&
+USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT   ,RFPBED   ,&
+           &RFPBEG   ,RFPBET   ,RFPBEP   ,RFPBEH   ,LFPBED   ,&
            &LFPBEG   ,LFPBET   ,LFPBEP   ,LFPBEH
 
 #ifdef DOC
@@ -59,6 +59,7 @@ USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,RFPMAT   ,RFPBED   ,RFPBEL   ,&
 !        Modified : 97-06-09 K. YESSAD  - A-parallelisation, F90 rewriting.
 !        R. El Khatib : 00-08-18 derived types
 !    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra + cleaning
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -211,16 +212,14 @@ DO JFLD=1,NSPAFP
       LLBEL=LFPBEH
       IF (LFPBEH) ZB=-_HALF_*RFPBEH/REAL(NSMAX**2,JPRB)
     ELSE
-      LLBEL=LFPBEL
-      IF (LFPBEL) ZB=-_HALF_*RFPBEL/REAL(NSMAX**2,JPRB)
+      LLBEL=.FALSE.
     ENDIF
   ELSE
     IF (NFLDAFP(JFLD) == TFP_MSL%ICOD) THEN
       LLBEL=LFPBEP
       IF (LFPBEP) ZB=-_HALF_*RFPBEP/REAL(NSMAX**2,JPRB)
     ELSE
-      LLBEL=LFPBEL
-      IF (LFPBEL) ZB=-_HALF_*RFPBEL/REAL(NSMAX**2,JPRB)
+      LLBEL=.FALSE.
     ENDIF
   ENDIF
   IF (LLBEL) THEN

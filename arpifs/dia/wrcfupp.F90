@@ -1,10 +1,24 @@
 SUBROUTINE WRCFUPP
 
-!**** * WRCFUPP  * - ROUTINE TO WRITE SPECIFIC FILE FOR CUMULATED FLUXES
+
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT   ,NULUSR1
+USE YOMCT0   , ONLY : CNMEXP
+USE YOMCT1   , ONLY : LRFILAF
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDYN   , ONLY : TSTEP
+USE YOMOP    , ONLY : CNMCA    ,LINC
+USE YOMMP    , ONLY : MYPROC   ,NSTROUT
+USE YOMCFU   , ONLY : NFDCFU   ,NCFUTS   ,NFRCFU
+
+#ifdef doc
+
+!**** * WRCFUPP * - ROUTINE TO WRITE SPECIFIC FILE FOR INSTANTANEOUS FLUXES
 
 !     PURPOSE.
 !     --------
-!        WRITES YOMGFU ON DISK
+!        WRITES YOMCFU ON DISK
 
 !**   INTERFACE.
 !     ----------
@@ -13,22 +27,23 @@ SUBROUTINE WRCFUPP
 !     EXPLICIT ARGUMENTS :  NONE
 !     --------------------
 
-
 !     IMPLICIT ARGUMENTS :
 !     --------------------
-!        COMMON  YOMGFU
+!        COMMON  YOMCFU
 
 !     METHOD.
 !     -------
+
 !     EXTERNALS.
 !     ----------
 
-!         FAITOU
-!         FANDAR    (SEE MANIPULATION DE FICHIER ARPEGE)
-!         FAIENC
+!         SUPPDATE
+!         NEWFA
+!         FANOUV
+!         FAIRNO
 !         FAIRME
-!         ETC.
-!         WRFUDM
+!         LFILAF
+!         WRCFUDM
 
 !     REFERENCE.
 !     ----------
@@ -36,141 +51,69 @@ SUBROUTINE WRCFUPP
 
 !     AUTHOR.
 !     -------
-!        PHILIPPE COURTIER
+!        O.CLARY
 
-!     MODIFICATIONS.
-!     --------------
-!        ORIGINAL : 91-05-23
-!        FICHIERS ARPEGE (O. CLARY D'APRES WRTRA ET CPREP2) : 09/91
-!        DIMENSION DE ZREAL: O.CLARY 06/92
-!        97-02-28 : JPh. Piedelievre (Distributed Memory)
-!-----------------------------------------------------------------------
-
-#include "tsmbkind.h"
-
-USE YOMLUN   , ONLY : NULOUT   ,NULUSR1
-USE YOMDYN   , ONLY : TSTEP
-USE YOMCT0   , ONLY : CNMEXP   ,NCONF
-USE YOMCT1   , ONLY : LRFILAF
-USE YOMCT3   , ONLY : NSTEP
-USE YOMOP    , ONLY : CNMCA    ,LINC
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMMP    , ONLY : MYPROC
-
+!        ORIGINAL : 06/92
+!        97-03-13 : JPh. Piedelievre (Distributed Memory)
+!        01-08-06 : R. El khatib modularization + debug
+!----------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 
-CHARACTER CLFNSH*16,CLCAR1*5,CLCAR2*4
+CHARACTER(LEN=3) :: CLIDEN
+CHARACTER(LEN=16) :: CLFNSH
 INTEGER_M :: IDATEF(11)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IINC, INBARI, INBARP, INIMES, IOPROC, IREP, ISEC
-
+INTEGER_M :: IINC, INBARI, INBARP, INIMES, IREP, IDTIME
+LOGICAL :: LLIMST
 
 !     -------------------------------------------------------------
 
-!*       1.    PREPARATIONS.
-!              --------------
+!*       1.    PREPARATIONS
+!              ------------
 
-IOPROC=1
+WRITE(NULOUT,*) ' START  WRCFUPP  '
 
-WRITE(NULOUT,*) ' START  WRCFUPP'
-
-!*       1.2   OPEN FILES
-IF (MYPROC == IOPROC) THEN
-  CLCAR1 = 'ICMFL'
-  CLCAR2 = CNMEXP(1:4)
-  IF (NSTEP < 0) THEN
-    WRITE(CLFNSH,'(A5,A4,I5.4)') CLCAR1,CLCAR2,NSTEP
-  ELSE
-    IF (LINC) THEN
-      IINC=NINT(REAL(NSTEP,JPRB)*TSTEP/3600._JPRB)
-    ELSE
-      IINC=NSTEP
-    ENDIF
-    WRITE(CLFNSH,'(A5,A4,''+'',I4.4)') CLCAR1,CLCAR2,IINC
-  ENDIF
-!   VALEUR MIN DE INBARP COMME DANS CPREP2
-  INBARP = 1
-  INIMES = 1
-  INBARI = 0
-  CALL FAITOU(IREP,NULUSR1,.TRUE.,CLFNSH,'UNKNOWN',.TRUE.,.TRUE.,&
-   &INIMES,INBARP,INBARI,CNMCA)
-
-  CALL LFIMST(IREP,NULUSR1,.FALSE.)
-
-!*       1.3   DECIDE ON SUITABLE TIME UNIT.
-  ISEC=NINT(REAL(NSTEP,JPRB)*TSTEP)
-
-!    YEAR
-  IDATEF(1) = NINDAT / 10000
-!    MONTH
-  IDATEF(2) = (NINDAT - 10000*IDATEF(1) ) / 100
-!    DAY IN THE MONTH
-  IDATEF(3) = NINDAT - 10000*IDATEF(1) - 100*IDATEF(2)
-!    HOUR IN THE DAY   (0 OR 12)
-  IDATEF(4) = NSSSSS / 3600
-!    MINUTE IN THE HOUR  (0)
-  IDATEF(5) = 0
-
-  ISEC=ISEC/3600
-  IF (ISEC <= 0) THEN
-!  ANALYSE INITIALISEE
-    IDATEF(6) = 1
-    IDATEF(7) = 0
-    IDATEF(8) = 0
-    IDATEF(9) = 1
-  ELSE
-!  PREVISION A N HEURES D ECHEANCE (OU A N JOURS)
-    IF (ISEC < 65000) THEN
-      IDATEF(6) = 1
-      IDATEF(7) = ISEC
-    ELSE
-      IDATEF(6) = 2
-      IDATEF(7) = ISEC/24
-    ENDIF
-    IDATEF(8) = 0
-    IDATEF(9) = 10
-  ENDIF
-  IF (NCONF == 701) THEN
-!  ANALYSE NON INITIALISEE
-    IDATEF(7) = 0
-    IDATEF(8) = 0
-    IDATEF(9) = 0
-  ENDIF
-
-!   D'APRES DOC GRIB, TABLE 5 (ECMWF), IDATEF(10)=N POUR FICHIER DE
-!   MOYENNE OU CUMUL DE N PREVISIONS OU ANALYSES (AVEC IDATEF(9)=113 OU 114)
-!   CE QUI EST ICI ADAPTE POUR FLUX PHYSIQUES CUMULES TOUS LES PAS DE TEMPS:
-!   N EST LE NOMBRE DE PAS DE TEMPS DU CUMUL
-
-  IDATEF(10) = NSTEP
-  IDATEF(11) = 0
-  CALL FANDAR(IREP,NULUSR1,IDATEF)
-
-!  IDENTIFICATEUR DES FICHIERS D EBAUCHES
-  CALL FAUTIF(IREP,NULUSR1,'ARP')
+INBARP=NFDCFU
+LLIMST=.TRUE.
+INIMES=1
+IDTIME=0
+CLIDEN='ARP'
+IF (NSTEP >= 0 .AND. LINC) THEN
+  IINC=NINT(REAL(NSTEP,JPRB)*TSTEP/3600._JPRB)
+ELSE
+  IINC=NSTEP
 ENDIF
+WRITE(CLFNSH,'(''ICMFL'',A4,''+'',I4.4)') CNMEXP(1:4),IINC
 
-!        ---------------------------------------------------------------
+!*       2.    OPEN FILE
+!              ---------
 
-!*       2.0   WRITE GRID POINT FIELDS ON *FA* FILE :
-!              -------------------------------------
+IF (MYPROC == 1) THEN
+  CALL SUPPDATE(IDTIME,NCFUTS,NFRCFU,IDATEF)
+  CALL NEWFA(INBARP,CNMCA,NULUSR1,CLFNSH,LLIMST,INIMES,CLIDEN,IDATEF)
+ELSEIF (MYPROC <= NSTROUT) THEN
+  CALL FANOUV(IREP,NULUSR1,.FALSE.,CLFNSH,'NEW',.TRUE.,LLIMST,INIMES,INBARP,&
+   &INBARI,CNMCA)
+ENDIF 
+
+!*       3.  WRITE GRID POINT FIELDS ON *FA* FILE
+!            -------------------------------------
 
 CALL WRFUDM(NULUSR1)
-!        ----------------------------------------------------------------
 
-!*       3.    CLOSE FDB, SAVE FILES ETC.
-!              --------------------------
+!*       4.    CLOSE FILE
+!              ----------
 
-IF (MYPROC == IOPROC) THEN
+IF (MYPROC == 1) THEN
   IF (LRFILAF) THEN
     CALL LFILAF(IREP,NULUSR1,.FALSE.)
   ENDIF
   CALL FAIRME(IREP,NULUSR1,'UNKNOWN')
+ELSEIF (MYPROC <= NSTROUT) THEN
+  CALL FAIRNO(IREP,NULUSR1,'DELETE')
 ENDIF
 
-!     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE WRCFUPP

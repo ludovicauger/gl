@@ -9,7 +9,6 @@ USE YOMSENS  , ONLY : NGNMI
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
             &LNPROJ   ,LIFILT
 USE YOMINI   , ONLY : NEINI
-USE YOMFPC   , ONLY : LFPBACK
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMVFP   , ONLY : LREFFP
 USE YOMMP    , ONLY : NUMVMO
@@ -45,7 +44,7 @@ USE TRAJECTORY, ONLY: LTRAJSAVE, STORE_TRAJ_SPEC
 !     Externals.
 !     ----------
 !      Calls SU3YOM, SUALSPA, RERESF, CSTA, UPSPEC, SUORCTV, ARCHFP,
-!            CNMI, CMAC, FLTMODE, FLTRG, EDFI, CNT4, SPNORM, MATCLOSE.
+!            CNMI, CMAC, FLTMODE, FLTRG, EDFI, CNT4, SPNORM.
 !      Called by CNT2, TESTLI, ...
 
 !     Reference.
@@ -78,6 +77,7 @@ USE TRAJECTORY, ONLY: LTRAJSAVE, STORE_TRAJ_SPEC
 !        Modified : 98-10-05 A. Untch     - setup ozone chemistry if restart
 !        Modified : 99-09-17 M. Fisher    - Don't modify SITR and SIPR
 !        Modified : 00-11-06 J. Barkmeijer- Use perturbed tendencies
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -199,12 +199,6 @@ IF (.NOT.LFPART2) THEN
 !              -----------------------------
 
   IF (LNF.AND.(NEINI == 2.OR.NEINI == 4)) CALL EDFI
-!      -----------------------------------------------------------
-
-!*       4.6   CLOSING MATRIX FILES (if needed)
-!              --------------------------------
-
-  CALL MATCLOSE(1)
 
 ENDIF
 !      -----------------------------------------------------------
@@ -225,7 +219,7 @@ IF (.NOT.LFPART2) THEN
 ELSE
   CALL SU4FPOS(.TRUE.,.FALSE.,.FALSE.,0)
   CLCONF(1:1)='0'
-  CALL CPREP4(CLCONF,LFPBACK,LLOVER)
+  CALL CPREP4(CLCONF,LLOVER)
 ENDIF
 !      ---------------------------------------------------------
 

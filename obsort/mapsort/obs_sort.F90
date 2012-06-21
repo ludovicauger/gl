@@ -57,10 +57,6 @@ INTERFACE
 #include "check_duplicates.h"
 END INTERFACE
 
-INTERFACE COLLECT
-#include "int_collect.h"
-END INTERFACE
-
 INTEGER_M :: error_code, i, j, k, key, isum, i_obs, t
 INTEGER_M :: tslot, tstamp, number_of_obs
 INTEGER_M :: owner_proc, dest_proc, obstype
@@ -167,10 +163,11 @@ root = -1
 
 write(log_io,*)'OBS_SORT:  number_of_obs[in]=',number_of_obs
 
-CALL collect(log_io,&
-     &obs, dim1_obs, max_number_of_obs,&
-     &k_obs, number_of_obs,&
-     &root)
+if (max_number_of_obs > 0) then
+  CALL int_collect(obs(1,k_obs+1), dim1_obs * number_of_obs, &
+                   obs(1,1), dim1_obs * max_number_of_obs)
+  number_of_obs = max_number_of_obs
+endif
 
 write(log_io,*)'OBS_SORT: number_of_obs[out]=',number_of_obs
 

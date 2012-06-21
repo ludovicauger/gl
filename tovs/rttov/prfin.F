@@ -1,7 +1,12 @@
       SUBROUTINE PRFIN(PPRES,PAV,PSAV,PSSV,PCV,PEMIS,
      * KNPF,KLENPF,KNAV,KNSAV,KNSSV,KNCV,KNCHPF,
      * PANGL,PANGA,PANGS,PANGSA,PGRODY,KSURF,KSAT,
-     * SQWVAP,SQOZON,SQQ,SQQA,SQQO,XXM,XXW,XXO,IERR)
+     * SQWVAP,SQOZON,SQQ,SQQA,SQQO,XXM,XXW,XXO,
+     * XPATH,XPATH1,SQTPTH,XPATHS,SNAD2,CNAD2,CZEN,CZEN2,SZEN2,
+     * FRACPC,NLEVCD,
+     * TEMP,WMIX,OZON,CLDW,TA,WMIXS,TS,SURFP,CLDP,CLDF,EMIS,
+     * NLEVSF,FRACPS,NSTYPE,SURFW,
+     * IERR)
 C
 C**** *PRFIN* - SETS UP PROFILE VARIABLES FOR *RT* CALCULATIONS.
 C
@@ -85,13 +90,9 @@ C*    *COMMON*
 C          SEE *COMMON* DECK.
 #include "cparam.h"
 #include "geocon.h"
-#include "geopth.h"
 #include "grody.h"
-#include "surf.h"
-#include "prfvar.h"
 #include "prflim.h"
 #include "prfcon.h"
-#include "ircld.h"
 #include "xxtau.h"
 C
       INTEGER, INTENT(IN) :: KNPF,KNCHPF
@@ -101,6 +102,17 @@ C
       REAL PCV(NJPNCV,KNPF),PSSV(NJPNSSV,KNPF),PGRODY(6,KNPF)
       INTEGER KSURF(KNPF)
       INTEGER IERR(KNPF,NJPNSAT),IERRL
+      REAL XPATH(JPPF),XPATH1(JPPF),SQTPTH(JPPF),XPATHS(JPPF)
+      REAL SNAD2(JPPF),CNAD2(JPPF),CZEN(JPPF),CZEN2(JPPF)
+      REAL SZEN2(JPPF)
+      REAL FRACPC(JPPF)
+      INTEGER NLEVCD(JPPF)
+      REAL TEMP(JPLEV,JPPF),WMIX(JPLEV,JPPF),OZON(JPLEV,JPPF),
+     *CLDW(JPLEV,JPPF),TA(JPPF),WMIXS(JPPF),
+     *TS(JPPF),SURFP(JPPF),CLDP(JPPF),CLDF(JPPF),
+     *EMIS(JPCHPF)
+      REAL FRACPS(JPPF),SURFW(JPPF)
+      INTEGER NLEVSF(JPPF),NSTYPE(JPPF)
       DATA ZANGMX/89./,ZPTHMX/1.0E6/
 C      
       IERR(:,:) = 0
@@ -182,7 +194,7 @@ C...surface variables
           IF (PSAV(4,J).LT.0.)THETA=THETA+PI
         ENDIF
         D=MOD(630.-THETA/DEG2RAD,360.)
-        SURFD(J) = D                     ! Surface wind direction (deg)
+C        SURFD(J) = D                     ! Surface wind direction (deg)
 C...cloud variables        
         CLDP(J)  = PCV(1,J)              ! cloud top pressure (hPa)
         CLDF(J)  = PCV(2,J)              ! cloud fraction (0-1)
@@ -290,7 +302,10 @@ C     -----------------------------------------------------------------
 C*         5.   SET UP PROFILE VARIABLES FOR TRANSMITTANCE CALC.
 C               --- -- ------- --------- --- ------------- ----
  500  CONTINUE
-      CALL PRFTAU(KNPF,SQWVAP,SQOZON,SQQ,SQQA,SQQO,XXM,XXW,XXO,KSAT)
+      CALL PRFTAU(KNPF,SQWVAP,SQOZON,SQQ,SQQA,SQQO,XXM,XXW,XXO,
+     * XPATH,XPATH1,SQTPTH,KSAT,
+     * TEMP,WMIX,OZON)
+
 C
 C     -----------------------------------------------------------------
 C

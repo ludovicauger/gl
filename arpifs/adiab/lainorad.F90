@@ -25,7 +25,8 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,PDP95,PDP05,PU95,PV95,PT95,PQ95 &
           &,PO395,PC95,PZUZ95,PZVZ95 &
           &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9 &
-          &,PUP9,PVP9,PTP9,PQP9,PO3P9)
+          &,PUP9,PVP9,PTP9,PQP9,PO3P9 &
+          &,KLOCK,CDLOCK)
 
 #ifdef DOC
 !**** *LAINORAD- semi-LAgrangian scheme:   (adjoint version)
@@ -38,6 +39,12 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !      the origin O in computing a bow on a great circle and calls
 !      a subroutine that performs interpolations at the origin point
 !      of the SL trajectory.
+
+!       Remark: AD code matches with an old version of the direct + TL
+!       code where "LAPINE" had not yen been splitted into LAPINEA+LAPINEB.
+!       Rewriting (using LAPINEAAD+LAPINEBAD) and cleaning (especially
+!       comments and declaration of dummy arguments) has to be done
+!       in the future.
 
 
 !**   Interface.
@@ -271,6 +278,10 @@ SUBROUTINE LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    [Also used if L2TLFF=.T. to store V interpolated at O]
 ! ----------------------------------------------------------------------
 
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
+
 !        Implicit arguments :
 !        --------------------
 
@@ -460,6 +471,12 @@ REAL_B,INTENT(OUT) ::  PO395(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PC95 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZUZ95 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZVZ95 (KPROMA,KFLEV)
+INTEGER_M :: KLOCK(7)
+
+! * INPUT-TEST:
+CHARACTER*8,INTENT(IN) :: CDLOCK
+
+!     ------------------------------------------------------------------
 
 !     LOCAL:
 INTEGER_M :: IWISA(3)
@@ -477,6 +494,12 @@ REAL_B :: ZCOSCO5(KPROMA,KFLEV)
 REAL_B :: ZSINCO5(KPROMA,KFLEV)
 REAL_B :: ZSINLA5(KPROMA,KFLEV)
 REAL_B :: ZCOPHI5(KPROMA,KFLEV)
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LAINORAD') CALL ABOR1('LAINORAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -604,7 +627,8 @@ CALL LARCINAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,PO395,PC95 &
            &,PZUZ95,PZVZ95 &
            &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9 &
-           &,PUP9,PVP9,PTP9,PQP9,PO3P9)
+           &,PUP9,PVP9,PTP9,PQP9,PO3P9 &
+           &,KLOCK,'LARCINAD')
 
 !     ------------------------------------------------------------------
 

@@ -39,6 +39,7 @@ SUBROUTINE SUGPQLIMDM
 !        Mats Hamrud : 98-06-01 Adapt to new output format of SPEREE
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of argument .FALSE. in 'CALL SPEREE'.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -54,7 +55,6 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
             &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
-USE YOMDYN   , ONLY : NLOSP
 USE YOMGEM   , ONLY : VBH      ,VAH      ,NGPTOT   ,NBDYSZ
 USE YOMCT0   , ONLY : LSPRT
 USE YOMCT0B  , ONLY : LECMWF
@@ -143,15 +143,9 @@ DO JKGLO=1,NGPTOT,NPROMA
 
 !*       3.1   FIND SURFACE PRESSURE
 
-  IF(NLOSP == 1) THEN
-    DO JROF=IST,IEND
-      ZPRSHO(JROF,NFLEVG)= ZPS(JROF,IBL)
-    ENDDO
-  ELSE
-    DO JROF=IST,IEND
-      ZPRSHO(JROF,NFLEVG)= EXP(ZPS(JROF,IBL))
-    ENDDO
-  ENDIF
+  DO JROF=IST,IEND
+    ZPRSHO(JROF,NFLEVG)= EXP(ZPS(JROF,IBL))
+  ENDDO
 
 !*       3.2   COMPUTE PRESSURES OF ETA LEVELS
 

@@ -15,8 +15,7 @@ SUBROUTINE CARACO
 USE YOMCT0   , ONLY : LELAM    ,LRPLANE
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMOBA   , ONLY : MNBOTP
-USE YOMDB    , ONLY : MOBHDR   ,ROBHDR   ,MDBLAT   ,MDBLON   ,MDBBOX   ,&
-                     &MDBOTP   ,MDBTLA
+USE YOMDB
 USE YOMGEM   , ONLY : RSTRET   ,RC2P1    ,RC2M1
 USE QALORI   , ONLY : QCAOBS   ,RCALPH
 
@@ -28,6 +27,8 @@ INTEGER_M :: IABOX, IOTP, JO
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZGM, ZMUDEN, ZRMU, ZUS2C
+
+#include "openmp_obs.h"
 
 !--------------------------------------------------------------------
 !  - 1 -  Initialisations

@@ -13,7 +13,7 @@ USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSIDG    ,&
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SCGMAP   ,SIRDEL   ,SIMO     ,SIMI     ,&
             &SIVP     ,SIHEG    ,SIHEG2   ,SITRICA  ,SITRICB  ,&
-            &SITRICC  ,NLOSP    ,TDT      ,BETADT   ,VESL     ,&
+            &SITRICC  ,TDT      ,BETADT   ,VESL     ,&
             &XIDT     ,LIMPF
 USE YOMLAP   , ONLY : NVALUE   ,NSE0     ,RLAPDI   ,RLAPIN
 USE YOMGEM   , ONLY : RSTRET
@@ -62,6 +62,7 @@ USE YOMFIMP  , ONLY : SPVORX, SPTX, SPSPX, SPDIVO, SPDIVINC, &
 !        Mike Cullen and Deborah Salmond
 
 !     Modifications.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 

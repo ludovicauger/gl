@@ -1,23 +1,19 @@
 SUBROUTINE LATTEXTL(KPROMA,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
                  &,KFLEN,KWLAG,KTLAG &
-                 &,LDADVO3,LDCORAN &
+                 &,LDADVO3 &
                  &,PDTS2,PBT,PBDT,PXI &
                  &,KSTEP,KTRSLTYPE,LDTWOTL,LDSETTLS &
                  &,LDADVF,LD2TLFF &
                  &,PESGP,PESGM &
                  &,PGAGT0L,PGAGT0M,PTOD0 &
-                 &,PGAGT9L,PGAGT9M,PTOD9 &
                  &,PSGRTL,PSGRTM,PRCORI,POMVRL,POMVRM,PCMSLP0 &
                  &,POROG,POROGL,POROGM,PTSUR,PRD,PCORDIH,PCORDIF &
-                 &,PVETAH,PRATAX,PRATAH &
                  &,PKAP,PVVEL,PRDELP,PEVEL &
                  &,PUT0,PVT0,PTT0,PQT0,PO3T0,PSVT0 &
-                 &,PUT9,PVT9,PTT9,PQT9,PO3T9,PSVT9 &
                  &,PGAGT5L,PGAGT5M,PTOD5 &
                  &,PSGRT5L,PSGRT5M &
                  &,PKAP5,PVVEL5,PRDELP5,PEVEL5 &
                  &,PUT5,PVT5,PTT5,PQT5,PO3T5 &
-                 &,PUT95,PVT95,PTT95,PQT95,PO3T95 &
                  &,PUNLT9,PVNLT9,PTNLT9 &
                  &,PUL0,PVL0,PTL0 &
                  &,PUL9,PVL9,PTL9,PQL9,PO3L9,PSVL9 &
@@ -26,7 +22,8 @@ SUBROUTINE LATTEXTL(KPROMA,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
                  &,PUNLT95,PVNLT95,PTNLT95 &
                  &,PUL05,PVL05,PTL05 &
                  &,PUL95,PVL95,PTL95,PQL95,PO3L95 &
-                 &,PUT15,PVT15 )      
+                 &,PUT15,PVT15 &
+                 &,CDLOCK)
 
 #ifdef DOC
 !**** *LATTEXTL* Semi-Lagrangian scheme.  (tangent-linear version)
@@ -37,18 +34,15 @@ SUBROUTINE LATTEXTL(KPROMA,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !     Purpose.
 !     --------
 !        * This subroutine computes the equation quantities to be
-!          interpolated at each grid-point 
-!          of the colocation grid (Gauss grid and poles at all levels), 
-!          except for the derivative terms of CUD-5 scheme and the
-!          residual vertical advections of non interpolating vertical
-!          scheme. The terms considered here are the explicit terms and
+!          interpolated at each grid-point of the colocation grid.
+!          The terms considered here are the explicit terms and
 !          the explicit part of the semi-implicit scheme (terms
 !          previously computed in LASSIE or LANHSI).
 !          Equations considered here are equations for tri-dimensional
 !          variables: momentum, temperature, moisture, liquid water, ice,
 !          cloudiness, passive scalar and anhydrostatic variables
 !          (rescaled pressure departure "P-hat" and rescaled pseudo
-!          vertical divergence "d") equations.
+!          vertical divergence "d-hat") equations.
 !        * Remark 1: when an alternate averaging is used for linear terms
 !          in the 2TL SL scheme, the first timestep is treated differently
 !          (first order uncentering), no uncentering is applied to the
@@ -78,7 +72,6 @@ SUBROUTINE LATTEXTL(KPROMA,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !          KWLAG   - type of SL discretisation for momentum equation.
 !          KTLAG   - type of SL discretisation for temperature equation.
 !          LDADVO3 - advection of thermodynamic ozone.
-!          LDCORAN - .T.: analytical computation of 2*Omega*Vec*r if LDADVF=.T.
 !          PDTS2   - 0.5*time step for the first time-integration step of
 !                    a leap-frog scheme or all time-integration steps of
 !                    a two-time level scheme; time step for the following
@@ -100,129 +93,90 @@ SUBROUTINE LATTEXTL(KPROMA,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !          PGAGT0L - semi-implicit term at time t for U-wind equation.
 !          PGAGT0M - semi-implicit term at time t for V-wind equation.
 !          PTOD0   - semi-implicit term at time t for temperature equation.
-!          PGAGT9L - semi-implicit term at time t-dt for U-wind equation.
-!          PGAGT9M - semi-implicit term at time t-dt for V-wind equation.
-!          PTOD9   - semi-implicit term at time t-dt for temperature equation.
-!          PSGRTL  - zonal component of the pressure force
+!          PSGRTL  - zonal component of the pressure force term
 !                    (grad(phi)+RT grad(p)).
-!          PSGRTM  - meridian component of the pressure force.
-!          PRCORI  - Coriolis parameter 2.OMEGA .
-!          POMVRL  - zonal component of 2.OMEGA vectoriel R.
-!          POMVRM  - meridian component of 2.OMEGA vectoriel R.
-!          PCMSLP0 - Coefficient for new thermodynamic equation
-!          POROG   - orography.
-!          POROGL  - zonal component of the orography gradient.
-!          POROGM  - meridian component of the orography gradient.
+!          PSGRTM  - meridian component of the pressure force term.
+!          PRCORI  - Coriolis parameter "f = 2 Omega sin(theta)".
+!          POMVRL  - zonal component of "2 Omega vec a k".
+!          POMVRM  - meridian component of "2 Omega vec a k".
+!          PCMSLP0 - coefficient for Tanguay/Ritchie modification.
+!          POROG   - surface orography.
+!          POROGL  - zonal component of the surface orography gradient.
+!          POROGM  - meridian component of the surface orography gradient.
 !          PTSUR   - Reference surface temperature (standard atmosphere).
 !          PRD     - Dry air constant.
 !          PCORDIH - Values for the new thermodynamic eq. at half levels
 !          PCORDIF - Values for the new thermodynamic eq. at full levels
-!          PVETAH  - Half levels eta values
-!          PRATAX  - curvature term Cx = dm/dx (used when plane).
-!          PRATAH  - curvature term Cy = dm/dy (used when plane).
-!          PKAP    - R/CP at t.
-!          PVVEL   - (OMEGA)/P at t.
-!          PRDELP  - 1/PDELP0 at t.
-!          PEVEL   - ETADOT dP/dETA at t.
-!          PUT0    - U-component of the wind at t.
-!          PVT0    - V-component of the wind at t.
-!          PTT0    - temperature at t.
-!          PQT0    - humidity at t.
-!          PO3T0   - ozone mixing ratio at t (EC).
-!          PSVT0   - passive scalars at t.
-!          PUT9    - U-component of the wind at t-dt.
-!          PVT9    - V-component of the wind at t-dt.
-!          PTT9    - temperature at t-dt.
-!          PQT9    - humidity at t-dt.
-!          PO3T9   - ozone mixing ratio at t-dt (EC).
-!          PSVT9   - passive scalars at t-dt.
+!          PKAP    - "R/cp" on layers at t.
+!          PVVEL   - "omega/prehyd" on layers a t.
+!          PRDELP  - "1/(pressure depth of layers)" at t.
+!          PEVEL   - "etadot (d prehyd/d eta)" on interlayers at t.
+!          PUT0    - U-component of the wind on layers at t.
+!          PVT0    - V-component of the wind on layers at t.
+!          PTT0    - temperature on layers at t.
+!          PQT0    - humidity on layers at t.
+!          PO3T0   - ozone mixing ratio "O3" on layers at t.
+!          PSVT0   - passive scalars on layers at t.
 ! ---------------------- trajectory variables -------------------------
 !          PGAGT5L - semi-implicit term at time t for U-wind equation.
 !          PGAGT5M - semi-implicit term at time t for V-wind equation.
 !          PTOD5   - semi-implicit term at time t for temperature equation.
-!          PSGRT5L - zonal component of the pressure force
-!          PSGRT5M - meridian component of the pressure force.
-!          PKAP5   - R/CP at t.
-!          PVVEL5  - (OMEGA)/P at t.
-!          PRDELP5 - 1/PDELP0 at t.
-!          PEVEL5  - ETADOT dP/dETA at t.
-!          PUT5    - U-component of the wind at t.
-!          PVT5    - V-component of the wind at t.
-!          PTT5    - temperature at t.
-!          PQT5    - humidity at t.
-!          PO3T5   - ozone mixing ratio at t (EC).
-!          PUT95   - U-component of the wind at t-dt.
-!          PVT95   - V-component of the wind at t-dt.
-!          PTT95   - temperature at t-dt.
-!          PQT95   - humidity at t-dt.
-!          PO3T95  - ozone mixing ratio at t-dt (EC).
+!          PSGRT5L - zonal component of the pressure force term.
+!          PSGRT5M - meridian component of the pressure force term.
+!          PKAP5   - "R/cp" on layers at t.
+!          PVVEL5  - "omega/prehyd" on layers a t.
+!          PRDELP5 - "1/(pressure depth of layers)" at t.
+!          PEVEL5  - "etadot (d prehyd/d eta)" on interlayers at t.
+!          PUT5    - U-component of the wind on layers at t.
+!          PVT5    - V-component of the wind on layers at t.
+!          PTT5    - temperature on layers at t.
+!          PQT5    - humidity on layers at t.
+!          PO3T5   - ozone mixing ratio "O3" on layers at t.
 ! ---------------------------------------------------------------------
 
 !        INPUT/OUTPUT:
 !          PUNLT9  - nonlinear term in U-equn at t-dt.
 !          PVNLT9  - nonlinear term in V-equn at t-dt.
 !          PTNLT9  - nonlinear term in T-equn at t-dt.
-!          PUL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KWLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KWLAG=3,
+!          PUL0    - second SL quantity to be
+!                    interpolated (linearly) at O if KWLAG=3,
 !                    for the U-wind equation.
-!          PVL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KWLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KWLAG=3,
+!          PVL0    - second SL quantity to be
+!                    interpolated (linearly) at O if KWLAG=3,
 !                    for the V-wind equation.
-!          PTL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KTLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KTLAG=3,
+!          PTL0    - second SL quantity to be
+!                    interpolated (linearly) at O if KTLAG=3,
 !                    for the temperature equation.
-!          PUL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the wind equation: U-component.
-!          PVL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the wind equation: V-component.
-!          PTL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the temperature equation.
-!          PQL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the humidity equation.
-!          PO3L9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the ozone mixing ratio (EC).
-!          PSVL9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the passive scalar equations.
-!          PUT1    - t+dt term and other final point terms
-!                    for the U-wind equation.
-!          PVT1    - t+dt term and other final point terms
-!                    for the V-wind equation.
-!          PTT1    - t+dt term and other final point terms
-!                    for the temperature equation.
+!          PUL9    - SL quantity to be interpolated at O for U-wind eqn.
+!          PVL9    - SL quantity to be interpolated at O for V-wind eqn.
+!          PTL9    - SL quantity to be interpolated at O for "T" equation.
+!          PQL9    - SL quantity to be interpolated at O for "q" equation.
+!          PO3L9   - SL quantity to be interpolated at O for "O3" equation.
+!          PSVL9   - SL quantity to be interpolated at O
+!                    for the passive scalar equations.
+!          PUT1    - t+dt term and other final point terms for U-wind eqn.
+!          PVT1    - t+dt term and other final point terms for V-wind eqn.
+!          PTT1    - t+dt term and other final point terms for "T" eqn.
 ! ---------------------- trajectory variables -------------------------
 !          PUNLT95 - nonlinear term in U-equn at t-dt.
 !          PVNLT95 - nonlinear term in V-equn at t-dt.
 !          PTNLT95 - nonlinear term in T-equn at t-dt.
-!          PUL05   - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KWLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KWLAG=3,
+!          PUL05   - second SL quantity to be
+!                    interpolated (linearly) at O if KWLAG=3,
 !                    for the U-wind equation.
-!          PVL05   - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KWLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KWLAG=3,
+!          PVL05   - second SL quantity to be
+!                    interpolated (linearly) at O if KWLAG=3,
 !                    for the V-wind equation.
-!          PTL05   - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KTLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KTLAG=3,
+!          PTL05   - second SL quantity to be
+!                    interpolated (linearly) at O if KTLAG=3,
 !                    for the temperature equation.
-!          PUL95   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the wind equation: U-component.
-!          PVL95   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the wind equation: V-component.
-!          PTL95   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the temperature equation.
-!          PQL95   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the humidity equation.
-!          PO3L95  - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the ozone mixing ratio (EC).
-!                    origin point for the cloud ice water.
-!          PUT15   - t+dt term and other final point terms
-!                    for the U-wind equation.
-!          PVT15   - t+dt term and other final point terms
-!                    for the V-wind equation.
+!          PUL95   - SL quantity to be interpolated at O for U-wind eqn.
+!          PVL95   - SL quantity to be interpolated at O for V-wind eqn.
+!          PTL95   - SL quantity to be interpolated at O for "T" equation.
+!          PQL95   - SL quantity to be interpolated at O for "q" equation.
+!          PO3L95  - SL quantity to be interpolated at O for "O3" equation.
+!          PUT15   - t+dt term and other final point terms for U-wind eqn.
+!          PVT15   - t+dt term and other final point terms for V-wind eqn.
 ! ---------------------------------------------------------------------
 
 !        OUTPUT:
@@ -234,6 +188,10 @@ SUBROUTINE LATTEXTL(KPROMA,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !                    * PUSI for U-wind equation.
 !                    * PVSI for V-wind equation.
 !                    * PTSI for temperature equation.
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -258,6 +216,7 @@ SUBROUTINE LATTEXTL(KPROMA,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !     Modifications.
 !     --------------
 !        Original : 99/08/10.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ------------------------------------------------------------------
 #endif
 
@@ -266,7 +225,7 @@ SUBROUTINE LATTEXTL(KPROMA,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 IMPLICIT NONE
 
 
-!     INPUT:
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
@@ -277,7 +236,6 @@ INTEGER_M,INTENT(IN) ::  KFLEN
 INTEGER_M,INTENT(IN) ::  KWLAG
 INTEGER_M,INTENT(IN) ::  KTLAG
 LOGICAL,INTENT(IN) ::  LDADVO3
-LOGICAL,INTENT(IN) ::  LDCORAN
 REAL_B,INTENT(IN) ::  PDTS2
 REAL_B,INTENT(IN) ::  PBT
 REAL_B,INTENT(IN) ::  PBDT(KPROMA)
@@ -293,9 +251,6 @@ REAL_B,INTENT(IN) ::  PESGM
 REAL_B,INTENT(IN) ::  PGAGT0L(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PGAGT0M(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PTOD0  (KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PGAGT9L(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PGAGT9M(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PTOD9  (KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PSGRTL (KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PSGRTM (KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PRCORI(KPROMA)
@@ -307,9 +262,6 @@ REAL_B,INTENT(IN) ::  POROGL(KPROMA),POROGM(KPROMA)
 REAL_B,INTENT(IN) ::  PTSUR
 REAL_B,INTENT(IN) ::  PRD
 REAL_B,INTENT(IN) ::  PCORDIH(0:KFLEV),PCORDIF(KFLEV)
-REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
-REAL_B,INTENT(IN) ::  PRATAX(KPROMA)
-REAL_B,INTENT(IN) ::  PRATAH(KPROMA)
 REAL_B,INTENT(IN) ::  PKAP(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PVVEL(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PRDELP(KPROMA,KFLEV)
@@ -320,12 +272,6 @@ REAL_B,INTENT(IN) ::  PTT0(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PQT0(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PO3T0(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PSVT0(KPROMA,KFLEV,KFPASS)
-REAL_B,INTENT(IN) ::  PUT9(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PVT9(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PTT9(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PQT9(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PO3T9(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PSVT9(KPROMA,KFLEV,KFPASS)
 REAL_B,INTENT(IN) ::  PGAGT5L(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PGAGT5M(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PTOD5  (KPROMA,KFLEV)
@@ -340,12 +286,7 @@ REAL_B,INTENT(IN) ::  PVT5(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PTT5(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PQT5(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PO3T5(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PUT95(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PVT95(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PTT95(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PQT95(KPROMA,KFLEV)
-REAL_B,INTENT(IN) ::  PO3T95(KPROMA,KFLEV)
-!     INPUT/OUTPUT:
+! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) ::  PUNLT9(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PVNLT9(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PTNLT9(KPROMA,KFLEV)
@@ -374,12 +315,15 @@ REAL_B,INTENT(INOUT) ::  PQL95(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PO3L95(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PUT15(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PVT15(KPROMA,KFLEV)
-!     OUTPUT:
+! * OUTPUT:
 REAL_B,INTENT(OUT) ::  PUSI(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PVSI(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PTSI(KPROMA,KFLEV)
 
-!     LOCAL:
+! * INPUT-TEST:
+CHARACTER*8,INTENT(IN) :: CDLOCK
+
+! * LOCAL REAL ARRAYS:
 !     Variables depending on second-order uncentering "xidt":
 !       - first timestep: ZXIGM=1-xidt; ZXIGP=1+xidt
 !       - other timesteps: ZXIGM=ZXIGP=1+xidt
@@ -414,12 +358,17 @@ REAL_B :: ZUSI5(KPROMA)
 REAL_B :: ZVSI5(KPROMA)
 REAL_B :: ZTSI5(KPROMA)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JROF, JVAR
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: JLEV, JVAR
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZCMSLP, ZXIGM, ZXIGP
 
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LATTEXTL') CALL ABOR1('LATTEXTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -529,44 +478,8 @@ IF (LDTWOTL) THEN
       PUNLT9(KSTART:KPROF,JLEV)=ZMOY1U(KSTART:KPROF)+PUSI(KSTART:KPROF,JLEV)
     ENDIF
 
-    IF (KWLAG == 1) THEN     !! T/L NOT DONE !!
-      IF (PXI > _ZERO_) THEN
-        PUL0(KSTART:KPROF,JLEV)=PUL0(KSTART:KPROF,JLEV)&
-         &+_TWO_*ZMOYUNL(KSTART:KPROF)
-        PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV)&
-         &-ZXIGP*PUSI(KSTART:KPROF,JLEV)
-        PUL9(KSTART:KPROF,JLEV)=PUL9(KSTART:KPROF,JLEV)&
-         &+PUT0(KSTART:KPROF,JLEV)&
-         &-ZXIGM*PUSI(KSTART:KPROF,JLEV)
-        PUSI(KSTART:KPROF,JLEV)=ZXIGP*PUSI(KSTART:KPROF,JLEV)
-      ELSE
-        PUL0(KSTART:KPROF,JLEV)=PUL0(KSTART:KPROF,JLEV)&
-         &+_TWO_*ZMOYUNL(KSTART:KPROF)
-        PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV)&
-         &-PESGP*PUSI(KSTART:KPROF,JLEV)
-        PUL9(KSTART:KPROF,JLEV)=PUL9(KSTART:KPROF,JLEV)&
-         &+PUT0(KSTART:KPROF,JLEV)&
-         &-PESGM*PUSI(KSTART:KPROF,JLEV)
-        PUSI(KSTART:KPROF,JLEV)=PESGP*PUSI(KSTART:KPROF,JLEV)
-      ENDIF
-    ELSEIF (KWLAG == 2) THEN     !! T/L NOT DONE !!
-      IF (PXI > _ZERO_) THEN
-        PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV)&
-         &+ZMOYUNL(KSTART:KPROF)-ZXIGP*PUSI(KSTART:KPROF,JLEV)
-        PUL9(KSTART:KPROF,JLEV)=PUL9(KSTART:KPROF,JLEV)&
-         &+PUT0(KSTART:KPROF,JLEV)&
-         &+ZMOYUNL(KSTART:KPROF)-ZXIGM*PUSI(KSTART:KPROF,JLEV)
-        PUSI(KSTART:KPROF,JLEV)=ZXIGP*PUSI(KSTART:KPROF,JLEV)
-      ELSE
-        PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV)&
-         &+PESGP*ZMOYUNL(KSTART:KPROF)&
-         &-PESGP*PUSI(KSTART:KPROF,JLEV)
-        PUL9(KSTART:KPROF,JLEV)=PUL9(KSTART:KPROF,JLEV)&
-         &+PUT0(KSTART:KPROF,JLEV)&
-         &+PESGM*ZMOYUNL(KSTART:KPROF)&
-         &-PESGM*PUSI(KSTART:KPROF,JLEV)
-        PUSI(KSTART:KPROF,JLEV)=PESGP*PUSI(KSTART:KPROF,JLEV)
-      ENDIF
+    IF (KWLAG == 2) THEN     !! T/L NOT YET DONE !!
+
     ELSEIF (KWLAG == 3) THEN
       IF (KTRSLTYPE == 1) THEN   ! recompute trajectory
         IF (PXI > _ZERO_) THEN
@@ -732,44 +645,8 @@ IF (LDTWOTL) THEN
       PVNLT9(KSTART:KPROF,JLEV)=ZMOY1V(KSTART:KPROF)+PVSI(KSTART:KPROF,JLEV)
     ENDIF
 
-    IF (KWLAG == 1) THEN      !! T/L NOT DONE !!
-      IF (PXI > _ZERO_) THEN
-        PVL0(KSTART:KPROF,JLEV)=PVL0(KSTART:KPROF,JLEV)&
-         &+_TWO_*ZMOYVNL(KSTART:KPROF)
-        PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV)&
-         &-ZXIGP*PVSI(KSTART:KPROF,JLEV)
-        PVL9(KSTART:KPROF,JLEV)=PVL9(KSTART:KPROF,JLEV)&
-         &+PVT0(KSTART:KPROF,JLEV)&
-         &-ZXIGM*PVSI(KSTART:KPROF,JLEV)
-        PVSI(KSTART:KPROF,JLEV)=ZXIGP*PVSI(KSTART:KPROF,JLEV)
-      ELSE
-        PVL0(KSTART:KPROF,JLEV)=PVL0(KSTART:KPROF,JLEV)&
-         &+_TWO_*ZMOYVNL(KSTART:KPROF)
-        PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV)&
-         &-PESGP*PVSI(KSTART:KPROF,JLEV)
-        PVL9(KSTART:KPROF,JLEV)=PVL9(KSTART:KPROF,JLEV)&
-         &+PVT0(KSTART:KPROF,JLEV)&
-         &-PESGM*PVSI(KSTART:KPROF,JLEV)
-        PVSI(KSTART:KPROF,JLEV)=PESGP*PVSI(KSTART:KPROF,JLEV)
-      ENDIF
-    ELSEIF (KWLAG == 2) THEN      !! T/L NOT DONE !!
-      IF (PXI > _ZERO_) THEN
-        PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV)&
-         &+ZMOYVNL(KSTART:KPROF)-ZXIGP*PVSI(KSTART:KPROF,JLEV)
-        PVL9(KSTART:KPROF,JLEV)=PVL9(KSTART:KPROF,JLEV)&
-         &+PVT0(KSTART:KPROF,JLEV)&
-         &+ZMOYVNL(KSTART:KPROF)-ZXIGM*PVSI(KSTART:KPROF,JLEV)
-        PVSI(KSTART:KPROF,JLEV)=ZXIGP*PVSI(KSTART:KPROF,JLEV)
-      ELSE
-        PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV)&
-         &+PESGP*ZMOYVNL(KSTART:KPROF)&
-         &-PESGP*PVSI(KSTART:KPROF,JLEV)
-        PVL9(KSTART:KPROF,JLEV)=PVL9(KSTART:KPROF,JLEV)&
-         &+PVT0(KSTART:KPROF,JLEV)&
-         &+PESGM*ZMOYVNL(KSTART:KPROF)&
-         &-PESGM*PVSI(KSTART:KPROF,JLEV)
-        PVSI(KSTART:KPROF,JLEV)=PESGP*PVSI(KSTART:KPROF,JLEV)
-      ENDIF
+    IF (KWLAG == 2) THEN      !! T/L NOT YET DONE !!
+
     ELSEIF (KWLAG == 3) THEN
       IF (KTRSLTYPE == 1) THEN   ! recompute trajectory
         IF (PXI > _ZERO_) THEN
@@ -848,100 +725,13 @@ IF (LDTWOTL) THEN
 
 ELSE         !!! T/L OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 
-  DO JLEV=1,KFLEV
-
-    IF (LDADVF) THEN
-      ZMOY1U(KSTART:KPROF) = -PDTS2*PSGRTL(KSTART:KPROF,JLEV)
-    ELSE
-      ZMOY1U(KSTART:KPROF)=PDTS2*&
-       &(PRCORI(KSTART:KPROF)*PVT0(KSTART:KPROF,JLEV)&
-       &-PSGRTL(KSTART:KPROF,JLEV))
-    ENDIF
-    PUSI(KSTART:KPROF,JLEV)=PBT*PGAGT0L(KSTART:KPROF,JLEV)
-    IF (KWLAG == 1) THEN
-      PUL0(KSTART:KPROF,JLEV)=PUL0(KSTART:KPROF,JLEV)&
-       &+_TWO_*ZMOY1U(KSTART:KPROF)
-      PUL9(KSTART:KPROF,JLEV)=PUL9(KSTART:KPROF,JLEV)&
-       &+PUT9(KSTART:KPROF,JLEV)&
-       &+PESGM*PUSI(KSTART:KPROF,JLEV)&
-       &+PESGM*(-PBT*PGAGT9L(KSTART:KPROF,JLEV))
-    ELSEIF(KWLAG == 2) THEN
-      PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV)&
-       &+PESGP*ZMOY1U(KSTART:KPROF)
-      PUL9(KSTART:KPROF,JLEV)=PUL9(KSTART:KPROF,JLEV)&
-       &+PUT9(KSTART:KPROF,JLEV)&
-       &+PESGM*ZMOY1U(KSTART:KPROF)+PESGM*PUSI(KSTART:KPROF,JLEV)&
-       &+PESGM*(-PBT*PGAGT9L(KSTART:KPROF,JLEV))
-    ELSEIF(KWLAG == 3) THEN
-      PUL0(KSTART:KPROF,JLEV)=PUL0(KSTART:KPROF,JLEV)&
-       &+PESGM*ZMOY1U(KSTART:KPROF)+PESGM*PUSI(KSTART:KPROF,JLEV)&
-       &+PESGM*(-PBT*PGAGT9L(KSTART:KPROF,JLEV))
-      PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV)&
-       &+PESGP*ZMOY1U(KSTART:KPROF)
-      PUL9(KSTART:KPROF,JLEV)=PUL9(KSTART:KPROF,JLEV)+PUT9(KSTART:KPROF,JLEV)
-    ENDIF
-    PUSI(KSTART:KPROF,JLEV)=PESGP*PUSI(KSTART:KPROF,JLEV)
-
-    IF (LDADVF) THEN
-      ZMOY1V(KSTART:KPROF) = -PDTS2*PSGRTM(KSTART:KPROF,JLEV)
-    ELSE
-      ZMOY1V(KSTART:KPROF)=-PDTS2*&
-       &(PRCORI(KSTART:KPROF)*PUT0(KSTART:KPROF,JLEV)&
-       &+PSGRTM(KSTART:KPROF,JLEV))
-    ENDIF
-    PVSI(KSTART:KPROF,JLEV)=PBT*PGAGT0M(KSTART:KPROF,JLEV)
-    IF (KWLAG == 1) THEN
-      PVL0(KSTART:KPROF,JLEV)=PVL0(KSTART:KPROF,JLEV)&
-       &+_TWO_*ZMOY1V(KSTART:KPROF)
-      PVL9(KSTART:KPROF,JLEV)=PVL9(KSTART:KPROF,JLEV)&
-       &+PVT9(KSTART:KPROF,JLEV)&
-       &+PESGM*PVSI(KSTART:KPROF,JLEV)&
-       &+PESGM*(-PBT*PGAGT9M(KSTART:KPROF,JLEV))
-    ELSEIF(KWLAG == 2) THEN
-      PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV)&
-       &+PESGP*ZMOY1V(KSTART:KPROF)
-      PVL9(KSTART:KPROF,JLEV)=PVL9(KSTART:KPROF,JLEV)&
-       &+PVT9(KSTART:KPROF,JLEV)&
-       &+PESGM*ZMOY1V(KSTART:KPROF)+PESGM*PVSI(KSTART:KPROF,JLEV)&
-       &+PESGM*(-PBT*PGAGT9M(KSTART:KPROF,JLEV))
-    ELSEIF(KWLAG == 3) THEN
-      PVL0(KSTART:KPROF,JLEV)=PVL0(KSTART:KPROF,JLEV)&
-       &+PESGM*ZMOY1V(KSTART:KPROF)+PESGM*PVSI(KSTART:KPROF,JLEV)&
-       &+PESGM*(-PBT*PGAGT9M(KSTART:KPROF,JLEV))
-      PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV)&
-       &+PESGP*ZMOY1V(KSTART:KPROF)
-      PVL9(KSTART:KPROF,JLEV)=PVL9(KSTART:KPROF,JLEV)+PVT9(KSTART:KPROF,JLEV)
-    ENDIF
-    PVSI(KSTART:KPROF,JLEV)=PESGP*PVSI(KSTART:KPROF,JLEV)
-
-  ENDDO
-
 ENDIF
 
-IF(LDADVF.AND.(KTRSLTYPE == 1)) THEN
-  IF (LDCORAN) THEN
-    IF (LD2TLFF) THEN
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
-          PUT15(JROF,JLEV) = PUT15(JROF,JLEV)-POMVRL(JROF)
-          PVT15(JROF,JLEV) = PVT15(JROF,JLEV)-POMVRM(JROF)
-        ENDDO
-      ENDDO
-    ENDIF
-  ELSE
-    DO JLEV=1,KFLEV
-      IF (LD2TLFF) THEN
-        DO JROF=KSTART,KPROF
-          PUT15(JROF,JLEV) = PUT15(JROF,JLEV)-POMVRL(JROF)
-          PVT15(JROF,JLEV) = PVT15(JROF,JLEV)-POMVRM(JROF)
-        ENDDO
-      ENDIF
-      DO JROF=KSTART,KPROF
-        PUL95(JROF,JLEV) = PUL95(JROF,JLEV)+POMVRL(JROF)
-        PVL95(JROF,JLEV) = PVL95(JROF,JLEV)+POMVRM(JROF)
-      ENDDO
-    ENDDO
-  ENDIF
+IF(LD2TLFF.AND.LDADVF.AND.(KTRSLTYPE == 1)) THEN
+  DO JLEV=1,KFLEV
+    PUT15(KSTART:KPROF,JLEV)=PUT15(KSTART:KPROF,JLEV)-POMVRL(KSTART:KPROF)
+    PVT15(KSTART:KPROF,JLEV)=PVT15(KSTART:KPROF,JLEV)-POMVRM(KSTART:KPROF)
+  ENDDO
 ENDIF
 
 !*       2.   Temperature equation.
@@ -1052,44 +842,9 @@ IF (LDTWOTL) THEN
     ELSE
       PTNLT9(KSTART:KPROF,JLEV)=ZMOY1T(KSTART:KPROF)+PTSI(KSTART:KPROF,JLEV)
     ENDIF
-    IF (KTLAG == 1) THEN      !! T/L NOT DONE !!
-      IF (PXI > _ZERO_) THEN
-        PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
-         &+_TWO_*ZMOYTNL(KSTART:KPROF)
-        PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
-         &-ZXIGP*PTSI(KSTART:KPROF,JLEV)
-        PTL9(KSTART:KPROF,JLEV)=PTL9(KSTART:KPROF,JLEV)&
-         &+PTT0(KSTART:KPROF,JLEV)&
-         &-ZXIGM*PTSI(KSTART:KPROF,JLEV)
-        PTSI(KSTART:KPROF,JLEV)=ZXIGP*PTSI(KSTART:KPROF,JLEV)
-      ELSE
-        PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
-         &+_TWO_*ZMOYTNL(KSTART:KPROF)
-        PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
-         &-PESGP*PTSI(KSTART:KPROF,JLEV)
-        PTL9(KSTART:KPROF,JLEV)=PTL9(KSTART:KPROF,JLEV)&
-         &+PTT0(KSTART:KPROF,JLEV)&
-         &-PESGM*PTSI(KSTART:KPROF,JLEV)
-        PTSI(KSTART:KPROF,JLEV)=PESGP*PTSI(KSTART:KPROF,JLEV)
-      ENDIF
-    ELSEIF (KTLAG == 2) THEN      !! T/L NOT DONE !!
-      IF (PXI > _ZERO_) THEN
-        PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
-         &+ZMOYTNL(KSTART:KPROF)-ZXIGP*PTSI(KSTART:KPROF,JLEV)
-        PTL9(KSTART:KPROF,JLEV)=PTL9(KSTART:KPROF,JLEV)&
-         &+PTT0(KSTART:KPROF,JLEV)&
-         &+ZMOYTNL(KSTART:KPROF)-ZXIGM*PTSI(KSTART:KPROF,JLEV)
-        PTSI(KSTART:KPROF,JLEV)=ZXIGP*PTSI(KSTART:KPROF,JLEV)
-      ELSE
-        PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
-         &+PESGP*ZMOYTNL(KSTART:KPROF)&
-         &-PESGP*PTSI(KSTART:KPROF,JLEV)
-        PTL9(KSTART:KPROF,JLEV)=PTL9(KSTART:KPROF,JLEV)&
-         &+PTT0(KSTART:KPROF,JLEV)&
-         &+PESGM*ZMOYTNL(KSTART:KPROF)&
-         &-PESGM*PTSI(KSTART:KPROF,JLEV)
-        PTSI(KSTART:KPROF,JLEV)=PESGP*PTSI(KSTART:KPROF,JLEV)
-      ENDIF
+
+    IF (KTLAG == 2) THEN      !! T/L NOT YET DONE !!
+
     ELSEIF (KTLAG == 3) THEN
       IF (KTRSLTYPE == 1) THEN
         IF (PXI > _ZERO_) THEN
@@ -1154,59 +909,12 @@ IF (LDTWOTL) THEN
 
 ELSE         !!! T/L OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 
-  DO JLEV=1,KFLEV
-
-    ZMOY1T(KSTART:KPROF)=&
-     &PDTS2*PKAP(KSTART:KPROF,JLEV)*PTT0(KSTART:KPROF,JLEV)&
-     &*PVVEL(KSTART:KPROF,JLEV)&
-     &+PDTS2*ZCMSLP*PCORDIF(JLEV)&
-     &*PUT0(KSTART:KPROF,JLEV)*POROGL(KSTART:KPROF)&
-     &+PDTS2*ZCMSLP*PCORDIF(JLEV)&
-     &*PVT0(KSTART:KPROF,JLEV)*POROGM(KSTART:KPROF)&
-     &+PDTS2*ZCMSLP*(PCORDIH(JLEV)-PCORDIH(JLEV-1))*_HALF_ &
-     &*(PEVEL(KSTART:KPROF,JLEV)+PEVEL(KSTART:KPROF,JLEV-1))&
-     &*PRDELP(KSTART:KPROF,JLEV)*POROG(KSTART:KPROF)
-    PTSI(KSTART:KPROF,JLEV)=PBDT(KSTART:KPROF)*PTOD0(KSTART:KPROF,JLEV)
-    IF (KTLAG == 1) THEN
-      PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
-       &+_TWO_*ZMOY1T(KSTART:KPROF)
-      PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
-       &-PCORDIF(JLEV)*ZCMSLP*POROG(KSTART:KPROF)       
-      PTL9(KSTART:KPROF,JLEV)=PTL9(KSTART:KPROF,JLEV)&
-       &+PTT9(KSTART:KPROF,JLEV)&
-       &+PESGM*PTSI(KSTART:KPROF,JLEV)&
-       &+PESGM*(-PBDT(KSTART:KPROF)*PTOD9(KSTART:KPROF,JLEV))&
-       &+PCORDIF(JLEV)*ZCMSLP*POROG(KSTART:KPROF)       
-    ELSEIF (KTLAG == 2) THEN
-      PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
-       &+PESGP*ZMOY1T(KSTART:KPROF)&
-       &-PCORDIF(JLEV)*ZCMSLP*POROG(KSTART:KPROF)       
-      PTL9(KSTART:KPROF,JLEV)=PTL9(KSTART:KPROF,JLEV)&
-       &+PTT9(KSTART:KPROF,JLEV)&
-       &+PESGM*ZMOY1T(KSTART:KPROF)+PESGM*PTSI(KSTART:KPROF,JLEV)&
-       &+PESGM*(-PBDT(KSTART:KPROF)*PTOD9(KSTART:KPROF,JLEV))&
-       &+PCORDIF(JLEV)*ZCMSLP*POROG(KSTART:KPROF)       
-    ELSEIF (KTLAG == 3) THEN
-      PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
-       &+PESGM*ZMOY1T(KSTART:KPROF)+PESGM*PTSI(KSTART:KPROF,JLEV)&
-       &+PESGM*(-PBDT(KSTART:KPROF)*PTOD9(KSTART:KPROF,JLEV))
-      PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
-       &+PESGP*ZMOY1T(KSTART:KPROF)&
-       &-PCORDIF(JLEV)*ZCMSLP*POROG(KSTART:KPROF)       
-      PTL9(KSTART:KPROF,JLEV)=PTL9(KSTART:KPROF,JLEV)&
-       &+PTT9(KSTART:KPROF,JLEV)&
-       &+PCORDIF(JLEV)*ZCMSLP*POROG(KSTART:KPROF)       
-    ENDIF
-    PTSI(KSTART:KPROF,JLEV)=PESGP*PTSI(KSTART:KPROF,JLEV)
-
-  ENDDO
-
 ENDIF
 
 !*       3.   Other thermodynamic equations: 
 !             - Moisture equation.
-!             - Prognostic ozone equation (EC).
-!             - Liquid water, ice and cloudiness equations.
+!             - Prognostic ozone equation.
+!             - Liquid water, ice and cloudiness equations (TL not yet coded).
 
 IF (LDTWOTL) THEN
 
@@ -1228,13 +936,6 @@ IF (LDTWOTL) THEN
 
 ELSE    !!! T/L OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 
-! PQL9(KSTART:KPROF,1:KFLEV) = PQL9(KSTART:KPROF,1:KFLEV)&
-!  &+PQT9(KSTART:KPROF,1:KFLEV)
-! IF (LDADVO3) THEN
-!   PO3L9(KSTART:KPROF,1:KFLEV) = PO3L9(KSTART:KPROF,1:KFLEV)&
-!    &+PO3T9(KSTART:KPROF,1:KFLEV)
-! ENDIF
-
 ENDIF
 
 !*       4.   Passive scalars equations.
@@ -1247,13 +948,7 @@ IF (LDTWOTL) THEN
      &+PSVT0(KSTART:KPROF,1:KFLEV,JVAR)
   ENDDO
 
-ELSE
-
-  DO JVAR=1,KFPASS
-    PSVL9(KSTART:KPROF,1:KFLEV,JVAR)=&
-     &PSVL9(KSTART:KPROF,1:KFLEV,JVAR)&
-     &+PSVT9(KSTART:KPROF,1:KFLEV,JVAR)
-  ENDDO
+ELSE    !!! T/L OF THREE-TIME-LEVEL SCHEME NOT DONE !!!
 
 ENDIF
 

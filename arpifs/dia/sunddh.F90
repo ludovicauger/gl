@@ -59,7 +59,7 @@ SUBROUTINE SUNDDH
 !     98-05-27. A. Beljaars: boundary layer heigth included.
 !     00-05-15. C. Jakob: new surface DDH (Tiles et al.)
 !     01-01-26 R. El Khatib sucddh moved from su0yoma and called under LECMWF
-
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 
@@ -68,13 +68,13 @@ SUBROUTINE SUNDDH
 USE YOMDIM   , ONLY : NFPASS
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR 
 USE YOMLDDH  , ONLY : LSDDH    ,LHDGLB   ,LHDZON   ,LHDDOP   ,&
-            &LHDREP   ,LHDLFI   ,LHDHKS   ,LHDMCI   ,LHDENT   ,&
+            &LHDLFI   ,LHDHKS   ,LHDMCI   ,LHDENT   ,&
             &LHDPRG   ,LHDPRZ   ,LHDPRD   ,LHDPR    ,LHDEFG   ,&
-            &LHDEFZ   ,LHDEFD   ,LHDEF    ,LHDLIST  ,LHDVRF   ,&
+            &LHDEFZ   ,LHDEFD   ,LHDEF    ,LHDLIST  ,&
             &LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP   ,LHDFIL
 USE YOMMDDH  , ONLY : JPDHNOX  ,JPDHXPU  ,NDHKD    ,NDHNPU   ,&
             &NDHBPU   ,NDHBPX   ,NDHNOM   ,NDHDDX   ,NDHIDH   ,&
-            &NDHTSK   ,NDHCS    ,NDHCV    ,NDHCVSU  ,NDHCSSU  ,&
+            &NDHCS    ,NDHCV    ,NDHCVSU  ,NDHCSSU  ,&
             &NDHCVSUN ,NDHCVSUL ,NDHVV    ,NDHFVD   ,NDHFVP   ,&
             &NDHVS    ,NDHFSD   ,NDHFSP   ,NDHFFS   ,NDHVFS   ,&
             &NDHVTLS  ,NDHFTLS  ,NDHVTSS  ,NDHFTSS  ,NDHVTTS  ,&
@@ -85,8 +85,7 @@ USE YOMMDDH  , ONLY : JPDHNOX  ,JPDHXPU  ,NDHKD    ,NDHNPU   ,&
             &NDHFEND  ,NDHFENP  ,NDHAVD   ,NDHBVD   ,NDHAVP   ,&
             &NDHBVP   ,NDHAHKD  ,NDHBHKD  ,NDHAHKP  ,NDHBHKP  ,&
             &NDHAMCD  ,NDHBMCD  ,NDHAMCP  ,NDHBMCP  ,NDHAEND  ,&
-            &NDHBEND  ,NDHAENP  ,NDHBENP  ,NDHZPR   ,BDEDDH   ,&
-            &NVDHLO   ,NVDHGL
+            &NDHBEND  ,NDHAENP  ,NDHBENP  ,NDHZPR   ,BDEDDH
 USE YOMSDDH  , ONLY : NHDQLNVA ,NHDQLNTD ,NHDQLNFD ,NHDQLNFP ,&
             &NHDQLNTP ,NHDADDVA ,NHDADDTD ,NHDADDFD ,NHDADDFP ,&
             &NHDADDTP ,NHDPASVA ,NHDPASTD ,NHDPASFD ,NHDPASFP ,&
@@ -124,7 +123,6 @@ LHDGLB = .FALSE.
 LHDZON = .FALSE.
 LHDDOP = .FALSE.
 
-LHDREP=.FALSE.
 LHDLFI=.TRUE.
 
 LHDHKS = .FALSE.
@@ -139,10 +137,6 @@ LHDEFZ = .FALSE.
 LHDEFD = .FALSE.
 
 LHDLIST = .FALSE.
-
-LHDVRF = .FALSE.
-NVDHGL = 1
-NVDHLO = 1
 
 DO JMASK = 1, JPDHXPU
   NDHBPU(JMASK) = 0
@@ -172,7 +166,6 @@ NDHBPX = 0
 NDHNOM = 0
 NDHDDX = 0
 NDHIDH = 0
-NDHTSK = 0
 
 !        1.2 Modify default values according to LECMWF
 
@@ -575,10 +568,6 @@ IF ( LSDDH ) THEN
     ENDDO
   ENDIF
   WRITE (NULOUT,*) ' '
-  WRITE (NULOUT,*) ' OPTION VERIFICATION LHDVRF = ',LHDVRF
-  IF( LHDVRF ) THEN
-    WRITE (NULOUT,*) ' NVDHGL = ',NVDHGL,' NVDHLO = ',NVDHLO
-  ENDIF
   WRITE (NULOUT,*) ' '
   WRITE (NULOUT,*) ' NOMBRES DE CHAMPS PAR CATEGORIES '
   WRITE (NULOUT,*) ' -------------------------------- '

@@ -55,9 +55,6 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBUFLEN
-
-
 
 INTERFACE
 #include "trmtos.h"
@@ -73,11 +70,9 @@ REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
 !*    1.    TRANSPOSE SPECTRAL DATA TO VERTICAL COLUMNS
 !           -------------------------------------------
 
-IBUFLEN=MAX((NFLSUR+1)*NSPEC2,(NFLEVG+1)*NSPEC2V)
-
 CALL TRMTOS(ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,&
             &ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
-            &IBUFLEN,2,.FALSE.)
+            &2,.FALSE.)
 
 !*    2.    CONVERT FROM TEMPERATURE AND ln(Ps) TO P
 !           ----------------------------------------
@@ -91,7 +86,7 @@ ZSPSPG(:) = _ZERO_
 
 CALL TRSTOM(ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
             &ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,&
-            &IBUFLEN,2,.FALSE.,.FALSE.)
+            &2,.FALSE.,.FALSE.)
 
 !     ------------------------------------------------------------------
 

@@ -43,7 +43,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NPAOB    ,NSCATT   ,NRARAD
 USE YOMNUMC  , ONLY : NMDI
 USE yomvirt  , only : is_virtual
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -58,9 +58,6 @@ INTERFACE
 #include "add_satellite.h"
 END INTERFACE
 
-INTERFACE GLOBAL
-#include "real_global.h"
-END INTERFACE
 
 INTEGER_M :: max_report_len
 INTEGER_M, parameter :: p_ddr1 = 0
@@ -113,7 +110,7 @@ if (is_virtual) then
 else
   local_DDR(:) = 0
   if (myproc == 1) local_DDR(:) = CMA_DDRS(:,1)
-  CALL global('SUM', log_io, local_DDR, size(local_DDR), -1)
+  CALL MPL_ALLREDUCE(local_DDR, 'SUM', LDREPROD=.FALSE.)
 endif
 
 max_report_len = 0

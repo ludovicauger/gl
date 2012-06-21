@@ -8,7 +8,6 @@ USE YOMCIOD  , ONLY : CCONVIO  ,CTOVSIO  ,CATOVIO  ,CSCATIO  ,&
             &CTEMPBF  ,CBUGDE   ,CBUGEN  ,CBUGRE   ,CSCATAB  ,&
             &CSPECIO
 USE YOMMPP   , ONLY : MYPROC   ,NPROC
-USE YOMMPP   , ONLY : MYPROC   ,NPROC
 USE strhandler ,only: expand_string
 
 

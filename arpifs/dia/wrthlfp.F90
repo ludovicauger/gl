@@ -47,6 +47,7 @@ SUBROUTINE WRTHLFP(CDCONF)
 !      D.Dent        00-09-01 : convert from MPE to MPL
 !    R. El Khatib : 00-11-03 Optional communications in extgpf
 !    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
+!    R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -65,7 +66,7 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NPROMA   ,NSMAX    ,NSPEC2   ,NUMP     ,&
             &LGPO3    ,LGPL     ,LGPI     ,LGPA     ,LSPQ     ,&
             &NFPAUXB  ,NFPSPA   ,NFPSPD   ,NFPDYNB
-USE YOMDYN   , ONLY : NLOSP    ,TSTEP
+USE YOMDYN   , ONLY : TSTEP
 USE YOMGRB   , ONLY : MSEC0    ,MSEC1    ,MSEC2SPP ,MSEC3    ,&
             &MSEC4    ,SSEC3    ,MSEC2GG  ,SSEC2    ,NTOTENS  ,&
             &NENSFNB  ,NGRBZ    ,NGRBT    ,NGRBU    ,NGRBV    ,&
@@ -80,7 +81,7 @@ USE YOMGEM   , ONLY : NGPTOT
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMAFN   , ONLY : TFP_DYNDS
 USE YOMFPC   , ONLY : CFPFMT   ,MFP3DFT  ,MFP2DF   ,RFP3TH   ,&
-            &NFP3DFT  ,NFP2DF   ,LFIT2D   ,LFITP    ,LFPNORM
+            &NFP3DFT  ,NFP2DF   ,LFIT2D   ,LFITP
 USE YOMFPG   , ONLY : NFPMAX   ,NFPLEV   ,NFPRGPL  ,NFPRGPG
 USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF  ,NSTADFPB
 USE YOMFP4L  , ONLY : NFLDFPL  ,NFLDAFPL ,NFLDDFPL ,NFLDFPXL ,&
@@ -397,7 +398,7 @@ ENDIF
 !*       2.1   EXTRACT AND COPY SPECTRAL FIELDS
 !              --------------------------------
 
-IF (LFPNORM.AND.(NSPAFPL+NSPDFPL) > 0.AND.LFITP.AND.CFPFMT == 'MODEL') THEN
+IF ((NSPAFPL+NSPDFPL) > 0.AND.LFITP.AND.CFPFMT == 'MODEL') THEN
   WRITE(NULOUT,FMT='(''FULL-POS SPNORMS'')')
   IF (NSPAFPL > 0) THEN
     CALL FPSPNORM(SPAFP,NFPSPA,NSPAFPL,1,ZSA)
@@ -763,15 +764,11 @@ DO JFLOOP=1,ISHMAX,IFLDOUT
 
     IF( ITYPE == 1 ) THEN
       ZPTRFLD(1:ISPEC2)=SPAFP(IPTFLD+ILOCLV-1,1:ISPEC2)
-      IF (LFPNORM) THEN
-        ZMEAN=ZSA(IPTFLD+ILOCLV-1)
-      ENDIF
+      ZMEAN=ZSA(IPTFLD+ILOCLV-1)
       LLUPPER=(LLDYN.AND.((IPTFLD+ILOCLV-1) <= NSPAFPL-ISPA2L))
     ELSEIF( ITYPE == 2 ) THEN
       ZPTRFLD(1:ISPEC2)=SPBFP(IPTFLD+ILOCLV-1,1:ISPEC2)
-      IF (LFPNORM) THEN
-        ZMEAN=ZSD(IPTFLD+ILOCLV-1)
-      ENDIF
+      ZMEAN=ZSD(IPTFLD+ILOCLV-1)
       LLUPPER=.TRUE.
     ELSE
       CALL ABOR1(' UNKNOWN FIELD TYPE')
@@ -779,13 +776,11 @@ DO JFLOOP=1,ISHMAX,IFLDOUT
 
     LLSURF=LLDYN.AND..NOT.LLUPPER
 
-    IF (LFPNORM) THEN
-      IF (LLUPPER) THEN
-        WRITE(NULOUT,FMT='(1X, A1,I5.5,I3.3,'' : '',E21.15)')&
-         &CLP,NINT(RFP3TH(ILEVEL)),IPARAM,ZMEAN
-      ELSEIF(LLSURF) THEN
-        WRITE(NULOUT,FMT='(1X, I3.3,'' : '',E21.15)')IPARAM,ZMEAN
-      ENDIF
+    IF (LLUPPER) THEN
+      WRITE(NULOUT,FMT='(1X, A1,I5.5,I3.3,'' : '',E21.15)')&
+       &CLP,NINT(RFP3TH(ILEVEL)),IPARAM,ZMEAN
+    ELSEIF(LLSURF) THEN
+      WRITE(NULOUT,FMT='(1X, I3.3,'' : '',E21.15)')IPARAM,ZMEAN
     ENDIF
 
 !    Fill send buffer
@@ -848,15 +843,14 @@ DO JFLOOP=1,ISHMAX,IFLDOUT
       DO JM=0,NFPMAX(1)
         DO JN=JM,NFPMAX(1)
           ISP = NDIM0G(JM)+(JN-JM)*2
-          II = II+1
-          ZFPDAT(II) = ZFPDAT1(ISP)
+          ZFPDAT(II+1) = ZFPDAT1(ISP)
           ISP = ISP+1
-          II = II+1
           IF(JM > 0) THEN
-            ZFPDAT(II) = ZFPDAT1(ISP)
+            ZFPDAT(II+2) = ZFPDAT1(ISP)
           ELSE
-            ZFPDAT(II) = _ZERO_
+            ZFPDAT(II+2) = _ZERO_
           ENDIF
+          II = II+2
         ENDDO
       ENDDO
 !     output

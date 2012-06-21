@@ -45,9 +45,7 @@ USE YOMANCS  , ONLY : RMDI
 USE YOMTHLIM , ONLY : RREDTSL
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : ND1EVENT
-USE YOMDB    , ONLY : MLNKH2B  ,MOBHDR   ,ROBODY   ,MOBODY   ,&
-            &         MDBOTP   ,MDBVNM   ,MDBPPP   ,MDBDSTA  ,&
-            &         MDBDEV1  ,MDBVAR
+USE YOMDB
 
 
 IMPLICIT NONE
@@ -65,6 +63,8 @@ INTEGER_M :: ICOUNT, ILEV, IOTP, JNLV
 REAL_B :: ZCMPPP
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

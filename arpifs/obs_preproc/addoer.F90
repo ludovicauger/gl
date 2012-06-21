@@ -44,10 +44,7 @@ USE YOMCOCTP , ONLY : NSYNOP
 USE YOMANCS  , ONLY : RMDI
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMCOD , ONLY : NPRESCD
-USE YOMDB    , ONLY : ROBHDR   ,MOBODY   ,MOBHDR   ,ROBODY   ,&
-            &         MDBOTP   ,MDBALT   ,MDBMOR   ,MDBVNM   ,&
-            &         MDBVCO   ,MDBPPP   ,MDBFOE   ,MDBOER   ,&
-            &         MDBPER   ,MDBSYPC
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -77,6 +74,8 @@ ZDZ(ZPLEV) = (ZMODOR+(RD/RG)*ZTFG*LOG(ZMPS/ZPLEV)) - ZSTALT
 !     SZPLEV(PPLEV) = RD/G*RTSURF*LOG(RMPMSL/PPLEV) ! oi function
 !*
 !     ------------------------------------------------------------------
+
+#include "openmp_obs.h"
 
 !        1.       INITIALIZE
 !                 ----------

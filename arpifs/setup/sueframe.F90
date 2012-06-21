@@ -1,7 +1,7 @@
 SUBROUTINE SUEFRAME(CDMCA,PEBETA,LDMAP,KMSMAX,KSMAX,KDGL,KDLON,&
                     &LDGARD,KROTEQ,PELONR,PELATR,PELON1,PELAT1,&
-                    &PELON2,PELAT2,PELON0,PELAT0,PERPK,KSOTRP,&
-                    &KGIV0,PELX,PELY,PEDELX,PEDELY,PEXWN,PEYWN,&
+                    &PELON2,PELAT2,PELON0,PELAT0,PERPK,&
+                    &PELX,PELY,PEDELX,PEDELY,PEXWN,PEYWN,&
                     &KDLUN,KDLUX,KDGUN,KDGUX,KBZONL,KBZONG,KFLEV,&
                     &PVP00,PVALH,PVBH,KDOM,KS)
 
@@ -36,8 +36,6 @@ SUBROUTINE SUEFRAME(CDMCA,PEBETA,LDMAP,KMSMAX,KSMAX,KDGL,KDLON,&
 !     PELON0: LA0 geographic longitude of reference for the projection
 !     PELAT0: FI0 geographic latitude of reference for the projection
 !     PERPK : K projection parameter and definition
-!     KSOTRP: isotropy parameter under projection
-!     KGIV0 : choice of reference point for projection
 !     PELX  : wavelenght of the domain in x direction
 !     PELY  : wavelenght of the domain in y direction
 !     PEDELX: grid size along x
@@ -77,6 +75,7 @@ SUBROUTINE SUEFRAME(CDMCA,PEBETA,LDMAP,KMSMAX,KSMAX,KDGL,KDLON,&
 !     Modifications.
 !     --------------
 !        Original : 94-04-29 from SUEOPH
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -97,12 +96,10 @@ INTEGER_M :: KDLUN
 INTEGER_M :: KDLUX
 INTEGER_M :: KDOM
 INTEGER_M :: KFLEV
-INTEGER_M :: KGIV0
 INTEGER_M :: KMSMAX
 INTEGER_M :: KROTEQ
 INTEGER_M :: KS
 INTEGER_M :: KSMAX
-INTEGER_M :: KSOTRP
 
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDGARD
@@ -166,8 +163,8 @@ ZGEOM (7)  = PELAT2
 ZGEOM (8)  = PELON0
 ZGEOM (9)  = PELAT0
 ZGEOM (10) = PERPK
-ZGEOM (11) = REAL(KSOTRP,JPRB)
-ZGEOM (12) = REAL(KGIV0,JPRB)
+ZGEOM (11) = _ZERO_
+ZGEOM (12) = _ZERO_
 ZGEOM (13) = PELX
 ZGEOM (14) = PELY
 ZGEOM (15) = PEDELX

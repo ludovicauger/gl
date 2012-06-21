@@ -101,13 +101,7 @@ USE YOMFGLIM , ONLY : RAVRWS   ,RDF060   ,RDF090   ,RDF120
 USE YOMRPLIM , ONLY : RP700
 USE YOMTHLIM , ONLY : RSCAWLI  ,RSCATLI
 USE YOMCOSJO , ONLY : RBGQC    ,NVAR_U10 ,NVAR_U
-USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,&
-            &         MLNKH2B  ,&
-            &         MDBOTP   ,MDBOCH   ,MDBSID   ,MDBLAT   ,&
-            &         MDBRST   ,MDBREV1  ,MDBVNM   ,MDBVCO   ,&
-            &         MDBPPP   ,MDBVAR   ,MDBOMF   ,&
-            &         MDBFOE   ,MDBFGE   ,MDBDSTA  ,MDBDEV1  ,&
-            &         MDBFLG   ,MDB_abnob_AT_index
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -136,6 +130,8 @@ REAL_B :: ZANGFO, ZBARWN, ZCOSAG, ZLEFT, ZLS, ZOBLAT,&
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 
@@ -145,7 +141,7 @@ REAL_B :: ZANGFO, ZBARWN, ZCOSAG, ZLEFT, ZLS, ZOBLAT,&
 !*          1.1   WIND DIRECTION FLAG AND MODEL FIELD VALUES
 
 IDIRFL  = 0
-IABNOB  = MOBHDR(KCURRPO,MDB_abnob_AT_index)
+IABNOB  = MOBHDR(KCURRPO,MDB_ABNOB_AT_INDEX)
 IPOSM   = MAPOMM(IABNOB)
 ZLS     = ECLSMA(IABNOB)
 ZCI     = ECCI(IABNOB)

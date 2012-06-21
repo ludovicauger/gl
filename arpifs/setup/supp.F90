@@ -47,11 +47,13 @@ SUBROUTINE SUPP(CDPATH)
 !        Modified by A. Untch     : 96-03 grid-point prognostic ozone
 !        Modified by J. Teixeira  : 99-03-26 Surface tiling
 !        Modified by D.Dent       : 00-09-01 MPE to MPL conversion
+!        Modified by G.Mozdzynski : 00-12-21 perform grib encoding in
+!                                   parallel for NOUTTYPE=1
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : CTYPE    ,CNPPATH  ,CFDIRLST ,NPROC    ,LSPRT
+USE YOMCT0   , ONLY : CTYPE    ,CNPPATH  ,CFDIRLST ,NPROC    ,LSPRT  ,LFPOS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NF3D     ,LSPQ
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NPPPSH
@@ -570,31 +572,24 @@ IF(LLFIRST) THEN
   RPPBUFWRT(:)=_ZERO_
   RPPBUFWAT(:)=_ZERO_
 
-!     UPDATE NSTROUT DEPENDING ON NOUTTYPE
+!     UPDATE NSTROUT
 
-  IF( NOUTTYPE == 1 )THEN
-    IF (LECMWF) THEN
-      NSTROUT=1
-    ELSE
-      NSTROUT = MIN(NSTROUT,NPROC)
-    ENDIF
-  ELSEIF( NOUTTYPE >= 2.AND. NOUTTYPE <= 6 )THEN
-    NSTROUT = MIN(NSTROUT,NPROC)
-    IF( NSTROUT == 0 )THEN
-      NSTROUT = NPROC
-    ENDIF
-  ELSE
-    CALL ABOR1('SUPP: INVALID VALUE OF NOUTTYPE')
+  NSTROUT = MIN(NSTROUT,NPROC)
+  IF( NSTROUT == 0 )THEN
+    NSTROUT = NPROC
+  ENDIF
+  IF( LFPOS .AND. NOUTTYPE == 1 )THEN
+    NSTROUT=1
   ENDIF
 
 !     INITIALISE MPI-IO INTERFACE IF REQUIRED
 
   IF( NOUTTYPE /= 1.AND. NOUTTYPE /= 2 )THEN
     IOP=NOUTTYPE-2
-    CALL MPE_IOINIT(IOP,NSTROUT,IERR)
+    CALL MPL_IOINIT(IOP,NSTROUT,IERR)
     IF( IERR /= 0 )THEN
-      WRITE(NULOUT,'("SUPP: PROBLEM WITH MPE_IOINIT, IERR=",I6)')IERR
-      CALL ABOR1('SUPP: PROBLEM WITH MPE_IOINIT')
+      WRITE(NULOUT,'("SUPP: PROBLEM WITH MPL_IOINIT, IERR=",I6)')IERR
+      CALL ABOR1('SUPP: PROBLEM WITH MPL_IOINIT')
     ENDIF
   ENDIF
 ENDIF

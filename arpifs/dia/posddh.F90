@@ -59,7 +59,7 @@ SUBROUTINE POSDDH
 !     -------------
 !     92-10-05, J.M. Piriou: liste des articles ecrits (CALL LFILAF).
 !     97-06-16, P. Viterbo : new style for surface DDH.
-
+!     R. El Khatib : 01-08-07 Pruning options
 
 !     ------------------------------------------------------------------
 
@@ -77,8 +77,7 @@ USE YOMOP    , ONLY : CFNDDH   ,LINC
 USE YOMLDDH  , ONLY : LHDGLB   ,LHDZON   ,LHDDOP   ,LHDLFI   ,&
             &LHDHKS   ,LHDMCI   ,LHDENT   ,LHDPRG   ,LHDPRZ   ,&
             &LHDPRD   ,LHDEFG   ,LHDEFZ   ,LHDEFD   ,LHDLIST  ,&
-            &LHDVRF   ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP   ,&
-            &LHDFIL
+            &LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP   ,LHDFIL
 USE YOMMDDH  , ONLY : NDHKD    ,NDHNOM   ,NDHIDH   ,NDHCS    ,&
             &NDHCV    ,NDHCVSU  ,NDHCSSU  ,NDHVV    ,NDHFVD   ,&
             &NDHFVP   ,NDHVS    ,NDHFSD   ,NDHFSP   ,NDHFFS   ,&
@@ -604,13 +603,6 @@ IF ( LLPODO ) THEN
       ENDIF
     ENDIF
   ENDIF
-ENDIF
-
-!*
-!     ------------------------------------------------------------------
-!     5.- EDITION SOUS L OPTION DE CONTROLE/MAINTENANCE
-IF ( LHDVRF .AND. LHDOUP ) THEN
-  CALL PPVFDH
 ENDIF
 
 IF (NPRINTLEV >= 1) THEN

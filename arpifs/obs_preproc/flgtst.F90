@@ -57,10 +57,7 @@ USE YOMCOCTP , ONLY : NTEMP    ,NPILOT
 USE YOMALIM  , ONLY : NFLLIM
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
-USE YOMDB    , ONLY : MLNKH2B  ,MOBODY   ,MOBHDR   ,MDBOTP   ,&
-            &         MDBOCH   ,MDBRST   ,MDBREV1  ,MDBVNM   ,&
-            &         MDBTELID ,MDBPILID ,MDBFLG   ,&
-            &         MDBDSTA  ,MDBDEV1
+USE YOMDB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSCC   , ONLY : LSCDPR
 
@@ -80,6 +77,7 @@ INTEGER_M :: IAPART, ICDTYP,&
 
 #include "fcobs.h"
 
+#include "openmp_obs.h"
 !     ------------------------------------------------------------------
 
 !        1.       INITIALIZE

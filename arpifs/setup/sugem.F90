@@ -4,7 +4,6 @@ SUBROUTINE SUGEM
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NCONF
-USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
 
 #ifdef DOC
 
@@ -26,9 +25,6 @@ USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
 !        Implicit arguments :
 !        --------------------
 !              COMMON YOMCT0
-!              COMMON YOMCT0B
-!              COMMON YOMDIM
-!              COMMON YOMIOS
 
 !     Method.
 !     -------
@@ -51,21 +47,18 @@ USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
 !     Modifications.
 !     --------------
 !        Original : 94-02-03
+!    R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
-
-
-!     ------------------------------------------------------------------
-REAL_B :: ZPNM(NLEI3D,NSPOLEGD)
 
 !     ------------------------------------------------------------------
 
 !*       1.    Initialize Legendre polynomials
 !              -------------------------------
 
-IF (NCONF /= 911.AND.NCONF /= 912) CALL SULEG(ZPNM)
+IF (NCONF /= 911.AND.NCONF /= 912) CALL SULEG
 
 !     ------------------------------------------------------------------
 
@@ -73,15 +66,6 @@ IF (NCONF /= 911.AND.NCONF /= 912) CALL SULEG(ZPNM)
 !              -----------------------------------------------
 
 CALL SUGEM1B
-
-!     ------------------------------------------------------------------
-
-!*       3.    write Legendre polynomials on workfile or LFI file
-!              --------------------------------------------------
-
-IF (NCONF /= 911.AND.NCONF /= 912) CALL SULEG2(ZPNM)
-
-
 
 !     ------------------------------------------------------------------
 

@@ -72,9 +72,7 @@ USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCREE , ONLY : NDFLMN
 USE YOMLEVSE , ONLY : NSTDPL
 USE YOMNMEV  , ONLY : ND1EVENT
-USE YOMDB    , ONLY : MLNKH2B  ,MOBODY   ,ROBODY   ,MDBVNM   ,&
-            &         MDBPPP   ,MDBFLG   ,MDBDSTA  ,&
-            &         MDBDEV1  ,MOBHDR, MDB_abnob_AT_index
+USE YOMDB
 USE YOMSCC   , ONLY : LSCDPR
 
 IMPLICIT NONE
@@ -99,6 +97,8 @@ REAL_B :: ZCMPPP, ZDIFF
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !     ------------------------------------------------------------------
 
 !        1.       INITIALIZE
@@ -125,7 +125,7 @@ OBS_LOOP: DO JOBS = 1, MLNSET(KSET)
 
 !*          2.1   FIND OUT OBSERVATION POINTER
 
-  IABNOB = MOBHDR(JOBS,MDB_abnob_AT_index)
+  IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
 
 !*          2.2   INITIALIZE SOME LOGICAL VARIABLES
 

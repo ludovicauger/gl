@@ -1,48 +1,50 @@
 SUBROUTINE LACDYN(CDCONF,LDFULLIMP &
- &,KPROMA,KPROMNH,KSTART,KPROF,KFPASS,PDT &
+ &,KPROMA,KPROMVC,KPROMNH,KSTART,KPROF,KFPASS,PDT &
+ &,PVCRSSA9F &
  &,PUT9  ,PVT9  ,PTT9  ,PRES9F  ,PQT9 &
  &,PO3T9 ,PLT9  ,PIT9  ,PAT9 &
  &,PSVT9 ,PSVDT9,PSPDT9,PDIVT9,PSPT9 &
  &,PTT9L ,PTT9M ,PSPDT9L,PSPDT9M,PSPT9L,PSPT9M &
  &,PLHU9 ,PLHV9 &
+ &,PVCRSSA0F,PVCRSSA0H,PVCASRS0F,PVCASRS0H,PVCW0F &
  &,PUT0  ,PVT0  ,PTT0  ,PQT0 &
  &,PO3T0 ,PLT0  ,PIT0  ,PAT0 &
  &,PSVT0 ,PSVDT0,PSPDT0,PSPT0 &
- &,PUT0L,PVT0L,PTT0L,PQT0L,PO3T0L &
- &,PLT0L,PIT0L,PSVT0L,PSPDT0L,PSVDT0L,PSPT0L &
- &,PDIVT0,PVORT0,PTT0M,PQT0M,PO3T0M &
- &,PLT0M,PIT0M,PSVT0M,PSPDT0M,PSVDT0M,PSPT0M &
+ &,PUT0L,PVT0L,PTT0L &
+ &,PSPDT0L,PSPT0L &
+ &,PDIVT0,PVORT0,PTT0M &
+ &,PSPDT0M,PSPT0M &
  &,PRES0 ,PRES0F,PLHU0 ,PLHV0 &
- &,PKAP  ,PDELP9 &
+ &,PKAP &
  &,PLNPR0,PLNPR9,PALPH0,PRRED0,PRTR0 &
- &,PDELP0,PRDELP,PEVEL ,PVVEL ,PSDVBC,PSGRTL,PSGRTM &
+ &,PRDELP,PEVEL ,PVVEL ,PSDVBC,PSGRTL,PSGRTM &
  &,PGPHL ,PGPHM ,PGRAWL,PGRAWM &
- &,PGM   ,PRCORI,POMVRL,POMVRM &
+ &,PGM   ,PGNORDL,PGNORDM,PRCORI,PRCORIC,POMVRL,POMVRM &
  &,PRATAX,PRATAH,POROG ,POROGL,POROGM &
  &,POROGLL,POROGMM,POROGLM &
  &,PTSOL ,PQSOL &
- &,PEDOTT9, PUNLT9, PVNLT9, PTNLT9, PSPNLT9 &
+ &,PEDOTT9, PVCASRST9, PUNLT9, PVNLT9, PTNLT9, PSPNLT9 &
  &,PSVDNLT9,PSPDNLT9,PYNLT9 &
- &,PDATT99,PDACT99 &
- &,PUL9  ,PVL9  ,PTL9  ,PDATL9,PQL9 &
+ &,PVCRSSAL9 &
+ &,PUL9  ,PVL9  ,PTL9  ,PQL9 &
  &,PO3L9 ,PLL9  ,PIL9  ,PAL9  ,PSVL9 ,PCL9 &
- &,PDACL9,PSVDL9,PSPDL9 &
- &,PUL0  ,PVL0  ,PTL0  ,PQL0  ,PCL0  ,PX9   &
- &,PSVDL0,PSPDL0,PYL9  ,PX0 &
+ &,PSVDL9,PSPDL9 &
+ &,PUL0  ,PVL0  ,PTL0  ,PX9   &
+ &,PSVDL0,PSPDL0,PYL9 &
+! === begin of obsolete SLNI3TL scheme ========================================
  &,PUZ9  ,PVZ9  ,PTZ9  ,PQZ9 &
  &,PO3Z9 ,PLZ9  ,PIZ9  ,PAZ9  ,PSVZ9 &
+! ===  end  of obsolete SLNI3TL scheme ========================================
  &,PULP9 ,PVLP9 ,PTLP9 ,PQLP9 &
  &,PO3LP9,PLLP9 ,PILP9 ,PALP9 &
  &,PUT1  ,PVT1  ,PTT1  ,PQT1 &
  &,PO3T1 ,PLT1  ,PIT1  ,PAT1  ,PSVT1 ,PSPT1 &
  &,PSVDT1,PSPDT1,PYT1 &
- &,PXUT0L,PXVT0L,PXTT0L,PXQT0L,PXO3T0L &
- &,PXLT0L,PXIT0L,PXSVT0L,PXSPDT0L,PXSVDT0L,PXSPT0L &
- &,PXUT0M,PXVT0M,PXTT0M,PXQT0M,PXO3T0M &
- &,PXLT0M,PXIT0M,PXSVT0M,PXSPDT0M,PXSVDT0M,PXSPT0M &
+ &,PB2VCVWEI &
  &,PURL0 ,PVRL0 ,PWRL0 ,PURL9 ,PVRL9 &
  &,PUSI  ,PVSI  ,PTSI  ,PSVDSI,PSPDSI,PSPSI &
- &,PURL  ,PVRL  ,PWRL)
+ &,PURL  ,PVRL  ,PWRL &
+ &,CDLOCK)
 
 
 #include "tsmbkind.h"
@@ -51,20 +53,23 @@ USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN    ,LGPO3    ,&
             &LGPL     ,LGPI     ,LGPA     ,LSPQ     ,LSPO3    ,&
             &LSPL     ,LSPI     ,LSPA
 USE YOMSLPHY , ONLY : LSLPHY
-USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LVENIN   ,LSPRT    ,&
-            &LNHDYN   ,LRPLANE  ,LSIDG    ,LVSLWBC  ,&
-            &LRADVTORO,LRDAORG
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,&
+! === begin of obsolete SLNI3TL scheme ========================================
+            &LVENIN   ,&
+! ===  end  of obsolete SLNI3TL scheme ========================================
+            &LNHDYN   ,LRPLANE  ,LSIDG    ,LVSLWBC  ,LVERCOR
 USE YOMCT3   , ONLY : NSTEP
-USE YOMCST   , ONLY : RG       ,RD
+USE YOMCVER  , ONLY : LVERTFE
+USE YOMCST   , ONLY : RG       ,RD        ,RA
 USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF   ,SIDELP   ,&
-            &SIRDEL   ,SITLAF   ,SIDPHI   ,NLOSP    ,NVLAG    ,&
-            &NWLAG    ,NTLAG    ,NQLAG    ,NSPDLAG  ,NSVDLAG  ,&
+            &SIRDEL   ,SITLAF   ,SIDPHI   ,NVLAG    ,&
+            &NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  ,&
             &BETADT   ,SITR     ,VESL     ,RCMSLP0  ,XIDT     ,&
-            &LVADRES  ,LADVAMV  ,LADVF    ,LCORAN   ,LIMPF    ,&
+            &LADVAMV  ,LADVF    ,LADVFW   ,LIMPF    ,&
             &L2TLFF   ,LSETTLS  ,LELTRA
 USE YOMFIMP  , ONLY : BCOR_VERT,BCOR_HORIZ
 USE YOMSTA   , ONLY : RTSUR
-USE YOMGEM   , ONLY : VETAH    ,VDELB    ,VETAF    ,RSTRET   ,VP00
+USE YOMGEM   , ONLY : VETAH    ,VDELB    ,VETAF    ,RSTRET
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 
@@ -75,11 +80,26 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 
 !     Purpose.
 !     --------
-!          This subroutine computes the equation quantities at t-dt
-!          and t at each grid-point of the colocation grid (Gauss/Lobatto
-!          grid at all levels, for the ground and for the
-!          extra-level JLEV=0), except for the derivative terms
-!          of CUD-5 scheme.
+
+!          Dynamic non-linear computations in grid-point space
+!          for hydrostatic and NH primitive equations and SL scheme.
+!
+!          Remark (in particular when the thin layer hypothesis is relaxed):
+!          input horizontal derivatives are the semi-reduced ones
+!          (i.e. rssavnabla X = (rs/a) vnabla X = M vnabla' X, where "M" is
+!          the mapping factor and "vnabla'" is the reduced gradient operator
+!          available in spectral space); input divergence and
+!          vorticity are the semi-reduced ones.
+!
+!          Additional remarks:
+!          - notation "prehyds" is for hydrostatic surface pressure.
+!          - for input and output upper air variables, values are on layers
+!            if no other information is provided.
+!          - NH variables: "P-hat" is the reduced pressure departure;
+!            "d-hat" is the reduced pseudo-vertical divergence.
+
+!          This subroutine fills the semi-Lagrangian buffers to be
+!          interpolated.
 
 !**   Interface.
 !     ----------
@@ -89,381 +109,256 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !        --------------------
 
 !        INPUT:
-!          CDCONF  - configuration.
-!          LDFULLIMP - predictor-corrector timestepping activated
-!          KPROMA  - horizontal dimension.
-!          KPROMNH - horizontal dimension of non-hydrostatic work tables.
-!          KSTART  - first element of work.
-!          KPROF   - depth of work.
-!          KFPASS  - number of passive scalars in grid-point space.
-!                    (currently matches with NFPASS, so this is the
-!                    number of passive scalars which are also transformed
-!                    in spectral space).
-!          PDT     - For a leap-frog scheme (three time level scheme):
-!                     'dt' at the first time-step, '2 dt' otherwise.
-!                    For a 2TL SL scheme: timestep 'dt'.
-!          PUT9    - U-component of the wind at t-dt.
-!          PVT9    - V-component of the wind at t-dt.
-!          PTT9    - temperature at t-dt.
-!          PRES9F  - pressure on a layer at t-dt.
-!          PQT9    - humidity at t-dt.
-!          PO3T9   - ozone mixing ratio at t-dt (EC).
-!          PLT9    - liquid water at t-dt.
-!          PIT9    - ice at t-dt.
-!          PAT9    - cloud fraction at t-dt.
-!          PSVT9   - passive scalars at t-dt.
-!          PSVDT9  - vertical divergence at t-dt.
-!          PSPDT9  - pressure departure at t-dt.
-!          PDIVT9  - divergence at t-dt.
-!          PSPT9   - ps (NLOSP=1) or ln(ps) (NLOSP=0) at t-dt.
-!          PTT9L   - zonal derivative of the t-dt temperature.
-!          PTT9M   - meridian derivative of the t-dt temperature.
-!          PSPDT9L - zonal derivative of the t-dt pressure departure.
-!          PSPDT9M - meridional derivative of the t-dt pressure departure.
-!          PSPT9L  - zonal derivative of the pressure
-!                    prognostic variable at t-dt (ps or ln(ps)).
-!          PSPT9M  - meridian derivative of the pressure
-!                    prognostic variable at t-dt (ps or ln(ps)).
-!          PLHU9   - half-level u-wind at t-dt.
-!          PLHV9   - half-level v-wind at t-dt.
-!          PUT0    - U-component of the wind at t.
-!          PVT0    - V-component of the wind at t.
-!          PTT0    - temperature at t.
-!          PQT0    - humidity at t.
-!          PO3T0   - ozone mixing ratio at t (EC).
-!          PLT0    - cloud liquid water at t.
-!          PIT0    - cloud ice at t.
-!          PAT0    - cloud fraction at t.
-!          PSVT0   - passive scalars at t.
-!          PSVDT0  - vertical divergence at t.
-!          PSPDT0  - pressure departure at t.
-!          PSPT0   - ps (NLOSP=1) or ln(ps) (NLOSP=0) at t.
-!          PUT0L   - zonal derivative of U-wind at 't'.
-!          PVT0L   - zonal derivative of V-wind at 't'.
-!          PTT0L   - zonal derivative of T at 't'.
-!          PQT0L   - zonal derivative of q at 't'.
-!          PO3T0L  - zonal derivative of O3 at 't'.
-!          PLT0L   - zonal derivative of liquid water at 't'.
-!          PIT0L   - zonal derivative of ice at 't'.
-!          PSVT0L  - zonal derivative of passive scalars at 't'.
-!          PSPDT0L - zonal derivative of Pcha at 't'.
-!          PSVDT0L - zonal derivative of dcha at 't'.
-!          PSPT0L  - zonal derivative of ps/ln(ps) at 't'.
-!          PDIVT0  - divergence at 't'.
-!          PVORT0  - vorticity at 't'.
-!          PTT0M   - meridian derivative of T at 't'.
-!          PQT0M   - meridian derivative of q at 't'.
-!          PO3T0M  - meridian derivative of O3 at 't'.
-!          PLT0M   - meridian derivative of liquid water at 't'.
-!          PIT0M   - meridian derivative of ice at 't'.
-!          PSVT0M  - meridian derivative of passive scalars at 't'.
-!          PSPDT0M - meridian derivative of Pcha at 't'.
-!          PSVDT0M - meridian derivative of dcha at 't'.
-!          PSPT0M  - meridian derivative of ps/ln(ps) at 't'.
-!          PRES0   - pressure on an interlayer at t.
-!          PRES0F  - pressure on a layer at t.
-!          PLHU0   - half-level u-wind at t.
-!          PLHV0   - half-level v-wind at t.
-!          PKAP    - R/CP at t.
-!          PDELP9  - pressure depth of layers at t-dt.
-!          PLNPR0  - logarithmic pressure depth of layers at t.
-!          PLNPR9  - logarithmic pressure depth of layers at t-dt.
-!          PALPH0  - logarithmic pressure depth of half-layers at t.
-!          PRRED0  - reduced gas constant by (1.+Prond) in nh at t.
-!          PRTR0   - R*T at t.
-!          PDELP0  - pressure depth of layers at t.
-!          PRDELP  - 1/PDELP0 at t.
-!          PEVEL   - ETADOT dP/dETA at t.
-!          PVVEL   - w/P a t.
-!          PSDVBC  - vertical integral of divergence computed in "gpcty",
-!                    including the "lrubc" and "delta m=1" contributions
-!                    of (ETADOT dP/dETA).
-!          PSGRTL  - zonal component of the pressure force
-!                    (grad(phi)+RT grad(p)).
-!          PSGRTM  - meridian component of the pressure force.
-!          PGPHL   - half-level zonal geopotential gradient.
-!          PGPHM   - half-level meridional geopotential gradient.
-!          PGRAWL  - half-level g* zonal gradient of vertical velocity w.
-!          PGRAWM  - half-level g* meridional gradient of vertical velocity w.
-!          PGM     - mapping factor.
-!          PRCORI  - Coriolis parameter 2.OMEGA .
-!          POMVRL  - zonal component of 2.OMEGA vectoriel R.
-!          POMVRM  - meridian component of 2.OMEGA vectoriel R.
-!          PRATAX  - curvature term Cx = dm/dx (used when plane).
-!          PRATAH  - curvature term Cy = dm/dy (used when plane).
-!          POROG   - orography.
-!          POROGL  - zonal component of the orography gradient.
-!          POROGM  - meridian component of the orography gradient.
-!          POROGLL - second order zonal derivative of the orography.
-!          POROGMM - second order meridional derivative of the orography.
-!          POROGLM - second order crossed derivative of the orography.
-!          PTSOL   - surface temperature.
-!          PQSOL   - surface specific humidity.
+!          CDCONF      - configuration.
+!          LDFULLIMP   - predictor-corrector timestepping activated
+!          KPROMA      - horizontal dimension.
+!          KPROMVC     - horizontal dim. for arrays used only if "lvercor=T".
+!          KPROMNH     - horizontal dimension of non-hydrostatic work tables.
+!          KSTART      - first element of work.
+!          KPROF       - depth of work.
+!          KFPASS      - number of passive scalars in grid-point space.
+!                        (currently matches with NFPASS, so this is the
+!                        number of passive scalars which are also transformed
+!                        in spectral space).
+!          PDT         - For a leap-frog scheme (three time level scheme):
+!                         'dt' at the first time-step, '2 dt' otherwise.
+!                        For a 2TL SL scheme: timestep 'dt'.
+!          PVCRSSA9F   - "rs/a" on layers at t-dt.
+!          PUT9        - U-component of the wind on layers at t-dt.
+!          PVT9        - V-component of the wind on layers at t-dt.
+!          PTT9        - temperature on layers at t-dt.
+!          PRES9F      - hydrostatic pressure "prehyd" on layers at t-dt.
+!          PQT9        - humidity "q" on layers at t-dt.
+!          PO3T9       - ozone mixing ratio "O3" on layers at t-dt.
+!          PLT9        - liquid water "ql" on layers at t-dt.
+!          PIT9        - ice "qi" on layers at t-dt.
+!          PAT9        - cloud fraction "qa" on layers at t-dt.
+!          PSVT9       - passive scalars on layers at t-dt.
+!          PSVDT9      - "d-hat" on layers at t-dt.
+!          PSPDT9      - "P-hat" on layers at t-dt.
+!          PDIVT9      - semi-reduced divergence "(M**2 D')" on layers at t-dt.
+!          PSPT9       - ln(prehyds) at t-dt.
+!          PTT9L       - semi-reduced zonal derivative of the t-dt temperature.
+!          PTT9M       - semi-reduced merid derivative of the t-dt temperature.
+!          PSPDT9L     - semi-reduced zonal derivative of the t-dt "P-hat".
+!          PSPDT9M     - semi-reduced merid derivative of the t-dt "P-hat".
+!          PSPT9L      - semi-reduced zonal derivative of "ln(prehyds)" at t-dt.
+!          PSPT9M      - semi-reduced merid derivative of "ln(prehyds)" at t-dt.
+!          PLHU9       - half-level U-wind at t-dt.
+!          PLHV9       - half-level V-wind at t-dt.
+!          PVCRSSA0F   - "rs/a" on layers at t.
+!          PVCRSSA0H   - "rs/a" on interlayers at t.
+!          PVCASRS0F   - "a/rs" on layers at t.
+!          PVCASRS0H   - "a/rs" on interlayers at t.
+!          PVCW0F      - pseudo-vertical velocity "W = Drs/Dt" on layers at t.
+!          PUT0        - U-component of the wind on layers at t.
+!          PVT0        - V-component of the wind on layers at t.
+!          PTT0        - temperature on layers at t.
+!          PQT0        - humidity "q" on layers at t.
+!          PO3T0       - ozone mixing ratio "O3" on layers at t.
+!          PLT0        - cloud liquid water "ql" on layers at t.
+!          PIT0        - cloud ice "qi" on layers at t.
+!          PAT0        - cloud fraction "qa" on layers at t.
+!          PSVT0       - passive scalars on layers at t.
+!          PSVDT0      - "d-hat" on layers at t.
+!          PSPDT0      - "P-hat" on layers at t.
+!          PSPT0       - ln(prehyds) at t.
+!          PUT0L       - semi-reduced zonal derivative of U-wind at t.
+!          PVT0L       - semi-reduced zonal derivative of V-wind at t.
+!          PTT0L       - semi-reduced zonal derivative of T at t.
+!          PSPDT0L     - semi-reduced zonal derivative of "P-hat" at t.
+!          PSPT0L      - semi-reduced zonal derivative of "ln(prehyds)" at t.
+!          PDIVT0      - semi-reduced divergence "(M**2 D')" on layers at t.
+!          PVORT0      - semi-reduced vorticity "(M**2 zeta')" on layers at t.
+!          PTT0M       - semi-reduced meridian derivative of T at t.
+!          PSPDT0M     - semi-reduced meridian derivative of "P-hat" at t.
+!          PSPT0M      - semi-reduced merid derivative of "ln(prehyds)" at t.
+!          PRES0       - hydrostatic pressure "prehyd" on interlayers at t.
+!          PRES0F      - hydrostatic pressure "prehyd" on a layer at t.
+!          PLHU0       - half-level U-wind at t.
+!          PLHV0       - half-level V-wind at t.
+!          PKAP        - "R/cp" on layers at t.
+!          PLNPR0      - "delta" on layers at t.
+!          PLNPR9      - "delta" on layers at t-dt.
+!          PALPH0      - "alpha" on interlayers at t.
+!          PRRED0      - reduced gas constant by (1.+Prond) in NH at t.
+!          PRTR0       - R*T on layers at t.
+!          PRDELP      - 1/(pressure depth of layers) at t.
+!          PEVEL       - "(etadot d prehyd/d eta)" on interlayers at t.
+!          PVVEL       - "omega/prehyd" on layers at t.
+!          PSDVBC      - vertical integral of divergence computed in "gpcty",
+!                        including the "lrubc" and "delta m=1" contributions
+!                        of (etadot d prehyd/d eta).
+!          PSGRTL      - semi-reduced zonal comp. of the pressure force grad.
+!          PSGRTM      - semi-reduced merid. comp. of the pressure force grad.
+!          PGPHL       - semi-reduced zonal component of "gz" gradient
+!                        on interlayers.
+!          PGPHM       - semi-reduced meridian component of "gz" gradient
+!                        on interlayers.
+!          PGRAWL      - semi-reduced zonal component of "gw" gradient
+!                        on interlayers.
+!          PGRAWM      - semi-reduced meridian component of "gw" gradient
+!                        on interlayers.
+!          PGM         - mapping factor.
+!          PGNORDL     - zonal component ("Gnordl") of the unit vector
+!                        directed towards the true North pole.
+!          PGNORDM     - meridian component ("Gnordm") of the unit vector
+!                        directed towards the true North pole.
+!          PRCORI      - Coriolis parameter "f = 2 Omega sin(theta)".
+!          PRCORIC     - 2 Omega cos(theta).
+!          POMVRL      - zonal component of "2 Omega vec a k".
+!          POMVRM      - meridian component of "2 Omega vec a k".
+!          PRATAX      - curvature term Cx = dm/dx (used when plane).
+!          PRATAH      - curvature term Cy = dm/dy (used when plane).
+!          POROG       - surface orography.
+!          POROGL      - zonal component of the orography semi-reduced gradient.
+!          POROGM      - merid component of the orography semi-reduced gradient.
+!          POROGLL     - second order zonal semi-reduced der. of the orography.
+!          POROGMM     - second order merid semi-reduced der. of the orography.
+!          POROGLM     - second order crossed semi-reduced der. of the orography
+!          PTSOL       - surface temperature.
+!          PQSOL       - surface specific humidity.
 
 !        INPUT/OUTPUT:
-!          PEDOTT9 - etadot at t-dt.
-!          PUNLT9  - nonlinear term in U-equn at t-dt.
-!          PVNLT9  - nonlinear term in V-equn at t-dt.
-!          PTNLT9  - nonlinear term in T-equn at t-dt.
-!          PSPNLT9 - nonlinear term in ps-equn at t-dt.
-!          PSVDNLT9- nonlinear term in d_hat-equn at t-dt.
-!          PSPDNLT9- nonlinear term in P_hat-equn at t-dt.
-!          PYNLT9  - nonlinear term in Y-corr. s.-i. at t-dt.
-!          PDATT99 - corrective term in T-eqn. with doubly sp.averaged 
-!                    orography at t-dt.
-!          PDACT99 - 3D corrective term in the continuity equation 
-!                    with doubly sp.averaged orography at t-dt. 
-!          PUL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the wind equation: U-component.
-!                    (as input contains only the t-dt physics).
-!          PVL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the wind equation: V-component.
-!                    (as input contains only the t-dt physics).
-!          PTL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the temperature equation.
-!                    (as input contains only the t-dt physics).
-!          PDATL9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for doubly sp.averaged orography in T-eqn.
-!                    (as input contains zero).
-!          PQL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the humidity equation.
-!                    (as input contains only the t-dt physics).
-!          PO3L9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the ozone mixing ratio (EC) equation.
-!                    (as input contains only the t-dt physics).
-!          PLL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the cloud liquid water equation.
-!                    (as input contains only the t-dt physics).
-!          PIL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the cloud ice water equation.
-!                    (as input contains only the t-dt physics).
-!          PAL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the cloud fraction equation.
-!                    (as input contains only the t-dt physics).
-!          PSVL9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the passive scalar equations.
-!                    (as input contains only the t-dt physics).
-!          PCL9    - 3D semi-lagrangian quantity to be interpolated at the
-!                    origin point for the continuity equation.
-!                    (as input contains zero).
-!          PDACL9  - 3D corrective quantity to be interpolated at the
-!                    origin point for doubly sp.averaged orography 
-!                    in the continuity equation.
-!                    (as input contains zero).
-!          PSVDL9  - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the vertical divergence equation.
-!                    (as input contains only the t-dt physics).
-!          PSPDL9  - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the pressure departure equation.
-!                    (as input contains only the t-dt physics).
-!          PUL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point if NWLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if NWLAG=3,
-!                    for the U-wind equation.
-!                    (as input contains zero).
-!          PVL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point if NWLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if NWLAG=3,
-!                    for the V-wind equation.
-!                    (as input contains zero).
-!          PTL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point if NTLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if NTLAG=3,
-!                    for the temperature equation.
-!                    (as input contains zero).
-!          PQL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point for the moisture equation.
-!                    (as input contains zero).
-!          PCL0    - 3D semi-lagrangian quantity to be interpolated at the
-!                    medium point for the continuity equation.
-!                    (as input contains zero).
-!          PX9     - 2D semi-lagrangian quantity to be interpolated at the
-!                    origin point for the continuity equation.
-!                    (as input contains only the t-dt physics).
-!          PSVDL0  - semi-lagrangian quantity to be interpolated at the
-!                    medium point if NSVDLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if NSVDLAG=3,
-!                    for the vertical divergence equation.
-!                    (as input contains zero).
-!          PSPDL0  - semi-lagrangian quantity to be interpolated at the
-!                    medium point if NSPDLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if NSPDLAG=3,
-!                    for the pressure departure equation.
-!                    (as input contains zero).
-!          PYL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the Y-term in s.-i. nh iterations.
-!          PX0     - 2D semi-lagrangian quantity to be interpolated at the
-!                    medium point if NVLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if NVLAG=3 for
-!                    the continuity equation.
-!                    (as input contains zero).
-!          PUZ9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point (if NWLAG=2 or 3) or at the medium
-!                    point (if NWLAG=1) for the wind equation: U-component.
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!                    (as input contains zero).
-!          PVZ9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point (if NWLAG=2 or 3) or at the medium
-!                    point (if NWLAG=1) for the wind equation: V-component.
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!                    (as input contains zero).
-!          PTZ9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point (if NTLAG=2 or 3) or at the medium
-!                    point (if NTLAG=1) for the temperature equation.
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!                    (as input contains zero).
-!          PQZ9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point (if NQLAG=2) or at the medium
-!                    point (if NQLAG=1) for the humidity equation.
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!                    (as input contains zero).
-!          PO3Z9   - semi-lagrangian quantity to be
-!                    interpolated at the origin point for
-!                    the ozone mixing ratio (ECMWF prognostic O3) equation.
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!                    (as input contains zero).
-!          PLZ9    - semi-lagrangian quantity to be
-!                    interpolated at the origin point for
-!                    the cloud liquid water (ECMWF prog. cloud scheme) equation.
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!                    (as input contains zero).
-!          PIZ9    - semi-lagrangian quantity to be
-!                    interpolated at the origin point for
-!                    the cloud ice water (ECMWF prog. cloud scheme) equation.
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!                    (as input contains zero).
-!          PAZ9    - semi-lagrangian quantity to be
-!                    interpolated at the origin point for
-!                    the cloud fraction (ECMWF prog. cloud scheme) equation.
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!                    (as input contains zero).
-!          PSVZ9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the passive scalar equations.
-!                    part containing the semi-lagrangian vertical advection
-!                    in the case of non interpolating vertical scheme.
-!                    (as input contains zero).
-!          PULP9   - additional quantity in U-wind eqn for split physics to be
-!                    interpolated at the origin point (if LDSLPHY=.T. only).
-!          PVLP9   - additional quantity in V-wind eqn for split physics to be
-!                    interpolated at the origin point (if LDSLPHY=.T. only).
-!          PTLP9   - additional quantity in T eqn for split physics to be
-!                    interpolated at the origin point (if LDSLPHY=.T. only).
-!          PQLP9   - additional quantity in q eqn for split physics to be
-!                    interpolated at the origin point (if LDSLPHY=.T. only).
-!          PO3LP9  - additional quantity in ozone eqn for split physics to be
-!                    interpolated at the origin point (if LDSLPHY=.T. only).
-!          PLLP9   - additional quantity in ql eqn for split physics to be
-!                    interpolated at the origin point (if LDSLPHY=.T. only).
-!          PILP9   - additional quantity in qi eqn for split physics to be
-!                    interpolated at the origin point (if LDSLPHY=.T. only).
-!          PALP9   - additional quantity in qa eqn for split physics to be
-!                    interpolated at the origin point (if LDSLPHY=.T. only).
-!          PUT1    - t+dt term and other final point terms
-!                    for the U-wind equation.
-!                    (as input contains zero).
-!          PVT1    - t+dt term and other final point terms
-!                    for the V-wind equation.
-!                    (as input contains zero).
-!          PTT1    - t+dt term and other final point terms
-!                    for the temperature equation.
-!                    (as input contains zero).
-!          PQT1    - t+dt term and other final point terms
-!                    for the humidity equation.
-!                    (as input contains zero).
-!          PO3T1   - t+dt term and other final point terms
-!                    for ozone mixing ratio (EC) equation.
-!                    (as input contains zero).
-!          PLT1    - t+dt term and other final point terms
-!                    for cloud liquid water equation.
-!                    (as input contains zero).
-!          PIT1    - t+dt term and other final point terms
-!                    for cloud ice equation.
-!                    (as input contains zero).
-!          PAT1    - t+dt term and other final point terms
-!                    for cloud fraction equation.
-!                    (as input contains zero).
-!          PSVT1   - t+dt term and other final point terms
-!                    for the passive scalars equation.
-!                    (as input contains zero).
-!          PSPT1   - t+dt term and other final point terms
-!                    for the continuity equation.
-!                    (as input contains zero).
-!          PSVDT1  - t+dt term and other final point terms
-!                    for the vertical divergence equation.
-!                    (as input contains zero).
-!          PSPDT1  - t+dt term and other final point terms
-!                    for the pressure departure equation.
-!                    (as input contains zero).
-!          PYT1    - t+dt term and other final point terms
-!                    for the Y-term in s.i. nh iterations.
-!                    (as input contains zero).
-!          PXUT0L  - SLB2-buffer for first zonal der of U-wind.
-!          PXVT0L  - SLB2-buffer for first zonal der of V-wind. 
-!          PXTT0L  - SLB2-buffer for first zonal der of T.
-!          PXQT0L  - SLB2-buffer for first zonal der of q.
-!          PXO3T0L - SLB2-buffer for first zonal der of O3.
-!          PXLT0L  - SLB2-buffer for first zonal der of liquid water.
-!          PXIT0L  - SLB2-buffer for first zonal der of ice.
-!          PXSVT0L - SLB2-buffer for first zonal der of passive scalars.
-!          PXSPDT0L- SLB2-buffer for first zonal der of Pcha.
-!          PXSVDT0L- SLB2-buffer for first zonal der of dcha.
-!          PXSPT0L - SLB2-buffer for first zonal der of ps/ln(ps).
-!          PXUT0M  - SLB2-buffer for first meridian der of U-wind.
-!          PXVT0M  - SLB2-buffer for first meridian der of V-wind.
-!          PXTT0M  - SLB2-buffer for first meridian der of T.
-!          PXQT0M  - SLB2-buffer for first meridian der of q.
-!          PXO3T0M - SLB2-buffer for first meridian der of O3.
-!          PXLT0M  - SLB2-buffer for first meridian der of liquid water.
-!          PXIT0M  - SLB2-buffer for first meridian der of ice.
-!          PXSVT0M - SLB2-buffer for first meridian der of passive scalars.
-!          PXSPDT0M- SLB2-buffer for first meridian der of Pcha.
-!          PXSVDT0M- SLB2-buffer for first meridian der of dcha.
-!          PXSPT0M - SLB2-buffer for first meridian der of ps/ln(ps).
-!          --------- for all PX..T0L and PX..T0M: as input contains zero.
+!          PEDOTT9     - etadot at t-dt.
+!          PVCASRST9   - "(a/rs)" at t-dt (SL2TL).
+!          PUNLT9      - nonlinear term in U-equn at t-dt.
+!          PVNLT9      - nonlinear term in V-equn at t-dt.
+!          PTNLT9      - nonlinear term in T-equn at t-dt.
+!          PSPNLT9     - nonlinear term in continuity equn at t-dt.
+!          PSVDNLT9    - nonlinear term in "d-hat"-equn at t-dt.
+!          PSPDNLT9    - nonlinear term in "P-hat"-equn at t-dt.
+!          PYNLT9      - nonlinear term in Y-corr. s.-i. at t-dt.
+!          PVCRSSAL9   - "rs/a" at t-dt (3TL) ot t (2TL) to be interpolat. at O.
+!          PUL9        - SL quantity to be interpolated at O for U-wind eqn.
+!          PVL9        - SL quantity to be interpolated at O for V-wind eqn.
+!          PTL9        - SL quantity to be interpolated at O for "T" equation.
+!          PQL9        - SL quantity to be interpolated at O for "q" equation.
+!          PO3L9       - SL quantity to be interpolated at O for "O3" equation.
+!          PLL9        - SL quantity to be interpolated at O for "ql" equation.
+!          PIL9        - SL quantity to be interpolated at O for "qi" equation.
+!          PAL9        - SL quantity to be interpolated at O for "qa" equation.
+!          PSVL9       - SL quantity to be interpolated at O
+!                        for the passive scalar equations.
+!          PCL9        - 3D SL quantity to be interpolated at O
+!                        for the continuity equation.
+!          PSVDL9      - SL quantity to be interpolated at O for "d-hat" eqn.
+!          PSPDL9      - SL quantity to be interpolated at O for "P-hat" eqn.
+!          PUL0        - second SL quantity to be
+!                        interpolated (linearly) at O if NWLAG=3,
+!                        for the U-wind equation.
+!          PVL0        - second SL quantity to be
+!                        interpolated (linearly) at O if NWLAG=3,
+!                        for the V-wind equation.
+!          PTL0        - second SL quantity to be
+!                        interpolated (linearly) at O if NTLAG=3,
+!                        for the temperature equation.
+!          PX9         - 2D SL quantity to be interpolated at
+!                        O for the continuity equation.
+!          PSPDL0      - second SL quantity to be
+!                        interpolated (linearly) at O if NSPDLAG=3,
+!                        for the "P-hat" equation.
+!          PSVDL0      - second SL quantity to be
+!                        interpolated (linearly) at O if NSVDLAG=3,
+!                        for the "d-hat" equation.
+!          PYL9        - SL quantity to be interpolated at
+!                        O for the Y-term in s.-i. NH iterations.
+! === begin of obsolete SLNI3TL scheme ========================================
+!          PUZ9        - SL quantity to be interpolated at O
+!                        for the U-wind equation:
+!                        part containing the SL vertical advection if SLNI.
+!          PVZ9        - SL quantity to be interpolated at O
+!                        for the V-wind equation:
+!                        part containing the SL vertical advection if SLNI.
+!          PTZ9        - SL quantity to be interpolated at O
+!                        for the temperature equation:
+!                        part containing the SL vertical advection if SLNI.
+!          PQZ9        - SL quantity to be interpolated at O
+!                        for the humidity equation:
+!                        part containing the SL vertical advection if SLNI.
+!          PO3Z9       - SL quantity to be interpolated at O for the O3 eqn:
+!                        part containing the SL vertical advection if SLNI.
+!          PLZ9        - SL quantity to be interpolated at O for the "ql" eqn:
+!                        part containing the SL vertical advection if SLNI.
+!          PIZ9        - SL quantity to be interpolated at O for the "qi" eqn:
+!                        part containing the SL vertical advection if SLNI.
+!          PAZ9        - SL quantity to be interpolated at O for the "qa" eqn:
+!          PSVZ9       - SL quantity to be interpolated at O for the
+!                        passive scalar equations:
+!                        part containing the SL vertical advection if SLNI.
+! ===  end  of obsolete SLNI3TL scheme ========================================
+!          PULP9       - additional quantity in U-wind eqn for split physics
+!                        to be interpolated at O (if LDSLPHY=.T. only).
+!          PVLP9       - additional quantity in V-wind eqn for split physics
+!                        to be interpolated at O (if LDSLPHY=.T. only).
+!          PTLP9       - additional quantity in T eqn for split physics
+!                        to be interpolated at O (if LDSLPHY=.T. only).
+!          PQLP9       - additional quantity in q eqn for split physics
+!                        to be interpolated at O (if LDSLPHY=.T. only).
+!          PO3LP9      - additional quantity in ozone eqn for split physics
+!                        to be interpolated at O (if LDSLPHY=.T. only).
+!          PLLP9       - additional quantity in ql eqn for split physics
+!                        to be interpolated at O (if LDSLPHY=.T. only).
+!          PILP9       - additional quantity in qi eqn for split physics
+!                        to be interpolated at O (if LDSLPHY=.T. only).
+!          PALP9       - additional quantity in qa eqn for split physics
+!                        to be interpolated at O (if LDSLPHY=.T. only).
+!          PUT1        - t+dt term and other final point terms for U-wind eqn.
+!          PVT1        - t+dt term and other final point terms for V-wind eqn.
+!          PTT1        - t+dt term and other final point terms for "T" eqn.
+!          PQT1        - t+dt term and other final point terms for "q" eqn.
+!          PO3T1       - t+dt term and other final point terms for "O3" eqn.
+!          PLT1        - t+dt term and other final point terms for "ql" eqn.
+!          PIT1        - t+dt term and other final point terms for "ql" eqn.
+!          PAT1        - t+dt term and other final point terms for "qa" eqn.
+!          PSVT1       - t+dt term and other final point terms for 
+!                        the passive scalars equation.
+!          PSPT1       - t+dt term and other final point terms for contin. eqn.
+!          PSVDT1      - t+dt term and other final point terms for "d-hat" eqn.
+!          PSPDT1      - t+dt term and other final point terms for "P-hat" eqn.
+!          PYT1        - t+dt term and other final point terms
+!                        for the Y-term in s.i. NH iterations.
+!          PB2VCVWEI   - weight for vertical integrals, at "t", on layers.
 
 !        OUTPUT:
-!          PURL0   - U-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be interpolated)
-!          PVRL0   - V-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be interpolated)
-!          PWRL0   - W-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be interpolated)
-!          PURL9   - U-component of the wind to be interpolated at the
-!                    origin point if L2TLFF=.T. with not lagged physics.
-!          PVRL9   - V-component of the wind to be interpolated at the
-!                    origin point if L2TLFF=.T. with not lagged physics.
-!          PUSI    - Part of the t semi-implicit term evaluated at the
-!                    final point in the U-wind equation.
-!          PVSI    - Part of the t semi-implicit term evaluated at the
-!                    final point in the V-wind equation.
-!          PTSI    - Part of the t semi-implicit term evaluated at the
-!                    final point in the temperature equation.
-!          PSVDSI  - Part of the t semi-implicit term evaluated at the
-!                    final point in the vertical divergence equation.
-!          PSPDSI  - Part of the t semi-implicit term evaluated at the
-!                    final point in the pressure departure equation.
-!          PSPSI   - Part of the t semi-implicit term evaluated at the
-!                    final point in the continuity equation.
-!          PURL    - U-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be used at the arrival point) 
-!          PVRL    - V-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be used at the arrival point) 
-!          PWRL    - W-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be used at the arrival point) 
+!          PURL0       - U-component of the wind used for the
+!                        research of the medium and origin points.
+!                        (to be interpolated)
+!          PVRL0       - V-component of the wind used for the
+!                        research of the medium and origin points.
+!                        (to be interpolated)
+!          PWRL0       - etadot-component of the wind used for the
+!                        research of the medium and origin points.
+!                        (to be interpolated)
+!          PURL9       - U-component of the wind to be interpolated at the
+!                        origin point if L2TLFF=.T. with not lagged physics.
+!          PVRL9       - V-component of the wind to be interpolated at the
+!                        origin point if L2TLFF=.T. with not lagged physics.
+!          PUSI        - Part of the t semi-implicit term evaluated at the
+!                        final point in the U-wind equation.
+!          PVSI        - Part of the t semi-implicit term evaluated at the
+!                        final point in the V-wind equation.
+!          PTSI        - Part of the t semi-implicit term evaluated at the
+!                        final point in the temperature equation.
+!          PSVDSI      - Part of the t semi-implicit term evaluated at the
+!                        final point in the vertical divergence equation.
+!          PSPDSI      - Part of the t semi-implicit term evaluated at the
+!                        final point in the pressure departure equation.
+!          PSPSI       - Part of the t semi-implicit term evaluated at the
+!                        final point in the continuity equation.
+!          PURL        - U-component of the wind used for the
+!                        research of the medium and origin points.
+!                        (to be used at the arrival point) 
+!          PVRL        - V-component of the wind used for the
+!                        research of the medium and origin points.
+!                        (to be used at the arrival point) 
+!          PWRL        - "etadot"-component of the wind used for the
+!                        research of the medium and origin points.
+!                        (to be used at the arrival point) 
+
+!        INPUT-TEST:
+!          CDLOCK      - contains the name of the current subroutine;
+!                        is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -475,7 +370,7 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !     Externals.
 !     ----------
 !           GNHPDVD
-!           LASURE,LASSIE,LANHSI,LAVENT,LATTEX,LATTES,LATTEY,LAVAUR,LAHAUR,
+!           LASURE,LASSIE,LANHSI,LAVENT,LATTEX,LATTES,LATTEY,LAVAUR,
 !           LAVABO
 !           Called by CPG.
 
@@ -579,17 +474,23 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !         - bug corrections for thermodynamical ozon.
 !         - add option "lhvo3" for thermodynamical ozon.
 !        Modified 00-11-06 by C. Temperton: bugfix for ozone advection.
+!        Modified 01-06-22 by K. YESSAD:
+!         - relaxation of thin layer hypothesis.
+!         - correct false or ambiguous comments.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        R. El Khatib : 01-08-07 Pruning options
 !  ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 
-! INPUT:
+! * INPUT:
 CHARACTER*1,INTENT(IN) ::  CDCONF
 LOGICAL,INTENT(IN) :: LDFULLIMP
 ! * dimensions.
 INTEGER_M,INTENT(IN) ::  KPROMA
+INTEGER_M,INTENT(IN) ::  KPROMVC
 INTEGER_M,INTENT(IN) ::  KPROMNH
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
@@ -597,6 +498,7 @@ INTEGER_M,INTENT(IN) ::  KFPASS
 ! * quantities linked with timestep
 REAL_B,INTENT(IN) ::  PDT
 ! * t-dt quantities.
+REAL_B,INTENT(IN) ::  PVCRSSA9F(KPROMVC,NFLEVG)
 REAL_B,INTENT(IN) ::  PUT9(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PVT9(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PTT9(KPROMA,NFLEVG)
@@ -620,6 +522,11 @@ REAL_B,INTENT(IN) ::  PSPT9M(KPROMA)
 REAL_B,INTENT(IN) ::  PLHU9(KPROMNH,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PLHV9(KPROMNH,0:NFLEVG)
 ! * t quantities.
+REAL_B,INTENT(IN) ::  PVCRSSA0F(KPROMVC,NFLEVG)
+REAL_B,INTENT(IN) ::  PVCRSSA0H(KPROMVC,0:NFLEVG)
+REAL_B,INTENT(IN) ::  PVCASRS0F(KPROMVC,NFLEVG)
+REAL_B,INTENT(IN) ::  PVCASRS0H(KPROMVC,0:NFLEVG)
+REAL_B,INTENT(IN) ::  PVCW0F(KPROMVC,NFLEVG)
 REAL_B,INTENT(IN) ::  PUT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PVT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PTT0(KPROMA,NFLEVG)
@@ -635,38 +542,24 @@ REAL_B,INTENT(IN) ::  PSPT0(KPROMA)
 REAL_B,INTENT(IN) ::  PUT0L(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PVT0L(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PTT0L(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PQT0L(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PO3T0L(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PLT0L(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PIT0L(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PSVT0L(KPROMA,NFLEVG,KFPASS)
 REAL_B,INTENT(IN) ::  PSPDT0L(KPROMNH,NFLEVG)
-REAL_B,INTENT(IN) ::  PSVDT0L(KPROMNH,NFLEVG)
 REAL_B,INTENT(IN) ::  PSPT0L(KPROMA)
 REAL_B,INTENT(IN) ::  PDIVT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PVORT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PTT0M(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PQT0M(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PO3T0M(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PLT0M(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PIT0M(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PSVT0M(KPROMA,NFLEVG,KFPASS)
 REAL_B,INTENT(IN) ::  PSPDT0M(KPROMNH,NFLEVG)
-REAL_B,INTENT(IN) ::  PSVDT0M(KPROMNH,NFLEVG)
 REAL_B,INTENT(IN) ::  PSPT0M(KPROMA)
 REAL_B,INTENT(IN) ::  PRES0(KPROMA,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PRES0F(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PLHU0(KPROMNH,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PLHV0(KPROMNH,0:NFLEVG)
-! * other t-dt (PDELP9) and t quantities.
+! * other t quantities.
 REAL_B,INTENT(IN) ::  PKAP(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PDELP9(KPROMA,0:NFLEVG+1)
 REAL_B,INTENT(IN) ::  PLNPR0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PLNPR9(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PALPH0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PRRED0(KPROMNH,NFLEVG)
 REAL_B,INTENT(IN) ::  PRTR0 (KPROMNH,NFLEVG)
-REAL_B,INTENT(IN) ::  PDELP0(KPROMA,0:NFLEVG+1)
 REAL_B,INTENT(IN) ::  PRDELP(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PEVEL(KPROMA,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PVVEL(KPROMA,NFLEVG)
@@ -679,7 +572,10 @@ REAL_B,INTENT(IN) ::  PGRAWL(KPROMNH,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PGRAWM(KPROMNH,0:NFLEVG)
 ! * geographical quantities.
 REAL_B,INTENT(IN) ::  PGM   (KPROMA)
+REAL_B,INTENT(IN) ::  PGNORDL(KPROMA)
+REAL_B,INTENT(IN) ::  PGNORDM(KPROMA)
 REAL_B,INTENT(IN) ::  PRCORI(KPROMA)
+REAL_B,INTENT(IN) ::  PRCORIC(KPROMA)
 REAL_B,INTENT(IN) ::  POMVRL(KPROMA)
 REAL_B,INTENT(IN) ::  POMVRM(KPROMA)
 REAL_B,INTENT(IN) ::  PRATAX(KPROMA)
@@ -694,9 +590,10 @@ REAL_B,INTENT(IN) ::  POROGLM(KPROMNH)
 REAL_B,INTENT(IN) ::  PTSOL(KPROMA)
 REAL_B,INTENT(IN) ::  PQSOL(KPROMA)
 
-! INPUT/OUTPUT.
+! * INPUT/OUTPUT.
 ! * Quantities for extrapolations in 2TLSL scheme.
 REAL_B,INTENT(INOUT) ::  PEDOTT9(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) ::  PVCASRST9(KPROMVC,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PUNLT9(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PVNLT9(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PTNLT9(KPROMA,NFLEVG)
@@ -705,12 +602,10 @@ REAL_B,INTENT(INOUT) ::  PSVDNLT9(KPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PSPDNLT9(KPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PYNLT9(KPROMNH,NFLEVG)
 ! * Quantities for interpolations.
-REAL_B,INTENT(INOUT) ::  PDATT99(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) ::  PDACT99(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) ::  PVCRSSAL9(KPROMVC,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PUL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PVL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PTL9(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PDATL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PQL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PO3L9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PLL9(KPROMA,NFLSA:NFLEN)
@@ -718,19 +613,16 @@ REAL_B,INTENT(INOUT) ::  PIL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PAL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PSVL9(KPROMA,NFLSA:NFLEN,KFPASS)
 REAL_B,INTENT(INOUT) ::  PCL9(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PDACL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PSVDL9(KPROMNH,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PSPDL9(KPROMNH,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PUL0(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PVL0(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PTL0(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PQL0(KPROMA,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PCL0(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PX9(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSVDL0(KPROMNH,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PSPDL0(KPROMNH,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PYL9(KPROMNH,NFLSA:NFLEN)
-REAL_B,INTENT(INOUT) ::  PX0(KPROMA)
+! === begin of obsolete SLNI3TL scheme ========================================
 REAL_B,INTENT(INOUT) ::  PUZ9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PVZ9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PTZ9(KPROMA,NFLSA:NFLEN)
@@ -740,6 +632,7 @@ REAL_B,INTENT(INOUT) ::  PLZ9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PIZ9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PAZ9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PSVZ9(KPROMA,NFLSA:NFLEN,KFPASS)
+! ===  end  of obsolete SLNI3TL scheme ========================================
 REAL_B,INTENT(INOUT) ::  PULP9 (KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PVLP9 (KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PTLP9 (KPROMA,NFLSA:NFLEN)
@@ -762,31 +655,9 @@ REAL_B,INTENT(INOUT) ::  PSPT1(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSVDT1(KPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PSPDT1(KPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PYT1(KPROMNH,NFLEVG)
-! * first order derivatives for option 'lradvtoro'.
-REAL_B,INTENT(INOUT) :: PXUT0L(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXVT0L(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXTT0L(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXQT0L(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXO3T0L(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXLT0L(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXIT0L(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXSVT0L(KPROMA,NFLEVG,KFPASS)
-REAL_B,INTENT(INOUT) :: PXSPDT0L(KPROMNH,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXSVDT0L(KPROMNH,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXSPT0L(KPROMA)
-REAL_B,INTENT(INOUT) :: PXUT0M(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXVT0M(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXTT0M(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXQT0M(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXO3T0M(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXLT0M(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXIT0M(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXSVT0M(KPROMA,NFLEVG,KFPASS)
-REAL_B,INTENT(INOUT) :: PXSPDT0M(KPROMNH,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXSVDT0M(KPROMNH,NFLEVG)
-REAL_B,INTENT(INOUT) :: PXSPT0M(KPROMA)
+REAL_B,INTENT(INOUT) ::  PB2VCVWEI(KPROMVC,NFLEVG)
 
-! OUTPUT:
+! * OUTPUT:
 REAL_B,INTENT(OUT) ::  PURL0(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(OUT) ::  PVRL0(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(OUT) ::  PWRL0(KPROMA,NFLSA:NFLEN)
@@ -802,10 +673,13 @@ REAL_B,INTENT(OUT) ::  PURL(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PVRL(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PWRL(KPROMA,NFLEVG)
 
-! LOCAL INTEGER:
+! * INPUT-TEST:
+CHARACTER*6,INTENT(IN) :: CDLOCK
+
+! * LOCAL INTEGER:
 INTEGER_M :: IDPSFI, IYLAG
 
-! LOCAL REAL:
+! * LOCAL REAL:
 ! * computed in GNHPDVD:
 REAL_B :: ZD3Y0 (KPROMNH,NFLEVG)
 REAL_B :: ZD3Y9 (KPROMNH,NFLEVG)
@@ -813,10 +687,12 @@ REAL_B :: ZTNDPD(KPROMNH,NFLEVG)
 REAL_B :: ZTNDVD(KPROMNH,NFLEVG)
 REAL_B :: Z3DIVG(KPROMNH,NFLEVG)
 ! * computed in LASURE:
-REAL_B :: ZBETA, ZBT, ZDT, ZESGM, ZESGP
+REAL_B :: ZBETA, ZBT, ZDTS2, ZESGM, ZESGP, ZUSA
 REAL_B :: ZREDIV(KPROMA)
+! === begin of obsolete SLNI3TL scheme ========================================
 REAL_B :: ZUSDP(KPROMA,NFLEVG)
 REAL_B :: ZUSDE(NFLEVG)
+! ===  end  of obsolete SLNI3TL scheme ========================================
 ! * computed in LASSIE or LANHSI:
 REAL_B :: ZBDT(KPROMA)
 REAL_B :: ZGAGT0L(KPROMA,NFLEVG),ZGAGT0M(KPROMA,NFLEVG)
@@ -824,13 +700,18 @@ REAL_B :: ZGAGT9L(KPROMA,NFLEVG),ZGAGT9M(KPROMA,NFLEVG)
 REAL_B :: ZLPD0(KPROMNH,NFLEVG),ZLPD9(KPROMNH,NFLEVG)
 REAL_B :: ZSDIV0(KPROMA),ZSDIV9(KPROMA)
 REAL_B :: ZSPDS0 (KPROMNH,NFLEVG),ZSPDS9(KPROMNH,NFLEVG)
-REAL_B :: ZSPTB(KPROMA)
 REAL_B :: ZTOD0(KPROMA,NFLEVG),ZTOD9(KPROMA,NFLEVG)
 ! * used in LATTEY:
 REAL_B :: ZYL0(KPROMNH,NFLSA:NFLEN)
 
-! LOCAL LOGICAL:
+! * LOCAL LOGICAL:
 LOGICAL :: LL2TLFF1, LLADVA, LLADVI, LLADVO3, LLADVL, LLSETTLS
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LACDYN') CALL ABOR1('LACDYN: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -858,16 +739,21 @@ ENDIF
 CALL LASURE(CDCONF,BETADT,LSIDG &
  &,KPROMA,KSTART,KPROF,NFLEVG,RSTRET,PDT,VESL &
  &,LSPL,LSPI,LSPA,LGPL,LGPI,LGPA,LADVAMV &
- &,LVENIN,LVADRES &
+! === begin of obsolete SLNI3TL scheme ========================================
+ &,LVENIN &
+! ===  end  of obsolete SLNI3TL scheme ========================================
  &,LEPHYS,LMPHYS,LAGPHY,NDPSFI,L2TLFF &
  &,PGM,VETAH,VETAF,PRDELP &
- &,ZDT,ZBETA,ZBT &
+ &,ZDTS2,ZBETA,ZBT &
  &,LLADVL,LLADVI,LLADVA,IDPSFI,LL2TLFF1 &
  &,ZBDT,ZREDIV,ZESGP,ZESGM &
+! === begin of obsolete SLNI3TL scheme ========================================
  &,ZUSDE,ZUSDP &
+! ===  end  of obsolete SLNI3TL scheme ========================================
  &)
 ! In semi-Lagrangian, ozone is always advected if present:
 LLADVO3=LSPO3.OR.LGPO3    ! Also set in LAPINE
+ZUSA=_ONE_/RA
 
 !     ------------------------------------------------------------------
 
@@ -909,16 +795,21 @@ ENDIF
 !              ---------------------------------------------------------------
 
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
-CALL LAVENT(CDCONF,LDFULLIMP &
- &,KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
+CALL LAVENT(CDCONF &
+ &,KPROMA,KPROMVC,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
  &,NSTEP,LTWOTL,LL2TLFF1,LLSETTLS,LELTRA &
- &,PSGRTL,PSGRTM,ZDT,BCOR_VERT,PRCORI &
- &,VETAH,PRDELP,PEVEL &
+ &,LDFULLIMP,LVERCOR,LVERTFE &
+ &,ZUSA &
+ &,PVCASRS0F &
+ &,PSGRTL,PSGRTM,ZDTS2,BCOR_VERT,PRCORI,PRCORIC &
+ &,PGNORDL,PGNORDM &
+ &,VETAH,PRDELP,PEVEL,PVCW0F &
  &,PUT0,PVT0,PUT9,PVT9 &
  &,PUL9,PVL9 &
- &,PEDOTT9 &
+ &,PEDOTT9,PVCASRST9 &
  &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
- &,PURL ,PVRL ,PWRL)
+ &,PURL ,PVRL ,PWRL &
+ &,'LAVENT')
 
 !     ------------------------------------------------------------------
 
@@ -926,17 +817,18 @@ CALL LAVENT(CDCONF,LDFULLIMP &
 !              ------------------------------------------------------
 
 CALL LATTEX(CDCONF,LDFULLIMP &
- &,KPROMA,KPROMNH,KSTART,KPROF,KFPASS,NFLEVG,NFLSA,NFLEN &
+ &,KPROMA,KPROMVC,KPROMNH,KSTART,KPROF,KFPASS,NFLEVG,NFLSA,NFLEN &
  &,NWLAG,NTLAG,NSPDLAG,NSVDLAG &
- &,LLADVO3,LLADVL,LLADVI,LLADVA,LNHDYN,LCORAN &
- &,ZDT,ZBT,ZBDT,XIDT,BCOR_HORIZ,BCOR_VERT &
- &,NSTEP,LTWOTL,LRDAORG,LSETTLS,LADVF,L2TLFF &
+ &,LLADVO3,LLADVL,LLADVI,LLADVA,LNHDYN &
+ &,LVERTFE,LVERCOR &
+ &,ZDTS2,ZBT,ZBDT,XIDT,BCOR_HORIZ,BCOR_VERT &
+ &,NSTEP,LTWOTL,LSETTLS,LADVF,LADVFW &
  &,ZESGP,ZESGM &
+ &,PVCRSSA0F,PVCASRS0F,PVCRSSA9F,PVCW0F &
  &,ZGAGT0L,ZGAGT0M,ZTOD0,ZSPDS0,ZLPD0 &
  &,ZGAGT9L,ZGAGT9M,ZTOD9,ZSPDS9,ZLPD9 &
- &,PSGRTL,PSGRTM,PRCORI,POMVRL,POMVRM,RCMSLP0 &
+ &,PSGRTL,PSGRTM,PGNORDL,PGNORDM,PRCORI,PRCORIC,POMVRL,POMVRM,RCMSLP0 &
  &,POROG,POROGL,POROGM,RTSUR,RD,RCORDIH,RCORDIF &
- &,VETAH,PRATAX,PRATAH &
  &,PKAP,PVVEL,PRDELP,PEVEL &
  &,Z3DIVG,ZTNDPD,ZTNDVD &
  &,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0 &
@@ -944,30 +836,34 @@ CALL LATTEX(CDCONF,LDFULLIMP &
  &,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9 &
  &,PSPDT9,PSVDT9 &
  &,PUNLT9,PVNLT9,PTNLT9,PSPDNLT9,PSVDNLT9 &
- &,PDATT99 &
  &,PUL0,PVL0,PTL0,PSPDL0,PSVDL0 &
- &,PUL9,PVL9,PTL9,PDATL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PSVL9 &
- &,PSPDL9,PSVDL9 &
+ &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PSVL9 &
+ &,PSPDL9,PSVDL9,PVCRSSAL9 &
  &,PUT1,PVT1,PTT1,PSPDT1,PSVDT1 &
  &,PUSI,PVSI,PTSI,PSPDSI,PSVDSI &
- &)
+ &,'LATTEX')
 
 !     ------------------------------------------------------------------
 
 !*       5.    COMPUTATION OF THE 2D-EQUATIONS RIGHT-HAND SIDE TERMS.
 !              ------------------------------------------------------
 
-CALL LATTES(CDCONF,LDFULLIMP &
- &,KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
- &,NLOSP,NVLAG,PDT,ZDT,ZBDT,XIDT,BCOR_VERT &
- &,RCMSLP0,RTSUR,VP00,RD &
- &,NSTEP,LTWOTL,LRDAORG,LVENIN,LSETTLS &
+CALL LATTES(CDCONF,LDFULLIMP,LVERCOR &
+ &,KPROMA,KPROMVC,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
+ &,NVLAG,ZDTS2,ZBDT,XIDT,BCOR_VERT &
+ &,RCMSLP0,RTSUR,RD &
+ &,NSTEP,LTWOTL &
+! === begin of obsolete SLNI3TL scheme ========================================
+ &,LVENIN &
+! ===  end  of obsolete SLNI3TL scheme ========================================
+ &,LSETTLS &
  &,ZESGP,ZESGM &
+ &,PVCRSSA0F,PVCASRS0F,PVCASRS0H &
  &,VDELB,POROG,POROGL,POROGM &
- &,ZSDIV0,ZSDIV9,PSDVBC,PDELP0,PRES0 &
- &,PUT0,PVT0,PDIVT0,PSPT0,PSPT0L,PSPT0M,PSPT9 &
- &,PSPNLT9,PDACT99,PCL0,PX0,PCL9,PDACL9,PX9,PSPT1,PSPSI &
- &)
+ &,ZSDIV0,ZSDIV9,PSDVBC,PRES0 &
+ &,PUT0,PVT0,PSPT0,PSPT0L,PSPT0M,PSPT9 &
+ &,PSPNLT9,PCL9,PX9,PSPT1,PB2VCVWEI,PSPSI &
+ &,'LATTES')
 
 IF (LNHDYN) THEN
 
@@ -975,10 +871,12 @@ IF (LNHDYN) THEN
   CALL LATTEY(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,IYLAG &
    &,ZBT,NSTEP,LTWOTL,LSETTLS,XIDT &
    &,ZESGP,ZESGM &
-   &,ZD3Y0,ZD3Y9,PYNLT9,ZYL0,PYL9,PYT1)
+   &,ZD3Y0,ZD3Y9,PYNLT9,ZYL0,PYL9,PYT1 &
+   &,'LATTEY')
 
 ENDIF
 
+! === begin of obsolete SLNI3TL scheme ========================================
 !     ------------------------------------------------------------------
 
 !*       6.    RESIDUAL VERTICAL ADVECTIONS FOR NON INT VERT SCHEME.
@@ -986,56 +884,50 @@ ENDIF
 
 IF (LVENIN) THEN
 
-  CALL LAVAUR(CDCONF,KPROMA,KSTART,KPROF,KFPASS &
-   &,NFLEVG,NFLSA,NFLEN,NWLAG,NTLAG,NQLAG &
-   &,LLADVO3,LLADVL,LLADVI,LLADVA,LNHDYN,IDPSFI,LVADRES &
+  CALL LAVAUR(CDCONF,KPROMA,KPROMVC,KSTART,KPROF,KFPASS &
+   &,NFLEVG,NFLSA,NFLEN,NWLAG,NTLAG &
+   &,LLADVO3,LLADVL,LLADVI,LLADVA,LNHDYN,IDPSFI &
+   &,LVERCOR,LADVFW &
    &,PDT &
    &,RCMSLP0,POROG,RTSUR,RD,RCORDIH &
    &,PEVEL,ZUSDP,ZUSDE,ZESGP,ZESGM &
+   &,POMVRL,POMVRM &
+   &,PVCRSSA0F,PVCRSSA0H &
    &,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0 &
    &,PTSOL,PQSOL &
    &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PSVL9 &
-   &,PUL0,PVL0,PTL0,PQL0 &
+   &,PUL0,PVL0,PTL0 &
    &,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9 &
    &,PUT1,PVT1,PTT1,PQT1,PO3T1,PLT1,PIT1,PAT1,PSVT1 &
-   &)
+   &,'LAVAUR')
 
 ENDIF
+! ===  end  of obsolete SLNI3TL scheme ========================================
 
 !     ------------------------------------------------------------------
 
-!*       7.    RESIDUAL HORIZONTAL ADVECTIONS FOR OPTION 'LRADVTORO'
-!              -----------------------------------------------------
-
-IF (LRADVTORO) THEN
-  CALL LAHAUR(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,NFLEVG,&
-   &LSPQ,LSPO3,LSPL,LSPI,LADVAMV,LNHDYN,&
-   &NLOSP,RCMSLP0,POROGL,POROGM,RTSUR,VP00,RD,RCORDIF,&
-   &PUT0L,PVT0L,PTT0L,PQT0L,PO3T0L,&
-   &PLT0L,PIT0L,PSVT0L,PSPDT0L,PSVDT0L,PSPT0L,&
-   &PDIVT0,PVORT0,PTT0M,PQT0M,PO3T0M,&
-   &PLT0M,PIT0M,PSVT0M,PSPDT0M,PSVDT0M,PSPT0M,&
-   &PXUT0L,PXVT0L,PXTT0L,PXQT0L,PXO3T0L,&
-   &PXLT0L,PXIT0L,PXSVT0L,PXSPDT0L,PXSVDT0L,PXSPT0L,&
-   &PXUT0M,PXVT0M,PXTT0M,PXQT0M,PXO3T0M,&
-   &PXLT0M,PXIT0M,PXSVT0M,PXSPDT0M,PXSVDT0M,PXSPT0M)
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       8.    UPPER AND LOWER LATERAL BOUNDARIES CONDITIONS.
+!*       7.    UPPER AND LOWER LATERAL BOUNDARIES CONDITIONS.
 !              ----------------------------------------------
 
-CALL LAVABO(KPROMA,KPROMNH,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,KFPASS &
- &,NLOSP,NVLAG,NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG &
- &,LRDAORG,LNHDYN,LVENIN,LSLPHY,LL2TLFF1 &
+CALL LAVABO(KPROMA,KPROMNH,KPROMVC,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,KFPASS &
+ &,NVLAG,NWLAG,NTLAG,NSVDLAG,NSPDLAG &
+ &,LNHDYN &
+! === begin of obsolete SLNI3TL scheme ========================================
+ &,LVENIN &
+! ===  end  of obsolete SLNI3TL scheme ========================================
+ &,LSLPHY,LL2TLFF1 &
  &,LLADVO3,LLADVL,LLADVI,LLADVA &
- &,PUL9,PVL9,PTL9,PDATL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PCL9,PDACL9,PSVL9 &
+ &,LVERCOR,LADVFW &
+ &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PCL9,PSVL9 &
  &,PSVDL9,PSPDL9,PYL9 &
- &,PUL0,PVL0,PTL0,PQL0,PCL0,PSVDL0,PSPDL0 &
+ &,PVCRSSAL9 & 
+ &,PUL0,PVL0,PTL0,PSVDL0,PSPDL0 &
+! === begin of obsolete SLNI3TL scheme ========================================
  &,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9 &
+! ===  end  of obsolete SLNI3TL scheme ========================================
  &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
- &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9)
+ &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,PLLP9,PILP9,PALP9 &
+ &,'LAVABO')
 
 !     ------------------------------------------------------------------
 

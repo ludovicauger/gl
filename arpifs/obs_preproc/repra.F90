@@ -51,12 +51,7 @@ USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
 USE YOMCHEV  , ONLY : CR1EVENT
 USE YOMRPLIM , ONLY : RH300    ,RH800    ,RH1700   ,RH2300   ,&
             &         RH3700   ,RP700    ,RP850    ,RP1000
-USE YOMDB    , ONLY : ROBHDR   ,MOBODY   ,MOBHDR   ,ROBODY   ,&
-            &         MDBOTP   ,MDBDAT   ,MDBALT   ,MDBTLA   ,&
-            &         MDBTLO   ,MDBREV1  ,MDBVNM   ,MDBVCO   ,&
-            &         MDBPPP   ,MDBVAR   ,MDBSYPC  ,&
-            &         MDBTELID ,MDBPILID ,MDBDEV1  ,MDBDSTA  ,&
-            &         MDBLAT   ,MDBLON
+USE YOMDB
 
 
 IMPLICIT NONE
@@ -83,6 +78,8 @@ REAL_B :: ZCMPPP, ZCMVAR, ZDIF, ZMPS, ZNOR, ZOBLAT,&
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

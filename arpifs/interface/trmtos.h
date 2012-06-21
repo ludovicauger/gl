@@ -1,5 +1,5 @@
 SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PSPVORG,PSPDIVG,&
-                  &PSPTG,PSPQG,PSPO3G,PSPSPG,KBUFLEN,KTYPE,LDFULLM)
+                  &PSPTG,PSPQG,PSPO3G,PSPSPG,KTYPE,LDFULLM)
 
 !**** *trmtos * - Transposition from horizontal to vertical spectral
 !                 coefficients
@@ -29,7 +29,6 @@ SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PSPVORG,PSPDIVG,&
 !                             PSPQG   -  humidity columns
 !                             PSPO3G  -  ozone columns
 !                             PSPSPG  -  surface pressure
-!                             KBUFLEN -  size of communication buffer
 !                             KTYPE   -  1=transpose all fields
 !                                        2=transpose T and Ps
 !                                        3=do NOT transpose Ps
@@ -83,7 +82,7 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 
-INTEGER_M,INTENT(IN) :: KBUFLEN,KTYPE
+INTEGER_M,INTENT(IN) :: KTYPE
 LOGICAL,INTENT(IN) :: LDFULLM
 
 REAL_B,INTENT(IN)    :: PPVOR(:,:),PPDIV(:,:)

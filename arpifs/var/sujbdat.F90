@@ -10,7 +10,7 @@ USE YOMJG    , ONLY : LGSA     ,LJBENER  ,REDNMC   ,&
             &RAMENER  ,RSCENER  ,FP2TPS
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMGEM   , ONLY : VP00
-USE YOMDYN   , ONLY : SIDELP   ,NLOSP    ,SITR     ,SIRPRG   ,SIRPRN
+USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
 USE YOMMP    , ONLY : MYPROC
 USE YOMLCZ   , ONLY : COEQTERM
 USE YOMCST   , ONLY : RCPD     ,RLVTT
@@ -63,6 +63,7 @@ USE YOMTAG   , ONLY : MTAGFCE
 !     97-11-17 F.Bouttier/A.Untch/L.Isaksen : support changing nflev
 !     98-03-15 E. Holm : Ozone in call only.
 !     98-03-26 E. Holm : Included ozone.
+!     01-08-07 R. El Khatib : Pruning options
 !     ------------------------------------------------------------------
 #endif
 

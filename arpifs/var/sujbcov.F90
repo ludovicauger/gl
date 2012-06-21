@@ -6,8 +6,6 @@ SUBROUTINE SUJBCOV
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMJG    , ONLY : LNONSEP  ,LJBTEST  ,LJBENER  ,NJBVERB
 USE YOMLUN   , ONLY : NULOUT
-USE YOMVAR   , ONLY : LEKF
-USE YOMKAL   , ONLY : LEXPJB
 
 #ifdef DOC
 !**** *SUJBCOV* - Setup of the background error constraint Jb
@@ -44,6 +42,7 @@ USE YOMKAL   , ONLY : LEXPJB
 !     97-11-13 JN.Thepaut : New Jb at DMN also
 !     00-10-26 M.Fisher   : SUJBBAL and SUJBWAVELET now called directly
 !                           from SU0YOMB.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -123,12 +122,6 @@ CALL SUJBSTD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
 CALL SUJBMOD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
 !     Set up mapping between model and error space
 CALL SUJBMAP
-IF (LEKF) THEN
-  WRITE(NULOUT,*) '---- Set up Explicit Kalman filter --',CLINE
-  CALL SUFKAL
-  WRITE(NULOUT,*) '---- Resuming Jb setups -------------',CLINE
-  IF (LEXPJB) CALL SUJBKAL
-ENDIF
 
 !        3. Postprocessing
 

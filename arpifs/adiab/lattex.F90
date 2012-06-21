@@ -1,16 +1,19 @@
 SUBROUTINE LATTEX(CDCONF,LDFULLIMP &
-                 &,KPROMA,KPROMNH,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
+                 &,KPROMA,KPROMVC,KPROMNH,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
                  &,KFLEN,KWLAG,KTLAG,KSPDLAG,KSVDLAG &
-                 &,LDADVO3,LDADVL,LDADVI,LDADVA,LDNHDYN,LDCORAN &
+                 &,LDADVO3,LDADVL,LDADVI,LDADVA,LDNHDYN &
+                 &,LDVERTFE,LDVERCOR &
                  &,PDTS2,PBT,PBDT,PXI,PBCOR_HORIZ,PBCOR_VERT &
-                 &,KSTEP,LDTWOTL,LDDAORG,LDSETTLS &
-                 &,LDADVF,LD2TLFF &
+                 &,KSTEP,LDTWOTL,LDSETTLS &
+                 &,LDADVF,LDADVFW &
                  &,PESGP,PESGM &
+                 &,PVCRSSA0F,PVCASRS0F,PVCRSSA9F,PVCW0F &
                  &,PGAGT0L,PGAGT0M,PTOD0,PSPDS0,PLPD0 &
                  &,PGAGT9L,PGAGT9M,PTOD9,PSPDS9,PLPD9 &
-                 &,PSGRTL,PSGRTM,PRCORI,POMVRL,POMVRM,PCMSLP0 &
+                 &,PSGRTL,PSGRTM &
+                 &,PGNORDL,PGNORDM &
+                 &,PRCORI,PRCORIC,POMVRL,POMVRM,PCMSLP0 &
                  &,POROG,POROGL,POROGM,PTSUR,PRD,PCORDIH,PCORDIF &
-                 &,PVETAH,PRATAX,PRATAH &
                  &,PKAP,PVVEL,PRDELP,PEVEL &
                  &,P3DIVG,PTNDPD,PTNDVD &
                  &,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0 &
@@ -18,13 +21,12 @@ SUBROUTINE LATTEX(CDCONF,LDFULLIMP &
                  &,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9 &
                  &,PSPDT9,PSVDT9 &
                  &,PUNLT9,PVNLT9,PTNLT9,PSPDNLT9,PSVDNLT9 &
-                 &,PDATT99 &
                  &,PUL0,PVL0,PTL0,PSPDL0,PSVDL0 &
-                 &,PUL9,PVL9,PTL9,PDATL9,PQL9,PO3L9,PLL9,PIL9 &
-                 &,PAL9,PSVL9,PSPDL9,PSVDL9 &
+                 &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9 &
+                 &,PAL9,PSVL9,PSPDL9,PSVDL9,PVCRSSAL9 &
                  &,PUT1,PVT1,PTT1,PSPDT1,PSVDT1 &
                  &,PUSI,PVSI,PTSI,PSPDSI,PSVDSI &
-                 &)
+                 &,CDLOCK)
 
 #ifdef DOC
 !**** *LATTEX*   Semi-Lagrangian scheme.
@@ -35,18 +37,17 @@ SUBROUTINE LATTEX(CDCONF,LDFULLIMP &
 !     Purpose.
 !     --------
 !        * This subroutine computes the equation quantities to be
-!          interpolated at each grid-point 
-!          of the colocation grid (Gauss grid and poles at all levels), 
-!          except for the derivative terms of CUD-5 scheme and the
-!          residual vertical advections of non interpolating vertical
-!          scheme. The terms considered here are the explicit terms and
+!          interpolated at each grid-point of the colocation grid
+!          (Gauss grid at all levels), except for the residual
+!          vertical advections of non interpolating vertical scheme.
+!          The terms considered here are the explicit terms and
 !          the explicit part of the semi-implicit scheme (terms
 !          previously computed in LASSIE or LANHSI).
 !          Equations considered here are equations for tri-dimensional
 !          variables: momentum, temperature, moisture, liquid water, ice,
 !          cloudiness, passive scalar and anhydrostatic variables
 !          (rescaled pressure departure "P-hat" and rescaled pseudo
-!          vertical divergence "d") equations.
+!          vertical divergence "d-hat") equations.
 !        * Remark 1: when an alternate averaging is used for linear terms
 !          in the 2TL SL scheme, the first timestep is treated differently
 !          (first order uncentering), no uncentering is applied to the
@@ -66,179 +67,167 @@ SUBROUTINE LATTEX(CDCONF,LDFULLIMP &
 !        --------------------
 
 !        INPUT:
-!          CDCONF  - Configuration
-!          LDFULLIMP - predictor-corrector timestepping activated
-!          KPROMA  - horizontal dimension.
-!          KPROMNH - horizontal dimension of some nh working arrays
-!                    (KPROMNH=KPROMA if LDNHDYN). 
-!          KSTART  - first element of work.
-!          KPROF   - depth of work.
-!          KFPASS  - number of passive scalars in grid-point space.
-!          KFLEV   - number of layers.
-!          KFLSA   - lower number of layer for arrays with extra-layers.
-!          KFLEN   - upper number of layer for arrays with extra-layers.
-!          KWLAG   - type of SL discretisation for momentum equation.
-!          KTLAG   - type of SL discretisation for temperature equation.
-!          KSPDLAG - type of SL discretisation for "P-hat" equation.
-!          KSVDLAG - type of SL discretisation for "d" equation.
-!          LDADVO3 - advection of thermodynamical ozone activated
-!          LDADVL  - advection of liquid water activated.
-!          LDADVI  - advection of ice activated.
-!          LDADVA  - advection of cloudiness activated.
-!          LDNHDYN - .T.: non hydrostatic model; .F.: hydrostatic model.
-!          LDCORAN - .T.: analytical computation of 2*Omega*Vec*r if LDADVF=.T.
-!          PDTS2   - 0.5*time step for the first time-integration step of
-!                    a leap-frog scheme or all time-integration steps of
-!                    a two-time level scheme; time step for the following
-!                    time-integration steps of a leap-frog scheme.
-!          PBT     - PDTS2*BETADT (BETADT is in YOMDYN) or zero 
-!                    according to the value of CDCONF.
-!          PBDT    - PBT if semi-implicit scheme with unreduced
-!                    divergence, PBT*(c**2/GM**2) if semi-implicit
-!                    scheme with reduced divergence.
-!          PXI     - coeff. for "alternative averaging" in 2TL scheme.
-!          PBCOR_HORIZ    - decentring parameter
-!          PBCOR_VERT    - decentring parameter
-!          KSTEP   - Number of the current time-step.
-!          LDTWOTL - .T./.F.: Two-time level/Three-time level SL scheme.
-!          LDDAORG - .T./.F.: Doubly spatially averaged orography/no double 
-!                    spatial averaging of orography.
-!          LDSETTLS- .T./.F.: Stable/Conventional extrapolations for SL2TL.
-!          LDADVF  - .T./.F.: (Rochas implicit)/(No Rochas implicit)
-!                    formulation for Coriolis term.
-!          PESGP   - (1 + uncentering factor).
-!          PESGM   - (1 - uncentering factor).
-!          PGAGT0L - semi-implicit term at time t for U-wind equation.
-!          PGAGT0M - semi-implicit term at time t for V-wind equation.
-!          PTOD0   - semi-implicit term at time t for temperature equation.
-!          PSPDS0  - semi-implicit term at time t for "P-hat" equation.
-!          PLPD0   - semi-implicit term at time t for "d" equation.
-!          PGAGT9L - semi-implicit term at time t-dt for U-wind equation.
-!          PGAGT9M - semi-implicit term at time t-dt for V-wind equation.
-!          PTOD9   - semi-implicit term at time t-dt for temperature equation.
-!          PSPDS9  - semi-implicit term at time t-dt for "P-hat" equation.
-!          PLPD9   - semi-implicit term at time t-dt for "d" equation.
-!          PSGRTL  - zonal component of the pressure force
-!                    (grad(phi)+RT grad(p)).
-!          PSGRTM  - meridian component of the pressure force.
-!          PRCORI  - Coriolis parameter 2.OMEGA .
-!          POMVRL  - zonal component of 2.OMEGA vectoriel R.
-!          POMVRM  - meridian component of 2.OMEGA vectoriel R.
-!          PCMSLP0 - Coefficient for new thermodynamic equation
-!          POROG   - orography.
-!          POROGL  - zonal component of the orography gradient.
-!          POROGM  - meridian component of the orography gradient.
-!          PTSUR   - Reference surface temperature (standard atmosphere).
-!          PRD     - Dry air constant.
-!          PCORDIH - Values for the new thermodynamic eq. at half levels
-!          PCORDIF - Values for the new thermodynamic eq. at full levels
-!          PVETAH  - Half levels eta values
-!          PRATAX  - curvature term Cx = dm/dx (used when plane).
-!          PRATAH  - curvature term Cy = dm/dy (used when plane).
-!          PKAP    - R/CP at t.
-!          PVVEL   - (OMEGA)/P at t.
-!          PRDELP  - 1/PDELP0 at t.
-!          PEVEL   - ETADOT dP/dETA at t.
-!          P3DIVG  - true 3D divergence.
-!          PTNDPD  - adiabatic term in RHS of "P-hat" equation.
-!          PTNDVD  - adiabatic term in RHS of "d" equation.
-!          PUT0    - U-component of the wind at t.
-!          PVT0    - V-component of the wind at t.
-!          PTT0    - temperature at t.
-!          PQT0    - humidity at t.
-!          PO3T0   - ozone mixing ratio at t (EC).
-!          PLT0    - cloud liquid water at t.
-!          PIT0    - cloud ice at t.
-!          PAT0    - cloud fraction at t.
-!          PSVT0   - passive scalars at t.
-!          PSPDT0  - "P-hat" at t.
-!          PSVDT0  - "d" at t.
-!          PUT9    - U-component of the wind at t-dt.
-!          PVT9    - V-component of the wind at t-dt.
-!          PTT9    - temperature at t-dt.
-!          PQT9    - humidity at t-dt.
-!          PO3T9   - ozone mixing ratio at t-dt (EC).
-!          PLT9    - cloud liquid water at t-dt.
-!          PIT9    - cloud ice at t-dt.
-!          PAT9    - cloud fraction at t-dt.
-!          PSVT9   - passive scalars at t-dt.
-!          PSPDT9  - "P-hat" at t-dt.
-!          PSVDT9  - "d" at t-dt.
+!          CDCONF      - Configuration
+!          LDFULLIMP   - predictor-corrector timestepping activated
+!          KPROMA      - horizontal dimension.
+!          KPROMVC     - horizontal dim. for arrays used only if "lvercor=T".
+!          KPROMNH     - horizontal dimension of some NH working arrays
+!                        (KPROMNH=KPROMA if LDNHDYN). 
+!          KSTART      - first element of work.
+!          KPROF       - depth of work.
+!          KFPASS      - number of passive scalars in grid-point space.
+!          KFLEV       - number of layers.
+!          KFLSA       - lower number of layer for arrays with extra-layers.
+!          KFLEN       - upper number of layer for arrays with extra-layers.
+!          KWLAG       - type of SL discretisation for momentum equation.
+!          KTLAG       - type of SL discretisation for temperature equation.
+!          KSPDLAG     - type of SL discretisation for "P-hat" equation.
+!          KSVDLAG     - type of SL discretisation for "d-hat" equation.
+!          LDADVO3     - advection of thermodynamical ozone activated
+!          LDADVL      - advection of liquid water activated.
+!          LDADVI      - advection of ice activated.
+!          LDADVA      - advection of cloudiness activated.
+!          LDNHDYN     - .T.: non hydrostatic model; .F.: hydrostatic model.
+!          LDVERTFE    - .T.: finite elements for vertical discretisations.
+!          LDVERCOR    - .T./.F.: thin layer hypothesis relaxed/applied.
+!          PDTS2       - 0.5*time step for the first time-integration step of
+!                        a leap-frog scheme or all time-integration steps of
+!                        a two-time level scheme; time step for the following
+!                        time-integration steps of a leap-frog scheme.
+!          PBT         - PDTS2*BETADT (BETADT is in YOMDYN) or zero 
+!                        according to the value of CDCONF.
+!          PBDT        - PBT if semi-implicit scheme with unreduced
+!                        divergence, PBT*(c**2/GM**2) if semi-implicit
+!                        scheme with reduced divergence.
+!          PXI         - coeff. for "alternative averaging" in 2TL scheme.
+!          PBCOR_HORIZ - decentring parameter for predictor-corrector scheme.
+!          PBCOR_VERT  - decentring parameter for predictor-corrector scheme.
+!          KSTEP       - Number of the current time-step.
+!          LDTWOTL     - .T./.F.: Two-time level/Three-time level SL scheme.
+!          LDSETTLS    - .T./.F.: Stable/Conventional extrapolations for SL2TL.
+!          LDADVF      - .T./.F.: (Rochas implicit)/(No Rochas implicit)
+!                        formulation for "- 2 Omega Vec V" Coriolis term.
+!          LDADVFW     - .T./.F.: (Rochas implicit)/(No Rochas implicit)
+!                        formulation for "- 2 Omega Vec W k" Coriolis term.
+!          PESGP       - (1 + uncentering factor).
+!          PESGM       - (1 - uncentering factor).
+!          PVCRSSA0F   - "rs/a" on layers at t.
+!          PVCASRS0F   - "a/rs" on layers at t.
+!          PVCRSSA9F   - "rs/a" on layers at t-dt.
+!          PVCW0F      - pseudo-vertical velocity " W = Drs/Dt " on layers at t.
+!          PGAGT0L     - semi-implicit term at time t for U-wind equation.
+!          PGAGT0M     - semi-implicit term at time t for V-wind equation.
+!          PTOD0       - semi-implicit term at time t for temperature equation.
+!          PSPDS0      - semi-implicit term at time t for "P-hat" equation.
+!          PLPD0       - semi-implicit term at time t for "d-hat" equation.
+!          PGAGT9L     - semi-implicit term at time t-dt for U-wind equation.
+!          PGAGT9M     - semi-implicit term at time t-dt for V-wind equation.
+!          PTOD9       - semi-implicit term at time t-dt for temperature eqn.
+!          PSPDS9      - semi-implicit term at time t-dt for "P-hat" equation.
+!          PLPD9       - semi-implicit term at time t-dt for "d-hat" equation.
+!          PSGRTL      - semi-reduced zonal compon. of the pressure force grad.
+!          PSGRTM      - semi-reduced merid. compon. of the pressure force grad.
+!          PGNORDL     - zonal component ("Gnordl") of the unit vector
+!                        directed towards the true North pole.
+!          PGNORDM     - meridian component ("Gnordm") of the unit vector
+!                        directed towards the true North pole.
+!          PRCORI      - Coriolis parameter "f = 2 Omega sin(theta)".
+!          PRCORIC     - 2 Omega cos(theta).
+!          POMVRL      - zonal component of "2 Omega vec a k".
+!          POMVRM      - meridian component of "2 Omega vec a k".
+!          PCMSLP0     - coefficient for Tanguay/Ritchie modification.
+!          POROG       - surface orography.
+!          POROGL      - zonal component of "rssavnabla(surf orography)"
+!          POROGM      - meridian component of "rssavnabla(surf orography)"
+!          PTSUR       - Reference surface temperature (standard atmosphere).
+!          PRD         - Dry air constant.
+!          PCORDIH     - Values for the new thermodynamic eq. at half levels
+!          PCORDIF     - Values for the new thermodynamic eq. at full levels
+!          PKAP        - "R/cp" on layers at t.
+!          PVVEL       - "omega/prehyd" on layers a t.
+!          PRDELP      - "1/(pressure depth of layers)" at t.
+!          PEVEL       - "etadot (d prehyd/d eta)" on interlayers at t.
+!          P3DIVG      - true 3D divergence on layers at t.
+!          PTNDPD      - adiabatic term in RHS of "P-hat" equation.
+!          PTNDVD      - adiabatic term in RHS of "d-hat" equation.
+!          PUT0        - U-component of the wind on layers at t.
+!          PVT0        - V-component of the wind on layers at t.
+!          PTT0        - temperature on layers at t.
+!          PQT0        - humidity on layers at t.
+!          PO3T0       - ozone mixing ratio "O3" on layers at t.
+!          PLT0        - cloud liquid water "ql" on layers at t.
+!          PIT0        - cloud ice "qi" on layers at t.
+!          PAT0        - cloud fraction "qa" on layers at t.
+!          PSVT0       - passive scalars on layers at t.
+!          PSPDT0      - "P-hat" on layers at t.
+!          PSVDT0      - "d-hat" on layers at t.
+!          PUT9        - U-component of the wind on layers at t-dt.
+!          PVT9        - V-component of the wind on layers at t-dt.
+!          PTT9        - temperature on layers at t-dt.
+!          PQT9        - humidity on layers at t-dt.
+!          PO3T9       - ozone mixing ratio "O3" on layers at t-dt.
+!          PLT9        - cloud liquid water ql" on layers at t-dt.
+!          PIT9        - cloud ice "qi" on layers at t-dt.
+!          PAT9        - cloud fraction "qa" on layers at t-dt.
+!          PSVT9       - passive scalars on layers at t-dt.
+!          PSPDT9      - "P-hat" on layers at t-dt.
+!          PSVDT9      - "d-hat" on layers at t-dt.
 
 !        INPUT/OUTPUT:
-!          PUNLT9  - nonlinear term in U-equn at t-dt.
-!          PVNLT9  - nonlinear term in V-equn at t-dt.
-!          PTNLT9  - nonlinear term in T-equn at t-dt.
-!          PSPDNLT9- nonlinear term in "P-hat"-equn at t-dt.
-!          PSVDNLT9- nonlinear term in "d"-equn at t-dt.
-!          PDATT99 - corrective term for doubly sp.averaged orography
-!                    in T-eqn. at t-dt.
-!          PUL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KWLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KWLAG=3,
-!                    for the U-wind equation.
-!          PVL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KWLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KWLAG=3,
-!                    for the V-wind equation.
-!          PTL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KTLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KTLAG=3,
-!                    for the temperature equation.
-!          PSPDL0  - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KSPDLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KSPDLAG=3,
-!                    for the "P-hat" equation.
-!          PSVDL0  - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KSVDLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KSVDLAG=3,
-!                    for the "d" equation.
-!          PUL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the wind equation: U-component.
-!          PVL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the wind equation: V-component.
-!          PTL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the temperature equation.
-!          PDATL9  - corrective quantity to be interpolated linearly at the
-!                    origin point for doubly sp.averaged orography in T-eqn.
-!          PQL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the humidity equation.
-!          PO3L9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the ozone mixing ratio (EC).
-!          PLL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the cloud liquid water.
-!          PIL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the cloud ice water.
-!          PAL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the cloud fraction.
-!          PSVL9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the passive scalar equations.
-!          PSPDL9  - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the "P-hat" equation.
-!          PSVDL9  - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the "d" equation.
-!          PUT1    - t+dt term and other final point terms
-!                    for the U-wind equation.
-!          PVT1    - t+dt term and other final point terms
-!                    for the V-wind equation.
-!          PTT1    - t+dt term and other final point terms
-!                    for the temperature equation.
-!          PSPDT1  - t+dt term and other final point terms
-!                    for the "P-hat" equation.
-!          PSVDT1  - t+dt term and other final point terms
-!                    for the "d" equation.
+!          PUNLT9      - nonlinear term in U-equn at t-dt.
+!          PVNLT9      - nonlinear term in V-equn at t-dt.
+!          PTNLT9      - nonlinear term in T-equn at t-dt.
+!          PSPDNLT9    - nonlinear term in "P-hat"-equn at t-dt.
+!          PSVDNLT9    - nonlinear term in "d-hat"-equn at t-dt.
+!          PUL0        - second SL quantity to be
+!                        interpolated (linearly) at O if KWLAG=3,
+!                        for the U-wind equation.
+!          PVL0        - second SL quantity to be
+!                        interpolated (linearly) at O if KWLAG=3,
+!                        for the V-wind equation.
+!          PTL0        - second SL quantity to be
+!                        interpolated (linearly) at O if KTLAG=3,
+!                        for the temperature equation.
+!          PSPDL0      - second SL quantity to be
+!                        interpolated (linearly) at O if KSPDLAG=3,
+!                        for the "P-hat" equation.
+!          PSVDL0      - second SL quantity to be
+!                        interpolated (linearly) at O if KSVDLAG=3,
+!                        for the "d-hat" equation.
+!          PUL9        - SL quantity to be interpolated at O for U-wind eqn.
+!          PVL9        - SL quantity to be interpolated at O for V-wind eqn.
+!          PTL9        - SL quantity to be interpolated at O for "T" equation.
+!          PQL9        - SL quantity to be interpolated at O for "q" equation.
+!          PO3L9       - SL quantity to be interpolated at O for "O3" equation.
+!          PLL9        - SL quantity to be interpolated at O for "ql" equation.
+!          PIL9        - SL quantity to be interpolated at O for "qi" equation.
+!          PAL9        - SL quantity to be interpolated at O for "qa" equation.
+!          PSVL9       - SL quantity to be interpolated at O
+!                        for the passive scalar equations.
+!          PSPDL9      - SL quantity to be interpolated at O for "P-hat" eqn.
+!          PSVDL9      - SL quantity to be interpolated at O for "d-hat" eqn.
+!          PVCRSSAL9   - "rs/a" at t-dt (3TL) or t (2TL) to be interpolat. at O.
+!          PUT1        - t+dt term and other final point terms for U-wind eqn.
+!          PVT1        - t+dt term and other final point terms for V-wind eqn.
+!          PTT1        - t+dt term and other final point terms for "T" eqn.
+!          PSPDT1      - t+dt term and other final point terms for "P-hat" eqn.
+!          PSVDT1      - t+dt term and other final point terms for "d-hat" eqn.
 
 !        OUTPUT:
-!          P[X]SI  - Variables P[X]SI (where [X] is U,V,T,SPD,SVD): 
-!                    Part of the t semi-implicit term evaluated at the final 
-!                    point in the equation for variable [X], match with
-!                    the notation [ - beta (Delta t/2) "cursive B" ] of the
-!                    documentation.
-!                    * PUSI for U-wind equation.
-!                    * PVSI for V-wind equation.
-!                    * PTSI for temperature equation.
-!                    * PSPDSI for "P-hat" equation.
-!                    * PSVDSI for "d" equation.
+!          P[X]SI      - Variables P[X]SI (where [X] is U,V,T,SPD,SVD): 
+!                        Part of the t semi-implicit term evaluated at the
+!                        final point in the equation for variable [X], match
+!                        with the notation [ - beta (Delta t/2) "cursive B" ]
+!                        of the documentation.
+!                        * PUSI for U-wind equation.
+!                        * PVSI for V-wind equation.
+!                        * PTSI for temperature equation.
+!                        * PSPDSI for "P-hat" equation.
+!                        * PSVDSI for "d-hat" equation.
+
+!        INPUT-TEST:
+!          CDLOCK      - contains the name of the current subroutine;
+!                        is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -292,20 +281,21 @@ SUBROUTINE LATTEX(CDCONF,LDFULLIMP &
 !        C. Temperton 00-03-24: repair LSETTLS (case PXI=0 and VESL=0)
 !        K. YESSAD 15-11-1999: rewrite SL3TL like SL2TL.
 !        M. SZCZECH 00-02-24: ozone - LDGPO3 -> LDADVO3.
+!        Modified 01-06-22 by K. YESSAD:
+!         - relaxation of thin layer hypothesis.
+!         - correct false or ambiguous comments.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ------------------------------------------------------------------
 #endif
 #include "tsmbkind.h"
 
-USE YOMCVER  , ONLY : LVERTFE
-
-
 IMPLICIT NONE
 
-
-!     INPUT:
+! * INPUT:
 CHARACTER*1 CDCONF
 LOGICAL,INTENT(IN) :: LDFULLIMP
 INTEGER_M,INTENT(IN) ::  KPROMA
+INTEGER_M,INTENT(IN) ::  KPROMVC
 INTEGER_M,INTENT(IN) ::  KPROMNH
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
@@ -322,7 +312,8 @@ LOGICAL,INTENT(IN) ::  LDADVL
 LOGICAL,INTENT(IN) ::  LDADVI
 LOGICAL,INTENT(IN) ::  LDADVA
 LOGICAL,INTENT(IN) ::  LDNHDYN
-LOGICAL,INTENT(IN) ::  LDCORAN
+LOGICAL,INTENT(IN) ::  LDVERTFE
+LOGICAL,INTENT(IN) ::  LDVERCOR
 REAL_B,INTENT(IN) ::  PDTS2
 REAL_B,INTENT(IN) ::  PBT
 REAL_B,INTENT(IN) ::  PBDT(KPROMA)
@@ -331,12 +322,15 @@ REAL_B,INTENT(IN) ::  PBCOR_HORIZ
 REAL_B,INTENT(IN) ::  PBCOR_VERT
 INTEGER_M,INTENT(IN) ::  KSTEP
 LOGICAL,INTENT(IN) ::  LDTWOTL
-LOGICAL,INTENT(IN) ::  LDDAORG
 LOGICAL,INTENT(IN) ::  LDSETTLS
 LOGICAL,INTENT(IN) ::  LDADVF
-LOGICAL,INTENT(IN) ::  LD2TLFF
+LOGICAL,INTENT(IN) ::  LDADVFW
 REAL_B,INTENT(IN) ::  PESGP
 REAL_B,INTENT(IN) ::  PESGM
+REAL_B,INTENT(IN) ::  PVCRSSA0F(KPROMVC,KFLEV)
+REAL_B,INTENT(IN) ::  PVCASRS0F(KPROMVC,KFLEV)
+REAL_B,INTENT(IN) ::  PVCRSSA9F(KPROMVC,KFLEV)
+REAL_B,INTENT(IN) ::  PVCW0F(KPROMVC,KFLEV)
 REAL_B,INTENT(IN) ::  PGAGT0L(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PGAGT0M(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PTOD0  (KPROMA,KFLEV)
@@ -349,7 +343,10 @@ REAL_B,INTENT(IN) ::  PSPDS9 (KPROMNH,KFLEV)
 REAL_B,INTENT(IN) ::  PLPD9  (KPROMNH,KFLEV)
 REAL_B,INTENT(IN) ::  PSGRTL (KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PSGRTM (KPROMA,KFLEV)
+REAL_B,INTENT(IN) ::  PGNORDL(KPROMA)
+REAL_B,INTENT(IN) ::  PGNORDM(KPROMA)
 REAL_B,INTENT(IN) ::  PRCORI(KPROMA)
+REAL_B,INTENT(IN) ::  PRCORIC(KPROMA)
 REAL_B,INTENT(IN) ::  POMVRL(KPROMA)
 REAL_B,INTENT(IN) ::  POMVRM(KPROMA)
 REAL_B,INTENT(IN) ::  PCMSLP0
@@ -358,9 +355,6 @@ REAL_B,INTENT(IN) ::  POROGL(KPROMA),POROGM(KPROMA)
 REAL_B,INTENT(IN) ::  PTSUR
 REAL_B,INTENT(IN) ::  PRD
 REAL_B,INTENT(IN) ::  PCORDIH(0:KFLEV),PCORDIF(KFLEV)
-REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
-REAL_B,INTENT(IN) ::  PRATAX(KPROMA)
-REAL_B,INTENT(IN) ::  PRATAH(KPROMA)
 REAL_B,INTENT(IN) ::  PKAP(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PVVEL(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PRDELP(KPROMA,KFLEV)
@@ -390,13 +384,13 @@ REAL_B,INTENT(IN) ::  PAT9(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PSVT9(KPROMA,KFLEV,KFPASS)
 REAL_B,INTENT(IN) ::  PSPDT9(KPROMNH,KFLEV)
 REAL_B,INTENT(IN) ::  PSVDT9(KPROMNH,KFLEV)
-!     INPUT/OUTPUT:
+
+! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) ::  PUNLT9(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PVNLT9(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PTNLT9(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PSPDNLT9(KPROMNH,KFLEV)
 REAL_B,INTENT(INOUT) ::  PSVDNLT9(KPROMNH,KFLEV)
-REAL_B,INTENT(INOUT) ::  PDATT99(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PUL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTL0(KPROMA,KFLSA:KFLEN)
@@ -405,7 +399,6 @@ REAL_B,INTENT(INOUT) ::  PSVDL0(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PUL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTL9(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PDATL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PQL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PO3L9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PLL9(KPROMA,KFLSA:KFLEN)
@@ -414,19 +407,24 @@ REAL_B,INTENT(INOUT) ::  PAL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSVL9(KPROMA,KFLSA:KFLEN,KFPASS)
 REAL_B,INTENT(INOUT) ::  PSPDL9(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSVDL9(KPROMNH,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PVCRSSAL9(KPROMVC,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PUT1(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PVT1(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PTT1(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PSPDT1(KPROMNH,KFLEV)
 REAL_B,INTENT(INOUT) ::  PSVDT1(KPROMNH,KFLEV)
-!     OUTPUT:
+
+! * OUTPUT:
 REAL_B,INTENT(OUT) ::  PUSI(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PVSI(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PTSI(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PSPDSI(KPROMNH,KFLEV)
 REAL_B,INTENT(OUT) ::  PSVDSI(KPROMNH,KFLEV)
 
-!     LOCAL REAL ARRAYS:
+! * INPUT-TEST:
+CHARACTER*6,INTENT(IN) :: CDLOCK
+
+! * LOCAL REAL ARRAYS:
 !     Variables depending on second-order uncentering "xidt":
 !       - first timestep: ZXIGM=1-xidt; ZXIGP=1+xidt
 !       - other timesteps: ZXIGM=ZXIGP=1+xidt
@@ -439,9 +437,6 @@ REAL_B,INTENT(OUT) ::  PSVDSI(KPROMNH,KFLEV)
 !         at the origin point if lsettls=true
 !     * Z[X]NLT0 (used only for 2TL SL scheme with lsettls=true) is the non
 !       linear term at t.
-!     For doubly averaged orography (LDDAORG):
-!     * ZDATT0 is the Tanguay-Ritchie term in T-eqn. at time t, match with 
-!       the notation [1/4*(Delta t) "cursive" A'] of the documentation.
 REAL_B :: ZMOY1U(KPROMA)
 REAL_B :: ZMOYUNL(KPROMA)
 REAL_B :: ZUNLT0(KPROMA)
@@ -458,16 +453,21 @@ REAL_B :: ZSPDNLT0(KPROMNH)
 REAL_B :: ZMOY1SVD(KPROMNH)
 REAL_B :: ZMOYSVDNL(KPROMNH)
 REAL_B :: ZSVDNLT0(KPROMNH)
-REAL_B :: ZDATT0(KPROMA)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: JLEV, JROF, JVAR
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: JLEV, JVAR
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLSETTLSW,LLCT,LLCNT
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLCNT,LLCT,LLSETTLSW
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZCMSLP, ZXIGM, ZXIGP, ZBC1H, ZBC2H, ZBC1V, ZBC2V
+! * LOCAL REAL SCALARS:
+REAL_B :: ZBC1H, ZBC2H, ZBC1V, ZBC2V, ZCMSLP, ZXIGM, ZXIGP
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LATTEX') CALL ABOR1('LATTEX: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -507,12 +507,36 @@ IF (LDTWOTL) THEN
   DO JLEV=1,KFLEV
 
     PUSI(KSTART:KPROF,JLEV)=PBT*PGAGT0L(KSTART:KPROF,JLEV)
-    IF (LDADVF) THEN
-      ZMOY1U(KSTART:KPROF) = -PDTS2*PSGRTL(KSTART:KPROF,JLEV)
+!   * Add pressure gradient term in the U-wind equation.
+!     Convert semi-reduced pressure gradient term into geographical pressure
+!     gradient term before adding by multiplying it by "a/rs".
+    IF (LDVERCOR) THEN
+      ZMOY1U(KSTART:KPROF) = &
+       & -PDTS2*PVCASRS0F(KSTART:KPROF,JLEV)*PSGRTL(KSTART:KPROF,JLEV)
     ELSE
-      ZMOY1U(KSTART:KPROF)=PDTS2*&
-       &(PRCORI(KSTART:KPROF)*PVT0(KSTART:KPROF,JLEV)&
-       &-PSGRTL(KSTART:KPROF,JLEV))
+      ZMOY1U(KSTART:KPROF) = -PDTS2*PSGRTL(KSTART:KPROF,JLEV)
+    ENDIF
+!   * Add "- 2 Omega vec V" explicit contribution when required.
+    IF (.NOT.LDADVF) THEN
+      ZMOY1U(KSTART:KPROF)=ZMOY1U(KSTART:KPROF) &
+       & +PDTS2*PRCORI(KSTART:KPROF)*PVT0(KSTART:KPROF,JLEV)
+    ENDIF
+!   * Add "- 2 Omega vec W k" explicit contribution when required.
+    IF (LDVERCOR.AND.(.NOT.LDADVFW)) THEN
+      ZMOY1U(KSTART:KPROF)=ZMOY1U(KSTART:KPROF)-PDTS2* &
+       & PGNORDM(KSTART:KPROF)*PRCORIC(KSTART:KPROF)*PVCW0F(KSTART:KPROF,JLEV)
+    ENDIF
+!   * Add "- 2 Omega vec (1-a/rs) V" residual explicit contrib when required.
+    IF (LDVERCOR.AND.LDADVF.AND.(.NOT.LDADVFW)) THEN
+      ZMOY1U(KSTART:KPROF)=ZMOY1U(KSTART:KPROF) &
+       & +PDTS2*PRCORI(KSTART:KPROF)*PVT0(KSTART:KPROF,JLEV) &
+       & *(_ONE_-PVCASRS0F(KSTART:KPROF,JLEV))
+    ENDIF
+!   * Add "- 2 Omega vec (a/rs-1) V" residual explicit contrib when required.
+    IF (LDVERCOR.AND.(.NOT.LDADVF).AND.LDADVFW) THEN
+      ZMOY1U(KSTART:KPROF)=ZMOY1U(KSTART:KPROF) &
+       & +PDTS2*PRCORI(KSTART:KPROF)*PVT0(KSTART:KPROF,JLEV) &
+       & *(PVCASRS0F(KSTART:KPROF,JLEV)-_ONE_)
     ENDIF
     IF (KWLAG .NE. 4) THEN
       IF (KSTEP <= 0) THEN
@@ -551,27 +575,7 @@ IF (LDTWOTL) THEN
         PUNLT9(KSTART:KPROF,JLEV)=ZMOY1U(KSTART:KPROF)+PUSI(KSTART:KPROF,JLEV)
       ENDIF
     ENDIF
-    IF (KWLAG == 1) THEN
-      IF (PXI > _ZERO_) THEN
-        PUL0(KSTART:KPROF,JLEV)=PUL0(KSTART:KPROF,JLEV)&
-         &+_TWO_*ZMOYUNL(KSTART:KPROF)
-        PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV)&
-         &-ZXIGP*PUSI(KSTART:KPROF,JLEV)
-        PUL9(KSTART:KPROF,JLEV)=PUL9(KSTART:KPROF,JLEV)&
-         &+PUT0(KSTART:KPROF,JLEV)&
-         &-ZXIGM*PUSI(KSTART:KPROF,JLEV)
-        PUSI(KSTART:KPROF,JLEV)=ZXIGP*PUSI(KSTART:KPROF,JLEV)
-      ELSE
-        PUL0(KSTART:KPROF,JLEV)=PUL0(KSTART:KPROF,JLEV)&
-         &+_TWO_*ZMOYUNL(KSTART:KPROF)
-        PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV)&
-         &-PESGP*PUSI(KSTART:KPROF,JLEV)
-        PUL9(KSTART:KPROF,JLEV)=PUL9(KSTART:KPROF,JLEV)&
-         &+PUT0(KSTART:KPROF,JLEV)&
-         &-PESGM*PUSI(KSTART:KPROF,JLEV)
-        PUSI(KSTART:KPROF,JLEV)=PESGP*PUSI(KSTART:KPROF,JLEV)
-      ENDIF
-    ELSEIF (KWLAG == 2) THEN
+    IF (KWLAG == 2) THEN
       IF (PXI > _ZERO_) THEN
         PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV)&
          &+ZMOYUNL(KSTART:KPROF)-ZXIGP*PUSI(KSTART:KPROF,JLEV)
@@ -634,12 +638,36 @@ IF (LDTWOTL) THEN
     ENDIF
 
     PVSI(KSTART:KPROF,JLEV)=PBT*PGAGT0M(KSTART:KPROF,JLEV)
-    IF (LDADVF) THEN
-      ZMOY1V(KSTART:KPROF) = -PDTS2*PSGRTM(KSTART:KPROF,JLEV)
+!   * Add pressure gradient term in the V-wind equation.
+!     Convert semi-reduced pressure gradient term into geographical pressure
+!     gradient term before adding by multiplying it by "a/rs".
+    IF (LDVERCOR) THEN
+      ZMOY1V(KSTART:KPROF) = &
+       & -PDTS2*PVCASRS0F(KSTART:KPROF,JLEV)*PSGRTM(KSTART:KPROF,JLEV)
     ELSE
-      ZMOY1V(KSTART:KPROF)=-PDTS2*&
-       &(PRCORI(KSTART:KPROF)*PUT0(KSTART:KPROF,JLEV)&
-       &+PSGRTM(KSTART:KPROF,JLEV))
+      ZMOY1V(KSTART:KPROF) = -PDTS2*PSGRTM(KSTART:KPROF,JLEV)
+    ENDIF
+!   * Add "- 2 Omega vec V" explicit contribution when required.
+    IF (.NOT.LDADVF) THEN
+      ZMOY1V(KSTART:KPROF)=ZMOY1V(KSTART:KPROF) &
+       & -PDTS2*PRCORI(KSTART:KPROF)*PUT0(KSTART:KPROF,JLEV)
+    ENDIF
+!   * Add "- 2 Omega vec W k" explicit contribution when required.
+    IF (LDVERCOR.AND.(.NOT.LDADVFW)) THEN
+      ZMOY1V(KSTART:KPROF)=ZMOY1V(KSTART:KPROF)+PDTS2* &
+       & PGNORDL(KSTART:KPROF)*PRCORIC(KSTART:KPROF)*PVCW0F(KSTART:KPROF,JLEV)
+    ENDIF
+!   * Add "- 2 Omega vec (1-a/rs) V" residual explicit contrib when required.
+    IF (LDVERCOR.AND.LDADVF.AND.(.NOT.LDADVFW)) THEN
+      ZMOY1V(KSTART:KPROF)=ZMOY1V(KSTART:KPROF) &
+       & -PDTS2*PRCORI(KSTART:KPROF)*PUT0(KSTART:KPROF,JLEV) &
+       & *(_ONE_-PVCASRS0F(KSTART:KPROF,JLEV))
+    ENDIF
+!   * Add "- 2 Omega vec (a/rs-1) V" residual explicit contrib when required.
+    IF (LDVERCOR.AND.(.NOT.LDADVF).AND.LDADVFW) THEN
+      ZMOY1V(KSTART:KPROF)=ZMOY1V(KSTART:KPROF) &
+       & -PDTS2*PRCORI(KSTART:KPROF)*PUT0(KSTART:KPROF,JLEV) &
+       & *(PVCASRS0F(KSTART:KPROF,JLEV)-_ONE_)
     ENDIF
     IF (KWLAG .NE. 4) THEN
       IF (KSTEP <= 0) THEN
@@ -678,27 +706,7 @@ IF (LDTWOTL) THEN
         PVNLT9(KSTART:KPROF,JLEV)=ZMOY1V(KSTART:KPROF)+PVSI(KSTART:KPROF,JLEV)
       ENDIF
     ENDIF
-    IF (KWLAG == 1) THEN
-      IF (PXI > _ZERO_) THEN
-        PVL0(KSTART:KPROF,JLEV)=PVL0(KSTART:KPROF,JLEV)&
-         &+_TWO_*ZMOYVNL(KSTART:KPROF)
-        PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV)&
-         &-ZXIGP*PVSI(KSTART:KPROF,JLEV)
-        PVL9(KSTART:KPROF,JLEV)=PVL9(KSTART:KPROF,JLEV)&
-         &+PVT0(KSTART:KPROF,JLEV)&
-         &-ZXIGM*PVSI(KSTART:KPROF,JLEV)
-        PVSI(KSTART:KPROF,JLEV)=ZXIGP*PVSI(KSTART:KPROF,JLEV)
-      ELSE
-        PVL0(KSTART:KPROF,JLEV)=PVL0(KSTART:KPROF,JLEV)&
-         &+_TWO_*ZMOYVNL(KSTART:KPROF)
-        PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV)&
-         &-PESGP*PVSI(KSTART:KPROF,JLEV)
-        PVL9(KSTART:KPROF,JLEV)=PVL9(KSTART:KPROF,JLEV)&
-         &+PVT0(KSTART:KPROF,JLEV)&
-         &-PESGM*PVSI(KSTART:KPROF,JLEV)
-        PVSI(KSTART:KPROF,JLEV)=PESGP*PVSI(KSTART:KPROF,JLEV)
-      ENDIF
-    ELSEIF (KWLAG == 2) THEN
+    IF (KWLAG == 2) THEN
       IF (PXI > _ZERO_) THEN
         PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV)&
          &+ZMOYVNL(KSTART:KPROF)-ZXIGP*PVSI(KSTART:KPROF,JLEV)
@@ -762,28 +770,52 @@ IF (LDTWOTL) THEN
 
   ENDDO
 
+  IF(LDVERCOR.AND.LDADVFW) THEN
+!   * need to interpolate "rs/a" (instant t) at O.
+    DO JLEV=1,KFLEV
+      PVCRSSAL9(KSTART:KPROF,JLEV)=PVCRSSAL9(KSTART:KPROF,JLEV) &
+       & +PVCRSSA0F(KSTART:KPROF,JLEV)
+    ENDDO
+  ENDIF
+
 ELSE
 
   DO JLEV=1,KFLEV
 
     PUSI(KSTART:KPROF,JLEV)=PBT*PGAGT0L(KSTART:KPROF,JLEV)
-    IF (LDADVF) THEN
-      ZMOY1U(KSTART:KPROF) = -PDTS2*PSGRTL(KSTART:KPROF,JLEV)
+!   * Add pressure gradient term in the U-wind equation.
+!     Convert semi-reduced pressure gradient term into geographical pressure
+!     gradient term before adding by multiplying it by "a/rs".
+    IF (LDVERCOR) THEN
+      ZMOY1U(KSTART:KPROF) = &
+       & -PDTS2*PVCASRS0F(KSTART:KPROF,JLEV)*PSGRTL(KSTART:KPROF,JLEV)
     ELSE
-      ZMOY1U(KSTART:KPROF)=PDTS2*&
-       &(PRCORI(KSTART:KPROF)*PVT0(KSTART:KPROF,JLEV)&
-       &-PSGRTL(KSTART:KPROF,JLEV))
+      ZMOY1U(KSTART:KPROF) = -PDTS2*PSGRTL(KSTART:KPROF,JLEV)
+    ENDIF
+!   * Add "- 2 Omega vec V" explicit contribution when required. 
+    IF (.NOT.LDADVF) THEN
+      ZMOY1U(KSTART:KPROF)=ZMOY1U(KSTART:KPROF) &
+       & +PDTS2*PRCORI(KSTART:KPROF)*PVT0(KSTART:KPROF,JLEV)
+    ENDIF
+!   * Add "- 2 Omega vec W k" explicit contribution when required.
+    IF (LDVERCOR.AND.(.NOT.LDADVFW)) THEN
+      ZMOY1U(KSTART:KPROF)=ZMOY1U(KSTART:KPROF)-PDTS2* &
+       & PGNORDM(KSTART:KPROF)*PRCORIC(KSTART:KPROF)*PVCW0F(KSTART:KPROF,JLEV)
+    ENDIF
+!   * Add "- 2 Omega vec (1-a/rs) V" residual explicit contrib when required.
+    IF (LDVERCOR.AND.LDADVF.AND.(.NOT.LDADVFW)) THEN
+      ZMOY1U(KSTART:KPROF)=ZMOY1U(KSTART:KPROF) &
+       & +PDTS2*PRCORI(KSTART:KPROF)*PVT0(KSTART:KPROF,JLEV) &
+       & *(_ONE_-PVCASRS0F(KSTART:KPROF,JLEV))
+    ENDIF
+!   * Add "- 2 Omega vec (a/rs-1) V" residual explicit contrib when required.
+    IF (LDVERCOR.AND.(.NOT.LDADVF).AND.LDADVFW) THEN
+      ZMOY1U(KSTART:KPROF)=ZMOY1U(KSTART:KPROF) &
+       & +PDTS2*PRCORI(KSTART:KPROF)*PVT0(KSTART:KPROF,JLEV) &
+       & *(PVCASRS0F(KSTART:KPROF,JLEV)-_ONE_)
     ENDIF
     ZMOYUNL(KSTART:KPROF)=ZMOY1U(KSTART:KPROF)+PUSI(KSTART:KPROF,JLEV)
-    IF (KWLAG == 1) THEN
-      PUL0(KSTART:KPROF,JLEV)=PUL0(KSTART:KPROF,JLEV)&
-       &+_TWO_*ZMOYUNL(KSTART:KPROF)
-      PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV)&
-       &-PESGP*PUSI(KSTART:KPROF,JLEV)
-      PUL9(KSTART:KPROF,JLEV)=PUL9(KSTART:KPROF,JLEV)&
-       &+PUT9(KSTART:KPROF,JLEV)&
-       &+PESGM*(-PBT*PGAGT9L(KSTART:KPROF,JLEV))
-    ELSEIF(KWLAG == 2) THEN
+    IF (KWLAG == 2) THEN
       PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV)&
        &+PESGP*ZMOYUNL(KSTART:KPROF)&
        &-PESGP*PUSI(KSTART:KPROF,JLEV)
@@ -803,23 +835,39 @@ ELSE
     PUSI(KSTART:KPROF,JLEV)=PESGP*PUSI(KSTART:KPROF,JLEV)
 
     PVSI(KSTART:KPROF,JLEV)=PBT*PGAGT0M(KSTART:KPROF,JLEV)
-    IF (LDADVF) THEN
-      ZMOY1V(KSTART:KPROF) = -PDTS2*PSGRTM(KSTART:KPROF,JLEV)
+!   * Add pressure gradient term in the V-wind equation.
+!     Convert semi-reduced pressure gradient term into geographical pressure
+!     gradient term before adding by multiplying it by "a/rs".
+    IF (LDVERCOR) THEN
+      ZMOY1V(KSTART:KPROF) = &
+       & -PDTS2*PVCASRS0F(KSTART:KPROF,JLEV)*PSGRTM(KSTART:KPROF,JLEV)
     ELSE
-      ZMOY1V(KSTART:KPROF)=-PDTS2*&
-       &(PRCORI(KSTART:KPROF)*PUT0(KSTART:KPROF,JLEV)&
-       &+PSGRTM(KSTART:KPROF,JLEV))
+      ZMOY1V(KSTART:KPROF) = -PDTS2*PSGRTM(KSTART:KPROF,JLEV)
+    ENDIF
+!   * Add "- 2 Omega vec V" explicit contribution when required.
+    IF (.NOT.LDADVF) THEN
+      ZMOY1V(KSTART:KPROF)=ZMOY1V(KSTART:KPROF) &
+       & -PDTS2*PRCORI(KSTART:KPROF)*PUT0(KSTART:KPROF,JLEV)
+    ENDIF
+!   * Add "- 2 Omega vec W k" explicit contribution when required.
+    IF (LDVERCOR.AND.(.NOT.LDADVFW)) THEN
+      ZMOY1V(KSTART:KPROF)=ZMOY1V(KSTART:KPROF)+PDTS2* &
+       & PGNORDL(KSTART:KPROF)*PRCORIC(KSTART:KPROF)*PVCW0F(KSTART:KPROF,JLEV)
+    ENDIF
+!   * Add "- 2 Omega vec (1-a/rs) V" residual explicit contrib when required.
+    IF (LDVERCOR.AND.LDADVF.AND.(.NOT.LDADVFW)) THEN
+      ZMOY1V(KSTART:KPROF)=ZMOY1V(KSTART:KPROF) &
+       & -PDTS2*PRCORI(KSTART:KPROF)*PUT0(KSTART:KPROF,JLEV) &
+       & *(_ONE_-PVCASRS0F(KSTART:KPROF,JLEV))
+    ENDIF
+!   * Add "- 2 Omega vec (a/rs-1) V" residual explicit contrib when required.
+    IF (LDVERCOR.AND.(.NOT.LDADVF).AND.LDADVFW) THEN
+      ZMOY1V(KSTART:KPROF)=ZMOY1V(KSTART:KPROF) &
+       & -PDTS2*PRCORI(KSTART:KPROF)*PUT0(KSTART:KPROF,JLEV) &
+       & *(PVCASRS0F(KSTART:KPROF,JLEV)-_ONE_)
     ENDIF
     ZMOYVNL(KSTART:KPROF)=ZMOY1V(KSTART:KPROF)+PVSI(KSTART:KPROF,JLEV)
-    IF (KWLAG == 1) THEN
-      PVL0(KSTART:KPROF,JLEV)=PVL0(KSTART:KPROF,JLEV)&
-       &+_TWO_*ZMOYVNL(KSTART:KPROF)
-      PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV)&
-       &-PESGP*PVSI(KSTART:KPROF,JLEV)
-      PVL9(KSTART:KPROF,JLEV)=PVL9(KSTART:KPROF,JLEV)&
-       &+PVT9(KSTART:KPROF,JLEV)&
-       &+PESGM*(-PBT*PGAGT9M(KSTART:KPROF,JLEV))
-    ELSEIF(KWLAG == 2) THEN
+    IF (KWLAG == 2) THEN
       PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV)&
        &+PESGP*ZMOYVNL(KSTART:KPROF)&
        &-PESGP*PVSI(KSTART:KPROF,JLEV)
@@ -840,26 +888,21 @@ ELSE
 
   ENDDO
 
-ENDIF
-
-IF(LDADVF) THEN
-  IF (LDCORAN) THEN
+  IF(LDVERCOR.AND.LDADVFW) THEN
+!   * need to interpolate "rs/a" (instant t-dt) at O.
     DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        PUT1(JROF,JLEV) = PUT1(JROF,JLEV)-POMVRL(JROF)
-        PVT1(JROF,JLEV) = PVT1(JROF,JLEV)-POMVRM(JROF)
-      ENDDO
-    ENDDO
-  ELSE
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        PUT1(JROF,JLEV) = PUT1(JROF,JLEV)-POMVRL(JROF)
-        PVT1(JROF,JLEV) = PVT1(JROF,JLEV)-POMVRM(JROF)
-        PUL9(JROF,JLEV) = PUL9(JROF,JLEV)+POMVRL(JROF)
-        PVL9(JROF,JLEV) = PVL9(JROF,JLEV)+POMVRM(JROF)
-      ENDDO
+      PVCRSSAL9(KSTART:KPROF,JLEV)=PVCRSSAL9(KSTART:KPROF,JLEV) &
+       & +PVCRSSA9F(KSTART:KPROF,JLEV)
     ENDDO
   ENDIF
+
+ENDIF
+
+IF(LDADVF.AND.(.NOT.LDADVFW)) THEN
+  DO JLEV=1,KFLEV
+    PUT1(KSTART:KPROF,JLEV)=PUT1(KSTART:KPROF,JLEV)-POMVRL(KSTART:KPROF)
+    PVT1(KSTART:KPROF,JLEV)=PVT1(KSTART:KPROF,JLEV)-POMVRM(KSTART:KPROF)
+  ENDDO
 ENDIF
 
 !*       2.   Temperature equation.
@@ -869,15 +912,8 @@ IF (LDTWOTL) THEN
   DO JLEV=1,KFLEV
 
     PTSI(KSTART:KPROF,JLEV)=PBDT(KSTART:KPROF)*PTOD0(KSTART:KPROF,JLEV)
-    IF (LDDAORG) THEN
-      ZDATT0(KSTART:KPROF)=_HALF_*PDTS2*ZCMSLP*PCORDIF(JLEV)&
-       &*(PUT0(KSTART:KPROF,JLEV)*POROGL(KSTART:KPROF)&
-       &+PVT0(KSTART:KPROF,JLEV)*POROGM(KSTART:KPROF))&
-       &+_HALF_*PDTS2*ZCMSLP*(PCORDIH(JLEV)-PCORDIH(JLEV-1))*_HALF_ &
-       &*(PEVEL(KSTART:KPROF,JLEV)+PEVEL(KSTART:KPROF,JLEV-1))&
-       &*PRDELP(KSTART:KPROF,JLEV)*POROG(KSTART:KPROF)
-    ENDIF
     IF (LDNHDYN) THEN
+!     ?????? only valid for ldvercor=false, ldvercor=true to be coded.
       ZMOY1T(KSTART:KPROF)=&
        &PDTS2*(_ONE_-( _ONE_/(_ONE_-PKAP(KSTART:KPROF,JLEV)) ))&
        &*PTT0(KSTART:KPROF,JLEV)*P3DIVG(KSTART:KPROF,JLEV)&
@@ -889,19 +925,23 @@ IF (LDTWOTL) THEN
        &*(PEVEL(KSTART:KPROF,JLEV)+PEVEL(KSTART:KPROF,JLEV-1))&
        &*PRDELP(KSTART:KPROF,JLEV)*POROG(KSTART:KPROF)
     ELSE
-      IF(LVERTFE) THEN
+      IF(LDVERTFE) THEN
         ZWT0(KSTART:KPROF)=PEVEL(KSTART:KPROF,JLEV)*PRDELP(KSTART:KPROF,JLEV)
       ELSE
         ZWT0(KSTART:KPROF)=_HALF_*(PEVEL(KSTART:KPROF,JLEV)&
          &+PEVEL(KSTART:KPROF,JLEV-1))*PRDELP(KSTART:KPROF,JLEV)
       ENDIF
       ZMOY1T(KSTART:KPROF)=&
-       &PDTS2*PKAP(KSTART:KPROF,JLEV)*PTT0(KSTART:KPROF,JLEV)&
-       &*PVVEL(KSTART:KPROF,JLEV)&
-       &+PDTS2*ZCMSLP*PCORDIF(JLEV)&
+       &PDTS2*ZCMSLP*PCORDIF(JLEV)&
        &*PUT0(KSTART:KPROF,JLEV)*POROGL(KSTART:KPROF)&
        &+PDTS2*ZCMSLP*PCORDIF(JLEV)&
-       &*PVT0(KSTART:KPROF,JLEV)*POROGM(KSTART:KPROF)    &
+       &*PVT0(KSTART:KPROF,JLEV)*POROGM(KSTART:KPROF)
+      IF(LDVERCOR) THEN
+        ZMOY1T(KSTART:KPROF)=ZMOY1T(KSTART:KPROF)*PVCASRS0F(KSTART:KPROF,JLEV)
+      ENDIF
+      ZMOY1T(KSTART:KPROF)=ZMOY1T(KSTART:KPROF)&
+       &+PDTS2*PKAP(KSTART:KPROF,JLEV)*PTT0(KSTART:KPROF,JLEV)&
+       &*PVVEL(KSTART:KPROF,JLEV)&
        &+PDTS2*ZCMSLP*(PCORDIH(JLEV)-PCORDIH(JLEV-1))&
        &*ZWT0(KSTART:KPROF)*POROG(KSTART:KPROF)
     ENDIF
@@ -942,27 +982,7 @@ IF (LDTWOTL) THEN
         PTNLT9(KSTART:KPROF,JLEV)=ZMOY1T(KSTART:KPROF)+PTSI(KSTART:KPROF,JLEV)
       ENDIF
     ENDIF
-    IF (KTLAG == 1) THEN
-      IF (PXI > _ZERO_) THEN
-        PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
-         &+_TWO_*ZMOYTNL(KSTART:KPROF)
-        PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
-         &-ZXIGP*PTSI(KSTART:KPROF,JLEV)
-        PTL9(KSTART:KPROF,JLEV)=PTL9(KSTART:KPROF,JLEV)&
-         &+PTT0(KSTART:KPROF,JLEV)&
-         &-ZXIGM*PTSI(KSTART:KPROF,JLEV)
-        PTSI(KSTART:KPROF,JLEV)=ZXIGP*PTSI(KSTART:KPROF,JLEV)
-      ELSE
-        PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
-         &+_TWO_*ZMOYTNL(KSTART:KPROF)
-        PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
-         &-PESGP*PTSI(KSTART:KPROF,JLEV)
-        PTL9(KSTART:KPROF,JLEV)=PTL9(KSTART:KPROF,JLEV)&
-         &+PTT0(KSTART:KPROF,JLEV)&
-         &-PESGM*PTSI(KSTART:KPROF,JLEV)
-        PTSI(KSTART:KPROF,JLEV)=PESGP*PTSI(KSTART:KPROF,JLEV)
-      ENDIF
-    ELSEIF (KTLAG == 2) THEN
+    IF (KTLAG == 2) THEN
       IF (PXI > _ZERO_) THEN
         PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
          &+ZMOYTNL(KSTART:KPROF)-ZXIGP*PTSI(KSTART:KPROF,JLEV)
@@ -987,17 +1007,6 @@ IF (LDTWOTL) THEN
            &+ZMOYTNL(KSTART:KPROF)-ZXIGM*PTSI(KSTART:KPROF,JLEV)
           PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
            &+ZTNLT0(KSTART:KPROF)-ZXIGP*PTSI(KSTART:KPROF,JLEV)
-          IF (LDDAORG) THEN
-            PDATL9(KSTART:KPROF,JLEV)=PDATL9(KSTART:KPROF,JLEV)&
-             &-ZDATT0(KSTART:KPROF)
-            IF (KSTEP > 0) THEN
-              PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
-               &+ZDATT0(KSTART:KPROF)
-              PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
-               &-PDATT99(KSTART:KPROF,JLEV)
-            ENDIF
-            PDATT99(KSTART:KPROF,JLEV)=ZDATT0(KSTART:KPROF)
-          ENDIF
         ELSE
           PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
            &+ZMOYTNL(KSTART:KPROF)-ZXIGM*PTSI(KSTART:KPROF,JLEV)
@@ -1012,18 +1021,6 @@ IF (LDTWOTL) THEN
           PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
            &+PESGP*ZTNLT0(KSTART:KPROF)&
            &-PESGP*PTSI(KSTART:KPROF,JLEV)
-          IF (LDDAORG) THEN
-!           * Uncentering not currently added. 
-            PDATL9(KSTART:KPROF,JLEV)=PDATL9(KSTART:KPROF,JLEV)&
-             &-ZDATT0(KSTART:KPROF)
-            IF (KSTEP > 0) THEN
-              PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
-               &+ZDATT0(KSTART:KPROF)
-              PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
-               &-PDATT99(KSTART:KPROF,JLEV)
-            ENDIF
-            PDATT99(KSTART:KPROF,JLEV)=ZDATT0(KSTART:KPROF)
-          ENDIF
         ELSE
           PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
            &+PESGM*ZMOYTNL(KSTART:KPROF)&
@@ -1059,6 +1056,7 @@ ELSE
 
     PTSI(KSTART:KPROF,JLEV)=PBDT(KSTART:KPROF)*PTOD0(KSTART:KPROF,JLEV)
     IF (LDNHDYN) THEN
+!     ?????? only valid for ldvercor=false, ldvercor=true to be coded.
       ZMOY1T(KSTART:KPROF)=&
        &PDTS2*(_ONE_-( _ONE_/(_ONE_-PKAP(KSTART:KPROF,JLEV)) ))&
        &*PTT0(KSTART:KPROF,JLEV)*P3DIVG(KSTART:KPROF,JLEV)&
@@ -1070,32 +1068,28 @@ ELSE
        &*(PEVEL(KSTART:KPROF,JLEV)+PEVEL(KSTART:KPROF,JLEV-1))&
        &*PRDELP(KSTART:KPROF,JLEV)*POROG(KSTART:KPROF)
     ELSE
-      IF(LVERTFE) THEN
+      IF(LDVERTFE) THEN
         ZWT0(KSTART:KPROF)=PEVEL(KSTART:KPROF,JLEV)*PRDELP(KSTART:KPROF,JLEV)
       ELSE
         ZWT0(KSTART:KPROF)=_HALF_*(PEVEL(KSTART:KPROF,JLEV)&
          &+PEVEL(KSTART:KPROF,JLEV-1))*PRDELP(KSTART:KPROF,JLEV)
       ENDIF
       ZMOY1T(KSTART:KPROF)=&
-       &PDTS2*PKAP(KSTART:KPROF,JLEV)*PTT0(KSTART:KPROF,JLEV)&
-       &*PVVEL(KSTART:KPROF,JLEV)&
-       &+PDTS2*ZCMSLP*PCORDIF(JLEV)&
+       &PDTS2*ZCMSLP*PCORDIF(JLEV)&
        &*PUT0(KSTART:KPROF,JLEV)*POROGL(KSTART:KPROF)&
        &+PDTS2*ZCMSLP*PCORDIF(JLEV)&
-       &*PVT0(KSTART:KPROF,JLEV)*POROGM(KSTART:KPROF)&
+       &*PVT0(KSTART:KPROF,JLEV)*POROGM(KSTART:KPROF)
+      IF(LDVERCOR) THEN
+        ZMOY1T(KSTART:KPROF)=ZMOY1T(KSTART:KPROF)*PVCASRS0F(KSTART:KPROF,JLEV)
+      ENDIF
+      ZMOY1T(KSTART:KPROF)=ZMOY1T(KSTART:KPROF)&
+       &+PDTS2*PKAP(KSTART:KPROF,JLEV)*PTT0(KSTART:KPROF,JLEV)&
+       &*PVVEL(KSTART:KPROF,JLEV)&
        &+PDTS2*ZCMSLP*(PCORDIH(JLEV)-PCORDIH(JLEV-1))&
        &*ZWT0(KSTART:KPROF)*POROG(KSTART:KPROF)
     ENDIF
     ZMOYTNL(KSTART:KPROF)=ZMOY1T(KSTART:KPROF)+PTSI(KSTART:KPROF,JLEV)
-    IF (KTLAG == 1) THEN
-      PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
-       &+_TWO_*ZMOYTNL(KSTART:KPROF)
-      PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
-       &-PESGP*PTSI(KSTART:KPROF,JLEV)
-      PTL9(KSTART:KPROF,JLEV)=PTL9(KSTART:KPROF,JLEV)&
-       &+PTT9(KSTART:KPROF,JLEV)&
-       &+PESGM*(-PBDT(KSTART:KPROF)*PTOD9(KSTART:KPROF,JLEV))
-    ELSEIF (KTLAG == 2) THEN
+    IF (KTLAG == 2) THEN
       PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
        &+PESGP*ZMOYTNL(KSTART:KPROF)&
        &-PESGP*PTSI(KSTART:KPROF,JLEV)
@@ -1217,6 +1211,8 @@ ENDIF
 
 IF (LDNHDYN) THEN
 
+!   ?????? only valid for ldvercor=false, ldvercor=true to be coded.
+
 !       * rescaled pressure departure.
 
   IF (LDTWOTL) THEN
@@ -1264,27 +1260,7 @@ IF (LDNHDYN) THEN
         PSPDNLT9(KSTART:KPROF,JLEV)=ZMOY1SPD(KSTART:KPROF)&
          &+PSPDSI(KSTART:KPROF,JLEV)
       ENDIF
-      IF (KSPDLAG == 1) THEN
-        IF (PXI > _ZERO_) THEN
-          PSPDL0(KSTART:KPROF,JLEV)=PSPDL0(KSTART:KPROF,JLEV)&
-           &+_TWO_*ZMOYSPDNL(KSTART:KPROF)
-          PSPDT1(KSTART:KPROF,JLEV)=PSPDT1(KSTART:KPROF,JLEV)&
-           &-ZXIGP*PSPDSI(KSTART:KPROF,JLEV)
-          PSPDL9(KSTART:KPROF,JLEV)=PSPDL9(KSTART:KPROF,JLEV)&
-           &+PSPDT0(KSTART:KPROF,JLEV)&
-           &-ZXIGM*PSPDSI(KSTART:KPROF,JLEV)
-          PSPDSI(KSTART:KPROF,JLEV)=ZXIGP*PSPDSI(KSTART:KPROF,JLEV)
-        ELSE
-          PSPDL0(KSTART:KPROF,JLEV)=PSPDL0(KSTART:KPROF,JLEV)&
-           &+_TWO_*ZMOYSPDNL(KSTART:KPROF)
-          PSPDT1(KSTART:KPROF,JLEV)=PSPDT1(KSTART:KPROF,JLEV)&
-           &-PESGP*PSPDSI(KSTART:KPROF,JLEV)
-          PSPDL9(KSTART:KPROF,JLEV)=PSPDL9(KSTART:KPROF,JLEV)&
-           &+PSPDT0(KSTART:KPROF,JLEV)&
-           &-PESGM*PSPDSI(KSTART:KPROF,JLEV)
-          PSPDSI(KSTART:KPROF,JLEV)=PESGP*PSPDSI(KSTART:KPROF,JLEV)
-        ENDIF
-      ELSEIF (KSPDLAG == 2) THEN
+      IF (KSPDLAG == 2) THEN
         IF (PXI > _ZERO_) THEN
           PSPDT1(KSTART:KPROF,JLEV)=PSPDT1(KSTART:KPROF,JLEV)&
            &+ZMOYSPDNL(KSTART:KPROF)&
@@ -1353,15 +1329,7 @@ IF (LDNHDYN) THEN
       PSPDSI(KSTART:KPROF,JLEV)=PBDT(KSTART:KPROF)*PSPDS0(KSTART:KPROF,JLEV)
       ZMOY1SPD(KSTART:KPROF)=PDTS2*PTNDPD(KSTART:KPROF,JLEV)
       ZMOYSPDNL(KSTART:KPROF)=ZMOY1SPD(KSTART:KPROF)+PSPDSI(KSTART:KPROF,JLEV)
-      IF (KSPDLAG == 1) THEN
-        PSPDL0(KSTART:KPROF,JLEV)=PSPDL0(KSTART:KPROF,JLEV)&
-         &+_TWO_*ZMOYSPDNL(KSTART:KPROF)
-        PSPDT1(KSTART:KPROF,JLEV)=PSPDT1(KSTART:KPROF,JLEV)&
-         &-PESGP*PSPDSI(KSTART:KPROF,JLEV)
-        PSPDL9(KSTART:KPROF,JLEV)=PSPDL9(KSTART:KPROF,JLEV)&
-         &+PSPDT9(KSTART:KPROF,JLEV)&
-         &+PESGM*(-PBDT(KSTART:KPROF)*PSPDS9(KSTART:KPROF,JLEV))
-      ELSEIF (KSPDLAG == 2) THEN
+      IF (KSPDLAG == 2) THEN
         PSPDT1(KSTART:KPROF,JLEV)=PSPDT1(KSTART:KPROF,JLEV)&
          &+PESGP*ZMOYSPDNL(KSTART:KPROF)&
          &-PESGP*PSPDSI(KSTART:KPROF,JLEV)
@@ -1433,27 +1401,7 @@ IF (LDNHDYN) THEN
         PSVDNLT9(KSTART:KPROF,JLEV)=ZMOY1SVD(KSTART:KPROF)&
          &+PSVDSI(KSTART:KPROF,JLEV)
       ENDIF
-      IF (KSVDLAG == 1) THEN
-        IF (PXI > _ZERO_) THEN
-          PSVDL0(KSTART:KPROF,JLEV)=PSVDL0(KSTART:KPROF,JLEV)&
-           &+_TWO_*ZMOYSVDNL(KSTART:KPROF)
-          PSVDT1(KSTART:KPROF,JLEV)=PSVDT1(KSTART:KPROF,JLEV)&
-           &-ZXIGP*PSVDSI(KSTART:KPROF,JLEV)
-          PSVDL9(KSTART:KPROF,JLEV)=PSVDL9(KSTART:KPROF,JLEV)&
-           &+PSVDT0(KSTART:KPROF,JLEV)&
-           &-ZXIGM*PSVDSI(KSTART:KPROF,JLEV)
-          PSVDSI(KSTART:KPROF,JLEV)=ZXIGP*PSVDSI(KSTART:KPROF,JLEV)
-        ELSE
-          PSVDL0(KSTART:KPROF,JLEV)=PSVDL0(KSTART:KPROF,JLEV)&
-           &+_TWO_*ZMOYSVDNL(KSTART:KPROF)
-          PSVDT1(KSTART:KPROF,JLEV)=PSVDT1(KSTART:KPROF,JLEV)&
-           &-PESGP*PSVDSI(KSTART:KPROF,JLEV)
-          PSVDL9(KSTART:KPROF,JLEV)=PSVDL9(KSTART:KPROF,JLEV)&
-           &+PSVDT0(KSTART:KPROF,JLEV)&
-           &-PESGM*PSVDSI(KSTART:KPROF,JLEV)
-          PSVDSI(KSTART:KPROF,JLEV)=PESGP*PSVDSI(KSTART:KPROF,JLEV)
-        ENDIF
-      ELSEIF (KSVDLAG == 2) THEN
+      IF (KSVDLAG == 2) THEN
         IF (PXI > _ZERO_) THEN
           PSVDT1(KSTART:KPROF,JLEV)=PSVDT1(KSTART:KPROF,JLEV)&
            &+ZMOYSVDNL(KSTART:KPROF)&
@@ -1522,15 +1470,7 @@ IF (LDNHDYN) THEN
       PSVDSI(KSTART:KPROF,JLEV)=PBT*PLPD0(KSTART:KPROF,JLEV)
       ZMOY1SVD(KSTART:KPROF)=PDTS2*PTNDVD(KSTART:KPROF,JLEV)
       ZMOYSVDNL(KSTART:KPROF)=ZMOY1SVD(KSTART:KPROF)+PSVDSI(KSTART:KPROF,JLEV)
-      IF (KSVDLAG == 1) THEN
-        PSVDL0(KSTART:KPROF,JLEV)=PSVDL0(KSTART:KPROF,JLEV)&
-         &+_TWO_*ZMOYSVDNL(KSTART:KPROF)
-        PSVDT1(KSTART:KPROF,JLEV)=PSVDT1(KSTART:KPROF,JLEV)&
-         &-PESGP*PSVDSI(KSTART:KPROF,JLEV)
-        PSVDL9(KSTART:KPROF,JLEV)=PSVDL9(KSTART:KPROF,JLEV)&
-         &+PSVDT9(KSTART:KPROF,JLEV)&
-         &+PESGM*(-PBT*PLPD9(KSTART:KPROF,JLEV))
-      ELSEIF (KSVDLAG == 2) THEN
+      IF (KSVDLAG == 2) THEN
         PSVDT1(KSTART:KPROF,JLEV)=PSVDT1(KSTART:KPROF,JLEV)&
          &+PESGP*ZMOYSVDNL(KSTART:KPROF)&
          &-PESGP*PSVDSI(KSTART:KPROF,JLEV)

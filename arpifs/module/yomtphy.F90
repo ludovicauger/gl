@@ -14,9 +14,9 @@ SAVE
 !    NLENGT95B                    : length of buffer for 3D fields
 !    NLENGTT5B                    : length of buffer for phys.tendencies
 !    NLENGTS5B                    : length of buffer for surface fields
-!    TRAJPHYS(0:NSTOP,NLENGT95B)  : buffer for 3D fields
-!    TRAJPHTE(0:NSTOP,NLENGTT5B)  : buffer for 3D phys.tendencies
-!    TRAJPHSF(0:NSTOP+1,NLENGTS5B): buffer for surface fields
+!    TRAJPHYS(NLENGT95B,0:NSTOP)  : buffer for 3D fields
+!    TRAJPHTE(NLENGTT5B,0:NSTOP)  : buffer for 3D phys.tendencies
+!    TRAJPHSF(NLENGTS5B,0:NSTOP+1): buffer for surface fields
 !    NSTAGT95B(NDGSA:NDGEN)       : start adresses for packets within buffer
 !                                   for 3D fields
 !    NSTAGTT5B(NDGSA:NDGEN)       : start adresses for packets within buffer

@@ -25,12 +25,13 @@ SUBROUTINE PREAMB
 
 #include "tsmbkind.h"
 
-USE YOMDIMO  , ONLY : NOBTOT   ,NOBTOV   ,NOBSCA   ,NOBNTV
+USE YOMDIMO  , ONLY : NOBTOT   ,NOBTOV   ,NOBSCA   ,NOBNTV   ,NACTIM
 USE YOMCMA   , ONLY : NDEPLIST ,NODEPT   ,NRESUPD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMANA   , ONLY : NANDAT   ,NANTIM
 USE YOMVAR   , ONLY : NSIMU
 USE YOMOBS   , ONLY : LINCREM
+USE YOMECTAB , ONLY : NTSLVSTST
 
 
 IMPLICIT NONE
@@ -39,7 +40,7 @@ IMPLICIT NONE
 CHARACTER    CLDATE*8,CLTIME*10
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: J
+INTEGER_M :: J, JTSL
 
 !     LOCAL LOGICAL SCALARS
 
@@ -86,6 +87,14 @@ WRITE(NULOUT,'(''0ANALYSIS DATE: '',A)')&
 WRITE(NULOUT,'('' ANALYSIS TIME: '',A)')&
                &CLTIME(1:2)//':'//CLTIME(3:4)//':'//CLTIME(5:6)
 
+
+!*          1.5   TIMESLOT VS TIMESTEP
+
+DO JTSL = 1 , NACTIM
+  WRITE(NULOUT,'('' TIMESLOT:'',I3,&
+                &'' TO BE USED WITH TIMESTEP:'',I3)') &
+                & JTSL,NTSLVSTST(JTSL)
+ENDDO
 !     ------------------------------------------------------------------
 !*       2.       DIAGNOSTICS
 !                 -----------

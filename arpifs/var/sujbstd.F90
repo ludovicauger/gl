@@ -9,7 +9,6 @@ USE YOMCT0   , ONLY : NPROC
 USE YOMJG    , ONLY : REDNMC   ,FCEMN
 USE YOMLAP   , ONLY : RLAPDI   ,RLAPIN
 USE YOMGEM   , ONLY : VP00     ,VAH      ,VBH
-USE YOMDYN   , ONLY : NLOSP
 USE YOMLUN   , ONLY : NULOUT
 USE MPL_MODULE
 
@@ -58,6 +57,7 @@ USE MPL_MODULE
 !     00-09-01 D.Dent     : MPE to MPL conversion
 !     00-10-26 M.Fisher   : FCEMN is now a structure. SUECGES is now
 !                           called directly from SU0YOMB.
+!     01-08-07 R. El Khatib : Pruning options 
 !     ------------------------------------------------------------------
 #endif
 
@@ -190,16 +190,12 @@ IF ((CDJBTYPE=='STABAL96').OR.(CDJBTYPE=='TOTENRGY')) THEN
   ENDIF
   FCEMN%PSU= REDNMC*SQRT(ZVARSPU)
   FCEMN%PS = REDNMC*SQRT(ZVARSP)
-  IF (NLOSP==1) FCEMN%PSU = FCEMN%PSU*VP00
-  IF (NLOSP==1) FCEMN%PS  = FCEMN%PS *VP00
 
   IF(KPRT>=1)THEN
     WRITE(NULOUT,*) ' Reducing NMC stdev by factor ',REDNMC
     WRITE(NULOUT,*) 'Jb preliminary vertical stdev profiles:'
-    IF (NLOSP==0) WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU*VP00
-    IF (NLOSP==1) WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU
-    IF (NLOSP==0) WRITE(NULOUT,*) ' total ps : ',FCEMN%PS *VP00
-    IF (NLOSP==1) WRITE(NULOUT,*) ' total ps : ',FCEMN%PS
+    WRITE(NULOUT,*) ' unbal ps : ',FCEMN%PSU*VP00
+    WRITE(NULOUT,*) ' total ps : ',FCEMN%PS *VP00
     IF(LSPO3)THEN
       WRITE(NULOUT,*) '       Vor      unbal Div  '//&
        &'    Wind        mass    '//&

@@ -228,19 +228,6 @@ REAL_B :: PCONF, PDD, PFF, PTARG, ZALT, ZDEL, ZDIR1,&
           &ZUFERR, ZUOERR, ZUPERR, ZVERCO, ZVFERR, ZVOERR, &
           &ZVPERR, ZWE, ZWQF
 
-!     LOCAL INTEGER FUNCTIONS
-INTEGER_M :: ICN2FL
-INTEGER_M :: INSERT
-
-
-!     LOCAL REAL FUNCTIONS
-REAL_B :: FOEALFA
-REAL_B :: FOEEWM
-REAL_B :: UCOM
-REAL_B :: VCOM
-
-
-
 !-----------------------------------------------------------------------
 
 #include "stmfun.h"

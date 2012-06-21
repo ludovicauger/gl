@@ -64,9 +64,9 @@ C
 C*
 C BYTE COMES FROM 2 WORDS OF KS.
 C
-         KD(JBYTE) = IOR ( ISHFT ( IBITS (KS(IS),0,INBPW-ISKIP), ISH1 )
+         KD(JBYTE) = IOR ( ISHFT ( IBITS (KS(IS),0,INBPW-ISKIP), ISH2 )
      1                    ,
-     2                     IBITS (KS(IS+1),-ISH1,ISH2)
+     2                     IBITS (KS(IS+1),INBPW-ISH2,ISH2)
      3                   )
       ENDIF
 C

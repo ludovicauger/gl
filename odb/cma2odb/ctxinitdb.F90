@@ -45,6 +45,7 @@ logical :: LLminim, LLtraj
 
 character(len=*), parameter ::    a_      = 'A_'
 character(len=*), parameter ::    obsort_ = 'OBSORT_'
+character(len=*), parameter ::    obsortca_ = 'OBSORTCA_'
 character(len=4) ssa_case(2)
 
 LLCCMA    = (cdname == 'CCMA')
@@ -702,7 +703,7 @@ endif
 !== 'OBSORT' related views (only ECMA & ECMASCR involved)
 
 if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
-  CALL next_context('OBSORT', nviews=2)
+  CALL next_context('OBSORT', version=0, nviews=2)
   ctx(idctx)%replicate_PE = -1
   ctx(idctx)%view(1)%name = 'robhdr_obsort'
   ctx(idctx)%view(1)%ncase = JPCASE_ROBHDR
@@ -739,6 +740,55 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
       CALL next_context(obsort_//tables(j)%name, version=tables(j)%version)
       ctx(idctx)%PEvar     = '$pe'
       ctx(idctx)%view(1)%name = obsort_//tables(j)%viewname
+      CALL tolower(ctx(idctx)%view(1)%name)
+      ctx(idctx)%view(1)%ncase  = JPCASE_ROBSU
+      ctx(idctx)%view(1)%cancel = .TRUE.
+      ctx(idctx)%view(1)%putdb = .FALSE.
+    endif
+  enddo
+endif
+
+!== 'OBSORT' CANARI related views (only ECMA & ECMASCR involved)
+
+if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
+  CALL next_context('OBSORT',version=1, nviews=2)
+  ctx(idctx)%replicate_PE = -1
+  ctx(idctx)%view(1)%name = 'robhdrca_obsort'
+  ctx(idctx)%view(1)%ncase = JPCASE_ROBHDR
+  ctx(idctx)%view(2)%name = 'mobhdrca_obsort'
+  ctx(idctx)%view(2)%ncase = JPCASE_MOBHDR
+  allocate(ctx(idctx)%view(2)%update_col(1))
+  ctx(idctx)%view(2)%update_col(1) = 'target@index'
+  ctx(idctx)%view(2)%nghost = 2 ! Two ghost columns for integer (lat,lon) in OBSORT-routines
+endif
+
+!== "OBSORTCA_" -retrievals (only ECMA & ECMASCR involved)
+
+if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
+  do j=1,size(tables)
+    if (.not.obsort_mask(j)) cycle
+    if (tables(j)%name == 'HDR') then
+      CALL next_context(obsortca_//tables(j)%name, version=tables(j)%version, nviews=2)
+      ctx(idctx)%PEvar     = '$pe'
+      ctx(idctx)%view(1)%name  = 'obsortca_hdr'
+      ctx(idctx)%view(1)%ncase = JPCASE_ROBSU
+      ctx(idctx)%view(2)%name  = 'obsortca_hdr2body'
+      ctx(idctx)%view(2)%ncase = JPCASE_MOBSU
+      ctx(idctx)%view(1:2)%cancel = .TRUE.
+      ctx(idctx)%view(1:2)%putdb = .FALSE.
+    else if (tables(j)%name == 'DDRS') then
+      CALL next_context(obsortca_//tables(j)%name, version=tables(j)%version)
+      ctx(idctx)%replicate_PE = -1
+      ctx(idctx)%view(1)%name = obsort_//tables(j)%viewname
+      CALL tolower(ctx(idctx)%view(1)%name)
+      ctx(idctx)%view(1)%ncase = JPCASE_ROBDDR
+      ctx(idctx)%view(1)%cancel = .TRUE.
+      ctx(idctx)%view(1)%putdb = .FALSE.
+    else
+      if (tables(j)%version /= 0) cycle
+      CALL next_context(obsortca_//tables(j)%name, version=tables(j)%version)
+      ctx(idctx)%PEvar     = '$pe'
+      ctx(idctx)%view(1)%name = obsortca_//tables(j)%viewname
       CALL tolower(ctx(idctx)%view(1)%name)
       ctx(idctx)%view(1)%ncase  = JPCASE_ROBSU
       ctx(idctx)%view(1)%cancel = .TRUE.
@@ -976,9 +1026,9 @@ else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
     ctx(idctx)%view(2)%mlnkh2b = 4           ! MLNKH2B-creation: Refers to view#4, where MOBODY exists
 
     if (LLminim) then
-      ctx(idctx)%view(3)%name = 'robody'
+      write(ctx(idctx)%view(3)%name,'(a,i1)') 'robody'
     else if (LLtraj) then
-      ctx(idctx)%view(3)%name = 'robody_traj'
+      write(ctx(idctx)%view(3)%name,'(a,i1)') 'robody_traj'
     else
       ctx(idctx)%view(3)%name = '?robody?'   ! Will cause a blow-up
     endif
@@ -1228,7 +1278,6 @@ else if (cdretr == 'HRETR') then
     ctx(idctx)%view(11)%update_col(4) = 'q_2@ssmi_mlev'
     ctx(idctx)%view(11)%update_col(5) = 'clw_1@ssmi_mlev'
     ctx(idctx)%view(11)%update_col(6) = 'clw_2@ssmi_mlev'
-
   endif
 
 

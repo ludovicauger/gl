@@ -13,7 +13,7 @@ SAVE
 !     980714  JJMorcrette
 !     ------------------------------------------------------------------
 
-INTEGER_M, PARAMETER :: JPLAY  = 60
+INTEGER_M, PARAMETER :: JPLAY  = 100
 
 INTEGER_M, PARAMETER :: JPG    = 16
 INTEGER_M, PARAMETER :: JPBAND = 16

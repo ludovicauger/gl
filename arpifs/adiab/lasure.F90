@@ -2,7 +2,7 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
                  &,KPROMA,KSTART,KPROF,KFLEV,PSTRET,PDT,PVESL &
                  &,LDSPL,LDSPI,LDSPA &
                  &,LDGPL,LDGPI,LDGPA,LDADVAMV &
-                 &,LDVENIN,LDVADRES &
+                 &,LDVENIN &
                  &,LDEPHYS,LDMPHYS,LDAGPHY,KNDPSFI,LD2TLFF &
                  &,PGM,PVETAH,PVETAF,PRDELP &
                  &,PDTS2,PBETA,PBT &
@@ -57,8 +57,6 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !                    ozone, cloudiness.
 !          LDVENIN - .T./.F.: Vertical non-interpolating/vertical interpolating
 !                    SL scheme.
-!          LDVADRES- .T./.F.: Accurate/Original Ritchie formulation for
-!                    vertical residual advections.
 !          LDEPHYS - .T./.F.: ECMWF physics/no ECMWF physics activated.
 !          LDMPHYS - .T./.F.: MF physics/no MF physics activated.
 !          LDAGPHY - .T./.F.: Physics at final/origin point.
@@ -126,6 +124,7 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG &
 !        Modified Apr 2000 by M. Szczech: computation of "ldadvo3".
 !        Modified Oct 2000 by M. Szczech: no LDADVAMV test for ozon.
 !        Clive Temperton 00-11-06 : bugfix for ozone advection
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -153,7 +152,6 @@ LOGICAL,INTENT(IN) ::  LDGPI
 LOGICAL,INTENT(IN) ::  LDGPA
 LOGICAL,INTENT(IN) ::  LDADVAMV
 LOGICAL,INTENT(IN) ::  LDVENIN
-LOGICAL,INTENT(IN) ::  LDVADRES
 LOGICAL,INTENT(IN) ::  LDEPHYS
 LOGICAL,INTENT(IN) ::  LDMPHYS
 LOGICAL,INTENT(IN) ::  LDAGPHY
@@ -233,9 +231,7 @@ ENDIF
 
 IF (LDVENIN) THEN
   DO JLEV=1,KFLEV
-    IF (.NOT.LDVADRES) THEN
       PUSDE(JLEV)=_HALF_/(PVETAH(JLEV)-PVETAH(JLEV-1))
-    ENDIF
     DO JROF=KSTART,KPROF
       PUSDP(JROF,JLEV)=PRDELP(JROF,JLEV)
     ENDDO

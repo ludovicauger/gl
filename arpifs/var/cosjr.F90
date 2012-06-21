@@ -43,6 +43,7 @@ SUBROUTINE COSJR
 !       Modified L.Isaksen  : 96-04-04 Adapted for Message Passing
 !       Modified E.Holm     : 97-12-01 Ozone included
 !       Modified F.Bouttier : 99-10-30 Fix L801TL cost-function computation
+!       Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -64,23 +65,23 @@ USE YOMVRTL  , ONLY : L801TL
 USE YOMOP    , ONLY : CFNPT0
 USE YOMLCZ   , ONLY : LOCNORM
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
+USE MPL_MODULE
 
 
 IMPLICIT NONE
 
 !      -----------------------------------------------------------
-CHARACTER*16 CLSPT0,CLAR1*5
 REAL_B :: ZFSPALT(NFLEVL,NF3D,NUMP), ZFSPSUR(NFD2D,NUMP)
 REAL_B :: ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2)
 REAL_B :: ZSPT  (NFLEVL,NSPEC2),ZSPQ  (NFLEVL,NSPEC2)
 REAL_B :: ZSPO3 (NFLEVL,NSPEC2),ZSPSP (       NSPEC2)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEV, ILONGA, ILONGS, IM, INM, IREP, IX,&
+INTEGER_M :: ILEV, IM, INM, IX,&
              &JIR, JLEV, JMLOC, JN, JVAR
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z, ZDIV, ZMET, ZO3, ZQ, ZSP, ZT, ZVOR, ZZF, ZZFTOT
+REAL_B :: Z, ZDIV, ZMET, ZO3, ZQ, ZSP, ZT, ZVOR, ZZF
 
 
 !     ZFSPALT(.,.,.) : CONTRIBUTION FOR THE COST FUNCTION FROM COSJR 
@@ -95,7 +96,6 @@ REAL_B :: Z, ZDIV, ZMET, ZO3, ZQ, ZSP, ZT, ZVOR, ZZF, ZZFTOT
 ZFSPALT(:,:,:)=FSPALT(:,:,:)
 IF (NPSP == 1) ZFSPSUR(:,:)=FSPSUR(:,:)
 
-IREP=0
 !      --------------------------------------------------------------
 
 !*       2. COMPUTATION OF THE COST FUNCTION AND ITS GRADIENT.
@@ -162,7 +162,6 @@ DO JMLOC=1,NUMP
         ZVOR=-RLAPIN(JN)*SIDELP(ILEV)/_TWO_
         ZDIV=-RLAPIN(JN)*SIDELP(ILEV)/_TWO_
         ZT  =RCPD*SIDELP(ILEV)/SITR/_TWO_
-!             ZQ  =RLVTT*SIDELP(ILEV)/SIQR/2.
         ZQ=_ZERO_
 !               Jr & gradJr, Vorticity
         Z=ZMET*ZVOR*(SPVOR(JLEV,INM))**2
@@ -233,10 +232,10 @@ IF (NDIAG /= 0) THEN
     ENDDO
   ENDIF
 
-  CALL GATHERSUM(ZZF,ZZFTOT,1)
+  CALL MPL_ALLREDUCE(ZZF,'SUM',LDREPROD=.FALSE.)
 
   WRITE(UNIT=NULOUT,FMT='(1X,''SIMUL= '',I3,2X,''NSTEP = ''&
-   &,I3,2X,''CONTRIBUTION = '',E13.7)') NSIM4D, NSTEP, ZZFTOT
+   &,I3,2X,''CONTRIBUTION = '',E13.7)') NSIM4D, NSTEP, ZZF
 ENDIF
 
 

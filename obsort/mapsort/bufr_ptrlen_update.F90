@@ -20,9 +20,6 @@ INTEGER_M, intent(in)  :: BUFR_INPUT_LEN(bufrnobs)
 INTEGER_M, intent(inout) :: obs(dim1_obs, global_nobs)
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE COLLECT
-#include "int_collect.h"
-END INTERFACE
 
 INTEGER_M :: owner_proc
 INTEGER_M :: j, jc, k, k_obs
@@ -63,10 +60,11 @@ root = -1
 
 write(log_io,*)'BUFR_PTRLEN_UPDATE:  number_of_obs[in]=',number_of_obs
 
-CALL collect(log_io,&
-     &table, size(table,dim=1), size(table,dim=2),&
-     &k_obs, number_of_obs,&
-     &root)
+if (size(table) > 0) then
+  CALL int_collect(table(1,k_obs+1), size(table,dim=1) * number_of_obs, &
+                   table(1,1), size(table,dim=1) * size(table,dim=2))
+  number_of_obs = size(table,dim=2)
+endif
 
 write(log_io,*)'BUFR_PTRLEN_UPDATE: number_of_obs[out]=',number_of_obs
 

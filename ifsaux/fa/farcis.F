@@ -55,8 +55,9 @@ C
       ELSEIF (LLMLAM.AND.IMTRONC.LE.KSTRON) THEN
         KREP=-88
         GOTO 1001
-      ELSEIF (LLMLAM.AND.(IMTRONC.GT.2*ITRONC.
-     S    OR.ITRONC.GT.2*IMTRONC)) THEN
+      ELSEIF (LLMLAM.AND.(IMTRONC.GT.3*ITRONC.
+     S    OR.ITRONC.GT.3*IMTRONC)) THEN
+C Il s'agit d'un garde-fou, modifiable (ne pas oublier FACSIM)
         KREP=-114
         GOTO 1001
       ELSE        

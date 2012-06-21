@@ -1,3 +1,4 @@
+
        SUBROUTINE RAINBS (JNPF,TB,LTEST,PRMISS,RAIN)
 C*************************************************************
 C
@@ -113,3 +114,62 @@ C***************************************************************
        
        RETURN
        END
+
+       SUBROUTINE RAINBS_85 (JNPF,TB,LTEST,PRMISS,RAIN)
+C*************************************************************
+C
+C     RETRIEVAL OF SURFACE RAINRATE OVER OPEN OCEAN ONLY
+C     FROM SSM/I BRIGHTNESS TEMPERATURES W/O 85 GHZ CHANNELS
+C     FROM BAUER AND SCHLUESSEL (1993)
+C
+C     Modified V. MARECAL TO PLUG INTO DVSSMI & VECTORIZATION
+C
+C**************************************************************
+C
+C
+       IMPLICIT NONE
+       
+       REAL RAIN1,PRMISS
+       PARAMETER (RAIN1=0.50)
+       INTEGER JNPF
+       REAL TB(JNPF,7),RAIN(JNPF),WATER(JNPF,3)
+       REAL CRAIN(0:5)
+       LOGICAL LTEST(JNPF)
+       INTEGER IOBS
+       
+       DATA CRAIN/ 0.1466 e+02, -0.7488 e+10, -0.4503 e-01, 
+     +             0.5064 e+05, -0.5990 e+05, -0.1172 e-03 / 
+       
+C****************************************************************
+C      1. INITIALISATION
+C****************************************************************
+
+c       RAIN=0.
+              
+C****************************************************************
+       
+C****************************************************************
+C      2. RAIN CALCULATION
+C****************************************************************
+   
+       DO IOBS=1,JNPF
+         IF(LTEST(IOBS)) THEN         
+            RAIN(IOBS)= CRAIN(0) 
+     +                + CRAIN(1)/(TB(IOBS,1)**4)
+     +                + CRAIN(2)*TB(IOBS,3)
+     +                + CRAIN(3)/(TB(IOBS,2)**2)
+     +                + CRAIN(4)/(TB(IOBS,5)**2)
+     +                + CRAIN(5)*(TB(IOBS,4)-TB(IOBS,2))**2
+            IF(RAIN(IOBS).GT.20.) RAIN(IOBS)=20.
+            IF(RAIN(IOBS).LT.-20.) RAIN(IOBS)=-20.
+            RAIN(IOBS)=10.**RAIN(IOBS)
+            IF(RAIN(IOBS).LE.RAIN1) RAIN(IOBS)=0.
+         ELSE
+           RAIN(IOBS)=PRMISS
+         ENDIF
+       ENDDO  
+       
+       RETURN
+       END
+
+

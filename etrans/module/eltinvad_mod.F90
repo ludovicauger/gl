@@ -66,6 +66,7 @@ USE FSPGL_INT_MOD
 !     Modifications.
 !     --------------
 !        Original : 00-02-01 From LTINVAD in IFS CY22R1
+!        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !     ------------------------------------------------------------------
 #endif
 
@@ -159,8 +160,8 @@ IF (KF_UV > 0) THEN
   IVL   = 6*KF_UV+1
   IVU   = 8*KF_UV
 
-CALL EVDTUVAD(KM,KF_UV,ZIA(:,IVORL:IVORU),ZIA(:,IDIVL:IDIVU),&
-             ZIA(:,IUL:IUU),ZIA(:,IVL:IVU),PSPMEANU,PSPMEANV)
+CALL EVDTUVAD(KM,KF_UV,KFLDPTRUV,ZIA(:,IVORL:IVORU),ZIA(:,IDIVL:IDIVU),&
+ & ZIA(:,IUL:IUU),ZIA(:,IVL:IVU),PSPMEANU,PSPMEANV)
 
 ENDIF
 

@@ -40,7 +40,6 @@ SAVE
 ! REXPDH   : order of the numerical diffusion 
 !            (exponent for the wavenumber dependency).
 ! FRANDH   : threshold for the wavenumber dependency.
-! RPRESCR  : Pressure Lvl above which horizontal diffusion reinforced in ALADIN
 ! SLEVDH   : first threshold for the pressure dependency scaled by VP00.
 ! SLEVDH2  : second threshold for the pressure dependency scaled by VP00.
 ! NSREFDH  : threshold for the truncation dependency.
@@ -120,13 +119,11 @@ SAVE
 !======  QUANTITIES TO CHANGE THE VARIABLE IN THE T-EQN =======================
 
 ! RCORDIT(NFLEVG)    : correction term at full-levels for diffusion of T.
-! RCORDIH(0:NFLEVG)  : correction term at half-levels for SL T-eqn if LEVGO=T.
-! RCORDIF(NFLEVG)    : correction term at full-levels for SL T-eqn if LEVGO=T.
+! RCORDIH(0:NFLEVG)  : correction term at half-levels for SL T-eqn if RCMSMP0/=0
+! RCORDIF(NFLEVG)    : correction term at full-levels for SL T-eqn if RCMSMP0/=0
 
 !==== MAXIMUM V-WINDS ALLOWED IN THE SEMI-LAGRANGIAN MODEL ====================
 
-! VMXPLA  : if SQRT(U**2+V**2)>VMXPLA,
-!           abort in the zonal diagnostics routine ZODIDY.
 ! VMAX1   : if V>VMAX1 (SM) or SQRT(U**2+V**2)>VMAX1 (DM),
 !           warning in the SL scheme.
 ! VMAX2   : if V>VMAX2 (SM) or SQRT(U**2+V**2)>VMAX2 (DM),
@@ -162,12 +159,9 @@ SAVE
 
 ! BETADT  : coefficient for the semi-implicit treatment of divergence,
 !           temperature, continuity (and NH if required) equations.
-! BETAZQ  : coefficient for the semi-implicit treatment of vorticity and
-!           humidity equations.
 ! REFGEO  : reference geopotentiel for shallow-water model.
 ! SIPR    : reference surface pressure.
 ! SITR    : reference temperature.
-! SIQR    : reference humidity.
 ! SITRUB : ref. temper. for SI corr. of temper.(for LRUBC=.T.)
 ! SIPRUB : coef. for SI corr. of surf. press.  (for LRUBC=.T.)
 ! SITIME  : =TDT (if not, Helmholtz matrices are recomputed in CNT4).
@@ -209,16 +203,7 @@ SAVE
 ! S2ETA(NFLEVG)              : S S SIRUB, where S is a Laplacian operator
 !    used to eliminate the 2 delta eta wave in the vertical temperature field
 
-! NORMV : scaling of vertical eigenmodes.
-!         0 : L2-norm
-!         1 : new scaling (TEMPERTON, 09/91)
 ! VNORM : constant for new scaling.
-
-!=========== SURFACE PRESSURE REPR. ===========================================
-
-! NLOSP : switch for type of variable used in the 3D continuity equation.
-!         0: log of surface pressure.
-!         1: surface pressure.
 
 !=========== SEMI-LAGRANGIAN SWITCHES AND WEIGHTS =============================
 !=========== + ADDITIONAL "ADVECTION" SWITCHES ALSO USED IN EULERIAN ========== 
@@ -227,7 +212,6 @@ SAVE
 ! NVLAG   :  switch for formulation or discretisation of continuity equation.
 ! NWLAG   :  switch for formulation or discretisation of momentum equations.
 ! NTLAG   :  switch for formulation or discretisation of temperature equation.
-! NQLAG   :  switch for formulation or discretisation of moisture equation.
 ! NSPDLAG :  switch for formulation or discretisation of P-hat equation.
 ! NSVDLAG :  switch for formulation or discretisation of d-hat equation.
 ! Remarks about NxLAG:
@@ -240,8 +224,6 @@ SAVE
 !    NxLAG=3 -> averaging of R.H.S. of the corresponding eq.
 !               along the trajectory with the part corresponding
 !               to the departure point interpolated linearly
-! b) NQLAG=3 is not implemented
-!    NQLAG is meaningful only in the non-interpolating semi-lagrangian scheme
 ! c) For NVLAG and 2D model: 
 !    NVLAG>0 stands for the conventional formulation of continuity equation.
 !    NVLAG<0 stands for the Lagrangian formulation of continuity equation:
@@ -251,9 +233,6 @@ SAVE
 ! * Research of semi-Lagrangian trajectory:
 ! NITMP   : Number of iterations for computing the medium point of the
 !           semi-lagrangian trajectory.
-! NSLTOR  : switch for search of E- origin points of trajectories in Aladin:
-!           1: origin is at the calculated crossing with the real zone.
-!           2: origin is at the closest real zone point to the E-departure.
 ! VETAON  : VETAON*eta(layer nr 1)+(1.-VETAON)*eta(top) is the lower
 !           value allowed for ETA of the origin/anterior point in
 !           the 3D model.
@@ -266,12 +245,9 @@ SAVE
 !           .T.: stable extrapolations combining spatio-temporal extrapolations.
 ! LELTRA  : if TRUE then use "elegant" algorithm to find departure point
 !           (only applicable in 2TL scheme for the shallow-water equations)
-! LCUTRA  : T/F: Cubic/Linear interpolations for the wind quantity used in
-!           the algorithm of research trajectory
-!           (currently available for 2D model only).
-! RWTORO  : when computing the refined position of the origin point
-!           (options LRADVTORO or L2TLFF), the new wind used is:
-!           0.5*RWTORO*(V(F)+V(O)) + (1-RWTORO)*V(M)
+! RW2TLFF : when computing the refined position of the origin point for
+!           Coriolis term, the new wind used is:
+!           0.5*RW2TLFF*(V(F)+V(O)) + (1-RW2TLFF)*V(M)
 
 ! * Uncentering factor in the semi-Lagrangian scheme:
 ! VESL    : first order uncentering factor applied to non linear and linear
@@ -279,13 +255,6 @@ SAVE
 ! XIDT    : pseudo-second order uncentering factor applied to linear terms,
 !           when an alternative second-order averaging is required in the 
 !           2TL SL scheme.
-
-! * Options for 3TL vertical non interpolating SL scheme:
-! LVADRES : way of computing the vertical residual advections.
-!           .F.: conventional computation of residual vertical advections,
-!                according to (Ritchie,1986).
-!           .T.: a more accurate way of computing the residual vertical
-!                advections.
 
 ! * Switches for use of quasi-monotone interpolations:
 ! LQMW    :  Use quasi-monotone three-dimensional interpolations for wind
@@ -310,33 +279,18 @@ SAVE
 ! LHVSV   :  Use Hermite vertical interpolations for passive scalars.
 
 ! * Treatment of Coriolis term:
-! LADVF   : if TRUE then use "advective" treatment of Coriolis terms (SL)
-! LCORAN  : if TRUE analytical computation of 2*Omega*Vec*r when LADVF=.T. (SL)
+! LADVF   : if TRUE then use "advective" treatment of Coriolis terms (SL);
+!           in this case 2*Omega*Vec*r is computed analytically.
 ! LIMPF   : if TRUE then use implicit treatment of Coriolis terms (EUL and SL)
 ! L2TLFF  : if TRUE then use refined treatment of Coriolis term in 2TLSL scheme
 !           (can be currently used also with the 3TL SL vertical interpolating
 !           scheme).
 
 ! * Change variable with an Eulerian treatment of orography:
-! LEVGO   : if TRUE then use "Eulerian V.grad(orography)" in SL continuity
-!           and T equations (Tanguay/Ritchie correction) for 3D model, in SL
-!           continuity equation for 2D model.
 ! RCMSLP0 : Real for tuning of the Tanguay/Ritchie correction in SL continuity
 !           and temperature equations for 3D model.
 
-! * Controls the intensity of the residual horizontal advection when
-!   using the LRADVTORO option in the SL scheme, to avoid instability.
-! VCFLTORO: undimensioned threshold defining the CFL criterion for the
-!           LRADVTORO option.
-! VMAXTORO: in the SL scheme with refined computation of the origin point
-!           + residual advection (lradvtoro=.true.), maxumum value authorized
-!           for the module of the advection wind in order to respect the
-!           CFL criterion.
-
 ! LADVAMV : if TRUE advect "additional moisture vars" else not
-
-! RCUDWL  : weights to compute zonal derivatives in CUD-5 interpolations.
-! RCUDWM  : weights to compute meridian derivatives in CUD-5 interpolations.
 
 !=========== RELAXATION OF THIN LAYER HYPOTHESIS ==============================
 ! (for more details about "rs", "Ts" see routines gpvcrs.F90 and gpvcts.F90)
@@ -380,7 +334,6 @@ REAL_B :: HDIRSV
 REAL_B :: HDIRSP
 REAL_B :: REXPDH
 REAL_B :: FRANDH
-REAL_B :: RPRESCR
 REAL_B :: SLEVDH
 REAL_B :: SLEVDH2
 INTEGER_M :: NSREFDH
@@ -439,7 +392,6 @@ REAL_B,ALLOCATABLE:: RCORDIT(:)
 REAL_B,ALLOCATABLE:: RCORDIH(:)
 REAL_B,ALLOCATABLE:: RCORDIF(:)
 
-REAL_B :: VMXPLA
 REAL_B :: VMAX1
 REAL_B :: VMAX2
 
@@ -452,13 +404,11 @@ REAL_B :: RTEMRB
 INTEGER_M :: NRUBC
 
 REAL_B :: BETADT
-REAL_B :: BETAZQ
 REAL_B :: REFGEO
 REAL_B :: SIPR
 REAL_B :: SITR
 REAL_B :: SITRUB
 REAL_B :: SIPRUB
-REAL_B :: SIQR
 REAL_B :: SITIME
 REAL_B :: SIRPRG
 REAL_B :: SIRPRN
@@ -489,28 +439,21 @@ REAL_B,ALLOCATABLE:: SITRICB(:,:)
 REAL_B,ALLOCATABLE:: SITRICC(:,:)
 REAL_B,ALLOCATABLE:: SIRUB(:)
 REAL_B,ALLOCATABLE:: S2ETA(:)
-INTEGER_M :: NORMV
 REAL_B :: VNORM
-
-INTEGER_M :: NLOSP
 
 INTEGER_M :: NVLAG
 INTEGER_M :: NWLAG
 INTEGER_M :: NTLAG
-INTEGER_M :: NQLAG
 INTEGER_M :: NSPDLAG
 INTEGER_M :: NSVDLAG
 INTEGER_M :: NITMP
-INTEGER_M :: NSLTOR
 REAL_B :: VETAON
 REAL_B :: VETAOX
 LOGICAL LSETTLS
 LOGICAL LELTRA
-LOGICAL LCUTRA
-REAL_B :: RWTORO
+REAL_B :: RW2TLFF
 REAL_B :: VESL
 REAL_B :: XIDT
-LOGICAL LVADRES
 LOGICAL LQMW
 LOGICAL LQMHW
 LOGICAL LQMT
@@ -530,23 +473,15 @@ LOGICAL LHVO3
 LOGICAL LHVSV
 
 LOGICAL LADVF
-LOGICAL LCORAN
 LOGICAL LIMPF
 LOGICAL L2TLFF
 
-LOGICAL LEVGO
 REAL_B :: RCMSLP0
 
 LOGICAL LFREINF
 LOGICAL LCHDIF
-REAL_B,ALLOCATABLE:: VMAXTORO(:)
-REAL_B :: VCFLTORO
 
 LOGICAL LADVAMV
-
-REAL_B,ALLOCATABLE:: RCUDWL(:)
-REAL_B,ALLOCATABLE:: RCUDWM(:,:)
-
 
 LOGICAL LVERFLT
 REAL_B :: REPSVFVO

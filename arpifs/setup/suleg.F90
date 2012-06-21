@@ -1,22 +1,13 @@
-SUBROUTINE SULEG(PNM)
+SUBROUTINE SULEG
 
 
 #include "tsmbkind.h"
 #include "hugekind.h"
 
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULLEG
-USE YOMCT0B  , ONLY : LECMWF
 USE YOMCST   , ONLY : RPI      ,RA
-USE YOMDIM   , ONLY : NDGLG    ,NDGSUR   ,NDGSAG   ,NDGENG   ,&
-            &NSMAX    ,NTMAX    ,NLEI3    ,&
-            &NUMP     ,NSPOLEG
-USE YOMLEG   , ONLY : RW       ,RMU      ,R1MU2    ,&
-            &R1MUI    ,R1MUA    ,RSQM2    ,R1QM2    ,RACTHE   ,&
-            &RLATIG   ,LRELEG   ,&
-            &LWRLEG
-USE YOMLAP   , ONLY : MYMS
-USE YOMIOS   , ONLY : NLEI3D   ,NSPOLEGD
-USE YOMMP    , ONLY : MYSETA
+USE YOMDIM   , ONLY : NDGLG    ,NDGSUR
+USE YOMLEG   , ONLY : RW       ,RMU      ,R1MU2    ,R1MUI    ,R1MUA    ,&
+           &RSQM2    ,R1QM2    ,RACTHE   ,RLATIG
 
 #ifdef DOC
 
@@ -32,7 +23,6 @@ USE YOMMP    , ONLY : MYSETA
 
 !        Explicit arguments :
 !        --------------------
-!               PNM : Leg. polynomials for internal IO's
 
 !        Implicit arguments :
 !        --------------------
@@ -44,9 +34,6 @@ USE YOMMP    , ONLY : MYSETA
 
 !     Externals.
 !     ----------
-!        SUGAW  (Gaussian latitudes)
-!        SUPOLM (polynomials)
-!        LFI routines for external IO's
 !        Called by SUGEM.
 
 !     Reference.
@@ -58,8 +45,7 @@ USE YOMMP    , ONLY : MYSETA
 !        Mats Hamrud and Philippe Courtier  *ECMWF*
 
 !     Modifications.
-!     --------------
-!        Original : 87-10-15
+!     -------------- !        Original : 87-10-15
 !        MODIFICATION : 91-04  J.M. Piriou:
 !                       - Read gaussian latitudes and PNM on LFI
 !                       - If file missing, computes
@@ -94,140 +80,28 @@ USE YOMMP    , ONLY : MYSETA
 !         - 'ndgl' becomes 'ndglg'.
 !         - 'ndgsa' becomes 'ndgsag'.
 !         - 'ndgen' becomes 'ndgeng'.
+!    R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #endif
 
-
 IMPLICIT NONE
 
-
-#include "namleg.h"
-!     ------------------------------------------------------------------
-
-REAL_H :: DLSTRET
-
-!     ------------------------------------------------------------------
-CHARACTER CLLFI *10
-CHARACTER CLART *16
-REAL_B :: PNM(NLEI3D,NSPOLEGD)
-REAL_B,ALLOCATABLE :: ZPNMG(:,:)
-#include "fcdble.h"
-!     ------------------------------------------------------------------
-
-INTEGER_M :: KKN, KKM
-
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDT, IGLLOC, ILONG, IMLOC, INBARI, INM, IREP,&
-             &JGL, JGLSUR, JJ, JM, JMLOC, JN, JNM, JROC
+INTEGER_M :: JGL
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZINVLAT, ZLAT, ZLATD, ZSC
+INTERFACE 
+#include "trans_inq.h" 
+END INTERFACE 
+!     ------------------------------------------------------------------ 
+!*       1.    Gaussian latitudes and weights 
+!              ------------------------------ 
 
-INTERFACE
-#include "trans_inq.h"
-END INTERFACE
-!     ------------------------------------------------------------------
+CALL TRANS_INQ(PMU=RMU(1:),PGW=RW)
 
-!*       0.    Some initializations.
-!              ---------------------
+!*       2.    Computes related arrays
+!              -----------------------
 
-
-
-
-
-!     ------------------------------------------------------------------
-
-!*       1.    Initialize YOMLEG.
-!              ------------------
-
-!*       1.1 SET DEFAULT VALUES.
-
-!        1.1.1 Set implicit default values
-
-LRELEG=.FALSE.
-LWRLEG=.FALSE.
-
-!        1.1.2 Modify default values according to LECMWF
-
-
-IF (LECMWF) THEN
-ELSE
-ENDIF
-
-
-!*       1.2 READ NAMELIST.
-CALL POSNAM(NULNAM,'NAMLEG')
-READ(NULNAM,NAMLEG)
-IF(LRELEG)THEN
-  LWRLEG=.FALSE.
-ENDIF
-IF(LRELEG .OR. LWRLEG) THEN
-! DOES ANYONE USE THIS? /MH
-  CALL ABOR1('LRELEG AND LWRLEG TRUE NO LONGER SUPPORTED')
-ENDIF
-!     ------------------------------------------------------------------
-
-!*       2.    If yes, read.
-!              -------------
-
-
-!IF (LRELEG) THEN
-!  WRITE(UNIT=CLLFI,FMT='(''PNM'',I3.3,''_'',I3.3)') NTMAX,NSMAX
-!  WRITE(UNIT=NULOUT,FMT='('' LEGENDRE POLYNOMIALS READ ON FILE '')')
-
-!*       2.1   Gaussian latitudes, weights and related quantities
-!  CALL LFIOUV(IREP,NULLEG,.TRUE.,CLLFI,'OLD',.TRUE.,.FALSE.,0,31,INBARI)
-!  ILONG=NDGLG
-!  CLART='LATITUDES       '
-!  CALL LFILEC(IREP,NULLEG,CLART,RLATIG(1),ILONG)
-!  CLART='POIDS.QUADRATURE'
-!  CALL LFILEC(IREP,NULLEG,CLART,RW(1),ILONG)
-!  CLART='SIN.LATITUDES   '
-!  CALL LFILEC(IREP,NULLEG,CLART,RMU(1),ILONG)
-!  CLART='COS.LATITUDES   '
-!  CALL LFILEC(IREP,NULLEG,CLART,RSQM2(1),ILONG)
-!  CLART='COS2.LATITUDES  '
-!  CALL LFILEC(IREP,NULLEG,CLART,R1MU2(1),ILONG)
-!  CLART='1/COS.LATITUDES '
-!  CALL LFILEC(IREP,NULLEG,CLART,R1QM2(1),ILONG)
-!  CLART='1/COS2.LATITUDES'
-!  CALL LFILEC(IREP,NULLEG,CLART,R1MUI(1),ILONG)
-!  CLART='1/RCO2.LATITUDES'
-!  CALL LFILEC(IREP,NULLEG,CLART,R1MUA(1),ILONG)
-!  CLART='1/RSI.LATITUDES '
-!  CALL LFILEC(IREP,NULLEG,CLART,RACTHE(1),ILONG)
-
-!*    2.2 Legendre Polynomials
-!  ILONG=NLEI3*NSPOLEG
-!  CLART='LEGENDRE POLY.  '
-!  ALLOCATE(ZPNMG(NLEI3,NSPOLEGD))
-!  ZPNMG=0._JPRB
-!  CALL LFILEC(IREP,NULLEG,CLART,ZPNMG,ILONG)
-
-!*    2.3 Close the files
-!  CALL LFIFER(IREP,NULLEG,'KEEP')
-
-!  DO JGL=NLATLS(MYSETA),NLATLE(MYSETA)
-!    IGLLOC = JGL-NLATLS(MYSETA)+1
-!    DO JN=1,NSPOLEGD
-!      PNM(IGLLOC,JN)=ZPNMG(JGL,JN)
-!    ENDDO
-!  ENDDO
-!  IF (ALLOCATED(ZPNMG))  DEALLOCATE(ZPNMG)
-!     ------------------------------------------------------------------
-
-!*       3.    ELSE, compute.
-!              --------------
-
-
-!ELSE
-
-
-!*       3.1   Gaussian latitudes and weights
-  CALL TRANS_INQ(PMU=RMU(1:),PGW=RW)
-
-!*       3.2   Computes related arrays
   DO JGL=1,NDGLG
     R1MU2(JGL) = _ONE_ - RMU(JGL)*RMU(JGL)
     R1MUI(JGL) = _ONE_/(_ONE_ - RMU(JGL)*RMU(JGL))
@@ -238,39 +112,35 @@ ENDIF
     RLATIG(JGL) = ASIN(RMU(JGL))
   ENDDO
 
-!ENDIF
-!     ------------------------------------------------------------------
-
-!*       4.    Computes poles values.
+!*       3.    Computes poles values.
 !              ---------------------
-
 
 IF(NDGSUR >= 1)THEN
 
 !DIR$ IVDEP
 !OCL NOVREC
-  DO JGLSUR=1,NDGSUR
-    RMU(1-JGLSUR)=RMU(JGLSUR)
-    R1MU2(1-JGLSUR)=R1MU2(JGLSUR)
-    R1MUI(1-JGLSUR)=R1MUI(JGLSUR)
-    R1MUA(1-JGLSUR)=R1MUA(JGLSUR)
-    RSQM2(1-JGLSUR)=RSQM2(JGLSUR)
-    R1QM2(1-JGLSUR)=R1QM2(JGLSUR)
-    RACTHE(1-JGLSUR)=RACTHE(JGLSUR)
-    RLATIG(1-JGLSUR)=RPI-RLATIG(JGLSUR)
+  DO JGL=1,NDGSUR
+    RMU(1-JGL)=RMU(JGL)
+    R1MU2(1-JGL)=R1MU2(JGL)
+    R1MUI(1-JGL)=R1MUI(JGL)
+    R1MUA(1-JGL)=R1MUA(JGL)
+    RSQM2(1-JGL)=RSQM2(JGL)
+    R1QM2(1-JGL)=R1QM2(JGL)
+    RACTHE(1-JGL)=RACTHE(JGL)
+    RLATIG(1-JGL)=RPI-RLATIG(JGL)
   ENDDO
 
 !DIR$ IVDEP
 !OCL NOVREC
-  DO JGLSUR=1,NDGSUR
-    RMU(NDGLG+JGLSUR)=RMU(NDGLG+1-JGLSUR)
-    R1MU2(NDGLG+JGLSUR)=R1MU2(NDGLG+1-JGLSUR)
-    R1MUI(NDGLG+JGLSUR)=R1MUI(NDGLG+1-JGLSUR)
-    R1MUA(NDGLG+JGLSUR)=R1MUA(NDGLG+1-JGLSUR)
-    RSQM2(NDGLG+JGLSUR)=RSQM2(NDGLG+1-JGLSUR)
-    R1QM2(NDGLG+JGLSUR)=R1QM2(NDGLG+1-JGLSUR)
-    RACTHE(NDGLG+JGLSUR)=RACTHE(NDGLG+1-JGLSUR)
-    RLATIG(NDGLG+JGLSUR)=-RPI-RLATIG(NDGLG+1-JGLSUR)
+  DO JGL=1,NDGSUR
+    RMU(NDGLG+JGL)=RMU(NDGLG+1-JGL)
+    R1MU2(NDGLG+JGL)=R1MU2(NDGLG+1-JGL)
+    R1MUI(NDGLG+JGL)=R1MUI(NDGLG+1-JGL)
+    R1MUA(NDGLG+JGL)=R1MUA(NDGLG+1-JGL)
+    RSQM2(NDGLG+JGL)=RSQM2(NDGLG+1-JGL)
+    R1QM2(NDGLG+JGL)=R1QM2(NDGLG+1-JGL)
+    RACTHE(NDGLG+JGL)=RACTHE(NDGLG+1-JGL)
+    RLATIG(NDGLG+JGL)=-RPI-RLATIG(NDGLG+1-JGL)
   ENDDO
 
 ENDIF
@@ -279,4 +149,3 @@ ENDIF
 
 RETURN
 END SUBROUTINE SULEG
-

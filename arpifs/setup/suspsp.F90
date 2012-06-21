@@ -5,7 +5,6 @@ SUBROUTINE SUSPSP(PSPSP)
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NSPEC2   ,NDGLG
 USE YOMCT0   , ONLY : NPROC    ,LELAM    ,NPRTRV   ,NPRTRW
-USE YOMDYN   , ONLY : NLOSP
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NBSETSP
 USE YOMGEM   , ONLY : NBDYSZ   ,NGPTOT
 
@@ -16,7 +15,7 @@ USE YOMGEM   , ONLY : NBDYSZ   ,NGPTOT
 !     Purpose.
 !     --------
 !         To possibly change spectral surface pressure in order to be
-!         consistant with NLOSP.
+!         Ln(Ps)
 
 !**   Interface.
 !     ----------
@@ -52,6 +51,7 @@ USE YOMGEM   , ONLY : NBDYSZ   ,NGPTOT
 !     Modifications.
 !     --------------
 !        Original : 99-04-23 (from suspecasm/dm)
+!        R. El Khatib : 01-08-07 Pruning options
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -62,13 +62,9 @@ REAL_B,    INTENT(INOUT) :: PSPSP (NSPEC2)
 !     Z0SPSP : mean value of surface pressure
 !     ISETW0 : Set-W processor owning wavenumber 0
 !     IPRW0  : processor owning Surface pressure wavenumber 0
-!     LLPSLN : .TRUE. to convert Ps into Ln(Ps)
-!     LLLNPS : .TRUE. to convert Ln(Ps) into Ps
 
 INTEGER_M :: ISETW0, IPRW0, ISEND, IRECV, JSETW, IPOSSP(NPRTRW+1), JGLG, JLON
 INTEGER_M :: JK
-LOGICAL   :: LLPSLN
-LOGICAL   :: LLLNPS
 REAL_B    :: Z0SPSP, ZBUF0(NPRTRW), ZREEL(NBDYSZ)
 
 !-----------------------------------------------------------
@@ -101,38 +97,21 @@ IF (NBSETSP == MYSETV) THEN
 
 !*  3. Change surface pressure if needed
 
-  IF (NLOSP == 0 .AND. Z0SPSP > 8.E+4_JPRB) THEN
+  IF (Z0SPSP > 8.E+4_JPRB) THEN
     WRITE(NULOUT,*) ' *** SUSPSP PS ----> LN(PS) ***'
-    LLPSLN=.TRUE.
-    LLLNPS=.FALSE.
-  ELSEIF(NLOSP == 1 .AND. Z0SPSP < 8.E+4_JPRB) THEN
-    WRITE(NULOUT,*) ' *** SUSPSP LN(PS) ----> PS ***'
-    LLLNPS=.TRUE.
-    LLPSLN=.FALSE.
-  ELSE
-    LLLNPS=.FALSE.
-    LLPSLN=.FALSE.
-  ENDIF
-  IF (LLPSLN .OR. LLLNPS) THEN
-
     IF (LELAM) THEN
       CALL ESPEREE(1,1,PSPSP,ZREEL)
     ELSE
       CALL SPEREE(1,1,PSPSP,ZREEL)
     ENDIF
     DO  JK=1,NGPTOT
-      IF (LLPSLN) THEN
-        ZREEL(JK)=LOG(ZREEL(JK))
-      ELSEIF(LLLNPS) THEN
-        ZREEL(JK)=EXP(ZREEL(JK))
-      ENDIF
+      ZREEL(JK)=LOG(ZREEL(JK))
     ENDDO
     IF (LELAM) THEN
       CALL EREESPE(1,1,PSPSP,ZREEL) 
     ELSE
       CALL REESPE(1,1,PSPSP,ZREEL) 
     ENDIF
-
   ENDIF
 
 ENDIF

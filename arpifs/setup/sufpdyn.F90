@@ -14,7 +14,7 @@ USE PARFPOS  , ONLY : JPOSDOM  ,JPOSLEN  ,JPOSLE   ,JPOSDYN  ,JPOS2DF  ,JPOS3DF
 USE YOMAFN   , ONLY : TFP_DYNDS
 USE YOMFPC   , ONLY : CFPDOM   ,CFP3DF   ,CFP2DF   ,C1FP3DF  ,&
             &CFP3DFS  ,CFP3DFP  ,CFP3DFH  ,CFP3DFT  ,CFP3DFV  ,&
-            &C1FP2DF  ,MFP3DF   ,MFP2DF   ,NFPDOM   ,NFP3DF   ,&
+            &C1FP2DF  ,MFP2DF   ,NFPDOM   ,NFP3DF   ,&
             &MFP3DFS  ,MFP3DFP  ,MFP3DFH  ,MFP3DFT  ,MFP3DFV  ,&
             &NFP3DFS  ,NFP3DFP  ,NFP3DFH  ,NFP3DFT  ,NFP3DFV  ,&
             &NFP2DF   ,NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,&
@@ -112,6 +112,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !          and TFP_DYNDS%IGRIB. Consequence of the removal of the instructions
 !          'EQUIVALENCE' in YOMAFN. 
 !        D.Dent    (99-05-06): allow different field code lists
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -342,7 +343,14 @@ ENDDO
 K2FPB=NFP2DF
 DO JFLD=1,K2FPB
   IF (LECMWF) THEN
-    KC2FP(JFLD)=ISRCHEQ(JPOSDYN,TFP_DYNDS%IGRIB,1,MFP2DF(JFLD))
+    DO J=JPOSDYN,1,-1
+      IF(TFP_DYNDS(J)%IGRIB == MFP2DF(JFLD)) EXIT
+    ENDDO
+    IF (J > JPOSDYN) THEN
+      CALL ABOR1('SUFPDYN : UNKNOWN FIELD ')
+    ELSE
+      KC2FP(JFLD)=J
+    ENDIF
   ELSE
     DO J=1,JPOSDYN
       IF (CFP2DF(JFLD) == TFP_DYNDS(J)%CLNAME(1:16)) EXIT

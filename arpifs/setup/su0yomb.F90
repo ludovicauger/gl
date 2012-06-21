@@ -144,6 +144,7 @@ USE YOMSIMPHL, ONLY : LRAYSP
 !        R. El Khatib  : 01-02-01 SUCFU/XFU moved from su0yoma to su0yomb after calling susta
 !        P. Saez       : 00-12-12 SUSC2B, SUALSPA  not called by
 !                         configuration 901
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -239,23 +240,27 @@ IF(ICONF == 7.OR.NCONF == 351) THEN
   CALL SUALCAN
 ENDIF
 
+!*    Initialize LFI files parameters
+WRITE(NULOUT,*) '---- Set up lfi files ----',CLINE
+IF (NCONF == 911.OR.NCONF == 912) THEN
+  CALL SULFI(NULNAM,NULOUT,NSMIN,NSMAX,RSTRET,LLIMST,INIMES,IFACTD,IFACTR)
+ELSE
+  CALL SULFI(NULNAM,NULOUT,NTMAX,NCMAX,RSTRET,LLIMST,INIMES,IFACTD,IFACTR)
+ENDIF
+
 !*    Initialize dilatation or rotation matrix
 IF (NCONF == 911) THEN
   WRITE(NULOUT,*) '---- Set up dilatation matrix -----',CLINE
-  CALL SULFI(NULNAM,NULOUT,NSMIN,NSMAX,RSTRET,LLIMST,INIMES,IFACTD,IFACTR)
-  CALL SUDIL(NSMAX,NSMIN,NDGL,NDGNH &
-   &,NULDILA,NULCONT,NULOUT,RSTRET &
-   &,LLIMST,INIMES,IFACTD)
+  CALL SUDIL(NSMAX,NSMIN,NDGL,NDGNH,NULDILA,NULCONT,NULOUT,RSTRET,LLIMST,&
+   &INIMES,IFACTD)
   STOP
 ENDIF
 IF (NCONF == 912) THEN
   WRITE(NULOUT,*) '---- Set up rotation matrix -------',CLINE
   ZLATI=ASIN(RMUCEN)
-  CALL SULFI(NULNAM,NULOUT,NSMIN,NSMAX,RSTRET,LLIMST,INIMES,IFACTD,IFACTR)
   CALL SUROT(NSMIN,NSMAX,NULROTC,NULOUT,ZLATI,'MATROTC',LLIMST,INIMES,IFACTR)
   STOP
 ENDIF
-CALL MATOPEN(NTMAX,NCMAX,RSTRET,NSTTYP)
 
 !*    Initialize geometry (second part)
 WRITE(NULOUT,*) '---- Set up geometry, part 2 --------',CLINE

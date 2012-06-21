@@ -1,4 +1,3 @@
-
 SUBROUTINE REDRP(KLEN)
 
 !**** SUBROUTINE REDRP - FIND REDUNDANT REPORTS
@@ -54,10 +53,7 @@ USE YOMSCC   , ONLY : LSCDPR
 USE YOMOBS   , ONLY : LMFSCREEN
 USE YOMNMEV  , ONLY : NR1EVENT
 USE YOMMP    , ONLY : MYPROC
-USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,MOBHDR   ,MDBONM   ,&
-            &         MDBOTP   ,MDBOCH   ,MDBDAT   ,MDBETM   ,&
-            &         MDBSID   ,MDBTLA   ,MDBTLO   ,MDBRST   ,&
-            &         MDBREV1  ,MDBLAT   ,MDBLON
+USE YOMDB
 USE ecsort   , ONLY : keysort
 
 
@@ -95,6 +91,8 @@ REAL_B :: ZOBLAT, ZOBLON, ZREFID, ZRFLAT, ZRFLON
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 !        0.       INITIALSE
@@ -205,8 +203,8 @@ ENDIF
 
 !        4.       SORT
 !                 ----
- mkey(1) = 2 
- mkey(2) = 3 
+mkey(1) = 2
+mkey(2) = 3
 CALL KEYSORT(iret, ZGLSYN, NGLSYN, multikey=mkey, transposed=.FALSE.)
 
 

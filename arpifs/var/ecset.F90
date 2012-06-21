@@ -47,9 +47,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &         NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,&
             &         NSCATT   ,NRARAD
 USE YOMANCS  , ONLY : RMDI
-USE YOMDB    , ONLY : MLNK_hdr2body,MDB_kset_AT_index,&
-            &         MDB_abnob_AT_index,ROBSU     ,MDBOTP   ,&
-            &         MDBTLA
+USE YOMDB
 USE YOMCOSJO , ONLY : LTC
 
 IMPLICIT NONE
@@ -71,6 +69,8 @@ REAL_B :: ZINFO
 !     We want the cheapest (scat) done last and the dearest (temp) first.
 
 INTEGER_M :: KTSLOTNO, INFO, IRET, IOBTOT
+
+#include "openmp_obs.h"
 
 CALL GETDB('ECSET', 0, IRET, INFO, 0,ZINFO,0, &
             -1, KTSLOTNO, -1, -1, -1)
@@ -126,9 +126,9 @@ OBTYPE_LOOP: DO JTYP = 1,ILISTLEN
 
         ISETP = 1
       ENDIF
-      ROBSU(JOBS,MDB_abnob_AT_index) = KOFFTOT+JOBS
-      ROBSU(JOBS,MDB_kset_AT_index) = ISET
-      ICMNLV(ISETP)= ROBSU(JOBS,MLNK_hdr2body(2))
+      ROBSU(JOBS,MDB_ABNOB_AT_INDEX) = KOFFTOT+JOBS
+      ROBSU(JOBS,MDB_KSET_AT_INDEX) = ISET
+      ICMNLV(ISETP)= ROBSU(JOBS,MLNK_HDR2BODY(2))
     ENDIF
   ENDDO
   IF(ISETP /= 0) THEN

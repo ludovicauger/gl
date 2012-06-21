@@ -3,8 +3,7 @@ SUBROUTINE PRESPFPOS(CDCONF,LDVPP,LDHFP,LDRESP)
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LFPOS    ,&
-            &NSTOP    ,LALLOPR ,LELAM
-USE YEMCT0   , ONLY : NGRSP
+            &NSTOP    ,LALLOPR
 USE YOMSP    , ONLY : SPA2     ,SPA3
 USE YOMDIM   , ONLY : NSPEC2   ,NFGPUA   ,NFLEVL   ,NS2D     ,NS3D
 USE YOMGPSK  , ONLY : GPSUABUF
@@ -18,6 +17,7 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
                              & ALLOCATE_GRIDPOINT_BUFFER,  &
                              & DEALLOCATE_GRIDPOINT_BUFFER
 USE YOMFPC   , ONLY : NFPINCR
+USE YOMFA    , ONLY : NVGRIB
 
 
 #ifdef DOC
@@ -82,6 +82,7 @@ USE YOMFPC   , ONLY : NFPINCR
 !     --------------
 !        Original : 98-01-28 from STEPO
 !    R. El Khatib : 01-03-16 Control with NGRSP for aladin
+!    R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -99,7 +100,7 @@ REAL_B :: ZSPEC(NSPEC2,NFLEVL*NS3D+NS2D)
 INTEGER_M :: IFLDPTU(NFGPUA), ITRENU0(NGP)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDUM, IFLD, JF, JLEV, JS
+INTEGER_M :: IFLD, JF, JLEV, JS
 
 !      -----------------------------------------------------------
 
@@ -141,7 +142,7 @@ IF (LFPOS.OR.LDVPP) THEN
       CALL WRSPEC
       LDRESP=.TRUE.
     ENDIF
-    IF (NSTOP > 0.AND..NOT.LFPART2) THEN
+    IF (NSTOP > 0.AND.(.NOT.LFPART2).AND.(.NOT.LARPEGEF.OR.NVGRIB /= 0)) THEN
 !           Set fields to be packed
       CALL SPACONVERT(.TRUE.)
 !           Packing
@@ -161,13 +162,7 @@ IF (LFPOS.OR.LDVPP) THEN
         ENDDO
       ENDDO
       IF (LARPEGEF) THEN
-        IF (LELAM) THEN
-          IF (NGRSP /= 0) THEN
-            CALL PKSPECA(ZSPEC,IFLD)
-          ENDIF
-        ELSE
-          CALL PKSPECA(ZSPEC,IFLD)
-        ENDIF
+        CALL PKSPECA(ZSPEC,IFLD)
       ELSE
         CALL PKSPECG(ZSPEC,IFLD)
       ENDIF

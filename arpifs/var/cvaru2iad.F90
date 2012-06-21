@@ -57,7 +57,7 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBUFLEN, IN, JSP
+INTEGER_M :: IN, JSP
 
 
 
@@ -75,11 +75,9 @@ REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
 !*    1.    Transpose data to vertical columns
 !           ----------------------------------
 
-IBUFLEN=MAX((NFLSUR+1)*NSPEC2,(NFLEVG+1)*NSPEC2V)
-
 CALL TRMTOS(ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,&
             &ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
-            &IBUFLEN,2,.FALSE.)
+            &2,.FALSE.)
 
 !*    2.    Convert from P to T and ln(Ps)
 !           ------------------------------
@@ -107,7 +105,7 @@ ENDDO
 
 CALL TRSTOM(ZDUMG,ZDUMG,ZSPTG,ZDUMG,ZDUMG,ZSPSPG,&
             &ZDUML,ZDUML,SPT,ZDUML,ZDUML,SPSP,&
-            &IBUFLEN,2,.FALSE.,.FALSE.)
+            &2,.FALSE.,.FALSE.)
 
 
 !     ------------------------------------------------------------------

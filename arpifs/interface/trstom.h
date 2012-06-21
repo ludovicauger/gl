@@ -1,6 +1,6 @@
 SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
                   &PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,&
-                  &KBUFLEN,KTYPE,LDFULLM,LDNEEDPS)
+                  &KTYPE,LDFULLM,LDNEEDPS)
 
 !**** *trstom * - Transposition from vertical to horizontal spectral
 !                 coefficients
@@ -30,7 +30,6 @@ SUBROUTINE TRSTOM(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,&
 !                             PPQ     - distributed humidity
 !                             PPO3    - distributed ozone
 !                             PPSP    - distributed surface pressure
-!                             KBUFLEN - size of communication buffer
 !                             KTYPE   - 1=transpose all fields
 !                                       2=transpose T and Ps
 !                                       3=do NOT transpose Ps
@@ -85,7 +84,7 @@ USE MPL_MODULE
 
 IMPLICIT NONE
 
-INTEGER_M,INTENT(IN) :: KBUFLEN,KTYPE
+INTEGER_M,INTENT(IN) :: KTYPE
 LOGICAL,INTENT(IN) :: LDFULLM,LDNEEDPS
 
 REAL_B,INTENT(IN)    :: PSPVORG(:,:), PSPDIVG(:,:)

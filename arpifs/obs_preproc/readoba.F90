@@ -50,7 +50,7 @@ USE YOMMP    , ONLY : LOCKIO   ,MYPROC   ,NPRCIDS  ,NCOMBFLEN
 USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
 USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMCUN   , ONLY : NCMA_IO
-USE YOMDB    , ONLY : ROBDDR, MDB_bulkdata_AT_ddrs
+USE YOMDB
 USE YOMCMA   , ONLY : LECFIO
 USE MPL_MODULE
 
@@ -79,6 +79,7 @@ logical, save :: LLflpcheck = .FALSE.
 logical, save :: LLfirst_time = .TRUE.
 REAL_B :: ZINFO
 
+#include "openmp_obs.h"
 !     ------------------------------------------------------------------
 !*       1.       INITIAL DEFINITIONS
 !                 -------------------
@@ -432,7 +433,7 @@ ELSEIF(IOMODE == 4) THEN
     WRITE(NULERR,*) CDUNIT,' IRET=',IRET ,' ILENDDRS=',ILENDDRS
 !    CALL ABORTDB('READOBA','PROBLEM READING DDRS FROM ODB',IRET)
   ENDIF
-  IF (LECFIO) ZDDRS(1:ILENDDRS) = ROBDDR(1:ILENDDRS,MDB_bulkdata_AT_ddrs)
+  IF (LECFIO) ZDDRS(1:ILENDDRS) = ROBDDR(1:ILENDDRS,MDB_BULKDATA_AT_DDRS)
   CALL PUTDB('DDRS', 0, ILENDDRS, INFO, 0,ZINFO,0)
 ENDIF
 

@@ -12,7 +12,8 @@ SUBROUTINE LAINOR2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
           &,PLON,PLAT &
           &,PO,PQ &
           &,PU9,PV9,PC9 &
-          &,PZUZ9,PZVZ9)
+          &,PZUZ9,PZVZ9 &
+          &,CDLOCK)
 
 #ifdef DOC
 !**** *LAINOR2- semi-LAgrangian scheme:
@@ -52,25 +53,22 @@ SUBROUTINE LAINOR2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
-!                    (ILON=0,IGL) in the KPROMA arrays.
+!                    (ILON=1,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
 !          KVLAG   - switch for discretization of continuity equation.
 !          KWLAG   - switch for discretization of momentum equation.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
 !          LDQMH[X]- Use quasi-monotone interpolation in the horizontal
 !                    for field X (Wind, eq. height).
-!          PUL9    - Quantity to interpolate at the origin point in the
-!                    U-component of the wind equation.
-!          PVL9    - Quantity to interpolate at the origin point in the
-!                    V-component of the wind equation.
-!          PCL9    - Quantity to interpolate at the origin point in the
-!                    continuity equation.
-!          PUL0    - Second quantity to interpolate at the origin point
-!                    in the U-component of the wind equation (if NWLAG=3).
-!          PVL0    - Second quantity to interpolate at the origin point
-!                    in the V-component of the wind equation (if NWLAG=3).
-!          PCL0    - Second quantity to interpolate at the origin point
-!                    in the continuity equation (if NVLAG=3).
+!          PUL9    - Quantity to interpolate at O in the U-wind equation.
+!          PVL9    - Quantity to interpolate at O in the V-wind equation.
+!          PCL9    - Quantity to interpolate at O in the continuity equation.
+!          PUL0    - Second quantity to interpolate at O
+!                    (if NWLAG=3) in the U-component of the wind equation.
+!          PVL0    - Second quantity to interpolate at O
+!                    (if NWLAG=3) in the V-component of the wind equation.
+!          PCL0    - Second quantity to interpolate at O
+!                    (if NVLAG=3) in the continuity equation.
 !          PINDX   - x coordinate on the plane.
 !          PINDY   - y coordinate on the plane.
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
@@ -82,30 +80,30 @@ SUBROUTINE LAINOR2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
 !          PDEPI   - 2 * PI
 !          PIS2    - PI / 2
 !          PLOCEN  - geographical longitude of the stretching pole.
-!          PMUCEN  - sinus of the geographical latitude of the pole.
+!          PMUCEN  - sine of the geographical latitude of the pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   -      "
 !          PIPI2   -      "
-!          PCOLON  - cosinus of the grid-point longitude on the
+!          PCOLON  - cosine of the grid-point longitude on the
 !                    computational sphere.
-!          PSILON  - sinus of the grid-point longitude on the
+!          PSILON  - sine of the grid-point longitude on the
 !                    computational sphere.
-!          PGEMU   - sinus of the grid-point geographical latitude.
-!          PGSQM2  - cosinus of the grid-point geographical latitude.
-!          PGECLO  - cosinus of the grid-point geographical longitude.
-!          PGESLO  - sinus of the grid-point geographical longitude.
+!          PGEMU   - sine of the grid-point geographical latitude.
+!          PGSQM2  - cosine of the grid-point geographical latitude.
+!          PGECLO  - cosine of the grid-point geographical longitude.
+!          PGESLO  - sine of the grid-point geographical longitude.
 
-!        INPUT AND OUTPUT:
+!        INPUT/OUTPUT:
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
 !          PSINCO  - sin(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
-!          PSINLA  - sinus of the interpolation point geographical latitude.
-!          PCOPHI  - cosinus of the geographical angle between the
+!          PSINLA  - sine of the interpolation point geographical latitude.
+!          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 
 !        OUTPUT:
@@ -113,18 +111,17 @@ SUBROUTINE LAINOR2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
 !          PLAT    - computational sphere latitude of interpolation point.
 !          PO      - first element of the wind displacement matrix.
 !          PQ      - second element of the wind displacement matrix.
-!          PU9     - Interpolated quantity at the origin point for the
-!                    U-component of the wind equation.
-!          PV9     - Interpolated quantity at the origin point for the
-!                    V-component of the wind equation.
-!          PC9     - Interpolated quantity at the origin point for the
-!                    continuity equation.
-!          PZUZ9   - Interpolated quantity at the origin point for the
-!                    U-component of the wind equation (additional).
-!                    [Used if L2TLFF=.T. to store U interpolated at O]
-!          PZVZ9   - Interpolated quantity at the origin point for the
-!                    V-component of the wind equation (additional).
-!                    [Used if L2TLFF=.T. to store V interpolated at O]
+!          PU9     - Interpolated quantity at O in the U-wind equation.
+!          PV9     - Interpolated quantity at O in the V-wind equation.
+!          PC9     - Interpolated quantity at O in the continuity equation.
+!          PZUZ9   - Interpolated quantity at O in the U-wind equation
+!                    in the SL2TL scheme for case L2TLFF=.T.
+!          PZVZ9   - Interpolated quantity at O in the V-wind equation
+!                    in the SL2TL scheme for case L2TLFF=.T.
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -154,6 +151,7 @@ SUBROUTINE LAINOR2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
 !             - removal of useless dummy arguments.
 !             - complete declaration of dummy arguments.
 !             - correction of false comments.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ------------------------------------------------------------------
 #endif
 
@@ -162,7 +160,7 @@ SUBROUTINE LAINOR2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
 IMPLICIT NONE
 
 
-!     INPUT:
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
@@ -213,13 +211,13 @@ REAL_B,INTENT(IN) ::  PGSQM2(KPROMA)
 REAL_B,INTENT(IN) ::  PGECLO(KPROMA)
 REAL_B,INTENT(IN) ::  PGESLO(KPROMA)
 
-!     INPUT AND OUTPUT:
+! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) ::  PCOSCO(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSINCO(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSINLA(KPROMA)
 REAL_B,INTENT(INOUT) ::  PCOPHI(KPROMA)
 
-!     OUTPUT:
+! * OUTPUT:
 REAL_B,INTENT(OUT) ::  PLON(KPROMA)
 REAL_B,INTENT(OUT) ::  PLAT(KPROMA)
 REAL_B,INTENT(OUT) ::  PO(KPROMA)
@@ -230,16 +228,26 @@ REAL_B,INTENT(OUT) ::  PC9 (KPROMA)
 REAL_B,INTENT(OUT) ::  PZUZ9 (KPROMA)
 REAL_B,INTENT(OUT) ::  PZVZ9 (KPROMA)
 
-!     LOCAL:
+! * INPUT-TEST:
+CHARACTER*7,INTENT(IN)    :: CDLOCK
+
+!     ------------------------------------------------------------------
+
+! * LOCAL INTEGER ARRAYS:
 INTEGER_M :: IWISA(4)
 INTEGER_M :: IXLAG(6)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IROT, JROF
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZUF0, ZURL0, ZVF0, ZVRL0
 
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LAINOR2') CALL ABOR1('LAINOR2: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -258,7 +266,7 @@ IF(LDPLANE) THEN
 
   DO JROF=KSTART,KPROF
 
-!           computations on horizontal plans.
+!   * computations on horizontal plans.
 
     PSINCO(JROF)=_TWO_*PSINCO(JROF)-PINDY(JROF)
     PCOSCO(JROF)=_TWO_*PCOSCO(JROF)-PINDX(JROF)
@@ -268,13 +276,13 @@ ELSE
 
   DO JROF=KSTART,KPROF
 
-!           computations on horizontal plans.
+!   * computations on horizontal plans.
 
     PSINLA(JROF)=_TWO_*PCOPHI(JROF)*PSINLA(JROF)-PGEMU (JROF)
     PSINCO(JROF)=_TWO_*PCOPHI(JROF)*PSINCO(JROF)
     PCOSCO(JROF)=_TWO_*PCOPHI(JROF)*PCOSCO(JROF)-PGSQM2(JROF)
 
-!           Computation of the angle <0,G> before calling LARCIN2:
+!   * Computation of the angle <0,G> before calling LARCIN2:
 
     PCOPHI(JROF)=_TWO_*PCOPHI(JROF)*PCOPHI(JROF)-_ONE_
 
@@ -306,7 +314,8 @@ CALL LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX &
            &,PO,PQ &
            &,ZUF0,ZVF0 &
            &,PU9,PV9,PC9 &
-           &,PZUZ9,PZVZ9)
+           &,PZUZ9,PZVZ9 &
+           &,'LARCIN2')
 
 !     ------------------------------------------------------------------
 

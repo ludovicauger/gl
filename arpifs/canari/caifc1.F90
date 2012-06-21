@@ -10,7 +10,7 @@ SUBROUTINE CAIFC1
 
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMOBA   , ONLY : MOBDD1
-USE YOMDB    , ONLY : ROBODY   ,MLNKH2B  ,MDBOMF   ,MDBIFC1
+USE YOMDB
 USE YOMCMDDR , ONLY : NCD1NUP
 
 IMPLICIT NONE
@@ -19,6 +19,8 @@ IMPLICIT NONE
 INTEGER_M :: IBODY, INFO, INLV, IRET, JO, JW
 
 REAL_B :: ZINFO
+
+#include "openmp_obs.h"
 
 !--------------------------------------------------------------------
 

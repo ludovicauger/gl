@@ -14,7 +14,7 @@ USE COMBUFR  , ONLY : NMXGIBUL ,NMXBR    ,LCONVF   ,LTOVSF   ,&
             &LATOVF   ,LSCATF   ,LSSMIF   ,LGEOSF   ,LREO3F   ,&
             &LAUXBF
 USE YOMSIM   , ONLY : LSIMULF
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -30,10 +30,6 @@ END INTERFACE
 INTERFACE SETPARAM_OBSORT
 #include "int_setparam_obsort.h"
 #include "bool_setparam_obsort.h"
-END INTERFACE
-
-INTERFACE GLOBAL
-#include "int_global.h"
 END INTERFACE
 
 !     character*14 CL_bufrfile_in(JPMXBF6H * NO6HTSL)
@@ -301,7 +297,7 @@ do JSLOT = 1 , NO6HTSL
 !     set to .TRUE.
 
 
-  CALL global('SUM',NOUT,i_cross_check,size(i_cross_check),-1)
+  CALL MPL_ALLREDUCE(i_cross_check,'SUM')
 
   LL_file_failure = .FALSE.
   LL_which_fails(:) = .FALSE.
@@ -394,7 +390,7 @@ do JSLOT = 1 , NO6HTSL
   i_seqno_offset(7) = IREO3_OFFSET
   i_seqno_offset(8) = IA1BU_OFFSET
   i_seqno_offset(9) = ISIMU_OFFSET
-  CALL global('MAX',NOUT,i_seqno_offset,size(i_seqno_offset),-1)
+  CALL MPL_ALLREDUCE(i_seqno_offset,'MAX')
 
 enddo                     ! do JSLOT = 1 , NO6HTSL
 

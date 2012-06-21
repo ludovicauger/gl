@@ -41,6 +41,7 @@ SUBROUTINE EGATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 !     --------------
 !        Original  : 99-06-10
 !        C. Fischer: 00-04-11 Removal of mysenda etc...
+!        C. Fischer: 01-03-16 new mpl message passing
 !     ------------------------------------------------------------------
 
 
@@ -49,7 +50,6 @@ SUBROUTINE EGATHEREIGMD(PFGEGVNS,PFGEDVNS,PFGEGVND,PFGEDVND,&
 
 USE YOMDIM   , ONLY : NSMAX
 USE YOMCT0   , ONLY : NPRTRW
-USE YOMLAP   , ONLY : MYMS
 USE YOMMP    , ONLY : NPRCIDS  ,&
             &NCOMBFLEN,MYSETV  ,MYSETW
 USE YOMMPI   , ONLY : MREALT
@@ -58,7 +58,7 @@ USE YOMJG    , ONLY : FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,&
             &FGEDVND  ,FGEGVND  ,FGEDVNQ  ,FGEGVNQ
 USE YEMMP    , ONLY : NUEMP    ,MYENS    ,NUEMPP   ,NEALLNS  ,&
             &NEPTRNS
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 

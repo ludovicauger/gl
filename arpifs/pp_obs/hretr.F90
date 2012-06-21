@@ -93,21 +93,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &                  RTICE,RTICECU
 USE YOMSTA   , ONLY : STPRE
 USE YOMNMEV  , ONLY : ND1EVENT ,NR1EVENT
-USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,SATPRED  ,SATHDR   ,&
-            &         MOBODY,MOBHDR   ,ROBODY   ,MDBLAT   ,&
-            &         MDBLON,MDBALT   ,MDBDAT   ,MDBETM   ,&
-            &         MDBSSIA,MDBFOVA  ,MDB1BCP1A,MDB1BCP2A,&
-            &         MDB1BCP3A,MDB1BCP4A,MDB1BCP5A,&
-            &         MDB1BCP6A,         MDB1BCP7A,MDB1BCP8A,&
-            &         MDB1BCP9A,MDB1BCP10A,         MDB1BCP11A,&
-            &         MDB1BCP12A,MDB1BCP15A,MDB1BCP16A,&
-            &         MDBRST,MDBREV1  ,MDBVNM   ,MDBPPP   ,&
-            &         MDBPRL,MDBVAR   ,MDBFOE   ,          &
-            &         MDBVCO,MDBOER   ,MDBDSTA  ,MDBDEV1  ,&
-            &         MDB_cldptop1_AT_atovs, MDB_cldne1_AT_atovs,&
-            &         MDB_cldptop2_AT_atovs, MDB_cldne2_AT_atovs,&
-            &         MDB_cldptop3_AT_atovs, MDB_cldne3_AT_atovs,&
-            &         MDBPER,MDBIFC2  ,MDBTORB  ,MDBRBPIO
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -235,6 +221,9 @@ LOGICAL LLRAD1C,LLSSMI,LLTOVCC,LL1DVEXT,LL1DPRINT,&
 #include "fcobs.h"
 #include "fcttrm.h"
 #include "fcttre.h"
+
+#include "openmp_obs.h"
+
 !*
 !     ------------------------------------------------------------------
 !*
@@ -794,7 +783,7 @@ IF(LLSSMI) THEN
   IISERIES  = SATGRP_TABLE(ISATGRP)%rtseries_ix
   IISATID   = SATGRP_TABLE(ISATGRP)%rtid_ix
   IISUBTYPE = SATGRP_TABLE(ISATGRP)%rtsubtype_ix
-
+!$ CALL OML_SET_LOCK()
   CALL DVSSMI(KDLEN,ILEN,ZLAT,ZLON,&
    &ISATID,IOCHANNEL,IBUFLEN,ZBUFSAT,&
    &NFLEVG,ZPRESF5,ZSTIN,ZSQIN,ZSCLQIN,&
@@ -804,6 +793,7 @@ IF(LLSSMI) THEN
    &ZTBMOD0,ZTBMOD,ZTBBIAS,ZTBSD,&
    &IL1DOUT,Z1DSOUT,&
    &IISERIES,IISATID,IISUBTYPE)
+!$ CALL OML_UNSET_LOCK()
 
 !*          5.3.5  Feedback obs. array with (SSM/I) retrieved values
 
@@ -947,12 +937,12 @@ IF(LLRAD1C .AND. LCLD_RTCALC(ISENSOR)) THEN
 
   DO JOBS = 1,ILEN
     IF (ZEFF_PTOP(JOBS,1) .NE. RMDI) THEN
-      SATHDR(JOBS,MDB_cldptop1_AT_atovs) = ZEFF_PTOP(JOBS,1)
-      SATHDR(JOBS,MDB_cldne1_AT_atovs) = ZEFF_NE(JOBS,1)
-      SATHDR(JOBS,MDB_cldptop2_AT_atovs) = ZEFF_PTOP(JOBS,2)
-      SATHDR(JOBS,MDB_cldne2_AT_atovs) = ZEFF_NE(JOBS,2)
-      SATHDR(JOBS,MDB_cldptop3_AT_atovs) = ZEFF_PTOP(JOBS,3)
-      SATHDR(JOBS,MDB_cldne3_AT_atovs) = ZEFF_NE(JOBS,3)
+      SATHDR(JOBS,MDB_CLDPTOP1_AT_ATOVS) = ZEFF_PTOP(JOBS,1)
+      SATHDR(JOBS,MDB_CLDNE1_AT_ATOVS) = ZEFF_NE(JOBS,1)
+      SATHDR(JOBS,MDB_CLDPTOP2_AT_ATOVS) = ZEFF_PTOP(JOBS,2)
+      SATHDR(JOBS,MDB_CLDNE2_AT_ATOVS) = ZEFF_NE(JOBS,2)
+      SATHDR(JOBS,MDB_CLDPTOP3_AT_ATOVS) = ZEFF_PTOP(JOBS,3)
+      SATHDR(JOBS,MDB_CLDNE3_AT_ATOVS) = ZEFF_NE(JOBS,3)
     ENDIF
 
   ENDDO

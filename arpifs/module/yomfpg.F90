@@ -21,7 +21,6 @@ SAVE
 ! NFPLEV  : (global) number of levels
 ! FPVALH  : (global) "A" coefficients of vertical system
 ! FPVBH   : (global) "B" coefficients of vertical system
-! FPVP00  : (global) Ref. pressure
 ! RFPLA   : (local)  latitudes of the output points
 ! RFPLO   : (local)  longitudes of the output points
 ! RFPGM   : (local)  map factor (DM-local).
@@ -50,7 +49,6 @@ SAVE
 !             AT THE NORTHERN POLE OF THE REAL EARTH.
 !           2 = POLE OF STRETCHING, POLE OF THE COLLOCATION GRID
 !             ANYWHERE ON THE REAL EARTH.
-! NFPQUAD : Quadrature ( 1 : Gauss ; 2 : Lobatto)
 ! RFPMU   : sine of the outpu gaussian latitudes
 
 !========== FOR ALADIN SUBDOMAIN AS OUTPUT ONLY =============
@@ -68,8 +66,6 @@ SAVE
 ! FPLON0 : LA0 geographic longitude of ref. for the projection !
 ! FPLAT0 : FI0 geographic latitude of ref. for the projection  !
 ! FPRPK  : K projection parameter and definition
-! NFPSOTRP: isotropy parameter under projection
-! NFPGIV0:  choice of reference point for projection
 ! RFPDX : GRID SIZE IN Meters ALONG X IF PROJECTION (LELAM)
 !         LONGITUDE INCREMENT IN Radians IF SPHERICAL GEOMETRY (LALON)
 ! RFPDY : GRID SIZE IN Meters ALONG Y IF PROJECTION (LELAM)
@@ -96,16 +92,12 @@ INTEGER_M :: NFPRGPL
 INTEGER_M :: NFPRGPLX
 INTEGER_M :: NFPHTYP
 INTEGER_M :: NFPTTYP
-INTEGER_M :: NFPQUAD
 INTEGER_M :: NMFPMAX
 INTEGER_M :: NFPROTEQ
-INTEGER_M :: NFPSOTRP
-INTEGER_M :: NFPGIV0
 REAL_B :: FPMUCEN
 REAL_B :: FPLOCEN
 REAL_B :: FPSTRET
 REAL_B :: FPBETA
-REAL_B :: FPVP00
 REAL_B :: FPLX
 REAL_B :: FPLY
 REAL_B :: FPLONR

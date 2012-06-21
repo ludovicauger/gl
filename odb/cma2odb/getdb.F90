@@ -189,8 +189,8 @@ if (.not. LLskipthis) then
       CALL postproc_hretr()
     else if (LLobsort) then
 !-- A very special case: ECMA ==> CCMA or ECMASCR ==> ECMA creation
-       CALL postproc_obsort()
-      if (cdretr /= 'OBSORT') then
+      CALL postproc_obsort()
+      if ((cdretr /= 'OBSORT').or.(L_canari.and.(cdretr /= 'OBSORTCA'))) then
         itmp = index(cdretr,'_')
         if (itmp > 0) CACTIVERETR = '@'//cdretr(itmp+1:)
       endif
@@ -424,10 +424,18 @@ END SUBROUTINE postproc_black
 
 
 SUBROUTINE postproc_obsort()
+USE yomdb, ONLY : L_canari
 implicit none
 INTEGER_M jloop, ilen, ipa, ich, iret
 INTEGER_M, allocatable :: iparent(:)
 character(len=20) cla
+character*9 maxobsort
+
+if (.not.L_canari) then
+  maxobsort = 'OBSORT_'
+else
+  maxobsort = 'OBSORTCA_'
+endif
 
 cla = ' '
 if (lenretr >= 10) then
@@ -451,7 +459,7 @@ if (lenretr >= 10) then
    endif
 endif
 
-if (cdretr == 'OBSORT_HDR') then
+if (cdretr == trim(maxobsort)//'HDR') then
   ipa = NROWS_ROBSU
   ich = NROWS_MOBSU
 
@@ -478,7 +486,7 @@ if (cdretr == 'OBSORT_HDR') then
   if (allocated(MOBSU)) deallocate(MOBSU)
   if (allocated(MLNKH2B)) deallocate(MLNKH2B)
 
-else if (cdretr == 'OBSORT_INDEX') then
+else if (cdretr == trim(maxobsort)//'INDEX') then
   do jloop=1,NROWS_ROBSU
      ROBSU(jloop, MLNK_index2hdr(1)) = 0
 !    ROBSU(jloop, MLNK_index2hdr(2)) = <leave unchanged>

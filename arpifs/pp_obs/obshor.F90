@@ -120,7 +120,7 @@ USE YOMGLOBS , ONLY : NSTAGLOBS,NTYPEOBS ,NSTASEND ,NCHSEND  ,RLATSEND ,&
 USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSYRCD   ,NSHSCD   ,&
                      &NABSCD   ,NSHRED   ,NATSHS   ,NDRIBU   ,NTEMP    ,&
                      &NLDTCD   ,NROCOB   ,NSHTCD   ,NROCSH   ,NPILOT   ,&
-                     &NLDPCD   ,NWPPCD   ,NSHPCD
+                     &NLDPCD   ,NWPPCD   ,NSHPCD   ,NRADOH
 
 IMPLICIT NONE
 
@@ -274,7 +274,7 @@ IF (LCANARI.AND.LSLREJ) THEN
   DO JOBS = 1,KPROMB
     IF ( ILSOBS(JOBS) == NSYNOP ) THEN
       IF ( ICDTYP(JOBS) == NSRSCD .OR. ICDTYP(JOBS) == NATSCD .OR. &
-          &ICDTYP(JOBS) == NSYRCD                                 ) THEN
+          &ICDTYP(JOBS) == NSYRCD .OR. ICDTYP(JOBS) == NRADOH     ) THEN
         ILSOBS(JOBS) = 1
       ELSEIF ( ICDTYP(JOBS) == NSHSCD .OR. ICDTYP(JOBS) == NABSCD .OR. &
               &ICDTYP(JOBS) == NSHRED .OR. ICDTYP(JOBS) == NATSHS     ) THEN

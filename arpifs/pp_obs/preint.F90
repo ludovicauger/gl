@@ -80,6 +80,7 @@ SUBROUTINE PREINT(KDLEN,KLEN,KSET,POROG,&
 !     E.Andersson 97-11-14 : GOM-variables more flexible
 !     E.Andersson 99-07-02 : Incorporate clouds
 !     F.Chevallier00-03-24 : Initialisation of ozone for RTTOV
+!     R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -87,7 +88,6 @@ SUBROUTINE PREINT(KDLEN,KLEN,KSET,POROG,&
 USE YOMDIM   , ONLY : NFLEVG   ,NPPM
 USE YOMSTA   , ONLY : NLEXTRAP
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-USE YOMDYN   , ONLY : NLOSP
 USE YOMMVO   , ONLY :&
             &GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,&
             &GOMU5    ,GOMV5    ,GOMT5    ,GOMQ5    ,GOMO35   ,&
@@ -111,7 +111,7 @@ USE YOMOBSET , ONLY : MTYPOB
 USE YOMCTOBS , ONLY : ECOROG
 USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
 USE YOMVRTL  , ONLY : LTLINT   ,LOBSTL
-USE YOMDB    , ONLY : MOBHDR, MDB_abnob_AT_index
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -137,6 +137,7 @@ REAL_B ::&
 REAL_B :: ZQI(KDLEN,NFLEVG),ZQL(KDLEN,NFLEVG)
 INTEGER_M :: ISET,ILEN,IOBSTYPE,IABNOB,IPOSM,JOBS,JLEV
 
+#include "openmp_obs.h"
 !     ------------------------------------------------------------------
 !*
 !*
@@ -153,7 +154,7 @@ IF(KSET < 0) GOTO 120
 !*          1.1   FIND OUT RELEVANT ARRAYS FOR EACH OBSERVATION
 
 DO JOBS = 1,ILEN
-  IABNOB = MOBHDR(JOBS,MDB_abnob_AT_index)
+  IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
   IPOSM  = MAPOMM(IABNOB)
 
 !*          1.1.1 SET OROGRAPHY
@@ -182,16 +183,14 @@ DO JOBS = 1,ILEN
     ENDIF
   ENDIF
 
-  IF(NLOSP /= 1) THEN
-    PRESH5(JOBS,NFLEVG) = EXP(PRESH5(JOBS,NFLEVG))
-  ENDIF
+  PRESH5(JOBS,NFLEVG) = EXP(PRESH5(JOBS,NFLEVG))
 ENDDO
 
 !*          1.1.3 FILL OUT THE AD HOC ARRAYS WITH THE MODEL VALUES FOR
 !                 U, V, T AND Q
 
 DO JOBS = 1,ILEN
-  IABNOB = MOBHDR(JOBS,MDB_abnob_AT_index)
+  IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
   IPOSM  = MAPOMM(IABNOB)
 
 ! Initialisation of ozone for RTTOV

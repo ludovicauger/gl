@@ -1,4 +1,4 @@
-SUBROUTINE TRAGEO(KULROTC,LDOPROT,KULDICO,LDOPDIL,KULOUT,&
+SUBROUTINE TRAGEO(KULROTC,KULDICO,KULOUT,&
                   &KFIELD,KFLDSUR,KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,&
                   &KACM0,KCPEC2,KUMCP,KMYMS,KSPORTS,KTYP,KDIR,&
                   &PRLOCEN,PRLOREC,PSPECS,PSPECC)
@@ -18,7 +18,7 @@ SUBROUTINE TRAGEO(KULROTC,LDOPROT,KULDICO,LDOPDIL,KULOUT,&
 
 !**   Interface.
 !     ----------
-!         *CALL* TRAGEO(KULROTC,LDOPROT,KULDICO,LDOPDIL,KULOUT,
+!         *CALL* TRAGEO(KULROTC,KULDICO,KULOUT,
 !                       KFIELD,KFLDSUR,KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,
 !                       KACM0,KCPEC2,KUMCP,KMYMS,KSPORTS,KTYP,KDIR,
 !                       PRLOCEN,PRLOREC,PSPECS,PSPECC)
@@ -27,13 +27,9 @@ SUBROUTINE TRAGEO(KULROTC,LDOPROT,KULDICO,LDOPDIL,KULOUT,&
 !        --------------------
 
 !      KULROTC     - Logical unit number for rotation.                (INPUT)
-!      LDOPROT     - if .F., the file containing the rotation matrix
-!                    is to be opened and closed                       (INPUT)
 !      KULDICO     - Logical unit number for:                         (INPUT)
 !                      * dilatation if KDIR=1
 !                      * contraction if KDIR=-1
-!      LDOPDIL     - if .F., the file containing the dilatation /
-!                    contraction matrix is to be opened and closed    (INPUT)
 !      KULOUT      - Output logical unit.                             (INPUT)
 !      KFIELD      - Number of spectral fields to be transformed.     (INPUT)
 !      KFLDSUR     - Odd number above KFIELD for dimensioning.        (INPUT)
@@ -100,6 +96,7 @@ SUBROUTINE TRAGEO(KULROTC,LDOPROT,KULDICO,LDOPDIL,KULOUT,&
 !        Modification (opening/closing files or not) by D. Giard : July 1994
 !        Modification (Reordering of spectral arrays) by L. Isaksen : 95-06-06
 !        Modification (setup of local arrays) by D. Giard : 95-09-05
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -131,7 +128,6 @@ INTEGER_M :: KUMTP
 REAL_B :: PRLOCEN
 REAL_B :: PRLOREC
 
-LOGICAL LDOPROT,LDOPDIL
 INTEGER_M :: KASM0(0:KNSMAX),KACM0(0:KNCMAX),KMYMS(1:KUMCP)
 !     INPUT/OUTPUT:
 REAL_B :: PSPECS(KFIELD*KSPEC2),PSPECC(KFIELD*KCPEC2)
@@ -245,7 +241,7 @@ IF (KDIR == 1) THEN
         ENDDO
       ENDDO
     ELSE
-      CALL SPODTS(KULDICO,LDOPDIL,KULOUT,KFIELD,KFLDSUR,&
+      CALL SPODTS(KULDICO,KULOUT,KFIELD,KFLDSUR,&
        &KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,KACM0,KCPEC2,&
        &KMYMS,1,ZSPECS,ZSPECC)
     ENDIF
@@ -256,7 +252,7 @@ IF (KDIR == 1) THEN
       ITYP2=1
     ENDIF
     CALL TRMTON(KCPEC2,KNCMAX,KFLDSUR,ZSPECC)
-    CALL SPORTS(KULROTC,LDOPROT,KULOUT,KFIELD,KFLDSUR,&
+    CALL SPORTS(KULROTC,KULOUT,KFIELD,KFLDSUR,&
      &KNSMAX,KNCMAX,KACM0,KCPEC2,KUMCP,KMYMS,&
      &ITYP2,'MATROTC',ZSPECC,ZSPEKC)
 
@@ -283,7 +279,7 @@ IF (KDIR == 1) THEN
         ENDDO
       ENDDO
     ELSE
-      CALL SPODTS(KULDICO,LDOPDIL,KULOUT,KFIELD,KFLDSUR,&
+      CALL SPODTS(KULDICO,KULOUT,KFIELD,KFLDSUR,&
        &KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,KACM0,KCPEC2,&
        &KMYMS,1,ZSPECS,ZSPECC)
     ENDIF
@@ -317,7 +313,7 @@ ELSEIF (KDIR == -1) THEN
     ELSE
       ITYP2=-1
     ENDIF
-    CALL SPORTS(KULROTC,LDOPROT,KULOUT,KFIELD,KFLDSUR,&
+    CALL SPORTS(KULROTC,KULOUT,KFIELD,KFLDSUR,&
      &KNSMAX,KNCMAX,KACM0,KCPEC2,KUMCP,KMYMS,&
      &ITYP2,'MATROTC',ZSPEKC,ZSPECC)
 
@@ -329,7 +325,7 @@ ELSEIF (KDIR == -1) THEN
         ENDDO
       ENDDO
     ELSE
-      CALL SPODTS(KULDICO,LDOPDIL,KULOUT,KFIELD,KFLDSUR,&
+      CALL SPODTS(KULDICO,KULOUT,KFIELD,KFLDSUR,&
        &KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,KACM0,KCPEC2,&
        &KMYMS,-1,ZSPECS,ZSPECC)
     ENDIF
@@ -345,7 +341,7 @@ ELSEIF (KDIR == -1) THEN
         ENDDO
       ENDDO
     ELSE
-      CALL SPODTS(KULDICO,LDOPDIL,KULOUT,KFIELD,KFLDSUR,&
+      CALL SPODTS(KULDICO,KULOUT,KFIELD,KFLDSUR,&
        &KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,KACM0,KCPEC2,&
        &KMYMS,-1,ZSPECS,ZSPECC)
     ENDIF

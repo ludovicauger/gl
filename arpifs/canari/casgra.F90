@@ -38,7 +38,7 @@ USE QAPABL   , ONLY : JP3KSE
 USE QAPABO   , ONLY : NBONBT
 USE YOMCST   , ONLY : RA
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDB    , ONLY : ROBHDR   ,MDBLON   ,MDBLAT
+USE YOMDB
 USE YOMANCS  , ONLY : RDEGREES
 USE QABOIT   , ONLY : MPROBO   ,MNBOBO
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
@@ -61,6 +61,7 @@ REAL_B :: ZLAT, ZLON
 
 
 #include "qadits.h"
+#include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 !  - 1 -  Quelles sont les boites qui coupent le cercle de recherche ?

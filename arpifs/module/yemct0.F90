@@ -36,10 +36,6 @@ SAVE
 !           NECRIPL = 0    COUPLING AT T0
 !                   = 1    COUPLING AT T1
 !                   = 2    COUPLING AT BOTH TIME LEVELS
-!   NGRSP: level of spectral packing for history files
-!            0: no packing
-!            1: not implemented!!!!
-!            2: standard packing
 
 !       LQCPL : Logical option, if TRUE, then LBC are intrpolated
 !               quadratic, if FALSE, then linear
@@ -96,7 +92,6 @@ INTEGER_M :: NBICOP
 INTEGER_M :: NBICPD
 INTEGER_M :: NBICVD
 INTEGER_M :: NECRIPL
-INTEGER_M :: NGRSP
 INTEGER_M :: NDD01
 INTEGER_M :: NFRLSG
 INTEGER_M :: NECRILSG

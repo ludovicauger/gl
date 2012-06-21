@@ -1,8 +1,8 @@
 SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG &
                  &,PBT,KSTEP,LDTWOTL,LDSETTLS,PXI              &
                  &,PESGP,PESGM &
-                 &,PD3Y0,PD3Y9,PYNLT9,PYL0,PYL9,PYT1 &
-                 &)
+                 &,PD3Y0,PD3Y9,PYNLT9,PYL9,PYT1 &
+                 &,CDLOCK)
 
 #ifdef DOC
 !**** *LATTEY*   Semi-Lagrangian scheme.
@@ -16,7 +16,7 @@ SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG &
 !     --------
 !          This subroutine computes the quantities to be
 !          interpolated at each grid-point 
-!          of the colocation grid (Gauss grid and poles at all levels). 
+!          of the colocation grid (Gauss grid at all levels). 
 !          The quantity here considered is the non-linear part
 !          of the 3D divergence used in an iterative
 !          algorithm to stabilize the semi-implicit scheme,
@@ -29,12 +29,10 @@ SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG &
 !          - Explicit adiabatic contribution (term ZMOY1Y) is zero.
 !          - There is no physics, so all SI terms are added to PYT1 in
 !            this routine and ZYSI is not saved in an array.
-!          - Only KYLAG=3 is currently coded. Instructions for KYLAG=1
-!            and KYLAG=2 are provisionally commented.
 !          - For KYLAG=3, buffer PYL9 is used instead of PYL0 to store
 !            terms to be tri-linearly interpolated because PYT0 (resp. PYT9)
 !            for 2TL SL scheme (resp. for 3TL SL scheme) and physics are zero.
-!          - For a 3TL SL scheme, code is identical for KYLAG=1,2 or 3.
+!          - For a 3TL SL scheme, code is identical for KYLAG=2 or 3.
 !          - For a 2TL SL scheme, code is identical for KYLAG=2 or 3.
 
 !          The following quantities (after interpolations for quantities,
@@ -58,7 +56,6 @@ SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG &
 !          KFLSA   - lower number of layer for arrays with extra-layers.
 !          KFLEN   - upper number of layer for arrays with extra-layers.
 !          KYLAG   - type of SL discretisation for "Y" equation.
-!                    (only KYLAG=3 is currently available).
 !          PBT     - ZDTS2*BETADT (BETADT is in YOMDYN) or zero 
 !                    according to the value of CDCONF (in LACDYN), 
 !                    where ZDTS2 is:
@@ -79,13 +76,14 @@ SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG &
 !          PYNLT9  - nonlinear term in Y-equn at t-dt.
 
 !        OUTPUT:
-!          PYL0    - semi-lagrangian quantity to be interpolated at the
-!                    medium point if KWLAG=1 and 2TL SL scheme
-!                    for the Y equation.
 !          PYL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the Y equation.
 !          PYT1    - t+dt term and other final point terms
 !                    for the Y equation.
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -125,6 +123,7 @@ SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG &
 !           when VESL>0 to avoid instability in the momentum equation.
 !         - activation of KYLAG=1
 !         - rewrite code in a more vectorisable way.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ------------------------------------------------------------------
 #endif
 
@@ -132,8 +131,7 @@ SUBROUTINE LATTEY(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KYLAG &
 
 IMPLICIT NONE
 
-
-!     INPUT:
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
@@ -151,34 +149,39 @@ REAL_B,INTENT(IN) ::  PESGM
 REAL_B,INTENT(IN) ::  PD3Y0(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PD3Y9(KPROMA,KFLEV)
 
-!     INPUT/OUTPUT:
+! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) ::  PYNLT9(KPROMA,KFLEV)
 
-!     OUTPUT:
-REAL_B,INTENT(OUT) ::  PYL0(KPROMA,KFLSA:KFLEN)
+! * OUTPUT:
 REAL_B,INTENT(OUT) ::  PYL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(OUT) ::  PYT1(KPROMA,KFLEV)
 
-!     LOCAL:
+! * INPUT-TEST:
+CHARACTER*6,INTENT(IN) :: CDLOCK
+
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZYSI(KPROMA)
 REAL_B :: ZMOYYNL(KPROMA)
 REAL_B :: ZYNLT0(KPROMA)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: JLEV
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZXIGM, ZXIGP
+! * LOCAL REAL SCALARS:
+REAL_B :: ZXIGM
 
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LATTEY') CALL ABOR1('LATTEY: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
 IF (KSTEP <= 0) THEN
   ZXIGM=(_ONE_-PXI)
-  ZXIGP=(_ONE_+PXI)
 ELSE
   ZXIGM=(_ONE_+PXI)
-  ZXIGP=(_ONE_+PXI)
 ENDIF
 
 !*       1.   Strange variable "Y" equation.
@@ -218,17 +221,7 @@ IF (LDTWOTL) THEN
     ELSE
       PYNLT9(KSTART:KPROF,JLEV)=ZYSI(KSTART:KPROF)
     ENDIF
-    IF (KYLAG == 1) THEN
-      IF (PXI > _ZERO_) THEN
-        PYL0(KSTART:KPROF,JLEV)=_TWO_*ZMOYYNL(KSTART:KPROF)
-        PYT1(KSTART:KPROF,JLEV)=_ZERO_
-        PYL9(KSTART:KPROF,JLEV)=-ZXIGM*ZYSI(KSTART:KPROF)
-      ELSE
-        PYL0(KSTART:KPROF,JLEV)=_TWO_*ZMOYYNL(KSTART:KPROF)
-        PYT1(KSTART:KPROF,JLEV)=_ZERO_
-        PYL9(KSTART:KPROF,JLEV)=-PESGM*ZYSI(KSTART:KPROF)
-      ENDIF
-    ELSEIF (KYLAG == 2.OR.KYLAG == 3) THEN
+    IF (KYLAG == 2.OR.KYLAG == 3) THEN
       IF (PXI > _ZERO_) THEN
         IF (LDSETTLS) THEN
           PYL9(KSTART:KPROF,JLEV)=ZMOYYNL(KSTART:KPROF)&

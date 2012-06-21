@@ -18,7 +18,7 @@ SUBROUTINE CPDYNTL(CDCONF &
 
 USE YOMDIM   , ONLY : NFLEVG   ,LGRAQ   ,LSPO3
 USE YOMCT0   , ONLY : LSIDG    ,LRFRIC
-USE YOMDYN   , ONLY : NLOSP    ,BETADT  ,RKRF    ,LIMPF
+USE YOMDYN   , ONLY : BETADT  ,RKRF    ,LIMPF
 USE YOMGEM   , ONLY : RSTRET
 
 #ifdef DOC
@@ -178,6 +178,7 @@ USE YOMGEM   , ONLY : RSTRET
 !           and "delta m=1" contribution for term (ETADOT DP/DETA).
 !         - some cleaning (comments, put dummy arguments in a more logical way,
 !           remove useless dummy arguments).
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -452,14 +453,10 @@ IF(LRFRIC) THEN
   ENDDO
 ENDIF
 
-IF(NLOSP == 0)THEN
-  PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
-   &-PDT*PSDVBC (KSTART:KPROF,NFLEVG)/PRES5(KSTART:KPROF,NFLEVG)&
-   &+PDT*PSDVBC5(KSTART:KPROF,NFLEVG)*PRES0(KSTART:KPROF,NFLEVG)&
-   &/(PRES5(KSTART:KPROF,NFLEVG)*PRES5(KSTART:KPROF,NFLEVG))
-ELSEIF(NLOSP == 1)THEN
-  PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)-PDT*PSDVBC(KSTART:KPROF,NFLEVG)
-ENDIF
+PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
+ &-PDT*PSDVBC (KSTART:KPROF,NFLEVG)/PRES5(KSTART:KPROF,NFLEVG)&
+ &+PDT*PSDVBC5(KSTART:KPROF,NFLEVG)*PRES0(KSTART:KPROF,NFLEVG)&
+ &/(PRES5(KSTART:KPROF,NFLEVG)*PRES5(KSTART:KPROF,NFLEVG))
 
 !     ------------------------------------------------------------------
 

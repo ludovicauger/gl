@@ -23,8 +23,7 @@ USE YOMDIMO  , ONLY : NMXSET   ,NMXLEN   ,NOBTOT
 USE YOMOBA   , ONLY : MNBOTP
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,NSETOT   ,MMXBDY
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMDB    , ONLY : ROBSU    ,MDBOTP   ,MDBTLA   ,MLNK_hdr2body, &
-                     &MDB_abnob_AT_index ,MDB_kset_AT_index
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -36,6 +35,8 @@ INTEGER_M :: JOBS, JSET, JTYP, IRET, INFO
 
 ! LOCAL REAL SCALARS
 REAL_B :: ZINFO
+
+#include "openmp_obs.h"
 
 !**---------------------------------------------------------------------
 !**    1.    INITIALISATIONS ET TESTS DE BASE.
@@ -92,9 +93,9 @@ DO JTYP = 1 , JPNOTP
         MTYPOB(NSETOT) = JTYP
       ENDIF
       MLNSET(NSETOT) = MLNSET(NSETOT) + 1
-      ICMNLV(MLNSET(NSETOT)) = ROBSU(JOBS,MLNK_hdr2body(2))
-      ROBSU(JOBS,MDB_abnob_AT_index) = JOBS
-      ROBSU(JOBS,MDB_kset_AT_index) = NSETOT
+      ICMNLV(MLNSET(NSETOT)) = ROBSU(JOBS,MLNK_HDR2BODY(2))
+      ROBSU(JOBS,MDB_ABNOB_AT_INDEX) = JOBS
+      ROBSU(JOBS,MDB_KSET_AT_INDEX) = NSETOT
 
     ENDIF
   ENDDO

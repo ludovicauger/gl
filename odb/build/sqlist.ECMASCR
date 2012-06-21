@@ -48,3 +48,11 @@ ssa_robhdr_2m.sql
 ssa_robhdr_snow.sql
 ssa_robody_2m.sql
 ssa_robody_snow.sql
+mobhdrca_obsort.sql
+obsortca_body.sql
+obsortca_errstat.sql
+obsortca_hdr.sql
+obsortca_hdr2body.sql
+obsortca_index.sql
+obsortca_update.sql
+robhdrca_obsort.sql

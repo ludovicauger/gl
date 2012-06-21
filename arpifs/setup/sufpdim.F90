@@ -15,7 +15,7 @@ USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,NFP3DF   ,NFP2DF   ,&
             &NFP3DFS  ,NFP3DFP  ,NFP3DFH  ,NFP3DFT  ,NFP3DFV  ,&
             &NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,&
             &LFPHUM   ,LFPWAT   ,LFPICE   ,LFPCFR   ,LFPO3    ,&
-            &LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,LFPUVDZ
+            &LFPNHPD  ,LFPNHVD  ,LFPNHVW
 USE YOMAFN   , ONLY : TFP_LNSP ,TFP_SP   ,TFP_FIS  ,TFP_U    ,TFP_V    ,&
            &TFP_T    ,TFP_Q    ,TFP_W    ,TFP_S    ,TFP_CLF  ,TFP_O3MX ,&
            &TFP_VW   ,TFP_WWS  ,TFP_PD   ,TFP_SCVA ,TFP_DYNDS   
@@ -82,7 +82,8 @@ USE YOMCT0B  , ONLY : LECMWF
 !        R. El Khatib : 99-03-09 Simplify fullpos control
 !        D.Dent       99-05-06 Support for log surface pressure
 !        R. El Khatib : 00-08-18 derived types
-!  x     D. Dent      00-04-12 Support for computation of Montgomery geopotential
+!        D. Dent      00-04-12 Support for computation of Montgomery geopotential
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 

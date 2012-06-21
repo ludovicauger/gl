@@ -50,11 +50,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NDRIBU   ,NTEMP    ,NPILOT   ,&
             &         NSHSCD   ,NABSCD   ,NSHRED   ,NATSHS   ,&
             &         NSHTCD   ,NSHPCD
 USE YOMOBS   , ONLY : LUPASHSW
-USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,MOBODY   ,MOBHDR   ,&
-            &         ROBODY   ,MDBOTP   ,MDBOCH   ,MDBHOANS ,&
-            &         MDBHOAND ,MDBHOANT ,MDBHOANP ,MDBVNM   ,&
-            &         MDBVCO   ,MDBPPP   ,MDBDEV1
-
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -75,6 +71,8 @@ REAL_B :: ZINTH
 
 !*
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !     ------------------------------------------------------------------
 
 !           1.       EXTRACT PRESSURES

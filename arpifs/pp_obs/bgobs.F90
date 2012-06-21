@@ -28,7 +28,7 @@ SUBROUTINE BGOBS(CDCONF,KLEN,KSAT,KCH,KNRCH &
 !     MODIFICATIONS
 !     -------------
 !     P.Viterbo   99/09/01 - Surface tiles
-
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -42,7 +42,6 @@ USE YOMTVRAD , ONLY : RADPRE   ,O3CLRT   ,&
             &TVTSBGE_LAND,TVTSBGE_SEA,TVTSBGE_ICE ,&
             &MBGE_RTCOEF_TOVS,MBGE_RTCOEF_ATOVS
 USE YOMANCS  , ONLY : RMDI
-USE YOMDYN   , ONLY : NLOSP
 USE YOESOIL  , ONLY : RCIMIN
 
 IMPLICIT NONE
@@ -209,10 +208,8 @@ DO J = 1,ILEN
 
   ZPRESH5(J,NFLEVG)=PSP5(J)
   ZPRESH(J,NFLEVG)=PSP(J)
-  IF(NLOSP /= 1) THEN
-    ZPRESH5(J,NFLEVG) = EXP(ZPRESH5(J,NFLEVG))
-    ZPRESH(J,NFLEVG)  = ZPRESH5(J,NFLEVG)*ZPRESH(J,NFLEVG)
-  ENDIF
+  ZPRESH5(J,NFLEVG) = EXP(ZPRESH5(J,NFLEVG))
+  ZPRESH(J,NFLEVG)  = ZPRESH5(J,NFLEVG)*ZPRESH(J,NFLEVG)
 ENDDO
 
 !*          2.3   INTERPOLATION PREPARATION 

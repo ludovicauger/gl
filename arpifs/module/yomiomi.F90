@@ -9,7 +9,8 @@ SAVE
 
 !     Defines the warm restart I/O mechanism for minimization
 
-LOGICAL LWARM         ! activates warm restart of the minimization
+LOGICAL LWARM_RD      ! read hessian for warm restart of the minimization
+LOGICAL LWARM_WR      ! write hessian for future restart of the minimization
 
 ! Warm restart of the Hessian estimate:
 CHARACTER CFVATRA*128 ! filename of the Hessian workfile for warm restart

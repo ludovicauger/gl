@@ -1,6 +1,5 @@
-SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,&
-                  &PGPBUF,KLENGPB,KSTAGPB,KSTAF,KPCKF,KEXPB,PREALG,&
-                  &KFPD1,KNFD,KFLDOFF)
+SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,PGPBUF,KLENGPB,KSTAGPB,KSTAF,PREALG,KFPD1,&
+ &KNFD,KFLDOFF)
 
 
 #include "tsmbkind.h"
@@ -41,8 +40,6 @@ USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 !          KLENGPB  - length of memory buffer
 !          KSTAGPB  - start adresses in memory buffer.
 !          KSTAF    - first field to be extracted
-!          KPCKF    - packing factor
-!          KEXPB    - number of bits used for exponent when packing
 !          KFPD1    - first dimension of output array PREALG
 !          KNFD     - number of fields for each processor
 !          KFLDOFF  - offset before the first global field belonging to my proc.
@@ -80,6 +77,7 @@ USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 !                                                       time being)
 !        R. El Khatib : 98-10-07 Simplified scanning
 !        R. El Khatib : 99-02-04 Remove KFLDPTP, cleanups
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -89,7 +87,7 @@ IMPLICIT NONE
 
 !     DUMMY:
 INTEGER_M,INTENT(IN) :: KNFG, KFIELDS,  KNFL
-INTEGER_M,INTENT(IN) :: KLENGPB, KSTAF, KPCKF, KEXPB, KFPD1
+INTEGER_M,INTENT(IN) :: KLENGPB, KSTAF, KFPD1
 INTEGER_M,INTENT(IN) :: KNFD(NPROC), KFLDOFF(NPROC)
 INTEGER_M,INTENT(IN) :: KSTAGPB(NFPTBSRL)
 REAL_B,   INTENT(IN) :: PGPBUF(KLENGPB)
@@ -113,10 +111,6 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
-
-
-!     ------------------------------------------------------------------
-
 !*       2. COPY FROM LOCAL NFPROMAL FORMAT TO LOCAL FIELD FORMAT
 !           -----------------------------------------------------
 
@@ -126,8 +120,7 @@ DO JBSR=1,NFPBSR(1)
   IST =NFPINT(IFPCT,1)
   IEND=NFPINT(IFPCT,2)
 
-  CALL SC2RDGFP(NFPROMAL,IFPCT,KFIELDS,1,PGPBUF,KLENGPB,&
-   &KSTAGPB(IFPCT),1,IST,IEND,KPCKF,KEXPB,ZGFP)
+  CALL SC2RDGFP(NFPROMAL,KFIELDS,PGPBUF,KSTAGPB(IFPCT),IST,IEND,ZGFP)
 
   DO JFLD=1,KNFG
     IFLD=JFLD+KSTAF-1

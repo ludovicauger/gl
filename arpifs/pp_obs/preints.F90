@@ -116,7 +116,7 @@ USE YOMCOCTP , ONLY : NSCATT   ,NSATEM
 USE YOMVRTL  , ONLY : LTLINT   ,LOBSTL
 USE YOESOIL  , ONLY : RTFREEZSICE
 USE YOEVEG   , ONLY : RVCOV
-USE YOMDB    , ONLY : MOBHDR, MDB_abnob_AT_index
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -141,6 +141,8 @@ REAL_B ::&
 
 INTEGER_M :: IOBSTYPE,IABNOB,IPOSM,ILEN,ISET,JOBS
 
+#include "openmp_obs.h"
+
 !*
 !        1.       PREPARATION OF INTERPOLATION
 !                 ----------------------------
@@ -158,7 +160,7 @@ IOBSTYPE = MOD(MTYPOB(ISET),100)
 !*                Sea-Z0 could be calculated by ROUSEA, below.
 
   DO JOBS = 1,ILEN
-    IABNOB = MOBHDR(JOBS,MDB_abnob_AT_index)
+    IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
     IPOSM  = MAPOMM(IABNOB)
 
     IF(IOBSTYPE == NSCATT) THEN

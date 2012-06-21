@@ -34,7 +34,7 @@ subroutine writesd (cdfile,cdtype)
 !      E. Holm     98-06-16  Ozone added
 !      E. Andersson98-08-18  Radiance and tcw Bg errors
 !      D.Dent      00-09-01  MPE to MPL conversion
-
+!      R. El Khatib : 01-08-07 Pruning options
 !-----------------------------------------------------------------------
 
 
@@ -44,7 +44,6 @@ USE YOMMSC   , ONLY : NINTLEN
 USE YOMCT0   , ONLY : CTYPE    ,NPROC    ,LFDBOP
 USE YOMCST   , ONLY : RDAY     ,RG
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG   ,NPROMA   ,LSPO3
-USE YOMDYN   , ONLY : NLOSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGRB   , ONLY : NSEC0    ,NSEC1    ,NSEC3    ,NSEC4    ,&
             &RSEC3    ,NSEC2GG  ,RSEC2
@@ -108,9 +107,7 @@ ioff_l=(/NANEBSP,NANEBT,NANEBU,NANEBV,NANEBVO &
 icodes=(/NGRBSP,NGRBT,NGRBU,NGRBV,NGRBVO &
         &,NGRBGH,NGRBQ,NGRBO3,NGRBTCO3,NGRBTBT,NGRBTCWV &
         &,NGRBR,NGRB10U,NGRB10V,NGRB2T/)
-if (NLOSP == 0) then
-  icodes(1)=NGRBLNSP
-endif
+icodes(1)=NGRBLNSP
 
 ! Now determine which nodes will be responsible for performing output
 ! using a simple modulo function

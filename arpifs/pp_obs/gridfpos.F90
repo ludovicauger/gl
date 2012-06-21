@@ -8,8 +8,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPART2  ,NSTOP    ,LARPEGEF ,LALLOPR
 USE YOMDIM   , ONLY : NFPPHYB
 USE YOMDPHY  , ONLY : NCSS
-USE YOMFPC   , ONLY : WSXI     ,WDXI     ,WSXO     ,WDXO     ,&
-           &WCXO     ,LTRACEFP
+USE YOMFPC   , ONLY : WSXI     ,WDXI     ,WSXO     ,WDXO     ,LTRACEFP
 USE YOMPFPB  , ONLY : NLENPFPBL,GPFPBUF
 USE YOMPHY   , ONLY : LMPHYS
 USE PTRGP0   , ONLY : MSOILB0  ,MQLINU0  ,MWRENU0
@@ -77,6 +76,7 @@ USE YOMCT3   , ONLY : NSTEP
 !        Modified : 99-02-19 by R. El Khatib (EZOBUF allocated/released here) ; 
 !                                             FPEZO2H called with CLIOCONF
 !    R. El Khatib : 00-07-27 Compute and save aux. buffer anytime ; special conf 'G'
+!    R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -90,7 +90,6 @@ CHARACTER*9 CLCONF
 CHARACTER*1 CLIOCONF
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLVALC, LLVALD, LLVALS ! .T. if values have been provided in namelist.
 LOGICAL :: LLCFU, LLXFU           ! To find which part of pp. should be activated
 LOGICAL :: LLPHY, LLAUX           ! To find which part of pp. should be activated
 LOGICAL :: LLBEFORE               ! =.T. before in-line post-processing
@@ -143,29 +142,8 @@ IF (LLPHY.OR.LLXFU.OR.LLCFU.OR.LLAUX) THEN
     CALL MAXGPFV(MWRENU0,WSXI)
     CALL MAXGPFV(MQLINU0,WDXI)
   ENDIF
-
-
-!*       3.2 COMPUTE OUTPUT MAX. VALUES RELATED TO SOIL MOISTURE
-
-  IF (WSXO == -999._JPRB) THEN
-    LLVALS=.FALSE.
-    WSXO=WSXI
-  ELSE
-    LLVALS=.TRUE.
-  ENDIF
-  IF (WDXO == -999._JPRB) THEN
-    LLVALD=.FALSE.
-    WDXO=WDXI
-  ELSE
-    LLVALD=.TRUE.
-  ENDIF
-  IF (WCXO == -999._JPRB) THEN
-    LLVALC=.FALSE.
-    WCXO=_ONE_
-  ELSE
-    LLVALC=.TRUE.
-  ENDIF
-
+  WSXO=WSXI
+  WDXO=WDXI
 
 !*       4. PERFORM POST-PROCESSING ON AUXILARY FIELDS
 !           ------------------------------------------
@@ -248,21 +226,6 @@ IF (LLPHY.OR.LLXFU.OR.LLCFU.OR.LLAUX) THEN
     ENDIF
 
   ENDIF
-
-
-!*       6. RESET MAX. VALUES RELATED TO SOIL MOISTURE
-!           ------------------------------------------
-
-  IF (.NOT.LLVALS) THEN
-    WSXO=-999._JPRB
-  ENDIF
-  IF (.NOT.LLVALD) THEN
-    WDXO=-999._JPRB
-  ENDIF
-  IF (.NOT.LLVALC) THEN
-    WCXO=-999._JPRB
-  ENDIF
-
 
 !*       7. RECOVER MODEL GRID-POINT DATA
 !           -----------------------------

@@ -1,20 +1,21 @@
-SUBROUTINE LARMES2TL(KASLB1,KPROMA,KSTART,KPROF,KSTGLO,KGLN &
+SUBROUTINE LARMES2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN &
           &,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
           &,KULOUT,KBUF,KSTABUF,KBUFP &
           &,KVLAG,KWLAG &
-          &,KITER,LDPLANE,LDSETTLS,LDCUTRA &
+          &,KITER,LDPLANE,LDSETTLS &
           &,LDELTRA &
-          &,PURL0,PVRL0,PURL,PVRL,PCL0 &
-          &,PURL05,PVRL05,PURL5,PVRL5,PCL05 &
+          &,PURL0,PVRL0,PURL,PVRL &
+          &,PURL05,PVRL05,PURL5,PVRL5 &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
           &,PDTSA,PDTS62,PDTS22,PDT &
           &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
           &,PNORDL,PNORDM &
           &,PLON,PLAT,PCOSCO,PSINCO &
-          &,PSINLA,PCOPHI,PR,PS,PC0 &
+          &,PSINLA,PCOPHI,PR,PS &
           &,PLON5,PLAT5,PCOSCO5,PSINCO5 &
-          &,PSINLA5,PCOPHI5,PR5,PS5,PC05)
+          &,PSINLA5,PCOPHI5,PR5,PS5 &
+          &,CDLOCK)
 
 
 #include "tsmbkind.h"
@@ -46,7 +47,6 @@ USE YOMMP    , ONLY : NSLCORE
 !          KSTART  - first element of arrays where
 !                    computations are performed.
 !          KPROF   - depth of work.
-!          KSTGLO  - global offset into nproma buffer.
 !          KGLN    - lower dimension for latitude.
 !          KGLX    - upper dimension for latitude.
 !          KFLDN   - number of the first field.
@@ -55,12 +55,11 @@ USE YOMMP    , ONLY : NSLCORE
 !          KDLUX   - last  column on the cartesian plane grid.
 !          KDGUN   - first row    on the cartesian plane grid.
 !          KDGUX   - last  row    on the cartesian plane grid.
-!          KCUD    - switch for CUD interpolation at departure points,1->ON.
 !          KULOUT  - Output logical unity.
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
-!                    (ILON=0,IGL) in the KPROMA arrays.
+!                    (ILON=1,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
 !          KVLAG   - Switch for different discretizations of continuity
 !                    equation.
@@ -70,21 +69,16 @@ USE YOMMP    , ONLY : NSLCORE
 !                    point.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
 !          LDSETTLS- switch: .T. = SETTLS two-time-level scheme
-!          LDCUTRA - switch: .T. = cubic interpolation to find origin point
 !          LDELTRA - switch: .T. = "elegant" algorithm to find origin point
 !          PURL0   - U-component of the wind, to be interpolated.
 !          PVRL0   - V-component of the wind, to be interpolated.
 !          PURL    - U-component of the wind.
 !          PVRL    - V-component of the wind.
-!          PCL0    - Quantity to interpolate at the medium point in the
-!                    continuity equation.
 !----------------------trajectory variables-----------------------------
 !          PURL05  - U-component of the wind, to be interpolated.
 !          PVRL05  - V-component of the wind, to be interpolated.
 !          PURL5   - U-component of the wind.
 !          PVRL5   - V-component of the wind.
-!          PCL05   - Quantity to interpolate at the medium point in the
-!                    continuity equation.
 !-----------------------------------------------------------------------
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
@@ -100,22 +94,22 @@ USE YOMMP    , ONLY : NSLCORE
 !          PDT     - For leap-frog scheme (three-time level scheme):
 !                      Delta t at the first time-step.
 !                      2 * Delta t otherwise.
-!          PLOCEN  - geographic longitude of the stretching pole.
-!          PMUCEN  - sinus of the geographic latitude of the
+!          PLOCEN  - geographical longitude of the stretching pole.
+!          PMUCEN  - sine of the geographical latitude of the
 !                    pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
-!          PLATI   - latitude on the work sphere.
+!          PLATI   - latitude on the computational sphere.
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   -      "
 !          PIPI2   -      "
-!          PCOLON  - cosinus of the grid-point longitude on the
-!                    work sphere.
-!          PSILON  - sinus of the grid-point longitude on the
-!                    work sphere.
-!          PGEMU   - sinus of the grid-point geographic latitude.
-!          PGSQM2  - cosinus of the grid-point geographic latitude.
-!          PGECLO  - cosinus of the grid-point geographic longitude.
-!          PGESLO  - sinus of the grid-point geographic longitude.
+!          PCOLON  - cosine of the grid-point longitude on the
+!                    computational sphere.
+!          PSILON  - sine of the grid-point longitude on the
+!                    computational sphere.
+!          PGEMU   - sine of the grid-point geographical latitude.
+!          PGSQM2  - cosine of the grid-point geographical latitude.
+!          PGECLO  - cosine of the grid-point geographical longitude.
+!          PGESLO  - sine of the grid-point geographical longitude.
 !          PNORDL  - zonal component of the normalized vector directed
 !                    towards the geographical north pole.
 !          PNORDM  - meridian component of the normalized vector directed
@@ -124,35 +118,35 @@ USE YOMMP    , ONLY : NSLCORE
 !          PLON    - computational sphere longitude of interpolation point.
 !          PLAT    - computational sphere latitude of interpolation point.
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic longitude
+!                    of the interpolation point (geographical longitude
 !                    and latitude).
 !          PSINCO  - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic longitude
+!                    of the interpolation point (geographical longitude
 !                    and latitude).
-!          PSINLA  - sinus of the interpolation point geographic latitude.
-!          PCOPHI  - cosinus of the geographic angle between the
+!          PSINLA  - sine of the interpolation point geographical latitude.
+!          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PR      - first element of the wind displacement matrix.
 !          PS      - second element of the wind displacement matrix.
-!          PC0     - Interpolated quantity at the medium point for the
-!                    continuity equation.
 !----------------------trajectory variables-----------------------------
 !          PLON5   - computational sphere longitude of interpolation point.
 !          PLAT5   - computational sphere latitude of interpolation point.
 !          PCOSCO5 - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic longitude
+!                    of the interpolation point (geographical longitude
 !                    and latitude).
 !          PSINCO5 - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic longitude
+!                    of the interpolation point (geographical longitude
 !                    and latitude).
-!          PSINLA5 - sinus of the interpolation point geographic latitude.
-!          PCOPHI5 - cosinus of the geographic angle between the
+!          PSINLA5 - sine of the interpolation point geographical latitude.
+!          PCOPHI5 - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PR5     - first element of the wind displacement matrix.
 !          PS5     - second element of the wind displacement matrix.
-!          PC05    - Interpolated quantity at the medium point for the
-!                    continuity equation.
 !-----------------------------------------------------------------------
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -179,19 +173,14 @@ USE YOMMP    , ONLY : NSLCORE
 !     Modified 98-12-15 by C.Temperton: Cleaning, following LARMES2.
 !     Modified 99-01-06 by C.Temperton: NVLAG=1 option added.
 !     Modified 99-06-16 by C.Temperton: L2TLFF option added.
+!     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!     R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KSTGLO
-
-
-
-
-!     INPUT:
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
@@ -213,18 +202,15 @@ INTEGER_M,INTENT(IN) ::  KWLAG
 INTEGER_M,INTENT(IN) ::  KITER
 LOGICAL,INTENT(IN) ::  LDPLANE
 LOGICAL,INTENT(IN) ::  LDSETTLS
-LOGICAL,INTENT(IN) ::  LDCUTRA
 LOGICAL,INTENT(IN) ::  LDELTRA
 REAL_B,INTENT(IN) ::  PURL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PVRL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PURL(KPROMA)
 REAL_B,INTENT(IN) ::  PVRL(KPROMA)
-REAL_B,INTENT(IN) ::  PCL0 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PURL05(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PVRL05(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PURL5(KPROMA)
 REAL_B,INTENT(IN) ::  PVRL5(KPROMA)
-REAL_B,INTENT(IN) ::  PCL05(KASLB1,KFLDN:KFLDX,KBUF)
 INTEGER_M,INTENT(IN) ::  KSTTYP
 REAL_B,INTENT(IN) ::  PDSTRET
 REAL_B,INTENT(IN) ::  PC2M1
@@ -253,7 +239,7 @@ REAL_B,INTENT(IN) ::  PGESLO(KPROMA)
 REAL_B,INTENT(IN) ::  PNORDL(KPROMA)
 REAL_B,INTENT(IN) ::  PNORDM(KPROMA)
 
-!     OUTPUT:
+! * OUTPUT:
 REAL_B,INTENT(OUT) ::  PLON(KPROMA)
 REAL_B,INTENT(OUT) ::  PLAT(KPROMA)
 REAL_B,INTENT(OUT) ::  PCOSCO(KPROMA)
@@ -262,7 +248,6 @@ REAL_B,INTENT(OUT) ::  PSINLA(KPROMA)
 REAL_B,INTENT(OUT) ::  PCOPHI(KPROMA)
 REAL_B,INTENT(INOUT) ::  PR (KPROMA)
 REAL_B,INTENT(INOUT) ::  PS (KPROMA)
-REAL_B,INTENT(OUT) ::  PC0 (KPROMA)
 REAL_B,INTENT(OUT) ::  PLON5(KPROMA)
 REAL_B,INTENT(OUT) ::  PLAT5(KPROMA)
 REAL_B,INTENT(OUT) ::  PCOSCO5(KPROMA)
@@ -271,27 +256,38 @@ REAL_B,INTENT(OUT) ::  PSINLA5(KPROMA)
 REAL_B,INTENT(OUT) ::  PCOPHI5(KPROMA)
 REAL_B,INTENT(INOUT) ::  PR5(KPROMA)
 REAL_B,INTENT(INOUT) ::  PS5(KPROMA)
-REAL_B,INTENT(OUT) ::  PC05(KPROMA)
 
-!     LOCAL:
+! * INPUT-TEST:
+CHARACTER*9,INTENT(IN) :: CDLOCK
+
+!     ------------------------------------------------------------------
+
+! * LOCAL REAL ARRAYS:
 REAL_B :: ZUF(KPROMA),ZVF(KPROMA)
 REAL_B :: ZUF5(KPROMA),ZVF5(KPROMA)
+
+! * LOCAL INTEGER ARRAYS:
 INTEGER_M :: IWISA(4)
 INTEGER_M :: IXLAG(6)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IROT, JITER, JROF
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLQMHP, LLQMHW
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZC0, ZC05, ZCL0, ZCL05, ZDT, ZDTS22, ZDTS62,&
+! * LOCAL REAL SCALARS:
+REAL_B :: ZC0, ZC05, ZCL0, ZCL05, ZDTS22, ZDTS62,&
           &ZDTSA, ZINT, ZINT5, ZNOR2, ZNOR25, ZPU, ZPU5, &
           &ZPV, ZPV5, ZSPHSV, ZSPHSV5, ZU0, ZU05, ZUL0, &
-          &ZUL05, ZURL0, ZURL05, ZV0, ZV05, ZVL0, ZVL05, &
-          &ZVRL0, ZVRL05, ZZUZ0, ZZVZ0, ZZUZ05, ZZVZ05
+          &ZUL05, ZV0, ZV05, ZVL0, ZVL05, &
+          &ZZUZ0, ZZVZ0, ZZUZ05, ZZVZ05
 
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LARMES2TL') CALL ABOR1('LARMES2TL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -300,12 +296,7 @@ REAL_B :: ZC0, ZC05, ZCL0, ZCL05, ZDT, ZDTS22, ZDTS62,&
 
 
 IWISA(3)=0
-
-IF (LDCUTRA) THEN
-  IWISA(4)=1
-ELSE
-  IWISA(4)=0
-ENDIF
+IWISA(4)=0
 
 IXLAG(1)=KVLAG
 IXLAG(4)=KWLAG
@@ -314,12 +305,10 @@ IF((LDSETTLS.OR.LDELTRA).AND.(KITER > 1)) THEN
   ZDTS22=PDTS22*4
   ZDTSA=PDTSA*2
   ZDTS62=PDTS62*4
-  ZDT=PDT*2
 ELSE
   ZDTS22=PDTS22
   ZDTSA=PDTSA
   ZDTS62=PDTS62
-  ZDT=PDT
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -440,7 +429,7 @@ DO JITER=1,KITER
     IWISA(2)=2
     IROT=1
 
-!          Warning: ZUL0,ZVL0,ZCL0,ZDUR,
+!          Warning: ZUL0,ZVL0,ZCL0,
 !                   ZU0,ZV0,ZC0,
 !                   ZZUZ0,ZZVZ0,ZZUZ05,ZZVZ05,LLQMHW,LLQMHP
 !                   are not used in this call of LARCIN2.
@@ -467,45 +456,8 @@ DO JITER=1,KITER
      &,PR5,PS5 &
      &,ZUF5,ZVF5 &
      &,ZU05,ZV05,ZC05 &
-     &,ZZUZ0,ZZVZ0,ZZUZ05,ZZVZ05)
-
-  ELSE
-
-    IF (KVLAG == 1) THEN
-      IWISA(1)=2
-      IWISA(2)=2
-      IROT=0
-
-!          Warning: ZURL0,ZVRL0,ZUL0,ZVL0,ZCL0,
-!                   ZDUR,ZUF0,ZVF0,ZU0,ZV0,ZC0,
-!                   ZZUZ0,ZZVZ0,ZZUZ05,ZZVZ05,LLQMHW,LLQMHP
-!                   are not used in this call of LARCIN2.
-
-      CALL LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
-       &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-       &,KBUF,KSTABUF,KBUFP &
-       &,IWISA,IXLAG,IROT,LDPLANE &
-       &,LLQMHW,LLQMHP &
-       &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
-       &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
-       &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
-       &,PCOSCO,PSINCO,PSINLA,PCOPHI &
-       &,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5 &
-       &,ZURL0,ZVRL0 &
-       &,ZUL0,ZVL0,PCL0,ZUL0,ZVL0,ZCL0 &
-       &,ZURL05,ZVRL05 &
-       &,ZUL05,ZVL05,PCL05,ZUL05,ZVL05,ZCL05 &
-       &,PLON,PLAT &
-       &,PR,PS &
-       &,ZUF,ZVF &
-       &,ZU0,ZV0,PC0 &
-       &,PLON5,PLAT5 &
-       &,PR5,PS5 &
-       &,ZUF5,ZVF5 &
-       &,ZU05,ZV05,PC05 &
-       &,ZZUZ0,ZZVZ0,ZZUZ05,ZZVZ05)
-
-    ENDIF
+     &,ZZUZ0,ZZVZ0,ZZUZ05,ZZVZ05 &
+     &,'LARCIN2TL')
 
   ENDIF
 

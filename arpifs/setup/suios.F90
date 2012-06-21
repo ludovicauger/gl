@@ -14,7 +14,7 @@ USE YOMCT0   , ONLY : CNMEXP   ,NCONF    ,NSTART   ,&
             &LFPOS    ,LOBSC1
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMIOS   , ONLY : JPLWFIO  ,&
-            &CIOSPRF  ,CIOTMRF  ,&
+            &CIOSPRF  ,CIOTMRF  ,CIOISPRF ,&
             &CIOSURF  ,CIOFURF  ,CIODDHRF ,CIOXURF  ,CFRCF    ,&
             &CIOGUARF ,&
             &NBLIOLP  ,&
@@ -99,17 +99,13 @@ USE YOMMP    , ONLY : NPSP
 !          - Spectral transforms for transmission coefficients.
 !        Modified : 97-05-07          (work files for trajectory of physics
 !                                      adjoint)
+!        Modified : 01-06-13 R. El Khatib Restart file name for ISP
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 #include "namios.h"
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBLLTF, IDISP, IEND, ILEN, IMAXRECS, IMRECS,&
-             &IORDR, ISTART, IUSERS, IW, J, JM
-
 
 !     ------------------------------------------------------------------
 
@@ -128,6 +124,7 @@ CIOSURF  = 'surf'
 CIOFURF  = 'furf'
 CIOXURF  = 'xurf'
 CIODDHRF = 'ddhrf'
+CIOISPRF = 'isprf'
 
 NPCKFGP  = 1
 NEXPBGP  = 6
@@ -155,6 +152,7 @@ ELSE
   CIOSURF = 'RSURF'//CNMEXP(1:4)
   CIOFURF = 'RFLUX'//CNMEXP(1:4)
   CIOXURF = 'RXFLU'//CNMEXP(1:4)
+  CIOISPRF= 'RFISP'//CNMEXP(1:4)
 ENDIF
 
 
@@ -220,9 +218,8 @@ NUBLITD5=2*NFLILT5
 
 !*       16.    COMPUTE TOTAL BUFFER LENGTH NEEDED.
 !              -----------------------------------
-IBLLTF=0
-NBLMIO=MAX(IBLLTF,1)
 
+NBLMIO=1
 WRITE(NULOUT,'('' NBLMIO= '',I9)') NBLMIO
 
 !     ------------------------------------------------------------------

@@ -1,44 +1,43 @@
-SUBROUTINE LAPINEA(KSTART,KPROF,KSTGLO,KASLB1 &
- &,KPROMA,KFLDN,KFLDX,KBUF,KVSEPC,KVSEPL &
+SUBROUTINE LAPINEA(KSTART,KPROF,KASLB1 &
+ &,KPROMA,KFLDN,KFLDX,KBUF &
  &,PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO &
  &,PGNORDL,PGNORDM,PINDX,PINDY &
  &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
+ &,KVSEPC,KVSEPL &
  &,PQX,PQY,PR,PS &
  &,PUF,PVF &
  &,KL0,KLH0,PDLO &
  &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
  &,PCOSCO,PSINCO,PCOPHI,PSINLA &
- &,PLEV,KDLX)
-
-
+ &,PLEV &
+! === begin of obsolete SLNI3TL scheme ========================================
+ &,KDLX &
+! ===  end  of obsolete SLNI3TL scheme ========================================
+ &,PVDERW,PHVW & 
+ &,CDLOCK)
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,&
-            &NDGENG   ,NDGENL   ,NDGUN    ,NDGUX    ,NDLUN    ,&
-            &NDLUX    ,NFLEVG   ,NFPASS   ,NDGSAH   ,NDGENH   ,&
-            &NRLEVX   ,LGPO3    ,LGPL     ,LGPI     ,&
-            &LGPA     ,LSPQ     ,LSPO3    ,LSPL     ,LSPI     ,LSPA
+            &NDGENG   ,NDGENL   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
+            &NDLUXG   ,NFLEVG   ,NFPASS   ,NDGSAH   ,NDGENH   ,&
+            &NRLEVX   ,LGPO3    ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LVENIN   ,LNHDYN   ,LRPLANE
-USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : NVLAG     ,NWLAG    ,&
-            &NTLAG    ,NQLAG    ,NSPDLAG  ,NSVDLAG  ,NITMP    ,&
-            &VMAX1    ,VMAX2    ,VESL     ,VETAON   ,&
-            &VETAOX   ,LVADRES  ,LADVAMV  ,LADVF    ,LCORAN   ,&
-            &L2TLFF   ,LHVSV    ,LHVO3    ,LSETTLS  ,LELTRA
-USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
+USE YOMCT0   , ONLY : LRPLANE  ,LVERCOR  ,&
+! === begin of obsolete SLNI3TL scheme ========================================
+            &LVENIN
+! ===  end  of obsolete SLNI3TL scheme ========================================
+USE YOMDYN   , ONLY : NITMP    ,VMAX1    ,VMAX2    ,VETAON   ,&
+            &VETAOX   ,LHVSV    ,LHVO3    ,LSETTLS  ,LELTRA   ,LADVF
+USE YOMCST   , ONLY : RPI      ,RA
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
-USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VDELB    ,VETAF    ,&
-            &VCUICO   ,NVAUTF   ,NVAUTN   ,&
-            &NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,&
-            &RC2P1    ,RC2M1    ,VRLEVX
+USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,VCUICO   ,&
+            &NVAUTF   ,NVAUTN   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,&
+            &RSTRET   ,R4JP     ,RC2P1    ,RC2M1    ,VRLEVX
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
 USE YOMSC2   , ONLY : NSLWIDE
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOMPHY   , ONLY : LMPHYS
 USE YOMSEP   , ONLY : LFINDVSEP
 
 #ifdef DOC
@@ -63,7 +62,6 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !          KSTART  - first element of arrays where
 !                    computations are performed.
 !          KPROF   - depth of work.
-!          KSTGLO  - global offset into nproma buffer.
 !          KASLB1  - horizontal dimension for semi-Lagrangian buffer.
 !          KPROMA  - horizontal dimension.
 !          KFLDN   - number of the first field for semi-lag variables.
@@ -82,17 +80,28 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !                    true North pole.
 !          PINDX   - x coordinate on the plane.
 !          PINDY   - y coordinate on the plane.
-!          PURL0   - U-component of the wind, to be interpolated.
-!          PVRL0   - V-component of the wind, to be interpolated.
-!          PWRL0   - W-component of the wind, to be interpolated.
-!          PURL    - U-component of the wind for research of medium point.
-!          PVRL    - V-component of the wind for research of medium point.
-!          PWRL    - W-component of the wind for research of medium point.
+!          PURL0   - U-component of "(a/rs)*wind", to be interpolated.
+!          PVRL0   - V-component of "(a/rs)*wind", to be interpolated.
+!          PWRL0   - "etadot", to be interpolated.
+!          PURL    - U-component of "(a/rs)*wind".
+!          PVRL    - V-component of "(a/rs)*wind".
+!          PWRL    - "etadot".
 
 !        INPUT AND OUTPUT:
 !          KVSEPC  - vertical separation (used in S/L adjoint of cubic interp.)
 !          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
-!
+
+!        OUTPUT:
+!          PQX     - first element of the wind displacement matrix for O.
+!          PQY     - second element of the wind displacement matrix for O.
+!          PR      - first element of the wind displacement matrix for M.
+!          PS      - second element of the wind displacement matrix for M.
+!          PUF     - U-comp of "(a/rs)*wind" at the medium point necessary to
+!                    find the positions of the medium and origin points,
+!                    in a local repere linked to computational sphere.
+!          PVF     - V-comp of "(a/rs)*wind" at the medium point necessary to
+!                    find the positions of the medium and origin points,
+!                    in a local repere linked to computational sphere.
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
@@ -116,13 +125,22 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
 !                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA  - sinus of the interpolation point geographical latitude.
-!          PCOPHI  - cosinus of the geographical angle between the
+!          PSINLA  - sine of the interpolation point geographical latitude.
+!          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
+! === begin of obsolete SLNI3TL scheme ========================================
 !          KDLX    - for the package of latitudes considered, and level JLEV:
 !                     KDLX(JLEV)=0: all origin points O' verify level(O')=JLEV.
 !                     KDLX(JLEV)>0: level(O') may be different from JLEV.
+! ===  end  of obsolete SLNI3TL scheme ========================================
+!          PVDERW  - weights to compute vertical derivatives necessary for
+!                    Hermite cubic vertical interpolation.
+!          PHVW    - Hermite vertical cubic interpolation weights.
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 
 !        Implicit arguments :
@@ -159,8 +177,6 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !                   some cleaning, introduction of a decentering factor
 !                   in semi-implicit terms and terms averaged along the
 !                   semi-lagrangian trajectory).
-!        K. YESSAD: MARCH 1993 (non interpolating vertical scheme
-!                   with exact residual advections, LVADRES=.T.).
 !        Modified 93-12-14 by K. YESSAD: interpolations at medium point for
 !                                      semi-lagrangian temperature equation.
 !        M.HAMRUD: 94-01-31 Memory savings (use of "work-space")
@@ -231,24 +247,29 @@ USE YOMSEP   , ONLY : LFINDVSEP
 !        Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
 !        Modified 01-03-16 by M. Janousek: adaptation of on-demand s-L
 !                                          commun. for plane geometry
+!        Modified 01-06-26 by K. YESSAD:
+!         - cleanings (remove useless variables),
+!           update or correct some comments, especially in the context of the
+!           introduction of thin layer hypothesis relaxation ("(a/rs)*winds"
+!           are interpolated and no longer winds if lvercor=true).
+!         - relaxation of thin layer hypothesis.
+!         - restore options using Hermite vertical interpolations.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
 
-
-! INPUT:
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
-INTEGER_M,INTENT(IN) ::  KSTGLO
 INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KFLDN
 INTEGER_M,INTENT(IN) ::  KFLDX
 INTEGER_M,INTENT(IN) ::  KBUF
-INTEGER_M,INTENT(INOUT) ::  KVSEPC
-INTEGER_M,INTENT(INOUT) ::  KVSEPL
 REAL_B,INTENT(IN) ::  PCOLON (KPROMA )
 REAL_B,INTENT(IN) ::  PSILON (KPROMA )
 REAL_B,INTENT(IN) ::  PGM    (KPROMA )
@@ -267,85 +288,67 @@ REAL_B,INTENT(IN) ::  PURL  (KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PVRL  (KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PWRL  (KPROMA,NFLEVG)
 
-! WORKSPACE:
+! * INPUT/OUTPUT:
+INTEGER_M,INTENT(INOUT) :: KVSEPC
+INTEGER_M,INTENT(INOUT) :: KVSEPL
 
-! * trigonometric arrays.
-REAL_B :: PSINCO(KPROMA,NFLEVG)
-REAL_B :: PCOSCO(KPROMA,NFLEVG)
-REAL_B :: PSINLA(KPROMA,NFLEVG)
-REAL_B :: PCOPHI(KPROMA,NFLEVG)
-REAL_B :: PLEV  (KPROMA,NFLEVG)
-REAL_B :: PQX   (KPROMA,NFLEVG)
-REAL_B :: PQY   (KPROMA,NFLEVG)
-REAL_B :: PR    (KPROMA,NFLEVG)
-REAL_B :: PS    (KPROMA,NFLEVG)
+! * OUTPUT:
+REAL_B,INTENT(OUT)      :: PQX(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PQY(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PR(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PS(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PUF(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PVF(KPROMA,NFLEVG)
+INTEGER_M,INTENT(OUT)   :: KL0(KPROMA,NFLEVG,0:3)
+INTEGER_M,INTENT(OUT)   :: KLH0(KPROMA,NFLEVG,0:3)
+REAL_B,INTENT(OUT)      :: PDLO(KPROMA,NFLEVG,0:3)
+REAL_B,INTENT(OUT)      :: PDLAT(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PCLA(KPROMA,NFLEVG,2:4)
+INTEGER_M,INTENT(OUT)   :: KLEV(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PDVER(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PVINTW(KPROMA,NFLEVG,2:4)
+REAL_B,INTENT(OUT)      :: PCOSCO(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PSINCO(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PCOPHI(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PSINLA(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PLEV(KPROMA,NFLEVG)
+! === begin of obsolete SLNI3TL scheme ========================================
+INTEGER_M,INTENT(OUT)   :: KDLX(NFLEVG)
+! ===  end  of obsolete SLNI3TL scheme ========================================
+REAL_B,INTENT(OUT)      :: PVDERW(KPROMA,NFLEVG,2,2)
+REAL_B,INTENT(OUT)      :: PHVW(KPROMA,NFLEVG,4)
 
+! * INPUT-TEST:
+CHARACTER*7,INTENT(IN)  :: CDLOCK
 
-REAL_B :: PUF    (KPROMA,NFLEVG)
-REAL_B :: PVF    (KPROMA,NFLEVG)
-
-REAL_B,INTENT(OUT) :: PDLO (KPROMA,NFLEVG,0:3)
-INTEGER_M,INTENT(OUT) :: KL0 (KPROMA,NFLEVG,0:3)
-INTEGER_M,INTENT(OUT) :: KLH0 (KPROMA,NFLEVG,0:3)
-REAL_B,INTENT(OUT) :: PDLAT(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT) :: PCLA(KPROMA,NFLEVG,2:4)
-INTEGER_M,INTENT(OUT) :: KLEV(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT) :: PDVER(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT) :: PVINTW(KPROMA,NFLEVG,2:4)
-INTEGER_M :: KDLX(NFLEVG)
-
-
-! LOCAL INTEGER:
-INTEGER_M :: IDLX(NFLEVG)
+! * LOCAL INTEGER:
 INTEGER_M :: IGLGLO
 INTEGER_M :: IHVIO
-INTEGER_M :: IPTX
 INTEGER_M :: ISTALAT(NDGSAH:NDGENH)
 INTEGER_M :: JGL
-INTEGER_M :: JLEV
 INTEGER_M :: JROF
-INTEGER_M :: JVAR
 
-! LOCAL LOGICAL:
+! * LOCAL LOGICAL:
 LOGICAL :: LLADJO
-LOGICAL :: LLCUTRA
 LOGICAL :: LLHVSV
 LOGICAL :: LLHVO3
 LOGICAL :: LLSETTLS
 
-! LOCAL REAL:
-! * interpolated quantities arrays.
-REAL_B :: ZWF(KPROMA,NFLEVG)
-! * other quantities (declared in alphabetical order).
-REAL_B :: ZCOEF
-REAL_B :: ZCOPHI
+! * LOCAL REAL:
 REAL_B :: ZDEPI
-REAL_B :: ZDGUN
-REAL_B :: ZDGUX
-REAL_B :: ZDLUN
-REAL_B :: ZDLUX
 REAL_B :: ZDSTRET
-REAL_B :: ZDV
 REAL_B :: ZGMDTX(KPROMA)
 REAL_B :: ZGMDTY(KPROMA)
 REAL_B :: ZLAT(KPROMA,NFLEVG)
 REAL_B :: ZLON(KPROMA,NFLEVG)
 REAL_B :: ZLSDEPI(NDGSAH:NDGENH)
-REAL_B :: ZPHI
 REAL_B :: ZPIS2
-REAL_B :: ZPP
-REAL_B :: ZPP1
-REAL_B :: ZPP9
-REAL_B :: ZQQ
-REAL_B :: ZQQ1
-REAL_B :: ZQQ9
-REAL_B :: ZRR
-REAL_B :: ZSINX
-REAL_B :: ZSS
-REAL_B :: ZSV0
-REAL_B :: ZSVL0
-REAL_B :: ZTXO
-REAL_B :: ZTYO
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LAPINEA') CALL ABOR1('LAPINEA: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -362,10 +365,6 @@ DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
   ZLSDEPI(JGL)=REAL(NLOENG(IGLGLO),JPRB)/ZDEPI
 ENDDO
 
-DO JLEV=1,NFLEVG
-  IDLX(JLEV)=0
-ENDDO
-
 LLHVO3=(LSPO3.OR.LGPO3).AND.LHVO3
 LLHVSV=(NFPASS > 0).AND.LHVSV
 IF ((LLHVO3.OR.LLHVSV).AND.(.NOT.LVENIN)) THEN
@@ -374,16 +373,9 @@ ELSE
   IHVIO=0
 ENDIF
 
-! * Dirty specification of LCUTRA:
-LLCUTRA=.FALSE.
-
-LLADJO=.FALSE.      ! tells LAINOR it's being called from LAPINE 
+LLADJO=.FALSE.      ! tells LAINOR it's being called from LAPINE
 
 IF(LRPLANE) THEN
-  ZDLUN=REAL(NDLUN,JPRB)
-  ZDLUX=REAL(NDLUX,JPRB)
-  ZDGUN=REAL(NDGUN,JPRB)
-  ZDGUX=REAL(NDGUX,JPRB)
   DO JROF = KSTART, KPROF
     ZGMDTX (JROF)=_HALF_*PGM(JROF)*RTDT/EDELX
     ZGMDTY (JROF)=_HALF_*PGM(JROF)*RTDT/EDELY
@@ -396,67 +388,80 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-!*       2.    COMPUTATION OF THE MEDIUM POINT AND
-!              INTERPOLATIONS AT THIS POINT.
-!              ------------------------------------
-
-! Warning: ZSVL0,PO3Z9,PLZ9,PIZ9,PAZ9,PDUR,
-!          ZSV0,ZO3Z9,ZLZ9,ZIZ9,ZAZ9
-!          are not used in this call of LARMES or ELARMES.
+!*       2.    COMPUTATION OF THE MEDIUM POINT.
+!              --------------------------------
 
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
+
 IF (LRPLANE) THEN
 
   CALL ELARMES(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH &
-   &,NDGENH,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
-   &,KVSEPC,KVSEPL,LFINDVSEP &
+   &,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
+   &,LVERCOR,LFINDVSEP &
    &,NULOUT,KBUF,ISTALAT &
-   &,NITMP,VMAX1,VMAX2,LVENIN,LRPLANE,LLSETTLS,LLCUTRA,LELTRA &
+   &,NITMP,VMAX1,VMAX2 &
+! === begin of obsolete SLNI3TL scheme ========================================
+   &,LVENIN &
+! ===  end  of obsolete SLNI3TL scheme ========================================
+   &,LRPLANE,LLSETTLS,LELTRA &
    &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
    &,PINDX,PINDY,ZGMDTX,ZGMDTY &
-   &,VETAF,VETAH,NVAUTF,NVAUTN,VCUICO,NRLEVX,VRLEVX &
+   &,VETAF,VETAH,NRLEVX,NVAUTF,NVAUTN,VCUICO,VRLEVX &
    &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
    &,RTDT &
    &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
    &,RIPI1(NDGSAH),RIPI2(NDGSAH) &
    &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
+   &,KVSEPC,KVSEPL &
    &,ZLON,ZLAT &
-   &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,IDLX &
+   &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
+! === begin of obsolete SLNI3TL scheme ========================================
+   &,KDLX &
+! ===  end  of obsolete SLNI3TL scheme ========================================
    &,PR,PS &
-   &,PUF,PVF,ZWF &
+   &,PUF,PVF &
    &,KL0,KLH0,PDLO &
-   &,PDLAT,PCLA,KLEV,PDVER,PVINTW )
+   &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+   &,'ELARMES')
 
-   ! Use PSINLA and PCOPHI to transfer origin point coordinates to LAPINEB
-   ! for 2 Omega x R recalculation
-   IF(LCORAN) THEN
-     PSINLA(KSTART:KPROF,:)=ZLON(KSTART:KPROF,:)
-     PCOPHI(KSTART:KPROF,:)=ZLAT(KSTART:KPROF,:)
-   ENDIF
-
+! * Use PSINLA and PCOPHI to transfer origin point coordinates to LAPINEB
+!   for "2 Omega vectorial a k" recalculation.
+  IF(LADVF) THEN
+    PSINLA(KSTART:KPROF,1:NFLEVG)=ZLON(KSTART:KPROF,1:NFLEVG)
+    PCOPHI(KSTART:KPROF,1:NFLEVG)=ZLAT(KSTART:KPROF,1:NFLEVG)
+  ENDIF
 
 ELSE
 
   CALL LARMES(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH &
    &,NDGENH,KFLDN,KFLDX &
-   &,NDLUN,NDLUX,NDGUN,NDGUX &
-   &,KVSEPC,KVSEPL,LFINDVSEP &
+   &,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
+   &,LVERCOR,LFINDVSEP &
    &,NULOUT,KBUF,ISTALAT &
-   &,NITMP,VMAX1,VMAX2,LVENIN,LRPLANE,LLSETTLS,LLCUTRA,LELTRA &
+   &,NITMP,VMAX1,VMAX2 &
+! === begin of obsolete SLNI3TL scheme ========================================
+   &,LVENIN &
+! ===  end  of obsolete SLNI3TL scheme ========================================
+   &,LRPLANE,LLSETTLS,LELTRA &
    &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
-   &,VETAF,VETAH,NVAUTF,NVAUTN,VCUICO,NRLEVX,VRLEVX &
+   &,VETAF,VETAH,NRLEVX,NVAUTF,NVAUTN,VCUICO,VRLEVX &
    &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
    &,RDTSA,RDTS62,RDTS22,RTDT &
    &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
    &,RIPI1(NDGSAH),RIPI2(NDGSAH) &
    &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
    &,PGNORDL,PGNORDM &
+   &,KVSEPC,KVSEPL &
    &,ZLON,ZLAT &
-   &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,IDLX &
-   &,PR,PS  &
-   &,PUF,PVF,ZWF &
+   &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
+! === begin of obsolete SLNI3TL scheme ========================================
+   &,KDLX &
+! ===  end  of obsolete SLNI3TL scheme ========================================
+   &,PR,PS &
+   &,PUF,PVF &
    &,KL0,KLH0,PDLO &
-   &,PDLAT,PCLA,KLEV,PDVER,PVINTW )
+   &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+   &,'LARMES')
 
 ENDIF
 
@@ -467,23 +472,29 @@ ENDIF
 !              ------------------------------------
 
 CALL LAIDEP(KASLB1,KPROMA,KSTART,KPROF,NFLEVG &
- &,NDGSAH,NDGENH,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
- &,IHVIO,KVSEPC,KVSEPL,LFINDVSEP,LLADJO &
- &,KBUF,ISTALAT &
- &,LVENIN,LRPLANE &
+ &,NDGSAH,NDGENH,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
+ &,IHVIO,LFINDVSEP,KBUF,ISTALAT &
+! === begin of obsolete SLNI3TL scheme ========================================
+ &,LVENIN &
+! ===  end  of obsolete SLNI3TL scheme ========================================
+ &,LLADJO,LRPLANE &
  &,PINDX,PINDY &
  &,VETAF,VETAH,VETAON,VETAOX &
- &,NVAUTF,NVAUTN,VCUICO,NRLEVX,VRLEVX &
+ &,NRLEVX,NVAUTF,NVAUTN,VCUICO,VRLEVX &
  &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
  &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
  &,RIPI1(NDGSAH),RIPI2(NDGSAH) &
  &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
- &,IDLX &
+ &,KVSEPC,KVSEPL &
  &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
  &,ZLON,ZLAT &
  &,PQX,PQY &
  &,KL0,KLH0,PDLO &
- &,PDLAT,PCLA,KLEV,PDVER,PVINTW )
+ &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+ &,PVDERW,PHVW &
+ &,'LAIDEP')
+
+!     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE LAPINEA

@@ -1,6 +1,6 @@
 MODULE EVDTUVAD_MOD
 CONTAINS
-SUBROUTINE EVDTUVAD(KM,KFIELD,PVOR,PDIV,PU,PV,PSPMEANU,PSPMEANV)
+SUBROUTINE EVDTUVAD(KM,KFIELD,KFLDPTR,PVOR,PDIV,PU,PV,PSPMEANU,PSPMEANV)
 
 #include "tsmbkind.h"
 
@@ -26,6 +26,7 @@ USE TPMALD_DISTR
 
 !        Explicit arguments :  KM -zonal wavenumber (input-c)
 !        --------------------  KFIELD - number of fields (input-c)
+!                              KFLDPTR - fields pointers
 !                              PEPSNM - REPSNM for wavenumber KM (input-c)
 !                              PVOR(NLEI1,2*KFIELD) - vorticity (input)
 !                              PDIV(NLEI1,2*KFIELD) - divergence (input)
@@ -63,21 +64,21 @@ USE TPMALD_DISTR
 !     Modifications.
 !     --------------
 !        Original : 00-02-01 From VDTUVAD in IFS CY22R1
-
+!        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-INTEGER_M, INTENT(IN) :: KM,KFIELD
-REAL_B, INTENT(INOUT) :: PVOR(:,:),PDIV(:,:)
-REAL_B, INTENT(INOUT) :: PU  (:,:),PV  (:,:)
+INTEGER_M, INTENT(IN)    :: KM,KFIELD
+REAL_B,    INTENT(INOUT) :: PVOR(:,:),PDIV(:,:)
+REAL_B,    INTENT(INOUT) :: PU  (:,:),PV  (:,:)
 
-REAL_B, OPTIONAL, INTENT(OUT)    :: PSPMEANU(:)
-REAL_B, OPTIONAL, INTENT(OUT)    :: PSPMEANV(:)
+INTEGER_M, OPTIONAL, INTENT(IN)  :: KFLDPTR(:)
+REAL_B,    OPTIONAL, INTENT(OUT) :: PSPMEANU(:),PSPMEANV(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: II, IJ, IR, J, JN, ISMAX
+INTEGER_M :: II, IJ, IR, J, JN, ISMAX, IFLD
 
 INTEGER_M :: IN
 
@@ -92,11 +93,20 @@ REAL_B :: ZIN
 !     ------------------------------------------------------------------
 
 IF (KM == 0) THEN
-  DO J = 1, KFIELD
-       IR = 2*J-1
-       PSPMEANU(J)=PU(1,IR)
-       PSPMEANV(J)=PV(1,IR)
-  ENDDO
+  IF (PRESENT(KFLDPTR)) THEN
+    DO J = 1, KFIELD
+      IR = 2*J-1
+      IFLD=KFLDPTR(J)
+      PSPMEANU(IFLD)=PU(1,IR)
+      PSPMEANV(IFLD)=PV(1,IR)
+    ENDDO
+  ELSE
+    DO J = 1, KFIELD
+      IR = 2*J-1
+      PSPMEANU(J)=PU(1,IR)
+      PSPMEANV(J)=PV(1,IR)
+    ENDDO
+  ENDIF
 ENDIF
 
 ZKM=REAL(KM,JPRB)*GALD%EXWN

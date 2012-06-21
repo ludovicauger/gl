@@ -5,19 +5,19 @@ SUBROUTINE LADINE(KSTART,KPROF &
                  &,PURL0,PVRL0,PURL,PVRL &
                  &,PUL0,PVL0,PCL0,PUL9,PVL9,PCL9 &
                  &,PUSI,PVSI &
-                 &,PUT1,PVT1,PSPT1)
+                 &,PUT1,PVT1,PSPT1 )
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,&
-            &NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,NDGSAH   ,&
+            &NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NDGSAH   ,&
             &NDGENH
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NITMP    ,&
-            &VMAX1    ,VMAX2    ,LADVF    ,LCORAN   ,LQMHW    ,&
-            &LQMHP    ,LSETTLS  ,L2TLFF   ,LELTRA   ,LCUTRA
+            &VMAX1    ,VMAX2    ,LADVF    ,LQMHW    ,&
+            &LQMHP    ,LSETTLS  ,L2TLFF   ,LELTRA
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,&
@@ -37,8 +37,8 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !     --------
 !           Grid point calculations in dynamics.
 
-!           Computes the medium point then interpolations at this point.
-!           Computes the origin point then interpolations at this point.
+!           Computes the medium point M and origin point O.
+!           Does interpolations at O.
 !           Computes lagrangian trends.
 
 !**   Interface.
@@ -71,22 +71,19 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !                    towards the geographical north pole.
 !          PINDX   - x coordinate on the plane.
 !          PINDY   - y coordinate on the plane.
-!          PURL0   - U-component of the wind, to be interpolated.
-!          PVRL0   - V-component of the wind, to be interpolated.
-!          PURL    - U-component of the wind for research of medium point.
-!          PVRL    - V-component of the wind for research of medium point.
-!          PUL0    - Quantity to interpolate linearly at the origin point in the
-!                    U-component of the wind equation if NWLAG=3.
-!          PVL0    - Quantity to interpolate linearly at the medium point in the
-!                    V-component of the wind equation if NWLAG=3.
-!          PCL0    - Quantity to interpolate linearly at the medium point in the
+!          PURL0   - U-wind, to be interpolated.
+!          PVRL0   - V-wind, to be interpolated.
+!          PURL    - U-wind for research of medium point.
+!          PVRL    - V-wind for research of medium point.
+!          PUL0    - Quantity to interpolate linearly at O in the
+!                    U-wind equation if NWLAG=3.
+!          PVL0    - Quantity to interpolate linearly at O in the
+!                    V-wind equation if NWLAG=3.
+!          PCL0    - Quantity to interpolate linearly at O in the
 !                    continuity equation if NVLAG=3.
-!          PUL9    - Quantity to interpolate at the origin point in the
-!                    U-component of the wind equation.
-!          PVL9    - Quantity to interpolate at the origin point in the
-!                    V-component of the wind equation.
-!          PCL9    - Quantity to interpolate at the origin point in the
-!                    continuity equation.
+!          PUL9    - Quantity to interpolate at O in the U-wind equation.
+!          PVL9    - Quantity to interpolate at O in the V-wind equation.
+!          PCL9    - Quantity to interpolate at O in the continuity equation.
 !          PUSI    - Part of the t semi-implicit term evaluated at the
 !                    final point in the U-wind equation.
 !          PVSI    - Part of the t semi-implicit term evaluated at the
@@ -109,7 +106,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !                   LAINOR2  - Computes the origin point coordinates then
 !                              interpolations at this point.
 !                   LACONE   - Analytical computation of 2*Omega*Vec*r if
-!                              LADVF=.T. and LCORAN=.T.
+!                              LADVF=.T.
 !                   LARCHE
 !                   Called by CPG2LAG.
 
@@ -128,8 +125,6 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !        Modification by K. YESSAD: MAY 1992.
 !        Modified by M. HORTAL (ECMWF) and K. YESSAD (CNRM/GMAP): 04/11/1992.
 !        Modification by K. YESSAD: DEC 1992.
-!        K. YESSAD: MARCH 1993 (non interpolating vertical scheme
-!                   with exact residual advections, LVADRES=.T.).
 !        Modified 93-12-14 by K. YESSAD: interpolations at medium point for
 !                                      semi-lagrangian temperature equation.
 !        Modified 93-12-21 by C. Temperton: interpolations at medium point for
@@ -171,6 +166,8 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !        LSETTLS for RHS equations.
 !       Modified 99-12-22 by C. Fischer: clean out call to elarmes2
 !       Modified 00-03-07 by C. Temperton: Bugfixes
+!       Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!       R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -178,7 +175,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 IMPLICIT NONE
 
 
-!     INPUT:
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
 INTEGER_M,INTENT(IN) ::  KASLB1
@@ -211,15 +208,13 @@ REAL_B,INTENT(IN) ::  PCL9  (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PUSI  (KPROMA)
 REAL_B,INTENT(IN) ::  PVSI  (KPROMA)
 
-!     INPUT AND OUTPUT:
+! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) ::  PUT1  (KPROMA)
 REAL_B,INTENT(INOUT) ::  PVT1  (KPROMA)
 REAL_B,INTENT(INOUT) ::  PSPT1 (KPROMA)
 
-!     LOCAL:
-
-!     trigonometric arrays.
-
+! * LOCAL REAL ARRAYS:
+! - trigonometric arrays.
 REAL_B :: ZSINCO(KPROMA)
 REAL_B :: ZCOSCO(KPROMA)
 REAL_B :: ZSINLA(KPROMA)
@@ -228,18 +223,13 @@ REAL_B :: ZP    (KPROMA)
 REAL_B :: ZQ    (KPROMA)
 REAL_B :: ZR    (KPROMA)
 REAL_B :: ZS    (KPROMA)
-
-!     interpolated quantities arrays.
-
-REAL_B :: ZC0(KPROMA)
+! - interpolated quantities arrays.
 REAL_B :: ZU9(KPROMA)
 REAL_B :: ZV9(KPROMA)
 REAL_B :: ZC9(KPROMA)
 REAL_B :: ZZUZ9(KPROMA)         ! To allow L2TLFF option
 REAL_B :: ZZVZ9(KPROMA)         ! To allow L2TLFF option
-
-!     geographical parameters.
-
+! - geographical parameters.
 REAL_B :: ZGMDTX(KPROMA)
 REAL_B :: ZGMDTY(KPROMA)
 REAL_B :: ZINEZV(KPROMA)
@@ -247,19 +237,19 @@ REAL_B :: ZLON(KPROMA)
 REAL_B :: ZLAT(KPROMA)
 REAL_B :: ZLSDEPI(NDGSAH:NDGENH)
 
+! * LOCAL INTEGER ARRAYS:
 INTEGER_M :: ISTALAT(NDGSAH:NDGENH)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IGLGLO, JGL, JROF
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS:
 LOGICAL :: LLSETTLS
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZCOPH, ZDEPI, ZDGUN, ZDGUX, ZDLUN, ZDLUX,&
           &ZDSTRET, ZPHI, ZPIS2, ZPP, ZPP1, ZPP9, ZQQ, &
           &ZQQ1, ZQQ9, ZSINX, ZTXO, ZTYO, ZUT1, ZVT1
-
 
 !     ------------------------------------------------------------------
 
@@ -277,10 +267,10 @@ DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
 ENDDO
 
 IF(LRPLANE) THEN
-  ZDLUN=REAL(NDLUN,JPRB)
-  ZDLUX=REAL(NDLUX,JPRB)
-  ZDGUN=REAL(NDGUN,JPRB)
-  ZDGUX=REAL(NDGUX,JPRB)
+  ZDLUN=REAL(NDLUNG,JPRB)
+  ZDLUX=REAL(NDLUXG,JPRB)
+  ZDGUN=REAL(NDGUNG,JPRB)
+  ZDGUX=REAL(NDGUXG,JPRB)
   DO JROF = KSTART, KPROF
     ZGMDTX (JROF)=_HALF_*PGM(JROF)*RTDT/EDELX
     ZGMDTY (JROF)=_HALF_*PGM(JROF)*RTDT/EDELY
@@ -305,11 +295,11 @@ IF (LRPLANE) THEN
   CALL ABOR1('LADINE: ELARMES2 NOT YET CODED ')
 ELSE
   CALL LARMES2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH &
-   &,KFLDN,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
+   &,KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
    &,NULOUT,KBUF,ISTALAT,KBUFP &
    &,NVLAG,NWLAG,NITMP,VMAX1,VMAX2 &
-   &,LRPLANE,LLSETTLS,LCUTRA,LELTRA &
-   &,PURL0,PVRL0,PURL,PVRL,PCL0 &
+   &,LRPLANE,LLSETTLS,LELTRA &
+   &,PURL0,PVRL0,PURL,PVRL &
    &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
    &,RDTSA,RDTS62,RDTS22,RTDT &
    &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
@@ -319,7 +309,7 @@ ELSE
    &,ZLON,ZLAT &
    &,ZCOSCO,ZSINCO,ZSINLA,ZCOPHI &
    &,ZR,ZS &
-   &,ZC0)
+   &,'LARMES2')
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -329,7 +319,7 @@ ENDIF
 !              ------------------------------------
 
 CALL LAINOR2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,KFLDX &
-           &,NDLUN,NDLUX,NDGUN,NDGUX &
+           &,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
            &,KBUF,ISTALAT,KBUFP &
            &,NVLAG,NWLAG &
            &,LRPLANE,LQMHW,LQMHP &
@@ -343,7 +333,8 @@ CALL LAINOR2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,KFLDX &
            &,ZLON,ZLAT &
            &,ZP,ZQ &
            &,ZU9,ZV9,ZC9 &
-           &,ZZUZ9,ZZVZ9)
+           &,ZZUZ9,ZZVZ9 &
+           &,'LAINOR2')
 
 !     ------------------------------------------------------------------
 
@@ -359,7 +350,7 @@ DO JROF=KSTART,KPROF
   PVT1(JROF) = PVT1(JROF) - ZQQ*ZU9(JROF) + ZPP*ZV9(JROF)
 ENDDO
 
-IF (LADVF.AND.LCORAN) THEN
+IF (LADVF) THEN
 
   IF (LRPLANE) THEN
 
@@ -390,8 +381,8 @@ ENDIF
 
 !     Refined treatment of Coriolis term in 2TL scheme (or in 3TL scheme).
 !     Works for the following configurations:
-!      - 3TL SL scheme, LADVF=.T., LCORAN=.T. or
-!        2TL SL scheme, LADVF=.T., LCORAN=.T.,
+!      - 3TL SL scheme, LADVF=.T. or 2TL SL scheme, LADVF=.T.
+!      - RW2TLFF=1.
 !     Contrary to the 3D model where (PUSI, PVSI) are already substracted
 !      in the not lagged calculations (because of t+dt physics), (PUSI,PVSI)
 !      has to be substracted here.
@@ -487,15 +478,9 @@ ENDIF
 
 !*       4.2   CONTINUITY EQUATION.
 
-IF (NVLAG == 1) THEN
-  DO JROF=KSTART,KPROF
-    PSPT1(JROF)=PSPT1(JROF)+ZC0(JROF)+ZC9(JROF)
-  ENDDO
-ELSE
-  DO JROF=KSTART,KPROF
-    PSPT1(JROF)=PSPT1(JROF)+ZC9(JROF)
-  ENDDO
-ENDIF
+DO JROF=KSTART,KPROF
+  PSPT1(JROF)=PSPT1(JROF)+ZC9(JROF)
+ENDDO
 
 !     ------------------------------------------------------------------
 

@@ -27,14 +27,15 @@ SUBROUTINE LARCINAD(KASLB1,KPROMA,KSTGLO &
           &,PUF5,PVF5,PTF5,PQF5 &
           &,PO3F5,PCF5,PUFZ5,PVFZ5 &
           &,PUSLP,PVSLP,PTSLP,PQSLP,PO3SLP &
-          &,PUPF,PVPF,PTPF,PQPF,PO3PF)
+          &,PUPF,PVPF,PTPF,PQPF,PO3PF &
+          &,KLOCK,CDLOCK)
 
 USE PTRSLB1  , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1UR9 ,&
             &MSLB1VR9 ,MSLB1SP0 ,MSLB1SP9 ,MSLB1U9  ,MSLB1V9  ,&
             &MSLB1T9  ,MSLB1Q9  ,MSLB1O39 ,MSLB1U0  ,MSLB1V0  ,&
             &MSLB1T0  ,MSLB1C9  ,MSLB1C0 ,&
             &RPARSL1
-USE YOMSLREP, ONLY : LSLADREP, MASK_SLTOT, NADCORE, LSLCORE
+USE YOMSLREP, ONLY : LSLADREP, MASK_SLTOT, NADCORE, LSLCORE, LVECADIN
 USE YOMVAR  , ONLY : NSIM4D
 USE YOMLUN  , ONLY : NULOUT
 USE YOMCT0  , ONLY : NPROC
@@ -58,9 +59,14 @@ USE YOMOML
 !       At last determines the interpolation grid:
 !       - computation of the latitude and the longitude of the
 !         point situated at the upper left corner of the 16 points
-!         square (more points if CUD-5 interpolation),
-!         and of the interpolation point.
+!         square, and of the interpolation point.
 !       - interpolations.
+
+!       Remark: AD code matches with an old version of the direct + TL
+!       code where "LAPINE" had not yen been splitted into LAPINEA+LAPINEB.
+!       Rewriting (using LAPINEAAD+LAPINEBAD) and cleaning (especially
+!       comments and declaration of dummy arguments) has to be done
+!       in the future.
 
 !**   Interface.
 !     ----------
@@ -89,19 +95,20 @@ USE YOMOML
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
-!                    (ILON=0,IGL) in the KPROMA arrays.
+!                    (ILON=1,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
 !          KWISA   - array containing switches.
 !                    KWISA(1)=1: interpolations for wind to find trajectory.
-!                    KWISA(1)=2 (resp. 3): medium (resp. origin) point interp.
-!                    KWISA(2)=3          : 3D model.
+!                    KWISA(1)=3: origin point interp.
+!                    KWISA(1)=4: origin point interpolations, U and V only
+!                                (used in adjoint of semi-Lagrangian scheme)
+!                    KWISA(2)=3: 3D model.
+! === begin of obsolete SLNI3TL scheme ========================================
 !                    KWISA(3)=0 (resp. 1): semi-lag scheme with (resp. without)
 !                                          vertical interpolations.
-!                    KWISA(4)=0 (resp. 1): linear (resp. cubic) interpolations
-!                                          to find trajectory [N.B. KWISA(4)=1
-!                                          only valid for 2D model]
+! ===  end  of obsolete SLNI3TL scheme ========================================
 !          KXLAG   - array containing switches concerning discretisations
-!                    of equations (NVLAG,NTLAG,NQLAG,NWLAG,NSVDLAG,NSPDLAG).
+!                    of equations (NVLAG,NTLAG,NWLAG,NSVDLAG,NSPDLAG).
 !          KROT    - KROT=1: computation of the elements po and pq
 !                    of the wind displacement matrix.
 !                    KROT=0: no computation.
@@ -122,20 +129,18 @@ USE YOMOML
 !          PDEPI   - 2 * PI
 !          PIS2    - PI / 2
 !          PLOCEN  - geographical longitude of the stretching pole.
-!          PMUCEN  - sinus of the geographical latitude of the stretching pole.
+!          PMUCEN  - sine of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   -      "
 !          PIPI2   -      "
-!          PCOLON  - cosinus of the grid-point longitude on the
-!                    computational sphere.
-!          PSILON  - sinus of the grid-point longitude on the
-!                    computational sphere.
-!          PGEMU   - sinus of the grid-point geographical latitude.
-!          PGSQM2  - cosinus of the grid-point geographical latitude.
-!          PGECLO  - cosinus of the grid-point geographical longitude.
-!          PGESLO  - sinus of the grid-point geographical longitude.
+!          PCOLON  - cosine of the g.p. longitude on the computational sphere.
+!          PSILON  - sine of the g.p. longitude on the computational sphere.
+!          PGEMU   - sine of the grid-point geographical latitude.
+!          PGSQM2  - cosine of the grid-point geographical latitude.
+!          PGECLO  - cosine of the grid-point geographical longitude.
+!          PGESLO  - sine of the grid-point geographical longitude.
 ! ---------------------------- trajectory variables --------------------------
 !          PCOSCO5 - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
@@ -145,8 +150,8 @@ USE YOMOML
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
 !                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA5 - sinus of the interpolation point geographical latitude.
-!          PCOPHI5 - cosinus of the geographical angle between the
+!          PSINLA5 - sine of the interpolation point geographical latitude.
+!          PCOPHI5 - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV5   - vertical coordinate of the interpolation point.
 ! ----------------------------------------------------------------------------
@@ -164,65 +169,45 @@ USE YOMOML
 !          KFLDSLB1- second dimension of SLBUF1
 !          KSLB1   - third dimension of SLBUF1
 ! ---------------------------- trajectory variables --------------------------
-!          PURL05   - U-component of the wind.
-!          PVRL05   - V-component of the wind.
-!          PWRL05  - W-component of the wind.
-!          PX5     - 2D quantity to interpolate at the origin or medium point
-!                    point in the continuity equation.
-!          PX05    - second 2D quantity to interpolate linearly
-!                    in the continuity equation
-!                    at the origin point if NVLAG=3.
-!          PUSL5   - Quantity to interpolate at the origin or medium point
-!                    in the U-component of the wind equation.
-!          PVSL5   - Quantity to interpolate at the origin or medium point
-!                    in the V-component of the wind equation.
-!          PUSL25  - Second quantity to interpolate at the origin point
-!                    (if NWLAG=3) in the U-component of the wind equation.
-!          PVSL25  - Second quantity to interpolate at the origin point
-!                    (if NWLAG=3) in the V-component of the wind equation.
-!          PTSL5   - Quantity to interpolate at the origin or medium point
-!                    in the temperature equation.
-!          PTSL25  - Second quantity to interpolate at the origin point
+!          PURL05  - U-component of the wind.
+!          PVRL05  - V-component of the wind.
+!          PWRL05  - "etadot"-component of the wind.
+!          PX5     - 2D quantity to interpolate at O in the continuity equation.
+!          PX05    - second 2D quantity to interpolate linearly at 0
+!                    in the continuity equation (NVLAG=3).
+!          PUSL5   - Quantity to interpolate at O in the U-wind equation.
+!          PVSL5   - Quantity to interpolate at O in the V-wind equation.
+!          PUSL25  - Second quantity to interpolate at 0
+!                    (if NWLAG=3) in the U-wind equation.
+!          PVSL25  - Second quantity to interpolate at O
+!                    (if NWLAG=3) in the V-wind equation.
+!          PTSL5   - Quantity to interpolate at O in the temperature equation.
+!          PTSL25  - Second quantity to interpolate at O
 !                    (if NTLAG=3) in the temperature equation.
-!          PQSL5   - Quantity to interpolate at the origin or medium point
-!                    in the humidity equation.
-!          PO3SL5  - Quantity to interpolate at the origin or medium point
-!                    for grid-point prognostic ozone.
-!          PCSL5   - 3D quantity to interpolate at the origin or medium point
-!                    in the continuity equation.
-!          PCSL25  - Second quantity to interpolate at the origin point
+!          PQSL5   - Quantity to interpolate at O in the humidity equation.
+!          PO3SL5  - Quantity to interpolate at O in the ozone equation.
+!          PCSL5   - 3D quantity to interpolate at O in the continuity equation.
+!          PCSL25  - Second quantity to interpolate at O
 !                    in the continuity equation.
 ! ----------------------------------------------------------------------------
 !          PLON    - computational sphere longitude of interpolation point.
 !          PLAT    - computational sphere latitude of interpolation point.
 !          PO      - first element of the wind displacement matrix.
 !          PQ      - second element of the wind displacement matrix.
-!          PUF0    - Interpolated U-wind at the medium point.
-!          PVF0    - Interpolated V-wind at the medium point.
-!          PWF0    - Interpolated W-wind at the medium point.
-!          PDP     - Interpolated 2D term for continuity equation
-!                    (origin point).
-!          PDP0    - 2D term interpolated liearly for continuity equation
-!                    at middle point if NVLAG=1
-!                    at origin if NVLAG=3.
-!          PTF     - Interpolated quantity at the origin or medium point
-!                    in the temperature equation.
-!          PQF     - Interpolated quantity at the origin or medium point
-!                    in the humidity equation.
-!          PO3F    - Interpolated quantity at the origin or medium point
-!                    for grid-point prognostic ozone.
-!          PSVF    - Interpolated quantity at the origin or medium point
-!                    for passive scalars.
-!          PCF     - Interpolated 3D quantity at the origin or medium point
-!                    in the continuity equation.
-!          PUFZ    - Interpolated quantity at the origin or medium point
-!                    in the U component of momentum equation,
-!                    containing the vertical derivative.
-!                    [Also used if L2TLFF=.T. to store U interpolated at O]
-!          PVFZ    - Interpolated quantity at the origin or medium point
-!                    in the V component of momentum equation,
-!                    containing the vertical derivative.
-!                    [Also used if L2TLFF=.T. to store V interpolated at O]
+!          PUF0    - Interpolated U-wind for SL trajectory research.
+!          PVF0    - Interpolated V-wind for SL trajectory research.
+!          PWF0    - Interpolated "etadot"-wind for SL trajectory research.
+!          PDP     - Interpolated 2D term at O for continuity equation.
+!          PDP0    - 2D term interpolated linearly for continuity equation
+!                    at O if NVLAG=3.
+!          PTF     - Interpolated quantity at O in the temperature equation.
+!          PQF     - Interpolated quantity at O in the humidity equation.
+!          PO3F    - Interpolated quantity at O in the ozone equation.
+!          PSVF    - Interpolated quantity at O in the passive scalars eqns.
+!          PCF     - Interpolated 3D quantity at O in the continuity equation.
+!          PUFZ and PVFZ for SL2TL scheme:
+!          PUFZ    - Interpolated U-wind at O for L2TLFF=.T. option.
+!          PVFZ    - Interpolated V-wind at O for L2TLFF=.T. option.
 
 !        OUTPUT:
 ! ---------------------------- trajectory variables --------------------------
@@ -230,34 +215,21 @@ USE YOMOML
 !          PLAT5   - computational sphere latitude of interpolation point.
 !          PO5     - first element of the wind displacement matrix.
 !          PQ5     - second element of the wind displacement matrix.
-!          PUF05   - Interpolated U-wind at the medium point.
-!          PVF05   - Interpolated V-wind at the medium point.
-!          PWF05   - Interpolated W-wind at the medium point.
-!          PDP5    - Interpolated 2D term for continuity equation
-!                    (origin point).
-!          PDP05   - 2D term interpolated liearly for continuity equation
-!                    at middle point if NVLAG=1
-!                    at origin if NVLAG=3.
-!          PUF5    - Interpolated quantity at the origin or medium point
-!                    in the U-component of the wind equation.
-!          PVF5    - Interpolated quantity at the origin or medium point
-!                    in the V-component of the wind equation.
-!          PTF5    - Interpolated quantity at the origin or medium point
-!                    in the temperature equation.
-!          PQF5    - Interpolated quantity at the origin or medium point
-!                    in the humidity equation.
-!          PO3F5   - Interpolated quantity at the origin or medium point
-!                    for grid-point prognostic ozone.
-!          PCF5    - Interpolated 3D quantity at the origin or medium point
-!                    in the continuity equation.
-!          PUFZ5   - Interpolated quantity at the origin or medium point
-!                    in the U component of momentum equation,
-!                    containing the vertical derivative.
-!                    [Also used if L2TLFF=.T. to store U interpolated at O]
-!          PVFZ5   - Interpolated quantity at the origin or medium point
-!                    in the V component of momentum equation,
-!                    containing the vertical derivative.
-!                    [Also used if L2TLFF=.T. to store V interpolated at O]
+!          PUF05   - Interpolated U-wind for SL trajectory research.
+!          PVF05   - Interpolated V-wind for SL trajectory research.
+!          PWF05   - Interpolated "etadot"-wind for SL trajectory research.
+!          PDP5    - Interpolated 2D term at O for continuity equation.
+!          PDP05   - 2D term interpolated linearly for continuity equation
+!                    at O if NVLAG=3.
+!          PUF5    - Interpolated quantity at O in the U-wind equation.
+!          PVF5    - Interpolated quantity at O in the V-wind equation.
+!          PTF5    - Interpolated quantity at O in the temperature equation.
+!          PQF5    - Interpolated quantity at O in the humidity equation.
+!          PO3F5   - Interpolated quantity at O in the ozone equation.
+!          PCF5    - Interpolated 3D quantity at O in the continuity equation.
+!          PUFZ5 and PVFZ5 for SL2TL scheme:
+!          PUFZ5   - Interpolated U-wind at O for L2TLFF=.T. option.
+!          PVFZ5   - Interpolated V-wind at O for L2TLFF=.T. option.
 ! ----------------------------------------------------------------------------
 
 !        INPUT/OUTPUT:
@@ -269,45 +241,39 @@ USE YOMOML
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
 !                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA  - sinus of the interpolation point geographical latitude.
-!          PCOPHI  - cosinus of the geographical angle between the
+!          PSINLA  - sine of the interpolation point geographical latitude.
+!          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
 !          PSLBUF1 - set of semi-Lagrangian buffers for interpolation.
 !          PURL0   - U-component of the wind.
 !          PVRL0   - V-component of the wind.
-!          PWRL0   - W-component of the wind.
-!          PUF     - Interpolated quantity at the origin or medium point
-!                    in the U-component of the wind equation.
-!          PVF     - Interpolated quantity at the origin or medium point
-!                    in the V-component of the wind equation.
-!          PX      - 2D quantity to interpolate at the origin or medium point
-!                    point in the continuity equation.
-!          PX0     - second 2D quantity to interpolate linearly
-!                    in the continuity equation
-!                    at the origin point if NVLAG=3.
-!          PUSL    - Quantity to interpolate at the origin or medium point
-!                    in the U-component of the wind equation.
-!          PVSL    - Quantity to interpolate at the origin or medium point
-!                    in the V-component of the wind equation.
-!          PUSL2   - Second quantity to interpolate at the origin point
-!                    (if NWLAG=3) in the U-component of the wind equation.
-!          PVSL2   - Second quantity to interpolate at the origin point
-!                    (if NWLAG=3) in the V-component of the wind equation.
-!          PTSL    - Quantity to interpolate at the origin or medium point
-!                    in the temperature equation.
-!          PTSL2   - Second quantity to interpolate at the origin point
+!          PWRL0   - "etadot"-component of the wind.
+!          PUF     - Interpolated quantity at O in the U-wind equation.
+!          PVF     - Interpolated quantity at O in the V-wind equation.
+!          PX      - 2D quantity to interpolate at O in the continuity equation.
+!          PX0     - second 2D quantity to interpolate linearly at 0
+!                    in the continuity equation (NVLAG=3).
+!          PUSL    - Quantity to interpolate at O in the U-wind equation.
+!          PVSL    - Quantity to interpolate at O in the V-wind equation.
+!          PUSL2   - Second quantity to interpolate at 0
+!                    (if NWLAG=3) in the U-wind equation.
+!          PVSL2   - Second quantity to interpolate at O
+!                    (if NWLAG=3) in the V-wind equation.
+!          PTSL    - Quantity to interpolate at O in the temperature equation.
+!          PTSL2   - Second quantity to interpolate at O
 !                    (if NTLAG=3) in the temperature equation.
-!          PQSL    - Quantity to interpolate at the origin or medium point
-!                    in the humidity equation.
-!          PO3SL   - Quantity to interpolate at the origin or medium point
-!                    for grid-point prognostic ozone.
-!          PSVSL   - Quantity to interpolate at the origin or medium point
+!          PQSL    - Quantity to interpolate at O in the humidity equation.
+!          PO3SL   - Quantity to interpolate at O in the ozone equation.
+!          PSVSL   - Quantity to interpolate at O
 !                    in the passive scalars equations.
-!          PCSL    - 3D quantity to interpolate at the origin or medium point
+!          PCSL    - 3D quantity to interpolate at O in the continuity equation.
+!          PCSL2   - Second quantity to interpolate at O
 !                    in the continuity equation.
-!          PCSL2   - Second quantity to interpolate at the origin point
-!                    in the continuity equation.
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -341,18 +307,14 @@ USE YOMOML
 !      Modified 00-03-01 by C. Temperton: precompute functions for
 !                                         cubic interpolation.
 !      Modified 00-06-15 by C. Temperton: make vectorization safe.
+!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!      Modified 01-02-27 by C. Temperton: LVECADIN option.
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
 
 IMPLICIT NONE
-
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDSLPHY
-
-
 
 !     INPUT:
 INTEGER_M,INTENT(IN) ::  KASLB1
@@ -379,6 +341,7 @@ INTEGER_M,INTENT(IN) ::  KROT
 INTEGER_M,INTENT(IN) ::  KVSEPC
 INTEGER_M,INTENT(IN) ::  KVSEPL
 LOGICAL,INTENT(IN) ::  LDPLANE
+LOGICAL,INTENT(IN) ::  LDSLPHY
 LOGICAL,INTENT(IN) ::  LDADVO3
 LOGICAL,INTENT(IN) ::  LD2TLFF1
 INTEGER_M,INTENT(IN) ::  KSTTYP
@@ -438,6 +401,7 @@ REAL_B,INTENT(IN) ::  PVPF (KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PTPF (KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PQPF (KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PO3PF(KPROMA,KFLEV)
+INTEGER_M :: KLOCK(7)
 
 !     OUTPUT:
 REAL_B,INTENT(OUT) ::  PURL05(KASLB1,KFLDN:KFLDX,KBUF)
@@ -500,6 +464,9 @@ REAL_B,INTENT(INOUT) ::  PTSLP(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) ::  PQSLP(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(INOUT) ::  PO3SLP(KASLB1,KFLDN:KFLDX,KBUF)
 
+! * INPUT-TEST:
+CHARACTER*8,INTENT(IN) :: CDLOCK
+
 !     LOCAL:
 REAL_B :: ZDLAT(KPROMA,KFLEV)
 REAL_B :: ZCLA (KPROMA,KFLEV,2:4)
@@ -525,16 +492,10 @@ REAL_B :: ZTF5    (KPROMA,KFLEV)
 INTEGER_M :: ISIGN(KFLDSLB1)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDA, IDAZ, IDC, IDI, IDIZ, IDL, IDLZ, IDQ,&
-             &IDQZ, IDSP, IDSV, IDSVZ, IDT, IDTZ, IDU, &
-             &IDUR, IDUZ, IDV, IDVR, IDVZ, IFLD, IFLDN, &
-             &IFLDZ, IHOR, ILVP2, INCUD, IPTX, IQLAG, ISPDLAG, &
-             &ISVDLAG, ITLAG, IVLAG, IWIS, IWLAG, JLEV, &
-             &JROF, JVAR, INCA, ISEP, JINC, JFLD, &
-             &ILEVELS,ISTART,ISTOP,IOFF
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLTDLX, LLVENIN
+INTEGER_M :: IHOR, &
+             &ITLAG, IVLAG, IWIS, IWLAG, JLEV, &
+             &JROF, INCA, ISEP, JINC, JFLD, &
+             &ILEVELS,ISTART,ISTOP,IOFF, JSTAR
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDUM,ZD1,ZD2
@@ -542,36 +503,34 @@ REAL_B :: ZDUM,ZD1,ZD2
 REAL_B,ALLOCATABLE    :: ZINC(:,:)
 INTEGER_M,ALLOCATABLE :: INC(:,:)
 
-REAL_B,ALLOCATABLE :: ZSIGN4 (:,:,:,:)
 REAL_B,ALLOCATABLE :: ZSIGN8 (:,:,:,:)
 REAL_B,ALLOCATABLE :: ZSIGN12(:,:,:,:)
 REAL_B,ALLOCATABLE :: ZSIGN32(:,:,:,:)
 
-INTEGER_M,ALLOCATABLE :: IMAP4 (:,:,:)
 INTEGER_M,ALLOCATABLE :: IMAP8 (:,:,:)
 INTEGER_M,ALLOCATABLE :: IMAP12(:,:,:)
 INTEGER_M,ALLOCATABLE :: IMAP32(:,:,:)
 
 !     ------------------------------------------------------------------
 
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LARCINAD') CALL ABOR1('LARCINAD: BAD NUMBER OF ARGUMENTS!')
+
+!     ------------------------------------------------------------------
+
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-ALLOCATE(ZINC(KDIM*KFLEV+1,KPROMA))
-ALLOCATE(INC(KDIM*KFLEV+1,KPROMA))
-
+IF (LVECADIN) THEN
+  ALLOCATE(ZINC(KDIM*KFLEV+1,KPROMA))
+  ALLOCATE(INC(KDIM*KFLEV+1,KPROMA))
+ELSE
+  ALLOCATE(ZINC(KDIM,1))
+  ALLOCATE(INC(KDIM,1))
+ENDIF
 
 IHOR=0    !!! for revised application of LAIDDITLAD
-
-!     * SLI/SLNI:
-IF (KWISA(3) == 0) THEN
-  LLVENIN=.FALSE.
-ELSEIF (KWISA(3) == 1) THEN
-  LLVENIN=.TRUE.
-  CALL ABOR1('LARCINAD: LVENIN=.TRUE. NOT ALLOWED IN T/L')
-ELSE
-  CALL ABOR1('LARCINAD: WRONG VALUE FOR KWISA(3)')
-ENDIF
 
 DO JFLD=1,KFLDSLB1
   IF(     RPARSL1(JFLD) ==  _ONE_ )THEN
@@ -579,7 +538,7 @@ DO JFLD=1,KFLDSLB1
   ELSEIF( RPARSL1(JFLD) == -_ONE_ )THEN
     ISIGN(JFLD)=2
   ELSE
-    CALL ABOR1("larcinad: RPARSL1 invalid sign")
+    CALL ABOR1("LARCINAD: RPARSL1 invalid sign")
   ENDIF
 ENDDO
 
@@ -588,23 +547,14 @@ IVLAG=KXLAG(1)
 ITLAG=KXLAG(2)
 IWLAG=KXLAG(4)
 
-!     * Input variable IWIS for LASCAW and LACUDW.
+!     * Input variable IWIS for LASCAW.
 !     * Computation of ISEP
 IF (KWISA(1) == 1) THEN
-!       * trajectory research.
+! * trajectory research.
   IWIS=101
   ISEP=KVSEPL               ! linear interpolations
-ELSEIF (KWISA(1) == 2) THEN
-!       * medium point interpolations.
-  IF (IVLAG /= 1.AND.&
-   &(ITLAG == 1.OR.IWLAG == 1)) THEN
-    IWIS=101
-  ELSEIF (IVLAG == 1) THEN
-    IWIS=102
-  ENDIF
-  ISEP=KVSEPL               ! linear interpolations
 ELSEIF (KWISA(1) == 3) THEN
-!       * origin point interpolations.
+! * origin point interpolations.
   IWIS=103
   ISEP=KVSEPC               ! cubic interpolations
 ELSE
@@ -673,23 +623,13 @@ IF( LSLADREP )THEN
     ALLOCATE(ZSIGN8 (KPROMA,8 ,KFLEV,2))
     ALLOCATE(IMAP8  (KPROMA,8 ,KFLEV))
     CALL LAITLI_INIT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,IL0(1,1,0),IMAP8,ZSIGN8)
-  ELSEIF( IWIS == 102 )THEN
-    ALLOCATE(ZSIGN4 (KPROMA,4 ,KFLEV,2))
-    ALLOCATE(IMAP4  (KPROMA,4 ,KFLEV))
-    ALLOCATE(ZSIGN8 (KPROMA,8 ,KFLEV,2))
-    ALLOCATE(IMAP8  (KPROMA,8 ,KFLEV))
-    CALL LAIDLI_INIT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,ILH0(1,1,1),IMAP4,ZSIGN4)
-    CALL LAITLI_INIT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,IL0(1,1,0),IMAP8,ZSIGN8)
   ELSEIF( IWIS == 103 )THEN
-    ALLOCATE(ZSIGN4 (KPROMA,4 ,KFLEV,2))
-    ALLOCATE(IMAP4  (KPROMA,4 ,KFLEV))
     ALLOCATE(ZSIGN8 (KPROMA,8 ,KFLEV,2))
     ALLOCATE(IMAP8  (KPROMA,8 ,KFLEV))
     ALLOCATE(ZSIGN12(KPROMA,12,KFLEV,2))
     ALLOCATE(IMAP12 (KPROMA,12,KFLEV))
     ALLOCATE(ZSIGN32(KPROMA,32,KFLEV,2))
     ALLOCATE(IMAP32 (KPROMA,32,KFLEV))
-    CALL LAIDLI_INIT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,ILH0(1,1,1),IMAP4,ZSIGN4)
     CALL LAIDDI_INIT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,ILH0(1,1,0),IMAP12,ZSIGN12)
     CALL LAITLI_INIT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,IL0(1,1,0),IMAP8,ZSIGN8)
     CALL LAITRI_INIT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,IL0(1,1,0),IMAP32,ZSIGN32)
@@ -697,8 +637,6 @@ IF( LSLADREP )THEN
     CALL ABOR1('LARCINAD: INVALID IWIS')
   ENDIF
 ELSE
-  ALLOCATE(ZSIGN4 (1,1,1,2))
-  ALLOCATE(IMAP4  (1,1,1))
   ALLOCATE(ZSIGN8 (1,1,1,2))
   ALLOCATE(IMAP8  (1,1,1))
   ALLOCATE(ZSIGN12(1,1,1,2))
@@ -716,85 +654,37 @@ ENDIF
 IF (KWISA(1) == 1) THEN
 
 !*      Trilinear interpolations.
-
   INCA=1
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(5))
   CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
    &,KFLDX,KBUF,MSLB1UR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1UR0)) &
-   &,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
+   &,LVECADIN,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
    &,ZDLAT5,ZDLO5(1,1,1),ZDVER5 &
-   &,INC(INCA,1),ZINC(INCA,1),KDIM,PURL05,PUF0,PUF05)
+   &,INC(INCA,1),ZINC(INCA,1),KDIM,PURL0,PURL05,PUF0,PUF05)
   INCA=INCA+8
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(5))
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(6))
   CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
    &,KFLDX,KBUF,MSLB1VR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1VR0)) &
-   &,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
+   &,LVECADIN,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
    &,ZDLAT5,ZDLO5(1,1,1),ZDVER5 &
-   &,INC(INCA,1),ZINC(INCA,1),KDIM,PVRL05,PVF0,PVF05)
+   &,INC(INCA,1),ZINC(INCA,1),KDIM,PVRL0,PVRL05,PVF0,PVF05)
   INCA=INCA+8
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(6))
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(7))
   CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
    &,KFLDX,KBUF,MSLB1WR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1WR0)) &
-   &,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
+   &,LVECADIN,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
    &,ZDLAT5,ZDLO5(1,1,1),ZDVER5 &
-   &,INC(INCA,1),ZINC(INCA,1),KDIM,PWRL05,PWF0,PWF05)
+   &,INC(INCA,1),ZINC(INCA,1),KDIM,PWRL0,PWRL05,PWF0,PWF05)
   INCA=INCA+8
-
-
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       4.    MEDIUM POINT INTERPOLATIONS.
-!              ----------------------------
-
-IF (KWISA(1) == 2) THEN
-
-!*      Trilinear interpolation for 3D term.
-!       4 points interpolation for 2D term.
-
-  INCA=1
-!       * Continuity equation.
-  IF (IVLAG == 1) THEN         ! (not supported)
-    CALL LAIDLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
-     &,KBUF,MSLB1SP0,ISEP,IMAP4,ZSIGN4(1,1,1,ISIGN(MSLB1SP0)) &
-     &,ZDLAT,ZDLO(1,1,1),ZDLAT5,ZDLO5(1,1,1),ILH0(1,1,1)&
-     &,INC(INCA,1),ZINC(INCA,1),KDIM,PCSL25,PDP,PDP5)
-    INCA=INCA+4
-    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
-     &,KBUF,MSLB1C0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1C0)) &
-     &,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
-     &,ZDLAT5,ZDLO5(1,1,1),ZDVER5 &
-     &,INC(INCA,1),ZINC(INCA,1),KDIM,PCSL5,PCF,PCF5)
-    INCA=INCA+8
-  ENDIF
-!       * Momentum equation.
-  IF(IWLAG == 1) THEN
-    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
-     &,KBUF,MSLB1U0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1U0)) &
-     &,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
-     &,ZDLAT5,ZDLO5(1,1,1),ZDVER5 &
-     &,INC(INCA,1),ZINC(INCA,1),KDIM,PUSL5,PUF,PUF5)
-    INCA=INCA+8
-    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
-     &,KBUF,MSLB1V0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1V0)) &
-     &,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
-     &,ZDLAT5,ZDLO5(1,1,1),ZDVER5 &
-     &,INC(INCA,1),ZINC(INCA,1),KDIM,PVSL5,PVF,PVF5)
-    INCA=INCA+8
-  ENDIF
-!       * Temperature equation.
-  IF(ITLAG == 1) THEN
-    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
-     &,KBUF,MSLB1T0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1T0)) &
-     &,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
-     &,ZDLAT5,ZDLO5(1,1,1),ZDVER5 &
-     &,INC(INCA,1),ZINC(INCA,1),KDIM,PTSL5,PTF,PTF5)
-    INCA=INCA+8
-  ENDIF
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(7))
 
 ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       5.    ORIGIN POINT INTERPOLATIONS.
+!*       4.    ORIGIN POINT INTERPOLATIONS.
 !              ----------------------------
 
 IF (KWISA(1) == 3) THEN
@@ -832,61 +722,81 @@ IF (KWISA(1) == 3) THEN
   ENDDO
 
   INCA=1
-!           * Momentum equation.
+
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(1))
+!           * Momentum equation. -U-
   IF(IWLAG == 3) THEN
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
         ZUF(JROF,JLEV)=PUF(JROF,JLEV) 
-        ZVF(JROF,JLEV)=PVF(JROF,JLEV) 
       ENDDO
     ENDDO
     CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
      &,KBUF,MSLB1U0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1U0)) &
-     &,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
+     &,LVECADIN,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
      &,ZDLAT5,ZDLO5(1,1,1),ZDVER5 &
-     &,INC(INCA,1),ZINC(INCA,1),KDIM,PUSL25,ZUF,ZUF5)
-    INCA=INCA+8
-    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
-     &,KBUF,MSLB1V0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1V0)) &
-     &,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
-     &,ZDLAT5,ZDLO5(1,1,1),ZDVER5 &
-     &,INC(INCA,1),ZINC(INCA,1),KDIM,PVSL25,ZVF,ZVF5)
+     &,INC(INCA,1),ZINC(INCA,1),KDIM,PUSL2,PUSL25,ZUF,ZUF5)
     INCA=INCA+8
     IF (LD2TLFF1) THEN
-!           Interpolate U, V at the origin point and use PUFZ, PVFZ
-!           to store the interpolated quantities.
+!     Interpolate U, V at the origin point and use PUFZ, PVFZ
+!     to store the interpolated quantities.
       CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
        &,KFLDX,KBUF,MSLB1UR0,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1UR0)) &
-       &,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
+       &,LVECADIN,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
        &,ZFUN5,IL0(1,1,0),ZDVER,ZVINTW,ZDVER5,ZVINTW5 &
-       &,INC(INCA,1),ZINC(INCA,1),KDIM,PURL05,PUFZ,PUFZ5)
-      INCA=INCA+32
-      CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-       &,KFLDX,KBUF,MSLB1VR0,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1VR0)) &
-       &,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
-       &,ZFUN5,IL0(1,1,0),ZDVER,ZVINTW,ZDVER5,ZVINTW5 &
-       &,INC(INCA,1),ZINC(INCA,1),KDIM,PVRL05,PVFZ,PVFZ5)
+       &,INC(INCA,1),ZINC(INCA,1),KDIM,PURL0,PURL05,PUFZ,PUFZ5)
       INCA=INCA+32
     ELSE
-!           Save PUF,PVF in case of refined treatment of
+!           Save PUF in case of refined treatment of
 !           Coriolis term and lagged physics in 2TL scheme:
       PUF(KSTART:KPROF,1:KFLEV)=&
        &PUF(KSTART:KPROF,1:KFLEV)+PUFZ(KSTART:KPROF,1:KFLEV)
+    ENDIF
+  ENDIF
+  CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+   &,KFLDX,KBUF,MSLB1U9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1U9)) &
+   &,LVECADIN,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
+   &,ZFUN5,IL0(1,1,0),ZDVER,ZVINTW,ZDVER5,ZVINTW5 &
+   &,INC(INCA,1),ZINC(INCA,1),KDIM,PUSL,PUSL5,PUF,PUF5)
+  INCA=INCA+32
+
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(1))
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(2))
+
+!           * Momentum equation. -V-
+  IF(IWLAG == 3) THEN
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        ZVF(JROF,JLEV)=PVF(JROF,JLEV) 
+      ENDDO
+    ENDDO
+    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
+     &,KBUF,MSLB1V0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1V0)) &
+     &,LVECADIN,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
+     &,ZDLAT5,ZDLO5(1,1,1),ZDVER5 &
+     &,INC(INCA,1),ZINC(INCA,1),KDIM,PVSL2,PVSL25,ZVF,ZVF5)
+    INCA=INCA+8
+    IF (LD2TLFF1) THEN
+!           Interpolate V at the origin point and use PUFZ, PVFZ
+!           to store the interpolated quantities.
+      CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+       &,KFLDX,KBUF,MSLB1VR0,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1VR0)) &
+       &,LVECADIN,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
+       &,ZFUN5,IL0(1,1,0),ZDVER,ZVINTW,ZDVER5,ZVINTW5 &
+       &,INC(INCA,1),ZINC(INCA,1),KDIM,PVRL0,PVRL05,PVFZ,PVFZ5)
+      INCA=INCA+32
+    ELSE
+!           Save PVF in case of refined treatment of
+!           Coriolis term and lagged physics in 2TL scheme:
       PVF(KSTART:KPROF,1:KFLEV)=&
        &PVF(KSTART:KPROF,1:KFLEV)+PVFZ(KSTART:KPROF,1:KFLEV)
     ENDIF
   ENDIF
   CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
-   &,KFLDX,KBUF,MSLB1U9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1U9)) &
-   &,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
-   &,ZFUN5,IL0(1,1,0),ZDVER,ZVINTW,ZDVER5,ZVINTW5 &
-   &,INC(INCA,1),ZINC(INCA,1),KDIM,PUSL5,PUF,PUF5)
-  INCA=INCA+32
-  CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
    &,KFLDX,KBUF,MSLB1V9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1V9)) &
-   &,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
+   &,LVECADIN,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
    &,ZFUN5,IL0(1,1,0),ZDVER,ZVINTW,ZDVER5,ZVINTW5 &
-   &,INC(INCA,1),ZINC(INCA,1),KDIM,PVSL5,PVF,PVF5)
+   &,INC(INCA,1),ZINC(INCA,1),KDIM,PVSL,PVSL5,PVF,PVF5)
   INCA=INCA+32
 
 ! Linear Interpolation of physics term P for each variable
@@ -910,7 +820,9 @@ IF (KWISA(1) == 3) THEN
 !         ENDIF
     ENDIF
 
-!           * Temperature equation.
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(2))
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(3))
+! * Temperature equation.
   IF(ITLAG == 3) THEN
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
@@ -919,33 +831,36 @@ IF (KWISA(1) == 3) THEN
     ENDDO
     CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
      &,KBUF,MSLB1T0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1T0)) &
-     &,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
+     &,LVECADIN,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
      &,ZDLAT5,ZDLO5(1,1,1),ZDVER5 &
-     &,INC(INCA,1),ZINC(INCA,1),KDIM,PTSL25,ZTF,ZTF5)
+     &,INC(INCA,1),ZINC(INCA,1),KDIM,PTSL2,PTSL25,ZTF,ZTF5)
     INCA=INCA+8
   ENDIF
   CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
    &,KFLDX,KBUF,MSLB1T9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1T9)) &
-   &,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
+   &,LVECADIN,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
    &,ZFUN5,IL0(1,1,0),ZDVER,ZVINTW,ZDVER5,ZVINTW5 &
-   &,INC(INCA,1),ZINC(INCA,1),KDIM,PTSL5,PTF,PTF5)
+   &,INC(INCA,1),ZINC(INCA,1),KDIM,PTSL,PTSL5,PTF,PTF5)
   INCA=INCA+32
 
-!           * Humidity equation.
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(3))
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(4))
+
+! * Humidity equation.
   CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
    &,KFLDX,KBUF,MSLB1Q9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1Q9)) &
-   &,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
+   &,LVECADIN,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
    &,ZFUN5,IL0(1,1,0),ZDVER,ZVINTW,ZDVER5,ZVINTW5 &
-   &,INC(INCA,1),ZINC(INCA,1),KDIM,PQSL5,PQF,PQF5)
+   &,INC(INCA,1),ZINC(INCA,1),KDIM,PQSL,PQSL5,PQF,PQF5)
   INCA=INCA+32
 
-!           * Prognostic ozone equation.
+! * Prognostic ozone equation.
   IF(LDADVO3) THEN
   CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
    &,KFLDX,KBUF,MSLB1O39,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1O39)) &
-   &,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
+   &,LVECADIN,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
    &,ZFUN5,IL0(1,1,0),ZDVER,ZVINTW,ZDVER5,ZVINTW5 &
-   &,INC(INCA,1),ZINC(INCA,1),KDIM,PO3SL5,PO3F,PO3F5)
+   &,INC(INCA,1),ZINC(INCA,1),KDIM,PO3SL,PO3SL5,PO3F,PO3F5)
   INCA=INCA+32
   ENDIF
 
@@ -956,18 +871,18 @@ IF (KWISA(1) == 3) THEN
   IF(IVLAG == 2) THEN
     CALL LAITRITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
      &,KFLDX,KBUF,MSLB1C9,ISEP,IMAP32,ZSIGN32(1,1,1,ISIGN(MSLB1C9)) &
-     &,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
+     &,LVECADIN,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5 &
      &,ZFUN5,IL0(1,1,0),ZDVER,ZVINTW,ZDVER5,ZVINTW5 &
-     &,INC(INCA,1),ZINC(INCA,1),KDIM,PCSL5,PCF,PCF5)
+     &,INC(INCA,1),ZINC(INCA,1),KDIM,PCSL,PCSL5,PCF,PCF5)
     INCA=INCA+32
   ENDIF
 
   IF(IVLAG == 3) THEN
     CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
      &,KBUF,MSLB1C9,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1C9)) &
-     &,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
+     &,LVECADIN,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
      &,ZDLAT5,ZDLO5(1,1,1),ZDVER5 &
-     &,INC(INCA,1),ZINC(INCA,1),KDIM,PCSL5,PCF,PCF5)
+     &,INC(INCA,1),ZINC(INCA,1),KDIM,PCSL,PCSL5,PCF,PCF5)
     INCA=INCA+8
   ENDIF
 
@@ -976,38 +891,30 @@ IF (KWISA(1) == 3) THEN
 
   CALL LAIDDITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
    &,KBUF,MSLB1C0,ISEP,IMAP12,ZSIGN12(1,1,1,ISIGN(MSLB1C0)) &
-   &,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5,ZFUN5 &
-   &,ILH0(1,1,0),INC(INCA,1),ZINC(INCA,1),KDIM,PCSL25,PDP,PDP5)
+   &,LVECADIN,ZDLAT,ZCLA,ZDLO,ZDLAT5,ZCLA5,ZDLO5,ZFUN5 &
+   &,ILH0(1,1,0),INC(INCA,1),ZINC(INCA,1),KDIM,PCSL2,PCSL25,PDP,PDP5)
   INCA=INCA+12
+
+IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_INCR_EVENT(KPROF,KLOCK(4))
 
 ENDIF
 
-! Finally, do all the updates together:
+IF (LVECADIN.AND.OML_OMP() .AND. KWISA(1) == 1) &
+                      & CALL OML_WAIT_EVENT(KSTGLO,KLOCK(1))
+IF (LVECADIN.AND.OML_OMP() .AND. KWISA(1) == 3)  &
+                      &CALL OML_WAIT_EVENT(KSTGLO,KLOCK(2))
+
+IF (LVECADIN) THEN
+
+! Finally, do all the updates together (if in vector mode):
 
 !!! NOTE: On no account should the following loop ordering be changed!
 !!! (loop on JINC must be innermost for vectorization;
 !!! the chopping is done to guarantee safety of the vectorization;
 !!! outer loop must be on JROF for reproducibility)
 
-INCA=INCA-1
+  INCA=INCA-1
 
-IF (OML_OMP() .AND. KWISA(1) == 3) CALL OML_WAIT_EVENT(KSTGLO)
-
-DO JROF=KSTART,KPROF
-  ISTOP=0
-  DO JLEV=1,ISEP
-    ILEVELS=(KFLEV-JLEV)/ISEP + 1
-    ISTART=ISTOP+1
-    ISTOP=ISTART+ILEVELS*INCA-1
-!OCL NOVREC
-    DO JINC=ISTART,ISTOP
-      PSLBUF1(INC(JINC,JROF))=PSLBUF1(INC(JINC,JROF)) &
-       & +ZINC(JINC,JROF)
-    ENDDO
-  ENDDO
-ENDDO
-
-IF( .NOT.LSLADREP .AND. NSIM4D == 0 .AND. LSLONDEM .AND. NPROC > 1)THEN
   DO JROF=KSTART,KPROF
     ISTOP=0
     DO JLEV=1,ISEP
@@ -1016,34 +923,95 @@ IF( .NOT.LSLADREP .AND. NSIM4D == 0 .AND. LSLONDEM .AND. NPROC > 1)THEN
       ISTOP=ISTART+ILEVELS*INCA-1
 !OCL NOVREC
       DO JINC=ISTART,ISTOP
-       IOFF=MOD(INC(JINC,JROF)-1,KASLB1)+1
-        MASK_SL1(IOFF)=1
+        PSLBUF1(INC(JINC,JROF))=PSLBUF1(INC(JINC,JROF)) &
+         & +ZINC(JINC,JROF)
       ENDDO
     ENDDO
   ENDDO
+
+ENDIF
+
+IF( .NOT.LSLADREP .AND. NSIM4D == 0 .AND. LSLONDEM .AND. NPROC > 1)THEN
+  
+  DO JLEV=1,KFLEV
+    IF (IWIS == 101.OR.IWIS == 102) THEN
+!OCL NOVREC
+      DO JROF=KSTART,KPROF
+        IOFF=MOD(IL0(JROF,JLEV,1),KASLB1)+1
+        MASK_SL1(IOFF)=1
+        IOFF=MOD(IL0(JROF,JLEV,1)+1,KASLB1)+1
+        MASK_SL1(IOFF)=1
+        IOFF=MOD(IL0(JROF,JLEV,2),KASLB1)+1
+        MASK_SL1(IOFF)=1
+        IOFF=MOD(IL0(JROF,JLEV,2)+1,KASLB1)+1
+        MASK_SL1(IOFF)=1
+      ENDDO
+    ELSEIF (IWIS == 103) THEN
+!OCL NOVREC
+      DO JROF=KSTART,KPROF
+        IOFF=MOD(IL0(JROF,JLEV,0),KASLB1)+1
+        MASK_SL1(IOFF)=1
+        IOFF=MOD(IL0(JROF,JLEV,0)+1,KASLB1)+1
+        MASK_SL1(IOFF)=1
+        IOFF=MOD(IL0(JROF,JLEV,1)-1,KASLB1)+1
+        MASK_SL1(IOFF)=1
+        IOFF=MOD(IL0(JROF,JLEV,1),KASLB1)+1
+        MASK_SL1(IOFF)=1
+        IOFF=MOD(IL0(JROF,JLEV,1)+1,KASLB1)+1
+        MASK_SL1(IOFF)=1
+        IOFF=MOD(IL0(JROF,JLEV,1)+2,KASLB1)+1
+        MASK_SL1(IOFF)=1
+        IOFF=MOD(IL0(JROF,JLEV,2)-1,KASLB1)+1
+        MASK_SL1(IOFF)=1
+        IOFF=MOD(IL0(JROF,JLEV,2),KASLB1)+1
+        MASK_SL1(IOFF)=1
+        IOFF=MOD(IL0(JROF,JLEV,2)+1,KASLB1)+1
+        MASK_SL1(IOFF)=1
+        IOFF=MOD(IL0(JROF,JLEV,2)+2,KASLB1)+1
+        MASK_SL1(IOFF)=1
+        IOFF=MOD(IL0(JROF,JLEV,3),KASLB1)+1
+        MASK_SL1(IOFF)=1
+        IOFF=MOD(IL0(JROF,JLEV,3)+1,KASLB1)+1
+        MASK_SL1(IOFF)=1
+      ENDDO
+    ENDIF
+  ENDDO
+
 ENDIF
 
 
 IF( LSLADREP .AND. NSIM4D == 0 .AND. NPROC > 1  )THEN
-  DO JROF=KSTART,KPROF
-    ISTOP=0
-    DO JLEV=1,ISEP
-      ILEVELS=(KFLEV-JLEV)/ISEP + 1
-      ISTART=ISTOP+1
-      ISTOP=ISTART+ILEVELS*INCA-1
+  DO JLEV=1,KFLEV
+    IF (IWIS == 101.OR.IWIS == 102) THEN
+      DO JSTAR=1,8
 !OCL NOVREC
-      DO JINC=ISTART,ISTOP
-        IOFF=MOD(INC(JINC,JROF)-1,KASLB1)+1
-        IF( LSLCORE(IOFF) )THEN
-          ! NSLCORE POINT HAS BEEN UPDATED
-          MASK_SLTOT(NADCORE(KSTGLO+JROF-1))=1
-        ENDIF
+        DO JROF=KSTART,KPROF
+          IOFF=MOD(IMAP8(JROF,JSTAR,JLEV)-1,KASLB1)+1
+          IF( LSLCORE(IOFF) )THEN
+            ! NSLCORE POINT HAS BEEN UPDATED
+            MASK_SLTOT(NADCORE(KSTGLO+JROF-1))=1
+          ENDIF
+        ENDDO
       ENDDO
-    ENDDO
+    ELSEIF (IWIS == 103) THEN
+      DO JSTAR=1,32
+!OCL NOVREC
+        DO JROF=KSTART,KPROF
+          IOFF=MOD(IMAP32(JROF,JSTAR,JLEV)-1,KASLB1)+1
+          IF( LSLCORE(IOFF) )THEN
+            ! NSLCORE POINT HAS BEEN UPDATED
+            MASK_SLTOT(NADCORE(KSTGLO+JROF-1))=1
+          ENDIF
+        ENDDO
+      ENDDO
+    ENDIF
   ENDDO
 ENDIF
 
-IF (OML_OMP() .AND. KWISA(1) == 1) CALL OML_INCR_EVENT(KPROF)
+IF (LVECADIN.AND.OML_OMP() .AND. KWISA(1) == 1)  &
+                      &CALL OML_INCR_EVENT(KPROF,KLOCK(1))
+IF (LVECADIN.AND.OML_OMP() .AND. KWISA(1) == 3)  &
+                      &CALL OML_INCR_EVENT(KPROF,KLOCK(2))
 
 !     ------------------------------------------------------------------
 
@@ -1093,14 +1061,12 @@ ELSE
 
 ENDIF
 
-DEALLOCATE(ZINC)
-DEALLOCATE(INC)
+IF (ALLOCATED(ZINC)) DEALLOCATE(ZINC)
+IF (ALLOCATED(INC)) DEALLOCATE(INC)
 
-IF(ALLOCATED(ZSIGN4 )) DEALLOCATE(ZSIGN4 )
 IF(ALLOCATED(ZSIGN8 )) DEALLOCATE(ZSIGN8 )
 IF(ALLOCATED(ZSIGN12)) DEALLOCATE(ZSIGN12)
 IF(ALLOCATED(ZSIGN32)) DEALLOCATE(ZSIGN32)
-IF(ALLOCATED(IMAP4  )) DEALLOCATE(IMAP4  )
 IF(ALLOCATED(IMAP8  )) DEALLOCATE(IMAP8  )
 IF(ALLOCATED(IMAP12 )) DEALLOCATE(IMAP12 )
 IF(ALLOCATED(IMAP32 )) DEALLOCATE(IMAP32 )

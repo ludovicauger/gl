@@ -102,6 +102,7 @@ SUBROUTINE SUMDDH
 !      Modified 95-03-01 by M.Hamrud (F90 re-write)
 !      Modified 97-03-07 by P. Marquet (rm bug for serial in section 3.)
 !    Modified 2000-05-19 by J.M. Piriou(rm bug for SM in section 1).
+!      R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 
@@ -117,13 +118,10 @@ USE YOMGC    , ONLY : GEMU     ,GELAM    ,GM       ,GAW
 USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
 USE YOMLEG   , ONLY : RW
 USE YOMLDDH  , ONLY : LSDDH    ,LHDGLB   ,LHDZON   ,LHDDOP   ,LHDLIST
-USE YOMMDDH  , ONLY : JPDHNOX  ,JPDHXPU  ,NDHKD    ,NDHNPU   ,&
-            &NDHBPU   ,NDHBPX   ,NDHNOM   ,NDHDDX   ,NDHIDH   ,&
-            &FNODDH   ,BDEDDH   ,HDSFGL   ,VDHV0    ,VDHV1    ,&
-            &VDHF0    ,VDHF1    ,NVDHLO   ,NVDHGL   ,NVDHCT1  ,&
-            &NVDHCT2  ,NVDHCT3  ,NVDHFL   ,NDDHLA   ,NDDHPU   ,&
-            &NDDHI    ,NLRDDH   ,NURDDH   ,NLXDDH   ,NUXDDH   ,&
-            &HDSFLA   ,HDSFDU   ,HDSF
+USE YOMMDDH  , ONLY : JPDHNOX  ,JPDHXPU  ,NDHKD    ,NDHNPU   ,NDHBPU   ,&
+           &NDHBPX   ,NDHNOM   ,NDHDDX   ,NDHIDH   ,FNODDH   ,BDEDDH   ,&
+           &HDSFGL   ,NDDHLA   ,NDDHPU   ,NDDHI    ,NLRDDH   ,NURDDH   ,&
+           &NLXDDH   ,NUXDDH   ,HDSFLA   ,HDSFDU   ,HDSF
 USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NSTA     ,NONL     ,&
             &NPTRFRSTLAT,NPTRLSTLAT,NFRSTLAT ,NLSTLAT  ,LSPLITLAT,&
             &MYLATS   ,NPTRFLOFF, MYPROC
@@ -1435,29 +1433,6 @@ IF ( LHDDOP ) THEN
   ENDDO
 ENDIF
 !GM************
-
-!     ------------------------------------------------------------------
-!**   8. INITIALISATION DES TABLEAUX DE VERIFICATION
-
-IF ( LSDDH ) THEN
-  DO JLEV = 0, NFLEVG
-    VDHF0(JLEV) = _ZERO_
-    VDHF1(JLEV) = _ZERO_
-  ENDDO
-  DO JLEV = 1, NFLEVG
-    VDHV0(JLEV) = _ZERO_
-    VDHV1(JLEV) = _ZERO_
-  ENDDO
-  NVDHCT1 = 0
-  NVDHCT2 = 0
-  NVDHCT3 = 0
-  NVDHFL = 99
-  IF (NPRINTLEV >= 1) THEN
-    WRITE (NULOUT,*) ' DDH * TABLEAUX DE DDH VRF MIS A 0. '
-    WRITE (NULOUT,*) ' POIDS POINT VERIF = ',HDSF(NVDHLO+NSTAGP( NVDHGL)-1)
-    WRITE (NULOUT,*) ' '
-  ENDIF
-ENDIF
 
 IF (NPRINTLEV >= 1) THEN
   WRITE (NULOUT,*) ' '

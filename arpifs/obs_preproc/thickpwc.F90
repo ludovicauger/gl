@@ -65,12 +65,7 @@ USE YOMCST   , ONLY : RD
 USE YOMANA   , ONLY : NANDAT   ,NANTIM
 USE YOMTVRAD , ONLY : OERRDZ   ,OERRPWCREL,ORERPWC
 USE YOMCOCTP , ONLY : NGTHR1   ,NGTHR2
-USE YOMDB    , ONLY : ROBHDR   ,MOBODY   ,MOBHDR   ,ROBODY   ,&
-            &         MDBOTP   ,MDBOCH   ,MDBDAT   ,MDBETM   ,&
-            &         MDBLAT   ,MDBLON   ,MDBVNM   ,          &
-            &         MDBPPP   ,MDBPRL   ,MDBFOE   ,MDBOER   ,&
-            &         MDBPER   ,MDBDSTA  ,MDBDEV2  ,MLNKH2B
-
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -99,6 +94,7 @@ REAL_B :: ZFERR, ZLAT, ZLAT20, ZLON, ZMINPHOU, ZOERR,&
 
 #include "fcobs.h"
 
+#include "openmp_obs.h"
 !*
 !-----------------------------------------------------------------------
 

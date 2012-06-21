@@ -41,7 +41,7 @@ subroutine estsig
 !      E.Andersson98-08-10 Correct SQRT(2.0) factor on Ps, MESSP-loop
 !      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREE'.
-
+!        R. El Khatib : 01-08-07 Pruning options
 !-----------------------------------------------------------------------
 
 
@@ -57,7 +57,7 @@ USE YOMGEM   , ONLY : NSTAGP   ,VBH      ,VAH      ,&
             &NGPTOT   ,NBDYSZ
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN ,LBGM
 USE YOMJG    , ONLY : LFACHRO  ,LCLMSFCE ,FCEMN    ,NOFCEF
-USE YOMDYN   , ONLY : NLOSP    ,SIPR
+USE YOMDYN   , ONLY : SIPR
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
             &NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
             &NANEBRAD ,NANEBTCW ,NANEVARS ,ANEBUF   ,&
@@ -122,9 +122,7 @@ ioff_l=(/NANEBSP,NANEBT,NANEBU,NANEBV,NANEBVO &
 icodes=(/NGRBSP,NGRBT,NGRBU,NGRBU,NGRBVO &
         &,NGRBGH,NGRBQ,NGRBO3,NGRBTCO3,NGRBTBT,NGRBTCWV &
         &,NGRBR,NGRB10U,NGRB10U,NGRB2T/)
-IF (NLOSP == 0) THEN
-  icodes(1)=NGRBLNSP
-ENDIF
+icodes(1)=NGRBLNSP
 
 
 !--- read climatological variances
@@ -274,11 +272,7 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
         ENDDO
       ELSE
         DO JK=istc,iendc
-          IF (NLOSP == 1) THEN
-            ZPRSHO(JK,NFLEVG)=     ZPFIELD(JKGLO-1+JK)
-          ELSE
-            ZPRSHO(JK,NFLEVG)= EXP(ZPFIELD(JKGLO-1+JK))
-          ENDIF
+          ZPRSHO(JK,NFLEVG)= EXP(ZPFIELD(JKGLO-1+JK))
         ENDDO
 
         CALL GPPRE(NPROMA,istc,iendc,NFLEVG,VAH,VBH,ZPRSHO,ZPRSFO)

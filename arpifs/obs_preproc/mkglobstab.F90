@@ -70,10 +70,7 @@ USE YOMTVRAD , ONLY : TOVSCVBG ,TOVSCVER ,TOVSCVX5 ,NVATOVINDX,&
             &         NVATOVOFF
 USE YOMVAR   , ONLY : LTOVSCV  ,NUPTRA
 USE YOMSCREE , ONLY : CA1DQS
-USE YOMDB    , ONLY : MLNKH2SAT,SATPRED  ,ROBSU    ,MDBONM   ,&
-                     &MDBOTP   ,MDBLAT   ,MDBLON   ,MDB1BCP3A,&
-                     &MDB1BCP13A,MDB1BCPTS1,MDBOCH   ,MDBTLA   ,&
-                     &MDBTLO   ,MDBSID
+USE YOMDB
 USE ECSORT   , ONLY : KEYSORT
 USE MPL_MODULE
 
@@ -104,12 +101,13 @@ INTEGER_M :: JTSLOT,JROC,JOBS,JGL,J,JSQN
 REAL_B ::    ZLATRN,Z,ZLATRS,ZDPISNL,ZLONW,ZLONE,ZLAT,ZLON
 CHARACTER(LEN=8) CLSATNB
 
-#include "fcobs.h"
-
-!     ------------------------------------------------------------------
-
 INTEGER_M :: INFO(1)
 REAL_B :: ZINFO
+
+#include "fcobs.h"
+
+#include "openmp_obs.h"
+!     ------------------------------------------------------------------
 
 LLTOVSCV=LTOVSCV .AND. NCONF/100 == 1.AND. NOBTOVG /= 0
 LLP = NPRINTLEV >= 1.OR. LALLOPR

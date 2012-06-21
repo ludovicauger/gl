@@ -143,9 +143,6 @@ VIEWS=\
 	robody_screen \
 	robody_tc \
 	robody_traj \
-	robody_traj_0 \
-	robody_traj_1 \
-	robody_traj_2 \
 	sat_atovs \
 	sat_rtovs \
 	sat_rtovs_mlev \
@@ -203,5 +200,14 @@ VIEWS=\
         cavodk_robhdr \
         cavodk_robody \
         hop_canari_robhdr \
-        hop_canari_robody
+        hop_canari_robody \
+	mobhdrca_obsort \
+	obsortca_body \
+	obsortca_errstat \
+	obsortca_hdr2body \
+	obsortca_hdr \
+	obsortca_index \
+	obsortca_update \
+	robhdrca_obsort
+
 

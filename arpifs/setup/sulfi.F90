@@ -3,9 +3,7 @@ SUBROUTINE SULFI(KULNAM,KULOUT,KNMAX,KNCMAX,PSTRET,LDIMST,KNIMES,KFACTD,KFACTR)
 
 #include "tsmbkind.h"
 
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMLFI   , ONLY : NIMES    ,NFACTD   ,NFACTR   ,LIMST    ,&
-            &LOPDIL   ,LOPROT
+USE YOMLFI   , ONLY : NIMES    ,NFACTD   ,NFACTR
 
 #ifdef DOC
 
@@ -50,13 +48,6 @@ USE YOMLFI   , ONLY : NIMES    ,NFACTD   ,NFACTR   ,LIMST    ,&
 !        -------------------------------------------
 !              Namelist NAMLFI (INPUT)
 !              Comdeck YOMLFI (OUTPUT) :
-!               LOPDIL  :  Only one OPEN/CLOSE for contr./dilat. matrix files
-!                          Option permettant de n'ouvrir/fermer qu'une fois
-!                          les fichiers contenant les matrices de dilatation
-!                          et de contraction
-!               LOPROT  :  Only one OPEN/CLOSE for rotation matrix file
-!                          Option permettant de n'ouvrir/fermer qu'une fois
-!                          le fichier contenant la matrice de rotation
 
 !     Reference
 !     ---------
@@ -73,6 +64,7 @@ USE YOMLFI   , ONLY : NIMES    ,NFACTD   ,NFACTR   ,LIMST    ,&
 !        D. Giard    : 94-07-26  separate factors for dilatation and rotation
 !                                one or several OPEN/CLOSE of matrix files
 !        K. YESSAD   : 99-04-13  adequate defaults for NFACTD and NFACTR
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -89,41 +81,20 @@ INTEGER_M,INTENT(OUT) :: KNIMES
 INTEGER_M,INTENT(OUT) :: KFACTD
 INTEGER_M,INTENT(OUT) :: KFACTR
 
-
-#include "namlfi.h"
-
 !     ------------------------------------------------------------------
 
-!        1.  Default values / Valeurs par defaut
-!        ---------------------------------------
-
-!        1.1 Set implicit default values
-
-! Impressions de statiststiques a la fermeture/statistics prints when closing
-LIMST = .FALSE.
 ! Impressions de quelques lignes a l'ouverture et a la fermeture
 ! some prints when opening or closing
 ! (0 : erreurs fatales/fatal errors  ; 2 : bavardages/chatch)
+
 NIMES = 1
+
+
 ! Facteur de granularite/Granularity factor
+
 CALL SUFRAG(KNMAX,KNCMAX,PSTRET,NFACTD,NFACTR)
-! Ouvertures et fermetures non regroupees/ungrouped openings and closures
-LOPDIL = .FALSE.
-LOPROT = .FALSE.
-
-!        1.2 Modify default values according to LECMWF
-
-IF (LECMWF) THEN
-ELSE
-ENDIF
-
-! ------------------------------------------------------------------
-
-!*       2.  Read NAMLFI / Lecture de NAMLFI
-!        -----------------------------------
-
-CALL POSNAM(KULNAM,'NAMLFI')
-READ(KULNAM,NAMLFI)
+NFACTD=MAX(NFACTD,1)
+NFACTR=MAX(NFACTR,1)
 
 ! ------------------------------------------------------------------
 
@@ -131,29 +102,16 @@ READ(KULNAM,NAMLFI)
 !        ---------------------------
 
 WRITE(UNIT=KULOUT,FMT='(/,'' NAMELIST NAMLFI'')')
-IF (NIMES < 0.OR.NIMES > 2) THEN
-  WRITE(KULOUT,'(A)')' !! NIMES = 0, 1 OR 2 ; RESET TO 1 !!'
-  NIMES = 1
-ENDIF
-IF (NFACTD < 1) THEN
-  WRITE(KULOUT,'(A)')' !! WHEN NFACTD < 1 ; RESET TO 1 !!'
-  NFACTD = 1
-ENDIF
-IF (NFACTR < 1) THEN
-  WRITE(KULOUT,'(A)')' !! WHEN NFACTR < 1 ; RESET TO 1 !!'
-  NFACTR = 1
-ENDIF
 WRITE(UNIT=KULOUT,FMT=&
-  &'(''   NFACTD ='',I3,''   NFACTR ='',I3,''   LOPDIL ='',L2,&
-  &''   LOPROT ='',L2,''   LIMST ='',L2,''   NIMES ='',I3,/)')&
-  &NFACTD,NFACTR,LOPDIL,LOPROT,LIMST,NIMES
+ &'(''   NFACTD ='',I3,''   NFACTR ='',I3,''   NIMES ='',I3,/)')&
+  &NFACTD,NFACTR,NIMES
 
 ! ------------------------------------------------------------------
 
 !*       4.  End / Fin
 !        -------------
 
-LDIMST = LIMST
+LDIMST = .FALSE.
 KNIMES = NIMES
 KFACTD = NFACTD
 KFACTR = NFACTR

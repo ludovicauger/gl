@@ -76,6 +76,7 @@ USE EUPDSPAD_MOD
 !        K. YESSAD (AUGUST 1996): 
 !               - Legendre transforms for transmission coefficients.
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
+!        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !     ------------------------------------------------------------------
 #endif
 
@@ -124,7 +125,7 @@ CALL EUPDSPAD(KM,KF_UV,KF_SCALARS,ZFFT,ZVODI, &
 !              ---------------------------------
 
 IF( KF_UV > 0 ) THEN
-  CALL ELDSPC2AD(KM,KF_UV,KMLOC,ZFFT,ZVODI,PSPMEANU,PSPMEANV)
+  CALL ELDSPC2AD(KM,KF_UV,KMLOC,KFLDPTRUV,ZFFT,ZVODI,PSPMEANU,PSPMEANV)
 ENDIF
 
 !     ------------------------------------------------------------------

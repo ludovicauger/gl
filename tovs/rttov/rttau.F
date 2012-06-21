@@ -1,4 +1,4 @@
-      SUBROUTINE RTTAU(KPROF,KNCHPF,OPDP,TAU,TAUSFC)
+      SUBROUTINE RTTAU(KPROF,KNCHPF,OPDP,TAU,TAUSFC,NLEVSF,FRACPS)
 C
 C**** *RTTAU* - CALCULATE TRANSMITTANCE ON LEVELS OF *RT* MODEL.
 C
@@ -48,11 +48,12 @@ C*    *COMMON*
 C          SEE *COMMON* DECK.
 #include "cparam.h"
 #include "optdep.h"
-#include "surf.h"
 #include "trans.h"
 C
       INTEGER, INTENT(IN) :: KNCHPF
       INTEGER KPROF(KNCHPF)
+      REAL FRACPS(JPPF)
+      INTEGER NLEVSF(JPPF)
 C
 C     -----------------------------------------------------------------
 C*         1.   INTERPOLATE OPTICAL DEPTHS TO *RT* MODEL LEVELS.

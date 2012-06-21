@@ -10,7 +10,7 @@ USE YOMARG   , ONLY : NUCONF   ,NUSTOP   ,NUECMWF  ,NUSLAG   ,&
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOMOP    , ONLY : CFPATH
 USE YOMSLPHY , ONLY : LSLPHY
-USE YOMSLREP , ONLY : LSLADREP
+USE YOMSLREP , ONLY : LSLADREP, LVECADIN
 USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,&
             &NGDITS   ,NSDITS   ,NDHFGTS  ,NDHFZTS  ,NDHFDTS  ,&
             &NDHPTS   ,NMASSCONS,CNMEXP   ,CFPNCF   ,CFCLASS  ,&
@@ -25,19 +25,19 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,&
             &LFDBOP   ,LGRBOP   ,&
             &LARPEGEF ,LSMSSIG  ,&
             &LSLAG    ,LAPRXPK  ,&
-            &LTWOTL   ,LRDAORG  ,LFPOS    ,LAGHIS   ,LFPART2  ,&
+            &LTWOTL   ,LFPOS    ,LAGHIS   ,LFPART2  ,&
             &LOPDIS   ,LVENIN   ,LREGETA  ,LSPRT    ,&
             &LNHDYN   ,LCANARI  ,LOLDPP   ,LADJORO  ,LTRAJ    ,&
             &LGUESS   ,LOBS     ,LOBSC1   ,&
             &LOBSREF  ,LSIMOB   ,&
-            &LELAM    ,LRPLANE  ,LFBDAP   ,LSIDG    ,LCUD     ,&
+            &LELAM    ,LRPLANE  ,LFBDAP   ,LSIDG    ,&
             &LBACKG   ,LMINIM   ,&
             &LSCREEN  ,LREFOUT  ,&
             &LGPOROG  ,LRFRIC   ,LALLOPR  ,&
             &LSITRIC  ,LNOBGON  ,LBLEND   ,LRETC    ,LWRTC    ,&
             &LREFGEN  ,LNEWFFT  ,LCASIG   ,LRUBC    ,LFAST    ,&
             &LVSLWBC  ,LRETCFOU ,LWRTCFOU ,LRFOUTCNORM,LRGPTCNORM,&
-            &LRADVTORO,LFULLIMP ,LVERCOR  ,NPROC
+            &LFULLIMP ,LVERCOR  ,NPROC
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
@@ -137,6 +137,8 @@ USE YEMCT0   , ONLY : NFRLSG
 !        Modified 00-08-07 by K. YESSAD: relaxation of thin layer hypothesis.
 !        Modified 00-12-18 by P. SAEZ: only 1 proc with C901 and C923
 !        R. El Khatib  : 01-03-19 N3DINI+LFPART2 for tests
+!        Modified 01-07-06 by K. YESSAD: lvercor=.true. for SL3TL.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ------------------------------------------------------------------
 #endif
 
@@ -264,7 +266,6 @@ NTASKS = 1
 IF (LECMWF) THEN
   LOLDPP  =.TRUE.
   LTWOTL=.TRUE.
-  LRDAORG=.FALSE.
   LSPRT =.TRUE.
   LSITRIC=.FALSE.
   LRFRIC=.TRUE.
@@ -383,7 +384,6 @@ ELSE
   LSLPHY=.FALSE.
   LTWOTL=.TRUE.
   LVERTFE=.FALSE.
-  LRDAORG=.FALSE.
   LSPRT =.FALSE.
   LSITRIC=.FALSE.
   LRFRIC=.FALSE.
@@ -532,7 +532,6 @@ ELSE
     LSIMOB=.TRUE.
     LOBS=.FALSE.
   ENDIF
-  LCUD=.FALSE.
   LSMSSIG =.FALSE.
   LFDBOP=.FALSE.
   LGRBOP=.FALSE.
@@ -579,7 +578,6 @@ ELSE
   LNEWFFT=.FALSE.
 ENDIF
 
-LRADVTORO=.FALSE.
 LRETC=.FALSE.
 LRETCFOU=.FALSE.
 LWRTC=.FALSE.
@@ -590,6 +588,7 @@ LCASIG=.FALSE.
 LVERCOR=.FALSE.
 
 LSLADREP=.FALSE.
+LVECADIN=.TRUE.
 
 !      ----------------------------------------------------------------
 !*       2.    Modifies default values.
@@ -743,12 +742,11 @@ IF (LFDBOP) THEN
 ENDIF
 
 IF (.NOT.LSLAG) THEN
-  LCUD=.FALSE.
   LTWOTL=.FALSE.
   LVERTFE=.FALSE.
   LSLPHY=.FALSE.
-  LRDAORG=.FALSE.
   LSLADREP=.FALSE.
+  LVECADIN=.TRUE.
 ENDIF
 
 IF ( LSLPHY.AND.NCONF /= 1 ) THEN
@@ -771,12 +769,6 @@ ENDIF
 IF (LELAM) THEN
   NOPGMR =0
   LSIDG  =.FALSE.
-ENDIF
-
-IF ((LELAM.OR.LRPLANE).AND.LCUD) THEN
-  WRITE (KULOUT,*) 'SUCT0: CUD-5 interpolations not yet coded '&
-   &,'for plane geometry.'
-  CALL ABOR1('SUCT0: ABOR1 CALLED')
 ENDIF
 
 IF(LRETC.OR.LWRTC) THEN
@@ -843,14 +835,6 @@ ELSE
 ENDIF
 LVERCOR=LLVERCOR
 
-! * provisionally, reset "lvercor" to .false. if SL scheme (not yet coded).
-IF (LVERCOR.AND.LSLAG) THEN
-  LLVERCOR=.FALSE.
-ELSE
-  LLVERCOR=LVERCOR
-ENDIF
-LVERCOR=LLVERCOR
-
 ! * provisionally, reset "lvercor" to .false. if NH model (not yet coded).
 IF (LVERCOR.AND.LNHDYN) THEN
   LLVERCOR=.FALSE.
@@ -878,15 +862,16 @@ WRITE(UNIT=KULOUT,FMT='('' LVERTFE= '',L2,'' NVSCH= '',I2)')LVERTFE,NVSCH
 WRITE(UNIT=KULOUT,FMT='('' CNMEXP = '',A16)')CNMEXP
 WRITE(UNIT=KULOUT,FMT='('' CFPATH  = '',A200)') CFPATH
 WRITE(UNIT=KULOUT,FMT='('' LSLAG = '',L2,'' LSLPHY = '',L2)')LSLAG,LSLPHY
-WRITE(UNIT=KULOUT,FMT='('' LCUD = '',L2,'' LRUBC = '',L2)') LCUD,LRUBC
+WRITE(UNIT=KULOUT,FMT='('' LRUBC = '',L2)') LRUBC
 WRITE(UNIT=KULOUT,FMT='('' LVSLWBC = '',L2)') LVSLWBC
 WRITE(UNIT=KULOUT,FMT='('' LSPRT = '',L2,'' LNHDYN = '',L2 &
      &,'' LTRAJNH = '',L2 &
-     &,'' LTWOTL = '',L2,'' LRDAORG = '',L2,'' LRFRIC = '',L2)')&
-      &LSPRT,LNHDYN,LTRAJNH,LTWOTL,LRDAORG,LRFRIC
+     &,'' LTWOTL = '',L2,'' LRFRIC = '',L2)')&
+      &LSPRT,LNHDYN,LTRAJNH,LTWOTL,LRFRIC
 WRITE(UNIT=KULOUT,FMT='('' LSITRIC = '',L2)') LSITRIC
 WRITE(UNIT=KULOUT,FMT='('' LNEWFFT = '',L2)') LNEWFFT
 WRITE(UNIT=KULOUT,FMT='('' LSLADREP = '',L2)')LSLADREP
+WRITE(UNIT=KULOUT,FMT='('' LVECADIN = '',L2)')LVECADIN
 IF(LAPRXPK) THEN
   WRITE(UNIT=KULOUT,FMT='(A)') ' LAPRXPK=.TRUE. :'&
    &// ' FULL LEVEL PRESSURES WILL BE CALCULATED ACCORDING TO'
@@ -908,7 +893,6 @@ WRITE(UNIT=KULOUT,FMT='('' NFRDHFG = '',I6,'' NFRDHFZ = '',I6,&
 &'' NFRDHFD = '',I6,'' NFRDHP = '',I6)')&
  &NFRDHFG,NFRDHFZ,NFRDHFD,NFRDHP
 WRITE(UNIT=KULOUT,FMT='('' NFRCO = '',I6)') NFRCO
-WRITE(UNIT=KULOUT,FMT='('' LRADVTORO = '',L2)') LRADVTORO
 
 WRITE(KULOUT,*) ' NPOSTS =  ',NPOSTS(0),(NPOSTS(J),J=1,ABS(NPOSTS(0)))
 WRITE(KULOUT,*) ' NPISPS =  ',NPISPS(0),(NPISPS(J),J=1,ABS(NPISPS(0)))

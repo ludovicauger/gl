@@ -2,7 +2,7 @@ SUBROUTINE optimal_msglen(log_io, MAX_MSGLEN, proposed_len,old_len)
 
 
 #include "tsmbkind.h"
-
+USE MPL_MODULE
 IMPLICIT NONE
 
 
@@ -11,9 +11,6 @@ INTEGER_M, intent(inout) :: MAX_MSGLEN
 INTEGER_M, intent(out)   :: old_len
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE GLOBAL
-#include "int_global.h"
-END INTERFACE
 
 INTEGER_M :: length(1)
 #ifdef VPP
@@ -36,7 +33,7 @@ if (MAX_MSGLEN == -1) then
   length(1) = min(length(1), VPP_MBX_SIZE)
 #endif
 
-  CALL global('MAX', log_io, length, size(length), -1)
+  CALL MPL_ALLREDUCE(length, 'MAX')
   MAX_MSGLEN = length(1)
 
   write(log_io,*)'OPTIMAL_MSGLEN: New MAX_MSGLEN=',MAX_MSGLEN

@@ -3,9 +3,8 @@ SUBROUTINE FPCORDYN(KFIELDS,KGPST,KGPEND,PROW,KFLDROW,KFPROMA,LD3D,KFPCOD)
 
 #include "tsmbkind.h"
 
-USE YOMAFN   , ONLY : TFP_HU     ,TFP_SP     ,TFP_PJET   ,TFP_LNSP   ,TFP_O3MX
+USE YOMAFN   , ONLY : TFP_HU     ,TFP_SP     ,TFP_PJET   ,TFP_O3MX
 USE YOMFPC   , ONLY : LFPLOSP  ,LFPRH100
-USE YOMDYN   , ONLY : NLOSP
 
 #ifdef DOC
 
@@ -62,6 +61,7 @@ USE YOMDYN   , ONLY : NLOSP
 !    R. El Khatib : 99-10-25 More flexibility for Ps/Log(Ps), LFPRH100
 !    R. El Khatib : 99-12-02 Control of O3
 !    R. El Khatib : 00-08-18 derived types
+!    R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -108,16 +108,7 @@ DO JFLD=1,KFIELDS
     IF (KFPCOD(JFLD) == TFP_SP%ICOD) THEN
 !     After interpolation of log(Ps) for better consistency with PHIs,
 !     Recover Ps or keep Log(Ps) : 
-      IF (.NOT.LFPLOSP .OR. NLOSP == 1) THEN
-        DO JI=KGPST,KGPEND
-          PROW(JI,JFLD)=EXP(PROW(JI,JFLD))
-        ENDDO
-      ENDIF
-      ICOR=0
-    ELSEIF(KFPCOD(JFLD) == TFP_LNSP%ICOD) THEN
-!     After interpolation of log(Ps) for better consistency with PHIs,
-!     Keep Log(Ps) or recover Ps :
-      IF (.NOT.LFPLOSP .AND. NLOSP == 1) THEN
+      IF (.NOT.LFPLOSP) THEN
         DO JI=KGPST,KGPEND
           PROW(JI,JFLD)=EXP(PROW(JI,JFLD))
         ENDDO

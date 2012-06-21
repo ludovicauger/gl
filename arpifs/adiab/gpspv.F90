@@ -8,8 +8,44 @@ SUBROUTINE GPSPV(CDCONF,LDFULLIMP,LDNHSITER,KST,KEND,PGM &
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : LTWOTL
-USE YOMDYN   , ONLY : NLOSP
 
+#ifdef DOC
+!**** *GPSPV* - 
+
+!     Purpose.
+!     --------
+!           
+
+!**   Interface.
+!     ----------
+!        *CALL* *GPSPV(...)*
+
+!        Explicit arguments :
+!        --------------------
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+       
+
+!     Author.
+!     -------
+
+
+!     Modifications.
+!     --------------
+!        R. El Khatib : 01-08-07 Pruning options
+!     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 
@@ -50,36 +86,19 @@ LL9=(.NOT.LTWOTL.AND..NOT.LDNHSITER).OR.LLCT
 
 
 DO JROF=KST,KEND
-  IF(NLOSP == 0)THEN
-    PZSPT0 (JROF       )=PSPT0 (JROF)
-    PZPRE0 (JROF,NFLEVG)=EXP(PSPT0(JROF))
-    PZSPT0L(JROF       )=PSPT0L(JROF)*PGM(JROF)
-    PZPRE0L(JROF       )=PSPT0L(JROF)*PZPRE0(JROF,NFLEVG)*PGM(JROF)
-    PZSPT0M(JROF       )=PSPT0M(JROF)*PGM(JROF)
-    PZPRE0M(JROF       )=PSPT0M(JROF)*PZPRE0(JROF,NFLEVG)*PGM(JROF)
-    IF (LL9) THEN
-      PZSPT9 (JROF       )=PSPT9 (JROF)
-      PZPRE9 (JROF,NFLEVG)=EXP(PSPT9(JROF))
-      PZSPT9L(JROF       )=PSPT9L(JROF)    *PGM(JROF)
-      PZPRE9L(JROF       )=PSPT9L(JROF) *PZPRE9(JROF,NFLEVG)*PGM(JROF)
-      PZSPT9M(JROF       )=PSPT9M(JROF)    *PGM(JROF)
-      PZPRE9M(JROF       )=PSPT9M(JROF) *PZPRE9(JROF,NFLEVG)*PGM(JROF)
-    ENDIF
-  ELSEIF(NLOSP == 1)THEN
-    PZSPT0 (JROF       )=PSPT0 (JROF)
-    PZPRE0 (JROF,NFLEVG)=PSPT0 (JROF)
-    PZSPT0L(JROF       )=PSPT0L(JROF)    *PGM(JROF)
-    PZPRE0L(JROF       )=PSPT0L(JROF)    *PGM(JROF)
-    PZSPT0M(JROF       )=PSPT0M(JROF)    *PGM(JROF)
-    PZPRE0M(JROF       )=PSPT0M(JROF)    *PGM(JROF)
-    IF (LL9) THEN
-      PZSPT9 (JROF       )=PSPT9 (JROF)
-      PZPRE9 (JROF,NFLEVG)=PSPT9 (JROF)
-      PZSPT9L(JROF       )=PSPT9L(JROF)    *PGM(JROF)
-      PZPRE9L(JROF       )=PSPT9L(JROF)    *PGM(JROF)
-      PZSPT9M(JROF       )=PSPT9M(JROF)    *PGM(JROF)
-      PZPRE9M(JROF       )=PSPT9M(JROF)    *PGM(JROF)
-    ENDIF
+  PZSPT0 (JROF       )=PSPT0 (JROF)
+  PZPRE0 (JROF,NFLEVG)=EXP(PSPT0(JROF))
+  PZSPT0L(JROF       )=PSPT0L(JROF)*PGM(JROF)
+  PZPRE0L(JROF       )=PSPT0L(JROF)*PZPRE0(JROF,NFLEVG)*PGM(JROF)
+  PZSPT0M(JROF       )=PSPT0M(JROF)*PGM(JROF)
+  PZPRE0M(JROF       )=PSPT0M(JROF)*PZPRE0(JROF,NFLEVG)*PGM(JROF)
+  IF (LL9) THEN
+    PZSPT9 (JROF       )=PSPT9 (JROF)
+    PZPRE9 (JROF,NFLEVG)=EXP(PSPT9(JROF))
+    PZSPT9L(JROF       )=PSPT9L(JROF)    *PGM(JROF)
+    PZPRE9L(JROF       )=PSPT9L(JROF) *PZPRE9(JROF,NFLEVG)*PGM(JROF)
+    PZSPT9M(JROF       )=PSPT9M(JROF)    *PGM(JROF)
+    PZPRE9M(JROF       )=PSPT9M(JROF) *PZPRE9(JROF,NFLEVG)*PGM(JROF)
   ENDIF
 ENDDO
 

@@ -11,7 +11,7 @@ USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,          &
                     & NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVRADF   ,&
                     & NVEXTR   ,NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,&
                     & NVCLIX   ,NVCAN
-USE YOMPHY   , ONLY : LMPHYS   ,LSNV     ,LSOLV    ,LFGEL    ,LFGELS
+USE YOMPHY   , ONLY : LMPHYS   ,LSNV     ,LSOLV    ,LFGEL
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMGRB   , ONLY : NGRBZ    ,NGRBTCW  ,NGRBTCWV ,NGRBSTL1 ,          &
                     & NGRBSWL1 ,NGRBSD   ,NGRBLSP  ,NGRBCP   ,NGRBSF   ,&
@@ -59,6 +59,8 @@ USE PTRGP0   , ONLY : MOCEAN0  ,MSOILB0  ,MVEGET0  ,MSNOWC0  ,          &
 USE PTRGPD   , ONLY : MVARSF   ,MVCLIP   ,MVCLIV   ,MVRADF   ,          &
                     & MVEXTRA  ,MVEXTR2  ,MVDIAG   ,MVCLIX
 USE YOMCT0B  , ONLY : LECMWF
+USE YOMAFN   , ONLY : CNPVX2   ,CNAMPDS
+USE PARFPOS  , ONLY : JPOSFSU  ,JPOSVX2
 
 #ifdef DOC
 
@@ -112,7 +114,9 @@ USE YOMCT0B  , ONLY : LECMWF
 !        E. Bazile    : 99-02-12 Surface Soil freezing (LFGELS).
 !        J. Teixeira  : 99-03-26 Surface tiling
 !        A.Beljaars   : 00-03-06 New fields:TSRC,TTRC,SSRC,STRC,ES,SMLT,10FG,LSPF
+!        D.Dent       : 00-12-20 Define character names for 2D extra fields
 !        D. Giard     : 00-10-25 Albedos for vegetation and bare-ground
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -263,7 +267,7 @@ IF(.NOT.LECMWF.OR.LARPEGEF) THEN
   IF(LMPHYS .AND. LSOLV.AND.(NVRS >= 3)) THEN
     CRESVR(3) = 'SURFRESERV.INTERC'
     NRESVRGB(3) = NGRBSRC
-    IF(LFGELS.AND.(NVRS >= 4)) THEN
+    IF(LFGEL.AND.(NVRS >= 4)) THEN
       CRESVR(4) = 'SURFRESERV.GLACE'
       NRESVRGB(4) = -999
     ENDIF
@@ -685,6 +689,11 @@ DO JV=1,NVXTR2
   IFIELD=IFIELD+1
   NFLDPTP(IFIELD)=MVEXTR2-1+JV
   NFLDGB (IFIELD)=NVEXTR2GB(JV)
+  IF(LECMWF) THEN
+    WRITE(CNPVX2(JV),'(''SURF.'',I3.3,)') NVEXTR2GB(JV)
+!       note dependence on table position JPOSFSU defined in 'suafn2'
+    CNAMPDS(JPOSFSU+JPOSVX2+1-JV)=CNPVX2(JV)
+  ENDIF
 ENDDO
 
 DO JV=1,NVDIAG

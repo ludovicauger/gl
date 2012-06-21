@@ -16,7 +16,7 @@ USE YEMDIM   , ONLY : LECOBI
 USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMLDDH  , ONLY : LSDDH    ,LHDVRF   ,LHDOUFG  ,LHDOUFZ  ,&
+USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,&
             &LHDOUFD  ,LHDOUP
 USE YOMECTAB , ONLY : NTSLPT   ,NTSLOTNO
 USE YOMSP    , ONLY : SPA3     ,SPAUX
@@ -139,6 +139,7 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 !        R. El Khatib : 01-04-10 More cleaning conf. (9:9)
 !        C. Fischer   : 01-03-14 merge Aladin with Arp/IFS version
 !        G. Radnoti   : 01-03-15 Aladin spectral transform package
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -359,30 +360,23 @@ ENDIF
 !              ------------
 
 IF (CDCONF(4:4) /= '0') THEN
-
-IF(.NOT.LFULLIMP)THEN
-  IF (NCONF == 1.AND.CDCONF(4:4) /= 'E'.AND.CDCONF(4:4) /= 'M'&
-   &.AND.CDCONF(4:4) /= 'X')&
-   &THEN
-    CALL ZODIA
-    IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) THEN
-      CALL POSDDH
+  IF (.NOT.LFULLIMP) THEN
+    IF (NCONF == 1.AND.CDCONF(4:4) /= 'E'.AND.CDCONF(4:4) /= 'M'&
+     &.AND.CDCONF(4:4) /= 'X')&
+     &THEN
+      CALL ZODIA
+      IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) THEN
+        CALL POSDDH
+      ENDIF
     ENDIF
-    IF ( LSDDH .AND. LHDVRF ) THEN
-      CALL CPCUVDH
-    ENDIF
-  ENDIF
-ELSE
-  IF (NCONF == 1.AND.CDCONF(4:4) == 'T') THEN
-    CALL ZODIA
-    IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) THEN
-      CALL POSDDH
-    ENDIF
-    IF ( LSDDH .AND. LHDVRF ) THEN
-      CALL CPCUVDH
+  ELSE
+    IF (NCONF == 1.AND.CDCONF(4:4) == 'T') THEN
+      CALL ZODIA
+      IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) THEN
+        CALL POSDDH
+      ENDIF
     ENDIF
   ENDIF
-ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -157,6 +157,9 @@ ISUBTV(1,1:2)  = (/ NGTHR2,1 /)
 ISUBTV(2,1:2)  = (/ NGTHR1,2 /)
 ISUBTV(3,1:2)  = (/ NGTHRB,3 /)
 
+! Use new surface emissivity model for microwaves (default).
+MEMIS_SW=1
+
 CALL POSNAM(NULNAM,'NAMTOVS')
 READ(NULNAM,NAMTOVS)
 WRITE(NULOUT,NAMTOVS)

@@ -1,5 +1,6 @@
       SUBROUTINE PRFTAU(KNPF,SQWVAP,SQOZON,SQQ,SQQA,SQQO,XXM,XXW,XXO,
-     & KSAT)
+     & XPATH,XPATH1,SQTPTH,KSAT,
+     * TEMP,WMIX,OZON)
 C
 C**** *PRFTAU* - STORE PROFILE VARIABLES FOR TRANSMITTANCE CALC.
 C
@@ -21,7 +22,7 @@ C               *XXM*    - OUTPUT FUNCS OF PROFILE FOR MIXED GAS CALC.
 C               *XXW*    - OUTPUT FUNCS OF PROFILE FOR WATER VAP CALC.
 C               *XXO*    - OUTPUT FUNCS OF PROFILE FOR OZONE CALC.
 C               *KSAT*   - INPUT Satellite index
-C          TAKES INPUT FROM *COMMON*S * /PRFVAR/, /GEOPTH/ *.
+C          TAKES INPUT FROM *COMMON*S * /PRFVAR/, *.
 C
 C     METHOD.
 C     -------
@@ -54,10 +55,11 @@ C          SEE *COMMON* DECK.
 #include "cparam.h"
 #include "prfcon.h"
 #include "prfref.h"
-#include "prfvar.h"
-#include "geopth.h"
 #include "xxtau.h"
 #include "prflim.h"
+
+      REAL XPATH(JPPF),XPATH1(JPPF),SQTPTH(JPPF)
+      REAL TEMP(JPLEV,JPPF),WMIX(JPLEV,JPPF),OZON(JPLEV,JPPF)
 C
       INTEGER, INTENT(IN) :: KNPF
       REAL ZVAP(KNPF),ZOZO(KNPF)
@@ -116,25 +118,39 @@ C
            ZUMOP(0,JK)=0.
  240  CONTINUE
 C
-      DO 260 JL=1,JPLEV
+      JL=1
+      DO JK=1,KNPF
+C               CALCULATE DEVIATIONS FROM REFERENCE PROFILE
+                ZDT(JL,JK)=TEMP(JL,JK)-TREF(JL,KSAT)
+                ZDTO(JL,JK)=TEMP(JL,JK)-TOZREF(JL,KSAT)
+                ZDW(JL,JK)=WMIX(JL,JK)-WREF(JL,KSAT)
+                ZDO(JL,JK)=OZON(JL,JK)-OZREF(JL,KSAT)
+                ZDTDP=ZDT(JL,JK)*DPRES(JL)
+                ZDTDPO=ZDTO(JL,JK)*DPRES(JL)
+                ZUMT(JL,JK)=ZUMT(JL-1,JK)+ZDTDP
+                ZUMTO(JL,JK)=ZUMTO(JL-1,JK)+ZDTDPO
+                ZUMTP(JL,JK)=ZUMTP(JL-1,JK)+ZDTDP*XPRES(JL)
+                ZUMTPO(JL,JK)=ZUMTPO(JL-1,JK)+ZDTDPO*XPRES(JL)
+                ZDWDP=ZDW(JL,JK)*DPRES(JL)
+                ZDODP=ZDO(JL,JK)*DPRES(JL)
+                ZUMWP(JL,JK)=ZUMWP(JL-1,JK)+ZDWDP*XPRES(JL)
+                ZUMOP(JL,JK)=ZUMOP(JL-1,JK)+ZDODP*XPRES(JL)
+      ENDDO
+      DO 260 JL=2,JPLEV
            DO 250 JK=1,KNPF
 C               CALCULATE DEVIATIONS FROM REFERENCE PROFILE
                 ZDT(JL,JK)=TEMP(JL,JK)-TREF(JL,KSAT)
                 ZDTO(JL,JK)=TEMP(JL,JK)-TOZREF(JL,KSAT)
-                IF (JL.GT.1)THEN
-                 ZDT(JL,JK)=0.5*(ZDT(JL,JK)+
+                ZDT(JL,JK)=0.5*(ZDT(JL,JK)+
      *                                    TEMP(JL-1,JK)-TREF(JL-1,KSAT))
                  ZDTO(JL,JK)=0.5*(ZDTO(JL,JK)+
      *                                  TEMP(JL-1,JK)-TOZREF(JL-1,KSAT))
-                ENDIF
                 ZDW(JL,JK)=WMIX(JL,JK)-WREF(JL,KSAT)
                 ZDO(JL,JK)=OZON(JL,JK)-OZREF(JL,KSAT)
-                IF (JL.GT.1)THEN
-                  ZDW(JL,JK)=0.5*(ZDW(JL,JK)+
+                ZDW(JL,JK)=0.5*(ZDW(JL,JK)+
      *                                    WMIX(JL-1,JK)-WREF(JL-1,KSAT))
-                  ZDO(JL,JK)=0.5*(ZDO(JL,JK)+
+                ZDO(JL,JK)=0.5*(ZDO(JL,JK)+
      *                                   OZON(JL-1,JK)-OZREF(JL-1,KSAT))
-                ENDIF
                 ZDTDP=ZDT(JL,JK)*DPRES(JL)
                 ZDTDPO=ZDTO(JL,JK)*DPRES(JL)
                 ZUMT(JL,JK)=ZUMT(JL-1,JK)+ZDTDP
@@ -200,3 +216,10 @@ C     -----------------------------------------------------------------
 C
       RETURN
       END
+
+
+
+
+
+
+

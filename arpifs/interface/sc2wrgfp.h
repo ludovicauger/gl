@@ -1,6 +1,4 @@
-SUBROUTINE SC2WRGFP(KPROMA,KPCT,KFIELDS,KDGSA,&
-                  &PGPBUF,KBLEN,KSTAGPB,KJUMP,&
-                  &KSTA,KEND,KPACK,KEXPB,PGP)
+SUBROUTINE SC2WRGFP(KPROMA,KFIELDS,PGPBUF,KSTAGPB,KSTA,KEND,PGP)
 #ifdef DOC
 
 !**** *SC2WRG* - Write out gridpoint array to work file
@@ -18,18 +16,11 @@ SUBROUTINE SC2WRGFP(KPROMA,KPCT,KFIELDS,KDGSA,&
 !        *CALL* *SC2WRG(...)*
 
 !        Explicit arguments :  KPROMA -  dimensioning         (input)
-!        --------------------  KPCT   - packet number         (input)
-!                              KFIELDS - number of fields     (input)
-!                              KDGSA   - "first" latitude     (input)
+!        --------------------  KFIELDS - number of fields     (input)
 !                              PGPBUF - grid-point buffer     (output)
-!                              KBLEN  - length of PGPBUF      (input)
 !                              KSTAGPB - start address in buf.(input)
-!                              KJUMP - points to first column 
-!                                    processed by this call   (input)
 !                              KSTA    - start address        (input)
 !                              KEND    - end adress           (input)
-!                              KPACK   - packing factor       (input)
-!                              KEXPB - exp. bits fro packing  (input)
 !                              PGP     - input array         (input)
 
 !        Implicit arguments :  None
@@ -54,19 +45,17 @@ SUBROUTINE SC2WRGFP(KPROMA,KPCT,KFIELDS,KDGSA,&
 !     --------------
 !        Original : 92-08-01
 !        Modified : 92-12-20 M.Hamrud - packing and compacting of fields
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NPROMA
-
-
 IMPLICIT NONE
 
 
-INTEGER_M,INTENT(IN)  :: KPROMA,KPCT,KFIELDS,KDGSA,KJUMP
+INTEGER_M,INTENT(IN)  :: KPROMA,KFIELDS
 REAL_B   ,INTENT(OUT) :: PGPBUF(:)
-INTEGER_M,INTENT(IN)  :: KBLEN,KSTAGPB,KSTA,KEND,KPACK,KEXPB
+INTEGER_M,INTENT(IN)  :: KSTAGPB,KSTA,KEND
 REAL_B   ,INTENT(IN)  :: PGP(KPROMA,KFIELDS)
 END SUBROUTINE SC2WRGFP

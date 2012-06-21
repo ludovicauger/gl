@@ -41,7 +41,7 @@ SUBROUTINE RDBFLR(KOBS,KRDBMX,KFRLAT,KFRLON,KFRDAT,KFRTIM,KFRALT)
 
 USE YOMCMHDR , ONLY : NLTFLBP  ,NLNFLBP  ,NDTFLBP  ,NTMFLBP  ,&
             &         NALFLBP  ,NFLGBP   ,NFLGOC
-USE YOMDB    , ONLY : MOBHDR   ,MDBRFL
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -58,6 +58,8 @@ INTEGER_M :: KRDBMX
 INTEGER_M :: ICMRFL
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

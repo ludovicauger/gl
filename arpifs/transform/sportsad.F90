@@ -1,4 +1,4 @@
-SUBROUTINE SPORTSAD(KULROT,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
+SUBROUTINE SPORTSAD(KULROT,KULOUT,KFIELD,KFLDSUR,&
                     &KNSMIN,KNSMAX,KASM0,KSPEC2,&
                     &KTYP2,CDNOM,PSPECI,PSPECF)
 #ifdef DOC
@@ -12,7 +12,7 @@ SUBROUTINE SPORTSAD(KULROT,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
 
 !**   Interface.
 !     ----------
-!         *CALL* SPORTSAD(KULROT,LDOPEN,KULOUT,KFIELD,KFLDSUR,
+!         *CALL* SPORTSAD(KULROT,KULOUT,KFIELD,KFLDSUR,
 !                         KNSMIN,KNSMAX,KASM0,KSPEC2,
 !                         KTYP2,CDNOM,PSPECI,PSPECF)
 
@@ -21,7 +21,6 @@ SUBROUTINE SPORTSAD(KULROT,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
 
 !      KULROT      - Logical unit number where rotations matrices     (INPUT)
 !                    are stored.
-!      LDOPEN      - if .F., matrix files are to be opened and closed (INPUT)
 !      KULOUT      - Output logical unit.                             (INPUT)
 !      KFIELD      - Number of spectral fields to be transformed.     (INPUT)
 !      KFLDSUR     - Odd number above KFIELD for dimensioning.        (INPUT)
@@ -68,6 +67,7 @@ SUBROUTINE SPORTSAD(KULROT,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
 !        Modification by D. Giard : July 1994
 !         (matrix files opened/closed earlier/later or not : LDOPEN)
 !        Modified by L. Isaksen 95-06-06 : Reordering of spectral arrays
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -88,7 +88,6 @@ INTEGER_M :: KTYP2
 INTEGER_M :: KULOUT
 INTEGER_M :: KULROT
 
-LOGICAL LDOPEN
 INTEGER_M :: KASM0(0:KNSMAX)
 CHARACTER*7 CDNOM
 REAL_B :: PSPECF(KFLDSUR,KSPEC2)
@@ -139,18 +138,14 @@ ENDIF
 ISMXSUR=KNSMAX+1+MOD(KNSMAX,2)
 INAR=2*KNSMAX
 
-IF (LDOPEN) THEN
-  CALL LFIPOS(IRP,KULROT)
-ELSE
-  CALL LFIOUV(IRP,KULROT,.TRUE.,CDNOM,'UNKNOWN',.TRUE.,.FALSE.,1,INAR,INARI)
-ENDIF
+CALL LFIOUV(IRP,KULROT,.TRUE.,CDNOM,'UNKNOWN',.TRUE.,.FALSE.,1,INAR,INARI)
 
 DO JN=0,KNSMAX
   CALL SPROTAAD(KULROT,KULOUT,KFIELD,KFLDSUR,KNSMIN,KNSMAX,&
    &ISMXSUR,KASM0,JN,KSPEC2,KTYP2,PSPECI,PSPECF)
 ENDDO
 
-IF (.NOT.LDOPEN) CALL LFIFER(IRP,KULROT,'UNKNOWN')
+CALL LFIFER(IRP,KULROT,'UNKNOWN')
 
 RETURN
 END SUBROUTINE SPORTSAD

@@ -20,7 +20,7 @@ USE yomstdin , only : SHUFFLE_CMA, NUM_OUTPUT_FILES,&
 USE PARCMA   , ONLY : JPMXOTP
 USE YOMCMA   , ONLY : NMXDDRS
 USE strhandler, only: expand_string
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -51,10 +51,6 @@ INTERFACE
 #include "print_obs.h"
 #include "optimal_msglen.h"
 #include "write_obsmap.h"
-END INTERFACE
-
-INTERFACE GLOBAL
-#include "real_global.h"
 END INTERFACE
 
 !-----------------------------------------------------------------------
@@ -274,7 +270,7 @@ endif
 if (SHUFFLE_CMA .and. NUM_OUTPUT_FILES > 0) then
   local_DDR(:) = 0
   if (myproc == 1) local_DDR(:) = CMA_DDRS(:,1)
-  CALL global('SUM', log_io, local_DDR, size(local_DDR), -1)
+  CALL MPL_ALLREDUCE(local_DDR, 'SUM', LDREPROD=.FALSE.)
 
   CALL write_obsmap(log_io, obs, dim1_obs, global_nobs,local_DDR)
 

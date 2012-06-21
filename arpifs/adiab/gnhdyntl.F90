@@ -222,6 +222,7 @@ SUBROUTINE GNHDYNTL(CDCONF &
 !     --------------
 !        Original : September 1998
 !        99-11-15 C. Fischer: clean and call gnhpdvdtl
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -233,7 +234,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPV     ,&
             &RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
 USE YOMCT0   , ONLY : LSPRT    ,LRPLANE  ,LVSLWBC
 USE YOMDYN   , ONLY : SIDELP   ,SIRDEL   ,SITLAF   ,SIDPHI   ,&
-            &NLOSP    ,BETADT   ,SITR     ,LADVAMV
+            &BETADT   ,SITR     ,LADVAMV
 USE YOMGEM   , ONLY : RSTRET
 
 
@@ -686,13 +687,8 @@ ENDDO
 !
 
 DO JROF=KSTART,KPROF
-  IF(NLOSP == 0)THEN
-    ZFLAG5(JROF)=_ONE_/PRES5(JROF,NFLEVG)
-    ZFLAG(JROF)=-PRES0(JROF,NFLEVG)/(PRES5(JROF,NFLEVG))**2
-  ELSEIF(NLOSP == 1)THEN
-    ZFLAG5(JROF)=_ONE_
-    ZFLAG(JROF)=_ZERO_
-  ENDIF
+  ZFLAG5(JROF)=_ONE_/PRES5(JROF,NFLEVG)
+  ZFLAG(JROF)=-PRES0(JROF,NFLEVG)/(PRES5(JROF,NFLEVG))**2
   PSPT1 (JROF)=PSPT1 (JROF)-PDT*PSDVBC0(JROF,NFLEVG)*ZFLAG5(JROF)&
    &-PDT*PSDVBC5(JROF,NFLEVG)*ZFLAG(JROF)
 ENDDO

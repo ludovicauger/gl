@@ -59,7 +59,7 @@ USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPNINV   ,JPPXZ   ,&
                      &JPPXT    ,JPPXU    ,JPPXV    ,JPPXHU  ,JPPXT2   ,&
                      &JPPXH2   ,JPPXU1   ,JPPXV1   ,JPPXST  ,JPPXSN
 USE PARDIMO  , ONLY : JPNOTP
-USE YOMDB    , ONLY : MOBODY   ,MDBFLG   ,MDBESQN
+USE YOMDB
 USE YOMOBA   , ONLY : MUTILW
 USE YOMLUN   , ONLY : NULOUT
 USE QACOST   , ONLY : QPOHZ    ,QRNU     ,QPOVZ
@@ -112,6 +112,7 @@ REAL_B :: PKZ1, ZA2, ZKZ, ZNU2, ZVAR
 
 #include "qabitu.h"
 #include "qavari.h"
+#include "openmp_obs.h"
 
 !--------------------------------------------------------------------
 !  - 1 -  Initialisations

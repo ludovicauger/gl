@@ -2,12 +2,12 @@ SUBROUTINE shuffle_rest(kpoolno, kandat, kantim, kddr, krep, pddr)
 
 #include "tsmbkind.h"
 
-USE yomdb, only : ROBDDR, ROBHDR
+USE yomdb, only : ROBDDR, ROBHDR, MOBHDR,  L_canari
 USE yomdb, only : MDB_andate_AT_desc, MDB_antime_AT_desc, &
                   MLNK_desc2ddrs, MLNK_desc2index, &
                   MDB_ddrno_AT_ddrs, MDB_wordno_AT_ddrs, &
-                  MDB_bulkdata_AT_ddrs
-USE YOMCMDDR, ONLY : NLENCD1, NLENCD2
+                  MDB_bulkdata_AT_ddrs, MDB_tslot_AT_index
+USE YOMCMDDR, ONLY : NLENCD1, NLENCD2, NCD1TSL_NUMSLOTS, NCD1TO
 
 IMPLICIT NONE
 
@@ -34,6 +34,7 @@ DO J=1,NLENCD2
 ENDDO
 
 ROBDDR(1:kddr,MDB_bulkdata_AT_ddrs) = pddr(1:kddr)
+if (L_canari) ROBDDR(NCD1TSL_NUMSLOTS ,MDB_bulkdata_AT_ddrs) = 1
 
 CALL PUTATDB('@DDRS', -1, info, 2)
 

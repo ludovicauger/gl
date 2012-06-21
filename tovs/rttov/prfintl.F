@@ -2,7 +2,11 @@
      *  KNPF,KLENPF,KNAV,KNSAV,KNSSV,KNCV,KNCHPF,
      *  PANGL,PANGA,PANGS,PANGSA,PGRODY,KSURF,KSAT,
      *  SQWVAP,SQOZON,SQQ,SQQA,SQQO,XXM,XXW,XXO,PSAV5,
-     *  SQWVA5,SQOZO5,SQQ5,SQQA5,SQQO5,XXM5,XXW5,XXO5)
+     *  SQWVA5,SQOZO5,SQQ5,SQQA5,SQQO5,XXM5,XXW5,XXO5,
+     *  XPATH,XPATH1,SQTPTH,
+     *  FRACPC,NLEVC5,
+     *  TEMP,WMIX,OZON,CLDW,TA,WMIXS,TS,SURFP,CLDP,CLDF,EMIS,
+     *  NLEVS5,SURFW5,FRACPS,SURFW)
 C
 C**** *PRFINTL* - TL OF SET-UP FOR PROFILE VARIABLES FOR *RT* CALCS.
 C
@@ -96,11 +100,7 @@ C*    *COMMON*
 C          SEE *COMMON* DECK.
 #include "cparam.h"
 #include "geocon.h"
-#include "geopth.h"
 #include "grody.h"
-#include "surftl.h"
-#include "prfvartl.h"
-#include "ircldtl.h"
 #include "xxtautl.h"
 C
 C      IMPLICIT LOGICAL(L),CHARACTER*8(C)
@@ -112,6 +112,16 @@ C
       REAL PSAV5(NJPNSAV,KNPF)
       REAL PCV(NJPNCV,KNPF),PSSV(NJPNSSV,KNPF),PGRODY(6,KNPF)
       INTEGER KSURF(KNPF)
+      REAL XPATH(JPPF),XPATH1(JPPF),SQTPTH(JPPF)
+      REAL FRACPC(JPPF)
+      INTEGER NLEVC5(JPPF)
+      REAL TEMP(JPLEV,JPPF),WMIX(JPLEV,JPPF),OZON(JPLEV,JPPF),
+     *CLDW(JPLEV,JPPF),TA(JPPF),WMIXS(JPPF),
+     *TS(JPPF),SURFP(JPPF),CLDP(JPPF),CLDF(JPPF),
+     *EMIS(JPCHPF)
+      INTEGER NLEVS5(JPPF)
+      REAL SURFW5(JPPF)
+      REAL FRACPS(JPPF),SURFW(JPPF)
       DATA DTR/0.0174533/           ! DEGS TO RADS = PI/180
       DATA ZANGMX/89./,ZPTHMX/1.0E6/
 C
@@ -161,7 +171,7 @@ C....surface variables
            ELSE
             SURFW(J) = 0.
            ENDIF
-           SURFD(J) = 0.                    ! No TL of surf wind direction (deg)   
+C           SURFD(J) = 0.                    ! No TL of surf wind direction (deg)   
 C...cloud variables        
            CLDP(J)  = PCV(1,J)              ! cloud top pressure (hPa)
            CLDF(J)  = PCV(2,J)              ! cloud fraction (0-1)
@@ -202,7 +212,9 @@ C*         5.   SET UP PROFILE VARIABLES FOR TRANSMITTANCE CALC.
 C               --- -- ------- --------- --- ------------- ----
  500  CONTINUE
       CALL PRFTAUTL(KNPF,SQWVAP,SQOZON,SQQ,SQQA,SQQO,XXM,XXW,XXO,
-     *                   SQWVA5,SQOZO5,SQQ5,SQQA5,SQQO5,XXM5,XXW5,XXO5)
+     *                   SQWVA5,SQOZO5,SQQ5,SQQA5,SQQO5,XXM5,XXW5,XXO5,
+     *                   XPATH,XPATH1,SQTPTH,
+     *                   TEMP,WMIX,OZON)
 C
 C     -----------------------------------------------------------------
 C

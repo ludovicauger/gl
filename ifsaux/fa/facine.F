@@ -21,6 +21,14 @@ C*
 C       En mode multi-taches, il doit y avoir verrouillage du fichier
 C     concerne avant l'appel au sous-programme.
 C
+C     Modifications
+C     -------------
+C  Juin 2001, D. Paradis, DT/DSI/DEV:
+C
+C    -retrait du compactage lorsqu'il conduit a un article de longueur
+C     superieure a celle obtenue sans le compactage (permet aussi de
+C     dimensionner KCHAMP a ILCHAM+2 sans risquer un debordement)
+C
 #include "precision.h"
 C
 #include "facomp.h"
@@ -38,7 +46,8 @@ C
       INTEGER ILCHAM, ISTRIA, IVALC1, IVALC2, J, IDECAL, ICPACK, IPUILA
       INTEGER ITRONC, IIND, ILOW, IHIGH, JTRON, IDIMNC, ILDISP, INBITS
       INTEGER IL, IADD, IRANGC, IARR, IILCHAM, INMOCC, IERR, INIMES
-      INTEGER INUMER, IAUXIL
+      INTEGER INUMER, IAUXIL, ITRONC2, ILONGFA, ILONGSEC, ILONGDATA
+      INTEGER ILONGD
 C
       INTEGER (KIND=JPDBLE) ICHAMP(JPXCHA), ICHAUX(JPXCHA)
       INTEGER IB2PAR (JPLB2P)
@@ -54,8 +63,6 @@ C
         KREP=-66
         GOTO 1001
       ENDIF
-C
-      ISTRIA=0
 C**
 C     2.  -  FABRICATION DE L'ARTICLE A ECRIRE SUR LE FICHIER.
 C-----------------------------------------------------------------------
@@ -65,18 +72,54 @@ C
       IRANGC=NUCADR(KRANG)
       LLMLAM=LIMLAM(IRANGC)
 C
+C  Initialisation du nombre de valeurs du champ (ILCHAM)
+C                 du type de champ (IVALC2): spectral/pdg
+C                 du type de representation de donnees (IB2PAR(1))
+C                 du nombre de bits utilises pour le compactage
+C                 de la longueur (en mots de 64 bits) de l'enrobage de l'article
+C                          FA (ILONGFA) + les donnees non compactees (en spectral)
+C                 de la longueur (en octets) des sections 0, 1 et 5 du GRIB
+C                          devant apparaitre dans l'article FA (ILONGSEC)
+C                 de la longueur (en bits) de la section 4 du GRIB (ILONGDATA),
+C                          devant etre un multiple de 16 bits.
+C
+C ILONGSEC= 4 (S0) + 24 (S1) + 4 (S5) pour le GRIB version 0
+      ILONGSEC=32
       IF (LDCOSP) THEN
+C
+        IVALC2=1
+        INBITS=NBFCSP(KRANG)
 C
         IF (LLMLAM) THEN
           IB2PAR(1)=34
           ILCHAM=NSFLAM(IRANGC)
-        ELSE
-          ILCHAM=(1+MTRONC(IRANGC))**2
-          IB2PAR(1)=80
-        ENDIF
+          IF (IVALC1.GT.0) THEN
+C calcul du nombre de coefficients non compactes ISTRIA
+            ICPACK=NSTROF(KRANG)
+            ITRONC=MTRONC(IRANGC)
+            ITRONC2=-NTYPTR(IRANGC)
+            ISTRIA=4*(1+ITRONC+ITRONC2+(ICPACK*(ICPACK-1)/2))
 C
-	IVALC2=1
-        INBITS=NBFCSP(KRANG) 
+            ILONGFA=3+2*IVALC1+ISTRIA
+C  Les 88 bits correspondent aux 11 octets d'enrobage GRIB V0 de la section 4
+            ILONGDATA=(ILCHAM-ISTRIA)*INBITS + 88
+          ENDIF
+        ELSE
+          IF (IVALC1.EQ.-1) THEN
+            ILCHAM=(1+MTRONC(IRANGC))*(2+MTRONC(IRANGC))
+          ELSE
+            ILCHAM=(1+MTRONC(IRANGC))**2
+          ENDIF
+          IB2PAR(1)=80
+          IF (IVALC1.GT.0) THEN
+            ICPACK=NSTROF(KRANG)
+C calcul du nombre de coefficients non compactes IDIMNC
+            IDIMNC=(1+ICPACK)**2
+            ILONGFA=3+2*IVALC1+IDIMNC
+C  Les 144 bits correspondent aux 18 octets d'enrobage GRIB V0 de la section 4
+            ILONGDATA=ILCHAM*INBITS + IDIMNC*(32-INBITS) + 144
+          ENDIF
+        ENDIF
 C
       ELSE
 C
@@ -84,10 +127,40 @@ C
         IVALC2=0
         IB2PAR(1)=34
         INBITS=NBFPDG(KRANG)
+        IF (IVALC1.GT.0) THEN
+          ILONGFA=1+2*IVALC1
+C  Les 88 bits correspondent aux 11 octets d'enrobage GRIB V0 de la section 4
+          ILONGDATA=ILCHAM*INBITS + 88
+        ENDIF
 C
       ENDIF
 C
-      IF (IVALC1.EQ.0) THEN
+C  Retrait du compactage si celui-ci s'avere conduire
+C  a un article plus long qu'en l'absence de compactage:
+C
+      IF (IVALC1.GT.0) THEN
+C Arrondi de ILONGDATA au premier multiple de 16 superieur ou egal
+        ILONGDATA=16*(1+(ILONGDATA-1)/16)
+C Calcul du nombre de mots (64 bits) de la partie GRIB
+        ILONGD=1+(ILONGDATA+8*ILONGSEC-1)/64
+C On ajoute l'enrobage FA et les eventuelles donnees non compactees
+        ILONGD=ILONGD+ILONGFA
+        IF (ILONGD.GT.ILCHAM+2) THEN
+          WRITE (*,*)
+     S    '///// FACINE:  the packing of article ',CDNOMA,
+     S    ' is not done because it will generate'
+          WRITE (*,*)
+     S    '         a size ( ',ILONGD,' words ) bigger than',
+     S    ' the one ( ',ILCHAM+2,' words ) obtained without packing.'
+          IVALC1=0
+          WRITE (*,*)
+        ENDIF
+C       WRITE (*,*) 'FACINE:  ILONGD = ',ILONGD
+      ENDIF
+C
+      ISTRIA = 0
+C
+      IF (IVALC1.EQ.-1.OR.IVALC1.EQ.0) THEN
 C
 C          Cas ou il n'y a aucun codage...
 C     transfert du tableau d'entree a la suite des 2 valeurs
@@ -118,7 +191,6 @@ C
         IB2PAR(6)=2
         IPUILA=NPUFLA(KRANG)
         ITRONC=MTRONC(IRANGC)
-        ICPACK=NSTROF(KRANG)
 C
         IF (LDCOSP) THEN
 C
@@ -147,7 +219,6 @@ C Number of elements in sub-triangle+axes:ISTRIA
             ISTRIA=ILCHAM-IIND
             IDIMNC=0
           ELSE
-            IDIMNC=(1+ICPACK)**2
             ISTRIA=IDIMNC
           ENDIF
 C
@@ -222,7 +293,7 @@ C
              ELSE
                IHIGH=ILOW+4*(ICPACK+1-JTRON)-1
                IF (IHIGH.LE.ILOW) IHIGH=ILOW+3
-             ENDIF     
+             ENDIF
 C
              DO 3201 J=ILOW,IHIGH
              IIND=IIND+1
@@ -231,7 +302,7 @@ C
 C
              DO 3202 J=1,ISTRIA
              KVALCO(IDECAL+INMOCC+J)=ICHAUX(J)
- 3202        CONTINUE 
+ 3202        CONTINUE
 C
             ELSE
 C
@@ -249,7 +320,7 @@ C
 C
         IF (LLMLAM) THEN
            KLONGD=IDECAL+INMOCC+ISTRIA
-        ELSE   
+        ELSE
            KLONGD=IDECAL+INMOCC+IDIMNC
         ENDIF
 C
@@ -267,7 +338,7 @@ C
 C
       IF (LFAMOP.OR.LLFATA) THEN
         INIMES=2
-        CLNSPR='FANDAI'
+        CLNSPR='FACINE'
         INUMER=JPNIIL
 C
         WRITE (UNIT=CLMESS,FMT='(''KREP='',I4,'', KRANG='',I4,

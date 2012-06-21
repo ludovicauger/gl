@@ -14,9 +14,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NTEMP
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMOBA   , ONLY : MNBOTP
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,MLNKH2B  ,&
-                     &MDBTLA   ,MDBOTP   ,MDBVNM   ,MDBPPP   ,MDBRDFL  ,&
-                     &MDBFLG
+USE YOMDB
 USE QAKEKI   , ONLY : NDBPAF   ,NDBPACQ  ,NCQFCO   ,NCQFPC   ,&
                      &NCQFPI   ,NCQFIN   ,NCQECO   ,NCQEPC   ,NCQEPI   ,&
                      &NCQEIN   ,NCQKCO   ,NCQKPC   ,NCQKPI   ,NCQKIN   ,&
@@ -67,6 +65,7 @@ INTEGER_M :: IADH, IADO, IADQ, IADT, IADU, IADV, IADW,&
             &JWT, JWU, JWV
 
 #include "qabitu.h"
+#include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 

@@ -1,7 +1,7 @@
 SUBROUTINE LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV &
-                 &,KFLDN,KFLDX,KBUF,KFLD,KSEP,KMAP,PSIGN &
+                 &,KFLDN,KFLDX,KBUF,KFLD,KSEP,KMAP,PSIGN,LDVECADIN &
                  &,PDLAT,PDLO,PDLAT5,PDLO5,KL0 &
-                 &,KINC,PZINC,KDIM,PXSL5,PXF,PXF5)
+                 &,KINC,PZINC,KDIM,PXSL,PXSL5,PXF,PXF5)
 
 USE YOMSLREP, ONLY : LSLADREP
 #ifdef DOC
@@ -17,9 +17,9 @@ USE YOMSLREP, ONLY : LSLADREP
 !**   Interface.
 !     ----------
 !        *CALL* *LAIDLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX,KBUF,KFLD,KSEP,KMAP,PSIGN
+!                      ,KFLDN,KFLDX,KBUF,KFLD,KSEP,KMAP,PSIGN,LVECADIN
 !                      ,PDLAT,PDLO
-!                      ,PDLAT5,PDLO5,KL0,KINC,PZINC,KDIM,PXSL5
+!                      ,PDLAT5,PDLO5,KL0,KINC,PZINC,KDIM,PXSL,PXSL5
 !                      ,PXF,PXF5)
 
 !        Explicit arguments :
@@ -45,6 +45,7 @@ USE YOMSLREP, ONLY : LSLADREP
 !          KMAP    - mapping array for bit reproducibility
 !          PSIGN   - sign (+ or -) to be applied to point (symmetric/
 !                    antisymmetric properties at polar latitudes)
+!          LDVECADIN - switch for scalar adjoint interpolation
 !          PXF     - interpolated variable.
 ! ----------------------- trajectory variables ---------------------------
 !          PDLAT5  - weight (distance) for horizontal linear interpolation
@@ -64,6 +65,7 @@ USE YOMSLREP, ONLY : LSLADREP
 !                    on a same latitude.
 !          PDLO    - weights (distances) for horizontal linear interpolation
 !                    on a same longitude.
+!          PXSL    - semi-lagrangian variable.
 
 !        Implicit arguments :
 !        --------------------
@@ -93,6 +95,7 @@ USE YOMSLREP, ONLY : LSLADREP
 !      Modified 00-02-09 by C. Temperton: KSEP introduced.     
 !      Modified 00-02-17 by C. Temperton: more optimization....
 !      Modified 00-07-11 by G. Mozdzynski: bit reproducibility support
+!      Modified 01-02-27 by C. Temperton: LVECADIN option.
 !     ------------------------------------------------------------------
 #endif
 !     INPUT:
@@ -117,6 +120,10 @@ INTEGER_M :: KDIM
 
 INTEGER_M :: KL0(KPROMB,KFLEV,1:2)
 INTEGER_M :: KMAP(KPROMB,4,KFLEV)
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL :: LDVECADIN
+
 REAL_B :: PSIGN(KPROMB,4,KFLEV)
 REAL_B :: PDLAT5(KPROMB,KFLEV)
 REAL_B :: PDLO5 (KPROMB,KFLEV,1:2)
@@ -129,6 +136,7 @@ REAL_B :: PXF5(KPROMB,KFLEV)
 !     INPUT/OUTPUT:
 REAL_B :: PDLAT(KPROMB,KFLEV)
 REAL_B :: PDLO (KPROMB,KFLEV,1:2)
+REAL_B :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IB, ILEV, JJLEV, JLEV, JROF, IBASE
@@ -136,6 +144,8 @@ INTEGER_M :: IB, ILEV, JJLEV, JLEV, JROF, IBASE
 !     LOCAL REAL SCALARS
 REAL_B :: ZDLAT, ZDLAT5, ZDLO1, ZDLO15, ZDLO2, ZDLO25,&
           &ZVALLO1, ZVALLO15, ZVALLO2, ZVALLO25
+
+REAL_B :: ZSUM(KPROMB,4,KFLEV)
 
 
 !     ------------------------------------------------------------------
@@ -148,6 +158,57 @@ IBASE=(KFLD-1)*KPROMA
 ILEV=1
 
 IF( LSLADREP )THEN
+
+  IF (.NOT.LDVECADIN) THEN
+
+    DO JLEV=1,KFLEV
+
+      DO JROF=KSTART,KPROF
+
+!     Computation of coordinates and distances (trajectory).
+
+        ZDLAT5 =PDLAT5(JROF,JLEV)
+        ZDLO15 =PDLO5(JROF,JLEV,1)
+        ZDLO25 =PDLO5(JROF,JLEV,2)
+
+!     Interpolation (TRAJECTORY).
+
+        ZVALLO15=PXSL5(KL0(JROF,JLEV,1)+1) + ZDLO15*&
+         &( PXSL5(KL0(JROF,JLEV,1)+2)-PXSL5(KL0(JROF,JLEV,1)+1) )
+        ZVALLO25=PXSL5(KL0(JROF,JLEV,2)+1) + ZDLO25*&
+         &( PXSL5(KL0(JROF,JLEV,2)+2)-PXSL5(KL0(JROF,JLEV,2)+1) )
+!         May not need this, but keep it for now:
+        PXF5(JROF,JLEV)= ZVALLO15 + ZDLAT5*(ZVALLO25-ZVALLO15)
+
+!     Interpolation (adjoint).
+
+        ZVALLO1=(_ONE_-ZDLAT5)*PXF(JROF,JLEV)
+        ZVALLO2=ZDLAT5*PXF(JROF,JLEV)
+        ZDLAT=(ZVALLO25-ZVALLO15)*PXF(JROF,JLEV)
+        ZSUM(JROF,1,JLEV)= PSIGN(JROF,1,JLEV)*((_ONE_-ZDLO15)*ZVALLO1)
+        ZSUM(JROF,2,JLEV)= PSIGN(JROF,2,JLEV)*(ZDLO15*ZVALLO1)
+        ZDLO1=ZVALLO1*( PXSL5(KL0(JROF,JLEV,1)+2)-PXSL5(KL0(JROF,JLEV,1)+1) )
+        ZSUM(JROF,3,JLEV)= PSIGN(JROF,3,JLEV)*((_ONE_-ZDLO25)*ZVALLO2)
+        ZSUM(JROF,4,JLEV)= PSIGN(JROF,4,JLEV)*(ZDLO25*ZVALLO2)
+        ZDLO2=ZVALLO2*( PXSL5(KL0(JROF,JLEV,2)+2)-PXSL5(KL0(JROF,JLEV,2)+1) )
+  
+        PDLAT(JROF,JLEV)=PDLAT(JROF,JLEV)+ZDLAT
+        PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1)+ZDLO1
+        PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2)+ZDLO2
+
+      ENDDO
+    ENDDO
+
+    DO JROF=KSTART,KPROF
+      DO JLEV=1,KFLEV
+        PXSL(KMAP(JROF,1,JLEV))=PXSL(KMAP(JROF,1,JLEV))+ZSUM(JROF,1,JLEV)
+        PXSL(KMAP(JROF,2,JLEV))=PXSL(KMAP(JROF,2,JLEV))+ZSUM(JROF,2,JLEV)
+        PXSL(KMAP(JROF,3,JLEV))=PXSL(KMAP(JROF,3,JLEV))+ZSUM(JROF,3,JLEV)
+        PXSL(KMAP(JROF,4,JLEV))=PXSL(KMAP(JROF,4,JLEV))+ZSUM(JROF,4,JLEV)
+      ENDDO
+    ENDDO
+
+  ELSE
 
   DO JJLEV=1,KSEP
     DO JLEV=JJLEV,KFLEV,KSEP
@@ -198,7 +259,55 @@ IF( LSLADREP )THEN
     ENDDO
   ENDDO
 
-ELSE
+  ENDIF
+
+ELSE         ! (non-reproducible)
+
+  IF (.NOT.LDVECADIN) THEN
+
+    DO JLEV=1,KFLEV
+  
+      DO JROF=KSTART,KPROF
+  
+!     Computation of coordinates and distances (trajectory).
+
+        ZDLAT5 =PDLAT5(JROF,JLEV)
+        ZDLO15 =PDLO5(JROF,JLEV,1)
+        ZDLO25 =PDLO5(JROF,JLEV,2)
+
+!     Interpolation (TRAJECTORY).
+
+        ZVALLO15=PXSL5(KL0(JROF,JLEV,1)+1) + ZDLO15*&
+         &( PXSL5(KL0(JROF,JLEV,1)+2)-PXSL5(KL0(JROF,JLEV,1)+1) )
+        ZVALLO25=PXSL5(KL0(JROF,JLEV,2)+1) + ZDLO25*&
+         &( PXSL5(KL0(JROF,JLEV,2)+2)-PXSL5(KL0(JROF,JLEV,2)+1) )
+!         May not need this, but keep it for now:
+        PXF5(JROF,JLEV)= ZVALLO15 + ZDLAT5*(ZVALLO25-ZVALLO15)
+
+!     Interpolation (adjoint).
+  
+        ZVALLO1=(_ONE_-ZDLAT5)*PXF(JROF,JLEV)
+        ZVALLO2=ZDLAT5*PXF(JROF,JLEV)
+        ZDLAT=(ZVALLO25-ZVALLO15)*PXF(JROF,JLEV)
+        PXSL(KL0(JROF,JLEV,1)+1)=PXSL(KL0(JROF,JLEV,1)+1)&
+         &+(_ONE_-ZDLO15)*ZVALLO1
+        PXSL(KL0(JROF,JLEV,1)+2)=PXSL(KL0(JROF,JLEV,1)+2)&
+         &+ZDLO15*ZVALLO1
+        ZDLO1=ZVALLO1*( PXSL5(KL0(JROF,JLEV,1)+2)-PXSL5(KL0(JROF,JLEV,1)+1) )
+        PXSL(KL0(JROF,JLEV,2)+1)=PXSL(KL0(JROF,JLEV,2)+1)&
+         &+(_ONE_-ZDLO25)*ZVALLO2
+        PXSL(KL0(JROF,JLEV,2)+2)=PXSL(KL0(JROF,JLEV,2)+2)&
+         &+ZDLO25*ZVALLO2
+        ZDLO2=ZVALLO2*( PXSL5(KL0(JROF,JLEV,2)+2)-PXSL5(KL0(JROF,JLEV,2)+1) )
+  
+        PDLAT(JROF,JLEV)=PDLAT(JROF,JLEV)+ZDLAT
+        PDLO(JROF,JLEV,1)=PDLO(JROF,JLEV,1)+ZDLO1
+        PDLO(JROF,JLEV,2)=PDLO(JROF,JLEV,2)+ZDLO2
+  
+      ENDDO
+    ENDDO
+
+  ELSE
 
   DO JJLEV=1,KSEP
     DO JLEV=JJLEV,KFLEV,KSEP
@@ -248,6 +357,8 @@ ELSE
       ILEV=ILEV+1
     ENDDO
   ENDDO
+
+  ENDIF
 
 ENDIF
 

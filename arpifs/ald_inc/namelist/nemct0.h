@@ -3,7 +3,7 @@
 
 !     ------------------------------------------------------------------
 NAMELIST/NEMCT0/NBICOU,NBICOT,NBICOQ,NBICOP,&
-               &NBICPD,NBICVD,NECRIPL,NGRSP,&
+               &NBICPD,NBICVD,NECRIPL,&
                &NECOAD,NECOTL,LE0COTA,LQCPL,&
                &NFRLSG,N1LSG,NLSGTS,RLSDX,NECRILSG,LRDLSG
 

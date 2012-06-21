@@ -37,7 +37,7 @@ SUBROUTINE NGERSTA(KOBHDR,KCOUNT,KRSTA)
 
 USE YOMCMHDR , ONLY : NCMRACBP ,NCMRACOC ,NCMRPABP ,NCMRPAOC ,&
             &         NCMRREBP ,NCMRREOC ,NCMRBLBP ,NCMRBLOC
-USE YOMDB    , ONLY : MDBRST
+USE YOMDB
 
 
 IMPLICIT NONE
@@ -57,6 +57,8 @@ INTEGER_M :: IACT, IBLA, ICMRST, IPAS, IREJ, J
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

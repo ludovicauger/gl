@@ -1,4 +1,4 @@
-SUBROUTINE SPODTS(KULDICO,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
+SUBROUTINE SPODTS(KULDICO,KULOUT,KFIELD,KFLDSUR,&
                   &KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,KACM0,KCPEC2,&
                   &KMYMS,KDIR,PSPECS,PSPECC)
 #ifdef DOC
@@ -12,7 +12,7 @@ SUBROUTINE SPODTS(KULDICO,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
 
 !**   Interface.
 !     ----------
-!         *CALL* SPODTS(KULDICO,LDOPEN,KULOUT,KFIELD,KFLDSUR,
+!         *CALL* SPODTS(KULDICO,KULOUT,KFIELD,KFLDSUR,
 !                       KNSMAX,KASM0,KSPEC2,KUMTP,KNCMAX,KACM0,KCPEC2,
 !                       KMYMS,KDIR,PSPECS,PSPECC)
 
@@ -21,7 +21,6 @@ SUBROUTINE SPODTS(KULDICO,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
 
 !      KULDICO     - Logical unit number where dilatation matrices    (INPUT)
 !                    are stored.
-!      LDOPEN      - if .F., matrix files are to be opened and closed (INPUT)
 !      KULOUT      - Output logical unit.                             (INPUT)
 !      KFIELD      - Number of spectral fields to be transformed.     (INPUT)
 !      KFLDSUR     - Odd number above KFIELD for dimensioning.        (INPUT)
@@ -78,6 +77,7 @@ SUBROUTINE SPODTS(KULDICO,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
 !         (matrix files opened/closed earlier/later or not : LDOPEN)
 !        Modified by L. Isaksen  95-06-06 : Reordering of spectral arrays
 !        Modified by K. YESSAD 00-01-10: bugfix for "dm 1 proc".
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -101,7 +101,6 @@ INTEGER_M :: KULDICO
 INTEGER_M :: KULOUT
 INTEGER_M :: KUMTP
 
-LOGICAL LDOPEN
 INTEGER_M :: KASM0(0:KNSMAX),KACM0(0:KNCMAX),KMYMS(1:KUMTP)
 !     INPUT/OUTPUT:
 REAL_B :: PSPECS(KFLDSUR,KSPEC2),PSPECC(KFLDSUR,KCPEC2)
@@ -149,9 +148,7 @@ INAR=KNSMAX+1
 
 ! --- this code is valid at least for nproc=1 --------------------------------
 
-IF (LDOPEN) THEN
-  CALL LFIPOS(IRP,KULDICO)
-ELSEIF (KDIR == 1) THEN
+IF (KDIR == 1) THEN
   CALL LFIOUV(IRP,KULDICO,.TRUE.,'MATDILA','UNKNOWN',.TRUE.,&
    &.FALSE.,1,INAR,INARI)
 ELSEIF (KDIR == -1) THEN
@@ -172,7 +169,7 @@ DO JMLOC=1,KUMTP
 
 ENDDO
 
-IF (.NOT.LDOPEN) CALL LFIFER(IRP,KULDICO,'UNKNOWN')
+CALL LFIFER(IRP,KULDICO,'UNKNOWN')
 
 RETURN
 END SUBROUTINE SPODTS

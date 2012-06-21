@@ -16,10 +16,11 @@ SUBROUTINE CARCFO
 #include "tsmbkind.h"
 
 USE YOMDIMO  , ONLY : NOBTOT
-USE YOMDB    , ONLY : ROBODY   ,MOBODY   ,MDBVNM   ,MDBPRL   ,MDBRBPIO
+USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMLUN   , ONLY : NULOUT
+USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
 USE YOMANCS  , ONLY : RMDI
+USE YOMCUN   , ONLY : CMAFILES
 
 
 IMPLICIT NONE
@@ -30,6 +31,8 @@ INTEGER_M :: INWAG, INFO, IRET, IVNM, JW
 ! LOCAL REAL SCALARS
 REAL_B :: ZINFO
 
+#include "openmp_obs.h"
+
 !-----------------------------------------------------------------------
 !  - 1 -  Recuperation des observations en memoire.
 !         ----------------------------------------
@@ -38,7 +41,7 @@ WRITE (NULOUT,101)
 
 CALL GETDB('CARCFO',0, IRET, INFO, 0, ZINFO, 0, -1, -1, -1, -1, -1)
 
-101 FORMAT(//,6X,23('*'),/,6X,'*   Debut de CARCFO   *',/,6X,23('*'))
+101 FORMAT(/,6X,23('*'),/,6X,'*   Debut de CARCFO   *',/,6X,23('*'))
 
 !-----------------------------------------------------------------------
 !  - 2 -  Conversion des pressions ( Log P en P ).
@@ -60,10 +63,21 @@ ENDDO
 
 CALL PUTDB('CARCFO', 0, IRET, INFO, 0, ZINFO, 0)
 
-WRITE (NULOUT,403) INWAG
+WRITE (NULOUT,301) INWAG
 
-403 FORMAT(/,2X,I15,' parametres traites',&
-          &//,6X,21('*'),/,6X,'*   Fin de CARCFO   *',/,6X,21('*'),//)
+301 FORMAT(/,2X,I15,' parametres traites')
+
+!-----------------------------------------------------------------------
+!  - 4 -  Mise a jour definitive de la base des observations.
+!	  --------------------------------------------------
+
+WRITE (NULOUT,401) CMAFILES(1)
+CALL WRITEOBA(NCMAFL(1),CMAFILES(1),1)
+
+WRITE (NULOUT,402)
+
+401 FORMAT(/,' Creation du fichier ',A12)
+402 FORMAT(/,6X,21('*'),/,6X,'*	  Fin de CARCFO	  *',/,6X,21('*'),//)
 
 !-----------------------------------------------------------------------
 RETURN

@@ -6,21 +6,13 @@ SUBROUTINE SU0PHY(KULOUT)
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
-            &LCAPE    ,LCONDWT  ,LCVPP    ,LCVDD    ,LCVEVAP  ,&
-            &LHUNEG   ,LNECPP   ,LNEIGE   ,&
-            &LRNUMX   ,L2PHYS   ,LANALYS  ,LCVRA    ,LGWD     ,&
+            &LCAPE    ,LCONDWT  ,LCVPP    ,LCVDD    ,LCVEVAP  ,LHUNEG   ,&
+            &LNEIGE   ,LRNUMX   ,L2PHYS   ,LCVRA    ,LGWD     ,&
             &LGWDC    ,LHMTO    ,LNEBCO   ,LNEBN    ,LNEBR    ,&
             &LNEBT    ,LOZONE   ,LRAY     ,LRAYFM   ,LRAYFM15 ,&
             &LRRMES   ,LSFHYD   ,LSNV     ,LSOLV    ,LFGEL    ,&
-            &LSRCON   ,&
-            &LSTRA    ,LSTRAS   ,LSUCV    ,LSUST    ,LTHERMO  ,&
-            &LVDIF    ,&
-            &LTCOEFK  ,LTCVIMP  ,LTDIFUS  ,LTDRAC   ,LTDRAG   ,&
-            &LTDRME   ,LTDRO    ,LTDROV   ,LTHMT    ,LTNEBC   ,&
-            &LTNEBR   ,LTNEBT   ,LTOZONE  ,LTPLUIE  ,LTPLUIS  ,&
-            &LTRANEB  ,LTRADIN  ,LTSOL    ,LTSUP    ,LTTQSAT  ,&
-            &LTVEG    ,LRAYLU   ,LRAYPL   ,LFGELS   ,LCVLIS   ,&
-            &LCVCAS   ,LVGSN
+            &LSRCON   ,LSTRA    ,LSTRAS   ,LTHERMO  ,LVDIF    ,&
+            &LRAYLU   ,LRAYPL   ,LCVLIS   ,LCVCAS   ,LVGSN
 USE YOEPHY   , ONLY : LEPHYS    ,LEAERO   ,&
             &LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
             &LEOZOC   ,LEQNGT   ,LERADC   ,LERADI   ,LERADS   ,&
@@ -124,6 +116,7 @@ USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
 !        Modified by D. Giard     : 00-10-25 LVGSN (snow and vegetation)
 !        Modified by E. Bazile    : 00-11-12 CYCORA's defaul value.      
 !        Modified by F. Bouyssel  : 01-03-03 LRRMESSP     
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -165,12 +158,10 @@ LCVPP=.FALSE.
 LCVDD=.FALSE.
 LCVEVAP=.FALSE.
 LHUNEG=.TRUE.
-LNECPP=.FALSE.
 LNEIGE=.TRUE.
 LRNUMX=.FALSE.
 L2PHYS=.FALSE.
 
-LANALYS=.FALSE.
 LCVRA=.FALSE.
 LGWDC=.FALSE.
 LGWD=.FALSE.
@@ -190,37 +181,12 @@ LSFHYD=.FALSE.
 LSNV=.FALSE.
 LSOLV=.FALSE.
 LFGEL=.FALSE.
-LFGELS=.FALSE.
 LSRCON=.FALSE.
 LSTRA=.FALSE.
 LSTRAS=.FALSE.
-LSUCV=.FALSE.
-LSUST=.FALSE.
 LTHERMO=.FALSE.
 LVDIF=.FALSE.
 LVGSN=.FALSE.
-
-LTCOEFK=.FALSE.
-LTCVIMP=.FALSE.
-LTDIFUS=.FALSE.
-LTDRAC=.FALSE.
-LTDRAG=.FALSE.
-LTDRME=.FALSE.
-LTDRO=.FALSE.
-LTDROV=.FALSE.
-LTHMT=.FALSE.
-LTNEBC=.FALSE.
-LTNEBR=.FALSE.
-LTNEBT=.FALSE.
-LTOZONE=.FALSE.
-LTPLUIE=.FALSE.
-LTPLUIS=.FALSE.
-LTRANEB=.FALSE.
-LTRADIN=.FALSE.
-LTSOL=.FALSE.
-LTSUP=.FALSE.
-LTTQSAT=.FALSE.
-LTVEG=.FALSE.
 
 NBITER=2
 NDPSFI=0
@@ -465,7 +431,6 @@ ELSE
     LAGPHY=.FALSE.
     LSOLV=.TRUE.
     LFGEL=.TRUE.
-    LFGELS=.TRUE.
   ENDIF
   IF ((NCONF == 1).OR.(NCONF == 131).OR.(NCONF == 601)&
    &.OR.(NCONF == 801)) THEN
@@ -593,39 +558,26 @@ WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY '')')
 WRITE(UNIT=KULOUT,FMT='('' LMPHYS= '',L5,'' LREASUR = '',L5)')LMPHYS,LREASUR
 WRITE(UNIT=KULOUT,FMT='('' LCONDWT='',L5,'' LCVPP = '',L5,&
       &'' LNEIGE = '',L5,'' LRNUMX = '',L5,'' LHUNEG = '',L5,&
-      &'' LNECPP = '',L5/'' L2PHYS = '',L5,'' LCVEVAP = '',L5,&
+      &'' L2PHYS = '',L5,'' LCVEVAP = '',L5,&
       &'' LCVDD = '',L5,'' LCAPE= '',L5,'' LSRCON = '',L5,&
       &'' LCVLIS = '',L5,'' LCVCAS= '',L5 &
      &)')&
- &LCONDWT,LCVPP,LNEIGE,LRNUMX,LHUNEG,LNECPP,L2PHYS,LCVEVAP,LCVDD,&
+ &LCONDWT,LCVPP,LNEIGE,LRNUMX,LHUNEG,L2PHYS,LCVEVAP,LCVDD,&
  &LCAPE, LSRCON, LCVLIS, LCVCAS
-WRITE(UNIT=KULOUT,FMT='('' LANALYS = '',L5,'' LCVRA = '',L5 &
+WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 &
      &,'' LGWD = '',L5,'' LHMTO = '',L5,'' LRAY = '',L5 &
      &,'' LSFHYD = '',L5,'' LSTRA = '',L5,'' LTHERMO = '',L5,/&
      &,'' LVDIF = '',L5,'' LNEBCO = '',L5,'' LNEBT = '',L5,/&
      &,'' LRRMES = '',L5,'' LOZONE = '',L5,'' LNEBR = '',L5,/&
      &,'' LSNV = '',L5,'' LSOLV = '',L5,'' LFGEL = '',L5,/&
-     &,'' LFGELS = '',L5,'' LVGSN ='',L5,/&
-     &,'' LNEBN = '',L5,'' LSTRAS = '',L5,'' LSUCV = '',L5,/&
-     &,'' LSUST   = '',L5,'' LGWDC  = '',L5,'' LRAYFM = '',L5 &
+     &,'' LVGSN ='',L5,/&
+     &,'' LNEBN = '',L5,'' LSTRAS = '',L5,'' LGWDC  = '',L5,'' LRAYFM = '',L5 &
      &,'' LRAYFM15= '',L5,'' LRAYLU  = '',L5,'' LRAYPL = '',L5 &
      &)')&
- &LANALYS,LCVRA,LGWD,LHMTO,LRAY,LSFHYD,LSTRA,LTHERMO,LVDIF,LNEBCO,&
- &LNEBT,LRRMES,LOZONE,LNEBR,LSNV,LSOLV,LFGEL,LFGELS,LVGSN,&
- &LNEBN,LSTRAS,LSUCV,LSUST,LGWDC,&
+ &LCVRA,LGWD,LHMTO,LRAY,LSFHYD,LSTRA,LTHERMO,LVDIF,LNEBCO,&
+ &LNEBT,LRRMES,LOZONE,LNEBR,LSNV,LSOLV,LFGEL,LVGSN,&
+ &LNEBN,LSTRAS,LGWDC,&
  &LRAYFM,LRAYFM15,LRAYLU,LRAYPL
-WRITE(UNIT=KULOUT,FMT='('' LTNEBR = '',L5,'' LTCOEFK = '',L5 &
-     &,'' LTCVIMP = '',L5,'' LTDIFUS = '',L5,'' LTDRAG = '',L5 &
-     &,'' LTDRO = '',L5,'' LTPLUIS = '',L5,'' LTPLUIE = '',L5,/&
-     &,'' LTRANEB = '',L5,'' LTSUP = '',L5,'' LTTQSAT = '',L5,/&
-     &,'' LTHMT = '',L5,'' LTSOL = '',L5,'' LTVEG = '',L5,/&
-     &,'' LTDRME = '',L5,'' LTOZONE = '',L5,'' LTNEBC = '',L5,/&
-     &,'' LTNEBT = '',L5,'' LTDROV = '',L5,'' LTDRAC = '',L5 &
-     &,'' LTRADIN = '',L5 &
-     &)')&
- &LTNEBR,LTCOEFK,LTCVIMP,LTDIFUS,LTDRAG,LTDRO,LTPLUIS,LTPLUIE,&
- &LTRANEB,LTSUP,LTTQSAT,LTHMT,LTSOL,LTVEG,LTDRME,LTOZONE,LTNEBC,&
- &LTNEBT,LTDROV,LTDRAC,LTRADIN
 WRITE(UNIT=KULOUT,FMT='('' NBITER = '',I2,'' NDPSFI = '',I2,'' NPHYREP = '',I2)') &
  &NBITER,NDPSFI,NPHYREP
 WRITE(UNIT=KULOUT,FMT='('' NOIR = '',I2)')NOIR

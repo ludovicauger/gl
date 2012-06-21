@@ -10,18 +10,17 @@ USE YOMAFN   , ONLY : CNCLSP   ,CNCCP    ,CNCLSS   ,CNCCSF   ,&
             &CNCTCC   ,CNCBLD   ,CNCSSR   ,CNCSTR   ,CNCTSR   ,&
             &CNCTTR   ,CNCCCC   ,CNCHCC   ,CNCMCC   ,CNCLCC   ,&
             &CNCUGW   ,CNCVGW   ,CNCE     ,CNCS     ,CNCLHE   ,&
-            &CNCLHS   ,CNCC     ,CNCWS    ,CNCSNS   ,CNCQTO   ,&
+            &CNCLHS   ,CNCWS    ,CNCSNS   ,CNCQTO   ,&
             &CNCTO3   ,CNCTME   ,CNCICE   ,CNCLI    ,CNCCVU   ,&
             &CNCCVV   ,CNCCVQ   ,CNCCVS   ,CNCTUQ   ,CNCTUS   ,&
             &CNCSOC   ,CNCTHC   ,CNCSOP   ,CNCTOP   ,CNCSOD   ,&
             &CNCTHD   ,CNCFON   ,CNCCHS   ,CNCEAS   ,CNCSRU   ,&
-            &CNCCAPE  ,CNCMOCO  ,CNCTSOC  ,CNCTTHC  ,CNCDUTP  ,&
+            &CNCTSOC  ,CNCTTHC  ,CNCDUTP  ,&
             &CNCDRU   ,CNCIRU   ,CNCETP   ,CNCTP    ,CNCSMR
 USE YOMFPC   , ONLY : CFPCFU   ,NFPCFU
 USE YOMCFU   , ONLY : LFRRC    ,LCUMFU   ,LREACFU  ,LSTRD    ,LSTRC    ,&
-           &LSTRT    ,LFPLC    ,LFPLS    ,LFR      ,LNEB     ,LAMIP    ,&
-           &LRAYS    ,LNEBTT   ,LFSF     ,LCICV    ,LMOON    ,LFSOIL   ,&
-           &LNEBPAR  ,LFDUTP
+           &LSTRT    ,LFPLC    ,LFPLS    ,LFR      ,LAMIP    ,LRAYS    ,&
+           &LNEBTT   ,LFSF     ,LMOON    ,LFSOIL   ,LNEBPAR  ,LFDUTP
 
 #ifdef DOC
 
@@ -65,6 +64,7 @@ USE YOMCFU   , ONLY : LFRRC    ,LCUMFU   ,LREACFU  ,LSTRD    ,LSTRC    ,&
 !        Modified 99-04-19 by J.M. Piriou: Moon radiation.
 !    R. El Khatib : 00-03-22 Support for convection indexes out of the model
 !        R. El Khatib : 01-05-04 Duration of total precipitations
+!        R. El Khatib : 01-08-07 pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -150,8 +150,6 @@ IF (NFPCFU > 0) THEN
       LFSF=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCLHS) THEN
       LFSF=.TRUE.
-    ELSEIF (CFPCFU(JFLD) == CNCC) THEN
-      LNEB=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCWS ) THEN
       LAMIP=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCSNS) THEN
@@ -214,10 +212,6 @@ IF (NFPCFU > 0) THEN
       LFSOIL=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCTP ) THEN
       LFSOIL=.TRUE.
-    ELSEIF (CFPCFU(JFLD) == CNCCAPE) THEN
-      LCICV=.TRUE.
-    ELSEIF (CFPCFU(JFLD) == CNCMOCO) THEN
-      LCICV=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCDUTP) THEN
       LFDUTP=.TRUE.
     ELSE

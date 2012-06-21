@@ -15,7 +15,7 @@ USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,LMERGE
 USE YOMPER   , ONLY : PER_PROC
 USE YOMSIZEOF, ONLY : SIZEOF_INT
 USE yomvirt  , only : vnproc
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -29,9 +29,6 @@ INTEGER_M, intent(out), OPTIONAL :: global_nobs
 INTEGER_M, intent(out), OPTIONAL :: k_obs
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE GLOBAL
-#include "int_global.h"
-END INTERFACE
 
 character(len=MAXFILENAME_LEN) filename
 INTEGER_M :: error_code, input, iretlock
@@ -212,7 +209,7 @@ PER_PROC(1,myproc) = bufrlength
 PER_PROC(2,myproc) = bufrnobs
 
 msg = reshape(PER_PROC, shape(msg))
-call GLOBAL('MAX',log_io, msg, size(msg), -1)
+call MPL_ALLREDUCE(msg, 'MAX')
 PER_PROC(:,:) = reshape(msg, shape(PER_PROC(:,:)))
 
 BUFR_GLOBAL_LEN  = sum(PER_PROC(1,:))

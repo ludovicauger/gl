@@ -1,5 +1,5 @@
       SUBROUTINE OPDEP(KNPF,KCHAN,KPROF,KNCHPF,KSAT,OPDP,OPDPREF,SQQ,
-     * SQQA,SQQO,XXM,XXW,XXO)
+     * SQQA,SQQO,XXM,XXW,XXO,SQTPTH)
 C
 C**** *OPDEP* - CALCULATE OPTICAL DEPTHS.
 C
@@ -60,7 +60,6 @@ C
 C          SEE *COMMON* DECK.
 #include "cparam.h"
 #include "tovchn.h"
-#include "geopth.h"
 #include "optdep.h"
 #include "prfcon.h"
 #include "taucfn.h"
@@ -69,6 +68,7 @@ C          SEE *COMMON* DECK.
 C
       INTEGER, INTENT(IN) :: KNCHPF
       INTEGER, INTENT(IN) :: KCHAN(KNCHPF),KPROF(KNCHPF)
+      REAL SQTPTH(JPPF)
       REAL ZOPDP(KNCHPF,NJPLEV)
       LOGICAL LINFRD
       OPDP(:,:) = 0.0

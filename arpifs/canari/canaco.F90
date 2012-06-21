@@ -23,13 +23,9 @@ SUBROUTINE CANACO ( KOPT )
 
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMOBA   , ONLY : MUTILW
-USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,MLNKH2B  ,&
-                     &MDBLON   ,MDBLAT   ,MDBOCH   ,MDBOTP   ,MDBVNM   ,&
-                     &MDBFLG   ,MDBPPP   ,MDBPRL   ,MDBRBPIO ,MDBFGE   ,&
-                     &MDBOMF   ,MDBRBOE  ,MDBOER   ,MDBRER   ,MDBESQN  ,&
-                     &MDBBOX
+USE YOMDB
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMCT0   , ONLY : NPROC
+USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV
 USE YOMMP    , ONLY : MYPROC
 USE QABOIT   , ONLY : MNBOBO   ,MPROBO
 
@@ -41,10 +37,12 @@ INTEGER_M :: KOPT
 INTEGER_M, ALLOCATABLE :: IBUFR(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBOX, IND, ITYPO, IRET, INFO, IVERS, JOBS, JWAG
+INTEGER_M :: IBOX, ITYPO, IRET, INFO, IVERS, JOBS
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZINFO
+
+#include "openmp_obs.h"
 
 !---------------------------------------------------------------------------
 
@@ -78,7 +76,7 @@ IF (ABS(KOPT) == 1) THEN
 
   IF (KOPT > 0) THEN
 
-!  - 1.2.1 - MNBOBO et MPROBO
+!  - 1.2.1 -  MNBOBO et MPROBO
 
     DO JOBS = 1,NOBTOTG
       IBOX=MOBHDR(JOBS,MDBBOX)
@@ -87,19 +85,11 @@ IF (ABS(KOPT) == 1) THEN
       MNBOBO(IBOX,ITYPO)=MNBOBO(IBOX,ITYPO)+1
     ENDDO
 
-!  - 1.2.2 - MUTILW
+!  - 1.2.2 -  MUTILW
 
-    IRET=SIZE(MOBODY,1)
+    IRET=MLNKH2B(NOBTOTG+1)-1
     ALLOCATE(MUTILW(IRET))
     MUTILW(:)=0
-
-!  - 1.2.3 - MDBESQN
-
-    IND=0
-    DO JWAG = 1,IRET
-      IND=IND+1
-      MOBODY(JWAG,MDBESQN)=IND
-    ENDDO
 
   ENDIF
 
@@ -113,31 +103,31 @@ ELSEIF ( ABS(KOPT) == 2 ) THEN
 
 !  - 2.1 -  mise a jour valeurs globales
 
-    IRET=SIZE(MOBODY,1)
+    IRET=MLNKH2B(NOBTOTG+1)-1
     ALLOCATE(IBUFR(IRET))
 
-!  - 2.1.1 - MUTILW
+!  - 2.1.1 -  MUTILW
 
-    CALL CASND1(MUTILW,IBUFR,IRET,15)
-    IF (MYPROC == 1) MUTILW(:)=IBUFR(:)
+    IBUFR(:)=MUTILW(:)
+    CALL CASND1(IBUFR,MUTILW,IRET,15,2)
 
-!  - 2.1.2 - flag d'utilsation des observations MDBFLG
+!  - 2.1.2 -  flag d'utilsation des observations MDBFLG
 
     IF (NPROC > 1) THEN
-      DO JWAG = 1,IRET
-        IBUFR(JWAG)=MOBODY(JWAG,MDBFLG)
+      DO JOBS = 1,IRET
+        IBUFR(JOBS)=MOBODY(JOBS,MDBFLG)
       ENDDO
       CALL CAUPFLG(IBUFR,IRET)
-      DO JWAG = 1,IRET
-        MOBODY(JWAG,MDBFLG)=IBUFR(JWAG)
+      DO JOBS = 1,IRET
+        MOBODY(JOBS,MDBFLG)=IBUFR(JOBS)
       ENDDO
     ENDIF
 
     DEALLOCATE(IBUFR)
 
-!  - 2.2 -  impressions de controle des analyses
+!  - 2.2 -  visualisation tableaux d'observations
 
-    IF (MYPROC == 1) THEN
+    IF (NPRINTLEV >= 1 .AND. MYPROC == 1) THEN
 
 !  - 2.2.1 - visualisation tableaux d'observations
 

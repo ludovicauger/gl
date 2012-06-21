@@ -33,8 +33,9 @@ SUBROUTINE WRITEOBA(KUNIT,CDUNIT,KADDR)
 !        M. HAMRUD       16/09/95 : NEW CMA FORMAT
 !        H. JARVINEN     20/09/95 : NEW CMA-FILE FORMAT
 !        S. Saarinen     14/11/97 : Support for the new CMA I/O-library
-!        S. Saarinen    4/11/98 : Explicit CMA flp validity check added
+!        S. Saarinen      4/11/98 : Explicit CMA flp validity check added
 !        D.Dent          00-09-01 : MPE to MPL conversion
+!        S. Saarinen     02/02/2001 : CCMA can now be created if LSCREEN
 
 !     ------------------------------------------------------------------
 
@@ -45,13 +46,14 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMOBA   , ONLY : ROBSAR   ,ROBDD1   ,ROBDD2   ,MOBDD1   ,&
             &MOBDD2   ,COBDD1   ,COBDD2
 USE YOMCMDDR , ONLY : NCD1AL   ,NLENCD1  ,NLENCD2
-USE YOMCT0   , ONLY : NPROC
+USE YOMCT0   , ONLY : NPROC    ,LSCREEN
 USE YOMMP    , ONLY : LOCKIO   ,MYPROC   ,NPRCIDS  ,NCOMBFLEN
 USE YOMMSC   , ONLY : NINTLEN  ,NREALEN
 USE YOMMPI   , ONLY : MINTET
 USE YOMCUN   , ONLY : NCMA_IO
-USE YOMDB    , ONLY : ROBDDR, MDB_bulkdata_AT_ddrs
+USE YOMDB
 USE YOMVAR   , ONLY : LAVCGL
+USE YOMANA   , ONLY : NANDAT, NANTIM
 USE MPL_MODULE
 
 IMPLICIT NONE
@@ -72,11 +74,14 @@ INTEGER_M :: JROC,JCHUNK,J
 INTEGER_M :: ioldebug, idummy, mpe_myrank
 INTEGER_M :: iomode
 INTEGER_M :: inf, itiny, inan, iflag, ienv
-character(len=20) chenv
+INTEGER_M :: itslots, ileft_margin, iright_margin
+character(len=20) clenv
 logical, save :: LLflpcheck = .FALSE.
 logical, save :: LLfirst_time = .TRUE.
-LOGICAL   :: LLSAVE
+LOGICAL   :: LLSAVE, LLSWAPOUT, LLall_obs
 REAL_B :: ZINFO
+
+#include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
 
@@ -87,11 +92,11 @@ if (NCMA_IO == 1) then
   iomode = 1
 else if (NCMA_IO == 2) then
   if (LLfirst_time) then
-    CALL getenv('CMAFLP_CHECK', chenv)
-    if (chenv == ' ') then
+    CALL getenv('CMAFLP_CHECK', clenv)
+    if (clenv == ' ') then
       LLflpcheck = .FALSE.
     else
-      read(chenv,*) ienv
+      read(clenv,*) ienv
       LLflpcheck = (IAND(ienv,2) > 0)
     endif
     LLfirst_time = .FALSE.
@@ -279,7 +284,7 @@ ELSEIF(iomode == 4) THEN
     CALL ABORTDB('WRITEOBA','PROBLEM READING DDRS FROM ODB',IRET)
   ENDIF
 
-  ROBDDR(1:ILENDDRS,MDB_bulkdata_AT_ddrs) = ZDDRS(1:ILENDDRS)
+  ROBDDR(1:ILENDDRS,MDB_BULKDATA_AT_DDRS) = ZDDRS(1:ILENDDRS)
   
   IRET = 0
   CALL PUTDB('DDRS', 1, IRET, INFO, 0,ZINFO,0)
@@ -401,6 +406,43 @@ ELSEIF(iomode == 4) THEN
   LLSAVE = .TRUE.
 !== fce-calc : do NOT update into the file
   if (LAVCGL) LLSAVE = .FALSE.
+
+  if (LSCREEN) then
+!-- Create CCMA directly while in Screening & ECMA is still 
+!   (partially perhaps) in memory
+
+    CALL getenv('ODB_CCMA_CREATE_DIRECT', clenv)
+    ienv = 0
+    if (clenv /= ' ') read(clenv,*) ienv
+
+    if (ienv == 1) then
+!--   Do create CCMA
+
+      CALL getenv('ODB_CCMA_TSLOTS', clenv)
+      itslots = 1
+      if (clenv /= ' ') read(clenv,*) itslots
+
+      CALL getenv('ODB_CCMA_LEFT_MARGIN', clenv)
+      ileft_margin = 0
+      if (clenv /= ' ') read(clenv,*) ileft_margin
+
+      CALL getenv('ODB_CCMA_RIGHT_MARGIN', clenv)
+      iright_margin = 0
+      if (clenv /= ' ') read(clenv,*) iright_margin
+
+      CALL STOREDB(-1) ! Save ECMA (whatever was still in memory; all pools)
+
+      LLall_obs = .FALSE.
+      LLSAVE    = .TRUE.
+      LLSWAPOUT = .TRUE.
+      CALL SHUFFLE_ODB(NULOUT, LLall_obs, LLSAVE, LLSWAPOUT, &
+                       NANDAT, NANTIM, &
+                       ileft_margin, iright_margin, &
+                       itslots, &
+                       NPROC, 1)
+    endif
+  endif ! if (LSCREEN) then ...
+
   CALL CLOSEDB(LLSAVE)  
   WRITE(NULOUT,'('' *** WRITEOBA; DB IS CLOSED '')')
   CALL FLUSH(NULOUT)

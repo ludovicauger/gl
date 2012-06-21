@@ -1,5 +1,6 @@
       SUBROUTINE RTTAUTL(KPROF,KNCHPF,OPDP,TAU,TAUSFC,
-     *                                OPDP5,TAU5,TAUSF5)
+     * OPDP5,TAU5,TAUSF5,
+     * NLEVS5,FRCPS5,FRACPS)
 C
 C**** *RTTAUTL* - TL OF CALCULATION OF TRANS ON LEVELS OF *RT* MODEL.
 C
@@ -54,11 +55,13 @@ C*    *COMMON*
 C          SEE *COMMON* DECK.
 #include "cparam.h"
 #include "optdeptl.h"
-#include "surftl.h"
 #include "transtl.h"
 C
       INTEGER, INTENT(IN) :: KNCHPF
       INTEGER KPROF(KNCHPF),IPF,ISF
+      REAL FRCPS5(JPPF)
+      INTEGER NLEVS5(JPPF)
+      REAL FRACPS(JPPF)
       REAL ZA
 C
 C     -----------------------------------------------------------------

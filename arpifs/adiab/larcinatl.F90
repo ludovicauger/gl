@@ -18,7 +18,8 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
           &,KL0,KLH0,PDLO &
           &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
           &,PDLO5 &
-          &,PDLAT5,PCLA5,PDVER5,PVINTW5)
+          &,PDLAT5,PCLA5,PDVER5,PVINTW5 &
+          &,CDLOCK)
 
 
 #ifdef DOC
@@ -39,9 +40,9 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
 !       At last determines the interpolation grid:
 !       - computation of the latitude and the longitude of the
 !         point situated at the upper left corner of the 16 points
-!         square (more points if CUD-5 interpolation),
-!         and of the interpolation point.
-!       - interpolations.
+!         square, and of the interpolation point.
+!       - optionally, interpolates wind field for next iteration
+!         of the algorithm to find the medium/departure point.
 
 !**   Interface.
 !     ----------
@@ -68,14 +69,14 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
-!                    (ILON=0,IGL) in the KPROMA arrays.
-!          KBUFP   - position of the latitudes in the buffer.
+!                    (ILON=1,IGL) in the KPROMA arrays.
 !          KWISA   - array containing switches.
 !                    KWISA(1)=1: interpolations for wind to find trajectory.
-!                    KWISA(1)=2 (resp. 3): medium (resp. origin) point interp.
 !                    KWISA(2)=3          : 3D model.
+! === begin of obsolete SLNI3TL scheme ========================================
 !                    KWISA(3)=0 (resp. 1): semi-lag scheme with (resp. without)
 !                                          vertical interpolations.
+! ===  end  of obsolete SLNI3TL scheme ========================================
 !                    KWISA(4)=0 (resp. 1): linear (resp. cubic) interpolations
 !                                          to find trajectory [N.B. KWISA(4)=1
 !                                          only valid for 2D model]
@@ -92,20 +93,20 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
 !          PDEPI   - 2 * PI
 !          PIS2    - PI / 2
 !          PLOCEN  - geographical longitude of the stretching pole.
-!          PMUCEN  - sinus of the geographical latitude of the stretching pole.
+!          PMUCEN  - sine of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   -      "
 !          PIPI2   -      "
-!          PCOLON  - cosinus of the grid-point longitude on the
+!          PCOLON  - cosine of the grid-point longitude on the
 !                    computational sphere.
-!          PSILON  - sinus of the grid-point longitude on the
+!          PSILON  - sine of the grid-point longitude on the
 !                    computational sphere.
-!          PGEMU   - sinus of the grid-point geographical latitude.
-!          PGSQM2  - cosinus of the grid-point geographical latitude.
-!          PGECLO  - cosinus of the grid-point geographical longitude.
-!          PGESLO  - sinus of the grid-point geographical longitude.
+!          PGEMU   - sine of the grid-point geographical latitude.
+!          PGSQM2  - cosine of the grid-point geographical latitude.
+!          PGECLO  - cosine of the grid-point geographical longitude.
+!          PGESLO  - sine of the grid-point geographical longitude.
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
@@ -114,8 +115,8 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
 !                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA  - sinus of the interpolation point geographical latitude.
-!          PCOPHI  - cosinus of the geographical angle between the
+!          PSINLA  - sine of the interpolation point geographical latitude.
+!          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
 ! ---------------------------- trajectory variables --------------------------
@@ -127,8 +128,8 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
 !                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA5 - sinus of the interpolation point geographical latitude.
-!          PCOPHI5 - cosinus of the geographical angle between the
+!          PSINLA5 - sine of the interpolation point geographical latitude.
+!          PCOPHI5 - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV5   - vertical coordinate of the interpolation point.
 ! ----------------------------------------------------------------------------
@@ -144,11 +145,11 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
 !          PVRLEVX - REAL(KRLEVX).
 !          PURL0   - U-component of the wind.
 !          PVRL0   - V-component of the wind.
-!          PWRL0   - W-component of the wind.
+!          PWRL0   - "etadot"-component of the wind.
 ! ---------------------------- trajectory variables --------------------------
 !          PURL05   - U-component of the wind.
 !          PVRL05   - V-component of the wind.
-!          PWRL05  - W-component of the wind.
+!          PWRL05  - "etadot"-component of the wind.
 ! ----------------------------------------------------------------------------
 
 !        OUTPUT:
@@ -158,7 +159,7 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
 !          PQ      - second element of the wind displacement matrix.
 !          PUF0    - Interpolated U-wind at the medium point.
 !          PVF0    - Interpolated V-wind at the medium point.
-!          PWF0    - Interpolated W-wind at the medium point.
+!          PWF0    - Interpolated "etadot"-wind at the medium point.
 ! ---------------------------- trajectory variables --------------------------
 !          PLON5   - computational sphere longitude of interpolation point.
 !          PLAT5   - computational sphere latitude of interpolation point.
@@ -166,7 +167,7 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
 !          PQ5     - second element of the wind displacement matrix.
 !          PUF05   - Interpolated U-wind at the medium point.
 !          PVF05   - Interpolated V-wind at the medium point.
-!          PWF05   - Interpolated W-wind at the medium point.
+!          PWF05   - Interpolated "etadot"-wind at the medium point.
 ! ----------------------------------------------------------------------------
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
@@ -183,7 +184,7 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
 !          PDVER   - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
-!       TRAJECTORY VARIABLES :
+! ---------------------------- trajectory variables --------------------------
 !          PDLO5   - weights (distances) for horizontal interpolation
 !                    on a same longitude.
 !          PDLAT5  - weight (distance) for horizontal interpolation
@@ -194,6 +195,10 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
 !                    on a same vertical.
 !          PVINTW5 - Vertical cubic interpolation weights.
 ! ----------------------------------------------------------------------------
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -225,6 +230,7 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
 !        Modified August 2000 by Deborah Salmond to split into _traj and _int
 !        Modified 00-11-09 by C. Temperton: streamlining.    
 !        Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ------------------------------------------------------------------
 #endif
 
@@ -232,7 +238,7 @@ SUBROUTINE LARCINATL(KASLB1,KPROMA &
 
 IMPLICIT NONE
 
-!     INPUT:
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
@@ -248,7 +254,6 @@ INTEGER_M,INTENT(IN) ::  KDGUN
 INTEGER_M,INTENT(IN) ::  KDGUX
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
-INTEGER_M            ::  KBUFP(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KWISA(4)
 INTEGER_M,INTENT(IN) ::  KROT
 LOGICAL,INTENT(IN) ::  LDPLANE
@@ -283,21 +288,6 @@ REAL_B,INTENT(IN) ::  PSINCO5(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PSINLA5(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PCOPHI5(KPROMA,KFLEV)
 REAL_B,INTENT(IN) ::  PLEV5(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) :: PDLO (KPROMA,KFLEV,0:3)
-INTEGER_M,INTENT(INOUT) :: KL0 (KPROMA,KFLEV,0:3)
-INTEGER_M,INTENT(INOUT) :: KLH0 (KPROMA,KFLEV,0:3)
-REAL_B,INTENT(INOUT) :: PDLAT(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) :: PCLA(KPROMA,KFLEV,2:4)
-INTEGER_M,INTENT(INOUT) :: KLEV(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) :: PDVER(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,2:4)
-REAL_B,INTENT(INOUT) :: PDLO5 (KPROMA,KFLEV,0:3)
-REAL_B,INTENT(INOUT) :: PDLAT5(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) :: PCLA5(KPROMA,KFLEV,2:4)
-REAL_B,INTENT(INOUT) :: PDVER5(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) :: PVINTW5(KPROMA,KFLEV,2:4)
-
-
 REAL_B,INTENT(IN) ::  PVETAF(0:KFLEV+1)
 REAL_B,INTENT(IN) ::  PVETAH(0:KFLEV)
 INTEGER_M,INTENT(IN) ::  KRLEVX
@@ -311,7 +301,8 @@ REAL_B,INTENT(IN) ::  PWRL0(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PURL05(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PVRL05(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PWRL05(KASLB1,KFLDN:KFLDX,KBUF)
-!     OUTPUT:
+
+! * OUTPUT (declaration INOUT for some output data to avoid some problems):
 REAL_B,INTENT(OUT) ::  PLON(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PLAT(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PO  (KPROMA,KFLEV)
@@ -326,30 +317,34 @@ REAL_B,INTENT(OUT) ::  PQ5  (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PUF05(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PVF05(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PWF05(KPROMA,KFLEV)
+INTEGER_M,INTENT(INOUT) :: KL0 (KPROMA,KFLEV,0:3)
+INTEGER_M,INTENT(INOUT) :: KLH0 (KPROMA,KFLEV,0:3)
+REAL_B,INTENT(INOUT) :: PDLO (KPROMA,KFLEV,0:3)
+REAL_B,INTENT(INOUT) :: PDLAT(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) :: PCLA(KPROMA,KFLEV,2:4)
+INTEGER_M,INTENT(INOUT) :: KLEV(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) :: PDVER(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,2:4)
+REAL_B,INTENT(INOUT) :: PDLO5 (KPROMA,KFLEV,0:3)
+REAL_B,INTENT(INOUT) :: PDLAT5(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) :: PCLA5(KPROMA,KFLEV,2:4)
+REAL_B,INTENT(INOUT) :: PDVER5(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) :: PVINTW5(KPROMA,KFLEV,2:4)
 
-!     LOCAL:
-REAL_B :: ZFUN5 (KPROMA,KFLEV,12)
-REAL_B :: ZUF     (KPROMA,KFLEV)
-REAL_B :: ZVF     (KPROMA,KFLEV)
-REAL_B :: ZTF     (KPROMA,KFLEV)
-REAL_B :: ZUF5    (KPROMA,KFLEV)
-REAL_B :: ZVF5    (KPROMA,KFLEV)
-REAL_B :: ZTF5    (KPROMA,KFLEV)
+! * INPUT-TEST:
+CHARACTER*9,INTENT(IN) :: CDLOCK
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDA, IDAZ, IDC, IDI, IDIZ, IDL, IDLZ, IDQ,&
-             &IDQZ, IDSP, IDSV, IDSVZ, IDT, IDTZ, IDU, &
-             &IDUR, IDUZ, IDV, IDVR, IDVZ, IFLD, IFLDN, &
-             &IFLDZ, IHOR, ILVP2, IPTX, &
-             &IWIS, JLEV, &
-             &JROF, JVAR
+! * LOCAL INTEGER ARRAYS:
+INTEGER_M :: IUSELESS1(KGLN:KGLX)
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZD1,ZD2
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IHOR, IWIS
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLVENIN
+!     ------------------------------------------------------------------
 
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LARCINATL') CALL ABOR1('LARCINATL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -358,22 +353,12 @@ LOGICAL :: LLVENIN
 
 IHOR=1
 
-!     * SLI/SLNI:
-IF (KWISA(3) == 0) THEN
-  LLVENIN=.FALSE.
-ELSEIF (KWISA(3) == 1) THEN
-  LLVENIN=.TRUE.
-  CALL ABOR1('LARCINTL: LVENIN=.TRUE. NOT ALLOWED IN T/L')
-ELSE
-  CALL ABOR1('LARCINTL: WRONG VALUE FOR KWISA(3)')
-ENDIF
-
-!     * Input variable IWIS for LASCAW.
+! * Input variable IWIS for LASCAW.
 IF (KWISA(1) == 1) THEN
-!       * trajectory research.
+! * trajectory research.
   IWIS=101
 ELSEIF (KWISA(1) == 3) THEN
-!       * origin point interpolations.
+! * origin point interpolations.
   IWIS=103
 ELSE
   IWIS=-999
@@ -403,7 +388,7 @@ IF (LDPLANE) THEN
 
 ! CALL ELASCAW(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
 !    &,KDLUN,KDLUX,KDGUN,KDGUX &
-!    &,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,KHVI &
+!    &,KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS,IHOR,KHVI &
 !    &,PCOSCO,PSINCO,PLEV &
 !    &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
 !    &,PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0)&
@@ -421,7 +406,7 @@ ELSE
    &,PLON5,PLAT5,PO5,PQ5)
 
   CALL LASCAWTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
-     &,KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR &
+     &,KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS,IHOR &
      &,P4JP,PIS2,PLSDEPI,PLATI &
      &,PIPI0,PIPI1,PIPI2,PLON,PLAT,PLEV,PLON5,PLAT5,PLEV5 &
      &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
@@ -435,7 +420,6 @@ ENDIF
 
 !*       3.    INTERPOLATIONS OF WIND FOR TRAJECTORY RESEARCH.
 !              -----------------------------------------------
-
 
 IF (KWISA(1) == 1) THEN
 

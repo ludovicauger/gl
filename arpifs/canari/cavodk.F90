@@ -8,10 +8,7 @@ SUBROUTINE CAVODK
 #include "tsmbkind.h"
 
 USE YOMDIMO  , ONLY : NOBTOT
-USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,MLNKH2B  ,&
-                     &MDBLON   ,MDBLAT   ,MDBTLA   ,MDBOTP   ,MDBVNM   ,&
-                     &MDBFLG   ,MDBPRL   ,MDBRBPIO ,MDBFGE   ,MDBOMF   ,&
-                     &MDBRBOE  ,MDBOER   ,MDBRER   ,MDBFGC2
+USE YOMDB
 USE YOMCOCTP , ONLY : NSATEM
 
 
@@ -62,6 +59,8 @@ INTEGER_M :: IRET,INFO,IPRE,IWAG,JOBS
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZINFO 
+
+#include "openmp_obs.h"
 
 !**---------------------------------------------------------------------
 !**  - 1 -  INITIALISATIONS DIVERSES

@@ -34,7 +34,7 @@ SUBROUTINE HQSCATT(KDLEN,KLEN,KDBDY,KMXBDY,KCMBDY,KOBSTYPE,KVNMRQ)
 #include "tsmbkind.h"
 
 USE YOMCOCTP , ONLY : NSCATT
-USE YOMDB    , ONLY : ROBODY,MLNKH2B,MDBIFC1
+USE YOMDB
 USE YOMVAR   , ONLY : NUPTRA
 
 IMPLICIT NONE
@@ -49,6 +49,9 @@ INTEGER_M :: JOBS,IBODY,JBDY
 REAL_B :: ZDEPBU,ZDEPBV,ZDIST
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
+
 !     ------------------------------------------------------------------
 !*    1.       Departures from HR background are used to pick one pair of 
 !              scat winds

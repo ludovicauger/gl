@@ -1,7 +1,7 @@
 !     ------------------------------------------------------------------
 NAMELIST/NAMPHY2/&
   &XMUCVPP,XMULAF,&
-  &HCLP,HTCLS,HVCLS,&
+  &HCLP,&
   &RIPBLC,&
   &GZ0RAF,FACRAF,LRAFTUR,&
   &HTSHM,HTSML

@@ -10,7 +10,7 @@ SUBROUTINE SHUFFLE_ODB(log_io, shuffle_all, &
 #include "tsmbkind.h"
 
 USE yomwt, only : NWTMETHOD, LWTINDEP, LWTREMAP
-USE yomdb, only : NPOOLSDB, MDIDB
+USE yomdb, only : NPOOLSDB, MDIDB, L_canari
 USE yomstdin, only : MIN_YEAR, WRITE_MAP
 USE YOMSTDIN , ONLY : CLUSTER_CHECK, CLUSTER_TOL
 USE yomparallel, only : COLLECT_NODE, MYPROC
@@ -30,7 +30,7 @@ INTERFACE
 #include "wtfunc_obsort.h"
 END INTERFACE
 
-INTEGER_M :: info(6)
+INTEGER_M :: info(6), iversion
 INTEGER_M, external :: isopendb
 INTEGER_M, intent(in) :: log_io, kandat, kantim, kprocA, kprocB
 INTEGER_M, intent(in) :: ktbmar, ktfmar, num_time_slots
@@ -158,14 +158,20 @@ info(2) = -1
 info(6) = iall
 
 iret = 0
-CALL GETDB('OBSORT', 0, iret, info(4), 3, ZINFO, 0, &
+if (.not.L_canari) then
+  iversion = 0
+else
+  iversion = 1
+endif
+CALL GETDB('OBSORT', iversion, iret, info(4), 3, ZINFO, 0, &
            -1, MDIDB, -1, MDIDB, MDIDB)
 
 if (iret > 0) then
   CALL SORT_PREPARE_ODB(log_io)
   CALL OBS_SORT_ODB(log_io)
-  CALL PUTDB('OBSORT', 0, iret, info, 0, ZINFO, 0)
+  CALL PUTDB('OBSORT', iversion, iret, info, 0, ZINFO, 0)
 endif
+
 
 !== Do the actual shuffle
 

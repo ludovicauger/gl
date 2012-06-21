@@ -19,10 +19,10 @@ SAVE
 !         MROTEQ=1  -- the point (FIR,LAR) is rotated to equator, the north
 !                      pole is on the new Greenwich meridian
 !   NSOTRP                   : isotropy parameter under projection
-!         MSOTRP=0  -- FI1,FI2 used as given, grid space isotropy generally
+!         NSOTRP=0  -- FI1,FI2 used as given, grid space isotropy generally
 !                      not available
-!         MSOTRP=1  -- grid spacing isotropic, FI1 used as given, FI2 changed
-!         MSOTRP=2  -- grid spacing isotropic, FI2 used as given, FI1 changed
+!         NSOTRP=1  -- grid spacing isotropic, FI1 used as given, FI2 changed
+!         NSOTRP=2  -- grid spacing isotropic, FI2 used as given, FI1 changed
 !   NGIV0                    : choice of reference point for projection
 !         MGIV0=0   -- FI0 and LA0 used as given
 !         MGIV0=1   -- FI0 required, LA0 self determined
@@ -65,14 +65,9 @@ SAVE
 !   ELY                      : wavelenght of the domain in y direction
 !   EXWN                     : wavenumber in x direction
 !   EYWN                     : wavenumber in y direction
-
-!*    Defining the biperiodicisation keys
-
-!   LBIPX:
-!   LBIPY:
-!        .T. : Biperiodicisation is done in x (resp. y) direction
-!        .F. : Biperiodicisation is not done in x (resp. y) direction
-
+!
+!   RCORI_ACAD               : Coriolis parameter for academic experiments
+!                              (LMAP=.F.)
 
 !   LEGGNEWC                 : key on the format of the cadre of a new file
 !                  .T.   all new files will have cadres in the new format
@@ -102,9 +97,8 @@ REAL_B :: ELY
 REAL_B :: EXWN
 REAL_B :: EYWN
 REAL_B :: EBETA
+REAL_B :: RCORI_ACAD
 LOGICAL LMAP
-LOGICAL LBIPX
-LOGICAL LBIPY
 LOGICAL LEGGNEWC
 
 

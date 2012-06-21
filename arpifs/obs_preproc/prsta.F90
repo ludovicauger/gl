@@ -57,12 +57,11 @@ USE YOMSCREE , ONLY : ND1DQS   ,NRDBRR   ,NRDBRD   ,&
 USE YOMNMEV  , ONLY : NOREV1   ,NODEV1
 USE YOMCHEV  , ONLY : CR1EVENT ,CH1EVENT
 USE YOMMP    , ONLY : MYPROC
-USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,MOBODY   ,MOBHDR   ,ROBODY   ,&
-            &         MDBRST   ,MDBREV1  ,MDBVNM   ,MDBOMF   ,&
-            &         MDBDSTA  ,MDBDEV1  ,MDBLAT   ,MDBLON   ,MDBOTP
+USE YOMDB
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMVNMB  , ONLY : NVNUMAX
 USE YOMTVRAD , ONLY : NSATGRP
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -87,10 +86,8 @@ REAL_B :: ZCMOMF
 
 #include "fcobs.h"
 
-INTERFACE GLOBAL
-#include "int_global.h"
-#include "real_global.h"
-END INTERFACE
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 
@@ -304,7 +301,7 @@ IPREVSL = 0
 
 !*          5.2   TAKE A GLOBAL SUM OF ARRAY ELEMENTS
 
-  CALL GLOBAL('SUM',NULOUT,IGLO,SIZE(IGLO),-1)
+  CALL MPL_ALLREDUCE(IGLO, 'SUM')
 
 !*          5.3   GO BACK TO INDIVIDUAL ARRAYS FROM THE JOINT
 
@@ -371,7 +368,7 @@ IPREVSL = 0
       ENDDO
     ENDDO
 
-    CALL GLOBAL('SUM',NULOUT,IGLO,SIZE(IGLO),-1)
+    CALL MPL_ALLREDUCE(IGLO, 'SUM')
 
     IPOI = 0
     DO J1 = 1, NSATGRP

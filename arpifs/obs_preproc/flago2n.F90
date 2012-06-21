@@ -12,9 +12,7 @@ SUBROUTINE FLAGO2N( KO2N )
 
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIMO  , ONLY : NOBTOT
-USE YOMDB    , ONLY : MLNKH2B  ,MOBODY   ,MOBHDR   ,MDBREV1  ,&
-            &         MDBRBLE  ,MDBDSTA  ,MDBFLG   ,MDBDEV1  ,&
-            &         MDBDBLE
+USE YOMDB
 
 
 IMPLICIT NONE
@@ -39,6 +37,8 @@ REAL_B :: ZINFO
 
 #include "fcobs.h"
 #include "qabitu.h"
+
+#include "openmp_obs.h"
 
 ICQFCO = 1
 ICQECO = 5

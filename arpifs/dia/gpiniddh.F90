@@ -1,6 +1,6 @@
 SUBROUTINE GPINIDDH(KST,KEND &
                    &,KDDHI,PDHSF,PDHCV,PNEB,PCLCT &
-                   &,KVDHGO,KVDHJ,kstglo)
+                   &,kstglo)
 !****
 !     ------------------------------------------------------------------
 
@@ -32,7 +32,7 @@ SUBROUTINE GPINIDDH(KST,KEND &
 !     98-01-02 J.M. Piriou: pole points weights are initialized to a zero value.
 !     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !      - modification of a comment.
-
+!        R. El Khatib : 01-08-07 Pruning options
 
 !     ------------------------------------------------------------------
 !     IDDHI(NPROMA) : DISTRIBUTION OF INTERNAL AREAS INDEXES
@@ -43,8 +43,7 @@ SUBROUTINE GPINIDDH(KST,KEND &
 
 USE YOMDIM   , ONLY : NDGL     ,NDGUN    ,NDGUX    ,NDLUN    ,&
             &NDLUX    ,NFLEVG   ,NPROMA
-USE YOMLDDH  , ONLY : LHDVRF
-USE YOMMDDH  , ONLY : NDHCVSUN ,NVDHLO   ,NVDHGL   ,NDDHI    ,HDSF
+USE YOMMDDH  , ONLY : NDHCVSUN ,NDDHI    ,HDSF
 
 
 IMPLICIT NONE
@@ -54,8 +53,6 @@ IMPLICIT NONE
 INTEGER_M :: KEND
 INTEGER_M :: KST
 INTEGER_M :: KSTGLO
-INTEGER_M :: KVDHGO
-INTEGER_M :: KVDHJ
 
 
 
@@ -98,17 +95,6 @@ DO JROF=KST,KEND
   PCLCT(JROF)=_ZERO_
 ENDDO
 
-!        INITIALISATION IN CASE OF CONTROL OPTION
-
-KVDHGO=0
-KVDHJ=1
-IF (LHDVRF) THEN
-  CALL ABOR1('GPINIDDH : LHDVRF DOES NOT WORK WITH MESSAGE PASSING')
-!  IF (NVDHGL >= KGL1.AND.NVDHGL <= KGL2) THEN
-!    KVDHGO=1
-!    KVDHJ=NSTABUF(NVDHGL)+NVDHLO
-!  ENDIF
-ENDIF
 
 RETURN
 END SUBROUTINE GPINIDDH

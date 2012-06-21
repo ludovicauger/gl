@@ -1,5 +1,5 @@
 !     ------------------------------------------------------------------
-NAMELIST/NAMFA/ NVGRIB, NBITPG ,NBITCS ,NSTRON ,NPULAP
+NAMELIST/NAMFA/ NVGRIB, NBITPG ,NBITCS ,NSTRON
 
 !     ------------------------------------------------------------------
 

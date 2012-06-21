@@ -55,6 +55,7 @@ USE YOMFIMP  , ONLY : SPA3DIAG,&
 !        L.Isaksen  96-02-20 Adapted for Message Passing
 !     R. El Khatib  98-04-23 make the pointers point somewhere in any case for safety
 !        E.Holm     97-11-18 Ozone included
+!     R. El Khatib  01-08-20 make Ozone pointer point somewhere in any case for safety
 !     ------------------------------------------------------------------
 
 #endif
@@ -107,6 +108,8 @@ ENDIF
 IF(LSPO3) THEN
   SPO3 => SPA3(1:NFLSUR,1:NSPEC2,IPT)
   IPT = IPT+1
+ELSE
+  SPO3 => SPA3(1:1,1:1,1)
 ENDIF
 IF(LSPL) THEN
   SPW => SPA3(1:NFLSUR,1:NSPEC2,IPT)

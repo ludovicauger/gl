@@ -25,7 +25,7 @@ USE YOMCMDDR , ONLY : NCD1OT   ,NCD1OD   ,NCD1NPU  ,NCD1TVA  ,&
             &NCD1TSL_OBSTYPE5,NCD1TSL_OBSTYPE6,NCD1TSL_OBSTYPE7,&
             &NCD1TSL_OBSTYPE8,NCD1TSL_OBSTYPE9,NCD1TSL_OBSTYPE10
 USE YOMNUMC  , ONLY : NMDI
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -37,10 +37,6 @@ INTERFACE
 #include "gen_timeslot_data.h"
 #include "ref_time.h"
 #include "init_common.h"
-END INTERFACE
-
-INTERFACE GLOBAL
-#include "real_global.h"
 END INTERFACE
 
 INTERFACE SETPARAM_OBSORT
@@ -84,7 +80,7 @@ if (myproc == 1) write(NULOUT,*)'=== SYNC_TIMESLOT_DATA ==='
 local_DDR(:) = 0
 if (myproc == 1) local_DDR(:) = ddr_1(:)
 
-CALL global('SUM', log_io, local_DDR, size(local_DDR), -1)
+CALL MPL_ALLREDUCE(local_DDR, 'SUM', LDREPROD=.FALSE.)
 
 !--   Resolve Incremental and Canari run flags
 CALL setparam_obsort(log_io, 'INCREMENTAL_RUN',local_DDR(NCD1NPU) > 0, iret)

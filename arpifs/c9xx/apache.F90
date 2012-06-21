@@ -6,7 +6,7 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
            &PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,PWF2,&
            &PFI2,PRH2,PEORG,LDOBS,&
            &PEPR2F,PPR2H,PTS1,PTS2,PTS00,PDPBLC,PV00,LDSPCH,&
-           &LDNEIG1,LDNEIG2,PDTDZSG)
+           &PDTDZSG)
 
 !**** *APACHE* - Arpege Pour Arpege CHamps Echange.
 
@@ -24,7 +24,7 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !    *           PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,PWF2,
 !    *           PFI2,PRH2,PEORG,LDOBS,
 !    *           PEPR2F,PPR2H,PTS1,PTS2,PTS00,PDPBLC,PV00,LDSPCH,
-!    *           LDNEIG1,LDNEIG2,PDTDZSG)
+!    *           PDTDZSG)
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
@@ -59,8 +59,6 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !        PV00      : Standard Reference Pressure
 !        LDSPCH    : .TRUE. : Specific Humidity interpolated
 !                    .FALSE.: Relative Humidity interpolated
-!        LDNEIG1   : key for thermodynamics of input
-!        LDNEIG2   : key for thermodynamics of output
 !        PDTDZSG   : - RDTDZ1/RG
 !        LDOBS     : key for outputs needed for obs-operator
 !                    .TRUE. : Additional outputs: PHI2, PEORG
@@ -135,6 +133,7 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !    R. El Khatib : 98-09-01 Remove unused arg. PTS00 from AVAL
 !    R. El Khatib : 98-12-11 Cleanup pp of liquid water
 !    R. El Khatib : 00-08-16 VEINE replaced by FPPS - PPLETA - FPVIEW
+!    R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -153,8 +152,6 @@ INTEGER_M :: KPROMA
 INTEGER_M :: KSTART
 
 !     DUMMY LOGICAL SCALARS
-LOGICAL LDNEIG1
-LOGICAL LDNEIG2
 LOGICAL LDNIVP
 LOGICAL LDOBS
 LOGICAL LDSPCH
@@ -341,7 +338,7 @@ CALL AVAL(KPROMA,ISTART,IPROF,KLEV,KOPLEV,&
           &PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,ZR,&
           &PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,&
           &PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,&
-          &PWF2,ZCP,ZKAPA,PV00,PDTDZSG,LDSPCH,LDNEIG1,LDNEIG2,&
+          &PWF2,ZCP,ZKAPA,PV00,PDTDZSG,LDSPCH,&
           &LDOBS,LDHUM,LDWAT,LDICE,LDCFR,LDO3,LDPDEP,LDWHALF,LDWFULL,&
           &PEPS2)
 

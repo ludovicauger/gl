@@ -43,28 +43,7 @@ USE YOMNMEV  , ONLY : NR1EVENT
 USE YOMANCS  , ONLY : RMDI
 USE YOMCST   , ONLY : RG
 USE YOMCMA   , ONLY : LSSPASS
-USE YOMDB    , ONLY : MLNKH2B  ,SATSLEV  ,SATBODY  ,SATHDR   ,&
-            &         MOBODY   ,SATMLEV  ,MOBHDR   ,ROBODY   ,&
-            &         MLNKH2SAT,MDBOCH   ,MDBORNO  ,MDBSLNO  ,&
-            &         MDBPNAS  ,MDBTOS   ,MDBVSG   ,MDBE1LA  ,&
-            &         MDBE1LO  ,MDBE1TS  ,MDBE1VS  ,MDBE1BT1 ,&
-            &         MDBE1BT2 ,MDBE2LA  ,MDBE2LO  ,MDBE2TS  ,&
-            &         MDBE2VS  ,MDBE2BT1 ,MDBE2BT2 ,MDBE3LA  ,&
-            &         MDBE3LO  ,MDBE3TS  ,MDBE3VS  ,MDBE3BT1 ,&
-            &         MDBE3BT2 ,MDBSSMST ,MDB1DSTQ ,MDB1DNIT ,&
-            &         MDB1DFIN ,MDBIES   ,MDBSSISI ,MDB1DERR ,&
-            &         MDBSSERR ,MDB1DREP ,MDB1DREW ,MDB1DREC ,&
-            &         MDBIEREP ,MDBIEREW ,MDBIEREC ,MDB1BPS  ,&
-            &         MDB1BSTS ,MDB1B2TS ,MDB1B2QS ,MDB1BPWS ,&
-            &         MDB1BCLS ,MDB1BSUS ,MDB1BSVS ,MDB1A2QS ,&
-            &         MDB1APWS ,MDB1ACLS ,MDB1ASWS ,MDBSIPWS ,&
-            &         MDBSICLS ,MDBSISWS ,MDB1DVPS ,MDB1DVBT ,&
-            &         MDB1DVBQ ,MDB1DVAQ ,MDB1DVBC ,MDB1DVAC ,&
-            &         MDBRST   ,MDBREV1  ,MDBVNM   ,MDBPPP   ,&
-            &         MDBPRL   ,MDBVAR   ,MDBFOE   ,MDBOMF   ,&
-            &         MDBOER   ,MDBSSRB  ,MDBSSRDE
-
-
+USE YOMDB
 IMPLICIT NONE
 
 !     DUMMY INTEGER SCALARS
@@ -90,15 +69,16 @@ INTEGER_M :: ICMOCH, IND, INLEVS,&
              &INMB, INN, IP, IP2, IVNM, &
              &J, JBODY, JOBS, IMODEDV
 
+INTEGER_M :: IJ
+
 #include "fcobs.h"
 
+#include "openmp_obs.h"
 !     ------------------------------------------------------------------
 
 !*          0.0  INITIALIZE
 
 !*          0.1  TEST FUNCTION
-
-INTEGER_M :: IJ
 
 IF(KFIL == 1) THEN
   GOTO 100
@@ -221,7 +201,7 @@ DO JOBS=1,KLEN
 
   IMODEDV=P1DOUT(JOBS,IP+31)
 
-  IF(IMODEDV < 0  .OR. IMODEDV >= 4) THEN
+  IF(IMODEDV < 0  .OR. IMODEDV > 4) THEN
     CALL ABOR1('DVSFL: (1) UNEXPECTED RETRIEVAL TYPE ')
   ENDIF
 
@@ -301,7 +281,7 @@ DO JOBS=1,KLEN
 !*          2.6.1  (TOTAL) PRECIPITABLE WATER CONTENT
 
     IF(IVNM == NVNUMB( 6)) THEN
-      IF(IMODEDV == 1 .OR. IMODEDV == 3 ) THEN
+      IF(IMODEDV == 1 .OR. IMODEDV >= 3 ) THEN
         ROBODY(JBODY,MDBVAR) = P1DOUT(JOBS,IP+ 4)
         ROBODY(JBODY,MDBOER) = P1DOUT(JOBS,IP+24)
         ROBODY(JBODY,MDBFOE) = P1DOUT(JOBS,IP+24)
@@ -316,7 +296,7 @@ DO JOBS=1,KLEN
 !*          2.6.2  WIND SPEED
 
     ELSE IF(IVNM == NVNUMB(49)) THEN
-      IF(IMODEDV == 1 .OR. IMODEDV == 3 ) THEN
+      IF(IMODEDV == 1 .OR. IMODEDV >= 3 ) THEN
         ROBODY(JBODY,MDBVAR) = P1DOUT(JOBS,IP+11)
         ROBODY(JBODY,MDBOER) = P1DOUT(JOBS,IP+25)
         ROBODY(JBODY,MDBFOE) = P1DOUT(JOBS,IP+25)
@@ -330,7 +310,7 @@ DO JOBS=1,KLEN
 !*          2.6.3  CLOUD LIQUID WATER PATH
 
     ELSE IF(IVNM == NVNUMB(60)) THEN
-      IF(IMODEDV == 1 .OR. IMODEDV == 3 ) THEN
+      IF(IMODEDV == 1 .OR. IMODEDV >= 3 ) THEN
         ROBODY(JBODY,MDBVAR) = P1DOUT(JOBS,IP+ 7)
         ROBODY(JBODY,MDBOER) = P1DOUT(JOBS,IP+26)
         ROBODY(JBODY,MDBFOE) = P1DOUT(JOBS,IP+26)
@@ -346,7 +326,7 @@ DO JOBS=1,KLEN
 
     ELSE IF(IVNM == NVNUMB(50)) THEN
       IF((IMODEDV == 0) .OR. (IMODEDV == 1)&
-                           .OR. (IMODEDV == 3) )THEN
+                           .OR. (IMODEDV >= 3) )THEN
         IND = NINT(ROBODY(JBODY,MDBPPP))
         INN = IND
         IF(KSSMCH(JOBS,INN) /= 0) THEN

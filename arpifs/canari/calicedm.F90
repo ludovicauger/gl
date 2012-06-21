@@ -15,7 +15,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULASS
 USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NBSETLEV
 USE YOMOP    , ONLY : NASPIO
 USE YOMMPG   , ONLY : NPOSSP
-USE QACTEX   , ONLY : LAEUVT   ,LAEHUM   ,LAEKAL
+USE QACTEX   , ONLY : LAEUVT   ,LAEHUM
 USE QASSET   , ONLY : ESIG
 USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 
@@ -53,6 +53,7 @@ USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 !*     97-12-15 D. Giard     : call to EREESPE
 !*     98-02-13 R. El Khatib : DIWRSPE -> DIWRSPE+SPREORD
 !*     01-03-20 S. Ivatek-Sahdan : call DIWRSPE -> call DIWRSPE0
+!*     01-08-07 R. El Khatib : Pruning options
 !****--------------------------------------------------------------------------
 #endif
 
@@ -157,13 +158,6 @@ DO JFLD = 1 , KBSOUT
     CALL FAIENC(IREP,NULASS,'S',ILEV(JFLD),CLTYP(JFLD),ZDATA,.TRUE.)
   ENDIF
 ENDDO
-
-!**----------------------------------------------------------------------------
-!**   4.    Recuperation ecart-types pour previsibilite.
-!**         -------------------------------------------
-!**            (ecriture prealable de RCAPER (Modif de Y.Bouteloup))
-
-IF (LAEKAL) CALL SUPMP0
 
 !**----------------------------------------------------------------------------
 RETURN

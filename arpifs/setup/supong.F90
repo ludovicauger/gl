@@ -36,13 +36,14 @@ SUBROUTINE SUPONG
 !     Modifications.
 !     --------------
 !        Original : 96-02-13
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMPONG  , ONLY : LEPONGE,REPONCO,REPONTP,REPONBT,RWIDTH,&
-                      &RAGNESI,RBRVAF,RNTOK,&
-                      &REPONGF,REPONGH,RV00,RU00,RT00,RSV00
+USE YOMPONG  , ONLY : LEPONGE  ,REPONCO  ,REPONTP  ,REPONBT  ,RWIDTH   ,&
+           &RBRVAF   ,RNTOK    ,REPONGF  ,REPONGH  ,RV00     ,RU00     ,&
+           &RT00     ,RSV00
 USE YEMGEO   , ONLY : EDELY
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULNAM,NULOUT
@@ -71,7 +72,6 @@ REPONCO = 0.7_JPRB
 REPONTP = 20000._JPRB
 REPONBT = 10000._JPRB
 RWIDTH  = 5._JPRB * EDELY
-RAGNESI = 1._JPRB
 RV00    = 8._JPRB
 RU00    = 0._JPRB
 RT00    = 300._JPRB
@@ -89,10 +89,9 @@ RBRVAF  = SQRT(RG**2/RCPD*RT00)
 WRITE(UNIT=NULOUT,FMT='(''LEPONGE = '',L2,'' REPONCO = '',&
   &E10.5,'' REPONTP = '',E10.1,'' REPONBT = '',E10.1)')&
   &LEPONGE,REPONCO,REPONTP,REPONBT
-WRITE(UNIT=NULOUT,FMT='(''RWIDTH = '',E10.1,'' RAGNESI = '',&
-  &E10.1,'' RU00    = '',E10.5,'' RV00    = '',E10.5,&
-  &'' RT00  = '',E10.5)')&
-  &RWIDTH,RAGNESI,RU00,RV00,RT00
+WRITE(UNIT=NULOUT,FMT='(''RWIDTH = '',E10.1,'' RU00    = '',E10.5,&
+  &'' RV00    = '',E10.5,'' RT00  = '',E10.5)')&
+  &RWIDTH,RU00,RV00,RT00
 WRITE(UNIT=NULOUT,FMT='(''RBRVAF = '',E10.1)') RBRVAF
 !     ------------------------------------------------------------------
 
@@ -148,7 +147,7 @@ IF ( LEPONGE ) THEN
 
 ENDIF
 
-RNTOK=-RPI*RV00*RBRVAF*RAGNESI*RAGNESI*VP00/(4._JPRB*RD*SITR)
+RNTOK=-RPI*RV00*RBRVAF*VP00/(4._JPRB*RD*SITR)
 WRITE(NULOUT,*) 'NORMALIZATION RNTOK    : ',RNTOK
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

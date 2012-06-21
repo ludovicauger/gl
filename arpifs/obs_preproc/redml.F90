@@ -60,8 +60,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
             &         NABSCD   ,NSHRED   ,NATSHS   ,NDRIBU   ,&
             &         NTEMP    ,NSYRCD   ,NPILOT   ,NPAOB
 USE YOMNMEV  , ONLY : NR1EVENT
-USE YOMDB    , ONLY : MOBHDR   ,ROBHDR   ,MDBOCH   ,MDBRST   ,MDBREV1  ,&
-            &         MDBOTP   ,MDBONM   ,MDBSID
+USE YOMDB
 USE ecsort   , ONLY : keysort
 
 IMPLICIT NONE
@@ -83,6 +82,7 @@ LOGICAL :: LLOCAL
 
 #include "fcobs.h"
 
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

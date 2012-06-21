@@ -136,6 +136,8 @@ SUBROUTINE ACRADCOEF ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        99-02, computation of mean value of matrix for thermal radiation
 !               part - M. Janiskova
+!        05-01 Replace call to obsolete GATHERSUM with call to MPL_REDUCE
+!              - M.Hamrud
 
 
 !-----------------------------------------------------------------------
@@ -152,6 +154,7 @@ USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
             &USAN     ,USBA     ,USBI     ,USBN
 USE YOMRCOEF , ONLY : LGLOBRAD ,TRWEIGHT ,TRMATSUM
 USE YOMCT0   , ONLY : NPROC
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -1416,8 +1419,10 @@ DO JJ=1,KLEV+1
 
     IF (LGLOBRAD) THEN
       IF (NPROC > 1) THEN
-        CALL GATHERSUM(PAC(JJ,JK),ZPACTOT,1)
-        CALL GATHERSUM(ZSUMW,ZSUMWTOT,1)
+        ZPACTOT=PAC(JJ,JK)
+        CALL MPL_ALLREDUCE(ZPACTOT,'SUM',LDREPROD=.FALSE.)
+        ZSUMWTOT = ZSUMW
+        CALL MPL_ALLREDUCE(ZSUMWTOT,'SUM',LDREPROD=.FALSE.)
         TRMATSUM(JJ,JK)=TRMATSUM(JJ,JK)+ZPACTOT
         TRWEIGHT(JJ,JK)=TRWEIGHT(JJ,JK)+ZSUMWTOT
       ELSE

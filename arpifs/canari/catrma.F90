@@ -55,9 +55,7 @@ USE QAPABL   , ONLY : JPKZMA   ,JPNPM2
 USE QAPAVU   , ONLY : JPNVY    ,JPPYZ    ,JPPYT    ,JPPYU    ,&
                      &JPPYV    ,JPPYDZ   ,JPPYHU   ,JPPYST   ,JPPYU1   ,&
                      &JPPYV1   ,JPPYT2   ,JPPYH2   ,JPPYSN
-USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MDBOTP   ,&
-                     &MDBOCH   ,MDBLAT   ,MDBLON   ,MDBPRL   ,MDBOMF   ,&
-                     &MDBOER   ,MDBRER   ,MDBRBPIO ,MDBRBOE  ,MDBFGE
+USE YOMDB
 USE YOMCOCTP , ONLY : NSATOB   ,NTEMP    ,NPILOT   ,NSATEM
 USE YOMCT0   , ONLY : NTASKS
 USE YOMCST   , ONLY : RA
@@ -96,6 +94,7 @@ REAL_B :: ZH2T2, ZH2H2, ZH2VORBL, ZH2DIVBL, ZNU2BL, ZKPBL, ZH2SN, ZDISTP2, ZV2P2
 #include "qastob.h"
 #include "qadits.h"
 #include "qabitu.h"
+#include "openmp_obs.h"
 
 !---------------------------------------------------------------------------
 !  - 1 - Preambule: mise a zero des tableaux et initialisation des

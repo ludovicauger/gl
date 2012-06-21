@@ -490,8 +490,8 @@ DO JK = 1 , KLEV
       ZTOR=_ZERO_
       ZGR =_ZERO_
       ZOR =_ZERO_
-      IF (ZFLWP(JL)+ZFIWP(JL)+ZFRWP(JL)  /= _ZERO_) THEN
-        IF (ZFLWP(JL)  /=  _ZERO_) THEN
+      IF (ZFLWP(JL)+ZFIWP(JL)+ZFRWP(JL)  >= REPSC) THEN
+        IF (ZFLWP(JL)  >=  REPSC) THEN
           IF (LOWASYF) THEN
 !-- SW: Slingo, 1989
             ZTOL = ZSWFUDG * ZFLWP(JL)*(RASWCA(JSW)+RASWCB(JSW)/ZRADLP(JL))
@@ -505,7 +505,7 @@ DO JK = 1 , KLEV
           ENDIF 
         ENDIF
 
-        IF (ZFIWP(JL)  /=  _ZERO_) THEN
+        IF (ZFIWP(JL)  >=  REPSC) THEN
           IF (LOIFUEC) THEN
 !-- SW: Fu-Liou
             Z1RADI = 1./ ZRADIP(JL)
@@ -527,7 +527,7 @@ DO JK = 1 , KLEV
           ENDIF
         ENDIF
 
-!        IF (ZFRWP(JL) .NE. 0.) THEN
+!        IF (ZFRWP(JL) >= REPSC ) THEN
 !          ZTOR=ZSWFUDG * ZFRWP(JL)*0.003*_JPRBZRAINT(JL)**(-0.22_JPRB)         
 !          ZOR = 1._JPRB - RROMA(JSW)*ZRAINT(JL)**RROMB(JSW)
 !          ZGR = RRASY(JSW)
@@ -583,7 +583,7 @@ DO JK = 1 , KLEV
     DO JL = KIDIA,KFDIA
       ZGAMICE(JL) = ZGAMICE(JL) / ZBICE(JL)
       ZALFICE(JL) = ZALFICE(JL) / ZBICE(JL)
-      IF (ZFLWP(JL)+ZFIWP(JL) /= _ZERO_) THEN
+      IF (ZFLWP(JL)+ZFIWP(JL) >= REPSC) THEN
 ! water cloud emissivity a la Savijarvi 
 !        ZCOEFK= ZRADLP(JL)
 !        ZMSALU= 0.2441_JPRB-0.0105_JPRB*ZRADLP(JL)
@@ -632,7 +632,7 @@ DO JK = 1 , KLEV
         ZMSALD = _ZERO_
         ZMSAID = _ZERO_
         
-        IF (ZFLWP(JL)+ZFIWP(JL) /= _ZERO_) THEN
+        IF (ZFLWP(JL)+ZFIWP(JL) >= REPSC) THEN
     
           IF (LOWHSSS) THEN    
 ! water cloud spectral emissivity a la Savijarvi (1997)

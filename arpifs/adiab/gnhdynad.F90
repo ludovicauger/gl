@@ -222,6 +222,7 @@ SUBROUTINE GNHDYNAD(CDCONF &
 !     --------------
 !        Original : September 1998
 !        99-11-24 C. Fischer: clean and call gnhpdvdad
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -233,7 +234,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPV     ,&
             &RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD
 USE YOMCT0   , ONLY : LSPRT    ,LRPLANE  ,LVSLWBC
 USE YOMDYN   , ONLY : SIDELP   ,SIRDEL   ,SITLAF   ,SIDPHI   ,&
-            &NLOSP    ,BETADT   ,SITR     ,LADVAMV
+            &BETADT   ,SITR     ,LADVAMV
 USE YOMGEM   , ONLY : RSTRET
 
 
@@ -687,20 +688,12 @@ ENDDO
 !
 
 DO JROF=KPROF,KSTART,-1
-  IF(NLOSP == 0)THEN
-    ZFLAG5(JROF)=_ONE_/PRES5(JROF,NFLEVG)
-  ELSEIF(NLOSP == 1)THEN
-    ZFLAG5(JROF)=_ONE_
-  ENDIF
+  ZFLAG5(JROF)=_ONE_/PRES5(JROF,NFLEVG)
   PSDVBC0(JROF,NFLEVG) = PSDVBC0(JROF,NFLEVG) - PDT*ZFLAG5(JROF) *PSPT1(JROF)
   ZFLAG(JROF) = ZFLAG(JROF) - PDT*PSDVBC5(JROF,NFLEVG) *PSPT1(JROF)
-  IF(NLOSP == 0)THEN
-    PRES0(JROF,NFLEVG) = PRES0(JROF,NFLEVG) - &
-     &_ONE_/(PRES5(JROF,NFLEVG))**2 *ZFLAG(JROF)
-    ZFLAG(JROF) = _ZERO_
-  ELSEIF(NLOSP == 1)THEN
-    ZFLAG(JROF) = _ZERO_
-  ENDIF
+  PRES0(JROF,NFLEVG) = PRES0(JROF,NFLEVG) - &
+   &_ONE_/(PRES5(JROF,NFLEVG))**2 *ZFLAG(JROF)
+  ZFLAG(JROF) = _ZERO_
 ENDDO
 
 DO JLEV=NFLEVG,1,-1

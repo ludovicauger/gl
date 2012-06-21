@@ -10,7 +10,6 @@ USE yomkeys, only : jp_key_seqno, jp_key_dest_proc,&
                     &jp_key_ptr  , jp_key_len,&
                     &jp_key_obstype
 
-
 IMPLICIT NONE
 
 INTEGER_M, intent(in)              :: log_io
@@ -153,12 +152,14 @@ if (myproc == 1) then
   CALL cma_readi(io, tmp, size(tmp), rc)
   obs(jp_key_dest_proc,:) = tmp(:)
 
+#ifdef DEBUG
 !---  Optional block for tracing the OBSMAP
   if (icols > 4.and. size(obs, dim=1) >= icols) then
 !**   #5: OBSTYPE/CODETYPE combination (10000 * obstype + codetype)
     CALL cma_readi(io, tmp, size(tmp), rc)
     obs(jp_key_obstype,:) = tmp(:)
   endif
+#endif
 
   deallocate(tmp)
 
@@ -175,29 +176,29 @@ retcode = max_number_of_obs
 CONTAINS
 
 SUBROUTINE distr(table)
-
+USE MPL_MODULE
+implicit none
 INTEGER_M, intent(inout) :: table(:)
-INTERFACE GLOBAL
-#include "int_global.h"
-END INTERFACE
 INTEGER_M :: n
 if (nproc == 1) return
 n = size(table)
 if (myproc > 1) table(:) = 0
-CALL global('SUM', log_io, table, size(table), -1)
+CALL MPL_ALLREDUCE(table, 'SUM')
 END SUBROUTINE distr
 
 SUBROUTINE distr_obs
-
-INTERFACE COLLECT
-#include "int_collect.h"
-END INTERFACE
+USE MPL_MODULE
+implicit none
 INTEGER_M :: n, dim1_obs
 if (nproc == 1) return
 n = 0
 if (myproc == 1) n = max_number_of_obs
 dim1_obs = size(obs,dim=1)
-CALL collect(log_io, obs, dim1_obs, max_number_of_obs,0, n,-1)
+if (size(obs) > 0) then
+  CALL int_collect(obs(1,1), dim1_obs * n, &
+                   obs(1,1), dim1_obs * max_number_of_obs)
+  n = max_number_of_obs
+endif
 END SUBROUTINE distr_obs
 
 END SUBROUTINE read_obsmap

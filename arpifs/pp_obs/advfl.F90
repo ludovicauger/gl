@@ -38,26 +38,7 @@ USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
 USE YOMANCS  , ONLY : NOBITS   ,RMDI
 USE YOMSCREE , ONLY : ND1DQS   ,NA1DQS
 USE YOMTVRAD , ONLY : SATGRP_TABLE
-USE YOMDB    , ONLY : MLNKH2B  ,MDB1DVP  ,MDB1DVT1 ,MDB1DVT2 ,&
-            &         MDB1DVQ1 ,MDB1DVQ2 ,MDB1DVO1 ,MDB1DVO2 ,&
-            &         ROBHDR   ,SATSLEV  ,SATPRED  ,SATBODY  ,&
-            &         SATHDR   ,MOBODY   ,SATMLEV  ,MOBHDR   ,&
-            &         ROBODY   ,MLNKH2SAT,MDBSOE   ,MDBSID   ,&
-            &         MDBCHU   ,MDBDPT   ,MDBSLC   ,MDBVS1   ,&
-            &         MDBOZO   ,MDBVS2   ,MDBPP1   ,MDBCLC   ,&
-            &         MDBVS3   ,MDBLSQ   ,MDBHLS   ,MDBSKT   ,&
-            &         MDBPP2   ,MDBVS4   ,MDB1DIT  ,MDB1DER  ,&
-            &         MDB1DCU  ,MDB1DCU1 ,MDB1DPF  ,MDB11DIN ,&
-            &         MDB11DFI ,MDB1DBP  ,MDB1DAP  ,MDB1DBST ,&
-            &         MDB1DAST ,MDB1DB2T ,MDB1DA2T ,MDB1DB2Q ,&
-            &         MDB1DA2Q ,MDB1DBME ,MDB1DAME ,MDB1DBTO ,&
-            &         MDB1DATO ,MDB1DBCP ,MDB1DACP ,MDB1DBCA ,&
-            &         MDB1DACA ,MDB1BCP9 ,MDB1BCP10,MDB1BCP11,&
-            &         MDB1BCP12,MDB1BCP15,MDB1BCP16,MDBRST   ,&
-            &         MDBREV1  ,MDBVNM   ,MDBPPP   ,MDBPRL   ,&
-            &         MDBVAR   ,MDBOMF   ,MDBFOE   ,MDBOER   ,&
-            &         MDBTORB  ,MDB1DVC  ,MDBDSTA  ,MDBDEV1  ,&
-            &         MDBPER
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -110,6 +91,8 @@ REAL_B :: ZCMPPP, ZDP, ZDZ, ZTV
 !*          0.0  INITIALIZE
 
 INTEGER_M :: J, IJ
+
+#include "openmp_obs.h"
 
 
 IOF_OUT = NLSAT * NO1DVVA

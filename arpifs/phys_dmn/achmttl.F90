@@ -196,13 +196,13 @@ SUBROUTINE ACHMTTL ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     -------
 !        99-07, F. Bouyssel.
 !        2001-01, New use of the Richardson critical number (USURID) - F. Bouyssel.
-
+!        R. El Khatib : 01-08-07 Pruning options
 !-----------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGELS
+USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL
 USE YOMCST   , ONLY : RPI      ,RG       ,RD       ,RV       ,&
             &RCPD     ,RCPV     ,RKAPPA   ,RETV     ,RCW      ,&
             &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
@@ -511,7 +511,7 @@ DO JLON=KIDIA,KFDIA
 
   IF (LSOLV) THEN
     ZWFC=PWFC(JLON)*RD1*GCONV
-    IF (LFGELS) THEN
+    IF (LFGEL) THEN
       ZWS =PWS (JLON)+PWSI (JLON)
       ZWS5=PWS5(JLON)+PWSI5(JLON)
     ELSE

@@ -19,8 +19,6 @@ SAVE
 !     QCAOBS : fonction exp(alpha.(x-1/x)) pour les points d'obs
 !              et coeff d'ageostrophisme because la variance du relief
 !     RCALPH : Alpha
-!     RCAUTE : Hauteur caracteristique pour le doublement du coefficient
-!              d'ageostrophisme
 !     RCAPRP : Coefficient de ponderation pour le lissage vertical des
 !           ecart-types d'erreur du guess
 !     NCAMNS : Amplitude vers le bas du sus-dit lissage
@@ -30,7 +28,6 @@ REAL_B,ALLOCATABLE:: QCAGUE(:,:)
 REAL_B,ALLOCATABLE:: QCAOBS(:,:)
 
 REAL_B :: RCALPH
-REAL_B :: RCAUTE
 REAL_B :: RCAPRP
 INTEGER_M :: NCAMNS
 INTEGER_M :: NCAPLS

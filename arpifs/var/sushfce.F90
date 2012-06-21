@@ -13,7 +13,6 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
             &R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
             &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMDYN   , ONLY : NLOSP
 USE YOMGEM   , ONLY : VBH      ,VAH
 USE YOMJG    , ONLY : LRDQERR  ,NOFCEF
 USE YOMFCEB  , ONLY : NFCEBQ   ,FCEBUF
@@ -78,7 +77,7 @@ USE PTRGPD   , ONLY : MVFITM
 !        A.Simmons 96-11-04 - Remove setting of low stratospheric errors
 !        Per Unden 97-03-04 - Use Tetens formula wirh new constants
 !        A.Simmons 99-10-25 - Set low errors above lapse-rate tropopause
-
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -147,15 +146,9 @@ ZFCEQ   => ZFCE(:,NFCEBQ +1:NFCEBQ +NFLEVG)
 !*    1.    FIND SURFACE PRESSURE
 !           ---------------------
 
-IF (NLOSP == 1) THEN
-  DO JROF=IST,IEND
-    ZPRSHO(JROF,NFLEVG)= PSPT0(JROF)
-  ENDDO
-ELSE
-  DO JROF=IST,IEND
-    ZPRSHO(JROF,NFLEVG)= EXP(PSPT0(JROF))
-  ENDDO
-ENDIF
+DO JROF=IST,IEND
+  ZPRSHO(JROF,NFLEVG)= EXP(PSPT0(JROF))
+ENDDO
 
 !     ------------------------------------------------------------------
 

@@ -1,4 +1,4 @@
-SUBROUTINE SPODTSAD(KULDICO,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
+SUBROUTINE SPODTSAD(KULDICO,KULOUT,KFIELD,KFLDSUR,&
                     &KNSMAX,KASM0,KSPEC2,KNCMAX,KACM0,KCPEC2,&
                     &KDIR,PSPECS,PSPECC)
 #ifdef DOC
@@ -12,7 +12,7 @@ SUBROUTINE SPODTSAD(KULDICO,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
 
 !**   Interface.
 !     ----------
-!         *CALL* SPODTSAD(KULDICO,LDOPEN,KULOUT,KFIELD,KFLDSUR,
+!         *CALL* SPODTSAD(KULDICO,KULOUT,KFIELD,KFLDSUR,
 !                         KNSMAX,KASM0,KSPEC2,KNCMAX,KACM0,KCPEC2,
 !                         KDIR,PSPECS,PSPECC)
 
@@ -21,7 +21,6 @@ SUBROUTINE SPODTSAD(KULDICO,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
 
 !      KULDICO     - Logical unit number where dilatation matrices    (INPUT)
 !                    are stored.
-!      LDOPEN      - if .F., matrix files are to be opened and closed (INPUT)
 !      KULOUT      - Output logical unit.                             (INPUT)
 !      KFIELD      - Number of spectral fields to be transformed.     (INPUT)
 !      KFLDSUR     - Odd number above KFIELD for dimensioning.        (INPUT)
@@ -73,6 +72,7 @@ SUBROUTINE SPODTSAD(KULDICO,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
 !        Modification by D. Giard : July 1994
 !         (matrix files opened/closed earlier/later or not : LDOPEN)
 !        Modified by L. Isaksen 95-06-06 : Reordering of spectral arrays
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -94,7 +94,6 @@ INTEGER_M :: KSPEC2
 INTEGER_M :: KULDICO
 INTEGER_M :: KULOUT
 
-LOGICAL LDOPEN
 INTEGER_M :: KASM0(0:KNSMAX),KACM0(0:KNCMAX)
 !     INPUT/OUTPUT:
 REAL_B :: PSPECS(KFLDSUR,KSPEC2),PSPECC(KFLDSUR,KCPEC2)
@@ -138,9 +137,7 @@ ISMXSUR=KNSMAX+1+MOD(KNSMAX,2)
 ICMXSUR=KNCMAX+1+MOD(KNCMAX,2)
 INAR=KNSMAX+1
 
-IF (LDOPEN) THEN
-  CALL LFIPOS(IRP,KULDICO)
-ELSEIF (KDIR == 1) THEN
+IF (KDIR == 1) THEN
   CALL LFIOUV(IRP,KULDICO,.TRUE.,'MATDILA','UNKNOWN',.TRUE.,&
    &.FALSE.,1,INAR,INARI)
 ELSEIF (KDIR == -1) THEN
@@ -155,7 +152,7 @@ DO JM=0,KNSMAX
    &JM,KDIR,PSPECS,PSPECC)
 ENDDO
 
-IF (.NOT.LDOPEN) CALL LFIFER(IRP,KULDICO,'UNKNOWN')
+CALL LFIFER(IRP,KULDICO,'UNKNOWN')
 
 RETURN
 END SUBROUTINE SPODTSAD

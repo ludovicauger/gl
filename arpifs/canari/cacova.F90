@@ -70,8 +70,7 @@ USE QAPAVU   , ONLY : JPNVX    ,JPNVY    ,JPPXZ    ,JPPXT    ,JPPYZ    ,&
                      &JPPYST   ,JPPXU1   ,JPPXV1   ,JPPXT2   ,JPPXH2   ,&
                      &JPPYU1   ,JPPYV1   ,JPPYT2   ,JPPYH2   ,JPPYSN
 USE YOMCST   , ONLY : RA
-USE YOMDB    , ONLY : ROBODY   ,MOBHDR   ,MDBLAT   ,MDBLON   ,MDBPRL   ,&
-                     &MDBOER   ,MDBFGE   ,MDBRBPIO ,MDBRBOE
+USE YOMDB
 USE QACOST   , ONLY : QPOHZ    ,QPOHUD   ,QPOSST   ,QRMU     ,&
                      &QRNU     ,QPOHHU   ,QPOVZ    ,QPOVH    ,&
                      &QPOHT2   ,QPOHH2   ,QPOVORBL ,QPODIVBL ,&
@@ -103,6 +102,7 @@ REAL_B :: PKZ1, ZH2DIV, ZH2HU, ZH2SST, ZH2Z, ZKH, ZKZ, ZLAT, ZLON, &
 #include "qavari.h"
 #include "qastat.h"
 #include "qadits.h"
+#include "openmp_obs.h"
 
 !----------------------------------------------------------------------------
 !  - 1 -  Initialisations

@@ -36,8 +36,7 @@ SUBROUTINE MODRL(KCURRPO,KCURLPO,PFAC)
 
 USE YOMTVRAD , ONLY : MNDZL    ,MDZLNH   ,MDZLNL
 USE YOMCMHDR , ONLY : NRETTBP  ,NRETTOC  ,NARETBP  ,NARETOC
-USE YOMDB    , ONLY : MOBHDR   ,ROBODY   ,MOBODY   ,&
-               &      MDBOCH   ,MDBPPP   ,MDBPRL
+USE YOMDB
 
 
 IMPLICIT NONE
@@ -62,6 +61,7 @@ REAL_B :: ZBOTDZ, ZPRES, ZRLPR, ZTOPDZ
 
 #include "fcobs.h"
 
+#include "openmp_obs.h"
 !*    ------------------------------------------------------------------
 
 !*       1.       INITIALIZE

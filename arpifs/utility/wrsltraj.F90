@@ -2,9 +2,10 @@ SUBROUTINE WRSLTRAJ (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS &
                     &,PUT95,PVT95,PEDOTT95,PUNLT95 &
                     &,PVNLT95,PTNLT95,PSPNLT95 &
                     &,PUL95,PVL95,PTL95,PQL95,PO3L95,PCL95 &
-                    &,PUL05,PVL05,PTL05,PCL05,PX95,PX05 &
+                    &,PUL05,PVL05,PTL05,PX95 &
                     &,PUT15,PVT15,PURL05,PVRL05,PWRL05 &
-                    &,PURL5,PVRL5,PWRL5 )
+                    &,PURL5,PVRL5,PWRL5 &
+                    &,CDLOCK)
 
 !**** *WRSLTRAJ* - Write out the trajectory at t-dt to work file
 
@@ -21,6 +22,10 @@ SUBROUTINE WRSLTRAJ (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS &
 !                              KEND    - end adress           (input)
 !                              KJUMP   - offset into gp array (input)
 !                              KFIELDS - number of fields     (input)
+
+!        INPUT-TEST:
+!          CDLOCK      - contains the name of the current subroutine;
+!                        is used to check the number of dummy arguments.
 
 !        Implicit arguments :  None
 !        --------------------
@@ -46,14 +51,15 @@ SUBROUTINE WRSLTRAJ (KSTEP,KSTA,KEND,KJUMP,KPCT,KFIELDS &
 !        Modified by C. Temperton 99-08-20 (Adapted for 3D model)
 !            (new version WRSLTRAJ2 created for SWE model)
 !        Modified by C. Temperton 00-07-10 Allow NPCKSLTRAJ=2
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA   ,LGPO3    ,LSPO3
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,LGPO3    ,LSPO3
 USE YOMTRSL  , ONLY : NLENGTSLB,TRAJSL   ,NTRSLTYPE,NPCKSLTRAJ
-USE YOMDYN   , ONLY : NVLAG    ,LADVF    ,L2TLFF 
+USE YOMDYN   , ONLY : LADVF    ,L2TLFF 
 
 
 IMPLICIT NONE
@@ -86,9 +92,7 @@ REAL_B :: PCL95   (NPROMA,NFLEVG)
 REAL_B :: PUL05   (NPROMA,NFLEVG)
 REAL_B :: PVL05   (NPROMA,NFLEVG)
 REAL_B :: PTL05   (NPROMA,NFLEVG)
-REAL_B :: PCL05   (NPROMA,NFLEVG)
 REAL_B :: PX95    (NPROMA)
-REAL_B :: PX05    (NPROMA)
 REAL_B :: PUT15   (NPROMA,NFLEVG)
 REAL_B :: PVT15   (NPROMA,NFLEVG)
 REAL_B :: PURL05  (NPROMA,NFLEVG)
@@ -98,10 +102,13 @@ REAL_B :: PURL5   (NPROMA,NFLEVG)
 REAL_B :: PVRL5   (NPROMA,NFLEVG)
 REAL_B :: PWRL5   (NPROMA,NFLEVG)
 
+! * INPUT-TEST:
+CHARACTER*8,INTENT(IN) :: CDLOCK
+
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBLOCKS, IJUMP, ILEN, ILENB, ILENP, ILENR,&
-             &ILENRP, IPCKUNIT, IREC, ISTA, ISTAGPB, IWORDS, &
+INTEGER_M :: IBLOCKS, IJUMP, ILENB, &
+             &IPCKUNIT, ISTAGPB, IWORDS, &
              &JF, NEXPBTSL
 
 !     LOCAL LOGICAL SCALARS
@@ -110,6 +117,12 @@ INTEGER_M :: IBLOCKS, IJUMP, ILEN, ILENB, ILENP, ILENR,&
 INTERFACE
 #include "fillb.h"
 END INTERFACE
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'WRSLTRAJ') CALL ABOR1('WRSLTRAJ: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -184,10 +197,6 @@ ENDIF
        &ILENB,ISTAGPB,NPCKSLTRAJ,NEXPBTSL)
       CALL FILLB(IWORDS,PTL05(KSTA,JF),TRAJSL(:,KSTEP),&
        &ILENB,ISTAGPB,NPCKSLTRAJ,NEXPBTSL)
-      IF (NVLAG == 1) THEN
-        CALL FILLB(IWORDS,PCL05(KSTA,JF),TRAJSL(:,KSTEP),&
-         &ILENB,ISTAGPB,NPCKSLTRAJ,NEXPBTSL)
-      ENDIF
       IF (LADVF.AND.L2TLFF) THEN
         CALL FILLB(IWORDS,PUT15(KSTA,JF),TRAJSL(:,KSTEP),&
          &ILENB,ISTAGPB,NPCKSLTRAJ,NEXPBTSL)
@@ -209,10 +218,6 @@ ENDIF
     ENDDO
     CALL FILLB(IWORDS,PX95(KSTA),TRAJSL(:,KSTEP),&
      &ILENB,ISTAGPB,NPCKSLTRAJ,NEXPBTSL)
-    IF (NVLAG == 1) THEN
-      CALL FILLB(IWORDS,PX05(KSTA),TRAJSL(:,KSTEP),&
-       &ILENB,ISTAGPB,NPCKSLTRAJ,NEXPBTSL)
-    ENDIF
   ENDIF
 
 !     ------------------------------------------------------------------

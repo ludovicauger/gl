@@ -4,7 +4,7 @@ SUBROUTINE SUFPG
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPOS    ,LELAM    ,NPROC    ,LALLOPR
-USE YOMFPC   , ONLY : NDOMFP   ,NFPDOM   ,LTRACEFP
+USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LTRACEFP
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,NFPGUX   ,NFPLUX   ,NFPSIZEG
 USE YOMFPG   , ONLY : NFPRGPG  ,LFPOSHOR ,LFPEZO   ,LFPOSBUF
 USE YOMGEM   , ONLY : NGPTOTG
@@ -65,6 +65,7 @@ USE YOMGEM   , ONLY : NGPTOTG
 !        98-10-01  R. El Khatib (LLSAME, LFPEZO, SUEFPG3, SUMPFPOS)
 !        Modified : 98-12-17  R. El Khatib (Case aladin to arpege)
 !        00-10-24  R. El Khatib (biperiodicisation of map factor if lelam+.not.lfposbuf)
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -86,7 +87,7 @@ INTEGER_M, ALLOCATABLE :: IFPNUMD(:)
 INTEGER_M :: IFPRGP, IPTR, JDOM
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLSAME, LLAMBUF
+LOGICAL :: LLSAME, LLAMBUF, LLESAME
 
 
 !-----------------------------------------------------------------------
@@ -95,7 +96,7 @@ LOGICAL :: LLSAME, LLAMBUF
 !*       1. COMPUTE PARAMETERS OF OUTPUT GRID(S) (NAMELIST)
 !           -----------------------------------------------
 
-CALL SUFPG1(IFPRGP,LLSAME,LFPEZO)
+CALL SUFPG1(IFPRGP,LLSAME,LFPEZO,LLESAME)
 
 IF (LFPOS.AND.IFPRGP > 0) THEN
 
@@ -136,7 +137,11 @@ IF (LFPOS.AND.IFPRGP > 0) THEN
 !           ----------------------------------------------
 
 !       Use model-shaped buffer if input grid and output grid are exactly identical :
-  LFPOSBUF=(.NOT.LLSAME).OR.(LFPEZO.OR.(LELAM.AND.NDOMFP == 0))
+  IF (.NOT.LELAM) THEN
+    LFPOSBUF=.NOT.LLSAME
+  ELSE
+    LFPOSBUF=.NOT.LLESAME
+  ENDIF
 
 
 !*       6. EXTENSION ZONE : SETUP & DISTRIBUTION
@@ -160,8 +165,8 @@ IF (LFPOS.AND.IFPRGP > 0) THEN
   IF(LTRACEFP) THEN
     WRITE(NULOUT,'('' SUFPG PRINTS OUT : '')')
     WRITE(UNIT=NULOUT,FMT='('' LFPOSHOR = '',L2,'' LFPEZO = '',L2,&
-     &'' LLSAME = '',L2,'' LFPOSBUF = '',L2)') LFPOSHOR, LFPEZO,&
-     &LLSAME, LFPOSBUF
+     &'' LLSAME = '',L2,'' LLESAME = '',L2,'' LFPOSBUF = '',L2)') LFPOSHOR,&
+     &LFPEZO,LLSAME, LLESAME, LFPOSBUF
     WRITE(UNIT=NULOUT,FMT='('' NFPRGPG = '',I6)') NFPRGPG
   ENDIF
 

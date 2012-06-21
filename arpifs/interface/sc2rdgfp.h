@@ -1,6 +1,4 @@
-SUBROUTINE SC2RDGFP(KPROMA,KPCT,KFIELDS,KDGSA,&
-                  &PGPBUF,KBLEN,KSTAGPB,KJUMP,&
-                  &KSTA,KEND,KPACK,KEXPB,PGP)
+SUBROUTINE SC2RDGFP(KPROMA,KFIELDS,PGPBUF,KSTAGPB,KSTA,KEND,PGP)
 #ifdef DOC
 
 !**** *SC2RDG* - Read in gridpoint array from work file
@@ -17,19 +15,11 @@ SUBROUTINE SC2RDGFP(KPROMA,KPCT,KFIELDS,KDGSA,&
 !        *CALL* *SC2RDG(...)
 
 !        Explicit arguments :  KPROMA  - dimensioning  
-!        --------------------  KPCT    - packet number  
-!                              KFIELDS - number of fields
-!                              KDGSA   - "firsts" latitude
+!        --------------------  KFIELDS - number of fields
 !                              PGPBUF  - grid-point buffer
-!                              KBLEN   - length of PGPBUF
 !                              KSTAGPB - start adress in buf.
-!                              KJUMP   - points to first column
-!                                        processed by this call
 !                              KSTA    - starting point in pct
 !                              KEND    - end point in pct     
-!                              KPACK   - packing factor       
-!                              KEXPB   - number of bits for exponent
-!                                        in packed data
 !                              PGP     - output array   
 
 !        Implicit arguments :  None
@@ -53,19 +43,16 @@ SUBROUTINE SC2RDGFP(KPROMA,KPCT,KFIELDS,KDGSA,&
 !     Modifications.
 !     --------------
 !        Original : 92-08-01
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NPROMA
-
-
 IMPLICIT NONE
 
-
-INTEGER_M,INTENT(IN)  :: KPROMA,KPCT,KFIELDS,KDGSA,KJUMP
+INTEGER_M,INTENT(IN)  :: KPROMA,KFIELDS
 REAL_B   ,INTENT(IN)  :: PGPBUF(:)
-INTEGER_M,INTENT(IN)  :: KBLEN,KSTAGPB,KSTA,KEND,KPACK,KEXPB
+INTEGER_M,INTENT(IN)  :: KSTAGPB,KSTA,KEND
 REAL_B   ,INTENT(OUT) :: PGP(KPROMA,KFIELDS)
 END SUBROUTINE SC2RDGFP

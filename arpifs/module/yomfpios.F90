@@ -7,48 +7,8 @@ IMPLICIT NONE
 
 SAVE
 
-!     ------------------------------------------------------------------
-
 !     NFPXFLD : max. number of fields to be extracted at once
 
-! -------- AUXILARY FIELDS ------------
-
-! NPCKFFPR : PACKING FACTOR
-! NEXPBFPR : NUMBER OF BITS USED FOR EXPONENT WHEN PACKING
-
-! -------- WORKING FIELDS ------------
-
-! NPCKFFPW : PACKING FACTOR
-! NEXPBFPW : NUMBER OF BITS USED FOR EXPONENT WHEN PACKING
-
-! -------- DYNAMICS FIELDS ------------
-
-! NPCKFFPD : PACKING FACTOR
-! NEXPBFPD : NUMBER OF BITS USED FOR EXPONENT WHEN PACKING
-
-! -------- PHYSICS FIELDS ------------
-
-! NPCKFFPP : PACKING FACTOR
-! NEXPBFPP : NUMBER OF BITS USED FOR EXPONENT WHEN PACKING
-
-! -------- FIELDS FROM "APACHE" -------
-
-! NPCKFFPA : PACKING FACTOR
-! NEXPBFPA : NUMBER OF BITS USED FOR EXPONENT WHEN PACKING
-
-! -------------------------------------------------
-
-
-INTEGER_M :: NPCKFFPR
-INTEGER_M :: NEXPBFPR
-INTEGER_M :: NPCKFFPW
-INTEGER_M :: NEXPBFPW
-INTEGER_M :: NPCKFFPD
-INTEGER_M :: NEXPBFPD
-INTEGER_M :: NPCKFFPP
-INTEGER_M :: NEXPBFPP
-INTEGER_M :: NPCKFFPA
-INTEGER_M :: NEXPBFPA
 INTEGER_M :: NFPXFLD
 
 !     ------------------------------------------------------------------

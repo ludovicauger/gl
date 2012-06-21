@@ -25,6 +25,7 @@ SUBROUTINE QNEGHYP(KSTART,KPROF,PQT,PTT,PSPT)
 !        L. Isaksen   94-04-06  Adapted for Message Passing
 !        M. Janiskova 99-01-25  Correction in limitation of
 !                               hypersaturated humidity
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 
@@ -32,7 +33,6 @@ SUBROUTINE QNEGHYP(KSTART,KPROF,PQT,PTT,PSPT)
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-USE YOMDYN   , ONLY : NLOSP
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
             &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
             &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
@@ -99,11 +99,7 @@ IEND  = KPROF
 !*    1.1   Compute suface pressure
 
 DO JROF=IST,IEND
-  IF(NLOSP == 0) THEN
-    ZPRE0(JROF,NFLEVG)=EXP(PSPT(JROF))
-  ELSE
-    ZPRE0(JROF,NFLEVG)=PSPT(JROF)
-  ENDIF
+  ZPRE0(JROF,NFLEVG)=EXP(PSPT(JROF))
 ENDDO
 
 !*    1.2   Compute pressure

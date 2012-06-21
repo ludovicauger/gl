@@ -149,13 +149,10 @@ CALL SUMP0(NULOUT,NULNAM)
 WRITE(NULOUT,*) '---- Set up variational assimilation ',CLINE
 CALL SUVAR(NULOUT)
 
+
 !*    Initialize GRIB packing options
 WRITE(NULOUT,*) '--- Set up GRIB packing options ---',CLINE
 CALL SUFA
-
-!*    Initialize Arpege field names and descriptors
-WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE
-CALL SUAFN
 
 !*    Initialize model time
 WRITE(NULOUT,*) '------ Set up model time ------------',CLINE
@@ -186,6 +183,14 @@ CALL SUTIM(NULOUT)
 WRITE(NULOUT,*) '------ Set up rwrk path names -------',CLINE
 CALL SUVWRK(NULOUT)
 
+!*    Initialize dimensions (part 1)
+WRITE(NULOUT,*) '------ Set up array dimensions(part 1)  ------',CLINE
+CALL SUDIM1
+
+!*    Initialize Arpege field names and descriptors
+WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE
+CALL SUAFN
+
 !*    Initialize full post processing (scientif. and techn. options)
 WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
 CALL SUFPC(' ')
@@ -194,9 +199,9 @@ CALL SUFPC(' ')
 WRITE(NULOUT,*) '------ Set up Nudging ',CLINE
 CALL SUNUD(NULOUT)
 
-!*    Initialize dimensions
-WRITE(NULOUT,*) '------ Set up array dimensions  ------',CLINE
-CALL SUDIM
+!*    Initialize dimensions (part 2)
+WRITE(NULOUT,*) '------ Set up array dimensions(part 2)  ------',CLINE
+CALL SUDIM2
 
 !*    Setup observation array format
 IF (LOBS) THEN

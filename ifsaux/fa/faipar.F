@@ -118,7 +118,8 @@ C   -112 ==> Caracteristiques des fichiers vraiment incompatibles,
 C            recopie d'article "champ" impossible.
 C   -113 ==> Sous-troncature implicite superieure ou egale a la
 C            limite usager de troncature.
-C   -114 ==> Ratio des troncatures (version LAM) superieure a 2 
+C   -114 ==> Ratio des troncatures (version LAM) superieur a 3.
+C            Garde-fou, modifiable dans FARCIS et FACSIM.
 C
 #include "precision.h"
 C
@@ -654,8 +655,8 @@ C
 C
         ELSEIF (KCODE.EQ.-114) THEN
           CLMESS=
-     S       'RATIO DES TRONCATURES HORIZ. (VERSION LAM) SUPERIEURE A 2:
-     S        COMPACTAGE SPECTRAL PAS POSSIBLE'
+     S       'RATIO DES TRONCATURES HORIZ. (VERSION LAM) SUPERIEUR A 3:
+     S        GARDE-FOU, MODIFIABLE DANS FARCIS+FACSIM'
         ELSEIF (KNUMER.EQ.JPNIIL) THEN
           WRITE (UNIT=CLMESS,FMT='(''ERREUR GLOBALE NUMERO'',I6)') KCODE
         ELSE

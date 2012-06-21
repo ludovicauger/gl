@@ -46,6 +46,7 @@ SUBROUTINE PPOBSN(KDLEN,KLEN,KDCOUNT,CDPAR,KSET,KOBSTYPE,KCOUNT,PALTI,POROG,&
 !        L.Gaytandjieva  00/03/01  PXPP modif
 !        L.Gaytandjieva  00/11/01  Add PTSF5 as input param., ZTOBS - modified,
 !                                  PXPP rewritten as PXPP=ZPXPP1+ZPXPP2
+!        R. El Khatib : 01-08-07 Pruning options
 !****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -60,10 +61,9 @@ USE YOMOBA   , ONLY : MAPOMM
 USE YOMOBSET , ONLY : MLNSET
 USE YOMCTOBS , ONLY : ECPRWA   ,ECPRSN   ,ECCLITS  ,ECCLISN
 USE YOMANCS  , ONLY : RMDI
-USE YOMDYN   , ONLY : NLOSP
 USE YOMCMA   , ONLY : NMXNVO
 USE QACLIM   , ONLY : LCLIM
-USE YOMDB    , ONLY : MOBHDR, MDB_abnob_AT_index
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -95,6 +95,7 @@ INTEGER_M :: IABNOB, ILEN, IPOSM, IST, JROF, IMXCNT
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDTDP, ZDTDZ, ZTCLIMA, ZTOBS, ZPXPP1, ZPXPP2
+#include "openmp_obs.h"
 
 !**---------------------------------------------------------------------
 !**  1.  REMPLISSAGE DES TABLEAUX LOCAUX
@@ -113,7 +114,7 @@ IF ( .NOT. LCANARI ) THEN
 ENDIF
 
 DO JROF = IST , ILEN
-  IABNOB = MOBHDR(JROF,MDB_abnob_AT_index)
+  IABNOB = MOBHDR(JROF,MDB_ABNOB_AT_INDEX)
   IPOSM = MAPOMM(IABNOB)
   ZSNS(JROF)= GOSSN(IPOSM)
   ZRRRR(JROF) = ECPRWA(IABNOB)
@@ -136,11 +137,7 @@ DO JROF = IST , ILEN
 
       ZDTDP = (PTF5(JROF,NFLEVG) - PTF5(JROF,NFLEVG-2))&
            &/ (PRESF5(JROF,NFLEVG) - PRESF5(JROF,NFLEVG-2))
-      IF (NLOSP == 0) THEN
-        ZDTDZ = -ZDTDP*RG/RD/PTF5(JROF,NFLEVG-1)
-      ELSE
-        ZDTDZ = -ZDTDP*PRESF5(JROF,NFLEVG-1)*RG/RD/PTF5(JROF,NFLEVG-1)
-      ENDIF
+      ZDTDZ = -ZDTDP*RG/RD/PTF5(JROF,NFLEVG-1)
 
 !  Calcul temperature a l'altitude obs
 

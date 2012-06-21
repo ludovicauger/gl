@@ -32,22 +32,28 @@ SUBROUTINE LAPINEAD(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX &
                  &,PLEV5 &
                  &,PCOSCO6,PSINCO6,PCOPHI6,PSINLA6 &
                  &,PLEV6 &
-                 &,KDLX)
+! === begin of obsolete SLNI3TL scheme ========================================
+                 &,KDLX &
+! ===  end  of obsolete SLNI3TL scheme ========================================
+                 &,KLOCK,CDLOCK)
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,&
-            &NDGENG   ,NDGENL   ,NDGUN    ,NDGUX    ,NDLUN    ,&
-            &NDLUX    ,NFLEVG   ,NFPASS   ,NDGSAH   ,NDGENH   ,&
+            &NDGENG   ,NDGENL   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
+            &NDLUXG   ,NFLEVG   ,NFPASS   ,NDGSAH   ,NDGENH   ,&
             &NRLEVX   ,LGPO3    ,LGPL     ,LGPI     ,&
             &LGPA     ,LSPL     ,LSPI     ,LSPA     ,LSPO3
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LVENIN   ,LNHDYN   ,LRPLANE  ,LCUD
-USE YOMDYN   , ONLY : RCUDWM   ,NVLAG    ,NWLAG    ,&
-            &NTLAG    ,NQLAG    ,NSPDLAG  ,NSVDLAG  ,NITMP    ,&
-            &VMAX1    ,VMAX2    ,VESL     ,VETAON   ,&
-            &VETAOX   ,LVADRES  ,LADVAMV  ,LADVF    ,LCORAN   ,&
+USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE  ,&
+! === begin of obsolete SLNI3TL scheme ========================================
+            &LVENIN
+! ===  end  of obsolete SLNI3TL scheme ========================================
+USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,&
+            &NTLAG    ,NSPDLAG  ,NSVDLAG  ,NITMP    ,&
+            &VMAX1    ,VMAX2    ,VETAON   ,&
+            &VETAOX   ,LADVAMV  ,LADVF    ,&
             &LQMW     ,LQMHW    ,LQMT     ,LQMHT    ,LQMP     ,&
             &LQMHP    ,LQMQ     ,LQMHQ    ,LQMV     ,LQMHV    ,&
             &LQMPD    ,LQMHPD   ,LQMVD    ,LQMHVD   ,&
@@ -79,6 +85,12 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !           Computes the medium point then interpolations at this point.
 !           Computes the origin point then interpolations at this point.
 !           Computes lagrangian trends.
+
+!           Remark: AD code matches with an old version of the direct + TL
+!           code where "LAPINE" had not yen been splitted into LAPINEA+LAPINEB.
+!           Rewriting (using LAPINEAAD+LAPINEBAD) and cleaning (especially
+!           comments and declaration of dummy arguments) has to be done
+!           in the future.
 
 !**   Interface.
 !     ----------
@@ -113,40 +125,31 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 ! ----------------------- trajectory variables --------------------------
 !          PURL05  - U-component of the wind, to be interpolated.
 !          PVRL05  - V-component of the wind, to be interpolated.
-!          PWRL05  - W-component of the wind, to be interpolated.
+!          PWRL05  - "etadot"-component of the wind, to be interpolated.
 !          PURL95  - U-component of the wind, to be interpolated at the
 !                    origin point if L2TLFF=.T. and not lagged physics.
-!          PVRL95  - V-component of the wind, to be interpolatedat the
+!          PVRL95  - V-component of the wind, to be interpolated at the
 !                    origin point if L2TLFF=.T. and not lagged physics..
-!          PURL5   - U-component of the wind for research of medium point.
-!          PVRL5   - V-component of the wind for research of medium point.
-!          PWRL5   - W-component of the wind for research of medium point.
-!          PX05    - 2D quantity to interpolate at the medium point
-!                    in the continuity equation or linearly at the
-!                    departure point if NVLAG=3.
-!          PX95    - 2D quantity to interpolate at the origin point
-!                    in the continuity equation.
-!          PUL95   - Quantity to interpolate at the origin point in the
-!                    U-component of the wind equation.
-!          PVL95   - Quantity to interpolate at the origin point in the
-!                    V-component of the wind equation.
-!          PTL95   - Quantity to interpolate at the origin point in the
-!                    temperature equation.
-!          PQL95   - Quantity to interpolate at the origin point in the
-!                    humidity equation.
-!          PO3L95  - Quantity to interpolate at the origin point for
-!                    ozone mixing ratio (EC).
-!          PCL95   - 3D quantity to interpolate at the origin point
-!                    in the continuity equation.
+!          PURL5   - U-component of the wind for research of SL trajectory.
+!          PVRL5   - V-component of the wind for research of SL trajectory.
+!          PWRL5   - "etadot"-component of the wind for research of SL traj.
+!          PX05    - second 2D quantity to interpolate linearly at 0
+!                    in the continuity equation (NVLAG=3).
+!          PX95    - 2D quantity to interpolate at O in the continuity equation.
+!          PUL95   - Quantity to interpolate at O in the U-wind equation.
+!          PVL95   - Quantity to interpolate at O in the V-wind equation.
+!          PTL95   - Quantity to interpolate at O in the temperature equation.
+!          PQL95   - Quantity to interpolate at O in the humidity equation.
+!          PO3L95  - Quantity to interpolate at O in the ozone equation.
+!          PCL95   - 3D quantity to interpolate at O in the continuity equation.
 ! ----------------------- trajectory variables --------------------------
-!          PUL05   - Quantity to interpolate at the medium point in the
-!                    zonal wind equation.
-!          PVL05   - Quantity to interpolate at the medium point in the
-!                    meridional wind equation.
-!          PTL05   - Quantity to interpolate at the medium point in the
-!                    temperature equation.
-!          PCL05   - 3D quantity to interpolate at the medium point in the
-!                    continuity equation.
+!          PUL05   - second quantity to interpolate linearly at O
+!                    in the U-wind equation (NWLAG=3).
+!          PVL05   - second quantity to interpolate linearly at O
+!                    in the V-wind equation (NWLAG=3).
+!          PTL05   - second quantity to interpolate linearly at O
+!                    in the temperature equation (NTLAG=3).
+!          PCL05   - is used here for optimisations.
 ! -----------------------------------------------------------------------
 
 !        INPUT AND OUTPUT:
@@ -162,41 +165,31 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !          PVT15   - t+dt V-wind.  (trajectory)
 !          PURL0   - U-component of the wind, to be interpolated.
 !          PVRL0   - V-component of the wind, to be interpolated.
-!          PWRL0   - W-component of the wind, to be interpolated.
+!          PWRL0   - "etadot"-component of the wind, to be interpolated.
 !          PURL9   - U-component of the wind, to be interpolated at the
 !                    origin point if L2TLFF=.T. and not lagged physics.
 !          PVRL9   - V-component of the wind, to be interpolatedat the
 !                    origin point if L2TLFF=.T. and not lagged physics..
-!          PURL    - U-component of the wind for research of medium point.
-!          PVRL    - V-component of the wind for research of medium point.
-!          PWRL    - W-component of the wind for research of medium point.
-!          PX0     - 2D quantity to interpolate at the medium point
-!                    in the continuity equation or linearly at the
-!                    departure point if NVLAG=3.
-!          PX9     - 2D quantity to interpolate at the origin point
-!                    in the continuity equation.
-!          PUL9    - Quantity to interpolate at the origin point in the
-!                    U-component of the wind equation.
-!          PVL9    - Quantity to interpolate at the origin point in the
-!                    V-component of the wind equation.
-!          PTL9    - Quantity to interpolate at the origin point in the
-!                    temperature equation.
-!          PQL9    - Quantity to interpolate at the origin point in the
-!                    humidity equation.
-!          PO3L9   - Quantity to interpolate at the origin point for
-!                    ozone mixing ratio (EC).
-!          PSVL9   - Quantity to interpolate at the origin point in the
-!                    passive scalar equations.
-!          PCL9    - 3D quantity to interpolate at the origin point
-!                    in the continuity equation.
-!          PUL0    - Quantity to interpolate at the medium point in the
-!                    zonal wind equation.
-!          PVL0    - Quantity to interpolate at the medium point in the
-!                    meridional wind equation.
-!          PTL0    - Quantity to interpolate at the medium point in the
-!                    temperature equation.
-!          PCL0    - 3D quantity to interpolate at the medium point in the
-!                    continuity equation.
+!          PURL    - U-component of the wind for research of SL trajectory.
+!          PVRL    - V-component of the wind for research of SL trajectory.
+!          PWRL    - "etadot"-component of the wind for research of SL traj.
+!          PX0     - second 2D quantity to interpolate linearly at 0
+!                    in the continuity equation (NVLAG=3).
+!          PX9     - 2D quantity to interpolate at O in the continuity equation.
+!          PUL9    - Quantity to interpolate at O in the U-wind equation.
+!          PVL9    - Quantity to interpolate at O in the V-wind equation.
+!          PTL9    - Quantity to interpolate at O in the temperature equation.
+!          PQL9    - Quantity to interpolate at O in the humidity equation.
+!          PO3L9   - Quantity to interpolate at O in the ozone equation.
+!          PSVL9   - Quantity to interpolate at O in the passive scalar eqns.
+!          PCL9    - 3D quantity to interpolate at O in the continuity equation.
+!          PUL0    - second quantity to interpolate linearly at O
+!                    in the U-wind equation (NWLAG=3).
+!          PVL0    - second quantity to interpolate linearly at O
+!                    in the V-wind equation (NWLAG=3).
+!          PTL0    - second quantity to interpolate linearly at O
+!                    in the temperature equation (NTLAG=3).
+!          PCL0    - is used here for optimisations.
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
@@ -220,13 +213,15 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
 !                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA  - sinus of the interpolation point geographical latitude.
-!          PCOPHI  - cosinus of the geographical angle between the
+!          PSINLA  - sine of the interpolation point geographical latitude.
+!          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
+! === begin of obsolete SLNI3TL scheme ========================================
 !          KDLX    - for the package of latitudes considered, and level JLEV:
 !                     KDLX(JLEV)=0: all origin points O' verify level(O')=JLEV.
 !                     KDLX(JLEV)>0: level(O') may be different from JLEV.
+! ===  end  of obsolete SLNI3TL scheme ========================================
 !       TRAJECTORY VARIABLES :
 !          PDLO5   - weights (distances) for horizontal interpolation
 !                    on a same longitude.
@@ -245,8 +240,8 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
 !                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA5 - sinus of the interpolation point geographical latitude.
-!          PCOPHI5 - cosinus of the geographical angle between the
+!          PSINLA5 - sine of the interpolation point geographical latitude.
+!          PCOPHI5 - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV5   - vertical coordinate of the interpolation point.
 
@@ -273,6 +268,10 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !          PC0
 !          PWF
 
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
+
 !        Implicit arguments :
 !        --------------------
 
@@ -287,9 +286,8 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !                   LAINORAD - Computes the origin point coordinates then
 !                             interpolations at this point.
 !                   LACONEAD - Analytical computation of 2*Omega*Vec*r if
-!                             LADVF=.T. and LCORAN=.T.
+!                             LADVF=.T.
 !                   LARCHEAD
-!                   Called by CPGLAGAD.
 
 !     Reference.
 !     ----------
@@ -312,6 +310,9 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 !        Modified 00-11-06 by C. Temperton: bugfix for ozone advection.
 !        Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
 !        Modified Oct 2000 by M. Szczech: no LADVAMV test for ozon 
+!        Modified Jul 2001 by K. YESSAD: update dummy arguments of LAINOR.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -381,7 +382,10 @@ INTEGER_M,INTENT(OUT) :: KLEV(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT) :: PDVER(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT) :: PVINTW(KPROMA,NFLEVG,2:4)
 
+! === begin of obsolete SLNI3TL scheme ========================================
 INTEGER_M :: KDLX(NFLEVG)
+! ===  end  of obsolete SLNI3TL scheme ========================================
+INTEGER_M :: KLOCK(7)
 
 
 !     INPUT AND OUTPUT:
@@ -467,6 +471,9 @@ REAL_B :: PTP9 (KPROMA,NFLEVG)
 REAL_B :: PQP9 (KPROMA,NFLEVG)
 REAL_B :: PO3P9(KPROMA,NFLEVG)
 
+! * INPUT-TEST:
+CHARACTER*8,INTENT(IN) :: CDLOCK
+
 !     LOCAL:
 
 REAL_B :: ZDUM(KPROMA,NFLEVG)
@@ -487,8 +494,6 @@ REAL_B :: PCOSCO6(KPROMA,NFLEVG)
 REAL_B :: PSINLA6(KPROMA,NFLEVG)
 REAL_B :: PCOPHI6(KPROMA,NFLEVG)
 REAL_B :: PLEV6  (KPROMA,NFLEVG)
-REAL_B :: ZP6    (KPROMA,NFLEVG)
-REAL_B :: ZQ6    (KPROMA,NFLEVG)
 REAL_B :: ZP7    (KPROMA,NFLEVG)
 REAL_B :: ZQ7    (KPROMA,NFLEVG)
 REAL_B :: ZSINCO7(KPROMA,NFLEVG)
@@ -511,8 +516,6 @@ REAL_B :: ZU97(KPROMA,NFLEVG)
 REAL_B :: ZV97(KPROMA,NFLEVG)
 REAL_B :: ZUT15(KPROMA,NFLEVG)
 REAL_B :: ZVT15(KPROMA,NFLEVG)
-REAL_B :: ZU9(KPROMA,NFLEVG)
-REAL_B :: ZV9(KPROMA,NFLEVG)
 REAL_B :: ZZUZ9(KPROMA,NFLEVG)          ! to allow L2TLFF option
 REAL_B :: ZZVZ9(KPROMA,NFLEVG)          ! to allow L2TLFF option
 REAL_B :: ZZUZ95(KPROMA,NFLEVG)
@@ -529,7 +532,6 @@ REAL_B :: ZLSDEPI(NDGSAH:NDGENH)
 REAL_B :: ZLON5(KPROMA,NFLEVG)
 REAL_B :: ZLAT5(KPROMA,NFLEVG)
 
-INTEGER_M :: IDLX(NFLEVG)
 INTEGER_M :: ISTALAT(NDGSAH:NDGENH)
 
 !     interpolated quantities for physics tendencies
@@ -537,23 +539,27 @@ INTEGER_M :: ISTALAT(NDGSAH:NDGENH)
 REAL_B ,ALLOCATABLE :: ZUP9(:,:), ZVP9(:,:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICUDM, ICUDO, IGLGLO, IHVIM, IHVIO, IPTX, JGL, JLEV, JROF,&
-             &IVSEPC, IVSEPL, JVAR
+INTEGER_M :: IGLGLO, IHVIO,IPROMVC, JGL, JLEV, JROF,&
+             &IVSEPC, IVSEPL
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LL2TLFFO, LLADVA, LLADVI, LLADVL, LLADVO3, LLCUTRA, LLHVSV,&
-           &LLSETTLS, LLADJO, LLRDAORG, LLVSEP, LLHVO3,LLFULLIMP
+LOGICAL :: LL2TLFFO, LLADVA, LLADVFW, LLADVI, LLADVL, LLADVO3, LLHVSV,&
+           &LLSETTLS, LLADJO, LLVERCOR, LLVSEP, LLHVO3,LLFULLIMP
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCOPH, ZDEPI, ZDGUN, ZDGUX, ZDLUN, ZDLUX,&
-          &ZDSTRET, ZDV, ZESGM, ZESGP, ZPHI, ZPIS2, &
-          &ZPP, ZPP1, ZPP9, ZQQ, ZQQ1, ZQQ9, ZRR, ZSINX, &
-          &ZSS, ZSV0, ZSVL0, ZTXO, ZTYO, ZZUT1, ZZVT1, ZSV9, &
+          &ZDSTRET, ZPHI, ZPIS2, &
+          &ZPP, ZPP1, ZPP9, ZQQ, ZQQ1, ZQQ9, ZSINX, &
+          &ZZUT1, ZZVT1, ZSV9, &
           &ZCOPH5, ZPHI5, ZPP5, ZPP95, ZQQ5, ZQQ95, &
-          &ZRR5, ZSINX5, ZSS5, ZZUT15, ZZVT15
-REAL_B :: ZDUR, ZSLBUF1
-CHARACTER*1 CLCONF
+          &ZSINX5, ZZUT15, ZZVT15
+REAL_B :: ZSLBUF1
 
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LAPINEAD') CALL ABOR1('LAPINEAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -576,22 +582,15 @@ IF( LDSLPHY ) THEN
   ZVP9(:,:)=_ZERO_
 ENDIF
 
-DO JLEV=1,NFLEVG
-  IDLX(JLEV)=0
-ENDDO
-
-!     Dirty specification of LCUTRA:
-LLCUTRA=.FALSE.
-
 LL2TLFFO=L2TLFF.AND.(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
 
 LLADJO=.TRUE.  ! tells LAINOR it's being called from LAPINEAD
 
 IF(LRPLANE) THEN
-  ZDLUN=REAL(NDLUN,JPRB)
-  ZDLUX=REAL(NDLUX,JPRB)
-  ZDGUN=REAL(NDGUN,JPRB)
-  ZDGUX=REAL(NDGUX,JPRB)
+  ZDLUN=REAL(NDLUNG,JPRB)
+  ZDLUX=REAL(NDLUXG,JPRB)
+  ZDGUN=REAL(NDGUNG,JPRB)
+  ZDGUX=REAL(NDGUXG,JPRB)
   DO JROF = KSTART, KPROF
     ZGMDTX (JROF)=_HALF_*PGM(JROF)*RTDT/EDELX
     ZGMDTY (JROF)=_HALF_*PGM(JROF)*RTDT/EDELY
@@ -600,9 +599,6 @@ IF(LRPLANE) THEN
      &MAX(_ZERO_,SIGN(_ONE_,(PINDY(JROF)-ZDGUN)*(ZDGUX-PINDY(JROF))))
   ENDDO
 ENDIF
-
-ZESGM=_ONE_-VESL
-ZESGP=_ONE_+VESL
 
 DO JGL=NDGSAH,NDGENH
   ISTALAT(JGL)=NSLOFF(JGL)
@@ -645,51 +641,65 @@ PWF(:,:)=_ZERO_
 ZZUZ9(:,:)=_ZERO_
 ZZVZ9(:,:)=_ZERO_
 
-ICUDO=0
 IHVIO=0
 LLHVSV=.FALSE.
 LLADVO3=LGPO3.OR.LSPO3
 LLADVL=.FALSE.
 LLADVI=.FALSE.
 LLADVA=.FALSE.
-LLRDAORG=.FALSE.
 LLHVO3=.FALSE.
 LLVSEP=.FALSE.
 LLFULLIMP=.FALSE.
-CLCONF='A'
-CALL LAINOR(CLCONF,LLFULLIMP &
-           &,KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN &
-           &,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
-           &,ICUDO,IHVIO,LLHVSV,LLHVO3,IVSEPC,IVSEPL,LLVSEP,LLADJO &
-           &,NFPASS,KBUF,ISTALAT &
-           &,NVLAG,NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG,LLRDAORG,LVENIN,LRPLANE &
-           &,LNHDYN,LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,LQMQ,LQMHQ &
+LLVERCOR=.FALSE.
+LLADVFW=.FALSE.
+IPROMVC=1
+
+CALL LAINOR(LLFULLIMP &
+           &,KASLB1,KPROMA,IPROMVC &
+           &,KSTART,KPROF,NFLEVG,KFLDN,KFLDX &
+           &,IHVIO,LLHVSV,LLHVO3,LLVSEP,LLADJO &
+           &,LLVERCOR,LLADVFW &
+           &,NFPASS,KBUF &
+           &,NVLAG,NWLAG,NTLAG,NSVDLAG,NSPDLAG &
+! === begin of obsolete SLNI3TL scheme ========================================
+           &,LVENIN &
+! ===  end  of obsolete SLNI3TL scheme ========================================
+           &,LRPLANE,LNHDYN &
+           &,LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,LQMQ,LQMHQ &
            &,LQMV,LQMHV,LQMVD,LQMHVD,LQMPD,LQMHPD &
            &,LDSLPHY,LLADVO3,LLADVL,LLADVI,LLADVA,LL2TLFFO &
            &,PURL95,PVRL95 &
-           &,PUL95,PVL95,PUL05,PVL05,PTL95,ZDUM,PTL05,PQL95 &
-           &,PO3L95,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,PCL95,ZDUM,PX95,PX05 &
+           &,PUL95,PVL95,PUL05,PVL05,PTL95,PTL05,PQL95 &
+           &,PO3L95,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,PCL95,PX95 &
            &,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1,ZSLBUF1 &
+           &,ZSLBUF1 &
+! === begin of obsolete SLNI3TL scheme ========================================
            &,ZDUM,ZDUM,ZDUM,ZDUM &
-           &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUR &
+           &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
+! ===  end  of obsolete SLNI3TL scheme ========================================
            &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9,ZDUM,ZDUM,ZDUM &
-           &,PINDX,PINDY &
-           &,VETAF,VETAH,VETAON,VETAOX &
-           &,NVAUTF,NVAUTN,VCUICO,NRLEVX,VRLEVX &
-           &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
-           &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
-           &,RIPI1(NDGSAH),RIPI2(NDGSAH),RCUDWM &
-           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,IDLX &
-           &,PCOSCO6,PSINCO6,PSINLA6,PCOPHI6,PLEV6,IPTX &
+           &,NSTTYP,ZDSTRET,RC2M1,RC2P1,RPI,ZDEPI &
+           &,RLOCEN,RMUCEN &
+           &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
+! === begin of obsolete SLNI3TL scheme ========================================
+           &,KDLX &
+! ===  end  of obsolete SLNI3TL scheme ========================================
+           &,PCOSCO6,PSINCO6,PSINLA6,PCOPHI6 &
+           &,KL0,KLH0,PDLO &
+           &,PDLAT,PCLA,KLEV,PDVER,PVINTW,ZDUM,ZDUM &
+           &,IVSEPC,IVSEPL &
            &,ZLON5,ZLAT5 &
            &,ZP5,ZQ5 &
-           &,ZDUM,ZDUM,ZU95,ZV95,ZDUM,ZDUM,ZDUM &
-           &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
-           &,ZZUZ95,ZZVZ95,ZDUM,ZDUM &
+           &,ZDUM,ZU95,ZV95,ZDUM,ZDUM &
+           &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
+           &,ZDUM &
+           &,ZZUZ95,ZZVZ95 &
+! === begin of obsolete SLNI3TL scheme ========================================
+           &,ZDUM,ZDUM &
            &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
+! ===  end  of obsolete SLNI3TL scheme ========================================
            &,ZUP9,ZVP9,PTP9,PQP9,PO3P9,ZDUM,ZDUM,ZDUM &
-           &,KL0,KLH0,PDLO &
-           &,PDLAT,PCLA,KLEV,PDVER,PVINTW)
+           &,'LAINOR')
 
 IF (L2TLFF) THEN
 
@@ -707,7 +717,7 @@ IF (L2TLFF) THEN
 !!    ENDIF
     ENDDO
   ENDDO
-  IF (LADVF.AND.LCORAN) THEN
+  IF (LADVF) THEN
 
     CALL LACONE(KPROMA,KSTART,KPROF,NFLEVG,NSTTYP &
      &,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN,RA,RPI &
@@ -771,9 +781,7 @@ ENDIF
 !              POINTS TO ARRAYS P(X)T1 FOR CONTINUITY EQUATION.
 !              ----------------------------------------------------
 
-IF (NVLAG == 1) THEN   !!! TL/AD not done !!!
-
-ELSEIF (NVLAG == 2) THEN   !!! TL/AD not done !!!
+IF (NVLAG == 2) THEN   !!! TL/AD not done !!!
 
 ELSEIF (NVLAG == 3) THEN
 
@@ -795,8 +803,8 @@ ENDIF
 
 !     Refined treatment of Coriolis term in 2TL scheme (or in 3TL SLI scheme).
 !     Works for the following configurations:
-!      - 3TL SLI scheme, LADVF=.T., LCORAN=.T. or
-!        2TL SL scheme, LADVF=.T., LCORAN=.T.,
+!      - 3TL SLI scheme, LADVF=.T. or
+!        2TL SL scheme, LADVF=.T.,
 !      - NWLAG=3.
 
 IF (L2TLFF) THEN
@@ -918,7 +926,7 @@ IF (L2TLFF) THEN
 
 ENDIF
 
-IF (LADVF.AND.LCORAN) THEN     !! LRPLANE version not done !!
+IF (LADVF) THEN     !! LRPLANE version not done !!
 !     First run LACONE on trajectory values: (=> ZU96,ZV96)
   CALL LACONE(KPROMA,KSTART,KPROF,NFLEVG,NSTTYP &
    &,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN &
@@ -966,24 +974,13 @@ ENDDO
 
 DO JLEV=1,NFLEVG
   DO JROF=KSTART,KPROF
-    IF (NTLAG == 1) THEN    !!! TL/AD not done !!!
-    ELSE
-      PT9(JROF,JLEV)=PT9(JROF,JLEV)+PTT1(JROF,JLEV)
-    ENDIF
+    PT9(JROF,JLEV)=PT9(JROF,JLEV)+PTT1(JROF,JLEV)
     PQ9(JROF,JLEV)=PQ9(JROF,JLEV)+PQT1(JROF,JLEV)
     IF(LGPO3.OR.LSPO3) THEN
       PO39(JROF,JLEV)=PO39(JROF,JLEV)+PO3T1(JROF,JLEV)
     ENDIF
   ENDDO
 ENDDO
-
-!DO JVAR=1,NFPASS
-! DO JLEV=1,NFLEVG
-!   DO JROF=KSTART,KPROF
-!     ZSV9(JROF,JLEV,JVAR)=PSVT1(JROF,JLEV,JVAR)
-!   ENDDO
-! ENDDO
-!ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -998,7 +995,7 @@ PCOPHI6(KSTART:KPROF,:)=PCOPHI5(KSTART:KPROF,:,NITMP)
 PLEV6  (KSTART:KPROF,:)=PLEV5  (KSTART:KPROF,:,NITMP)
 
 CALL LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN &
-           &,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
+           &,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
            &,NFPASS,KBUF,ISTALAT,KBUFP,NVSEPC,NVSEPL &
            &,NVLAG,NWLAG,NTLAG,LRPLANE &
            &,LDSLPHY,LLADVO3,LL2TLFFO &
@@ -1026,17 +1023,14 @@ CALL LAINORAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN &
            &,PDP95,PDP05,PU95,PV95,PT95,PQ95 &
            &,PO395,PC95,ZZUZ95,ZZVZ95 &
            &,PULP9,PVLP9,PTLP9,PQLP9,PO3LP9 &
-           &,ZUP9,ZVP9,PTP9,PQP9,PO3P9)
+           &,ZUP9,ZVP9,PTP9,PQP9,PO3P9 &
+           &,KLOCK,'LAINORAD')
 
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTATION OF THE MEDIUM POINT AND
 !              INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
-
-!     Warning: ZSVL0,PO3Z9,PLZ9,PIZ9,PAZ9,PDUR,
-!              ZSV0,ZO3Z9,ZLZ9,ZIZ9,ZAZ9
-!              are not used in this call of LARMES or ELARMES.
 
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
 IF (LRPLANE) THEN    !!! TL/AD NOT DONE !!!
@@ -1045,15 +1039,13 @@ ELSE
 
   CALL LARMESAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,NFLEVG,NDGSAH &
    &,NDGENH,KFLDN,KFLDX &
-   &,NDLUN,NDLUX,NDGUN,NDGUX &
+   &,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
    &,NFPASS,NULOUT,KBUF,ISTALAT,KBUFP,NVSEPC,NVSEPL &
    &,NVLAG,NWLAG,NTLAG &
-   &,NITMP,LRPLANE,LLSETTLS,LLCUTRA,LELTRA,LLADVO3 &
+   &,NITMP,LRPLANE,LLSETTLS,LELTRA,LLADVO3 &
    &,NFLDSLB1,NSLB1,PSLBUF1 &
    &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
-   &,PUL0,PVL0,PTL0,ZSVL0,PCL0,PX0 &
    &,PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5 &
-   &,PUL05,PVL05,PTL05,PCL05,PX05 &
    &,VETAF,VETAH,NVAUTF,NVAUTN,VCUICO,NRLEVX,VRLEVX &
    &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
    &,RDTSA,RDTS62,RDTS22,RTDT &
@@ -1063,12 +1055,13 @@ ELSE
    &,PGNORDL,PGNORDM &
    &,ZLON,ZLAT &
    &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
-   &,PR,PS,PDP0,PU0,PV0,PT0,PQ0,ZSV0 &
-   &,PC0,PWF &
+   &,PR,PS &
+   &,PWF &
    &,ZLON5,ZLAT5 &
    &,PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,PLEV5 &
-   &,PR5,PS5,PDP05,PU05,PV05,PT05,PQ05 &
-   &,PC05,PUF5,PVF5,PWF5 )
+   &,PR5,PS5 &
+   &,PUF5,PVF5,PWF5 &
+   &,KLOCK,'LARMESAD')
 
 ENDIF
 

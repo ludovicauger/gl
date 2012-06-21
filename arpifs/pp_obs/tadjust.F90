@@ -34,9 +34,7 @@ SUBROUTINE TADJUST(KOBS,KSET,POROG,KSAVE)
 USE YOMCST   , ONLY : RG
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMANCS  , ONLY : RMDI
-USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,MOBODY   ,ROBODY   ,&
-            &         MDBALT   ,MDBVNM   ,MDBVAR
-
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -59,6 +57,9 @@ REAL_B :: ZDIF, ZOROG, ZSTHE
 
 !*
 #include "fcobs.h"
+
+#include "openmp_obs.h"
+
 !     ------------------------------------------------------------------
 
 

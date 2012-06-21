@@ -114,7 +114,7 @@
       CHARACTER(LEN= 5) :: YDUMMYBC
       CHARACTER(LEN=32), DIMENSION (NSONBC) :: YSNAMBC
       CHARACTER*(*) CIDENT
-      LOGICAL,SAVE :: LL_FILES_NOT_READ = .FALSE.
+      LOGICAL,SAVE :: LL_FILES_NOT_READ = .TRUE.
       CHARACTER(LEN=37) :: CDATE
       LOGICAL LBC
       INTEGER_M NSOBC
@@ -527,7 +527,7 @@
 
             PP=SPP(I)/100.0
             CALL PNTERP (ILEVBC(1,ISON),NLEVBC,PP,POS)
-            ILOW=IFIX(POS)
+            ILOW=POS
             IHGH=ILOW+1
 
 !  -------------------------------------------------------------

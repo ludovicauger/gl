@@ -15,8 +15,8 @@ SUBROUTINE PPCLOSE
 !        See documentation
 
 !     Externals.         PB_CLOSE -
-!     ----------         MPE_WRITE -
-!                        MPE_CLOSE -
+!     ----------         MPL_WRITE -
+!                        MPL_CLOSE -
 
 !     Reference.
 !     ----------
@@ -29,6 +29,7 @@ SUBROUTINE PPCLOSE
 !     Modifications.
 !     --------------
 !       Original : 97-10-15 
+!       Modified : 00-12-08 G.Mozdzynski: MPE to MPL conversion
 
 !     ------------------------------------------------------------------
 
@@ -38,6 +39,7 @@ USE YOMMP    , ONLY : MYPROC
 USE YOMIO    , ONLY : NPPFILES ,NPPBUFL  ,NPPBUFH  ,NPPBUFS  ,&
             &NPPBUF2  ,NPPBUFA  ,RPPBUFWAT,CPPLFN   ,NPPOUTTYPE
 USE YOMLUN   , ONLY : NULOUT
+USE MPL_MODULE
 
 
 IMPLICIT NONE
@@ -79,11 +81,11 @@ DO J=1,NPPFILES
         ENDIF
       ENDIF
     ELSEIF( NPPOUTTYPE(IBUF) == 3.OR. NPPOUTTYPE(IBUF) == 4 )THEN
-      CALL MPE_CLOSE(IU,IERR)
+      CALL MPL_CLOSE(IU,IERR)
       IF( IERR /= 0 )THEN
-        WRITE(NULOUT,'("PPCLOSE: PROBLEM ON MPE_CLOSE OF FILE - ",&
+        WRITE(NULOUT,'("PPCLOSE: PROBLEM ON MPL_CLOSE OF FILE - ",&
          &A," IERR=",I6)')CLFN,IERR
-        CALL ABOR1('PPCLOSE: PROBLEM ON MPE_CLOSE')
+        CALL ABOR1('PPCLOSE: PROBLEM ON MPL_CLOSE')
       ENDIF
     ELSEIF( NPPOUTTYPE(IBUF) == 5.OR. NPPOUTTYPE(IBUF) == 6 )THEN
 
@@ -95,11 +97,11 @@ DO J=1,NPPFILES
       DO JA=1,2
         IF( NPPBUFA(2,JA,IBUF) == 1 )THEN
           IREQ=NPPBUFA(1,JA,IBUF)
-          CALL MPE_WRITE(IU,IOP,IDUM,0,IREQ,0,IERR)
+          CALL MPL_WRITE(IU,IOP,IDUM,0,IREQ,IERR)
           IF( IERR /= 0 )THEN
-            WRITE(NULOUT,'("PPCLOSE: PROBLEM ON MPE_WRITE ",&
+            WRITE(NULOUT,'("PPCLOSE: PROBLEM ON MPL_WRITE ",&
              &"FILE=",A," IOP=",I1," IERR=",I6)')CLFN,IOP,IERR
-            CALL ABOR1('PPCLOSE: PROBLEM ON MPE_WRITE')
+            CALL ABOR1('PPCLOSE: PROBLEM ON MPL_WRITE')
           ENDIF
           NPPBUFA(1,JA,IBUF)=0
           NPPBUFA(2,JA,IBUF)=0
@@ -113,11 +115,11 @@ DO J=1,NPPFILES
 
 !           NOW CLOSE FILE
 
-      CALL MPE_CLOSE(IU,IERR)
+      CALL MPL_CLOSE(IU,IERR)
       IF( IERR /= 0 )THEN
-        WRITE(NULOUT,'("PPCLOSE: PROBLEM ON MPE_CLOSE OF FILE - ",&
+        WRITE(NULOUT,'("PPCLOSE: PROBLEM ON MPL_CLOSE OF FILE - ",&
          &A," IERR=",I6)')CLFN,IERR
-        CALL ABOR1('PPCLOSE: PROBLEM ON MPE_CLOSE')
+        CALL ABOR1('PPCLOSE: PROBLEM ON MPL_CLOSE')
       ENDIF
     ELSE
       CALL ABOR1('PPCLOSE: NPPOUTTYPE INVALID')

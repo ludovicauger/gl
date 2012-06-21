@@ -53,6 +53,7 @@ SUBROUTINE SUALCTV
 !     M.Hamrud     98-01-10 : VAZX etc. distributed vectors
 !     E.Andersson  98-07-03 : TOVS control variable
 !     M.Siroka     98-12-09 : mean wind is not a control variable in LELAM 131
+!     R. El Khatib 01-08-07 : Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -64,9 +65,8 @@ USE YOMDIMO  , ONLY : NOBTOVG  ,NOBTOV   ,NOBTOVBP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCVA   , ONLY : NVATRU   ,NVAFIE   ,NVAFRE   ,NVADIM   ,&
-            &NOBPAC   ,NVA3D    ,NVA2D    ,VAZX     ,VAZG     ,&
-            &RCOVK    ,VKAH     ,VKAR     ,VKAZ     ,VKWEI    ,&
-            &SCALP    ,SCALPSQRT,WORK_CVS ,VBZX     ,VBZG     ,&
+            &NVA3D    ,NVA2D    ,VAZX     ,VAZG     ,&
+            &SCALP    ,SCALPSQRT,WORK_CVS ,&
             &SCALP_DV ,SCALPSQRT_DV       ,&
             &NVATOV   ,NVATOVV
 USE YOMWAVELET, ONLY : LJBWAVELET, N_WAVELET_CUTOFFS,N_WAVELET_SCALES
@@ -82,7 +82,6 @@ IMPLICIT NONE
 
 LOGICAL LLP
 INTEGER_M :: IU,IV,IVAFIE,JFIE,JVAR,J,JLEV,JV,JL,JSCALE,INPM1,INPP1,IFRE
-#include "namcva.h"
 !      -----------------------------------------------------------------
 
 !*       1.    Allocate space.
@@ -108,13 +107,7 @@ ENDIF
 !        2.1 Set implicit default values
 
 NVATRU  = NSMAX
-NOBPAC  = 1
 NVATOVV=1
-
-!        2.3   READ NAMELIST.
-CALL POSNAM(NULNAM,'NAMCVA')
-READ(NULNAM,NAMCVA)
-IF(NVATRU > NSMAX) NVATRU = NSMAX
 
 IF(NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF/100 == 9)THEN
   IV=0
@@ -258,28 +251,6 @@ IF(LLP)WRITE(IU,9) 'SCALPSQRT',SIZE(SCALPSQRT),SHAPE(SCALPSQRT)
 CALL ALLOCATE_VECTOR(WORK_CVS,NVADIM)
 IF(LLP)WRITE(IU,9) 'WORK_CVS',SIZE(WORK_CVS%local),SHAPE(WORK_CVS%local)
 
-IF(NCONF/100 == 3.AND.NCONF /= 351)THEN
-  ALLOCATE(VBZX(NVAFIE*NVAFRE))
-  IF(LLP)WRITE(IU,9) 'VBZX     ',SIZE(VBZX     ),SHAPE(VBZX     )
-
-  ALLOCATE(VBZG(NVAFIE*NVAFRE))
-  IF(LLP)WRITE(IU,9) 'VBZG     ',SIZE(VBZG     ),SHAPE(VBZG     )
-
-  ALLOCATE(RCOVK(NVAFIE*NVAFRE,NVAFIE*NVAFRE))
-  IF(LLP)WRITE(IU,9) 'RCOVK    ',SIZE(RCOVK    ),SHAPE(RCOVK    )
-
-  ALLOCATE(VKWEI(NVAFIE*NVAFRE,NOBPAC))
-  IF(LLP)WRITE(IU,9) 'VKWEI    ',SIZE(VKWEI    ),SHAPE(VKWEI    )
-
-  ALLOCATE(VKAH(NOBPAC,NVAFIE*NVAFRE))
-  IF(LLP)WRITE(IU,9) 'VKAH     ',SIZE(VKAH     ),SHAPE(VKAH     )
-
-  ALLOCATE(VKAR(NOBPAC,NOBPAC))
-  IF(LLP)WRITE(IU,9) 'VKAR     ',SIZE(VKAR     ),SHAPE(VKAR     )
-
-  ALLOCATE(VKAZ(NOBPAC))
-  IF(LLP)WRITE(IU,9) 'VKAZ     ',SIZE(VKAZ     ),SHAPE(VKAZ     )
-ENDIF
 IF(LTOVSCV) THEN
   ALLOCATE(TOVSCVBG(NOBTOV,NVATOVV))
   ALLOCATE(TOVSCVER(NOBTOV,NVATOVV))
@@ -327,9 +298,9 @@ IF (NPRINTLEV >= 1) THEN
 ENDIF
 WRITE(UNIT=NULOUT,FMT='('' NVATRU = '',I6,'' NVAFIE = '',I6 &
                        &,'' NVAFRE = '',I6,'' NVADIM = '',I9 &
-                       &,'' NOBPAC = '',I6,'' LTOVSCV= '',L2 &
+                       &,'' LTOVSCV= '',L2 &
                        &,'' NVATOVV= '',I6,'' NVATOV = '',I6)')&
- &NVATRU,NVAFIE,NVAFRE,NVADIM,NOBPAC,LTOVSCV,NVATOVV,NVATOV
+ &NVATRU,NVAFIE,NVAFRE,NVADIM,LTOVSCV,NVATOVV,NVATOV
 
 !      -----------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

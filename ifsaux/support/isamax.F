@@ -1,0 +1,31 @@
+      INTEGER FUNCTION ISAMAX (KN,PA,KM)
+C
+C     FIND THE LARGEST ABSOLUTE ELEMENT OF PA , SPACED KM WORDS APART
+C
+#include "precision.h"
+C
+      INTEGER KN, KM
+C
+      REAL (KIND=JPDBLR) PA(*)
+C
+      INTEGER ILARGE, IINDEX, J
+C
+      ILARGE=1
+C
+      IF(KN.GT.1) THEN
+C
+        IINDEX=1+KM
+C
+        DO 101 J=2,KN
+C
+          IF(ABS(PA(IINDEX)).GE.ABS(PA(ILARGE))) ILARGE=J
+          IINDEX=IINDEX+KM
+C
+  101   CONTINUE
+C
+      ENDIF
+C
+      ISAMAX=ILARGE
+C
+      RETURN
+      END

@@ -1,5 +1,5 @@
 SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PSPVORG,PSPDIVG,&
-                  &PSPTG,PSPQG,PSPO3G,PSPSPG,KBUFLEN,KTYPE,LDFULLM)
+                  &PSPTG,PSPQG,PSPO3G,PSPSPG,KTYPE,LDFULLM)
 
 !**** *trmtos * - Transposition from horizontal to vertical spectral
 !                 coefficients
@@ -29,7 +29,6 @@ SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PSPVORG,PSPDIVG,&
 !                             PSPQG   -  humidity columns
 !                             PSPO3G  -  ozone columns
 !                             PSPSPG  -  surface pressure
-!                             KBUFLEN -  size of communication buffer
 !                             KTYPE   -  1=transpose all fields
 !                                        2=transpose T and Ps
 !                                        3=do NOT transpose Ps
@@ -70,11 +69,11 @@ SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPQ,PPO3,PPSP,PSPVORG,PSPDIVG,&
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,LGPQ     ,LSPO3
-USE YOMCT0   , ONLY : NPROC    ,NPRTRV   ,NPRTRN
-USE YOMMP    , ONLY : NPRCIDS  ,NLAGB    ,NPTRSV   ,&
+USE YOMCT0   , ONLY : NPROC    ,NPRTRV   ,NPRTRN   ,NPRTRW
+USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,NCOMBFLEN, &
             &MYSETV   ,MYSETN   ,NPTRSVF  ,NPTRLL   ,&
             &NPSURF   ,NPSP     ,NSPEC2V  ,NSPEC2VF ,&
-            &MYSETW   ,MYSETM
+            &MYSETW   ,MYSETM   ,MYPROC   ,LIMP
 USE YOMTAG   , ONLY : MTAGMS
 USE YOMMPI   , ONLY : MREALT
 USE YOMLUN   , ONLY : NULOUT
@@ -83,7 +82,7 @@ USE MPL_MODULE
 IMPLICIT NONE
 
 
-INTEGER_M,INTENT(IN) :: KBUFLEN,KTYPE
+INTEGER_M,INTENT(IN) :: KTYPE
 LOGICAL,INTENT(IN) :: LDFULLM
 
 REAL_B,INTENT(IN)    :: PPVOR(:,:),PPDIV(:,:)
@@ -95,13 +94,28 @@ REAL_B,INTENT(OUT)   :: PSPO3G (:,:),PSPSPG (:)
 
 
 ! === END OF INTERFACE BLOCK ===
-REAL_B :: ZCOMBUF(KBUFLEN)
+REAL_B,ALLOCATABLE :: ZCOMBUFS(:,:),ZCOMBUFR(:,:)
 INTEGER_M :: IPTRSV(NPRTRV+1)
+INTEGER_M :: ISENT    (NPRTRV-1)
+INTEGER_M :: IRCVD    (NPRTRV-1)
+INTEGER_M :: ISENDTOT (NPRTRV-1)
+INTEGER_M :: IRECVTOT (NPRTRV-1)
+INTEGER_M :: ISENDREQ (NPRTRV-1)
+INTEGER_M :: IRECVREQ (NPRTRV-1)
+INTEGER_M :: ISEND_START (NPRTRV-1)
+INTEGER_M :: ISEND_TOTAL (NPRTRV-1)
+INTEGER_M :: IBUFLEFT (NPRTRV-1)
+INTEGER_M :: IRECV_START
+INTEGER_M :: IRECV_END
 
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLDONE
+!     LOCAL REAL    SCALARS
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, ILRECV, IPOS, IRECV, IRECVD, IRECVSET,&
-             &ISEND, ISENDSET, ISP, ISPEC2V, IVERLL, JL, &
-             &JROCB, JSP, JVERSP
+INTEGER_M :: ILRECV, IPOS, IRECV, IRECVSET,&
+             &ISEND, ISENDSET, ISP, ISPEC2V, ISPECMIN, IVERLL, JL, &
+             &JROCB, JR, JSP, JVERSP, ILEV, IISP, IBUFLENR, IBUFLENS, &
+             &IPROCS_COMM_MAX, ICOMBFLEN, IHEAD, IMINIMUM, ISPNUM
 !     INTEGER FUNCTIONS
 INTEGER_M :: MYSENDSET,MYRECVSET
 
@@ -131,6 +145,9 @@ IF (NPRTRV == 1) THEN
     PSPSPG(:)=PPSP(:)
   ENDIF
 ELSE
+!
+!    message-passing is necessary
+
   IF (LDFULLM) THEN
     ISPEC2V=NSPEC2VF
     IPTRSV(:)=NPTRSVF(:)
@@ -156,7 +173,7 @@ ELSE
           PSPQG(IVERLL,JVERSP)=PPQ(JL,ISP)
         ENDIF
         IF (LSPO3.AND.KTYPE /= 4) THEN
-          PSPO3G(1:NFLEVG,:)=PPO3(1:NFLEVG,:)
+          PSPO3G(IVERLL,JVERSP)=PPO3(JL,ISP)
         ENDIF
       ELSE
         PSPTG(IVERLL,JVERSP)=PPT(JL,ISP)
@@ -171,116 +188,259 @@ ELSE
     ENDDO
   ENDIF
 
+!   set up tables
 
-  DO JROCB=1,NPRTRV-1+NLAGB
+  IBUFLENR=0
+  IBUFLENS=0
+  ISPECMIN=0
+  DO JROCB=1,NPRTRV-1
+    JR=JROCB
+    ISENDSET=MYSENDSET(NPRTRV,MYSETV,JR)
+    IRECVSET=MYRECVSET(NPRTRN,MYSETN,JR)
+    IPOS=0
+    IF (KTYPE /= 2) THEN
+      IF (KTYPE /= 4) THEN
+        IPOS=IPOS+1
+      ENDIF
+      IPOS=IPOS+2
+      IF (.NOT.LGPQ.AND.KTYPE /= 4) THEN
+        IPOS=IPOS+1
+      ENDIF
+      IF (LSPO3.AND.KTYPE /= 4) THEN
+        IPOS=IPOS+1
+      ENDIF
+    ELSE
+      IPOS=IPOS+1
+    ENDIF
+    ILEV=0
+    IISP=0
+    IF (NPSP == 1.AND.KTYPE /= 3) THEN
+      ILEV=ILEV+1
+    ENDIF
+    IF (NPSURF(IRECVSET) == 1.AND.KTYPE /= 3) THEN
+      IISP=IISP+1
+    ENDIF
+    ISEND_START(JR)=1
+    ISEND_TOTAL(JR)=IPTRSV(ISENDSET+1)-IPTRSV(ISENDSET)
+    ISPECMIN=MAX(ISPECMIN,(ISEND_TOTAL(JR)))
+    IMINIMUM=NFLEVL*IPOS
+    ISENDTOT(JR)=(IPTRSV(ISENDSET+1)-IPTRSV(ISENDSET))*(NFLEVL*IPOS+ILEV)
+    IF (IPTRSV(MYSETN) < IPTRSV(MYSETN+1)) THEN
+      IRECVTOT(JR)=ISPEC2V*((NPTRLL(IRECVSET+1)-NPTRLL(IRECVSET))*IPOS+IISP)
+    ELSE
+      IRECVTOT(JR)=0
+    ENDIF
+    IRCVD(JR)=0
+    ISENT(JR)=0
+    IBUFLENR=MAX(IBUFLENR,IRECVTOT(JR))
+    IBUFLENS=MAX(IBUFLENS,ISENDTOT(JR))
+  ENDDO
+
+  IPROCS_COMM_MAX=NPRTRW*(NPRTRV-1)
+  ICOMBFLEN=NCOMBFLEN/IPROCS_COMM_MAX
+!      buffer must be able to hold at least one spectral field (NPSP=1)
+  IF( ICOMBFLEN < ISPECMIN ) CALL ABOR1(' TRMTOS: NCOMBFLEN TOO SMALL')
+  IF (IBUFLENR > 0) ALLOCATE(ZCOMBUFR(-1:ICOMBFLEN,NPRTRV-1))
+  IF (IBUFLENS > 0) ALLOCATE(ZCOMBUFS(-1:ICOMBFLEN,NPRTRV-1))
+  IHEAD=2
+
+  LLDONE=.FALSE.
+
+  DO WHILE( .NOT.LLDONE )
+
+    LLDONE=.TRUE.
+    IBUFLEFT(:)=ICOMBFLEN
+
+!  For immediate send/recv, post receives first
+
+    IF(LIMP) THEN
+
+      DO JROCB=1,NPRTRV-1
+        JR=JROCB
+        IF( IRECVTOT(JR)-IRCVD(JR) > 0 )THEN
+          IRECVSET=MYRECVSET(NPRTRN,MYSETN,JR)
+          CALL SET2PE(IRECV,0,0,MYSETM,IRECVSET)
+          IF (IPTRSV(MYSETN) < IPTRSV(MYSETN+1)) THEN
+            CALL MPL_RECV(ZCOMBUFR(:,JR),KSOURCE=NPRCIDS(IRECV),&
+             & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=IRECVREQ(JR), &
+             & KTAG=MTAGMS,CDSTRING='TRMTOS:')
+          ENDIF
+        ENDIF
+      ENDDO
+
+    ENDIF
+
+    DO JROCB=1,NPRTRV-1
+      JR=JROCB
+
+! Check if we have data to send
+
+      IF(ISENDTOT(JR)-ISENT(JR) > 0 )THEN
 
 !*      Copy data to be sent into communication buffer
 
-    IF (JROCB < NPRTRV) THEN
+        ISENDSET=MYSENDSET(NPRTRV,MYSETV,JR)
+        CALL SET2PE(ISEND,0,0,MYSETW,ISENDSET)
 
-      ISENDSET=MYSENDSET(NPRTRV,MYSETV,JROCB)
-      CALL SET2PE(ISEND,0,0,MYSETW,ISENDSET)
-      IPOS=0
-      DO JSP=IPTRSV(ISENDSET),IPTRSV(ISENDSET+1)-1
-        DO JL=1,NFLEVL
-          IF (KTYPE /= 2) THEN
-            IF (KTYPE /= 4) THEN
+        ZCOMBUFS(-1,JR)=ISEND_START(JR)
+        IPOS=0
+        ISPNUM=0
+  
+!         first pass must be able to complete all waves for this field
+        IF (NPSP == 1.AND.KTYPE /= 3) THEN
+          IF (ISENT(JR) == 0) THEN
+            DO JSP=IPTRSV(ISENDSET),IPTRSV(ISENDSET+1)-1
               IPOS=IPOS+1
-              ZCOMBUF(IPOS)=PPVOR(JL,JSP)
-            ENDIF
-            IPOS=IPOS+1
-            ZCOMBUF(IPOS)=PPDIV(JL,JSP)
-            IPOS=IPOS+1
-            ZCOMBUF(IPOS)=PPT(JL,JSP)
-            IF (.NOT.LGPQ.AND.KTYPE /= 4) THEN
-              IPOS=IPOS+1
-              ZCOMBUF(IPOS)=PPQ(JL,JSP)
-            ENDIF
-            IF (LSPO3.AND.KTYPE /= 4) THEN
-              IPOS=IPOS+1
-              ZCOMBUF(IPOS)=PPO3(JL,JSP)
-            ENDIF
-          ELSE
-            IPOS=IPOS+1
-            ZCOMBUF(IPOS)=PPT(JL,JSP)
+              ZCOMBUFS(IPOS,JR)=PPSP(JSP)
+            ENDDO
+!             tell receiver that this message contains the extra field
+            ZCOMBUFS(-1,JR)=0
+            IBUFLEFT(JR)=IBUFLEFT(JR)-ISEND_TOTAL(JR)
+          ENDIF
+        ENDIF
+
+        DO JSP=IPTRSV(ISENDSET),IPTRSV(ISENDSET+1)-1
+          IF (IBUFLEFT(JR) < IMINIMUM) EXIT
+          ISPNUM=ISPNUM+1
+          IF (ISPNUM >= ISEND_START(JR)) THEN
+
+            DO JL=1,NFLEVL
+              IF (KTYPE /= 2) THEN
+                IF (KTYPE /= 4) THEN
+                  IPOS=IPOS+1
+                  ZCOMBUFS(IPOS,JR)=PPVOR(JL,JSP)
+                ENDIF
+                IPOS=IPOS+1
+                ZCOMBUFS(IPOS,JR)=PPDIV(JL,JSP)
+                IPOS=IPOS+1
+                ZCOMBUFS(IPOS,JR)=PPT(JL,JSP)
+                IF (.NOT.LGPQ.AND.KTYPE /= 4) THEN
+                  IPOS=IPOS+1
+                  ZCOMBUFS(IPOS,JR)=PPQ(JL,JSP)
+                ENDIF
+                IF (LSPO3.AND.KTYPE /= 4) THEN
+                  IPOS=IPOS+1
+                  ZCOMBUFS(IPOS,JR)=PPO3(JL,JSP)
+                ENDIF
+              ELSE
+                IPOS=IPOS+1
+                ZCOMBUFS(IPOS,JR)=PPT(JL,JSP)
+              ENDIF
+            ENDDO
+            IBUFLEFT(JR)=IBUFLEFT(JR)-IMINIMUM
           ENDIF
         ENDDO
-      ENDDO
 
-      IF (NPSP == 1.AND.KTYPE /= 3) THEN
-        DO JSP=IPTRSV(ISENDSET),IPTRSV(ISENDSET+1)-1
-          IPOS=IPOS+1
-          ZCOMBUF(IPOS)=PPSP(JSP)
-        ENDDO
+        IF (IPOS > 0) THEN
+            IF (IPOS > ICOMBFLEN) CALL ABOR1(&
+             &' TRMTOS: MESSAGE LONGER THAN BUFFER')
+
+          ZCOMBUFS(0,JR)=ISPNUM
+          ISEND_START(JR)=ISPNUM+1
+
+          IF(LIMP) THEN
+            CALL MPL_SEND(ZCOMBUFS(-1:IPOS,JR),KDEST=NPRCIDS(ISEND), &
+             & KMP_TYPE=JP_NON_BLOCKING_STANDARD,KREQUEST=ISENDREQ(JR), &
+                         KTAG=MTAGMS,CDSTRING='TRMTOS:' )
+          ELSE
+            CALL MPL_SEND(ZCOMBUFS(-1:IPOS,JR),KDEST=NPRCIDS(ISEND), &
+                         KTAG=MTAGMS,CDSTRING='TRMTOS:' )
+          ENDIF
+          ISENT(JR) = ISENT(JR) + IPOS
+          IF(ISENDTOT(JR)-ISENT(JR) > 0 )THEN
+            LLDONE = .FALSE.
+          ENDIF
+        ENDIF
+
       ENDIF
 
-      IF (IPOS > 0) THEN
-        IF (IPOS > KBUFLEN) CALL ABOR1(&
-         &' TRMTOS: MESSAGE LONGER THAN KBUFLEN')
-        CALL MPL_SEND(ZCOMBUF(1:IPOS),KDEST=NPRCIDS(ISEND),KTAG=MTAGMS, &
-                     CDSTRING='TRMTOS:' )
-      ENDIF
+      IF( IRECVTOT(JR)-IRCVD(JR) > 0 )THEN
 
-    ENDIF
+!  Receive message
 
-    IF (JROCB > NLAGB) THEN
-
-      IRECVSET=MYRECVSET(NPRTRN,MYSETN,JROCB-NLAGB)
-      CALL SET2PE(IRECV,0,0,MYSETM,IRECVSET)
-      ILRECV=0
-      IF (IPTRSV(MYSETN) < IPTRSV(MYSETN+1)) THEN
+        IRECVSET=MYRECVSET(NPRTRN,MYSETN,JR)
+        CALL SET2PE(IRECV,0,0,MYSETM,IRECVSET)
+        ILRECV=0
+        IF (IPTRSV(MYSETN) < IPTRSV(MYSETN+1)) THEN
 
 !*          receive message (if not empty)
 
-        CALL MPL_RECV(ZCOMBUF(1:KBUFLEN),KSOURCE=NPRCIDS(IRECV),&
-         & KTAG=MTAGMS,KOUNT=ILRECV,CDSTRING='TRMTOS:')
+          IF(LIMP) THEN
+            CALL MPL_WAIT(ZCOMBUFR(:,JR),KREQUEST=IRECVREQ(JR), &
+             &    KCOUNT=ILRECV,CDSTRING='TRMTOS: LIMP WAITS ')
+          ELSE
+            CALL MPL_RECV(ZCOMBUFR(:,JR),KSOURCE=NPRCIDS(IRECV),&
+             &    KTAG=MTAGMS,KOUNT=ILRECV,CDSTRING='TRMTOS:')
+          ENDIF
 
 !*          copy data from buffer global vertical arrays
 
-        IPOS=0
-        DO JSP=1,ISPEC2V
-          DO JL=NPTRLL(IRECVSET),NPTRLL(IRECVSET+1)-1
-            IF (KTYPE /= 2) THEN
-              IF (KTYPE /= 4) THEN
-                IPOS=IPOS+1
-                PSPVORG(JL,JSP)=ZCOMBUF(IPOS)
-              ENDIF
+          IRECV_START=ZCOMBUFR(-1,JR)
+          IRECV_END  =ZCOMBUFR( 0,JR)
+          IPOS=0
+          IF (IRECV_START == 0 ) THEN
+!            buffer contains extra surface spectral field
+            DO JSP=1,ISPEC2V
               IPOS=IPOS+1
-              PSPDIVG(JL,JSP)=ZCOMBUF(IPOS)
-              IPOS=IPOS+1
-              PSPTG(JL,JSP)=ZCOMBUF(IPOS)
-              IF (.NOT.LGPQ.AND.KTYPE /= 4) THEN
-                IPOS=IPOS+1
-                PSPQG(JL,JSP)=ZCOMBUF(IPOS)
-              ENDIF
-              IF (LSPO3.AND.KTYPE /= 4) THEN
-                IPOS=IPOS+1
-                PSPO3G(JL,JSP)=ZCOMBUF(IPOS)
-              ENDIF
-            ELSE
-              IPOS=IPOS+1
-              PSPTG(JL,JSP)=ZCOMBUF(IPOS)
-            ENDIF
-          ENDDO
-        ENDDO
+              PSPSPG(JSP)=ZCOMBUFR(IPOS,JR)
+            ENDDO
+            IRECV_START = 1
+          ENDIF
 
-        IF (NPSURF(IRECVSET) == 1.AND.KTYPE /= 3) THEN
-          DO JSP=1,ISPEC2V
-            IPOS=IPOS+1
-            PSPSPG(JSP)=ZCOMBUF(IPOS)
+!         DO JSP=1,ISPEC2V
+          DO JSP=IRECV_START,IRECV_END
+            DO JL=NPTRLL(IRECVSET),NPTRLL(IRECVSET+1)-1
+              IF (KTYPE /= 2) THEN
+                IF (KTYPE /= 4) THEN
+                  IPOS=IPOS+1
+                  PSPVORG(JL,JSP)=ZCOMBUFR(IPOS,JR)
+                ENDIF
+                IPOS=IPOS+1
+                PSPDIVG(JL,JSP)=ZCOMBUFR(IPOS,JR)
+                IPOS=IPOS+1
+                PSPTG(JL,JSP)=ZCOMBUFR(IPOS,JR)
+                IF (.NOT.LGPQ.AND.KTYPE /= 4) THEN
+                  IPOS=IPOS+1
+                  PSPQG(JL,JSP)=ZCOMBUFR(IPOS,JR)
+                ENDIF
+                IF (LSPO3.AND.KTYPE /= 4) THEN
+                  IPOS=IPOS+1
+                  PSPO3G(JL,JSP)=ZCOMBUFR(IPOS,JR)
+                ENDIF
+              ELSE
+                IPOS=IPOS+1
+                PSPTG(JL,JSP)=ZCOMBUFR(IPOS,JR)
+              ENDIF
+            ENDDO
           ENDDO
+
+          IF (ILRECV /= IPOS+IHEAD) THEN
+            WRITE(NULOUT,*) MYSETN,' receiving ',ILRECV,'expected',IPOS
+            CALL ABOR1('TRMTOS: RECEIVED MESSAGE NOT CORRECT LENGTH')
+          ENDIF
+
+          IRCVD(JR) = IRCVD(JR)+IPOS
+          IF( IRECVTOT(JR)-IRCVD(JR) > 0 )THEN
+            LLDONE = .FALSE.
+          ENDIF
+
         ENDIF
 
-        IF (ILRECV /= IPOS) THEN
-          WRITE(NULOUT,*) MYSETN,' receiving ',ILRECV,'expected',IPOS
-          CALL ABOR1('TRMTOS: RECEIVED MESSAGE NOT CORRECT LENGTH')
+        IF(LIMP)THEN
+          IF(ISENT(JR) > 0) THEN
+            CALL MPL_WAIT(ZCOMBUFS(:,JR),KREQUEST=ISENDREQ(JR), &
+            & CDSTRING='TRGTOL: ERROR IN MPL_WAIT FOR SENDS')
+          ENDIF
         ENDIF
 
       ENDIF
 
-    ENDIF
+    ENDDO
 
   ENDDO
+
+IF (ICOMBFLEN > 0) DEALLOCATE(ZCOMBUFS)
+IF (ICOMBFLEN > 0) DEALLOCATE(ZCOMBUFR)
 
 ! Perform barrier synchronisation to guarantee all processors have
 ! completed communication

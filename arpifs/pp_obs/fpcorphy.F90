@@ -18,12 +18,12 @@ USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNCVGW   ,&
             &CNDPAT   ,CND2     ,CNARG    ,CNSAB    ,CNRSMIN  ,&
             &CNLAN    ,CNCDSW   ,CNCSSW   ,CNRDSW   ,CNBSR    ,&
             &CNPSRHU  ,CNPADOU  ,CNPADOV  ,CNX10FF  ,CNPFSU   ,&
-            &CNCCAPE  ,CNXCAPE  ,CNXGUST  ,CNXCLPH  ,CNHV     ,&
+            &CNXCAPE  ,CNXGUST  ,CNXCLPH  ,CNHV     ,&
             &CNZ0H    ,CNLAI    ,CNBLH    ,CNSUND   ,CNCI     ,&
             &CNASN    ,CNRSN    ,CNCVL    ,CNCVH    ,CNTVL    ,&
-            &CNXX2HU  ,CNXN2HU  ,&
+            &CNXX2HU  ,CNXN2HU  ,CNRDST   ,&
             &CNTVH    ,CNFSSW   ,CNACOT   ,CNALS    ,CNALV    ,CNBAAL
-USE YOMFPC   , ONLY : WSXO     ,WDXO     ,NFPCLI    ,LFPLAKE
+USE YOMFPC   , ONLY : WSXO     ,WDXO     ,NFPCLI    ,NFPLAKE
 USE YOMCST   , ONLY : RG       ,RTT
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,RHOMAX   ,RHOMIN   ,GWPIMX    ,&
@@ -40,7 +40,7 @@ USE YOMRFPDS , ONLY : MFPLSMO  ,MFPFISO  ,MFPCSTO  ,MFPCSWO  ,&
             &MFPSABO  ,MFPD2O   ,MFPVEGO  ,MFPGZ0O  ,MFPBSRO  ,&
             &MFPDEVO  ,MFPLAIO
 USE PTRFPB2  , ONLY : MATS0    ,MAHS0    ,MAFIS    ,MAACT    ,MASDO  ,&
-            &MAT2M   ,MAQ2M
+            &MAT2M   ,MAQ2M    ,MATSI
 USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,&
             &SALBM    ,SEMIN    ,SEMIX    ,SEMIM    ,SDEPN    ,&
             &SDEPX    ,SARGN    ,SARGX    ,SSABN    ,SSABX    ,&
@@ -121,6 +121,8 @@ USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,&
 !      R. El Khatib : 00-07-24 Fix on Tx/Tn
 !      R. El Khatib : 00-08-09 Search in aux row first.
 !      R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
+!      R. El Khatib : 01-06-14 LFPLAKE => NFPLAKE
+!      R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -161,28 +163,26 @@ REAL_B,  INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
 !     ZDTSGDZ: (1./g)*(dT/dz)
 !     ZLAI  : climatology leaf area index
 !     ZVEG  : climatology vegetation
+!     ZTSA  : interpolated surface temperature + altitude correction
 
 REAL_B :: ZTT (KFPROMA),ZSCAL(KFPROMA),ZMIN (KFPROMA),ZMAX  (KFPROMA)
 REAL_B :: ZSEA(KFPROMA),ZLSM (KFPROMA),ZCLI (KFPROMA),ZALT  (KFPROMA)
 REAL_B :: ZRHS(KFPROMA),ZTS  (KFPROMA),ZSTDV(KFPROMA),ZARG  (KFPROMA)
 REAL_B :: ZSAB(KFPROMA),ZIVG (KFPROMA),ZD2  (KFPROMA),ZWSMX (KFPROMA)
 REAL_B :: ZWFC(KFPROMA),ZWPMX(KFPROMA),ZWSAT(KFPROMA),ZWWILT(KFPROMA)
-REAL_B :: ZCSN(KFPROMA),ZCSSW(KFPROMA),ZCDSW(KFPROMA)
-REAL_B :: ZLAI(KFPROMA),ZVEG(KFPROMA)
-REAL_B :: ZTCLS(KFPROMA),ZRHCLS(KFPROMA)
+REAL_B :: ZCSN(KFPROMA),ZCSSW(KFPROMA),ZCDSW(KFPROMA),ZTCLS (KFPROMA)
+REAL_B :: ZLAI(KFPROMA),ZVEG (KFPROMA),ZTSA (KFPROMA),ZRHCLS(KFPROMA)
 CHARACTER CLLOCK*7
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAACT, IAARG, IAD2, IADSW, IAFIS, IAHS0,IAT2M,&
-             &IAIVG, IASAB, IASDO, IASSW, IATS0, ICOR, &
-             &IAVEG, IALAI, IAQ2M, &
-             &JF, JI
-INTEGER_M :: IVARSU, JVAR
+INTEGER_M :: IAACT, IAARG, IAD2, IADSW, IAFIS, IAHS0, IAT2M, IAIVG, IASAB, &
+            &IASDO, IASSW, IATS0, ICOR, IAVEG, IALAI, IAQ2M, JF, JI ,IVARSU, &
+            &JVAR, IATSI
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLALT, LLARG, LLCDSW, LLCSN, LLCSSW, LLD2,&
-           &LLHMT, LLIVG, LLRHS, LLSAB, LLSM, LLSTDV, &
-           &LLTS, LLWX, LLDONE, LLVEG, LLLAI, LLTCLS,LLRHCLS
+LOGICAL :: LLALT, LLARG, LLCDSW, LLCSN, LLCSSW, LLD2, LLHMT, LLIVG, LLRHS, &
+          &LLSAB, LLSM, LLSTDV, LLTS, LLWX, LLDONE, LLVEG, LLLAI ,LLTCLS, &
+          &LLRHCLS, LLTSA
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZD, ZDTSGDZ
@@ -214,6 +214,7 @@ IALAI=-999
 IAVEG=-999
 IAT2M=-999
 IAQ2M=-999
+IATSI=-999
 DO JF=1,KFIELDS
   IF (CDNAME(JF) == TFP_FIS%CLNAME) THEN
 !         Interpolated orography
@@ -260,6 +261,9 @@ DO JF=1,KFIELDS
   ELSEIF (CDNAME(JF) == CNVEG) THEN
 !        Vegetation 
     IAVEG=JF
+  ELSEIF (CDNAME(JF) == CNRDST) THEN
+!        Interpolated surface temperature
+    IATSI=JF
   ENDIF
 ENDDO
 
@@ -559,6 +563,30 @@ ELSE
   LLALT=.FALSE.
 ENDIF
 
+!     3.4 Interpolated Surface temperature + altitude correction
+!         (for local use only)
+
+LLTSA=.TRUE.
+IF (LDUSE.AND.MATSI > 0) THEN
+  ZTSA(KST:KEND)=PAUX(KST:KEND,MATSI)
+ELSEIF (IATSI > 0) THEN
+  ZTSA(KST:KEND)=PROW(KST:KEND,IATSI)
+ELSE
+  LLTSA=.FALSE.
+ENDIF
+IF (LLTSA) THEN
+  IF (NFPCLI == 1) THEN
+!   Don't do altitude correction if ECMWF
+    IF (LMPHYS) THEN
+      IF (LLALT) THEN
+        ZTSA(KST:KEND)=ZTSA(KST:KEND)+ZALT(KST:KEND)
+      ELSE
+        CALL ABOR1('FPCORPHY : CAN T FIND ALTITUDE CORRECTION')
+      ENDIF
+    ENDIF
+  ENDIF
+ENDIF
+
 !     3.4 Surface temperature
 
 LLTS=.TRUE.
@@ -586,9 +614,12 @@ IF (LLTS.AND..NOT.LLDONE) THEN
   ELSEIF (NFPCLI >= 2) THEN
 !   Anomaly Ts-T*  => Ts
     ZTS(KST:KEND)=ZTS(KST:KEND)+PCLI(KST:KEND,MFPCSTO)
-    IF (LFPLAKE) THEN
-!     correction for lakes & islands
+    IF (NFPLAKE == 1) THEN
+!     correction for lakes & islands with climatology
       CALL FPLAKE(KST,KEND,KFPROMA,KICLAC,ZIVG,PCLI(1,MFPCSTO),ZTS)
+    ELSEIF(NFPLAKE == -1) THEN
+!     correction for lakes & islands with interpolated field
+      CALL FPLAKE(KST,KEND,KFPROMA,KICLAC,ZIVG,ZTSA,ZTS)
     ENDIF
   ENDIF
   ZMIN(KST:KEND)=_ZERO_
@@ -732,13 +763,13 @@ DO JF=1,KFIELDS
       ZSCAL(KST:KEND)=_ONE_
       IF (NFPCLI <= 1) THEN
 !             Anomaly Tp-Ts  => Tp
-        PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+ZSEA(KST:KEND)
+        PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+ZTS(KST:KEND)
       ELSEIF (NFPCLI >= 2) THEN
 !       Anomaly Tp-T*  => Tp
         DO JI=KST,KEND
-          PROW(JI,JF)=PROW(JI,JF)+MAX(_ZERO_,PCLI(JI,MFPDSTO))
+          PROW(JI,JF)=PROW(JI,JF)+PCLI(JI,MFPDSTO)
         ENDDO
-        IF (LFPLAKE) THEN
+        IF (NFPLAKE /= 0) THEN
 !         correction for lakes & islands
           CALL FPLAKE(KST,KEND,KFPROMA,KICLAC,ZIVG,PCLI(1,MFPDSTO),PROW(1,JF))
         ENDIF
@@ -756,7 +787,7 @@ DO JF=1,KFIELDS
 !       (Ws/Wsmax - Wsr) => Ws/Wsmax
         IF (LLCSSW) THEN
           PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+ZCSSW(KST:KEND)
-          IF (LFPLAKE) THEN
+          IF (NFPLAKE /= 0) THEN
 !           correction for lakes & islands
             CALL FPLAKE(KST,KEND,KFPROMA,KICLAC,ZIVG,PCLI(1,MFPCSWO),&
              &PROW(1,JF))
@@ -802,7 +833,7 @@ DO JF=1,KFIELDS
 !       (Wp/Wpmax - Wpr) => Wp/Wpmax
         IF (LLCDSW) THEN
           PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+ZCDSW(KST:KEND)
-          IF (LFPLAKE) THEN
+          IF (NFPLAKE /= 0) THEN
 !           correction for lakes & islands
             CALL FPLAKE(KST,KEND,KFPROMA,KICLAC,ZIVG,PCLI(1,MFPDSWO),&
              &PROW(1,JF))
@@ -1263,7 +1294,7 @@ DO JF=1,KFIELDS
 
 !     4.35 Model CAPE
 
-  ELSEIF (CDNAME(JF) == CNCCAPE .OR. CDNAME(JF) == CNXCAPE) THEN
+  ELSEIF (CDNAME(JF) == CNXCAPE) THEN
     ICOR=4
     ZMIN(KST:KEND)=_ZERO_
 

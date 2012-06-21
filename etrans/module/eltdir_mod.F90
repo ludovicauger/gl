@@ -71,6 +71,7 @@ USE EUPDSP_MOD
 !               - Legendre transforms for transmission coefficients.
 !        Modified : 04/06/99 D.Salmond : change order of AIA and SIA
 !                   01-03-14 G. Radnoti aladin version
+!        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !     ------------------------------------------------------------------
 #endif
 
@@ -120,7 +121,7 @@ CALL ELEDIR(KM,IFC,KLED2,ZFFT)
 !              ---------------------------------
 
 IF( KF_UV > 0 ) THEN
-  CALL ELDSPC2(KM,KMLOC,KF_UV,ZFFT,ZVODI,PSPMEANU,PSPMEANV)
+  CALL ELDSPC2(KM,KMLOC,KF_UV,KFLDPTRUV,ZFFT,ZVODI,PSPMEANU,PSPMEANV)
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -71,6 +71,7 @@ USE YOMNMIA  , ONLY : LCONMO
 !         - correction of some false comments.
 !        C. Temperton 99-08-16: removed redundant NVINTSL,RKROMA,LVADL
 !        R. El Khatib 01-04-18 : cleanings
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #endif
@@ -106,7 +107,7 @@ INTEGER_M :: IER, ISIGN, J, JJ, JL1, JL2, JLEV, JLON
 !     LOCAL REAL SCALARS
 REAL_B :: ZDET, ZEPS, ZSUM, ZTES
 
-LOGICAL :: LLN2HYD, LMASPRT
+LOGICAL :: LLN2HYD
 
 #include "namdyn.h"
 
@@ -173,10 +174,7 @@ IF(NFLEVG > 1) THEN
 
 !        1.5   NORMALIZE THE VERTICAL MODES
 !                               --
-! NORMV = 0 : L2-NORM IS USED , > X(J)**2 = 1.
-!                               --
-!                               --
-! NORMV = 1 : NEW SCALING     , > X(J)**2 *DP(J)/PSOL = VNORM
+! NEW SCALING     , > X(J)**2 *DP(J)/PSOL = VNORM
 !                               --
 !  (PRESERVING THE AMPLITUDE OF THE EIGENMODE AS THE VERTICAL RESOLUTION
 !   -NFLEV- CHANGES , C.TEMPERTON  09/91)
@@ -184,10 +182,9 @@ IF(NFLEVG > 1) THEN
   DO J=1,NFLEVG
     ZSUM = 0._JPRB
     DO JJ=1,NFLEVG
-      IF (NORMV == 0) ZSUM=ZSUM+SIMO(JJ,J)*SIMO(JJ,J)
-      IF (NORMV == 1) ZSUM=ZSUM+SIMO(JJ,J)*SIMO(JJ,J)*SIDELP(JJ)
+      ZSUM=ZSUM+SIMO(JJ,J)*SIMO(JJ,J)*SIDELP(JJ)
     ENDDO
-    IF (NORMV == 1) ZSUM = ZSUM/SIPR/VNORM
+    ZSUM = ZSUM/SIPR/VNORM
     ZSUM = SQRT(ZSUM)
     DO JJ=1,NFLEVG
       SIMO(JJ,J) = SIMO(JJ,J)/ZSUM

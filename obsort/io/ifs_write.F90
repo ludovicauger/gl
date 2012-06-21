@@ -13,7 +13,7 @@ USE YOMKEYS  , ONLY : JP_KEY_LEN,JP_KEY_OWNER_PROC,JP_KEY_TIME,&
             &JP_KEY_DEST_PROC,JP_KEY_OBS_SUBTYPE
 USE YOMPER   , ONLY : PER_TSLOT_OBSTYPE
 USE yomvirt, only : vnprocA, vnprocB, vnproc
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -31,9 +31,6 @@ REAL_B, intent(in)    ::box_weight(vnprocA,vnprocB,NUM_TIME_SLOTS)
 
 
 ! === END OF INTERFACE BLOCK ===
-INTERFACE GLOBAL
-#include "int_global.h"
-END INTERFACE
 
 INTEGER_M :: ifs_iounit
 INTEGER_M :: i,j,k,t
@@ -65,7 +62,7 @@ do k=1,max_number_of_obs
 enddo
 
 msg = reshape(datalen, shape(msg))
-CALL global('SUM',log_io, msg, size(msg), -1)
+CALL MPL_ALLREDUCE(msg, 'SUM')
 datalen = reshape(msg, shape(datalen(:,:)))
 
 if (myproc /= 1) return

@@ -1,4 +1,4 @@
-SUBROUTINE SPORTS(KULROT,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
+SUBROUTINE SPORTS(KULROT,KULOUT,KFIELD,KFLDSUR,&
                   &KNSMIN,KNSMAX,KASM0,KSPEC2,KUMCP,KMYMS,&
                   &KTYP2,CDNOM,PSPECI,PSPECF)
 #ifdef DOC
@@ -12,7 +12,7 @@ SUBROUTINE SPORTS(KULROT,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
 
 !**   Interface.
 !     ----------
-!         *CALL* SPORTS(KULROT,LDOPEN,KULOUT,KFIELD,KFLDSUR,
+!         *CALL* SPORTS(KULROT,KULOUT,KFIELD,KFLDSUR,
 !                       KNSMIN,KNSMAX,KASM0,KSPEC2,KUMCP,KMYMS,
 !                       KTYP2,CDNOM,PSPECI,PSPECF)
 
@@ -21,7 +21,6 @@ SUBROUTINE SPORTS(KULROT,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
 
 !      KULROT      - Logical unit number where rotations matrices     (INPUT)
 !                    are stored.
-!      LDOPEN      - if .F., matrix files are to be opened and closed (INPUT)
 !      KULOUT      - Output logical unit.                             (INPUT)
 !      KFIELD      - Number of spectral fields to be transformed.     (INPUT)
 !      KFLDSUR     - Odd number above KFIELD for dimensioning.        (INPUT)
@@ -71,6 +70,7 @@ SUBROUTINE SPORTS(KULROT,LDOPEN,KULOUT,KFIELD,KFLDSUR,&
 !        Modification by D. Giard : July 1994
 !         (matrix files opened/closed earlier/later or not : LDOPEN)
 !        Modified by L. Isaksen 95-06-06 : Reordering of spectral arrays
+!        Modified : 01-08-07 by R. El Khatib - Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -92,7 +92,6 @@ INTEGER_M :: KULOUT
 INTEGER_M :: KULROT
 INTEGER_M :: KUMCP
 
-LOGICAL LDOPEN
 INTEGER_M :: KASM0(0:KNSMAX),KMYMS(1:KUMCP)
 CHARACTER*7 CDNOM
 REAL_B :: PSPECI(KFLDSUR,KSPEC2)
@@ -146,23 +145,13 @@ ENDIF
 ISMXSUR=KNSMAX+1+MOD(KNSMAX,2)
 INAR=2*KNSMAX
 
-
 DO JMLOC=1,KUMCP
   JN=KMYMS(JMLOC)
-  IF (LDOPEN) THEN
-    CALL LFIPOS(IRP,KULROT)
-  ELSE
-    WRITE(CLFIL,'(A,I4.4)') CDNOM,JN
-    CALL LFIOUV(IRP,KULROT,.TRUE.,CLFIL,'&
-     &UNKNOWN',.TRUE.,.FALSE.,&
-     &1,INAR,INARI)
-  ENDIF
-
+  WRITE(CLFIL,'(A,I4.4)') CDNOM,JN
+  CALL LFIOUV(IRP,KULROT,.TRUE.,CLFIL,'UNKNOWN',.TRUE.,.FALSE.,1,INAR,INARI)
   CALL SPROTA(KULROT,KULOUT,KFIELD,KFLDSUR,KNSMIN,KNSMAX,&
    &ISMXSUR,KASM0,JN,KSPEC2,KTYP2,PSPECI,PSPECF)
-
-  IF (.NOT.LDOPEN) CALL LFIFER(IRP,KULROT,'UNKNOWN')
-
+  CALL LFIFER(IRP,KULROT,'UNKNOWN')
 ENDDO
 
 

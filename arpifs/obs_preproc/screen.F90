@@ -102,7 +102,11 @@ IF ( .NOT.LMFSCREEN ) CALL BLINIT
 !*          1.5   FLAG CONVERSION FOR METEO-FRANCE
 
 IF ( LMFSCREEN ) CALL FLAGO2N(1)
-!*
+
+!*          1.6   Read in FG error
+
+IF (LFIRST) CALL INIFGER
+
 !     ------------------------------------------------------------------
 
 !*       2.    PROCESS OBSERVATIONS
@@ -202,9 +206,9 @@ ILEN = IRET
 
 !           2.7.2 UPDATE
 
- IF(LLUPECMA) THEN
-   CALL UPECMA(ILEN)
- ENDIF
+IF(LLUPECMA) THEN
+  CALL UPECMA(ILEN)
+ENDIF
 
 !*          2.7.3 PUT THE DB AWAY
 

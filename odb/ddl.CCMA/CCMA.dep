@@ -49,8 +49,6 @@ VIEWS=\
 	robody_1 \
 	robody_tc \
 	robody_traj \
-	robody_traj_1 \
-	robody_traj_2 \
 	sat_atovs \
 	sat_rtovs \
 	sat_rtovs_mlev \

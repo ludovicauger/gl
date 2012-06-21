@@ -31,12 +31,8 @@ SAVE
 
 !========== FOR ALADIN SUBDOMAIN AS OUTPUT ONLY =============
 
-! NFPLUN: actual first row of longitude (DM-global).
 ! NFPLUX: actual last row of longitude (DM-global).
-! NFPGUN: actual first row of latitude (DM-global).
 ! NFPGUX: actual last row of latitude (DM-global).
-! NFPZONL: Half the size of area I in x (DM-global).
-! NFPZONG: Half the size of area I in y (DM-global).
 
 
 INTEGER_M :: NLAT(JPOSDOM)
@@ -48,12 +44,8 @@ REAL_B :: RLONE(JPOSDOM)
 INTEGER_M :: NFPSIZEG(JPOSDOM)
 INTEGER_M :: NFPSIZEL(JPOSDOM)
 
-INTEGER_M :: NFPLUN
 INTEGER_M :: NFPLUX
-INTEGER_M :: NFPGUN
 INTEGER_M :: NFPGUX
-INTEGER_M :: NFPZONL
-INTEGER_M :: NFPZONG
 
 REAL_B :: RLATC(JPOSDOM)
 REAL_B :: RLONC(JPOSDOM)

@@ -4,12 +4,14 @@ SUBROUTINE update_ddr_odb(log_io, cdname_in, cdname_out, &
 #include "tsmbkind.h"
 
 USE PARCMA   , ONLY : JPMXOTP
+USE YOMCT0B, ONLY : LECMWF
 USE YOMCMDDR , ONLY :  NLENCD1  ,NLENCD2   ,NCD1CT   ,NCD1CD  ,NCD1OT,&
             &NCD1OD   ,NCD1DR   ,NCD1MR   ,NCD1RM   ,NCD1MOT  ,&
             &NCD1TO   ,NCD1NSY  ,NCD1NAI  ,NCD1NSA  ,NCD1NDB  ,&
             &NCD1NTE  ,NCD1NPI  ,NCD1NSM  ,NCD1NT   ,NCD1NPA  ,&
             &NCD1SC   ,NCD1NRR  ,NCD1NSSM ,NCD1NRO3 ,NCD1AL   ,&
-            &NCD1NAT  ,NCD1OT   ,NCD1OD
+            &NCD1NAT  ,NCD1OT   ,NCD1OD   ,NCD1NPU  ,NCD11DS  ,&
+	    &NCD11DL  ,NCD11DV  ,NCD11DSA ,NCD11DLA ,NCD11DVS
 USE YOMDB , ONLY   : MDBOTP, MDBOCH, MLNK_hdr2body, MDB_bulkdata_AT_ddrs
 USE YOMDB , ONLY   : MOBHDR, ROBDDR
 USE YOMDB , ONLY   : MDIDB, NPOOLSDB
@@ -19,7 +21,8 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD   ,NSTOVS   ,&
             &NSTRO3   ,NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,&
             &NPAOB    ,NSCATT   ,NRARAD
-USE YOMCMA, ONLY : NMXCRL
+USE YOMCMA, ONLY : NMXCRL, NRESUPD, NO1DVSLV, NO1DVLV, NO1DVVA,&
+	    &NO1DVSLVA, NO1DVLVA, NO1DVVAA
 
 IMPLICIT NONE
 
@@ -61,6 +64,9 @@ if (iret /= lenddr) then
 endif
 
 zddr(1:lenddr) = ROBDDR(1:lenddr,MDB_bulkdata_AT_ddrs)
+NRESUPD  = zddr(NCD1NPU)
+NO1DVSLV = zddr(NCD11DS); NO1DVLV  = zddr(NCD11DL); NO1DVVA  = zddr(NCD11DV)
+NO1DVSLVA = zddr(NCD11DSA); NO1DVLVA = zddr(NCD11DLA); NO1DVVAA = zddr(NCD11DVS)
 
 iret = 0
 CALL PUTDB('OBSORT_DDRS', 0, iret, info, 0, ZINFO, 0)
@@ -140,16 +146,19 @@ do jpool=1,numpools
       endif
     endif
 
-    CALL ODB2ECMA_LEN(&
-        log_io, &
-        obs_type, code_type, &
-        ICOBSQNO, ICCDSQNO, &
-        IHEADFL, IHEADOL, IHEADERL, &
-        IBODYEFL, IBODYERL, IBODYETL, IBODYEL)
+    if (LECMWF) then
+      CALL ODB2ECMA_LEN(&
+          log_io, &
+          obs_type, code_type, &
+          ICOBSQNO, ICCDSQNO, &
+          IHEADFL, IHEADOL, IHEADERL, &
+          IBODYEFL, IBODYERL, IBODYETL, IBODYEL)
 
-    CALL GETHEAD(obs_type, code_type, ICOBSQNO, ICCDSQNO,&
-                 IREPORT, ZREPORT, IHEADFL, IHEADOL, IHEADERL)
-
+      CALL GETHEAD(obs_type, code_type, ICOBSQNO, ICCDSQNO,&
+                   IREPORT, ZREPORT, IHEADFL, IHEADOL, IHEADERL)
+    else
+      CALL o2e_initlong(obs_type, code_type, IREPORT, IHEADERL, IBODYEL)
+    endif
     ilev = MOBHDR(j,MLNK_hdr2body(2))
 
     report_len = IHEADERL + ilev * IBODYEL

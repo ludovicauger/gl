@@ -117,12 +117,7 @@ USE YOMMVO   , ONLY : GOMU     ,GOMV     ,GOMT     ,GOMQ     ,&
             &         LGOMQ    ,LGOMO3   ,LGOMCLW  ,LGOMCIW  ,&
             &         LGOMCC   ,LGSMU    ,LGSMV    ,LGSMT    ,&
             &         LGSMQ    ,LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
-USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,SATSLEV  ,MOBODY   ,&
-            &         MOBHDR   ,ROBODY   ,MDBOCH   ,MDBLAT   ,&
-            &         MDBLON   ,MDBALT   ,MDBDAT   ,MDBETM   ,&
-            &         MDBSSIA  ,MDBVNM   ,MDBPPP   ,MDB1DAME ,&
-            &         MDBPRL   ,MDBIFC1  ,MDBPER   ,MDBIOM0  ,&
-            &         MDBFOE   ,MDBOMN   ,MDBONM   ,MDB_abnob_AT_index
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -229,6 +224,8 @@ LOGICAL LLRAD1C,LLSSMI,LLTOVCC,LLAPACH,LL_LAYER,LL_WIND,&
 REAL_B :: ZINFO
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 !*
@@ -562,17 +559,10 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     ENDDO
   ENDDO
 
-  IF(LLRAD1C) THEN
+  IF(LLRAD1C.OR.LLTOVCC) THEN
     DO JNLV=1,IMXCOUNT
       WHERE(JNLV <= ICOUNT(1:ILEN)) &
      &  ZEM5(1:ILEN,JNLV)=ROBODY(MLNKH2B(1:ILEN)+IPNLV(1:ILEN,JNLV)-1,MDBPER)
-    ENDDO
-  ELSEIF(LLTOVCC) THEN
-    DO JNLV=1,IMXCOUNT
-      ICHO(1:ILEN)=NINT(ZVPOBS(1:ILEN,JNLV))
-      WHERE(ICHO(1:ILEN) == 21 .OR. ICHO(1:ILEN) == 22 .OR. &
-          & ICHO(1:ILEN) == 23 .OR. ICHO(1:ILEN) == 24) &
-      & ZEM5(1:ILEN,JNLV)=SATSLEV(1:ILEN,MDB1DAME)
     ENDDO
   ENDIF
 
@@ -773,7 +763,7 @@ ENDDO VNM_LOOP
 !*          5.1   Zero GOM-arrays, surface
 
 DO JOBS=1,ILEN
-  IABNOB = MOBHDR(JOBS,MDB_abnob_AT_index)
+  IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
   IPOSM  = MAPOMM(IABNOB)
 
   IF(IOBSTYPE == NSCATT) THEN
@@ -809,7 +799,7 @@ IF(IOBSTYPE == NSCATT) THEN
 ! Do nothing
 ELSE
   DO JOBS = 1,ILEN
-    IABNOB = MOBHDR(JOBS,MDB_abnob_AT_index)
+    IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
     IPOSM  = MAPOMM(IABNOB)
     IF(IOBSTYPE == NSATEM) THEN
       IF(LGSMU)   GSMU  (:,IPOSM) = _ZERO_
@@ -837,7 +827,7 @@ ENDIF
 
 IF(LTOVSCV .AND. LLRAD1C) THEN
   DO JOBS =1,ILEN
-    IABNOB  = MOBHDR(JOBS,MDB_abnob_AT_index)
+    IABNOB  = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
     IPOSM   = MAPOMM(IABNOB)
     TOVSCVX(IPOSM,1)=ZTS(JOBS)
     ZTS(JOBS)=_ZERO_

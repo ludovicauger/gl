@@ -4,7 +4,7 @@ SUBROUTINE shuffledb(cdname_in, cdname_out, kall, kandat, kantim)
 
 USE odb, only : ODB_swapout, ODB_pack
 USE odbutil, only : ODB_getnames, ODB_poolinfo
-USE yomdb, only : NHANDLEDB, L_SWAPOUT
+USE yomdb, only : NHANDLEDB, L_SWAPOUT, L_canari
 USE YOMCOCTP, only : NGTHRB, NGTHR1, NSCAT2, NSTRO3
 USE YOMCOCTP, only : NSATEM, NSSMI, NSCATT, NSATOB
 
@@ -26,6 +26,7 @@ INTEGER_M :: nidxin, nidxout, nmypools
 logical LLRET, LLeCMA, LLCCMA
 logical, allocatable :: LLdone(:)
 INTEGER_M, external :: isopendb
+character*9 obsort_
 
 !== Initialize
 
@@ -51,6 +52,9 @@ info(:) =  0
 info(1) =  0
 info(2) = -1
 info(6) = kall
+
+obsort_ = 'OBSORT_'
+if (L_canari) obsort_ = 'OBSORTCA_'
 
 j = isopendb(cdname_in)
 if (j > 0) then
@@ -98,7 +102,7 @@ target = 'hdr'
 j = table_lookup(target)
 if (j > 0) then
   itype = 0
-  CALL xchangedatadb(target, '@'//target, 'OBSORT_'//target, &
+  CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
                      cdname_in, cdname_out, &
                      ihandle_in, ihandle_out, &
                      kall, itype, nmypools, mypoolids)
@@ -111,7 +115,7 @@ target = 'index'
 j = table_lookup(target)
 if (j > 0) then
   itype = 0
-  CALL xchangedatadb(target, '@'//target, 'OBSORT_'//target, &
+  CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
                      cdname_in, cdname_out, &
                      ihandle_in, ihandle_out, &
                      kall, itype, nmypools, mypoolids)
@@ -130,7 +134,7 @@ do jloop=1,n
   j = table_lookup(target)
   if (j > 0) then
     itype = 0
-    CALL xchangedatadb(target, '@'//target, 'OBSORT_'//target, &
+    CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
                        cdname_in, cdname_out, &
                        ihandle_in, ihandle_out, &
                        kall, itype, nmypools, mypoolids)
@@ -148,13 +152,15 @@ if (L_swapout) then
   enddo
 endif
 
+if (L_canari) goto 100
+
 !== SAT-table
 
 target = 'sat'
 j = table_lookup(target)
 if (j > 0) then
   itype = 0
-  CALL xchangedatadb(target, '@'//target, 'OBSORT_'//target, &
+  CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
                      cdname_in, cdname_out, &
                      ihandle_in, ihandle_out, &
                      kall, itype, nmypools, mypoolids)
@@ -173,7 +179,7 @@ do jloop=1,nsatparent
 
     CALL xchangedatadb('sathdr',             & ! cdwhat
                         '@'//target,         & ! cdtable
-                        'OBSORT_'//target,   & ! cdview
+                        trim(obsort_)//target,   & ! cdview
                         cdname_in, cdname_out, &
                         ihandle_in, ihandle_out, &
                         kall, itype, nmypools, mypoolids)
@@ -185,7 +191,7 @@ do jloop=1,nsatparent
       if (j2 > 0) then
         CALL xchangedatadb('sat'//satchild(j2loop),   & ! cdwhat
                            '@'//target,               & ! cdtable
-                           'OBSORT_'//target,         & ! cdview
+                           trim(obsort_)//target,         & ! cdview
                           cdname_in, cdname_out, &
                           ihandle_in, ihandle_out, &
                           kall, itype, nmypools, mypoolids)
@@ -201,6 +207,8 @@ do jloop=1,nsatparent
     endif
   endif
 enddo
+
+100 continue
 
 !== Still some tables not done ?
 

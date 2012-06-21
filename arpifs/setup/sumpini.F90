@@ -41,6 +41,7 @@ subroutine sumpini(kulnam)
 !        Modified 00-04-17 by J. Vivoda: LMSEEP in 1 proc without calls to MPE
 !        Modified 00-05-26 by E. Sevault: introduction of LMPOFF
 !        Modified 00-09-01 by D.Dent    : MPE to MPL conversion
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 
 !     ------------------------------------------------------------------
 
@@ -69,41 +70,47 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
             &LCANARI  ,LOLDPP   ,LADJORO  ,LTRAJ    ,&
             &LGUESS   ,LOBS     ,LOBSC1   ,LOBSREF  ,&
             &LSIMOB   ,LELAM    ,LFULLIMP ,&
-            &LRPLANE  ,LFBDAP   ,LSIDG    ,LCUD     ,&
+            &LRPLANE  ,LFBDAP   ,LSIDG    ,&
             &LMPOFF   ,&
             &LBACKG   ,LMINIM   ,LSCREEN  ,&
             &LREFOUT  ,&
             &LGPOROG  ,LRFRIC   ,LMPDIAG  ,LALLOPR  ,&
             &LSITRIC  ,LNOBGON  ,LBLEND   ,LRETC    ,LWRTC    ,&
             &LREFGEN  ,LRETCFOU ,LWRTCFOU ,LRFOUTCNORM,LRGPTCNORM,&
-            &LRADVTORO,LRDAORG  ,LVERCOR
+            &LVERCOR
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMMP    , ONLY : MYPROC   ,NPRCIDS, MP_TYPE ,MBX_SIZE, LIMP
 USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
 USE YOM_DISTRIBUTED_VECTORS
 USE YOMCVER  , ONLY : LVERTFE  ,  NVSCH
-
+USE YOMSLREP  , ONLY : LVECADIN
 USE MPL_MODULE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     DUMMY INTEGER SCALARS
+! * DUMMY INTEGER SCALARS:
 INTEGER_M :: kulnam
 
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IDV_CHUNK_SIZE, isqr, ja, ib
+! - the following ones are normally in different modules.
+!   (why not "use" the corresponding module???)
+INTEGER_M :: NPROCA,NPROCB,NTRACE_STATS
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDV_CHUNK_SIZE, ierr, isqr, ja, NPROCA, NPROCB,NTRACE_STATS
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LCASIG, LECMWF, LFAST, LFDBOP, LNEWFFT, LRUBC, LSLPHY, LVSLWBC, &
-          &LSLADREP
-LOGICAL :: LSTATS   ,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,&
-            &LTRACE_STATS
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LTRACE_STATS
+! - the following ones are normally in different modules.
+!   (why not "use" the corresponding module???)
+LOGICAL :: LCASIG,LECMWF,LFAST,LFDBOP,LNEWFFT,LRUBC,LSLPHY,LVSLWBC,LSLADREP
 
 #include "nampar0.h"
 #include "namct0.h"
 #include "nam_distributed_vectors.h"
+
+!     ------------------------------------------------------------------
 
 kulnam = jpnulnam
 !     Open kulnam before going parallel for the benifit of the VPP
@@ -163,11 +170,15 @@ else
 !           calculate nprgpns and nprgpew from supplied nproc
 !           this version selects most square-like distribution
 
-    isqr=int(sqrt(real(nproc,JPRB)))+1
-    do ja=1,isqr
-      if (nproc/ja*ja == nproc) nprgpew=ja
+    isqr=int(sqrt(real(nproc,JPRB)))
+    do ja=isqr,nproc
+      ib=nproc/ja
+      if (ja*ib == nproc) then
+        nprgpns=max(ja,ib)
+        nprgpew=min(ja,ib)
+        exit
+      endif
     enddo
-    nprgpns=nproc/nprgpew
   endif
 endif
 
@@ -178,10 +189,9 @@ if ( nproc > 1 ) lmpoff=.false.
 ! I don't know why we have to close and re-open KULNAM but it fails
 ! otherwise on the vpp5000 /MH
 CLOSE(KULNAM)
-if (.not.lmpoff) then
-  call mpl_init
-
-endif
+IF (.NOT.LMPOFF) THEN
+  CALL MPL_INIT(KOUTPUT=NPRINTLEV)
+ENDIF
 OPEN(KULNAM,ACTION="READ")
 
 

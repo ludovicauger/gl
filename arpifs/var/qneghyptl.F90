@@ -28,13 +28,13 @@ SUBROUTINE QNEGHYPTL(KSTART,KPROF,PQT,PTT,PSPT,PQT5,PTT5,PSPT5)
 !        L. Isaksen   96-02-20  Adapted for Message Passing
 !        M. Janiskova 99-01-25  Correction in limitation of
 !                               hypersaturated humidity + code optim.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEV    ,NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-USE YOMDYN   , ONLY : NLOSP
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
             &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
             &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
@@ -121,12 +121,8 @@ IEND  = KPROF
 !*    0.1   Compute suface pressure
 
 DO JROF=IST,IEND
-  IF(NLOSP == 0) THEN
-    ZPRE5 (JROF,NFLEVG)=EXP(PSPT5(JROF))
-    ZPRE0 (JROF,NFLEVG)=PSPT(JROF) *ZPRE5(JROF,NFLEVG)
-  ELSE
-    ZPRE0 (JROF,NFLEVG)=PSPT(JROF)
-  ENDIF
+  ZPRE5 (JROF,NFLEVG)=EXP(PSPT5(JROF))
+  ZPRE0 (JROF,NFLEVG)=PSPT(JROF) *ZPRE5(JROF,NFLEVG)
 ENDDO
 
 !*    0.2   Compute pressure

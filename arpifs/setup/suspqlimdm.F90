@@ -19,6 +19,7 @@ SUBROUTINE SUSPQLIMDM(PFTDAT,PFQDAT,PSPGP,PDQREF,&
 !          - removal of LRPOLE in YOMCT0.
 !          - removal of LLPOLE and code under LRPOLE, LLPOLE.
 !          - removal of argument LLPOLE in 'CALL SPEREE'.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -28,7 +29,6 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
             &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
             &RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
             &RALPD    ,RBETD    ,RGAMD
-USE YOMDYN   , ONLY : NLOSP
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,VBH      ,VAH      ,NBDYSZ
 USE YOMPHY   , ONLY : LNEIGE
 USE YOMMP    , ONLY : LSPLIT
@@ -90,15 +90,9 @@ DO JGL=1,NDGLL
 
 !*       2.1  FIND SURFACE PRESSURE
 
-  IF (NLOSP == 1) THEN
-    DO JLON=1,NLOEN(JGL)
-      ZPRSHO(JLON,NFLEVG) = PSPGP(JLON+NSTAGP(JGL)-1)
-    ENDDO
-  ELSE
-    DO JLON=1,NLOEN(JGL)
-      ZPRSHO(JLON,NFLEVG) = EXP(PSPGP(JLON+NSTAGP(JGL)-1))
-    ENDDO
-  ENDIF
+  DO JLON=1,NLOEN(JGL)
+    ZPRSHO(JLON,NFLEVG) = EXP(PSPGP(JLON+NSTAGP(JGL)-1))
+  ENDDO
 
 !*       2.2  COMPUTE PRESSURES OF ETA LEVELS
 

@@ -57,10 +57,7 @@ USE YOMSCC   , ONLY : LSCDPR
 USE YOMSCREE , ONLY : NAMBPL   ,CAMBPL
 USE YOMTHLIM , ONLY : RSHIDIS
 USE YOMMP    , ONLY : MYPROC
-USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,&
-            &         MDBRST   ,MDBTLA   ,MDBOTP   ,MDBOCH   ,&
-            &         MDBDAT   ,MDBETM   ,MDBONM   ,MDBSID   ,&
-            &         MDBTLO   ,MDBLAT   ,MDBLON
+USE YOMDB
 USE YOMOBS   , ONLY : LMFSCREEN
 USE ecsort   , ONLY : keysort
 
@@ -99,6 +96,8 @@ REAL_B :: ST, ST_JOBS, ZDIST, ZOBLAT, ZOBLON, ZRFLAT, ZRFLON
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

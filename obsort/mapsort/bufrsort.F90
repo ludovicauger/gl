@@ -17,7 +17,7 @@ USE YOMSTDIN , ONLY : NULOUT   ,RUN_TYPE ,SHUFFLE_BUFR,SORT_DATA,&
 USE YOMSEQNO , ONLY : L_CMP_SEQNO_LIST,NUM_CMP_SEQNO_LIST,CMP_SEQNO_LIST
 USE strhandler, only : expand_string
 USE yomvirt, only : vnprocA, vnprocB
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -56,10 +56,6 @@ INTERFACE
 #include "dump_namelist.h"
 #include "bufr_form_explist.h"
 #include "makeseqno_obsort.h"
-END INTERFACE
-
-INTERFACE GLOBAL
-#include "int_global.h"
 END INTERFACE
 
 !-----------------------------------------------------------------------
@@ -243,7 +239,7 @@ write(log_io,*)'          # of local msgs. =',bufrnobs
 !**   Goto to finish if flobal no. of messages is zero
 
 no_global_msgs(1) = bufrnobs
-CALL global('SUM',log_io, no_global_msgs, 1, -1)
+CALL MPL_ALLREDUCE(no_global_msgs,'SUM')
 global_nobs_bufr = no_global_msgs(1)
 
 if (global_nobs_bufr == 0) then
@@ -333,8 +329,7 @@ else
    &BUFR_IN=BUFR_INPUT_ARRAY(1:bufrlength))
 
   tmp_table(:) = 0
-  tmp_table(myproc) = seqno_offset
-  CALL global('SUM',log_io, tmp_table, size(tmp_table), -1)
+  CALL MPL_ALLGATHER(seqno_offset, tmp_table)
 
   seqno_offset = 0
   do j=1,myproc-1

@@ -1,23 +1,28 @@
 SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
           &,KGLN,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-          &,KHVI,KVSEPC,KVSEPL,LDFINDVSEP,LDADJO &
-          &,KBUF,KSTABUF &
-          &,LDVENIN,LDPLANE &
+          &,KHVI,LDFINDVSEP,KBUF,KSTABUF &
+! === begin of obsolete SLNI3TL scheme ========================================
+          &,LDVENIN &
+! ===  end  of obsolete SLNI3TL scheme ========================================
+          &,LDADJO,LDPLANE &
           &,PINDX,PINDY &
           &,PVETAF,PVETAH,PVETAON,PVETAOX &
-          &,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+          &,KRLEVX,KVAUTF,KVAUTN,PVCUICO,PVRLEVX &
           &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
           &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
-          &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,KDLX &
+          &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
+          &,KVSEPC,KVSEPL &
           &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
           &,PLON,PLAT &
           &,PO,PQ &
           &,KL0,KLH0,PDLO &
-          &,PDLAT,PCLA,KLEV,PDVER,PVINTW)
+          &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+          &,PVDERW,PHVW &
+          &,CDLOCK)
 
 #ifdef DOC
 !**** *LAIDEP - semi-LAgrangian scheme:(Trajectory)
-!               INterpolations corresponding to the ORigin.
+!               Interpolations corresponding to the DEParture (O).
 !      (Before CY23R3, was the first part of LAINOR)
 
 !     Purpose.
@@ -26,7 +31,7 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
 !      Once the medium point M is known, this subroutine determines
 !      the origin O in computing a bow on a great circle and calls
 !      a subroutine that prepares for interpolations at the origin point
-!      of the SL trajectory.
+!      of the SL trajectory (computes interpolation grid and weights).
 
 
 !**   Interface.
@@ -39,8 +44,7 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
 !        INPUT:
 !          KASLB1  - horizontal dimension of SLBUF1 array.
 !          KPROMA  - horizontal dimension of point handled by this call.
-!          KSTART  - first element of arrays where
-!                    computations are performed.
+!          KSTART  - first element of arrays where computations are performed.
 !          KPROF   - depth of work.
 !          KFLEV   - vertical dimension.
 !          KGLN    - lower dimension for latitude.
@@ -53,17 +57,17 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
 !          KDGUX   - last  row    on the cartesian plane grid.
 !          KHVI    - 1/0: Cubic Hermite vertical interpolations are needed/not
 !                         needed.
-!          KVSEPC  - vertical separation (used in S/L adjoint, cubic interp.)
-!          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 !          LDFINDVSEP - compute KVSEPC, KVSEPL if .TRUE.
-!          LDADJO  - T: called from LAPINEAD: only U and V to be interpolated.
-!                    F: called from LAPINE, normal set of interpolations.
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
-!                    (ILON=0,IGL) in the KPROMA arrays.
+!                    (ILON=1,IGL) in the KPROMA arrays.
+! === begin of obsolete SLNI3TL scheme ========================================
 !          LDVENIN - .T.: non interpolating vertical scheme.
 !                    .F.: interpolating vertical scheme.
+! ===  end  of obsolete SLNI3TL scheme ========================================
+!          LDADJO  - .T.: called from LAPINEAD: only U and V to be interpolated.
+!                    .F.: called from LAPINEA, normal set of interpolations.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
 !          PINDX   - x coordinate on the plane.
 !          PINDY   - y coordinate on the plane.
@@ -73,13 +77,13 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
 !                    value allowed for ETA of the origin/anterior point.
 !          PVETAOX - PVETAOX*PVETAF(KFLEV)+(1.-PVETAOX)*PVETAH(KFLEV) is the
 !                    upper value allowed for ETA of the origin/anterior point.
+!          KRLEVX  - Dimension of KVAUTF and KVAUTN.
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
 !          KVAUTN  - Help table for vertical box search: gives the number
 !                    of the closest layer.
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
-!          KRLEVX  - Dimension of KVAUTF and KVAUTN.
 !          PVRLEVX - REAL(KRLEVX).
 !          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
 !          PDSTRET - 2*c (where c is the stretching factor).
@@ -90,33 +94,32 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
 !          PDEPI   - 2 * PI
 !          PIS2    - PI / 2
 !          PLOCEN  - geographical longitude of the stretching pole.
-!          PMUCEN  - sinus of the geographical latitude of the stretching pole.
+!          PMUCEN  - sine of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
 !          PLATI   - latitude on the computational sphere.
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   -      "
 !          PIPI2   -      "
-!          PCOLON  - cosinus of the grid-point longitude on the
+!          PCOLON  - cosine of the grid-point longitude on the
 !                    computational sphere.
-!          PSILON  - sinus of the grid-point longitude on the
+!          PSILON  - sine of the grid-point longitude on the
 !                    computational sphere.
-!          PGEMU   - sinus of the grid-point geographical latitude.
-!          PGSQM2  - cosinus of the grid-point geographical latitude.
-!          PGECLO  - cosinus of the grid-point geographical longitude.
-!          PGESLO  - sinus of the grid-point geographical longitude.
-!          KDLX    - for the package of latitudes considered, and level JLEV:
-!                     KDLX(JLEV)=0: all origin points O' verify level(O')=JLEV.
-!                     KDLX(JLEV)>0: level(O') may be different from JLEV.
+!          PGEMU   - sine of the grid-point geographical latitude.
+!          PGSQM2  - cosine of the grid-point geographical latitude.
+!          PGECLO  - cosine of the grid-point geographical longitude.
+!          PGESLO  - sine of the grid-point geographical longitude.
 
 !        INPUT AND OUTPUT:
+!          KVSEPC  - vertical separation (used in S/L adjoint, cubic interp.)
+!          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
 !          PSINCO  - sin(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
-!          PSINLA  - sinus of the interpolation point geographical latitude.
-!          PCOPHI  - cosinus of the geographical angle between the
+!          PSINLA  - sine of the interpolation point geographical latitude.
+!          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
 
@@ -140,6 +143,13 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
 !          PDVER   - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
+!          PVDERW  - weights to compute vertical derivatives necessary for
+!                    Hermite cubic vertical interpolation.
+!          PHVW    - Hermite vertical cubic interpolation weights.
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -226,6 +236,12 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
 !        Modified August 2000 by Deborah Salmond to split into _traj and _int
 !        Modified 00-11-07 by C. Temperton: streamlining.
 !        Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
+!        Modified 01-06-26 by K. YESSAD: cleanings (remove useless variables),
+!         update or correct some comments, especially in the context of the
+!         introduction of thin layer hypothesis relaxation ("(a/rs)*winds"
+!         are interpolated and no longer winds if lvercor=true).
+!         Restore options using Hermite vertical interpolations.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ------------------------------------------------------------------
 #endif
 
@@ -234,7 +250,7 @@ SUBROUTINE LAIDEP(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
 IMPLICIT NONE
 
 
-!     INPUT:
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
@@ -249,13 +265,13 @@ INTEGER_M,INTENT(IN) ::  KDLUX
 INTEGER_M,INTENT(IN) ::  KDGUN
 INTEGER_M,INTENT(IN) ::  KDGUX
 INTEGER_M,INTENT(IN) ::  KHVI
-INTEGER_M,INTENT(INOUT) ::  KVSEPC
-INTEGER_M,INTENT(INOUT) ::  KVSEPL
 LOGICAL,INTENT(IN) ::  LDFINDVSEP
-LOGICAL,INTENT(IN) ::  LDADJO
 INTEGER_M,INTENT(IN) ::  KBUF
 INTEGER_M,INTENT(IN) ::  KSTABUF(KGLN:KGLX)
+! === begin of obsolete SLNI3TL scheme ========================================
 LOGICAL,INTENT(IN) ::  LDVENIN
+! ===  end  of obsolete SLNI3TL scheme ========================================
+LOGICAL,INTENT(IN) ::  LDADJO
 LOGICAL,INTENT(IN) ::  LDPLANE
 REAL_B,INTENT(IN) ::  PINDX(KPROMA)
 REAL_B,INTENT(IN) ::  PINDY(KPROMA)
@@ -289,58 +305,54 @@ REAL_B,INTENT(IN) ::  PGEMU (KPROMA)
 REAL_B,INTENT(IN) ::  PGSQM2(KPROMA)
 REAL_B,INTENT(IN) ::  PGECLO(KPROMA)
 REAL_B,INTENT(IN) ::  PGESLO(KPROMA)
-INTEGER_M,INTENT(IN) ::  KDLX(KFLEV)
 
-!     INPUT AND OUTPUT:
-REAL_B,INTENT(INOUT) ::  PCOSCO(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) ::  PSINCO(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) ::  PSINLA(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) ::  PCOPHI(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) ::  PLEV  (KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) :: PDLO (KPROMA,KFLEV,0:3)
-INTEGER_M,INTENT(INOUT) :: KL0 (KPROMA,KFLEV,0:3)
-INTEGER_M,INTENT(INOUT) :: KLH0 (KPROMA,KFLEV,0:3)
-REAL_B,INTENT(INOUT) :: PDLAT(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) :: PCLA(KPROMA,KFLEV,2:4)
+! * INPUT/OUTPUT:
+INTEGER_M,INTENT(INOUT) :: KVSEPC
+INTEGER_M,INTENT(INOUT) :: KVSEPL
+REAL_B,INTENT(INOUT)    :: PCOSCO(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT)    :: PSINCO(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT)    :: PSINLA(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT)    :: PCOPHI(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT)    :: PLEV(KPROMA,KFLEV)
+
+! * OUTPUT (declaration INOUT for some output data to avoid some problems):
+REAL_B,INTENT(OUT)      :: PLON(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)      :: PLAT(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)      :: PO(KPROMA,KFLEV)
+REAL_B,INTENT(OUT)      :: PQ(KPROMA,KFLEV)
+INTEGER_M,INTENT(INOUT) :: KL0(KPROMA,KFLEV,0:3)
+INTEGER_M,INTENT(INOUT) :: KLH0(KPROMA,KFLEV,0:3)
+REAL_B,INTENT(INOUT)    :: PDLO(KPROMA,KFLEV,0:3)
+REAL_B,INTENT(INOUT)    :: PDLAT(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT)    :: PCLA(KPROMA,KFLEV,2:4)
 INTEGER_M,INTENT(INOUT) :: KLEV(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) :: PDVER(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,2:4)
+REAL_B,INTENT(INOUT)    :: PDVER(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT)    :: PVINTW(KPROMA,KFLEV,2:4)
+REAL_B,INTENT(OUT)      :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI)
+REAL_B,INTENT(OUT)      :: PHVW(KPROMA,KFLEV,4*KHVI)
 
+! * INPUT-TEST:
+CHARACTER*6,INTENT(IN)  :: CDLOCK
 
-!     OUTPUT:
-REAL_B,INTENT(OUT) ::  PLON(KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PLAT(KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PO(KPROMA,KFLEV)
-REAL_B,INTENT(OUT) ::  PQ(KPROMA,KFLEV)
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IROT, ITIP, JLEV, JROF
 
-!     LOCAL:
-INTEGER_M :: IWISA(3)
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLINTV
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IROT, JLEV, JROF
-
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZUF0, ZURL0, ZVETAON, ZVETAOX, ZVF0, ZVRL0, ZWF0, ZWRL0
 
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LAIDEP') CALL ABOR1('LAIDEP: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTATION OF THE ORIGIN POINT "O" COORDINATES.
 !              ------------------------------------------------
-
-IF (LDADJO) THEN
-  IWISA(1)=4
-ELSE
-  IWISA(1)=3
-ENDIF
-
-IF (LDVENIN) THEN
-  IWISA(3)=1
-ELSE
-  IWISA(3)=0
-ENDIF
-
-IWISA(2)=3
 
 ZVETAON=(_ONE_-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
 ZVETAOX=(_ONE_-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
@@ -392,29 +404,41 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       2.    CALL OF LARCIN FOR INTERPOLATIONS.
-!              ----------------------------------
+!*       2.    CALL OF LARCINA TO COMPUTE INTERPOLATION GRID AND WEIGHTS.
+!              ----------------------------------------------------------
 
 IROT=1
+IF (LDADJO) THEN
+  ITIP=3
+ELSE
+  ITIP=2
+ENDIF
+
+LLINTV=.FALSE.
 
 !  Warning: ZURL0,ZVRL0,ZWRL0,ZUF0,ZVF0,ZWF0 are not
-!              used in this call to LARCIN_TRAJ.
+!           used in this call to LARCINA.
 
 CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
            &,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-           &,KHVI &
-           &,KBUF,KSTABUF,KVSEPC,KVSEPL,LDFINDVSEP &
-           &,IWISA,IROT,LDPLANE &
+           &,KHVI,KBUF,KSTABUF,LDFINDVSEP,LLINTV &
+! === begin of obsolete SLNI3TL scheme ========================================
+           &,LDVENIN &
+! ===  end  of obsolete SLNI3TL scheme ========================================
+           &,ITIP,IROT,LDPLANE &
            &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
            &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2 &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
-           &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX &
-           &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+           &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
+           &,PVETAF,PVETAH,KRLEVX,KVAUTF,KVAUTN,PVCUICO,PVRLEVX &
            &,ZURL0,ZVRL0,ZWRL0 &
+           &,KVSEPC,KVSEPL &
            &,PLON,PLAT,PO,PQ &
            &,ZUF0,ZVF0,ZWF0 &
            &,KL0,KLH0,PDLO &
-           &,PDLAT,PCLA,KLEV,PDVER,PVINTW)
+           &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
+           &,PVDERW,PHVW &
+           &,'LARCINA')
 
 !     ------------------------------------------------------------------
 

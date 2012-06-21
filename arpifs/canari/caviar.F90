@@ -19,9 +19,7 @@ SUBROUTINE CAVIAR
 
 USE YOMDIMO  , ONLY : NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,MLNKH2B  ,&
-                     &MDBTLA   ,MDBLAT   ,MDBOTP   ,MDBVNM   ,MDBRBPIO ,&
-                     &MDBFLG
+USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCT0   , ONLY : LELAM
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
@@ -48,6 +46,7 @@ INTEGER_M :: IADW, ICQFCO, ICQUTIL, IDIM, IDISTTTT, IFLG, ILA,&
 REAL_B :: ZLAT, ZPCTD, ZPCTU, ZPIO
 
 #include "qabitu.h"
+#include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 !  - 1 -  Initialisations diverses

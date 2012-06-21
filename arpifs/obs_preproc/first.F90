@@ -46,7 +46,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCC   , ONLY : LSCDPR
-USE YOMDB    , ONLY : MLNKH2B  ,MOBODY   ,MDBVNM   
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -64,6 +64,8 @@ LOGICAL :: LLNOTFND
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

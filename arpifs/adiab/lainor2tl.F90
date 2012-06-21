@@ -17,7 +17,8 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
           &,PLON5,PLAT5 &
           &,PO5,PQ5 &
           &,PU95,PV95,PC95 &
-          &,PZUZ9,PZVZ9,PZUZ95,PZVZ95)
+          &,PZUZ9,PZVZ9,PZUZ95,PZVZ95 &
+          &,CDLOCK)
 
 #ifdef DOC
 !**** *LAINOR2TL- semi-LAgrangian scheme:   (tangent-linear version)
@@ -56,40 +57,29 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
 !          KBUF    - number of buffers.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
-!                    (ILON=0,IGL) in the KPROMA arrays.
+!                    (ILON=1,IGL) in the KPROMA arrays.
 !          KBUFP   - position of the latitudes in the buffer.
-!          KVLAG   - Switch for different discretizations of continuity
-!                    equation.
-!          KWLAG  -  Switch for different discretizations of momentum
-!                    equations.
+!          KVLAG   - switch for discretization of continuity equation.
+!          KWLAG   - switch for discretization of momentum equation.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
-!          LDQMHX  - Use quasi-monotone interpolation in the horizontal
-!                    for field X.
-!          PUL9    - Quantity to interpolate at the origin point in the
-!                    U-component of the wind equation.
-!          PVL9    - Quantity to interpolate at the origin point in the
-!                    V-component of the wind equation.
-!          PCL9    - Quantity to interpolate at the origin point in the
-!                    continuity equation.
-!          PUL0    - Second quantity to interpolate at the origin point
-!                    in the U-component of the wind equation (if NWLAG=3).
-!          PVL0    - Second quantity to interpolate at the origin point
-!                    in the V-component of the wind equation (if NWLAG=3).
-!          PCL0    - Second quantity to interpolate at the origin point
-!                    in the continuity equation (if NVLAG=3).
+!          LDQMH[X]- Use quasi-monotone interpolation in the horizontal
+!                    for field X (Wind, eq. height).
+!          PUL9    - Quantity to interpolate at O in the U-wind equation.
+!          PVL9    - Quantity to interpolate at O in the V-wind equation.
+!          PCL9    - Quantity to interpolate at O in the continuity equation.
+!          PUL0    - Second quantity to interpolate at O
+!                    (if NWLAG=3) in the U-component of the wind equation.
+!          PVL0    - Second quantity to interpolate at O
+!                    (if NWLAG=3) in the V-component of the wind equation.
+!          PCL0    - Second quantity to interpolate at O
+!                    (if NVLAG=3) in the continuity equation.
 ! -------------------------- trajectory variables ---------------------------
-!          PUL95   - Quantity to interpolate at the origin point in the
-!                    U-component of the wind equation.
-!          PVL95   - Quantity to interpolate at the origin point in the
-!                    V-component of the wind equation.
-!          PCL95   - Quantity to interpolate at the origin point in the
-!                    continuity equation.
-!          PUL05   - Second quantity to interpolate at the origin point
-!                    in the U-component of the wind equation (if NWLAG=3).
-!          PVL05   - Second quantity to interpolate at the origin point
-!                    in the V-component of the wind equation (if NWLAG=3).
-!          PCL05   - Second quantity to interpolate at the origin point
-!                    in the continuity equation (if NVLAG=3).
+!          PUL95   - cf. PUL9.
+!          PVL95   - cf. PVL9.
+!          PCL95   - cf. PCL9.
+!          PUL05   - cf. PUL0.
+!          PVL05   - cf. PVL0.
+!          PCL05   - cf. PCL0.
 ! ---------------------------------------------------------------------------
 !          PINDX   - x coordinate on the plane.
 !          PINDY   - y coordinate on the plane.
@@ -101,75 +91,73 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
 !          PI      - number PI
 !          PDEPI   - 2 * PI
 !          PIS2    - PI / 2
-!          PLOCEN  - geographic longitude of the stretching pole.
-!          PMUCEN  - sinus of the geographic latitude of the
-!                    pole.
+!          PLOCEN  - geographical longitude of the stretching pole.
+!          PMUCEN  - sine of the geographical latitude of the pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
-!          PLATI   - latitude on the work sphere.
+!          PLATI   - latitude on the computational sphere.
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   -      "
 !          PIPI2   -      "
-!          PCOLON  - cosinus of the grid-point longitude on the
-!                    work sphere.
-!          PSILON  - sinus of the grid-point longitude on the
-!                    work sphere.
-!          PGEMU   - sinus of the grid-point geographic latitude.
-!          PGSQM2  - cosinus of the grid-point geographic latitude.
-!          PGECLO  - cosinus of the grid-point geographic longitude.
-!          PGESLO  - sinus of the grid-point geographic longitude.
-!        INPUT AND OUTPUT:
+!          PCOLON  - cosine of the grid-point longitude on the
+!                    computational sphere.
+!          PSILON  - sine of the grid-point longitude on the
+!                    computational sphere.
+!          PGEMU   - sine of the grid-point geographical latitude.
+!          PGSQM2  - cosine of the grid-point geographical latitude.
+!          PGECLO  - cosine of the grid-point geographical longitude.
+!          PGESLO  - sine of the grid-point geographical longitude.
+
+!        INPUT/OUTPUT:
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic longitude
+!                    of the interpolation point (geographical longitude
 !                    and latitude).
 !          PSINCO  - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic longitude
+!                    of the interpolation point (geographical longitude
 !                    and latitude).
-!          PSINLA  - sinus of the interpolation point geographic latitude.
-!          PCOPHI  - cosinus of the geographic angle between the
+!          PSINLA  - sine of the interpolation point geographical latitude.
+!          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 ! -------------------------- trajectory variables ---------------------------
 !          PCOSCO5 - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic longitude
+!                    of the interpolation point (geographical longitude
 !                    and latitude).
 !          PSINCO5 - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographic longitude
+!                    of the interpolation point (geographical longitude
 !                    and latitude).
-!          PSINLA5 - sinus of the interpolation point geographic latitude.
-!          PCOPHI5 - cosinus of the geographic angle between the
+!          PSINLA5 - sine of the interpolation point geographical latitude.
+!          PCOPHI5 - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 ! ---------------------------------------------------------------------------
+
 !        OUTPUT:
 !          PLON    - computational sphere longitude of interpolation point.
 !          PLAT    - computational sphere latitude of interpolation point.
 !          PO      - first element of the wind displacement matrix.
 !          PQ      - second element of the wind displacement matrix.
-!          PU9     - Interpolated quantity at the origin point for the
-!                    U-component of the wind equation.
-!          PV9     - Interpolated quantity at the origin point for the
-!                    V-component of the wind equation.
-!          PC9     - Interpolated quantity at the origin point for the
-!                    continuity equation.
+!          PU9     - Interpolated quantity at O in the U-wind equation.
+!          PV9     - Interpolated quantity at O in the V-wind equation.
+!          PC9     - Interpolated quantity at O in the continuity equation.
 ! -------------------------- trajectory variables ---------------------------
 !          PLON5   - computational sphere longitude of interpolation point.
 !          PLAT5   - computational sphere latitude of interpolation point.
 !          PO5     - first element of the wind displacement matrix.
 !          PQ5     - second element of the wind displacement matrix.
-!          PU95    - Interpolated quantity at the origin point for the
-!                    U-component of the wind equation.
-!          PV95    - Interpolated quantity at the origin point for the
-!                    V-component of the wind equation.
-!          PC95    - Interpolated quantity at the origin point for the
-!                    continuity equation.
+!          PU95    - cf. PU9.
+!          PV95    - cf. PV9.
+!          PC95    - cf. PC9.
 ! ---------------------------------------------------------------------------
-!          PZUZ9   - Interpolated quantity at the origin point for the
-!                    U-component of the wind equation (additional).
-!          PZVZ9   - Interpolated quantity at the origin point for the
-!                    V-component of the wind equation (additional).
+!          PZUZ9   - Interpolated quantity at O in the U-wind equation
+!                    in the SL2TL scheme for case L2TLFF=.T.
+!          PZVZ9   - Interpolated quantity at O in the V-wind equation
+!                    in the SL2TL scheme for case L2TLFF=.T.
 ! -------------------------- trajectory variables ---------------------------
-!          PZUZ95  - Interpolated quantity at the origin point for the
-!                    U-component of the wind equation (additional).
-!          PZVZ95  - Interpolated quantity at the origin point for the
-!                    V-component of the wind equation (additional).
+!          PZUZ95  - cf. PZUZ9.
+!          PZVZ95  - cf. PZVZ9.
+! -------------------------- trajectory variables ---------------------------
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -196,6 +184,7 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
 !        Modified 98-12-15 by C.Temperton: Cleaning, following LAINOR2.
 !        Modified 99-06-16 by C.Temperton: include L2TLFF option.
 !        Modified 99-07-14 by C.Temperton: corrected mistake!
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ------------------------------------------------------------------
 #endif
 
@@ -204,7 +193,7 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN &
 IMPLICIT NONE
 
 
-!     INPUT:
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
@@ -261,7 +250,7 @@ REAL_B,INTENT(IN) ::  PGSQM2(KPROMA)
 REAL_B,INTENT(IN) ::  PGECLO(KPROMA)
 REAL_B,INTENT(IN) ::  PGESLO(KPROMA)
 
-!     INPUT AND OUTPUT:
+! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) ::  PCOSCO(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSINCO(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSINLA(KPROMA)
@@ -271,7 +260,7 @@ REAL_B,INTENT(INOUT) ::  PSINCO5(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSINLA5(KPROMA)
 REAL_B,INTENT(INOUT) ::  PCOPHI5(KPROMA)
 
-!     OUTPUT:
+! * OUTPUT:
 REAL_B,INTENT(OUT) ::  PLON(KPROMA)
 REAL_B,INTENT(OUT) ::  PLAT(KPROMA)
 REAL_B,INTENT(OUT) ::  PO(KPROMA)
@@ -291,16 +280,26 @@ REAL_B,INTENT(OUT) ::  PZVZ9 (KPROMA)
 REAL_B,INTENT(OUT) ::  PZUZ95(KPROMA)
 REAL_B,INTENT(OUT) ::  PZVZ95(KPROMA)
 
-!     LOCAL:
+! * INPUT-TEST:
+CHARACTER*9,INTENT(IN)    :: CDLOCK
+
+!     ------------------------------------------------------------------
+
+! * LOCAL INTEGER ARRAYS:
 INTEGER_M :: IWISA(4)
 INTEGER_M :: IXLAG(6)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: IROT, JROF
 
-!     LOCAL REAL SCALARS
+! * LOCAL REAL SCALARS:
 REAL_B :: ZUF0, ZUF05, ZURL0, ZURL05, ZVF0, ZVF05, ZVRL0, ZVRL05
 
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LAINOR2TL') CALL ABOR1('LAINOR2TL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -319,7 +318,7 @@ IF(LDPLANE) THEN    !! TL not done !!
 
   DO JROF=KSTART,KPROF
 
-!           computations on horizontal plans.
+!   * computations on horizontal plans.
 
     PSINCO(JROF)=_TWO_*PSINCO(JROF)-PINDY(JROF)
     PCOSCO(JROF)=_TWO_*PCOSCO(JROF)-PINDX(JROF)
@@ -329,7 +328,7 @@ ELSE
 
   DO JROF=KSTART,KPROF
 
-!           computations on horizontal plans.
+!   * computations on horizontal plans.
 
     PSINLA(JROF)=_TWO_*(PCOPHI(JROF)*PSINLA5(JROF)&
      &+PCOPHI5(JROF)*PSINLA(JROF))
@@ -341,7 +340,7 @@ ELSE
     PSINCO5(JROF)=_TWO_*PCOPHI5(JROF)*PSINCO5(JROF)
     PCOSCO5(JROF)=_TWO_*PCOPHI5(JROF)*PCOSCO5(JROF)-PGSQM2(JROF)
 
-!           Computation of the angle <0,G> before calling LARCIN:
+!   * Computation of the angle <0,G> before calling LARCIN:
 
     PCOPHI(JROF)=4._JPRB*PCOPHI(JROF)*PCOPHI5(JROF)
     PCOPHI5(JROF)=_TWO_*PCOPHI5(JROF)*PCOPHI5(JROF)-_ONE_
@@ -381,7 +380,8 @@ CALL LARCIN2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX &
            &,PO5,PQ5 &
            &,ZUF05,ZVF05 &
            &,PU95,PV95,PC95 &
-           &,PZUZ9,PZVZ9,PZUZ95,PZVZ95)
+           &,PZUZ9,PZVZ9,PZUZ95,PZVZ95 &
+           &,'LARCIN2TL')
 
 !     ------------------------------------------------------------------
 

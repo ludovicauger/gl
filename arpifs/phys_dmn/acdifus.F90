@@ -188,12 +188,13 @@ SUBROUTINE ACDIFUS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KCSS,&
 !        97-04, sublimation sur banquise si LMCC02     -  M. Deque
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        99-02, Passage de PWS,PWSI pour le gel de surface - E. Bazile.
+!        R. El Khatib : 01-08-07 Pruning options
 !-----------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMPHY   , ONLY : LNEIGE   ,LSOLV    ,LFGELS
+USE YOMPHY   , ONLY : LNEIGE   ,LSOLV    ,LFGEL
 USE YOMCST   , ONLY : RPI      ,RDAY     ,RG       ,RSIGMA   ,&
             &RV       ,RCPD     ,RCPV     ,RETV     ,RCW      ,&
             &RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
@@ -549,7 +550,7 @@ DO JLON=KIDIA,KFDIA
 !           : PROPORTION OF ICE IN THE SUPERFICIAL RESERVOIR.
 
   IF (LNEIGE) THEN
-    IF (LFGELS) THEN
+    IF (LFGEL) THEN
       ZWSI(JLON)=MIN(_ONE_,PWSI(JLON)/MAX(PWSI(JLON)+PWS(JLON),ZEPS1))
     ELSE
       ZWSI(JLON)=_ZERO_

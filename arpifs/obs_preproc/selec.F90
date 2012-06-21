@@ -56,11 +56,7 @@ USE YOMSCC   , ONLY : LSCDPR   ,LSIGL
 USE YOMLEVSE , ONLY : NSTDPL   ,NLLNVA   ,NVCOUN   ,NVPOIN   ,&
             &         GVDIST
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMDB    , ONLY : MOBODY   ,MOBHDR   ,ROBODY   ,MDBONM   ,&
-            &         MDBOTP   ,MDBDAT   ,MDBETM   ,MDBESQN  ,&
-            &         MDBTELID ,MDBPILID ,MDBVNM   ,MDBPPP   ,&
-            &         MDBFLG   ,MDBDSTA  ,MDBDEV1
-
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -86,6 +82,8 @@ REAL_B :: ZDIST1, ZDIST2, ZPP1, ZPP2
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

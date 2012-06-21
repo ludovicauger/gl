@@ -30,7 +30,7 @@ SUBROUTINE CANARI
 USE PARDIMO  , ONLY : JPNOTP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCMA   , ONLY : LECFIO
-USE YOMDB    , ONLY : MDBOMN   ,MDBOMF
+USE YOMDB
 USE YOMCT0   , ONLY : NTASKS   ,LELAM    ,LCASIG   ,NPROC
 USE YOMLUN   , ONLY : NULOUT   ,NULASE   ,NULASS   ,NULERR
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN   ,NSTROUT
@@ -63,6 +63,7 @@ INTEGER_M :: ICMOMF, ICOM, IDLON, IREP, IREPN, IREPO
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLANA
 
+#include "openmp_obs.h"
 
 !  CLCONF(x) :  x = 1 ecriture d'une trajectoire
 !               x = 2 transformee de Legendre inverse

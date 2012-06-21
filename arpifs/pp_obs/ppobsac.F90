@@ -54,13 +54,15 @@ SUBROUTINE PPOBSAC(KDLEN,KLEN,KDCOUNT,CDPAR,KSET,KOBSTYPE,KCOUNT,PZ0SC,&
 !     P. Moll      99/10/15 : Put Apache and ACHMT in cy22 (for MF)
 !     R. El Khatib 00-08-21 : Turbulent gusts out of ACHMT
 !     F. Taillefer 00/10/20 : Land/sea mask for surface obs rejection
+!     R. El Khatib 01-08-07 : Pruning options
+!     J.M. Piriou / J.F Geleyn  2001-08-23 : New definition and use of the thermal mixing length.
 !****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEV    ,NFLEVG
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LCANARI  ,LELAM
+USE YOMCT0   , ONLY : LCANARI
 USE YOMCST   , ONLY : RG
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMMVO   , ONLY : LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,&
@@ -74,11 +76,11 @@ USE YOMCTOBS , ONLY : ECLSMA   ,ECVEGE   ,ECARG    ,ECSAB    ,ECHV     ,&
 USE YOMGEM   , ONLY : VC       ,VDELB
 USE YOMPHY1  , ONLY : EWFC     ,GWFC
 USE YOMPHY2  , ONLY : HTCLS    ,HVCLS
-USE YOMPHY   , ONLY : LSOLV    ,LFGELS
+USE YOMPHY   , ONLY : LSOLV    ,LFGEL
 USE YOMDPHY  , ONLY : NVCLIV
 USE YOMCMA   , ONLY : NMXNVO
 USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
-USE YOMDB    , ONLY : MOBHDR   ,MDB_abnob_AT_index
+USE YOMDB
 
 
 IMPLICIT NONE
@@ -111,6 +113,7 @@ REAL_B :: ZCDROV(KDLEN),                ZCH(KDLEN)
 REAL_B :: ZCHROV(KDLEN),                ZCPS(KDLEN)
 REAL_B :: ZDQSTS(KDLEN),                ZGWDCS(KDLEN)
 REAL_B :: ZGZ0(KDLEN),                  ZHQ(KDLEN)
+REAL_B :: ZGZ0H(KDLEN)
 REAL_B :: ZHU(KDLEN),                   ZNEIJ(KDLEN)
 REAL_B :: ZQCLS(KDLEN),                 ZQS(KDLEN)
 REAL_B :: ZQSATS(KDLEN),                ZRHCLS(KDLEN)
@@ -124,6 +127,8 @@ REAL_B :: ZPCLS(KDLEN),                 ZWSI(KDLEN)
 REAL_B :: ZRHMAX,ZRHMIN,ZINCR(KDLEN),IREJ(KDLEN),ZZARG,ZEPS,ZSEUIL
 INTEGER_M :: IMASK,JROF,IABNOB,IMXCNT,JC,ILEN
 LOGICAL LLDCLS,LLDHMT,LLDZ0H
+
+#include "openmp_obs.h"
 
 !**---------------------------------------------------------------------
 !**  1.  PREPARATION DU CALCUL DES PARAMETRES AUX HAUTEURS METEOS.
@@ -174,11 +179,11 @@ LLDZ0H=LSOLV .AND. NVCLIV >= 8
 ! Calculs preliminaires pour le schema sol-vegetation (WFC,HV)
 IF ( LSOLV ) THEN
   DO JROF = 1 , ILEN
-    IABNOB = MOBHDR(JROF,MDB_abnob_AT_index)
+    IABNOB = MOBHDR(JROF,MDB_ABNOB_AT_INDEX)
     ZARG(JROF) = ECARG(IABNOB)
     ZHV(JROF)  = ECHV (IABNOB)
     IF (LLDZ0H) ZZ0H(JROF) = ECZ0H(IABNOB)
-    IF (LFGELS) ZWSI(JROF) = ECSAB(IABNOB)
+    IF (LFGEL) ZWSI(JROF) = ECSAB(IABNOB)
     IF ( PSLM5(JROF) <= _HALF_ ) THEN
       ZWFC(JROF) = _ONE_
     ELSE
@@ -191,10 +196,10 @@ ENDIF
 ! Prise en compte du masque terre/mer pour le rejet des T2m et des Hu2m des
 ! observations terrestres entourees par 4 points de mer.
 IF ( CDPAR == 'H2' .OR. CDPAR == 'T2' ) THEN
-  IF ( LCANARI .AND. LSLREJ .AND. LELAM ) THEN
+  IF ( LCANARI .AND. LSLREJ ) THEN
     ZSEUIL=50._JPRB
     DO JROF = 1 , ILEN
-      IABNOB = MOBHDR(JROF,MDB_abnob_AT_index)
+      IABNOB = MOBHDR(JROF,MDB_ABNOB_AT_INDEX)
       IF (ECEMIS(IABNOB) > ZSEUIL) IREJ(JROF)=IMASK
     ENDDO
   ENDIF
@@ -210,7 +215,7 @@ CALL ACHMT(1,ILEN,KDLEN,0,NFLEVG,&
           &ZHV,PSLM5,ZNEIJG,ZNEIJV,PSN5,PTS5,PVEG5,ZWFC,PWS5,ZWSI,&
           &LLDCLS,LLDHMT,LLDZ0H,&
           &ZNBVNO,ZCD,ZCDN,ZCDROV,ZCH,ZCHROV,ZCPS,ZDQSTS,ZGWDCS,&
-          &ZGZ0,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,&
+          &ZGZ0,ZGZ0H,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,&
           &ZSTAB,ZTCLS,ZUCLS,ZVCLS,ZPCLS,ZVEG,ZXDROV,ZXHROV,ZURAF,ZVRAF,&
           &'ACHMT  ')
 

@@ -5,15 +5,7 @@ SUBROUTINE SUFPIOS
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMDIM   , ONLY : NFPPHYB  ,NFPDYNB
-USE YOMFPIOS , ONLY : &
-            &NPCKFFPR ,&
-            &NEXPBFPR ,NPCKFFPW ,&
-            &NEXPBFPW ,NPCKFFPD ,&
-            &NEXPBFPD ,NPCKFFPP ,&
-            &NEXPBFPP ,NPCKFFPA ,&
-            &NEXPBFPA ,NFPXFLD
-USE YOMFPIOE , ONLY : NPCKFFP2 ,NEXPBFP2 ,&
-            &NPCKFFPE ,NEXPBFPE
+USE YOMFPIOS , ONLY : NFPXFLD
 USE YOMFPSC2 , ONLY : NFPROMAL ,NFPTBSRL
 USE YOMRFPDS , ONLY : NRFPOS
 USE YOMWFPDS , ONLY : NWFPOS
@@ -76,6 +68,7 @@ USE YOMFPC   , ONLY : LTRACEFP
 !        Modified : 98-09-09 G. Radnoti (I/O scheme for EZONE)
 !        R. El Khatib : 98-10-08 New purpose for SUFPSC2B
 !        D.Dent       : 00-01-10 Control printouts with LTRACEFP 
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -99,27 +92,6 @@ REAL_B :: ZLOST
 !*       1.1   SET DEFAULT VALUES
 
 NFPXFLD=MAX(NFPDYNB,NFPPHYB)
-
-NPCKFFPR=1
-NEXPBFPR=6
-
-NPCKFFPW=1
-NEXPBFPW=6
-
-NPCKFFPD=1
-NEXPBFPD=6
-
-NPCKFFPP=1
-NEXPBFPP=6
-
-NPCKFFPA=1
-NEXPBFPA=6
-
-NPCKFFP2=1
-NEXPBFP2=6
-
-NPCKFFPE=1
-NEXPBFPE=6
 
 
 !*       1.2   READ NAMELIST.

@@ -112,6 +112,7 @@ USE YOEVEG    , ONLY : RVCOV
 !  Computations of Percentage of Vegetation whith new mars fields(27/06/00-> )
 ! Modified 00-12-12 (Patrick SAEZ *CNRM/GMAP*)
 !  portage en distribue 1 PROC.
+!        R. El Khatib : 01-08-07 Pruning options
 ! -----------------------------------------------------------------
 #endif
 
@@ -180,7 +181,7 @@ REAL_B :: ZFPWWILT(NGPTOTG)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDATRT, IDATRTG, IDATRTS, IDONR, IDONRN,&
              &IDONRX, IERR, IGRBSN, ILENBYT, ILENWOR, ILEVEL, &
-             &ILEVTY, ILONS, IMULTIGB, INBARI, INBARP, &
+             &ILEVTY, ILONS, INBARI, INBARP, &
              &INDEX, INIVEAU, INTIMES, IOK, IPARAM, IREP, &
              &IREPRM, IRET, IWORD, JB, JC, JFILN, JFRE, &
              &JGL, JGPTOTG, JINDEX, JLON, JM, JN, JNM, &
@@ -188,8 +189,8 @@ INTEGER_M :: IDATRT, IDATRTG, IDATRTS, IDONR, IDONRN,&
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LL3DMOD, LLFIRAR, LLGRB190,&
-           &LLGRB191, LLGRB192, LLGRB193, LLGRIBLAF, &
-           &LLINPFS, LLOUTFS, LLOUTSPEC, LLSCAL, LLWRIF, &
+           &LLGRB191, LLGRB192, LLGRB193, &
+           &LLINPFS, LLOUTFS, LLSCAL, LLWRIF, &
            &LLCLIM, LLLSM, LLCDST, LLSTL4, LLZ0, &
            &LLSWL1, LLSWL2, LLSWL3, LLSWL4, LLCVL, LLCVH, LLTVL, LLTVH
 

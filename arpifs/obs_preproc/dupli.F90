@@ -71,13 +71,7 @@ USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
 USE YOMMPI   , ONLY : MREALT
 USE ECSORT   , ONLY : KEYSORT
-USE YOMDB    , ONLY : MLNKH2B  ,&
-            &         ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,&
-            &         MDBONM   ,MDBDAT   ,MDBETM   ,MDBSID   ,&
-            &         MDBTLA   ,MDBTLO   ,MDBRST   ,MDBVNM   ,&
-            &         MDBPPP   ,MDBOMF   ,MDBFGE   ,&
-            &         MDBDSTA  ,MDBDEV1  ,MDBOCH   ,MDBLAT   ,&
-            &         MDBLON
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -111,15 +105,7 @@ REAL_B :: ZFDIF, ZLDIF, ZOBFGE, ZOBLAT, ZOBLON, ZOBOMF,&
 
 #include "fcobs.h"
 
-INTERFACE GLOBAL
-#include "int_global.h"
-#include "real_global.h"
-END INTERFACE
-INTERFACE COLLECT
-#include "int_collect.h"
-#include "real_collect.h"
-END INTERFACE
-
+#include "openmp_obs.h"
 !     ------------------------------------------------------------------
 
 !*       0.       INITIALIZE

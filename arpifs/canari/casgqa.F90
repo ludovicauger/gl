@@ -48,7 +48,7 @@ SUBROUTINE CASGQA (KMXGQ, KMXGSL, PLAT, PLON, KTYPO, KH, KTSK)
 USE QAPCAD   , ONLY : JPQUAD
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 USE YOMCST   , ONLY : RA
-USE YOMDB    , ONLY : ROBHDR   ,MDBLON   ,MDBLAT
+USE YOMDB
 
 
 IMPLICIT NONE
@@ -72,6 +72,7 @@ REAL_B :: ZLA1, ZLA2, ZLO1, ZLO2
 
 
 #include "qadits.h"
+#include "openmp_obs.h"
 
 !**---------------------------------------------------------------------
 !**  - 1 - INITIALISATION PREALABLE.

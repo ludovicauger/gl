@@ -137,6 +137,7 @@ SUBROUTINE ACSOL ( KIDIA,KFDIA,KLON,&
 !     J.M.Piriou 97-08-20 PZx variables > Zx, introduce CDLOCK.
 !     E. Bazile  97-11-25 Introduction du gel de l'eau du sol
 !     D. Giard   98-03-15 Appel a ACSOLW
+!     R. El Khatib : 01-08-07 Pruning options
 !-----------------------------------------------------------------------
 
 
@@ -151,7 +152,7 @@ USE YOMPHY1  , ONLY : RCTVEG   ,EA       ,EC2REF   ,GA       ,&
             &RCTGLA   ,RCGMAX   ,RD1      ,WCRIN    ,WCRINC   ,&
             &WCRING   ,XCRINR   ,XCRINV   ,LIMC     ,LIMW     ,&
             &LC1VAP   ,NTVGLA   ,NTVMER
-USE YOMPHY   , ONLY : LSNV     ,LFGEL    ,LFGELS
+USE YOMPHY   , ONLY : LSNV     ,LFGEL
 USE YOMCST   , ONLY : RG       ,RTT
 
 
@@ -308,7 +309,7 @@ DO JLON=KIDIA,KFDIA
 ! ** COEFFICIENT HYDRAULIQUE C1 - HYDRAULIC COEFFICIENT C1 **
 
       ZBWA = GC1*ZB+_ONE_
-      IF (LFGELS) THEN
+      IF (LFGEL) THEN
         ZWS=PWS(JLON)+PWSI(JLON)
       ELSE
         ZWS=PWS(JLON)

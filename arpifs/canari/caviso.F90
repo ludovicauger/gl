@@ -15,12 +15,7 @@ USE YOMANCS  , ONLY : NMDI     ,RMDI     ,RDEGREES
 USE YOMCST   , ONLY : RG
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDB    , ONLY : ROBHDR   ,MOBHDR   ,ROBODY   ,MOBODY   ,MLNKH2B  ,&
-                     &MDBLON   ,MDBLAT   ,MDBTLA   ,MDBALT   ,MDBOCH   ,&
-                     &MDBOTP   ,MDBDAT   ,MDBETM   ,MDBBOX   ,MDBSID   ,&
-                     &MDBVNM   ,MDBRDFL  ,MDBFLG   ,MDBPPP   ,MDBPRL   ,&
-                     &MDBRBPIO ,MDBVAR   ,MDBFGE   ,MDBFOE   ,MDBOMF   ,&
-                     &MDBOMN   ,MDBFGC1  ,MDBFGC2  ,MDBONM
+USE YOMDB
 USE YOMOBA   , ONLY : MNBOTP
 USE YOMCOCTP , ONLY : NAIREP   ,NSATOB   ,NSATEM
 USE YOMVNMB  , ONLY : NVNUMB
@@ -54,6 +49,7 @@ INTEGER_M :: IBODY, IBOX, ICQ, ID, IDAT, IETM, IFLG, IN, IINT, &
 REAL_B :: ZLAT, ZLON, ZRG, ZMULTI, ZONM, ZINFO
 
 #include "qabitu.h"
+#include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 

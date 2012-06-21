@@ -97,6 +97,7 @@ SUBROUTINE PREINTAD(KDLEN,KLEN,KSET,&
 !     E.Andersson 96-07-08 : Fujitsu vectorisation
 !     E.Andersson 97-11-14 : GOM-variables more flexible
 !     E.Andersson 99-07-02 : Incorporate clouds
+!     R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -104,7 +105,6 @@ SUBROUTINE PREINTAD(KDLEN,KLEN,KSET,&
 USE YOMDIM   , ONLY : NFLEVG   ,NPPM
 USE YOMSTA   , ONLY : NLEXTRAP
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-USE YOMDYN   , ONLY : NLOSP
 USE YOMMVO   , ONLY :&
             &GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,&
             &GOSP     ,&
@@ -120,7 +120,7 @@ USE YOMMVO   , ONLY :&
 USE YOMOBA   , ONLY : MAPOMM
 USE YOMOBSET , ONLY : MTYPOB
 USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
-USE YOMDB    , ONLY : MOBHDR, MDB_abnob_AT_index
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -163,6 +163,7 @@ REAL_B :: ZQIF(KDLEN,NFLEVG),ZQLF(KDLEN,NFLEVG)
 INTEGER_M :: ILEN,IOBSTYPE,IABNOB,IPOSM,JOBS
 REAL_B :: ZPRES
 
+#include "openmp_obs.h"
 !     ------------------------------------------------------------------
 !*
 !*
@@ -208,7 +209,7 @@ CALL GPPREHAD(KDLEN,1,ILEN,NFLEVG,VAH,VBH,PRESH)
 !*          6.1   STORE THE GRADIENT IN GOM. TABLES - UPPERAIR
 
 DO JOBS = 1,ILEN
-  IABNOB = MOBHDR(JOBS,MDB_abnob_AT_index)
+  IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
   IPOSM = MAPOMM(IABNOB)
 
   IF(IOBSTYPE == NSATEM) THEN
@@ -245,14 +246,10 @@ ENDDO
 
 !OCL NOVREC
 DO JOBS = 1,ILEN
-  IABNOB = MOBHDR(JOBS,MDB_abnob_AT_index)
+  IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
   IPOSM = MAPOMM(IABNOB)
 
-  IF(NLOSP == 1)         THEN
-    ZPRES=PRESH(JOBS,NFLEVG)
-  ELSE
-    ZPRES=PRESH5(JOBS,NFLEVG)*PRESH(JOBS,NFLEVG)
-  ENDIF
+  ZPRES=PRESH5(JOBS,NFLEVG)*PRESH(JOBS,NFLEVG)
 
   IF(IOBSTYPE == NSATEM) THEN
     GSSP(IPOSM) = GSSP(IPOSM)+ZPRES

@@ -13,7 +13,7 @@ USE YOMPARALLEL, ONLY : MYPROC   ,NPROC    ,COLLECT_NODE
 USE YOMSTDIN , ONLY : NULOUT, CMA_TOTAL_LEN,CMA_TOTAL_NOBS
 USE YOMKEYS  , ONLY : JP_KEY_LEN,JP_KEY_SEQNO,&
             &JP_KEY_OWNER_PROC, JP_KEY_DEST_PROC
-
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -34,9 +34,6 @@ INTERFACE SETPARAM_OBSORT
 #include "bool_setparam_obsort.h"
 END INTERFACE
 
-INTERFACE GLOBAL
-#include "int_global.h"
-END INTERFACE
 
 INTEGER_M :: i, j, k, iret
 INTEGER_M :: owner_proc, dest_proc
@@ -133,7 +130,7 @@ cross_check(2) = new_cmalength
 cross_check(3) = cmanobs
 cross_check(4) = new_cmanobs
 
-CALL global('SUM',log_io, cross_check, size(cross_check), -1)
+CALL MPL_ALLREDUCE(cross_check,'SUM')
 
 if (cross_check(1) /= cross_check(2)) then
   write(log_io,*)&

@@ -1,5 +1,6 @@
 SUBROUTINE CHKOBTIM(LDSLOT,KACTIM)
 
+
 !**** *CHKOBTIM* - Controls if an observation time slot is available.
 !                  (3D/4D VAR)
 
@@ -43,12 +44,12 @@ SUBROUTINE CHKOBTIM(LDSLOT,KACTIM)
 
 #include "tsmbkind.h"
 
-USE YOMDIMO  , ONLY : NOBTOTG
+USE YOMDIMO  , ONLY : NOBTOTG, NACTIM
 USE YOMCT0   , ONLY : LOBS
 USE YOMCT3   , ONLY : NSTEP
-USE YOMECTAB , ONLY : NTSLOTNO
-USE YOMLUN   , ONLY : NULOUT
 USE YOMDYN   , ONLY : TSTEP
+USE YOMECTAB , ONLY : NTSLOTNO, NTSLOTNOS, NTSLOTNOE, NTSLVSTST
+USE YOMLUN   , ONLY : NULOUT
 
 
 IMPLICIT NONE
@@ -60,51 +61,54 @@ INTEGER_M :: KACTIM
 !     DUMMY LOGICAL SCALARS
 LOGICAL LDSLOT
 
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IHOUR, JHSLOT
+!     LOCAL LOGICAL SCALARS
+LOGICAL LLFIRST
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZHOUR, ZINTMAX, ZINTMIN, ZSTATI, ZTISL
-
+REAL_B :: ZSTATI
 
 !      -----------------------------------------------------------
 
-!*       1.    Check observation time.
-!              -----------------------
+!*       0.    Check if OBS run
+!              ----------------
 
-ZSTATI=REAL(NINT(NSTEP*TSTEP),JPRB)
-ZHOUR = ZSTATI/3600._JPRB
-IHOUR = NINT(ZHOUR)
-DO JHSLOT=0,IHOUR
-  ZTISL=REAL(JHSLOT,JPRB)*3600._JPRB
-  ZINTMIN=ZTISL-TSTEP/_TWO_
-  ZINTMAX=ZTISL+TSTEP/_TWO_
+IF(.NOT.LOBS)      GO TO 200
 
-  IF(ZSTATI > ZINTMIN.AND.ZSTATI <= ZINTMAX) THEN
-    NTSLOTNO=KACTIM
-    KACTIM=KACTIM+1
-    WRITE(UNIT=NULOUT,FMT='('' TIME SLOT NO : '',I3 &
-     &,'' NSTEP : '',I3 &
-     &,'' MODEL TIME (SINCE START) : '',F6.0)')&
-     &NTSLOTNO,NSTEP,ZSTATI
-    IF(LOBS)      THEN
-      CALL OBSPREP('V')
-    ENDIF
-    IF(NOBTOTG > 0) THEN
-      LDSLOT=.TRUE.
-      GO TO 200
-    ENDIF
+!*       1.    Check if timeslot(s) to be used with this timestep
+!              --------------------------------------------------
+
+ZSTATI = REAL(NINT(NSTEP*TSTEP),JPRB)
+LLFIRST  = .TRUE.
+100 CONTINUE
+IF(NTSLVSTST(KACTIM) == NSTEP ) THEN
+  NTSLOTNO  = KACTIM
+  IF(LLFIRST) THEN
+    LLFIRST  = .FALSE.
+    NTSLOTNOS = KACTIM
   ENDIF
-ENDDO
+  NTSLOTNOE = KACTIM
+  KACTIM    = KACTIM + 1
+  WRITE(UNIT=NULOUT,FMT='('' CHKOBTIM;'','' TIME SLOT NO. : '',I3 &
+   &,'' TO BE USED WITH TIME STEP (NSTEP) : '',I3 &
+   &,'' ; MODEL TIME (SINCE START) : '',F6.0)')&
+   &NTSLOTNO,NSTEP,ZSTATI
+  CALL FLUSH(NULOUT)
+  IF(LOBS)      THEN
+    CALL OBSPREP('V')
+  ENDIF
+  IF(NOBTOTG > 0) THEN
+    LDSLOT=.TRUE.
+    GO TO 100
+  ENDIF
+ENDIF
+
+
 !     ------------------------------------------------------------------
 
-!*    End of the loop.
+!*       2.    End
+!              ---
 
 200 CONTINUE
 
 RETURN
 END SUBROUTINE CHKOBTIM
-
-

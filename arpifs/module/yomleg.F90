@@ -10,9 +10,6 @@ SAVE
 !     ------------------------------------------------------------------
 !*    Description of Legendre polynomials
 
-! LRELEG: .TRUE., Legendre Polynomials read on file
-! LWRLEG: .TRUE., Legendre Polynomials written on file
-
 ! RW(NDGL)           : weights of the gaussian quadrature
 ! RMU(NDGSA:NDGEN)   : mu              sin(theta)
 ! R1MU2(NDGSA:NDGEN) : 1.-MU*MU        cos(theta)**2
@@ -40,14 +37,5 @@ REAL_B,ALLOCATABLE:: RLATI(:)
 REAL_B,ALLOCATABLE:: RIPI0(:)
 REAL_B,ALLOCATABLE:: RIPI1(:)
 REAL_B,ALLOCATABLE:: RIPI2(:)
-LOGICAL LRELEG
-LOGICAL LWRLEG
 
-!      YOMLEG
-
-
-
-
-
-!     ------------------------------------------------------------------
 END MODULE YOMLEG

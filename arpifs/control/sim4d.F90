@@ -125,6 +125,7 @@ USE SUB_SCAAS
 !        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
 !        F. Bouttier   99-12-13 : cater for cost-functions without a Jb
 !        J. Barkmeijer 00-11-06 : option LFORCE to use perturbed tendencies
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ----------------------------------------------------------------------
 
 #endif
@@ -158,7 +159,7 @@ TYPE (DISTRIBUTED_VECTOR) :: ZWORK1_DV, ZWORK2_DV
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: I, ICONF, IFIE, IFRE, III, IINDIC, IM, INM,&
-             &INPM1, INPP1, INSCALES, IOFF, IREP,  &
+             &INPM1, INPP1, INSCALES, IOFF, &
              &IST, ISTEP, J, JFIE, JLEV, JM, JMLOC, JN, &
              &JNM, JSCALE
 
@@ -199,7 +200,6 @@ IF(NSIM4D == 0) THEN
   WRITE(UNIT=NULOUT,FMT='(40I2)') (IGRATS(J),J=0,NSIMU/NFRGRA)
 ENDIF
 
-IREP=0
 CALL SU2YOM
 
 !        1.2   RE-INITIALISE COST FUNCTIONS
@@ -494,7 +494,7 @@ ENDIF
 !        7.    DIAGNOSTIC WRITE OUT OF GRADIENT
 !              --------------------------------
 
-IF(NCONF/100 == 1.OR.NCONF/100 == 8) THEN
+IF(NCONF/100 == 1) THEN
   IF(IGRATS(NSIM4D/NFRGRA) == 1.AND.MOD(NSIM4D,NFRGRA) == 0 &
    &.OR. NSIM4D == NSIM4DL) THEN
 

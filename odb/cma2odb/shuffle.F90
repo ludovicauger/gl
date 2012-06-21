@@ -2,7 +2,9 @@ SUBROUTINE shuffle(myproc, nproc, pid)
 
 #include "tsmbkind.h"
 
-USE yomdb, only : L_swapout
+USE yomdb, only : L_swapout, L_canari, MDIDB
+USE yomct0b, only : LECMWF
+USE yomcma
 
 !== This program will, depending on given parameters,
 !   shuffle observations across processors to obtain
@@ -24,7 +26,7 @@ character(len=4) cfintraj
 INTEGER_M :: basedate, basetime
 INTEGER_M :: lmargin, rmargin, numtsl
 INTEGER_M :: iargc, numargs, j, rc, errflg
-logical LLscreen, LLminim, LLmatchup, LLfintraj_ECMA, LLmandalay
+logical LLscreen, LLminim, LLmatchup, LLfintraj_ECMA, LLmandalay, LL_increm
 character(len=256) :: env, arg
 INTEGER_M :: info(1)
 
@@ -49,6 +51,7 @@ do j=1,numargs
     inbase = arg(3:)
   else if (arg(1:2) == '-o') then
     outbase = arg(3:)
+
   else if (arg(1:2) == '-a') then
     read(arg(3:),*,err=99,end=99) nproca
   else if (arg(1:2) == '-b') then
@@ -89,6 +92,10 @@ L_swapout = .TRUE.
 call getenv('TO_ODB_SWAPOUT',env)
 if (env /= ' ') L_swapout = (trim(env) == '1')
 
+L_canari = .false.
+call getenv('TO_ODB_CANARI',env)
+if (env /= ' ') L_canari = (trim(env) == '1')
+
 LLscreen=.false.
 LLminim=.false.
 LLmatchup=.false.
@@ -117,6 +124,26 @@ if (myproc == 1) then
                 LLfintraj_ECMA
   endif
 endif
+
+LL_increm = .TRUE.
+LTOVSOH  = .TRUE.
+LTOPASS  = .TRUE.
+LTO1DVA  = .TRUE.
+LTO1DSL  = .TRUE.
+LTO1DUL  = .TRUE.
+LTOBICO  = .TRUE.
+LSSMIOH  = .TRUE.
+LSSPASS  = .TRUE.
+LSS1DVA  = .TRUE.
+LSS1DSL  = .TRUE.
+LSS1DUL  = .TRUE.
+LATOVOH  = .TRUE.
+LATPASS  = .TRUE.
+LAT1DVA  = .TRUE.
+LAT1DSL  = .TRUE.
+LAT1DUL  = .TRUE.
+LATBICO  = .TRUE.
+call SUCMA(LL_increm,.NOT.LECMWF, +abs(MDIDB))
 
 if (LLminim) then
   if (myproc == 1) write(log_io,*) '== ECMA  ==> CCMA (i.e. only active obs.)'

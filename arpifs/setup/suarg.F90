@@ -401,21 +401,11 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
           WRITE(NULERR,'(A,I2)')'SUARG: PROBLEM IN PBCLOSE, IRET=',IRET
           CALL ABOR1('SUARG: PROBLEM IN PBCLOSE')
         ENDIF
-        IF(NPROC > 1) THEN
-
-!         Send to all other processors
-
-          DO JROC=2,NPROC
-            CALL MPL_SEND(IGRIB(1:IGRIBLEN),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
-             &   CDSTRING='SUARG:')
-          ENDDO
-        ENDIF
-      ELSEIF (MYPROC >= 2) THEN
-
-!       Receive from reading processor
-
-        CALL MPL_RECV(IGRIB(1:IGRIBLEN),KSOURCE=NPRCIDS(1),KTAG=ITAG, &
-          & CDSTRING='SUARG:')
+      ENDIF
+      IF(NPROC > 1) THEN
+        ! Distribute to all processors       
+        CALL MPL_BROADCAST(IGRIB(1:IGRIBLEN),KROOT=1,KTAG=ITAG, &
+             &   CDSTRING='SUARG(1):')
       ENDIF
       CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,&
        &ZFPDAT,ILEN4,IGRIB,1024,IWORD,'I',IERR)
@@ -510,22 +500,13 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
           WRITE(NULERR,'(A,I2)')'SUARG: PROBLEM IN PBCLOSE, IRET=',IRET
           CALL ABOR1('SUARG: PROBLEM IN PBCLOSE')
         ENDIF
-        IF(NPROC > 1) THEN
-
-!         Send to all other processors
-
-          DO JROC=2,NPROC
-            CALL MPL_SEND(IGRIB(1:IGRIBLEN),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
-             &   CDSTRING='SUARG:')
-          ENDDO
-        ENDIF
-      ELSEIF (MYPROC >= 2) THEN
-
-!       Recieve from reading processor
-
-        CALL MPL_RECV(IGRIB(1:IGRIBLEN),KSOURCE=NPRCIDS(1),KTAG=ITAG, &
-         & CDSTRING='SUARG:')
       ENDIF
+      IF(NPROC > 1) THEN
+        ! Distribute to all processors       
+        CALL MPL_BROADCAST(IGRIB(1:IGRIBLEN),KROOT=1,KTAG=ITAG, &
+         &   CDSTRING='SUARG(2):')
+      ENDIF
+
       CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,&
        &ZFPDAT,ILEN4,IGRIB,1024,IWORD,'I',IERR)
 

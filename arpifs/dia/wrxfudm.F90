@@ -5,8 +5,8 @@ SUBROUTINE WRXFUDM(KNUMER)
 
 USE YOMXFU   , ONLY : NFDXFU   ,NTYPXFU  ,TYPE_XFU
 USE YOMDIM   , ONLY : NPROMA
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMCT0   , ONLY : LRPLANE
+USE YOMGEM   , ONLY : NGPTOT, NGPTOT_CAP
+USE YOMCT0   , ONLY : LRPLANE, LELAM
 USE YOMXFUB  , ONLY : XFUBUF
 USE YOMGC    , ONLY : GM
 
@@ -58,6 +58,8 @@ USE YOMGC    , ONLY : GM
 !    R. El Khatib : 99-12-28 remove poles rows
 !        Modified : 00-03-29 R. El Khatib Indexes of convections & PBL calculations
 !        Modified : 00-03 by R. El Khatib - derived types
+!        Modified : 01-11 by S. Ivatek-Sahdan - bf - problem in ALADIN extension
+!                        zone, all fluxes from NGPTOT_CAP+1 to NGPTOT => 0
 !        -----------------------------------------------------------
 
 IMPLICIT NONE
@@ -109,6 +111,12 @@ DO JKGLO=1,NGPTOT,NPROMA
     ENDDO
   ENDDO
 ENDDO
+
+IF (LELAM) THEN
+  DO JF=1,NFDXFU
+    ZREAL(NGPTOT_CAP+1:NGPTOT,JF)=_ZERO_
+  ENDDO
+ENDIF
 
 !       3.  DE-REDUCE VECTOR FIELDS
 

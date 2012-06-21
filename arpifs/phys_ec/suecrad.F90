@@ -51,12 +51,14 @@ SUBROUTINE SUECRAD (KULOUT, KLEV, PETAH )
 !        990831 JJMorcrette RRTM
 !        R. El Khatib 01-02-02 proper initialization of NFRRC moved in SUCFU
 !        010129 JJMorcrette clean-up LERAD1H, NLNGR1H
+!        R. El Khatib 01-02-02 LRRTM=lecmwf by default
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE PARRRTM  , ONLY : JPLAY
 USE YOMCT0   , ONLY : LOUTPUT
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NDLON    ,NSMAX    ,LGPO3
 USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULNAM
@@ -122,7 +124,7 @@ LECSRAD=.FALSE.
 LECO2VAR=.FALSE.
 
 !- RRTM as LW scheme
-LRRTM  =.TRUE.
+LRRTM  = LECMWF
 
 !- LW optical properties for water clouds (T=H.Savijarvi or F=Smith-Shi)
 LOWHSSS=.FALSE.

@@ -45,10 +45,7 @@ SUBROUTINE THINUP(KOBS,KVNO)
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMANCS  , ONLY : RMDI
-USE YOMDB    , ONLY : MOBODY   ,MOBHDR   ,ROBODY   ,MDBOTP   ,&
-            &         MDBOCH   ,MDBVNM   ,MDBRDFL  ,MDBFLG   ,&
-            &         MDBDSTA  ,MDBDEV1  ,MDBDBLE  ,MLNKH2B  ,&
-            &         MDBPPP   ,MDBPRL   ,MDBVAR   ,MDBDEV2
+USE YOMDB
 
 
 IMPLICIT NONE
@@ -69,6 +66,9 @@ REAL_B :: ZDZ, ZDZ1, ZDZ2, ZPPP1, ZPPP2, ZPPRL1, ZPPRL2
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
+
 !*
 !-----------------------------------------------------------------------
 

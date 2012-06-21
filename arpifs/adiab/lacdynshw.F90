@@ -4,7 +4,8 @@ SUBROUTINE LACDYNSHW(CDCONF,KPROMA,KSTART,KPROF,PDT &
  &,PGM,PRCORI,POMVRL,POMVRM,POROG,POROGL,POROGM &
  &,PSPNLT9 &
  &,PUL9,PVL9,PSPL9,PUL0,PVL0,PSPL0,PUT1,PVT1,PSPT1 &
- &,PURL0,PVRL0,PUSI,PVSI,PURL,PVRL)
+ &,PURL0,PVRL0,PUSI,PVSI,PURL,PVRL &
+ &,CDLOCK)
 
 
 #include "tsmbkind.h"
@@ -13,7 +14,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LTWOTL   ,LSIDG
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SIVP     ,NVLAG    ,NWLAG    ,BETADT   ,&
-            &VESL     ,LADVF    ,LCORAN   ,LIMPF    ,LEVGO    ,&
+            &VESL     ,LADVF    ,LIMPF    ,RCMSLP0  ,&
             &LELTRA   ,LSETTLS
 USE YOMGEM   , ONLY : RSTRET
 
@@ -26,7 +27,7 @@ USE YOMGEM   , ONLY : RSTRET
 !     Purpose.
 !     --------
 !          This subroutine computes the equation quantities at t-dt and t
-!          at each grid-point of the colocation grid (Gauss/Lobatto grid).
+!          at each grid-point of the colocation grid (Gauss grid).
 
 !**   Interface.
 !     ----------
@@ -56,49 +57,30 @@ USE YOMGEM   , ONLY : RSTRET
 !          PSPT0L  - zonal derivative of equivalent height "Phi" at t.
 !          PSPT0M  - meridian derivative of equivalent height "Phi" at t.
 !          PGM     - mapping factor.
-!          PRCORI  - Coriolis parameter 2.OMEGA .
-!          POMVRL  - zonal component of 2.OMEGA vectoriel R.
-!          POMVRM  - meridian component of 2.OMEGA vectoriel R.
-!          POROG   - orography.
-!          POROGL  - zonal component of the orography gradient.
-!          POROGM  - meridian component of the orography gradient.
+!          PRCORI  - Coriolis parameter "f = 2 Omega sin(theta)".
+!          POMVRL  - zonal component of "2 Omega vec a k".
+!          POMVRM  - meridian component of "2 Omega vec a k".
+!          POROG   - surface orography.
+!          POROGL  - zonal component of the surface orography gradient.
+!          POROGM  - meridian component of the surface orography gradient.
 
 !        INPUT/OUTPUT:
 !          PSPNLT9 - nonlinear term in continuity equation at t-dt.
-!          PUL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the wind equation: U-component.
-!                    (as input contains 0).
-!          PVL9    - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the wind equation: V-component.
-!                    (as input contains 0).
-!          PSPL9   - semi-lagrangian quantity to be interpolated at the
-!                    origin point for the continuity equation.
-!                    (as input contains 0).
-!          PUL0    - semi-lagrangian second quantity to be
-!                    interpolated (linearly) at the origin point if NWLAG=3,
+!          PUL9    - SL quantity to be interpolated at O for U-wind eqn.
+!          PVL9    - SL quantity to be interpolated at O for V-wind eqn.
+!          PSPL9   - SL quantity to be interpolated at O for continuity eqn.
+!          PUL0    - second SL quantity to be
+!                    interpolated (linearly) at O if KWLAG=3,
 !                    for the U-wind equation.
-!                    (as input contains zero).
-!          PVL0    - semi-lagrangian second quantity to be
-!                    interpolated (linearly) at the origin point if NWLAG=3,
+!          PVL0    - second SL quantity to be
+!                    interpolated (linearly) at O if KWLAG=3,
 !                    for the V-wind equation.
-!                    (as input contains zero).
-!          PVL0    - semi-lagrangian second quantity to be
-!                    interpolated (linearly) at the origin point if NWLAG=3,
-!                    for the V-wind equation.
-!          PSPL0   - semi-lagrangian quantity to be interpolated at the
-!                    medium point if NVLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if NVLAG=3,
+!          PSPL0   - second SL quantity to be
+!                    interpolated (linearly) at O if NVLAG=3,
 !                    for the continuity equation.
-!                    (as input contains zero).
-!          PUT1    - t+dt term and other final point terms
-!                    for the U-wind equation.
-!                    (as input contains zero).
-!          PVT1    - t+dt term and other final point terms
-!                    for the V-wind equation.
-!                    (as input contains zero).
-!          PSPT1   - t+dt term and other final point terms
-!                    for the continuity equation.
-!                    (as input contains zero).
+!          PUT1    - t+dt term and other final point terms for U-wind eqn.
+!          PVT1    - t+dt term and other final point terms for V-wind eqn.
+!          PSPT1   - t+dt term and other final point terms for continuity eqn.
 
 !        OUTPUT:
 !          PURL0   - U-component of the wind used for the
@@ -117,6 +99,10 @@ USE YOMGEM   , ONLY : RSTRET
 !          PVRL    - V-component of the wind used for the
 !                    research of the medium and origin points.
 !                    (to be used at the arrival point)
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -145,6 +131,7 @@ USE YOMGEM   , ONLY : RSTRET
 !        K. YESSAD 15-11-1999:
 !         - rewrite SL3TL like SL2TL.
 !         - Eulerian treatment of orography for NVLAG=-2 also.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ------------------------------------------------------------------
 #endif
 
@@ -183,7 +170,7 @@ REAL_B,INTENT(IN) ::  POROG (KPROMA)
 REAL_B,INTENT(IN) ::  POROGL(KPROMA)
 REAL_B,INTENT(IN) ::  POROGM(KPROMA)
 
-! * INPUT/OUTPUT.
+! * INPUT/OUTPUT:
 !   - Quantities for extrapolations in 2TLSL scheme.
 REAL_B,INTENT(INOUT) ::  PSPNLT9(KPROMA)
 !   - Quantities for interpolations.
@@ -206,6 +193,9 @@ REAL_B,INTENT(OUT) ::  PVSI(KPROMA)
 REAL_B,INTENT(OUT) ::  PURL(KPROMA)
 REAL_B,INTENT(OUT) ::  PVRL(KPROMA)
 
+! * INPUT-TEST:
+CHARACTER*9,INTENT(IN) :: CDLOCK
+
 ! * LOCAL REAL ARRAYS:
 REAL_B :: ZBDT(KPROMA)
 REAL_B :: ZGAGT9L(KPROMA),ZGAGT9M(KPROMA)
@@ -224,7 +214,11 @@ REAL_B :: ZJ0(KPROMA)
 ! * LOCAL REAL SCALARS:
 REAL_B :: ZBETA, ZBT, ZCMSLP, ZDTS2, ZESGM, ZESGP
 
+!     ------------------------------------------------------------------
 
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LACDYNSHW') CALL ABOR1('LACDYNSHW: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -264,11 +258,7 @@ ENDIF
 ZESGM=_ONE_-VESL
 ZESGP=_ONE_+VESL
 
-IF (LEVGO) THEN
-  ZCMSLP=_ONE_
-ELSE
-  ZCMSLP=_ZERO_
-ENDIF
+ZCMSLP=RCMSLP0
 
 !     ------------------------------------------------------------------
 
@@ -423,15 +413,8 @@ ELSE
 ENDIF
 
 IF(LADVF) THEN
-  IF (LCORAN) THEN
-    PUT1(KSTART:KPROF)=PUT1(KSTART:KPROF)-POMVRL(KSTART:KPROF)
-    PVT1(KSTART:KPROF)=PVT1(KSTART:KPROF)-POMVRM(KSTART:KPROF)
-  ELSE
-    PUT1(KSTART:KPROF)=PUT1(KSTART:KPROF)-POMVRL(KSTART:KPROF)
-    PVT1(KSTART:KPROF)=PVT1(KSTART:KPROF)-POMVRM(KSTART:KPROF)
-    PUL9(KSTART:KPROF)=PUL9(KSTART:KPROF)+POMVRL(KSTART:KPROF)
-    PVL9(KSTART:KPROF)=PVL9(KSTART:KPROF)+POMVRM(KSTART:KPROF)
-  ENDIF
+  PUT1(KSTART:KPROF)=PUT1(KSTART:KPROF)-POMVRL(KSTART:KPROF)
+  PVT1(KSTART:KPROF)=PVT1(KSTART:KPROF)-POMVRM(KSTART:KPROF)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -465,14 +448,7 @@ IF (LTWOTL) THEN
     ENDIF
   ENDIF
   PSPNLT9(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)+ZSPSI(KSTART:KPROF)
-  IF (NVLAG == 1) THEN
-    PSPL0(KSTART:KPROF)=PSPL0(KSTART:KPROF)+_TWO_*ZMOYSPNL(KSTART:KPROF)
-    PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
-     &+(_ONE_-ZCMSLP)*POROG(KSTART:KPROF)
-    PSPL9(KSTART:KPROF)=PSPL9(KSTART:KPROF)&
-     &+(PSPT0(KSTART:KPROF)-(_ONE_-ZCMSLP)*POROG(KSTART:KPROF))&
-     &-ZESGM*ZSPSI(KSTART:KPROF)
-  ELSEIF(NVLAG == 2) THEN
+  IF (NVLAG == 2) THEN
     PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
      &+ZESGP*ZMOYSPNL(KSTART:KPROF)&
      &+(_ONE_-ZCMSLP)*POROG(KSTART:KPROF)
@@ -511,14 +487,7 @@ ELSE
      &+PVT0(KSTART:KPROF)*POROGM(KSTART:KPROF))
     ZSPSI(KSTART:KPROF)=ZBDT(KSTART:KPROF)*PDIVT0(KSTART:KPROF)
     ZMOYSPNL(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)+ZSPSI(KSTART:KPROF)
-    IF (NVLAG == 1) THEN
-      PSPL0(KSTART:KPROF)=PSPL0(KSTART:KPROF)+_TWO_*ZMOYSPNL(KSTART:KPROF)
-      PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
-       &+(_ONE_-ZCMSLP)*POROG(KSTART:KPROF)
-      PSPL9(KSTART:KPROF)=PSPL9(KSTART:KPROF)&
-       &+(PSPT9(KSTART:KPROF)-(_ONE_-ZCMSLP)*POROG(KSTART:KPROF))&
-       &+ZESGM*(-ZBDT(KSTART:KPROF)*PDIVT9(KSTART:KPROF))
-    ELSEIF (NVLAG == 2) THEN
+    IF (NVLAG == 2) THEN
       PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
        &+ZESGP*ZMOYSPNL(KSTART:KPROF)&
        &+(_ONE_-ZCMSLP)*POROG(KSTART:KPROF)

@@ -4,7 +4,7 @@
 !               NAMELIST FOR THE DIMENSIONS
 !
 !     ------------------------------------------------------------------
-NAMELIST/NEMDIM/ NBZONG,NBZONL,NGALFU,NEDOM
+NAMELIST/NEMDIM/ NBZONG,NBZONL
 !
 !     ------------------------------------------------------------------
 

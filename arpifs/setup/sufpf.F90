@@ -11,9 +11,9 @@ USE YOMGEM   , ONLY : RSTRET
 USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,LFPSPEC  ,LTRACEFP
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,RLONW    ,RLONE
 USE YOMFPG   , ONLY : NFPMAX   ,FPSTRET
-USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,LFPBE    ,RFPBEL   ,RFPBEG   ,&
-           &RFPBET   ,RFPBEP   ,RFPBEH   ,RFPBED   ,LFPFIL   ,LFPBEL   ,&
-           &LFPBEG   ,LFPBET   ,LFPBEP   ,LFPBEH   ,LFPBED
+USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,LFPBE    ,RFPBEG   ,RFPBET   ,&
+           &RFPBEP   ,RFPBEH   ,RFPBED   ,LFPFIL   ,LFPBEG   ,LFPBET   ,&
+           &LFPBEP   ,LFPBEH   ,LFPBED
 
 #ifdef DOC
 
@@ -55,6 +55,7 @@ USE YOMFPF   , ONLY : NFMAX    ,RFPFIL   ,LFPBE    ,RFPBEL   ,RFPBEG   ,&
 !     g. radnoti 95-01-30: no filter in ALADIN
 !     R. EL KHATIB : 97-07-25 : safer computation of NFMAX in ALADIN
 !     R. El Khatib : 01-04-09 : enable filtering for ECMWF and for spectra + cleanings
+!     R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #endif
@@ -82,7 +83,6 @@ REAL_B :: Z1, Z2, ZEPS, ZK, ZNFMAX
 !              ------------------
 
 IF (.NOT.LELAM) THEN
-  RFPBEL=4._JPRB
   RFPBEG=4._JPRB
   RFPBET=4._JPRB
   RFPBEP=4._JPRB
@@ -91,7 +91,6 @@ IF (.NOT.LELAM) THEN
 ! gives roughly RFPBED = 3.08
   RFPBED=-LOG(LOG(9._JPRB)/48._JPRB)
 ELSE
-  RFPBEL=6._JPRB
   RFPBEG=6._JPRB
   RFPBET=6._JPRB
   RFPBEP=6._JPRB
@@ -99,14 +98,12 @@ ELSE
   RFPBED=6._JPRB
 ENDIF
 IF (LFPSPEC) THEN
-  LFPBEL=.FALSE.
   LFPBEG=.FALSE.
   LFPBET=.FALSE.
   LFPBEP=.FALSE.
   LFPBEH=.FALSE.
   LFPBED=.FALSE.
 ELSE
-  LFPBEL=.FALSE.
   LFPBEG=.TRUE.
   LFPBET=.TRUE.
   LFPBEP=.TRUE.
@@ -139,7 +136,6 @@ READ(NULNAM,NAMFPF)
 !              ----------------------------------------
 
 IF (LFPSPEC) THEN
-  LFPBEL=.FALSE.
   LFPBEG=.FALSE.
   LFPBET=.FALSE.
   LFPBEP=.FALSE.
@@ -170,7 +166,7 @@ ELSE
   LFPFIL=.FALSE.
 ENDIF
 
-LFPBE=LFPBEL.OR.LFPBEG.OR.LFPBEP.OR.LFPBET.OR.LFPBEH.OR.LFPBED
+LFPBE=LFPBEG.OR.LFPBEP.OR.LFPBET.OR.LFPBEH.OR.LFPBED
 
 !*       4.    PRINT OUT FINAL VALUES
 !              ----------------------
@@ -184,9 +180,8 @@ IF(LTRACEFP) THEN
       &'' LFPBEP = '',L2,'' RFPBEP = '',E13.7,&
       &'' LFPBEH = '',L2,'' RFPBEH = '',E13.7,&
       &'' LFPBED = '',L2,'' RFPBED = '',E13.7 &
-      &'' LFPBEL = '',L2,'' RFPBEL = '',E13.7 &
      &)') LFPBEG,RFPBEG,LFPBET,RFPBET,LFPBEP,RFPBEP,&
-         &LFPBEH,RFPBEH,LFPBED,RFPBED,LFPBEL,RFPBEL
+         &LFPBEH,RFPBEH,LFPBED,RFPBED
   IF (NFPDOM > 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' (J, NFMAX) '')')
     WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,I5,'')''))')(J,NFMAX(J), J=1,NFPDOM)

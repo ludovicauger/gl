@@ -47,14 +47,14 @@ SUBROUTINE ZERODDH
 !     ----------
 
 !     MATS HAMRUD / PEDRO VITERBO         JAN 93
-
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMMDDH  , ONLY : NDHIDH   ,NDHTSK   ,NDHCS    ,NDHCV    ,&
+USE YOMMDDH  , ONLY : NDHIDH   ,NDHCS    ,NDHCV    ,&
             &NDHVV    ,NDHVS    ,NDHVFS
 USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
 
@@ -81,37 +81,30 @@ IPLFIL = NDHCV*(NFLEVG+1)
 !     ------------------------------------------------------------------
 !     2.- ZEROING OUT THE INSTANTANEOUS VALUES
 
-DO JROC = 1,NDHTSK
-  DO JDHI = 1, NDHIDH
-    DO JCV = 1, IPLVAR
-      HDCVB1(JCV,JDHI,JROC) = _ZERO_
-    ENDDO
+DO JDHI = 1, NDHIDH
+  DO JCV = 1, IPLVAR
+    HDCVB1(JCV,JDHI) = _ZERO_
   ENDDO
 ENDDO
 
-DO JROC = 1,NDHTSK
-  DO JDHI = 1, NDHIDH
-    DO JCV = 1, NDHVS+NDHVFS
-      HDCS1(JCV,JDHI,JROC) = _ZERO_
-    ENDDO
+DO JDHI = 1, NDHIDH
+  DO JCV = 1, NDHVS+NDHVFS
+    HDCS1(JCV,JDHI) = _ZERO_
   ENDDO
 ENDDO
 !*
 !     ------------------------------------------------------------------
 !     3.- COPYING THE ACCUMULATED FLUXES/TENDENCIES
-DO JROC = 1,NDHTSK
-  DO JDHI = 1, NDHIDH
-    DO JCV = IPLVAR+1, IPLFIL
-      HDCVB0(JCV,JDHI,JROC) = HDCVB1(JCV,JDHI,JROC)
-    ENDDO
+
+DO JDHI = 1, NDHIDH
+  DO JCV = IPLVAR+1, IPLFIL
+    HDCVB0(JCV,JDHI) = HDCVB1(JCV,JDHI)
   ENDDO
 ENDDO
 
-DO JROC = 1, NDHTSK
-  DO JDHI = 1, NDHIDH
-    DO JCV = NDHVS+NDHVFS+1, NDHCS
-      HDCS0(JCV,JDHI,JROC) = HDCS1(JCV,JDHI,JROC)
-    ENDDO
+DO JDHI = 1, NDHIDH
+  DO JCV = NDHVS+NDHVFS+1, NDHCS
+    HDCS0(JCV,JDHI) = HDCS1(JCV,JDHI)
   ENDDO
 ENDDO
 

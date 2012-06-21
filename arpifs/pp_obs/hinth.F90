@@ -42,7 +42,7 @@ USE YOMCOCTP , ONLY : NTEMP    ,NPILOT   ,NDRIBU   ,NSYNOP
 USE YOMOBS   , ONLY : LUPASHSW ,LMONSWIN ,LSTNSWIN ,LCONSWIN
 USE YOMCST   , ONLY : RG
 USE YOMANCS  , ONLY : RMDI
-USE YOMDB    , ONLY : ROBHDR   ,MDBHOANS ,MDBHOBAS
+USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCT0B  , ONLY : LECMWF
 
@@ -58,6 +58,8 @@ INTEGER_M :: JBDY,JOBS
 REAL_B :: ZANMH
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !     ------------------------------------------------------------------
 !*    1.       Use anemometer height of CMA to determine interpolation height
 !              -------------------------------------------------------------

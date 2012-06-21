@@ -1,6 +1,6 @@
 MODULE ELDSPC2AD_MOD
 CONTAINS
-SUBROUTINE ELDSPC2AD(KM,KF_UV,KMLOC,PFFT,PVODI,PSPMEANU,PSPMEANV)
+SUBROUTINE ELDSPC2AD(KM,KF_UV,KMLOC,KFLDPTRUV,PFFT,PVODI,PSPMEANU,PSPMEANV)
 
 
 #include "tsmbkind.h"
@@ -54,6 +54,7 @@ USE EUVTVDAD_MOD
 !        M.Hamrud : 94-11-01 New conf 'G' - vor,div->vor,div
 !                            instead of u,v->vor,div
 !        MPP Group: 95-10-01 Support for Message Passing version
+!        01-08-27 : R. El Khatib Fix for NPROMATR /= 0
 !     ------------------------------------------------------------------
 #endif
 
@@ -67,6 +68,7 @@ INTEGER_M :: KMLOC
 
 REAL_B, INTENT(INOUT)  :: PFFT(:,:)
 REAL_B, INTENT(IN)    :: PVODI(:,:)
+INTEGER_M,OPTIONAL,INTENT(IN)  :: KFLDPTRUV(:)
 REAL_B, OPTIONAL, INTENT(INOUT)    ::  PSPMEANU(:),PSPMEANV(:)
 
 !     LOCAL INTEGER SCALARS
@@ -93,7 +95,7 @@ IDIVE = 4*KF_UV
 PFFT(:,IUS:IVE) = _ZERO_
 
 
-CALL EUVTVDAD(KM,KMLOC,KF_UV,PFFT(:,IUS:IUE),PFFT(:,IVS:IVE),&
+CALL EUVTVDAD(KM,KMLOC,KF_UV,KFLDPTRUV,PFFT(:,IUS:IUE),PFFT(:,IVS:IVE),&
           & PVODI(:,IVORS:IVORE),PVODI(:,IDIVS:IDIVE),PSPMEANU,PSPMEANV)
 
 !     ------------------------------------------------------------------

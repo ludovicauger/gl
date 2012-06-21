@@ -41,7 +41,7 @@ USE YOMCMBDY , ONLY : NCMAFFBP ,NCMAFFOC ,NCMAGFBP ,NCMAGFOC ,&
             &         NCMABFBP ,NCMABFOC
 USE YOMLUN   , ONLY : NULERR
 USE YOMSCREE , ONLY : NDFLMX   ,NDFLMN
-USE YOMDB    , ONLY : MOBODY   ,MDBFLG
+USE YOMDB
 
 
 IMPLICIT NONE
@@ -58,6 +58,8 @@ INTEGER_M :: ICMFLG
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

@@ -59,6 +59,9 @@ SAVE
 ! LWREINI : .T. ===> write perturbed initial file for LELAM and not LTEST
 ! LWRIBVEC: .T. ===> write random background vectors to files
 ! LWRIEVEC: .T. ===> write eigenvectors of the Hessian to files
+! NWRIEVEC: Maximum number of Hessian eigenvectors to write
+! LEVECCNTL : .T. ===> write eigenvectors in control space (before CHAVARIN)
+! LEVECGRIB : .T. ===> write eigenvectors in GRIB format
 ! LWRISIGB: .T. ===> write standard deviation of background error
 ! LWRISIGA: .T. ===> write standard deviation of analysis   error
 ! LWRISIGF: .T. ===> write standard deviation of forecast   error
@@ -127,6 +130,7 @@ SAVE
 !========= Combined conjugate-gradient and Lanczos algorithm =====
 ! LAVCGL  : .T. ====> use combined conjugate-gradient / Lanczos scheme
 ! LMPCGL  : .T. ====> precondition conjugate-gradient minimization
+! R_MAX_CNUM_PC : Maximum allowed condition number for the preconditioner
 ! CFNPCV  : filename prefix for files containing preconditioner vectors
 ! NPCVECS : number of vectors which make up the preconditioner
 ! EVBCGL  : max relative error in eigenvalues of written-out vectors
@@ -137,6 +141,7 @@ SAVE
 ! GCVJO   : (Internal) Jo at analysis point
 ! LADJUSTAE: Use ADJUSTAE to adjust the mean analysis error
 ! NITADJAE:  Number of iterations for mean analysis error calculation
+! LFDBERR :  .T. => write bg and an error estimates to FDB
 
 INTEGER_M, PARAMETER :: JPNRFT=40
 INTEGER_M :: NREFTS(0:JPNRFT)
@@ -171,6 +176,7 @@ INTEGER_M :: NITER4D
 INTEGER_M :: NBGTRUNC
 INTEGER_M :: NITERGCV
 INTEGER_M :: NITADJAE
+INTEGER_M :: NWRIEVEC
 REAL_B :: RDX
 REAL_B :: ALPHAG
 REAL_B :: RXMIN
@@ -178,6 +184,8 @@ REAL_B :: EVBCGL
 REAL_B :: RCVGE
 REAL_B :: R_NORM_REDUCTION_ABORT_LEVEL
 REAL_B :: GCVJO
+REAL_B :: ZEPSNEG
+REAL_B :: R_MAX_CNUM_PC
 LOGICAL LTEST
 LOGICAL L_TESTVAR
 LOGICAL LTRREF
@@ -196,6 +204,8 @@ LOGICAL LTWBGV
 LOGICAL LTWCGL
 LOGICAL LWRIBVEC
 LOGICAL LWRIEVEC
+LOGICAL LEVECCNTL
+LOGICAL LEVECGRIB
 LOGICAL LWRISIGB
 LOGICAL LWRISIGA
 LOGICAL LWRISIGF
@@ -216,10 +226,10 @@ LOGICAL LTNBFGS
 LOGICAL LN1CG1
 LOGICAL LMULTINC
 LOGICAL L3DFGAT
+LOGICAL LFDBERR
 INTEGER_M :: N1IMP
 INTEGER_M :: NPRECO
 INTEGER_M :: NBFGSB
 INTEGER_M :: NSELECT
-REAL_B :: ZEPSNEG
 !     ------------------------------------------------------------------
 END MODULE YOMVAR

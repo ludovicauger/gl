@@ -54,11 +54,12 @@ SUBROUTINE PPOBSACTL(KDLEN,KLEN,KDCOUNT,CDPAR,KSET,KOBSTYPE,KCOUNT,PZ0SC,&
 !     P.Moll      99-08-03 : implementation in cy21t1  
 !     P. Moll     99/10/15 : Put Apache and ACHMT in cy22 (for MF)
 !     W.Sadiki    00/11/10 : modif pour appels odb
+!     R. El Khatib : 01-08-07 Pruning options
 !****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDB    , ONLY : MOBHDR   ,MDB_abnob_AT_index
+USE YOMDB
 USE YOMDIM   , ONLY : NFLEV    ,NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LCANARI
@@ -72,7 +73,7 @@ USE YOMCTOBS , ONLY : ECLSMA   ,ECVEGE   ,ECARG    ,ECSAB    ,ECHV     ,ECZ0H
 USE YOMGEM   , ONLY : VC       ,VDELB
 USE YOMPHY1  , ONLY : EWFC     ,GWFC
 USE YOMPHY2  , ONLY : HTCLS    ,HVCLS
-USE YOMPHY   , ONLY : LSOLV    ,LFGELS
+USE YOMPHY   , ONLY : LSOLV    ,LFGEL
 USE YOMDPHY  , ONLY : NVCLIV
 USE YOMCMA   , ONLY : NMXNVO
 USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
@@ -148,6 +149,8 @@ REAL_B :: ZZARG,ZEPS
 INTEGER_M :: ILEN,IPOSM,JROF,IABNOB,IMXCNT,JC
 LOGICAL LLDCLS,LLDHMT,LLDZ0H
 
+#include "openmp_obs.h"
+
 !**---------------------------------------------------------------------
 !**  1.  PREPARATION DU CALCUL DES PARAMETRES AUX HAUTEURS METEOS.
 !**      --------------------------------------------------------
@@ -196,12 +199,12 @@ LLDZ0H= LSOLV .AND. NVCLIV >= 8
 ! Calculs preliminaires pour le schema sol-vegetation (WFC,HV)
 IF ( LSOLV ) THEN
   DO JROF = 1 , ILEN
-    IABNOB = MOBHDR(JROF,MDB_abnob_AT_index)
+    IABNOB = MOBHDR(JROF,MDB_ABNOB_AT_INDEX)
     ZARG(JROF) = ECARG(IABNOB)
     ZHV5(JROF)  = ECHV (IABNOB)
     ZHV (JROF)  = 0.
     IF (LLDZ0H) ZZ0H(JROF) = ECZ0H(IABNOB)
-    IF (LFGELS) ZWSI5(JROF) = ECSAB(IABNOB)
+    IF (LFGEL) ZWSI5(JROF) = ECSAB(IABNOB)
     ZWSI(JROF) = 0.
     ZNEIJG(JROF) = 0.
     ZNEIJV(JROF) = 0.

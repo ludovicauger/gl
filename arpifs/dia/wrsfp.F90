@@ -7,7 +7,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPROC    ,NPOSTS   ,NFRPOS   ,N3DINI
 USE YOMDIM   , ONLY : NSPEC2G  ,NSPEC2
 USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
-USE YOMFPC   , ONLY : CFPIDEN  ,NFPGRIB  ,LFPNORM
+USE YOMFPC   , ONLY : CFPIDEN  ,NFPGRIB
 USE YOMFP4L  , ONLY : NAUXFPL  ,NSPAFPL  ,NSPDFPL
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMFPOP  , ONLY : CFPCA
@@ -63,6 +63,7 @@ USE YOMFPCT0 , ONLY : NFPCT0
 !    R. El Khatib : 99-12-23 Change arg. to PREPACKA and GATHFLNM
 !    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event ; N3DINI for tests
 !    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
+!    R. El Khatib : 01-08-07 Pruning options
 !     --------------------------------------------------------------------------
 #endif
 
@@ -182,10 +183,8 @@ IF (IFIELDST > 0) THEN
 
 !*      2.3 COMPUTE SPECTRAL NORMS AND SEND TO OUTPUT PROCESSOR
 
-  IF (LFPNORM) THEN
-    ALLOCATE(ZAVEG(IFIELDST))
-    CALL FPSPNORM(ZSPAD,IFIELDST,IFIELDST,IOUTPROC,ZAVEG)
-  ENDIF
+  ALLOCATE(ZAVEG(IFIELDST))
+  CALL FPSPNORM(ZSPAD,IFIELDST,IFIELDST,IOUTPROC,ZAVEG)
 
 !*      2.4 TRANSPOSE THE WAVE-DISTRIBUTED SET OF FIELDS TO THE FIELD-DISTRIBUTED SET OF SPECTRA
 
@@ -273,10 +272,8 @@ IF (IFIELDST > 0) THEN
        &CFPIDEN,IDATEF)
     ENDIF
 
-    IF (LFPNORM) THEN
-!           Print title the first time : 
-      WRITE(NULOUT,FMT='(''FULL-POS SPNORMS'')')
-    ENDIF
+!   Print title the first time : 
+    WRITE(NULOUT,FMT='(''FULL-POS SPNORMS'')')
 
 !*        2.6.3 Write out data and norms
 
@@ -289,11 +286,9 @@ IF (IFIELDST > 0) THEN
             CALL FAISAN(IREP,IULFP(1),&
              &CLNMAL(JFLD)(1:INOMAL(JFLD)),ZDATAFL(1,JFLD),&
              &ILOGAL(JFLD,1))
-            IF (LFPNORM) THEN
-              CLPRINT=CLNMAL(JFLD)(1:INOMAL(JFLD))//' '
-              WRITE(NULOUT,FMT='(1X, A16,'' : '',E21.15)')&
-               &CLPRINT,ZAVEG(IFLDOFF(JROC)+JFLD)
-            ENDIF
+            CLPRINT=CLNMAL(JFLD)(1:INOMAL(JFLD))//' '
+            WRITE(NULOUT,FMT='(1X, A16,'' : '',E21.15)')&
+             &CLPRINT,ZAVEG(IFLDOFF(JROC)+JFLD)
           ENDDO
           DEALLOCATE(ZDATAFL)
           DEALLOCATE(CLNMAL)
@@ -316,11 +311,9 @@ IF (IFIELDST > 0) THEN
             CALL FAISAN(IREP,IULFP(1),&
              &CLNMAD(JFLD)(1:INOMAD(JFLD)),ZDATAFD(1,JFLD),&
              &ILOGAD(JFLD,1))
-            IF (LFPNORM) THEN
-              CLPRINT=CLNMAD(JFLD)(1:INOMAD(JFLD))//' '
-              WRITE(NULOUT,FMT='(1X, A16,'' : '',E21.15)')&
-               &CLPRINT,ZAVEG(IFLDOFF(JROC)+JFLD)
-            ENDIF
+            CLPRINT=CLNMAD(JFLD)(1:INOMAD(JFLD))//' '
+            WRITE(NULOUT,FMT='(1X, A16,'' : '',E21.15)')&
+             &CLPRINT,ZAVEG(IFLDOFF(JROC)+JFLD)
           ENDDO
           DEALLOCATE(ZDATAFD)
           DEALLOCATE(CLNMAD)
@@ -345,9 +338,7 @@ IF (IFIELDST > 0) THEN
 
 !*      2.7 RELEASE ARRAYS
 
-  IF (LFPNORM) THEN
-    DEALLOCATE(ZAVEG)
-  ENDIF
+  DEALLOCATE(ZAVEG)
 
 ENDIF ! IFIELDST
 

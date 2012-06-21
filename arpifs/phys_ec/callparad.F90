@@ -689,6 +689,9 @@ PQLI5(:,:)  = _ZERO_
 PQICE5(:,:) = _ZERO_
 PTCC5(:)    = _ZERO_
 
+zmfude_rate(:,:) = _ZERO_
+zmfdde_rate(:,:) = _ZERO_
+
 
 !*       1.6  SET SURFACE SOLAR TRANSMISSIVITY
 PEMTU5(:,:) = _ZERO_

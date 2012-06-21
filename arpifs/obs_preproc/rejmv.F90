@@ -38,9 +38,7 @@ SUBROUTINE REJMV(KOBS,KOBTYP,KCMONM)
 
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMNMEV  , ONLY : NR1EVENT
-USE YOMDB    , ONLY : MOBHDR   ,MDBONM   ,MDBOTP   ,MDBRST   ,&
-            &         MDBREV1
-
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -57,6 +55,8 @@ INTEGER_M :: ICMONM, IOBTYP
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

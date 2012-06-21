@@ -8,7 +8,7 @@ SUBROUTINE CPACTND0(KSTART,KPROF,PUT1,PVT1,PTT1,PQT1,PLT1,PIT1,&
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCST   , ONLY : RD
-USE YOMDYN   , ONLY : NLOSP    ,TDT
+USE YOMDYN   , ONLY : TDT
 USE YOMPHY   , ONLY : NDPSFI
 USE YOMCT0   , ONLY : LSPRT
 
@@ -95,6 +95,7 @@ USE YOMCT0   , ONLY : LSPRT
 !                             with french physics package
 !        C. Temperton: 94-05-20  Spectral RT option
 !        L. Isaksen: 96-02-20  NFLEV --> NFLEVG
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -167,11 +168,7 @@ IF (NDPSFI == 1.AND. LDTEND) THEN
 
   DO JROF=KSTART,KPROF
     ZFLAG= _ZERO_
-    IF (NLOSP == 0) THEN
-      ZFLAG= _ONE_/PRES(JROF,NFLEVG)
-    ELSEIF (NLOSP == 1) THEN
-      ZFLAG= _ONE_
-    ENDIF
+    ZFLAG= _ONE_/PRES(JROF,NFLEVG)
     PTNDPS(JROF)=(PSDIVA(JROF,NFLEVG)-PSDIVD(JROF,NFLEVG)) * ZFLAG
   ENDDO
 

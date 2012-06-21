@@ -66,6 +66,7 @@ USE MPL_MODULE
 !        R. El Khatib : 99-03-09 LFPART2=NFPCT0.EQ.0
 !        F.Taillefer: 99-07-15 new config 931
 !        D.Dent   :   00-09-01 : MPE to MPL conversion
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -155,12 +156,6 @@ ELSEIF(ICONFI == 2)THEN
   WRITE(UNIT=NULOUT,FMT='('' 2D INTEGR.  JOB'',2I6)')ICONFI,NCONF
   CALL CNT1
 
-!*       2.3   Kalman filter job.
-
-ELSEIF(ICONFI == 3)THEN
-  WRITE(UNIT=NULOUT,FMT='('' KALMAN FILTER JOB'',2I6)')ICONFI,NCONF
-  CALL COV1
-
 !*       2.4   Test of the adjoint.
 
 ELSEIF(ICONFI == 4)THEN
@@ -235,12 +230,6 @@ ENDIF
 CALL PPFLUSH
 CALL PPCLOSE
 CALL PPSTAT
-
-!*       3.5   CLOSING MATRIX FILES
-
-IF (.NOT.LECMWF) THEN
-  CALL MATCLOSE(2)
-ENDIF
 
 !*       3.6 STATISTICS
 

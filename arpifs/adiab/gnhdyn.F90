@@ -177,7 +177,7 @@ SUBROUTINE GNHDYN(CDCONF &
 !         - use GNHPDVD to compute equations RHS. 
 !         - make variable names consistent with the 'lacdyn' ones.
 !         - correct "lrubc" and "delta m=1" cases.
-!      
+!        R. El Khatib : 01-08-07 Pruning options      
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -186,7 +186,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,LGRAQ    ,LGPL     ,LGPI     ,LSPL     ,LSPI
 USE YOMCST   , ONLY : RG       ,RD       ,RETV
 USE YOMCT0   , ONLY : LSPRT    ,LRPLANE  ,LVSLWBC
 USE YOMDYN   , ONLY : SIDELP   ,SIRDEL   ,SITLAF   ,SIDPHI   ,&
-            &NLOSP    ,BETADT   ,SITR     ,LADVAMV
+            &BETADT   ,SITR     ,LADVAMV
 USE YOMGEM   , ONLY : RSTRET
 
 
@@ -499,12 +499,8 @@ DO JLEV=1,NFLEVG
   ENDDO
 ENDDO
 
-IF (NLOSP == 0) THEN
-  PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF) &
-   & -PDT*PSDVBC(KSTART:KPROF,NFLEVG)/PRES0(KSTART:KPROF,NFLEVG)
-ELSE
-  PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)-PDT*PSDVBC(KSTART:KPROF,NFLEVG)
-ENDIF
+PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF) &
+ & -PDT*PSDVBC(KSTART:KPROF,NFLEVG)/PRES0(KSTART:KPROF,NFLEVG)
 
 !     ------------------------------------------------------------------
 

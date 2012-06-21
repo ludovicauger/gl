@@ -1,9 +1,10 @@
- SUBROUTINE SC2RDT9(LDFULLIMP,KSTA,KEND,KJUMP,KPCT&
+ SUBROUTINE SC2RDT9(LDFULLIMP,LDRDVCASRST9,KSTA,KEND,KJUMP &
  &,PDIVT9,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9,PSPT9 &
  &,PTT9L,PTT9M,PSPT9L,PSPT9M &
  &,PSPD9,PSVD9,PSPD9L,PSVD9L,PSPD9M,PSVD9M &
- &,PEDOTT9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSVDNLT9,PSPDNLT9,PYNLT9 &
- &,PVORT9,PUT9L,PVT9L,PDATT99,PDACT99 )
+ &,PEDOTT9,PVCASRST9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSVDNLT9,PSPDNLT9,PYNLT9 &
+ &,PVORT9,PUT9L,PVT9L &
+ &,CDLOCK)
 
 !**** *SC2RDT9* - Read in gridpoint array from work file
 
@@ -22,11 +23,11 @@
 !         NH = non hydrostatic; NL = non linear; SI = semi-implicit.
 
 !         INPUT:
-!           LDFULLIMP  - predictor/corrector activated
-!           KSTA       - start of work.
-!           KEND       - depth of work.
-!           KJUMP      - jump.
-!           KPCT       - packet number.
+!           LDFULLIMP    - predictor/corrector activated
+!           LDRDVCASRST9 - .T.: need to read array PVCASRST9.
+!           KSTA         - start of work.
+!           KEND         - depth of work.
+!           KJUMP        - jump.
 
 !         OUTPUT:
 !           PDIVT9     - t-dt divergence.
@@ -39,33 +40,34 @@
 !           PIT9       - t-dt ice.
 !           PAT9       - t-dt cloud fraction.
 !           PSVT9      - t-dt passive scalars.
-!           PSPT9      - t-dt ps or ln(ps) according to 'nlosp'.
+!           PSPT9      - t-dt ln(ps)
 !           PTT9L      - zonal derivative of t-dt temperature. 
 !           PTT9M      - meridian derivative of t-dt temperature.
 !           PSPT9L     - zonal derivative of t-dt ps or ln(ps).
 !           PSPT9M     - meridian derivative of t-dt ps or ln(ps).
-!           PSPD9      - t-dt rescaled pressure departure 'Pcha' (NH).
-!           PSVD9      - t-dt rescaled pseudo vertical divergence 'dcha' (NH).
-!           PSPD9L     - zonal derivative of t-dt 'Pcha' (NH).
-!           PSVD9L     - zonal derivative of t-dt 'dcha' (NH).
-!           PSPD9M     - meridian derivative of t-dt 'Pcha' (NH).
-!           PSVD9M     - meridian derivative of t-dt 'dcha' (NH).
+!           PSPD9      - t-dt rescaled pressure departure 'P-hat' (NH).
+!           PSVD9      - t-dt rescaled pseudo vertical divergence 'd-hat' (NH).
+!           PSPD9L     - zonal derivative of t-dt 'P-hat' (NH).
+!           PSVD9L     - zonal derivative of t-dt 'd-hat' (NH).
+!           PSPD9M     - meridian derivative of t-dt 'P-hat' (NH).
+!           PSVD9M     - meridian derivative of t-dt 'd-hat' (NH).
 !           PEDOTT9    - t-dt 'eta dot' (used in SL2TL for traj research).
+!           PVCASRST9  - t-dt "(a/rs)" (used in SL2TL for traj research).
 !           PUNLT9     - t-dt NL term for extrapolation in 2TLSL U-wind eqn.
 !           PVNLT9     - t-dt NL term for extrapolation in 2TLSL V-wind eqn.
 !           PTNLT9     - t-dt NL term for extrapolation in 2TLSL T eqn.
 !           PSPNLT9    - t-dt NL term for extrapolation in 2TLSL continuity eq.
-!           PSVDNLT9   - t-dt NL term for extrapolation in 2TLSL 'dcha' eqn.
-!           PSPDNLT9   - t-dt NL term for extrapolation in 2TLSL 'Pcha' eqn.
+!           PSVDNLT9   - t-dt NL term for extrapolation in 2TLSL 'd-hat' eqn.
+!           PSPDNLT9   - t-dt NL term for extrapolation in 2TLSL 'P-hat' eqn.
 !           PYNLT9     - t-dt NL term for extrapolation in 2TLSL eqns,
 !                        relative to the 'Y' term (NL SI terms).
 !           PVORT9     - t-dt vorticity.
 !           PUT9L      - zonal derivative of t-dt U-wind.
 !           PVT9L      - zonal derivative of t-dt V-wind.
-!           PDATT99    - corrective term for doubly sp.averaged orography 
-!                        in T-eqn. at t-dt.
-!           PDACT99    - 3D corrective term for doubly sp.averaged orography
-!                        in the continuity eqn. at t-dt.
+
+!         INPUT-TEST:
+!           CDLOCK     - contains the name of the current subroutine;
+!                        is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -105,29 +107,32 @@
 !          - Correction of false comments.
 !          - Complete declaration of dummy arguments.
 !        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        R. El Khatib : 01-08-07 Pruning options
+!        Modified 01-07-10 by K. YESSAD: relaxation of thin layer hyp for SL2TL.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ------------------------------------------------------------------
-
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NFTHER   ,NFPASS   ,&
-            &NPROMA   ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,&
+USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NFPASS   ,&
+            &NPROMA   ,NPROMVC  ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,&
             &LSPO3    ,LSPL     ,LSPI     ,LSPA
-USE YOMCT0   , ONLY : LTWOTL    ,LRDAORG  ,LNHDYN   ,LVSLWBC
+USE YOMCT0   , ONLY : LTWOTL    ,LNHDYN   ,LVSLWBC
 USE YOMGT9B  , ONLY : GT9BUF
 
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 
-!     INPUT:
-LOGICAL LDFULLIMP
+! * INPUT:
+LOGICAL,INTENT(IN)   ::  LDFULLIMP
+LOGICAL,INTENT(IN)   ::  LDRDVCASRST9
 INTEGER_M,INTENT(IN) ::  KSTA
 INTEGER_M,INTENT(IN) ::  KEND
 INTEGER_M,INTENT(IN) ::  KJUMP
-INTEGER_M,INTENT(IN) ::  KPCT
 
-!     OUTPUT:
+! * OUTPUT:
 REAL_B,INTENT(OUT) ::  PDIVT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PUT9    (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PVT9    (NPROMA,NFLEVG)
@@ -150,6 +155,7 @@ REAL_B,INTENT(OUT) ::  PSVD9L  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PSPD9M  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PSVD9M  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PEDOTT9 (NPROMA,NFLEVG)
+REAL_B,INTENT(OUT) ::  PVCASRST9(NPROMVC,NFLEVG)
 REAL_B,INTENT(OUT) ::  PUNLT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PVNLT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PTNLT9  (NPROMA,NFLEVG)
@@ -160,21 +166,27 @@ REAL_B,INTENT(OUT) ::  PYNLT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PVORT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PUT9L   (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PVT9L   (NPROMA,NFLEVG)
-REAL_B,INTENT(OUT) ::  PDATT99 (NPROMA,NFLEVG)
-REAL_B,INTENT(OUT) ::  PDACT99 (NPROMA,NFLEVG)
 
-!     LOCAL:
-REAL_B :: ZGPB    (((NPROMA*GT9BUF%IFIELDS-1)/512+1)*512)
+! * INPUT-TEST:
+CHARACTER*7,INTENT(IN) :: CDLOCK
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBLOCKS, IJUMP, ILEN, ILENB, ILENR, IPCKUNIT,&
-             &IREC, ISTA, ISTAGPB, IWORDS, IZGPB, JF, JVAR,&
+!     ------------------------------------------------------------------
+
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IBLOCKS, IJUMP, ILENB, IPCKUNIT,&
+             &ISTAGPB, IWORDS, JF, JVAR,&
              &IPACK, IEXPB, IFIELDS
 
 
 INTERFACE
 #include "emptb.h"
 END INTERFACE
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'SC2RDT9') CALL ABOR1('SC2RDT9: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -187,7 +199,6 @@ IFIELDS = GT9BUF%IFIELDS
 
 !*       1.1       CALCULATE LENGTHS
 
-ILEN   = NPROMA*IFIELDS
 IWORDS = KEND-KSTA+1
 
 !*       1.2       READ IN BUFFER
@@ -215,6 +226,10 @@ IF (LTWOTL) THEN
     IF (NFLEVG > 1) THEN
       CALL EMPTB(IWORDS,PEDOTT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
        &IPACK,IEXPB)
+      IF (LDRDVCASRST9) THEN
+        CALL EMPTB(IWORDS,PVCASRST9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
+         &IPACK,IEXPB)
+      ENDIF
       CALL EMPTB(IWORDS,PUNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
        &IPACK,IEXPB)
       CALL EMPTB(IWORDS,PVNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
@@ -249,12 +264,6 @@ IF (LTWOTL) THEN
       CALL EMPTB(IWORDS,PSPDNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,&
        &ISTAGPB,IPACK,IEXPB)
       CALL EMPTB(IWORDS,PYNLT9(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
-       &IPACK,IEXPB)
-    ENDIF
-    IF (LRDAORG) THEN
-      CALL EMPTB(IWORDS,PDATT99(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
-       &IPACK,IEXPB)
-      CALL EMPTB(IWORDS,PDACT99(KSTA,JF),GT9BUF%GPBUF,ILENB,ISTAGPB,&
        &IPACK,IEXPB)
     ENDIF
   ENDDO

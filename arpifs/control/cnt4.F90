@@ -8,7 +8,7 @@ USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
             &NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   ,NFRCO    ,&
             &NOPGMR   ,NPROC    ,NPRINTLEV,NFRMASSCON,LFDBOP   ,&
             &LSMSSIG  ,LTWOTL   ,LFPOS    ,LAGHIS   ,&
-            &LOBSC1   ,LOBSREF  ,LELAM    ,&
+            &LOBSC1   ,LOBSREF  ,LELAM    ,LNF      ,&
             &LFBDAP   ,LSIDG    ,LSITRIC  ,LWRTC    ,&
             &LWRTCFOU ,LSLAG    ,LOBS     ,LNHDYN   ,LFULLIMP
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
@@ -29,7 +29,6 @@ USE YOMPPW   , ONLY : NFMP3E
 USE YOMCHK   , ONLY : LECHKEVO ,NFRQCHK
 USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15
 USE YOMINI   , ONLY : NEINI    ,LSCRINI
-USE YOMFPC   , ONLY : LFPBACK
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
 USE YOMMCC   , ONLY : LMCC03   ,LMCC04
@@ -49,6 +48,7 @@ USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL   ,LFINDVSEP
 USE MPL_MODULE
 USE YOMSP    , ONLY : SPA3,   SPA2
 USE TRAJECTORY, ONLY: STORE_TRAJ_SPEC
+USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS,NTSLOTNOE
 #ifdef DOC
 
 !**** *CNT4*  - Controls integration job at level 4
@@ -135,6 +135,8 @@ USE TRAJECTORY, ONLY: STORE_TRAJ_SPEC
 !        Y. Tremolet  00-08-09: use module TRAJECTORY
 !        D. Giard     00-08-24: unification of echkevo
 !        D.Dent       00-09-01 : MPE to MPL conversion
+!       R. El Khatib  01-07-11 : use LNF to fix restart
+!        R. El Khatib : 01-08-07 Pruning options
 #endif
 !     ------------------------------------------------------------------
 
@@ -257,7 +259,7 @@ IF (LZDIFF) CALL ZODIF0(NFLEVG,1,NDGLG)
 !              -----------------------------
 
 LLECRAD=LEPHYS.OR.(LMPHYS.AND.LRAYFM)
-IF (LXFU.AND.NCONF == 1.AND.NSTOP > 0) THEN
+IF (LXFU.AND.NCONF == 1.AND.NSTOP > 0 .AND. LNF) THEN
   TDT=TSTEP
   NSTEP=0
   CALL UPDTIM(0,TDT,TSTEP,.FALSE.)
@@ -597,7 +599,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
       IF (NFPCT0 >= 1) THEN
         CALL DYNFPOS(CLCONF,.TRUE.)
       ELSE
-        CALL CPREP4(CLCONF,LFPBACK,LLOVER)
+        CALL CPREP4(CLCONF,LLOVER)
         IF (.NOT.LLOVER) THEN
           RETURN
         ENDIF
@@ -622,15 +624,18 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 
 !*       3.7.5 Comparison to observations when LLOBSC1 or LOBSREF.
 
+
     IF(LLOBSC1.OR.LOBSREF) THEN
-      LLSLOT=.FALSE.
+      LLSLOT   = .FALSE.
       CALL CHKOBTIM(LLSLOT,IACTIM)
       IF(LLSLOT) THEN
+        NTSLOTNO = NTSLOTNOS
         CLCONF(2:2)='A'
         CLCONF(3:3)='A'
         CLCONF(6:6)='V'
       ENDIF
     ENDIF
+
     IF(JSTEP < ISTOPL)THEN
       IF(LLMLPPL) THEN
         CLCONF(7:7)='C'
@@ -672,7 +677,6 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
         CALL STEPO(CLCONF)
       ENDIF
     ENDIF
-
   ELSE
 
 !*       3.8   Ordinary time step
@@ -725,9 +729,10 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 !*       3.8.5 Comparison to observations when LLOBSC1 or LOBSREF.
 
     IF(LLOBSC1.OR.LOBSREF) THEN
-      LLSLOT=.FALSE.
+      LLSLOT   = .FALSE.
       CALL CHKOBTIM(LLSLOT,IACTIM)
       IF(LLSLOT) THEN
+        NTSLOTNO = NTSLOTNOS
         CLCONF(2:2)='A'
         CLCONF(3:3)='A'
         CLCONF(6:6)='V'
@@ -1010,7 +1015,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
   WRITE (UNIT=NULOUT, FMT='(A42)') CLDAYF
 ENDDO        ! End of main loop over time steps
 
-IF ( ((LOBSC1.AND.LOBS) .OR. &
+IF ( ((LLOBSC1.AND.LOBS) .OR. &
    ( ((NCONF == 131).AND.LOBSREF) .AND. &
      .NOT.(LOBSREF.AND.L131TL.AND.LOBSTL) ) )     ) THEN
   CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)

@@ -163,18 +163,6 @@ LOGICAL :: LLDELAY, LLPSPRE, LLPSVAR, LDNWBITM
 REAL_B :: PCONF, PDD, PFF, PTARG, ZAPLEVST, ZAPLIC,&
           &ZCENTRE, ZLAT, ZLON, ZVALUE
 
-!     LOCAL INTEGER FUNCTIONS
-INTEGER_M :: ICN2FL
-INTEGER_M :: INSERT
-
-
-!     LOCAL REAL FUNCTIONS
-REAL_B :: FOEALFA
-REAL_B :: FOEEWM
-REAL_B :: UCOM
-REAL_B :: VCOM
-
-
 
 !-----------------------------------------------------------------------
 

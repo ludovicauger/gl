@@ -86,6 +86,8 @@
       REAL    :: BCHECK, LAT
       INTEGER :: KNPF,IERRC,I
       LOGICAL :: LLFIRST=.TRUE.
+      DATA IERRC/0/
+      SAVE IERRC
 
 
 ! Start of Routine

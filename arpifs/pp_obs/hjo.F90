@@ -59,10 +59,7 @@ USE YOMOBSET , ONLY : MLNSET   ,MMXBDY   ,MTYPOB
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCC   , ONLY : LTARGDROP
-USE YOMDB    , ONLY : MOBODY   ,ROBODY   ,MDBFGC1  ,&
-            &         MDBFGC2  ,MDBIOM0  ,MDBFLG   ,MDBDSTA  ,&
-            &         MDBDEV1  ,MLNKH2B  ,MDBONM   ,MDBPPP   ,&
-            &         MOBHDR   ,MDB_abnob_AT_index ,MDBOCH   ,MDBFOE
+USE YOMDB
 USE YOMCMHDR , ONLY : NARETBP  ,NARETOC
 
 IMPLICIT NONE
@@ -82,6 +79,7 @@ LOGICAL LL_AMBIG_REM,LLITERQC,LLVARQC,LLU,LLV
 
 #include "fcobs.h"
 
+#include "openmp_obs.h"
 !     ------------------------------------------------------------------
 
 !        1.       Cost function
@@ -303,7 +301,7 @@ DO JBODY=1,IMXBDY
     IF(JBODY > KCMBDY(JOBS)) CYCLE
 
     IF(ZFJOS(JOBS,JBODY) /= RMDI) THEN
-      IABNOB = MOBHDR(JOBS,MDB_abnob_AT_index)
+      IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
       FJOS(IABNOB) = FJOS(IABNOB) + ZFJOS(JOBS,JBODY)
     ENDIF
 
@@ -311,6 +309,8 @@ DO JBODY=1,IMXBDY
 ENDDO
 
 !*          1.8   Add Jo to the diagnostic JO-table
+
+!$ CALL OML_SET_LOCK()
 
 DO JOBS=1,ILEN
   DO JBODY=1,KCMBDY(JOBS)
@@ -346,6 +346,8 @@ DO JOBS=1,ILEN
 ENDDO
 
 !     ------------------------------------------------------------------
+
+!$ CALL OML_UNSET_LOCK()
 
 RETURN
 END SUBROUTINE HJO

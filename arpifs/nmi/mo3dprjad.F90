@@ -16,7 +16,6 @@ USE YOMNMIA  , ONLY : NVMODM   ,NVMODJB  ,LNMIRQ   ,LFLTBAL  ,&
             &LIFILT   ,LTRANS
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMMUL   , ONLY : N
-USE YOMLFI   , ONLY : LOPDIL   ,LOPROT
 USE YOMMP    , ONLY : NPTRCV   ,NCPEC2V
 
 #ifdef DOC
@@ -87,6 +86,7 @@ USE YOMMP    , ONLY : NPTRCV   ,NCPEC2V
 !        Modified : L. Isaksen 95-06-06 Reordering of spectral arrays
 !        Modified : D. Giard   95-09-06 corrections 
 !        Modified : L. Isaksen 96-02-20 Adapted for Message Passing
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -236,7 +236,7 @@ IF (KSPACE /= 2) THEN
     ISPORTS = NSTTYP-1
     ITYPFLD = 2
     IDIRTR = -1
-    CALL TRAGEOAD(NULROTC,LOPROT,NULCONT,LOPDIL,NULOUT,&
+    CALL TRAGEOAD(NULROTC,NULCONT,NULOUT,&
      &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NUMCP,MYMS,&
      &NCMAX,NACM0,NCPEC2,&
      &ISPORTS,ITYPFLD,IDIRTR,RLOCEN,_ZERO_,ZVDTT,ZVDTR)
@@ -307,7 +307,7 @@ IF (LLTRAGEO.AND.(.NOT.LTRANS)) THEN
   IDIRTR  = 1
   WRITE(NULOUT,'(''   CALL TO TRAGEO, IDIR = +1'' )')
 
-  CALL TRAGEOAD(NULROTC,LOPROT,NULDILA,LOPDIL,NULOUT,&
+  CALL TRAGEOAD(NULROTC,NULDILA,NULOUT,&
    &IFIELD,IFLDSUR,NTMAX,NATM0,NTPEC2,NCMAX,NACM0,&
    &NCPEC2,NUMCP,MYMS,&
    &ISPORTS,ITYPFLD,IDIRTR,RLOCEN,_ZERO_,ZVDTT,ZVDTR)

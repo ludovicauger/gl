@@ -20,13 +20,10 @@ USE YOMDIMO  , ONLY : NOBTOT
 USE YOMANCS  , ONLY : RMDI
 USE QAETEO   , ONLY : ECTERO   ,ETEOST
 USE QAREF    , ONLY : REF_STAT
-USE YOMDB    , ONLY : MLNKH2B  ,MOBHDR   ,MOBODY   ,ROBODY   ,MDBOCH   ,&
-                     &MDBOTP   ,MDBVNM   ,MDBPPP   ,MDBPRL   ,MDBFOE   ,&
-                     &MDBOER   ,MDBRER   ,MDBPER   ,MDBFLG   ,MDBRDFL  ,&
-                     &MDBRBPIO
+USE YOMDB
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC   ,NINSTBP  ,NINSTOC
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
+USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,NRADOH   ,&
                      &NABSCD   ,NSHRED   ,NATSHS   ,NSYRCD   ,NAIREP   ,&
                      &NSATOB   ,NTEMP    ,NPILOT   ,NSATEM   ,NSTMCD
 USE YOMLUN   , ONLY : NULOUT
@@ -75,6 +72,7 @@ INTEGER_M :: ICDT, INBWAG, INDCOU, INIVO, INOVAR, IOBTYP, IOCH, IOPARO, &
 REAL_B :: PRESB, PRESH, ZECT, ZEPS, ZPRESS
 
 #include "qabitu.h"
+#include "openmp_obs.h"
 
 !--------------------------------------------------------------------
 !  - 1 - Initialisations
@@ -86,6 +84,9 @@ ENDDO
 DO JO = 1 , JPNVS-1
   ZOUAVE(JO) =  _ONE_ / ( ZLOGP(JO) - ZLOGP(JO+1) )
 ENDDO
+
+LLSATEM=.FALSE.
+
 !--------------------------------------------------------------------
 !  - 2 -  Pour chaque observation traitee
 !         -------------------------------
@@ -102,10 +103,10 @@ DO JO = 1 , NOBTOT
   IOSTYP = 1
   IF ( IOBTYP == NSYNOP ) THEN
     IF ( ICDT == NSRSCD .OR. ICDT == NATSCD .OR.&
-     &ICDT == NSYRCD                          ) THEN
+        &ICDT == NSYRCD .OR. ICDT == NRADOH      ) THEN
       IOSTYP = 1
     ELSEIF ( ICDT == NSHSCD .OR. ICDT == NABSCD .OR.&
-     &ICDT == NSHRED .OR. ICDT == NATSHS      ) THEN
+            &ICDT == NSHRED .OR. ICDT == NATSHS      ) THEN
       IOSTYP = 2
     ELSE
       IOSTYP = 2

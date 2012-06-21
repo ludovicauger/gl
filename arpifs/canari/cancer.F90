@@ -15,14 +15,10 @@ USE PARCMA   , ONLY : JPMXVAR
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMCT0   , ONLY : LELAM
 USE YOMANCS  , ONLY : RMDI
-USE YOMDB    , ONLY : MLNKH2B  ,ROBHDR   ,MOBODY   ,MOBHDR   ,ROBODY   ,&
-                     &MDBOTP   ,MDBTLA   ,MDBLAT   ,MDBALT   ,MDBFGE   ,&
-                     &MDBPPP   ,MDBVNM   ,MDBPRL   ,MDBRBPIO ,MDBRBOE  ,&
-                     &MDBFLG   ,MDBFOE   ,MDBFGC1  ,MDBOMF   ,MDBOMN   ,&
-                     &MDBOCH
+USE YOMDB
 USE YOMCMHDR , ONLY : NCDTOC   ,NCDTBP
 USE YOMVNMB  , ONLY : NVNUMB
-USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSYRCD
+USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSYRCD   ,NRADOH
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMMP    , ONLY : MYPROC
 USE YOMCTOBS , ONLY : ECEMIS   ,ECOROG
@@ -67,6 +63,7 @@ REAL_B :: ZALT, ZCORVE, ZDEN2, ZEPS, ZKZ, ZLAT, ZPRB, ZPRES, &
 
 #include "qastat.h"
 #include "qabitu.h"
+#include "openmp_obs.h"
 
 !-----------------------------------------------------------------------
 ! - 1 - Initialisations diverses.
@@ -136,7 +133,7 @@ ICODW(:,:) = 0
 
 ! mise a jour de ECEMIS qui a servi au rejet des parametres de surface
 ! selon le masque terre/mer d'interpolation du guess.
-IF (LELAM .AND. LSLREJ) THEN
+IF (LSLREJ) THEN
   ZSEUIL=50._JPRB
   DO JOBS = 1 , NOBTOT
     IF (ECEMIS(JOBS) > ZSEUIL) ECEMIS(JOBS)=ECEMIS(JOBS)-100._JPRB
@@ -162,7 +159,7 @@ DO JOBS = 1 , NOBTOT
   IOT       = IBITS(ICDT,NCDTBP,NCDTOC)
   INOW      = 0
 
-  LLAND= ITY(JOBS)==NSYNOP .AND. (IOT==NSRSCD .OR. IOT==NATSCD .OR. IOT==NSYRCD)
+  LLAND= ITY(JOBS)==NSYNOP .AND. (IOT==NSRSCD.OR.IOT==NATSCD.OR.IOT==NSYRCD.OR.IOT==NRADOH)
 
 !  elimination des SYNOP trop eleves
   IF (LLAND .AND. ZALT > OROLIM ) THEN

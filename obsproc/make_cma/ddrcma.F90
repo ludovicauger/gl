@@ -53,8 +53,8 @@ USE YOMNUMC  , ONLY : RADIANS  ,RTT      ,R2ES     ,R3LES    ,&
             &EPSMAC
 USE YOMLVLY  , ONLY : NOTHLAY
 USE YOMIOD   , ONLY : NOUT
-
 USE YOMMPP   , ONLY : MYPROC   ,NPROC
+USE MPL_MODULE
 
 IMPLICIT NONE
 
@@ -64,16 +64,6 @@ INTEGER_M :: IGLCMAP, ILENDDR, INOCMAR, INOPROC, IPROCNO,&
 
 !     LOCAL REAL SCALARS
 REAL_B :: PCONF, PDD, PFF, PTARG
-
-
-
-
-
-
-
-INTERFACE GLOBAL
-#include "real_global.h"
-END INTERFACE
 
 REAL_B ::&
  &ZCMDDR1(JPMXICDL) , ZCMDDR2(JPMXICDL)&
@@ -136,7 +126,7 @@ if (LMPP) then
     zddrs(              1:              size(ZCMDDR1))=ZCMDDR1(:)
     zddrs(size(ZCMDDR1)+1:size(ZCMDDR1)+size(ZCMDDR2))=ZCMDDR2(:)
 
-    call GLOBAL('SUM',NOUT,zddrs,size(zddrs),-1)
+    call MPL_ALLREDUCE(zddrs,'SUM',LDREPROD=.FALSE.)
 
     ZCMDDR1(:)=zddrs(              1:              size(ZCMDDR1))
     ZCMDDR2(:)=zddrs(size(ZCMDDR1)+1:size(ZCMDDR1)+size(ZCMDDR2))

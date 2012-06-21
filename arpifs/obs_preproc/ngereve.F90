@@ -34,7 +34,7 @@ SUBROUTINE NGEREVE(KOBS,KEVENT,KLIST)
 
 #include "tsmbkind.h"
 
-USE YOMDB    , ONLY : MOBHDR   ,MDBREV1
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -49,6 +49,8 @@ INTEGER_M :: ICMREV1, IEVE, J
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

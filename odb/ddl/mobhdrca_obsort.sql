@@ -1,0 +1,19 @@
+//
+//-- ODB/SQL file 'mobhdrca_obsort.sql'
+//
+//   Last updated:  17-May-2000
+//
+
+SET $all = 1;
+SET $pe = 0;
+
+CREATE VIEW mobhdrca_obsort AS
+  SELECT seqno,                  //  r/o
+         obstype, obschar,       //  r/o
+         date, time,             //  r/o
+         body.len,               //  r/o
+         target,                 //  this is the "dest_proc" and will be updated
+    FROM index, hdr
+   WHERE ($all = 1 OR status.active = 1)
+     AND (obstype IN ($synop,$dribu,$temp,$pilot,$paob) ) AND (tslot = 4)
+;

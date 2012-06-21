@@ -4,8 +4,7 @@ SUBROUTINE SUDIF
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMDIF   , ONLY : JPMAXFI  ,CFIELD   ,CXREF    ,NNIVO    ,&
-            &NRETGP   ,NNORM    ,LEQUAL   ,LWIND
+USE YOMDIF   , ONLY : JPMAXFI  ,CFIELD   ,CXREF    ,NNIVO    ,NRETGP
 USE YOMCT0B  , ONLY : LECMWF
 
 #ifdef doc
@@ -58,6 +57,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !        Modified : 99-04-19 : J.M. Piriou: Moon radiation.
 !        Modified: 00-03 by R. El Khatib - Indexes of convection & Top of PBL calculation
 !        Modified : 00-03 by R. El Khatib -remove fluxes aspects
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -82,9 +82,6 @@ DO JJ=1,JPMAXFI
   CXREF (JJ) = 'S'
   NNIVO (JJ)=-1
 ENDDO
-LEQUAL=.FALSE.
-LWIND=.TRUE.
-NNORM=1
 NRETGP=1
 
 !        1.2 Modify default values according to LECMWF
@@ -102,16 +99,6 @@ ENDIF
 
 CALL POSNAM(NULNAM,'NAMDIF')
 READ(NULNAM,NAMDIF)
-!      -----------------------------------------------------------
-
-!*       3.    Print final values.
-!              -------------------
-
-WRITE(UNIT=NULOUT,FMT='('' COMMON YOMDIF '')')
-WRITE(UNIT=NULOUT,FMT='('' LEQUAL = '',L2)') LEQUAL
-WRITE(NULOUT,*) 'LWIND=',LWIND,' NNORM=',NNORM
-
-!     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE SUDIF

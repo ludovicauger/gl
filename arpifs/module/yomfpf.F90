@@ -19,11 +19,6 @@ SAVE
 ! RFPFIL : value of the filter for each zonal wavenumber and each subdomain
 ! RFPMAT : filtering matrixes
 
-! LFPBEL : .TRUE. if "bell-shape" filter is active for other fields than
-!           geopotential, temperature or medium sea level pressure
-! RFPBEL : coefficient of the exponential function in the "bell-shape" filter
-!          for other fields than geopotential, temperature or msl pressure
-
 ! LFPBEG : .TRUE. if "bell-shape" filter is active for geopotential
 ! RFPBEG : coefficient of the exponential function in the "bell-shape" filter
 !          for geopotential
@@ -50,13 +45,11 @@ INTEGER_M :: NFMAX(JPOSDOM)
 REAL_B,ALLOCATABLE:: RFPFIL(:,:)
 REAL_B,ALLOCATABLE:: RFPMAT(:,:)
 
-REAL_B :: RFPBEL
 REAL_B :: RFPBEG
 REAL_B :: RFPBET
 REAL_B :: RFPBEP
 REAL_B :: RFPBEH
 REAL_B :: RFPBED
-LOGICAL LFPBEL
 LOGICAL LFPBEG
 LOGICAL LFPBET
 LOGICAL LFPBEP

@@ -56,6 +56,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !        D. Giard : 00-10-25 Albedos for bare ground and vegetation
 !      R. El Khatib : 00-08-18 derived type for dynamic fields
 !        R. El Khatib : 01-05-04 Duration of total precipitations,HUn,HUx
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -402,9 +403,6 @@ WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNCLHS = '',A16,''   NBCLHS = '',I2)')&
  &'Latent Heat Sublimation',CNCLHS,NBCLHS
 WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCC   = '',A16,''   NBCC   = '',I2)')&
- &'Cloudiness',CNCC,NBCC
-WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNCWS  = '',A16,''   NBCWS  = '',I2)')&
  &'Soil Moisture',CNCWS,NBCWS
 WRITE(UNIT=NULOUT,FMT=&
@@ -495,12 +493,6 @@ WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNCTTHC= '',A16,''   NBCTTHC= '',I2)')&
  &'Top clear sky longwave radiative flux',CNCTTHC,NBCTTHC
 WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCCAPE= '',A16,''   NBCCAPE= '',I2)')&
- &'CAPE out of the model',CNCCAPE,NBCCAPE
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNCMOCO= '',A16,''   NBCMOCO= '',I2)')&
- &'MOCON out of the model',CNCMOCO,NBCMOCO
-WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNCDUTP= '',A16,''   NBCDUTP= '',I2)')&
  &'Duration of total precipitations',CNCDUTP,NBCDUTP
 
@@ -541,9 +533,6 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNXN2T = '',A16,''   NBXN2T = '',I2)')&
  &'Minimum temperature at 2 meters',CNXN2T,NBXN2T
-WRITE(UNIT=NULOUT,FMT=&
- &'(1X,A45,'' : CNXC   = '',A16,''   NBXC   = '',I2)')&
- &'Cloudiness',CNXC,NBXC
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNXCVU = '',A16,''   NBXCVU = '',I2)')&
  &'Contribution of Convection to U',CNXCVU,NBXCVU

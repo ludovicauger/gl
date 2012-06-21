@@ -53,6 +53,7 @@ SUBROUTINE WRCODM
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
 !    R. El Khatib : 99-12-28 remove poles rows
+!    R. El Khatib : 01-10-25 fix on logical unit number
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -104,7 +105,7 @@ INTEGER_M :: IFLAG,GETPID
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDIMG, IFL, IFLD, IFLW, INBARI, INBARP, INIMES,&
              &IOPROC, IREP, ISEC, ISTEP, J, JDIM, JNULCL, &
-             &JSG, KNUMER, NBCO
+             &JSG, NBCO
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLOP
@@ -624,7 +625,7 @@ DO IFLD=1,NBCO
   IF (NAGDIO(1,IFLD) == MYPROC) THEN
     IOPROC=NAGDIO(1,IFLD)
     CALL DIWRGRID(IOPROC,IFLD,1,IDIMG,ZREALG(1,IFLD))
-    CALL FACOND (IREP,KNUMER,CLTYP(IFLD),ILEV(IFLD),CLPARA(IFLD),&
+    CALL FACOND (IREP,NULCO,CLTYP(IFLD),ILEV(IFLD),CLPARA(IFLD),&
      &ZREALG(1,IFLD),.FALSE.,CLNOMA(IFLD),ILNOMA(IFLD),&
      &ZVALCO(1,IFLD),ILONGD(IFLD))
     IF (MYPROC /= 1)&
@@ -644,7 +645,7 @@ IF (MYPROC == 1) THEN
     CLLNOM=CLNOMA(IFL)
     ZZVALCO=_ZERO_
     ZZVALCO(1:ILONGD(IFL))=ZVALCO(1:ILONGD(IFL),IFL)
-    CALL FAISAN (IREP,KNUMER,CLLNOM(1:ILNOMA(IFL)),ZZVALCO,ILONGD(IFL))
+    CALL FAISAN (IREP,NULCO,CLLNOM(1:ILNOMA(IFL)),ZZVALCO,ILONGD(IFL))
   ENDDO
 ENDIF
 

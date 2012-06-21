@@ -1,4 +1,4 @@
-SUBROUTINE LAPINEATL(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX &
+SUBROUTINE LAPINEATL(KSTART,KPROF,KASLB1,KPROMA,KFLDN,KFLDX &
                  &,KBUF &
                  &,PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO &
                  &,PGNORDL,PGNORDM,PINDX,PINDY &
@@ -15,29 +15,21 @@ SUBROUTINE LAPINEATL(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX &
                  &,PLEV &
                  &,PCOSCO5,PSINCO5,PCOPHI5,PSINLA5 &
                  &,PLEV5 &
-                 &,KDLX)
+                 &,CDLOCK)
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,&
-            &NDGENG   ,NDGENL   ,NDGUN    ,NDGUX    ,NDLUN    ,&
-            &NDLUX    ,NFLEVG   ,NFPASS   ,NDGSAH   ,NDGENH   ,&
-            &NRLEVX   ,LGPO3    ,LGPL     ,LGPI     ,&
-            &LGPA     ,LSPL     ,LSPI     ,LSPA     ,LSPO3
+            &NDGENG   ,NDGENL   ,NDGUNG   ,NDGUXG   ,NDLUNG   ,&
+            &NDLUXG   ,NFLEVG   ,NDGSAH   ,NDGENH   ,NRLEVX
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LVENIN   ,LNHDYN   ,LRPLANE  ,LCUD    
-USE YOMDYN   , ONLY : RCUDWM   ,NVLAG    ,NWLAG    ,&
-            &NTLAG    ,NQLAG    ,NSPDLAG  ,NSVDLAG  ,NITMP    ,&
-            &VMAX1    ,VMAX2    ,VESL     ,VETAON   ,&
-            &VETAOX   ,LVADRES  ,LADVAMV  ,LADVF    ,LCORAN   ,&
-            &LQMW     ,LQMHW    ,LQMT     ,LQMHT    ,LQMP     ,&
-            &LQMHP    ,LQMQ     ,LQMHQ    ,LQMV     ,LQMHV    ,&
-            &LQMPD    ,LQMHPD   ,LQMVD    ,LQMHVD   ,&
-            &L2TLFF   ,LHVSV    ,LSETTLS  ,LELTRA
-USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
+USE YOMCT0   , ONLY : LRPLANE
+USE YOMDYN   , ONLY : NITMP    ,VETAON   ,VETAOX   ,&
+            &LSETTLS  ,LELTRA
+USE YOMCST   , ONLY : RPI
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
-USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VDELB    ,VETAF    ,&
+USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,&
             &VCUICO   ,NVAUTF   ,NVAUTN   ,&
             &NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,&
             &RC2P1    ,RC2M1    ,VRLEVX
@@ -45,11 +37,9 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
 USE YOMSC2   , ONLY : NSLWIDE
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
-USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOMPHY   , ONLY : LMPHYS
 
 #ifdef DOC
-!**** *LAPINEATLJ* - semi-LAgrangian scheme:(Trajectory)
+!**** *LAPINEATL* - semi-LAgrangian scheme:(Trajectory)
 !                                         (tangent-linear version)
 !                Interface subroutine for interpolations and lagrangian
 !                trends. (Programme INterface d'Ensemble).
@@ -71,7 +61,6 @@ USE YOMPHY   , ONLY : LMPHYS
 !          KSTART  - first element of arrays where
 !                    computations are performed.
 !          KPROF   - depth of work.
-!          KSTGLO  - global offset into nproma buffer.
 !          KASLB1  - horizontal dimension for semi-Lagrangian buffer.
 !          KPROMA  - horizontal dimension.
 !          KFLDN   - number of the first field for semi-lag variables.
@@ -92,18 +81,29 @@ USE YOMPHY   , ONLY : LMPHYS
 !          PINDY   - y coordinate on the plane.
 !          PURL0   - U-component of the wind, to be interpolated.
 !          PVRL0   - V-component of the wind, to be interpolated.
-!          PWRL0   - W-component of the wind, to be interpolated.
+!          PWRL0   - "etadot"-component of the wind, to be interpolated.
 !          PURL    - U-component of the wind for research of medium point.
 !          PVRL    - V-component of the wind for research of medium point.
-!          PWRL    - W-component of the wind for research of medium point.
-!                    in the continuity equation.
+!          PWRL    - "etadot"-component of the wind for research of medium pt.
 ! ----------------------- trajectory variables --------------------------
 !          PURL05  - U-component of the wind, to be interpolated.
 !          PVRL05  - V-component of the wind, to be interpolated.
-!          PWRL05  - W-component of the wind, to be interpolated.
+!          PWRL05  - "etadot"-component of the wind, to be interpolated.
 !          PURL5   - U-component of the wind for research of medium point.
 !          PVRL5   - V-component of the wind for research of medium point.
-!          PWRL5   - W-component of the wind for research of medium point.
+!          PWRL5   - "etadot"-component of the wind for research of medium pt.
+! -----------------------------------------------------------------------
+
+!        OUTPUT:
+!          PQX     - first element of the wind displacement matrix for O.
+!          PQY     - second element of the wind displacement matrix for O.
+!          PR      - first element of the wind displacement matrix for M.
+!          PS      - second element of the wind displacement matrix for M.
+! ----------------------- trajectory variables --------------------------
+!          PQX5    - cf. PQX.
+!          PQY5    - cf. PQY.
+!          PR5     - cf. PR.
+!          PS5     - cf. PS.
 ! -----------------------------------------------------------------------
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
@@ -120,6 +120,13 @@ USE YOMPHY   , ONLY : LMPHYS
 !          PDVER   - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
+! ----------------------- trajectory variables --------------------------
+!          PDLO5   - cf. PDLO.
+!          PDLAT5  - cf. PDLAT.
+!          PCLA5   - cf. PCLA.
+!          PDVER5  - cf. PDVER.
+!          PVINTW5 - cf. PVINTW.
+! -----------------------------------------------------------------------
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
@@ -128,35 +135,21 @@ USE YOMPHY   , ONLY : LMPHYS
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
 !                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA  - sinus of the interpolation point geographical latitude.
-!          PCOPHI  - cosinus of the geographical angle between the
+!          PSINLA  - sine of the interpolation point geographical latitude.
+!          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
-!          KDLX    - for the package of latitudes considered, and level JLEV:
-!                     KDLX(JLEV)=0: all origin points O' verify level(O')=JLEV.
-!                     KDLX(JLEV)>0: level(O') may be different from JLEV.
-!       TRAJECTORY VARIABLES :
-!          PDLO5   - weights (distances) for horizontal interpolation
-!                    on a same longitude.
-!          PDLAT5  - weight (distance) for horizontal interpolation
-!                    on a same latitude.
-!          PCLA5   - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
-!          PDVER5  - weights (distances) for vertical linear interpolation
-!                    on a same vertical.
-!          PVINTW5 - Vertical cubic interpolation weights.
-!          PCOSCO5 - cos(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographical longitude
-!                    and latitude).
-!                    ! if LDPLANE: x - coordinate (fractional system).
-!          PSINCO5 - sin(Longitude-Longitude(grid-point))*cos(Latitude)
-!                    of the interpolation point (geographical longitude
-!                    and latitude).
-!                    ! if LDPLANE: y - coordinate (fractional system).
-!          PSINLA5 - sinus of the interpolation point geographical latitude.
-!          PCOPHI5 - cosinus of the geographical angle between the
-!                    interpolation point and the grid-point.
-!          PLEV5   - vertical coordinate of the interpolation point.
+! ----------------------- trajectory variables --------------------------
+!          PCOSCO5 - cf. PCOSCO.
+!          PSINCO5 - cf. PSINCO.
+!          PSINLA5 - cf. PSINLA.
+!          PCOPHI5 - cf. PCOPHI.
+!          PLEV5   - cf. PLEV.
+! -----------------------------------------------------------------------
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -186,18 +179,17 @@ USE YOMPHY   , ONLY : LMPHYS
 !        Modified August 2000 by Deborah Salmond to split into _traj and _int
 !        Modified 00-11-09 by C. Temperton: streamlining.
 !        Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
-
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
 
-
-!     INPUT:
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
-INTEGER_M,INTENT(IN) ::  KSTGLO
 INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KFLDN
@@ -227,49 +219,44 @@ REAL_B,INTENT(IN) ::  PURL5  (KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PVRL5  (KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PWRL5  (KPROMA,NFLEVG)
 
-!     WORKSPACE:
+! * OUTPUT:
+REAL_B,INTENT(OUT)      :: PQX(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PQY(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PR(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PS(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PQX5(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PQY5(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PR5(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PS5(KPROMA,NFLEVG)
+INTEGER_M,INTENT(OUT)   :: KL0(KPROMA,NFLEVG,0:3)
+INTEGER_M,INTENT(OUT)   :: KLH0(KPROMA,NFLEVG,0:3)
+REAL_B,INTENT(OUT)      :: PDLO(KPROMA,NFLEVG,0:3)
+REAL_B,INTENT(OUT)      :: PDLAT(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PCLA(KPROMA,NFLEVG,2:4)
+INTEGER_M,INTENT(OUT)   :: KLEV(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PDVER(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PVINTW(KPROMA,NFLEVG,2:4)
+REAL_B,INTENT(INOUT)    :: PDLO5(KPROMA,NFLEVG,0:3)
+REAL_B,INTENT(INOUT)    :: PDLAT5(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT)    :: PCLA5(KPROMA,NFLEVG,2:4)
+REAL_B,INTENT(INOUT)    :: PDVER5(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT)    :: PVINTW5(KPROMA,NFLEVG,2:4)
+REAL_B,INTENT(OUT)      :: PCOSCO(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PSINCO(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PCOPHI(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PSINLA(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PLEV(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PCOSCO5(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PSINCO5(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PCOPHI5(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PSINLA5(KPROMA,NFLEVG)
+REAL_B,INTENT(OUT)      :: PLEV5(KPROMA,NFLEVG)
 
-!     trigonometric arrays.
+! * INPUT-TEST:
+CHARACTER*9,INTENT(IN) :: CDLOCK
 
-REAL_B :: PSINCO(KPROMA,NFLEVG)
-REAL_B :: PCOSCO(KPROMA,NFLEVG)
-REAL_B :: PSINLA(KPROMA,NFLEVG)
-REAL_B :: PCOPHI(KPROMA,NFLEVG)
-REAL_B :: PLEV  (KPROMA,NFLEVG)
-REAL_B :: PQX   (KPROMA,NFLEVG)
-REAL_B :: PQY   (KPROMA,NFLEVG)
-REAL_B :: PR    (KPROMA,NFLEVG)
-REAL_B :: PS    (KPROMA,NFLEVG)
-REAL_B :: PSINCO5(KPROMA,NFLEVG)
-REAL_B :: PCOSCO5(KPROMA,NFLEVG)
-REAL_B :: PSINLA5(KPROMA,NFLEVG)
-REAL_B :: PCOPHI5(KPROMA,NFLEVG)
-REAL_B :: PLEV5  (KPROMA,NFLEVG)
-REAL_B :: PQX5   (KPROMA,NFLEVG)
-REAL_B :: PQY5   (KPROMA,NFLEVG)
-REAL_B :: PR5    (KPROMA,NFLEVG)
-REAL_B :: PS5    (KPROMA,NFLEVG)
-
-REAL_B,INTENT(OUT) :: PDLO (KPROMA,NFLEVG,0:3)
-INTEGER_M,INTENT(OUT) :: KL0 (KPROMA,NFLEVG,0:3)
-INTEGER_M,INTENT(OUT) :: KLH0 (KPROMA,NFLEVG,0:3)
-REAL_B,INTENT(OUT) :: PDLAT(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT) :: PCLA(KPROMA,NFLEVG,2:4)
-INTEGER_M,INTENT(OUT) :: KLEV(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT) :: PDVER(KPROMA,NFLEVG)
-REAL_B,INTENT(OUT) :: PVINTW(KPROMA,NFLEVG,2:4)
-REAL_B,INTENT(INOUT) :: PDLO5 (KPROMA,NFLEVG,0:3)
-REAL_B,INTENT(INOUT) :: PDLAT5(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PCLA5(KPROMA,NFLEVG,2:4)
-REAL_B,INTENT(INOUT) :: PDVER5(KPROMA,NFLEVG)
-REAL_B,INTENT(INOUT) :: PVINTW5(KPROMA,NFLEVG,2:4)
-
-INTEGER_M :: KDLX(NFLEVG)
-
-!     LOCAL:
-
-!     geographical parameters.
-
+! * LOCAL REAL ARRAYS:
+! - geographical parameters.
 !REAL_B :: ZGMDTX(KPROMA)   !
 !REAL_B :: ZGMDTY(KPROMA)   ! related to LRPLANE (TL not supported)
 !REAL_B :: ZINEZV(KPROMA)   !
@@ -279,22 +266,25 @@ REAL_B :: ZLSDEPI(NDGSAH:NDGENH)
 REAL_B :: ZLON5(KPROMA,NFLEVG)
 REAL_B :: ZLAT5(KPROMA,NFLEVG)
 
+! * LOCAL INTEGER ARRAYS:
 INTEGER_M :: ISTALAT(NDGSAH:NDGENH)
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IGLGLO, IPTX, JGL, JLEV, JROF, JVAR
+! * LOCAL INTEGER SCALARS:
+INTEGER_M :: IGLGLO, JGL
+INTEGER_M :: JROF ! used only for plane geometry: TL not yet coded.
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LLCUTRA, LLSETTLS
+! * LOCAL LOGICAL SCALARS:
+LOGICAL :: LLSETTLS
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZCOPHI, ZDEPI, ZDGUN, ZDGUX, ZDLUN, ZDLUX,&
-          &ZDSTRET, ZDV, ZPHI, ZPIS2, &
-          &ZPP, ZPP1, ZPP9, ZQQ, ZQQ1, ZQQ9, ZRR, ZSINX, &
-          &ZSS, ZTXO, ZTYO, &
-          &ZCOPHI5, ZPHI5, ZPP5, ZPP95, ZQQ5, ZQQ95, &
-          &ZRR5, ZSINX5, ZSS5
+! * LOCAL REAL SCALARS:
+REAL_B :: ZDEPI, ZDSTRET, ZPIS2
+REAL_B :: ZDGUN,ZDGUX,ZDLUN,ZDLUX ! used only for plane geom: TL not yet coded.
 
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LAPINEATL') CALL ABOR1('LAPINEATL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -311,14 +301,11 @@ DO JGL=MAX(NDGSAG,NDGSAL+NFRSTLOFF-NSLWIDE)-NFRSTLOFF,&
   ZLSDEPI(JGL)=REAL(NLOENG(IGLGLO),JPRB)/ZDEPI
 ENDDO
 
-!     Dirty specification of LCUTRA:
-LLCUTRA=.FALSE.
-
 IF(LRPLANE) THEN            !!! T/L not supported !!!
-! ZDLUN=REAL(NDLUN,JPRB)
-! ZDLUX=REAL(NDLUX,JPRB)
-! ZDGUN=REAL(NDGUN,JPRB)
-! ZDGUX=REAL(NDGUX,JPRB)
+! ZDLUN=REAL(NDLUNG,JPRB)
+! ZDLUX=REAL(NDLUXG,JPRB)
+! ZDGUN=REAL(NDGUNG,JPRB)
+! ZDGUX=REAL(NDGUXG,JPRB)
 ! DO JROF = KSTART, KPROF
 !   ZGMDTX (JROF)=_HALF_*PGM(JROF)*RTDT/EDELX
 !   ZGMDTY (JROF)=_HALF_*PGM(JROF)*RTDT/EDELY
@@ -334,9 +321,8 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-!*       2.    COMPUTATION OF THE MEDIUM POINT AND
-!              INTERPOLATIONS AT THIS POINT.
-!              ------------------------------------
+!*       2.    COMPUTATION OF THE MEDIUM POINT.
+!              --------------------------------
 
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
 IF (LRPLANE) THEN    !!! T/L NOT DONE !!!
@@ -347,9 +333,9 @@ ELSE
 
   CALL LARMESTL(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH &
    &,NDGENH,KFLDN,KFLDX &
-   &,NDLUN,NDLUX,NDGUN,NDGUX &
+   &,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
    &,NULOUT,KBUF,ISTALAT &
-   &,NITMP,LRPLANE,LLSETTLS,LLCUTRA,LELTRA &
+   &,NITMP,LRPLANE,LLSETTLS,LELTRA &
    &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
    &,PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5 &
    &,VETAF,VETAH,NVAUTF,NVAUTN,VCUICO,NRLEVX,VRLEVX &
@@ -368,23 +354,24 @@ ELSE
    &,KL0,KLH0,PDLO &
    &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
    &,PDLO5 &
-   &,PDLAT5,PCLA5,PDVER5,PVINTW5)
+   &,PDLAT5,PCLA5,PDVER5,PVINTW5 &
+   &,'LARMESTL')
 
 ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       3.    COMPUTATION OF THE ORIGIN POINT AND
-!              INTERPOLATIONS AT THIS POINT.
+!              PREPARE INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
 
 CALL LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN &
-           &,KFLDX,NDLUN,NDLUX,NDGUN,NDGUX &
+           &,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG &
            &,KBUF,ISTALAT,LRPLANE &
            &,PINDX,PINDY,VETAF,VETAH,VETAON,VETAOX &
            &,NVAUTF,NVAUTN,VCUICO,NRLEVX,VRLEVX &
            &,NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2 &
-           &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH)&
+           &,RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH) &
            &,RIPI1(NDGSAH),RIPI2(NDGSAH) &
            &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
            &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV &
@@ -396,9 +383,10 @@ CALL LAIDEPTL(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN &
            &,KL0,KLH0,PDLO &
            &,PDLAT,PCLA,KLEV,PDVER,PVINTW &
            &,PDLO5 &
-           &,PDLAT5,PCLA5,PDVER5,PVINTW5)
+           &,PDLAT5,PCLA5,PDVER5,PVINTW5 &
+           &,'LAIDEPTL')
 
-
+!     ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE LAPINEATL

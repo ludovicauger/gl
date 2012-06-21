@@ -59,7 +59,7 @@ USE YOMCOCTP , ONLY : NOOBST   ,NOCODT   ,NSYNOP   ,NSYNOPSQ ,&
             &NSATEMSQ ,NSAMCT   ,NSTMCD   ,NSTMCDSQ ,NSTOVS   ,&
             &NSTOVSSQ ,NSTRO3   ,NSTRO3SQ ,NSTDWL   ,NSTDWLSQ ,&
             &NSTTOV   ,NSTTOVSQ ,NGTSTB   ,NGTSTBSQ ,NGTST1   ,&
-            &NGTST1SQ ,NGTST2
+            &NGTST1SQ ,NGTST2   
 USE YOMCOCTP , ONLY :&
             &NGTST2SQ ,NGTHRB   ,NGTHRBSQ ,NGTHR1   ,NGTHR1SQ ,&
             &NGTHR2   ,NGTHR2SQ ,NSSMI    ,NSSMISQ  ,NPAOB    ,&
@@ -69,7 +69,8 @@ USE YOMCOCTP , ONLY :&
             &NRARCT   ,NRARA1   ,NRARA1SQ ,NSCAT4   ,NSCAT4SQ ,&
             &NSCAT5   ,NSCAT5SQ ,NEWPPCD  ,NEWPPCDSQ,          &
             &NSCAT5   ,NSCAT5SQ ,NEWPPCD  ,NEWPPCDSQ,NMBPLT   ,&
-            &CCMOOTP  ,CCMOCTP  ,MSQBYCTP ,MNOCTP   ,NMBPLTSQ
+            &CCMOOTP  ,CCMOCTP  ,MSQBYCTP ,MNOCTP   ,NMBPLTSQ ,&
+	    &NRADOH   ,NRADOHSQ ,NTYPHO   ,NTYPHOSQ
 
 !*
 
@@ -114,7 +115,7 @@ CCMOCTP(:)='                                '
 
 NSYNOP   =   1
 NSYNOPSQ =   1
-NSYNCT   =   7
+NSYNCT   =   8
 MNOCTP(NSYNOP)=NSYNCT
 CCMOOTP(NSYNOP)='SYNOP, Land stations and ships  '
 
@@ -166,6 +167,13 @@ NSYRCD   =  15
 NSYRCDSQ =  7
 MSQBYCTP(NSYRCD)=NSYRCDSQ
 CCMOCTP(NSYRCD)='French SYNOP Automatic Land Repo'
+
+!*          1.1.8  FRENCH RADOME
+
+NRADOH   =  16
+NRADOHSQ =  8
+MSQBYCTP(NRADOH)=NRADOHSQ
+CCMOCTP(NRADOH)='French RADOME                   '
 
 !*          1.2    AIREP
 
@@ -487,7 +495,7 @@ CCMOCTP(NSTRO3)='Retrieved ozone layers report  '
 
 NPAOB    =   8
 NPAOBSQ  =   8
-NPAOCT   =   1
+NPAOCT   =   2
 MNOCTP(NPAOB)=NPAOCT
 CCMOOTP(NPAOB )='PAOB,  Australian pseudo obs    '
 
@@ -497,6 +505,13 @@ NPABCD   = 180
 NPABCDSQ =   1
 MSQBYCTP(NPABCD)=NPABCDSQ
 CCMOCTP(NPABCD)='PAOB Report                     '
+
+!*          1.8.2  Donnees cyclone reunion
+
+NTYPHO   = 181
+NTYPHOSQ =   2
+MSQBYCTP(NTYPHO)=NTYPHOSQ
+CCMOCTP(NTYPHO)='TYPHO Report                     '
 
 !*          1.9    SCATTEROMETER
 

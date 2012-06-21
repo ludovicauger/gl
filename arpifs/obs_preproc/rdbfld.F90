@@ -36,7 +36,7 @@ SUBROUTINE RDBFLD(KPOS,KRDBMX,KFDPRE,KFDVAR)
 #include "tsmbkind.h"
 
 USE YOMCMBDY , ONLY : NCMBPFBP ,NCMBVFBP ,NCMBFLBP ,NCMBFLOC
-USE YOMDB    , ONLY : MOBODY   ,MDBRDFL
+USE YOMDB
 
 
 IMPLICIT NONE
@@ -55,6 +55,8 @@ INTEGER_M :: ICMRDFL
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

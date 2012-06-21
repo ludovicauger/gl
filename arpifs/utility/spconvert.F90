@@ -67,6 +67,7 @@ IF (LDMODEL_TO_FILE) THEN
 !              -------------------------
 
   DO JLEV=1,NFLEVL
+!OCL NOVREC
     DO JJ=1,NSPEC2
       SPVOR(JLEV,JJ)=SPVOR(JLEV,JJ)*RLAPIN(NVALUE(JJ)) ! VOR,DIV overwritten
       SPDIV(JLEV,JJ)=SPDIV(JLEV,JJ)*RLAPIN(NVALUE(JJ)) ! by PSI,KHY
@@ -79,6 +80,7 @@ ELSE
 !              -------------------------
 
   DO JLEV=1,NFLEVL
+!OCL NOVREC
     DO JJ=1,NSPEC2
       SPVOR(JLEV,JJ)=SPVOR(JLEV,JJ)*RLAPDI(NVALUE(JJ))
       SPDIV(JLEV,JJ)=SPDIV(JLEV,JJ)*RLAPDI(NVALUE(JJ))

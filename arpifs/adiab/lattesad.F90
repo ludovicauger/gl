@@ -1,14 +1,15 @@
 SUBROUTINE LATTESAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
-                 &,KLOSP,KVLAG,PDT,PDTS2,PBDT,PXI &
-                 &,PCMSLP0,PTSUR,PVP00,PRD &
-                 &,KSTEP,KTRSLTYPE,LDTWOTL,LDVENIN,LDSETTLS &
+                 &,KVLAG,PDTS2,PBDT,PXI &
+                 &,PCMSLP0,PTSUR,PRD &
+                 &,KSTEP,KTRSLTYPE,LDTWOTL,LDSETTLS &
                  &,PESGP,PESGM &
                  &,PVDELB,POROG,POROGL,POROGM &
-                 &,PSDIV0,PSDIV9,PEVEL,PDELP0,PRES0,PRES9 &
-                 &,PUT0,PVT0,PDIVT0,PSPT0,PSPT0L,PSPT0M,PSPT9 &
-                 &,PSPNLT9,PCL0,PX0,PCL9,PX9,PSPT1,PSPSI &
-                 &,PEVEL5,PDELP5,PRES5,PUT5,PVT5 &
-                 &,PDIVT5,PSPT5,PSPT5L,PSPT5M )
+                 &,PSDIV0,PEVEL,PDELP0,PRES0 &
+                 &,PUT0,PVT0,PDIVT0,PSPT0,PSPT0L,PSPT0M &
+                 &,PSPNLT9,PCL9,PX9,PSPT1,PSPSI &
+                 &,PEVEL5,PDELP5,PRES5 &
+                 &,PUT5,PVT5,PDIVT5,PSPT5,PSPT5L,PSPT5M &
+                 &,CDLOCK)
 
 #ifdef DOC
 !**** *LATTESAD* Semi-Lagrangian scheme.  (adjoint version)
@@ -19,11 +20,8 @@ SUBROUTINE LATTESAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !     Purpose.
 !     --------
 !        * This subroutine computes the equation quantities to be
-!          interpolated at each grid-point 
-!          of the colocation grid (Gauss grid and poles at all levels), 
-!          except for the derivative terms of CUD-5 scheme and the
-!          residual vertical advections of non interpolating vertical
-!          scheme. The terms considered here are the explicit terms and
+!          interpolated at each grid-point of the colocation grid.
+!          The terms considered here are the explicit terms and
 !          the explicit part of the semi-implicit scheme (terms
 !          previously computed in LASSIE or LANHSI).
 !          Equations considered here are equations for bi-dimensional
@@ -37,6 +35,13 @@ SUBROUTINE LATTESAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !        * Remark 2: for lsettls=true, uncentering is applied to
 !          the 'stable' extrapolation if vesl > 0 to avoid instability
 !          in the momentum equation.
+!        * Remark 3: for computation of ZSPTB and ZSPTB5, update matching
+!          the direct code (use PSDVBC and no recomputation of the
+!          divergence integral term here) has to be done in the future.
+
+!        * Additional remark: some options coded in the TL are not yet coded
+!          in the AD, but the corresponding dummy
+!          arguments have been kept even if they are currently useless.
 
 !**   Interface.
 !     ----------
@@ -52,14 +57,12 @@ SUBROUTINE LATTESAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !          KFLEV   - number of layers.
 !          KFLSA   - lower number of layer for arrays with extra-layers.
 !          KFLEN   - upper number of layer for arrays with extra-layers.
-!          KLOSP   - 0 or 1: ln(ps) or ps as prognostic variable in
-!                    continuity equation.
 !          KVLAG   - type of SL discretisation for continuity equation.
-!          PDT     - time step for the first time-integration step of
+!          PDTS2   - 0.5*"pdt", where "pdt"=
+!                    time step for the first time-integration step of
 !                    a leap-frog scheme or all time-integration steps of
 !                    a two-time level scheme; 2*time step for the following
 !                    time-integration steps of a leap-frog scheme.
-!          PDTS2   - 0.5*PDT.
 !          PBDT    - zbt if semi-implicit scheme with unreduced
 !                    divergence, zbt*(c**2/GM**2) if semi-implicit
 !                    scheme with reduced divergence, where zbt
@@ -68,69 +71,56 @@ SUBROUTINE LATTESAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !          PXI     - coeff. for "alternative averaging" in 2TL scheme
 !          PCMSLP0 - Coefficient for Tanguay/Ritchie modification.
 !          PTSUR   - Standard surface temperature.
-!          PVP00   - Standard surface pressure.
 !          PRD     - Dry air constant.
 !          KSTEP   - Number of the current time-step.
 !          KTRSLTYPE - Storage mode for semi-Lag. trajectory (1 or 2)
 !          LDTWOTL - .T./.F.: Two-time level/Three-time level SL scheme.
-!          LDVENIN - .T./.F.: Vertical non-interpolating/Vertical interpolating
-!                    semi-lagrangian scheme.
 !          LDSETTLS- .T./.F.: Stable/Conventional extrapolations for SL2TL.
 !          PESGP   - (1 + uncentering factor).
 !          PESGM   - (1 - uncentering factor).
-!          PVDELB  - (Delta B) on layers (p=A+B*ps).
-!          POROG   - Orography.
-!          POROGL  - Zonal derivative of orography.
-!          POROGM  - Meridian derivative of orography.
+!          PVDELB  - (Delta B) on layers (prehyd=A+B*prehyds).
+!          POROG   - Surface orography.
+!          POROGL  - Zonal derivative of surface orography.
+!          POROGM  - Meridian derivative of surface orography.
 ! ------------------------- trajectory variables ----------------------
-!          PEVEL5  - w=(etadot*dp/deta) at t.
-!          PDELP5  - pressure depths (Delta p) on layers at t.
-!          PRES5   - pressure on an interlayer at t.
+!          PEVEL5  - "etadot * d prehyd/d eta" at t.
+!          PDELP5  - pressure depths (Delta prehyd) on layers at t.
+!          PRES5   - hydrostatic pressure on an interlayer at t.
 !          PUT5    - U-component of the wind at t.
 !          PVT5    - V-component of the wind at t.
 !          PDIVT5  - divergence at t.
-!          PSPT5L  - zonal derivative of the pressure
-!                    prognostic variable at t (ps or ln(ps)).
-!          PSPT5M  - meridian derivative of the pressure
-!                    prognostic variable at t (ps or ln(ps)).
+!          PSPT5   - ln(prehyds) at t.
+!          PSPT5L  - zonal derivative of "ln(prehyds)" at t.
+!          PSPT5M  - meridian derivative of "ln(prehyds)" at t.
 ! ---------------------------------------------------------------------
 
 !        INPUT/OUTPUT:
 !          PSPNLT9 - nonlinear term in continuity-equn at t-dt.
-!          PCL0    - 3D semi-lagrangian quantity to be interpolated at the
-!                    medium point for the continuity equation.
-!          PX0     - 2D semi-lagrangian quantity to be interpolated at the
-!                    medium point if KVLAG=1, or second quantity to be
-!                    interpolated (linearly) at the origin point if KVLAG=3 for
-!                    the continuity equation.
-!          PCL9    - 3D semi-lagrangian quantity to be interpolated at the
-!                    origin point for the continuity equation.
-!          PX9     - 2D semi-lagrangian quantity to be interpolated at the
-!                    origin point for the continuity equation.
+!          PCL9    - 3D SL quantity to be interpolated at O
+!                    for the continuity equation.
+!          PX9     - 2D SL quantity to be interpolated at O
+!                    for the continuity equation.
 !          PSPT1   - t+dt term and other final point terms
 !                    for the continuity equation.
-!          PSDIV0  - semi-implicit term at time t for continuity equation
-!                    (Nu*D).
-!          PSDIV9  - semi-implicit term at time t-dt for continuity equation
-!                    (Nu*D).
-!          PEVEL   - w=(etadot*dp/deta) at t.
-!          PDELP0  - pressure depths (Delta p) on layers at t.
-!          PRES0   - pressure on an interlayer at t.
-!          PRES9   - pressure on an interlayer at t-dt.
+!          PSDIV0  - SI term at time t for continuity equation (Nu*D).
+!          PEVEL   - "etadot * d prehyd/d eta" at t.
+!          PDELP0  - pressure depths (Delta prehyd) on layers at t.
+!          PRES0   - hydrostatic pressure on an interlayer at t.
 !          PUT0    - U-component of the wind at t.
 !          PVT0    - V-component of the wind at t.
 !          PDIVT0  - divergence at t.
-!          PSPT0   - ps (KLOSP=1) or ln(ps) (KLOSP=0) at t.
-!          PSPT0L  - zonal derivative of the pressure
-!                    prognostic variable at t (ps or ln(ps)).
-!          PSPT0M  - meridian derivative of the pressure
-!                    prognostic variable at t (ps or ln(ps)).
-!          PSPT9   - ps (KLOSP=1) or ln(ps) (KLOSP=0) at t-dt.
+!          PSPT0   - ln(prehyds) at t.
+!          PSPT0L  - zonal derivative of "ln(prehyds)" at t.
+!          PSPT0M  - meridian derivative of "ln(prehyds)" at t.
 !          PSPSI   - Part of the t semi-implicit term evaluated at the
 !                    final point in the continuity equation, match with
 !                    the notation [ - beta (Delta t/2) "cursive B" ] of the
-!                    documentation..
+!                    documentation.
 ! ---------------------------------------------------------------------
+
+!        INPUT-TEST:
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -155,6 +145,8 @@ SUBROUTINE LATTESAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !     Modifications.
 !     --------------
 !        Original : 99/10/12.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!        R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -163,27 +155,23 @@ SUBROUTINE LATTESAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 IMPLICIT NONE
 
 
-!     INPUT:
+! * INPUT:
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
 INTEGER_M,INTENT(IN) ::  KFLEV
 INTEGER_M,INTENT(IN) ::  KFLSA
 INTEGER_M,INTENT(IN) ::  KFLEN
-INTEGER_M,INTENT(IN) ::  KLOSP
 INTEGER_M,INTENT(IN) ::  KVLAG
-REAL_B,INTENT(IN) ::  PDT
 REAL_B,INTENT(IN) ::  PDTS2
 REAL_B,INTENT(IN) ::  PBDT(KPROMA)
 REAL_B,INTENT(IN) ::  PXI
 REAL_B,INTENT(IN) ::  PCMSLP0
 REAL_B,INTENT(IN) ::  PTSUR
-REAL_B,INTENT(IN) ::  PVP00
 REAL_B,INTENT(IN) ::  PRD
 INTEGER_M,INTENT(IN) ::  KSTEP
 INTEGER_M,INTENT(IN) ::  KTRSLTYPE
 LOGICAL,INTENT(IN) ::  LDTWOTL
-LOGICAL,INTENT(IN) ::  LDVENIN
 LOGICAL,INTENT(IN) ::  LDSETTLS
 REAL_B,INTENT(IN) ::  PESGP
 REAL_B,INTENT(IN) ::  PESGM
@@ -201,29 +189,27 @@ REAL_B,INTENT(IN) ::  PSPT5(KPROMA)
 REAL_B,INTENT(IN) ::  PSPT5L(KPROMA)
 REAL_B,INTENT(IN) ::  PSPT5M(KPROMA)
 
-!     INPUT/OUTPUT:
+! * INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) ::  PSPNLT9(KPROMA,KFLEV)
-REAL_B,INTENT(INOUT) ::  PCL0(KPROMA,KFLSA:KFLEN)
-REAL_B,INTENT(INOUT) ::  PX0(KPROMA)
 REAL_B,INTENT(INOUT) ::  PCL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PX9(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSPT1(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSDIV0(KPROMA,0:KFLEV)
-REAL_B,INTENT(INOUT) ::  PSDIV9(KPROMA,0:KFLEV)
 REAL_B,INTENT(INOUT) ::  PEVEL(KPROMA,0:KFLEV)
 REAL_B,INTENT(INOUT) ::  PDELP0(KPROMA,0:KFLEV+1)
 REAL_B,INTENT(INOUT) ::  PRES0(KPROMA,0:KFLEV)
-REAL_B,INTENT(INOUT) ::  PRES9(KPROMA,0:KFLEV)
 REAL_B,INTENT(INOUT) ::  PUT0(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PVT0(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PDIVT0(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PSPT0(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSPT0L(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSPT0M(KPROMA)
-REAL_B,INTENT(INOUT) ::  PSPT9(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSPSI(KPROMA)
 
-!     LOCAL:
+! * INPUT-TEST:
+CHARACTER*8,INTENT(IN) :: CDLOCK
+
+! * LOCAL REAL ARRAYS:
 !     Variables depending on second-order uncentering "xidt":
 !       - first timestep: ZXIGM=1-xidt; ZXIGP=1+xidt
 !       - other timesteps: ZXIGM=ZXIGP=1+xidt
@@ -242,14 +228,18 @@ REAL_B :: ZMOYSPNL(KPROMA)
 REAL_B :: ZSPTB(KPROMA)
 REAL_B :: ZUSPS0(KPROMA)
 REAL_B :: ZUSPS5(KPROMA)
-REAL_B :: ZUSPS9(KPROMA)
 
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS:
 INTEGER_M :: JLEV, JROF
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZCMSLP, ZMOYS2, ZMOYS3, ZSPTC, ZXIGM, ZXIGP
+! * LOCAL REAL SCALARS:
+REAL_B :: ZCMSLP, ZXIGM, ZXIGP
 
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'LATTESAD') CALL ABOR1('LATTESAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -260,17 +250,10 @@ DO JROF=KSTART,KPROF
   ZUSPS0(JROF) = _ZERO_
 ENDDO
 
-IF (KLOSP == 0) THEN
-  DO JROF=KSTART,KPROF
-    ZUSPS5(JROF)=_ONE_/PRES5(JROF,KFLEV)
-  ENDDO
-  ZCMSLP=PCMSLP0/(PRD*PTSUR)
-ELSEIF (KLOSP == 1) THEN
-  DO JROF=KSTART,KPROF
-    ZUSPS5(JROF)=_ONE_
-  ENDDO
-  ZCMSLP=PCMSLP0*PVP00/(PRD*PTSUR)
-ENDIF
+DO JROF=KSTART,KPROF
+  ZUSPS5(JROF)=_ONE_/PRES5(JROF,KFLEV)
+ENDDO
+ZCMSLP=PCMSLP0/(PRD*PTSUR)
 
 IF (KSTEP <= 0) THEN
   ZXIGM=(_ONE_-PXI)
@@ -280,18 +263,21 @@ ELSE
   ZXIGP=(_ONE_+PXI)
 ENDIF
 
+!     ------------------------------------------------------------------
 
 !*       *   Continuity equation.
 
 IF (LDTWOTL) THEN
 
-  IF (KVLAG == 1) THEN   !!! TL/AD NOT DONE !!!
+! * Remark: the computation of "ZSPTB" matches with an old
+!   version of the direct code which has been optimised since a couple of
+!   cycles (use input array "PSDVBC" in the direct code).
 
-  ELSEIF (KVLAG == 2) THEN   !!! TL/AD NOT DONE !!!
+  IF (KVLAG == 2) THEN   !!! TL/AD NOT DONE !!!
 
   ELSEIF (KVLAG == 3) THEN
 
-! compute perturbation terms
+!   * compute perturbation terms
 
     IF (PXI > _ZERO_) THEN
       DO JROF=KSTART,KPROF
@@ -447,12 +433,10 @@ ELSE         !!! TL/AD NOT DONE FOR THREE-TIME-LEVEL SCHEME !!!
 
 ENDIF
 
-IF (KLOSP == 0) THEN
-  DO JROF=KSTART,KPROF
-    PRES0(JROF,KFLEV)=&
-     &PRES0(JROF,KFLEV)-ZUSPS0(JROF)/(PRES5(JROF,KFLEV)**2)
-  ENDDO
-ENDIF
+DO JROF=KSTART,KPROF
+  PRES0(JROF,KFLEV)=&
+   &PRES0(JROF,KFLEV)-ZUSPS0(JROF)/(PRES5(JROF,KFLEV)**2)
+ENDDO
 
 !     ------------------------------------------------------------------
 

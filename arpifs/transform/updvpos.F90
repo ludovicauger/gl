@@ -16,8 +16,7 @@ USE YOMFPC   , ONLY : CFPFMT   ,RFP3P    ,RFP3H    ,RFP3TH   ,&
             &RFP3PV   ,NRFP3S   ,NFPDOM   ,NFP3DF   ,NFP2DF   ,&
             &NFP3DFS  ,NFP3DFP  ,NFP3DFT  ,NFP3DFH  ,NFP3DFV  ,&
             &NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,&
-            &LFIT2D   ,LFITP    ,LFITH    ,LFITT    ,LFITV    ,LFITS,&
-            &NFPSPLIT ,MFP3DYN  ,NFPTRSPLIT,LFPSPLIT
+            &LFIT2D   ,LFITP    ,LFITH    ,LFITT    ,LFITV    ,LFITS
 USE YOMVPOS  , ONLY : QFPTYPE
 USE YOMAFN   , ONLY : TFP_U    ,TFP_V    ,TFP_T    ,TFP_Q    ,TFP_W    ,&
            &TFP_S    ,TFP_CLF  ,TFP_O3MX ,TFP_DYNDS
@@ -121,6 +120,7 @@ USE YOMAFN   , ONLY : TFP_U    ,TFP_V    ,TFP_T    ,TFP_Q    ,TFP_W    ,&
 !    D. Dent      : 00-04-12 Support for computation of Montgomery geopotential
 !    R. El Khatib : 01-03-09 configuration for bi-dimensional fields revisited
 !    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
+!    R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 #endif
 
@@ -165,7 +165,7 @@ LOGICAL :: LLDIL
 LOGICAL :: LLSURF
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ILOOPTR, IMAXLOOP, JLEV, I, J
+INTEGER_M :: JLEV, I, J
 
 CHARACTER(LEN=1) :: CL2VH ! configuration for surface-independent 2D fields
 CHARACTER(LEN=1) :: CL2CP ! configuration for surface-dependent 2D fields
@@ -263,56 +263,6 @@ ELSEIF (CDCONF == 'M') THEN
       QFPTYPE%IDMP(1,JLEV,J)=1
     ENDDO
   ENDDO
-  IF (LFPSPLIT) THEN
-!   Re-selection of the fields :
-    QFPTYPE%LL(:)=.FALSE.
-    ILOOPTR=NFPTRSPLIT
-    IMAXLOOP=NFPTRSPLIT+NFPSPLIT-1
-    IF( IMAXLOOP >= MFP3DYN ) THEN
-!     Treatment of surface fields
-      DO J=1, JPOSDYN
-        QFPTYPE%LL(J)=QFPTYPE%LL(J).OR.(TFP_DYNDS(J)%ILMOD == 1)
-      ENDDO
-    ENDIF
-    IF( (ILOOPTR == 1).AND.(ILOOPTR <= IMAXLOOP) ) THEN
-      I=TFP_U%ICOD
-      QFPTYPE%LL(I)=QFPTYPE%LL(I).OR.(TFP_DYNDS(I)%ILMOD > 1)
-      ILOOPTR=ILOOPTR + 1
-      I=TFP_V%ICOD
-      QFPTYPE%LL(I)=QFPTYPE%LL(I).OR.(TFP_DYNDS(I)%ILMOD > 1)
-      ILOOPTR=ILOOPTR + 1
-    ENDIF
-    IF( (ILOOPTR == 3).AND.(ILOOPTR <= IMAXLOOP) ) THEN
-      I=TFP_T%ICOD
-      QFPTYPE%LL(I)=QFPTYPE%LL(I).OR.(TFP_DYNDS(I)%ILMOD > 1)
-      ILOOPTR=ILOOPTR + 1
-    ENDIF
-    IF ( (ILOOPTR == 4).AND.(ILOOPTR <= IMAXLOOP) ) THEN
-      I=TFP_Q%ICOD
-      QFPTYPE%LL(I)=QFPTYPE%LL(I).OR.(TFP_DYNDS(I)%ILMOD > 1)
-      ILOOPTR=ILOOPTR + 1
-    ENDIF
-    IF ( (ILOOPTR == 5).AND.(ILOOPTR <= IMAXLOOP) ) THEN
-      I=TFP_W%ICOD
-      QFPTYPE%LL(I)=QFPTYPE%LL(I).OR.(TFP_DYNDS(I)%ILMOD > 1)
-      ILOOPTR=ILOOPTR + 1
-    ENDIF 
-    IF ( (ILOOPTR == 6).AND.(ILOOPTR <= IMAXLOOP) ) THEN
-      I=TFP_S%ICOD
-      QFPTYPE%LL(I)=QFPTYPE%LL(I).OR.(TFP_DYNDS(I)%ILMOD > 1)
-      ILOOPTR=ILOOPTR + 1
-    ENDIF 
-    IF ( (ILOOPTR == 7).AND.(ILOOPTR <= IMAXLOOP) ) THEN
-      I=TFP_CLF%ICOD
-      QFPTYPE%LL(I)=QFPTYPE%LL(I).OR.(TFP_DYNDS(I)%ILMOD > 1)
-      ILOOPTR=ILOOPTR + 1
-    ENDIF 
-    IF ( (ILOOPTR == 8).AND.(ILOOPTR <= IMAXLOOP) ) THEN
-      I=TFP_O3MX%ICOD
-      QFPTYPE%LL(I)=QFPTYPE%LL(I).OR.(TFP_DYNDS(I)%ILMOD > 1)
-      ILOOPTR=ILOOPTR + 1
-    ENDIF
-  ENDIF
   DO J=1,JPOSDYN
     IF (.NOT.QFPTYPE%LL(J)) THEN
       QFPTYPE%ISKP(J)=0

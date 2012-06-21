@@ -1,13 +1,14 @@
 SUBROUTINE CAPOTX ( KTSK, KNBPT,&
                     &PUT, PVT, PTT, PQT, PSPT, PGP,&
                     &PGM, PGELAT, PGELAM, PGNORDL, PGNORDM, PRCORI,&
-                    &PGEMU, PCAGUE, PESIG, PSGPHI, PSGHUM, PCAPER )
+                    &PGEMU, PCAGUE, PESIG, PSGPHI, PSGHUM)
 
 !****-------------------------------------------------------------------
 !****   CAPOTX : ROUTINE MENU DE L'ANALYSE
 !****   ------
 !****  Auteurs :     P.MOLL 05/92, VC 03/93,08/94
 !      Modif   :     LG  03/00 LAESNM not in the if for call caclsi
+!        R. El Khatib : 01-08-07 Pruning options
 !****-------------------------------------------------------------------
 !***  ARGUMENTS : IN      KTSK  : numero de la tache (1 si MP)
 !***  ---------   IN      KNBPT : nb de points a traiter
@@ -16,7 +17,7 @@ SUBROUTINE CAPOTX ( KTSK, KNBPT,&
 !***              IN      PGM,PGELAT,PGELAM,PGEMU,} geometrie du modele
 !***                      PGNORDL,PGNORDM,PRCORI  } sur domaine de travail
 !***              IN      PCAGUE,PESIG : zoom entrees analyse
-!***              OUT     PSGPHI,PSGHUM,PCAPER : extraits diagnostics
+!***              OUT     PSGPHI,PSGHUM: extraits diagnostics
 !***
 !***  Sous-programme amont : SCAN2MSM - SCAN2MDM
 !***  --------------------
@@ -28,7 +29,6 @@ SUBROUTINE CAPOTX ( KTSK, KNBPT,&
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMDYN   , ONLY : NLOSP
 USE YOMGEM   , ONLY : VBH      ,VAH
 USE QACTEX   , ONLY : LAEPDS   ,LAEUVT   ,LAEHUM   ,LAET2M   ,&
             &LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,LAEICS   ,&
@@ -36,7 +36,6 @@ USE QACTEX   , ONLY : LAEPDS   ,LAEUVT   ,LAEHUM   ,LAET2M   ,&
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
 USE QADOCK   , ONLY : NMXGBA   ,NMXGQA   ,QDSTRA   ,QDSTVA
 USE YOMDPHY  , ONLY : NGP
-USE YOMPM3A  , ONLY : NKVERT
 USE PTRGP0   , ONLY : MFSNNU0  ,MCANRI0
 !lg
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG 
@@ -55,7 +54,7 @@ REAL_B :: PTT(NPROMA,NFLEVG),PQT(NPROMA,NFLEVG),PSPT(NPROMA)
 REAL_B :: PGP(NPROMA,NGP),PGM(KNBPT),PGELAM(KNBPT),PGELAT(KNBPT)
 REAL_B :: PGNORDL(KNBPT),PGNORDM(KNBPT),PRCORI(KNBPT),PGEMU(KNBPT)
 REAL_B :: PCAGUE(2,KNBPT),PESIG(2*NFLEVG+5,KNBPT),PSGPHI(NFLEVG,KNBPT)
-REAL_B :: PSGHUM(NFLEVG,KNBPT),PCAPER(3,NKVERT,KNBPT)
+REAL_B :: PSGHUM(NFLEVG,KNBPT)
 
 INTEGER_M :: INPR(KNBPT), JROF
 REAL_B :: ZOLDT(KNBPT,NFLEVG), ZPSPS(NPROMA), ZPSLN(NPROMA)
@@ -70,13 +69,8 @@ INTEGER_M :: IQUOI, ITYP, Ixx
 !**  - 1 - PREPARATIFS.
 !**        -----------
 
-IF (NLOSP == 0) THEN
-  ZPSPS(1:KNBPT) = EXP(PSPT(1:KNBPT))
-  ZPSLN(1:KNBPT) = PSPT(1:KNBPT)
-ELSE
-  ZPSPS(1:KNBPT) = PSPT(1:KNBPT)
-  ZPSLN(1:KNBPT) = LOG(PSPT(1:KNBPT))
-ENDIF
+ZPSPS(1:KNBPT) = EXP(PSPT(1:KNBPT))
+ZPSLN(1:KNBPT) = PSPT(1:KNBPT)
 
 ! calculs de couche limite
 IF ( LAET2M .OR. LAEH2M .OR. LAEV1M .OR. LAEICS ) THEN
@@ -113,11 +107,7 @@ IF ( LAEPDS ) THEN
   CALL CAPSAX(NPROMA,KNBPT,KTSK,PGP,&
              &PTT(1,NFLEVG),PQT(1,NFLEVG),ZPSPS,ZPSLN,&
              &PESIG,PCAGUE,PGELAT,PGELAM)
-  IF (NLOSP == 0) THEN
-    PSPT(1:KNBPT) = ZPSLN(1:KNBPT)
-  ELSE
-    PSPT(1:KNBPT) = ZPSPS(1:KNBPT)
-  ENDIF
+  PSPT(1:KNBPT) = ZPSLN(1:KNBPT)
 
   CALL CACDGU(KTSK, 'PS ANALYSE      ', 2, ZPSPS,&
              &NPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
@@ -151,7 +141,7 @@ IF ( LAEUVT ) THEN
   CALL CAVTAX(NPROMA,KNBPT,KTSK,&
              &PUT,PVT,PTT,ZPRESFLN,&
              &PGNORDL,PGNORDM,PGM,PGELAT,PGELAM,PRCORI,&
-             &PCAGUE,PESIG,PSGPHI,PCAPER)
+             &PCAGUE,PESIG,PSGPHI)
   CALL CACDGU(KTSK, 'TT ANALYSE      ', 9, PTT,&
              &NPROMA, KNBPT, 1, NFLEVG, PGELAM, PGELAT)
   CALL CACDGU(KTSK, 'UU ANALYSE      ',10, PUT,&

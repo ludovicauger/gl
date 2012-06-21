@@ -44,6 +44,7 @@ SUBROUTINE WRMLFPL(CDCONF)
 !       Modified : 99-03-26  J Teixeira    Surface tiling
 !       R. El Khatib : 99-12-28 remove poles rows
 !       D.Dent       : 00-09-01 convert from MPE to MPL
+!       R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -79,7 +80,7 @@ USE YOMCST   , ONLY : RDAY     ,RG
 USE YOMAFN   , ONLY : MNAMPDS
 USE YOMFPC   , ONLY : CFPFMT   ,MFPPHY   ,NFPPHY
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGPL  ,NFPRGPG
-USE YOMFPIOS , ONLY : NPCKFFPP ,NEXPBFPP ,NFPXFLD
+USE YOMFPIOS , ONLY : NFPXFLD
 USE YOMPFPB  , ONLY : NLENPFPBL,GPFPBUF  ,NSTAPFPB
 USE YOMFP4   , ONLY : NPHYFPB
 USE YOMFP4L  , ONLY : NDYNFPL  ,NAUXFPL  ,NGT0FPL  ,NGT03FPL

@@ -39,8 +39,7 @@ SUBROUTINE REDMO(KLEN)
 
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMNMEV  , ONLY : ND1EVENT
-USE YOMDB    , ONLY : MLNKH2B  ,MOBODY   ,MOBHDR   ,MDBOTP   ,&
-            &         MDBVNM   ,MDBDSTA  ,MDBDEV1
+USE YOMDB
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMSCC   , ONLY : LSCDPR
 
@@ -58,6 +57,8 @@ INTEGER_M :: IDSTA(4)
 LOGICAL :: LLPS, LLZ
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

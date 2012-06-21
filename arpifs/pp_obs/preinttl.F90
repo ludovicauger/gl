@@ -86,6 +86,7 @@ SUBROUTINE PREINTTL(KDLEN,KLEN,KSET,&
 !     E.Andersson 96-02-07 : Introduce SCATT
 !     E.Andersson 97-11-14 : GOM-variables more flexible
 !     E.Andersson 99-07-02 : Incorporate clouds
+!     R. El Khatib : 01-08-07 Pruning options
 !     ------------------------------------------------------------------
 
 
@@ -94,7 +95,6 @@ SUBROUTINE PREINTTL(KDLEN,KLEN,KSET,&
 USE YOMDIM   , ONLY : NFLEVG   ,NPPM
 USE YOMSTA   , ONLY : NLEXTRAP
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
-USE YOMDYN   , ONLY : NLOSP
 USE YOMMVO   , ONLY :&
             &GOMU     ,GOMV     ,GOMT     ,GOMQ     ,GOMO3    ,GOSP     ,&
             &GSMU     ,GSMV     ,GSMT     ,GSMQ     ,GSMO3    ,&
@@ -110,7 +110,7 @@ USE YOMMVO   , ONLY :&
 USE YOMOBA   , ONLY : MAPOMM
 USE YOMOBSET , ONLY : MTYPOB
 USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
-USE YOMDB    , ONLY : MOBHDR, MDB_abnob_AT_index
+USE YOMDB
 IMPLICIT NONE
 
 INTEGER_M, INTENT(IN) :: KSET,KDLEN,KLEN
@@ -153,6 +153,8 @@ REAL_B ::&
 REAL_B :: ZQI(KDLEN,  NFLEVG     ),ZQL(KDLEN,  NFLEVG     )
 INTEGER_M :: IOBSTYPE,IABNOB,IPOSM,ISET,ILEN,JOBS,JLEV
 
+#include "openmp_obs.h"
+
 !     ------------------------------------------------------------------
 !*
 !*
@@ -169,7 +171,7 @@ IF(KSET < 0) GOTO 120
 !*          1.1   FIND OUT RELEVANT ARRAYS FOR EACH OBSERVATION
 
 DO JOBS = 1,ILEN
-  IABNOB = MOBHDR(JOBS,MDB_abnob_AT_index)
+  IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
   IPOSM  = MAPOMM(IABNOB)
 
 !*          1.1.2 SURFACE PRESSURE
@@ -182,14 +184,12 @@ DO JOBS = 1,ILEN
     PRESH(JOBS,NFLEVG) = GOSP(IPOSM)
   ENDIF
 
-  IF(NLOSP /= 1) THEN
-    PRESH(JOBS,NFLEVG)=PRESH5(JOBS,NFLEVG)*PRESH(JOBS,NFLEVG)
-  ENDIF
+  PRESH(JOBS,NFLEVG)=PRESH5(JOBS,NFLEVG)*PRESH(JOBS,NFLEVG)
 
 ENDDO
 
 DO JOBS = 1,ILEN
-  IABNOB = MOBHDR(JOBS,MDB_abnob_AT_index)
+  IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
   IPOSM  = MAPOMM(IABNOB)
 
 !*          1.1.3 FILL OUT THE AD HOC ARRAYS WITH THE MODEL VALUES FOR

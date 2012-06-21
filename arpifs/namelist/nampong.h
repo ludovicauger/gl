@@ -5,9 +5,6 @@
 !               PLANE REGIMES
 
 !     ------------------------------------------------------------------
-NAMELIST/NAMPONG/ LEPONGE &
-                &,REPONCO,REPONTP,REPONBT &
-                &,RWIDTH ,RAGNESI &
-                &,RU00   ,RV00   ,RT00 ,RSV00
+NAMELIST/NAMPONG/LEPONGE,REPONCO,REPONTP,REPONBT,RWIDTH,RU00,RV00,RT00,RSV00
 ! ----------------------------------------------------------------------
 

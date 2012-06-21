@@ -39,9 +39,7 @@ USE YOMVRTL  , ONLY : LINCV    ,LINCVDBG ,NUPINCV  ,RINCVLIM ,&
 USE YOMCMHDR , ONLY : NCDTBP   ,NCDTOC
 USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMANCS  , ONLY : RMDI
-USE YOMDB    , ONLY : MOBODY   ,MOBHDR   ,ROBODY   ,MDBOCH   ,&
-            &         MDBOTP   ,MDBIFC1  ,MDBIOMN  ,MDBFOE   ,&
-            &         MDBFLG   ,MDBDSTA  ,MDBDEV1  ,MLNKH2B
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -54,6 +52,8 @@ INTEGER_M :: JBODY,JOBS,ICMBFL,ICMBRIL,IIVNM,IBODY, &
             &ICMOCH,ICDTYPE,ITYPE,ICMRLN,IFLAG
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
 

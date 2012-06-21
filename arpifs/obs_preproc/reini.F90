@@ -33,9 +33,7 @@ SUBROUTINE REINI
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMSCC   , ONLY : LSRERUN
-USE YOMDB    , ONLY : MLNKH2B  ,MOBODY   ,MOBHDR   ,MDBRST   ,&
-            &         MDBREV1  ,MDBRBLE  ,MDBFLG   ,MDBDSTA  ,&
-            &         MDBDEV1  ,MDBDBLE
+USE YOMDB
 
 
 IMPLICIT NONE
@@ -48,6 +46,8 @@ REAL_B :: ZINFO
 
 
 #include "fcobs.h"
+
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

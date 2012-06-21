@@ -11,7 +11,6 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFPASS   ,NFLSUR   ,NSPEC2G  ,&
 USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
 USE YOMCT0   , ONLY : N3DINI   ,NPROC    ,LNHDYN   ,LELAM    ,NPRTRV   ,&
            &NPRTRW
-USE YOMDYN   , ONLY : SITLAF   ,SIDPHI
 USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,NSTRIN   ,NPTRLL   ,NBSETLEV ,&
            &NBSETSP  ,MYSETW
 USE YOMMPG   , ONLY : NPOSSP
@@ -74,6 +73,9 @@ USE YOMAFN   , ONLY : TFP_SP   ,TFP_FIS  ,TFP_T    ,TFP_Q    ,TFP_W    ,&
 !        Modified by M. SZCZECH : 00-04-18: spectral thermodynamic ozon.
 !        Modified by M. SZCZECH : 00-10-04: additional test for ozon 
 !      R. El Khatib : 00-08-18 derived type
+!          J. Masek : 01-06-25 rescaling of new NH variables
+!      R. El Khatib : 01-05-10 Harmonization with wrspeca ; remove blending (dead)
+!        R. El Khatib : 01-08-07 Pruning options
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -113,8 +115,8 @@ REAL_B,    INTENT(OUT) :: PSPUB (NFLSUR),PSPVB(NFLSUR)
 !     CLU    : local name for wind, component along x axis
 !     CLV    : local name for wind, component along y axis
 
-INTEGER_M :: IFLDSPG, ICHUNKS, JCH, ICHOFF, IPT, JV, JVAR, JSP, ISPOFF, JSETW
-INTEGER_M :: JFLD, IFLDG, JACTION, ISEND, IRECV, IDEB, IFIN, IINDEX, IPROC
+INTEGER_M :: IFLDSPG, ICHUNKS, JCH, ICHOFF, IPT, JV, JVAR, JSP, ISPOFF, I3DINI
+INTEGER_M :: JFLD, IFLDG, JACTION, ISEND, IRECV, IDEB, IFIN, IINDEX, JROC
 INTEGER_M :: INFD(NPROC), IFLDOFF(NPROC), IREP, IUNTIN
 INTEGER_M :: IDATEF(11)
 LOGICAL   :: LLCOSP = .TRUE.
@@ -137,6 +139,9 @@ END INTERFACE
 
 !      -----------------------------------------------------------
 
+I3DINI=N3DINI
+LLINOR=LDINOR
+
 ! Temporarily fix : 
 ! the name 'SPECSURFGEOPOTENTIEL' is hard-coded because : 
 ! PROGRIB cannot read any field named 'SPECSURFGEOPOTENTIEL',
@@ -151,20 +156,7 @@ CLFIS='SPECSURFGEOPOTEN'
 !        1.1 Open file
 
 IF (KFILE == 4) THEN
-! All processors open the file to get the blending signal
-  CALL OPENFA(KFILE,IUNTIN,IDEB,IFIN,IINDEX,IDATEF)
-  LDATA = (IUNTIN > 0) 
-  IF (LDATA) THEN
-!   I/O processors start the task while the others close the file
-    IF (MYPROC <= NSTRIN) THEN
-      ALLOCATE(ZDATA(NSEFRE))
-    ELSE
-      CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
-    ENDIF   
-  ELSE
-    WRITE(NULOUT,*)' FILE FOR BLENDING IS MISSING !!'
-    WRITE(NULOUT,*)' *** ABORT BLENDING ***'
-  ENDIF
+  CALL ABOR1('SUSPECA : BLENDING REMOVED')
 ELSE
   LDATA = .TRUE.
   IF (MYPROC <= NSTRIN) THEN
@@ -173,31 +165,30 @@ ELSE
   ENDIF
 ENDIF
 
+!        2.0 Conditional allocations
+
+IF (LELAM) THEN
+  ALLOCATE(ZSPU(NFLSUR,NSPEC2))
+  ALLOCATE(ZSPV(NFLSUR,NSPEC2))
+ENDIF
+
+
 !        1.2 Count fields
 
 IFLDSPG=0
-IF (LDATA) THEN
 ! Orography :
-  IF (LDINOR) THEN
-    IFLDSPG=IFLDSPG+1
-  ENDIF
+IF (LLINOR) THEN
+  IFLDSPG=IFLDSPG+1
+ENDIF
 ! Ps and 3D fields :
-  IF (N3DINI == 0) THEN
-    IFLDSPG = IFLDSPG + 1 + NS3D*NFLEVG
-  ENDIF
+IF (I3DINI == 0) THEN
+  IFLDSPG = IFLDSPG + 1 + NS3D*NFLEVG
 ENDIF
 
 !*       2. INITIALIZE FROM FILE
 !           --------------------
 
 IF (IFLDSPG > 0) THEN
-
-!        2.0 Conditional allocations
-
-  IF (LELAM) THEN
-    ALLOCATE(ZSPU(NFLSUR,NSPEC2))
-    ALLOCATE(ZSPV(NFLSUR,NSPEC2))
-  ENDIF
 
 !        2.1 Setup various local variables related to file
 
@@ -211,7 +202,7 @@ IF (IFLDSPG > 0) THEN
   IPT=0
 
   ! Orography :
-  IF (LDINOR) THEN
+  IF (LLINOR) THEN
     IF (IPT+1 > IFLDSPG) THEN
       CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
     ELSE
@@ -225,7 +216,7 @@ IF (IFLDSPG > 0) THEN
   ENDIF
 
   ! Ps and 3D fields :
-  IF (N3DINI == 0) THEN
+  IF (I3DINI == 0) THEN
     IF (IPT+1 > IFLDSPG) THEN
       CALL ABOR1('SUSPECA : INTERNAL ERROR IN SETUP OF FIELDS')
     ELSE
@@ -390,54 +381,48 @@ IF (IFLDSPG > 0) THEN
 
       CALL SUMPIOH(IFLDSCH(JCH),NPROC,NSTRIN,INFD,IFLDOFF)
 
-      IF (JACTION == ISEND) THEN     
+      IF (JACTION == ISEND .AND. INFD(MYPROC) > 0) THEN     
 
-!*         2.3.2 I/O processors read and send fields to set-V processors
+!*       2.3.2 I/O processors read and send fields to set-V processors
 
-        IF (INFD(MYPROC) > 0) THEN
-          ALLOCATE(ZSPBUF(NSPEC2G,INFD(MYPROC)))
-          DO JFLD=1,INFD(MYPROC) 
-            IFLDG=ICHOFF+IFLDOFF(MYPROC)+JFLD
-            CALL FACILE(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
-             &ZDATA,LLCOSP)
-            CALL SPREORD(1,ZDATA,ZSPBUF(1,JFLD),LLFILE_TO_MODEL)
-          ENDDO
-          IF (ISEND /= IRECV) THEN
-            CALL DISSPEC0(MYPROC,IVDIS(JCH),JCH,JACTION,NSPEC2G,INFD(MYPROC),&
-             &NPOSSP,NPRTRW,ZSPBUF)
-          ENDIF
-          IF (IVDIS(JCH) /= MYSETV) THEN
-            DEALLOCATE(ZSPBUF)
-          ENDIF
+        ALLOCATE(ZSPBUF(NSPEC2G,INFD(MYPROC)))
+        DO JFLD=1,INFD(MYPROC) 
+          IFLDG=ICHOFF+IFLDOFF(MYPROC)+JFLD
+          CALL FACILE(IREP,IUNTIN,CLPREF(IFLDG),ILEVG(IFLDG),CLSUFF(IFLDG),&
+           &ZDATA,LLCOSP)
+          CALL SPREORD(1,ZDATA,ZSPBUF(1,JFLD),LLFILE_TO_MODEL)
+        ENDDO
+        IF (NPROC > 1) THEN
+          CALL DISSPEC0(MYPROC,IVDIS(JCH),JCH,ISEND,NSPEC2G,INFD(MYPROC),&
+           &NPOSSP,NPRTRW,ZSPBUF)
+        ENDIF
+        IF (IVDIS(JCH) /= MYSETV) THEN
+!         Release array because we are not the same V-set (nothing more to do)
+          DEALLOCATE(ZSPBUF)
         ENDIF
 
       ENDIF
 
-!*         2.3.3 set-V processors (receive and) split the spectral buffer
+!*         2.3.3 set-V processors (possibly receive and) split the spectral buffer
 
       IF (IVDIS(JCH) == MYSETV) THEN
 
-      DO JSETW=1, NPRTRW
-        CALL SET2PE(IPROC,0,0,JSETW,MYSETV)
-        IF (INFD(IPROC) > 0) THEN
-          IF (JACTION == ISEND) THEN
-            IF (JSETW == MYSETW) THEN
-              ISPOFF=NPOSSP(MYSETW)-1
-            ELSE 
-              CYCLE
-            ENDIF
-          ELSEIF (JACTION == IRECV) THEN     
-            IF (JSETW == MYSETW) THEN
-              CYCLE
-            ELSE
-              ISPOFF=0
-              ALLOCATE(ZSPBUF(NSPEC2,INFD(IPROC)))
-              CALL DISSPEC0(IPROC,IVDIS(JCH),JCH,JACTION,NSPEC2,INFD(IPROC),&
-               &NPOSSP,NPRTRW,ZSPBUF)
-            ENDIF 
+!       Action because we are the proper V-set (actual reception)
+        DO JROC=1,NSTRIN
+          IF (JACTION == ISEND .AND. JROC == MYPROC) THEN
+!           I fill my own buffer :
+            ISPOFF=NPOSSP(MYSETW)-1
+          ELSEIF (JACTION == IRECV .AND. JROC /= MYPROC) THEN
+!           I receive from the others :
+            ISPOFF=0
+            ALLOCATE(ZSPBUF(NSPEC2,INFD(JROC)))
+            CALL DISSPEC0(JROC,MYSETV,JCH,IRECV,NSPEC2,INFD(JROC),NPOSSP,&
+             &NPRTRW,ZSPBUF)
+          ELSE
+            CYCLE
           ENDIF
-          DO JFLD=1,INFD(IPROC)
-            IFLDG=ICHOFF+IFLDOFF(IPROC)+JFLD
+          DO JFLD=1,INFD(JROC)
+            IFLDG=ICHOFF+IFLDOFF(JROC)+JFLD
             IF     (CLSUFF(IFLDG) == CLFIS(5:)) THEN
 !             Orography :
               DO JSP=1,NSPEC2
@@ -493,14 +478,12 @@ IF (IFLDSPG > 0) THEN
             ELSEIF (CLSUFF(IFLDG) == TFP_PD%CLNAME(1:12)) THEN
 !             NH Pressure departure :
               DO JSP=1,NSPEC2
-                PSPSPD(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)/&
-                 &SITLAF(ILEVG(IFLDG))
+                PSPSPD(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
             ELSEIF (CLSUFF(IFLDG) == TFP_VD%CLNAME(1:12)) THEN
 !             NH vertical divergence :
               DO JSP=1,NSPEC2
-                PSPSVD(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)/&
-                 &SIDPHI(ILEVG(IFLDG))
+                PSPSVD(ILEVL(IFLDG),JSP)=ZSPBUF(JSP+ISPOFF,JFLD)
               ENDDO
             ELSEIF (CLSUFF(IFLDG) == TFP_O3MX%CLNAME(1:12) .AND. LSPO3) THEN
 !             Ozone :
@@ -519,8 +502,11 @@ IF (IFLDSPG > 0) THEN
             ENDIF
           ENDDO
           DEALLOCATE(ZSPBUF)
-        ENDIF
-      ENDDO
+          IF (JACTION == ISEND .AND. JROC == MYPROC) THEN
+!           My waves are filled by myself :
+            EXIT
+          ENDIF
+        ENDDO
 
       ENDIF
 
@@ -540,11 +526,11 @@ IF (IFLDSPG > 0) THEN
   DEALLOCATE(IFLDSCH)
   DEALLOCATE(IVDIS)
 
-!       2.5 Change surface pressure variable to be consistant with NLOSP
+!       2.5 Ensure the pronostic variable is Ln(Ps)
 
 ! unless KFILE=3 (file contains increments)
   IF (KFILE /= 3) THEN
-    IF (N3DINI == 0) THEN
+    IF (I3DINI == 0) THEN
       CALL SUSPSP(PSPSP)
     ENDIF
   ENDIF
@@ -554,16 +540,26 @@ IF (IFLDSPG > 0) THEN
   IF (LELAM) THEN
     WRITE (NULOUT,*)' SUSPECA : U.GEO,V.GEO --> VOR,DIV + MEAN U,V '
     CALL EUVGEOVD(NFLSUR,NFLEVL,PSPVOR,PSPDIV,PSPUB,PSPVB,ZSPU,ZSPV)
-    DEALLOCATE(ZSPU)
-    DEALLOCATE(ZSPV)
+  ENDIF
+
+!       2.7 Scale NH variables
+
+  IF ( LNHDYN .AND. N3DINI==0 ) THEN
+    CALL GNHPDVDCONV(PSPSP,PSPT,PSPSPD,PSPSVD,.FALSE.)
   ENDIF
 
 ENDIF ! (IFLDSPG > 0)
 
+!       2.6.b Release conditionnally allocated arrays
 
-!       2.7 Close file and release descriptors
+IF (LELAM) THEN
+  DEALLOCATE(ZSPU)
+  DEALLOCATE(ZSPV)
+ENDIF
 
-IF (LDATA .AND. MYPROC <= NSTRIN) THEN
+!       2.8 Close file and release descriptors
+
+IF (MYPROC <= NSTRIN) THEN
   CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
   DEALLOCATE(ZDATA)
 ENDIF
@@ -571,8 +567,8 @@ ENDIF
 !*       3. INITIALIZE WITH ARTIFICIAL DATA
 !           -------------------------------
 
-IF (N3DINI /= 0) THEN
-  LLINOR=(.NOT.LDATA) .AND. LDINOR
+IF (I3DINI /= 0) THEN
+  LLINOR=.FALSE.
   IF (LELAM .OR. LNHDYN .OR. LSPO3 .OR. (NFPASS > 0)) THEN
     CALL ABOR1('SUSPECA : MISSING CODE IN SUSPECG1')
   ENDIF

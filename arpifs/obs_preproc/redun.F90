@@ -109,7 +109,7 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
             &         NABSCD   ,NSHRED   ,NATSHS   ,NDRIBU   ,&
             &         NTEMP    ,NSYRCD   ,NPILOT   ,NPAOB
 USE YOMNMEV  , ONLY : NR1EVENT
-USE YOMDB    , ONLY : MOBHDR   ,MDBOCH   ,MDBRST   ,MDBREV1
+USE YOMDB
 
 IMPLICIT NONE
 
@@ -124,6 +124,7 @@ REAL_B :: ZINFO
 
 #include "fcobs.h"
 
+#include "openmp_obs.h"
 !*
 !     ------------------------------------------------------------------
 

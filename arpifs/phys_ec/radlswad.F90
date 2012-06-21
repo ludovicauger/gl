@@ -609,8 +609,8 @@ DO JK = 1 , KLEV
       ZTOR5(JL,JSW,JK)=_ZERO_
       ZGR5(JL,JSW,JK) =_ZERO_
       ZOR5(JL,JSW,JK) =_ZERO_
-      IF (ZFLWP5(JL,JK)+ZFIWP5(JL,JK)+ZFRWP5(JL,JK)  /= _ZERO_) THEN
-        IF (ZFLWP5(JL,JK)  /=  _ZERO_) THEN
+      IF (ZFLWP5(JL,JK)+ZFIWP5(JL,JK)+ZFRWP5(JL,JK)  >= REPSC) THEN
+        IF (ZFLWP5(JL,JK)  >=  REPSC) THEN
           IF (LOWASYF) THEN
 !-- SW: Slingo, 1989
             ZTOL5(JL,JSW,JK)=ZSWFUDG*ZFLWP5(JL,JK)&
@@ -627,7 +627,7 @@ DO JK = 1 , KLEV
           ENDIF
         ENDIF
 
-        IF (ZFIWP5(JL,JK)  /=  _ZERO_) THEN
+        IF (ZFIWP5(JL,JK)  >=  REPSC) THEN
           IF (LOIFUEC) THEN
 !-- SW: Fu-Liou
             Z1RADI5(JL,JK)=_ONE_/ZRADIP5(JL,JK)      
@@ -713,7 +713,7 @@ DO JK = 1 , KLEV
         ZGAMICE5(JL,JK) = ZGAMICE15(JL,JK) / ZBICE5(JL,JK)
         ZALFICE5(JL,JK) = ZALFICE15(JL,JK) / ZBICE5(JL,JK)
 
-        IF (ZFLWP5(JL,JK)+ZFIWP5(JL,JK) /= _ZERO_) THEN
+        IF (ZFLWP5(JL,JK)+ZFIWP5(JL,JK) >= REPSC) THEN
 ! water cloud emissivity a la Smith-Shi
           ZMULTL5(JL,JK)=1.2_JPRB-0.006_JPRB*ZRADLP5(JL,JK)
           ZMSALD5(JL,JK)= 0.158_JPRB*ZMULTL5(JL,JK)
@@ -754,7 +754,7 @@ DO JK = 1 , KLEV
           ZMSALD15(JL,JK,JRTM) = _ZERO_
           ZMSAID15(JL,JK,JRTM) = _ZERO_
 
-          IF (ZFLWP5(JL,JK)+ZFIWP5(JL,JK) /= _ZERO_) THEN
+          IF (ZFLWP5(JL,JK)+ZFIWP5(JL,JK) >= REPSC) THEN
             IF (LOWHSSS) THEN
 ! water cloud spectral emissivity a la Savijarvi (1997)
               ZMSALD15(JL,JK,JRTM)= RHSAVI(JRTM,1)+ZRADLP5(JL,JK)&
@@ -1053,7 +1053,7 @@ DO JK = KLEV, 1, -1
         ZMSAID=_ZERO_
         ZMULTL=_ZERO_
 
-        IF (ZFLWP5(JL,JK)+ZFIWP5(JL,JK) /= _ZERO_) THEN
+        IF (ZFLWP5(JL,JK)+ZFIWP5(JL,JK) >= REPSC) THEN
 
 ! effective cloudiness accounting for condensed water 
 
@@ -1152,7 +1152,7 @@ DO JK = KLEV, 1, -1
           ZMSAID=_ZERO_
           ZMULTL=_ZERO_
 
-          IF (ZFLWP5(JL,JK)+ZFIWP5(JL,JK) /= _ZERO_) THEN
+          IF (ZFLWP5(JL,JK)+ZFIWP5(JL,JK) >= REPSC) THEN
 
 ! Diffusivity correction within clouds a la Savijarvi
 !            ZDIFFD=MIN(MAX(1.517_JPRB-0.156_JPRB*LOG(ZTAUD),_ONE_),_TWO_)
@@ -1228,7 +1228,7 @@ DO JK = KLEV, 1, -1
       ZOMGP=_ZERO_
       ZFDEL=_ZERO_
 
-      IF (ZFLWP5(JL,JK)+ZFIWP5(JL,JK)+ZFRWP5(JL,JK) /= _ZERO_) THEN
+      IF (ZFLWP5(JL,JK)+ZFIWP5(JL,JK)+ZFRWP5(JL,JK) >= REPSC) THEN
 
 ! --- SW FINAL CLOUD OPTICAL PARAMETERS
 
@@ -1274,7 +1274,7 @@ DO JK = KLEV, 1, -1
         ZTOI=ZTOI+ZTAUMX
         ZTOR=ZTOR+ZTAUMX
 
-        IF (ZFIWP5(JL,JK)  /=  _ZERO_) THEN
+        IF (ZFIWP5(JL,JK)  >=  REPSC) THEN
           IF (LOIFUEC) THEN
 !-- SW: Fu-Liou
             ZFDEL=ZFDEL+(3._JPRB-ZOMGP5(JL,JSW,JK))*ZGI/3._JPRB
@@ -1311,7 +1311,7 @@ DO JK = KLEV, 1, -1
           ENDIF
         ENDIF
 
-        IF (ZFLWP5(JL,JK)  /=  _ZERO_) THEN
+        IF (ZFLWP5(JL,JK)  >=  REPSC) THEN
           IF (LOWASYF) THEN
 
 !-- SW: Slingo, 1989

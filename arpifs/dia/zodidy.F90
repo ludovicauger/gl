@@ -7,7 +7,7 @@ SUBROUTINE ZODIDY(KPROMA,KSTART,KPROF,KFLEV,KGL1,KGL2,KSTABUF &
 
 USE YOMDIM   , ONLY : NSMAX
 USE YOMCST   , ONLY : RA
-USE YOMDYN   , ONLY : TSTEP    ,VMXPLA
+USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : NLOEN
 USE YOMZDI   , ONLY : AMAWIN   ,AMAVVL   ,AMACSH   ,AMACSV   ,&
             &AMACSD   ,NMAWIN   ,NMAVVL   ,NMACSH   ,NMACSV   ,&
@@ -70,6 +70,7 @@ USE YOMZDI   , ONLY : AMAWIN   ,AMAVVL   ,AMACSH   ,AMACSV   ,&
 !        Modified by K. YESSAD 03/03/1992.
 !        Modified by C.Dreveton 92-05-25
 !        Modified by K. YESSAD 93-12-31: adding stability conditions.
+!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !     ------------------------------------------------------------------
 
 #endif
@@ -139,9 +140,6 @@ DO JGL=KGL1,KGL2
     IROFWIN=ISMAX(NLOEN(JGL),PKENE(KSTABUF(JGL)+1,JLEV),1)+KSTABUF(JGL)
     AMAWIN(JLEV,JGL)=SQRT(_TWO_*PKENE(IROFWIN,JLEV))
     NMAWIN(JLEV,JGL)=IROFWIN-KSTABUF(JGL)
-    IF (AMAWIN(JLEV,JGL) > VMXPLA) THEN
-      CALL ABOR1(' ERROR: VMAX TOO HIGH.')
-    ENDIF
 
     IROFVVL=ISAMAX(NLOEN(JGL),ZMAVVL(KSTABUF(JGL)+1,JLEV),1)+KSTABUF(JGL)
     AMAVVL(JLEV,JGL)=ABS(ZMAVVL(IROFVVL,JLEV))

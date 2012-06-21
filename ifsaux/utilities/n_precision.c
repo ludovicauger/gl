@@ -45,6 +45,8 @@
    --------------------------------------
 */
 
+#define        NPREC           n_precision_
+
 #ifdef    __uxp__
 #define        NPREC           n_precision_
 #endif /* __uxp__ */
