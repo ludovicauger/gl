@@ -225,12 +225,12 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !     ------------------------------------------------------------------
 #endif
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMGEM , ONLY : VBH
-USE YOMCT0   , ONLY : NCONF
-USE YOMCVER  , ONLY : LSVTSM
+USE PARKIND1  , ONLY : JPIM     ,JPRB
+USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
+USE YOMGEM    , ONLY : VBH
+USE YOMCT0    , ONLY : NCONF    ,LPC_NESC
+USE YOMCVER   , ONLY : LSVTSM
+USE YOMDYN    , ONLY : NCURRENT_ITER
 
 !     ------------------------------------------------------------------
 
@@ -338,6 +338,7 @@ INTEGER(KIND=JPIM) :: JROF
 INTEGER(KIND=JPIM) :: IL0A (KPROMA,KFLEV,0:3)
 
 LOGICAL :: LLINTV
+LOGICAL :: LLO
 
 REAL(KIND=JPRB) :: ZDGUN, ZDGUX, ZDLUN, ZDLUX
 REAL(KIND=JPRB) :: ZEW, ZEWX
@@ -473,6 +474,8 @@ IF (ZEW > ZVMAX2) THEN
   ENDIF
 ENDIF
 
+LLO=LDSETTLS.OR.LPC_NESC.OR.(NCURRENT_ITER>0)
+
 !     ------------------------------------------------------------------
 !*     COMPUTATION OF WEIGHTS FOR SMOOTH INTERPOLATION AT ARRIVAL POINT
 
@@ -520,7 +523,7 @@ DO JITER=1,KITER
 !*       2.1   DETERMINATION OF THE MEDIUM POINT "M".
 
 ! Computation of the coordinates of the medium point "M".
-! If (LDSETTLS=T or LDELTRA=T)
+! If (LLO=T or LDELTRA=T)
 ! and JITER < KITER the origin point "O" is computed
 ! instead of the medium point "M", and "M" is computed only at
 ! the last iteration (JITER = KITER).
@@ -566,14 +569,14 @@ DO JITER=1,KITER
 !           Set the middle point to the arrival point if it is left or right
 !           out of C+I zone
 
-        IF((LDSETTLS.OR.LDELTRA).AND.(KITER /= 1)) THEN
+        IF((LLO.OR.LDELTRA).AND.(KITER /= 1)) THEN
           PCOSCO(JROF,JLEV) = ZTXO*ZINEZ+ZINDX*(1.0_JPRB-ZINEZ)
           PSINCO(JROF,JLEV) = ZTYO*ZINEZ+ZINDY*(1.0_JPRB-ZINEZ)
         ELSE
           PCOSCO(JROF,JLEV) = 0.5_JPRB*(ZTXO+ZINDX)*ZINEZ &
-	   & + ZINDX*(1.0_JPRB-ZINEZ)
+           & + ZINDX*(1.0_JPRB-ZINEZ)
           PSINCO(JROF,JLEV) = 0.5_JPRB*(ZTYO+ZINDY)*ZINEZ &
-	   & + ZINDY*(1.0_JPRB-ZINEZ)
+           & + ZINDY*(1.0_JPRB-ZINEZ)
         ENDIF
 
 !       * computations on a vertical.
@@ -587,7 +590,7 @@ DO JITER=1,KITER
         ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5_JPRB)))
         ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5_JPRB)))
         ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-        IF((LDSETTLS.OR.LDELTRA).AND.(KITER /= 1)) THEN
+        IF((LLO.OR.LDELTRA).AND.(KITER /= 1)) THEN
           PLEV(JROF,JLEV)=ZLEVO
         ELSE
           PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+PVETAF(JLEV))
@@ -610,7 +613,7 @@ DO JITER=1,KITER
 
 !         - Compute the relative coordinates of departure point of trajectory
 
-        IF(LDSETTLS) THEN
+        IF(LLO) THEN
           ZPU=0.5_JPRB*(PUF(JROF,JLEV)+PURL(JROF,JLEV))
           ZPV=0.5_JPRB*(PVF(JROF,JLEV)+PVRL(JROF,JLEV))
           IF(VBH(JLEV) > 1.E-5_JPRB .OR. NCONF /= 1 .OR..NOT.LSVTSM) THEN
@@ -645,14 +648,14 @@ DO JITER=1,KITER
 !           Set the middle point to the arrival point if it is left or right
 !           out of C+I zone
 
-        IF((LDSETTLS.OR.LDELTRA).AND.(JITER /= KITER)) THEN
+        IF((LLO.OR.LDELTRA).AND.(JITER /= KITER)) THEN
           PCOSCO(JROF,JLEV) = ZTXO*ZINEZ+ZINDX*(1.0_JPRB-ZINEZ)
           PSINCO(JROF,JLEV) = ZTYO*ZINEZ+ZINDY*(1.0_JPRB-ZINEZ)
         ELSE
           PCOSCO(JROF,JLEV) = 0.5_JPRB*(ZTXO+ZINDX)*ZINEZ &
-	   & + ZINDX*(1.0_JPRB-ZINEZ)
+           & + ZINDX*(1.0_JPRB-ZINEZ)
           PSINCO(JROF,JLEV) = 0.5_JPRB*(ZTYO+ZINDY)*ZINEZ &
-	   & + ZINDY*(1.0_JPRB-ZINEZ)
+           & + ZINDY*(1.0_JPRB-ZINEZ)
         ENDIF
         IF(JITER == KITER) THEN
 !         * save (zpu,zpv) in (puf,pvf) with a rotation equal to identity
@@ -667,7 +670,7 @@ DO JITER=1,KITER
         ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5_JPRB)))
         ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5_JPRB)))
         ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-        IF((LDSETTLS.OR.LDELTRA).AND.(JITER /= KITER)) THEN
+        IF((LLO.OR.LDELTRA).AND.(JITER /= KITER)) THEN
           PLEV(JROF,JLEV)=ZLEVO
         ELSE
           PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+PVETAF(JLEV))
@@ -691,7 +694,7 @@ DO JITER=1,KITER
 
   IF(JITER /= KITER) THEN
 
-!   If (LDSETTLS=T or LDELTRA=T)
+!   If (LLO=T or LDELTRA=T)
 !   and JITER < KITER "(a/rs)*wind" is interpolated at
 !   the origin point "O" instead of at the medium point "M".
 !   In the other cases the wind is interpolated at "M".

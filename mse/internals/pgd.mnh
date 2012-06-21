@@ -1,0 +1,99 @@
+!     ######spl
+      PROGRAM PGD
+!     ###########
+!!
+!!    PURPOSE
+!!    -------
+!!   This program prepares the physiographic data fields.
+!!
+!!    METHOD
+!!    ------
+!!   
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    F. Mereyde                  Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original     21/07/95
+!!    Modification 26/07/95       Treatment of orography and subgrid-scale
+!!                                orography roughness length (V. Masson)
+!!    Modification 22/05/96       Variable CSTORAGE_TYPE (V. Masson)
+!!    Modification 25/05/96       Modification of splines, correction on z0rel
+!!                                and set limits for some surface varaibles
+!!    Modification 12/06/96       Treatment of a rare case for ZPGDZ0EFF (Masson)
+!!    Modification 22/11/96       removes the filtering. It will have to be 
+!!                                performed in ADVANCED_PREP_PGD (Masson)
+!!    Modification 15/03/99       **** MAJOR MODIFICATION **** (Masson)
+!!                                PGD fields are now defined from the cover
+!!                                type fractions in the grid meshes
+!!                                User can still include its own data, and
+!!                                even additional (dummy) fields
+!!    Modificatio 06/00           patch approach, for vegetation related variable (Solmon/Masson)
+!                                  averaging is performed on subclass(=patch) of nature
+!!                08/03/01        add chemical emission treatment (D.Gazen)
+!!    Modification 15/10/01       allow namelists in different orders (I.Mallet)
+!!
+!!                                ################################
+!!    MODIFICATION 13/10/03       EXTERNALIZED VERSION (V. Masson)
+!!                                ################################
+!!
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+IMPLICIT NONE
+!
+!
+!*    0.2    Declaration of local variables
+!            ------------------------------
+!
+INTEGER            :: ILUOUT
+!------------------------------------------------------------------------------
+!
+!
+CALL GOTO_SURFEX(1)
+! 
+!
+!*    1.      Set default names and parallelized I/O
+!             --------------------------------------
+!
+CALL GET_LUOUT('ASCII ',ILUOUT)
+OPEN(UNIT=ILUOUT,FILE='OUTPUT.txt',FORM='FORMATTED',ACTION='WRITE')
+!
+!
+!*    2.      Preparation of surface physiographic fields
+!             -------------------------------------------
+!
+CALL PGD_SURF_ATM('ASCII ','                            ','      ',.FALSE.,.FALSE.)
+!
+!
+!*    3.      writting of surface physiographic fields
+!             ----------------------------------------
+!
+CALL WRITE_SURF_ATM_n('ASCII ','PGD')
+!
+!
+!*    3.     Close parallelized I/O
+!            ----------------------
+!
+CLOSE(ILUOUT)
+!
+!-------------------------------------------------------------------------------
+!
+END PROGRAM PGD

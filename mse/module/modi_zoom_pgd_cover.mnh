@@ -1,0 +1,15 @@
+!     ######spl
+MODULE MODI_ZOOM_PGD_COVER
+!      ###################
+!
+INTERFACE
+!
+      SUBROUTINE ZOOM_PGD_COVER(HPROGRAM,HINIFILE,HINIFILETYPE)
+CHARACTER(LEN=6),     INTENT(IN)  :: HPROGRAM    ! program calling
+CHARACTER(LEN=28),    INTENT(IN)  :: HINIFILE    ! input atmospheric file name
+CHARACTER(LEN=6),     INTENT(IN)  :: HINIFILETYPE! input atmospheric file type
+END SUBROUTINE ZOOM_PGD_COVER
+!
+END INTERFACE
+!
+END MODULE MODI_ZOOM_PGD_COVER

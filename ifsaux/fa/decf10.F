@@ -119,9 +119,6 @@ C
       IREPON = 0
       KFAORI = -9999
       KFAMOD = KFAORI
-#ifdef ebug
-      print *, 'debut DECF10'
-#endif
 C
       IF ( KDECAL .EQ. 0 ) THEN
 C
@@ -226,10 +223,6 @@ C-----------------------------------------------------------------------
 C
   900 CONTINUE
 C
-#ifdef ebug
-      print *, 'fin DECF10, code-reponse=', IREPON
-C
-#endif
       DECF10 = IREPON
 C
       RETURN

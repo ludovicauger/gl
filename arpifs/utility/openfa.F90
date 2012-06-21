@@ -5,7 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2   ,NULUSR1  ,&
  & NPPPSH   ,NULUSR2  ,NINISH   ,NINMSH   ,NFGISH   ,&
- & NBIAS    ,NULASE   ,NULASS   ,NTIDE  
+ & NBIAS    ,NULASE   ,NULASS   ,NTIDE   ,NEGASH 
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
 USE YOMCST   , ONLY : RDAY
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,&
@@ -61,6 +61,7 @@ USE YOMVAR   , ONLY : L3DFGAT
 !                30 = cumulated fluxes file
 
 !                40 = instantaneous fluxes file
+!               -11 = Jk global analysis in lam geom. file
 
 !        OUTPUT:
 !         KUNTIN  - file unit number
@@ -256,6 +257,15 @@ ELSEIF(KFILE == 40) THEN
   KUNTIN=NULUSR2
   WRITE(UNIT=NULOUT,FMT='(A)')&
    & ' GRIDPOINT INSTANTANEOUS INPUT FLUXES TO BE READ FROM FILE '  
+
+      ELSEIF(KFILE == -11) THEN
+CLFN='ICMJK'//CNMEXP(1:4)//'INIT'
+CLLEC='CADRE LECTURE   '
+ITEST=0
+KUNTIN=NEGASH
+WRITE(UNIT=NULOUT,FMT='(A)')&
+ & ' GLOBAL ANALYSIS FOR LAM Jk TO BE READ FROM FILE '
+
 ELSE
   WRITE(NULOUT,'('' INVALID ARGUMENT : KFILE ='',I3)') KFILE
   CALL ABOR1('OPENFA : ABOR1 CALLED')

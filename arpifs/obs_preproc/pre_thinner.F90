@@ -56,6 +56,7 @@ SUBROUTINE PRE_THINNER(KLEN,KBOXNO,PBOXSZ,CD_MODE,&
 !                    pixels of CSR into thinning for geos-radiances/METEOSAT.
 !     30/10/2001  CHRISTINA KOPKEN  ECMWF introduce goes img, similar to meteosat
 !     17/04/2002  CHRISTINA KOPKEN  ECMWF introduce thinning criteria for goesimg
+!     08/02/2005  CHRISTOPHE PAYAN  MF    use of QI1 for SATAM thinning if LMFSCREEN
 
 !     ------------------------------------------------------------------
 
@@ -425,7 +426,7 @@ ELSEIF(CD_MODE == 'SATAM') THEN
 !           5.5.1 QUALITY ESTIMATE (DISTANCE FROM OPTIMUM)
 
     IDPTU  = MOBHDR(IOBS,MDBSBDPT)
-    IF(IDPTU == 254) THEN
+    IF(IDPTU == 254 .OR. LMFSCREEN) THEN
     ZOBQI= 100._JPRB - ROBHDR(IOBS,MDBSBQI1)
     ELSEIF(IDPTU == 34) THEN
     ZOBQI= 100._JPRB - ROBHDR(IOBS,MDBSBQI3)

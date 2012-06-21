@@ -82,6 +82,7 @@ USE MPL_MODULE
 !        R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad 04-11-15: debugging in enhanced diffusion + minor cleanings
+!        20-Feb-2005 J. Vivoda     2D vertical model fix
 !     ------------------------------------------------------------------
 #endif
 
@@ -223,8 +224,16 @@ IF ( ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) &
 
   ZVMAX=MAXVAL(VMAX)
   IF (LELAM) THEN
-    ZCFLX=TSTEP*ZVMAX*2._JPRB*RPI*&
-     & SQRT(1._JPRB/((ELX/REAL(NMSMAX,JPRB))**2+(ELY/REAL(NSMAX,JPRB))**2))
+    IF (NMSMAX==0) THEN
+      ZCFLX=TSTEP*ZVMAX*2._JPRB*RPI*&
+       & SQRT(1._JPRB/((ELY/REAL(NSMAX,JPRB))**2))
+    ELSEIF (NSMAX==0) THEN
+      ZCFLX=TSTEP*ZVMAX*2._JPRB*RPI*&
+       & SQRT(1._JPRB/((ELX/REAL(NMSMAX,JPRB))**2))
+    ELSE
+      ZCFLX=TSTEP*ZVMAX*2._JPRB*RPI*&
+       & SQRT(1._JPRB/((ELX/REAL(NMSMAX,JPRB))**2+(ELY/REAL(NSMAX,JPRB))**2))
+    ENDIF
   ELSE
     ZCFLX=TSTEP*ZVMAX*SQRT(REAL(NSMAX*(NSMAX+1),JPRB))*R1SA
   ENDIF

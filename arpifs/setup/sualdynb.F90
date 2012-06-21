@@ -6,11 +6,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NPRINTLEV,LNHDYN   ,LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NF3D  
-USE YOMDYNA  , ONLY : LSLHD
+USE YOMDYNA  , ONLY : LSLHD_W
 USE YOMDYN   , ONLY : RDIVOR  ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDIPD    ,RDIVD    ,RDISP    ,GMR      ,RDHI     ,&
  & SCGMAP   ,SIHEG    ,SIHEG2   ,LSIDG    ,LSTRHD   ,&
- & RDSVOR   ,RDSDIV   ,RDHS
+ & RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS
 USE YOM_YGFL , ONLY : YGFL
 
 #ifdef DOC
@@ -50,6 +50,7 @@ USE YOM_YGFL , ONLY : YGFL
 !     --------------
 !        Original : 95-11-20  From SUALDYN
 !        F. Vana and K. Yessad: modify diffusion when LSLHD=T.
+!        F. Vana 15-Feb-2005: Split of the global LSLHD key.
 !     ------------------------------------------------------------------
 
 #endif
@@ -60,6 +61,8 @@ INTEGER(KIND=JPIM) :: IU
 
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUALDYNB',0,ZHOOK_HANDLE)
 
@@ -87,7 +90,7 @@ IF (LSTRHD) THEN
   IF(LLP)WRITE(IU,9) 'GMR      ',SIZE(GMR),SHAPE(GMR)
   ALLOCATE(RDHI  (NFLEVL*NF3D+1,(NSMAX+1)*(NSMAX+2)/2,3))
   IF(LLP)WRITE(IU,9) 'RDHI     ',SIZE(RDHI),SHAPE(RDHI)
-  IF(LSLHD) THEN
+  IF(LSLHD_W) THEN
     ALLOCATE(RDHS  (NFLEVL*2,(NSMAX+1)*(NSMAX+2)/2,3))
     IF(LLP)WRITE(IU,9) 'RDHS     ',SIZE(RDHS),SHAPE(RDHS)
   ENDIF
@@ -108,15 +111,20 @@ IF(LNHDYN) THEN
   ALLOCATE(RDIVD(NFLEVL,0:NSMAX))
   IF(LLP)WRITE(IU,9) 'RDIVD    ',SIZE(RDIVD),SHAPE(RDIVD)
 ENDIF
-IF(LSLHD) THEN
+IF(LSLHD_W) THEN
   ALLOCATE(RDSVOR(NFLEVL,0:NSMAX))
   IF(LLP)WRITE(IU,9) 'RDSVOR   ',SIZE(RDSVOR),SHAPE(RDSVOR)
   ALLOCATE(RDSDIV(NFLEVL,0:NSMAX))
   IF(LLP)WRITE(IU,9) 'RDSDIV   ',SIZE(RDSDIV),SHAPE(RDSDIV)
+  IF (LNHDYN) THEN
+    ALLOCATE(RDSVD(NFLEVL,0:NSMAX))
+    IF(LLP)WRITE(IU,9) 'RDSVD    ',SIZE(RDSVD),SHAPE(RDSVD)
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUALDYNB',1,ZHOOK_HANDLE)
 END SUBROUTINE SUALDYNB

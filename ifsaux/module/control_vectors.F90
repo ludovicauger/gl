@@ -51,7 +51,8 @@ USE CONTROL_VECTORS_DATA, ONLY: nsmax, nmsmax, nserr, nobtov, nobtovg, nvatovv, 
                               & nflevl, nflevg, mytovoff, nctl3, nctl2, nctl1, &
                               & ngrb, mylevs, linitcv, ltovscv, lmoderr, lelam, &
                               & lwaveletjb, nproma, nscales, nblocksl, nblocksg, &
-                              & ngptotl, ngptotg, nprgpns, nprgpew, myseta, mysetb
+                              & ngptotl, ngptotg, nprgpns, nprgpew, myseta, mysetb, &
+                              & mytsoff, nobntvg, nobntv, ltscv
 USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), INQ_SPEC, ALLOCATE_SPEC, &
                           & DEALLOCATE_SPEC
 USE MPL_MODULE, ONLY : MPL_ALLREDUCE
@@ -68,7 +69,7 @@ TYPE CONTROL_VECTOR
   REAL(KIND=JPRB), POINTER :: data(:) => NULL()
   LOGICAL :: lalloc = .false.
   INTEGER(KIND=JPIM) :: nsizel, nsizeg, nscales
-  LOGICAL :: linitcv, lmoderr, ltovscv, lam1d, lwaveletjb
+  LOGICAL :: linitcv, lmoderr, ltovscv, lam1d, lwaveletjb, ltscv
   INTEGER(KIND=JPIM) :: nsmax, nmsmax, nserr, ns3d, ns2d, ns1d, npara
   INTEGER(KIND=JPIM), POINTER :: ibgn_scale(:) => NULL()
   REAL(KIND=JPRB), POINTER :: initcv(:) => NULL()
@@ -76,6 +77,7 @@ TYPE CONTROL_VECTOR
   REAL(KIND=JPRB), POINTER :: tovscv(:) => NULL()
   REAL(KIND=JPRB), POINTER :: lamcv (:) => NULL()
   REAL(KIND=JPRB), POINTER :: params(:) => NULL()
+  REAL(KIND=JPRB), POINTER :: tscv(:) => NULL()
 END TYPE CONTROL_VECTOR
 
 ! ------------------------------------------------------------------
@@ -132,7 +134,7 @@ SUBROUTINE setup_ctlvec(kctl3,kctl2,kctl1,kgrb,ksmax,kmsmax,ldmerr,kserr, &
                       & ldtovs,kobtov,kobtovg,kvatovv,ldlam,kflevl,kflevg, &
                       & kvatovoff,kylevs,kparam,ldwavelet,kblocksl,kblocksg, &
                       & knscales,knproma,kgptotl,kgptotg,kprgpns,kprgpew, &
-                      & kseta,ksetb,ldinit)
+                      & kseta,ksetb,ldinit,kobntv,kobntvg,ldts,ktsoff)
 
 IMPLICIT NONE
 
@@ -145,6 +147,18 @@ INTEGER(KIND=JPIM), INTENT(IN) :: kflevl, kflevg, kvatovoff, knscales, knproma, 
                        & kseta, ksetb
 INTEGER(KIND=JPIM), INTENT(IN) :: kylevs(kflevl), kblocksl(knscales), kblocksg(knscales), &
                        & kgptotl(knscales,kprgpns,kprgpew), kgptotg(knscales)
+LOGICAL,OPTIONAL :: ldts
+INTEGER(KIND=JPIM),OPTIONAL :: kobntv, kobntvg
+INTEGER(KIND=JPIM),OPTIONAL :: ktsoff
+IF (PRESENT(ldts)) THEN
+   ltscv=ldts
+ELSE
+   ltscv=.FALSE.
+ENDIF
+IF (PRESENT(kobntv)) nobntv=kobntv
+IF (PRESENT(kobntvg)) nobntvg=kobntvg
+IF (PRESENT(ktsoff)) mytsoff=ktsoff
+
 
 nctl2=kctl2
 nctl3=kctl3
@@ -193,15 +207,15 @@ END SUBROUTINE setup_ctlvec
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE allocate_cv(yd_cv,ksmax,kmsmax,kserr,kparam,ldinit,ldmerr,ldtovs,ldlam,ks3d,ks2d,ks1d,knscales)
+SUBROUTINE allocate_cv(yd_cv,ksmax,kmsmax,kserr,kparam,ldinit,ldmerr,ldtovs,ldlam,ks3d,ks2d,ks1d,knscales,ldts)
 
 TYPE(control_vector), INTENT(OUT) :: yd_cv
 INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: ksmax,kmsmax,kserr,kparam
-LOGICAL, OPTIONAL, INTENT(IN) :: ldinit,ldmerr,ldtovs,ldlam
+LOGICAL, OPTIONAL, INTENT(IN) :: ldinit,ldmerr,ldtovs,ldlam,ldts
 INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: ks3d, ks2d, ks1d, knscales
 
 INTEGER(KIND=JPIM) :: ilen,ibgn_ic,iend_ic,ibgn_me,iend_me,ibgn_tv,iend_tv,ibgn_la,iend_la, &
-                  &   ibgn_pa,iend_pa,j,ibgn
+                  &   ibgn_pa,iend_pa,j,ibgn,ibgn_ts,iend_ts
 TYPE(SPECTRAL_FIELD) :: yl_zfld
 
 ! Default values
@@ -217,6 +231,7 @@ yd_cv%ns3d  = nctl3
 yd_cv%ns1d  = nctl1
 yd_cv%npara = nparam
 yd_cv%lwaveletjb = lwaveletjb
+yd_cv%ltscv=ltscv
 if (lwaveletjb) then
   yd_cv%nscales = nscales
 endif
@@ -234,6 +249,7 @@ IF (PRESENT(ks3d)) yd_cv%ns3d=ks3d
 IF (PRESENT(ks1d)) yd_cv%ns1d=ks1d
 IF (PRESENT(kparam)) yd_cv%npara=kparam
 IF (PRESENT(knscales)) yd_cv%nscales=knscales
+IF (PRESENT(ldts)) yd_cv%ltscv=ldts
 
 yd_cv%lwaveletjb = yd_cv%lwaveletjb .AND. yd_cv%linitcv
 IF (PRESENT(knscales)) THEN
@@ -295,6 +311,14 @@ IF (yd_cv%ltovscv) THEN
   yd_cv%nsizel = yd_cv%nsizel + ilen
   yd_cv%nsizeg = yd_cv%nsizeg + nobtovg*nvatovv
 ENDIF
+IF (yd_cv%ltscv) THEN
+   ilen = nobntv
+   ibgn_ts= yd_cv%nsizel + 1
+   iend_ts= yd_cv%nsizel + ilen
+   yd_cv%nsizel = yd_cv%nsizel + ilen
+   yd_cv%nsizeg = yd_cv%nsizeg + nobntvg
+ENDIF
+
 
 IF (yd_cv%lam1d) THEN
   ilen=nflevl*yd_cv%ns1d
@@ -337,6 +361,8 @@ IF (yd_cv%lmoderr) yd_cv%moderr => yd_cv%data(ibgn_me:iend_me)
 IF (yd_cv%ltovscv) yd_cv%tovscv => yd_cv%data(ibgn_tv:iend_tv)
 IF (yd_cv%lam1d  ) yd_cv%lamcv  => yd_cv%data(ibgn_la:iend_la)
 IF (yd_cv%npara>0) yd_cv%params => yd_cv%data(ibgn_pa:iend_pa)
+IF (yd_cv%ltscv) yd_cv%tscv => yd_cv%data(ibgn_ts:iend_ts)
+
 
 END SUBROUTINE allocate_cv
 
@@ -345,17 +371,19 @@ END SUBROUTINE allocate_cv
 SUBROUTINE allocate_cv_cv(yd_cv,yd_cvin)
 TYPE(control_vector), INTENT(OUT) :: yd_cv
 TYPE(control_vector), INTENT(IN) :: yd_cvin
-LOGICAL :: llinit,llmerr,lltovs,lllam
+LOGICAL :: llinit,llmerr,lltovs,lllam,llts
 
 llinit=yd_cvin%linitcv
 llmerr=yd_cvin%lmoderr
 lltovs=yd_cvin%ltovscv
 lllam =yd_cvin%lam1d
+llts=yd_cvin%ltscv
+
 
 CALL allocate_cv(yd_cv, ksmax=yd_cvin%nsmax, kmsmax=yd_cvin%nmsmax, kserr=yd_cvin%nserr, &
                & kparam=yd_cvin%npara, &
                & ldinit=llinit, ldmerr=llmerr, ldtovs=lltovs, ldlam=lllam, &
-               & ks3d=yd_cvin%ns3d, ks2d=yd_cvin%ns2d, ks1d=yd_cvin%ns1d)
+               & ks3d=yd_cvin%ns3d, ks2d=yd_cvin%ns2d, ks1d=yd_cvin%ns1d, ldts=llts)
 
 END SUBROUTINE allocate_cv_cv
 
@@ -372,6 +400,8 @@ IF (ASSOCIATED(yd_cv%params)) NULLIFY(yd_cv%params)
 IF (ASSOCIATED(yd_cv%data)) DEALLOCATE(yd_cv%data)
 IF (ASSOCIATED(yd_cv%ibgn_scale)) DEALLOCATE(yd_cv%ibgn_scale)
 yd_cv%lalloc = .false.
+IF (ASSOCIATED(yd_cv%tscv)) NULLIFY(yd_cv%tscv)
+
 
 END SUBROUTINE deallocate_ctlvec
 
@@ -466,6 +496,10 @@ ELSE
   IF (yd_cv1%npara>0) THEN
     yd_cv1%params(:) = yd_cv2%params(:)
   ENDIF
+  IF (yd_cv1%ltscv) THEN
+    yd_cv1%tscv(:) = yd_cv2%tscv(:)
+  ENDIF
+
 ENDIF
 
 END SUBROUTINE assign_cv_cv
@@ -540,6 +574,14 @@ ELSEIF (SIZE(pvec) == yd_cv%nsizeg) then
       ENDDO
       ioff=ioff+NOBTOVG
     ENDDO
+  ENDIF
+  IF (yd_cv%ltscv) THEN
+     jl=0
+     DO jj=1,NOBNTV
+       jl=jl+1
+       yd_cv%tscv(jl)=pvec(ioff+mytsoff+jj)
+     ENDDO
+     ioff=ioff+NOBNTV
   ENDIF
   IF (yd_cv%lam1d) THEN
     jj=0
@@ -686,12 +728,12 @@ END FUNCTION nequiv_cv
 
 REAL(KIND=JPRB) FUNCTION dot_product_cv_cv(yd_cv1,yd_cv2)
 TYPE (control_vector), INTENT(IN) :: yd_cv1,yd_cv2
-REAL(KIND=JPRB) :: zz1,zz2,zz3,zz4,zz5
+REAL(KIND=JPRB) :: zz1,zz2,zz3,zz4,zz5,zz6
 
 CALL check(yd_cv1,yd_cv2)
-CALL dot_product_ctlvec(yd_cv1,yd_cv2,zz1,zz2,zz3,zz4,zz5,.false.)
+CALL dot_product_ctlvec(yd_cv1,yd_cv2,zz1,zz2,zz3,zz4,zz5,zz6,.false.)
 
-dot_product_cv_cv=zz1+zz2+zz3+zz4+zz5
+dot_product_cv_cv=zz1+zz2+zz3+zz4+zz5+zz6
 
 END FUNCTION dot_product_cv_cv
 
@@ -699,7 +741,7 @@ END FUNCTION dot_product_cv_cv
 
 REAL(KIND=JPRB) FUNCTION dot_product_weight(yd_cv1,yd_cv2,yd_cvw)
 TYPE (control_vector), INTENT(IN) :: yd_cv1,yd_cv2,yd_cvw
-REAL(KIND=JPRB) :: zz1,zz2,zz3,zz4,zz5
+REAL(KIND=JPRB) :: zz1,zz2,zz3,zz4,zz5,zz6
 TYPE (control_vector) :: yl_zcv
 
 CALL GSTATS(1933,0)
@@ -710,11 +752,11 @@ CALL ALLOCATE_CTLVEC(yl_zcv,yd_cvw)
 
 yl_zcv%data = yd_cv1%data * yd_cv2%data
 CALL GSTATS(1933,1)
-CALL dot_product_ctlvec(yl_zcv,yd_cvw,zz1,zz2,zz3,zz4,zz5,.false.)
+CALL dot_product_ctlvec(yl_zcv,yd_cvw,zz1,zz2,zz3,zz4,zz5,zz6,.false.)
 
 CALL DEALLOCATE_CTLVEC(yl_zcv)
 
-dot_product_weight=zz1+zz2+zz3+zz4+zz5
+dot_product_weight=zz1+zz2+zz3+zz4+zz5+zz6
 
 END FUNCTION dot_product_weight
 
@@ -723,23 +765,23 @@ END FUNCTION dot_product_weight
 SUBROUTINE cv_sqnorm1(yd_cv,pnorm)
 TYPE (control_vector), INTENT(IN) :: yd_cv
 REAL(KIND=JPRB), INTENT(OUT) :: pnorm
-REAL(KIND=JPRB) :: zz1,zz2,zz3,zz4,zz5
+REAL(KIND=JPRB) :: zz1,zz2,zz3,zz4,zz5,zz6
 
 CALL check(yd_cv)
-CALL dot_product_ctlvec(yd_cv,yd_cv,zz1,zz2,zz3,zz4,zz5,.true.)
+CALL dot_product_ctlvec(yd_cv,yd_cv,zz1,zz2,zz3,zz4,zz5,zz6,.true.)
 
-pnorm=zz1+zz2+zz3+zz4+zz5
+pnorm=zz1+zz2+zz3+zz4+zz5+zz6
 
 END SUBROUTINE cv_sqnorm1
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE cv_sqnorm4(yd_cv,pnorm1,pnorm2,pnorm3,pnorm4,pnorm5)
+SUBROUTINE cv_sqnorm4(yd_cv,pnorm1,pnorm2,pnorm3,pnorm4,pnorm5,pnorm6)
 TYPE (control_vector), INTENT(IN) :: yd_cv
-REAL(KIND=JPRB), INTENT(OUT) :: pnorm1,pnorm2,pnorm3,pnorm4,pnorm5
+REAL(KIND=JPRB), INTENT(OUT) :: pnorm1,pnorm2,pnorm3,pnorm4,pnorm5,pnorm6
 
 CALL check(yd_cv)
-CALL dot_product_ctlvec(yd_cv,yd_cv,pnorm1,pnorm2,pnorm3,pnorm4,pnorm5,.true.)
+CALL dot_product_ctlvec(yd_cv,yd_cv,pnorm1,pnorm2,pnorm3,pnorm4,pnorm5,pnorm6,.true.)
 
 END SUBROUTINE cv_sqnorm4
 

@@ -1,0 +1,163 @@
+!     ######spl
+    SUBROUTINE Z0EFF(HROUGH, PALFA, PZREF, PZ0, PZ0REL, PPSN,              &
+                    PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,                      &
+                    PAOSIP,PAOSIM,PAOSJP,PAOSJM,PHO2IP,PHO2IM,PHO2JP,PHO2JM,  &
+                    PZ0_WITH_SNOW, PZ0EFF                                            )
+!   ############################################################################
+!
+!!****  *Z0EFF*  
+!!
+!!    PURPOSE
+!!    -------
+!
+!     Calculates the z0eff for momentum fluxes according to wind direction.
+!         
+!     
+!!**  METHOD
+!!    ------
+!
+!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!      
+!!    REFERENCE
+!!    ---------
+!!
+!!    Mascart et al. (1995)
+!!    Belair (1995)
+!!      
+!!    AUTHOR
+!!    ------
+!!
+!!	S. Belair           * Meteo-France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    13/03/95 
+!!      (J.Stein)   15/11/95  use the potential temperature to compute Ri
+!!                            and PVMOD instead of ZVMOD
+!!      (P.Lacarrere)15/03/96 replace * PEXNS by / PEXNS
+!!      (V.Masson)   22/12/97 computation of z0eff after snow treatment
+!!      (V.Masson)   05/10/98 clear routine
+!!      (A.Boone)    11/26/98 Option for PDELTA: forested vs default surface
+!!      (V Masson)   12/07/01 new formulation for aggregation with snow z0
+!-------------------------------------------------------------------------------
+!
+!*       0.     DECLARATIONS
+!               ------------
+!
+USE MODD_CSTS,     ONLY : XPI
+USE MODD_SNOW_PAR, ONLY : XZ0SN
+!
+USE MODI_SUBSCALE_Z0EFF
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+!
+CHARACTER(LEN=*),   INTENT(IN)  :: HROUGH    ! type of roughness length
+REAL, DIMENSION(:), INTENT(IN)  :: PALFA     ! wind direction from J axis (clockwise)
+REAL, DIMENSION(:), INTENT(IN)  :: PZREF     ! height of atmospheric level
+REAL, DIMENSION(:), INTENT(IN)  :: PZ0    ! vegetation roughness length
+REAL, DIMENSION(:), INTENT(IN)  :: PZ0REL    ! 1d orographic roughness length
+REAL, DIMENSION(:), INTENT(IN)  :: PPSN      ! fraction of snow
+REAL, DIMENSION(:), INTENT(IN)  :: PZ0EFFIP  ! z0eff for increasing x
+REAL, DIMENSION(:), INTENT(IN)  :: PZ0EFFIM  ! z0eff for decreasing x
+REAL, DIMENSION(:), INTENT(IN)  :: PZ0EFFJP  ! z0eff for increasing y
+REAL, DIMENSION(:), INTENT(IN)  :: PZ0EFFJM  ! z0eff for decreasing y
+REAL, DIMENSION(:), INTENT(IN)  :: PAOSIP    ! A/S for increasing x
+REAL, DIMENSION(:), INTENT(IN)  :: PAOSIM    ! A/S for decreasing x
+REAL, DIMENSION(:), INTENT(IN)  :: PAOSJP    ! A/S for increasing y
+REAL, DIMENSION(:), INTENT(IN)  :: PAOSJM    ! A/S for decreasing y
+REAL, DIMENSION(:), INTENT(IN)  :: PHO2IP    ! h/2 for increasing x
+REAL, DIMENSION(:), INTENT(IN)  :: PHO2IM    ! h/2 for decreasing x
+REAL, DIMENSION(:), INTENT(IN)  :: PHO2JP    ! h/2 for increasing y
+REAL, DIMENSION(:), INTENT(IN)  :: PHO2JM    ! h/2 for decreasing y
+!
+REAL, DIMENSION(:), INTENT(OUT) :: PZ0_WITH_SNOW    ! vegetation z0 modified by snow
+REAL, DIMENSION(:), INTENT(OUT) :: PZ0EFF    ! effective z0
+!
+!
+!
+!*      0.2    declarations of local variables
+!
+!
+!
+REAL, DIMENSION(SIZE(PZ0EFF)) :: ZWORK, ZALFA,       &
+                                 ZZ0EFFIP, ZZ0EFFIM, &
+                                 ZZ0EFFJP, ZZ0EFFJM
+!                                              effective roughness length in 4
+!                                              directions
+!-------------------------------------------------------------------------------
+!
+ZALFA(:) = PALFA(:)
+WHERE(ZALFA(:)<=-XPI) ZALFA = ZALFA + 2.*XPI
+WHERE(ZALFA(:)>  XPI) ZALFA = ZALFA - 2.*XPI
+!
+!
+!*       1.     GRID-AVERAGED ROUGHNESS LENGTHS
+!               -------------------------------
+!       (considering the effect of snow-covered surfaces and orography)
+!
+!*       1.1    for heat
+!               --------
+!
+PZ0_WITH_SNOW(:) = PZ0(:)
+!
+WHERE (PPSN(:)>0.)
+  ZWORK(:) =  (     PPSN(:) /(LOG(PZREF(:)/XZ0SN ))**2 ) &
+            + ( (1.-PPSN(:))/(LOG(PZREF(:)/PZ0(:)))**2 )
+  !
+  PZ0_WITH_SNOW(:) = PZREF(:) /EXP( SQRT( 1./ZWORK(:) ) )
+  !
+END WHERE
+!
+!
+!*       1.2    for momentum
+!               ------------
+!
+!
+!                                     In this particular case, we now use
+!                                     the roughness length due to the coupled
+!                                     effect of vegetation and topography
+!                                     Snow effects are yet taken into account
+!                                     through ZZ0EFF
+!
+IF (HROUGH=='Z04D') THEN
+  !
+  ZZ0EFFIP(:) = PZ0EFFIP(:)
+  ZZ0EFFIM(:) = PZ0EFFIM(:)
+  ZZ0EFFJP(:) = PZ0EFFJP(:)
+  ZZ0EFFJM(:) = PZ0EFFJM(:)
+  !
+  CALL SUBSCALE_Z0EFF(PAOSIP,PAOSIM,PAOSJP,PAOSJM,               &
+                      PHO2IP,PHO2IM,PHO2JP,PHO2JM,PZ0_WITH_SNOW, &
+                      ZZ0EFFIP,ZZ0EFFIM,ZZ0EFFJP,ZZ0EFFJM,       &
+                      OMASK=(PPSN>0.)                            )
+  !
+  WHERE(ZALFA(:)>=0. .AND. ZALFA(:)<XPI/2.)
+    PZ0EFF(:)=ZZ0EFFIP(:)*SIN(ZALFA(:))**2 + ZZ0EFFJP(:)*COS(ZALFA(:))**2
+  END WHERE
+  WHERE(ZALFA(:)>=XPI/2. .AND. ZALFA(:)<=XPI)
+    PZ0EFF(:)=ZZ0EFFIP(:)*SIN(ZALFA(:))**2 + ZZ0EFFJM(:)*COS(ZALFA(:))**2
+  END WHERE
+  WHERE (ZALFA(:)>=-XPI/2 .AND. ZALFA(:)<0.)
+    PZ0EFF(:)=ZZ0EFFIM(:)*SIN(ZALFA(:))**2 + ZZ0EFFJP(:)*COS(ZALFA(:))**2
+  END WHERE
+  WHERE (ZALFA(:)>=-XPI .AND. ZALFA(:)<-XPI/2.)
+    PZ0EFF(:)=ZZ0EFFIM(:)*SIN(ZALFA(:))**2 + ZZ0EFFJM(:)*COS(ZALFA(:))**2
+  END WHERE
+!
+ELSE
+  PZ0EFF(:) = PZ0_WITH_SNOW(:) + PZ0REL(:)
+END IF
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE Z0EFF

@@ -21,14 +21,14 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LELAM ,LRPLANE,LALLOPR &
               &,LREGETA &
               &,LREFOUT &
-              &,LOLDPP ,LOPT_SCALAR,LOPT_RS6K,N_VMASS&
+              &,LOLDPP ,LOPT_SCALAR,LOPT_RS6K &
               &,LREFGEN,LSLPHY &
               &,LVERCOR &
               &,LRETCFOU,LWRTCFOU,LRFOUTCNORM,LRGPTCNORM &
               &,LTRAJNH &
               &,LVERTFE,NVSCH,LVSPLIP,LSLADREP,LVECADIN &
               &,LPC_OLD ,LPC_NESC, LPC_FULL &
-              &,LTENC,LALLTC,RTENC,LBACKG
+              &,LTENC,LALLTC,RTENC,LBACKG,LAROME
              
 
 !     ------------------------------------------------------------------

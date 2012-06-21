@@ -1,0 +1,365 @@
+!     ######spl
+      SUBROUTINE ARO_SURF_DIAG( KSTEP, KFREQFS, KYPROC, KLON,     &
+           PINPRR, PACPRR, PINPRS, PACPRS, PINPRG, PACPRG         ) 
+!     ###################################
+
+!Interface pour préparer l'appel des output de la surface externalisée
+
+USE MODD_ARO_INI_SURF, ONLY : CLUOUTARO, COUTFMFILEARO, NMASDEVARO,    &
+     NIUARO, NJUARO, NIBARO, NJBARO, NIEARO, NJEARO,                   &
+     NEXTIARO, NEXTJARO, NGPTOTMXARO
+USE MODD_IO_SURF_ARO, ONLY : NCOUNTW
+USE MODI_FMWRIT
+!USE MODI_WRITE_SURF_ATM1
+!USE MODI_DIAG_SURF_ATM1
+!USE MODI_WRITE_DIAG_SURF_ATM1
+!
+IMPLICIT NONE
+!
+INTEGER, INTENT(IN)                :: KSTEP,KFREQFS,KYPROC,KLON
+REAL, DIMENSION(KLON), INTENT(IN)  :: PINPRR
+REAL, DIMENSION(KLON), INTENT(IN)  :: PACPRR
+REAL, DIMENSION(KLON), INTENT(IN)  :: PINPRS
+REAL, DIMENSION(KLON), INTENT(IN)  :: PACPRS
+REAL, DIMENSION(KLON), INTENT(IN)  :: PINPRG
+REAL, DIMENSION(KLON), INTENT(IN)  :: PACPRG
+!
+!
+CHARACTER (LEN=28) :: YFMFILE   ! name of the OUTPUT FM-file
+CHARACTER (LEN=4)  :: YNUMBER   ! character string for the OUTPUT FM-file number
+INTEGER           :: ILEN, JI, JJ, IGPTOT, IYPROC
+INTEGER           :: IGRID          ! IGRID : grid indicator
+INTEGER           :: ILENCH         ! ILENCH : length of comment string 
+!
+CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be written
+CHARACTER(LEN=100):: YCOMMENT       ! Comment string
+CHARACTER (LEN=2) :: YDIR           ! Type of the data field
+INTEGER             ::IRESP, ININAR, IOUT
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
+REAL, DIMENSION(:),   ALLOCATABLE :: ZGPG! work array read in the file
+!
+! Initialisation of writting counter
+!
+NCOUNTW=0
+!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+! IF KYPROC is the writting PROC (KYPROC=1), then
+! open the MNH file
+! write some basic REC
+! close the MNH file
+!
+IF (KYPROC == 1) THEN
+!
+IOUT=KSTEP / KFREQFS
+WRITE (YNUMBER,FMT="('.',I3.3)") IOUT
+YFMFILE=ADJUSTL('AROMOUT_'//YNUMBER)
+
+CALL FMOPEN(YFMFILE,'NEW',CLUOUTARO,0,1,5,ININAR,IRESP)
+print*,'IRESP pour ouverture fichier sortie=',IRESP
+
+YRECFM='STORAGE_TYPE'
+YCOMMENT=' '
+IGRID=0
+ILENCH=LEN(YCOMMENT)
+CALL FMWRIT(YFMFILE,YRECFM,CLUOUTARO,ILEN,'SU',IGRID,ILENCH,YCOMMENT,IRESP)
+print*,'IRESP STORAGE_TYPE',IRESP
+
+YRECFM='MASDEV'
+YCOMMENT=' '
+IGRID=0
+ILENCH=LEN(YCOMMENT)
+CALL FMWRIT(YFMFILE,YRECFM,CLUOUTARO,ILEN,46,IGRID,ILENCH,YCOMMENT,IRESP)
+print*,'IRESP MASDEV',IRESP
+!
+!
+COUTFMFILEARO = YFMFILE
+print*,'COUTFMFILEARO dans arome',COUTFMFILEARO
+!
+!
+END IF
+!
+!!!!!    PROVISOIRE : ecriture des precipitations dans fichiers MNH
+!
+!dimension du tableau 1D Aladin total (C+I+E)
+    IGPTOT=(NIEARO-NIBARO+1+NEXTIARO)*(NJEARO-NJBARO+1+NEXTJARO)
+
+print*,'IGPTOT pour pluie=',IGPTOT
+!
+!tableau contenant tout le domaine Aladin
+    ALLOCATE(ZGPG(IGPTOT))
+!
+!tableau taille des champs ecrit dans fichier meso-NH
+    ALLOCATE(ZWORK(NIUARO,NJUARO))
+!
+!!!      precip pluies instantanées
+!
+!
+    ZGPG=0.
+    NCOUNTW=NCOUNTW+1
+print*,'NCOUNTW pour pluie=',NCOUNTW
+    CALL WRGP_SURF(PINPRR,ZGPG,IYPROC,NCOUNTW)
+!
+! Seulement si proc ecrivain
+IF (IYPROC==1) THEN
+!transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
+!garde)
+!
+   ZWORK(:,:) = 0.
+    DO JJ=1,NJEARO-NJBARO+1
+       DO JI=1,NIEARO-NIBARO+1
+          ZWORK(NIBARO+JI-1,NJBARO+JJ-1) = ZGPG((JJ-1)*(NIEARO-NIBARO+1+NEXTIARO)+JI)
+       END DO
+    END DO
+!
+YRECFM='INPRR'
+YCOMMENT=' '
+IGRID=4
+ILENCH=LEN(YCOMMENT)
+CALL FMWRIT(YFMFILE,YRECFM,CLUOUTARO,ILEN,ZWORK(:,:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
+!
+!
+ IF (IRESP /=0) THEN
+!
+    WRITE(CLUOUTARO,*) ' '
+    WRITE(CLUOUTARO,*) 'WARNING'
+    WRITE(CLUOUTARO,*) '-------'
+    WRITE(CLUOUTARO,*) ' '
+    WRITE(CLUOUTARO,*) 'error when writing article',YRECFM,'KRESP=',IRESP
+    WRITE(CLUOUTARO,*) ' '
+    stop
+
+ END IF
+!
+!
+ENDIF
+!
+!!!      precip pluies accumulées
+!
+!
+    ZGPG=0.
+    NCOUNTW=NCOUNTW+1
+    CALL WRGP_SURF(PACPRR,ZGPG,IYPROC,NCOUNTW)
+!
+! Seulement si proc ecrivain
+IF (IYPROC==1) THEN
+!transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
+!garde)
+!
+   ZWORK(:,:) = 0.
+    DO JJ=1,NJEARO-NJBARO+1
+       DO JI=1,NIEARO-NIBARO+1
+          ZWORK(NIBARO+JI-1,NJBARO+JJ-1) = ZGPG((JJ-1)*(NIEARO-NIBARO+1+NEXTIARO)+JI)
+       END DO
+    END DO
+!
+YRECFM='ACPRR'
+YCOMMENT=' '
+IGRID=4
+ILENCH=LEN(YCOMMENT)
+CALL FMWRIT(YFMFILE,YRECFM,CLUOUTARO,ILEN,ZWORK(:,:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
+!
+!
+ IF (IRESP /=0) THEN
+!
+    WRITE(CLUOUTARO,*) ' '
+    WRITE(CLUOUTARO,*) 'WARNING'
+    WRITE(CLUOUTARO,*) '-------'
+    WRITE(CLUOUTARO,*) ' '
+    WRITE(CLUOUTARO,*) 'error when writing article',YRECFM,'KRESP=',IRESP
+    WRITE(CLUOUTARO,*) ' '
+    stop
+
+ END IF
+!
+!
+ENDIF
+!
+!!!      precip neige instantanée
+!
+!
+    ZGPG=0.
+    NCOUNTW=NCOUNTW+1
+    CALL WRGP_SURF(PINPRS,ZGPG,IYPROC,NCOUNTW)
+!
+! Seulement si proc ecrivain
+IF (IYPROC==1) THEN
+!transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
+!garde)
+!
+   ZWORK(:,:) = 0.
+    DO JJ=1,NJEARO-NJBARO+1
+       DO JI=1,NIEARO-NIBARO+1
+          ZWORK(NIBARO+JI-1,NJBARO+JJ-1) = ZGPG((JJ-1)*(NIEARO-NIBARO+1+NEXTIARO)+JI)
+       END DO
+    END DO
+!
+YRECFM='INPRS'
+YCOMMENT=' '
+IGRID=4
+ILENCH=LEN(YCOMMENT)
+CALL FMWRIT(YFMFILE,YRECFM,CLUOUTARO,ILEN,ZWORK(:,:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
+!
+!
+ IF (IRESP /=0) THEN
+!
+    WRITE(CLUOUTARO,*) ' '
+    WRITE(CLUOUTARO,*) 'WARNING'
+    WRITE(CLUOUTARO,*) '-------'
+    WRITE(CLUOUTARO,*) ' '
+    WRITE(CLUOUTARO,*) 'error when writing article',YRECFM,'KRESP=',IRESP
+    WRITE(CLUOUTARO,*) ' '
+    stop
+
+ END IF
+!
+!
+ENDIF
+!
+!!!      precip neige accumulée
+!
+!
+    ZGPG=0.
+    NCOUNTW=NCOUNTW+1
+    CALL WRGP_SURF(PACPRS,ZGPG,IYPROC,NCOUNTW)
+!
+! Seulement si proc ecrivain
+IF (IYPROC==1) THEN
+!transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
+!garde)
+!
+   ZWORK(:,:) = 0.
+    DO JJ=1,NJEARO-NJBARO+1
+       DO JI=1,NIEARO-NIBARO+1
+          ZWORK(NIBARO+JI-1,NJBARO+JJ-1) = ZGPG((JJ-1)*(NIEARO-NIBARO+1+NEXTIARO)+JI)
+       END DO
+    END DO
+!
+YRECFM='ACPRS'
+YCOMMENT=' '
+IGRID=4
+ILENCH=LEN(YCOMMENT)
+CALL FMWRIT(YFMFILE,YRECFM,CLUOUTARO,ILEN,ZWORK(:,:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
+!
+!
+ IF (IRESP /=0) THEN
+!
+    WRITE(CLUOUTARO,*) ' '
+    WRITE(CLUOUTARO,*) 'WARNING'
+    WRITE(CLUOUTARO,*) '-------'
+    WRITE(CLUOUTARO,*) ' '
+    WRITE(CLUOUTARO,*) 'error when writing article',YRECFM,'KRESP=',IRESP
+    WRITE(CLUOUTARO,*) ' '
+    stop
+
+ END IF
+!
+!
+ENDIF
+!
+!!!      precip graupel instantané
+!
+!
+    ZGPG=0.
+    NCOUNTW=NCOUNTW+1
+    CALL WRGP_SURF(PINPRG,ZGPG,IYPROC,NCOUNTW)
+!
+! Seulement si proc ecrivain
+IF (IYPROC==1) THEN
+!transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
+!garde)
+!
+   ZWORK(:,:) = 0.
+    DO JJ=1,NJEARO-NJBARO+1
+       DO JI=1,NIEARO-NIBARO+1
+          ZWORK(NIBARO+JI-1,NJBARO+JJ-1) = ZGPG((JJ-1)*(NIEARO-NIBARO+1+NEXTIARO)+JI)
+       END DO
+    END DO
+!
+YRECFM='INPRG'
+YCOMMENT=' '
+IGRID=4
+ILENCH=LEN(YCOMMENT)
+CALL FMWRIT(YFMFILE,YRECFM,CLUOUTARO,ILEN,ZWORK(:,:)*3.6E6,IGRID,ILENCH,YCOMMENT,IRESP)
+!
+!
+ IF (IRESP /=0) THEN
+!
+    WRITE(CLUOUTARO,*) ' '
+    WRITE(CLUOUTARO,*) 'WARNING'
+    WRITE(CLUOUTARO,*) '-------'
+    WRITE(CLUOUTARO,*) ' '
+    WRITE(CLUOUTARO,*) 'error when writing article',YRECFM,'KRESP=',IRESP
+    WRITE(CLUOUTARO,*) ' '
+    stop
+
+ END IF
+!
+!
+ENDIF
+!
+!!!      precip graupel cumulés
+!
+!
+    ZGPG=0.
+    NCOUNTW=NCOUNTW+1
+    CALL WRGP_SURF(PACPRG,ZGPG,IYPROC,NCOUNTW)
+!
+! Seulement si proc ecrivain
+IF (IYPROC==1) THEN
+!transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
+!garde)
+!
+   ZWORK(:,:) = 0.
+    DO JJ=1,NJEARO-NJBARO+1
+       DO JI=1,NIEARO-NIBARO+1
+          ZWORK(NIBARO+JI-1,NJBARO+JJ-1) = ZGPG((JJ-1)*(NIEARO-NIBARO+1+NEXTIARO)+JI)
+       END DO
+    END DO
+!
+YRECFM='ACPRG'
+YCOMMENT=' '
+IGRID=4
+ILENCH=LEN(YCOMMENT)
+CALL FMWRIT(YFMFILE,YRECFM,CLUOUTARO,ILEN,ZWORK(:,:)*1.E3,IGRID,ILENCH,YCOMMENT,IRESP)
+!
+!
+ IF (IRESP /=0) THEN
+!
+    WRITE(CLUOUTARO,*) ' '
+    WRITE(CLUOUTARO,*) 'WARNING'
+    WRITE(CLUOUTARO,*) '-------'
+    WRITE(CLUOUTARO,*) ' '
+    WRITE(CLUOUTARO,*) 'error when writing article',YRECFM,'KRESP=',IRESP
+    WRITE(CLUOUTARO,*) ' '
+    stop
+
+ END IF
+!
+!
+ENDIF
+!!
+!!
+!!
+DEALLOCATE(ZWORK)
+DEALLOCATE(ZGPG)
+!
+! 
+!
+!
+!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!
+CALL WRITE_SURF_ATM_n('AROME ','ALL')
+CALL DIAG_SURF_ATM_n('AROME ')
+CALL WRITE_DIAG_SURF_ATM_n('AROME ')
+!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!
+IF (KYPROC == 1) THEN
+CALL FMCLOS(YFMFILE,'KEEP',CLUOUTARO,IRESP)
+print*,'IRESP fmclos',IRESP
+END IF
+!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!
+END SUBROUTINE ARO_SURF_DIAG

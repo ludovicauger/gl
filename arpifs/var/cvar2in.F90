@@ -53,13 +53,14 @@ USE YOMANCS  , ONLY : RMDI
 USE YOMVAR   , ONLY : LTOVSCV,  LVARBC
 USE YOMVARBC , ONLY : YVARBC, NOBGROUP, NOBPARAM
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER
-USE YOMDIMO , ONLY: NOBTOV
+USE YOMDIMO , ONLY: NOBTOV     ,NOBNTV
 USE YOMSP   , ONLY: SPA3, SPA2, SPA1
 USE YOMDIM  , ONLY: NFLEVL
 USE MODEL_ERROR, ONLY: LQEQB, ALPHAQ
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, DOT_PRODUCT, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, &
                           & ASSIGNMENT(=)
 USE CONTROL_VECTORS_COMM, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
+USE YOMTS,  ONLY: TSCVX, TSCVER
 
 IMPLICIT NONE
 
@@ -74,7 +75,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "addbgs.intfb.h"
-#include "cain.intfb.h"
 #include "cvarbcin.intfb.h"
 #include "sqrtbin.intfb.h"
 #include "sqrtqin.intfb.h"
@@ -132,11 +132,6 @@ ELSE
   IF (LELAM) SPA1(:,:)=0.0_JPRB
 ENDIF
 
-IF (.NOT.LECMWF) THEN
-! Store in proper arrays
-  CALL CAIN(YL_ZVAZX)
-ENDIF
-
 ! Model Error
 IF (YL_ZVAZX%LMODERR) THEN
   IF (LQEQB) THEN
@@ -166,6 +161,23 @@ IF (YL_ZVAZX%ltovscv) THEN
     ENDDO
   ENDDO
 ENDIF
+
+
+! TS control variable
+
+ 
+IF (YL_ZVAZX%ltscv) THEN
+  ii=0
+    DO js=1,NOBNTV
+      ii=ii+1
+      IF (TSCVER/=RMDI) THEN
+        TSCVX(js)=YL_ZVAZX%tscv(ii) * TSCVER
+      ELSE
+        TSCVX(js)=0.0_JPRB
+      ENDIF
+  ENDDO
+ENDIF
+
 
 ! MEAN WIND (LAM)
 

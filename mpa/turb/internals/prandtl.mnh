@@ -1,0 +1,519 @@
+!     ###########################################################
+      SUBROUTINE PRANDTL(KRR,OCLOSE_OUT,OTURB_DIAG,            &
+                         HTURBDIM,                             &
+                         HFMFILE,HLUOUT,                       &
+                         PDXX,PDYY,PDZZ,PDZX,PDZY,             &
+                         PTHVREF,PLOCPEXNM,PATHETA,PAMOIST,    &
+                         PLM,PLEPS,PTKEM,PTHLM,PRM,PSVM,PSRCM, &
+                         PFRAC_ICE,                            &
+                         PPHI3,PPSI3,PPSI_SV                   )
+!     ###########################################################
+!
+!
+!!****  *PRANDTL* - routine to compute the Prandtl turbulent numbers
+!!
+!!    PURPOSE
+!!    -------
+!       The purpose of this routine is to compute the Redelsperger 
+!     numbers and then get the turbulent Prandtl and Schmidt numbers:
+!       * for the heat fluxes     - PHI3 = 1/ Prandtl
+!       * for the moisture fluxes - PSI3 = 1/ Schmidt
+!
+!!**  METHOD
+!!    ------
+!!    The following steps are performed:
+!!
+!!     1 - default values of 1 are taken for phi3 and psi3 and different masks
+!!       are defined depending on the presence of turbulence, stratification and
+!!       humidity. The 1D Redelsperger numbers are computed  
+!!         * ZREDTH1 : (g / THVREF ) (LT**2 / TKE ) ETHETA (D Theta / Dz)   
+!!         * ZREDR1  : (g / THVREF ) (LT**2 / TKE ) EMOIST (D TW    / Dz)  
+!!     2 - 3D Redelsperger numbers are computed only for turbulent 
+!!       grid points where  ZREDTH1 or ZREDR1 are > 0.
+!!     3 - PHI3 is  computed only for turbulent grid points where ZREDTH1 > 0
+!!      (turbulent thermally stratified points)
+!!     4 - PSI3 is computed only for turbulent grid points where ZREDR1 > 0
+!!      (turbulent moist points)
+!!    
+!!
+!!    EXTERNAL
+!!    --------
+!!      FUNCTIONs ETHETA and EMOIST  :  
+!!            allows to compute the coefficients 
+!!            for the turbulent correlation between any variable
+!!            and the virtual potential temperature, of its correlations 
+!!            with the conservative potential temperature and the humidity 
+!!            conservative variable:
+!!            -------              -------              -------
+!!            A' Thv'  =  ETHETA   A' Thl'  +  EMOIST   A' Rnp'  
+!!
+!!      GX_M_M, GY_M_M, GZ_M_M :  Cartesian gradient operators
+!!      MZM : Shuman function (mean operator in the z direction)
+!!      Module MODI_ETHETA    : interface module for ETHETA
+!!      Module MODI_EMOIST    : interface module for EMOIST
+!!      Module MODI_SHUMAN    : interface module for Shuman operators
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!      Module MODD_CST : contains physical constants
+!!           XG         : gravity constant
+!!
+!!      Module MODD_CTURB: contains the set of constants for
+!!                        the turbulence scheme
+!!       XCPR1,XCPR2    : constants for the turbulent prandtl numbers
+!!       XTKEMIN        : minimum value allowed for the TKE
+!!
+!!      Module MODD_PARAMETERS 
+!!       JPVEXT         : number of vertical marginal points
+!!
+!!    REFERENCE
+!!    ---------
+!!      Book 2 of documentation (routine PRANDTL)
+!!      Book 1 of documentation (Chapter: Turbulence)
+!!
+!!    AUTHOR
+!!    ------
+!!      Joan Cuxart             * INM and Meteo-France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original         18/10/94
+!!      Modifications: Feb 14, 1995 (J.Cuxart and J.Stein) 
+!!                                  Doctorization and Optimization
+!!      Modifications: March 21, 1995 (J.M. Carriere) 
+!!                                  Introduction of cloud water
+!!      Modifications: March 21, 1995 (J. Cuxart and J.Stein)
+!!                                  Phi3 and Psi3 at w point + cleaning
+!!      Modifications: July 2, 1995 (J.Cuxart and Ph.Bougeault)
+!!                         change the value of Phi3 and Psi3 if negative
+!!      Modifications: Sept 20, 1995 (J. Stein, J. Cuxart, J.L. Redelsperger)
+!!                         remove the Where + use REDTH1+REDR1 for the tests
+!!      Modifications: October 10, 1995 (J. Cuxart and J.Stein)
+!!                         Psi3 for the scalar variables
+!!      Modifications: February 27, 1996 (J.Stein) optimization
+!!      Modifications: June 15, 1996 (P.Jabouille) return to the previous
+!!                          computation of Phi3 and Psi3
+!!      Modifications: October 10, 1996 (J. Stein) change the temporal
+!!                          discretization
+!!      Modifications: May 23, 1997 (J. Stein) bug in 3D Redels number at ground
+!!                                             with orography
+!!      Modifications: Feb 20, 1998 (J. Stein) bug in all the 3D cases due to
+!!                                             the use of ZW1 instead of ZW2
+!!                     Feb 20, 2003 (JP Pinty) Add PFRAC_ICE
+!! --------------------------------------------------------------------------
+!       
+!*      0. DECLARATIONS
+!          ------------
+!
+USE MODD_CST
+USE MODD_CONF
+USE MODD_CTURB
+USE MODD_PARAMETERS
+!
+USE MODI_GRADIENT_M
+USE MODI_EMOIST
+USE MODI_ETHETA
+USE MODI_SHUMAN
+USE MODE_FMWRIT
+!
+IMPLICIT NONE
+!
+!
+!*      0.1  declarations of arguments
+!
+INTEGER,                INTENT(IN)   :: KRR           ! number of moist var.
+!
+LOGICAL,                INTENT(IN)   ::  OCLOSE_OUT   ! switch for syncronous
+                                                      ! file opening
+LOGICAL,                INTENT(IN)   ::  OTURB_DIAG   ! switch to write some
+                                 ! diagnostic fields in the syncronous FM-file
+CHARACTER*4           , INTENT(IN)   ::  HTURBDIM ! Kind of turbulence param.
+CHARACTER(LEN=*),       INTENT(IN)   ::  HFMFILE      ! Name of the output
+                                                      ! FM-file
+CHARACTER(LEN=*),       INTENT(IN)   ::  HLUOUT       ! Output-listing name for
+                                                      ! model n
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PDXX,PDYY,PDZZ,PDZX,PDZY
+                                                  ! metric coefficients
+!
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PTHVREF  ! Virtual Potential Temp.
+                                                  ! of the reference state
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLOCPEXNM ! Lv(T)/Cp/Exner at t-1 
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PATHETA      ! coefficients between 
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PAMOIST      ! s and Thetal and Rnp
+!
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLM      ! Turbulent Mixing length
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLEPS    ! Dissipative length
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PTHLM,PTKEM! Conservative Potential 
+                                                  ! Temperature and TKE at t-1
+REAL, DIMENSION(:,:,:,:), INTENT(IN) ::  PRM      ! Mixing ratios at  t-1
+                                                  ! with PRM(:,:,:,1) = cons.
+                                                  ! mixing ratio
+REAL, DIMENSION(:,:,:,:), INTENT(IN) ::  PSVM     ! Scalars at t-1      
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PSRCM
+                                  ! s'r'c/2Sigma_s2 at t-1 multiplied by Lambda_3
+!
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PFRAC_ICE    ! ri fraction of rc+ri
+!
+REAL, DIMENSION(:,:,:), INTENT(OUT)  ::  PPSI3, PPHI3 ! Inverses of Turbulent
+                                  ! Schmidt and Prandtl numbers
+REAL, DIMENSION(:,:,:,:), INTENT(OUT)::  PPSI_SV ! Inv. Schmidt numb.for scalars
+!
+!
+!       0.2  declaration of local variables
+!
+REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)) :: ZREDTH1, &
+                  ZRED2TH3, ZREDR1, ZRED2R3, ZRED2THR3,                &
+!                                                 Redelsperger numbers
+                  ZW1, ZW2
+!                                                 working variables
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZETHETA, ZEMOIST      
+!                                  Etheta and Er coefficients in moist case
+!                                                     
+REAL, DIMENSION(SIZE(PSVM,1),SIZE(PSVM,2),SIZE(PSVM,3),SIZE(PSVM,4)) ::  &
+             ZREDS1,ZRED2THS3,ZRED2RS3 ! Redelsperger numbers for scalar var.
+INTEGER :: IKB      ! vertical index value for the first inner mass point
+INTEGER :: IKE      ! vertical index value for the last inner mass point
+INTEGER             :: IRESP        ! Return code of FM routines
+INTEGER             :: ILENG        ! Length of the data field in LFIFM file
+INTEGER             :: IGRID        ! C-grid indicator in LFIFM file
+INTEGER             :: ILENCH       ! Length of comment string in LFIFM file
+CHARACTER (LEN=100) :: YCOMMENT     ! comment string in LFIFM file
+CHARACTER (LEN=16)  :: YRECFM       ! Name of the desired field in LFIFM file
+REAL   ::  ZMINVAL                  ! minimum value
+INTEGER::  ISV                      ! number of scalar variables       
+INTEGER::  JSV                      ! loop index for the scalar variables  
+LOGICAL::  GDIAG_SUP                ! switch for supplementary diagnostics     
+! ---------------------------------------------------------------------------
+!
+!
+!*      1.  DEFAULT VALUES,  1D REDELSPERGER NUMBERS 
+!           ----------------------------------------
+!
+GDIAG_SUP = .FALSE.
+IKB = 1+JPVEXT
+IKE = SIZE(PTHLM,3) - JPVEXT
+ILENG=SIZE(PTHLM,1)*SIZE(PTHLM,2)*SIZE(PTHLM,3)
+ISV  =SIZE(PSVM,4)
+ILENCH=LEN(YCOMMENT)
+!
+!          1.2 Default values
+!
+ZMINVAL=1.E-4        
+!
+!          1.3 1D Redelsperger numbers
+!
+ZW1(:,:,:)    = MZM( XG / PTHVREF(:,:,:) * PLM(:,:,:) * PLEPS(:,:,:) / PTKEM(:,:,:) )  
+IF (KRR /= 0) THEN                ! moist case
+  ALLOCATE(ZETHETA(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)))
+  ALLOCATE(ZEMOIST(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)))
+  IF ( KRR>=4 ) THEN
+    ZETHETA(:,:,:) = MZM( ETHETA(KRR,PTHLM,PRM,PLOCPEXNM,PATHETA,PSRCM,PFRAC_ICE) )
+    ZEMOIST(:,:,:) = MZM( EMOIST(KRR,PTHLM,PRM,PLOCPEXNM,PAMOIST,PSRCM,PFRAC_ICE) )
+  ELSE
+    ZETHETA(:,:,:) = MZM( ETHETA(KRR,PTHLM,PRM,PLOCPEXNM,PATHETA,PSRCM) )
+    ZEMOIST(:,:,:) = MZM( EMOIST(KRR,PTHLM,PRM,PLOCPEXNM,PAMOIST,PSRCM) )
+  END IF
+  ZREDTH1(:,:,:)= ZW1(:,:,:) * ZETHETA(:,:,:) *  GZ_M_W(PTHLM,PDZZ)
+  ZREDR1(:,:,:) = ZW1(:,:,:) * ZEMOIST(:,:,:) * GZ_M_W(PRM(:,:,:,1),PDZZ)
+ELSE                              ! dry case
+  ZREDTH1(:,:,:)= ZW1(:,:,:)  * GZ_M_W(PTHLM,PDZZ)
+  ZREDR1(:,:,:) = 0.
+END IF
+!
+!          For the scalar variables
+DO JSV=1,ISV
+  ZREDS1(:,:,:,JSV)= ZW1(:,:,:)*GZ_M_W(PSVM(:,:,:,JSV),PDZZ)
+END DO
+!
+ZW2=SIGN(1.,ZREDTH1(:,:,:))
+ZREDTH1(:,:,:)= ZW2(:,:,:) * MAX(1.E-30, ZW2(:,:,:)*ZREDTH1(:,:,:))
+!
+IF (KRR /= 0) THEN                ! dry case
+  ZW2=SIGN(1.,ZREDR1(:,:,:))
+  ZREDR1(:,:,:)= ZW2(:,:,:) * MAX(1.E-30, ZW2(:,:,:)*ZREDR1(:,:,:))
+END IF
+!
+DO JSV=1,ISV
+  ZW2=SIGN(1.,ZREDS1(:,:,:,JSV))
+  ZREDS1(:,:,:,JSV)= ZW2(:,:,:) * MAX(1.E-30, ZW2(:,:,:)*ZREDS1(:,:,:,JSV))
+END DO
+!
+!---------------------------------------------------------------------------
+!
+!*      2.  3D REDELSPERGER NUMBERS
+!           ------------------------
+!
+IF(HTURBDIM=='1DIM') THEN        ! 1D case
+!
+!
+  ZRED2TH3(:,:,:)  = ZREDTH1(:,:,:)**2
+!
+  ZRED2R3(:,:,:)   = ZREDR1(:,:,:) **2
+!
+  ZRED2THR3(:,:,:) = ZREDTH1(:,:,:) * ZREDR1(:,:,:)
+!
+  ZW1(:,:,:)       = 1. + (XCPR1+XCPR2) * (ZREDTH1(:,:,:)+ZREDR1(:,:,:)) + &
+                     XCPR1*( XCPR2 * (ZREDTH1(:,:,:)**2+ZREDR1(:,:,:)**2)  &
+                            +XCPR1 * ZREDTH1(:,:,:) * ZREDR1(:,:,:)        &
+                           )
+!
+  ZW2(:,:,:) = XCPR1 * XCPR2 * (ZRED2TH3(:,:,:)-ZRED2R3(:,:,:))
+!
+ELSE IF (L2D) THEN                      ! 3D case in a 2D model
+!
+  IF (KRR /= 0) THEN                 ! moist 3D case
+    ZRED2TH3(:,:,:)= ZREDTH1(:,:,:)**2 +  ( ZW1(:,:,:)*ZETHETA(:,:,:) )**2 *  &
+      MZM( GX_M_M(PTHLM,PDXX,PDZZ,PDZX)**2 )
+    ZRED2TH3(:,:,IKB)=ZRED2TH3(:,:,IKB+1)
+!
+    ZRED2R3(:,:,:)= ZREDR1(:,:,:)**2 + (ZW1(:,:,:)*ZEMOIST(:,:,:))**2 *      &
+        MZM( GX_M_M(PRM(:,:,:,1),PDXX,PDZZ,PDZX)**2 )
+    ZRED2R3(:,:,IKB)=ZRED2R3(:,:,IKB+1)
+!
+    ZRED2THR3(:,:,:)= ZREDR1(:,:,:) * ZREDTH1(:,:,:) +  ZW1(:,:,:)**2 *      &
+                  ZEMOIST(:,:,:) * ZETHETA(:,:,:) *                          &
+                MZM( GX_M_M(PRM(:,:,:,1),PDXX,PDZZ,PDZX)*                    &
+                     GX_M_M(PTHLM,PDXX,PDZZ,PDZX))
+    ZRED2THR3(:,:,IKB)=ZRED2THR3(:,:,IKB+1)
+!
+    ZW1(:,:,:)       = 1. + (XCPR1+XCPR2) * (ZREDTH1(:,:,:)+ZREDR1(:,:,:)) + &
+                       XCPR1*( XCPR2 * (ZREDTH1(:,:,:)**2+ZREDR1(:,:,:)**2)  &
+                              +XCPR1 * ZREDTH1(:,:,:) * ZREDR1(:,:,:)        &
+                             )
+!
+    ZW2(:,:,:) = XCPR1 * XCPR2 * (ZRED2TH3(:,:,:)-ZRED2R3(:,:,:))
+!
+  ELSE                 ! dry 3D case in a 2D model
+    ZRED2TH3(:,:,:) = ZREDTH1(:,:,:)**2 +  ZW1(:,:,:)**2 *                   &
+      MZM( GX_M_M(PTHLM,PDXX,PDZZ,PDZX)**2 )
+    ZRED2TH3(:,:,IKB)=ZRED2TH3(:,:,IKB+1)
+!
+    ZRED2R3(:,:,:) = 0.
+!
+    ZRED2THR3(:,:,:) = 0.
+!
+    ZW1(:,:,:)       = 1. + (XCPR1+XCPR2) * (ZREDTH1(:,:,:)+ZREDR1(:,:,:)) + &
+                       XCPR1*( XCPR2 * (ZREDTH1(:,:,:)**2+ZREDR1(:,:,:)**2)  &
+                              +XCPR1 * ZREDTH1(:,:,:) * ZREDR1(:,:,:)        &
+                             )
+!
+    ZW2(:,:,:) = XCPR1 * XCPR2 * (ZRED2TH3(:,:,:)-ZRED2R3(:,:,:))
+  END IF
+!
+ELSE                                 ! 3D case in a 3D model
+!
+  IF (KRR /= 0) THEN                 ! moist 3D case
+    ZRED2TH3(:,:,:)= ZREDTH1(:,:,:)**2 +  ( ZW1(:,:,:)*ZETHETA(:,:,:) )**2 *  &
+      MZM( GX_M_M(PTHLM,PDXX,PDZZ,PDZX)**2 + GY_M_M(PTHLM,PDYY,PDZZ,PDZY)**2 )
+    ZRED2TH3(:,:,IKB)=ZRED2TH3(:,:,IKB+1)
+!
+    ZRED2R3(:,:,:)= ZREDR1(:,:,:)**2 + (ZW1(:,:,:)*ZEMOIST(:,:,:))**2 *      &
+        MZM( GX_M_M(PRM(:,:,:,1),PDXX,PDZZ,PDZX)**2 +                        &
+             GY_M_M(PRM(:,:,:,1),PDYY,PDZZ,PDZY)**2 )
+    ZRED2R3(:,:,IKB)=ZRED2R3(:,:,IKB+1)
+!
+    ZRED2THR3(:,:,:)= ZREDR1(:,:,:) * ZREDTH1(:,:,:) +  ZW1(:,:,:)**2 *      &
+                  ZEMOIST(:,:,:) * ZETHETA(:,:,:) *                          &
+                MZM( GX_M_M(PRM(:,:,:,1),PDXX,PDZZ,PDZX)*                    &
+                     GX_M_M(PTHLM,PDXX,PDZZ,PDZX)+                           &
+                     GY_M_M(PRM(:,:,:,1),PDYY,PDZZ,PDZY)*                    &
+                     GY_M_M(PTHLM,PDYY,PDZZ,PDZY) )
+    ZRED2THR3(:,:,IKB)=ZRED2THR3(:,:,IKB+1)
+!
+    ZW1(:,:,:)       = 1. + (XCPR1+XCPR2) * (ZREDTH1(:,:,:)+ZREDR1(:,:,:)) + &
+                       XCPR1*( XCPR2 * (ZREDTH1(:,:,:)**2+ZREDR1(:,:,:)**2)  &
+                              +XCPR1 * ZREDTH1(:,:,:) * ZREDR1(:,:,:)        &
+                             )
+!
+    ZW2(:,:,:) = XCPR1 * XCPR2 * (ZRED2TH3(:,:,:)-ZRED2R3(:,:,:))
+!
+  ELSE                 ! dry 3D case in a 3D model
+    ZRED2TH3(:,:,:) = ZREDTH1(:,:,:)**2 +  ZW1(:,:,:)**2 *                   &
+      MZM( GX_M_M(PTHLM,PDXX,PDZZ,PDZX)**2 + GY_M_M(PTHLM,PDYY,PDZZ,PDZY)**2 )
+    ZRED2TH3(:,:,IKB)=ZRED2TH3(:,:,IKB+1)
+!
+    ZRED2R3(:,:,:) = 0.
+!
+    ZRED2THR3(:,:,:) = 0.
+!
+    ZW1(:,:,:)       = 1. + (XCPR1+XCPR2) * (ZREDTH1(:,:,:)+ZREDR1(:,:,:)) + &
+                       XCPR1*( XCPR2 * (ZREDTH1(:,:,:)**2+ZREDR1(:,:,:)**2)  &
+                              +XCPR1 * ZREDTH1(:,:,:) * ZREDR1(:,:,:)        &
+                             )
+!
+    ZW2(:,:,:) = XCPR1 * XCPR2 * (ZRED2TH3(:,:,:)-ZRED2R3(:,:,:))
+  END IF
+!
+END IF   ! end of the if structure on the turbulence dimensionnality
+!
+!---------------------------------------------------------------------------
+!
+!*      3. PHI3
+!         -----
+!    
+PPHI3(:,:,:)= 1. -                                                           &
+   ( ( (1.+XCPR1*ZREDR1(:,:,:)) *                                            &
+       (2.*XCPR2*ZRED2THR3(:,:,:) + XCPR1*ZRED2TH3(:,:,:)) / ZREDTH1(:,:,:)  &
+     ) + ZW2(:,:,:)                                                          &
+   ) / ZW1(:,:,:)
+!        control of the PHI3 extrema
+WHERE( PPHI3 <= 0. .AND. (ZREDTH1+ZREDR1) <= 0. )
+  PPHI3 = 2.2
+END WHERE
+PPHI3(:,:,:) = MAX(ZMINVAL,MIN(2.2,PPHI3))
+!
+PPHI3(:,:,IKB-1)=PPHI3(:,:,IKB)
+PPHI3(:,:,IKE+1)=PPHI3(:,:,IKE)
+!
+!---------------------------------------------------------------------------
+!
+!*      4. PSI3
+!         -----
+!
+IF ( KRR /= 0 ) THEN
+  PPSI3(:,:,:)= 1. -                                                        &
+     ( ( (1.+XCPR1*ZREDTH1(:,:,:)) *                                        &
+         (2.*XCPR2*ZRED2THR3(:,:,:) + XCPR1*ZRED2R3(:,:,:)) / ZREDR1(:,:,:) &
+       ) - ZW2(:,:,:)                                                       &
+     ) / ZW1(:,:,:)
+!        control of the PSI3 extrema
+  WHERE( PPSI3 <= 0. .AND. (ZREDTH1+ZREDR1) <= 0. )
+    PPSI3 = 2.2
+  END WHERE
+  PPSI3(:,:,:) = MAX(ZMINVAL,MIN(2.2,PPSI3))
+!
+  PPSI3(:,:,IKB-1)=PPSI3(:,:,IKB)
+  PPSI3(:,:,IKE+1)=PPSI3(:,:,IKE)
+ELSE
+  PPSI3(:,:,:) = 0.
+END IF
+!
+!---------------------------------------------------------------------------
+!
+!           5. PSI_SV
+!              ------
+DO JSV=1,ISV
+!
+  IF(HTURBDIM=='1DIM') THEN
+!        1D case
+    ZRED2THS3(:,:,:,JSV)  = ZREDS1(:,:,:,JSV) * ZREDTH1(:,:,:)
+    IF (KRR /= 0) THEN
+      ZRED2RS3(:,:,:,JSV)   = ZREDR1(:,:,:) *ZREDS1(:,:,:,JSV)
+    ELSE
+      ZRED2RS3(:,:,:,JSV)   = 0.
+    END IF
+!
+  ELSE  IF (L2D) THEN ! 3D case in a 2D model
+!
+    IF (KRR /= 0) THEN
+      ZW1 = MZM( (XG / PTHVREF * PLM * PLEPS / PTKEM)**2 ) *ZETHETA
+    ELSE
+      ZW1 = MZM( (XG / PTHVREF * PLM * PLEPS / PTKEM)**2)
+    END IF
+    ZRED2THS3(:,:,:,JSV) = ZREDTH1(:,:,:) * ZREDS1(:,:,:,JSV)   +        &
+                       ZW1*                                              &
+                       MZM(GX_M_M(PSVM(:,:,:,JSV),PDXX,PDZZ,PDZX)*       &
+                           GX_M_M(PTHLM,PDXX,PDZZ,PDZX)                  &
+                          )
+!
+    IF (KRR /= 0) THEN
+      ZRED2RS3(:,:,:,JSV) = ZREDR1(:,:,:) * ZREDS1(:,:,:,JSV)   +        &
+                       ZW1 * ZEMOIST *                                   &
+                       MZM(GX_M_M(PSVM(:,:,:,JSV),PDXX,PDZZ,PDZX)*       &
+                           GX_M_M(PRM(:,:,:,1),PDXX,PDZZ,PDZX)           &
+                          )
+    ELSE
+      ZRED2RS3(:,:,:,JSV) = 0.
+    END IF
+!
+  ELSE ! 3D case in a 3D model
+!
+    IF (KRR /= 0) THEN
+      ZW1 = MZM( (XG / PTHVREF * PLM * PLEPS / PTKEM)**2 ) *ZETHETA
+    ELSE
+      ZW1 = MZM( (XG / PTHVREF * PLM * PLEPS / PTKEM)**2)
+    END IF
+    ZRED2THS3(:,:,:,JSV) = ZREDTH1(:,:,:) * ZREDS1(:,:,:,JSV)   +        &
+                       ZW1*                                              &
+                       MZM(GX_M_M(PSVM(:,:,:,JSV),PDXX,PDZZ,PDZX)*       &
+                           GX_M_M(PTHLM,PDXX,PDZZ,PDZX)                  &
+                          +GY_M_M(PSVM(:,:,:,JSV),PDYY,PDZZ,PDZY)*       &
+                           GY_M_M(PTHLM,PDYY,PDZZ,PDZY)                  &
+                          )
+!
+    IF (KRR /= 0) THEN
+      ZRED2RS3(:,:,:,JSV) = ZREDR1(:,:,:) * ZREDS1(:,:,:,JSV)   +        &
+                       ZW1 * ZEMOIST *                                   &
+                       MZM(GX_M_M(PSVM(:,:,:,JSV),PDXX,PDZZ,PDZX)*       &
+                           GX_M_M(PRM(:,:,:,1),PDXX,PDZZ,PDZX)           &
+                          +GY_M_M(PSVM(:,:,:,JSV),PDYY,PDZZ,PDZY)*       &
+                           GY_M_M(PRM(:,:,:,1),PDYY,PDZZ,PDZY)           &
+                          )
+    ELSE
+      ZRED2RS3(:,:,:,JSV) = 0.
+    END IF
+!
+  END IF ! end of HTURBDIM if-block
+!
+  PPSI_SV(:,:,:,JSV) = ( 1.                                            &
+    - (XCPR3+XCPR5) * (ZRED2THS3(:,:,:,JSV)/ZREDS1(:,:,:,JSV)-ZREDTH1) &
+    - (XCPR4+XCPR5) * (ZRED2RS3(:,:,:,JSV)/ZREDS1(:,:,:,JSV) -ZREDR1 ) &
+    - XCPR3 * ZREDTH1 * PPHI3 - XCPR4 * ZREDR1 * PPSI3                 &
+                ) / (  1. + XCPR5 * ( ZREDTH1 + ZREDR1 ) )           
+!
+!        control of the PSI_SV positivity
+  WHERE ( (PPSI_SV(:,:,:,JSV) <=0.).AND. (ZREDTH1+ZREDR1) <= 0. )
+    PPSI_SV(:,:,:,JSV)=2.2
+  END WHERE
+  PPSI_SV(:,:,:,JSV) = MAX( ZMINVAL , MIN(2.2,PPSI_SV(:,:,:,JSV)) )
+!
+  PPSI_SV(:,:,IKB-1,JSV)=PPSI_SV(:,:,IKB,JSV)
+  PPSI_SV(:,:,IKE+1,JSV)=PPSI_SV(:,:,IKE,JSV)
+!
+END DO
+!
+IF (KRR /= 0) THEN                ! moist case
+          DEALLOCATE(ZETHETA)
+            DEALLOCATE(ZEMOIST)
+END IF
+!---------------------------------------------------------------------------
+!
+!*          6. SAVES THE REDELSPERGER NUMBERS
+!              ------------------------------
+!
+IF ( OTURB_DIAG .AND. OCLOSE_OUT .AND. GDIAG_SUP) THEN
+  !
+  ! stores the RED_TH1
+  YRECFM  ='RED_TH1'
+  YCOMMENT='X_Y_Z_RED_TH1 (0)'
+  IGRID   = 4
+  CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZREDTH1,IGRID,ILENCH,YCOMMENT,IRESP)
+  !
+  ! stores the RED_R1
+  YRECFM  ='RED_R1'
+  YCOMMENT='X_Y_Z_RED_R1 (0)'
+  IGRID   = 4
+  CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZREDR1,IGRID,ILENCH,YCOMMENT,IRESP)
+  !
+  ! stores the RED2_TH3
+  YRECFM  ='RED2_TH3'
+  YCOMMENT='X_Y_Z_RED2_TH3 (0)'
+  IGRID   = 4
+  CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZRED2TH3,IGRID,ILENCH,YCOMMENT,IRESP)
+  !
+  ! stores the RED2_R3
+  YRECFM  ='RED2_R3'
+  YCOMMENT='X_Y_Z_RED2_R3 (0)'
+  IGRID   = 4
+  CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZRED2R3,IGRID,ILENCH,YCOMMENT,IRESP)
+  !
+  ! stores the RED2_THR3
+  YRECFM  ='RED2_THR3'
+  YCOMMENT='X_Y_Z_RED2_THR3 (0)'
+  IGRID   = 4
+  CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZRED2THR3,IGRID,ILENCH,YCOMMENT,IRESP)
+END IF
+!
+!---------------------------------------------------------------------------
+!
+END SUBROUTINE PRANDTL

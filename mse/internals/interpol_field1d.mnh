@@ -1,0 +1,34 @@
+!     ######spl
+      SUBROUTINE INTERPOL_FIELD1D(KLUOUT,KCODE,PFIELD,HFIELD)
+!     ################################################
+!
+USE MODI_INTERPOL_FIELD2D
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+INTEGER,                 INTENT(IN)   :: KLUOUT   ! output listing logical unit
+INTEGER,DIMENSION(:),    INTENT(INOUT):: KCODE    ! code for each point
+                                                  ! >0 point used for interpolation
+                                                  !  0 point to interpolate
+                                                  ! -1 point not used
+                                                  ! -2 point not used
+!                                                 ! -3 if spline is no computed
+!                                                 ! for this point
+REAL,   DIMENSION(:),    INTENT(INOUT):: PFIELD   ! pgd field on grid mesh
+CHARACTER(LEN=*),        INTENT(IN)   :: HFIELD   ! name of the field for prints
+!
+!*    0.2    Declaration of local variables
+!            ------------------------------
+!
+REAL, DIMENSION(SIZE(PFIELD),1) :: ZFIELD
+!
+!----------------------------------------------------------------------------
+ZFIELD(:,1) = PFIELD(:)
+CALL INTERPOL_FIELD2D(KLUOUT,KCODE,ZFIELD,HFIELD)
+PFIELD(:)   = ZFIELD(:,1)
+!----------------------------------------------------------------------------
+!
+END SUBROUTINE INTERPOL_FIELD1D

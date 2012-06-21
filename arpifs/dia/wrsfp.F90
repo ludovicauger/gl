@@ -1,21 +1,5 @@
 SUBROUTINE WRSFP(CDCONF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC    ,NPOSTS   ,NFRPOS   ,N3DINI    ,JPNPST
-USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
-USE YOMFPC   , ONLY : CFPIDEN  ,NFPGRIB
-USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBL, NFPSSETG ,NFPSLOCG
-USE YOMCT1   , ONLY : LRFILAF
-USE YOMFPOP  , ONLY : CFPCA
-USE YOMFPSP  , ONLY : SPBFP
-USE YOMMP    , ONLY : MYPROC   ,NSTROUT
-USE YOMFPCT0 , ONLY : NFPCT0
-
-#ifdef DOC
-
 !**** *WRSFP*  - WRITE OUT POST-PROCESSED DYNAMIC FIELDS TO ARPEGE/ALADIN FILE
 !                AS SPECTRAL COEFFICIENTS OR GRID-POINT FIELDS FOR THOSE WHICH 
 !                ARE NOT SPECTRALLY FITTED.
@@ -59,14 +43,31 @@ USE YOMFPCT0 , ONLY : NFPCT0
 !        Modified : 99-01-06 Substantial rewrite from wrsfpsm/dm
 !        Modified : 00-01-10 D.Dent : pass first dimension to FPSPNORM
 !    R. El Khatib : 99-12-23 Change arg. to PREPACKA and GATHFLNM
-!    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event ; N3DINI for tests
+!    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event ;
+!                   N3DINI for tests
 !    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra
 !    R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    R. El Khatib : 04-07-22 SPREORD moved inside PREPACKA
-!     --------------------------------------------------------------------------
-#endif
+!    R. El Khatib : 05-02-22 Change interface to SUPPDATE
+!    R. El Khatib : 05-03-03 Prints out limited with epsilon(1.)
+!     -----------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NPROC    ,N3DINI
+USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
+USE YOMFPC   , ONLY : CFPIDEN  ,NFPGRIB
+USE YOMFP4L  , ONLY : NDYNFPL  ,NFPSPBL, NFPSSETG ,NFPSLOCG
+USE YOMCT1   , ONLY : LRFILAF
+USE YOMFPOP  , ONLY : CFPCA
+USE YOMFPSP  , ONLY : SPBFP
+USE YOMMP    , ONLY : MYPROC   ,NSTROUT
+USE YOMFPCT0 , ONLY : NFPCT0
+USE YOMXFU   , ONLY : NRAZTS   ,JPFUXT   ,NFRRAZ   ,N1RAZ    ,LXFU
 
 IMPLICIT NONE
 
@@ -75,7 +76,8 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 !     CLSUFF  : suffix of field names
 !     ILEV    : field level to be written out on file
 !     INBIT   : Number of bits for coding
-!     IPTR    : pointer of each subdomain in the global overdimensionned output array
+!     IPTR    : pointer of each subdomain in the global overdimensionned
+!               output array
 !     ISIZEG  : global size of a field for each subdomain (including Ezone)
 !     ISIZPK  : overdimensionned value of ISIZEG for safety while packing
 !     IREC    : number of fields to be written out on file
@@ -90,8 +92,10 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 
 !     INFG   : total number of spectral fields to write out
 
-!     INFL   : local number of spectral fields in packing distribution (NSTROUT)
-!     INFD   : number of spectral fields for each processor in packing distribution (NSTROUT)
+!     INFL   : local number of spectral fields in packing distribution
+!              (NSTROUT)
+!     INFD   : number of spectral fields for each processor in packing
+!              distribution (NSTROUT)
 !     IFLDOFF: fields offset after distribution among NSTROUT procs.
 !     IFLDA  : absolute field pointer to be extracted
 
@@ -133,7 +137,9 @@ INTEGER(KIND=JPIM) :: IDOM, INBARP, INFG, INFL,&
 
 LOGICAL :: LLCOSP, LLDYN, LLIMST, LLNORM, LLEXIST, LLFICP
 
-REAL(KIND=JPRB) :: ZAVED(1,1), ZAVEL(1,1), ZMAXD(1,1), ZMAXL(1,1), ZMIND(1,1), ZMINL(1,1)
+REAL(KIND=JPRB) :: ZAVED(1,1), ZAVEL(1,1), ZMAXD(1,1), ZMAXL(1,1)
+REAL(KIND=JPRB) :: ZMIND(1,1), ZMINL(1,1)
+REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gathflnm.intfb.h"
@@ -176,8 +182,13 @@ IF (INFG > 0) THEN
 
   ALLOCATE(ZAVEG(INFG))
   CALL FPSPNORM(SPBFP,NFPSPBL,INFG,IOUTPROC,NFPSSETG,NFPSLOCG,ZAVEG)
+  ZEPS=EPSILON(1._JPRB)
+  DO JFLD=1,INFG
+    IF (ABS(ZAVEG(JFLD)) < ZEPS) ZAVEG(JFLD)=0._JPRB
+  ENDDO
 
-!*      2.4 TRANSPOSE THE WAVE-DISTRIBUTED SET OF FIELDS TO THE FIELD-DISTRIBUTED SET OF SPECTRA
+!*      2.4 TRANSPOSE THE WAVE-DISTRIBUTED SET OF FIELDS TO THE 
+!           FIELD-DISTRIBUTED SET OF SPECTRA
 
   ALLOCATE(ZSPECFL(ISIZPK(1),INFL))
   CALL TRWVTOF(NFPSSETG,NFPSLOCG,INFG,SPBFP,NFPSPBL,ZSPECFL,INFL,INFD, &
@@ -243,7 +254,11 @@ IF (INFG > 0) THEN
     LLIMST=.TRUE.
     CALL INI3WRFP(CLFPFN,CLFPCA,IULFP,INBARP,NFPCT0)
     IDTIME=1-N3DINI
-    CALL SUPPDATE(IDTIME,NPOSTS,JPNPST,NFRPOS,IDATEF)
+    IF (LXFU) THEN
+      CALL SUPPDATE(IDTIME,NRAZTS,JPFUXT,NFRRAZ,N1RAZ,IDATEF)
+    ELSE
+      CALL SUPPDATE(KDTIME=IDTIME,KDIME=1,KPPDATE=IDATEF)
+    ENDIF
 
     INQUIRE(FILE=CLFPFN(1),EXIST=LLEXIST)
     IF (LLEXIST) THEN

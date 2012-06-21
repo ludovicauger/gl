@@ -59,6 +59,7 @@ USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
 !   8 : configuration of ETRANSDIRH direct North/South Fourier tr. (LAM)
 !   9 : configuration of SPC        spectral space computations
 !   9 : configuration of ESPCH      spectral space computations (LAM)
+!   9 : configuration of SPAY/SPAWR spectral space computations (NHS)
 !   9 : configuration of ESPAY/ESPAWR spectral space computations (LAM/NHS)
 
 !        Implicit arguments :
@@ -145,6 +146,7 @@ USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
 !   R. El Khatib : 03-04-18 Phasing aladin with improved fullpos
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
+!   08-Feb-2005 K. Yessad  NH model in ARPEGE 
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -189,6 +191,8 @@ END INTERFACE
 #include "posddh.intfb.h"
 #include "prespfpos.intfb.h"
 #include "scan2h.intfb.h"
+#include "spawr.intfb.h"
+#include "spay.intfb.h"
 #include "spch.intfb.h"
 #include "sufpsc2b.intfb.h"
 #include "transdirh.intfb.h"
@@ -371,7 +375,8 @@ ENDIF
 LLCALL_POSDDH=(NCONF == 1)&
  &.AND.(CDCONF(4:4) /= '0').AND.(CDCONF(4:4) /= 'E')&
  &.AND.(CDCONF(4:4) /= 'M').AND.(CDCONF(4:4) /= 'X')&
- &.AND.(LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP)
+ &.AND.(LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP)&
+ &.AND.(NCURRENT_ITER == 0)
 IF (LLCALL_POSDDH) CALL POSDDH
 
 !     ------------------------------------------------------------------
@@ -408,13 +413,13 @@ IF (CDCONF(9:9) /= '0') THEN
         IF (LELAM) THEN
           CALL ESPAWR
         ELSE
-          CALL ABOR1('STEPO : ESPAWR NOT FOR ARPEGE/IFS')
+          CALL SPAWR
         ENDIF
       ELSEIF (NCURRENT_ITER /= 0) THEN
         IF (LELAM) THEN
           CALL ESPAY(CDCONF(9:9))
         ELSE
-          CALL ABOR1('STEPO : ESPAY NOT FOR ARPEGE/IFS')
+          CALL SPAY(CDCONF(9:9))
         ENDIF
       ENDIF
     ENDIF

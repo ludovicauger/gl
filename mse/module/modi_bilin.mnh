@@ -1,0 +1,20 @@
+!     ######spl
+MODULE MODI_BILIN
+!################
+!
+INTERFACE
+!
+     SUBROUTINE BILIN (PX1,PY1,PFIELD1,PX2,PY2,PFIELD2)
+!
+REAL, DIMENSION(:),   INTENT(IN)  :: PX1     ! X coordinate of the regular input grid
+REAL, DIMENSION(:),   INTENT(IN)  :: PY1     ! Y coordinate of the regular input grid
+REAL, DIMENSION(:,:), INTENT(IN)  :: PFIELD1 ! FIELD on regular input grid
+REAL, DIMENSION(:),   INTENT(IN)  :: PX2     ! X coordinate of all points of output grid
+REAL, DIMENSION(:),   INTENT(IN)  :: PY2     ! Y coordinate of all points of output grid
+REAL, DIMENSION(:),   INTENT(OUT) :: PFIELD2 ! FIELD on model 2
+!
+END SUBROUTINE BILIN
+!
+END INTERFACE
+!
+END MODULE MODI_BILIN

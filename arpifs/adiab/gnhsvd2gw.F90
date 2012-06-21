@@ -1,7 +1,8 @@
 SUBROUTINE GNHSVD2GW( &
- & KSTART   ,KEND     ,PSP      ,PT       ,PSPD     , &
- & POROGL   ,POROGM   ,PUS      ,PVS      ,PNHX     , &
- & PSVD     ,PGW                                      &
+ ! ----- INPUT ---------------------------------------------------------------
+ & KST,KEND,KVDVAR,PSP,PT,PSPD,POROGL,POROGM,PUS,PVS,PNHX,PSVD, &
+ ! ----- OUTPUT --------------------------------------------------------------
+ & PGW &
  & )
 
 #ifdef DOC
@@ -9,21 +10,22 @@ SUBROUTINE GNHSVD2GW( &
 
 ! Purpose
 ! -------
-!   Convert (pseudo)vertical divergence svd to "g times vertical velocity w".
+!   Convert vertical divergence variable svd to "g times vertical velocity w".
 
 ! Interface
 ! ---------
-!   KSTART - start of work
+!   KST    - start of work
 !   KEND   - end of work
-!   PSP    - ln(pi_S)
-!   PT     - temperature
-!   PSPD   - NH pressure departure
-!   POROGL - zonal derivative of surface geopotential
-!   POROGM - meridional derivative of surface geopotential
+!   KVDVAR - controls the prognostic variable for "svd" equation.
+!   PSP    - ln(prehyds)
+!   PT     - temperature at full levels
+!   PSPD   - NH pressure departure variable at full levels
+!   POROGL - zonal comp of grad[Phi_surf]
+!   POROGM - merid comp of grad[Phi_surf]
 !   PUS    - surface U wind
 !   PVS    - surface V wind
-!   PNHX   - X-term (used only for d4)
-!   PSVD   - (pseudo)vertical divergence svd (d3 or d4)
+!   PNHX   - X-term (used only for d4) at full levels
+!   PSVD   - vertical divergence variable svd (d3 or d4) at full levels
 !   PGW    - g times vertical velocity w
 
 ! Externals
@@ -43,23 +45,23 @@ SUBROUTINE GNHSVD2GW( &
 ! -------------
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   03-Jun-2004 J. Masek   NH cleaning (NPDVAR, NVDVAR)
+!   25-Jan-2005 K. Yessad  Cleanings, more modularisation.
 !------------------------------------------------------------------
 #endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCST   , ONLY : RD     
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
-USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR
 USE YOMGEM   , ONLY : VAH      ,VBH      ,VC       ,VDELB
+USE YOMCVER  , ONLY : LVERTFE
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 ! -----------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KVDVAR
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP   (NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT    (NPROMA,   NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPD  (NPROMA,   NFLEVG) 
@@ -73,7 +75,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGW   (NPROMA, 0:NFLEVG)
 
 ! -----------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JLEV, JROF
+INTEGER(KIND=JPIM) :: JROF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -84,13 +86,20 @@ REAL(KIND=JPRB) :: ZALPH (NPROMA,   NFLEVG)
 REAL(KIND=JPRB) :: ZRTGR (NPROMA,   NFLEVG)
 REAL(KIND=JPRB) :: ZRPRE (NPROMA,   NFLEVG)
 REAL(KIND=JPRB) :: ZRPP  (NPROMA,   NFLEVG)
+REAL(KIND=JPRB) :: ZNHPREF(NPROMA,  NFLEVG)
+REAL(KIND=JPRB) :: ZNHPPI(NPROMA,   NFLEVG)
+REAL(KIND=JPRB) :: ZRNHPPI(NPROMA,  NFLEVG)
 REAL(KIND=JPRB) :: ZPREF (NPROMA,   NFLEVG)
 REAL(KIND=JPRB) :: ZPDEP (NPROMA,   NFLEVG)
-REAL(KIND=JPRB) :: ZGDW  (NPROMA,   NFLEVG)
+REAL(KIND=JPRB) :: ZGWF  (NPROMA,   NFLEVG)
+REAL(KIND=JPRB) :: ZGWH  (NPROMA, 0:NFLEVG)
 REAL(KIND=JPRB) :: ZPREH (NPROMA, 0:NFLEVG)
+REAL(KIND=JPRB) :: ZDVER (NPROMA,   NFLEVG) 
 
 ! -----------------------------------------------------------------------------
 
+#include "gnhpre.intfb.h"
+#include "gpgw.intfb.h"
 #include "gppref.intfb.h"
 #include "gppreh.intfb.h"
 #include "gpxyb.intfb.h"
@@ -101,80 +110,41 @@ IF (LHOOK) CALL DR_HOOK('GNHSVD2GW',0,ZHOOK_HANDLE)
 
 ! -----------------------------------------------------------------------------
 
-! -----
-! compute pressures
-! -----
-
-! convert ln(pi_S) to pi_S
-DO JROF = KSTART, KEND
+! convert ln(prehyds) to prehyds
+DO JROF = KST, KEND
   ZPREH(JROF, NFLEVG) = EXP(PSP(JROF))
 ENDDO
 
-! compute half and full level pressures pi
-CALL GPPREH( &
- & NPROMA   ,KSTART   ,KEND     ,NFLEVG   ,VAH      , &
- & VBH      ,ZPREH                                    &
- & )  
-CALL GPXYB( &
- & NPROMA   ,KSTART   ,KEND     ,NFLEVG   ,VDELB    , &
- & VC       ,ZPREH    ,ZDELP    ,ZRDELP   ,ZLNPR    , &
- & ZALPH    ,ZRTGR    ,ZRPRE    ,ZRPP                 &
- & )  
-CALL GPPREF( &
- & NPROMA   ,KSTART   ,KEND     ,NFLEVG   ,VAH      , &
- & VBH      ,ZALPH    ,ZPREH    ,ZPREF                &
- & )  
+! compute half and full level pressures "pre"
+CALL GPPREH(NPROMA,KST,KEND,NFLEVG,VAH,VBH,ZPREH)
+CALL GPXYB(NPROMA,KST,KEND,NFLEVG,VDELB,VC,ZPREH,ZDELP,ZRDELP,ZLNPR, &
+ & ZALPH,ZRTGR,ZRPRE,ZRPP)
+CALL GPPREF(NPROMA,KST,KEND,NFLEVG,VAH,VBH,ZALPH,ZPREH,ZPREF)
 
-! transform NH pressure departure to (p - pi)
-IF ( NPDVAR == 2 ) THEN
+! transform NH pressure departure to (pre-prehyd)
+CALL GNHPRE(NPROMA,NFLEVG,KST,KEND,PSPD,ZPREF,ZNHPREF,ZNHPPI,ZRNHPPI,ZPDEP)
 
-  DO JLEV = 1, NFLEVG
-    DO JROF = KSTART, KEND
-      ZPDEP(JROF, JLEV) = ( EXP(PSPD(JROF, JLEV)) - 1.0_JPRB )* &
-       & ZPREF(JROF, JLEV)  
-    ENDDO
-  ENDDO
-
+! transform "svd" into "dver"
+IF (KVDVAR == 3) THEN
+  ZDVER(KST:KEND,1:NFLEVG)=PSVD(KST:KEND,1:NFLEVG)
+ELSEIF (KVDVAR == 4) THEN
+  ZDVER(KST:KEND,1:NFLEVG)=PSVD(KST:KEND,1:NFLEVG)-PNHX(KST:KEND,1:NFLEVG)
 ENDIF
 
-! -----
-! transform svd ---> gw
-! -----
+! transform "dver" into "gw"
+CALL GPGW( &
+ & NFLEVG,NPROMA,KST,KEND,.FALSE., &
+ & POROGL,POROGM,ZLNPR,ZALPH,PUS,PVS, &
+ & PT,ZDVER,ZRNHPPI, &
+ & ZGWH,ZGWF &
+ & )
 
-! transform svd into -g.dw
-IF ( NVDVAR == 3 ) THEN
-
-  DO JLEV = 1, NFLEVG
-    DO JROF = KSTART, KEND
-      ZGDW(JROF, JLEV) = PSVD(JROF, JLEV)* &
-       & RD*PT(JROF, JLEV)*ZLNPR(JROF, JLEV)/ &
-       & ( ZPDEP(JROF, JLEV)/ZPREF(JROF, JLEV) + 1.0_JPRB )  
-    ENDDO
-  ENDDO
-
-ELSEIF ( NVDVAR == 4 ) THEN
-
-  DO JLEV = 1, NFLEVG
-    DO JROF = KSTART, KEND
-      ZGDW(JROF, JLEV) = (PSVD(JROF, JLEV) - PNHX(JROF, JLEV))* &
-       & RD*PT(JROF, JLEV)*ZLNPR(JROF, JLEV)/ &
-       & ( ZPDEP(JROF, JLEV)/ZPREF(JROF, JLEV) + 1.0_JPRB )  
-    ENDDO
-  ENDDO
-
+! save full level or half level "gw" according to "lvertfe"
+IF (LVERTFE) THEN
+  PGW(KST:KEND,1:NFLEVG)=ZGWF(KST:KEND,1:NFLEVG)
+ELSE
+  PGW(KST:KEND,0:NFLEVG)=ZGWH(KST:KEND,0:NFLEVG)
 ENDIF
-
-! determine gw at surface (free slip boundary condition)
-DO JROF = KSTART, KEND
-  PGW(JROF, NFLEVG) = PUS(JROF)*POROGL(JROF) + PVS(JROF)*POROGM(JROF)
-ENDDO
-
-! transform -g.dw into gw
-DO JLEV = NFLEVG, 1, -1
-  DO JROF = KSTART, KEND
-    PGW(JROF, JLEV - 1) = PGW(JROF, JLEV) + ZGDW(JROF, JLEV)
-  ENDDO
-ENDDO
 
 ! -----------------------------------------------------------------------------
 

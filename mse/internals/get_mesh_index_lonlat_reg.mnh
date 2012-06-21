@@ -1,0 +1,141 @@
+!     ######spl
+      SUBROUTINE GET_MESH_INDEX_LONLAT_REG(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,KINDEX,KSSO,KISSOX,KISSOY)
+!     ###############################################################
+!
+!!**** *GET_MESH_INDEX_LONLAT_REG* get the grid mesh where point (lat,lon) is located
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    V. Masson         Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original    12/09/95
+!!
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+USE MODE_GRIDTYPE_LONLAT_REG
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+INTEGER,                       INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
+INTEGER,                       INTENT(IN)    :: KL        ! number of points
+REAL,    DIMENSION(KGRID_PAR), INTENT(IN)    :: PGRID_PAR ! grid parameters
+REAL,    DIMENSION(KL),        INTENT(IN)    :: PLAT      ! latitude of the point
+REAL,    DIMENSION(KL),        INTENT(IN)    :: PLON      ! longitude of the point
+INTEGER, DIMENSION(KL),        INTENT(OUT)   :: KINDEX    ! index of the grid mesh where the point is
+INTEGER,                       INTENT(IN)    :: KSSO      ! number of subgrid mesh in each direction
+INTEGER, DIMENSION(KL),        INTENT(OUT)   :: KISSOX    ! X index of the subgrid mesh
+INTEGER, DIMENSION(KL),        INTENT(OUT)   :: KISSOY    ! Y index of the subgrid mesh
+!
+!*    0.2    Declaration of other local variables
+!            ------------------------------------
+!
+REAL, DIMENSION(:), ALLOCATABLE   :: ZLONLIM  ! longitude left   limit of grid mesh (dim ILON+1)
+REAL, DIMENSION(:), ALLOCATABLE   :: ZLATLIM  ! latitude  bottom limit of grid mesh (dim ILAT+1)
+!
+INTEGER                           :: JI       ! loop counter in x
+INTEGER                           :: JJ       ! loop counter in y
+INTEGER                           :: JL       ! loop counter on input points
+!
+REAL    :: ZLONMIN ! minimum longitude (degrees)
+REAL    :: ZLONMAX ! maximum longitude (degrees)
+REAL    :: ZLATMIN ! minimum latitude  (degrees)
+REAL    :: ZLATMAX ! maximum latitude  (degrees)
+INTEGER :: ILON    ! number of points in longitude
+INTEGER :: ILAT    ! number of points in latitude
+REAL    :: ZDLON   ! longitude grid size
+REAL    :: ZDLAT   ! latitude  grid size
+REAL    :: ZLON0   ! centre longitude of the grid
+REAL, DIMENSION(SIZE(PLON)) :: ZLON
+!
+!----------------------------------------------------------------------------
+!
+!*    1.     Uncode parameters of the grid
+!            -----------------------------
+!
+CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX, &
+                             ZLATMIN,ZLATMAX,ILON,ILAT  )
+!
+!----------------------------------------------------------------------------
+!
+!*    2.     Limits of grid meshes
+!            ---------------------
+!
+ZDLON = (ZLONMAX-ZLONMIN) / FLOAT(ILON)
+ZDLAT = (ZLATMAX-ZLATMIN) / FLOAT(ILAT)
+!
+ALLOCATE(ZLONLIM(ILON+1))
+DO JI=1,ILON+1
+  ZLONLIM(JI) = ZLONMIN + FLOAT(JI-1)*ZDLON
+END DO
+
+ALLOCATE(ZLATLIM(ILAT+1))
+DO JI=1,ILAT+1
+  ZLATLIM(JI) = ZLATMIN + FLOAT(JI-1)*ZDLAT
+END DO
+!
+!----------------------------------------------------------------------------
+!
+!*    3.     Reshifts the longitudes with respect to projection reference point
+!            ------------------------------------------------------------------
+!
+ZLON0 = 0.5*(ZLONMIN+ZLONMAX)
+!
+ZLON(:) = PLON(:)+NINT((ZLON0-PLON(:))/360.)*360.
+!
+!----------------------------------------------------------------------------
+!
+!*    4.     Localisation of the data points on (x,y) grid
+!            ---------------------------------------------
+!
+IF (KL/=ILON*ILAT) THEN
+  KINDEX = 0
+  KISSOX = 0
+  KISSOY = 0
+END IF
+!
+!
+DO JL=1,SIZE(PLAT)
+  IF (     ZLON(JL)<ZLONLIM(1) .OR. ZLON(JL)>ZLONLIM(ILON+1) &
+      .OR. PLAT(JL)<ZLATLIM(1) .OR. PLAT(JL)>ZLATLIM(ILAT+1) ) THEN
+    KINDEX(JL) = 0
+    IF (KSSO/=0) THEN
+      KISSOX(JL) = 0
+      KISSOY(JL) = 0
+    END IF
+    CYCLE
+  END IF
+  JI = COUNT (ZLON(JL)>=ZLONLIM(:))
+  JJ = COUNT (PLAT(JL)>=ZLATLIM(:))
+  KINDEX(JL) = (JJ-1) * ILON + JI
+!
+!
+!*    6.     Localisation of the data points on in the subgrid of this mesh
+!            --------------------------------------------------------------
+!
+  IF (KSSO/=0) THEN
+    KISSOX(JL) = 1 + INT( FLOAT(KSSO) * (ZLON(JL)-ZLONLIM(JI))/(ZLONLIM(JI+1)-ZLONLIM(JI)) )
+    KISSOY(JL) = 1 + INT( FLOAT(KSSO) * (PLAT(JL)-ZLATLIM(JJ))/(ZLATLIM(JJ+1)-ZLATLIM(JJ)) )
+  END IF
+END DO
+!
+!-------------------------------------------------------------------------------
+!
+DEALLOCATE(ZLONLIM)
+DEALLOCATE(ZLATLIM)
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE GET_MESH_INDEX_LONLAT_REG

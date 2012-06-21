@@ -44,6 +44,7 @@ SUBROUTINE SUJR
 !        Modified by L.Dragulanescu: 97-05-24 ALADIN 3DVAR
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        V. Guidard    01-Apr-2004 bugfix on FUVB
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -51,7 +52,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
-USE YEMCOSJR , ONLY : FUVB
+USE YEMCOSJR , ONLY : FUVB     ,FUVBSEL
 USE YOMMP    , ONLY : NPSP
 USE YOM_YGFL , ONLY : YO3
 
@@ -67,7 +68,7 @@ IF (LHOOK) CALL DR_HOOK('SUJR',0,ZHOOK_HANDLE)
 FSPALT(:,:,:)=0.0_JPRB
 IF (NPSP == 1) FSPSUR(:,:)=0.0_JPRB
 
-IF (LELAM) FUVB(:,:,:)=0.0_JPRB
+IF (LELAM) FUVB(:,:)=0.0_JPRB
 
 !      -----------------------------------------------------------
 
@@ -92,7 +93,7 @@ IF (YO3%LSP) FALTSEL(:,5)=1.0_JPRB
 
 !*          2.40 Mean wind in case of ALADIN
 
-IF (LELAM) FUVB(2,:,:)=1.0_JPRB
+IF (LELAM) FUVBSEL(1:2)=1.0_JPRB
 
 !*          2.41  PS
 

@@ -54,6 +54,7 @@ SUBROUTINE SUEMP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !        O.Spaniel     Oct-2004 phasing for AL29
+!        20-Feb-2005 J. Vivoda  GWADV scheme for PC_FULL (d3,d4)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,8 +84,7 @@ USE YOMDIM   , ONLY :       NDGLG    ,&
  & NSPEC    ,NSPEC2   ,NSPEC2MX ,&
  & NDGUNL   ,NDGUXL   ,NDGUXG   ,NCPEC    ,NCPEC2   ,&
  & NTPEC2   ,NUMP     ,NUMCP    ,NUMTP    ,NGPBLKS  ,&
- & NMSMAX   ,NDLON    ,&
- & LOPTPROMA  
+ & NMSMAX   ,NDLON    ,LOPTPROMA,NPROMNH_GWADV  
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NESM0    ,NCPL2M
@@ -92,15 +92,17 @@ USE YEMDIM   , ONLY : NFTM     ,NSECPL    ,NISNAX
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
  & NGPTOTG  ,NGPTOTMX ,RMUCEN   ,RLOCEN   ,&
- & RSTRET   ,RNLGINC  ,&
+ & RSTRET   ,RNLGINC  ,REFLRHC  ,REFLCAPE, REFLKUO  ,&
  & NGPTOTL  
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPRINTLEV,LELAM    ,&
- & NPRGPNS  ,NPRGPEW  ,NPRTRW  ,NPRTRNS  ,NPRTRV   ,LOUTPUT  ,LALLOPR  ,LWRTCFOU  ,&
- & LSPRT
+ & NPRGPNS  ,NPRGPEW  ,NPRTRW  ,NPRTRNS  ,NPRTRV   ,LOUTPUT  ,LALLOPR  ,&
+ & LWRTCFOU  ,LSPRT
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
 USE YOMINI   , ONLY : NEINI
 USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
 USE SPECTRAL_FIELDS
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -119,11 +121,19 @@ INTEGER(KIND=JPIM) :: IGLOBAL(NDLON,NDGLG)
 
 LOGICAL :: LLBAL, LLDONMI, LLVAR
 
-REAL(KIND=JPRB) :: REFLCAPE, REFLKUO
-
-!     INTEGER FUNCTIONS
 INTEGER(KIND=JPIM) :: ITHRMAX
+INTEGER(KIND=JPIM) :: IMYMS(NMSMAX+1), IIC(NPRTRV)
+INTEGER(KIND=JPIM), ALLOCATABLE :: INVMODIST(:,:)
+INTEGER(KIND=JPIM) :: INUMSVF(NPRTRV+1)
+INTEGER(KIND=JPIM) :: IULTPP(NPRTRNS)
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
 #include "namgem.h"
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "etrans_inq.h"
@@ -135,17 +145,12 @@ END INTERFACE
 #include "suempvar.intfb.h"
 #include "suezone.intfb.h"
 
-INTEGER(KIND=JPIM) ::  IMYMS(NMSMAX+1), IIC(NPRTRV)
-INTEGER(KIND=JPIM), ALLOCATABLE :: INVMODIST(:,:)
-INTEGER(KIND=JPIM) :: INUMSVF(NPRTRV+1)
-INTEGER(KIND=JPIM) :: IULTPP(NPRTRNS)
-
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-!      -----------------------------------------------------------------
-!        INITIALIZE some ARRAYS
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUEMP',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+!        INITIALIZE some ARRAYS
 
 !  Allocate pointer arrays used in this routine
 
@@ -155,7 +160,8 @@ CALL SUALMP1
 !              ----------------------------------------------
 CALL ETRANS_INQ(KESM0=NESM0,KUMPP=NUMPP,KPOSSP=NPOSSP,KPTRMS=NPTRMS,&
  & KALLMS=NALLMS,KDIM0G=NDIM0G,KMYMS=IMYMS,&
- & KSPEC=NSPEC,KSPEC2=NSPEC2,KSPEC2MX=NSPEC2MX,KNUMP=NUMP,KCPL2M=NCPL2M,KPROCM=NPROCM)  
+ & KSPEC=NSPEC,KSPEC2=NSPEC2,KSPEC2MX=NSPEC2MX,KNUMP=NUMP,KCPL2M=NCPL2M,&
+ & KPROCM=NPROCM)  
 
 IF (NUMP == 0) THEN
   WRITE(NULERR,'("SUEMP: NPRTRW TOO LARGE FOR SPECTRAL RESOLUTION",/,&
@@ -453,6 +459,11 @@ IF (LOPTPROMA) THEN
   IF( NPROMNH > 1)THEN
     NPROMNH=NPROMA
     IF (LOUTPUT) WRITE(NULOUT,'("SUEMP: NPROMNH OPTIMISED =",I6)') NPROMNH
+  ENDIF
+  IF( NPROMNH_GWADV > 1)THEN
+    NPROMNH_GWADV=NPROMA
+    IF (LOUTPUT) WRITE(NULOUT,'("SUEMP: NPROMNH_GWADV OPTIMISED =",I6)') &
+     & NPROMNH_GWADV
   ENDIF
   IF( NPROMVC > 1)THEN
     NPROMVC=NPROMA

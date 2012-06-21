@@ -28,7 +28,7 @@ USE YOMGEM   , ONLY : RSTRET
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 USE YOMVX    , ONLY : VCFL
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC   ,YQ, YL, YI
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC   ,YQ, YL, YI,YR, YS, YG
 
 #ifdef DOC
 
@@ -192,6 +192,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC   ,YQ, YL, YI
 !         - correct false or ambiguous comments.
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified 04-02-06: Y. Seity : new arguments to GPRCP   
 !     ------------------------------------------------------------------
 #endif
 
@@ -336,7 +337,8 @@ DO JGFL=1,YGFL%NUMFLDS
         PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)+&
          & (PGFL(JROF,JLEV,YGFLC(JGFL)%MP)-PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
          & *ZED*PRDELP(JROF,JLEV  )  
-        PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)=PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)+&
+        PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)=&
+         & PGFLT1(JROF,JLEV+1,YGFLC(JGFL)%MP1)+&
          & (PGFL(JROF,JLEV,YGFLC(JGFL)%MP)-PGFL(JROF,JLEV+1,YGFLC(JGFL)%MP))&
          & *ZED*PRDELP(JROF,JLEV+1)  
       ENDDO
@@ -385,7 +387,8 @@ ENDIF
 
 IF (LSPRT) THEN
   CALL GPRCP(NPROMA,KSTART,KPROF,NFLEVG,PGFL(1,1,YQ%MP),&
-   & PGFL(1,1,YI%MP),PGFL(1,1,YL%MP),ZSITL,ZR0,ZSITM)  
+   & PGFL(1,1,YI%MP),PGFL(1,1,YL%MP),PGFL(1,1,YR%MP),&
+   & PGFL(1,1,YS%MP),PGFL(1,1,YG%MP),ZSITL,ZR0,ZSITM)  
 ! (ZSITL and ZSITM used as scratch space)
   DO JLEV=1,NFLEVG
     IF(YQ%LCDERS) THEN
@@ -413,61 +416,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       4.    TEMPORAL ADVANCE: ADD EXPLICIT RHS PART OTHER THAN ADVECTION.
-!              -------------------------------------------------------------
-
-! * Add pressure gradient term in the horizontal wind equation.
-IF (LDVERCOR) THEN
-! convert semi-reduced pressure gradient term into geographic pressure
-! gradient term before adding by multiplying it by "a/rs".
-  DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KPROF
-      PUT1(JROF,JLEV)=PUT1(JROF,JLEV)-PDT*PVCASRSF(JROF,JLEV)*PSGRTL(JROF,JLEV)
-      PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-PDT*PVCASRSF(JROF,JLEV)*PSGRTM(JROF,JLEV)
-    ENDDO
-  ENDDO
-ELSE
-  DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KPROF
-      PUT1(JROF,JLEV)=PUT1(JROF,JLEV)-PDT*PSGRTL(JROF,JLEV)
-      PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-PDT*PSGRTM(JROF,JLEV)
-    ENDDO
-  ENDDO
-ENDIF
-
-! * Add Rayleigh friction in the horizontal wind equation.
-IF(LRFRIC) THEN
-  DO JLEV=1,NFLEVG
-    DO JROF=KSTART,KPROF
-      PUT1(JROF,JLEV)=PUT1(JROF,JLEV)-PDT* RKRF(JLEV)*PUT0(JROF,JLEV)
-    ENDDO
-  ENDDO
-ENDIF
-
-! * Add conversion term in the temperature equation.
-DO JLEV=1,NFLEVG
-  DO JROF=KSTART,KPROF
-    PTT1(JROF,JLEV)=PTT1(JROF,JLEV)&
-     & +PDT*PKAP(JROF,JLEV)*PTT0(JROF,JLEV)*PVVEL(JROF,JLEV)  
-  ENDDO
-ENDDO
-
-! * Add the vertical integral of divergence with the "lrubc" and "delta m=1"
-!   contributions in the continuity equation.
-IF (LDVERCOR) THEN
-! the vertical integral of divergence has to be multiplied by
-! "a**2/rs[surf]**2" before adding.
-  PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF) &
-   & -PDT*PVCASRSH(KSTART:KPROF,NFLEVG)*PVCASRSH(KSTART:KPROF,NFLEVG)&
-   & *PSDVBC(KSTART:KPROF,NFLEVG)/PRES0(KSTART:KPROF,NFLEVG)  
-ELSE
-  PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF) &
-   & -PDT*PSDVBC(KSTART:KPROF,NFLEVG)/PRES0(KSTART:KPROF,NFLEVG)  
-ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       5.    HORIZONTAL ADVECTION, CURVATURE AND CORIOLIS TERMS.
+!*       4.    HORIZONTAL ADVECTION, CURVATURE AND CORIOLIS TERMS.
 !              ---------------------------------------------------
 
 ! * Remarks for "lvercor=.true." option:
@@ -570,7 +519,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       6.    SEMI-IMPLICIT.
+!*       5.    SEMI-IMPLICIT.
 !              --------------
 
 ZBDT=0.0_JPRB
@@ -636,6 +585,61 @@ IF (LSPRT) THEN
     ENDDO
   ENDDO
 ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       6.    TEMPORAL ADVANCE: ADD EXPLICIT RHS PART OTHER THAN ADVECTION.
+!              -------------------------------------------------------------
+
+! * Add pressure gradient term in the horizontal wind equation.
+IF (LDVERCOR) THEN
+! convert semi-reduced pressure gradient term into geographic pressure
+! gradient term before adding by multiplying it by "a/rs".
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
+      PUT1(JROF,JLEV)=PUT1(JROF,JLEV)-PDT*PVCASRSF(JROF,JLEV)*PSGRTL(JROF,JLEV)
+      PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-PDT*PVCASRSF(JROF,JLEV)*PSGRTM(JROF,JLEV)
+    ENDDO
+  ENDDO
+ELSE
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
+      PUT1(JROF,JLEV)=PUT1(JROF,JLEV)-PDT*PSGRTL(JROF,JLEV)
+      PVT1(JROF,JLEV)=PVT1(JROF,JLEV)-PDT*PSGRTM(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
+
+! * Add Rayleigh friction in the horizontal wind equation.
+IF(LRFRIC) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
+      PUT1(JROF,JLEV)=PUT1(JROF,JLEV)-PDT* RKRF(JLEV)*PUT0(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
+
+! * Add conversion term in the temperature equation.
+DO JLEV=1,NFLEVG
+  DO JROF=KSTART,KPROF
+    PTT1(JROF,JLEV)=PTT1(JROF,JLEV)&
+     & +PDT*PKAP(JROF,JLEV)*PTT0(JROF,JLEV)*PVVEL(JROF,JLEV)  
+  ENDDO
+ENDDO
+
+! * Add the vertical integral of divergence with the "lrubc" and "delta m=1"
+!   contributions in the continuity equation.
+IF (LDVERCOR) THEN
+! the vertical integral of divergence has to be multiplied by
+! "a**2/rs[surf]**2" before adding.
+  PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF) &
+   & -PDT*PVCASRSH(KSTART:KPROF,NFLEVG)*PVCASRSH(KSTART:KPROF,NFLEVG)&
+   & *PSDVBC(KSTART:KPROF,NFLEVG)/PRES0(KSTART:KPROF,NFLEVG)  
+ELSE
+  PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF) &
+   & -PDT*PSDVBC(KSTART:KPROF,NFLEVG)/PRES0(KSTART:KPROF,NFLEVG)  
+ENDIF
+
 
 !     ------------------------------------------------------------------
 

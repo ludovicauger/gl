@@ -1,0 +1,79 @@
+!     ######spl
+      SUBROUTINE WRITE_SURFC0(HPROGRAM,HREC,HFIELD,KRESP,HCOMMENT)
+!     #############################################################
+!
+!!****  *READC0* - routine to read an integer
+!!
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of READC0 is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      S.Malardel      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM ! calling program
+CHARACTER(LEN=*),    INTENT(IN)  :: HREC     ! name of the article to be read
+CHARACTER(LEN=*),    INTENT(IN)  :: HFIELD   ! caracter to be read
+INTEGER,             INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100),  INTENT(IN)  :: HCOMMENT ! Comment string
+!
+!*      0.2   Declarations of local variables
+!
+CHARACTER(LEN=16)  :: YREC
+CHARACTER(LEN=40)  :: YFIELD
+!-------------------------------------------------------------------------------
+YREC = HREC
+YFIELD = "                                        "
+YFIELD(1:LEN(HFIELD)) = HFIELD
+!-------------------------------------------------------------------------------
+IF (HPROGRAM=='MESONH') THEN
+  CALL WRITE_SURFC0_MNH(YREC,YFIELD,KRESP,HCOMMENT)
+ENDIF
+!
+IF (HPROGRAM=='OFFLIN') THEN
+  CALL WRITE_SURFC0_OL(YREC,YFIELD,KRESP,HCOMMENT)
+ENDIF
+!
+IF (HPROGRAM=='ASCII ') THEN
+  CALL WRITE_SURFC0_ASC(YREC,YFIELD,KRESP,HCOMMENT)
+ENDIF
+!
+IF (HPROGRAM=='AROME ') THEN
+  CALL WRITE_SURFC0_ARO(YREC,YFIELD,KRESP,HCOMMENT)
+ENDIF
+!
+!-------------------------------------------------------------------------------
+END SUBROUTINE WRITE_SURFC0

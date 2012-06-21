@@ -68,11 +68,15 @@ USE YOMXFU   , ONLY : LXFU     ,LREAXFU
 USE YOMDPHY  , ONLY : NGP
 USE YOMAUX   , ONLY : SPVDAUX
 USE YOM_YGFL , ONLY : YGFL
+
+!----------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM)               :: KFIC ! UNDETERMINED INTENT
 LOGICAL                          :: LDFIRST ! UNDETERMINED INTENT
+
+!----------------------------------------------------------------------
 
 !     PROVISIONAL SPECTRAL STATE VARIABLE
 CHARACTER (LEN = 3) ::  CLE
@@ -83,9 +87,11 @@ INTEGER(KIND=JPIM) :: IEFLS, IFILE
 LOGICAL :: LL_LDINOR, LL_LDSPOR, LLINOR, LLSPOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!----------------------------------------------------------------------
+
 #include "especrt.intfb.h"
-#include "gnhpdvdconv.intfb.h"
 #include "specfitadm.intfb.h"
+#include "spnh_conv_nhvar.intfb.h"
 #include "sugrcfu.intfb.h"
 #include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
@@ -95,6 +101,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ELSIRF',0,ZHOOK_HANDLE)
+
+!----------------------------------------------------------------------
+
 INQUIRE(FILE="atcp.alad",EXIST=LLEXIST)
 IF (LLEXIST) THEN
   CALL SYSTEM("./atcp.alad")
@@ -165,7 +174,7 @@ IF (LNHDYN) THEN
   IF (.NOT.LFPART2) THEN
 !     Inside the post-processing the variables are not scaled
 !     in order to remain independent from the model SI scheme.
-    CALL GNHPDVDCONV(.FALSE.)
+    CALL SPNH_CONV_NHVAR(.FALSE.)
   ENDIF
 ENDIF
 !*    5. Compute spectral coefficients of 'TV'
@@ -174,6 +183,8 @@ ENDIF
 IF (LSPRT) THEN
   CALL ESPECRT(0)
 ENDIF
+
+!----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ELSIRF',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSIRF

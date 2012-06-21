@@ -17,6 +17,7 @@ SAVE
 ! GFL5       - trajectory GFL array
 ! GFL_DEPART - used in 3-D FGAT (LIDMODEL)
 ! GFLPT      - physics tendency GFL array
+! GFLPC      - predictor/corrector auxiliary arrays (3TL)
 
 !     -------------------------------------------------------------------------
 
@@ -26,6 +27,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: GFLSLP     (:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: GFL5       (:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: GFL_DEPART (:,:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: GFLPT      (:,:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: GFLPC      (:,:,:,:)
 
 !     -------------------------------------------------------------------------
 END MODULE YOMGFL

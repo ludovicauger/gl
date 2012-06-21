@@ -1,44 +1,40 @@
-SUBROUTINE RELSPE(KPDG,POCE,PREL,PSPCM)
+SUBROUTINE RELSPE(LDOPT)
 
+#ifdef DOC
 !**** *RELSPE*
 
 !     PURPOSE.
 !     --------
 
-!       This routine calculates a spectral orography from an orography on a
-!     gaussian grid.
-!       The new orography minimizes a cost function which is not uniform over
-!     the globe.
+!        This routine calculates a spectral orography from an orography on
+!     a grid. The new orography minimizes a cost function which is not
+!     uniform over the region.
 
 !**   INTERFACE.
 !     ----------
 
-!    *CALL* *RELSPE*(KPDG,POCE,PREL,PSPCM)
+!    *CALL* *RELSPE (LDOPT)*
 
-!       *KPDG*        - Number of grid points
-!       *PREL*        - Orography (Input/Output)
-!       *POCE*        - Fraction of ocean
-!       *PSPCM*       - Threshold used to define ocean on the gaussian grid
+!       *LDOPT*       - Key for optimizing the spectral orography
 
 !     METHOD.
 !     -------
 
-!       A distribution of weights is calculated which takes into account the
-!     rotation and stretching over the globe.
 !       The function to minimize is the weighted average of the square differenc
 !     between the actual (grid point) and the spectrally expanded orography.
-!       This routine calls the minimization subroutine *M1GC2* which uses the
+!       This routine calls the minimization subroutine *M1QN3* which uses the
 !     gradient of the function with respect to the spectral coefficients.
 
 !     EXTERNALS.
 !     ----------
 
-!           INIPZ
-!           REESPE
-!           SIMREL
-!           APLM1G
-!           SPEREE
-!           CHKREL
+!        APLM1G
+!        EREESPE
+!        ESPEREE
+!        REESPE
+!        SIMREL
+!        SPEREE
+!        SPREORD
 
 !     AUTHOR.
 !     -------
@@ -56,214 +52,115 @@ SUBROUTINE RELSPE(KPDG,POCE,PREL,PSPCM)
 !         Modified 99-11-17 by D. Giard : new spectral transforms
 !         Modified 00-09-15 by D. Giard : message passing
 !         03-04-07: C. Fischer - use control_vector type (phasing for CY26)
+!         Modified 02-11-25 by D. Giard : cleaning for minimization
+!         Modified 02-12-16 by D. Giard : LNEWORO3 -> LNEWENV
+!         Modified 04-01-07 by D. Giard : ARPEGE-ALADIN consistency for spectral
+!                                         fit (with the help of J. Woyciechowska)
+!         Modified 05-04-04 by D. Giard : update and merge with ERELSPE
+!     ------------------------------------------------------------------
+
+#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMCT0   , ONLY : LELAM
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NDGLG    ,NSEFRE   ,NSPEC2
+USE YOMDIM   , ONLY : NSEFRE   ,NSPEC2
 USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV
-USE YOMGEM   , ONLY : NLOENG   ,NSTAGP
-USE YOMCLA   , ONLY : LNEWORO3 ,NDIAOR 
-USE CONTROL_VECTORS_COMM
-USE CONTROL_VECTORS
+USE YOMGEM   , ONLY : NGPTOT
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPDG 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POCE(KPDG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREL(KPDG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPCM 
-!     DUMMY ARRAYS
-REAL(KIND=JPRB) :: ZRNM(NSPEC2)
-TYPE(control_vector) :: YL_ZXRNM,YL_ZXSNM
+LOGICAL,INTENT(IN)    :: LDOPT
 
-INTEGER(KIND=JPIM) :: IADR, IBID, ID, IMODE, INDC, INDK, IRZ, ITERMAX, &
- & JI, JK  
-
-REAL(KIND=JPRB) :: ZDF1, ZRXMIN, ZSJ, ZF
+REAL(KIND=JPRB) :: ZRNM(NSPEC2), ZREV(NGPTOT)
+REAL(KIND=JPRB) :: ZXRNM(NSEFRE), ZXSNM(NSEFRE)
+REAL(KIND=JPRB) :: ZDF1, ZF, ZRXMIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTEGER(KIND=JPIM) :: IMODE, INDC, IRZ, ITER
+
 #include "aplm1g.intfb.h"
-#include "chkrel.intfb.h"
-#include "inipz.intfb.h"
+#include "ereespe.intfb.h"
+#include "esperee.intfb.h"
 #include "reespe.intfb.h"
 #include "simrel.intfb.h"
 #include "speree.intfb.h"
+#include "spreord.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('RELSPE',0,ZHOOK_HANDLE)
-ID= 1
 
 !     ------------------------------------------------------------------
 
-!*    1. DEFINING THE ACTUAL OROGRAPHY.
-!        ------------------------------
+!*    1. SAVING THE ACTUAL OROGRAPHY
+!        ---------------------------
 
-INDK=0
-DO JK=1,NDGLG
-  DO JI=1,NLOENG(JK)
-    INDC=INDK+JI
-    IADR=JI+NSTAGP(JK)-ID
-    XREV(IADR)=PREL(INDC)
-  ENDDO
-  INDK=INDK+NLOENG(JK)
-ENDDO
+ZREV(:)=XREV(:)
 
 !     ------------------------------------------------------------------
 
-!*    2. DEFINING THE WEIGHTS
-!        --------------------
-
-CALL INIPZ(POCE,PSPCM,KPDG)
-
-!     ------------------------------------------------------------------
-
-!*    3. OPTIMIZING THE SPECTRAL OROGRAPHY
-!        ---------------------------------
+!*    2. COMPUTING THE REFERENCE SPECTRAL OROGRAPHY
+!        ------------------------------------------
 
 !     Spectral coefficients
+IF (LELAM) THEN
+  CALL EREESPE(1,1,ZRNM,ZREV)
+ELSE
+  CALL REESPE(1,1,ZRNM,ZREV)
+ENDIF
 
-CALL REESPE(1,1,ZRNM,XREV)
+!     Reordering
+CALL SPREORD(1,XRNM,ZRNM,.FALSE.)
 
-!     Reorder from model state form to control variable form
-!cf: this is now useless since in control_vector type, the coeff are ordered
-! the same way in the state and control vector spaces (zrnm could be cleaned).
-! Anyhow, this copy is nothing else than a call cain under camouflage.
+!     ------------------------------------------------------------------
 
-!DO JSP=1,NSEFRE
-!  XRNM(JSP)=ZRNM(NSPINDX(JSP))
-!ENDDO
-XRNM(:)=ZRNM(:)
+!*    3. OPTIMIZING THE SPECTRAL OROGRAPHY IF REQUIRED
+!        ---------------------------------------------
 
-!     Renew grid-point orography
-INDK=0
-DO JK=1,NDGLG
-  DO JI=1,NLOENG(JK)
-    INDC=INDK+JI
-    IADR=JI+NSTAGP(JK)-ID
-    XREV(IADR)=PREL(INDC)
-  ENDDO
-  INDK=INDK+NLOENG(JK)
-ENDDO
-
-!     Compute the usual envelope orography if required
-
-IF (LNEWORO3 .AND. NDIAOR == 2) THEN
-  LNEWORO3=.FALSE.
-
-!*    Calculation of the function for the initial argument
-
-  ZF  = 0.0_JPRB
-  IBID= 0
-  CALL ALLOCATE_CTLVEC(YL_ZXRNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
-  CALL ALLOCATE_CTLVEC(YL_ZXSNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
-  YL_ZXRNM=XRNM
-  YL_ZXSNM=XSNM
-  
-  CALL SIMREL(IBID,NSEFRE,YL_ZXRNM,ZF,YL_ZXSNM,0)
-  
-!cf: the simple assignment should be enough, since 923 is monoprocessor,
-! but there is a call abort in assign_cv_ar for the (global) case ...
-! Anyhow, I keep the simple way, hoping that SIZE(xrnm)==zxrnm%nsizel here.
-! The alternative way (via allgather_ctlvec) can be found in aplm1g.
-  XRNM=YL_ZXRNM
-  XSNM=YL_ZXSNM
-  CALL DEALLOCATE_CTLVEC(YL_ZXRNM)
-  CALL DEALLOCATE_CTLVEC(YL_ZXSNM)
-  
-  WRITE(NULOUT,9002 ) ZF
-  
-!*    Minimisation
-
-  ZRXMIN = 3.E-5_JPRB
-  ZDF1   = ZF
-  IMODE  = 0
-  ITERMAX= 600
-  IRZ= 4*NSEFRE + NSEFRE*(NSEFRE+1)/2 + 1000
-  IF (IRZ > 1000000 ) IRZ= 6*NSEFRE + 1000
-  
-  CALL APLM1G(ZF,ZRXMIN,ZDF1,IMODE,ITERMAX,IRZ)
-  
-!*    Distance between mean and (fitted) initial orographies
-
-  CALL CHKREL(1)
-
-!*    Reorder from model state form to control variable form
-!cf: useless with control_vector type
-
-!  DO JSP=1,NSEFRE
-!    XRNM(JSP)=ZRNM(NSPINDX(JSP))
-!  ENDDO
-  XRNM(:)=ZRNM(:)
-
-!*    Renew grid-point orography
-  INDK=0
-  DO JK=1,NDGLG
-    DO JI=1,NLOENG(JK)
-      INDC=INDK+JI
-      IADR=JI+NSTAGP(JK)-ID
-      XREV(IADR)=PREL(INDC)
-    ENDDO
-    INDK=INDK+NLOENG(JK)
-  ENDDO
-
-  LNEWORO3=.TRUE.
-ENDIF 
-
-!     Distance between mean and (raw) initial orographies
-
-IF (NDIAOR == 1) CALL CHKREL(1) 
+IF (LDOPT) THEN
 
 !     Calculation of the function for the initial argument
-
-ZSJ=0.0_JPRB
-IBID=0.0_JPRB
-CALL ALLOCATE_CTLVEC(YL_ZXRNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
-CALL ALLOCATE_CTLVEC(YL_ZXSNM, KS3D=0, KS2D=1, KS1D=0, LDMERR=.false., LDTOVS=.false.)
-YL_ZXRNM=XRNM
-YL_ZXSNM=XSNM
-CALL SIMREL(IBID,NSEFRE,YL_ZXRNM,ZSJ,YL_ZXSNM,0)
-!cf: see my comment above concerning the ctl_vec to array assignment
-XRNM=YL_ZXRNM
-XSNM=YL_ZXSNM
-CALL DEALLOCATE_CTLVEC(YL_ZXRNM)
-CALL DEALLOCATE_CTLVEC(YL_ZXSNM)
-WRITE(NULOUT,9001)ZSJ
+  ZF   = 0.0_JPRB
+  INDC = 0
+  ITER = 0
+  ZXRNM(:)= XRNM(:)
+  ZXSNM(:)= XSNM(:)
+  CALL SIMREL(INDC,NSEFRE,ZXRNM,ZF,ZXSNM,ITER)
+  XRNM(:)= ZXRNM(:)
+  XSNM(:)= ZXSNM (:)
+  WRITE(NULOUT,9001) ZF
 
 !     Minimisation
+  ZRXMIN = 3.E-5_JPRB
+  ZDF1   = ZF
+  IMODE  = 1
+  ITER   = 600
+!  IRZ = 4*NSEFRE+NSEFRE*(NSEFRE+1)/2+1000
+!  IF (IRZ > 1000000) IRZ = 6*NSEFRE+1000
+  IRZ = 6*NSEFRE+1000
 
-ZRXMIN = 3.E-5_JPRB
-ZDF1 = ZSJ
-ITERMAX = 600
-IRZ=4*NSEFRE+NSEFRE*(NSEFRE+1)/2+1000
-IF (IRZ > 1000000) IRZ=6*NSEFRE+1000
-IMODE=0
-CALL APLM1G(ZSJ,ZRXMIN,ZDF1,IMODE,ITERMAX,IRZ)
+  CALL APLM1G(ZF,ZRXMIN,ZDF1,IMODE,ITER,IRZ)
 
-!     Return to grid point
-!     First reorder from control variable form to model state form
-!cf: useless with control_vector type
+!     Reordering
+  CALL SPREORD(1,XRNM,ZRNM,.TRUE.)
 
-!CALL SPREORD(1,XRNM,ZRNM,.TRUE.)
-ZRNM(:)=XRNM(:)
+ENDIF 
 
-CALL SPEREE(1,1,ZRNM,XREV)
-INDK=0
-DO JK=1,NDGLG
-  DO JI=1,NLOENG(JK)
-    INDC=INDK+JI
-    IADR=JI+NSTAGP(JK)-ID
-    PREL(INDC)=XREV(IADR)
-  ENDDO
-  INDK=INDK+NLOENG(JK)
-ENDDO
+!     ------------------------------------------------------------------
 
-!     Distance between mean and final orographies
+!*    4. RETURNING TO GRIDPOINT SPACE
+!        ----------------------------
 
-IF (NDIAOR >= 1) CALL CHKREL(2)
+IF (LELAM) THEN
+  CALL ESPEREE(1,1,ZRNM,XREV)
+ELSE
+  CALL SPEREE(1,1,ZRNM,XREV)
+ENDIF 
+
+!     ------------------------------------------------------------------
 
 9001 FORMAT(' INITIAL VALUE ',E12.5)
-9002 FORMAT(' INITIAL VALUE FOR STD ENVELOPE ',E12.5)
 
 IF (LHOOK) CALL DR_HOOK('RELSPE',1,ZHOOK_HANDLE)
 END SUBROUTINE RELSPE

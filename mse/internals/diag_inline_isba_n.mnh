@@ -1,0 +1,84 @@
+!     ######spl
+ SUBROUTINE DIAG_INLINE_ISBA_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA, PHT, PHW,&
+                                PCD, PCDN, PCH, PRI, PHU, PZ0H,                        &
+                                PSFTH, PSFTQ, PSFZON, PSFMER                           )
+!     ###############################################################################
+!
+!!****  *DIAG_INLINE_ISBA_n * - computes diagnostics during ISBA time-step
+!!
+!!    PURPOSE
+!!    -------
+!
+!!**  METHOD
+!!    ------
+!!
+!!    REFERENCE
+!!    ---------
+!!      
+!!
+!!    AUTHOR
+!!    ------
+!!     V. Masson 
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004
+!!------------------------------------------------------------------
+!
+
+!
+!
+USE MODD_DIAG_ISBA_n,    ONLY : N2M
+USE MODD_PACK_DIAG_ISBA, ONLY : XP_T2M, XP_Q2M, XP_ZON10M, XP_MER10M
+!
+USE MODI_PARAM_CLS
+USE MODI_CLS_2M
+USE MODI_CLS_WIND
+! 
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:), INTENT(IN)       :: PTA    ! atmospheric temperature
+REAL, DIMENSION(:), INTENT(IN)       :: PTS    ! surface temperature
+REAL, DIMENSION(:), INTENT(IN)       :: PQA    ! atmospheric specific humidity
+REAL, DIMENSION(:), INTENT(IN)       :: PPA    ! atmospheric level pressure
+REAL, DIMENSION(:), INTENT(IN)       :: PPS    ! surface pressure
+REAL, DIMENSION(:), INTENT(IN)       :: PRHOA  ! air density
+REAL, DIMENSION(:), INTENT(IN)       :: PZONA  ! zonal wind
+REAL, DIMENSION(:), INTENT(IN)       :: PMERA  ! meridian wind
+REAL, DIMENSION(:), INTENT(IN)       :: PHT    ! atmospheric level height
+REAL, DIMENSION(:), INTENT(IN)       :: PHW    ! atmospheric level height for wind
+REAL, DIMENSION(:), INTENT(IN)       :: PCD    ! drag coefficient for momentum
+REAL, DIMENSION(:), INTENT(IN)       :: PCDN   ! neutral drag coefficient
+REAL, DIMENSION(:), INTENT(IN)       :: PCH    ! drag coefficient for heat
+REAL, DIMENSION(:), INTENT(IN)       :: PRI    ! Richardson number
+REAL, DIMENSION(:), INTENT(IN)       :: PHU    ! near-surface humidity
+REAL, DIMENSION(:), INTENT(IN)       :: PZ0H   ! roughness length for heat
+!
+REAL, DIMENSION(:), INTENT(IN)       :: PSFZON ! zonal friction
+REAL, DIMENSION(:), INTENT(IN)       :: PSFMER ! meridian friction
+REAL, DIMENSION(:), INTENT(IN)       :: PSFTH  ! heat flux (W/m2)
+REAL, DIMENSION(:), INTENT(IN)       :: PSFTQ  ! water flux (kg/m2/s)
+!
+!*      0.2    declarations of local variables
+!
+!-------------------------------------------------------------------------------------
+!
+IF (N2M==1) THEN
+  CALL PARAM_CLS(PTA, PTS, PQA, PPA, PRHOA, PZONA, PMERA, PHT, PHW,  &
+                 PSFTH, PSFTQ, PSFZON, PSFMER,                       &
+                 XP_T2M, XP_Q2M, XP_ZON10M, XP_MER10M                )
+ELSE IF (N2M==2) THEN
+  CALL CLS_2M(PTA, PQA, PPA, PPS, PHT,         &
+              PCD, PCH, PRI,                   &
+              PTS, PHU, PZ0H,                  &
+              XP_T2M, XP_Q2M                   )
+  CALL CLS_WIND(PZONA, PMERA, PHW,             &
+                PCD, PCDN, PRI,                &
+                XP_ZON10M, XP_MER10M           )
+END IF
+!
+!-------------------------------------------------------------------------------------
+!
+END SUBROUTINE DIAG_INLINE_ISBA_n

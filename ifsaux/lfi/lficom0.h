@@ -56,10 +56,10 @@ C
 C
       PARAMETER ( JPNCPN=16, JPLARD=512, JPNPDF=20, JPXUFM=100 )
       PARAMETER ( JPNPIA=4, JPNXPR=100 )
-#ifdef LOWRES
-      PARAMETER ( JPNXFI=50, JPFACX=20 )
-#else
+#ifdef HIGHRES
       PARAMETER ( JPNXFI=300, JPFACX=120 )
+#else
+      PARAMETER ( JPNXFI=50, JPFACX=20 )
 #endif
 C
 C     Implementation-dependent symbolic constants (except for JPNCMO and
@@ -71,7 +71,7 @@ C
       PARAMETER ( JPNCMO=JPNBIM/JPNBIC )
       PARAMETER ( JPLARC=JPNCMO*JPLARD )
       PARAMETER ( JPRECL=2*JPLARD )
-#elif defined ( HP )
+#elif defined ( HPPA )
       PARAMETER ( JPNBIM=32, JPNBIC=8 )
       PARAMETER ( JPNCMO=JPNBIM/JPNBIC )
       PARAMETER ( JPLARC=JPNCMO*JPLARD )

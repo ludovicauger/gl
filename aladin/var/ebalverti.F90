@@ -49,7 +49,7 @@ SUBROUTINE EBALVERTI(PSPZZP)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2  ,NSMAX    ,NMSMAX
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSPEC2  ,NSMAX    ,NMSMAX
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
 USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPSP    ,SPGFL
@@ -57,15 +57,15 @@ USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
 USE YOM_YGFL , ONLY : YGFL     ,YQ
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPZZP(NFLSUR,NSPEC2) 
-INTEGER(KIND=JPIM) :: IKSTAR, IM, IN, JSP
 
-#include "mxmaop.intfb.h"
-#include "fkstar.h"
-#include "trmtos.intfb.h"
-#include "trstom.intfb.h"
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: IKSTAR, IM, IN, JSP
 
 REAL(KIND=JPRB) :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZHUM(NFLEVG)
 REAL(KIND=JPRB) :: ZBUF(NFLEVG),ZIN(2*NFLEVG),ZIH(3*NFLEVG+1)
@@ -73,16 +73,38 @@ REAL(KIND=JPRB) :: ZSZPG(NFLEVG,NSPEC2V)
 REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
 REAL(KIND=JPRB) :: ZSDIVG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
 REAL(KIND=JPRB) :: ZDUML(NFLSUR,NSPEC2)
+
+REAL(KIND=JPRB) :: ZDUML_SPD(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUML_SVD(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUML_SVDAUX(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUMG_SPD(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG_SVD(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG_SVDAUX(NFLEVG,NSPEC2V)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "mxmaop.intfb.h"
+#include "fkstar.h"
+#include "trmtos.intfb.h"
+#include "trstom.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EBALVERTI',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EBALVERTI',0,ZHOOK_HANDLE)
 ZDUML=0.0_JPRB
-CALL TRMTOS(PSPZZP,SPDIV, SPT, SPGFL, SPSP,&
- & ZSZPG, ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
+
+! ky: has to be changed by CALL ETRMTOS in the future!!
+CALL TRMTOS(&
+ & PSPZZP,SPDIV,SPT,ZDUML_SPD,ZDUML_SVD,ZDUML_SVDAUX,SPGFL,SPSP,&
+ & ZSZPG,ZSDIVG,ZSPTG,ZDUMG_SPD,ZDUMG_SVD,ZDUMG_SVDAUX,ZSGFLG,ZSPSPG,&
  & 1,.FALSE.)  
 
 !  2.  Convert from P and unbalanced fields to full fields
@@ -130,8 +152,10 @@ ENDDO
 !  3.  Transpose data from vertical columns back to level structure
 !      ------------------------------------------------------------
 
-CALL TRSTOM(ZSZPG,ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
- & ZDUML,SPDIV, SPT, SPGFL, SPSP,&
+! ky: has to be changed by CALL ETRSTOM in the future!!
+CALL TRSTOM(&
+ & ZSZPG,ZSDIVG,ZSPTG,ZDUMG_SPD,ZDUMG_SVD,ZDUMG_SVDAUX,ZSGFLG,ZSPSPG,&
+ & ZDUML,SPDIV,SPT,ZDUML_SPD,ZDUML_SVD,ZDUML_SVDAUX,SPGFL,SPSP,&
  & 1,.FALSE.,.FALSE.)  
 
 !     ------------------------------------------------------------------

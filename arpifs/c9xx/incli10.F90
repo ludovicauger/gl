@@ -5,7 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSAG   ,NDGENG   ,&
- & NDLON    ,NFLEVG   ,NSMAX    ,NSEFRE
+ & NDLON    ,NFLEVG   ,NSMAX    ,NSEFRE   ,NSPEC2G
 USE YOMDIL   , ONLY : SLAPO    ,SLOPO    ,GLOPO    ,FACDI
 USE YOMLEG   , ONLY : RMU
 USE YOMCT0   , ONLY : NQUAD
@@ -74,7 +74,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !      D. Giard   03-06-16 update  
 !      D. Giard   04-09-15 adding ozone and aerosols, phasing
 !      D. Giard   04-11-16 bugfix
-
+!      D. Giard   05-04-04 GRIBEX
 !     ------------------------------------------------------------------
 
 #endif
@@ -98,12 +98,12 @@ INTEGER(KIND=JPIM) :: JPVAR
 
 PARAMETER(JPFIX=32,JPVAR=7,JPFLD=JPFIX+JPVAR,JPBX=2,JPBY=2)
 
-REAL(KIND=JPRB) :: ZS(NDGLG*NDLON,JPFLD),ZRNM(NSEFRE)
+REAL(KIND=JPRB) :: ZS(NDGLG*NDLON,JPFLD)
 REAL(KIND=JPRB) :: ZINT(NDGLG*NDLON),ZIMP((NDGLG+2)*NDLON)
 REAL(KIND=JPRB) :: ZBO(NDGLG+1),ZLONG(NDGLG),ZMU(NDGLG*NDLON),&
  & ZSLA(NDGLG*NPINT),ZSLO(NDLON*NPINT,NDGLG),ZCLO(NDLON*NPINT,NDGLG),&
  & ZSINLA(NDGNH)
-REAL(KIND=JPRB), ALLOCATABLE :: ZFLD(:,:),ZAUX(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZFLD(:,:),ZAUX(:),ZRNM(:)
 REAL(KIND=JPRB) :: ZEPS, ZTR, ZOZA, ZOZB, ZOZC, ZAES, ZAEL, ZAEU, ZAED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -124,9 +124,9 @@ LOGICAL :: LLCOSP, LLIMST, LLIMP, LLKEEP, LLSST, LLOPN, LLPOLE
 #include "geo923.intfb.h"
 #include "inter2.intfb.h"
 !#include "inter8.intfb.h"
+#include "abor1.intfb.h"
 
 #include "fcttim.h"
-
 
 !     ------------------------------------------------------------------
 
@@ -147,7 +147,6 @@ ZAEU=2.8E-3_JPRB
 ZAED=0.026_JPRB
 ZEPS=1.E-6_JPRB
 
-
 !     1.2 Dimensions for data and interpolation.
 
 ICO=NPINT*NPINT
@@ -157,7 +156,6 @@ ILENT=NDGLG*NDLON
 IDATX=NDATX+2*JPBX
 IDATY=NDATY+2*JPBY
 
-
 !     1.3 Type of input data files.
 
 IF (LIEEE) THEN
@@ -166,12 +164,10 @@ ELSE
   CLFORM='FORMATTED'
 ENDIF
 
-
 !     1.4 Model grid.
 
 ILENE=0
 CALL GEO923(NPINT,ILENE,ZBO,ZLONG,ZMU,ZSLA,ZSLO,ZCLO)
-
 
 !     1.5 ARPEGE files features
 
@@ -210,7 +206,6 @@ IBCSP=0
 ITRON=0
 ILAP=0
 IMOD=0
-
 
 !     1.6 Names of ARPEGE fields
 
@@ -315,12 +310,14 @@ CALL FANDAR(IREP,INUM,IDATF)
 !  Get GRIB options
 CALL FAVEUR(IREP,INUM,IGRIBC,IBPDG,IBCSP,ITRON,ILAP,IMOD)
 
+! New spectral ordering only if packing type is -1 or 3
+IF (IGRIBC == -1 .OR. IGRIBC == 3) THEN
+  IGRIBO=-1
+ELSE
+  IGRIBO=0
+ENDIF
 
 !     2.2 Final values for fixed fields
-
-DO J=1,NSEFRE
-  ZRNM(J)= 0.0_JPRB
-ENDDO
 
 DO J=1,ILENE
 ! computed by INCLI1
@@ -363,7 +360,6 @@ DO J=1,ILENE
   ZS(J,32)= 1.0_JPRB
 ENDDO
 
-
 !     2.3 Default values for monthly fields
 
 DO J=1,ILENE
@@ -397,7 +393,6 @@ IOS= 0
 INQUIRE(FILE='Newsst',IOSTAT=IOS,EXIST=LLIMP,OPENED=LLOPN)
 LLIMP= LLIMP .AND. (IOS == 0) .AND. .NOT.LLOPN
 
-
 !     3.2 Read and interpolate regular input data
 
 IF (LLSST) THEN
@@ -429,7 +424,6 @@ IF (LLSST) THEN
 !  CALL INTER8(NDGLG,NDLON,IDATY,IDATX,1,NPINT,ILENE,ICO,INJQ,INIQ,&
 !  & NLOENG(1),ILENT,ZINT,ZFLD,ZSLA,ZSLO,ZCLO)
   DEALLOCATE ( ZFLD )
-
 
 !     3.3 Import SST from FA file
 
@@ -470,7 +464,6 @@ ELSEIF (LLIMP) THEN
 ! Close file
   CALL FAIRME(IREP,INUI,'KEEP')
 
-
 !     3.4 Constant SST
 
 ELSE
@@ -503,19 +496,30 @@ ENDIF
 
 !     5.1 Spectral orography
 
+LLCOSP=.TRUE.
+
 ! Orography is not packed at all, in order to keep the 2 representations 
-! of this field in spectral agreement
-! Change GRIB level of coding set "none"
+! of this field in spectral agreement. Change GRIB level of coding set "none"
 CALL FAGOTE(IREP,INUM,IGRIBO,IBPDG,IBCSP,ITRON,ILAP,IMOD)
 
-! Write spectral orography
-LLCOSP=.TRUE.
-CALL FAIENC(IREP,INUM,CLPRE(0),INIV(0),CLSUF(0),ZRNM   ,LLCOSP)
+! Adapt array size to GRIB coding
+SELECT CASE (IGRIBO)
+CASE (0)
+  ALLOCATE ( ZRNM (NSEFRE) ) 
+CASE (-1)
+  ALLOCATE ( ZRNM (NSPEC2G) )
+CASE DEFAULT
+  CALL ABOR1('INCLI10: WRONG VALUE IGRIBO')
+END SELECT
+
+! Initialize and write
+ZRNM(:)=0.0_JPRB
+CALL FAIENC(IREP,INUM,CLPRE(0),INIV,CLSUF(0),ZRNM,LLCOSP)
+
+! Restore defaults
+DEALLOCATE ( ZRNM )
 LLCOSP=.FALSE.
-
-!  Reset previous GRIB options
 CALL FAGOTE(IREP,INUM,IGRIBC,IBPDG,IBCSP,ITRON,ILAP,IMOD)
-
 
 !     5.2 Gridpoint fields
 
@@ -534,17 +538,14 @@ DO J=1,JPFLD
   ENDIF
 ENDDO
 
-
 !     5.3 Controls
 
 CALL CHK923(INUM) 
-
 
 !     5.4 Close file
 
 CALL LFILAF(IREP,INUM,.TRUE.)
 CALL FAIRME(IREP,INUM,'KEEP')
-
 
 !     ------------------------------------------------------------------
 

@@ -1,0 +1,61 @@
+!     ######spl
+      SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_FLUX,HSEA_ALB)
+!     ########################################################################
+!
+!!****  *DEFAULT_SEAFLUX* - routine to set default values for the configuration for SEAFLUX scheme
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+!
+REAL,              INTENT(OUT) :: PTSTEP     ! time step for run
+REAL,              INTENT(OUT) :: POUT_TSTEP ! time step for writing
+CHARACTER(LEN=6),  INTENT(OUT) :: HSEA_FLUX  ! type of sea scheme
+CHARACTER(LEN=4),  INTENT(OUT) :: HSEA_ALB   ! type of sea albedo
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+!-------------------------------------------------------------------------------
+!
+PTSTEP     = XUNDEF
+POUT_TSTEP = XUNDEF
+!
+HSEA_FLUX = "DIRECT"
+HSEA_ALB  = "TA96"
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE DEFAULT_SEAFLUX

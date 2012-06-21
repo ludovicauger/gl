@@ -1,9 +1,12 @@
-SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG,&
- & KPROMA,KSTART,KPROF,KFLEV,PSTRET,PDT,PVESL,&
- & LDEPHYS,LDMPHYS,LDAGPHY,KNDPSFI,LD2TLFF,&
+SUBROUTINE LASURE(&
+ ! ----- INPUT ---------------------------------------------------------------
+ & CDCONF,PBETADT,LDSIDG,&
+ & KPROMA,KSTART,KPROF,PSTRET,PDT,PVESL,&
+ & LDEPHYS,LDMPHYS,LDAGPHY,LD2TLFF,&
  & PGM,&
+ ! ----- OUTPUT --------------------------------------------------------------
  & PDTS2,PBETA,PBT,&
- & KDPSFI,LD2TLFF1,&
+ & LD2TLFF1,&
  & PBDT,PREDIV,PESGP,PESGM )  
 
 #ifdef DOC
@@ -30,7 +33,6 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG,&
 !          KPROMA  - horizontal dimension.
 !          KSTART  - first element of work.
 !          KPROF   - depth of work.
-!          KFLEV   - number of model layers.
 !          PSTRET  - stretching coefficient.
 !          PDT     - time step for the first time-integration step of
 !                    a leap-frog scheme or all time-integration steps of
@@ -40,7 +42,6 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG,&
 !          LDEPHYS - .T./.F.: ECMWF physics/no ECMWF physics activated.
 !          LDMPHYS - .T./.F.: MF physics/no MF physics activated.
 !          LDAGPHY - .T./.F.: Physics at final/origin point.
-!          KNDPSFI - option "delta m = kndpsfi".
 !          LD2TLFF - option "refined evaluation of the origin point for
 !                    Coriolis term".
 !          PGM     - mapping factor.
@@ -49,9 +50,6 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG,&
 !          PDTS2   - 0.5*PDT.
 !          PBETA   - PBETADT or zero according to the value of CDCONF.
 !          PBT     - PDTS2*PBETA.
-!          KDPSFI  - option "delta m = 1" activated in computation of
-!                    vertical residual advections, according to value of
-!                    KNDPSFI, CDCONF and some physics switches.
 !          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
 !                    physics / Other cases.
@@ -104,37 +102,41 @@ SUBROUTINE LASURE(CDCONF,PBETADT,LDSIDG,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBETADT 
 LOGICAL           ,INTENT(IN)    :: LDSIDG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM)               :: KFLEV ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRET 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVESL 
 LOGICAL           ,INTENT(IN)    :: LDEPHYS 
 LOGICAL           ,INTENT(IN)    :: LDMPHYS 
 LOGICAL           ,INTENT(IN)    :: LDAGPHY 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNDPSFI 
 LOGICAL           ,INTENT(IN)    :: LD2TLFF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTS2 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBETA 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBT 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KDPSFI 
 LOGICAL           ,INTENT(OUT)   :: LD2TLFF1 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBDT(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREDIV(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PESGP 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PESGM 
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) ::  JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LASURE',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -143,7 +145,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     * Time step.
 
-IF (LHOOK) CALL DR_HOOK('LASURE',0,ZHOOK_HANDLE)
 PDTS2 = 0.5_JPRB*PDT
 PBETA = 0.0_JPRB
 IF (CDCONF == 'A'.OR.CDCONF == 'B'.OR.CDCONF == 'S') THEN
@@ -170,18 +171,6 @@ ENDIF
 
 PESGP = 1.0_JPRB + PVESL
 PESGM = 1.0_JPRB - PVESL
-
-!     * Switch to activate option "delta m = 1".
-
-IF (LDEPHYS.OR.LDMPHYS) THEN
-  IF (.NOT.LDAGPHY .AND. CDCONF /= 'E' .AND. CDCONF /= 'F') THEN
-    KDPSFI = KNDPSFI
-  ELSE
-    KDPSFI = 0
-  ENDIF
-ELSE
-  KDPSFI = 0
-ENDIF
 
 !     * Switch to activate two additional interpolations for refined
 !       computation of Coriolis term.

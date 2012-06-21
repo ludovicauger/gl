@@ -5,6 +5,7 @@ SUBROUTINE CPCHET(KPROMA, KSTART, KPROF, KFLEV, KTSNO,&
  & PDIFTQ , PDIFTQI, PDIFTQL, PDIFTS ,&
  & PFCCQL , PFCCQN , PFCSQL , PFCSQN ,&
  & PFPLCL , PFPLCN , PFPLSL , PFPLSN ,&
+ & PFPFPL , PFPFPN , PFPEVPP, PFADVP ,&
  & PFRMH  , PFRSO  , PFRTH  ,&
  & PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
  & PSTRTU , PSTRTV , PSTRMU , PSTRMV ,&
@@ -12,7 +13,7 @@ SUBROUTINE CPCHET(KPROMA, KSTART, KPROF, KFLEV, KTSNO,&
  & PU     , PV     , PT     ,&
  & PQ     , PQI    , PQL    ,&
  & PCPS   , PTS    , PQS    , POROG  ,&
- & PTENDU , PTENDV , PTENDH , PTENDQ , PTENDQI, PTENDQL,&
+ & PTENDU , PTENDV , PTENDH , PTENDQ , PTENDQI, PTENDQL, PTENDQR,&
  & PGEMU  , PGELAM , PHI    , PHIF )
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
@@ -53,8 +54,9 @@ IMPLICIT NONE
 !        PTENDV    : "V"-wind physical tendency
 !        PTENDH    : Enthalpy physical tendency
 !        PTENDQ    : Moisture physical tendency
-!        PTENDQI   : Ice water physical tendency
-!        PTENDQL   : Liquid water physical tendency
+!        PTENDQI   : Cloud Ice physical tendency
+!        PTENDQL   : Cloud Liquid water physical tendency
+!        PTENDQR   : Precipitation contains physical tendency
 !        PGEMU     : sine of geographical latitude
 !        PGELAM    : geographical longitude
 !        PHI       : geopotential height on interlayers at time t
@@ -79,6 +81,9 @@ IMPLICIT NONE
 !   Modifications
 !   -------------
 
+!   2005-03-02 : Y.Bouteloup : New arguments need by Lopez scheme. 
+!                But I'm not sure that results are correct in case 
+!               of activation of the scheme
 !----------------------------------------------------------------
 #endif
   
@@ -123,6 +128,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRTU (KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRTV (KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRMU (KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRMV (KPROMA,0:KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPFPL (KPROMA,0:KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPFPN (KPROMA,0:KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPEVPP(KPROMA,0:KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFADVP (KPROMA,0:KFLEV)
+
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP (KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF (KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCP    (KPROMA,KFLEV)
@@ -142,6 +152,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDH (KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDQ (KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDQI(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDQL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDQR(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU  (KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM (KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHI    (KPROMA,0:KFLEV) 
@@ -181,6 +192,11 @@ REAL(KIND=JPRB) :: ZSTRTU (KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZSTRTV (KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZSTRMU (KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZSTRMV (KPROMA,0:KFLEV)
+REAL(KIND=JPRB) :: ZFPFPL (KPROMA,0:KFLEV)
+REAL(KIND=JPRB) :: ZFPFPN (KPROMA,0:KFLEV)
+REAL(KIND=JPRB) :: ZFPEVPP(KPROMA,0:KFLEV)
+REAL(KIND=JPRB) :: ZFADVP (KPROMA,0:KFLEV)
+
 REAL(KIND=JPRB) :: ZFEPFP (KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZTENDU (KPROMA,KFLEV) 
 REAL(KIND=JPRB) :: ZTENDV (KPROMA,KFLEV) 
@@ -188,6 +204,7 @@ REAL(KIND=JPRB) :: ZTENDH (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZTENDQ (KPROMA,KFLEV) 
 REAL(KIND=JPRB) :: ZTENDQI(KPROMA,KFLEV) 
 REAL(KIND=JPRB) :: ZTENDQL(KPROMA,KFLEV) 
+REAL(KIND=JPRB) :: ZTENDQR(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZTEND  (GCHET%NVPHT,KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZABSTD (GCHET%NVPHT,KPROMA,KFLEV)
 REAL(KIND=JPRB), DIMENSION(GCHET%NVPHT)    :: ZSTCL
@@ -211,6 +228,7 @@ IF (GCHETN%CPTSEP == 'ALL ') THEN
   ZTEND(4,:,:) = PTENDQ (:,:)
   ZTEND(5,:,:) = PTENDQI(:,:)
   ZTEND(6,:,:) = PTENDQL(:,:)
+  ZTEND(7,:,:) = PTENDQR(:,:)
 
 ELSE
 
@@ -244,6 +262,10 @@ ELSE
   ZSTRTV  = 0._JPRB
   ZSTRMU  = 0._JPRB
   ZSTRMV  = 0._JPRB
+  ZFPFPL  = 0._JPRB
+  ZFPFPN  = 0._JPRB  
+  ZFPEVPP = 0._JPRB
+  ZFADVP  = 0._JPRB
 
   IF     (GCHETN%CPTSEP == 'RAYT') THEN
     ZFRSO   = PFRSO
@@ -267,6 +289,11 @@ ELSE
     ZFCSQL  = PFCSQL
     ZFCSQN  = PFCSQN
     ZFP     = PFPLSL + PFPLSN
+    ZFPFPL  = PFPFPL 
+    ZFPFPN  = PFPFPN  
+    ZFPEVPP = PFPEVPP
+    ZFADVP  = PFADVP 
+
     DO JROF=KSTART,KPROF
       ZFEPFP(JROF,0)= - ZDPSFI * PCP(JROF,1) * PT(JROF,1) *ZFP(JROF,0)
       DO JLEV = 1 , KFLEV-1
@@ -306,6 +333,7 @@ ELSE
    & ZDIFTQ , ZDIFTQI, ZDIFTQL, ZDIFTS ,&
    & ZFCCQL , ZFCCQN , ZFCSQL , ZFCSQN ,&
    & ZFPLCL , ZFPLCN , ZFPLSL , ZFPLSN ,&
+   & ZFPFPL , ZFPFPN , ZFPEVPP, ZFADVP ,&
    & ZFRMH  , ZFRSO  , ZFRTH  ,&
    & ZFHP   , ZFP    ,&
    & ZSTRCU , ZSTRCV , ZSTRDU , ZSTRDV ,&
@@ -315,7 +343,7 @@ ELSE
    & PQ     , PQI    , PQL    ,&
    & PTS    , PQS    , POROG  ,&
    & ZTENDU , ZTENDV , ZTENDH ,&
-   & ZTENDQ , ZTENDQI, ZTENDQL )
+   & ZTENDQ , ZTENDQI, ZTENDQL, ZTENDQR )
 
   ZTEND(1,:,:) = ZTENDU (:,:)
   ZTEND(2,:,:) = ZTENDV (:,:)
@@ -323,6 +351,7 @@ ELSE
   ZTEND(4,:,:) = ZTENDQ (:,:)
   ZTEND(5,:,:) = ZTENDQI(:,:)
   ZTEND(6,:,:) = ZTENDQL(:,:)
+  ZTEND(7,:,:) = ZTENDQR(:,:)
 
 ENDIF
 

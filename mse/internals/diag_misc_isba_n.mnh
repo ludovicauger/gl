@@ -1,0 +1,61 @@
+!     ######spl
+SUBROUTINE DIAG_MISC_ISBA_n(PTSTEP,KMASK,KSIZE,KPATCH)
+!     ###############################################################################
+!
+!!****  *DIAG_MISC-ISBA_n * - additional diagnostics for ISBA
+!!
+!!    PURPOSE
+!!    -------
+!
+!!**  METHOD
+!!    ------
+!!
+!!    REFERENCE
+!!    ---------
+!!      
+!!
+!!    AUTHOR
+!!    ------
+!!     P. Le Moigne 
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    10/2004
+!!      Modified    10/2004 by P. Le Moigne: Halstead coefficient
+!!------------------------------------------------------------------
+!
+!
+!
+USE MODD_PACK_DIAG_ISBA,      ONLY : XP_CH, XP_HV
+USE MODD_DIAG_MISC_ISBA_n,    ONLY : XCH, XHV,            &
+                                     LSURF_MISC_BUDGET
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL,    INTENT(IN)               :: PTSTEP        ! time step
+INTEGER, INTENT(IN)               :: KSIZE, KPATCH   
+!
+INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
+!
+INTEGER :: JJ, JI
+!
+!*      0.2    declarations of local variables
+!
+!
+!-------------------------------------------------------------------------------------
+!
+IF (LSURF_MISC_BUDGET) THEN
+  DO JJ=1,KSIZE
+     JI                          =  KMASK         (JJ)
+     !
+     XCH      (JI, KPATCH)  =  XP_CH         (JJ)
+     XHV      (JI, KPATCH)  =  XP_HV         (JJ)
+     !
+  END DO
+END IF
+!
+!-------------------------------------------------------------------------------------
+!
+END SUBROUTINE DIAG_MISC_ISBA_n

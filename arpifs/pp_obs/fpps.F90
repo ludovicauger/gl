@@ -1,4 +1,5 @@
-SUBROUTINE FPPS(KPROMA,KST,KND,KOPLEV,POROG,PGEOP,PT,PQ,PI,PL,PSP,PST,PSPPP)
+SUBROUTINE FPPS(KPROMA,KST,KND,KOPLEV,POROG,PGEOP,PT,PQ,PI,PL,&
+               & PR,PS,PG,PSP,PST,PSPPP)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -33,6 +34,9 @@ USE YOMCST   , ONLY : RG
 !        PQ      : input specific moisture
 !        PI      : input ice
 !        PL      : input liquid water
+!        PR      : input rain
+!        PS      : input snow
+!        PG      : input graupel
 !        PSP     : input surface pressure
 !        PST     : input surface temperature
 !        PSPPP   : output pressures
@@ -74,9 +78,15 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PI(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PL(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PS(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PG(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PST(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPPP(KPROMA,KOPLEV) 
+
+!---------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZPRESH(KPROMA,0:NFLEVG) ! Half levels input presures
 REAL(KIND=JPRB) :: ZGEOPH(KPROMA,0:NFLEVG) ! Half levels input geopotentials
 REAL(KIND=JPRB) :: ZR(KPROMA,NFLEVG)       ! Full levels R
@@ -96,6 +106,8 @@ INTEGER(KIND=JPIM) :: IL(KPROMA) ! index of first input half level below output 
 INTEGER(KIND=JPIM) :: JLP, JLEV, JI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!---------------------------------------------------------------------------
+
 #include "gpgeo.intfb.h"
 #include "gppreh.intfb.h"
 #include "gprcp.intfb.h"
@@ -104,11 +116,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !---------------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('FPPS',0,ZHOOK_HANDLE)
+
+!---------------------------------------------------------------------------
+
 !*       1.    COMPUTATION OF MODEL Cp, R AND R/Cp FROM Q
 !              ------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('FPPS',0,ZHOOK_HANDLE)
-CALL GPRCP(KPROMA,KST,KND,NFLEVG,PQ,PI,PL,ZCP,ZR,ZKAP)
+CALL GPRCP(KPROMA,KST,KND,NFLEVG,PQ,PI,PL,PR,PS,PG,ZCP,ZR,ZKAP)
 
 !*       2.    COMPUTATION OF MODEL LEVELS PRESSURES & GEOPOTENTIALS
 !              -----------------------------------------------------

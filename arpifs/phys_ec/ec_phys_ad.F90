@@ -304,7 +304,8 @@ IF (.NOT.LLADNMI) THEN
 
 !*      3.3   Compute R, Cp (and Kappa=ZDUM)
 
-  CALL GPRCP  (NPROMA,IST,IEND,NFLEVG,ZQT95,ZDUM,ZDUM,ZCP95,ZR95,ZDUM)
+  CALL GPRCP  (NPROMA,IST,IEND,NFLEVG,ZQT95,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
+	       & ZCP95,ZR95,ZDUM)
 
 !*       3.4   Integrate Hydrostatics
 
@@ -527,7 +528,7 @@ IF (.NOT.LLADNMI) THEN
 !*      3.3   Compute R, Cp and Kappa
 
   CALL GPRCPAD(NPROMA,IST,IEND,NFLEVG,PGFL(1,1,YQ%MP9),&
-   & ZDUM,ZDUM,ZCP9,ZR9,ZDUM,ZCP95,ZR95)  
+   & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZCP9,ZR9,ZDUM,ZCP95,ZR95)  
 
 !*      3.2   Compute auxiliary arrays related to the vertical
 

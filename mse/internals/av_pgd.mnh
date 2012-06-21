@@ -1,0 +1,258 @@
+!     ######spl
+      SUBROUTINE AV_PGD(PFIELD,PCOVER,PDATA,HSFTYPE,HATYPE,PDZ,KDECADE)
+!     ################################################################
+!
+!!**** *AV_PGD* average a secondary physiographic variable from the
+!!              fractions of coverage class.
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!    METHOD
+!!    ------
+!!
+!!    The averaging is performed with one way into three:
+!!
+!!    - arithmetic averaging (HATYPE='ARI')
+!!
+!!    - inverse    averaging (HATYPE='INV')
+!!
+!!    - inverse of square logarithm averaging (HATYPE='LOG') :
+!!
+!!      1 / ( ln (dz/data) )**2
+!!
+!!      This latest uses (if available) the height of the first model mass
+!!      level. In the other case, 20m is chosen. It works for roughness lengths.
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    V. Masson        Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!
+!     F.Solmon patch modif: remove the case 'veg' as veg is defined for patches 
+!
+!!    Original    15/12/97
+!!    V. Masson   01/2004  Externalization
+!!
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
+                                XDATA_BLD, XDATA_VEGTYPE
+USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+REAL, DIMENSION(:,:),   INTENT(OUT) :: PFIELD  ! secondary field to construct
+REAL, DIMENSION(:,:,:), INTENT(IN)  :: PCOVER  ! fraction of each cover class
+REAL, DIMENSION(:),     INTENT(IN)  :: PDATA   ! secondary field value for each class
+CHARACTER(LEN=3),       INTENT(IN)  :: HSFTYPE ! Type of surface where the field
+                                               ! is defined
+CHARACTER(LEN=3),       INTENT(IN)  :: HATYPE  ! Type of averaging
+REAL, DIMENSION(:,:),   INTENT(IN), OPTIONAL :: PDZ    ! first model half level
+INTEGER,                INTENT(IN), OPTIONAL :: KDECADE ! current month
+!
+!*    0.2    Declaration of local variables
+!            ------------------------------
+!
+!
+INTEGER :: ICOVER  ! number of cover classes
+INTEGER :: JCOVER  ! loop on cover classes
+!
+REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PCOVER,2)) :: ZWORK, ZDZ
+REAL                                           :: ZWEIGHT
+REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PCOVER,2)) :: ZCOVER_WEIGHT
+REAL                                           :: ZDATA
+REAL, DIMENSION(SIZE(PCOVER,1),SIZE(PCOVER,2)) :: ZSUM_COVER_WEIGHT
+!-------------------------------------------------------------------------------
+!
+!*    1.1    field does not exist
+!            --------------------
+!
+IF (SIZE(PFIELD)==0) RETURN
+!
+!-------------------------------------------------------------------------------
+!
+!*    1.2    Initializations
+!            ---------------
+!
+ICOVER=SIZE(PCOVER,3)
+!
+IF (PRESENT(PDZ)) THEN
+  ZDZ(:,:)=PDZ(:,:)
+ELSE
+  ZDZ(:,:)=20.
+END IF
+!
+PFIELD(:,:)=XUNDEF
+!
+ZWORK(:,:)=0.
+ZSUM_COVER_WEIGHT(:,:)=0.
+!-------------------------------------------------------------------------------
+DO JCOVER=1,ICOVER
+!-------------------------------------------------------------------------------
+!
+!*    2.     Selection of the weighting function
+!            -----------------------------------
+!
+  SELECT CASE (HSFTYPE)
+       CASE('ALL')
+         ZWEIGHT=1.
+
+       CASE('NAT')
+         ZWEIGHT=XDATA_NATURE(JCOVER)
+
+       CASE('TWN')
+         ZWEIGHT=XDATA_TOWN  (JCOVER)
+
+       CASE('WAT')
+         ZWEIGHT=XDATA_WATER (JCOVER)
+
+       CASE('SEA')
+         ZWEIGHT=XDATA_SEA   (JCOVER)
+
+       CASE('BLD')
+         ZWEIGHT=XDATA_TOWN  (JCOVER) *        XDATA_BLD(JCOVER)
+
+       CASE('STR')
+         ZWEIGHT=XDATA_TOWN  (JCOVER) * ( 1. - XDATA_BLD(JCOVER) )
+
+       CASE('TRE')
+         PFIELD(:,:)=0.
+         ZWEIGHT=XDATA_NATURE(JCOVER) * (  XDATA_VEGTYPE(JCOVER,NVT_TREE) &
+                                         + XDATA_VEGTYPE(JCOVER,NVT_EVER) &
+                                         + XDATA_VEGTYPE(JCOVER,NVT_CONI) )
+
+       CASE DEFAULT
+         STOP
+  END SELECT
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.     Averaging
+!            ---------
+!
+!*    3.1    Work arrays
+!            -----------
+!
+  ZCOVER_WEIGHT(:,:) = PCOVER(:,:,JCOVER) * ZWEIGHT
+!
+  ZSUM_COVER_WEIGHT(:,:) = ZSUM_COVER_WEIGHT(:,:) + ZCOVER_WEIGHT(:,:)
+!
+  ZDATA = PDATA(JCOVER)
+!
+!*    3.2    Selection of averaging type
+!            ---------------------------
+!
+  SELECT CASE (HATYPE)
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.4    Arithmetic averaging
+!            --------------------
+!
+  CASE ('ARI')
+!
+    ZWORK(:,:) = ZWORK(:,:) + ZDATA * ZCOVER_WEIGHT(:,:) 
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.5    Inverse averaging
+!            -----------------
+!
+  CASE('INV' )
+!
+    ZWORK (:,:)= ZWORK(:,:) + 1./ZDATA * ZCOVER_WEIGHT(:,:)
+!
+!-------------------------------------------------------------------------------!
+!
+!*    3.6    Roughness length averaging
+!            --------------------------
+
+!
+  CASE('LOG')
+!
+    ZWORK (:,:)= ZWORK(:,:) + 1./LOG(ZDZ(:,:)/ZDATA)**2 * ZCOVER_WEIGHT(:,:)
+!
+!-------------------------------------------------------------------------------
+!
+  CASE DEFAULT
+    STOP
+!
+  END SELECT
+!
+END DO
+!
+!-------------------------------------------------------------------------------
+!
+!*    4.     End of Averaging
+!            ----------------
+!
+!*    4.1    Selection of averaging type
+!            ---------------------------
+!
+  SELECT CASE (HATYPE)
+!
+!-------------------------------------------------------------------------------
+!
+!*    4.2    Arithmetic averaging
+!            --------------------
+!
+  CASE ('ARI')
+!
+    WHERE ( ZSUM_COVER_WEIGHT(:,:) >0. )
+      PFIELD(:,:) = ZWORK(:,:) / ZSUM_COVER_WEIGHT(:,:)
+    END WHERE
+!
+!-------------------------------------------------------------------------------
+!
+!*    4.3    Inverse averaging
+!            -----------------
+!
+  CASE('INV' )
+!
+    WHERE ( ZSUM_COVER_WEIGHT(:,:) >0. )
+      PFIELD(:,:) = ZSUM_COVER_WEIGHT(:,:) / ZWORK(:,:)
+    END WHERE
+!
+!-------------------------------------------------------------------------------!
+!
+!*    4.4    Roughness length averaging
+!            --------------------------
+
+!
+  CASE('LOG')
+!
+    WHERE ( ZSUM_COVER_WEIGHT(:,:) >0. )
+      PFIELD(:,:) = ZDZ(:,:) * EXP( - SQRT(ZSUM_COVER_WEIGHT(:,:)/ZWORK(:,:)) )
+    END WHERE
+!
+!-------------------------------------------------------------------------------
+!
+  CASE DEFAULT
+    STOP
+!
+END SELECT
+! 
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE AV_PGD

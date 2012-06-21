@@ -44,7 +44,7 @@ SUBROUTINE EFTDIR_CTLAD(KF_UV_G,KF_SCALARS_G,KF_GP,KF_FS,KF_GPB, &
 !     01-08-28 : G. Radnoti & R. El Khatib Fix for NPROMATR /= 0
 !     19-11-01   G. Radnoti    bug correction by introducing CPL_INT interface
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        R. El Khatib 05-03-15 remove HLOMP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -95,17 +95,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('EFTDIR_CTLAD_MOD:EFTDIR_CTLAD',0,ZHOOK_HANDLE)
 CALL GSTATS(133,0)
 ALLOCATE(ZGTF(KF_FS,D%NLENGTF))
-#ifndef HLOMP
 !$OMP PARALLEL DO PRIVATE(J1,J2)
-#endif
 DO J1=1,D%NLENGTF
   DO J2=1,KF_FS
     ZGTF(J2,J1) = 0.0_JPRB
   ENDDO
 ENDDO
-#ifndef HLOMP
 !$OMP END PARALLEL DO
-#endif
 IF(PRESENT(KVSETUV)) THEN
   IVSETUV(:) = KVSETUV(:)
 ELSE

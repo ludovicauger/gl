@@ -1,7 +1,5 @@
 SUBROUTINE SUHDIR
 
-#ifdef DOC
-
 !**** *SUHDIR*  - horizontal diffusion coefficients
 !                 (computation from NAMELIST global parameters)
 
@@ -52,14 +50,14 @@ SUBROUTINE SUHDIR
 !        F. Vana and K. YESSAD (Dec 2003): rewriting the SLHD diffusion.
 !        F. Vana (29-Nov-2004): more flexibility in new HD set-up for M-F
 !        R. El Khatib 05-02-15 Fix on LREPHD
+!        F. Vana (15-Feb-2005): Split of the global LSLHD key.
 !     ------------------------------------------------------------------
-#endif
 
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LELAM
 
-USE YOMDYNA  , ONLY : LSLHD
+USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD
 USE YOMDYN   , ONLY : LNEWHD   ,LREPHD   ,&
  & RRDXTAU  ,RDAMPDIVS,&
  & RDAMPVORS,RDAMPVDS ,RDAMPHDS ,&
@@ -77,7 +75,7 @@ USE YOMCST   , ONLY : RA       ,RPI
 
 USE YOMCT0B  , ONLY : LECMWF
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
+USE PARKIND1  ,ONLY : JPRB     ,JPIB
 
 !     ------------------------------------------------------------------
 
@@ -212,7 +210,7 @@ ELSE
       HDIRVOR = ZHDIR * RDAMPVOR
       IF(LREPHD) THEN
         HDIRVOR =REAL(NINT(HDIRVOR,JPIB),JPRB)
-	IF(HDIRVOR > 0._JPRB) THEN
+        IF(HDIRVOR > 0._JPRB) THEN
           HRDIRVOR=1._JPRB/HDIRVOR
         ELSE
           HRDIRVOR= 0._JPRB
@@ -232,7 +230,7 @@ ELSE
         HDIRT   =REAL(NINT(HDIRT,JPIB),JPRB)
         IF(HDIRT  > 0._JPRB) THEN
           HRDIRT  =1._JPRB/HDIRT
-	ELSE
+        ELSE
           HRDIRT  =0._JPRB
         ENDIF
       ELSE
@@ -248,7 +246,7 @@ ELSE
       HDIRQ   = ZHDIR * RDAMPQ
       IF(LREPHD) THEN
         HDIRQ   =REAL(NINT(HDIRQ,JPIB),JPRB)
-	IF(HDIRQ   > 0._JPRB) THEN
+        IF(HDIRQ   > 0._JPRB) THEN
           HRDIRQ  =1._JPRB/HDIRQ
         ELSE
           HRDIRQ  =0._JPRB
@@ -266,10 +264,10 @@ ELSE
       HDIRSP  = ZHDIR * RDAMPSP
       IF(LREPHD) THEN
         HDIRSP  =REAL(NINT(HDIRSP,JPIB),JPRB)
-	IF(HDIRSP  > 0._JPRB) THEN
+        IF(HDIRSP  > 0._JPRB) THEN
           HRDIRSP =1._JPRB/HDIRSP
         ELSE
-	  HRDIRSP =0._JPRB
+          HRDIRSP =0._JPRB
         ENDIF
       ELSE
         HRDIRSP =ZRHDIR/RDAMPSP
@@ -284,7 +282,7 @@ ELSE
       HDIRO3  = ZHDIR * RDAMPO3
       IF(LREPHD) THEN
         HDIRO3  =REAL(NINT(HDIRO3,JPIB),JPRB)
-	IF(HDIRO3  > 0._JPRB) THEN
+        IF(HDIRO3  > 0._JPRB) THEN
           HRDIRO3 =1._JPRB/HDIRO3
         ELSE
           HRDIRO3 =0._JPRB
@@ -302,7 +300,7 @@ ELSE
       HDIRPD  = ZHDIR * RDAMPPD
       IF(LREPHD) THEN
         HDIRPD  =REAL(NINT(HDIRPD,JPIB),JPRB)
-	IF(HDIRPD > 0._JPRB) THEN
+        IF(HDIRPD > 0._JPRB) THEN
           HRDIRPD =1._JPRB/HDIRPD
         ELSE
           HRDIRPD =0._JPRB
@@ -320,7 +318,7 @@ ELSE
       HDIRVD  = ZHDIR * RDAMPVD
       IF(LREPHD) THEN
         HDIRVD  =REAL(NINT(HDIRVD,JPIB),JPRB)
-	IF(HDIRVD  > 0._JPRB) THEN
+        IF(HDIRVD  > 0._JPRB) THEN
           HRDIRVD =1._JPRB/HDIRVD
         ELSE
           HRDIRVD =0._JPRB
@@ -362,7 +360,7 @@ ENDIF
 !        This diffusion is available just in the modern
 !        spectral diffusion set-up form
 
-IF (LSLHD) THEN
+IF (LSLHD_W .OR. LSLHD_SVD) THEN
   IF(LREPHD) THEN
     IF(RDAMPHDS /= 0._JPRB) THEN
       ZHDSR = HDIRDIV / RDAMPHDS
@@ -380,14 +378,14 @@ IF (LSLHD) THEN
   ENDIF
 
   ! vorticity
-  IF (RDAMPVORS /= 0._JPRB) THEN
+  IF (LSLHD_W .AND. (RDAMPVORS /= 0._JPRB)) THEN
     HDSRVOR  = ZHDSR  * RDAMPVORS
     IF(LREPHD) THEN
       HDSRVOR  =REAL(NINT(HDSRVOR,JPIB),JPRB)
       IF(HDSRVOR /= 0._JPRB) THEN
         HRDSRVOR = 1._JPRB/HDSRVOR
       ELSE
-	HRDSRVOR = 0._JPRB
+        HRDSRVOR = 0._JPRB
       ENDIF
     ELSE
       HRDSRVOR = ZRHDSR / RDAMPVORS
@@ -398,14 +396,14 @@ IF (LSLHD) THEN
   ENDIF
 
   ! divergence
-  IF (RDAMPDIVS /= 0._JPRB) THEN
+  IF (LSLHD_W .AND. (RDAMPDIVS /= 0._JPRB)) THEN
     HDSRDIV = ZHDSR  *  RDAMPDIVS
     IF(LREPHD) THEN
       HDSRDIV =REAL(NINT(HDSRDIV,JPIB),JPRB)
       IF(HDSRDIV /= 0._JPRB) THEN
         HRDSRDIV = 1._JPRB/HDSRDIV
       ELSE
-	HRDSRDIV = 0._JPRB
+        HRDSRDIV = 0._JPRB
       ENDIF
     ELSE
       HRDSRDIV = ZRHDSR / RDAMPDIVS
@@ -416,14 +414,14 @@ IF (LSLHD) THEN
   ENDIF
 
   ! vertical divergence (NH)
-  IF (RDAMPVDS /= 0._JPRB) THEN
+  IF (LSLHD_SVD .AND. (RDAMPVDS /= 0._JPRB)) THEN
     HDSRVD = ZHDSR * RDAMPVDS
     IF(LREPHD) THEN
       HDSRVD =REAL(NINT(HDSRVD,JPIB),JPRB)
       IF(HDSRVD /= 0._JPRB) THEN
         HRDSRVD  = 1._JPRB/HDSRVD
       ELSE
-	HRDSRVD  = 0._JPRB
+        HRDSRVD  = 0._JPRB
       ENDIF
     ELSE
       HRDSRVD = ZRHDSR / RDAMPVDS

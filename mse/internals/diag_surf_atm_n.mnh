@@ -1,0 +1,264 @@
+!     ######spl
+SUBROUTINE DIAG_SURF_ATM_n(HPROGRAM)
+!     #################################################################################
+!
+!!****  *DIAG_SURF_ATM_n * - Chooses the surface schemes for diagnostics
+!!
+!!    PURPOSE
+!!    -------
+!
+!!**  METHOD
+!!    ------
+!!
+!!    REFERENCE
+!!    ---------
+!!      
+!!
+!!    AUTHOR
+!!    ------
+!!     V. Masson 
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004
+!!------------------------------------------------------------------
+!
+
+!
+USE MODD_SURF_ATM_n,     ONLY : XSEA, XTOWN, XNATURE, XWATER, TTIME,              &
+                                NSIZE_SEA, NSIZE_TOWN, NSIZE_NATURE, NSIZE_WATER, &
+                                NDIM_SEA,  NDIM_TOWN,  NDIM_NATURE,  NDIM_WATER,  &
+                                NR_SEA, NR_TOWN, NR_NATURE, NR_WATER
+USE MODD_DATA_COVER_PAR, ONLY : NTILESFC
+USE MODD_DIAG_SURF_ATM_n,ONLY : N2M, LSURF_BUDGET,                             &
+                                XRN_TILE, XH_TILE, XLE_TILE, XGFLUX_TILE,      &
+                                XRI_TILE, XT2M_TILE, XQ2M_TILE,                &
+                                XZON10M_TILE, XMER10M_TILE,                    &
+                                XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX,          &
+                                XAVG_RI, XAVG_T2M, XAVG_Q2M,                   &
+                                XAVG_ZON10M, XAVG_MER10M
+!
+USE MODI_DIAG_NATURE_n 
+USE MODI_DIAG_SEA_n 
+USE MODI_DIAG_INLAND_WATER_n 
+USE MODI_DIAG_TOWN_n 
+USE MODI_AVERAGE_DIAG
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+!
+!
+!*      0.2    declarations of local variables
+!
+INTEGER :: JTILE                        ! loop on type of surface
+LOGICAL :: GNATURE, GTOWN, GWATER, GSEA ! .T. if the corresponding surface is represented
+!
+! Packed variables:
+!
+REAL, DIMENSION(:), ALLOCATABLE :: ZP_RN       ! Net radiation (W/m2)
+REAL, DIMENSION(:), ALLOCATABLE :: ZP_H        ! sensible heat flux (W/m2)
+REAL, DIMENSION(:), ALLOCATABLE :: ZP_LE       ! latent heat flux (W/m2)
+REAL, DIMENSION(:), ALLOCATABLE :: ZP_GFLUX    ! storage flux (W/m2)
+!
+REAL, DIMENSION(:), ALLOCATABLE :: ZP_RI       ! Richardson number
+!
+REAL, DIMENSION(:), ALLOCATABLE :: ZP_T2M      ! air temperature at 2 meters (K)
+REAL, DIMENSION(:), ALLOCATABLE :: ZP_Q2M      ! air humidity at 2 meters (kg/kg)
+REAL, DIMENSION(:), ALLOCATABLE :: ZP_ZON10M   ! zonal wind at 10 meters (m/s)
+REAL, DIMENSION(:), ALLOCATABLE :: ZP_MER10M   ! meridian wind at 10 meters (m/s)
+!
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZFRAC_TILE! fraction of each tile
+!-------------------------------------------------------------------------------------
+! Preliminaries: Tile related operations
+!-------------------------------------------------------------------------------------
+! FLAGS for the various surfaces:
+!
+GSEA      = NDIM_SEA    >0
+GWATER    = NDIM_WATER  >0
+GTOWN     = NDIM_TOWN   >0
+GNATURE   = NDIM_NATURE >0
+!
+! Tile counter:
+!
+JTILE     = 0 
+!
+! Fractions for each tile:
+!
+ALLOCATE(ZFRAC_TILE(SIZE(XSEA),NTILESFC))
+!
+ZFRAC_TILE(:,:)    = 0.0
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+! SEA Tile calculations:
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+!
+! first, pack vector...then call ALMA routine
+!
+IF(GSEA)THEN
+!
+   JTILE               = JTILE + 1
+   ZFRAC_TILE(:,JTILE) = XSEA(:)
+!
+   CALL PACK_SURF_DIAG(NSIZE_SEA,NR_SEA)  
+!
+   CALL DIAG_SEA_n(HPROGRAM,                             &
+                   ZP_RN, ZP_H, ZP_LE, ZP_GFLUX,         &
+                   ZP_RI,                                &
+                   ZP_T2M, ZP_Q2M, ZP_ZON10M, ZP_MER10M  )
+!
+   CALL UNPACK_SURF_DIAG(JTILE,NSIZE_SEA,NR_SEA)  
+!
+ENDIF
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+! INLAND WATER Tile calculations:
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+!
+IF(GWATER)THEN
+!
+   JTILE               = JTILE + 1
+   ZFRAC_TILE(:,JTILE) = XWATER(:)
+!
+   CALL PACK_SURF_DIAG(NSIZE_WATER,NR_WATER)  
+!
+   CALL DIAG_INLAND_WATER_n(HPROGRAM,                            &
+                            ZP_RN, ZP_H, ZP_LE, ZP_GFLUX,        &
+                            ZP_RI,                               &
+                            ZP_T2M, ZP_Q2M, ZP_ZON10M, ZP_MER10M )
+! 
+   CALL UNPACK_SURF_DIAG(JTILE,NSIZE_WATER,NR_WATER)  
+!
+ENDIF 
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+! NATURAL SURFACE Tile calculations:
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+!
+IF(GNATURE)THEN
+!
+   JTILE               = JTILE + 1
+   ZFRAC_TILE(:,JTILE) = XNATURE(:)
+!
+   CALL PACK_SURF_DIAG(NSIZE_NATURE,NR_NATURE)
+!
+   CALL DIAG_NATURE_n(HPROGRAM,                            &
+                      ZP_RN, ZP_H, ZP_LE, ZP_GFLUX,        &
+                      ZP_RI,                               &
+                      ZP_T2M, ZP_Q2M, ZP_ZON10M, ZP_MER10M )
+!
+   CALL UNPACK_SURF_DIAG(JTILE,NSIZE_NATURE,NR_NATURE)  
+ENDIF 
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+! URBAN Tile calculations:
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+!
+IF(GTOWN)THEN
+!
+   JTILE               = JTILE + 1
+   ZFRAC_TILE(:,JTILE) = XTOWN(:)
+!
+   CALL PACK_SURF_DIAG(NSIZE_TOWN,NR_TOWN)  
+!
+   CALL DIAG_TOWN_n(HPROGRAM,                            &
+                    ZP_RN, ZP_H, ZP_LE, ZP_GFLUX,        &
+                    ZP_RI,                               &
+                    ZP_T2M, ZP_Q2M, ZP_ZON10M, ZP_MER10M )
+!
+   CALL UNPACK_SURF_DIAG(JTILE,NSIZE_TOWN,NR_TOWN)  
+!
+ENDIF 
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+! Grid box average fluxes/properties:
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+!
+CALL AVERAGE_DIAG(N2M, LSURF_BUDGET, ZFRAC_TILE,                       &
+                  XRN_TILE, XH_TILE, XLE_TILE, XGFLUX_TILE,            &
+                  XRI_TILE,                                            &
+                  XT2M_TILE, XQ2M_TILE, XZON10M_TILE, XMER10M_TILE,    &
+                  XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX,                &
+                  XAVG_RI, XAVG_T2M, XAVG_Q2M, XAVG_ZON10M, XAVG_MER10M)
+
+!
+DEALLOCATE(ZFRAC_TILE)
+!=======================================================================================
+CONTAINS
+!=======================================================================================
+SUBROUTINE PACK_SURF_DIAG(KSIZE,KMASK)
+!
+INTEGER, INTENT(IN)                    :: KSIZE
+INTEGER, INTENT(IN),    DIMENSION(:)   :: KMASK
+!
+IF (LSURF_BUDGET) THEN
+  ALLOCATE(ZP_RN     (KSIZE))
+  ALLOCATE(ZP_H      (KSIZE))
+  ALLOCATE(ZP_LE     (KSIZE))
+  ALLOCATE(ZP_GFLUX  (KSIZE))
+ELSE
+  ALLOCATE(ZP_RN     (0))
+  ALLOCATE(ZP_H      (0))
+  ALLOCATE(ZP_LE     (0))
+  ALLOCATE(ZP_GFLUX  (0))
+END IF
+!
+IF (N2M>=1) THEN
+  ALLOCATE(ZP_RI     (KSIZE))
+  ALLOCATE(ZP_T2M    (KSIZE))
+  ALLOCATE(ZP_Q2M    (KSIZE))
+  ALLOCATE(ZP_ZON10M (KSIZE))
+  ALLOCATE(ZP_MER10M (KSIZE))
+ELSE
+  ALLOCATE(ZP_RI     (0))
+  ALLOCATE(ZP_T2M    (0))
+  ALLOCATE(ZP_Q2M    (0))
+  ALLOCATE(ZP_ZON10M (0))
+  ALLOCATE(ZP_MER10M (0))
+END IF
+!
+END SUBROUTINE PACK_SURF_DIAG
+!=======================================================================================
+SUBROUTINE UNPACK_SURF_DIAG(KTILE,KSIZE,KMASK)
+!
+INTEGER, INTENT(IN)                    :: KTILE
+INTEGER, INTENT(IN)                    :: KSIZE
+!
+INTEGER, INTENT(IN),    DIMENSION(:)   :: KMASK
+!
+INTEGER JJ
+!
+IF (LSURF_BUDGET) THEN
+  DO JJ=1,KSIZE
+   XRN_TILE      (KMASK(JJ),KTILE)  = ZP_RN       (JJ)
+   XH_TILE       (KMASK(JJ),KTILE)  = ZP_H        (JJ)
+   XLE_TILE      (KMASK(JJ),KTILE)  = ZP_LE       (JJ)
+   XGFLUX_TILE   (KMASK(JJ),KTILE)  = ZP_GFLUX    (JJ)
+  ENDDO
+END IF
+!
+IF (N2M>=1) THEN
+  DO JJ=1,KSIZE
+   XRI_TILE      (KMASK(JJ),KTILE)  = ZP_RI       (JJ)
+   XT2M_TILE     (KMASK(JJ),KTILE)  = ZP_T2M      (JJ)
+   XQ2M_TILE     (KMASK(JJ),KTILE)  = ZP_Q2M      (JJ)
+   XZON10M_TILE  (KMASK(JJ),KTILE)  = ZP_ZON10M   (JJ)
+   XMER10M_TILE  (KMASK(JJ),KTILE)  = ZP_MER10M   (JJ)
+  ENDDO
+END IF
+!
+DEALLOCATE(ZP_RN     )
+DEALLOCATE(ZP_H      )
+DEALLOCATE(ZP_LE     )
+DEALLOCATE(ZP_GFLUX  )
+DEALLOCATE(ZP_T2M    )
+DEALLOCATE(ZP_Q2M    )
+DEALLOCATE(ZP_ZON10M )
+DEALLOCATE(ZP_MER10M )
+DEALLOCATE(ZP_RI     )
+!
+END SUBROUTINE UNPACK_SURF_DIAG
+!=======================================================================================
+!
+END SUBROUTINE DIAG_SURF_ATM_n

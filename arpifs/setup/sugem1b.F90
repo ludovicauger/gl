@@ -8,7 +8,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGLL    ,NDGSAL   ,NDGENL   ,NTCMAX   ,NDLON
 USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,&
  & NMEN     ,NMENTC   ,NMENG    ,NSTAGP   ,NGPTOT   ,RMUCEN   ,RSTRET   ,&
  & R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
- & RCOR2    ,REFLCAPE ,REFLKUO  ,TEQC     ,TEQK  
+ & RCOR2    ,REFLCAPE ,REFLKUO  ,REFLRHC  ,TEQC     ,TEQK     ,TEQH
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,&
  & LOUTPUT  ,LALLOPR  ,LRETCFOU ,LWRTCFOU   
 USE YOMLUN   , ONLY : NULOUT
@@ -81,6 +81,7 @@ USE YOMLEG   , ONLY : RMU      ,RSQM2
 !        Modified 02-10-23 by K. YESSAD: make possible the use of
 !         NTCMAX=NDLON/2.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified: 05-03-01 F. Bouyssel (REFLRHC, TEQH).
 !     ------------------------------------------------------------------
 #endif
 
@@ -187,18 +188,20 @@ WRITE(UNIT=NULOUT,FMT='('' CORIOLIS EXPANSION : (N,M)= '',&
  & ''(0,0) : '',E13.7,''  (1,0) : '',E13.7,''  (1,1) : '',E13.7)')&
  & RCOR0,RCOR1,RCOR2  
 
-!     Constant TEQC, TEQK used as a threshold in the physics for
+!     Constant TEQC, TEQK, TEQH used as a threshold in the physics for
 !     inhibating convection.
-!     WARNING: THIS EXPRESSION OF TEQC, TEQK  IS INITIALIZED IN THE
+!     WARNING: THIS EXPRESSION OF TEQC, TEQK, TEQH  IS INITIALIZED IN THE
 !     PRESENT ROUTINE FOR ARPEGE-IFS AND IN SUEBIG FOR ALADIN.
 !     IN CASE OF MODIFICATION YOU HAVE TO CONTROL CONSISTENCY
 !     BETWEEN THE TWO EXPRESSIONS.
 TEQK=REFLKUO*NDLON/(2.0_JPRB*RPI*RA)
 TEQC=REFLCAPE*NDLON/(2.0_JPRB*RPI*RA)
+TEQH=REFLRHC*NDLON/(2.0_JPRB*RPI*RA)
 
 WRITE(UNIT=NULOUT,FMT='(4(A,E16.7))')&
  & ' REFLKUO= ',REFLKUO,' TEQK= ',TEQK,&
- & ' REFLCAPE= ',REFLCAPE,' TEQC= ',TEQC  
+ & ' REFLCAPE= ',REFLCAPE,' TEQC= ',TEQC,&
+ & ' REFLRHC= ',REFLRHC,' TEQH= ',TEQH  
 
 !     ------------------------------------------------------------------
 

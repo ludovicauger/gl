@@ -60,6 +60,7 @@ SUBROUTINE GPPREF(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PALPH,PRESH,PRESF)
 !                            finite elements
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 04-11-15 by K. YESSAD: improve the hierarchy of tests
+!        Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -69,7 +70,7 @@ USE YOMCT0   , ONLY : LAPRXPK
 USE YOMDYN   , ONLY : NDLNPR
 USE YOMCST   , ONLY : RD       ,RCVD
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY : VAF      ,VBF
+USE YOMGEM   , ONLY : VAF      ,VBF      ,TOPPRES
 
 !     ------------------------------------------------------------------
 
@@ -88,7 +89,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESF(KPROMA,KFLEV)
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON
-REAL(KIND=JPRB) :: ZMUL, ZTOPPRES
+REAL(KIND=JPRB) :: ZMUL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -105,13 +106,12 @@ IF (LHOOK) CALL DR_HOOK('GPPREF',0,ZHOOK_HANDLE)
 ! This restriction is only necessary in the case of use of NDLNPR=1.
 
 IF ((.NOT.LVERTFE).AND.(NDLNPR == 1)) THEN
-  ZTOPPRES=0.1_JPRB
-  IF(PRESH(KSTART,0) <= ZTOPPRES)THEN
+  IF(PRESH(KSTART,0) <= TOPPRES)THEN
     IFIRST=2
   ELSE
     IFIRST=1
     DO JLON=KSTART,KPROF
-      IF(PRESH(JLON,0) <= ZTOPPRES)THEN
+      IF(PRESH(JLON,0) <= TOPPRES)THEN
         IFIRST=2
         EXIT
       ENDIF

@@ -1,0 +1,18 @@
+!     ######spl
+    MODULE MODI_DEALLOC_TOWN_n
+!   ############################
+!
+INTERFACE
+!
+SUBROUTINE DEALLOC_TOWN_n
+!
+!*      0.1    declarations of arguments
+!
+!
+END SUBROUTINE DEALLOC_TOWN_n
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_DEALLOC_TOWN_n

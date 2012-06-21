@@ -63,14 +63,17 @@ SUBROUTINE GPXYBTL(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 !        Modified : 2000-11 by Agathe Untch: vertical finite element scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 2003-12 J. Hague:  Replace divides with reciprocal
+!        Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDYN   , ONLY : NDLNPR
-USE YOMGEM   , ONLY :   VAF  ,VBF
+USE YOMGEM   , ONLY : VAF      ,VBF      ,TOPPRES
 USE YOMCVER  , ONLY : LVERTFE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -94,25 +97,30 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRE5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPP5(KPROMA,KFLEV) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON
 
-REAL(KIND=JPRB) :: ZTOPPRES, ZPRESF, ZPRESF5
+REAL(KIND=JPRB) :: ZPRESF, ZPRESF5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZPRESF5D
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPXYBTL',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       0.    Level to begin normal computations
 !              ----------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPXYBTL',0,ZHOOK_HANDLE)
-ZTOPPRES=0.1_JPRB
-IF(PRES5(KSTART,0) <= ZTOPPRES)THEN
+IF(PRES5(KSTART,0) <= TOPPRES)THEN
   IFIRST=2
 ELSE
   IFIRST=1
   DO JLON=KSTART,KPROF
-    IF(PRES5(JLON,0) <= ZTOPPRES)THEN
+    IF(PRES5(JLON,0) <= TOPPRES)THEN
       IFIRST=2
       EXIT
     ENDIF
@@ -175,7 +183,7 @@ IF(NDLNPR == 0) THEN
         PRPRE (JLON,JLEV) = -PRES(JLON,JLEV)*PRPRE5(JLON,JLEV)&
          & *PRPRE5(JLON,JLEV)  
         PRPP  (JLON,JLEV) = -PRES(JLON,JLEV)*PRPRE5(JLON,JLEV)&
-         & *PRPRE5(JLON,JLEV)/ZTOPPRES  
+         & *PRPRE5(JLON,JLEV)/TOPPRES  
       ENDDO
     ENDDO
 

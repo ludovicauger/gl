@@ -1,0 +1,142 @@
+!     ######spl
+      SUBROUTINE AVERAGE_DIAG_ISBA_n
+!     #############################
+!
+!
+!!****  *AVERAGE_DIAG_ISBA_n*  
+!!
+!!    PURPOSE
+!!    -------
+!      Average the diagnostics from all ISBA tiles
+!     
+!!**  METHOD
+!!    ------
+!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------ 
+!!
+!!      
+!!    REFERENCE
+!!    ---------
+!!      
+!!    AUTHOR
+!!    ------
+!!	S. Belair           * Meteo-France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    10/03/95 
+!!      V.Masson    20/03/96  remove abnormal averages and average TS**4 instead
+!!                            of TS
+!!      (J.Stein)   27/03/96 use only H and LE in the soil scheme
+!!      A. Boone    27/11/02 revised to output ALMA variables, and general applications
+!-------------------------------------------------------------------------------
+!
+!*       0.     DECLARATIONS
+!               ------------
+!
+!
+USE MODD_SURF_PAR,    ONLY : XUNDEF
+USE MODD_ISBA_n,      ONLY : XPATCH, NPATCH, XLE
+USE MODD_DIAG_ISBA_n, ONLY : N2M, LSURF_BUDGET,                             &
+                             XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX, XAVG_RI, &
+                             XAVG_T2M, XAVG_Q2M, XAVG_ZON10M, XAVG_MER10M,  &
+                             XRN, XH, XGFLUX, XRI, XT2M, XQ2M, XZON10M,     &
+                             XMER10M
+!
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+!
+!*      0.2    declarations of local variables
+!
+INTEGER :: JPATCH ! tile loop counter
+REAL, DIMENSION(:), ALLOCATABLE :: ZSUMPATCH
+!
+!-------------------------------------------------------------------------------
+!
+!       0.     Initialization
+!              --------------
+!
+ALLOCATE(ZSUMPATCH(SIZE(XPATCH,1)))
+ZSUMPATCH(:) = 0.
+DO JPATCH=1,SIZE(XPATCH,2)
+  ZSUMPATCH(:) = ZSUMPATCH(:) + XPATCH(:,JPATCH)
+END DO
+!
+!       1.     Energy fluxes
+!              -------------
+!
+IF (LSURF_BUDGET) THEN
+  XAVG_RN(:)    = 0.
+  XAVG_H (:)    = 0.
+  XAVG_LE(:)    = 0.
+  XAVG_GFLUX(:) = 0.
+  !
+  DO JPATCH=1,SIZE(XPATCH,2)
+    WHERE (ZSUMPATCH(:) > 0.)
+!
+! Net radiation
+!
+      XAVG_RN(:)  = XAVG_RN(:) +XPATCH(:,JPATCH) * XRN(:,JPATCH)
+!
+! Sensible heat flux
+!
+      XAVG_H (:)  = XAVG_H (:) +XPATCH(:,JPATCH) * XH (:,JPATCH)
+!
+! Latent heat flux
+!
+      XAVG_LE(:)  = XAVG_LE(:) +XPATCH(:,JPATCH) * XLE(:,JPATCH)
+!
+! Storage flux
+!
+      XAVG_GFLUX(:)  = XAVG_GFLUX(:) +XPATCH(:,JPATCH) * XGFLUX(:,JPATCH)
+!
+    END WHERE
+  END DO
+END IF
+!
+!
+!       2.     2 meters parameters
+!              -------------------
+!
+IF (N2M>=1) THEN
+  XAVG_T2M(:)  = 0.
+  XAVG_Q2M(:)  = 0.
+  XAVG_ZON10M(:)  = 0.
+  XAVG_MER10M(:)  = 0.
+  XAVG_RI(:)  = 0.
+  !
+  DO JPATCH=1,SIZE(XPATCH,2)
+    WHERE (ZSUMPATCH(:) > 0.)
+!
+! 2 meters temperature
+!
+      XAVG_T2M(:)  = XAVG_T2M(:) + XPATCH(:,JPATCH) * XT2M(:,JPATCH)
+!
+! 2 meters humidity
+!
+      XAVG_Q2M(:)  = XAVG_Q2M(:) + XPATCH(:,JPATCH) * XQ2M(:,JPATCH)
+!
+! 10 meters wind
+!
+      XAVG_ZON10M(:)  = XAVG_ZON10M(:) + XPATCH(:,JPATCH) * XZON10M(:,JPATCH)
+      XAVG_MER10M(:)  = XAVG_MER10M(:) + XPATCH(:,JPATCH) * XMER10M(:,JPATCH)
+!
+! Richardson number
+!
+      XAVG_RI(:)  = XAVG_RI(:) + XPATCH(:,JPATCH) * XRI(:,JPATCH)
+!
+    END WHERE
+  END DO
+END IF
+!
+DEALLOCATE(ZSUMPATCH)
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE AVERAGE_DIAG_ISBA_n

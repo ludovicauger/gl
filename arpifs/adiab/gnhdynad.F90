@@ -211,6 +211,7 @@ SUBROUTINE GNHDYNAD(CDCONF,&
 !   R. El Khatib : 01-08-07 Pruning options
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   09-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
+!   02-Dec-2004 Y. Seity add 3 dummy arguments to GPRCP-AD
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -738,9 +739,9 @@ ENDDO
 !     If no gradient of Q approximate (for EUL NMI)
 !     IF (LSPRT) THEN
 !       CALL GPRCP(KPROMA,KSTART,KPROF,NFLEVG,PQT5,ZDUM,ZDUM,
-!    &   ZDUM,ZR5,ZDUM)
+!    &   ZDUM,ZDUM,ZDUM,ZDUM,ZR5,ZDUM)
 !       CALL GPRCPTL(KPROMA,KSTART,KPROF,NFLEVG,PQT0,ZDUM,ZDUM,
-!    &   ZDUM,ZR0,ZSITM,ZDUM,ZR5)
+!    &   ZDUM,ZDUM,ZDUM,ZDUM,ZR0,ZSITM,ZDUM,ZR5)
 !        (ZSITL and ZSITM used as scratch space)
 !       DO JLEV=1,NFLEVG
 !         IF(LGRAQ) THEN

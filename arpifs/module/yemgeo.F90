@@ -13,21 +13,6 @@ SAVE
 !   LMAP :
 !        .T. : COORDINATES OF THE DOMAIN IN NAMELIST
 !        .F. : WAVELENGHTS OF THE DOMAIN IN NAMELIST
-
-!   NROTEQ                   :   parameter for the rotation
-!         MROTEQ=0  -- no rotation
-!         MROTEQ=1  -- the point (FIR,LAR) is rotated to equator, the north
-!                      pole is on the new Greenwich meridian
-!   NSOTRP                   : isotropy parameter under projection
-!         NSOTRP=0  -- FI1,FI2 used as given, grid space isotropy generally
-!                      not available
-!         NSOTRP=1  -- grid spacing isotropic, FI1 used as given, FI2 changed
-!         NSOTRP=2  -- grid spacing isotropic, FI2 used as given, FI1 changed
-!   NGIV0                    : choice of reference point for projection
-!         MGIV0=0   -- FI0 and LA0 used as given
-!         MGIV0=1   -- FI0 required, LA0 self determined
-!         MGIV0=2   -- LA0 required, FI0 self determined
-!         MGIV0=3   -- FI0 and LA0 self determined
 !   ERPK                     : K projection parameter and definition
 !         ERPK=10   -- projection type self determined by minimizing
 !                      the variation of the map factor
@@ -36,12 +21,6 @@ SAVE
 !                      parameter ERPK
 !         ERPK=0    -- mercator conformal projection
 !         ERPK<0    -- no projection
-!   ELONR                    : LAR geographic longitude of reference
-!                              point of rotation
-!   ELATR                    : FIR geographic latitude of reference
-!                              point of rotation
-!   EBETA                    : Angle between geographical meridian and the
-!                              N-S axis on the map in the rotated(!) system
 !   ELON1                    : LA1G geographic longitude of the south-west
 !                              corner of useful domain
 !   ELAT1                    : FI1G geographic latitude of the south-west
@@ -74,12 +53,12 @@ SAVE
 !                                (ELONC,ELATC,ELON0,ELAT0,EDELX,EDELY)
 !                  .F.   all new files will have cadres in the old format
 
-INTEGER(KIND=JPIM) :: NROTEQ
-INTEGER(KIND=JPIM) :: NSOTRP
-INTEGER(KIND=JPIM) :: NGIV0
+!   LMRT                     : key for using Mercator Rotated Tilted 
+!                              with new eggx cadre format
+!                  .T.   Mercator Rotated Tilted
+!                  .F.   other projection
+
 REAL(KIND=JPRB) :: ERPK
-REAL(KIND=JPRB) :: ELONR
-REAL(KIND=JPRB) :: ELATR
 REAL(KIND=JPRB) :: ELON1
 REAL(KIND=JPRB) :: ELAT1
 REAL(KIND=JPRB) :: ELON2
@@ -94,10 +73,10 @@ REAL(KIND=JPRB) :: ELX
 REAL(KIND=JPRB) :: ELY
 REAL(KIND=JPRB) :: EXWN
 REAL(KIND=JPRB) :: EYWN
-REAL(KIND=JPRB) :: EBETA
 REAL(KIND=JPRB) :: RCORI_ACAD
 LOGICAL :: LMAP
 LOGICAL :: LEGGNEWC
+LOGICAL :: LMRT
 
 !     ------------------------------------------------------------------
 END MODULE YEMGEO

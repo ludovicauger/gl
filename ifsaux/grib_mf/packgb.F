@@ -55,7 +55,7 @@ C**
 C     1.  -  STRAIGHT-FORWARD COMPUTING.
 C
       DO 101 J=1,KLENG
-#ifdef LITTLE_ENDIAN
+#if defined(LITTLE_ENDIAN) || defined(LITTLE)
         II=JP_STRIDE*J -1
 #else
         II=JP_STRIDE*J

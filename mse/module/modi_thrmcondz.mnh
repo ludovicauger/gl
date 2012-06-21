@@ -1,0 +1,23 @@
+!     ######spl
+MODULE MODI_THRMCONDZ
+!####################
+!
+INTERFACE
+!
+    SUBROUTINE THRMCONDZ(PSANDZ,PWSATZ,PHCAPSOIL,PCONDDRY,PCONDSLD)
+!
+REAL,   DIMENSION(:,:), INTENT(IN) :: PSANDZ     ! soil sand fraction (%)
+REAL,   DIMENSION(:,:), INTENT(IN) :: PWSATZ     ! soil porosity (m3/m3)
+!
+REAL,   DIMENSION(:,:), INTENT(OUT):: PHCAPSOIL ! soil heat capacity [J/(K m3)] 
+REAL,   DIMENSION(:,:), INTENT(OUT):: PCONDDRY  ! soil dry thermal conductivity
+!                                                 [W/(m K)] 
+REAL,   DIMENSION(:,:), INTENT(OUT):: PCONDSLD  ! soil solids thermal
+!                                                 conductivity [W/(m K)]
+!
+!
+END SUBROUTINE THRMCONDZ
+!
+END INTERFACE
+!
+END MODULE MODI_THRMCONDZ

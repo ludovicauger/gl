@@ -14,6 +14,7 @@ USE YOMRIP   , ONLY : RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR &
  & ,RCODECLU ,RSIDECLU ,RCOVSRLU ,RSIVSRLU  
 USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
 USE YOMRIP15 , ONLY : RCODECM15,RSIDECM15,RCOVSRM15,RSIVSRM15
+USE YOMARPHY , ONLY : LARPHY
 
 #ifdef DOC
 
@@ -50,12 +51,12 @@ USE YOMRIP15 , ONLY : RCODECM15,RSIDECM15,RCOVSRM15,RSIVSRM15
 !        1999-04, J.M. Piriou: Moon radiation.
 !        2002-05, K. YESSAD: consistency with finite element scheme.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        2004-11, Y. Seity: Do not compute Convergence of Humidity for Arome
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
@@ -71,7 +72,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU0(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU0LU(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU0M(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCVGQ(NPROMM,NFLEVG) 
-! * OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
 REAL(KIND=JPRB) :: ZED
@@ -79,9 +82,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CPPHINP',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.1   Astronomy.
 
-IF (LHOOK) CALL DR_HOOK('CPPHINP',0,ZHOOK_HANDLE)
 DO JROF=KST,KEND
   PMU0(JROF)=MAX( RSIDEC*PGEMU(JROF)&
    & -RCODEC*RCOVSR*SQRT(1.0_JPRB-PGEMU(JROF)**2)*COS(PGELAM(JROF))&
@@ -123,16 +129,16 @@ ELSE
 ENDIF
 
 !*    1.2   Convergence of humidity and physical wind components.
-
-DO JLEV=1,NFLEVG
-  DO JROF=KST,KEND
-    PCVGQ(JROF,JLEV)=&
-     & -PQT0L(JROF,JLEV)*PUT0(JROF,JLEV)&
-     & -PQT0M(JROF,JLEV)*PVT0(JROF,JLEV)  
+IF (.NOT.LARPHY) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KEND
+      PCVGQ(JROF,JLEV)=&
+       & -PQT0L(JROF,JLEV)*PUT0(JROF,JLEV)&
+       & -PQT0M(JROF,JLEV)*PVT0(JROF,JLEV)  
+    ENDDO
   ENDDO
-ENDDO
 
-IF (LVERTFE) THEN
+  IF (LVERTFE) THEN
 
   ! * "pevel0" contains full-layer "etadot (d prehyd / d eta)"
   !   The current discretisation of the vertical advection of a variable X
@@ -143,33 +149,33 @@ IF (LVERTFE) THEN
 
   ! * Layer 1:
 
-  DO JROF=KST,KEND
-    PCVGQ(JROF,1  )=PCVGQ(JROF,1  )+&
-     & (PQT0(JROF,1)-PQT0  (JROF,2))&
-     & *PEVEL0(JROF,1)*PRDELP0(JROF,1  )  
-  ENDDO
+    DO JROF=KST,KEND
+      PCVGQ(JROF,1  )=PCVGQ(JROF,1  )+&
+       & (PQT0(JROF,1)-PQT0  (JROF,2))&
+       & *PEVEL0(JROF,1)*PRDELP0(JROF,1  )  
+    ENDDO
 
   ! * Layers 2 to L-1:
 
-  DO JLEV=2,NFLEVG-1
-    DO JROF=KST,KEND
-      ZED=0.5_JPRB*PEVEL0(JROF,JLEV)
+    DO JLEV=2,NFLEVG-1
+      DO JROF=KST,KEND
+        ZED=0.5_JPRB*PEVEL0(JROF,JLEV)
 
-      PCVGQ(JROF,JLEV  )=PCVGQ(JROF,JLEV  )+&
-       & (PQT0(JROF,JLEV-1)-PQT0  (JROF,JLEV+1))&
-       & *ZED*PRDELP0(JROF,JLEV  )  
+        PCVGQ(JROF,JLEV  )=PCVGQ(JROF,JLEV  )+&
+         & (PQT0(JROF,JLEV-1)-PQT0  (JROF,JLEV+1))&
+         & *ZED*PRDELP0(JROF,JLEV  )  
+      ENDDO
     ENDDO
-  ENDDO
 
   ! * Layer L:
 
-  DO JROF=KST,KEND
-    PCVGQ(JROF,NFLEVG  )=PCVGQ(JROF,NFLEVG  )+&
-     & (PQT0(JROF,NFLEVG-1)-PQT0  (JROF,NFLEVG))&
-     & *PEVEL0(JROF,NFLEVG)*PRDELP0(JROF,NFLEVG  )  
-  ENDDO
+    DO JROF=KST,KEND
+      PCVGQ(JROF,NFLEVG  )=PCVGQ(JROF,NFLEVG  )+&
+       & (PQT0(JROF,NFLEVG-1)-PQT0  (JROF,NFLEVG))&
+       & *PEVEL0(JROF,NFLEVG)*PRDELP0(JROF,NFLEVG  )  
+    ENDDO
 
-ELSE
+  ELSE
 
   ! * "pevel0" contains half-layer "etadot (d prehyd / d eta)":
   !   The discretisation of the vertical advection of a variable X writes:
@@ -178,20 +184,20 @@ ELSE
   !    { [etadot d prehyd/d eta](lbar) * (X(l+1)-X(l))
   !    + [etadot d prehyd/d eta](lbar-1) * (X(l)-X(l-1)) }
 
-  DO JLEV=1,NFLEVG-1
-    DO JROF=KST,KEND
-      ZED=0.5_JPRB*PEVEL0(JROF,JLEV)
+    DO JLEV=1,NFLEVG-1
+      DO JROF=KST,KEND
+        ZED=0.5_JPRB*PEVEL0(JROF,JLEV)
 
-      PCVGQ(JROF,JLEV  )=PCVGQ(JROF,JLEV  )+&
-       & (PQT0(JROF,JLEV  )-PQT0  (JROF,JLEV+1))&
-       & *ZED*PRDELP0(JROF,JLEV  )  
+       PCVGQ(JROF,JLEV  )=PCVGQ(JROF,JLEV  )+&
+        & (PQT0(JROF,JLEV  )-PQT0  (JROF,JLEV+1))&
+        & *ZED*PRDELP0(JROF,JLEV  )  
 
-      PCVGQ(JROF,JLEV+1)=PCVGQ(JROF,JLEV+1)+&
-       & (PQT0(JROF,JLEV  )-PQT0  (JROF,JLEV+1))&
-       & *ZED*PRDELP0(JROF,JLEV+1)  
+        PCVGQ(JROF,JLEV+1)=PCVGQ(JROF,JLEV+1)+&
+         & (PQT0(JROF,JLEV  )-PQT0  (JROF,JLEV+1))&
+         & *ZED*PRDELP0(JROF,JLEV+1)  
+      ENDDO
     ENDDO
-  ENDDO
-
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

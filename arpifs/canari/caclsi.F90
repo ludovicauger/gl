@@ -1,4 +1,4 @@
-SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PSPT,PGM,PGP)
+SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PSPT,PGM,PGP)
 
 !****-------------------------------------------------------------------
 !****   CACLSI : ROUTINE EFFECTUANT L'INITIALISATION DE TABLEAUX
@@ -9,12 +9,14 @@ SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PSPT,PGM,PGP)
 !        M. Bellus : 2003-04-24 Change of arguments in ACHMT calling
 !                               + removing LSOLV and some cleaning
 !        M. Tudor : 2003-10-21 change args in ACHMT, reintroduce LSOLV
+!        Y. Bouteloup : 2005-01-19 add PLT and PIT in input to initialise ZQL and ZQI
+!        Modified 04-02-06: Y. Seity : new arguments to GPRCP
 !****-------------------------------------------------------------------
 !*** Arguments d'entree :
 !*** ------------------
 !               KNBPT  : dimensionnement horizontal utile
 !               KPROMA : surdimensionnement horizontal
-!               PUT,PVT,PTT,PQT,PSPT : parties des champs u,v,t,q,ps
+!               PUT,PVT,PTT,PQT,PLT,PIT,PSPT : parties des champs u,v,t,q,ps
 !               PGM : partie du champ GM (facteur d'echelle)
 !               PGP : tableau global pour les champs en points de grille
 
@@ -61,6 +63,8 @@ USE YOMGEM   , ONLY :        VBH      ,VAH      ,VC       ,VDELB
 USE PTRGP0   , ONLY : MFSNNU0  ,MTRENU0  ,MWRENU0  ,MCANRI0
 USE PTRGPD   , ONLY : MVFZ0F   ,MVFITM   ,MVFVEG   ,MVVARG   ,MVVHV    ,MVVZ0H
 
+!**---------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBPT 
@@ -69,9 +73,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLT(KPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIT(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KNBPT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP(KPROMA,NGP) 
+
+!**---------------------------------------------------------------------
+
 !     ZPRESF  : PRESSIONS AUX NIVEAUX ENTIERS.
 !     ZPRESH  : PRESSIONS AUX DEMI-NIVEAUX.
 !     ZDELP   : DIFFERENCES DE PRESSIONS (NIVEAUX ENTIERS).
@@ -81,6 +90,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP(KPROMA,NGP)
 !     ZQ      : HUMIDITE SPECIFIQUE.
 !     ZQI     : EAU GLACE.
 !     ZQL     : EAU LIQUIDE.
+!     ZQR     : PLUIE.
+!     ZQSN     : NEIGE.
+!     ZQG     : GRAUPEL.
 !     ZT      : TEMPERATURE.
 !     ZU      : COMPOSANTE EN X DU VENT.
 !     ZV      : COMPOSANTE EN Y DU VENT.
@@ -107,6 +119,8 @@ REAL(KIND=JPRB) :: ZCP(KPROMA,NFLEVG),   ZKAP(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZQ(KPROMA,NFLEVG),    ZT(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZU(KPROMA,NFLEVG),    ZV(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZQI(KPROMA,NFLEVG),   ZQL(KPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZQR(KPROMA,NFLEVG),   ZQSN(KPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZQG(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZPHIF(KPROMA,NFLEVG), ZPHIH(KPROMA,0:NFLEVG)
 REAL(KIND=JPRB) :: ZFPLSH(KPROMA,0:NFLEVG), ZFPLCH(KPROMA,0:NFLEVG)
 REAL(KIND=JPRB) :: ZSNS  (KPROMA), ZTS   (KPROMA), ZWS   (KPROMA)
@@ -137,6 +151,8 @@ LOGICAL :: LLDCLS, LLDHMT
 REAL(KIND=JPRB) :: ZRHMAX, ZRHMIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!**---------------------------------------------------------------------
+
 #include "achmt.intfb.h"
 #include "acsolw.intfb.h"
 #include "gpgeo.intfb.h"
@@ -146,10 +162,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpxyb.intfb.h"
 
 !**---------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CACLSI',0,ZHOOK_HANDLE)
+
+!**---------------------------------------------------------------------
 !**  - 1 - Preparation du calcul des parametres aux hauteurs meteo.
 !**        -------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CACLSI',0,ZHOOK_HANDLE)
 ZPRESH(:,NFLEVG)=PSPT(:)
 
 ! Pressions a tous les niveaux intermediaires
@@ -163,10 +182,12 @@ CALL GPPREF(KPROMA,1,KNBPT,NFLEVG,VAH,VBH,ZALPH,ZPRESH,ZPRESF)
 ! Remplissage des tableaux locaux
 DO JLEV = 1 , NFLEVG
   DO JROF = 1 , KNBPT
-    ZT(JROF,JLEV) = PTT(JROF,JLEV)
-    ZQ(JROF,JLEV) = PQT(JROF,JLEV)
-    ZU(JROF,JLEV) = PUT(JROF,JLEV) * PGM(JROF)
-    ZV(JROF,JLEV) = PVT(JROF,JLEV) * PGM(JROF)
+    ZT(JROF,JLEV)  = PTT(JROF,JLEV)
+    ZQ(JROF,JLEV)  = PQT(JROF,JLEV)
+    ZQL(JROF,JLEV) = PLT(JROF,JLEV)
+    ZQI(JROF,JLEV) = PIT(JROF,JLEV)
+    ZU(JROF,JLEV)  = PUT(JROF,JLEV) * PGM(JROF)
+    ZV(JROF,JLEV)  = PVT(JROF,JLEV) * PGM(JROF)
   ENDDO
 ENDDO
 
@@ -183,7 +204,7 @@ DO JROF = 1 , KNBPT
 ENDDO
 
 ! Calcul de R, CP et KAPPA.
-CALL GPRCP(KPROMA,1,KNBPT,NFLEVG,ZQ,ZQI,ZQL,ZCP,ZR,ZKAP)
+CALL GPRCP(KPROMA,1,KNBPT,NFLEVG,ZQ,ZQI,ZQL,ZQR,ZQSN,ZQG,ZCP,ZR,ZKAP)
 
 ! Calcul du geopotentiel par rapport a la surface a tous les niveaux
 CALL GPGEO(KPROMA,1,KNBPT,NFLEVG,ZPHIH,ZPHIF,ZT,ZR,ZLNPR,ZALPH)

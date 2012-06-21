@@ -1,0 +1,38 @@
+!     ######spl
+      MODULE MODI_INTERPOL_FIELD
+!     ##########################
+INTERFACE INTERPOL_FIELD
+!
+      SUBROUTINE INTERPOL_FIELD1D(KLUOUT,KCODE,PFIELD,HFIELD)
+      
+!
+INTEGER,                 INTENT(IN)   :: KLUOUT   ! output listing logical unit
+INTEGER,DIMENSION(:),    INTENT(INOUT):: KCODE    ! code for each point
+                                                  ! >0 point used for interpolation
+                                                  !  0 point to interpolate
+                                                  ! -1 point not used
+                                                  ! -2 point not used
+!                                                 ! -3 if spline is no computed
+!                                                 ! for this point
+REAL,   DIMENSION(:),    INTENT(INOUT):: PFIELD   ! pgd field on grid mesh
+CHARACTER(LEN=*),        INTENT(IN)   :: HFIELD   ! name of the field for prints
+!
+END SUBROUTINE INTERPOL_FIELD1D
+
+      SUBROUTINE INTERPOL_FIELD2D(KLUOUT,KCODE,PFIELD,HFIELD)
+      
+!
+INTEGER,                 INTENT(IN)   :: KLUOUT   ! output listing logical unit
+INTEGER,DIMENSION(:),    INTENT(INOUT):: KCODE    ! code for each point
+                                                  ! >0 point used for interpolation
+                                                  !  0 point to interpolate
+                                                  ! -1 point not used
+                                                  ! -2 point not used
+!                                                 ! -3 if spline is no computed
+!                                                 ! for this point
+REAL,   DIMENSION(:,:),  INTENT(INOUT):: PFIELD   ! pgd field on grid mesh
+CHARACTER(LEN=*),        INTENT(IN)   :: HFIELD   ! name of the field for prints
+!
+END SUBROUTINE INTERPOL_FIELD2D
+END INTERFACE
+END MODULE MODI_INTERPOL_FIELD

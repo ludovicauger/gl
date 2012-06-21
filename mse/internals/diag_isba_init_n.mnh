@@ -1,0 +1,322 @@
+!     ######spl
+      SUBROUTINE DIAG_ISBA_INIT_n(HPROGRAM,KLU)
+!     #####################
+!
+!!****  *DIAG_ISBA_INIT_n* - routine to initialize ISBA-AGS diagnostic variables
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    02/2003 
+!!      modified    11/2003 by P. LeMoigne: surface cumulated energy budget
+!!      modified    10/2004 by P. LeMoigne: surface miscellaneous fields
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_ISBA_n,         ONLY : NPATCH, TTIME
+USE MODD_TYPE_DATE_SURF
+USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET,                               &
+                                XRN, XH, XGFLUX, XRI,                            &
+                                XT2M, XQ2M, XZON10M, XMER10M,                    &
+                                XAVG_RN, XAVG_H, XAVG_LE,                        &
+                                XAVG_GFLUX, XAVG_RI,                             &
+                                XAVG_T2M, XAVG_Q2M,                              &
+                                XAVG_ZON10M, XAVG_MER10M
+USE MODD_DIAG_EVAP_ISBA_n, ONLY : XRNC, XAVG_RNC, XHC, XAVG_HC,                  &
+                                XLEC, XAVG_LEC, XGFLUXC, XAVG_GFLUXC,            &
+                                XLEG, XLEGC, XAVG_LEG, XAVG_LEGC,                &
+                                XLEGI, XLEGIC, XAVG_LEGI, XAVG_LEGIC,            &
+                                XLEV, XLEVC, XAVG_LEV, XAVG_LEVC,                &
+                                XLES, XLESC, XAVG_LES, XAVG_LESC,                &
+                                XLER, XLERC, XAVG_LER, XAVG_LERC,                &
+                                XLETR, XLETRC, XAVG_LETR, XAVG_LETRC,            &
+                                XEVAP, XEVAPC, XAVG_EVAP, XAVG_EVAPC,            &
+                                XDRAIN, XDRAINC, XAVG_DRAIN, XAVG_DRAINC,        &
+                                XRUNOFF, XRUNOFFC, XAVG_RUNOFF, XAVG_RUNOFFC,    &
+                                TIME_BUDGETC, LSURF_EVAP_BUDGET, LSURF_BUDGETC
+USE MODD_DIAG_MISC_ISBA_n, ONLY : XCH, XAVG_CH,                                  &
+                                  XHV, XAVG_HV,                                  &
+                                  LSURF_MISC_BUDGET
+!
+USE MODI_READ_SURF
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER, INTENT(IN)         :: KLU       ! size of arrays
+CHARACTER(LEN=6), INTENT(IN):: HPROGRAM  ! program calling
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER           :: KRESP          ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=16) :: YREC           ! Name of the article to be read
+
+LOGICAL           :: GSURF_BUDGETC  ! T if cumulative budgets are present in the file
+!
+!-------------------------------------------------------------------------------
+!
+!* surface energy budget
+!
+IF (LSURF_BUDGET) THEN
+  ALLOCATE(XAVG_RN           (KLU))
+  ALLOCATE(XAVG_H            (KLU))
+  ALLOCATE(XAVG_LE           (KLU))
+  ALLOCATE(XAVG_GFLUX        (KLU))
+  !
+  XAVG_RN      = XUNDEF
+  XAVG_H       = XUNDEF
+  XAVG_LE      = XUNDEF
+  XAVG_GFLUX   = XUNDEF
+  !
+  ALLOCATE(XRN     (KLU,NPATCH))
+  ALLOCATE(XH      (KLU,NPATCH))
+  ALLOCATE(XGFLUX  (KLU,NPATCH))
+  !
+  XRN      = XUNDEF
+  XH       = XUNDEF
+  XGFLUX   = XUNDEF
+END IF
+!
+!* detailed surface energy budget
+!
+IF (LSURF_EVAP_BUDGET) THEN
+  ALLOCATE(XAVG_LEG    (KLU))
+  ALLOCATE(XAVG_LEGI   (KLU))
+  ALLOCATE(XAVG_LEV    (KLU))
+  ALLOCATE(XAVG_LES    (KLU))
+  ALLOCATE(XAVG_LER    (KLU))
+  ALLOCATE(XAVG_LETR   (KLU))
+  ALLOCATE(XAVG_EVAP   (KLU))
+  ALLOCATE(XAVG_DRAIN  (KLU))
+  ALLOCATE(XAVG_RUNOFF (KLU))
+  !
+  XAVG_LEG     = XUNDEF
+  XAVG_LEGI    = XUNDEF
+  XAVG_LEV     = XUNDEF
+  XAVG_LES     = XUNDEF
+  XAVG_LER     = XUNDEF
+  XAVG_LETR    = XUNDEF
+  XAVG_EVAP    = XUNDEF
+  XAVG_DRAIN   = XUNDEF
+  XAVG_RUNOFF  = XUNDEF
+  !
+  ALLOCATE(XLEG    (KLU,NPATCH))
+  ALLOCATE(XLEGI   (KLU,NPATCH))
+  ALLOCATE(XLEV    (KLU,NPATCH))
+  ALLOCATE(XLES    (KLU,NPATCH))
+  ALLOCATE(XLER    (KLU,NPATCH))
+  ALLOCATE(XLETR   (KLU,NPATCH))
+  ALLOCATE(XEVAP   (KLU,NPATCH))
+  ALLOCATE(XDRAIN  (KLU,NPATCH))
+  ALLOCATE(XRUNOFF (KLU,NPATCH))
+  !
+  XLEG           = XUNDEF 
+  XLEGI          = XUNDEF
+  XLEV           = XUNDEF
+  XLES           = XUNDEF
+  XLER           = XUNDEF
+  XLETR          = XUNDEF
+  XEVAP          = XUNDEF
+  XDRAIN         = XUNDEF
+  XRUNOFF        = XUNDEF
+  !
+END IF
+!
+!* surface cumulated energy budget
+!
+IF (LSURF_BUDGETC) THEN
+  ALLOCATE(XAVG_RNC     (KLU))
+  ALLOCATE(XAVG_HC      (KLU))
+  ALLOCATE(XAVG_LEC     (KLU))
+  ALLOCATE(XAVG_GFLUXC  (KLU))
+  ALLOCATE(XAVG_LEGC    (KLU))
+  ALLOCATE(XAVG_LEGIC   (KLU))
+  ALLOCATE(XAVG_LEVC    (KLU))
+  ALLOCATE(XAVG_LESC    (KLU))
+  ALLOCATE(XAVG_LERC    (KLU))
+  ALLOCATE(XAVG_LETRC   (KLU))
+  ALLOCATE(XAVG_EVAPC   (KLU))
+  ALLOCATE(XAVG_DRAINC  (KLU))
+  ALLOCATE(XAVG_RUNOFFC (KLU))
+  !
+  ALLOCATE(XRNC     (KLU,NPATCH))
+  ALLOCATE(XHC      (KLU,NPATCH))
+  ALLOCATE(XLEC     (KLU,NPATCH))
+  ALLOCATE(XGFLUXC  (KLU,NPATCH))
+  ALLOCATE(XLEGC    (KLU,NPATCH))
+  ALLOCATE(XLEGIC   (KLU,NPATCH))
+  ALLOCATE(XLEVC    (KLU,NPATCH))
+  ALLOCATE(XLESC    (KLU,NPATCH))
+  ALLOCATE(XLERC    (KLU,NPATCH))
+  ALLOCATE(XLETRC   (KLU,NPATCH))
+  ALLOCATE(XEVAPC   (KLU,NPATCH))
+  ALLOCATE(XDRAINC  (KLU,NPATCH))
+  ALLOCATE(XRUNOFFC (KLU,NPATCH))
+  !
+  YREC='BUDC'
+  CALL READ_SURF(HPROGRAM,YREC,GSURF_BUDGETC,KRESP)
+  !
+  IF (.NOT. GSURF_BUDGETC) THEN
+      XAVG_RNC     = 0.
+      XAVG_HC      = 0.
+      XAVG_LEC     = 0.
+      XAVG_GFLUXC  = 0.
+      XAVG_LEGC    = 0.
+      XAVG_LEGIC   = 0.
+      XAVG_LEVC    = 0.
+      XAVG_LESC    = 0.
+      XAVG_LERC    = 0.
+      XAVG_LETRC   = 0.
+      XAVG_EVAPC   = 0.
+      XAVG_DRAINC  = 0.
+      XAVG_RUNOFFC = 0.
+  !
+      XRNC      = 0.
+      XHC       = 0.
+      XLEC      = 0.
+      XGFLUXC   = 0.
+      XLEGC     = 0. 
+      XLEGIC    = 0.
+      XLEVC     = 0.
+      XLESC     = 0.
+      XLERC     = 0.
+      XLETRC    = 0.
+      XEVAPC    = 0.
+      XDRAINC   = 0.
+      XRUNOFFC  = 0.
+
+      TIME_BUDGETC = TTIME
+  ELSE
+      YREC='TIME_BUDC'
+      CALL READ_SURF(HPROGRAM,YREC,TIME_BUDGETC,KRESP)
+
+      YREC='RNC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_RNC    ,KRESP)
+      YREC='HC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_HC     ,KRESP)
+      YREC='LEC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LEC    ,KRESP)
+      YREC='GFLUXC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_GFLUXC ,KRESP)
+      YREC='LEGC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LEGC   ,KRESP)
+      YREC='LEGIC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LEGIC  ,KRESP)
+      YREC='LEVC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LEVC   ,KRESP)
+      YREC='LESC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LESC   ,KRESP)
+      YREC='LERC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LERC   ,KRESP)
+      YREC='LETRC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_LETRC  ,KRESP)
+      YREC='EVAPC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_EVAPC  ,KRESP)
+      YREC='DRAINC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_DRAINC ,KRESP)
+      YREC='RUNOFFC_ISBA'
+      CALL READ_SURF(HPROGRAM,YREC,XAVG_RUNOFFC,KRESP)
+      !
+      YREC='RNC'
+      CALL READ_SURF(HPROGRAM,YREC,XRNC    ,KRESP)
+      YREC='HC'
+      CALL READ_SURF(HPROGRAM,YREC,XHC     ,KRESP)
+      YREC='LEC'
+      CALL READ_SURF(HPROGRAM,YREC,XLEC    ,KRESP)
+      YREC='GFLUXC'
+      CALL READ_SURF(HPROGRAM,YREC,XGFLUXC ,KRESP)
+      YREC='LEGC'
+      CALL READ_SURF(HPROGRAM,YREC,XLEGC   ,KRESP)
+      YREC='LEGIC'
+      CALL READ_SURF(HPROGRAM,YREC,XLEGIC  ,KRESP)
+      YREC='LEVC'
+      CALL READ_SURF(HPROGRAM,YREC,XLEVC   ,KRESP)
+      YREC='LESC'
+      CALL READ_SURF(HPROGRAM,YREC,XLESC   ,KRESP)
+      YREC='LERC'
+      CALL READ_SURF(HPROGRAM,YREC,XLERC   ,KRESP)
+      YREC='LETRC'
+      CALL READ_SURF(HPROGRAM,YREC,XLETRC  ,KRESP)
+      YREC='EVAPC'
+      CALL READ_SURF(HPROGRAM,YREC,XEVAPC  ,KRESP)
+      YREC='DRAINC'
+      CALL READ_SURF(HPROGRAM,YREC,XDRAINC ,KRESP)
+      YREC='RUNOFFC'
+      CALL READ_SURF(HPROGRAM,YREC,XRUNOFFC,KRESP)
+
+  ENDIF
+
+ENDIF
+!
+!* parameters at 2m
+!
+IF (N2M>=1) THEN
+  ALLOCATE(XAVG_RI           (KLU))
+  ALLOCATE(XAVG_T2M          (KLU))
+  ALLOCATE(XAVG_Q2M          (KLU))
+  ALLOCATE(XAVG_ZON10M       (KLU))
+  ALLOCATE(XAVG_MER10M       (KLU))
+  XAVG_RI      = XUNDEF
+  XAVG_T2M     = XUNDEF
+  XAVG_Q2M     = XUNDEF
+  XAVG_ZON10M  = XUNDEF
+  XAVG_MER10M  = XUNDEF
+  !
+  ALLOCATE(XRI     (KLU,NPATCH))
+  ALLOCATE(XT2M    (KLU,NPATCH))
+  ALLOCATE(XQ2M    (KLU,NPATCH))
+  ALLOCATE(XZON10M (KLU,NPATCH))
+  ALLOCATE(XMER10M (KLU,NPATCH))
+  !
+  XRI      = XUNDEF
+  XT2M     = XUNDEF
+  XQ2M     = XUNDEF
+  XZON10M  = XUNDEF
+  XMER10M  = XUNDEF
+END IF
+!
+!* miscellaneous surface fields
+!
+IF (LSURF_MISC_BUDGET) THEN
+  ALLOCATE(XAVG_CH           (KLU))
+  ALLOCATE(XAVG_HV           (KLU))
+  !
+  XAVG_CH      = XUNDEF
+  XAVG_HV      = XUNDEF
+  !
+  ALLOCATE(XCH     (KLU,NPATCH))
+  ALLOCATE(XHV     (KLU,NPATCH))
+  !
+  XCH      = XUNDEF
+  XHV      = XUNDEF
+END IF
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE DIAG_ISBA_INIT_n

@@ -1,0 +1,113 @@
+!     ######spl
+      SUBROUTINE READ_SURFT0_ARO(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+!     #############################################################
+!
+!!****  *READT0* - routine to read a MESO-NH date_time scalar
+!!
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of READT0 is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      V. MASSON      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     18/08/97
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODI_FMREAD
+!
+USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT
+!
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=16),  INTENT(IN)    :: HREC     ! name of the article to be read
+INTEGER,            INTENT(OUT)   :: KYEAR    ! year
+INTEGER,            INTENT(OUT)   :: KMONTH   ! month
+INTEGER,            INTENT(OUT)   :: KDAY     ! day
+REAL,               INTENT(OUT)   :: PTIME    ! time
+INTEGER,            INTENT(OUT)   :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100), INTENT(OUT)   :: HCOMMENT ! comment
+
+!*      0.2   Declarations of local variables
+!
+INTEGER           :: IGRID          ! IGRID : grid indicator
+INTEGER           :: ILENCH         ! ILENCH : length of comment string 
+INTEGER           :: ILEN
+!
+CHARACTER(LEN=16)              :: YRECFM    ! Name of the article to be written
+CHARACTER(LEN=2)               :: YFILETYPE ! MESONH file type
+INTEGER, DIMENSION(3)  :: ITDATE
+!-------------------------------------------------------------------------------
+!
+!
+!CALL FMREAD(CFILE,'STORAGE_TYPE',COUT,ILEN,YFILETYPE,IGRID,ILENCH,HCOMMENT,KRESP)
+!IF (YFILETYPE=='PG') THEN
+!  WRITE(NLUOUT,*) ' '
+!  WRITE(NLUOUT,*) 'WARNING'
+!  WRITE(NLUOUT,*) '-------'
+!  WRITE(NLUOUT,*) ' '
+!  WRITE(NLUOUT,*) 'Date is not read in a PGD file'
+!  WRITE(NLUOUT,*) 'Atmospheric model value is kept'
+!  WRITE(NLUOUT,*) ' '
+!  KRESP = -2
+!  RETURN
+!END IF
+!
+YRECFM=TRIM(HREC)//'%TDATE'
+CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ITDATE,IGRID,ILENCH,HCOMMENT,KRESP)
+KYEAR  = ITDATE(1)
+KMONTH = ITDATE(2)
+KDAY   = ITDATE(3)
+
+   IF (KRESP /=0) THEN
+    WRITE(NLUOUT,*) ' '
+    WRITE(NLUOUT,*) 'WARNING'
+    WRITE(NLUOUT,*) '-------'
+    WRITE(NLUOUT,*) ' '
+    WRITE(NLUOUT,*) 'error when reading article',YRECFM,'KRESP=',KRESP
+    WRITE(NLUOUT,*) 'default value may be used, who knows???'
+    WRITE(NLUOUT,*) ' '
+  ENDIF
+!
+YRECFM=TRIM(HREC)//'%TIME'
+CALL FMREAD(CFILE,YRECFM,COUT,ILEN,PTIME,IGRID,ILENCH,HCOMMENT,KRESP)
+
+   IF (KRESP /=0) THEN
+    WRITE(NLUOUT,*) ' '
+    WRITE(NLUOUT,*) 'WARNING'
+    WRITE(NLUOUT,*) '-------'
+    WRITE(NLUOUT,*) ' '
+    WRITE(NLUOUT,*) 'error when reading article',YRECFM,'KRESP=',KRESP
+    WRITE(NLUOUT,*) 'default value may be used, who knows???'
+    WRITE(NLUOUT,*) ' '
+  ENDIF
+!-------------------------------------------------------------------------------
+END SUBROUTINE READ_SURFT0_ARO

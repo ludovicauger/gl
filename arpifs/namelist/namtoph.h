@@ -1,7 +1,7 @@
 !     ------------------------------------------------------------------
 NAMELIST/NAMTOPH/&
    &ETQSAT,ETDIFU,ETCOEF,ETDRAG,ETCVIM,ETPLUI,ETRADI,ETNEBU &
-  &,ETOZON,ETDRME &
+  &,ETOZON,ETDRME,ETCOET &
   &,XDRMUK,XDRMUX,XDRMUP,XDRMTK,XDRMTX,XDRMTP
 !     ------------------------------------------------------------------
 

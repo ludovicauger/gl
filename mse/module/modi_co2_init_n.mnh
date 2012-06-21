@@ -1,0 +1,14 @@
+!     ######spl
+      MODULE MODI_CO2_INIT_n
+!     #######################
+INTERFACE
+!
+      SUBROUTINE CO2_INIT_n(PCO2,PRHOA)
+
+REAL, DIMENSION(:), INTENT(IN) :: PCO2  ! air CO2 concentration (kg/kg)
+REAL, DIMENSION(:), INTENT(IN) :: PRHOA ! air density (kg/m3)
+!
+END SUBROUTINE CO2_INIT_n
+!
+END INTERFACE
+END MODULE MODI_CO2_INIT_n

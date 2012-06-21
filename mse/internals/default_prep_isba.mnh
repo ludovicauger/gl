@@ -1,0 +1,76 @@
+!     ######spl
+      SUBROUTINE DEFAULT_PREP_ISBA
+!     ###########################
+!
+!!****  *DEFAULT_PREP_ISBA* - routine to set default values for the configuration for ISBA fields preparation
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_PREP_ISBA,  ONLY : CFILE_ISBA, CTYPE, CFILE_WG, CTYPE_WG, &
+                            XHUG_SURF, XHUG_ROOT, XHUG_DEEP,       &  
+                            CFILE_TG, CTYPE_TG,                    &
+                            XTG_SURF, XTG_ROOT, XTG_DEEP,          &
+                            XWR_DEF, XHUGI_DEF
+
+
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+!-------------------------------------------------------------------------------
+!
+CFILE_ISBA = '                          '
+CTYPE      = 'GRIB  '
+CFILE_WG   = '                          '
+CTYPE_WG   = '      '
+CFILE_TG   = '                          '
+CTYPE_TG   = '      '
+!
+XHUG_SURF = XUNDEF
+XHUG_ROOT = XUNDEF
+XHUG_DEEP = XUNDEF
+XTG_SURF  = XUNDEF
+XTG_ROOT  = XUNDEF
+XTG_DEEP  = XUNDEF
+!
+XWR_DEF   = 0.
+XHUGI_DEF = 0.
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE DEFAULT_PREP_ISBA

@@ -109,6 +109,7 @@ USE YOMSTA   , ONLY : RDTDZ1
 !                         extension; small corrections for fields headers
 !     M.Hamrud 03-10-01 : CY28 Cleaning
 !     D. Giard 04-09-15 : cosmetic changes after automatic ones 
+!     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
 
 #endif
 
@@ -166,7 +167,7 @@ INTEGER(KIND=JPIM) :: IARI, IARP, IBIT, ICO, ICS, IDATX, IDATY,&
 CHARACTER :: CLPREF(0:NCSS+JPNC)*8,CLSUFF(0:NCSS+JPNC)*12
 CHARACTER :: CLNOMC*16,CLNOMF*16,CLSHELL*64,CLFORM*12
 
-LOGICAL :: LLBIP(0:NCSS+JPNC),LLWRI(0:NCSS+JPNC)
+LOGICAL :: LLBIP(0:NCSS+JPNC),LLWRI(0:NCSS+JPNC),LLPAC(0:NCSS+JPNC)
 LOGICAL :: LLCOSP, LLIMST, LLNEW, LLTYP
 
 
@@ -302,9 +303,10 @@ CALL EGEO923
 
 !     1.6 Final biperiodization and writing
 
-DO J=1,NCSS+JPNC
+DO J=0,NCSS+JPNC
   LLBIP(J)=.TRUE.
   LLWRI(J)=.TRUE.
+  LLPAC(J)=.TRUE.
   INIVL(J)=1
 ENDDO
 LLBIP(0)=.FALSE.
@@ -613,6 +615,8 @@ DO JCS=IPNF-2,IPNF
   INIVL(JCS)=0
 ENDDO
 
+LLPAC(IPNF)=.FALSE.
+
 !     5.3 Final biperiodization and writing on CLIM files as results.
 
 !  Effective number of fields
@@ -640,7 +644,7 @@ DO JM=1,12
   IFL=IFL+IPNF-IFLD
 
   CALL EBICLI(IFLD+1,INIVL(0),CLPREF(0),CLSUFF(0),INUM,ZEXT(1,0),&
-   & LLBIP(0),LLWRI(0))  
+   & LLBIP(0),LLWRI(0),LLPAC(0))  
 
   IF (JM == 1) THEN
     CALL LFILAF(IREP,INUM,.TRUE.)

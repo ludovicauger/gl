@@ -2,7 +2,7 @@ SUBROUTINE SW1S &
  & ( KIDIA , KFDIA , KLON , KLEV , KAER , KNU,&
  & PAER  , PALBD , PALBP, PCG  , PCLD , PCLEAR,&
  & PDSIG , POMEGA, POZ  , PRMU , PSEC , PTAU  , PUD,&
- & PFD   , PFU   , PCD  , PCU  , PSUDU1 &
+ & PFD   , PFU   , PCD  , PCU  , PSUDU1,PDIFF , PDIRF &
  & )  
 
 !**** *SW1S* - SHORTWAVE RADIATION, FIRST SPECTRAL INTERVAL
@@ -57,6 +57,7 @@ SUBROUTINE SW1S &
 !        99-05-25   JJMorcrette        Revised aerosols
 !        00-12-18   JJMorcrette        6 spectral intervals
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y.Seity  04-11-19 : add two arguments for AROME externalized surface
 
 !     ------------------------------------------------------------------
 
@@ -92,6 +93,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFU(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCD(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCU(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU1(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIRF(KLON,KLEV) 
 !     ------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
@@ -218,6 +221,8 @@ IF (NSW <= 4) THEN
     DO JL = KIDIA,KFDIA
       ZDIFF(JL) = ZR(JL,1)*ZR(JL,2)*ZR(JL,3)*ZRJ(JL,JAJ,IKL)
       ZDIRF(JL) = ZR(JL,4)*ZR(JL,5)*ZR(JL,6)*ZRJ0(JL,JAJ,IKL)
+      PDIFF(JL,IKL) = ZDIFF(JL) * RSUN(KNU)*(1.0_JPRB-PCLEAR(JL))
+      PDIRF(JL,IKL) = ZDIRF(JL) * RSUN(KNU)*PCLEAR(JL)
       PFD(JL,IKL) = ((1.0_JPRB-PCLEAR(JL)) * ZDIFF(JL)&
        & +PCLEAR(JL)  * ZDIRF(JL)) * RSUN(KNU)  
       PCD(JL,IKL) = ZDIRF(JL) * RSUN(KNU)
@@ -319,6 +324,8 @@ ELSEIF (NSW == 6) THEN
     DO JL = KIDIA,KFDIA
       ZDIFF(JL) = ZR(JL,1)*ZR(JL,2)*ZT(JL,1)*ZRJ(JL,JAJ,IKL)
       ZDIRF(JL) = ZR(JL,3)*ZR(JL,4)*ZT(JL,2)*ZRJ0(JL,JAJ,IKL)
+      PDIFF(JL,IKL) = ZDIFF(JL) * RSUN(KNU)*(1.0_JPRB-PCLEAR(JL)) 
+      PDIRF(JL,IKL) = ZDIRF(JL) * RSUN(KNU)*PCLEAR(JL)
       PFD(JL,IKL) = ((1.0_JPRB-PCLEAR(JL)) * ZDIFF(JL)&
        & +PCLEAR(JL)  * ZDIRF(JL)) * RSUN(KNU)  
       PCD(JL,IKL) = ZDIRF(JL) * RSUN(KNU)

@@ -80,6 +80,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     M.Hamrud 03-10-01 CY28 Cleaning
 !     D. Giard 02-11-29 case of no water; mask checking depending on resolution
 !     D. Giard 04-09-15 update, bugfix for SST and LSOLV=.F.
+!     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
 
 #endif
 
@@ -136,7 +137,7 @@ INTEGER(KIND=JPIM) :: I, IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
  & IMER, IMES, IMSKI, IMSKR, INIV, INUM, IOS, IREP, &
  & ITFING, IXFING, IYFING, IZ, J, JC, JJ  
 
-LOGICAL :: LLBIP(0:JPNF),LLWRI(0:JPNF)
+LOGICAL :: LLBIP(0:JPNF),LLWRI(0:JPNF),LLPAC(0:JPNF)
 LOGICAL :: LLHMT, LLIMST, LLOP, LLRE, LLSOL, LLSN, LLST, LLTM,&
  & LLTP, LLTS, LLWP, LLWS  
 
@@ -213,11 +214,13 @@ INIVL(0)= 0
 DO J=1,JPNV
   LLBIP(J)=.TRUE.
   LLWRI(J)=.TRUE.
+  LLPAC(J)=.TRUE.
   INIVL(J)= 1
 ENDDO
 DO J=JPNV+1,JPNF
   LLBIP(J)=.TRUE.
   LLWRI(J)=.TRUE.
+  LLPAC(J)=.TRUE.
   INIVL(J)= 0
 ENDDO
 
@@ -1071,6 +1074,8 @@ IF (LLST.AND.LSOLV) THEN
   CLSUFF(I+2)= 'EMISSIVITE  '
   CLSUFF(I+3)= 'Z0.FOIS.G   '
   CLSUFF(I+4)= 'GZ0.THERM   '
+  LLPAC(I+3)= .FALSE.
+  LLPAC(I+4)= .FALSE.
   DO J=1,ITFING
     ZEXT(J,I+1)= ZAL(J)
     ZEXT(J,I+2)= ZEM(J)
@@ -1087,7 +1092,7 @@ ENDIF
 !     5.2 Biperiodization and writing
 
 CALL EBICLI(IFLD+1,INIVL(0),CLPREF(0),CLSUFF(0),INUM,ZEXT(1,0),&
- & LLBIP(0),LLWRI(0))  
+ & LLBIP(0),LLWRI(0),LLPAC(0))  
 
 DEALLOCATE ( ZEXT )
 

@@ -351,7 +351,6 @@ REAL(KIND=JPRB) :: ZAC(NPROMM, (NFLEVG+1)*(NFLEVG+1))  ! Curtis matrix
 REAL(KIND=JPRB) :: ZAC_HC(NFLEVG+1,NFLEVG+1)   ! horizontally-constant field for ZAC
 
 INTEGER(KIND=JPIM) :: IFIELDSS, IFIELDST, IJL, IPQ, JL1, JL2, JLEV, JROF, JSG
-INTEGER(KIND=JPIM) :: IGFL_SL1,IQ_SL1,JGFL
 
 LOGICAL :: LLSL_UNLPHY_F
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -573,17 +572,7 @@ ENDIF
 !   rewritten in order to treat the GFL globally and not
 !   individually).
 
-IGFL_SL1=0
-DO JGFL=1,YGFL%NUMFLDS
-  IF (YGFLC(JGFL)%LADV) THEN
-    IGFL_SL1=IGFL_SL1+1
-    ! * Is the current GFL "humidity"?
-    IF (YQ%LACTIVE .AND. (YGFLC(JGFL)%MP == YQ%MP)) THEN
-      IQ_SL1=IGFL_SL1
-    ENDIF
-  ENDIF
-ENDDO
-IPQ=(IQ_SL1-1)*(NFLEVG+2*NFLSUL)
+IPQ=(YQ%MP_SL1-1)*(NFLEVG+2*NFLSUL)
 
 ! Remark: when LLSL_UNLPHY_F=.TRUE.,
 ! the approximation currently (and provisionally) made is that the

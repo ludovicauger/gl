@@ -1,0 +1,59 @@
+!     ######spl
+      SUBROUTINE END_IO_SURF_ASC_n(HPROGRAM)
+!     #######################################################
+!
+!!****  *END_IO_SURF_ASC_n* - routine to close IO files
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	S.Malardel   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    09/2003 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_IO_SURF_ASC, ONLY : NUNIT, NFULL, CMASK
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+!
+!-------------------------------------------------------------------------------
+!
+NFULL = 0
+!
+NUNIT = 0
+!
+CMASK = '      '
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE END_IO_SURF_ASC_n

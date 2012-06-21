@@ -50,7 +50,7 @@ USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NINFRA   ,NMIMP    ,&
  & NPRECO   ,NBFGSB   ,LWRIEVEC ,LSKIPMIN           ,&
  & L_INFO_CONTENT     ,N_INFO_CONTENT_METHOD        ,&
  & N_INFO_CONTENT_SEED          ,LTOVSCV  ,EVBCGL   ,&
- & LVARBC  
+ & LVARBC   ,LTSCV 
 USE YOMCVA   , ONLY : YVAZX     ,YVAZG, YSCALPSQRT ,YRSCALPSQRT
 USE YOMCT0   , ONLY : NCONF    ,LOBS     ,&
  & NSTOP ,LELAM  
@@ -69,6 +69,7 @@ USE YOMVCGL  , ONLY : YVCGLEV, RCGLEV, NVCGLEV
 USE TESTVAR, ONLY: NTESTVAR, LCVTEST, LTLTEST, LADTEST, LGRTEST
 USE CONTROL_VECTORS
 USE RANDOM_NUMBERS
+USE YOMTS    , ONLY : TSCVX    ,TSCVBG
 
 !     ------------------------------------------------------------------
 
@@ -296,6 +297,10 @@ ELSEIF (LCONGRAD) THEN
       IF(LTOVSCV) THEN
         WHERE(TOVSCVBG(:,:) /= RMDI) TOVSCVBG(:,:) = TOVSCVX(:,:)
       ENDIF
+      IF (LTSCV) THEN
+      WHERE(TSCVBG(:)/=RMDI) TSCVBG(:)=TSCVX(:)
+      ENDIF
+
 
 !== calculate starting gradient for the perturbed analysis
       YVAZX=0.0_JPRB

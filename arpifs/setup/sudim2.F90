@@ -21,7 +21,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,&
  & NDLUXG   ,NXMAX    ,NXPECG   ,NTMAX    ,&
  & NFPPYX   ,NFPPYE   ,NRLEVX   ,NPROMNH  ,LVOR     ,&
  & LADER    ,LUVDER   ,LSPT     ,&
- & LCLDPIN  ,NPROMVC  
+ & LCLDPIN  ,NPROMVC  ,NPROMNH_GWADV  
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMCT0   , ONLY : NCONF    ,NPRTRV   ,&
@@ -52,6 +52,7 @@ USE YOMCVA   , ONLY : NVA3SP, NVA3GP, NVA3D, NVA2D, NVAPARAM
 USE MODEL_ERROR, ONLY: LMODBIAS, NVE3SP, NVE3GP, NVE3D, NVE2SP, NVE2GP, NVE2D
 USE YOPHNC   , ONLY : LENCLD2
 USE YOMNCL   , ONLY : NFGNEWCL, LNCLIN
+USE YOMDYNA  , ONLY : LGWADV
 
 #ifdef DOC
 
@@ -253,6 +254,7 @@ USE YOMNCL   , ONLY : NFGNEWCL, LNCLIN
 !    R. El Khatib : 04-08-05 call suedim for aladin instead of ellips
 !   Modified 01-2005 M.Janiskova : NFGNEWC for stat.cloud scheme
 !   Modified by C. Temperton : 04-01-21 Fix for SWE
+!   20-Feb-2005 J. Vivoda     GWADV scheme for PC_FULL (d3,d4)
 ! End Modifications
 !-------------------------------------------------------------------------------
 #endif
@@ -376,8 +378,12 @@ ELSE
 ENDIF
 IF(LNHDYN) THEN
   NPROMNH=NPROMA
+  IF (LGWADV) THEN
+    NPROMNH_GWADV=NPROMA
+  ENDIF
 ELSE
   NPROMNH=1
+  NPROMNH_GWADV=1
 ENDIF
 IF(LVERCOR) THEN
   NPROMVC=NPROMA
@@ -396,11 +402,12 @@ WRITE(UNIT=NULOUT,FMT='('' NDGLG ='',I6,'' NDGNH ='',I6,&
  & '' NDLUXG ='',I6,/,&
  & '' NPROMA='',I6,'' NPROMM='',I6,&
  & '' NPROMNH='',I6,/,&
+ & '' NPROMNH_GWADV='',I6,/,&
  & '' NPROMB='',I6,'' NPROMC='',I6,'' NPROMVC='',I6 &
  & )')&
  & NDGLG ,NDGNH ,NDGSUR,NDGSAG,NDGENG,NDLON ,NDSUR1,NDLSUR,NDLSM,&
  & NDGUNG,NDGUXG,NDLUNG,NDLUXG,NPROMA,NPROMM,&
- & NPROMNH,NPROMB,NPROMC,NPROMVC  
+ & NPROMNH,NPROMNH_GWADV,NPROMB,NPROMC,NPROMVC  
 
 !     check that Eulerian scheme is not being used on linear grid
 

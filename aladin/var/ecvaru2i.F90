@@ -46,35 +46,53 @@ SUBROUTINE ECVARU2I
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NSMAX   ,NMSMAX
+USE YOMDIM   , ONLY : NFLEVL, NFLEVG   ,NFLSUR   ,NSPEC2   ,NSMAX   ,NMSMAX
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
 USE YOMSP    , ONLY : SPT      ,SPSP
 USE YOMJG    , ONLY : FP2TPS
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IKSTAR, IM, IN, JSP
+
+REAL(KIND=JPRB) :: ZTPS(NFLEVG+1)
+REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
+REAL(KIND=JPRB) :: ZDUMG3(NFLEVG,NSPEC2V,1), ZDUML3(NFLSUR,NSPEC2,1)
+
+REAL(KIND=JPRB) :: ZDUML_SPD(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUML_SVD(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUML_SVDAUX(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUMG_SPD(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG_SVD(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG_SVDAUX(NFLEVG,NSPEC2V)
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "mxmaop.intfb.h"
 #include "fkstar.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
 
-REAL(KIND=JPRB) :: ZTPS(NFLEVG+1)
-REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
-REAL(KIND=JPRB) :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
-REAL(KIND=JPRB) :: ZDUMG3(NFLEVG,NSPEC2V,1), ZDUML3(NFLSUR,NSPEC2,1)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('ECVARU2I',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 
 !*    1.    Transpose data to vertical columns
 !           ----------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ECVARU2I',0,ZHOOK_HANDLE)
-CALL TRMTOS(ZDUML,ZDUML,SPT,ZDUML3,SPSP,&
- & ZDUMG,ZDUMG,ZSPTG,ZDUMG3,ZSPSPG,&
+! ky: has to be changed by CALL ETRMTOS in the future!!
+CALL TRMTOS(&
+ & ZDUML,ZDUML,SPT,ZDUML_SPD,ZDUML_SVD,ZDUML_SVDAUX,ZDUML3,SPSP,&
+ & ZDUMG,ZDUMG,ZSPTG,ZDUMG_SPD,ZDUMG_SVD,ZDUMG_SVDAUX,ZDUMG3,ZSPSPG,&
  & 2,.FALSE.)  
 
 !*    2.    Convert from P to T and ln(Ps)
@@ -98,8 +116,10 @@ ENDDO
 !*    3.    Transpose data from vertical columns back to level structure
 !           ------------------------------------------------------------
 
-CALL TRSTOM(ZDUMG,ZDUMG,ZSPTG,ZDUMG3,ZSPSPG,&
- & ZDUML,ZDUML,SPT,ZDUML3,SPSP,&
+! ky: has to be changed by CALL ETRSTOM in the future!!
+CALL TRSTOM(&
+ & ZDUMG,ZDUMG,ZSPTG,ZDUMG_SPD,ZDUMG_SVD,ZDUMG_SVDAUX,ZDUMG3,ZSPSPG,&
+ & ZDUML,ZDUML,SPT,ZDUML_SPD,ZDUML_SVD,ZDUML_SVDAUX,ZDUML3,SPSP,&
  & 2,.FALSE.,.FALSE.)  
 
 !     ------------------------------------------------------------------

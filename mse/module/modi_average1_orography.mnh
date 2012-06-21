@@ -1,0 +1,16 @@
+!     ######spl
+      MODULE MODI_AVERAGE1_OROGRAPHY
+!     #############################
+INTERFACE
+      SUBROUTINE AVERAGE1_OROGRAPHY(KLUOUT,PLAT,PLON,PVALUE)
+      
+!
+INTEGER,                 INTENT(IN)    :: KLUOUT
+REAL, DIMENSION(:),      INTENT(IN)    :: PLAT    ! latitude of the point to add
+REAL, DIMENSION(:),      INTENT(IN)    :: PLON    ! longitude of the point to add
+REAL, DIMENSION(:),      INTENT(IN)    :: PVALUE  ! value of the point to add
+
+!
+END SUBROUTINE AVERAGE1_OROGRAPHY
+END INTERFACE
+END MODULE MODI_AVERAGE1_OROGRAPHY

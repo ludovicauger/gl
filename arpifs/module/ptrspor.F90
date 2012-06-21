@@ -13,21 +13,11 @@ SAVE
 ! * Spectral variables:
 ! XRNM: spectral orography (to be found by a minimization).
 ! XSNM: gradient of the cost-function (the cost-function being to be minimized).
-! XENM: spectral ``mean" orography (without envelope) if an orography with an
-!       envelope is asked for.
-! XPDE: spectral weight used in the spectral part of the cost-function
-!       (currently used only if an orography with an envelope is computed).
-! XDIA: sqrt( sum on (n,m) [XRNM(n,m)-XENM(n,m)]**2 )
-! XDIAN: XDIAN(n) = sqrt( sum on m [XRNM(n,m)-XENM(n,m)]**2 ); for ALADIN only.
-! XDIAM: XDIAM(m) = sqrt( sum on n [XRNM(n,m)-XENM(n,m)]**2 ); for ALADIN only.
+! XPDL: weight used in the spectral part of the cost-function (smoothing)
 
 REAL(KIND=JPRB),ALLOCATABLE:: XRNM(:)
 REAL(KIND=JPRB),ALLOCATABLE:: XSNM(:)
-REAL(KIND=JPRB),ALLOCATABLE:: XENM(:)
-REAL(KIND=JPRB),ALLOCATABLE:: XPDE(:)
-REAL(KIND=JPRB),ALLOCATABLE:: XDIA(:)
-REAL(KIND=JPRB),ALLOCATABLE:: XDIAN(:)
-REAL(KIND=JPRB),ALLOCATABLE:: XDIAM(:)
+REAL(KIND=JPRB),ALLOCATABLE:: XPDL(:)
 
 ! * Grid-point variables:
 ! XREV: grid-point orography (interpolated from a file)

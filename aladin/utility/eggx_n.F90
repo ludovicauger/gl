@@ -87,6 +87,8 @@ USE EGGANGLES ,ONLY : ANGLE_DOMAIN
 !        KROTEQ<0: the new parameter set defining the domain and projection
 !                  (PLON0,PLAT0,PLONC,PLATC,PDELX,PDELY) is converted
 !                  to the old one by the call of MAKDO
+!                     KROTEQ = -1 Normal mode
+!                     KROTEQ = -2 Mercator Rotated-Tilted mode
 !        KROTEQ=0: the old parameter set defining the domain and projection
 !                  (PLONR,PLATR,PBETA,PLON1,PLAT1,PLON2,PLAT2,PLON0,PLAT0,
 !                  PRPK,KSOTRP,KGIVO) is converted to the new one by the
@@ -115,6 +117,7 @@ USE EGGANGLES ,ONLY : ANGLE_DOMAIN
 !        C. Fischer & J.D. Gril 02-04-16 : Improve new EGGX calls
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 cleaning AL29
+!        JD Gril        17-Nov-2004 Mercator Rotated-Tilted case 
 !     ------------------------------------------------------------------
 
 #endif
@@ -168,6 +171,8 @@ TYPE (PARAM_PROJ) :: YL_TLMODDOM
 REAL(KIND=JPRB) :: ZGRID_MF(KDLUX-KDLUN+1,KDGUX-KDGUN+1) 
 REAL(KIND=JPRB) :: ZRTD, ZPI, ZRA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZEPS
+LOGICAL         :: LMRT
 
 #include "abor1.intfb.h"
 #include "eggx.intfb.h"
@@ -182,7 +187,7 @@ ELSE
   ZPI=ASIN(1.0_JPRB)*2.0_JPRB
   ZRA=6371229._JPRB
 ENDIF
-
+ZEPS=EPSILON(1.0_JPRB)*100.0_JPRB
 ZRTD = 180.0_JPRB/ZPI
 PGELAM = 0.0_JPRB
 PGELAT = 0.0_JPRB
@@ -210,7 +215,16 @@ IF (KROTEQ < 0) THEN
 
   ! the input parameters are in the new style of the domain definition
 
-  KROTEQ           = -1
+  LMRT = (KROTEQ == -2)
+  IF (.NOT.LMRT) KROTEQ = -1
+  WRITE(KULOUT,*) 'KROTEQ = ',KROTEQ,'LMRT = ',LMRT
+
+  IF (LMRT .AND. (ABS(PLAT0) >= ZEPS)) THEN
+      WRITE(KULOUT,*) 'SUEGEO1: PLAT0=',PLAT0,&
+       & ' MUST BE EQUAL ZERO IF LMRT IS TRUE!'
+      CALL ABOR1('EGGX_N: LMRT & PLAT0 INCONSISTENT')
+  ENDIF 
+
   KSOTRP           = 0
   KGIVO            = 0
   PLONR            = 0.0_JPRB
@@ -232,7 +246,7 @@ IF (KROTEQ < 0) THEN
 
   CALL MAKDO(YL_TLKRES,YL_TLCENT,YL_TLDEL,YL_TLNB_PTS,YL_TLGRID_LOLA,&
    & ZGRID_MF,YL_TLGRID_PGN,YL_TLGRID_INFO,YL_TLERR,.TRUE.,.TRUE.,&
-   & ZPI,ZRA,KULOUT)  
+   & ZPI,ZRA,KULOUT,LMRT)  
 
   PLON1                           = YL_TLGRID_LOLA(1,1)%LON
   PLAT1                           = YL_TLGRID_LOLA(1,1)%LAT

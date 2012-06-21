@@ -1,0 +1,145 @@
+!     ######spl
+      SUBROUTINE HYDRO_VEG(PTSTEP,                                           &
+                           PRR, PLEV, PLETR, PVEG, PPSNV,                    &
+                           PWR, PWRMAX, PPG                                  )
+!     #####################################################################
+!
+!!****  *HYDRO_VEG*  
+!!
+!!    PURPOSE
+!!    -------
+!
+!     Calculates the evolution of the water variables, i.e., the superficial
+!     and deep-soil volumetric water content (wg and w2), the equivalent
+!     liquid water retained in the vegetation canopy (Wr), the equivalent
+!     water of the snow canopy (Ws), and also of the albedo and density of
+!     the snow (i.e., ALBS and RHOS).  Also determine the runoff and drainage
+!     into the soil.
+!         
+!     
+!!**  METHOD
+!!    ------
+!
+!!    EXTERNAL
+!!    --------
+!!
+!!    none
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------ 
+!!
+!!    USE MODD_CST
+!!      
+!!    REFERENCE
+!!    ---------
+!!
+!!    Noilhan and Planton (1989)
+!!    Belair (1995)
+!!      
+!!    AUTHOR
+!!    ------
+!!
+!!	S. Belair           * Meteo-France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      Original    14/03/95 
+!!                  31/08/98 (V. Masson and F. Habets) add Dumenil et Todini
+!!                           runoff scheme
+!!                  31/08/98 (V. Masson and A. Boone) add the third soil-water
+!!                           reservoir (WG3,D3)
+!-------------------------------------------------------------------------------
+!
+!*       0.     DECLARATIONS
+!               ------------
+!
+USE MODD_CSTS,ONLY : XLVTT
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+!
+REAL, INTENT(IN)                    :: PTSTEP
+!                                      timestep of the integration
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PRR,  PLEV, PLETR
+!                                      PRR = rain rate
+!                                      PLEV = latent heat of evaporation over vegetation
+!                                      PLETR = evapotranspiration of the vegetation
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PVEG, PWRMAX
+!                                      PVEG   = fraction of vegetation
+!                                      PWRMAX = maximum equivalent water content
+!                                               in the vegetation canopy
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PPSNV
+!                                      PPSNV = vegetation covered by snow
+!
+REAL, DIMENSION(:), INTENT(INOUT) ::  PPG, PWR
+!                                      PWR = liquid water retained on the foliage
+!                                             of the vegetation at time 't+dt'
+!                                      PPG = total water reaching the ground
+!
+!
+!*      0.2    declarations of local variables
+!
+REAL, DIMENSION(SIZE(PVEG)) :: ZEV, ZETR
+!                                             ZEV = evaporation rate from the vegetation
+!                                             ZETR = evapotranspiration rate
+!
+REAL, DIMENSION(SIZE(PVEG)) :: ZRUIR,ZRUIR2
+!                                             runoff from the vegetation
+!
+!
+!-------------------------------------------------------------------------------
+!
+!*       1.     EVOLUTION OF THE EQUIVALENT WATER CONTENT Wr
+!               --------------------------------------------
+!
+!                                           evaporation rates
+!
+ZEV(:)    = PLEV(:)  / XLVTT
+ZETR(:)   = PLETR(:) / XLVTT
+!
+!                                           evolution of the intercepted water 
+!                                           (if we don't consider the runoff)
+!
+PWR(:)    = PWR(:) - PTSTEP                      &
+            * (ZEV(:) - ZETR(:)                  &
+            - PVEG(:)*(1-PPSNV(:)) * PRR(:))
+!
+!                                           when Wr < 0, the direct evaporation
+!                                           (i.e., EV-ETR) removes too much
+!                                           liquid water from the vegetation
+!                                           reservoir.  This is considered as
+!                                           negative runoff, and it is stocked
+!                                           in ZRUIR2.
+!
+ZRUIR2(:) = MIN(0.,PWR(:)/PTSTEP)
+!
+!                                           Wr must be positive
+!
+PWR(:)    = MAX(0., PWR(:))
+!
+!                                           if Wr > Wrmax, there is runoff
+!
+ZRUIR(:)  = MAX(0., (PWR(:) - PWRMAX(:)) / PTSTEP )
+!
+!                                           Wr must be smaller then Wrmax
+!
+PWR(:)    = MIN(PWR(:), PWRMAX(:))
+!
+!                                           Thus, the rate of liquid water 
+!                                           reaching the ground is the 
+!                                           precipitation plus the vegetation
+!                                           runoff (we also consider the
+!                                           negative runoff).
+!
+PPG(:)    = PPG(:) + (1. - PVEG(:)*(1-PPSNV(:)))      &
+                     * PRR(:) + ZRUIR(:) + ZRUIR2(:)
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE HYDRO_VEG

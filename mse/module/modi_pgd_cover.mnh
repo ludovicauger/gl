@@ -1,0 +1,12 @@
+!     ######spl
+      MODULE MODI_PGD_COVER
+!     ########################
+INTERFACE
+      SUBROUTINE PGD_COVER(HPROGRAM)
+      
+!
+CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
+!
+END SUBROUTINE PGD_COVER
+END INTERFACE
+END MODULE MODI_PGD_COVER

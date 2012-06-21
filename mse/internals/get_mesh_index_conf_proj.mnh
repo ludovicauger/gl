@@ -1,0 +1,164 @@
+!     ######spl
+      SUBROUTINE GET_MESH_INDEX_CONF_PROJ(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,KINDEX,KSSO,KISSOX,KISSOY)
+!     ###############################################################
+!
+!!**** *GET_MESH_INDEX_CONF_PROJ* get the grid mesh where point (lat,lon) is located
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    V. Masson         Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original    12/09/95
+!!
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+USE MODE_GRIDTYPE_CONF_PROJ
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+INTEGER,                       INTENT(IN)    :: KGRID_PAR ! size of PGRID_PAR
+INTEGER,                       INTENT(IN)    :: KL        ! number of points
+REAL,    DIMENSION(KGRID_PAR), INTENT(IN)    :: PGRID_PAR ! grid parameters
+REAL,    DIMENSION(KL),        INTENT(IN)    :: PLAT      ! latitude of the point
+REAL,    DIMENSION(KL),        INTENT(IN)    :: PLON      ! longitude of the point
+INTEGER, DIMENSION(KL),        INTENT(OUT)   :: KINDEX    ! index of the grid mesh where the point is
+INTEGER,                       INTENT(IN)    :: KSSO      ! number of subgrid mesh in each direction
+INTEGER, DIMENSION(KL),        INTENT(OUT)   :: KISSOX    ! X index of the subgrid mesh
+INTEGER, DIMENSION(KL),        INTENT(OUT)   :: KISSOY    ! Y index of the subgrid mesh
+!
+!*    0.2    Declaration of other local variables
+!            ------------------------------------
+!
+REAL                              :: ZLAT0    ! reference latitude
+REAL                              :: ZLON0    ! reference longitude
+REAL                              :: ZRPK     ! projection parameter 
+!                                             !   K=1 : stereographic north pole
+!                                             ! 0<K<1 : Lambert, north hemisphere
+!                                             !   K=0 : Mercator
+!                                             !-1<K<0 : Lambert, south hemisphere
+!                                             !   K=-1: stereographic south pole
+REAL                              :: ZBETA    ! angle between grid and reference longitude
+REAL                              :: ZLATOR   ! latitude  of point of coordinates X=0, Y=0
+REAL                              :: ZLONOR   ! longitude of point of coordinates X=0, Y=0
+INTEGER                           :: IIMAX    ! number of points in I direction
+INTEGER                           :: IJMAX    ! number of points in J direction
+REAL, DIMENSION(:), ALLOCATABLE   :: ZX       ! X conformal coordinate of grid mesh
+REAL, DIMENSION(:), ALLOCATABLE   :: ZY       ! Y conformal coordinate of grid mesh
+REAL, DIMENSION(:), ALLOCATABLE   :: ZDX      ! X grid mesh size
+REAL, DIMENSION(:), ALLOCATABLE   :: ZDY      ! Y grid mesh size
+!
+REAL, DIMENSION(SIZE(PLON))       :: ZLON     ! longitude
+!
+REAL, DIMENSION(:), ALLOCATABLE   :: ZXLIM    ! X left   limit of grid mesh (dim IIMAX+1)
+REAL, DIMENSION(:), ALLOCATABLE   :: ZYLIM    ! Y bottom limit of grid mesh (dim IJMAX+1)
+!
+INTEGER                           :: JI       ! loop counter in x
+INTEGER                           :: JJ       ! loop counter in y
+INTEGER                           :: JL       ! loop counter on input points
+!----------------------------------------------------------------------------
+!
+!*    1.     Uncode parameters of the grid
+!            -----------------------------
+!
+CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,ZLAT0,ZLON0,ZRPK,ZBETA,&
+                            ZLATOR,ZLONOR,IIMAX,IJMAX        )
+!
+ALLOCATE(ZX (IIMAX*IJMAX))
+ALLOCATE(ZY (IIMAX*IJMAX))
+ALLOCATE(ZDX(IIMAX*IJMAX))
+ALLOCATE(ZDY(IIMAX*IJMAX))
+!
+CALL GET_GRIDTYPE_CONF_PROJ(PGRID_PAR,                       &
+                            PX=ZX,PY=ZY,PDX=ZDX,PDY=ZDY      )
+!
+!*    2.     Limits of grid meshes in x and y
+!            --------------------------------
+!
+ALLOCATE(ZXLIM(IIMAX+1))
+ZXLIM(1) = ZX(1) - ZDX(1)/2.
+DO JI=2,IIMAX
+  JL = JI
+  ZXLIM(JI) = ZX(JL) - (ZDX(JL-1)+ZDX(JL))/4.
+END DO
+ZXLIM(IIMAX+1) = ZX(IIMAX) + ZDX(IIMAX)/2.
+
+ALLOCATE(ZYLIM(IJMAX+1))
+ZYLIM(1) = ZY(1) - ZDY(1)/2.
+DO JJ=2,IJMAX
+  JL = 1 + (JJ-1) * IIMAX
+  ZYLIM(JJ) = ZY(JL) - (ZDY(JL-IIMAX)+ZDY(JL))/4.
+END DO
+ZYLIM(IJMAX+1) = ZY(1+(IIMAX-1)*IJMAX) + ZDY(1+(IIMAX-1)*IJMAX)/2.
+!
+!
+DEALLOCATE(ZX )
+DEALLOCATE(ZY )
+DEALLOCATE(ZDX)
+DEALLOCATE(ZDY)
+!
+!*    2.     Reshifts the longitudes with respect to projection reference point
+!            ------------------------------------------------------------------
+!
+ZLON(:) = PLON(:)+NINT((ZLON0-PLON(:))/360.)*360.
+!
+!*    3.     Projection
+!            ----------
+!
+ALLOCATE(ZX (SIZE(PLAT)))
+ALLOCATE(ZY (SIZE(PLAT)))
+!
+CALL XY_CONF_PROJ(ZLAT0,ZLON0,ZRPK,ZBETA,ZLATOR,ZLONOR, &
+                  ZX,ZY,PLAT,ZLON                       )
+!
+!
+!
+!*    5.     Localisation of the data points on (x,y) grid
+!            ---------------------------------------------
+!
+DO JL=1,SIZE(PLON)
+  IF (     ZX(JL)<ZXLIM(1) .OR. ZX(JL)>ZXLIM(IIMAX+1) &
+      .OR. ZY(JL)<ZYLIM(1) .OR. ZY(JL)>ZYLIM(IJMAX+1) ) THEN
+    KINDEX(JL) = 0
+    IF (KSSO/=0) THEN
+      KISSOX(JL) = 0
+      KISSOY(JL) = 0
+    END IF
+    CYCLE
+  END IF
+  JI = COUNT (ZX(JL)>=ZXLIM(:))
+  JJ = COUNT (ZY(JL)>=ZYLIM(:))
+  KINDEX(JL) = (JJ-1) * IIMAX + JI
+!
+!
+!*    6.     Localisation of the data points on in the subgrid of this mesh
+!            --------------------------------------------------------------
+!
+  IF (KSSO/=0) THEN
+    KISSOX(JL) = 1 + INT( FLOAT(KSSO) * (ZX(JL)-ZXLIM(JI))/(ZXLIM(JI+1)-ZXLIM(JI)) )
+    KISSOY(JL) = 1 + INT( FLOAT(KSSO) * (ZY(JL)-ZYLIM(JJ))/(ZYLIM(JJ+1)-ZYLIM(JJ)) )
+  END IF
+END DO
+!
+!-------------------------------------------------------------------------------
+!
+DEALLOCATE(ZXLIM)
+DEALLOCATE(ZYLIM)
+!
+DEALLOCATE(ZX )
+DEALLOCATE(ZY )
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE GET_MESH_INDEX_CONF_PROJ

@@ -457,7 +457,7 @@
 
       data( 9+n_head+4*n_chan+n_temp+n_hum) = (rads%sensor)
       data(10+n_head+4*n_chan+n_temp+n_hum) = TRANSFER(rads%dvar1_error,1.0)
-      data(11+n_head+4*n_chan+n_temp+n_hum:11+n_head+4*n_chan+n_temp+n_hum+max_bias_section)&
+      data(11+n_head+4*n_chan+n_temp+n_hum:10+n_head+4*n_chan+n_temp+n_hum+max_bias_section)&
                                                               = rads%bias_section(1:max_bias_section)
     ENDIF
 
@@ -513,7 +513,7 @@
     rads%dvar1_error = TRANSFER(data(10+n_head+4*n_chan+n_temp+n_hum),1)
    
     rads%bias_section(1:max_bias_section) = &
-      data(11+n_head+4*n_chan+n_temp+n_hum:11+n_head+4*n_chan+n_temp+n_hum+max_bias_section)
+      data(11+n_head+4*n_chan+n_temp+n_hum:10+n_head+4*n_chan+n_temp+n_hum+max_bias_section)
    
     rads%n_header      = n_head
     rads%n_channels    = n_chan
@@ -563,7 +563,7 @@
     INTEGER FUNCTION GET_SCAN_RTOVS(scan,sens)
 
     INTEGER, INTENT(IN) :: scan   ,sens
-    REAL :: GET_SCAN_RTOVS_bis 
+    REAL :: GET_SCAN_RTOVS_bis
 
 
    GET_SCAN_RTOVS = scan
@@ -577,14 +577,15 @@
     ENDIF
    ENDIF
 
+   IF( sens == 3 )then
+    GET_SCAN_RTOVS = scan
+   ENDIF
 
    IF( sens == 4 )then
-
     IF ((scan > 90) .OR. (scan < 1)) THEN
       PRINT *, ' UNRECOGNIZED SCAN POSITION:ISCAN', scan
       GET_SCAN_RTOVS = 90
     ELSE
-
 !      GET_SCAN_RTOVS = (scan+2)/3-2
 !      IF(GET_SCAN_RTOVS .lt. 1 )GET_SCAN_RTOVS=1
       GET_SCAN_RTOVS_bis = scan/3.
@@ -593,6 +594,17 @@
       GET_SCAN_RTOVS = MIN(30,GET_SCAN_RTOVS)
     ENDIF
    ENDIF
+
+   IF(sens == 6)then
+    IF ((scan > 64) .OR. (scan < 1)) THEN
+      PRINT *, ' UNRECOGNIZED SCAN POSITION:ISCAN', scan
+      GET_SCAN_RTOVS = 64
+    ELSE
+!      GET_SCAN_RTOVS = MIN(1+(scan-2)/5,13)
+      GET_SCAN_RTOVS = scan/5+1 
+    ENDIF
+   ENDIF
+    
 !    PRINT *, '  SCAN POSITION:ISCAN', scan,sens
 
     RETURN

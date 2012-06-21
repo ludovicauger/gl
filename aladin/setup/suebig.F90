@@ -53,6 +53,7 @@ SUBROUTINE SUEBIG(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !          Modified 01-06-06 by K. YESSAD:
 !          - relaxation of thin layer hypothesis: new geometric array RCORIC
 !          Modified : 02-04-11 A. Bogatchev: Remove reading of namelist NAMDYN
+!          Modified : 05-03-01 F. Bouyssel (REFLRHC, TEQH)
 !      ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,8 +64,8 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,&
  & NDLSM    ,NMSMAX   ,NSMAX    ,NSPEC2   ,NDGUNL   ,&
  & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG     
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,&
- & NGPTOT, NGPTOTG  ,RSTRET   ,REFLCAPE ,REFLKUO  ,TEQC     ,&
- & TEQK  
+ & NGPTOT, NGPTOTG  ,RSTRET   ,REFLCAPE ,REFLKUO  ,REFLRHC  ,&
+ & TEQC  , TEQK     , TEQH
 USE YEMGEO   , ONLY : EDELX      ,EDELY
 USE YEMLAP   , ONLY : NCPL4M,NESM0
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
@@ -494,20 +495,21 @@ IF ( LOUTPUT ) THEN
 ENDIF
 
 ! *     8. Set correction factor for tendency of Q used in physics
-!         for inhibating convection: TEQK, TEQC
+!         for inhibating convection: TEQK, TEQC, TEQH
 !       -----------------------------------------------------------
 
 TEQK = REFLKUO / MIN(EDELX, EDELY)
 TEQC = REFLCAPE / MIN(EDELX, EDELY)
+TEQH = REFLRHC / MIN(EDELX, EDELY)
 
-!     WARNING: THIS EXPRESSION OF TEQK/C IS INITIALIZED IN THE
+!     WARNING: THIS EXPRESSION OF TEQK/C/H IS INITIALIZED IN THE
 !     PRESENT ROUTINE FOR ALADIN AND IN SUGEM1 FOR ARPEGE-IFS.
 !     IN CASE OF MODIFICATION YOU HAVE TO CONTROL CONSISTENCY
 !     BETWEEN THE TWO EXPRESSIONS.
 
 IF (LOUTPUT) THEN
   WRITE (NULOUT,*) ' '
-  WRITE (NULOUT,*) ' coefficient TEQK = ',TEQK,', TEQC = ',TEQC
+  WRITE (NULOUT,*) ' coefficient TEQK = ',TEQK,', TEQC = ',TEQC,', TEQH = ',TEQH
   WRITE (NULOUT,*) ' '
 ENDIF
 IF (ALLOCATED(ZREV)) DEALLOCATE(ZREV)

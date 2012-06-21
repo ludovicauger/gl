@@ -1,0 +1,79 @@
+!     ######spl
+      MODULE MODD_CH_TEB_n
+!     ######################
+!
+!!
+!!    PURPOSE
+!!    -------
+!     
+!   
+!
+!!
+!!**  IMPLICIT ARGUMENTS
+!!    ------------------
+!!      None
+!!
+!
+!!    AUTHOR
+!!    ------
+!!  P. Tulet   *Meteo France*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!  16/07/03 (P. Tulet)  restructured for externalization
+!------------------------------------------------------------------------------
+!
+!*       0.   DECLARATIONS
+!             ------------
+!
+USE MODD_SURFMAX, ONLY: JPMODELMAX
+IMPLICIT NONE
+
+TYPE CH_TEB_t
+!
+  CHARACTER(LEN=6)              :: CCH_DRY_DEP = "WES89 "   !  deposition scheme
+  REAL, DIMENSION(:,:), POINTER :: XDEP                     ! final dry deposition
+                                                            ! velocity  for town
+  CHARACTER(LEN=6), DIMENSION(:), POINTER :: CSV            ! name of the scalar var.
+  INTEGER    :: NSV_CHSBEG, NSV_CHSEND                      ! chemical begin and ending
+                                                            ! index of the HSV/CSV array
+  INTEGER    :: NBEQ                                        ! number of chemical species
+                                                            ! in the surface scheme
+  CHARACTER(LEN=6), DIMENSION(:), POINTER :: CCH_NAMES      ! NAME OF CHEMICAL SPECIES
+                                                            ! (FOR DIAG ONLY)
+!
+END TYPE CH_TEB_t
+
+TYPE(CH_TEB_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: CH_TEB_MODEL
+
+CHARACTER(LEN=6), POINTER :: CCH_DRY_DEP=>NULL()
+REAL, DIMENSION(:,:), POINTER :: XDEP=>NULL()
+CHARACTER(LEN=6), DIMENSION(:), POINTER :: CSV=>NULL()
+INTEGER, POINTER :: NSV_CHSBEG=>NULL(), NSV_CHSEND=>NULL()
+INTEGER, POINTER :: NBEQ=>NULL()
+CHARACTER(LEN=6), DIMENSION(:), POINTER :: CCH_NAMES=>NULL()
+
+CONTAINS
+
+SUBROUTINE CH_TEB_GOTO_MODEL(KFROM, KTO)
+INTEGER, INTENT(IN) :: KFROM, KTO
+!
+! Save current state for allocated arrays
+CH_TEB_MODEL(KFROM)%XDEP=>XDEP
+CH_TEB_MODEL(KFROM)%CSV=>CSV
+CH_TEB_MODEL(KFROM)%CCH_NAMES=>CCH_NAMES
+
+!
+! Current model is set to model KTO
+CCH_DRY_DEP=>CH_TEB_MODEL(KTO)%CCH_DRY_DEP
+XDEP=>CH_TEB_MODEL(KTO)%XDEP
+CSV=>CH_TEB_MODEL(KTO)%CSV
+NSV_CHSBEG=>CH_TEB_MODEL(KTO)%NSV_CHSBEG
+NSV_CHSEND=>CH_TEB_MODEL(KTO)%NSV_CHSEND
+NBEQ=>CH_TEB_MODEL(KTO)%NBEQ
+CCH_NAMES=>CH_TEB_MODEL(KTO)%CCH_NAMES
+
+
+END SUBROUTINE CH_TEB_GOTO_MODEL
+
+END MODULE MODD_CH_TEB_n

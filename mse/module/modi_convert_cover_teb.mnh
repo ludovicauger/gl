@@ -1,0 +1,53 @@
+!     ######spl
+      MODULE MODI_CONVERT_COVER_TEB
+!     #########################
+INTERFACE
+!
+      SUBROUTINE CONVERT_COVER_TEB   (PCOVER,                             &
+                                      PZ0_TOWN,                           &
+                                      PALB_ROOF,                          &
+                                      PEMIS_ROOF,PHC_ROOF,PTC_ROOF,       &
+                                      PD_ROOF,                            &
+                                      PALB_ROAD,                          &
+                                      PEMIS_ROAD,PHC_ROAD,PTC_ROAD,       &
+                                      PD_ROAD,                            &
+                                      PALB_WALL,                          &
+                                      PEMIS_WALL,PHC_WALL,PTC_WALL,       &
+                                      PD_WALL,                            &
+                                      PBLD_HEIGHT,                        &
+                                      PWALL_O_HOR,PCAN_HW_RATIO,PBLD,     &
+                                      PH_TRAFFIC,  PLE_TRAFFIC,           &
+                                      PH_INDUSTRY, PLE_INDUSTRY           )
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PCOVER
+!
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PZ0_TOWN
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PALB_ROOF
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PEMIS_ROOF
+REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL   :: PHC_ROOF
+REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL   :: PTC_ROOF
+REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL   :: PD_ROOF
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PALB_ROAD
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PEMIS_ROAD
+REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL   :: PHC_ROAD
+REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL   :: PTC_ROAD
+REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL   :: PD_ROAD
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PALB_WALL
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PEMIS_WALL
+REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL   :: PHC_WALL
+REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL   :: PTC_WALL
+REAL, DIMENSION(:,:), INTENT(OUT), OPTIONAL   :: PD_WALL
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PBLD_HEIGHT
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PWALL_O_HOR
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PCAN_HW_RATIO
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PBLD
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PH_TRAFFIC
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PLE_TRAFFIC
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PH_INDUSTRY
+REAL, DIMENSION(:),   INTENT(OUT), OPTIONAL   :: PLE_INDUSTRY
+!
+END SUBROUTINE CONVERT_COVER_TEB
+!
+END INTERFACE
+!
+END MODULE MODI_CONVERT_COVER_TEB

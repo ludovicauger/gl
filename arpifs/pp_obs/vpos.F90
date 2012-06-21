@@ -2,6 +2,8 @@ SUBROUTINE VPOS(CDCONF,KST,KEND,KSTGLO,                                   &
  & PU,PUL,PVID,PV,PVL,PVOR,PT,PTL,PTM,PSPD,PSVD,PEV,PSP,PSPL,PSPM,        &
  & LDQ,   PQ,   LDQDER,   PQL,  PQM,  LDL,   PL,   LDLDER,   PLL,  PLM,   &
  & LDI,   PI,   LDIDER,   PIL,  PIM,  LDA,   PA,   LDADER,   PAL,  PAM,   &
+ & LDS,   PS,   LDSDER,   PSL,  PSM,  LDR,   PR,   LDRDER,   PRL,  PRM,   &
+ & LDGR,  PGR,  LDGRDER,  PGRL, PGRM, LDTKE, PTKE, LDTKEDER, PTKEL,PTKEM, &
  & LDO3,  PO3,  LDO3DER,  PO3L, PO3M, LDEXT, PEXT, LDEXTDER, PEXTL,PEXTM, &
  & POROG,PRCORI,PGM,POROGL,POROGM)  
 
@@ -70,6 +72,22 @@ USE YOM_YGFL , ONLY : NGFL_EXT
 ! PA           : Cloud fraction
 ! LDADER       : .TRUE. if cloud fraction derivative present
 ! PAL,PAM      : Cloud fraction longitudinal/x and meridional/y derivatives
+! LDS          : .TRUE. if snow present
+! PS           : Snow
+! LDSDER       : .TRUE. if snow derivative present
+! PSL,PSM      : Snow longitudinal/x and meridional/y derivatives
+! LDR          : .TRUE. if rain present
+! PR           : Rain
+! LDRDER       : .TRUE. if rain derivative present
+! PRL,PRM      : Rain longitudinal/x and meridional/y derivatives
+! LDGR         : .TRUE. if graupel present
+! PGR          : Graupel
+! LDGRDER      : .TRUE. if graupel derivative present
+! PGRL,PGRM    : Graupel longitudinal/x and meridional/y derivatives
+! LDTKE        : .TRUE. if TKE present
+! PTKE         : TKE
+! LDTKEDER     : .TRUE. if TKE derivative present
+! PTKEL,PTKEM  : TKE longitudinal/x and meridional/y derivatives
 ! LDO3         : .TRUE. if ozone present
 ! PO3          : Ozone
 ! LDO3DER      : .TRUE. if ozone derivatives present
@@ -123,6 +141,7 @@ USE YOM_YGFL , ONLY : NGFL_EXT
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!    G. Hello     : 05-01-26 arome gfl
 !     ------------------------------------------------------------------
 #endif
 
@@ -167,6 +186,26 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PA(NPROMA,NFLEVG)
 LOGICAL                          :: LDADER ! Argument NOT used
 REAL(KIND=JPRB)                  :: PAL(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PAM(NPROMA,NFLEVG) ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDS 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS(NPROMA,NFLEVG) 
+LOGICAL                          :: LDSDER ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSL(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PSM(NPROMA,NFLEVG) ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDR 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR(NPROMA,NFLEVG) 
+LOGICAL                          :: LDRDER ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRL(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PRM(NPROMA,NFLEVG) ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDGR 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGR(NPROMA,NFLEVG) 
+LOGICAL                          :: LDGRDER ! Argument NOT used
+REAL(KIND=JPRB)                  :: PGRL(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PGRM(NPROMA,NFLEVG) ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDTKE 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKE(NPROMA,NFLEVG) 
+LOGICAL                          :: LDTKEDER ! Argument NOT used
+REAL(KIND=JPRB)                  :: PTKEL(NPROMA,NFLEVG) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PTKEM(NPROMA,NFLEVG) ! Argument NOT used
 LOGICAL           ,INTENT(IN)    :: LDO3 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(NPROMA,NFLEVG) 
 LOGICAL                          :: LDO3DER ! Argument NOT used
@@ -279,6 +318,7 @@ ENDIF
 
 CALL POS(CDCONF,KST,KEND,XFPLEV,NXFPLEV,KSTGLO,FPVALH,FPVBH,NFPLEV,ZIOROG,ZTSI,ZTSO, &
  & PU,PUL,PVID,PV,PVL,PVOR,PT,PTL,PTM,LDQ,PQ,LDQDER,PQL,PQM,LDL,PL,LDI,PI,    &
+ & LDS,PS,LDR,PR,LDGR,PGR,LDTKE,PTKE,&
  & PSP,PSPL,PSPM,LDEXT,PEXT,LDEXTDER,PEXTL,PEXTM,LDA,PA,LDO3,PO3,PSPD,PSVD,   &
  & PEV,ZOROG,ZRCORI,ZGM,ZOROGL,ZOROGM,GPP(1,1,IBL),NFPGT1,ZAUX,NFPAUXB,       &
  & ZGPP(1,IEXTPTR))  
@@ -287,13 +327,12 @@ CALL POS(CDCONF,KST,KEND,XFPLEV,NXFPLEV,KSTGLO,FPVALH,FPVBH,NFPLEV,ZIOROG,ZTSI,Z
 !              --------------------------------------------------------------
 
 IMSFROST0=MWRENU0+2
-CALL PHYMFPOS(NPROMA,KST,KEND,ZOROG,ZGM,PU,PV,PT,LDQ,PQ,LDL,PL,LDI,PI,PSP, &
- & ZGPP(1,MTRENU0),ZGPP(1,MFSNNU0),ZGPP(1,MWRENU0),ZGPP(1,IMSFROST0),      &
- & ZGPP(1,MVVHV),  ZGPP(1,MVFZ0F), ZGPP(1,MVFITM), ZGPP(1,MVVZ0H),         &
- & ZGPP(1,MVFVEG), ZGPP(1,MVVIVEG),ZGPP(1,MVVARG), ZGPP(1,MVVD2),          &
- & ZGPP(1,MVVSAB),                                                         &
- & ZXFU(1,MXTCLS),ZXFU(1,MXRHCLS),ZXFU(1,MXUCLS), ZXFU(1,MXVCLS),          &
- & ZAUX,NFPAUXB,GPP(1,1,IBL),NFPGT1)  
+CALL PHYMFPOS(NPROMA,KST,KEND,ZOROG,ZGM,PU,PV,PT,LDQ,PQ,LDL,PL,LDI,PI,LDR, &
+ & PR,LDS,PS,LDGR,PGR,PSP,ZGPP(1,MTRENU0),ZGPP(1,MFSNNU0),ZGPP(1,MWRENU0), &
+ & ZGPP(1,IMSFROST0),ZGPP(1,MVVHV),  ZGPP(1,MVFZ0F), ZGPP(1,MVFITM),       &
+ & ZGPP(1,MVVZ0H),ZGPP(1,MVFVEG), ZGPP(1,MVVIVEG),ZGPP(1,MVVARG),          &
+ & ZGPP(1,MVVD2),ZGPP(1,MVVSAB),ZXFU(1,MXTCLS),ZXFU(1,MXRHCLS),            &
+ & ZXFU(1,MXUCLS), ZXFU(1,MXVCLS),ZAUX,NFPAUXB,GPP(1,1,IBL),NFPGT1)  
 
 !*       6.    WRITE OUT GRIDPOINT FIELDS INTO BUFFERS/WORKFILES
 !              -------------------------------------------------

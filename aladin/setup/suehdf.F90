@@ -57,12 +57,15 @@ SUBROUTINE SUEHDF(LDSLHD)
 !         in the upper stratosphere; ZPKDV renamed into Z_PDILEV for
 !         consistency with suhdf.F90.
 !        F. Vana      : 29-Oct-2004 cleaning + new setup of HD
+!        F. Vana      : 08-Feb-2005 splitting of the global LSLHD key.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NMSMAX   ,NSMAX    ,NUMP     ,LSPT
+USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_T  ,LSLHD_Q  ,LSLHD_O3 ,&
+ & LSLHD_SVD ,LSLHD_SPD
 USE YOMDYN   , ONLY : REXPDH   ,HRDIRVOR ,HRDIRDIV ,HRDIRT    ,&
  & HRDIRQ    ,HRDIRO3   ,HRDIRPD   ,HRDIRVD   ,HRDIRSP   ,&
  & FRANDH   ,SLEVDH   ,SLEVDH3  ,&
@@ -87,7 +90,12 @@ LOGICAL,INTENT(IN) :: LDSLHD
 
 INTEGER(KIND=JPIM) :: IM, IN, JLEV, JMLOC, JN
 
-REAL(KIND=JPRB) :: ZEPS, ZP1DH, ZPKDH, ZPRESCR, Z_PDILEV, ZP1DHS
+REAL(KIND=JPRB) :: ZEPS, ZP1DH, ZPKDH, ZPRESCR, Z_PDILEV, ZP1DHS, &
+                & ZPKDH_REF, ZPKDH_SLHD
+
+LOGICAL ::  LLSLHD_W  ,LLSLHD_T  ,LLSLHD_Q  ,LLSLHD_O3 ,&
+        & LLSLHD_SVD ,LLSLHD_SPD
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -109,6 +117,15 @@ IF (LHOOK) CALL DR_HOOK('SUEHDF',0,ZHOOK_HANDLE)
 !              --------------------------------
 
 IF(ALLOCATED(RDIGFLE)) RDIGFLE(:,:,:) = 0.0_JPRB
+
+! * 1.0: Initialization of SLHD keys
+
+LLSLHD_W  = LDSLHD .AND. LSLHD_W
+LLSLHD_T  = LDSLHD .AND. LSLHD_T
+LLSLHD_Q  = LDSLHD .AND. LSLHD_Q
+LLSLHD_O3 = LDSLHD .AND. LSLHD_O3
+LLSLHD_SVD= LDSLHD .AND. LSLHD_SVD
+LLSLHD_SPD= LDSLHD .AND. LSLHD_SPD
 
 ! * 1.1: 3D variables.
 
@@ -199,11 +216,19 @@ ELSE
           Z_PDILEV=MIN(Z_PDILEV,1.0_JPRB/SLEVDH3)
         ENDIF
 
+        ZPKDH_REF=ZPKDH*Z_PDILEV
         ! * Diffusion reduction in case of SLHD:
         IF (LDSLHD) THEN
-          ZPKDH=ZPKDH*(Z_PDILEV - SDRED)
+          ZPKDH_SLHD=ZPKDH*(Z_PDILEV - SDRED)
         ELSE
-          ZPKDH=ZPKDH*Z_PDILEV
+          ZPKDH_SLHD=ZPKDH_REF
+        ENDIF
+
+        ! * vorticity and divergence
+        IF (LLSLHD_W) THEN
+          ZPKDH=ZPKDH_SLHD
+        ELSE
+          ZPKDH=ZPKDH_REF
         ENDIF
 
         ! * vorticity:
@@ -212,7 +237,13 @@ ELSE
         ! * divergence:
         RDIDIVE(JLEV,IN)=ZPKDH*HRDIRDIV
 
+
         ! * temperature:
+        IF (LLSLHD_T) THEN
+          ZPKDH=ZPKDH_SLHD
+        ELSE
+          ZPKDH=ZPKDH_REF
+        ENDIF
         IF (LSPT) THEN
           RDITE(JLEV,IN)=ZPKDH*HRDIRT
         ENDIF
@@ -220,11 +251,21 @@ ELSE
         ! -- GFL variables:
 
         ! * specific humidity:
+        IF (LLSLHD_Q) THEN
+          ZPKDH=ZPKDH_SLHD
+        ELSE
+          ZPKDH=ZPKDH_REF
+        ENDIF
         IF (YQ%LSP) THEN
           RDIGFLE(JLEV,IN,YQ%MPSP)=ZPKDH*HRDIRQ
         ENDIF
 
         ! * ozone:
+        IF (LLSLHD_O3) THEN
+          ZPKDH=ZPKDH_SLHD
+        ELSE
+          ZPKDH=ZPKDH_REF
+        ENDIF
         IF (YO3%LSP) THEN
           RDIGFLE(JLEV,IN,YO3%MPSP)=ZPKDH*HRDIRO3
         ENDIF
@@ -234,11 +275,21 @@ ELSE
         ! -- end of GFL variables:
 
         ! * NH pressure departure variable:
+        IF (LLSLHD_SPD) THEN
+          ZPKDH=ZPKDH_SLHD
+        ELSE
+          ZPKDH=ZPKDH_REF
+        ENDIF
         IF(LNHDYN) THEN
           RDIPDE(JLEV,IN)=ZPKDH*HRDIRPD
         ENDIF
 
         ! * NH vertical divergence variable:
+        IF (LLSLHD_SVD) THEN
+          ZPKDH=ZPKDH_SLHD
+        ELSE
+          ZPKDH=ZPKDH_REF
+        ENDIF
         IF(LNHDYN) THEN
           RDIVDE(JLEV,IN)=ZPKDH*HRDIRVD
         ENDIF
@@ -249,7 +300,7 @@ ELSE
 
   ! * Computation of RDS[X]:
 
-  IF (LDSLHD) THEN
+  IF (LLSLHD_W .OR. LLSLHD_SVD) THEN
 
     ZEPS=1.E-6_JPRB
     ZP1DHS=MAX(2.0_JPRB*ZEPS,SLEVDHS*VP00)
@@ -280,14 +331,16 @@ ELSE
           ENDIF
           ZPKDH=ZPKDH*Z_PDILEV
 
-          ! * vorticity:
-          RDSVORE(JLEV,IN)=ZPKDH*HRDSRVOR
+          IF (LLSLHD_W) THEN
+            ! * vorticity:
+            RDSVORE(JLEV,IN)=ZPKDH*HRDSRVOR
 
-          ! * divergence: 
-          RDSDIVE(JLEV,IN)=ZPKDH*HRDSRDIV
+            ! * divergence: 
+            RDSDIVE(JLEV,IN)=ZPKDH*HRDSRDIV
+          ENDIF
 
           ! * NH vertical divergence variable:
-          IF(LNHDYN) THEN
+          IF(LNHDYN.AND.LLSLHD_SVD) THEN
             RDSVDE(JLEV,IN)=ZPKDH*HRDSRVD
           ENDIF
 
@@ -301,7 +354,7 @@ ENDIF
 
 ! * 1.2: 2D variables.
 
-IF (HRDIRSP .NE. 0.0_JPRB) THEN
+IF (HRDIRSP /= 0.0_JPRB) THEN
   WRITE(NULOUT,*) 'SUEHDF:    ****WARNING****               '
   WRITE(NULOUT,*) 'DIFFUSING SURFACE PRESSURE IS DANGEROUS -'
   WRITE(NULOUT,*) 'IT IS BETTER TO ABORT YOUR TRIAL: IF YOU '

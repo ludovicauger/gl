@@ -49,6 +49,7 @@ SUBROUTINE SUPONG
 !   11-Oct-2002 J. Masek   addition of the new sponge, comments, cleaning
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   08-Jun-2004 J. Masek   NH cleaning (NPDVAR), removal of old sponge
+!   25-Nov-2004 Y. Seity   Add new variables for GPRCP
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -79,6 +80,9 @@ REAL(KIND=JPRB) :: ZARG, ZPIS, ZTSTEP
 REAL(KIND=JPRB) :: ZQ     (NFLEVG)  ! specific humidity q
 REAL(KIND=JPRB) :: ZL     (NFLEVG)  ! specific mass of liquid water qw
 REAL(KIND=JPRB) :: ZI     (NFLEVG)  ! specific mass of ice qi
+REAL(KIND=JPRB) :: ZRR     (NFLEVG)  ! specific mass of rain qr
+REAL(KIND=JPRB) :: ZS     (NFLEVG)  ! specific mass of snow qs
+REAL(KIND=JPRB) :: ZG     (NFLEVG)  ! specific mass of graupel qg
 REAL(KIND=JPRB) :: ZPIF   (NFLEVG)  ! pi at full levels
 REAL(KIND=JPRB) :: ZALPH  (NFLEVG)  ! alpha
 REAL(KIND=JPRB) :: ZLNPR  (NFLEVG)  ! delta(pi)/pi
@@ -254,6 +258,17 @@ ELSEIF ( NSPONGE == 2 ) THEN
       ZI(JLEV) = 0.0_JPRB
     ENDIF
 
+    ! No sponge for rain, snow and graupel
+    ! rain
+    ZRR(1:NFLEVG) = 0.0_JPRB
+
+    ! snow
+    ZS(1:NFLEVG) = 0.0_JPRB
+
+    ! graupel
+    ZG(1:NFLEVG) = 0.0_JPRB
+
+
     ! NH pressure departure
     IF ( LNHDYN ) THEN
       ZPD(JLEV) = SPSPD(JLEV, 1)
@@ -288,8 +303,10 @@ ELSEIF ( NSPONGE == 2 ) THEN
   ! compute R, cp, kappa
   CALL GPRCP( &
    & 1        ,1        ,1        ,NFLEVG   ,ZQ       , &
-   & ZI       ,ZL       ,ZCP      ,ZR       ,ZKAPPA     &
+   & ZI     , ZL     , ZRR     , ZS     , ZG     , &
+   & ZCP    , ZR     , ZKAPPA   &
    & )  
+
 
   IF ( LNHDYN ) THEN
 

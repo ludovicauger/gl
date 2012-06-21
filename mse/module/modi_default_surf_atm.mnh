@@ -1,0 +1,13 @@
+!     ######spl
+      MODULE MODI_DEFAULT_SURF_ATM
+!     #############################
+INTERFACE
+      SUBROUTINE DEFAULT_SURF_ATM(POUT_TSTEP)
+!
+!
+REAL,              INTENT(OUT) :: POUT_TSTEP! time step for writing
+!
+END SUBROUTINE DEFAULT_SURF_ATM
+!
+END INTERFACE
+END MODULE MODI_DEFAULT_SURF_ATM

@@ -1,10 +1,10 @@
 SUBROUTINE LANHSI( &
  ! --- INPUT ------------------------------------------------------------------
  & KPROMA,KSTART,KPROF,KFLEV,&
- & LDTWOTL,LDSPRT,LDIMPF,&
+ & LDTWOTL,LDSPRT,LDIMPF,LDGWADV,&
  & PRD,PRG,PSITR,PSITRA,&
- & PUT0,PVT0,PDIVT0,PQT0,PLT0,PIT0,PSVDT0,PSPDT0,&
- & PUT9,PVT9,PDIVT9,PQT9,PLT9,PIT9,PSVDT9,PSPDT9,&
+ & PUT0,PVT0,PDIVT0,PQT0,PLT0,PIT0,PRT0,PST0,PGT0,PSVDT0,PSPDT0,&
+ & PUT9,PVT9,PDIVT9,PQT9,PLT9,PIT9,PRT9,PST9,PGT9,PSVDT9,PSPDT9,& 
  & PTT0L,PTT0M,PSPT0L,PSPT0M,PSPD0L,PSPD0M,&
  & PTT9L,PTT9M,PSPT9L,PSPT9M,PSPD9L,PSPD9M,&
  & PRCORI,PREDIV,&
@@ -43,6 +43,7 @@ SUBROUTINE LANHSI( &
 !          LDTWOTL  - .T./.F.: two-time/three-time level semi-lag. scheme.
 !          LDSPRT   - .T./.F.: RT / T in spectral space.
 !          LDIMPF   - .T./.F.: Coriolis term/no Coriolis term in the SI scheme.
+!          LDGWADV  - simply set linear terms to 0 (usefull for "gw" scheme)
 !          PRD      - dry air constant.
 !          PRG      - constant g (gravity acceleration).
 !          PSITR    - reference temperature Tref for SI scheme.
@@ -53,6 +54,9 @@ SUBROUTINE LANHSI( &
 !          PQT0     - humidity at t.
 !          PLT0     - cloud liquid water at t.
 !          PIT0     - cloud ice at t.
+!          PRT0     - rain at t.
+!          PST0     - snow at t.
+!          PGT0     - graupel at t.
 !          PSVDT0   - rescaled vertical divergence at time t.
 !          PSPDT0   - rescaled pressure departure at time t.
 !          PUT9     - U-component of the wind at t-dt.
@@ -61,6 +65,9 @@ SUBROUTINE LANHSI( &
 !          PQT9     - humidity at t-dt.
 !          PLT9     - liquid water at t-dt.
 !          PIT9     - ice at t-dt.
+!          PRT9     - rain at t-dt.
+!          PST9     - snow at t-dt.
+!          PGT9     - graupel at t-dt.
 !          PSVDT9   - rescaled vertical divergence at time t-dt.
 !          PSPDT9   - rescaled pressure departure at time t-dt.
 !          PTT0L    - zonal derivative of the t temperature.
@@ -99,8 +106,8 @@ SUBROUTINE LANHSI( &
 !          PSPDS9   - semi-implicit term at time t-dt for P-hat equation.
 !          PLPD0    - semi-implicit term at time t for d equation.
 !          PLPD9    - semi-implicit term at time t-dt for d equation.
-!          PDPD0    - semi-implicit term at time t for gw equation.
-!          PDPD9    - semi-implicit term at time t-dt for gw equation.
+!          PDPD0    - semi-implicit term at time t for "gw" equation.
+!          PDPD9    - semi-implicit term at time t-dt for "gw" equation.
 
 !        INPUT-TEST:
 !          CDLOCK   - contains the name of the current subroutine;
@@ -136,18 +143,18 @@ SUBROUTINE LANHSI( &
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       Modified 04-02-06: Y. Seity : new arg to GPRCP (rain, snow and graupel)
+!       20-Feb-2005 J. Vivoda GWADV scheme (no L term for "gw" formulation)
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDYN, ONLY  : SIDPHI
-USE YOMDYNA, ONLY : LGWADV
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -155,6 +162,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 LOGICAL           ,INTENT(IN)    :: LDTWOTL 
 LOGICAL           ,INTENT(IN)    :: LDSPRT 
 LOGICAL           ,INTENT(IN)    :: LDIMPF 
+LOGICAL           ,INTENT(IN)    :: LDGWADV 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRD 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRG 
 REAL(KIND=JPRB)                  :: PSITR ! Argument NOT used
@@ -165,6 +173,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIT0(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT0(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PST0(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGT0(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(KPROMA,KFLEV) 
@@ -173,6 +184,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT9(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIT9(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT9(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PST9(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGT9(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0L(KPROMA,KFLEV) 
@@ -201,11 +215,12 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDS0(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDS9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLPD0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLPD9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDPD0(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDPD9(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPD0(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPD9(KPROMA,0:KFLEV) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT:
-! * INPUT-TEST:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZCP9 (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZR9  (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZKAP9(KPROMA,KFLEV)
@@ -216,6 +231,8 @@ REAL(KIND=JPRB) :: ZDUM(KPROMA,KFLEV)
 INTEGER(KIND=JPIM) :: IPROFS, JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "gprcp.intfb.h"
 #include "seve.intfb.h"
@@ -224,118 +241,147 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LANHSI',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LANHSI',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LANHSI') CALL ABOR1('LANHSI: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
-IPROFS=KPROF-KSTART+1
+IF( LDGWADV )THEN
 
-! * Variables at time 0 (SL3TL and SL2TL).
-
-!   - Computation of SI terms for continuity, T and Pcha equations.
-DO JLEV=1,KFLEV
-  ZSVDT(KSTART:KPROF,JLEV)=PSVDT0(KSTART:KPROF,JLEV)/PREDIV(KSTART:KPROF)
-ENDDO
-CALL SIPTP(KPROMA,1,PDIVT0(KSTART,1),ZSVDT(KSTART,1),&
- & PSPDS0(KSTART,1),PTOD0(KSTART,1),PSDIV0(KSTART),IPROFS)  
-!   - Computation of SI terms for momentum equation.
-CALL SIDD(KPROMA,1,PGAGT0L(KSTART,1),ZDUM(KSTART,1),&
- & PSPD0L(KSTART,1),PTT0L(KSTART,1),PSPT0L(KSTART),IPROFS)  
-CALL SIDD(KPROMA,1,PGAGT0M(KSTART,1),ZDUM(KSTART,1),&
- & PSPD0M(KSTART,1),PTT0M(KSTART,1),PSPT0M(KSTART),IPROFS)  
-!   - Computation of SI terms for rescaled "pseudo" vertical divergence eqn.
-CALL SEVE(KPROMA,1,PSPDT0(KSTART,1),PLPD0(KSTART,1),IPROFS)
-PLPD0(KSTART:KPROF,1:KFLEV)=(PRG*PRG/(PRD*PSITRA))*PLPD0(KSTART:KPROF,1:KFLEV)
-
-!   - Obtain SI term for gw equation from SI term for d_hat equation.
-IF ( LGWADV ) THEN
-
-! a) SI term for gw equation is zero on lower boundary.
-  PDPD0(KSTART:KPROF,KFLEV) = 0.0_JPRB
-
-! b) Vertical summation of d_hat SI term to obtain SI term for gw at 
-!    all interface levels above lower boundary.
-  DO JLEV=KFLEV,1,-1
-    PDPD0(KSTART:KPROF,JLEV-1) = PDPD0(KSTART:KPROF,JLEV) + &
-     & PLPD0(KSTART:KPROF,JLEV) * SIDPHI(JLEV)  
-  ENDDO
-
-ENDIF
-
-! * Variables at time 9 (SL3TL only).
-
-IF (.NOT.LDTWOTL) THEN
-!   - Computation of SI terms for continuity, T and Pcha equations.
-  DO JLEV=1,KFLEV
-    ZSVDT(KSTART:KPROF,JLEV)=PSVDT9(KSTART:KPROF,JLEV)/PREDIV(KSTART:KPROF)
-  ENDDO
-  CALL SIPTP(KPROMA,1,PDIVT9(KSTART,1),ZSVDT(KSTART,1),&
-   & PSPDS9(KSTART,1),PTOD9(KSTART,1),PSDIV9(KSTART),IPROFS)  
-!   - Computation of SI terms for momentum equation.
-  CALL SIDD(KPROMA,1,PGAGT9L(KSTART,1),ZDUM(KSTART,1),&
-   & PSPD9L(KSTART,1),PTT9L(KSTART,1),PSPT9L(KSTART),IPROFS)  
-  CALL SIDD(KPROMA,1,PGAGT9M(KSTART,1),ZDUM(KSTART,1),&
-   & PSPD9M(KSTART,1),PTT9M(KSTART,1),PSPT9M(KSTART),IPROFS)  
-!   - Computation of SI terms for rescaled "pseudo" vertical divergence eqn.
-  CALL SEVE(KPROMA,1,PSPDT9(KSTART,1),PLPD9(KSTART,1),IPROFS)
-  PLPD9(KSTART:KPROF,1:KFLEV)=(PRG*PRG/(PRD*PSITRA))*PLPD9(KSTART:KPROF,1:KFLEV)
-
-!   - Obtain SI term for gw equation from SI term for d_hat equation.
-  IF ( LGWADV ) THEN
-
-!   a) SI term for gw equation is zero on lower boundary.
-    PDPD9(KSTART:KPROF,KFLEV) = 0.0_JPRB
-
-!   b) Vertical summation of d_hat SI term to obtain SI term for gw at
-!      all interface levels above lower boundary.
-    DO JLEV=KFLEV,1,-1
-      PDPD9(KSTART:KPROF,JLEV-1) = PDPD9(KSTART:KPROF,JLEV) + &
-       & PLPD9(KSTART:KPROF,JLEV) * SIDPHI(JLEV)  
-    ENDDO
-
-  ENDIF
-
-ENDIF
-
-! * For "spectral RT" option, adjust semi-implicit term in
-!   T-equation to compensate for later multiplication by R/Rd
-
-IF (LDSPRT) THEN
-  IF (LDTWOTL) THEN
-    CALL GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQT0,PIT0,PLT0,ZCP9,ZR9,ZKAP9)
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        PTOD0(JROF,JLEV)=PRD*PTOD0(JROF,JLEV)/ZR9(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ELSE
-    CALL GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQT9,PIT9,PLT9,ZCP9,ZR9,ZKAP9)
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        PTOD0(JROF,JLEV)=PRD*PTOD0(JROF,JLEV)/ZR9(JROF,JLEV)
-        PTOD9(JROF,JLEV)=PRD*PTOD9(JROF,JLEV)/ZR9(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ENDIF
-ENDIF
-
-! * Add semi-implicit Coriolis terms to momentum eqn SI terms
-!   if required (LDIMPF=.T.).
-
-IF (LDIMPF) THEN
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
-      PGAGT0L(JROF,JLEV)=PGAGT0L(JROF,JLEV)-PRCORI(JROF)*PVT0(JROF,JLEV)
-      PGAGT0M(JROF,JLEV)=PGAGT0M(JROF,JLEV)+PRCORI(JROF)*PUT0(JROF,JLEV)
-      IF (.NOT.LDTWOTL) THEN
-        PGAGT9L(JROF,JLEV)=PGAGT9L(JROF,JLEV)-PRCORI(JROF)*PVT9(JROF,JLEV)
-        PGAGT9M(JROF,JLEV)=PGAGT9M(JROF,JLEV)+PRCORI(JROF)*PUT9(JROF,JLEV)
-      ENDIF
+      PGAGT0L(JROF,JLEV)=0.0_JPRB
+      PGAGT0M(JROF,JLEV)=0.0_JPRB
+      PTOD0  (JROF,JLEV)=0.0_JPRB
+      PSPDS0 (JROF,JLEV)=0.0_JPRB
+      PLPD0  (JROF,JLEV)=0.0_JPRB
+      PDPD0  (JROF,JLEV)=0.0_JPRB
     ENDDO
   ENDDO
+  DO JROF=KSTART,KPROF
+    PSDIV0 (JROF)     =0.0_JPRB
+    PDPD0  (JROF,0)   =0.0_JPRB
+  ENDDO
+
+  IF(.NOT.LDTWOTL)THEN
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        PGAGT9L(JROF,JLEV)=0.0_JPRB
+        PGAGT9M(JROF,JLEV)=0.0_JPRB
+        PTOD9  (JROF,JLEV)=0.0_JPRB
+        PSPDS9 (JROF,JLEV)=0.0_JPRB
+        PLPD9  (JROF,JLEV)=0.0_JPRB
+        PDPD9  (JROF,JLEV)=0.0_JPRB
+      ENDDO
+    ENDDO
+    DO JROF=KSTART,KPROF
+      PSDIV9 (JROF)     =0.0_JPRB
+      PDPD9  (JROF,0)   =0.0_JPRB
+    ENDDO
+  ENDIF
+
+ELSE
+
+  IPROFS=KPROF-KSTART+1
+
+  ! * Variables at time 0 (SL3TL and SL2TL).
+
+  !   - Computation of SI terms for continuity, T and Pcha equations.
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      ZSVDT(JROF,JLEV)=PSVDT0(JROF,JLEV)/PREDIV(JROF)
+    ENDDO
+  ENDDO
+  CALL SIPTP(KPROMA,1,PDIVT0(KSTART,1),ZSVDT(KSTART,1),&
+   & PSPDS0(KSTART,1),PTOD0(KSTART,1),PSDIV0(KSTART),IPROFS)  
+  !   - Computation of SI terms for momentum equation.
+  CALL SIDD(KPROMA,1,PGAGT0L(KSTART,1),ZDUM(KSTART,1),&
+   & PSPD0L(KSTART,1),PTT0L(KSTART,1),PSPT0L(KSTART),IPROFS)  
+  CALL SIDD(KPROMA,1,PGAGT0M(KSTART,1),ZDUM(KSTART,1),&
+   & PSPD0M(KSTART,1),PTT0M(KSTART,1),PSPT0M(KSTART),IPROFS)  
+  !   - Computation of SI terms for rescaled "pseudo" vertical divergence eqn.
+  CALL SEVE(KPROMA,1,PSPDT0(KSTART,1),PLPD0(KSTART,1),IPROFS)
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      PLPD0(JROF,JLEV)=(PRG*PRG/(PRD*PSITRA))*PLPD0(JROF,JLEV)
+    ENDDO
+  ENDDO
+
+  ! * Variables at time 9 (SL3TL only).
+
+  IF (.NOT.LDTWOTL) THEN
+  !   - Computation of SI terms for continuity, T and Pcha equations.
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        ZSVDT(JROF,JLEV)=PSVDT9(JROF,JLEV)/PREDIV(JROF)
+      ENDDO
+    ENDDO
+    CALL SIPTP(KPROMA,1,PDIVT9(KSTART,1),ZSVDT(KSTART,1),&
+     & PSPDS9(KSTART,1),PTOD9(KSTART,1),PSDIV9(KSTART),IPROFS)  
+    !   - Computation of SI terms for momentum equation.
+    CALL SIDD(KPROMA,1,PGAGT9L(KSTART,1),ZDUM(KSTART,1),&
+     & PSPD9L(KSTART,1),PTT9L(KSTART,1),PSPT9L(KSTART),IPROFS)  
+    CALL SIDD(KPROMA,1,PGAGT9M(KSTART,1),ZDUM(KSTART,1),&
+     & PSPD9M(KSTART,1),PTT9M(KSTART,1),PSPT9M(KSTART),IPROFS)  
+    !   - Computation of SI terms for rescaled "pseudo" vertical divergence eqn.
+    CALL SEVE(KPROMA,1,PSPDT9(KSTART,1),PLPD9(KSTART,1),IPROFS)
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        PLPD9(JROF,JLEV)=(PRG*PRG/(PRD*PSITRA))*PLPD9(JROF,JLEV)
+      ENDDO
+    ENDDO
+
+  ENDIF
+
+  ! * For "spectral RT" option, adjust semi-implicit term in
+  !   T-equation to compensate for later multiplication by R/Rd
+
+  IF (LDSPRT) THEN
+    IF (LDTWOTL) THEN
+      CALL GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQT0,PIT0,PLT0,PRT0,PST0,PGT0,&
+       & ZCP9,ZR9,ZKAP9)
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KPROF
+          PTOD0(JROF,JLEV)=PRD*PTOD0(JROF,JLEV)/ZR9(JROF,JLEV)
+        ENDDO
+      ENDDO
+    ELSE
+      CALL GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQT9,PIT9,PLT9,PRT9,PST9,PGT9,&
+       & ZCP9,ZR9,ZKAP9)
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KPROF
+        PTOD0(JROF,JLEV)=PRD*PTOD0(JROF,JLEV)/ZR9(JROF,JLEV)
+        PTOD9(JROF,JLEV)=PRD*PTOD9(JROF,JLEV)/ZR9(JROF,JLEV)
+        ENDDO
+      ENDDO
+    ENDIF
+  ENDIF
+
+  ! * Add semi-implicit Coriolis terms to momentum eqn SI terms
+  !   if required (LDIMPF=.T.).
+
+  IF (LDIMPF) THEN
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        PGAGT0L(JROF,JLEV)=PGAGT0L(JROF,JLEV)-PRCORI(JROF)*PVT0(JROF,JLEV)
+        PGAGT0M(JROF,JLEV)=PGAGT0M(JROF,JLEV)+PRCORI(JROF)*PUT0(JROF,JLEV)
+      ENDDO
+    ENDDO
+    IF (.NOT.LDTWOTL) THEN
+      DO JLEV=1,KFLEV
+        DO JROF=KSTART,KPROF
+          PGAGT9L(JROF,JLEV)=PGAGT9L(JROF,JLEV)-PRCORI(JROF)*PVT9(JROF,JLEV)
+          PGAGT9M(JROF,JLEV)=PGAGT9M(JROF,JLEV)+PRCORI(JROF)*PUT9(JROF,JLEV)
+        ENDDO
+      ENDDO
+    ENDIF
+  ENDIF
+
 ENDIF
 
 !     ------------------------------------------------------------------

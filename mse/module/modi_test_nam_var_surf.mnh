@@ -1,0 +1,30 @@
+!     ######spl
+MODULE MODI_TEST_NAM_VAR_SURF
+!############################
+!
+INTERFACE TEST_NAM_VAR_SURF
+!
+      SUBROUTINE TEST_NAM_VARC0_SURF(KLUOUT,HNAME,HVAR,       &
+                                     HVALUE1,HVALUE2,HVALUE3, &
+                                     HVALUE4,HVALUE5,HVALUE6, &
+                                     HVALUE7,HVALUE8,HVALUE9  )
+!
+INTEGER,          INTENT(IN)           ::KLUOUT   ! output listing logical unit
+CHARACTER(LEN=*) ,INTENT(IN)           ::HNAME    ! name of the variable to test
+CHARACTER(LEN=*) ,INTENT(IN)           ::HVAR     ! variable to test
+
+CHARACTER(LEN=*) ,INTENT(IN), OPTIONAL ::HVALUE1  ! first possible value
+CHARACTER(LEN=*) ,INTENT(IN), OPTIONAL ::HVALUE2  ! second possible value
+CHARACTER(LEN=*) ,INTENT(IN), OPTIONAL ::HVALUE3  ! third possible value
+CHARACTER(LEN=*) ,INTENT(IN), OPTIONAL ::HVALUE4  ! fourth possible value
+CHARACTER(LEN=*) ,INTENT(IN), OPTIONAL ::HVALUE5  ! fiveth possible value
+CHARACTER(LEN=*) ,INTENT(IN), OPTIONAL ::HVALUE6  ! sixth possible value
+CHARACTER(LEN=*) ,INTENT(IN), OPTIONAL ::HVALUE7  ! seventh possible value
+CHARACTER(LEN=*) ,INTENT(IN), OPTIONAL ::HVALUE8  ! eightth possible value
+CHARACTER(LEN=*) ,INTENT(IN), OPTIONAL ::HVALUE9  ! nineth possible value
+!
+END SUBROUTINE TEST_NAM_VARC0_SURF
+!
+END INTERFACE
+!
+END MODULE MODI_TEST_NAM_VAR_SURF

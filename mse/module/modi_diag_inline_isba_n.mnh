@@ -1,0 +1,38 @@
+!     ######spl
+MODULE MODI_DIAG_INLINE_ISBA_n
+!####################
+!
+INTERFACE
+!
+ SUBROUTINE DIAG_INLINE_ISBA_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA, PHT, PHW,&
+                                PCD, PCDN, PCH, PRI, PHU, PZ0H,                        &
+                                PSFTH, PSFTQ, PSFZON, PSFMER                           )
+!
+REAL, DIMENSION(:), INTENT(IN)       :: PTA    ! atmospheric temperature
+REAL, DIMENSION(:), INTENT(IN)       :: PTS    ! surface temperature
+REAL, DIMENSION(:), INTENT(IN)       :: PQA    ! atmospheric specific humidity
+REAL, DIMENSION(:), INTENT(IN)       :: PPA    ! atmospheric level pressure
+REAL, DIMENSION(:), INTENT(IN)       :: PPS    ! surface pressure
+REAL, DIMENSION(:), INTENT(IN)       :: PRHOA  ! air density
+REAL, DIMENSION(:), INTENT(IN)       :: PZONA  ! zonal wind
+REAL, DIMENSION(:), INTENT(IN)       :: PMERA  ! meridian wind
+REAL, DIMENSION(:), INTENT(IN)       :: PHT    ! atmospheric level height
+REAL, DIMENSION(:), INTENT(IN)       :: PHW    ! atmospheric level height for wind
+REAL, DIMENSION(:), INTENT(IN)       :: PCD    ! drag coefficient for momentum
+REAL, DIMENSION(:), INTENT(IN)       :: PCDN   ! neutral drag coefficient
+REAL, DIMENSION(:), INTENT(IN)       :: PCH    ! drag coefficient for heat
+REAL, DIMENSION(:), INTENT(IN)       :: PRI    ! Richardson number
+REAL, DIMENSION(:), INTENT(IN)       :: PHU    ! near-surface humidity
+REAL, DIMENSION(:), INTENT(IN)       :: PZ0H   ! roughness length for heat
+!
+REAL, DIMENSION(:), INTENT(IN)       :: PSFZON ! zonal friction
+REAL, DIMENSION(:), INTENT(IN)       :: PSFMER ! meridian friction
+REAL, DIMENSION(:), INTENT(IN)       :: PSFTH  ! heat flux (W/m2)
+REAL, DIMENSION(:), INTENT(IN)       :: PSFTQ  ! water flux (kg/m2/s)
+
+!
+END SUBROUTINE DIAG_INLINE_ISBA_n
+!
+END INTERFACE
+!
+END MODULE MODI_DIAG_INLINE_ISBA_n

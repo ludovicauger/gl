@@ -1,0 +1,16 @@
+!     ######spl
+      MODULE MODI_PREP_GRID_EXTERN
+!     #################################
+INTERFACE
+SUBROUTINE PREP_GRID_EXTERN(HFILETYPE,KLUOUT,HGRIDTYPE,HINTERP_TYPE,KNI)
+!
+CHARACTER(LEN=6),  INTENT(IN)    :: HFILETYPE    ! file type
+INTEGER,           INTENT(IN)    :: KLUOUT       ! logical unit of output listing
+CHARACTER(LEN=10), INTENT(OUT)   :: HGRIDTYPE    ! Grid type
+CHARACTER(LEN=6),  INTENT(OUT)   :: HINTERP_TYPE ! Grid type
+INTEGER,           INTENT(OUT)   :: KNI          ! number of points
+
+END SUBROUTINE PREP_GRID_EXTERN
+!
+END INTERFACE
+END MODULE MODI_PREP_GRID_EXTERN

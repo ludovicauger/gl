@@ -1,4 +1,4 @@
-PROGRAM lamflag_odb
+PROGRAM LAMFLAG_ODB
 
 !=====================================================================
 !  Objet : Aladin frame ODB  
@@ -9,30 +9,35 @@ PROGRAM lamflag_odb
 !---------------------------------------------------------------------
 !  - 0 -  Declaration des variables
 !----------------------------------
-USE YOMDB
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-implicit none
-INTEGER(KIND=JPIM) :: info(32)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IMPLICIT NONE
+INTEGER(KIND=JPIM) :: INFO(32)
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
 #include "lamflag_odb_select.intfb.h"
  
-!  - 1 -  Ouvertures
-!-----------------------------------
 IF (LHOOK) CALL DR_HOOK('LAMFLAG_ODB',0,ZHOOK_HANDLE)
-call opendb('ECMA','OLD',info,0)
+
+!---------------------------------------------------------------------
+
+!  - 1 -  Ouvertures
+
+CALL OPENDB('ECMA','OLD',INFO,0)
 
 !  - 2 - Selection
-!-----------------------------------
  
-call lamflag_odb_select
+CALL LAMFLAG_ODB_SELECT
 
 !  - 3 -  Fin de programme
-!------------------------------------------------------------------
-call closedb(.true.)
 
-STOP
+CALL CLOSEDB(.TRUE.)
+
+!---------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('LAMFLAG_ODB',1,ZHOOK_HANDLE)
 
-END PROGRAM lamflag_odb
+STOP
+END PROGRAM LAMFLAG_ODB

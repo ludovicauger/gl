@@ -1,0 +1,339 @@
+!     ######spl
+SUBROUTINE COUPLING_TEB_n(HPROGRAM, HCOUPLING,                                             &
+               PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
+               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+               PPEW_A_COEF, PPEW_B_COEF,                                                   &
+               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+               HTEST                                                                       )
+!     ###############################################################################
+!
+!!****  *COUPLING_TEB_n * - Driver for TEB 
+!!
+!!    PURPOSE
+!!    -------
+!
+!!**  METHOD
+!!    ------
+!!
+!!    REFERENCE
+!!    ---------
+!!      
+!!
+!!    AUTHOR
+!!    ------
+!!     V. Masson 
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004
+!!---------------------------------------------------------------
+!
+!
+USE MODD_CSTS,       ONLY : XRD, XCPD, XP00
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+USE MODD_TEB_n, ONLY : TTIME,                                                   &
+                       XT_CANYON, XQ_CANYON, XTI_BLD,                           &
+                       XT_ROOF, XT_ROAD, XT_WALL, XWS_ROOF, XWS_ROAD,           &
+                       TSNOW_ROOF, TSNOW_ROAD,                                  &
+                       XH_TRAFFIC, XLE_TRAFFIC, XH_INDUSTRY, XLE_INDUSTRY,      &
+                       XZ0_TOWN, XBLD, XBLD_HEIGHT, XWALL_O_HOR, XCAN_HW_RATIO, &
+                       XALB_ROOF, XEMIS_ROOF, XHC_ROOF,XTC_ROOF, XD_ROOF,       &
+                       XALB_ROAD, XEMIS_ROAD, XHC_ROAD,XTC_ROAD, XD_ROAD,       &
+                       XALB_WALL, XEMIS_WALL, XHC_WALL,XTC_WALL, XD_WALL,       &
+                       XSVF_ROAD, XSVF_WALL
+USE MODD_CH_TEB_n,   ONLY : CCH_DRY_DEP, XDEP, NBEQ, NSV_CHSBEG, NSV_CHSEND
+!
+USE MODI_TEB
+USE MODI_ADD_FORECAST_TO_DATE_SURF
+USE MODI_DIAG_INLINE_TEB_n
+USE MODI_CH_DEP_TOWN
+! 
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
+                                              ! 'E' : explicit
+                                              ! 'I' : implicit
+INTEGER,             INTENT(IN)  :: KYEAR     ! current year (UTC)
+INTEGER,             INTENT(IN)  :: KMONTH    ! current month (UTC)
+INTEGER,             INTENT(IN)  :: KDAY      ! current day (UTC)
+REAL,                INTENT(IN)  :: PTIME     ! current time since midnight (UTC, s)
+INTEGER,             INTENT(IN)  :: KI        ! number of points
+INTEGER,             INTENT(IN)  :: KSV       ! number of scalars
+INTEGER,             INTENT(IN)  :: KSW       ! number of short-wave spectral bands
+REAL, DIMENSION(KI), INTENT(IN)  :: PTSUN     ! solar time                    (s from midnight)
+REAL,                INTENT(IN)  :: PTSTEP    ! atmospheric time-step                 (s)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZREF     ! height of T,q forcing                 (m)
+REAL, DIMENSION(KI), INTENT(IN)  :: PUREF     ! height of wind forcing                (m)
+!
+REAL, DIMENSION(KI), INTENT(IN)  :: PTA       ! air temperature forcing               (K)
+REAL, DIMENSION(KI), INTENT(IN)  :: PQA       ! air humidity forcing                  (kg/m3)
+REAL, DIMENSION(KI), INTENT(IN)  :: PRHOA     ! air density                           (kg/m3)
+REAL, DIMENSION(KI,KSV),INTENT(IN) :: PSV     ! scalar variables
+!                                             ! chemistry:   first char. in HSV: '#'  (molecule/m3)
+!                                             !
+CHARACTER(LEN=6), DIMENSION(KSV),INTENT(IN):: HSV  ! name of all scalar variables
+REAL, DIMENSION(KI), INTENT(IN)  :: PU        ! zonal wind                            (m/s)
+REAL, DIMENSION(KI), INTENT(IN)  :: PV        ! meridian wind                         (m/s)
+REAL, DIMENSION(KI,KSW),INTENT(IN) :: PDIR_SW ! direct  solar radiation (on horizontal surf.)
+!                                             !                                       (W/m2)
+REAL, DIMENSION(KI,KSW),INTENT(IN) :: PSCA_SW ! diffuse solar radiation (on horizontal surf.)
+!                                             !                                       (W/m2)
+REAL, DIMENSION(KSW),INTENT(IN)  :: PSW_BANDS ! mean wavelength of each shortwave band (m)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH   ! zenithal angle       (radian from the vertical)
+REAL, DIMENSION(KI), INTENT(IN)  :: PAZIM     ! azimuthal angle      (radian from North, clockwise)
+REAL, DIMENSION(KI), INTENT(IN)  :: PLW       ! longwave radiation (on horizontal surf.)
+!                                             !                                       (W/m2)
+REAL, DIMENSION(KI), INTENT(IN)  :: PPS       ! pressure at atmospheric model surface (Pa)
+REAL, DIMENSION(KI), INTENT(IN)  :: PPA       ! pressure at forcing level             (Pa)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZS       ! atmospheric model orography           (m)
+REAL, DIMENSION(KI), INTENT(IN)  :: PCO2      ! CO2 concentration in the air          (kg/m3)
+REAL, DIMENSION(KI), INTENT(IN)  :: PSNOW     ! snow precipitation                    (kg/m2/s)
+REAL, DIMENSION(KI), INTENT(IN)  :: PRAIN     ! liquid precipitation                  (kg/m2/s)
+!
+!
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFTH     ! flux of heat                          (W/m2)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFTQ     ! flux of water vapor                   (kg/m2/s)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFU      ! zonal momentum flux                   (Pa)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFV      ! meridian momentum flux                (Pa)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFCO2    ! flux of CO2                           (kg/m2/s)
+REAL, DIMENSION(KI,KSV),INTENT(OUT):: PSFTS   ! flux of scalar var.                   (kg/m2/s)
+!
+REAL, DIMENSION(KI), INTENT(OUT) :: PTRAD     ! radiative temperature                 (K)
+REAL, DIMENSION(KI,KSW),INTENT(OUT):: PDIR_ALB! direct albedo for each spectral band  (-)
+REAL, DIMENSION(KI,KSW),INTENT(OUT):: PSCA_ALB! diffuse albedo for each spectral band (-)
+REAL, DIMENSION(KI), INTENT(OUT) :: PEMIS     ! emissivity                            (-)
+!
+REAL, DIMENSION(KI), INTENT(IN) :: PPEW_A_COEF! implicit coefficients
+REAL, DIMENSION(KI), INTENT(IN) :: PPEW_B_COEF! needed if HCOUPLING='I'
+REAL, DIMENSION(KI), INTENT(IN) :: PPET_A_COEF
+REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_A_COEF
+REAL, DIMENSION(KI), INTENT(IN) :: PPET_B_COEF
+REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_B_COEF
+CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
+!
+!
+!*      0.2    declarations of local variables
+!
+INTEGER                     :: ILUOUT ! output logical unit
+INTEGER                     :: JSWB   ! loop counter on shortwave spectral bands
+!         
+REAL, DIMENSION(SIZE(PTA))  :: ZQA    ! specific humidity                 (kg/kg)
+REAL, DIMENSION(SIZE(PTA))  :: ZEXNA  ! Exner function at forcing level
+REAL, DIMENSION(SIZE(PTA))  :: ZEXNS  ! Exner function at surface level
+REAL, DIMENSION(SIZE(PTA))  :: ZWIND  ! wind
+!
+! Ouput Diagnostics:
+!
+REAL, DIMENSION(SIZE(PTA))  :: ZU_CANYON   ! wind in canyon
+!
+REAL, DIMENSION(SIZE(PTA))  :: ZRN_ROOF    ! net radiation on roof
+REAL, DIMENSION(SIZE(PTA))  :: ZH_ROOF     ! sensible heat flux on roof
+REAL, DIMENSION(SIZE(PTA))  :: ZLE_ROOF    ! latent heat flux on roof
+REAL, DIMENSION(SIZE(PTA))  :: ZLES_ROOF   ! sublimation heat flux on road
+REAL, DIMENSION(SIZE(PTA))  :: ZGFLUX_ROOF ! storage flux in roof
+REAL, DIMENSION(SIZE(PTA))  :: ZRUNOFF_ROOF! water runoff from roof
+REAL, DIMENSION(SIZE(PTA))  :: ZRN_ROAD    ! net radiation on road
+REAL, DIMENSION(SIZE(PTA))  :: ZH_ROAD     ! sensible heat flux on road
+REAL, DIMENSION(SIZE(PTA))  :: ZLE_ROAD    ! latent heat flux on road
+REAL, DIMENSION(SIZE(PTA))  :: ZLES_ROAD   ! sublimation heat flux on road
+REAL, DIMENSION(SIZE(PTA))  :: ZGFLUX_ROAD ! storage flux in road
+REAL, DIMENSION(SIZE(PTA))  :: ZRUNOFF_ROAD! water runoff from road
+REAL, DIMENSION(SIZE(PTA))  :: ZRN_WALL    ! net radiation on walls
+REAL, DIMENSION(SIZE(PTA))  :: ZH_WALL     ! sensible heat flux on walls
+REAL, DIMENSION(SIZE(PTA))  :: ZLE_WALL    ! latent heat flux on walls
+REAL, DIMENSION(SIZE(PTA))  :: ZGFLUX_WALL ! storage flux in walls
+REAL, DIMENSION(SIZE(PTA))  :: ZRNSNOW_ROOF  ! net radiation over snow
+REAL, DIMENSION(SIZE(PTA))  :: ZHSNOW_ROOF   ! sensible heat flux over snow
+REAL, DIMENSION(SIZE(PTA))  :: ZLESNOW_ROOF  ! latent heat flux over snow
+REAL, DIMENSION(SIZE(PTA))  :: ZGSNOW_ROOF   ! flux under the snow
+REAL, DIMENSION(SIZE(PTA))  :: ZMELT_ROOF    ! snow melt
+REAL, DIMENSION(SIZE(PTA))  :: ZRNSNOW_ROAD  ! net radiation over snow
+REAL, DIMENSION(SIZE(PTA))  :: ZHSNOW_ROAD   ! sensible heat flux over snow
+REAL, DIMENSION(SIZE(PTA))  :: ZLESNOW_ROAD  ! latent heat flux over snow
+REAL, DIMENSION(SIZE(PTA))  :: ZGSNOW_ROAD   ! flux under the snow
+REAL, DIMENSION(SIZE(PTA))  :: ZMELT_ROAD    ! snow melt
+!
+REAL, DIMENSION(SIZE(PTA))  :: ZRN           ! net radiation over town
+REAL, DIMENSION(SIZE(PTA))  :: ZH            ! sensible heat flux over town
+REAL, DIMENSION(SIZE(PTA))  :: ZLE           ! latent heat flux over town
+REAL, DIMENSION(SIZE(PTA))  :: ZGFLUX        ! flux through the ground
+REAL, DIMENSION(SIZE(PTA))  :: ZEVAP         ! evaporation (km/m2/s)
+REAL, DIMENSION(SIZE(PTA))  :: ZRUNOFF       ! runoff over the ground
+REAL, DIMENSION(SIZE(PTA))  :: ZCD           ! drag coefficient
+REAL, DIMENSION(SIZE(PTA))  :: ZCDN          ! neutral drag coefficient
+REAL, DIMENSION(SIZE(PTA))  :: ZCH           ! heat drag
+REAL, DIMENSION(SIZE(PTA))  :: ZRI           ! Richardson number
+REAL, DIMENSION(SIZE(PTA))  :: ZUSTAR        ! friction velocity
+!
+REAL, DIMENSION(SIZE(PTA))  :: ZDIR_ALB      ! direct albedo of town
+REAL, DIMENSION(SIZE(PTA))  :: ZSCA_ALB      ! diffuse albedo of town
+!
+REAL, DIMENSION(SIZE(PTA))  :: ZH_TRAFFIC    ! anthropogenic sensible
+!                                            ! heat fluxes due to traffic
+REAL, DIMENSION(SIZE(PTA))  :: ZLE_TRAFFIC   ! anthropogenic latent
+!                                            ! heat fluxes due to traffic
+REAL, DIMENSION(SIZE(PTA))  :: ZRESA_TOWN    ! aerodynamical resistance
+!
+REAL                        :: ZBEGIN_TRAFFIC_TIME ! start traffic time (solar time, s)
+REAL                        :: ZEND_TRAFFIC_TIME   ! end traffic time   (solar time, s)
+REAL, DIMENSION(SIZE(PTA))  :: ZDIR_SW       ! total direct SW
+REAL, DIMENSION(SIZE(PTA))  :: ZSCA_SW       ! total diffuse SW
+!-------------------------------------------------------------------------------------
+! Preliminaries:
+!-------------------------------------------------------------------------------------
+IF (HTEST/='OK') THEN
+  CALL GET_LUOUT(HPROGRAM,ILUOUT)
+  WRITE(ILUOUT,*) 'There is a fatal problem during the dummy argument transfer to COUPLING_TEB'
+  STOP
+END IF
+!-------------------------------------------------------------------------------------
+!
+! specific humidity (conversion from kg/m3 to kg/kg)
+!
+ZQA(:) = PQA(:) / PRHOA(:)
+!
+! Exner functions
+!
+ZEXNS(:)     = (PPS(:)/XP00)**(XRD/XCPD)
+ZEXNA(:)     = (PPA(:)/XP00)**(XRD/XCPD)
+!
+! scalar fluxes
+!
+PSFTS(:,:) = 0.
+!
+! broadband radiative fluxes
+!
+ZDIR_SW(:) = 0.
+ZSCA_SW(:) = 0.
+DO JSWB=1,KSW
+  ZDIR_SW(:) = ZDIR_SW(:) + PDIR_SW(:,JSWB)
+  ZSCA_SW(:) = ZSCA_SW(:) + PSCA_SW(:,JSWB)
+END DO
+!
+! wind
+!
+ZWIND(:) = SQRT(PU(:)**2+PV(:)**2)
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+! Time evolution
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+!
+TTIME%TIME = TTIME%TIME + PTSTEP
+CALL ADD_FORECAST_TO_DATE_SURF(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DAY,TTIME%TIME)
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+!  Anthropogenic fluxes (except building heating)
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+!
+ZBEGIN_TRAFFIC_TIME = 21600.
+ZEND_TRAFFIC_TIME   = 64800.
+!
+WHERE(       PTSUN>ZBEGIN_TRAFFIC_TIME   &
+      .AND.  PTSUN<ZEND_TRAFFIC_TIME     )
+  ZH_TRAFFIC  (:) = XH_TRAFFIC   (:)
+  ZLE_TRAFFIC (:) = XLE_TRAFFIC  (:)
+ELSEWHERE
+  ZH_TRAFFIC  (:) = 0.
+  ZLE_TRAFFIC (:) = 0.   
+END WHERE
+!
+!--------------------------------------------------------------------------------------
+! Over Urban surfaces/towns:
+!--------------------------------------------------------------------------------------
+!
+CALL TEB  (XT_CANYON, XQ_CANYON, ZU_CANYON,                           &
+     XTI_BLD,                                                         &
+     XT_ROOF, XT_ROAD, XT_WALL, XWS_ROOF,XWS_ROAD,                    &
+     TSNOW_ROOF%SCHEME,                                               &
+     TSNOW_ROOF%WSNOW(:,:,1), TSNOW_ROOF%T(:,:,1),                    &
+     TSNOW_ROOF%RHO(:,:,1), TSNOW_ROOF%ALB(:,1),                      &
+     TSNOW_ROOF%TS(:,1), TSNOW_ROOF%EMIS(:,1),                        &
+     TSNOW_ROAD%SCHEME,                                               &
+     TSNOW_ROAD%WSNOW(:,:,1), TSNOW_ROAD%T(:,:,1),                    &
+     TSNOW_ROAD%RHO(:,:,1), TSNOW_ROAD%ALB(:,1),                      &
+     TSNOW_ROAD%TS(:,1), TSNOW_ROAD%EMIS(:,1),                        &
+     PPS, PPA, ZEXNS, ZEXNA, PTA, ZQA, PRHOA,                         &
+     PLW, ZDIR_SW, ZSCA_SW, PZENITH,                                  &
+     PRAIN, PSNOW, PZREF, PUREF, ZWIND,                               &
+     ZH_TRAFFIC, ZLE_TRAFFIC, XH_INDUSTRY, XLE_INDUSTRY,              &
+     PTSTEP,                                                          &
+     XZ0_TOWN,                                                        &
+     XBLD, XBLD_HEIGHT, XWALL_O_HOR, XCAN_HW_RATIO,                   &
+     XALB_ROOF, XEMIS_ROOF,                                           &
+     XHC_ROOF,XTC_ROOF,XD_ROOF,                                       &
+     XALB_ROAD, XEMIS_ROAD, XSVF_ROAD,                                &
+     XHC_ROAD,XTC_ROAD,XD_ROAD,                                       &
+     XALB_WALL, XEMIS_WALL, XSVF_WALL,                                &
+     XHC_WALL,XTC_WALL,XD_WALL,                                       &
+     ZRN_ROOF, ZH_ROOF, ZLE_ROOF, ZLES_ROOF, ZGFLUX_ROOF,             &
+     ZRUNOFF_ROOF,                                                    &
+     ZRN_ROAD, ZH_ROAD, ZLE_ROAD, ZLES_ROAD, ZGFLUX_ROAD,             &
+     ZRUNOFF_ROAD,                                                    &
+     ZRN_WALL, ZH_WALL, ZLE_WALL, ZGFLUX_WALL,                        &
+     ZRNSNOW_ROOF, ZHSNOW_ROOF, ZLESNOW_ROOF, ZGSNOW_ROOF,            &
+     ZMELT_ROOF,                                                      &
+     ZRNSNOW_ROAD, ZHSNOW_ROAD, ZLESNOW_ROAD, ZGSNOW_ROAD,            &
+     ZMELT_ROAD,                                                      &
+     ZRN, ZH, ZLE, ZGFLUX, ZEVAP, ZRUNOFF,                            &
+     ZUSTAR, ZCD, ZCDN, ZCH, ZRI,                                     &
+     PTRAD, PEMIS, ZDIR_ALB, ZSCA_ALB, ZRESA_TOWN                     )
+!
+!
+!-------------------------------------------------------------------------------------
+! Outputs:
+!-------------------------------------------------------------------------------------
+!
+! Momentum fluxes
+!
+PSFU = 0.
+PSFV = 0.
+WHERE (ZWIND(:)>0.)
+  PSFU(:) = - PRHOA(:) * ZUSTAR(:)**2 * PU(:) / ZWIND(:)
+  PSFV(:) = - PRHOA(:) * ZUSTAR(:)**2 * PV(:) / ZWIND(:)
+END WHERE
+!
+! Heat and CO2 fluxes
+!
+PSFTH(:)        = ZH(:)
+PSFTQ(:)        = ZEVAP(:)
+PSFCO2(:)       = 0.0           ! no CO2 flux in TEB
+!
+DO JSWB=1,SIZE(PSW_BANDS)
+  PDIR_ALB(:,JSWB) = ZDIR_ALB(:)
+  PSCA_ALB(:,JSWB) = ZSCA_ALB(:)
+END DO
+!
+!-------------------------------------------------------------------------------------
+! Scalar fluxes:
+!-------------------------------------------------------------------------------------
+!
+IF (NBEQ>0) THEN
+  IF (CCH_DRY_DEP == "WES89") THEN
+    CALL CH_DEP_TOWN(ZRESA_TOWN,  ZUSTAR, PTA, PTRAD, XWALL_O_HOR,                    &
+                     PSV(:,NSV_CHSBEG:NSV_CHSEND),                                    &
+                     HSV(NSV_CHSBEG:NSV_CHSEND), PSFTS(:,NSV_CHSBEG:NSV_CHSEND),XDEP  )
+  ELSE
+    PSFTS(:,NSV_CHSBEG:NSV_CHSEND) =0.
+  ENDIF
+ENDIF
+!
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+! Inline diagnostics
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+!
+CALL DIAG_INLINE_TEB_n(PTA, PTRAD, PQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF, &
+                       ZCD, ZCDN, ZRI,                                         &
+                       PSFTH, PSFTQ, PSFU, PSFV,                               &
+                       ZRN, ZH, ZLE, ZGFLUX                                    )
+!
+!-------------------------------------------------------------------------------------
+!
+END SUBROUTINE COUPLING_TEB_n

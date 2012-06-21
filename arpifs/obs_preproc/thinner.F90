@@ -57,6 +57,7 @@ SUBROUTINE THINNER(KLEN,PBOXSZ,CD_MODE,&
 !     17/04/2002  CHRISTINA KOPKEN  ECMWF introduce thinning criteria for goesimg
 !     03/07/2003  CHRISTOPHE PAYAN  MF    thinning of GEOWINDs (AMVs or SATAM) from METEOSATs only
 !     15/8/03     Matthew Szyndel ECMWF introduce thinning criteria for MSG
+!     08/02/2005  CHRISTOPHE PAYAN  MF    use of QI1 for SATAM thinning if LMFSCREEN + cleaning IDPTU
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -196,17 +197,12 @@ DO JOBS = 1,ILEN
    & (ISENSOR  == KSENSOR_RQ .OR. KSENSOR_RQ == -1)  
 
   IF(LL_TOSS254 .OR. LL_JUST254) THEN
-    IF (LMFSCREEN) THEN
-!* At MF, the producer code is in IOCH
-      IDPTU = MOBHDR(JOBS,MDB_INSTTYPE_AT_HDR)
-    ELSE
       IDPTU = MOBHDR(JOBS,MDBSBDPT)
-    ENDIF
-  IF(LL_TOSS254 .AND. (IDPTU == 254 .OR. IDPTU == 34 .OR. IDPTU == 160)) &
-      & LL_TYPE(JOBS)=.FALSE.
-    IF(LL_JUST254 .AND. IDPTU /= 254 .AND.IDPTU /= 34 .AND.IDPTU /= 160 ) &
-      & LL_TYPE(JOBS)=.FALSE.
-   ENDIF
+      IF(LL_TOSS254 .AND. (IDPTU == 254 .OR. IDPTU == 34 .OR. IDPTU == 160)) &
+       & LL_TYPE(JOBS)=.FALSE.
+      IF(LL_JUST254 .AND. IDPTU /= 254 .AND.IDPTU /= 34 .AND.IDPTU /= 160 ) &
+       & LL_TYPE(JOBS)=.FALSE.
+  ENDIF
 ENDDO
 
 ICOUNT=COUNT(LL_TYPE(1:ILEN))
@@ -425,7 +421,7 @@ ELSEIF(CD_MODE == 'SATAM') THEN
 !           5.5.1 QUALITY ESTIMATE (DISTANCE FROM OPTIMUM)
 
     IDPTU  = MOBHDR(IOBS,MDBSBDPT)
-    IF(IDPTU == 254) THEN
+    IF(IDPTU == 254 .OR. LMFSCREEN) THEN
     ZOBQI= 100._JPRB - ROBHDR(IOBS,MDBSBQI1)
     ELSEIF(IDPTU == 34) THEN
     ZOBQI= 100._JPRB - ROBHDR(IOBS,MDBSBQI3)

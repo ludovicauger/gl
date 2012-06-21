@@ -1,0 +1,85 @@
+!     ######spl
+      SUBROUTINE DIAG_SEAFLUX_INIT_n(KLU)
+!     #####################
+!
+!!****  *DIAG_SEAFLUX_INIT_n* - routine to initialize SEAFLUX diagnostic variables
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET,           &
+                                XRN, XH, XLE, XGFLUX, XRI,   &
+                                XT2M, XQ2M, XZON10M, XMER10M
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER, INTENT(IN) :: KLU   ! size of arrays
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+!
+!-------------------------------------------------------------------------------
+!
+!* surface energy budget
+!
+IF (LSURF_BUDGET) THEN
+  ALLOCATE(XRN     (KLU))
+  ALLOCATE(XH      (KLU))
+  ALLOCATE(XLE     (KLU))
+  ALLOCATE(XGFLUX  (KLU))
+  !
+  XRN      = XUNDEF
+  XH       = XUNDEF
+  XLE      = XUNDEF
+  XGFLUX   = XUNDEF
+END IF
+!
+!* parameters at 2m
+!
+IF (N2M>=1) THEN
+  ALLOCATE(XRI     (KLU))
+  ALLOCATE(XT2M    (KLU))
+  ALLOCATE(XQ2M    (KLU))
+  ALLOCATE(XZON10M (KLU))
+  ALLOCATE(XMER10M (KLU))
+  !
+  XRI      = XUNDEF
+  XT2M     = XUNDEF
+  XQ2M     = XUNDEF
+  XZON10M  = XUNDEF
+  XMER10M  = XUNDEF
+END IF
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE DIAG_SEAFLUX_INIT_n

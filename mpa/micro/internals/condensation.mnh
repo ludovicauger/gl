@@ -1,0 +1,264 @@
+!     ######spl
+    SUBROUTINE CONDENSATION( KIU, KJU, KKU, KIB, KIE, KJB, KJE, KKB, KKE,          &
+       PPABS, PZZ, PT, PRV, PRC, PRI, PSIGS, PMFCONV, PCLDFR, PSIGRC, OUSERI, OSIGMAS )
+!   ################################################################################
+!
+!!
+!!    PURPOSE
+!!    -------
+!!**  Routine to diagnose cloud fraction, liquid and ice condensate mixing ratios
+!!    and s'rl'/sigs^2
+!!     
+!!    
+!!**  METHOD
+!!    ------
+!!    Based on the large-scale fields of temperature, water vapor, and possibly
+!!    liquid and solid condensate, the conserved quantities r_t and h_l are constructed
+!!    and then fractional cloudiness, liquid and solid condensate is diagnosed.
+!!
+!!    The total variance is parameterized as the sum of  stratiform/turbulent variance
+!!    and a convective variance.
+!!    The turbulent variance is parameterized as a function of first-order moments, and
+!!    the convective variance is modelled as a function of the convective mass flux 
+!!    (units kg/s m^2) as provided by the  mass flux convection scheme.
+!!
+!!    Nota: if the host model does not use prognostic values for liquid and solid condensate
+!!    or does not provide a convective mass flux, put all these values to zero.
+!!      
+!!
+!!    EXTERNAL
+!!    --------
+!!      INI_CST
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!      Module MODD_CST       : contains physical constants
+!!
+!!    REFERENCE
+!!    ---------
+!!      Chaboureau J.P. and P. Bechtold (J. Atmos. Sci. 2002)
+!!
+!!    AUTHOR
+!!    ------
+!!      P. BECHTOLD       * Laboratoire d'Aerologie *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original: 31.1.2002
+!!     modified : 21.3.2002
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_CST
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of dummy arguments :
+!
+!
+INTEGER,                      INTENT(IN)    :: KIU    ! horizontal dimension in x
+INTEGER,                      INTENT(IN)    :: KJU    ! horizontal dimension in y
+INTEGER,                      INTENT(IN)    :: KKU    ! vertical dimension
+INTEGER,                      INTENT(IN)    :: KIB    ! value of the first point in x
+INTEGER,                      INTENT(IN)    :: KIE    ! value of the last  point in x
+INTEGER,                      INTENT(IN)    :: KJB    ! value of the first point in y
+INTEGER,                      INTENT(IN)    :: KJE    ! value of the last  point in y
+INTEGER,                      INTENT(IN)    :: KKB    ! value of the first point in z
+INTEGER,                      INTENT(IN)    :: KKE    ! value of the last  point in z
+REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PPABS  ! pressure (Pa)
+REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PZZ    ! height of model levels (m)
+REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PT     ! grid scale T  (K)
+REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PRV    ! grid scale water vapor mixing ratio (kg/kg)
+LOGICAL, INTENT(IN)                         :: OUSERI ! logical switch to compute both
+						      ! liquid and solid condensate (OUSERI=.TRUE.)
+                                                      ! or only solid condensate (OUSERI=.FALSE.)
+LOGICAL, INTENT(IN)                         :: OSIGMAS! use present global Sigma_s values
+                                                      ! or that from turbulence scheme
+REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRC    ! grid scale r_c mixing ratio (kg/kg)
+REAL, DIMENSION(KIU,KJU,KKU), INTENT(INOUT) :: PRI    ! grid scale r_i (kg/kg)
+REAL, DIMENSION(KIU,KJU,KKU), INTENT(IN)    :: PSIGS  ! Sigma_s from turbulence scheme
+REAL, DIMENSION(:,:,:),       INTENT(IN)    :: PMFCONV! convective mass flux (kg /s m^2)
+REAL, DIMENSION(KIU,KJU,KKU), INTENT(OUT)   :: PCLDFR ! cloud fraction
+REAL, DIMENSION(KIU,KJU,KKU), INTENT(OUT)   :: PSIGRC ! s r_c / sig_s^2
+!
+!
+!*       0.2   Declarations of local variables :
+!
+INTEGER  :: JI, JJ, JK, JKP, JKM  ! loop index
+REAL, DIMENSION(KIU,KJU,KKU) :: ZTLK, ZRT       ! work arrays for T_l and total water mixing ratio
+REAL, DIMENSION(KIU,KJU,KKU) :: ZL              ! length scale
+INTEGER, DIMENSION(KIU,KJU)  :: ITPL            ! top levels of troposphere 
+REAL,    DIMENSION(KIU,KJU)  :: ZTMIN           ! minimum Temp. related to ITPL
+!
+REAL :: ZTEMP, ZLV, ZLS, ZTL, ZPV, ZQSL, ZPIV, ZQSI, ZFRAC, ZCOND, ZCPD ! thermodynamics
+REAL :: ZLL, DZZ, ZZZ                           ! used for length scales 
+REAL :: ZAH, ZA, ZB, ZSBAR, ZQ1, ZSIGMA, ZDRW, ZDTL, ZSIG_CONV ! related to computation of Sig_s
+!
+!*       0.3  Definition of constants :
+!
+!-------------------------------------------------------------------------------
+!
+REAL :: ZL0     = 600.        ! tropospheric length scale
+REAL :: ZCSIGMA = 0.2         ! constant in sigma_s parameterization
+REAL :: ZCSIG_CONV = 0.30E-2  ! scaling factor for ZSIG_CONV as function of mass flux
+!
+!-------------------------------------------------------------------------------
+!
+!
+PCLDFR(:,:,:) = 0. ! Initialize values
+PSIGRC(:,:,:) = 0. ! Initialize values
+!
+!
+DO JK=KKB,KKE
+DO JJ=KJB,KJE
+DO JI=KIB,KIE
+  ZTEMP  = PT(JI,JJ,JK)
+  !latent heat of vaporisation/sublimation
+  ZLV    = XLVTT + ( XCPV - XCL ) * ( ZTEMP - XTT )
+  ZLS    = XLSTT + ( XCPV - XCI ) * ( ZTEMP - XTT )
+!
+    !store temperature at saturation and total water mixing ratio
+  ZRT(JI,JJ,JK)   = PRV(JI,JJ,JK) + PRC(JI,JJ,JK) + PRI(JI,JJ,JK)
+  ZCPD            = XCPD + ZRT(JI,JJ,JK) * XCPV
+  ZTLK(JI,JJ,JK)  = ZTEMP - ZLV*PRC(JI,JJ,JK)/ZCPD - ZLS*PRI(JI,JJ,JK)/ZCPD
+END DO
+END DO
+END DO
+!
+!-------------------------------------------------------------------------------
+! Determine tropopause/inversion  height from minimum temperature
+! 
+ITPL(:,:)  = KIB+1
+ZTMIN(:,:) = 400.
+DO JK = KKB+1,KKE-1
+DO JJ=KJB,KJE
+DO JI=KIB,KIE
+  IF ( PT(JI,JJ,JK) < ZTMIN(JI,JJ) ) THEN
+    ZTMIN(JI,JJ) = PT(JI,JJ,JK)
+    ITPL(JI,JJ) = JK
+  ENDIF
+END DO
+END DO
+END DO
+! 
+! Set the mixing length scale - used for computing the "turbulent part" of Sigma_s
+! 
+ZL(:,:,KIB) = 20.
+DO JK = KKB+1,KKE
+DO JJ=KJB,KJE
+DO JI=KIB,KIE
+      ! free troposphere
+  ZL(JI,JJ,JK) = ZL0
+  ZZZ =  PZZ(JI,JJ,JK) -  PZZ(JI,JJ,KKB)
+  JKP = ITPL(JI,JJ)
+      ! approximate length for boundary-layer
+  IF ( ZL0 > ZZZ ) ZL(JI,JJ,JK) = ZZZ
+      ! gradual decrease of length-scale near and above tropopause
+  IF ( ZZZ > 0.9*(PZZ(JI,JJ,JKP)-PZZ(JI,JJ,KKB)) ) &
+        ZL(JI,JJ,JK) = .6 * ZL(JI,JJ,JK-1)
+END DO
+END DO
+END DO
+!-------------------------------------------------------------------------------
+!
+!
+DO JK=KKB+1,KKE-1
+  JKP=JK+1
+  JKM=JK-1
+  DO JJ=KJB,KJE
+  DO JI=KIB,KIE
+!
+    !latent heats
+    ZTEMP  = PT(JI,JJ,JK)
+    !latent heat of vaporisation/sublimation
+    ZLV    = XLVTT + ( XCPV - XCL ) * ( ZTEMP - XTT )
+    ZLS    = XLSTT + ( XCPV - XCI ) * ( ZTEMP - XTT )
+!
+    ZCPD   = XCPD + ZRT(JI,JJ,JK) * XCPV
+    !temperature at saturation
+    ZTL    = ZTEMP - ZLV*PRC(JI,JJ,JK)/ZCPD - ZLS*PRI(JI,JJ,JK)/ZCPD
+    !saturated water vapor mixing ratio over liquid water
+    ZPV    = EXP( XALPW - XBETAW / ZTL - XGAMW * LOG( ZTL ) )
+    ZQSL   = XRD / XRV * ZPV / ( PPABS(JI,JJ,JK) - ZPV )
+!
+    !saturated water vapor mixing ratio over ice
+    ZPIV   = EXP( XALPI - XBETAI / ZTL - XGAMI * LOG( ZTL ) )
+    ZQSI   = XRD / XRV * ZPIV / ( PPABS(JI,JJ,JK) - ZPIV )
+!
+    !interpolate between liquid and solid as function of temperature
+    ZFRAC = ( 273.16 - ZTL ) / 20.  ! liquid/solid fraction
+    ZFRAC = MAX( 0., MIN(1., ZFRAC ) )
+    IF(.NOT. OUSERI) ZFRAC=0.
+    ZQSL = ( 1. - ZFRAC ) * ZQSL + ZFRAC * ZQSI
+    ZLV  = ( 1. - ZFRAC ) * ZLV  + ZFRAC * ZLS
+!
+    !coefficients a and b
+    ZAH  = ZLV * ZQSL / ( XRV * ZTL**2 )
+    ZA   = 1. / ( 1. + ZLV/ZCPD * ZAH )
+    ZB   = ZAH * ZA
+!
+    !parameterize Sigma_s with first_order closure
+    IF ( ZL0 > PZZ(JI,JJ,JK) ) THEN
+      ZLL = PZZ(JI,JJ,JK) ! approximate length for boundary-layer 
+    ELSE
+      ZLL = ZL0
+    ENDIF
+    ZLL = ZL(JI,JJ,JK)
+    DZZ    =  PZZ(JI,JJ,JKP) - PZZ(JI,JJ,JKM)
+    ZDRW   =  ZRT(JI,JJ,JKP) - ZRT(JI,JJ,JKM)
+    ZDTL   =  ZTLK(JI,JJ,JKP) - ZTLK(JI,JJ,JKM) + XG/ZCPD * DZZ
+!
+    IF( SIZE(PMFCONV) /= 0) THEN
+      ZSIG_CONV = ZCSIG_CONV * PMFCONV(JI,JJ,JK) / ZA ! standard deviation due to convection   
+    ELSE
+      ZSIG_CONV =0.
+    ENDIF
+    ZSIGMA =  SQRT( MAX( 1.E-25, ZCSIGMA * ZCSIGMA * ZLL*ZLL/(DZZ*DZZ)*(&
+             ZA*ZA*ZDRW*ZDRW - 2.*ZA*ZB*ZDRW*ZDTL + ZB*ZB*ZDTL*ZDTL) + &
+                                   ZSIG_CONV * ZSIG_CONV ) )
+    !zsigma should be of order 4.e-4 in lowest 5 km of atmosphere
+!   
+    !normalized saturation deficit
+    ZSBAR = ZA * ( ZRT(JI,JJ,JK) - ZQSL )
+!
+    !switch to take either present computed value of SIGMAS
+    !or that of Meso-nh turbulence scheme
+    IF ( OSIGMAS ) ZSIGMA = PSIGS(JI,JJ,JK)
+!
+    ZSIGMA= MAX( 1.E-12, ZSIGMA )
+    ZQ1   = ZSBAR/ZSIGMA
+!
+    !cloud fraction
+    PCLDFR(JI,JJ,JK) = MAX( 0., MIN(1.,0.5+0.36*ATAN(1.55*ZQ1)) )
+!
+    !total condensate
+    IF (ZQ1 > 0. .AND. ZQ1 <= 2 ) THEN
+      ZCOND = EXP(-1.)+.66*ZQ1+.086*ZQ1*ZQ1
+    ELSE IF (ZQ1 > 2.) THEN
+      ZCOND = ZQ1
+    ELSE
+      ZCOND = EXP( 1.2*ZQ1-1. )
+    ENDIF
+    ZCOND = ZCOND * ZSIGMA
+!   
+    IF ( ZCOND < 1.E-6 ) THEN
+      ZCOND = 0.
+      PCLDFR(JI,JJ,JK) = 0.
+    ENDIF
+!
+    PRC(JI,JJ,JK) = (1.-ZFRAC) * ZCOND ! liquid condensate
+    IF (OUSERI) THEN
+      PRI(JI,JJ,JK) = ZFRAC * ZCOND   ! solid condensate
+    ENDIF
+!
+    ! s r_c/ sig_s^2
+    PSIGRC(JI,JJ,JK) = PCLDFR(JI,JJ,JK)  ! use simple Gaussian relation
+!   
+!
+  END DO
+  END DO
+END DO
+!
+END SUBROUTINE CONDENSATION

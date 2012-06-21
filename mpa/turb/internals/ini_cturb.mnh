@@ -1,0 +1,190 @@
+!     ######spl
+        SUBROUTINE INI_CTURB
+!       ####################
+!
+!!****     *INI_CTURB*  - routine to initialize the turbulence scheme 
+!!                        constants.
+!!
+!!      PURPOSE
+!!      -------
+!         The purpose of this routine is to initialize the turbulence 
+!       scheme constants that are stored in module MODD_CTURB
+!
+!!      METHOD
+!!      ------
+!!        The constants are set to their numerical values
+!!
+!!      EXTERNAL
+!!      --------
+!!        NONE
+!!
+!!      IMPLICIT ARGUMENTS
+!!      ------------------
+!!        Module MODD_CTURB
+!!
+!!      REFERENCE
+!!      ---------
+!!        Book 2 of Meso-NH documentation (module INI_CTURB)
+!!        Book 1 of Meso-NH documentation (Chapter Turbulence)
+!!
+!!      AUTHOR
+!!      ------
+!!        Joan Cuxart       * INM and Meteo-France *
+!!
+!!      MODIFICATIONS
+!!      -------------
+!!        Original          08/08/94
+!!        J.Cuxart          15/06/95   document more precisely the Shuman cts
+!!        P.Jabouille       20/10/99   XCET=0.4
+!!        V.Masson          13/11/02   XALPSBL and XASBL
+!! --------------------------------------------------------------------------
+!
+!*        0. DECLARATIONS
+!            ------------
+!
+USE MODD_CST
+USE MODD_CTURB
+!
+IMPLICIT NONE
+!
+!  ---------------------------------------------------------------------------
+!
+!         1. SETTING THE NUMERICAL VALUES
+!            ----------------------------
+!
+!         1.1 Constants for the turbulent correlations   
+!
+XCMFS= 0.066       !Constant for the momentum flux due to shear (RS)
+!XCMFS= 0.086       !Constant for the momentum flux due to shear (SS)
+!
+! Redelsperger-Sommeria (1981) ......... 0.066=-A/C, A=4/15=0.27, C=C_m=4.
+! Schmidt-Schumann      (1989) ......... 0.086=-A/C, A=(2/3)*(1-Cgm), Cgm=0.55, 
+!                                                C=C_m=3.5
+! Krettenauer-Schumann  (1992) ......... 0.057
+! Schumann              (1994) ......... 0.094
+!
+!
+XCMFB= 0.129      !Constant for the momentum flux due to buoyancy
+!
+! Redelsperger-Sommeria (1981) ......... 0.000 term not accounted
+! Schmidt-Schumann      (1989) ......... 0.129=-B/C, B=1-Cbm, Cbm=0.55, C=Cm=3.5
+!
+!
+XCSHF= 0.167       !Constant for the sensible heat flux(RS)
+!XCSHF= 0.204       !Constant for the sensible heat flux(SS)
+!
+! Redelsperger-Sommeria (1981) ......... 0.167=-D/G, D=2/3, G=Cs=4
+! Schmidt-Schumann      (1989) ......... 0.204=-D/G, D=(2/3)*(1-Cgt),Cgt=0.5
+!                                                    G=1.63
+! Krettenauer-Schumann  (1992) ......... 0.136
+!
+!
+XCHF= 0.167        !Constant for the humidity flux(RS)
+!XCHF= 0.204        !Constant for the humidity flux(SS)
+!
+! Redelsperger-Sommeria (1981) ......... 0.167=J/K, J=2/3, K=Ch=4
+! Schmidt-Schumann      (1989) ......... 0.000 term not accounted
+!   the emulation suggest K=Ch=1.63,J=2/3(0.5)=1/3.............0.204
+!
+!
+XCTV=  0.139       !Constant for the temperature variance(RS)
+!XCTV=  0.202       !Constant for the temperature variance(SS)
+!
+! Redelsperger-Sommeria (1981) ......... 0.139=(HD/IG),H=2,D=2/3,I=2*Ct,G=Cs=4
+!                                               Ct=1.2
+! Schmidt-Schumann      (1989) ......... 0.202=(HD/IG),H=2,D=(2/3)*(1-Cgt),
+!                                               Cgt=0.5,,I=2.02, G=Crt=1.63
+!
+XCHV=  0.139       !Constant for the humidity variance(RS)
+!XCHV=  0.200       !Constant for the humidity variance(SS)
+!
+! Redelsperger-Sommeria (1981) ......... 0.139=(NJ/PK),N=2,J=2/3,P=2*Ct,K=Ch=4
+!                                               Ct=1.2
+! Schmidt-Schumann      (1989) ......... 0.000 term not accounted
+!      emulation: N=2,J=0.33,P=2.02,Ch=1.63======> 0.200
+!
+!
+XCHT1= 0.0695       !Constants for the temperature-humidity correlation(RS)
+XCHT2= 0.0695
+!XCHT1= 0.101       !Constants for the temperature-humidity correlation(SS)
+!XCHT2= 0.101
+!
+! Redelsperger-Sommeria (1981) ......... 1::0.0695=(DQ/GS),D=2/3,Q=1,G=Cs=4,
+!                                               S=Cht=2*Ct=2.4
+!                              ......... 2::0.0695=(RJ/KS),R=1,J=2/3,K=Ch=4,
+!                                               S=Cht=2*Ct=2.4
+! Schmidt-Schumann      (1989) ......... 0.000 terms not accounted
+!  emulation: D=J=0.33, G=K=1.63, Q=R=1, S=2.02 ====> XCHT1=XCHT2=0.101
+!
+!
+XCPR1= XCTV         !Constants for the turbulent Prandtl and Schmidt numbers
+XCPR2= XCHT1
+XCPR3= XCPR2        ! used only for the Schmidt number for scalar variables
+XCPR4= XCPR2
+XCPR5= XCPR2
+!
+! Redelsperger-Sommeria (1981) ......... 1::0.139=(D/GI), D=2/3,G=Cs=4, I=1.2
+!                              ......... 2::0.069=(D/GS), D=2/3,G=Cs=4, S=2.4
+!
+!
+!         1.2 Values in the evolution equation of the TKE
+XCET  = 0.40
+!       Redelsperger-Sommeria (1981) = 0.20
+!       Schmidt-Schumann      (1989) = 0.33
+!       Krettenauer-Schumann  (1992) = 0.33
+!       Bougeault and Lacarrere(1989)= 0.40
+!
+XCED  = 0.70
+!       Redelsperger-Sommeria (1981) = 0.70
+!       Schmidt-Schumann      (1989) = 0.845
+!       Krettenauer-Schumann  (1992) = 0.845
+!       Schumann              (1994) = 0.931
+!
+! 
+!         1.3 Values in the evolution equation of the dissipation of TKE
+XCDP  =  1.46
+!       Duynkerke (1988)             = 1.46
+!
+XCDD  =  1.83
+!       Duynkerke (1988)             = 1.83
+!
+XCDT  =  0.42
+!       Duynkerke (1988)             = 1./(2.38)
+!
+!
+!
+!         1.4 Value for the constant related to K-epsilon derived mixing length
+!
+! It does not take any value because it is implicitly defined by the other 
+! turbulence scheme constants since XLKEPS= XCMFS * XCED
+! Values are given for comparison between schemes
+!       Duynkerke             (1988) = 0.033
+!       Redelsperger-Sommeria (1981) = 0.046
+!       Schmidt-Schumann      (1989) = 0.07
+!       Krettenauer-Schumann  (1992) = 0.048
+!       Schumann              (1994) = 0.093
+!
+!
+!
+!         1.5 Value related to the TKE universal function within SBL
+!
+XALPSBL = 4.63
+!       Redelsperger et al 2001     = 4.63
+!       Wyngaard et al. 1974        = 3.75
+!       Stull 1988                  = 4.75
+!
+XASBL   = 0.5*( XALPSBL**(3./2.)*XKARMAN*XCED + XKARMAN/SQRT(XALPSBL)/XCMFS )
+!       Redelsperger et al 2001
+!
+!
+!
+!
+!         2. MINIMUM VALUES 
+!
+XTKEMIN=1.E-6
+XEPSMIN=1.E-9  
+!
+XLINI=10.   ! BL mixing length
+XLINF=1.E-10! to prevent division by zero
+!
+END SUBROUTINE INI_CTURB

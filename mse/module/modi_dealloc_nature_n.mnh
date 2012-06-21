@@ -1,0 +1,18 @@
+!     ######spl
+    MODULE MODI_DEALLOC_NATURE_n
+!   ############################
+!
+INTERFACE
+!
+SUBROUTINE DEALLOC_NATURE_n
+!
+!*      0.1    declarations of arguments
+!
+!
+END SUBROUTINE DEALLOC_NATURE_n
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_DEALLOC_NATURE_n

@@ -1,0 +1,73 @@
+!     ######spl
+      SUBROUTINE WRITE_SURFL1_ASC(HREC,KL,OFIELD,KRESP,HCOMMENT,HDIR)
+!     #############################################################
+!
+!!****  * - routine to write a logical array
+!!
+!!    PURPOSE
+!!    -------
+!
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      V. Masson      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODI_ERROR_WRITE_SURF_ASC
+!
+USE MODD_IO_SURF_ASC,        ONLY : NUNIT, CMASK
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=16),      INTENT(IN) :: HREC     ! name of the article to be read
+INTEGER,                INTENT(IN) :: KL       ! number of points
+LOGICAL, DIMENSION(KL), INTENT(IN) :: OFIELD   ! array containing the data field
+INTEGER,                INTENT(OUT):: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100),     INTENT(IN) :: HCOMMENT ! comment string
+CHARACTER(LEN=1),       INTENT(IN) :: HDIR     ! type of field :
+                                               ! 'H' : field with
+                                               !       horizontal spatial dim.
+                                               ! '-' : no horizontal dim.
+!
+!*      0.2   Declarations of local variables
+!
+!-------------------------------------------------------------------------------
+!
+KRESP=0
+!
+WRITE(NUNIT,FMT=*,ERR=100) '&'//CMASK//' '//HREC
+WRITE(NUNIT,FMT='(A50)',ERR=100) HCOMMENT(1:50)
+WRITE(NUNIT,FMT=*,ERR=100) OFIELD
+
+RETURN
+100 CALL ERROR_WRITE_SURF_ASC(HREC,KRESP)
+!
+!-------------------------------------------------------------------------------
+END SUBROUTINE WRITE_SURFL1_ASC

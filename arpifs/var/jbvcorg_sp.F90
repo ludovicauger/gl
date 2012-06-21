@@ -20,24 +20,40 @@ SUBROUTINE JBVCORG_SP (CDCONF,KSCALE)
 !     M.Hamrud 03-08-01 GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        K. Yessad     08-Feb-2005 NH in ARPEGE
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMMP    , ONLY : NSPEC2V
-USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2
 USE YOMSP    , ONLY : SPVOR  ,SPDIV  ,SPT  ,SPQ  ,SPO3  ,SPSP, SPGFL
 USE YOM_YGFL , ONLY : YGFL      ,YQ       ,YO3
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM)               :: KSCALE ! Argument NOT used
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSPVORG(NFLEVG,NSPEC2V), ZSPDIVG(NFLEVG,NSPEC2V)
 REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V),   ZSPGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
 REAL(KIND=JPRB) :: ZSPSP(NSPEC2V)
+
+REAL(KIND=JPRB) :: ZDUML_SPD(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUML_SVD(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUML_SVDAUX(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUMG_SPD(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG_SVD(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG_SVDAUX(NFLEVG,NSPEC2V)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "trmtos.intfb.h"
@@ -46,29 +62,38 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('JBVCORG_SP',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IF (CDCONF /= 'P' .AND. CDCONF /= 'Q') THEN
   CALL ABOR1 ('JBVCORG_SP CALLED WITH INVALID CDCONF')
 ENDIF
 
 IF (NPRTRV > 1) THEN
 !  Transpose spectral data to vertical columns
-  CALL TRMTOS (SPVOR,SPDIV,SPT,SPGFL,SPSP, &
-   & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSP, &
+  CALL TRMTOS(&
+   & SPVOR,SPDIV,SPT,ZDUML_SPD,ZDUML_SVD,ZDUML_SVDAUX,SPGFL,SPSP, &
+   & ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG_SPD,ZDUMG_SVD,ZDUMG_SVDAUX,ZSPGFLG,ZSPSP, &
    & 1,.FALSE.)  
 
   CALL APPLY_VCOR (ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG(:,:,YQ%MPSP),&
    & ZSPGFLG(:,:,YO3%MPSP),ZSPSP,NSPEC2V)  
 
 !  Transpose spectral data back to level structure
-  CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSP,&
-   & SPVOR,SPDIV,SPT,SPGFL,SPSP,&
+  CALL TRSTOM(&
+   & ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG_SPD,ZDUMG_SVD,ZDUMG_SVDAUX,ZSPGFLG,ZSPSP,&
+   & SPVOR,SPDIV,SPT,ZDUML_SPD,ZDUML_SVD,ZDUML_SVDAUX,SPGFL,SPSP,&
    & 1,.FALSE.,.FALSE.)  
 
 ELSE
   CALL APPLY_VCOR (SPVOR,SPDIV,SPT,SPQ,SPO3,SPSP,NSPEC2)
 ENDIF
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('JBVCORG_SP',1,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
 
 CONTAINS
 SUBROUTINE APPLY_VCOR (PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPO3G,PSPSPG,KSPEND)
@@ -86,9 +111,10 @@ INTEGER(KIND=JPIM) :: JNM
 REAL(KIND=JPRB) :: ZSPG(NFLEVG), ZSPGTPS(NFLEVG+1), ZSPTPS(NFLEVG+1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+IF (LHOOK) CALL DR_HOOK('APPLY_VCOR',0,ZHOOK_HANDLE)
+
 !                           Vorticity
 
-IF (LHOOK) CALL DR_HOOK('APPLY_VCOR',0,ZHOOK_HANDLE)
 DO JNM=1,KSPEND
   IF (CDCONF=='P') THEN
     CALL MXVA (VCORVO(KSCALE)%MATS(1,1,1),NFLEVG,1,PSPVORG(1,JNM),1, &
@@ -161,4 +187,6 @@ ENDIF
 
 IF (LHOOK) CALL DR_HOOK('APPLY_VCOR',1,ZHOOK_HANDLE)
 END SUBROUTINE APPLY_VCOR
+
+!     ------------------------------------------------------------------
 END SUBROUTINE JBVCORG_SP

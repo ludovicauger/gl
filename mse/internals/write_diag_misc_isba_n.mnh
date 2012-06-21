@@ -1,0 +1,90 @@
+!     ######spl
+      SUBROUTINE WRITE_DIAG_MISC_ISBA_n(HPROGRAM)
+!     #################################
+!
+!!****  *WRITE_DIAG_MISC_ISBA* - writes the ISBA diagnostic fields
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	P. Le Moigne   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    10/2004
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+USE MODI_INIT_IO_SURF_n
+USE MODI_WRITE_SURF
+USE MODI_END_IO_SURF_n
+USE MODD_DIAG_MISC_ISBA_n,ONLY : XCH, XAVG_CH, XHV, XAVG_HV, LSURF_MISC_BUDGET
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
+CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
+CHARACTER(LEN=100):: YCOMMENT       ! Comment string
+!
+!-------------------------------------------------------------------------------
+!
+!         Initialisation for IO
+!
+CALL INIT_IO_SURF_n(HPROGRAM,'NATURE','ISBA  ','WRITE')
+!
+!-------------------------------------------------------------------------------
+!
+IF (LSURF_MISC_BUDGET) THEN
+!
+!*       2.     Miscellaneous fields :
+!               ----------------------
+YRECFM='CH_ISBA'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_CH(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='HV_ISBA'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_HV(:),IRESP,HCOMMENT=YCOMMENT)
+!
+!*       3.     Miscellaneous fields for each patch :
+!               -------------------------------------
+YRECFM='CH_PATCH'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XCH(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='HV_PATCH'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XHV(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+END IF
+!
+!-------------------------------------------------------------------------------
+!
+!         End of IO
+!
+CALL END_IO_SURF_n(HPROGRAM)
+!
+END SUBROUTINE WRITE_DIAG_MISC_ISBA_n

@@ -151,7 +151,8 @@ LOGICAL :: LLFIRST, LLINOR, LLSPOR
 
 INTEGER(KIND=JPIM) :: ICONF, J, IDUM
 
-REAL(KIND=JPRB) :: ZPSC, zjbtovs, zjblam, zjbpara, zjbcost, zjqcost
+REAL(KIND=JPRB) :: ZPSC, zjbtovs, zjblam, zjbpara, zjbcost, zjqcost,&
+         & zjbts
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -228,13 +229,13 @@ IF(LGUESS)THEN
   WRITE(NULOUT,*) '-------Simulator : cost-function Jb --------',&
    & '-------------------------------'  
 
-  CALL CTLVEC_SQNORM(YDVAZX, FJBCOST, FJQCOST, zjbtovs, zjblam, zjbpara)
+  CALL CTLVEC_SQNORM(YDVAZX, FJBCOST, FJQCOST, zjbtovs, zjblam, zjbpara, zjbts)
 
   IF (YDVAZX%LMODERR) THEN
     WRITE(NULOUT,*)'SIM4D NORM INCR INIT, MODERR=',SQRT(FJBCOST),SQRT(FJQCOST)
   ENDIF
 
-  FJBCOST = FJBCOST + zjbtovs + zjblam
+  FJBCOST = FJBCOST + zjbtovs + zjblam + zjbts
 
   YDVAZG%data(:) = 2.0_JPRB * YDVAZX%data(:)
 
@@ -468,7 +469,7 @@ IF (LMPCGL .AND. .NOT.(LAVCGL .OR. LCONGRAD)) THEN
 ENDIF
 
 IF (YDVAZG%LMODERR) THEN
-  CALL CTLVEC_SQNORM(YDVAZG, zjbcost, zjqcost, zjbtovs, zjblam, zjbpara)
+  CALL CTLVEC_SQNORM(YDVAZG, zjbcost, zjqcost, zjbtovs, zjblam, zjbpara, zjbts)
   WRITE(NULOUT,*)'SIM4D NORM GRAD INIT, MODERR=',SQRT(zjbcost),SQRT(zjqcost)
 ENDIF
 !     ------------------------------------------------------------------

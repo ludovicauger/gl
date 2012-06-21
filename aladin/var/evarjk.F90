@@ -1,0 +1,166 @@
+SUBROUTINE EVARJK
+
+!**** *SUEJK*  - Evaluate the Jk cost function and its gradient
+
+!     Purpose.
+!     --------
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUEJK
+
+!        Explicit arguments :
+!        --------------------
+!        None
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See purpose above
+
+!     Externals.
+!     ----------
+!        None
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!        Vincent Guidard & Claude Fischer *CNRM/GMAP*
+
+!     Modifications.
+!     --------------
+!        Original :    01-Apr-2004
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NSPEC2   ,NFLSUR   ,NFD2D   ,NS3D, NFLEVL,&
+ & NUMP  ,NMSMAX  ,NSMAX
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT     ,SPQ     ,SPSP
+USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
+USE YOMLAP   , ONLY : MYMS
+USE YOMMP    , ONLY : MYSETB   ,NBSETSP  ,NPSP
+USE YEMJK    , ONLY : ALPHAK   ,FJKNORM2 ,FJKNORM3 ,&
+ &VAJKGRASP  ,VAJKGRAVOR       ,VAJKGRADIV ,VAJKGRAT   ,VAJKGRAQ   ,& 
+ &SPJKINSP   ,SPJKINVOR        ,SPJKINDIV  ,SPJKINT    ,SPJKINQ
+USE YEMLAP   , ONLY : NCPL4M   ,NESM0
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB) :: ZSPOR(NSPEC2)      , ZSP (NSPEC2)
+REAL(KIND=JPRB) :: ZVOR(NFLSUR,NSPEC2), ZDIV(NFLSUR,NSPEC2)
+REAL(KIND=JPRB) :: ZT  (NFLSUR,NSPEC2), ZQ  (NFLSUR,NSPEC2)
+
+REAL(KIND=JPRB) :: ZJK2(NFD2D), ZJK1(NFLEVL)
+REAL(KIND=JPRB) :: ZJK3(NFLEVL,NS3D)
+REAL(KIND=JPRB) :: ZSUMJK(NUMP)
+
+REAL(KIND=JPRB) ::  ZFM, ZTOTALJK
+
+INTEGER(KIND=JPIM) ::  J, JK, JMLOC, IM, IN, IK ,JN, INM
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "fkstar.h"
+
+!     ------------------------------------------------------------------ 
+IF (LHOOK) CALL DR_HOOK('EVARJK',0,ZHOOK_HANDLE)
+ZVOR = 0.0_JPRB
+ZDIV = 0.0_JPRB
+ZT   = 0.0_JPRB
+ZQ   = 0.0_JPRB
+ZSP  = 0.0_JPRB
+ZSPOR= 0.0_JPRB
+
+!     ------------------------------------------------------------------
+
+!*       1.    EVALUATE Jk cost function and its gradient
+!              ------------------------------------------
+! result = xb - xAA + dx
+IF(NPSP == 1) THEN
+  IF (MYSETB  ==  NBSETSP) THEN
+    DO J=1,NSPEC2
+      ZSP(J)= SPJKINSP(J) + SPSP(J) 
+    ENDDO
+  ENDIF
+ENDIF
+
+DO J=1,NSPEC2
+  DO JK=1,NFLEVL
+    ZVOR(JK,J) = SPJKINVOR(JK,J) + SPVOR(JK,J) 
+    ZDIV(JK,J) = SPJKINDIV(JK,J) + SPDIV(JK,J)
+    ZT  (JK,J) = SPJKINT(JK,J) + SPT(JK,J)
+    ZQ  (JK,J) = SPJKINQ(JK,J) + SPQ(JK,J)
+  ENDDO
+ENDDO
+
+!remain dry
+ZQ= 0.0_JPRB
+
+
+!     3D/2D contributions
+
+ZSUMJK(:) = 0.0_JPRB
+DO JMLOC = 1, NUMP
+  ZJK3 (:,:) = 0.0_JPRB
+  ZJK2 (:)   = 0.0_JPRB
+  ZJK1 (:)   = 0.0_JPRB
+  IM = MYMS(JMLOC)
+  DO JN=0,NCPL4M(IM)-1
+    INM=NESM0(IM)+JN
+    IN = INT(JN/4)
+    ZFM = REAL(2**MIN(1,IM),JPRB)*REAL(2**MIN(1,IN),JPRB)
+    IK = FKSTAR(IN,IM,NSMAX,NMSMAX)
+    DO JK = 1, NFLEVL
+! vorticity
+      ZJK3(JK,1) = ZJK3(JK,1)&
+       & + ALPHAK*FJKNORM3(JK,IK,1)*ZVOR(JK,INM)**2  
+      VAJKGRAVOR(JK,INM) = ALPHAK*2*FJKNORM3(JK,IK,1)*ZVOR(JK,INM)*2.0_JPRB * &
+       & FALTSEL(JK,1)  
+! divergence
+      ZJK3(JK,2) = ZJK3(JK,2)&
+       & + ALPHAK*FJKNORM3(JK,IK,2)*ZDIV(JK,INM)**2  
+      VAJKGRADIV(JK,INM) = ALPHAK*2*FJKNORM3(JK,IK,2)*ZDIV(JK,INM)*2.0_JPRB * &
+       & FALTSEL(JK,2)  
+! temperature
+      ZJK3(JK,3) = ZJK3(JK,3)&
+       & + ALPHAK*FJKNORM3(JK,IK,3)*ZT(JK,INM)**2  
+      VAJKGRAT(JK,INM) = ALPHAK*2*FJKNORM3(JK,IK,3)*ZT(JK,INM)*2.0_JPRB * &
+       & FALTSEL(JK,3)  
+! humidity  
+      ZJK3(JK,4) = ZJK3(JK,4)&
+       & + ALPHAK*FJKNORM3(JK,IK,4)*ZQ(JK,INM)**2  
+      VAJKGRAQ(JK,INM) = ALPHAK*2*FJKNORM3(JK,IK,4)*ZQ(JK,INM)*2.0_JPRB * &
+       & FALTSEL(JK,4)  
+    ENDDO
+! surface pressure
+    IF (MYSETB  ==  NBSETSP) THEN
+      ZJK2(1) = ZJK2(1)&
+       & + ALPHAK*FJKNORM2(IK,1)*ZSP(INM)**2  
+      VAJKGRASP(INM) = ALPHAK*2*FJKNORM2(IK,1)*ZSP(INM)*2.0_JPRB * FSURSEL(1)
+    ENDIF
+  ENDDO
+
+  DO JK = 1, NFLEVL
+    FSPALT(JK,1,JMLOC)= FSPALT(JK,1,JMLOC)+ ZJK3(JK,1)
+    FSPALT(JK,2,JMLOC)= FSPALT(JK,2,JMLOC)+ ZJK3(JK,2)
+    FSPALT(JK,3,JMLOC)= FSPALT(JK,3,JMLOC)+ ZJK3(JK,3)
+    FSPALT(JK,4,JMLOC)= FSPALT(JK,4,JMLOC)+ ZJK3(JK,4)
+  ENDDO
+  FSPSUR(1,JMLOC)     = FSPSUR(1,JMLOC)   + ZJK2(1)
+  ZSUMJK(JMLOC) = SUM(ZJK3(:,:)) + SUM(ZJK2(:))
+  WRITE(NULOUT,*) 'EVARJK: JMLOC,SUM(ZJK3(:,:)),SUM(ZJK2(:))', &
+    & JMLOC,SUM(ZJK3(:,:)),SUM(ZJK2(:))
+ENDDO
+
+ZTOTALJK = SUM(ZSUMJK(:))
+
+WRITE(NULOUT,*) ' Value of the Jk cost function = ',ZTOTALJK
+
+IF (LHOOK) CALL DR_HOOK('EVARJK',1,ZHOOK_HANDLE)
+END SUBROUTINE EVARJK

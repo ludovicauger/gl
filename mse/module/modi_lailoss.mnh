@@ -1,0 +1,26 @@
+!     ######spl
+MODULE MODI_LAILOSS
+!##################
+!
+INTERFACE
+!
+    SUBROUTINE LAILOSS(PRHOA, PLAI,PSEFOLD,PANMAX,PANFM,   &
+                       OMASK,PBSLAI,PBIOMASS               )
+!
+REAL,   DIMENSION(:), INTENT(IN) :: PRHOA   ! air density
+REAL,   DIMENSION(:), INTENT(IN) :: PSEFOLD ! e-folding time for 
+!                                             ! senescence (s)
+REAL,   DIMENSION(:), INTENT(IN) :: PANMAX  ! maximum photosynthesis rate
+REAL,   DIMENSION(:), INTENT(IN) :: PBSLAI  ! ratio of biomass to LAI
+LOGICAL,DIMENSION(:), INTENT(IN) :: OMASK   ! where solar time since midnight (s)
+REAL,   DIMENSION(:), INTENT(INOUT) :: PANFM ! maximum leaf assimilation
+REAL,   DIMENSION(:), INTENT(INOUT) :: PLAI  ! leaf area index (LAI) 
+!
+REAL,   DIMENSION(:), INTENT(OUT)   :: PBIOMASS ! total dry canopy biomass 
+!
+!
+END SUBROUTINE LAILOSS
+!
+END INTERFACE
+!
+END MODULE MODI_LAILOSS

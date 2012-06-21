@@ -29,6 +29,10 @@ TYPE(FULLPOS_TYPE) :: TFP_PSI   ! Velocity potential
 TYPE(FULLPOS_TYPE) :: TFP_KHI   ! Stream function
 TYPE(FULLPOS_TYPE) :: TFP_W     ! atmospheric liquid water
 TYPE(FULLPOS_TYPE) :: TFP_S     ! atmospheric solid water
+TYPE(FULLPOS_TYPE) :: TFP_SN    ! atmospheric snow
+TYPE(FULLPOS_TYPE) :: TFP_RR    ! atmospheric rain (rain + snow in the case LPROCLD)
+TYPE(FULLPOS_TYPE) :: TFP_GR    ! atmospheric graupel
+TYPE(FULLPOS_TYPE) :: TFP_TKE   ! turbulent kinetic energy
 TYPE(FULLPOS_TYPE) :: TFP_TH    ! Potential temperature
 TYPE(FULLPOS_TYPE) :: TFP_THPW  ! wet bulb potential temperature
 TYPE(FULLPOS_TYPE) :: TFP_CLF   ! cloud fraction

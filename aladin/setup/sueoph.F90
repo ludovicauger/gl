@@ -44,9 +44,10 @@ SUBROUTINE SUEOPH
 !        M. Szczech   : 01-03-14 : Phasing ->AL15 ( + no more lmessp)
 !        R. El Khatib : 01-08-07 Pruning options
 !        M. Janousek  : 01-04-16 : NCADFORM, read NAMOPH before call SUEFRAME
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud     : 01-Oct-2003 CY28 Cleaning
+!        JD. Gril     : 10-02-2005 add LMRT (mercator rotated/tilted flag)
 !     ------------------------------------------------------------------
-
+ 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -68,8 +69,8 @@ USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
 USE YEMGEO   , ONLY : ERPK     ,&
  & ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
  & ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
- & ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP  
-USE YOMLUN   , ONLY : NULNAM   ,NULOUT 
+ & ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP     ,LMRT
+USE YOMLUN   , ONLY : NULNAM   ,NULOUT
 USE YOMDPHY  , ONLY : NGP
 USE YOMCFU   , ONLY : NFDCFU
 USE YOMXFU   , ONLY : NFDXFU
@@ -170,7 +171,7 @@ LLGARD = .TRUE.
 ISTRON=MAX(0,MIN(11,NMSMAX,NSMAX)-1)
 
 CALL SUEFRAME(CNMCA,LMAP,NMSMAX,NSMAX,NDGLG,NDLON,&
- & LLGARD,ELON0,ELAT0,ELONC,ELATC,EDELX,EDELY,&
+ & LLGARD,LMRT,ELON0,ELAT0,ELONC,ELATC,EDELX,EDELY,&
  & ELON1,ELAT1,ELON2,ELAT2,ERPK,&
  & ELX,ELY,EXWN,EYWN,&
  & NDLUNG,NDLUXG,NDGUNG,NDGUXG,NBZONL,NBZONG,&

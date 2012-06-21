@@ -7,8 +7,6 @@ USE YOMLUN   , ONLY :    NULNAM
 USE YOMDIF   , ONLY : JPMAXFI  ,CFIELD   ,CXREF    ,NNIVO    ,NRETGP
 USE YOMCT0B  , ONLY : LECMWF
 
-#ifdef doc
-
 !**** *SUDIF*   - Routine to initialize fields names
 
 !     Purpose.
@@ -45,22 +43,21 @@ USE YOMCT0B  , ONLY : LECMWF
 
 !     Modifications.
 !     --------------
-!        Original : 92-11-13
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
-!        Modified : 93-01-12 : logical LEQUAL (Ryad El Khatib)
-!        Modified : 94-03-22 : Condensation Fluxes (E.BAZILE)
-!        Modified : 94-02-11 : Surface Fluxes (E.Bazile)
-!        Modified : 93-08-18 : partial cloudiness and pbl temerature extrema
-!        Modified : 94-06-06 : Cleaning (other cumulated fluxes on the surface)(
-!        Modified : 94-10-07 : EB and DG (instantaneous surface fluxes)
-!        Modified : 99-02-12 : E. Bazile (Flux de gel).
-!        Modified : 99-04-19 : J.M. Piriou: Moon radiation.
-!        Modified: 00-03 by R. El Khatib - Indexes of convection & Top of PBL calculation
-!        Modified : 00-03 by R. El Khatib -remove fluxes aspects
+!        Original     : 92-11-13
+!        R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
+!        R. EL Khatib : 93-01-12 logical LEQUAL
+!        E. BAZILE    : 94-03-22 Condensation Fluxes
+!        E. BAZILE    : 94-02-11 Surface Fluxes
+!        R. EL Khatib : 93-08-18 partial cloudiness and pbl temerature extrema
+!        R. EL Khatib : 94-06-06 Cleaning
+!        EB and DG    : 94-10-07 (instantaneous surface fluxes)
+!        E. BAZILE    : 99-02-12 (Flux de gel).
+!        J.M. Piriou  : 99-04-19 Moon radiation.
+!        R. El Khatib : 00-03 by Indexes of convection & Top of PBL calculation
+!        R. El Khatib : 00-03 by remove fluxes aspects
 !        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud     : 01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

@@ -54,19 +54,25 @@ USE YOMCT0   , ONLY : LELAM    ,LNHDYN
 
 IMPLICIT NONE
 LOGICAL,INTENT(IN)    :: LDMODEL_TO_FILE 
-LOGICAL               :: LLUNSCALE
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "espconvert.intfb.h"
-#include "gnhpdvdconv.intfb.h"
-#include "spconvert.intfb.h"
+!     ------------------------------------------------------------------
 
-!      -----------------------------------------------------------
+#include "espconvert.intfb.h"
+#include "spconvert.intfb.h"
+#include "spnh_conv_nhvar.intfb.h"
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPACONVERT',0,ZHOOK_HANDLE)
 
+!     ------------------------------------------------------------------
+
 IF (LNHDYN) THEN
-  CALL GNHPDVDCONV(LDMODEL_TO_FILE)
+  CALL SPNH_CONV_NHVAR(LDMODEL_TO_FILE)
 ENDIF
 
 IF (LELAM) THEN

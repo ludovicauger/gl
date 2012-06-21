@@ -50,7 +50,7 @@ SUBROUTINE RADAER15 ( KIDIA , KFDIA , KPROMA, KTDIA , KLEV,&
 
 !        ==== OUTPUT ===
 
-! PAER   : (KPROMA,KLEV,5)      ; OPTICAL THICKNESS OF THE AEROSOLS
+! PAER   : (KPROMA,KLEV,6)      ; OPTICAL THICKNESS OF THE AEROSOLS
 
 !        IMPLICIT ARGUMENTS 
 !        --------------------
@@ -86,6 +86,7 @@ SUBROUTINE RADAER15 ( KIDIA , KFDIA , KPROMA, KTDIA , KLEV,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F.Bouyssel    27-Sep-2004 Use of 6 aerosols
 
 !-----------------------------------------------------------------------
 
@@ -112,7 +113,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAESEA(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAELAN(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAESOO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAEDES(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAER(KPROMA,KLEV,5) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAER(KPROMA,KLEV,6) 
 !     -----------------------------------------------------------------
 
 !*       0.1   ARGUMENTS.
@@ -221,6 +222,7 @@ DO JK=1,KLEV
       PAER(JL,JK,3)=(1.0_JPRB-ZAETR)*(ZAEQDN(JL)-ZAEQDO(JL))
       PAER(JL,JK,4)= ZAETR * RCVOBGA15*ZDPNMO
       PAER(JL,JK,5)= ZAETR * RCSTBGA15*ZDPNMO
+      PAER(JL,JK,6)= 0.0_JPRB
     ELSE
       PAER(JL,JK,1)=(1.0_JPRB-ZAETR)*(RCTRBGA15*ZDPNMO &
        & + ZAEQLN(JL)-ZAEQLO(JL) + ZAEQDN(JL)-ZAEQDO(JL))
@@ -228,6 +230,7 @@ DO JK=1,KLEV
       PAER(JL,JK,3)=(1.0_JPRB-ZAETR)*(ZAEQUN(JL)-ZAEQUO(JL))
       PAER(JL,JK,4)= ZAETR * RCVOBGA15*ZDPNMO
       PAER(JL,JK,5)= ZAETR * RCSTBGA15*ZDPNMO
+      PAER(JL,JK,6)= 0.0_JPRB
     ENDIF
 !**** **************************************************
 !**** **************************************************
@@ -241,7 +244,7 @@ DO JK=1,KLEV
     ZAETRO(JL)=ZAETRN(JL)
   ENDDO
 
-  DO JAER=1,5
+  DO JAER=1,6
     DO JL=KIDIA,KFDIA
       PAER(JL,JK,JAER)=MAX(PAER(JL,JK,JAER),ZREPAER)
     ENDDO

@@ -4,6 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,LSPT     ,NS3D     ,NFTHER
+USE YOMDYNA  , ONLY : LSLHD_W
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDISP    ,GMR      ,RDHI     ,TDT      ,LSTRHD   ,HDTIME_STRHD,&
  & RDSVOR   ,RDSDIV   ,RDHS 
@@ -66,6 +67,7 @@ USE YOM_YGFL , ONLY : YGFL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.YESSAD (Dec 2003): cleaning of horizontal diffusion.
 !        F. Vana and K. Yessad: modify diffusion when LSLHD=T.
+!        F. Vana     Feb 2005: Split of the global LSLHD key.
 !     ------------------------------------------------------------------
 #endif
 
@@ -231,7 +233,7 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
 
   !     1.2   VORTICITY, DIVERGENCE FOR "HDS".
 
-  IF (LDSLHD) THEN
+  IF (LDSLHD.AND.LSLHD_W) THEN
 
     ALLOCATE(ZD(NFLEVL*2,0:NSMAX))
     ALLOCATE(ZE(NFLEVL*2,0:NSMAX))

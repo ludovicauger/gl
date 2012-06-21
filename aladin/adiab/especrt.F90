@@ -42,6 +42,7 @@ SUBROUTINE ESPECRT(KDIR)
 !    R. Ajjaji    : 03-05-19 correct OpenMP directives for IBM
 !    A. Bogatchev : 03-09-22 Phasing to _CY26_r4, introducing the GFL structure
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    Y. Seity     : 04-02-06 new arguments to GPRCP (rain,snow,graupel)
 !    A. Bogatchev : 04-10-08 Phasing to CY29
 !     ------------------------------------------------------------------
 
@@ -54,11 +55,16 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS
 USE YOMMP    , ONLY : NBSETLEV
 USE YOMCST   , ONLY : RD
 USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YQ, YL, YI
+USE YOM_YGFL , ONLY : YQ, YL, YI,YR, YS, YG
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIR 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZT(NPROMA,NFLEVG,NGPBLKS)
 REAL(KIND=JPRB) :: ZCP (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZR  (NPROMA,NFLEVG)
@@ -67,18 +73,25 @@ REAL(KIND=JPRB) :: ZKAP(NPROMA,NFLEVG)
 INTEGER(KIND=JPIM) :: IEND, IST, JKGLO, JL, JLEV, IBL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "einv_trans.h"
 #include "edir_trans.h"
 END INTERFACE
 
 #include "gprcp.intfb.h"
+
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('ESPECRT',0,ZHOOK_HANDLE)
-CALL GSTATS(25,0)
+
+!     ------------------------------------------------------------------
 
 !*       1.    COMPUTES SPECTRAL COEFFS OF 'TV' OR T
 !              -------------------------------------
+
+CALL GSTATS(25,0)
 
 CALL EINV_TRANS(PSPSCALAR=SPT,KVSETSC=NBSETLEV,KPROMA=NPROMA,PGP=ZT)
 IF(YQ%LSP) THEN
@@ -103,7 +116,9 @@ DO JKGLO=1,NGPTOT,NPROMA
   IBL=(JKGLO-1)/NPROMA+1
 
   CALL GPRCP(NPROMA,IST,IEND,NFLEVG,&
-   & GFL(1,1,YQ%MP,IBL),GFL(1,1,YI%MP,IBL),GFL(1,1,YL%MP,IBL),ZCP,ZR,ZKAP)  
+   & GFL(1,1,YQ%MP,IBL),GFL(1,1,YI%MP,IBL),GFL(1,1,YL%MP,IBL),&
+   & GFL(1,1,YR%MP,IBL),GFL(1,1,YS%MP,IBL),GFL(1,1,YG%MP,IBL),&
+   ZCP,ZR,ZKAP)  
 
   IF (KDIR == 0) THEN
     DO JLEV=1,NFLEVG
@@ -125,5 +140,7 @@ CALL GSTATS(1038,1)
 CALL EDIR_TRANS(PSPSCALAR=SPT,KVSETSC=NBSETLEV,KPROMA=NPROMA,PGP=ZT)
 
 CALL GSTATS(25,1)
+
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('ESPECRT',1,ZHOOK_HANDLE)
 END SUBROUTINE ESPECRT

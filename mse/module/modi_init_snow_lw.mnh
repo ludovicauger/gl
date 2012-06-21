@@ -1,0 +1,15 @@
+!     ######spl
+      MODULE MODI_INIT_SNOW_LW
+!     ########################
+INTERFACE
+      SUBROUTINE INIT_SNOW_LW(PEMISSN,TPSNOW)
+!
+USE MODD_TYPE_SNOW
+!
+REAL,                 INTENT(IN)    :: PEMISSN ! snow emissivity
+TYPE(SURF_SNOW),      INTENT(INOUT) :: TPSNOW  ! snow characteristics
+!
+END SUBROUTINE INIT_SNOW_LW
+!
+END INTERFACE
+END MODULE MODI_INIT_SNOW_LW

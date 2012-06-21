@@ -1,0 +1,105 @@
+!     ######spl
+SUBROUTINE HOR_INTERPOL_AROME(KLUOUT,PFIELDIN,PFIELDOUT)
+!     #################################################################################
+!
+!!****  *HOR_INTERPOL_AROME * - Interpolation from an AROME grid
+!!
+!!    PURPOSE
+!!    -------
+!
+!!**  METHOD
+!!    ------
+!!
+!!    REFERENCE
+!!    ---------
+!!      
+!!
+!!    AUTHOR
+!!    ------
+!!     V. Masson 
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004
+!!------------------------------------------------------------------
+!
+!
+!
+USE MODD_PREP,       ONLY : XLAT_OUT, XLON_OUT
+USE MODD_GRID_AROME, ONLY : XX, XY, NX, NY, XLAT0, XLON0, XLATOR, XLONOR, XRPK, XBETA
+USE MODD_GRID_GRIB,  ONLY : NNI
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+USE MODI_LATLONTOXY1D
+USE MODI_HORIBL_SURF
+USE MODI_HOR_EXTRAPOL_SURF
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
+REAL, POINTER, DIMENSION(:,:)   :: PFIELDIN  ! field to interpolate horizontally
+REAL, DIMENSION(:,:), INTENT(OUT) :: PFIELDOUT ! interpolated field
+!
+!*      0.2    declarations of local variables
+!
+REAL, DIMENSION(:), ALLOCATABLE :: ZX       ! X coordinate
+REAL, DIMENSION(:), ALLOCATABLE :: ZY       ! Y coordinate
+INTEGER, DIMENSION(:), ALLOCATABLE :: IMASKIN  ! input mask
+INTEGER, DIMENSION(:), ALLOCATABLE :: IMASKOUT ! output mask
+INTEGER                         :: INO      ! output number of points
+INTEGER                         :: JL       ! loop counter
+INTEGER, DIMENSION(:), ALLOCATABLE  :: IX  ! number of points on each line
+!
+!-------------------------------------------------------------------------------------
+!
+!*      1.    Allocations
+!
+INO = SIZE(XLAT_OUT)
+!
+ALLOCATE(IMASKIN (NNI))
+!
+ALLOCATE(ZX      (INO))
+ALLOCATE(ZY      (INO))
+ALLOCATE(IMASKOUT(INO))
+IMASKOUT = 1
+ALLOCATE(IX(NY))
+IX=NX
+!
+!*      2.    Transformation of latitudes/longitudes into metric coordinates of input grid
+!
+CALL LATLONTOXY1D(XLAT0,XLON0,XRPK,XBETA,XLATOR,XLONOR, &
+                  ZX,ZY,XLAT_OUT,XLON_OUT,INO           )
+!
+!
+!*      3.    Input mask
+!
+DO JL=1,SIZE(PFIELDIN,2)
+  IMASKIN(:) = 1
+  WHERE(PFIELDIN(:,JL)==XUNDEF) IMASKIN = 0
+!
+!
+!*      4.    Interpolation with horibl
+!
+  CALL HORIBL_SURF(0.,0.,XY,XX,NY,IX,NNI,PFIELDIN(:,JL),INO,ZX,ZY,PFIELDOUT(:,JL), &
+                   .FALSE.,KLUOUT,IMASKIN,IMASKOUT)
+END DO
+!
+WHERE(ABS(PFIELDOUT-XUNDEF)<1.E-6) PFIELDOUT=XUNDEF
+!
+!*      5.    Interpolation of points that have not been interpolated
+!
+!
+CALL HOR_EXTRAPOL_SURF(KLUOUT,XLAT_OUT,XLON_OUT,PFIELDOUT)
+!
+!*      6.    Deallocations
+!
+DEALLOCATE(ZX)
+DEALLOCATE(IX)
+DEALLOCATE(ZY)
+DEALLOCATE(IMASKIN )
+DEALLOCATE(IMASKOUT)
+
+!-------------------------------------------------------------------------------------
+END SUBROUTINE HOR_INTERPOL_AROME

@@ -55,6 +55,8 @@ USE YOMLUN   , ONLY : NULOUT
 !        Modified 04-09-15 by D. Giard : new version renamed EINCLI9 and 
 !                        phased EINCLIR kept for older versions
 !        Modified 04-11-30 Cleaning pre29
+!        Modified 05-04-07 by D. Giard : new call to EBICLI
+!        
 
 #endif
                           
@@ -86,7 +88,7 @@ INTEGER(KIND=JPIM) :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF, IMES, &
 CHARACTER :: CLPRE(JPNCH)*8,CLSUF(JPNCH)*12
 CHARACTER :: CLNOMC*16, CLNOMF*10, CLFORM*12
 
-LOGICAL :: LLBIP(JPNCH),LLWRI(JPNCH)
+LOGICAL :: LLBIP(JPNCH),LLWRI(JPNCH),LLPAC(JPNCH)
 LOGICAL :: LLIMST, LLDATA, LLOPEN
 
 
@@ -124,6 +126,7 @@ DO J=1,JPNCH
   INIVL(J) =0
   LLBIP(J)=.TRUE.
   LLWRI(J)=.TRUE.
+  LLPAC(J)=.TRUE.
   CLPRE(J)='SURF'
 ENDDO
 CLSUF(1)='AEROS.SEA   '
@@ -241,7 +244,7 @@ CLOSE(11)
 !     Biperiodize and write fields
 
 IFLD=JPNCH
-CALL EBICLI(IFLD,INIVL,CLPRE,CLSUF,INUM,ZS,LLBIP,LLWRI)
+CALL EBICLI(IFLD,INIVL,CLPRE,CLSUF,INUM,ZS,LLBIP,LLWRI,LLPAC)
 
 !     Close ALADIN clim file
 

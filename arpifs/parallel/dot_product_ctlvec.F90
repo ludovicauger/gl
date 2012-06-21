@@ -1,4 +1,4 @@
-SUBROUTINE dot_product_ctlvec(YD_CV1,YD_CV2,prod1,prod2,prod3,prod4,prod5,ldnorm)
+SUBROUTINE dot_product_ctlvec(YD_CV1,YD_CV2,prod1,prod2,prod3,prod4,prod5,prod6,ldnorm)
 
 !   Purpose.
 !   --------
@@ -25,13 +25,13 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMGSTATS, ONLY : LBARRIER_STATS
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMVAR, ONLY: LTOVSREP
+USE YOMVAR, ONLY: LTOVSREP, LTSCV
 USE YOMCT0, ONLY: NPRTRV, NPRTRW, LELAM, NPROC
 USE YOMMP , ONLY: MYSETV, MYPROC
 USE YOMLAP, ONLY: MYMS
 USE YOMCVA, ONLY: NVATOVV, YSCALP
 USE YOMDIM, ONLY: NFLEVL, NFD2D, NFLEVG, NS2D, NS3D, NPROMA
-USE YOMDIMO, ONLY: NOBTOVG, NOBTOV, NOBTOVBP
+USE YOMDIMO, ONLY: NOBTOVG, NOBTOV, NOBTOVBP, NOBNTV
 USE YOMTVRAD, ONLY: NVATOVOFF, NVATOVINDX
 USE YOMWAVELET, ONLY: N_WAVELET_SCALES, GRID_DEFINITION
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
@@ -48,9 +48,10 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROD2
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROD3 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROD4 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROD5 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROD6 
 LOGICAL           ,INTENT(IN)    :: LDNORM 
 TYPE(SPECTRAL_FIELD) :: YL_ZSPIC, YL_ZSPME
-INTEGER(KIND=JPIM) :: ioff,ilic,ilme,iltv,ilens,ja,jb,jp,ilevl,ilevg,itvw,ileng,ii, &
+INTEGER(KIND=JPIM) :: ioff,ilic,ilme,iltv,ilens,ja,jb,jp,ilevl,ilevg,itvw,ileng,ii,ilts,itsw, &
  & IOMASTER, ITAG, JSCALE, JPT, JFLD, JKGLO, IGP, IPT, IPT2, IBL, ICEND, IOFFGP, IOFFPT, &
  & ifldic,ifldme
 INTEGER(KIND=JPIM) :: ilenr(NPRTRW),idisp(NPRTRW),inumlev(NPRTRV),jdisp(NPRTRV)
@@ -135,6 +136,17 @@ IF (YD_CV1%ltovscv) THEN
   ilens=ilens+iltv
 ENDIF
 
+IF (YD_CV1%ltscv) THEN
+ ilts=1
+ itsw=1
+ ilevl=ilevl+itsw
+ ilens=ilens+ilts
+ ilenr(:)=ilenr(:)+1
+ inumlev(:)=inumlev(:)+1
+ ilevg=ilevg+NPRTRV
+ENDIF
+
+
 !cf this is needed to save place for the U**2+V**2(jlev) from pack_loc_lam
 ! (computed - hopefully - the same way on every processor)
 IF (YD_CV1%lam1d) THEN
@@ -161,7 +173,13 @@ ENDIF
 
 IF (YD_CV1%ltovscv) THEN
   CALL pack_loc_tovs(YD_CV1%tovscv(:),YD_CV2%tovscv(:),zprodms(ioff+1:ioff+iltv))
+  ioff=ioff+ilts
 ENDIF
+
+IF (YD_CV1%ltscv) THEN
+  CALL pack_loc_ts(YD_CV1%tscv(:), YD_CV2%tscv(:),zprodms(ioff+1:ioff+ilts))
+END IF
+
 
 ! Get all the Ms
 ! --------------
@@ -195,6 +213,12 @@ IF (YD_CV1%ltovscv) THEN
   CALL pack_more_tovs(zallms,zloclevs(ioff+1:ioff+itvw),idisp)
   ioff=ioff+itvw
 ENDIF
+
+IF (YD_CV1%ltscv) THEN
+   CALL pack_more_ts(zallms,zloclevs(ioff+1:ioff+itsw),idisp)
+   ioff=ioff+itsw
+ENDIF
+
 IF (ALLOCATED(zallms)) DEALLOCATE(zallms)
 IF (YD_CV1%lam1d) THEN
   IF (YD_CV1%lwaveletjb) CALL ABOR1 ('dot_product_ctlvec probably does not work for LELAM.AND.LJBWAVELET')
@@ -362,6 +386,13 @@ IF (YD_CV1%npara>0) THEN
 ELSE
   prod5=0.0_JPRB
 ENDIF
+
+IF (YD_CV1%ltscv) THEN
+   CALL sum_all_ts(zalllevs,jdisp,prod6)
+ ELSE
+   prod6=0.0_JPRB
+ ENDIF
+
 
 IF (YD_CV1%linitcv .AND. .not.YD_CV1%lwaveletjb) CALL deallocate_spec(YL_ZSPIC)
 IF (YD_CV1%lmoderr) CALL deallocate_spec(YL_ZSPME)
@@ -627,6 +658,25 @@ IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_LOC_TOVS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE pack_loc_tovs
 
+
+SUBROUTINE pack_loc_ts(P_TSCV1,P_TSCV2,prods)
+REAL(KIND=JPRB), INTENT(IN) :: P_TSCV1(NOBNTV), P_TSCV2(NOBNTV)
+REAL(KIND=JPRB), INTENT(OUT) :: prods(:)
+INTEGER(KIND=JPIM) :: ii
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+                                                                                                                
+                                                                                                                
+IF (LHOOK) CALL DR_HOOK('PACK_LOC_TS',0,ZHOOK_HANDLE)
+prods(:)=0.0_JPRB
+  IF (SIZE(prods)/=1) CALL ABOR1('prods wrong size 1')
+DO ii=1,NOBNTV
+ prods(1)=prods(1)+P_TSCV1(ii)*P_TSCV2(ii)
+END DO
+IF (LHOOK) CALL DR_HOOK('PACK_LOC_TS',1,ZHOOK_HANDLE)
+                                                                                                                
+END SUBROUTINE pack_loc_ts
+
+
 ! ------------------------------------------------------------------
 
 SUBROUTINE pack_more_tovs(precvd,pallw,kdisp)
@@ -662,6 +712,25 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:PACK_MORE_TOVS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE pack_more_tovs
+
+SUBROUTINE pack_more_ts(precvd,pallw,kdisp)
+                                                                                                                   
+REAL(KIND=JPRB), INTENT(IN) :: precvd(:)
+REAL(KIND=JPRB), INTENT(OUT) :: pallw(:)
+INTEGER(KIND=JPIM) :: kdisp(NPRTRW)
+                                                                                                                   
+IF (LHOOK) CALL DR_HOOK('PACK_MORE_TS',0,ZHOOK_HANDLE)
+pallw(:)=0.0_JPRB
+  IF (SIZE(pallw)/=1) CALL ABOR1('pallw wrong size')
+  DO ja=1,NPRTRW
+    kdisp(ja)=kdisp(ja)+1
+    pallw(1)=pallw(1)+precvd(kdisp(ja))
+  ENDDO
+IF (LHOOK) CALL DR_HOOK('PACK_MORE_TS',1,ZHOOK_HANDLE)
+                                                                                                                   
+END SUBROUTINE pack_more_ts
+
+
 
 ! ------------------------------------------------------------------
 
@@ -703,6 +772,28 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK('DOT_PRODUCT_CTLVEC:SUM_ALL_TOVS',1,ZHOOK_HANDLE)
 
 END SUBROUTINE sum_all_tovs
+
+SUBROUTINE sum_all_ts(precvd,kdisp,prod)
+
+REAL(KIND=JPRB), INTENT(IN) :: precvd(:)
+REAL(KIND=JPRB), INTENT(OUT) :: prod
+INTEGER(KIND=JPIM) :: kdisp(NPRTRV)
+REAL(KIND=JPRB), ALLOCATABLE :: zalltovs(:)
+INTEGER(KIND=JPIM) :: jj,ja,jb,jp
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+                                                                                                                   
+IF (LHOOK) CALL DR_HOOK('SUM_ALL_TS',0,ZHOOK_HANDLE)
+IF (LTSCV) THEN
+prod=0.0_JPRB
+DO jb=1,NPRTRV
+  kdisp(jb)=kdisp(jb)+1
+  prod=prod+precvd(kdisp(jb))
+END DO
+IF (LHOOK) CALL DR_HOOK('SUM_ALL_TS',1,ZHOOK_HANDLE)
+END IF                                                                                                        
+END SUBROUTINE sum_all_ts
+
+
 
 ! ------------------------------------------------------------------
 

@@ -50,6 +50,8 @@ subroutine sumpini(kulnam)
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      Dec-2003 K. Yessad  remove NOPGMR
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
+!   15-Mar-2005 R. El Khatib setup N_VMASS moved to SUJFH
+!   Modified 04-11-25 by Y. Seity Add LAROME
 ! End Modifications
 !------------------------------------------------------------------
 USE PARDIM   , ONLY : JPNULNAM
@@ -71,22 +73,22 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    LALLOPR  ,LSITRIC  ,LNOBGON  ,LREFGEN  ,LRETCFOU , &
  &                    LWRTCFOU ,LRFOUTCNORM        ,LRGPTCNORM         , &
  &                    LVERCOR  ,LPC_OLD  ,LPC_NESC ,LPC_FULL , &
- &                    LTENC    ,LALLTC   ,RTENC  
+ &                    LTENC    ,LALLTC   ,RTENC    ,LAROME  
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,LVSPLIP
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOPNH , ONLY : LTRAJNH
-USE YOMJFH   , ONLY : N_VMASS
 USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LIMP     , &
  &                    LIMP_NOOLAP
 USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 USE YOMOP    , ONLY : CFPATH      !cvj otherwise ca chie dans namct0
-USE YOMPLDSW , ONLY : LOPT_SCALAR        ,LOPT_RS6K
+USE YOMPLDSW , ONLY : LOPT_SCALAR  ,LOPT_RS6K
 USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
 
-USE MPL_MODULE
+USE MPL_MODULE, ONLY : MPL_BUFFER_METHOD ,MPL_INIT          ,&
+ &  MPL_GROUPS_CREATE ,JP_BLOCKING_STANDARD
 USE YOM_DISTRIBUTED_VECTORS
 
 !     ------------------------------------------------------------------
@@ -104,11 +106,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! - the following ones are normally in different modules.
 !   (why not "use" the corresponding module???)
-INTEGER(KIND=JPIM) :: NPROCA,NPROCB,NTRACE_STATS
+INTEGER(KIND=JPIM) :: NTRACE_STATS
 INTEGER(KIND=JPIM) :: NSTATS_MEM
 LOGICAL :: LSTATS_MEM,LSTATS_ALLOC
-LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LLTRACE_STATS,LBARRIER_STATS
-LOGICAL :: LLSTATS_OMP, LLSTATS_COMMS
+LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LLTRACE_STATS
+LOGICAL :: LLSTATS_OMP, LLSTATS_COMMS,LBARRIER_STATS
 
 !     ------------------------------------------------------------------
 
@@ -135,9 +137,17 @@ OPEN(KULNAM,ACTION="READ")
 !     read NAMPAR namelist
 !     --------------------
 
+#ifdef RS6K
+LOPT_SCALAR=.TRUE.
+LOPT_RS6K=.TRUE.
+LIMP_NOOLAP=.TRUE.
+#else
+LOPT_SCALAR=.FALSE.
+LOPT_RS6K=.FALSE.
+LIMP_NOOLAP=.FALSE.
+#endif
+
 nproc=0
-nproca=0
-nprocb=0
 nprgpns=0
 nprgpew=0
 nprtrw =0
@@ -159,13 +169,6 @@ ntrace_stats = 0
 mp_type=JP_BLOCKING_STANDARD
 mbx_size=0
 limp=.false.
-N_VMASS=0
-IF(LOPT_RS6K) THEN
-  limp_noolap=.TRUE.
-  N_VMASS=8
-ELSE
-  limp_noolap=.false.
-ENDIF  
 nconf=1
 call posnam(kulnam,'NAMPAR0')
 read(kulnam,nampar0)
@@ -190,35 +193,26 @@ ENDIF
 !     Determine processor values if only nproc is supplied
 !     ----------------------------------------------------
 
-if (nproca > 0.and.nprocb > 0) then
-  if (nproc > 0.and.nproca*nprocb /= nproc) call abor1(&
-   & 'sumpini: inconsistency between nproca, nprocb, and nproc')  
-  nproc=nproca*nprocb
-  nprgpns=nproca
-  nprgpew=nprocb
+if (nprgpns > 0.and.nprgpew > 0) then
+  
+  if (nproc > 0.and.nprgpns*nprgpew /= nproc) call abor1(&
+   & 'sumpini: inconsistency between nprgpns, nprgpew, and &
+   & nproc')  
+
 else
-  if (nprgpns > 0.and.nprgpew > 0) then
-    
-    if (nproc > 0.and.nprgpns*nprgpew /= nproc) call abor1(&
-     & 'sumpini: inconsistency between nprgpns, nprgpew, and &
-     & nproc')  
-    nproc=nprgpns*nprgpew
 
-  else
+! calculate nprgpns and nprgpew from supplied nproc
+! this version selects most square-like distribution
 
-!           calculate nprgpns and nprgpew from supplied nproc
-!           this version selects most square-like distribution
-
-    isqr=int(sqrt(real(nproc,JPRB)))
-    do ja=isqr,nproc
-      ib=nproc/ja
-      if (ja*ib == nproc) then
-        nprgpns=max(ja,ib)
-        nprgpew=min(ja,ib)
-        exit
-      endif
-    enddo
-  endif
+  isqr=int(sqrt(real(nproc,JPRB)))
+  do ja=isqr,nproc
+    ib=nproc/ja
+    if (ja*ib == nproc) then
+      nprgpns=max(ja,ib)
+      nprgpew=min(ja,ib)
+      exit
+    endif
+  enddo
 endif
 
 if ( nproc > 1 ) lmpoff=.false.
@@ -239,7 +233,7 @@ if(nprtrw > 0) then
   if (nproc > 0.and.nprtrw*nprtrv /= nproc) call abor1(&
    & 'sumpini: inconsistency between nprtrw, nprtrv, and nproc')  
 else
-  if(lopt_scalar) then
+  if(LOPT_SCALAR) then
     isqr=int(sqrt(real(nproc,JPRB)))
     do ja=isqr,nproc
       ib=nproc/ja
@@ -250,7 +244,7 @@ else
       endif
     enddo
   else
-!           default choice for vector based hardware
+!   default choice for vector based hardware
     nprtrw=nproc
     nprtrv=1
   endif
@@ -272,7 +266,7 @@ call sualmp0
 
 call su0dminit
 if (.not.lmpoff) then
-  call mpl_buffer_method(kmp_type=mp_type,kmbx_size=mbx_size,KPROCIDS=NPRCIDS)
+  call MPL_BUFFER_METHOD(kmp_type=mp_type,kmbx_size=mbx_size,KPROCIDS=NPRCIDS)
 endif
 
 call sutag

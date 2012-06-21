@@ -1,0 +1,154 @@
+!     ######spl
+      MODULE MODI_ISBA_FLUXES
+!     #######################
+!
+!
+!
+INTERFACE
+!
+!
+!
+      SUBROUTINE ISBA_FLUXES(HISBA, HSNOW_ISBA, HSOILFRZ, PTSTEP,              &
+                          PCD, PVMOD, PSW_RAD, PLW_RAD, PTA, PQA, PRHOA,       &
+                          PEXNS, PEXNA,                                        &
+                          PLAI, PVEG, PHUG, PHUI, PHV, PDELTA, PRA,            &
+                          PRS, PCS, PCG, PCT, PSNOWSWE, PT2M, PTSM,            &
+                          PPSN, PPSNV, PPSNG, PFROZEN1,                        &
+                          PTAUICE,                                             &
+                          PALBT, PEMIST, PQSAT, PDQSAT, PSNOW_THRUFAL,         &
+                          PRN, PH, PLE, PLEG, PLEGI, PLEV,                     &
+                          PLES, PLER, PLETR, PEVAP,                            &
+                          PGFLUX, PMELTADV, PMELT, PRESTORE,                   &
+                          PUSTAR,                                              &
+                          PDWGI1, PDWGI2,                                      &
+                          PSOILCONDZ, PSOILHCAPZ, PWSATZ, PMPOTSATZ,           &
+                          PBCOEFZ, PD_G, PTG, PWGI, PWG                        ) 
+!
+!
+!*      0.1    declarations of arguments
+!
+CHARACTER(LEN=*),   INTENT(IN)   :: HISBA   ! type of soil (Force-Restore OR Diffusion)
+!                                           ! '2-L'
+!                                           ! '3-L'
+!                                           ! 'DIF'   ISBA-DF
+!
+CHARACTER(LEN=*), INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
+!                                           !         (Douville et al. 1995)
+!                                           ! '3-L' = 3-L snow scheme (option)
+!                                           !         (Boone and Etchevers 2001)
+!
+CHARACTER(LEN=*),   INTENT(IN) :: HSOILFRZ  ! soil freezing-physics option
+!                                           ! 'DEF'   Default (Boone et al. 2000; Giard and Bazile 2000)
+!                                           ! 'LWT'   phase changes as above, but relation between unfrozen 
+!                                                     water and temperature considered
+!
+REAL, INTENT (IN)                :: PTSTEP ! model time step (s)
+!
+REAL, DIMENSION(:), INTENT (IN)  :: PSW_RAD, PLW_RAD, PTA, PQA, PRHOA
+!                                     PSW_RAD = incoming solar radiation
+!                                     PLW_RAD = atmospheric infrared radiation
+!                                     PTA = near-ground air temperature
+!                                     PQA = near-ground air specific humidity
+!                                     PRHOA = near-ground air density
+!
+REAL, DIMENSION(:), INTENT(IN)   :: PEXNS, PEXNA
+REAL, DIMENSION(:), INTENT(IN)   :: PVEG, PLAI
+REAL, DIMENSION(:), INTENT(IN)   :: PHUG, PHUI, PHV, PDELTA, PRA, PRS
+REAL, DIMENSION(:), INTENT(IN)   :: PPSN, PPSNV, PPSNG, PFROZEN1, PTAUICE
+REAL, DIMENSION(:), INTENT(IN)   :: PALBT, PEMIST
+REAL, DIMENSION(:), INTENT(IN)   :: PQSAT, PDQSAT
+!                                     PVEG = fraction of vegetation
+!                                     PHUG = relative humidity of the soil
+!                                     PHV = Halstead coefficient
+!                                     PDELTA = fraction of the foliage covered
+!                                              by intercepted water
+!                                     PRA = aerodynamic surface resistance for
+!                                           heat transfers
+!                                     PRS = surface stomatal resistance
+!                                     PPSN = grid fraction covered by snow
+!                                     PPSNV = fraction of the vegetation covered
+!                                             by snow
+!                                     PPSNG = fraction of the ground covered by
+!                                             snow 
+!                                     PFROZEN1 = fraction of ice in near-surface
+!                                                ground
+!                                     PALBT = area averaged albedo
+!                                     PEMIST = area averaged emissivity
+!                                     PQSAT = stauration vapor humidity at 't'
+!                                     PDQSAT= stauration vapor humidity derivative at 't'
+!                                     PLAI  = Leaf Area Index (m2 m-2)
+!                                     PTAUICE = characteristic time scale for soil water
+!                                               phase changes (s)
+!
+REAL, DIMENSION(:), INTENT (IN)  :: PCS, PCG, PCT, PT2M, PTSM, PSNOWSWE
+!                                     PCT    = area-averaged heat capacity (K m2 J-1)
+!                                     PCS    = heat capacity of the snow (K m2 J-1)
+!                                     PCG    = heat capacity of the soil (K m2 J-1)
+!                                     PT2M   = mean surface (or restore) temperature at start 
+!                                              of time step (K)
+!                                     PTSM   = surface temperature at start 
+!                                              of time step (K)
+!                                     PSNOWSWE = equivalent water content of
+!                                              the snow reservoir (kg m-2)
+!
+REAL, DIMENSION(:), INTENT(IN)   :: PCD, PVMOD
+!                                     PCD = drag coefficient for momentum
+!                                     PVMOD = module of the surface tangential
+!                                             wind
+!
+REAL, DIMENSION(:), INTENT(IN)   :: PSNOW_THRUFAL
+!                                     PSNOW_THRUFAL = rate that liquid water leaves snow pack: 
+!                                                ISBA-ES [kg/(m2 s)]
+!
+REAL, DIMENSION(:), INTENT(OUT)  :: PRN, PH, PLE, PLEG, PLEV, PLES
+REAL, DIMENSION(:), INTENT(OUT)  :: PLER, PLETR, PEVAP, PGFLUX, PMELTADV, PMELT, PRESTORE
+!                                     PRN = net radiation at the surface
+!                                     PH = sensible heat flux
+!                                     PLE = latent heat flux
+!                                     PLEG = latent heat flux from the soil surface
+!                                     PLEV = latent heat flux from the vegetation
+!                                     PLES = latent heat flux from the snow
+!                                     PLER = direct evaporation from the fraction
+!                                            delta of the foliage
+!                                     PLETR = transpiration of the remaining
+!                                             part of the leaves
+!                                     PEVAP = total evaporative flux (kg/m2/s)
+!                                     PGFLUX = ground flux
+!                                     PMELTADV = heat advection by melting snow
+!                                                (acts to restore temperature to
+!                                                 melting point) (W/m2)
+!                                     PMELT = melting rate of snow (kg m-2 s-1)
+!                                     PRESTORE = surface restore flux (W m-2)
+!
+REAL, DIMENSION(:), INTENT(OUT)  :: PLEGI
+!                                     PLEGI = sublimation component of the 
+!                                             latent heat flux from the soil surface
+!
+REAL, DIMENSION(:), INTENT(OUT)  :: PUSTAR
+!                                     Friction velocity
+!
+REAL, DIMENSION(:), INTENT(OUT) ::    PDWGI1, PDWGI2
+!                                     PDWGI1   = near-surface liquid water equivalent
+!                                                volumetric ice content tendency
+!                                     PDWGI2   = deep ground liquid water equivalent
+!                                                volumetric ice content tendency
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PD_G, PWSATZ, PSOILHCAPZ, &  
+                                       PMPOTSATZ, PBCOEFZ, PSOILCONDZ
+!                                      PD_G   = Depth of bottom of Soil layers (m)
+!                                      PWSATZ    = porosity (m3/m3)
+!                                      PMPOTSATZ = matric potential at saturation (m)
+!                                      PBCOEFZ   = slope of the water retention curve (-)
+!                                      PSOILHCAPZ=ISBA-DF Soil heat capacity profile [J/(m3 K)]
+!                                      PSOILCONDZ= ISBA-DF Soil conductivity profile  [W/(m K)]
+!
+REAL, DIMENSION(:,:), INTENT(INOUT):: PWG, PWGI, PTG 
+!                                     PWGI   = soil frozen volumetric water content (m3/m3)
+!                                     PWG    = soil liquid volumetric water content (m3/m3)
+!                                     PTG    = soil temperature profile (K)
+!
+END SUBROUTINE ISBA_FLUXES
+!
+END INTERFACE
+!
+END MODULE MODI_ISBA_FLUXES

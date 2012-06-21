@@ -20,7 +20,7 @@ SUBROUTINE LAPINEB( &
  & PUL0,PVL0,PTL0,PVWVL0,PSPDL0,&
  & PULP9,PVLP9,PTLP9,PGFLLP9,&
  & PUF,PVF,&
- & PVWVTOPT1,PVWVTOPSI,&
+ & PVWVTOPT1,&
  & POUT,&
  & PDBBCL9,PDPHIL9,PGWSL9,PDBBCT1,PDPHIT1,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
@@ -42,14 +42,14 @@ USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMCT0   , ONLY : LNHDYN   ,LRPLANE  ,LVERCOR  ,LPC_OLD
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NFLEVG  
-USE YOMDYNA  , ONLY : LGWADV   ,LRDBBC   ,NVDVAR   ,LSLHD
+USE YOMDYNA  , ONLY : LGWADV   ,LRDBBC   ,NVDVAR
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  , &
  &                    LADVFW   ,LADVF    ,LQMW     ,LQMHW    ,LQMT     , &
  &                    LQMHT    ,LQMP     ,LQMHP    ,LQMPD    ,LQMHPD   , &
  &                    LQMVD    ,LQMHVD   ,LRSPLINE_W         ,LRSPLINE_T,&
  &                    LRSPLINE_SPD       ,LRSPLINE_SVD       ,LRSPLINE_P,&
- &                    L2TLFF   ,RW2TLFF  ,SIDPHI   , &
- &                    NSITER   ,NCURRENT_ITER
+ &                    L2TLFF   ,RW2TLFF  ,&
+ &                    NCURRENT_ITER
 USE YOMGEM   , ONLY : VDELB    ,VRDETAH  ,NSTTYP   ,RMUCEN   ,RLOCEN   , &
  &                    RSTRET   ,RC2P1    ,RC2M1    ,VBH      ,VAH      , &
  &                    VC  
@@ -189,7 +189,6 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !                        in a local repere linked to computational sphere.
 !                        Used in this routine for l2tlff=T.
 !          PVWVTOPT1   - t+dt "vwv" (top).
-!          PVWVTOPSI   - the same as PVWVSI (see below) for top value.
 !          POUT        - in ARPEGE, always zero.
 !                        in ALADIN, =1 if O is out of the C+I zone,
 !                        zero elsewhere.
@@ -377,7 +376,9 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !   D.Salmond 22-Dec-2003 Karim's Larcin cleaning
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LVSLWBC)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!   04-Nov-2004 F. Vana : No more interpolation for SLHD coeff. + splines
+!   04-Nov-2004 F. Vana   : No more interpolation for SLHD coeff. + splines
+!   20-Feb-2005 J. Vivoda : 3TL Eul PC scheme, GWADV scheme for PC_FULL 
+!   11-Feb-2005 F. Vana : Clening
 ! End Modifications
 !------------------------------------------------------------------
 #endif
@@ -456,7 +457,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLLP9(KASLB1,KFLDN:KFLDX,YGFL%NUMFLDS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUF(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVF(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVTOPT1(KPROMNH_GWADV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVWVTOPSI(KPROMNH_GWADV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POUT(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBBCL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPHIL9(KASLB1,KFLDN:KFLDX) 
@@ -499,12 +499,11 @@ INTEGER(KIND=JPIM) :: JGFL
 INTEGER(KIND=JPIM) :: IWISA
 INTEGER(KIND=JPIM) :: IROT
 INTEGER(KIND=JPIM) :: IXLAG(6)
+INTEGER(KIND=JPIM) :: IVDVAR
 
 LOGICAL :: LL2TLFFO
-LOGICAL :: LLADJO
 LOGICAL :: LLCOMPUTE_OMVAK_O
 LOGICAL :: LLNEED_RS1 ! T: rs(t+dt) is needed.
-LOGICAL :: LLSLHD
 
 ! * interpolated quantities arrays.
 REAL(KIND=JPRB) :: ZUT1(KPROMA,NFLEVG)
@@ -616,22 +615,19 @@ ZDEPI=2.0_JPRB*RPI
 
 ZDSTRET=2.0_JPRB*RSTRET
 
-IF (NSITER==0) THEN
-  LLSLHD=LSLHD
-ELSEIF ((NSITER>0).AND.(NCURRENT_ITER == NSITER)) THEN
-  LLSLHD=LSLHD
-ELSE
-  LLSLHD=.FALSE.
-ENDIF
-
 IF(LNHDYN) THEN
   ALLOCATE (ZSPD9(KPROMA,NFLEVG))
+  ZSPD9(:,:)=0.0_JPRB
   IF (LGWADV) THEN
     ALLOCATE (ZVWV9(KPROMA,0:NFLEVG))
   ELSE
     ALLOCATE (ZVWV9(KPROMA,NFLEVG))
   ENDIF
-  IF (NVDVAR == 4) ALLOCATE (ZSVDAUX9(KPROMA,NFLEVG))
+  ZVWV9(:,:)=0.0_JPRB
+  IF (NVDVAR == 4)THEN
+    ALLOCATE (ZSVDAUX9(KPROMA,NFLEVG))
+    ZSVDAUX9(:,:)=0.0_JPRB
+  ENDIF
   IF (LRDBBC) THEN
     ALLOCATE (ZDBBC9(KPROMA))
     ALLOCATE (ZDPHI9(KPROMA))
@@ -677,8 +673,6 @@ DO JGFL=1,YGFL%NUMFLDS
 ENDDO
 
 LL2TLFFO=L2TLFF.AND.(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
-
-LLADJO=.FALSE.      ! tells LAINOR it's being called from LAPINE 
 
 IF(LRPLANE) THEN
   ZDLUN=REAL(NDLUNG,JPRB)
@@ -1162,7 +1156,10 @@ IF(LGWADV) THEN
   ! * allocate ZVWVT1, ZSVDT1 and ZD3Y1.
   ALLOCATE (ZVWVT1(KPROMA,0:NFLEVG))
   ALLOCATE (ZSVDT1(KPROMA,NFLEVG))
-  IF (NVDVAR == 4) ALLOCATE (ZD3Y1(KPROMA,NFLEVG))
+  IF (NVDVAR==4) THEN
+    ALLOCATE (ZD3Y1(KPROMA,NFLEVG))
+    ZD3Y1(KSTART:KPROF,1:NFLEVG)=0.0_JPRB
+  ENDIF
 
   ! * "gw(surf) is assumed to be equal to vecV(l=L)*gradorog
   PVWVT1(KSTART:KPROF,NFLEVG)=&
@@ -1173,35 +1170,23 @@ IF(LGWADV) THEN
   ZVWVT1(KSTART:KPROF,1:NFLEVG)=PVWVT1(KSTART:KPROF,1:NFLEVG)
   ZVWVT1(KSTART:KPROF,0)=PVWVTOPT1(KSTART:KPROF)
 
-  ! * here, futur call to GNHY to compute term "Y" at t+dt;
-  !   only for case nvdvar == 4;
-  !   result stored in array ZD3Y1.
-
-  ! * "gw" -> "d".
-  !   Not yet coded for NVDVAR==4 (this case requires the
-  !   computation of term "Y" at "t+dt" stored in ZD3Y1).
+  ! * Convert explicit guess of (gw) towards d3.
+  !   (for d4, X-term is added in GPENDTR).
+  IF (NVDVAR==4) THEN
+    IVDVAR=3
+  ELSE
+    IVDVAR=NVDVAR 
+  ENDIF
   CALL GNHGW2SVD( &
    ! --- INPUT ------------------------------------
    & KSTART,KPROF,&
+   & IVDVAR,&
    & PSPT1,PTT1,PSPDT1,ZD3Y1,ZVWVT1,&
    ! --- OUTPUT -----------------------------------
    & ZSVDT1)  
 
   ! * Transfer ZSVDT1 into PVWVT1.
   PVWVT1(KSTART:KPROF,1:NFLEVG)=ZSVDT1(KSTART:KPROF,1:NFLEVG)
-
-  ! * Convert the SI term:
-  !   Currently coded for NVDVAR=0 only.
-  !   Has to be moved in a new routine GNH_GWSI_2_SVDSI
-  !    when coding the other cases.
-  DO JLEV=NFLEVG,2,-1
-    PVWVSI(KSTART:KPROF,JLEV)=&
-     & (PVWVSI(KSTART:KPROF,JLEV-1)-PVWVSI(KSTART:KPROF,JLEV))/SIDPHI(JLEV)  
-  ENDDO
-  PVWVSI(KSTART:KPROF,1)=&
-   & (PVWVTOPSI(KSTART:KPROF)-PVWVSI(KSTART:KPROF,1))/SIDPHI(1)  
-
-  ! * from now on PVWVTOPSI and PVWVTOPT1 are not used any longer.
 
   ! * deallocate arrays (zvwvt1,zsvdt1,zd3y1).
   IF (ALLOCATED (ZVWVT1)) DEALLOCATE(ZVWVT1)

@@ -33,6 +33,7 @@ SUBROUTINE BALOMEGA (PVOR,PT,PDIV)
 !        Original : 2001-11-10 Mike Fisher 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        K. Yessad     08-Feb-2005 NH in ARPEGE
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -43,16 +44,21 @@ USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : GEMU, GSQM2
 USE YOMSTA   , ONLY : STPRE, STTEM
 USE YOMCST   , ONLY : RD, RKAPPA, ROMEGA, RA
-USE YOMLAP   , ONLY :  RLAPDI, NVALUE
+USE YOMLAP   , ONLY : RLAPDI, NVALUE
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMLUN   , ONLY : NULOUT
 USE YOM_YGFL , ONLY : YGFL
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOR(NFLEVL,NSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(NFLEVL,NSPEC2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIV(NFLEVL,NSPEC2) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZGP (NPROMA,9*NFLEVG,(NGPTOT+NPROMA-1)/NPROMA), &
  & ZGPNSU (NPROMA,NFLEVG,(NGPTOT+NPROMA-1)/NPROMA), &
  & ZGPNSV (NPROMA,NFLEVG,(NGPTOT+NPROMA-1)/NPROMA), &
@@ -68,12 +74,21 @@ REAL(KIND=JPRB) :: ZGP (NPROMA,9*NFLEVG,(NGPTOT+NPROMA-1)/NPROMA), &
  & ZABOVE(NFLEVG-1),ZWORK(NFLEVG), ZDWORK(NFLEVG), &
  & ZBWORK(NFLEVG), ZAWORK(NFLEVG)  
 
+REAL(KIND=JPRB) :: ZDUML_SPD(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUML_SVD(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUML_SVDAUX(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUMG_SPD(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG_SVD(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG_SVDAUX(NFLEVG,NSPEC2V)
+
 REAL(KIND=JPRB) :: ZCORI, ZDP
 
 INTEGER(KIND=JPIM) :: JKGLO, ICEND, IBL, IUP, IDOWN, INFO, &
  & JLEV, JSP, IN, IOFF_VOR, IOFF_DIV, IOFF_U, IOFF_V, IOFF_NS_T, &
  & IOFF_EW_U, IOFF_EW_V, IOFF_EW_T, ILEV  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 INTERFACE
 #include "inv_trans.h"
@@ -86,9 +101,12 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('BALOMEGA',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !      1. Transform to grid space
 
-IF (LHOOK) CALL DR_HOOK('BALOMEGA',0,ZHOOK_HANDLE)
 ZDIVL(:,:) = 0.0_JPRB
 
 CALL INV_TRANS (PSPVOR=PVOR, PSPDIV=ZDIVL, PSPSCALAR=PT, LDUVDER=.TRUE., &
@@ -158,8 +176,9 @@ ZDUML2(:,:) = 0.0_JPRB
 ZDUMGFLL(:,:,:) = 0.0_JPRB
 ZDUML5(:)   = 0.0_JPRB
 
-CALL TRMTOS (ZDIVL, ZDUML1, ZDUML2,  ZDUMGFLL,  ZDUML5, &
- & ZDIVG, ZDUMG1, ZDUMG2,  ZDUMGFLG,  ZDUMG5, &
+CALL TRMTOS(&
+ & ZDIVL,ZDUML1,ZDUML2,ZDUML_SPD,ZDUML_SVD,ZDUML_SVDAUX,ZDUMGFLL,ZDUML5, &
+ & ZDIVG,ZDUMG1,ZDUMG2,ZDUMG_SPD,ZDUMG_SVD,ZDUMG_SVDAUX,ZDUMGFLG,ZDUMG5, &
  & 1, .FALSE.)  
 
 !      7. Calculate the reference stability sigma=-(RT/p) d(ln(theta))/dp
@@ -215,7 +234,7 @@ DO JSP=1,NSPEC2V
     ELSEIF (JPRB == N_DOUBLE_KIND) THEN
       CALL DGTSV (NFLEVG,1,ZBWORK,ZDWORK,ZAWORK,ZWORK,NFLEVG,INFO)
     ELSE
-      call ABOR1 ('REAL(KIND=JPRB) is neither default real nor double precision')
+      call ABOR1('REAL(KIND=JPRB) is neither default real nor dble precision')
     ENDIF
 
     IF (INFO /= 0) THEN
@@ -241,10 +260,11 @@ ZDIVG(NFLEVG,:) = -(ZDUMG1(NFLEVG-1,:)-ZDUMG1(NFLEVG,:)) &
 
 !      10. Transpose back to distributed levels
 
-CALL TRSTOM (ZDIVG, ZDUMG1,  ZDUMG2, ZDUMGFLG,  ZDUMG5, &
- & PDIV,  ZDUML1,  ZDUML2, ZDUMGFLL,  ZDUML5, &
+CALL TRSTOM(&
+ & ZDIVG,ZDUMG1,ZDUMG2,ZDUMG_SPD,ZDUMG_SVD,ZDUMG_SVDAUX,ZDUMGFLG,ZDUMG5, &
+ & PDIV,ZDUML1,ZDUML2,ZDUML_SPD,ZDUML_SVD,ZDUML_SVDAUX,ZDUMGFLL,ZDUML5, &
  & 1,.FALSE.,.FALSE.)  
 
-!     ----------------------------
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('BALOMEGA',1,ZHOOK_HANDLE)
 END SUBROUTINE BALOMEGA

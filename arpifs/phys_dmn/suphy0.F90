@@ -80,6 +80,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        E. Bazile : 2004-06-30 (inroduces XKLM).
 !        R. Brozkova : 2004-11 modifs for Xue-Randall cloud. scheme
+!        P. Marquet & F.Bouyssel : 2004-08-18 (Lopez)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,7 +89,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LSMOOTHD ,LSMOOTHA
-USE YOMPHY   , ONLY : LCVCAS   ,LCVLIS   ,LCVRA    ,LMPHYS
+USE YOMPHY   , ONLY : LCVCAS   ,LCVLIS   ,LCVRA    ,LMPHYS   ,LCONDWT  ,LPROCLD
 USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & AERCS5   ,ALMAV    ,BEDIFV   ,ECMNP    ,EDB      ,EDC      ,&
  & EDD      ,EVAP     ,FONT     ,GALP     ,GCCSV    ,GCOMOD   ,&
@@ -107,7 +108,13 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & UTILGUST ,RRGAMMA  ,RRSCALE  ,GCVPSIE  ,QSUSXC   ,QSUSXS   ,&
  & ETACUT   ,RNEGAT   ,RNLCURV  ,QSSUSV   ,QXRHX    ,GCISMIN  ,&
  & GWDPROF  ,GWDVALI  ,RCIN     ,EDK      ,XKLM     ,RPHI0    ,&
- & RPHIR    ,QXRTGH
+ & RPHIR    ,QXRTGH   ,ADISE    ,ADISI    ,AECLS3   ,AECLS4   ,&
+ & AKN      ,ALD      ,ALPHAE   ,ALPHAT   ,ECTMIN   ,UCWSTAR  ,&
+ & UDECT    ,USHEARM  ,UPRETMIN ,UPRETMAX ,ARSCH    ,ARSCQ    ,&
+ & ARSC1    ,ARSB2    ,ACBRPHIM ,ALMAVE   ,RICRET   ,STTBMIN  ,&
+ & AGREKE   ,RDTFAC   ,RAUTEFS  ,RNINTR   ,RNINTS   ,RQLCR    ,&
+ & RQICRMAX ,RQICRMIN ,RACCEF   ,RRIMEF   ,RHCRIT1  ,RHCRIT2  ,&
+ & RETAMIN  ,TFVR     ,TFVS     ,RAUTEFR  ,RAUTSBET ,GRHCMOD
 
 IMPLICIT NONE
 
@@ -118,6 +125,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 
 #include "namphy0.h"
+
 !     ------------------------------------------------------------------
 
 !*       1.    Set default values.
@@ -236,6 +244,61 @@ XWSBLM=7.0_JPRB
 RNEGAT = -7.E-05_JPRB
 RNLCURV = 7.E+04_JPRB
 
+IF ( LCONDWT.AND.LPROCLD ) THEN
+  RDTFAC=0.3_JPRB
+ELSE
+  RDTFAC=1.0_JPRB
+ENDIF
+!	- - - - - - - - - -
+!	Lopez Microphysics :
+!	- - - - - - - - - -
+
+RAUTEFR=1.E-03_JPRB
+RAUTEFS=1.E-03_JPRB
+RAUTSBET=0.025_JPRB
+RNINTR=8.E+06_JPRB
+RNINTS=2.E+06_JPRB
+RQLCR=2.2E-04_JPRB
+RQICRMAX=1.2E-04_JPRB
+RQICRMIN=1.4E-05_JPRB
+RACCEF=0.02_JPRB
+RRIMEF=0.02_JPRB
+RHCRIT1=0.40_JPRB
+RHCRIT2=0.99_JPRB
+RETAMIN=0.6_JPRB
+TFVR=5.0_JPRB
+TFVS=0.9_JPRB
+GRHCMOD=0.875_JPRB
+
+!     - - - - - - - -
+!     For TKE scheme :
+!     - - - - - - - -
+ADISE=-0.5_JPRB
+ADISI=1.5_JPRB
+AECLS3=3.75_JPRB
+AECLS4=0.3_JPRB
+AKN=0.2_JPRB
+ALD=1.4_JPRB
+ALPHAE=1.0_JPRB
+ALPHAT=1.0_JPRB
+ECTMIN=1.E-10_JPRB
+!
+UCWSTAR=1.0_JPRB/3._JPRB
+UDECT=5._JPRB
+USHEARM=1.E-04_JPRB
+UPRETMIN=60000._JPRB
+UPRETMAX=97500._JPRB
+ARSCH=4._JPRB
+ARSCQ=1.2_JPRB
+ARSC1=2.0_JPRB/(3._JPRB*ARSCH*ARSCQ)
+ARSB2=3._JPRB*ARSCH*ARSC1/2.0_JPRB
+ACBRPHIM=2.2_JPRB
+ALMAVE=50._JPRB
+RICRET=0.195_JPRB
+!
+STTBMIN=SQRT(3._JPRB)
+AGREKE=5.0_JPRB
+
 !        1.2 Modify default values according to LECMWF
 
 IF (LECMWF) THEN
@@ -249,6 +312,7 @@ ENDIF
 
 CALL POSNAM(NULNAM,'NAMPHY0')
 READ(NULNAM,NAMPHY0)
+
 !     ------------------------------------------------------------------
 
 !*       3.    Print final values.
@@ -320,7 +384,47 @@ WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E10.4,'' XWSBLM = '',E10.4 &
  & ,GPBLHRA,UTILGUST,RRGAMMA,RRSCALE  
 WRITE(UNIT=KULOUT,FMT='('' RNEGAT == '',E10.4,'' RNLCURV = '',E10.4 &
  & )') RNEGAT,RNLCURV  
+WRITE(UNIT=KULOUT,FMT='('' RDTFAC == '',E10.4 )') RDTFAC
 WRITE(UNIT=KULOUT,FMT='(9(5(A,E10.4),/))') 'GCISMIN=',GCISMIN
+
+!     - - - - - - - -
+!     For TKE scheme :
+!     - - - - - - - -
+WRITE(UNIT=KULOUT,FMT='(&
+ & '' ADISE   = '',E10.4,'' ADISI   = '',E10.4,/&
+ &,'' AECLS3  = '',E10.4,'' AECLS4  = '',E10.4,'' AKN     = '',E10.4,/&
+ &,'' ALD     = '',E10.4,'' ALPHAE  = '',E10.4,'' ALPHAT  = '',E10.4,/&
+ &,'' ECTMIN  = '',E10.4,'' UCWSTAR = '',E10.4,'' UDECT   = '',E10.4,/&
+ &,'' USHEARM = '',E10.4,/&
+ &,'' UPRETMIN= '',E10.4,'' UPRETMAX= '',E10.4,'' ARSCH   = '',E10.4,/&
+ &,'' ARSCQ   = '',E10.4,'' ARSC1   = '',E10.4,/&
+ &,'' ARSB2   = '',E10.4,'' STTBMIN = '',E10.4,/&
+ &,'' ACBRPHIM= '',E10.4,'' ALMAVE  = '',E10.4,'' RICRET  = '',E10.4,/&
+ &,'' AGREKE  = '',E10.4 &
+     &)')&
+ &ADISE,ADISI,AECLS3,AECLS4,AKN,ALD,ALPHAE,ALPHAT,ECTMIN,UCWSTAR,UDECT,&
+ &USHEARM,UPRETMIN,UPRETMAX,ARSCH,ARSCQ,ARSC1,ARSB2,STTBMIN,&
+ &ACBRPHIM,ALMAVE,RICRET,AGREKE
+
+!	- - - - - - - - - -
+!	Lopez Microphysics :
+!	- - - - - - - - - -
+WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - - - - '')')
+WRITE(UNIT=KULOUT,FMT='(''  Microphysics scheme  '')')
+WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - - - - '')')
+WRITE(UNIT=KULOUT,FMT='( '' RAUTEFR = '',E11.4	 &
+ &,'' RAUTEFS = '',E11.4,'' RAUTSBET= '',E11.4,/ &
+ &,'' RNINTR  = '',E11.4,'' RNINTS  = '',E11.4,/ &
+ &,'' RQLCR   = '',E11.4,'' RQICRMAX= '',E11.4,/ &
+ &,'' RQICRMIN= '',E11.4,'' RACCEF  = '',F11.4	 &
+ &,'' RRIMEF  = '',F11.4,/  &
+ &,'' RHCRIT1 = '',F11.6,'' RHCRIT2 = '',F11.6,/ &
+ &,'' RETAMIN = '',F11.6,/ &
+ &,'' TFVR    = '',F11.6,'' TFVS    = '',F11.6,/ &
+ &,'' GRHCMOD = '',F11.6 &
+ &    )') &
+ &RAUTEFR,RAUTEFS,RAUTSBET,RNINTR,RNINTS,RQLCR,RQICRMAX,RQICRMIN,RACCEF, &
+ &RRIMEF,RHCRIT1,RHCRIT2,RETAMIN,TFVR,TFVS,GRHCMOD
 
 !     ------------------------------------------------------------------
 

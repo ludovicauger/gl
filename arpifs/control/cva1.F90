@@ -15,17 +15,17 @@ USE YOPHLC   , ONLY : LSPHLC   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP
 USE YOPHNC   , ONLY : LETRAJP  ,LERADSW2
 USE YOMVRTL  , ONLY : L131TL   ,LDRYTL
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
- & LHMTO    ,LNEBCO   ,LNEBT    ,LRAY     ,LSFHYD   ,&
- & LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP  
+ & LHMTO    ,LNEBCO   ,LNEBT    ,LRAY     ,LSFHYD  ,&
+ & LSTRA    ,LTHERMO  ,LVDIF    ,LNEBN    ,LCVPP   ,LPROCLD  
 USE YOMPHY0  , ONLY :    ECMNP  
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YOMDYN   , ONLY : LFREIN   ,LFREINF  ,LCHDIF
-USE TRAJECTORY, ONLY: LTRAJSAVE, LPRTTRAJ
+USE TRAJECTORY,ONLY : LTRAJSAVE, LPRTTRAJ
 USE YOMCST   , ONLY : RV, RD
 USE YOERAD   , ONLY : NSW
 USE YOMSKF   , ONLY : LROKF
-USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
+USE GFL_SUBS , ONLY : DEACT_CLOUD_GFL
 #ifdef DOC
 
 !     *CVA1*  - Controls variational assimilation job at level 1.
@@ -98,6 +98,8 @@ USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
 !        C. Temperton: 00-11-06 - bugfix for ozone advection.
 !        C. Loo      : 03-12-03 - changed set-up of MF simplified physics 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y.Bouteloup : 28-Jan-2005 - Add the call to DEACT_CLOUD_GFL when french prognostic
+!                                    microphysics is used
 !     ------------------------------------------------------------------
 #endif
 
@@ -241,7 +243,7 @@ IF(NCONF == 131) THEN
     ENDIF
 
   ENDIF
-  IF(LECMWF)THEN
+  IF(LECMWF.OR.LPROCLD)THEN
     ! TL and AD models do not support cloud fields. yet.
     CALL DEACT_CLOUD_GFL
   ENDIF

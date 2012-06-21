@@ -4,6 +4,7 @@ SUBROUTINE CPTEND ( KPROMA, KSTART, KPROF, KFLEV,&
  & PDIFTQ , PDIFTQI, PDIFTQL, PDIFTS ,&
  & PFCCQL , PFCCQN , PFCSQL , PFCSQN ,&
  & PFPLCL , PFPLCN , PFPLSL , PFPLSN ,&
+ & PFPFPL , PFPFPN , PFPEVPP, PFADVP ,&
  & PFRMH  , PFRSO  , PFRTH  ,&
  & PFHP   , PFP    ,&
  & PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
@@ -15,7 +16,7 @@ SUBROUTINE CPTEND ( KPROMA, KSTART, KPROF, KFLEV,&
  & PTS    , PQS    , POROG  ,&
  !  Variables 2D Output
  & PTENDU , PTENDV , PTENDH ,&
- & PTENDQ , PTENDQI, PTENDQL )  
+ & PTENDQ , PTENDQI, PTENDQL, PTENDQR )
 
 !     ------------------------------------------------------------------
 !     ACTION DES PROCESSUS PHYSIQUES SUR LA QUANTITE DE MOUVEMENT ,
@@ -60,14 +61,18 @@ SUBROUTINE CPTEND ( KPROMA, KSTART, KPROF, KFLEV,&
 ! PDIFTQI    : FLUX TURBULENT (ET Q NEGATIF) D'EAU GLACE.
 ! PDIFTQL    : FLUX TURBULENT (ET Q NEGATIF) D'EAU LIQUIDE.
 ! PDIFTS     : FLUX TURBULENT D'ENTHALPIE (OU D'ENERGIE STATIQUE SECHE).
+! PFADVP     : FLUX DE PRECIPITATION : TERME DE CHUTE DES PARTICULES. 
 ! PFCCQL     : FLUX DE CONDENSATION LIE AUX RR CONVECTIVES LIQUIDES.
 ! PFCCQN     : FLUX DE CONDENSATION LIE AUX RR CONVECTIVES NEIGEUSES.
 ! PFCSQL     : FLUX DE CONDENSATION LIE AUX RR STRATIFORMES LIQUIDES.
 ! PFCSQN     : FLUX DE CONDENSATION LIE AUX RR STRATIFORMES NEIGEUSES.
+! PFPEVPP    : FLUX DE PRECIPITATIONS DU A L'EVAPORATION.
 ! PFPLCL     : PRECIPITATIONS CONVECTIVES SOUS FORME LIQUIDE.
 ! PFPLCN     : PRECIPITATIONS CONVECTIVES SOUS FORME NEIGE.
 ! PFPLSL     : PRECIPITATIONS STRATIFORMES SOUS FORME LIQUIDE.
 ! PFPLSN     : PRECIPITATIONS STRATIFORMES SOUS FORME NEIGE.
+! PFPFPL     : FLUX DE PRECIPITATION : TERME DE GENERATION/FORMATION.
+! PFPFPN     : FLUX DE PRECIPITATION : TERME DE GENERATION/FORMATION.
 ! PFRMH      : FLUX MESOSPHERIQUE D'ENTHALPIE.
 ! PFRSO      : FLUX DE RAYONNEMENT SOLAIRE.
 ! PFRTH      : FLUX DE RAYONNEMENT THERMIQUE.
@@ -113,6 +118,7 @@ SUBROUTINE CPTEND ( KPROMA, KSTART, KPROF, KFLEV,&
 ! PTENDQ     : TENDANCE DE L'HUMIDITE.
 ! PTENDQI    : TENDANCE DE L'EAU GLACE.
 ! PTENDQL    : TENDANCE DE L'EAU LIQUIDE.
+! PTENDQR    : TENDANCE DU CONTENU EN EAU PRECIPITANT
 
 ! --- AUTEUR.
 !     ------.
@@ -121,12 +127,18 @@ SUBROUTINE CPTEND ( KPROMA, KSTART, KPROF, KFLEV,&
 
 !        Modified 92-06-18 by C.Dreveton (ajout PFHP en argument)
 !        Modified 93-06-22 by E.BAZILE (ajout de l'eau liq. et sol.)
+!        Modified 04-01-16 by P. Marquet (Lopez and Gueremy schemes,
+!                          they both add PFPEVPP to PTENDQ, with
+!                          PFPFP and PFADVP only for Lopez) 
+!                          The signs of the fluxes PFPEVPP, PFPFP and 
+!                          PFADVP have changed in ADVPRC.
+!-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RG       ,RCPD     ,RCPV
-USE YOMPHY   , ONLY : NDPSFI   ,LCONDWT
+USE YOMCST   , ONLY : RG       ,RCPD     ,RCPV 
+USE YOMPHY   , ONLY : NDPSFI   ,LCONDWT  ,LPROCLD
 
 IMPLICIT NONE
 
@@ -150,6 +162,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLCL(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLCN(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLSL(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPLSN(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPFPL(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPFPN(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPEVPP(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFADVP(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRMH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRSO(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTH(KPROMA,0:KFLEV) 
@@ -181,17 +197,28 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDH(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQ(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQI(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQR(KPROMA,KFLEV) 
 !     ZH : ENTHALPIE = CpT + Phi + Ec
-REAL(KIND=JPRB) :: ZH(KPROMA,KFLEV),ZGSDP(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZH     (KPROMA,KFLEV), ZGSDP  (KPROMA,KFLEV)
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
-REAL(KIND=JPRB) :: ZCVMCD, ZDPSFI, ZFPDP
+REAL(KIND=JPRB) :: ZCVMCD, ZFPDP
+
+! * INPUT-TEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+
+!     ------------------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
 IF (LHOOK) CALL DR_HOOK('CPTEND',0,ZHOOK_HANDLE)
+
+!    -------------------------------------------------------------------
+
 ZCVMCD = RCPV - RCPD
-ZDPSFI = REAL( NDPSFI ,JPRB)
+
 
 !  ------------------------------------------------------------
 !   1. CALCUL DE L'EVOLUTION DE Q ET CALCUL PARTIEL DE dU/dT ET
@@ -216,12 +243,13 @@ DO JLEV = 1, KFLEV
      & (PSTRTV(JROF,JLEV-1) - PSTRTV(JROF,JLEV)) )  
 
     PTENDQ(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&
-     & (PDIFTQ(JROF,JLEV-1) - PDIFTQ(JROF,JLEV)) +&
-     & (PDIFCQ(JROF,JLEV-1) - PDIFCQ(JROF,JLEV)) +&
-     & (PFCCQL(JROF,JLEV-1) - PFCCQL(JROF,JLEV)) +&
-     & (PFCCQN(JROF,JLEV-1) - PFCCQN(JROF,JLEV)) +&
-     & (PFCSQL(JROF,JLEV-1) - PFCSQL(JROF,JLEV)) +&
-     & (PFCSQN(JROF,JLEV-1) - PFCSQN(JROF,JLEV)) )  
+     & (PDIFTQ (JROF,JLEV-1) - PDIFTQ (JROF,JLEV)) +&
+     & (PDIFCQ (JROF,JLEV-1) - PDIFCQ (JROF,JLEV)) +&
+     & (PFPEVPP(JROF,JLEV-1) - PFPEVPP(JROF,JLEV)) +&
+     & (PFCCQL (JROF,JLEV-1) - PFCCQL (JROF,JLEV)) +&
+     & (PFCCQN (JROF,JLEV-1) - PFCCQN (JROF,JLEV)) +&
+     & (PFCSQL (JROF,JLEV-1) - PFCSQL (JROF,JLEV)) +&
+     & (PFCSQN (JROF,JLEV-1) - PFCSQN (JROF,JLEV)) )  
 
     PTENDH(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&
      & (PFRSO (JROF,JLEV-1) - PFRSO (JROF,JLEV)) +&
@@ -239,28 +267,86 @@ ENDDO
 !  ------------------------------------------------------------
 
 IF (LCONDWT) THEN
-  DO JLEV = 1, KFLEV
-    DO JROF = KSTART, KPROF
 
-      PTENDQI(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&
-       & (PDIFTQI(JROF,JLEV-1) - PDIFTQI(JROF,JLEV)) +&
-       & (PDIFCQI(JROF,JLEV-1) - PDIFCQI(JROF,JLEV)) +&
-       & (PFPLCN (JROF,JLEV-1) - PFPLCN (JROF,JLEV)) +&
-       & (PFPLSN (JROF,JLEV-1) - PFPLSN (JROF,JLEV)) -&
-       & (PFCCQN (JROF,JLEV-1) - PFCCQN (JROF,JLEV)) -&
-       & (PFCSQN (JROF,JLEV-1) - PFCSQN (JROF,JLEV)) )  
+  ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+  ! Pronostic equations for liquid/solid water/precipitation 
+  ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
-      PTENDQL(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&
-       & (PDIFTQL(JROF,JLEV-1) - PDIFTQL(JROF,JLEV)) +&
-       & (PDIFCQL(JROF,JLEV-1) - PDIFCQL(JROF,JLEV)) +&
-       & (PFPLCL (JROF,JLEV-1) - PFPLCL (JROF,JLEV)) +&
-       & (PFPLSL (JROF,JLEV-1) - PFPLSL (JROF,JLEV)) -&
-       & (PFCCQL (JROF,JLEV-1) - PFCCQL (JROF,JLEV)) -&
-       & (PFCSQL (JROF,JLEV-1) - PFCSQL (JROF,JLEV)) )  
-
+  IF (LPROCLD) THEN
+    ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    ! Lopez equation for QI=solid water
+    ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    DO JLEV = 1, KFLEV
+      DO JROF = KSTART, KPROF
+        PTENDQI(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&
+         & (PDIFTQI(JROF,JLEV-1) - PDIFTQI(JROF,JLEV)) +&
+         & (PDIFCQI(JROF,JLEV-1) - PDIFCQI(JROF,JLEV)) -&
+         & (PFPFPN (JROF,JLEV-1) - PFPFPN (JROF,JLEV)) -&
+         & (PFCSQN (JROF,JLEV-1) - PFCSQN (JROF,JLEV)) )
+      ENDDO
     ENDDO
-  ENDDO
+  ELSE
+    ! - - - - - - - - - - - - - - - - - -
+    ! Usual equation for QI=solid water
+    ! - - - - - - - - - - - - - - - - - -
+    DO JLEV = 1, KFLEV
+      DO JROF = KSTART, KPROF
+        PTENDQI(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&
+         & (PDIFTQI(JROF,JLEV-1) - PDIFTQI(JROF,JLEV)) +&
+         & (PDIFCQI(JROF,JLEV-1) - PDIFCQI(JROF,JLEV)) +&
+         & (PFPLCN (JROF,JLEV-1) - PFPLCN (JROF,JLEV)) +&
+         & (PFPLSN (JROF,JLEV-1) - PFPLSN (JROF,JLEV)) -&
+         & (PFCCQN (JROF,JLEV-1) - PFCCQN (JROF,JLEV)) -&
+         & (PFCSQN (JROF,JLEV-1) - PFCSQN (JROF,JLEV)) )  
+      ENDDO
+    ENDDO
+  ENDIF
 
+  IF (LPROCLD) THEN
+    ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    ! Lopez equation for QL=liquid water
+    ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    DO JLEV = 1, KFLEV
+      DO JROF = KSTART, KPROF
+        PTENDQL(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&
+         & (PDIFTQL(JROF,JLEV-1) - PDIFTQL(JROF,JLEV)) +&
+         & (PDIFCQL(JROF,JLEV-1) - PDIFCQL(JROF,JLEV)) -&
+         & (PFPFPL (JROF,JLEV-1) - PFPFPL (JROF,JLEV)) -&
+         & (PFCSQL (JROF,JLEV-1) - PFCSQL (JROF,JLEV)) )
+      ENDDO
+    ENDDO
+  ELSE
+    ! - - - - - - - - - - - - - - - - - -
+    ! Usual equation for QL=liquid water
+    ! - - - - - - - - - - - - - - - - - -
+    DO JLEV = 1, KFLEV
+      DO JROF = KSTART, KPROF
+        PTENDQL(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&
+         & (PDIFTQL(JROF,JLEV-1) - PDIFTQL(JROF,JLEV)) +&
+         & (PDIFCQL(JROF,JLEV-1) - PDIFCQL(JROF,JLEV)) +&
+         & (PFPLCL (JROF,JLEV-1) - PFPLCL (JROF,JLEV)) +&
+         & (PFPLSL (JROF,JLEV-1) - PFPLSL (JROF,JLEV)) -&
+         & (PFCCQL (JROF,JLEV-1) - PFCCQL (JROF,JLEV)) -&
+         & (PFCSQL (JROF,JLEV-1) - PFCSQL (JROF,JLEV)) )  
+      ENDDO
+    ENDDO
+  ENDIF
+
+  IF (LPROCLD) THEN
+    ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    ! Lopez equation for QR=Total falling condensed Water (liquid+solid)
+    ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    DO JLEV = 1, KFLEV
+      DO JROF = KSTART, KPROF
+        PTENDQR(JROF,JLEV) = ZGSDP(JROF,JLEV)*(&
+         & (PFADVP (JROF,JLEV-1) - PFADVP (JROF,JLEV)) )  
+      ENDDO
+    ENDDO
+  ENDIF
+
+  ! - - - - - - - - - - - - - - - - - - - - - - - - - -
+  ! Corrections in case of "variable mass" hypothese
+  ! - - - - - - - - - - - - - - - - - - - - - - - - - -
   IF (NDPSFI == 1) THEN
     DO JLEV = 1, KFLEV
       DO JROF = KSTART, KPROF

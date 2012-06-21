@@ -59,6 +59,8 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   29-Jul-2004 R. El Khatib  Security with NRADFR
+!   20-Feb-2005 J. Vivoda  3TL Eul PC scheme
+!   25-Nov-2004 Y. Seity  Call AROME externalized surface
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -70,7 +72,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,&
  & NUNDEFLD ,NGPBLKS  ,NDGENL   ,&
  & NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL  
 USE YOMCT0   , ONLY : NSTOP    ,LSLAG    ,NPROC    ,LRETCFOU ,LWRTCFOU ,&
- & NCONF    ,LELAM    ,LCANARI  ,LPC_FULL
+ & NCONF    ,LELAM    ,LCANARI  ,LPC_FULL ,LTWOTL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,NLOENG   ,&
  & RATATH   ,RATATX   ,NGPTOT   ,NGPTOT_CAP  
@@ -88,7 +90,7 @@ USE YOMMP    , ONLY : NSLCORE  ,NASLB1   ,NSLPROCS ,NSLPAD   ,&
  & MYFRSTACTLAT       ,MYLSTACTLAT  
 USE PTRSLB1  , ONLY : RPARSL1   
 USE YOMGMV   , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT9,YT1
-USE YOMGFL   , ONLY : GFL,GFLSLP,GFLT1,GFLPT
+USE YOMGFL   , ONLY : GFL,GFLSLP,GFLT1,GFLPT,GFLPC
 USE YOMSTOPH , ONLY : RSTOPHU  ,RSTOPHV  ,RSTOPHT  ,RSTOPHQ
 USE YOMSEP   , ONLY : NVSEPC, NVSEPL, LFINDVSEP
 USE YOMSLPHY , ONLY : LSLPHY
@@ -101,6 +103,7 @@ USE YOMOML   , ONLY : OML_MAX_THREADS
 USE YOMCPG   , ONLY : LCPG_SPLIT
 USE YOM_PTR_SSMI , ONLY : LERAIN_ACTIVE
 USE YOMPHY   , ONLY : LMPHYS
+USE YOMARPHY , ONLY : LARPHY, LGROUND
 
 !     ------------------------------------------------------------------
 
@@ -146,6 +149,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gp_ssmi.intfb.h"
 #include "gp_ssmi_inv.intfb.h"
 #include "gp_ptr_ssmi.intfb.h"
+#include "surfext.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -181,9 +185,12 @@ IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
   IF(YGFL%NUMFLDS>0.AND..NOT.ALLOCATED(GFL)) THEN
     CALL ABOR1('GP_MODEL: GFL NOT ALLOCATED')
   ENDIF
-  IF(LPC_FULL.AND.LMPHYS.AND..NOT.ALLOCATED(GFLPT)) THEN
+  IF(LPC_FULL.AND.LSLAG.AND.LMPHYS.AND..NOT.ALLOCATED(GFLPT)) THEN
     CALL ABOR1('GP_MODEL: GFLPT NOT ALLOCATED')
   ENDIF
+  IF(LPC_FULL.AND..NOT.LTWOTL.AND..NOT.ALLOCATED(GFLPC)) THEN
+    CALL ABOR1('GP_MODEL: GFLPC NOT ALLOCATED FOR 3TL PC SCHEME')
+  ENDIF  
 ! Auxiliary fields needed only if d4 in NH
   IF (LVDAUX) THEN
     IF(YAUX%NDIM <= 0) THEN
@@ -213,7 +220,17 @@ ZSLBUF2(:,:,:)=0.0_JPRB
 ZSLBUF2AUX(:,:,:)=0.0_JPRB
 
 !     ------------------------------------------------------------------
-!*       2.    DYNAMICS
+!*       2.    AROME/ALARO EXTERNALIZED SURFACE
+!     -----------------------------------------------------------------
+
+IF (LARPHY.AND.LGROUND.AND.(NCURRENT_ITER == 0)) THEN
+  IF (NSTEP > 0) THEN
+     CALL SURFEXT
+  ENDIF
+ENDIF
+
+!     ------------------------------------------------------------------
+!*       3.    DYNAMICS
 !     ------------------------------------------------------------------
 
 IF (.NOT.LL2D) THEN
@@ -269,7 +286,7 @@ ENDIF
 LLADNMI = CDCONF(4:4) == 'E' .OR. CDCONF(4:4) == 'F'
 
 !     ------------------------------------------------------------------
-!*       3.     ECMWF RADIATION
+!*       4.     ECMWF RADIATION
 !     ------------------------------------------------------------------
 
 IF (.NOT.LL2D) THEN
@@ -290,7 +307,7 @@ IF (.NOT.LL2D) THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-!*       4.     SEMI-LAGRANGIAN INTERPOLATION
+!*       5.     SEMI-LAGRANGIAN INTERPOLATION
 !     ------------------------------------------------------------------
 
 IF (LSLAG.AND.LSLPHY) THEN
@@ -335,7 +352,7 @@ ELSE
   LERAIN_ACTIVE=.FALSE.
 ENDIF
 !     ------------------------------------------------------------------
-!*       5.    ECMWF Physics
+!*       6.    ECMWF Physics
 !     ------------------------------------------------------------------
 
   IF(LEPHYS .AND. LAGPHY .AND. .NOT. LLADNMI)THEN
@@ -379,7 +396,7 @@ IF(CDCONF(6:6) == 'V' .AND. LERAIN .AND. NUPTRA == 0)THEN
   CALL GP_SSMI_INV
 ENDIF
 !     ------------------------------------------------------------------
-!*       6.    TRANSFER TO PUT1 ARRAYS
+!*       7.    TRANSFER TO PUT1 ARRAYS
 !     ------------------------------------------------------------------
 
   CALL GSTATS(1002,0)

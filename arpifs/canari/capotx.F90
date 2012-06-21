@@ -1,5 +1,5 @@
 SUBROUTINE CAPOTX ( KTSK, KNBPT,&
- & PUT, PVT, PTT, PQT, PSPT, PGP,&
+ & PUT, PVT, PTT, PQT, PLT, PIT, PSPT, PGP,&
  & PGM, PGELAT, PGELAM, PGNORDL, PGNORDM, PRCORI,&
  & PGEMU, PCAGUE, PESIG, PSGPHI, PSGHUM)  
 
@@ -9,10 +9,11 @@ SUBROUTINE CAPOTX ( KTSK, KNBPT,&
 !****  Auteurs :     P.MOLL 05/92, VC 03/93,08/94
 !      Modif   :     LG  03/00 LAESNM not in the if for call caclsi
 !        R. El Khatib : 01-08-07 Pruning options
+!        Y. Bouteloup : add QL and QI  (PLT and PIT !) in the call to caclsi
 !****-------------------------------------------------------------------
 !***  ARGUMENTS : IN      KTSK  : numero de la tache (1 si MP)
 !***  ---------   IN      KNBPT : nb de points a traiter
-!***              IN/OUT  PUT,PVT,PTT,PQT,PSPT : zoom champs du modele
+!***              IN/OUT  PUT,PVT,PTT,PQT,PLT,PIT,PSPT : zoom champs du modele
 !***              IN/OUT  PGP : zoom champs buffer physique du modele
 !***              IN      PGM,PGELAT,PGELAM,PGEMU,} geometrie du modele
 !***                      PGNORDL,PGNORDM,PRCORI  } sur domaine de travail
@@ -47,6 +48,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQT(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLT(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PIT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP(NPROMA,NGP) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KNBPT) 
@@ -95,7 +98,7 @@ ZPSLN(1:KNBPT) = PSPT(1:KNBPT)
 IF ( LAET2M .OR. LAEH2M .OR. LAEV1M .OR. LAEICS ) THEN
 ! lg - LAESNM excluded
 !IF ( LAET2M .OR. LAEH2M .OR. LAEV1M .OR. LAESNM .OR. LAEICS ) THEN
-  CALL CACLSI(KNBPT,NPROMA,PUT,PVT,PTT,PQT,ZPSPS,PGM,PGP)
+  CALL CACLSI(KNBPT,NPROMA,PUT,PVT,PTT,PQT,PLT,PIT,ZPSPS,PGM,PGP)
 ENDIF
 
 IF ( LAEHUM ) THEN
@@ -291,7 +294,7 @@ ENDIF
 !**         -----------
 
 IF ( LAECDS ) THEN
-  CALL CACLSI(KNBPT,NPROMA,PUT,PVT,PTT,PQT,ZPSPS,PGM,PGP)
+  CALL CACLSI(KNBPT,NPROMA,PUT,PVT,PTT,PQT,PLT,PIT,ZPSPS,PGM,PGP)
 ENDIF
 
 !**---------------------------------------------------------------------------

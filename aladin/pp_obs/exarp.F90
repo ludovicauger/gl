@@ -1,25 +1,13 @@
 SUBROUTINE EXARP(PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KLENPACK,LDOPEN,LDCLOSE)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
-USE YOMLUN   , ONLY : NULOUT
-USE YOMFPC   , ONLY : NFPDOM
-USE YOMCT1   , ONLY : LRFILAF
-USE YOMFPCT0 , ONLY : FPINCR
-USE YEMFPG   , ONLY : NFPLOC
-USE YOMFPG   , ONLY : NFPRGPG
-USE YOMCT0   , ONLY : NPOSTS   ,NFRPOS  ,JPNPST
-
 !**** *EXARP*  - extraction of arpege background data to which post-processed
 !                data are to be added/substracted
 
 !     Purpose.
 !     --------
-!        To read arpege background data while post-processing from aladin to arpege.
-!        the post-processed data is added to, or substracted from arpege background
-!        data.
+!        To read arpege background data while post-processing from aladin to 
+!        arpege. The post-processed data is added to, or substracted from 
+!        arpege background data.
 
 !**   Interface.
 !     ----------
@@ -36,7 +24,8 @@ USE YOMCT0   , ONLY : NPOSTS   ,NFRPOS  ,JPNPST
 !            CDSUFF  : suffix of field names
 !            KFLDS   : number of fields to treat in this chunk
 !            KDIMG   : global size of fields in PREAL for each subdomain
-!            KLENPACK: OVERDIMENSIONED global size of fields for packing in PREAL
+!            KLENPACK: OVERDIMENSIONED global size of fields for packing 
+!                      in PREAL
 !            LDOPEN  : files to be opened
 !            LDCLOSE : files to be closed
 
@@ -67,7 +56,19 @@ USE YOMCT0   , ONLY : NPOSTS   ,NFRPOS  ,JPNPST
 !    R. El Khatib : 03-05-16 merge with cy26 => use Ln(Ps), no more Ps.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R.Zaaboul     12-Dec-2003 CY28 phasing call to SUPPDATE
+!    R. El Khatib : 05-02-22 Change interface to SUPPDATE
 !     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
+USE YOMLUN   , ONLY : NULOUT
+USE YOMFPC   , ONLY : NFPDOM
+USE YOMCT1   , ONLY : LRFILAF
+USE YOMFPCT0 , ONLY : FPINCR
+USE YEMFPG   , ONLY : NFPLOC
+USE YOMFPG   , ONLY : NFPRGPG
 
 IMPLICIT NONE
 
@@ -87,8 +88,9 @@ LOGICAL           ,INTENT(IN)    :: LDCLOSE
 ! IDTIME : time indicator to build the date
 ! IFILE  : kind of file to open
 
-CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN(NFPDOM), CLSTTU*7
-CHARACTER (LEN = 16) ::  CLLEC(NFPDOM)
+CHARACTER (LEN = (JPOSDIR+4+JPOSLEN+5)) :: CLFPFN(NFPDOM)
+CHARACTER (LEN = 7)  :: CLSTTU
+CHARACTER (LEN = 16) :: CLLEC(NFPDOM)
 
 INTEGER(KIND=JPIM) :: IULFP(NFPDOM), IDATEF(11)
 INTEGER(KIND=JPIM) :: IFILE
@@ -97,7 +99,9 @@ REAL(KIND=JPRB) :: ZFIELD(KLENPACK,KFLDS)
 
 LOGICAL :: LLCOSP, LLFICP
 
-INTEGER(KIND=JPIM) :: ILEN, INBARP, INDEX, IREP, ILENZ, JD, JFLD, JFP, IDTIME, IFPCT0
+INTEGER(KIND=JPIM) :: ILEN, INBARP, INDEX, IREP, ILENZ, JD, JFLD, JFP, IDTIME
+INTEGER(KIND=JPIM) :: IFPCT0
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -114,7 +118,7 @@ IF (LHOOK) CALL DR_HOOK('EXARP',0,ZHOOK_HANDLE)
 IFPCT0=2
 CALL INI3WRFP(CLFPFN,CLLEC,IULFP,INBARP,IFPCT0)
 IDTIME=1
-CALL SUPPDATE(IDTIME,NPOSTS,JPNPST,NFRPOS,IDATEF)
+CALL SUPPDATE(KDTIME=IDTIME,KDIME=1,KPPDATE=IDATEF)
 LLCOSP=.FALSE.
 IFILE=0
 

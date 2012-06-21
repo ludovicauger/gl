@@ -1,0 +1,50 @@
+!     ######spl
+      MODULE MODD_ARO_INI_SURF
+!     ##################
+!
+!!****  *MODD_ARO_INI_SURF - 
+!!
+!!    PURPOSE
+!!    -------
+!
+!!
+!!**  IMPLICIT ARGUMENTS
+!!    ------------------
+!!      None 
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!	S.Malardel   *Meteo France*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!
+!*       0.   DECLARATIONS
+!
+IMPLICIT NONE
+CHARACTER(LEN=28),SAVE :: CINIFILEARO      ! Name of the input FM-file
+CHARACTER(LEN=28),SAVE :: COUTFMFILEARO    ! Name of the output FM-file
+CHARACTER(LEN=28),SAVE :: CLUOUTARO        ! Name of output_listing file
+INTEGER                :: NLUOUTARO        ! output listing logical unit
+INTEGER                :: NDESINFM         ! .des from input file
+INTEGER                :: NDESOUTFM        ! .des from output file
+!
+! dimensions for MNH files 
+INTEGER                              :: NIUARO,NJUARO
+INTEGER                              :: NIBARO,NJBARO,NIEARO,NJEARO
+! dimensions for Aladin arrays
+INTEGER                              :: NEXTIARO    ! dim of E-zone, long axis
+INTEGER                              :: NEXTJARO    ! dim of E-zone, lat  axis
+INTEGER                              :: NGPTOTMXARO ! full lenght for 1 proc
+!
+! meso-NH version
+INTEGER                              :: NMASDEVARO
+!
+! projection parameters
+!
+REAL                                 :: XRPK, XLON0, XBETA
+END MODULE MODD_ARO_INI_SURF

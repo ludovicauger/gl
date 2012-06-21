@@ -1,6 +1,5 @@
 !OPTIONS NODOUBLE
       SUBROUTINE EXPAND21(KWRDS,PPACKED,POUT,KDUM1,KDUM2)
-#ifdef DOC
 
 !**** *PACK21  *  - Unpack data by a factor 2 to 1
 
@@ -43,7 +42,7 @@
 !     --------------
 !        Original : 98-01-01
 !     ------------------------------------------------------------------
-#endif
+
       IMPLICIT LOGICAL (L)
       INTEGER, INTENT(IN)    :: KWRDS,KDUM1,KDUM2
       REAL (KIND=4) PPACKED(KWRDS)

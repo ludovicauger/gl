@@ -7,7 +7,7 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMDIMO  , ONLY : NACTIM
 USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS,NTSLOTNOE,NTSLVSTST
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
+USE YOMCT0   , ONLY : LFPART2  ,LNHDYN   ,NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
  & NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
  & NFRDHFD  ,NFRDHP   ,NFRMASSCON,LTWOTL   ,&
  & LFPOS    ,LOBS     ,LSIMOB   ,LSITRIC  ,NPRINTLEV ,&
@@ -22,7 +22,7 @@ USE YOMVAR   , ONLY : NSIM4D   ,NFRREF   ,NFRANA   ,&
  & LTWGRA   ,LGRASCAL, LJCDFI, LMODERR ,LAVARC  
 USE YOMHCP   , ONLY : NHECP
 USE YOMCFU   , ONLY : NFRCFU
-USE YOMXFU   , ONLY : NFRXFU
+USE YOMXFU   , ONLY : NFRXFU   ,NFRRAZ
 USE YOMSENS  , ONLY : NJROPT
 USE YOMVRTL  , ONLY : L801TL   ,LOBSTL
 USE YOMRES   , ONLY : NFRRES
@@ -41,8 +41,7 @@ USE YEMCT0   , ONLY : NECOAD   ,LE0COTA  ,NFRLSG   ,N1LSG
 USE CONTROL_VECTORS
 USE YOMDFI     , ONLY : NSTDFI
 USE YOMJCDFI   , ONLY : RSTOSPA3, RSTOSPA2, RSTOSPA1
-
-#ifdef DOC
+USE YEMJK    , ONLY : LEJK
 
 !**** *CNT4AD*  - Controls adjoint model at level 4
 
@@ -127,9 +126,12 @@ USE YOMJCDFI   , ONLY : RSTOSPA3, RSTOSPA2, RSTOSPA1
 !   01-Jul-2004 K. Yessad   Cleaning in PC scheme, and paragraph numbering
 !      harmonisation with the direct and the TL codes (when possible!).
 !   Y.Tremolet    18-Mar-2004 Model error changes
+!   R. El Khatib : 05-02-21 specific frequency array to reset instant. fluxes
+!        V.Guidard&C.Fischer: 01-Apr-2004 Introduction of Jk event
+!   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
 ! End Modifications
+
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -177,6 +179,8 @@ INTEGER(KIND=JPIM) :: IDHPTS(0:NSTOP/NFRDHP)
 INTEGER(KIND=JPIM) :: ICFUTS(0:NSTOP/NFRCFU)
 ! - IXFUTS : CONTROLS INSTANTANEOUS FLUX WRITE-UP
 INTEGER(KIND=JPIM) :: IXFUTS(0:NSTOP/NFRXFU)
+! - IRAZTS : CONTROLS INSTANTANEOUS FLUX RESET
+INTEGER(KIND=JPIM) :: IRAZTS(0:NSTOP/NFRRAZ)
 ! - IANATS : ANALYSIS WRITE-OUT EVENTS
 INTEGER(KIND=JPIM) :: IANATS(0:NSIM4DL/NFRANA)
 ! - IGRATS : GRADIENT WRITE-OUT EVENTS
@@ -218,6 +222,7 @@ END INTERFACE
 #include "costra.intfb.h"
 #include "edigfilad.intfb.h"
 #include "elsin0ta.intfb.h"
+#include "evarjkad.intfb.h"
 #include "ewrlsgrad.intfb.h"
 #include "lcnorad.intfb.h"
 #include "moevar.intfb.h"
@@ -236,6 +241,7 @@ END INTERFACE
 #include "suhdf.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
+#include "sunhsi.intfb.h"
 #include "sutric.intfb.h"
 #include "tslvstst.intfb.h"
 #include "updtim.intfb.h"
@@ -261,7 +267,7 @@ LLWRELSG=NCONF/100 == 8 .AND. LELAM .AND. N1LSG==1
 !              ----------------------------------------------
 
 CALL MONIO(IPOSTS,IPISPS,IHISTS,IGDITS,ISDITS,IDHFGTS,IDHFZTS,&
- & IDHFDTS,IDHPTS,ICFUTS,IXFUTS,IRESTS,IMASSCONS )  
+ & IDHFDTS,IDHPTS,ICFUTS,IXFUTS,IRESTS,IMASSCONS,IRAZTS)
 CALL MONVAR(IREFTS,IANATS,IGRATS,IHECPS)
 
 IAVARE = NHECP(0)
@@ -440,6 +446,13 @@ IF (LAVARC.AND.IHECPS(NSTEP) == 1) THEN
   CALL AVARCAD(IAVARE)
   IAVARE = IAVARE - 1
 ENDIF
+!      ----- add the gradient of the Jk cost function
+  IF (LELAM) THEN
+  IF (LEJK) CALL EVARJKAD
+  ENDIF
+
+
+
 
 !        3.1.1 a  Time filtering constraint based on digital filter
 !                 is being computed
@@ -539,11 +552,15 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
   IF (.NOT.LELAM) THEN
 
     ! * SI scheme:
-    IF (LSIDG) THEN
-      CALL SUHEG
-    ENDIF
-    IF (LSITRIC.AND.(JSTEP == NSTOP-2.OR.(JSTEP == 1.AND..NOT.LTWOTL))) THEN
-      CALL SUTRIC
+    IF (LNHDYN) THEN
+      CALL SUNHSI(NULOUT,.FALSE.)
+    ELSE
+      IF (LSIDG) THEN
+        CALL SUHEG
+      ENDIF
+      IF (LSITRIC.AND.(JSTEP == NSTOP-2.OR.(JSTEP == 1.AND..NOT.LTWOTL))) THEN
+        CALL SUTRIC
+      ENDIF
     ENDIF
 
     ! * HD scheme:

@@ -49,6 +49,7 @@ SUBROUTINE CVARU3I(YD_PCV)
 !        01-09-14 E.Holm       Move forecast error division to STEPOTL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Fisher      17-03-2004 Wavelet Jb
+!        Y.Bouteloup   28-02-2005 Change call to stepotl (see below for explanation)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -106,7 +107,10 @@ IF (NCONF  ==  131.AND. LELAM) THEN
   IF (LSPFCE.AND.(.NOT.LEVARGP)) THEN
     CALL JGNRSI
   ELSE
-    CALL STEPOTL('0AA00XAG0')
+! To understand this modification read the text below. I do this one to maintain similarity
+! between LAM and global model as Claude Fischer wants (not tested)
+! Old call :    CALL STEPOTL('0AA00XAG0')
+    CALL STEPOTL('0AA00X0G0')
   ENDIF
 ELSE
   IF (LSPFCE) THEN
@@ -119,7 +123,13 @@ ELSE
         IF (YO3%LSP) SPO3(JLV,:) = SPO3(JLV,:)*FCEMN%O3(ILV)
       ENDDO
     ENDIF
-    CALL STEPOTL('0AA00XAG0')
+    
+! Well, this modification of the call to stepotl is not as clean as Claude Fischer wants 
+! but in the case of use of new prognostic GFL variables (YL and YI) I think it's the most 
+! simple way to avoid crush by uninitialised values. This modification maintains an exact
+! reproduction (bit to bit) of the results.
+! The old call was :  CALL STEPOTL('0AA00XAG0')   
+    CALL STEPOTL('0AA00X0G0')
   ENDIF
 ENDIF
 

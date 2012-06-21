@@ -44,6 +44,7 @@ SUBROUTINE SUECRAD15 (KULOUT, KLEV, PETAH )
 !     --------------
 !        R. El Khatib 01-02-02 proper initialization of NFRRC moved in SUCFU
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F. Bouyssel 27-09-04 initialisation of NSW
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,7 +61,7 @@ USE YOMRAD15 , ONLY : NAER15   ,NFLUX15  ,NMODE15  ,NRAD15   ,&
  & NRADFR15 ,NRADPFR15,NRADPLA15,NRINT15  ,NRADNFR15,&
  & NRADSFR15,NOVLP15  ,NRPROMA15,NRADF2C15,NRADC2F15,&
  & LERAD6H15,LERADHS15,LRADAER15,LNEWAER15
-USE YOERAD   , ONLY : NAER, NSW      ,NTSW
+USE YOERAD   , ONLY : NAER     ,NSW      ,NTSW
 USE YOMRDU15 , ONLY : NUAER15  ,NTRAER15 ,RCDAY15  ,R10E15   ,&
  & REELOG15 ,REPSC15  ,REPSCO15 ,REPSCQ15 ,REPSCT15 ,&
  & REPSCW15 ,DIFF15  
@@ -123,6 +124,8 @@ NRADC2F15=1
 NUAER15  = 24
 NTRAER15 = 15
 NOVLP15 = 1
+NSW=2
+NTSW=2
 IF(NSMAX >= 106) THEN
   NRPROMA15 = 80
 ELSEIF(NSMAX == 63) THEN
@@ -249,15 +252,7 @@ ENDIF
 
 !      ----------------------------------------------------------------
 
-!*       9.    SECURITY SETUP FOR ECMWF EXTERNALIZED SURFACE.
-!              ---------------------------------------------
-
-NSW=6
-NTSW=6
-
-!      ----------------------------------------------------------------
-
-!*      10.    PRINT FINAL VALUES.
+!*       9.    PRINT FINAL VALUES.
 !              -------------------
 
 IF (LOUTPUT) THEN
@@ -275,6 +270,7 @@ IF (LOUTPUT) THEN
    & )')&
    & NRADFR15,NRADPFR15,NRADPLA15,NRINT15,&
    & NRPROMA15,NRADF2C15,NRADC2F15  
+   
   WRITE(UNIT=KULOUT,FMT='('' LERADHS15= '',L5,'' LRADAER15= '',L5 &
    & ,'' LNEWAER15= '',L5 &
    & ,'' NMODE15 = '',I1 &
@@ -287,8 +283,9 @@ IF (LOUTPUT) THEN
    & ,'' NOVLP15   = '',I2 &
    & )')&
    & NOVLP15  
+
   WRITE(UNIT=KULOUT,FMT='('' MODULE YOERAD '')')
-  WRITE(UNIT=KULOUT,FMT='('' NSW = '',I2, '' NTSW = '',I2)')
+  WRITE(UNIT=KULOUT,FMT='('' NSW = '',I2, '' NTSW = '',I2)') NSW,NTSW
 ENDIF
 
 !     ------------------------------------------------------------------

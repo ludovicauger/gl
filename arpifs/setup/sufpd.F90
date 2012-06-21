@@ -13,7 +13,7 @@ USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,&
  & RLONW    ,RLONE    ,RLATS    ,RLATN  
 USE YEMGEO   , ONLY :       EDELX    ,EDELY    ,&
  & ELONC    ,ELATC    ,ELON0    ,ELAT0    ,RCORI_ACAD ,&
- & LMAP  
+ & LMRT     ,LMAP  
 USE YOMCT0   , ONLY : LFPART2  ,LELAM  ,LRPLANE
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMARG   , ONLY : NARGS    ,UGEMU    
@@ -83,21 +83,23 @@ USE YOMARG   , ONLY : NARGS    ,UGEMU
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 04-07-08 S. Martinez (Introduce ATOUR05 domain)
+!        J-D Gril : 04-11-29  calls modif. for Mercator Rotated/tilted
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-CHARACTER(LEN=132) :: CL
+CHARACTER(LEN=132)            :: CL
 
-INTEGER(KIND=JPIM) :: IERR, J, JI, IROTEQ, ISOTRP, IGIVO
+INTEGER(KIND=JPIM)            :: IERR, J, JI, IROTEQ, ISOTRP, IGIVO
 
-REAL(KIND=JPRB) :: ZDELX, ZDELY, ZEPS, ZLAMAX,ZLAMIN, ZLATC, ZLAT0, ZLOMAX, ZLOMIN, &
- & ZLONC, ZLON0, ZLON1, ZLAT1, ZLON2, ZLAT2, ZRPK, ZRD2DG, ZDG2RD, &
+REAL(KIND=JPRB)               :: ZDELX, ZDELY, ZEPS, ZLAMAX,ZLAMIN, ZLATC, ZLAT0,  &
+ & ZLOMAX, ZLOMIN, ZLONC, ZLON0, ZLON1, ZLAT1, ZLON2, ZLAT2, ZRPK, ZRD2DG, ZDG2RD, &
  & ZLONR, ZLATR, ZBETA
 
 REAL(KIND=JPRB) , ALLOCATABLE :: ZGLON(:,:),ZGLAT(:,:),ZNORX(:,:),ZNORY(:,:),ZGM(:,:)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB)               :: ZHOOK_HANDLE
+LOGICAL                       :: LLMRT
 
 #include "abor1.intfb.h"
 #include "eggx_n.intfb.h"
@@ -131,8 +133,6 @@ ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
   CALL POSNAM(NULNAM,'NEMGEO')
   READ(NULNAM,NEMGEO)
   IF (NARGS /= 0.OR.LFPART2) THEN
-    ELAT0=MOD(UGEMU(4)*ZRD2DG,360._JPRB)
-    ELON0=MOD(UGEMU(3)*ZRD2DG,360._JPRB)
     ELATC=MOD(UGEMU(6)*ZRD2DG,360._JPRB)
     ELONC=MOD(UGEMU(5)*ZRD2DG,360._JPRB)
     IF (UGEMU(2) < 0.0_JPRB) THEN
@@ -154,9 +154,6 @@ ELSEIF (LELAM.AND.(CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL')) THEN
     NLAT(1)=NDGUXG
   ENDIF
   RLATC(1)=ELATC
-  IF (RLATC(1) > 180._JPRB+ZEPS) THEN
-    RLATC(1)=RLATC(1)-360._JPRB
-  ENDIF
   RLONC(1)=ELONC
   IF (RLONC(1) > 180._JPRB+ZEPS) THEN
     RLONC(1)=RLONC(1)-360._JPRB
@@ -406,6 +403,7 @@ ELSE
           ZLATC=UGEMU(6)
           ZDELX=UGEMU(7)
           ZDELY=UGEMU(8)
+          LLMRT = (INT(UGEMU(1)) == -2)
         ELSE
           ELONC = 10._JPRB
           ELATC = 60._JPRB
@@ -413,6 +411,7 @@ ELSE
           ELAT0 = 60._JPRB
           EDELX = 10000._JPRB
           EDELY = 10000._JPRB
+          LMRT  = .FALSE.
           CALL POSNAM(NULNAM,'NEMGEO')
           READ(NULNAM,NEMGEO)
           ZLON0 = ELON0*ZDG2RD
@@ -421,12 +420,13 @@ ELSE
           ZLATC = ELATC*ZDG2RD
           ZDELX = EDELX
           ZDELY = EDELY
+          LLMRT = LMRT
         ENDIF
         IF (.NOT.LRPLANE) THEN
           RLONC(J)=ZLONC
           RLATC(J)=ZLATC
           RDELX(J)=ZDELX*ZRD2DG
-          RDELY(J)=ZDELY*ZRD2DG
+          RDELY(J)=ZDELY*ZRD2DG         
         ELSE
           ALLOCATE(ZGLON(NDLUNG:NDLUXG,NDGUNG:NDGUXG))
           ALLOCATE(ZGLAT(NDLUNG:NDLUXG,NDGUNG:NDGUXG))
@@ -434,6 +434,7 @@ ELSE
           ALLOCATE(ZNORX(NDLUNG:NDLUXG,NDGUNG:NDGUXG))
           ALLOCATE(ZNORY(NDLUNG:NDLUXG,NDGUNG:NDGUXG))
           IROTEQ=-1_JPIM
+          IF (LLMRT) IROTEQ=IROTEQ-1_JPIM
           ZLONR=0._JPRB
           ZLATR=0._JPRB
           ZBETA=0._JPRB

@@ -17,7 +17,7 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMGEM   , ONLY : VALH     ,VBH      ,VETAH    ,VAH      ,&
  & VC       ,VDELB    ,VETAF   ,VCUICO   ,NVAUTF   ,&
  & VCUICOH  ,NVAUTH   ,&
- & VP00     ,VRLEVX  ,VAF      ,VBF      ,&
+ & TOPPRES  ,VP00     ,VRLEVX  ,VAF      ,VBF      ,&
  & VDELA    ,VRDETAH   
 USE YOMVV1   , ONLY : VVP00    ,DVALH    ,DVBH
 USE YOMCVER  , ONLY : LVERTFE  ,LVSPLIP  ,VRDETAR
@@ -80,6 +80,7 @@ USE YOMDYNA  , ONLY : LGWADV
 !         semi-lag advection of vertical divergence in the NH model.
 !         => new arrays VCUICOH and NVAUTH.
 !        Modified : 04-11-15 by K. YESSAD: add printings for VAF and VBF.
+!        Modified : 15-Feb-2005 by K. YESSAD: add variable TOPPRES.
 !     ------------------------------------------------------------------
 #endif
 
@@ -130,6 +131,7 @@ DO JLEV=0,NFLEVG
   DVBH(JLEV)=ZVBH(JLEV)
 ENDDO
 VP00 = VVP00
+TOPPRES=0.1_JPRB
 IF (NARGS /= 0.OR.LFPART2) THEN
   DO JLEV=0,NFLEVG
     DVALH(JLEV)=UVALH(JLEV)

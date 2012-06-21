@@ -61,7 +61,7 @@ SUBROUTINE SUINIF(KFILE)
 !        M. Szczech : 01-03-20 Adding argument for the call of ESPECRT
 !        P.Smolikova 02-09-30 : Interface to SUSPEC for d4 in NH
 !        R. El Khatib : 02-02-19 SPECFITADM rewritten
-!        G. Hello : 03-09-19 : call to gnhpdvdconv (case NH)
+!        G. Hello : 03-09-19 : call to spnh_conv_nhvar (case NH)
 !        M. Janiskova : 03-05 call for sugridu when LENCLD2
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
@@ -82,19 +82,25 @@ USE YOMAUX   , ONLY : SPVDAUX
 USE YOPHNC   , ONLY : LENCLD2
 USE YOM_YGFL , ONLY : YGFL
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM)               :: KFILE ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM) :: IFILE
 
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: IFILE
 LOGICAL :: LLFIRST, LLINOR, LLSPOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "especrt.intfb.h"
-#include "gnhpdvdconv.intfb.h"
 #include "specfitadm.intfb.h"
 #include "specfitg.intfb.h"
 #include "specrtdm.intfb.h"
+#include "spnh_conv_nhvar.intfb.h"
 #include "sugrcfu.intfb.h"
 #include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
@@ -103,10 +109,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUINIF',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       0.    PRELIMINARY SPECTRAL FIT OF PRE-PROCESSED DATA
 !              ----------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUINIF',0,ZHOOK_HANDLE)
 CALL GSTATS(14,0)
 IF (LFPART2) THEN
   IF(LARPEGEF) THEN
@@ -155,7 +164,7 @@ IF (LNHDYN) THEN
   IF (.NOT.LFPART2) THEN
 !     Inside the post-processing the variables are not scaled
 !     in order to remain independent from the model SI scheme.
-    CALL GNHPDVDCONV(.FALSE.)
+    CALL SPNH_CONV_NHVAR(.FALSE.)
   ENDIF
 ENDIF
 !     ------------------------------------------------------------------

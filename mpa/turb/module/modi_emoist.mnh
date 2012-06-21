@@ -1,0 +1,30 @@
+!     ######spl
+MODULE MODI_EMOIST
+!#################
+!
+INTERFACE
+!
+FUNCTION EMOIST(KRR,PTHLM,PRM,PLOCPEXNM,PAMOIST,PSRCM,PFRAC_ICE) RESULT(PEMOIST)
+!
+INTEGER                              :: KRR        ! number of moist var.
+!
+REAL, DIMENSION(:,:,:),  INTENT(IN)  ::   PTHLM    ! Conservative pot. temperature
+REAL, DIMENSION(:,:,:,:), INTENT(IN) ::   PRM      ! Mixing ratios, where
+!                                    PRM(:,:,:,1) = conservative mixing ratio
+REAL, DIMENSION(:,:,:),  INTENT(IN)  ::   PLOCPEXNM ! Lv(T)/Cp/Exner at time t-1
+REAL, DIMENSION(:,:,:),  INTENT(IN)  ::   PAMOIST   ! Amoist
+REAL, DIMENSION(:,:,:),  INTENT(IN)  ::   PSRCM     ! Normalized 2dn_order
+                                                    ! moment s'r'c/2Sigma_s2
+!
+REAL, DIMENSION(:,:,:),  INTENT(IN), OPTIONAL ::   PFRAC_ICE
+                                                   ! Fraction of ri in the
+                                                   !   non-precipating
+                                                   !  "rc+ri" condensate
+!
+REAL,DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)):: PEMOIST ! result
+!
+END FUNCTION EMOIST
+!
+END INTERFACE
+!
+END MODULE MODI_EMOIST

@@ -1,0 +1,58 @@
+!     ######spl
+      MODULE MODI_HYDRO_SOILDIF
+!     #########################
+!
+!
+INTERFACE
+!
+!
+      SUBROUTINE HYDRO_SOILDIF(PTSTEP,                                         &
+                           PBCOEF,PWSAT,PCONDSAT,PMPOTSAT,PWFC,                & 
+                           PDZG,PPG,PLETR,PLEG,PLEGI,PF2WGHT,                  &
+                           PWG,PWGI,PTG,PPS,PF2,                               &
+                           PWDRAIN,PDRAIN,PRUNOFF                              )
+!
+!*      0.1    declarations of arguments
+!
+REAL, INTENT(IN)                    :: PTSTEP ! Model time step (s)
+!
+REAL, DIMENSION(:), INTENT(IN)      :: PPS, PF2, PPG, PLETR, PLEG, PLEGI, PWDRAIN
+!                                      PPS    = surface pressure (Pa)
+!                                      PF2    = total water stress factor (-)
+!                                      PPG    = throughfall rate: 
+!                                               rate at which water reaches the surface
+!                                               of the soil (from snowmelt, rain, canopy
+!                                               drip, etc...) (kg m-2 s-1)
+!                                      PLETR  = transpiration rate (W m-2)
+!                                      PLEG   = bare-soil evaporation rate (W m-2)
+!                                      PLEGI  = surface layer sublimation rate (W m-2)
+!                                      PWDRAIN= minimum Wg for drainage (m3 m-3)
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PTG, PDZG
+!                                      PTG = layer-average soil temperatures (K)
+!                                      PDZG= soil layer thicknesses (m)
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PF2WGHT, PWFC
+!                                      PWSAT    = porosity profile (m3 m-3)
+!                                      PMPOTSAT = matric potential at saturation (m)
+!                                      PCONDSAT = hydraulic conductivity at saturation (m s-1)
+!                                      PBCOEF   = slope of the retention curve (-)
+!                                      PF2WGHT  = root-zone transpiration weights (-)
+!                                      PWFC     = field capacity water content (m3 m-3)
+!
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PWG, PWGI
+!                                      PWG  = volumetric liquid water content (m3 m-3) 
+!                                      PWGI = volumetric ice content (m3 m-3)
+!
+REAL, DIMENSION(:), INTENT(OUT)     :: PDRAIN, PRUNOFF
+!                                      PDRAIN   = drainage (flux out of model base) (kg m-2 s-1)
+!                                      PRUNOFF  = runoff (due to saturation (lateral) (kg m-2 s-1)
+!
+!
+END SUBROUTINE HYDRO_SOILDIF
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_HYDRO_SOILDIF

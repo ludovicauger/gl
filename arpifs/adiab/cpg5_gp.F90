@@ -222,6 +222,7 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5, NTRAJ_CST
 ! Modifications
 ! -------------
 !   Original : 08 Jul 2004
+!   06-Jan-2005 K. Yessad: old GPGRP renamed into GPGRP_OLD.
 !------------------------------------------------------------------
 #endif
 
@@ -349,7 +350,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gnhgrp.intfb.h"
 #include "gpcty.intfb.h"
 #include "gpgeo.intfb.h"
-#include "gpgrp.intfb.h"
+#include "gpgrp_old.intfb.h"
 #include "gphluv.intfb.h"
 #include "gphlwi.intfb.h"
 #include "gpmpfc.intfb.h"
@@ -539,7 +540,8 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
 !*       3.1.3  Compute R, Cp and Kappa
 
-  CALL GPRCP(NPROMA,KST,KEND,NFLEVG,PGFL5(1,1,YQ%MP5),ZDUM,ZDUM,PCP5,PR5,PKAP5)
+  CALL GPRCP(NPROMA,KST,KEND,NFLEVG,PGFL5(1,1,YQ%MP5),ZDUM,ZDUM,ZDUM,&
+   &ZDUM,ZDUM,PCP5,PR5,PKAP5)
 
 !*       3.1.4  Compute quantities for NH model.
 
@@ -591,15 +593,15 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
   IF(LNHDYN) THEN
     CALL GPHLWI(NPROMA,KST,KEND,PLNPR5,PALPH5,PWW5,'GPHLWI')
-    CALL GPHLUV(NPROMA,KST,KEND,PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),&
-     & PLHU5,PLHV5,PWW5,&
-     & POROGL,POROGM,POROGLL,POROGMM,POROGLM,&
-     & PGMV5(1,1,YT5%MVOR),PGMV5(1,1,YT5%MDIV),&
-     & PGMV5(1,1,YT5%MUL),PGMV5(1,1,YT5%MVL),&
-     & PALPH5,PGMV5(1,1,YT5%MT),PRRED5,'GPHLUV')
+    CALL GPHLUV(NPROMA,KST,KEND,PWW5,PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),&
+     & PLHU5,PLHV5,&
+     & 'GPHLUV')
   ENDIF
 
 !*       3.1.9  Computation of the pressure force for the momentum eqn RHS.
+
+  ! For the time being the new version of GPGRP (implemented in the direct
+  ! code) is not yet used here. 
 
   IF(LNHDYN) THEN
 
@@ -621,14 +623,14 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   ELSE
 
     LLNEWGRP=LLVERCOR
-    CALL GPGRP(LLNEWGRP,LLVERCOR,&
+    CALL GPGRP_OLD(LLNEWGRP,LLVERCOR,&
      & NPROMA,IPROMVC,KST,KEND,NFLEVG,VC,VBH,&
      & PRT5,PRT5L,PRT5M,PRE5L,PRE5M,&
      & PRPRE5,PRPP5,PLNPR5,ZDUM,ZDUM,PALPH5,ZDUM,ZDUM,&
      & POROGL,POROGM,&
      & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
      & PSGRT5L,PSGRT5M,PRPREF5,&
-     & 'GPGRP')
+     & 'GPGRP_OLD')
   ENDIF
 
 ENDIF
@@ -661,7 +663,8 @@ IF (.NOT.LTWOTL) THEN
 !*       3.2.3  Compute R, Cp and Kappa
 
     IF (LSIMPH.AND..NOT.LDLADNMI) THEN
-      CALL GPRCP(NPROMA,KST,KEND,NFLEVG,PQT95,ZQIT95,ZQLT95,PCP95,PR95,ZKAP95)
+      CALL GPRCP(NPROMA,KST,KEND,NFLEVG,PQT95,ZQIT95,ZQLT95,ZDUM,ZDUM,ZDUM,&
+       &PCP95,PR95,ZKAP95)
     ENDIF
 
 !*       3.2.4  Compute quantities for NH model.
@@ -699,10 +702,7 @@ IF (.NOT.LTWOTL) THEN
 !*       3.2.8  Compute half-level winds for non-hydrostatic
 
     IF(LNHDYN) THEN
-      CALL GPHLUV(NPROMA,KST,KEND,PUT95,PVT95,PLHU95,PLHV95,PWW5,&
-       & POROGL,POROGM,POROGLL,POROGMM,POROGLM,&
-       & PVORT95,PDIVT95,PUT95L,PVT95L,&
-       & PALPH95,PTT95,PRRED95,'GPHLUV')
+      CALL GPHLUV(NPROMA,KST,KEND,PWW5,PUT95,PVT95,PLHU95,PLHV95,'GPHLUV')
     ENDIF
 
   ENDIF
@@ -717,12 +717,10 @@ ENDIF
 !*       4.1   Compute half-level winds for non-hydrostatic
 
 IF (LNHDYN .AND. NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
-  CALL GPHLUV(NPROMA,KST,KEND,PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),&
-   & PLHU5,PLHV5,PGPNH5(1,MGPNH_WW5),&
-   & POROGL,POROGM,POROGLL,POROGMM,POROGLM,&
-   & PGMV5(1,1,YT5%MVOR),PGMV5(1,1,YT5%MDIV),&
-   & PGMV5(1,1,YT5%MUL),PGMV5(1,1,YT5%MVL),&
-   & PALPH5,PGMV5(1,1,YT5%MT),PGPNH5(1,MGPNH_RR5),'GPHLUV')
+  CALL GPHLUV(NPROMA,KST,KEND, &
+   & PGPNH5(1,MGPNH_WW5),PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),&
+   & PLHU5,PLHV5,&
+   & 'GPHLUV')
 ENDIF
 
 !     ------------------------------------------------------------------

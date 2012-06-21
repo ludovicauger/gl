@@ -10,9 +10,7 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
 USE YOMOP    , ONLY : CNMCA    ,LINC
 USE YOMMP    , ONLY : MYPROC   ,NSTROUT
-USE YOMXFU   , ONLY : NFDXFU   ,NXFUTS   ,NFRXFU, JPFUXT
-
-#ifdef doc
+USE YOMXFU   , ONLY : NFDXFU   ,NRAZTS   ,NFRRAZ   ,JPFUXT   ,N1RAZ
 
 !**** * WRXFUPP * - ROUTINE TO WRITE SPECIFIC FILE FOR INSTANTANEOUS FLUXES
 
@@ -56,8 +54,9 @@ USE YOMXFU   , ONLY : NFDXFU   ,NXFUTS   ,NFRXFU, JPFUXT
 !        ORIGINAL : 06/92
 !        97-03-13 : JPh. Piedelievre (Distributed Memory)
 !        01-08-06 : R. El khatib modularization + debug
+!   R. El Khatib : 05-02-21 specific frequency array to reset instantaneous
+!                  fluxes
 !----------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -96,7 +95,7 @@ WRITE(CLFNSH,'(''ICMXF'',A4,''+'',I4.4)') CNMEXP(1:4),IINC
 !              ---------
 
 IF (MYPROC == 1) THEN
-  CALL SUPPDATE(IDTIME,NXFUTS,JPFUXT,NFRXFU,IDATEF)
+  CALL SUPPDATE(IDTIME,NRAZTS,JPFUXT,NFRRAZ,N1RAZ,IDATEF)
   CALL NEWFA(INBARP,CNMCA,NULUSR2,CLFNSH,LLIMST,INIMES,CLIDEN,IDATEF)
 ELSEIF (MYPROC <= NSTROUT) THEN
   CALL FANOUV(IREP,NULUSR2,.FALSE.,CLFNSH,'NEW',.TRUE.,LLIMST,INIMES,INBARP,&

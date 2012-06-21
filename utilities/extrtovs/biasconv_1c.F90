@@ -38,7 +38,7 @@
 
   INTEGER  sat(max_sat,no_sub), yy(max_sat,no_sub), mm(max_sat,no_sub), dd(max_sat,no_sub)
   INTEGER ::  vers = 1             ! Namelist
-  INTEGER :: SATS(10),SATSID(10)
+  INTEGER :: SATS(20),SATSID(20)
   NAMELIST /INPUTS/  SATS,SATSID
   print * ,' start bias_conv '
 

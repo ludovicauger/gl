@@ -1,10 +1,11 @@
 SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
  & PT1,PQ1,PU1,PV1,PEPS1,PORO1,PVAH1,PVBH1,&
- & PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,LDPDEP,LDWHALF,LDWFULL,&
- & LDHUM,LDWAT,LDICE,LDCFR,LDO3,&
- & PT2,PQ2,PU2,PV2,PEPS2,PORO2,PVAH2,PVBH2,&
- & PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,PWF2,&
- & PFI2,PRH2,PEORG,LDOBS,&
+ & PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,PSN1,PRR1,PGR1,&
+ & PTKE1,LDPDEP,LDWHALF,LDWFULL,&
+ & LDHUM,LDWAT,LDICE,LDCFR,LDO3,LDSN,LDRR,LDGR,&
+ & LDTKE,PT2,PQ2,PU2,PV2,PEPS2,PORO2,PVAH2,PVBH2,&
+ & PQL2,PQI2,PQA2,PO32,PSN2,PRR2,PGR2,PTKE2,PSPD2,&
+ & PWH2,PWF2,PFI2,PRH2,PEORG,LDOBS,&
  & PEPR2F,PPR2H,PTS1,PTS2,PTS00,PDPBLC,PV00,LDSPCH,&
  & PDTDZSG)  
 
@@ -18,10 +19,14 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !     ----------
 !        *CALL* *APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,
 !    *           PT1,PQ1,PU1,PV1,PEPS1,PORO1,PVAH1,PVBH1,
-!    *           PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,LDPDEP,LDWHALF,LDWFULL,
+!    *           PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,
+!    *           PSN1,PRR1,PGR1,PTKE1,
+!    *           LDPDEP,LDWHALF,LDWFULL,
 !    *           LDHUM,LDWAT,LDICE,LDCFR,LDO3,
+!    *           LDSN,LDRR,LDGR,LDTKE,
 !    *           PT2,PQ2,PU2,PV2,PEPS2,PORO2,PVAH2,PVBH2,
-!    *           PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,PWF2,
+!    *           PQL2,PQI2,PQA2,PO32,PSN2,PRR2,PGR2,PTKE2,
+!    *           PSPD2,PWH2,PWF2,
 !    *           PFI2,PRH2,PEORG,LDOBS,
 !    *           PEPR2F,PPR2H,PTS1,PTS2,PTS00,PDPBLC,PV00,LDSPCH,
 !    *           PDTDZSG)
@@ -46,6 +51,10 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !        PQI1      : Ice 1
 !        PQA1      : CLOUD COVER 1
 !        PO31      : ozone mixing ratio 1
+!        PSN1      : snow 1
+!        PRR1      : rain 1
+!        PGR1      : graupel 1
+!        PTKE1     : tke 1
 !        PSPD1     : Pressure Departure 1 (unscaled)
 !        PWW1      : Vertical Divergence 1 at half levels
 !        PORO2     : Orography 2
@@ -69,7 +78,11 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !        LDWAT     : pp of liquid water requested
 !        LDICE     : pp of ice requested
 !        LDCFR     : pp of cloud fraction requested
-!        LDO3     : pp of ozone mixing ratio requested
+!        LDO3      : pp of ozone mixing ratio requested
+!        LDSN      : pp of snow requested
+!        LDRR      : pp of rain requested
+!        LDGR      : pp of graupel requested
+!        LDTKE     : pp of turbulent kinetic energy requested
 !        LDPDEP    : pp of NH pressure departure requested
 !        LDWHALF   : pp of NH vertic. velocity at half levels requested
 !        LDWFULL   : pp of NH vertic. velocity at full levels requested
@@ -84,6 +97,10 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !        PQI2      : Ice 2
 !        PQA2      : CLOUD COVER 2
 !        PO32      : ozone mixing ratio 2
+!        PSN2      : snow 2
+!        PRR2      : rain 2
+!        PGR2      : graupel 2
+!        PTKE2     : turbulent kinetic energy 2
 !        PSPD2     : Pressure Departure 2 (unscaled)
 !        PWH2,PWF2 : Vertical velocity w half and full levels 2
 !        PEPS2     : Surface Pressure 2
@@ -134,12 +151,16 @@ SUBROUTINE APACHE (LDNIVP,KPROMA,KSTART,KPROF,KLEV,KOPLEV,&
 !    R. El Khatib : 98-12-11 Cleanup pp of liquid water
 !    R. El Khatib : 00-08-16 VEINE replaced by FPPS - PPLETA - FPVIEW
 !    R. El Khatib : 01-08-07 Pruning options
+!    Y. Bouteloup : 28-01-05 Introduction of precipitation
+!    G. Hello : 05-01-27 snow, rain, graupel and tke
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
+
+!     -----------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -161,6 +182,10 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQL1(KPROMA,0:KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQI1(KPROMA,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQA1(KPROMA,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO31(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSN1(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRR1(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGR1(KPROMA,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKE1(KPROMA,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPD1(KPROMA,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW1(KPROMA,0:KLEV) 
 LOGICAL           ,INTENT(IN)    :: LDPDEP 
@@ -171,6 +196,10 @@ LOGICAL           ,INTENT(IN)    :: LDWAT
 LOGICAL           ,INTENT(IN)    :: LDICE 
 LOGICAL           ,INTENT(IN)    :: LDCFR 
 LOGICAL           ,INTENT(IN)    :: LDO3 
+LOGICAL           ,INTENT(IN)    :: LDSN 
+LOGICAL           ,INTENT(IN)    :: LDRR 
+LOGICAL           ,INTENT(IN)    :: LDGR 
+LOGICAL           ,INTENT(IN)    :: LDTKE
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PU2(KPROMA,KOPLEV) 
@@ -183,6 +212,10 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQL2(KPROMA,KOPLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQI2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQA2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO32(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSN2(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRR2(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGR2(KPROMA,KOPLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKE2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPD2(KPROMA,KOPLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWH2(KPROMA,KOPLEV,0:1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWF2(KPROMA,KOPLEV) 
@@ -200,6 +233,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PV00
 LOGICAL           ,INTENT(IN)    :: LDSPCH 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTDZSG 
 
+!     -----------------------------------------------------------------
+
 !  SYSTEM 1 :
 
 REAL(KIND=JPRB) ::    ZPRESH(KPROMA,0:KLEV),  ZPRESF(KPROMA,KLEV)
@@ -209,7 +244,7 @@ REAL(KIND=JPRB) ::    ZRTGR (KPROMA,KLEV)  ,  ZRPRES(KPROMA,KLEV)
 REAL(KIND=JPRB) ::    ZRPP  (KPROMA,KLEV)
 REAL(KIND=JPRB) ::    ZPXPD (KPROMA,0:KLEV,4),ZPXP(KPROMA,0:KLEV,4)
 REAL(KIND=JPRB) ::    ZR    (KPROMA,KLEV),    ZCP(KPROMA,KLEV)
-REAL(KIND=JPRB) ::    ZKAPA (KPROMA,KLEV)
+REAL(KIND=JPRB) ::    ZKAPA (KPROMA,KLEV)  ,  ZDUM(KPROMA,KLEV)
 REAL(KIND=JPRB) ::    ZVDELB(KLEV),           ZVC(KLEV)
 
 ! SYSTEM ESCALE     :
@@ -226,6 +261,8 @@ REAL(KIND=JPRB) :: ZXLEV(KOPLEV)
 INTEGER(KIND=JPIM) :: IPROF, ISTART, JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     -----------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "aval.intfb.h"
 #include "fpps.intfb.h"
@@ -240,12 +277,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('APACHE',0,ZHOOK_HANDLE)
+
+!     -----------------------------------------------------------------
+
 !*       1.    PRELIMINARY CALCULATION.
 !              ------------------------
 
 !*    1.1   PREPARATIONS
 
-IF (LHOOK) CALL DR_HOOK('APACHE',0,ZHOOK_HANDLE)
+
+
 IF(LDOBS.AND.(.NOT.LDNIVP)) THEN
   WRITE(NULOUT,*) 'OBS-OPERATOR OPTION REQUIRES LDNIVP=.TRUE.!'
   CALL ABOR1('APACHE')
@@ -277,12 +319,15 @@ CALL GPPREF(KPROMA,ISTART,IPROF,KLEV,PVAH1,PVBH1,ZALPH,ZPRESH,ZPRESF)
 
 !*       1.4   PREPARE FOR INTERPOLATIONS.
 
+
 CALL PPINIT(KPROMA,ISTART,IPROF,KLEV,ZPRESH,ZPRESF,ZPXP,ZPXPD)
 
 !*       1.5   COMPUTE R, CP AND KAPA.
+ZDUM(:,:)=0.0_JPRB
 
 CALL GPRCP(KPROMA,ISTART,IPROF,KLEV,PQ1(1,1),PQI1(1,1),PQL1(1,1),&
- & ZCP,ZR,ZKAPA)  
+ & ZDUM,ZDUM,ZDUM,ZCP,ZR,ZKAPA)  
+
 
 !     -----------------------------------------------------------------
 
@@ -292,7 +337,7 @@ CALL GPRCP(KPROMA,ISTART,IPROF,KLEV,PQ1(1,1),PQI1(1,1),PQL1(1,1),&
 !*       2.1 Output surface pressure
 
 CALL FPPS(KPROMA,ISTART,IPROF,1,PORO1,PORO2,PT1(1,1),PQ1(1,1),PQI1(1,1),&
- & PQL1(1,1),PEPS1,PTS1,PEPS2)  
+ & PQL1(1,1),PRR1(1,1),PSN1(1,1),PGR1(1,1),PEPS1,PTS1,PEPS2)  
 
 !*       2.2 Ouput eta levels
 
@@ -325,6 +370,7 @@ DO JROF=ISTART,IPROF
   ZPESCH(JROF,KLEV) = PEPS2(JROF)
 ENDDO
 
+
 CALL GPPRE(KPROMA,ISTART,IPROF,KLEV,PVAH1,PVBH1,ZPESCH,ZPESCF)
 
 !*       3.2   INITIALIZATION OF ESCALE SYSTEM.
@@ -336,17 +382,20 @@ CALL PPINIT(KPROMA,ISTART,IPROF,KLEV,ZPESCH,ZPESCF,ZPXES,ZPXDES)
 !*       4     VERTICAL INTERPOLATION.
 !              -----------------------
 
+
 CALL AVAL(KPROMA,ISTART,IPROF,KLEV,KOPLEV,&
  & ZPRESH,ZPRESF,ZPXP,ZPXPD,PTS1,PTS2,PORO1,&
  & ZPESCH,ZPESCF,ZPXES,ZPXDES,PVAH1,PVBH1,PEORG,&
  & PPR2H,PEPR2F,PORO2,ZALFAF,ZALFAH,ZLNPR,ZALPH,ZDELP,&
  & ZRDELP,ZRTGR,ZRPRES,ZRPP,ZVDELB,ZVC,&
  & PU1,PV1,PU2,PV2,PFI2,PT1,PT2,PQ1,PQ2,PRH2,ZR,&
- & PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,&
- & PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,&
- & PWF2,ZCP,ZKAPA,PV00,PDTDZSG,LDSPCH,&
- & LDOBS,LDHUM,LDWAT,LDICE,LDCFR,LDO3,LDPDEP,LDWHALF,LDWFULL,&
+ & PQL1,PQI1,PQA1,PO31,PSPD1,PWW1,PSN1,PRR1,PGR1,PTKE1,&
+ & PQL2,PQI2,PQA2,PO32,PSPD2,PWH2,PWF2,&
+ & PSN2,PRR2,PGR2,PTKE2,ZCP,ZKAPA,PV00,PDTDZSG,LDSPCH,&
+ & LDOBS,LDHUM,LDWAT,LDICE,LDCFR,LDO3,LDSN,LDRR,LDGR,&
+ & LDTKE,LDPDEP,LDWHALF,LDWFULL,&
  & PEPS2)  
 
+!     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('APACHE',1,ZHOOK_HANDLE)
 END SUBROUTINE APACHE

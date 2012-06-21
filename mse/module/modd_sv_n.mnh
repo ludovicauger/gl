@@ -1,0 +1,62 @@
+!     ######spl
+         MODULE MODD_SV_n
+!        ###############
+!
+!!****  *MODD_NSV* - declaration of scalar variables numbers
+!!
+!!    PURPOSE
+!!    -------
+!!       Arrays to store the per-model NSV_* values number (suffix _A denote an array)
+!!
+!!    AUTHOR
+!!    ------
+!!      P. Tulet   Meteo-France
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original  01/2004
+!!
+!-------------------------------------------------------------------------------
+!
+!*       0.   DECLARATIONS
+!             ------------
+!
+!
+USE MODD_SURFMAX, ONLY: JPMODELMAX
+IMPLICIT NONE
+
+TYPE SV_t
+!
+!###############################################################################
+!
+! variables updated for the current model
+!
+  CHARACTER(LEN=6), DIMENSION(:), POINTER :: CSV ! name of the scalar variables
+  INTEGER    :: NSV_CHSBEG, NSV_CHSEND    ! chemical begin and ending index of the HSV/CSV array
+  INTEGER    :: NBEQ                      ! number of chemical species in the surface scheme
+!
+END TYPE SV_t
+
+TYPE(SV_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: SV_MODEL
+
+CHARACTER(LEN=6), DIMENSION(:), POINTER :: CSV=>NULL()
+INTEGER, POINTER :: NSV_CHSBEG=>NULL(), NSV_CHSEND=>NULL()
+INTEGER, POINTER :: NBEQ=>NULL()
+
+CONTAINS
+
+SUBROUTINE SV_GOTO_MODEL(KFROM, KTO)
+INTEGER, INTENT(IN) :: KFROM, KTO
+!
+! Save current state for allocated arrays
+SV_MODEL(KFROM)%CSV=>CSV
+!
+! Current model is set to model KTO
+CSV=>SV_MODEL(KTO)%CSV
+NSV_CHSBEG=>SV_MODEL(KTO)%NSV_CHSBEG
+NSV_CHSEND=>SV_MODEL(KTO)%NSV_CHSEND
+NBEQ=>SV_MODEL(KTO)%NBEQ
+
+END SUBROUTINE SV_GOTO_MODEL
+
+END MODULE MODD_SV_n

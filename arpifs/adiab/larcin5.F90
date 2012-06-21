@@ -238,14 +238,13 @@ SUBROUTINE LARCIN5(&
 !     --------------
 !        Original : DEC 2003.
 !        Modifications:
+!        14-Feb-2005 by F. Vana: Cleaning of useless keys for SLHD
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDYNA  , ONLY : LSLHD
-USE YOM_YGFL , ONLY : YGFL    ,YGFLC    ,YQ       ,YO3
-USE YOMDYN   , ONLY : NSITER  ,NCURRENT_ITER
+USE YOM_YGFL , ONLY : YGFL
 
 !     ------------------------------------------------------------------
 
@@ -373,14 +372,9 @@ REAL(KIND=JPRB) :: ZVF     (KPROMA,KFLEV)
 
 INTEGER(KIND=JPIM) :: ISPDLAG, &
  & ISVDLAG, ITLAG, IVLAG, IWLAG, JLEV, &
- & JROF, IMINSEP, IVSEP, JGFL  
+ & JROF, IMINSEP, IVSEP
 
 LOGICAL :: LLDONE
-LOGICAL :: LLSLHD_W                 ! for U and V
-LOGICAL :: LLSLHD_T                 ! for T
-LOGICAL :: LLSLHD_SPD               ! for NH pressure departure
-LOGICAL :: LLSLHD_SVD               ! for NH vertical divergence
-LOGICAL :: LLSLHD_GFL(YGFL%NUMFLDS) ! for GFL variables
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -416,49 +410,6 @@ IF(LDNHDYN) THEN
 ELSE
   ISVDLAG=0
   ISPDLAG=0
-ENDIF
-
-! * SL horizontal diffusion:
-IF (NSITER == 0 ) THEN
-  ! * GMV variables:
-  LLSLHD_W = LSLHD 
-  LLSLHD_T = LSLHD 
-  LLSLHD_SPD = LSLHD 
-  LLSLHD_SVD = LSLHD 
-  ! * GFL variables (currently SLHD can be activated only for q and O3):
-  LLSLHD_GFL(1:YGFL%NUMFLDS)=.FALSE.
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(JGFL == YQ%MP .AND. YGFLC(JGFL)%LADV) THEN
-      ! * the current GFL is "q" and is advected.
-      LLSLHD_GFL(JGFL) = LSLHD
-    ENDIF
-    IF(JGFL == YO3%MP .AND. YGFLC(JGFL)%LADV) THEN
-      ! * the current GFL is "O3" and is advected.
-      LLSLHD_GFL(JGFL) = LSLHD
-    ENDIF
-  ENDDO
-ELSE
-
-  ! - In this case the PC scheme is activated and the SLHD interpolations
-  !   are activated at the last iteration of the corrector step only.
-
-  ! * GMV variables:
-  LLSLHD_W = LSLHD .AND. (NSITER == NCURRENT_ITER)
-  LLSLHD_T = LSLHD .AND. (NSITER == NCURRENT_ITER)
-  LLSLHD_SPD = LSLHD .AND. (NSITER == NCURRENT_ITER)
-  LLSLHD_SVD = LSLHD .AND. (NSITER == NCURRENT_ITER)
-  ! * GFL variables (currently SLHD can be activated only for q and O3):
-  LLSLHD_GFL(1:YGFL%NUMFLDS)=.FALSE.
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(JGFL == YQ%MP .AND. YGFLC(JGFL)%LADV) THEN
-      ! * the current GFL is "q" and is advected.
-      LLSLHD_GFL(JGFL) = LSLHD .AND. (NSITER == NCURRENT_ITER)
-    ENDIF
-    IF(JGFL == YO3%MP .AND. YGFLC(JGFL)%LADV) THEN
-      ! * the current GFL is "O3" and is advected.
-      LLSLHD_GFL(JGFL) = LSLHD .AND. (NSITER == NCURRENT_ITER)
-    ENDIF
-  ENDDO
 ENDIF
 
 ! ===================================================================

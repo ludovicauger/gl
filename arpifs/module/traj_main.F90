@@ -239,7 +239,7 @@ IF (istep>0) THEN
         TRAJ_BUF(:,:,1:NS3D)=PSP3D(:,:,:)
       ENDIF
 
-      IF (LSPRT) THEN
+      IF (LSPRT.OR.(.NOT.LDREADGPTRAJ)) THEN
         ALLOCATE(ZSP(NFLEVL,NSPEC2))
         IVSETSC(:)=NBSETLEV(:)
         IF (LSPRT) THEN  ! Grid-point array has real temperature
@@ -249,21 +249,21 @@ IF (istep>0) THEN
           TRAJ_BUF(:,:,3)=ZSP(:,:)
           CALL GSTATS(1977,1)
         ENDIF
-      ENDIF
-      IF (.NOT.LDREADGPTRAJ) THEN
-        IF (YQ%LGP) THEN
-          CALL DIR_TRANS(PSPSCALAR=ZSP, PGP=PGFL(:,:,YQ%MP,:), KPROMA=NPROMA,&
-           & KVSETSC=IVSETSC)  
-          CALL GSTATS(1977,0)
-          TRAJ_BUF(:,:,4)=ZSP(:,:)
-          CALL GSTATS(1977,1)
-        ENDIF
-        IF (YO3%LGP) THEN
-          CALL DIR_TRANS(PSPSCALAR=ZSP, PGP=PGFL(:,:,YO3%MP,:),KPROMA=NPROMA,&
-           & KVSETSC=IVSETSC)  
-          CALL GSTATS(1977,0)
-          TRAJ_BUF(:,:,5)=ZSP(:,:)
-          CALL GSTATS(1977,1)
+        IF (.NOT.LDREADGPTRAJ) THEN
+          IF (YQ%LGP) THEN
+            CALL DIR_TRANS(PSPSCALAR=ZSP,PGP=PGFL(:,:,YQ%MP,:), KPROMA=NPROMA,&
+             & KVSETSC=IVSETSC)  
+            CALL GSTATS(1977,0)
+            TRAJ_BUF(:,:,4)=ZSP(:,:)
+            CALL GSTATS(1977,1)
+          ENDIF
+          IF (YO3%LGP) THEN
+            CALL DIR_TRANS(PSPSCALAR=ZSP,PGP=PGFL(:,:,YO3%MP,:),KPROMA=NPROMA,&
+             & KVSETSC=IVSETSC)  
+            CALL GSTATS(1977,0)
+            TRAJ_BUF(:,:,5)=ZSP(:,:)
+            CALL GSTATS(1977,1)
+          ENDIF
         ENDIF
         DEALLOCATE(ZSP)
       ENDIF

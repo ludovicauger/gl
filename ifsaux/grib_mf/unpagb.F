@@ -76,7 +76,7 @@ C            Here, PSCALE is (PMAX-PMIN)/(FLOAT(IAUXI2).
 C
         DO 101 J=KLENG,1,-1
 C
-#ifdef LITTLE_ENDIAN
+#if defined(LITTLE_ENDIAN) || defined(LITTLE)
           II=JP_STRIDE*J -1
 #else
           II=JP_STRIDE*J
@@ -98,7 +98,7 @@ C        just a "gross" over-approximation can be given)
 C
 C
         DO 201 J=KLENG,1,-1
-#ifdef LITTLE_ENDIAN
+#if defined(LITTLE_ENDIAN) || defined(LITTLE)
           II=JP_STRIDE*J -1
 #else
           II=JP_STRIDE*J

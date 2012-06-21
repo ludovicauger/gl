@@ -1,0 +1,65 @@
+!     ######spl
+      MODULE MODI_DEFAULT_ISBA
+!     #############################
+INTERFACE
+      SUBROUTINE DEFAULT_ISBA(PTSTEP,POUT_TSTEP,                      &
+                              HROUGH,HPHOTO,HRUNOFF,HALBEDO,HSCOND,   &
+                              HC1DRY, HSOILFRZ, HDIFSFCOND, HSNOWRES, HRESPSL  )
+!
+!
+REAL,              INTENT(OUT) :: PTSTEP     ! time-step for run
+REAL,              INTENT(OUT) :: POUT_TSTEP ! time-step for writing
+CHARACTER(LEN=4),  INTENT(OUT) :: HROUGH   ! type of roughness length
+CHARACTER(LEN=3),  INTENT(OUT) :: HPHOTO   ! type of photosynthesis
+!                                          ! 'NON'
+!                                          ! 'AGS'
+!                                          ! 'LAI'
+!                                          ! 'AST'
+!                                          ! 'LST'
+!                                          ! 'NIT'
+CHARACTER(LEN=4),  INTENT(OUT) :: HALBEDO  ! albedo type
+!                                          ! 'DRY ' 
+!                                          ! 'EVOL' 
+!                                          ! 'WET ' 
+!                                          ! 'USER' 
+CHARACTER(LEN=4),  INTENT(OUT) :: HRUNOFF  ! surface runoff formulation
+!                                          ! 'WSAT'
+!                                          ! 'DT92'
+CHARACTER(LEN=4),  INTENT(OUT) :: HSCOND   ! Thermal conductivity
+!                                          ! 'DEF ' = DEFault: NP89 implicit method
+!                                          ! 'PL98' = Peters-Lidard et al. 1998 used
+!                                          ! for explicit computation of CG
+CHARACTER(LEN=4),  INTENT(OUT) :: HC1DRY   ! C1 formulation for dry soils
+!                                          ! 'DEF ' = DEFault: Giard-Bazile formulation
+!                                          ! 'GB93' = Giordani 1993, Braud 1993 
+!                                          !discontinuous at WILT
+CHARACTER(LEN=3),  INTENT(OUT) :: HSOILFRZ ! soil freezing-physics option
+!                                          ! 'DEF' = Default (Boone et al. 2000; 
+!                                          !        Giard and Bazile 2000)
+!                                          ! 'LWT' = Phase changes as above,
+!                                          !         but relation between unfrozen 
+!                                          !         water and temperature considered
+!                            NOTE that when using the YISBA='DIF' multi-layer soil option,
+!                            the 'LWT' method is used. It is only an option
+!                            when using the force-restore soil method ('2-L' or '3-L')
+!
+CHARACTER(LEN=4),  INTENT(OUT) :: HDIFSFCOND ! Mulch effects
+!                                          ! 'MLCH' = include the insulating effect of
+!                                          ! leaf litter/mulch on the surf. thermal cond.
+!                                          ! 'DEF '  = no mulch effect
+!                           NOTE: Only used when YISBA = DIF
+!
+CHARACTER(LEN=3),  INTENT(OUT) :: HSNOWRES ! Turbulent exchanges over snow
+!	                                   ! 'DEF' = Default: Louis (ISBA)
+!       	                           ! 'RIL' = Maximum Richardson number limit
+!                                          !         for stable conditions ISBA-SNOW3L
+!                                          !         turbulent exchange option
+CHARACTER(LEN=3), INTENT(OUT) :: HRESPSL   ! SOIL RESPIRATION
+!                                          ! 'DEF' = Default: Norman (1992)
+!                                          ! 'PRM' = New Parameterization
+!                                          ! (Rivalland, PhD thesis, 2003)
+!
+END SUBROUTINE DEFAULT_ISBA
+!
+END INTERFACE
+END MODULE MODI_DEFAULT_ISBA

@@ -1,0 +1,285 @@
+!     ######spl
+      SUBROUTINE INIT_SEAFLUX_n(HPROGRAM,HINIT,                            &
+                                KI,KSV,KSW,                                &
+                                HSV,PCO2,PRHOA,                            &
+                                PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                                PEMIS,PTSRAD,                              &
+                                KYEAR, KMONTH,KDAY, PTIME,                 &
+                                HATMFILE,HATMFILETYPE,                     &
+                                HTEST                                      )
+!     #############################################################
+!
+!!****  *INIT_SEAFLUX_n* - routine to initialize SEAFLUX
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2003
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_CSTS,           ONLY : XTT
+USE MODD_WATER_PAR,      ONLY : XALBSCA_WAT, XALBWAT, XEMISWAT
+USE MODD_SNOW_PAR,       ONLY : XANSMAX, XEMISSN
+USE MODD_SEAFLUX_n,      ONLY : XCOVER, XDIR_ALB, XSCA_ALB, &
+                                XEMIS, XSST, CSEA_FLUX,     &
+                                CSEA_ALB, XTSTEP, XOUT_TSTEP, TTIME
+USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET, XDIAG_TSTEP
+USE MODD_CH_SEAFLUX_n,   ONLY : XDEP, CCH_DRY_DEP, CSV, CCH_NAMES, &
+                                NBEQ, NSV_CHSBEG, NSV_CHSEND
+USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
+!
+USE MODI_ALBEDO_TA96
+USE MODI_INIT_IO_SURF_n
+USE MODI_DEFAULT_SEAFLUX
+USE MODI_DEFAULT_DIAG_SEAFLUX
+USE MODI_READ_DEFAULT_SEAFLUX_n
+USE MODI_READ_SEAFLUX_CONF_n
+USE MODI_READ_SEAFLUX_n
+USE MODI_READ_PGD_SEAFLUX_n
+USE MODI_DIAG_SEAFLUX_INIT_n
+USE MODI_END_IO_SURF_n
+USE MODI_GET_LUOUT
+USE MODI_READ_SURF
+USE MODI_READ_SEAFLUX_DATE
+USE MODI_CH_INIT_NAMES
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+ CHARACTER(LEN=6),                 INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+CHARACTER(LEN=3),                 INTENT(IN)  :: HINIT     ! choice of fields to initialize
+INTEGER,                          INTENT(IN)  :: KI        ! number of points
+INTEGER,                          INTENT(IN)  :: KSV       ! number of scalars
+INTEGER,                          INTENT(IN)  :: KSW       ! number of short-wave spectral bands
+CHARACTER(LEN=6), DIMENSION(KSV), INTENT(IN)  :: HSV       ! name of all scalar variables
+REAL,             DIMENSION(KI),  INTENT(IN)  :: PCO2      ! CO2 concentration (kg/m3)
+REAL,             DIMENSION(KI),  INTENT(IN)  :: PRHOA     ! air density
+REAL,             DIMENSION(KI),  INTENT(IN)  :: PZENITH   ! solar zenithal angle
+REAL,             DIMENSION(KI),  INTENT(IN)  :: PAZIM     ! solar azimuthal angle (rad from N, clock)
+REAL,             DIMENSION(KSW), INTENT(IN)  :: PSW_BANDS ! middle wavelength of each band
+REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PDIR_ALB  ! direct albedo for each band
+REAL,             DIMENSION(KI,KSW),INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each band
+REAL,             DIMENSION(KI),  INTENT(OUT) :: PEMIS     ! emissivity
+REAL,             DIMENSION(KI),  INTENT(OUT) :: PTSRAD    ! radiative temperature
+INTEGER,                          INTENT(IN)  :: KYEAR     ! current year (UTC)
+INTEGER,                          INTENT(IN)  :: KMONTH    ! current month (UTC)
+INTEGER,                          INTENT(IN)  :: KDAY      ! current day (UTC)
+REAL,                             INTENT(IN)  :: PTIME     ! current time since
+                                                          !  midnight (UTC, s)
+!
+CHARACTER(LEN=28),                INTENT(IN)  :: HATMFILE    ! atmospheric file name
+CHARACTER(LEN=6),                 INTENT(IN)  :: HATMFILETYPE! atmospheric file type
+CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 'OK'
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+!
+INTEGER           :: ILU    ! sizes of SEAFLUX arrays
+INTEGER           :: ILUOUT ! unit of output listing file
+INTEGER           :: IRESP  ! return code
+!
+INTEGER           :: ISWB   ! number of shortwave spectral bands
+INTEGER           :: JSWB   ! loop on shortwave spectral bands
+!
+!-------------------------------------------------------------------------------
+!
+!         Initialisation for IO
+!
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+!
+IF (HTEST/='OK') THEN
+  WRITE(ILUOUT,*) &
+  'There is a fatal problem during the dummy argument transfer to INIT_SEAFLUX'
+  STOP
+END IF
+!
+!
+!         Others litlle things
+!
+PDIR_ALB = XUNDEF
+PSCA_ALB = XUNDEF
+PEMIS    = XUNDEF
+PTSRAD   = XUNDEF
+!
+CALL INI_CSTS
+CALL INI_DATA_COVER
+!
+!*       0.     Defaults
+!               --------
+!
+!        0.1. Hard defaults
+!      
+CALL DEFAULT_SEAFLUX(XTSTEP,XOUT_TSTEP,CSEA_FLUX,CSEA_ALB)
+CALL DEFAULT_DIAG_SEAFLUX(N2M,LSURF_BUDGET,XDIAG_TSTEP)
+!
+!        0.2. Defaults from file header
+!    
+CALL READ_DEFAULT_SEAFLUX_n(HPROGRAM)
+!
+!*       1.1    Reading of configuration:
+!               -------------------------
+!
+!
+CALL READ_SEAFLUX_CONF_n(HPROGRAM)
+!
+!
+!*       1.     Cover fields and grid:
+!               ---------------------
+!* date
+!
+SELECT CASE (HINIT)
+  CASE ('PGD')
+    TTIME%TDATE%YEAR = NUNDEF
+    TTIME%TDATE%MONTH= NUNDEF
+    TTIME%TDATE%DAY  = NUNDEF
+    TTIME%TIME       = XUNDEF
+
+  CASE ('PRE')
+    CALL READ_SEAFLUX_DATE(HPROGRAM,HINIT,ILUOUT,HATMFILE,HATMFILETYPE,KYEAR,KMONTH,KDAY,PTIME,TTIME)
+
+  CASE DEFAULT
+    CALL INIT_IO_SURF_n(HPROGRAM,'SEA   ','SEAFLX','READ ')
+    CALL READ_SURF(HPROGRAM,'DTCUR',TTIME,IRESP)
+    CALL END_IO_SURF_n(HPROGRAM)
+END SELECT
+!
+!         Initialisation for IO
+!
+CALL INIT_IO_SURF_n(HPROGRAM,'SEA   ','SEAFLX','READ ')
+!
+!         Reading of the fields
+!
+CALL READ_PGD_SEAFLUX_n(HPROGRAM)
+!
+!-------------------------------------------------------------------------------
+!
+!* if only physiographic fields are to be initialized, stop here.
+!
+IF (HINIT/='ALL') THEN
+  CALL END_IO_SURF_n(HPROGRAM)
+  RETURN
+END IF
+!
+!-------------------------------------------------------------------------------
+!
+!*       2.     Prognostic fields:
+!               ----------------
+!
+CALL READ_SEAFLUX_n(HPROGRAM)
+!
+ILU = SIZE(XCOVER,1)
+!
+!
+!*       3.     Albedo and emissivity on open sea and sea ice
+!               ---------------------------------------------
+!
+ALLOCATE(XDIR_ALB (ILU))
+ALLOCATE(XSCA_ALB (ILU))
+ALLOCATE(XEMIS    (ILU))
+!
+IF (CSEA_ALB=='UNIF') THEN
+!* uniform albedo
+  WHERE (XSST(:)>XTT-2.)
+  !* open water
+    XDIR_ALB  (:) = XALBWAT
+    XSCA_ALB  (:) = XALBWAT
+    XEMIS     (:) = XEMISWAT
+  ELSEWHERE
+  !* sea ice
+    XDIR_ALB(:) = XANSMAX
+    XSCA_ALB(:) = XANSMAX
+    XEMIS   (:) = XEMISSN
+  END WHERE
+!
+ELSE IF (CSEA_ALB=='TA96') THEN
+!* Taylor et al 1996
+  WHERE (XSST(:)>XTT-2.)
+  !* open water
+    XDIR_ALB  (:) = ALBEDO_TA96(PZENITH(:))
+    XSCA_ALB  (:) = XALBSCA_WAT
+    XEMIS     (:) = XEMISWAT
+  ELSEWHERE
+  !* sea ice
+    XDIR_ALB(:) = XANSMAX
+    XSCA_ALB(:) = XANSMAX
+    XEMIS   (:) = XEMISSN
+  END WHERE
+END IF
+!
+!
+!*       4.     Output radiative fields
+!               -----------------------
+!
+ISWB=SIZE(PSW_BANDS)
+DO JSWB=1,ISWB
+  PDIR_ALB(:,JSWB) = XDIR_ALB(:)
+  PSCA_ALB(:,JSWB) = XSCA_ALB(:)
+END DO
+PEMIS   = XEMIS
+PTSRAD  = XSST
+!
+!-------------------------------------------------------------------------------
+!
+!*       5.     Chemistry
+!               ---------
+!
+IF (KSV /= 0) THEN
+  ALLOCATE(CSV(KSV))
+  CALL CH_INIT_NAMES(ILUOUT,HSV,NBEQ,CSV,NSV_CHSBEG,NSV_CHSEND)
+  ALLOCATE(CCH_NAMES(NBEQ))
+  CCH_NAMES(:) = CSV(NSV_CHSBEG:NSV_CHSEND)
+ELSE
+  ALLOCATE(CSV      (0))
+  ALLOCATE(CCH_NAMES(0))
+ENDIF
+!
+!* deposition scheme
+!
+IF (NBEQ>0 .AND. CCH_DRY_DEP=='WES89') THEN
+  ALLOCATE(XDEP(ILU,NBEQ))
+ELSE
+  ALLOCATE(XDEP(0,0))
+END IF
+!
+!-------------------------------------------------------------------------------
+!
+!*       6.     diagnostics initialization
+!               --------------------------
+!
+CALL DIAG_SEAFLUX_INIT_n(ILU)
+!
+!-------------------------------------------------------------------------------
+!
+!         End of IO
+!
+CALL END_IO_SURF_n(HPROGRAM)
+!
+!
+END SUBROUTINE INIT_SEAFLUX_n

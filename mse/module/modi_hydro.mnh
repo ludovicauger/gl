@@ -1,0 +1,139 @@
+!     ######spl
+      MODULE MODI_HYDRO
+!     #################
+!
+!
+!
+INTERFACE
+!
+!
+!
+      SUBROUTINE HYDRO(HISBA, HSNOW_ISBA, HRUNOFF,                        &
+                       PTSTEP,                                            &
+                       PRR, PSR, PLEV, PLETR, PLEG, PLES,                 &
+                       PRUNOFFB, PWDRAIN,                                 &
+                       PC1, PC2, PC3, PC4B, PC4REF, PWGEQ, PCT,           &
+                       PVEG, PWRMAX, PRUNOFFD, PMELT,                     &
+                       PDWGI1, PDWGI2, PLEGI,                             &
+                       PPSNV, PPSNG,                                      &
+                       PSNOW_THRUFAL, PEVAPCOR,                           &
+                       PWR,                                               &
+                       PSNOWSWE, PSNOWALB, PSNOWRHO,                      &
+                       PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PWFC,           &
+                       PWWILT, PF2WGHT, PF2, PD_G, PPS,                   &
+                       PWG, PWGI, PTG,                                    &
+                       PDRAIN, PRUNOFF                                    )
+!
+!
+!*      0.1    declarations of arguments
+!
+!
+CHARACTER(LEN=*),     INTENT(IN)   :: HISBA   ! type of ISBA version:
+!                                             ! '2-L' (default)
+!                                             ! '3-L'
+!                                             ! 'DIF'   ISBA-DF
+CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
+!                                               !         (Douville et al. 1995)
+!                                               ! '3-L' = 3-L snow scheme (option)
+!                                               !         (Boone and Etchevers 2001)
+CHARACTER(LEN=*),     INTENT(IN)   :: HRUNOFF ! surface runoff formulation
+!                                             ! 'WSAT'
+!                                             ! 'DT92'
+!
+REAL, INTENT(IN)                    :: PTSTEP
+!                                      timestep of the integration
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PRR, PSR, PLEV, PLETR, PLEG, PLES
+!                                      PRR = rain rate
+!                                      PSR = snow rate
+!                                      PLEV = latent heat of evaporation over vegetation
+!                                      PLETR = evapotranspiration of the vegetation
+!                                      PLEG = latent heat of evaporation over the ground
+!                                      PLES = latent heat of sublimation over the snow
+!
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PRUNOFFB ! slope of the runoff curve
+REAL, DIMENSION(:), INTENT(IN)    :: PWDRAIN  ! minimum Wg for drainage (m3/m3)
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PC1, PC2, PC3, PWGEQ, PCT
+!                                      soil coefficients
+!                                      C1, C2 = coefficients for the moisture calculations
+!                                      C3 = coefficient for WG2 calculation
+!                                      PWGEQ = equilibrium surface volumetric moisture
+!                                      PCT = grid-averaged heat capacity
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PVEG, PRUNOFFD, PWRMAX
+!                                      PVEG = fraction of vegetation 
+!                                      PRUNOFFD = depth over which sub-grid runoff calculated (m)
+!                                      PWRMAX = maximum equivalent water content
+!                                               in the vegetation canopy
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PC4B, PC4REF
+!                                      PC4REF, PC4B = fiiting soil paramter for vertical diffusion (C4)
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PPSNV, PPSNG
+!                                      PPSNV = vegetation covered by snow
+!                                      PPSNG = baresoil covered by snow
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PDWGI1, PDWGI2, PLEGI
+!                                      PDWGI1 = surface layer liquid water equivalent 
+!                                               volumetric ice content time tendency
+!                                      PDWGI2 = deep-soil layer liquid water equivalent 
+!                                               volumetric ice content time tendency 
+!                                      PLEGI  = surface soil ice sublimation 
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PSNOW_THRUFAL, PEVAPCOR
+!                                    PSNOW_THRUFAL = rate that liquid water leaves snow pack: 
+!                                               *ISBA-ES* [kg/(m2 s)]
+!                                    PEVAPCOR = correction if evaporation from snow exceeds
+!                                               actual amount on the surface [kg/(m2 s)]
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PPS, PF2                                     
+!                                    PPS  = surface pressure (Pa)
+!                                    PF2  = total water stress factor (-)
+!
+REAL, DIMENSION(:,:), INTENT(IN)  :: PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PWFC,  &
+                                     PD_G, PF2WGHT, PWWILT
+!                                    PD_G   = Depth of bottom of Soil layers (m)
+!                                    PWFC     = field capacity profile (m3/m3)
+!                                    PWWILT   = wilting point profile (m3/m3)
+!                                    PWSAT    = porosity profile (m3/m3)
+!                                    PMPOTSAT = matric potential at saturation (m)
+!                                    PCONDSAT = hydraulic conductivity at saturation (m/s)
+!                                    PBCOEF   = slope of the retention curve (-)
+!                                    PF2WGHT   = water stress factor (profile) (-)
+!
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PTG
+!                                    PTG   = soil layer average temperatures (K)
+!
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PWGI, PWG
+!                                      PWGI  = soil frozen volumetric water content (m3/m3)
+!                                      PWG   = soil liquid volumetric water content (m3/m3)
+!
+!
+REAL, DIMENSION(:), INTENT(INOUT) :: PWR, PSNOWSWE, PSNOWALB, PSNOWRHO
+REAL, DIMENSION(:), INTENT(INOUT) :: PMELT
+REAL, DIMENSION(:), INTENT(OUT)   :: PDRAIN, PRUNOFF
+!                                      PWR = liquid water retained on the foliage
+!                                             of the vegetation at time 't+dt'
+!                                      PSNOWSWE = equivalent water content of the
+!                                             snow reservoir at time 't+dt'
+!                                      PSNOWALB = albedo of the snow at 't+dt'
+!                                      PSNOWRHO = density of the snow at 't+dt' 
+!                                      PMELT = melting rate of the snow
+!                                      PDRAIN = drainage
+!                                      PRUNOFF = runoff
+
+!
+!
+!
+!
+END SUBROUTINE HYDRO
+!
+!
+!
+END INTERFACE
+!
+!
+!
+END MODULE MODI_HYDRO

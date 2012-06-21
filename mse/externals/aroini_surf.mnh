@@ -1,0 +1,223 @@
+!     ######spl
+      SUBROUTINE AROINI_SURF(KDIM,KSWB,KEXTI,KEXTJ,PCO2,                     &
+                          PGEMU, PGELAM, PSOVR, PSINDEL, PCOSDEL,         &
+                          PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD,PSW_BANDS         )
+!     #######################################################
+!
+!!****  *INI_SURF* - routine to initialize externalised surface things for AROME
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	S.Malardel   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    02/2004
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+!
+!
+USE MODD_TYPE_DATE_SURF
+USE MODD_SURF_PAR, ONLY   : XUNDEF
+!
+USE MODD_ARO_INI_SURF, ONLY : CLUOUTARO, NLUOUTARO, &
+                              CINIFILEARO, COUTFMFILEARO, &
+                              NIUARO, NJUARO, NIBARO, NJBARO, NIEARO, NJEARO, &
+                              NMASDEVARO,NDESINFM,NDESOUTFM,XLON0,XRPK,XBETA, &
+                              NEXTIARO, NEXTJARO, NGPTOTMXARO
+!
+USE MODI_FMREAD
+USE MODI_FMWRIT
+!
+USE MODI_INI_SUN
+USE MODI_INI_SW_SETUP
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER,  INTENT(IN)    :: KDIM       ! DIM of array
+INTEGER,  INTENT(IN)    :: KSWB       ! number of SW bands
+INTEGER,  INTENT(IN)    :: KEXTI      ! DIM of E zone along LONG axis
+INTEGER,  INTENT(IN)    :: KEXTJ      ! DIM of E zone along LAT  axis
+REAL,       INTENT(IN)  :: PCO2      ! CO2 concentration (kg/kg)
+!
+REAL, DIMENSION(KDIM),           INTENT(IN)   :: PGEMU      ! sin of latitude
+REAL, DIMENSION(KDIM),           INTENT(IN)   :: PGELAM     ! longitude (radians)
+!
+REAL,                           INTENT(IN)   :: PSOVR      ! true solar time
+REAL,                           INTENT(IN)   :: PSINDEL    ! sine of the solar declination angle
+REAL,                           INTENT(IN)   :: PCOSDEL    ! cosine of the solar declination angle
+REAL,             DIMENSION(KDIM,KSWB),INTENT(OUT) :: PDIR_ALB  ! direct albedo for each band
+REAL,             DIMENSION(KDIM,KSWB),INTENT(OUT) :: PSCA_ALB  ! diffuse albedo for each band
+REAL,             DIMENSION(KDIM),  INTENT(OUT) :: PEMIS     ! emissivity
+REAL,             DIMENSION(KDIM),  INTENT(OUT) :: PTSRAD    ! radiative temperature
+REAL,             DIMENSION(KSWB),  INTENT(IN)  :: PSW_BANDS ! centers of spectral bands
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER            :: IRESP          ! IRESP  : return-code if a problem appears
+CHARACTER(LEN=32)  :: YDESFM         ! .des file name
+INTEGER            :: ININAR         ! File management variables
+INTEGER            :: IGRID,ILENCH,ILEN                !             "
+CHARACTER(LEN=100) :: YCOMMENT                    !             "
+CHARACTER (LEN=16) :: YRECFM  ! Name of the desired field in LFIFM file
+
+INTEGER            :: NIMAX_ll,NJMAX_ll
+
+TYPE (DATE_TIME)   :: TTIME
+REAL, DIMENSION(:), ALLOCATABLE  :: ZCO2
+REAL, DIMENSION(:), ALLOCATABLE  :: ZRHODREF
+REAL, DIMENSION(:), ALLOCATABLE  :: ZZENITH
+REAL, DIMENSION(:), ALLOCATABLE  :: ZAZIM
+CHARACTER(LEN=6), DIMENSION(:) , ALLOCATABLE  :: YSV
+!-------------------------------------------------------------------------------
+print*,'KDIM=',KDIM
+print*,'KEXTI=',KEXTI
+print*,'KEXTJ=',KEXTJ
+
+!
+! ** IO initialisation
+!
+!    Ouverture fichier listing
+!
+CLUOUTARO='OUTPUT_LISTING'
+CALL FMATTR(CLUOUTARO,CLUOUTARO,NLUOUTARO,IRESP)
+print*,'NLUOUTARO=',NLUOUTARO
+OPEN(UNIT=NLUOUTARO,FILE=CLUOUTARO,FORM='FORMATTED')
+!
+!    Ouverture fichier FM-initial
+!
+CINIFILEARO='TEST'
+CALL FMOPEN('TEST','OLD',CLUOUTARO,0,2,1,ININAR,IRESP)
+!
+!    Lecture dimensions dans fichier FM-initial
+!
+YRECFM='IMAX'
+CALL FMREAD(CINIFILEARO,YRECFM,CLUOUTARO,ILEN,NIMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
+YRECFM='JMAX'
+CALL FMREAD(CINIFILEARO,YRECFM,CLUOUTARO,ILEN,NJMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
+!
+!
+!    Lecture de la date
+!
+YRECFM='DTCUR' 
+CALL FMREAD(CINIFILEARO,YRECFM,CLUOUTARO,ILEN,TTIME,IGRID,ILENCH,YCOMMENT,IRESP)
+!
+!
+!    Lecture de parametres de projection
+!
+!
+CALL FMREAD(CINIFILEARO,'LON0',CLUOUTARO,ILEN,XLON0,IGRID,ILENCH,YCOMMENT,IRESP)
+CALL FMREAD(CINIFILEARO,'RPK',CLUOUTARO,ILEN,XRPK,IGRID,ILENCH,YCOMMENT,IRESP)
+CALL FMREAD(CINIFILEARO,'BETA',CLUOUTARO,ILEN,XBETA,IGRID,ILENCH,YCOMMENT,IRESP)
+print*,'LON0=',XLON0
+print*,'RPK=',XRPK
+print*,'BETA=',XBETA
+!
+!
+print*,'NIMAX_ll =',NIMAX_ll
+print*,'NJMAX_ll =',NJMAX_ll
+NIUARO=NIMAX_ll+2
+NJUARO=NJMAX_ll+2
+NIBARO=2
+NJBARO=2
+NIEARO=NIMAX_ll+1
+NJEARO=NJMAX_ll+1
+NEXTIARO=KEXTI
+NEXTJARO=KEXTJ
+NGPTOTMXARO=KDIM
+!
+!
+!    Lecture version Meso-NH origine fichier FM-initial
+!
+CALL FMREAD(CINIFILEARO,'MASDEV',CLUOUTARO,ILEN,NMASDEVARO,IGRID,ILENCH,YCOMMENT,IRESP)
+print*,'MASDEV=',NMASDEVARO
+!
+!    Ouverture fichiers FM-sortie
+! ATTENTION IL FAUT UN FICHIER PAR PAS DE SORTIE....
+! IL FAUT AUSSI REMPLIR CERTAINS ArTICLES DANS LE FICHIER DE SORTIE
+!
+COUTFMFILEARO='SORTIE'
+!
+!    Unité logique fichier .des entree
+!
+YDESFM=ADJUSTL(ADJUSTR(CINIFILEARO)//'.des')
+CALL FMLOOK(YDESFM, CLUOUTARO,NDESINFM, IRESP)
+!
+!
+!    Unité logique fichier .des sortie
+!
+!YDESFM=ADJUSTL(ADJUSTR(COUTFMFILEARO)//'.des')
+!CALL FMLOOK(YDESFM, CLUOUTARO,NDESOUTFM, IRESP)
+!
+!
+ALLOCATE(YSV(0))
+
+ALLOCATE(ZCO2(KDIM))
+ALLOCATE(ZRHODREF(KDIM))
+ALLOCATE(ZZENITH (KDIM))
+ALLOCATE(ZAZIM   (KDIM))
+!
+! ZRHODREF used only for chemistry, not used in AROME prototype
+ZRHODREF(:)=XUNDEF
+!
+ZCO2(:)=PCO2
+!
+!
+! Astronomic parameter initialisation
+!
+CALL INI_SUN(PGEMU, PGELAM,TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DAY, TTIME%TIME, &
+              PSOVR, PSINDEL, PCOSDEL,     &
+             ZZENITH, PAZIMSOL=ZAZIM)
+
+!
+! Model number initialisation (or later NPROMA bloc number)
+!
+CALL GOTO_SURFEX(1)
+
+!
+! Externalised Surface Initialisation
+!
+! fixed options : 0 passive scalar
+!                 6 short-wave spectral bands
+!
+CALL INIT_SURF_ATM_n('AROME ','ALL',                                        &
+                     KDIM,                                                  &
+                     0, 6,                                                  &
+                     YSV,ZCO2,ZRHODREF,                                     &
+                     ZZENITH,ZAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,             &
+                     PEMIS,PTSRAD,                                          &
+                     TTIME%TDATE%YEAR, TTIME%TDATE%MONTH,                   &
+                     TTIME%TDATE%DAY,  TTIME%TIME,                          &
+                     '                            ','      ',               &
+                     'OK'                                                   )
+!
+!
+
+
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE AROINI_SURF

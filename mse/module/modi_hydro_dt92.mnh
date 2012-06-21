@@ -1,0 +1,58 @@
+!     ######spl
+      MODULE MODI_HYDRO_DT92
+!     ######################
+!
+!
+!
+INTERFACE
+!
+!
+!
+      SUBROUTINE HYDRO_DT92(PTSTEP,                                 &
+                            PRUNOFFB, PWWILT,                       &
+                            PRUNOFFD, PWSAT,                        &
+                            PWG2, PWGI2,                            &
+                            PPG, PRUISDT                            )
+!
+!
+!*      0.1    declarations of arguments
+!
+!
+!
+REAL, INTENT(IN)                  :: PTSTEP
+!                                    timestep of the integration (s)
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PWWILT   ! the wilting point volumetric
+!                                             ! water content (m3 m-3)
+REAL, DIMENSION(:), INTENT(IN)    :: PRUNOFFB ! slope of the runoff curve (-)
+!
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PRUNOFFD, PWSAT
+!                                    PRUNOFFD = soil depth over which degree of saturation
+!                                               used for runoff calculation (m)
+!                                    PWSAT    = saturation volumetric water content
+!                                               of the soil (m3 m-3)
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PWG2, PWGI2
+!                                    PWG2 = bulk root-soil moisture at 't+dt' (m3 m-3)
+!                                    PWGI2 = bulk deep-soil ice at 't+dt' (m3 m-3)
+!
+REAL, DIMENSION(:), INTENT(INOUT) :: PPG       
+!                                    PPG = enters as rainfall/Canopy drip/snowmelt 
+!                                          throughfall rate, leaves as infiltration
+!                                          rate for Force-Restore method, and potential
+!                                          infiltration rate for diffusion method (kg m-2 s-1)
+REAL, DIMENSION(:), INTENT(OUT)   :: PRUISDT
+!                                    PRUISDT = sub-grid surface runoff rate (kg m-2 s-1)
+!
+!
+!
+END SUBROUTINE HYDRO_DT92
+!
+!
+!
+END INTERFACE
+!
+!
+!
+END MODULE MODI_HYDRO_DT92

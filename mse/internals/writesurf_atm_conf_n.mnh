@@ -1,0 +1,70 @@
+!     ######spl
+      SUBROUTINE WRITESURF_ATM_CONF_n(HPROGRAM)
+!     #########################################
+!
+!!****  *MNHWRITE_SURF_ATM_CONF* - routine to write the configuration for the surface
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2003 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODN_SURF_ATM_n
+USE MODI_GET_DEFAULT_NAM_n
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+CHARACTER(LEN=6),  INTENT(IN) :: HPROGRAM ! program calling ISBA
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: ILUDES
+!
+!-------------------------------------------------------------------------------
+!
+CALL GET_DEFAULT_NAM_n(HPROGRAM,'WRITE',ILUDES)
+!
+IF (ILUDES==0) RETURN
+!
+!-------------------------------------------------------------------------------
+!
+CALL INIT_NAM_CH_CONTROLn
+CALL INIT_NAM_CH_SURFn
+CALL INIT_NAM_DIAG_SURFn
+!
+WRITE(UNIT=ILUDES,NML=NAM_DIAG_SURFn)
+WRITE(UNIT=ILUDES,NML=NAM_CH_CONTROLn)
+WRITE(UNIT=ILUDES,NML=NAM_CH_SURFn)
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE WRITESURF_ATM_CONF_n

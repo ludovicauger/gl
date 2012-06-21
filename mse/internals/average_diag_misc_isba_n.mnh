@@ -1,0 +1,87 @@
+!     ######spl
+      SUBROUTINE AVERAGE_DIAG_MISC_ISBA_n
+!     #############################
+!
+!
+!!****  *AVERAGE_DIAG_MISC_ISBA_n*  
+!!
+!!    PURPOSE
+!!    -------
+!      Average the cumulated diagnostics from all ISBA tiles
+!     
+!!**  METHOD
+!!    ------
+!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------ 
+!!
+!!      
+!!    REFERENCE
+!!    ---------
+!!      
+!!    AUTHOR
+!!    ------
+!!	P. Le Moigne           * Meteo-France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    10/2004
+!-------------------------------------------------------------------------------
+!
+!*       0.     DECLARATIONS
+!               ------------
+!
+!
+USE MODD_ISBA_n,           ONLY : XPATCH
+USE MODD_DIAG_MISC_ISBA_n, ONLY : XCH, XAVG_CH, XHV, XAVG_HV, LSURF_MISC_BUDGET
+!
+IMPLICIT NONE
+!
+INTEGER                         :: JPATCH    ! tile loop counter
+REAL, DIMENSION(:), ALLOCATABLE :: ZSUMPATCH
+!
+!-------------------------------------------------------------------------------
+!
+!       0.     Initialization
+!              --------------
+!
+ALLOCATE(ZSUMPATCH(SIZE(XPATCH,1)))
+ZSUMPATCH(:) = 0.
+DO JPATCH=1,SIZE(XPATCH,2)
+  ZSUMPATCH(:) = ZSUMPATCH(:) + XPATCH(:,JPATCH)
+END DO
+!
+!       1.     Surface Miscellaneous terms
+!              ---------------------------
+!
+IF (LSURF_MISC_BUDGET) THEN
+!
+   XAVG_CH(:) = 0.
+   XAVG_HV(:) = 0.
+!
+  DO JPATCH=1,SIZE(XPATCH,2)
+!
+    WHERE (ZSUMPATCH(:) > 0.)
+!
+!     Drag coefficient for heat
+!
+      XAVG_CH(:) = XAVG_CH(:) + XPATCH(:,JPATCH) * XCH(:,JPATCH)
+!
+!     Halstead coefficient
+!
+      XAVG_HV(:) = XAVG_HV(:) + XPATCH(:,JPATCH) * XHV(:,JPATCH)
+!
+    END WHERE
+!
+  END DO
+!
+END IF
+!
+DEALLOCATE(ZSUMPATCH)
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE AVERAGE_DIAG_MISC_ISBA_n

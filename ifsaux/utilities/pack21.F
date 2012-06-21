@@ -1,6 +1,5 @@
 !OPTIONS NODOUBLE
       SUBROUTINE PACK21(KWRDS,PIN,PPACKED,KDUM1,KDUM2)
-#ifdef DOC
 
 !**** *PACK21  *  - Pack data by a factor 2 to 1
 
@@ -42,7 +41,7 @@
 !     --------------
 !        Original : 98-01-01
 !     ------------------------------------------------------------------
-#endif
+
       IMPLICIT LOGICAL (L)
       INTEGER, INTENT(IN)    :: KWRDS,KDUM1,KDUM2
       REAL (KIND=8) PIN(KWRDS)

@@ -1,0 +1,104 @@
+!     ######spl
+      MODULE MODD_DIAG_WATFLUX_n
+!     ######################
+!
+!!****  *MODD_DIAG_WATFLUX - declaration of diagnostics for WATFLUX scheme
+!!
+!!    PURPOSE
+!!    -------
+!
+!!
+!!**  IMPLICIT ARGUMENTS
+!!    ------------------
+!!      None 
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original       01/2004
+!
+!*       0.   DECLARATIONS
+!             ------------
+!
+!
+USE MODD_SURFMAX, ONLY: JPMODELMAX
+IMPLICIT NONE
+
+TYPE DIAG_WATFLUX_t
+!------------------------------------------------------------------------------
+!
+  REAL    :: XDIAG_TSTEP  ! time step for diagnostics writing
+!
+  INTEGER :: N2M          ! flag for 2 meters (and 10 meters) quantities
+  LOGICAL :: LSURF_BUDGET ! flag for surface energy budget
+!
+!* averaged variables
+!
+  REAL, POINTER, DIMENSION(:)   :: XRI      ! Bulk-Richardson number           (-)
+  REAL, POINTER, DIMENSION(:)   :: XRN      ! net radiation at surface         (W/m2)
+  REAL, POINTER, DIMENSION(:)   :: XH       ! sensible heat flux               (W/m2)
+  REAL, POINTER, DIMENSION(:)   :: XLE      ! latent heat flux                 (W/m2) 
+  REAL, POINTER, DIMENSION(:)   :: XGFLUX   ! net soil-vegetation flux         (W/m2)
+  REAL, POINTER, DIMENSION(:)   :: XT2M     ! air temperature at 2 meters      (K)
+  REAL, POINTER, DIMENSION(:)   :: XQ2M     ! air humidity at 2 meters         (kg/kg)
+  REAL, POINTER, DIMENSION(:)   :: XZON10M  ! zonal wind at 10 meters          (m/s)
+  REAL, POINTER, DIMENSION(:)   :: XMER10M  ! meridian wind at 10 meters       (m/s)
+!------------------------------------------------------------------------------
+!
+
+END TYPE DIAG_WATFLUX_t
+
+TYPE(DIAG_WATFLUX_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: DIAG_WATFLUX_MODEL
+
+REAL, POINTER :: XDIAG_TSTEP=>NULL()
+INTEGER, POINTER :: N2M=>NULL()
+LOGICAL, POINTER :: LSURF_BUDGET=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XRI=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XRN=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XH=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XLE=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XGFLUX=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XT2M=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XQ2M=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XZON10M=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XMER10M=>NULL()
+
+CONTAINS
+
+SUBROUTINE DIAG_WATFLUX_GOTO_MODEL(KFROM, KTO)
+INTEGER, INTENT(IN) :: KFROM, KTO
+!
+! Save current state for allocated arrays
+DIAG_WATFLUX_MODEL(KFROM)%XRI=>XRI
+DIAG_WATFLUX_MODEL(KFROM)%XRN=>XRN
+DIAG_WATFLUX_MODEL(KFROM)%XH=>XH
+DIAG_WATFLUX_MODEL(KFROM)%XLE=>XLE
+DIAG_WATFLUX_MODEL(KFROM)%XGFLUX=>XGFLUX
+DIAG_WATFLUX_MODEL(KFROM)%XT2M=>XT2M
+DIAG_WATFLUX_MODEL(KFROM)%XQ2M=>XQ2M
+DIAG_WATFLUX_MODEL(KFROM)%XZON10M=>XZON10M
+DIAG_WATFLUX_MODEL(KFROM)%XMER10M=>XMER10M
+!
+! Current model is set to model KTO
+XDIAG_TSTEP=>DIAG_WATFLUX_MODEL(KTO)%XDIAG_TSTEP
+N2M=>DIAG_WATFLUX_MODEL(KTO)%N2M
+LSURF_BUDGET=>DIAG_WATFLUX_MODEL(KTO)%LSURF_BUDGET
+XRI=>DIAG_WATFLUX_MODEL(KTO)%XRI
+XRN=>DIAG_WATFLUX_MODEL(KTO)%XRN
+XH=>DIAG_WATFLUX_MODEL(KTO)%XH
+XLE=>DIAG_WATFLUX_MODEL(KTO)%XLE
+XGFLUX=>DIAG_WATFLUX_MODEL(KTO)%XGFLUX
+XT2M=>DIAG_WATFLUX_MODEL(KTO)%XT2M
+XQ2M=>DIAG_WATFLUX_MODEL(KTO)%XQ2M
+XZON10M=>DIAG_WATFLUX_MODEL(KTO)%XZON10M
+XMER10M=>DIAG_WATFLUX_MODEL(KTO)%XMER10M
+
+END SUBROUTINE DIAG_WATFLUX_GOTO_MODEL
+
+END MODULE MODD_DIAG_WATFLUX_n

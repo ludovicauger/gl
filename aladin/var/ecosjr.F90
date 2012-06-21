@@ -46,6 +46,7 @@ SUBROUTINE ECOSJR
 !       Modified : 00-04-06 C. Soci phase with CY22T1_r2
 !       02-04-23 : C. Fischer phase with cy25
 !       03-04-08 : C. Fischer phase with cy26
+!        V. Guidard    01-Apr-2004 bugfix on FUVB
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -186,10 +187,10 @@ ENDDO
 DO JLEV=1,NFLEVG
   ZSPB=SIDELP(JLEV)/2.0_JPRB
   Z=ZSPB*(SPUB(JLEV))**2
-  FUVB(1,JLEV,1)=FUVB(1,JLEV,1)+Z
+  FUVB(JLEV,1)=FUVB(JLEV,1)+Z
   SPUB(JLEV)=ZSPB*SPUB(JLEV)*2.0_JPRB
   Z=ZSPB*(SPVB(JLEV))**2
-  FUVB(1,JLEV,2)=FUVB(1,JLEV,2)+Z
+  FUVB(JLEV,2)=FUVB(JLEV,2)+Z
   SPVB(JLEV)=ZSPB*SPVB(JLEV)*2.0_JPRB
 ENDDO
 

@@ -43,6 +43,7 @@
 !                et pour certains champs valeur masque -500
 !      JMA 23/08/02 ajout des options de compactages Max (X) et Maxlight (L)
 !      JMA 05/08/03 modif pour les iso en m
+!      JMA 08/03/05 re modif  blindage table omn et francaise 
 !---------------------------------------------------------------------------
 !     
       IMPLICIT NONE  
@@ -102,6 +103,9 @@
 !
 !      1.0 INVERSION ET CHANGEMENT D UNITE SI NECESSAIRE
 !
+         IF(KSEC1(1).LE.3) THEN
+!       norme omn et francaise pure,:)
+
 !          pour les nebuls et les humidites, Albedo,vegetation 
 !
 	IF(KSEC1(6).EQ.52.OR.
@@ -113,9 +117,10 @@
 !
 !           pour le relief
 !
-        IF (KSEC1(1).NE.128.AND.(KSEC1(6).EQ. 8.OR.KSEC1(6).EQ. 83))
+        IF (KSEC1(6).EQ. 8.OR.KSEC1(6).EQ. 83)
      &               ZIG=1./9.80665
 
+      ENDIF
 !
          PSEC4(:,:)= ZIG* ( PCHAMP(:,KLAT:1:-1) )
 !     

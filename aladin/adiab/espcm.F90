@@ -3,10 +3,10 @@ SUBROUTINE ESPCM(CDCONF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,&
- & NSPEC2   
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    ,SPSP    ,SPGFL
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    , &
+ & SPSP    ,SPGFL
 USE YOMMP    , ONLY : NSPEC2V  ,NSPEC2VF
 USE YOMDYN   , ONLY : LSIDG    ,LIMPF
 USE YOMLUN   , ONLY : NULOUT
@@ -90,26 +90,17 @@ USE YOM_YGFL , ONLY : YGFL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev   07-Oct-2004 removed "INTERFACE END INTEFACE" 
 !                                  for aladin routines
+!        K.Yessad     : Feb 2005: split ESPC into ESPCHOR,ESPCSI,ESPNHSI
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * EXTERNAL INTEGER FUNCTIONS:
-
-! * DUMMY:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-
-#include "etrmtos.intfb.h"
-#include "etrstom.intfb.h"
-#include "espc.intfb.h"
-
-#include "abor1.intfb.h"
-#include "espos.intfb.h"
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: I3DF, IBUFLEN, INH, ISPEC2V, IVDAUX
+INTEGER(KIND=JPIM) :: I3DF, IBUFLEN, INH, IVDAUX
 
 LOGICAL :: LLONEM
 
@@ -124,10 +115,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "abor1.intfb.h"
+#include "espchor.intfb.h"
+#include "espcsi.intfb.h"
+#include "espnhsi.intfb.h"
+#include "espos.intfb.h"
+#include "etrmtos.intfb.h"
+#include "etrstom.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('ESPCM',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       0.    CONTROL ALLOCATIONS
 !              -------------------
 
-IF (LHOOK) CALL DR_HOOK('ESPCM',0,ZHOOK_HANDLE)
 IF (LNHDYN) THEN
   INH=1
 ELSE
@@ -142,15 +146,15 @@ ALLOCATE(ZSPSPDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INH))
 ALLOCATE(ZSPSVDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INH))
 ALLOCATE(ZSPVDAUXG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*IVDAUX))
 
+!     ------------------------------------------------------------------
+
 !*       1.    LOOP OVER ZONAL WAVENUMBER M.
 !              -----------------------------
 
 IF (LSIDG.OR.LIMPF) THEN
   LLONEM=.TRUE.
-  ISPEC2V=NSPEC2VF
 ELSE
   LLONEM=.FALSE.
-  ISPEC2V=NSPEC2V
 ENDIF
 
 IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.&
@@ -186,9 +190,16 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.&
 
 !       All spectral columns are done in one go
     IF (NSPEC2V > 0) THEN
-      CALL ESPC(CDCONF,1,NSPEC2V,LLONEM,ISPEC2V,&
-       & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,&
-       & ZSPSPDG,ZSPSVDG,ZSPVDAUXG)  
+      ! * SI scheme:
+      IF (LNHDYN) THEN
+        CALL ESPNHSI(CDCONF,1,NSPEC2V,LLONEM,&
+         & ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG,ZSPVDAUXG)  
+      ELSE
+        CALL ESPCSI(CDCONF,1,NSPEC2V,LLONEM,ZSPDIVG,ZSPTG,ZSPSPG)  
+      ENDIF
+      ! * Horizontal diffusion scheme:
+      CALL ESPCHOR(CDCONF,1,NSPEC2V,LLONEM,&
+       & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,ZSPSPDG,ZSPSVDG,ZSPVDAUXG)  
     ENDIF
     CALL GSTATS(9,2)
 

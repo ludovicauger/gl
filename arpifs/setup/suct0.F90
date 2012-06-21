@@ -23,7 +23,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    LCASIG   ,LRUBC    ,LRETCFOU ,LWRTCFOU ,           &
  &                    LRFOUTCNORM        ,LRGPTCNORM         ,LVERCOR  , &
  &                    NPROC    ,LIFSTRAJ ,LIFSMIN  ,LPC_FULL ,LPC_NESC , &
- &                    LPC_OLD  ,LTENC    ,LALLTC   ,RTENC
+ &                    LPC_OLD  ,LTENC    ,LALLTC   ,RTENC    ,LAROME 
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,LVSPLIP
 USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
@@ -32,7 +32,6 @@ USE YOMGSTATS, ONLY : LSYNCSTATS         ,LSTATS   ,LSTATS_OMP         , &
  &                    LDETAILED_STATS  
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOPNH , ONLY : LTRAJNH
-USE YOMJFH   , ONLY : N_VMASS
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   
 USE YOMMP    , ONLY : MP_TYPE  ,MBX_SIZE ,LIMP     ,LIMP_NOOLAP
 USE YOMOP    , ONLY : CFPATH
@@ -147,6 +146,8 @@ USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 !   09-Jun-2004 J. Masek    NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
 !   07-Jul-2004 K. Yessad   LPC_XIDT has moved in YOMDYN/SUDYN.
 !   21-Jan-2004 C. Temperton Fix for SWE
+!   15-Mar-2005 R. El Khatib Setup N_VMASS moved to SUJFH
+!   25-Nov-2004 Y. Seity Init. LAROME key
 ! End Modifications
 !------------------------------------------------------------------
 #endif
@@ -224,6 +225,10 @@ IF (.NOT.LFPART2) THEN
     CNMEXP='0123'
   ENDIF
 ENDIF
+
+! AROME key
+LAROME=.FALSE.
+
 !     Quadrature
 NQUAD =1
 !     Configuration
@@ -887,6 +892,7 @@ WRITE(UNIT=KULOUT,FMT='('' LFPOS = '',L2)') LFPOS
 WRITE(UNIT=KULOUT,FMT='('' CFPNCF = '',A6,'' LFPART2 = '',L2)')&
  & CFPNCF, LFPART2  
 WRITE(UNIT=KULOUT,FMT='('' LOLDPP ='',L2)')LOLDPP
+WRITE(UNIT=KULOUT,FMT='('' LAROME ='',L2)')LAROME
 
 IF (NCONF/100 == 1.OR.NCONF == 801) THEN
   IF (NCNTVAR == 1) THEN
@@ -932,7 +938,6 @@ WRITE(NULOUT,'(A,L2,A,L2)')&
  & ' LIMP= ',LIMP,' LIMP_NOOLAP= ',LIMP_NOOLAP  
 WRITE(NULOUT,'(A,I10,A,I10)')&
  & ' MP_TYPE= ',MP_TYPE,' MBX_SIZE= ',MBX_SIZE  
-WRITE(NULOUT,'(A,I10)') ' N_VMASS= ',N_VMASS
 !     ------------------------------------------------------------------
 !  GSTATS  printing
 WRITE(NULOUT,'(''LSTATS,LSYNCSTATS,LDETAILED_STATS '')')

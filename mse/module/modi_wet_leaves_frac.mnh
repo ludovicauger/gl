@@ -1,0 +1,45 @@
+!     ######spl
+    MODULE MODI_WET_LEAVES_FRAC 
+!
+!
+!
+INTERFACE
+!
+!
+    SUBROUTINE WET_LEAVES_FRAC(PWRM, PVEG, PWRMAX_CF, PZ0, PLAI, PWRMAX, PDELTA)
+!
+!
+!*      0.1    declarations of arguments 
+!
+!
+REAL, DIMENSION(:), INTENT(IN)   :: PWRM
+!                                     PWRM    = liquid water retained on the foliage
+!                                               of the vegetation
+!
+REAL, DIMENSION(:), INTENT(IN)   :: PVEG, PWRMAX_CF, PLAI, PZ0
+!                                     PVEG = vegetation fraction
+!                                     PLAI = leaf area index
+!                                     PWRMAX_CF = coefficient for maximum water interception 
+!                                                 storage capacity on the vegetation (kg/m2)
+!                                     PZ0  = roughness length
+!
+!
+REAL, DIMENSION(:), INTENT(OUT)  :: PWRMAX
+!                                     PWRMAX = maximum equivalent water content
+!                                              in the vegetation canopy
+!
+REAL, DIMENSION(:), INTENT(OUT)  :: PDELTA
+!                                     PDELTA = fraction of the foliage covered
+!                                              by intercepted water
+!
+!
+!
+END SUBROUTINE WET_LEAVES_FRAC
+!
+!
+! 
+END INTERFACE
+!
+!
+!
+END MODULE MODI_WET_LEAVES_FRAC

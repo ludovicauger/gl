@@ -1,0 +1,90 @@
+!     ######spl
+      SUBROUTINE WRITE_SURFC0_ARO(HREC,HFIELD,KRESP,HCOMMENT)
+!     #############################################################
+!
+!!****  *READC0* - routine to read an integer
+!!
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of READC0 is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      S.Malardel      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODI_FMWRIT
+!
+USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CSTORAGE_TYPE
+!
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be read
+CHARACTER(LEN=40),  INTENT(IN)  :: HFIELD   ! the integer to be read
+INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
+!
+!*      0.2   Declarations of local variables
+!
+INTEGER           :: ILEN, IYPROC
+LOGICAL            :: GCARTESIAN
+CHARACTER(LEN=100) :: YCOMMENT
+!
+CALL WHICHPROC(IYPROC)
+IF (IYPROC==1) THEN
+IF ( (CSTORAGE_TYPE=='PG' .OR. CSTORAGE_TYPE=='SU')  &
+     .AND. HREC=='GRID_TYPE       '                  ) THEN
+  IF (HFIELD(1:10)=='CONF PROJ ') THEN
+    GCARTESIAN = .FALSE.
+  ELSE IF (HFIELD(1:10)=='CARTESIAN ') THEN
+    GCARTESIAN = .TRUE.
+  END IF
+  YCOMMENT = '(-)'
+  CALL FMWRIT(COUTFILE,'CARTESIAN',COUT,ILEN,GCARTESIAN,0,LEN(YCOMMENT),YCOMMENT,KRESP)
+END IF
+
+CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,HFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
+!
+ IF (KRESP /=0) THEN
+!
+    WRITE(NLUOUT,*) ' '
+    WRITE(NLUOUT,*) 'WARNING'
+    WRITE(NLUOUT,*) '-------'
+    WRITE(NLUOUT,*) ' '
+    WRITE(NLUOUT,*) 'error when writing article', HREC,'KRESP=',KRESP
+    WRITE(NLUOUT,*) ' '
+    stop
+ END IF
+!
+END IF
+!-------------------------------------------------------------------------------
+END SUBROUTINE WRITE_SURFC0_ARO

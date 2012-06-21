@@ -1,0 +1,63 @@
+!     ######spl
+      MODULE MODI_AV_PGD
+!     ##################
+INTERFACE AV_PGD
+!
+      SUBROUTINE AV_PGD(PFIELD,PCOVER,PDATA,HSFTYPE,HATYPE,PDZ,KDECADE)
+      
+!
+REAL, DIMENSION(:,:),   INTENT(OUT) :: PFIELD  ! secondary field to construct
+REAL, DIMENSION(:,:,:), INTENT(IN)  :: PCOVER  ! fraction of each cover class
+REAL, DIMENSION(:),     INTENT(IN)  :: PDATA   ! secondary field value for each class
+CHARACTER(LEN=3),       INTENT(IN)  :: HSFTYPE ! Type of surface where the field
+                                               ! is defined
+CHARACTER(LEN=3),       INTENT(IN)  :: HATYPE  ! Type of averaging
+REAL, DIMENSION(:,:),   INTENT(IN), OPTIONAL :: PDZ    ! first model half level
+INTEGER,                INTENT(IN), OPTIONAL :: KDECADE ! current month
+!
+END SUBROUTINE AV_PGD
+!
+      SUBROUTINE AV_PATCH_PGD(PFIELD,PCOVER,PDATA,HSFTYPE,HATYPE,PDZ,KDECADE)
+      
+!
+REAL, DIMENSION(:,:,:), INTENT(OUT) :: PFIELD  ! secondary field to construct for each patch
+REAL, DIMENSION(:,:,:), INTENT(IN)  :: PCOVER  ! fraction of each cover class
+REAL, DIMENSION(:,:),   INTENT(IN)  :: PDATA   ! secondary field value for each class in each vegtype
+CHARACTER(LEN=3),       INTENT(IN)  :: HSFTYPE ! Type of surface where the field
+                                               ! is defined
+CHARACTER(LEN=3),       INTENT(IN)  :: HATYPE  ! Type of averaging
+REAL, DIMENSION(:,:),   INTENT(IN), OPTIONAL :: PDZ    ! first model half level
+INTEGER,                INTENT(IN), OPTIONAL :: KDECADE ! current month
+!
+END SUBROUTINE AV_PATCH_PGD
+!
+      SUBROUTINE AV_PGD_1D(PFIELD,PCOVER,PDATA,HSFTYPE,HATYPE,PDZ,KDECADE)
+      
+!
+REAL, DIMENSION(:),     INTENT(OUT) :: PFIELD  ! secondary field to construct
+REAL, DIMENSION(:,:),   INTENT(IN)  :: PCOVER  ! fraction of each cover class
+REAL, DIMENSION(:),     INTENT(IN)  :: PDATA   ! secondary field value for each class
+CHARACTER(LEN=3),       INTENT(IN)  :: HSFTYPE ! Type of surface where the field
+                                               ! is defined
+CHARACTER(LEN=3),       INTENT(IN)  :: HATYPE  ! Type of averaging
+REAL, DIMENSION(:),     INTENT(IN), OPTIONAL :: PDZ    ! first model half level
+INTEGER,                INTENT(IN), OPTIONAL :: KDECADE ! current month
+!
+END SUBROUTINE AV_PGD_1D
+!
+      SUBROUTINE AV_PATCH_PGD_1D(PFIELD,PCOVER,PDATA,HSFTYPE,HATYPE,PDZ,KDECADE)
+      
+!
+REAL, DIMENSION(:,:),   INTENT(OUT) :: PFIELD  ! secondary field to construct for each patch
+REAL, DIMENSION(:,:),   INTENT(IN)  :: PCOVER  ! fraction of each cover class
+REAL, DIMENSION(:,:),   INTENT(IN)  :: PDATA   ! secondary field value for each class in each vegtype
+CHARACTER(LEN=3),       INTENT(IN)  :: HSFTYPE ! Type of surface where the field
+                                               ! is defined
+CHARACTER(LEN=3),       INTENT(IN)  :: HATYPE  ! Type of averaging
+REAL, DIMENSION(:),     INTENT(IN), OPTIONAL :: PDZ    ! first model half level
+INTEGER,                INTENT(IN), OPTIONAL :: KDECADE ! current month
+!
+END SUBROUTINE AV_PATCH_PGD_1D
+!
+END INTERFACE
+END MODULE MODI_AV_PGD

@@ -41,16 +41,17 @@ NAMELIST/NAMAFN/ &
 & GFP_XIRCD ,GFP_XIRCL ,GFP_XWVCD ,GFP_XWVCL                       , &
 & TFP_Z     ,TFP_T     ,TFP_U     ,TFP_V     ,TFP_Q     ,TFP_HU    , &
 & TFP_VV    ,TFP_VOR   ,TFP_DIV   ,TFP_PSI   ,TFP_KHI   ,TFP_W     , &
-& TFP_S     ,TFP_TH    ,TFP_THPW  ,TFP_CLF   ,TFP_O3MX  ,TFP_WND   , &
-& TFP_ETH   ,TFP_ABS   ,TFP_STD   ,TFP_PV    ,TFP_TWV   ,TFP_SHD   , &
-& TFP_P     ,TFP_PD    ,TFP_VD    ,TFP_VW    ,TFP_FUA   ,TFP_GFL   , &
-& TFP_MG    ,TFP_HUX   ,TFP_SP    ,TFP_MSL   ,TFP_FIS   ,TFP_GM    , &
-& TFP_FOL   ,TFP_WWS   ,TFP_LNSP  ,TFP_UCLS  ,TFP_VCLS  ,TFP_TCLS  , &
-& TFP_QCLS  ,TFP_RCLS  ,TFP_FCLS  ,TFP_CAPE  ,TFP_CIEN  ,TFP_MOCO  , &
-& TFP_UGST  ,TFP_VGST  ,TFP_FGST  ,TFP_HCLP  ,TFP_UJET  ,TFP_VJET  , &
-& TFP_PJET  ,TFP_TCAO  ,TFP_PCAO  ,TFP_FSU   ,TFP_TX    ,TFP_TN    , &
-& TFP_PT0B  ,TFP_HT0B  ,TFP_HTPW  ,TFP_HUN   ,TFP_IET   ,TFP_PT1B  , &
-& TFP_HT1B  ,TFP_SMC   ,TFP_ASMC  ,TFP_CPF   ,TFP_SPF
+& TFP_S     ,TFP_SN    ,TFP_RR    ,TFP_GR    ,TFP_TKE   , &
+& TFP_TH    ,TFP_THPW  ,TFP_CLF   ,TFP_O3MX  , &
+& TFP_WND   ,TFP_ETH   ,TFP_ABS   ,TFP_STD   ,TFP_PV    ,TFP_TWV   , &
+& TFP_SHD   ,TFP_P     ,TFP_PD    ,TFP_VD    ,TFP_VW    ,TFP_FUA   , &
+& TFP_GFL   ,TFP_MG    ,TFP_HUX   ,TFP_SP    ,TFP_MSL   ,TFP_FIS   , &
+& TFP_GM    ,TFP_FOL   ,TFP_WWS   ,TFP_LNSP  ,TFP_UCLS  ,TFP_VCLS  , &
+& TFP_TCLS  ,TFP_QCLS  ,TFP_RCLS  ,TFP_FCLS  ,TFP_CAPE  ,TFP_CIEN  , &
+& TFP_MOCO  ,TFP_UGST  ,TFP_VGST  ,TFP_FGST  ,TFP_HCLP  ,TFP_UJET  , &
+& TFP_VJET  ,TFP_PJET  ,TFP_TCAO  ,TFP_PCAO  ,TFP_FSU   ,TFP_TX    , &
+& TFP_TN    ,TFP_PT0B  ,TFP_HT0B  ,TFP_HTPW  ,TFP_HUN   ,TFP_IET   , &
+& TFP_PT1B  ,TFP_HT1B  ,TFP_SMC   ,TFP_ASMC  ,TFP_CPF   ,TFP_SPF
 
 !    -----------------------------------------------------------------
 

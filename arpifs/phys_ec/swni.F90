@@ -3,7 +3,7 @@ SUBROUTINE SWNI &
  & PAER  , PAKI  , PALBD , PALBP, PCG   , PCLD, PCLEAR,&
  & PDSIG , POMEGA, POZ   , PRMU , PSEC  , PTAU,&
  & PUD   , PWV   , PQS,&
- & PFDOWN, PFUP  , PCDOWN, PCUP , PSUDU2 &
+ & PFDOWN, PFUP  , PCDOWN, PCUP , PSUDU2, PDIFF , PDIRF &
  & )  
 
 !**** *SWNI* - SHORTWAVE RADIATION, NEAR-INFRARED SPECTRAL INTERVALS
@@ -62,6 +62,7 @@ SUBROUTINE SWNI &
 !        03-03-17   JJMorcrette        Sunshine duration (correction)
 !        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        04-11-18   Y.Seity : add 2 arguments for AROME extern. surface
 
 !     ------------------------------------------------------------------
 
@@ -101,6 +102,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUP(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDOWN(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUP(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU2(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIRF(KLON,KLEV) 
 !#include "yoeaer.h"
 !     ------------------------------------------------------------------
 
@@ -524,6 +527,8 @@ DO JK = 1 , KLEV
   CALL SWTT ( KIDIA,KFDIA,KLON, KNU, IABS, ZW1, ZR1 )
 
   DO JL = KIDIA,KFDIA
+    PDIFF(JL,IKL)=ZR1(JL)*ZR4(JL,1)*PFDOWN(JL,IKL)*RSUN(KNU)*(1.0_JPRB-PCLEAR(JL))
+    PDIRF(JL,IKL)=ZFD(JL,IKL)*RSUN(KNU)* PCLEAR(JL)
     PFDOWN(JL,IKL) = ((1.0_JPRB-PCLEAR(JL))*ZR1(JL)*ZR4(JL,1)*PFDOWN(JL,IKL)&
      & +PCLEAR(JL)*ZFD(JL,IKL)) * RSUN(KNU)  
     PCDOWN(JL,IKL) = ZFD(JL,IKL) * RSUN(KNU)

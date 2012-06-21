@@ -1,0 +1,84 @@
+!     ######spl
+      SUBROUTINE READ_SURFL0_ARO(HREC,OFIELD,KRESP,HCOMMENT)
+!     #############################################################
+!
+!!****  *READL0* - routine to read a logical
+!!
+!!    PURPOSE
+!!    -------
+!
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      S.Malardel      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODI_FMREAD
+!
+USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT, NMASDEV
+!
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be read
+LOGICAL,            INTENT(OUT) :: OFIELD   ! array containing the data field
+INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
+!
+!*      0.2   Declarations of local variables
+!
+INTEGER           :: IGRID          ! IGRID : grid indicator
+INTEGER           :: ILENCH         ! ILENCH : length of comment string 
+INTEGER           :: ILEN
+INTEGER           :: IMASDEV        ! MESONH version
+
+!-------------------------------------------------------------------------------
+!
+IF (HREC(1:4)=='BUDC') THEN
+!
+  IF (NMASDEV<=45) THEN
+    OFIELD = .FALSE.
+    RETURN
+  END IF
+END IF
+
+CALL FMREAD(CFILE,HREC,COUT,ILEN,OFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+
+   IF (KRESP /=0) THEN
+      WRITE(NLUOUT,*) ' '
+      WRITE(NLUOUT,*) 'WARNING'
+      WRITE(NLUOUT,*) '-------'
+      WRITE(NLUOUT,*) ' '
+      WRITE(NLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
+      WRITE(NLUOUT,*) 'default value may be used, who knows???'
+      WRITE(NLUOUT,*) ' '
+   ENDIF
+!-------------------------------------------------------------------------------
+END SUBROUTINE READ_SURFL0_ARO

@@ -1,0 +1,61 @@
+!     ######spl
+SUBROUTINE AROINI_BUDGET
+
+!**** *INI_BUDGET*   - Initialize common meso_NH MODD_ used in BUDGET for AROME
+
+!     Purpose.
+!     --------
+!            Set implicit default values for MODD_BUDGET for the use in AROME 
+
+!**   Interface.
+!     ----------
+!        *CALL* *INI_BUDGET
+
+!        Explicit arguments :
+!        --------------------
+!       None
+
+!        Implicit arguments :
+!        --------------------
+!       None
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        Documentation AROME 
+
+!     Author.
+!     -------
+!        Y. Seity 
+
+!     Modifications.
+!     --------------
+!        Original : 03-12-12
+!     ------------------------------------------------------------------
+
+USE MODD_BUDGET, ONLY : NBUMOD, LBUDGET_U, LBUDGET_V, LBUDGET_W, LBUDGET_SV&
+                     &, LBUDGET_RV, LBUDGET_RC, LBUDGET_RI, LBUDGET_TH
+IMPLICIT NONE
+!     ------------------------------------------------------------------
+
+!        
+NBUMOD=5       !pour qu'il ne fasse pas de budget dans rain_ice
+!pour qu'il ne fasse pas de budget dans Ice_adjust
+LBUDGET_U=.FALSE.
+LBUDGET_V=.FALSE.
+LBUDGET_W=.FALSE.
+LBUDGET_SV=.FALSE.
+LBUDGET_RV=.FALSE.   
+LBUDGET_RC=.FALSE.
+LBUDGET_RI=.FALSE.
+LBUDGET_TH=.FALSE.
+
+!     ------------------------------------------------------------------
+RETURN
+END SUBROUTINE AROINI_BUDGET

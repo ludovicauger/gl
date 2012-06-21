@@ -5,7 +5,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY : NGPTOT
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE YOMCT0   , ONLY : LAROME
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC, YTKE
 USE YOMGFL   , ONLY : GFL 
 
 #ifdef DOC
@@ -57,12 +58,16 @@ USE YOMGFL   , ONLY : GFL
 !        P.Smolikova 02-09-30 : Interface to INI2SCAN2M for d4 in NH
 !        R. El Khatib 03-08-06 gfl.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y. Seity 04-11-16 Initialisation of TKE for AROME
 !------------------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
+
+!------------------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JGFL, IGFL, JLEV, IOFF, JKGLO, IBL, IST, IEND, IGGP, JROF
 
 INTEGER(KIND=JPIM) :: IGPFIELDS  ! max number of fields*levels to read from file
@@ -75,15 +80,20 @@ CHARACTER(LEN=12), ALLOCATABLE :: CLSUFF(:) ! fields name suffix
 REAL(KIND=JPRB), ALLOCATABLE :: ZGPFIELDS(:,:)       ! data fields to be read from file
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!------------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "rdpxfa.intfb.h"
+
+!------------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUGRIDUA',0,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 
 !        1.    SETUP DESCRIPTORS ARRAYS
 !              ------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUGRIDUA',0,ZHOOK_HANDLE)
 IGPFIELDS=YGFL%NUMGPFLDS*NFLEVG
 ALLOCATE(CLPREF(IGPFIELDS),ILEV(IGPFIELDS),CLSUFF(IGPFIELDS))
 
@@ -136,6 +146,9 @@ DO JKGLO=1,NGPTOT,NPROMA
             GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=ZGPFIELDS(JROF+JKGLO-1,IOFF+JLEV)
           ENDDO
         ENDDO
+!        IF (YGFLC(JGFL)%CNAME /= 'HUMI.SPECIFI') THEN
+!           GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=0.0_JPRB
+!        ENDIF   
       CASE DEFAULT
         DO JLEV=1,NFLEVG
           DO JROF=IST,IEND
@@ -147,9 +160,26 @@ DO JKGLO=1,NGPTOT,NPROMA
   ENDDO
 ENDDO
 
+!For AROME,TKE must be /=0. 
+IF(LAROME.AND.YTKE%LGP) THEN
+  IF(MAXVAL(GFL(:,:,YTKE%MP,:))==0.0_JPRB.AND.&
+    & MINVAL(GFL(:,:,YTKE%MP,:))==0.0_JPRB) THEN
+    DO JKGLO=1,NGPTOT,NPROMA
+      IBL=(JKGLO-1)/NPROMA+1
+      IST=1
+      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      DO JLEV=1,NFLEVG
+        DO JROF=IST,IEND
+          GFL(JROF,JLEV,YTKE%MP,IBL)=0.000001_JPRB
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
+ENDIF
+
 DEALLOCATE(ZGPFIELDS)
-IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUGRIDUA',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRIDUA

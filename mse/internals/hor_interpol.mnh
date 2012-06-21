@@ -1,0 +1,90 @@
+!     ######spl
+SUBROUTINE HOR_INTERPOL(KLUOUT,PFIELDIN,PFIELDOUT)
+!     #################################################################################
+!
+!!****  *HOR_INTERPOL * - Call the interpolation of a surface field
+!!
+!!    PURPOSE
+!!    -------
+!
+!!**  METHOD
+!!    ------
+!!
+!!    REFERENCE
+!!    ---------
+!!      
+!!
+!!    AUTHOR
+!!    ------
+!!     V. Masson 
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004
+!!------------------------------------------------------------------
+!
+!
+USE MODD_PREP,       ONLY : CINGRID_TYPE, CINTERP_TYPE
+!
+USE MODI_HOR_INTERPOL_GAUSS
+USE MODI_HOR_INTERPOL_AROME
+USE MODI_HOR_INTERPOL_CONF_PROJ
+USE MODI_HOR_INTERPOL_CARTESIAN
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+INTEGER,            INTENT(IN)  :: KLUOUT    ! logical unit of output listing
+REAL, POINTER, DIMENSION(:,:)   :: PFIELDIN  ! field to interpolate horizontally
+REAL, DIMENSION(:,:), INTENT(OUT)  :: PFIELDOUT ! interpolated field
+!
+!*      0.2    declarations of local variables
+!
+INTEGER :: JL ! loop counter
+!
+!-------------------------------------------------------------------------------------
+!
+SELECT CASE (CINTERP_TYPE)
+!
+!*      1.     Interpolation with horibl (from gaussian, Legendre or regular grid)
+!              -------------------------------------------------------------------
+!
+  CASE('HORIBL')
+    SELECT CASE(CINGRID_TYPE)
+!
+!*      1.1    Interpolation from gaussian or Legendre
+!
+      CASE ('GAUSS     ')
+        CALL HOR_INTERPOL_GAUSS(KLUOUT,PFIELDIN,PFIELDOUT)
+!
+!*      1.2    Interpolation from regular grid
+!
+      CASE ('AROME     ')
+        CALL HOR_INTERPOL_AROME(KLUOUT,PFIELDIN,PFIELDOUT)
+
+    END SELECT
+!
+!*      2.     Prescribed uniform field
+!              ------------------------
+!
+  CASE('UNIF  ')
+    DO JL=1,SIZE(PFIELDIN,2)
+      PFIELDOUT(:,JL) = PFIELDIN(1,JL)
+    END DO
+!
+!*      3.     Bilinear interpolation
+!              ----------------------
+!
+  CASE('BILIN ')
+    SELECT CASE(CINGRID_TYPE)
+      CASE ('CONF PROJ ')
+        CALL HOR_INTERPOL_CONF_PROJ(KLUOUT,PFIELDIN,PFIELDOUT)
+      CASE ('CARTESIAN ')
+        CALL HOR_INTERPOL_CARTESIAN(KLUOUT,PFIELDIN,PFIELDOUT)
+    END SELECT
+
+END SELECT
+!
+!-------------------------------------------------------------------------------------
+END SUBROUTINE HOR_INTERPOL

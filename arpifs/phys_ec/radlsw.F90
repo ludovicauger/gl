@@ -7,8 +7,8 @@ SUBROUTINE RADLSW &
  & PQ   , PQIWP , PQLWP, PQS  , PQRAIN, PRAINT,&
  & PTH  , PT    , PTS  , PNBAS, PNTOP,&
  & PEMIT, PFCT  , PFLT , PFCS , PFLS,&
- & PFRSOD,PSUDU , PUVDF, PPARF &
- & )  
+ & PFRSOD,PSUDU , PUVDF, PPARF, &
+ & PSFSWDIR, PSFSWDIF,PFSDNN,PFSDNV)  
 
 !**** *RADLSW* - INTERFACE TO ECMWF LW AND SW RADIATION SCHEMES
 
@@ -92,6 +92,7 @@ SUBROUTINE RADLSW &
 !        DJSalmond   : 020211 Check before R-To-R
 !        JJMorcrette : 020901 PAR & UV
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y.Seity       04-11-18 : add 4 arguments for AROME externalized surface
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -161,6 +162,10 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFRSOD(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVDF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSFSWDIR(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSFSWDIF(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFSDNN(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFSDNV(KLON) 
 !     -----------------------------------------------------------------
 
 !*       0.1   ARGUMENTS.
@@ -200,7 +205,8 @@ REAL(KIND=JPRB) ::&
  & , ZFSUPN(KLON)       , ZFSUPV(KLON)&
  & , ZFCUPN(KLON)       , ZFCUPV(KLON)&
  & , ZFSDNN(KLON)       , ZFSDNV(KLON)&
- & , ZFCDNN(KLON)       , ZFCDNV(KLON)  
+ & , ZFCDNN(KLON)       , ZFCDNV(KLON)&  
+ & , ZDIRFS(KLON,NSW)   , ZDIFFS(KLON,NSW)  
 REAL(KIND=JPRB) ::&
  & ZALFICE(KLON)      , ZGAMICE(KLON)     , ZBICE(KLON)   , ZDESR(KLON)&
  & , ZRADIP(KLON)       , ZRADLP(KLON)      , ZCFUDG(KLON)&
@@ -266,6 +272,8 @@ DO JL = KIDIA,KFDIA
   PSUDU(JL) = 0.0_JPRB
   PPARF(JL) = 0.0_JPRB
   PUVDF(JL) = 0.0_JPRB
+  PSFSWDIR(JL,:)=0.0_JPRB
+  PSFSWDIF(JL,:)=0.0_JPRB
   IBAS(JL) = INT ( 0.01_JPRB + PNBAS(JL) )
   ITOP(JL) = INT ( 0.01_JPRB + PNTOP(JL) )
 ENDDO
@@ -528,8 +536,8 @@ DO JK = 1 , KLEV
       ZTOR=0.0_JPRB
       ZGR =0.0_JPRB
       ZOR =0.0_JPRB
-      IF (ZFLWP(JL)+ZFIWP(JL)+ZFRWP(JL) > REPSCW ) THEN
-        IF (ZFLWP(JL) > REPSCW ) THEN
+      IF (ZFLWP(JL)+ZFIWP(JL)+ZFRWP(JL) > 2.0_JPRB * REPSCW ) THEN
+        IF (ZFLWP(JL) >= REPSCW ) THEN
           IF (NLIQOPT /= 0 ) THEN
 !-- SW: Slingo, 1989
             ZTOL = ZSWFUDG * ZFLWP(JL)*(RASWCA(JSW)+RASWCB(JSW)/ZRADLP(JL))
@@ -543,7 +551,7 @@ DO JK = 1 , KLEV
           ENDIF 
         ENDIF
 
-        IF (ZFIWP(JL) > REPSCW ) THEN
+        IF (ZFIWP(JL) >= REPSCW ) THEN
           IF (NICEOPT <= 1) THEN
 !-- SW: Ebert-Curry          
             ZTOI = ZSWFUDG * ZFIWP(JL)*(REBCUA(JSW)+REBCUB(JSW)/ZRADIP(JL))
@@ -896,8 +904,17 @@ CALL SW &
  & ZFSDWN, ZFSUP , ZFCDWN, ZFCUP,&
  & ZFSDNN, ZFSDNV, ZFSUPN, ZFSUPV,&
  & ZFCDNN, ZFCDNV, ZFCUPN, ZFCUPV,&
- & ZSUDU , ZUVDF , ZPARF &
+ & ZSUDU , ZUVDF , ZPARF ,ZDIFFS, ZDIRFS &
  & )  
+PFSDNV=ZFSDNV
+PFSDNN=ZFSDNN
+IF (SIZE(PSFSWDIR,2)==6) THEN
+  PSFSWDIR= ZDIRFS
+  PSFSWDIF= ZDIFFS
+ELSEIF (SIZE(PSFSWDIR,2)==1) THEN
+  PSFSWDIR (:,1) = ZFSDNV(:) + ZFSDNN(:)
+  PSFSWDIF (:,:) = 0.
+ENDIF
 
 !ENDIF
 

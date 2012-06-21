@@ -58,6 +58,7 @@ SUBROUTINE JGCORAD(LDTOUQ,KSPSTA,KSPEND,YD_PCV)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Fisher      17-Mar-2004 Wavelet Jb
+!        K. Yessad     08-Feb-2005 NH in ARPEGE
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,24 +75,37 @@ USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 USE YOM_YGFL , ONLY : YGFL      ,YQ       ,YO3
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDTOUQ 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEND 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PCV 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSPVORG(NFLEVG,NSPEC2V), ZSPDIVG(NFLEVG,NSPEC2V)
 REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V),   ZSPGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
 REAL(KIND=JPRB) :: ZSPSP(NSPEC2V)
 
+REAL(KIND=JPRB) :: ZDUML_SPD(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUML_SVD(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUML_SVDAUX(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUMG_SPD(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG_SVD(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG_SVDAUX(NFLEVG,NSPEC2V)
+
 INTEGER(KIND=JPIM) :: JMLOC , IDIM, IM, ISP2END, ISP2STA, ISURDIM, JSCALE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "ejghcor.intfb.h"
-#include "ejgvcor.intfb.h"
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "cv2spa.intfb.h"
+#include "ejghcor.intfb.h"
+#include "ejgvcor.intfb.h"
 #include "jbvcor_waveletad.intfb.h"
 #include "jghcor.intfb.h"
 #include "jgvcor.intfb.h"
@@ -102,6 +116,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('JGCORAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IF (LJBWAVELET .AND. NGEOCOR == 1) THEN
 
   SPA3(:,:,:)     = 0.0_JPRB
@@ -123,8 +140,9 @@ ELSEIF(NGEOCOR == 1)THEN
 
 !         Transpose spectral data to vertical columns
 
-  CALL TRMTOS(SPVOR,SPDIV,SPT,SPGFL,SPSP,&
-   & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSP,&
+  CALL TRMTOS(&
+   & SPVOR,SPDIV,SPT,ZDUML_SPD,ZDUML_SVD,ZDUML_SVDAUX,SPGFL,SPSP,&
+   & ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG_SPD,ZDUMG_SVD,ZDUMG_SVDAUX,ZSPGFLG,ZSPSP,&
    & 1,.FALSE.)  
 
   IF (LELAM) THEN
@@ -139,8 +157,9 @@ ELSEIF(NGEOCOR == 1)THEN
 
 !         Transpose spectral data back to level structure
 
-  CALL TRSTOM(ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSP,&
-   & SPVOR,SPDIV,SPT,SPGFL,SPSP,&
+  CALL TRSTOM(&
+   & ZSPVORG,ZSPDIVG,ZSPTG,ZDUMG_SPD,ZDUMG_SVD,ZDUMG_SVDAUX,ZSPGFLG,ZSPSP,&
+   & SPVOR,SPDIV,SPT,ZDUML_SPD,ZDUML_SVD,ZDUML_SVDAUX,SPGFL,SPSP,&
    & 1,.FALSE.,.FALSE.)  
 
 !                 JGHCOR is self-adjoint
@@ -186,5 +205,6 @@ ELSE
   CALL ABOR1('UNAUTHORIZED NGEOCOR IN JGCORAD')
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('JGCORAD',1,ZHOOK_HANDLE)
 END SUBROUTINE JGCORAD

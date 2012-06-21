@@ -1,0 +1,18 @@
+!     ######spl
+    MODULE MODI_DEFAULT_PREP_TEB
+!   #########################
+!
+INTERFACE
+!
+SUBROUTINE DEFAULT_PREP_TEB
+!
+!*      0.1    declarations of arguments
+!
+!
+END SUBROUTINE DEFAULT_PREP_TEB
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_DEFAULT_PREP_TEB

@@ -29,16 +29,19 @@ SUBROUTINE ALCLIA
 !     Modified : 99-07-21 D. Giard  Add diagnostic array 
 !     Modified : 99-09-21 V. Ivanovici  Add diagnostic array for ALADIN 
 !     Modified : 01-03-08 S. Alexandru  Add XEXT for the extension zone
+!     Modified : 03-01-13 D. Giard      Add XPDL for spectral smoothing
+!     Modified : 05-04-04 D. Giard      Remove semi-envelope
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR  ,LELAM
+USE YOMCT0   , ONLY : NPRINTLEV,LALLOPR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NSEFRE   ,NSMAX    ,NMSMAX   ,NDLON    ,NDGLG
+USE YOMDIM   , ONLY : NSEFRE   ,NDLON    ,NDGLG
 USE YOMGEM   , ONLY : NGPTOT
 USE PTRSPOR  , ONLY : XRNM     ,XSNM     ,XREV     ,XPDS     ,&
- & XENM     ,XPDE     ,XDIA     ,XDIAN    ,XDIAM    ,XEXT  
+ & XEXT     ,XPDL       
 
 IMPLICIT NONE
 
@@ -55,30 +58,18 @@ LLP = NPRINTLEV >= 1 .OR. LALLOPR
 
 ALLOCATE ( XRNM(NSEFRE) )
 ALLOCATE ( XSNM(NSEFRE) )
+ALLOCATE ( XPDL(NSEFRE) )
 ALLOCATE ( XREV(NGPTOT) )
 ALLOCATE ( XPDS(NGPTOT) )
-ALLOCATE ( XENM(NSEFRE) )
-ALLOCATE ( XPDE(NSEFRE) )
-ALLOCATE ( XDIA(0:NSMAX) )
 ALLOCATE ( XEXT(NDLON,NDGLG) )
-IF (LELAM) THEN
-  ALLOCATE ( XDIAN(0:NSMAX) )
-  ALLOCATE ( XDIAM(0:NMSMAX) )
-ENDIF
 
 IF (LLP) THEN
   WRITE(NULOUT,9) 'XRNM      ',SIZE(XRNM     ),SHAPE(XRNM     )
   WRITE(NULOUT,9) 'XSNM      ',SIZE(XSNM     ),SHAPE(XSNM     )
+  WRITE(NULOUT,9) 'XPDL      ',SIZE(XPDL     ),SHAPE(XPDL     )
   WRITE(NULOUT,9) 'XREV      ',SIZE(XREV     ),SHAPE(XREV     )
   WRITE(NULOUT,9) 'XPDS      ',SIZE(XPDS     ),SHAPE(XPDS     )
-  WRITE(NULOUT,9) 'XENM      ',SIZE(XENM     ),SHAPE(XENM     )
-  WRITE(NULOUT,9) 'XPDE      ',SIZE(XPDE     ),SHAPE(XPDE     )
-  WRITE(NULOUT,9) 'XDIA      ',SIZE(XDIA     ),SHAPE(XDIA     )
   WRITE(NULOUT,9) 'XEXT      ',SIZE(XEXT     ),SHAPE(XEXT     )
-  IF (LELAM) THEN
-    WRITE(NULOUT,9) 'XDIAN     ',SIZE(XDIAN    ),SHAPE(XDIAN    )
-    WRITE(NULOUT,9) 'XDIAM     ',SIZE(XDIAM    ),SHAPE(XDIAM    )
-  ENDIF
 ENDIF
 
 9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

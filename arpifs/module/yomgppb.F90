@@ -16,6 +16,10 @@ SAVE
 
 TYPE(gridpoint_buffer) :: GPPBUF
 
+! GPARBUF               : buffer for AROME physics
+
+TYPE(gridpoint_buffer) :: GPARBUF
+
 !      containing pointers
 
 !     ------------------------------------------------------------------

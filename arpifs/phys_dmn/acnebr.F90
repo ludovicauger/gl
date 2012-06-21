@@ -156,6 +156,7 @@ SUBROUTINE ACNEBR ( KTURB,KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,&
 !                  arguments + cleaning
 !   2003-09, M. Tudor: PPCCH -> PFPLCH and dimensioning
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        05-03, Introduction de FONICE / fctdoi.h  - F. Bouyssel
 
 !-----------------------------------------------------------------------
 
@@ -168,7 +169,7 @@ USE YOMPHY0  , ONLY : TYM      ,ALMAV    ,GALP     ,&
  & SENSL    ,TURB     ,VKARMN   ,XNBMAX   ,&
  & EDB      ,EDC      ,EDD      ,USURIC   ,&
  & QSSUSC   ,QSNEBC   ,QSUSXC   ,&
- & AHCLPV  
+ & AHCLPV   ,RDTFAC
 USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,TSPHY
 USE YOMCST   , ONLY : RG       ,RV       ,RCPV     ,&
  & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
@@ -230,6 +231,7 @@ REAL(KIND=JPRB) :: ZNBVNO(KLON)
 REAL(KIND=JPRB) :: ZHCLPV(KLON),ZGHU2(KLON),ZC2U(KLON),ZC3U(KLON),ZI0(KLON)
 
 #include "fcttrm.h"
+#include "fctdoi.h"
 
 !   LOCAL FUNCTIONS
 REAL(KIND=JPRB) :: PA, PB, PRF, PRI
@@ -245,7 +247,7 @@ REAL(KIND=JPRB) :: Z2B, Z3B, Z3BCF, ZALPHA, ZB1, ZBETA0, ZBETA1,&
  & ZBETA2, ZBETA3, ZCIS, ZCK, ZCNCP, ZCTO, ZDD, &
  & ZDELTA, ZDI, ZDPHI0, ZDQW, ZDS, ZDT, ZDTETA, &
  & ZEPDELT, ZEPNEBS, ZEPS, ZEPS1, ZEPSQ, ZEW, &
- & ZGALP2, ZGAMMA1, ZGAMMA2, ZGAUSS, ZGAX1, &
+ & ZGALP2, ZGAMMA1, ZGAMMA2, ZGAX1, &
  & ZGAX2, ZGAX3, ZGAX4, ZGAX5, ZGH, ZGHU1, ZGLMT2, &
  & ZGLMU2, ZGLT, ZGLTZ, ZGLU, ZGLUZ, &
  & ZGZ, ZH, ZHE, ZIS, ZKE, ZKH, ZKM, ZLEMAX, &
@@ -805,9 +807,7 @@ DO JLEV=KLEV,KTDIAN,-1
     ZQLI=ZQLI/PNEB(JLON,JLEV)
 
     IF (LNEIGE) THEN
-      ZGAUSS=1.0_JPRB/(2.0_JPRB*RDT**2)
-      ZH=MAX(0.0_JPRB,SIGN(1.0_JPRB,RTT-PT(JLON,JLEV)))
-      ZHE=ZH*(1.0_JPRB-EXP(-(PT(JLON,JLEV)-RTT)**2*ZGAUSS))
+      ZHE=FONICE(PT(JLON,JLEV))
       PQLI(JLON,JLEV)=ZQLI*(1.0_JPRB-ZHE)*PNEB(JLON,JLEV)
       PQICE(JLON,JLEV)=ZQLI*ZHE*PNEB(JLON,JLEV)
     ELSE

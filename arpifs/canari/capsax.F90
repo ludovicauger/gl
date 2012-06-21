@@ -37,6 +37,8 @@ USE QADOCK   , ONLY : QDSTVA   ,MINMA    ,QCORMIN  ,QDELPI
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
 USE PTRGP0   , ONLY : MCANRI0
 
+!**---------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -51,6 +53,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PESIG(2*NFLEVG+5,KNBPT)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCAGUE(2,KNBPT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAT(KNBPT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KNBPT) 
+
+!**---------------------------------------------------------------------
+
 !     INM    : NOMBRE DE PREDICTEURS PAR PREDICTANT.
 !     INBPR  : NOMBRE DE PREDICTEURS PAR POINTS D'ANALYSE.
 
@@ -62,27 +67,35 @@ INTEGER(KIND=JPIM) :: INLXI, INXI(1)
 !     ZSIGA  : ECART TYPES D'ERREUR D'ANALYSE.
 !     ZQI    : EAU GLACE.
 !     ZQL    : EAU LIQUIDE.
+!     ZQR    : PLUIE.
+!     ZQS    : NEIGE.
+!     ZQG    : GRAUPEL.
 !     ZCP    : CP DEPENDANT DES DIFFERENTES PHASES DE L'EAU.
 !     ZR     : R DEPENDANT DES DIFFERENTES PHASES DE L'EAU.
 !     ZKAP   : R/CP DEPENDANT DES DIFFERENTES PHASES DE L'EAU.
 
 REAL(KIND=JPRB) :: ZDSTVA(JPNOTP), ZSIGPS(KNBPT), ZRESIA(KNBPT), ZSIGA(KNBPT)
 REAL(KIND=JPRB) :: ZCP(KNBPT), ZR(KNBPT), ZKAP(KNBPT)
-REAL(KIND=JPRB) :: ZQI(KNBPT), ZQL(KNBPT)
+REAL(KIND=JPRB) :: ZQI(KNBPT), ZQL(KNBPT),ZQR(KNBPT), ZQS(KNBPT),ZQG(KNBPT)
 
 INTEGER(KIND=JPIM) :: IANTY, IQUOI, Ixx(JPNOTP), JROF
 
 REAL(KIND=JPRB) :: ZCORMIN, ZDELPI, Zxxx(JPNOTP)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!**---------------------------------------------------------------------
+
 #include "caneva.intfb.h"
 #include "gprcp.intfb.h"
+
+!**---------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CAPSAX',0,ZHOOK_HANDLE)
 
 !**----------------------------------------------------------------------
 !**       1. Initialisations.
 !**          ---------------
 
-IF (LHOOK) CALL DR_HOOK('CAPSAX',0,ZHOOK_HANDLE)
 RCATSL(:,1,KTASK) = 0.0_JPRB
 RCARES(:,1,KTASK) = 0.0_JPRB
 RCASIG(:,1,KTASK) = 1.0_JPRB
@@ -122,7 +135,7 @@ CALL CANEVA(IQUOI, IANTY, KTASK,&
 !**       3. Calcul du champ de pression analyse.
 !**          -----------------------------------
 
-CALL GPRCP(KNBPT,1,KNBPT,1,PQT,ZQI,ZQL,ZCP,ZR,ZKAP)
+CALL GPRCP(KNBPT,1,KNBPT,1,PQT,ZQI,ZQL,ZQR,ZQS,ZQG,ZCP,ZR,ZKAP)
 
 DO JROF = 1 , KNBPT
   RCATSL(JROF,1,KTASK) = REAL(INBPR(JROF),JPRB)

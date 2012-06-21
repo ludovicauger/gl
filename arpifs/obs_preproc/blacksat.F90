@@ -23,6 +23,8 @@ SUBROUTINE BLACKSAT(KSET)
 !     08/09/2003   traitement AMSUB Z.Sahlaoui
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     26/06/2004   traitement scatterometres  C. Payan
+!     22/12/2004   traitement SSMI E.Gerard
+!     08/02/2005   routine SATAM only, SCATT dans blackcln C.Payan
 !-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -32,23 +34,21 @@ USE YOMDB
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOBSET , ONLY : MLNSET  
-USE YOMNMEV  , ONLY : ND1EVENT    ,NR1EVENT
-USE YOMCOCTP , ONLY : NGTHRB      ,NSCATT   ,NSATEM
+USE YOMCOCTP , ONLY : NGTHRB   ,NSATEM
 USE YOMANCS  , ONLY : RDEGREES
-USE YOMCTOBS , ONLY : ECLSMA
 USE YOMTVRAD , ONLY : MXSENSOR, MSENSOR_HIRS, MSENSOR_AMSUA, &
  & MSENSOR_AIRS, MSENSOR_METEOSAT, MSENSOR_MSG_HR,&
- & MSENSOR_AMSUB
+ & MSENSOR_AMSUB,MSENSOR_SSMI
 USE YOMDIMO  , ONLY : NMXTCHU
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
-INTEGER(KIND=JPIM),PARAMETER :: JPTCHAN=2435 !47(ATOVS) + 2(MVIRI) +8(SEVIRI) + 2378(AIRS)
+INTEGER(KIND=JPIM),PARAMETER :: JPTCHAN=2442 !47(ATOVS) + 2(MVIRI) +8(SEVIRI) + 2378(AIRS) + 7(SSMI)
 #include "fcobs.h"
 #include "qabitu.h"
 
 INTEGER(KIND=JPIM) :: JOBS, IOBTYP
-INTEGER(KIND=JPIM) :: ICMLSQ, JNLV, ICMVNM, IABNOB
+INTEGER(KIND=JPIM) :: ICMLSQ, JNLV, ICMVNM
 INTEGER(KIND=JPIM) :: ICMPPP, ISCPOS
 INTEGER(KIND=JPIM) :: ICDT, IWINDOW_CH(0:MXSENSOR), ISSIOB, ICHOFF
 INTEGER(KIND=JPIM) :: ICLWP_CH1(0:MXSENSOR), ICLWP_CH2(0:MXSENSOR)
@@ -107,7 +107,7 @@ IBL_NUAGEUX(28:42)   =(/  1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1 /)
 IBL_LAT(28:42)       =(/  1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1 /)
 
 ! num canaux             43 44 45 46 47
-! amsub                   1  2  3  4  5 
+! AMSUB                   1  2  3  4  5 
 IBL_PARTOUT(43:47)   =(/  1, 1, 0, 0, 0 /)
 IBL_MER(43:47)       =(/  0, 0, 0, 0, 0 /)
 IBL_TERRE(43:47)     =(/  0, 0, 0, 0, 1 /)
@@ -174,12 +174,17 @@ IBL_MER(INDEX)=&
  & 1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,   1,&
  & 1,   1,   1,   1 /)
 
-IBL_LAT(58:JPTCHAN)=IBL_MER(58:JPTCHAN)
-IBL_TERRE(58:JPTCHAN)=IBL_MER(58:JPTCHAN) ! CEP sur
-IBL_TERRE(261:JPTCHAN)=1                  ! terre
-IBL_MODORO(58:JPTCHAN)=IBL_TERRE(58:JPTCHAN)
-IBL_SEAICE(58:JPTCHAN)=IBL_TERRE(58:JPTCHAN)
-IBL_NUAGEUX(58:JPTCHAN)=IBL_TERRE(58:JPTCHAN)
+IBL_LAT(58:2435)=IBL_MER(58:2435)
+IBL_TERRE(58:2435)=IBL_MER(58:2435) ! CEP sur
+IBL_TERRE(261:2435)=1                  ! terre
+IBL_MODORO(58:2435)=IBL_TERRE(58:2435)
+IBL_SEAICE(58:2435)=IBL_TERRE(58:2435)
+IBL_NUAGEUX(58:2435)=IBL_TERRE(58:2435)
+
+! num canaux              2436 2437 2438 2439 2440 2441 2442
+! SSMI                       1    2    3    4    5    6    7
+IBL_TERRE(2436:2442)  =  (/  1,   1,   1,   1,   1,   1,   1 /)
+IBL_NUAGEUX(2436:2442)=  (/  1,   1,   1,   1,   1,   1,   1 /)
 
 !*
 !     ------------------------------------------------------------------
@@ -207,7 +212,7 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 
   IOBTYP = MOBHDR(JOBS,MDBOTP)
 
-  IF ( IOBTYP == NSATEM ) THEN
+  IF(IOBTYP /= NSATEM) CYCLE REPORT_LOOP
 
   ICDT   = MOBHDR(JOBS,MDB_CODETYPE_AT_HDR)
 
@@ -230,14 +235,18 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
     ISSIOB = MOBHDR(JOBS,MDBSSIA)
 
     ZWCD = 1000000.0_JPRB
-    IF(ISSIOB /= 0.AND.ISSIOB /= 3.AND.ISSIOB /= 4.AND.ISSIOB /= 11 &
-    &  .AND.ISSIOB /= 20.AND.ISSIOB /= 21.AND.ISSIOB /= 29) WRITE(0,*) 'PB in ISSIOB',ISSIOB
-    IF (ISSIOB == 0) THEN
-      IF(ISCPOS < 1.OR.ISCPOS > 56) WRITE(0,*) 'PB in MDBFOVA '
-    ELSEIF (ISSIOB == 3) THEN
-      IF(ISCPOS < 1.OR.ISCPOS > 30) WRITE(0,*) 'PB in MDBFOVA '
-    ELSEIF (ISSIOB == 4) THEN
-      IF(ISCPOS < 1.OR.ISCPOS > 90) WRITE(0,*) 'PB in MDBFOVA '
+    IF(ISSIOB /= MSENSOR_HIRS .AND. ISSIOB /= MSENSOR_AMSUA &
+    &  .AND. ISSIOB /= MSENSOR_AMSUB .AND. ISSIOB /= MSENSOR_SSMI &
+    &  .AND. ISSIOB /= 11 .AND. ISSIOB /= 20 &
+    &  .AND. ISSIOB /= 21 .AND. ISSIOB /= 29) WRITE(0,*) 'PB in ISSIOB',ISSIOB
+    IF (ISSIOB == MSENSOR_HIRS) THEN
+      IF(ISCPOS < 1.OR.ISCPOS > 56) WRITE(0,*) 'PB in MDBFOVA ',ISCPOS
+    ELSEIF (ISSIOB == MSENSOR_AMSUA) THEN
+      IF(ISCPOS < 1.OR.ISCPOS > 30) WRITE(0,*) 'PB in MDBFOVA ',ISCPOS
+    ELSEIF (ISSIOB == MSENSOR_AMSUB) THEN
+      IF(ISCPOS < 1.OR.ISCPOS > 90) WRITE(0,*) 'PB in MDBFOVA ',ISCPOS
+    ELSEIF (ISSIOB == MSENSOR_SSMI) THEN
+      IF(ISCPOS < 1.OR.ISCPOS > 64) WRITE(0,*) 'PB in MDBFOVA ',ISCPOS
     ELSEIF (ISSIOB == 11) THEN
       IF(ISCPOS < 1.OR.ISCPOS > 90) WRITE(0,*) 'PB in MDBFOVA ',ISCPOS
     ENDIF
@@ -453,14 +462,14 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
 ! -----------------------
       ELSEIF (ISSIOB == MSENSOR_AIRS ) THEN
     ! 4  Pixels on each scan edge are eliminated
-        IF ((ISCPOS < 10) .OR. (ISCPOS > 80)) IBL_SET(58:JPTCHAN)=1
+        IF ((ISCPOS < 10) .OR. (ISCPOS > 80)) IBL_SET(58:2435)=1
 
     ! Bad-quality-flag channels are eliminated
         IF(ROBODY(JNLV,MDBRDFL) /= 0) IBL_SET(ICMPPP)=1
 
     ! Test on AIRS VIS/NIR clear pourcentage (day-time only!)
         IF((ROBHDR(JOBS,MDBREV2) >= 5).AND.(ROBHDR(JOBS,MDBREV2) < 100)) &
-         & IBL_SET(58:JPTCHAN) = IBL_SET(58:JPTCHAN) + IBL_NUAGEUX(58:JPTCHAN)  
+         & IBL_SET(58:2435) = IBL_SET(58:2435) + IBL_NUAGEUX(58:2435)  
 
 !        IF(ROBHDR(JOBS,MDBREV2) == 100) THEN
           Z_PRED_SST=8.28206-0.97957*ZVR_CH791+0.60529*ZVR_CH914 &
@@ -469,33 +478,45 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
     ! Tests for cloud detection (Mitch Goldberg)
     !--------------------------------------------
     ! Test on longwave window channel
-          IF (ZVR_CH914 < 270._JPRB) IBL_SET(58:JPTCHAN) = IBL_SET(58:JPTCHAN) + IBL_NUAGEUX(58:JPTCHAN)
+          IF (ZVR_CH914 < 270._JPRB) IBL_SET(58:2435) = IBL_SET(58:2435) + IBL_NUAGEUX(58:2435)
 
     ! Test on SST versus transparent shortwave window channel (night-time only!)
 !        IF(ROBODY(JNLV,MDBSOZA)>85 .AND. ((ZVR_CH2333-PRED_SST)>10_JPRB)) &
-!          IBL_SET(58:JPTCHAN) = IBL_SET(58:JPTCHAN) + IBL_NUAGEUX(58:JPTCHAN)
+!          IBL_SET(58:2435) = IBL_SET(58:2435) + IBL_NUAGEUX(58:2435)
 
     ! Test on SST versus AIRS predicted SST from shortwave and longwave
           IF (((ZTS-Z_PRED_SST)<-0.6_JPRB).OR.((ZTS-Z_PRED_SST)>3.5_JPRB)) &
-           & IBL_SET(58:JPTCHAN) = IBL_SET(58:JPTCHAN) + IBL_NUAGEUX(58:JPTCHAN)  
+           & IBL_SET(58:2435) = IBL_SET(58:2435) + IBL_NUAGEUX(58:2435)  
 !        ENDIF
 
     !------------------
     ! Pixels over land
         IF (ICMLSQ == 1) THEN
-          IBL_SET(58:JPTCHAN) = IBL_SET(58:JPTCHAN) + IBL_TERRE(58:JPTCHAN)
-          IF(ZMODOR > 1500) IBL_SET(58:JPTCHAN) = &
-           & IBL_SET(58:JPTCHAN) + IBL_MODORO(58:JPTCHAN)  
+          IBL_SET(58:2435) = IBL_SET(58:2435) + IBL_TERRE(58:2435)
+          IF(ZMODOR > 1500) IBL_SET(58:2435) = &
+           & IBL_SET(58:2435) + IBL_MODORO(58:2435)  
         ENDIF
 
     ! Pixels over ocean
         IF (ICMLSQ == 0 ) THEN
-          IBL_SET(58:JPTCHAN) = IBL_SET(58:JPTCHAN) + IBL_MER(58:JPTCHAN)
-          IF(ZTS < 271.45_JPRB) IBL_SET(58:JPTCHAN) = &
-           & IBL_SET(58:JPTCHAN) + IBL_SEAICE(58:JPTCHAN)  
-          IF( ABS(ZCMLAT) < 30._JPRB ) IBL_SET(58:JPTCHAN) = &
-           & IBL_SET(58:JPTCHAN) + IBL_LAT(58:JPTCHAN)  
+          IBL_SET(58:2435) = IBL_SET(58:2435) + IBL_MER(58:2435)
+          IF(ZTS < 271.45_JPRB) IBL_SET(58:2435) = &
+           & IBL_SET(58:2435) + IBL_SEAICE(58:2435)  
+          IF( ABS(ZCMLAT) < 30._JPRB ) IBL_SET(58:2435) = &
+           & IBL_SET(58:2435) + IBL_LAT(58:2435)  
         ENDIF
+      
+!   Tests on SSMI channels
+      ELSEIF (ISSIOB == MSENSOR_SSMI ) THEN
+
+      ! Pixels over land (according to model) 
+      ! (when extracting the data, done over land according to NESDIS) 
+        IF (ICMLSQ == 1) THEN
+          IBL_SET(2436:2442)=IBL_SET(2436:2442)+IBL_TERRE(2436:2442)
+        ENDIF
+
+      ! Cloudy pixels done in rad1cemis.F90
+
       ENDIF
     ENDIF
 !--------------------------------------------------------------
@@ -510,15 +531,15 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
         CYCLE DATUM_LOOP2
       ENDIF
 
-      IF (ISSIOB == 0 ) THEN
+      IF (ISSIOB == MSENSOR_HIRS ) THEN
         ICHOFF=0
       ELSEIF (ISSIOB == 1 ) THEN
         ICHOFF=20
       ELSEIF (ISSIOB == 2 ) THEN
         ICHOFF=24
-      ELSEIF (ISSIOB == 3 ) THEN
+      ELSEIF (ISSIOB == MSENSOR_AMSUA ) THEN
         ICHOFF=27
-      ELSEIF (ISSIOB == 4 ) THEN
+      ELSEIF (ISSIOB == MSENSOR_AMSUB ) THEN
         ICHOFF=42
       ELSEIF (ISSIOB == MSENSOR_METEOSAT ) THEN
         ICHOFF=47
@@ -526,6 +547,8 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
         ICHOFF=49
       ELSEIF (ISSIOB == MSENSOR_AIRS ) THEN
         ICHOFF=57
+      ELSEIF (ISSIOB == MSENSOR_SSMI ) THEN
+        ICHOFF=2435
       ENDIF
 
       IF(ICMVNM /= NVNUMB(50)) CYCLE DATUM_LOOP2  ! TOVS uniquement
@@ -552,20 +575,6 @@ REPORT_LOOP: DO JOBS = 1,MLNSET(KSET)
     ENDDO DATUM_LOOP2
    ENDIF
 
-! traitement diffusiometres
-!--------------------------
-  ELSEIF ( IOBTYP == NSCATT ) THEN
-    IABNOB = MOBHDR(JOBS,MDB_ABNOB_AT_INDEX)
-    ZCMLSQ = ECLSMA(IABNOB)
-    IF(ZCMLSQ > 0.1) THEN
-       MOBHDR(JOBS,MDBRST) = ICHSTAT_BLACKLST(MOBHDR(JOBS,MDBRST))
-       MOBHDR(JOBS,MDBREV1)= ICHEV1( MOBHDR(JOBS,MDBREV1),NR1EVENT(11))
-       PARAMETER_LOOP_SCATT: DO JNLV = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
-         MOBODY(JNLV,MDBDSTA)=ICHSTAT_BLACKLST(MOBODY(JNLV,MDBDSTA))
-         MOBODY(JNLV,MDBDEV1)=ICHEV1(MOBODY(JNLV,MDBDEV1),ND1EVENT(15))
-     ENDDO PARAMETER_LOOP_SCATT
-  ENDIF
- ENDIF
 ENDDO REPORT_LOOP
 
 IF (LHOOK) CALL DR_HOOK('BLACKSAT',1,ZHOOK_HANDLE)

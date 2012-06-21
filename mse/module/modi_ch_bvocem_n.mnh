@@ -1,0 +1,21 @@
+!     ######spl
+   MODULE MODI_CH_BVOCEM_n
+!! #######################
+!
+!
+ INTERFACE
+  !
+  SUBROUTINE CH_BVOCEM_n(PSW_FORBIO,PRHOA,PSFTS)
+  !
+!!
+  IMPLICIT NONE
+
+  REAL, DIMENSION(:,:), INTENT(IN)    :: PSW_FORBIO
+  REAL, DIMENSION(:),   INTENT(IN)    :: PRHOA
+  REAL, DIMENSION(:,:), INTENT(INOUT) :: PSFTS
+  !            
+  END SUBROUTINE  CH_BVOCEM_n
+  !
+ END INTERFACE
+!
+END MODULE MODI_CH_BVOCEM_n

@@ -1,0 +1,71 @@
+!     ######spl
+      MODULE MODI_SOILDIF
+!     ###################
+!
+!
+INTERFACE
+!
+!
+      SUBROUTINE SOILDIF( HSCOND, HDIFSFCOND,                                  &
+                       PVEG, PCV,                                              &
+                       PCG, PCT, PFROZEN1,                                     &
+                       PWG, PWGI,                                              &
+                       PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
+                       PBCOEF, PWSAT, PMPOTSAT,                                &
+                       PSOILCONDZ, PSOILHCAPZ                                  )
+!
+!
+!*      0.1    declarations of arguments
+!
+!
+CHARACTER(LEN=*),     INTENT(IN)   :: HSCOND  ! thermal conductivity formulation
+!                                             ! 'NP89' :  Noilhan and Planton 
+!                                             !  (1989: McCumber-Pielke (1981) and
+!                                             !  Clapp and Hornberger (1978))
+!                                             ! 'PL98' Method of Johansen (1975) as
+!                                             ! presented by Peters-Lidard (JAS: 1998)
+!
+CHARACTER(LEN=*),     INTENT(IN)  :: HDIFSFCOND ! NOTE: Only used when HISBA = DIF
+!                                               ! MLCH' = include the insulating effect of leaf
+!                                               !         litter/mulch on the surface thermal cond.
+!                                               ! 'DEF' = no mulch effect
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PVEG, PCV
+!                                      Soil and vegetation parameters
+!                                      PVEG = fraction of vegetation
+!                                      PCV  = the heat capacity of the vegetation
+!
+REAL, DIMENSION(:,:), INTENT(IN)  :: PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ 
+!                                    PHCAPSOILZ = soil heat capacity [J/(K m3)]
+!                                    PCONDDRYZ  = soil dry thermal conductivity 
+!                                                 [W/(m K)] 
+!                                    PCONDSLDZ  = soil solids thermal conductivity 
+!                                                 [W/(m K)]
+!
+REAL, DIMENSION(:,:), INTENT(IN)  :: PBCOEF, PWSAT, PMPOTSAT
+!                                    PBCOEF   = profile of b-parameter (-)
+!                                    PWSAT    = profile of porosity (m3/m3)
+!                                    PMPOTSAT = profile of matric potential at saturation (m)
+!
+REAL, DIMENSION(:,:), INTENT(IN)  :: PWG, PWGI 
+!                                    PWG    = soil liquid water content (m3/m3)
+!                                    PWGI   = soil frozen water content (m3/m3)
+!
+REAL, DIMENSION(:), INTENT(OUT)   :: PFROZEN1, PCG, PCT
+!                                      PFROZEN1 = fraction of ice in superficial soil
+!                                      PCT      = averaged surface heat capacity of the grid (m2 K J-1)
+!                                      PCG      = averaged surface soil heat capacity (m2 K J-1)
+!
+REAL, DIMENSION(:,:), INTENT(OUT) :: PSOILCONDZ, PSOILHCAPZ
+!                                    PSOILHCAP = soil heat capacity        (J m-3 K-1)
+!                                    PSOILCOND = soil thermal conductivity (W m-1 K-1)
+!
+!
+!
+END SUBROUTINE SOILDIF
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_SOILDIF

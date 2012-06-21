@@ -103,13 +103,14 @@ USE MPL_MODULE
 !        C.Jakob       :00-05-15 Add setup of character arrays for DDH-SUCDDH
 !        D.Dent        : 00-09-01  MPE to MPL conversion
 !        R. El Khatib  : 01-01-26 SUCDDH moved inside SUNDDH
-!        R. El Khatib  : 01-02-01 SUCFU/XFU moved from su0yoma to su0yomb after calling susta
+!        R. El Khatib  : 01-02-01 SUCFU/XFU moved to su0yomb after call susta
 !        Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !         semi-lag advection of vertical divergence in the NH model.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C. Fischer    : 04-02-25 Merge Aladin into Arpege/IFS su0yoma
 !        T.Kovacic     :04-03-01 Diagnostics on physical tendencies setup
 !        R. El Khatib  : 04-08-05 suedim moved inside sudim2
+!        15-Mar-2005 R. El Khatib SUJFH
 !     ------------------------------------------------------------------
 #endif
 
@@ -152,6 +153,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sutrajp.intfb.h"
 #include "suvar.intfb.h"
 #include "suvwrk.intfb.h"
+#include "sujfh.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SU0YOMA',0,ZHOOK_HANDLE)
@@ -184,6 +186,10 @@ CALL GSTATS(1934,0)
 WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
 CALL SUCT0(NULOUT)
 IF (LELAM)  CALL SUECT0(NULOUT)
+
+!     Initialize MASS VF Option
+WRITE(NULOUT,*) '--- Set up MASS VF Option ---------',CLINE
+CALL SUJFH
 
 !*    Initialize dynamics: part A
 WRITE(NULOUT,*) '--- Set up dynamics part A ---------',CLINE

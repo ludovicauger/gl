@@ -267,6 +267,7 @@ USE PTRGPNH  , ONLY : MGPNH_RR ,MGPNH_WW ,MGPNH_RR5,MGPNH_WW5
 ! Modifications
 ! -------------
 !   Original     : 12 Jul 2004.
+!   02-Dec-2004 : Y. Seity, add 3 dummy arguments to call GPRCPAD
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -595,7 +596,7 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
 
   IF(LSIMPH.AND..NOT.LDLADNMI) THEN
     CALL GPRCPAD(NPROMA,KST,KEND,NFLEVG,&
-     & PGFL(1,1,YQ%MP9),ZDUM,ZDUM,&
+     & PGFL(1,1,YQ%MP9),ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
      & PCP9,PR9,ZKAP9,PCP95,PR95)  
   ENDIF
 
@@ -795,7 +796,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 !*       3.1.3 COMPUTE "R", "cp" AND "kappa".
 
   CALL GPRCPAD(NPROMA,KST,KEND,NFLEVG,&
-   & PGFL(1,1,YQ%MP),ZDUM,ZDUM,&
+   & PGFL(1,1,YQ%MP),ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
    & PCP0,PR0,PKAP0,PCP5,PR5)
 
 ENDIF

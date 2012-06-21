@@ -1,0 +1,93 @@
+!     ######spl
+      MODULE MODD_CH_ISBA_n
+!     ######################
+!
+!!
+!!    PURPOSE
+!!    -------
+!     
+!   
+!
+!!
+!!**  IMPLICIT ARGUMENTS
+!!    ------------------
+!!      None
+!!
+!
+!!    AUTHOR
+!!    ------
+!!  P. Tulet   *Meteo France*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!  16/07/03 (P. Tulet)  restructured for externalization
+!------------------------------------------------------------------------------
+!
+!*       0.   DECLARATIONS
+!             ------------
+!
+USE MODD_SURFMAX, ONLY: JPMODELMAX
+IMPLICIT NONE
+
+TYPE CH_ISBA_t
+!
+  CHARACTER(LEN=28)  :: CCHEM_SURF_FILE  ! name of general (chemical) purpose ASCII input file
+  CHARACTER(LEN=6)                :: CCH_DRY_DEP = "WES89 " !  deposition scheme
+  REAL, DIMENSION(:,:,:), POINTER :: XDEP                   ! final dry deposition
+                                                            ! velocity  for nature
+  REAL, DIMENSION(:,:),   POINTER :: XSOILRC_SO2            ! for SO2
+  REAL, DIMENSION(:,:),   POINTER :: XSOILRC_O3             ! for O3
+  LOGICAL                         :: LCH_BIO_FLUX = .FALSE. ! flag for the calculation of
+                                                            ! biogenic fluxes
+  CHARACTER(LEN=6), DIMENSION(:), POINTER :: CSV            ! name of the scalar var.
+  INTEGER    :: NSV_CHSBEG, NSV_CHSEND                      ! chemical begin and ending
+                                                            ! index of the HSV/CSV array
+  INTEGER    :: NBEQ                                        ! number of chemical species
+                                                            ! in the surface scheme
+  CHARACTER(LEN=6), DIMENSION(:), POINTER :: CCH_NAMES      ! NAME OF CHEMICAL SPECIES
+                                                            ! (FOR DIAG ONLY)
+
+!
+END TYPE CH_ISBA_t
+
+TYPE(CH_ISBA_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: CH_ISBA_MODEL
+
+CHARACTER(LEN=28), POINTER :: CCHEM_SURF_FILE=>NULL()
+CHARACTER(LEN=6), POINTER :: CCH_DRY_DEP=>NULL()
+REAL, DIMENSION(:,:,:), POINTER :: XDEP=>NULL()
+REAL, DIMENSION(:,:),   POINTER :: XSOILRC_SO2=>NULL()
+REAL, DIMENSION(:,:),   POINTER :: XSOILRC_O3=>NULL()
+LOGICAL, POINTER :: LCH_BIO_FLUX=>NULL()
+CHARACTER(LEN=6), DIMENSION(:), POINTER :: CSV=>NULL()
+INTEGER, POINTER :: NSV_CHSBEG=>NULL(), NSV_CHSEND=>NULL()
+INTEGER, POINTER :: NBEQ=>NULL()
+CHARACTER(LEN=6), DIMENSION(:), POINTER :: CCH_NAMES=>NULL()
+
+CONTAINS
+
+SUBROUTINE CH_ISBA_GOTO_MODEL(KFROM, KTO)
+INTEGER, INTENT(IN) :: KFROM, KTO
+!
+! Save current state for allocated arrays
+CH_ISBA_MODEL(KFROM)%XDEP=>XDEP
+CH_ISBA_MODEL(KFROM)%XSOILRC_SO2=>XSOILRC_SO2
+CH_ISBA_MODEL(KFROM)%XSOILRC_O3=>XSOILRC_O3
+CH_ISBA_MODEL(KFROM)%CSV=>CSV
+CH_ISBA_MODEL(KFROM)%CCH_NAMES=>CCH_NAMES
+!
+! Current model is set to model KTO
+CCHEM_SURF_FILE=>CH_ISBA_MODEL(KTO)%CCHEM_SURF_FILE
+CCH_DRY_DEP=>CH_ISBA_MODEL(KTO)%CCH_DRY_DEP
+XDEP=>CH_ISBA_MODEL(KTO)%XDEP
+XSOILRC_SO2=>CH_ISBA_MODEL(KTO)%XSOILRC_SO2
+XSOILRC_O3=>CH_ISBA_MODEL(KTO)%XSOILRC_O3
+LCH_BIO_FLUX=>CH_ISBA_MODEL(KTO)%LCH_BIO_FLUX
+CSV=>CH_ISBA_MODEL(KTO)%CSV
+NSV_CHSBEG=>CH_ISBA_MODEL(KTO)%NSV_CHSBEG
+NSV_CHSEND=>CH_ISBA_MODEL(KTO)%NSV_CHSEND
+NBEQ=>CH_ISBA_MODEL(KTO)%NBEQ
+CCH_NAMES=>CH_ISBA_MODEL(KTO)%CCH_NAMES
+
+END SUBROUTINE CH_ISBA_GOTO_MODEL
+
+END MODULE MODD_CH_ISBA_n

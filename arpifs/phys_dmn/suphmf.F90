@@ -48,6 +48,7 @@ SUBROUTINE SUPHMF(KULOUT)
 !        Modified 99-03-01 by D. Giard (call to VAL923 for 923 and 927)
 !        Modified 01-04-02 R. El Khatib setup for CAPE diagnostic
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified 04-11-16 Y. Seity : call suphmnh for AROME physics
 !     ------------------------------------------------------------------
 
 !*       1.    Call routines for specific physics' commons setup.
@@ -57,6 +58,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY   , ONLY : LSOLV
+USE YOMARPHY   , ONLY : LARPHY
 
 IMPLICIT NONE
 
@@ -70,6 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suphy3.intfb.h"
 #include "sutoph.intfb.h"
 #include "val923.intfb.h"
+#include "suphmnh.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUPHMF',0,ZHOOK_HANDLE)
 CALL SUPHY0(KULOUT)
@@ -81,6 +84,11 @@ CALL SUTOPH(KULOUT)
 CALL VAL923(LSOLV)
 
 CALL SUCAPE(KULOUT)
+
+! setup for AROME physics
+IF (LARPHY) THEN
+  CALL SUPHMNH (KULOUT)
+ENDIF
 
 !     ------------------------------------------------------------------
 

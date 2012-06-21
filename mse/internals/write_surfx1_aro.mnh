@@ -1,0 +1,277 @@
+!     ######spl
+      SUBROUTINE WRITE_SURFX1_ARO(HREC,KL,PFIELD,KRESP,HCOMMENT,HDIR)
+!     #############################################################
+!
+!!****  *READX1* - routine to fill a real 1D array for the externalised surface 
+!!
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of WRITE_SURFX1 is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      S.Malardel      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODI_FMWRIT
+!
+USE MODD_PARAMETERS,     ONLY : XUNDEF
+!
+USE MODD_IO_SURF_ARO, ONLY :COUT, COUTFILE , NLUOUT, NMASK, CMASK, CSTORAGE_TYPE, &
+NIU, NJU, NIB, NJB, NIE, NJE, NEXTI, NEXTJ, NGPTOTMX, NCOUNTW
+
+USE MODI_UNPACK_1D_1D
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=16),   INTENT(IN)  :: HREC     ! name of the article to be read
+INTEGER,             INTENT(IN)  :: KL       ! number of points
+REAL, DIMENSION(KL), INTENT(IN)  :: PFIELD   ! array containing the data field
+INTEGER,             INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100),  INTENT(IN)  :: HCOMMENT ! Comment string
+CHARACTER(LEN=1),    INTENT(IN)  :: HDIR     ! type of field :
+!                                            ! 'H' : field with
+!                                            !       horizontal spatial dim.
+!                                            ! '-' : no horizontal dim.
+!
+!*      0.2   Declarations of local variables
+!
+INTEGER           :: ILEN, JI, JJ, IGPTOT, IYPROC
+!
+INTEGER           :: IGRID          ! IGRID : grid indicator
+
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
+REAL, DIMENSION(:),   ALLOCATABLE :: ZW1D   ! 1D work array
+REAL, DIMENSION(:),   ALLOCATABLE :: ZGPG! work array read in the file
+REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOTMX! work array read in the file
+!-------------------------------------------------------------------------------
+!
+!
+!
+!*       2.    Ecriture
+!        --------------
+!
+IF( ( CMASK /= 'FULL  '.AND. HREC(1:MIN(LEN(HREC),5))=='COVER' ) &
+      .OR. HREC=='LAT'                                  &
+      .OR. HREC=='LON'                                  &
+      .OR. HREC=='MESH_SIZE'                            &
+      .OR. HREC=='DX'                                   &
+      .OR. HREC=='DY'                                   ) THEN
+
+!    WRITE(NLUOUT,*) ' MESO-NH writing'
+!    WRITE(NLUOUT,*) '-------'
+!    WRITE(NLUOUT,*) ' '
+!    WRITE(NLUOUT,*) 'article ', HREC,'  with mask ', CMASK
+!    WRITE(NLUOUT,*) 'not written in file by externalized surface'
+!    WRITE(NLUOUT,*) ' '
+    RETURN
+!
+ELSE IF( ((CSTORAGE_TYPE/='PG' .AND. CSTORAGE_TYPE/='SU') .OR. CMASK/='FULL  ')&
+          .AND. ( HREC=='ZS' .OR. HREC=='XX' .OR. HREC=='YY') ) THEN
+
+!    WRITE(NLUOUT,*) ' MESO-NH writing'
+!    WRITE(NLUOUT,*) '-------'
+!    WRITE(NLUOUT,*) ' '
+!    WRITE(NLUOUT,*) 'article ', HREC,'  with mask ', CMASK
+!    WRITE(NLUOUT,*) 'not written in file by externalized surface'
+!    WRITE(NLUOUT,*) ' '
+    RETURN
+!
+END IF
+!
+IF (      (CSTORAGE_TYPE=='PG' .OR. CSTORAGE_TYPE=='SU')  &
+   .AND. CMASK=='FULL  ' .AND. HREC=='XX'                ) THEN
+!
+!
+!dimension du tableau 1D Aladin total (C+I+E)
+    IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
+!tableau contenant tout le domaine Aladin
+    ALLOCATE(ZGPG(IGPTOT))
+    ZGPG=0.
+    NCOUNTW=NCOUNTW+1
+    CALL WRGP_SURF(PFIELD,ZGPG,IYPROC, NCOUNTW)
+!
+! Seulement si proc ecrivain
+    IF (IYPROC==1) THEN
+!
+!transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
+!garde)
+       ALLOCATE(ZWORK(NIU,NJU))
+       ZWORK(:,:) = XUNDEF
+       DO JJ=1,NJE-NJB+1
+          DO JI=1,NIE-NIB+1
+             ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
+          END DO
+       END DO
+
+       ALLOCATE(ZW1D(NIU))
+       ZW1D(NIB+1:NIE) = 0.5 * ZWORK(NIB:NIE-1,NJB) + 0.5 * ZWORK(NIB+1:NIE,NJB)
+       ZW1D(NIB)       = 1.5 * ZWORK(NIB      ,NJB) - 0.5 * ZWORK(NIB+1    ,NJB)
+       ZW1D(1) = 2. * ZW1D(2)   - ZW1D(3)
+       ZW1D(NIU) = 2. * ZW1D(NIU-1) - ZW1D(NIU-2)
+!       
+       IGRID=4
+       CALL FMWRIT(COUTFILE,'XHAT',COUT,ILEN, ZW1D(:),4,LEN(HCOMMENT),HCOMMENT,KRESP)
+       !
+       DEALLOCATE(ZW1D)
+       DEALLOCATE(ZWORK)
+!
+       IF (KRESP /=0) THEN
+!
+          WRITE(NLUOUT,*) ' '
+          WRITE(NLUOUT,*) 'WARNING'
+          WRITE(NLUOUT,*) '-------'
+          WRITE(NLUOUT,*) ' '
+          WRITE(NLUOUT,*) 'error when writing article', HREC,'KRESP=',KRESP
+          WRITE(NLUOUT,*) ' '
+          stop
+       END IF
+!
+    END IF
+    DEALLOCATE(ZGPG)
+!
+  ELSE IF ( (CSTORAGE_TYPE=='PG' .OR. CSTORAGE_TYPE=='SU')  &
+        .AND. CMASK=='FULL  ' .AND. HREC=='YY'           ) THEN 
+!
+!dimension du tableau 1D Aladin total (C+I+E)
+    IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
+!tableau contenant tout le domaine Aladin
+    ALLOCATE(ZGPG(IGPTOT))
+    ZGPG=0.
+    NCOUNTW=NCOUNTW+1
+    CALL WRGP_SURF(PFIELD,ZGPG,IYPROC, NCOUNTW)
+!
+! Seulement si proc ecrivain
+    IF (IYPROC==1) THEN
+!
+!transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
+!garde)
+       ALLOCATE(ZWORK(NIU,NJU))
+       ZWORK(:,:) = XUNDEF
+       DO JJ=1,NJE-NJB+1
+          DO JI=1,NIE-NIB+1
+             ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
+          END DO
+       END DO
+!
+       ALLOCATE(ZW1D(NJU))
+       ZW1D(NJB+1:NJE) = 0.5 * ZWORK(NIB,NJB:NJE-1) + 0.5 * ZWORK(NIB,NJB+1:NJE)
+       ZW1D(NJB)       = 1.5 * ZWORK(NIB,NJB      ) - 0.5 * ZWORK(NIB,NJB+1    )
+       ZW1D(1) = 2. * ZW1D(2)   - ZW1D(3)
+       ZW1D(NJU) = 2. * ZW1D(NJU-1) - ZW1D(NJU-2)
+!
+       IGRID=4
+       CALL FMWRIT(COUTFILE,'YHAT',COUT,ILEN, ZW1D(:),4,LEN(HCOMMENT),HCOMMENT,KRESP)
+   !
+       DEALLOCATE(ZW1D)
+       DEALLOCATE(ZWORK)
+!
+       IF (KRESP /=0) THEN
+!
+          WRITE(NLUOUT,*) ' '
+          WRITE(NLUOUT,*) 'WARNING'
+          WRITE(NLUOUT,*) '-------'
+          WRITE(NLUOUT,*) ' '
+          WRITE(NLUOUT,*) 'error when writing article', HREC,'KRESP=',KRESP
+          WRITE(NLUOUT,*) ' '
+          stop
+       END IF
+!
+    END IF
+!
+    DEALLOCATE(ZGPG)
+!
+ ELSE
+!
+IF (HDIR=='H') THEN
+!
+!ZGPTOTMX est un tableau de taille NGPTOT qui contient la zone
+!du champ total aladin associé au proc courant (et non masqué)
+ALLOCATE(ZGPTOTMX(NGPTOTMX))
+!unmask du tableau de taille du mask vers un tableau de taille FULL
+    CALL UNPACK_1D_1D(NMASK,PFIELD,ZGPTOTMX)
+!
+!dimension du tableau 1D Aladin total (C+I+E)
+    IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
+!tableau contenant tout le domaine Aladin
+    ALLOCATE(ZGPG(IGPTOT))
+    ZGPG=0.
+    NCOUNTW=NCOUNTW+1
+    CALL WRGP_SURF(ZGPTOTMX,ZGPG,IYPROC, NCOUNTW)
+!
+! Seulement si proc ecrivain
+IF (IYPROC==1) THEN
+!transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
+!garde)
+ALLOCATE(ZWORK(NIU,NJU))
+ZWORK(:,:) = XUNDEF
+    DO JJ=1,NJE-NJB+1
+       DO JI=1,NIE-NIB+1
+          ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
+       END DO
+    END DO
+!
+IGRID=4
+CALL FMWRIT(COUTFILE,HREC,COUT,ILEN, ZWORK(:,:),IGRID,LEN(HCOMMENT),HCOMMENT,KRESP)
+!
+!
+DEALLOCATE(ZWORK)
+!
+ IF (KRESP /=0) THEN
+!
+    WRITE(NLUOUT,*) ' '
+    WRITE(NLUOUT,*) 'WARNING'
+    WRITE(NLUOUT,*) '-------'
+    WRITE(NLUOUT,*) ' '
+    WRITE(NLUOUT,*) 'error when writing article', HREC,'KRESP=',KRESP
+    WRITE(NLUOUT,*) ' '
+    stop
+
+ END IF
+!
+ENDIF
+!
+DEALLOCATE(ZGPG)
+DEALLOCATE(ZGPTOTMX)
+!
+ELSE
+   CALL WHICHPROC(IYPROC)
+   IF (IYPROC==1) THEN
+      IGRID=4
+      CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,PFIELD,IGRID,LEN(HCOMMENT),HCOMMENT,KRESP)
+
+   END IF
+!
+END IF
+!
+END IF
+!-------------------------------------------------------------------------------
+END SUBROUTINE WRITE_SURFX1_ARO

@@ -17,7 +17,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0,  ONLY: NPROC, NPRTRV, NPRTRW, LELAM
 USE YOMDIM,  ONLY: NFLEVL, NFLEVG, NPROMA
 USE YOMMP ,  ONLY: MYPROC, NPTRLL, NUMLL
-USE YOMDIMO, ONLY: NOBTOVG, NOBTOVBP
+USE YOMDIMO, ONLY: NOBTOVG, NOBTOVBP, NOBNTVG, NOBNTVBP
 USE YOMCVA,  ONLY: NVATOVV
 USE YOMTVRAD,ONLY: NVATOVOFF
 USE YOMTAG , ONLY: MT_DISTRIBUTED_VECTOR
@@ -28,6 +28,8 @@ USE CONTROL_VECTORS_DATA, ONLY: NGPTOTL, NBLOCKSL, NSCALES
 USE YOMWAVELET, ONLY: GRID_DEFINITION
 USE MPL_MODULE, ONLY : MPL_SCATTERV, MPL_GATHERV, MPL_ALLGATHERV, MPL_BROADCAST, MPL_COMM
 USE YOMGEM, ONLY : RMUCEN   ! Only here to avoid dependency problem, nothing actually used
+USE YOMTS, ONLY : NVATSOFF
+
 
 IMPLICIT NONE
 PRIVATE
@@ -671,6 +673,17 @@ IF (yd_cv%ltovscv) THEN
     jfoff=jfoff+NOBTOVG
   ENDDO
 ENDIF
+ 
+! TS variable if needed
+! -----------------------
+IF (yd_cv%ltscv) THEN
+  DO jj=1,NOBNTVBP(myproc)
+    ii=ii+1
+    kindx(ii)=jfoff+NVATSOFF(myproc)+jj
+  ENDDO
+  jfoff=jfoff+NOBNTVG
+ENDIF
+
 
 ! LAM variable if needed
 ! -----------------------
@@ -796,6 +809,13 @@ DO jp=1,NPROC
   IF (yd_cv%ltovscv) THEN
     klen(jp)=klen(jp)+NVATOVV*NOBTOVBP(jp)
   ENDIF
+ 
+! TS variable
+! -------------
+  IF (yd_cv%ltscv) THEN
+    klen(jp)=klen(jp)+NOBNTVBP(jp)
+  ENDIF
+
 
 ! LAM variable
 ! ------------
@@ -1051,6 +1071,17 @@ DO jp=1,NPROC
       jfoff=jfoff+NOBTOVG
     ENDDO
   ENDIF
+ 
+! Pack TS variable if needed
+! ----------------------------
+  IF (yd_cv%ltscv) THEN
+    DO jj=1,NOBNTVBP(jp)
+      ii=ii+1
+      pbuf(ii)=pcv(jfoff+NVATSOFF(jp)+jj)
+    ENDDO
+    jfoff=jfoff+NOBNTVG
+  ENDIF
+
 
 ! Pack LAM variable if needed
 ! ----------------------------
@@ -1319,6 +1350,17 @@ DO jp=1,NPROC
       jfoff=jfoff+NOBTOVG
     ENDDO
   ENDIF
+
+! Unpack TS variable if needed
+! ------------------------------
+  IF (YD_CV%ltscv) THEN
+    DO jj=1,NOBNTVBP(jp)
+      ii=ii+1
+      pcv(jfoff+NVATSOFF(jp)+jj)=pbuf(ii)
+    ENDDO
+    jfoff=jfoff+NOBNTVG
+  ENDIF
+
 
 ! Unpack LAM variable if needed
 ! -----------------------------

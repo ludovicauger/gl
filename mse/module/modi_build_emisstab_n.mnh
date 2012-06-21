@@ -1,0 +1,32 @@
+!     ######spl
+      MODULE MODI_BUILD_EMISSTAB_n
+!!    ########################## 
+!!
+!
+INTERFACE
+!
+ SUBROUTINE BUILD_EMISSTAB_n(HPROGRAM,KCH,HEMIS_GR_NAME, KNBTIMES,&
+      &KEMIS_GR_TIME,KOFFNDX,TPEMISS,KSIZE,KLUOUT, KVERB,PRHODREF)
+!
+  USE MODD_TYPE_EFUTIL
+!
+  IMPLICIT NONE
+!
+  CHARACTER(LEN=6),                INTENT(IN) :: HPROGRAM
+  INTEGER,                         INTENT(IN) :: KCH
+  CHARACTER(LEN=*),DIMENSION(:),   INTENT(IN) :: HEMIS_GR_NAME
+  INTEGER, DIMENSION(:),           INTENT(IN) :: KNBTIMES
+  INTEGER, DIMENSION(:),           INTENT(IN) :: KEMIS_GR_TIME
+  INTEGER, DIMENSION(:),           INTENT(IN) :: KOFFNDX
+  TYPE(EMISSVAR_T),DIMENSION(:),   INTENT(OUT):: TPEMISS
+  INTEGER,                         INTENT(IN) :: KSIZE
+  INTEGER,                         INTENT(IN) :: KLUOUT  ! output listing channel
+  REAL, DIMENSION(:),              INTENT(IN) :: PRHODREF ! dry density for ref. state
+  
+  INTEGER                                     :: KVERB
+!
+  END SUBROUTINE BUILD_EMISSTAB_n
+!
+END INTERFACE
+!!
+END MODULE MODI_BUILD_EMISSTAB_n

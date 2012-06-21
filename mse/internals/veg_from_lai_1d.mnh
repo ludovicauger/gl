@@ -1,0 +1,80 @@
+!     ######spl
+    FUNCTION VEG_FROM_LAI_1D(PLAI,PVEGTYPE) RESULT(PVEG)
+!   ####################################################
+!!
+!!    PURPOSE
+!!    -------
+!
+!     Calculates coverage of soil by vegetation from leaf
+!    area index and type of vegetation
+!    (most of types; forest and vineyards; grassland)
+!              
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!    none
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!      
+!!    none
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!      
+!!    AUTHOR
+!!    ------
+!!
+!!	V. Masson and A. Boone          * Meteo-France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    25/03/99
+!!
+!-------------------------------------------------------------------------------
+!
+!*       0.     DECLARATIONS
+!               ------------
+!
+USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW,   &
+                                NVT_C3, NVT_C4, NVT_IRR,      &
+                                NVT_CONI, NVT_TREE, NVT_EVER, &
+                                NVT_TROG, NVT_PARK, NVT_GRAS
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL,   DIMENSION(:),   INTENT(IN) :: PLAI         ! Leaf area Index
+REAL,   DIMENSION(:,:), INTENT(IN) :: PVEGTYPE     ! type of vegetation
+!
+REAL,   DIMENSION(SIZE(PLAI))      :: PVEG         ! vegetation fraction
+!
+!*      0.2    declarations of local variables
+!
+REAL,   DIMENSION(SIZE(PLAI))      :: ZLAI
+!-----------------------------------------------------------------
+ZLAI(:) = PLAI(:)
+WHERE ( PVEGTYPE(:,NVT_NO  ) + PVEGTYPE(:,NVT_ROCK) + PVEGTYPE(:,NVT_SNOW) < 1.) 
+  ZLAI(:) = PLAI(:) / (1.-PVEGTYPE(:,NVT_NO)-PVEGTYPE(:,NVT_ROCK)-PVEGTYPE(:,NVT_SNOW))
+END WHERE
+!
+PVEG(:) = (1. - EXP( -0.6 * ZLAI(:) ))*(PVEGTYPE(:,NVT_C4  ) +  & ! C4 crops
+                                        PVEGTYPE(:,NVT_IRR ) +  & ! irrigated crops
+                                        PVEGTYPE(:,NVT_C3  )  ) & ! C3 crops
+        + 0.95                        *(PVEGTYPE(:,NVT_TREE) +  & ! broadleaf forest
+                                        PVEGTYPE(:,NVT_CONI)  ) & ! coniferous forest
+        + 0.99                        * PVEGTYPE(:,NVT_EVER)    & ! equatorial forest
+        + 0.95                        *(PVEGTYPE(:,NVT_GRAS) +  & ! grassland
+                                        PVEGTYPE(:,NVT_TROG) +  & ! trop. grass
+                                        PVEGTYPE(:,NVT_PARK)  ) & ! irr. parks
+        + 0.                          * PVEGTYPE(:,NVT_NO  )    & ! no vegetation (smooth)
+        + 0.                          * PVEGTYPE(:,NVT_SNOW)    & ! no vegetation (snow)
+        + 0.                          * PVEGTYPE(:,NVT_ROCK)      ! no vegetation (rocks)
+!
+!-----------------------------------------------------------------
+!
+END FUNCTION VEG_FROM_LAI_1D

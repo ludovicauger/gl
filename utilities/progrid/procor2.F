@@ -63,6 +63,7 @@
 !       07/06/2004  ajout des champs chimie  Mocage 
 !       10/06/2004   ajout champs niveaux V 
 !       29/06/2004 re ajout des champs chimie  Mocage
+!       08/03/2005 re ajout champ mocage, surfmocon et cloudy
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -421,31 +422,35 @@
 !                        Vitesse du vent ( experience)
           KSEC1(6)=32
           KFCC=24
-          ELSEIF(CDSUFF.EQ.'TC03') THEN
-!         Rapport de milange volumique  d'Ozone intigri sur verticale
+          ELSEIF(CDSUFF.EQ.'TCO3'.OR.CDSUFF.EQ.'O3_TOT') THEN
+!         Rapport de melange volumique  d'Ozone integre sur verticale
           KSEC1(1)=1
           KSEC1(6)= 10
           KFCC=12
           ELSEIF(CDSUFF.EQ.'NO_TOT') THEN
-!         Rapport de milange volumique  de Monoxyde d'azote intigri sur verticale
+!         Rapport  melange volumique  de Monoxyde d'azote integre sur verticale
           KSEC1(1)=159
           KSEC1(6)= 22
           KFCC=12
           ELSEIF(CDSUFF.EQ.'NO2_TOT') THEN
-!         Rapport de milange volumique  de Dioxyde  d'azote intigri sur verticale
+!         Rapport  melange volumique  de Dioxyde  d'azote integre sur verticale
           KSEC1(1)=159
           KSEC1(6)= 23
           KFCC=12
           ELSEIF(CDSUFF.EQ.'CO_TOT') THEN
-!         Rapport de milange volumique  de Monoxyde de carbone intigri sur verticale
+!         Rapport  melange volumique  de Monoxyde de carbone integre verticale
           KSEC1(1)=159
           KSEC1(6)= 24
           KFCC=12
           ELSEIF(CDSUFF.EQ.'CH4_TOT') THEN
-!         Rapport de milange volumique  de Methane intigri sur verticale
+!         Rapport de melange volumique  de Methane integre sur verticale
           KSEC1(1)=159
           KSEC1(6)= 21 
           KFCC=12
+          ELSEIF(CDSUFF.EQ.'ANAMOCON') THEN
+!         Diagnostic instantane de convergence d humidite
+          KSEC1(6)=166
+          KFCC=16
 	  ELSE
 !				Autres
           WRITE(*,*)' Champs sans reference grib ', CDNOMA
@@ -484,7 +489,7 @@
 !  Temperature de brillance  de l'atmosphere dans le canal ozone ciel clair
                   KSEC1(6)=170
                   KFCC=12
-          ELSEIF(CDSUFF.EQ.'TB_OZ_CLOUD') THEN
+          ELSEIF(CDSUFF.EQ.'TB_OZ_CLOUDY') THEN
 !  Temperature de brillance  de l'atmosphere dans le canal ozone avec nuages
                   KSEC1(6)=171
                   KFCC=12
@@ -492,7 +497,7 @@
 !Temperature de brillance de l'atmosphere dans le canal infra rouge  ciel clair
                   KSEC1(6)=172
                   KFCC=12
-          ELSEIF(CDSUFF.EQ.'TB_IR_CLOUD') THEN
+          ELSEIF(CDSUFF.EQ.'TB_IR_CLOUDY') THEN
 !Temperature de brillance de l'atmosphere dans le canal infra rouge avec nuages
                   KSEC1(6)=173
                   KFCC=12
@@ -500,7 +505,7 @@
 !Temperature de brillance de l'atmosphere dans le canal vapeur d'eau ciel clair 
                   KSEC1(6)=174
                   KFCC=12
-          ELSEIF(CDSUFF.EQ.'TB_WV_CLOUD') THEN
+          ELSEIF(CDSUFF.EQ.'TB_WV_CLOUDY') THEN
 !Temperature de brillance de l'atmosphere dans le canal vapeur d'eau avec nuages
                   KSEC1(6)=175
                   KFCC=12

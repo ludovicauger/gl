@@ -122,6 +122,8 @@ USE YOMOBSET , ONLY : MTYPOB
 USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
 USE YOMDB
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
@@ -184,10 +186,15 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KDLEN,NFLEVG)
 REAL(KIND=JPRB)                  :: PRTGR5(KDLEN,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRE5(KDLEN,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPP5(KDLEN,NFLEVG) 
-REAL(KIND=JPRB) :: ZQIF(KDLEN,NFLEVG),ZQLF(KDLEN,NFLEVG)
+
+!     ------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZQIF(KDLEN,NFLEVG),ZQLF(KDLEN,NFLEVG),ZDUM(KDLEN,NFLEVG)
 INTEGER(KIND=JPIM) :: ILEN,IOBSTYPE,IABNOB,IPOSM,JOBS
 REAL(KIND=JPRB) :: ZPRES
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "ctstarad.intfb.h"
 #include "gpgeoad.intfb.h"
@@ -199,13 +206,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppinitza.intfb.h"
 
 #include "openmp_obs.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('PREINTAD',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 !*
 !*
 !        1.       ADJOINT OF INTERPOLATION PREPARATION
 !                 ------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('PREINTAD',0,ZHOOK_HANDLE)
 ILEN     = KLEN
 IOBSTYPE = MOD(MTYPOB(KSET),100)
 CALL CTSTARAD(KDLEN,1,ILEN,&
@@ -227,7 +238,11 @@ CALL GPGEOAD(KDLEN,1,ILEN,NFLEVG,&
  & PTF,PRF,PLNPR,PALPH,&
  & PTF5(1,1),PRF5,PLNPR5,PALPH5)  
 
-CALL GPRCPAD(KDLEN,1,ILEN,NFLEVG,PQF,ZQIF,ZQLF,PCP,PRF,PKAP,PCP5,PRF5)
+ZQIF(:,:)=0.0_JPRB
+ZQLF(:,:)=0.0_JPRB
+ZDUM(:,:)=0.0_JPRB
+CALL GPRCPAD(KDLEN,1,ILEN,NFLEVG,PQF,ZQIF,ZQLF,ZDUM,ZDUM,ZDUM,&
+	    &PCP,PRF,PKAP,PCP5,PRF5)
 
 CALL GPPREFAD(KDLEN,1,ILEN,NFLEVG,VAH,VBH,&
  & PALPH,PRESH,PRESF,&
@@ -308,5 +323,6 @@ ENDDO
 !        2.       RETURN
 !                 ------
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREINTAD',1,ZHOOK_HANDLE)
 END SUBROUTINE PREINTAD

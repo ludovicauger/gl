@@ -1,0 +1,110 @@
+!     ######spl
+      SUBROUTINE READ_SURFC0_ARO(HREC,HFIELD,KRESP,HCOMMENT)
+!     #############################################################
+!
+!!****  *READC0* - routine to read an integer
+!!
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of READC0 is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      S.Malardel      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODI_FMREAD
+!
+USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT, NMASDEV
+USE MODD_CONF,               ONLY : LCARTESIAN, CPROGRAM
+!
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=16),  INTENT(IN)  :: HREC      ! name of the article to be read
+CHARACTER(LEN=40),  INTENT(OUT) :: HFIELD    ! the integer to be read
+INTEGER,            INTENT(OUT) :: KRESP     ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT  ! comment
+!
+!*      0.2   Declarations of local variables
+!
+INTEGER           :: IRESP          ! return code
+INTEGER           :: IGRID          ! IGRID : grid indicator
+INTEGER           :: ILENCH         ! ILENCH : length of comment string 
+INTEGER           :: ILEN
+CHARACTER(LEN=8) :: CGROUND
+!
+!----------------------------------------------------------------------------
+!
+IF (HREC=='SNOW_VEG_TYPE'.AND.NMASDEV<46) THEN
+HFIELD='D95'
+ELSE IF (HREC=='SNOW_ROAD_TYPE'.AND.NMASDEV<46) THEN
+HFIELD='1-L'
+ELSE IF (HREC=='SNOW_ROOF_TYPE'.AND.NMASDEV<46) THEN
+HFIELD='1-L'
+ELSE IF (HREC=='PHOTO'.AND.NMASDEV<46) THEN
+  HFIELD='NON'
+ELSE IF (HREC=='GRID_TYPE'.AND.NMASDEV<46) THEN
+  IF (LCARTESIAN) THEN
+    HFIELD="CARTESIAN "
+  ELSE
+    HFIELD='CONF PROJ '
+  END IF
+ELSE IF ( HREC=='ISBA  ' .AND.NMASDEV<46) THEN
+  HFIELD = '3-L'
+ELSE IF ( (HREC=='NATURE'.OR.HREC=='SEA   '.OR.HREC=='WATER ' &
+            .OR.HREC=='TOWN  ') .AND.NMASDEV<46) THEN
+!
+       CGROUND='ISBA'
+       IF(HREC=='SEA   ') HFIELD ='SEAFLX'
+       IF(HREC=='WATER ') HFIELD ='WATFLX'
+       IF(HREC=='NATURE') HFIELD ='ISBA  '
+       IF(HREC=='TOWN  ') HFIELD ='TEB   '
+!
+ELSE
+!
+   CALL FMREAD(CFILE,HREC,COUT,ILEN,HFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+
+   IF (KRESP /=0) THEN
+      WRITE(NLUOUT,*) ' '
+      WRITE(NLUOUT,*) 'WARNING'
+      WRITE(NLUOUT,*) '-------'
+      WRITE(NLUOUT,*) ' '
+      WRITE(NLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
+      WRITE(NLUOUT,*) 'default value may be used, who knows???'
+      WRITE(NLUOUT,*) ' '
+      STOP
+   ENDIF
+
+ENDIF
+!
+!-------------------------------------------------------------------------------
+END SUBROUTINE READ_SURFC0_ARO

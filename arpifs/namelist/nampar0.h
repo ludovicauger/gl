@@ -1,7 +1,7 @@
 
 !     Initial determination of distributed versus shared memory configuration
 !     -----------------------------------------------------------------------
-NAMELIST/NAMPAR0/ NPROC,NPROCA,NPROCB,NOUTPUT,&
+NAMELIST/NAMPAR0/ NPROC,NOUTPUT,&
                  &NPRGPNS,NPRGPEW,NPRTRW,NPRTRV,&
                  &NTRACE_STATS,&
                  &MP_TYPE,MBX_SIZE,&

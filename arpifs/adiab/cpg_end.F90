@@ -3,14 +3,14 @@ SUBROUTINE CPG_END( &
  ! - INPUT .
  & CDCONF, &
  & KST,KEND,KSTC,KENDC,KPCT,KSTGLO, &
- & LDLADNMI,LDLDIAB,LDLLSTEP, &
+ & LDLADNMI,LDLDIAB, &
  & PGM, &
  & PD3Y0,PRRED0,PGPHL,PGPHM,PWW0, &
  & PQS, &
  & PGP1, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
- & PGFL,PGP,PGPNH,PGMV,PGMVS, &
+ & PGFL,PGP,PGPAR,PGPNH,PGMV,PGMVS, &
  !---------------------------------------------------------------------
  ! - INPUT-TEST .
  & CDLOCK)  
@@ -28,13 +28,15 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NPROMM   ,NFGPNH
 USE YOMDPHY  , ONLY : NGP      ,NGPP
 USE YOMDYN   , ONLY : LPC_XIDT ,NCURRENT_ITER
 USE YOMGEM   , ONLY : RSTRET
-USE YOMGPPB  , ONLY : GPPBUF
+USE YOMGPPB  , ONLY : GPPBUF, GPARBUF
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOP   , ONLY : NG2DS5
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YOM_YGFL , ONLY : YGFL
 USE YOPHLC   , ONLY : LSPHLC
 USE YOMGMV   , ONLY : YT0,YT9,YAUX,NDIMGMV,NDIMGMVS
+USE YOMMNH   , ONLY : NGPAR
+USE YOMARPHY , ONLY : LARPHY
 
 #ifdef DOC
 !**** *CPG_END* - Grid point calculations: end of non lagged part.
@@ -66,7 +68,6 @@ USE YOMGMV   , ONLY : YT0,YT9,YAUX,NDIMGMV,NDIMGMVS
 !        KSTGLO    : global offset.
 !        LDLADNMI  : .T. if adiabatic NNMI iteration (CDCONF is 'E' or 'F').
 !        LDLDIAB   : .T. if complete physics is activated, and predictor step.
-!        LDLLSTEP  : .T. if last time-step?
 !        PGM       : mapping factor.
 !        PD3Y0     : term 'Y' at t.
 !        PRRED0    : reduced gas constant by (1.+Prond) in NH at t.
@@ -82,6 +83,7 @@ USE YOMGMV   , ONLY : YT0,YT9,YAUX,NDIMGMV,NDIMGMVS
 !     -------------
 !        PGFL      : GFL variables at time t-dt and t.
 !        PGP       : surface fields.
+!        PGPAR     : surface fields for AROME.
 !        PGPNH     : buffer containing some fields used only in the NH model.
 !        PGMV      : upper air GMV variables at time t and t-dt.
 !        PGMVS     : surface GMV variables at time t and t-dt.
@@ -128,6 +130,7 @@ USE YOMGMV   , ONLY : YT0,YT9,YAUX,NDIMGMV,NDIMGMVS
 !   20-Jan-2004 JM. Audoin  reactive Tendency surface pressure
 !   09-Jun-2004 J. Masek    NH cleaning (LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+!    2004-11-16 Y. Seity - save surface fields for AROME in GPARBUF 
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -143,17 +146,17 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 LOGICAL           ,INTENT(IN)    :: LDLDIAB 
-LOGICAL           ,INTENT(IN)    :: LDLLSTEP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PD3Y0(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRRED0(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHL(NPROMNH,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHM(NPROMNH,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW0(NPROMNH,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHL(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHM(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP1(NPROMM,NGPP) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP(NPROMA,NGP) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPAR(NPROMA,NGPAR) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPNH(NPROMA,NFGPNH) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
@@ -290,6 +293,12 @@ ELSEIF (NCURRENT_ITER > 0 .AND. LPC_FULL) THEN
   ! ??? Suspicious (no unlagged physics is called for corrector step).
   IF (LSPHLC.OR.LSIMPH) THEN
     CALL SC2WRG(GPPBUF,KPCT,KSTGLO,KSTC,KENDC,PGP)
+  ENDIF
+ENDIF
+! save Arome surface fields in GPARBUF
+IF(NCURRENT_ITER == 0)THEN
+  IF (LARPHY.AND.NGPAR/=0) THEN
+    CALL SC2WRG(GPARBUF,KPCT,KSTGLO,KSTC,KENDC,PGPAR,1,NGPAR)
   ENDIF
 ENDIF
 

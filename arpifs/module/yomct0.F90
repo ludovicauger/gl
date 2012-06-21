@@ -234,6 +234,10 @@ SAVE
 ! RTENC : multiplier of EALFA in the tendency coupling scheme
 !  for stability reasons (RTENC<=1. close to 1)
 
+!========== AROME SWITCH ======================================================
+
+! LAROME  : .T. = AROME limited area model
+
 !========== DISTRIBUTED MEMORY SWITCHES =======================================
 
 ! LMPOFF  : .T. = switch off the message passing library initialisation
@@ -373,6 +377,9 @@ LOGICAL :: LRPLANE
 LOGICAL :: LTENC
 LOGICAL :: LALLTC
 REAL(KIND=JPRB) :: RTENC
+
+! * AROME:
+LOGICAL :: LAROME
 
 ! * Distributed memory:
 LOGICAL :: LMPOFF

@@ -55,6 +55,7 @@ SUBROUTINE SUMP
 !        R. El Khatib 01-08-24 Cleaning on the loop initializing NPTRMF
 !        Modified : 02-03-08 Y.Tremolet Setup distributed spectral field type.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        20-Feb-2005 J. Vivoda  GWADV scheme for PC_FULL (d3,d4)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -84,21 +85,24 @@ USE YOMDIM   , ONLY :       NDGLG    ,&
  & NDGUNL   ,NDGUXL   ,NDGUXG   ,NCPEC    ,NCPEC2   ,NXMAX    ,NTMAX    ,&
  & NTPEC2   ,NUMP     ,NUMCP    ,NUMTP    ,NGPBLKS  ,&
  & NXPEC    ,NUMXP    ,NPROMVC  ,NDLON    ,&
- & LOPTPROMA,NMSMAX  
+ & LOPTPROMA,NMSMAX   ,NPROMNH_GWADV  
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,MYMS
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
  & NGPTOTG  ,NGPTOTMX ,RMUCEN   ,RLOCEN   ,&
- & RSTRET   ,RNLGINC  ,NGPTOT_CAP,&
+ & RSTRET   ,RNLGINC  ,NGPTOT_CAP,REFLRHC ,&
  & NGPTOTL  ,REFLCAPE ,REFLKUO   
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPRINTLEV,LSPRT, &
- & NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRNS  ,NPRTRV   ,LOUTPUT  ,LALLOPR  ,LWRTCFOU ,LELAM  
+ & NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRNS  ,NPRTRV   ,LOUTPUT  ,LALLOPR  ,&
+ & LWRTCFOU ,LELAM  
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
 USE YOMINI   , ONLY : NEINI
 USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
 USE YOMOML   , ONLY : OML_MAX_THREADS
 USE SPECTRAL_FIELDS
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -112,6 +116,13 @@ INTEGER(KIND=JPIM) :: IAVE, IBSET, IDUMI1, IDUMI2, IDUMI3, IDUMI4, IDUMI5, &
  & IGPBLKSMX, IMX, IPR, IPROMABEG, IPROMAEND  
 
 INTEGER(KIND=JPIM) :: IGLOBAL(NDLON,NDGLG)
+INTEGER(KIND=JPIM) :: IIC(NPRTRV), IMYMS(NCMAX+1), IDUM1(0:NCMAX)
+INTEGER(KIND=JPIM) :: INUMTPP(NPRTRW), INUMCPP(NPRTRW)
+INTEGER(KIND=JPIM) :: IDUM2(0:NCMAX), IDUM3(NPRTRW+1), IDUM4(NCMAX+1)
+INTEGER(KIND=JPIM), ALLOCATABLE :: INVMODIST(:,:)
+INTEGER(KIND=JPIM) :: INUMSVF(NPRTRV+1)
+INTEGER(KIND=JPIM) :: IULTPP(NPRTRNS)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 LOGICAL :: LLBAL, LLDONMI, LLVAR
 
@@ -123,6 +134,8 @@ INTEGER(KIND=JPIM) :: ITHRMAX
 
 #include "namgem.h"
 
+!     ------------------------------------------------------------------
+
 INTERFACE
 #include "trans_inq.h"
 END INTERFACE
@@ -132,19 +145,14 @@ END INTERFACE
 #include "sualmp2.intfb.h"
 #include "suwavedi.intfb.h"
 
-INTEGER(KIND=JPIM) :: IIC(NPRTRV), IMYMS(NCMAX+1), IDUM1(0:NCMAX)
-INTEGER(KIND=JPIM) :: INUMTPP(NPRTRW), INUMCPP(NPRTRW)
-INTEGER(KIND=JPIM) :: IDUM2(0:NCMAX), IDUM3(NPRTRW+1), IDUM4(NCMAX+1)
-INTEGER(KIND=JPIM), ALLOCATABLE :: INVMODIST(:,:)
-INTEGER(KIND=JPIM) :: INUMSVF(NPRTRV+1)
-INTEGER(KIND=JPIM) :: IULTPP(NPRTRNS)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!     ------------------------------------------------------------------
 
-!      -----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUMP',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
 
 !  Allocate  arrays used in this routine
 
-IF (LHOOK) CALL DR_HOOK('SUMP',0,ZHOOK_HANDLE)
 CALL SUALMP1
 
 !*       1.    Initialize partitioning of wave numbers to PEs
@@ -476,6 +484,11 @@ IF (LOPTPROMA) THEN
   IF( NPROMNH > 1)THEN
     NPROMNH=NPROMA
     IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMNH OPTIMISED =",I6)') NPROMNH
+  ENDIF
+  IF( NPROMNH_GWADV > 1)THEN
+    NPROMNH_GWADV=NPROMA
+    IF (LOUTPUT) &
+     & WRITE(NULOUT,'("SUMP: NPROMNH_GWADV OPTIMISED =",I6)') NPROMNH_GWADV
   ENDIF
   IF( NPROMVC > 1)THEN
     NPROMVC=NPROMA

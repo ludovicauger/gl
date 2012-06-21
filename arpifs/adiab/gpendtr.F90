@@ -21,7 +21,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMDYNA  , ONLY : NVDVAR
 USE YOMCT0   , ONLY :     LSPRT    ,LNHDYN 
 USE YOMCST   , ONLY : RD
-USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YL       ,YI
+USE YOM_YGFL , ONLY : YGFL     ,YQ, YL, YI, YR, YS, YG
 
 #ifdef DOC
 !**** *GPENDTR - Final memory transfers in CPGLAG
@@ -67,13 +67,14 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YL       ,YI
 !       semi-lag advection of vertical divergence in the NH model.
 !      Modified 10-2002 K. YESSAD: cleanings for better vectorization.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified 04-02-06: Y. Seity : new arguments to GPRCP for AROME
+
 
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * INPUT:
 CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
@@ -100,9 +101,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSVDAUX1(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT:
-! * INPUT/OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 !   --- ZR1,ZCP1,ZDUM useful when LSPRT=T only ---
@@ -116,14 +115,20 @@ REAL(KIND=JPRB)    :: ZRD_R
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "gprcp.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GPENDTR',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.  TRANSFER FROM BUFFER TO T+DT ARRAYS (USUAL CASE)
 !            ------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('GPENDTR',0,ZHOOK_HANDLE)
+
 IF(CDLOCK /= 'GPENDTR') CALL ABOR1('GPENDTR: BAD NUMBER OF ARGUMENTS!')
 
 ZRD_R = 1.0_JPRB/RD
@@ -142,7 +147,8 @@ IF (.NOT.LDADNMI ) THEN
   
   IF (LSPRT) THEN
     CALL GPRCP(NPROMA,KST,KEND,NFLEVG,PGFLT1(1,1,YQ%MP1), &
-     & PGFLT1(1,1,YI%MP1),PGFLT1(1,1,YL%MP1),ZCP1,ZR1,ZDUM)  
+     & PGFLT1(1,1,YI%MP1),PGFLT1(1,1,YL%MP1),PGFLT1(1,1,YR%MP1), &
+     & PGFLT1(1,1,YS%MP1),PGFLT1(1,1,YG%MP1),ZCP1,ZR1,ZDUM)  
     PTT1(KST:KEND,1:NFLEVG)=ZR1(KST:KEND,1:NFLEVG)*PTT1(KST:KEND,1:NFLEVG)*ZRD_R
   ENDIF
 
@@ -173,12 +179,14 @@ ELSE
 !            (NNMI WITH  SPECTRAL RT, TENDENCIES REQUESTED)
 
   CALL GPRCP(NPROMA,KST,KEND,NFLEVG,PGFLT1(1,1,YQ%MP1), &
-   & PGFLT1(1,1,YI%MP1),PGFLT1(1,1,YL%MP1),ZCP1,ZR1,ZDUM)  
+   & PGFLT1(1,1,YI%MP1),PGFLT1(1,1,YL%MP1),PGFLT1(1,1,YR%MP1),&
+   & PGFLT1(1,1,YS%MP1),PGFLT1(1,1,YG%MP1),ZCP1,ZR1,ZDUM)  
   CALL GPRCP(NPROMA,KST,KEND,NFLEVG,PGFL(1,1,YQ%MP), &
-   & PGFL(1,1,YI%MP),PGFL(1,1,YL%MP),ZCP0,ZR0,ZDUM)  
+   & PGFL(1,1,YI%MP),PGFL(1,1,YL%MP),PGFL(1,1,YR%MP), &
+   & PGFL(1,1,YS%MP),PGFL(1,1,YG%MP),ZCP0,ZR0,ZDUM)  
 
-  PUT1(KST:KEND,1:NFLEVG)= (PUT1(KST:KEND,1:NFLEVG)-PUT0(KST:KEND,1:NFLEVG))/PDT
-  PVT1(KST:KEND,1:NFLEVG)= (PVT1(KST:KEND,1:NFLEVG)-PVT0(KST:KEND,1:NFLEVG))/PDT
+  PUT1(KST:KEND,1:NFLEVG)=(PUT1(KST:KEND,1:NFLEVG)-PUT0(KST:KEND,1:NFLEVG))/PDT
+  PVT1(KST:KEND,1:NFLEVG)=(PVT1(KST:KEND,1:NFLEVG)-PVT0(KST:KEND,1:NFLEVG))/PDT
   PTT1(KST:KEND,1:NFLEVG)=(ZR1(KST:KEND,1:NFLEVG)*PTT1(KST:KEND,1:NFLEVG)/RD &
    & -ZR0(KST:KEND,1:NFLEVG)*PTT0(KST:KEND,1:NFLEVG)/RD)/PDT  
   IF(LNHDYN) THEN

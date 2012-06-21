@@ -5,8 +5,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN , ONLY :  NULOUT
 USE YOM_YGFL , ONLY : YGFL,YGFLC,YL, YI, YA, YS, YR, YG, YTKE,&
- & YO3, YEXT, YQ,JPGFL,&
- & YL_NL, YI_NL, YA_NL, YO3_NL, YEXT_NL, YQ_NL,&
+ & YO3, YSRC,YEXT, YQ,JPGFL,&
+ & YL_NL, YI_NL, YA_NL, YO3_NL, YSRC_NL, YEXT_NL, YQ_NL,&
  & YS_NL, YR_NL, YG_NL, YTKE_NL,NGFL_EXT,&
  & YCPF , YSPF ,YCPF_NL, YSPF_NL
 USE GFL_SUBS ,ONLY : DEFINE_GFL_COMP 
@@ -16,7 +16,7 @@ USE YOMGRB , ONLY : NGRBQ, NGRBO3, NGRBCLWC, NGRBCIWC,&
 USE YOMCT0   , ONLY : LFPART2,NCONF
 USE YOMFA  , ONLY : YFAQ     ,YFAL     ,YFAI     ,YFAO3    ,&
  & YFAS     ,YFAR     ,YFAG     ,YFATKE   ,&
- & YFACPF, YFASPF, YFACLF
+ & YFACPF, YFASPF, YFACLF,YFASRC
 
 !**** *SUGFL*  - Initialize definition of unified_treatment grid_point fields
 
@@ -58,6 +58,7 @@ USE YOMFA  , ONLY : YFAQ     ,YFAL     ,YFAI     ,YFAO3    ,&
 !        R. El Khatib : 2003-08-19 ARPEGE field names
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !            M. Tudor : 2003-10-17 introduce YCPF and YSPF in GFL
+!        Y. Seity  : 2004-11-16 AROME GFL fields
 
 !     ------------------------------------------------------------------
 
@@ -67,11 +68,16 @@ INTEGER(KIND=JPIM) :: JGFL,IGFLPTR
 LOGICAL   :: LLDERS,LLT1,LL5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
 !-------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUGFL',0,ZHOOK_HANDLE)
+
+!-------------------------------------------------------------------------
+
 IF( .NOT.LFPART2) THEN
 
   YGFL%NUMFLDS=0
@@ -92,6 +98,8 @@ IF( .NOT.LFPART2) THEN
   YO3=>YGFLC(JPGFL-8)
   YCPF=>YGFLC(JPGFL-9)
   YSPF=>YGFLC(JPGFL-10)
+  YSRC=>YGFLC(JPGFL-11)
+
   IF(YQ_NL%LGP) THEN
     IGFLPTR=YGFL%NUMFLDS+1
     YQ=>YGFLC(IGFLPTR)
@@ -149,6 +157,12 @@ IF( .NOT.LFPART2) THEN
     CALL DEFINE_GFL_COMP(YSPF,YFASPF%CLNAME,YSPF_NL%IGRBCODE,&
      &.TRUE.,YSPF_NL%LREQIN,.FALSE.,LL5,LLT1,.TRUE.)
   ENDIF
+  IF(YSRC_NL%LGP) THEN
+    IGFLPTR=YGFL%NUMFLDS+1
+    YSRC=>YGFLC(IGFLPTR)
+    CALL DEFINE_GFL_COMP(YSRC ,YFASRC%CLNAME,NGRB149,.TRUE.,LCLDPIN&
+    &,LLDERS,LL5,LLT1)
+  ENDIF
   DO JGFL=1,NGFL_EXT
     IF(YEXT_NL(1)%LSP) EXIT
     IF(YEXT_NL(JGFL)%LSP) THEN
@@ -201,6 +215,11 @@ IF( .NOT.LFPART2) THEN
      &.FALSE.,YSPF_NL%LREQIN,.FALSE.,.FALSE.,LLT1)
   ENDIF
   
+  IF(YSRC_NL%LSP.OR.YS_NL%LSP.OR.YTKE_NL%LSP.OR.YG_NL%LSP.OR.YR_NL%LSP)THEN
+    CALL ABOR1&
+    & ('SUGFL: spectral rain snow graupel TKE or SRC not coded ')  
+  ENDIF
+
   DO JGFL=1,NGFL_EXT
     IF(YEXT_NL(1)%LGP) EXIT
     IF(YEXT_NL(JGFL)%LGP) THEN

@@ -419,10 +419,10 @@ CALL GPXYB(NPROMA,IST,IEND,NFLEVG,VDELB,VC,&
  & ZDUM,ZDUM)  
 CALL GPPREF(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH9,ZPRE9,ZPRE9F)
 
-!*      3.3   Compute R, Cp (and Kappa=ZDUM)
+!*      3.3   Compute R, Cp (and Kappa=ZDUM),Rain, Snow and Graupel=ZDUM
 
 CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PGFL(1,1,YQ%MP9),&
- & PGFL(1,1,YI%MP9),PGFL(1,1,YL%MP9),&
+ & PGFL(1,1,YI%MP9),PGFL(1,1,YL%MP9),ZDUM,ZDUM,ZDUM,&
  & ZCP9,ZR9,ZDUM)  
 
 !*       3.4   Integrate Hydrostatics

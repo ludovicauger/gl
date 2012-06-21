@@ -1,37 +1,5 @@
 SUBROUTINE SUFPG1(KFPRGP,LDSAME,LDEZO,LDESAME)
-!-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE PARKIND2  ,ONLY : JPRH
-
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
-USE PARDIM   , ONLY : JPMXLE
-USE YOMCT0   , ONLY : NPRINTLEV,LELAM    ,LOUTPUT
-USE YOMCT0B  , ONLY : LECMWF
-USE YOMFPCT0 , ONLY : NFPCT0
-USE YOMDIM   , ONLY : NDGLG    ,NFLEVG   ,NSMAX    ,&
- & NDLON    ,NDLUXG   ,NDGUXG   ,NMSMAX  
-USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,&
- & NFP3S      
-USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLONC    ,RLATC    ,&
- & NFPLUX   ,NFPGUX   ,RLONW    ,RLONE    ,RLATS    ,RLATN   ,&
- & RDELX    ,RDELY    ,NFPSIZEG ,NFPSIZEL  
-USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,&
- & RFPMU    ,NFPMEN   ,NFPLEV   ,NFPHTYP  ,NFPTTYP  ,&
- & NMFPMAX  ,&
- & FPMUCEN  ,FPLOCEN  ,FPSTRET  ,&
- & FPLX     ,FPLY     ,FPLON0   ,&
- & FPLAT0   ,FPRPK    ,FPNLGINC ,LFPMAP  
-USE YOMGEM   , ONLY : NLOENG   ,VBH      ,VAH      ,NSTTYP   ,NMENG    ,&
- & NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
-USE YOMLEG   , ONLY : RMU
-USE YOMCST   , ONLY : RPI
-USE YEMGEO   , ONLY : ELON0    ,ELAT0    ,ELX      ,ELY      ,LMAP     ,&
- & EDELX    ,EDELY    ,ELONC    ,ELATC  
-USE YOMFPEZO , ONLY : NFPEG
-
-#ifdef DOC
 !**** *SUFPG1*  - INITIALIZE OUTPUT GEOMETRY PARAMETRES (Full-POS)
 
 !     PURPOSE.
@@ -48,7 +16,7 @@ USE YOMFPEZO , ONLY : NFPEG
 !        LDSAME : .TRUE. if the output grid is the same as the input grid 
 !                  (horizontal aspects only, and not extension zone !)
 !        LDEZO  : .TRUE. if biperiodicisation will take place
-!        LDESAME : .TRUE. if the output extension zone is the same as the input one
+!        LDESAME : .TRUE. if the output E zone is the same as the input one
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -81,14 +49,40 @@ USE YOMFPEZO , ONLY : NFPEG
 !                  from SUFPD to SUFPG1 ; compute LDEZO ;  LFPOSHOR=> LDSAME
 !        R. El Khatib : 99-03-09 Simplify fullpos control ; NFPSIZEL
 !        99-04-15 R. El Khatib translation in Aladin
-!        R. El Khatib : 00-01-31 Correct default computation for FPNLGINC/NFPMEN
+!        R. El Khatib : 00-01-31 Fix default value for FPNLGINC/NFPMEN
 !        M. Janousek : 01-04-13 New domain and projection definition
 !        R. El Khatib : 01-08-07 Pruning options + LDESAME
 !        R. El Khatib : 03-08-25 gfl
-!    R. El Khatib : 03-04-17 Fullpos improvments
-#endif
+!        R. El Khatib : 03-04-17 Fullpos improvments
+!        JD. Gril     : 05-02-08 Initialization of LFPMRT
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND2  ,ONLY : JPRH
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
+USE PARDIM   , ONLY : JPMXLE
+USE YOMCT0   , ONLY : NPRINTLEV,LELAM    ,LOUTPUT
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMFPCT0 , ONLY : NFPCT0
+USE YOMDIM   , ONLY : NDGLG    ,NFLEVG   ,NSMAX    ,&
+ & NDLON    ,NDLUXG   ,NDGUXG   ,NMSMAX  
+USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,NFP3S
+USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLONC    ,RLATC    ,NFPLUX   ,&
+ & NFPGUX   ,RLONW    ,RLONE    ,RLATS    ,RLATN   ,RDELX    ,RDELY    ,&
+ & NFPSIZEG ,NFPSIZEL  
+USE YOMFPG   , ONLY :  NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,RFPMU    ,&
+ & NFPMEN   ,NFPLEV   ,NFPHTYP  ,NFPTTYP  ,NMFPMAX  ,FPMUCEN  ,FPLOCEN  ,&
+ & FPSTRET  ,FPLX     ,FPLY     ,FPLON0   ,FPLAT0   ,FPRPK    ,FPNLGINC ,&
+ & LFPMAP   ,LFPMRT
+USE YOMGEM   , ONLY : NLOENG   ,VBH      ,VAH      ,NSTTYP   ,NMENG    ,&
+ & NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
+USE YOMLEG   , ONLY : RMU
+USE YOMCST   , ONLY : RPI
+USE YEMGEO   , ONLY : ELON0    ,ELAT0    ,ELX      ,ELY      ,LMAP     ,&
+ & EDELX    ,EDELY    ,ELONC    ,ELATC    ,LMRT
+USE YOMFPEZO , ONLY : NFPEG
 
 IMPLICIT NONE
 
@@ -97,7 +91,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KFPRGP
 LOGICAL           ,INTENT(OUT)   :: LDSAME 
 LOGICAL           ,INTENT(OUT)   :: LDEZO 
 LOGICAL           ,INTENT(OUT)   :: LDESAME 
-!-----------------------------------------------------------------------
+
 
 CHARACTER (LEN = 39) :: CL
 
@@ -159,6 +153,7 @@ IF (.NOT.LELAM) THEN
 
     FPLON0 = 0._JPRB
     FPLAT0 = 0._JPRB
+    LFPMRT=.FALSE.
     FPRPK = -9._JPRB
     FPLX = 0._JPRB
     FPLY = 0._JPRB
@@ -184,6 +179,7 @@ IF (.NOT.LELAM) THEN
 
     FPLON0 = 0._JPRB
     FPLAT0 = 0._JPRB
+    LFPMRT=.FALSE.
     FPRPK = -9._JPRB
     FPLX = 0._JPRB
     FPLY = 0._JPRB
@@ -208,34 +204,44 @@ IF (.NOT.LELAM) THEN
     FPLX = RDELX(1)*REAL(NLON(1),JPRB)
     FPLY = RDELY(1)*REAL(NLAT(1),JPRB)
     IF     (CFPDOM(1) == 'BELG') THEN
+      LFPMRT=.FALSE.
       FPLON0= 2.57831001_JPRB
       FPLAT0= 46.46884918_JPRB
     ELSEIF (CFPDOM(1) == 'SLOV') THEN
+      LFPMRT=.FALSE.
       FPLON0= 17.0_JPRB
       FPLAT0= 46.24470064_JPRB
     ELSEIF (CFPDOM(1) == 'MARO') THEN
+      LFPMRT=.FALSE.
       FPLON0= -7.00000000000002_JPRB
       FPLAT0= 31.56059436_JPRB
     ELSEIF (CFPDOM(1) == 'OPMA') THEN
+      LFPMRT=.FALSE.
       FPLON0= -7.00000000000002_JPRB
       FPLAT0= 31.56059436_JPRB
     ELSEIF (CFPDOM(1) == 'LACE12') THEN
+      LFPMRT=.FALSE.
       FPLON0= 17.0_JPRB
       FPLAT0= 46.24470064_JPRB
     ELSEIF (CFPDOM(1) == 'LACE14') THEN
+      LFPMRT=.FALSE.
       FPLON0= 17.0_JPRB
       FPLAT0= 46.24470064_JPRB
     ELSEIF (CFPDOM(1) == 'LACE20') THEN
+      LFPMRT=.FALSE.
       FPLON0= 17.0_JPRB
       FPLAT0= 46.24470064_JPRB
     ELSEIF (CFPDOM(1) == 'ROUM') THEN
+      LFPMRT=.FALSE.
       FPLON0= 25.0_JPRB
       FPLAT0= 44.77301983_JPRB
     ELSEIF (CFPDOM(1) == 'FRAN') THEN
+      LFPMRT=.FALSE.
       FPLON0= 2.57831001_JPRB
       FPLAT0= 46.46884918_JPRB
     ELSE
 !           Old domain ALADIN-FRANCE
+      LFPMRT=.FALSE.
       FPLON0= 2.57831001_JPRB
       FPLAT0= 46.46884918_JPRB
     ENDIF
@@ -260,6 +266,7 @@ ELSE
 
     FPLON0 = 0._JPRB
     FPLAT0 = 0._JPRB
+    LFPMRT=.FALSE.
     FPRPK = -9._JPRB
     FPLX = 0._JPRB
     FPLY = 0._JPRB
@@ -283,6 +290,7 @@ ELSE
 
     FPLON0=ELON0*ZRDTODG
     FPLAT0=ELAT0*ZRDTODG
+    LFPMRT=.FALSE.
     FPLX=ELX
     FPLY=ELY
 
@@ -305,6 +313,7 @@ ELSE
 
     FPLON0=ELON0*ZRDTODG
     FPLAT0=ELAT0*ZRDTODG
+    LFPMRT=LMRT
     FPLX=ELX
     FPLY=ELY
 
@@ -353,6 +362,7 @@ IF (CFPFMT == 'MODEL'.AND..NOT.LELAM) THEN
 
   FPLON0 = 0._JPRB
   FPLAT0 = 0._JPRB
+  LFPMRT = .FALSE.
   FPLX = 0._JPRB
   FPLY = 0._JPRB
   LFPMAP = .TRUE.
@@ -384,6 +394,7 @@ ELSEIF (CFPFMT == 'LALON') THEN
 
   FPLON0 = 0._JPRB
   FPLAT0 = 0._JPRB
+  LFPMRT = .FALSE.
   FPRPK = -9._JPRB
   FPLX = 0._JPRB
   FPLY = 0._JPRB
@@ -406,6 +417,7 @@ ELSEIF (CFPFMT == 'MODEL'.AND.LELAM) THEN
 
   FPLON0=ELON0*ZRDTODG
   FPLAT0=ELAT0*ZRDTODG
+  LFPMRT = LMRT
   FPLX=ELX
   FPLY=ELY
   LFPMAP=LMAP
@@ -427,6 +439,7 @@ ELSEIF (CFPFMT == 'GAUSS') THEN
 
   FPLON0 = 0._JPRB
   FPLAT0 = 0._JPRB
+  LFPMRT = .FALSE.
   FPRPK = -9._JPRB
   FPLX = 0._JPRB
   FPLY = 0._JPRB
@@ -440,7 +453,6 @@ ELSEIF (CFPFMT == 'LELAM') THEN
   DO JGL = 1,NLAT(1)
     NFPRGRI(JGL) = NLON(1)
   ENDDO
-  FPNLGINC = 1._JPRB
 
 ENDIF
 
@@ -481,9 +493,11 @@ IF (CFPFMT == 'GAUSS'.OR.(CFPFMT == 'MODEL'.AND..NOT.LELAM)) THEN
   ENDIF
 
 ELSEIF (CFPFMT == 'LELAM'.OR.(CFPFMT == 'MODEL'.AND.LELAM)) THEN
-
-! nothing to check?
-
+  IF (LFPMRT .AND. (ABS(FPLAT0) >= ZEPS)) THEN
+    WRITE(NULOUT,*) 'SUFPG1: FPLAT0=',FPLAT0,&
+    & ' MUST BE EQUAL ZERO IF LFPMRT IS TRUE!'
+    CALL ABOR1('SUFPG1: LFPMRT & FPLAT0 INCONSISTENT')
+  ENDIF
 ENDIF
 
 IF (NFPLEV > JPMXLE) THEN
@@ -555,6 +569,7 @@ ELSEIF((CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL').AND.LELAM) THEN
     IF (Z > ZEPS.AND.(360._JPRB-Z) > ZEPS) LDSAME=.FALSE.
     Z=ABS(MOD(RLONC(1)-ELONC*ZRDTODG,360._JPRB))
     IF (Z > ZEPS.AND.(360._JPRB-Z) > ZEPS) LDSAME=.FALSE.
+    IF ((LMRT.AND..NOT.LFPMRT).OR.(.NOT.LMRT.AND.LFPMRT)) LDSAME=.FALSE.
     IF (ABS(RDELX(1)-EDELX) > ZEPS) LDSAME=.FALSE.
     IF (ABS(RDELY(1)-EDELY) > ZEPS) LDSAME=.FALSE.
   ELSE
@@ -570,7 +585,9 @@ ENDIF
 
 LDESAME=LELAM.AND.LDSAME.AND.(NLON(1) == NDLON).AND.(NLAT(1) == NDGLG)
 
-LDEZO=(CFPFMT == 'LELAM').AND.(NLAT(1)*NLON(1)-NFPLUX*NFPGUX > 0).AND..NOT.LDESAME
+LDEZO=(CFPFMT == 'LELAM').AND.&
+ &    (NLAT(1)*NLON(1)-NFPLUX*NFPGUX > 0).AND.&
+ &    .NOT.LDESAME
 
 !*       4. COMPUTE LINEAR TO QUADRATIC GLOBAL GRID & SINES OF LATITUDES
 !           ------------------------------------------------------------
@@ -605,7 +622,8 @@ DO J=1, NFPDOM
   ELSEIF (CFPFMT == 'LELAM'.OR.(CFPFMT == 'MODEL'.AND.LELAM)) THEN
 !         LAM domain => 
     IF (.NOT.LDSAME.OR.LDEZO) THEN
-!           select C+I area if true horizontal processing (interpolations or biperiodicisation)
+!     select C+I area if true horizontal processing
+!     (interpolations or biperiodicisation)
       NFPSIZEG(J)=NFPLUX*NFPGUX
       NFPSIZEL(J)=NLAT(J)*NLON(J)-NFPLUX*NFPGUX
     ELSE
@@ -643,7 +661,7 @@ IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
   ENDIF
   WRITE(UNIT=NULOUT,FMT='('' FPLON0 = '',E15.7,'' FPLAT0 = '',E15.7)')&
    & FPLON0,FPLAT0  
-
+  WRITE(UNIT=NULOUT,FMT='('' LFPMRT = '',L2)') LFPMRT
   WRITE(UNIT=NULOUT,FMT='('' (J  NFPMAX  NFPSIZEG NFPSIZEL) '')')
   WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,2X,I5,2X,I5,2X,I5,'')''))')&
    & (J,NFPMAX(J),NFPSIZEG(J),NFPSIZEL(J), J = 1,NFPDOM)  

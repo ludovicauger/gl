@@ -40,7 +40,7 @@ SUBROUTINE LAITRE_GFL(&
 !          KFLDX       - number of the last field.
 !          KHVI        - 1/0: Cubic Hermite vert. interp. are needed/not needed
 !          CDINT       - kind of interpolation used.
-!          LDSLHD      - switch: .T. = diffusive interpolation;
+!          LDSLHD      - switch: .T. = interpolation defined by CDINT.
 !                                .F. = normal interpolation, even when
 !                                CDINT defines SLHD.
 !          KL0         - index of the four western points
@@ -363,7 +363,7 @@ ENDIF
 !*       2.    SOME SECURITY AT THE END
 !        ------------------------------
 
-IF(INDEX .EQ. 0) CALL ABOR1('LAITRE_GFL: UNKNOWN INTERPOLATION TYPE')
+IF(INDEX == 0) CALL ABOR1('LAITRE_GFL: UNKNOWN INTERPOLATION TYPE')
 
 !     ------------------------------------------------------------------
 

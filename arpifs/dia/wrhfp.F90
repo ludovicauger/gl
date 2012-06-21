@@ -1,24 +1,5 @@
 SUBROUTINE WRHFP(CDCONF)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC    ,NPOSTS   ,NFRPOS   ,N3DINI    ,JPNPST
-USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
-USE YOMFPC   , ONLY : CFPIDEN  ,NFPDOM   ,NFPGRIB  ,&
- & NFPINCR   ,CFPDOM  ,CFPFMT  
-USE YOMFPG   , ONLY : LFPEZO
-USE YOMFPIOS , ONLY : NFPXFLD
-USE YOMDFPB  , ONLY : NLENHFPB ,HFPBUF   ,NSTAHFPB
-USE YOMAUXB  , ONLY : GAUXBUF
-USE YOMCT1   , ONLY : LRFILAF
-USE YOMFPOP  , ONLY : CFPCA
-USE YOMMP    , ONLY : MYPROC ,NSTROUT
-USE YOMFPCT0 , ONLY : NFPCT0
-USE MPL_MODULE
-
-#ifdef DOC
-
 !**** *WRHFP*  - WRITE OUT THE HORIZONTALLY POST-PROCESSED FIELDS TO
 !                ARPEGE/ALADIN FILES
 
@@ -68,14 +49,34 @@ USE MPL_MODULE
 !    R. El Khatib : 00-03-03 Fixes on IO handling for bogussing
 !    D.Dent       : 00-09-01 convert from MPE to MPL
 !    R. El Khatib : 00-11-02 Proper merge with extgpf
-!    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event ; N3DINI for tests
+!    R. El Khatib : 01-03-16 IDATEF(10)=time of previous event ; 
+!                   N3DINI for tests
 !    R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!    R. El Khatib : 05-02-22 Change interface to SUPPDATE
+!    R. El Khatib : 05-03-03 Prints out limited with epsilon(1.)
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NPROC    ,N3DINI
+USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
+USE YOMFPC   , ONLY : CFPIDEN  ,NFPDOM   ,NFPGRIB  ,&
+ & NFPINCR   ,CFPDOM  ,CFPFMT  
+USE YOMFPG   , ONLY : LFPEZO
+USE YOMFPIOS , ONLY : NFPXFLD
+USE YOMDFPB  , ONLY : NLENHFPB ,HFPBUF   ,NSTAHFPB
+USE YOMAUXB  , ONLY : GAUXBUF
+USE YOMCT1   , ONLY : LRFILAF
+USE YOMFPOP  , ONLY : CFPCA
+USE YOMMP    , ONLY : MYPROC ,NSTROUT
+USE YOMFPCT0 , ONLY : NFPCT0
+USE YOMXFU   , ONLY : NRAZTS   ,JPFUXT   ,NFRRAZ   ,N1RAZ    ,LXFU
+USE MPL_MODULE, ONLY : MPL_BARRIER
 
 IMPLICIT NONE
 
@@ -86,7 +87,8 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 !     INBIT   : Number of bits for coding
 !     IFIELDST: total number of fields to be extracted
 !     IPTR    : pointer of each subdomain in the global output array
-!     IPTR0   : pointer of each subdomain in the global output array before packing
+!     IPTR0   : pointer of each subdomain in the global output array before 
+!               packing
 !     ISIZEG  : global size of a field for each subdomain (including Ezone)
 !     ISIZPK  : overdimensionned value of ISIZEG for safety while packing
 !     IREC    : number of fields to be written out on file
@@ -167,6 +169,7 @@ INTEGER(KIND=JPIM) :: IBFA, ICHUNKS, IEFA, IFIELDST, IFLDSCH, INBARP,&
 
 LOGICAL :: LLFIRST, LLLAST, LLOPEN, LLCLOSE, LLBOGUS, LLEXIST
 LOGICAL :: LLCOSP, LLDYN, LLIMST, LLFICP, LLCOM
+REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "exarp.intfb.h"
@@ -219,7 +222,11 @@ IF (MYPROC == IOUTPROC) THEN
   LLIMST=.TRUE.
   CALL INI3WRFP(CLFPFN,CLFPCA,IULFP,INBARP,NFPCT0)
   IDTIME=1-N3DINI
-  CALL SUPPDATE(IDTIME,NPOSTS,JPNPST,NFRPOS,IDATEF)
+  IF (LXFU) THEN
+    CALL SUPPDATE(IDTIME,NRAZTS,JPFUXT,NFRRAZ,N1RAZ,IDATEF)
+  ELSE
+    CALL SUPPDATE(KDTIME=IDTIME,KDIME=1,KPPDATE=IDATEF)
+  ENDIF
 ENDIF
 
 ALLOCATE(IFLDPT(IFIELDST))
@@ -275,7 +282,8 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
     CALL INI2WRFP(CDCONF,LLDYN,LLCOSP,INFL,NFPDOM,IOFFL,CLP,&
      & CLSUFF,ILEV,INBIT,IMASKL)  
 
-!*        2.3.2 Read background data and combine with extracted data if bogussing
+!*        2.3.2 Read background data and combine with extracted data if 
+!               bogussing
 
     IF (LLBOGUS) THEN
       LLOPEN=.TRUE.
@@ -289,9 +297,15 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
     ALLOCATE(ZMINL(INFL,NFPDOM))
     ALLOCATE(ZMAXL(INFL,NFPDOM))
 
+    ZEPS=EPSILON(1._JPRB)
     DO JD=1,NFPDOM
       CALL FPGPNORM(ZREAL,INFL,IZVAL,IMASKL(1,JD),ZAVEL(1,JD),ZMINL(1,JD),&
        & ZMAXL(1,JD),IPTR(JD),ISIZEG(JD))  
+      DO JFLD=1,INFL
+        IF (ABS(ZAVEL(JFLD,JD)) < ZEPS) ZAVEL(JFLD,JD)=0._JPRB
+        IF (ABS(ZMINL(JFLD,JD)) < ZEPS) ZMINL(JFLD,JD)=0._JPRB
+        IF (ABS(ZMAXL(JFLD,JD)) < ZEPS) ZMAXL(JFLD,JD)=0._JPRB
+      ENDDO
     ENDDO
 
 !*        2.3.4 Pack data
@@ -339,7 +353,8 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
       LLCLOSE=LLLAST
     ENDIF
 
-!*        2.4.1 Open files if first chunk and if file is not already opened by EXARP
+!*        2.4.1 Open files if first chunk and if file is not already opened 
+!               by EXARP
 
     IF (LLOPEN) THEN
       DO JD=1,NFPDOM
@@ -431,7 +446,8 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
       ENDIF
     ENDDO
 
-!*        2.4.4 Close files if last chunk and if file is not already closed by EXARP
+!*        2.4.4 Close files if last chunk and if file is not already closed
+!               by EXARP
 
     IF (LLCLOSE) THEN
       DO JD=1,NFPDOM

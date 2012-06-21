@@ -1,12 +1,11 @@
-SUBROUTINE PRSPL2(KN,YD_PA,YD_PB,PS)
+SUBROUTINE PRSPL2(KN,PA,PB,PS)
 
 !**** *PRSPL2*
 
 !     PURPOSE.
 !     --------
 
-!       External of the minimisation routine *M1GC2* : calculates the scalar
-!     product.
+!       External of the minimisation routine : calculates the scalar product.
 
 !**   INTERFACE.
 !     ----------
@@ -32,47 +31,49 @@ SUBROUTINE PRSPL2(KN,YD_PA,YD_PB,PS)
 !     -------
 
 !         Y. BOUTELOUP and M. DEQUE   1 FEB 91.
-!         Modified by P. Le Moigne: 98-01-22, scalar product in LAM case.
-!         Modified by P. Le Moigne: 98-09-29, minimization parallelized.
+
+!     MODIFICATIONS.
+!     --------------
+!         P. Le Moigne : 98-01-22  scalar product in LAM case.
+!         P. Le Moigne : 98-09-29  minimization parallelized.
+!         F. Taillefer : 05-03-25  back to old formulation (CY15)
+!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX
 USE YOMCT0   , ONLY : LELAM
-USE CONTROL_VECTORS_COMM
-USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KN 
-TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PA 
-TYPE(CONTROL_VECTOR),INTENT(IN)    :: YD_PB 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PA(KN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB(KN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PS 
-REAL(KIND=JPRB) :: ZPA(KN),ZPB(KN)
 
-INTEGER(KIND=JPIM) :: IJI, JI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+INTEGER(KIND=JPIM) :: IJ, J
 
 !     ------------------------------------------------------------------
 
-!*    1. PROCESSING.
-!        -----------
-
 IF (LHOOK) CALL DR_HOOK('PRSPL2',0,ZHOOK_HANDLE)
+
+PS= 0.0_JPRB
+
 IF (.NOT.LELAM) THEN
-  PS = 0.0_JPRB
-  CALL ALLGATHER_CTLVEC(YD_PA, ZPA)
-  CALL ALLGATHER_CTLVEC(YD_PB, ZPB)
-  DO JI=1,KN
-    PS = PS + 2.0_JPRB*ZPA(JI)*ZPB(JI)
+  DO J=1,KN
+    PS= PS + 2.0_JPRB*PA(J)*PB(J)
   ENDDO
-  DO JI=0,NSMAX
-    IJI=1+JI*(JI+1)
-    PS=PS-ZPA(IJI)*ZPB(IJI)
+  DO J=0,NSMAX
+    IJ= 1+J*(J+1)
+    PS= PS - PA(IJ)*PB(IJ)
   ENDDO
 ELSE
-  PS=DOT_PRODUCT(YD_PA,YD_PB)
+  DO J=1,KN
+    PS= PS + PA(J)*PB(J)
+  ENDDO
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('PRSPL2',1,ZHOOK_HANDLE)

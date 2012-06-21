@@ -115,6 +115,8 @@ USE YOMPHY   , ONLY : LSOLV
 !     M.Hamrud 03-10-01 CY28 Cleaning
 !     D. Giard 02-11-29 case of no water; mask checking depending on resolution
 !     D. Giard 04-09-15 update
+!     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
+!     ------------------------------------------------------------------
 
 #endif
 
@@ -151,7 +153,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 CHARACTER :: CLPREF(-1:JPNFIX+4)*8,CLSUFF(-1:JPNFIX+4)*12
 CHARACTER :: CLFORM*12,CLNOMC*16,CLNOMF*10
 
-LOGICAL :: LLBIP(0:JPNFIX+4),LLWRI(0:JPNFIX+4)
+LOGICAL :: LLBIP(0:JPNFIX+4),LLWRI(0:JPNFIX+4),LLPAC(0:JPNFIX+4) 
 
 INTEGER(KIND=JPIM) :: INIVL(0:JPNFIX+4)
 INTEGER(KIND=JPIM) :: IARI, IARP, IC, ICO, IDATX, IDATY, IFLD, IINF,&
@@ -229,11 +231,13 @@ ENDIF
 DO J=0,JPNFIX+4
   LLBIP(J)=.TRUE.
   LLWRI(J)=.TRUE.
+  LLPAC(J)=.TRUE.
   INIVL(J)=0
 ENDDO
 LLBIP(0)=.FALSE.
 LLBIP(1)=.FALSE.
 LLWRI(0)=.FALSE.
+IF (.NOT. LSOLV) LLPAC(5)=.FALSE.
 
 DO JC=0,JPNFIX+4
   DO J=1,NDGLG*NDLON
@@ -985,7 +989,7 @@ IF (LSOLV) THEN
   ENDDO
 
   CALL EBICLI(IFLD+1,INIVL(0),CLPREF(0),CLSUFF(0),INUM,ZEXT(1,0),&
-   & LLBIP(0),LLWRI(0))  
+   & LLBIP(0),LLWRI(0),LLPAC(0))  
 
 ! Old fields
 ELSE
@@ -1003,7 +1007,7 @@ ELSE
   CLSUFF(4)=CLSUFF(11)
 
   CALL EBICLI(IFLD+1,INIVL(0),CLPREF(0),CLSUFF(0),INUM,ZEXT(1,0),&
-   & LLBIP(0),LLWRI(0))  
+   & LLBIP(0),LLWRI(0),LLPAC(0))  
 
 ENDIF
 

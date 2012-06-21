@@ -26,7 +26,7 @@ INTEGER(KIND=JPIM)                 ::   INLATI, INXLON, INIVER,ITRONC,jlev,ITYPT
 REAL(KIND=JPRB)                    ::   zsinla(322)
 REAL(KIND=JPRB)                    ::   ZPEPS 
 REAL(KIND=JPRB)                    ::   zvalh(0:100),zvbh(0:100)     
-REAL(KIND=JPRB)                    ::   zspec1(100000),zspec2(100000),zspec3(100000)
+REAL(KIND=JPRB)                    ::   zspec1(150000),zspec2(150000),zspec3(150000)
 REAL(KIND=JPRB)                    ::   Z_NSIGN,Z_RINC,ZVT1,ZVT2,ZVT3  
 REAL(KIND=JPRB)                    ::     ZREF
 LOGICAL :: llmap

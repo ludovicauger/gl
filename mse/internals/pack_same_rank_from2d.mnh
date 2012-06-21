@@ -1,0 +1,59 @@
+!     ######spl
+      SUBROUTINE PACK_SAME_RANK_FROM2D(KM,P2D_IN,P2D_OUT)
+!     ##############################################
+!
+!!****  *PACK_SAME_RANK* - extract the defined data from a 2D field into a 2D field
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	F. Habets   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    08/03
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER, DIMENSION(:),  INTENT(IN) :: KM
+REAL, DIMENSION(:,:),   INTENT(IN) :: P2D_IN
+REAL, DIMENSION(:,:),   INTENT(OUT):: P2D_OUT
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JI ! loop counter
+!
+!-------------------------------------------------------------------------------
+!
+!
+DO JI=1,SIZE(P2D_OUT,1)
+  P2D_OUT(JI,:) = P2D_IN(KM(JI),:) 
+ENDDO
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE PACK_SAME_RANK_FROM2D

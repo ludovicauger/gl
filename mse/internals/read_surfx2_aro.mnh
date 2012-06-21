@@ -1,0 +1,159 @@
+!     ######spl
+      SUBROUTINE READ_SURFX2_ARO(HREC,KL1,KL2,PFIELD,KRESP,HCOMMENT,HDIR)
+!     #############################################################
+!
+!!****  *READX2* - routine to fill a real 2D array for the externalised surface 
+!!
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of READ_SURFX2 is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      S.Malardel      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODI_FMREAD
+!
+USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,  &
+     NIU, NJU, NIB, NJB, NIE, NJE, NEXTI, NEXTJ, NGPTOTMX
+!
+!
+USE MODI_PACK_1D_1D
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=16),       INTENT(IN)  :: HREC     ! name of the article to be read
+INTEGER,                 INTENT(IN)  :: KL1      ! number of points
+INTEGER,                 INTENT(IN)  :: KL2      ! second dimension
+REAL, DIMENSION(KL1,KL2),INTENT(OUT) :: PFIELD   ! array containing the data field
+INTEGER,                 INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100),      INTENT(OUT) :: HCOMMENT ! comment
+CHARACTER(LEN=1),        INTENT(IN)  :: HDIR     ! type of field :
+!                                                ! 'H' : field with
+!                                                !       horizontal spatial dim.
+!                                                ! '-' : no horizontal dim.
+!
+!*      0.2   Declarations of local variables
+! 
+INTEGER           :: IGRID          ! IGRID : grid indicator
+INTEGER           :: ILENCH         ! ILENCH : length of comment string
+INTEGER           :: ILEN, IGPTOT
+INTEGER           :: JP, JI, JJ          ! loop index
+
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
+REAL, DIMENSION(:,:),   ALLOCATABLE :: ZWORKALD_FULL! work array read in the file
+REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOTMX! work array read in the file
+
+!-------------------------------------------------------------------------------
+!
+!
+!! Reading of a 3D field, masked (2 first dimensions) and with
+!! 2 first dimensions packed into only 1 (results in a 2D array instead of 3D)
+!
+!*       1.     Dimension initializations:
+!               -------------------------
+!
+!
+ALLOCATE(ZWORK(NIU,NJU,SIZE(PFIELD,2)))
+!
+print*,'HREC=',HREC
+!
+!
+IF (HDIR=='H') THEN
+!
+CALL FMREAD(CFILE,HREC,COUT,ILEN,ZWORK(:,:,:),IGRID,ILENCH,HCOMMENT,KRESP)
+!
+
+ IF (KRESP /=0) THEN
+    WRITE(NLUOUT,*) ' '
+    WRITE(NLUOUT,*) 'WARNING'
+    WRITE(NLUOUT,*) '-------'
+    WRITE(NLUOUT,*) ' '
+    WRITE(NLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
+    WRITE(NLUOUT,*) 'default value may be used, who knows???'
+    WRITE(NLUOUT,*) ' '
+ ELSE
+!    DO JP=1,SIZE(PFIELD,2)
+!       CALL PACK_2D_1D(NMASK,ZWORK(NIB:NIE,NJB:NJE,JP),PFIELD(:,JP))
+!    END DO
+!
+!dimension du tableau 1D Aladin total (C+I+E)
+    IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
+!tableau contenant tout le domaine Aladin
+    ALLOCATE(ZWORKALD_FULL(IGPTOT,SIZE(PFIELD,2)))
+    ZWORKALD_FULL=0.
+!transvasement de la partie physique des champs MNH (partie hors points de
+!garde) dans la zone C+I du grand tableau Aladin
+    DO JJ=1,NJE-NJB+1
+       DO JI=1,NIE-NIB+1
+          ZWORKALD_FULL((JJ-1)*(NIE-NIB+1+NEXTI)+JI,:) = ZWORK(NIB+JI-1,NJB+JJ-1,:)
+       END DO
+    END DO
+!decoupage par proc
+!ZGPTOTMX est un tableau de taille NGPTOTMX qui contient la zone
+!du champ total aladin associé au proc courant
+    ALLOCATE(ZGPTOTMX(NGPTOTMX))
+!
+    DO JP=1,SIZE(PFIELD,2)
+    ZGPTOTMX=0.
+       print*,'boucle sur JP=', JP
+       CALL DISGRID_SURF_EXT(IGPTOT,ZWORKALD_FULL(:,JP),ZGPTOTMX)
+!mask du tableau de taille FULL en fonction du type de surface
+       CALL PACK_1D_1D(NMASK,ZGPTOTMX,PFIELD(:,JP))
+!
+       print*,'MAXVAL(PFIELD)=',MAXVAL(PFIELD(:,JP))
+       print*,'MINVAL(PFIELD)=',MINVAL(PFIELD(:,JP))
+       print*,'MINVAL(ABS(PFIELD))=',MINVAL(ABS(PFIELD(:,JP)))
+    END DO
+!
+ DEALLOCATE(ZWORKALD_FULL)
+ DEALLOCATE(ZGPTOTMX)
+ END IF
+!
+ELSE
+! read any 2D field
+!
+CALL FMREAD(CFILE,HREC,COUT,ILEN,PFIELD(:,:),IGRID,ILENCH,HCOMMENT,KRESP)
+!
+ IF (KRESP /=0) THEN
+    WRITE(NLUOUT,*) 'WARNING'
+    WRITE(NLUOUT,*) '-------'
+    WRITE(NLUOUT,*) 'error when reading article ', HREC,'KRESP=',KRESP
+    WRITE(NLUOUT,*) 'default value may be used, who knows???'
+    WRITE(NLUOUT,*) ' '
+ ENDIF
+ENDIF
+!  
+DEALLOCATE(ZWORK)
+!
+!-------------------------------------------------------------------------------
+END SUBROUTINE READ_SURFX2_ARO

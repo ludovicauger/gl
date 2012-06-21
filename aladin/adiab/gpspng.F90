@@ -1,12 +1,14 @@
 SUBROUTINE GPSPNG( &
- & KSTART   ,KEND     ,POROGL   ,POROGM   ,POROGLL  , &
- & POROGMM  ,POROGLM  ,PSPT0    ,PSPT0L   ,PSPT0M   , &
+ & KSTART   ,KEND     ,POROGL   ,POROGM   , &
+ & PSPT0    ,PSPT0L   ,PSPT0M   , &
  & PUT0     ,PUT0L    ,PVT0     ,PVT0L    ,PDIVT0   , &
  & PVORT0   ,PTT0     ,PTT0L    ,PTT0M    ,PQT0     , &
  & PQT0L    ,PQT0M    ,PO3T0    ,PO3T0L   ,PO3T0M   , &
  & PLT0     ,PLT0L    ,PLT0M    ,PIT0     ,PIT0L    , &
- & PIT0M    ,PAT0     ,PSPD0    ,PSPD0L   ,PSPD0M   , &
- & PSVD0    ,PSVD0L   ,PSVD0M                         &
+ & PIT0M    ,PRT0     ,PST0     ,PGT0     ,PAT0     , &
+ & PSPD0    ,PSPD0L   ,PSPD0M   ,PSVD0    ,PSVD0L   , &
+ & PSVD0M                                           , &
+ & PSVDAUX0 ,PSVDAUX0L,PSVDAUX0M                      &
  & )
 
 ! GPSPNG - gridpoint sponge for vertical plane 2D model
@@ -22,9 +24,6 @@ SUBROUTINE GPSPNG( &
 !   KEND    - end of work
 !   POROGL  - zonal derivative of surface geopotential
 !   POROGM  - meridional derivative of surface geopotential
-!   POROGLL - xx-derivative of surface geopotential
-!   POROGMM - yy-derivative of surface geopotential
-!   POROGLM - xy-derivative of surface geopotential
 !   PSPT0   - ln(pi_S)
 !   PSPT0L  - zonal derivative of ln(pi_S)
 !   PSPT0M  - meridional derivative of ln(pi_S)
@@ -56,6 +55,10 @@ SUBROUTINE GPSPNG( &
 !   PSVD0   - (pseudo)vertical divergence
 !   PSVD0L  - zonal derivative of (pseudo)vertical divergence
 !   PSVD0M  - meridional derivative of (pseudo)vertical divergence
+!   PSVDAUX0   - auxiliary quantity for NVDVAR=4 NH formulation
+!   PSVDAUX0L  - zonal derivative of aux quantity for NVDVAR=4 NH formulation
+!   PSVDAUX0M  - merid derivative of aux quantity for NVDVAR=4 NH formulation
+
 
 ! Externals
 ! ---------
@@ -86,16 +89,19 @@ SUBROUTINE GPSPNG( &
 !   03-Oct-2003 A. Bogatchev  removing of passive scalar, partly introducing
 !                             the GFL
 !   08-Jun-2004 J. Masek      removing of old sponge and unused arguments
+!   20-Feb-2005 J. Vivoda     3TL Eul PC scheme, GWADV scheme for PC_FULL 
+!   25-Nov-2004 Y. Seity      new arguments to GNHX to compute R and Cp
 ! End Modifications
 ! -----------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LNHDYN
-USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA   ,NPROMNH  ,LUVDER   , &
+USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA   ,LUVDER   , &
  &                    LVOR     ,NSPEC2
 USE YOMDYNA  , ONLY : NVDVAR
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMPONG  , ONLY : REPONGF  ,REPONGH  ,RT_SPNG  ,RU_SPNG  ,RV_SPNG
+USE YOMCVER  , ONLY : LVERTFE
 USE YOM_YGFL , ONLY : YQ       ,YL       ,YI       ,YO3      ,YA
 
 ! -----------------------------------------------------------------------------
@@ -106,9 +112,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL (NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM (NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGLL(NPROMNH) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGMM(NPROMNH) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGLM(NPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0  (NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0L (NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0M (NPROMA) 
@@ -133,6 +136,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLT0M  (NPROMA, NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PIT0   (NPROMA, NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PIT0L  (NPROMA, NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PIT0M  (NPROMA, NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRT0   (NPROMA, NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PST0   (NPROMA, NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT0   (NPROMA, NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAT0   (NPROMA, NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPD0  (NPROMA, NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPD0L (NPROMA, NFLEVG) 
@@ -140,6 +146,10 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPD0M (NPROMA, NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVD0  (NPROMA, NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVD0L (NPROMA, NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVD0M (NPROMA, NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVDAUX0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVDAUX0L(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVDAUX0M(NPROMA,NFLEVG) 
+
 
 ! -----------------------------------------------------------------------------
 
@@ -181,12 +191,13 @@ IF ( LNHDYN ) THEN
 
     CALL GNHX( &
      & NPROMA   ,KSTART   ,KEND     ,POROGL   ,POROGM   , &
-     & POROGLL  ,POROGLM  ,POROGMM  ,PSPT0    ,PSPT0L   , &
+     & PSPT0    ,PSPT0L   , &
      & PSPT0M   ,PTT0     ,PTT0L    ,PTT0M    ,PQT0     , &
      & PQT0L    ,PQT0M    ,PLT0     ,PLT0L    ,PLT0M    , &
-     & PIT0     ,PIT0L    ,PIT0M    ,PUT0     ,PUT0L    , &
-     & PVT0     ,PVT0L    ,PVORT0   ,PDIVT0   ,PSPD0    , &
-     & PSPD0L   ,PSPD0M   ,ZNHX                           &
+     & PIT0     ,PIT0L    ,PIT0M    ,PRT0     ,PST0     , &
+     & PGT0     ,PUT0     ,PVT0     , &
+     & PSPD0    ,PSPD0L   ,PSPD0M   , &
+     & ZNHX                                               &
      & )  
 
   ELSE
@@ -198,7 +209,9 @@ IF ( LNHDYN ) THEN
 
   ! transform vd ---> gw (g times verical velocity w)
   CALL GNHSVD2GW( &
-   & KSTART   ,KEND     ,PSPT0          ,PTT0           ,PSPD0    , &
+   & KSTART   ,KEND     ,&
+   & NVDVAR   ,&
+   & PSPT0    ,PTT0           ,PSPD0    , &
    & POROGL   ,POROGM   ,PUT0(:, NFLEVG),PVT0(:, NFLEVG),ZNHX     , &
    & PSVD0    ,ZGW                                                  &
    & )  
@@ -212,7 +225,7 @@ ENDIF
 ! -----
 
 ! top level for vertical velocity
-IF ( LNHDYN ) THEN
+IF ( LNHDYN.AND.(.NOT.LVERTFE) ) THEN
 
   DO JROF = KSTART, KEND
     ZGW(JROF, 0) = REPONGH(0)*ZGW(JROF, 0)
@@ -270,17 +283,23 @@ DO JLEV = 1, NFLEVG
   ! NH variables
   IF ( LNHDYN ) THEN
 
+    ! NH pressure departure variable
     DO JROF = KSTART, KEND
-
-      ! NH pressure departure
       PSPD0 (JROF, JLEV) = REPONGF(JLEV)*PSPD0 (JROF, JLEV)
       PSPD0L(JROF, JLEV) = REPONGF(JLEV)*PSPD0L(JROF, JLEV)
       PSPD0M(JROF, JLEV) = REPONGF(JLEV)*PSPD0M(JROF, JLEV)
-
-      ! gw (g times vertical velocity w)
-      ZGW(JROF, JLEV) = REPONGH(JLEV)*ZGW(JROF, JLEV)
-
     ENDDO
+
+    ! gw (g times vertical velocity w)
+    IF (LVERTFE) THEN
+      DO JROF = KSTART, KEND
+        ZGW(JROF, JLEV) = REPONGF(JLEV)*ZGW(JROF, JLEV)
+      ENDDO
+    ELSE
+      DO JROF = KSTART, KEND
+        ZGW(JROF, JLEV) = REPONGH(JLEV)*ZGW(JROF, JLEV)
+      ENDDO
+    ENDIF
 
   ENDIF
 
@@ -393,20 +412,22 @@ IF ( LNHDYN ) THEN
 
     CALL GNHX( &
      & NPROMA   ,KSTART   ,KEND     ,POROGL   ,POROGM   , &
-     & POROGLL  ,POROGLM  ,POROGMM  ,PSPT0    ,PSPT0L   , &
+     & PSPT0    ,PSPT0L   , &
      & PSPT0M   ,PTT0     ,PTT0L    ,PTT0M    ,PQT0     , &
      & PQT0L    ,PQT0M    ,PLT0     ,PLT0L    ,PLT0M    , &
-     & PIT0     ,PIT0L    ,PIT0M    ,PUT0     ,PUT0L    , &
-     & PVT0     ,PVT0L    ,PVORT0   ,PDIVT0   ,PSPD0    , &
-     & PSPD0L   ,PSPD0M   ,ZNHX                           &
+     & PIT0     ,PIT0L    ,PIT0M    ,PRT0     ,PST0     , &
+     & PGT0     ,PUT0     ,PVT0     , &
+     & PSPD0    ,PSPD0L   ,PSPD0M   , &
+     & ZNHX                                               &
      & )  
 
   ENDIF
 
   ! transform gw ---> vd
   CALL GNHGW2SVD( &
-   & KSTART   ,KEND     ,PSPT0    ,PTT0     ,PSPD0    , &
-   & ZNHX     ,ZGW      ,PSVD0                          &
+   & KSTART   ,KEND     ,NVDVAR   ,&
+   & PSPT0    ,PTT0     ,PSPD0    ,&
+   & ZNHX     ,ZGW      ,PSVD0     &
    & )  
 
   ! compute grad(vd) - dirty part using spectral transforms
@@ -425,6 +446,31 @@ IF ( LNHDYN ) THEN
     PSVD0 (1:NPROMA, JLEV) = ZRMOUT(1:NPROMA, 1, 1)
 
   ENDDO
+
+  ! compute grad(d3) (continuation of dirty staff) 
+  IF(NVDVAR==4)THEN
+
+    DO JLEV = 1, NFLEVG
+
+      ! deduce d3 from d4 and xterm (this means balanced formulation)
+      ! where in each time instant is valid d4=d3+X
+      PSVDAUX0(1:NPROMA,JLEV)=PSVD0(1:NPROMA,JLEV)-ZNHX(1:NPROMA,JLEV)
+
+      ZRM(1:NPROMA,1,1)=PSVDAUX0(1:NPROMA,JLEV)
+
+      CALL EDIR_TRANS(PGP = ZRM   , PSPSCALAR = ZSPM, KPROMA = NPROMA)
+      CALL EINV_TRANS(PGP = ZRMOUT, PSPSCALAR = ZSPM, KPROMA = NPROMA, &
+       & LDSCDERS = .TRUE.)  
+
+      PSVDAUX0L(1:NPROMA,JLEV)=ZRMOUT(1:NPROMA,3,1)
+      PSVDAUX0M(1:NPROMA,JLEV)=ZRMOUT(1:NPROMA,2,1)
+
+      ! this is for consistency between vd and grad(vd)
+      PSVDAUX0 (1:NPROMA,JLEV)=ZRMOUT(1:NPROMA,1,1)
+
+    ENDDO
+
+  ENDIF
 
 ENDIF
 

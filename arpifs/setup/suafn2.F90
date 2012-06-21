@@ -68,6 +68,7 @@ SUBROUTINE SUAFN2
 !        M.Hamrud     : 03-10-01 CY28 Cleaning
 !        F. Taillefer : 04-05-26 Add ozone and aerosols fields
 !        Y.Bouteloup  : 04-03-26 Introduction of MTS radiance
+!        G. Hello     : 05-01-25 Adding snow, rain,graupel, tke
 !     ------------------------------------------------------------------
 #endif
 
@@ -148,6 +149,10 @@ CALL CTRL_TFP(TFP_O3MX,I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_W,   I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_S,   I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_CLF, I,'      ',LLSF,TFP_DYNDS,IMAX)
+CALL CTRL_TFP(TFP_SN,  I,'      ',LLSF,TFP_DYNDS,IMAX)
+CALL CTRL_TFP(TFP_RR,  I,'      ',LLSF,TFP_DYNDS,IMAX)
+CALL CTRL_TFP(TFP_GR,  I,'      ',LLSF,TFP_DYNDS,IMAX)
+CALL CTRL_TFP(TFP_TKE, I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_Z,   I,'HZ    ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_WND, I,'      ',LLSF,TFP_DYNDS,IMAX)
 CALL CTRL_TFP(TFP_HU,  I,'      ',LLSF,TFP_DYNDS,IMAX)

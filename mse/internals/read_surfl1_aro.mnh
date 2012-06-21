@@ -1,0 +1,86 @@
+!     ######spl
+      SUBROUTINE READ_SURFL1_ARO(HREC,KL,OFIELD,KRESP,HCOMMENT,HDIR)
+!     #############################################################
+!
+!!****  *READL1* - routine to read a logical array
+!!
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of READL1 is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      S.Malardel      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODI_FMREAD
+!
+USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT
+!
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=16),      INTENT(IN)  :: HREC     ! name of the article to be read
+INTEGER,                INTENT(IN)  :: KL       ! number of points
+LOGICAL, DIMENSION(KL), INTENT(OUT) :: OFIELD   ! array containing the data field
+INTEGER,                INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100),     INTENT(OUT) :: HCOMMENT ! comment
+CHARACTER(LEN=1),       INTENT(IN)  :: HDIR     ! type of field :
+!                                               ! 'H' : field with
+!                                               !       horizontal spatial dim.
+!                                               ! '-' : no horizontal dim.
+!
+!*      0.2   Declarations of local variables
+!
+INTEGER           :: IGRID          ! IGRID : grid indicator
+INTEGER           :: ILENCH         ! ILENCH : length of comment string 
+INTEGER           :: ILEN
+!
+!
+IF (HDIR=='-') THEN
+CALL FMREAD(CFILE,HREC,COUT,ILEN,OFIELD(:),IGRID,ILENCH,HCOMMENT,KRESP)
+
+   IF (KRESP /=0) THEN
+      WRITE(NLUOUT,*) ' '
+      WRITE(NLUOUT,*) 'WARNING'
+      WRITE(NLUOUT,*) '-------'
+      WRITE(NLUOUT,*) ' '
+      WRITE(NLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
+      WRITE(NLUOUT,*) 'default value may be used, who knows???'
+      WRITE(NLUOUT,*) ' '
+   ENDIF
+!
+ELSE IF (HDIR=='H') THEN
+WRITE(NLUOUT,*) 'STOP, PAS POSSIBLE DE LIRE UN CHAMP DE CHARACTERS'
+WRITE(NLUOUT,*) 'PAS DE ROUTINE DE MULTIPROC DISPO EN CHARACTER'
+ENDIF
+!-------------------------------------------------------------------------------
+END SUBROUTINE READ_SURFL1_ARO

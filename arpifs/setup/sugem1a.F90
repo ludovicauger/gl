@@ -9,7 +9,7 @@ USE YOMARG   , ONLY : NULOEN   ,NUMEN    ,NARGS    ,NUHTYP   ,NUSTTYP  ,&
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,NDGSAG   ,&
  & NDGENG   ,NDLON    ,NSMAX    ,NCMAX    ,NTMAX  
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
- & REFLCAPE ,REFLKUO ,NDGLU ,&
+ & REFLCAPE ,REFLKUO  ,REFLRHC  ,NDGLU ,&
  & RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC  
 USE YOMCT0   , ONLY : LFPART2  ,NCONF     ,NPRINTLEV,LOUTPUT
 USE YOMCT0B  , ONLY : LECMWF
@@ -17,8 +17,6 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMNMIA  , ONLY : LRPIMP   ,LTRANS   ,LNOINI
 USE YOMFPG   , ONLY : FPNLGINC
-
-#ifdef DOC
 
 !**** *SUGEM1A*  - Initialize geometry parameters - first part
 
@@ -63,7 +61,7 @@ USE YOMFPG   , ONLY : FPNLGINC
 !        Modified : 92-03-18 P.Courtier : read nloen from namrgri
 !        Modified : 92-05-07 J.J. Morcrette: ECMWF physics
 !        Modified : 92-07-02 R. Bubnova: RATATH, RATATX
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
+!        Modified : 93-04-02 R. EL Khatib Setup defaults controled by LECMWF
 !        Modified : 93-03-19 D. Giard : tests on LTRANS, NCMAX, NTMAX
 !        Modified : 93-03-30 R. El Khatib : new computation of NMEN
 !        Modified : 93-04-30 D. Giard : computation of R4JP,RC2P1,RC2M1,
@@ -71,7 +69,7 @@ USE YOMFPG   , ONLY : FPNLGINC
 !        Modified by R. El Khatib  :93-05-06 Set-up through command line
 !        Modified : 94-02-03 R. El Khatib : Leg. polynomials for I/O 's as
 !                                           argument
-!        Modified by J.M. Piriou:93-11-15 Set-up convective truncation threshold
+!        Modified 93-11-15 J.M. Piriou Setup convective truncation threshold
 !        Modified by J.M. Piriou:94-01-18 Set-up truncation threshold
 !                         for inhibating convection.
 !        Modified by R. El Khatib  :94-04-29 NMEN computed in a specific
@@ -81,7 +79,7 @@ USE YOMFPG   , ONLY : FPNLGINC
 !                 according to value of NDGSUR and LRPOLE only.
 !        Modified by MPP Group ECMWF 95-10-01 Distributed Memory version
 !        Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 without arguments)
-!        Modified : 96-02-16 Ryad El Khatib (increment parameter for the non-linearity of the grid)
+!        Modified : 96-02-16 Ryad El Khatib (RNLGINC)
 !        Modified 97-04-17 by J.M. Piriou: TEQREF default value.
 !        Modified 97-09-09 by K. YESSAD: cleaning for cy18. Correction of
 !                 bugs and false comments.
@@ -92,8 +90,9 @@ USE YOMFPG   , ONLY : FPNLGINC
 !          and REFLCAPE.
 !        Modified : 00-03-13 Ryad El Khatib Setup for RNLGINC modified for MF
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib 05-02-25 Bugfix after the dimension of NUMEN
+!        F. Bouyssel 05-03-01 REFLRHC
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -128,6 +127,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUGEM1A',0,ZHOOK_HANDLE)
 REFLKUO=17558._JPRB
 REFLCAPE=89558._JPRB
+REFLRHC=150000._JPRB
 
 !        1.1.1 Set implicit default values
 
@@ -321,7 +321,7 @@ IF (.NOT.LECMWF .AND. (NARGS /= 0) .AND. .NOT.LFPART2) THEN
 ! First we control that the value of RNLGINC correspond to what is in file
 ! if not we overwrite NMENG with the input file values
 ! but we signal this mismatch by setting RNLGINC=999.
-  DO JGL = 1, NDGLG 
+  DO JGL = 1, (NDGLG+1)/2
     IF ( NMENG(JGL) /= NUMEN(JGL) ) THEN
       WRITE(NULOUT,'(''NMENG IN FILE AND RNLGINC IN NAMELIST OR COMMAND'', &
        & '' LINE MISMATCH'')')  

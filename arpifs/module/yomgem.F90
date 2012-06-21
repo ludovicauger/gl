@@ -8,7 +8,7 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-!*    Number of grid points
+!*    * Number of grid points
 
 !     NGPTOT   : Total number of grid columns on a PE
 !     NGPTOT_CAP  : Size of grid points arrays for ALADIN
@@ -16,7 +16,15 @@ SAVE
 !     NGPTOTG  : Total number of grid columns on the Globe
 !     NGPTOTL(NPRGPNS,NPRGPEW)  : Total number of grid columns on on eacch PE
 
-!*    Defining the transformed sphere
+INTEGER(KIND=JPIM) :: NGPTOT
+INTEGER(KIND=JPIM) :: NGPTOT_CAP
+INTEGER(KIND=JPIM) :: NGPTOTMX
+INTEGER(KIND=JPIM) :: NGPTOTG
+INTEGER(KIND=JPIM),ALLOCATABLE, TARGET :: NGPTOTL(:,:)
+
+!     ------------------------------------------------------------------
+
+!*    * Defining the transformed sphere
 
 !     RMUCEN : MU OF THE POLE OF STRETCHING
 !     RLOCEN : LONGITUDE OF THE POLE OF STRETCHING
@@ -61,11 +69,63 @@ SAVE
 !     NTSTAGP(NGPTOT)    : start position of latitude data for boundary fields
 !                          in C+I+E zone (ALADIN).
 
-!*  DEFINING THE VERTICAL COORDINATE
+
+!  REFLRHC :  reference length for critical relative humidity (cloud scheme)
+!  REFLKUO, REFLCAPE, REFLRHC are ONLY to be used in the SETUP 
+!  of TEQK and TEQC and TEQH
+
+!  TEQK : ratio between REFLKUO and the model equivalent mesh size
+!  TEQC : ratio between REFLCAPE and the model equivalent mesh size
+!  TEQH : ratio between REFLRHC and the model equivalent mesh size
+
+!  TEQK, TEQC, TEQH are to be used in the PHYSICS.
+
+REAL(KIND=JPRB) :: RMUCEN
+REAL(KIND=JPRB) :: RLOCEN
+REAL(KIND=JPRB) :: RSTRET
+INTEGER(KIND=JPIM) :: NSTTYP
+INTEGER(KIND=JPIM) :: NHTYP
+REAL(KIND=JPRB) :: RNLGINC
+REAL(KIND=JPRB) :: R4JP
+REAL(KIND=JPRB) :: RC2P1
+REAL(KIND=JPRB) :: RC2M1
+REAL(KIND=JPRB) :: RCOR0
+REAL(KIND=JPRB) :: RCOR1
+REAL(KIND=JPRB) :: RCOR2
+REAL(KIND=JPRB),ALLOCATABLE:: RCOLON(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RSILON(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RINDX(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RINDY(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RATATH(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RATATX(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NLOEN(:)
+INTEGER(KIND=JPIM),ALLOCATABLE,TARGET :: NLOENG(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NMEN(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NMENTC(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NMENG(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NDGLU(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NSTAGP(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NESTAGP(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NTSTAGP(:)
+
+!     ------------------------------------------------------------------
+
+!*    * Defining the transformed sphere: physics input
+
+REAL(KIND=JPRB) :: REFLRHC
+REAL(KIND=JPRB) :: TEQH
+REAL(KIND=JPRB) :: REFLKUO
+REAL(KIND=JPRB) :: REFLCAPE
+REAL(KIND=JPRB) :: TEQK
+REAL(KIND=JPRB) :: TEQC
+
+!     ------------------------------------------------------------------
+
+!*    * DEFINING THE VERTICAL COORDINATE
 
 !     VP00  : REFERENCE PRESSURE FOR DEFINING VERTICAL COORDINATE
 !     VALH  : (0:NFLEVG)
-!     VBH   : (0:NFLEVG)
+!     VBH   : (0:NFLEVG) : B of the vertical coordinate
 !     VETAH : (0:NFLEVG) ; VERTICAL COORDINATE = VALH+VBH
 !     VETAF : (0:NFLEVG+1) ; VERTICAL COORDINATE ON LAYERS.
 !     VCUICO: is used to compute denominators of weights
@@ -80,84 +140,50 @@ SAVE
 !     NVAUTH: NVAUTH(VRLEVX*eta) is the number of the interlayer (half level)
 !             immediately above "eta", and is bounded by 0 and nflevg-1.
 !     VAH   : (0:NFLEVG) ;  =VALH*VP00
-!     VC    : (NFLEVG)   ;  =VA(J)*VB(J-1)-VA(J-1)*VB(J)
-!     VDELB : (NFLEVG)   ;  =VB(J)-VB(J-1)
+!     VC    : (NFLEVG)   ;  =VAH(J)*VBH(J-1)-VAH(J-1)*VBH(J)
+!     VDELB : (NFLEVG)   ;  =VBH(J)-VBH(J-1)
+!     VDELA : (NFLEVG)   ;  =VAH(J)-VAH(J-1)
+!     VAF   : like VAH but at full levels.
+!     VBF   : like VBH but at full levels.
+!     VRDETAH: 1/[Delta eta]
+!     TOPPRES: REFERENCE "EVANESCENT" PRESSURE
+!              TOPPRES allows to solve some calculations of singularities
+!              when the top pressure of the model is zero (for ex. in
+!              GPPREF, GPXYB, SUNHBMAT).
 
-! WE HAVE THEN FOR THE HALF LEVEL PRESSURE : VAH + VBH*(SURFACE PRESSURE)
+!     WE HAVE THEN FOR THE HALF LEVEL PRESSURE : VAH + VBH*(SURFACE PRESSURE)
 
-! NOTE THAT THE HALF LEVEL VALUE AT K+.5 IS VXXX(K)
-! (THE FULL LEVEL VALUES ARE FROM 1 TO NFLEVG)
+!     NOTE THAT THE HALF LEVEL VALUE AT K+.5 IS VXXX(K)
+!     (THE FULL LEVEL VALUES ARE FROM 1 TO NFLEVG)
 
-!*    Defining the transformed sphere
-
-!  REFLKUO:  reference length for KUO-type closure in deep Convection
-!  REFLCAPE: reference length for CAPE-type closure in deep Convection
-
-!  REFLKUO, REFLCAPE are ONLY to be used in the SETUP of TEQK and TEQC
-
-!  TEQK : ratio between REFLKUO and the model equivalent mesh size
-!  TEQC : ratio between REFLCAPE and the model equivalent mesh size
-
-!  TEQK, TEQC are to be used in the PHYSICS.
-
-REAL(KIND=JPRB),ALLOCATABLE:: RCOLON(:)
-REAL(KIND=JPRB),ALLOCATABLE:: RSILON(:)
-REAL(KIND=JPRB),ALLOCATABLE:: RINDX(:)
-REAL(KIND=JPRB),ALLOCATABLE:: RINDY(:)
-REAL(KIND=JPRB),ALLOCATABLE:: RATATH(:)
-REAL(KIND=JPRB),ALLOCATABLE:: RATATX(:)
-
-INTEGER(KIND=JPIM),ALLOCATABLE:: NLOEN(:)
-INTEGER(KIND=JPIM),ALLOCATABLE,TARGET :: NLOENG(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NMEN(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NMENTC(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NMENG(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NDGLU(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NSTAGP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NESTAGP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NTSTAGP(:)
-INTEGER(KIND=JPIM),ALLOCATABLE, TARGET :: NGPTOTL(:,:)
-
+REAL(KIND=JPRB) :: VP00
 REAL(KIND=JPRB),ALLOCATABLE:: VALH(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VBH(:)
-REAL(KIND=JPRB),ALLOCATABLE:: VAF(:)
-REAL(KIND=JPRB),ALLOCATABLE:: VBF(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VETAH(:)
+REAL(KIND=JPRB),ALLOCATABLE:: VETAF(:)
+REAL(KIND=JPRB),ALLOCATABLE:: VCUICO(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: VCUICOH(:,:)
+REAL(KIND=JPRB) :: VRLEVX
+INTEGER(KIND=JPIM),ALLOCATABLE:: NVAUTF(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NVAUTH(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VAH(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VC(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VDELB(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VDELA(:)
-REAL(KIND=JPRB),ALLOCATABLE:: VETAF(:)
+REAL(KIND=JPRB),ALLOCATABLE:: VAF(:)
+REAL(KIND=JPRB),ALLOCATABLE:: VBF(:)
 REAL(KIND=JPRB),ALLOCATABLE:: VRDETAH(:)
-REAL(KIND=JPRB),ALLOCATABLE:: VCUICO(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: VCUICOH(:,:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NVAUTF(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: NVAUTH(:)
+REAL(KIND=JPRB) :: TOPPRES
 
-INTEGER(KIND=JPIM) :: NSTTYP
-INTEGER(KIND=JPIM) :: NHTYP
-INTEGER(KIND=JPIM) :: NGPTOT
-INTEGER(KIND=JPIM) :: NGPTOT_CAP
-INTEGER(KIND=JPIM) :: NGPTOTG
-INTEGER(KIND=JPIM) :: NGPTOTMX
+!     ------------------------------------------------------------------
+
+!*    * Miscellaneous
+
+!     NBEEGP : ???
+!     NBNEGP : ???
+
 INTEGER(KIND=JPIM) :: NBEEGP
 INTEGER(KIND=JPIM) :: NBNEGP
-REAL(KIND=JPRB) :: RMUCEN
-REAL(KIND=JPRB) :: RLOCEN
-REAL(KIND=JPRB) :: RSTRET
-REAL(KIND=JPRB) :: R4JP
-REAL(KIND=JPRB) :: RC2P1
-REAL(KIND=JPRB) :: RC2M1
-REAL(KIND=JPRB) :: RCOR0
-REAL(KIND=JPRB) :: RCOR1
-REAL(KIND=JPRB) :: RCOR2
-REAL(KIND=JPRB) :: REFLKUO
-REAL(KIND=JPRB) :: REFLCAPE
-REAL(KIND=JPRB) :: TEQK
-REAL(KIND=JPRB) :: TEQC
-REAL(KIND=JPRB) :: VP00
-REAL(KIND=JPRB) :: VRLEVX
-REAL(KIND=JPRB) :: RNLGINC
 
 !     ------------------------------------------------------------------
 END MODULE YOMGEM

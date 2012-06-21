@@ -1,5 +1,6 @@
 SUBROUTINE INIPZ(POCE,PSPCM,KPDG)
 
+#ifdef DOC
 !**** *INIPZ*
 
 !     PURPOSE.
@@ -30,9 +31,6 @@ SUBROUTINE INIPZ(POCE,PSPCM,KPDG)
 !     EXTERNALS.
 !     ----------
 
-!           TRACARE
-!           TRARECA
-
 !     AUTHOR.
 !     -------
 
@@ -48,7 +46,13 @@ SUBROUTINE INIPZ(POCE,PSPCM,KPDG)
 ! Modified : 01-03-08 S. Alexandru management of the extension zone
 !                                  introduction of sea fraction
 !                                  unified notations for cost functions
-! Modified : 01-11-19 D. Giard    memory saving (allocatable arrays)
+! Modified : 01-11-19 D. Giard  memory saving (allocatable arrays)
+! Modified : 02-11-25 D. Giard  new formulation for extension zone
+! Modified : 04-01-07 D. Giard  XPDS set to 0 by default
+! Modified : 05-04-04 D. Giard  old ARPEGE cost function removed
+!     ------------------------------------------------------------------
+
+#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -57,10 +61,8 @@ USE YOMDIM   , ONLY : NDGLG    ,NDLON    ,NDGUXG   ,NDLUXG
 USE PTRSPOR  , ONLY : XREV     ,XPDS     ,XEXT
 USE YOMLEG   , ONLY : RMU
 USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NTSTAGP  ,RSTRET
-USE YOMDIL   , ONLY : NPOTYP   ,SLAPO    ,GLAPO    ,SLOPO    ,GLOPO    ,FACDI
-USE YOMCST   , ONLY : RPI
-USE YOMCLA   , ONLY : FACE     ,QMAX     ,QMIN     ,HMIN     ,&
- & XINCOC   ,LNEWORO  ,LNEWORO2  
+USE YOMCLA   , ONLY : QMAX     ,QMIN     ,HMIN     ,XINCOC   ,SCEXT    ,&
+ & LNEWORO  ,LNEWORO2  
 USE YOMCT0   , ONLY : LELAM
 
 IMPLICIT NONE
@@ -68,31 +70,25 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPDG 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POCE(KPDG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPCM 
-REAL(KIND=JPRB) ,ALLOCATABLE :: ZSLAC(:),ZSLOC(:),ZCLOC(:)
-REAL(KIND=JPRB) ,ALLOCATABLE :: ZSLAR(:),ZSLOR(:),ZCLOR(:)
-REAL(KIND=JPRB) ,ALLOCATABLE :: ZRMUP2(:)
+
 REAL(KIND=JPRB) :: ZOCE(NDLON,NDGLG)
-
-INTEGER(KIND=JPIM) :: IADL(NDGLG)
-
-INTEGER(KIND=JPIM) :: IADR, INDC, INDK, JI, JL
-
-REAL(KIND=JPRB) :: ZC12M1, ZC12P1, ZC2, ZC22M1, ZC22P1, ZC2M1,&
- & ZC2P1, ZFACDN, ZFAK, ZFPRIM1, ZFPRIM2, &
- & ZMU, ZPIS2, Z2PI, ZRMUP1, ZLAMBDA  
+REAL(KIND=JPRB) :: ZC2, ZC2M1, ZC2P1, ZFAK, ZMU, ZEPS, ZLA, ZLO, ZDI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "tracare.intfb.h"
-#include "trareca.intfb.h"
+INTEGER(KIND=JPIM) :: IADL(NDGLG)
+INTEGER(KIND=JPIM) :: IADR, INDC, INDK, JI, JL
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('INIPZ',0,ZHOOK_HANDLE)
 
 !*    1. SET INITIAL VALUES.
 !        -------------------
 
+XPDS(:)= 0.0_JPRB
+
 !*    1.1. MANAGEMENT OF ADDRESSES
 
-IF (LHOOK) CALL DR_HOOK('INIPZ',0,ZHOOK_HANDLE)
 IF (LELAM) THEN
   IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
 ELSE
@@ -124,109 +120,25 @@ ENDIF
 
 XEXT(:,:)= 1.0_JPRB
 
-!XEXT(:,:)= -ZERO_
-!IF (LELAM) THEN
-!  DO JL=1,NDGUXG
-!    DO JI=1,NDLUXG
-!      XEXT(JI,JL)= _ONE_
-!    ENDDO
-!    DO JI=NDLUXG+1,NDLON
-!      XEXT(JI,JL)= _ZERO_
-!    ENDDO
-!  ENDDO
-!  DO JL=NDGUXG+1,NDGLG
-!    DO JI=1,NDLON
-!      XEXT(JI,JL)= _ZERO_
-!    ENDDO
-!  ENDDO
-!ELSE
-!  DO JL=1,NDGLG
-!    DO JI=1,NLOENG(JL)
-!     XEXT(JI,JL)= _ONE_
-!    ENDDO
-!  ENDDO
-!ENDIF
-
-!     ------------------------------------------------------------------
-
-!*    2. OLD COST FUNCTION. 
-!        ------------------
-
-IF (.NOT.LNEWORO.AND..NOT.LNEWORO2) THEN
-
-!*    2.1. CALCULATION OF THE LOCAL DILATATION FACTOR.
-
-  IF (LELAM) THEN
-    DO JL=1,NDGLG
-      DO JI=1,NLOENG(JL)
-        IADR= JI+IADL(JL)
-        XPDS(IADR)= 1.0_JPRB
-      ENDDO
-    ENDDO
-  ELSE
-    ALLOCATE ( ZSLAC(NDLON) )
-    ALLOCATE ( ZSLOC(NDLON) )
-    ALLOCATE ( ZCLOC(NDLON) )
-    ALLOCATE ( ZSLAR(NDLON) )
-    ALLOCATE ( ZSLOR(NDLON) )
-    ALLOCATE ( ZCLOR(NDLON) )
-    ALLOCATE ( ZRMUP2(NDLON) )
-
-    ZPIS2= RPI/2.0_JPRB
-    Z2PI= 2.0_JPRB*RPI
-    ZFACDN= FACDI*SQRT(FACE)
-    ZC12M1= ZFACDN*ZFACDN - 1.0_JPRB
-    ZC12P1= ZFACDN*ZFACDN + 1.0_JPRB
-    ZC22M1= FACDI*FACDI - 1.0_JPRB
-    ZC22P1= FACDI*FACDI + 1.0_JPRB
-
-    DO JL=1,NDGLG
-      DO JI=1,NLOENG(JL)
-        ZLAMBDA= (Z2PI/REAL(NLOENG(JL),JPRB)) * REAL(JI-1,JPRB)
-        ZSLAC(JI)= RMU(JL)
-        ZCLOC(JI)= COS(ZLAMBDA)
-        ZSLOC(JI)= SIN(ZLAMBDA)
-        ZRMUP2(JI)= - SIN(ZPIS2 - ASIN(RMU(JL))) * ZCLOC(JI)
-      ENDDO
-      CALL TRACARE(ZSLAC,ZSLOC,ZCLOC,ZSLAR,ZSLOR,ZCLOR,NLOENG(JL),&
-       & SLAPO,GLAPO,SLOPO,GLOPO,FACDI,NPOTYP)  
-      CALL TRARECA(ZSLAC,ZSLOC,ZCLOC,ZSLAR,ZSLOR,ZCLOR,NLOENG(JL),&
-       & SLAPO,GLAPO,SLOPO,GLOPO,ZFACDN,NPOTYP)  
-      DO JI=1,NLOENG(JL)
-        ZRMUP1= - SIN(ZPIS2 - ASIN(ZSLAC(JI))) * ZCLOC(JI)
-        ZFPRIM1= ((ZC12P1 + ZC12M1*ZRMUP1)*0.5_JPRB/ZFACDN)**2
-        ZFPRIM2= ((ZC22P1 + ZC22M1*ZRMUP2(JI))*0.5_JPRB/FACDI)**2
-        IADR= JI+IADL(JL)
-        XPDS(IADR)= ZFPRIM1/ZFPRIM2
-      ENDDO
-    ENDDO
-
-    DEALLOCATE ( ZSLAC )
-    DEALLOCATE ( ZSLOC )
-    DEALLOCATE ( ZCLOC )
-    DEALLOCATE ( ZSLAR )
-    DEALLOCATE ( ZSLOR )
-    DEALLOCATE ( ZCLOR )
-    DEALLOCATE ( ZRMUP2 )
-  ENDIF
-
-!*    2.2. INCREASE OF THE WEIGHTS OVER OCEANS.
-
+IF (LELAM .AND. SCEXT > 0.0_JPRB) THEN
+  ZEPS=1.E-1_JPRB
+  ZLA=MAX(ZEPS,0.5_JPRB*(NDGLG-NDGUXG))**2
+  ZLO=MAX(ZEPS,0.5_JPRB*(NDLON-NDLUXG))**2
   DO JL=1,NDGLG
-    DO JI=1,NLOENG(JL)
-      IADR= JI+IADL(JL)
-      IF (ZOCE(JI,JL) > PSPCM) THEN
-        XPDS(IADR)= XINCOC*XPDS(IADR)
-      ENDIF
+    DO JI=1,NDLON
+      ZDI=MAX(REAL((JL-NDGUXG)*(NDGLG-JL),JPRB)/ZLA,&
+             &REAL((JI-NDLUXG)*(NDLON-JI),JPRB)/ZLO,0.0_JPRB)
+      XEXT(JI,JL)= 1.0_JPRB/(1.0_JPRB+SCEXT*ZDI)
     ENDDO
   ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-!*    3. NEW COST FUNCTION : BOUTELOUP.
+!*    2. NEW COST FUNCTION : BOUTELOUP.
 !        ------------------------------
 
-ELSEIF ( LNEWORO.AND..NOT.LNEWORO2 ) THEN
+IF (LNEWORO) THEN
 
   ZC2P1= RSTRET*RSTRET+1.0_JPRB
   ZC2M1= RSTRET*RSTRET-1.0_JPRB
@@ -247,10 +159,10 @@ ELSEIF ( LNEWORO.AND..NOT.LNEWORO2 ) THEN
 
 !     ------------------------------------------------------------------
 
-!*    4. NEW COST FUNCTION : JERCZYNSKI.
+!*    3. NEW COST FUNCTION : JERCZYNSKI.
 !        -------------------------------
 
-ELSEIF ( LNEWORO2.AND..NOT.LNEWORO ) THEN
+ELSEIF (LNEWORO2) THEN
 
   ZC2= (RSTRET*RSTRET-1.0_JPRB)/(RSTRET*RSTRET+1.0_JPRB)
   DO JL=1,NDGLG

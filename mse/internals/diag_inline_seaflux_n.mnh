@@ -1,0 +1,113 @@
+!     ######spl
+       SUBROUTINE DIAG_INLINE_SEAFLUX_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA, &
+                                         PHT, PHW,                                     &
+                                         PCD, PCDN, PCH, PRI, PHU, PZ0H,               &
+                                         PSFTH, PSFTQ, PSFZON, PSFMER,                 &
+                                         PDIR_SW, PSCA_SW, PLW,                        &
+                                         PDIR_ALB, PSCA_ALB, PEMIS, PTRAD              )
+!     ###############################################################################
+!
+!!****  *DIAG_INLINE_SEAFLUX_n * - computes diagnostics during SEAFLUX time-step
+!!
+!!    PURPOSE
+!!    -------
+!
+!!**  METHOD
+!!    ------
+!!
+!!    REFERENCE
+!!    ---------
+!!      
+!!
+!!    AUTHOR
+!!    ------
+!!     V. Masson 
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004
+!!------------------------------------------------------------------
+!
+
+!
+!
+USE MODD_CSTS,           ONLY : XTT
+USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET, XT2M, XQ2M, XZON10M, XMER10M, &
+                                XRN, XH, XLE, XGFLUX, XRI
+!
+USE MODI_PARAM_CLS
+USE MODI_CLS_2M
+USE MODI_CLS_WIND
+USE MODI_DIAG_SURF_BUDGET_WATER
+! 
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:), INTENT(IN) :: PTA    ! atmospheric temperature
+REAL, DIMENSION(:), INTENT(IN) :: PTS    ! surface temperature
+REAL, DIMENSION(:), INTENT(IN) :: PQA    ! atmospheric specific humidity
+REAL, DIMENSION(:), INTENT(IN) :: PPA    ! atmospheric level pressure
+REAL, DIMENSION(:), INTENT(IN) :: PPS    ! surface pressure
+REAL, DIMENSION(:), INTENT(IN) :: PRHOA  ! air density
+REAL, DIMENSION(:), INTENT(IN) :: PZONA  ! zonal wind
+REAL, DIMENSION(:), INTENT(IN) :: PMERA  ! meridian wind
+REAL, DIMENSION(:), INTENT(IN) :: PHT    ! atmospheric level height
+REAL, DIMENSION(:), INTENT(IN) :: PHW    ! atmospheric level height for wind
+REAL, DIMENSION(:), INTENT(IN) :: PCD    ! drag coefficient for momentum
+REAL, DIMENSION(:), INTENT(IN) :: PCDN   ! neutral drag coefficient
+REAL, DIMENSION(:), INTENT(IN) :: PCH    ! drag coefficient for heat
+REAL, DIMENSION(:), INTENT(IN) :: PRI    ! Richardson number
+REAL, DIMENSION(:), INTENT(IN) :: PHU    ! near-surface humidity
+REAL, DIMENSION(:), INTENT(IN) :: PZ0H   ! roughness length for heat
+REAL, DIMENSION(:), INTENT(IN) :: PSFZON ! zonal friction
+REAL, DIMENSION(:), INTENT(IN) :: PSFMER ! meridian friction
+REAL, DIMENSION(:), INTENT(IN) :: PSFTH  ! heat flux  (W/m2)
+REAL, DIMENSION(:), INTENT(IN) :: PSFTQ  ! water flux (kg/m2/s)
+REAL, DIMENSION(:,:),INTENT(IN):: PDIR_SW   ! direct  solar radiation (on horizontal surf.)
+!                                           !                                       (W/m2)
+REAL, DIMENSION(:,:),INTENT(IN):: PSCA_SW   ! diffuse solar radiation (on horizontal surf.)
+!                                           !                                       (W/m2)
+REAL, DIMENSION(:), INTENT(IN) :: PLW       ! longwave radiation (on horizontal surf.)
+REAL, DIMENSION(:), INTENT(IN) :: PTRAD     ! radiative temperature                 (K)
+REAL, DIMENSION(:,:),INTENT(IN):: PDIR_ALB  ! direct albedo for each spectral band  (-)
+REAL, DIMENSION(:,:),INTENT(IN):: PSCA_ALB  ! diffuse albedo for each spectral band (-)
+REAL, DIMENSION(:), INTENT(IN) :: PEMIS     ! emissivity                            (-)
+!
+!*      0.2    declarations of local variables
+!
+!-------------------------------------------------------------------------------------
+!
+IF (N2M==1) THEN
+        
+  CALL PARAM_CLS(PTA, PTS, PQA, PPA, PRHOA, PZONA, PMERA, PHT, PHW, &
+                 PSFTH, PSFTQ, PSFZON, PSFMER,                      & 
+                 XT2M, XQ2M, XZON10M, XMER10M                       )
+  !
+  !* Richardson number
+  !
+  XRI = PRI
+  !
+ELSE IF (N2M==2) THEN
+  CALL CLS_2M(PTA, PQA, PPA, PPS, PHT,         &
+              PCD, PCH, PRI,                   &
+              PTS, PHU, PZ0H,                  &
+              XT2M, XQ2M                       )
+  CALL CLS_WIND(PZONA, PMERA, PHW,             &
+                PCD, PCDN, PRI,                &
+                XZON10M, XMER10M               )
+  XRI = PRI
+END IF
+!
+IF (LSURF_BUDGET) THEN
+  !
+  CALL  DIAG_SURF_BUDGET_WATER (XTT-2., PRHOA, PSFTH, PSFTQ,          &
+                                PDIR_SW, PSCA_SW, PLW,                &
+                                PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
+                                XRN, XH, XLE, XGFLUX                  )
+  !
+END IF
+!
+!-------------------------------------------------------------------------------------
+!
+END SUBROUTINE DIAG_INLINE_SEAFLUX_n

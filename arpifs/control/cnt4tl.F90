@@ -10,7 +10,7 @@ USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
  & NFRGRA   ,NSIM4DL  ,LTWINC   ,LTWANA   ,LJCDFI   ,LTRREF   ,&
  & LAVARC   ,LMODERR  
 USE YOMHCP   , ONLY : NHECP
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
+USE YOMCT0   , ONLY : LFPART2   ,LNHDYN   ,NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
  & NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
  & NFRDHFD  ,NFRDHP   ,NPRINTLEV,NFRMASSCON,&
  & LFDBOP   ,LTWOTL   ,LSITRIC  ,LOBS  ,&
@@ -23,7 +23,7 @@ USE YOMDYN   , ONLY : TSTEP    ,TDT      ,LSTRHD   ,LSIDG    ,HDTIME_STRHD ,&
  & NSITER   ,NCURRENT_ITER
 USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
 USE YOMCFU   , ONLY : NFRCFU
-USE YOMXFU   , ONLY : NFRXFU
+USE YOMXFU   , ONLY : NFRXFU   ,NFRRAZ
 USE YOMRES   , ONLY : NFRRES
 USE YOMVRTL  , ONLY : L131TL,LOBSTL
 USE YOMSKF   , ONLY : LTWSKFY
@@ -33,7 +33,7 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMTLEVOL, ONLY : LTLEVOL
 USE YEMCT0   , ONLY : LE0COTA  ,NFRLSG
-
+USE YEMJK    , ONLY : LEJK
 !  - EXTRA MODULES NECESSARY FOR THE USE OF THE DFI APPLIED TO THE INCREMENTS
 
 USE YOMDFI     , ONLY : NSTDFI
@@ -45,8 +45,6 @@ USE YOMLCZ   , ONLY: L_SOS, L_EOFS, NSTEPS_PER_STATE, YSTATE_VECTOR_4D, LOCNORM
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 USE MODEL_ERROR, ONLY: LMODFORC
 USE CONTROL_VECTORS
-
-#ifdef DOC
 
 !**** *CNT4TL*  - Controls tangent linear model at level 4
 
@@ -112,10 +110,12 @@ USE CONTROL_VECTORS
 !   10-Jun-2004 J. Masek    NH cleaning (LPC_NOTR)
 !   01-Jul-2004 K. Yessad   Cleaning in PC scheme, and paragraph numbering
 !      harmonisation with the direct code.
-! End Modifications
+!   R. El Khatib : 05-02-21 specific frequency array to reset instant. fluxes
 !   Y.Tremolet    18-Mar-2004 Model error changes
+!        V.Guidard&C.Fischer: 01-Apr-2004 Introduction of Jk event
+!   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
+! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -154,6 +154,8 @@ INTEGER(KIND=JPIM) :: IDHFDTS(0:NSTOP/NFRDHFD)
 INTEGER(KIND=JPIM) :: IDHPTS(0:NSTOP/NFRDHP)
 ! - IXFUTS : CONTROLS INSTANTANEOUS FLUX WRITE-UP
 INTEGER(KIND=JPIM) :: IXFUTS(0:NSTOP/NFRXFU)
+! - IRAZTS : CONTROLS INSTANTANEOUS FLUX RESET
+INTEGER(KIND=JPIM) :: IRAZTS(0:NSTOP/NFRRAZ)
 ! - IANATS : ARRAY CONTAINING ITERATIONS FOR WHICH THE ANALYSIS
 !        MUST BE WRITTEN ON FILE, POST-PROCESSED TO MODEL LEVELS.
 INTEGER(KIND=JPIM) :: IANATS(0:NSIM4DL/NFRANA)
@@ -194,6 +196,7 @@ END INTERFACE
 #include "ecopsp.intfb.h"
 #include "edigfil.intfb.h"
 #include "elsin0ta.intfb.h"
+#include "evarjk.intfb.h"
 #include "iopack.intfb.h"
 #include "lcnortl.intfb.h"
 #include "moevar.intfb.h"
@@ -212,6 +215,7 @@ END INTERFACE
 #include "suhdf.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
+#include "sunhsi.intfb.h"
 #include "sutric.intfb.h"
 #include "updtim.intfb.h"
 #include "wrmoderr.intfb.h"
@@ -235,7 +239,7 @@ LL3DVAR=(NCONF == 131.AND.NSTOP == 0)
 !              ---------------------------------
 
 CALL MONIO(IPOSTS,IPISPS,IHISTS,IGDITS,ISDITS,IDHFGTS,IDHFZTS,&
- & IDHFDTS,IDHPTS,ICFUTS,IXFUTS,IRESTS,IMASSCONS )  
+ & IDHFDTS,IDHPTS,ICFUTS,IXFUTS,IRESTS,IMASSCONS,IRAZTS)
 CALL MONVAR(IREFTS,IANATS,IGRATS,IHECPS)
 
 IAVARE=1
@@ -324,17 +328,21 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
   IF (.NOT.LELAM) THEN
 
     ! * SI scheme:
-    IF (LSIDG) THEN
-      CALL SUHEG
-    ENDIF
-    IF (LSITRIC.AND.(JSTEP == NSTAR2.OR.(JSTEP == 1.AND..NOT.LTWOTL))) THEN
-      CALL SUTRIC
+    IF (LNHDYN) THEN
+      CALL SUNHSI(NULOUT,.FALSE.)
+    ELSE
+      IF (LSIDG) THEN
+        CALL SUHEG
+      ENDIF
+      IF (LSITRIC.AND.(JSTEP == NSTAR2.OR.(JSTEP == 1.AND..NOT.LTWOTL))) THEN
+        CALL SUTRIC
+      ENDIF
     ENDIF
 
     ! * HD scheme:
     LLSLHD_TL=.FALSE.
     IF (LSLHD.AND.(JSTEP == NSTAR2)) THEN
-      ! * No SLHD diffusion in the TL code => the setup of the horizontal
+      ! * No SLHD diffusion in the TL code => the .etup of the horizontal
       !   diffusion must be done again because the setup of the horizontal
       !   done in the direct code was a "SLHD" one.
       !   When called, SUHDU resets HDTIME_STRHD to ABS(TDT) and the second
@@ -460,7 +468,8 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
 !*       3.9  Post-processing time step
 
   IF (LLPLPP .AND. (LTLEVOL .OR. NSIM4D==NSIM4DL &
-  & .OR. (.NOT.LECMWF .AND. IANATS(NSIM4D/NFRANA) == 1 .AND.MOD(NSIM4D,NFRANA) == 0) )) THEN
+   & .OR. (.NOT.LECMWF .AND. IANATS(NSIM4D/NFRANA) == 1 & 
+   & .AND.MOD(NSIM4D,NFRANA) == 0) )) THEN
     CLCONF(1:9)='A00000000'
     LLFDBOP=LFDBOP
     LFDBOP=.FALSE.
@@ -500,6 +509,16 @@ TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
     CALL AVARC(IAVARE)
     IAVARE = IAVARE + 1
   ENDIF
+
+ !* 3.9.5 Comparison to the global analysis
+   ! Not managed in the 4DVAR framework
+     IF (LELAM) THEN
+      IF (LEJK.AND.(JSTEP==0)) CALL EVARJK
+     ENDIF
+
+
+
+
 
 !*       3.10  Ordinary time step (predictor if PC scheme).
 

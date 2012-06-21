@@ -1,7 +1,7 @@
 SUBROUTINE LASSIE(KPROMA,KSTART,KPROF,KFLEV,&
  & LDTWOTL,LDSPRT,LDIMPF,PRD,&
- & PUT0,PVT0,PDIVT0,PQT0,PLT0,PIT0,&
- & PUT9,PVT9,PDIVT9,PQT9,PLT9,PIT9,&
+ & PUT0,PVT0,PDIVT0,PQT0,PLT0,PIT0,PRT0,PST0,PGT0,&
+ & PUT9,PVT9,PDIVT9,PQT9,PLT9,PIT9,PRT9,PST9,PGT9,&
  & PTT0L,PTT0M,PSPT0L,PSPT0M,&
  & PTT9L,PTT9M,PSPT9L,PSPT9M,&
  & PRCORI,&
@@ -40,12 +40,18 @@ SUBROUTINE LASSIE(KPROMA,KSTART,KPROF,KFLEV,&
 !          PQT0     - humidity at t.
 !          PLT0     - cloud liquid water at t.
 !          PIT0     - cloud ice at t.
+!          PRT0     - rain at t.
+!          PST0     - snow at t.
+!          PGT0     - graupel at t.
 !          PUT9     - U-component of the wind at t-dt.
 !          PVT9     - V-component of the wind at t-dt.
 !          PDIVT9   - divergence at t-dt.
 !          PQT9     - humidity at t-dt.
 !          PLT9     - liquid water at t-dt.
 !          PIT9     - ice at t-dt.
+!          PRT9     - rain at t-dt.
+!          PST9     - snow at t-dt.
+!          PGT9     - graupel at t-dt.
 !          PTT0L    - zonal derivative of the t temperature.
 !          PTT0M    - meridian derivative of the t temperature.
 !          PSPT0L   - zonal derivative of the pressure
@@ -106,15 +112,17 @@ SUBROUTINE LASSIE(KPROMA,KSTART,KPROF,KFLEV,&
 !         - rewrite according the Eulerian code using SITNU and SIGAM.
 !         - additional cleaning.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified 04-02-06: Y. Seity : new arguments to GPRCP (rain, snow and graupel)
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -129,12 +137,18 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIT0(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT0(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PST0(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIT9(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT9(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PST9(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0L(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0M(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0L(KPROMA) 
@@ -152,13 +166,17 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0L(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT0M(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT9L(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGAGT9M(KPROMA,KFLEV) 
-! * OUTPUT:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZCP9 (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZR9  (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZKAP9(KPROMA,KFLEV)
 
 INTEGER(KIND=JPIM) :: IPROFS, JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "gprcp.intfb.h"
 #include "sigam.intfb.h"
@@ -167,6 +185,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LASSIE',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IPROFS=KPROF-KSTART+1
 
 ! * Variables at time 0 (SL3TL and SL2TL).
@@ -194,14 +215,16 @@ ENDIF
 
 IF (LDSPRT) THEN
   IF (LDTWOTL) THEN
-    CALL GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQT0,PIT0,PLT0,ZCP9,ZR9,ZKAP9)
+    CALL GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQT0,PIT0,PLT0,PRT0,PST0,PGT0,&
+     & ZCP9,ZR9,ZKAP9)  
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
         PTOD0(JROF,JLEV)=PRD*PTOD0(JROF,JLEV)/ZR9(JROF,JLEV)
       ENDDO
     ENDDO
   ELSE
-    CALL GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQT9,PIT9,PLT9,ZCP9,ZR9,ZKAP9)
+    CALL GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQT9,PIT9,PLT9,PRT9,PST9,PGT9,&
+     & ZCP9,ZR9,ZKAP9)  
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
         PTOD0(JROF,JLEV)=PRD*PTOD0(JROF,JLEV)/ZR9(JROF,JLEV)

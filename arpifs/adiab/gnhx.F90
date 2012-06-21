@@ -1,17 +1,21 @@
 SUBROUTINE GNHX( &
+ ! ----- INPUT ---------------------------------------------------------------
  & KPROMA   ,KSTART   ,KEND     ,POROGL   ,POROGM   , &
- & POROGLL  ,POROGLM  ,POROGMM  ,PSP      ,PSPL     , &
+ & PSP      ,PSPL     , &
  & PSPM     ,PT       ,PTL      ,PTM      ,PQ       , &
  & PQL      ,PQM      ,PL       ,PLL      ,PLM      , &
- & PI       ,PIL      ,PIM      ,PUF      ,PUFL     , &
- & PVF      ,PVFL     ,PVOR     ,PDIV     ,PPD      , &
- & PPDL     ,PPDM     ,PNHX                           &
+ & PI       ,PIL      ,PIM      ,PR       ,PS       , &
+ & PG       ,PUF      ,PVF      ,PSPD     ,PSPDL    ,PSPDM    , &
+ ! ----- OUTPUT --------------------------------------------------------------
+ & PNHX &
  & )
 
 ! -----
-! REMARK:
-! Variables PLL, PLM, PIL, PIM are not used currently, but they
-! might be needed in corrected version of GPRT.
+! REMARKS:
+!  - Variables PLL, PLM, PIL, PIM are not used currently, but they
+!    might be needed in corrected version of GPRT.
+!  - The structure of this routine must remain consistent with the
+!    one of CPG_GP.
 ! -----
 
 #ifdef DOC
@@ -19,7 +23,7 @@ SUBROUTINE GNHX( &
 
 ! Purpose
 ! -------
-!   Diagnose X-term (D3 = D + X + dw/dz)
+!   Diagnose X-term (D3 = D + X + (Rd/R) dver)
 
 ! Interface
 ! ---------
@@ -28,12 +32,9 @@ SUBROUTINE GNHX( &
 !   KEND    - end of work
 !   POROGL  - zonal gradient of surface geopotential
 !   POROGM  - meridional gradient of surface geopotential
-!   POROGLL - xx derivative of surface geopotential
-!   POROGLM - xy derivative of surface geopotential
-!   POROGMM - yy derivative of surface geopotential
-!   PSP     - ln(pi_S)
-!   PSPL    - zonal gradient of ln(pi_S)
-!   PSPM    - meridional gradient of ln(pi_S)
+!   PSP     - ln(prehyds)
+!   PSPL    - zonal gradient of ln(prehyds)
+!   PSPM    - meridional gradient of ln(prehyds)
 !   PT      - temperature T
 !   PTL     - zonal gradient of temperature
 !   PTM     - meridional gradient of temperature
@@ -46,15 +47,14 @@ SUBROUTINE GNHX( &
 !   PI      - specific mass of ice qi
 !   PIL     - zonal gradient of qi
 !   PIM     - meridional gradient of qi
+!   PR      - specific mass of rain qr
+!   PS      - specific mass of snow qs
+!   PG      - specific mass of graupel qg
 !   PUF     - U-wind at full levels
-!   PUFL    - zonal gradient of U-wind at full levels
 !   PVF     - V-wind at full levels
-!   PVFL    - zonal gradient of V-wind at full levels
-!   PVOR    - vorticity
-!   PDIV    - divergence D
-!   PPD     - NH pressure departure (depends on NPDVAR)
-!   PPDL    - zonal gradient of NH pressure departure
-!   PPDM    - meridional gradient of NH pressure departure
+!   PSPD    - NH pressure departure (depends on NPDVAR)
+!   PSPDL   - zonal gradient of NH pressure departure
+!   PSPDM   - meridional gradient of NH pressure departure
 !   PNHX    - X-term
 
 ! Externals
@@ -74,19 +74,19 @@ SUBROUTINE GNHX( &
 ! -------------
 !   11-Oct-2002 J. Masek      Subroutine enters al25t2 together with a new
 !                             sponge. Removed bug: Forgotten conversion
-!                             ln(pi_S) ---> pi_S.
+!                             ln(prehyds) ---> prehyds.
 !   31-Jan-2003 P. Smolikova  cleaning, use of KPROMA
 !   01-Oct-2003 M. Hamrud     CY28 Cleaning
 !   03-Jun-2004 J. Masek      NH cleaning (NPDVAR)
+!   24-Jan-2005 K. Yessad     cleaning and more modularization.
 ! End Modifications
 !---------------------------------------------------------------------
 #endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCST   , ONLY : RD       ,RV
-USE YOMCT0   , ONLY : LSPRT
+USE YOMCT0   , ONLY : LNHDYN   ,LSPRT
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMDYNA  , ONLY : NPDVAR
 USE YOMGEM   , ONLY : VAH      ,VBH      ,VDELB    ,VC
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
@@ -100,85 +100,99 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL (KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM (KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGLL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGLM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGMM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP    (KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL   (KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM   (KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT     (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL    (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM    (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ     (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQL    (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM    (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PL     (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLL    (KPROMA, NFLEVG) ! arg NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLM    (KPROMA, NFLEVG) ! arg NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PI     (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIL    (KPROMA, NFLEVG) ! arg NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIM    (KPROMA, NFLEVG) ! arg NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUF    (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUFL   (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVF    (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVFL   (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR   (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIV   (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPD    (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPDL   (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPDM   (KPROMA, NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNHX   (KPROMA, NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT     (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL    (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM    (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ     (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQL    (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQM    (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PL     (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLL    (KPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLM    (KPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PI     (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIL    (KPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PIM    (KPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PR     (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PS     (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PG     (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUF    (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVF    (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPD   (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDL  (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDM  (KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNHX   (KPROMA,NFLEVG) 
 
 ! -----------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JLEV, JROF
+INTEGER(KIND=JPIM) :: JROF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB) :: ZPIS  (KPROMA)          ! surface pressure pi_S
-REAL(KIND=JPRB) :: ZPISL (KPROMA)          ! zonal derivative of pi_S
-REAL(KIND=JPRB) :: ZPISM (KPROMA)          ! meridional derivative of pi_S
-
-! auxiliary variables for the calculation of grad(phi)
-REAL(KIND=JPRB) :: ZCPD  (KPROMA)
-REAL(KIND=JPRB) :: ZCRT  (KPROMA)
-REAL(KIND=JPRB) :: ZCPIS (KPROMA)
-REAL(KIND=JPRB) :: ZDPHI (KPROMA)
-REAL(KIND=JPRB) :: ZRTR  (KPROMA)
+REAL(KIND=JPRB) :: ZPIS  (KPROMA)          ! surface pressure prehyds
+REAL(KIND=JPRB) :: ZPISL (KPROMA)          ! zonal derivative of prehyds 
+REAL(KIND=JPRB) :: ZPISM (KPROMA)          ! meridional derivative of prehyds
 
 REAL(KIND=JPRB) :: ZALPH (KPROMA, NFLEVG)  ! alpha
-REAL(KIND=JPRB) :: ZLNPR (KPROMA, NFLEVG)  ! delta(pi)/pi
-REAL(KIND=JPRB) :: ZDPI  (KPROMA, NFLEVG)  ! delta(pi)
-REAL(KIND=JPRB) :: ZRDPI (KPROMA, NFLEVG)  ! 1/delta(pi)
-REAL(KIND=JPRB) :: ZPIF  (KPROMA, NFLEVG)  ! pi at full levels
-REAL(KIND=JPRB) :: ZRPIF (KPROMA, NFLEVG)  ! 1/pi at full levels
-REAL(KIND=JPRB) :: ZRPP  (KPROMA, NFLEVG)  ! 1/pi**2 at full levels
-REAL(KIND=JPRB) :: ZRTGR (KPROMA, NFLEVG)  ! 1/delta(pi)*(VDELB + VC/pi)
-REAL(KIND=JPRB) :: ZPPI  (KPROMA, NFLEVG)  ! p/pi
+REAL(KIND=JPRB) :: ZALPHL(KPROMA, NFLEVG)  ! zonal comp of grad(alpha)
+REAL(KIND=JPRB) :: ZALPHM(KPROMA, NFLEVG)  ! merid comp of grad(alpha)
+REAL(KIND=JPRB) :: ZALPHPLL(KPROMA,NFLEVG) ! zon comp of grad(alpha+log prehyd)
+REAL(KIND=JPRB) :: ZALPHPLM(KPROMA,NFLEVG) ! mer comp of grad(alpha+log prehyd)
+REAL(KIND=JPRB) :: ZLNPR (KPROMA, NFLEVG)  ! "delta"=delta(prehyd)/prehyd
+REAL(KIND=JPRB) :: ZLNPRL(KPROMA, NFLEVG)  ! zonal comp of grad(delta)
+REAL(KIND=JPRB) :: ZLNPRM(KPROMA, NFLEVG)  ! merid comp of grad(delta)
+
+REAL(KIND=JPRB) :: ZDPI  (KPROMA, NFLEVG)  ! delta(prehyd)
+REAL(KIND=JPRB) :: ZRDPI (KPROMA, NFLEVG)  ! 1/delta(prehyd)
+REAL(KIND=JPRB) :: ZPIH  (KPROMA, 0:NFLEVG)! prehyd at half levels
+REAL(KIND=JPRB) :: ZPIF  (KPROMA, NFLEVG)  ! prehyd at full levels
+REAL(KIND=JPRB) :: ZRPIF (KPROMA, NFLEVG)  ! 1/prehyd at full levels
+REAL(KIND=JPRB) :: ZRPP  (KPROMA, NFLEVG)  ! 1/prehyd**2 at full levels
+REAL(KIND=JPRB) :: ZRTGR (KPROMA, NFLEVG)  ! 1/delta(prehyd)*(VDELB + VC/prehyd)
 REAL(KIND=JPRB) :: ZCP   (KPROMA, NFLEVG)  ! specific heat of air cp
 REAL(KIND=JPRB) :: ZR    (KPROMA, NFLEVG)  ! gas "constatnt" of air R
-REAL(KIND=JPRB) :: ZRR   (KPROMA, NFLEVG)  ! reduced R, i.e. R*pi/p
 REAL(KIND=JPRB) :: ZKAPPA(KPROMA, NFLEVG)  ! kappa = R/cp
 REAL(KIND=JPRB) :: ZRT   (KPROMA, NFLEVG)  ! RT
 REAL(KIND=JPRB) :: ZRTL  (KPROMA, NFLEVG)  ! zonal gradient of RT
 REAL(KIND=JPRB) :: ZRTM  (KPROMA, NFLEVG)  ! meridional gradient of RT
 REAL(KIND=JPRB) :: ZWUV  (KPROMA, NFLEVG)  ! interpolation weights for half 
-                                           ! level wind
 
-REAL(KIND=JPRB) :: ZPHIHL(KPROMA, 0:NFLEVG)  ! zonal component of grad(phi)
-REAL(KIND=JPRB) :: ZPHIHM(KPROMA, 0:NFLEVG)  ! merid component of grad(phi)
-REAL(KIND=JPRB) :: ZPIH  (KPROMA, 0:NFLEVG)  ! pi at half levels
+REAL(KIND=JPRB) :: ZPHIHL(KPROMA, 0:NFLEVG)  ! zonal comp of grad(gz) (half lay)
+REAL(KIND=JPRB) :: ZPHIHM(KPROMA, 0:NFLEVG)  ! merid comp of grad(gz) (half lay)
+REAL(KIND=JPRB) :: ZPHIFL(KPROMA, NFLEVG)    ! zonal comp of grad(gz) (full lay)
+REAL(KIND=JPRB) :: ZPHIFM(KPROMA, NFLEVG)    ! merid comp of grad(gz) (full lay)
 REAL(KIND=JPRB) :: ZUH   (KPROMA, 0:NFLEVG)  ! U-wind at half levels
 REAL(KIND=JPRB) :: ZVH   (KPROMA, 0:NFLEVG)  ! V-wind at half levels
 
+REAL(KIND=JPRB) :: ZNHPREF(KPROMA,NFLEVG)    ! "pre" at full levels.
+REAL(KIND=JPRB) :: ZNHPPI (KPROMA,NFLEVG)    ! "pre/prehyd" at full levels.
+REAL(KIND=JPRB) :: ZRNHPPI(KPROMA,NFLEVG)    ! "prehyd/pre" at full levels.
+REAL(KIND=JPRB) :: ZPDEP  (KPROMA,NFLEVG)    ! "pre-prehyd" at full levels.
+REAL(KIND=JPRB) :: ZNHPREH(KPROMA,0:NFLEVG)  ! "pre" at half levels.
+REAL(KIND=JPRB) :: ZDELNHPRE(KPROMA,NFLEVG)  ! "Delta pre" at full levels.
+REAL(KIND=JPRB) :: ZNHPREL(KPROMA,NFLEVG)    ! zon comp of "grad pre" (full lev)
+REAL(KIND=JPRB) :: ZNHPREM(KPROMA,NFLEVG)    ! mer comp of "grad pre" (full lev)
+REAL(KIND=JPRB) :: ZLNNHPREFL(KPROMA,NFLEVG) ! zon comp grad(ZNHPREF)/ZNHPREF
+REAL(KIND=JPRB) :: ZLNNHPREFM(KPROMA,NFLEVG) ! mer comp grad(ZNHPREF)/ZNHPREF
+REAL(KIND=JPRB) :: ZQCHAL(KPROMA,NFLEVG)     ! zonal comp grad(log(pre/prehyd))
+REAL(KIND=JPRB) :: ZQCHAM(KPROMA,NFLEVG)     ! merid comp grad(log(pre/prehyd))
+
 ! -----------------------------------------------------------------------------
 
+#include "gnhgrpre.intfb.h"
+#include "gnhpre.intfb.h"
+#include "gnhpreh.intfb.h"
+#include "gpgrgeo.intfb.h"
+#include "gpgrxyb.intfb.h"
 #include "gphluv.intfb.h"
 #include "gphlwi.intfb.h"
 #include "gppref.intfb.h"
 #include "gppreh.intfb.h"
 #include "gprcp.intfb.h"
 #include "gprt.intfb.h"
+#include "gpxx.intfb.h"
 #include "gpxyb.intfb.h"
 
 ! -----------------------------------------------------------------------------
@@ -191,148 +205,83 @@ IF (LHOOK) CALL DR_HOOK('GNHX',0,ZHOOK_HANDLE)
 ! computation of pressures
 ! -----
 
-! convert ln(pi_S) to pi_S (same for derivatives)
-DO JROF = KSTART, KEND
-  ZPIS (JROF) = EXP(PSP(JROF))
-  ZPISL(JROF) = ZPIS(JROF)*PSPL(JROF)
-  ZPISM(JROF) = ZPIS(JROF)*PSPM(JROF)
+! convert ln(prehyds) to prehyds (same for derivatives)
+DO JROF=KSTART,KEND
+  ZPIS (JROF)=EXP(PSP(JROF))
+  ZPISL(JROF)=ZPIS(JROF)*PSPL(JROF)
+  ZPISM(JROF)=ZPIS(JROF)*PSPM(JROF)
 ENDDO
 
 ! half level pressure
-DO JROF = KSTART, KEND
-  ZPIH(JROF ,NFLEVG) = ZPIS(JROF)
+DO JROF=KSTART,KEND
+  ZPIH(JROF,NFLEVG)=ZPIS(JROF)
 ENDDO
-CALL GPPREH( &
- & KPROMA   ,KSTART   ,KEND     ,NFLEVG   ,VAH      , &
- & VBH      ,ZPIH                                     &
- & )
+CALL GPPREH(KPROMA,KSTART,KEND,NFLEVG,VAH,VBH,ZPIH)
 
 ! auxiliary quantities
-CALL GPXYB( &
- & KPROMA   ,KSTART   ,KEND     ,NFLEVG   ,VDELB    , &
- & VC       ,ZPIH     ,ZDPI     ,ZRDPI    ,ZLNPR    , &
- & ZALPH    ,ZRTGR    ,ZRPIF    ,ZRPP                 &
- & )
+CALL GPXYB(KPROMA,KSTART,KEND,NFLEVG,VDELB,VC,ZPIH,ZDPI,ZRDPI,ZLNPR, &
+ & ZALPH,ZRTGR,ZRPIF,ZRPP)
 
 ! full level pressure
-CALL GPPREF( &
- & KPROMA   ,KSTART   ,KEND     ,NFLEVG   ,VAH      , &
- & VBH      ,ZALPH    ,ZPIH     ,ZPIF                 &
- & )  
+CALL GPPREF(KPROMA,KSTART,KEND,NFLEVG,VAH,VBH,ZALPH,ZPIH,ZPIF)  
 
-! -----
-! computation of p/pi
-! -----
-
-IF ( NPDVAR == 2 ) THEN
-
-  DO JLEV = 1, NFLEVG
-    DO JROF = KSTART, KEND
-      ZPPI(JROF, JLEV) = EXP(PPD(JROF, JLEV))
-    ENDDO
-  ENDDO
-
-ENDIF
+! additional auxiliary quantities (grad(delta) and grad(alpha) for ex.)
+CALL GPGRXYB(KPROMA,KSTART,KEND,NFLEVG,VC,VBH,&
+ & ZPISL,ZPISM,ZRDPI,ZRPIF,ZRPP,ZLNPR,ZALPH,ZRTGR,&
+ & ZLNPRL,ZLNPRM,ZALPHL,ZALPHM,ZALPHPLL,ZALPHPLM,&
+ & 'GPGRXYB')
 
 ! -----
 ! computation of R, cp, kappa
 ! -----
 
-CALL GPRCP( &
- & KPROMA   ,KSTART   ,KEND     ,NFLEVG   ,PQ       , &
- & PI       ,PL       ,ZCP      ,ZR       ,ZKAPPA     &
- & )  
+CALL GPRCP(KPROMA,KSTART,KEND,NFLEVG,PQ,PI,PL,PR,PS,PG,ZCP,ZR,ZKAPPA)  
 
 ! -----
-! computation of reduced R
+! computation of pre/prehyd and some other "pressure departure" quantities
 ! -----
 
-DO JLEV = 1, NFLEVG
-  DO JROF = KSTART, KEND
-    ZRR(JROF, JLEV) = ZR(JROF, JLEV)/ZPPI(JROF, JLEV)
-  ENDDO
-ENDDO
+CALL GNHPRE(KPROMA,NFLEVG,KSTART,KEND,PSPD,ZPIF,ZNHPREF,ZNHPPI,ZRNHPPI,ZPDEP)
+CALL GNHPREH(KPROMA,NFLEVG,KSTART,KEND,PSPD,ZPIH,ZNHPREH,ZDELNHPRE)
+CALL GNHGRPRE(KPROMA,NFLEVG,KSTART,KEND,ZRTGR,ZPISL,ZPISM, &
+ & ZNHPREF,PSPDL,PSPDM, &
+ & ZNHPREL,ZNHPREM,ZLNNHPREFL,ZLNNHPREFM,ZQCHAL,ZQCHAM &
+ & )
 
 ! -----
 ! computation of RT, grad(RT)
 ! -----
 
-CALL GPRT( &
- & LSPRT    ,KPROMA   ,KSTART   ,KEND     ,NFLEVG   , &
- & RD       ,RV       ,ZR       ,PT       ,PTL      , &
- & PTM      ,PQL      ,PQM      ,ZRT      ,ZRTL     , &
- & ZRTM     ,'GPRT'                                   &
- & )  
+CALL GPRT(LSPRT,KPROMA,KSTART,KEND,NFLEVG,RD,RV,ZR,PT,PTL, &
+ & PTM,PQL,PQM,ZRT,ZRTL,ZRTM,'GPRT')  
 
 ! -----
-! computation of half level wind
+! computation of grad(gz)
+! -----
+
+CALL GPGRGEO(LNHDYN,KPROMA,KSTART,KEND,NFLEVG,&
+ & ZRNHPPI,PT,ZR,ZRTL,ZRTM,&
+ & ZLNPR,ZLNPRL,ZLNPRM,ZALPH,ZALPHL,ZALPHM,&
+ & ZQCHAL,ZQCHAM,POROGL,POROGM,&
+ & ZPHIFL,ZPHIFM,ZPHIHL,ZPHIHM,&
+ & 'GPGRGEO')
+
+! -----
+! computation of half level wind (lvertfe=f only)
 ! -----
 
 ! compute interpolation weights
-CALL GPHLWI( &
- & KPROMA   ,KSTART   ,KEND     ,ZLNPR    ,ZALPH    , &
- & ZWUV     ,'GPHLWI'                                 &
- & )  
+CALL GPHLWI(KPROMA,KSTART,KEND,ZLNPR,ZALPH,ZWUV,'GPHLWI')  
 
 ! interpolate wind into half levels
-CALL GPHLUV( &
- & KPROMA   ,KSTART   ,KEND     ,PUF      ,PVF      , &
- & ZUH      ,ZVH      ,ZWUV     ,POROGL   ,POROGM   , &
- & POROGLL  ,POROGMM  ,POROGLM  ,PVOR     ,PDIV     , &
- & PUFL     ,PVFL     ,ZALPH    ,PT       ,ZRR      , &
- & 'GPHLUV'                                           &
- & )  
+CALL GPHLUV(KPROMA,KSTART,KEND,ZWUV,PUF,PVF,ZUH,ZVH,'GPHLUV')  
 
 ! -----
-! summation of grad(phi), evaluation of terms X
+! computation of term X (not yet coded for lvertfe=t)
 ! -----
 
-! gradient of surface geopotential
-DO JROF = KSTART, KEND
-  ZPHIHL(JROF, NFLEVG) = POROGL(JROF)
-  ZPHIHM(JROF, NFLEVG) = POROGM(JROF)
-ENDDO
-
-DO JLEV = NFLEVG, 1, -1
-
-  IF ( NPDVAR == 2 ) THEN
-
-    DO JROF = KSTART, KEND
-      ZRTR (JROF) = ZRT  (JROF, JLEV)/ZPPI(JROF, JLEV)
-      ZCRT (JROF) = ZLNPR(JROF, JLEV)/ZPPI(JROF, JLEV)
-      ZCPIS(JROF) = -ZRTR(JROF)*VC(JLEV)*ZRPP(JROF, JLEV)
-      ZCPD (JROF) = -ZCRT(JROF)*ZRTR(JROF)*ZPPI(JROF, JLEV)  
-    ENDDO
-
-  ENDIF
-
-  DO JROF = KSTART, KEND
-
-    ! gradient of geopotential
-    ZPHIHL(JROF, JLEV - 1) = ZPHIHL(JROF, JLEV) + &
-     & ZCRT(JROF)*ZRTL(JROF, JLEV) + &
-     & ZCPIS(JROF)*ZPISL(JROF) + &
-     & ZCPD(JROF)*PPDL(JROF, JLEV)  
-    ZPHIHM(JROF, JLEV - 1) = ZPHIHM(JROF, JLEV) + &
-     & ZCRT(JROF)*ZRTM(JROF, JLEV) + &
-     & ZCPIS(JROF)*ZPISM(JROF) + &
-     & ZCPD(JROF)*PPDM(JROF, JLEV)  
-
-    ! geopotential difference across layer
-    ! (be careful ZDPHI > 0 is in fact -delta phi)
-    ZDPHI(JROF) = ZLNPR(JROF, JLEV)*ZRTR(JROF)
-
-    ! computation of X-term
-    PNHX(JROF, JLEV) = ( &
-     & (ZUH(JROF, JLEV) - PUF(JROF, JLEV))*ZPHIHL(JROF, JLEV) + &
-     & (ZVH(JROF, JLEV) - PVF(JROF, JLEV))*ZPHIHM(JROF, JLEV) + &
-     & (PUF(JROF, JLEV) - ZUH(JROF, JLEV - 1))*ZPHIHL(JROF, JLEV - 1) + &
-     & (PVF(JROF, JLEV) - ZVH(JROF, JLEV - 1))*ZPHIHM(JROF, JLEV - 1) &
-     & )/ZDPHI(JROF)
-
-  ENDDO
-
-ENDDO
+CALL GPXX(NFLEVG,KPROMA,KSTART,KEND,ZPHIHL,ZPHIHM, &
+ & ZLNPR,ZNHPPI,PT,ZR,PUF,PVF,ZUH,ZVH,PNHX)
 
 ! -----------------------------------------------------------------------------
 

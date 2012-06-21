@@ -110,6 +110,7 @@ SUBROUTINE ECHIEN(CDNAMC,KNUM,KTYPTR,LDMAP,&
 !        Modified 03-02-27 by S. Petitcol: Correct ZLONC for latlon domains
 !        Modified 12-10-2002 by J. Masek : Bugfix for 2D model (LMAP=.F.).
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modification : 17-Nov-2004 JD Gril (Mercator Rotated-Tilted)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -122,12 +123,6 @@ IMPLICIT NONE
 
 !     ------------------------------------------------------------------
 
-! * JPMXXLEV (resp. JPMXXLAT) should be equal to JPMXLE (resp. JPMXGL) of PARDIM.
-! This mods is to harmonize, waiting for a "cap" parameters module in aux library,
-! harmonized as well with *fa* library - REK.
-INTEGER(KIND=JPIM), PARAMETER :: JPMXXLEV=200
-INTEGER(KIND=JPIM), PARAMETER :: JPMXXLAT=1026
-
 INTEGER(KIND=JPIM), PARAMETER :: JPXGEO=18
 INTEGER(KIND=JPIM), PARAMETER :: JPXIND=1
 INTEGER(KIND=JPIM), PARAMETER :: JPXPAH=8
@@ -135,7 +130,7 @@ INTEGER(KIND=JPIM), PARAMETER :: JPXPAH=8
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KFLEV 
-CHARACTER(LEN=16)                :: CDNAMC*16 ! UNDETERMINED INTENT
+CHARACTER(LEN=16),INTENT(IN)     :: CDNAMC
 INTEGER(KIND=JPIM)               :: KNUM ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KTYPTR 
 LOGICAL           ,INTENT(INOUT) :: LDMAP 
@@ -150,20 +145,21 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVALH(0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVBH(0:KFLEV) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KINF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEPS 
-INTEGER(KIND=JPIM)               :: KULOUT ! UNDETERMINED INTENT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: INLOPA(JPMXXLAT),INOZPA(JPMXXLAT)
-REAL(KIND=JPRB) ::    ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV)
-REAL(KIND=JPRB) ::    ZSINLA(JPMXXLAT)
+INTEGER(KIND=JPIM), ALLOCATABLE :: INLOPA(:),INOZPA(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZVALH(:),ZVBH(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSINLA(:)
 
 ! Work files for EGGX only
 REAL(KIND=JPRB), ALLOCATABLE :: ZGELAM(:,:), ZGELAT(:,:), ZGM(:,:),&
  & ZGENORX(:,:),ZGENORY(:,:)  
 
-INTEGER(KIND=JPIM) :: IERR, IERRA, II, INIVER, INLATI, INXLON,&
- & ITRONC, ITYPTR, JFLEV, JL, JLEV, IROTEQ, ISOTRP, IGIVO
+INTEGER(KIND=JPIM) :: IERR, IERRA, II, INIVER, INLATI, INXLON, ITRONC, &
+ & ITYPTR, JFLEV, JL, JLEV, IROTEQ, ISOTRP, IGIVO, IMAXLEV, IMAXGL, & 
+ & IMAXLON, IMAXTRUNC 
 
 LOGICAL :: LLMAP
 
@@ -183,6 +179,16 @@ IF (LHOOK) CALL DR_HOOK('ECHIEN',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+!*       0.    Get software limits
+!              -------------------
+
+CALL FALIMU(IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON)
+ALLOCATE(INLOPA(IMAXGL))
+ALLOCATE(INOZPA(IMAXGL))
+ALLOCATE(ZSINLA(IMAXGL))
+ALLOCATE(ZVALH(0:IMAXLEV))
+ALLOCATE(ZVBH(0:IMAXLEV))
+
 !*       1.    Read file characteristics
 !              -------------------------
 
@@ -190,6 +196,12 @@ WRITE(KULOUT,*) ' HAF, HAF : CADRE : ',CDNAMC
 CALL FACIES(CDNAMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,&
  & INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,&
  & ZVBH,.FALSE.)  
+
+IF (KINF == 1) THEN
+  IF (INIVER > KFLEV) THEN
+    CALL ABOR1('CHIEN : MAX. NUMBER OF LEVEL IN MODEL TOO SMALL !')
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -557,7 +569,11 @@ ELSEIF(KINF == 1) THEN
 
   KNXLON = INXLON
   KDGL   = INLATI
-  PSINLA(1) = -1.0_JPRB
+  IF (ZSINLA(1) >= 0.0_JPRB) THEN
+    PSINLA(1) = -1.0_JPRB
+  ELSE
+    PSINLA(1) = ZSINLA(1)
+  ENDIF
   PSINLA(2) = ZRPK
   PSINLA(3) = ZLON0
   PSINLA(4) = ZLAT0
@@ -581,6 +597,12 @@ ELSE
   WRITE(KULOUT,*) 'INTERNAL ERROR : KINF = ',KINF
   CALL ABOR1('ECHIEN: ABOR1 CALLED')
 ENDIF
+
+DEALLOCATE(INLOPA)
+DEALLOCATE(INOZPA)
+DEALLOCATE(ZSINLA)
+DEALLOCATE(ZVALH)
+DEALLOCATE(ZVBH)
 
 !     ------------------------------------------------------------------
 

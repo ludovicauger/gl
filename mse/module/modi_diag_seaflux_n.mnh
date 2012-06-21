@@ -1,0 +1,30 @@
+!     ######spl
+    MODULE MODI_DIAG_SEAFLUX_n
+!   ############################
+!
+INTERFACE
+!
+SUBROUTINE DIAG_SEAFLUX_n(HPROGRAM,                                             &
+                      PRN, PH, PLE, PGFLUX, PRI, PT2M, PQ2M, PZON10M, PMER10M   )
+!
+!*      0.1    declarations of arguments
+!
+CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM ! program calling surf. schemes
+!
+REAL, DIMENSION(:), INTENT(OUT) :: PRN      ! Net radiation       (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PH       ! Sensible heat flux  (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PLE      ! Latent heat flux    (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PGFLUX   ! Storage flux        (W/m2)
+REAL, DIMENSION(:), INTENT(OUT) :: PRI      ! Richardson number   (-)
+REAL, DIMENSION(:), INTENT(OUT) :: PT2M     ! temperature at 2m   (K)
+REAL, DIMENSION(:), INTENT(OUT) :: PQ2M     ! humidity at 2m      (kg/kg)
+REAL, DIMENSION(:), INTENT(OUT) :: PZON10M  ! zonal wind at 10m   (m/s)
+REAL, DIMENSION(:), INTENT(OUT) :: PMER10M  ! meridian wind at 10m(m/s)
+!
+END SUBROUTINE DIAG_SEAFLUX_n
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_DIAG_SEAFLUX_n

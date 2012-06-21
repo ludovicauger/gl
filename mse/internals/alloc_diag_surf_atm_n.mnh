@@ -1,0 +1,86 @@
+!     ######spl
+      SUBROUTINE ALLOC_DIAG_SURF_ATM_n
+!     #############################################################
+!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_SURF_ATM_n,     ONLY : XSEA
+USE MODD_DATA_COVER_PAR, ONLY : NTILESFC
+USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_DIAG_SURF_ATM_n,ONLY : XRN_TILE, XH_TILE, XLE_TILE, XGFLUX_TILE,       &
+                                XRI_TILE, XT2M_TILE, XQ2M_TILE, XZON10M_TILE,   &
+                                XMER10M_TILE,                                   &
+                                XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX,           &
+                                XAVG_RI, XAVG_T2M, XAVG_Q2M, XAVG_ZON10M,       &
+                                XAVG_MER10M
+!
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+!-------------------------------------------------------------------------------
+!
+!
+! Initialization: Outputs to atmosphere over each tile:
+!
+ALLOCATE(XRI_TILE     (SIZE(XSEA),NTILESFC))
+ALLOCATE(XRN_TILE     (SIZE(XSEA),NTILESFC))
+ALLOCATE(XH_TILE      (SIZE(XSEA),NTILESFC))
+ALLOCATE(XLE_TILE     (SIZE(XSEA),NTILESFC))
+ALLOCATE(XGFLUX_TILE  (SIZE(XSEA),NTILESFC))
+ALLOCATE(XT2M_TILE    (SIZE(XSEA),NTILESFC))
+ALLOCATE(XQ2M_TILE    (SIZE(XSEA),NTILESFC))
+ALLOCATE(XZON10M_TILE (SIZE(XSEA),NTILESFC))
+ALLOCATE(XMER10M_TILE (SIZE(XSEA),NTILESFC))
+!
+XRI_TILE      = XUNDEF
+XRN_TILE      = XUNDEF
+XH_TILE       = XUNDEF
+XLE_TILE      = XUNDEF
+XGFLUX_TILE   = XUNDEF
+XRI_TILE      = XUNDEF
+XT2M_TILE     = XUNDEF
+XQ2M_TILE     = XUNDEF
+XZON10M_TILE  = XUNDEF
+XMER10M_TILE  = XUNDEF
+!
+! Initialization: aggregated fields
+!
+ALLOCATE(XAVG_RI     (SIZE(XSEA)))
+ALLOCATE(XAVG_RN     (SIZE(XSEA)))
+ALLOCATE(XAVG_H      (SIZE(XSEA)))
+ALLOCATE(XAVG_LE     (SIZE(XSEA)))
+ALLOCATE(XAVG_GFLUX  (SIZE(XSEA)))
+ALLOCATE(XAVG_T2M    (SIZE(XSEA)))
+ALLOCATE(XAVG_Q2M    (SIZE(XSEA)))
+ALLOCATE(XAVG_ZON10M (SIZE(XSEA)))
+ALLOCATE(XAVG_MER10M (SIZE(XSEA)))
+!
+XAVG_RI      = XUNDEF
+XAVG_RN      = XUNDEF
+XAVG_H       = XUNDEF
+XAVG_LE      = XUNDEF
+XAVG_GFLUX   = XUNDEF
+XAVG_T2M     = XUNDEF
+XAVG_Q2M     = XUNDEF
+XAVG_ZON10M  = XUNDEF
+XAVG_MER10M  = XUNDEF
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE ALLOC_DIAG_SURF_ATM_n

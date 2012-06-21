@@ -8,18 +8,17 @@ USE YOMCST   , ONLY : RPI      ,RA       ,RG
 USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,FENVN    ,&
  & LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF  
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,SMASK    ,&
- & SZZ0N    ,SZZ0M    ,NGLOBX   ,NGLOBY  
+ & SZZ0N    ,SZZ0M    ,NGLOBX   ,NGLOBY   ,SMANQ  
 USE YEMCLI   , ONLY : NJLCLI1  ,NJLCLI2
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGUNG   ,NDGUXG   ,&
  & NDLON    ,NDLUNG   ,NDLUXG   ,NFLEVG   ,NMSMAX   ,&
  & NSMAX    ,NSEFRE   ,NSPEC2G
 USE YOMGEM   , ONLY : NTSTAGP  ,VALH     ,VBH      ,NGPTOT   ,VP00
-USE YEMGEO   , ONLY : ERPK     ,&
- & ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
- & ELAT2    ,ELON0    ,ELAT0    ,EDELX    ,EDELY    ,&
- & ELX      ,ELY      ,EXWN     ,EYWN     ,LMAP  
+USE YEMGEO   , ONLY : ERPK     ,ELONC    ,ELATC    ,ELON1    ,&
+ & ELAT1    ,ELON2    ,ELAT2    ,ELON0    ,ELAT0    ,&
+ & EDELX    ,EDELY    ,ELX      ,ELY      ,EXWN     ,&
+ & EYWN     ,LMAP  
 USE YOMLUN   , ONLY : NULOUT
-USE YOMLAP   , ONLY : NSPINDX
 USE PTRSPOR  , ONLY : XRNM     ,XREV
 USE YOMOP    , ONLY : NCADFORM
 
@@ -68,16 +67,14 @@ USE YOMOP    , ONLY : NCADFORM
 !      EGEO923
 !      EINTER1
 !      ELISLAP
-!      EREESPE
-!      ERELSPE
-!      ESPEREE
 !      EBICLI (previously ETIBIHI and EBIEN)
 !      GTOPTX2
 !      GTOPTXY
 !      GTOPTY2
 !      LOCMAXI (LOCMAXP)
 !      RELNEW
-!      EINIRP
+!      RELSPE
+!      SPREORD
 !      FA-LFI package (FACADE,FAITOU,FANDAR,FAVEUR,FAGOTE,FAIENC,LFILAF,FAIRME)
 
 !     AUTHORS.
@@ -108,6 +105,11 @@ USE YOMOP    , ONLY : NCADFORM
 !        R. El Khatib : 01-08-07 Pruning options
 !        R.ZAABOUL : 08-Dec-2003 new arguments for EBICLI
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!     J. Woyciechowska 03-12 all spectral transforms moved to ERELSPE
+!                            initializations moved to EINCLI1
+!     D. Giard 04-01-07 : diagnostics moved to EINCLI1, simpler code
+!     D. Giard 05-04-04 : update and cleaning, semi-envelope suppressed
+!     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
 
 #endif
 
@@ -121,27 +123,25 @@ CHARACTER (LEN = 1) ::  CL_CARRAY(NDATX)
 ! Output geometry (C+I):
 REAL(KIND=JPRB) :: ZS((NDGUXG-NDGUNG+1)*(NDLUXG-NDLUNG+1),14)
 ! Output array (C+I+E)
-REAL(KIND=JPRB) :: ZEXT(NDLON*NDGLG,8)
-REAL(KIND=JPRB) :: ZZWR(NDLON*NDGLG,1)
-REAL(KIND=JPRB) :: ZZWI(NDLON*NDGLG,1),ZWI(NDLON*NDGLG)
+REAL(KIND=JPRB) :: ZEXT(NDLON*NDGLG,8),ZWR(NDLON*NDGLG,1),ZZWI(NDLON*NDGLG,1)
 ! Spectral array
 REAL(KIND=JPRB) :: ZRNM(NSPEC2G)
 ! Cadre and Writing Setup
 REAL(KIND=JPRB) :: ZSINLA(NDGNH+1)
-INTEGER(KIND=JPIM) :: INIP(NDGLG+2),INOZPA(NDGNH+1),IDATEF(11),INIVL(8),INIV(1)
+INTEGER(KIND=JPIM) :: INIP(NDGLG+2),INOZPA(NDGNH+1),IDATEF(11),&
+ & INIVL(8),INIV(1)
 INTEGER(KIND=JPIM) :: IADL(NDGLG)
 CHARACTER :: CLNOMC*16,CLNOMF*10,CLPREF(0:9)*8,CLSUFF(0:9)*12
-LOGICAL :: LLBIP(8),LLWRI(8),LLBI(1),LLWR(1)
+LOGICAL :: LLBIP(8),LLWRI(8),LLPAC(8),LLBI(1),LLWR(1),LLPA(1)
 
 INTEGER(KIND=JPIM) :: I8, IBCSP, IBPDG, IC, ICO, IADR, IDATX, IDATY,&
  & IDMO, IFLD, IGRIB, IGRIG, IJJ1, &
  & IJJ2, ILAP, IMES, INBARI, INBARP, &
  & INUM, IREP, ITFING, ITN, ITRON, ITRONC, &
  & ITYPTR, IXFING, IYFING, J, JA, JC, JI, JJ, &
- & JLOOP, JS, JX, JY, ITR, IPDG  
+ & JLOOP, JS, JX, JY, ITR
 
-LOGICAL :: LLCOSP, LLERFA, LLFIT, LLIMST, LLKEEP, LLNOMM
-LOGICAL :: LLFILE_TO_MODEL
+LOGICAL :: LLCOSP, LLERFA, LLFIT, LLIMST, LLKEEP, LLNOMM, LLOPT
 
 REAL(KIND=JPRB) :: Z1, Z2, ZCM, ZCODIL, ZCV, ZEPS, ZPOR, ZPOZ, ZSURF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -150,17 +150,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ebicli.intfb.h"
 #include "eganiso.intfb.h"
 #include "egeo923.intfb.h"
-#include "einirp.intfb.h"
 #include "einter1.intfb.h"
 #include "elislap.intfb.h"
-#include "ereespe.intfb.h"
-#include "erelspe.intfb.h"
-#include "esperee.intfb.h"
 #include "gtoptx2.intfb.h"
 #include "gtoptxy.intfb.h"
 #include "gtopty2.intfb.h"
+#include "inipz.intfb.h"
+#include "inirp.intfb.h"
 #include "locmaxi.intfb.h"
 #include "relnew.intfb.h"
+#include "relspe.intfb.h"
 #include "spreord.intfb.h"
 
 !----------------------------------------------------------------------
@@ -171,12 +170,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     1.1 Constants, initial setup of arrays.
 
 IF (LHOOK) CALL DR_HOOK('EINCLI1',0,ZHOOK_HANDLE)
+
 ZEPS=1.E-06_JPRB
 
 IADL(1:NDGLG)=NTSTAGP(1:NDGLG)-1
 
 ! Characteristic lengths for smoothing (z0, h)
-
 ZPOR=4000._JPRB
 ZPOZ=4000._JPRB
  
@@ -184,22 +183,19 @@ ZPOZ=4000._JPRB
 DO J=1,NGPTOT
   XREV(J)= 0.0_JPRB
 ENDDO
-
 DO JS=1,NSEFRE
   XRNM(JS)= 0.0_JPRB
 ENDDO
 
+! Same default
 DO JC=1,8
   DO J=1,NDGLG*NDLON
     ZEXT(J,JC)= 0.0_JPRB
   ENDDO
 ENDDO
-
 DO J=1,NDGLG*NDLON
-  ZZWR(J,1)= 0.0_JPRB
-  ZZWI(J,1)= 0.0_JPRB
+  ZWR(J,1)= 0.0_JPRB
 ENDDO
-
 DO JS=1,NSPEC2G
   ZRNM(JS)= 0.0_JPRB
 ENDDO
@@ -255,8 +251,16 @@ CLSUFF( 9)='GEOPOTENTIEL'
 DO J=1,8
   LLBIP(J)=.TRUE.
   LLWRI(J)=.TRUE.
+  LLPAC(J)=.TRUE.
   INIVL(J)=0
 ENDDO
+LLPAC(5)=.FALSE.
+LLPAC(8)=.FALSE.
+
+LLBI(1)=.TRUE.
+LLWR(1)=.TRUE.
+LLPA(1)=.FALSE.
+INIV(1)=0
 
 !     ------------------------------------------------------------------
 !*
@@ -673,60 +677,43 @@ ENDIF
 ! Spectral fit to the orography, unless  :
 !   - either a new orography is read as spectral coefficients,
 !   - or the domains covers sea only.
-! The ZS(.,2) field, still in meters, will be overwritten by its spectrally
-! fitted equivalent. The spectral coefficients are in *XRNM*
+! The spectrally fitted equivalent of the ZS(.,2) field, still in meters,
+! is stored in *XREV*. The spectral coefficients are in *XRNM*
 
 IF (LLFIT) THEN
-!* Biperiodization of envelope and mean orography.
 
+! Biperiodization
   DO J=1,ITFING
-    ZZWR(J,1)=ZS(J,2)
+    ZWR(J,1)=ZS(J,2)
   ENDDO
 
   LLBI(1)=.TRUE.
   LLWR(1)=.FALSE.
-  INIV(1)= 0
-
-  CALL EBICLI(1,INIV,CLPREF(9),CLSUFF(9),INUM,ZZWR,LLBI,LLWR)
-  CALL EBICLI(1,INIV,CLPREF(9),CLSUFF(9),INUM,ZZWI,LLBI,LLWR)
+  CALL EBICLI(1,INIV,CLPREF(9),CLSUFF(9),INUM,ZWR,LLBI,LLWR,LLPA)
 
   DO JY=1,NDGLG
     DO JX=1,NDLON
       IADR=JX+IADL(JY)
-      XREV(IADR)=ZZWR((JY-1)*NDLON+JX,1)
+      XREV(IADR)=ZWR((JY-1)*NDLON+JX,1)
     ENDDO
   ENDDO
 ! DO J=1,NGPTOT
-!   XREV(J)=ZZWR(J,1)
+!   XREV(J)=ZWR(J,1)
 ! ENDDO
 
 !* Spectral fit.
-
   IF (LKEYF) THEN
 
-    IF (.NOT.LNEWORO2.AND..NOT.LNEWORO) THEN
+! Weights for the cost functions
+    CALL INIPZ(ZS(1,1),SMASK,ITFING)
+    CALL INIRP
 
-! Simple spectral transform 
-      CALL EREESPE(1,1,ZRNM,XREV)
-      DO JS=1,NSEFRE
-        XRNM(JS)=ZRNM(NSPINDX(JS))
-      ENDDO
-      CALL ESPEREE(1,1,ZRNM,XREV)
+! Raw spectral fit or optimization, according to LLOPT
+    WRITE(NULOUT,*) ' SPECTRAL FIT'
+    LLOPT= LNEWORO .OR. LNEWORO2
+    CALL RELSPE(LLOPT)
 
-    ELSE 
-       
-! Weights for modified envelope (if required)
-      IPDG=NDLON*NDGLG
-      ZWI(1:IPDG)=ZZWI(1:IPDG,1)
-      CALL EINIRP(ZWI,IPDG)
-
-! Minimization  
-      CALL ERELSPE(ITFING,ZS(1,1),ZS(1,2),SMASK)
-
-    ENDIF
   ENDIF
-
-!* No spectral fit : spectral coefficients remain 0
 
 ENDIF
 
@@ -740,14 +727,30 @@ DO J=1,ITFING
 ! Roughness length of bare surface:
   ZS(J,6)=RG*ZS(J,6)
 ENDDO
+
 ! Spectral orography:
-DO JS=1,NSEFRE
-  XRNM(JS)=RG*XRNM(JS)
-ENDDO
-! Grid-point orography:
+IF (LKEYF) THEN
+  DO JS=1,NSEFRE
+    XRNM(JS)=RG*XRNM(JS)
+  ENDDO
+ELSE
+! Spectral orography written as missing data
+  XRNM(:)=SMANQ - 1.0_JPRB
+ENDIF
+
+! Grid-point orography, scaling and reordering:
 DO J=1,NGPTOT
   XREV(J)=RG*XREV(J)
 ENDDO
+DO JY=1,NDGLG
+  DO JX=1,NDLON
+    IADR=JX+IADL(JY)
+    ZWR((JY-1)*NDLON+JX,1)=XREV(IADR)
+  ENDDO
+ENDDO
+!DO J=1,NGPTOT
+!  ZWR(J,1)=XREV(J)
+!ENDDO
 
 !     5.7 Final writing on ALADIN file as result.
 
@@ -850,6 +853,7 @@ CALL FANDAR(IREP,INUM,IDATEF)
 
 ! Get GRIB options
 IGRIB=0
+IGRIG=0
 IBPDG=0
 IBCSP=0
 ITRON=0
@@ -857,9 +861,8 @@ ILAP=0
 IDMO=0
 
 CALL FAVEUR(IREP,INUM,IGRIB,IBPDG,IBCSP,ITRON,ILAP,IDMO)
-! data should be ordered following model definition only if packing type is -1
-! or 3
-IF (IGRIB==-1 .OR. IGRIB==3) THEN
+! new spectral ordering only if packing type is -1 or 3
+IF (IGRIB == -1 .OR. IGRIB == 3) THEN
   IGRIG=-1
 ELSE
   IGRIG=0
@@ -870,29 +873,16 @@ ENDIF
 ! Change GRIB level of coding to "none"
 CALL FAGOTE(IREP,INUM,IGRIG,IBPDG,IBCSP,ITRON,ILAP,IDMO)
 ! Grid-point orography
-DO JY=1,NDGLG
-  DO JX=1,NDLON
-    IADR=JX+IADL(JY)
-    ZZWR((JY-1)*NDLON+JX,1)=XREV(IADR)
-  ENDDO
-ENDDO
-!DO J=1,NGPTOT
-!  ZZWR(J,1)=XREV(J)
-!ENDDO
-
 LLBI(1)=.FALSE.
 LLWR(1)=.TRUE.
-INIV(1)= 0
-
-CALL EBICLI(1,INIV,CLPREF(9),CLSUFF(9),INUM,ZZWR,LLBI,LLWR)
+CALL EBICLI(1,INIV,CLPREF(9),CLSUFF(9),INUM,ZWR,LLBI,LLWR,LLPA)
 ! Spectral orography
 LLCOSP=.TRUE.
-LLFILE_TO_MODEL=.TRUE.
 SELECT CASE (IGRIG)
 CASE (0)
   CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),XRNM,LLCOSP)
 CASE (-1)
-  CALL SPREORD(1,XRNM,ZRNM,LLFILE_TO_MODEL)
+  CALL SPREORD(1,XRNM,ZRNM,.TRUE.)
   CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),ZRNM,LLCOSP)
 CASE DEFAULT
   CALL ABOR1('EINCLI1: WRONG VALUE IGRIG')
@@ -912,7 +902,7 @@ DO JC=1,8
   ENDDO
 ENDDO
 ! Biperiodization and writing
-CALL EBICLI(8,INIVL,CLPREF(1),CLSUFF(1),INUM,ZEXT,LLBIP,LLWRI)
+CALL EBICLI(8,INIVL,CLPREF(1),CLSUFF(1),INUM,ZEXT,LLBIP,LLWRI,LLPAC)
 
 ! Close file
 CALL LFILAF(IREP,INUM,.TRUE.)

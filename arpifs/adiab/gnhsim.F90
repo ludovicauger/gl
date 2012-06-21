@@ -1,8 +1,11 @@
-SUBROUTINE GNHSIM(KSTART,KPROF, &
- & POROGL, POROGM, &
- & PUT1 ,PVT1  ,PTT1  ,PSPD1 ,PSVD1, PREF1, &
- & PLHU ,PLHV  ,PLNPR, &
- & PE3Y ,PERR ,PEGHL ,PEGHM , &
+SUBROUTINE GNHSIM( &
+ ! --- INPUT -----------------------------------------------------------------
+ & KSTART,KPROF, &
+ & POROGL,POROGM, &
+ & PUT1,PVT1,PTT1, &
+ & PLHU,PLHV,PLNPR, &
+ & PE3Y,PERR,PEGHL,PEGHM, &
+ ! --- OUTPUT ----------------------------------------------------------------
  & PGSPD1)   
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -36,9 +39,6 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 !        PUT1      : x- component of wind "guess"
 !        PVT1      : y- component of wind "guess"
 !        PTT1      : temperature "guess"
-!        PSPD1     : pressure departure "guess"
-!        PSVD1     : pseudo vert. divergence "guess"
-!        PREF1     : full level pressure "guess"
 !        PLHU      : u-half-level wind "guess"
 !        PLHV      : v-half-level wind "guess"
 !        PLNPR     : log press thickness "guess"
@@ -86,6 +86,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 !                        for pseudo vert. divergence (according to NVDVAR)
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   03-Jun-2004 J. Masek   NH cleaning (NPDVAR, NVDVAR)
+!   20-Jan-2005 K. Yessad  Cleanings, use routine GNHXX to compute X.
 ! End Modifications
 ! ----------------------------------------------------------------------
 #endif
@@ -99,9 +100,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT1(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT1(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPD1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVD1(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PREF1(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLHU(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLHV(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(NPROMA,NFLEVG) 
@@ -113,13 +111,19 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGSPD1(NPROMA,NFLEVG)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZGPHL      (NPROMA,0:NFLEVG),    ZGPHM  (NPROMA,0:NFLEVG)
-REAL(KIND=JPRB) :: ZYY        (NPROMA,  NFLEVG)
-
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
-REAL(KIND=JPRB) :: ZBDT, ZDELF, ZLVG1
+REAL(KIND=JPRB) :: ZGPHL(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB) :: ZGPHM(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB) :: ZYY(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZUNITE(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZNHX1(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZBDT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "gpxx.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -127,75 +131,76 @@ IF (LHOOK) CALL DR_HOOK('GNHSIM',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!*       1.    Depth of work, semi-Lagrangian buffers.
-!              -----------------------------------------
+!*       1.    ZBDT:
+!              -----
 
-ZBDT = 0.5_JPRB * TDT * BETADT
+ZBDT=0.5_JPRB*TDT*BETADT
 IF(LSLAG) THEN
   IF(LTWOTL) THEN
-    ZBDT = (1.0_JPRB+VESL) * 0.5_JPRB * TDT * (1.0_JPRB+XIDT)
+    ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*(1.0_JPRB+XIDT)
   ELSE
-    ZBDT = (1.0_JPRB+VESL) * 0.5_JPRB * TDT * BETADT
+    ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT
   ENDIF
 ENDIF
-DO JROF=KSTART,KPROF
-  ZGPHL(JROF,NFLEVG) = POROGL(JROF)
-  ZGPHM(JROF,NFLEVG) = POROGM(JROF)
-ENDDO
 
 !     ------------------------------------------------------------------
 
-!*          2.    Compute pressures and half-level winds.
-!                 ---------------------------------------
+!*          2.    Save grad(gz) at half levels in (ZGPHL,ZGPHM)
+!                 ---------------------------------------------
 
-DO JLEV = 1, NFLEVG
-  DO JROF = KSTART,KPROF 
-    ZGPHL(JROF,JLEV-1) = PEGHL(JROF,JLEV)
-    ZGPHM(JROF,JLEV-1) = PEGHM(JROF,JLEV)
+DO JROF=KSTART,KPROF
+  ZGPHL(JROF,NFLEVG)=POROGL(JROF)
+  ZGPHM(JROF,NFLEVG)=POROGM(JROF)
+ENDDO
+
+DO JLEV=1,NFLEVG
+  DO JROF=KSTART,KPROF 
+    ZGPHL(JROF,JLEV-1)=PEGHL(JROF,JLEV)
+    ZGPHM(JROF,JLEV-1)=PEGHM(JROF,JLEV)
   ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------
 
 !*          3.    X- term and Y- term
-!                 -------------------
+!                 --------------------
 
+! * Computation of X at time 1:
+
+ZUNITE(KSTART:KPROF,1:NFLEVG)=1.0_JPRB
+CALL GPXX( &
+ ! --- INPUT -------------------------------------------------------------
+ & NFLEVG,NPROMA,KSTART,KPROF,ZGPHL,ZGPHM, &
+ & PLNPR,ZUNITE,PTT1,PERR, &
+ & PUT1,PVT1,PLHU,PLHV, &
+ ! --- OUTPUT ------------------------------------------------------------
+ & ZNHX1 &
+ & )
+
+! * Computation of the X part of Y at time 1:
+IF (NVDVAR==3) THEN
+  ZYY(KSTART:KPROF,1:NFLEVG)=ZNHX1(KSTART:KPROF,1:NFLEVG)
+ELSEIF (NVDVAR==4) THEN
+  ZYY(KSTART:KPROF,1:NFLEVG)=0.0_JPRB
+ENDIF
+
+! * Semi - implicit combination   Y(1) + Y(9) - 2* Y(0)
+!   multiplied by 0.5 * beta * delta(t), decentralized
+!   if semi-Lagrangian scheme
 DO JLEV=1,NFLEVG
-  DO JROF= KSTART,KPROF
-    ZDELF  = PLNPR(JROF,JLEV)*PTT1(JROF,JLEV)*PERR(JROF,JLEV)
-!* term X at time 1:
-    ZLVG1 = ((PLHU(JROF,JLEV)-PUT1(JROF,JLEV))*ZGPHL(JROF,JLEV)&
-     & +(PLHV(JROF,JLEV)-PVT1(JROF,JLEV))*ZGPHM(JROF,JLEV)&
-     & +(PUT1(JROF,JLEV)-PLHU(JROF,JLEV-1))*ZGPHL(JROF,JLEV-1)&
-     & +(PVT1(JROF,JLEV)-PLHV(JROF,JLEV-1))*ZGPHM(JROF,JLEV-1)&
-     & )/ZDELF  
-!* term Y at the time levels 1
-
-    IF (NVDVAR==3) THEN
-      ZYY(JROF,JLEV) = ZLVG1
-    ENDIF
-
-!* Semi - implicit combination   Y(1) + Y(9) - 2* Y(0)
-!  multiplied by 0.5 * beta * delta(t), decentralized
-!  if semi-Lagrangian scheme
-    IF(LSLAG) THEN
-      ZYY (JROF,JLEV) = ZYY(JROF,JLEV) * ZBDT - PE3Y(JROF,JLEV)
-    ELSE
-      ZYY (JROF,JLEV) = (ZYY(JROF,JLEV) - PE3Y(JROF,JLEV))*ZBDT
-    ENDIF
-  ENDDO
+  IF(LSLAG) THEN
+    DO JROF=KSTART,KPROF
+      ZYY(JROF,JLEV)=ZYY(JROF,JLEV)*ZBDT-PE3Y(JROF,JLEV)
+    ENDDO
+  ELSE
+    DO JROF=KSTART,KPROF
+      ZYY(JROF,JLEV)=(ZYY(JROF,JLEV)-PE3Y(JROF,JLEV))*ZBDT
+    ENDDO
+  ENDIF
 ENDDO
 
-!     ------------------------------------------------------------------
-
-!*          4.    Copy result to PB2
-!                 -------------------
-
-DO JLEV = 1, NFLEVG
-  DO JROF = KSTART, KPROF
-    PGSPD1(JROF,JLEV) = ZYY(JROF,JLEV)
-  ENDDO
-ENDDO
+! * Copy ZYY in PGSPD1:
+PGSPD1(KSTART:KPROF,1:NFLEVG)=ZYY(KSTART:KPROF,1:NFLEVG)
 
 !     ------------------------------------------------------------------
 

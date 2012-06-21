@@ -1,0 +1,89 @@
+!     ######spl
+      SUBROUTINE READ_SURFN0_ARO(HREC,KFIELD,KRESP,HCOMMENT)
+!     #############################################################
+!
+!!****  *READN0* - routine to read an integer
+!!
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of READN0 is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      S.Malardel      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODI_FMREAD
+!
+USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASK, NMASDEV
+!
+!
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be read
+INTEGER,            INTENT(OUT) :: KFIELD   ! the integer to be read
+INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
+!
+!*      0.2   Declarations of local variables
+!
+INTEGER           :: IGRID          ! IGRID : grid indicator
+INTEGER           :: ILENCH         ! ILENCH : length of comment string 
+INTEGER           :: ILEN
+INTEGER           :: IIMAX, IJMAX
+!
+!-------------------------------------------------------------------------------
+!
+!
+IF ((HREC=='DIM_FULL').OR.(HREC=='DIM_SEA').OR.(HREC=='DIM_WATER').OR. &
+    (HREC=='DIM_NATURE').OR.(HREC=='DIM_TOWN').AND. NMASDEV<=46)  THEN
+
+  KFIELD=MAX(SIZE(NMASK),1)
+  HCOMMENT = ' '
+  KRESP = 0
+
+ELSE
+   CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+
+   IF (KRESP /=0) THEN
+      WRITE(NLUOUT,*) ' '
+      WRITE(NLUOUT,*) 'WARNING'
+      WRITE(NLUOUT,*) '-------'
+      WRITE(NLUOUT,*) ' '
+      WRITE(NLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
+      WRITE(NLUOUT,*) 'default value may be used, who knows???'
+      WRITE(NLUOUT,*) ' '
+   ENDIF
+
+ENDIF
+!-------------------------------------------------------------------------------
+END SUBROUTINE READ_SURFN0_ARO

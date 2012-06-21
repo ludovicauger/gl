@@ -59,6 +59,8 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !         D. Giard 01-11-30 message passing : global variables
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R.ZAABOUL     08-Dec-2003 New arguments for EBICLI
+!         D. Giard 05-04-07 new call to EBICLI
+
 #endif
 
 IMPLICIT NONE
@@ -104,7 +106,7 @@ INTEGER(KIND=JPIM) :: ICH, ICO, IDATX, IDATY, IINF, ILCOM, ILEND, &
  & IXFING, IYFING, IZ, J, JC, JI, JJ, JL, JMOIS  
 INTEGER(KIND=JPIM) :: INIV(1)
 
-LOGICAL :: LLBI(1), LLIMST, LLWR(1)
+LOGICAL :: LLBI(1), LLIMST, LLWR(1), LLPA(1)
 
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -150,6 +152,7 @@ ENDDO
 CLPR(1)='S       '
 LLBI(1)=.TRUE.
 LLWR(1)=.TRUE.
+LLPA(1)=.TRUE.
 
 ! ALADIN file characteristics
 
@@ -258,7 +261,7 @@ DO JMOIS=1,JPNMOI
         ZZWR(J,1)=ZS(J,JL)
       ENDDO
       INIV(1)=JL
-      CALL EBICLI(1,INIV,CLPR,CLSUFF(JC),INUM,ZZWR,LLBI,LLWR)
+      CALL EBICLI(1,INIV,CLPR,CLSUFF(JC),INUM,ZZWR,LLBI,LLWR,LLPA)
     ENDDO
   ENDDO
 

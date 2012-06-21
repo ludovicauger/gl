@@ -95,6 +95,7 @@ SUBROUTINE ACPLUIS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        00-10, Correction d'erreurs de code dans ql (ql/nebs) et
 !               dans le calcul de la proportion solide
 !               des precipitations - J.F. Gueremy
+!        05-03, Change due to Lopez microphysics - F. Bouyssel
 
 !-----------------------------------------------------------------------
 
@@ -104,7 +105,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RG       ,RTT      ,RDT
 USE YOMPHY   , ONLY : LNEIGE
 USE YOMPHY0  , ONLY : EVAP     ,FONT     ,QSMIN    ,REVGSL   ,&
- & TCA      ,TCT      ,TCW      ,TVF  
+ & TCA      ,TCT      ,TCW      ,TVF      ,RDTFAC
 USE YOMPHY2  , ONLY : TSPHY
 
 IMPLICIT NONE
@@ -138,6 +139,7 @@ REAL(KIND=JPRB) :: ZCLTEND, ZDELTAQ, ZEPS, ZEPS1, ZEPS2, ZEVA,&
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "fctdoi.h"
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
@@ -286,7 +288,7 @@ DO JLEV=KTDIA,KLEV
       ZGENN=(ZNEIGE(JLON)*ZPLH(JLON)&
        & +ZH*(ZTENDNU*PDELP(JLON,JLEV)/RG-1.0_JPRB))&
        & /MAX(ZEPS1,(ZPLH(JLON)+ZTENDNU*PDELP(JLON,JLEV)/RG))  
-      ZHE=ZH*(1.0_JPRB-EXP(-(RTT-PT(JLON,JLEV))**2/(2.0_JPRB*RDT**2)))
+      ZHE=FONICE(PT(JLON,JLEV))
       ZGENE=(ZRME(JLON)*ZPLH(JLON)&
        & +ZHE*(ZTENDNU*PDELP(JLON,JLEV)/RG-1.0_JPRB))&
        & /MAX(ZEPS1,(ZPLH(JLON)+ZTENDNU*PDELP(JLON,JLEV)/RG))  

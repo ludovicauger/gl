@@ -173,7 +173,7 @@ REAL(KIND=JPRB) :: HDTIME_STRHD
 ! RDAMPVORS: local enhancing coefficient for HDS diffusion of vorticity
 ! RDAMPDIVS: local enhancing coefficient for HDS diffusion of divergence
 ! RDAMPVDS : local enhancing coefficient for HDS diffusion of vert. divergence
-! RDAMPHDS : ratio HRDSRDIV/HRDIRDIV
+! RDAMPHDS : ratio HRDSRDIV/HRDIRDIV.
 
 ! REXPDHS  : order of the diffusion 
 !            (exponent for the wavenumber dependency).
@@ -185,6 +185,7 @@ REAL(KIND=JPRB) :: HDTIME_STRHD
 ! * "HDS" LEVEL AND WAVENUMBER DEPENDENT INVERSE CHARACTERISTIC TIMES:
 ! RDSVOR   : for diffusion of vorticity.
 ! RDSDIV   : for diffusion of divergence.
+! RDSVD    : for diffusion of NH vertical divergence variable.
 ! RDHS     : SLHD additional horizontal diffusion operator used for stretched ARPEGE.
 
 REAL(KIND=JPRB) :: SLHDA
@@ -211,6 +212,7 @@ REAL(KIND=JPRB) :: SLEVDHS2
 REAL(KIND=JPRB) :: SDRED
 REAL(KIND=JPRB),ALLOCATABLE:: RDSVOR(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDSDIV(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: RDSVD(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: RDHS(:,:,:)
 
 !================== SPECTRAL ENHANCED DIFFUSION ===============================
@@ -341,6 +343,11 @@ INTEGER(KIND=JPIM) :: NRUBC
 ! S2ETA(NFLEVG)              : S S SIRUB, where S is a Laplacian operator
 !    used to eliminate the 2 delta eta wave in the vertical temperature field
 
+! SIFAC : [ 1 - beta**2 (Delta t)**2 C**2 (SITR/SITRA) (LLstar/H**2) ]
+!         for NH model.
+! SIFACI: [ 1 - beta**2 (Delta t)**2 C**2 (SITR/SITRA) (LLstar/H**2) ]**(-1)
+!         for NH model.
+
 ! VNORM : constant for new scaling.
 
 LOGICAL :: LSIDG
@@ -376,6 +383,8 @@ REAL(KIND=JPRB),ALLOCATABLE:: SITRICB(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SITRICC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIRUB(:)
 REAL(KIND=JPRB),ALLOCATABLE:: S2ETA(:)
+REAL(KIND=JPRB),ALLOCATABLE:: SIFAC(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SIFACI(:,:)
 REAL(KIND=JPRB) :: VNORM
 
 !=========== SEMI-LAGRANGIAN SWITCHES AND WEIGHTS =============================

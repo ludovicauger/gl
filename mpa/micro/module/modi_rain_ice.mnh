@@ -1,0 +1,62 @@
+!     ######spl
+       MODULE MODI_RAIN_ICE
+!      ####################
+!
+INTERFACE
+      SUBROUTINE RAIN_ICE ( OSUBG_COND, OSUBG_AUCV, OWARM, KSPLITR, PTSTEP,&
+                            KTCOUNT, KMI, KRR,                             &
+                            PZZ, PRHODJ, PRHODREF, PEXNREF, PPABST, PCIT,  &
+                            PTHT, PRVT, PRCT, PRRT, PRIT, PRST, PRGT,      &
+                            PTHS, PRVS, PRCS, PRRS, PRIS, PRSS, PRGS,      &
+                            PINPRR, PACPRR, PINPRS, PACPRS, PINPRG, PACPRG,&
+                            PSIGS                                          )
+!
+!
+LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid Cond.
+LOGICAL,                  INTENT(IN)    :: OSUBG_AUCV ! Switch for Subgrid autoconversion
+LOGICAL,                  INTENT(IN)    :: OWARM   ! .TRUE. allows raindrops to
+                                                   !   form by warm processes
+                                                   !      (Kessler scheme)
+!
+INTEGER,                  INTENT(IN)    :: KSPLITR ! Number of small time step 
+                                      ! integration for  rain sedimendation
+REAL,                     INTENT(IN)    :: PTSTEP  ! Time step          
+INTEGER,                  INTENT(IN)    :: KTCOUNT ! Current time step number
+INTEGER,                  INTENT(IN)    :: KMI     ! Model index 
+INTEGER,                  INTENT(IN)    :: KRR     ! Number of moist variable
+!
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PZZ     ! Height (z)
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRHODJ  ! Dry density * Jacobian
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRHODREF! Reference density
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PEXNREF ! Reference Exner function
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PPABST  ! absolute pressure at t
+!
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PCIT    ! Pristine ice n.c. at t
+!
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PTHT    ! Theta at time t
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRVT    ! Water vapor m.r. at t 
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRCT    ! Cloud water m.r. at t 
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRRT    ! Rain water m.r. at t 
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRIT    ! Pristine ice m.r. at t
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRST    ! Snow/aggregate m.r. at t
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PRGT    ! Graupel/hail m.r. at t
+REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PSIGS   ! Sigma_s at t
+!
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PTHS    ! Theta source
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PRVS    ! Water vapor m.r. source
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PRCS    ! Cloud water m.r. source
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PRRS    ! Rain water m.r. source
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PRIS    ! Pristine ice m.r. source
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PRSS    ! Snow/aggregate m.r. source
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PRGS    ! Graupel/hail m.r. source
+!
+REAL, DIMENSION(:,:), INTENT(INOUT)     :: PINPRR! Rain instant precip
+REAL, DIMENSION(:,:), INTENT(INOUT)     :: PACPRR! Rain accumulated precip
+REAL, DIMENSION(:,:), INTENT(INOUT)     :: PINPRS! Snow instant precip
+REAL, DIMENSION(:,:), INTENT(INOUT)     :: PACPRS! Snow accumulated precip
+REAL, DIMENSION(:,:), INTENT(INOUT)     :: PINPRG! Graupel instant precip
+REAL, DIMENSION(:,:), INTENT(INOUT)     :: PACPRG! Graupel accumulated precip
+!
+END SUBROUTINE RAIN_ICE
+END INTERFACE
+END MODULE MODI_RAIN_ICE 

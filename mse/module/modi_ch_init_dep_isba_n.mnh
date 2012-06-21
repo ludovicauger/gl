@@ -1,0 +1,19 @@
+!     ######spl
+      MODULE MODI_CH_INIT_DEP_ISBA_n
+!!    ################################ 
+!!
+INTERFACE
+  !!
+  SUBROUTINE CH_INIT_DEP_ISBA_n(KCH,KLUOUT,HSV,KLU)
+  IMPLICIT NONE
+  !!
+  INTEGER,                         INTENT(IN)  :: KCH      ! chemistry input file
+  INTEGER,                         INTENT(IN)  :: KLUOUT   ! output listing channel
+  CHARACTER(LEN=6), DIMENSION(:),  INTENT(IN)  :: HSV      ! name of chemical species
+  INTEGER,                         INTENT(IN)  :: KLU      ! number of points
+  !!
+  END SUBROUTINE CH_INIT_DEP_ISBA_n
+  !!
+END INTERFACE
+!!
+END MODULE MODI_CH_INIT_DEP_ISBA_n

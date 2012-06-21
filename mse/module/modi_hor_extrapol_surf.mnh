@@ -1,0 +1,15 @@
+!     ######spl
+      MODULE MODI_HOR_EXTRAPOL_SURF
+!     #############################
+INTERFACE
+      SUBROUTINE HOR_EXTRAPOL_SURF(KLUOUT,PLAT,PLON,PFIELD)
+      
+!
+INTEGER,               INTENT(IN)     :: KLUOUT   ! output listing logical unit
+REAL,   DIMENSION(:),  INTENT(IN)     :: PLAT     ! latitude of each grid mesh.
+REAL,   DIMENSION(:),  INTENT(IN)     :: PLON     ! longitude of each grid mesh.
+REAL,   DIMENSION(:,:),INTENT(INOUT)  :: PFIELD   ! field on grid mesh
+!
+END SUBROUTINE HOR_EXTRAPOL_SURF
+END INTERFACE
+END MODULE MODI_HOR_EXTRAPOL_SURF

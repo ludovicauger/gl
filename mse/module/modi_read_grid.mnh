@@ -1,0 +1,19 @@
+!     ######spl
+      MODULE MODI_READ_GRID
+!     ##########################
+INTERFACE
+      SUBROUTINE READ_GRID(HPROGRAM,HGRID,PGRID_PAR,PLAT,PLON,PMESH_SIZE,KRESP,PDIR)
+!
+CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM   ! calling program
+CHARACTER(LEN=10),  INTENT(OUT) :: HGRID      ! type of horizontal grid
+REAL, DIMENSION(:), POINTER     :: PGRID_PAR  ! parameters defining this grid
+REAL, DIMENSION(:), INTENT(OUT) :: PLAT       ! latitude   (degrees)
+REAL, DIMENSION(:), INTENT(OUT) :: PLON       ! longitude  (degrees)
+REAL, DIMENSION(:), INTENT(OUT) :: PMESH_SIZE ! horizontal mesh size (m2)
+INTEGER,            INTENT(OUT) :: KRESP      ! error return code
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PDIR ! heading of main axis of grid compared to North (degrees)
+!
+END SUBROUTINE READ_GRID
+!
+END INTERFACE
+END MODULE MODI_READ_GRID

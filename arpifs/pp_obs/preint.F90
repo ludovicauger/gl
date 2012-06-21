@@ -113,6 +113,8 @@ USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
 USE YOMVRTL  , ONLY : LTLINT   ,LOBSTL
 USE YOMDB
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
@@ -147,9 +149,14 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALPH5(KDLEN,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRTGR5(KDLEN,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRPRE5(KDLEN,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRPP5(KDLEN,NFLEVG) 
-REAL(KIND=JPRB) :: ZQI(KDLEN,NFLEVG),ZQL(KDLEN,NFLEVG)
+
+!     ------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZQI(KDLEN,NFLEVG),ZQL(KDLEN,NFLEVG),ZDUM(KDLEN,NFLEVG)
 INTEGER(KIND=JPIM) :: ISET,ILEN,IOBSTYPE,IABNOB,IPOSM,JOBS,JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "ctstar.intfb.h"
 #include "gpgeo.intfb.h"
@@ -161,13 +168,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppinitz.intfb.h"
 
 #include "openmp_obs.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('PREINT',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 !*
 !*
 !        1.       PREPARATION OF INTERPOLATION
 !                 ----------------------------
 
-IF (LHOOK) CALL DR_HOOK('PREINT',0,ZHOOK_HANDLE)
 ISET=ABS(KSET)
 ILEN     = KLEN
 IOBSTYPE = MOD(MTYPOB(ISET),100)
@@ -305,7 +316,9 @@ CALL GPPREF(KDLEN,1,ILEN,NFLEVG,VAH,VBH,PALPH5,PRESH5,PRESF5)
 
 ZQI(:,:)=0.0_JPRB
 ZQL(:,:)=0.0_JPRB
-CALL GPRCP(KDLEN,1,ILEN,NFLEVG,PQF5(1,1),ZQI,ZQL,PCP5,PRF5,PKAP5)
+ZDUM(:,:)=0.0_JPRB
+CALL GPRCP(KDLEN,1,ILEN,NFLEVG,PQF5(1,1),ZQI,ZQL,ZDUM,ZDUM,ZDUM,&
+	   &PCP5,PRF5,PKAP5)
 
 !*          1.5.2  GEOP. CALCULATION
 
@@ -332,5 +345,6 @@ CALL CTSTAR(KDLEN,1,ILEN,&
  & POROG,&
  & PTSTAR5,PT05)  
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('PREINT',1,ZHOOK_HANDLE)
 END SUBROUTINE PREINT

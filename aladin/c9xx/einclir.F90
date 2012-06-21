@@ -55,6 +55,7 @@ USE YOMLUN   , ONLY : NULOUT
 !                        CAUTION : scaling should be checked in this case!
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 ! S. Ivatek-Sahdan: 04-11-30 Cleaning GOTO pre29
+!        D. Giard 05-04-07 new call to EBICLI
 
 #endif
                           
@@ -78,7 +79,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZFLD(:,:), ZRES(:), ZZLA(:), ZZLO(:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZDUM(:), ZURB(:), ZVGX(:), ZITP(:), ZALB(:)
 
 INTEGER(KIND=JPIM) :: INIVL(JPNCH),ILISSE(JPNCH)
-LOGICAL :: LLBIP(JPNCH),LLWRI(JPNCH)
+LOGICAL :: LLBIP(JPNCH),LLWRI(JPNCH),LLPAC(JPNCH)
 CHARACTER :: CLPRE(JPNCH)*8,CLSUF(JPNCH)*12
 CHARACTER :: CLNOMC*16, CLNOMF*10, CLFORM*12
 
@@ -125,6 +126,7 @@ DO J=1,JPNCH
   INIVL(J) =0
   LLBIP(J)=.TRUE.
   LLWRI(J)=.TRUE.
+  LLPAC(J)=.TRUE.
   CLPRE(J)='SURF'
 ENDDO
 CLSUF(1)='AEROS.SEA   '
@@ -314,7 +316,7 @@ ENDIF
 !     Biperiodize and write fields
 
 IFLD=JPNCH
-CALL EBICLI(IFLD,INIVL,CLPRE,CLSUF,INUM,ZS,LLBIP,LLWRI)
+CALL EBICLI(IFLD,INIVL,CLPRE,CLSUF,INUM,ZS,LLBIP,LLWRI,LLPAC)
 
 !     Close ALADIN clim file
 

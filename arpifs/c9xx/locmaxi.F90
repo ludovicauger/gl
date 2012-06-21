@@ -4,6 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCLI   , ONLY : LGLOBE
+
 #ifdef DOC
 !     PURPOSE.
 !     --------
@@ -43,12 +44,15 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLAT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREL(KLON,KLAT) 
-REAL(KIND=JPRB) ::ZMAX(KLON,3)
+
+REAL(KIND=JPRB) :: ZMAX(KLON,3)
+REAL(KIND=JPRB) :: ZUMZEPS, ZEPS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTEGER(KIND=JPIM) :: IC, IIC, IIM, IIP, IJI1, IJI2, IJJ1, IJJ2, IM, IP, J, JJ
 
-REAL(KIND=JPRB) :: Z_UMZEPS, ZEPS
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('LOCMAXI',0,ZHOOK_HANDLE)
 
 ! ZEPS controls a very slight recursive smoothing which is applied to get
 ! a number of peaks different from zero when the orography is duplicated.
@@ -58,9 +62,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! The degradation of the data is negligible as long as ZEPS is less than
 ! 1.E-3 (a few meters of error on the mountain elevation)
 
-IF (LHOOK) CALL DR_HOOK('LOCMAXI',0,ZHOOK_HANDLE)
 ZEPS=1.E-3_JPRB
-Z_UMZEPS=1.0_JPRB-4._JPRB*ZEPS
+ZUMZEPS=1.0_JPRB-4._JPRB*ZEPS
 
 DO JJ=1,3
   DO J=1,KLON
@@ -90,7 +93,7 @@ DO JJ=IJJ1,IJJ2
     IIP=1+MOD(J       ,KLON)
     IIC=J
     IIM=1+MOD(J-2+KLON,KLON)
-    PREL(IIC,IC)= PREL(IIC,IC)*Z_UMZEPS &
+    PREL(IIC,IC)= PREL(IIC,IC)*ZUMZEPS &
      & + (PREL(IIC,IP)+PREL(IIC,IM)+ PREL(IIP,IC)+PREL(IIM,IC))*ZEPS  
   ENDDO
 
@@ -128,4 +131,3 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('LOCMAXI',1,ZHOOK_HANDLE)
 END SUBROUTINE LOCMAXI
-

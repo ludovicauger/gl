@@ -1,0 +1,77 @@
+!     ######spl
+      SUBROUTINE SURF_PATCH_2D(KPATCH,PVEGTYPE,PPATCH)
+!     #############################################
+!
+!!****  *SURF_PATCH * - subroutine to compute the patch fractions in each grid
+!!                      mesh with nature in it.
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!
+!!**  METHOD
+!!    ------
+!!
+!!
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!! 
+!!    IMPLICIT ARGUMENTS
+!!    ------------------ 
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!      
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!       V. Masson    * METEO-FRANCE *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      Original     15/03/99
+!       F.solmon      06/00 adaptation for patch approach
+!-------------------------------------------------------------------------------
+!
+!*       0.     DECLARATIONS
+!               ------------
+!
+USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
+USE MODD_SURF_PAR,       ONLY : XUNDEF
+!
+USE MODI_VEGTYPE_TO_PATCH
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of dummy arguments :
+!
+INTEGER,                INTENT(IN)  :: KPATCH   ! number of patches
+REAL, DIMENSION(:,:,:), INTENT(IN)  :: PVEGTYPE ! vegtype fractions
+REAL, DIMENSION(:,:,:), INTENT(OUT) :: PPATCH   ! patch weight in nature fraction
+!
+!
+!*       0.2    Declarations of local variables for print on FM file
+!
+!
+INTEGER                              ::JVEG, JPATCH  ! loop on patches
+!-------------------------------------------------------------------------------
+!
+PPATCH (:,:,:)=0.
+DO JVEG=1,NVEGTYPE
+  JPATCH=VEGTYPE_TO_PATCH (JVEG, KPATCH)
+  WHERE (PVEGTYPE (:,:,JVEG) /= XUNDEF)
+    PPATCH (:,:,JPATCH)=   PPATCH (:,:,JPATCH) +   PVEGTYPE (:,:,JVEG)
+  END WHERE
+END DO
+!
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE SURF_PATCH_2D

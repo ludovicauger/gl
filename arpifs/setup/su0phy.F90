@@ -16,7 +16,9 @@ USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
  & LRAYLU   ,LREWS    ,LRPROX   ,LRMIX    ,LRSTAB   ,&
  & LRAUTOEV ,LRAYPL   ,LCVLIS   ,LCVCAS   ,LVGSN    ,&
  & LNEBNXR  ,LFPCOR   ,LNOIAS   ,CGMIXLEN ,LGLT     ,&
- & LNEWD    ,LRTPP    ,LRTDL
+ & LNEWD    ,LRTPP    ,LRTDL    ,LDIFCONS ,LECT     ,&
+ & LCVPGY   ,LPROCLD  ,LEVAPP   ,LCOLLEC
+USE YOMARPHY , ONLY : LARPHY    ,LMICRO   ,LTURB    ,LGROUND ,LKFBCONV 
 USE YOEPHY   , ONLY : LEPHYS    ,&
  & LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
  & LEOZOC   ,LEQNGT   ,LERADI   ,LERADS   ,&
@@ -31,7 +33,7 @@ USE YOPHLC   , ONLY : ALPHA    ,AH0      ,USTARL   ,&
  & LSDRLC   ,LCZDEB   ,LZMCON   ,LKEXP    ,LVDFDS   ,&
  & LSDRDS  
 USE YOMCT0   , ONLY : NCONF    ,&
- & LRETCFOU ,LWRTCFOU  
+ & LRETCFOU ,LWRTCFOU, LAROME,LFPOS
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMINI   , ONLY : NEINI
 USE YOMDFI   , ONLY : NEDFI
@@ -132,30 +134,42 @@ USE YOMDYNA  , ONLY : LGWADV
 !        Modified by E. Bazile      : 2003-02-18 LNOIAS
 !        Modified by M. Janiskova : 2003-05 set-up for ECMWF stat.cloud scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified by Y Seity      : 2004-11-16 For AROME setup, default values 
+!            for namarphy keys,read namarphy, switch off arp/ald physics keys
 !        Modified by R. Brozkova : 2004-11 modifs for Xu-Randall cloud. scheme
+!        P. Marquet and F. Bouyssel : 2004-08-18 (Lopez) 
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IERR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "suscm.intfb.h"
 
 !     ------------------------------------------------------------------
+
 #include "namphy.h"
+#include "namarphy.h"
 #include "naephy.h"
 #include "naphlc.h"
 #include "namtrajp.h"
 #include "namsimphl.h"
 #include "namrcoef.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SU0PHY',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 
 !*       1.    Set default values.
@@ -164,7 +178,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.1.1 Set default values for Meteo-France physics
 !              -------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SU0PHY',0,ZHOOK_HANDLE)
 LMPHYS=.FALSE.
 LREASUR=.TRUE.
 
@@ -183,6 +196,9 @@ L2PHYS=.FALSE.
 LO3ABC=.FALSE.
 LGLT=.FALSE.
 LNEWD=.FALSE.
+LDIFCONS=.FALSE.
+LECT=.FALSE.
+LCVPGY=.FALSE.
 
 LCVRA=.FALSE.
 LGWDC=.FALSE.
@@ -228,6 +244,21 @@ NBITER=2
 NDPSFI=0
 NPHYREP=1
 NOIR=0
+
+! - - - - - - - - - - - - - - - - - - - - - - - - - -
+! Cloud and precipitation prognostic scheme (Lopez) :
+! - - - - - - - - - - - - - - - - - - - - - - - - - -
+
+LPROCLD=.FALSE.
+LEVAPP=.TRUE.
+LCOLLEC=.TRUE.
+
+!AROME physics
+LARPHY=.FALSE.
+LMICRO=.FALSE.
+LTURB=.FALSE.
+LGROUND=.FALSE.
+LKFBCONV=.FALSE.
 
 !*    1.1.2  Set default values for simplified physical parametrization
 !            of Meteo-France
@@ -447,6 +478,38 @@ ELSE
     LSTRA=.TRUE.
     LTHERMO=.TRUE.
     LVDIF=.TRUE.
+    IF(LAROME.AND..NOT.LFPOS) THEN
+      !extinction of MF phsic's keys for arome's run
+      !lfpos is added for 927 confs for example.
+      LCVRA=.FALSE.
+      LGWD=.FALSE.
+      LGWDC=.FALSE.
+      LNEBCO=.FALSE.
+      LNEBN=.FALSE.
+      LNEBR=.FALSE.
+      LNEBT=.FALSE.
+      LOZONE=.FALSE.
+      LRAY=.FALSE.
+      LRAYLU=.FALSE.
+      LREWS=.FALSE.
+      LRAYPL=.FALSE.
+      LRAYFM=.FALSE.
+      LRAYFM15=.FALSE.
+      LRRMES=.FALSE.
+      LSFHYD=.FALSE.
+      LSNV=.FALSE.
+      LSOLV=.FALSE.
+      LFGEL=.FALSE.
+      LSTRA=.FALSE.
+      LSTRAS=.FALSE.
+      LVDIF=.FALSE.
+      !initialisation of AROME's physic ones
+      LARPHY=.TRUE.
+      LMICRO=.FALSE.
+      LTURB=.FALSE.
+      LGROUND=.FALSE.
+      LKFBCONV=.FALSE.
+    ENDIF
   ENDIF
 ENDIF
 
@@ -457,6 +520,9 @@ ENDIF
 
 CALL POSNAM(NULNAM,'NAMPHY')
 READ(NULNAM,NAMPHY)
+
+CALL POSNAM(NULNAM,'NAMARPHY')
+READ(NULNAM,NAMARPHY)
 
 CALL POSNAM(NULNAM,'NAEPHY')
 READ(NULNAM,NAEPHY)
@@ -588,6 +654,15 @@ IF(LGWADV .AND. (NDPSFI==1)) THEN
   WRITE(KULOUT,'(1X,A)') '         - LGWADV=.FALSE. '
 ENDIF
 
+! * Use simplified physics with LARPHY=T?
+IF(LARPHY.AND.LSIMPH) THEN
+  ! * Simplified physics is not consistent with AROME physics 
+  !   concerning most of the physical parameterizations.
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,'(1X,A)') ' SU0PHY: LARPHY and LSIMPH cannot be both to T.'
+ENDIF
+
 IF (IERR >= 1) THEN
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SU0PHY: ABOR1 CALLED')
@@ -606,10 +681,12 @@ WRITE(UNIT=KULOUT,FMT='('' LCONDWT='',L5,'' LCVPP = '',L5,&
  & '' LCVDD = '',L5,'' LCAPE= '',L5,'' LSRCON = '',L5,&
  & '' LCVLIS = '',L5,'' LCVCAS= '',L5,'' LSRCONT= '',L5,'' LO3ABC= '',L5  &
  & '' LSLC = '',L5,'' LRRGUST= '',L5 &
- & '' LNEWD = '',L5,'' LGLT= '',L5 &
+ & '' LNEWD = '',L5,'' LGLT= '',L5,'' LDIFCONS= '',L5 &
+ &,'' LECT = '',L5,'' LCVPGY= '',L5 &
  & )')&
  & LCONDWT,LCVPP,LNEIGE,LRNUMX,LHUNEG,L2PHYS,LCVDD,&
- & LCAPE,LSRCON,LCVLIS,LCVCAS,LSRCONT,LO3ABC,LSLC,LRRGUST,LNEWD,LGLT  
+ & LCAPE,LSRCON,LCVLIS,LCVCAS,LSRCONT,LO3ABC,LSLC,LRRGUST,LNEWD,LGLT,LDIFCONS,&
+ & LECT,LCVPGY 
 WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 ,'' LFPCOR = '',L5&
  & ,'' LNOIAS = '',L5 &
  & ,'' LGWD = '',L5,'' LHMTO = '',L5,'' LRAY = '',L5 &
@@ -632,6 +709,13 @@ WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 ,'' LFPCOR = '',L5&
 WRITE(UNIT=KULOUT,FMT='('' NBITER = '',I2,'' NDPSFI = '',I2,'' NPHYREP = '',I2)') &
  & NBITER,NDPSFI,NPHYREP  
 WRITE(UNIT=KULOUT,FMT='('' NOIR = '',I2)')NOIR
+
+WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - -'')')
+WRITE(UNIT=KULOUT,FMT='('' MICROPHYSICS KEY '')')
+WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - -'')')
+WRITE(UNIT=KULOUT,FMT='(  '' LPROCLD = '',L5 &
+ &,'' LEVAPP  = '',L5,'' LCOLLEC = '',L5)')&
+ &LPROCLD,LEVAPP,LCOLLEC
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMSIMPHL '')')
 WRITE(UNIT=KULOUT,FMT='('' LSIMPH= '',L5,'' LTRAJPS = '',L5 &
@@ -679,6 +763,12 @@ IF (.NOT.LMPHYS.AND..NOT.LEPHYS) THEN
     ENDIF
   ENDIF
 ENDIF
+
+WRITE(UNIT=KULOUT,FMT='('' COMMON YOMARPHY '')')
+WRITE(UNIT=KULOUT,FMT='('' LARPHY = '',L5, &
+ & '' LMICRO = '',L5,'' LTURB = '',L5, &
+ & '' LGROUND = '',L5,'' LKFBCONV = '',L5)')&
+ & LARPHY,LMICRO,LTURB,LGROUND,LKFBCONV
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOEPHY '')')
 WRITE(UNIT=KULOUT,FMT='('' LEPHYS = '',L5, &

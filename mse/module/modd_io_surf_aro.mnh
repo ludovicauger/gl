@@ -1,0 +1,56 @@
+!     ######spl
+      MODULE MODD_IO_SURF_ARO
+!     ##################
+!
+!!****  *MODD_IO_SURF_ARO - 
+!!
+!!    PURPOSE
+!!    -------
+!
+!!
+!!**  IMPLICIT ARGUMENTS
+!!    ------------------
+!!      None 
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!	S.Malardel   *Meteo France*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!
+!*       0.   DECLARATIONS
+!
+IMPLICIT NONE
+CHARACTER(LEN=28),SAVE :: CFILE       ! Name of the input FM-file
+CHARACTER(LEN=28),SAVE :: COUTFILE    ! Name of the output FM-file
+CHARACTER(LEN=28),SAVE :: COUT        ! Name of output_listing file
+INTEGER                :: NLUOUT      ! output listing logical unit
+CHARACTER(LEN=6),SAVE          :: CMASK
+INTEGER, DIMENSION(:), POINTER :: NMASK ! 1D mask to read only interesting
+CHARACTER(LEN=5),SAVE          :: CACTION ! action being done ('READ ','WRITE')
+!
+CHARACTER (LEN=2),SAVE :: CSTORAGE_TYPE ! storage type for the informations 
+                                 ! written in the FM files ( 'TT' if the MesoNH 
+                                 ! prognostic fields are at the same instant;
+                                 ! 'MT' if they are taken at two instants in
+                                 ! succession; 'PG' for PGD files informations )
+!
+! dimensions for MNH files 
+INTEGER                              :: NIU,NJU
+INTEGER                              :: NIB,NJB,NIE,NJE
+! dimensions of E zone
+INTEGER                              :: NEXTI, NEXTJ
+! full dimension for 1 proc  
+INTEGER                              :: NGPTOTMX
+!
+! meso-NH version
+INTEGER                              :: NMASDEV
+!
+! Counter of fields for tag in mpl writting
+INTEGER                              :: NCOUNTW
+END MODULE MODD_IO_SURF_ARO

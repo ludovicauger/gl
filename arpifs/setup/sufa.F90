@@ -4,14 +4,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NSCRTCH  ,NINISH   ,NPPPSH
-USE YOMCT0   , ONLY : LARPEGEF ,NCONF
+USE YOMCT0   , ONLY : LARPEGEF ,NCONF    ,LAROME
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
  & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
  & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFATKE   , &
  & YFACPF   ,YFASPF   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
- & YFAFSP5
+ & YFAFSP5  ,YFASRC  
 USE YOMARG   , ONLY : NARGS    ,CUNMEXP
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMOP    , ONLY : CFNPL
@@ -67,8 +67,10 @@ USE TYPE_FADS, ONLY : YSUFAD
 !       R. El Khatib 03-08-19
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !           M. Tudor 03-10-17 add YFACPF and YFASPF
+!       Y. Seity 04-11-16 define AROME fields name
 !       P. Termonia 04-09-01 add YFAFSPi, i=1,2,3,4,5
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!      Y. Bouteloup 05-01-20 add YFAR (atmospheric rain)
 !     ------------------------------------------------------------------
 #endif
 
@@ -83,16 +85,23 @@ CHARACTER(LEN=12) :: CLSCRTCH
 LOGICAL :: LLEXIST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "posnam.intfb.h"
 
+!     ------------------------------------------------------------------
+
 #include "namfa.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUFA',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1. SET DEFAULT VALUES
 !           -------------------
 
-IF (LHOOK) CALL DR_HOOK('SUFA',0,ZHOOK_HANDLE)
 IF (LARPEGEF) THEN
 
 ! FAVORI gives implicit options of GRIB packing for *FA* files
@@ -137,8 +146,23 @@ CASE DEFAULT
   YFACLF  =YSUFAD('CLOUD_FRACTI    ',.TRUE.)
   YFACPF  =YSUFAD('CV_PREC_FLUX    ',.TRUE.)
   YFASPF  =YSUFAD('ST_PREC_FLUX    ',.TRUE.)
+  YFAS    =YSUFAD('SNOW            ',.TRUE.)
+  YFAR    =YSUFAD('RAIN            ',.TRUE.)
+  YFAG    =YSUFAD('GRAUPEL         ',.TRUE.)
+  YFATKE  =YSUFAD('TKE             ',.TRUE.)
+  YFASRC  =YSUFAD('SRC             ',.TRUE.)
 END SELECT
-
+IF (LAROME) THEN
+  YFAQ    =YSUFAD('HUMI.SPECIFI    ',.TRUE.)
+  YFAL    =YSUFAD('CLOUD_WATER     ',.TRUE.)
+  YFAI    =YSUFAD('ICE_CRYSTAL     ',.TRUE.)
+  YFAS    =YSUFAD('SNOW            ',.TRUE.)
+  YFAR    =YSUFAD('RAIN            ',.TRUE.)
+  YFAG    =YSUFAD('GRAUPEL         ',.TRUE.)
+  YFATKE  =YSUFAD('TKE             ',.TRUE.)
+  YFACLF  =YSUFAD(' CLOUD FRACTION ',.TRUE.)
+  YFASRC  =YSUFAD('SRC             ',.TRUE.)
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       2. READ NAMELIST
@@ -196,6 +220,7 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT='(3(''( '',A16,1X,L2,'') ''))') &
  & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
+ & YFAR     ,YFAS     ,YFAG     ,YFATKE   ,YFASRC   , & 
  & YFAO3    ,YFACLF   ,YFACPF   ,YFASPF
 
 !     ------------------------------------------------------------------

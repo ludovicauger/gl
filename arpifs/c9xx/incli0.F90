@@ -12,11 +12,11 @@ USE YOMMCC   , ONLY : N923     ,LMCC12   ,LMCC19   ,LN923
 USE YOMGEM   , ONLY : NSTAGP   ,NTSTAGP  ,RSTRET
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMCST   , ONLY : RPI
-USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,&
- & FENVN    ,FENVS    ,FACE     ,QMAX     ,QMIN     ,&
- & HDIM     ,HMIN     ,XINCOC   ,QPOWER   ,QCONST   ,&
- & LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF    ,&
- & LNEWORO3 ,FENVA    ,FENVP    ,NDIAOR  
+USE YOMCLA   , ONLY : NLISSZ   ,NLISSR   ,FACZ0    ,FENVN    ,&
+ & FENVS    ,FACE     ,QMAX     ,QMIN     ,HDIM     ,&
+ & HMIN     ,QPOWER   ,QCONST   ,XINCOC   ,SCEXT    ,&
+ & LNORO    ,LNLSM    ,LKEYF    ,LNEWORO  ,LNEWORO2 ,&
+ & NLISSP   ,FLISA    ,FLISB
 USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
  & NDATY    ,NGLOBX   ,NGLOBY   ,ELONSW   ,ELATSW   ,&
  & ELONNE   ,ELATNE   ,EDLON    ,EDLAT    ,SVEG     ,&
@@ -106,13 +106,20 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !      Y. Bouteloup : 02-03-29 INCLI8 => add A,B and C for climatological ozone profile
 !      D. Giard     : 03-06-16 aqua-planet : (E)INCLI10
 !      D. Giard     : 04-09-15 update (parts 2-10)
+!      D. Giard     : 02-11-25 new formulation for extension zone
+!      D. Giard     : 02-12-16 LNEWORO3 -> LNEWENV
+!      D. Giard     : 02-12-16 spectral smoothing for orography
+!      D. Giard     : 03-01-13 spectral smoothing for orography (tunings)
+!      D. Giard     : 05-04-04 semi-envelope and old ARPEGE cost functions
+!                              removed, polynomial cost function added, simple 
+!                              or no spectral fit for ARPEGE added 
+!     ------------------------------------------------------------------
 
 #endif
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IADL(NDGLG)
-
 INTEGER(KIND=JPIM) :: IDINT, IPINT, IX, J
 
 REAL(KIND=JPRB) :: ZCV, ZEPS, ZLATN, ZLATS, ZLONE, ZLONW, ZX
@@ -196,6 +203,7 @@ NLISSR= 0
 !  HMIN    : Reference height in the formulation of weight
 !  HDIM    : Scaling factor for the orography deviation
 !  XINCOC  : Part of the fraction of sea in the weight
+!  SCEXT   : Scaling factor for the weight of the extension zone
 !  Defaults are ARPEGE ones for the constants
 LNEWORO = .FALSE.
 LNEWORO2= .FALSE.
@@ -204,31 +212,28 @@ QMIN    = 2._JPRB
 HMIN    = 150._JPRB
 HDIM    = 1._JPRB
 XINCOC  = 0.0_JPRB
-!  Parameters for old ARPEGE cost function
-!  FACE   : Enhancement factor CV=1. OM > 1.
-!  This factor allows to increase the weight in the area of interest
-!  to fit the spectral orography; It was used with XINCOC=5.
-FACE = 1._JPRB
+SCEXT   = 0.0_JPRB
 !  Additional parameters for the Jerczynski cost function
 !  QPOWER  : Exponent in the additional term
 !  QCONST  : Scaling factor in the additional term
+!  FACE    : 1. for initial formulation , 0. for polynomial one
 !  Defaults are ALADIN/LACE ones.
 QPOWER = 3.5_JPRB
 QCONST = 0.4_JPRB
-!  Parameters for modified envelope
-!  LNEWORO3 : Switch to the new envelope
-!  FENVA, FENVP : for the definition of weights
-LNEWORO3= .FALSE.
-FENVP   = 0._JPRB
-FENVA   = 0._JPRB
-!  Diagnostics for orography
-!  NDIAOR : 0 none, 1 simple, 2 expensive 
-NDIAOR  = 0
+FACE   = 1.0_JPRB
+!  Parameters for the spectral smoothing of orography
+!  NLISSP : type of smoothing
+!   0 : no, 1 : importing a lower resolution one , 2 : in optimization
+!  FLISA  : tuning parameter if NLISSP=2
+!  FLISB  : threshold in spectral space if NLISSP=2
+NLISSP = 0
+FLISB  = 0.0_JPRB
+FLISA  = 0.0_JPRB
 !  Parameters for roughness length
 !  NLISSZ : Number of calls to LISLAP to smooth the roughness length
 !  FACZ0  : Scaling factor for the orographic part of Z0 ;CV=1. OM=0.42
 NLISSZ = 3
-FACZ0  = 1._JPRB
+FACZ0  = 1.0_JPRB
 
 !*** Set values for *COMMON* *YOMCLI* 
 !  NPINT  : size of the interpolation box ; >= minimum computed by (E)INTER0
@@ -492,39 +497,47 @@ IF (.NOT.LGLOBE) THEN
    & ELATSW,ELONSW,ELATNE,ELONNE,NGLOBX,NGLOBY  
 ENDIF
 
-!        1.5  Read topography description (if required)
+!        1.5  Read and check topography description (if required)
 
 IF ( LN923 .AND. N923 == 1 ) THEN
-  IF (ABS(RSTRET-1.0_JPRB) > ZEPS .AND. .NOT.LELAM) THEN
-    FENVN=1.414_JPRB
-    FACE=6._JPRB
-  ENDIF
+
   CALL POSNAM(NULNAM,'NAMCLA')
   READ(NULNAM,NAMCLA)
-  WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLA''/&
-   & '' LNEWORO '',L2,'' LNEWORO2 '',L2,'' XINCOC '',F8.3,/,&
-   & '' QMAX '',F6.1,'' QMIN '',F6.1,'' HDIM '',F6.2,'' HMIN '',F6.0,&
-   & '' QPOWER '',F6.3,'' QCONST '',F6.3,'' FACE '',F6.3,/,&
-   & '' LNEWORO3 '',L2,'' FENVA '',F6.3,'' FENVP '',F6.3,&
-   & '' FENVN '',F6.3,'' FENVS '',F6.3,'' NDIAOR '',I2,/,&
-   & '' LNORO '',L2,'' LNLSM '',L2,'' LKEYF '',L2,/,&
-   & '' NLISSR '',I2,'' NLISSZ'',I2,'' FACZ0'',F6.3,//)') &
-   & LNEWORO,LNEWORO2,XINCOC,QMAX,QMIN,HDIM,HMIN,QPOWER,QCONST,FACE,&
-   & LNEWORO3,FENVA,FENVP,FENVN,FENVS,NDIAOR,&
-   & LNORO,LNLSM,LKEYF,NLISSR,NLISSZ,FACZ0  
-  IF (LNEWORO3 .AND. (FENVN+FENVS) <= ZEPS) THEN
-    CALL ABOR1(' MODIFIED ENVELOPE REQUIRES AN ENVELOPE !')
+
+  SCEXT  = MAX(0.0_JPRB,SCEXT)
+  NLISSP = MAX(0,MIN(2,NLISSP))
+
+  IF (NLISSP == 1 .AND. .NOT. LNORO) THEN
+    CALL ABOR1(' IMPORTING SPECTRAL OROGRAPHY REQUIRES LNORO=.TRUE. !')
   ENDIF
-  IF (LELAM) THEN
-    IF ((LNEWORO.OR.LNEWORO2) .AND. .NOT.LKEYF) THEN
-      WRITE(UNIT=NULOUT,FMT='(&
-       & '' OPTIMIZATION AVAILABLE ONLY FOR SPECTRAL OROGRAPHY !'')')  
-      LNEWORO =.FALSE.
-      LNEWORO2=.FALSE.
+  IF ((LNEWORO.OR.LNEWORO2.OR.LNORO) .AND. .NOT.LKEYF) THEN
+    CALL ABOR1(' IMPORTING OR OPTIMIZING ONLY SPECTRAL OROGRAPHY !')
+  ENDIF
+  IF (NLISSP == 2 .AND. .NOT.(LNEWORO.OR.LNEWORO2)) THEN
+    CALL ABOR1(' SPECTRAL COST FUNCTION ALONE FAILS !')
+  ENDIF  
+
+  IF (LNORO) THEN
+    IF (.NOT.LELAM) THEN
+      LNEWORO  = .FALSE.
+      LNEWORO2 = .FALSE.
     ENDIF
-    IF (LNEWORO3 .AND. .NOT.(LNEWORO.OR.LNEWORO2)) &
-     & CALL ABOR1(' MODIFIED ENVELOPE REQUIRES AN ENVELOPE !')  
+  ELSE
+    LNLSM = .FALSE.
   ENDIF
+
+  WRITE(UNIT=NULOUT,FMT='('' COMMON YOMCLA''/&
+   &'' LKEYF '',L2,'' LNEWORO '',L2,'' LNEWORO2 '',L2,&
+   &'' XINCOC '',F8.3,'' SCEXT '',F8.3,/,&
+   &'' QMAX '',F6.1,'' QMIN '',F6.1,'' HDIM '',F6.2,'' HMIN '',F6.0,&
+   &'' QPOWER '',F6.3,'' QCONST '',F6.3,'' FACE '',F6.3,/,&
+   &'' FENVN '',F6.3,'' FENVS '',F6.3,/,&
+   &'' LNORO '',L2,'' LNLSM '',L2,/,&
+   &'' NLISSZ '',I2,'' FACZ0'',F6.3,/,'' NLISSR '',I2,&
+   &'' NLISSP '',I2,'' FLISA '',F6.3,'' FLISB '',F6.1,//)') &
+   &LKEYF,LNEWORO,LNEWORO2,XINCOC,SCEXT,QMAX,QMIN,HDIM,HMIN,QPOWER,QCONST,&
+   &FACE,FENVN,FENVS,LNORO,LNLSM,NLISSZ,FACZ0,NLISSR,NLISSP,FLISA,FLISB
+
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -1,0 +1,87 @@
+SUBROUTINE SUEJK
+
+!**** *SUEJK*  - Initialize Jk handling, plus basic tests
+
+!     Purpose.
+!     --------
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUEJK
+
+!        Explicit arguments :
+!        --------------------
+!        None
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See purpose above
+
+!     Externals.
+!     ----------
+!        None
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!        Vincent Guidard & Claude Fischer *CNRM/GMAP*
+
+!     Modifications.
+!     --------------
+!        Original :    01-Apr-2004
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YEMJK    , ONLY : LEJK     ,NSMAXJK ,ALPHAK
+
+USE YOMVAR   , ONLY : LAVARC   ,L3DFGAT
+USE YOMCT0   , ONLY : NCONF    ,LELAM
+
+IMPLICIT NONE
+
+#include "nemjk.h"
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "posnam.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEJK',0,ZHOOK_HANDLE)
+WRITE(NULOUT,*) ' *** SUEJK : SETUP Jk Term in  LAM 3DVAR'
+
+!     2. READ NAMELIST AND CHECK CONSISTENCY
+!     --------------------------------------
+
+LEJK=.FALSE.
+NSMAXJK=12
+ALPHAK = 1.0_JPRB
+
+CALL POSNAM(NULNAM,'NEMJK')
+READ(NULNAM,NEMJK)
+
+IF (LEJK) THEN
+  WRITE(NULOUT,*) 'LEJK switched on'
+  WRITE(NULOUT,*) 'Jk truncation :',NSMAXJK
+  WRITE(NULOUT,*) 'Jk weight     :',ALPHAK
+  IF (.NOT.LELAM) CALL ABOR1('Jk is only meaningful in a LAM'  // &
+    & ' for the time being')
+  IF ((NCONF/100 == 8).OR.(LAVARC)) THEN
+    CALL ABOR1('LAVARC OR NCONF/100 == 8 NOT SUPPORTED WITH LEJK')
+  ENDIF
+  IF (L3DFGAT) CALL ABOR1('L3DFGAT NOT SUPPORTED WITH LEJK')
+ENDIF
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEJK',1,ZHOOK_HANDLE)
+END SUBROUTINE SUEJK

@@ -7,7 +7,7 @@ SUBROUTINE SW &
  & PCDOWN, PCUP,&
  & PFDNN, PFDNV , PFUPN, PFUPV,&
  & PCDNN, PCDNV , PCUPN, PCUPV,&
- & PSUDU, PUVDF , PPARF &
+ & PSUDU, PUVDF , PPARF , PDIFFS , PDIRFS &
  & )  
 
 !**** *SW* - COMPUTES THE SHORTWAVE RADIATION FLUXES.
@@ -61,6 +61,7 @@ SUBROUTINE SW &
 !        00-12-18   JJMorcrette      6 spectral intervals
 !        02-09-01   JJMorcrette      UV and PAR
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y.Seity  04-11-18 : add two arguments for AROME extern. surface
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -106,6 +107,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUPV(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVDF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFFS(KLON,NSW) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIRFS(KLON,NSW) 
 !     ------------------------------------------------------------------
 
 !*       0.1   ARGUMENTS
@@ -127,7 +130,8 @@ REAL(KIND=JPRB) :: ZAKI(KLON,2,NSW)&
  & ,  ZRMU(KLON)         , ZSEC(KLON)         &
  & ,  ZSUDU1(KLON)       , ZSUDU2(KLON)       &
  & ,  ZSUDU1T(KLON)      , ZSUDU2T(KLON)      &
- & ,  ZUD(KLON,5,KLEV+1)  
+ & ,  ZUD(KLON,5,KLEV+1) ,ZDIFF(KLON,KLEV)   ,ZDIRF(KLON,KLEV)    &
+ & ,  ZDIFF2(KLON,KLEV)  , ZDIRF2(KLON,KLEV)
 
 INTEGER(KIND=JPIM) ::  JK, JL, JNU, INUVS, INUIR
 
@@ -181,8 +185,13 @@ DO JNU = INUVS , INUIR-1
    & ( KIDIA , KFDIA, KLON , KLEV , KAER  , JNU,&
    & PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR,&
    & ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD,&
-   & ZFDUVS,ZFUUVS, ZCDUVS,ZCUUVS, ZSUDU1 &
+   & ZFDUVS,ZFUUVS, ZCDUVS,ZCUUVS, ZSUDU1,ZDIFF, ZDIRF &
    & )  
+
+  DO JL=KIDIA,KFDIA
+    PDIFFS(JL,JNU)=ZDIFF(JL,1)*ZFACT(JL)
+    PDIRFS(JL,JNU)=ZDIRF(JL,1)*ZFACT(JL)
+  ENDDO
 
   DO JK = 1 , KLEV+1
     DO JL = KIDIA,KFDIA
@@ -230,8 +239,13 @@ DO JNU = INUIR , NSW
    & PAER  ,ZAKI  , PALBD, PALBP, PCG  , ZCLD, ZCLEAR,&
    & ZDSIG ,POMEGA, POZ  , ZRMU , ZSEC , PTAU, ZUD,&
    & PWV   ,PQS,&
-   & ZFDNIR,ZFUNIR,ZCDNIR,ZCUNIR,ZSUDU2 &
+   & ZFDNIR,ZFUNIR,ZCDNIR,ZCUNIR,ZSUDU2,ZDIFF2, ZDIRF2  &
    & )  
+
+  DO JL=KIDIA,KFDIA
+    PDIFFS(JL,JNU)=ZDIFF2(JL,1)*ZFACT(JL)
+    PDIRFS(JL,JNU)=ZDIRF2(JL,1)*ZFACT(JL)
+  ENDDO
 
   DO JK = 1 , KLEV+1
     DO JL = KIDIA,KFDIA

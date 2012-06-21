@@ -1,0 +1,24 @@
+!     ######spl
+      MODULE MODI_CH_INIT_NAMES
+!!    ################################ 
+!!
+INTERFACE
+!!
+SUBROUTINE CH_INIT_NAMES (KLUOUT,HSV,KBEQ,HSVO,KSV_CHSBEG,KSV_CHSEND)
+
+IMPLICIT NONE
+!!
+
+INTEGER,                         INTENT(IN)  :: KLUOUT   ! output listing channel
+CHARACTER(LEN=*), DIMENSION(:),  INTENT(IN)  :: HSV      ! name of chemical species
+                                                         ! with character # for chemistry
+INTEGER,                         INTENT(OUT) :: KBEQ     ! number of chemical variables
+CHARACTER(LEN=*), DIMENSION(SIZE(HSV)),  INTENT(OUT) :: HSVO     ! name of chemical species
+INTEGER,                         INTENT(OUT) :: KSV_CHSBEG  ! first chemical var.
+INTEGER,                         INTENT(OUT) :: KSV_CHSEND  ! last  chemical var.
+!!
+END SUBROUTINE CH_INIT_NAMES
+!!
+END INTERFACE
+!!
+END MODULE MODI_CH_INIT_NAMES

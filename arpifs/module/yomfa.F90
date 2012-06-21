@@ -54,6 +54,6 @@ TYPE(FAD) :: YFASPF  ! Stratiform precipitation flux
 
 ! Filtered surface ln Ps for monitoring coupling updates:
 TYPE(FAD) :: YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  ,YFAFSP5
-
+TYPE(FAD) :: YFASRC  ! Second order flux for Arome Turb. Scheme
 !     ------------------------------------------------------------------
 END MODULE YOMFA

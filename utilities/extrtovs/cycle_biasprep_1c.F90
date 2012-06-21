@@ -94,6 +94,7 @@
   INTEGER :: NR = 150
   INTEGER :: IZCOUNT1 = 0, IZCOUNT2 = 0
   REAL    :: RVIND = 1.7E38
+  REAL    :: lwp
   LOGICAL :: lfirst = .TRUE.
   LOGICAL :: found_3d , found_4d
   LOGICAL ::    LL4DVAR
@@ -116,7 +117,7 @@
 
   LOGICAL :: RTOVS = .FALSE.
 
-  INTEGER :: SATS(10),IRTYPES(10),INBCHAN(10),IHOURLY(10),I,IFLG
+  INTEGER :: SATS(20),IRTYPES(20),INBCHAN(20),IHOURLY(20),I,IFLG
   INTEGER ::  IVARQC, IMCIDAS, NUMSATS,                           & ! Namelist
               IYEAR0, IMON0, IDAY0, ITIM0,                        & ! start date
               IYEARZ, IMONZ, IDAYZ, ITIMZ,                        & ! end date
@@ -139,7 +140,7 @@
   WRITE(6,INPUTS  )
 
   DO i=1,numsats
-   CALL OPEN_BIAS(UNIT=20+(i-1),MODE='NEW')
+   CALL OPEN_BIAS(UNIT=200+(i-1),MODE='NEW')
   ENDDO
 
   OPEN(UNIT=7,STATUS='UNKNOWN',POSITION='APPEND')
@@ -178,7 +179,7 @@
    CALL EXTR_LEC_1C(INUMSAT,ISENSOR,ISECX,ROBUTI,KCRD)
    IF (KCRD /= 0) WRITE(6,*) 'KCRD= ',KCRD
    IF (KCRD == 2) STOP 2
-   OUTUNIT= 19 + ISAT
+   OUTUNIT= 199 + ISAT
 
    DO JO=1,NBTOVS
      INPUT_TOVS = UNBUFR_BIAS(ITBS,ITBS+ICHAN-1,   &
@@ -200,19 +201,44 @@
 !    set missing data and bad data to missing
      DO jx=1,ichan   
        IF(input_tovs%brig_temp(jx) < 150. .or. input_tovs%brig_temp(jx) > 400. ) THEN
-          input_tovs%brig_temp(jx) = RVIND
-          input_tovs%deviation(jx) = RVIND
+          input_tovs%brig_temp(jx)    = RVIND
+          input_tovs%deviation(jx)    = RVIND
           input_tovs%an_deviation(jx) = RVIND
-          input_tovs%bias_corr(jx) = RVIND
+          input_tovs%bias_corr(jx)    = RVIND
        ENDIF
      ENDDO
+
+     IF(input_tovs%sensor == 6) THEN
+       lwp = 99.
+       IF (input_tovs%brig_temp(3) < 280.0 .and. input_tovs%brig_temp(4) < 280.0) THEN
+         lwp = 4.2993 + 0.399635 * log(280.0 - input_tovs%brig_temp(3)) &
+                      - 1.406920 * log(280.0 - input_tovs%brig_temp(4))
+         IF (lwp .gt. 0.01) THEN
+!           print*,'--> report rejected'
+            DO jx=1,ichan
+              input_tovs%brig_temp(jx) = RVIND
+              input_tovs%deviation(jx) = RVIND
+              input_tovs%an_deviation(jx) = RVIND
+              input_tovs%bias_corr(jx) = RVIND
+            ENDDO
+         ENDIF
+       ENDIF
+       IF ((input_tovs%brig_temp(4)-input_tovs%brig_temp(5)) < 40.0) THEN
+         DO jx=1,ichan
+           input_tovs%brig_temp(jx) = RVIND
+           input_tovs%deviation(jx) = RVIND
+           input_tovs%an_deviation(jx) = RVIND
+           input_tovs%bias_corr(jx) = RVIND
+         ENDDO
+       ENDIF
+     ENDIF
 
      IF (JO == 1 ) CALL PRINT_BIAS(input_tovs)
 
      IZCOUNT1=IZCOUNT1+1
 
      CALL WRITE_BIAS(UNIT=OUTUNIT,RADS=input_tovs)
-
+     
    ENDDO
 
  ENDDO
@@ -237,17 +263,17 @@
        ENDIF
      ENDIF
 
-     OPEN(UNIT=69+I,FORM='FORMATTED',STATUS='UNKNOWN',POSITION='APPEND')
-     OPEN(UNIT=79+I,FORM='FORMATTED',STATUS='UNKNOWN',POSITION='APPEND')
+     OPEN(UNIT=699+I,FORM='FORMATTED',STATUS='UNKNOWN',POSITION='APPEND')
+     OPEN(UNIT=799+I,FORM='FORMATTED',STATUS='UNKNOWN',POSITION='APPEND')
      DO IBAND=1,6
-       WRITE(69+I,1001) JYEAR,JMON,JDAY,ITIM      ,&
-                        IRTYPES(I),SATS(I),IBAND,-9999,-9999,0
-       WRITE(79+I,1001) JYEAR,JMON,JDAY,ITIM      ,&
-                        IRTYPES(I),SATS(I),IBAND,-9999,-9999,0
+       WRITE(699+I,1001) JYEAR,JMON,JDAY,ITIM      ,&
+                         IRTYPES(I),SATS(I),IBAND,-9999,-9999,0
+       WRITE(799+I,1001) JYEAR,JMON,JDAY,ITIM      ,&
+                         IRTYPES(I),SATS(I),IBAND,-9999,-9999,0
      ENDDO
 1001 FORMAT(4i6,i3,i5,i3,i9,i9,i4)
-     CLOSE(69+i)
-     CLOSE(79+I)
+     CLOSE(699+i)
+     CLOSE(799+I)
 
    ENDDO
 !  write error message to standard error file/standard output file

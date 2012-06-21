@@ -3,7 +3,7 @@ SUBROUTINE EDFI3(LDIAB,KDIGLST,KDFI,LDIFH,PTSTEP,LDMPHYS,LDEPHYS,&
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMCT0   , ONLY : LTWOTL   ,LELAM    ,LOBSC1   ,NSTOP
+USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,LELAM    ,LOBSC1   ,NSTOP
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFD2D    ,NFLSUR   ,NSPEC2   , &
@@ -83,6 +83,7 @@ USE YOMPHY   , ONLY : LMPHYS
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !      Dec-2003 K. Yessad  cleaning in horizontal diffusion.
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
+!   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -129,6 +130,7 @@ END INTERFACE
 #include "suehel.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
+#include "sunhsi.intfb.h"
 #include "updobs.intfb.h"
 #include "updtim.intfb.h"
 
@@ -313,9 +315,16 @@ DO JSTEP=ISTART,ISTOP
 !             Reset horizontal diffusion
 
   IF (LELAM) THEN
+    ! * SI scheme
     IF (NFLEVG > 1) CALL SUEHEL(JSTEP)
   ELSE
-    IF (LSIDG) CALL SUHEG
+    ! * SI scheme
+    IF (LNHDYN) THEN
+      CALL SUNHSI(NULOUT,.FALSE.)
+    ELSE
+      IF (LSIDG) CALL SUHEG
+    ENDIF
+    ! * Horizontal diffusion scheme
     IF (CL9 == 'A') THEN
       IF (LSTRHD) CALL SUHDU(LSLHD)
     ENDIF

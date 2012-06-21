@@ -1,0 +1,16 @@
+!     ######spl
+      MODULE MODI_DEFAULT_DIAG_SURF_ATM
+!     #############################
+INTERFACE
+      SUBROUTINE DEFAULT_DIAG_SURF_ATM(K2M,OSURF_BUDGET,OFRAC,PDIAG_TSTEP)
+!
+!
+INTEGER,  INTENT(OUT) :: K2M           ! flag for operational 2m quantities
+LOGICAL,  INTENT(OUT) :: OSURF_BUDGET  ! flag for surface budget
+LOGICAL,  INTENT(OUT) :: OFRAC         ! flag for fractions of tiles
+REAL,     INTENT(OUT) :: PDIAG_TSTEP   ! time-step for writing
+!
+END SUBROUTINE DEFAULT_DIAG_SURF_ATM
+!
+END INTERFACE
+END MODULE MODI_DEFAULT_DIAG_SURF_ATM

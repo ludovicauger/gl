@@ -75,7 +75,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
             INBMES=NTNBOBSAT(JSR)          
         ENDIF
       ENDDO
-      CALL EXTR_IMPR_1C_1(KNUMSAT,ID,IH,INBMES)
+!     CALL EXTR_IMPR_1C_1(KNUMSAT,ID,IH,INBMES)
 !TEST      IF(INBMES == 0) GOTO 901
 
 !  - 2 -  recuperation des adresses des donnees utiles
@@ -199,21 +199,27 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
         ROBUTI(JO,600)=SATPRED(JOBS,MDB1BCP1A)  ! land/sea mask
         ROBUTI(JO,601)=SATPRED(JOBS,MDB1BCP2A)  ! orog
-        ROBUTI(JO,602)=SATPRED(JOBS,MDB1BCP3A)  ! surface T
+        ROBUTI(JO,602)=SATPRED(JOBS,MDB1BCP3A)  ! first guess surface T
         ROBUTI(JO,603)=SATPRED(JOBS,MDB1BCP4A)  
         ROBUTI(JO,604)=SATPRED(JOBS,MDB1BCP5A)
         ROBUTI(JO,605)=SATPRED(JOBS,MDB1BCP6A)  ! 2m T
         ROBUTI(JO,606)=SATPRED(JOBS,MDB1BCP7A)
-        ROBUTI(JO,607)=SATPRED(JOBS,MDB1BCP8A)
-        ROBUTI(JO,608)=SATPRED(JOBS,MDB1BCP9A)  ! pred1
+        ROBUTI(JO,607)=SATPRED(JOBS,MDB1BCP8A)  ! surface wind speed
+        ROBUTI(JO,608)=SATPRED(JOBS,MDB1BCP9A)  ! pred1 
         ROBUTI(JO,609)=SATPRED(JOBS,MDB1BCP10A) ! pred2
         ROBUTI(JO,610)=SATPRED(JOBS,MDB1BCP11A) ! pred3
         ROBUTI(JO,611)=SATPRED(JOBS,MDB1BCP12A) ! pred4
-        ROBUTI(JO,612)=SATPRED(JOBS,MDB1BCP13A) ! pred4
-        ROBUTI(JO,613)=SATPRED(JOBS,MDB1BCP14A) ! pred4
-        ROBUTI(JO,614)=SATPRED(JOBS,MDB1BCP15A) ! pred4
-        ROBUTI(JO,615)=SATPRED(JOBS,MDB1BCP16A) ! pred4
+        ROBUTI(JO,612)=SATPRED(JOBS,MDB1BCP13A) !       
+        ROBUTI(JO,613)=SATPRED(JOBS,MDB1BCP14A) ! after minimisation surface T
+        ROBUTI(JO,614)=SATPRED(JOBS,MDB1BCP15A) ! pred5 
+        ROBUTI(JO,615)=SATPRED(JOBS,MDB1BCP16A) ! pred6 
 
+!         ATOVS                                 SSMI
+!         +++++                                 ++++
+! pred1   1000-300 hPa thickness                surface pressure
+! pred2    300- 50 hPa thickness                surface temperature
+! pred3   surface temperature                   total column water vapour
+! pred4   total column water vapour             surface wind speed
 
 ! boucle sur le nb de wagons
 !       INBW=INT(ROBSAR(IADO+NCMNLV))    ! nb wagon de l'obs

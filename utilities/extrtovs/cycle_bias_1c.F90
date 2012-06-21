@@ -247,6 +247,7 @@ loop1:&
       tovs%scan_pos = NINT(tovs%header(13))            ! For 1C
       IF (tovs%sensor     == 0 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor)   )
       IF (tovs%sensor    == 4 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor )  )
+      IF (tovs%sensor    == 6 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor )  )
 
       if(tovs%scan_pos <= 0)tovs%scan_pos=1
       if(tovs%scan_pos >= KSCAN)tovs%scan_pos=KSCAN
@@ -490,6 +491,7 @@ loop2:&
       tovs%scan_pos = NINT(tovs%header(13))            ! For 1C
       IF (tovs%sensor     == 0 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor  ) )
       IF (tovs%sensor     == 4 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor  ) )
+      IF (tovs%sensor     == 6 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor  ) )
 
       if(tovs%scan_pos <= 0)tovs%scan_pos=1
       if(tovs%scan_pos >= KSCAN)tovs%scan_pos=KSCAN

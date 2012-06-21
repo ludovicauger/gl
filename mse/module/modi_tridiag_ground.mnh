@@ -1,0 +1,20 @@
+!     ######spl
+      MODULE MODI_TRIDIAG_GROUND
+!     ##########################
+!
+INTERFACE TRIDIAG_GROUND
+!
+       SUBROUTINE TRIDIAG_GROUND_1D(PA,PB,PC,PY,PX)
+!
+REAL,    DIMENSION(:,:), INTENT(IN)  :: PA  ! lower diag. elements of A matrix
+REAL,    DIMENSION(:,:), INTENT(IN)  :: PB  ! main  diag. elements of A matrix
+REAL,    DIMENSION(:,:), INTENT(IN)  :: PC  ! upper diag. elements of A matrix
+REAL,    DIMENSION(:,:), INTENT(IN)  :: PY  ! r.h.s. term   
+!
+REAL,    DIMENSION(:,:), INTENT(OUT) :: PX  ! solution of A.X = Y  
+!
+END SUBROUTINE TRIDIAG_GROUND_1D    
+!
+END INTERFACE
+!
+END MODULE MODI_TRIDIAG_GROUND 

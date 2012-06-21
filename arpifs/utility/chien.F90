@@ -106,16 +106,17 @@ SUBROUTINE CHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,&
 !     Modifications.
 !     --------------
 !        Original : 91-12-10
-!        Modification : 92-02-07  R El Khatib
-!        Modification : 92-06-01  R El Khatib (option KINF=-1)
-!        Modification : 92-10-01  M Hamrud (NHTYP=2)
-!        Modification : 93-03-03  R El Khatib (NHTYP=2 recoded)
-!        Modification : 93-05-04  R El Khatib (KNOZPA NOT tested when KINF=-1)
-!        Modification : 97-07-22  R El Khatib (Deep cleanup)
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
+!        R El Khatib : 92-02-07
+!        R El Khatib : 92-06-01 (option KINF=-1)
+!        M Hamrud    : 92-10-01 (NHTYP=2)
+!        R El Khatib : 93-03-03 (NHTYP=2 recoded)
+!        R El Khatib : 93-05-04 (KNOZPA NOT tested when KINF=-1)
+!        R El Khatib : 97-07-22 (Deep cleanup)
+!        K. YESSAD   : 98-08-10 removal of LRPOLE option.
 !         -> LDPOLE, LLPOLE become .false. and disappear.
-!        Modified : 99-09-02 R. El Khatib (KNOZPA NOW tested again when KINF=-1)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R El Khatib : 99-09-02  (KNOZPA NOW tested again when KINF=-1)
+!        M.Hamrud    : 01-Oct-2003 CY28 Cleaning
+!        R El Khatib : 05-03-01  Cleanups
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -128,7 +129,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGEN 
-CHARACTER(LEN=16)                :: CDNAMC ! UNDETERMINED INTENT
+CHARACTER(LEN=16) ,INTENT(IN)    :: CDNAMC
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KTYPTR 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSLAPO 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLOCEN 
@@ -151,22 +152,17 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JPMXXLAT
-INTEGER(KIND=JPIM) :: JPMXXLEV
-
-! * JPMXXLEV (resp. JPMXXLAT) must be equal to JPMXLE (resp. JPMXGL) of PARDIM.
-PARAMETER(JPMXXLEV=200,JPMXXLAT=1026)
-
-INTEGER(KIND=JPIM) :: INLOPA(JPMXXLAT),INOZPA(JPMXXLAT)
-REAL(KIND=JPRB) ::    ZVALH(0:JPMXXLEV),ZVBH(0:JPMXXLEV)
-REAL(KIND=JPRB) ::    ZSINLA(JPMXXLAT)
+INTEGER(KIND=JPIM), ALLOCATABLE :: INLOPA(:),INOZPA(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZVALH(:),ZVBH(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSINLA(:)
 LOGICAL :: LLGARD
 
-INTEGER(KIND=JPIM) :: IDGL, IDGNH, IERR, IERRA, IHTYP, INIVER,&
- & INLATI, INXLON, IQUADF, ISTROW, ITRONC, ITYPTR, &
- & JFLEV, JL, JLAT, JLEV  
+INTEGER(KIND=JPIM) :: IDGL, IDGNH, IERR, IERRA, IHTYP, INIVER, INLATI, &
+ & INXLON, IQUADF, ISTROW, ITRONC, ITYPTR, JFLEV, JL, JLAT, JLEV, IMAXLEV, &
+ & IMAXGL, IMAXLON, IMAXTRUNC 
 
-REAL(KIND=JPRB) :: ZCLOPO, ZCODIL, ZEPS, ZMUNPOL, ZREF, ZSLAPO, ZSLOPO, ZX1, ZX2
+REAL(KIND=JPRB) :: ZCLOPO, ZCODIL, ZEPS, ZMUNPOL, ZREF, ZSLAPO, ZSLOPO, ZX1
+REAL(KIND=JPRB) :: ZX2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -179,6 +175,16 @@ IF (LHOOK) CALL DR_HOOK('CHIEN',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+!*       0.    Get software limits
+!              -------------------
+
+CALL FALIMU(IMAXLEV,IMAXTRUNC,IMAXGL,IMAXLON)
+ALLOCATE(INLOPA(IMAXGL))
+ALLOCATE(INOZPA(IMAXGL))
+ALLOCATE(ZSINLA(IMAXGL))
+ALLOCATE(ZVALH(0:IMAXLEV))
+ALLOCATE(ZVBH(0:IMAXLEV))
+
 !*       1.    Read file characteristics
 !              -------------------------
 
@@ -186,6 +192,15 @@ WRITE(KULOUT,*) ' HAF, HAF : CADRE : ',CDNAMC
 CALL FACIES(CDNAMC,ITYPTR,ZSLAPO,ZCLOPO,ZSLOPO,ZCODIL,ITRONC,&
  & INLATI,INXLON,INLOPA,INOZPA,ZSINLA,INIVER,ZREF,ZVALH,&
  & ZVBH,LLGARD)  
+
+IF (KINF == 1) THEN
+  IF (INLATI > KDGEN-KDGSA+1) THEN
+    CALL ABOR1('CHIEN : MAX. NUMBER OF LATITUDE ROWS IN MODEL TOO SMALL !')
+  ENDIF
+  IF (INIVER > KFLEV) THEN
+    CALL ABOR1('CHIEN : MAX. NUMBER OF LEVEL IN MODEL TOO SMALL !')
+  ENDIF
+ENDIF
 
 !*       2.    Preliminary tests
 !              -----------------
@@ -463,6 +478,12 @@ ELSE
   WRITE(KULOUT,*) 'INTERNAL ERROR : KINF=',KINF
   CALL ABOR1('CHIEN: ABOR1 CALLED')
 ENDIF
+
+DEALLOCATE(INLOPA)
+DEALLOCATE(INOZPA)
+DEALLOCATE(ZSINLA)
+DEALLOCATE(ZVALH)
+DEALLOCATE(ZVBH)
 
 !     ------------------------------------------------------------------
 

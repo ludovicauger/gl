@@ -1,0 +1,69 @@
+!     ######spl
+SUBROUTINE CH_INIT_NAMES (KLUOUT,HSV,KBEQ,HSVO,KSV_CHSBEG,KSV_CHSEND)
+!!    ###########################################
+!!
+!!*** *CH_INIT_NAMES*
+!!
+!!    PURPOSE
+!!    -------
+!!      Read and filter all chemical species into the CSV array
+!!     initialize NSV_CHSBEG and  NSV_CHSEND index for the begin and the ending chemical index
+!!     
+!!
+!!    REFERENCE
+!!    ---------
+!!    
+!!    AUTHOR
+!!    ------
+!!    P. Tulet    *Meteo France*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!    Original 16/10/01
+!!    01/12/03    (D.Gazen) change emissions handling for surf. externalization
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!-------------------------------------------------------------------------------
+!
+!*       0.     DECLARATIONS
+!               ------------
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+
+INTEGER,                         INTENT(IN)  :: KLUOUT   ! output listing channel
+CHARACTER(LEN=*), DIMENSION(:),  INTENT(IN)  :: HSV      ! name of chemical species
+                                                         ! with character # for chemistry
+INTEGER,                         INTENT(OUT) :: KBEQ     ! number of chemical variables
+CHARACTER(LEN=*), DIMENSION(SIZE(HSV)),  INTENT(OUT) :: HSVO     ! name of chemical species
+INTEGER,                         INTENT(OUT) :: KSV_CHSBEG  ! first chemical var.
+INTEGER,                         INTENT(OUT) :: KSV_CHSEND  ! last  chemical var.
+!
+!*      0.2    declarations of local variables
+INTEGER :: JSV  !! loop  NBEQ
+CHARACTER        :: YRC1
+CHARACTER(LEN=5) :: YRC2
+!
+!-------------------------------------------------------------------------------
+
+KBEQ = 0
+
+DO JSV=1, SIZE(HSV)
+  YRC1= HSV(JSV)(1:1)
+  YRC2 = HSV(JSV)(2:)
+  IF (YRC1 == '#') THEN
+    HSVO(JSV) = TRIM(YRC2)
+    KBEQ = KBEQ + 1
+    IF (KBEQ == 1) KSV_CHSBEG=JSV
+  ELSE
+    HSVO(JSV) = HSV(JSV)
+  ENDIF
+ENDDO
+KSV_CHSEND = KSV_CHSBEG + KBEQ -1
+!
+END SUBROUTINE CH_INIT_NAMES

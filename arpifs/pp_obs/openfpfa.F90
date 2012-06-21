@@ -12,9 +12,9 @@ USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATC    ,RLONC    ,&
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,LFPMAP   ,&
  & RFPMU   ,NFPMEN   ,NFPLEV   ,&
  & NFPHTYP ,NFPTTYP  ,NMFPMAX  ,&
- & FPMUCEN  ,FPLOCEN  ,FPSTRET  ,&
- & FPLX     ,FPLY     ,&
- & FPLON0   ,FPLAT0   ,FPRPK    ,FPVALH   ,&
+ & FPMUCEN ,FPLOCEN  ,FPSTRET  ,&
+ & FPLX    ,FPLY     ,&
+ & FPLON0  ,FPLAT0   ,LFPMRT   ,FPRPK    ,FPVALH   ,&
  & FPVBH  
 USE YOMCST   , ONLY : RPI
 USE YOMGEM   , ONLY : VP00
@@ -72,6 +72,7 @@ USE YOMGEM   , ONLY : VP00
 !            01-11-27  Martin Janousek: new definition of LAM geometry
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        JD. Gril : 10-02-2005 Mercator Rotated/Tilted
 !     ------------------------------------------------------------------
 #endif
 
@@ -206,7 +207,11 @@ ELSE
 !   Do not test vertical coordinate ; allow extension zone or not
     ITEST=-3
   ENDIF
-  ZSIN (1)  = -1._JPRB
+  IF (LFPMRT) THEN
+    ZSIN (1)  = -2._JPRB  ! Mercator Rotated/Tilted
+  ELSE
+    ZSIN (1)  = -1._JPRB
+  ENDIF
   ZSIN (3)  = FPLON0*RPI/180._JPRB
   ZSIN (4)  = FPLAT0*RPI/180._JPRB
   ZSIN (5)  = RLONC(KD)*RPI/180._JPRB

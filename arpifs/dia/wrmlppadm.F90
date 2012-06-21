@@ -106,8 +106,10 @@ USE YOM_YGFL , ONLY : YGFL
 
 IMPLICIT NONE
 
-! * DUMMY:
 CHARACTER(LEN=1)                 :: CDCONF ! UNDETERMINED INTENT
+
+!     ------------------------------------------------------------------
+
 CHARACTER(LEN=4):: CLINC
 CHARACTER(LEN=8):: CLTYP(MAXFIELD)
 CHARACTER(LEN=16):: CLLNOM
@@ -141,12 +143,14 @@ INTEGER(KIND=JPIM):: IBF, IDIMG, IEF, IEND, IFCAN,&
 INTEGER(KIND=JPIM) :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "dicomout.intfb.h"
 #include "diwrgrid.intfb.h"
 #include "especrt.intfb.h"
-#include "gnhpdvdconv.intfb.h"
 #include "inifaout.intfb.h"
 #include "specrtdm.intfb.h"
+#include "spnh_conv_nhvar.intfb.h"
 #include "suarpio.intfb.h"
 #include "wrfudm.intfb.h"
 #include "wrgridua.intfb.h"
@@ -154,10 +158,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrxfudm.intfb.h"
 
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('WRMLPPADM',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
 !*       1.   PREPARATIONS.
 !             -------------
 
-IF (LHOOK) CALL DR_HOOK('WRMLPPADM',0,ZHOOK_HANDLE)
 INUMG=0
 IMAXFL=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG+NVO3ABC+NVCLIA
 IVALCO = NGPTOTG+2
@@ -215,7 +222,7 @@ IF (LNHDYN) THEN
   ZSPVDAUX(:,:)=SPVDAUX(:,:)
     
 !scaling
-  CALL GNHPDVDCONV(.TRUE.)
+  CALL SPNH_CONV_NHVAR(.TRUE.)
 ENDIF
 
 !     ------------------------------------------------------------

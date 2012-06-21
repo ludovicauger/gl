@@ -19,9 +19,8 @@ implicit none
 !       LOCDATA = reference du fichier CMA
 !-----------------------------------------------------------------------
 ! references donnees
-INTEGER(KIND=JPIM), PARAMETER :: JP_NBCANO=25, JP_NBSAT=6
+INTEGER(KIND=JPIM), PARAMETER :: JP_NBCANO=25, JP_NBSAT=10
 INTEGER(KIND=JPIM) :: NBCANO, NBPRED
-INTEGER(KIND=JPIM) :: NTNBCANO(204:222), NTNUMCANO(204:222,JP_NBCANO)
 ! references modeles
 INTEGER(KIND=JPIM) :: NBNIMOD, NBVALMOD
 ! references fichier CMA

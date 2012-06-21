@@ -1,5 +1,3 @@
-#ifdef VPP
-#endif
 SUBROUTINE GPXYB(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
  & PRES,PDELP,PRDELP,PLNPR,PALPH,PRTGR,&
  & PRPRES,PRPP)  
@@ -64,6 +62,7 @@ SUBROUTINE GPXYB(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 !                    to allow model to run with MF-physics and DDH.
 !        Modified : 03-07-07 J. Hague:  Replace divides with reciprocal
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,8 +70,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDYN   , ONLY : NDLNPR   ,RHYDR0
 USE YOMCST   , ONLY : RD       ,RCVD
-USE YOMGEM   , ONLY :     VDELA  ,VAF  ,VBF
+USE YOMGEM   , ONLY : VDELA    ,VAF      ,VBF      ,TOPPRES
 USE YOMCVER  , ONLY : LVERTFE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -90,14 +91,23 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPH(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRTGR(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRPRES(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRPP(KPROMA,KFLEV) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON, JJ, JTEMP, JM
 
-REAL(KIND=JPRB) :: ZTOPPRES, ZPRESF
+REAL(KIND=JPRB) :: ZPRESF
 REAL(KIND=JPRB) :: ZRPRES(KPROMA,2)
 REAL(KIND=JPRB) :: ZPRESFD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPXYB',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -110,14 +120,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! to compute geopotential at all model levels.
 ! The first block if is for economy (no do loop start up) and the second
 ! for safety.
-IF (LHOOK) CALL DR_HOOK('GPXYB',0,ZHOOK_HANDLE)
-ZTOPPRES=0.1_JPRB
-IF(PRES(KSTART,0) <= ZTOPPRES)THEN
+IF(PRES(KSTART,0) <= TOPPRES)THEN
   IFIRST=2
 ELSE
   IFIRST=1
   DO JLON=KSTART,KPROF
-    IF(PRES(JLON,0) <= ZTOPPRES)then
+    IF(PRES(JLON,0) <= TOPPRES)then
       IFIRST=2
       EXIT
     ENDIF
@@ -174,10 +182,10 @@ IF(NDLNPR == 0) THEN
       DO JLON=KSTART,KPROF
         PDELP (JLON,JLEV)=PRES(JLON,JLEV)-PRES(JLON,JLEV-1)
         PRDELP(JLON,JLEV)=1.0_JPRB/PDELP(JLON,JLEV)
-        PLNPR (JLON,JLEV)=LOG(PRES(JLON,1)/ZTOPPRES)
+        PLNPR (JLON,JLEV)=LOG(PRES(JLON,1)/TOPPRES)
         PRPRES(JLON,JLEV)=1.0_JPRB/PRES(JLON,1)
         PALPH (JLON,JLEV)=RHYDR0
-        PRPP  (JLON,JLEV)=1.0_JPRB/(PRES(JLON,1)*ZTOPPRES)
+        PRPP  (JLON,JLEV)=1.0_JPRB/(PRES(JLON,1)*TOPPRES)
         PRTGR (JLON,JLEV)=PRDELP(JLON,JLEV)*PVDELB(JLEV)
       ENDDO
     ENDDO

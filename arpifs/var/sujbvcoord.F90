@@ -52,6 +52,7 @@ USE YOMLUN   , ONLY : NULERR
 !     --------------
 !        00/10/26 M. Fisher : Boundary layer top is a coordinate surface
 !        R. El Khatib : 01-08-07 Pruning options
+!        Modified 04-02-06: Y. Seity : new arguments to GPRCP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !     ------------------------------------------------------------------
@@ -64,6 +65,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(NPROMA) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB)                :: ZP_JBVCOORD (NPROMA,NFLEVG), &
  & ZP_MODEL(NPROMA,NFLEVG), &
  & ZLEVEL(NPROMA,NFLEVG),ZBUF(NPROMA,NFLEVG,2)  
@@ -73,6 +77,8 @@ REAL(KIND=JPRB) :: ZPRSH  (NPROMA,0:NFLEVG), ZDELP0(NPROMA,0:NFLEVG+1), &
  & ZALPH0 (NPROMA,NFLEVG  ), ZRTGR0(NPROMA,NFLEVG    ), &
  & ZRPRE0 (NPROMA,NFLEVG  ), ZRPP0 (NPROMA,NFLEVG    ), &
  & ZIT0   (NPROMA,NFLEVG  ), ZLT0  (NPROMA,NFLEVG    ), &
+ & ZRT0   (NPROMA,NFLEVG  ), ZST0  (NPROMA,NFLEVG    ), &
+ & ZGT0   (NPROMA,NFLEVG  ), &
  & ZR0    (NPROMA,NFLEVG  ), ZCP0  (NPROMA,NFLEVG    ), &
  & ZKAP0  (NPROMA,NFLEVG  ), ZPHI0 (NPROMA,0:NFLEVG  ), &
  & ZPHIF0 (NPROMA,NFLEVG  )   
@@ -95,17 +101,23 @@ REAL(KIND=JPRB) ,   PARAMETER :: PPMAXBLH=4500.0_JPRB
 REAL(KIND=JPRB) :: ZTEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
  
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "gpgeo.intfb.h"
 #include "gppreh.intfb.h"
 #include "gprcp.intfb.h"
 #include "gpxyb.intfb.h"
 #include "sc2wrg.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUJBVCOORD',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 
 !      Calculate coefficients for full levels from half-level coefficients
 
-IF (LHOOK) CALL DR_HOOK('SUJBVCOORD',0,ZHOOK_HANDLE)
 CALL GET_JBVCOORD_COEFFS (ZAH,ZBH,ZCH,ZDH,IBLLEV)
 
 ZVA(:) = 0.5_JPRB * (VAH(0:NFLEVG-1) + VAH(1:NFLEVG))
@@ -137,7 +149,11 @@ CALL GPXYB (NPROMA,IST,IEND,NFLEVG,VDELB,VC, &
 
 ZIT0(IST:IEND,:) = 0.0_JPRB
 ZLT0(IST:IEND,:) = 0.0_JPRB
-CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PQT0,ZIT0,ZLT0,ZCP0,ZR0,ZKAP0)
+ZRT0(IST:IEND,:) = 0.0_JPRB
+ZST0(IST:IEND,:) = 0.0_JPRB
+ZGT0(IST:IEND,:) = 0.0_JPRB
+
+CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PQT0,ZIT0,ZLT0,ZRT0,ZST0,ZGT0,ZCP0,ZR0,ZKAP0)
 
 ZPHI0(IST:IEND,NFLEVG) = 0.0_JPRB
 CALL GPGEO(NPROMA,IST,IEND,NFLEVG,ZPHI0,ZPHIF0,PTT0,ZR0,ZLNPR0,ZALPH0)
@@ -551,6 +567,7 @@ ELSEIF (NFLEVG == 31) THEN
 ELSE
   CALL ABOR1 ('COEFFS FOR Jb VERTICAL LEVELS UNDEFINED FOR THIS NFLEVG')
 ENDIF
-IF (LHOOK) CALL DR_HOOK('GET_JBVCOORD_COEFFS',1,ZHOOK_HANDLE)
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GET_JBVCOORD_COEFFS',1,ZHOOK_HANDLE)
 END SUBROUTINE GET_JBVCOORD_COEFFS

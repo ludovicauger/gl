@@ -57,22 +57,19 @@ USE YOM_YGFL , ONLY : YGFL
 !        A. Bogatchev 03-09-24 : introducing GFL structure
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A. Bogatchev 04-10-07  removed interafce for aladin routines
+!        K.Yessad     : Feb 2005: split ESPCAD into ESPCHORAD,ESPCSIAD,ESPNHSIAD
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-!     DUMMY:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-INTEGER(KIND=JPIM) :: I3DF, IBUFLEN, INH, ISPEC2V
+
+!     ------------------------------------------------------------------
+
+INTEGER(KIND=JPIM) :: I3DF, IBUFLEN, INH
 
 LOGICAL :: LLONEM
-
-#include "etrmtos.intfb.h"
-#include "etrstom.intfb.h"
-#include "espcad.intfb.h"
-
-#include "abor1.intfb.h"
 
 REAL(KIND=JPRB) ::  ZSPVORG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
 REAL(KIND=JPRB) ::  ZSPDIVG(NFLEVG,MAX(NSPEC2V,NSPEC2VF))
@@ -86,10 +83,22 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+#include "abor1.intfb.h"
+#include "espchorad.intfb.h"
+#include "espcsiad.intfb.h"
+#include "espnhsiad.intfb.h"
+#include "etrmtos.intfb.h"
+#include "etrstom.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('ESPCMAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       0.    CONTROL ALLOCATIONS
 !              -------------------
 
-IF (LHOOK) CALL DR_HOOK('ESPCMAD',0,ZHOOK_HANDLE)
 IF (LNHDYN) THEN
   INH=1
 ELSE
@@ -99,6 +108,8 @@ ALLOCATE(ZSPSPDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INH))
 ALLOCATE(ZSPSVDG(NFLEVG,MAX(NSPEC2V,NSPEC2VF)*INH))
 ALLOCATE(ZSPVDAUXG(NFLEVG,0))
 
+!     ------------------------------------------------------------------
+
 !*       1.    LOOP OVER ZONAL WAVENUMBER M.
 !              -----------------------------
 
@@ -107,10 +118,8 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.&
 
   IF (LSIDG.OR.LIMPF) THEN
     LLONEM=.TRUE.
-    ISPEC2V=NSPEC2VF
   ELSE
     LLONEM=.FALSE.
-    ISPEC2V=NSPEC2V
   ENDIF
 
 ! llonem not implemented so no false illusions are permitted
@@ -145,9 +154,16 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.&
 
 !       All spectral columns are done in one go
     IF (NSPEC2V > 0) THEN
-      CALL ESPCAD(CDCONF,1,NSPEC2V,LLONEM,ISPEC2V,&
-       & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,&
-       & ZSPSPDG,ZSPSVDG)  
+      ! * Horizontal diffusion scheme:
+      CALL ESPCHORAD(CDCONF,1,NSPEC2V,LLONEM,&
+       & ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+      ! * Semi-implicit scheme:
+      IF (LNHDYN) THEN
+        CALL ESPNHSIAD(CDCONF,1,NSPEC2V,LLONEM,&
+         & ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+      ELSE
+        CALL ESPCSIAD(CDCONF,1,NSPEC2V,LLONEM,ZSPDIVG,ZSPTG,ZSPSPG)
+      ENDIF
     ENDIF
     CALL GSTATS(36,2)
 

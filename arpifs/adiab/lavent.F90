@@ -1,3 +1,4 @@
+!OCL  NOEVAL
 SUBROUTINE LAVENT(&
  & KPROMA,KPROMVC,KD,KF,KFLEV,KFLSA,KFLEN,&
  & KSTEP,LDTWOTL,LD2TLFF1,LDSETTLS,LDELTRA,&
@@ -158,16 +159,19 @@ SUBROUTINE LAVENT(&
 !   M.Hortal 01-Dec-2003 Vertical trajectory smoothing
 !   09-Jun-2004 J. Masek   NH cleaning (LDFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+!   15-Sep-2004 Y. Seity : Add LSQUALL case for AROME academic 2D squall line
+
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
-USE YOMCT0  , ONLY  : LPC_FULL ,LPC_NESC
-USE YOMDYN  , ONLY  : NCURRENT_ITER
+USE YOMCT0   , ONLY : LAROME   ,LPC_FULL ,LPC_NESC
+USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMDPHY  , ONLY : NVEXTRDYN
 USE YOMCVER  , ONLY : LSVTSM
+USE YOMMNH   , ONLY : LSQUALL, VSQUALL
 
 !     ------------------------------------------------------------------
 
@@ -222,7 +226,7 @@ CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: JLEV
+INTEGER(KIND=JPIM) ::JLON, JLEV
 REAL(KIND=JPRB) :: ZBC1, ZBC2
 REAL(KIND=JPRB) :: ZWRL0(KPROMA,KFLEV)
 LOGICAL :: LLCT
@@ -565,6 +569,17 @@ ELSE
     ENDIF
   ENDIF
 
+ENDIF
+
+IF (LAROME) THEN
+  IF (LSQUALL) THEN
+    DO JLEV=1,KFLEV
+      DO JLON=KD,KF
+        PVRL0(JLON,JLEV)=PVRL0(JLON,JLEV)+VSQUALL
+        PVRL(JLON,JLEV)=PVRL(JLON,JLEV)+VSQUALL
+      ENDDO
+    ENDDO
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

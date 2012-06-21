@@ -1,9 +1,9 @@
 !OCL  NOEVAL
 SUBROUTINE GPGRGEO(LDNHDYN,&
  & KPROMA,KD,KF,KFLEV,&
- & PREHYDSPRE,PT,PR,PRTL,PRTM,PSPL,PSPM,&
+ & PREHYDSPRE,PT,PR,PRTL,PRTM,&
  & PLNPR,PLNPRL,PLNPRM,PALPH,PALPHL,PALPHM,&
- & PRTGR,PNHPREL,PNHPREM,&
+ & PQCHAL,PQCHAM,&
  & POROGL,POROGM,&
  & PHIFL,PHIFM,PHIHL,PHIHM,&
  & CDLOCK &
@@ -75,8 +75,7 @@ USE YOMGEM   , ONLY :   VRDETAH
 !      "(rssavnabla(prehyd)/prehyd)[l]" is computed in routine "gpxyb" and
 !      has discretisations depending on the integer variable "NDLNPR".
 
-!      "(rssavnabla(pre)/pre)[l]" is computed in routine "gnhxyb" and
-!      has discretisations depending on the integer variable "NDLNPR".
+!      "(rssavnabla(pre)/pre)[l]" is computed in routine "gnhgrpre".
 !      It is used only in the NH model.
 
 !**   Interface.
@@ -96,8 +95,6 @@ USE YOMGEM   , ONLY :   VRDETAH
 !           PT           : temperature "T" on layers
 !           PRTL         : zonal component of "rssavnabla (RT)" on layers
 !           PRTM         : meridian component of "rssavnabla (RT)" on layers
-!           PSPL         : zonal component of "rssavnabla prehyds"
-!           PSPM         : meridian component of "rssavnabla prehyds"
 !           PLNPR        : "delta" on layers (is equal to
 !                          "log(prehyd[lbar]/prehyd[lbar-1])" if "ndlnpr=0")
 !           PLNPRL       : zonal component of "rssavnabla delta" on layers
@@ -105,11 +102,14 @@ USE YOMGEM   , ONLY :   VRDETAH
 !           PALPH        : "alpha" on layers
 !           PALPHL       : zonal component of "rssavnabla alpha" on layers
 !           PALPHM       : meridian component "rssavnabla alpha" on layers
-!           PRTGR        : scalar ratio of vectors "(rssavnabla prehyd)/prehyd"
-!                          and "rssavnabla prehyds" (computed in GPXYB)
-!                          on layers.
-!           PNHPREL      : zonal component of "rssavnabla pre" on layers
-!           PNHPREM      : meridian component of "rssavnabla pre" on layers
+!           PQCHAL       : zonal component of
+!                          "rssavnabla(log(pre/prehyd))=
+!                          (rssavnabla pre)/pre - (rssavnabla(prehyd))/prehyd"
+!                          on layers
+!           PQCHAM       : merid component of
+!                          "rssavnabla(log(pre/prehyd))=
+!                          (rssavnabla pre)/pre - (rssavnabla(prehyd))/prehyd"
+!                          on layers
 !           POROGL       : zonal component of "rssavnabla(surf orography)"
 !           POROGM       : meridian component of "rssavnabla(surf orography)"
 
@@ -150,7 +150,6 @@ USE YOMGEM   , ONLY :   VRDETAH
 
 IMPLICIT NONE
 
-! * INPUT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 LOGICAL           ,INTENT(IN)    :: LDNHDYN 
@@ -161,26 +160,22 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTM(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPRM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHM(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTGR(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPREL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPREM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIFL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIFM(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIHL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIHM(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIHL(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIHM(KPROMA,0:KFLEV) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT
-! * INPUT-TEST
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZNH1L(KPROMA,KFLEV), ZNH1M(KPROMA,KFLEV)
@@ -190,14 +185,19 @@ REAL(KIND=JPRB) :: ZINL(KPROMA,KFLEV) , ZINM(KPROMA,KFLEV)
 INTEGER(KIND=JPIM) :: JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GPGRGEO',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPGRGEO',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPGRGEO') CALL ABOR1('GPGRGEO: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -209,10 +209,8 @@ IF(CDLOCK /= 'GPGRGEO') CALL ABOR1('GPGRGEO: BAD NUMBER OF ARGUMENTS!')
 IF (LDNHDYN) THEN
 
   DO JLEV=1,KFLEV
-    ZNH1L(KD:KF,JLEV)=PR(KD:KF,JLEV)*PT(KD:KF,JLEV) &
-     & *(PRTGR(KD:KF,JLEV)*PSPL(KD:KF)-PNHPREL(KD:KF,JLEV))  
-    ZNH1M(KD:KF,JLEV)=PR(KD:KF,JLEV)*PT(KD:KF,JLEV) &
-     & *(PRTGR(KD:KF,JLEV)*PSPM(KD:KF)-PNHPREM(KD:KF,JLEV))  
+    ZNH1L(KD:KF,JLEV)=-PR(KD:KF,JLEV)*PT(KD:KF,JLEV)*PQCHAL(KD:KF,JLEV)
+    ZNH1M(KD:KF,JLEV)=-PR(KD:KF,JLEV)*PT(KD:KF,JLEV)*PQCHAM(KD:KF,JLEV)
   ENDDO
 
 ELSE
@@ -232,7 +230,7 @@ DO JROF=KD,KF
   PHIHM(JROF,KFLEV)=POROGM(JROF)
 ENDDO
 
-DO JLEV=KFLEV,2,-1
+DO JLEV=KFLEV,1,-1
   DO JROF=KD,KF
     PHIHL(JROF,JLEV-1)= PHIHL(JROF,JLEV)&
      & +PLNPR(JROF,JLEV)*PREHYDSPRE(JROF,JLEV)*&

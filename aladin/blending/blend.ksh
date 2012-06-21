@@ -320,7 +320,8 @@ fi
 			
 				&NAMPAR0
 				 NPROC=$NBPROC,
-				 NPROCA=$NBPROC,
+                                 NPRTRW=$NBPROC,
+                                 NPRGPNS=$NBPROC,
 				/
 				&NAMPAR1
 				 NSTRIN=$NBPROC,

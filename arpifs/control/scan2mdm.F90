@@ -102,6 +102,10 @@ SUBROUTINE SCAN2MDM(CDCONF)
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests about PC schemes.
 !   R. El Khatib : 04-10-21 Fullpos fix for extra gfl
+!    Y.Bouteloup : 05-01-19 : Add QL QI in the call to capotx
+!    Y.Bouteloup : 05-01-31 : Add YR in the call to VPOS
+!   Y. Seity : 04-11-16: new arguments to CTVTOT for R and Cp calc.
+!   G. Hello: 05-01-26 Fullpos fix for arome gfl
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -153,7 +157,8 @@ USE TESTVAR, ONLY: LTESTINC
 USE YOMAUX   , ONLY : MSVDAUXT1 &
  & ,MFLDSGT1AUX,MFLDSGT0AUX  
 
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YO3, YL, YI, YA,YEXT, NGFL_EXT
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YO3, YL, YI, YA,&
+ &YS, YR, YG, YTKE, YEXT, NGFL_EXT
 USE YOMGMV , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT1
 
 !     ------------------------------------------------------------------
@@ -169,7 +174,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZFPBUF1AUX(:,:), ZFPBUF1(:,:)
 REAL(KIND=JPRB) ::  ZPARITY(NFLDOBB1)
 REAL(KIND=JPRB), ALLOCATABLE :: ZPARFP1(:)
 
-REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZUT,ZVT,ZTT,ZQT,ZZGPD,ZGPD
+REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZUT,ZVT,ZTT,ZQT,ZLT,ZIT,ZZGPD,ZGPD
 REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZGP5,ZGP5CST
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZPS,ZRCORI,ZGEMU
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZGM,ZGELAT,ZGELAM,ZGNORDL,ZGNORDM
@@ -295,7 +300,8 @@ IF (LSPRT) THEN
     IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
       CALL CTVTOT(1,ICEND,&
        & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
-       & GFL(1,1,YL%MP,IBL),GFL(1,1,YI%MP,IBL))  
+       & GFL(1,1,YL%MP,IBL),GFL(1,1,YI%MP,IBL),&  
+       & GFL(1,1,YR%MP,IBL),GFL(1,1,YS%MP,IBL),GFL(1,1,YG%MP,IBL))
     ENDIF
   ENDDO
 !$OMP END PARALLEL DO
@@ -564,6 +570,14 @@ IF (CDCONF(5:5) /= '0') THEN
          & YI%LCDERS,   GFL(1,1,YI%MPL  ,IBL),GFL(1,1,YI%MPM  ,IBL),          &
          & YA%LACTIVE,  GFL(1,1,YA%MP   ,IBL),                                &
          & YA%LCDERS,   GFL(1,1,YA%MPL  ,IBL),GFL(1,1,YA%MPM  ,IBL),          &
+         & YS%LACTIVE,  GFL(1,1,YS%MP   ,IBL),                                &
+         & YS%LCDERS,   GFL(1,1,YS%MPL  ,IBL),GFL(1,1,YS%MPM  ,IBL),          &
+         & YR%LACTIVE,  GFL(1,1,YR%MP   ,IBL),                                &
+         & YR%LCDERS,   GFL(1,1,YR%MPL  ,IBL),GFL(1,1,YR%MPM  ,IBL),          &
+         & YG%LACTIVE,  GFL(1,1,YG%MP   ,IBL),                                &
+         & YG%LCDERS,   GFL(1,1,YG%MPL  ,IBL),GFL(1,1,YG%MPM  ,IBL),          &
+         & YTKE%LACTIVE,GFL(1,1,YTKE%MP ,IBL),                                &
+         & YTKE%LCDERS, GFL(1,1,YTKE%MPL,IBL),GFL(1,1,YTKE%MPM,IBL),          &
          & YO3%LACTIVE, GFL(1,1,YO3%MP  ,IBL),                                &
          & YO3%LCDERS,  GFL(1,1,YO3%MPL ,IBL),GFL(1,1,YO3%MPM,IBL),           &
          & LLEXT_ACTIVE,ZGFL,LLEXT_CDERS,ZGFLL,ZGFLM,                         &
@@ -709,6 +723,8 @@ IF (CDCONF(6:6) == '1') THEN
   ALLOCATE(ZVT(NPROMA,NFLEVG))
   ALLOCATE(ZTT(NPROMA,NFLEVG))
   ALLOCATE(ZQT(NPROMA,NFLEVG))
+  ALLOCATE(ZLT(NPROMA,NFLEVG))
+  ALLOCATE(ZIT(NPROMA,NFLEVG))
   ALLOCATE(ZPS(NPROMA))
   ALLOCATE(ZGPD(NPROMA,NGP))
   ALLOCATE(ZZGPD(NPROMA,NGP))
@@ -742,6 +758,16 @@ IF (CDCONF(6:6) == '1') THEN
         ZVT(INDEX,1:NFLEVG)=GMV(JROF,:,YT0%MV,IBL)
         ZTT(INDEX,1:NFLEVG)=GMV(JROF,:,YT0%MT,IBL)
         ZQT(INDEX,1:NFLEVG)=GFL(JROF,1:NFLEVG,YQ%MP,IBL)
+        IF (YL%LACTIVE) THEN
+            ZLT(INDEX,1:NFLEVG)=GFL(JROF,1:NFLEVG,YL%MP,IBL)
+        ELSE
+            ZLT(INDEX,1:NFLEVG)=0.0_JPRB
+        ENDIF        
+        IF (YI%LACTIVE) THEN
+           ZIT(INDEX,1:NFLEVG)=GFL(JROF,1:NFLEVG,YI%MP,IBL)
+        ELSE
+           ZIT(INDEX,1:NFLEVG)=0.0_JPRB
+        ENDIF      
         ZPS(INDEX)=GMVS(JROF,YT0%MSP,IBL)
         ZZGPD(INDEX,:)=ZGPD(JROF,:)
         ZGM(INDEX)=GM(IOFF)
@@ -760,7 +786,7 @@ IF (CDCONF(6:6) == '1') THEN
     INBPT=INDEX
     IF (INBPT > 0) THEN
 ! analysis
-      CALL CAPOTX(ITASK,INBPT,ZUT,ZVT,ZTT,ZQT,ZPS,ZZGPD,&
+      CALL CAPOTX(ITASK,INBPT,ZUT,ZVT,ZTT,ZQT,ZLT,ZIT,ZPS,ZZGPD,&
        & ZGM,ZGELAT,ZGELAM,ZGNORDL,ZGNORDM,ZRCORI,&
        & ZGEMU,ZCAGUE,ZESIG,ZSGPHI,ZSGHUM)  
 ! results saving
@@ -774,6 +800,8 @@ IF (CDCONF(6:6) == '1') THEN
           GMV(JROF,:,YT0%MV,IBL)=ZVT(INDEX,1:NFLEVG)
           GMV(JROF,:,YT0%MT,IBL)=ZTT(INDEX,1:NFLEVG)
           GFL(JROF,1:NFLEVG,YQ%MP,IBL)=ZQT(INDEX,1:NFLEVG)
+          IF (YL%LACTIVE) GFL(JROF,1:NFLEVG,YL%MP,IBL)=ZLT(INDEX,1:NFLEVG)
+          IF (YI%LACTIVE) GFL(JROF,1:NFLEVG,YI%MP,IBL)=ZIT(INDEX,1:NFLEVG)
           GMVS(JROF,YT0%MSP,IBL)=ZPS(INDEX)
           ZGPD(JROF,:)=ZZGPD(INDEX,:)
           RSGPHI(:,IOFF)=ZSGPHI(:,INDEX)
@@ -792,6 +820,8 @@ IF (CDCONF(6:6) == '1') THEN
   IF (ALLOCATED(ZVT)) DEALLOCATE(ZVT)
   IF (ALLOCATED(ZTT)) DEALLOCATE(ZTT)
   IF (ALLOCATED(ZQT)) DEALLOCATE(ZQT)
+  IF (ALLOCATED(ZLT)) DEALLOCATE(ZLT)
+  IF (ALLOCATED(ZIT)) DEALLOCATE(ZIT)
   IF (ALLOCATED(ZPS)) DEALLOCATE(ZPS)
   IF (ALLOCATED(ZGPD)) DEALLOCATE(ZGPD)
   IF (ALLOCATED(ZZGPD)) DEALLOCATE(ZZGPD)

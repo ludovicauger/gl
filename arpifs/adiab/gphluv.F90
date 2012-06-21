@@ -1,18 +1,16 @@
-SUBROUTINE GPHLUV(KPROMA,KSTART,KPROF,&
- & PUT0,PVT0,&
- & PLHU0,PLHV0,PWW0,&
- & POROGL,POROGM,&
- & POROGLL,POROGMM,POROGLM,&
- & PVORT0,PDIVT0,&
- & PUT0L,PVT0L,&
- & PALPH0,PTT0,PRRED0,CDLOCK )  
+SUBROUTINE GPHLUV(&
+ ! --- INPUT -----------------------------------------------------------------
+ & KPROMA,KSTART,KPROF,PWW0,PUT0,PVT0,&
+ ! --- OUTPUT ----------------------------------------------------------------
+ & PLHU0,PLHV0,&
+ ! --- INPUT-TEST ------------------------------------------------------------
+ & CDLOCK )  
 
 !**** *GPHLUV* - wind components calculation in half-levels
 
 !     Purpose.
 !     --------
 !           Compute wind components in half-levels (PLHU0,PLHV0)
-!           for non-hydrostatic dynamics
 
 !**   Interface.
 !     ----------
@@ -20,7 +18,20 @@ SUBROUTINE GPHLUV(KPROMA,KSTART,KPROF,&
 
 !        Explicit arguments :
 !        --------------------
-!         For comments, see CPG_GP
+!        * INPUT:
+!          KPROMA  - length of work
+!          KSTART  - start of work
+!          KPROF   - end of work
+!          PWW0    - vertical weight
+!          PUT0    - U-wind at full levels
+!          PVT0    - V-wind at full levels
+
+!        * OUTPUT:
+!          PLHU0   - U-wind at half levels
+!          PLHV0   - V-wind at half levels
+
+!        * INPUT-TEST:
+!          CDLOCK  - control character
 
 !        Implicit arguments : none.
 !        --------------------
@@ -54,10 +65,12 @@ SUBROUTINE GPHLUV(KPROMA,KSTART,KPROF,&
 !    - some cleanings and optimisations.
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   09-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
+!   21-Jan-2005 K. Yessad  Remove useless dummy arguments.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMCVER  , ONLY : LVERTFE
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDYN   , ONLY : LVERAVE_HLUV
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
@@ -69,23 +82,11 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHU0(KPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHV0(KPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGLL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGMM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGLM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0L(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0L(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRRED0(KPROMA,NFLEVG) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
@@ -107,6 +108,16 @@ IF (LHOOK) CALL DR_HOOK('GPHLUV',0,ZHOOK_HANDLE)
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
 IF(CDLOCK /= 'GPHLUV') CALL ABOR1('GPHLUV: BAD NUMBER OF ARGUMENTS!')
+
+!     ------------------------------------------------------------------
+
+IF (LVERTFE) THEN
+  ! * case LVERTFE not yet coded.
+  !   For lvertfe=true no half level wind must be computed, the code must use
+  !    only full level winds and the proper discretisation of "dV/d eta"
+  !    has to be coded.
+  CALL ABOR1(' GPHLUV: case LVERTFE not yet coded!')
+ENDIF
 
 !     ------------------------------------------------------------------
 

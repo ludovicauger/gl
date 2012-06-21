@@ -1,0 +1,13 @@
+!     ######spl
+      MODULE MODI_ZSFILTER
+!     ####################
+INTERFACE
+      SUBROUTINE ZSFILTER(PZS,PMASK,KZSFILTER)
+!
+REAL,             DIMENSION(:,:), INTENT(INOUT) :: PZS      ! orography
+REAL,             DIMENSION(:,:), INTENT(IN)    :: PMASK    ! where filter is applied
+INTEGER,                          INTENT(IN)    :: KZSFILTER! iteration number
+!
+END SUBROUTINE ZSFILTER
+END INTERFACE
+END MODULE MODI_ZSFILTER

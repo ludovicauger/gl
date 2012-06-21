@@ -1,0 +1,238 @@
+!     ######spl
+SUBROUTINE COUPLING_SEAFLUX_n(HPROGRAM, HCOUPLING,                                         &
+               PTSTEP, KYEAR, KMONTH, KDAY, PTIME, KI, KSV, KSW, PTSUN, PZENITH, PAZIM,    &
+               PZREF, PUREF, PZS, PU, PV, PQA, PTA, PRHOA, PSV, PCO2, HSV,                 &
+               PRAIN, PSNOW, PLW, PDIR_SW, PSCA_SW, PSW_BANDS, PPS, PPA,                   &
+               PSFTQ, PSFTH, PSFTS, PSFCO2, PSFU, PSFV,                                    &
+               PTRAD, PDIR_ALB, PSCA_ALB, PEMIS,                                           &
+               PPEW_A_COEF, PPEW_B_COEF,                                                   &
+               PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,                         &
+               HTEST                                                                       )
+!     ###############################################################################
+!
+!!****  *COUPLING_SEAFLUX_n * - Driver of the WATER_FLUX scheme for sea   
+!!
+!!    PURPOSE
+!!    -------
+!
+!!**  METHOD
+!!    ------
+!!
+!!    REFERENCE
+!!    ---------
+!!      
+!!
+!!    AUTHOR
+!!    ------
+!!     V. Masson 
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004
+!!---------------------------------------------------------------------
+!
+USE MODD_CSTS,       ONLY : XRD, XCPD, XP00, XLVTT
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+USE MODD_SEAFLUX_n,  ONLY : XSST, XZ0, XDIR_ALB, XSCA_ALB, XEMIS, TTIME, &
+                            CSEA_ALB, CSEA_FLUX
+USE MODD_CH_SEAFLUX_n, ONLY : CCH_DRY_DEP, XDEP, NBEQ, NSV_CHSBEG, NSV_CHSEND
+!
+USE MODI_CH_DEP_WATER
+USE MODI_WATER_FLUX
+USE MODI_MR98
+USE MODI_ADD_FORECAST_TO_DATE_SURF
+USE MODI_DIAG_INLINE_SEAFLUX_n
+USE MODI_ALBEDO_TA96
+! 
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+CHARACTER(LEN=6),    INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+CHARACTER(LEN=1),    INTENT(IN)  :: HCOUPLING ! type of coupling
+                                              ! 'E' : explicit
+                                              ! 'I' : implicit
+INTEGER,             INTENT(IN)  :: KYEAR     ! current year (UTC)
+INTEGER,             INTENT(IN)  :: KMONTH    ! current month (UTC)
+INTEGER,             INTENT(IN)  :: KDAY      ! current day (UTC)
+REAL,                INTENT(IN)  :: PTIME     ! current time since midnight (UTC, s)
+INTEGER,             INTENT(IN)  :: KI        ! number of points
+INTEGER,             INTENT(IN)  :: KSV       ! number of scalars
+INTEGER,             INTENT(IN)  :: KSW       ! number of short-wave spectral bands
+REAL, DIMENSION(KI), INTENT(IN)  :: PTSUN     ! solar time                    (s from midnight)
+REAL,                INTENT(IN)  :: PTSTEP    ! atmospheric time-step                 (s)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZREF     ! height of T,q forcing                 (m)
+REAL, DIMENSION(KI), INTENT(IN)  :: PUREF     ! height of wind forcing                (m)
+!
+REAL, DIMENSION(KI), INTENT(IN)  :: PTA       ! air temperature forcing               (K)
+REAL, DIMENSION(KI), INTENT(IN)  :: PQA       ! air humidity forcing                  (kg/m3)
+REAL, DIMENSION(KI), INTENT(IN)  :: PRHOA     ! air density                           (kg/m3)
+REAL, DIMENSION(KI,KSV),INTENT(IN) :: PSV     ! scalar variables
+!                                             ! chemistry:   first char. in HSV: '#'  (molecule/m3)
+!                                             !
+CHARACTER(LEN=6), DIMENSION(KSV),INTENT(IN):: HSV  ! name of all scalar variables
+REAL, DIMENSION(KI), INTENT(IN)  :: PU        ! zonal wind                            (m/s)
+REAL, DIMENSION(KI), INTENT(IN)  :: PV        ! meridian wind                         (m/s)
+REAL, DIMENSION(KI,KSW),INTENT(IN) :: PDIR_SW ! direct  solar radiation (on horizontal surf.)
+!                                             !                                       (W/m2)
+REAL, DIMENSION(KI,KSW),INTENT(IN) :: PSCA_SW ! diffuse solar radiation (on horizontal surf.)
+!                                             !                                       (W/m2)
+REAL, DIMENSION(KSW),INTENT(IN)  :: PSW_BANDS ! mean wavelength of each shortwave band (m)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZENITH   ! zenithal angle       (radian from the vertical)
+REAL, DIMENSION(KI), INTENT(IN)  :: PAZIM     ! azimuthal angle      (radian from North, clockwise)
+REAL, DIMENSION(KI), INTENT(IN)  :: PLW       ! longwave radiation (on horizontal surf.)
+!                                             !                                       (W/m2)
+REAL, DIMENSION(KI), INTENT(IN)  :: PPS       ! pressure at atmospheric model surface (Pa)
+REAL, DIMENSION(KI), INTENT(IN)  :: PPA       ! pressure at forcing level             (Pa)
+REAL, DIMENSION(KI), INTENT(IN)  :: PZS       ! atmospheric model orography           (m)
+REAL, DIMENSION(KI), INTENT(IN)  :: PCO2      ! CO2 concentration in the air          (kg/m3)
+REAL, DIMENSION(KI), INTENT(IN)  :: PSNOW     ! snow precipitation                    (kg/m2/s)
+REAL, DIMENSION(KI), INTENT(IN)  :: PRAIN     ! liquid precipitation                  (kg/m2/s)
+!
+!
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFTH     ! flux of heat                          (W/m2)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFTQ     ! flux of water vapor                   (kg/m2/s)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFU      ! zonal momentum flux                   (Pa)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFV      ! meridian momentum flux                (Pa)
+REAL, DIMENSION(KI), INTENT(OUT) :: PSFCO2    ! flux of CO2                           (kg/m2/s)
+REAL, DIMENSION(KI,KSV),INTENT(OUT):: PSFTS   ! flux of scalar var.                   (kg/m2/s)
+!
+REAL, DIMENSION(KI), INTENT(OUT) :: PTRAD     ! radiative temperature                 (K)
+REAL, DIMENSION(KI,KSW),INTENT(OUT):: PDIR_ALB! direct albedo for each spectral band  (-)
+REAL, DIMENSION(KI,KSW),INTENT(OUT):: PSCA_ALB! diffuse albedo for each spectral band (-)
+REAL, DIMENSION(KI), INTENT(OUT) :: PEMIS     ! emissivity                            (-)
+!
+REAL, DIMENSION(KI), INTENT(IN) :: PPEW_A_COEF! implicit coefficients
+REAL, DIMENSION(KI), INTENT(IN) :: PPEW_B_COEF! needed if HCOUPLING='I'
+REAL, DIMENSION(KI), INTENT(IN) :: PPET_A_COEF
+REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_A_COEF
+REAL, DIMENSION(KI), INTENT(IN) :: PPET_B_COEF
+REAL, DIMENSION(KI), INTENT(IN) :: PPEQ_B_COEF
+CHARACTER(LEN=2),    INTENT(IN) :: HTEST ! must be equal to 'OK'
+!
+!*      0.2    declarations of local variables
+!
+INTEGER                     :: ISWB   ! number of shortwave spectral bands
+INTEGER                     :: JSWB   ! loop counter on shortwave spectral bands
+!         
+REAL, DIMENSION(SIZE(PTA))  :: ZEXNA  ! Exner function at forcing level
+REAL, DIMENSION(SIZE(PTA))  :: ZEXNS  ! Exner function at surface level
+REAL, DIMENSION(SIZE(PTA))  :: ZWIND  ! Wind
+!
+REAL, DIMENSION(SIZE(PTA))  :: ZCD    ! Drag coefficient
+REAL, DIMENSION(SIZE(PTA))  :: ZCDN   ! Neutral Drag coefficient
+REAL, DIMENSION(SIZE(PTA))  :: ZCH    ! Heat transfer coefficient
+REAL, DIMENSION(SIZE(PTA))  :: ZRI    ! Richardson number
+REAL, DIMENSION(SIZE(PTA))  :: ZHU    ! Near surface relative humidity
+REAL, DIMENSION(SIZE(PTA))  :: ZRESA_SEA  ! aerodynamical resistance
+REAL, DIMENSION(SIZE(PTA))  :: ZUSTAR ! friction velocity (m/s)
+
+INTEGER                     :: ILUOUT ! output listing logical unit
+!-------------------------------------------------------------------------------------
+! Preliminaries:
+!-------------------------------------------------------------------------------------
+IF (HTEST/='OK') THEN
+  CALL GET_LUOUT(HPROGRAM,ILUOUT)
+  WRITE(ILUOUT,*) 'There is a fatal problem during the dummy argument transfer to COUPLING_SEAFLUX'
+  STOP
+END IF
+!-------------------------------------------------------------------------------------
+!
+ZEXNS(:)     = (PPS(:)/XP00)**(XRD/XCPD)
+ZEXNA(:)     = (PPA(:)/XP00)**(XRD/XCPD)
+!
+ZWIND(:) = SQRT(PU(:)**2+PV(:)**2)
+!
+PSFTS(:,:) = 0.
+!
+ZHU = 1.
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+! Time evolution
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+!
+TTIME%TIME = TTIME%TIME + PTSTEP
+CALL ADD_FORECAST_TO_DATE_SURF(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DAY,TTIME%TIME)
+!
+!--------------------------------------------------------------------------------------
+! Fluxes over water according to Charnock formulae
+!--------------------------------------------------------------------------------------
+!
+!
+SELECT CASE (CSEA_FLUX)
+  CASE ('DIRECT')
+    CALL WATER_FLUX(XZ0,                                            &
+                    PTA, ZEXNA, PRHOA, XSST, ZEXNS, PQA,            &
+                    ZWIND, PZREF, PUREF,                            &
+                    PPS,                                            &
+                    PSFTH, PSFTQ, ZUSTAR,                           &
+                    ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA                  )
+  CASE ('ITERAT')
+    CALL MR98      (XZ0,                                            &
+                    PTA, ZEXNA, PRHOA, XSST, ZEXNS, PQA,            &
+                    ZWIND, PZREF, PUREF,                            &
+                    PPS,                                            &
+                    PSFTH, PSFTQ, ZUSTAR,                           &
+                    ZCD, ZCDN, ZCH, ZRI, ZRESA_SEA                  )
+END SELECT
+!                
+!-------------------------------------------------------------------------------------
+! Outputs:
+!-------------------------------------------------------------------------------------
+!
+! Momentum fluxes
+!
+PSFU = 0.
+PSFV = 0.
+WHERE (ZWIND(:)>0.)
+  PSFU(:) = - PRHOA(:) * ZUSTAR(:)**2 * PU(:) / ZWIND(:)
+  PSFV(:) = - PRHOA(:) * ZUSTAR(:)**2 * PV(:) / ZWIND(:)
+END WHERE
+!
+! CO2 flux
+!
+PSFCO2(:)       =  0.0    !! Assumes no emission over oceans !!!!!
+!
+!radiative properties
+!
+ISWB = SIZE(PSW_BANDS)
+!
+DO JSWB=1,ISWB
+  IF (CSEA_ALB=="TA96") XDIR_ALB(:) = ALBEDO_TA96(PZENITH(:))
+  PDIR_ALB(:,JSWB) = XDIR_ALB(:)
+  PSCA_ALB(:,JSWB) = XSCA_ALB(:)
+END DO
+
+PEMIS  = XEMIS
+PTRAD  = XSST
+!
+!-------------------------------------------------------------------------------------
+! Scalar fluxes:
+!-------------------------------------------------------------------------------------
+!
+!
+IF (NBEQ>0) THEN
+  IF (CCH_DRY_DEP == "WES89") THEN
+    CALL CH_DEP_WATER  (ZRESA_SEA, ZUSTAR, PTA, PTRAD, PSV(:,NSV_CHSBEG:NSV_CHSEND),    &
+                        HSV(NSV_CHSBEG:NSV_CHSEND), PSFTS(:,NSV_CHSBEG:NSV_CHSEND),XDEP )
+  ELSE
+    PSFTS(:,NSV_CHSBEG:NSV_CHSEND) =0.
+  ENDIF
+ENDIF
+!
+!
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+! Inline diagnostics
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+!
+CALL DIAG_INLINE_SEAFLUX_n(PTA, XSST, PQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF, &
+                           ZCD, ZCDN, ZCH, ZRI, ZHU, XZ0,                         &
+                           PSFTH, PSFTQ, PSFU, PSFV,                              &
+                           PDIR_SW, PSCA_SW, PLW,                                 &
+                           PDIR_ALB, PSCA_ALB, PEMIS, PTRAD                       )
+!
+!-------------------------------------------------------------------------------------
+!
+END SUBROUTINE COUPLING_SEAFLUX_n

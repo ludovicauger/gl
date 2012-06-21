@@ -1,0 +1,53 @@
+!     ######spl
+      SUBROUTINE DEFAULT_SURF_ATM(POUT_TSTEP)
+!     ########################################################################
+!
+!!****  *DEFAULT_SURF_ATM* - routine to set default values for the choice of surface schemes
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+!
+REAL,              INTENT(OUT) :: POUT_TSTEP! time step for writing
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+!-------------------------------------------------------------------------------
+POUT_TSTEP = XUNDEF
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE DEFAULT_SURF_ATM

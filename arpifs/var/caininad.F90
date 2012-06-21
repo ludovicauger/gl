@@ -32,7 +32,7 @@ USE YOMMP   , ONLY: MYSETW, NPROCM, NPSP
 USE YOMLAP  , ONLY: NASM0
 USE YOMSP   , ONLY: SPA3, SPA2, SPA1
 USE YOMTVRAD, ONLY: TOVSCVX
-USE YOMDIMO , ONLY: NOBTOV
+USE YOMDIMO , ONLY: NOBTOV,  NOBNTV
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NVA1D, NVATOVV, YSCALP
 USE YOMVAR  , ONLY: LVARBC
 USE YOMVARBC, ONLY: YVARBC, NOBGROUP, NOBPARAM
@@ -40,6 +40,8 @@ USE MODEL_ERROR, ONLY: SPMODERR, GPMODERR, NVE2D, NVE3D, NGRBMERRCV
 USE YOMWAVELET, ONLY: LJBWAVELET
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
 USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), ALLOCATE_SPEC, DEALLOCATE_SPEC
+USE YOMTS,  ONLY: TSCVX
+
 
 IMPLICIT NONE
 
@@ -123,6 +125,19 @@ IF (YDVAZG%ltovscv) THEN
   IF (ii/=SIZE(YDVAZG%tovscv)) &
    & CALL ABOR1('CAININAD: TOVS control variable wrong length')  
 ENDIF
+                                                                                                                                                                            
+ ! TS control variable
+ ! ---------------------
+ IF (YDVAZG%ltscv) THEN
+   ii=0
+     DO js=1,NOBNTV
+       ii=ii+1
+       TSCVX(js)=YDVAZG%tscv(ii)
+     ENDDO
+   IF (ii/=SIZE(YDVAZG%tscv)) &
+    & CALL ABOR1('CAININAD: TS control variable wrong length')
+ ENDIF
+
 
 ! MEAN WIND (LAM)
 ! ---------------

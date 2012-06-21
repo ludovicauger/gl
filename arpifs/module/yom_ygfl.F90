@@ -18,7 +18,7 @@ SAVE
 !-------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM),PARAMETER :: JPGFL=105
-INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=11
+INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=12
 INTEGER(KIND=JPIM) :: NGFL_EXT
 TYPE(TYPE_GFLD) :: YGFL
 TYPE(TYPE_GFL_COMP),TARGET  :: YGFLC(JPGFL)  ! General descriptor of all components
@@ -32,6 +32,9 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YG            ! Graupels
 TYPE(TYPE_GFL_COMP),POINTER  :: YTKE          ! Turbulent Kinetic Energy
 TYPE(TYPE_GFL_COMP),POINTER  :: YA            ! Cloud fraction
 TYPE(TYPE_GFL_COMP),POINTER  :: YO3           ! Ozone
+TYPE(TYPE_GFL_COMP),POINTER  :: YSRC          ! Second-order flux for AROME
+                                              ! s'rc'/2Sigma_s2 
+                                              ! multiplied by Lambda_3
 TYPE(TYPE_GFL_COMP),POINTER  :: YCPF          ! Convective precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YSPF          ! Stratiform precipitation flux
 
@@ -48,6 +51,9 @@ TYPE(TYPE_GFL_NAML)  :: YG_NL            ! Graupels
 TYPE(TYPE_GFL_NAML)  :: YTKE_NL          ! Turbulent Kinetic Energy
 TYPE(TYPE_GFL_NAML)  :: YA_NL            ! Cloud fraction
 TYPE(TYPE_GFL_NAML)  :: YO3_NL           ! Ozone
+TYPE(TYPE_GFL_NAML)  :: YSRC_NL          ! Second-order flux for AROME
+                                         ! s'rc'/2Sigma_s2
+                                         ! multiplied by Lambda_3
 TYPE(TYPE_GFL_NAML)  :: YCPF_NL          ! Convective precipitation flux
 TYPE(TYPE_GFL_NAML)  :: YSPF_NL          ! Stratiform precipitation flux
 

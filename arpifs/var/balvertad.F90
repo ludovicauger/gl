@@ -45,20 +45,26 @@ SUBROUTINE BALVERTAD(PSPZZP)
 !        M.Hamrud      03-08-01 GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        K. Yessad     08-Feb-2005 NH in ARPEGE
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSPEC2
 USE YOMLAP   , ONLY : NVALUE
 USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPSP   ,SPGFL
 USE YOMJG    , ONLY : STPS     ,SDIV     ,SO3
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
 USE YOM_YGFL , ONLY : YGFL     ,YO3
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPZZP(NFLSUR,NSPEC2) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IN, JSP
 
 REAL(KIND=JPRB) :: ZIN(2*NFLEVG),ZBUF(NFLEVG)
@@ -67,20 +73,35 @@ REAL(KIND=JPRB) :: ZSZPG(NFLEVG,NSPEC2V), ZSDIVG(NFLEVG,NSPEC2V)
 REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDS)
 REAL(KIND=JPRB) :: ZSPSPG(NSPEC2V)
 REAL(KIND=JPRB) :: ZDUML(NFLSUR,NSPEC2)
+
+REAL(KIND=JPRB) :: ZDUML_SPD(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUML_SVD(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUML_SVDAUX(NFLEVL,NSPEC2)
+REAL(KIND=JPRB) :: ZDUMG_SPD(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG_SVD(NFLEVG,NSPEC2V)
+REAL(KIND=JPRB) :: ZDUMG_SVDAUX(NFLEVG,NSPEC2V)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "mxmaop.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('BALVERTAD',0,ZHOOK_HANDLE)
+
 !     ------------------------------------------------------------------
 
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
-IF (LHOOK) CALL DR_HOOK('BALVERTAD',0,ZHOOK_HANDLE)
 ZDUML(:,:)=0.0_JPRB
-CALL TRMTOS(ZDUML,SPDIV, SPT,  SPGFL, SPSP,&
- & ZSZPG,ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
+CALL TRMTOS(&
+ & ZDUML,SPDIV,SPT,ZDUML_SPD,ZDUML_SVD,ZDUML_SVDAUX,SPGFL,SPSP,&
+ & ZSZPG,ZSDIVG,ZSPTG,ZDUMG_SPD,ZDUMG_SVD,ZDUMG_SVDAUX,ZSGFLG,ZSPSPG,&
  & 1,.FALSE.)  
 
 !     2.    Convert from P and unbalanced fields to full fields
@@ -130,8 +151,9 @@ CALL GSTATS(1092,1)
 !     3.    Transpose data from vertical columns back to level structure
 !           ------------------------------------------------------------
 
-CALL TRSTOM(ZSZPG, ZSDIVG,ZSPTG,ZSGFLG,ZSPSPG,&
- & PSPZZP,SPDIV, SPT, SPGFL, SPSP,&
+CALL TRSTOM(&
+ & ZSZPG,ZSDIVG,ZSPTG,ZDUMG_SPD,ZDUMG_SVD,ZDUMG_SVDAUX,ZSGFLG,ZSPSPG,&
+ & PSPZZP,SPDIV,SPT,ZDUML_SPD,ZDUML_SVD,ZDUML_SVDAUX,SPGFL,SPSP,&
  & 1,.FALSE.,.FALSE.)  
 
 !     ------------------------------------------------------------------

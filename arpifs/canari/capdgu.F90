@@ -17,7 +17,6 @@ USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMANCS  , ONLY : RDEGREES
 
-#ifdef doc
 !***
 !*** But : Calcul et impression des moyenne, ecart-type et extrema d'un champ
 !*** ---
@@ -54,7 +53,6 @@ USE YOMANCS  , ONLY : RDEGREES
 !*** Algorithme : l'appel a un sous-programme est evite au prix de 2 "GOTO"
 !*** ----------
 !****----------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

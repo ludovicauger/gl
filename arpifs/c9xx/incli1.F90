@@ -4,17 +4,18 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIS
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDLON    ,NFLEVG   ,&
- & NSMAX    ,NSEFRE  ,NSPEC2G
+ & NSMAX    ,NSEFRE   ,NSPEC2G
 USE YOMDIL   , ONLY : SLAPO    ,SLOPO    ,GLOPO    ,FACDI
 USE YOMCST   , ONLY : RPI      ,RA       ,RG
 USE YOMLEG   , ONLY : RMU
+USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
- & NSTTYP   ,VP00  
+ & NSTTYP   ,VP00     ,NSTAGP
 USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,SMASK    ,&
- & SZZ0N    ,SZZ0M  
+ & SZZ0N    ,SZZ0M    ,SMANQ
 USE YOMCLA   , ONLY : NLISSZ   ,FACZ0    ,FENVN    ,FENVS    ,&
- & LNORO    ,LNLSM  
-USE PTRSPOR  , ONLY : XRNM
+ & LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF
+USE PTRSPOR  , ONLY : XRNM     ,XREV
 
 #ifdef DOC
 !**** *INCLI1*
@@ -69,6 +70,7 @@ USE PTRSPOR  , ONLY : XRNM
 !      RELSPE
 !      INIRP
 !      LISLAP
+!      SPREORD
 !      FA-LFI package (FACADE,FAITOU,FANDAR,FAVEUR,FAGOTE,FAIENC,LFILAF,FAIRME)
 
 !     AUTHORS.
@@ -96,6 +98,10 @@ USE PTRSPOR  , ONLY : XRNM
 !      D. Giard 01-11-19 : message passing
 !    R. El Khatib : 03-08-18 Roughness lengths not packed
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!      D. Giard 04-01-07 : ARPEGE-ALADIN consistency for spectral fit
+!      D. Giard 05-04-04 : update and cleaning
+!                          semi-envelope suppressed
+!                          raw or no spectral fit added
 !     ------------------------------------------------------------------
 
 #endif
@@ -105,37 +111,37 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZS(NDGLG*NDLON,14),ZSINLA(NDGNH)&
  & ,ZBO(NDGLG+1),ZLONG(NDGLG),ZMU(NDGLG*NDLON),ZSLA(NDGLG*NPINT)&
  & ,ZSLO(NDLON*NPINT,NDGLG),ZCLO(NDLON*NPINT,NDGLG)  
-REAL(KIND=JPRB) :: ZRNM(NSPEC2G)
-REAL(KIND=JPRB),ALLOCATABLE :: ZVA (:,:)
-INTEGER(KIND=JPIM) :: INLOPA(NDGNH),INOZPA(NDGNH),IDATEF(11),IARRAY32(NDATX)
-INTEGER(KIND=JPIS) :: IARRAY16(NDATX)
-CHARACTER :: CLNOMC*16,CLNOMF*10,CLPREF(0:9)*8,CLSUFF(0:9)*12
-CHARACTER (LEN = 1) ::  CLARRAY(NDATX)
-
-INTEGER(KIND=JPIM) :: I8, IARI, IARP, IBCSP, IBPDG, ICO, IFLD,&
- & IGRIBC, IGRIBO, ILAP, ILEND, ILENE, ILENT, &
- & IMES, IMOD, INDICE, INIQ, INIV, INJQ, INSIGN, &
- & INUM, IREP, ITRON, J, JJ  
-
-LOGICAL :: LLCOSP, LLFIT, LLIMST, LLKEEP
-LOGICAL :: LLPACK(0:9)
-LOGICAL :: LLFILE_TO_MODEL
-
+REAL(KIND=JPRB),ALLOCATABLE :: ZVA(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZRNM(:)
 REAL(KIND=JPRB) :: Z, Z1, Z2, ZCM, ZCV, ZDENV, ZEPS, ZMENV, ZPOZ, ZSURF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTEGER(KIND=JPIM) :: INLOPA(NDGNH),INOZPA(NDGNH),IDATEF(11),IARRAY32(NDATX)
+INTEGER(KIND=JPIS) :: IARRAY16(NDATX)
+INTEGER(KIND=JPIM) :: I8, IADR, IARI, IARP, IBCSP, IBPDG, ICO, IFLD,&
+ & IGRIBC, IGRIBO, ILAP, ILEND, ILENE, ILENT, &
+ & IMES, IMOD, INDC, INDK, INIQ, INIV, INJQ, INSIGN, &
+ & INUM, IREP, ITRON, J, JJ  
+
+CHARACTER :: CLNOMC*16,CLNOMF*10,CLPREF(0:9)*8,CLSUFF(0:9)*12
+CHARACTER (LEN = 1) ::  CLARRAY(NDATX)
+
+LOGICAL :: LLCOSP, LLFIT, LLIMST, LLKEEP, LLOPT
+LOGICAL :: LLPACK(0:9)
+
+#include "abor1.intfb.h"
 #include "ganiso.intfb.h"
 #include "geo923.intfb.h"
 #include "gtoptx2.intfb.h"
 #include "gtoptxy.intfb.h"
 #include "gtopty2.intfb.h"
+#include "inipz.intfb.h"
 #include "inirp.intfb.h"
 #include "inter1.intfb.h"
 #include "lislap.intfb.h"
 #include "locmaxi.intfb.h"
 #include "relnew.intfb.h"
 #include "relspe.intfb.h"
-#include "abor1.intfb.h"
 #include "spreord.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -144,6 +150,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !        ------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('INCLI1',0,ZHOOK_HANDLE)
+
 ZEPS=1.E-6_JPRB
 
 ! Characteristic length for smoothing z0
@@ -474,9 +481,9 @@ ENDDO
 !  equivalent. Sea values will be preserved during the process.
 !  ZBO is overwritten here.
 DO JJ=1,NDGLG
-  INDICE=MIN(JJ,NDGLG+1-JJ)
+  INDC=MIN(JJ,NDGLG+1-JJ)
   INSIGN=SIGN(1,NDGNH-JJ)
-  ZBO(JJ)=REAL(INSIGN,JPRB)*ASIN(RMU(INDICE))
+  ZBO(JJ)=REAL(INSIGN,JPRB)*ASIN(RMU(INDC))
 ENDDO
 
 DO J=1,ILENE
@@ -490,22 +497,57 @@ DO J=1,ILENE
   ZS(J,6)=EXP(ZS(J,6))
 ENDDO
 
+! Default values for spectral orography
+
+XRNM(:)=0.0_JPRB
+XREV(:)=0.0_JPRB
+
 IF (LNORO) THEN
 
 !  In this case another orography and a new land-sea mask -if asked- is used.
 !  It is read on an ARPEGE file and, after checking the *CADRE*, it undergoes
-!  a spectral truncation
+!  a spectral truncation. Final fields are stored in XRNM and XREV.
   LLFIT=.TRUE.
   CALL RELNEW(LNLSM,LLFIT,ILENE,ZS(1,2),ZS(1,1))
-ELSE
 
-!  Weights for modified envelope (if required)
-  CALL INIRP(ZS(1,9),ILENE)
+ELSE 
 
-!  Spectral fit to the orography.
-!  The ZS(.,2) field, still in meters, will be overwritten by its spectrally
-!  fitted equivalent. The spectral coefficients are in *XRNM*
-  CALL RELSPE(ILENE,ZS(1,1),ZS(1,2),SMASK)
+! Initialization of gridpoint orography, stored in XREV
+  INDK=0
+  DO JJ=1,NDGLG
+    DO J=1,NLOENG(JJ)
+      INDC=INDK+J
+      IADR=J+NSTAGP(JJ)-1
+      XREV(IADR)=ZS(INDC,2)
+    ENDDO
+    INDK=INDK+NLOENG(JJ)
+  ENDDO
+
+  IF (LKEYF) THEN
+! Computation and optimization of spectral orography
+! The spectrally fitted equivalent of the ZS(.,2) field, still in meters,
+! is stored in *XREV*. The spectral coefficients are in *XRNM*.
+! The weights for the cost-functions are computed by INIPZ and INIRP.
+! Spectral fit is performed in RELSPE, with or without optimization.
+
+    CALL INIPZ(ZS(1,1),SMASK,ILENE)
+    CALL INIRP
+
+    WRITE(NULOUT,FMT='('' SPECTRAL FIT'')')
+    LLOPT= LNEWORO .OR. LNEWORO2
+    CALL RELSPE(LLOPT)
+
+    INDK=0
+    DO JJ=1,NDGLG
+      DO J=1,NLOENG(JJ)
+        INDC=INDK+J
+        IADR=J+NSTAGP(JJ)-1
+        ZS(INDC,2)=XREV(IADR)
+      ENDDO
+      INDK=INDK+NLOENG(JJ)
+    ENDDO
+  ENDIF
+
 ENDIF
 
 !     5.2 Translation into final units.
@@ -517,10 +559,16 @@ DO J=1,ILENE
   ZS(J,6)=RG*ZS(J,6)
   ZS(J,7)=MAX(0.0_JPRB,MIN(1.0_JPRB,1.0_JPRB-ZS(J,7)))
   ZS(J,8)=MAX(0.0_JPRB,MIN(ZS(J,7),ZS(J,8)))
+  ZS(J,9)=ZS(J,6)
 ENDDO
-DO J=1,NSEFRE
-  XRNM(J)=RG*XRNM(J)
-ENDDO
+IF (LKEYF) THEN
+  DO J=1,NSEFRE
+    XRNM(J)=RG*XRNM(J)
+  ENDDO
+ELSE
+! Spectral orography written as missing data
+  XRNM(:)=SMANQ - 1.0_JPRB
+ENDIF
 
 !     5.3 Final writing on ARPEGE files as results.
 
@@ -546,10 +594,6 @@ CLSUFF( 7)='PROP.TERRE  '
 CLSUFF( 8)='PROP.URBANIS'
 CLSUFF( 9)='Z0.FOIS.G   '
 CLSUFF( 0)='GEOPOTEN    '
-LLPACK(:)=.TRUE.
-LLPACK( 0)=.FALSE.
-LLPACK( 6)=.FALSE.
-LLPACK( 9)=.FALSE.
 
 !  Set-up for ARPEGE files
 
@@ -584,12 +628,20 @@ IARI=0
 
 !  GRIB coding
 IGRIBC=0
+IGRIBO=0
 IBPDG=0
 IBCSP=0
 ITRON=0
 ILAP=0
 IMOD=0
 LLCOSP=.FALSE.
+
+! Orography and roughness length are not packed at all
+LLPACK(:)=.TRUE.
+LLPACK( 0)=.FALSE.
+LLPACK( 2)=.FALSE.
+LLPACK( 6)=.FALSE.
+LLPACK( 9)=.FALSE.
 
 !  Define the CADRE
 
@@ -606,34 +658,33 @@ CALL FANDAR(IREP,INUM,IDATEF)
 !  Get GRIB options
 
 CALL FAVEUR(IREP,INUM,IGRIBC,IBPDG,IBCSP,ITRON,ILAP,IMOD)
-! data should be ordered following model definition only if packing type is -1
-! or 3
-IF (IGRIBC==-1 .OR. IGRIBC==3) THEN
+! new spectral ordering only if packing type is -1 or 3
+IF (IGRIBC == -1 .OR. IGRIBC == 3) THEN
   IGRIBO=-1
 ELSE
   IGRIBO=0
 ENDIF
 
-DO J=1,8
-!  Orography is not packed at all, in order to keep the 2 representations of
-!  this field in spectral agreement.
+DO J=1,9
   IF (.NOT.LLPACK(J)) THEN
 !   Change GRIB level of coding to "none"
     CALL FAGOTE(IREP,INUM,IGRIBO,IBPDG,IBCSP,ITRON,ILAP,IMOD)
   ENDIF
   CALL FAIENC(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZS(1,J),LLCOSP)
+! Orography : writing spectral components too
   IF (CLPREF(J) == 'SURF'.AND.CLSUFF(J) == 'GEOPOTENTIEL') THEN
-!   Spectral orography
     LLCOSP=.TRUE.
-    LLFILE_TO_MODEL=.TRUE.
     SELECT CASE (IGRIBO)
     CASE (0)
       CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),XRNM,LLCOSP)
     CASE (-1)
-      CALL SPREORD(1,XRNM,ZRNM,LLFILE_TO_MODEL)
+      ALLOCATE ( ZRNM (NSPEC2G) )
+      ZRNM(:)=0.0_JPRB
+      CALL SPREORD(1,XRNM,ZRNM,.TRUE.)
       CALL FAIENC(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),ZRNM,LLCOSP)
+      DEALLOCATE ( ZRNM )
     CASE DEFAULT
-      CALL ABOR1('EINCLI1: WRONG VALUE IGRIBO')
+      CALL ABOR1('INCLI1: WRONG VALUE IGRIBO')
     END SELECT
     LLCOSP=.FALSE.
   ENDIF
@@ -642,17 +693,6 @@ DO J=1,8
     CALL FAGOTE(IREP,INUM,IGRIBC,IBPDG,IBCSP,ITRON,ILAP,IMOD)
   ENDIF
 ENDDO
-
-! At this stage, the roughness length is that of topography
-IF (.NOT.LLPACK(9)) THEN
-! Change GRIB level of coding to "none"
-  CALL FAGOTE(IREP,INUM,IGRIBO,IBPDG,IBCSP,ITRON,ILAP,IMOD)
-ENDIF
-CALL FAIENC(IREP,INUM,CLPREF(9),INIV,CLSUFF(9),ZS(1,6),LLCOSP)
-! Reset previous GRIB options
-IF (.NOT.LLPACK(9)) THEN
-  CALL FAGOTE(IREP,INUM,IGRIBC,IBPDG,IBCSP,ITRON,ILAP,IMOD)
-ENDIF
 
 CALL LFILAF(IREP,INUM,.TRUE.)
 CALL FAIRME(IREP,INUM,'KEEP')

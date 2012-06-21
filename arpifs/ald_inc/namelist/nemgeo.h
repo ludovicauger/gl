@@ -6,6 +6,6 @@
 !     ------------------------------------------------------------------
 NAMELIST/NEMGEO/ LMAP &
                &,ELON0,ELAT0,ELONC,ELATC &
-               &,EDELX,EDELY,RCORI_ACAD
+               &,EDELX,EDELY,RCORI_ACAD,LMRT
 !     ------------------------------------------------------------------
 

@@ -1,0 +1,128 @@
+!     ######spl
+      SUBROUTINE HOR_EXTRAPOL_SURF(KLUOUT,PLAT,PLON,PFIELD)
+!     ###################################################################
+!
+!!**** *HOR_EXTRAPOL_SURF* extrapolate a surface field
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!
+!!    METHOD
+!!    ------
+!!
+!!    For each point to interpolate, the nearest valid point value is set.
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    V. Masson          Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original     01/12/98
+!!   V. Masson     01/2004 extrapolation in latitude and longitude
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_CSTS,       ONLY : XPI
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+INTEGER,               INTENT(IN)     :: KLUOUT   ! output listing logical unit
+REAL,   DIMENSION(:),  INTENT(IN)     :: PLAT     ! latitude of each grid mesh.
+REAL,   DIMENSION(:),  INTENT(IN)     :: PLON     ! longitude of each grid mesh.
+REAL,   DIMENSION(:,:),INTENT(INOUT)  :: PFIELD   ! field on grid mesh
+!
+!*    0.2    Declaration of local variables
+!            ------------------------------
+!
+INTEGER  :: INO   ! array size
+!
+REAL     :: ZLAT  ! latitude of point to define
+REAL     :: ZLON  ! longitude of point to define
+REAL     :: ZDIST ! current distance to valid point (in lat/lon grid)
+REAL, DIMENSION(SIZE(PFIELD,2)) :: ZFIELD! current found field value
+REAL     :: ZNDIST! smallest distance to valid point
+REAL     :: ZCOSLA! cosine of latitude
+!
+INTEGER  :: JI    ! loop index on points
+INTEGER  :: JISC  ! loop index on valid points
+REAL     :: ZLONSC! longitude of valid point
+!-------------------------------------------------------------------------------
+!
+!*    1.     Initialization of points used for interpolation
+!            -----------------------------------------------
+!
+IF (COUNT(PFIELD(:,1)==XUNDEF)==0) RETURN
+!
+!-------------------------------------------------------------------------------
+!
+!*    2.     No data point
+!            -------------
+!
+IF (COUNT(PFIELD(:,1)/=XUNDEF)==0) RETURN
+!
+!-------------------------------------------------------------------------------
+!
+WRITE(KLUOUT,*) ' Remaining horizontal extrapolations'
+WRITE(KLUOUT,*) ' Total number of input data     : ',COUNT(PFIELD(:,1)/=XUNDEF)
+WRITE(KLUOUT,*) ' Number of points to interpolate: ',COUNT(PFIELD(:,1)==XUNDEF)
+!
+!-------------------------------------------------------------------------------
+!
+!*      3.   Loop on points to define
+!            ------------------------
+!
+INO = SIZE(PFIELD,1)
+!
+DO JI=1,INO
+  IF (PFIELD(JI,1)/=XUNDEF) CYCLE
+!
+!*      4.1  initialisation
+!            --------------
+!
+  ZNDIST=1.E20
+  ZLAT=PLAT(JI)
+  ZLON=PLON(JI)
+  ZFIELD(:)=PFIELD(JI,:)
+  ZCOSLA=COS(ZLAT*XPI/180.)
+!
+!*      4.2  extrapolation with nearest valid point
+!            --------------------------------------
+!
+  DO JISC=1,INO
+    IF (PFIELD(JISC,1)/=XUNDEF) THEN
+      ZLONSC = PLON(JISC)
+      IF (ZLONSC-ZLON> 180.) ZLONSC = ZLONSC - 360.
+      IF (ZLONSC-ZLON<-180.) ZLONSC = ZLONSC + 360.
+      ZDIST= (PLAT(JISC)-ZLAT) ** 2 + ((ZLONSC-ZLON)*ZCOSLA) ** 2
+      IF (ZDIST<=ZNDIST) THEN
+        ZFIELD(:)=PFIELD(JISC,:)
+        ZNDIST=ZDIST
+      END IF
+    END IF
+  END DO
+  PFIELD(JI,:) = ZFIELD(:)
+
+END DO
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE HOR_EXTRAPOL_SURF

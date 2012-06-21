@@ -1,5 +1,5 @@
 SUBROUTINE SPCHOR(CDCONF,KSTA,KEND, &
- & PSPVOR,PSPDIV,PSPT,PSPSPD,PSPSVD,PSPGFL,PSPSP)
+ & PSPVOR,PSPDIV,PSPT,PSPSPD,PSPSVD,PSPSVDAUX,PSPGFL,PSPSP)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 
@@ -8,9 +8,11 @@ USE YOMCT3   , ONLY : LSPC_FROM_DI
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NFTHER   ,LSPT     ,NUMP     , &
  &                    NS3D  
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
- &                    RCORDIT  ,RDHI     ,TDT      ,LSTRHD   ,RDSVOR   , &
- &                    RDSDIV   ,RDHS     ,FLCCRI   ,RFREIN   ,LFREIN  
-USE YOMDYNA  , ONLY : LSLHD
+ &                    RDIPD    ,RDIVD    , &
+ &                    RCORDIT  ,RDHI     ,TDT      ,LSTRHD   , &
+ &                    RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS     , &
+ &                    FLCCRI   ,RFREIN   ,LFREIN  
+USE YOMDYNA  , ONLY : LSLHD_W  ,NVDVAR   ,LSLHD
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,RLAPDI   , &
  &                    RLAPIN  
@@ -45,6 +47,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !                              PSPT   - Temperature columns
 !                              PSPSPD - NH pressure departure var.
 !                              PSPSVD - NH vertical divergence var.
+!                              PSPSVDAUX - NH aux vertical divergence var.
 !                              PSPGFL - GFL
 !                              PSPSP  - Surface Pressure
 
@@ -96,6 +99,8 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !               F. Vana, K. Yessad  modify diffusion when LSLHD=T
 !   10-Jun-2004 J. Masek            NH cleaning (LFULLIMP)
 !   K. Yessad 04-11-15: update the enhanced diffusion
+!   F. Vana   05-02-11: split of global LSLHD key + cleaning
+!   K. Yessad 08-Feb-2005: horizontal diffusion for NH variables (case c=1)
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -110,6 +115,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIV(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPD(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVD(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSVDAUX(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPGFL(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
 
@@ -189,6 +195,14 @@ IF (NCONF == 1 &
             PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)*ZFACFR
           ENDDO
         ENDIF
+        IF (LNHDYN.AND.(NVDVAR == 4)) THEN
+!OCL NOVREC
+          DO JSP=KSTA,KEND
+            ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*ZVMAX  
+            ZFACFR= 1.0_JPRB/(1.0_JPRB+RFREIN*MAX(0.0_JPRB,ZCFL-FLCCRI))
+            PSPSVDAUX(JLEV,JSP)=PSPSVDAUX(JLEV,JSP)*ZFACFR
+          ENDDO
+        ENDIF
         ! * GFL variables:
         DO JGFL=1,YGFL%NUMFLDS
           IF(YGFLC(JGFL)%LSP) THEN
@@ -251,6 +265,9 @@ IF (NCONF == 1 &
                  & -RCORDIT(ILEVG)*PSPSP(IJSE+1)  
               ENDDO
             ENDIF
+            !nyc Memory transfer for NH variables (not yet coded).
+            !nyc IF (LNHDYN) THEN
+            !nyc ENDIF
             DO JGFL=1,YGFL%NUMFLDS
               IF (YGFLC(JGFL)%LSP) THEN
                 DO JLEV=1,NFLEVL
@@ -302,6 +319,9 @@ IF (NCONF == 1 &
                  & +RCORDIT(ILEVG)*ZSPY(ILL,JN,2)  
               ENDDO
             ENDIF
+            !nyc Memory transfer for NH variables (not yet coded).
+            !nyc IF (LNHDYN) THEN
+            !nyc ENDIF
             DO JGFL=1,YGFL%NUMFLDS
               IF (YGFLC(JGFL)%LSP) THEN
                 DO JLEV=1,NFLEVL
@@ -322,7 +342,7 @@ IF (NCONF == 1 &
 
         ENDDO
 
-        IF (LSLHD.AND.LSPC_FROM_DI) THEN
+        IF (LSLHD_W.AND.LSPC_FROM_DI) THEN
 
           ! * Additional diffusion done in the direct integration only.
           !   The order in ZSPX_HDS, ZSPY_HDS and also in RDHS is assumed to be
@@ -348,6 +368,9 @@ IF (NCONF == 1 &
                 ZSPX_HDS(JLEV+  NFLEVL,JN,1)=PSPDIV(JLEV,IJSE  )*ZLAPIN
                 ZSPX_HDS(JLEV+  NFLEVL,JN,2)=PSPDIV(JLEV,IJSE+1)*ZLAPIN
               ENDDO
+              !nyc Memory transfer for NH vert divergence var (not yet coded).
+              !nyc IF (LNHDYN) THEN
+              !nyc ENDIF
             ENDDO
 
             ILL=NFLEVL*2
@@ -378,6 +401,9 @@ IF (NCONF == 1 &
                 PSPDIV(JLEV,IJSE  )=ZSPY_HDS(JLEV+NFLEVL,JN,1)*ZLAPDI
                 PSPDIV(JLEV,IJSE+1)=ZSPY_HDS(JLEV+NFLEVL,JN,2)*ZLAPDI
               ENDDO
+              !nyc Memory transfer for NH vert divergence var (not yet coded).
+              !nyc IF (LNHDYN) THEN
+              !nyc ENDIF
             ENDDO
             
           ENDDO
@@ -399,12 +425,14 @@ IF (NCONF == 1 &
 !$OMP DO SCHEDULE(STATIC)
         DO JSP=KSTA,KEND
           IN=NVALUE(JSP)
+
+          ! * 2.2.1: GMV variables
 !OCL NOVREC
           DO JLEV=1,NFLEVL
             PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVOR(JLEV,IN))
             PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(1.0_JPRB+ZDT*RDIDIV(JLEV,IN))
           ENDDO
-          IF (LSLHD.AND.LSPC_FROM_DI) THEN
+          IF (LSLHD_W.AND.LSPC_FROM_DI) THEN
             ! * Additional diffusion done in the direct integration only.
 !OCL NOVREC
             DO JLEV=1,NFLEVL
@@ -421,6 +449,35 @@ IF (NCONF == 1 &
                & /(1.0_JPRB+ZDT*RDITG(ILEVG,IN))  
             ENDDO
           ENDIF
+
+          IF (LNHDYN) THEN
+!OCL NOVREC
+            DO JLEV=1,NFLEVL
+              PSPSPD(JLEV,JSP)=PSPSPD(JLEV,JSP)/(1.0_JPRB+ZDT*RDIPD(JLEV,IN))
+              PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVD(JLEV,IN))
+            ENDDO
+            IF (NVDVAR == 4) THEN
+              DO JLEV=1,NFLEVL
+                PSPSVDAUX(JLEV,JSP)= &
+                 & PSPSVDAUX(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVD(JLEV,IN))
+              ENDDO
+            ENDIF
+            IF (LSLHD.AND.LSPC_FROM_DI) THEN
+              ! * Additional diffusion done in the direct integration only.
+!OCL NOVREC
+              DO JLEV=1,NFLEVL
+                PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVD(JLEV,IN))
+              ENDDO
+              IF (NVDVAR == 4) THEN
+                DO JLEV=1,NFLEVL
+                  PSPSVDAUX(JLEV,JSP)= &
+                   & PSPSVDAUX(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVD(JLEV,IN))
+                ENDDO
+              ENDIF
+            ENDIF
+          ENDIF
+
+          ! * 2.2.2: GFL variables
           DO JGFL=1,YGFL%NUMFLDS
             IF(YGFLC(JGFL)%LSP) THEN
 !OCL NOVREC
@@ -434,6 +491,7 @@ IF (NCONF == 1 &
         ENDDO
 !$OMP END DO
 
+        ! * 2.2.3: GMVS variables
 !OCL NOVREC
 !$OMP DO SCHEDULE(STATIC)
         DO JSP=KSTA,KEND
@@ -455,8 +513,49 @@ IF (NCONF == 1 &
 
     IF (CDCONF == 'A'.AND.LNUDG) THEN
 
-!           TEMPERATURE
+      !     3.1 GMV VARIABLES:
 
+      ! * Vorticity:
+      IF(LNUDVO)THEN
+        ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDVO)
+        DO JLEV=1,NFLEVL
+          ILEV=MYLEVS(JLEV)
+          IF (ILEV >= NTNUDG) THEN
+            ZREF(:)=0.0_JPRB
+            DO JSTEP=1,NFNUDG
+              DO JSP=KSTA,KEND
+                ZREF(JSP)=ZREF(JSP)+TNUDVO(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
+              ENDDO
+            ENDDO
+
+            DO JSP=KSTA,KEND
+              PSPVOR(JLEV,JSP)=(PSPVOR(JLEV,JSP)+XNUDVO*ZREF(JSP))*ZUSNUD
+            ENDDO
+          ENDIF
+        ENDDO
+      ENDIF
+
+      ! * Divergence:
+      IF(LNUDDI)THEN
+        ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDDI)
+        DO JLEV=1,NFLEVL
+          ILEV=MYLEVS(JLEV)
+          IF (ILEV >= NTNUDG) THEN
+            ZREF(:)=0.0_JPRB
+            DO JSTEP=1,NFNUDG
+              DO JSP=KSTA,KEND
+                ZREF(JSP)=ZREF(JSP)+TNUDDI(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
+              ENDDO
+            ENDDO
+
+            DO JSP=KSTA,KEND
+              PSPDIV(JLEV,JSP)=(PSPDIV(JLEV,JSP)+XNUDDI*ZREF(JSP))*ZUSNUD
+            ENDDO
+          ENDIF
+        ENDDO
+      ENDIF
+
+      ! * Temperature:
       IF(LSPT.AND.LNUDTE)THEN
         ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDTE)
         DO JLEV=1,NFLEVL
@@ -476,16 +575,23 @@ IF (NCONF == 1 &
         ENDDO
       ENDIF
 
-!           GFL VARIABLES
+      ! * Pressure departure variable:
+      !   Currently not yet coded, no nudging is done on this variable.
 
-!     * In a final stage, this part of code must be valid for all
-!       GFL variables with a loop on JGFL; for that it needs to
-!       update the setup, i.e. define quantities TNUDGFL, LNUDGFL, XNUDGFL
-!       replacing the current (TNUDSH,TNUDSV), (LNUDSH,LNUDSV),
-!       (XNUDSH,XNUDSV).
-!       The provisional way of updating the code which has been adopted
-!       is to use LNUDSH,XNUDSH for all GFL variables.
-!       Recoding the setup has not yet been done for the moment.
+      ! * Vertical divergence variable:
+      !   Currently not yet coded, no nudging is done on this variable.
+
+
+      !     3.2 GFL VARIABLES
+
+      ! * In a final stage, this part of code must be valid for all
+      !   GFL variables with a loop on JGFL; for that it needs to
+      !   update the setup, i.e. define quantities TNUDGFL, LNUDGFL, XNUDGFL
+      !   replacing the current (TNUDSH,TNUDSV), (LNUDSH,LNUDSV),
+      !   (XNUDSH,XNUDSV).
+      !   The provisional way of updating the code which has been adopted
+      !   is to use LNUDSH,XNUDSH for all GFL variables.
+      !   Recoding the setup has not yet been done for the moment.
 
       DO JGFL=1,YGFL%NUMFLDS
         IF (YGFLC(JGFL)%LSP) THEN
@@ -510,50 +616,10 @@ IF (NCONF == 1 &
         ENDIF
       ENDDO
 
-!                              VORTICITY
 
-      IF(LNUDVO)THEN
-        ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDVO)
-        DO JLEV=1,NFLEVL
-          ILEV=MYLEVS(JLEV)
-          IF (ILEV >= NTNUDG) THEN
-            ZREF(:)=0.0_JPRB
-            DO JSTEP=1,NFNUDG
-              DO JSP=KSTA,KEND
-                ZREF(JSP)=ZREF(JSP)+TNUDVO(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
-              ENDDO
-            ENDDO
+      !     3.3 GMVS VARIABLES
 
-            DO JSP=KSTA,KEND
-              PSPVOR(JLEV,JSP)=(PSPVOR(JLEV,JSP)+XNUDVO*ZREF(JSP))*ZUSNUD
-            ENDDO
-          ENDIF
-        ENDDO
-      ENDIF
-
-!                              DIVERGENCE
-
-      IF(LNUDDI)THEN
-        ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDDI)
-        DO JLEV=1,NFLEVL
-          ILEV=MYLEVS(JLEV)
-          IF (ILEV >= NTNUDG) THEN
-            ZREF(:)=0.0_JPRB
-            DO JSTEP=1,NFNUDG
-              DO JSP=KSTA,KEND
-                ZREF(JSP)=ZREF(JSP)+TNUDDI(JSP,JLEV,JSTEP)*XPNUDG(JSTEP)
-              ENDDO
-            ENDDO
-
-            DO JSP=KSTA,KEND
-              PSPDIV(JLEV,JSP)=(PSPDIV(JLEV,JSP)+XNUDDI*ZREF(JSP))*ZUSNUD
-            ENDDO
-          ENDIF
-        ENDDO
-      ENDIF
-
-!                              SURFACE PRESSURE
-
+      ! * Logarithm of hydrostatic surface pressure:
       IF(LNUDLP.AND.NPSP == 1)THEN
         ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDLP)
         ZREF(:)=0.0_JPRB

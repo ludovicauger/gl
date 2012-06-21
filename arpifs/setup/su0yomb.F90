@@ -18,6 +18,7 @@ USE YOMJQ    , ONLY : LSTATMERR
 USE YOMWAVELET , ONLY : LJBWAVELET
 USE YOMSIMPHL, ONLY : LRAYSP
 USE YOMLCZ   , ONLY : L_SUBSPACE_SVS
+USE YEMJK    , ONLY : LEJK
 
 #ifdef DOC
 
@@ -107,6 +108,12 @@ USE YOMLCZ   , ONLY : L_SUBSPACE_SVS
 !      SUESC2 - INITIALIZE MULTITASKING OF SCAN2MSM (ALADIN PART)
 !      SUELCZ - INITIALIZE LANCZOS PARAMETERS AND CHECK WITH ALADIN GRID
 !      SUELGES - ALLOCATE SPACE FOR JB COMPUTATIONS (ALADIN PART)
+!      SUELLJK - ALLOCATE SPACE FOR JK COMPUTATIONS
+!      SUEJK    - INITIALIZE JK HANDLING
+!      SUEJKNORM- INITIALIZE JK NORM
+
+
+
 
 !     REFERENCE.
 !     ----------
@@ -181,6 +188,7 @@ USE YOMLCZ   , ONLY : L_SUBSPACE_SVS
 !                        - historical header of the file aladinized
 !        K. Yessad     : 04-07-06  Merge Aladin SUEIOS into Arpege/IFS SUIOS.
 !        P. Termonia   : 04-08-31  - add call to SUMCUF
+         !        V.Guidard     : 04-04-01  Add Jk computation for ALADIN
 !     ------------------------------------------------------------------
 #endif
 
@@ -230,9 +238,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suegeo2.intfb.h"
 #include "suejbbal.intfb.h"
 #include "suejbcov.intfb.h"
+#include "suejk.intfb.h"
+#include "suejknorm.intfb.h"
 #include "suelap.intfb.h"
 #include "suelcz.intfb.h"
 #include "suelges.intfb.h"
+#include "suelljk.intfb.h"
 #include "suemp.intfb.h"
 #include "sueoph.intfb.h"
 #include "suesc2.intfb.h"
@@ -344,6 +355,13 @@ IF (LELAM) THEN
   WRITE(NULOUT,*) '---- Set up Aladin geometry, part 1 -',CLINE
   CALL SUEGEO1(ZGM,ZGNORX,ZGNORY,ZGELAM,ZGELAT)
 ENDIF
+
+!*    Initialize Aladin Jk handling
+IF (LELAM.AND.(ICONF == 1)) THEN
+  WRITE(NULOUT,*) '---- Set up Aladin Jk handling -',CLINE
+  CALL SUEJK
+ENDIF
+
 
 !*    Initialize transform package
 WRITE(NULOUT,*) '------ Initialize transform package --',CLINE
@@ -604,6 +622,14 @@ IF (LBACKG) THEN
     ENDIF
   ENDIF
 
+  IF (LELAM) THEN
+    IF (LEJK) THEN
+      WRITE(NULOUT,*) '---- Set up Jk error covariances --',CLINE
+      CALL SUELLJK(NULOUT)
+      CALL SUEJKNORM
+    ENDIF
+  ENDIF
+
   IF(.NOT.(ICONF == 8) .AND..NOT.(ICONF == 6)) THEN
     WRITE(NULOUT,*) '---- Set up Background fields --',CLINE
     CALL SUECGES
@@ -618,7 +644,9 @@ IF (LBACKG) THEN
   ENDIF
 ENDIF
 IF (LBACKG .OR. LOBSC1) THEN
-  WRITE(NULOUT,*) '---- Set up coefficients for humidity change of variable --',CLINE
+  WRITE(NULOUT,*) &
+&'---- Set up coefficients for humidity change of variable --',&
+&CLINE
   CALL SUJBCHVAR
 ENDIF
    

@@ -540,6 +540,7 @@ loop3:&
       tovs%scan_pos = NINT(tovs%header(13))
       IF (tovs%sensor     == 0 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor )  )
       IF (tovs%sensor     == 4 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor )  )
+      IF (tovs%sensor     == 6 ) tovs%scan_pos = GET_SCAN_RTOVS(tovs%scan_pos,nint(tovs%sensor )  )
 
 ! do scan correction if required
       IF (Calc_Bias) THEN

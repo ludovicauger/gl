@@ -18,7 +18,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
  & NULFP11  ,NULFP12  ,NULFP13  ,NULFP14  ,NULFP15  ,&
  & NULFPOS  ,NSCRTCH  ,NULERR   ,NULREF   ,&
  & NULRAD   ,NUO3CH1  ,NUO3CH2  ,NTCSR    ,&
- & NSCASPE  ,NSCASIG  ,NSCATAB  
+ & NSCASPE  ,NSCASIG  ,NSCATAB  ,NEGASH
 
 #ifdef DOC
 
@@ -92,6 +92,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
 !                   M. Janiskova    : 96-11-13 unit number for transmiss.
 !                                              coef. for simpl.rad.scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!                   V. Guidard    01-Apr-2004 unit number for Jk input
 !     ------------------------------------------------------------------
 #endif
 
@@ -179,6 +180,8 @@ NSCATAB    = 36
 NSCASIG    = 37
 NSCASPE    = 38
 
+NEGASH     = 39
+
 NTCSR  = 15
 NUO3CH1    = 16
 NUO3CH2    = 17
@@ -236,6 +239,7 @@ WRITE(UNIT=KULOUT,FMT='('' NTCSR = '',I3)') NTCSR
 WRITE(UNIT=KULOUT,FMT='(&
  & '' NUO3CH1 = '',I3,'' NUO3CH2 = '',I3)')&
  & NUO3CH1,NUO3CH2  
+WRITE(UNIT=KULOUT,FMT='('' NEGASH = '',I3)') NEGASH
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SULUN',1,ZHOOK_HANDLE)

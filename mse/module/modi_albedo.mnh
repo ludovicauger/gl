@@ -1,0 +1,78 @@
+!     ######spl
+MODULE MODI_ALBEDO
+!      ###########
+!
+INTERFACE ALBEDO
+!
+!
+      SUBROUTINE ALBEDO_1D(HALBEDO,                                      &
+                           PALBVIS_VEG,PALBNIR_VEG,PALBUV_VEG,PVEG,      &
+                           PALBVIS_SOIL,PALBNIR_SOIL,PALBUV_SOIL,        &
+                           PALBVIS_ECO ,PALBNIR_ECO, PALBUV_ECO,         &
+                           PSNOW, OMASK                                  )
+!
+!
+!*      0.1    declarations of arguments
+!              -------------------------
+!
+CHARACTER(LEN=*),       INTENT(IN)   :: HALBEDO
+! Albedo dependance wxith surface soil water content
+!   "EVOL" = albedo evolves with soil wetness
+!   "DRY " = constant albedo value for dry soil
+!   "WET " = constant albedo value for wet soil
+!   "MEAN" = constant albedo value for medium soil wetness
+!
+REAL, DIMENSION(:), INTENT(IN)  :: PALBVIS_VEG ! visible, near infra-red and UV
+REAL, DIMENSION(:), INTENT(IN)  :: PALBNIR_VEG ! albedo of the vegetation
+REAL, DIMENSION(:), INTENT(IN)  :: PALBUV_VEG  !
+REAL, DIMENSION(:), INTENT(IN)  :: PVEG        ! fraction of vegetation
+REAL, DIMENSION(:), INTENT(IN)  :: PALBVIS_SOIL! visible, near infra-red and UV
+REAL, DIMENSION(:), INTENT(IN)  :: PALBNIR_SOIL! soil albedo
+REAL, DIMENSION(:), INTENT(IN)  :: PALBUV_SOIL !
+!
+REAL, DIMENSION(:), INTENT(INOUT) :: PALBVIS_ECO ! visible, near infra-red and UV
+REAL, DIMENSION(:), INTENT(INOUT) :: PALBNIR_ECO ! averaged albedo
+REAL, DIMENSION(:), INTENT(INOUT) :: PALBUV_ECO  !
+REAL,    DIMENSION(:), INTENT(IN), OPTIONAL  :: PSNOW ! fraction of permanent snow and ice
+LOGICAL, DIMENSION(:), INTENT(IN), OPTIONAL  :: OMASK ! mask where computations are done
+!
+END SUBROUTINE ALBEDO_1D
+!
+!
+      SUBROUTINE ALBEDO_1D_PATCH(HALBEDO,                                &
+                           PALBVIS_VEG,PALBNIR_VEG,PALBUV_VEG,PVEG,      &
+                           PALBVIS_SOIL,PALBNIR_SOIL,PALBUV_SOIL,        &
+                           PALBVIS_ECO ,PALBNIR_ECO, PALBUV_ECO,         &
+                           PVEGTYPE, OMASK                               )
+!
+!
+!*      0.1    declarations of arguments
+!              -------------------------
+!
+!
+CHARACTER(LEN=*),       INTENT(IN)   :: HALBEDO
+! Albedo dependance wxith surface soil water content
+!   "EVOL" = albedo evolves with soil wetness
+!   "DRY " = constant albedo value for dry soil
+!   "WET " = constant albedo value for wet soil
+!   "MEAN" = constant albedo value for medium soil wetness
+!
+REAL, DIMENSION(:,:), INTENT(IN)  :: PALBVIS_VEG ! visible, near infra-red and UV
+REAL, DIMENSION(:,:), INTENT(IN)  :: PALBNIR_VEG ! albedo of the vegetation
+REAL, DIMENSION(:,:), INTENT(IN)  :: PALBUV_VEG  !
+REAL, DIMENSION(:,:), INTENT(IN)  :: PVEG        ! fraction of vegetation
+REAL, DIMENSION(:,:), INTENT(IN)  :: PALBVIS_SOIL! visible, near infra-red and UV
+REAL, DIMENSION(:,:), INTENT(IN)  :: PALBNIR_SOIL! soil albedo
+REAL, DIMENSION(:,:), INTENT(IN)  :: PALBUV_SOIL !
+!
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PALBVIS_ECO ! visible, near infra-red and UV
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PALBNIR_ECO ! averaged albedo
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PALBUV_ECO  !
+REAL,    DIMENSION(:,:), INTENT(IN), OPTIONAL :: PVEGTYPE ! vegetation type
+LOGICAL, DIMENSION(:),   INTENT(IN), OPTIONAL :: OMASK    ! mask where computations are done
+!
+END SUBROUTINE ALBEDO_1D_PATCH
+!
+END INTERFACE
+!
+END MODULE MODI_ALBEDO

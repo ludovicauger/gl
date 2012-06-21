@@ -20,9 +20,6 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
  & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,PEXTRA,&
  & CDLOCK)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 #ifdef DOC
 !**** *LARMES - semi-LAgrangian scheme:
 !                Research of the MEdium point on the Sphere.
@@ -279,10 +276,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     ------------------------------------------------------------------
 #endif
 
-USE YOMDPHY , ONLY : NVEXTRDYN
-USE YOMGEM , ONLY : VBH
-USE YOMCT0   , ONLY : NCONF
-USE YOMCVER  , ONLY : LSVTSM
+USE PARKIND1  , ONLY : JPIM     ,JPRB
+USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
+USE YOMDPHY   , ONLY : NVEXTRDYN
+USE YOMGEM    , ONLY : VBH
+USE YOMCT0    , ONLY : NCONF    ,LPC_NESC
+USE YOMCVER   , ONLY : LSVTSM
+USE YOMDYN    , ONLY : NCURRENT_ITER
 
 !     ------------------------------------------------------------------
 
@@ -392,6 +392,7 @@ INTEGER(KIND=JPIM) :: JROF
 INTEGER(KIND=JPIM) :: IL0A (KPROMA,KFLEV,0:3)
 
 LOGICAL :: LLINTV
+LOGICAL :: LLO
 
 REAL(KIND=JPRB) :: ZDTS22, ZDTS62, ZDTSA
 REAL(KIND=JPRB) :: ZEW, ZEWX
@@ -514,7 +515,9 @@ IF (ZEW > ZVMAX2) THEN
   ENDIF
 ENDIF
 
-IF((LDSETTLS.OR.LDELTRA).AND.(KITER > 1)) THEN
+LLO=LDSETTLS.OR.LPC_NESC.OR.(NCURRENT_ITER>0)
+
+IF((LLO.OR.LDELTRA).AND.(KITER > 1)) THEN
   ZDTS22=PDTS22*4._JPRB
   ZDTSA=PDTSA*2._JPRB
   ZDTS62=PDTS62*4._JPRB
@@ -573,7 +576,7 @@ DO JITER=1,KITER
 ! Computation of the norm of the real "(a/rs)*wind" vector.
 ! Computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
 ! then computation of the coordinates of the medium point "M".
-! If (LDSETTLS=T or LDELTRA=T)
+! If (LLO=T or LDELTRA=T)
 ! and JITER < KITER the origin point "O" is computed
 ! instead of the medium point "M", and "M" is computed only at
 ! the last iteration (JITER = KITER).
@@ -615,7 +618,7 @@ DO JITER=1,KITER
         ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5_JPRB)))
         ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5_JPRB)))
         ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-        IF((LDSETTLS.OR.LDELTRA).AND.(KITER > 1)) THEN
+        IF((LLO.OR.LDELTRA).AND.(KITER > 1)) THEN
           PLEV(JROF,JLEV)=ZLEVO
         ELSE
           PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+PVETAF(JLEV))
@@ -632,7 +635,7 @@ DO JITER=1,KITER
 !       * ZPU,ZPV are the coordinates of VM in the local repere
 !         related to F.
 
-        IF(LDSETTLS) THEN
+        IF(LLO) THEN
           ZPU= 0.5_JPRB*(PR(JROF,JLEV)*PUF(JROF,JLEV)&
            & +PS(JROF,JLEV)*PVF(JROF,JLEV)&
            & +PURL(JROF,JLEV)*PNORDM(JROF)&
@@ -672,7 +675,7 @@ DO JITER=1,KITER
         ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-0.5_JPRB)))
         ISTESB=ISTESB-MIN(0,MAX(-1,NINT(ZLEVB-ZLEVO-0.5_JPRB)))
         ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
-        IF((LDSETTLS.OR.LDELTRA).AND.(JITER /= KITER)) THEN
+        IF((LLO.OR.LDELTRA).AND.(JITER /= KITER)) THEN
           PLEV(JROF,JLEV)=ZLEVO
         ELSE
           PLEV(JROF,JLEV)=0.5_JPRB*(ZLEVO+PVETAF(JLEV))
@@ -696,7 +699,7 @@ DO JITER=1,KITER
 
   IF(JITER /= KITER) THEN
 
-!   If (LDSETTLS=T or LDELTRA=T)
+!   If (LLO=T or LDELTRA=T)
 !   and JITER < KITER "(a/rs)*wind" is interpolated at
 !   the origin point "O" instead of at the medium point "M".
 !   In the other cases the wind is interpolated at "M".

@@ -1,0 +1,142 @@
+!     ######spl
+      MODULE MODI_E_BUDGET
+!     ####################
+!
+!
+!
+INTERFACE
+!
+!
+!
+      SUBROUTINE E_BUDGET(HISBA, HSNOW_ISBA,                                   &
+                          PPEW_A_COEF, PPEW_B_COEF,                            &
+                          PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,  &
+                          PVMOD, PCD,                                          &
+                          PTG, PTSTEP, PSNOWALBM,                              &
+                          PSW_RAD, PLW_RAD, PTA, PQA, PPS, PRHOA,              &
+                          PEXNS, PEXNA,                                        &
+                          PVEG, PHUG, PHUI, PHV, PEMIS, PALB, PRA,             &
+                          PCT, PPSN, PPSNV, PPSNG,                             &
+                          PGRNDFLUX, PSMELTFLUX, PSNOW_THRUFAL,                &
+                          PD_G, PSOILCONDZ, PSOILHCAPZ,                        &
+                          PALBT, PEMIST, PQSAT, PDQSAT,                        &
+                          PFROZEN1, PTDEEP, PGAMMAT,                           &
+                          PTA_IC, PQA_IC                                       )
+!
+!
+!*      0.1    declarations of arguments
+!
+!
+!
+CHARACTER(LEN=*),   INTENT(IN)   :: HISBA   ! type of soil (Force-Restore OR Diffusion)
+!                                           ! '2-L'
+!                                           ! '3-L'
+!                                           ! 'DIF'   ISBA-DF
+!
+CHARACTER(LEN=*),    INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
+!                                              !         (Douville et al. 1995)
+!                                              ! '3-L' = 3-L snow scheme (option)
+!                                              !         (Boone and Etchevers 2000)
+!
+REAL, DIMENSION(:), INTENT(IN)   :: PSNOWALBM
+!                                     prognostic variables at time 't-dt'
+!                                     PSNOWALBM = albedo of the snow
+!
+!
+REAL, INTENT(IN)                 :: PTSTEP
+!                                   timestep of the integration
+!
+REAL, DIMENSION(:), INTENT (IN)  :: PSW_RAD, PLW_RAD, PPS, PRHOA, PTA, PQA, PCD, PVMOD
+!                                     PSW_RAD = incoming solar radiation
+!                                     PLW_RAD = atmospheric infrared radiation
+!                                     PRHOA = near-ground air density
+!                                     PPS = surface pressure
+!                                     PTA = near-ground air temperature
+!                                     PQA = near-ground air specific humidity
+!                                     PCD = drag coefficient
+!                                     PVMOD = wind speed
+!
+! implicit atmospheric coupling coefficients: (flux-form)
+!
+REAL, DIMENSION(:), INTENT(IN)  :: PPEW_A_COEF, PPEW_B_COEF,                   &
+                                   PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF,      &
+                                   PPEQ_B_COEF
+!                                  PPEW_A_COEF = wind coefficient
+!                                  PPEW_B_COEF = wind coefficient
+!                                  PPET_A_COEF = A-air temperature coefficient
+!                                  PPET_B_COEF = B-air temperature coefficient
+!                                  PPEQ_A_COEF = A-air specific humidity coefficient
+!                                  PPEQ_B_COEF = B-air specific humidity coefficient
+!
+REAL, DIMENSION(:), INTENT(IN)   :: PEXNS, PEXNA
+REAL, DIMENSION(:), INTENT(IN)   :: PVEG, PHUG, PHUI, PHV
+REAL, DIMENSION(:), INTENT(IN)   :: PEMIS, PALB, PCT, PPSN
+REAL, DIMENSION(:), INTENT(IN)   :: PPSNV, PPSNG
+!                                     PVEG = fraction of vegetation
+!                                     PHUG = relative humidity of the soil
+!                                     PHV = Halstead coefficient
+!                                     PEMIS = emissivity
+!                                     PALB = albedo
+!                                     PCT = area-averaged heat capacity
+!                                     PPSN = grid fraction covered by snow
+!                                     PPSNV = fraction of the vegetation covered by snow
+!                                     PPSNG = fraction of the ground covered by snow 
+!
+REAL, DIMENSION(:), INTENT(IN)     :: PFROZEN1
+!                                     PFROZEN1 = ice fraction in supurficial soil
+!
+REAL, DIMENSION(:), INTENT(IN)     :: PTDEEP, PGAMMAT
+!                                     PTDEEP   = Deep soil temperature (prescribed)
+!                                                which models heating/cooling from
+!                                                below the diurnal wave penetration
+!                                                (surface temperature) depth.
+!                                     PGAMMAT  = Deep soil heat transfer coefficient:
+!                                                assuming homogeneous soil so that
+!                                                this can be prescribed in units of 
+!                                                (1/days): associated time scale with
+!                                                PTDEEP.
+!
+REAL, DIMENSION(:), INTENT(IN)      :: PGRNDFLUX, PSMELTFLUX, PSNOW_THRUFAL 
+!                                      PGRNDFLUX = soil/snow interface flux (W/m2) using
+!                                                  ISBA-SNOW3L option
+!                                      PSMELTFLUX= soil/snow interface flux (W/m2) using
+!                                                  ISBA-SNOW3L option: when last traces of snow melt
+!                                      PSNOW_THRUFAL  = snow runoff/melt leaving pack and available
+!                                                  at the surface for runoff or infiltration
+!                                                  [kg/(m2 s)]
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PD_G, PSOILCONDZ, PSOILHCAPZ  
+!                                      PD_G      = Depth of bottom of Soil layers (m)
+!				       PSOILCONDZ= ISBA-DF Soil conductivity profile  [W/(m K)]
+!				       PSOILHCAPZ=ISBA-DF Soil heat capacity profile [J/(m3 K)]
+!
+REAL, DIMENSION(:), INTENT (OUT)   :: PQA_IC, PTA_IC                      
+!                                     PTA_IC = near-ground air temperature
+!                                     PQA_IC = near-ground air specific humidity
+!                                           (modified if implicit coupling with
+!                                            atmosphere used)
+!
+REAL, DIMENSION(:), INTENT(INOUT)   :: PRA
+!                                     PRA = aerodynamic surface resistance for
+!                                           heat transfers
+!
+REAL, DIMENSION(:,:), INTENT(INOUT):: PTG
+!                                     PTG    = soil temperature profile (K)
+!
+REAL, DIMENSION(:), INTENT(OUT)  :: PALBT, PEMIST, PDQSAT
+!                                     PALBT  = averaged albedo
+!                                     PEMIST = averaged emissivity
+!                                     PDQSAT = saturation vapor humidity derivative
+REAL, DIMENSION(:), INTENT(IN)   :: PQSAT
+!                                     PQSAT  = saturation vapor humidity
+!
+!
+END SUBROUTINE E_BUDGET
+!
+!
+!
+END INTERFACE
+!
+!
+! 
+END MODULE MODI_E_BUDGET

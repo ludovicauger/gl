@@ -1,5 +1,7 @@
-SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPGFL,PPSP,PSPVORG,PSPDIVG,&
- & PSPTG,PSPGFLG,PSPSPG,KTYPE,LDFULLM)  
+SUBROUTINE TRMTOS(&
+ & PSPVOR,PSPDIV,PSPT,PSPSPD,PSPSVD,PSPSVDAUX,PSPGFL,PSPSP, &
+ & PSPVORG,PSPDIVG,PSPTG,PSPSPDG,PSPSVDG,PSPSVDAUXG,PSPGFLG,PSPSPG, &
+ & KTYPE,LDFULLM)  
 
 !**** *trmtos * - Transposition from horizontal to vertical spectral
 !                 coefficients
@@ -16,21 +18,30 @@ SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPGFL,PPSP,PSPVORG,PSPDIVG,&
 !     ----------
 !        *call* *trmtos
 
-!        Explicit arguments : PPVOR   -  distributed vorticity
-!        -------------------- PPDIV   -  distributed divergence
-!                             PPT     -  distributed temperature
-!                             PPGFL   -  distributed spectral GFL
-!                             PPSP    -  distributed surface pressure
-!                             PSPVORG -  vorticity columns
-!                             PSPDIVG -  divergence columns
-!                             PSPTG   -  temperature columns
-!                             PSPGFLG -  GFL columns
-!                             PSPSPG  -  surface pressure
-!                             KTYPE   -  1=transpose all fields
-!                                        2=transpose T and Ps
-!                                        3=do NOT transpose Ps
-!                                        4=transpose only Div, T and Ps
-!                             LDFULLM -  .T. if full m-columns are used
+!        Explicit arguments :
+!        --------------------
+!          PSPVOR     -  distributed vorticity
+!          PSPDIV     -  distributed divergence
+!          PSPT       -  distributed temperature
+!          PSPSPD     -  distributed NH pressure departure variable
+!          PSPSVD     -  distributed NH vertical divergence variable
+!          PSPSVDAUX  -  distributed aux NH vertical divergence variable
+!          PSPGFL     -  distributed spectral GFL
+!          PSPSP      -  distributed surface pressure
+!          PSPVORG    -  vorticity columns
+!          PSPDIVG    -  divergence columns
+!          PSPTG      -  temperature columns
+!          PSPSPDG    -  NH pressure departure variable columns
+!          PSPSVDG    -  NH vertical divergence variable columns
+!          PSPSVDAUXG -  aux NH vertical divergence variable columns
+!          PSPGFLG    -  GFL columns
+!          PSPSPG     -  surface pressure
+!          KTYPE      -  1=transpose all fields
+!                        2=transpose T and Ps
+!                        3=do NOT transpose Ps
+!                        4=transpose only Div, T and Ps (hyd)
+!                          transpose only Div, T, SPD, SVD and Ps (NH)
+!          LDFULLM    -  .T. if full m-columns are used
 
 !        Implicit arguments :
 !        --------------------
@@ -63,6 +74,7 @@ SUBROUTINE TRMTOS(PPVOR,PPDIV,PPT,PPGFL,PPSP,PSPVORG,PSPDIVG,&
 !                             passing and buffer packing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        K. Yessad  : 08-Feb-2005 NH variables + cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,7 +82,8 @@ USE YOMGSTATS, ONLY : LBARRIER_STATS
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
-USE YOMCT0   , ONLY : NPROC    ,NPRTRV   ,NPRTRN   ,NPRTRW
+USE YOMCT0   , ONLY : LNHDYN   ,NPROC    ,NPRTRV   ,NPRTRN   ,NPRTRW
+USE YOMDYNA  , ONLY : NVDVAR
 USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,NCOMBFLEN, &
  & MYSETV   ,MYSETN   ,NPTRSVF  ,NPTRLL   ,&
  & NPSURF   ,NPSP     ,NSPEC2V  ,NSPEC2VF ,&
@@ -80,21 +93,31 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOM_YGFL , ONLY : YGFL
 USE MPL_MODULE
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPVOR(:,:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPDIV(:,:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPT(:,:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPGFL(:,:,:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPSP(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPVOR(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDIV(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPSPD(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPSVD(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPSVDAUX(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPGFL(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPSP(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPVORG(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDIVG(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPTG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSPDG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSVDG(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSVDAUXG(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPGFLG(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSPG(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE 
 LOGICAL           ,INTENT(IN)    :: LDFULLM 
-! === END OF INTERFACE BLOCK ===
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB),ALLOCATABLE :: ZCOMBUFS(:,:),ZCOMBUFR(:,:)
 INTEGER(KIND=JPIM) :: IPTRSV(NPRTRV+1)
 INTEGER(KIND=JPIM) :: ISENT    (NPRTRV-1)
@@ -112,8 +135,8 @@ INTEGER(KIND=JPIM) :: IRECV_END
 LOGICAL :: LLDONE
 INTEGER(KIND=JPIM) :: ILRECV(NPRTRV-1), IPOS, IRECV, IRECVSET,&
  & ISEND, ISENDSET, ISP, ISPEC2V, ISPECMIN, IVERLL, JL, &
- & JROCB, JR, JSP, JVERSP, ILEV, IISP, IBUFLENR, IBUFLENS, &
- & JS,    IPROCS_COMM_MAX, ICOMBFLEN, IHEAD, ISPNUM,JGFL  
+ & JROCB, JR, JVERSP, ILEV, IISP, IBUFLENR, IBUFLENS, &
+ & JS,    IPROCS_COMM_MAX, ICOMBFLEN, IHEAD, ISPNUM
 INTEGER(KIND=JPIM) :: IMINIMUM (NPRTRV-1), JPOS(NPRTRV-1)
 INTEGER(KIND=JPIM) :: ISENDCOUNT,IRECVCOUNT,J,INSEND,INRECV
 INTEGER(KIND=JPIM) :: JSEND(NPRTRV-1),JRECV(NPRTRV-1)
@@ -121,12 +144,16 @@ INTEGER(KIND=JPIM) :: JSEND(NPRTRV-1),JRECV(NPRTRV-1)
 INTEGER(KIND=JPIM) :: MYSENDSET,MYRECVSET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "set2pe.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TRMTOS',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
 
 IF(LBARRIER_STATS)THEN
   CALL GSTATS(765,0)
@@ -136,8 +163,8 @@ ENDIF
 
 IF(KTYPE == 1) THEN
   IF (YGFL%NUMSPFLDS > 0) THEN
-    IF (UBOUND(PPGFL,3) < YGFL%NUMSPFLDS)&
-     & CALL ABOR1('TRMTOS: PPGFL TOO SMALL')  
+    IF (UBOUND(PSPGFL,3) < YGFL%NUMSPFLDS)&
+     & CALL ABOR1('TRMTOS: PSPGFL TOO SMALL')  
     IF (UBOUND(PSPGFLG,3) < YGFL%NUMSPFLDS)&
      & CALL ABOR1('TRMTOS: PSPGFLG TOO SMALL')  
   ENDIF
@@ -145,26 +172,29 @@ ENDIF
 
 IF (NPRTRV == 1) THEN
 
-!       If all PE's have all levels only a plain copy is necessary
+  ! * If all PE's have all levels only a plain copy is necessary
 
   IF (KTYPE /= 2) THEN
     IF (KTYPE /= 4) THEN
-      PSPVORG(1:NFLEVG,:)=PPVOR(1:NFLEVG,:)
+      PSPVORG(1:NFLEVG,:)=PSPVOR(1:NFLEVG,:)
     ENDIF
-    PSPDIVG(1:NFLEVG,:)=PPDIV(1:NFLEVG,:)
-    PSPTG  (1:NFLEVG,:)=PPT  (1:NFLEVG,:)
+    PSPDIVG(1:NFLEVG,:)=PSPDIV(1:NFLEVG,:)
+    PSPTG  (1:NFLEVG,:)=PSPT  (1:NFLEVG,:)
+    IF(LNHDYN) PSPSPDG(1:NFLEVG,:)=PSPSPD(1:NFLEVG,:)
+    IF(LNHDYN) PSPSVDG(1:NFLEVG,:)=PSPSVD(1:NFLEVG,:)
+    IF(LNHDYN.AND. NVDVAR == 4) PSPSVDAUXG(1:NFLEVG,:)=PSPSVDAUX(1:NFLEVG,:)
     IF (YGFL%NUMSPFLDS>0 .AND. KTYPE /= 4) THEN
-      PSPGFLG(1:NFLEVG,:,:)=PPGFL(1:NFLEVG,:,:)
+      PSPGFLG(1:NFLEVG,:,:)=PSPGFL(1:NFLEVG,:,:)
     ENDIF
   ELSE
-    PSPTG(1:NFLEVG,:)=PPT(1:NFLEVG,:)
+    PSPTG(1:NFLEVG,:)=PSPT(1:NFLEVG,:)
   ENDIF
   IF (NPSP == 1.AND.KTYPE /= 3) THEN
-    PSPSPG(:)=PPSP(:)
+    PSPSPG(:)=PSPSP(:)
   ENDIF
 ELSE
 
-!    message-passing is necessary
+  ! * message-passing is necessary
 
   CALL GSTATS(1112,0)
   IF (LDFULLM) THEN
@@ -175,7 +205,7 @@ ELSE
     IPTRSV(:)=NPTRSV(:)
   ENDIF
 
-!       Transpose data used on local processor
+! * Transpose data used on local processor
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JVERSP,ISP,JL,IVERLL)
   DO JVERSP=1,ISPEC2V
     ISP=IPTRSV(MYSETV)-1+JVERSP
@@ -183,15 +213,18 @@ ELSE
       IVERLL=NPTRLL(MYSETV)-1+JL
       IF (KTYPE /= 2) THEN
         IF (KTYPE /= 4) THEN
-          PSPVORG(IVERLL,JVERSP)=PPVOR(JL,ISP)
+          PSPVORG(IVERLL,JVERSP)=PSPVOR(JL,ISP)
         ENDIF
-        PSPDIVG(IVERLL,JVERSP)=PPDIV(JL,ISP)
-        PSPTG(IVERLL,JVERSP)=PPT(JL,ISP)
+        PSPDIVG(IVERLL,JVERSP)=PSPDIV(JL,ISP)
+        PSPTG(IVERLL,JVERSP)=PSPT(JL,ISP)
+        IF(LNHDYN) PSPSPDG(IVERLL,JVERSP)=PSPSPD(JL,ISP)
+        IF(LNHDYN) PSPSVDG(IVERLL,JVERSP)=PSPSVD(JL,ISP)
+        IF(LNHDYN.AND. NVDVAR == 4) PSPSVDAUXG(IVERLL,JVERSP)=PSPSVDAUX(JL,ISP)
         IF (YGFL%NUMSPFLDS > 0 .AND. KTYPE /= 4) THEN
-          PSPGFLG(IVERLL,JVERSP,:)=PPGFL(JL,ISP,:)
+          PSPGFLG(IVERLL,JVERSP,:)=PSPGFL(JL,ISP,:)
         ENDIF
       ELSE
-        PSPTG(IVERLL,JVERSP)=PPT(JL,ISP)
+        PSPTG(IVERLL,JVERSP)=PSPT(JL,ISP)
       ENDIF
     ENDDO
   ENDDO
@@ -200,11 +233,11 @@ ELSE
   IF (NPSP == 1.AND.KTYPE /= 3) THEN
     DO JVERSP=1,ISPEC2V
       ISP=IPTRSV(MYSETV)-1+JVERSP
-      PSPSPG(JVERSP)=PPSP(ISP)
+      PSPSPG(JVERSP)=PSPSP(ISP)
     ENDDO
   ENDIF
 
-!   set up tables
+  ! * set up tables
 
   IBUFLENR=0
   IBUFLENS=0
@@ -219,6 +252,8 @@ ELSE
         IPOS=IPOS+1
       ENDIF
       IPOS=IPOS+2
+      IF (LNHDYN) IPOS=IPOS+2
+      IF (LNHDYN .AND. NVDVAR == 4) IPOS=IPOS+1
       IF (KTYPE /= 4) THEN
         IPOS=IPOS+YGFL%NUMSPFLDS
       ENDIF
@@ -252,7 +287,7 @@ ELSE
 
   IPROCS_COMM_MAX=NPRTRW*(NPRTRV-1)
   ICOMBFLEN=NCOMBFLEN/IPROCS_COMM_MAX
-!      buffer must be able to hold at least one spectral field (NPSP=1)
+  ! * buffer must be able to hold at least one spectral field (NPSP=1)
   IF( ICOMBFLEN < ISPECMIN ) CALL ABOR1(' TRMTOS: NCOMBFLEN TOO SMALL')
 
   ISENDCOUNT=0
@@ -275,16 +310,26 @@ ELSE
   IF(LIMP_NOOLAP)THEN
     IF (IBUFLENS > 0) ALLOCATE (ZCOMBUFS(-1:ISENDCOUNT,NPRTRV-1))
     IF (IBUFLENR > 0) ALLOCATE (ZCOMBUFR(-1:IRECVCOUNT,NPRTRV-1))
+    if (LNHDYN .AND. IPOS > MIN(IRECVCOUNT,ISENDCOUNT)) THEN
+      write(nulout,*) ' trmtos: IPOS > MIN(IRECVCOUNT,ISENDCOUNT) '
+      write(nulout,*) ' IPOS=',IPOS,'  ISENDCOUNT=',ISENDCOUNT,'  IRECVCOUNT=',IRECVCOUNT
+      call flush(nulout)
+    endif
   ELSE
     IF (IBUFLENR > 0) ALLOCATE(ZCOMBUFR(-1:ICOMBFLEN,NPRTRV-1))
     IF (IBUFLENS > 0) ALLOCATE(ZCOMBUFS(-1:ICOMBFLEN,NPRTRV-1))
+    if (LNHDYN .AND. IPOS > ICOMBFLEN) THEN
+      write(nulout,*) ' trmtos: IPOS > ICOMBFLEN '
+      write(nulout,*) ' IPOS=',IPOS,'  ICOMBFLEN=',ICOMBFLEN
+      call flush(nulout)
+    endif
   ENDIF
 
   IHEAD=2
 
   IF(LIMP_NOOLAP)THEN
 
-!      Pack loop .................................................
+    ! * Pack loop .................................................
 
     CALL GSTATS(1113,0)
     JPOS=0
@@ -302,7 +347,7 @@ ELSE
 !$OMP END PARALLEL DO
     CALL GSTATS(1113,1) 
 
-!      Send/Recv loop .................................................
+    ! * Send/Recv loop .................................................
     CALL GSTATS(508,0)
     DO JR=1,NPRTRV-1
       IPOS=JPOS(JR)
@@ -330,7 +375,7 @@ ELSE
     ENDDO
     CALL GSTATS(508,1)
 
-!      Unpack loop .................................................
+    ! * Unpack loop .................................................
 
     CALL GSTATS(1114,0)
 !$OMP PARALLEL DO SCHEDULE(STATIC)&
@@ -357,7 +402,7 @@ ELSE
       LLDONE=.TRUE.
       IBUFLEFT(:)=ICOMBFLEN
 
-!  For immediate send/recv, post receives first
+      ! * For immediate send/recv, post receives first
 
       IF(LIMP) THEN
 
@@ -379,11 +424,11 @@ ELSE
       DO JROCB=1,NPRTRV-1
         JR=JROCB
 
-! Check if we have data to send
+        ! * Check if we have data to send
 
         IF(ISENDTOT(JR)-ISENT(JR) > 0 )THEN
 
-!*      Copy data to be sent into communication buffer
+          ! * Copy data to be sent into communication buffer
 
           ISENDSET=MYSENDSET(NPRTRV,MYSETV,JR)
           CALL SET2PE(ISEND,0,0,MYSETW,ISENDSET)
@@ -421,14 +466,14 @@ ELSE
 
         IF( IRECVTOT(JR)-IRCVD(JR) > 0 )THEN
 
-!  Receive message
+          ! * Receive message
 
           IRECVSET=MYRECVSET(NPRTRN,MYSETN,JR)
           CALL SET2PE(IRECV,0,0,MYSETM,IRECVSET)
           ILRECV(JROCB)=0
           IF (IPTRSV(MYSETN) < IPTRSV(MYSETN+1)) THEN
 
-!*          receive message (if not empty)
+            ! * receive message (if not empty)
 
             IF(LIMP) THEN
               CALL MPL_WAIT(ZCOMBUFR(:,JR),KREQUEST=IRECVREQ(JR), &
@@ -438,7 +483,7 @@ ELSE
                & KTAG=MTAGMS,KOUNT=ILRECV(JROCB),CDSTRING='TRMTOS:')  
             ENDIF
 
-!*          copy data from buffer global vertical arrays
+            ! * copy data from buffer global vertical arrays
 
             IRECV_START=ZCOMBUFR(-1,JR)
             IRECV_END  =ZCOMBUFR( 0,JR)
@@ -470,8 +515,8 @@ ELSE
   IF (ALLOCATED(ZCOMBUFS))DEALLOCATE(ZCOMBUFS)
   IF (ALLOCATED(ZCOMBUFR))DEALLOCATE(ZCOMBUFR)
 
-! Perform barrier synchronisation to guarantee all processors have
-! completed communication
+  ! * Perform barrier synchronisation to guarantee all processors have
+  !   completed communication
 
   IF( NPROC > 1 )THEN
     CALL GSTATS(701,0)
@@ -481,7 +526,12 @@ ELSE
 
 ENDIF
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('TRMTOS',1,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 CONTAINS
 
 SUBROUTINE MTOS_PACK(KJR,KSENDSET,KPOS,KSPNUM)  
@@ -490,18 +540,20 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KJR
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSENDSET
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KPOS
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSPNUM
+
 INTEGER(KIND=JPIM) :: JSP,JL,JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!         first pass must be able to complete all waves for this field
 IF (LHOOK) CALL DR_HOOK('TRMTOS:MTOS_PACK',0,ZHOOK_HANDLE)
+
+! * first pass must be able to complete all waves for this field
 IF (NPSP == 1.AND.KTYPE /= 3) THEN
   IF (ISENT(KJR) == 0) THEN
     DO JSP=IPTRSV(KSENDSET),IPTRSV(KSENDSET+1)-1
       KPOS=KPOS+1
-      ZCOMBUFS(KPOS,KJR)=PPSP(JSP)
+      ZCOMBUFS(KPOS,KJR)=PSPSP(JSP)
     ENDDO
-!             tell receiver that this message contains the extra field
+    ! * tell receiver that this message contains the extra field
     ZCOMBUFS(-1,KJR)=0
     IBUFLEFT(KJR)=IBUFLEFT(KJR)-ISEND_TOTAL(KJR)
   ENDIF
@@ -516,42 +568,57 @@ DO JSP=IPTRSV(KSENDSET),IPTRSV(KSENDSET+1)-1
       IF (KTYPE /= 2) THEN
         IF (KTYPE /= 4) THEN
           KPOS=KPOS+1
-          ZCOMBUFS(KPOS,KJR)=PPVOR(JL,JSP)
+          ZCOMBUFS(KPOS,KJR)=PSPVOR(JL,JSP)
         ENDIF
         KPOS=KPOS+1
-        ZCOMBUFS(KPOS,KJR)=PPDIV(JL,JSP)
+        ZCOMBUFS(KPOS,KJR)=PSPDIV(JL,JSP)
         KPOS=KPOS+1
-        ZCOMBUFS(KPOS,KJR)=PPT(JL,JSP)
+        ZCOMBUFS(KPOS,KJR)=PSPT(JL,JSP)
+        IF(LNHDYN) THEN
+          KPOS=KPOS+1
+          ZCOMBUFS(KPOS,KJR)=PSPSPD(JL,JSP)
+          KPOS=KPOS+1
+          ZCOMBUFS(KPOS,KJR)=PSPSVD(JL,JSP)
+        ENDIF
+        IF(LNHDYN.AND. NVDVAR == 4) THEN
+          KPOS=KPOS+1
+          ZCOMBUFS(KPOS,KJR)=PSPSVDAUX(JL,JSP)
+        ENDIF
         IF (KTYPE /= 4) THEN
           DO JGFL=1,YGFL%NUMSPFLDS
             KPOS=KPOS+1
-            ZCOMBUFS(KPOS,KJR)=PPGFL(JL,JSP,JGFL)
+            ZCOMBUFS(KPOS,KJR)=PSPGFL(JL,JSP,JGFL)
           ENDDO
         ENDIF
       ELSE
         KPOS=KPOS+1
-        ZCOMBUFS(KPOS,KJR)=PPT(JL,JSP)
+        ZCOMBUFS(KPOS,KJR)=PSPT(JL,JSP)
       ENDIF
     ENDDO
     IBUFLEFT(KJR)=IBUFLEFT(KJR)-IMINIMUM(KJR)
   ENDIF
 ENDDO
+
 IF (LHOOK) CALL DR_HOOK('TRMTOS:MTOS_PACK',1,ZHOOK_HANDLE)
 END SUBROUTINE MTOS_PACK
+
+!     ------------------------------------------------------------------
 
 SUBROUTINE MTOS_UNPACK(KJR,KRECVSET,KPOS,KRECV_START,KRECV_END)  
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KJR
 INTEGER(KIND=JPIM),INTENT(IN)    :: KRECVSET
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KPOS
-INTEGER(KIND=JPIM),INTENT(INOUT)    :: KRECV_START
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KRECV_START
 INTEGER(KIND=JPIM),INTENT(IN)    :: KRECV_END
+
 INTEGER(KIND=JPIM) :: JSP,JL,JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('TRMTOS:MTOS_UNPACK',0,ZHOOK_HANDLE)
+
 IF (KRECV_START == 0 ) THEN
-!            buffer contains extra surface spectral field
+  ! * buffer contains extra surface spectral field
   DO JSP=1,ISPEC2V
     KPOS=KPOS+1
     PSPSPG(JSP)=ZCOMBUFR(KPOS,KJR)
@@ -569,6 +636,16 @@ DO JSP=KRECV_START,KRECV_END
       PSPDIVG(JL,JSP)=ZCOMBUFR(KPOS,KJR)
       KPOS=KPOS+1
       PSPTG(JL,JSP)=ZCOMBUFR(KPOS,KJR)
+      IF(LNHDYN) THEN
+        KPOS=KPOS+1
+        PSPSPDG(JL,JSP)=ZCOMBUFR(KPOS,KJR)
+        KPOS=KPOS+1
+        PSPSVDG(JL,JSP)=ZCOMBUFR(KPOS,KJR)
+      ENDIF
+      IF(LNHDYN.AND. NVDVAR == 4) THEN
+        KPOS=KPOS+1
+        PSPSVDAUXG(JL,JSP)=ZCOMBUFR(KPOS,KJR)
+      ENDIF
       IF (KTYPE /= 4) THEN
         DO JGFL=1,YGFL%NUMSPFLDS
           KPOS=KPOS+1
@@ -586,7 +663,10 @@ IF (ILRECV(KJR) /= KPOS+IHEAD) THEN
   WRITE(NULOUT,*) MYSETN,' receiving ',ILRECV(KJR),'expected',KPOS
   CALL ABOR1('TRMTOS: RECEIVED MESSAGE NOT CORRECT LENGTH')
 ENDIF
+
 IF (LHOOK) CALL DR_HOOK('TRMTOS:MTOS_UNPACK',1,ZHOOK_HANDLE)
 END SUBROUTINE MTOS_UNPACK
+
+!     ------------------------------------------------------------------
 
 END SUBROUTINE TRMTOS

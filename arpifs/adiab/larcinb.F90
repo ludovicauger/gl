@@ -203,9 +203,8 @@ SUBROUTINE LARCINB( &
 !     ----------
 
 !        Called by LAINOR.
-!        Calls LAITRI, LAITQMH, LAITQM, LAITLI,
-!              LAIDDI,
-!              LAITSLD.
+!        Calls LAITLI,LAIDDI,LAIDQM,LAIDSP,LAIDSPQM,
+!              LAITRE_GMV,LAITRE_GFL
 
 !     Reference.
 !     ----------
@@ -320,13 +319,15 @@ SUBROUTINE LARCINB( &
 !   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !    semi-lag advection of vertical divergence in the NH model.
 !   Modified 2003-03-16 M.Hamrud/M.Hortal - Revised data flow (GFL)
-!   Modified 2003-08-19 by F. Vana: SL difusion.
+!   Modified 2003-08-19 by F. Vana: SL diffusion.
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   D.Salmond     22-Dec-2003 Karim's Larcin cleaning
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   07-Jul-2004 K. Yessad  LSLHD with monotonic interpolations.
 !   19-Nov-2004 F. Vana    introducing LAITRE_GMV and LAITRE_GFL
+!   14-Feb-2005 F. Vana    - Split of the global LSLHD key.
+!                          - 2D spline interpolations.
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -335,8 +336,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LPC_OLD
-USE YOMDYNA  , ONLY : LGWADV  ,LRDBBC   ,NVDVAR   ,LSLHD
-USE YOM_YGFL , ONLY : YGFL    ,YGFLC    ,YQ       ,YO3
+USE YOMDYNA  , ONLY : LGWADV  ,LRDBBC   ,NVDVAR   ,LSLHD_W  ,&
+ & LSLHD_T  ,LSLHD_SPD ,LSLHD_SVD
+USE YOM_YGFL , ONLY : YGFL    ,YGFLC
 USE YOMDYN   , ONLY : NSITER  ,NCURRENT_ITER
 
 !     ------------------------------------------------------------------
@@ -463,7 +465,7 @@ LOGICAL :: LLSLHD_W                 ! for U and V
 LOGICAL :: LLSLHD_T                 ! for T
 LOGICAL :: LLSLHD_SPD               ! for NH pressure departure
 LOGICAL :: LLSLHD_SVD               ! for NH vertical divergence
-LOGICAL :: LLSLHD_GFL(YGFL%NUMFLDS) ! for GFL variables
+LOGICAL :: LLSLHD_GFL               ! for GFL variables
 LOGICAL :: LLNOSLHD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -472,6 +474,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "laiddi.intfb.h"
 #include "laidqm.intfb.h"
+#include "laidsp.intfb.h"
+#include "laidspqm.intfb.h"
 #include "laitli.intfb.h"
 #include "laitre_gmv.intfb.h"
 #include "laitre_gfl.intfb.h"
@@ -507,44 +511,32 @@ ENDIF
 LLNOSLHD=.FALSE.
 IF (NSITER == 0 ) THEN
   ! * GMV variables:
-  LLSLHD_W = LSLHD 
-  LLSLHD_T = LSLHD 
-  LLSLHD_SPD = LSLHD 
-  LLSLHD_SVD = LSLHD 
-  ! * GFL variables (currently SLHD can be activated only for q and O3):
-  LLSLHD_GFL(1:YGFL%NUMFLDS)=.FALSE.
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(JGFL == YQ%MP .AND. YGFLC(JGFL)%LADV) THEN
-      ! * the current GFL is "q" and is advected.
-      LLSLHD_GFL(JGFL) = LSLHD
-    ENDIF
-    IF(JGFL == YO3%MP .AND. YGFLC(JGFL)%LADV) THEN
-      ! * the current GFL is "O3" and is advected.
-      LLSLHD_GFL(JGFL) = LSLHD
-    ENDIF
-  ENDDO
+  LLSLHD_W = LSLHD_W
+  LLSLHD_T = LSLHD_T 
+  LLSLHD_SPD = LSLHD_SPD
+  LLSLHD_SVD = LSLHD_SVD 
+  ! * GFL variables 
+  ! (Note: Here this parameter is expressing the allowance of SLHD
+  !        since interpolation kind is already defined by GFL 
+  !        attribute. Hence .T. means just that SLHD is allowed
+  !        if the interpolation contained it.)
+  LLSLHD_GFL=.TRUE.
 ELSE
 
   ! - In this case the PC scheme is activated and the SLHD interpolations
   !   are activated at the last iteration of the corrector step only.
 
   ! * GMV variables:
-  LLSLHD_W = LSLHD .AND. (NSITER == NCURRENT_ITER)
-  LLSLHD_T = LSLHD .AND. (NSITER == NCURRENT_ITER)
-  LLSLHD_SPD = LSLHD .AND. (NSITER == NCURRENT_ITER)
-  LLSLHD_SVD = LSLHD .AND. (NSITER == NCURRENT_ITER)
-  ! * GFL variables (currently SLHD can be activated only for q and O3):
-  LLSLHD_GFL(1:YGFL%NUMFLDS)=.FALSE.
-  DO JGFL=1,YGFL%NUMFLDS
-    IF(JGFL == YQ%MP .AND. YGFLC(JGFL)%LADV) THEN
-      ! * the current GFL is "q" and is advected.
-      LLSLHD_GFL(JGFL) = LSLHD .AND. (NSITER == NCURRENT_ITER)
-    ENDIF
-    IF(JGFL == YO3%MP .AND. YGFLC(JGFL)%LADV) THEN
-      ! * the current GFL is "O3" and is advected.
-      LLSLHD_GFL(JGFL) = LSLHD .AND. (NSITER == NCURRENT_ITER)
-    ENDIF
-  ENDDO
+  LLSLHD_W = LSLHD_W .AND. (NSITER == NCURRENT_ITER)
+  LLSLHD_T = LSLHD_T .AND. (NSITER == NCURRENT_ITER)
+  LLSLHD_SPD = LSLHD_SPD .AND. (NSITER == NCURRENT_ITER)
+  LLSLHD_SVD = LSLHD_SVD .AND. (NSITER == NCURRENT_ITER)
+  ! * GFL variables 
+  ! (Note: This parameter is expressing the allowance of SLHD,
+  !        since interpolation kind is already defined by GFL
+  !        attribute. Hence .T. means just that SLHD is allowed
+  !        if the interpolation contained it.)
+  LLSLHD_GFL = (NSITER == NCURRENT_ITER)
 ENDIF
 
 ! * Allocations:
@@ -810,7 +802,7 @@ IF (KWISA == 3) THEN
       
       ! --- part of the RHS requiring a "high order" interpolation:
       CALL LAITRE_GFL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-       & KHVI,YGFLC(JGFL)%CSLINT,LLSLHD_GFL(JGFL),&
+       & KHVI,YGFLC(JGFL)%CSLINT,LLSLHD_GFL,&
        & KL0(1,1,0),PDLO,&
        & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
        & PVDERW,PHVW,PKAPPA,&
@@ -838,9 +830,8 @@ ENDIF
 ! * The interpolations are tri-dimensional and 2D ones.
 !   Remark: 
 !   The available 2D "high order" interpolators are
-!   LAIDDI and LAIDQM. The 2D spline interpolations are not 
-!   coded yet.
-!   The SLHD interpolator is never applied on continuity equation.
+!   LAIDDI, LAIDQM, LAIDSP and LAIDSPQM.
+!   The SLHD interpolator is never applied to continuity equation.
 
 IF (KWISA == 3) THEN
 
@@ -864,14 +855,26 @@ IF (KWISA == 3) THEN
   ENDIF
 
   ! --- 2D part of the RHS requiring a "high order" interpolation:
-  IF(.NOT.LDQMP.AND..NOT.LDQMHP) THEN
-    CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,PDLAT,PCLA,PDLO,KLH0(1,1,0),&
-     & PX,PDP)  
+  IF(LDSPLINEP) THEN
+    IF(.NOT.LDQMP.AND..NOT.LDQMHP) THEN
+      CALL LAIDSP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+       & KFLDX,PDLAT,PDLO,KLH0(1,1,0),&
+       & PX,PDP)  
+    ELSE
+      CALL LAIDSPQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+       & KFLDX,PDLAT,PDLO,KLH0(1,1,0),&
+       & PX,PDP)  
+    ENDIF
   ELSE
-    CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,PDLAT,PCLA,PDLO,KLH0(1,1,0),&
-     & PX,PDP)  
+    IF(.NOT.LDQMP.AND..NOT.LDQMHP) THEN
+      CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+       & KFLDX,PDLAT,PCLA,PDLO,KLH0(1,1,0),&
+       & PX,PDP)  
+    ELSE
+      CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+       & KFLDX,PDLAT,PCLA,PDLO,KLH0(1,1,0),&
+       & PX,PDP)  
+    ENDIF
   ENDIF
 
 ENDIF
@@ -885,10 +888,10 @@ ENDIF
 !   the horizontal quantity "GWD" which requires a horizontal
 !   interpolation).
 !   Remark: the available 3D "high order" interpolators are
-!   LAITRI,LAITQM and LAITQMH for these variables;
+!   LAITRI,LAITQM and LAITQMH and their spline equivalents here;
 !   the 3D trilinear interpolator is LAITLI;
 !   the available 2D "high order" interpolators are
-!   LAIDDI and LAIDQM.
+!   LAIDDI, LAIDQM, LAIDSP and LAIDSPQM.
 !   The SLHD interpolator is never applied on these variables.
 
 IF (KWISA == 3) THEN
@@ -928,14 +931,26 @@ IF (KWISA == 3) THEN
   !
   IF (LDNHDYN.AND.LRDBBC) THEN
 
-    IF(.NOT.LDQMHVD.AND..NOT.LDQMVD) THEN
-      CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-       & KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4),&
-       & PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)  
+    IF(LDSPLINEVD) THEN
+      IF(.NOT.LDQMHVD.AND..NOT.LDQMVD) THEN
+        CALL LAIDSP(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+         & KFLDX,PDLAT(1:KPROMA,KFLEV),&
+         & PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)  
+      ELSE
+        CALL LAIDSPQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+         & KFLDX,PDLAT(1:KPROMA,KFLEV),&
+         & PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)  
+      ENDIF
     ELSE
-      CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-       & KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4),&
-       & PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)  
+      IF(.NOT.LDQMHVD.AND..NOT.LDQMVD) THEN
+        CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+         & KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4),&
+         & PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)  
+      ELSE
+        CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
+         & KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4),&
+         & PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)  
+      ENDIF
     ENDIF
 
     IF (ISVDLAG == 2) THEN

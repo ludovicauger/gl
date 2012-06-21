@@ -53,32 +53,13 @@ implicit none
 !      contient tous les satellites utilisables
 
   NBRESM = 80
-  NBSAT = 4
-  NTSAT(1:4)=(/ 206,207,208,222 /)
+  NBSAT = 7
+  NTSAT(1:7)=(/ 206,207,208,209,222,246,248 /)
   NTNBOBSAT(:) = 0
 
 !  - 3 -  initialisation common REFDATA
 
   NBPRED = JP_NBPRED
-! format archivage 
-  NTNBCANO(204)=20      ! NOAA12 hirs-msu-ssu
-  NTNUMCANO(204,1:NTNBCANO(204)) = &
-   &   (/ (j,j=1,8) , (j+1,j=9,14) , (j+7,j=15,20) /)
-  NTNBCANO(205)=20      ! NOAA14 hirs-msu-ssu
-  NTNUMCANO(205,1:NTNBCANO(205)) = &
-   &   (/ (j,j=1,8) , (j+1,j=9,14) , (j+7,j=15,20) /)
-  NTNBCANO(206)=25      ! NOAA15 hirs-amsua
-  NTNUMCANO(206,1:NTNBCANO(206)) = &
-   &   (/ (j,j=1,8) , (j+1,j=9,14) , (j+17,j=15,25) /)
-  NTNBCANO(207)=25      ! NOAA16 hirs-amsua
-  NTNUMCANO(207,1:NTNBCANO(207)) = &
-   &   (/ (j,j=1,8) , (j+1,j=9,14) , (j+17,j=15,25) /)
-  NTNBCANO(208)=25      ! NOAA17 hirs-amsua
-  NTNUMCANO(208,1:NTNBCANO(208)) = &
-   &   (/ (j,j=1,8) , (j+1,j=9,14) , (j+17,j=15,25) /)
-  NTNBCANO(222)=25      ! AQUA amsua
-  NTNUMCANO(222,1:NTNBCANO(222)) = &
-   &   (/ (j,j=1,8) , (j+1,j=9,14) , (j+17,j=15,25) /)
 
 !  - 4 -  Initialisation niveaux pression
 
@@ -177,22 +158,21 @@ implicit none
 
 !  - 3 -  impressions
 !----------------------------------------
+  write(NULOUT,1000)
+  write(NULOUT,1010) NDATRESO,NHRESO
   do jsa = 1, NBSAT
-    write(NULOUT,1000) NTSAT(jsa)
-    write(NULOUT,1010) NDATRESO
-    write(NULOUT,1020) NHRESO
-    write(NULOUT,1030) NTNBOBSAT(jsa)
+    write(NULOUT,1020) NTSAT(jsa),NTNBOBSAT(jsa)
   enddo
+  write(NULOUT,1000)
+
   IF (LHOOK) CALL DR_HOOK('EXTR_INIT_1C_2',0,ZHOOK_HANDLE)
 
 !  - 4 -  Formats
 !----------------------------------------
 
- 1000 format(/,' Extraction des TOVS du CMAFOC - satellite : ',I3,/, &
-   & '-------------------------------------------------')
- 1010 format(3X,'Date (aaaammjj) : ',I8)
- 1020 format(3X,'Heure (hhmmss) : ',I6)
- 1030 format(3X,'Nb de messages TOVS : ',I6)
+ 1000 format(/,'-------------------------------------------------')
+ 1010 format(' Date ',I8,' ',I2)      
+ 1020 format(' Extraction of satellite ',I3,', ',I6,' reports')
 
 return
 END SUBROUTINE extr_init_1c_2

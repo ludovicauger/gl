@@ -67,6 +67,8 @@ USE TYPE_FPDSPHYS, ONLY : FPDSPHY
 !      F. Taillefer : 04-05-26 Add ozone and aerosols fields
 !      Y. Bouteloup : 04-03-26 Introduction of MTS radiance
 !        A. Tompkins : 11-02-04 TCLW, TCLW
+!      Y. Bouteloup : 05-01-20 Introduction of atmospheric rain
+!      G. Hello     : 05-01-25 Adding snow, rain,graupel, tke
 !     ------------------------------------------------------------------
 #endif
 
@@ -109,6 +111,10 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Stream function..........','TFP_KHI ',TFP_KHI )
   CALL PRINT_TFP('Atmospheric liquid water.','TFP_W   ',TFP_W   )
   CALL PRINT_TFP('Atmospheric solid water..','TFP_S   ',TFP_S   )
+  CALL PRINT_TFP('Atmospheric snow.........','TFP_SN  ',TFP_SN  )
+  CALL PRINT_TFP('Atmospheric rain.........','TFP_RR  ',TFP_RR  )
+  CALL PRINT_TFP('Atmospheric graupel......','TFP_GR  ',TFP_GR  )
+  CALL PRINT_TFP('Turbulent kinetic energy.','TFP_TKE ',TFP_TKE )
   CALL PRINT_TFP('Potential temperature....','TFP_TH  ',TFP_TH  )
   CALL PRINT_TFP('Wet bulb pot. temperature','TFP_THPW',TFP_THPW)
   CALL PRINT_TFP('Cloud fraction...........','TFP_CLF ',TFP_CLF )

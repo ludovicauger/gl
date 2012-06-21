@@ -1,0 +1,78 @@
+!     ######spl
+      SUBROUTINE READ_SURFN0_ASC(HREC,KFIELD,KRESP,HCOMMENT)
+!     #############################################################
+!
+!!****  *READN0* - routine to read an integer
+!!
+!!    PURPOSE
+!!    -------
+!
+!       The purpose of READN0 is
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!     
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!      S.Malardel      *METEO-FRANCE*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      original                                                     01/08/03
+!----------------------------------------------------------------------------
+!
+!*      0.    DECLARATIONS
+!             ------------
+!
+USE MODE_POS_SURF
+USE MODI_ERROR_READ_SURF_ASC
+!
+USE MODD_IO_SURF_ASC,        ONLY : NUNIT, NLUOUT, NMASK, CMASK
+!
+!
+!
+IMPLICIT NONE
+!
+!*      0.1   Declarations of arguments
+!
+CHARACTER(LEN=16),  INTENT(IN)  :: HREC     ! name of the article to be read
+INTEGER,            INTENT(OUT) :: KFIELD   ! the integer to be read
+INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
+!
+!*      0.2   Declarations of local variables
+!
+LOGICAL :: GFOUND
+CHARACTER(LEN=50):: YCOMMENT
+
+!-------------------------------------------------------------------------------
+!
+KRESP=0
+!
+!
+CALL POSNAM(NUNIT,CMASK//' '//HREC,GFOUND,NLUOUT)
+
+READ(NUNIT,FMT=*)
+READ(NUNIT,FMT='(A50)') YCOMMENT
+READ(NUNIT,FMT=*,ERR=100) KFIELD
+
+HCOMMENT = YCOMMENT
+RETURN
+100 CALL ERROR_READ_SURF_ASC(HREC,KRESP)
+!-------------------------------------------------------------------------------
+END SUBROUTINE READ_SURFN0_ASC
