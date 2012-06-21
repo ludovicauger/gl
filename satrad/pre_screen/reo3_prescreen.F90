@@ -109,23 +109,23 @@ CHARACTER(LEN=24) :: CLUNITS(IELEM)
 CHARACTER(LEN=80) :: CLVALS(IVALS)
 ! 2. Variables and arrays for thinning/QC
 !----------------------------------------
-INTEGER(KIND=JPIM), PARAMETER :: idatsat=75000,imaxsat=19,idat=idatsat*imaxsat*24
+INTEGER(KIND=JPIM), PARAMETER :: idatsat=75000,imaxsat=20,idat=idatsat*imaxsat*24
 INTEGER(KIND=JPIM) :: &
- & insat=imaxsat     ,&                  ! default : 19 satellites to treat
- & inumsat(1:imaxsat)=(/2,60,60,60,120,200,201,202,203,204,205,206,207,208,321,767,781,782,785/)  ,&
+ & insat=imaxsat     ,&                  ! default : 20 satellites to treat
+ & inumsat(1:imaxsat)=(/2,60,60,60,120,200,201,202,203,204,205,206,207,208,209,321,767,781,782,785/)  ,&
  ! index for satellites to treat
- & inumsens(1:imaxsat)=(/170,161,172,175,431,624,624,624,624,624,624,624,624,624,431,431,386,431,386/)    
+ & inumsens(1:imaxsat)=(/170,161,172,175,431,624,624,624,624,624,624,624,624,624,624,431,431,386,431,386/)    
                                   ! index for satellites to treat
 
 CHARACTER(LEN=80)  :: clbufr_input,clbufr_output    ! input/output files
 
 REAL(KIND=JPRB)     ::  &
- & zthinbox(imaxsat)=(/0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8/)     
+ & zthinbox(imaxsat)=(/0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8/)     
                                   ! size of thinning box
 REAL(KIND=JPRB)     ::  &
- & ZERR_O3(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./) ,   &
- & zerr_t(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./)  ,   &
- & zerr_pwc(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./)     
+ & ZERR_O3(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./) ,   &
+ & zerr_t(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./)  ,   &
+ & zerr_pwc(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./)     
 
 INTEGER(KIND=JPIM) :: &
  & IUNIT=10        ,& ! input unit
@@ -403,12 +403,12 @@ DO isat=1,insat
 !                    MINVAL(indbox(1:indata,itime,isat)), &
 !                    MAXVAL(indbox(1:indata,itime,isat))
 !         ELSE
-!            PRINT *,'NO data            for sat/sensor/hour/ndata : ',numsat(isat),inumsens(isat),itime,indata
-       ENDIF
-    ENDDO
-  ELSE
-     PRINT *,'NO sorting requested for sat/sensor/indata : ',inumsat(isat),inumsens(isat),SUM(indatsat(:,isat))
-  ENDIF
+!           PRINT *,'NO data            for sat/sensor/hour/indata : ',inumsat(isat),inumsens(isat),itime,indata
+         ENDIF
+      ENDDO
+    ELSE
+       PRINT *,'NO sorting requested for sat/sensor/indata : ',inumsat(isat),inumsens(isat),SUM(indatsat(:,isat))
+    ENDIF
 
   PRINT *
 

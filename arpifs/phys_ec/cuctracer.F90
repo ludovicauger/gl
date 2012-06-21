@@ -118,7 +118,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUDRATE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDDRATE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCEN(KLON,KLEV,KTRAC) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC) 
-INTEGER(KIND=JPIM) :: IK, IKB, JK, JL, JN, JITER, JIT 
+INTEGER(KIND=JPIM) :: IK, JK, JL, JN
 
 REAL(KIND=JPRB) :: ZZP, ZMFA, ZIMP, ZERATE, ZPOSI, ZTSPHY
 
@@ -133,7 +133,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CUCTRACER',0,ZHOOK_HANDLE)
 ZIMP=1.0_JPRB-RMFSOLCT
-ZTSPHY=1._JPRB/PTSPHY
+ZTSPHY=1.0_JPRB/PTSPHY
 
 ALLOCATE(ZCEN(KLON,KLEV,KTRAC)) !Half-level environmental values
 ALLOCATE(ZCU(KLON,KLEV,KTRAC))  !Updraft values
@@ -185,9 +185,9 @@ DO JN=1,KTRAC
     DO JL=KIDIA,KFDIA
       IF ( LLCUMASK(JL,JK) ) THEN
         ZERATE=PMFU(JL,JK)-PMFU(JL,IK)+PUDRATE(JL,JK)
-        IF(ZERATE<0._JPRB) ZERATE=0._JPRB 
+      ! IF(ZERATE<0._JPRB) ZERATE=0._JPRB 
         ZMFA=1.0_JPRB/MAX(RMFCMIN,PMFU(JL,JK))
-        IF (JK >=KCTOP(JL)-1 )  THEN
+        IF (JK >=KCTOP(JL) )  THEN
           ZCU(JL,JK,JN)=( PMFU(JL,IK)*ZCU(JL,IK,JN)+ZERATE*PCEN(JL,JK,JN) &
            & -PUDRATE(JL,JK)*ZCU(JL,IK,JN) )*ZMFA   
 ! if you have a source term dc/dt=dcdt write 
@@ -213,7 +213,7 @@ DO JN=1,KTRAC
              ZCD(JL,JK,JN)=0.1_JPRB*ZCU(JL,JK,JN)+0.9_JPRB*PCEN(JL,IK,JN)
         ELSEIF ( LDDRAF(JL).AND.JK>KDTOP(JL) ) THEN
              ZERATE=-PMFD(JL,JK)+PMFD(JL,IK)+PDDRATE(JL,JK)
-             IF(ZERATE<0._JPRB) ZERATE=0._JPRB 
+           ! IF(ZERATE<0._JPRB) ZERATE=0._JPRB 
              ZMFA=1._JPRB/MIN(-RMFCMIN,PMFD(JL,JK))
              ZCD(JL,JK,JN)=( PMFD(JL,IK)*ZCD(JL,IK,JN)-ZERATE*PCEN(JL,IK,JN) &
                            &+PDDRATE(JL,JK)*ZCD(JL,IK,JN) )*ZMFA 
@@ -242,14 +242,8 @@ DO JN=1,KTRAC
 
 ENDDO
 
-JITER=1
-!IF(RMFSOLCT>0.0_JPRB) JITER=2
 !----------------------------------------------------------------------
  
-DO JIT=1,JITER
-
-  IF(JIT==2) ZIMP=1.0_JPRB
-
   DO JN=1,KTRAC
 
 !*    4.0          COMPUTE FLUXES
@@ -262,14 +256,6 @@ DO JIT=1,JITER
           ZMFA=PMFU(JL,JK)+PMFD(JL,JK)
           ZMFC(JL,JK,JN)=PMFU(JL,JK)*ZCU(JL,JK,JN)+PMFD(JL,JK)*ZCD(JL,JK,JN)&
            & -ZIMP*ZMFA*ZCEN(JL,IK,JN)   
-    !     IF(JK > KCBOT(JL)) THEN
-    !       IKB=KCBOT(JL)
-    !       ZZP=((PAPH(JL,KLEV+1)-PAPH(JL,JK))/(PAPH(JL,KLEV+1)-PAPH(JL,IKB)))
-    !       IF(KTYPE(JL) == 3) THEN
-    !          ZZP=ZZP*ZZP
-    !       ENDIF
-    !       ZMFC(JL,JK,JN)=ZMFC(JL,IKB,JN)*ZZP
-    !     ENDIF
         ENDIF
       ENDDO
     ENDDO
@@ -295,7 +281,7 @@ DO JIT=1,JITER
 
   ENDDO
 
-  IF ( ZIMP==1.0_JPRB ) THEN
+  IF ( RMFSOLCT==0.0_JPRB ) THEN
 
 
 !*    6.0          UPDATE TENDENCIES
@@ -359,8 +345,6 @@ DO JIT=1,JITER
        & ZMFC(:,:,JN),  ZB,   ZTENC(:,:,JN),   ZR1 )  
  
      ! Compute tendencies
-     ! If second iteration was used, the values below cloud base would be 
-     ! replaced by the explicit solution
  
       DO JK=2,KLEV
         DO JL=KIDIA,KFDIA
@@ -368,7 +352,6 @@ DO JIT=1,JITER
             PTENC(JL,JK,JN)=PTENC(JL,JK,JN)+(ZR1(JL,JK)-PCEN(JL,JK,JN))*ZTSPHY
          !  for implicit solution including tendency source term
          !  PTENC(JL,JK,JN)=(ZR1(JL,JK)-PCEN(JL,JK,JN))*ZTSPHY
-           !ZCEN(JL,JK,JN)=ZR1(JL,JK)
           ENDIF
         ENDDO
       ENDDO
@@ -381,8 +364,6 @@ DO JIT=1,JITER
 
   ENDIF
 !---------------------------------------------------------------------------
-
-ENDDO
 
 DEALLOCATE(LLCUMASK)  
 DEALLOCATE(ZDP)

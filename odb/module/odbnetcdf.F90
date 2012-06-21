@@ -274,6 +274,7 @@ LOOP_i: do i=icnt,1,-1
   if (ii_cnt >= ncols) exit LOOP_i
 enddo LOOP_i
 
+write(0,*) 'Writing NetCDF-file "'//trim(ncfile)//'"'
 CALL codb_open_netcdf(ncid, trim(ncfile), 'w', iret)
 
 CALL codb_begindef_netcdf(ncid, trim(title), nrows, ncols, mdi, ipoolno, iret)
@@ -377,7 +378,10 @@ REAL(KIND=JPRB) mdi_out
 logical is_table
 
 CALL codb_has_netcdf(rc)
-if (rc == 0) return ! no NETCDF support
+if (rc == 0) then
+  if (ODBMP_myproc == 1) write(0,*)'***Warning: Not compiled with -DHAS_NETCDF => no NetCDF support'
+  return ! no NetCDF support
+endif
 
 is_table = .FALSE.
 if (len(dtname) >= 1) is_table = (dtname(1:1) == '@')

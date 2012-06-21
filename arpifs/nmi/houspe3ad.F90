@@ -66,7 +66,10 @@ REAL(KIND=JPRB) ::ZF2(6*(NXMAX+1-KM))
 INTEGER(KIND=JPIM) ::  IORDR, IREC, JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "mxmaop.intfb.h"
+INTERFACE
+#include "mxmaop.h"
+END INTERFACE
+
 #include "reordo3ad.intfb.h"
 
 !     ------------------------------------------------------------------

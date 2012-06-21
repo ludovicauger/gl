@@ -41,7 +41,7 @@
 !
 USE MODI_FMREAD
 !
-USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT, NMASDEV
+USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT, NMASDEV, CFILETYPE
 USE MODD_CONF,               ONLY : LCARTESIAN, CPROGRAM
 !
 !
@@ -64,24 +64,28 @@ CHARACTER(LEN=8) :: CGROUND
 !
 !----------------------------------------------------------------------------
 !
-IF (HREC=='SNOW_VEG_TYPE'.AND.NMASDEV<46) THEN
-HFIELD='D95'
-ELSE IF (HREC=='SNOW_ROAD_TYPE'.AND.NMASDEV<46) THEN
-HFIELD='1-L'
-ELSE IF (HREC=='SNOW_ROOF_TYPE'.AND.NMASDEV<46) THEN
-HFIELD='1-L'
-ELSE IF (HREC=='PHOTO'.AND.NMASDEV<46) THEN
-  HFIELD='NON'
-ELSE IF (HREC=='GRID_TYPE'.AND.NMASDEV<46) THEN
-  IF (LCARTESIAN) THEN
-    HFIELD="CARTESIAN "
-  ELSE
-    HFIELD='CONF PROJ '
-  END IF
-ELSE IF ( HREC=='ISBA  ' .AND.NMASDEV<46) THEN
-  HFIELD = '3-L'
-ELSE IF ( (HREC=='NATURE'.OR.HREC=='SEA   '.OR.HREC=='WATER ' &
-            .OR.HREC=='TOWN  ') .AND.NMASDEV<46) THEN
+KRESP = 0
+!
+IF (CFILETYPE=='LFI') THEN
+!
+  IF (HREC=='SNOW_VEG_TYPE'.AND.NMASDEV<46) THEN
+    HFIELD='D95'
+  ELSE IF (HREC=='SNOW_ROAD_TYPE'.AND.NMASDEV<46) THEN
+    HFIELD='1-L'
+  ELSE IF (HREC=='SNOW_ROOF_TYPE'.AND.NMASDEV<46) THEN
+    HFIELD='1-L'
+  ELSE IF (HREC=='PHOTO'.AND.NMASDEV<46) THEN
+    HFIELD='NON'
+  ELSE IF (HREC=='GRID_TYPE'.AND.NMASDEV<46) THEN
+    IF (LCARTESIAN) THEN
+      HFIELD="CARTESIAN "
+    ELSE
+      HFIELD='CONF PROJ '
+    END IF
+  ELSE IF ( HREC=='ISBA  ' .AND.NMASDEV<46) THEN
+    HFIELD = '3-L'
+  ELSE IF ( (HREC=='NATURE'.OR.HREC=='SEA   '.OR.HREC=='WATER ' &
+              .OR.HREC=='TOWN  ') .AND.NMASDEV<46) THEN
 !
        CGROUND='ISBA'
        IF(HREC=='SEA   ') HFIELD ='SEAFLX'
@@ -89,22 +93,19 @@ ELSE IF ( (HREC=='NATURE'.OR.HREC=='SEA   '.OR.HREC=='WATER ' &
        IF(HREC=='NATURE') HFIELD ='ISBA  '
        IF(HREC=='TOWN  ') HFIELD ='TEB   '
 !
-ELSE
+  ELSE
 !
    CALL FMREAD(CFILE,HREC,COUT,ILEN,HFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
 
-   IF (KRESP /=0) THEN
-      WRITE(NLUOUT,*) ' '
-      WRITE(NLUOUT,*) 'WARNING'
-      WRITE(NLUOUT,*) '-------'
-      WRITE(NLUOUT,*) ' '
-      WRITE(NLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
-      WRITE(NLUOUT,*) 'default value may be used, who knows???'
-      WRITE(NLUOUT,*) ' '
-      STOP
-   ENDIF
-
-ENDIF
+  ENDIF
 !
+!-------------------------------------------------------------------------------
+ELSEIF (CFILETYPE=='LFA') THEN
+  print*, 'ajouter la routine pour lire une chaine de caracteres dans un LFA'
+  STOP
+END IF
+!
+!----------------------------------------------------------------------------
+CALL ERROR_READ(NLUOUT,HREC,KRESP)
 !-------------------------------------------------------------------------------
 END SUBROUTINE READ_SURFC0_ARO

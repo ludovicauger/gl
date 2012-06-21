@@ -29,10 +29,10 @@ logical,   intent(in) :: LDfintraj_ECMA, LD_internal_odb2ecma
 
 INTEGER(KIND=JPIM), parameter :: imult = 100
 character(len=4) ::  dbCCMA, dbECMA
-INTEGER(KIND=JPIM) :: jt, jt1, jt2, itslot, iret, info(0), ictype(1), jtype, itype, ipid
+INTEGER(KIND=JPIM) :: jt, jt1, jt2, itslot, iret, info(2), ictype(1), jtype, itype, ipid
 INTEGER(KIND=JPIM) :: info_ccma(2), info_ecma(2), ipools, imxupd, jup, iuptra, iupd
 INTEGER(KIND=JPIM) :: ictype_len
-INTEGER(KIND=JPIM) :: iprocid_offset
+INTEGER(KIND=JPIM) :: iprocid_offset, ihdr_min, ihdr_max
 INTEGER(KIND=JPIM) :: iobstype, icodetype, isensor, ipoolno, itsl_sensor_len, jj
 INTEGER(KIND=JPIM), parameter :: jploc_tsl    = 1
 INTEGER(KIND=JPIM), parameter :: jploc_sensor = 2
@@ -89,22 +89,30 @@ endif
 !== Get the lowest "procid@index" from ECMA -- denotes lowest GLOBAL poolno,
 !   when running matchup in using patritioned/split ECMA-database.
 !   The default for this "iprocid_offset" should be 1 and translates into
-!   "$kset" in the matchup queries.
+!   "$hdr_min" in the matchup queries; i.e. info(1).
 !   See more why we do this in query files ../ddl/matchup_*.sql
-!   and look for WHERE-function "paral($pe, procid - $kset + 1)"
+!   and look for WHERE-function "paral($pe, procid - $hdr_min + 1)"
+!   Also, "$hdr_max" will be used; i.e. info(2). 
+!   It denotes the number of pools in output database ECMA, which can be 
+!   different from input database CCMA.
 
 iprocid_offset = 1
 
 CALL setactivedb(dbECMA)
 
+iret = 0
 ipoolno = 1
-CALL GETDB('MATCHUP_PROCID', 0, iret, info, 0, ZINFO, 0, &
-          & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB)
+DO WHILE (ipoolno < npools_ecma .and. iret <= 0)
+  CALL GETDB('MATCHUP_PROCID', 0, iret, info, 0, ZINFO, 0, &
+            & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB)
+  if (iret > 0) then
+    iprocid_offset = ROBSU(1,MDB_PROCID_AT_INDEX) - ipoolno + 1
+  endif
+  ipoolno = ipoolno + 1
+ENDDO
 
-if (iret > 0) then
-  iprocid_offset = ROBSU(1,MDB_PROCID_AT_INDEX)
-  if (ODBMP_myproc == 1) write(0,*) 'MATCHUPDB: iprocid_offset = ',iprocid_offset
-endif
+if (ODBMP_myproc == 1) write(0,*) 'MATCHUPDB: iprocid_offset = ',iprocid_offset
+if (ODBMP_myproc == 1) write(0,*) 'MATCHUPDB: npools_ecma    = ',npools_ecma
 
 CALL PUTDB('MATCHUP_PROCID', 0, iret, info, 0, ZINFO, 0)
 
@@ -147,8 +155,10 @@ HDR_LOOP: do jt=jt1,jt2
   CALL setactivedb(dbCCMA)
 
   iret = 0
-  CALL GETDB('MATCHUP_HDR', 0, iret, info, 0, ZINFO, 0, &
-   & iprocid_offset, itslot, -1, MDIDB, MDIDB, MDIDB) 
+  info(1) = iprocid_offset
+  info(2) = npools_ecma
+  CALL GETDB('MATCHUP_HDR', 0, iret, info, 2, ZINFO, 0, &
+   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
 
   CACTIVERETR = ' '
   LACTIVERETR = .FALSE.
@@ -165,8 +175,10 @@ HDR_LOOP: do jt=jt1,jt2
   CALL setactivedb(dbECMA)
 
   iret = 0
-  CALL GETDB('MATCHUP_HDR', 0, iret, info, 0, ZINFO, 0, &
-   & iprocid_offset, itslot, -1, MDIDB, MDIDB, MDIDB) 
+  info(1) = iprocid_offset
+  info(2) = npools_ecma
+  CALL GETDB('MATCHUP_HDR', 0, iret, info, 2, ZINFO, 0, &
+   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
 
   if (iret == 0) then
     CACTIVERETR = 'MATCHUP_HDR'
@@ -197,8 +209,10 @@ BODY_LOOP: do jt=jt1,jt2
   CALL setactivedb(dbCCMA)
 
   iret = 0
-  CALL GETDB('MATCHUP_BODY', 0, iret, info, 0, ZINFO, 0, &
-   & iprocid_offset, itslot, -1, MDIDB, MDIDB, MDIDB) 
+  info(1) = iprocid_offset
+  info(2) = npools_ecma
+  CALL GETDB('MATCHUP_BODY', 0, iret, info, 2, ZINFO, 0, &
+   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
 
   CACTIVERETR = ' '
   LACTIVERETR = .FALSE.
@@ -220,8 +234,10 @@ BODY_LOOP: do jt=jt1,jt2
   CALL setactivedb(dbECMA)
 
   iret = 0
-  CALL GETDB('MATCHUP_BODY', 0, iret, info, 0, ZINFO, 0, &
-   & iprocid_offset, itslot, -1, MDIDB, MDIDB, MDIDB) 
+  info(1) = iprocid_offset
+  info(2) = npools_ecma
+  CALL GETDB('MATCHUP_BODY', 0, iret, info, 2, ZINFO, 0, &
+   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB) 
 
   if (iret == 0) then
     CACTIVERETR = 'MATCHUP_BODY'
@@ -256,8 +272,10 @@ UPD_LOOP: do jup=1,iupd
   CALL setactivedb(dbCCMA)
 
   iret = 0
-  CALL GETDB('MATCHUP_UPDATE', jup, iret, info, 0, ZINFO, 0, &
-   & iprocid_offset, itslot, -1, MDIDB, MDIDB, MDIDB)
+  info(1) = iprocid_offset
+  info(2) = npools_ecma
+  CALL GETDB('MATCHUP_UPDATE', jup, iret, info, 2, ZINFO, 0, &
+   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
   CACTIVERETR = ' '
   LACTIVERETR = .FALSE.
@@ -279,8 +297,10 @@ UPD_LOOP: do jup=1,iupd
   CALL setactivedb(dbECMA)
 
   iret = 0
-  CALL GETDB('MATCHUP_UPDATE', jup, iret, info, 0, ZINFO, 0, &
-   & iprocid_offset, itslot, -1, MDIDB, MDIDB, MDIDB)
+  info(1) = iprocid_offset
+  info(2) = npools_ecma
+  CALL GETDB('MATCHUP_UPDATE', jup, iret, info, 2, ZINFO, 0, &
+   & MDIDB, itslot, -1, MDIDB, MDIDB, MDIDB)
 
   if (iret == 0) then
     CACTIVERETR = 'MATCHUP_UPDATE'
@@ -321,8 +341,10 @@ if (LLmkcmarpl .AND. itsl_sensor_len > 0) then
     CALL setactivedb(dbCCMA)
 
     iret = 0
-    CALL GETDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0, &
-     & iprocid_offset, itslot, -1, iobstype, icodetype, isensor) 
+    info(1) = iprocid_offset
+    info(2) = npools_ecma
+    CALL GETDB('MATCHUP_SAT', itype, iret, info, 2, ZINFO, 0, &
+     & MDIDB, itslot, -1, iobstype, icodetype, isensor) 
 
     CACTIVERETR = ' '
     LACTIVERETR = .FALSE.
@@ -338,8 +360,10 @@ if (LLmkcmarpl .AND. itsl_sensor_len > 0) then
     CALL setactivedb(dbECMA)
 
     iret = 0
-    CALL GETDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0, &
-     & iprocid_offset, itslot, -1, iobstype, icodetype, isensor) 
+    info(1) = iprocid_offset
+    info(2) = npools_ecma
+    CALL GETDB('MATCHUP_SAT', itype, iret, info, 2, ZINFO, 0, &
+     & MDIDB, itslot, -1, iobstype, icodetype, isensor) 
 
     if (iret == 0) then
       CACTIVERETR = 'MATCHUP_SAT'
@@ -380,8 +404,10 @@ else
     CALL setactivedb(dbCCMA)
 
     iret = 0
-    CALL GETDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0, &
-     & iprocid_offset, itslot, -1, NSATEM, ictype(jtype), -1)
+    info(1) = iprocid_offset
+    info(2) = npools_ecma
+    CALL GETDB('MATCHUP_SAT', itype, iret, info, 2, ZINFO, 0, &
+     & MDIDB, itslot, -1, NSATEM, ictype(jtype), -1)
 
     CACTIVERETR = ' '
     LACTIVERETR = .FALSE.
@@ -397,8 +423,10 @@ else
     CALL setactivedb(dbECMA)
 
     iret = 0
-    CALL GETDB('MATCHUP_SAT', itype, iret, info, 0, ZINFO, 0, &
-     & iprocid_offset, itslot, -1, NSATEM, ictype(jtype), -1)
+    info(1) = iprocid_offset
+    info(2) = npools_ecma
+    CALL GETDB('MATCHUP_SAT', itype, iret, info, 2, ZINFO, 0, &
+     & MDIDB, itslot, -1, NSATEM, ictype(jtype), -1)
 
     if (iret == 0) then
       CACTIVERETR = 'MATCHUP_SAT'

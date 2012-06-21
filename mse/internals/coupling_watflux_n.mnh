@@ -36,13 +36,22 @@ USE MODD_CSTS,       ONLY : XRD, XCPD, XP00
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
 USE MODD_WATFLUX_n,  ONLY : XTS, XZ0, XALB, XEMIS, TTIME
-USE MODD_CH_WATFLUX_n, ONLY : CCH_DRY_DEP, XDEP, NBEQ, NSV_CHSBEG, NSV_CHSEND
+USE MODD_CH_WATFLUX_n, ONLY : CSV, CCH_DRY_DEP, XDEP, NBEQ, NSV_CHSBEG, NSV_CHSEND,&
+                              NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, &
+                              NSV_AERBEG, NSV_AEREND, NSV_DSTBEG, NSV_DSTEND
+!
+
 !
 USE MODI_WATER_FLUX
 USE MODI_ADD_FORECAST_TO_DATE_SURF
 USE MODI_DIAG_INLINE_WATFLUX_n
+USE MODI_CH_AER_DEP
 USE MODI_CH_DEP_WATER
+USE MODI_DST_DEP
+
+
 ! 
+
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
@@ -200,14 +209,31 @@ PTRAD  = XTS
 !
 IF (NBEQ>0) THEN
   IF (CCH_DRY_DEP == "WES89") THEN
-    CALL CH_DEP_WATER(ZRESA_WATER, ZUSTAR, PTA, PTRAD, PSV(:,NSV_CHSBEG:NSV_CHSEND),  &
-                      HSV(NSV_CHSBEG:NSV_CHSEND), PSFTS(:,NSV_CHSBEG:NSV_CHSEND),XDEP )
-    PSFTS(:,NSV_CHSBEG:NSV_CHSEND) = - PSV(:,NSV_CHSBEG:NSV_CHSEND) * XDEP(:,1:NBEQ)
+    CALL CH_DEP_WATER  (ZRESA_WATER, ZUSTAR, PTA, PTRAD,      &
+                        PSV(:,NSV_CHSBEG:NSV_CHSEND),       &
+                        CSV(NSV_CHSBEG:NSV_CHSEND),         &
+                        PSFTS(:,NSV_CHSBEG:NSV_CHSEND),     &
+                        XDEP(:,1:NBEQ) )
+
+   PSFTS(:,NSV_CHSBEG:NSV_CHSEND) = - PSV(:,NSV_CHSBEG:NSV_CHSEND)  &
+                                             * XDEP(:,1:NBEQ)
+     IF (NAEREQ > 0 ) THEN
+        CALL CH_AER_DEP(PSV(:,NSV_AERBEG:NSV_AEREND),&
+                        PSFTS(:,NSV_AERBEG:NSV_AEREND),&
+                        ZUSTAR,ZRESA_WATER,PTA,PRHOA)   
+      END IF
+
   ELSE
     PSFTS(:,NSV_CHSBEG:NSV_CHSEND) =0.
+    PSFTS(:,NSV_AERBEG:NSV_AEREND) =0.
   ENDIF
 ENDIF
-!
+IF (NDSTEQ>0) THEN
+        CALL DST_DEP(PSV(:,NSV_DSTBEG:NSV_DSTEND),&
+                         PSFTS(:,NSV_DSTBEG:NSV_DSTEND),&
+                         ZUSTAR,ZRESA_WATER,PTA,PRHOA)   
+ENDIF
+
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Inline diagnostics

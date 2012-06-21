@@ -15,7 +15,10 @@ if [[ $# -lt 1 ]] ; then
   exit 1
 fi
 
-set -e
+#-- gprof style profiling on ? Set this externally to "-pg" to enable gprof
+ODB_GPROF=${ODB_GPROF:=""}
+
+ODB_ARCH=${ODB_ARCH:="$ARCH"}
 
 netcdfinc=""
 if [[ -f /usr/local/apps/netcdf/include/netcdf.h ]] ; then
@@ -27,24 +30,23 @@ fi
 MPICH_ROOT="/not/available"
 
 ECLIB=${ECLIB:=-lec}
-CPU_TYPE=${CPU_TYPE:=""}
 
-netcdflib=""
-if [[ "$CPU_TYPE" != "amd64" && "$CPU_TYPE" != "ia64" ]] ; then
-  if [[ -f /usr/local/apps/netcdf/lib/libnetcdf.a ]] ; then
-    netcdflib="-L/usr/local/apps/netcdf/lib -lnetcdf"
-  fi
+LIBNETCDF=${LIBNETCDF:=/usr/local/apps/netCDF/current/lib/libnetcdf.a}
+if [[ -f "$LIBNETCDF" ]] ; then
+  netcdflib="-L$(dirname $LIBNETCDF) -l$(basename $LIBNETCDF | perl -pe 's/^lib//; s/\..*//;')"
+else
+  netcdflib=""
 fi
 
 odbglue="_odb_glue.o"
 [[ -f $odbglue ]] || odbglue=""
 
-dummylib="$netcdflib -lodb -lifsaux -ldrhook -lodbdummy $ECLIB"
-if [[ "$ARCH" = "sgimips" ]] ; then
+dummylib="-lodb $netcdflib -lifsaux -ldrhook -lodbdummy $ECLIB"
+if [[ "$ODB_ARCH" = "sgimips" ]] ; then
   dummylib="$dummylib -lmpi_serial -lgen"
-elif [[ "$ARCH" = "sgimips_openmp" ]] ; then
+elif [[ "$ODB_ARCH" = "sgimips_openmp" ]] ; then
   dummylib="-mp -MP:dsm=OFF:old_mp=ON:open_mp=ON $dummylib -lmpi_serial -lgen"
-elif [[ "$ARCH" = @(rs6000|ibm_power4) ]] ; then
+elif [[ "$ODB_ARCH" = @(rs6000|ibm_power4) ]] ; then
   dummylib="$dummylib -lessl"
   check_mp=$(basename $0 | sed 's/.*\(mp\)$/\1/')
   if [[ "$check_mp" = mp ]] ; then
@@ -54,13 +56,13 @@ elif [[ "$ARCH" = @(rs6000|ibm_power4) ]] ; then
   if [[ "$check_mp" != mpxlc ]] ; then
     dummylib="$dummylib -lmpi_serial"
   fi
-  if [[ $ARCH = ibm_power4 ]] ; then
+  if [[ "$ODB_ARCH" = ibm_power4 ]] ; then
     LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=noauto"
   else
     LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
   fi
   dummylib="$dummylib $LDRFLG"
-elif [[ "$ARCH" = "linux" ]] ; then
+elif [[ "$ODB_ARCH" = @(linux*) ]] || [[ "$ODB_ARCH" = @(*g95*) ]] ; then
   check_mp=$(basename $0 | sed 's/.*\(mp\)$/\1/')
   if [[ "$check_mp" = mp && -d "$MPICH_ROOT" ]] ; then
     dummylib="$dummylib -L$MPICH_ROOT/lib -lmpich -ldl"
@@ -101,6 +103,7 @@ if [[ "$check_cplusplus" = CC ]] ; then
 else
   cmd=${ODB_CC}
 fi
+cmd="$cmd $ODB_GPROF"
 
 if [[ $compile_only -eq 1 ]] ; then
   echo $cmd $netcdfinc $args

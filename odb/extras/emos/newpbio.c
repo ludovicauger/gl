@@ -1,3 +1,4 @@
+#ifdef NEWPBIO_IS_NOT_OBSOLETE
 /*
 	newpbio.c
 */
@@ -33,7 +34,7 @@
 **************************************************************************
 */
 void PBOPEN(FILE ** unit, _fcd name, _fcd mode, fortint * iret,
-#ifdef hpR64
+#if defined hpR64 || defined hpiaR64
             long l1, long l2)
 #else
             fortint l1, fortint l2)
@@ -579,3 +580,8 @@ void PBWRITE3( fortint * unit, char * buffer, fortint * nbytes, fortint *iret)
 
 }
 
+#else /* newpbio is indeed obsolete */
+static void dummy_newpbio()
+{
+}
+#endif

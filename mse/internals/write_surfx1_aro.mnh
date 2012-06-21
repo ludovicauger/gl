@@ -41,11 +41,11 @@
 !
 USE MODI_FMWRIT
 !
-USE MODD_PARAMETERS,     ONLY : XUNDEF
-!
-USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , NLUOUT, NMASK, CMASK, CMODE, CSTORAGE_TYPE, &
-NIU, NJU, NIB, NJB, NIE, NJE, NEXTI, NEXTJ, NCOUNTW, NGPTOT, MYPROC, NPROC,        &
-NGPTOTLS, NGPTOTMX, NPRCIDS, NTAG
+USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , NLUOUT, NMASK, CMODE,                &
+                             NI, NJ, NEXTI, NEXTJ, NCOUNTW, NGPTOT, MYPROC, NPROC, &
+                             NGPTOTLS, NGPTOTMX, NPRCIDS, NTAG, CFILETYPE,         &
+                             NBLOCK, NPROMA, NINDX1, NINDX2, NKPROMA,              &
+                             LWRITE, XGPG, NCOUNT, LCOUNT, NCOUNT_TOT, NGPTOT_CAP
 
 USE MODI_UNPACK_1D_1D
 !
@@ -65,219 +65,128 @@ CHARACTER(LEN=1),    INTENT(IN)  :: HDIR     ! type of field :
 !
 !*      0.2   Declarations of local variables
 !
-INTEGER           :: ILEN, JI, JJ, IGPTOT
+INTEGER           :: ILEN, JI, JJ, IGPTOT, IGRID
 !
-INTEGER           :: IGRID          ! IGRID : grid indicator
-
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
-REAL, DIMENSION(:),   ALLOCATABLE :: ZW1D   ! 1D work array
 REAL, DIMENSION(:),   ALLOCATABLE :: ZGPG! work array read in the file
 REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOT! work array read in the file
+REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOTMX! work array read in the file
 !-------------------------------------------------------------------------------
 !
-print*,' HREC dans writesurf_X1 = ', HREC
 !
 !
-!*       2.    Ecriture
-!        --------------
-!
-IF( ( CMASK /= 'FULL  '.AND. HREC(1:MIN(LEN(HREC),5))=='COVER' ) &
-      .OR. HREC=='LAT'                                  &
-      .OR. HREC=='LON'                                  &
-      .OR. HREC=='MESH_SIZE'                            &
-      .OR. HREC=='DX'                                   &
-      .OR. HREC=='DY'                                   ) THEN
-
-!    WRITE(NLUOUT,*) ' MESO-NH writing'
-!    WRITE(NLUOUT,*) '-------'
-!    WRITE(NLUOUT,*) ' '
-!    WRITE(NLUOUT,*) 'article ', HREC,'  with mask ', CMASK
-!    WRITE(NLUOUT,*) 'not written in file by externalized surface'
-!    WRITE(NLUOUT,*) ' '
-    RETURN
-!
-ELSE IF( ((CSTORAGE_TYPE/='PG' .AND. CSTORAGE_TYPE/='SU') .OR. CMASK/='FULL  ')&
-          .AND. ( HREC=='ZS' .OR. HREC=='XX' .OR. HREC=='YY') ) THEN
-
-!    WRITE(NLUOUT,*) ' MESO-NH writing'
-!    WRITE(NLUOUT,*) '-------'
-!    WRITE(NLUOUT,*) ' '
-!    WRITE(NLUOUT,*) 'article ', HREC,'  with mask ', CMASK
-!    WRITE(NLUOUT,*) 'not written in file by externalized surface'
-!    WRITE(NLUOUT,*) ' '
-    RETURN
-!
-END IF
-!
-IF (      (CSTORAGE_TYPE=='PG' .OR. CSTORAGE_TYPE=='SU')  &
-   .AND. CMASK=='FULL  ' .AND. HREC=='XX'                ) THEN
-!
-print*,'ecriture XX'
-print*,'SIZE(PFIELD)=',SIZE(PFIELD)
-print*,'MAXVAL(PFIELD)=',MAXVAL(PFIELD)
-!
-!dimension du tableau 1D Aladin total (C+I+E)
-    IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
-print*,'IGPTOT pour XX=',IGPTOT
-!tableau contenant tout le domaine Aladin
-    ALLOCATE(ZGPG(IGPTOT))
-    ZGPG=0.
-    NCOUNTW=NCOUNTW+1
-    CALL AROWRGP_SURF(CMODE,NGPTOT,PFIELD,IGPTOT,ZGPG,NCOUNTW,MYPROC,1,NPROC,NPRCIDS,NTAG,NGPTOTLS,NGPTOTMX,NLUOUT)
-print*,'MAXVAL(ZGPG)=',MAXVAL(ZGPG)
-!
-! Seulement si proc ecrivain
-    IF (MYPROC==1) THEN
-!
-!transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
-!garde)
-       ALLOCATE(ZWORK(NIU,NJU))
-       ZWORK(:,:) = XUNDEF
-       DO JJ=1,NJE-NJB+1
-          DO JI=1,NIE-NIB+1
-             ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
-          END DO
-       END DO
-
-       ALLOCATE(ZW1D(NIU))
-       ZW1D(NIB+1:NIE) = 0.5 * ZWORK(NIB:NIE-1,NJB) + 0.5 * ZWORK(NIB+1:NIE,NJB)
-       ZW1D(NIB)       = 1.5 * ZWORK(NIB      ,NJB) - 0.5 * ZWORK(NIB+1    ,NJB)
-       ZW1D(1) = 2. * ZW1D(2)   - ZW1D(3)
-       ZW1D(NIU) = 2. * ZW1D(NIU-1) - ZW1D(NIU-2)
-!       
-       IGRID=4
-       CALL FMWRIT(COUTFILE,'XHAT',COUT,ILEN, ZW1D(:),4,LEN(HCOMMENT),HCOMMENT,KRESP)
-       !
-       DEALLOCATE(ZW1D)
-       DEALLOCATE(ZWORK)
-!
-       IF (KRESP /=0) THEN
-!
-          WRITE(NLUOUT,*) ' '
-          WRITE(NLUOUT,*) 'WARNING'
-          WRITE(NLUOUT,*) '-------'
-          WRITE(NLUOUT,*) ' '
-          WRITE(NLUOUT,*) 'error when writing article', HREC,'KRESP=',KRESP
-          WRITE(NLUOUT,*) ' '
-          stop
-       END IF
-!
-    END IF
-    DEALLOCATE(ZGPG)
-!
-  ELSE IF ( (CSTORAGE_TYPE=='PG' .OR. CSTORAGE_TYPE=='SU')  &
-        .AND. CMASK=='FULL  ' .AND. HREC=='YY'           ) THEN 
-!
-!dimension du tableau 1D Aladin total (C+I+E)
-    IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
-!tableau contenant tout le domaine Aladin
-    ALLOCATE(ZGPG(IGPTOT))
-    ZGPG=0.
-    NCOUNTW=NCOUNTW+1
-    CALL AROWRGP_SURF(CMODE,NGPTOT,PFIELD,IGPTOT,ZGPG,NCOUNTW,MYPROC,1,NPROC,NPRCIDS,NTAG,NGPTOTLS,NGPTOTMX,NLUOUT)
-!
-! Seulement si proc ecrivain
-    IF (MYPROC==1) THEN
-!
-!transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
-!garde)
-       ALLOCATE(ZWORK(NIU,NJU))
-       ZWORK(:,:) = XUNDEF
-       DO JJ=1,NJE-NJB+1
-          DO JI=1,NIE-NIB+1
-             ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
-          END DO
-       END DO
-!
-       ALLOCATE(ZW1D(NJU))
-       ZW1D(NJB+1:NJE) = 0.5 * ZWORK(NIB,NJB:NJE-1) + 0.5 * ZWORK(NIB,NJB+1:NJE)
-       ZW1D(NJB)       = 1.5 * ZWORK(NIB,NJB      ) - 0.5 * ZWORK(NIB,NJB+1    )
-       ZW1D(1) = 2. * ZW1D(2)   - ZW1D(3)
-       ZW1D(NJU) = 2. * ZW1D(NJU-1) - ZW1D(NJU-2)
-!
-       IGRID=4
-       CALL FMWRIT(COUTFILE,'YHAT',COUT,ILEN, ZW1D(:),4,LEN(HCOMMENT),HCOMMENT,KRESP)
-   !
-       DEALLOCATE(ZW1D)
-       DEALLOCATE(ZWORK)
-!
-       IF (KRESP /=0) THEN
-!
-          WRITE(NLUOUT,*) ' '
-          WRITE(NLUOUT,*) 'WARNING'
-          WRITE(NLUOUT,*) '-------'
-          WRITE(NLUOUT,*) ' '
-          WRITE(NLUOUT,*) 'error when writing article', HREC,'KRESP=',KRESP
-          WRITE(NLUOUT,*) ' '
-          stop
-       END IF
-!
-    END IF
-!
-    DEALLOCATE(ZGPG)
-!
- ELSE
+!*      1.    Case of an horizontal field usually distributed on several proc
+!             ---------------------------------------------------------------
 !
 IF (HDIR=='H') THEN
 !
+  IF (LCOUNT) THEN
+    NCOUNT_TOT= NCOUNT_TOT + 1
+    RETURN
+  END IF
+!
+!
+!*      1.1   Unpack field for current Nproma loop 
+!             ------------------------------------
+!
 !ZGPTOT est un tableau de taille NGPTOT qui contient la zone
 !du champ total aladin associé au proc courant (et non masqué)
-ALLOCATE(ZGPTOT(NGPTOT))
+
+    ALLOCATE(ZGPTOTMX(NKPROMA))
+
 !unmask du tableau de taille du mask vers un tableau de taille FULL
-    CALL UNPACK_1D_1D(NMASK,PFIELD,ZGPTOT)
+    CALL UNPACK_1D_1D(NMASK,PFIELD,ZGPTOTMX)
+!
+!
+!*      1.2   Stores the field in buffer
+!             --------------------------
+!
+!
+    NCOUNT=NCOUNT+1
+!
+    XGPG(NINDX1:NINDX2,NCOUNT)=ZGPTOTMX
+!
+    DEALLOCATE(ZGPTOTMX)
+!
+!-------------------------------------------------------------------------------
+    IF (.NOT. LWRITE) RETURN
+!-------------------------------------------------------------------------------
+!
+!
+!*      1.3   At end of nproma loop, recovers the entire field
+!             ------------------------------------------------
+!
+    ALLOCATE(ZGPTOT(NGPTOT))
+    ZGPTOT = 0.
+    ZGPTOT(1:NGPTOT_CAP) = XGPG(1:NGPTOT_CAP,NCOUNT)
 !
 !dimension du tableau 1D Aladin total (C+I+E)
-    IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
+    IGPTOT=(NI+NEXTI)*(NJ+NEXTJ)
 !tableau contenant tout le domaine Aladin
     ALLOCATE(ZGPG(IGPTOT))
     ZGPG=0.
     NCOUNTW=NCOUNTW+1
     CALL AROWRGP_SURF(CMODE,NGPTOT,ZGPTOT,IGPTOT,ZGPG,NCOUNTW,MYPROC,1,NPROC,NPRCIDS,NTAG,NGPTOTLS,NGPTOTMX,NLUOUT)   
 !
-! Seulement si proc ecrivain
-IF (MYPROC==1) THEN
+!-------------------------------------------------------------------------------
+! Next is only for writing processor
+!-------------------------------------------------------------------------------
+!
+!
+!*      1.4   Keeps only physical points (removes zone E)
+!             -------------------------------------------
+!
+    IF (MYPROC==1) THEN
 !transvasement de la zone C+I du grand tableau Aladin dans la partie physique des champs MNH (partie hors points de
 !garde)
-ALLOCATE(ZWORK(NIU,NJU))
-ZWORK(:,:) = XUNDEF
-    DO JJ=1,NJE-NJB+1
-       DO JI=1,NIE-NIB+1
-          ZWORK(NIB+JI-1,NJB+JJ-1) = ZGPG((JJ-1)*(NIE-NIB+1+NEXTI)+JI)
-       END DO
-    END DO
 !
-IGRID=4
-CALL FMWRIT(COUTFILE,HREC,COUT,ILEN, ZWORK(:,:),IGRID,LEN(HCOMMENT),HCOMMENT,KRESP)
+        ALLOCATE(ZWORK(NI,NJ))
+        DO JJ=1,NJ
+          DO JI=1,NI
+            ZWORK(JI,JJ) = ZGPG((JJ-1)*(NI+NEXTI)+JI)
+          END DO
+        END DO
 !
 !
-DEALLOCATE(ZWORK)
+!*      1.5   Writes the entire field
+!             -----------------------
 !
- IF (KRESP /=0) THEN
+        IF (CFILETYPE=='LFI') THEN
+          CALL WRITE_IN_LFI_X2(HREC,NI,NJ,ZWORK,KRESP,HCOMMENT)
+          CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
+        ELSEIF (CFILETYPE=='LFA') THEN
+          print*, 'ajouter la routine pour ecrire un champ 1D dans un LFA'
+          STOP
+        END IF
 !
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when writing article', HREC,'KRESP=',KRESP
-    WRITE(NLUOUT,*) ' '
-    stop
-
- END IF
+        DEALLOCATE(ZWORK)
 !
-ENDIF
+    END IF
 !
-DEALLOCATE(ZGPG)
-DEALLOCATE(ZGPTOT)
+    DEALLOCATE(ZGPG)
+    DEALLOCATE(ZGPTOT)
 !
+!-------------------------------------------------------------------------------
 ELSE
+!-------------------------------------------------------------------------------
+!
+!*      2.    Writing of any 1D field
+!             -----------------------
+!
+   IF (.NOT. LWRITE) RETURN
    IF (MYPROC==1) THEN
-      IGRID=4
-      CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,PFIELD,IGRID,LEN(HCOMMENT),HCOMMENT,KRESP)
+     IF (CFILETYPE=='LFI') THEN
+       IGRID=4
+       CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,PFIELD,IGRID,LEN(HCOMMENT),HCOMMENT,KRESP)
+     ELSEIF (CFILETYPE=='LFA') THEN
+       print*, 'ajouter la routine pour ecrire un champ 2D dans un LFA'
+       STOP
+    END IF
+  END IF
 
-   END IF
+!
 !
 END IF
 !
-END IF
 !-------------------------------------------------------------------------------
 END SUBROUTINE WRITE_SURFX1_ARO

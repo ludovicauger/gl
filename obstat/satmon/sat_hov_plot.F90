@@ -138,7 +138,7 @@ USE  mod_sat_plot                           ! for autoranging plots
 
 ! 4. Variables for plotting
 !-------------------------------------------------------------------------------
-  INTEGER   ::  ichan,iflag,jf,iana,ifg,iobs,chan_index, plot_margin
+  INTEGER   ::  ichan,iflag,jf,iperan,iperan_stdv,iperfg,iperfg_stdv,iobs,iobs_stdv,chan_index, plot_margin,level 
   INTEGER   ::  ind_fgdep=-1,ind_andep=-1,ind_bcor=-1
   INTEGER   ::  f, ii, ist, ien
 
@@ -189,8 +189,9 @@ USE  mod_sat_plot                           ! for autoranging plots
     contour_13(maxlev)=0.    !countour levels for plotting (field 13)
 
   CHARACTER (LEN=20):: &
-    cunit=" ",cunit_h=" "
+    cunit=" ",cunit_h=" ",colours1(22),colours2(21)
 
+  REAL, DIMENSION(23) :: levels
 
   NAMELIST /input/mode,file_nc1,file_nc2,dlat_h
   NAMELIST /selection/nselect,isel_chan,nflag,isel_flag,nfields,cfieldname
@@ -201,6 +202,23 @@ USE  mod_sat_plot                           ! for autoranging plots
            ncontours,contour_1,contour_2,contour_3,contour_4,contour_5,contour_6,contour_7,contour_8, &
 	             contour_9,contour_10,contour_11,contour_12,contour_13, &
            ctext,fac,cunit
+  
+  DATA colours1 /"RGB(0.45,0.64,1.)","RGB(0.47,0.80,1.)","RGB(0.49,0.95,1.)",&
+                 "RGB(0.51,1.,0.92)","RGB(0.53,1.,0.8)","RGB(0.55,1.,0.68)",&
+		 "RGB(0.57,1.,0.58)","RGB(0.69,1.,0.59)","RGB(0.82,1.,0.61)",&
+		 "RGB(0.93,1.,0.63)","RGB(  1.,0.97,0.65)","RGB(  1.,0.89,0.67)",&
+                 "RGB(1.,0.82,0.57)","RGB(1.,0.75,0.47)","RGB(0.99,0.67,0.37)",&
+		 "RGB(0.98,0.58,0.27)","RGB(0.98,0.47,0.17)","RGB(0.97,0.36,0.07)",&
+                 "RGB(0.91,0.26,0.03)","RGB(0.81,0.19,0.03)","RGB(0.70,0.13,0.03)",&
+		 "RGB(0.6,0.08,0.03)"/
+  DATA colours2 /"RGB(0.45,0.64,1.)","RGB(0.47,0.80,1.)","RGB(0.49,0.95,1.)",&
+                 "RGB(0.51,1.,0.92)","RGB(0.54,1.,0.74)",&
+		 "RGB(0.57,1.,0.58)","RGB(0.69,1.,0.59)","RGB(0.82,1.,0.61)",&
+		 "RGB(0.93,1.,0.63)","RGB(  1.,0.97,0.65)","RGB(  1.,0.89,0.67)",&
+                 "RGB(1.,0.82,0.57)","RGB(1.,0.75,0.47)","RGB(0.99,0.67,0.37)",&
+		 "RGB(0.98,0.58,0.27)","RGB(0.98,0.47,0.17)","RGB(0.97,0.36,0.07)",&
+                 "RGB(0.91,0.26,0.03)","RGB(0.81,0.19,0.03)","RGB(0.70,0.13,0.03)",&
+		 "RGB(0.6,0.08,0.03)"/
 
 !-------------------------------------------------------------------------------
 ! Begin program sat_hov_plot
@@ -233,8 +251,11 @@ USE  mod_sat_plot                           ! for autoranging plots
   nlat_h= 180/2.5
 
   iobs=0
-  ifg=0
-  iana=0
+  iobs_stdv=0
+  iperfg=0
+  iperfg_stdv=0
+  iperan=0
+  iperan_stdv=0
   DO jf=1,nfields
      IF(cfieldname(jf) == 'fg_dep_bcor') THEN
         ind_fgdep=jf
@@ -244,8 +265,11 @@ USE  mod_sat_plot                           ! for autoranging plots
          cfieldname(jf) = 'an_dep'    ! fetch an_dep from file
      ENDIF
      IF(cfieldname(jf) == 'obs') iobs=jf
-     IF(cfieldname(jf) == 'per_fg_dep') ifg=jf
-     IF(cfieldname(jf) == 'per_an_dep') iana=jf
+     IF(cfieldname(jf) == 'obs_stdv') iobs_stdv=jf
+     IF(cfieldname(jf) == 'per_fg_dep') iperfg=jf
+     IF(cfieldname(jf) == 'per_fg_dep_stdv') iperfg_stdv=jf
+     IF(cfieldname(jf) == 'per_an_dep') iperan=jf
+     IF(cfieldname(jf) == 'per_an_dep_stdv') iperan_stdv=jf
   ENDDO
 
   IF (ind_fgdep > 0 .or. ind_andep > 0 ) THEN
@@ -255,8 +279,10 @@ USE  mod_sat_plot                           ! for autoranging plots
      ind_bcor=nfields
   ENDIF
 
-  IF (ifg  /= 0 .and. iobs == 0) STOP 'Select per_fg_dep AND obs to calculate percentages!!'
-  IF (iana /= 0 .and. iobs == 0) STOP 'Select per_an_dep AND obs to calculate percentages!!'
+  IF (iperfg      /= 0 .and. iobs == 0)      STOP 'Select per_fg_dep AND obs to calculate percentages!!'
+  IF (iperfg_stdv /= 0 .and. iobs_stdv == 0) STOP 'Select per_fg_dep_stdv AND obs_stdv to calculate percentages!!'
+  IF (iperan      /= 0 .and. iobs == 0)      STOP 'Select per_an_dep AND obs to calculate percentages!!'
+  IF (iperan_stdv /= 0 .and. iobs_stdv == 0) STOP 'Select per_an_dep_stdv AND obs_stdv to calculate percentages!!'
   cfieldname_in=cfieldname
   cfieldname2=cfieldname
 !-------------------------------------------------------------------------------
@@ -377,7 +403,6 @@ USE  mod_sat_plot                           ! for autoranging plots
       END SELECT
 
       DO f=1,nflag
-        iflag=isel_flag(f)
 	
         DO jf=1,nfields
 !set min values and intervals
@@ -464,12 +489,12 @@ USE  mod_sat_plot                           ! for autoranging plots
              IF(ichan == 6) ctitle3='Channel = IR10.8'
              IF(ichan == 7) ctitle3='Channel = IR12.0'
              IF(ichan == 8) ctitle3='Channel = IR13.4'
-          ELSEIF (satellite == 171) THEN ! MTSAT
+           ELSEIF (satellite == 171) THEN ! MTSAT
              IF(ichan == 1) ctitle3='Channel = 10.8'
              IF(ichan == 2) ctitle3='Channel = 12.0'
              IF(ichan == 3) ctitle3='Channel = 6.8'
              IF(ichan == 4) ctitle3='Channel = 3.8'
-          ELSEIF (satellite >= 250 .and. satellite <= 255) THEN
+           ELSEIF (satellite >= 250 .and. satellite <= 255) THEN
              IF(ichan == 1) ctitle3='Channel = IR3.9'
              IF(ichan == 2) ctitle3='Channel = WV6.7'
              IF(ichan == 3) ctitle3='Channel = IR10.7'
@@ -523,40 +548,25 @@ USE  mod_sat_plot                           ! for autoranging plots
         END SELECT
         ctitle4=TRIM(ctext)
 
-!! check to see if bias corrected departure wanted 
-!!-------------------------------------------------
-!    Commented out because is done above
-!
-!    print *, 'sat_hov_plot:  nfields jf :' , nfields, jf 
-!         if (nfields == 3 .AND. jf ==1) then  
-!          if ( ( cfieldname_in(jf) == 'fg_dep'   & 
-!                 .OR. cfieldname_in(jf) == 'an_dep' )  & 
-!               .AND.  (cfieldname_in(jf+1) == 'bcor')  )  then 
-!            array(:,i,iflag,:,jf) = array(:,i,iflag,:,jf) - array(:,i,iflag,:,jf+1)
-!            where( array(:,i,iflag,:,jf+1) == default) array(:,i,iflag,:,jf) = default ! restore missing data flag 
-!            ctitle2 = 'Bias corr. ' // ctitle2
-!          end if
-!        end if
-
-
 ! get max & min ans set plotting range 
-        good_data = .true.
+!        good_data = .true.
 !        where( array(:,i,iflag,:,jf) == default) good_data = .false. 
 !        where( array(:,i,f,:,jf) == default) good_data = .false. 
 
         zmin = MINVAL( array(:,i,f,:,jf), MASK=good_data )
         zmax = MAXVAL( array(:,i,f,:,jf), MASK=good_data )
-        autorange: if (TRIM(mode) == 'airs') then  !for AIRS only 
-        ! set autoranges - always for now but use -999. later on as a flag for this 
-          if (cfieldname_in(jf) == 'obs') then  
-            plot_margin = 5              ! set to 5 Kelvin limits for obs
-          else 
-            plot_margin = -1             ! rest are automatic
-          end if
-          call set_range( zmax, zmin, cmax, cmin, plot_margin)
-          if (cfieldname_in(jf) == 'number') cmin = 1  ! special for number, start at 1 
-          cint = (cmax - cmin) / 20.0
-        end if autorange
+! DISABLE AUTORANGING
+!        autorange: if (TRIM(mode) == 'airs') then  !for AIRS only 
+!        ! set autoranges - always for now but use -999. later on as a flag for this 
+!          if (cfieldname_in(jf) == 'obs') then  
+!            plot_margin = 5              ! set to 5 Kelvin limits for obs
+!          else 
+!            plot_margin = -1             ! rest are automatic
+!          end if
+!          call set_range( zmax, zmin, cmax, cmin, plot_margin)
+!          if (cfieldname_in(jf) == 'number') cmin = 1  ! special for number, start at 1 
+!          cint = (cmax - cmin) / 20.0
+!        end if autorange
  
 !call plotting prog 
 !-------------------
@@ -599,117 +609,143 @@ USE  mod_sat_plot                           ! for autoranging plots
     WRITE(cbot,'(F7.2)') pres_bb
     chpres=TRIM(ADJUSTL(ctop))//' - '//TRIM(ADJUSTL(cbot))//' hPa'
 
-    DO jf=1,nfields
+    DO f=1,nflag
+   
+      DO jf=1,nfields
 
-      mask_chan(:)=.false.
+        mask_chan(:)=.false.
 
 ! calculate global mean field from zonal means
 !------------------------------------------------
-      DO ichan=1,nselect
-        nsum(:)=nlat_h
-        mask_chan(ichan)=.true.
+        DO ichan=1,nselect
+          nsum(:)=nlat_h
+          mask_chan(ichan)=.true.
 
-        DO j=1,ndates
-          DO i=1,nlat_h
-            IF(array(i,ichan,iflag,j,jf) /= default) array_glob(ichan,j) = array_glob(ichan,j) + &
-                             array(i,ichan,iflag,j,jf)
+          DO j=1,ndates
+            DO i=1,nlat_h
+              IF(array(i,ichan,f,j,jf) /= default) array_glob(ichan,j) = array_glob(ichan,j) + &
+                             array(i,ichan,f,j,jf)
 ! if a latitude band has only missing data values or if there are no obs 
 ! reduce number of sum of latitude bands by 1
-            IF ((cfieldname(jf)(1:6) == 'Number' .and. array(i,ichan,iflag,j,jf) == 0) .or. &
-                 array(i,ichan,iflag,j,jf) == default) THEN
+              IF ((cfieldname(jf)(1:6) == 'Number' .and. array(i,ichan,f,j,jf) == 0) .or. &
+                 array(i,ichan,f,j,jf) == default) THEN
                  nsum(j) = nsum(j) - 1
-            ENDIF
+              ENDIF
+            ENDDO
           ENDDO
-        ENDDO
 
 !normalize fields
 !-----------------
-        IF (cfieldname(jf)(1:6) /= 'Number') THEN       
-          WHERE(nsum > 0) 
-            array_glob(ichan,:) = array_glob(ichan,:)/REAL(nsum(:))
-          ELSEWHERE
-            array_glob(ichan,:) = default
-          ENDWHERE
-        ENDIF
-      ENDDO
+          IF (cfieldname(jf)(1:6) /= 'Number') THEN       
+            WHERE(nsum > 0) 
+              array_glob(ichan,:) = array_glob(ichan,:)/REAL(nsum(:))
+            ELSEWHERE
+              array_glob(ichan,:) = default
+            ENDWHERE
+          ENDIF
+        ENDDO
 
 !set levels that have not been selected to default
 !-----------------------------------------------------
-      DO i=1,nselect  
-        IF(.not.mask_chan(i)) array_glob(i,:)=default
-      ENDDO
+        DO i=1,nselect  
+          IF(.not.mask_chan(i)) array_glob(i,:)=default
+        ENDDO
 
 !set min values and itervals
 !---------------------------
-      IF (cfieldname_in(jf) == 'number') THEN
-        cmin = cmin_1(1)
-        cint = cint_1(1)
-        contour(:)=contour_1(1:ncontours)
-      ELSEIF (cfieldname_in(jf) == 'obs') THEN
-        cmin = cmin_2(1)
-        cint = cint_2(1)
-        contour(:)=contour_2(1:ncontours)
-      ELSEIF (cfieldname_in(jf) == 'fg_dep') THEN
-        cmin = cmin_3(1)
-        cint = cint_3(1)
+        IF (cfieldname_in(jf) == 'number') THEN
+          cmin = cmin_1(1)
+          cint = cint_1(1)
+          contour(:)=contour_1(1:ncontours)
+        ELSEIF (cfieldname_in(jf) == 'obs') THEN
+          cmin = cmin_2(1)
+          cint = cint_2(1)
+          contour(:)=contour_2(1:ncontours)
+        ELSEIF (cfieldname_in(jf) == 'fg_dep') THEN
+          cmin = cmin_3(1)
+          cint = cint_3(1)
         contour(:)=contour_3(1:ncontours)
-      ELSEIF (cfieldname_in(jf) == 'per_fg_dep') THEN
-        cmin = cmin_4(1)
-        cint = cint_4(1)
-        contour(:)=contour_4(1:ncontours)
-      ELSEIF (cfieldname_in(jf) == 'an_dep') THEN
-        cmin = cmin_5(1)
-        cint = cint_5(1)
-        contour(:)=contour_5(1:ncontours)
-      ELSEIF (cfieldname_in(jf) == 'per_an_dep') THEN
-        cmin = cmin_6(1)
-        cint = cint_6(1)
-        contour(:)=contour_6(1:ncontours)
-      ELSEIF (cfieldname_in(jf) == 'bcor') THEN
-        cmin = cmin_7(1)
-        cint = cint_7(1)
-        contour(:)=contour_7(1:ncontours)
+        ELSEIF (cfieldname_in(jf) == 'per_fg_dep') THEN
+          cmin = cmin_4(1)
+          cint = cint_4(1)
+          contour(:)=contour_4(1:ncontours)
+        ELSEIF (cfieldname_in(jf) == 'an_dep') THEN
+          cmin = cmin_5(1)
+          cint = cint_5(1)
+          contour(:)=contour_5(1:ncontours)
+        ELSEIF (cfieldname_in(jf) == 'per_an_dep') THEN
+          cmin = cmin_6(1)
+          cint = cint_6(1)
+          contour(:)=contour_6(1:ncontours)
+        ELSEIF (cfieldname_in(jf) == 'bcor') THEN
+          cmin = cmin_7(1)
+          cint = cint_7(1)
+          contour(:)=contour_7(1:ncontours)
+      ELSEIF (cfieldname_in(jf) == 'obs_stdv') THEN
+          cmin = cmin_8(1)
+          cint = cint_8(1)
+          contour(:)=contour_8(1:ncontours)
+      ELSEIF (cfieldname_in(jf) == 'fg_stdv') THEN
+          cmin = cmin_9(1)
+          cint = cint_9(1)
+          contour(:)=contour_9(1:ncontours)
+      ELSEIF (cfieldname_in(jf) == 'per_fg_stdv') THEN
+          cmin = cmin_10(1)
+          cint = cint_10(1)
+          contour(:)=contour_10(1:ncontours)
+      ELSEIF (cfieldname_in(jf) == 'an_stdv') THEN
+          cmin = cmin_11(1)
+          cint = cint_11(1)
+          contour(:)=contour_11(1:ncontours)
+      ELSEIF (cfieldname_in(jf) == 'per_an_stdv') THEN
+          cmin = cmin_12(1)
+          cint = cint_12(1)
+          contour(:)=contour_12(1:ncontours)
+      ELSEIF (cfieldname_in(jf) == 'bcor_stdv') THEN
+          cmin = cmin_13(1)
+          cint = cint_13(1)
+          contour(:)=contour_13(1:ncontours)
       ENDIF
 
 ! make up plot titles
 !---------------------
-     cunit_h=cunit
-     if (cfieldname(jf)(1:6) == 'Number') cunit_h=" "
-     if (cfieldname(jf)(1:4) == 'Mean') cunit_h="[%]"
-     if (cfieldname(jf)(1:5) == 'Zonal') &
+      cunit_h=cunit
+      if (cfieldname(jf)(1:6) == 'Number') cunit_h=" "
+      if (cfieldname(jf)(1:4) == 'Mean') cunit_h="[%]"
+      if (cfieldname(jf)(1:5) == 'Zonal') &
         cfieldname(jf)='Global'//cfieldname(jf)(6:LEN_TRIM(cfieldname(jf)))
 
-     cdummy2=""
-     SELECT CASE(mode)
-     CASE('geos')
-       ctitle1=TRIM(ctitle)
-       ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
-       IF(ichan == 1) ctitle3='Channel = WV'
-       IF(ichan == 2) ctitle3='Channel = IR'
-     CASE('noaa','dmsp','dmsprainy','airs','ears','tcwv')
-       write(cdummy,'(I5)') ichan
-       ctitle=TRIM(ctitle)//', Level '//TRIM(ADJUSTL(cdummy))
-       ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
-       ctitle3='Channel = '//TRIM(ADJUSTL(cdummy))
-     CASE('o3','o3knmi','pwc')
-       IF (LEN_TRIM(cflag(1)) > 0 .and. cflag(1)(1:5) /= 'basic') &
-          cdummy2=' ('//TRIM(cflag(1))//')'
-       ctitle2='Layer = All, '//TRIM(chpres)
-       ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//TRIM(cdummy2)
-     END SELECT
-     ctitle4=TRIM(ctext)
+      cdummy2=""
+      SELECT CASE(mode)
+      CASE('geos')
+        ctitle1=TRIM(ctitle)
+        ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
+        IF(ichan == 1) ctitle3='Channel = WV'
+        IF(ichan == 2) ctitle3='Channel = IR'
+      CASE('noaa','dmsp','dmsprainy','airs','ears','tcwv')
+        write(cdummy,'(I5)') ichan
+        ctitle=TRIM(ctitle)//', Level '//TRIM(ADJUSTL(cdummy))
+        ctitle2=TRIM(cfieldname(jf))//' '//cunit_h
+        ctitle3='Channel = '//TRIM(ADJUSTL(cdummy))
+      CASE('o3','o3knmi','pwc')
+        IF (LEN_TRIM(cflag(1)) > 0 .and. cflag(1)(1:5) /= 'basic') &
+           cdummy2=' ('//TRIM(cflag(1))//')'
+        ctitle2='Layer = All, '//TRIM(chpres)
+        ctitle3=TRIM(cfieldname(jf))//' '//TRIM(cunit_h)//TRIM(cdummy2)
+      END SELECT
+      ctitle4=TRIM(ctext)
 
 !call plotting prog 
 !-------------------
-       CALL mag_hov(array_glob,chan_plot,l_hov_lat,l_contour_list       ,&
+      CALL mag_hov(array_glob,chan_plot,l_hov_lat,l_contour_list       ,&
                     cmin,cint,default,ndates,nselect,ncontours,contour ,&
                     cstart,cend,ctitle,ctitle2,ctitle3,ctitle4)
 
-       ENDDO
-
-    CALL PCLOSE
-    DEALLOCATE(chan_plot)
-  ENDIF
+    ENDDO
+  ENDDO
+  CALL PCLOSE
+  DEALLOCATE(chan_plot)
+ENDIF
 
 CONTAINS
 
@@ -785,14 +821,14 @@ INCLUDE 'netcdf.inc'
 ! 2. Local variables
 !-------------------------------------------------------------------------------
   INTEGER       :: &
-    varid_field(nfields)         ,&!
-    yy1,mm1,dd1,hh1              ,&!
-    yy2,mm2,dd2,hh2              ,&!
-    indobs,indfg,indana          ,&!
-    istart,iend                  ,&!
+    varid_field(nfields)                     ,&!
+    yy1,mm1,dd1,hh1                          ,&!
+    yy2,mm2,dd2,hh2                          ,&!
+    indobs,indobs_stdv,indfg,indfg_stdv,indan,indan_stdv ,&!
+    istart,iend                              ,&!
     ierr
 
-  LOGICAL  :: lana_fg
+  LOGICAL  :: lperc
 
   CHARACTER (LEN=80):: &
     cfieldname_h(nfields)  ,&! long_name of field to select
@@ -893,7 +929,7 @@ INCLUDE 'netcdf.inc'
 ! Begin Subroutine in_hov_nc
 !-------------------------------------------------------------------------------
  PRINT*,'BEGIN of in_hov_nc.f90'
-  lana_fg=.false.
+  lperc=.false.
   cfieldname_h(:)=" "
    
   PRINT *,'Reading netcdf file :',file_nc
@@ -1131,13 +1167,21 @@ PRINT*, "%%%%%%%%%%%%%%%%%%%%%%%%%%",ncid
             varid_field(jf)=varid
             iret=nf_get_att_text(ncid,varid,'long_name',cfieldname_h(jf))
          ELSEIF(cfieldname(jf) == 'per_fg_dep' .and. varnam == 'fg_dep' ) THEN
-            lana_fg=.true.
+            lperc=.true.
             varid_field(jf)=varid
             cfieldname_h(jf)='Mean First Guess Departure'
          ELSEIF(cfieldname(jf) == 'per_an_dep' .and. varnam == 'an_dep' ) THEN
-            lana_fg=.true.
+            lperc=.true.
             varid_field(jf)=varid
             cfieldname_h(jf)='Mean Analysis Departure'
+	 ELSEIF(cfieldname(jf) == 'per_fg_dep_stdv' .and. varnam == 'fg_stdv' ) THEN
+            lperc=.true.
+            varid_field(jf)=varid
+            cfieldname_h(jf)='STDV of Mean First Guess Departure'
+         ELSEIF(cfieldname(jf) == 'per_an_dep_stdv' .and. varnam == 'an_stdv' ) THEN
+            lperc=.true.
+            varid_field(jf)=varid
+            cfieldname_h(jf)='STDV of Mean Analysis Departure'
          ENDIF
       ENDDO
 
@@ -1146,18 +1190,25 @@ PRINT*, "%%%%%%%%%%%%%%%%%%%%%%%%%%",ncid
   ENDDO varid_loop
 
 ! check if all needed field are there, assign long names to output cfieldname
-  indana=0
+  indan=0
   indfg=0
-  IF (lana_fg) THEN
+  indfg_stdv=0
+  indan_stdv=0
+  IF (lperc) THEN
      indobs=-1
+     indobs_stdv=-1
   ELSE
      indobs=0
+     indobs_stdv=0
   ENDIF
   DO jf=1,nfields
      PRINT *,'Requested field : ',TRIM( cfieldname(jf) ),varid_field(jf)
-     IF(lana_fg .and. cfieldname(jf) == 'obs') indobs=jf
+     IF(lperc .and. cfieldname(jf) == 'obs') indobs=jf
+     IF(lperc .and. cfieldname(jf) == 'obs_stdv') indobs_stdv=jf
      IF(cfieldname(jf) == 'per_fg_dep') indfg=jf
-     IF(cfieldname(jf) == 'per_an_dep') indana=jf
+     IF(cfieldname(jf) == 'per_an_dep') indan=jf
+     IF(cfieldname(jf) == 'per_fg_dep_stdv') indfg_stdv=jf
+     IF(cfieldname(jf) == 'per_an_dep_stdv') indan_stdv=jf
      cfieldname(jf)=TRIM(cfieldname_h(jf))
   ENDDO
 
@@ -1218,7 +1269,6 @@ PRINT*, "%%%%%%%%%%%%%%%%%%%%%%%%%%",ncid
           PRINT *,' Date 2 : ',yy2,mm2,dd2,hh2
           CALL EXIT(1)
         ENDIF
-        index_t=dstart/delt+1
         index_t=dstart/delt+1
         IF(index_t >= 1 .AND. index_t <= ndates) THEN
             IF( index_s == 0 ) index_s = i
@@ -1325,22 +1375,32 @@ PRINT*, "%%%%%%%%%%%%%%%%%%%%%%%%%%",ncid
   DEALLOCATE(data)
 
 !print*,'fields read'
-!print*,'indana ',indana
+!print*,'indan ',indan
 !print*,'indfg',indfg
 !-------------------------------------------------------------------------------
 ! Section 4: calculate % of fg_departure and ana departure
 !-------------------------------------------------------------------------------
-  IF (lana_fg) THEN
+  IF (lperc) THEN
 
-     IF(indana > 0) &
-       WHERE (array_in(:,:,:,:,indana) /= default .and.                          &
+     IF(indan > 0) &
+       WHERE (array_in(:,:,:,:,indan) /= default .and.                          &
               array_in(:,:,:,:,indobs) /= default .and. array_in(:,:,:,:,indobs) /=0.) &
-         array_in(:,:,:,:,indana) = array_in(:,:,:,:,indana)/array_in(:,:,:,:,indobs)*100.
+         array_in(:,:,:,:,indan) = array_in(:,:,:,:,indan)/array_in(:,:,:,:,indobs)*100.
 
      IF(indfg  > 0)  &
        WHERE (array_in(:,:,:,:,indfg) /= default .and.                          &
               array_in(:,:,:,:,indobs) /= default .and. array_in(:,:,:,:,indobs) /=0.) &
          array_in(:,:,:,:,indfg) = array_in(:,:,:,:,indfg)/array_in(:,:,:,:,indobs)*100.
+
+     IF(indan_stdv > 0) &
+       WHERE (array_in(:,:,:,:,indan_stdv) /= default .and.                          &
+              array_in(:,:,:,:,indobs_stdv) /= default .and. array_in(:,:,:,:,indobs_stdv) /=0.) &
+         array_in(:,:,:,:,indan_stdv) = array_in(:,:,:,:,indan_stdv)/array_in(:,:,:,:,indobs_stdv)*100.
+
+     IF(indfg_stdv  > 0)  &
+       WHERE (array_in(:,:,:,:,indfg_stdv) /= default .and.                          &
+              array_in(:,:,:,:,indobs_stdv) /= default .and. array_in(:,:,:,:,indobs_stdv) /=0.) &
+         array_in(:,:,:,:,indfg_stdv) = array_in(:,:,:,:,indfg_stdv)/array_in(:,:,:,:,indobs_stdv)*100.
 
   ENDIF
 
@@ -1410,7 +1470,7 @@ SUBROUTINE mag_hov(array,yval_plot,l_hov_lat,l_contour_list          ,&
 !-------------------------------------------------------------------------------
 !
 ! Description:
-! plots a histogram plot
+! plots a hovmoeller plot
 !
 !   Namelist parameters used:
 !
@@ -1721,65 +1781,30 @@ IMPLICIT NONE
       CALL PSETC('CONTOUR_SHADE','ON')           
       CALL PSETC('CONTOUR','OFF')           
       CALL PSETC('CONTOUR_HILO','OFF')           
-      CALL PSETC('CONTOUR_SHADE_TECHNIQUE','CELL_SHADING')           
+      CALL PSETC('CONTOUR_SHADE_TECHNIQUE','CELL_SHADING')
+      CALL PSETR('CONTOUR_REFERENCE_LEVEL',0.)
+      CALL PSETC('CONTOUR_LEVEL_SELECTION_TYPE','LEVEL_LIST')          
   IF (.not.l_contour_list) THEN
-      CALL PSETC('CONTOUR_LEVEL_SELECTION_TYPE','INTERVAL')          
 
       IF (cmin == -99.) THEN
-        print*,'contour list'
-         CALL PSETR('CONTOUR_INTERVAL',cint)
-         CALL PSETR('CONTOUR_REFERENCE_LEVEL',0.)
-         SELECT CASE(mode)   
-         CASE('geos','noaa','dmsp','dmsprainy','airs','ears','tcwv')
-           CALL PSETR('CONTOUR_SHADE_MIN_LEVEL',-cint*10.0)
-           CALL PSETR('CONTOUR_SHADE_MAX_LEVEL',cint*10.0)
-           CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',clist,21)
-           CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD','LIST')
-!          CALL PSETC('CONTOUR_SHADE_MIN_LEVEL_COLOUR','BLUE')
-!          CALL PSETC('CONTOUR_SHADE_MAX_LEVEL_COLOUR','RED')
-!          CALL PSETC('CONTOUR_SHADE_COLOUR_DIRECTION','CLOCKWISE')
-         CASE('o3','o3knmi','temp','pwc')
-           CALL PSETR('CONTOUR_SHADE_MIN_LEVEL',-cint*7.0)
-           CALL PSETR('CONTOUR_SHADE_MAX_LEVEL',cint*8.0)
-           CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',clist(1:15),15)
-           CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD','LIST')
-         CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
-           CALL PSETC('CONTOUR_SHADE_COLOUR_DIRECTION','CLOCKWISE')
-           CALL PSETR('CONTOUR_SHADE_MIN_LEVEL',-cint*11.0)
-           CALL PSETR('CONTOUR_SHADE_MAX_LEVEL',cint*12.0)
-           CALL PSETC('CONTOUR_SHADE_MIN_LEVEL_COLOUR','PURPLE')
-           CALL PSETC('CONTOUR_SHADE_MAX_LEVEL_COLOUR','RED')
-         END SELECT
+         levels(1)=-1000.
+         DO level=2,22
+	    levels(level)=(-cint*10.0)+((level-2)*cint)
+	 ENDDO
+	 levels(23)=1000.
+	 CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 23)
+	 CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
+         CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',colours1,22)
+         CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD','LIST')
          CALL PCONT
       ELSE
-         CALL PSETR('CONTOUR_INTERVAL',cint)
-         CALL PSETR('CONTOUR_REFERENCE_LEVEL',cint)
-         CALL PSETR('CONTOUR_SHADE_MIN_LEVEL',cmin)
-         SELECT CASE(mode)   
-         CASE('geos','noaa','dmsp','dmsprainy','airs','ears','tcwv')
-           CALL PSETR('CONTOUR_SHADE_MAX_LEVEL',cmin+cint*20.0)
-           CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',clist(1:21),21)
-           CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD','LIST')
-!          CALL PSETC('CONTOUR_SHADE_MIN_LEVEL_COLOUR','BLUE')
-!          CALL PSETC('CONTOUR_SHADE_MAX_LEVEL_COLOUR','RED')
-!          CALL PSETC('CONTOUR_SHADE_COLOUR_DIRECTION','CLOCKWISE')           
-         CASE('o3','o3knmi','temp','pwc')
-           CALL PSETR('CONTOUR_SHADE_MAX_LEVEL',cmin+cint*15.0)
-           CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',clist,15)
-           CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD','LIST')
-         CASE('amv_speed','amv_vd','amv_u','amv_v','amv_dir')
-           CALL PSETR('CONTOUR_INTERVAL',cint)
-           CALL PSETR('CONTOUR_REFERENCE_LEVEL',cint)
-           CALL PSETR('CONTOUR_SHADE_MIN_LEVEL',cmin)
-           CALL PSETR('CONTOUR_SHADE_MAX_LEVEL',cmin+cint*21.0)
-           CALL PSETC('CONTOUR_SHADE_MIN_LEVEL_COLOUR','PURPLE')
-           CALL PSETC('CONTOUR_SHADE_MAX_LEVEL_COLOUR','RED')
-           CALL PSETC('CONTOUR_SHADE_COLOUR_DIRECTION','CLOCKWISE')
-
-!           CALL PSETR('CONTOUR_SHADE_MAX_LEVEL',cmin+cint*20.0)
-!           CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',clist(1:20),20)
-!           CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD','LIST')
-         END SELECT
+         DO level=1,21
+	    levels(level)=cmin+cint*(level-1)
+	 ENDDO
+         levels(22)=1000.
+	 CALL PSET1R('CONTOUR_LEVEL_LIST', levels, 22)
+         CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD', 'LIST')
+         CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST', colours2, 21)    
          CALL PCONT
       ENDIF
   ENDIF
@@ -1794,7 +1819,6 @@ IMPLICIT NONE
 !ADE  ENDIF
 
   IF (l_contour_list) THEN
-      CALL PSETC('CONTOUR_LEVEL_SELECTION_TYPE','LEVEL_LIST')          
       CALL PSET1R('CONTOUR_LEVEL_LIST',contour,ncontours)
       CALL PSETC('CONTOUR_SHADE_COLOUR_METHOD','LIST')
       CALL PSET1C('CONTOUR_SHADE_COLOUR_LIST',clist,ncontours)

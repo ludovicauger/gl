@@ -6,11 +6,13 @@ NAMELIST/NAMVARBC/&
 & lbc_SSMI, lbc_METEOSAT, lbc_AIRS, lbc_GOESIMG, &
 & lbc_MSG, lbc_MTSATIMG, LBC_FY2, &
 & lbc_rad1c, lbc_pred_rad1c, &
-& lcoldstart, ncs_config, lbgconstr, nbg_rad1c, &
+& lcoldstart, lcs_strict, ncs_config, &
+& lbgconstr, nbg_rad1c, &
 & nbg_HIRS, nbg_MSU, nbg_SSU, nbg_AMSUA, nbg_AMSUB, &
 & nbg_SSMI, nbg_METEOSAT, nbg_GOESIMG, nbg_MTSATIMG,&
 & nbg_FY2, nbg_MSG, nbg_AIRS,&
-& lcldcover_AIRS, ncldcover_AIRS, lconstant_varbc
-
+& lcldcover_AIRS, ncldcover_AIRS, lconstant_varbc,&
+& lmaskrs, lmode, lcldcover_AIRS_all, lconstant_varbc_all,&
+& lmaskrs_all, lmode_all
 
 !     ------------------------------------------------------------------

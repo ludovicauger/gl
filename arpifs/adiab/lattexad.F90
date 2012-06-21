@@ -175,6 +175,7 @@ SUBROUTINE LATTEXAD(KPROMA,KSTART,KPROF,KFLEV,KFLSA,&
 !        Modified 2000-11 by A. Untch: vertical finite element scheme
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Untch  June-2005: AD of Rayleigh friction
 !     ------------------------------------------------------------------
 #endif
 
@@ -183,6 +184,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCVER  , ONLY : LVERTFE
 USE YOM_YGFL , ONLY : YGFL    ,YGFLC
+USE YOMCT0   , ONLY : LRFRIC
+USE YOMDYN   , ONLY : RKRF
 
 IMPLICIT NONE
 
@@ -417,7 +420,10 @@ IF (LDTWOTL) THEN
         ENDIF
       ENDIF
     ENDIF
-
+    IF (LRFRIC) THEN
+      PUT0(KSTART:KPROF,JLEV)=PUT0(KSTART:KPROF,JLEV)&
+       & -PDTS2*RKRF(JLEV)*ZMOY1U(KSTART:KPROF)
+    ENDIF
     IF (LDADVF) THEN
       PSGRTL(KSTART:KPROF,JLEV)=PSGRTL(KSTART:KPROF,JLEV)&
        & -PDTS2*ZMOY1U(KSTART:KPROF)  

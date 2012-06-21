@@ -12,6 +12,14 @@ real, allocatable :: zlimareaS(:)               ! S area limit
 real, allocatable :: zlimareaE(:)               ! E area limit
 real, allocatable :: zlimareaW(:)               ! W area limit
 
+! define link between satellite pressure and layer, typically used for ozone
+real, allocatable    :: satplower(:)  ! lower pressure bin range
+real, allocatable    :: satpupper(:)  ! upper pressure bin range
+integer, allocatable :: isatpbin(:)   ! layer for above pressure range
+integer, allocatable :: isatpparam(:) ! Variable (ozone, humidity, temperature ..)
+integer, allocatable :: isatpinstrid(:) ! Satellite instrument identifier
+integer isatpnbids  ! Number of layer ranges for satellites specified in general.cfg
+
 ! Plot attributes of Magics curves :
 character (len=10), allocatable :: cplstyle(:)   ! Magics curve style param
 character (len=15), allocatable :: cplcolour(:)  ! Magics curve colour param

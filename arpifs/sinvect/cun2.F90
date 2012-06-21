@@ -14,7 +14,7 @@ USE YOMLCZ   , ONLY : NITERL   ,NEIGEVO  ,XKAPA    ,LANCZOS  ,LEVOLC,&
  & NWTRMIN1 ,NLANTYPE, NSEC1STORE, LRAIN    ,LSELSP, L_USE_CONGRAD, &
  & NWEIGL  
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOPHNC   , ONLY : LETRAJP  ,LERADSW2
+USE YOPHNC   , ONLY : LETRAJP  ,LERADSW2, LENCLD2
 USE YOPHLC   , ONLY : LSPHLC
 USE YOERAD   , ONLY : NTSW, NSW
 USE YOMGRB   , ONLY : NSEC1
@@ -24,6 +24,8 @@ USE YOMVCGL  , ONLY : YVCGLEV, RCGLEV
 USE CONTROL_VECTORS_COMM
 USE CONTROL_VECTORS
 USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
+USE YOMGFL   , ONLY : GFL
+USE YOM_YGFL , ONLY : YA, YL, YI
 
 #ifdef DOC
 
@@ -50,8 +52,7 @@ USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
 !        See documentation
 
 !     Externals.   SU2YOM - initialize level 2 commons
-!     ----------   SUALLT - allocate space for trajectory
-!                  CNT3   - controls direct integration
+!     ----------   CNT3   - controls direct integration
 !                  SUPERT - initialize perturbation
 !                  CAIN   - canonical injection
 !                  CNT3TL - controls tangent linear integration
@@ -91,6 +92,7 @@ USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
 !        C. Fischer 03-09-30 remove call to suellt
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        JJMorcrette 04-04-2005 SRTM
+!        M. Janiskova  01-Jan-2006 Set cloud related perturbations to zero
 !     ------------------------------------------------------------------
 #endif
 
@@ -129,7 +131,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sptrlcz.intfb.h"
 #include "su2yom.intfb.h"
 #include "suaersn.intfb.h"
-#include "suallt.intfb.h"
 #include "suclopn.intfb.h"
 #include "supert.intfb.h"
 #include "suswn.intfb.h"
@@ -147,11 +148,6 @@ idum=-999
 
 CALL SU2YOM
 
-!     1.2  Allocate extra space for trajectory
-
-IF (LECMWF) THEN
-  CALL SUALLT
-ENDIF
 
 !     1.3 Initialization of the perturbation
 
@@ -211,6 +207,14 @@ LOPDIS=.false.
 WRITE(NULOUT,'('' >> Sub CUN2 '')')
 
 CALL DEACT_CLOUD_GFL
+
+! Put perturbation of cloud variables to zero
+
+IF (LENCLD2) THEN
+  GFL(:,:,YA%MP,:) = 0.0_JPRB
+  GFL(:,:,YL%MP,:) = 0.0_JPRB
+  GFL(:,:,YI%MP,:) = 0.0_JPRB
+ENDIF
 
 IF (LSYMCHECK) THEN
   WRITE(NULOUT,*)'OPK SYMMETRIC?'

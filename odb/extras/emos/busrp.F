@@ -54,78 +54,20 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
-C
-      CHARACTER CWTEN*64,CWTU*24
-C
-C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
-     1          JSEC4=   2,JELEM=80000,JSUBS=400,JCVAL=150 ,JBUFL=64000,
-#ifdef JBPW_64
-     2          JBPW =  64,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#else
-     2          JBPW =  32,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#endif
-     3          JWORK=360000,JKEY=46)
-C
-      COMMON /BCOMUNIT/ KNTN
-C
-      COMMON /BCOMWORK/ NBPW,NWPT,NBPT,NWPTB,NBPTB,NMASK(JBPW)
-     1,                 NVIND,RVIND,NBENP,NLTVNP,NWWP,NXXP,NYYP,NZZP,EPS
-C
-C             NBPW          -  NUMBER OF BITS PER COMPUTER WORD
-C             NWPT          -  WORD POINTER
-C             NBPT          -  BIT POINTER
-C             NWPTB         -  POINTER TO WORD AT THE BEGINING OF NEXT SECTION
-C             NBPTB         -  POINTER TO BIT AT THE BEGINING OF NEXT SECTION
-C             NMASK         -  BIT MASK ARRAY
-C             NVIND         -  MISSING VALUE INDICATOR (INTEGER)
-C             RVIND         -  MISSING VALUE INDICATOR (REAL)
-C             NBENP         -  PREVIOUS BUFR EDITION NUMBER
-C             NLTVNP        -  PREVIOUS LOCAL TABLE VERSION NUMBER
-C             NXXP          -  BUFR MASTER TABLE USED
-C             NYYP          -  VERSION NUMBER OF MASTER TABLE USED
-C             NZZP          -  VERSION NUMBER OF LOCAL TABLE USED
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 C
-      COMMON /BCOMWT/ NDWINC,NSCAM,NAFDW,NWT ,ODREPF,N40,
-     1               N221,MREL,NFCM,NFUCM,MBMP,OMARKER,M0,
-     2               MBMPL,NSTACK(JELEM),NWTEN(JELEM),
-     3               NWTR (JELEM),NWTS (JELEM),NWTRV (JELEM),
-     4               NWTDW(JELEM),NWTIW(JELEM),NWTIWS(JELEM)
 C
-C             NDWINC   -  DATA WIDTH INCREMENT
-C             NSCAM    -  SCALE MULTIPLIER
-C             NAFDW    -  AUGMENTED FIELD DATA WIDTH
-C             NWT      -  POINTER TO WORKING TABLE
-C             NSTACK   -  LIST OF DATA DESCRIPTORS
-C             ODREPF   -  REPLICATION (LOGICAL)
-C             N221     -  DATA NOT PRESENT FOR N221 ELEMENTS
-C             MREL     -  POINTER TO THE LAST DATA ELEMENT
-C             NFCM     -  FIRST COMPRESSED MESSAGE
-C             MBMP     -  POINTER TO THE BEGINING OF BIT MAP
-C             NWTR     -  WORKING TABLE REFERENCE
-C             NWTS     -  WORKING SCALE
-C             NWTRV    -  WORKING REFERENCE VALUE
-C             NWTDW    -  WORKING DATA WIDTH
-C             NWTIW    -  WORKING DATA WIDTH OF INCREMENTS
-C             NWTIWS   -  WORKING TOTAL DATA WIDTH OF ELEMENT SET
+#include "bpar.h"
 C
-C
-      COMMON /BCOMWTC/ CWTEN(JELEM),CWTU (JELEM)
-C
-C             CWTEN    -  WORKING TABLE ELEMENT NAAME
-C               CWTU     -  WORKING TABLE UNITS
-C
-C
-      COMMON /BCOMBEF / M,MM,N,JCV
-C
-C             M       -  NUMBER OF ELEMENTS
-C             MM      -  NUMBER OF ELEMENTS
-C             N       -  NUMBER OF DATA SUB_SETS
-C             JCV     -  NUMBER OF CHARACTER VALUES
-C
-C
+#include "bcomunit.h"
+#include "bcomwork.h"
+#include "bcomwt.h"
+#include "bcomwtc.h"
+#include "bcombef.h"
       DIMENSION KBUFF(KBUFL),ILIST(JELEM)
       DIMENSION KSTACK(*),KSEC3(JSEC3),IMASK(8)
 C
@@ -135,8 +77,10 @@ C     ------------------------------------------------------------------
 C
 C*          1.   STORE K, NUMBER OF DESCRIPTORS TO BE REPLICATED.
 C                ------------------------------------------------
+      IF (LHOOK) CALL DR_HOOK('BUSRP',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
+      IF( KERR.NE.0  .AND. LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
       IF( KERR.NE.0 ) RETURN
 C
       IF  = KDD / 100000
@@ -197,6 +141,7 @@ C                    ------------------------
                DO 252 IQ=1,JELEM
                NSTACK(IQ)=0.
  252           CONTINUE
+               IF (LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
                RETURN
             END IF
             GO TO 200
@@ -206,6 +151,7 @@ C
             CALL BUPRCO(KBUFL,KBUFF,KJ,KDD,KSTACK,KELEM,KERR)
             IF(KERR.GT.0) THEN
                CALL BUERR(KERR)
+               IF (LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
                RETURN
             END IF
             GO TO 200
@@ -213,6 +159,7 @@ C
 C
          KERR=36
          CALL BUERR(KERR)
+         IF (LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -242,6 +189,7 @@ C
          M=M+1
       ELSE
          CALL BUUPWT(KDD,KELEM,KERR)
+         IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
          IF(KERR.GT.0) RETURN
       END IF
 C
@@ -259,6 +207,7 @@ C
          CALL BUPRCO(KBUFL,KBUFF,KJ,KDD,KSTACK,KELEM,KERR)
          IF(KERR.GT.0) THEN
             CALL BUERR(KERR)
+            IF (LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
             RETURN
          END IF
       END IF
@@ -276,6 +225,7 @@ C     RESOLVE MARKERS
 C
       IF(OMARKER) THEN
          CALL BUPMRK(KBUFL,KBUFF,KSEC3,KELEM,KERR)
+         IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
          IF(KERR.GT.0) RETURN
       END IF
 C
@@ -337,17 +287,20 @@ C
          END IF
 C
          CALL BUNPCK(NBPW,KBUFF,IDWINC,IWRD,IBTP,6,KERR)
+         IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
          IF(KERR.GT.0) RETURN
          IF(IDWINC.GT.JBPW) THEN
             KERR=15
             WRITE(KNTN,*) 'BUSRP:'
             CALL BUERR(KERR)
+            IF (LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
             RETURN
          END IF
          IF(IWRD.GT.KBUFL) THEN
             KERR=26
             WRITE(KNTN,*) 'BUSRP:'
             CALL BUERR(KERR)
+            IF (LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
             RETURN
          END IF
 C
@@ -367,6 +320,7 @@ C
             KERR=26
             WRITE(KNTN,*) 'BUSRP :'
             CALL BUERR(KERR)
+            IF (LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
             RETURN
          END IF
  402     CONTINUE
@@ -376,18 +330,23 @@ C
          IW=IWORDP
          IBT=IBITP
          CALL BUNPCK(NBPW,KBUFF,IR0,IW,IBT,NWTDW(NWT),KERR)
+         IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
          IF(KERR.GT.0) RETURN
          CALL BUNPCK(NBPW,KBUFF,IDWINC,IW,IBT,6,KERR)
+         IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
          IF(KERR.GT.0) RETURN
          IF(IDWINC.GT.JBPW) THEN
             KERR=15
             WRITE(KNTN,*) ' BUSRP :'
             CALL BUERR(KERR)
+            IF (LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
             RETURN
          END IF
 C
          IF(IDWINC.NE.0) THEN
             CALL BUNPCK(NBPW,KBUFF,INCR,IW,IBT,IDWINC,KERR)
+            IF(KERR.GT.0 .AND. LHOOK)
+     $   CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
             IF(KERR.GT.0) RETURN
          END IF
 C
@@ -396,6 +355,7 @@ C
             KERR=19
             WRITE(KNTN,*) 'BUSRP :'
             CALL BUERR(KERR)
+            IF (LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
             RETURN
          ELSE
             IWTPR0=NWTRV(NWT)+IR0
@@ -408,6 +368,7 @@ C
                   KERR=19
                   WRITE(KNTN,*) 'BUSRP :'
                   CALL BUERR(KERR)
+                  IF (LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
                   RETURN
                ELSE
                   JR= IWTPR0 + INCR
@@ -427,6 +388,7 @@ C
          WRITE(KNTN,*) 'BUSRP :'
          CALL BUERR(KERR)
          WRITE(KNTN,*)'REPLICATION FACTOR =',JR
+         IF (LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -495,5 +457,6 @@ C
 C     ------------------------------------------------------------------
  700  CONTINUE
 C
+      IF (LHOOK) CALL DR_HOOK('BUSRP',1,ZHOOK_HANDLE)
       RETURN
       END

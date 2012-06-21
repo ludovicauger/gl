@@ -12,20 +12,22 @@ USE YOMCOSJB , ONLY : FJBCOST, LJBZERO, LJPZERO, LJTZERO, LJLZERO
 USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT
 USE YOMVAR   , ONLY :     NSIMU    ,NSIM4D   ,NDIAG    ,&
  & NFRREF   ,NFRANA   ,NFRGRA   ,NSIM4DL  , LAVARC ,&
- & NITER4D  ,LTWGRA   ,LTWINC   ,LSKIPMIN ,&
- & LGRASCAL, LJCDFI   ,LMPCGL   ,LAVCGL   ,LCONGRAD  
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,&
- & SPGFL    ,SPSPD    ,&
- & SPSVD    ,SPNHX    ,SPSP     ,SPOR     ,SPUB     ,SPVB  , SPA2,SPA3
+ & NITER4D  ,LTWGRA   ,LTWINC   ,LSKIPMIN ,LMODERR ,&
+ & LGRASCAL, LJCDFI   ,LMPCGL   ,LAVCGL   ,LCONGRAD
+USE YOMSP    , ONLY : SPA2, SPA3, SPA1
 USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT
 USE YOMLCZ   ,ONLY  : LFORCE   ,LFORCEWR
 USE YOMJG    , ONLY : LSUBBG
-USE MODEL_ERROR, ONLY: FJQCOST, NPRTMODERR, LJQZERO
+USE YOMJQ    , ONLY : FJQCOST, LJQZERO
 USE YOMVARBC , ONLY : AFJPCOST
 USE YOMMP    , ONLY : NPSP
 USE YOMDIM   , ONLY : NFD2D
+USE YOMGFL   , ONLY : GFL
+USE YOM_YGFL , ONLY : YQ       ,YO3
+USE MODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR, NDIM_MODERR, NPRTMODERR
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ASSIGNMENT(=), CTLVEC_SQNORM, &
                           & ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC
+USE GRIDPOINT_FIELDS
 
 #ifdef DOC
 
@@ -124,6 +126,7 @@ USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ASSIGNMENT(=), CTLVEC_SQNORM, &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        P.Burton :  29-09-04 LVARBC cleanup
+!        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !     ----------------------------------------------------------------------
 #endif
 
@@ -149,9 +152,9 @@ INTEGER(KIND=JPIM) :: IHECPS(0:NSTOP)
 ! * LOCAL TYPE "control_vector" VARIABLES:
 TYPE(control_vector) :: YL_ZWORK
 
-LOGICAL :: LLFIRST, LLINOR, LLSPOR
+LOGICAL :: LLFIRST, LLINOR
 
-INTEGER(KIND=JPIM) :: ICONF, J, IDUM
+INTEGER(KIND=JPIM) :: ICONF, J, IDUM, jj
 
 REAL(KIND=JPRB) :: ZPSC, zjbtovs, zjblam, zjbpara, zjbcost, zjqcost,&
          & zjbts
@@ -188,6 +191,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suspec.intfb.h"
 #include "suslad3.intfb.h"
 #include "suunlt.intfb.h"
+#include "evjq.intfb.h"
+#include "spnorm.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -263,15 +268,10 @@ IF(LGUESS)THEN
     ENDIF
   ENDIF
 
-  IF (LJQZERO) THEN
+  IF (LJQZERO.OR.(LMODERR.AND.NTYPE_MODERR==1)) THEN
     FJQCOST=0.0_JPRB
     IF (YDVAZG%nmoderr>0) YDVAZG%moderr(:) = 0.0_JPRB
   ENDIF
-
-  IF (NPRTMODERR>=2.AND.(NSIM4D<=2.OR.NSIM4D==NSIM4DL)) THEN
-    WRITE(NULOUT,*)'SIM4D NORM INCR INIT, MODERR=',SQRT(FJBCOST),SQRT(FJQCOST)
-  ENDIF
-
 ELSE     ! if not(LGUESS) - it happens e.g. for sensitivity computations
   WRITE(NULOUT,*) '-------Simulator : no Jb, gradient set to zero ------',&
    & '-------------------------------'  
@@ -303,8 +303,7 @@ CALL GSTATS(50,0)
 LLINOR=.FALSE.
 LLFIRST=.TRUE.
 IF(ICONF /= 1) THEN
-  CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPGFL,SPSPD,&
-   & SPSVD,SPNHX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)  
+  CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=1)
   CALL ALLOCATE_CTLVEC(YL_ZWORK)
   CALL CHAVAR(YL_ZWORK)
   CALL CAIN  (YL_ZWORK)
@@ -351,6 +350,13 @@ IF (NSIM4D==0) CALL FLUSH(NULOUT)
 IF (LSKIPMIN.AND.NSIM4D==NSIM4DL) THEN
   IF (NPSP==1) SPA2(:,1:NFD2D)=0.0_JPRB
   SPA3(:,:,:)=0.0_JPRB
+  IF (YQ%LGP)  GFL(:,:,YQ%MP ,:)=0.0_JPRB
+  IF (YO3%LGP) GFL(:,:,YO3%MP,:)=0.0_JPRB
+  IF (LMODERR) THEN
+    DO jj=1,NDIM_MODERR
+      GPMODERR(jj)=0.0_JPRB
+    ENDDO
+  ENDIF
 ENDIF
 
 CALL GSTATS(50,2)
@@ -388,6 +394,11 @@ IF(L131TL.AND.LJCDFI) THEN
   CALL EVJCDFI(NULOUT)
 ENDIF
 
+! Grad Jq can only be computed after TL has run if NTYPE_MODERR==1
+IF ((LMODERR.AND.NTYPE_MODERR==1).AND..NOT.LJQZERO) THEN
+  CALL EVJQ
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !        4.    ADJOINT INTEGRATION.
@@ -417,6 +428,12 @@ IF (L801TL.AND.LBACKG) THEN
   NCNTVAR=1
 ELSE
   CALL CHAVARINAD (YDVAZG)
+!================================================================
+write (nulout,*) 'in sim4d, after chavarinad: jb norms are:'
+CALL SPNORM(1)
+write (nulout,*) 'in sim4d, after chavarinad: SPA norms are:'
+CALL SPNORM(0)
+!================================================================
 ENDIF
 CALL GSTATS(50,1)
 
@@ -504,7 +521,7 @@ ENDIF
 
 IF (NPRTMODERR>=2.AND.(NSIM4D<=2.OR.NSIM4D==NSIM4DL)) THEN
   CALL CTLVEC_SQNORM(YDVAZG, zjbcost, zjqcost, zjbtovs, zjblam, zjbpara, zjbts)
-  WRITE(NULOUT,*)'SIM4D NORM GRAD INIT, MODERR=',SQRT(zjbcost),SQRT(zjqcost)
+  WRITE(NULOUT,*)'SIM4D NORM GRAD IC, MODERR=',SQRT(zjbcost),SQRT(zjqcost)
 ENDIF
 !     ------------------------------------------------------------------
 

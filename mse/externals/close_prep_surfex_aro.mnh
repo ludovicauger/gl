@@ -34,9 +34,7 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_ARO_INI_SURF, ONLY : CLUOUTARO, NLUOUTARO, &
-                              CINIFILEARO, COUTFMFILEARO, &
-                              MYPROCARO
+USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE, MYPROC
 !
 IMPLICIT NONE
 !
@@ -53,8 +51,8 @@ INTEGER             ::IRESP
 !
 !    Fermeture fichier FM-sortie
 !
-IF (MYPROCARO == 1) THEN
-CALL FMCLOS(COUTFMFILEARO,'KEEP',CLUOUTARO,IRESP)
+IF (MYPROC == 1) THEN
+CALL FMCLOS(COUTFILE,'KEEP',COUT,IRESP)
 END IF
 !
 !

@@ -29,6 +29,27 @@
 #define RAISE raise
 #endif
 
+#ifndef O_LOCK_DONE
+#define O_LOCK_DONE
+
+/* OpenMP/ODB lock type */
+/* Keep consistent with "ifsaux/include/drhook.h" */
+/* Be ALSO consistent with OML_LOCK_KIND in ifsaux/module/yomoml.F90 */
+
+typedef long long int o_lock_t; /* i.e. 64-bit integer */
+
+extern void coml_init_lock_();
+extern void coml_init_lockid_(o_lock_t *mylock);
+extern void coml_set_lock_();
+extern void coml_set_lockid_(o_lock_t *mylock);
+extern void coml_unset_lock_();
+extern void coml_unset_lockid_(o_lock_t *mylock);
+extern void coml_test_lock_(int *is_set);
+extern void coml_test_lockid_(int *is_set, o_lock_t *mylock);
+extern void coml_in_parallel_(int *is_parallel_region);
+
+#endif
+
 typedef enum { false=0, true=1 } Bool;
 
 /* char : Normally occupies 1 byte */

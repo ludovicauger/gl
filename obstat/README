@@ -1,0 +1,285 @@
+original file : ~daf/exp/e595/README opened 5 Feb 98 - F.Bouttier ECMWF
+------------------------------------------------------------------
+
+  Hello,
+
+     This is the distribution of the 'obstat' software that is supposed to
+supersede the old rmsstat program. It is all Fortran 90 with free source code
+format, and it works in both with single and double-precision reals on SGI.
+It uses the EMOS lib (Milan's BUFR decoding routines) and the MAGICS lib.
+
+     Directory data/ contains various data files and utilities, and doc/
+contains docs (see also the BUFR and OBSPROC software docs).
+To run obstat you must provide configuration files, and you may like
+to use the ones in data/ as models.
+
+     Hereafter you will find some additional information :
+
+         0. Software requirements
+
+         1. Description of the files in directory data/
+
+         2. Some advice on debugging obstat
+
+         3. Timing & optimization considerations
+
+         4. Comparison with rmsstat
+
+         5. History of changes
+
+         6. Wish-list for the future.
+
+    Comments and Bug reports to fbouttier@ecmwf.int are welcome.
+
+----------------------------------------------------------------------
+    REQUIREMENTS :
+
+ Program obstat is a free-format ANSI Fortran 90 program that uses the ECMWF
+ EMOSLIB for the BUFR feedback file decoding, and on MAGICS for the plotting.
+ ECLIB is not used directly.
+
+ The wrapper scripts dobstat and obstat are Korn-shell with some slant towards
+ the ECMWF filesystem organization, although most of them can be customized
+ by setting the correct paths. As they are the scripts rely entirely on
+ the feedback BUFR file archive in ECFS as it was in 1998, although the user
+ can provide his/her own bufr files.
+
+ With the 19r2 default plot, running on SGI server styx, the resources used are
+                  cputime=10mn per ana (on styx, no fetch), 40mn per day
+                  listing=100K per ana (iverb=0), 400K per day
+                  stat.txt=300K per ana, 1.2Mb per day
+                  stat.ps=500K
+                  feedback storage = 75Mb (scat=7, ssmi=2, conv=50, tovs=17)
+ The stat.txt and feedback files need not be archived for more than one
+ analysis at a time.
+
+ The real-time performance depends heavily on the ECFS response, at end 1998
+ about 10 days of assimilation could be processed per night.
+
+----------------------------------------------------------------------
+    FILES IN DIRECTORY DATA/ :
+
+  * dobstat, a script that compiles obstat with f90 and runs it. I used epcf90 
+ before (see dobstat.epcf90) which is ok except that it fails to parse some big 
+ TEMP reports.
+
+  * Makefile, which specifies how to update the obstat executable. Needed by
+ script dobstat.
+
+  * bufrcodes.cfg and general.cfg, two configuration files needed to run
+ obstat.
+
+  * A sample of input stat* files, needed to customize the behaviour of
+ obstat. stat.oldrmsconv attempts to reproduce the plots for conventional data
+ previously made by the rmsstat program. stat.out is an example of output
+ file that can be fed back into obstat in order to update statistics using
+ a sequence of feedback files.
+
+
+        Other files which might be interesting :
+
+  * bufr_decode*, a program and its wrapper script provided by Milan to test
+ the BUFR parsing of the EMOS library.
+
+  * pbubox.f, a replacement to Milan's BUBOX routine that was written by
+ Paddy O'Sullivan (and not needed any more, hopefully).
+ 
+
+
+-----------------------------------------------------------------------
+
+   DEBUGGING OBSTAT
+
+  1) Make sure the compilation options are compatible with the libraries
+ you link. Carelessness yields odd problems. Do not use the f90 -trapuv
+ option, it is buggy. If you use data/Makefile, use 'make clean' to force
+ recompiling all objects, and 'make obstat' to update the executable quickly.
+
+  2) For problems in writing the input stat specification file,
+ cross-check your codes with the printout of the hard statistics, they are
+ the authoritative summary of how obstat sees the data.
+
+  3) For problems related to BUFR (i.e. most problems) use Metview to filter 
+ a small feedback file that contains the buggy item. In the namelist, raise 
+ iverb to 2 in order to see the culprit report index, and then fudge
+ obstat.F to raise iverb to 3 or 4 for just that report, and abort right
+ after. You can have the entire BUFR Box contents printed to an ascii
+ file 'prtbox.out'.
+
+  4) For other problems, use namelist parameter imaxread to reduce the time
+ spent parsing BUFR, or just set lupdstat to false.
+ 
+--------------------------------------------------------------------------
+
+     TIMINGS & OPTIMIZATION
+
+  On long feedback files the bulk of the cost is the main loop that scans the
+data and updates the statistics. When running on a conventional data
+BUFR file on SGI (IRIX 6, f90 compiler) I found this:
+
+    * obstat runs twice as quickly as the old rmsstat for the following task:
+      run a SGI script on a conventional data bufr feedback file and ask for
+      postscript plotting of rms profiles and histograms. How's that ?
+
+    * Compiling with the -O (f90 optimization) option is important for speed 
+      (I specify -C too for security, i.e. array range checking)
+
+    * Compiling with single- or double-precision reals ( -r8 option with
+      the appropriate libraries, see the Makefile) does not seem to make a
+      difference on the execution time nor on the numerical results.
+
+    * The main stages of the loop cost breaks down like this :
+            Decoding BUFR data : 95.1 %
+            Updating hard stats:  1.5 %
+            Updating soft stats:  3.4 %
+
+    * The cost of updating soft stats is proportional to the number of
+      soft stats you require. I got the 1.5% when asking for 64 of them.
+      If you ask for just a few the cost becomes negligible.
+
+    * The code for updating hard and soft stats is very unefficient and
+      could be sped up by replacing all the arrays searches by hash-table
+      look-ups. But the impact on the total cost would not be worth the effort.
+      Perhaps the situation will change when using CMA or ODB data instead of
+      BUFR.
+
+    * The cost of BUFR decoding breaks down like this :
+            BUFREX routine   : 77 %
+            BUBOX routine    :  8 %
+            BUXTRACT routine :  3 %
+      Again, buxtract is coded quite unefficiently. One could also avoid bubox
+      and try to resolve the bitmaps more efficiently. But unless bufrex is
+      optimized (unlikely), it will not be worth the effort.
+
+    * On my SGI on 12z feedback files I got these timings :
+     on a fraction of an fbconv, rms+his : 
+                                rmsstat=73''
+                                obstat=36''
+     on an fbtovs : rmsstat=101''   (98071412)
+                    obstat=113''      (probably longer because of buxtract)
+     on an fbscat :  obstat=65''    (98071412)
+     on an fbssmi :  obstat=22''    (98071412)
+
+
+-----------------------------------------------------------------------
+      
+       COMPARISON WITH RMSSTAT
+
+     As said before, obstat is twice as quick as rmsstat on conventional
+data (and almost equivalent on TOVS). And it produces much more information 
+for that price. A comparison with the rmsstat operational plots yields the 
+following results at the time of writing (14 Aug):
+
+   * obstat does not care about date or expver. The user has to display it
+   him/herself, using the comment strings. (which makes obstat naturally
+   y2k-compliant !)
+
+   * I had to fudge obstat to reproduce an oddity of the vertical bin
+   definition in rmsstat (see inisoft.F, the boundary between the 700 and 850
+   bins is 800 instead of 775 as logic would have it).
+
+   * The lfixaxes option of the obstat namelist has been designed
+   specifically to have the same axes of rms plots as in rmsstat. It's
+   a rather dirty feature, though (see plotrms.F), because data vanishes
+   from the plot when it's off picture.
+
+   * obstat displays a symbol in case of isolated data on the rms profile,
+   instead of lines connected to zero. I think this is more correct.
+   Unfortunately there is no symbol legend yet, so here it is:
+       'plus' sign = background departure (like full line)
+       'times' sign = analysis departure (like dashed line)
+
+   * sometimes there is a very small data number difference for TEMP, SATOB and
+   SYNOP. I don't know why. It seems to be worse for
+   SATOB than for TEMP, and when it happens obstat has always more than
+   rmsstat, so perhaps it's better.
+
+   * TEMP-RH is actually a mixture of TEMP-q and TEMP-RH on rmsstat plots.
+   This is incorrect because TEMP-RH is actually blacklisted, only
+   TEMP-q is active. When I plot active TEMP-RH and all (in practice,
+   rejected and blacklisted) TEMP-q I get about the same data, shared
+   by two plots.
+
+   * the histogram binning is very slightly different. I don't know why.
+
+   * the ps histograms (SYNOP, DRIBU, PAOB) are completely different. rmsstat 
+   seems to have normalized the data by the g constant, but the axis is still 
+   scaled for meters. The bufr gives meters, so obstat plots meters too.
+
+   * I don't know how rmsstat splits SATOB data into high and low levels.
+   obstat mixes them, there is already an rms profile to show the vertical
+   distribution. Perhaps a splitting according to instrument or retrieval
+   method would make more sense.
+
+-----------------------------------------------------------------------
+
+   HISTORY OF CHANGES
+
+   Summer 1998 : initial ClearCase release in /cc/rd/obstat (CY19)
+
+   Autumn 1998 : upgrade for general use in 19R2:
+  * implement namelist switch lmerge & mergesoft.f90 (no sorting)
+  * bugfix on histogram initialization
+  * bugfix on recycling - use global epsilon and huge values
+  * implement old pre-RTOVS tovs parsing
+  * implement flagsel=4 -> best active scat wind using idflg bit 15 is best
+  * implement nesdis 15-layer dz and 3-layer PWC from fbtovs file
+  * fix histogram title printing
+  * sort the tpi classes when printing hard statistics
+  * support overlay of rms and histograms (fixed colours)
+  * fix bug in tovs channel index computation by looking at offset
+  * add instrument types for geostationary radiances
+  * fix f90 deallocate problems by...removing deallocates (!)
+  * script rewrite for use in PREPAN suite job prms.sms
+
+-----------------------------------------------------------------------
+
+  WISH-LIST
+
+  * keep a proper log of all BUFR parsing failures
+  * implement stopping processing after given amount of time
+  * start Ecp retrieves in the background while the previous obstat.x is
+      running
+  * implement 'meta' items i.e. computed on the fly from other feedback items
+  * test on old ERA files
+  * graphical presentation of hard stats esp. population, rejection, rms, bias
+  * allow a list of instruments, not just one
+  * remove hard-coded dimensions & bufr-specific codes
+  * speed-up using obs type & area exclusion from bufr parsing
+  * speed-up array searches using hash-tables esp. updhard, updsoft, buxtract
+  * specific stats for booleans
+  * implement obs for waves, surface analyses, ocean data
+  * add 'simple stat', 'geopoints' and 'time histogram' options for soft stats
+  * write plotter of time series from ascii stat-files
+  * plot on common data from 2 expvers (hard !)
+  * interface with CMA/ODB arrays and call from obsproc (with vectorization)
+
+  (Anders:)
+  * provide a reference on the plots for easier alert (e.g. climatology)
+  * write a dummy's guide to reading the plots
+  * breakdown TEMPs as US, Europe, Asia
+  * raise the alarm automatically if anything unusual happens (!)
+
+  (Roger:)
+  * add SSU 1C Tb
+  * add SSM/I wind speed
+  * option to have vertical profiles of std dev, not rms
+
+  (Francois L.:)
+  * split satob winds by altitude & wind speed
+
+  (Michael:)
+  * plot high-altitude wind speed bias
+
+obstat developments on 22r3->23r1
+----------------------------------------
+* change incv from ratio to ratio-1
+* implement incv2
+* add hirs plot
+* add switch to control isolated symbol plotting
+* fix to test report blacklisting
+
+obstat developments on 23r1->23r4
+----------------------------------------
+* add QuikSCAT to scatterometer data
+* introduce fast option

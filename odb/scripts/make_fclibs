@@ -47,6 +47,11 @@ exec 1>&2
 set +xv
 set -eu
 
+alias cd='\cd'
+alias rm='\rm -f'
+alias cp='\cp'
+alias ln='\ln -f'
+
 thisdir=$(\cd . >/dev/null 2>&1; echo $(pwd))
 cmd=$(\cd $(dirname $0) >/dev/null 2>&1; echo $(pwd))/$(basename $0)
 
@@ -88,11 +93,13 @@ fi
 
 #-- Check if fc is NOT given, then do some guess work with regard to compiler to used ...
 if [[ $fc_given -eq 0 ]] ; then
-  if [[ $arch = @(linux*|ia32) ]] ; then
+  if [[ $arch = @(*g95*) ]] ; then
+    fc="g95"
+  elif [[ $arch = @(linux*|ia32) ]] ; then
     fc="pgf90 -mp -tp px"
   elif [[ $arch = @(amd64) ]] ; then
     fc="pgf90 -mp -tp amd64"
-  elif [[ $arch = @(ia64) ]] ; then
+  elif [[ $arch = @(ia64*|altix*|ifort*) ]] ; then
     fc="ifort -openmp"
   elif [[ $arch = @(opteron*) ]] ; then
     fc=pathf90
@@ -149,8 +156,14 @@ libs="" # the $ODB_FCLIBS to-be
 rc=0
 $fc $compile dummy.f90 || rc=$?
 
+#-- Make also sure that linking doesn't fail
 if [[ $rc -eq 0 ]] ; then
-  in=$($ldfc $verbose dummy.o 2>&1 | egrep -v '^export ' | $headtail -1 | perl -pe 's/\s*\|.*$//')
+  $ldfc $verbose dummy.o 2>&1 || rc=$?
+fi
+
+if [[ $rc -eq 0 ]] ; then
+# in=$($ldfc $verbose dummy.o 2>&1 | egrep -v '^export ' | $headtail -1 | perl -pe 's/\s*\|.*$//')
+  in=$($ldfc $verbose dummy.o 2>&1 | egrep -v '^(export|rm|/bin/rm) '| perl -pe 's/^\s*$//' | $headtail -1 | perl -pe 's/\s*\|.*$//')
 
   first=0
   keep=""
@@ -175,7 +188,7 @@ if [[ $rc -eq 0 ]] ; then
   done
 
   #-- Add run-time lib stuff (ARCH-by-ARCH) into $libs
-  if [[ $arch = @(linux*|opteron*|amd*|ia*) ]] ; then # Add -Wl,-rpath=/lib/path taken from -L/lib/path
+  if [[ $arch != @(*g95*) && $arch = @(linux*|opteron*|amd*|ia*|altix*|ifort*) ]] ; then # Add -Wl,-rpath=/lib/path taken from -L/lib/path
     rtlibs=$(echo $libs |\
            perl -pe 's/\s+/\n/g;' |\
            perl -pe 's/^-l.*\n//g; s/^-L(.*)/-Wl,-rpath=$1/g; s/\n/ /g')
@@ -195,8 +208,8 @@ rm -rf $tmpdir
 pre_addlibs=""
 post_addlibs=""
 
-if [[ $arch = @(linux*|amd*|ia*) ]] ; then
-  post_addlibs="-ldl"
+if [[ $arch = @(*g95*|linux*|amd*|ia*|ifort*) ]] ; then
+  post_addlibs=" -Wl,--allow-shlib-undefined -ldl"
 elif [[ $arch = @(opteron*) ]] ; then
   post_addlibs=""
 elif [[ $arch = @(sgi*|SGI*) ]] ; then

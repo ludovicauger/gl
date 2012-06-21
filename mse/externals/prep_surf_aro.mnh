@@ -29,6 +29,8 @@
 !!      Original    03/2005
 !------------------------------------------------------------------
 !
+USE MODD_IO_SURF_ARO, ONLY : LCOUNT, LWRITE, XGPG, NGPTOT, NCOUNT_TOT, &
+                             NCOUNTW, NCOUNT, NGPTOTLS
 !
 !
 IMPLICIT NONE
@@ -50,10 +52,20 @@ YATMFILETYPE='BUFFER'
 !
 CALL PREP_SURF_ATM('AROME',YATMFILE,YATMFILETYPE)
 !
+LWRITE=.FALSE.
+LCOUNT=.TRUE.
+NCOUNT_TOT=0
+NCOUNTW=0
+NCOUNT=0
+!
 CALL WRITE_SURF_ATM_n('AROME','ALL')
-!CALL WRITE_DIAG_SURF_ATM_n('AROME')
+ALLOCATE(XGPG(NGPTOT,NCOUNT_TOT))
+LWRITE=.TRUE.
+LCOUNT=.FALSE.
+CALL WRITE_SURF_ATM_n('AROME','ALL')
 !
 CALL CLOSE_PREP_SURFEX_ARO
+DEALLOCATE(XGPG)
 !
 !----------------------------------------------------------
 !

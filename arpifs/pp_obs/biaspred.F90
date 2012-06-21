@@ -1,5 +1,5 @@
 SUBROUTINE biaspred (kset,kdlen, klen, ppres, ptpp5, pqpp5, &
-                  &  pts5, pus5, pvs5, klev, knpred, pred)
+                  &  pts5, pus5, pvs5, pnvang, klev, knpred, pred)
 !-----------------------------------------------------------------------
 !   BIASPRED - Calculate bias predictors
 !
@@ -21,6 +21,7 @@ SUBROUTINE biaspred (kset,kdlen, klen, ppres, ptpp5, pqpp5, &
 !      pts5     = model surface temperatures
 !      pus5     = model surface u-wind
 !      pvs5     = model surface v-wind
+!      pnvang   = satellite nadir viewing angle
 !      klev     = number of pressure levels
 !      knpred   = number of predictors required
 !              
@@ -43,15 +44,18 @@ SUBROUTINE biaspred (kset,kdlen, klen, ppres, ptpp5, pqpp5, &
 !   --------------
 !   Original    2004/03/19
 !        P.Burton :  29-09-04 LVARBC cleanup & OpenMP bit-reprod fix.
+!        T.Auligne : 09-12-05 Added Nadir viewing angle (and powers) 
+!                               for scan component of the bias
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
 USE yomcst  , ONLY : rg, rd
 USE yomct0  , ONLY : nconf
+USE YOMANCS , ONLY : RMDI
 USE yomvarbc, ONLY : JPMXNPRED, PPREDNORM, MPREDXCNT_COMP, &
                    & APREDMEAN_COMP, APREDXCOV_COMP
-
+                   
 IMPLICIT NONE
 
 ! Arguments
@@ -67,6 +71,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)  :: pqpp5(kdlen,klev)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pts5(kdlen) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pus5(kdlen) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pvs5(kdlen) 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: pnvang(kdlen) 
 REAL(KIND=JPRB)   ,INTENT(OUT) :: pred(0:knpred,klen) 
 
 REAL(KIND=JPRB), ALLOCATABLE :: zq(:)   ! model specific humidity profile
@@ -80,6 +85,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: zdlp(:) ! delta log(pressure)
 REAL(KIND=JPRB)    :: zts ! model skin temperature
 REAL(KIND=JPRB)    :: zws ! model surface wind speed
 REAL(KIND=JPRB)    :: zkth, zkpc
+REAL(KIND=JPRB)    :: znvang ! satellite nadir viewing angle
 INTEGER(KIND=JPIM) :: i, i1, i5, i10, i50, i200, i300, i1000, ipf, j
 REAL(KIND=JPRB)    :: zhook_handle
 
@@ -101,12 +107,16 @@ IF (knpred>JPMXNPRED) CALL ABOR1('BIASPRED: Requesting unsupported predictors')
 ! pred(5,:) -  Stratosphere 1
 ! pred(6,:) -  Stratosphere 2
 ! pred(7,:) -  surface wind speed
+! pred(8,:) -  satellite nadir viewing angle
+! pred(9,:) -  satellite nadir viewing angle **2
+! pred(10,:)-  satellite nadir viewing angle **3
 
 ALLOCATE (zq(klev), ztv(klev), zp(klev), zdp(klev-1), zdlp(klev-1))
 
 zkth =  rd/rg   ! thickness conversion factor
 zkpc = 1.0/rg   ! tcpw conversion factor
 
+pred(:,:) = RMDI
 pred(0,:) = 1.0_JPRB
 
 DO ipf = 1, klen
@@ -116,6 +126,7 @@ DO ipf = 1, klen
   ztv(1:klev) = ptpp5(ipf,1:klev)/(1.0 - 0.6*zq(1:klev))
   zts = pts5(ipf)
   zws = SQRT(pus5(ipf)*pus5(ipf) + pvs5(ipf)*pvs5(ipf))
+  znvang = pnvang(ipf)
 
   DO i = klev, 1, -1
     IF (zp(i)>   1e2) i1    = i    ! =  4
@@ -137,6 +148,10 @@ DO ipf = 1, klen
   pred(5,ipf) = zkth*0.5*SUM((ztv(i1+1:i10)+ztv(i1:i10-1))*zdlp(i1:i10-1))
   pred(6,ipf) = zkth*0.5*SUM((ztv(i5+1:i50)+ztv(i5:i50-1))*zdlp(i5:i50-1))
   pred(7,ipf) = zws
+  IF (znvang == RMDI) CYCLE
+  pred(8,ipf) = znvang
+  pred(9,ipf) = znvang**2
+  pred(10,ipf)= znvang**3
 
 ENDDO
 
@@ -145,22 +160,26 @@ DEALLOCATE(zq, ztv, zp, zdp, zdlp)
 ! Normalize the predictors
 ! ------------------------
 DO i = 1, JPMXNPRED
-  pred(i,:) = (pred(i,:)-PPREDNORM(1,i))/PPREDNORM(2,i)
+  WHERE (pred(i,:)/=RMDI) &
+  & pred(i,:) = (pred(i,:)-PPREDNORM(1,i))/PPREDNORM(2,i)
 ENDDO
 
 ! Trajectory run: accumulate statistics (to be finalized in statpred)
 ! -------------------------------------------------------------------
-
 IF (iabs(nconf/100)==0) THEN
   DO i = 0, knpred
-    APREDMEAN_COMP(i,kset)=APREDMEAN_COMP(i,kset)+SUM(pred(i,:))
+    APREDMEAN_COMP(i,kset)=APREDMEAN_COMP(i,kset)+ &
+                         & SUM(pred(i,:),MASK=pred(i,:)/=RMDI)
     DO j = i, knpred
-      MPREDXCNT_COMP(i,j,kset)=MPREDXCNT_COMP(i,j,kset)+klen
-      APREDXCOV_COMP(i,j,kset) = APREDXCOV_COMP(i,j,kset) &
-                                 & + SUM(pred(i,:)*pred(j,:))
+      MPREDXCNT_COMP(i,j,kset)=MPREDXCNT_COMP(i,j,kset)+ &
+       & COUNT((pred(i,:)/=RMDI).AND.(pred(j,:)/=RMDI))
+      APREDXCOV_COMP(i,j,kset) = APREDXCOV_COMP(i,j,kset) + &
+       & SUM(pred(i,:)*pred(j,:),MASK=(pred(i,:)/=RMDI).AND.(pred(j,:)/=RMDI))
     ENDDO
   ENDDO
 ENDIF
+
+WHERE (pred(:,:)==RMDI) pred = 0.0_JPRB
 IF (lhook) CALL DR_HOOK('BIASPRED',1,zhook_handle)
 
 END SUBROUTINE biaspred

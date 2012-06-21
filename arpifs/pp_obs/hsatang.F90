@@ -18,7 +18,7 @@ SUBROUTINE HSATANG(KDLEN,KLEN,KOBSTYPE,KSERIES,KCDTYP,KSATGRP,PNVANG,PZEANG)
 !           KSERIES = Series
 !           KCDTYP  = Code type
 !           KSATGRP = Satellite data group
-!           PNVANG  = Nadir viewin angle
+!           PNVANG  = Nadir viewing angle
 !           PZEANG  = Zenith angle
 
 !        HSATANG is called from HRADP/tl/ad
@@ -33,13 +33,14 @@ SUBROUTINE HSATANG(KDLEN,KLEN,KOBSTYPE,KSERIES,KCDTYP,KSATGRP,PNVANG,PZEANG)
 !     Erik Andersson  21/06/00 : Original
 !     Niels Bormann   21/09/01 : Zenith angle for AMV/SATOBs
 !     Matt Szyndel    23/03/05 : Add MTSAT and FY-2
+!     T. Auligne      09/12/05 : Default Nadir Viewing Angle set to RMDI 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCOCTP , ONLY : NGTHRB   , NSATOB
-USE YOMANCS  , ONLY : RADIANS  ,RDEGREES
+USE YOMANCS  , ONLY : RADIANS  ,RDEGREES   ,RMDI
 USE YOMTVRAD , ONLY : MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,&
  & MSENSOR_AMSUA,MSENSOR_AMSUB,MXSENSOR,&
  & MSENSOR_VTPR1,MSENSOR_VTPR2,MSENSOR_AIRS,&
@@ -102,6 +103,7 @@ ENDIF
 !*          1.1   SATOBS
 IF( KOBSTYPE == NSATOB) THEN
   PZEANG(1:KLEN) = SATHDR(1:KLEN,MDB_ZENITH_AT_SATOB)
+  PNVANG(1:KLEN) = RMDI
 ELSE
 
 !*          1.2   Select by series, first NOAA-series
@@ -139,7 +141,8 @@ ELSE
 !*          1.3   Geostationary CSR data
   CASE(MSERIES_METEOSAT,MSERIES_GOES,MSERIES_MTSAT,MSERIES_FY2)
     PZEANG(1:KLEN) = SATHDR(1:KLEN,MDBSAZA)
-
+    PNVANG(1:KLEN) = RMDI
+    
 !*          1.6   NASA
   CASE(MSERIES_NASA)
     IF(KCDTYP == NGTHRB) THEN
@@ -161,6 +164,7 @@ ELSE
 !*          1.9   Default
   CASE DEFAULT
     PZEANG(1:KLEN) = 0.0_JPRB
+    PNVANG(1:KLEN) = RMDI
   END SELECT
 
 ENDIF

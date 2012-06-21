@@ -1,5 +1,7 @@
-#include	<errno.h>		/* for definition of errno */
-#include	<stdarg.h>		/* ANSI C header file */
+#include <stdio.h>
+#include <errno.h>		/* for definition of errno */
+#include <stdarg.h>		/* ANSI C header file */
+#include <signal.h>
 
 /* #include <pfmt.h> */
 
@@ -53,7 +55,8 @@ err_dump(const char *fmt, ...)
 	va_start(ap, fmt);
 	err_doit(1, fmt, ap);
 	va_end(ap);
-	abort();		/* dump core and terminate */
+	/* abort(); */		/* dump core and terminate */
+	raise(SIGABRT);         /* Will be caught (better) by Dr.Hook ? */
 	exit(1);		/* shouldn't get here */
 }
 

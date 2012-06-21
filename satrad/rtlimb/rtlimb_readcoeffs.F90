@@ -54,6 +54,7 @@ Subroutine rtlimb_readcoeffs  (&
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0      04/11/2003  Original, adapted from rttov_readcoeffs (N Bormann)
+  !           19/12/2005  Modifications for MLS   (N. Bormann)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -125,6 +126,8 @@ Subroutine rtlimb_readcoeffs  (&
 
   If (lhook) Call dr_hook('RTLIMB_READCOEFFS',0,zhook_handle)
   errorstatus     = errorstatus_success
+  file_toclose = .False.
+  file_binary  = .False.
 
   If ( .Not. Present (kmyproc) ) Then
      imyproc = 1
@@ -267,6 +270,8 @@ Subroutine rtlimb_readcoeffs  (&
   coef % id_Common_name    = 'xxxx'
   coef % fmv_model_def     = 'xxxx'
   coef % fmv_chn           = 0
+  coef % fmv_nobs          = 0
+  coef % fmv_max_nsc       = 0
   coef % fmv_gas           = 0
   coef % nmixed            = 0
   coef % nwater            = 0

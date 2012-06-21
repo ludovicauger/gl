@@ -1,3 +1,4 @@
+#ifdef PBFP_IS_NOT_OBSOLETE
 #include <stdio.h>
 
 extern FILE** fptable;
@@ -11,3 +12,8 @@ FILE * pbfp_not_used(long index) {
     return fptable[index];
 }
 
+#else /* pbfp is indeed obsolete */
+static void dummy_pbfp()
+{
+}
+#endif

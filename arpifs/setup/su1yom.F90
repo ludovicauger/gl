@@ -56,6 +56,7 @@ SUBROUTINE SU1YOM
 !        P.Smolikova 02-09-30 -  Interface to SUSPEC for d4 in NH
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -67,9 +68,7 @@ USE YOMCT1   , ONLY : N1POS    ,N1HIS    ,N1GDI    ,&
  & N1SDI    ,N1DHP    ,N1ISP    ,N1RES    ,N1XFU    ,&
  & N1MASS   ,N1DHFG   ,N1DHFZ   ,N1DHFD   ,N1CFU    ,&
  & LRFILAF  
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL      ,&
- & SPSPD    ,SPSVD    ,SPNHX   ,&
- & SPSP     ,SPOR     ,SPUB     ,SPVB  
+USE YOMSP    , ONLY : SPA3, SPA2, SPA1, SPOR
 USE YOMLDDH  , ONLY : LSDDH    ,LHDPR    ,LHDEFG   ,LHDEFZ   ,LHDEFD
 USE YOMVRTL  , ONLY : L801TL
 USE YOM_YGFL , ONLY : YGFL
@@ -112,9 +111,7 @@ IF(ANY(SPREAD(ICONF,1,5) == (/1,4,5,6,8/))) THEN
     LLINOR=.TRUE.
     IF (.NOT.L801TL) THEN
       LLFIRST=.TRUE.
-      CALL SUSPEC(LLFIRST,0,SPVOR,SPDIV,SPT,SPGFL,&
-       & SPSPD,SPSVD,SPNHX,SPSP,SPOR,SPUB,SPVB,LLINOR,&
-       & LLSPOR)  
+      CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=0,LDINOR=LLINOR,LDSPOR=LLSPOR)  
       LLINOR=.FALSE.
       IF(.NOT.LLSPOR) THEN
         CALL SUGRIDF(LLFIRST,0,SPOR,LLINOR,LLSPOR)

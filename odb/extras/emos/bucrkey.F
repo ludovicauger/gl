@@ -44,7 +44,10 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 C     -------------------------------------------------------------
       DIMENSION KEY(*),KSUP(*),KSEC1(*),VALUES(*),KTDEXP(*)
@@ -52,6 +55,7 @@ C     -------------------------------------------------------------
       CHARACTER*(*)CVALS(*)
       CHARACTER*5 CBLOCK
 C
+      IF (LHOOK) CALL DR_HOOK('BUCRKEY',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
 C     IPAID - AIRCRAFT FLIGHT NUMBER INDEX
@@ -131,6 +135,7 @@ C
           KERR=1
           PRINT*,'FOUND VALUES(IPLON)=',VALUES(IPLON)
           PRINT*,'FOUND VALUES(IPLAT)=',VALUES(IPLAT)
+          IF (LHOOK) CALL DR_HOOK('BUCRKEY',1,ZHOOK_HANDLE)
           RETURN
       ELSE
          CALL FMMH( IPLAT,IPLON,KELEM,VALUES,KSEC3,RMINLAT,RMINLON,
@@ -156,11 +161,13 @@ C
          IF(ABS(VALUES(IPBLOK)-RVIND).LT.EPS) THEN
             KERR=1
             PRINT*,'FOUND VALUES(IPBLOK)=',VALUES(IPBLOK)
+            IF (LHOOK) CALL DR_HOOK('BUCRKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          IF(ABS(VALUES(IPSTAT)-RVIND).LT.EPS) THEN
             KERR=1
             PRINT*,'FOUND VALUES(IPSTAT)=',VALUES(IPSTAT)
+            IF (LHOOK) CALL DR_HOOK('BUCRKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          KEY(16)=NINT(VALUES(IPBLOK))*1000+NINT(VALUES(IPSTAT))
@@ -177,6 +184,7 @@ C
          IF(ABS(VALUES(IPBUOY)-RVIND).LT.EPS) THEN
             KERR=1
             PRINT*,'FOUND VALUES(IPBUOY)=',VALUES(IPBUOY)
+            IF (LHOOK) CALL DR_HOOK('BUCRKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          KEY(16)=NINT(VALUES(IPBUOY))
@@ -193,6 +201,7 @@ C
          IF(ABS(VALUES(IPAID)-RVIND).LT.EPS) THEN
             KERR=1
             PRINT*,'FOUND VALUES(IPAID)=',VALUES(IPAID)
+            IF (LHOOK) CALL DR_HOOK('BUCRKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
         IP=(VALUES(IPAID)/1000)
@@ -209,6 +218,7 @@ C
          IF(ABS(VALUES(IPARN)-RVIND).LT.EPS) THEN
             KERR=1
             PRINT*,'FOUND VALUES(IPARN)=',VALUES(IPARN)
+            IF (LHOOK) CALL DR_HOOK('BUCRKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
         IP=(VALUES(IPARN)/1000)
@@ -225,6 +235,7 @@ C
          IF(ABS(VALUES(IPSHIP)-RVIND).LT.EPS) THEN
             KERR=1
             PRINT*,'FOUND VALUES(IPSHIP)=',VALUES(IPSHIP)
+            IF (LHOOK) CALL DR_HOOK('BUCRKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
         IP=(VALUES(IPSHIP)/1000)
@@ -241,6 +252,7 @@ C
          IF(ABS(VALUES(IPMET)-RVIND).LT.EPS) THEN
             KERR=1
             PRINT*,'FOUND VALUES(IPMET)=',VALUES(IPMET)
+            IF (LHOOK) CALL DR_HOOK('BUCRKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
         IP=(VALUES(IPMET)/1000)
@@ -251,5 +263,6 @@ C
  194    CONTINUE
       END IF
 C
+      IF (LHOOK) CALL DR_HOOK('BUCRKEY',1,ZHOOK_HANDLE)
       RETURN
       END

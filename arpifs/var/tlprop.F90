@@ -24,7 +24,6 @@ USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMLUN  , ONLY: NULOUT
 USE YOMDIM  , ONLY: NSMAX, NMSMAX, NS1D 
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NGRBVAR
-USE YOMSP   , ONLY: SPA3, SPA2
 USE YOMCT0  , ONLY: NCONF, NSTART, NSTOP,LOBS
 USE YOMCT2  , ONLY: NSTOP2
 USE YOMVRTL , ONLY: LTLINT
@@ -38,7 +37,6 @@ USE YOPHLC  , ONLY: LSPHLC
 USE TRAJECTORY, ONLY: LTRAJHR, LTRAJSAVE, LPRTTRAJ, LTRAJRESET
 USE SPECTRAL_FIELDS, ONLY: SPECTRAL_FIELD, DEALLOCATE_SPEC, ALLOCATE_SPEC, SPECTRAL_NORM_LEVS
 USE CONTROL_VECTORS, ONLY: CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, ASSIGNMENT(=)
-
 USE TRAJ_DATA, ONLY: MSTEPTRAJW,MSTEPTRAJR,TSTEP_TRAJ
 USE YOMDYN,    ONLY: TSTEP
 USE YOMNMIA,   ONLY: NITNMI
@@ -57,14 +55,13 @@ LOGICAL :: ll3dfgat,llsphlc,llrsup,llobs,lldiag
 INTEGER(KIND=JPIM) :: iter4d,isim4d,istop,jiter,itermax
 INTEGER(KIND=JPIM) :: isteptraj,i,itime,itsteplr,itstephr
 REAL(KIND=JPRB) :: ZHOOK_HANDLE,ztstep
-REAL(KIND=JPRB) :: ZSP1(1,0)
 character :: clfinc*16
 INTEGER(KIND=JPIM), ALLOCATABLE :: isteptrajw(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: isteptrajr(:)
 #include "abor1.intfb.h"
 #include "chavarin.intfb.h"
 #include "cnt3tl.intfb.h"
-#include "copy_spa2spec.intfb.h"
+#include "state2spec.intfb.h"
 #include "restart_cnt3.intfb.h"
 #include "subfgs.intfb.h"
 ! ------------------------------------------------------------------
@@ -134,7 +131,7 @@ do jiter=1,itermax
     YLX=YDINCR
     CALL CHAVARIN(YLX)
     CALL SUBFGS
-    IF (lldiag) CALL COPY_SPA2SPEC(NVA3D,NVA2D,0,SPA3,SPA2,ZSP1,ylspincrini)
+    IF (lldiag) CALL STATE2SPEC(ylspincrini)
   ENDIF
 !
 ! We have to take care that time goes backwards and that trajectory
@@ -193,9 +190,9 @@ do jiter=1,itermax
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!
   CALL CNT3TL
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!
-  IF (jiter == 1 .and. lldiag) CALL COPY_SPA2SPEC(NVA3D,NVA2D,0,SPA3,SPA2,ZSP1,ylspincrfin)
+  IF (jiter == 1 .and. lldiag) CALL STATE2SPEC(ylspincrfin)
   IF (jiter == 2 .and. lldiag) THEN 
-     CALL COPY_SPA2SPEC(NVA3D,NVA2D,0,SPA3,SPA2,ZSP1,ylspincrini1)
+     CALL STATE2SPEC(ylspincrini1)
      ylspincrdif%SP3D=ylspincrini1%SP3D - ylspincrini%SP3D
      ylspincrdif%SP2D=ylspincrini1%SP2D - ylspincrini%SP2D
      ylspincrevol%SP3D=ylspincrfin%SP3D - ylspincrini%SP3D

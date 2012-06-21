@@ -438,7 +438,7 @@ _int32_t
 IDATE2CD(const _int32_t *const iy, const _int32_t *const im, const _int32_t *const id, _int32_t *const iret)
 {
 	yyyymmdd_t       date_str = {0,0,0};
-	static _int32_t  century = 0;
+	_int32_t  century = 0;
 	exit_t           exit_status = 0;
 
 
@@ -465,7 +465,7 @@ _int32_t
 IDATE2YD(const _int32_t *const iy, const _int32_t *const im, const _int32_t *const id, _int32_t *const iret)
 {
 	yyyymmdd_t       date_str = {0,0,0};
-	static _int32_t  yearday = 0;
+	_int32_t  yearday = 0;
 	exit_t           exit_status = 0;
 
 
@@ -493,7 +493,7 @@ ICD2YMD(const _int32_t *const icd, _int32_t *const iret)
 
 	_int32_t         id, im, iy;
 	_int64_t         ymd = 0;
-	static _int32_t  iymd = 0;
+	_int32_t  iymd = 0;
 
 	id = 0;
 	im = 0;
@@ -531,7 +531,7 @@ _int32_t
 IYMD2CD(const _int32_t *const iymd, _int32_t *const iret)
 {
 	_int32_t id, im, iy, ymd;
-	static _int32_t icd = 0;
+	_int32_t icd = 0;
 
 	*iret = 0;
 

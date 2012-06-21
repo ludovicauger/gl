@@ -1,4 +1,4 @@
-subroutine estsig
+SUBROUTINE ESTSIG
 
 !*** *ESTSIG*
 
@@ -46,27 +46,31 @@ subroutine estsig
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      E. Holm    03-12-10 Correction for old humidity analysis
 !      E. Holm    04-01-23 New ozone control variable std estimate
+!        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY :     NFLEVG   ,NPROMA
-USE YOMSP    , ONLY : SP7SP
+USE YOMSPJB  , ONLY : SP7SP
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMGEM   , ONLY :    VBH      ,VAH      ,NGPTOT
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN ,LBGM
-USE YOMJG    , ONLY : LFACHRO  ,LCLMSFCE ,FCEMN    ,NOFCEF,&
- & LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3
+USE YOMJG    , ONLY : LFACHRO  ,LCLMSFCE ,FCEMN3D, FCEMN_DERIVED, &
+                    & NOFCEF, LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3, &
+                    & N_SPJB_VARS, SPJB_VARS_INFO
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,NANEBR ,&
  & NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,&
  & NANEBRAD ,NANEBTCW ,ANEBUF   ,&
  & NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANEBTO3 ,&
  & NANERADS  
-USE YOMFCEB  , ONLY : NFCEBQ   ,FCEBUF
+USE YOMFCEB  , ONLY : FCEBUF
 USE YOMLUN   , ONLY : NULERR
-USE YOMMP    , ONLY : MYPROC
 USE YOMCST   , ONLY : RPI      ,RG
+USE IOSTREAM , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
+ & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, IO_INQUIRE, &
+ & CLOSE_IOREQUEST
 USE YOMGRB   , ONLY : NGRBLNSP ,NGRBSP   ,NGRBT    ,NGRBU    ,&
  & NGRBVO   ,NGRBGH   ,NGRBQ    ,NGRBTBT  ,NGRBO3   ,&
  & NGRBTCWV ,NGRBR    ,NGRB10U  ,NGRBTCO3 ,&
@@ -77,12 +81,14 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM), PARAMETER :: JPMAXLAT=500,JPMAXLEV=100,JPMAXVAR=20
 
 CHARACTER (16) :: climfile='stdev_of_climate'
-INTEGER(KIND=JPIM) :: IDATE, ITIME, INROWS, INVARS, ILEVTYP
+INTEGER(KIND=JPIM) :: INROWS, INVARS
 INTEGER(KIND=JPIM) :: ILONE(JPMAXLAT)
 INTEGER(KIND=JPIM) :: IFIELDS(JPMAXVAR), INLEVS(JPMAXVAR)
+INTEGER(KIND=JPIM) :: ILEVS(JPMAXLEV,JPMAXVAR)
+INTEGER(KIND=JPIM) :: IGRIB2D(JPMAXLEV*JPMAXVAR),ILEVS2D(JPMAXLEV*JPMAXVAR)
 REAL(KIND=JPRB) :: ZLATE(JPMAXLAT), ZLON0E(JPMAXLAT), ZDLONE(JPMAXLAT), ZPFIELD(NGPTOT)
 REAL(KIND=JPRB) :: ZA(JPMAXLEV,JPMAXVAR), ZB(JPMAXLEV,JPMAXVAR)
-REAL(KIND=JPRB), ALLOCATABLE :: ZEGRID(:,:), ZIGRID(:,:), ZPRSFI(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZEGRID(:,:,:), ZIGRID(:,:), ZPRSFI(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZVALH(:,:), ZVALM(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZPRSHO(:,:), ZPRSFO(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZLATM(:), ZLONM(:)
@@ -93,10 +99,13 @@ INTEGER(KIND=JPIM), PARAMETER :: JPVARS=16
 INTEGER(KIND=JPIM), DIMENSION(JPVARS) :: ioff_l,icodes
 INTEGER(KIND=JPIM) :: IOMASTER,INPTE,INFLDS,IOFF,I,ILAT,IX,INPTM &
  & ,ipct,istc,iendc,ilevx,IFLDOFF,IVAR &
- & ,JVAR,JLEV,JLAT,JLON,J,jkglo,JJ,JK  
+ & ,JVAR,JLEV,JLAT,JLON,J,jkglo,JJ,JK, JFIELD, IFCEBQ, IPTJBVO, IPTJBQ &
+ & ,IPTJBO3,II
 REAL(KIND=JPRB) :: zgrow,zdt,zlimfac,zmodfac &
  & ,ZLAT,Z10DEG,ZDX,ZFACHR,zsigmod,zsigmodV,zsiglim,zsd  
 LOGICAL :: LLRAD,LLSLVAR,LLOBSV
+TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
+TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--- zgrow   = error growth rate time constant (per day) and
@@ -105,11 +114,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !--- zmodfac : model error contributes zmodfac*FCEMN(jlev,jvar) per day
 
 #include "abor1.intfb.h"
-#include "commfce1.intfb.h"
 #include "commfce2.intfb.h"
 #include "gppre.intfb.h"
-#include "inqgrib.intfb.h"
-#include "readgrib.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 #include "speree.intfb.h"
@@ -132,40 +138,71 @@ icodes=(/NGRBSP,NGRBT,NGRBU,NGRBU,NGRBVO &
  & ,NGRBR,NGRB10U,NGRB10U,NGRB2T/)  
 icodes(1)=NGRBLNSP
 
+!--- look up varaibles in SPJB_VARS_INFO
+
+IFCEBQ  = HUGE(IFCEBQ)
+IPTJBVO = HUGE(IPTJBVO)
+IPTJBQ  = HUGE(IPTJBQ)
+IPTJBO3 = HUGE(IPTJBO3)
+DO JFIELD=1,N_SPJB_VARS
+  IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBVO) THEN
+    IPTJBVO=SPJB_VARS_INFO(JFIELD)%IPTJB
+  ELSEIF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBQ) THEN
+    IPTJBQ=SPJB_VARS_INFO(JFIELD)%IPTJB
+    IFCEBQ=SPJB_VARS_INFO(JFIELD)%IPTFCE-1
+  ELSEIF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBO3) THEN
+    IPTJBO3=SPJB_VARS_INFO(JFIELD)%IPTJB
+  ENDIF
+ENDDO
+
 !--- read climatological variances
 
 IF (.NOT.LCLMSFCE) THEN
   INVARS=0
 ELSE
-  IOMASTER=1
-  IF (MYPROC == IOMASTER) THEN
 !         1.    Determine the forecast grid parameters
-
-    CALL INQGRIB(CLIMFILE,IDATE,ITIME,INROWS,ILONE,ZLON0E,ZLATE,&
-     & INVARS,IFIELDS,ILEVTYP,INLEVS,ZA,ZB)  
-
-  ENDIF
-  CALL COMMFCE1(IDATE,ITIME,INROWS,INVARS,ILEVTYP,ILONE,IFIELDS,&
-   & INLEVS,ZLON0E,ZLATE,ZA,ZB,JPMAXLAT,JPMAXVAR,&
-   & JPMAXLEV)  
+  IOMASTER=1
+  CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLIMFILE),CDMODE='r',KIOMASTER=IOMASTER)
+  CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
+   & LDLATLONG=.TRUE.)
+  CALL IO_INQUIRE(YL_IOSTREAM,YL_IOREQUEST,&
+   & KLATS=INROWS,KLONS=ILONE,PLATS=ZLATE,&
+   & KNVARS=INVARS,KPARAMS=IFIELDS,KNLEVS=INLEVS,&
+   & PA=ZA,PB=ZB,KLEVS=ILEVS)
+  CALL CLOSE_IOREQUEST(YL_IOREQUEST)
+  CALL CLOSE_IOSTREAM(YL_IOSTREAM)
+  ZLON0E(:) = 0.0_JPRB
 
   ZDLONE(1:INROWS) = 2.0_JPRB * RPI / ILONE(1:INROWS)
 
   INPTE = SUM(ILONE(1:INROWS))
   INFLDS = SUM(INLEVS(1:INVARS))
 
-  ALLOCATE (ZEGRID(INPTE,INFLDS))
+  II=0
+  DO JVAR=1,INVARS
+    DO JLEV=1,INLEVS(JVAR)
+      II=II+1
+      IGRIB2D(II)=IFIELDS(JVAR)
+      ILEVS2D (II)=ILEVS(JLEV,JVAR)
+    ENDDO
+  ENDDO
 
-  IF (MYPROC == IOMASTER) THEN
-    CALL READGRIB(CLIMFILE,INVARS,IFIELDS,INLEVS,ZA,ZB,ZEGRID)
-  ENDIF
+  ALLOCATE (ZEGRID(INPTE,INFLDS,1))
+
+  CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLIMFILE),CDMODE='r',KIOMASTER=1)
+  CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
+   & KGRIB2D=IGRIB2D(1:INFLDS),KLEVS2D=ILEVS2D(1:INFLDS),&
+   & KPROMA=INPTE,LDISTRIBUTE=.FALSE.,LDLATLONG=.TRUE.)
+  CALL IO_GET(YL_IOSTREAM,YL_IOREQUEST,PR3=ZEGRID)
+  CALL CLOSE_IOREQUEST(YL_IOREQUEST)
+  CALL CLOSE_IOSTREAM(YL_IOSTREAM)
   IF (NPROC>1) CALL COMMFCE2(ZEGRID,INPTE,INFLDS)
 
 !---   Construct std of difference of two fields.
   CALL GSTATS(1871,0)
   DO JVAR=1,INFLDS
     DO JLEV=1,INPTE
-      ZEGRID(JLEV,JVAR)=SQRT(2.0_JPRB)*ZEGRID(JLEV,JVAR)
+      ZEGRID(JLEV,JVAR,1)=SQRT(2.0_JPRB)*ZEGRID(JLEV,JVAR,1)
     ENDDO
   ENDDO
   CALL GSTATS(1871,1)
@@ -190,7 +227,7 @@ ELSE
 
             DO JLON=1,ILONE(JLAT)
               I = I+1
-              ZEGRID(I,IOFF) = ZEGRID(I,IOFF)*ZFACHR
+              ZEGRID(I,IOFF,1) = ZEGRID(I,IOFF,1)*ZFACHR
             ENDDO
           ENDDO
         ENDIF
@@ -211,7 +248,7 @@ ELSE
   ENDDO
 
   CALL SUHIFCE(ZLON0E,ZDLONE,ZLATE,INROWS,ILONE,ZLONM,ZLATM,INPTM,&
-   & INPTE,INFLDS,ZEGRID,ZIGRID)  
+   & INPTE,INFLDS,ZEGRID(:,:,1),ZIGRID)  
 
   DEALLOCATE (ZEGRID,ZLONM,ZLATM)
 
@@ -353,42 +390,66 @@ MESSP_LOOP : DO jkglo=1,NGPTOT,NPROMA
              & 100._JPRB*sqrt(zane(istc:iendc,jlev+ioff))  
           ENDWHERE
         ELSEIF(ioff == NANEBU .or. ioff == NANEBV) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%U(jlev)
+          zvalm(istc:iendc,jlev) = zlimfac*FCEMN_DERIVED%U(jlev)
         ELSEIF(ioff == NANEBZ) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%Z(jlev)
+          zvalm(istc:iendc,jlev) = zlimfac*FCEMN_DERIVED%Z(jlev)
         ELSEIF(ioff == NANEBQ) THEN
 !         If LJB_NONLINEAR_CVHUM, Q is done within LLOBSV, above
-           zvalm(istc:iendc,jlev) = zlimfac*zfce(istc:iendc,jlev+NFCEBQ)
+          IF (IFCEBQ/=HUGE(IFCEBQ)) THEN
+             zvalm(istc:iendc,jlev) = zlimfac*zfce(istc:iendc,jlev+IFCEBQ)
+          ELSE
+            CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR Q NOT IN JB: 1')
+          ENDIF
         ELSEIF(ioff == NANEBT) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%T(jlev)
+          zvalm(istc:iendc,jlev) = zlimfac*FCEMN_DERIVED%T(jlev)
         ELSEIF(ioff == NANEBVO) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%VO(jlev)
+          IF (IPTJBVO/=HUGE(IPTJBVO)) THEN
+            zvalm(istc:iendc,jlev) = zlimfac*FCEMN3D(jlev,iptjbvo)
+           ELSE
+            CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR VORTICITY NOT IN JB: 1')
+          ENDIF
         ELSEIF(ioff == NANEBO3) THEN
 !         If LJB_NONLINEAR_CVO3, O3 is done within LLOBSV, above
-          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%O3(jlev)
+          IF (IPTJBO3/=HUGE(IPTJBO3)) THEN
+            zvalm(istc:iendc,jlev) = zlimfac*FCEMN3D(jlev,iptjbo3)
+           ELSE
+            CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR O3 NOT IN JB: 1')
+          ENDIF
         ELSEIF(ioff == NANEBSP) THEN
-          zvalm(istc:iendc,jlev) = zlimfac*FCEMN%PS
+          zvalm(istc:iendc,jlev) = zlimfac*FCEMN_DERIVED%PS
         ENDIF
       ENDDO
     ENDIF
 
     DO jlev=1,ilevx
       IF (ioff == NANEBU .or. ioff == NANEBV) THEN
-        zsigmodV = zmodfac * FCEMN%U(jlev)
+        zsigmodV = zmodfac * FCEMN_DERIVED%U(jlev)
       ELSEIF(ioff == NANEBZ) THEN
-        zsigmodV = zmodfac * FCEMN%Z(jlev)
+        zsigmodV = zmodfac * FCEMN_DERIVED%Z(jlev)
       ELSEIF(ioff == NANEBQ) THEN
-        zsigmodV = zmodfac * FCEMN%Q(jlev)
+        IF (IPTJBQ/=HUGE(IPTJBQ)) THEN
+          zsigmodV = zmodfac * FCEMN3D(jlev,iptjbq)
+        ELSE
+          CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR Q NOT IN JB: 2')
+        ENDIF
       ELSEIF(ioff == NANEBT) THEN
-        zsigmodV = zmodfac * FCEMN%T(jlev)
+        zsigmodV = zmodfac * FCEMN_DERIVED%T(jlev)
       ELSEIF(ioff == NANEBVO) THEN
-        zsigmodV = zmodfac * FCEMN%VO(jlev)
+        IF (IPTJBVO/=HUGE(IPTJBVO)) THEN
+          zsigmodV = zmodfac * FCEMN3D(jlev,iptjbvo)
+        ELSE
+          CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR VORTICITY NOT IN JB: 2')
+        ENDIF
       ELSEIF(ioff == NANEBO3) THEN
-        zsigmodV = zmodfac * FCEMN%O3(jlev)
+        IF (IPTJBO3/=HUGE(IPTJBO3)) THEN
+          zsigmodV = zmodfac * FCEMN3D(jlev,iptjbo3)
+        ELSE
+          CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR O3 NOT IN JB: 2')
+        ENDIF
       ELSEIF(LLOBSV) THEN
         zsigmodV = 0.0_JPRB
       ELSEIF(ioff == NANEBSP) THEN
-        zsigmodV = zmodfac * FCEMN%PS
+        zsigmodV = zmodfac * FCEMN_DERIVED%PS
       ELSE
         zsigmodV = 0.0_JPRB
       ENDIF

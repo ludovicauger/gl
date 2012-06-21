@@ -2,6 +2,8 @@ MODULE YOMNUD
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
+USE PARDIM
+
 IMPLICIT NONE
 
 SAVE
@@ -21,6 +23,17 @@ SAVE
 ! LNUDRM : nudging switch for root moisture
 ! LNUDSD : nudging switch for snow depth
 
+! LNDRIV : nudging switch for using horizontal mask 
+
+! LNUDTG : nudging switch for grid point temperature
+! LNUDQG : nudging switch for grid point specific humidity
+! LNUDUG : nudging switch for grid point U-wind
+! LNUDVG : nudging switch for grid point V-wind
+! LNUDPG : nudging switch for grid point surface pressure
+
+! LWNUDG : nudging switch for time variable coefficient
+
+
 ! NFNUDG : number of analysis time steps in memory
 ! NTNUDG : first vertical level where nudging is active
 
@@ -35,6 +48,14 @@ SAVE
 ! XNUDRM : nudging coefficient for root moisture
 ! XNUDSD : nudging coefficient for snow depth
 
+! XNUDTG : nudging coefficient for grid point temperature
+! XNUDQG : nudging coefficient for grid point specific humidity
+! XNUDUG : nudging coefficient for grid point U-wind
+! XNUDVG : nudging coefficient for grid point V-wind
+! XNUDPG : nudging coefficient for grid point surface pressure
+
+! XNUVERT(NFLEVG) : vertical profile of nudging coefficient
+
 INTEGER(KIND=JPIM) :: NFNUDG
 INTEGER(KIND=JPIM) :: NTNUDG
 LOGICAL :: LNUDG
@@ -48,6 +69,17 @@ LOGICAL :: LNUDST
 LOGICAL :: LNUDSV
 LOGICAL :: LNUDTE
 LOGICAL :: LNUDVO
+LOGICAL :: LNDRIV 
+
+LOGICAL :: LNUDTG 
+LOGICAL :: LNUDQG 
+LOGICAL :: LNUDUG 
+LOGICAL :: LNUDVG 
+LOGICAL :: LNUDPG 
+
+LOGICAL :: LWNUDG
+
+REAL(KIND=JPRB) :: XNUVERT(1:JPMXLE)
 REAL(KIND=JPRB) :: XNUDDI
 REAL(KIND=JPRB) :: XNUDLP
 REAL(KIND=JPRB) :: XNUDRM
@@ -58,4 +90,10 @@ REAL(KIND=JPRB) :: XNUDST
 REAL(KIND=JPRB) :: XNUDSV
 REAL(KIND=JPRB) :: XNUDTE
 REAL(KIND=JPRB) :: XNUDVO
+REAL(KIND=JPRB) :: XNUDTG 
+REAL(KIND=JPRB) :: XNUDQG 
+REAL(KIND=JPRB) :: XNUDUG 
+REAL(KIND=JPRB) :: XNUDVG 
+REAL(KIND=JPRB) :: XNUDPG 
+
 END MODULE YOMNUD

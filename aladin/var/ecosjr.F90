@@ -59,10 +59,10 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
 USE YOMCST   , ONLY : RCPD     ,RLVTT
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SP5VOR   ,SP5DIV   ,&
- & SP7VOR   ,SP7DIV   ,SPT      ,SPQ      ,SP5T     ,&
- & SP5Q     ,SP7T     ,SP7Q     ,SPSP     ,SP5SP    ,&
- & SP7SP    ,SPUB     ,SPVB     ,SP5UB    ,SP7UB    ,&
- & SP5VB    ,SP7VB  
+                      & SPT      ,SPQ      ,&
+                      & SP5T     ,SP5Q     ,&
+                      & SPSP     ,SP5SP, SPUB, SPVB, SP5UB, SP5VB
+USE YOMSPJB , ONLY : SP7VOR   ,SP7DIV   ,SP7T     ,SP7Q  , SP7SP, SP7UB, SP7VB
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG

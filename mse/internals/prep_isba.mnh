@@ -36,10 +36,13 @@ USE MODD_ISBA_n,      ONLY : TSNOW, XRESA, XLAI, CPHOTO,    &
                             XRESPBSTR, XRESPBSTR2,         &
                             XBIOMASSTR2_LAST,XBIOMASSTR2,  &
                             XBIOMASS_LAST,XBIOMASSTR_LAST, &
-                            XBSL_INIT_NITRO
+                            XBSL_INIT_NITRO,NPATCH, XWSAT, &
+                            XWG, XWGI, CISBA
 
 USE MODD_ISBA_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
 USE MODD_CO2V_PAR,   ONLY : XANFMINIT
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_PREP,       ONLY : XZS_LS
 !
 IMPLICIT NONE
 !
@@ -53,6 +56,7 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
 !*      0.2    declarations of local variables
 !
 INTEGER :: ILUOUT
+INTEGER :: JP
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Default of configuration
@@ -102,10 +106,31 @@ CALL PREP_HOR_ISBA_FIELD(HPROGRAM,'LAI    ',HATMFILE,HATMFILETYPE)
 CALL CLEAN_PREP_OUTPUT_GRID
 !-------------------------------------------------------------------------------------
 !
+!*      3.    Physical limitation: 
+!
+! No ice for force restore third layer:
+IF (CISBA == '3-L') THEN
+   DO JP=1,NPATCH
+      WHERE(XWG(:,3,JP) /= XUNDEF)
+        XWG(:,3,JP)  = MIN(XWG(:,3,JP)+XWGI(:,3,JP),XWSAT(:,3))
+        XWGI(:,3,JP) = 0.
+      END WHERE
+   ENDDO
+ENDIF
+!
+! Total water content should not exceed saturation:
+DO JP=1,NPATCH
+   WHERE(XWG(:,:,JP) /= XUNDEF .AND. (XWG(:,:,JP) + XWGI(:,:,JP)) > XWSAT(:,:) )
+      XWGI(:,:,JP) = XWSAT(:,:) - XWG(:,:,JP)
+   END WHERE
+ENDDO
+!-------------------------------------------------------------------------------------
+!
 !*      3.     Vertical interpolations of all variables
 !
 CALL PREP_VER_ISBA
 !
+DEALLOCATE(XZS_LS)
 !-------------------------------------------------------------------------------------
 !
 !*      4.     Half prognostic fields

@@ -160,7 +160,7 @@ int remove_file_(const char *filename);
 (*(s1) == *(s2) || *(s1) == (*(s2)) + odbA2aDIFF || *(s2) == (*(s1)) + odbA2aDIFF) && \
  strncasecmp(s1,s2,n) == 0)
 
-#define STRLEN(x)  ((x) ? strlen(x) : 0)
+#define STRLEN(x)  (((char *)(x)) ? strlen(x) : 0)
 
 /* For convenience & consistency */
 

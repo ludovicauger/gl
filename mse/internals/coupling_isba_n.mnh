@@ -60,7 +60,9 @@ USE MODD_ISBA_n,       ONLY : NSIZE_NATURE_P, NR_NATURE_P, CROUGH, NPATCH,      
                               XHO2IP, XHO2IM, XHO2JP, XHO2JM, TSNOW, CRESPSL,          &
                               XCE_NITRO, XCF_NITRO, XCNA_NITRO, LECOCLIMAP, CCPSURF
 
-USE MODD_DST_n,       ONLY: CDSTYN, XSFDST, NDSTMDE, NDST_MDEBEG
+USE MODD_DST_n,       ONLY: XSFDST,XEMISRADIUS,XEMISSIG
+USE MODD_DST_SURF,    ONLY: CDSTYN, NDSTMDE, NDST_MDEBEG
+USE MODE_DST_SURF
 !
 USE MODD_SNOW_PAR,     ONLY : XSNOWDMIN, XRHOSMAX_ES, XRHOSMIN_ES
 !
@@ -118,10 +120,10 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_HV, XP_SNOWFREE_ALB_VEG
 USE MODD_PACK_CH_ISBA,   ONLY : XP_SOILRC_SO2, XP_SOILRC_O3, XP_DEP
 
-USE MODD_CH_ISBA_n,      ONLY : CCH_DRY_DEP, LCH_BIO_FLUX, XDEP, &
-                                NSV_CHSBEG, NSV_CHSEND, NBEQ,    &
-                                CSV, NSV_DSTBEG,NSV_DSTEND,NDSTEQ
-USE MODD_DST_n,          ONLY : NVEGNO_DST
+USE MODD_CH_ISBA_n,      ONLY : CSV, CCH_DRY_DEP, LCH_BIO_FLUX, XDEP,   &
+                                NBEQ, NSV_CHSBEG, NSV_CHSEND, NBEQ,     &
+                                NSV_DSTBEG, NSV_DSTEND, NAEREQ, NDSTEQ, &
+                                NSV_AERBEG, NSV_AEREND, NSV_DSTBEG, NSV_DSTEND
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW
 
 USE MODE_SURF_SNOW_FRAC      
@@ -149,6 +151,8 @@ USE MODI_PACK_DIAG_PATCH_n
 USE MODI_UNPACK_ISBA_PATCH_n     
 USE MODI_UNPACK_CH_ISBA_PATCH_n     
 USE MODI_UNPACK_DIAG_PATCH_n     
+USE MODI_CH_AER_DEP
+USE MODI_DST_DEP
 ! 
 IMPLICIT NONE
 !
@@ -319,7 +323,7 @@ REAL, DIMENSION(:,:)  ,ALLOCATABLE :: ZSW_FORBIO
 INTEGER :: ISWB   ! number of spectral shortwave bands
 INTEGER :: JSWB   ! loop on number of spectral shortwave bands
 INTEGER :: JPATCH ! loop on patches
-INTEGER :: JSV
+INTEGER :: JSV, IDST, IMOMENT
 INTEGER :: JLAYER
 !
 ! logical units
@@ -409,7 +413,11 @@ CALL ADD_FORECAST_TO_DATE_SURF(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DA
 !
 PATCH_LOOP: DO JPATCH=1,NPATCH
 !
-   IF (NSIZE_NATURE_P(JPATCH) == 0 ) CYCLE
+   IF (NSIZE_NATURE_P(JPATCH) == 0 ) THEN
+     CALL UNDEF_ISBA_FORCING_OUTPUTS(JPATCH)
+     CALL UNDEF_CH_BIO(JPATCH)
+     CYCLE
+   END IF
 !
 ! Pack dummy arguments for each patch:
 !
@@ -685,27 +693,35 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
                           ZP_TA, ZP_PA, ZP_TRAD(:),                  &
                           XP_VEGTYPE_PATCH(:,NVT_NO),                &
                           XP_VEGTYPE_PATCH(:,NVT_ROCK),              &
-                          HSV(NSV_CHSBEG:NSV_CHSEND),                &
-                          XP_SOILRC_SO2,  XP_SOILRC_O3 , XP_DEP      )
+                          CSV(NSV_CHSBEG:NSV_CHSEND),                &
+                          XP_SOILRC_SO2,  XP_SOILRC_O3 ,             &
+                          XP_DEP(:,1:NBEQ)                           )
  
-       ZP_SFTS(:,NSV_CHSBEG:NSV_CHSEND) = - ZP_SV(:,NSV_CHSBEG:NSV_CHSEND)  &
-                                          * XP_DEP(:,:)
+      ZP_SFTS(:,NSV_CHSBEG:NSV_CHSEND) = - ZP_SV(:,NSV_CHSBEG:NSV_CHSEND)  &
+                                                  * XP_DEP(:,1:NBEQ)
+      IF (NAEREQ > 0 ) THEN
+        CALL CH_AER_DEP(ZP_SV(:,NSV_AERBEG:NSV_AEREND),&
+                         ZP_SFTS(:,NSV_AERBEG:NSV_AEREND),&
+                         ZP_USTAR, XP_RESA,ZP_TA,ZP_RHOA)   
+      END IF
     ELSE
       ZP_SFTS(:,NSV_CHSBEG:NSV_CHSEND) = 0.
+      ZP_SFTS(:,NSV_AERBEG:NSV_AEREND) = 0.
+
     ENDIF
   ENDIF
+
 ! --------------------------------------------------------------------------------------
 ! Dust deposition and emission:
 ! --------------------------------------------------------------------------------------
   IF(CDSTYN=='Y')THEN
+     IDST = NSV_DSTEND - NSV_DSTBEG + 1
      CALL COUPLING_DST_n(           &
-          HPROGRAM                  &   !I [char] Name of program
+           HPROGRAM                  &   !I [char] Name of program
           ,TSNOW%SCHEME             &   !I [char] name of snow scheme
           ,CCPSURF                  &   !I [char] name of option for Cp
           ,NSIZE_NATURE_P(JPATCH)   &   !I [nbr] number of points in patch
-          ,NSV_DSTBEG               &   !I [nbr] first index for dst
-          ,NSV_DSTEND               &   !I [nbr] last index for dst
-          ,NVEGNO_DST               &   !I [nbr] number of emitter classes
+          ,IDST                     &   !I [nbr] number of dust emissions variables
           ,JPATCH                   &   !I [idx] patch in question
           ,XP_CLAY(:,1)             &   !I [frc] mass fraction clay in first soil layer
           ,ZP_EXNA                  &   !I [J/kg/K] Exner function at atmospheric height
@@ -730,6 +746,19 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
           ,ZP_ZREF                  &   !I [m] reference height of wind
           ,XP_Z0_O_Z0H              &   !I [frc] Z0 (heat) over Z0 (momentum)
           )
+ !Transfer these fluxes to fluxes understandable by all moments
+     CALL MASSFLUX2MOMENTFLUX(                  &
+          ZP_SFTS(:,NSV_DSTBEG:NSV_DSTEND)      & !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
+          ,ZP_RHOA                              & !I [kg/m3] air density
+          ,XEMISRADIUS                          & !I [um] emitted radius for the modes (max 3)
+          ,XEMISSIG                             & !I [-] emitted sigma for the different modes (max 3)
+          )
+     
+!Modify fluxes due to dry deposition, we introduce a negative flux where dust is lost
+     CALL DST_DEP(ZP_SV(:,NSV_DSTBEG:NSV_DSTEND),&
+          ZP_SFTS(:,NSV_DSTBEG:NSV_DSTEND),&
+          ZP_USTAR, XP_RESA,ZP_TA,ZP_RHOA)
+
 
   ENDIF !Check on CDSTYN
 !
@@ -784,11 +813,13 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
    CALL DEALLOC_WORK
 !
 ! Get output dust flux if we are calculating dust
+IF (NDSTMDE .GE. 1) IMOMENT = INT(IDST / NDSTMDE)
    IF(CDSTYN=='Y')THEN
-     DO JSV = 1,NDSTMDE
-       XSFDST(:,JSV,JPATCH)=ZSFTS_TILE(:,NDST_MDEBEG+(JSV-1)*3,JPATCH)
-     ENDDO
+      DO JSV = 1,NDSTMDE
+         XSFDST(:,JSV,JPATCH)=ZSFTS_TILE(:,NDST_MDEBEG+(JSV-1)*IMOMENT,JPATCH)
+      ENDDO
    ENDIF
+
 !
 ENDDO PATCH_LOOP
 !
@@ -972,15 +1003,7 @@ INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
 INTEGER :: JJ   ! loop counter
 !
 !
-ZSFTQ_TILE   (:,KTILE) = XUNDEF
-ZSFTH_TILE   (:,KTILE) = XUNDEF
-ZSFCO2_TILE  (:,KTILE) = XUNDEF
-ZSFU_TILE    (:,KTILE) = XUNDEF
-ZSFV_TILE    (:,KTILE) = XUNDEF
-ZTRAD_TILE   (:,KTILE) = XUNDEF
-ZDIR_ALB_TILE(:,:,KTILE) = XUNDEF
-ZSCA_ALB_TILE(:,:,KTILE) = XUNDEF
-ZEMIS_TILE   (:,KTILE) = XUNDEF
+CALL UNDEF_ISBA_FORCING_OUTPUTS(KTILE)
 !
 DO JJ=1,KSIZE
    ZSFTQ_TILE      (KMASK(JJ),KTILE)  = ZP_SFTQ      (JJ)
@@ -1094,7 +1117,7 @@ INTEGER, INTENT(IN), DIMENSION(:) :: KMASK
 INTEGER :: JJ   ! loop counter
 !
 !
-ZSW_FORBIO(:,KTILE)   =  XUNDEF
+CALL UNDEF_CH_BIO(KTILE)
 !
 DO JJ=1,KSIZE
   ZSW_FORBIO(KMASK(JJ),KTILE) = 0.
@@ -1106,6 +1129,28 @@ ENDDO
 !
 !
 END SUBROUTINE UNPACK_CH_BIO
+!==========================================================================================
+SUBROUTINE UNDEF_ISBA_FORCING_OUTPUTS(KTILE)
+INTEGER, INTENT(IN) :: KTILE
+
+ZSFTQ_TILE   (:,KTILE) = XUNDEF
+ZSFTH_TILE   (:,KTILE) = XUNDEF
+ZSFCO2_TILE  (:,KTILE) = XUNDEF
+ZSFU_TILE    (:,KTILE) = XUNDEF
+ZSFV_TILE    (:,KTILE) = XUNDEF
+ZTRAD_TILE   (:,KTILE) = XUNDEF
+ZDIR_ALB_TILE(:,:,KTILE) = XUNDEF
+ZSCA_ALB_TILE(:,:,KTILE) = XUNDEF
+ZEMIS_TILE   (:,KTILE) = XUNDEF
+
+END SUBROUTINE UNDEF_ISBA_FORCING_OUTPUTS
+!==========================================================================================
+SUBROUTINE UNDEF_CH_BIO(KTILE)
+INTEGER, INTENT(IN) :: KTILE
+
+ZSW_FORBIO(:,KTILE)   =  XUNDEF
+
+END SUBROUTINE UNDEF_CH_BIO
 !==========================================================================================
 !
 END SUBROUTINE COUPLING_ISBA_n

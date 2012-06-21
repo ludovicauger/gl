@@ -16,7 +16,7 @@ if [[ $# -gt 2 ]] && [[ $1 = "-np" ]] ; then
   shift 2
 fi
 
-OMP_NUM_THREADS=${OMP_NUM_THREADS:=1}
+export OMP_NUM_THREADS=${OMP_NUM_THREADS:=1}
 MPL_MBX_SIZE=64000000 # for now
 MP_PROCS=$NPES
 MP_SHARED_MEMORY=yes
@@ -35,9 +35,9 @@ MP_HOSTFILE=node_file.$$
 echo "$NPES $(hostname)" | awk '{for(i=1;i<=$1;i++) print $2;}' > $MP_HOSTFILE
 # printenv | egrep ^MP_
 
-echo "Running: $*"
+echo "Running: env OMP_NUM_THREADS=${OMP_NUM_THREADS} $*"
 rc=0
-$* || rc=$?
+env OMP_NUM_THREADS=${OMP_NUM_THREADS} $* || rc=$?
 
 rm -f $MP_HOSTFILE
 

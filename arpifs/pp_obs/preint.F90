@@ -81,6 +81,7 @@ SUBROUTINE PREINT(KDLEN,KLEN,KSET,POROG,&
 !     E.Andersson 99-07-02 : Incorporate clouds
 !     F.Chevallier00-03-24 : Initialisation of ozone for RTTOV
 !     R. El Khatib : 01-08-07 Pruning options
+!     M.Hamrud  15-Jan-2006  Revised GPRCP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -132,7 +133,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRPP5(KDLEN,NFLEVG)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZQI(KDLEN,NFLEVG),ZQL(KDLEN,NFLEVG),ZDUM(KDLEN,NFLEVG)
 INTEGER(KIND=JPIM) :: ISET,ILEN,IOBSTYPE,IPOSM,JOBS,JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -307,11 +307,7 @@ CALL GPPREF(KDLEN,1,ILEN,NFLEVG,VAH,VBH,PALPH5,PRESH5,PRESF5)
 
 !*          1.5.1  PRELIMINARY COMPUTATION
 
-ZQI(:,:)=0.0_JPRB
-ZQL(:,:)=0.0_JPRB
-ZDUM(:,:)=0.0_JPRB
-CALL GPRCP(KDLEN,1,ILEN,NFLEVG,PQF5(1,1),ZQI,ZQL,ZDUM,ZDUM,ZDUM,&
-           &PCP5,PRF5,PKAP5)
+CALL GPRCP(KDLEN,1,ILEN,NFLEVG,PQ=PQF5(1,1),PCP=PCP5,PR=PRF5,PKAP=PKAP5)
 
 !*          1.5.2  GEOP. CALCULATION
 

@@ -31,6 +31,7 @@ SUBROUTINE SUTRANS
 !        R. El Khatib 03-01-24 LMPOFF
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib  07-Apr-2005 NPROMATR saved in YOMTRANS
+!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -44,6 +45,7 @@ USE YOMMP    , ONLY : LSPLIT   ,NAPSETS  ,LIMP    ,NCOMBFLEN, LIMP_NOOLAP
 USE YOMTRANS , ONLY : NPROMATR ,NEPROMATR
 USE YOEPHY   , ONLY : LERADI
 USE YOMWAVELET , ONLY : LJBWAVELET, NMAX_RESOL
+USE YOMCOAPHY , ONLY : NPHYINT
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IRESOL
@@ -72,6 +74,7 @@ ENDIF
 !GM I would have prefered to have used LRADGRID but it has not been set yet
 !GM Use of LERADI is therefore a compromise here
 IF( LERADI ) NMAX_RESOL=NMAX_RESOL+1
+IF( NPHYINT > 0) NMAX_RESOL=NMAX_RESOL+1
 NPROMATR = 0
 
 CALL POSNAM(NULNAM,'NAMTRANS')

@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
 SUBROUTINE CPG_DYN_AD( &
  ! --- INPUT IN TL ----------------------------------------------------
  & CDCONF, &

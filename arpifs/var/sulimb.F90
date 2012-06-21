@@ -32,7 +32,7 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMLIMB  , ONLY : Y_LIMBGRP_TABLE, NLIMBGRP,  &
-  &  IRTLIMB_LIST, NRTLIMB_LIST, MSENSOR_MIPAS
+  &  IRTLIMB_LIST, NRTLIMB_LIST, MSENSOR_MIPAS, MSENSOR_MLS
 USE YOMANCS  , ONLY : NMDI
 USE YOMCOCTP , ONLY : NLIMB, CCMOOTP, NGPSRO, NLRAD
 USE YOMDIMO  , ONLY : JPXVAR
@@ -181,6 +181,7 @@ ENDDO
 !         of GETSATID)
 
 IRTLIMB_LIST(1,1:3) = (/ 60,11, 1 /)          ! Envisat-1
+IRTLIMB_LIST(2,1:3) = (/785, 9, 3 /)          ! EOS-Aura
 
 DO J=1,NLIMBGRP
  
@@ -196,11 +197,23 @@ DO J=1,NLIMBGRP
 
         ISENSOR=Y_LIMBGRP_TABLE(J)%sensor
 
-        IF(JISERIES == 11) JOT(NLIMB)%jost(J)%sname(1:8) = 'ENVISAT '
+        SELECT CASE (JISERIES)
+         CASE (11)
+           JOT(NLIMB)%jost(J)%sname(1:8) = 'ENVISAT '
+         CASE (9)
+           JOT(NLIMB)%jost(J)%sname(1:8) = 'EOS     '
+        END SELECT
+
         WRITE(JOT(NLIMB)%jost(J)%sname(9:10),'(I2)') &
            &  Y_LIMBGRP_TABLE(J)%rtid  
         JOT(NLIMB)%jost(J)%sname(18:24) = 'SENSOR='
-        IF(ISENSOR==MSENSOR_MIPAS) JOT(NLIMB)%jost(J)%sname(25:29) = 'MIPAS'
+
+        SELECT CASE (ISENSOR)
+         CASE (MSENSOR_MIPAS)
+           JOT(NLIMB)%jost(J)%sname(25:29) = 'MIPAS'
+         CASE (MSENSOR_MLS)
+           JOT(NLIMB)%jost(J)%sname(25:27) = 'MLS'
+        END SELECT
 
       ENDIF
     ENDDO

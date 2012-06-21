@@ -1,5 +1,5 @@
 //
-//  Data layout (schema) for CY28R2
+//  Data layout (schema) for CY30R2 : 
 //
 //  ECMASCR & ECMA table hierarchy:
 //
@@ -20,8 +20,8 @@
 //     15  |     |     |     |     |     +---> atovs_pred
 //     16  |     |     |     |     +---> limb
 //     17  |     |     |     |     +---> radar_station
-//     18  |     |     |     |     +---> radar
-//     19  |     |     |     |     |     +---> radar_body
+//     18  |     |     |     |     +---> radar            
+//     19  |     |     |     |     |     +---> radar_body 
 //     20  |     |     |     +---> bufr
 //     21  |     |     |     +---> body
 //     22  |     |     |     +---> errstat
@@ -52,11 +52,14 @@
 //
 // Variables
 //
-
+#ifndef ECMWF
 SET  $NMXUPD = 3; // Maximum number of updates supported with this layout
+#endif
+#ifdef ECMWF
+SET  $NMXUPD = 10; // Maximum number of updates supported with this layout
+#endif
 SET  $NUMAUX = 2; // No. of auxiliary obsvalue's per body; aux1 ==> aux[$NUMAUX]
 SET  $NUMTHBOX = 3; // No. of thinning boxes (see also ifs/module/yomdb.F90)
-
 
 // Aligned tables (contain the same no. of rows when requested over the @LINK)
 RESET ALIGN;
@@ -134,7 +137,7 @@ CREATE TYPE status_t AS (
   constant bit1,
   experimental bit1,
   whitelist bit1,
-#endif /* ECMA */
+#endif //* ECMA *//
 );
 
 CREATE TYPE instrm_t = pk1int;
@@ -177,6 +180,7 @@ CREATE TYPE datum_flag_t AS (
 
 #ifdef ECMA
 CREATE TYPE level_t AS (
+  //id bit9,                              // PILOT LEV. ID.
   maxwind bit1,                         // MAX WIND LEVEL
   tropopause bit1,                      // TROPOPAUSE 
   D_part bit1,                          // D PART
@@ -187,7 +191,7 @@ CREATE TYPE level_t AS (
   signwind bit1,                        // SIGNIFICANT WIND LEVEL
   signtemp bit1,                        // SIGNIFICANT TEMPR. LEVEL
 );
-#endif /* ECMA */
+#endif //* ECMA *//
 
 CREATE TYPE report_event1_t AS (
   no_data bit1,  
@@ -239,7 +243,7 @@ CREATE TYPE report_blacklist_t AS (
   andate bit1,
   antime bit1,
 );
-#endif /* ECMA */
+#endif //* ECMA *//
 
 CREATE TYPE datum_event1_t AS (
   vertco_missing bit1,  
@@ -289,7 +293,7 @@ CREATE TYPE datum_blacklist_t AS (
   winchan_dep bit1,
   obs_t bit1,
 );
-#endif /* ECMA */
+#endif //* ECMA *//
 
 CREATE TYPE varno_presence_t AS (
                       // presence of (any) ...
@@ -338,6 +342,9 @@ CREATE TABLE desc AS (
   timeslot_index @LINK,  
 
   latlon_rad pk1int, // ==1 if (lat,lon) is in radians, ==0 if in degrees 
+
+  // Ensemble Data Assimilation (enda)-setup
+  enda_member     pk1int, // enda-member number : 0=control, >0 member#
 );
 
 CREATE TABLE ddrs AS (
@@ -366,8 +373,8 @@ CREATE TABLE timeslot_index AS ( // More direct access to time slot data
 );
 
 CREATE TABLE index AS (
-  target pk1int,  
-  procid pk1int,  // normally the same as pool number, too
+  target pk1int,  // Target pool number for CCMA
+  procid pk1int,  // normally the same as pool number (in ECMA)
   tslot pk1int,  
   kset pk1int,  
   abnob pk1int,  
@@ -386,6 +393,7 @@ CREATE TABLE hdr AS (
   zone pk9int,                          // Used by Meteo France
   date YYYYMMDD,                        // OBS. DATE
   time HHMMSS,                          // OBS. EXACT TIME
+  enda_count pk1int,                    // Number of enda-members active for this hdr-entry
   status STATUS_t,                      // REPORT'S STATUS
   event1 REPORT_EVENT1_t,               // REPORT'S EVENTS (PART 1)
   sortbox pk1int,                       // SORTING BOX
@@ -395,6 +403,7 @@ CREATE TABLE hdr AS (
   ident pk1int,                         // Integer equivalent of STATION ID (or zero)
   lat pk9real,                          // LATITUDE
   lon pk9real,                          // LONGITUDE
+  country_code pk1int,                  // Observation's (dialing) country code (i.e. 44=U.K., 33=France, 358=Finland etc.)
   stalt pk9real,                        // ALTITUDE
   modoro pk9real,                       // MODEL'S OROGRAPHY
   trlat pk9real,                        // TRANSFORMED LAT.
@@ -429,14 +438,14 @@ CREATE TABLE hdr AS (
   sonde_type pk1int,                    // In order to do bias corr. of TEMPs
   satem_instdata pk1int,                // INS. DATA USED IN PROC. for old-SATEM
   satem_dataproc pk1int,                // DATA PROC. TECHNIQUE USED for old-SATEM
-#endif /* ECMA */
+#endif //* ECMA *//
 );
 
 #ifdef ECMA
 CREATE TABLE bufr AS (
   msg bufr, // Just a set of 4-byte sequences after each other
 );
-#endif
+#endif //* ECMA *//
 
 CREATE TABLE sat AS (
   satid pk1int,                        // Integer equivalent to statid@hdr or 0; same as ident@hdr
@@ -445,11 +454,11 @@ CREATE TABLE sat AS (
   satob @LINK,  
   limb  @LINK,
 #ifdef ECMA
-  scatt @LINK,  
-  ssmi @LINK,  
+  scatt @LINK,
+  ssmi @LINK,
   radar_station @LINK,
   radar @LINK,
-#endif /* ECMA */
+#endif //* ECMA *//
 );
 
 
@@ -520,13 +529,13 @@ CREATE TABLE atovs AS (
   iterno_conv_1dvar pk1int,             // 1D VAR NO. OF ITER. FOR CONVERGENCE
   failure_1dvar pk1int,                 // 1D VAR FAILURE INDICATOR
   landsea_obs pk1int,                   //  land/sea surface from obs report
-#endif /* ECMA */
+#endif //* ECMA *//
 #ifdef CCMA
   scanline pk1int,                      // SCAN LINE NUMBER                   
   fov pk1int,                           // FIELD OF VIEW NUMBER               
   cldcover pk1int,                      // CLOUD PERCENTAGE FROM VISNIR FOR AIRS
   zenith pk9real,                       // SATELLITE ZENITH ANGLE 
-#endif /* CCMA */
+#endif //* CCMA *//
   atovs_pred @LINK,  
 );
 
@@ -554,7 +563,7 @@ CREATE TABLE scatt AS (
   uwi_esa[2] pk1int,                    // UWI ESA FLAG (2 x actually 12 bit words)
   scatt_body @LINK,  
 );
-#endif /* ECMA */
+#endif //* ECMA *//
 
 
 #ifdef ECMA
@@ -594,7 +603,8 @@ CREATE TABLE radar AS (
   failure_1dv      pk1int,          // Indicateur d'erreurs du 1Dvar
   radar_body  @LINK,
 );
-#endif /* ECMA */
+#endif //* ECMA *//
+
 -- The following depends on rtlimb instruments (jpmxtan in mod_rtlimb_cparam),
 -- so watch for it!
 SET $mx_limb_tan = 17;
@@ -607,14 +617,16 @@ CREATE TABLE limb AS (
 #ifdef ECMA
   cloud_index[$mx_limb_tan] pk9real,     // Remedios & Spang cloud index
   window_rad[$mx_limb_tan] pk9real,      // Radiance in 960.7 cm-1 channel
-#endif /* ECMA */
+#endif //* ECMA *//
 );
 
 CREATE TABLE body AS (
   varno pk1int,                         // VARIABLE NUMBER
   vertco_type pk1int,                   // VERTICAL COORDINATE TYPE
   anflag DATUM_FLAG_t,                  // OBSERVATION FLAGS
-  status STATUS_t,                      // OBSERVATION STATUS
+  enda_count pk1int,                    // Number of enda-members active for this body-entry
+  // status STATUS_t,                      // OBSERVATION STATUS
+  status TYPEOF(status@hdr),            // New feature; equivalent to old def : "status STATUS_t"
   event1 DATUM_EVENT1_t,                // OBSERVATION EVENTS (PART 1)
   entryno pk1int,                       // ENTRY SQ. NO. 
   press pk9real,                        // VERTICAL COORDINATE REFERENCE 1
@@ -632,7 +644,7 @@ CREATE TABLE body AS (
   event2 DATUM_EVENT2_t,                // DATUM EVENTS (PART 2) WORD POS.
   ppcode pk1int,                        // PRESSURE CODE
   level LEVEL_t,                        // PILOT LEVEL ID.
-#endif /* ECMA */
+#endif //* ECMA *//
   an_depar pk9real,                     // OBSERVED MINUS ANALYSED VALUE
   fg_depar pk9real,                     // OBSERVED MINUS FIRST GUESS VALUE
   fg_check[2] pk9real,  
@@ -649,7 +661,7 @@ CREATE TABLE body AS (
   mf_vertco_type pk1int,                // vertical coordinate type
   mf_log_p pk9real,                     // pressure used in CANARI (Log P)
   mf_stddev pk9real,                    // obs. std dev at bottom layer
-#endif /* CANARI */
+#endif //* CANARI *//
 );
 
 CREATE TABLE errstat AS (
@@ -697,7 +709,7 @@ CREATE TABLE ssmi_body AS (
   cc [2] pk9real,          // new      , CLOUD COVER, PROF.
   tcwv_fg_err pk9real,         // TCWV FG  -> MDB1DREP
 );
-#endif /* ECMA */
+#endif //* ECMA *//
 
 
 #ifdef ECMA
@@ -720,11 +732,11 @@ CREATE TABLE radar_body AS (
   polarisation  pk9real,             // polarite
   anaprop       pk1int,              // Indicateur d'anaprop
   reflcost      pk9real,             // fonction cout du 1Dvar
-
+  azimuth       pk9real,             // azimuth (de la mesure (angle N/radar->pixel))
   press          pk9real,         // pression 1Dvar
   temp[2]        pk9real,         // tempe 1Dvar
   q[2]           pk9real,         // humidite specifique 1Dvar
   temp_1dv       pk9real,         // erreur 1Dvar sur temp
   q_1dv          pk9real,         // erreur 1Dvar sur q
 );
-#endif /* ECMA */
+#endif //* ECMA *//

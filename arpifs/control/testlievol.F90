@@ -50,6 +50,8 @@ SUBROUTINE TESTLIEVOL
 !        C. Fischer : 03-09-30 remove call to suellt
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        M.Hamrud      01-Dec-2005 Generalized IO scheme
+!        M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
 
 !     ------------------------------------------------------------------
 
@@ -60,15 +62,15 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMCT1   , ONLY : N1HIS
 USE YOMCVA   , ONLY : YVAZX
 USE YOMVAR   , ONLY : NSIM4D
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL      ,&
- & SPSPD    ,SPSVD    ,SPNHX   ,&
- & SPSP     ,SPOR     ,SPUB     ,SPVB  
+USE YOMSP    , ONLY : SPA3, SPA2, SPA1,SPOR
 USE YOEPHY   , ONLY : LEPCLD
-USE YOPHNC   , ONLY : LERADSW2
+USE YOPHNC   , ONLY : LERADSW2, LENCLD2
 USE YOERAD   , ONLY : NTSW, NSW
 USE YOEPHLI  , ONLY : LPHYLIN
 USE CONTROL_VECTORS
 USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL,REACT_CLOUD_GFL
+USE YOMGFL   , ONLY : GFL
+USE YOM_YGFL , ONLY : YA, YL, YI
 
 !     ------------------------------------------------------------------
 
@@ -152,9 +154,7 @@ CALL CAININ(YL_ZVATRA(1))
 
 LLINOR=.FALSE.
 LLSPOR=.FALSE.
-CALL SUSPEC(LLFIRST,2,SPVOR,SPDIV,SPT,SPGFL,&
- & SPSPD,SPSVD,SPNHX,SPSP,SPOR,SPUB,SPVB,LLINOR,&
- & LLSPOR)  
+CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=2)
 
 WRITE (NULOUT,*) 'NORM AFTER SUSPEC - ANALYSIS'
 WRITE(0,*) 'NORM AFTER SUSPEC - ANALYSIS -mj'
@@ -175,6 +175,14 @@ IF (LEPCLD) THEN
   LEPCLD=.FALSE.
   LLPCLD=.TRUE.
   CALL DEACT_CLOUD_GFL
+ENDIF
+
+! Put perturbation of cloud variables to zero
+
+IF (LENCLD2) THEN
+  GFL(:,:,YA%MP,:) = 0.0_JPRB
+  GFL(:,:,YL%MP,:) = 0.0_JPRB
+  GFL(:,:,YI%MP,:) = 0.0_JPRB
 ENDIF
 
 ! Change to just 2 spectral intervals for shortwave radiation
@@ -232,7 +240,7 @@ JLAMDA=0
 
 !*       3.2   COMPUTATION OF ( STATE + PERT )
 
-IF (LEPCLD) THEN
+IF (LEPCLD .OR. LENCLD2) THEN
   CALL SUGRIDU(0)
 ENDIF
 

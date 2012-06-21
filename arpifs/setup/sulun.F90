@@ -18,7 +18,8 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
  & NULFP11  ,NULFP12  ,NULFP13  ,NULFP14  ,NULFP15  ,&
  & NULFPOS  ,NSCRTCH  ,NULERR   ,NULREF   ,&
  & NULRAD   ,NUO3CH1  ,NUO3CH2  ,NTCSR    ,NULRTL   ,&
- & NSCASPE  ,NSCASIG  ,NSCATAB  ,NEGASH   ,NULTRAJHR
+ & NSCASPE  ,NSCASIG  ,NSCATAB  ,NEGASH   ,NULTRAJHR,NULTRAJBG
+
 
 #ifdef DOC
 
@@ -95,6 +96,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NCMAFL   ,NPOSSH   ,&
 !                   N. Bormann      : 04-12-23 Unit number for RTLIMB coeffs.
 !                   V. Guidard    01-Apr-2004 unit number for Jk input
 !                   K. Yessad     13-Sep-2005 add NULTRAJHR.
+!                   K. Yessad     01-Mar-2006 add NULTRAJBG.
 !     ------------------------------------------------------------------
 #endif
 
@@ -167,6 +169,7 @@ NTRJSH     = 71
 NULTRAJHR  = 72
 NEFLSS     = 73
 NULFPOS    = 74
+NULTRAJBG  = 75
 NULTMP     = 77
 NEFLS      = 78
 NINMSH     = 79
@@ -243,7 +246,7 @@ WRITE(UNIT=KULOUT,FMT='(&
  & NULFP07, NULFP08, NULFP09, NULFP10, NULFPOS, NSCRTCH  
 WRITE(UNIT=KULOUT,FMT='(&
  & '' NULERR = '',I3,'' NULREF = '',I3,&
- & '' NULRAD = '',I3,'' NULRTL = '',I3,)')&
+ & '' NULRAD = '',I3,'' NULRTL = '',I3)')&
  & NULERR, NULREF, NULRAD, NULRTL  
 WRITE(UNIT=KULOUT,FMT='(&
  & '' NULFP11 = '',I3,'' NULFP12 = '',I3,'' NULFP13 = '',I3,&
@@ -255,6 +258,7 @@ WRITE(UNIT=KULOUT,FMT='(&
  & NUO3CH1,NUO3CH2  
 WRITE(UNIT=KULOUT,FMT='('' NEGASH = '',I3)') NEGASH
 WRITE(UNIT=KULOUT,FMT='('' NULTRAJHR = '',I3)') NULTRAJHR
+WRITE(UNIT=KULOUT,FMT='('' NULTRAJBG = '',I3)') NULTRAJBG
 
 !     ------------------------------------------------------------------
 

@@ -27,6 +27,7 @@ CREATE VIEW pre_thinn_robhdr_2 AS
          trlat, trlon,                 // r/o
      	 lat, lon,                     // r/o
          zenith,                       // r/o
+         scanline,                     // r/o
          thinningkey[1:$NUMTHBOX] UPDATED,      // u
          thinningtimekey UPDATED       // u
   FROM   timeslot_index, index, hdr, sat, atovs

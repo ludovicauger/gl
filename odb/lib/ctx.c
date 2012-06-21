@@ -25,8 +25,8 @@
 #define CTX_HASHSIZE 223U
 #endif
 
-PRIVATE int CTX_mylock = 0; /* A specific OMP-lock; initialized once only in
-			       odb/lib/codb.c, routine codb_init_omp_locks_() */
+PRIVATE o_lock_t CTX_mylock = 0; /* A specific OMP-lock; initialized only once in
+				    odb/lib/codb.c, routine codb_init_omp_locks_() */
 
 PRIVATE uint CTX_hashsize = 0;
 

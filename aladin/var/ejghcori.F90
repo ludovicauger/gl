@@ -1,5 +1,5 @@
-SUBROUTINE EJGHCORI(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,&
- & KSPSTA,KSPEND,KNVALUE)  
+SUBROUTINE EJGHCORI(LDTOUQ,PSP3D,PSP2D,KSPSTA,KSPEND,KNVALUE)
+  
 
 !**** *EJGHCORI*   - DIVISION OF NORMALISED BACKGROUND ERRORS
 !                   IN SPECTRAL SPACE, FOR A GIVEN ZONAL WAVENUMBER,
@@ -18,11 +18,8 @@ SUBROUTINE EJGHCORI(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,&
 !        INPUT:
 !               LDTOUQ : .TRUE. The Q field may be modified
 !                        .FALSE. The Q field is not touched
-!               PSPVOR : Vorticity
-!               PSPDIV : Divergence
-!               PSPT   : Temperature
-!               PSPGFL : GFL
-!               PSPSP  : Surface Pressure
+!               PSP3D  : 3d fields
+!               PSP2D  : Surface Pressure
 !               KSPSTA : First spectral coefficient treated
 !               KSPEND : Last spectral coefficient treated
 !               KNVALUE: JN-values for each spectral coefficient
@@ -52,33 +49,30 @@ SUBROUTINE EJGHCORI(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,&
 !        C. Fischer  99-11-04  Phase with CY21T2_r5 (remove lstabal)
 !        C. Fischer  01-03-16  fgscnm now a f90 structure
 !        C. Fischer  03-04-08  for cy26 - revert do-loops ... in a scalar way
-!        C. Soci     04-10-08  CY29 phasing - (LSYNCSTATS added) 
+!        C. Soci     04-10-08  CY29 phasing - (LSYNCSTATS added)
+!        B. Chapnik  06-03-03  CY30R2 phasing 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX   ,NMSMAX
-USE YOMJG    , ONLY : FGSCNM
+USE YOMJG    , ONLY : FGSCNM3D, FGSCNM2D, N_SPJB_VARS, SPJB_VARS_INFO
 USE YOMMP    , ONLY : MYLEVS, NPSP
 USE YEMLAP   , ONLY : MVALUE
-USE YOM_YGFL , ONLY : YQ
 USE YOMGSTATS, ONLY : LSYNCSTATS
 
 IMPLICIT NONE
 
-LOGICAL           ,INTENT(IN)    :: LDTOUQ 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVOR(:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIV(:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT(:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPGFL(:,:,:) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
+LOGICAL           ,INTENT(IN)    :: LDTOUQ
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP3D(:,:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP2D(:,:)  
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSPEND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNVALUE(:) 
 ! === END OF INTERFACE BLOCK ===
 
-INTEGER(KIND=JPIM) :: IKSTAR, ILV, IM, IN, JLV, JNM
+INTEGER(KIND=JPIM) :: IKSTAR, ILV, IM, IN, JLV, JNM, JFIELD, IPTJB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fkstar.h"
@@ -94,18 +88,20 @@ DO JNM=KSPSTA,KSPEND
   IN=KNVALUE(JNM)
   IM= MVALUE(JNM)
   IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-  DO JLV=1,NFLEVL
-    ILV=MYLEVS(JLV)
-    PSPVOR(JLV,JNM) = PSPVOR(JLV,JNM)/FGSCNM%VOR(ILV,IKSTAR)
-    PSPDIV(JLV,JNM) = PSPDIV(JLV,JNM)/FGSCNM%DIV(ILV,IKSTAR)
-    PSPT(JLV,JNM)   = PSPT(JLV,JNM)  /FGSCNM%TU (ILV,IKSTAR)
-    IF (LDTOUQ .AND. YQ%LSPJB) THEN
-      PSPGFL(JLV,JNM,YQ%MPSPJB) = PSPGFL(JLV,JNM,YQ%MPSPJB)/FGSCNM%Q(ILV,IKSTAR)
+  DO JFIELD=1,N_SPJB_VARS
+    IPTJB=SPJB_VARS_INFO(JFIELD)%IPTJB
+
+    IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+      IF (NPSP==1) THEN
+        PSP2D(JNM,IPTJB) = PSP2D(JNM,IPTJB)/FGSCNM2D(IKSTAR,IPTJB)
+      ENDIF
+    ELSE
+      DO JLV=1,NFLEVL
+        ILV=MYLEVS(JLV)
+        PSP3D(JLV,JNM,IPTJB) = PSP3D(JLV,JNM,IPTJB)/FGSCNM3D(ILV,IKSTAR,IPTJB)
+      ENDDO
     ENDIF
   ENDDO
-  IF(NPSP == 1) THEN
-    PSPSP(JNM) = PSPSP(JNM)/FGSCNM%PSU(IKSTAR)
-  ENDIF
 ENDDO
 !$OMP END PARALLEL DO
 IF (.NOT.LSYNCSTATS) CALL GSTATS(1096,1)

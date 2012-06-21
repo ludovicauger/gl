@@ -1,5 +1,5 @@
 #!/bin/ksh
-#simulobs2odb       version:  20030723
+#simulobs2odb       version:  20050909
 set -euxv
 
 #=======================================================================
@@ -10,7 +10,7 @@ set -euxv
 #     Purpose     : Create ODB from the given text files
 #                               
 #     Usage       : simulobs2odb  [-l dbname] [-i file] [-n npools] [-c]
-#     -----                       [-r rptfile] [-h]
+#     -----                       [-r rptfile] [-h] [-x perl]
 #                                            
 #     Parameters  : -l dbname  - database name (default = 'ECMA')
 #     ----------    -i file    - input text file(s) (supplied for each files)
@@ -18,7 +18,7 @@ set -euxv
 #                   -n npools  - number of pools to be created
 #                   -c         - clean start (removes *.a,*.x,*.o files)
 #                   -h         - copy *.h -files to database directory
-#                   -x alternate perl executable (default=perl)
+#                   -x alternate perl executable (default=perl5 or if not available perl)
 #
 #=======================================================================
 set +xv 
@@ -40,7 +40,7 @@ rptinput=""
 npools=0
 thinning=1 # take all obs. -- that's what we only support for now
 clean=0
-perl=perl
+perl=perl5
 
 while getopts hl:i:s:n:cr:x:  option
 do
@@ -66,6 +66,8 @@ if [[ "$dbname" = "" ]] ; then
   echo "***Error: No database name supplied"
   errflg=1
 fi
+
+perl=$((whence "$perl" 2>/dev/null || echo "perl") | tail -1)
 
 #=======================================================================
 #   Check parameters
@@ -125,8 +127,10 @@ function print_output {
 
 thisdir=$(pwd)
 
-[[ $clean -eq 0 ]] || rm -rf $WDIR/$dbname
-mkdir -p $WDIR/$dbname 2>/dev/null || :
+dbdir=$WDIR/$(basename $dbname)
+dbname=$(basename $dbname | $perl -pe 's/\..*//')
+[[ $clean -eq 0 ]] || rm -rf $dbdir
+mkdir -p $dbdir 2>/dev/null || :
 
 #=======================================================================
 # Generate input file(s) directly from report files (if present)
@@ -135,17 +139,17 @@ mkdir -p $WDIR/$dbname 2>/dev/null || :
 if [[ "$rptinput" != "" ]] ; then
   filelist=$(cat $rptinput | env ODB_DBNAME=$dbname $perl -w $ODB_BINPATH/rpt2simul.pl)
   input="${input}$filelist "
-  mv $dbname.ddl $WDIR/$dbname
+  mv $dbname.ddl $dbdir
 else
   if [[ -f $dbname.ddl ]] ; then
-    if [[ ! -f $WDIR/$dbname/$dbname.ddl ]] || \
-       [[ $dbname.ddl -nt $WDIR/$dbname/$dbname.ddl ]] ; then
-      cp $dbname.ddl $WDIR/$dbname/$dbname.ddl
+    if [[ ! -f $dbdir/$dbname.ddl ]] || \
+       [[ $dbname.ddl -nt $dbdir/$dbname.ddl ]] ; then
+      cp $dbname.ddl $dbdir/$dbname.ddl
     fi
-    chmod u+w $WDIR/$dbname/$dbname.ddl
+    chmod u+w $dbdir/$dbname.ddl
     if [[ $hfiles -eq 1 ]] ; then
-      cp $WDIR/*.h $WDIR/$dbname/ 2>/dev/null || :
-      chmod u+rw $WDIR/$dbname/*.h 2>/dev/null || :
+      cp $WDIR/*.h $dbdir/ 2>/dev/null || :
+      chmod u+rw $dbdir/*.h 2>/dev/null || :
     fi
   fi
   filelist=""
@@ -163,19 +167,25 @@ for f in $input
 do
   if [[ -f $f ]] ; then
     tmp=$(basename $f).$$.__
-    $perl -w $ODB_BINPATH/simulobs.pl < $f > $WDIR/$dbname/$tmp || {
+    prefix=$dbdir/$tmp
+    rm -f $prefix $prefix.extra $prefix.out
+    (cat $f; echo ""; echo "") | $perl -w $ODB_BINPATH/simulobs.pl $prefix || {
       rc=$?
       echo "***Error: $ODB_BINPATH/simulobs.pl on file '$f' failed. Error code = $rc"
       errflg=1
     }
-    poolno=$(egrep -i '^#/poolno=' $WDIR/$dbname/$tmp | $perl -pe 's|^#/poolno=\s*(\d+)\s*.*|$1|')
-    if [[ "$poolno" != "" ]] ; then
-       if [[ $poolno -gt $maxpoolno ]] ; then
-          maxpoolno=$poolno
-       fi
+    if [[ -f $prefix.extra && -f $prefix.out ]] ; then
+      cat $prefix.extra $prefix.out > $prefix
+      rm -f $prefix.extra $prefix.out
+      poolno=$(egrep -i '^#/poolno=' $prefix | $perl -pe 's|^#/poolno=\s*(\d+)\s*.*|$1|')
+      if [[ "$poolno" != "" ]] ; then
+         if [[ $poolno -gt $maxpoolno ]] ; then
+            maxpoolno=$poolno
+         fi
+      fi
+      prep_input="${prep_input}-i $tmp "
+      tmp_filelist="$tmp_filelist$tmp "
     fi
-    prep_input="${prep_input}-i $tmp "
-    tmp_filelist="$tmp_filelist$tmp "
   else
     echo "***Error: Unable to locate input file '$f'"
     errflg=1
@@ -194,8 +204,8 @@ export ODB_IOASSIGN_MAXPROC=$npools
 
 #=======================================================================
 
-cd $WDIR/$dbname || {
-  echo "***Error: Cannot cd to database directory '$WDIR/$dbname'"
+cd $dbdir || {
+  echo "***Error: Cannot cd to database directory '$dbdir'"
   exit 1
 }
 
@@ -213,9 +223,7 @@ export ODB_SETUP_SHELL=/bin/ksh
 stdout=$WDIR/simulobs2odb.out
 cat /dev/null > $stdout
 
-set -x
-banner Simulobs2odb
-set +x
+odb_banner Simulobs2odb
 pwd 
 
 if [[ $clean = 1 ]] ; then

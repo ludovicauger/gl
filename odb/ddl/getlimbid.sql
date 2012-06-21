@@ -1,14 +1,13 @@
 //
 //-- ODB/SQL file 'getlimbid.sql'
 //
-//   Last updated:  22-Nov-2004
+//   Last updated:  30-Jun-2005
 //
 
 READONLY;
 
 CREATE VIEW getlimbid AS
-     SELECT satid@sat, codetype, sensor
-   UNIQUEBY satid@sat, codetype, sensor
+     SELECT DISTINCT satid@sat, codetype, sensor
        FROM hdr, sat
       WHERE obstype = $limb
       ORDERBY satid@sat, codetype, sensor

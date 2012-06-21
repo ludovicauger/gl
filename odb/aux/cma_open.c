@@ -4,25 +4,76 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 
-#define MAXCMAIO_DEFAULT 200
+static o_lock_t CMAIO_mylock = 0; /* A specific OMP-lock; initialized only once in
+				     odb/lib/codb.c, routine codb_init_omp_locks_() */
 
-IOcma *cmaio = NULL;
+/* Borrowed from gzip-1.2.4 source code, file 'gzip.h' */
+#define PACK_MAGIC     "\037\036" /* Magic header for packed files */
+#define GZIP_MAGIC     "\037\213" /* Magic header for gzip files, 1F 8B */
+#define OLD_GZIP_MAGIC "\037\236" /* Magic header for gzip 0.5 = freeze 1.x */
+#define LZH_MAGIC      "\037\240" /* Magic header for SCO LZH Compress files*/
+#define PKZIP_MAGIC    "\120\113\003\004" /* Magic header for pkzip files */
+
+#define MAXCMAIO_DEFAULT 1000
+
+IOcma **cmaio = NULL;
+int *cmaio_lastfree = NULL;
 
 int CMA_get_MAXCMAIO()
 {
   static int maxcmaio = MAXCMAIO_DEFAULT;
-  if (!cmaio) {
-    /* Potentially a non thread-safe code, but usually enters here
-       (only once per execution) from outside any OpenMP parallel region */
-    char *env = getenv("MAXCMAIO");
-    int value = 0;
-    if (env) value = atoi(env);
-    if (value <= 0) value = maxcmaio;
-    maxcmaio = value;
-    CALLOC(cmaio, maxcmaio);
-  }
+  if (!cmaio || !cmaio_lastfree) { /* 1st */
+    coml_set_lockid_(&CMAIO_mylock);
+    /* We ought to call 1st OpenMP FLUSH here, but we're in C ... */
+    /* 
+       Can't we do something like 
+       int size=sizeof(var);
+       coml_flush_(&var,&size);
+       ??
+    */
+    /* For now I have declared cmaio & cmaio_lastfree as volatile */
+    if (!cmaio || !cmaio_lastfree) { /* 2nd */
+      if (!cmaio) {
+	int j, inumt = get_max_threads_();
+	char *env = getenv("MAXCMAIO");
+	int value = 0;
+	if (env) value = atoi(env);
+	if (value <= 0) value = maxcmaio;
+	maxcmaio = value;
+	ALLOC(cmaio, 1+inumt); /* "1+" for convenience i.e. no need to do "--tid" */
+	for (j=0; j<=inumt; j++) {
+	  CALLOC(cmaio[j], maxcmaio);
+	}
+      }
+      if (!cmaio_lastfree) {
+	int inumt = get_max_threads_();
+	CALLOC(cmaio_lastfree, 1+inumt); /* "1+" for convenience; see above */
+      }
+      /* We ought to call 2nd OpenMP FLUSH here, but we're in C ... */
+    } /* if (!cmaio || !cmaio_lastfree) 2nd */
+    coml_unset_lockid_(&CMAIO_mylock);
+  } /* if (!cmaio || !cmaio_lastfree) 1st */
   return maxcmaio;
 }
+
+void
+init_CMAIO_lock()
+{
+  coml_init_lockid_(&CMAIO_mylock);
+  (void) CMA_get_MAXCMAIO(); /* to avoid possible lack-of-OpenMP FLUSH-conditions/problems later */
+  (void) IOgetattr(NULL); /* Read in IOASSIGN unless done already */
+}
+
+void cma_set_lock_(void)
+{
+  coml_set_lockid_(&CMAIO_mylock);
+}
+
+void cma_unset_lock_(void)
+{
+  coml_unset_lockid_(&CMAIO_mylock);
+}
+
 
 void (*cma_perror)(const char *s) = perror;
 
@@ -35,7 +86,8 @@ CMA_get_fp(const integer4 *unit)
   FILE *fp = NULL;
 
   if (index >= 0 && index < CMA_get_MAXCMAIO()) {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
 
     if (pcmaio->io.is_inuse) {
       int j, numbins = pcmaio->io.numbins;
@@ -89,14 +141,17 @@ cma_open_(integer4       *unit,
   Boolean found = false;
   int maxcmaio = CMA_get_MAXCMAIO();
   int i, index = -1;
+  int tid = get_thread_id_();
 
   *unit = -1;
 
+  /* for (i=cmaio_lastfree[tid]; i<maxcmaio; i++) { F I X   T H I S , please */
   for (i=0; i<maxcmaio; i++) {
-    IOcma *pcmaio = &cmaio[i];
+    IOcma *pcmaio = &cmaio[tid][i];
     if (pcmaio->io.is_inuse == false) {
       found = true;
       index = i;
+      if (cmaio_lastfree[tid] <= i) cmaio_lastfree[tid] = i+1;
       break;
     }
   }
@@ -104,11 +159,12 @@ cma_open_(integer4       *unit,
   if (iostuff_debug) fprintf(stderr,"cma_open");
 
   if (found) {
-    IOcma *pcmaio = &cmaio[index];
+    IOcma *pcmaio = &cmaio[tid][index];
     char *tmp_filename;
     char Mode;
     int j, numbins;
     Boolean append_mode = false;
+    int scheme_saved = -1;
 
     init_cmaio(pcmaio);
 
@@ -146,6 +202,10 @@ cma_open_(integer4       *unit,
     for (j=0; j<numbins; j++) {
       IObin *pbin = &pcmaio->io.bin[j];
       FILE *fp = NULL;
+
+      if (scheme_saved >= 0) pcmaio->io.scheme = scheme_saved;
+
+    redo: /* Jump back here (from bottom), if you detected the file needs an external tool */
       
       if (j == 0) {
 	if (pbin->pipecmd) {
@@ -156,6 +216,7 @@ cma_open_(integer4       *unit,
 	     since an automatic sensing will take place later on */
 	  pcmaio->io.scheme = (pcmaio->io.packmethod == 0) ? none : internal;
 	}
+	if (scheme_saved < 0) scheme_saved = pcmaio->io.scheme;
       }
       
       if (j == 0 && !pcmaio->io.read_only) (void) IOmkdir(pbin->true_name);
@@ -212,7 +273,7 @@ cma_open_(integer4       *unit,
 	  ALLOC(cmd, len);
 	  sprintf(cmd, pipecmd, pbin->true_name);
 	  
-	  if (pipecmd) FREE(pipecmd);
+	  FREE(pipecmd);
 	  
 	  time(&pbin->stat.open_time);	
 	  if (iostuff_stat) IOtimes(NULL);
@@ -249,12 +310,46 @@ cma_open_(integer4       *unit,
 	    Boolean is_mr2d = false;
 	    int offset = 0;
 	    unsigned int first_word = 0;
+	    const unsigned char *magic = (const unsigned char *)&first_word;
+	    
 	    int num;
 	    int swp = 0;
+	    const char *scheme_change = NULL;
 	    
 	    if (iostuff_stat) IOtimes(NULL);
 	    fread(&first_word, sizeof(unsigned int), 1, fp);
 	    if (iostuff_stat) IOtimes(&pbin->stat.t);
+
+	    if (memcmp(magic, GZIP_MAGIC, 2) == 0 || 
+		memcmp(magic, OLD_GZIP_MAGIC, 2) == 0) {
+	      /* This looks like a gzipped file !! */
+	      scheme_change = "#gzip";
+	    }
+	    else if (memcmp(magic, PACK_MAGIC, 2) == 0) {
+	      /* This looks like a pack'ed file !! */
+	      scheme_change = "#pack";
+	    }
+	    else if (memcmp(magic, LZH_MAGIC, 2) == 0) {
+	      /* This looks like a compress'ed file !! */
+	      scheme_change = "#compress";
+	    }
+	    else if (memcmp(magic, PKZIP_MAGIC, 4) == 0) {
+	      /* This looks like a pkzip'ed file !! */
+	      scheme_change = "#pkzip";
+	    }
+
+	    if (scheme_change) {
+	      /*
+	      fprintf(stderr,
+		      "cma_open(%s): scheme_change triggered. Now '%s'\n",
+		      pbin->true_name, scheme_change);
+	      */
+	      FREE(pbin->pipecmd);
+	      pbin->pipecmd = STRDUP(scheme_change);
+	      pcmaio->io.scheme = external;
+	      fclose(fp);
+	      goto redo;
+	    }
 
 	    num = 1;
 	    pbin->stat.bytes += num * sizeof(unsigned int);

@@ -21,7 +21,7 @@ USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMLUN  , ONLY: NULOUT
 USE YOMCT0  , ONLY: NCONF, LOBSC1
-USE YOMVAR  , ONLY: NUPTRA, LMODERR
+USE YOMVAR  , ONLY: NUPTRA
 USE YOMDYN  , ONLY: TSTEP
 USE YOMGRB  , ONLY: NGRBU, NGRBV, NGRBT, NGRBQ, NGRBLNSP, NGRBSP
 USE TESTVAR , ONLY: lstep_testinc, interp_test, ygrb_testinc, ltestsppa
@@ -42,7 +42,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "write_grid_grib.intfb.h"
-#include "save_test4derr.intfb.h"
 #include "prtime.intfb.h"
 
 ! ------------------------------------------------------------------
@@ -126,8 +125,6 @@ IF (lstep_testinc(kstep)) THEN
   CALL WRITE_GRID_GRIB(clfile,YLGRID,ygrb_testinc,interp_test, &
                      & PGPSP=ZLNSPREF)
   CALL DEALLOCATE_GRID(YLGRID)
-
-  IF (LMODERR) CALL SAVE_TEST4DERR(ZLNSPREF)
 
   IF (ALLOCATED(ZLNSPREF)) DEALLOCATE(ZLNSPREF)
 ENDIF

@@ -11,7 +11,8 @@ cma_bin_file_(const integer4 *unit,
   int bin   = IOBIN(*unit);
 
   if (index >= 0 && index < CMA_get_MAXCMAIO()) {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
 
     if (bin >= 0 && bin < pcmaio->io.numbins) {
       IObin *pbin = &pcmaio->io.bin[bin];

@@ -14,7 +14,7 @@
 
 #else
 
-#ifdef NAG
+#if defined(NAG) || defined(NEC) 
  ERROR No datatype given
 #else
 #error No datatype given
@@ -25,7 +25,7 @@
 #if defined(REAL_VERSION)
 
 FUNCTION GEN_GET(handle, dtname, d, nrows, ncols,&
-    &poolno, colget, colpack, index, sorted)&
+    &poolno, colget, colpack, index, sorted, offset)&
     &RESULT(rc)
 
 INTEGER(KIND=JPIM), intent(in)           :: handle
@@ -33,13 +33,13 @@ character(len=*), intent(in)  :: dtname
 GEN_TYPE, intent(inout)       :: d(:,0:)
 INTEGER(KIND=JPIM), intent(inout)        :: nrows
 INTEGER(KIND=JPIM), intent(inout), optional :: ncols
-INTEGER(KIND=JPIM), intent(in), optional :: poolno
+INTEGER(KIND=JPIM), intent(in), optional :: poolno, offset
 logical, intent(in), optional :: colget(:), colpack(:)
 INTEGER(KIND=JPIM), intent(out),optional :: index(:)
 logical, intent(in), optional :: sorted
 INTEGER(KIND=JPIM) :: rc, ipoolno
 INTEGER(KIND=JPIM) :: i, j, nra, jcol
-INTEGER(KIND=JPIM) :: nrows_in, ncols_out, offset, info(3)
+INTEGER(KIND=JPIM) :: nrows_in, ncols_out, ioffset, doffset, info(3)
 INTEGER(KIND=JPIM) :: nrows_out, ireplicate_PE
 INTEGER(KIND=JPIM) :: ldimd, nlastrow, targetPE
 INTEGER(KIND=JPIM) :: ndupl
@@ -96,7 +96,12 @@ endif
 nrows_in = nrows
 nrows_out = 0
 ireplicate_PE = 0
-offset = 0
+ioffset = 0
+if (present(offset)) then
+  doffset = offset ! No checking by the way
+else
+  doffset = 0
+endif
 
 if (ldimd < nrows_in) then
   rc = ldimd - nrows_in
@@ -161,11 +166,11 @@ if (check(handle, GEN_GETNAME)) then
 
   if (npes == 0) then
     if (nrows_in > 0) then
-      CALL init_region(d, size(d) * ODB_SIZEOF_INT * GEN_INC, UNDEFDB_actual)
+      if (doffset == 0) CALL init_region(d, size(d) * ODB_SIZEOF_INT * GEN_INC, UNDEFDB_actual)
       CALL & 
         GEN_CODB_GET &
             &(handle, ipoolno,&
-            &ctrim(dtname), d(1,0), offset, ldimd,&
+            &ctrim(dtname), d(1+doffset,0), ioffset, ldimd,&
             &nrows_in, ncols_out, &
             &iflag, -1,&
             &rc)
@@ -215,10 +220,11 @@ if (check(handle, GEN_GETNAME)) then
     nlastrow = 0
 
     if (is_replicated) then
+      ioffset = 0
       CALL &
          GEN_CODB_GET &
              &(handle, ipoolno,&
-             &ctrim(dtname), dtmp, offset, nra,&
+             &ctrim(dtname), dtmp, ioffset, nra,&
              &nrowvec(ODBMP_myproc), ncols_out, &
              &iflag, 1,&
              &rc)
@@ -284,10 +290,11 @@ if (check(handle, GEN_GETNAME)) then
                 write(6,*) ODBMP_myproc,';'//GEN_GETNAME//': j, nrowvec(j)=',j, nrowvec(j)
                 call flush(6)
               endif
+              ioffset = 0
               CALL &
                  GEN_CODB_GET &
                  &(handle, ipoolno,&
-                 &ctrim(dtname), dtmp, offset, nra,&
+                 &ctrim(dtname), dtmp, ioffset, nra,&
                  &nrowvec(j), ncols_out, &
                  &iflag, j,&
                  &rc)
@@ -598,25 +605,24 @@ END FUNCTION
 
 
 FUNCTION GEN_PUT(handle, dtname, d, nrows, ncols,&
-    &poolno, colput, colpack, sorted) &
+    &poolno, colput, colpack, sorted, offset) &
     &RESULT(rc)
 INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: dtname
 GEN_TYPE, intent(inout)       :: d(:,0:)
 INTEGER(KIND=JPIM), intent(in)              :: nrows
 INTEGER(KIND=JPIM), intent(inout), optional :: ncols
-INTEGER(KIND=JPIM), intent(in), optional :: poolno
+INTEGER(KIND=JPIM), intent(in), optional :: poolno, offset
 logical, intent(in), optional :: colput(:), colpack(:)
 logical, intent(in), optional :: sorted
 INTEGER(KIND=JPIM) :: rc, ipoolno
 INTEGER(KIND=JPIM) :: i, j, jcol
 INTEGER(KIND=JPIM) :: nrows_out, nra
-INTEGER(KIND=JPIM) :: nrows_in, ncols_out, offset
+INTEGER(KIND=JPIM) :: nrows_in, ncols_out, ioffset, doffset
 INTEGER(KIND=JPIM) :: ldimd, ireplicate_PE, info(3)
 INTEGER(KIND=JPIM) :: icount, npes, nlastrow
 logical is_table, is_replicated, do_sort, LLsync, LLmpex1debug
 character(len=1) env
-GEN_TYPE :: rnumber
 INTEGER(KIND=JPIM) :: glbNpools, targetPE
 INTEGER(KIND=JPIM) :: idummy, idummy_arr(0), nkey
 GEN_TYPE, allocatable :: dtmp(:,:)
@@ -639,9 +645,16 @@ endif
 
 rc = 0
 ireplicate_PE = 0
-offset = 0
+ioffset = 0
+if (present(offset)) then
+  doffset = offset ! No checking by the way
+else
+  doffset = 0
+endif
 
 ipoolno = get_poolno(handle, poolno)
+
+!write(0,*) 'dtname, ipoolno, ioffset, doffset=',dtname, ipoolno, ioffset, doffset
 
 if ( is_table .and. (&
     &.not. valid_pool(ipoolno) .or. ipoolno == -1) ) then
@@ -663,7 +676,6 @@ ncols_out = size(d, dim=2) - 1
 if (present(ncols)) then
   ncols_out = min(ncols,ncols_out)
 endif
-rnumber = 0
 
 if (ldimd < nrows_in) then
   rc = ldimd - nrows_in
@@ -953,12 +965,12 @@ if (check(handle, GEN_PUTNAME)) then
           CALL cODB_ae_dump(handle, -4, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
                             nra, nlastrow, ncols_out, dtmp)
 
-          offset = 0
+          ioffset = 0
           ipoolno = -1
           CALL &
             GEN_CODB_PUT &
                 &(handle, ipoolno,&
-                &ctrim(dtname), dtmp, offset, nra,&
+                &ctrim(dtname), dtmp, ioffset, nra,&
                 &nlastrow, ncols_out, &
                 &iflag, -1,&
                 &rc)
@@ -974,7 +986,7 @@ if (check(handle, GEN_PUTNAME)) then
           endif
         endif
       else
-        write(0,*)'nrows_out, nlastrow=',nrows_out, nlastrow
+!        write(0,*)'nrows_out, nlastrow=',nrows_out, nlastrow
         CALL ODB_abort(&
                 &GEN_PUTNAME, &
                 &'Unable to put ALL parallel data in VIEW="'//&
@@ -1012,10 +1024,13 @@ if (check(handle, GEN_PUTNAME)) then
       CALL cODB_ae_dump(handle, -5, ipoolno_save, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
                         ldimd, nrows_in, ncols_out, d(1,0))
 
+!      write(0,*)'dtname, ipoolno_save, size(d), doffset, ioffset, ldimd, nrows_in, ncols_out=',&
+!                &dtname, ipoolno_save, size(d), doffset, ioffset, ldimd, nrows_in, ncols_out
+
       CALL &
         GEN_CODB_PUT &
           &(handle, ipoolno_save,&
-          &ctrim(dtname), d(1,0), offset, ldimd,&
+          &ctrim(dtname), d(1+doffset,0), ioffset, ldimd,&
           &nrows_in, ncols_out,             &
           &iflag, -1,&
           &rc)

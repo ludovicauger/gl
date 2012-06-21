@@ -23,11 +23,12 @@ CREATE VIEW decis_robody_2 AS
          press  UPDATED,               // possibly updated (in ECMA)
          press_rl,                     // r/o
          obsvalue,                     // r/o
-         fg_depar,                     // r/o
          pers_error,                   // r/o
          final_obs_error  UPDATED,     // possibly updated (in ECMA)
          fg_error UPDATED,             // possibly updated (in ECMA)
          obs_error  UPDATED,           // possibly updated (in ECMA)
+	 fg_depar UPDATED,             // possibly updated (in ECMA)
+	 biascorr UPDATED,             // possibly updated (in ECMA)
   FROM   timeslot_index, index, hdr, body, errstat
   WHERE	 (kset = $kset)
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))

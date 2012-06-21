@@ -46,6 +46,7 @@ SUBROUTINE SUEOPH
 !        M. Janousek  : 01-04-16 : NCADFORM, read NAMOPH before call SUEFRAME
 !        M.Hamrud     : 01-Oct-2003 CY28 Cleaning
 !        JD. Gril     : 10-02-2005 add LMRT (mercator rotated/tilted flag)
+!        JD. Gril     : 03-feb-2006 : default NCADFORM=1
 !     ------------------------------------------------------------------
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -153,6 +154,7 @@ CEFNLSH='ELSCF'//CNMEXP(1:4)//'ALBC'//'    '
 LINC=.FALSE.
 CFNHWF='hiwif'
 LTIMEP0 = (NCONF == 1)
+NCADFORM = 1
 
 CALL POSNAM(NULNAM,'NAMOPH')
 READ(NULNAM,NAMOPH)

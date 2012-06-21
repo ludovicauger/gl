@@ -231,7 +231,7 @@ pcma_1(double avg,
 
   rc = (rc == noutbuf) ? lencma : -1;
 
- finish:
+  /* finish: */
 
   /* Upon successful completion returns no. of CMA-words packed */
 
@@ -317,7 +317,7 @@ pcma_1_driver(int method, /* ignored */
 
   rc = total_count *  sizeof(*packed_data);
 
- finish:
+  /* finish: */
   if (!pbuf) FREE(packed_data);
 
   return rc;
@@ -460,7 +460,7 @@ upcma_1(int swp,
   else
     rc = -1;
 
- finish:
+  /* finish: */
 
   /* Upon successful completion returns no. of uint CMA-words unpacked */
 

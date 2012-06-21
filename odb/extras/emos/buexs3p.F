@@ -63,38 +63,16 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
-     1          JSEC4=   2,JELEM=80000,JSUBS=400,JCVAL=150 ,JBUFL=64000,
-#ifdef JBPW_64
-     2          JBPW =  64,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#else
-     2          JBPW =  32,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#endif
-     3          JWORK=360000,JKEY=46)
+#include "bpar.h"
 C
-      COMMON /BCOMUNIT/ KNTN
-C
-      COMMON /BCOMWORK/ NBPW,NWPT,NBPT,NWPTB,NBPTB,NMASK(JBPW)
-     1,                 NVIND,RVIND,NBENP,NLTVNP,NWWP,NXXP,NYYP,NZZP,EPS
-C
-C             NBPW          -  NUMBER OF BITS PER COMPUTER WORD
-C             NWPT          -  WORD POINTER
-C             NBPT          -  BIT POINTER
-C             NWPTB         -  POINTER TO WORD AT THE BEGINING OF NEXT SECTION
-C             NBPTB         -  POINTER TO BIT AT THE BEGINING OF NEXT SECTION
-C             NMASK         -  BIT MASK ARRAY
-C             NVIND         -  MISSING VALUE INDICATOR (INTEGER)
-C             RVIND         -  MISSING VALUE INDICATOR (REAL)
-C             NBENP         -  PREVIOUS BUFR EDITION NUMBER
-C             NLTVNP        -  PREVIOUS LOCAL TABLE VERSION NUMBER
-C             NXXP          -  BUFR MASTER TABLE USED
-C             NYYP          -  VERSION NUMBER OF MASTER TABLE USED
-C             NZZP          -  VERSION NUMBER OF LOCAL TABLE USED
-C
-C
+#include "bcomunit.h"
+#include "bcomwork.h"
       DIMENSION KBUFF(KBUFL)
       DIMENSION KSUP(JSUP),ISEC3(JSEC3)
 C
@@ -102,8 +80,10 @@ C     ------------------------------------------------------------------
 C
 C*          1.   EXPAND PRELIMINARY ITEMS OF SECTION 3.
 C                --------------------------------------
+      IF (LHOOK) CALL DR_HOOK('BUEXS3P',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
+      IF( KERR.NE.0  .AND. LHOOK) CALL DR_HOOK('BUEXS3P',1,ZHOOK_HANDLE)
       IF( KERR.NE.0 ) RETURN
 C
 C*          1.1   SET THE POINTERS NWPT AND NBPT TO THE
@@ -120,6 +100,7 @@ C                 ---------------------------
  120  CONTINUE
 C
       CALL BUNPCK(NBPW,KBUFF,ISEC3(1),NWPT,NBPT,24,KERR)
+      IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUEXS3P',1,ZHOOK_HANDLE)
       IF(KERR.GT.0) RETURN
 C
 C*          1.2.1  SET THE POINTERS NWPTB AND NBPTB TO
@@ -133,6 +114,7 @@ C                  ----------------------------------------
  130  CONTINUE
 C
       CALL BUNPCK(NBPW,KBUFF,ISEC3(2),NWPT,NBPT,8,KERR)
+      IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUEXS3P',1,ZHOOK_HANDLE)
       IF(KERR.GT.0) RETURN
 C
 C*          1.4    UNPACK NUMBER OF DATA SUB-SETS.
@@ -140,11 +122,13 @@ C                  -------------------------------
  140  CONTINUE
 C
       CALL BUNPCK(NBPW,KBUFF,ISUBS,NWPT,NBPT,16,KERR)
+      IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUEXS3P',1,ZHOOK_HANDLE)
       IF(KERR.GT.0) RETURN
       IF(ISUBS.LE.0) THEN
          KERR=32
          WRITE(KNTN,*)  ' BUEXS3 :'
          CALL BUERR(KERR)
+         IF (LHOOK) CALL DR_HOOK('BUEXS3P',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -154,5 +138,6 @@ C
       KSUP(5)= 0
       KSUP(6)= ISUBS
 C
+      IF (LHOOK) CALL DR_HOOK('BUEXS3P',1,ZHOOK_HANDLE)
       RETURN
       END

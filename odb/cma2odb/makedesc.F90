@@ -65,6 +65,7 @@ ROBHDR(1,MDB_MODTIME_AT_DESC) = CreationTime
 
 if (present(KLATLON_RAD)) then
   ROBHDR(1,MDB_LATLON_RAD_AT_DESC) = KLATLON_RAD
+  rc = ODB_setval(ihandle,'$latlon_rad',KLATLON_RAD) ! Add/alter $-variable
 endif
 
 ROBHDR(1,MLNK_DESC2DDRS(2))  = len_ddrs

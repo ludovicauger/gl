@@ -55,25 +55,32 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
       DIMENSION KSOURC(*)
 C
 C     ------------------------------------------------------------------
 C*          1.   EXTRACT BIT PATTERN.
 C                --------------------
+      IF (LHOOK) CALL DR_HOOK('BUUNP',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
+      IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUUNP',1,ZHOOK_HANDLE)
       IF(KERR.GT.0) RETURN
 C
       IF(KSIZE.GT.KBPW) THEN
          KERR=13
          WRITE(KNTN,*)' BUUNP :'
          CALL BUERR(KERR)
+         IF (LHOOK) CALL DR_HOOK('BUUNP',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
       CALL GBYTE(KSOURC(KWPT),KDEST,KBPT,KSIZE)
 C
+      IF (LHOOK) CALL DR_HOOK('BUUNP',1,ZHOOK_HANDLE)
       RETURN
       END

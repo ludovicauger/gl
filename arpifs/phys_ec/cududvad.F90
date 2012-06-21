@@ -151,7 +151,7 @@ REAL(KIND=JPRB) :: ZMFUU(KLON,KLEV),   ZMFDU(KLON,KLEV),&
                   &ZMFUV(KLON,KLEV),   ZMFDV(KLON,KLEV),&
                   &ZUEN(KLON,KLEV),    ZVEN(KLON,KLEV)
 
-INTEGER(KIND=JPIM) :: IK, IKB, JK, JL, JIT, JITER
+INTEGER(KIND=JPIM) :: IK, IKB, JK, JL
 
 REAL(KIND=JPRB) :: ZZP5, ZIMP, ZTSPHY
 
@@ -175,7 +175,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CUDUDVAD',0,ZHOOK_HANDLE)
 ZIMP=1.0_JPRB-RMFSOLUV
-ZTSPHY=1._JPRB/PTSPHY
+ZTSPHY=1.0_JPRB/PTSPHY
 
 ALLOCATE(ZDUDT5(KLON,KLEV))
 ALLOCATE(ZDVDT5(KLON,KLEV))
@@ -192,13 +192,8 @@ DO JK=1,KLEV
    ENDDO 
 ENDDO 
 
-JITER=1
-!IF(RMFSOLUV>0.0_JPRB) JITER=2
 !----------------------------------------------------------------------
 
-DO JIT=1,JITER
-     
-   IF(JIT==2) ZIMP=1._JPRB
 
 !
 !*    1.0          CALCULATE FLUXES AND U AND V TENDENCIES
@@ -217,7 +212,7 @@ DO JIT=1,JITER
    ENDDO
 
 ! linear fluxes below cloud
-   if(rmfsoluv==0.0_JPRB) then
+   IF(RMFSOLUV==0.0_JPRB) THEN
      DO JK=KTOPM2,KLEV
     !DIR$ IVDEP
     !OCL NOVREC
@@ -233,7 +228,7 @@ DO JIT=1,JITER
          ENDIF
        ENDDO
      ENDDO
-   endif
+   ENDIF
 
 !*        1.2          TENDENCIES = RHS OF ADVECTION EQUATION
 !                      --------------------------------------
@@ -263,7 +258,7 @@ DO JIT=1,JITER
 
    ENDDO   
 
-   IF ( ZIMP==1.0_JPRB ) THEN
+   IF ( RMFSOLUV==0.0_JPRB ) THEN
 
 !*      1.3          UPDATE TENDENCIES
 !                    -----------------
@@ -304,13 +299,14 @@ DO JIT=1,JITER
       DO JK=KTOPM2,KLEV
          IK=JK+1
          DO JL=KIDIA,KFDIA
-          ! LLCUMBAS(JL,JK)=LDCUM(JL).AND.JK<=KCBOT(JL)
            LLCUMBAS(JL,JK)=LDCUM(JL).AND.JK>=KCTOP(JL)-1 
            IF(LLCUMBAS(JL,JK)) THEN
              ZZP5=RMFSOLUV*ZDP5(JL,JK)*PTSPHY
              ZA5(JL,JK)    =-ZZP5*(PMFU5(JL,JK)+PMFD5(JL,JK))
              ZDU15(JL,JK)  = ZDUDT5(JL,JK)*PTSPHY+ZUEN5(JL,JK)
              ZDV15(JL,JK)  = ZDVDT5(JL,JK)*PTSPHY+ZVEN5(JL,JK)
+           ! ZDU15(JL,JK)  = (PTENU5(JL,JK)+ZDUDT5(JL,JK))*PTSPHY+ZUEN5(JL,JK)
+           ! ZDV15(JL,JK)  = (PTENV5(JL,JK)+ZDVDT5(JL,JK))*PTSPHY+ZVEN5(JL,JK)
              IF(JK<KLEV) THEN
                ZB5(JL,JK)  = 1._JPRB+ZZP5*(PMFU5(JL,IK)+PMFD5(JL,IK))
              ELSE
@@ -332,23 +328,20 @@ DO JIT=1,JITER
 
     
      ! Compute tendencies
-     ! The new values below cloud base are in second iteration
-     ! replaced by the explicit solution, i.e.
-     ! linear decrease of total flux from base to surface
      
       DO JK=KTOPM2,KLEV
          DO JL=KIDIA,KFDIA
            IF(LLCUMBAS(JL,JK)) THEN
              PTENU5(JL,JK)=PTENU5(JL,JK)+(ZR15(JL,JK)-ZUEN5(JL,JK))*ZTSPHY
              PTENV5(JL,JK)=PTENV5(JL,JK)+(ZR25(JL,JK)-ZVEN5(JL,JK))*ZTSPHY
+           ! PTENU5(JL,JK)=(ZR15(JL,JK)-ZUEN5(JL,JK))*ZTSPHY
+           ! PTENV5(JL,JK)=(ZR25(JL,JK)-ZVEN5(JL,JK))*ZTSPHY
            ENDIF
          ENDDO
       ENDDO
           
    ENDIF
-!----------------------------------------------------------------------
 
-ENDDO
 !------------------------------------------------------------------------
 
 !                --------  ADJOINT COMPUTATIONS  --------
@@ -371,12 +364,7 @@ ZDUDT(:,:) = 0.0_JPRB
 ZDVDT(:,:) = 0.0_JPRB
 
 
-DO JIT=JITER,1,-1
-
-  ZIMP=1._JPRB-RMFSOLUV
-  IF(JIT==2) ZIMP=1._JPRB
-
-  IF ( ZIMP==1._JPRB ) THEN
+  IF ( RMFSOLUV==0.0_JPRB ) THEN
     
 !*    2.3          UPDATE TENDENCIES
 !                  -----------------
@@ -408,10 +396,10 @@ DO JIT=JITER,1,-1
     ALLOCATE(ZR1(KLON,KLEV))
     ALLOCATE(ZR2(KLON,KLEV))  
  
-    ZA(:,:)=0._JPRB
-    ZB(:,:)=0._JPRB
-    ZR1(:,:)=0._JPRB
-    ZR2(:,:)=0._JPRB
+    ZA(:,:)=0.0_JPRB
+    ZB(:,:)=0.0_JPRB
+    ZR1(:,:)=0.0_JPRB
+    ZR2(:,:)=0.0_JPRB
 
      ! Compute tendencies
      ! If second iteration was used, the values below cloud base are 
@@ -424,6 +412,8 @@ DO JIT=JITER,1,-1
           ZVEN(JL,JK)= ZVEN(JL,JK)- ZTSPHY*PTENV(JL,JK)
           ZR1(JL,JK) = ZR1(JL,JK) + ZTSPHY*PTENU(JL,JK)
           ZUEN(JL,JK)= ZUEN(JL,JK)- ZTSPHY*PTENU(JL,JK)
+        ! ptenu(jl,jk)=0.0_jprb 
+        ! ptenv(jl,jk)=0.0_jprb 
         ENDIF
       ENDDO
     ENDDO
@@ -443,15 +433,16 @@ DO JIT=JITER,1,-1
     DO JK=KLEV,KTOPM2,-1
        IK=JK+1
        DO JL=KIDIA,KFDIA
-        ! LLCUMBAS(JL,JK)=LDCUM(JL).AND.JK<=KCBOT(JL)
          LLCUMBAS(JL,JK)=LDCUM(JL).AND.JK>=KCTOP(JL)-1 
          IF(LLCUMBAS(JL,JK)) THEN
-           ZB(JL,JK)=0._JPRB
+           ZB(JL,JK)=0.0_JPRB
            ZVEN(JL,JK)=ZVEN(JL,JK)+ZDVDT(JL,JK)
+         ! ptenv(jl,jk)=ptenv(jl,jk)+ptsphy*zdvdt(jl,jk)
            ZDVDT(JL,JK)=ZDVDT(JL,JK)*PTSPHY
            ZUEN(JL,JK)=ZUEN(JL,JK)+ZDUDT(JL,JK)
+         ! ptenu(jl,jk)=ptenu(jl,jk)+ptsphy*zdudt(jl,jk)
            ZDUDT(JL,JK)=ZDUDT(JL,JK)*PTSPHY
-           ZA(JL,JK)=0._JPRB
+           ZA(JL,JK)=0.0_JPRB
          ENDIF
        ENDDO
     ENDDO
@@ -523,7 +514,7 @@ DO JIT=JITER,1,-1
 !                  ----------------------------------------------
 
     
-    if(rmfsoluv==0.0_JPRB) then
+    IF(RMFSOLUV==0.0_JPRB) THEN
       DO JK=KLEV,KTOPM2,-1
         DO JL=KIDIA,KFDIA
           IF(LDCUM(JL).AND.JK > KCBOT(JL)) THEN
@@ -541,7 +532,7 @@ DO JIT=JITER,1,-1
           ENDIF
         ENDDO
       ENDDO
-    endif
+    ENDIF
 
     DO JK=KLEV,KTOPM2,-1
       IK=JK-1
@@ -559,8 +550,6 @@ DO JIT=JITER,1,-1
       ENDDO
     ENDDO
 
-! LOOP OVER ITERATIONS
-ENDDO
 !----------------------------------------------------------------------
 
 ! Initialize Cumulus mask + setups
@@ -576,7 +565,7 @@ DO JK=KLEV,1,-1
   ENDDO
 ENDDO
 
-IF (RMFSOLUV > 0._JPRB) THEN
+IF (RMFSOLUV > 0.0_JPRB) THEN
   DEALLOCATE(LLCUMBAS)
   DEALLOCATE(ZDU15)
   DEALLOCATE(ZDV15)

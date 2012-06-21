@@ -28,7 +28,7 @@ USE YOMMSC   , ONLY : NINTLEN
 USE YOMPHY1  , ONLY :      RSMAX    ,NTVMER,  RD1,&
  & RD2MER, GCONV  
 USE YOMCLI   , ONLY : SARGN    ,SSABN, SDEPX
-USE YOEVEG    , ONLY : RVCOV
+USE YOEVDF   , ONLY : NVTYPES
 
 #ifdef DOC
 
@@ -125,6 +125,7 @@ USE YOEVEG    , ONLY : RVCOV
 !    R. El Khatib : 03-08-18 Roughness lengths not packed
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!      R. Brozkova : 05-10-31 Set forecast range in the file date.
 ! -----------------------------------------------------------------
 #endif
 
@@ -198,6 +199,8 @@ REAL(KIND=JPRB) :: ZFGLACE(NGPTOTG)
 ! NAMELIST variables for SURFRESERV.GLACE and PROFRESERV.GLACE
 REAL(KIND=JPRB) :: TSRESERV1,TSRESERV2,TDELTA1,TDELTA2
 
+REAL(KIND=JPRB) :: ZRVCOV(0:NVTYPES)
+
 INTEGER(KIND=JPIM) :: IDATRT, IDATRTG, IDATRTS, IDONR, IDONRN,&
  & IDONRX, IERR, IGRBSN, ILENBYT, ILENWOR, ILEVEL, &
  & ILEVTY, ILONS, INBARI, INBARP, &
@@ -244,6 +247,10 @@ END TYPE CHAMPSCST
 TYPE(CHAMPSCST),DIMENSION(11) :: YL_FIELDCST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+
+INTERFACE
+#include "surf_inq.h"
+END INTERFACE
 #include "abor1.intfb.h"
 #include "acsolw.intfb.h"
 #include "openfa.intfb.h"
@@ -447,22 +454,12 @@ DO JFILN=1,JPFILN
       IDATEF(3)=ISEC1(12)
       IDATEF(4)=ISEC1(13)
       IDATEF(5)=ISEC1(14)
-      IDATEF(6)=1
-      IDATEF(8)=0
-      IF (ISEC1(18) == 0) THEN
-        IF (ISEC1(16) == 0) THEN
-          IDATEF(7)=0
-          IDATEF(9)=1
-        ELSE
-          IDATEF(7)=ISEC1(16)
-          IDATEF(9)=10
-        ENDIF
-      ELSE
-        IDATEF(7)=0
-        IDATEF(9)=0
-      ENDIF
-      IDATEF(10)=0
-      IDATEF(11)=0
+      IDATEF(6)=ISEC1(15)
+      IDATEF(7)=ISEC1(16)
+      IDATEF(8)=ISEC1(17)
+      IDATEF(9)=ISEC1(18)
+      IDATEF(10)=ISEC1(19)
+      IDATEF(11)=ISEC1(20)
 
 ! Write out date.
 
@@ -1289,10 +1286,11 @@ IF (.NOT.LLCLIM) THEN
   ENDIF
 
   IF (LLCVL.AND.LLCVH.AND.LLTVL.AND.LLTVH) THEN
+    CALL SURF_INQ(PRVCOV=ZRVCOV)
     CLSUFF='PROP.VEGETAT ' 
     DO JGPTOTG=1,NGPTOTG
-      ZFAGG(JGPTOTG)=(ZFCVH(JGPTOTG)*RVCOV(NINT(ZFTVH(JGPTOTG)))) + &
-       & (ZFCVL(JGPTOTG)*RVCOV(NINT(ZFTVL(JGPTOTG))))  
+      ZFAGG(JGPTOTG)=(ZFCVH(JGPTOTG)*ZRVCOV(NINT(ZFTVH(JGPTOTG)))) + &
+       & (ZFCVL(JGPTOTG)*ZRVCOV(NINT(ZFTVL(JGPTOTG))))  
     ENDDO
     WRITE(NULOUT,*)'---------------------------------------------'
     CLLIBELLE='SURFPROP.VEGETAT field'

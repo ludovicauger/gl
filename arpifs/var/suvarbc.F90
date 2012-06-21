@@ -33,6 +33,9 @@ SUBROUTINE suvarbc
 !   Original    2004/03/19
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        M Szyndel:  23-03-05 Add MSG, MTSAT and FY-2
+!        T.Auligne:  09-12-05 Included scan bias correction (3 predictors)
+!        T.Auligne:  09-12-05 Added Radiosonde mask option
+!        D. Dee   :  19-12-05 Allow choice of predictors to change on the fly
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
@@ -49,22 +52,26 @@ USE yomtvrad, ONLY : mxsensor, &
                    & airschan  
 USE yomvarbc, ONLY : YVARBC, NOBGROUP, NOBPARAM, &
                    & JPMXNGROUP, JPMXNPRED, JPMXNPARAM, &
-                   & MPREDXCNT, APREDMEAN, APREDXCOV, &
+                   & MPREDXCNT, APREDMEAN, APREDXCOV, MPREDXHST, &
                    & LBC_RAD1C, LBC_PRED_RAD1C, &
                    & LBC_HIRS, LBC_MSU, LBC_SSU, &
                    & LBC_AMSUA, LBC_AMSUB, LBC_SSMI, &
                    & LBC_METEOSAT, LBC_GOESIMG, LBC_AIRS, &
                    & LBC_MSG     , LBC_MTSATIMG, LBC_FY2, &
-                   & LCOLDSTART, NCS_CONFIG, LBGCONSTR, NBG_RAD1C, &
+                   & LCOLDSTART, LCS_STRICT, NCS_CONFIG, &
+                   & LBGCONSTR, NBG_RAD1C, &
                    & NBG_HIRS, NBG_MSU, NBG_SSU, &
                    & NBG_AMSUA, NBG_AMSUB, NBG_SSMI, &
                    & NBG_METEOSAT, NBG_GOESIMG, NBG_FY2, &
                    & NBG_MTSATIMG, NBG_MSG, NBG_AIRS, &
                    & LCLDCOVER_AIRS, NCLDCOVER_AIRS, &
-                   & LCONSTANT_VARBC
+                   & LCONSTANT_VARBC, NBINS, &
+                   & LMASKRS, IMASKRS, LMODE, &
+                   & LCONSTANT_VARBC_ALL, LMASKRS_ALL, &
+                   & LCLDCOVER_AIRS_ALL, LMODE_ALL
 
 USE yomdb
-USE mpl_module
+USE MPL_MODULE, ONLY : MPL_ALLREDUCE
 
 IMPLICIT NONE
 
@@ -133,11 +140,11 @@ CONTAINS
 !-----------------------------------------------------------------------------
 SUBROUTINE suvarbc_groups
 
-INTEGER(KIND=JPIM) :: ibufrid, isensor, ichannl, ipredcs, inparam
+INTEGER(KIND=JPIM) :: ibufrid, isensor, ichannl, ipredcs, inparam, jnparam
 INTEGER(KIND=JPIM) :: j, jg, jp, ig, ip, ing, iret, info, ic, inc
-REAL(KIND=JPRB)    :: zinfo
+REAL(KIND=JPRB)    :: zinfo, zparams(JPMXNPRED)
 LOGICAL            :: llkeep, llfound
-INTEGER(KIND=JPIM) :: jgkeep(JPMXNGROUP)
+INTEGER(KIND=JPIM) :: jgkeep(JPMXNGROUP), inpredcs(JPMXNPRED)
 REAL(KIND=JPRB)    :: zhook_handle
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: isbcomb(:,:)
@@ -164,28 +171,30 @@ lbc_AIRS     = .true.
 ! default predictor switches:
 ! --------------------------
 lbc_pred_rad1c(:,:,:) = .false.
-lbc_pred_rad1c(msensor_HIRS    , 1:15, (/0,1,2  /)) = .true.
-lbc_pred_rad1c(msensor_MSU     , 1:4 , (/0,1,2  /)) = .true.
-lbc_pred_rad1c(msensor_SSU     , 1   , (/0,1,2  /)) = .true.
-lbc_pred_rad1c(msensor_AMSUA   , 4:14, (/0  /)) = .true.
-lbc_pred_rad1c(msensor_AMSUB   , 2:5 , (/0,1,2  /)) = .true.
-lbc_pred_rad1c(msensor_SSMI    , 1:7 , (/0,    3,4,7/)) = .true.
+lbc_pred_rad1c(msensor_HIRS    , 1:15, (/0,1,2,  5,6,8,9,10/)) = .true.
+lbc_pred_rad1c(msensor_MSU     , 1:4 , (/0,1,2,      8,9,10/)) = .true.
+lbc_pred_rad1c(msensor_SSU     , 1   , (/0,1,2,      8,9,10/)) = .true.
+lbc_pred_rad1c(msensor_AMSUA   , 4:14, (/0,1,2,  5,6,8,9,10/)) = .true.
+lbc_pred_rad1c(msensor_AMSUB   , 2:5 , (/0,1,2,  5,6,8,9,10/)) = .true.
+lbc_pred_rad1c(msensor_SSMI    , 1:7 , (/0,    3,4,7,8,9,10/)) = .true.
 lbc_pred_rad1c(msensor_METEOSAT, 1   , (/0,1,2,  4  /)) = .true.
 lbc_pred_rad1c(msensor_MSG     , 2:3 , (/0,1,2,  4  /)) = .true.
 lbc_pred_rad1c(msensor_GOESIMG , 2   , (/0,1,2,  4  /)) = .true.
 lbc_pred_rad1c(msensor_MTSATIMG, 3  ,  (/0,1,2,  4  /)) = .true.
 lbc_pred_rad1c(msensor_VISSR   , 3   , (/0,1,2,  4  /)) = .true.
-lbc_pred_rad1c(msensor_AIRS    , (/airschan/), 0      ) = .true.
+lbc_pred_rad1c(msensor_AIRS    , (/airschan/), (/0,1,2,5,6,8,9,10/)) = .true.
 
 ! default cold-start configuration:
 ! --------------------------------
-lcoldstart = .false.  ! do not force a cold-start on all parameters
+lcoldstart = .false.  ! T = force a cold-start on all parameters
+lcs_strict = .false.  ! T = do not allow choice of predictors to change on the fly
 ncs_config = 1        ! use off-line predictor coefficients when available 
 
 ! switch on/off by sensor:
 ! -----------------------
-WRITE(nulout,'(a)') &
- & 'SUVARBC: Reading namelist NAMVARBC for LCOLDSTART, NCS_CONFIG, LBC_[sensor]'
+WRITE(nulout,'(2a)') &
+ & 'SUVARBC: Reading namelist NAMVARBC for ', &
+ & 'LCOLDSTART, LCS_STRICT, NCS_CONFIG, LBC_[sensor]'
 CALL posnam(nulnam,'NAMVARBC')
 READ(nulnam,NAMVARBC)
 
@@ -233,9 +242,9 @@ IF (LCOLDSTART) THEN
    & 'SUVARBC: Ignoring any cycled bias information - forcing a cold start'
 ENDIF
 
-! Delete any groups from the cycled varbc table that are
-! not consistent with the current bias group definitions
-! ------------------------------------------------------
+! Delete or update any groups from the cycled varbc table that
+! are not consistent with the current bias group definitions
+! ------------------------------------------------------------
 IF (NOBGROUP>0) THEN
 
   WRITE(nulout,'(a)') 'SUVARBC: Checking cycled bias group table'
@@ -245,14 +254,57 @@ IF (NOBGROUP>0) THEN
     isensor = YVARBC(jg)%NSENSOR
     ichannl = YVARBC(jg)%NCHANNL
     inparam = YVARBC(jg)%NPARAM
-    llkeep = LBC_RAD1C(isensor,ichannl) .AND. &
-           & inparam==COUNT(LBC_PRED_RAD1C(isensor,ichannl,:))  
-    IF (llkeep) THEN ! must have all the right predictors
-      DO ip = 1, inparam
-        ipredcs = YVARBC(jg)%NPREDCS(ip)
-        llkeep = llkeep .AND. LBC_PRED_RAD1C(isensor,ichannl,ipredcs)
-      ENDDO
+
+    IF (LCS_STRICT) THEN ! Strict check: All entries in cycled table must 
+                         ! correspond to LBC_PRED_RAD1C(isensor,ichannl,:)
+
+      llkeep = LBC_RAD1C(isensor,ichannl) .AND. &
+             & inparam==COUNT(LBC_PRED_RAD1C(isensor,ichannl,:))
+  
+      IF (llkeep) THEN   ! all predictors must be identical
+        DO ip = 1, inparam
+          ipredcs = YVARBC(jg)%NPREDCS(ip)
+          llkeep = llkeep .AND. LBC_PRED_RAD1C(isensor,ichannl,ipredcs)
+        ENDDO
+      ENDIF
+
+    ELSE                 ! Not so strict: Initialise from table when possible
+
+      llkeep = LBC_RAD1C(isensor,ichannl)
+
+      IF (llkeep) THEN
+        jnparam = inparam
+        zparams(1:jnparam) = YVARBC(jg)%APARAMS ! save cycled parameter values
+        inpredcs(1:jnparam) = YVARBC(jg)%NPREDCS ! save cycled predictor choices
+        inparam = COUNT(LBC_PRED_RAD1C(isensor,ichannl,:))
+        IF (inparam/=jnparam) THEN ! reallocate arrays if necessary
+          WRITE(nulout,'(a,i4)') 'SUVARBC: Changing predictors for group ', jg
+          DEALLOCATE(YVARBC(jg)%NPREDCS) 
+          DEALLOCATE(YVARBC(jg)%APARAMS) 
+          DEALLOCATE(YVARBC(jg)%APARAM0) 
+          DEALLOCATE(YVARBC(jg)%APARAM5) 
+          YVARBC(jg)%NPARAM = inparam
+          ALLOCATE(YVARBC(jg)%NPREDCS(inparam))
+          ALLOCATE(YVARBC(jg)%APARAMS(inparam))
+          ALLOCATE(YVARBC(jg)%APARAM0(inparam))
+          ALLOCATE(YVARBC(jg)%APARAM5(inparam))
+          NOBPARAM = NOBPARAM + inparam - jnparam
+        ENDIF
+        ip = 0           ! reset predictor choices and parameter values
+        DO ipredcs = 0, JPMXNPRED
+          IF (.NOT. LBC_PRED_RAD1C(isensor,ichannl,ipredcs)) CYCLE
+          ip = ip + 1
+          YVARBC(jg)%NPREDCS(ip) = ipredcs
+          YVARBC(jg)%APARAMS(ip) = 0.0_JPRB
+          DO jp = 1, jnparam ! pick up cycled parameter value if it exists
+            IF (inpredcs(jp)==ipredcs) YVARBC(jg)%APARAMS(ip) = zparams(jp)
+          ENDDO
+        ENDDO
+        YVARBC(jg)%APARAM0 = YVARBC(jg)%APARAMS
+      ENDIF
+
     ENDIF
+
     IF (llkeep) THEN
       ig = ig + 1
       jgkeep(ig) = jg
@@ -425,6 +477,7 @@ IF (lhook) CALL dr_hook('SUVARBC_PREDSTAT',0,zhook_handle)
 mpredxcnt(0:JPMXNPRED,0:JPMXNPRED) = 0
 apredmean(0:JPMXNPRED)           = 0.0_JPRB
 apredxcov(0:JPMXNPRED,0:JPMXNPRED) = 0.0_JPRB
+mpredxhst(1:JPMXNGROUP,1:NBINS) = 0
 
 IF (lhook) CALL dr_hook('SUVARBC_PREDSTAT',1,zhook_handle)
 
@@ -467,12 +520,25 @@ WRITE(nulout,'(/,a)') 'SUVARBC: Setting up for minimization'
 
 ! Default AIRS VISNIR cloud cover masking for updating VARBC:
 ! -----------------------------------------------------------
-LCLDCOVER_AIRS=.FALSE.
-NCLDCOVER_AIRS=100
+LCLDCOVER_AIRS      = .FALSE.
+LCLDCOVER_AIRS_ALL  = .FALSE.
+NCLDCOVER_AIRS      = 100
 
 ! Default constant VARBC in minimisation:
 ! ---------------------------------------
-LCONSTANT_VARBC = .FALSE.
+LCONSTANT_VARBC     = .FALSE.
+LCONSTANT_VARBC_ALL = .FALSE.
+
+! Default Radio-sonde mask:
+! -------------------------
+LMASKRS             = .FALSE.
+LMASKRS_ALL         = .FALSE.
+IMASKRS(:,:)        = 0
+
+! Default metric:(false='MEAN', true='MODE')
+! -------------------------
+LMODE               = .FALSE. 
+LMODE_ALL           = .FALSE. 
 
 ! Define NBG_RAD1C (background constraints)
 ! -----------------------------------------------
@@ -496,7 +562,7 @@ nbg_AIRS     = 10000
 !    override sensors:
 
 WRITE(nulout,'(a)') &
- & 'SUVARBC: Reading namelist NAMVARBC for LBGCONSTR, NBG_[sensor]'
+ & 'SUVARBC: Reading namelist NAMVARBC for LBGCONSTR, NBG_[sensor] and switches'
 CALL posnam(nulnam,'NAMVARBC')
 READ(nulnam,NAMVARBC)
 
@@ -519,6 +585,11 @@ ELSE
   NBG_RAD1C(:,:,:) = -1
 ENDIF
 
+LCLDCOVER_AIRS(:,:,:)  = LCLDCOVER_AIRS_ALL
+LCONSTANT_VARBC(:,:,:) = LCONSTANT_VARBC_ALL
+LMASKRS(:,:,:)         = LMASKRS_ALL
+LMODE(:,:)             = LMODE_ALL
+
 !    override individual channels:
 
 WRITE(nulout,'(a)') &
@@ -526,6 +597,15 @@ WRITE(nulout,'(a)') &
 CALL posnam(nulnam,'NAMVARBC')
 READ(nulnam,NAMVARBC)
 
+! Load Radio-sonde mask
+! ---------------------
+IF (ANY(LMASKRS)) THEN
+  WRITE(NULOUT,'(a)') 'SUVARBC: Opening radiosonde mask file'
+  IMASKRS = 0
+  OPEN(169,FILE='mask_asc')
+  READ(169,'(1X,90I1)') IMASKRS
+  CLOSE(169)
+ENDIF  
 
 ! Get active data counts and typical obs error std dev
 ! ----------------------------------------------------

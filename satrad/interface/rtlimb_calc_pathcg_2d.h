@@ -29,7 +29,7 @@ Interface
      Integer(Kind=jpim), INTENT(IN)  :: nobs           ! size of ob. vector
      Integer(Kind=jpim), INTENT(IN)  :: nlev           ! no. of refractivity levels
      Integer(Kind=jpim), INTENT(IN)  :: nhoriz         ! no. of horizontal locations
-     Integer(Kind=jpim), INTENT(IN)  :: msplit(nlev-1) ! split a layer into "msplit" sections
+     Integer(Kind=jpim), INTENT(IN)  :: msplit         ! split a layer into "msplit" sections
      Real(Kind=jprb),    INTENT(IN)  :: dsep           ! angular spacing of grid
      Integer(Kind=jpim), INTENT(IN)  :: kcen           ! index of the reference profile
      Real(Kind=jprb),    INTENT(IN)  :: th_tan(nobs)   ! thetas for tangent pts (rel. to kcen)

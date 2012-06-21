@@ -30,10 +30,10 @@ SUBROUTINE bator_initloc
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
-USE YOMCST, ONLY : RPI, RD, RG
 USE YOMCOCTP, ONLY : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NRADAR
 USE YOMCMA, ONLY : NRESUPD, NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
 USE YOMVNMB, ONLY : NVNUMB
+USE YOMCST, ONLY : RPI, RD, RG
 
 implicit none
 REAL(KIND=JPRB) :: Z_VAL
@@ -114,7 +114,7 @@ RATMSP(1:9)=(/  101325._JPRB             , 22632.84416564186_JPRB , 5475.2561020
 PRPAOB(1:3)=(/ 99000._JPRB, 96500._JPRB, 93500._JPRB /)
 
 ! init pointeurs fichier oulan
-NCILET   =   12  ! longueur partie fixe entete obs (nb valeurs)
+NCILET   =   12 + 3 ! longueur partie fixe entete obs (nb valeurs) + lamflag
 NCILBO   =    5  ! longueur d'un wagon (nb valeurs)
 NCIRLN   =    1
 NCIOTP   =    2
@@ -128,6 +128,9 @@ NCIALT   =    9
 NCINLV   =   10
 NCIRFL   =   11
 NCISTD   =   12
+NCITLA   =   13  ! pointeur lamflag
+NCITLO   =   14  ! pointeur lamflag
+NCIZON   =   15
 NCIVNM   =    1
 NCIPPP   =    2
 NCIPRL   =    3
@@ -281,7 +284,7 @@ read (NULNAM,NADIRS,ERR=902,END=903)
 901 continue
 close(NULNAM)
 
-if (LLPRINT) call impr_init
+if (LLPRINT) call bator_imprinit
 LLPRINT=.false.
 
 IF (LHOOK) CALL DR_HOOK('BATOR_INITLOC',1,ZHOOK_HANDLE)
@@ -386,6 +389,7 @@ else
 endif
 
 IF (LHOOK) CALL DR_HOOK('BATOR_INITGENE',1,ZHOOK_HANDLE)
+RETURN
 END SUBROUTINE bator_initgene
 !===============================================================================
 
@@ -399,7 +403,7 @@ SUBROUTINE bator_initdate
 USE BATOR_MODULE
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE yomglp, only : NANDAT, NANTIM
+USE yomana, only : NANDAT, NANTIM
 implicit none
 
 INTEGER(KIND=JPIM) :: j
@@ -419,6 +423,7 @@ IDATDEB=IT_DATE_SLOT(0,1)*100+IT_DATE_SLOT(0,2)/10000
 IDATFIN=IT_DATE_SLOT(INBSLOT,1)*100+IT_DATE_SLOT(INBSLOT,2)/10000
 
 IF (LHOOK) CALL DR_HOOK('BATOR_INITDATE',1,ZHOOK_HANDLE)
+RETURN
 END SUBROUTINE bator_initdate
 
 !=============================================================
@@ -449,6 +454,7 @@ kcd1soh = IBSET(kcd1soh,20)
 kcd1soh = IBSET(kcd1soh,21)
 kcd1soh = IBSET(kcd1soh,25)
 
+RETURN
 END SUBROUTINE bator_initsoh
 
 !=============================================================

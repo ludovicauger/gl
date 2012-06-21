@@ -13,19 +13,12 @@ IMPLICIT NONE
 TYPE DST_t
   !
   !
-  INTEGER                            :: NSIZE_LARGEST_DST !Size of largest dust emitter vector in any patch
-  INTEGER                            :: NVEGNO_DST        !Number of vegetation classes considered dust emitters
   INTEGER, DIMENSION(:), POINTER     :: NVT_DST           !MASK: dust vegetation number to vegetation number
   INTEGER, DIMENSION(:,:), POINTER   :: NSIZE_PATCH_DST   !Number of points for a patch and a vegetation class
   INTEGER, DIMENSION(:,:,:), POINTER :: NR_PATCH_DST      !Mask from patch-points to dust-points
   REAL,DIMENSION(:), POINTER         :: Z0_EROD_DST       !Roughness length momentum over erodible dust emitter sfc
   CHARACTER(LEN=6), DIMENSION(:), POINTER         :: CSV_DST           !Name of scalar variables 
-  INTEGER                                :: NDST_MDEBEG        !Index of mass flux in first dust mode in scalar list
-  INTEGER                                :: NDSTMDE            !Number of dust modes emitted
-  CHARACTER(LEN=1)                       :: CDSTYN            !Do we calculate dust ('Y' or 'N') depending CSV list
-  CHARACTER(LEN=6), DIMENSION(:), POINTER         :: CDSTNAMES         !Names of dust related scalars
   REAL, DIMENSION(:,:,:),POINTER                  :: XSFDST            !Dust variables to be send to output
-  CHARACTER(LEN=5)    :: CEMISPARAM='Dal87'        ! Reference to paper where emission parameterization is proposed
   REAL,DIMENSION(:), POINTER   :: XEMISRADIUS                !Number median radius for each source mode
   REAL,DIMENSION(:), POINTER   :: XEMISSIG                   !sigma for each source mode
   REAL,DIMENSION(:), POINTER   :: XMSS_FRC_SRC               !Mass fraction of each source mode
@@ -33,19 +26,12 @@ END TYPE DST_t
 
 TYPE(DST_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: DST_MODEL
 
-INTEGER, POINTER :: NSIZE_LARGEST_DST=>NULL()
-INTEGER, POINTER :: NVEGNO_DST=>NULL()
 INTEGER, DIMENSION(:), POINTER     :: NVT_DST=>NULL()
 INTEGER, DIMENSION(:,:), POINTER   :: NSIZE_PATCH_DST=>NULL()
 INTEGER, DIMENSION(:,:,:), POINTER :: NR_PATCH_DST=>NULL()
 REAL,DIMENSION(:), POINTER         :: Z0_EROD_DST=>NULL()
 CHARACTER(LEN=6), DIMENSION(:), POINTER         :: CSV_DST=>NULL()
-INTEGER, POINTER :: NDST_MDEBEG=>NULL()
-INTEGER, POINTER :: NDSTMDE=>NULL()
-CHARACTER(LEN=1), POINTER :: CDSTYN=>NULL()
-CHARACTER(LEN=6), DIMENSION(:), POINTER         :: CDSTNAMES=>NULL()
 REAL, DIMENSION(:,:,:),POINTER                  :: XSFDST=>NULL()
-CHARACTER(LEN=5), POINTER :: CEMISPARAM=>NULL()
 REAL,DIMENSION(:), POINTER   :: XEMISRADIUS=>NULL()
 REAL,DIMENSION(:), POINTER   :: XEMISSIG=>NULL()
 REAL,DIMENSION(:), POINTER   :: XMSS_FRC_SRC=>NULL()
@@ -61,26 +47,18 @@ DST_MODEL(KFROM)%NSIZE_PATCH_DST=>NSIZE_PATCH_DST
 DST_MODEL(KFROM)%NR_PATCH_DST=>NR_PATCH_DST
 DST_MODEL(KFROM)%Z0_EROD_DST=>Z0_EROD_DST
 DST_MODEL(KFROM)%CSV_DST=>CSV_DST
-DST_MODEL(KFROM)%CDSTNAMES=>CDSTNAMES
 DST_MODEL(KFROM)%XSFDST=>XSFDST
 DST_MODEL(KFROM)%XEMISRADIUS=>XEMISRADIUS
 DST_MODEL(KFROM)%XEMISSIG=>XEMISSIG
 DST_MODEL(KFROM)%XMSS_FRC_SRC=>XMSS_FRC_SRC
 !
 ! Current model is set to model KTO
-NSIZE_LARGEST_DST=>DST_MODEL(KTO)%NSIZE_LARGEST_DST
-NVEGNO_DST=>DST_MODEL(KTO)%NVEGNO_DST
 NVT_DST=>DST_MODEL(KTO)%NVT_DST
 NSIZE_PATCH_DST=>DST_MODEL(KTO)%NSIZE_PATCH_DST
 NR_PATCH_DST=>DST_MODEL(KTO)%NR_PATCH_DST
 Z0_EROD_DST=>DST_MODEL(KTO)%Z0_EROD_DST
 CSV_DST=>DST_MODEL(KTO)%CSV_DST
-NDST_MDEBEG=>DST_MODEL(KTO)%NDST_MDEBEG
-NDSTMDE=>DST_MODEL(KTO)%NDSTMDE
-CDSTYN=>DST_MODEL(KTO)%CDSTYN
-CDSTNAMES=>DST_MODEL(KTO)%CDSTNAMES
 XSFDST=>DST_MODEL(KTO)%XSFDST
-CEMISPARAM=>DST_MODEL(KTO)%CEMISPARAM
 XEMISRADIUS=>DST_MODEL(KTO)%XEMISRADIUS
 XEMISSIG=>DST_MODEL(KTO)%XEMISSIG
 XMSS_FRC_SRC=>DST_MODEL(KTO)%XMSS_FRC_SRC

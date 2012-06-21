@@ -1,65 +1,108 @@
 #!/bin/ksh
-#bufr2odb       version:  20030723
-set -euxv
-
+trap 'echo "Received signal, aborting ..."; wait; exit 1' 1 2 3 15 
+#begin
 #=======================================================================
 #
-#     Script bufr2odb     
-#     --------------    
+#     Script for INTERACTIVE bufr2odb     
+#     -------------------------------
 #                         
 #     Purpose     : Create ODB from the given BUFR file(s)
 #                               
 #     Usage       : bufr2odb  [-l dbname] [-t task] 
 #     -----                   [-i file] [-s npools]
-#                             [-d thinf] [-S sensor]
-#                             [-r rebalance]
+#                             [-d thinf]
 #                             [-I subtypes_to_be_included]
 #                             [-E subtypes_to_be_excluded]
 #                                            
 #     Parameters  : -l dbname - database name (default = 'ECMA')
 #     ----------    -t task   - database task(s) to be merged.
 #                   -i file   - input BUFR-file
-#                   -s npools - number of pools to be created
+#                   -s npools - number of pools to be created (default = 4)
+#                   -n npools - synonym to -s option
+#                   -N NPES   - Use $NPES (default=1) MPI-tasks (implies npools >= $NPES)
 #                   -d thinf  - thinning factor (for satellite data)
-#                   -S sensor - sensor id (default=-1 i.e. ignore)
-#                   -r 0/1    - rebalance obs after (say) thinning (def=0)
 #                   -I "subtypes_include" - subtypes to be included (default="0")
 #                   -E "subtypes_exclude" - subtypes to be excluded (default="")
+#                   -b BUFR_TABLES - Supply alternate $BUFR_TABLES directory
+#                   -M         - Run the final stage i.e. mergeodb, too
+#                   -R         - Run re-pack of BUFR-messages (and generate RDB-key)
+#                   -S         - Do *not* use standard executable, but rebuild from existing ddl(s)/sql(s)
+#                   -T         - Supply timeslot input file (default=/dev/null)
+#                   -B         - Supply BASETIME in format YYYYMMDDHH (default=1970010100)
 #
 #=======================================================================
-set +v 
+#end
 
-rm -f $WDIR/mergeodb_done
+set -eu
+set +xv
+
+cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
+
+alias cd='\cd'
+alias rm='\rm'
+alias cp='\cp'
+alias ls='\ls'
+alias ln='\ln'
+alias mv='\mv'
+
+export WDIR=${WDIR:=$(pwd)}
+export OBNLAT=${OBNLAT:=90}
+export OBSLAT=${OBSLAT:=-90}
+export OBWLON=${OBWLON:=-180}
+export OBELON=${OBELON:=180}
+export DR_HOOK_PROFILE=${DR_HOOK_PROFILE:=/dev/null}
+export ODB_IO_METHOD=${ODB_IO_METHOD:=1}
+#export ODB_IO_METHOD=${ODB_IO_METHOD:=4}
+if [[ -d $ODB_DIR/bufr_tables/bin/ ]] ; then
+#Initially taken from /home/ma/emos/tables/bufr/000281 (big endian)
+  export BUFR_TABLES=${BUFR_TABLES:=$ODB_DIR/bufr_tables/bin/}
+fi
+export NPES=${NPES:=1}
+
+#=======================================================================
+# Silence Dr.Hook
+#=======================================================================
+
+export DR_HOOK_SHOW_PROCESS_OPTIONS=${DR_HOOK_SHOW_PROCESS_OPTIONS:=0}
+export DR_HOOK_SILENT=${DR_HOOK_SILENT:=1}
+
+#=======================================================================
 
 export PBIO_BUFSIZE=4000000
 
-USAGE="$0 [-l dbname] [-t task] [-i file] [-s npools] \
-[-d thinf] [-S sensor] [-r 0/1] [-I subtypes_include] [-E subtypes_exclude]"
-
-NPES=1
 errflg=0
 dbname=ECMA
-task=
+task=default
 input=
-npools=0
+npools=1
 thinning=1
 sensor=-1
-rebalance=0
-subtypes="%SUBTYPES_INCLUDE%"
-except="%SUBTYPES_EXCLUDE%"
+subtypes=""
+except=""
+mergeodb=0
+repack=0
+usestd=1
+usestd_flag=""
+tslinp="/dev/null"
+export BASETIME=${BASETIME:=1970010100}
 
-while getopts l:t:i:s:d:S:r:I:E:  option
+while getopts l:t:i:s:d:I:E:n:N:b:MRST:B:  option
 do
   case $option in
-    l) dbname=$OPTARG;;
-    t) task=$OPTARG;;
-    i) input=$OPTARG;;
-    s) npools=$OPTARG;;
+    b) [[ ! -d "$OPTARG" ]] || export BUFR_TABLES="$(\cd ${OPTARG}; echo $(pwd))/";;
     d) thinning=$OPTARG;;
-    S) sensor=$OPTARG;;
-    r) rebalance=$OPTARG;;
-    I) subtypes="$subtypes $OPTARG";;
-    E) except="$except $OPTARG";;
+    E) except="$except $(echo $OPTARG|sed 's/-/:/g')";;
+    i) input=$OPTARG;;
+    I) subtypes="$subtypes $(echo $OPTARG|sed 's/-/:/g')";;
+    l) dbname=$OPTARG;;
+    n|s) npools=$OPTARG;;
+    M) mergeodb=1;;
+    N) NPES=$OPTARG;;
+    R) repack=1;;
+    S) usestd=0; usestd_flag="-S";;
+    t) task=$OPTARG;;
+    T) [[ ! -f "$OPTARG" ]] || tslinp="$(\cd $(dirname ${OPTARG}); echo $(pwd))/$(basename ${OPTARG})";;
+    B) export BASETIME=$OPTARG;;
    \?) errflg=1;;
   esac
 done
@@ -72,8 +115,9 @@ fi
 #   Check parameters
 #=======================================================================
 
-if [ $errflg -ne 0 ] ; then
-  echo $USAGE >&2
+if [[ $errflg -ne 0 ]] ; then
+#  echo $USAGE >&2
+  awk '/#begin/,/#end/' $cmd | egrep -v '#(begin|end)' | sed 's/^#//'
   exit 1
 fi
 
@@ -87,8 +131,6 @@ subproc="&"
 if [[ $PARALLEL -le 1 ]] ; then
   subproc=""
 fi
-
-set +x
 
 #=======================================================================
 # Need area filtering ?
@@ -112,33 +154,14 @@ function get_filesize {
   echo $(echo $1 | perl -ne 'chomp; $a=(-s $_); $a=0 if (!$a); print $a;')
 }
 
-function print_output {
-  [[ $# -lt 1 ]] && return
-  typeset f=$1
-  [[ ! -f $f ]] && return
-  if [[ $(get_filesize $f) -gt 500000 ]] ; then
-    echo "***Warning: Truncated output of $f"
-    set -x
-    head -300 $f || :
-    echo "<snip><snip> $f - - - - 8< ----<snip>"
-    tail -100 $f || :
-    echo "*** Refer to full output in $f"
-    ls -ltr $f || :
-    set +x
-  else
-    cat $f
-    rm -f $f
-  fi
-}
-
 function filter_latlon_area {
   [[ "$area" = G ]] && return
-  printf "AREA    4 %%14s %%14s %%14s %%14s\n" $area >> $request_file
+  printf "AREA    4  %s,%s,%s,%s\n" $area >> $request_file
 }
 
 function filter_sensor {
   if [[ $sensor -ne -1 ]] ; then
-    echo "$sensor" | awk '{printf("SENS    1%%2d\n",$1);}' >> $request_file
+    echo "$sensor" | awk '{printf("SENS    1 %d\n",$1);}' >> $request_file
   fi
 }
 
@@ -148,7 +171,7 @@ function do_filter {
     typeset newfile=$file.new
     echo "do_filter: Request file = $request_file"
     cat $request_file
-    bufr_filter -r $request_file -i $file -o $newfile
+    ${ODB_BINPATH}/bufr_obs_filter.x -r $request_file -i $file -o $newfile
     ls -ltr $file $newfile
     mv $newfile $file
   fi
@@ -157,7 +180,7 @@ function do_filter {
 function split_bufr_data {
   [[ $# -lt 1 ]] && return
   typeset file
-  typeset tslinp=$WDIR/timeslot.input  # see cleanodb-script
+  # typeset tslinp=$WDIR/timeslot.input  # see cleanodb-script
   for file in $*
   do
     if [[ -s $file ]] ; then
@@ -169,25 +192,29 @@ function split_bufr_data {
 
     if [[ -s $file ]] ; then
 
-#      bufr_nt1 -i $file -o nt1.$file
+#      ${ODB_BINPATH}/bufr_nt1.x -i $file -o nt1.$file
 #      ls -ltr $file nt1.$file
 #      mv nt1.$file $file
 
       typeset outfile=OUT$file
       typeset remfile=REM$file
       rc=0
-      ${ODB_BINPATH}/split_timeslot_bufr_data.x -i $file -f $tslinp -o $outfile -t $remfile || rc=$?
-      remove_zerolen_files ${outfile}.*
-      pwd; ls -ltr $remfile ${outfile}.* || :
-      if [[ -s $remfile ]] ; then
-        echo "***Warning: Remainder file '$remfile' is NOT empty"
+      if [[ "$tslinp" != "/dev/null" && -s $tslinp ]] ; then
+        ${ODB_BINPATH}/split_timeslot_bufr_data.x -i $file -f $tslinp -o $outfile -t $remfile || rc=$?
+        remove_zerolen_files ${outfile}.*
+        pwd; ls -ltr $remfile ${outfile}.* || :
+        if [[ -s $remfile ]] ; then
+          echo "***Warning: Remainder file '$remfile' is NOT empty"
+        fi
+        if [[ $rc -ne 0 ]] ; then
+          echo "***Error: split_timeslot_bufr_data.x -i $file -f $tslinp"
+          touch ../split_bufr_data_in_error
+          exit 1
+        fi
+        rm -f ../$file.*
+      else
+        remfile=$file
       fi
-      if [[ $rc -ne 0 ]] ; then
-        echo "***Error: split_timeslot_bufr_data.x -i $file -f $tslinp"
-        touch ../split_bufr_data_in_error
-        exit 1
-      fi
-      rm -f ../$file.*
       typeset commfile=COM$file
       cat /dev/null > $commfile
       typeset f
@@ -246,23 +273,23 @@ function concat2stxxx {
     file=$(eval echo $f)
     if [[ $st_count -gt 1 ]] ; then
       eval "cat $file > stxxx.$np $subproc" || :
-      [[ $((np%%$PARALLEL)) -eq 0 ]] && wait
+#      [[ $((np%$PARALLEL)) -eq 0 ]] && wait
     else
       mv  $file   stxxx.$np || :
     fi
   done
-  wait
+#  wait
 }
 
 function keep_stxxx {
   [[ $# -lt 1 ]] && return
-  typeset incl=$(echo $1 | \
+  typeset incl=$(echo "$1" | \
     perl -pe 's/(\d+)\s*:(\d+)\s*/\1:\2 /g; s/\s*(\S+)\s*/\1\n/g;' | \
     perl -ne 'if (/(\d+):(\d+)/) {for ($j=$1;$j<=$2;$j++) {print "$j\n";}} else {print;}' | \
     perl -pe 's/\s*\b(\d{1})[\s+,]/00\1 /g; s/\b(\d{2})[\s+,]/0\1 /g; s/\b(\d+)[\s+,]/st\1\n/g;' | sort -u)
   shift
   [[ $# -gt 1 ]] && shift
-  typeset excl=$(echo $* | \
+  typeset excl=$(echo "$*" | \
     perl -pe 's/(\d+)\s*:(\d+)\s*/\1:\2 /g; s/\s*(\S+)\s*/\1\n/g;' | \
     perl -ne 'if (/(\d+):(\d+)/) {for ($j=$1;$j<=$2;$j++) {print "$j\n";}} else {print;}' | \
     perl -pe 's/\s*\b(\d{1})[\s+,]/00\1 /g; s/\b(\d{2})[\s+,]/0\1 /g; s/\b(\d+)[\s+,]/st\1\n/g;' | sort -u)
@@ -292,9 +319,9 @@ function keep_stxxx {
   do
     eval "(set -x ; split_bufr_data $file) $subproc"
     ((n+=1))
-    [[ $((n%%$PARALLEL)) -eq 0 ]] && wait
+#    [[ $((n%$PARALLEL)) -eq 0 ]] && wait
   done
-  wait
+#  wait
 
   for file in st[0-9]?? ; do rm -f $file ; done
 
@@ -311,6 +338,60 @@ function keep_stxxx {
   for file in st[0-9]* ; do rm -f $file ; done
 }
 
+function compile {
+  rm -f $BINS/compile_error
+
+  if [[ $usestd -eq 1 ]] ; then # Still need IOASSIGN, though
+    create_ioassign -l$dbname -n$npools
+    return
+  fi
+
+  rm -f $bufr2odb_exec
+
+  if [[ -f $thisdir/$dbname.ddl ]] ; then
+    cp $thisdir/$dbname.ddl $dbname.ddl
+  elif [[ -f $thisdir/$dbname.sch ]] ; then
+    cp $thisdir/$dbname.sch $dbname.ddl
+  elif [[ -f $ODB_SQLPATH/$dbname.ddl.gz ]] ; then # an example gzipped DDL ?
+    gunzip < $ODB_SQLPATH/$dbname.ddl.gz > $dbname.ddl
+  elif [[ -f $ODB_SQLPATH/$dbname.ddl ]] ; then # an example DDL ?
+    cp $ODB_SQLPATH/$dbname.ddl $dbname.ddl
+  else
+    echo "***Error: Unable to locate anywhere a data definition layout '$dbname.ddl' or '$dbname.sch'" >\
+         $BINS/compile_error
+    exit 1
+  fi
+  chmod u+w $dbname.ddl
+
+  if [[ -f $thisdir/$dbname.flags ]] ; then
+    cp $thisdir/$dbname.flags .
+    chmod u+w $dbname.flags
+  fi
+
+  if [[ -f $thisdir/Bufr2odb.F90 ]] ; then
+    cp $thisdir/Bufr2odb.F90 .
+    chmod u+w Bufr2odb.F90
+  fi
+
+  env ODB_IOASSIGN_MAXPROC=$npools newodb $dbname || {
+    echo "***Error in newodb $dbname" > $BINS/compile_error
+    exit 1
+  }
+
+  if [[ -f Bufr2odb.F90 && ! -f Bufr2odb.o ]] || \
+     [[ -f Bufr2odb.F90 && Bufr2odb.F90 -nt Bufr2odb.o ]] ; then
+    odbf90 -c Bufr2odb.F90
+  elif [[ ! -f Bufr2odb.o ]] || \
+     [[ $ODB_LIBPATH/libodbmain.a -nt Bufr2odb.o ]] ; then
+    ar -xv $ODB_LIBPATH/libodbmain.a Bufr2odb.o
+  fi
+
+  odbf90mp Bufr2odb.o -l$dbname -o $bufr2odb_exec -lodbport -lemos || {
+    echo "***Error: Unable to link/create '$bufr2odb_exec'" > $BINS/compile_error
+    exit 1
+  }
+}
+
 #=======================================================================
 # bufr2odb : create (partial) database from a given data source (task)
 #=======================================================================
@@ -322,6 +403,10 @@ add_pool=1          # for now ...
 [[ $thinning -lt 1 ]] && thinning=1
 
 [[ $npools -lt $NPES ]] && npools=$NPES
+
+if [[ "$input" != "" ]] ; then
+  input=$(\cd $(dirname $input); echo $(pwd))/$(basename $input)
+fi
 
 echo "bufr2odb dbname=$dbname task=$task input=$input npools=$npools thinning=$thinning sensor=$sensor"
 
@@ -337,6 +422,32 @@ fi
 
 cd $dbname.$task || exit 1
 
+if [[ -d "$BUFR_TABLES" ]] ; then
+  # There is a limited length for pathname of BUFR_TABLES
+  # By creating this symbolic link circumvents the problem for good and
+  # requires no code mods
+  btdir=$(\cd ${BUFR_TABLES}; echo $(pwd))
+  rm -f _btdir
+  ln -s $btdir _btdir
+  export BUFR_TABLES="_btdir/" 
+fi
+
+export MP_HOSTFILE=$(pwd)/node_file.$NPES
+echo "$(hostname)" > $MP_HOSTFILE
+
+BINS=$(pwd)
+
+bufr2odb_exec=$BINS/bufr2odb.x
+
+if [[ $usestd -eq 1 ]] ; then
+  if [[ ! -f $bufr2odb_exec ]] || \
+     [[ $ODB_BINPATH/bufr2odb.x.gz -nt $bufr2odb_exec ]] ; then
+    gunzip < $ODB_BINPATH/bufr2odb.x.gz > $bufr2odb_exec &
+  fi
+fi
+
+compile >_compile.out 2>&1 &
+
 #-- Create stxxx files from the supplied input file or determine it from the "$task"
 
 remove_stxxx
@@ -344,25 +455,39 @@ remove_stxxx
 request_file=$(pwd)/request
 rm -f $request_file
 
-#-- filter (again?) if necessary
+#-- Create area-filter request-file, if necessary
 filter_latlon_area
 
 #-- the following does not work (for atovs) as expected ==> use screen_1c approach
 #filter_sensor
 
 if [[ -f "$input" ]] ; then
+  if [[ $repack -eq 1 ]] ; then
+    output=./$(basename $input)_
+    echo "Running ${ODB_BINPATH}/bufr_repack.x now"
+    ${ODB_BINPATH}/bufr_repack.x -i $input -o $output || {
+      rc=$?
+      echo "***Error: bufr_repack failed"
+      wait
+      exit $rc
+    }
+    input=$output
+  fi
+
   nprod=$($ODB_BINPATH/numproducts -p BUFR -d $leeway -i $input 2>&1 || echo 0)
   run_nt1=$([[ $nprod -lt $npools ]] && echo 1 || echo 0)
   echo "run_nt1=$run_nt1 ; nprod=$nprod ; leeway=$leeway ; npools=$npools"
 
   if [[ $run_nt1 -eq 1 ]] ; then
-    echo "Running bufr_nt1 first"
-    timex bufr_nt1 -i $input -o $input.split
+    echo "Running ${ODB_BINPATH}/bufr_nt1.x first"
+    ${ODB_BINPATH}/bufr_nt1.x -i $input -o $input.split
     ls -ltrL $input $input.split
-    timex bufr_split -i $input.split
+    echo "${ODB_BINPATH}/bufr_split.x -i $input.split"
+    ${ODB_BINPATH}/bufr_split.x -i $input.split 2>&1 | tail -10
     rm -f $input.split
   else
-    timex bufr_split -i $input
+    echo "${ODB_BINPATH}/bufr_split.x -i $input"
+    ${ODB_BINPATH}/bufr_split.x -i $input 2>&1 | tail -10
   fi
 
   remove_zerolen_stxxx
@@ -384,7 +509,7 @@ else
     files=$(ls -1d $WDIR/ATOVIO0?.$task 2>/dev/null || true)
   elif [[ $task = reo3 ]] ; then
     files=$(ls -1d $WDIR/REO3IO0? 2>/dev/null || true)
-  elif [[ $task = geos ]] ; then
+   elif [[ $task = geos ]] ; then
     files=$(ls -1d $WDIR/GEOSIO0? 2>/dev/null || true)
   elif [[ $task = all ]] ; then
     files=""
@@ -401,6 +526,7 @@ else
 
   if [[ "$files" = "" ]] ; then
     echo "***Warning: Ignoring task='$task' ; no BUFR-files around ; perhaps this obsgrp/task is not wanted"
+    wait
     cd $WDIR
     rm -rf $dbname.$task
     exit 0
@@ -419,39 +545,54 @@ else
     ln -s $files $input
   fi
 
-  echo "The default bufr_split is run from the executable '$(whence bufr_split)'"
+  if [[ $repack -eq 1 ]] ; then
+    output=./$(basename $input)_
+    echo "Running ${ODB_BINPATH}/bufr_repack.x now"
+    ${ODB_BINPATH}/bufr_repack.x -i $input -o $output || {
+      rc=$?
+      echo "***Error: bufr_repack failed"
+      wait
+      exit $rc
+    }
+    rm -f $input
+    input=$output
+  fi
+
+  echo "The default bufr_split.x is run from the executable '$(whence bufr_split.x)'"
 
   nprod=$($ODB_BINPATH/numproducts -p BUFR -d $leeway -i $input 2>&1 || echo 0)
   run_nt1=$([[ $nprod -lt $npools ]] && echo 1 || echo 0)
   echo "run_nt1=$run_nt1 ; nprod=$nprod ; leeway=$leeway ; npools=$npools"
 
   if [[ $run_nt1 -eq 1 ]] ; then
-    echo "Running bufr_nt1 first"
-    timex bufr_nt1 -i $input -o $input.split
+    echo "Running ${ODB_BINPATH}/bufr_nt1.x first"
+    ${ODB_BINPATH}/bufr_nt1.x -i $input -o $input.split
     ls -ltrL $input $input.split
-    timex bufr_split -i $input.split
+    echo "${ODB_BINPATH}/bufr_split.x -i $input.split"
+    ${ODB_BINPATH}/bufr_split.x -i $input.split 2>&1 | tail -10
     rm -f $input.split
   else
-    timex bufr_split -i $input
+    echo "${ODB_BINPATH}/bufr_split.x -i $input"
+    ${ODB_BINPATH}/bufr_split.x -i $input 2>&1 | tail -10
   fi
   rm -f $input
-
-  keep_stxxx "$subtypes" -- "$except"
-
-  # Now we are supposed to have only one file, called "stxxx" per pool
-
-  [[ -s stxxx.1 ]] || {
-    set +x
-    echo "***********************************************************************"
-    echo "***Warning: Ignoring task='$task' ; data for desired subtypes not found"
-    echo "***********************************************************************"
-    set -x
-    cd $WDIR
-    rm -rf $dbname.$task
-    exit 0
-  }
-
 fi
+
+keep_stxxx "$subtypes" -- "$except"
+
+# Now we are supposed to have only one file, called "stxxx" per pool
+
+[[ -s stxxx.1 ]] || {
+  set +x
+  echo "***********************************************************************"
+  echo "***Warning: Ignoring task='$task' ; data for desired subtypes not found"
+  echo "***********************************************************************"
+  wait
+  set -x
+  cd $WDIR
+  rm -rf $dbname.$task
+  exit 0
+}
 
 rc=0
 for stxxx in st???
@@ -461,18 +602,16 @@ do
   fi
 done
 
-export PG=${PG:=""}
 #export NUM_MESS=-1
 #export NUM_MESS=1000000000
-if [[ $task = airs ]] ; then
-  export ODB_MIN_ALLOC=100000
-  export ODB_INC_ALLOC=20000
+if [[ "$task" = airs ]] ; then
+  export ODB_MIN_ALLOC=${ODB_MIN_ALLOC:=100000}
+  export ODB_INC_ALLOC=${ODB_MAX_ALLOC:=20000}
 else
-  export ODB_MIN_ALLOC=10000
-  export ODB_INC_ALLOC=1000
+  export ODB_MIN_ALLOC=${ODB_MIN_ALLOC:=10000}
+  export ODB_INC_ALLOC=${ODB_MAX_ALLOC:=1000}
 fi
 
-#export ODB_CATCH_SIGNALS=1
 export ODB_CATCH_SIGNALS=0
 export ODB_ERRTRA=0
 
@@ -487,6 +626,7 @@ export IOASSIGN=$dir/$dbname.IOASSIGN
 
 [[ -f $IOASSIGN ]] || {
   echo "***Error: Unable to locate IOASSIGN file '$IOASSIGN'"
+  wait
   exit 1
 }
 
@@ -494,7 +634,6 @@ new=""
 [[ $newdb -eq 1 ]] && new="-n"
 add="-p $add_pool"
 
-#-- Make sure all poolwise-subdirectories exist ==> no need to check in mergeodb anymore
 nchunk=$NPES
 np=0
 while [[ $np -lt $npools ]]
@@ -514,26 +653,32 @@ export EC_PROFILE_HEAP=0  # Disabled
 
 #=======================================================================
 
-BINS=$(pwd)
-if [[ ! -f lib$dbname.a ]] || \
-   [[ ! -f $dbname.ddl_ ]] || [[ ! -f ${dbname}.h  ]] || \
-   [[ $dbname.sch -nt $dbname.ddl_ ]] ; then
-  newodb $dbname
+if [[ $usestd -eq 0 ]] ; then
+  echo "Waiting for compilation(s) & linking to finish ..."
 fi
-create_odbglue $dbname
-if [[ -f Bufr2odb.F90 && ! -f Bufr2odb.o ]] || \
-   [[ -f Bufr2odb.F90 && Bufr2odb.F90 -nt Bufr2odb.o ]] ; then
-  odbf90 -c Bufr2odb.F90
-elif [[ ! -f Bufr2odb.o ]] || \
-   [[ $ODB_LIBPATH/libodbmain.a -nt Bufr2odb.o ]] ; then
-  ar -xv $ODB_LIBPATH/libodbmain.a Bufr2odb.o
+wait
+
+cat _compile.out
+rm -f _compile.out
+
+if [[ -f $BINS/compile_error ]] ; then
+  cat $BINS/compile_error
+  exit 1
 fi
-odbf90 Bufr2odb.o -l$dbname -o ${BINS}/bufr2odb.x$PG -lodbport
 
-#=======================================================================
+if [[ -f $bufr2odb_exec ]] ; then
+  chmod u+rwx $bufr2odb_exec
+fi
 
-stdout=$WDIR/bufr2odb.out.$task
-cat /dev/null > $stdout
+if [[ $usestd -eq 1 ]] ; then
+# Since using standard/prebuilt executable, make sure 
+# the LD_LIBRARY_PATH points to $ODB_LIBPATH first
+  if [[ "${LD_LIBRARY_PATH:-}" = "" ]] ; then
+    LD_LIBRARY_PATH="$ODB_LIBPATH"
+  else
+    LD_LIBRARY_PATH="${ODB_LIBPATH}:${LD_LIBRARY_PATH}"
+  fi
+fi
 
 export ODB_IO_GRPSIZE=${ODB_IO_GRPSIZE:=$npools}
 
@@ -543,23 +688,20 @@ do
 #  export ODB_MEMORY_ALLOC_STANDARD=0
 #  export ODB_MEMORY_CUSHION=0
 #  export ODB_MEMORY_TRACE=100000
-  set -x
-  banner Bufr2odb
-  set +x
+  echo "===> Bufr2odb <==="
   pwd 
   export ODB_TRACE_PROC=0
 #  export ODB_TRACE_PROC=1
 #  export ODB_TRACE_PROC=-1
-#  export ODB_TRACE_FILE=$WDIR/trace.bufr2odb.$task.%%d
+#  export ODB_TRACE_FILE=$WDIR/trace.bufr2odb.$task.%d
 #  export ODB_TRACE_FLUSH_FREQ=1
   export DR_HOOK_PROFILE=$WDIR/bufr2odb.$task
   set -x
-  run_parallel ${BINS}/bufr2odb.x$PG -i $stxxx -s $npools -d $thinning -l $dbname $add $new \
-     >>$stdout 2>&1 || {
+  mpirun.ibm -np $NPES \
+   $bufr2odb_exec -i $stxxx -s $npools -d $thinning -l $dbname $add $new 2>&1 || {
      rc=$?
      set +x
-     echo "***Error: bufr2odb.x$PG -i $stxxx -s $npools -d $thinning -l $dbname $add $new"
-     print_output $stdout
+     echo "***Error: bufr2odb.x -i $stxxx -s $npools -d $thinning -l $dbname $add $new"
      #---remove_stxxx
      set -x
      exit $rc
@@ -570,22 +712,25 @@ do
   for file in ${stxxx}* ; do rm -f $file ; done
 done
 
+#-- Clean up
+rm -f $bufr2odb_exec
+
 remove_stxxx
 
 rm -f $request_file
 
-print_output $stdout
-
-#--------------- Create restart tarfile out for this ECMA ---------------
-
-if [[ $dbname = ECMA ]] ; then
-  set -xv
+if [[ $mergeodb -eq 1 ]] ; then
+#--------------------------------------------------------------------
+# Prepare for IFS : Run mergeodb (==> thecase=bufr2odb in odbshuffle)
+#--------------------------------------------------------------------
+  set -x
   cd $WDIR
-  dir=$dbname.$task
-  tarfile=$dir.tar
-  tar cf $tarfile $dir
-  pwd
-  ls -ld $tarfile $dir
+  odbshuffle -i$dbname.$task -o$dbname.$task $usestd_flag || {
+    echo "***Error: ODBSHUFFLE[mergeodb] for database '$dbname' has failed"
+    exit 1
+  }
+else
+  dcagen -F -n
 fi
 
 #--------------------------------------------------------------------

@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'getsatid.sql'
 //
-//   Last updated:  18-May-2001
+//   Last updated:  30-Jun-2005
 //
 
 READONLY;

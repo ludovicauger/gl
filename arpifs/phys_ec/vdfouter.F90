@@ -8,7 +8,7 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
  & PSSRFL , PSLRFL , PEMIS  , PHRLW  , PHRSW  , &
  & PTSNOW , PTICE  , &
  & PSST   , PFRTI  , PALBTI , PWLMX  , &
- & PCHAR  , PTSKRAD, PCFLX  , &
+ & PCHAR  , PUCURR , PVCURR , PTSKRAD, PCFLX  , &
  ! OUTPUT
  & PZ0M   , PZ0H   , &
  & PVDIS  , PAHFLEV, PAHFLSB, PFWSB  , PBIR   , PVAR   , &
@@ -39,6 +39,7 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
 !     J.Hague          25/06/2003 Tuning for p690
 !     P.Viterbo        24/05/2004 Change surface units
 !     M. Ko"hler        3/12/2004 Moist Advection-Diffusion
+!     A.Beljaars (12-11-02) Introduction of ocean current b.c.
 
 !     PURPOSE.
 !     --------
@@ -135,6 +136,8 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
 !    *PALBTI*       BROADBAND ALBEDO FOR TILE FRACTIONS
 !    *PWLMX*        MAXIMUM SKIN RESERVOIR CAPACITY               kg/m**2
 !    *PCHAR*        "EQUIVALENT" CHARNOCK PARAMETER
+!    *PUCURR*       OCEAN CURRENT X-DIRECTION
+!    *PVCURR*       OCEAN CURRENT Y-DIRECTION
 !    *PTSKRAD*      SKIN TEMPERATURE OF LATEST FULL RADIATION
 !                      TIMESTEP                                   K
 !    *PCFLX*        TRACER SURFACE FLUX                           kg/(m2 s)
@@ -317,6 +320,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(KLON,KTILES)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWLMX(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHAR(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKRAD(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCFLX(KLON,KTRAC)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0M(KLON) 
@@ -542,7 +547,7 @@ INNER_TIME_LOOP: DO JCNT=1,INVDF
    & PSSRFL , PSLRFL , PEMIS  , PHRLW  , PHRSW  , &
    & PTSNOW , PTICE  , &
    & PSST   , PFRTI  , PALBTI , PWLMX  , &
-   & PCHAR  , PTSKRAD, PCFLX  , &
+   & PCHAR  , PUCURR , PVCURR , PTSKRAD, PCFLX  , &
    ! OUTPUT
    & PZ0M   , PZ0H   , &
    & ZVDIS  , ZAHFLEV, ZAHFLSB, ZFWSB  , PBIR   , PVAR   , &

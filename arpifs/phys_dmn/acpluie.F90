@@ -98,6 +98,8 @@ SUBROUTINE ACPLUIE ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        99-07, Introduce reproductibility in physics (NPHYREP). - J.M. Piriou.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        05-03, Introduction de FONICE / fctdoi.h  - F. Bouyssel
+!        2006-03-03 R.Brozkova - fix of the computation 
+!                                of evaporation/sublimation of precipitations
 
 !-----------------------------------------------------------------------
 
@@ -256,8 +258,8 @@ DO JLEV=KTDIA,KLEV
 
   IF (ZSIGMA > 0.0_JPRB) THEN
     DO JLON=KIDIA,KFDIA
-      ZEVA=EVAP*(1.0_JPRB-ZRME(JLON)*(1.0_JPRB-REVGSL))
-      ZFON=FONT*(1.0_JPRB-ZRME(JLON)*(1.0_JPRB-REVGSL))
+      ZEVA=EVAP*SQRT(1.0_JPRB-ZRME(JLON)*(1.0_JPRB-REVGSL))
+      ZFON=FONT*SQRT(1.0_JPRB-ZRME(JLON)*(1.0_JPRB-REVGSL))
       ZRPTH=SQRT(MAX(ZFPTH(JLON),ZFPTB(JLON)))
       ZRPTB=MAX(0.0_JPRB,ZRPTH-ZEVA*MAX(0.0_JPRB,ZDQ(JLON))*(ZIPH(JLON)&
        & -ZIPB(JLON)))  

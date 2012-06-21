@@ -29,7 +29,7 @@ SUBROUTINE JGCORI(LDTOUQ,KSPSTA,KSPEND,YD_PCV)
 
 !     EXTERNALS.
 !     ----------
-!        JGHCORI, JGVCORI, JGHCOSI
+!        JGHCORI, JGVCOR, JGHCOSI
 
 !     REFERENCE.
 !     ----------
@@ -57,20 +57,21 @@ SUBROUTINE JGCORI(LDTOUQ,KSPSTA,KSPEND,YD_PCV)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Fisher      17-Mar-2004 Wavelet Jb
+!        B.Chapnik    03-Mar-2006 Phasing CY30R2, merge ejgvcor and jgvcor
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NUMP
-USE YOMSPJB  , ONLY : SPVORJB  ,SPDIVJB  ,SPTJB    ,SPGFLJB  ,&
- & SPSPJB   ,SPA3JB   ,SPA2JB   ,SPA1JB 
+USE YOMSPJB  , ONLY : SPA3JB   ,SPA2JB   ,SPA1JB 
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
-USE YOMJG    , ONLY : NGEOCOR
+USE YOMJG    , ONLY : NGEOCOR  ,SPJB_VARS_INFO
 USE YOMCT0   , ONLY : NCONF     ,NPRTRV   ,LELAM
 USE YOMMP    , ONLY : NSPEC2V
 USE YOMWAVELET,ONLY : LJBWAVELET, N_WAVELET_SCALES
-USE YOM_YGFL , ONLY : YGFL      ,YQ       ,YO3
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
+USE YOMGRB   , ONLY : NGRBQ, NGRBO3
+USE YOMCVA   , ONLY : NVA3D, NVA2D
 
 !     ------------------------------------------------------------------
 
@@ -83,11 +84,11 @@ TYPE(CONTROL_VECTOR),INTENT(IN)  :: YD_PCV
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZSPVORG(NFLEVG,NSPEC2V), ZSPDIVG(NFLEVG,NSPEC2V)
-REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V),ZSPGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDSJB)
-REAL(KIND=JPRB) :: ZSPSPG(NSPEC2V)
+REAL(KIND=JPRB) :: ZSP3DG(NFLEVG,NSPEC2V,NVA3D)
+REAL(KIND=JPRB) :: ZSP2DG(NSPEC2V,NVA2D)
 
 INTEGER(KIND=JPIM) :: JMLOC, IDIM, IM, ISP2END, ISP2STA, ISURDIM, JSCALE
+LOGICAL :: LLSELECT3D(NVA3D), LLSELECT2D(NVA2D)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -95,10 +96,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "cv2spa.intfb.h"
 #include "ejghcori.intfb.h"
-#include "ejgvcori.intfb.h"
 #include "jbvcor_waveletin.intfb.h"
 #include "jghcori.intfb.h"
-#include "jgvcori.intfb.h"
+#include "jgvcor.intfb.h"
 #include "jghcosi.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
@@ -131,39 +131,34 @@ ELSEIF(NGEOCOR == 1)THEN
 
 !         1.1  Transpose spectral data to vertical columns
 
-    CALL TRMTOS(PSPVOR=SPVORJB,PSPDIV=SPDIVJB,PSPT=SPTJB,PSPGFL=SPGFLJB,&
-     & PSPSP=SPSPJB,PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,&
-     & PSPTG=ZSPTG,PSPGFLG=ZSPGFLG,PSPSPG=ZSPSPG)
+    LLSELECT3D(:)=.TRUE.
+    LLSELECT2D(:)=.TRUE.
+    CALL TRMTOS (PSPSEL3D=SPA3JB,PSPSEL2D=SPA2JB, &
+               & PSPSEL3DG=ZSP3DG,PSPSEL2DG=ZSP2DG, &
+               & LDSELECT3D=LLSELECT3D,LDSELECT2D=LLSELECT2D)
 
 !         1.2  Multiply by vertical correlations
 
-    IF (LELAM) THEN
-      CALL EJGVCORI(ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,1,NSPEC2V)
-    ELSE
-      CALL JGVCORI(ZSPVORG,ZSPDIVG,ZSPTG,ZSPGFLG,ZSPSPG,1,NSPEC2V)
-    ENDIF
+
+      ! No more specific call to ejgvcori for ALADIN
+      CALL JGVCOR(ZSP3DG,ZSP2DG,1,NSPEC2V,.FALSE.) 
 
 !         1.3  Transpose spectral data back to level structure
 
-    CALL TRSTOM(PSPVORG=ZSPVORG,PSPDIVG=ZSPDIVG,PSPTG=ZSPTG,PSPGFLG=ZSPGFLG,&
-     & PSPSPG=ZSPSPG,&
-     & PSPVOR=SPVORJB,PSPDIV=SPDIVJB,PSPT=SPTJB,PSPGFL=SPGFLJB,PSPSP=SPSPJB)
+    CALL TRSTOM (PSPSEL3DG=ZSP3DG,PSPSEL2DG=ZSP2DG, &
+               & PSPSEL3D=SPA3JB,PSPSEL2D=SPA2JB, &
+               & LDSELECT3D=LLSELECT3D,LDSELECT2D=LLSELECT2D)
   ELSE
-    IF (LELAM) THEN
-      CALL EJGVCORI(SPVORJB,SPDIVJB,SPTJB,SPGFLJB,SPSPJB,KSPSTA,KSPEND)
-    ELSE
-      CALL JGVCORI(SPVORJB,SPDIVJB,SPTJB,SPGFLJB,SPSPJB,KSPSTA,KSPEND)
-    ENDIF
+      ! No more specific call to ejgvcori for ALADIN
+      CALL JGVCOR(SPA3JB,SPA2JB,KSPSTA,KSPEND,.FALSE.) ! No more specific call to ejgvcori for ALADIN
   ENDIF
 
 !         1.4  Multiply by horizontal correlations
 
   IF (LELAM) THEN
-    CALL EJGHCORI(LDTOUQ,SPVORJB,SPDIVJB,SPTJB,SPGFLJB,SPSPJB,KSPSTA,KSPEND,&
-     & NVALUE)
+    CALL EJGHCORI(LDTOUQ,SPA3JB,SPA2JB,KSPSTA,KSPEND,NVALUE)
   ELSE
-    CALL JGHCORI(LDTOUQ,SPVORJB,SPDIVJB,SPTJB,SPGFLJB,SPSPJB,KSPSTA,KSPEND,&
-     & NVALUE)
+    CALL JGHCORI(LDTOUQ,SPA3JB,SPA2JB,KSPSTA,KSPEND,NVALUE)
   ENDIF
 !*    2.    HOMOGENEOUS ISOTROPIC CORRELS ON DESTRETCHED SPHERE
 !           ---------------------------------------------------
@@ -175,8 +170,8 @@ ELSEIF(NGEOCOR == 2)THEN
 !       2.1 Work array dimensioning and overdimensioning
 
   IDIM=3*NFLEVL
-  IF(LDTOUQ .AND. YQ%LSPJB ) IDIM=IDIM+NFLEVL
-  IF(YO3%LSPJB) IDIM=IDIM+NFLEVL
+  IF(LDTOUQ .AND. ANY(SPJB_VARS_INFO%IGRIBCODE==NGRBQ)) IDIM=IDIM+NFLEVL
+  IF(ANY(SPJB_VARS_INFO%IGRIBCODE==NGRBO3)) IDIM=IDIM+NFLEVL
   ISURDIM=1-MOD(IDIM,2)
   IDIM=IDIM+ISURDIM
 
@@ -189,7 +184,7 @@ ELSEIF(NGEOCOR == 2)THEN
 
 !         2.3  Vertical correls on work sphere (not for nonsep case)
 
-    CALL JGVCORI(SPVORJB,SPDIVJB,SPTJB,SPGFLJB,SPSPJB,ISP2STA,ISP2END)
+    CALL JGVCOR(SPA3JB,SPA2JB,ISP2STA,ISP2END,.FALSE.)
 
 !         2.4  Horizontal correls on destretched sphere
 

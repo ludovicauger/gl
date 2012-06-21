@@ -1,18 +1,17 @@
-SUBROUTINE ONEDVAR_RAINTB_HLP(KCOPROCS,CDPROC)
+SUBROUTINE ONEDVAR_RAINTB_HLP()
 !****-------------------------------------------------------------------
 !**** *ONEDVAR_RAINTB_HLP* - ONEDVAR LOAD BALANCING
 !****-------------------------------------------------------------------
-!     Purpose.   ONEDVAR LOAD BALANCING
+!     Purpose.           IF MASTER: Send Done Signal
+!                        IF HELPER: Send Ready To Help Signal
+!                        IF HELPER: Get and Do Work until Done
+
 !     --------
 
 !**   Interface.
 !     ----------
-!        *CALL* *ONEDVAR LOAD BALANCING (..)
 
-!        Explicit arguments :  KCOPROCS - Co-processor(s)
-!        --------------------  CDPROC - Master of Helper
-
-!        Implicit arguments :  None.
+!        Explicit arguments :  None.
 !        --------------------
 
 !     Method.
@@ -20,6 +19,8 @@ SUBROUTINE ONEDVAR_RAINTB_HLP(KCOPROCS,CDPROC)
 
 !     Externals.
 !     ----------
+!       Called from GP_MODEL
+!       Calls ONEDVAR_RAINTB
 
 !     Author.
 !     -------
@@ -28,26 +29,25 @@ SUBROUTINE ONEDVAR_RAINTB_HLP(KCOPROCS,CDPROC)
 !     Modifications.
 !     --------------
 !        J. Hague      17-Feb-2005  Multiple Helpers for Load balancing
+!        J. Hague      22-Nov-2005  Clean Load balancing
 !     ------------------------------------------------------------------
 
 USE PARKIND1 ,ONLY : JPIM     ,JPRB
+USE YOMHOOK  ,ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM   ,ONLY : NFLEVG, NPROMA 
 USE YOMOML   ,ONLY : OML_MY_THREAD
-USE MPL_MODULE 
+USE MPL_MODULE  ,ONLY : MPL_SEND, MPL_RECV, JP_BLOCKING_STANDARD
 USE YOM_PTR_SSMI, ONLY : M_SSMI_CHAN
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMRAIN_LB, ONLY : ICOPROCS, CLPROC
 
 IMPLICIT NONE
-
-INTEGER(KIND=JPIM),INTENT(IN) :: KCOPROCS(:)
-CHARACTER(LEN=1),INTENT(IN)   :: CDPROC
 
 INTEGER(KIND=JPIM) :: J,IT,ISTJ,IENDJ,INC1,INC2
 INTEGER(KIND=JPIM) :: IOFF1,IOFF2,IOFF3,IOFF4,IOFF5
 
-REAL(KIND=JPRB)    :: ZBUF
 REAL(KIND=JPRB),    ALLOCATABLE  :: ZSBF(:), ZRBF(:) , ZDUM(:,:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE  :: ISBF(:)
+REAL(KIND=JPRB) :: ZBUF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "onedvar_raintb.intfb.h"
@@ -56,25 +56,25 @@ IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_HLP',0,ZHOOK_HANDLE)
 CALL GSTATS(1003,0)
 !$OMP PARALLEL PRIVATE(ZDUM,ZBUF,ZSBF,ISBF,ZRBF,IT,J,ISTJ,IENDJ,INC1,INC2,IOFF1,IOFF2,IOFF3,IOFF4,IOFF5)
     IT=OML_MY_THREAD()
-    IF(CDPROC == "M") THEN
+    IF(CLPROC == "M") THEN
 !     ------ MASTER: Send Done Signal --------------
       ZBUF=999.0_JPRB
-      DO J=1,KCOPROCS(1)
-        CALL MPL_SEND(ZBUF,KTAG=IT,KDEST=KCOPROCS(J+1),&
+      DO J=1,ICOPROCS(1)
+        CALL MPL_SEND(ZBUF,KTAG=IT,KDEST=ICOPROCS(J+1),&
           &KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='ONEDVAR_RAINTB_HLP:')
       ENDDO
     ENDIF
-    IF(CDPROC == "H") THEN
+    IF(CLPROC == "H") THEN
 !     ----- HELPER: Send Ready To Help Signal ---------
       ZBUF=999.0_JPRB
-      CALL MPL_SEND(ZBUF,KTAG=IT,KDEST=KCOPROCS(1),&
+      CALL MPL_SEND(ZBUF,KTAG=IT,KDEST=ICOPROCS(1),&
         &KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='ONEDVAR_RAINTB_HLP:')
 !     ------ HELPER: Get and Do Work until Done --------------
       ALLOCATE(ZRBF(4+6*NPROMA*NFLEVG+19*NPROMA+NPROMA*M_SSMI_CHAN))
       ALLOCATE(ISBF(2*NPROMA))
       ALLOCATE(ZSBF(4+8*NPROMA+5*NPROMA*M_SSMI_CHAN))
       ALLOCATE(ZDUM(NPROMA,NFLEVG,13))
-      CALL MPL_RECV(ZRBF,KTAG=IT,KSOURCE=KCOPROCS(1),CDSTRING='ONEDVAR_RAINTB_HLP:')
+      CALL MPL_RECV(ZRBF,KTAG=IT,KSOURCE=ICOPROCS(1),CDSTRING='ONEDVAR_RAINTB_HLP:')
       DO WHILE (ZRBF(1) /= 999.0_JPRB)
         ISTJ=1
         IENDJ=ISTJ+INT(ZRBF(3))-INT(ZRBF(2))
@@ -142,11 +142,11 @@ CALL GSTATS(1003,0)
           & ZSBF(IOFF5+2*INC2)        ,& ! ZRAIN_2DCHAN(1,1,M_TB_ER)
           & ZSBF(IOFF5+3*INC2)        ,& ! ZRAIN_2DCHAN(1,1,M_TB_BI)
           & ZSBF(IOFF5+4*INC2)  )        ! ZRAIN_2DCHAN(1,1,M_TB_CO)
-        CALL MPL_SEND(ISBF,KTAG=IT+100,KDEST=KCOPROCS(1),&
+        CALL MPL_SEND(ISBF,KTAG=IT+100,KDEST=ICOPROCS(1),&
           &KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='ONEDVAR_RAINTB_HLP:')
-        CALL MPL_SEND(ZSBF,KTAG=IT,KDEST=KCOPROCS(1),&
+        CALL MPL_SEND(ZSBF,KTAG=IT,KDEST=ICOPROCS(1),&
           &KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='ONEDVAR_RAINTB_HLP:')
-        CALL MPL_RECV(ZRBF,KTAG=IT,KSOURCE=KCOPROCS(1),CDSTRING='ONEDVAR_RAINTB_HLP:')
+        CALL MPL_RECV(ZRBF,KTAG=IT,KSOURCE=ICOPROCS(1),CDSTRING='ONEDVAR_RAINTB_HLP:')
       ENDDO
       DEALLOCATE(ZRBF)
       DEALLOCATE(ISBF)
@@ -157,4 +157,5 @@ CALL GSTATS(1003,0)
 CALL GSTATS(1003,1)
 
 IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_HLP',1,ZHOOK_HANDLE)
+
 END SUBROUTINE ONEDVAR_RAINTB_HLP

@@ -95,7 +95,7 @@ C use value at 273 K
       CALL addpnt(x1,y1,kdata,n,          0.,0.)
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,      1.e+38,0.)
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, fil
          STOP
@@ -131,7 +131,7 @@ C J. Geophys. Res., vol. 91, 14501-14508, 1986.
       CALL addpnt(x1,y1,kdata,n1,           0.,0.)
       CALL addpnt(x1,y1,kdata,n1,x1(n1)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n1,       1.e+38,0.)
-      CALL inter2(nw,wl,yg,n1,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n1,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, fil
          STOP
@@ -145,7 +145,7 @@ C J. Geophys. Res., vol. 91, 14501-14508, 1986.
       CALL addpnt(x2,y2,kdata,n2,           0.,0.)
       CALL addpnt(x2,y2,kdata,n2,x2(n2)*(1.+deltax),0.)
       CALL addpnt(x2,y2,kdata,n2,       1.e+38,0.)
-      CALL inter2(nw,wl,yg,n2,x2,y2,ierr)
+      CALL ch_inter2(nw,wl,yg,n2,x2,y2,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, fil
          STOP
@@ -162,7 +162,7 @@ C J. Geophys. Res., vol. 91, 14501-14508, 1986.
          WRITE(*,*) ierr, fil
          STOP
       ENDIF
-      CALL inter2(nw,wl,yg,n3,x3,y3,ierr)
+      CALL ch_inter2(nw,wl,yg,n3,x3,y3,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, fil
          STOP

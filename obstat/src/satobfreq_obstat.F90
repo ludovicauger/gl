@@ -36,17 +36,22 @@ SUBROUTINE SATOBFREQ_OBSTAT(SATID,FREQ,ID_FREQ)
 
 !**   MODIFICATIONS
 !     -------------
+
+use globvar
+
 !
 INTEGER, INTENT(IN)  :: SATID
 REAL, INTENT(IN)     :: FREQ                  ! Hz
 INTEGER, INTENT(OUT) :: ID_FREQ
 REAL,parameter       :: epsilon=0.00001D+15 ! Hz
 
-         ID_FREQ=0
+       ID_FREQ=0
+         
+       if (FREQ /= rindef) then
          if (SATID == 55) then ! Meteosat-8
             if(FREQ .gt. 0.4721142137D15-epsilon     .and. FREQ .lt. 0.4721142137D15+epsilon ) then
                ID_FREQ=1        ! VIS1
-            elseif(FREQ .gt. 0.399723D15-epsilon .and. FREQ .gt. 0.399723D15+epsilon ) then
+            elseif(FREQ .gt. 0.399723D15-epsilon .and. FREQ .lt. 0.399723D15+epsilon ) then
                ID_FREQ=3        ! VIS2 (high resolution)
             elseif(FREQ .gt. 0.3701142098D15-epsilon .and. FREQ .lt. 0.3701142098D15+epsilon ) then
                ID_FREQ=2        ! VIS3
@@ -60,6 +65,8 @@ REAL,parameter       :: epsilon=0.00001D+15 ! Hz
                ID_FREQ=2        ! IR2
             elseif(FREQ .gt. 0.2775860013D14-epsilon .and. FREQ .lt. 0.2775860013D14+epsilon ) then 
                ID_FREQ=3        ! IR3
+            else
+               WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
             endif
          endif
 
@@ -98,6 +105,6 @@ REAL,parameter       :: epsilon=0.00001D+15 ! Hz
                WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
             endif
          endif
+       endif
 
-RETURN
 END SUBROUTINE SATOBFREQ_OBSTAT

@@ -433,6 +433,7 @@ INTEGER(KIND=JPIM) :: mdb_iternoconv_1dv_at_radar
 INTEGER(KIND=JPIM) :: mdb_lat_at_radar_station
 INTEGER(KIND=JPIM) :: mdb_lon_at_radar_station
 INTEGER(KIND=JPIM) :: mdb_polarisation_at_radar_body
+INTEGER(KIND=JPIM) :: mdb_azimuth_at_radar_body
 INTEGER(KIND=JPIM) :: mdb_press_at_radar_body
 INTEGER(KIND=JPIM) :: mdb_q1_at_radar_body
 INTEGER(KIND=JPIM) :: mdb_q2_at_radar_body
@@ -455,9 +456,6 @@ INTEGER(KIND=JPIM) :: mdb_thtan_at_limb(jpmx_limb_tan) ! 'thtan@limb'
 INTEGER(KIND=JPIM) :: mdb_cloud_index_at_limb(jpmx_limb_tan) ! 'cloud_index@limb'
 INTEGER(KIND=JPIM) :: mdb_window_rad_at_limb(jpmx_limb_tan) ! 'window_rad@limb'
 
-
-
-
 !*** New @atovs entry proposed by Thomas Auligne [03/02/2005]
 INTEGER(KIND=JPIM) :: mdb_cldcover_at_atovs ! 'cldcover@atovs'
 
@@ -473,3 +471,11 @@ INTEGER(KIND=JPIM) :: mdb_co2aner_t_at_atovs_pred ! 'co2aner_t@atovs_pred'
 INTEGER(KIND=JPIM) :: mdb_co2inc_t_at_atovs_pred ! 'co2inc_t@atovs_pred'
 INTEGER(KIND=JPIM) :: mdb_co2_t_at_atovs_pred(jpmxup) ! 'co2_t@atovs_pred'
 INTEGER(KIND=JPIM) :: mdb_tropo_at_atovs_pred ! 'tropo@atovs_pred'
+
+!*** Ensemble Data Assimilation (enda) by Sami Saarinen [26/08/2005]
+INTEGER(KIND=JPIM) :: mdb_enda_member_at_desc ! 'enda_member@desc'
+INTEGER(KIND=JPIM) :: mdb_enda_count_at_hdr   ! 'enda_count@hdr'
+INTEGER(KIND=JPIM) :: mdb_enda_count_at_body  ! 'enda_count@body'
+
+!*** Dialing country code for the future speedup of SELECT ... WHERE inside(lat,lon,'country_name') [28/09/2005/SS]
+INTEGER(KIND=JPIM) :: mdbccode ! 'country_code@hdr'

@@ -24,7 +24,7 @@ WRITE (KLUOUT,'(A)') ' | Reading land mask'
 SELECT CASE (HINMODEL)
 CASE ('ALADIN')
 ALLOCATE (ZFIELD(NNI))
-    CALL READ_BUFFER('LSM  ',ZFIELD,IRET)
+    CALL READ_BUFFER('LSM   ',ZFIELD,IRET)
 END SELECT
 IF (IRET /= 0) THEN
   WRITE (KLUOUT,'(A)') ' -> Land mask is missing - abort'

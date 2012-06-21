@@ -7,7 +7,8 @@ cma_get_byteswap_(const integer4 *unit, integer4 *retcode)
   int index = IOINDEX(*unit);
 
   if (index >= 0 && index < CMA_get_MAXCMAIO()) {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
     if (pcmaio->io.is_inuse) {
       rc = pcmaio->io.req_byteswap;
     }
@@ -25,7 +26,8 @@ cma_set_byteswap_(const integer4 *unit,
   int index = IOINDEX(*unit);
 
   if (index >= 0 && index < CMA_get_MAXCMAIO()) {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
     if (pcmaio->io.is_inuse) {
       pcmaio->io.req_byteswap = *toggle;
     }

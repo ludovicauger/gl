@@ -55,15 +55,16 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     maxflag=20          ,&! maximal number of flag types for history file output
     max_alldata_flag=10 ,&! maximal number of flag types for history file output
     maxfields=10        ,&! 
-    maxncf=10             ! maximum number of netcdf files allowed in one call
-
+    maxncf=10           ,&! maximum number of netcdf files allowed in one call
+    nfields=3
+    
 ! 2. Namelist variables 
 !-------------------------------------------------------------------------------
   INTEGER :: &
     satids(maxncf)               ,&! satid no. 
     sensors(maxncf)              ,&! sensor no. 
     no_files                     ,&! no. of netcdf files in input call
-    nfields                      ,&! number of fields to plot
+!   nfields                      ,&! number of fields to plot
     nchanns(maxncf)              ,&! number of channels/levels to treat 
     sel_channs(maxchan+maxncf+(2*maxncf))=0 ,&! list of channels/levels to treat
     narea                        ,&! number of areas to treat
@@ -75,7 +76,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     delt                         ,&! time increment in hours
     tot_chans(maxncf)=0            ! no. of channs for each sensor requested
 
-  CHARACTER (LEN=360):: &
+  CHARACTER (LEN=500):: &
     mode                            ,&! calling mode / data type
     files_nc=""                     ,&! list of netCDF input files
     cfieldname(maxfields)=" "       ,&! selected fields
@@ -435,7 +436,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
   ! fields to be retrieved from netCDF file
   !-----------------------------------------
-    nfields=3
+!   nfields=3
     cfieldname(1) = 'fg_dep'
     cfieldname(2) = 'fg_dep_cor'
     cfieldname(3) = 'fg_dep_cor_std'
@@ -2411,7 +2412,7 @@ IMPLICIT NONE
     print *, io_err
     do chan_count=1,airs_chan_num
       ! print*, chan_count 
-      READ( chan_io_unit, FMT='(2I8,F16.)' ) number324, x1, x2 
+      READ( chan_io_unit, FMT='(2I8,F12.4)' ) number324, x1, x2 
       ! print *, number324,  x1, x2
       airs_channels(chan_count) = x1 
       airs_wavelengths(chan_count) = x2   

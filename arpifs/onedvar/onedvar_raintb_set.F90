@@ -1,0 +1,105 @@
+SUBROUTINE ONEDVAR_RAINTB_SET(PRAIN_2DCHAN, KST, KEND, KSTJ, KENDJ, KHLPRDY)
+
+!****-------------------------------------------------------------------
+!**** *ONEDVAR_RAINTB_SET* - ONEDVAR LOAD BALANCING
+!****-------------------------------------------------------------------
+!     Purpose.   Set Observation distribution to Helpers
+!     --------
+
+!**   Interface.
+!     ----------
+
+!        Explicit arguments :  PRAIN_2DCHAN, KST, KEND, KSTJ, KENDJ, KHLPRDY
+!        --------------------
+
+!     Method.
+!     -------
+
+!     Externals.
+!     ----------
+!       Called from EC_PHYS
+
+!     Author.
+!     -------
+!        John Hague   *ECMWF*
+
+!     Modifications.
+!     --------------
+!        J. Hague      22-Nov-2005  Load balancing for 1D-Var
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,   ONLY : JPIM, JPRB
+USE YOMHOOK   ,   ONLY : LHOOK    ,DR_HOOK
+USE YOMDIM   ,    ONLY : NPROMA
+!USE YOMONEDVAR ,  ONLY : RLIMIT_DTB
+USE YOM_PTR_SSMI, ONLY : MFLDS_2DCHAN, M_TB_OB, M_SSMI_CHAN
+USE YOMRAIN_LB,   ONLY : JPHLP
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB)    , INTENT(IN)   :: PRAIN_2DCHAN(NPROMA,M_SSMI_CHAN,MFLDS_2DCHAN)
+INTEGER(KIND=JPIM) , INTENT(IN)   :: KST, KEND
+INTEGER(KIND=JPIM) , INTENT(INOUT):: KSTJ(JPHLP+1), KENDJ(JPHLP+1)
+INTEGER(KIND=JPIM) , INTENT(IN)   :: KHLPRDY(JPHLP+1)
+
+INTEGER(KIND=JPIM) :: ILEN(JPHLP+1)
+INTEGER(KIND=JPIM) :: ICNTX(NPROMA)
+INTEGER(KIND=JPIM) :: ICNT1, ICNT1X, JJJ, JJ, IFIN, IBEG, INUM
+LOGICAL            :: LL_PROF3(NPROMA), LL_PROF4(NPROMA)
+REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+
+#include "onedvar_fstscrn.intfb.h"
+
+IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SET',0,ZHOOK_HANDLE)
+
+ICNT1=0
+ICNT1X=0
+ICNTX(:)=0
+JJJ=1
+
+CALL ONEDVAR_FSTSCRN(KST,KEND,NPROMA,PRAIN_2DCHAN(1,1,M_TB_OB),LL_PROF3,LL_PROF4)
+
+DO JJ=KST,KEND
+  IF(PRAIN_2DCHAN(JJ,1,M_TB_OB)  > 0.0D0 ) THEN
+    ICNT1X=ICNT1X+1
+!   IF(PRAIN_2DCHAN(JJ,M_SSMI_CHAN-3,M_TB_OB) -&
+!     & PRAIN_2DCHAN(JJ,M_SSMI_CHAN-2,M_TB_OB) < RLIMIT_DTB) LL_PROF4=.TRUE.
+!   ZLWP = 0.0_JPRB
+!   IF(PRAIN_2DCHAN(JJ,3,M_TB_OB) < 280.0_JPRB .AND.  &
+!     & PRAIN_2DCHAN(JJ,4,M_TB_OB) < 280.0_JPRB) THEN
+!     ZLWP = 4.2993 + 0.399635 * LOG(280.0 - PRAIN_2DCHAN(JJ,3,M_TB_OB)) &
+!               & - 1.406920 * LOG(280.0 - PRAIN_2DCHAN (JJ,4,M_TB_OB))
+!   ENDIF
+!   IF(ZLWP > 0.01) LL_PROF3=.TRUE.
+!   IF(LL_PROF3 .OR. LL_PROF4) THEN
+    IF(LL_PROF3(JJ) .OR. LL_PROF4(JJ)) THEN
+      ICNT1 = ICNT1+1
+      ICNTX(JJJ)=JJ
+      JJJ=JJJ+1
+    ENDIF
+  ENDIF
+ENDDO
+INUM=JJJ-1
+ILEN(:)=0
+KSTJ(:)=0
+KENDJ(:)=0
+DO WHILE( INUM > 0) 
+  DO JJ=1,KHLPRDY(1)+1
+    ILEN(JJ)=ILEN(JJ)+1
+    INUM=INUM-1
+    IF(INUM == 0) EXIT
+  ENDDO
+ENDDO
+IBEG=1
+DO JJ=1,KHLPRDY(1)+1
+  IF(ILEN(JJ) > 0 ) THEN
+    KSTJ(JJ)=ICNTX(IBEG)
+    IFIN=IBEG+ILEN(JJ)-1
+    KENDJ(JJ)=ICNTX(IFIN)
+    IBEG=IFIN+1
+  ENDIF
+ENDDO
+
+IF (LHOOK) CALL DR_HOOK('ONEDVAR_RAINTB_SET',1,ZHOOK_HANDLE)
+
+END SUBROUTINE ONEDVAR_RAINTB_SET

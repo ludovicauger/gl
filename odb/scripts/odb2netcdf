@@ -1,24 +1,31 @@
 #!/bin/ksh
+trap 'echo "Received signal, aborting ..."; wait; exit 1' 1 2 3 15 
+#begin
 #
 # odb2netcdf : ODB interface to NetCDF
 #
-# Usage: odb2netcdf -l dbname -v sqlfile1 ... [-v sqlfileN] 
-#                  [-p poolno]      ; pool number to be processed; can be supplied multiple times
-#                  [-n NPES]        ; number of MPI-tasks (limited to 8)
-#                  [-N NPES]        ; number of MPI-tasks (unlimited)
-#                  [-j jobid]       ; job identification ; if not supplied -> process id
-#                  [-c name_configuration_file] ; supply your own mods to std name configuration file
-#                  [-C]             ; bypass name configuration processing altogether
-#                  [-r]             ; re-use executable from previous call -> no compilations
-#                  [-P]             ; for switching NetCDF packing off 
-#                  [-d]             ; for debug mode
-#                  [-5]             ; do NOT use fast I/O-method#5
+# Usage: odb2netcdf [-l dbname] [-v sqlfile1 ... [-v sqlfileN]]
+#                   [-q 'select_data_query']  : Supply your data query straight here!
+#                   [-p poolno]      : pool number to be processed ; can be supplied multiple times
+#                   [-n NPES]        : number of MPI-tasks (limited to 8)
+#                   [-N NPES]        : number of MPI-tasks ("unlimited")
+#                   [-j jobid]       : job identification ; if not supplied -> process id
+#                   [-c name_configuration_file] : supply your own mods to std name configuration file
+#                   [-C]             : bypass name configuration processing altogether
+#                   [-r]             : re-use executable from previous call -> no compilations
+#                   [-P]             : for switching NetCDF packing off 
+#                   [-d]             : for debug mode
+#                   [-5]             : do NOT use fast I/O-method#5
+#                   [-m]             : merge results (of each view) into single file (valid for NPES=1 only)
 #
+#        You have supply at least one SQL (or table-name) via -v option
+#     or supply a data query directly via -q option, in which case query goes to file "myview.sql"
+#
+#end
 
 set -eu
 
-#echo "$0 is under construction"
-#exit 1
+cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
 
 namecfg=""
 no_namecfg=0
@@ -26,15 +33,18 @@ debug=0
 nopacking=0
 dbname=""
 sqlfiles=""
-pools=""
+poolmask=""
 npes=1
 maxpes=8
 jobid=$$
 reuse=0
 errflg=0
 io_method=5
+query=""
+query_given=0
+merge=""
 
-while getopts CdPrc:l:v:p:n:N:j:5 option
+while getopts CdPrc:l:v:p:n:N:j:5q:m option
 do
   case $option in
     C) no_namecfg=1;;
@@ -44,14 +54,20 @@ do
     c) namecfg=$OPTARG;;
     l) dbname=$OPTARG;;
     v) sqlfiles="$sqlfiles $OPTARG";;
-    p) pools="$pools $OPTARG";;
+    p) poolmask="$poolmask $OPTARG";;
     j) jobid=$OPTARG;;
     n) npes=$OPTARG;;
     N) npes=$OPTARG; maxpes=99999;;
     5) io_method=0;;
+    q) query_given=1; query="$OPTARG"; sqlfiles="$sqlfiles myview.sql";;
+    m) merge="-m";;
    \?) errflg=1;;
   esac
 done
+
+if [[ "$dbname" = "" ]] ; then
+  dbname=$(basename "$(\ls -C1 *.dd 2>/dev/null | head -1)" .dd)
+fi
 
 if [[ "$dbname" = "" ]] ; then
   echo "***Error: Database name (-l dbname) must be given"
@@ -64,8 +80,12 @@ if [[ "$sqlfiles" = "" ]] ; then
 fi
 
 if [[ $errflg -eq 1 ]] ; then
-  head -15 $0 | tail -14
+  awk '/#begin/,/#end/' $cmd | egrep -v '#(begin|end)' | sed 's/^#//'
   exit 1
+fi
+
+if [[ $query_given -eq 1 ]] ; then
+  echo "$query" > myview.sql
 fi
 
 # check number of PEs and limit up to maxpes PEs
@@ -84,10 +104,11 @@ if [[ ! -x $Exe ]] ; then
   reuse=0
 fi
 
-if [[ ! -f $dbname.ddl_ ]] || \
-   [[ ! -f ${dbname}.h ]]  || \
-   [[ $dbname.sch -nt $dbname.ddl_ ]] || \
-   [[ ! -f lib$dbname.a ]] ; then
+if [[ ! -f lib$dbname.a ]] || \
+   [[ ! -f $dbname.ddl_ ]] || \
+   [[ ! -f ${dbname}.h  ]] || \
+   [[ $ODB_BINPATH/odb98.x -nt $dbname.ddl_ ]] || \
+   [[ $dbname.ddl -nt $dbname.ddl_ ]] ; then
   newodb $dbname
   reuse=0
 fi
@@ -98,6 +119,7 @@ consider=""
 for sql in $sqlfiles
 do
   prefix=$(basename $sql | sed 's/\..*//')
+  sql=$(dirname $sql)/${prefix}.sql
   if [[ -f $sql ]] ; then
     consider=`egrep -i FROM $sql | \
 perl -ne 's/^.*\bFROM\b\s*//i; s#(\bsort|\border|\bwhere|//|;).*##i; s/\s+//g; s#,#/#g; if ($_ ne "*") { print "/$_\n"; } else { print "*"; }' | sort -u`"/"
@@ -117,11 +139,12 @@ if [[ $reuse -eq 0 ]] ; then
   viewfiles=""
   for sql in $sqlfiles
   do
+    prefix=$(basename $sql | sed 's/\..*//')
+    sql=$(dirname $sql)/${prefix}.sql
     if [[ -f $sql ]] ; then
       viewfiles="$viewfiles $sql"
     fi
   done
-
   if [[ "$viewfiles" != "" ]] ; then
     odbcomp -w -l $dbname $viewfiles
   fi
@@ -161,13 +184,10 @@ elif [[ -r "$namecfg" ]] ; then
   echo "==> ODB_NAMECFG_$dbname=$tmp_namecfg"
 fi
 
-poolargs=""
-if [[ "$pools" != "" ]] ; then
-  export ODB_PERMANENT_POOLMASK="$pools"
+if [[ "$poolmask" != "" ]] ; then
+  poolmask=$(echo $poolmask | perl -pe 's/^\s+//; s/\s+$//; s/\s+/,/g')
+  export ODB_PERMANENT_POOLMASK="$poolmask"
   echo "==> ODB_PERMANENT_POOLMASK=$ODB_PERMANENT_POOLMASK"
-  export ODB_POOLMASKING=1
-  echo "==> ODB_POOLMASKING=$ODB_POOLMASKING"
-  poolargs=$(echo "$pools" | perl -pe 's/,/ /g; s/\s*([+-]?\d+)/ -p $1/g')
 fi
 
 if [[ $debug -eq 1 ]] ; then
@@ -212,13 +232,13 @@ if [[ $io_method -eq 5 ]] ; then
   fi
   dcagen -l $dbname $tables -n
   export ODB_IO_METHOD=5
-  unset ODB_CONSIDER_TABLES
+#  unset ODB_CONSIDER_TABLES
 fi
 
-export ODB_CATCH_SIGNALS=1
-export ODB_ERRTRA=1
-echo  "mpirun.ibm -np $NPES $Exe -l $dbname $views $poolargs -j $jobid"
-       mpirun.ibm -np $NPES $Exe -l $dbname $views $poolargs -j $jobid
+#export ODB_CATCH_SIGNALS=1
+#export ODB_ERRTRA=1
+echo  "mpirun.ibm -np $NPES $Exe -l $dbname $views $merge -j $jobid"
+       mpirun.ibm -np $NPES $Exe -l $dbname $views $merge -j $jobid
 
 if [[ $rm_namecfg -eq 1 ]] ; then
   rm -f $tmp_namecfg

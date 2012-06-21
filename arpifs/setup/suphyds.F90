@@ -126,6 +126,9 @@ USE YOMARPHY , ONLY : LGROUND
 !        R. El Khatib : 03-04-17 Cleanups
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P. Marquet   : 02-07-17 add VCLIA for aerosol files
+!        A. Alias     : 05-08-30 GMGEC/EAC modif.
+!                     M. Deque - new aerosol files
+!                     M. Deque - grid point nudging
 !        G. Hello     : 05-04-25 Lground options
 !     ------------------------------------------------------------------
 #endif
@@ -486,6 +489,12 @@ IF(LMPHYS) THEN
   IF (NVCLIA >= 2) CVCLIA(2) = 'SURFAEROS.LAND'
   IF (NVCLIA >= 3) CVCLIA(3) = 'SURFAEROS.SOOT'
   IF (NVCLIA >= 4) CVCLIA(4) = 'SURFAEROS.DESERT'
+  IF (NVCLIA >= 5) CVCLIA(5) = 'SURFAEROS.SULFAT'
+  IF (NVCLIA >= 6) CVCLIA(6) = 'SURFAEROS.VOLCAN'
+  IF (NVCLIA >= 7) CVCLIA(7) = 'SURFAEROS.NUDG'
+!! WARNING : IF NEW AEROSOLS HAVE TO BE ADDED HERE:
+! MVAENUD MUST BE THE LAST ONE
+! UNTIL A CLEANER WAY OF STORING NUDGING MASK IS USED
 ENDIF
 
 IF (LCANARI) THEN

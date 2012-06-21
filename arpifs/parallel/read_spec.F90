@@ -1,4 +1,4 @@
-SUBROUTINE READ_SPEC(CD_CFILE, YD_SPEC,kstep, LDGRIB)
+SUBROUTINE READ_SPEC(CD_CFILE, YD_SPEC,kstep, LDGRIB, LDBACKGR)
 
 !     Purpose.
 !     --------
@@ -32,16 +32,18 @@ CHARACTER(LEN=*)  ,INTENT(IN)    :: CD_CFILE
 TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YD_SPEC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 LOGICAL           ,INTENT(IN), OPTIONAL :: LDGRIB
+LOGICAL           ,INTENT(IN), OPTIONAL :: LDBACKGR
 REAL(KIND=JPRB), ALLOCATABLE :: zspecg(:,:), zbufs(:), zbufr(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: ispec2l(:), ilens(:), ilenr(:), ioffr(:)
 INTEGER(KIND=JPIM) :: jm, im, ilev, jlev, ii, jl, jf, jn, jir, jsg, ierr, il, js
 INTEGER(KIND=JPIM) :: imaxlev, ileft, idone, ilen, iword, ja, ileng, ibyte
 CHARACTER(LEN=128) :: CL_CFILELEV
 CHARACTER(LEN=3) :: clev
-LOGICAL :: llrecv, llgrib
+LOGICAL :: llrecv, llgrib, LLBACKGR
 INTEGER(KIND=JPIM), ALLOCATABLE :: igrib(:)
 TYPE(grib_header) :: YL_GRIBH
 INTEGER(KIND=JPIM),SAVE :: IUNITML(JPMXLE),IUNITSL
+INTEGER(KIND=JPIM),SAVE :: IUNITMLBG(JPMXLE),IUNITSLBG
 INTEGER(KIND=JPIM) :: IS3D
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -54,6 +56,12 @@ IF (LELAM) CALL ABOR1(' READ_SPEC: lelam case not implemented ')
 
 llgrib=.true.
 IF (PRESENT(LDGRIB)) llgrib=LDGRIB
+
+IF (PRESENT(LDBACKGR)) THEN
+  LLBACKGR=LDBACKGR
+ELSE
+  LLBACKGR=.FALSE.
+ENDIF
 
 ALLOCATE(ispec2l(NPRTRW))
 ispec2l(:)=0
@@ -94,8 +102,11 @@ DO jlev=1,imaxlev
 
 ! Length of message for each proc
   ileng=SUM(ilenr)
-  IF (ileng/=YD_SPEC%nspec2g*IS3D .AND. llrecv) &
-   & CALL ABOR1('READ_SPEC: wrong ileng value')  
+  IF (ileng/=YD_SPEC%nspec2g*IS3D .AND. llrecv) THEN
+    WRITE(NULERR,*) 'YD_SPEC%nspec2g,IS3D,ileng,jlev,imaxlev,ileft,ilenr', &
+     & YD_SPEC%nspec2g,IS3D,ileng,jlev,imaxlev,ileft,ilenr
+    CALL ABOR1('READ_SPEC: wrong ileng value')  
+  ENDIF
 
   IF (llrecv) THEN
     il=YD_SPEC%nptrll(MYSETV)+ilev+MYSETW-1
@@ -105,7 +116,11 @@ DO jlev=1,imaxlev
 !   Read fields
     IF(KSTEP == 1) THEN
       CALL GSTATS(1764,0)
-      CALL PBOPEN(IUNITML(IL),CL_CFILELEV,'r',ierr)
+      IF (LLBACKGR) THEN
+        CALL PBOPEN(IUNITMLBG(IL),CL_CFILELEV,'r',ierr)
+      ELSE
+        CALL PBOPEN(IUNITML(IL),CL_CFILELEV,'r',ierr)
+      ENDIF
       CALL GSTATS(1764,1)
       IF (ierr /= 0) THEN
         write(nulerr,*) 'READ_SPEC: PBOPEN returned error code ',ierr
@@ -116,14 +131,22 @@ DO jlev=1,imaxlev
     ibyte=nintlen*SIZE(igrib)
     DO jf=1,IS3D
       IF (.NOT.llgrib) THEN
-        CALL PBREAD2(IUNITML,zspecg(:,jf),NREALEN*yd_spec%nspec2g,ierr)
+        IF (LLBACKGR) THEN
+          CALL PBREAD2(IUNITMLBG,zspecg(:,jf),NREALEN*yd_spec%nspec2g,ierr)
+        ELSE
+          CALL PBREAD2(IUNITML,zspecg(:,jf),NREALEN*yd_spec%nspec2g,ierr)
+        ENDIF
         IF (ierr < 0) THEN
           write(nulerr,*) 'READ_SPEC: PBREAD2 returned error code ',ierr
           CALL ABOR1 ('READ_SPEC: error in PBREAD2')
         ENDIF
       ELSE
         CALL GSTATS(1765,0)
-        CALL PBGRIB(IUNITML(IL),igrib,ibyte,ilen,ierr)
+        IF (LLBACKGR) THEN
+          CALL PBGRIB(IUNITMLBG(IL),igrib,ibyte,ilen,ierr)
+        ELSE
+          CALL PBGRIB(IUNITML(IL),igrib,ibyte,ilen,ierr)
+        ENDIF
         CALL GSTATS(1765,1)
         IF(ierr /= 0) THEN
           WRITE(nulerr,*)'READ_SPEC_GRIB: PBGRIB returned error code',ierr
@@ -143,7 +166,11 @@ DO jlev=1,imaxlev
     ENDDO
 
     IF (.NOT.llgrib) THEN
-      CALL PBCLOSE(IUNITML,ierr)
+      IF (LLBACKGR) THEN
+        CALL PBCLOSE(IUNITMLBG,ierr)
+      ELSE
+        CALL PBCLOSE(IUNITML,ierr)
+      ENDIF
       IF (ierr /= 0) THEN
         write(nulerr,*) 'READ_SPEC: PBCLOSE returned error code ',ierr
         CALL ABOR1 ('READ_SPEC: error in PBCLOSE')
@@ -217,7 +244,11 @@ IF (YD_SPEC%ns2d>0) THEN
 !   Read fields
     IF(KSTEP == 1) THEN
       CALL GSTATS(1764,0)
-      CALL PBOPEN(IUNITSL,CL_CFILELEV,'r',ierr)
+      IF (LLBACKGR) THEN
+        CALL PBOPEN(IUNITSLBG,CL_CFILELEV,'r',ierr)
+      ELSE
+        CALL PBOPEN(IUNITSL,CL_CFILELEV,'r',ierr)
+      ENDIF
       CALL GSTATS(1764,1)
       IF (ierr /= 0) THEN
         write(nulerr,*) 'READ_SPEC: PBOPEN returned error code ',ierr
@@ -228,14 +259,22 @@ IF (YD_SPEC%ns2d>0) THEN
     ibyte=nintlen*SIZE(igrib)
     DO jf=1,YD_SPEC%ns2d
       IF (.NOT.llgrib) THEN
-        CALL PBREAD2(IUNITSL,zspecg(:,jf),NREALEN*yd_spec%nspec2g,ierr)
+        IF (LLBACKGR) THEN
+          CALL PBREAD2(IUNITSLBG,zspecg(:,jf),NREALEN*yd_spec%nspec2g,ierr)
+        ELSE
+          CALL PBREAD2(IUNITSL,zspecg(:,jf),NREALEN*yd_spec%nspec2g,ierr)
+        ENDIF
         IF (ierr < 0) THEN
           write(nulerr,*) 'READ_SPEC: PBREAD2 returned error code ',ierr
           CALL ABOR1 ('READ_SPEC: error in PBREAD2')
         ENDIF
       ELSE
         CALL GSTATS(1765,0)
-        CALL PBGRIB(IUNITSL,igrib,ibyte,ilen,ierr)
+        IF (LLBACKGR) THEN
+          CALL PBGRIB(IUNITSLBG,igrib,ibyte,ilen,ierr)
+        ELSE
+          CALL PBGRIB(IUNITSL,igrib,ibyte,ilen,ierr)
+        ENDIF
         CALL GSTATS(1765,1)
         IF(ierr /= 0) THEN
           WRITE(nulerr,*)'READ_SPEC_GRIB: PBGRIB returned error code',ierr
@@ -255,7 +294,11 @@ IF (YD_SPEC%ns2d>0) THEN
     ENDDO
 
     IF (.NOT.llgrib) THEN
-      CALL PBCLOSE(IUNITSL,ierr)
+      IF (LLBACKGR) THEN
+        CALL PBCLOSE(IUNITSLBG,ierr)
+      ELSE
+        CALL PBCLOSE(IUNITSL,ierr)
+      ENDIF
       IF (ierr /= 0) THEN
         write(nulerr,*) 'READ_SPEC: PBCLOSE returned error code ',ierr
         CALL ABOR1 ('READ_SPEC: error in PBCLOSE')

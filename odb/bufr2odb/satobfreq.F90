@@ -84,8 +84,9 @@ IF (LHOOK) CALL DR_HOOK('SATOBFREQ',0,ZHOOK_HANDLE)
                ID_FREQ=1        ! IR1 (10.7um)
             elseif(FREQ .gt. 0.768699D14-epsilon .and. FREQ .lt. 0.768699D14+epsilon ) then 
                ID_FREQ=2        ! IR2 (3.9um)
-            else 
-               WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
+!-- pollutes output --> removed by SS on 14-Dec-2005
+!            else 
+!               WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
             endif
          endif
 
@@ -102,8 +103,9 @@ IF (LHOOK) CALL DR_HOOK('SATOBFREQ',0,ZHOOK_HANDLE)
                ID_FREQ=1        ! IR1 (10.7um)
             elseif(FREQ .gt. 0.768699D14-epsilon .and. FREQ .lt. 0.768699D14+epsilon ) then 
                ID_FREQ=2        ! IR2 (3.9um)
-            else 
-               WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
+!-- pollutes output --> removed by SS on 14-Dec-2005
+!            else 
+!               WRITE(*,*) '%E SATOBFREQ: channel frequency for',SATID,' has not been recognized',FREQ
             endif
          endif
 IF (LHOOK) CALL DR_HOOK('SATOBFREQ',1,ZHOOK_HANDLE)

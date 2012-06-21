@@ -57,6 +57,7 @@ SUBROUTINE LWU15 ( KIDIA,KFDIA,KLON,KLEV,KAER,KMODE,KFLUX,KRAD,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Alias       19-09-2005 sulfate aerosols (Hu Rong Ming)
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -80,7 +81,7 @@ INTEGER(KIND=JPIM)               :: KAER ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KMODE ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KFLUX ! Argument NOT used
 INTEGER(KIND=JPIM)               :: KRAD ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,5) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,6) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB(KLON,KLEV+1) 
@@ -108,7 +109,7 @@ REAL(KIND=JPRB) :: ZSSIG(KLON,3*KLEV+1), ZTAVI(KLON)&
 
 INTEGER(KIND=JPIM) :: IG1, IKL, JA, JAE, JAE1, JAE2, JAE3, JC,&
  & JCP1, JJ, JJPN, JK, JKI, JKIP1, JKJ, JKJP, &
- & JKJPN, JKJR, JKK, JKP1, JL  
+ & JKJPN, JKJR, JKK, JL  
 
 REAL(KIND=JPRB) :: ZALUP, ZCAC8, ZCAH1, ZCAH2, ZCAH3, ZCAH4,&
  & ZCAH5, ZCAH6, ZCBC8, ZCBH1, ZCBH2, ZCBH3, &
@@ -162,7 +163,6 @@ DO JKI=1,3*KLEV
 ENDDO
 
 DO JK = 1 , KLEV
-  JKP1=JK+1
   IKL = KLEV+1 - JK
   DO JL = KIDIA,KFDIA
     ZXWV(JL) = MAX (PWV(JL,IKL) , REPSCQ15 )
@@ -218,7 +218,8 @@ DO JK = 1 , KLEV
     DO JL = KIDIA,KFDIA
       ZUAER(JL,JAE) = (RAER15(JAE,1)*PAER(JL,JK,1)&
        & +RAER15(JAE,2)*PAER(JL,JK,2)+RAER15(JAE,3)*PAER(JL,JK,3)&
-       & +RAER15(JAE,4)*PAER(JL,JK,4)+RAER15(JAE,5)*PAER(JL,JK,5))&
+       & +RAER15(JAE,4)*PAER(JL,JK,4)+RAER15(JAE,5)*PAER(JL,JK,5)&
+       & +RAER15(JAE,6)*PAER(JL,JK,6))&
        & /(ZDUC(JL,JAE1)+ZDUC(JL,JAE2)+ZDUC(JL,JAE3))  
     ENDDO
   ENDDO

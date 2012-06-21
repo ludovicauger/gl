@@ -8,17 +8,19 @@ USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,NSMIN    ,&
  & NDLSUR   ,NDGSAG   ,NDGENG  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,NULROTC
 USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LFPART2  ,LELAM,&
- & LRETCFOU ,LWRTCFOU ,LOBSC1, LSCREEN
+ & LRETCFOU ,LWRTCFOU ,LOBSC1, LSCREEN, LIFSTRAJ
 USE YOMGEM   , ONLY :    RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
-USE YOMVAR   , ONLY : LMPCGL, LMODERR
+USE YOMVAR   , ONLY : LMODERR
 USE YOMJG    , ONLY : NJBVERB  ,LJBENER
 USE YOMJQ    , ONLY : LSTATMERR
 USE YOMWAVELET , ONLY : LJBWAVELET
 USE YOMSIMPHL, ONLY : LRAYSP
 USE YOMLCZ   , ONLY : L_SUBSPACE_SVS
+USE TRAJECTORY, ONLY : LTRAJRESET, LTRAJHR, allocate_trajectory
 USE YEMJK    , ONLY : LEJK
+USE YOMCOAPHY  , ONLY  : NPHYINT
 
 #ifdef DOC
 
@@ -216,13 +218,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "inifger.intfb.h"
-#include "preppcm.intfb.h"
 #include "sualcan.intfb.h"
 #include "sualcos.intfb.h"
 #include "sualctv.intfb.h"
 #include "sualfoutc.intfb.h"
 #include "sualges.intfb.h"
 #include "suallr.intfb.h"
+#include "suallt.intfb.h"
 #include "sualmdh.intfb.h"
 #include "sualspa.intfb.h"
 #include "sualspa1.intfb.h"
@@ -295,6 +297,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suxfu.intfb.h"
 #include "su_subspace.intfb.h"
 #include "sumcuf.intfb.h"
+#include "sucoaphy.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -407,12 +410,6 @@ IF (LJBWAVELET) THEN
   CALL SUJBWAVTRANS
 ENDIF
 
-!     Allocate space for control variable
-IF (NCONF/100 /= 9 .AND. NCONF /= 1) THEN
-  WRITE(NULOUT,*) '-- Allocate control variable-',CLINE
-  CALL SUALCTV
-ENDIF
-
 !     Allocate Fourier arrays containing transmission coefficients.
 IF (LRETCFOU.OR.LWRTCFOU.OR.(NUNDEFLD > 0)) THEN
   WRITE(NULOUT,*) '-- Set up Fourier arrays allocation-',CLINE
@@ -494,19 +491,6 @@ IF (LELAM) THEN
   CALL SUEBICU
 ENDIF
 
-!*    Initialize domains and masks for DDH
-
-CALL SUALMDH
-
-IF ( LSDDH ) THEN
-  WRITE(NULOUT,*) '---- Set up DDH diagnostic domains ',CLINE
-  CALL SUMDDH
-ENDIF
-
-IF (.NOT.LSDDH.AND.LRAYSP) THEN
-  WRITE(NULOUT,*) '---- Set up for simp.rad.if not ddh',CLINE
-  CALL SUSIMPR
-ENDIF
 
 !     Initialize model:
 
@@ -515,6 +499,8 @@ WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
 CALL SUDYN(NULOUT)
 IF (LELAM) CALL SUEDYN
 CALL GSTATS(1902,1)
+
+IF(NPHYINT > 0)CALL SUCOAPHY
 
 IF (.NOT.LL2D) THEN
 !*    Initialize Physics
@@ -569,6 +555,20 @@ IF (NCONF /= 951) THEN
   IF (LELAM) CALL SUESC2
 ENDIF
 
+!*    Initialize domains and masks for DDH
+
+CALL SUALMDH
+
+IF ( LSDDH ) THEN
+  WRITE(NULOUT,*) '---- Set up DDH diagnostic domains ',CLINE
+  CALL SUMDDH
+ENDIF
+
+IF (.NOT.LSDDH.AND.LRAYSP) THEN
+  WRITE(NULOUT,*) '---- Set up for simp.rad.if not ddh',CLINE
+  CALL SUSIMPR
+ENDIF
+
 !*    Full Post-processing (2nd part)
 WRITE(NULOUT,*) '- Set up F-post processing, part 2',CLINE
 CALL SUBFPOS
@@ -581,6 +581,18 @@ CALL SUALTDH
 IF (.NOT.LNOINI.AND.(.NOT.LELAM)) THEN
   WRITE(NULOUT,*) '----- Set up normal modes --------',CLINE
   CALL SUMODE3(NVMODM)
+ENDIF
+
+!     Setup model error arrays
+IF (LMODERR.OR.LSTATMERR) THEN
+  WRITE(NULOUT,*) '-- Setup model error arrays-',CLINE
+  CALL SUMODERR
+ENDIF
+
+!     Allocate space for control variable
+IF (NCONF/100 /= 9 .AND. NCONF /= 1) THEN
+  WRITE(NULOUT,*) '-- Allocate control variable-',CLINE
+  CALL SUALCTV
 ENDIF
 
 !*    Initialize incremental 3D/4D-var
@@ -600,10 +612,16 @@ IF(.NOT.(ICONF == 0.OR.ICONF == 2)) THEN
 ENDIF
 CALL GSTATS(1902,1)
 
-!     Setup model error arrays
-IF (LMODERR.OR.LSTATMERR) THEN
-  WRITE(NULOUT,*) '-- Setup model error arrays-',CLINE
-  CALL SUMODERR
+!*    Allocate the trajectory
+IF(NCONF/100 == 1.OR.NCONF == 801.OR.NCONF == 601) THEN
+  CALL SUALLT
+  LTRAJRESET=.true.
+ENDIF
+
+IF (LTRAJHR .AND. LIFSTRAJ) THEN
+  CALL GSTATS(1973,0)
+  CALL allocate_trajectory
+  CALL GSTATS(1973,1)
 ENDIF
 
 !*    Initialize Jb error covariance model
@@ -683,12 +701,6 @@ IF (LBACKG) THEN
   CALL SUSKF
 ENDIF
 CALL GSTATS(1902,1)
-
-!     Preconditioner for minimization, etc.
-IF (LMPCGL) THEN
-  WRITE(NULOUT,*) '---- Set up Preconditioner Matrix ---',CLINE
-  CALL PREPPCM
-ENDIF
 
 !     Read in forecast errors
 IF (LSCREEN) THEN

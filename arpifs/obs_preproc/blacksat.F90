@@ -25,6 +25,7 @@ SUBROUTINE BLACKSAT(KSET,KLEN)
 !     26/06/2004   traitement scatterometres  C. Payan
 !     22/12/2004   traitement SSMI E.Gerard
 !     08/02/2005   routine SATAM only, SCATT dans blackcln C.Payan
+!     22/09/2005   reajustement du controle de SSMI Z.Sahlaoui
 !-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -98,12 +99,12 @@ IBL_MODORO(1:27)=(/ 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1,&
  
 ! num canaux             28 29 30 31 32 33 34 35 36 37 38 39 40 41 42
 ! AMSUA                   1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 
-IBL_TERRE(28:42)     =(/  1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1 /)
-IBL_MODORO(28:42)    =(/  1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1 /)
-IBL_MER(28:42)       =(/  1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1 /)
-IBL_SEAICE(28:42)    =(/  1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1 /)
-IBL_NUAGEUX(28:42)   =(/  1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 1, 1 /)
-IBL_LAT(28:42)       =(/  1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1 /)
+IBL_TERRE(28:42)     =(/  1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1 /)
+IBL_MODORO(28:42)    =(/  1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1 /)
+IBL_MER(28:42)       =(/  1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1 /)
+IBL_SEAICE(28:42)    =(/  1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1 /)
+IBL_NUAGEUX(28:42)   =(/  1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1 /)
+IBL_LAT(28:42)       =(/  1, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 1 /)
 
 ! num canaux             43 44 45 46 47
 ! AMSUB                   1  2  3  4  5 
@@ -556,17 +557,34 @@ REPORT_LOOP: DO JOBS = 1,KLEN
 
 !   CHECK BACKGROUND AND MEASURED TB
 
-      IF  ((ZTB(ICMPPP) < 150_JPRB) .OR. &
-         & (ZTB(ICMPPP) > 350_JPRB)) THEN  
-        WRITE(NULOUT, *) 'BACKGROUND TB PROBLEM :',ZTB(ICMPPP)
-        IBL_SET(ICMPPP+ICHOFF)=1 ! channel  eliminated
-      ELSEIF ((ZVR(ICMPPP) < 150_JPRB) .OR. &
-         & (ZVR(ICMPPP) > 350_JPRB)) THEN  
-        WRITE(NULOUT, *) 'MEASUREMENT  PROBLEM :',ZVR(ICMPPP)
-        IBL_SET(ICMPPP+ICHOFF)=1 ! channel  eliminated
-      ELSEIF (ABS(ZDP(ICMPPP)) > 20_JPRB) THEN
-        !WRITE(NULOUT, *) 'DEPARTURE PROBLEM :',ZDP(ICMPPP)
-        IBL_SET(ICMPPP+ICHOFF)=1 ! channel  eliminated
+!   FOR SSMI
+      IF (ISSIOB == MSENSOR_SSMI ) THEN
+        IF  ((ZTB(ICMPPP) < 50_JPRB) .OR. &
+          & (ZTB(ICMPPP) > 350_JPRB)) THEN
+          WRITE(NULOUT, *) 'BACKGROUND TB PROBLEM :',ZTB(ICMPPP),'Sensor',ISSIOB,'Channel',ICMPPP
+          IBL_SET(ICMPPP+ICHOFF)=1 ! channel  eliminated
+        ELSEIF ((ZVR(ICMPPP) < 50_JPRB) .OR. &
+          & (ZVR(ICMPPP) > 350_JPRB)) THEN
+          WRITE(NULOUT, *) 'MEASUREMENT  PROBLEM :',ZVR(ICMPPP),'Sensor',ISSIOB,'Channel',ICMPPP
+          IBL_SET(ICMPPP+ICHOFF)=1 ! channel  eliminated
+        ELSEIF (ABS(ZDP(ICMPPP)) > 20_JPRB) THEN
+!          WRITE(NULOUT, *) 'DEPARTURE PROBLEM :',ZDP(ICMPPP),'channel',ICMPPP
+          IBL_SET(ICMPPP+ICHOFF)=1 ! channel  eliminated
+        ENDIF
+!   FOR OTHER SENSORS
+      ELSE
+        IF  ((ZTB(ICMPPP) < 150_JPRB) .OR. &
+           & (ZTB(ICMPPP) > 350_JPRB)) THEN
+          WRITE(NULOUT, *) 'BACKGROUND TB PROBLEM :',ZTB(ICMPPP),'Sensor',ISSIOB,'Channel',ICMPPP
+          IBL_SET(ICMPPP+ICHOFF)=1 ! channel  eliminated
+        ELSEIF ((ZVR(ICMPPP) < 150_JPRB) .OR. &
+           & (ZVR(ICMPPP) > 350_JPRB)) THEN
+          WRITE(NULOUT, *) 'MEASUREMENT  PROBLEM :',ZVR(ICMPPP),'Sensor',ISSIOB,'Channel',ICMPPP
+          IBL_SET(ICMPPP+ICHOFF)=1 ! channel  eliminated
+        ELSEIF (ABS(ZDP(ICMPPP)) > 20_JPRB) THEN
+!          WRITE(NULOUT, *) 'DEPARTURE PROBLEM :',ZDP(ICMPPP)
+          IBL_SET(ICMPPP+ICHOFF)=1 ! channel  eliminated
+        ENDIF
       ENDIF
 
 ! changement eventuel du status de la donnee

@@ -115,6 +115,7 @@ REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PALBUV_SOIL
 !            ------------------------------
 !
 INTEGER :: ITIME
+INTEGER :: ILUOUT
 !-------------------------------------------------------------------------------
 !
 !*    1.      TIME INITIALIZATION
@@ -125,6 +126,8 @@ IF (NTIME==36) THEN    ! data every decade
 ELSE IF (NTIME==12) THEN    ! data every month
   ITIME = (KDECADE+2)/3
 ELSE
+  CALL GET_LUOUT('ASCII ',ILUOUT)
+  WRITE(ILUOUT,*)' NTIME SHOULD BE 12 OR 36 BUT NOT ',NTIME
   STOP
 ENDIF 
 !

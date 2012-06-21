@@ -26,6 +26,7 @@ SUBROUTINE TASKOBTL
 !****-------------------------------------------------------------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P.Burton   :  09/11/04 Thread-safe LVARBC code
+!        S. Healy   :  14/03/05 Changes for 2d operators
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -37,10 +38,11 @@ USE YOMVARBC , ONLY : JPMXNPRED, &
                     & APREDMEAN, APREDMEAN_COMP, &
                     & APREDXCOV, APREDXCOV_COMP, &
                     & MPREDXCNT, MPREDXCNT_COMP
+USE YOMECTAB , ONLY : NOBSPROFS
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET
+INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,IHORIZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "hoptl.intfb.h"
@@ -57,20 +59,11 @@ IF (LVARBC) THEN
   MPREDXCNT_COMP(:,:,:)=0
 ENDIF
 
-!*       1.       CALL THE AD HOC OBS ROUTINE, DEPENDING ON OBS TYPE
-!                 --------------------------------------------------
-
-!   GET NEXT OBSERVATION SET NUMBER (LOOP START)
-!   COUNTING BACKWARDS IN ORDER TO DO TOVS FIRST
-
-!ss: Lines with "!ss:" have been commented out as 'suspecious' for OPENMP-runs (23r4+).
-!ss: Please remove these comments, when their function under OPENMP is understood properly.
-
 
 !$ CALL OML_INIT_LOCK()
 
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
-!$OMP&PRIVATE(JSET,ICSET,ITYPOB,ILEN,IDLEN,IMXBDY)
+!$OMP&PRIVATE(JSET,ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,IHORIZ) 
 !ss:ITYPOBPREV=-999
 DO JSET=NSETOT,1,-1
 
@@ -96,9 +89,13 @@ DO JSET=NSETOT,1,-1
 !            SECOND DIMENSION, COULD BE ZERO.
   IMXBDY = MAX(MMXBDY(ICSET),1)
 
+! How many vertical profiles are required per observation
+
+  IHORIZ = NOBSPROFS(ITYPOB) 
+
 !*       1.3      CALL THE APPROPRIATE OBS OPERATOR
 
-  CALL HOPTL(IDLEN,IMXBDY,ICSET)
+  CALL HOPTL(IDLEN,IMXBDY,ICSET,IHORIZ)
 
 !*       1.5      NEXT AVAILABLE SET
 
@@ -129,7 +126,7 @@ IF (LVARBC) THEN
   DEALLOCATE(APREDMEAN_COMP)
   DEALLOCATE(APREDXCOV_COMP) 
   DEALLOCATE(MPREDXCNT_COMP)
-   
+  
 ENDIF
 
 !-----------------------------------------------------------------------

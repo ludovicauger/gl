@@ -36,7 +36,7 @@
 !
 !
 USE MODD_ISBA_n,           ONLY : XPATCH
-USE MODD_DIAG_MISC_ISBA_n, ONLY : XCH, XAVG_CH, XHV, XAVG_HV, LSURF_MISC_BUDGET
+USE MODD_DIAG_MISC_ISBA_n, ONLY : XHV, XAVG_HV, LSURF_MISC_BUDGET
 !
 IMPLICIT NONE
 !
@@ -59,16 +59,11 @@ END DO
 !
 IF (LSURF_MISC_BUDGET) THEN
 !
-   XAVG_CH(:) = 0.
    XAVG_HV(:) = 0.
 !
   DO JPATCH=1,SIZE(XPATCH,2)
 !
     WHERE (ZSUMPATCH(:) > 0.)
-!
-!     Drag coefficient for heat
-!
-      XAVG_CH(:) = XAVG_CH(:) + XPATCH(:,JPATCH) * XCH(:,JPATCH)
 !
 !     Halstead coefficient
 !

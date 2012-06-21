@@ -30,9 +30,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULERR   ,NULOUT   ,NULRTL
 USE YOMCT0   , ONLY : NPROC, LSCREEN
 USE YOMMP    , ONLY : MYPROC
-USE YOMLIMB  , ONLY : NJPPF, NJPNSAT, NPNAV, NPMXTAN, NLIMBGRP, LQTAN_PRES, &
-  &                   Y_LIMB_CHAN_SEL, MSENSOR_MIPASSQ, ROBIAS_LRAD, ROERR_LRAD
-USE MPL_MODULE
+USE YOMLIMB  , ONLY : NJPPF_RTL, NJPNSAT_RTL, NPNAV_RTL, NPMXTAN, NLIMBGRP, &
+  &  LQTAN_PRES,Y_LIMB_CHAN_SEL, MSENSOR_MIPASSQ, ROBIAS_LRAD, ROERR_LRAD
+USE MPL_MODULE  , ONLY : MPL_BROADCAST
 
 IMPLICIT NONE
 
@@ -72,19 +72,19 @@ ENDIF
 
 !*     2.  Set some dimensions
 
-NJPNSAT = IPNSAT      ! Maximum number of satellites 
-NJPPF   = IPPF        ! Maximum number of profs that can be processed in one go
-NPNAV   = IPNAV       ! Maximum number of profile variables
-NPMXTAN = IPMXTAN     ! Maximum number of tangent heigths
-LQTAN_PRES = LLTAN_PRES ! Should tangent pressures be used?
+NJPNSAT_RTL = IPNSAT  ! Maximum number of satellites 
+NJPPF_RTL   = IPPF    ! Maximum number of profs that can be processed in one go
+NPNAV_RTL   = IPNAV   ! Maximum number of profile variables
+NPMXTAN     = IPMXTAN ! Maximum number of tangent heigths
+LQTAN_PRES  = LLTAN_PRES ! Should tangent pressures be used?
 
-WRITE(NULOUT,*)' RTL_SETUP ', NJPNSAT, NJPPF, NPNAV, NPMXTAN, LQTAN_PRES
+WRITE(NULOUT,*)' RTL_SETUP ', NJPNSAT_RTL, NJPPF_RTL, NPNAV_RTL, NPMXTAN, LQTAN_PRES
 
 
 IF (LSCREEN) THEN
 !*    3.   Read channel selection file
 
-  ALLOCATE(Y_LIMB_CHAN_SEL(NJPNSAT))
+  ALLOCATE(Y_LIMB_CHAN_SEL(NJPNSAT_RTL))
   CALL RTLIMB_READMWS(IERR,MYPROC,NPROC,IIU1)
 
   IF (IERR == 2) THEN

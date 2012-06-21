@@ -1,5 +1,5 @@
 SUBROUTINE PRE_GRID_BICONSERV(KGPOUT,KLATS,KLONS,PLATS, &
-                            & PDELPIN,PDELPOUT,PSPSP,PGPSP)
+                            & PDELPIN,PDELPOUT,PSPSP,PGPSP,PGPSPG)
 
 !     Purpose.
 !     --------
@@ -11,8 +11,9 @@ SUBROUTINE PRE_GRID_BICONSERV(KGPOUT,KLATS,KLONS,PLATS, &
 !       KLATS   : 
 !       KLONS   : 
 !       PLATS   : 
-!       PSPSP   : LnPs spectral field            (PSPSP or PGPSP required)
-!       PGPSP   : LnPs GP field in NPROMA blocks (PSPSP or PGPSP required)
+!       PSPSP   : LnPs spectral field            (PSPSP or PGPSP or PGPSPG required)
+!       PGPSP   : LnPs GP field in NPROMA blocks (PSPSP or PGPSP or PGPSPG required)
+!       PGPSPG  : LnPs GP global field NGPTOTG size (PSPSP or PGPSP or PGPSPG required)
 !       PDELPIN : delta pressure at input  res. (for conserving 3D interp)
 !       PDELPOUT: delta pressure at output res. (for conserving 3D interp)
 
@@ -42,6 +43,7 @@ REAL(KIND=JPRB), INTENT(OUT)   :: PDELPIN(NGPTOTG,NFLEVG)
 REAL(KIND=JPRB), INTENT(OUT)   :: PDELPOUT(KGPOUT,NFLEVG)
 REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: PSPSP(NSPEC2)
 REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: PGPSP(NPROMA,NGPBLKS)
+REAL(KIND=JPRB), OPTIONAL, INTENT(IN) :: PGPSPG(NGPTOTG)
 
 INTEGER(KIND=JPIM) :: JKGLO,ICOL,IGEND,jj,jg,jb,iend
 REAL(KIND=JPRB) :: zpressin(NGPTOTG,1), zpressout(KGPOUT)
@@ -62,8 +64,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('PRE_GRID_BICONSERV',0,ZHOOK_HANDLE)
 
-IF (PRESENT(PSPSP).EQV.PRESENT(PGPSP)) &
-  & CALL ABOR1('PRE_GRID_BICONSERV: PSPSP xor PGPSP required')
+IF (.NOT. (PRESENT(PSPSP).OR.PRESENT(PGPSP).OR.PRESENT(PGPSPG))) &
+  & CALL ABOR1('PRE_GRID_BICONSERV: PSPSP, PGPSP or PGPSPG required')
 
 ! Surface pressure at both input (size=NGPTOTG) and output (size=KGPOUT)
 ! resolution is required for conserving interpolation method, 
@@ -75,25 +77,29 @@ IF (PRESENT(PSPSP).EQV.PRESENT(PGPSP)) &
 ! HR pressure in grid point space required for conserving interpolation of
 ! 3D fields.
 
-! Transform HR lnPs to local gridpoint space
-! and convert from ln(ps) to ps.
-IF (PRESENT(PSPSP)) THEN
-  CALL SPEREE(1,1,PSPSP,ZPRESSLOC)
-  ZPRESSLOC(:)=EXP(ZPRESSLOC(:))
-ELSE
-  jg=0
-  DO jb=1,NGPBLKS
-    iend=MIN(NPROMA,NGPTOT-NPROMA*(jb-1))
-    DO jj=1,iend
-      jg=jg+1
-      ZPRESSLOC(jg)=EXP(PGPSP(jj,jb))
-    ENDDO
-  ENDDO
-ENDIF
 
-! Gather local grid point sections to a global field
-! and distribute to all processors
-CALL GATHERGPF(ZPRESSLOC,ZPRESSIN,1,-1)
+IF (PRESENT(PGPSPG)) THEN
+  ZPRESSIN(:,1)=EXP(PGPSPG(:))
+ELSE
+  ! Transform HR lnPs to local gridpoint space
+  ! and convert from ln(ps) to ps.
+  IF (PRESENT(PSPSP)) THEN
+    CALL SPEREE(1,1,PSPSP,ZPRESSLOC)
+    ZPRESSLOC(:)=EXP(ZPRESSLOC(:))
+  ELSEIF (PRESENT(PGPSP)) THEN
+    jg=0
+    DO jb=1,NGPBLKS
+      iend=MIN(NPROMA,NGPTOT-NPROMA*(jb-1))
+      DO jj=1,iend
+        jg=jg+1
+        ZPRESSLOC(jg)=EXP(PGPSP(jj,jb))
+      ENDDO
+    ENDDO
+  ENDIF
+  ! Gather local grid point sections to a global field
+  ! and distribute to all processors
+  CALL GATHERGPF(ZPRESSLOC,ZPRESSIN,1,-1)
+ENDIF
 
 CALL GRID_BICONSERV(NDGLG,NLOENG(1:NDGLG),RLATIG(1:NDGLG),&
  & NGPTOTG,KLATS,KLONS,PLATS,KGPOUT,ZPRESSIN(:,1),ZPRESSOUT,&

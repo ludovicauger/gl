@@ -30,7 +30,7 @@ USE MODI_CH_OPEN_INPUTB
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 USE MODD_TYPE_EFUTIL
-USE MODD_SV_n,           ONLY: NBEQ, CSV, NSV_CHSBEG, NSV_CHSEND,NSV_AERBEG, NSV_AEREND
+USE MODD_SV_n,  ONLY: NBEQ,  CSV, NSV_CHSBEG, NSV_CHSEND,NSV_AERBEG, NSV_AEREND
 !------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -57,6 +57,7 @@ CHARACTER(LEN=32) :: YPRO_NAME, YEMIS_NAME ! Name of the pronostic & emission sp
 LOGICAL :: GFOUND
 CHARACTER(LEN=6), DIMENSION(:),POINTER :: CNAMES
 TYPE(PRONOSVAR_T),             POINTER :: HEAD,CURRENT
+INTEGER :: IEQ
 !
 !------------------------------------------------------------------------------
 !
@@ -70,8 +71,10 @@ END IF
 ! CNAMES points on chemical variables name
 IF (NSV_AEREND > 0) THEN
 CNAMES => CSV(NSV_CHSBEG:NSV_AEREND)
+IEQ = NSV_AEREND - NSV_CHSBEG + 1
 ELSE
 CNAMES => CSV(NSV_CHSBEG:NSV_CHSEND)
+IEQ = NSV_CHSEND  - NSV_CHSBEG + 1
 END IF
 
 !
@@ -102,7 +105,7 @@ DO
 !
 ! search the variable in CNAMES, STOP if not FOUND
   GFOUND = .FALSE.
-  DO JI=1,NBEQ
+  DO JI=1,IEQ
     IF (CNAMES(JI) == YPRO_NAME) THEN 
       INDX_PRO = JI
       GFOUND = .TRUE.

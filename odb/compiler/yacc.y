@@ -30,14 +30,14 @@ PRIVATE const int YACC_PlusOne  =  1;
 PRIVATE	double YACC_TruE = 1;
 
 typedef struct cmptable_t {
-  int tableno;
-  int orderno;
+  double wt;
+  int rank;
 } Cmptable_t;
 
 PRIVATE int cmptable(const Cmptable_t *a, const Cmptable_t *b) {
-  if      ( a->tableno < b->tableno ) return -1;
-  else if ( a->tableno > b->tableno ) return  1;
-  else                                return  0;
+  if      ( a->wt < b->wt ) return -1;
+  else if ( a->wt > b->wt ) return  1;
+  else			    return  0;
 }
 
 %}
@@ -97,6 +97,8 @@ PRIVATE int cmptable(const Cmptable_t *a, const Cmptable_t *b) {
 %token ODB_OFFSET ODB_IS ODB_NULL
 %token ODB_SELECT_DISTINCT ODB_SELECT_ALL
 %token ODB_AS ODB_READONLY ODB_UPDATED
+%token ODB_REORDER ODB_NOREORDER
+%token ODB_TYPEOF
 
 %left  ODB_OR
 %left  ODB_AND
@@ -144,6 +146,8 @@ stmt	: /* empty */			{ $$ = NULL; }
 	| ODB_EXIT { return 1; }
 	| ODB_READONLY	{ readonly_mode = 1; }
 	| ODB_UPDATED	{ readonly_mode = 0; }
+	| ODB_REORDER	{ reorder_tables = 1; }
+	| ODB_NOREORDER	{ reorder_tables = 0; }
 	| ODB_SET extUSDname ODB_EQ expr {
 		char *pname = $2;
 		ODB_Symbol *name = ODB_lookup(ODB_USDNAME,pname,NULL);
@@ -187,9 +191,9 @@ stmt	: /* empty */			{ $$ = NULL; }
 		int nsym = $3;
 		extern char *one_tables;
 		extern int optlevel;
-		extern int ODB_ntables;
-		if (ODB_ntables > 0) {
-		  SETMSG0("ALIGN/ONELOOPER/SHAREDLINK statements must be situated before any TABLE creation\n");
+		extern Boolean ODB_tables_done; /* defined in tree.c */
+		if (ODB_tables_done) {
+		  SETMSG0("ALIGN/ONELOOPER/SHAREDLINK statements must be situated in data definition layout (ddl)\n");
 		  YYerror(msg);
 		}
 		else if (key == '&') { /* Shareable link; regardless of optimization level */
@@ -516,6 +520,7 @@ stmt	: /* empty */			{ $$ = NULL; }
 	  ODB_Cmd *pcmd = NULL;
 	  Viewdef_t *list = $1;
 	  int nt = list->num_views, jlist = 0;
+	  ODB_link_massage();
 	  if (nt > 1) {
 	    ODB_View *view = list->views[0];
 	    char *vname = STRDUP(view->view->name);
@@ -540,13 +545,13 @@ stmt	: /* empty */			{ $$ = NULL; }
 		ODB_Tree *p;
 		Boolean error = 0;
 		Boolean relate_where  = (nwhere > 0);
-		Boolean relate_orderby = (norderby > 0);
+		Boolean relate_orderby = (norderby > 0 || norderby == -1);
 		Boolean relate_select = 1;
 		Boolean has_wildcard = 0;
 		Boolean has_regex = 0;
 		Boolean has_number_orderby = 0;
 		Boolean has_number_uniqueby = 0;
-		int *sign;
+		int *sign = NULL;
 		ODB_Symbol **pwhere= NULL;
 		ODB_Symbol **porderby=NULL;
 		ODB_Symbol **puniqueby=NULL;
@@ -555,7 +560,7 @@ stmt	: /* empty */			{ $$ = NULL; }
 		int more_from_orderby = 0;
 		char **from_orderby = NULL;
 
-		/* Note the reverse processing order :
+		/* Note the reverse(-ish) processing order :
 		   {WHERE,ORDERBY,FROM,UNIQUEBY,SELECT} */
 
 		/* === WHERE === */
@@ -571,11 +576,12 @@ stmt	: /* empty */			{ $$ = NULL; }
 
 		/* === ORDERBY === */
 
-		ALLOC(from_orderby, norderby);
+		if (norderby > 0) {
+		  ALLOC(from_orderby, norderby);
+		  ALLOC(porderby, norderby);
+		  ALLOC(sign, norderby);
+		}
 		more_from_orderby = 0;
-
-		ALLOC(porderby, norderby);
-		ALLOC(sign, norderby);
 
 		for (j=norderby-1; j>=0; j--) {
 		  char *s = ODB_popstr();     /* a character string from the stack */
@@ -613,8 +619,8 @@ stmt	: /* empty */			{ $$ = NULL; }
 		}
 
 		/* == Reorder FROM-tables == */
-
-		if (reorder_tables) {
+		
+		if (view->reorder_tables) {
 		  if (nfrom > 1) {
 		    ODB_Table **newfrom = NULL;
 		    Cmptable_t *cmp = NULL;
@@ -624,8 +630,11 @@ stmt	: /* empty */			{ $$ = NULL; }
 		    for (j=0; j<nfrom; j++) {
 		      char *s = view->from[j]->table->name;
 		      ODB_Table *ptable = ODB_lookup_table(s, NULL);
-		      cmp[j].tableno = ptable->tableno;
-		      cmp[j].orderno = j;
+		      if (verbose) {
+		        fprintf(stderr,"yacc: [%d] table=%s : wt=%.0f\n",j,s,ptable->wt);
+		      }
+		      cmp[j].wt = ptable->wt;
+		      cmp[j].rank = j;
 		    }
 
 		    if (verbose) {
@@ -645,7 +654,7 @@ stmt	: /* empty */			{ $$ = NULL; }
 
 		    ALLOC(newfrom, nfrom);
 		    for (j=0; j<nfrom; j++) {
-		      newfrom[j] = view->from[cmp[j].orderno];
+		      newfrom[j] = view->from[cmp[j].rank];
 		    }
 
 		    FREE(view->from);
@@ -984,6 +993,20 @@ stmt	: /* empty */			{ $$ = NULL; }
 		  }
 		}
 
+		/* === Fill in wildcard ORDERBY relations === */
+
+		if (norderby == -1) {
+		  norderby = view->nselect;
+		  ALLOC(porderby, norderby);
+		  ALLOC(sign, norderby);
+		  for (j=0; j<norderby; j++) {
+		    ODB_Symbol *psym = view->select[j];
+		    char *s = psym->name;
+		    porderby[j] = ODB_new_symbol(ODB_NAME, s);
+		    sign[j] = +1;
+		  }
+		}
+
 		/* === Check ORDERBY relations === */
 
 		if (relate_orderby) {
@@ -1083,6 +1106,16 @@ tabledef: ODB_TABLE arrname as {
 		ALLOC(table_name, nt);
 		for (jlist=nt-1; jlist>=0; jlist--) {
 		  table_name[jlist] = ODB_popstr();
+		}
+		/* Check that table name is NOT called "core" to avoid confusion with Unix core-files */
+		/* ECMWF had one such case in Dec'2005, where tar-command failed (!) on IBM
+		   and produced a core-dump in one of the ODB data directories, which bound to cause
+		   havoc what it comes to autodetecting table names for compilation etc. */
+		for (jlist=0; jlist<nt; jlist++) {
+		  if (strequ(table_name[jlist], "core")) {
+		    SETMSG0("ODB/SQL-compiler does not accept table names that are called 'core'.");
+		    YYerror(msg);
+		  }
 		}
 		for (jlist=0; jlist<nt; jlist++) {
 		  list->tables[jlist] = ODB_new_table(table_name[jlist], 0);
@@ -1213,7 +1246,8 @@ uniqueby: /* empty */			{ $$ = 0; }
 	| ODB_UNIQUEBY star		{ $$ = -1; }
 	;
 
-from	: ODB_FROM fromlist		{ $$ = $2; }
+from	: /* empty */			{ $$ = ODB_pick_tables(); }
+	| ODB_FROM fromlist		{ $$ = $2; }
 	| ODB_FROM star			{ $$ = ODB_pick_tables(); }
 	;
 
@@ -1226,6 +1260,7 @@ where	: /* empty */			{
 
 orderby	: /* empty */			{ $$ = 0; }
 	| ODB_ORDERBY sortlist		{ $$ = $2; }
+	| ODB_ORDERBY star		{ $$ = -1; }
 	;
 
 star	: ODB_STAR			{ $$ = -1; }
@@ -1899,6 +1934,62 @@ string	: ODB_STRING		{ $$ = $1; }
 	;
 
 type	: ODB_NAME		{ $$ = $1; }
+	| ODB_TYPEOF ODB_LP name ODB_RP {
+	  char *arg = $3;
+	  char *x = NULL;
+	  char *s = STRDUP(arg);
+	  char *tblname = strchr(s,'@');
+	  ODB_Table *ptable = NULL;
+	  if (tblname) {
+	    *tblname++ = '\0';
+	    ptable = ODB_lookup_table(tblname,NULL);
+	    if (!ptable) {
+	      SETMSG2("Reference to undefined table '%s' in TYPEOF(%s)",tblname,arg);
+	      YYerror(msg);
+	    }
+	    else {
+	      int index = -1;
+	      if (ODB_in_table(ODB_NAME, s, ptable, &index) && index >= 0) {
+	        x = STRDUP(ptable->type[index]->type->name);
+	      }
+	      else {
+	        SETMSG3("Unable to locate item '%s' from table '%s' in TYPEOF(%s)",s,tblname,arg);
+	        YYerror(msg);
+	      }
+	    }
+	  }
+	  if (!ptable) { /* Find table */
+	    int count = 0;
+	    for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
+	      if (ODB_in_table(ODB_NAME, s, ptable, NULL)) count++;
+	    }
+	    if (count == 0) {
+	      SETMSG2("Unable to locate table for item '%s' in TYPEOF(%s)",s,arg);
+	      YYerror(msg);
+	    }
+	    if (count > 1) {
+	      SETMSG3("Item '%s' in TYPEOF(%s) found in %d tables, but must be unambiguous",s,arg,count);
+	      YYerror(msg);
+	    }
+	    for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
+	      int index = -1;
+	      if (ODB_in_table(ODB_NAME, s, ptable, &index) && index >= 0) {
+	        x = STRDUP(ptable->type[index]->type->name);
+	        break;
+	      }
+	    }
+	    if (!ptable) {
+	      SETMSG2("Unable to locate table for item '%s' in TYPEOF(%s)",s,arg);
+	      YYerror(msg);
+	    }
+	  }
+	  FREE(s);
+	  if (!x) {
+	    SETMSG1("Cannot resolve item or table in TYPEOF(%s)",arg);
+	    YYerror(msg);
+	  }
+	  $$ = x;
+	}
 	;
 
 name	: ODB_NAME		{ $$ = $1; }

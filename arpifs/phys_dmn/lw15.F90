@@ -20,7 +20,7 @@ SUBROUTINE LW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 
 !        EXPLICIT ARGUMENTS :
 !        --------------------
-! PAER   : (KLON,KLEV,5)     ; OPTICAL THICKNESS OF THE AEROSOLS
+! PAER   : (KLON,KLEV,6)     ; OPTICAL THICKNESS OF THE AEROSOLS
 ! PCCO2  :                     ; CONCENTRATION IN CO2 (PA/PA)
 ! PCLDLD : (KLON,KLEV)       ; DOWNWARD EFFECTIVE FRACTIONAL COVER
 ! PCLDLU : (KLON,KLEV)       ; UPWARD EFFECTIVE FRACTIONAL COVER
@@ -80,6 +80,7 @@ SUBROUTINE LW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Alias       16-Jan-2006 Change PAER to 6 aerosols
 
 !-----------------------------------------------------------------------
 
@@ -110,7 +111,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB(KLON,KLEV+1)
 REAL(KIND=JPRB)                  :: PPSOL(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQOF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,5) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,6) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVIEW(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWV(KLON,KLEV) 

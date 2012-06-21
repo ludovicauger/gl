@@ -96,7 +96,7 @@ binary_flush_(const int *channel,
   FILE *io = bin[*channel].io;
   ret = fflush(io);
 
- finish:
+  /* finish: */
   *rc = ret;
 }
 
@@ -119,7 +119,7 @@ binary_close_(int *channel,
   }
   *channel = -1;
 
- finish:
+  /* finish: */
   *rc = ret;
 }
 

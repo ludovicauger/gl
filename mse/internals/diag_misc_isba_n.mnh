@@ -26,8 +26,8 @@ SUBROUTINE DIAG_MISC_ISBA_n(PTSTEP,KMASK,KSIZE,KPATCH)
 !
 !
 !
-USE MODD_PACK_DIAG_ISBA,      ONLY : XP_CH, XP_HV
-USE MODD_DIAG_MISC_ISBA_n,    ONLY : XCH, XHV,            &
+USE MODD_PACK_DIAG_ISBA,      ONLY : XP_HV
+USE MODD_DIAG_MISC_ISBA_n,    ONLY : XHV,            &
                                      LSURF_MISC_BUDGET
 !
 IMPLICIT NONE
@@ -51,7 +51,6 @@ IF (LSURF_MISC_BUDGET) THEN
   DO JJ=1,KSIZE
      JI                          =  KMASK         (JJ)
      !
-     XCH      (JI, KPATCH)  =  XP_CH         (JJ)
      XHV      (JI, KPATCH)  =  XP_HV         (JJ)
      !
   END DO

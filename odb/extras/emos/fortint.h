@@ -4,7 +4,7 @@
 #ifdef INTEGER_IS_INT
 #define fortint int
 #else
-#ifdef hpR64
+#if defined hpR64 || defined hpiaR64
 #define fortint long long
 #else
 #define fortint long

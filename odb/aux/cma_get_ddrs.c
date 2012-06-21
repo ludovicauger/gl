@@ -13,7 +13,8 @@ cma_get_ddrs_(const integer4 *unit,
   if (iostuff_debug)  fprintf(stderr,"cma_get_ddrs(%d)",*unit);
 
   if (index >= 0 && index < CMA_get_MAXCMAIO()) {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
 
     if (pcmaio->io.is_inuse && pcmaio->io.read_only) {
       if (!pcmaio->zinfo) {

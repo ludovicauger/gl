@@ -50,7 +50,7 @@ USE YOMLUN    , ONLY : NULERR
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: K_ISATID ! satellite id (1-16 for NOAA's, 1-7 for METEOSATs, 8-12 for GOES)
+INTEGER(KIND=JPIM),INTENT(IN)    :: K_ISATID ! satellite id (1-18 for NOAA's, 1-7 for METEOSATs, 8-12 for GOES)
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_ISENSOR ! sensor identification, see yomtvrad.F90
 REAL(KIND=JPRB)                  :: PANGL ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZANGL 
@@ -70,7 +70,7 @@ INTEGER(KIND=JPIM) :: I_NCHAN               ,&! number of channels for currently
  & ichan,icoef         ,&! loop index 
  & I_MSAT                  ! index for current satellite in array Z_EMCIR  
 
-REAL(KIND=JPRB) :: Z_EMCIR(5,I_MAXCHAN,I_MAXSAT)  ! 2-16    VTPR and HIRS on NOAA 2-16
+REAL(KIND=JPRB) :: Z_EMCIR(5,I_MAXCHAN,I_MAXSAT)  ! 2-18    VTPR and HIRS on NOAA 2-18
                                    ! 1,17    free
                                    ! 18-21   METEOSAT 1-4
                                    ! 22-24   METEOSAT 5-7
@@ -444,12 +444,13 @@ IF(NINT(PLS) == 0.AND.PTS >= 265.0_JPRB) THEN
 ! check satid and sensor, set number of channels and msat, position of
 ! satellite in emcir
   IF (K_ISENSOR == MSENSOR_HIRS) THEN
-    IF (K_ISATID < 5 .or. K_ISATID > 17 .or. K_ISATID == 13) THEN
+    IF (K_ISATID < 5 .or. K_ISATID > 18 .or. K_ISATID == 13) THEN
       WRITE (NULERR,*) 'HIRS emissiviry requested for satellite ID ',K_ISATID
       CALL ABOR1('emis_ir: HIRS only defined for NOAA-5 .. 16')
     ENDIF
     I_MSAT=K_ISATID
     IF (K_ISATID == 17) I_MSAT = 16
+    IF (K_ISATID == 18) I_MSAT = 16
     I_NCHAN=19
   ELSEIF (K_ISENSOR == MSENSOR_VTPR1 .or. K_ISENSOR == MSENSOR_VTPR2) THEN
     IF (K_ISATID >= 5 ) CALL ABOR1('emis_ir: VTPR only defined up to NOAA-5')

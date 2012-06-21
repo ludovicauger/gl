@@ -22,6 +22,7 @@ SUBROUTINE UNPACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH)
 !!    -------------
 !!      Original    01/2004
 !!      Modified    10/2004 by P. Le Moigne: Halstead coefficient
+!!      Modified    10/2005 by P. Le Moigne: Deallocation (EBA)
 !!------------------------------------------------------------------
 !
 !
@@ -47,10 +48,10 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_SNOWFREE_ALB_VEG
 
 
-USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET,                                 &
-                                XRN, XH, XGFLUX, XRI, XT2M, XQ2M, XZON10M, XMER10M
+USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET, LCOEF,                          &
+                                XRN, XH, XGFLUX, XRI, XCD, XCH, XCE,               &
+                                XT2M, XQ2M, XZON10M, XMER10M
 
-USE MODD_ISBA_n,         ONLY : TSNOW                                
 !
 !
 IMPLICIT NONE
@@ -78,6 +79,12 @@ IF (KNPATCH==1) THEN
     XH     (:, KPATCH)    = XP_H          (:)
     XGFLUX (:, KPATCH)    = XP_GFLUX      (:)
   END IF
+  !
+  IF (LCOEF) THEN
+    XCD     (:, KPATCH)    = XP_CD     (:)
+    XCH     (:, KPATCH)    = XP_CH     (:)
+    XCE     (:, KPATCH)    = XP_CH     (:)
+  END IF
 ELSE
   !
   IF (N2M>=1) THEN
@@ -97,6 +104,15 @@ ELSE
       XRN    (JI, KPATCH)    = XP_RN         (JJ)
       XH     (JI, KPATCH)    = XP_H          (JJ)
       XGFLUX (JI, KPATCH)    = XP_GFLUX      (JJ)
+    END DO
+  END IF
+  !
+  IF (LCOEF) THEN
+    DO JJ=1,KSIZE
+      JI                     = KMASK         (JJ)
+      XCD    (JI, KPATCH)    = XP_CD         (JJ)
+      XCH    (JI, KPATCH)    = XP_CH         (JJ)
+      XCE    (JI, KPATCH)    = XP_CH         (JJ)
     END DO
   END IF
 END IF
@@ -154,10 +170,8 @@ DEALLOCATE(XP_DRAIN        )
 DEALLOCATE(XP_RUNOFF       )
 DEALLOCATE(XP_MELT         )
 DEALLOCATE(XP_SNOWFREE_ALB )
-IF(TSNOW%SCHEME=='EBA') THEN
-  DEALLOCATE(XP_SNOWFREE_ALB_VEG)
-  DEALLOCATE(XP_PSNV_A)
-ENDIF  
+DEALLOCATE(XP_SNOWFREE_ALB_VEG)
+DEALLOCATE(XP_PSNV_A)
 DEALLOCATE(XP_Z0_WITH_SNOW )
 DEALLOCATE(XP_Z0EFF        )
 DEALLOCATE(XP_IACAN        )

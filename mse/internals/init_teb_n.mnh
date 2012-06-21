@@ -52,7 +52,13 @@ USE MODD_TEB_n,    ONLY : XTSTEP, XOUT_TSTEP, TTIME, XCOVER,                    
                           NROOF_LAYER, NROAD_LAYER, NWALL_LAYER,                   &
                           XT_ROOF, XT_ROAD, XT_WALL, LECOCLIMAP
 USE MODD_CH_TEB_n,   ONLY : XDEP, CCH_DRY_DEP, CSV, CCH_NAMES, &
-                            NBEQ, NSV_CHSBEG, NSV_CHSEND
+                                NBEQ, NSV_CHSBEG, NSV_CHSEND,  &
+                                NAEREQ, NSV_AERBEG, NSV_AEREND, CAER_NAMES,&
+                                NSV_DSTBEG, NSV_DSTEND, NDSTEQ, CDSTNAMES
+USE MODD_CHS_AEROSOL,    ONLY: LVARSIGI, LVARSIGJ
+USE MODD_DST_SURF,       ONLY: LVARSIG, CDSTYN, NDSTMDE, NDST_MDEBEG
+USE MODD_DST_n
+                           
 USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, XDIAG_TSTEP
 USE MODD_DIAG_MISC_TEB_n, ONLY : LSURF_MISC_BUDGET
 USE MODD_SURF_PAR,   ONLY : XUNDEF, NUNDEF
@@ -77,6 +83,8 @@ USE MODI_GET_LUOUT
 USE MODI_READ_SURF
 USE MODI_READ_TEB_DATE
 USE MODI_CH_INIT_NAMES
+USE MODI_DST_INIT_NAMES
+USE MODI_DST_INIT_MODES
 !
 !
 IMPLICIT NONE
@@ -339,17 +347,56 @@ DEALLOCATE(ZDIR_ALB)
 DEALLOCATE(ZSCA_ALB)
 !-------------------------------------------------------------------------------
 !
-!*       9.     Chemistry
-!               ---------
+!*       9.     Chemistry /dust
+!               ---------------
 !
 IF (KSV /= 0) THEN
   ALLOCATE(CSV(KSV))
-  CALL CH_INIT_NAMES(ILUOUT,HSV,NBEQ,CSV,NSV_CHSBEG,NSV_CHSEND)
-  ALLOCATE(CCH_NAMES(NBEQ))
-  CCH_NAMES(:) = CSV(NSV_CHSBEG:NSV_CHSEND)
+  CALL CH_INIT_NAMES(ILUOUT,HSV,NBEQ,NAEREQ,CSV,&
+                     NSV_CHSBEG,NSV_CHSEND, &
+                     NSV_AERBEG, NSV_AEREND,&
+                     LVARSIGI, LVARSIGJ)
+
+  IF (NBEQ > 0 ) THEN
+    ALLOCATE(CCH_NAMES(NBEQ))
+    CCH_NAMES(:) = CSV(NSV_CHSBEG:NSV_CHSEND)
+  ELSE
+    ALLOCATE(CCH_NAMES(0))
+  END IF
+
+  IF (NAEREQ > 0 ) THEN
+    ALLOCATE(CAER_NAMES(NAEREQ))
+    CAER_NAMES(:) = CSV(NSV_AERBEG:NSV_AEREND)
+  ELSE
+    ALLOCATE(CAER_NAMES(0))
+  END IF
+
+   CALL DST_INIT_NAMES(         &
+        ILUOUT                  & !I [idx] index of writing unit
+        ,HSV                    & !I [char] list of scalar variables
+        ,NDSTEQ                 & !O [nbr] number of dust related tracers
+        ,NSV_DSTBEG             & !O [idx] first dust related scalar variable
+        ,NSV_DSTEND             & !O [idx] last dust related scalar variable
+        ,LVARSIG                & !O type of standard deviation (fixed or variable)
+        ,CDSTYN                 & !O [char] Y/N, are dust related scalars present?
+        )
+
+    IF (NDSTEQ >=1) THEN
+   CALL DST_INIT_MODES(         &
+        NDSTEQ                  & !I [nbr] number of dust related variables in scalar list
+        ,NSV_DSTBEG             & !I [idx] index of first dust related variable in scalar list
+        ,NSV_DSTEND             & !I [idx] index of last dust related variable in scalar list
+        ,LVARSIG                & !I type of standard deviation (fixed or variable)
+        ,NDST_MDEBEG            & !O [idx] index of mass for first mode in scalar list
+        ,NDSTMDE                & !O [nbr] number of modes to be transported
+        )
+     IF(.NOT. ASSOCIATED(CDSTNAMES)) ALLOCATE (CDSTNAMES(NDSTEQ))
+     CDSTNAMES(:) = HSV(NSV_DSTBEG:NSV_DSTEND)
+     CALL INIT_DST_n(HPROGRAM)    
+    END IF
+
 ELSE
   ALLOCATE(CSV      (0))
-  ALLOCATE(CCH_NAMES(0))
 ENDIF
 !
 !* Initialization of dry deposition scheme (chemistry)
@@ -359,6 +406,7 @@ IF (NBEQ>0 .AND. CCH_DRY_DEP=='WES89') THEN
 ELSE
   ALLOCATE(XDEP(0,0))
 END IF
+
 !
 !-------------------------------------------------------------------------------
 !

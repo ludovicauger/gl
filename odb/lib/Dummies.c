@@ -12,12 +12,14 @@
 void 
 Dummies() { }
 
+#ifdef NEED_ABOR1_DUMMY
 void abor1_(const char *s, int slen)
 {
   fprintf(stderr,"***Error in abor1_: Calling abort ...\n");
   raise(SIGABRT);
   exit(1);
 }
+#endif /* NEED_ABOR1_DUMMY */
 
 #ifdef NEED_PB_ROUTINES
 /* In case PB-routines are still involved ... */
@@ -100,6 +102,7 @@ codb_getenv_(const char *s,
   free(p);
 }
 
+void
 codb_getcwd_(char *s, 
 	     /* Hidden arguments */
 	     int slen)
@@ -221,18 +224,6 @@ int      pm_stop_mythread(void) { return 0; }
 int      pm_get_data_mythread(void *data) { return 0; }
 
 #endif /* RS6K */
-
-#ifdef LINUX
-#ifdef linuxg95
-/* For the moment Linux Gnu95 (g95) doesn't appear to have these functions */
-
-void flush_(int *unitno)
-{
-  fflush(NULL);
-}
-
-#endif /* linuxg95 */
-#endif /* LINUX */
 
 #ifndef HAS_LAPACK
 

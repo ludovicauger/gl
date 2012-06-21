@@ -21,10 +21,10 @@ USE YOMCVA  , ONLY: NGRBVAR, NVA3D, NVA2D
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
 USE YOMLUN  , ONLY: NULOUT, NULERR
 USE YOMWAVELET, ONLY: N_WAVELET_SCALES, GRID_DEFINITION
-USE MODEL_ERROR, ONLY: NGRBMERRCV, NVE3D
+USE MODEL_ERROR, ONLY: NGRBMERRSP, NVE3D
 USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS
-USE MPL_MODULE
+USE MPL_MODULE , ONLY: MPL_ALLREDUCE
 
 IMPLICIT NONE
 
@@ -32,9 +32,10 @@ TYPE(CONTROL_VECTOR), INTENT(IN) :: YDCV
 CHARACTER(LEN=*), OPTIONAL, INTENT(IN) :: CDGREP
 
 TYPE(SPECTRAL_FIELD) :: YLSP
-INTEGER(KIND=JPIM) :: jj,ii,il,iloc1(1),iloc2(2),iloc3(3),ilev,ifld,icmp,jlev,jfld, &
+INTEGER(KIND=JPIM) :: jj,ii,il,iloc1(1),iloc2(2),iloc3(3),ilev,ifld,icmp, &
+                    & jlev,jfld,iend,igptot, &
                     & JKGLO, ICEND, IBL, ISTART, IBUF, JSCALE, INFIELDS
-REAL(KIND=JPRB) :: zpar,ztov,zmax(6)
+REAL(KIND=JPRB) :: zpar,ztov,zmax(6),zzz
 REAL(KIND=JPRB), ALLOCATABLE :: zini2(:),zini3(:,:),zerr2(:,:),zerr3(:,:,:),zbuf(:)
 CHARACTER(LEN=24) :: clmax
 INTEGER(KIND=JPIM) :: inumax=5
@@ -52,30 +53,22 @@ IF (YDCV%linitcv) THEN
   IF (YDCV%lwaveletjb) THEN
     INFIELDS=NVA3D*NFLEVG+NVA2D
 
-    ALLOCATE (ZBUF(INFIELDS))
+    ALLOCATE(ZBUF(INFIELDS))
     ZBUF(:)=0.0_JPRB
 
     DO JSCALE=1,N_WAVELET_SCALES+1
-      IBUF=1
-      DO JFLD=1,NVA3D
-        DO JLEV=1,NFLEVG
-          DO JKGLO=1,GRID_DEFINITION(JSCALE)%NGPTOT,NPROMA
-            ICEND=MIN(NPROMA,GRID_DEFINITION(JSCALE)%NGPTOT-JKGLO+1)
-            IBL=(JKGLO-1)/NPROMA+1
-            ISTART = YDCV%ibgn_scale(JSCALE) +(JFLD-1)*NPROMA +(IBL-1)*NPROMA*INFIELDS
-            ZBUF(IBUF) = MAX(ZBUF(IBUF),MAXVAL(ABS(YDCV%initcv(ISTART:ISTART-1+ICEND))))
-          ENDDO
-          IBUF=IBUF+1
-        ENDDO
-      ENDDO
-      DO JFLD=1,NVA2D
-        DO JKGLO=1,GRID_DEFINITION(JSCALE)%NGPTOT,NPROMA
-          ICEND=MIN(NPROMA,GRID_DEFINITION(JSCALE)%NGPTOT-JKGLO+1)
+      IGPTOT=GRID_DEFINITION(JSCALE)%NGPTOT
+      DO JFLD=1,INFIELDS
+        DO JKGLO=1,IGPTOT,NPROMA
+          ICEND=MIN(NPROMA,IGPTOT-JKGLO+1)
           IBL=(JKGLO-1)/NPROMA+1
-          ISTART = YDCV%ibgn_scale(JSCALE) +(JFLD-1)*NPROMA +(IBL-1)*NPROMA*INFIELDS
-          ZBUF(IBUF) = MAX(ZBUF(IBUF),MAXVAL(ABS(YDCV%initcv(ISTART:ISTART-1+ICEND))))
+      
+          ISTART = YDCV%ibgn_scale(JSCALE) + (JFLD-1)*NPROMA + (IBL-1)*NPROMA*INFIELDS
+          IEND  =ISTART-1+ICEND
+      
+          zzz = MAXVAL(ABS(YDCV%initcv(ISTART:IEND)))
+          ZBUF(JFLD)=MAX(ZBUF(JFLD),zzz)
         ENDDO
-        IBUF = IBUF+1
       ENDDO
     ENDDO
 
@@ -116,7 +109,7 @@ ENDIF
 ! Model error
 ! -----------
 IF (YDCV%nmoderr>0) THEN
-  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%ns3d,YDCV%ns2d,0,NGRBMERRCV)
+  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%ns3d,YDCV%ns2d,0,NGRBMERRSP)
   ALLOCATE(zerr2(ylsp%ns2g,YDCV%nmoderr))
   ALLOCATE(zerr3(ylsp%nflevg,ylsp%ns3d,YDCV%nmoderr))
   ii=0
@@ -154,7 +147,7 @@ ENDIF
 IF (PRESENT(CDGREP)) WRITE(NULOUT,*)'PRT_CTLVEC_MAX: Max ',CDGREP
 
 DO jj=1,inumax
-  zmax=0.0_JPRB
+  zmax(:)=0.0_JPRB
   IF (YDCV%linitcv) THEN
     zmax(1)=MAXVAL(zini2(:))
     zmax(2)=MAXVAL(zini3(:,:))
@@ -180,7 +173,7 @@ DO jj=1,inumax
     ifld=NGRBVAR(NVA3D+iloc1(1))
     WRITE(NULOUT,*)clmax,'in initial condition ',&
                  & 'surface field',ifld
-    zini2(iloc1)=0.0_JPRB
+    zini2(iloc1(1))=0.0_JPRB
   CASE(2)
     iloc2=MAXLOC(zini3(:,:))
     ilev=iloc2(1)
@@ -190,7 +183,7 @@ DO jj=1,inumax
     zini3(iloc2(1),iloc2(2))=0.0_JPRB
   CASE(3)
     iloc2=MAXLOC(zerr2(:,:))
-    ifld=NGRBMERRCV(NVE3D+iloc2(1))
+    ifld=NGRBMERRSP(NVE3D+iloc2(1))
     icmp=iloc2(2)
     WRITE(NULOUT,*)clmax,'in model error ',&
                  & 'surface field',ifld,' component=',icmp
@@ -198,7 +191,7 @@ DO jj=1,inumax
   CASE(4)
     iloc3=MAXLOC(zerr3(:,:,:))
     ilev=iloc3(1)
-    ifld=NGRBMERRCV(iloc3(2))
+    ifld=NGRBMERRSP(iloc3(2))
     icmp=iloc3(3)
     WRITE(NULOUT,*)clmax,'in model error ',&
                  & '3D field',ifld,' level=',ilev,' component=',icmp

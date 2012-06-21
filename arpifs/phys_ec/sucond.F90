@@ -41,6 +41,7 @@ SUBROUTINE SUCOND ( KULOUT , KLEV , PETA )
 !     --------------
 !        ORIGINAL : 88-12-15
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P.Bechtold    11-Dec-2005 Change value of REPQMI
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,7 +82,8 @@ ENDDO
 REPFLM=1.E-24_JPRB
 REPFLS=SQRT(REPFLM)
 
-REPQMI=1.E-12_JPRB
+!REPQMI=1.E-12_JPRB
+REPQMI=1.E-8_JPRB
 
 !     -----------------------------------------------------------------
 

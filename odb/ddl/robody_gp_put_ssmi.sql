@@ -3,7 +3,6 @@
 //
 
 SET $tslot = -1;
-SET $kset = 0;
 
 CREATE VIEW robody_gp_put_ssmi AS
 
@@ -39,5 +38,5 @@ CREATE VIEW robody_gp_put_ssmi AS
 
   FROM   timeslot_index, index, hdr, body, errstat, sat, ssmi, ssmi_body
 
-  WHERE  timeslot == $tslot AND  kset = $kset
+  WHERE  timeslot == $tslot AND  sensor == 6 AND codetype == 215 AND obstype == 7
 ;

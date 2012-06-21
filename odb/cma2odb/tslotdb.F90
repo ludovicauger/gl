@@ -22,7 +22,9 @@ INTEGER(KIND=JPIM) :: iidate, iitime, itsl, inside, iret
 logical, save :: first_time = .TRUE.
 
 !-- 1 sec resolution : The correct coding, but not consistent with the old OBSORT
-!INTEGER_M, parameter :: itsl_resol_default = 1 ! units == seconds
+!   Cannot have 1 sec resol yet, since causes havoc with some satellite data that have time=240000
+!   Best regards from SS on 27-Sep-2005 while converging slowly towards 30R1
+!INTEGER(KIND=JPIM), parameter :: itsl_resol_default = 1 ! units == seconds
 !-- 1 min resolution : An intentional "bug" to maintain compatibility with the old OBSORT
 INTEGER(KIND=JPIM), parameter :: itsl_resol_default = 60 ! units == seconds
 INTEGER(KIND=JPIM), save :: itsl_resol

@@ -44,7 +44,8 @@ USE MODI_FMWRIT
 !
 USE MODD_PARAMETERS,     ONLY : XUNDEF
 !
-USE MODD_IO_SURF_ARO,    ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE, MYPROC
+USE MODD_IO_SURF_ARO,    ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE, MYPROC, &
+                                LWRITE, CFILETYPE
 !
 !
 USE MODI_UNPACK_1D_2D
@@ -64,6 +65,10 @@ INTEGER           :: ILEN
 !
 !-------------------------------------------------------------------------------
 !
+IF (.NOT. LWRITE) RETURN
+!
+!-------------------------------------------------------------------------------
+!
 IF( ( HREC=='IMAX' .OR. HREC=='JMAX' .OR. HREC=='KMAX' ) .AND.  &
      CSTORAGE_TYPE/='PG' .AND. CSTORAGE_TYPE/='SU'              ) THEN
 
@@ -75,22 +80,16 @@ IF( ( HREC=='IMAX' .OR. HREC=='JMAX' .OR. HREC=='KMAX' ) .AND.  &
 !    WRITE(NLUOUT,*) ' '
      RETURN
 !
-ELSE
+END IF
 !
-  IF (MYPROC==1) THEN
-  CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,KFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
-
-  IF (KRESP /=0) THEN
-!
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when writing article', HREC,'KRESP=',KRESP
-    WRITE(NLUOUT,*) ' '
-    stop
+IF (MYPROC==1) THEN
+  IF (CFILETYPE=='LFI') THEN
+    CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,KFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
+  ELSEIF (CFILETYPE=='LFA') THEN
+    print*, 'ajouter la routine pour ecrire un entier dans un LFA'
+    STOP
   END IF
-  END IF
+  CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
 END IF
 
 !-------------------------------------------------------------------------------

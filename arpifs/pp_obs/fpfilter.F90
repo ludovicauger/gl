@@ -81,7 +81,10 @@ LOGICAL :: LLEX, LLOP, LLOPEN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZHEADER(5), ZSCAL
 
-#include "mxmaop.intfb.h"
+INTERFACE
+#include "mxmaop.h"
+END INTERFACE
+
 #include "ini3wrfp.intfb.h"
 #include "abor1.intfb.h"
 

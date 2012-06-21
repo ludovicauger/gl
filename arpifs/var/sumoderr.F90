@@ -18,207 +18,218 @@ SUBROUTINE SUMODERR
 ! ---------------------------------------------------------------------
 
 USE PARKIND1,ONLY: JPRB, JPIM
-USE YOMHOOK ,ONLY: LHOOK, DR_HOOK
-USE YOMCT0 , ONLY: LIFSMIN, NSTART, NSTOP
+USE YOMHOOK, ONLY: LHOOK, DR_HOOK
+USE YOMCT0 , ONLY: LIFSMIN, LIFSTRAJ, NSTART, NSTOP
 USE YOMDYN , ONLY: TSTEP
 USE YOMLUN , ONLY: NULOUT
-USE YOMCVA , ONLY: NVA3SP, NVA3GP, NVA2D
-USE YOMGRB , ONLY: NGRBSP2, NGRBSP3, NGRBGP3, NGRBVO, NGRBD, NGRBU, NGRBV
+USE YOMGRB , ONLY: NGRBVO, NGRBD, NGRBU, NGRBV, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
 USE YOMVAR , ONLY: LMODERR, NUPTRA
 USE YOMRIP , ONLY: NSSSSS
 USE YOMCST , ONLY: RPI
-USE MODEL_ERROR, ONLY: NSERR, NVE3SP, NVE3GP, NVE2SP, NVE2GP, NVE3D, NVE2D, &
-                     & NGRBMERRCV, NGRBMERRSP, NGRBMERRGP, &
-                     & SPFGMODERR, GPFGMODERR, SPMODERR, GPMODERR, &
-                     & LBGMODERR, SPBGMODERR, GPBGMODERR, &
-                     & NTYPE_MODERR, NCOMP_MODERR, SPINIERR, GPINIERR, &
-                     & LFGMODERR, LINIERRBG, TAUERR, FACTERR, FACTINI, &
-                     & TSTEP_ERR, NPRTMODERR
+USE YOM_YGFL,ONLY: YO3, YGFLC, YGFL
+USE YOMGMV , ONLY: YT0, YT1
+USE GOMS   , ONLY: YGOMV, MGOMGFL, NGOMGFL
+USE YOMDIM , ONLY: NFLEVG
+USE MODEL_ERROR, ONLY: NSERR, NVE3D, NVE2D, NGRBMERRSP, NGRBMERRGP, &
+                     & SPMODERR, GPMODERR, GPBGMODERR, GPFGMODERR, &
+                     & NTYPE_MODERR, NCOMP_MODERR, NSTEP_MODERR, NDIM_MODERR, &
+                     & WEAK4D_INTERV, FACTERR, TSTEP_ERR, LSCALERR, &
+                     & NPRTMODERR, MERRGFL, MERRGMV, MERRGMVS, MERROBS, &
+                     & LBGMODERR, LMODERR_PERIODIC, MSTEPERR, LOVERLAPPING4D
 USE GRIDPOINT_FIELDS
 USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM) :: ii,jj,jc,itau,istp4dv,istperr
-REAL(KIND=JPRB) :: zjj,ztau,ztime,zstep,zz
-CHARACTER(LEN=12) :: CLFILE
-REAL(KIND=JPRB), ALLOCATABLE :: ZFACT(:)
+INTEGER(KIND=JPIM) :: ii,jj,jc,istp4dv,istperr,jf
+INTEGER(KIND=JPIM) :: IOBU, IOBV, IOBT, IOBGFL, IOBSP
+REAL(KIND=JPRB) :: zjj,ztau,ztime,zstep
+CHARACTER(LEN=14) :: clfile
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "rdmoderr.intfb.h"
-#include "gridpoint_norm.intfb.h"
 #include "abor1.intfb.h"
 
 ! ---------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUMODERR',0,ZHOOK_HANDLE)
 
-! In control vector space, fields are always the same as for
-! initial condition (see NGRBVAR in SUALCTV).
-ALLOCATE(NGRBMERRCV(NVE3D+NVE2D))
-ii=0
-DO jj=1,NVA3SP
-  ii=ii+1
-  NGRBMERRCV(ii)=NGRBSP3(jj)
-ENDDO
-DO jj=1,NVA3GP
-  ii=ii+1
-  NGRBMERRCV(ii)=NGRBGP3(jj)
-ENDDO
-DO jj=1,NVA2D
-  ii=ii+1
-  NGRBMERRCV(ii)=NGRBSP2(jj)
-ENDDO
-IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: NGRBMERRCV=',NGRBMERRCV
-IF (ii/=NVE3D+NVE2D) CALL ABOR1('SUMODERR: Error NGRBMERRCV')
+IF (LMODERR) THEN
+! All this should be controlled by namelist in the future...
+  NVE2D=1
+  NVE3D=4
+  IF (YO3%LACTIVE) NVE3D=NVE3D+1
+  ALLOCATE(NGRBMERRSP(NVE3D+NVE2D))
 
-! The following is necessary because model error variables
-! are not always kept in the same representation as model
-! variables (model bias is one case).
+  NGRBMERRSP(1) = NGRBVO
+  NGRBMERRSP(2) = NGRBD
+  NGRBMERRSP(3) = NGRBT
+  NGRBMERRSP(4) = NGRBQ
+  IF (YO3%LACTIVE) THEN
+    NGRBMERRSP(5) = NGRBO3
+    NGRBMERRSP(6) = NGRBLNSP
+  ELSE
+    NGRBMERRSP(5) = NGRBLNSP
+  ENDIF
+  IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: NGRBMERRSP=',NGRBMERRSP
 
-ALLOCATE(NGRBMERRSP(NVE3SP+NVE2SP))
-DO jj=1,NVE3SP
-  NGRBMERRSP(jj)=NGRBMERRCV(jj)
-ENDDO
-DO jj=1,NVE2SP
-  NGRBMERRSP(NVE3SP+jj)=NGRBMERRCV(NVE3D+jj)
-ENDDO
-IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: NGRBMERRSP=',NGRBMERRSP
-
-ALLOCATE(NGRBMERRGP(NVE3GP+NVE2GP))
-DO jj=1,NVE3GP
-  NGRBMERRGP(jj)=NGRBMERRCV(NVE3SP+jj)
-ENDDO
-DO jj=1,NVE2GP
-  NGRBMERRGP(NVE3GP+jj)=NGRBMERRCV(NVE3D+NVE2SP+jj)
-ENDDO
-IF (NTYPE_MODERR==1) THEN
+  ALLOCATE(NGRBMERRGP(NVE3D+NVE2D))
+  NGRBMERRGP = NGRBMERRSP
   WHERE (NGRBMERRGP(:)==NGRBVO) NGRBMERRGP(:)=NGRBU
   WHERE (NGRBMERRGP(:)==NGRBD ) NGRBMERRGP(:)=NGRBV
-ENDIF
-IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: NGRBMERRGP=',NGRBMERRGP
+  IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: NGRBMERRGP=',NGRBMERRGP
 
-IF (LMODERR) THEN
-  ALLOCATE(FACTERR(NCOMP_MODERR,NSTART:NSTOP))
-  IF (NPRTMODERR>=2) WRITE(NULOUT,*)'SUMODERR: FACTERR allocated'
-  zstep=TSTEP/3600.0_JPRB
+  istp4dv=NSTOP-NSTART
+  IF (istp4dv<=1) CALL ABOR1('SUMODERR: Cannot do model error in 3D-Var !!!')
+  LSCALERR=.false.
 
-! Setup coefficients for forcing (cannot be done earlier because need TSTEP)
   SELECT CASE (NTYPE_MODERR)
-  CASE(2)
-    istp4dv=NSTOP-NSTART
-    IF (istp4dv==0) CALL ABOR1('SUMODERR: Cannot do model error in 3D-Var !!!')
 
-    IF (MOD(istp4dv,NCOMP_MODERR)/=0) CALL ABOR1('SUMODERR: Error NCOMP_MODERR')
-    IF (NCOMP_MODERR>istp4dv) CALL ABOR1('SUMODERR: NCOMP_MODERR too large')
+! Setup "full state" model error
+! ------------------------------
+  CASE(1)
+    ALLOCATE(MSTEPERR(NSTART:NSTOP))
+    MSTEPERR(:)=-999
 
-    istperr=istp4dv/NCOMP_MODERR
-    IF (NPRTMODERR>=2) WRITE(NULOUT,*)'SUMODERR: istperr,istp4dv=',istperr,istp4dv
+    IF (LIFSMIN.OR.LIFSTRAJ) THEN
+      zstep=WEAK4D_INTERV*3600.0_JPRB
+      IF (zstep<TSTEP) CALL ABOR1('SUMODERR: WEAK4D_INTERV too short')
+      istperr=NINT(zstep/TSTEP)
+      IF (MOD(istp4dv,istperr)/=0) CALL ABOR1('SUMODERR: Error WEAK4D_INTERV')
+      NSTEP_MODERR=istp4dv/istperr-1  ! first one is initial condition
+      IF (NSTEP_MODERR<1) CALL ABOR1('SUMODERR: WEAK4D_INTERV too long')
+      NCOMP_MODERR=1
+      NDIM_MODERR=NSTEP_MODERR
 
-!   Forcing factor inside one interval
-    ALLOCATE(ZFACT(istperr))
-    itau=NINT(TAUERR/zstep)
-    ztau=REAL(itau,JPRB)
-    DO jj=1,itau
-      zjj=REAL(jj-1,JPRB)
-      ZFACT(jj)=zjj/ztau
-    ENDDO
-    DO jj=itau+1,istperr
-      ZFACT(jj)=1.0_JPRB
-    ENDDO
-
-!   Allocate arrays
-    FACTERR=0.0_JPRB
-    IF (LINIERRBG) THEN
-      ALLOCATE(FACTINI(NSTART:NSTOP))
-      FACTINI(:)=0.0_JPRB
-      FACTINI(NSTART)=1.0_JPRB
-    ENDIF
-
-!   Set up forcing factors for all intervals
-    ii=NSTART
-    DO jc=1,NCOMP_MODERR
-      DO jj=1,istperr
-        FACTERR(jc,ii)=ZFACT(jj)
-        ii=ii+1
+      ii=NSTART
+      DO jc=1,NSTEP_MODERR
+        ii=ii+istperr
+        MSTEPERR(ii)=jc
       ENDDO
-    ENDDO
-    FACTERR(NCOMP_MODERR,ii)=1.0_JPRB
-    IF (ii/=NSTOP) CALL ABOR1('SUMODERR: Error NCOMP_MODERR*istperr')
 
-    IF (itau>0) THEN
-      IF (LINIERRBG) THEN
-        ii=NSTART
-        DO jj=1,istperr
-          FACTINI(ii)=1.0_JPRB-ZFACT(jj)
-          ii=ii+1
+!     Print values
+      IF (NPRTMODERR>=1) THEN
+        zstep=TSTEP/3600.0_JPRB
+        ztime=REAL(NSSSSS,JPRB)/3600.0_JPRB
+        DO jj=NSTART,NSTOP
+          zjj=MOD(ztime,24.0_JPRB)
+          WRITE(NULOUT,'(A,2X,I3,2X,F6.2,A,2X,I4)') &
+           & 'SUMODERR: Step, Time, MSTEPERR=',jj,zjj,'h',MSTEPERR(jj)
+          ztime=ztime+zstep
         ENDDO
       ENDIF
-      ii=NSTART+istperr
-      DO jc=2,NCOMP_MODERR
+    ELSE
+      NCOMP_MODERR=1
+      NSTEP_MODERR=1
+      NDIM_MODERR=1
+      MSTEPERR(NSTART)=1
+    ENDIF
+
+    ALLOCATE(LOVERLAPPING4D(NSTEP_MODERR))
+    LOVERLAPPING4D(:)=.false.
+
+    IF (LBGMODERR) CALL ABOR1('SUMODERR: No BG for weak constraint')
+!   CALL ABOR1('SUMODERR: Model error type 1 not ready')
+
+! Setup model error forcing
+! -------------------------
+  CASE(2)
+    IF (LMODERR_PERIODIC) THEN
+      NCOMP_MODERR=3
+      NSTEP_MODERR=1
+      NDIM_MODERR=NCOMP_MODERR
+
+      ALLOCATE(FACTERR(NCOMP_MODERR,NSTART:NSTOP))
+      zstep=TSTEP/3600.0_JPRB
+      ztime=REAL(NSSSSS,JPRB)/3600.0_JPRB
+      ztau=2.0_JPRB*RPI/24.0_JPRB
+      DO jj=NSTART,NSTOP
+        FACTERR(1,jj)=1.0_JPRB
+        FACTERR(2,jj)=COS(ztau*ztime)
+        FACTERR(3,jj)=SIN(ztau*ztime)
+        ztime=ztime+zstep
+      ENDDO
+    ELSE
+      IF (WEAK4D_INTERV>0.0_JPRB) THEN
+        zstep=WEAK4D_INTERV*3600.0_JPRB
+        istperr=NINT(zstep/TSTEP)
+        IF (zstep<TSTEP    ) CALL ABOR1('SUMODERR: WEAK4D_INTERV too short')
+        IF (istperr>istp4dv) CALL ABOR1('SUMODERR: WEAK4D_INTERV too long')
+        IF (MOD(istp4dv,istperr)/=0) CALL ABOR1('SUMODERR: Error WEAK4D_INTERV')
+        NSTEP_MODERR=istp4dv/istperr
+      ELSE
+        istperr=istp4dv
+        NSTEP_MODERR=1
+      ENDIF
+      NCOMP_MODERR=1
+      NDIM_MODERR=NSTEP_MODERR
+
+      ALLOCATE(FACTERR(NSTEP_MODERR,NSTART:NSTOP))
+      FACTERR(:,:)=0.0_JPRB
+      ii=NSTART
+      DO jc=1,NSTEP_MODERR
         DO jj=1,istperr
-          FACTERR(jc-1,ii)=1.0_JPRB-ZFACT(jj)
+          FACTERR(jc,ii)=1.0_JPRB
           ii=ii+1
         ENDDO
       ENDDO
+      IF (ii/=NSTOP) CALL ABOR1('SUMODERR: Error NSTEP_MODERR*istperr')
+    ENDIF
+
+!   Apply model error only when needed
+    IF (TSTEP_ERR>0.0_JPRB) THEN
+      IF (MOD(TSTEP_ERR,TSTEP)/=0.0_JPRB) &
+        & CALL ABOR1('SUMODERR: TSTEP_ERR not a multiple of TSTEP')
+      istperr=NINT(TSTEP_ERR/TSTEP)
+      DO jj=NSTART,NSTOP-1
+        ii=jj-NSTART+1
+        IF (MOD(ii,istperr)/=0) THEN
+          FACTERR(:,jj)=0.0_JPRB
+        ENDIF
+      ENDDO
+      FACTERR(:,NSTOP)=0.0_JPRB ! Should never get there anyway...
     ENDIF
 
 !   Print values
-    IF (LINIERRBG.AND.NPRTMODERR>=2) THEN
-      WRITE(NULOUT,*)'SUMODERR: FACTINI=',FACTINI(:)
+    IF (NPRTMODERR>=1) THEN
+      zstep=TSTEP/3600.0_JPRB
+      ztime=REAL(NSSSSS,JPRB)/3600.0_JPRB
+      DO jj=NSTART,NSTOP
+        zjj=MOD(ztime,24.0_JPRB)
+        WRITE(NULOUT,'(A,2X,I3,2X,F6.2,A,3(2X,F7.4))') &
+         & 'SUMODERR: Step, Time, FACTERR=',jj,zjj,'h',FACTERR(:,jj)
+        ztime=ztime+zstep
+      ENDDO
     ENDIF
 
-    DEALLOCATE(ZFACT)
+    IF (NINT(TSTEP_ERR)/=3600) LSCALERR=.true.
+    IF (NPRTMODERR>=1) WRITE(NULOUT,*)'SUMODERR: LSCALERR=',LSCALERR
 
+! Setup model bias
+! ----------------
   CASE(3)
-    ztime=REAL(NSSSSS,JPRB)/3600.0_JPRB
-    ztau=2.0_JPRB*RPI/TAUERR
-    DO jj=NSTART,NSTOP
-      FACTERR(1,jj)=1.0_JPRB
-      FACTERR(2,jj)=COS(ztau*ztime)
-      FACTERR(3,jj)=SIN(ztau*ztime)
-      ztime=ztime+zstep
-    ENDDO
+    NCOMP_MODERR=1
+    NSTEP_MODERR=1
+    NDIM_MODERR=1
+
   END SELECT
 
-! Apply model error only when needed
-  IF (TSTEP_ERR>0.0_JPRB) THEN
-    IF (MOD(TSTEP_ERR,TSTEP)/=0.0_JPRB) &
-      & CALL ABOR1('SUMODERR: TSTEP_ERR not a multiple of TSTEP')
-    istperr=NINT(TSTEP_ERR/TSTEP)
-    zz = REAL(istperr,JPRB) * TSTEP
-    IF (zz/=TSTEP_ERR) CALL ABOR1('SUMODERR: TSTEP_ERR not a multiple of TSTEP')
-    IF (NPRTMODERR>=2) WRITE(NULOUT,*)'SUMODERR: Forcing every',istperr,'steps.'
-    DO jj=NSTART,NSTOP
-      ii=jj-NSTART
-      IF (MOD(ii,istperr)/=0) FACTERR(:,jj)=0.0_JPRB
-    ENDDO
-    CALL ABOR1('SUMODERR: TSTEP_ERR>0 not quite ready yet')
-  ELSE
-    IF (NPRTMODERR>=2) WRITE(NULOUT,*)'SUMODERR: Forcing at every timestep.'
-  ENDIF
-
-! Print values
-  IF (NPRTMODERR>=1) THEN
-    ztime=REAL(NSSSSS,JPRB)/3600.0_JPRB
-    DO jj=NSTART,NSTOP
-      zjj=MOD(ztime,24.0_JPRB)
-      WRITE(NULOUT,'(A,2X,I3,2X,F6.2,A,9(2X,F7.4))') &
-       & 'SUMODERR: Step, Time, FACTERR=',jj,zjj,'h',FACTERR(:,jj)
-      ztime=ztime+zstep
-    ENDDO
-  ENDIF
+  WRITE(NULOUT,*)'SUMODERR: NTYPE_MODERR=',NTYPE_MODERR
+  WRITE(NULOUT,*)'SUMODERR: NCOMP_MODERR=',NCOMP_MODERR
+  WRITE(NULOUT,*)'SUMODERR: NSTEP_MODERR=',NSTEP_MODERR
+  WRITE(NULOUT,*)'SUMODERR: NDIM_MODERR =',NDIM_MODERR
+  WRITE(NULOUT,*)'SUMODERR: WEAK4D_INTERV=',WEAK4D_INTERV
 
 ! Allocate model error arrays
-  ALLOCATE(SPMODERR(NCOMP_MODERR))
-  ALLOCATE(GPMODERR(NCOMP_MODERR))
-  DO jj=1,NCOMP_MODERR
-    CALL ALLOCATE_SPEC(SPMODERR(jj),NSERR,0,NVE3SP,NVE2SP,0,NGRBMERRSP)
-    CALL ALLOCATE_GRID(GPMODERR(jj),NVE3GP,NVE2GP,NGRBMERRGP)
+! ---------------------------
+  CALL ALLOCATE_SPEC(SPMODERR,NSERR,0,NVE3D,NVE2D,0,NGRBMERRSP)
+  ALLOCATE(GPMODERR(NDIM_MODERR))
+  DO jj=1,NDIM_MODERR
+    CALL ALLOCATE_GRID(GPMODERR(jj),NVE3D,NVE2D,NGRBMERRGP)
   ENDDO
   WRITE(NULOUT,*)'SUMODERR: SPMODERR, GPMODERR  allocated'
   IF (NPRTMODERR>=1) THEN
     WRITE(NULOUT,*)'SUMODERR: SPMODERR 3D,2D,2G=', &
-                 & SPMODERR(1)%NS3D,SPMODERR(1)%NS2D,SPMODERR(1)%NS2G
+                 & SPMODERR%NS3D,SPMODERR%NS2D,SPMODERR%NS2G
     WRITE(NULOUT,*)'SUMODERR: GPMODERR 3D,2D=', &
                  & GPMODERR(1)%NG3D,GPMODERR(1)%NG2D
   ENDIF
@@ -228,88 +239,147 @@ IF (LMODERR) THEN
 
 !   Background model error if needed
     IF (LBGMODERR) THEN
-      ALLOCATE(SPBGMODERR(NCOMP_MODERR))
-      ALLOCATE(GPBGMODERR(NCOMP_MODERR))
-      DO jj=1,NCOMP_MODERR
-        CALL ALLOCATE_SPEC(SPBGMODERR(jj),NSERR,0,NVE3SP,NVE2SP,0,NGRBMERRSP)
-        CALL ALLOCATE_GRID(GPBGMODERR(jj),NVE3GP,NVE2GP,NGRBMERRGP)
+      ALLOCATE(GPBGMODERR(NDIM_MODERR))
+      DO jj=1,NDIM_MODERR
+        CALL ALLOCATE_GRID(GPBGMODERR(jj),NVE3D,NVE2D,NGRBMERRGP)
       ENDDO
-      WRITE(NULOUT,*)'SUMODERR: SPBGMODERR, GPBGMODERR  allocated'
-      DO jj=1,NCOMP_MODERR
-        CLFILE(1:12)='spmoderrbgYY'
-        WRITE(CLFILE(11:12),'(I2.2)')jj
-        WRITE(NULOUT,*)'SUMODERR: Reading background from ',CLFILE
-        CALL RDMODERR(CLFILE,SPBGMODERR(jj),GPBGMODERR(jj))
+      WRITE(NULOUT,*)'SUMODERR: GPBGMODERR allocated'
+      DO jj=1,NDIM_MODERR
+        clfile(1:14)='spmoderr_bg_YY'
+        WRITE(clfile(13:14),'(I2.2)')jj
+        WRITE(NULOUT,*)'SUMODERR: Reading background from ',clfile
+        CALL RDMODERR(clfile,GPBGMODERR(jj))
       ENDDO
     ENDIF
 
 !   First guess model error
-    ALLOCATE(SPFGMODERR(NCOMP_MODERR))
-    ALLOCATE(GPFGMODERR(NCOMP_MODERR))
-    DO jj=1,NCOMP_MODERR
-      CALL ALLOCATE_SPEC(SPFGMODERR(jj),NSERR,0,NVE3SP,NVE2SP,0,NGRBMERRSP)
-      CALL ALLOCATE_GRID(GPFGMODERR(jj),NVE3GP,NVE2GP,NGRBMERRGP)
+    ALLOCATE(GPFGMODERR(NDIM_MODERR))
+    DO jj=1,NDIM_MODERR
+      CALL ALLOCATE_GRID(GPFGMODERR(jj),NVE3D,NVE2D,NGRBMERRGP)
     ENDDO
-    WRITE(NULOUT,*)'SUMODERR: SPFGMODERR, GPFGMODERR  allocated'
+    WRITE(NULOUT,*)'SUMODERR: GPFGMODERR allocated'
 
-    IF (NUPTRA==0) THEN
-      IF (LFGMODERR) THEN
-        IF (LBGMODERR) THEN
-          WRITE(NULOUT,*)'SUMODERR: Get first guess from background.'
-          DO jj=1,NCOMP_MODERR
-            SPFGMODERR(jj)=SPBGMODERR(jj)
-            GPFGMODERR(jj)=GPBGMODERR(jj)
-          ENDDO
-        ELSE
-          DO jj=1,NCOMP_MODERR
-            CLFILE(1:12)='spmoderrbgYY'
-            WRITE(CLFILE(11:12),'(I2.2)')jj
-            WRITE(NULOUT,*)'SUMODERR: Reading first guess from ',CLFILE
-            CALL RDMODERR(CLFILE,SPFGMODERR(jj),GPFGMODERR(jj))
-          ENDDO
-        ENDIF
-      ELSE
-        WRITE(NULOUT,*)'SUMODERR: First guess set to zero.'
-        DO jj=1,NCOMP_MODERR
-          SPFGMODERR(jj)=0.0_JPRB
-          GPFGMODERR(jj)=0.0_JPRB
-        ENDDO
-      ENDIF
+    IF (LBGMODERR.AND.NUPTRA==0) THEN
+      WRITE(NULOUT,*)'SUMODERR: Get first guess from background.'
+      DO jj=1,NDIM_MODERR
+        GPFGMODERR(jj)=GPBGMODERR(jj)
+      ENDDO
     ELSE
-      DO jj=1,NCOMP_MODERR
-        CLFILE(1:12)='spmoderrXXYY'
-        WRITE(CLFILE( 9:10),'(I2.2)')NUPTRA-1
-        WRITE(CLFILE(11:12),'(I2.2)')jj
-        WRITE(NULOUT,*)'SUMODERR: Reading first guess from ',CLFILE
-        CALL RDMODERR(CLFILE,SPFGMODERR(jj),GPFGMODERR(jj))
+      DO jj=1,NDIM_MODERR
+        clfile(1:14)='spmoderrfgXXYY'
+        WRITE(clfile(11:12),'(I2.2)')NUPTRA
+        WRITE(clfile(13:14),'(I2.2)')jj
+        WRITE(NULOUT,*)'SUMODERR: Reading first guess from ',clfile
+        CALL RDMODERR(clfile,GPFGMODERR(jj))
       ENDDO
     ENDIF
   ENDIF
 
-! Setup initial value if needed
-  IF (LINIERRBG) THEN
-    CALL ALLOCATE_SPEC(SPINIERR,NSERR,0,NVE3SP,NVE2SP,0,NGRBMERRSP)
-    CALL ALLOCATE_GRID(GPINIERR,NVE3GP,NVE2GP,NGRBMERRGP)
-    IF (NPRTMODERR>=1) WRITE(NULOUT,*)'SUMODERR: SPINIERR, GPINIERR  allocated'
+! Pointers into GFL/GMV arrays
+! ----------------------------
+  SELECT CASE (NTYPE_MODERR)
 
-!   Initial value for current cycle is end value from previous cycle
-    IF (LIFSMIN.AND.NUPTRA==0) THEN
-      SPINIERR=SPFGMODERR(NCOMP_MODERR)
-      GPINIERR=GPFGMODERR(NCOMP_MODERR)
-    ELSE
-      CLFILE(1:12)='spmoderrbgYY'
-      WRITE(CLFILE(11:12),'(I2.2)')NCOMP_MODERR
-      WRITE(NULOUT,*)'SUMODERR: Reading initial model error from ',CLFILE
-      CALL RDMODERR(CLFILE,SPINIERR,GPINIERR)
-    ENDIF
+  CASE(1)
+    ALLOCATE(MERRGFL(NVE3D))
+    ALLOCATE(MERRGMV(NVE3D))
+    MERRGFL(:)=-999
+    MERRGMV(:)=-999
+    DO jf=1,NVE3D
+      IF (GPMODERR(1)%NGRIB3(jf)==NGRBU) THEN
+        MERRGMV(jf)=YT0%MU
+      ELSEIF (GPMODERR(1)%NGRIB3(jf)==NGRBV) THEN
+        MERRGMV(jf)=YT0%MV
+      ELSEIF (GPMODERR(1)%NGRIB3(jf)==NGRBT) THEN
+        MERRGMV(jf)=YT0%MT
+      ELSE
+        ii=0
+        DO WHILE (ii<YGFL%NUMFLDS .AND. MERRGFL(jf)<0)
+          ii=ii+1
+          IF (GPMODERR(1)%NGRIB3(jf)==YGFLC(ii)%IGRBCODE) &
+            & MERRGFL(jf)=YGFLC(ii)%MP
+        ENDDO
+      ENDIF
+    ENDDO
+    IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: MERRGMV=',MERRGMV
+    IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: MERRGFL=',MERRGFL
+    DO jf=1,NVE3D
+      IF (MERRGFL(jf)*MERRGMV(jf)>=0) CALL ABOR1('SUMODERR: Error MERRGFL/GMV')
+    ENDDO
 
-    IF (NPRTMODERR>=2) THEN
-      WRITE(NULOUT,*)'SUMODERR: Norms Initial Model Error'
-      CALL SPECTRAL_NORM_LEVS(SPINIERR,'SPINIERR')
-      CALL GRIDPOINT_NORM(GPINIERR,'GPINIERR')
-    ENDIF
-  ENDIF
+    ALLOCATE(MERRGMVS(NVE2D))
+    MERRGMVS(:)=-999
+    DO jf=1,NVE2D
+      IF (GPMODERR(1)%NGRIB2(jf)==NGRBLNSP) MERRGMVS(jf)=YT0%MSP
+    ENDDO
+    IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: MERRGMVS=',MERRGMVS
+    IF (ANY(MERRGMVS(:)==-999)) CALL ABOR1('SUMODERR: Error MERRGMVS')
 
+  CASE(2)
+    ALLOCATE(MERRGFL(NVE3D))
+    ALLOCATE(MERRGMV(NVE3D))
+    MERRGFL(:)=-999
+    MERRGMV(:)=-999
+    DO jf=1,NVE3D
+      IF (GPMODERR(1)%NGRIB3(jf)==NGRBU) THEN
+        MERRGMV(jf)=YT1%MU
+      ELSEIF (GPMODERR(1)%NGRIB3(jf)==NGRBV) THEN
+        MERRGMV(jf)=YT1%MV
+      ELSEIF (GPMODERR(1)%NGRIB3(jf)==NGRBT) THEN
+        MERRGMV(jf)=YT1%MT
+      ELSE
+        ii=0
+        DO WHILE (ii<YGFL%NUMFLDS .AND. MERRGFL(jf)<0)
+          ii=ii+1
+          IF (GPMODERR(1)%NGRIB3(jf)==YGFLC(ii)%IGRBCODE) &
+            & MERRGFL(jf)=YGFLC(ii)%MP1
+        ENDDO
+      ENDIF
+    ENDDO
+    IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: MERRGMV=',MERRGMV
+    IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: MERRGFL=',MERRGFL
+    DO jf=1,NVE3D
+      IF (MERRGFL(jf)*MERRGMV(jf)>=0) CALL ABOR1('SUMODERR: Error MERRGFL/GMV')
+    ENDDO
+
+    ALLOCATE(MERRGMVS(NVE2D))
+    MERRGMVS(:)=-999
+    DO jf=1,NVE2D
+      IF (GPMODERR(1)%NGRIB2(jf)==NGRBLNSP) MERRGMVS(jf)=YT1%MSP
+    ENDDO
+    IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: MERRGMVS=',MERRGMVS
+    IF (ANY(MERRGMVS(:)==-999)) CALL ABOR1('SUMODERR: Error MERRGMVS')
+
+  CASE(3)
+!   The following indices are hard-coded in COBS* subroutines.
+!   Should be made more flexible in the future...
+    IOBU  = 1
+    IOBV  = IOBU   + NFLEVG
+    IOBT  = IOBV   + NFLEVG
+    IOBGFL= IOBT   + NFLEVG
+    IOBSP = IOBGFL + NFLEVG*NGOMGFL
+
+    ALLOCATE(MERROBS(NVE3D+NVE2D))
+    MERROBS(:)=-999
+    DO jf=1,NVE3D
+      IF     (GPMODERR(1)%NGRIB3(jf)==NGRBU) THEN
+        MERROBS(jf)=IOBU
+      ELSEIF (GPMODERR(1)%NGRIB3(jf)==NGRBV) THEN
+        MERROBS(jf)=IOBV
+      ELSEIF (GPMODERR(1)%NGRIB3(jf)==NGRBT) THEN
+        MERROBS(jf)=IOBT
+      ELSEIF (GPMODERR(1)%NGRIB3(jf)==NGRBQ) THEN
+        MERROBS(jf)=IOBGFL+ (MGOMGFL(YGOMV%MQ) -1)*NFLEVG
+      ELSEIF (GPMODERR(1)%NGRIB3(jf)==NGRBO3) THEN
+        MERROBS(jf)=IOBGFL+ (MGOMGFL(YGOMV%MO3)-1)*NFLEVG
+      ENDIF
+    ENDDO
+    DO jf=1,NVE2D
+      IF (GPMODERR(1)%NGRIB2(jf)==NGRBLNSP) MERROBS(NVE3D+jf)=IOBSP
+    ENDDO
+    IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: MERROBS=',MERROBS
+    IF (ANY(MERROBS(:)==-999)) CALL ABOR1('SUMODERR: Error MERROBS')
+
+  END SELECT
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUMODERR',1,ZHOOK_HANDLE)

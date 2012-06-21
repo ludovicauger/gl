@@ -8,7 +8,8 @@ cma_get_concat_(const integer4 *unit,
   int index = IOINDEX(*unit);
 
   if (index >= 0 && index < CMA_get_MAXCMAIO()) {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
 
     if (pcmaio->io.read_only) {
       rc = pcmaio->io.is_mrfs2disk ? pcmaio->io.concat : 0;

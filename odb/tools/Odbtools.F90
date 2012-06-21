@@ -43,7 +43,7 @@ CALL codb_putenv("ODB_MPE_INIT=1")
 CALL codb_putenv("ODB_MPE_END=1")
 
 rc = ODB_init(myproc, nproc, pid)
-call c_drhook_init_signals()
+call c_drhook_init_signals(1)
 
 !-- Set NUPTRA & LECMWF
 

@@ -266,7 +266,7 @@
         INLV      = NABSO
         IRFL      = 11111
         ISTD      = 0
-        CLINDIC   = '            '
+        CLINDIC   = " '        ' "
         CLLAT     = '            '
         CLLON     = '            '
         DO JA=1,JP_NBX_PAR

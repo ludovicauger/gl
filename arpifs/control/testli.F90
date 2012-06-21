@@ -58,6 +58,7 @@ SUBROUTINE TESTLI
 !        C. Fischer : 03-09-30 remove call to suellt
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,14 +72,17 @@ USE YOMCT1   , ONLY : N1HIS
 USE YOMCVA   , ONLY : YVAZX
 USE YOMSP    , ONLY : SPOR
 USE YOMSIMPHL, ONLY : LSIMPH   ,LRAYSP   ,LTRAJPS
-USE YOMPHY   , ONLY : LMPHYS   ,LCVPP
+USE YOMPHY   , ONLY : LMPHYS   ,LCVPP    ,LPROCLD
 USE YOMPHY0  , ONLY : ECMNP
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMRCOEF , ONLY : LRCOEF   ,LTLADDIA
 USE YOEPHLI  , ONLY : LPHYLIN
+USE YOPHNC   , ONLY : LENCLD2
 USE CONTROL_VECTORS_COMM
 USE CONTROL_VECTORS
-USE YOM_YGFL , ONLY : YO3
+USE YOM_YGFL , ONLY : YO3, YA, YL, YI
+USE YOMGFL   , ONLY : GFL
+USE GFL_SUBS , ONLY : DEACT_CLOUD_GFL
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -107,6 +111,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suallt.intfb.h"
 #include "sugridf.intfb.h"
 #include "supert.intfb.h"
+#include "sugridu.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -126,6 +131,10 @@ LLFIRST=.FALSE.
 LLINOR=.FALSE.
 LLSPOR=.FALSE.
 
+IF (LPROCLD) THEN
+  CALL DEACT_CLOUD_GFL
+ENDIF
+                                                                                
 DO JJ=1,8
   CALL ALLOCATE_CTLVEC(YL_ZVATRA(JJ))
 ENDDO
@@ -197,6 +206,14 @@ YL_ZVATRA(2)=YVAZX
 
 !*       1.7   COMPUTATION OF CNT3TL * PERT
 
+! Put perturbation of cloud variables to zero
+
+IF (LENCLD2) THEN
+  GFL(:,:,YA%MP,:) = 0.0_JPRB
+  GFL(:,:,YL%MP,:) = 0.0_JPRB
+  GFL(:,:,YI%MP,:) = 0.0_JPRB
+ENDIF
+
 CALL CAIN(YL_ZVATRA(2))
 N1HIS=0
 CALL CNT3TL
@@ -214,6 +231,10 @@ IF(LNHDYN) THEN
 ELSE
   IPST=10
   IPEND=0
+ENDIF
+
+IF (LENCLD2) THEN
+  CALL SUGRIDU(0)
 ENDIF
 
 DO JLAMDA=IPST,IPEND,-1

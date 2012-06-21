@@ -67,7 +67,7 @@ real zoch,zscanline
 real zbuf,zu1,zv1,zu2,zv2,zcloud
 integer iskip,iinstrbufr,ictypebufr,isatidbufr
 integer ibody_chunk, ibody_min, ibody_max, ibody_limit, idummy
-integer iinstrodb,jpool,iobscount,inbdata,isens,iinst
+integer iinstrodb,jpool,iobscount,inbdata,isens,iinst,iprod_type
 logical llodbtobufr
 real(kind=8), allocatable :: odbdata(:,:)
 integer(kind=4), allocatable :: idtfix(:,:)
@@ -261,6 +261,11 @@ pool_loop: do jpool=1,ntotchunk
     else
       zscanline = 0.
     endif
+    if (ctovsornot(1:4)=='reo3' .or. ctovsornot(1:4)=='REO3') then
+      iprod_type =nint(odbdata(jj,ifbkpart+1))
+    else
+      iprod_type = 0
+    endif
 
     if (iobscodetype.eq.0) iobscodetype=1  !!!GPS related temporary modification!!!
     odbdata(jj,irtyp)=iobscodetype
@@ -315,6 +320,8 @@ pool_loop: do jpool=1,ntotchunk
 !same treatement as before
         iinst=isatid*10+isens
       endif
+    elseif (iobscodetype==206) then   ! Ozone
+      iinst= isatid * 1000000 + isens *1000 + iprod_type
     elseif (iobscodetype==187) then
       iinst= 99 * 1000 + isens  ! for DWL
     else

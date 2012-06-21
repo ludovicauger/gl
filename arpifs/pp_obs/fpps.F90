@@ -123,7 +123,8 @@ IF (LHOOK) CALL DR_HOOK('FPPS',0,ZHOOK_HANDLE)
 !*       1.    COMPUTATION OF MODEL Cp, R AND R/Cp FROM Q
 !              ------------------------------------------
 
-CALL GPRCP(KPROMA,KST,KND,NFLEVG,PQ,PI,PL,PR,PS,PG,ZCP,ZR,ZKAP)
+CALL GPRCP(KPROMA,KST,KND,NFLEVG,PQ=PQ,PQI=PI,PQL=PL,PQR=PR,PQS=PS,PQG=PG, &
+ & PCP=ZCP,PR=ZR,PKAP=ZKAP)
 
 !*       2.    COMPUTATION OF MODEL LEVELS PRESSURES & GEOPOTENTIALS
 !              -----------------------------------------------------

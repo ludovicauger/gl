@@ -1,6 +1,5 @@
 !     ######spl
       SUBROUTINE PACK_PGD_ISBA(HPROGRAM,                                    &
-                               PSAND, PCLAY, PRUNOFFB,                      &
                                PAOSIP, PAOSIM, PAOSJP, PAOSJM,              &
                                PHO2IP, PHO2IM, PHO2JP, PHO2JM,              &
                                PSSO_SLOPE                                   )
@@ -40,9 +39,7 @@
 !*    0.     DECLARATION
 !            -----------
 !
-USE MODD_ISBA_n,          ONLY : XSAND, XCLAY, XRUNOFFB,         &
-                                NGROUND_LAYER,                  &
-                                XAOSIP, XAOSIM, XAOSJP, XAOSJM, &
+USE MODD_ISBA_n,          ONLY :XAOSIP, XAOSIM, XAOSJP, XAOSJM, &
                                 XHO2IP, XHO2IM, XHO2JP, XHO2JM, &
                                 XSSO_SLOPE
 USE MODD_ISBA_GRID_n,     ONLY : NDIM, CGRID, XGRID_PAR
@@ -57,9 +54,6 @@ IMPLICIT NONE
 !            ------------------------
 !
 CHARACTER(LEN=6),        INTENT(IN) :: HPROGRAM  ! Type of program
-REAL,    DIMENSION(:,:), INTENT(IN) :: PSAND     ! sand   on all surface points
-REAL,    DIMENSION(:,:), INTENT(IN) :: PCLAY     ! clay   on all surface points
-REAL,    DIMENSION(:),   INTENT(IN) :: PRUNOFFB  ! runoff coef. on all surface points
 REAL,    DIMENSION(:),   INTENT(IN) :: PAOSIP    ! A/S i+ on all surface points
 REAL,    DIMENSION(:),   INTENT(IN) :: PAOSIM    ! A/S i- on all surface points
 REAL,    DIMENSION(:),   INTENT(IN) :: PAOSJP    ! A/S j+ on all surface points
@@ -96,14 +90,6 @@ CALL GET_SURF_MASK_n('NATURE',NDIM,IMASK,ILU,ILUOUT)
 !*    2.      Packing of fields
 !             -----------------
 !
-ALLOCATE(XSAND(NDIM,NGROUND_LAYER))
-CALL PACK_SAME_RANK(IMASK,PSAND(:,:),XSAND(:,:))
-!
-ALLOCATE(XCLAY(NDIM,NGROUND_LAYER))
-CALL PACK_SAME_RANK(IMASK,PCLAY(:,:),XCLAY(:,:))
-!
-!- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-!
 ALLOCATE(XAOSIP(NDIM))
 ALLOCATE(XAOSIM(NDIM))
 ALLOCATE(XAOSJP(NDIM))
@@ -122,11 +108,6 @@ CALL PACK_SAME_RANK(IMASK,PHO2IM(:),XHO2IM(:))
 CALL PACK_SAME_RANK(IMASK,PHO2JP(:),XHO2JP(:))
 CALL PACK_SAME_RANK(IMASK,PHO2JM(:),XHO2JM(:))
 CALL PACK_SAME_RANK(IMASK,PSSO_SLOPE(:),XSSO_SLOPE(:))
-!
-!- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-!
-ALLOCATE(XRUNOFFB(NDIM))
-CALL PACK_SAME_RANK(IMASK,PRUNOFFB(:),XRUNOFFB(:))
 !
 !-------------------------------------------------------------------------------
 !

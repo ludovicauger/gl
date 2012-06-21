@@ -58,6 +58,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CHAVAR',0,ZHOOK_HANDLE)
+
+
 IF (NCNTVAR == 1) THEN
   CALL CAININ(YDVAZX)
 ELSEIF (NCNTVAR == 2) THEN

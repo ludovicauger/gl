@@ -52,6 +52,8 @@
 !!   Original       07/01/1999
 !!
 !!   Modification 06/2003 (V. Masson) simplification for externalization
+!!   Modification 11/2005 (I. Mallet) increase JPACK to read CEP files 
+!!                                    from cy29r1 (24bits coding)
 !!-----------------------------------------------------------------------------------
 !
 ! 0. DECLARATIONS
@@ -79,7 +81,7 @@ IMPLICIT NONE
 ! -----------------------------------
 ! Variable involved in the task of reading the grib file
 INTEGER                            :: JPACK     ! Size of the different buffer arrays
-PARAMETER (JPACK=700000)                        ! used to store the Grib informations
+PARAMETER (JPACK=1100000)                       ! used to store the Grib informations
 INTEGER, DIMENSION (2)             :: ISEC0     ! Grib section 0 : 
 INTEGER, DIMENSION (1024)          :: ISEC1     ! Grib section 1 : product definition
 INTEGER, DIMENSION (1024)          :: ISEC2     ! Grib section 2 : grid definition

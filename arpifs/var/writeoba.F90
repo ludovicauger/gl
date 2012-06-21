@@ -145,8 +145,8 @@ ENDIF
 !--ODB
 LLSAVE = .TRUE.
 
-!== fce-calc : do NOT update into the file
-if (LAVCGL .and. .NOT. (LANOBS)) LLSAVE = .FALSE.
+!== fce-calc : do NOT update into the file <-- this is obsolete...
+! if (LAVCGL .and. .NOT. (LANOBS)) LLSAVE = .FALSE.
 
 if (LSCREEN) then
 !-- Create CCMA directly while in Screening & ECMA is still 

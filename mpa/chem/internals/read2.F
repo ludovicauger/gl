@@ -97,7 +97,7 @@ C inter3: INPUT : total area in each bin
 C         OUTPUT: total area in each bin
 
       CALL inter3(nw,wl,yg, n+1,x1,y1,0)
-C      CALL inter2(nw,wl,yg,n,x3,y1,ierr)
+C      CALL ch_inter2(nw,wl,yg,n,x3,y1,ierr)
 
       DO 10,  iw = 1, nw-1
 C from quanta s-1 cm-2 bin-1 to  watts m-2 nm-1

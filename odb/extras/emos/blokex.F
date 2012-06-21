@@ -216,7 +216,10 @@ c     Integer      N, global.
 c                  K, dummy arguments.
 c                  I, local variables.
 c
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       Implicit none
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 c
       Character*1 Hoper
       Character*4 Hform
@@ -271,12 +274,9 @@ c
       Integer Nblok
       Integer Nbcoun
       Integer Nbseqn
-      Integer Ndbg
       Integer Nfcoun
       Integer Nflag
-      Integer Nrnd
       Integer N7777
-      Integer Nuser
 c
 c     Blok code version number used when coding data.
 c
@@ -327,10 +327,7 @@ c     First Call flag
 c
       Data Initial /0/
 c
-      Real Fref
-      Integer Nfref,Nvck
-      Common /GRBCOM/ Fref,Nfref,Nrnd,Ndbg,Nvck,Nuser
-c
+#include "grbcom.h"
       Save Nblok,N7777
       Save Nbseqn,Nbcoun,Nfcoun
       Save Nflag
@@ -341,6 +338,7 @@ c     ------------------------------------------------------------------
 c
 c*        1.   Initialise
 c              ----------
+      IF (LHOOK) CALL DR_HOOK('BLOKEX',0,ZHOOK_HANDLE)
   100 Continue
 c
 c     Set number of bits per computer word and debug indicator,
@@ -1678,6 +1676,7 @@ c
           Call abortx ('BLOKEX')
       Else
           Kret=Iret
+          IF (LHOOK) CALL DR_HOOK('BLOKEX',1,ZHOOK_HANDLE)
           Return
       End if
 c
@@ -1731,6 +1730,7 @@ c
      &        ' ','         Return code=',i5) 
 
 c
+      IF (LHOOK) CALL DR_HOOK('BLOKEX',1,ZHOOK_HANDLE)
       End
       Subroutine Blprs0(Ksec0)
 c**
@@ -1760,12 +1760,16 @@ c**    Author
 c**    ------
 c**       D.Jokic,  ECMWF,  February-1992. 
 c**
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       Integer Ksec0(*)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 c
 c     ------------------------------------------------------------------
 c
 c*        1.   Write Ksec0
 c              -----------
+      IF (LHOOK) CALL DR_HOOK('BLPRS0',0,ZHOOK_HANDLE)
   100 Continue
       Write (*,9000)
       Write (*,9001)
@@ -1787,6 +1791,7 @@ c
  9007 Format (' ','Total number of related BLOKs.       ',I9)
  9008 Format (' ','Sequence number of this BLOK.        ',I9)
 c
+      IF (LHOOK) CALL DR_HOOK('BLOKEX',1,ZHOOK_HANDLE)
       Return
       End
       Subroutine Blprs1(Ksec1,Yform)
@@ -1818,7 +1823,10 @@ c**    Author
 c**    ------
 c**       D.Jokic,  ECMWF,  February-1992. 
 c**
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       Character*4 Yform
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 c
       Integer Ksec1(*)
 c
@@ -1826,6 +1834,7 @@ c     ------------------------------------------------------------------
 c
 c*        1.   Initialise
 c              ----------
+      IF (LHOOK) CALL DR_HOOK('BLPRS1',0,ZHOOK_HANDLE)
   100 Continue
       Write (*,9000)
       Write (*,9001)
@@ -1937,5 +1946,6 @@ c
 c
  9400 Format (' Blprs1: Error, Unknown data format: ',a)
 c
+      IF (LHOOK) CALL DR_HOOK('BLOKEX',1,ZHOOK_HANDLE)
       Return
       End

@@ -29,6 +29,7 @@ Subroutine rtlimb_setpredictors(  &
   ! -------   ----     -------
   !  1.0   04/11/2003  Original - based on routine rttov_setpredictors_8 
   !                    (N Bormann)
+  !        19/12/2005  Modifications for MLS    (N. Bormann)
   !
 
   Use rtlimb_types, Only :    &
@@ -36,6 +37,9 @@ Subroutine rtlimb_setpredictors(  &
         rtlimb_coef,          &
         geometry_Type,        &
         predictors_Type
+
+  Use rtlimb_const, Only :    &
+       & gas_id_mixed        
 
   Use parkind1, Only : jpim,    jprb
 
@@ -60,6 +64,7 @@ Subroutine rtlimb_setpredictors(  &
 
   ! scaled by reference profile
   Real(Kind=jprb) :: tr(prof % nlevels)
+  Real(Kind=jprb) :: ta(prof % nlevels)
   Real(Kind=jprb) :: wr(prof % nlevels)
   Real(Kind=jprb) :: or(prof % nlevels)
   Real(Kind=jprb) :: tr_cg(prof % nlevels)
@@ -105,6 +110,8 @@ Subroutine rtlimb_setpredictors(  &
   Do level=1, prof % nlevels
     tr(level) = t( level ) / coef % tstar(levels ( level) )
     wr(level) = w( level ) / coef % wstar(levels ( level) )
+    j = coef % fmv_gas_pos(gas_id_mixed)
+    ta(level) = prof % t( level ) / coef % ref_prfl_t( levels ( level), j )
   End Do
   ! if no input O3 profile, set to reference value (or =1)
   If ( prof % ozone_Data .And. coef % nozone > 0 ) Then
@@ -241,6 +248,13 @@ Subroutine rtlimb_setpredictors(  &
   predictors % mixedgas(10,:) = tw(:)
   predictors % mixedgas(11,:) = tw(:) * tw(:)
 
+  If( predictors % nmixed > 11 )Then
+    predictors % mixedgas(12,:) = spth(:) * ta(:)
+    predictors % mixedgas(13,:) = Sqrt(spth(:) * tr(:))
+    predictors % mixedgas(14,:) = 1.0_jprb/tr(:)
+  End If
+
+
   !4.2 water vapour 
   !----------------
 
@@ -279,6 +293,11 @@ Subroutine rtlimb_setpredictors(  &
      predictors % ozone(11,:) = ow(:) * ow(:)
      predictors % ozone(12,:) = SQRT(otw(:))
      predictors % ozone(13,:) = otw(:) * otw(:)
+
+     If ( predictors % nozone > 13 ) Then
+       predictors % ozone(14,:) = spth(:) * or(:)**0.25_jprb
+     End If
+
   Endif
 
   !4.4 WV continuum

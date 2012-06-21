@@ -47,6 +47,7 @@ do it = 1, inumt
   !-- Note: If database CCMA/ECMA/ECMASCR, then aux1 is now found under aux_1 [23/1/04 SS]
   CALL cmdb_REG('aux1@body', 'MDB_aux1_AT_body', MDB_AUX1_AT_BODY, it, rc)
   CALL cmdb_REG('azimuth@scatt_body', 'MDBSCBAA', MDBSCBAA, it, rc)
+  CALL cmdb_REG('azimuth@radar_body', 'MDB_azimuth_AT_radar_body', MDB_AZIMUTH_AT_RADAR_BODY, it, rc)
   CALL cmdb_REG('bandwidth@ssmi_body', 'MDBSSCBW', MDBSSCBW, it, rc)
   CALL cmdb_REG('baroht@hdr', 'MDBHOBAD', MDBHOBAD, it, rc)
   CALL cmdb_REG('baroht@hdr', 'MDBHOBAP', MDBHOBAP, it, rc)
@@ -89,6 +90,7 @@ do it = 1, inumt
   CALL cmdb_REG('co2inc_t@atovs_pred', 'MDB_co2inc_t_AT_atovs_pred', MDB_CO2INC_T_AT_ATOVS_PRED, it, rc)
   CALL cmdb_REG('codetype@poolmask', 'MDB_codetype_AT_poolmask', MDB_CODETYPE_AT_POOLMASK, it, rc)
   CALL cmdb_REG('comp_method@satob', 'MDBSBCMM', MDBSBCMM, it, rc)
+  CALL cmdb_REG('country_code@hdr', 'MDBCCODE', MDBCCODE, it, rc)
   CALL cmdb_REG('creaby@desc', 'MDB_creaby_AT_desc', MDB_CREABY_AT_DESC, it, rc)
   CALL cmdb_REG('creadate@desc', 'MDB_creadate_AT_desc', MDB_CREADATE_AT_DESC, it, rc)
   CALL cmdb_REG('creatime@desc', 'MDB_creatime_AT_desc', MDB_CREATIME_AT_DESC, it, rc)
@@ -100,6 +102,9 @@ do it = 1, inumt
   CALL cmdb_REG('dirskill@scatt_body', 'MDBSCDIS', MDBSCDIS, it, rc)
   CALL cmdb_REG('distance@radar_body', 'MDB_distance_AT_radar_body', MDB_DISTANCE_AT_RADAR_BODY, it, rc)
   CALL cmdb_REG('elevation@radar_body', 'MDB_elevation_AT_radar_body', MDB_ELEVATION_AT_RADAR_BODY, it, rc)
+  CALL cmdb_REG('enda_count@body', 'MDB_enda_count_AT_body', MDB_ENDA_COUNT_AT_BODY, it, rc)
+  CALL cmdb_REG('enda_count@hdr', 'MDB_enda_count_AT_hdr', MDB_ENDA_COUNT_AT_HDR, it, rc)
+  CALL cmdb_REG('enda_member@desc', 'MDB_enda_member_AT_desc', MDB_ENDA_MEMBER_AT_DESC, it, rc)
   CALL cmdb_REG('entryno@body', 'MDBESQN', MDBESQN, it, rc)
   CALL cmdb_REG('error_1dvar@atovs', 'MDB1DERA', MDB1DERA, it, rc)
   CALL cmdb_REG('event1@body', 'MDBDEV1', MDBDEV1, it, rc)
@@ -382,7 +387,6 @@ do it = 1, inumt
   CALL cmdb_VECREG('weight@satob','MDB_weight_AT_satob',MDB_WEIGHT_AT_SATOB,1,JPMX_SATOB_WEIGHT, it, rc)
   CALL cmdb_VECREG('window_rad@limb','MDB_window_rad_AT_limb',MDB_WINDOW_RAD_AT_LIMB,1,JPMX_LIMB_TAN,it,rc)
   CALL cmdb_VECREG('ztan@limb','MDB_ztan_AT_limb',MDB_ZTAN_AT_LIMB,1,JPMX_LIMB_TAN,it,rc)
-
 
 !-----------------------------------------------
 !-- New entries in ALPHABETICAL order, please !!

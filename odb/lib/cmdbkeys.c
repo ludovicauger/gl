@@ -50,8 +50,8 @@
 #define MDB_HASHSIZE 1031U
 #endif
 
-PRIVATE int CMDBKEYS_mylock = 0; /* A specific OMP-lock; initialized once only in
-				    odb/lib/codb.c, routine codb_init_omp_locks_() */
+PRIVATE o_lock_t CMDBKEYS_mylock = 0; /* A specific OMP-lock; initialized only once in
+					 odb/lib/codb.c, routine codb_init_omp_locks_() */
 
 PRIVATE uint CMDBKEYS_hashsize = 0;
 
@@ -233,7 +233,7 @@ cmdb_reg_(const char *colname,
 "cmdb_reg_(it#%d): Cannot re-register colname='%s' to a different (mdbname,addr)=('%s',0x%x)",
 		it, p_colname, p_mdbname, mdbkey);
 	fprintf(stderr,
-		" since already registered to ('%s',0x%x)\n",
+		" since already registered to ('%s',0x%x, it#%d)\n",
 		p->mdbname, p->mdbkey, it);
 	rc = -1;
 	RAISE(SIGABRT);
@@ -508,7 +508,7 @@ cmdb_reset_(const char *colname,
     cmdb_set_(colname, reset_value, It, &rc, colname_len);
   }
 
- finish:
+  /* finish: */
 
   *retcode = rc;
 }

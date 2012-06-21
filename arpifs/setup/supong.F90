@@ -302,9 +302,9 @@ ELSEIF ( NSPONGE == 2 ) THEN
 
   ! compute R, cp, kappa
   CALL GPRCP( &
-   & 1        ,1        ,1        ,NFLEVG   ,ZQ       , &
-   & ZI     , ZL     , ZRR     , ZS     , ZG     , &
-   & ZCP    , ZR     , ZKAPPA   &
+   & 1        ,1        ,1        ,NFLEVG   ,PQ=ZQ    , &
+   & PQI=ZI , PQL=ZL , PQR=ZRR , PQS=ZS , PQG=ZG , &
+   & PCP=ZCP, PR=ZR , PKAP=ZKAPPA   &
    & )  
 
 

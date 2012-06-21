@@ -64,7 +64,16 @@ Subroutine rtlimb_intex_tl(    &
 
   If (lhook) Call dr_hook('RTLIMB_INTEX_TL',0,zhook_handle)
 
-  vecf(:) = -1000._jprb
+
+  If ( klevi == 1 ) Then
+    vecf(:)    = veci(1)
+    vecf_tl(:) = veci_tl(1)
+    If (lhook) Call dr_hook('RTLIMB_INTEX_TL',1,zhook_handle)
+    Return
+  End If
+
+  vecf(:)    = -1000._jprb
+  vecf_tl(:) = 0._jprb
   If ( presi(1) <= presi(klevi) ) Then
     ilow = 1
     iup  = klevi-1

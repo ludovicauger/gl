@@ -23,6 +23,7 @@ logical llbufr                     ! true if data is in BUFR format
 integer jj,jk,inb,jl1,jl2,iodbpartype,iitmloc
 integer iauxcodetype(100),iauxodbcodetype(100)
 integer iauxnbtyp,iodbnbtyp,idimmin,idimmax
+integer, allocatable :: ichannel(:)
 
 real zzz
 
@@ -58,6 +59,7 @@ if (sta(idx)%kind==7) then  ! only dummy initializations needed for pagebreak.
   sta(idx)%vmax=rindef
   sta(idx)%flagsel=nindef
   sta(idx)%coorditem=nindef
+  sta(idx)%coorditem2=nindef
   sta(idx)%ispeed=.false.
   sta(idx)%isvect=.false.
   sta(idx)%iswild=.false.
@@ -65,6 +67,9 @@ if (sta(idx)%kind==7) then  ! only dummy initializations needed for pagebreak.
   sta(idx)%sizebin=rindef
   sta(idx)%refval=rindef
   sta(idx)%nbbin=1
+  sta(idx)%sizebin2=rindef
+  sta(idx)%refval2=rindef
+  sta(idx)%nbbin2=0
   sta(idx)%nbtyp=1
   sta(idx)%nbpar=1
   sta(idx)%nbitm=1
@@ -263,6 +268,9 @@ read(iunit,err=992,end=992,fmt=*) ckey, &
   sta(idx)%flagsel
 if (ckey/='flagfilter=') call abor1('inisoft:bad flagfilter spec')
 
+! Optional part 
+
+
 ! Additional kind-specific information
 
   ! the bin size is optional, except for histogs (2,5,6) which require it.
@@ -330,6 +338,32 @@ if (ckey=='nbbin=') then
   endif
 endif
 
+sta(idx)%nbchannels=0  ! secure default
+allocate( sta(idx)%channel(sta(idx)%nbbin) )   ! Default to use all channels
+sta(idx)%channel(:)=.true.
+
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='channels=') then
+  if (iverb>3) print*,'inisoftdef: processing spec: channels'
+  read(iunit,err=992,end=992,fmt='(a80)') cline
+  call countlist(cline,inb)
+  sta(idx)%nbchannels=inb-1
+  write(6,*) ' idx, sta(idx)%nbchannels ',idx,sta(idx)%nbchannels
+  if ( sta(idx)%nbchannels<1 .or. sta(idx)%nbchannels>sta(idx)%nbbin ) &
+    call abor1('Error inisoftdef: impossible number of channels')
+  allocate( sta(idx)%channel(sta(idx)%nbbin) )   ! list of channels
+  sta(idx)%channel(:)=.false.   ! If only a subset specified, default reset to .f.
+  allocate( ichannel(sta(idx)%nbchannels) )      ! local compact list of channels
+  read(cline,err=992,end=992,fmt=*) ckey,(ichannel(jk),jk=1,sta(idx)%nbchannels)
+  do jk=1,sta(idx)%nbchannels
+    if ( ichannel(jk)<1 .or. ichannel(jk)>sta(idx)%nbbin ) &
+      call abor1('Error inisoftdef: impossible value for channel')
+    sta(idx)%channel(ichannel(jk))=.true.
+  enddo
+  deallocate( ichannel )
+endif
+
 ! In ODB Satem are assigned a pressure, in BUFR just a channel
 ! This affects the vertical binning
 if (.not.llbufr.and.sta(idx)%typ(1)==65) sta(idx)%nbbin=0
@@ -351,6 +385,132 @@ if (ckey=='coorditem=') then
     call abor1('Error inisoftdef: you need a nonzero nbbin to use coorditem.')
   if ((sta(idx)%coorditem>0).and.(sta(idx)%sizebin==0.)) &
     call abor1('Error inisoftdef: you need a nonzero sizebin to use coorditem.')
+endif
+
+
+
+
+
+sta(idx)%sizebin2=0.  ! secure default
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='sizebin2=') then
+  if (iverb>3) print*,'inisoftdef: processing spec: sizebin2'
+  read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%sizebin2
+  if (ckey/='sizebin2=') call abor1('inisoft:bad sizebin2 spec')
+  if (sta(idx)%kind==1) then
+    if ((sta(idx)%sizebin2<ztiny).or.(sta(idx)%sizebin2>1.e9)) then
+      print*,'inisoftdef: read sizebin2=',sta(idx)%sizebin2
+      call abor1('Error inisoftdef: sizebin2 does not look reasonable')
+    endif
+  endif 
+endif
+
+
+sta(idx)%refval2=0.      ! secure default
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='refval2=') then
+  if (iverb>3) print*,'inisoftdef: processing spec: refval2'
+  read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%refval2
+  if ((sta(idx)%refval2<-1.e15).or.(sta(idx)%sizebin2>1.e15)) then
+    print*,'inisoftdef: read refval2=',sta(idx)%refval2
+    call abor1('Error inisoftdef: refval2 does not look reasonable')
+  endif
+endif
+
+sta(idx)%nbbin2=0      ! secure default
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='nbbin2=') then
+  if (iverb>3) print*,'inisoftdef: processing spec: nbbin2'
+  read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%nbbin2
+  if (sta(idx)%kind==1) then
+    if ((sta(idx)%nbbin2<1).or.(sta(idx)%nbbin2>10000)) then
+      print*,'inisoftdef: read number of bins2=',sta(idx)%nbbin2
+      call abor1('Error inisoftdef: number of bins2 does not look reasonable')
+    endif
+  endif
+endif
+
+  ! coorditem2 is optional. If specified, nbbin2/=0 and sizebin2>0 are required.
+  
+sta(idx)%coorditem2=0
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='coorditem2=') then
+  if (iverb>3) print*,'inisoftdef: processing spec: coorditem2'
+  read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%coorditem2
+  if ((sta(idx)%coorditem2<1).or.(sta(idx)%coorditem2>nbfbk_real+nbfbk_int+nvirtual)) then
+    print*,'inisoftdef: read coordinate item 2=',sta(idx)%coorditem2
+    print*,'inisoftdef: item indices should be between 1 and ',nbfbk_real+nbfbk_int+nvirtual
+    call abor1('Error inisoftdef: impossible choice of coordinate item 2')
+  endif
+  if ((sta(idx)%coorditem2>0).and.(sta(idx)%nbbin2==0)) &
+    call abor1('Error inisoftdef: you need a nonzero nbbin2 to use coorditem2.')
+  if ((sta(idx)%coorditem2>0).and.(sta(idx)%sizebin2==0.)) &
+    call abor1('Error inisoftdef: you need a nonzero sizebin2 to use coorditem2.')
+endif
+
+sta(idx)%sizebin3=0.  ! secure default
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='sizebin3=') then
+  if (iverb>3) print*,'inisoftdef: processing spec: sizebin3'
+  read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%sizebin3
+  if (ckey/='sizebin3=') call abor1('inisoft:bad sizebin3 spec')
+  if (sta(idx)%kind==1) then
+    if ((sta(idx)%sizebin3<ztiny).or.(sta(idx)%sizebin3>1.e9)) then
+      print*,'inisoftdef: read sizebin3=',sta(idx)%sizebin3
+      call abor1('Error inisoftdef: sizebin3 does not look reasonable')
+    endif
+  endif 
+endif
+
+
+sta(idx)%refval3=0.      ! secure default
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='refval3=') then
+  if (iverb>3) print*,'inisoftdef: processing spec: refval3'
+  read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%refval3
+  if ((sta(idx)%refval3<-1.e15).or.(sta(idx)%sizebin3>1.e15)) then
+    print*,'inisoftdef: read refval3=',sta(idx)%refval3
+    call abor1('Error inisoftdef: refval3 does not look reasonable')
+  endif
+endif
+
+sta(idx)%nbbin3=0      ! secure default
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='nbbin3=') then
+  if (iverb>3) print*,'inisoftdef: processing spec: nbbin3'
+  read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%nbbin3
+  if (sta(idx)%kind==1) then
+    if ((sta(idx)%nbbin3<1).or.(sta(idx)%nbbin3>10000)) then
+      print*,'inisoftdef: read number of bins3=',sta(idx)%nbbin3
+      call abor1('Error inisoftdef: number of bins3 does not look reasonable')
+    endif
+  endif
+endif
+
+  ! coorditem3 is optional. If specified, nbbin3/=0 and sizebin3>0 are required.
+  
+sta(idx)%coorditem3=0
+read(iunit,err=992,end=992,fmt=*) ckey
+backspace(iunit)
+if (ckey=='coorditem3=') then
+  if (iverb>3) print*,'inisoftdef: processing spec: coorditem3'
+  read(iunit,err=992,end=992,fmt=*) ckey,sta(idx)%coorditem3
+  if ((sta(idx)%coorditem3<0).or.(sta(idx)%coorditem3>nbfbk_real+nbfbk_int+nvirtual)) then
+    print*,'inisoftdef: read coordinate item 3=',sta(idx)%coorditem3
+    print*,'inisoftdef: item indices should be between 1 and ',nbfbk_real+nbfbk_int+nvirtual
+    call abor1('Error inisoftdef: impossible choice of coordinate item 3')
+  endif
+  if ((sta(idx)%coorditem3>0).and.(sta(idx)%nbbin3==0)) &
+    call abor1('Error inisoftdef: you need a nonzero nbbin3 to use coorditem3.')
+  if ((sta(idx)%coorditem3>0).and.(sta(idx)%sizebin3==0.)) &
+    call abor1('Error inisoftdef: you need a nonzero sizebin2 to use coorditem3.')
 endif
 
 sta(idx)%odswrite='n'  ! secure default

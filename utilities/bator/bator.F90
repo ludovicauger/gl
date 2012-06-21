@@ -1,4 +1,3 @@
-
 PROGRAM bator
 
 !------------------------------------------------------
@@ -57,6 +56,8 @@ call getenv('BATOR_NBSLOT',cl_env)
 call getenv('BATOR_NBPOOL',cl_env)
   INBPOOL=1
   if (cl_env /= ' ') read(cl_env(1:2),'(i2)') INBPOOL
+call getenv('BATOR_LAMFLAG',cl_env)
+  LAMFLAG = (trim(cl_env) == '1')
 ! lecture du contenu de refdata et controles de coherences
 call bator_lecrefdata(inbfic)
 write(NULOUT,100)
@@ -73,13 +74,15 @@ write(NULOUT,*)  '   Heure     = ',NRESO
 
 ! - 2 -  lecture initiale des donnees 
 !------------------------------------------
+call bator_leclndiap
+call bator_leclloc
 INBOBS=0 ; INBWAG=0
 do jfic=1,inbfic
   if (trim(TREF_FICOBS(jfic)%format) == 'OBSOUL') then
     call bator_lecobsoul0(jfic)  
   else if (trim(TREF_FICOBS(jfic)%format) == 'BUFR') then
     call bator_lecbufr0(jfic)
-  else if (trim(TREF_FICOBS(jfic)%format) == 'GRIB') then ! lecture 1 seul grib isolé
+  else if (trim(TREF_FICOBS(jfic)%format) == 'GRIB') then ! lecture 1 seul grib isole
     if (jfic > 1) then
       write(NULOUT,803) ; STOP 1
     endif
@@ -115,41 +118,41 @@ endif
 
 ! - 4 -  lecture  des donnees - reajustement INBOBS 
 !---------------------------------------------------
- allocate ( IT_DATE_SLOT(0:INBSLOT,2) )
- call bator_initdate
- allocate ( ITNBDATA(INBPOOL,JPNOTP,6) )
- jobs=0 ; jw=0
- do jfic=1,inbfic
-   if (trim(TREF_FICOBS(jfic)%format) == 'OBSOUL') then
-     write(NULOUT,201) 'OBSOUL.'//trim(TREF_FICOBS(jfic)%nomfic)
-     call bator_lecobsoul(jfic,jobs,jw) 
-   else if (trim(TREF_FICOBS(jfic)%format) == 'BUFR') then
-     write(NULOUT,202) 'BUFR.'//trim(TREF_FICOBS(jfic)%nomfic), &
-      & trim(TREF_FICOBS(jfic)%type)
-     call bator_lecbufr(jfic,jobs,jw) 
-   else if (trim(TREF_FICOBS(jfic)%format) == 'GRIB') then
-     call bator_lecgrib(TREF_FICOBS(jfic)%type)
-     jobs=INBOBS ; jw=jobs*8
-   else
-     write(NULOUT,801) ; STOP 1
-   endif
- enddo 
- INBOBS=jobs 
+allocate ( IT_DATE_SLOT(0:INBSLOT,2) )
+call bator_initdate
+allocate ( ITNBDATA(INBPOOL,JPNOTP,6) )
+jobs=0 ; jw=0
+do jfic=1,inbfic
+  if (trim(TREF_FICOBS(jfic)%format) == 'OBSOUL') then
+    write(NULOUT,201) 'OBSOUL.'//trim(TREF_FICOBS(jfic)%nomfic)
+    call bator_lecobsoul(jfic,jobs,jw) 
+  else if (trim(TREF_FICOBS(jfic)%format) == 'BUFR') then
+    write(NULOUT,202) 'BUFR.'//trim(TREF_FICOBS(jfic)%nomfic), &
+     & trim(TREF_FICOBS(jfic)%type)
+    call bator_lecbufr(jfic,jobs,jw) 
+  else if (trim(TREF_FICOBS(jfic)%format) == 'GRIB') then
+    call bator_lecgrib(TREF_FICOBS(jfic)%type)
+    jobs=INBOBS ; jw=jobs*8
+  else
+    write(NULOUT,801) ; STOP 1
+  endif
+enddo 
+INBOBS=jobs 
 
 WHERE (ZENT(:,:) == RABSI) ZENT(:,:)=RABSO
 if (ubound(ZENTSUP,1) > 0) then
   WHERE (ZENTSUP(:,:) == RABSI) ZENTSUP(:,:)=RABSO
 endif
 WHERE (ZWAGON(:,:) == RABSI) ZWAGON(:,:)=RABSO
-
-allocate ( ITNBOPO (0:INBPOOL) )
-ITNBOPO(:)  = 0  ! nb d'obs par pool
-call bator_initgene
-call bator_leclndiap
-call bator_leclloc
+ZENT(:,NCIZON)=0
 
 ! - 5 - Mise en forme des donnees
 !-----------------------------------
+if (LAMFLAG) call bator_lamflag
+if (LELIM.or.LAMFLAG) call bator_elim(ilw)
+allocate ( ITNBOPO (0:INBPOOL) )
+ITNBOPO(:)  = 0  ! nb d'obs par pool
+call bator_initgene
 call bator_saisieloco    ! -> zdataloc
 call bator_saisieddr(ITNBDATA)  ! -> itnbdata
 
@@ -167,7 +170,7 @@ do ipool=1,INBPOOL
   write(NULOUT,*) ' **** Traitement du pool :',ipool,' ****'
   j=int(sum(ITNBOPO(0:ipool-1)))
   INBWAG=int(sum(ZDATALOC(j+1:j+ITNBOPO(ipool),1)))
-  ilw=4   !xx  déplacer en fin lecture initiale - pour bufr aussi
+  ilw=4   !xx  deplacer en fin lecture initiale - pour bufr aussi
   if (ITNBDATA(ipool,NSCATT,1) > 0) ilw=5
   if (ITNBDATA(ipool,NRADAR,1) > 0) ilw=8
   allocate ( ZDATAWAG(INBWAG,ilw) )
@@ -186,6 +189,9 @@ write(NULOUT,*)
 !---------------------------------
 call closedb(.true.)
 
+IF (LHOOK) CALL DR_HOOK('BATOR',1,ZHOOK_HANDLE)
+STOP  
+
 ! - 9 - formats
 !---------------------------------
 100 format(/,'****** Traitement initial ****** ')
@@ -194,10 +200,8 @@ call closedb(.true.)
 300 format(/,'****** Definition des tables ******',/,23('-')) 
 801 format(/,'ERR : type de donnees inconnu ',/)
 802 format(/,'ERR : pas de donnees ',/)
-803 format(/,'ERR : fichier grib -> run indépendant ',/)
+803 format(/,'ERR : fichier grib -> run independant ',/)
 804 format(/,'WARNING : bator - Pas de donnees ',/)
 
-IF (LHOOK) CALL DR_HOOK('BATOR',1,ZHOOK_HANDLE)
-STOP  
 END PROGRAM bator
 

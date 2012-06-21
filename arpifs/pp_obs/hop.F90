@@ -1,4 +1,4 @@
-SUBROUTINE HOP(KDLEN,KDBDY,KSET)
+SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ)
 
 !**** *HOP* - Operator routine for all types of observations.
 
@@ -23,6 +23,7 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET)
 !           KDBDY = Second dimension: Max number of bodies, this set
 !           KSET  = Number (numero) of the obs set to be treated (INPUT)
 !                   task (INPUT/OUTPUT).
+!           KHORIZ= Number of horizontal locations for 2D upper-air operators 
 
 !     Also the contents of YOMMVO, YOMOBA, YOMOBSET are implicit inputs.
      
@@ -102,6 +103,10 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET)
 !     C. Payan        05/02/22 : land/sea value in MDBALT for AMV and SCATT
 !     Y. Bouteloup    05/01/13 : Introduction of cloud condensate liquid and ice
 !                                  in the call to ppobsap (like ppobsa)
+!     T. Auligne      05/12/09 : Added nadir viewing angle in VarBC and special
+!                                  handling of RMDI
+!     S. Healy        05/12/08 : 2d operator for GPSRO
+!     N. Bormann      05/12/08 : 2d operator for limb radiances
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -112,7 +117,7 @@ USE YOMDIMO  , ONLY : NLSAT, NPNAV
 USE YOMVAR   , ONLY : NUPTRA   ,LVARBC, LTSCV
 USE YOMVRTL  , ONLY : LINCV
 USE YOMCMA   , ONLY : NRESUPD
-USE YOMCT0   , ONLY : LCANARI  ,LOBSC1   ,NCONF  ,LSCREEN
+USE YOMCT0   , ONLY : LCANARI  ,LOBSC1   ,NCONF    ,LSCREEN
 USE YOMCST   , ONLY : RG
 USE YOMOBS   , ONLY : LCAPACH  ,LMFSCREEN,LCACHMT
 USE YOMVNMB  , ONLY : NVNUMB
@@ -134,6 +139,7 @@ USE YOMDB
 USE YOMNNE   , ONLY : LNNWRI   ,LNNHC    ,BETA
 USE GOMS     , ONLY : YGOMEC
 USE TESTVAR  , ONLY : LTWINEXP
+USE YOMVARBC , ONLY : LCOLDSTART,NCS_CONFIG
 USE YOMTS    , ONLY : TSCVX5
 
 IMPLICIT NONE
@@ -141,6 +147,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSET
+INTEGER(KIND=JPIM),INTENT(IN)    :: KHORIZ
 !                   ------------
 
 !   ZPRESH5,ZPRESF5 :   Half/Full level pressure values at obs points
@@ -148,9 +155,19 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSET
 REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG) :: ZPRESH5,ZGEOPH5
 REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG)   :: ZPRESF5,ZGEOPF5
 
+!   ZPRESH5_2D,ZPRESF5_2D :   Half/Full level pressure values at obs points
+!   ZGEOPH5_2D,ZGEOPF5_2D :   Half/Full level geopotential values at obs points
+REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,KHORIZ) :: ZPRESH5_2D,ZGEOPH5_2D
+REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG,KHORIZ)   :: ZPRESF5_2D,ZGEOPF5_2D
+
+
 !   ZPXP5,ZPXPD5 :   Intermediate variables (see PPINIT)
 !   ZPXZ5,ZPXZD5 :   Intermediate variables (see PPINITZ)
 REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,NPPM) ::ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5
+
+!   ZPXP5_2D,ZPXPD5_2D :   Intermediate variables (see PPINIT)
+!   ZPXZ5_2D,ZPXZD5_2D :   Intermediate variables (see PPINITZ)
+REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,NPPM,KHORIZ) ::ZPXP5_2D,ZPXPD5_2D,ZPXZ5_2D,ZPXZD5_2D
 
 !   ZALPH5  :   Coefficients of the hydrostatics (see GPXYB)
 !   ZLNPR5  :   LOG. of the ratio of pressure (see GPXYB)
@@ -162,6 +179,16 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,NPPM) ::ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5
 REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG) ::&
  & ZALPH5,ZLNPR5,ZDELP5,ZRDELP5,ZRTGR5,ZRPRE5,ZRPP5  
 
+!   ZALPH5_2D  :   Coefficients of the hydrostatics (see GPXYB)
+!   ZLNPR5_2D  :   LOG. of the ratio of pressure (see GPXYB)
+!   ZDELP5_2D  :   Pressure diff. across layers (see GPXYB)
+!   ZRDELP5_2D :   Inverse of the above
+!   ZRTGR5_2D  :   For press. grad. term and ene. conv. (see GPXYB) -
+!   ZRPRE5_2D  :   Inverse of pressure
+!   ZRPP5_2D   :   Inverse of P(j)*P(j+1)
+REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG,KHORIZ) ::&
+ & ZALPH5_2D,ZLNPR5_2D,ZDELP5_2D,ZRDELP5_2D,ZRTGR5_2D,ZRPRE5_2D,ZRPP5_2D  
+
 !   ZT05    :   Surface temperature (see CTSTAR)
 !   ZTSTAR5 :   Surface temperature (see CTSTAR)
 !   ZTS5    :   Model's surface temperature.
@@ -171,6 +198,13 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG) ::&
 !   ZCI5    :   Sea-ice fraction
 !   ZAL5    :   Albedo
 REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZT05,ZTSTAR5,ZTS5,ZOROG5,ZLS5,ZCI5,ZAL5,ZSST5
+
+!   ZT05_2D    :   Surface temperature (see CTSTAR)
+!   ZTSTAR5_2D :   Surface temperature (see CTSTAR)
+!   ZOROG5_2D  :   Model orography at obs points
+REAL(KIND=JPRB), DIMENSION(KDLEN,KHORIZ) :: &
+& ZT05_2D,ZTSTAR5_2D,ZOROG5_2D
+
 
 !   Model surface fields, at observation points
 REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZSLM5,ZWS5,ZVEG5,ZWL5,ZSN5,ZZ05,ZZ0SCAT
@@ -188,10 +222,19 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG) :: ZAPHI5
 
 !   Model U/V/T/Q/O3/CLW/CIW/CC/CSW/CGW at observation points, model levels
 REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG) ::&
- & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,ZCSWF5,ZCGWF5,ZQN5
+ & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,ZCSWF5,ZCGWF5,ZQN5  
+
+!   Model U/V/T/Q/O3/CLW/CIW/CC at observation points, model levels
+REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,KHORIZ) ::&
+ & ZUF5_2D,ZVF5_2D,ZTF5_2D,ZQF5_2D,ZO3F5_2D,ZCLWF5_2D,ZCIWF5_2D,ZCCF5_2D
+
 
 !   Cp  R and  Kappa, at observation points
 REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG) :: ZCP5,ZRF5,ZKAP5
+
+!   Cp  R and  Kappa, at observation points
+REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG,KHORIZ) :: ZCP5_2D,ZRF5_2D,ZKAP5_2D
+
 
 !   ZVERTP  : Vertical position of obs datum (Pressure/Height/Channel)
 !   ZVERTP_L: Vertical position of obs datum (Lower level)
@@ -215,6 +258,7 @@ INTEGER(KIND=JPIM), DIMENSION(KDLEN) :: ICDTYP,ICMBDY,ICOUNT,ICOUNTX
 REAL(KIND=JPRB), ALLOCATABLE :: ZXPP(:,:,:),ZXPPB(:,:,:),ZVPOBS(:,:),ZVPOBS_L(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZEM5(:,:),ZPS5(:),ZT2M5(:),ZQ2M5(:),&
  & ZTQOPP5(:,:,:),ZPRES(:,:),ZTS5_REF(:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZOMF(:,:)
 !   ZORDIF  : Difference (orography model) minus (orography observation)
 REAL(KIND=JPRB), ALLOCATABLE :: ZORDIF(:)
 REAL(KIND=JPRB)              :: ZOBALT
@@ -253,6 +297,8 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "calver.intfb.h"
 #include "gpsro_op.intfb.h"
+#include "gpsro_2dop.intfb.h"
+#include "gpszen_delay.intfb.h"
 #include "hdepart.intfb.h"
 #include "hinth.intfb.h"
 #include "hjo.intfb.h"
@@ -269,18 +315,18 @@ END INTERFACE
 #include "ppobsaz.intfb.h"
 #include "ppobsn.intfb.h"
 #include "preint.intfb.h"
+#include "preint2d.intfb.h"
 #include "preintr.intfb.h"
 #include "preints.intfb.h"
 #include "qneglim.intfb.h"
 #include "rad1cnne.intfb.h"
 #include "radtr.intfb.h"
 #include "pppmer.intfb.h"
-#include "gpszen_delay.intfb.h"
 #include "radtrb.intfb.h"
-#include "writenn.intfb.h"
-#include "rtl_hop_1d.intfb.h"
 #include "reflsim.intfb.h"
-
+#include "rtl_hop_1d.intfb.h"
+#include "rtl_hop_2d.intfb.h"
+#include "writenn.intfb.h"
 #include "openmp_obs.h"
 
 !     ------------------------------------------------------------------
@@ -391,13 +437,31 @@ CALL HVNMTLT(JPMXVAR,CLV,IVARL,ZLAYL)
 
 !*          2.1   Upper-air, always required
 
-CALL PREINT(KDLEN,ILEN,KSET,ZOROG5,&
- & ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,&
- & ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5,ZCP5,ZRF5,ZKAP5,&
- & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,&
- & ZTSTAR5,ZT05,&
- & ZDELP5,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,&
- & ZRPRE5,ZRPP5)
+IF (KHORIZ > 1) THEN 
+
+! call the 2d planar observation routine (eg, GPSRO or RTLIMB)
+
+   CALL PREINT2D(KDLEN,ILEN,KSET,KHORIZ,ZOROG5_2D,&
+    & ZPRESH5_2D,ZPRESF5_2D,ZGEOPH5_2D,ZGEOPF5_2D,&
+    & ZPXP5_2D,ZPXPD5_2D,ZPXZ5_2D,ZPXZD5_2D,ZCP5_2D,ZRF5_2D,ZKAP5_2D,&
+    & ZUF5_2D,ZVF5_2D,ZTF5_2D,ZQF5_2D,ZO3F5_2D,ZCLWF5_2D,ZCIWF5_2D,ZCCF5_2D,&
+    & ZTSTAR5_2D,ZT05_2D,&
+    & ZDELP5_2D,ZRDELP5_2D,ZLNPR5_2D,ZALPH5_2D,ZRTGR5_2D,&
+    & ZRPRE5_2D,ZRPP5_2D)  
+
+ELSE
+
+! standard vertical profile routine
+
+   CALL PREINT(KDLEN,ILEN,KSET,ZOROG5,&
+    & ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,&
+    & ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5,ZCP5,ZRF5,ZKAP5,&
+    & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,&
+    & ZTSTAR5,ZT05,&
+    & ZDELP5,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,&
+    & ZRPRE5,ZRPP5)  
+
+ENDIF
 
 !*          2.2   Surface
 
@@ -629,6 +693,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
   IDF=2
   ALLOCATE(ZXPP(KDLEN,IMXCOUNT,IDF))
   ALLOCATE(ZVPOBS(KDLEN,IMXCOUNT))
+  ZVPOBS(:,:)=RMDI
   ZVPOBS(1:ILEN,:)=Z500HPA
   ALLOCATE(ZORDIF(KDLEN))
   ALLOCATE(ZVPOBS_L(KDLEN,IMXCOUNT))
@@ -781,8 +846,8 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
       ALLOCATE(ZOBS(ILEN,IMXCOUNT))
       ALLOCATE(ZFIT(ILEN,IMXCOUNT))
       ALLOCATE(ZNNBIAS(ILEN,IMXCOUNT))
-      ZOBS(:,:)=0._JPRB
-      ZFIT(:,:)=0._JPRB
+      ZOBS(:,:)=RMDI
+      ZFIT(:,:)=RMDI
 
       DO JOBS=1,ILEN
         ZLAT(JOBS) = ROBHDR(JOBS,MDBLAT) * RDEGREES
@@ -823,19 +888,32 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 !*          4.5.5f Variational bias correction
 
     IF (LVARBC) THEN
-      ALLOCATE(ZXPPB(KDLEN,IMXCOUNT,1))
+      ALLOCATE(ZXPPB(KDLEN,IMXCOUNT,1),ZOMF(KDLEN,IMXCOUNT))
+      ZOMF(:,:)=RMDI
+      IF ((.NOT. LSCREEN).OR.(LCOLDSTART .AND. (NCS_CONFIG==2))) THEN
+        DO JNLV=1,IMXCOUNT
+          WHERE(JNLV <= ICOUNT(1:ILEN)) &
+          & ZOMF(1:ILEN,JNLV)=ROBODY(MLNKH2B(1:ILEN)+IPNLV(1:ILEN,JNLV)-1,MDBVAR) - &
+                            & ZXPP(1:ILEN,JNLV,1)
+        ENDDO
+      ENDIF
       CALL RADTRB (KSET, IGRP, IMXCOUNT, ICOUNT, ZVPOBS, KDLEN, ILEN, &
        & ZPRES, ZTQOPP5(:,:,1), ZTQOPP5(:,:,2), ZTS5_REF, &
-       & ZUF5(1,NFLEVG), ZVF5(1,NFLEVG), NLSAT, ZXPPB)
+       & ZUF5(1,NFLEVG), ZVF5(1,NFLEVG), ZNVANG, NLSAT, ZOMF, ZXPPB)
       DO JNLV = 1,IMXCOUNT
         DO JOBS = 1,ILEN
           IF (JNLV>ICOUNT(JOBS)) CYCLE
           IBODY = MLNKH2B(JOBS) + (IPNLV(JOBS,JNLV)-1)
-          ROBODY(IBODY,MDBTORB) = ZXPPB(JOBS,JNLV,1) + &
-                                & ROBODY(IBODY,MDB_BIASCTRL_AT_BODY)
+          IF ((ROBODY(IBODY,MDB_BIASCTRL_AT_BODY) == RMDI).OR. &
+            & (ZXPPB(JOBS,JNLV,1) == RMDI)) THEN
+            ROBODY(IBODY,MDBTORB) = RMDI
+          ELSE    
+            ROBODY(IBODY,MDBTORB) = ZXPPB(JOBS,JNLV,1) + &
+                                  & ROBODY(IBODY,MDB_BIASCTRL_AT_BODY)
+          ENDIF
         ENDDO
       ENDDO
-      DEALLOCATE(ZXPPB)
+      DEALLOCATE(ZXPPB, ZOMF)
     ENDIF
 
 !*          4.5.5g Deallocate radiance arrays
@@ -908,17 +986,44 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
 !*          4.5.9 Radio occultation
   ELSEIF(CLV(JVNM) =='RO ') THEN
-    CALL GPSRO_OP(KDLEN,KDBDY,IMXCOUNT,ILEN,IVNMRQ,&
-    &             ZPRESF5,ZTF5,ZQF5,ZGEOPF5,ZXPP)  
+
+
+    IF (KHORIZ == 1) THEN
+
+       CALL GPSRO_OP(KDLEN,KDBDY,IMXCOUNT,ILEN,IVNMRQ,&
+       &             ZPRESF5,ZTF5,ZQF5,ZGEOPF5,ZXPP)  
+    
+    
+    ELSE
+ 
+! call the 2d routine
+             
+       CALL &
+     & GPSRO_2DOP(KDLEN,KDBDY,KHORIZ,IMXCOUNT,ILEN,IVNMRQ, &
+     & ZPRESF5_2D,ZTF5_2D,ZQF5_2D,ZGEOPF5_2D,ZXPP)  
+ 
+    ENDIF 
     
 
 !*           4.5.10  Limb radiances
   ELSEIF (CLV(JVNM) =='LRA') THEN
  
-    CALL RTL_HOP_1D(KDLEN,ILEN,IMXCOUNT,ICOUNT,IOBSTYPE,Y_LIMBGRP_TABLE(IGRP),&
-      & ZVPOBS,ZVPOBS_L,ZOROG5,                                              &
-      & ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,              &
-      & ZCLWF5,ZCIWF5,ZCCF5,ZTSTAR5,ZT05,ZLNPR5,ZALPH5,ZXPP)
+    IF (KHORIZ == 1) THEN
+
+      CALL RTL_HOP_1D(KDLEN,ILEN,IMXCOUNT,ICOUNT,IOBSTYPE,         &
+       & Y_LIMBGRP_TABLE(IGRP),ZVPOBS,ZVPOBS_L,ZOROG5,             &
+       & ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,   &
+       & ZCLWF5,ZCIWF5,ZCCF5,ZTSTAR5,ZT05,ZLNPR5,ZALPH5,ZXPP)
+
+    ELSE
+
+      CALL RTL_HOP_2D(KDLEN,ILEN,KHORIZ,IMXCOUNT,ICOUNT,IOBSTYPE,  &
+       & Y_LIMBGRP_TABLE(IGRP),ZVPOBS,ZVPOBS_L,ZOROG5_2D,          &
+       & ZPRESH5_2D,ZPRESF5_2D,ZPXP5_2D,ZPXPD5_2D,ZUF5_2D,ZVF5_2D, &
+       & ZTF5_2D,ZQF5_2D,ZO3F5_2D,ZCLWF5_2D,ZCIWF5_2D,ZCCF5_2D,    &
+       & ZTSTAR5_2D,ZT05_2D,ZLNPR5_2D,ZALPH5_2D,ZXPP)
+
+    ENDIF
 
   ENDIF
 

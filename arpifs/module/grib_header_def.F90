@@ -15,21 +15,23 @@ MODULE grib_header_def
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM     ,JPRB
+USE PARDIM  , ONLY: JPMXLE, JPMXGL
+USE YOMCT0  , ONLY: LFPOS
 USE YOMHOOK , ONLY: LHOOK,   DR_HOOK
-USE YOMDIM  , ONLY: NFLEVG, NDGLG, NDGSUR
-USE YOMGRB  , ONLY: RSEC2, RSEC3
-USE YOMMSC  , ONLY: nintlen
+USE YOMGRB  , ONLY: RSEC2, RSEC3,SSEC2,SSEC3
+USE YOMMSC  , ONLY: NINTLEN
 USE YOMLUN  , ONLY: NULERR
 
 IMPLICIT NONE
 
+SAVE 
 PRIVATE
 PUBLIC grib_header, allocate_grib_header, deallocate_grib_header, &
      & init_grib_header, preset_grib_head
 
 TYPE grib_header
   INTEGER(KIND=JPIM) :: nsec0(2)
-  INTEGER(KIND=JPIM) :: nsec1(100)
+  INTEGER(KIND=JPIM) :: nsec1(2048)
   INTEGER(KIND=JPIM) :: nsec2sp(22)
   INTEGER(KIND=JPIM) :: nsec3(2)
   INTEGER(KIND=JPIM) :: nsec4gg(59)
@@ -55,9 +57,9 @@ INTEGER(KIND=JPIM) :: isize
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GRIB_HEADER_DEF:ALLOCATE_GRIB_HEADER',0,ZHOOK_HANDLE)
-ALLOCATE(YDHEAD%nsec2gg( 22+NDGLG+2*NDGSUR ))
+ALLOCATE(YDHEAD%nsec2gg( 22+JPMXGL ))
 
-isize=10+2*(NFLEVG+1)
+isize=10+2*(JPMXLE+1)
 IF (ALLOCATED(RSEC2)) isize=MAX(isize,SIZE(RSEC2))
 ALLOCATE(YDHEAD%rsec2(isize))
 
@@ -163,7 +165,7 @@ END SUBROUTINE init_grib_header
 ! ----------------------------------------------------------------------
 
 SUBROUTINE preset_grib_head(YDHEAD,KGRIB,KLEV,CDREPR,CDLTYPE, &
-                          & PDATA,KSMAX,KPTS,KSECLOC)
+                          & PDATA,KSMAX,KPTS,KSECLOC,LDGEOPRESET)
 
 IMPLICIT NONE
 TYPE(GRIB_HEADER) , INTENT(INOUT) :: YDHEAD
@@ -175,35 +177,38 @@ REAL(KIND=JPRB)   , OPTIONAL, INTENT(IN) :: PDATA(:)
 INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KSMAX
 INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KPTS
 INTEGER(KIND=JPIM), OPTIONAL, INTENT(IN) :: KSECLOC(:)
+LOGICAL           , OPTIONAL, INTENT(IN) :: LDGEOPRESET
 
 INTEGER(KIND=JPIM) :: ibgn, iend, jj
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
+LOGICAL :: LLGEOPRESET
 IF (LHOOK) CALL DR_HOOK('GRIB_HEADER_DEF:PRESET_GRIB_HEAD',0,ZHOOK_HANDLE)
 
+LLGEOPRESET = .FALSE.
+IF(PRESENT(LDGEOPRESET)) LLGEOPRESET=LDGEOPRESET
 IF (cdrepr=='SH') THEN
   IF (PRESENT(PDATA)) THEN
     IF (PRESENT(ksmax)) THEN
       CALL PREGRBENC(kgrib,klev,cdrepr,cdltype, &
          & YDHEAD%nsec0,YDHEAD%nsec1,YDHEAD%nsec2sp, &
          & YDHEAD%nsec3,YDHEAD%nsec4sp, &
-         & PDATA=PDATA,KSMAX=ksmax)
+         & PDATA=PDATA,KSMAX=ksmax,LDGEOPRESET=LLGEOPRESET)
     ELSE
       CALL PREGRBENC(kgrib,klev,cdrepr,cdltype, &
          & YDHEAD%nsec0,YDHEAD%nsec1,YDHEAD%nsec2sp, &
          & YDHEAD%nsec3,YDHEAD%nsec4sp, &
-         & PDATA=PDATA)
+         & PDATA=PDATA,LDGEOPRESET=LLGEOPRESET)
     ENDIF
   ELSE
     IF (PRESENT(ksmax)) THEN
       CALL PREGRBENC(kgrib,klev,cdrepr,cdltype, &
          & YDHEAD%nsec0,YDHEAD%nsec1,YDHEAD%nsec2sp, &
          & YDHEAD%nsec3,YDHEAD%nsec4sp, &
-         & KSMAX=ksmax)
+         & KSMAX=ksmax,LDGEOPRESET=LLGEOPRESET)
     ELSE
       CALL PREGRBENC(kgrib,klev,cdrepr,cdltype, &
          & YDHEAD%nsec0,YDHEAD%nsec1,YDHEAD%nsec2sp, &
-         & YDHEAD%nsec3,YDHEAD%nsec4sp)
+         & YDHEAD%nsec3,YDHEAD%nsec4sp,LDGEOPRESET=LLGEOPRESET)
     ENDIF
   ENDIF
 ELSEIF(cdrepr=='GG') THEN
@@ -211,11 +216,11 @@ ELSEIF(cdrepr=='GG') THEN
     CALL PREGRBENC(kgrib,klev,cdrepr,cdltype, &
        & YDHEAD%nsec0,YDHEAD%nsec1,YDHEAD%nsec2gg, &
        & YDHEAD%nsec3,YDHEAD%nsec4gg, &
-       & KPTS=kpts)
+       & KPTS=kpts,LDGEOPRESET=LLGEOPRESET)
   ELSE
     CALL PREGRBENC(kgrib,klev,cdrepr,cdltype, &
        & YDHEAD%nsec0,YDHEAD%nsec1,YDHEAD%nsec2gg, &
-       & YDHEAD%nsec3,YDHEAD%nsec4gg)
+       & YDHEAD%nsec3,YDHEAD%nsec4gg,LDGEOPRESET=LLGEOPRESET)
   ENDIF
 ELSE
   CALL ABOR1('GRIB_HEADER_DEF:PRESET_GRIB_HEAD: Unknown representation')
@@ -238,11 +243,21 @@ IF (PRESENT(KSECLOC)) THEN
   ENDIF
 ENDIF
 
-IF (ALLOCATED(RSEC2)) THEN
-  YDHEAD%rsec2(1:SIZE(RSEC2))=RSEC2(:)
-  YDHEAD%rsec3(:)=RSEC3(:)
+! I know the following is horrible/MH
+IF(LFPOS) THEN
+  IF (ALLOCATED(SSEC2)) THEN
+    YDHEAD%rsec2(1:SIZE(SSEC2))=SSEC2(:)
+    YDHEAD%rsec3(:)=SSEC3(:)
+  ELSE
+    CALL ABOR1('GRIB_HEADER_DEF:PRESET_GRIB_HEAD: SSEC2 not allocated')
+  ENDIF
 ELSE
-  CALL ABOR1('GRIB_HEADER_DEF:PRESET_GRIB_HEAD: RSEC2 not allocated')
+  IF (ALLOCATED(RSEC2)) THEN
+    YDHEAD%rsec2(1:SIZE(RSEC2))=RSEC2(:)
+    YDHEAD%rsec3(:)=RSEC3(:)
+  ELSE
+    CALL ABOR1('GRIB_HEADER_DEF:PRESET_GRIB_HEAD: RSEC2 not allocated')
+  ENDIF
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('GRIB_HEADER_DEF:PRESET_GRIB_HEAD',1,ZHOOK_HANDLE)

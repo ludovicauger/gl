@@ -370,7 +370,8 @@ ELSEIF(CD_MODE == 'RAD1C') THEN
       IF(LLNUMUSED) THEN
          !  Test if channel is not rejected already and, if so, add one to 
          ! count for current ob
-         IF (.NOT.( BTEST(NINT(ROBODY(JBODY,MDBDSTA)),2) .OR. &
+         IF (.NOT.( BTEST(NINT(ROBODY(JBODY,MDBDSTA)),1) .OR. &
+&              BTEST(NINT(ROBODY(JBODY,MDBDSTA)),2)      .OR. &
 &              BTEST(NINT(ROBODY(JBODY,MDBDSTA)),3) ))        &
 &              ZNOCLR = ZNOCLR + 1._JPRB 
       ELSEIF(ICHAN == IWIN_CHAN(KSENSOR_RQ)) THEN

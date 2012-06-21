@@ -129,6 +129,7 @@ SUBROUTINE CUASCN &
 !             02-08-14 : Allow for departure level =/ KLEV  P.BECHTOLD
 !             03-08-28 : Clean-up detrainment rates         P.BECHTOLD
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        J.Hague       08-Dec-2005 Tuning: LLFLAG indexing
 
 !----------------------------------------------------------------------
 
@@ -204,6 +205,7 @@ REAL(KIND=JPRB) ::     ZPH(KLON)
 LOGICAL ::  LLFLAG(KLON), LLFLAGUV(KLON), LLO1(KLON), LLO3
 
 INTEGER(KIND=JPIM) :: ICALL, IK, IS, JK, JL, IKB
+INTEGER(KIND=JPIM) :: JLL, JLM, JLX(KLON)
 
 REAL(KIND=JPRB) :: Z_CLCRIT, Z_CLDMAX, Z_CPRC2, Z_CWDRAG, Z_CWIFRAC, ZALFAW,&
  & ZBC, ZBE, ZBUOC, ZC, ZCBF, ZCONS2, ZD, ZDFI, &
@@ -315,7 +317,7 @@ DO JL=KIDIA,KFDIA
   ! IKB=KLEV
   ! ikb=kcbot(jl)
       ikb=kdpl(jl)
-      ZMFUU(JL)=PMFUB(JL)*PUU(JL,ikb) !*UPG PB
+      ZMFUU(JL)=PMFUB(JL)*PUU(JL,ikb)
       ZMFUV(JL)=PMFUB(JL)*PVU(JL,ikb)
     ENDIF
   endif
@@ -346,7 +348,9 @@ DO JK=KLEV-1,3,-1
    & PMFUS,    PMFUQ,    PMFUL,    PDMFUP,   ZMFUU,    ZMFUV)  
 
   IS=0
+  JLM=0
   DO JL=KIDIA,KFDIA
+    LLFLAG(JL)=.FALSE.
     ZPRECIP(JL)=0.0_JPRB
     LLO1(JL)=.FALSE.
     IS=IS+KLAB(JL,JK+1)
@@ -354,8 +358,8 @@ DO JK=KLEV-1,3,-1
     IF((LDCUM(JL).AND.KLAB(JL,JK+1) == 2).OR.&
        & (KTYPE(JL) == 3 .and. KLAB(JL,JK+1) == 1)) THEN  
       LLFLAG(JL)=.TRUE.
-    ELSE
-      LLFLAG(JL)=.FALSE.
+      JLM=JLM+1
+      JLX(JLM)=JL
     ENDIF
     IF(KLAB(JL,JK+1) > 0) THEN
       LLFLAGUV(JL)=.TRUE.
@@ -397,7 +401,10 @@ DO JK=KLEV-1,3,-1
   IF(LLO3) THEN
 
     DO JL=KIDIA,KFDIA
-      IF(LLFLAG(JL)) THEN
+      ZQOLD(JL)=0.0_JPRB
+    ENDDO
+    DO JLL=1,JLM  
+        JL=JLX(JLL)
         ZDMFDE(JL)=MIN(ZDMFDE(JL),0.75_JPRB*PMFU(JL,JK+1))
         IF(JK < KCBOT(JL)) THEN
           ZMFMAX=(PAPH(JL,JK)-PAPH(JL,JK-1))*ZCONS2
@@ -437,10 +444,9 @@ DO JK=KLEV-1,3,-1
         ZLRAIN(JL,JK)=ZLRAIN(JL,JK+1)*(PMFU(JL,JK+1)-ZDMFDE(JL))*&
          & (1.0_JPRB/MAX(RMFCMIN,PMFU(JL,JK)))  
         ZLUOLD(JL)=PLU(JL,JK)
-      ELSE
-        ZQOLD(JL)=0.0_JPRB
-      ENDIF
+    ENDDO
         ! reset to environmental values if below departure level
+    DO JL=KIDIA,KFDIA
       IF ( JK > KDPL(JL) ) THEN
         PTU(JL,JK)=PTENH(JL,JK)      
         PQU(JL,JK)=PQENH(JL,JK)      
@@ -455,17 +461,20 @@ DO JK=KLEV-1,3,-1
 
     IK=JK
     ICALL=1
-    CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
-     & IK,&
-     & ZPH,      PTU,      PQU,      LLFLAG,  ICALL )  
+    IF(JLM > 0) THEN
+      CALL CUADJTQ &
+       & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+       & IK,&
+       & ZPH,      PTU,      PQU,      LLFLAG,  ICALL )  
+    ENDIF
 
     IF (LPHYLIN) THEN
 
 !DIR$ IVDEP
 !OCL NOVREC
-      DO JL=KIDIA,KFDIA
-        IF(LLFLAG(JL).AND.PQU(JL,JK) /= ZQOLD(JL)) THEN
+      DO JLL=1,JLM  
+        JL=JLX(JLL)
+        IF(PQU(JL,JK) /= ZQOLD(JL)) THEN
           ZOEALFA   = 0.5_JPRB*(TANH(RLPAL1*(PTU(JL,JK  )-RLPTRC))+1.0_JPRB)
           ZOEALFAP  = 0.5_JPRB*(TANH(RLPAL1*(PTU(JL,JK+1)-RLPTRC))+1.0_JPRB)
           PLGLAC(JL,JK)=PLU(JL,JK)*((1.0_JPRB-ZOEALFA)-(1.0_JPRB-ZOEALFAP))
@@ -477,8 +486,9 @@ DO JK=KLEV-1,3,-1
 
 !DIR$ IVDEP
 !OCL NOVREC
-      DO JL=KIDIA,KFDIA
-        IF(LLFLAG(JL).AND.PQU(JL,JK) /= ZQOLD(JL)) THEN
+      DO JLL=1,JLM  
+        JL=JLX(JLL)
+        IF(PQU(JL,JK) /= ZQOLD(JL)) THEN
           PLGLAC(JL,JK)=PLU(JL,JK)*((1.0_JPRB-FOEALFCU(PTU(JL,JK)))-&
            & (1.0_JPRB-FOEALFCU(PTU(JL,JK+1))))  
           PTU(JL,JK)=PTU(JL,JK)+RALFDCP*PLGLAC(JL,JK)
@@ -487,8 +497,9 @@ DO JK=KLEV-1,3,-1
 
     ENDIF
 
-    DO JL=KIDIA,KFDIA
-      IF(LLFLAG(JL).AND.PQU(JL,JK) /= ZQOLD(JL)) THEN
+    DO JLL=1,JLM  
+      JL=JLX(JLL)
+      IF(PQU(JL,JK) /= ZQOLD(JL)) THEN
         KLAB(JL,JK)=2
         PLU(JL,JK)=PLU(JL,JK)+ZQOLD(JL)-PQU(JL,JK)
         ZBC=PTU(JL,JK)*(1.0_JPRB+RETV*PQU(JL,JK)-PLU(JL,JK+1)-ZLRAIN(JL,JK+1))
@@ -567,6 +578,16 @@ DO JK=KLEV-1,3,-1
           ENDIF
           
         ENDIF
+
+!     ELSEIF(LLFLAG(JL).AND.KTYPE(JL)==2.AND.PQU(JL,JK) == ZQOLD(JL)) THEN
+      ELSEIF(KTYPE(JL)==2.AND.PQU(JL,JK) == ZQOLD(JL)) THEN
+        KLAB(JL,JK)=0
+        PMFU(JL,JK)=0.0_JPRB
+        ZKINE(JL,JK)=0.0_JPRB
+        ZDMFDE(JL)=PMFU(JL,JK+1)
+        PLUDE(JL,JK)=PLU(JL,JK+1)*ZDMFDE(JL)
+        PMFUDE_RATE(JL,JK)=ZDMFDE(JL)
+
       ENDIF
     ENDDO
 
@@ -651,12 +672,11 @@ DO JK=KLEV-1,3,-1
 
     ENDIF
 
-    DO JL=KIDIA,KFDIA
-      IF(LLFLAG(JL)) THEN
-        PMFUL(JL,JK)=PLU(JL,JK)*PMFU(JL,JK)
-        PMFUS(JL,JK)=(RCPD*PTU(JL,JK)+PGEOH(JL,JK))*PMFU(JL,JK)
-        PMFUQ(JL,JK)=PQU(JL,JK)*PMFU(JL,JK)
-      ENDIF
+    DO JLL=1,JLM  
+      JL=JLX(JLL)
+      PMFUL(JL,JK)=PLU(JL,JK)*PMFU(JL,JK)
+      PMFUS(JL,JK)=(RCPD*PTU(JL,JK)+PGEOH(JL,JK))*PMFU(JL,JK)
+      PMFUQ(JL,JK)=PQU(JL,JK)*PMFU(JL,JK)
     ENDDO
     IF(LMFDUDV) THEN
       DO JL=KIDIA,KFDIA

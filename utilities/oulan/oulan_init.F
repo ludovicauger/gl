@@ -94,6 +94,7 @@
       NHEIGVC  =    2
       NTOVCVC  =    3
       NSCACVC  =    4
+      NPGPS    =  110
 
       NVNUMB( 1) =   3
       NVNUMB( 2) =   4
@@ -163,6 +164,7 @@
       NVNUMB(66) =   8
       NVNUMB(67) =  56
       NVNUMB(68) = 130
+      NVNUMB(69) = 128
 
       N_SYNOP       =  1
       N_SHIP        =  2
@@ -200,6 +202,7 @@
       N_AIRSBT      = 34
       N_TOVSAMSUB   = 35
 !      N_GEORAD      = 36
+      N_GPSSOL      = 37
 
       CDTPMBDM      = '          '
 
@@ -239,6 +242,7 @@
       CDTPMBDM(34)  = 'AIRSBT    '
       CDTPMBDM(35)  = 'TOVSAMSUB '
 !      CDTPMBDM(36)  = 'GEORAD    '
+      CDTPMBDM(37)  = 'GPSSOL    '
 
 !--------------------------------------------------------------------
 
@@ -406,6 +410,7 @@
       LSSMICE            = .FALSE.
 !      LQUIKSCAT          = .FALSE.
 !      LGEORAD            = .FALSE.
+      LGPSSOL            = .FALSE.
 
       LSSMIECH           = .TRUE.
       NSSMISAUT          = 4
@@ -661,6 +666,7 @@
       NBTOVSAMSUB     = 0
       NBAIRSBT        = 0
 !      NBGEORAD        = 0
+      NBGPSSOL        = 0
 
 !--------------------------------------------------------------------
  

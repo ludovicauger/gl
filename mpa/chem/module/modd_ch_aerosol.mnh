@@ -35,6 +35,7 @@ IMPLICIT NONE
 LOGICAL      :: LORILAM     = .FALSE.       ! switch to active aerosols fluxes
 INTEGER, PARAMETER         :: JPMODE=2      ! number of modes
 INTEGER, PARAMETER         :: JPIN=JPMODE*3 ! number of differential equations
+
 INTEGER, SAVE, DIMENSION(JPMODE) :: NM0,NM3,NM6   ! index of the moments in arrays
 !
 !* indices of Aerosol chemical parameters

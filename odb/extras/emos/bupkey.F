@@ -112,45 +112,17 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
-     1          JSEC4=   2,JELEM=80000,JSUBS=400,JCVAL=150 ,JBUFL=64000,
-#ifdef JBPW_64
-     2          JBPW =  64,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#else
-     2          JBPW =  32,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#endif
-     3          JWORK=360000,JKEY=46)
+#include "bpar.h"
 C
-      COMMON /BCOMUNIT/ KNTN
-C
-      COMMON /BCMWORK/ NBPW,NWPT,NBPT,NWPTB,NBPTB,NMASK(JBPW)
-     1,                NVIND,RVIND,NBENP,NLTVNP,NWWP,NXXP,NYYP,NZZP,EPS
-C
-C             NBPW          -  NUMBER OF BITS PER COMPUTER WORD
-C             NWPT          -  WORD POINTER
-C             NBPT          -  BIT POINTER
-C             NWPTB         -  POINTER TO WORD AT THE BEGINING OF NEXT SECTION
-C             NBPTB         -  POINTER TO BIT AT THE BEGINING OF NEXT SECTION
-C             NMASK         -  BIT MASK ARRAY
-C             NVIND         -  MISSING VALUE INDICATOR (INTEGER)
-C             RVIND         -  MISSING VALUE INDICATOR (REAL)
-C             NBENP         -  PREVIOUS BUFR EDITION NUMBER
-C             NLTVNP        -  PREVIOUS LOCAL TABLE VERSION NUMBER
-C             NXXP          -  BUFR MASTER TABLE USED
-C             NYYP          -  VERSION NUMBER OF MASTER TABLE USED
-C             NZZP          -  VERSION NUMBER OF LOCAL TABLE USED
-C
-C
-      COMMON /BCMDEFC/ CECMWF,CUSER
-C
-C             CECMWF        -  CHARACTER STRING TO CONTROL DEFAULT SET UP
-C             CUSER         -  CHARACTER STRING TO CONTROL USER SET UP
-C
-C
-      CHARACTER*4 CECMWF,CUSER
+#include "bcomunit.h"
+#include "bcmwork.h"
+#include "bcmdefc.h"
 C
       DIMENSION KSEC1(JSEC1),KSEC2(JSEC2),KEY(JKEY)
       DIMENSION IDUM(8),KSEC3(JSEC3)
@@ -161,6 +133,7 @@ C
 C*          1.  PACK LOCAL ADP CENTRE INFORMATION INTO KSEC2 ARRAY.
 C                --------------------------------------------------
 C
+      IF (LHOOK) CALL DR_HOOK('BUPKEY',0,ZHOOK_HANDLE)
       KERR=0
 C     
       IF(CECMWF.NE.'ECMF') THEN
@@ -175,105 +148,136 @@ C      IF(KSEC1(3).EQ.98) THEN
          CALL BUPCK(NBPW,KSEC2(IW),KEY(2)       ,IW,IB, 8,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(2).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(3)       ,IW,IB, 8,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(3).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(4)       ,IW,IB,12,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(4).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(5)       ,IW,IB, 4,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(5).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(6)       ,IW,IB, 6,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(6).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(7)       ,IW,IB, 5,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(7).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(8)       ,IW,IB, 6,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(8).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(9)       ,IW,IB, 6,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(9).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),0            ,IW,IB, 1,KERR)
+         IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
          IF(KERR.GT.0) RETURN
          CALL BUPCK(NBPW,KSEC2(IW),KEY(10)      ,IW,IB,26,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(10).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),0            ,IW,IB, 6,KERR)
+         IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
          IF(KERR.GT.0) RETURN
          CALL BUPCK(NBPW,KSEC2(IW),KEY(11)      ,IW,IB,25,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(11).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),0            ,IW,IB, 7,KERR)
+         IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
          IF(KERR.GT.0) RETURN
 C
          IF(KEY(14).GT.1.OR.KEY(2).EQ.2.OR.KEY(2).EQ.3
-     1              .OR.KEY(2).EQ.12) THEN
+     1      .OR.KEY(2).EQ.12.OR.KEY(2).EQ.8) THEN
             CALL BUPCK(NBPW,KSEC2(IW),KEY(12)   ,IW,IB,26,KERR)
             IF(KERR.GT.0) THEN
                WRITE(KNTN,*)  'ERROR PACKING KEY(12).'
+               IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
                RETURN
             END IF
             CALL BUPCK(NBPW,KSEC2(IW),0         ,IW,IB, 6,KERR)
+            IF(KERR.GT.0 .AND. LHOOK)
+     $   CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             IF(KERR.GT.0) RETURN
             CALL BUPCK(NBPW,KSEC2(IW),KEY(13)   ,IW,IB,25,KERR)
             IF(KERR.GT.0) THEN
                WRITE(KNTN,*)  'ERROR PACKING KEY(13).'
+               IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
                RETURN
             END IF
             CALL BUPCK(NBPW,KSEC2(IW),0         ,IW,IB, 7,KERR)
+            IF(KERR.GT.0 .AND. LHOOK)
+     $   CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             IF(KERR.GT.0) RETURN
             IF(KEY(14).GT.255.OR.KEY(3).GE.121.AND.KEY(3).LE.130) THEN
                CALL BUPCK(NBPW,KSEC2(IW),KEY(14),IW,IB,16,KERR)
                IF(KERR.GT.0) THEN
                   WRITE(KNTN,*)  'ERROR PACKING KEY(14).'
+                  IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
                   RETURN
                END IF
                CALL BUPCK(NBPW,KSEC2(IW),KEY(15),IW,IB,16,KERR)
                IF(KERR.GT.0) THEN
                   WRITE(KNTN,*)  'ERROR PACKING KEY(15).'
+                  IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
                   RETURN
                END IF
                CALL BUPKS(NBPW,KSEC2(IW),IDUM  ,IW,IB,8,0,4,KERR)
+               IF(KERR.GT.0 .AND. LHOOK)
+     $   CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
                IF(KERR.GT.0) RETURN
                CALL BUPCK(NBPW,KSEC2(IW),0      ,IW,IB, 8,KERR)
+               IF(KERR.GT.0 .AND. LHOOK)
+     $   CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
                IF(KERR.GT.0) RETURN
             ELSE
                CALL BUPCK(NBPW,KSEC2(IW),KEY(14),IW,IB, 8,KERR)
                IF(KERR.GT.0) THEN
                   WRITE(KNTN,*)  'ERROR PACKING KEY(14).'
+                  IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
                   RETURN
                END IF
                CALL BUPCK(NBPW,KSEC2(IW),KEY(15),IW,IB,16,KERR)
                IF(KERR.GT.0) THEN
                   WRITE(KNTN,*)  'ERROR PACKING KEY(15).'
+                  IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
                   RETURN
                END IF
                CALL BUPKS(NBPW,KSEC2(IW),IDUM      ,IW,IB,8,0,4,KERR)
+               IF(KERR.GT.0 .AND. LHOOK)
+     $   CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
                IF(KERR.GT.0) RETURN
                CALL BUPCK(NBPW,KSEC2(IW),0      ,IW,IB,16,KERR)
+               IF(KERR.GT.0 .AND. LHOOK)
+     $   CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
                IF(KERR.GT.0) RETURN
             END IF
             GO TO 140
@@ -281,9 +285,12 @@ C
             CALL BUPKS(NBPW,KSEC2(IW),KEY(16),IW,IB,8,0,9,KERR)
             IF(KERR.GT.0) THEN
                WRITE(KNTN,*)  'ERROR PACKING KEY(16).'
+               IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
                RETURN
             END IF
             CALL BUPKS(NBPW,KSEC2(IW),IDUM(1),IW,IB,8,0,8,KERR)
+            IF(KERR.GT.0 .AND. LHOOK)
+     $   CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             IF(KERR.GT.0) RETURN
          END IF
 C
@@ -295,116 +302,140 @@ C
          CALL BUPCK(NBPW,KSEC2(IW),KEY(25),IW,IB,16,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(25).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(26),IW,IB, 6,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(26).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(27),IW,IB, 5,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(27).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(28),IW,IB, 6,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(28).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(29),IW,IB, 6,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(29).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),0      ,IW,IB, 1,KERR)
+         IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
          IF(KERR.GT.0) RETURN
 C
          CALL BUPCK(NBPW,KSEC2(IW),KEY(30),IW,IB, 6,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(30).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(31),IW,IB, 5,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(31).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(32),IW,IB, 6,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(32).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(33),IW,IB, 6,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(33).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),0      ,IW,IB, 1,KERR)
+         IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
          IF(KERR.GT.0) RETURN
          CALL BUPCK(NBPW,KSEC2(IW),KEY(34),IW,IB, 6,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(34).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(35),IW,IB, 1,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(35).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(36),IW,IB, 1,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(36).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(37),IW,IB, 6,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(37).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(38),IW,IB, 1,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(38).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(39),IW,IB, 1,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(39).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(40),IW,IB, 6,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(40).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(41),IW,IB, 1,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(41).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(42),IW,IB, 1,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(42).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(43),IW,IB, 6,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(43).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(44),IW,IB, 1,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(44).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(45),IW,IB, 1,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(45).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
          CALL BUPCK(NBPW,KSEC2(IW),KEY(46),IW,IB, 8,KERR)
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*)  'ERROR PACKING KEY(46).'
+            IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
             RETURN
          END IF
 C
@@ -414,5 +445,6 @@ C         WRITE(KNTN,'(1H ,A)') 'BUPKEY : KEY DEFINITION NOT PACKED.'
 C         WRITE(KNTN,'(1H )')
 C      END IF
 C
+      IF (LHOOK) CALL DR_HOOK('BUPKEY',1,ZHOOK_HANDLE)
       RETURN
       END

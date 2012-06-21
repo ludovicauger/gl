@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'update_body_3.sql'
 //
-//   Last updated:  18-Mar-2004
+//   Last updated:  07-Jul-2005
 //
 //   To be used in concert with 'update_hdr_3.sql'
 //
@@ -13,6 +13,4 @@ CREATE VIEW update_body_3 AS
 	 press,
 	 obsvalue
     FROM hdr, body
-   WHERE press IS NOT NULL
-     and obsvalue IS NOT NULL
 ;

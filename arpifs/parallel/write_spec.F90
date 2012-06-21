@@ -1,4 +1,4 @@
-SUBROUTINE WRITE_SPEC(cdfile, YD_SPEC, ldfirst, LDGRIB)
+SUBROUTINE WRITE_SPEC(cdfile, YD_SPEC, ldfirst, LDGRIB,PFACTOR,PEXPO)
 
 !     Purpose.
 !     --------
@@ -33,8 +33,9 @@ CHARACTER(LEN=*)  ,INTENT(IN)    :: CDFILE
 TYPE(SPECTRAL_FIELD),INTENT(IN)    :: YD_SPEC 
 LOGICAL           ,INTENT(IN)    :: LDFIRST 
 LOGICAL ,OPTIONAL ,INTENT(IN)    :: LDGRIB
+REAL(KIND=JPRB) ,OPTIONAL ,INTENT(IN) :: PFACTOR, PEXPO
 TYPE(GRIB_HEADER) :: YL_GRIB_HEAD
-REAL(KIND=JPRB), ALLOCATABLE :: zspecg(:,:), zbufs(:), zbufr(:)
+REAL(KIND=JPRB), ALLOCATABLE :: zspecg(:,:), zbufs(:), zbufr(:), zfilter(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: igrib(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: ispec2l(:), ilens(:), ioffs(:), ilenr(:), ioffr(:)
 INTEGER(KIND=JPIM) :: jm, im, ilev, jlev, ii, jl, jf, jn, jir, jsg, ierr, il, js
@@ -43,6 +44,7 @@ CHARACTER(LEN=128) :: clfilelev
 CHARACTER(LEN=3) :: clev
 CHARACTER(LEN=1) :: clmode
 LOGICAL :: llrecv, llgrib
+REAL(KIND=JPRB) :: ZFACTOR, ZEXPOH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -52,6 +54,28 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('WRITE_SPEC',0,ZHOOK_HANDLE)
 IF (LELAM) CALL ABOR1(' WRITE_SPEC: lelam case not implemented ')
+
+IF (PRESENT(PFACTOR)) THEN
+  ZFACTOR=PFACTOR
+ELSE
+  ZFACTOR=1.0_JPRB
+ENDIF
+
+IF (PRESENT(PEXPO)) THEN
+  ZEXPOH=PEXPO/2.0_JPRB
+ELSE
+  ZEXPOH=1.0_JPRB
+ENDIF
+
+ALLOCATE(ZFILTER(0:YD_SPEC%nsmax))
+IF (ZFACTOR /=1.0_JPRB) THEN
+  DO JN=0,YD_SPEC%nsmax
+    ZFILTER(JN)=1.0_JPRB/(1.0_JPRB+(ZFACTOR-1.0_JPRB)*((JN*(JN+1))**ZEXPOH/ &
+     &            (YD_SPEC%nsmax*(YD_SPEC%nsmax+1))**ZEXPOH))
+  ENDDO
+ELSE
+  ZFILTER(:)=1.0_JPRB
+ENDIF
 
 llgrib=.true.
 IF (PRESENT(LDGRIB)) llgrib=LDGRIB
@@ -146,10 +170,11 @@ DO jlev=1,imaxlev
         DO jm=1,YD_SPEC%numpp(ja)
           im=YD_SPEC%ms_proc(jm,ja)
           DO jn=im,YD_SPEC%nsmax
+            
             DO jir=0,1
               jsg=YD_SPEC%nasm0g(im)+(jn-im)*2+jir
               ii=ii+1
-              zspecg(jsg,jf)=zbufr(ii)
+              zspecg(jsg,jf)=zbufr(ii)*zfilter(jn)
             ENDDO
           ENDDO
         ENDDO
@@ -267,7 +292,7 @@ IF (YD_SPEC%ns2d>0) THEN
             DO jir=0,1
               jsg=YD_SPEC%nasm0g(im)+(jn-im)*2+jir
               ii=ii+1
-              zspecg(jsg,jf)=zbufr(ii)
+              zspecg(jsg,jf)=zbufr(ii)*zfilter(jn)
             ENDDO
           ENDDO
         ENDDO
@@ -334,6 +359,7 @@ ENDIF
 DEALLOCATE(ispec2l)
 DEALLOCATE(ilenr)
 DEALLOCATE(ioffr)
+DEALLOCATE(ZFILTER)
 IF (llgrib) THEN
   DEALLOCATE(igrib)
   CALL deallocate_grib_header(YL_GRIB_HEAD)

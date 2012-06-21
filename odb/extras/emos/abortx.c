@@ -1,6 +1,7 @@
 /* abortx.c */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <signal.h>
 
 void abortx_(const char *s

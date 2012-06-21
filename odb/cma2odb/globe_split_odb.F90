@@ -358,7 +358,7 @@ if (nobs /= number_of_obs) then
   write(log_io,*)'*** Error in GLOBE_SPLIT_ODB: Some obs. are missing'
   write(log_io,*)'# of obs. should be =',number_of_obs
   write(log_io,*)'    Splitting gives =',nobs
-  call endrun
+  call abor1(' Error in GLOBE_SPLIT_ODB: Some obs. are missing')
 endif
 IF (LHOOK) CALL DR_HOOK('GLOBE_SPLIT_ODB',1,ZHOOK_HANDLE)
 

@@ -76,14 +76,18 @@ SUBROUTINE ACMIXLENZ ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        E. BAZILE     30-06-2004 Correction for USURID=0. and possible use of interactive PBL heigth.
+!        J. CEDILNIK   03-03-2006 Reunification of computation of mixig lengths
+!                                 for momentum and heat.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       
+USE YOMPHY   , ONLY : LPRGML
 USE YOMPHY0  , ONLY : ALMAV    ,BEDIFV   ,&
- & EDD      ,VKARMN  ,USURID 
+ & EDD      ,VKARMN  ,USURID   , &
+ & A0ML_AU  ,A0ML_AT ,A0ML_BU  ,A0ML_BT
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -105,6 +109,8 @@ INTEGER(KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZRLTLU,ZGLU,ZGLT,ZZ,ZPFD,ZZT,ZEDIFV,ZPFH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZDIFV(KLON),ZDIFT(KLON)
+
+REAL(KIND=JPRB) :: ZEXPU,ZEXPT
 
 #include "abor1.intfb.h"
 
@@ -172,10 +178,23 @@ DO JLEV=KTDIA,KLEV-1
      & -PAPHI(JLON,KLEV)+PGZ0(JLON))  
     ZZT=VKARMN*(0.5_JPRB*(PAPHIF(JLON,JLEV)+PAPHIF(JLON,JLEV+1))&
      & -PAPHI(JLON,KLEV)+PGZ0H(JLON))  
-    ZPFD=MAX(0.0_JPRB,BEDIFV+(1.0_JPRB-BEDIFV)/(1.0_JPRB+(ZDIFV(JLON)*ZZ)**2))
-    ZPFH=MAX(0.0_JPRB,ZEDIFV+(1.0_JPRB-ZEDIFV)/(1.0_JPRB+(ZDIFT(JLON)*ZZT)**2))
-    PLMU(JLON,JLEV)=ZZ*ZGLU*ZPFD/(ZGLU+ZZ)/RG
-    PLMT(JLON,JLEV)=ZZT*ZGLT*ZPFH/(ZGLT+ZZT)/RG
+
+     IF (.NOT.LPRGML) THEN
+!      This is the old version of Mixing length computation
+       ZPFD=MAX(0.0_JPRB,BEDIFV+(1.0_JPRB-BEDIFV)/(1.0_JPRB+(ZDIFV(JLON)*ZZ)**2))
+       ZPFH=MAX(0.0_JPRB,ZEDIFV+(1.0_JPRB-ZEDIFV)/(1.0_JPRB+(ZDIFT(JLON)*ZZT)**2))
+       PLMU(JLON,JLEV)=ZZ*ZGLU*ZPFD/(ZGLU+ZZ)/RG
+       PLMT(JLON,JLEV)=ZZT*ZGLT*ZPFH/(ZGLT+ZZT)/RG
+
+     ELSE
+!      new version of mix length computation
+       ZEXPU=EXP(-A0ML_AU*SQRT((ZZ/RG)/(VKARMN*PBLH(JLON)))+A0ML_BU)
+       ZEXPT=EXP(-A0ML_AT*SQRT((ZZT/RG)/(VKARMN*PBLH(JLON)))+A0ML_BT) 
+       PLMU(JLON,JLEV)=(ZZ/(1.0_JPRB+(ZZ/ZGLU)*((1.0_JPRB+ZEXPU)/&
+        & (BEDIFV+ZEXPU))))/RG
+       PLMT(JLON,JLEV)=(ZZT/(1.0_JPRB+(ZZT/ZGLT)*((1.0_JPRB+ZEXPT)/&
+        & (ZEDIFV+ZEXPT))))/RG
+     ENDIF
   ENDDO
 ENDDO
 IF (LHOOK) CALL DR_HOOK('ACMIXLENZ',1,ZHOOK_HANDLE)

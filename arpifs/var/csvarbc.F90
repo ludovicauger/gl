@@ -88,10 +88,7 @@ DO j = 1, nsatgrp
 
 !   See if any parameters in this group are undefined (RMDI)
 !   --------------------------------------------------------
-    llcs = .false.
-    DO ip = 1, YVARBC(ix)%NPARAM
-      IF (YVARBC(ix)%APARAMS(ip)==RMDI) llcs = .true.
-    ENDDO
+    llcs = (ANY(YVARBC(ix)%APARAMS(1:YVARBC(ix)%NPARAM)==RMDI))
 
     IF (llcs) THEN
 
@@ -131,12 +128,16 @@ DO j = 1, nsatgrp
 
 !     quality control
 !     ---------------
-      IF (ABS(SUM(YVARBC(ix)%APARAMS))>30.0_JPRB) THEN 
+      IF (ABS(SUM(YVARBC(ix)%APARAMS))>=999.0_JPRB) THEN 
+        YVARBC(ix)%APARAMS = RMDI
+        WRITE(nulout,'(a,i4,a,i1)') &
+        & 'CSVARBC: Setting to RMDI bias parameters for group ', ix
+      ELSEIF (ABS(SUM(YVARBC(ix)%APARAMS))>30.0_JPRB) THEN
         YVARBC(ix)%APARAMS = 0.0_JPRB
         WRITE(nulout,'(a,i4,a,i1)') &
          & 'CSVARBC: Zeroing bias parameters for group ', ix
       ENDIF
-
+	      
       YVARBC(ix)%APARAM0 = YVARBC(ix)%APARAMS
       YVARBC(ix)%APARAM5 = YVARBC(ix)%APARAMS
 

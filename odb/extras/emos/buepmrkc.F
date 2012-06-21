@@ -59,89 +59,22 @@ C          M. DRAGOSAVAC 1/10/92 :
 C
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
-     1          JSEC4=   2,JELEM=80000,JSUBS=400,JCVAL=150 ,JBUFL=64000,
-#ifdef JBPW_64
-     2          JBPW =  64,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#else
-     2          JBPW =  32,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#endif
-     3          JWORK=360000,JKEY=46)
+#include "bpar.h"
 C
-      COMMON /BCOMUNIT/ KNTN
-C
-      COMMON /BCMWORK/ NBPW,NWPT,NBPT,NWPTB,NBPTB,NMASK(JBPW)
-     1,                NVIND,RVIND,NBENP,NLTVNP,NWWP,NXXP,NYYP,NZZP,EPS
-C
-C             NBPW          -  NUMBER OF BITS PER COMPUTER WORD
-C             NWPT          -  WORD POINTER
-C             NBPT          -  BIT POINTER
-C             NWPTB         -  POINTER TO WORD AT THE BEGINING OF NEXT SECTION
-C             NBPTB         -  POINTER TO BIT AT THE BEGINING OF NEXT SECTION
-C             NMASK         -  BIT MASK ARRAY
-C             NVIND         -  MISSING VALUE INDICATOR (INTEGER)
-C             RVIND         -  MISSING VALUE INDICATOR (REAL)
-C             NBENP         -  PREVIOUS BUFR EDITION NUMBER
-C             NLTVNP        -  PREVIOUS LOCAL TABLE VERSION NUMBER
-C             NXXP          -  BUFR MASTER TABLE USED
-C             NYYP          -  VERSION NUMBER OF MASTER TABLE USED
-C             NZZP          -  VERSION NUMBER OF LOCAL TABLE USED
+#include "bcomunit.h"
+#include "bcmwork.h"
+#include "bcmbef.h"
+#include "bcmwt.h"
 C
 C
-      COMMON /BCMBEF / M,MM,N,JCV
-C
-C             M       -  NUMBER OF ELEMENTS
-C             MM      -  NUMBER OF ELEMENTS
-C             N       -  NUMBER OF DATA SUB_SETS
-C             JCV     -  NUMBER OF CHARACTER VALUES
-C
-C
-      COMMON /BCMWT/ NDWINC,NSCAM,NAFDW,NWT ,ODREPF,N40,
-     1               N221,MREL,NFCM,NFUCM,MBMP,OMARKER,
-     2               MBMPL,NSTACK(JELEM),NWTEN(JELEM),
-     3               NWTR (JELEM),NWTS (JELEM),NWTRV (JELEM),
-     4               NWTDW(JELEM),NWTIW(JELEM),NWTIWS(JELEM)
-C
-C             NDWINC   -  DATA WIDTH INCREMENT
-C             NSCAM    -  SCALE MULTIPLIER
-C             NAFDW    -  AUGMENTED FIELD DATA WIDTH
-C             NWT      -  POINTER TO WORKING TABLE
-C             NSTACK   -  LIST OF DATA DESCRIPTORS
-C             ODREPF   -  REPLICATION (LOGICAL)
-C             N221     -  DATA NOT PRESENT FOR N221 ELEMENTS
-C             MREL     -  POINTER TO THE LAST DATA ELEMENT
-C             NFCM     -  FIRST COMPRESSED MESSAGE
-C             NFUCM    -  FIRST UNCOMPRESSED MESSAGE
-C             MBMP     -  POINTER TO THE BEGINING OF BIT MAP
-C             NWTR     -  WORKING TABLE REFERENCE
-C             NWTS     -  WORKING SCALE
-C             NWTRV    -  WORKING REFERENCE VALUE
-C             NWTDW    -  WORKING DATA WIDTH
-C             NWTIW    -  WORKING DATA WIDTH OF INCREMENTS
-C             NWTIWS   -  WORKING TOTAL DATA WIDTH OF ELEMENT SET
-C
-C
-      CHARACTER CWTEN*64,CWTU*24
-C
-C
-      COMMON /BCMWTC/ CWTEN(JELEM),CWTU (JELEM)
-C
-C               CWTEN    -  WORKING TABLE ELEMENT NAAME
-C               CWTU     -  WORKING TABLE UNITS
-C
-C
-C
-      COMMON /BCMRQ/ NWORDP(JWORK),NBITP(JWORK)
-C
-C           NWORDP     - ARRAY CONTAINING WORD POINTERS TO
-C                        REQUESTED ELEMENTS
-C           NBITP      - ARRAY CONTAINING BIT POINTERS TO
-C                        REQUESTED ELEMENTS
-C
-C
+#include "bcmwtc.h"
+#include "bcmrq.h"
       CHARACTER*64 CNAMES(KELEM)
       CHARACTER*24 CUNITS(KELEM)
       DIMENSION    KSEC3(JSEC3)
@@ -153,8 +86,10 @@ C
 C     ------------------------------------------------------------------
 C*          1.  FINED OPERATOR 223000 TO 237255.
 C               --------------------------------
+      IF (LHOOK) CALL DR_HOOK('BUEPMRKC',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
+      IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUEPMRKC',1,ZHOOK_HANDLE)
       IF(KERR.GT.0) RETURN
 C
 C
@@ -708,6 +643,7 @@ C
 C     -----------------------------------------------------------------
  121  CONTINUE
 C
+      IF (LHOOK) CALL DR_HOOK('BUEPMRKC',1,ZHOOK_HANDLE)
       RETURN
 C
 C

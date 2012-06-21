@@ -10,7 +10,7 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !        *CALL* *SCAN2MAD(....)
 
 !        Explicit arguments :  CDCONF - configuration of work (see doc.)
-!        -------------------- 
+!        --------------------
 
 !        Implicit arguments :  None.
 !        --------------------
@@ -77,50 +77,48 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib 04-05-24 Allocate MASK_SL1 anytime because it is argument of subroutine
 !        C Soci & C Fischer 04-06-18 GMVs set to zero up to NGPTOT for aladin/ifs compliency
+!        Y.Tremolet    01-Aug-2005 Number sections consistently with SCAN2MDM
+!        D Salmond 21-09-05 Fix for LSPRT=.true.
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMDIM   , ONLY : NFLEVG   ,&
  & NPROMA   ,&
  & NGPBLKS  ,&
  & NDGENL   ,NDGSAL   ,NDGLG    ,&
- & NDGSAG   ,NDGENG     
-USE YOMCT0   , ONLY :     LOBS     ,LSLAG    ,LELAM    ,LSPRT
+ & NDGSAG   ,NDGENG
+USE YOMCT0   , ONLY :     LOBS     ,LELAM    ,LSPRT
 USE YOMCT3   , ONLY : NSTEP
-USE YOMSC2   , ONLY : NSLWIDE  ,NFLDOBB1 
+USE YOMSC2   , ONLY : NSLWIDE  ,NFLDOBB1
 USE YOMGEM   , ONLY :    NGPTOT   ,&
- & NGPTOT_CAP,NLOENG  
-USE YOMGC    , ONLY : GELAM    ,GELAT    ,GM 
+ & NGPTOT_CAP,NLOENG
+USE YOMGC    , ONLY : GELAM    ,GELAT    ,GM
 USE YOMMP    , ONLY : NASLB1   ,NSLSTA   ,NSLONL   ,NSLOFF   ,&
- & MYFRSTACTLAT,MYLSTACTLAT     ,NFRSTLOFF  
-USE YOMTRSL  , ONLY : NTRSLTYPE
+ & MYFRSTACTLAT,MYLSTACTLAT     ,NFRSTLOFF
 USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMMASK  , ONLY : MASK_SL1
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_GRID
 USE YOMGMV , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,GMV_DEPART,GMVS_DEPART,&
- & YT0,YT1,YT5  
+ & YT0,YT1,YT5
 USE YOMGFL     , ONLY : GFL,GFL5,GFLT1,GFL_DEPART
-USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YGFLC
+USE YOM_YGFL , ONLY : YGFL,YQ,YGFLC
 USE TESTVAR, ONLY: LTESTADJ
+USE YOMVAR, ONLY: LMODERR
+USE MODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=9)                 :: CDCONF ! UNDETERMINED INTENT
+CHARACTER(LEN=9), INTENT(IN) :: CDCONF
 
 !    -------------------------------------------------------------------
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZOBBUF1(:,:)
 REAL(KIND=JPRB) :: ZPARITY(NFLDOBB1)
-
 INTEGER(KIND=JPIM) :: IBL, ICEND, IEND,ICSTA,IOFF,JKGLO,IGPCOMP,ICENDE,IST
-INTEGER(KIND=JPIM) :: IDUMARR(2)
-INTEGER(KIND=JPIM) :: JGFL
-INTEGER(KIND=JPIM) :: JFLD
-
-LOGICAL :: LLALT0
+INTEGER(KIND=JPIM) :: JGFL, JFLD, IDUMARR(2)
+LOGICAL :: LLMODEL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
@@ -130,23 +128,25 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cobslagad.intfb.h"
 #include "ctvtot5.intfb.h"
 #include "ctvtotad.intfb.h"
-
 #include "gp_model_ad.intfb.h"
 #include "lcnorggad.intfb.h"
 #include "slextpolad.intfb.h"
+#include "addmodbiasad.intfb.h"
+#include "addmoderrad.intfb.h"
+#include "weak_constraint_ad.intfb.h"
 
+!    -------------------------------------------------------------------
+!*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
 !    -------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SCAN2MAD',0,ZHOOK_HANDLE)
 
-!    -------------------------------------------------------------------
-
-!*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
-!              ---------------------------------
-
-!*       1.1.1 INITIAL SETUP
-
-LLALT0=.FALSE.
+! Try to guess when we are in an actual model time step...
+LLMODEL =       (CDCONF(2:2)=='A') &
+        & .AND. (CDCONF(3:3)=='A') &
+        & .AND. (CDCONF(4:4)=='0' .OR. CDCONF(4:4)=='A') &
+        & .AND. (CDCONF(5:5)=='0') &
+        & .AND. (CDCONF(6:6)=='0' .OR. CDCONF(6:6)=='V')
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! used for model computations
@@ -157,39 +157,51 @@ ELSE
 ENDIF
 
 !    -------------------------------------------------------------------
-!*       0.    TRAJECTORY HANDLING.
-!              --------------------
+!*       2.   TRAJECTORY HANDLING
+!    -------------------------------------------------------------------
 
-IF(.NOT.(LSLAG.AND.NTRSLTYPE <= 1)) THEN
+!IF(.NOT.(LSLAG.AND.NTRSLTYPE <= 1)) THEN
 !       (If LSLAG.AND.NTRSLTYPE.LE.1 then this has
 !       already been done)
   IF(CDCONF(4:4) /= '0'.OR. CDCONF(6:6) == 'G' &
-     & .OR. CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X' ) THEN  
+     & .OR. CDCONF(6:6) == 'W' .OR. CDCONF(6:6) == 'X' ) THEN
 
     IF( LTRAJGP )THEN
-
 !             retrieve grid-point trajectory
       IF (CDCONF(6:6)=='G'.OR.CDCONF(6:6)=='W'.OR.CDCONF(6:6)=='X') NSTEP = 0
       IF (.NOT.ALLOCATED(GMV5)) ALLOCATE(GMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
       IF (.NOT.ALLOCATED(GMV5S)) ALLOCATE(GMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
       IF (.NOT.ALLOCATED(GFL5)) ALLOCATE(GFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
       CALL GSTATS(16,0)
-      CALL GET_TRAJ_GRID(GMV5,GMV5S,GFL5,NSTEP)
+      CALL GET_TRAJ_GRID(GMV5,GMV5S,GFL5,KSTEP=NSTEP)
       CALL GSTATS(16,1)
     ELSE
       IF(.NOT.ALLOCATED(GMV5)) CALL ABOR1('SCAN2MTL:GMV5 NOT ALLOCATED')
     ENDIF
   ENDIF
+!ENDIF
+
+! If LSPRT=.T. trajectory temperature contains Tv, so it is converted to T here
+
+IF (LSPRT) THEN
+!$OMP PARALLEL DO PRIVATE(JKGLO,IBL,IST,IEND)
+  DO JKGLO=1,NGPTOT,NPROMA
+    IBL=(JKGLO-1)/NPROMA+1
+    IST =1
+    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    CALL CTVTOT5(1,IEND,GMV5(1,1,YT5%MT,IBL),GFL5(1,1,YQ%MP5,IBL))
+  ENDDO
+!$OMP END PARALLEL DO
 ENDIF
 
 !     ------------------------------------------------------------------
-!*       7.    "TIME-STEPPING" FOR GRID-POINT GFL FIELDS
-!              ----------------------------------------
+!*       8.    "TIME-STEPPING" FOR GRID-POINT GFL FIELDS
+!     ------------------------------------------------------------------
 
 IF (CDCONF(7:7) /= '0') THEN
   DO JGFL=1,YGFL%NUMFLDS
     IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
-      IF (.NOT.YGFLC(JGFL)%LCOUPLING) THEN
+      IF (YGFLC(JGFL)%NCOUPLING==0) THEN
         GFLT1(:,:,YGFLC(JGFL)%MP1,:) = GFL(:,:,YGFLC(JGFL)%MP,:)
         GFL(:,:,YGFLC(JGFL)%MP,:)= 0._JPRB
       ENDIF
@@ -197,160 +209,161 @@ IF (CDCONF(7:7) /= '0') THEN
   ENDDO
 ENDIF
 
-!    -------------------------------------------------------------------
-!*       6.    GRID POINT CALCULATIONS FOR ANALYSIS
-!              ------------------------------------
-
-IF(CDCONF(6:6) /= '0')THEN
-
-!*       6.0   COMPUTE ADRESSES
-
-!*       6.1   COMPARISON WITH OBSERVATIONS.
-
-  IF(CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
-
-!*       6.1.1 LAGGED PART OF GRIDPOINT COMPUTATIONS.
-
-    IF(LOBS)         THEN
-      ALLOCATE(ZOBBUF1(NASLB1,NFLDOBB1))
-      CALL GSTATS(1042,0)
-!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD)
-      DO JFLD=1,NFLDOBB1
-        ZOBBUF1(:,JFLD) = 0.0_JPRB
-      ENDDO
-!$OMP END PARALLEL DO
-      CALL GSTATS(1042,1)
-      CALL COBSLAGAD(NASLB1,ZOBBUF1)
-
-!*       6.1.2 LAGGED PART
-
-      ZPARITY(1:2*NFLEVG) = -1
-      ZPARITY(2*NFLEVG+1:NFLDOBB1) = 1
-      IF(.NOT.ALLOCATED(MASK_SL1)) ALLOCATE(MASK_SL1(NASLB1+4))
-      CALL SLEXTPOLAD(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-       & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-       & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-       & IDUMARR,MASK_SL1,IDUMARR,&
-       & NFLDOBB1,ZOBBUF1,ZPARITY)  
-! COMMUNICATION NOT NEEDED 
-
-      CALL GSTATS(35,0)
-
-      IF (LTESTADJ) THEN
-        ZOBBUF1(:,:) = 0.0_JPRB
-      ENDIF
-
-!*       6.1.3 NON-LAGGED PART OF COMPUTATIONS
-
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,IBL)
-      DO JKGLO=1,NGPTOT,NPROMA
-        IBL=(JKGLO-1)/NPROMA+1
-        GMV(:,:,1:YT0%NDIM,IBL) = 0.0_JPRB
-        GMVS(:,1:YT0%NDIMS,IBL) = 0.0_JPRB
-        GFL(:,:,1:YGFL%NDIM0,IBL) = 0.0_JPRB
-      ENDDO
-!$OMP END PARALLEL DO
-
-      CALL GSTATS(1043,0)
-!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,ICENDE,IBL,IOFF)
-      DO JKGLO=1,IGPCOMP,NPROMA
-        ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
-        ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
-        IBL=(JKGLO-1)/NPROMA+1
-        IOFF=JKGLO
-        CALL COBSAD(1,ICEND,JKGLO,ICENDE,&
-         & GM(IOFF),&
-         & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
-         & ZOBBUF1,'COBSAD')  
-      ENDDO
-!$OMP END PARALLEL DO
-      CALL GSTATS(1043,1)
-      LLALT0=.TRUE.
-      DEALLOCATE(ZOBBUF1)
-            
-      IF (LIDMODEL) THEN
-        GMV_DEPART(:,:,1:YT0%NDIM,:) =GMV_DEPART(:,:,1:YT0%NDIM,:)+ &
-         & GMV(:,:,1:YT0%NDIM,:)  
-        GMVS_DEPART(:,1:YT0%NDIMS,:) = GMVS_DEPART(:,1:YT0%NDIMS,:)+ &
-         & GMVS(:,1:YT0%NDIMS,:)  
-        GFL_DEPART(:,:,1:YGFL%NDIM0,:) = GFL_DEPART(:,:,1:YGFL%NDIM0,:)+ &
-         & GFL(:,:,1:YGFL%NDIM0,:)  
+! Following loop moved from gp_model_ad
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,IBL,JGFL)
+DO JKGLO=1,NGPTOT,NPROMA
+  IBL=(JKGLO-1)/NPROMA+1
+  GMV(:,:,1:YT0%NDIM,IBL)=0.0_JPRB
+  GMVS(:,1:YT0%NDIMS,IBL)=0.0_JPRB
+  DO JGFL=1,YGFL%NUMFLDS
+    IF(YGFLC(JGFL)%LT1) THEN
+      GFL(:,:,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
+      IF(YGFLC(JGFL)%LCDERS) THEN
+        GFL(:,:,YGFLC(JGFL)%MPL,IBL) = 0.0_JPRB
+        GFL(:,:,YGFLC(JGFL)%MPM,IBL) = 0.0_JPRB
       ENDIF
     ENDIF
+  ENDDO
+ENDDO
+!$OMP END PARALLEL DO
 
-  ENDIF
-ELSE
-  CALL GSTATS(35,0) 
-ENDIF
 !    -------------------------------------------------------------------
-!*       5.    NORM LOCALIZATION
-!              -----------------
+!*    7. NORM LOCALIZATION
+!    -------------------------------------------------------------------
 
 IF(CDCONF(5:5) == 'L')THEN
-
   ICSTA=1
-
-  CALL GSTATS(1045,0) 
+  CALL GSTATS(1045,0)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,IOFF)
   DO JKGLO=1,NGPTOT,NPROMA
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
     IOFF=JKGLO
-    GMV(:,:,1:YT0%NDIM,IBL)=0.0_JPRB
-    GMVS(:,1:YT0%NDIMS,IBL)=0.0_JPRB
-    GFL(:,:,1:YGFL%NDIM0,IBL)=0.0_JPRB
     CALL LCNORGGAD (ICSTA,ICEND,&
      & GELAM(IOFF),GELAT(IOFF),GM(IOFF),&
      & GMV(1,1,YT0%MU,IBL) ,GMV(1,1,YT0%MV,IBL) ,GMV(1,1,YT0%MT,IBL),&
      & GFL(1,1,YQ%MP,IBL) ,GMVS(1,YT0%MSP,IBL),&
      & GMVT1(1,1,YT1%MU,IBL) ,GMVT1(1,1,YT1%MV,IBL) ,GMVT1(1,1,YT1%MT,IBL),&
-     & GFLT1(1,1,YQ%MP1,IBL) ,GMVT1S(1,YT1%MSP,IBL))  
+     & GFLT1(1,1,YQ%MP1,IBL) ,GMVT1S(1,YT1%MSP,IBL))
   ENDDO
 !$OMP END PARALLEL DO
-  CALL GSTATS(1045,1) 
-  LLALT0 = .TRUE.
+  CALL GSTATS(1045,1)
 ENDIF
-!    -------------------------------------------------------------------
-!*       4.   ADJOINT MODEL
-!             --------------
+
+!     ------------------------------------------------------------------
+!*       5.    GRIDPOINT MODEL (ADJOINT).
+!     ------------------------------------------------------------------
+
+CALL GSTATS(35,0)
 
 IF (CDCONF(4:4) /= '0') THEN
 
-!*       3.2  READ UPPER AIR GRIDPOINT FILE
+!*       5.2  Model Error Forcing
+  IF (LMODERR.AND.NTYPE_MODERR==2.AND.LLMODEL) CALL ADDMODERRAD
 
-  IF (LSPRT) THEN
-!$OMP PARALLEL DO PRIVATE(JKGLO,IBL,IST,IEND)
-    DO JKGLO=1,NGPTOT,NPROMA
-      IBL=(JKGLO-1)/NPROMA+1
-      IST =1
-      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-      CALL CTVTOT5(1,IEND,GMV5(1,1,YT5%MT,IBL),GFL5(1,1,YQ%MP5,IBL))
+!*       5.1  Gridpoint Model
+  CALL GP_MODEL_AD(CDCONF)
+
+ENDIF
+
+!     ------------------------------------------------------------------
+!*       4.    COMPARISON WITH OBSERVATIONS
+!     ------------------------------------------------------------------
+
+IF (CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
+
+  CALL GSTATS(35,1)
+
+!*       4.3 LAGGED PART OF COMPUTATIONS.
+
+  IF (LOBS) THEN
+    ALLOCATE(ZOBBUF1(NASLB1,NFLDOBB1))
+    CALL GSTATS(1042,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JFLD)
+    DO JFLD=1,NFLDOBB1
+      ZOBBUF1(:,JFLD) = 0.0_JPRB
     ENDDO
 !$OMP END PARALLEL DO
-  ENDIF
+    CALL GSTATS(1042,1)
+    CALL COBSLAGAD(NASLB1,ZOBBUF1)
 
-  CALL GP_MODEL_AD(CDCONF,LLALT0)
+!*       4.2 DISTRIBUTED MEMORY : COMMUNICATION BETWEEN PROCESSORS
 
-  IF (LSPRT) THEN
-!$OMP PARALLEL DO PRIVATE(JKGLO,IBL,IST,IEND)
-    DO JKGLO=1,NGPTOT,NPROMA
+    ZPARITY(1:2*NFLEVG) = -1
+    ZPARITY(2*NFLEVG+1:NFLDOBB1) = 1
+    IF(.NOT.ALLOCATED(MASK_SL1)) ALLOCATE(MASK_SL1(NASLB1+4))
+    CALL SLEXTPOLAD(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
+     & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
+     & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
+     & IDUMARR,MASK_SL1,IDUMARR,&
+     & NFLDOBB1,ZOBBUF1,ZPARITY)
+! COMMUNICATION NOT NEEDED
+
+    CALL GSTATS(35,0)
+
+    IF (LTESTADJ) THEN
+      ZOBBUF1(:,:) = 0.0_JPRB
+    ENDIF
+
+!*       4.1 NON-LAGGED PART OF COMPUTATIONS
+
+    CALL GSTATS(1043,0)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,ICENDE,IBL,IOFF)
+    DO JKGLO=1,IGPCOMP,NPROMA
+      ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
+      ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
       IBL=(JKGLO-1)/NPROMA+1
-      IST =1
-      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-      CALL CTVTOTAD(1,IEND,&
-       & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
-       & GMV5(1,1,YT5%MT,IBL),GFL5(1,1,YQ%MP5,IBL))
+      IOFF=JKGLO
+
+      IF (LMODERR.AND.NTYPE_MODERR==3) THEN
+        CALL ADDMODBIASAD(ICEND,IBL,JKGLO,ZOBBUF1,GPMODERR)
+      ENDIF
+
+      CALL COBSAD(1,ICEND,JKGLO,ICENDE,&
+       & GM(IOFF),&
+       & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
+       & ZOBBUF1,'COBSAD')
     ENDDO
 !$OMP END PARALLEL DO
-  ENDIF
+    CALL GSTATS(1043,1)
+    DEALLOCATE(ZOBBUF1)
 
+    IF (LIDMODEL) THEN
+      GMV_DEPART(:,:,1:YT0%NDIM,:) =GMV_DEPART(:,:,1:YT0%NDIM,:)+ &
+       & GMV(:,:,1:YT0%NDIM,:)
+      GMVS_DEPART(:,1:YT0%NDIMS,:) = GMVS_DEPART(:,1:YT0%NDIMS,:)+ &
+       & GMVS(:,1:YT0%NDIMS,:)
+      GFL_DEPART(:,:,1:YGFL%NDIM0,:) = GFL_DEPART(:,:,1:YGFL%NDIM0,:)+ &
+       & GFL(:,:,1:YGFL%NDIM0,:)
+    ENDIF
+  ENDIF
+ENDIF
+
+!    -------------------------------------------------------------------
+!*       3.    INITIAL GRIDPOINT COMPUTATIONS
+!    -------------------------------------------------------------------
+
+!*       3.3  Weak Constraints 4D-Var
+IF (LMODERR.AND.NTYPE_MODERR==1.AND.LLMODEL) CALL WEAK_CONSTRAINT_AD
+
+!*       3.2 CONVERSION OF TTx ARRAY FROM 'TV' TO T
+
+IF (LSPRT) THEN
+!$OMP PARALLEL DO PRIVATE(JKGLO,IBL,IST,IEND)
+  DO JKGLO=1,NGPTOT,NPROMA
+    IBL=(JKGLO-1)/NPROMA+1
+    IST =1
+    IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    CALL CTVTOTAD(1,IEND,&
+     & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
+     & GMV5(1,1,YT5%MT,IBL),GFL5(1,1,YQ%MP5,IBL))
+  ENDDO
+!$OMP END PARALLEL DO
 ENDIF
 
 CALL GSTATS(35,1)
 
-!    -------------------------------------------------------------------
-!*       3.   IDENTITY MODEL
-!             --------------
+!*       3.x IDENTITY MODEL
 IF(CDCONF(3:3) /= '0')THEN
   IF (LIDMODEL .AND. CDCONF(6:6) == 'V') THEN
     GMV(:,:,1:YT0%NDIM,:) = GMV_DEPART(:,:,1:YT0%NDIM,:)

@@ -18,20 +18,22 @@ shared_code(int *rc,
   int end_mark_printed = 0;
   
   while ((c = fgetc(fp)) != EOF) {
-    (*rc)++;
-    if (newline && start_mark) {
-      fprintf(fpout,"%s", start_mark);
-      start_mark_printed = 1;
-      newline = 0;
-      end_mark_printed = 0;
-    }
-    newline = (c == '\n');
-    if (newline && end_mark) {
-      fprintf(fpout,"%s", end_mark);
-      end_mark_printed = 1;
-    }
-    if (c == '"' &&  backslash_dblquote) fprintf(fpout,"\\");
-    fprintf(fpout,"%c", c);
+    if (c != '\\') {
+      (*rc)++;
+      if (newline && start_mark) {
+	fprintf(fpout,"%s", start_mark);
+	start_mark_printed = 1;
+	newline = 0;
+	end_mark_printed = 0;
+      }
+      newline = (c == '\n');
+      if (newline && end_mark) {
+	fprintf(fpout,"%s", end_mark);
+	end_mark_printed = 1;
+      }
+      if (c == '"' &&  backslash_dblquote) fprintf(fpout,"\\");
+      fprintf(fpout,"%c", c);
+    } /* if (c != '\\') */
   } /* while ((c = fgetc(fp)) != EOF) */
   
   if (start_mark_printed && !end_mark_printed && end_mark) {

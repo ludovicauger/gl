@@ -1,0 +1,239 @@
+MODULE VEVAPTL_MOD
+CONTAINS
+SUBROUTINE VEVAPTL (KIDIA,KFDIA,KLON,&
+ & LDLAND, PTMST , PRVDIFTS,&
+ & PTMLEV5 , PQMLEV5 , PAPHMS5, PTSM1M5,&
+ & PVGRAT, PCVS5 , PCVW5  , PQS5,&
+ & PCFQ5 , PHUM5 , PWET5  , PCPTS5, &
+ & PCSAT5, PCAIR5, &
+ & PTMLEV  , PQMLEV  , PAPHMS , PTSM1M, &
+ & PCVS  , PCVW  , PQS, &
+ & PCFQ  , PHUM  , PWET   , PCPTS,&
+ & PCSAT , PCAIR)  
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOS_CST   , ONLY : RG       ,RD       ,RCPD     ,RETV
+USE YOS_THF   , ONLY : RVTMP2
+
+!     ------------------------------------------------------------------
+
+!**   *VEVAPTL* - COMPUTE EQUIVALENT EVAPOTRANSPIRATION EFFICIENCY
+!                   (Tangent linear)
+
+!     P. Viterbo   ECMWF    22/06/2005     Externalise surf
+
+!     based on
+
+!     J.F. MAHFOUF          E.C.M.W.F.    02/10/95
+
+!     adapted from
+
+!     A.C.M. BELJAARS       E.C.M.W.F.    18/01/90.
+
+!     OBUKHOV-L UPDATE      ACMB          26/03/90.
+!     (MAINLY TECHNICAL; TO MAKE CODE MORE READABLE)
+
+!     PURPOSE
+!     -------
+
+!     COMPUTE EQUIVALENT EVAPOTRANSPIRATION EFFICIENCY
+
+!     INTERFACE
+!     ---------
+
+!     *VEVAPTL* IS CALLED BY *VDFMAINTL*
+
+!     INPUT PARAMETERS (INTEGER):
+
+!     *KIDIA*        START POINT
+!     *KFDIA*        END POINT
+!     *KLON*         NUMBER OF GRID POINTS PER PACKET
+
+!     INPUT PARAMETER (LOGICAL):
+
+!     *LDLAND*       TRUE OVER LAND
+
+!     INPUT PARAMETERS (REAL):
+
+!     *PTMST*        TIME STEP
+!     *PRVDIFTS*     Semi-implicit factor for vertical diffusion discretization
+!     *PTMLEV5*        TEMPERATURE AT T-1                    (Trajectory)
+!     *PQMLEV5*        SPECIFIC HUMUDITY AT T-1              (Trajectory)
+!     *PAPHMS5*      PRESSURE AT T-1                       (Trajectory)
+!     *PTSM1M5*      SURFACE TEMPERATURE                   (Trajectory)
+!     *PCVS5*        SNOW COVER (FRACTION)                 (Trajectory)
+!     *PCVW5*        SKIN RESERVOIR COVER (FRACTION)       (Trajectory)
+!     *PQS5*         SATURATION Q AT SURFACE               (Trajectory)
+!     *PCFQ5*        PROP. TO EXCH. COEFF. FOR MOISTURE(C-STAR IN DOC.)
+!                    (SURFACE LAYER ONLY)                  (Trajectory)
+!     *PHUM5*        RELATIVE HUMIDITY OVER BARE SOIL      (Trajectory)
+!     *PWET5*        STOMATAL RESISTANCE                   (Trajectory) 
+
+!     *PTMLEV*         TEMPERATURE AT T-1
+!     *PQMLEV*         SPECIFIC HUMUDITY AT T-1
+!     *PAPHMS*       PRESSURE AT T-1
+!     *PTSM1M*       SURFACE TEMPERATURE
+!     *PVGRAT*       VEGETATION RATIO
+!     *PCVS*         SNOW COVER (FRACTION)
+!     *PCVW*         SKIN RESERVOIR COVER (FRACTION)
+!     *PQS*          SATURATION Q AT SURFACE
+!     *PCFQ*         PROP. TO EXCH. COEFF. FOR MOISTURE(C-STAR IN DOC.)
+!                    (SURFACE LAYER ONLY)
+!     *PHUM*         RELATIVE HUMIDITY OVER BARE SOIL
+!     *PWET*         STOMATAL RESISTANCE
+
+!     OUTPUT PARAMETERS (REAL):
+
+!     *PCPTS5*       DRY STATIC ENRGY AT SURFACE           (Trajectory)
+!     *PCSAT5*       MULTIPLICATION FACTOR FOR QS AT SURFACE
+!                    FOR SURFACE FLUX COMPUTATION          (Trajectory)
+!     *PCAIR5*       MULTIPLICATION FACTOR FOR Q AT LOWEST MODEL LEVEL
+!                    FOR SURFACE FLUX COMPUTATION          (Trajectory)
+
+!     *PCPTS*        DRY STATIC ENRGY AT SURFACE
+!     *PCSAT*        MULTIPLICATION FACTOR FOR QS AT SURFACE
+!                    FOR SURFACE FLUX COMPUTATION
+!     *PCAIR*        MULTIPLICATION FACTOR FOR Q AT LOWEST MODEL LEVEL
+!                    FOR SURFACE FLUX COMPUTATION
+
+!     METHOD
+!     ------
+
+!     SEE DOCUMENTATION
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+LOGICAL           ,INTENT(IN)    :: LDLAND(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMST 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQMLEV5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHMS5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSM1M5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVGRAT(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVS5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVW5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCFQ5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHUM5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWET5(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPTS5(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSAT5(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCAIR5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHMS(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSM1M(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVS(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVW(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCFQ(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHUM(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWET(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPTS(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSAT(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCAIR(:) 
+INTEGER(KIND=JPIM) :: JL
+
+REAL(KIND=JPRB) :: Z1S, Z1S5, ZCONS, ZCONS12, ZCONS5, ZFR12,&
+ & ZFR125, ZFR3, ZFR34, ZFR345, ZFR35, ZFR4, &
+ & ZFR45, ZZWET, ZZWET5  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+!*       1.     INITIALIZE CONSTANTS
+!               ---------- ----------
+
+IF (LHOOK) CALL DR_HOOK('VEVAPTL_MOD:VEVAPTL',0,ZHOOK_HANDLE)
+ZCONS12 = (PRVDIFTS*PTMST*RG)/RD
+
+!     ------------------------------------------------------------------
+
+!          2.    COMPUTE EQUIVALENT EFFICIENCY FOR EVAPORATION
+!                ------- ---------- ---------- --- -----------
+
+DO JL = KIDIA, KFDIA
+  IF (LDLAND(JL).AND.PQMLEV5(JL) <= PQS5(JL)) THEN
+    ZCONS  =  ZCONS12*PAPHMS (JL)/&
+     & (PTMLEV5(JL)   *(1.0_JPRB+RETV*PQMLEV5(JL)))-&
+     & ZCONS12*PAPHMS5(JL)*PTMLEV(JL)/&
+     & (PTMLEV5(JL)**2*(1.0_JPRB+RETV*PQMLEV5(JL)))-&
+     & ZCONS12*PAPHMS5(JL)*RETV*PQMLEV(JL)/&
+     & (PTMLEV5(JL)*(1.0_JPRB+RETV*PQMLEV5(JL))**2)  
+    ZCONS5 =  ZCONS12*PAPHMS5(JL)/&
+     & (PTMLEV5(JL)*(1.0_JPRB+RETV*PQMLEV5(JL)))  
+    ZZWET  = (PWET(JL)*ZCONS5-PWET5(JL)*ZCONS)/ZCONS5**2
+    ZZWET5 =  PWET5(JL)/ZCONS5
+
+!             COMPUTE SURFACE FRACTIONS:
+!             ZFR12: SNOW+WET SKIN   ; FLUX PROP. TO (QS-Q1)
+!             ZFR3 : DRY VEGETATION  ; FLUX PROP. TO (QS-Q1)/(1+CQ*U*R)
+!             ZFR4 : BARE SOIL       ; FLUX PROP. TO (H*QS-Q1) (IF POS.)
+
+    ZFR12  = PCVS (JL)+(1.0_JPRB-PCVS5(JL))*PCVW (JL) -PCVS (JL) *PCVW5(JL)
+    ZFR125 = PCVS5(JL)+(1.0_JPRB-PCVS5(JL))*PCVW5(JL)
+    ZFR34  =    -PCVS (JL) *(1.0_JPRB-PCVW5(JL)) -&
+     & (1.0_JPRB-PCVS5(JL))*    PCVW (JL)  
+    ZFR345 = (1.0_JPRB-PCVS5(JL))*(1.0_JPRB-PCVW5(JL))
+    ZFR3  = PVGRAT(JL)*ZFR34
+    ZFR35 = PVGRAT(JL)*ZFR345
+    ZFR4  = (1.0_JPRB-PVGRAT(JL))*ZFR34
+    ZFR45 = (1.0_JPRB-PVGRAT(JL))*ZFR345
+    IF (PHUM5(JL) <= PQMLEV5(JL)/PQS5(JL)) THEN
+      PCSAT (JL) = ZFR12 +ZFR3 /(1.0_JPRB+PCFQ5(JL)*ZZWET5) -&
+       & ZFR35*PCFQ (JL)*ZZWET5/&
+       & (1.0_JPRB+PCFQ5(JL)*ZZWET5)**2 -&
+       & ZFR35*PCFQ5(JL)*ZZWET /&
+       & (1.0_JPRB+PCFQ5(JL)*ZZWET5)**2  
+      PCSAT5(JL) = ZFR125+ZFR35/(1.0_JPRB+PCFQ5(JL)*ZZWET5)
+      PCAIR (JL) = ZFR12 +ZFR3 /(1.0_JPRB+PCFQ5(JL)*ZZWET5) -&
+       & ZFR35*PCFQ (JL)*ZZWET5/&
+       & (1.0_JPRB+PCFQ5(JL)*ZZWET5)**2 -&
+       & ZFR35*PCFQ5(JL)*ZZWET /&
+       & (1.0_JPRB+PCFQ5(JL)*ZZWET5)**2  
+      PCAIR5(JL) = ZFR125+ZFR35/(1.0_JPRB+PCFQ5(JL)*ZZWET5)
+    ELSE
+      PCSAT (JL) = ZFR12 +ZFR3 /(1.0_JPRB+PCFQ5(JL)*ZZWET5)-&
+       & ZFR35*PCFQ (JL)*ZZWET5/&
+       & (1.0_JPRB+PCFQ5(JL)*ZZWET5)**2 -&
+       & ZFR35*PCFQ5(JL)*ZZWET /&
+       & (1.0_JPRB+PCFQ5(JL)*ZZWET5)**2 +&
+       & ZFR4 *PHUM5(JL) +&
+       & ZFR45*PHUM (JL)   
+      PCSAT5(JL) = ZFR125+ZFR35/(1.0_JPRB+PCFQ5(JL)*ZZWET5)+ZFR45*PHUM5(JL)
+      PCAIR (JL) = ZFR12 +ZFR3 /(1.0_JPRB+PCFQ5(JL)*ZZWET5)-&
+       & ZFR35*PCFQ (JL)*ZZWET5/&
+       & (1.0_JPRB+PCFQ5(JL)*ZZWET5)**2 -&
+       & ZFR35*PCFQ5(JL)*ZZWET /&
+       & (1.0_JPRB+PCFQ5(JL)*ZZWET5)**2 +&
+       & ZFR4   
+      PCAIR5(JL) = ZFR125+ZFR35/(1.0_JPRB+PCFQ5(JL)*ZZWET5)+ZFR45
+    ENDIF
+  ELSE
+    PCSAT (JL) = 0.0_JPRB
+    PCSAT5(JL) = 1.0_JPRB
+    PCAIR (JL) = 0.0_JPRB
+    PCAIR5(JL) = 1.0_JPRB
+  ENDIF
+  Z1S  = RCPD*PTSM1M (JL)
+  Z1S5 = RCPD*PTSM1M5(JL)
+  PCPTS (JL) = Z1S *(1.0_JPRB+RVTMP2*(PCSAT5(JL)*PQS5(JL)+&
+   & (1.0_JPRB-PCAIR5(JL))*PQMLEV5(JL))) +&
+   & Z1S5*RVTMP2*(PCSAT (JL)*PQS5(JL)+&
+   & PCSAT5(JL)*PQS (JL)+&
+   & (1.0_JPRB-PCAIR5(JL))*PQMLEV (JL)-&
+   & PCAIR (JL) *PQMLEV5(JL))  
+  PCPTS5(JL) = Z1S5*(1.0_JPRB+RVTMP2*(PCSAT5(JL)*PQS5(JL)+&
+   & (1.0_JPRB-PCAIR5(JL))*PQMLEV5(JL)))  
+ENDDO
+IF (LHOOK) CALL DR_HOOK('VEVAPTL_MOD:VEVAPTL',1,ZHOOK_HANDLE)
+END SUBROUTINE VEVAPTL
+END MODULE VEVAPTL_MOD

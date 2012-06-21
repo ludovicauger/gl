@@ -1,5 +1,5 @@
        PROGRAM bufr2odb
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM, JPRB
 !
 !
 !**** *bufr2odb*
@@ -49,10 +49,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
  USE bufr_module
  USE varindex_module
  USE getval_module
+ USE yomoml, only : OML_LOCK_KIND, OML_MAX_THREADS, OML_MY_THREAD, &
+                  & OML_INIT_LOCK, OML_SET_LOCK, OML_UNSET_LOCK
  USE YOMHOOK, ONLY : LHOOK, DR_HOOK
 
 #ifdef NAG
- use f90_unix_env,  only: getenv, iargc, getarg
+ use f90_unix_env,  only: iargc, getarg
  use f90_unix_proc, only: sleep
 #endif
     implicit none
@@ -69,7 +71,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM)                 :: iret,ierr
     INTEGER(KIND=JPIM)                 :: iword
     INTEGER(KIND=JPIM)                 :: nbytpw
-    INTEGER(KIND=JPIM)                 :: i,j 
+    INTEGER(KIND=JPIM)                 :: i,j,jj
     INTEGER(KIND=JPIM)                 :: n
     INTEGER(KIND=JPIM)                 :: narg
 #ifndef NAG
@@ -81,7 +83,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM)                 :: myproc,nproc,pid
     INTEGER(KIND=JPIM)                 :: thinning
     INTEGER(KIND=JPIM)                 :: total_pools
-    INTEGER(KIND=JPIM)                 :: pool_no_default
     INTEGER(KIND=JPIM)                 :: excess_pools
     INTEGER(KIND=JPIM)                 :: add_pool
 
@@ -91,18 +92,20 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     character(len=256), dimension(300) :: carg
     character(len=10)                 :: copen
     character(len=256)                :: file
-    character(len=12)                 :: cdigit
+    character(len=20)                 :: cdigit
    
     INTEGER(KIND=JPIM)                 :: no_messages
     character(len=6)        :: no_mess
 
     INTEGER(KIND=JPIM), parameter      :: nmax_stype = 255
-    logical                   :: lstype(nmax_stype), LL_error
+    logical                   :: lstype(nmax_stype), LL_error, LLrepack
     INTEGER(KIND=JPIM)                 :: istype, istype_prev
     REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
+    REAL(KIND=JPRB)                    :: ZHOOK_HANDLE_OMP
     INTEGER(KIND=JPIM)                 :: INDENT, IMODLEV
-
-    IF (LHOOK) CALL DR_HOOK('BUFR2ODB',0,ZHOOK_HANDLE)
+    INTEGER(KIND=JPIM)                 :: INUMT, IT, number_of_pools_actual, izero
+    INTEGER(KIND=JPIM), allocatable    :: pool_list(:)
+    INTEGER(KIND=OML_LOCK_KIND), allocatable :: ilock(:)
 
 !----------------------------------------------------------------------------------
 !   Initialize parallel processing
@@ -113,17 +116,18 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
     rc=ODB_init(myproc=myproc,nproc=nproc,pid=pid)
 
+    IF (LHOOK) CALL DR_HOOK('BUFR2ODB',0,ZHOOK_HANDLE)
 
 !----------------------------------------------------------------------------------
 
 !   Get program arguments
 
     imodlev = 0 ! No. of model levels (sensed from $LEVELS)
-    call getenv("LEVELS",cdigit)
-    if (cdigit /= ' ') read(cdigit,*) imodlev
+    call codb_getenv("LEVELS",cdigit)
+    if (cdigit /= ' ') read(cdigit,'(i20)') imodlev
 
     no_messages = -1
-    call getenv("NUM_MESS",no_mess)
+    call codb_getenv("NUM_MESS",no_mess)
     if (no_mess /= ' ') then
       read(no_mess,*) no_messages
     endif
@@ -238,22 +242,44 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     n=0
     pool_no=pool_number
 
-    POOL_LOOP: do pool_no_default=1,number_of_pools
+    allocate(pool_list(number_of_pools))
+    pool_list(:) = 0
+    number_of_pools_actual = 0
 
-    if (ODBMP_physproc(pool_no_default) /= myproc) cycle POOL_LOOP
+    do jj=1,number_of_pools
+      if (ODBMP_physproc(jj) /= myproc) cycle
+      number_of_pools_actual = number_of_pools_actual + 1
+      pool_list(number_of_pools_actual) = jj + pool_no - 1
+    enddo
 
-    pool_number= pool_no_default  + pool_no - 1
+    allocate(ilock(number_of_pools_actual))
+    do jj=1,number_of_pools_actual
+      CALL OML_INIT_LOCK(ilock(jj))
+      CALL OML_SET_LOCK(ilock(jj))
+    enddo
 
-    write(cdigit,'(i12)') pool_no_default
+   izero = 0
+   INUMT = OML_MAX_THREADS()
+   LLrepack = .TRUE.
+
+!$OMP PARALLEL FIRSTPRIVATE(izero) PRIVATE(ZHOOK_HANDLE_OMP,rc,IT,jj) IF (INUMT > 1)
+   IT = OML_MY_THREAD()
+   IF (LHOOK) CALL DR_HOOK('BUFR2ODB:OMP_REGION',0,ZHOOK_HANDLE_OMP)
+
+!$OMP MASTER
+  POOL_LOOP: do jj=1,number_of_pools_actual
+
+    pool_number = pool_list(jj)
+
+    write(cdigit,'(i20)') pool_number
     write(file,'(a,".",a)') trim(input_file),trim(adjustl(cdigit))
 
 !-- Read in bufr file 
 !   -----------------
 
-
 !   Open input file
 
-    write(0,*) myproc,': Opening BUFR-file "'//trim(file)//'" : pool#',pool_number
+    write(0,*) myproc,it,': Opening BUFR-file "'//trim(file)//'" : pool#',pool_number
 
     iret=0
     call pbopen(iunit,trim(file),'r',iret)
@@ -511,7 +537,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
          if (istype > 0 .and. istype <= nmax_stype) then
            if (lstype(istype)) then
              write(0,*) myproc,': ***Warning: Unsupported subtype=',istype,' found ; skipped'
-             lstype(istype) = .FALSE. ! Prevents multiple prints per processor for this subtype
+             lstype(istype) = .FALSE. ! Prevent multiple prints per processor for this subtype
            endif
          endif
 
@@ -519,16 +545,44 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
     end do ! while(iret == 0)
 
+!!    write(0,*) myproc,it,': Releasing lock ',jj,' ...'
+    CALL OML_UNSET_LOCK(ilock(jj))
+
     call pbclose(iunit, iret)
 
+    IF (INUMT == 1 .and. jj < number_of_pools_actual) then
+      rc = ODB_swapout(h, '*', poolno=pool_list(jj), save=.TRUE., repack=LLrepack)
+    ENDIF
+  
+  end do POOL_LOOP ! do jj=1,number_of_pools_actual
+!$OMP END MASTER
+
 !-- finish with poolno=pool_number (release it also from memory -- after save)
+!   Note: Now with openmp, one non-master thread in turn takes care of ODB-saving the PREVIOUS pool,
+!   so that the processing of the next pool (by the master) is not held, but can go ahead (see NOWAIT)
 
-    rc = ODB_swapout(h, '*', poolno=pool_number, save=.TRUE.)
-
-    end do POOL_LOOP ! do pool_no_default=1,number_of_pools
+  IF (INUMT > 1) THEN
+!$OMP DO SCHEDULE(dynamic,1)
+    !-- Note: we start from index izero=0 (=do nothing) in order to allocate that for the (possible) thread#1.
+    !         All but last pool (since ODB_close() takes care of the last)
+    do jj=izero,number_of_pools_actual-1
+      if (jj <= 0) cycle
+!!      write(0,*) myproc,it,': Acquiring lock ',jj,' ...'
+      CALL OML_SET_LOCK(ilock(jj))
+      if (myproc == 1) write(0,*) myproc,it,': Calling ODB_swapout() for ',jj
+      rc = ODB_swapout(h, '*', poolno=pool_list(jj), save=.TRUE., repack=LLrepack)
+      if (myproc == 1) write(0,*) myproc,it,'> ODB_swapout() for ',jj,' done.'
+    enddo
+!$OMP END DO NOWAIT
+  ENDIF
+  IF (LHOOK) CALL DR_HOOK('BUFR2ODB:OMP_REGION',1,ZHOOK_HANDLE_OMP)
+!$OMP END PARALLEL
 
     print*,myproc,': Number of bufr messages processed ', n
     if (myproc == 1) print*,'Thinning applied ', thinning
+
+    deallocate(pool_list)
+    deallocate(ilock)
 
 !-- Close database with save
 
@@ -537,9 +591,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     rc = ODB_close(h, save=.TRUE.)
 
     rc = ODB_end()
-
-!    INDENT = 0
-!    IF (MYPROC == 1) CALL C_DRHOOK_PRINT(0,1,2,INDENT)
 
     IF (LHOOK) CALL DR_HOOK('BUFR2ODB',1,ZHOOK_HANDLE)
 

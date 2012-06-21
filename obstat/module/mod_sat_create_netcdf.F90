@@ -41,6 +41,7 @@ MODULE mod_sat_create_netcdf
 !            20050127   Gerald van der Grijn: added flag dim. for hov and geo netCDF
 !            200503     Gerald van der Grijn: added mode 'tcwv'
 !            200504     Gerald van der Grijn: added mode 'dmsprainy'
+!            200508     Vanda Costa Bechtold: added o3msg mode 
 !
 ! Code Description:
 ! Language: Fortran 90.
@@ -228,7 +229,7 @@ IMPLICIT NONE
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
-  CASE ('o3')
+  CASE ('o3','o3msg')
      title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('o3knmi')
      title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)//' (KNMI)'
@@ -367,6 +368,7 @@ IMPLICIT NONE
   iret = nf_put_att_text(ncid, id_level, 'units', 4, 'none')
   call check_err(iret)
   IF (TRIM(mode) == 'o3' .OR. TRIM(mode) == 'o3knmi' &
+      .OR. TRIM(mode) =='o3msg' &
       .OR. TRIM(mode) == 'pwc' .OR. TRIM(mode) == 'temp' &
       .OR. TRIM(mode) == 'amv_vd'  &
       .OR. TRIM(mode) == 'amv_u'     .OR. TRIM(mode) == 'amv_v'  &
@@ -424,7 +426,7 @@ IMPLICIT NONE
   call check_err(iret)
 
   SELECT CASE (TRIM(mode))
-  CASE ('o3','o3knmi','pwc','tcwv')
+  CASE ('o3','o3knmi','o3msg','pwc','tcwv')
     cunit = 'kg/m2'
   CASE ('temp')
     cunit = 'K'
@@ -771,7 +773,7 @@ IMPLICIT NONE
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)   
-  CASE ('o3')
+  CASE ('o3','o3msg')
      title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('o3knmi')
      title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)//' (KNMI)'
@@ -930,6 +932,7 @@ IMPLICIT NONE
   iret = nf_put_att_text(ncid, varid_chan, 'units', 4, 'none')
   call check_err(iret)
   IF (TRIM(mode) == 'o3' .OR. TRIM(mode) == 'o3knmi' &
+      .OR. TRIM(mode) == 'o3msg' &
       .OR. TRIM(mode) == 'pwc' .OR. TRIM(mode) == 'temp' &
       .OR. TRIM(mode) == 'amv_vd'  &
       .OR. TRIM(mode) == 'amv_u'     .OR. TRIM(mode) == 'amv_v'  &
@@ -1012,7 +1015,7 @@ IMPLICIT NONE
 
   
   SELECT CASE (TRIM(mode))
-  CASE ('o3','o3knmi','pwc','tcwv')
+  CASE ('o3','o3knmi','o3msg','pwc','tcwv')
     cunit = 'kg/m2'
   CASE ('temp')
     cunit = 'K'
@@ -1415,7 +1418,7 @@ IMPLICIT NONE
      title='Statistics for Radiances from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('ears')
      title='Statistics for Radiances (EARS) from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)  
-  CASE ('o3')
+  CASE ('o3','o3msg')
      title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)
   CASE ('o3knmi')
      title='Statistics for Ozone from '//TRIM(cname_sat)//' / '//TRIM(cname_instr)//' (KNMI)'
@@ -1581,6 +1584,7 @@ IMPLICIT NONE
   iret = nf_put_att_text(ncid, id_level, 'units', 4, 'none')
   call check_err(iret)
   IF (TRIM(mode) == 'o3' .OR. TRIM(mode) == 'o3knmi' &
+      .OR. TRIM(mode) == 'o3msg' &
       .OR. TRIM(mode) == 'pwc' .OR. TRIM(mode) == 'temp' &
       .OR. TRIM(mode) == 'amv_vd'  &
       .OR. TRIM(mode) == 'amv_u'     .OR. TRIM(mode) == 'amv_v'  &
@@ -1680,7 +1684,7 @@ IMPLICIT NONE
   call check_err(iret)
 
   SELECT CASE (TRIM(mode))
-  CASE ('o3','o3knmi','pwc','tcwv')
+  CASE ('o3','o3knmi','o3msg','pwc','tcwv')
     cunit = 'kg/m2'
   CASE ('temp')
     cunit = 'K'

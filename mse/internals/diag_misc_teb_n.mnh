@@ -1,0 +1,48 @@
+!     ######spl
+SUBROUTINE DIAG_MISC_TEB_n(PANTH)
+!     ###############################################################################
+!
+!!****  *DIAG_MISC-TEB_n * - additional diagnostics for TEB
+!!
+!!    PURPOSE
+!!    -------
+!
+!!**  METHOD
+!!    ------
+!!
+!!    REFERENCE
+!!    ---------
+!!      
+!!
+!!    AUTHOR
+!!    ------
+!!     P. Le Moigne 
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    10/2005
+!!------------------------------------------------------------------
+!
+!
+!
+USE MODD_DIAG_MISC_TEB_n,    ONLY : XANTH, LSURF_MISC_BUDGET
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+       REAL, DIMENSION(:), INTENT(IN) :: PANTH   ! anthropogenic flux
+!
+!*      0.2    declarations of local variables
+!
+!
+!-------------------------------------------------------------------------------------
+!
+!
+IF (LSURF_MISC_BUDGET) THEN
+   XANTH = PANTH
+END IF
+!
+!-------------------------------------------------------------------------------------
+!
+END SUBROUTINE DIAG_MISC_TEB_n

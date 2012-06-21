@@ -6,14 +6,15 @@ use globvar
 use obsdata
 use statsoft
 use bufrcodes
+use general
 
 implicit none
 
-integer k1,k2,k3,jd,ityp,ipar,iins,iitm,iitmloc,js,istatus,iflag,jj,ibin,jp,ji,j2
+integer k1,k2,k3,jd,ityp,ipar,iins,iitm,iitmloc,js,istatus,iflag,jj,ibin,ibin2,ibin3,jp,ji,j2
 integer ihhmm1,iyyyymmdd1,imin1,imin2,ihour1,ihour2,iday1,iday2
 integer imon1,imon2,iyear1,iyear2,imindiff,idatumevent
 integer ii,ij,jq,jt,iairschan,iairsarraysize,imethod,iactive,ifgrej,ivarqcrej,iblacklist,iused,ivarqclev,ilayer
-integer iqclevel,iqcstatus,iinstr,iret,iodstyp,itypwrite,iodspar,iodspres
+integer iqclevel,iqcstatus,iinstr,iret,ibufrtyp,itypwrite,ibufrpar,iodspres
 real zitem,zitem2,zitemwind,zlowinc,zit(10),zrhum(nbfbk_real+nbfbk_int)
 real ztime,zlat,zlon,zpre,zreal,zffm,zhmod,zval,zhour
 real zvitem(nbfbk_real+nbfbk_int+1:nbfbk_real+nbfbk_int+nvirtual)  !virtual items
@@ -80,8 +81,8 @@ loopdata : do jd=1,nbdata
   if (iverb>2) print*,'updsoft: loopdata index=',jd
   lwildcarded=.false.
   ityp=mfbk(jd,irtyp)
-  if (.not.ltypeok(ityp)) cycle loopdata
   ipar=int(rfbk(jd,idtyp))
+  if (.not.ltypeok(ityp)) cycle loopdata
   iins=mfbk(jd,irins)
   zlat=rfbk(jd,irlat)
   zlon=rfbk(jd,irlon)
@@ -460,6 +461,14 @@ loopdata : do jd=1,nbdata
 
     endif
 
+    if (lwrbufrtypes.and..not.llbufr) then
+      ibufrtyp=iodb2bufrtyp(ityp)
+      ibufrpar=sta(js)%bufrpar(1)
+     else
+      ibufrtyp=ityp
+      ibufrpar=ipar
+    endif
+
     if (sta(js)%kind==1) then
 
       ! ---- Update classic rms plot stats. ---------------------------
@@ -522,8 +531,90 @@ loopdata : do jd=1,nbdata
           endif
           zreal=(zpre-sta(js)%refval)/sta(js)%sizebin
           ibin=floor(zreal) + 1
+
         endif
         ibin=max(1,min(ibin,sta(js)%nbbin))    ! extremal bins catch outsiders 
+      endif
+      ibin2=1 
+      if (sta(js)%coorditem2 .ne. 0) then
+        ! the binning is according to parameter sta(js)%coorditem2
+        iitm=sta(js)%coorditem2
+        iitmloc=ifbkloc(iitm)
+        if (iitmloc<=nbfbk_real) then
+          zpre=rfbk(jd,iitmloc)
+        elseif ((iitmloc>nbfbk_real).and. &
+                (iitmloc<=nbfbk_real+nbfbk_int)) then
+          zpre=mfbk(jd,iitmloc)
+        elseif ((iitmloc>nbfbk_real+nbfbk_int).and. &
+                (iitmloc<=nbfbk_real+nbfbk_int+nvirtual)) then
+          zpre=zvitem(iitmloc)
+        else
+          call abor1('Error updsoft:coorditem2 is out of bounds.')
+        endif
+        zreal=(zpre-sta(js)%refval2)/sta(js)%sizebin2
+        ibin2=floor(zreal) + 1
+        ibin2=max(1,min(ibin2,sta(js)%nbbin2))    ! extremal bins catch outsiders 
+      endif
+      ibin3=1
+      if (sta(js)%nbbin3/=0) then  
+        if (sta(js)%coorditem3==0) then  
+          !the default bin index is the vertcoord itself i.e. the channel index
+          if  (iins==78411) then
+            llairs=.true.
+          else
+            llairs=.false.
+          endif 
+          if (llairs) then
+            iairschan=int(rfbk(jd,idpre))
+            if (iairschan.lt.1 .or. iairschan.gt.iairsarraysize) then
+              print*,'upsoft: iairschan: ',iairschan
+              call abor1('upsoft: unacceptable AIRS channel number')
+            else
+              ibin3=mairsindex(iairschan)
+              if (ibin3.lt.0) then
+                print*,'upsoft: AIRS channel ',iairschan, &
+                 'not expected '
+                call abor1('upsoft: unexpected AIRS channel number')
+              endif
+            endif
+          else
+            zpre=rfbk(jd,idpre)
+            if (ibufrtyp==206) then
+              ! For ozone we write layer number, not pressure value
+              ilayer=0   ! default 
+              satpidloop: do jj=1,isatpnbids
+                if (iins==isatpinstrid(jj) .and. &
+                    zpre >= satplower(jj) .and. zpre < satpupper(jj) .and. &
+                    (isatpparam(jj)==ibufrpar .or. isatpparam(jj)==99999)) then
+                  ilayer=isatpbin(jj) 
+                  exit satpidloop
+                endif
+              enddo satpidloop
+              ibin3=ilayer
+            else
+              ibin3=int(zpre)
+            endif
+          endif
+        else
+          ! the binning is according to parameter sta(js)%coorditem3
+          iitm=sta(js)%coorditem3
+          iitmloc=ifbkloc(iitm)
+          if (iitmloc<=nbfbk_real) then
+            zpre=rfbk(jd,iitmloc)
+          elseif ((iitmloc>nbfbk_real).and. &
+                  (iitmloc<=nbfbk_real+nbfbk_int)) then
+            zpre=mfbk(jd,iitmloc)
+          elseif ((iitmloc>nbfbk_real+nbfbk_int).and. &
+                  (iitmloc<=nbfbk_real+nbfbk_int+nvirtual)) then
+            zpre=zvitem(iitmloc)
+          else
+            call abor1('Error updsoft:coorditem is out of bounds.')
+          endif
+          zreal=(zpre-sta(js)%refval3)/sta(js)%sizebin3
+          ibin3=floor(zreal) + 1
+
+        endif
+        ibin3=max(1,min(ibin3,sta(js)%nbbin3))    ! extremal bins catch outsiders 
       endif
 
       ! Then, update the statistics arrays.
@@ -552,11 +643,11 @@ loopdata : do jd=1,nbdata
         endif
 
         if (zitem/=rindef) then
-          sta(js)%stat(ibin,ji,idxmin)=min(sta(js)%stat(ibin,ji,idxmin),zitem)
-          sta(js)%stat(ibin,ji,idxmax)=max(sta(js)%stat(ibin,ji,idxmax),zitem)
-          sta(js)%stat(ibin,ji,idxavg)=sta(js)%stat(ibin,ji,idxavg)+zitem
-          sta(js)%stat(ibin,ji,idxrms)=sta(js)%stat(ibin,ji,idxrms)+zitem**2
-          sta(js)%pop(ibin,ji)=sta(js)%pop(ibin,ji)+1
+          sta(js)%stat(ibin,ibin2,ibin3,ji,idxmin)=min(sta(js)%stat(ibin,ibin2,ibin3,ji,idxmin),zitem)
+          sta(js)%stat(ibin,ibin2,ibin3,ji,idxmax)=max(sta(js)%stat(ibin,ibin2,ibin3,ji,idxmax),zitem)
+          sta(js)%stat(ibin,ibin2,ibin3,ji,idxavg)=sta(js)%stat(ibin,ibin2,ibin3,ji,idxavg)+zitem
+          sta(js)%stat(ibin,ibin2,ibin3,ji,idxrms)=sta(js)%stat(ibin,ibin2,ibin3,ji,idxrms)+zitem**2
+          sta(js)%pop(ibin,ibin2,ibin3,ji)=sta(js)%pop(ibin,ibin2,ibin3,ji)+1
         endif
       enddo loopitem1
 
@@ -602,11 +693,11 @@ loopdata : do jd=1,nbdata
           ibin=min(ibin,sta(js)%nbbin)
           ibin=max(ibin,1)
           ! Then, update statistics (the real ones don't care for the binning)
-          sta(js)%stat(1,ji,idxmin)=min(sta(js)%stat(1,ji,idxmin),zitem)
-          sta(js)%stat(1,ji,idxmax)=max(sta(js)%stat(1,ji,idxmax),zitem)
-          sta(js)%stat(1,ji,idxavg)=sta(js)%stat(1,ji,idxavg)+zitem
-          sta(js)%stat(1,ji,idxrms)=sta(js)%stat(1,ji,idxrms)+zitem**2
-          sta(js)%pop(ibin,ji)=sta(js)%pop(ibin,ji)+1
+          sta(js)%stat(1,1,1,ji,idxmin)=min(sta(js)%stat(1,1,1,ji,idxmin),zitem)
+          sta(js)%stat(1,1,1,ji,idxmax)=max(sta(js)%stat(1,1,1,ji,idxmax),zitem)
+          sta(js)%stat(1,1,1,ji,idxavg)=sta(js)%stat(1,1,1,ji,idxavg)+zitem
+          sta(js)%stat(1,1,1,ji,idxrms)=sta(js)%stat(1,1,1,ji,idxrms)+zitem**2
+          sta(js)%pop(ibin,1,1,ji)=sta(js)%pop(ibin,1,1,ji)+1
         endif
       enddo loopitem2
 
@@ -640,25 +731,25 @@ loopdata : do jd=1,nbdata
         endif
 
         if ((zitem/=rindef).and..not.lundef) then
-          sta(js)%stat(1,ji,idxmin)=min(sta(js)%stat(1,ji,idxmin),zitem)
-          sta(js)%stat(1,ji,idxmax)=max(sta(js)%stat(1,ji,idxmax),zitem)
-          sta(js)%stat(1,ji,idxavg)=sta(js)%stat(1,ji,idxavg)+zitem
-          sta(js)%stat(1,ji,idxrms)=sta(js)%stat(1,ji,idxrms)+zitem**2
+          sta(js)%stat(1,1,1,ji,idxmin)=min(sta(js)%stat(1,1,1,ji,idxmin),zitem)
+          sta(js)%stat(1,1,1,ji,idxmax)=max(sta(js)%stat(1,1,1,ji,idxmax),zitem)
+          sta(js)%stat(1,1,1,ji,idxavg)=sta(js)%stat(1,1,1,ji,idxavg)+zitem
+          sta(js)%stat(1,1,1,ji,idxrms)=sta(js)%stat(1,1,1,ji,idxrms)+zitem**2
           if (lactive.and..not.lrejected) then
-            sta(js)%stat(2,ji,idxmin)=min(sta(js)%stat(2,ji,idxmin),zitem)
-            sta(js)%stat(2,ji,idxmax)=max(sta(js)%stat(2,ji,idxmax),zitem)
-            sta(js)%stat(2,ji,idxavg)=sta(js)%stat(2,ji,idxavg)+zitem
-            sta(js)%stat(2,ji,idxrms)=sta(js)%stat(2,ji,idxrms)+zitem**2
+            sta(js)%stat(2,1,1,ji,idxmin)=min(sta(js)%stat(2,1,1,ji,idxmin),zitem)
+            sta(js)%stat(2,1,1,ji,idxmax)=max(sta(js)%stat(2,1,1,ji,idxmax),zitem)
+            sta(js)%stat(2,1,1,ji,idxavg)=sta(js)%stat(2,1,1,ji,idxavg)+zitem
+            sta(js)%stat(2,1,1,ji,idxrms)=sta(js)%stat(2,1,1,ji,idxrms)+zitem**2
           endif
-          sta(js)%pop(idxtot,ji)=sta(js)%pop(idxtot,ji)+1
-          if(lpassive)     sta(js)%pop(idxpas,ji)=sta(js)%pop(idxpas,ji)+1
-          if(lbklisted)    sta(js)%pop(idxblk,ji)=sta(js)%pop(idxblk,ji)+1
+          sta(js)%pop(idxtot,1,1,ji)=sta(js)%pop(idxtot,1,1,ji)+1
+          if(lpassive)     sta(js)%pop(idxpas,1,1,ji)=sta(js)%pop(idxpas,1,1,ji)+1
+          if(lbklisted)    sta(js)%pop(idxblk,1,1,ji)=sta(js)%pop(idxblk,1,1,ji)+1
           if (lrejected.and..not.lbklisted) &
-                           sta(js)%pop(idxfai,ji)=sta(js)%pop(idxfai,ji)+1
+                           sta(js)%pop(idxfai,1,1,ji)=sta(js)%pop(idxfai,1,1,ji)+1
           if (lactive.and..not.lrejected) &
-                           sta(js)%pop(idxuse,ji)=sta(js)%pop(idxuse,ji)+1
+                           sta(js)%pop(idxuse,1,1,ji)=sta(js)%pop(idxuse,1,1,ji)+1
           if (lactive.and.lrejected) &
-                           sta(js)%pop(idxvqc,ji)=sta(js)%pop(idxvqc,ji)+1
+                           sta(js)%pop(idxvqc,1,1,ji)=sta(js)%pop(idxvqc,1,1,ji)+1
         endif
       enddo loopitem
 
@@ -707,11 +798,11 @@ loopdata : do jd=1,nbdata
       endif
   
       ! print listing, mimicking Metview geopoints
-      cfmt='(i3,''#'',f7.2,f8.2,x,i7,x,i8,x,i4.4,'
+      cfmt='(i3,''#'',f7.2,f8.2,1x,i7,1x,i8,1x,i4.4,'
       do jj=1,sta(js)%nbitm
-        cfmt=trim(cfmt)//'x,f11.3,'
+        cfmt=trim(cfmt)//'1x,f11.3,'
       enddo
-      cfmt=trim(cfmt)//'x,a8,x,a10)'
+      cfmt=trim(cfmt)//'1x,a8,1x,a10)'
       ihhmm1=mfbk(jd,irtim)/100
       zit(:)=0.
       do ji=1,min(sta(js)%nbitm,10)
@@ -795,11 +886,11 @@ loopdata : do jd=1,nbdata
         endif
 
         if (zitem/=rindef) then
-          sta(js)%stat(ibin,ji,idxmin)=min(sta(js)%stat(ibin,ji,idxmin),zitem)
-          sta(js)%stat(ibin,ji,idxmax)=max(sta(js)%stat(ibin,ji,idxmax),zitem)
-          sta(js)%stat(ibin,ji,idxavg)=sta(js)%stat(ibin,ji,idxavg)+zitem
-          sta(js)%stat(ibin,ji,idxrms)=sta(js)%stat(ibin,ji,idxrms)+zitem**2
-          sta(js)%pop(ibin,ji)=sta(js)%pop(ibin,ji)+1
+          sta(js)%stat(ibin,1,1,ji,idxmin)=min(sta(js)%stat(ibin,1,1,ji,idxmin),zitem)
+          sta(js)%stat(ibin,1,1,ji,idxmax)=max(sta(js)%stat(ibin,1,1,ji,idxmax),zitem)
+          sta(js)%stat(ibin,1,1,ji,idxavg)=sta(js)%stat(ibin,1,1,ji,idxavg)+zitem
+          sta(js)%stat(ibin,1,1,ji,idxrms)=sta(js)%stat(ibin,1,1,ji,idxrms)+zitem**2
+          sta(js)%pop(ibin,1,1,ji)=sta(js)%pop(ibin,1,1,ji)+1
         endif
       enddo loopitem5
 !
@@ -885,15 +976,8 @@ loopdata : do jd=1,nbdata
         &iyear2,imon2,iday2,ihour2,imin2,imindiff,iret
          call abor1('error in mindiff')
       endif
-      if (lwrbufrtypes.and..not.llbufr) then
-         iodstyp=iodb2bufrtyp(ityp)
-         iodspar=sta(js)%bufrpar(1)
-      else
-         iodstyp=ityp
-         iodspar=ipar
-      endif
       if (iins==99999) then
-         itypwrite=iodstyp
+         itypwrite=ibufrtyp
       else
          itypwrite=iins
       endif
@@ -903,67 +987,26 @@ loopdata : do jd=1,nbdata
          zodslat=rfbk(jd,irlat)
          zodslon=rfbk(jd,irlon)
          iodstypwrite=itypwrite
-	 iodstime=imindiff
+         iodstime=imindiff
       endif
       if (abs(rfbk(jd,idpre)) .lt. 999999.) then
         iodspres=int(rfbk(jd,idpre))
       else
         iodspres=999999
       endif      
-      if (lscatterwrite) then ! ENVISAT instruments layers  
-         if (iins == 60175001 .or. iins == 60175011) ilayer=1 !SCHIAMACHY (ESA/KNMI)
-         if (iins == 60172004 .or. iins == 60161002) then ! GOMOS and MIPAS
-         	if (zpre >= 10. .and. zpre < 20.) then
-				ilayer=1
-         	elseif (zpre >= 20. .and. zpre < 40.) then
-           		ilayer=2
-         	elseif (zpre >= 40. .and. zpre < 70.) then
-           		ilayer=3
-         	elseif (zpre >= 70. .and. zpre < 110.) then
-           		ilayer=4
-        	elseif (zpre >= 110. .and. zpre < 170.) then
-           		ilayer=5
-         	elseif (zpre >= 170. .and. zpre < 260.) then
-           		ilayer=6
-         	elseif (zpre >= 260. .and. zpre < 390.) then
-           		ilayer=7
-         	elseif (zpre >= 390. .and. zpre < 610.) then
-           		ilayer=8
-         	elseif (zpre >= 610. .and. zpre < 1000.) then
-           		ilayer=9
-         	elseif (zpre >= 1000. .and. zpre < 2000.) then
-           		ilayer=10
-         	elseif (zpre >= 2000. .and. zpre < 4000.) then
-           		ilayer=11
-         	elseif (zpre >= 4000. .and. zpre < 6000.) then
-           		ilayer=12
-         	elseif (zpre >= 6000. .and. zpre < 8000.) then
-           		ilayer=13
-         	elseif (zpre >= 8000. .and. zpre < 10000.) then
-           		ilayer=14
-         	elseif ((zpre >= 10000. .and. zpre <= 12000.) .and. &
-                   &(iodspar == 12101)) then
-           		ilayer=15
-         	elseif ((zpre >= 10000. .and. zpre <= 15000.) .and. &
-                   &(iodspar == 15020 .or. iodspar == 13098)) then
-           		ilayer=15
-         	elseif ((zpre >= 12000. .and. zpre <= 15000.) .and. &
-                   &(iodspar == 12101)) then
-           		ilayer=16
-         	else   
-           		ilayer=00
-         	endif
-            if ((zpre >= 100. .and. zpre <= 10000.) .and. &
-               &(iins == 60161002) .and. &
-               &(iodspar == 15020 .or. iodspar == 13098)) then
-                ilayer=16
-            endif
-            if ((zpre >= 100. .and. zpre <= 7500.) .and. &
-               &(iins == 60172004) .and. &
-               &(iodspar == 15020 .or. iodspar == 13098)) then
-                ilayer=16
-            endif
-		 endif
+      if (lscatterwrite) then 
+        ! Determine ENVISAT and NOAA ozone instruments layers based on
+        ! definitions specified in the general.cfg file
+
+        ilayer=0   ! default 
+        satpidloop1: do jj=1,isatpnbids
+          if (iins==isatpinstrid(jj) .and. &
+              zpre >= satplower(jj) .and. zpre < satpupper(jj) .and. &
+              (isatpparam(jj)==ibufrpar .or. isatpparam(jj)==99999)) then
+            ilayer=isatpbin(jj) 
+            exit satpidloop1
+          endif
+        enddo satpidloop1
 
     !    iins is 1000000*nint(zsatid)+1000*nint(zsensor)+nint(zmethod)
          imethod=mod(iins,1000)
@@ -1018,24 +1061,25 @@ loopdata : do jd=1,nbdata
            iused=0
          endif
 
-         if(iodspar == 15020) then  !VCB integrated ozone density (kg/m^2)
-			zval=(rfbk(jd,idval)/21.415)*10**6  !VCB conversion to DU 			
+         ! Integrated ozone density (kg/m^2) are converted to DU
+         if(ibufrpar == 15020) then
+           zval=rfbk(jd,idval)*46696.
          else
-			zval=rfbk(jd,idval)
+           zval=rfbk(jd,idval)
          endif
          zfgval=rfbk(jd,idval)-rfbk(jd,ifgdp)
          zanval=rfbk(jd,idval)-rfbk(jd,iandp)
 
-         write(iscatterid,'(i9.9,x,i2.2,x,i5,x,i10,x,f7.3,x,f8.3,x,f8.2,x, &
-          &   E11.5,x,E10.4,x,E10.4,x,I2,x,I5,x,I2,x,I5,x,I3,x,6(I1,x))') &
-          &   iins,ilayer,iodspar,idatecycle,rfbk(jd,irlat),rfbk(jd,irlon), &
+         write(iscatterid,'(i9.9,1x,i2.2,1x,i5,1x,i2.2,1x,i10,1x,f7.3,1x,f8.3,1x,f8.2,1x, &
+          &   E11.5,1x,E10.4,1x,E10.4,1x,I2,1x,I5,1x,I2,1x,I5,1x,I3,1x,6(I1,1x))') &
+          &   iins,ilayer,ibufrpar,sta(js)%flagsel,idatecycle,rfbk(jd,irlat),rfbk(jd,irlon), &
           &   zsolarelev, rfbk(jd,idval),zfgval,zanval,  &
           &   -9, -9999, -9, -9999, &
           &   imethod,iactive,ifgrej,ivarqcrej,ivarqclev,iblacklist,iused
       else  ! lodswrite and not lscatterwrite
-          write(iodsstyle,'(i5,x,i5,x,i10,x,f6.2,x,f7.2,x,I6,x,I8,x, &
-          &   E11.5,x,E10.4,x,E10.4,x,I1,x,I1,x,A10,x,I3)') &
-          &   itypwrite,iodspar,iuniqueid,rfbk(jd,irlat),rfbk(jd,irlon), &
+          write(iodsstyle,'(i5,1x,i5,1x,i10,1x,f6.2,1x,f7.2,1x,I6,1x,I8,1x, &
+          &   E11.5,1x,E10.4,1x,E10.4,1x,I1,1x,I1,1x,A10,1x,I3)') &
+          &   itypwrite,ibufrpar,iuniqueid,rfbk(jd,irlat),rfbk(jd,irlon), &
           &   iodspres,imindiff, &
           &   rfbk(jd,idval),rfbk(jd,ifgdp),rfbk(jd,iandp), &
           &   iqclevel,iqcstatus,chstid(jd),987

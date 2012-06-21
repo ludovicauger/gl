@@ -125,6 +125,8 @@
             KNCMOCH = NGTHRB
          ELSE IF ( CDTYPM.EQ.'AIRSBT    ' ) THEN
             KNCMOCH = NGTHRB
+         ELSE IF ( CDTYPM.EQ.'GPSSOL    ' ) THEN
+            KNCMOCH = NPGPS
          ELSE
             KNCMOCH = NABSI
          ENDIF

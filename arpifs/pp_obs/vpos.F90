@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
 SUBROUTINE VPOS(CDCONF,KST,KEND,KSTGLO,                                   &
  & PU,PUL,PVID,PV,PVL,PVOR,PT,PTL,PTM,PSPD,PSVD,PEV,PSP,PSPL,PSPM,        &
  & LDQ,   PQ,   LDQDER,   PQL,  PQM,  LDL,   PL,   LDLDER,   PLL,  PLM,   &

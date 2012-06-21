@@ -65,7 +65,10 @@ C
 C******************************************************************************
 C----<
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT NONE
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 C     Subroutine arguments
 C
@@ -83,9 +86,11 @@ C
 C Escape if the user buffer is too small to hold even the early sections of
 C the product or EOF encountered
 C
+      IF (LHOOK) CALL DR_HOOK('PBCREX',0,ZHOOK_HANDLE)
       IF( IRET.EQ.-4 ) THEN
         KOUTLEN = NREAD
         KRET    = -1
+        IF (LHOOK) CALL DR_HOOK('PBCREX',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -94,6 +99,7 @@ C
       IF( IRET.EQ.-1 ) THEN
         KOUTLEN = 0
         KRET    = -1
+        IF (LHOOK) CALL DR_HOOK('PBCREX',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -102,6 +108,7 @@ C
       IF( (IRET.EQ.-2) .OR. (IRET.EQ.-5) ) THEN
         KOUTLEN = 0
         KRET    = -2
+        IF (LHOOK) CALL DR_HOOK('PBCREX',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -110,6 +117,7 @@ C
       IF( IRET.EQ.-3 ) THEN
         KOUTLEN = NREAD
         KRET    = -3
+        IF (LHOOK) CALL DR_HOOK('PBCREX',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -120,5 +128,6 @@ C
         KRET    = 0
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('PBCREX',1,ZHOOK_HANDLE)
       RETURN 
       END

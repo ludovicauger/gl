@@ -37,6 +37,8 @@ LOGICAL :: LTRAJRESET= .false.  ! Recomputing and changing trajectory
 
 REAL(KIND=JPRB) :: TSTEP_TRAJ       ! Time interval between saved trajectory steps
 INTEGER(KIND=JPIM) :: NSMAX_TRAJ    ! Spectral truncation for trajectory
+INTEGER(KIND=JPIM) :: NSMAX_BACKGR00, NSMAX_BACKGR01, NSMAX_BACKGR02, &
+                    & NSMAX_BACKGR03 ! Spectral truncation for background state for the various inner loops
 LOGICAL :: LREADGPTRAJ           ! Write/read main trajectory in grid-point space
 
 INTEGER(KIND=JPIM) :: NSPTRAJ, NGPTRAJ, NTRAJP, NGP5, NTRAJ_CST
@@ -59,6 +61,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: TRAJ_BUF(:,:,:) ! Because GRIBEX cannot handle m
 ! These arrays contain the actual trajectory
 
 TYPE(SPECTRAL_FIELD), ALLOCATABLE :: TRAJ_SPEC(:)
+TYPE(SPECTRAL_FIELD), ALLOCATABLE :: BCKG_SPEC(:) 
 REAL(KIND=MKINDTRAJ), ALLOCATABLE :: TRAJ_SRFC(:,:,:,:)
 REAL(KIND=MKINDTRAJ), ALLOCATABLE :: TRAJ_CST(:,:,:)
 REAL(KIND=MKINDTRAJ), ALLOCATABLE :: TRAJ_SLAG(:,:,:,:)
@@ -67,6 +70,9 @@ REAL(KIND=MKINDTRAJ), ALLOCATABLE :: TRAJ_ZERO(:,:,:)
 REAL(KIND=MKINDTRAJ), ALLOCATABLE :: TRAJ_GMV(:,:,:,:,:)
 REAL(KIND=MKINDTRAJ), ALLOCATABLE :: TRAJ_GMVS(:,:,:,:)
 REAL(KIND=MKINDTRAJ), ALLOCATABLE :: TRAJ_GFL(:,:,:,:,:)
+REAL(KIND=MKINDTRAJ), ALLOCATABLE :: BCKG_GMV(:,:,:,:)
+REAL(KIND=MKINDTRAJ), ALLOCATABLE :: BCKG_GMVS(:,:,:)
+REAL(KIND=MKINDTRAJ), ALLOCATABLE :: BCKG_GFL(:,:,:,:)
 TYPE(SPECTRAL_FIELD) :: TRAJ_SPEC_TMP0
 
 !-----------------------------------------------------------------------
@@ -76,6 +82,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: MTRAJCST(:)
 
 TYPE(GRIB_HEADER) :: traj_grib
 TYPE(GRIB_HEADER) :: main_grib
+TYPE(GRIB_HEADER), ALLOCATABLE  :: backgr_grib(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: mtype_surf_traj(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: mtype_slag_traj(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: mtype_phys_traj(:)

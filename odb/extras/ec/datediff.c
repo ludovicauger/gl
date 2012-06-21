@@ -49,7 +49,7 @@ static exit_t         main_function(const char *const date1, const char  *const 
  *   Globals
  *******************************/
  
-char rcsid[] = "$Header$ Author: Dr. Umberto Modigliani, User Support.";
+static char rcsid[] = "$Header$ Author: Dr. Umberto Modigliani, User Support.";
 
 static char *exec_name = "datediff";
 

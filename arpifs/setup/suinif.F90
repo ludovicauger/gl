@@ -65,6 +65,7 @@ SUBROUTINE SUINIF(KFILE)
 !        M. Janiskova : 03-05 call for sugridu when LENCLD2
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,9 +73,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDPHY  , ONLY : NGP
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LSPRT    ,&
  & LFBDAP   ,LELAM, LNHDYN  
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL     ,&
- & SPSPD    ,SPSVD    ,SPNHX   ,&
- & SPSP     ,SPOR     ,SPUB     ,SPVB  
+USE YOMSP    , ONLY : SPOR     ,SPA3 ,SPA2, SPA1
 USE YOMPHY   , ONLY : LREASUR
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
@@ -105,6 +104,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sugridu.intfb.h"
 #include "sugrxfu.intfb.h"
 #include "suspec.intfb.h"
+#include "spnorm.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -131,9 +131,7 @@ ENDIF
 
 LLINOR=(NCONF /= 131.OR. LFPART2) .AND.(KFILE /= 6.AND. KFILE /= 7)
 LLFIRST=.TRUE.
-CALL SUSPEC(LLFIRST,KFILE,SPVOR,SPDIV,SPT,SPGFL,&
- & SPSPD,SPSVD,SPNHX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)  
-
+CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=KFILE,LDINOR=LLINOR,LDSPOR=LLSPOR)  
 !     ------------------------------------------------------------------
 
 !*       2.    INITIALIZE GRID POINT FIELDS
@@ -194,6 +192,9 @@ IF(LXFU.AND.LREAXFU) THEN
   ENDIF
 ENDIF
 CALL GSTATS(14,1)
+
+CALL SPNORM(0)
+CALL FLUSH(20)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUINIF',1,ZHOOK_HANDLE)

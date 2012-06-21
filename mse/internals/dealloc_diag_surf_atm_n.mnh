@@ -9,17 +9,18 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      Modified    01/2006 : sea flux parameterization.
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_DIAG_SURF_ATM_n,ONLY : XRN_TILE, XH_TILE, XLE_TILE, XGFLUX_TILE,       &
-                                XRI_TILE, XT2M_TILE, XQ2M_TILE, XZON10M_TILE,   &
-                                XMER10M_TILE,                                   &
-                                XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX,           &
-                                XAVG_RI, XAVG_T2M, XAVG_Q2M, XAVG_ZON10M,       &
-                                XAVG_MER10M
+USE MODD_DIAG_SURF_ATM_n,ONLY : XRN_TILE, XH_TILE, XLE_TILE, XGFLUX_TILE,         &
+                                XRI_TILE, XCD_TILE, XCH_TILE, XCE_TILE,           &
+                                XT2M_TILE, XQ2M_TILE, XZON10M_TILE, XMER10M_TILE, &
+                                XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX,             &
+                                XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,               &
+                                XAVG_T2M, XAVG_Q2M, XAVG_ZON10M, XAVG_MER10M
 !
 IMPLICIT NONE
 !
@@ -33,6 +34,9 @@ IMPLICIT NONE
 !
 !
 DEALLOCATE(XRI_TILE     )
+DEALLOCATE(XCD_TILE     )
+DEALLOCATE(XCH_TILE     )
+DEALLOCATE(XCE_TILE     )
 DEALLOCATE(XRN_TILE     )
 DEALLOCATE(XH_TILE      )
 DEALLOCATE(XLE_TILE     )
@@ -44,6 +48,9 @@ DEALLOCATE(XMER10M_TILE )
 !
 !
 DEALLOCATE(XAVG_RI     )
+DEALLOCATE(XAVG_CD     )
+DEALLOCATE(XAVG_CH     )
+DEALLOCATE(XAVG_CE     )
 DEALLOCATE(XAVG_RN     )
 DEALLOCATE(XAVG_H      )
 DEALLOCATE(XAVG_LE     )

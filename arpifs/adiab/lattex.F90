@@ -327,6 +327,7 @@ SUBROUTINE LATTEX( &
 !    from the dynamics
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme + optimization.
+!   A.Untch June 2005: Rayleigh friction
 !   12-Jan-2005 K. Yessad  Move calc. of (ZXM,ZX0,PNHXT9) from LACDYN to LATTEX
 !   23-Feb-2005 J. Vivoda  GWADV scheme for 2TL PC NESC scheme
 !   11-Jul-2005 R. Brozkova cleaning d4 subvariants
@@ -336,9 +337,9 @@ SUBROUTINE LATTEX( &
 #endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : LPC_FULL ,LPC_NESC
+USE YOMCT0   , ONLY : LPC_FULL ,LPC_NESC ,LRFRIC
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMDYN   , ONLY : NCURRENT_ITER, RKRF
 USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR   
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC,YCVGQ,YQ
@@ -628,6 +629,12 @@ DO JLEV=1,KFLEV
   ELSE
     DO JROF=KSTART,KPROF
       PMOY1U(JROF,JLEV) = -PDTS2*PSGRTL(JROF,JLEV)
+    ENDDO
+  ENDIF
+!   * Add Rayleigh friction
+  IF(LRFRIC) THEN
+    DO JROF=KSTART,KPROF
+      PMOY1U(JROF,JLEV) = PMOY1U(JROF,JLEV)-PDTS2*RKRF(JLEV)*PUT0(JROF,JLEV)
     ENDDO
   ENDIF
 !   * Add "- 2 Omega vec V" explicit contribution when required.

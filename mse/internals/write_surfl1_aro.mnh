@@ -41,7 +41,8 @@
 !
 USE MODI_FMWRIT
 !
-USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE, MYPROC
+USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE, MYPROC, &
+                                    LWRITE, CFILETYPE
 !
 !
 IMPLICIT NONE
@@ -62,35 +63,36 @@ CHARACTER(LEN=1),       INTENT(IN)  :: HDIR     ! type of field :
 !
 INTEGER           :: ILEN
 !
+!-------------------------------------------------------------------------------
+!
+IF (.NOT. LWRITE) RETURN
+!
+!-------------------------------------------------------------------------------
+!
 IF (HDIR=='-') THEN
 !
-IF( (CMASK /= 'FULL  ').AND. (HREC=='COVER') ) THEN
-!    WRITE(NLUOUT,*) ' MESO-NH writing'
-!    WRITE(NLUOUT,*) '-------'
-!    WRITE(NLUOUT,*) ' '
-!    WRITE(NLUOUT,*) 'article ', HREC,'  with MASK ',CMASK
-!    WRITE(NLUOUT,*) 'not written in file by externalized surface'
- !   WRITE(NLUOUT,*) ' '
-RETURN
+  IF( (CMASK /= 'FULL  ').AND. (HREC=='COVER') ) THEN
+  !    WRITE(NLUOUT,*) ' MESO-NH writing'
+  !    WRITE(NLUOUT,*) '-------'
+  !    WRITE(NLUOUT,*) ' '
+  !    WRITE(NLUOUT,*) 'article ', HREC,'  with MASK ',CMASK
+  !    WRITE(NLUOUT,*) 'not written in file by externalized surface'
+  !    WRITE(NLUOUT,*) ' '
+    RETURN
+  !
+  END IF
 !
-ELSE
-!
-IF (MYPROC==1) THEN
-CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,OFIELD(:),0,LEN(HCOMMENT),HCOMMENT,KRESP)
+  IF (MYPROC==1) THEN
+    IF (CFILETYPE=='LFI') THEN
+      CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,OFIELD(:),0,LEN(HCOMMENT),HCOMMENT,KRESP)
+    ELSEIF (CFILETYPE=='LFA') THEN
+      print*, 'ajouter la routine pour ecrire un tableau de logiques  dans un LFA'
+      STOP
+    END IF
 
- IF (KRESP /=0) THEN
-!
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when writing article', HREC,'KRESP=',KRESP
-    WRITE(NLUOUT,*) ' '
-    stop
- END IF
- END IF
+    CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
+  END IF
 
-END IF
 !
 ELSE  IF (HDIR=='H') THEN
     WRITE(NLUOUT,*) 'NOT ABLE TO WRITE AN INTEGER FIELD IN MULTIPROC '

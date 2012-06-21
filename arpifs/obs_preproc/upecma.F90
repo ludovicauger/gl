@@ -43,6 +43,8 @@ SUBROUTINE UPECMA(KLEN)
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        T.Auligne     09-Dec-2005 Increase observation error stats 
+!                                  for passive data needed in VarBC
 
 !*   ------------------------------------------------------------------
 
@@ -53,7 +55,7 @@ USE YOMCT0B  , ONLY : LECMWF
 USE PARCMA   , ONLY : JPMXRE2  ,JPMXDE2
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMDIMO  , ONLY : NOBTOT
-USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
+USE YOMCOCTP , ONLY : NSATEM   ,NSCATT  ,NGTHRB
 USE YOMNMEV  , ONLY : NR1EVENT ,ND1EVENT
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMSCC   , ONLY : LSCDPR
@@ -61,6 +63,7 @@ USE YOMOBS   , ONLY : LMFSCREEN,L_F_SCR_WORK_TS
 USE YOMCMBDY
 USE YOMDB
 USE YOMOML
+USE YOMVAR   , ONLY : LVARBC
 
 IMPLICIT NONE
 
@@ -138,13 +141,17 @@ OBS_LOOP: DO JOBS = 1,KLEN
   ENDIF
 !*
 !           2.4   IF DATA BLACKLISTED, MAKE IT REJECTED TOO 
-!                 KEEP PASSIVE DATA
+!                 IF DATA PASSIVE, INCREASE SigmaO to 33.33K (VarBC use)
 
   if (LECMWF) then
     DO JNLV = MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
       CALL NGEDSTA(INT(ROBODY(JNLV,MDBDSTA)),INSTA,IDSTA)
-      IF (( IDSTA(2) == 1 .OR. IDSTA(4) == 1 ) .AND. IDSTA(3) /= 1 ) THEN
+      IF ( IDSTA(4) == 1 .AND. IDSTA(3) /= 1 ) THEN
         ROBODY(JNLV,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(JNLV,MDBDSTA))
+      ENDIF
+      IF (LVARBC .AND. IOBTYP == NSATEM .AND. ICDTYP == NGTHRB .AND. &
+      & IVAR == NVNUMB(50) .AND. IDSTA(2) == 1) THEN
+        ROBODY(JNLV,MDBFOE)  = 33.33_JPRB
       ENDIF
     ENDDO
   endif

@@ -3,19 +3,20 @@ MODULE MODI_AVERAGE_DIAG
 !
 INTERFACE
 !
-      SUBROUTINE AVERAGE_DIAG(K2M, OSURF_BUDGET,                                &
+      SUBROUTINE AVERAGE_DIAG(K2M, OSURF_BUDGET, OCOEF,                         &
                               PFRAC_TILE,                                       &
                               PRN_TILE, PH_TILE, PLE_TILE, PGFLUX_TILE,         &
-                              PRI_TILE,                                         &
+                              PRI_TILE, PCD_TILE, PCH_TILE, PCE_TILE,           &
                               PT2M_TILE, PQ2M_TILE, PZON10M_TILE, PMER10M_TILE, &
-                              PRN, PH, PLE, PGFLUX, PRI, PT2M, PQ2M,            &
-                              PZON10M, PMER10M                                  )
+                              PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,         &
+                              PT2M, PQ2M, PZON10M, PMER10M                      )
 !
 !
 !*      0.1    declarations of arguments
 !
 INTEGER,              INTENT(IN) :: K2M          ! Flag for 2m and 10m diagnostics
 LOGICAL,              INTENT(IN) :: OSURF_BUDGET ! Flag for surface energy budget
+LOGICAL,              INTENT(IN) :: OCOEF        ! Flag for transfer coefficients
 REAL, DIMENSION(:,:), INTENT(IN) :: PFRAC_TILE   ! Fraction in a mesh-area of 
 !                                                ! a given surface
 !* fields for each tile
@@ -24,6 +25,9 @@ REAL, DIMENSION(:,:), INTENT(IN) :: PH_TILE       ! Sensible heat flux  (W/m2)
 REAL, DIMENSION(:,:), INTENT(IN) :: PLE_TILE      ! Latent heat flux    (W/m2)
 REAL, DIMENSION(:,:), INTENT(IN) :: PGFLUX_TILE   ! Storage flux        (W/m2)
 REAL, DIMENSION(:,:), INTENT(IN) :: PRI_TILE      ! Richardson number   (-)
+REAL, DIMENSION(:,:), INTENT(IN) :: PCD_TILE      ! drag coefficient for wind (W/s2)
+REAL, DIMENSION(:,:), INTENT(IN) :: PCH_TILE      ! drag coefficient for heat (W/s)
+REAL, DIMENSION(:,:), INTENT(IN) :: PCE_TILE      ! drag coefficient for evaporation (W/s/K)
 REAL, DIMENSION(:,:), INTENT(IN) :: PT2M_TILE     ! temperature at 2m   (K)
 REAL, DIMENSION(:,:), INTENT(IN) :: PQ2M_TILE     ! humidity at 2m      (kg/kg)
 REAL, DIMENSION(:,:), INTENT(IN) :: PZON10M_TILE  ! zonal wind at 10m   (m/s)
@@ -35,6 +39,9 @@ REAL, DIMENSION(:), INTENT(OUT) :: PH       ! Sensible heat flux  (W/m2)
 REAL, DIMENSION(:), INTENT(OUT) :: PLE      ! Latent heat flux    (W/m2)
 REAL, DIMENSION(:), INTENT(OUT) :: PGFLUX   ! Storage flux        (W/m2)
 REAL, DIMENSION(:), INTENT(OUT) :: PRI      ! Richardson number   (-)
+REAL, DIMENSION(:), INTENT(OUT) :: PCD      ! drag coefficient for wind (W/s2)
+REAL, DIMENSION(:), INTENT(OUT) :: PCH      ! drag coefficient for heat (W/s)
+REAL, DIMENSION(:), INTENT(OUT) :: PCE      ! drag coefficient for evaporation (W/s/K)
 REAL, DIMENSION(:), INTENT(OUT) :: PT2M     ! temperature at 2m   (K)
 REAL, DIMENSION(:), INTENT(OUT) :: PQ2M     ! humidity at 2m      (kg/kg)
 REAL, DIMENSION(:), INTENT(OUT) :: PZON10M  ! zonal wind at 10m   (m/s)

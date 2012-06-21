@@ -1,6 +1,6 @@
 	SUBROUTINE PROFAC(KDATE,KNUMOD,KSCI,KSCIZ,PLATS,PLATN,
      &                     PLONW,PLONE,KNXLON,KNLATI,
-     &      KSEC1,KSEC2)
+     &      KSEC1,KSEC2,KHCTPI)
 !
 !       BUT:
 !       -----
@@ -25,6 +25,7 @@
 !        JMA 24/01/01 ajout pour previ saisonniere indice suplementaire
 !        JMA 17/10/02 ajout pour previ PEACE indice sous-centre ISCIZ
 !        JMA 29/11/05  test changement echeance pour CTPINI numod 174 173
+!        JMA 31/01/06  changement prevision/analyse pour CTPINI numod 174 173
 !-------------------------------------------------------------------
         IMPLICIT NONE    
 !
@@ -32,6 +33,7 @@
         INTEGER :: KNUMOD
         INTEGER :: KSCI
         INTEGER :: KSCIZ
+        INTEGER :: KHCTPI
 	REAL    :: PLATS
 	REAL    :: PLATN
 	REAL    :: PLONW
@@ -118,18 +120,22 @@
 !   modification d echeance pour CTPINI n` modele 173 ( arpege) 174 (aladin)
 !
          IF (KNUMOD.EQ.173.OR.KNUMOD.EQ.174) THEN
+!    pour  reseau 3,9,15,21 KHCTPI=3
+!    pour reseau  0         KHCTPI=0
+!    pour reseau  6   2 cas KHCTPI=0 ou KHCTPI=6
 
-           IF(KDATE(4).EQ.3.OR.KDATE(4).EQ.9.OR.
-     &        KDATE(4).EQ.15.OR.KDATE(4).EQ.21 ) THEN
-             KDATE(4)=KDATE(4) - 3
-             KDATE(7)=KDATE(7)+ 3
+             KDATE(4)=KDATE(4) - KHCTPI
+             KDATE(7)=KDATE(7) + KHCTPI    
+               IF(KDATE(9).NE.0) KDATE(9)=0
+!            passage prevision forcee
+
              WRITE(*,*) '**************************************'
              WRITE(*,*) ' CAUTION changement heure echeance'
              WRITE(*,*) '**************************************'
              WRITE(*,*) ' CAUSE NUMERO MODELE  : ',KNUMOD
              WRITE(*,*) 'HEURE : ',KDATE(4),' ECH : ',KDATE(7)
+             WRITE(*,*) ' KHCTPI  c.a.d decalage : ',KHCTPI
              WRITE(*,*) '**************************************'
-           ENDIF
         ENDIF
 !       modification pour les prevision saisonnieres
             IF(( KSCI.EQ.85.AND.KNUMOD.EQ.75).OR.

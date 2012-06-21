@@ -28,8 +28,9 @@
 
 !
 !
-USE MODD_DIAG_ISBA_n,    ONLY : N2M
-USE MODD_PACK_DIAG_ISBA, ONLY : XP_T2M, XP_Q2M, XP_ZON10M, XP_MER10M
+USE MODD_DIAG_ISBA_n,    ONLY : N2M, LCOEF
+USE MODD_PACK_DIAG_ISBA, ONLY : XP_T2M, XP_Q2M, XP_ZON10M, XP_MER10M, &
+                                XP_CD, XP_CH, XP_CE
 !
 USE MODI_PARAM_CLS
 USE MODI_CLS_2M
@@ -78,6 +79,16 @@ ELSE IF (N2M==2) THEN
                 PCD, PCDN, PRI,                &
                 XP_ZON10M, XP_MER10M           )
 END IF
+!
+IF (LCOEF) THEN
+  !
+  !* Transfer coefficient
+  !
+  XP_CD = PCD
+  XP_CH = PCH
+  XP_CE = PCH
+  !
+ENDIF
 !
 !-------------------------------------------------------------------------------------
 !

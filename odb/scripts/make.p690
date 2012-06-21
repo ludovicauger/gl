@@ -14,7 +14,7 @@ FCFLAGS=\
 -g -qextname -q64=largetype -qarch=pwr4 -NS32648 $(FCOPT) \
 -I /usr/lpp/ppe.poe/include/thread64 \
 -I /usr/local/lib/netcdf-3.5.0/LP64/include \
--WF,-DRS6K -WF,-DBLAS -WF,-D$(ARCH)
+-WF,-DRS6K -WF,-DBLAS -WF,-D$(ARCH) -WF,-D_ABI64
 
 FCFREEFMT=-qsuffix=cpp=F90 -qfree=F90
 FCFIXEDFMT=-qsuffix=cpp=F -qfixed -qrealsize=8
@@ -33,7 +33,7 @@ CCFLAGS=\
 -DRS6K -DBLAS -D$(ARCH) \
 -DXPRIVATE=PRIVATE $(CCSPECIAL) \
 -DINTEGER_IS_INT \
--DFOPEN64
+-DFOPEN64 -D_ABI64
 
 CCPLUS=xlC_r
 

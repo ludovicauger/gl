@@ -49,7 +49,7 @@ MODULE MOD_CPARAM
   Integer(Kind=jpim), PARAMETER :: jppf   =  8       ! Max no. profiles per RTTOV call
   Integer(Kind=jpim), PARAMETER :: jpch   = 2378     ! Max. no. of channels 
   Integer(Kind=jpim), PARAMETER :: jpchus = 324      ! Max. no. of channels computed/call 
-  Integer(Kind=jpim), PARAMETER :: jpnsat = 30       ! Max no sensors to be used 
+  Integer(Kind=jpim), PARAMETER :: jpnsat = 40       ! Max no sensors to be used 
   !----------------------------------------------------------------------
   !Global parameters normally not changed by users
   Integer(Kind=jpim), PARAMETER :: jplev  = 43       ! No. of pressure levels

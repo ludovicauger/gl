@@ -114,6 +114,9 @@
 !        Modification : 93-03-03  R El Khatib (NHTYP=2 recoded)
 !        Modification : 93-05-04  R El Khatib (KNOZPA NOT tested when KINF=-1)
 !        Modification : 97-07-22  R El Khatib (Deep cleanup)
+
+      USE SDL_MODULE   , ONLY : SDL_SRLABORT
+
 !     ------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 !     ------------------------------------------------------------------
@@ -153,7 +156,7 @@
       IF(ITYPTR.LT.0) THEN
         WRITE(KULOUT,*) 'YOU ARE USING A FILE ALADIN ',
      &   'WHILE THE MODEL EXPECTS A FILE ARPEGE'
-        CALL ABOR2('ECHIEN: ABOR2 CALLED')
+        CALL SDL_SRLABORT
       ENDIF
 
 !              Test - type of collocation grid
@@ -189,7 +192,7 @@
      &      'SAME NUMBER OF LONGITUDES'
             WRITE(KULOUT,*) ' THIS MAKES THE MODEL UNABLE TO READ THE '
      &      ,'FILE PROPERLY'
-            CALL ABOR2('CHIEN: ABOR2 CALLED')
+            CALL SDL_SRLABORT
           ENDIF
         ENDIF
       ELSE
@@ -378,7 +381,7 @@
 
 
         IF(IERR.NE.0) THEN
-          CALL ABOR2('CHIEN: ABOR2 CALLED')
+          CALL SDL_SRLABORT
         ENDIF
 
 
@@ -441,7 +444,7 @@
 
       ELSE
         WRITE(KULOUT,*) 'INTERNAL ERROR : KINF=',KINF
-        CALL ABOR2('PROCHIEN: ABOR2 CALLED')
+        CALL SDL_SRLABORT
       ENDIF
 
       RETURN

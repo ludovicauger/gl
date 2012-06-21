@@ -32,6 +32,7 @@ Subroutine rtlimb_readcoeffs_binary  (&
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0     04/11/2003  Original, adapted from rttov_readcoeffs_binary (N Bormann)
+  !          19/12/2005  Modifications for MLS   (N. Bormann)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -82,23 +83,25 @@ Subroutine rtlimb_readcoeffs_binary  (&
 
   ! subroutine arguments
   ! scalar arguments with intent(in):
-  Integer(Kind=jpim), Intent (in)     :: file_lu     ! file logical unit number
-  Integer(Kind=jpim), Intent (in), Optional :: channels(:) ! list of channels to extract
+  Integer(Kind=jpim), Intent (in)           :: file_lu     ! file logical unit number
+  Integer(Kind=jpim), Optional, Intent (in) :: channels(:) ! list of channels to extract
 
   ! scalar arguments with intent(inout):
   Type( rtlimb_coef ), Intent (inout) :: coef    ! coefficients 
 
   ! scalar arguments with intent(out):
-  Integer(Kind=jpim), Intent (out)    :: errorstatus          ! return code 
+  Integer(Kind=jpim), Intent (out) :: errorstatus          ! return code 
 
   ! Local Scalars:
-  Integer(Kind=jpim) :: file_channels
-  Logical            :: all_channels
-  Integer(Kind=jpim) :: io_status
-  Integer(Kind=jpim) :: alloc_status(11)
-  Integer(Kind=jpim) :: n
-  Integer(Kind=jpim) :: chn
-  Integer(Kind=jpim) :: i
+  Logical                      :: all_channels
+  Integer(Kind=jpim)           :: file_channels
+  Integer(Kind=jpim)           :: file_schannels
+  Integer(Kind=jpim)           :: io_status
+  Integer(Kind=jpim)           :: alloc_status(14)
+  Integer(Kind=jpim)           :: n
+  Integer(Kind=jpim)           :: chn
+  Integer(Kind=jpim)           :: i, j, k
+  Integer(Kind=jpim), Allocatable :: schannels(:)
 
   ! pointers for generic inputs
   Real(Kind=jprb),    Pointer :: values0(:)
@@ -106,8 +109,10 @@ Subroutine rtlimb_readcoeffs_binary  (&
   Real(Kind=jprb),    Pointer :: values2(:)
   Real(Kind=jprb),    Pointer :: values3(:)
   Real(Kind=jprb),    Pointer :: values4(:)
+  Real(Kind=jprb),    Pointer :: values01(:,:)
   Integer(Kind=jpim), Pointer :: ivalues0(:)
   Integer(Kind=jpim), Pointer :: ivalues1(:)
+  Integer(Kind=jpim), Pointer :: ivalues01(:,:)
 
   Character (len=16) :: bin_check_string
   Real(Kind=jprb)    :: bin_check_number
@@ -192,10 +197,21 @@ Subroutine rtlimb_readcoeffs_binary  (&
   Endif
 
   errMessage = 'io status while reading FAST_MODEL_VARIABLES'
-  Read(file_lu, iostat = io_status )&
-       & coef % fmv_model_def, &
-       & coef % fmv_chn,       &
-       & coef % fmv_gas
+  If ( coef % id_comp_lvl > 1 ) Then
+    Read(file_lu, iostat = io_status )&
+         & coef % fmv_model_def, &
+         & coef % fmv_chn,       &
+         & coef % fmv_nobs,      &
+         & coef % fmv_max_nsc,   &
+         & coef % fmv_gas
+  Else
+    Read(file_lu, iostat = io_status )&
+         & coef % fmv_model_def, &
+         & coef % fmv_chn,       &
+         & coef % fmv_gas
+    coef % fmv_nobs    = coef % fmv_chn
+    coef % fmv_max_nsc = 1
+  End If
   If(io_status /= 0) Then
      Call Rtlimb_ErrorReport (io_status, errMessage, NameOfRoutine)
      errorstatus = errorstatus_fatal
@@ -218,9 +234,11 @@ Subroutine rtlimb_readcoeffs_binary  (&
   ! Take care of the user list of channels
   ! file_channels store the number of channels in the file
   ! coef % fmv_chn is the number of channels that the user requests
-  file_channels = coef % fmv_chn
+  file_schannels = coef % fmv_chn
+  file_channels  = coef % fmv_nobs
   If( .Not. all_channels ) Then
-     coef % fmv_chn = Size( channels )
+     coef % fmv_nobs = Size( channels )
+     coef % fmv_chn  = coef % fmv_nobs   ! This may be overwritten later
   Endif
 
   Allocate ( coef % fmv_gas_id ( coef % fmv_gas ), stat=alloc_status(1))
@@ -234,6 +252,10 @@ Subroutine rtlimb_readcoeffs_binary  (&
   Allocate ( coef % ff_bcs( coef % fmv_chn ), stat=alloc_status(9) )
   Allocate ( coef % ff_gam( coef % fmv_chn ), stat=alloc_status(10) )
   Allocate ( coef % gaz_units( coef % fmv_gas ), stat=alloc_status(11) )
+  Allocate ( coef % ff_nsc( coef % fmv_nobs ), stat=alloc_status(12) )
+  Allocate ( coef % ff_isc( coef%fmv_max_nsc, coef % fmv_nobs ), stat=alloc_status(13) )
+  Allocate ( coef % ff_wsc( coef%fmv_max_nsc, coef % fmv_nobs ), stat=alloc_status(14) )
+
   If( Any(alloc_status /= 0) ) Then
      errorstatus = errorstatus_fatal
      Write( errMessage, '( "allocation of coefs arrays")' )
@@ -289,6 +311,18 @@ Subroutine rtlimb_readcoeffs_binary  (&
 
   errMessage = 'io status while reading FILTER_FUNCTIONS'
   If( all_channels ) Then
+     If ( coef % id_comp_lvl > 1 ) Then
+        Read(file_lu, iostat = io_status )&
+          & coef % ff_nsc,     &
+          & coef % ff_isc,     &
+          & coef % ff_wsc
+     Else
+        coef%ff_nsc(:) = 1
+        Do i = 1, coef%fmv_nobs
+          coef%ff_isc(1,i) = i
+          coef%ff_wsc(1,i) = 1.0_jprb
+        End Do
+     End If
      Read(file_lu, iostat = io_status )&
           & coef % ff_ori_chn, &
           & coef % ff_val_chn, &
@@ -303,12 +337,80 @@ Subroutine rtlimb_readcoeffs_binary  (&
         Return
      Endif
   Else
-     Allocate ( ivalues0( file_channels ), stat=alloc_status(1) )
-     Allocate ( ivalues1( file_channels ), stat=alloc_status(2) )
-     Allocate (  values0( file_channels ), stat=alloc_status(3) )
-     Allocate (  values1( file_channels ), stat=alloc_status(4) )
-     Allocate (  values2( file_channels ), stat=alloc_status(5) )
-     Allocate (  values3( file_channels ), stat=alloc_status(6) )
+     If ( coef % id_comp_lvl > 1 ) Then
+        Allocate ( ivalues0( file_channels ), stat=alloc_status(1) )
+        Allocate ( ivalues01( coef%fmv_max_nsc, file_channels ), stat=alloc_status(2) )
+        Allocate ( values01( coef%fmv_max_nsc, file_channels ), stat=alloc_status(3) )
+        If( Any(alloc_status /= 0) ) Then
+           errorstatus = errorstatus_fatal
+           Write( errMessage, '( "allocation of ff sub arrays1")' )
+           Call Rtlimb_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+           If (lhook) Call dr_hook('RTLIMB_READCOEFFS_BINARY',1,zhook_handle)
+           Return
+        End If
+
+        Read(file_lu, iostat = io_status )&
+          & ivalues0,      &
+          & ivalues01,     &
+          & values01
+
+        coef % fmv_chn = Sum( ivalues0 ( channels ) )
+        Allocate ( schannels( coef % fmv_chn ), stat=alloc_status(1) )
+        If( Any(alloc_status /= 0) ) Then
+           errorstatus = errorstatus_fatal
+           Write( errMessage, '( "allocation of sub channel array")' )
+           Call Rtlimb_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+           If (lhook) Call dr_hook('RTLIMB_READCOEFFS_BINARY',1,zhook_handle)
+           Return
+        End If
+
+        k = 1
+        Do i = 1, coef%fmv_nobs
+           coef%ff_nsc(i) = ivalues0( channels( i ) )
+           Do j = 1, coef%ff_nsc(i)
+              coef%ff_isc(1:coef%ff_nsc(i),i) = k 
+              schannels( k ) = ivalues01(j, channels( i ) )
+              k = k + 1
+           End Do
+           coef%ff_wsc(1:coef%ff_nsc(i),i) =    &
+              values01(1:coef%ff_nsc(i), channels( i ) )
+        End Do
+
+        Deallocate ( ivalues0, stat=alloc_status(1) )
+        Deallocate ( ivalues01, stat=alloc_status(2) )
+        Deallocate (  values01, stat=alloc_status(3) )
+        If( Any(alloc_status /= 0) ) Then
+           errorstatus = errorstatus_fatal
+           Write( errMessage, '( "deallocation of ff coefs arrays")' )
+           Call Rtlimb_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+           If (lhook) Call dr_hook('RTLIMB_READCOEFFS_BINARY',1,zhook_handle)
+           Return
+        End If
+
+     Else
+        coef%ff_nsc(:) = 1
+        Do i = 1, coef%fmv_nobs
+          coef%ff_isc(1,i) = i
+          coef%ff_wsc(1,i) = 1.0_jprb
+        End Do
+        Allocate ( schannels( coef % fmv_chn ), stat=alloc_status(1) )
+        If( Any(alloc_status /= 0) ) Then
+           errorstatus = errorstatus_fatal
+           Write( errMessage, '( "allocation of ff sub arrays3")' )
+           Call Rtlimb_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+           If (lhook) Call dr_hook('RTLIMB_READCOEFFS_BINARY',1,zhook_handle)
+           Return
+        End If
+        schannels = channels
+
+     End If
+
+     Allocate ( ivalues0( file_schannels ), stat=alloc_status(1) )
+     Allocate ( ivalues1( file_schannels ), stat=alloc_status(2) )
+     Allocate (  values0( file_schannels ), stat=alloc_status(3) )
+     Allocate (  values1( file_schannels ), stat=alloc_status(4) )
+     Allocate (  values2( file_schannels ), stat=alloc_status(5) )
+     Allocate (  values3( file_schannels ), stat=alloc_status(6) )
      If( Any(alloc_status /= 0) ) Then
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "allocation of ff coefs arrays")' )
@@ -330,12 +432,12 @@ Subroutine rtlimb_readcoeffs_binary  (&
         If (lhook) Call dr_hook('RTLIMB_READCOEFFS_BINARY',1,zhook_handle)
         Return
      Endif
-     coef % ff_ori_chn(:) = ivalues0 ( channels(:) )
-     coef % ff_val_chn(:) = ivalues1 ( channels(:) )
-     coef % ff_cwn(:)     =  values0 ( channels(:) )
-     coef % ff_bco(:)     =  values1 ( channels(:) )
-     coef % ff_bcs(:)     =  values2 ( channels(:) )
-     coef % ff_gam(:)     =  values3 ( channels(:) )
+     coef % ff_ori_chn(:) = ivalues0 ( schannels(:) )
+     coef % ff_val_chn(:) = ivalues1 ( schannels(:) )
+     coef % ff_cwn(:)     =  values0 ( schannels(:) )
+     coef % ff_bco(:)     =  values1 ( schannels(:) )
+     coef % ff_bcs(:)     =  values2 ( schannels(:) )
+     coef % ff_gam(:)     =  values3 ( schannels(:) )
      Deallocate ( ivalues0, stat=alloc_status(1) )
      Deallocate ( ivalues1, stat=alloc_status(2) )
      Deallocate (  values0, stat=alloc_status(3) )
@@ -405,7 +507,7 @@ Subroutine rtlimb_readcoeffs_binary  (&
            Return
         Endif
      Else
-        Allocate ( ivalues0( file_channels ), stat=alloc_status(1) )
+        Allocate ( ivalues0( file_schannels ), stat=alloc_status(1) )
         If( Any(alloc_status /= 0) ) Then
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "allocation of fastem coefs arrays")' )
@@ -422,7 +524,7 @@ Subroutine rtlimb_readcoeffs_binary  (&
            If (lhook) Call dr_hook('RTLIMB_READCOEFFS_BINARY',1,zhook_handle)
            Return
         Endif
-        coef % fastem_polar(:) = ivalues0( channels (:) )
+        coef % fastem_polar(:) = ivalues0( schannels (:) )
         Deallocate ( ivalues0, stat=alloc_status(1) )
         If( Any(alloc_status /= 0) ) Then
            errorstatus = errorstatus_fatal
@@ -465,12 +567,12 @@ Subroutine rtlimb_readcoeffs_binary  (&
            Return
         Endif
      Else
-        Allocate ( ivalues0( file_channels ), stat=alloc_status(1) )
-        Allocate (  values0( file_channels ), stat=alloc_status(2) )
-        Allocate (  values1( file_channels ), stat=alloc_status(3) )
-        Allocate (  values2( file_channels ), stat=alloc_status(4) )
-        Allocate (  values3( file_channels ), stat=alloc_status(5) )
-        Allocate (  values4( file_channels ), stat=alloc_status(6) )
+        Allocate ( ivalues0( file_schannels ), stat=alloc_status(1) )
+        Allocate (  values0( file_schannels ), stat=alloc_status(2) )
+        Allocate (  values1( file_schannels ), stat=alloc_status(3) )
+        Allocate (  values2( file_schannels ), stat=alloc_status(4) )
+        Allocate (  values3( file_schannels ), stat=alloc_status(5) )
+        Allocate (  values4( file_schannels ), stat=alloc_status(6) )
         If( Any(alloc_status /= 0) ) Then
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "allocation of ssirem coefs arrays")' )
@@ -491,12 +593,12 @@ Subroutine rtlimb_readcoeffs_binary  (&
            If (lhook) Call dr_hook('RTLIMB_READCOEFFS_BINARY',1,zhook_handle)
            Return
         Endif
-        coef % ssirem_chn(:)    = ivalues0 ( channels(:) )
-        coef % ssirem_a0(:)     =  values0 ( channels(:) )
-        coef % ssirem_a1(:)     =  values1 ( channels(:) )
-        coef % ssirem_a2(:)     =  values2 ( channels(:) )
-        coef % ssirem_xzn1(:)   =  values3 ( channels(:) )
-        coef % ssirem_xzn2(:)   =  values4 ( channels(:) )
+        coef % ssirem_chn(:)    = ivalues0 ( schannels(:) )
+        coef % ssirem_a0(:)     =  values0 ( schannels(:) )
+        coef % ssirem_a1(:)     =  values1 ( schannels(:) )
+        coef % ssirem_a2(:)     =  values2 ( schannels(:) )
+        coef % ssirem_xzn1(:)   =  values3 ( schannels(:) )
+        coef % ssirem_xzn2(:)   =  values4 ( schannels(:) )
         Deallocate ( ivalues0, stat=alloc_status(1) )
         Deallocate (  values0, stat=alloc_status(2) )
         Deallocate (  values1, stat=alloc_status(3) )
@@ -652,10 +754,10 @@ Subroutine rtlimb_readcoeffs_binary  (&
      End If
 
      i = 1
-     Do chn = 1, file_channels
+     Do chn = 1, file_schannels
         If( all_channels ) Then
            Read(file_lu, iostat = io_status ) coef % mixedgas(: , chn , :)
-        Else If( chn == channels( i ) ) Then
+        Else If( chn == schannels( i ) ) Then
            Read(file_lu, iostat = io_status ) coef % mixedgas(: , i , :)
            If( i < coef % fmv_chn ) Then
               i = i + 1
@@ -691,10 +793,10 @@ Subroutine rtlimb_readcoeffs_binary  (&
      End If
 
      i = 1
-     Do chn = 1, file_channels
+     Do chn = 1, file_schannels
         If( all_channels ) Then
            Read(file_lu, iostat = io_status ) coef % watervapour(: , chn , :)
-        Else If( chn == channels( i ) ) Then
+        Else If( chn == schannels( i ) ) Then
            Read(file_lu, iostat = io_status ) coef % watervapour(: , i , :)
            If( i < coef % fmv_chn ) Then
               i = i + 1
@@ -729,10 +831,10 @@ Subroutine rtlimb_readcoeffs_binary  (&
      End If
 
      i = 1
-     Do chn = 1, file_channels
+     Do chn = 1, file_schannels
         If( all_channels ) Then
            Read(file_lu, iostat = io_status ) coef % ozone(: , chn , :)
-        Else If( chn == channels( i ) ) Then
+        Else If( chn == schannels( i ) ) Then
            Read(file_lu, iostat = io_status ) coef % ozone(: , i , :)
            If( i < coef % fmv_chn ) Then
               i = i + 1
@@ -766,10 +868,10 @@ Subroutine rtlimb_readcoeffs_binary  (&
      End If
 
      i = 1
-     Do chn = 1, file_channels
+     Do chn = 1, file_schannels
         If( all_channels ) Then
            Read(file_lu, iostat = io_status ) coef % wvcont(: , chn , :)
-        Else If( chn == channels( i ) ) Then
+        Else If( chn == schannels( i ) ) Then
            Read(file_lu, iostat = io_status ) coef % wvcont(: , i , :)
            If( i < coef % fmv_chn ) Then
               i = i + 1
@@ -803,10 +905,10 @@ Subroutine rtlimb_readcoeffs_binary  (&
      End If
 
      i = 1
-     Do chn = 1, file_channels
+     Do chn = 1, file_schannels
         If( all_channels ) Then
            Read(file_lu, iostat = io_status ) coef % co2(: , chn , :)
-        Else If( chn == channels( i ) ) Then
+        Else If( chn == schannels( i ) ) Then
            Read(file_lu, iostat = io_status ) coef % co2(: , i , :)
            If( i < coef % fmv_chn ) Then
               i = i + 1
@@ -840,10 +942,10 @@ Subroutine rtlimb_readcoeffs_binary  (&
      End If
 
      i = 1
-     Do chn = 1, file_channels
+     Do chn = 1, file_schannels
         If( all_channels ) Then
            Read(file_lu, iostat = io_status ) coef % n2o(: , chn , :)
-        Else If( chn == channels( i ) ) Then
+        Else If( chn == schannels( i ) ) Then
            Read(file_lu, iostat = io_status ) coef % n2o(: , i , :)
            If( i < coef % fmv_chn ) Then
               i = i + 1
@@ -877,10 +979,10 @@ Subroutine rtlimb_readcoeffs_binary  (&
      End If
 
      i = 1
-     Do chn = 1, file_channels
+     Do chn = 1, file_schannels
         If( all_channels ) Then
            Read(file_lu, iostat = io_status ) coef % co(: , chn , :)
-        Else If( chn == channels( i ) ) Then
+        Else If( chn == schannels( i ) ) Then
            Read(file_lu, iostat = io_status ) coef % co(: , i , :)
            If( i < coef % fmv_chn ) Then
               i = i + 1
@@ -914,10 +1016,10 @@ Subroutine rtlimb_readcoeffs_binary  (&
      End If
 
      i = 1
-     Do chn = 1, file_channels
+     Do chn = 1, file_schannels
         If( all_channels ) Then
            Read(file_lu, iostat = io_status ) coef % ch4(: , chn , :)
-        Else If( chn == channels( i ) ) Then
+        Else If( chn == schannels( i ) ) Then
            Read(file_lu, iostat = io_status ) coef % ch4(: , i , :)
            If( i < coef % fmv_chn ) Then
               i = i + 1
@@ -939,8 +1041,19 @@ Subroutine rtlimb_readcoeffs_binary  (&
   ! previous versions
   !
 
-  If (lhook) Call dr_hook('RTLIMB_READCOEFFS_BINARY',1,zhook_handle)
+  If( .Not. all_channels ) Then
+     Deallocate ( schannels, stat=alloc_status(1) )
 
+     If( Any(alloc_status /= 0) ) Then
+        errorstatus = errorstatus_fatal
+        Write( errMessage, '( "deallocation of sub channel array")' )
+        Call Rtlimb_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+        If (lhook) Call dr_hook('RTLIMB_READCOEFFS_BINARY',1,zhook_handle)
+        Return
+     End If
+  End If
+
+  If (lhook) Call dr_hook('RTLIMB_READCOEFFS_BINARY',1,zhook_handle)
   Return
 
 End Subroutine rtlimb_readcoeffs_binary

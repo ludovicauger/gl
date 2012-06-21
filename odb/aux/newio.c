@@ -22,6 +22,9 @@ PRIVATE int first_time = 1;
 PRIVATE int io_write_empty_files = 0;
 PRIVATE int io_profile = 0;
 PRIVATE int io_lock = 0;
+
+PRIVATE int io_openmp = 0;
+
 /* 
    io_method:
    1 = use cma_readb/cma_writeb as usual (the default)
@@ -91,73 +94,97 @@ PRIVATE const int badnum = 2147483647;
 #define NEWIO_OPEN_WRITE  2
 #define NEWIO_OPEN_DELETE 4
 
+static o_lock_t NEWIO_mylock = 0; /* A specific OMP-lock; initialized only once in
+				     odb/lib/codb.c, routine codb_init_omp_locks_() */
+
 PRIVATE void
 init_IOs()
 {
   DRHOOK_START(init_IOs);
-  if (first_time) {
-    char *env = NULL;
-    /* Get myproc */
-    codb_procdata_(&newio_myproc, &newio_nproc, NULL, NULL, NULL);
-    /* I/O locking to be used ? */
-    env = getenv("ODB_IO_LOCK");
-    if (env) io_lock = atoi(env);
-    /* Perform I/O profiling of newio's */
-    env = getenv("ODB_IO_PROFILE");
-    if (env) io_profile = atoi(env);
-    /* Change I/O method */
-    env = getenv("ODB_IO_METHOD");
-    if (env) io_method = atoi(env);
-    if (io_method < 1 || io_method > 5) io_method = 1;
-    /* Write "empty" file i.e. table files w/o any rows */
-    env = getenv("ODB_WRITE_EMPTY_FILES");
-    if (env) io_write_empty_files = atoi(env);
-    /* I/O buffer size */
-    env = getenv("ODB_IO_BUFSIZE");
-    if (env) io_bufsize = atoi(env);
-    if (io_bufsize <= 0) io_bufsize = IO_BUFSIZE_DEFAULT;
-    /* Little more verbose on ODB_IO_VERBOSE processor ? */
-    env = getenv("ODB_IO_VERBOSE");
-    if (env) io_verbose = atoi(env);
-    if (io_verbose < 0) io_verbose = -1;
-    if (io_verbose == -1) io_verbose = newio_myproc;
-    /* Keep I/O data incore as long as possible (up to end_IO_struct) */
-    env = getenv("ODB_IO_KEEP_INCORE");
-    if (env) io_keep_incore = atoi(env);
-    /*== NOTE == Make sure ODB_IO_FILESIZE & ODB_IO_GRPSIZE consistent with
-      ../lib/msgpass_obsdata.F90 */
-    /* Display preferred filesize (used in horizontal concatenation scheme) */
-    env = getenv("ODB_IO_FILESIZE");
-    if (env) io_filesize = atoi(env);
-    if (io_filesize <= 0) io_filesize = IO_FILESIZE_DEFAULT; /* in megabytes */
-    /* Display maximum I/O group size i.e. how many pools' data will be concatenated into one file */
-    env = getenv("ODB_IO_GRPSIZE");
-    if (!env) env = getenv("NPES_AN");
-    if (env) io_grpsize = atoi(env);
-    if (io_grpsize <= 0) io_grpsize = newio_nproc;
-    /* Consider loading of these tables only, by default ; (used in horizontal concat) */
-    env = getenv("ODB_CONSIDER_TABLES");
-    if (env) consider_tables = STRDUP(env);
-    else     consider_tables = STRDUP("*"); /* i.e. all */
+  if (first_time) { /* 1st */
+    coml_set_lockid_(&NEWIO_mylock);
+    if (first_time) { /* 2nd */
+      char *env = NULL;
+      /* Get myproc */
+      codb_procdata_(&newio_myproc, &newio_nproc, NULL, NULL, NULL);
+      /* I/O locking to be used ? */
+      env = getenv("ODB_IO_LOCK");
+      if (env) io_lock = atoi(env);
+      /* Perform I/O profiling of newio's */
+      env = getenv("ODB_IO_PROFILE");
+      if (env) io_profile = atoi(env);
+      /* Change I/O method */
+      env = getenv("ODB_IO_METHOD");
+      if (env) io_method = atoi(env);
+      if (io_method < 1 || io_method > 5) io_method = 1;
+      /* Write "empty" file i.e. table files w/o any rows */
+      env = getenv("ODB_WRITE_EMPTY_FILES");
+      if (env) io_write_empty_files = atoi(env);
+      /* I/O buffer size */
+      env = getenv("ODB_IO_BUFSIZE");
+      if (env) io_bufsize = atoi(env);
+      if (io_bufsize <= 0) io_bufsize = IO_BUFSIZE_DEFAULT;
+      /* Little more verbose on ODB_IO_VERBOSE processor ? */
+      env = getenv("ODB_IO_VERBOSE");
+      if (env) io_verbose = atoi(env);
+      if (io_verbose < 0) io_verbose = -1;
+      if (io_verbose == -1) io_verbose = newio_myproc;
+      if (io_verbose == newio_myproc) {
+	/* Turn on CMA I/O dbg, too */
+	const int toggle = 1;
+	int old_value;
+	cma_debug_(&toggle, &old_value);
+      }
+      /* Keep I/O data incore as long as possible (up to end_IO_struct) */
+      env = getenv("ODB_IO_KEEP_INCORE");
+      if (env) io_keep_incore = atoi(env);
+      /*== NOTE == Make sure ODB_IO_FILESIZE & ODB_IO_GRPSIZE consistent with
+	../lib/msgpass_obsdata.F90 */
+      /* Display preferred filesize (used in horizontal concatenation scheme) */
+      env = getenv("ODB_IO_FILESIZE");
+      if (env) io_filesize = atoi(env);
+      if (io_filesize <= 0) io_filesize = IO_FILESIZE_DEFAULT; /* in megabytes */
+      /* Display maximum I/O group size i.e. how many pools' data will be concatenated into one file */
+      env = getenv("ODB_IO_GRPSIZE");
+      if (!env) env = getenv("NPES_AN");
+      if (env) io_grpsize = atoi(env);
+      if (io_grpsize <= 0) io_grpsize = newio_nproc;
+      /* Consider loading of these tables only, by default ; (used in horizontal concat) */
+      env = getenv("ODB_CONSIDER_TABLES");
+      if (env) consider_tables = STRDUP(env);
+      else     consider_tables = STRDUP("*"); /* i.e. all */
+      env = getenv("ODB_IO_OPENMP");
+      if (env) io_openmp = atoi(env);
+      if (io_openmp /= 1) io_openmp = 0;
+      
+      if (io_profile) Profile_newio32_init(newio_myproc); 
 
-    if (io_profile) Profile_newio32_init(newio_myproc); 
-    first_time = 0;
-    if (newio_myproc == 1) {
-      fprintf(stderr,"*** %s:init_IOs() ***\n",__FILE__);
-      fprintf(stderr,"\tODB_WRITE_EMPTY_FILES=%d\n",io_write_empty_files);
-      fprintf(stderr,"\t  ODB_CONSIDER_TABLES=%s\n",consider_tables);
-      fprintf(stderr,"\t   ODB_IO_KEEP_INCORE=%d\n",io_keep_incore);
-      fprintf(stderr,"\t      ODB_IO_FILESIZE=%d MB\n",io_filesize);
-      fprintf(stderr,"\t       ODB_IO_BUFSIZE=%d bytes\n",io_bufsize);
-      fprintf(stderr,"\t       ODB_IO_GRPSIZE=%d (or max no. of pools)\n",io_grpsize);
-      fprintf(stderr,"\t       ODB_IO_PROFILE=%d\n",io_profile);
-      fprintf(stderr,"\t       ODB_IO_VERBOSE=%d\n",io_verbose);
-      fprintf(stderr,"\t        ODB_IO_METHOD=%d\n",io_method);
-      fprintf(stderr,"\t          ODB_IO_LOCK=%d\n",io_lock);
-      fprintf(stderr,"*********************\n");
-    }
-  }
+      if (newio_myproc == 1) {
+	fprintf(stderr,"*** %s:init_IOs() ***\n",__FILE__);
+	fprintf(stderr,"\tODB_WRITE_EMPTY_FILES=%d\n",io_write_empty_files);
+	fprintf(stderr,"\t  ODB_CONSIDER_TABLES=%s\n",consider_tables);
+	fprintf(stderr,"\t   ODB_IO_KEEP_INCORE=%d\n",io_keep_incore);
+	fprintf(stderr,"\t      ODB_IO_FILESIZE=%d MB\n",io_filesize);
+	fprintf(stderr,"\t       ODB_IO_BUFSIZE=%d bytes\n",io_bufsize);
+	fprintf(stderr,"\t       ODB_IO_GRPSIZE=%d (or max no. of pools)\n",io_grpsize);
+	fprintf(stderr,"\t       ODB_IO_PROFILE=%d\n",io_profile);
+	fprintf(stderr,"\t       ODB_IO_VERBOSE=%d\n",io_verbose);
+	fprintf(stderr,"\t        ODB_IO_METHOD=%d\n",io_method);
+	fprintf(stderr,"\t        ODB_IO_OPENMP=%d\n",io_openmp);
+	fprintf(stderr,"\t          ODB_IO_LOCK=%d\n",io_lock);
+	fprintf(stderr,"*********************\n");
+      }
+      first_time = 0;
+    } /* if (first_time) 2nd */
+    coml_unset_lockid_(&NEWIO_mylock);
+  } /* if (first_time) 1st */
   DRHOOK_END(0);
+}
+
+PUBLIC init_NEWIO_lock()
+{
+  coml_init_lockid_(&NEWIO_mylock);
+  init_IOs();
 }
 
 PRIVATE void
@@ -214,6 +241,8 @@ LocateTable(const char *table, IO_pool_t *ppool, int create_new_entry)
   int ntables = ppool->ntables;
   int jtbl;
   DRHOOK_START(LocateTable);
+
+  coml_set_lockid_(&NEWIO_mylock);
   for (jtbl=0; jtbl<ntables; jtbl++) {
     IO_tbl_t *ptbl = &ppool->tbl[jtbl];
     if (ptbl->tblname && strequ(ptbl->tblname,table)) {
@@ -237,6 +266,7 @@ LocateTable(const char *table, IO_pool_t *ppool, int create_new_entry)
       }
     } /* for (jtbl=0; jtbl<maxtables; jtbl++) */
   } /* if (!found) */
+  coml_unset_lockid_(&NEWIO_mylock);
 
   DRHOOK_END(0);
   /* if (!found) --> error [when create_new_entry]; should be impossible, though */
@@ -248,7 +278,11 @@ FileExist(const char *filename)
 {
   int exist = 0;
   struct stat buf;
-  if (stat(filename,&buf) == 0) exist = 1;
+  if (stat(filename,&buf) == 0) {
+    /* Caveat: We do not check if this file is a directory or some
+       other special file. Perhaps we should */
+    exist = 1;
+  }
   return exist;
 }
 
@@ -442,6 +476,14 @@ newio_Read32(int *fp_idx,
     }
     else {
       cma_readb_(fp_idx, data, &bytes, &rc);
+      if (rc == -2) { /* Error : Invalid internal file unit : indication of too small MAXCMAIO-value ? */
+	int maxcmaio = CMA_get_MAXCMAIO();
+	newio_Error32("newio_Read32: cma_readb_() failed possibly due to too small MAXCMAIO-value",
+		      filename, desc, entry, handle, poolno, bytes, rc, this_io_method,
+		      "newio_Read32: sizeof_data=%d, n=%d, *fp_idx=%d, data=0x%x, req_byteswap=%d.\n"
+		      "newio_Read32: Suggesting to increase MAXCMAIO via 'export MAXCMAIO=%d' to %d before re-running",
+		      sizeof_data, n, *fp_idx, data, req_byteswap, maxcmaio, 10*maxcmaio);
+      }
     }
     if (io_profile) Profile_newio32_end(ioprof_read, rc);
   }
@@ -1028,23 +1070,27 @@ init_IO_struct(int maxhandle)
 {
   DRHOOK_START(init_IO_struct);
   if (!db_io) {
-    int jdb;
-    db_io_size = MAX(1,maxhandle);
-    ALLOC(db_io, db_io_size);
-    for (jdb=0; jdb<db_io_size; jdb++) {
-      IO_db_t *pdb = &db_io[jdb];
-      pdb->dbname = NULL;
-      pdb->in_use =  0;
-      pdb->handle = -1;
-      pdb->is_new = -1;
-      pdb->is_readonly = -1;
-      pdb->req_byteswap = 0;
-      pdb->io_method = io_method; /* i.e. via ODB_IO_METHOD */
-      pdb->npools = 0;
-      pdb->pool = NULL;
-      pdb->maxpools = 0;
-      pdb->poolaccess = NULL;
-    }
+    coml_set_lockid_(&NEWIO_mylock);
+    if (!db_io) {
+      int jdb;
+      db_io_size = MAX(1,maxhandle);
+      ALLOC(db_io, db_io_size);
+      for (jdb=0; jdb<db_io_size; jdb++) {
+	IO_db_t *pdb = &db_io[jdb];
+	pdb->dbname = NULL;
+	pdb->in_use =  0;
+	pdb->handle = -1;
+	pdb->is_new = -1;
+	pdb->is_readonly = -1;
+	pdb->req_byteswap = 0;
+	pdb->io_method = io_method; /* i.e. via ODB_IO_METHOD */
+	pdb->npools = 0;
+	pdb->pool = NULL;
+	pdb->maxpools = 0;
+	pdb->poolaccess = NULL;
+      }
+    } /* if (!db_io) */
+    coml_unset_lockid_(&NEWIO_mylock);
   }
   DRHOOK_END(0);
   return db_io_size;

@@ -35,8 +35,8 @@ do jp=1,inbin
     print*,'calcairspop: ipopbin outside dimensioning',ibin,zval
     call abor1('calcairspop: ipopbin outside dimensioning')
   endif
-  ipopbin(ibin)=ipopbin(ibin)+sta(js)%pop(jp,itmpop)
-  if (loverlay) ipopbin2(ibin)=ipopbin2(ibin)+sta2(js2)%pop(jp,itmpop)
+  ipopbin(ibin)=ipopbin(ibin)+sta(js)%pop(jp,1,1,itmpop)
+  if (loverlay) ipopbin2(ibin)=ipopbin2(ibin)+sta2(js2)%pop(jp,1,1,itmpop)
 enddo
 
 do jbin=1,inbinpop

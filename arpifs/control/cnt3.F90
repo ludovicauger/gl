@@ -66,6 +66,7 @@ SUBROUTINE CNT3
 !        C. Fischer 04-02-26 Merge Aladin into Arpege/IFS cnt3
 !        C. Fischer 04-10-20 call sueqlimsat
 !        Y.Tremolet    21-Jul-2004 Model error
+!        M. Jidane : 13-04-2006 : SWAP37 NO MORE IN USE
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -80,9 +81,10 @@ USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
  & LNPROJ  
 USE YOMINI   , ONLY : NEINI
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMVAR   , ONLY : LTEST    ,LMODERR  ,LINITCV
+USE YOMVAR   , ONLY : LTEST    ,LINITCV
 USE YOMMP    , ONLY : NUMVMO
 USE YOEPHY   , ONLY : LEO3CH, LEPCLD, LEPHYS
+USE YOERAD   , ONLY : LECO2VAR, LHGHG
 USE YOMSTOPH , ONLY : LFORCENL 
 USE GFL_SUBS , ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
 
@@ -111,7 +113,6 @@ END INTERFACE
 #include "elsac.intfb.h"
 #include "fltmode.intfb.h"
 #include "opdis.intfb.h"
-#include "suinimoderr.intfb.h"
 #include "reresf.intfb.h"
 #include "spnorm.intfb.h"
 #include "su3yom.intfb.h"
@@ -120,9 +121,9 @@ END INTERFACE
 #include "suforce.intfb.h"
 #include "supong.intfb.h"
 #include "swap73.intfb.h"
-#include "swap37.intfb.h"
 #include "updo3ch.intfb.h"
 #include "upspec.intfb.h"
+#include "updrgas.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -165,6 +166,9 @@ IF (.NOT.LELAM) THEN
     IF(.NOT.LNF.AND.LEO3CH) THEN
       CALL UPDO3CH
     ENDIF
+    IF(.NOT.LNF.AND.(LECO2VAR.OR.LHGHG)) THEN
+      CALL UPDRGAS
+    ENDIF
   ELSE
     LNF=.TRUE.
   ENDIF
@@ -173,11 +177,10 @@ IF (.NOT.LELAM) THEN
 !*       3.    START.
 !              ------
 
-  IF (LNF) THEN
-    IF (LFORCENL) CALL SUFORCE
-    CALL CSTA
-    IF (LMODERR) CALL SUINIMODERR
-  ENDIF
+IF (LNF) THEN
+  IF (LFORCENL) CALL SUFORCE
+  CALL CSTA
+ENDIF
 
 !*       3.2   Update spectral array.
 !              ----------------------
@@ -235,14 +238,10 @@ ELSE
      & NCONF == 501.OR.NCONF == 401.OR.&
      & ((NCONF/100==1).AND.(NSTOP>0)).OR.&
      & NCONF == 601) THEN  
-    IF(LTEST.AND.NCONF == 801) CALL SWAP37
+    IF(LTEST.AND.NCONF == 801) CALL SWAP73
     CALL ELSAC
     IF(LTEST.AND.NCONF == 801) CALL SWAP73
   ENDIF
-
-  ! Yannick's model error term for whenever ...
-
-  IF (LMODERR) CALL SUINIMODERR
 
   ! update spectral array not active in Aladin
 

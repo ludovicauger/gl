@@ -87,8 +87,9 @@ use yomdim       , only: nflevg, nproma
 use yomcst       , only: rg
 
 !* 1D-VAR
-use paronedvar, only: n_max, nchan_obs, n_mode, n_err, rt_min, rt_max, rq_min, rq_max
-use yomonedvar, only: ll_hcv, nobs_chan, robs_err, ran_err, rcor_t, rcor_q, rcor_r, rlimit_inc
+use paronedvar, only: n_max, nchan_obs, n_mode, rt_min, rt_max, rq_min, rq_max
+use yomonedvar, only: lerain_anerr, lerain_lintest, nobs_chan, &
+                    & robs_err, ran_err, rcor_t, rcor_q, rlimit_inc
 
 implicit none                         
 
@@ -156,19 +157,19 @@ integer (kind=jpim), intent (out), dimension (nproma)      :: kid_dv
 integer (kind=jpim), intent (out), dimension (nproma)      :: kit_dv
                    
 !* OTHER
-real (kind=jprb), dimension (nflevg)    :: zsig_t, zsig_q
+real (kind=jprb), dimension (nflevg)    :: zsig_t, zsig_q, zdp
 real (kind=jprb), dimension (nproma,nflevg+1)  :: zph_fg
 real (kind=jprb), dimension (nproma,nflevg)    :: zt, zq
 
-real (kind=jprb) :: zlat_obs_rad, zlon_obs_rad, zeval_max
-real (kind=jprb) :: zxj_s, zxj_e, zdxn_min, zeps_g, zdj_1, zdtb_norm
+real (kind=jprb) :: zlat_obs_rad, zlon_obs_rad, zeval_max, zeps
+real (kind=jprb) :: zxj_s, zxj_e, zdxn_min, zeps_g, zdj_1, zdtb_norm, z1d_tcwv_a, z1d_tcwv_b
 real (kind=jprb), dimension (0:n_max) :: zxj_o, zxj_b
 
 real    (kind=jprb), allocatable :: zrz (:), zxn (:), zdj (:)
 integer (kind=jpim), allocatable :: iz (:)
 
 integer (kind=jpim) :: i_work, j_work, i_iter, i_simul, i1d_x, i1d_y, i1d_z, iprofiles, i_print
-integer (kind=jpim) :: i_prof, j_prof, j_chan, j_lev, i_lev, iy, jy, ix, jx, i_err, ieval_max, info
+integer (kind=jpim) :: i_prof, j_prof, j_chan, j_lev, i_lev, iy, jy, ix, jx, ieval_max, info
 integer (kind=jpim) :: ichannels, inchan_act, inprof_act, ifail, inumb, iproma, istglo, iopt
 integer (kind=jpim) :: ichan_act (nchan_obs), iprof_act (nproma)
 
@@ -178,17 +179,20 @@ logical, allocatable :: ll_select (:)
 !* 1D-VAR   
 real (kind=jprb), allocatable, dimension (:)   :: zwork                                      ! for Lapack subroutine
 real (kind=jprb), allocatable, dimension (:)   :: z1d_x_fg, z1d_x_an, zz1d_x_fg, z1d_x_sigb  ! control variables
-real (kind=jprb), allocatable, dimension (:)   :: z1d_x_xt                                   ! extra fields
+real (kind=jprb), allocatable, dimension (:)   :: z1d_x_xt, z1d_x_xt_an                      ! extra fields
 real (kind=jprb), allocatable, dimension (:)   :: z1d_b_eval, zz1d_b_eval                    ! eigenvalues B
-real (kind=jprb), allocatable, dimension (:,:) :: z1d_b, z1d_b_evec, zz1d_b_evec             ! background covariance matrices (B) and (B^-1)
+real (kind=jprb), allocatable, dimension (:,:) :: zz1d_b, z1d_b, z1d_b_evec, zz1d_b_evec     ! background covariance matrices (B) and (B^-1)
+
+real (kind=jprb), allocatable, dimension (:,:) :: z1d_ht, z1d_hbht, z1d_a_b, z1d_a_o, z1d_a
 
 complex (kind=jprb), allocatable, dimension (:,:) :: cl1d_evec                    
 complex (kind=jprb), allocatable, dimension (:)   :: cl1d_eval
 
-real (kind=jprb), allocatable, dimension (:,:) :: zz1d_x, zz1d_y, zz1d_x_xt 
+real (kind=jprb), allocatable, dimension (:,:) :: zz1d_x, zz1d_y, zz1d_x_xt           
+real (kind=jprb), allocatable, dimension (:,:) :: z1d_dj_o, z1d_dj_ox
 
 real (kind=jprb), allocatable, dimension (:,:) :: z1d_r, z1d_r_inv                           ! observation covariance matrices (R) and (R^-1)                                                    
-real (kind=jprb), allocatable, dimension (:)   :: z1d_y, z1d_y_fg, z1d_y_an                  ! observed radiances [K]
+real (kind=jprb), allocatable, dimension (:)   :: z1d_y, z1d_y_fg, z1d_y_an, z1d_y_lin       ! observed radiances [K]
 
 real (kind=jprb) :: zhook_handle
 
@@ -198,8 +202,11 @@ external euclid_1dv, ctonb_1dv, ctcab_1dv
 !* INTERFACES
 #include "onedvar_screen.intfb.h"
 #include "onedvar_obsop.intfb.h"
+#include "onedvar_obsop_grad.intfb.h"
 #include "onedvar_simul.intfb.h"
 #include "onedvar_get_bgsig.intfb.h"
+#include "onedvar_lintest.intfb.h"
+#include "matrixin.intfb.h"
 
 if (lhook) call dr_hook ('ONEDVAR_RAINTB',0,zhook_handle)
 
@@ -303,6 +310,7 @@ if (ichannels > 0) then
    allocate (z1d_y      (i1d_y))
    allocate (z1d_y_fg   (i1d_y))
    allocate (z1d_y_an   (i1d_y))
+   allocate (z1d_y_lin  (i1d_y))
    allocate (z1d_r      (i1d_y,i1d_y))
    allocate (z1d_r_inv  (i1d_y,i1d_y))
 
@@ -314,7 +322,17 @@ if (ichannels > 0) then
    allocate (zz1d_x    (inumb,i1d_x))
    allocate (zz1d_y    (inumb,i1d_y))
    allocate (zz1d_x_xt (inumb,i1d_z)) 
-  
+   
+   allocate (z1d_x_xt_an (i1d_z))
+   allocate (zz1d_b      (i1d_x,i1d_x))
+   allocate (z1d_a       (i1d_x,i1d_x))
+   allocate (z1d_a_b     (i1d_x,i1d_x))
+   allocate (z1d_a_o     (i1d_x,i1d_x))
+   allocate (z1d_ht      (i1d_x,i1d_y))   
+   allocate (z1d_hbht    (i1d_y,i1d_y))   
+   allocate (z1d_dj_o    (inumb,i1d_y))
+   allocate (z1d_dj_ox   (inumb,i1d_x))
+
    do j_prof = 1, iprofiles
       i_prof = iprof_act (j_prof)
       istglo = iprof_act (j_prof)  
@@ -354,7 +372,7 @@ if (ichannels > 0) then
       zlon_obs_rad = acos (pclon_obs (i_prof))
       if (pslon_obs (i_prof) <= 0.0_JPRB) zlon_obs_rad = -1.0_JPRB * zlon_obs_rad 
 
-      call onedvar_get_bgsig (zlat_obs_rad, zlon_obs_rad, p_sfc (i_prof), zsig_t, zsig_q)
+      call onedvar_get_bgsig (p_sfc (i_prof), zlat_obs_rad, zlon_obs_rad, zsig_t, zsig_q)
 
       z1d_b (:,:) = 0.0_JPRB
       
@@ -362,13 +380,13 @@ if (ichannels > 0) then
          do j_lev = 1, nflevg   
             z1d_b (       i_lev,       j_lev) = rcor_t (i_lev,j_lev) * zsig_t (i_lev) * zsig_t (j_lev)
             z1d_b (nflevg+i_lev,nflevg+j_lev) = rcor_q (i_lev,j_lev) * zsig_q (i_lev) * zsig_q (j_lev)
-            if (ll_hcv) z1d_b (nflevg+i_lev,nflevg+j_lev) = rcor_r (i_lev,j_lev) 
          enddo
          z1d_x_sigb (i_lev)        = zsig_t (i_lev)
          z1d_x_sigb (i_lev+nflevg) = zsig_q (i_lev)
       enddo
       
       zz1d_b_evec (:,:) = z1d_b (:,:)
+      zz1d_b      (:,:) = z1d_b (:,:)
       
       if (ll_essl) then 
          iopt = 1
@@ -378,7 +396,7 @@ if (ichannels > 0) then
          ll_select (:) = .true.
          do ix = 1, i1d_x
             zz1d_b_eval (ix)   = max (real (cl1d_eval (ix  )), 1.0E-12_JPRB)
-            zz1d_b_evec (ix,:) =      real (cl1d_evec (ix,:))
+            zz1d_b_evec (:,ix) =      real (cl1d_evec (:,ix))
          enddo
          do ix = 1, i1d_x
             zeval_max = 0.0_JPRB
@@ -493,31 +511,25 @@ if (ichannels > 0) then
           zz1d_x    (inumb,:) = z1d_x_an (:)
           zz1d_x_xt (inumb,:) = z1d_x_xt (:)
      
-          call onedvar_obsop (inumb, i1d_x, i1d_y, i1d_z, zz1d_x, zz1d_x_xt, zz1d_y)
+          call onedvar_obsop (inumb, i1d_x, i1d_y, i1d_z, zz1d_x, zz1d_x_xt, zz1d_y)     
      
-          z1d_y_an (:) = zz1d_y (inumb,:)
+          z1d_x_xt_an (:) = zz1d_x_xt (inumb,:)
+          z1d_y_an    (:) = zz1d_y    (inumb,:)
     
 !* check convergence and departures
           zdtb_norm = 0.0
           do jy = 1, i1d_y
-             zdtb_norm = zdtb_norm + (z1d_y_an (jy) - z1d_y (jy)) ** 2.0_JPRB / (3.0_JPRB * robs_err (jy))
+            if (robs_err (jy) < 50.0_JPRB) &
+             & zdtb_norm = zdtb_norm + abs (z1d_y_an (jy) - z1d_y (jy)) / (3.0_JPRB * robs_err (jy))
           enddo
         
 !* integrate TCWV in kg/m2, check increment
           ptcwv_fg_er (i_prof) = 0.0_JPRB
-          do j_lev = 1, nflevg 
-             ptcwv_an    (i_prof) = ptcwv_an    (i_prof) + z1d_x_an (j_lev+nflevg) &
-                             & * (zph_fg (i_prof,j_lev+1) - zph_fg (i_prof,j_lev)) / rg
-             ptcwv_fg_er (i_prof) = ptcwv_fg_er (i_prof) + zsig_q   (j_lev)        &
-                             & * (zph_fg (i_prof,j_lev+1) - zph_fg (i_prof,j_lev)) / rg
+          do j_lev = 1, nflevg
+            zdp (j_lev) = (zph_fg (i_prof,j_lev+1) - zph_fg (i_prof,j_lev)) / rg
+            
+            ptcwv_an (i_prof) = ptcwv_an (i_prof) + z1d_x_an (j_lev+nflevg) * zdp (j_lev)
           enddo
-
-!* parameterised retrieval error
-          ptcwv_an_er (i_prof) = 0.0_JPRB
-          do i_err = 0, n_err
-             ptcwv_an_er (i_prof) = ptcwv_an_er (i_prof) + ran_err (i_err) * (ptcwv_an (i_prof) / 16.0_JPRB) ** i_err
-          enddo 
-          ptcwv_an_er (i_prof) = max (1.0_JPRB, ptcwv_an_er (i_prof)) 
       else
           ifail = 10            
       endif
@@ -526,7 +538,7 @@ if (ichannels > 0) then
       if (abs (ptcwv_an (i_prof) - ptcwv_fg (i_prof)) / ptcwv_fg (i_prof) > rlimit_inc) ifail = 6
       if (zdtb_norm / i1d_y > 1.0_JPRB)                                                 ifail = 7
       if (zxj_e > zxj_s)                                                                ifail = 8
-      if (i_iter == 0 .or. ll_inc)                                                      ifail = 9 
+      if (i_iter == 0)                                                                  ifail = 9 
       
 !* output
       pt_an  (i_prof,1:nflevg) = zz1d_x    (inumb,         1:  nflevg)
@@ -549,18 +561,110 @@ if (ichannels > 0) then
       
          ptb_an (i_prof,iy) = z1d_y_an (jy)
          ptb_er (i_prof,iy) = robs_err (iy)
-         if (abs(zxj_e) > 1.0e-20_JPRB)  then
-           ptb_co (i_prof,iy) = zxj_s / zxj_e
-         else
-           ptb_co (i_prof,iy) = 1.e20_JPRB
-         endif
       enddo
+
+      if (abs (zxj_e) > 1.0E-20_JPRB)  then
+          ptb_co (i_prof,i1d_y) = zxj_s / zxj_e
+      else
+          ptb_co (i_prof,i1d_y) = 1.0E-20_JPRB
+      endif
+      
+!* 1D-Var H-linearity test and linear 1D-Var Analysis Error calculation
+      if (ifail == 0 .and. lerain_anerr) then
+!* Linearity test
+          if (lerain_lintest) then      
+              call onedvar_lintest (i1d_x, i1d_y, i1d_z, inumb , &      
+                             &      pt        (i_prof,1:nflevg), &   ! in:  3-d temperature
+                             &      pq        (i_prof,1:nflevg), &   ! in:  3-d spec. humidity
+                             &      pten_t    (i_prof,1:nflevg), &   ! in:  3-d temperature tendency 
+                             &      pten_q    (i_prof,1:nflevg), &   ! in:  3-d spec. humidity tendency         
+                             &      pt_2m     (i_prof)         , &   ! in:  2-d temperature @ 2m
+                             &      pq_2m     (i_prof)         , &   ! in:  2-d spec. humidity @ 2m
+                             &      ptd_2m    (i_prof)         , &   ! in:  2-d dew-point temperature @ 2m
+                             &      pu_star   (i_prof)         , &   ! in:  2-d wind stress, u
+                             &      pv_star   (i_prof)         , &   ! in:  2-d wind stress, v                             
+                             &      pu_10m    (i_prof)         , &   ! in:  2-d wind speed, u @ 10m
+                             &      pv_10m    (i_prof)         , &   ! in:  2-d wind speed, v @ 10m
+                             &      psh_sfc   (i_prof)         , &   ! in:  2-d sensible heat flux @ sfc
+                             &      plh_sfc   (i_prof)         , &   ! in:  2-d latent heat flux @ sfc
+                             &      psea_ice  (i_prof)         , &   ! in:  2-d sea-ice matrix
+                             &      pland_sea (i_prof)         , &   ! in:  2-d land-sea matrix
+                             &      p_sfc     (i_prof)         , &   ! in:  2-d pressure @ sfc
+                             &      pt_sfc    (i_prof)         , &   ! in:  2-d skin temperature @ sfc   
+                             &      pt_an     (i_prof,1:nflevg), &   ! in:  3-d analysis temperature
+                             &      pq_an     (i_prof,1:nflevg), &   ! in:  3-d analysis spec. humidity
+                             &      prr_an    (i_prof,1:nflevg), &   ! in:  3-d analysis rain flux
+                             &      prs_an    (i_prof,1:nflevg), &   ! in:  3-d analysis snow flux
+                             &      prl_an    (i_prof,1:nflevg), &   ! in:  3-d analysis cloud water mix. ratio
+                             &      pri_an    (i_prof,1:nflevg), &   ! in:  3-d analysis cloud ice mix. ratio
+                             &      prc_an    (i_prof,1:nflevg), &   ! in:  3-d analysis cloud cover  
+                             &      z1d_y_lin (1:i1d_y))             ! out: 1-d linearity test
+
+!* Overwrite cost function ration with linearity test
+              ptb_co (i_prof,1:i1d_y) = z1d_y_lin (1:i1d_y)   
+          endif      
+      
+!* Error calculation      
+          z1d_ht   (:,:) = 0.0_JPRB
+          z1d_hbht (:,:) = 0.0_JPRB
+      
+!* H^T
+          do jy = 1, i1d_y
+             zz1d_x    (inumb,:) = z1d_x_an    (:)
+             zz1d_x_xt (inumb,:) = z1d_x_xt_an (:)
+             zz1d_y    (inumb,:) = z1d_y_an    (:) 
+ 
+             z1d_dj_o (inumb,:)  = 0.0_JPRB
+             z1d_dj_o (inumb,jy) = 1.0_JPRB
+
+             call onedvar_obsop_grad (inumb, i1d_x, i1d_y, i1d_z, &
+                                   &  zz1d_x, zz1d_x_xt, zz1d_y, z1d_dj_o, z1d_dj_ox)
+    
+             z1d_ht (1:i1d_x,jy) = z1d_dj_ox (inumb,1:i1d_x) 
+          enddo 
+ 
+!* B, H^T R^-1 H
+          z1d_a_b (:,:) = zz1d_b (:,:)
+          z1d_a_o (:,:) = matmul (z1d_ht (:,:), matmul (z1d_r_inv (:,:), transpose (z1d_ht (:,:))))
+  
+!* H B H^T  
+          z1d_hbht (:,:) = matmul (transpose (z1d_ht (:,:)), matmul (z1d_a_b (:,:), z1d_ht (:,:)))
+
+!* Overwrite TB-observation error with H B H^T for ODB output (since R-entries are constant)
+          do jy = 1, i1d_y
+             iy = ichan_act (jy)
+             ptb_er (i_prof,iy) = z1d_hbht (jy,jy)
+          enddo     
+ 
+          zeps = 100.0_JPRB * tiny (1.0_JPRB)
+!* B^-1
+          call matrixin ("CHOLESKI", .false., z1d_a_b (:,:), i1d_x, i1d_x, zeps)
+  
+!* A^-1 = B^-1 + H^T R^-1 H
+          z1d_a (:,:) = z1d_a_b (:,:) + z1d_a_o (:,:)
+  
+          call matrixin ("CHOLESKI", .false., z1d_a (:,:) , i1d_x, i1d_x, zeps)
+ 
+!* TCWV-FG/AN error, (dp^T A dp)^1/2
+          z1d_tcwv_b = dot_product (zdp (1:nflevg), matmul (zz1d_b (nflevg+1:2*nflevg,nflevg+1:2*nflevg), zdp (1:nflevg)))
+          z1d_tcwv_a = dot_product (zdp (1:nflevg), matmul (z1d_a  (nflevg+1:2*nflevg,nflevg+1:2*nflevg), zdp (1:nflevg)))
+
+          ptcwv_fg_er (i_prof) = sqrt (max (0.0_JPRB, z1d_tcwv_b)) 
+          ptcwv_an_er (i_prof) = sqrt (max (0.0_JPRB, z1d_tcwv_a)) 
+      else
+          z1d_tcwv_b = dot_product (zdp (1:nflevg), matmul (zz1d_b (nflevg+1:2*nflevg,nflevg+1:2*nflevg), zdp (1:nflevg)))
+          z1d_tcwv_a = ran_err * z1d_tcwv_b
+
+          ptcwv_fg_er (i_prof) = sqrt (max (0.0_JPRB, z1d_tcwv_b))   
+          ptcwv_an_er (i_prof) = sqrt (max (0.0_JPRB, z1d_tcwv_a)) 
+      endif    
   enddo
 
   deallocate (zxn, zdj, zrz, iz)
-  deallocate (z1d_y, z1d_y_fg, z1d_y_an, z1d_r, z1d_r_inv, zwork)       
+  deallocate (z1d_y, z1d_y_fg, z1d_y_an, z1d_y_lin, z1d_r, z1d_r_inv, zwork)       
   deallocate (zz1d_x_fg, z1d_x_fg, z1d_x_sigb, z1d_x_an, z1d_x_xt)
   deallocate (zz1d_x, zz1d_y, zz1d_x_xt)
+  deallocate (z1d_dj_o, z1d_dj_ox, z1d_ht, z1d_hbht, z1d_a_b, z1d_a_o, z1d_a, zz1d_b, z1d_x_xt_an)
   deallocate (z1d_b, z1d_b_eval, z1d_b_evec, zz1d_b_eval, zz1d_b_evec, cl1d_eval, cl1d_evec)
 endif
 

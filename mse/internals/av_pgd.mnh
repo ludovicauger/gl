@@ -17,7 +17,7 @@
 !!
 !!    - inverse    averaging (HATYPE='INV')
 !!
-!!    - inverse of square logarithm averaging (HATYPE='LOG') :
+!!    - inverse of square logarithm averaging (HATYPE='CDN') :
 !!
 !!      1 / ( ln (dz/data) )**2
 !!
@@ -54,7 +54,7 @@
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
                                 XDATA_BLD, XDATA_VEGTYPE
-USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER
+USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, XCDREF
 !
 IMPLICIT NONE
 !
@@ -99,7 +99,7 @@ ICOVER=SIZE(PCOVER,3)
 IF (PRESENT(PDZ)) THEN
   ZDZ(:,:)=PDZ(:,:)
 ELSE
-  ZDZ(:,:)=20.
+  ZDZ(:,:)=XCDREF
 END IF
 !
 PFIELD(:,:)=XUNDEF
@@ -188,9 +188,9 @@ DO JCOVER=1,ICOVER
 !            --------------------------
 
 !
-  CASE('LOG')
+  CASE('CDN')
 !
-    ZWORK (:,:)= ZWORK(:,:) + 1./LOG(ZDZ(:,:)/ZDATA)**2 * ZCOVER_WEIGHT(:,:)
+    ZWORK (:,:)= ZWORK(:,:) + 1./(LOG(ZDZ(:,:)/ZDATA))**2 * ZCOVER_WEIGHT(:,:)
 !
 !-------------------------------------------------------------------------------
 !
@@ -239,7 +239,7 @@ END DO
 !            --------------------------
 
 !
-  CASE('LOG')
+  CASE('CDN')
 !
     WHERE ( ZSUM_COVER_WEIGHT(:,:) >0. )
       PFIELD(:,:) = ZDZ(:,:) * EXP( - SQRT(ZSUM_COVER_WEIGHT(:,:)/ZWORK(:,:)) )

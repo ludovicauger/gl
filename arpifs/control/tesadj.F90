@@ -57,6 +57,7 @@ SUBROUTINE TESADJ
 !        Modified by M.Janiskova   : 03-07-01 using 2 spectral intervals for sw
 !        Modified by C. Fischer    : 03-09-30 remove call to suellt
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
 !     ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,9 +75,12 @@ USE YOMPHY0  , ONLY : ECMNP
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMRCOEF , ONLY : LRCOEF   ,LTLADDIA
 USE YOERAD   , ONLY : NTSW, NSW
-USE YOPHNC   , ONLY : LERADSW2
+USE YOPHNC   , ONLY : LERADSW2, LENCLD2
 USE YOMDIM   , ONLY : NFLEVG
 USE CONTROL_VECTORS
+USE GFL_SUBS , ONLY : DEACT_CLOUD_GFL
+USE YOMGFL   , ONLY : GFL
+USE YOM_YGFL , ONLY : YA, YL, YI
 
 !     ------------------------------------------------------------------
 
@@ -187,6 +191,9 @@ CALL CNT3
 ! Prescribe parameter values as in configuration 131
 
 IF (.NOT.LECMWF) THEN
+
+  CALL DEACT_CLOUD_GFL
+
   LMPHYS=.FALSE.
   IF (LTRAJPS) THEN
     LSIMPH=.TRUE.
@@ -206,6 +213,15 @@ IF (LERADSW2 .AND. NSW > 2) THEN
   CALL SUSWN   (NTSW, NSW)
   CALL SUCLOPN (NTSW, NSW,NFLEVG)
   CALL SUAERSN (NTSW, NSW)
+ENDIF
+
+! Put perturbation of cloud variables to zero
+
+IF (LENCLD2) THEN
+  CALL DEACT_CLOUD_GFL
+  GFL(:,:,YA%MP,:) = 0.0_JPRB
+  GFL(:,:,YL%MP,:) = 0.0_JPRB
+  GFL(:,:,YI%MP,:) = 0.0_JPRB
 ENDIF
 
 CALL CAIN (YVAZX)

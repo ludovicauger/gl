@@ -3,7 +3,6 @@
 //
 
 SET $tslot = -1;
-SET $kset = 0;
 
 CREATE VIEW robhdr_gp_put_ssmi AS
   SELECT seqno,                      // r/o MUST BE FIRST hdr
@@ -23,5 +22,5 @@ CREATE VIEW robhdr_gp_put_ssmi AS
          prec_cv_2@ssmi,      //     MDB_PREC_CV_AT_SSMI
 
   FROM   timeslot_index, index, hdr, sat, ssmi
-  WHERE  timeslot == $tslot AND  kset = $kset
+  WHERE  timeslot == $tslot AND  sensor == 6 AND codetype == 215 AND obstype == 7
 ;

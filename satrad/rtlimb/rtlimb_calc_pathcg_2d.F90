@@ -56,7 +56,7 @@ IMPLICIT NONE
 Integer(Kind=jpim), INTENT(IN)  :: nobs           ! size of ob. vector
 Integer(Kind=jpim), INTENT(IN)  :: nlev           ! no. of refractivity levels
 Integer(Kind=jpim), INTENT(IN)  :: nhoriz         ! no. of horizontal locations
-Integer(Kind=jpim), INTENT(IN)  :: msplit(nlev-1) ! split a layer into "msplit" sections
+Integer(Kind=jpim), INTENT(IN)  :: msplit         ! split a layer into "msplit" sections
 Real(Kind=jprb),    INTENT(IN)  :: dsep           ! angular spacing of grid
 Integer(Kind=jpim), INTENT(IN)  :: kcen           ! index of the reference profile
 Real(Kind=jprb),    INTENT(IN)  :: th_tan(nobs)   ! thetas for tangent pts (rel. to kcen)
@@ -127,7 +127,6 @@ ds(:,:,:)   =badval
 
 theta_cen = REAL(kcen-1, KIND(theta_cen))*dsep 
 
-
 DO n=1,nobs
 
    DO iside = 1,2 
@@ -138,15 +137,17 @@ DO n=1,nobs
 
       theta_tan = th_tan(n) + theta_cen
       theta_min = -theta_tan
-      theta_max = (nhoriz-1)*dsep - theta_cen
+      theta_max = (nhoriz-1)*dsep - theta_tan
       theta = 0.0_jprb      
 
       k = INT((theta + theta_tan)/dsep)+1
       k = MIN(MAX(1,k),nhoriz-1)
       hwt1 = (REAL(k, KIND(hwt1))*dsep - (theta+theta_tan))/dsep    
+      hwt1 = MIN(MAX(0.0_jprb,hwt1),1.0_jprb)
       hwt2 = 1.0_jprb - hwt1
 
       avar = hwt1*nr(ia(n),k) + hwt2*nr(ia(n),k+1)   ! this now varies
+
       thi_low = 0.5_jprb*pi 
 
       DO i = ia(n), nlev-1
@@ -164,14 +165,16 @@ DO n=1,nobs
          TCG(n,i,:,iside)=0.0_jprb
 	 ds(n,i,iside) = 0.0_jprb
 	 
-         DO m = 1,msplit(i)  
+         DO m = 1,msplit  
 	    
   	    k=INT((theta + theta_tan)/dsep)+1	    
 	    k = MIN(MAX(1,k),nhoriz-1)
 	       
 ! horizontal weighting factor	       
 	       
-            hwt1 = (REAL(k, KIND(hwt1))*dsep - (theta+theta_tan))/dsep    
+            hwt1 = (REAL(k, KIND(hwt1))*dsep - (theta+theta_tan))/dsep
+	    hwt1 = MAX(0.0_jprb,MIN(hwt1,1.0_jprb))
+	    
 	    hwt2 = 1.0_jprb - hwt1
                       
 	    nr_low = hwt1*nr(i,k) + hwt2*nr(i,k+1)
@@ -230,16 +233,17 @@ DO n=1,nobs
 
             kval = MAX(1.0E-6_jprb,LOG(ref_low/ref_up)/(nr_up-nr_low))
 	    
-	    dx = (nr_up-nr_low)/REAL(msplit(i), KIND(dx))
+	    dx = (nr_up-nr_low)/REAL(msplit, KIND(dx))
   
             xlow   = nr_low + REAL(m-1, KIND(xlow))*dx
 
             xup    = nr_low + REAL(m, KIND(xup))*dx  ! better than "xup = xlow + dx" which suffers from round-off error 
 	    xmid   = nr_low + (REAL(m, KIND(xmid))-0.5_jprb)*dx
-	 
+
 	    thi_up  = ASIN(MIN(1.0_jprb,avar/xup))
 	    dthi    = thi_up - thi_low  
-            thi_low = thi_up
+
+            thi_low = MIN(thi_low,thi_up)
 	
 	    tlow = 0.0_jprb 
 	    IF ((xlow - avar) > 0.0_jprb) tlow = SQRT(kval*(xlow-avar)) 
@@ -250,18 +254,19 @@ DO n=1,nobs
 !
 ! the bending over the element of path 
 !
-	    diff_erf = rtlimb_erf(tup) - rtlimb_erf(tlow)	                  
+	    diff_erf = rtlimb_erf(tup) - rtlimb_erf(tlow)
+	    diff_erf = MAX(1.0E-18_jprb,diff_erf)	               
+   
             dalpha = Root_halfPI* &
 	             SQRT(kval*avar)*ref_low*EXP(kval*(nr_low-avar))*diff_erf
 	 
 !
 ! change in angular position in plane
 !        
-	    dtheta = dalpha - dthi
+	    dtheta = MAX(1.0E-18_jprb,dalpha - dthi)
 	    
 	    deltas = dtheta*rad_over_sinthi 
 	
-
             IF (iside == 1) THEN
 	    
 	        theta = theta + dtheta    ! satellite side
@@ -269,7 +274,7 @@ DO n=1,nobs
 		theta = MIN(theta,theta_max)
 		
 		avar = avar + dn_dtheta*deltas
-		
+
 	    ELSE
 	    
 	        theta = theta - dtheta	  
@@ -347,7 +352,10 @@ DO n=1,nobs
 ! horizontal weighting factor	       
 	       
       hwt1 = (REAL(k, KIND(hwt1))*dsep - (theta+theta_tan))/dsep    
+      hwt1 = MAX(0.0_jprb,MIN(hwt1,1.0_jprb))
+
       hwt2 = 1.0_jprb - hwt1            
+
       vlev(n,nlev,1,iside) = hwt1*temp(nlev,k)   + hwt2*temp(nlev,k+1)
       vlev(n,nlev,2,iside) = hwt1*h2o(nlev,k)    + hwt2*h2o(nlev,k+1)
       vlev(n,nlev,3,iside) = hwt1*o3(nlev,k)     + hwt2*o3(nlev,k+1)

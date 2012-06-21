@@ -23,6 +23,23 @@ INTEGER(KIND=JPIM) :: I, IBND, IG, IGC, IGCSM, IND, IPR, IPRSM, IPT
 REAL(KIND=JPRB) :: Z_FP, Z_RTFP, Z_WTSUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "rrtm_kgb1.intfb.h"
+#include "rrtm_kgb10.intfb.h"
+#include "rrtm_kgb11.intfb.h"
+#include "rrtm_kgb12.intfb.h"
+#include "rrtm_kgb13.intfb.h"
+#include "rrtm_kgb14.intfb.h"
+#include "rrtm_kgb15.intfb.h"
+#include "rrtm_kgb16.intfb.h"
+#include "rrtm_kgb2.intfb.h"
+#include "rrtm_kgb3.intfb.h"
+#include "rrtm_kgb4.intfb.h"
+#include "rrtm_kgb5.intfb.h"
+#include "rrtm_kgb6.intfb.h"
+#include "rrtm_kgb7.intfb.h"
+#include "rrtm_kgb8.intfb.h"
+#include "rrtm_kgb9.intfb.h"
+
 #include "rrtm_cmbgb1.intfb.h"
 #include "rrtm_cmbgb10.intfb.h"
 #include "rrtm_cmbgb11.intfb.h"
@@ -40,8 +57,29 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "rrtm_cmbgb8.intfb.h"
 #include "rrtm_cmbgb9.intfb.h"
 
-!  Calculate lookup tables for functions needed in routine TAUMOL (TAUGB2)
 IF (LHOOK) CALL DR_HOOK('RRTM_INIT_140GP',0,ZHOOK_HANDLE)
+
+! Read the absorption-related coefficients over the 16 x 16 g-points
+
+CALL RRTM_KGB1
+CALL RRTM_KGB2
+CALL RRTM_KGB3
+CALL RRTM_KGB4
+CALL RRTM_KGB5
+CALL RRTM_KGB6
+CALL RRTM_KGB7
+CALL RRTM_KGB8
+CALL RRTM_KGB9
+CALL RRTM_KGB10
+CALL RRTM_KGB11
+CALL RRTM_KGB12
+CALL RRTM_KGB13
+CALL RRTM_KGB14
+CALL RRTM_KGB15
+CALL RRTM_KGB16
+
+!  Calculate lookup tables for functions needed in routine TAUMOL (TAUGB2)
+
 CORR1(0) = 1.0_JPRB
 CORR1(200) = 1.0_JPRB
 CORR2(0) = 1.0_JPRB

@@ -38,6 +38,7 @@ TYPE DIAG_MISC_TEB_t
 !* miscellaneous variables
 !
   REAL, POINTER, DIMENSION(:)   :: XZ0_TOWN       ! town roughness length
+  REAL, POINTER, DIMENSION(:)   :: XANTH          ! anthropogenic flux
 !
 !------------------------------------------------------------------------------
 !
@@ -48,6 +49,7 @@ TYPE(DIAG_MISC_TEB_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: DIAG_MISC_TEB_MODE
 
 LOGICAL, POINTER :: LSURF_MISC_BUDGET=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XZ0_TOWN=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XANTH=>NULL()
 
 CONTAINS
 
@@ -56,10 +58,12 @@ INTEGER, INTENT(IN) :: KFROM, KTO
 !
 ! Save current state for allocated arrays
 DIAG_MISC_TEB_MODEL(KFROM)%XZ0_TOWN=>XZ0_TOWN
+DIAG_MISC_TEB_MODEL(KFROM)%XANTH=>XANTH
 !
 ! Current model is set to model KTO
 LSURF_MISC_BUDGET=>DIAG_MISC_TEB_MODEL(KTO)%LSURF_MISC_BUDGET
 XZ0_TOWN=>DIAG_MISC_TEB_MODEL(KTO)%XZ0_TOWN
+XANTH=>DIAG_MISC_TEB_MODEL(KTO)%XANTH
 
 END SUBROUTINE DIAG_MISC_TEB_GOTO_MODEL
 

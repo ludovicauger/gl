@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS HOT NOSTRICT
+#endif
 SUBROUTINE CUADJTQ &
  & (KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
  & KK,&
@@ -13,7 +16,8 @@ SUBROUTINE CUADJTQ &
 !          D.SALMOND & M.HAMRUD ECMWF       99-06-04   Optimisation
 !          J.HAGUE                          03-01-13   MASS Vector Functions
 !          J.HAGUE                          03-07-07   More MASS V.F.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud              01-Oct-2003 CY28 Cleaning
+!        J.Hague & D.Salmond   22-Nov-2005 Optimisations 
 
 !          PURPOSE.
 !          --------
@@ -101,7 +105,7 @@ REAL(KIND=JPRB) :: ZTMP5(KFDIA-KIDIA+1+N_VMASS)
 REAL(KIND=JPRB) :: ZTMP6(KFDIA-KIDIA+1+N_VMASS)
 
 REAL(KIND=JPRB) :: Z1S, Z2S, ZCOND,ZCOND1, ZCOR, ZFOEEWI, ZFOEEWL,&
- & ZOEALFA, ZQMAX, ZQSAT, ZTARG, ZQP  
+ & ZOEALFA, ZQMAX, ZQSAT, ZTARG, ZQP
 
 !DIR$ VFUNCTION EXPHF
 #include "fcttre.h"
@@ -111,6 +115,7 @@ REAL(KIND=JPRB) :: Z1S, Z2S, ZCOND,ZCOND1, ZCOR, ZFOEEWI, ZFOEEWL,&
 
 REAL(KIND=JPRB) :: MINJ, MAXJ, X, Y
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 MINJ(X,Y) = Y - 0.5_JPRB*(ABS(X-Y)-(X-Y))
 MAXJ(X,Y) = Y + 0.5_JPRB*(ABS(X-Y)+(X-Y))
 
@@ -152,16 +157,18 @@ IF (.NOT.LPHYLIN) THEN
         ZQSAT=MIN(0.5_JPRB,ZQSAT)
         ZCOR=1.0_JPRB-RETV*ZQSAT
         ZCOND=(PQ(JL,KK)*ZCOR**2-ZQSAT*ZCOR)/(ZCOR**2+ZQSAT*FOEDEMCU(PT(JL,KK)))
-        ZCOND=MAX(ZCOND,0.0_JPRB)
-        PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND
-        PQ(JL,KK)=PQ(JL,KK)-ZCOND
-        ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP    
-        ZQSAT=MINJ(0.5_JPRB,ZQSAT)
-        ZCOR=1.0_JPRB-RETV*ZQSAT
-        ZCOND1=(PQ(JL,KK)*ZCOR**2-ZQSAT*ZCOR)/(ZCOR**2+ZQSAT*FOEDEMCU(PT(JL,KK)))
-        IF(ZCOND ==  0.0_JPRB)ZCOND1=0.0_JPRB
-        PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND1
-        PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+!       ZCOND=MAX(ZCOND,0.0_JPRB)
+        IF(ZCOND > 0.0_JPRB)THEN
+          PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND
+          PQ(JL,KK)=PQ(JL,KK)-ZCOND
+          ZQSAT=FOEEWMCU(PT(JL,KK))*ZQP    
+          ZQSAT=MINJ(0.5_JPRB,ZQSAT)
+          ZCOR=1.0_JPRB-RETV*ZQSAT
+          ZCOND1=(PQ(JL,KK)*ZCOR**2-ZQSAT*ZCOR)/(ZCOR**2+ZQSAT*FOEDEMCU(PT(JL,KK)))
+          IF(ZCOND ==  0.0_JPRB)ZCOND1=0.0_JPRB
+          PT(JL,KK)=PT(JL,KK)+FOELDCPMCU(PT(JL,KK))*ZCOND1
+          PQ(JL,KK)=PQ(JL,KK)-ZCOND1
+        ENDIF
       ENDIF
     ENDDO
 

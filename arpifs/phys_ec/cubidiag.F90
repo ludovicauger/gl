@@ -90,10 +90,10 @@ DO JK = 2, KLEV
   DO JL = KIDIA,KFDIA
     IF ( LD_LCUMASK(JL,JK) ) THEN
       IF ( JK==KCTOP(JL)-1 ) THEN
-        ZBET      =1.0_JPRB/(PB(JL,JK)+1.E-20_JPRB)
+        ZBET      =1.0_JPRB/(PB(JL,JK)+1.E-35_JPRB)
         PU(JL,JK) = PR(JL,JK) * ZBET
       ELSEIF ( JK>KCTOP(JL)-1 ) THEN
-        ZBET      = 1.0_JPRB/(PB(JL,JK) + 1.E-20_JPRB)
+        ZBET      = 1.0_JPRB/(PB(JL,JK) + 1.E-35_JPRB)
         PU(JL,JK) =(PR(JL,JK)-PA(JL,JK)*PU(JL,JK-1))*ZBET
       ENDIF
     ENDIF

@@ -146,6 +146,7 @@ CASE (.TRUE.)
   YFAG    =YSUFAD('GRAUPEL         ',-1)
   YFATKE  =YSUFAD('TKE             ',-1)
   YFASRC  =YSUFAD('SRC             ',-1)
+  YFACVGQ =YSUFAD('CVGQ            ',-1)
 CASE DEFAULT
   YFAQ    =YSUFAD('HUMI.SPECIFI    ',-1)
   YFAL    =YSUFAD('LIQUID_WATER    ',-1)

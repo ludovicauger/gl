@@ -24,7 +24,7 @@
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 USE MODD_NSV
-USE MODD_CH_AEROSOL, ONLY : LORILAM, CAERONAMES
+USE MODD_CH_AEROSOL, ONLY : LORILAM, CAERONAMES, LVARSIGI, LVARSIGJ, NM6_AER
 USE MODD_CH_MNHC_n,  ONLY : LUSECHEM
 USE MODD_CH_M9,      ONLY : CNAMES
 USE MODD_DUST
@@ -39,14 +39,9 @@ INTEGER, INTENT(IN)  :: KSV_CHEMBEG, KSV_CHEMEND, KSV_AERBEG, KSV_AEREND, &
 INTEGER :: JMOMENTS, JMODE, JMODEIDX, JMOM, JSV_NAME, JSV, JN
 !-------------------------------------------------------------------------------
 !
-! Initialize CSV (names of chemical aerosols and dusts species)
+! Initialize NSV and CSV (names of chemical aerosols and dusts species)
 ! 
-print*,'KSV_CHEMEND =',KSV_CHEMEND
-print*,'KSV_AEREND =',KSV_AEREND
-print*,' KSV_DSTEND =', KSV_DSTEND
-NSV  = KSV_CHEMEND + KSV_AEREND + KSV_DSTEND - (KSV_CHEMBEG + KSV_AERBEG + KSV_DSTBEG + 3)
-ALLOCATE(CSV(NSV))
-
+!
 ! Initialize NSV
 ! 
 IF (LUSECHEM) THEN
@@ -65,37 +60,22 @@ IF (LORILAM) THEN
   NSV_AERBEG     = KSV_AERBEG
   NSV_AEREND     = KSV_AEREND
   NSV_AER = KSV_AEREND - KSV_AERBEG + 1
+  NM6_AER = 0
+  IF (LVARSIGI) NM6_AER = 1
+  IF (LVARSIGJ) NM6_AER = NM6_AER + 1
 ELSE
 ! force First index to be superior to last index
 ! in order to create a null section
   NSV_AERBEG     = 1
   NSV_AEREND     = 0
   NSV_AER        = 0 
+  NM6_AER = 0 
 END IF
 
 IF (LDUST) THEN
   NSV_DSTBEG     = KSV_DSTBEG
   NSV_DSTEND     = KSV_DSTEND
   NSV_DST = KSV_DSTEND - KSV_DSTBEG + 1
-
-    IF(.NOT.ALLOCATED(CDUSTNAMES)) THEN
-     JMOMENTS = (NSV_DSTEND - NSV_DSTBEG +1 )/JPMODE_DST
-     ALLOCATE(CDUSTNAMES(JMOMENTS*JPMODE_DST))
-     !Loop on all dust modes
-     DO JMODE=1,JPMODE_DST  
-        !Find which mode we are dealing with
-        JMODEIDX=JDUSTORDER(JMODE)
-        DO JMOM=1,JMOMENTS
-           !Find which number this is of the list of scalars
-           JSV = (JMODE-1)*JMOMENTS + JMOM
-           !Find what name this corresponds to, always 3 moments assumed in CDUSTNAMES_INI
-           JSV_NAME = (JMODEIDX - 1)*3 + JMOM
-           !Get the right CDUSTNAMES which should follow the list of scalars transported in XSVM/XSVT
-           CDUSTNAMES(JSV) = CDUSTNAMES_INI(JSV_NAME)
-        ENDDO ! Loop on moments
-     ENDDO    ! Loop on dust modes
-   END IF      !Check on allocated CDUSTNAMES already
-
 ELSE
 ! force First index to be superior to last index
 ! in order to create a null section
@@ -104,17 +84,29 @@ ELSE
   NSV_DST        = 0
 END IF 
 
+NSV  = NSV_DST + NSV_CHEM + NSV_AER
+!
+! Initialize CSV
+! 
+IF (.NOT.ALLOCATED(CSV)) THEN
+ALLOCATE(CSV(NSV))
+ELSE 
+DEALLOCATE(CSV)
+ALLOCATE(CSV(NSV))
+ENDIF
+
 DO JN=NSV_CHEMBEG,NSV_CHEMEND
  CSV(JN) = CNAMES(JN-NSV_CHEMBEG+1)
 END DO
 
 DO JN=NSV_AERBEG,NSV_AEREND
- CSV(JN) = CAERONAMES(JN-NSV_CHEMBEG+1)
+ CSV(JN) = CAERONAMES(JN-NSV_AERBEG+1)
 END DO
 
 DO JN=NSV_DSTBEG,NSV_DSTEND
- CSV(JN) = CDUSTNAMES(JN-NSV_CHEMBEG+1)
+ CSV(JN) = CDUSTNAMES(JN-NSV_DSTBEG+1)
 END DO
+
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE AROINI_NSV

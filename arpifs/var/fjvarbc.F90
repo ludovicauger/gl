@@ -99,7 +99,7 @@ DO jg = 1, NOBGROUP
     ENDDO
 
     pcvgrad(ibeg:iend) = zfjpgrad(1:inparam)
-
+        
   ENDIF
 
   ibeg = iend + 1

@@ -16,6 +16,7 @@ Subroutine rtlimb_setpredictors_tl( &
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0   04/11/2003  Original (N Bormann)
+  !        19/12/2005  Modifications for MLS   (N. Bormann)
   !
 
   Use rtlimb_types, Only :    &
@@ -23,6 +24,9 @@ Subroutine rtlimb_setpredictors_tl( &
         rtlimb_coef,          &
         geometry_Type,        &
         predictors_Type
+
+  Use rtlimb_const, Only :    &
+       & gas_id_mixed
 
   Use parkind1, Only : jpim,    jprb
 
@@ -51,6 +55,7 @@ Subroutine rtlimb_setpredictors_tl( &
 
   ! scaled by reference profile
   Real(Kind=jprb) :: tr(prof % nlevels)
+  Real(Kind=jprb) :: ta(prof % nlevels)
   Real(Kind=jprb) :: wr(prof % nlevels)
   Real(Kind=jprb) :: or(prof % nlevels)
   Real(Kind=jprb) :: tr_cg(prof % nlevels)
@@ -75,6 +80,7 @@ Subroutine rtlimb_setpredictors_tl( &
   Real(Kind=jprb) :: o_tl(prof % nlevels)
 
   Real(Kind=jprb) :: tr_tl(prof % nlevels)
+  Real(Kind=jprb) :: ta_tl(prof % nlevels)
   Real(Kind=jprb) :: wr_tl(prof % nlevels)
   Real(Kind=jprb) :: or_tl(prof % nlevels)
   Real(Kind=jprb) :: tr_cg_tl(prof % nlevels)
@@ -135,6 +141,8 @@ Subroutine rtlimb_setpredictors_tl( &
   Do level=1, prof % nlevels
     tr(level) = t( level ) / coef % tstar(levels ( level) )
     wr(level) = w( level ) / coef % wstar(levels ( level) )
+    j = coef % fmv_gas_pos(gas_id_mixed)
+    ta(level) = prof % t( level ) / coef % ref_prfl_t (levels ( level), j )
   End Do
   ! if no input O3 profile, set to reference value (or =1)
   If ( prof % ozone_Data .And. coef % nozone > 0 ) Then
@@ -155,6 +163,8 @@ Subroutine rtlimb_setpredictors_tl( &
   Do level=1, prof % nlevels
     tr_tl( level ) = t_tl( level ) / coef % tstar(levels ( level))
     wr_tl( level ) = w_tl( level ) / coef % wstar(levels ( level))
+    j = coef % fmv_gas_pos(gas_id_mixed)
+    ta_tl( level ) = prof_tl % t( level) / coef % ref_prfl_t(levels ( level),j)
   End Do
   If ( prof % ozone_Data .And. coef % nozone > 0 ) Then
      Do level=1, prof % nlevels
@@ -402,6 +412,14 @@ Subroutine rtlimb_setpredictors_tl( &
   predictors_tl % mixedgas(10,:) = tw_tl(:)
   predictors_tl % mixedgas(11,:) = 2._jprb* tw(:) * tw_tl(:)
 
+  If( predictors % nmixed > 11 )Then
+    predictors_tl % mixedgas(12,:) = spth_tl(:) * ta(:) + spth(:) * ta_tl(:)
+    predictors_tl % mixedgas(13,:) = 0.5_jprb     &
+        &                          * (spth_tl(:)*tr(:) + spth(:)*tr_tl(:)) / &
+        &                            Sqrt(spth(:) * tr(:))
+    predictors_tl % mixedgas(14,:) = -1.0_jprb/tr(:)**2 * tr_tl(:)
+  End If
+
   !4.2 water vapour 
   !----------------
 
@@ -455,6 +473,12 @@ Subroutine rtlimb_setpredictors_tl( &
      predictors_tl % ozone(11,:) = 2._jprb* ow(:) * ow_tl(:)
      predictors_tl % ozone(12,:) = 0.5_jprb * otw_tl(:) / Sqrt(otw(:))
      predictors_tl % ozone(13,:) = 2._jprb* otw(:) * otw_tl(:)
+
+     If ( predictors % nozone > 13 ) Then
+       predictors_tl % ozone(14,:) = spth_tl(:) * or(:)**0.25_jprb    &
+         &                     + spth(:) * 0.25_jprb* or(:)**(-0.75_jprb) * or_tl(:)
+     Endif
+
   Endif
 
   !4.4 WV continuum

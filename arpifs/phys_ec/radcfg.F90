@@ -1,4 +1,7 @@
 !OPTIONS XOPT(HSFUN)
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
 SUBROUTINE RADCFG(KST,KEND,KGL1,KGL2,KPROC,&
  & KSTGLO ,KPCT, KFLDS, KBLOCKS,&
  & LDLAND,&
@@ -105,6 +108,7 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YA
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        M.Hamrud      15-Jan-2005 Revised GPRCP
 !     ------------------------------------------------------------------
 #endif
 
@@ -205,6 +209,7 @@ REAL(KIND=JPRB) :: ZMU0(NPROMA)
 ! PTCC       : TOTAL CLOUD COVER
 
 INTEGER(KIND=JPIM) ::  IEND, IENDC, IPCT, IST, ISTC, JFLD, JK, JL, JROF
+INTEGER(KIND=JPIM) :: IYQ_MP9,IYL_MP9,IYI_MP9,IYA_MP9
 
 LOGICAL :: LLFSTEP
 
@@ -217,6 +222,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpxyb.intfb.h"
 #include "radpar.intfb.h"
 #include "sc2rdg.intfb.h"
+#include "define_pointers_mp9.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -226,6 +232,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.1   INITIAL COMPUTATIONS
 
 IF (LHOOK) CALL DR_HOOK('RADCFG',0,ZHOOK_HANDLE)
+
+CALL DEFINE_POINTERS_MP9(KYQ_MP9=IYQ_MP9,KYL_MP9=IYL_MP9, &
+ & KYI_MP9=IYI_MP9,KYA_MP9=IYA_MP9)
+
 IPCT=KPCT
 IF(NSTEP > 0) THEN
   LLFSTEP=.FALSE.
@@ -269,10 +279,8 @@ CALL GPXYB(NPROMA,IST,IEND,NFLEVG,VDELB,VC,&
  & ZDUM,ZDUM)  
 CALL GPPREF(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH9,PPRE9,PPRE9F)
 
-!*       3.3   Compute R, Cp (and Kappa=ZDUM)
-CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PGFL(1,1,YQ%MP9),&
- & PGFL(1,1,YI%MP9),PGFL(1,1,YL%MP9),ZDUM,ZDUM,ZDUM,&
- & ZCP9,ZR9,ZDUM)  
+!*       3.3   Compute R, Cp 
+CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PGFL=PGFL,KGFLTYP=9,PCP=ZCP9,PR=ZR9)
 
 !*       3.5   Astronomy.
 DO JROF=IST,IEND
@@ -304,9 +312,9 @@ CALL RADPAR (IST,IEND,NPROMA,NCSS,NVRADF,KSTGLO,&
  & 1,NFLEVG,NSTART,NSTEP,&
  ! - INPUT
  & PPRE9   ,PPRE9F,&
- & PTT9 ,PGFL(1,1,YQ%MP9),&
+ & PTT9 ,PGFL(1,1,IYQ_MP9),&
  & PUT9 ,PVT9,&
- & PGFL(1,1,YL%MP9) ,PGFL(1,1,YI%MP9) ,PGFL(1,1,YA%MP9),&
+ & PGFL(1,1,IYL_MP9) ,PGFL(1,1,IYI_MP9) ,PGFL(1,1,IYA_MP9),&
  & PGP(1,MFSNNU9)     ,PGP(1,MTRENU9),&
  & PGP(1,MWRENU9)     ,PGP(1,MQLINU9)     ,PB2(1,MSLB2VVEL),&
  & PGP(1,MVFALBF)     ,PGP(1,MASNU9)      ,PGP(1,MVFEMISF),&

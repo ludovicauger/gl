@@ -32,6 +32,8 @@ if [ "${OBJECT_MODE:-}" != "" ] ; then
   ODB_PLATFORM="${ODB_PLATFORM}/${OBJECT_MODE}"
 fi
 
+ODB_ARCH=${ODB_ARCH:="$ARCH"}
+
 ODB_DIR=${ODB_DIR:=/vol/odb/ODBDIR}
 #if [ "$ODB_DIR" = "" ] ; then
 #  #ODB_DIR=/cc/rd/ODBDIR
@@ -48,6 +50,7 @@ DR_HOOK_OPT=${DR_HOOK_OPT:=none}
 DR_HOOK_SHOW_PROCESS_OPTIONS=${DR_HOOK_SHOW_PROCESS_OPTIONS:=0}
 DR_HOOK_SILENT=${DR_HOOK_SILENT:=1}
 
+ODB_SQLPATH=$ODB_ROOT/sqldir
 ODB_SYSPATH=$ODB_ROOT/include
 ODB_MODPATH=$ODB_ROOT/module
 ODB_LIBPATH=$ODB_ROOT/lib
@@ -76,20 +79,22 @@ ODB_IOASSIGN_PARAMS="-r 1m -w 1m"
 
 ODB_STATIC_LINKING=1
 unset ODB_LD
+ODB_LD_SHARED=none
+ODB_LD_SHARED_SFX=so
 
-if [ "$ARCH" = "sgimips" ] ; then
+if [ "$ODB_ARCH" = "sgimips" ] ; then
    # Get rid of FPU IEEE messages at the beginning
   _RLD_ARGS="-log /dev/null"
   SGI_ABI=-n32
-  ODB_F90="f90 $SGI_ABI -mips4 -DSGI -D$ARCH -I$ODB_SYSPATH -I$ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
-  ODB_CC="cc $SGI_ABI -mips4 -woff 1174,1275,1552 -DSGI -D$ARCH -I$ODB_SYSPATH"
-  ODB_CPLUSPLUS="CC $SGI_ABI -mips4 -woff 1174,1275,1552 -DSGI -D$ARCH -I$ODB_SYSPATH"
+  ODB_F90="f90 $SGI_ABI -mips4 -DSGI -D$ARCH -D$ODB_ARCH -I$ODB_SYSPATH -I$ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+  ODB_CC="cc $SGI_ABI -mips4 -woff 1174,1275,1552 -DSGI -D$ARCH -D$ODB_ARCH -I$ODB_SYSPATH"
+  ODB_CPLUSPLUS="CC $SGI_ABI -mips4 -woff 1174,1275,1552 -DSGI -D$ARCH -D$ODB_ARCH -I$ODB_SYSPATH"
   ODB_LD="ld $SGI_ABI -shared -mips4"
   LD_LIBRARYN32_PATH="${LD_LIBRARYN32_PATH}:${ODB_RLDPATH}"
-elif [ "$ARCH" = "hppa" ] ; then
+elif [ "$ODB_ARCH" = "hppa" ] ; then
   ODB_F90="f90 +cpp=yes -DHPPA +ppu +Z -I$ODB_SYSPATH -I$ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
-  ODB_CC="c89 -DHPPA -D$ARCH -D_HPUX_SOURCE +e +Z -I$ODB_SYSPATH"
-  ODB_CPLUSPLUS="CC -DHPPA -D$ARCH -D_HPUX_SOURCE +e +Z -I$ODB_SYSPATH" # not tested
+  ODB_CC="c89 -DHPPA -D$ARCH -D$ODB_ARCH -D_HPUX_SOURCE +e +Z -I$ODB_SYSPATH"
+  ODB_CPLUSPLUS="CC -DHPPA -D$ARCH -D$ODB_ARCH -D_HPUX_SOURCE +e +Z -I$ODB_SYSPATH" # not tested
   ODB_LD="ld -b"
   if [ "${SHLIB_PATH:-notdef}" = "notdef" ] ; then
     SHLIB_PATH="${ODB_RLDPATH}"
@@ -98,20 +103,20 @@ elif [ "$ARCH" = "hppa" ] ; then
   fi
   ODB_REPORTER="xterm -e vi -R"
   ODB_PLOTTER="echo Cannot plot on HPPA : "
-elif [ "$ARCH" = "sun4" ] ; then
+elif [ "$ODB_ARCH" = "sun4" ] ; then
   ODB_F90="f90 -g -xpp=cpp -I$ODB_SYSPATH -I$ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
   ODB_CC="cc -g -I$ODB_SYSPATH -DSUN4"
   ODB_CPLUSPLUS="CC -g -I$ODB_SYSPATH -DSUN4"
   ODB_LD="ld -dy -G"
 #  export LD_LIBRARY_PATH="/opt/SUNWspro/SC5.0/lib:/usr/ucblib:/usr/lib/:usr/local/lib"
   ODB_PLOTTER="echo Cannot plot on SUN4 : "
-elif [ "$ARCH" = rs6000 -o "$ARCH" = "ibm_power4" ] ; then
-  ODB_F90="xlf90_r -g -O -qarch=pwr3 -WF,-DRS6K -WF,-D$ARCH -qextname -qmaxmem=-1"
+elif [ "$ODB_ARCH" = rs6000 -o "$ODB_ARCH" = "ibm_power4" ] ; then
+  ODB_F90="xlf90_r -g -O -qarch=pwr3 -WF,-DRS6K -WF,-D$ARCH -WF,-D$ODB_ARCH -qextname -qmaxmem=-1"
   ODB_F90="$ODB_F90 -qsuffix=f=f90 -qsuffix=cpp=F90"
   ODB_F90="$ODB_F90 -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
 #  ODB_CC="xlc_r -g -O2 -qarch=pwr3 -qmaxmem=-1 -DRS6K -I$ODB_SYSPATH"
-         ODB_CC="xlc_r -g -qarch=pwr3 -qmaxmem=-1 -DRS6K -D$ARCH -I$ODB_SYSPATH"
-  ODB_CPLUSPLUS="xlC_r -g -qarch=pwr3 -qmaxmem=-1 -DRS6K -D$ARCH -I$ODB_SYSPATH"
+         ODB_CC="xlc_r -g -qarch=pwr3 -qmaxmem=-1 -DRS6K -D$ARCH -D$ODB_ARCH -I$ODB_SYSPATH"
+  ODB_CPLUSPLUS="xlC_r -g -qarch=pwr3 -qmaxmem=-1 -DRS6K -D$ARCH -D$ODB_ARCH -I$ODB_SYSPATH"
 #  ODB_LD="xlc_r -qarch=pwr3 -G"
   if [ "${LIBPATH:-/usr/lib:/lib}" = "/usr/lib:/lib" ] ; then
     LIBPATH=".:$ODB_LIBPATH:/usr/lib:/lib"
@@ -122,30 +127,64 @@ elif [ "$ARCH" = rs6000 -o "$ARCH" = "ibm_power4" ] ; then
 #  ODB_LIBS="-L$ODB_LIBPATH -lodb_shr -blazy"
 #  ODB_LIBS_KEEP=1
   unset ODB_LIBS_KEEP
-elif [ "$ARCH" = "linux" ] ; then
-  ODB_F90="pgf90 -mp -g -O1 -DLINUX"
-  ODB_F90="$ODB_F90 -D$ARCH  -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
-  ODB_F90="$ODB_F90 -Wl,-export-dynamic"
-         ODB_CC="gcc -g -O1 -rdynamic -DLINUX -D$ARCH -DLITTLE -I$ODB_SYSPATH"
-  ODB_CPLUSPLUS="g++ -g -O1 -rdynamic -DLINUX -D$ARCH -DLITTLE -I$ODB_SYSPATH"
+elif [ "$ODB_ARCH" = "linux" ] ; then
+  ODB_F90="pgf90 -mp -g -O1 -Ktrap=fp -DLINUX -byteswapio -fPIC -tp px"
+  ODB_F90="$ODB_F90 -D$ARCH -D$ODB_ARCH  -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+  ODB_F90="$ODB_F90 -Wl,-export-dynamic -Wl,--allow-shlib-undefined"
+  # Note: Some older gcc/g++ may still not recognize -m32
+         ODB_CC="gcc -g -O0 -rdynamic -m32"
+         ODB_CC="$ODB_CC -fPIC -DLINUX -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
+  ODB_CPLUSPLUS="g++ -g -O1 -rdynamic -m32"
+  ODB_CPLUSPLUS="$ODB_CPLUSPLUS -fPIC -DLINUX -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
+  ODB_LD_SHARED="gcc -shared -m32"
   if [ "${CPU_TYPE:-}" = "amd64" ] ; then
-    ODB_F90="$ODB_F90 -tp amd64"
-    ODB_CC="$ODB_CC -m64"
-    ODB_CPLUSPLUS="$ODB_CPLUSPLUS -m64"
+    ODB_F90=$(echo $ODB_F90 | sed 's/tp px/tp amd64/')
+    ODB_CC=$(echo $ODB_CC | sed 's/m32/m64/')
+    ODB_CPLUSPLUS=$(echo $ODB_CPLUSPLUS | sed 's/m32/m64/')
+    ODB_LD_SHARED=$(echo $ODB_LD_SHARED | sed 's/m32/m64/')
   elif [ "${CPU_TYPE:-}" = "ia64" ] ; then
-    ODB_F90="ifort -openmp -cpp -g -O1 -fpe0 -assume underscore -assume byterecl -DLINUX"
-    ODB_F90="$ODB_F90 -lowercase -nomixed_str_len_arg"
-    ODB_F90="$ODB_F90 -D$ARCH  -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
-    ODB_F90="$ODB_F90 -Wl,-export-dynamic"
+    ODB_CC=$(echo $ODB_CC | sed 's/-m32/-D_ABI64/')
+    ODB_CPLUSPLUS=$(echo $ODB_CPLUSPLUS | sed 's/-m32/-D_ABI64/')
+    ODB_LD_SHARED=$(echo $ODB_LD_SHARED | sed 's/-m32/-D_ABI64/')
+    ODB_F90="ifort -openmp -cpp -g -O1 -fpe0 -assume underscore -assume byterecl -DLINUX -fPIC"
+    ODB_F90="$ODB_F90 -assume cc_omp -lowercase -nomixed_str_len_arg -traceback"
+    ODB_F90="$ODB_F90 -D$ARCH -D$ODB_ARCH -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+    ODB_F90="$ODB_F90 -Wl,-export-dynamic -Wl,--allow-shlib-undefined"
+  elif [ "${CPU_TYPE:-}" = "ia64_icc" ] ; then
+    ODB_CC=$(echo $ODB_CC | sed 's/-m32/-D_ABI64 -traceback -wd177,181,266,279,1357,1572/; s/gcc /icc /')
+    ODB_CPLUSPLUS=$(echo $ODB_CPLUSPLUS | sed 's/-m32/-D_ABI64 -traceback -wd177,181,266,279,1357,1572/; s/g++ /icc /')
+    ODB_LD_SHARED=$(echo $ODB_LD_SHARED | sed 's/-m32/-D_ABI64 -traceback/; s/gcc /icc /')
+    ODB_F90="ifort -openmp -cpp -g -traceback -O1 -fpe0 -assume underscore -assume byterecl -DLINUX -fPIC"
+    ODB_F90="$ODB_F90 -assume cc_omp -lowercase -nomixed_str_len_arg"
+    ODB_F90="$ODB_F90 -D$ARCH -D$ODB_ARCH -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+    ODB_F90="$ODB_F90 -Wl,-export-dynamic -Wl,--allow-shlib-undefined"
+  elif [ "${CPU_TYPE:-}" = "ifort32" ] ; then
+    ODB_F90="ifort -openmp -cpp -g -O1 -fpe0 -assume underscore -assume byterecl -DLINUX -fPIC"
+    ODB_F90="$ODB_F90 -assume cc_omp -lowercase -nomixed_str_len_arg -traceback"
+    ODB_F90="$ODB_F90 -D$ARCH -D$ODB_ARCH -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+    ODB_F90="$ODB_F90 -Wl,-export-dynamic -Wl,--allow-shlib-undefined"
   fi
   ODB_CATCH_SIGNALS=0
-  # Is the following really correct/necessary ?
+  # Is the following really correct and necessary ?
   if [ "${LD_LIBRARY_PATH:-}" = "" ] ; then
     LD_LIBRARY_PATH="/usr/local/apps/newgnu/lib"
   else
     LD_LIBRARY_PATH="/usr/local/apps/newgnu/lib:${LD_LIBRARY_PATH}"
   fi
+  LD_LIBRARY_PATH=".:${ODB_LIBPATH}:${LD_LIBRARY_PATH}"
+  LD_LIBRARY_PATH=`echo $LD_LIBRARY_PATH | perl -w $ODB_BINPATH/uniquepath.pl`
+elif [ `echo "$ODB_ARCH" | perl -pe 's/^.*(g95).*/\1/'` == "g95" ] ; then
+  G95_ENDIAN=big
+  ODB_F90="g95 -g -DLINUX -fno-second-underscore"
+  ODB_F90="$ODB_F90 -D$ARCH -D$ODB_ARCH -DLITTLE -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+  ODB_F90="$ODB_F90 -Wl,-export-dynamic"
+  ODB_CC="gcc -g -O0 -rdynamic -DLINUX -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
+  ODB_CPLUSPLUS="g++ -g -O1 -rdynamic -DLINUX -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
+  ODB_CATCH_SIGNALS=0
 fi
+
+#-- Initialize (outside this script) the following to 0/1 to prevent/allow running GNU-debugger
+export GNUDEBUGGER=${GNUDEBUGGER:=0}
 
 if [ "${ODB_FCLIBS:-}" = "" ] ; then
   if [ -r $ODB_SYSPATH/ODB_FCLIBS ] ; then
@@ -270,7 +309,6 @@ if [ "$ENVIRONMENT" = "INTERACTIVE" ] ; then
   if [ $rc -eq 0 ] ; then
     MANPATH=$ODB_DIR/man:$MANPATH
 #-- commented out
-#    banner 0db
 #    printenv | grep ^ODB_ | sort
 #    echo "Some useful commands:"
 #    echo "odbf90     - Compiles ODB/F90 application"

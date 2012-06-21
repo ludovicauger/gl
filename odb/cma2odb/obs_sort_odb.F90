@@ -205,6 +205,17 @@ do k=1,number_of_obs
   iper_tslot_obstype(obs_type,tslot) = iper_tslot_obstype(obs_type,tslot) + 1
 enddo
 
+! Include 59 seconds instead of 00 in TIME_SLOT_HHMMSS to make this
+! consistent with tslotdb.F90, which now uses 1 second resolution
+! However, observations are still partitioned between timeslots as usual
+! i.e. RESULTS SHOULD NOT change, just the output below!!
+! How this is possible ? It is 'cause ref_time resolution is in minutes
+! i.e. seconds are always truncated away when calculating ref.diff
+
+where (mod(TIME_SLOT_HHMMSS(:),100) == 0)
+  TIME_SLOT_HHMMSS(:) = TIME_SLOT_HHMMSS(:) + 59
+end where
+
 if (myproc == 1) then
   write(log_io,*)'OBS_SORT_ODB: # of time slots=',knumtsl
   write(log_io,*)'# of obs. in each time slot:'

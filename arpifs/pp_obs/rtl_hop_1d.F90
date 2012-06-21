@@ -60,16 +60,18 @@ SUBROUTINE RTL_HOP_1D(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,        &
 !
 !**   MODIFICATIONS
 !     -------------
+!        N.Bormann     05/12/08   Bugfixes
 !     -------------------------------------------------------------------------
 
  USE PARKIND1  ,ONLY : JPIM     ,JPRB
  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
  USE YOMANCS  , ONLY : RDEGREES , RMDI
+ USE YOMCST   , ONLY : RD
  USE YOMLUN   , ONLY : NULERR
  USE YOMDIM   , ONLY : NFLEVG   ,NPPM
- USE YOMLIMB  , ONLY : y_limbgrp_t, NPNAV, NPMXTAN, NJPPF, LQTAN_PRES, &
-  &                    PP_TOLERANCE, PP_MESO_DT_BY_DLNP, PP_MESO_P 
+ USE YOMLIMB  , ONLY : y_limbgrp_t, NPNAV_RTL, NPMXTAN, NJPPF_RTL, LQTAN_PRES,&
+  &                    PP_TOLERANCE, PP_MESO_DT_BY_DLNP, PP_MESO_P, DTHETA 
  USE YOMDB
 
  IMPLICIT NONE
@@ -90,7 +92,7 @@ SUBROUTINE RTL_HOP_1D(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,        &
  REAL(KIND=JPRB),   INTENT(IN)    :: POROG5(KDLEN)
 !   PPRESH5,ZPRESF5 :   Half/Full level pressure values at obs points
  REAL(KIND=JPRB),   INTENT(IN)    :: PPRESH5(KDLEN,0:NFLEVG)
- REAL(KIND=JPRB),   INTENT(IN)    :: PPRESF5(KDLEN,0:NFLEVG)
+ REAL(KIND=JPRB),   INTENT(IN)    :: PPRESF5(KDLEN,NFLEVG)
 !   PPXP5,PPXPD5 :   Intermediate variables (see PPINIT)
 !   PPXZ5,PPXZD5 :   Intermediate variables (see PPINITZ)
  REAL(KIND=JPRB),   INTENT(IN)    :: PPXP5(KDLEN,0:NFLEVG,NPPM)
@@ -119,20 +121,21 @@ SUBROUTINE RTL_HOP_1D(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,        &
  ! Local variables
 
  ! LLRADCL_TAN:  Mask for radiances
- LOGICAL            :: LLRADCL_TAN(YDLIMBGRP%nmxchan*NJPPF,NPMXTAN)  
+ LOGICAL            :: LLRADCL_TAN(YDLIMBGRP%nmxchan*NJPPF_RTL,NPMXTAN)  
 
  INTEGER(KIND=JPIM) :: ICOUNTX(KDLEN)
- INTEGER(KIND=JPIM) :: ICHANNELS(YDLIMBGRP%nmxchan*NJPPF)
- INTEGER(KIND=JPIM) :: IPROFILES(YDLIMBGRP%nmxchan*NJPPF)
- INTEGER(KIND=JPIM) :: INTAN(NJPPF)
- INTEGER(KIND=JPIM) :: IERR(NJPPF)
+ INTEGER(KIND=JPIM) :: ICHANNELS(YDLIMBGRP%nmxchan*NJPPF_RTL)
+ INTEGER(KIND=JPIM) :: IPROFILES(YDLIMBGRP%nmxchan*NJPPF_RTL)
+ INTEGER(KIND=JPIM) :: INTAN(NJPPF_RTL)
+ INTEGER(KIND=JPIM) :: IERR(NJPPF_RTL)
 
  INTEGER(KIND=JPIM) :: ILSAT      ! Number of levels in RT model
  INTEGER(KIND=JPIM) :: IHORIZ     ! Number of profiles in horizontal (=1)
  INTEGER(KIND=JPIM) :: IEND       
  INTEGER(KIND=JPIM) :: IDONE
  INTEGER(KIND=JPIM) :: IOBS
- INTEGER(KIND=JPIM) :: ILEVTOP
+ INTEGER(KIND=JPIM) :: ILEVMESO   ! Level below PP_MESO_P or model top (whatever is higher) 
+ INTEGER(KIND=JPIM) :: ILEVTOP    ! Level below model top
  INTEGER(KIND=JPIM) :: IPACK
  INTEGER(KIND=JPIM) :: JJPACK
  INTEGER(KIND=JPIM) :: JF, JJF
@@ -144,20 +147,21 @@ SUBROUTINE RTL_HOP_1D(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,        &
  INTEGER(KIND=JPIM) :: JTAN
 
  REAL(KIND=JPRB)    :: ZPRES(KDLEN,YDLIMBGRP%nlsat)        ! Fixed pres levels
- REAL(KIND=JPRB)    :: ZTQOZPP5(KDLEN,YDLIMBGRP%nlsat,NPNAV)! Interpol. values
+ REAL(KIND=JPRB)    :: ZTQOZPP5(KDLEN,YDLIMBGRP%nlsat,NPNAV_RTL)! Interpol. values
  REAL(KIND=JPRB)    :: ZLNPRES(YDLIMBGRP%nlsat)
 
- REAL(KIND=JPRB)    :: ZMAXRT(YDLIMBGRP%nlsat,NPNAV)   ! Limit profiles
- REAL(KIND=JPRB)    :: ZMINRT(YDLIMBGRP%nlsat,NPNAV)   ! for RTLIMB validity
- REAL(KIND=JPRB)    :: ZPROF(YDLIMBGRP%nlsat,NPNAV,NJPPF) ! Profile values
- REAL(KIND=JPRB)    :: ZZTAN(NPMXTAN,NJPPF)           ! Tangent heights
- REAL(KIND=JPRB)    :: ZPTAN(NPMXTAN,NJPPF)           ! Tangent pressures
- REAL(KIND=JPRB)    :: ZLAT(NJPPF)                    ! Latitude
- REAL(KIND=JPRB)    :: ZRADCRV(NJPPF)                 ! Radius of curvature
+ REAL(KIND=JPRB)    :: ZMAXRT(YDLIMBGRP%nlsat,NPNAV_RTL)   ! Limit profiles
+ REAL(KIND=JPRB)    :: ZMINRT(YDLIMBGRP%nlsat,NPNAV_RTL)   ! for RTLIMB validity
+ REAL(KIND=JPRB)    :: ZPROF(YDLIMBGRP%nlsat,NPNAV_RTL,NJPPF_RTL) ! Profile values
+ REAL(KIND=JPRB)    :: ZZTAN(NPMXTAN,NJPPF_RTL)           ! Tangent heights
+ REAL(KIND=JPRB)    :: ZPTAN(NPMXTAN,NJPPF_RTL)           ! Tangent pressures
+ REAL(KIND=JPRB)    :: ZTHTAN(NPMXTAN,NJPPF_RTL)          ! Tangent thetas
+ REAL(KIND=JPRB)    :: ZLAT(NJPPF_RTL)                    ! Latitude
+ REAL(KIND=JPRB)    :: ZRADCRV(NJPPF_RTL)                 ! Radius of curvature
  REAL(KIND=JPRB)    :: ZX
 
  ! ZRADCL_TAN: Limb radiances
- REAL(KIND=JPRB)     :: ZRADCL_TAN(YDLIMBGRP%nmxchan*NJPPF,NPMXTAN) 
+ REAL(KIND=JPRB)     :: ZRADCL_TAN(YDLIMBGRP%nmxchan*NJPPF_RTL,NPMXTAN) 
 
  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -183,7 +187,7 @@ SUBROUTINE RTL_HOP_1D(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,        &
  CALL PPOBSA(KDLEN,KLEN,ILSAT,'RTL',KOBSTYPE,ICOUNTX,ZPRES,POROG5,&
   & PPRESH5,PPRESF5,PPXP5,PPXPD5,PUF5,PVF5,PTF5,PQF5,PO3F5,&
   & PCLWF5,PCIWF5,PCCF5,PTSTAR5,PT05,PLNPR5,PALPH5,&
-  & NPNAV,ZTQOZPP5)  
+  & NPNAV_RTL,ZTQOZPP5)  
 
 !*    2)     Replace temperature extrapolated above model's top with
 !*           values from fixed mesospheric temperature gradient; T=1 
@@ -191,14 +195,26 @@ SUBROUTINE RTL_HOP_1D(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,        &
  IOBS=1
  ILEVTOP=0
  DO JLEV = ILSAT, 1, -1
-   IF (       YDLIMBGRP%radpre(JLEV) <= PP_MESO_P     &
-    &   .AND. YDLIMBGRP%radpre(JLEV) >= PPRESF5(IOBS,0) ) ILEVTOP=JLEV
+   IF ( YDLIMBGRP%radpre(JLEV) >= PPRESF5(IOBS,1) ) ILEVTOP = JLEV
+ ENDDO
+
+ ILEVMESO = ILEVTOP
+ DO JLEV = ILEVTOP, 1, -1
+   IF ( YDLIMBGRP%radpre(JLEV) >= PP_MESO_P ) ILEVMESO = JLEV 
  ENDDO
 
  DO IOBS = 1, KLEN
-   DO JLEV = 1, ILEVTOP-1
-     ZTQOZPP5(IOBS,JLEV,1) = ZTQOZPP5(IOBS,ILEVTOP,1)   &
-      &   + (ZLNPRES(JLEV) - ZLNPRES(ILEVTOP)) * PP_MESO_DT_BY_DLNP
+   DO JLEV = ILEVMESO-1, 1, -1
+     ZTQOZPP5(IOBS,JLEV,1) = ZTQOZPP5(IOBS,ILEVMESO,1)  &
+      &   + (ZLNPRES(JLEV) - ZLNPRES(ILEVMESO)) * PP_MESO_DT_BY_DLNP
+   ENDDO
+
+   ! Dry geopotential
+   DO JLEV = ILEVTOP-1, 1, -1
+     ZTQOZPP5(IOBS,JLEV,3) = ZTQOZPP5(IOBS,JLEV+1,3)                  &
+      &   + 0.5_JPRB * (   ZTQOZPP5(IOBS,JLEV  ,1)                    &
+      &                  + ZTQOZPP5(IOBS,JLEV+1,1))                   &
+      &     * RD * ( ZLNPRES(JLEV+1) - ZLNPRES(JLEV) )
    ENDDO
  ENDDO
 
@@ -210,7 +226,7 @@ SUBROUTINE RTL_HOP_1D(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,        &
 !*    3.1    Some preparations
 !*    ------------------------------------------------------------------
 
- IPACK=(KLEN-1)/NJPPF + 1     ! Number of packets
+ IPACK=(KLEN-1)/NJPPF_RTL + 1     ! Number of packets
 
  ZMAXRT(:,1)=YDLIMBGRP%tmaxrt(:)
  ZMAXRT(:,2)=YDLIMBGRP%qmaxrt(:)
@@ -221,7 +237,7 @@ SUBROUTINE RTL_HOP_1D(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,        &
 
 !        Profile and channel indeces (see 3.2.2)
 
- DO JJPF = 1, NJPPF
+ DO JJPF = 1, NJPPF_RTL
    DO JCHAN = 1, YDLIMBGRP%nmxchan
      IPROFILES((JJPF-1)*YDLIMBGRP%nmxchan + JCHAN) = JJPF
      ICHANNELS((JJPF-1)*YDLIMBGRP%nmxchan + JCHAN) = JCHAN
@@ -236,7 +252,7 @@ SUBROUTINE RTL_HOP_1D(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,        &
 
    IERR = 0
 
-   IEND = MIN(NJPPF, KLEN-IDONE)
+   IEND = MIN(NJPPF_RTL, KLEN-IDONE)
 
 !*    3.2.1  Check validity limits for regressions
 !*           Temperature=1, Humidity=2, Z=3, Ozone=4
@@ -278,8 +294,9 @@ SUBROUTINE RTL_HOP_1D(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,        &
        CALL ABOR1('RTL_HOP_1D: ntan too large')
      ENDIF
      DO JTAN = 1, INTAN(JJPF)
-       ZZTAN(JTAN,JJPF) = SATHDR(JJPF+IDONE, MDB_ZTAN_AT_LIMB(JTAN))
-       ZPTAN(JTAN,JJPF) = SATHDR(JJPF+IDONE, MDB_PTAN_AT_LIMB(JTAN))
+       ZZTAN(JTAN,JJPF)  = SATHDR(JJPF+IDONE, MDB_ZTAN_AT_LIMB(JTAN))
+       ZPTAN(JTAN,JJPF)  = SATHDR(JJPF+IDONE, MDB_PTAN_AT_LIMB(JTAN))
+       ZTHTAN(JTAN,JJPF) = SATHDR(JJPF+IDONE, MDB_THTAN_AT_LIMB(JTAN))
      ENDDO
 
      DO JRAD = 1, KNRAD(JJPF+IDONE)
@@ -298,11 +315,11 @@ SUBROUTINE RTL_HOP_1D(KDLEN,KLEN,KMXRAD,KNRAD,KOBSTYPE,YDLIMBGRP,        &
 !*    3.2.3  Call RTLIMB
 
    IHORIZ = 1
-   CALL RTLIMB_HAT(ILSAT, IEND, IHORIZ, YDLIMBGRP%nmxchan, NPMXTAN, &
-    & ICHANNELS, IPROFILES, INTAN, ZZTAN, ZPTAN,                    &
-    & ZLAT,ZRADCRV,YDLIMBGRP%radpre/100.0_JPRB,ZPROF,               &
-    & YDLIMBGRP%rtcoef_pos,                                         &
-    & LLRADCL_TAN(1:YDLIMBGRP%nmxchan*IEND,:),                      &
+   CALL RTLIMB_HAT(ILSAT, IEND, IHORIZ, YDLIMBGRP%nmxchan, NPMXTAN,          &
+    & DTHETA*RDEGREES, ICHANNELS, IPROFILES, INTAN, ZZTAN, ZPTAN, ZTHTAN,    &
+    & ZLAT,ZRADCRV,YDLIMBGRP%radpre/100.0_JPRB,ZPROF,                        &
+    & YDLIMBGRP%rtcoef_pos,                                                  &
+    & LLRADCL_TAN(1:YDLIMBGRP%nmxchan*IEND,:),                               &
     & ZRADCL_TAN(1:YDLIMBGRP%nmxchan*IEND,:), IERR)
 
    IF(ANY(IERR /= 0))THEN

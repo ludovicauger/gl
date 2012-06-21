@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
 SUBROUTINE GP_MODEL(CDCONF)
 !****-------------------------------------------------------------------
 !**** *GP_MODEL* - Grid-point model
@@ -61,6 +64,10 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   29-Jul-2004 R. El Khatib  Security with NRADFR
 !   06-Dec-2004 J. Hague  Load Balancing for Rain Assimilation
 !   17-Feb-2005 J. Hague  Multiple Helpers for Load balancing
+!   22-Nov-2005 D.Salmond & M.Hortal   Mods for coarser/finer physics
+!   22-Nov-2005 J. Hague   Clean Load balancing
+!   03-03-2006  R.Brozkova set T1 arrays to zero for security (extension zone problem)
+!   05-04-2006  M. Jidane : CY31 Phasing
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -74,35 +81,32 @@ USE YOMCT0   , ONLY : NSTOP    ,LSLAG    ,NPROC    ,LRETCFOU ,LWRTCFOU ,&
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,NLOENG   ,&
  & RATATH   ,RATATX   ,NGPTOT   ,NGPTOT_CAP  
-USE YOMDYN   , ONLY : NCURRENT_ITER
-USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,GAW      ,&
+USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
+USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
  & GECLO    ,GESLO    ,GM       ,GOMVRL   ,GOMVRM   ,&
  & GNORDL   ,GNORDM   ,OROG     ,OROGL    ,OROGM  
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2 ,NSLWIDE 
 USE YOERAD   , ONLY : NRADFR
-USE YOEPHY   , ONLY : LEPHYS   ,LERADI   ,LAGPHY    ,LERAIN
+USE YOEPHY   , ONLY : LEPHYS   ,LERADI   ,LAGPHY    ,LERAIN  ,NEPHYS_PCFULL
 USE YOMMP    , ONLY : NSLCORE  ,NASLB1   ,NSLPROCS ,NSLPAD   ,&
  & NSLMPBUFSZ,NSLRPT  ,NSLSPT   ,NSLSENDPOS,&
  & NSLRECVPOS,NSENDPTR,NRECVPTR ,NSLCOMM   ,&
  & NSLSTA    ,NSLONL  ,NSLOFF   ,NFRSTLOFF ,&
- & MYFRSTACTLAT       ,MYLSTACTLAT, MYPROC
+ & MYFRSTACTLAT       ,MYLSTACTLAT
 USE PTRSLB1  , ONLY : RPARSL1   
-USE YOMGMV   , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT9,YT1
-USE YOMGFL   , ONLY : GFL,GFLSLP,GFLT1,GFLPT,GFLPC
-USE YOMSTOPH , ONLY : RSTOPHU  ,RSTOPHV  ,RSTOPHT  ,RSTOPHQ
+USE YOMGMV   , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT9,YT1,YPH9
+USE YOMGFL   , ONLY : GFL,GFLT1,GFLPT,GFLPC
 USE YOMSEP   , ONLY : NVSEPC, NVSEPL, LFINDVSEP
 USE YOMSLPHY , ONLY : LSLPHY
-USE YOMLCZ   , ONLY : GPFORCEU ,GPFORCEV ,GPFORCET , GPFORCEQ
 USE YOMDPHY  , ONLY : NVEXTRDYN
 USE YOM_YGFL , ONLY : YGFL
-USE YOMGMV
-USE YOMOML   
+USE YOMOML   , ONLY : OML_MAX_THREADS  
 USE YOMCPG   , ONLY : LCPG_SPLIT
 USE YOM_PTR_SSMI , ONLY : LERAIN_ACTIVE
 USE YOMPHY   , ONLY : LMPHYS
 USE YOM_SSMI , ONLY : RAIN_2DCHAN_GP
 USE YOMONEDVAR , ONLY : LERAIN_LEV, LERAIN_LB
-USE MPL_MODULE
+USE MPL_MODULE , ONLY : MPL_BARRIER, MPL_ALLGATHERV
 USE YOMARPHY , ONLY : LARPHY, LGROUND
 
 !     ------------------------------------------------------------------
@@ -129,21 +133,15 @@ INTEGER(KIND=JPIM) :: IVSEPC(NGPBLKS), IVSEPL(NGPBLKS)
 INTEGER(KIND=JPIM) :: IDUMARR(2)
 
 LOGICAL :: LLADNMI,LLINC,LLRETCFOU,LLWRTCFOU0,LL2D
+LOGICAL :: LL_CALLRADDRV
 
 REAL(KIND=JPRB) :: ZZZ
 REAL(KIND=JPRB) :: TIMEF,ZT0,ZT1,ZT2
 
-!------ Load Balancing Start --------------------------
-INTEGER(KIND=JPIM) :: JPHLP
-PARAMETER(JPHLP=4)
-INTEGER(KIND=JPIM) :: J,ICNT,ITIME,IDONE,IFIRST=0
-INTEGER(KIND=JPIM) :: IH,IM,IHLPRDY(JPHLP+1),ICOPROCS(JPHLP+1)
-INTEGER(KIND=JPIM) :: IT
-INTEGER(KIND=JPIM) :: ICNTA(NPROC),ICNTB(NPROC),INDXA(NPROC),ITIMEA(NPROC)
-REAL(KIND=JPRB)    :: ZBUF,ZTMP,ZAVG
-CHARACTER(LEN=1)   :: CLPROC 
-LOGICAL            :: LLEXIST
-!------ Load Balancing End -- --------------------------
+!------ Timing and Printout Variables ----------------
+CHARACTER(LEN=1) :: CLCONF 
+INTEGER(KIND=JPIM) :: ICNTA(NPROC)
+INTEGER(KIND=JPIM) :: J,ICNT,ITIME,IFIRST=0
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -155,15 +153,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cpg2.intfb.h"
 #include "cpg2lag.intfb.h"
 #include "cpglag.intfb.h"
-#include "ec_phys.intfb.h"
 #include "gp_ssmi.intfb.h"
 #include "gp_ssmi_inv.intfb.h"
 #include "gp_ptr_ssmi.intfb.h"
 #include "onedvar_raintb_hlp.intfb.h"
+#include "ec_phys_drv.intfb.h"
 #include "surfext.intfb.h"
 #include "raddrv.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
+#include "onedvar_raintb_prc.intfb.h"
+
 
 !     ------------------------------------------------------------------
 
@@ -202,7 +202,7 @@ IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
   IF(YGFL%NUMFLDS>0.AND..NOT.ALLOCATED(GFL)) THEN
     CALL ABOR1('GP_MODEL: GFL NOT ALLOCATED')
   ENDIF
-  IF(LPC_FULL.AND.LSLAG.AND.LMPHYS.AND..NOT.ALLOCATED(GFLPT)) THEN
+  IF(LPC_FULL.AND.LSLAG.AND.(LEPHYS.OR.LMPHYS).AND..NOT.ALLOCATED(GFLPT)) THEN
     CALL ABOR1('GP_MODEL: GFLPT NOT ALLOCATED')
   ENDIF
   IF(LPC_FULL.AND..NOT.LTWOTL.AND..NOT.ALLOCATED(GFLPC)) THEN
@@ -212,9 +212,18 @@ ELSE
 
 ENDIF
 
-IF(.NOT.ALLOCATED(GMVT1))  ALLOCATE(GMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS))
-IF(.NOT.ALLOCATED(GMVT1S)) ALLOCATE(GMVT1S(NPROMA,YT1%NDIMS,NGPBLKS))
-IF(.NOT.ALLOCATED(GFLT1))  ALLOCATE(GFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS))
+IF(.NOT.ALLOCATED(GMVT1))  THEN
+  ALLOCATE(GMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS))
+  GMVT1(:,:,:,:)=0.0_JPRB
+ENDIF
+IF(.NOT.ALLOCATED(GMVT1S)) THEN
+  ALLOCATE(GMVT1S(NPROMA,YT1%NDIMS,NGPBLKS))
+  GMVT1S(:,:,:)=0.0_JPRB
+ENDIF
+IF(.NOT.ALLOCATED(GFLT1))  THEN
+  ALLOCATE(GFLT1(NPROMA,NFLEVG,YGFL%NDIM1,NGPBLKS))
+  GFLT1(:,:,:,:)=0.0_JPRB
+ENDIF
 
 IF (LCANARI .AND. LHOOK) CALL DR_HOOK('GP_MODEL',1,ZHOOK_HANDLE)
 IF (LCANARI) RETURN
@@ -301,13 +310,22 @@ IF (.NOT.LL2D) THEN
     IF (NRADFR == 0 ) THEN
       CALL ABOR1('GP_MODEL: NRADFR=0 !')
     ELSEIF (MOD(NSTEP,NRADFR) == 0) THEN
-      CALL GSTATS(8,2)
-      CALL GSTATS(13,0)
-      CALL RADDRV(1,NGPTOT,NFLDSLB2,NGPBLKS,&
-       & GMV,GMVS,&
-       & GELAM(1),GEMU(1),GESLO(1),GECLO(1),ZSLBUF2,GFL)
-      CALL GSTATS(13,1)
-      CALL GSTATS(8,3)
+      IF (LPC_FULL) THEN
+        IF (NEPHYS_PCFULL == 3) &
+         & LL_CALLRADDRV=(NCURRENT_ITER == NSITER)
+        IF (NEPHYS_PCFULL == 2) LL_CALLRADDRV=(NCURRENT_ITER == 0)
+      ELSE
+        LL_CALLRADDRV=.TRUE.
+      ENDIF
+      IF (LL_CALLRADDRV) THEN
+        CALL GSTATS(8,2)
+        CALL GSTATS(13,0)
+        CALL RADDRV(1,NGPTOT,NFLDSLB2,NGPBLKS,&
+         & GMV,GMVS,&
+         & GELAM(1),GEMU(1),GESLO(1),GECLO(1),ZSLBUF2,GFL)
+        CALL GSTATS(13,1)
+        CALL GSTATS(8,3)
+      ENDIF
     ENDIF
   ENDIF
 ENDIF
@@ -354,8 +372,8 @@ IF(CDCONF(6:6) == 'V' .AND. LERAIN .AND. NUPTRA == 0)THEN
   CALL GP_SSMI
 
   ICNT=0
-  DO J=1,NASLB1
-    IF(RAIN_2DCHAN_GP(1,J,1) /= 0.0_JPRB) ICNT=ICNT+1
+  DO J=1,NGPTOT
+    IF(RAIN_2DCHAN_GP(J,1,1) /= 0.0_JPRB) ICNT=ICNT+1
   ENDDO
   IFIRST=IFIRST+1
   CALL GSTATS(704,0)
@@ -363,48 +381,11 @@ IF(CDCONF(6:6) == 'V' .AND. LERAIN .AND. NUPTRA == 0)THEN
   CALL GSTATS(704,1)
 
   CALL MPL_ALLGATHERV(ICNT,ICNTA,CDSTRING='GP_MODEL:')
-  ICNTB=ICNTA
   ZT0=TIMEF()
 
-  !------ Load Balancing Start --------------------
-  IF(LERAIN_LB) THEN
-    CALL ISORTX(ICNTA,1,NPROC,INDXA)
-    IM=NPROC
-    IH=1
-    IDONE=0
-    ICOPROCS(:)=0
-    ZAVG=SUM(ICNTB)/NPROC
-    CLPROC=" "
-    DO WHILE (IDONE == 0)
-      ZTMP=ICNTA(IM)
-      DO J=1,JPHLP
-        IF(IH < IM ) THEN
-          ZTMP=ZTMP-ICNTA(IH)
-          IF(ZTMP > J*ZAVG) THEN
-            IF(INDXA(IM) == MYPROC) THEN
-              CLPROC="M" 
-              ICOPROCS(1) = ICOPROCS(1)+1 
-              ICOPROCS(1+J) = INDXA(IH) 
-            ENDIF
-            IF(INDXA(IH) == MYPROC) THEN
-              CLPROC="H" 
-              ICOPROCS(1) = INDXA(IM)
-            ENDIF
-            IH=IH+1
-          ENDIF
-        ENDIF
-      ENDDO
-      IM=IM-1
-      IF(IM <= IH ) IDONE=1
-    ENDDO
-!!$    IF(CLPROC == "M") WRITE(0,'(I3,A,I4,A,16I4)') IFIRST, &
-!!$      & " RAIN ASSIM LOAD BAL: ME=MASTER =",MYPROC, &
-!!$      & "  HELPERS =",(ICOPROCS(J),J=2,ICOPROCS(1)+1)
-!!$    IF(CLPROC == "H") WRITE(0,'(I3,A,I4,A,I4)') IFIRST, &
-!!$      & " RAIN ASSIM LOAD BAL: ME=HELPER =",MYPROC,"  MASTER =",ICOPROCS(1)
-  ENDIF
-  !------ Load Balancing End --------------
-
+  !--- Load Balancing
+  IF(LERAIN_LB) CALL ONEDVAR_RAINTB_PRC(ICNTA)
+                ! Set up helper processors
 ELSE
   LERAIN_ACTIVE=.FALSE.
 ENDIF
@@ -413,91 +394,20 @@ ENDIF
 !     ------------------------------------------------------------------
 
   IF(LEPHYS .AND. LAGPHY .AND. .NOT. LLADNMI)THEN
-    CALL GSTATS(1001,0)
-!$OMP PARALLEL PRIVATE(JKGLO,ICEND,IBL,IOFF,IT,IHLPRDY,J,LLEXIST,ZBUF)
-    IT=OML_MY_THREAD()
-    IHLPRDY(:)=0
-!$OMP DO SCHEDULE(DYNAMIC,1)
-    DO JKGLO=1,NGPTOT,NPROMA
-      ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-      IBL=(JKGLO-1)/NPROMA+1
-      IOFF=JKGLO
-
-      !------ Load Balancing Start --------------------
-      IF(LERAIN_LB) THEN
-        IF(LERAIN_ACTIVE) THEN
-          IF(CLPROC == "M") THEN
-            !-------MASTER: CHECK IF HELPER(S) READY --------
-            DO J= 1,ICOPROCS(1)
-              IF(IHLPRDY(J+1) == 0 ) THEN
-                CALL MPL_PROBE(KSOURCE=ICOPROCS(J+1),KTAG=IT,LDWAIT=.FALSE., &
-                  & LDFLAG=LLEXIST,CDSTRING='GP_MODEL:')
-                IF(LLEXIST) THEN
-                  CALL MPL_RECV(ZBUF,KTAG=IT,KSOURCE=ICOPROCS(J+1),CDSTRING='GP_MODEL:')
-                  IHLPRDY(J+1)=1
-                  IHLPRDY(1)=IHLPRDY(1)+1
-                ENDIF
-              ENDIF
-            ENDDO
-          ENDIF
-        ENDIF
-      ENDIF
-      !------ Load Balancing End ----------------------
-
-      CALL EC_PHYS(CDCONF(4:4),&
-       & IBL,ICEND,JKGLO,ICEND,&
-       & ZSLBUF2(1,1,IBL),&
-       & GMV(1,1,YPH9%MU,IBL),GMV(1,1,YPH9%MV,IBL),&
-       & GMV(1,1,YPH9%MT,IBL),GMVS(1,YPH9%MSP,IBL),&
-       & GMVT1(1,1,1,IBL),GMVT1S(1,1,IBL),GFLT1(1,1,1,IBL),&
-       & GFL(1,1,1,IBL),GFLSLP(1,1,1,IBL),&
-       & GEMU(IOFF),&
-       & GELAM(IOFF),GESLO(IOFF),GECLO(IOFF),GM(IOFF),&
-       & OROG(IOFF),GNORDL(IOFF),GNORDM(IOFF),&
-       & GSQM2(IOFF),RCOLON(IOFF),RSILON(IOFF),&
-       & RINDX(IOFF),RINDY(IOFF),GAW(IOFF),&
-       & RSTOPHU(IOFF),RSTOPHV(IOFF),&
-       & RSTOPHT(IOFF),RSTOPHQ(IOFF),&
-       & ZPBUP9(1,1,IBL),ZPBVP9(1,1,IBL),&
-       & ZPBTP9(1,1,IBL),ZPBGFLP9(1,1,1,IBL),&
-       & GPFORCEU(1,1,IBL,0),GPFORCEV(1,1,IBL,0),&
-       & GPFORCET(1,1,IBL,0),GPFORCEQ(1,1,IBL,0),&
-       & ZEXTRADYN(1,1,1,IBL),&
-       & LERAIN_LB, ICOPROCS, IHLPRDY, IT, CLPROC)
-
-    ENDDO
-!$OMP END DO
-
-
-    !------ Load Balancing Start --------------------
-    IF(LERAIN_LB) THEN
-      IF(LERAIN_ACTIVE) THEN
-        IF(CLPROC == "M") THEN
-          DO J=1,ICOPROCS(1)
-            IF(IHLPRDY(J+1) == 0) THEN
-             !----- Master: Make sure Helper Signal Recieved
-             CALL MPL_RECV(ZBUF,KTAG=IT,KSOURCE=ICOPROCS(J+1),CDSTRING='GP_MODEL:')
-            ENDIF
-          ENDDO
-        ENDIF
-      ENDIF
-    ENDIF
-    !------ Load Balancing End --------------------
-
-!$OMP END PARALLEL 
-    CALL GSTATS(1001,1)
+    CLCONF=CDCONF(4:4)
+    IF(CDCONF(4:4)=='S')CLCONF='A'
+    CALL EC_PHYS_DRV(CLCONF,ZSLBUF2,ZPBUP9,ZPBVP9,ZPBTP9,ZPBGFLP9, &
+      &   LERAIN_LB)
   ENDIF
 
   IF(LERAIN_ACTIVE) THEN
     ZT1=TIMEF()
 
     !------ Load Balancing Start --------------------
-    IF(LERAIN_LB .AND. LERAIN_ACTIVE) THEN
-      CALL ONEDVAR_RAINTB_HLP(ICOPROCS,CLPROC)
+    IF(LERAIN_LB)CALL ONEDVAR_RAINTB_HLP()
       !--- MASTER: Send Done Signal 
       !--- HELPER: Send Ready To Help Signal
       !--- HELPER: Get and Do Work until Done 
-    ENDIF
     !------ Load Balancing End ----------------------
 
     ZT2=TIMEF()
@@ -506,7 +416,16 @@ ENDIF
     CALL GSTATS(705,0)
     CALL MPL_BARRIER(CDSTRING='GP_MODEL:')
     CALL GSTATS(705,1)
-    CALL MPL_ALLGATHERV(ITIME,ITIMEA,CDSTRING='GP_MODEL:')
+!   CALL MPL_ALLGATHERV(ITIME,ITIMEA,CDSTRING='GP_MODEL:')
+!   IF(MYPROC == 1) THEN
+!     WRITE(NULOUT,'(A,I6)') "TIME FOR PHYSICS WITH RAIN_ACTIVE=T", IFIRST
+!     DO J=1,NPROC,16
+!       JMAX=MIN(J+16-1,NPROC)
+!       WRITE(NULOUT,'(A,16I6)') " PROC= ",(I,I=J,JMAX)
+!       WRITE(NULOUT,'(A,16I6)') " OBS = ",(ICNTA(I),I=J,JMAX)
+!       WRITE(NULOUT,'(A,16I6)') " MSEC= ",(ITIMEA(I),I=J,JMAX)
+!     ENDDO
+!   ENDIF
   ENDIF ! Rain Active
 
   IF(LSLAG.AND.LSLPHY)THEN
@@ -562,7 +481,7 @@ ELSE
        & IDUMARR,IDUMARR,IDUMARR,&
        & NFLDSLB1,LLINC,ZSLBUF1)  
     ENDIF
-    CALL SLEXTPOL(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
+    CALL SLEXTPOL(NSLWIDE,NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
      & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
      & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
      & IDUMARR,IDUMARR,IDUMARR,&

@@ -24,13 +24,14 @@ SUBROUTINE SWAP37
 !     --------------
 !        ORIGINAL : 97-05-16
 !    R. El Khatib : 04-04-30 Aladin only
+!    B. Chapnik : 22-mar-06 phase w/ 30R2   
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFD2D    ,NSPEC2   ,NS3D
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,SPA1   ,&
- & SP7A1
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA1
+USE YOMSPJB  , ONLY : SP7A3    ,SP7A2    ,SP7A1
 
 IMPLICIT NONE
 

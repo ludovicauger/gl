@@ -66,7 +66,10 @@ C----<
 C
 C     Subroutine arguments
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       INTEGER KARRAY(1)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
       INTEGER KUNIT,KINLEN,KOUTLEN,KRET
 C
 C     Local argument(s)
@@ -80,9 +83,11 @@ C
 C     Escape if the user buffer is too small to hold even the early sections of
 C     the product or EOF encountered
 C
+      IF (LHOOK) CALL DR_HOOK('PBPSEU',0,ZHOOK_HANDLE)
       IF( IRET.EQ.-4 ) THEN
         KOUTLEN = NREAD
         KRET = -1
+        IF (LHOOK) CALL DR_HOOK('PBPSEU',1,ZHOOK_HANDLE)
         RETURN
       ENDIF
 C
@@ -91,6 +96,7 @@ C
       IF( IRET.EQ.-1 ) THEN
         KOUTLEN = 0
     	KRET = -1
+    	IF (LHOOK) CALL DR_HOOK('PBPSEU',1,ZHOOK_HANDLE)
     	RETURN
       ENDIF
 C
@@ -99,6 +105,7 @@ C
       IF( IRET.EQ.-3 ) THEN
         KOUTLEN = NREAD
     	KRET = -3
+    	IF (LHOOK) CALL DR_HOOK('PBPSEU',1,ZHOOK_HANDLE)
     	RETURN
       ENDIF
 C
@@ -109,5 +116,6 @@ C
     	KRET = 0
       ENDIF
 C
+      IF (LHOOK) CALL DR_HOOK('PBPSEU',1,ZHOOK_HANDLE)
       RETURN 
       END

@@ -199,7 +199,7 @@ C define Kockarts' grid points
         ENDDO
 
 C interpolate Brasseur/Solomon and JPL data onto internal grid
-        CALL inter2(nwint,wlint,xso2int, icount,x1,y1, ierr)
+        CALL ch_inter2(nwint,wlint,xso2int, icount,x1,y1, ierr)
 
         IF (call1) call1 = .FALSE.
 

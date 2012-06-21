@@ -3,8 +3,9 @@ SUBROUTINE LANHSI( &
  & KPROMA,KSTART,KPROF,KFLEV,&
  & LDTWOTL,LDSPRT,LDIMPF,LDGWADV,&
  & PRD,PRG,PSITR,PSITRA,&
- & PUT0,PVT0,PDIVT0,PQT0,PLT0,PIT0,PRT0,PST0,PGT0,PSVDT0,PSPDT0,&
- & PUT9,PVT9,PDIVT9,PQT9,PLT9,PIT9,PRT9,PST9,PGT9,PSVDT9,PSPDT9,& 
+ & PGFL,&
+ & PUT0,PVT0,PDIVT0,PSVDT0,PSPDT0,&
+ & PUT9,PVT9,PDIVT9,PSVDT9,PSPDT9,& 
  & PTT0L,PTT0M,PSPT0L,PSPT0M,PSPD0L,PSPD0M,&
  & PTT9L,PTT9M,PSPT9L,PSPT9M,PSPD9L,PSPD9M,&
  & PRCORI,PREDIV,&
@@ -48,26 +49,15 @@ SUBROUTINE LANHSI( &
 !          PRG      - constant g (gravity acceleration).
 !          PSITR    - reference temperature Tref for SI scheme.
 !          PSITRA   - reference acoustic temperature Tref for SI scheme.
+!          PGFL     - unified_treatment grid-point fields.
 !          PUT0     - U-component of the wind at t.
 !          PVT0     - V-component of the wind at t.
 !          PDIVT0   - divergence at t.
-!          PQT0     - humidity at t.
-!          PLT0     - cloud liquid water at t.
-!          PIT0     - cloud ice at t.
-!          PRT0     - rain at t.
-!          PST0     - snow at t.
-!          PGT0     - graupel at t.
 !          PSVDT0   - rescaled vertical divergence at time t.
 !          PSPDT0   - rescaled pressure departure at time t.
 !          PUT9     - U-component of the wind at t-dt.
 !          PVT9     - V-component of the wind at t-dt.
 !          PDIVT9   - divergence at t-dt.
-!          PQT9     - humidity at t-dt.
-!          PLT9     - liquid water at t-dt.
-!          PIT9     - ice at t-dt.
-!          PRT9     - rain at t-dt.
-!          PST9     - snow at t-dt.
-!          PGT9     - graupel at t-dt.
 !          PSVDT9   - rescaled vertical divergence at time t-dt.
 !          PSPDT9   - rescaled pressure departure at time t-dt.
 !          PTT0L    - zonal derivative of the t temperature.
@@ -145,11 +135,13 @@ SUBROUTINE LANHSI( &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !       Modified 04-02-06: Y. Seity : new arg to GPRCP (rain, snow and graupel)
 !       20-Feb-2005 J. Vivoda GWADV scheme (no L term for "gw" formulation)
+!        M.Hamrud  15-Jan-2006  Revised GPRCP
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOM_YGFL  ,ONLY : YGFL
 
 !     ------------------------------------------------------------------
 
@@ -170,23 +162,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSITRA
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PST0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGT0(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(KPROMA,KFLEV,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PST9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGT9(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0L(KPROMA,KFLEV) 
@@ -221,9 +202,7 @@ CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZCP9 (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZR9  (KPROMA,KFLEV)
-REAL(KIND=JPRB) :: ZKAP9(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZSVDT(KPROMA,KFLEV)
 
 REAL(KIND=JPRB) :: ZDUM(KPROMA,KFLEV)
@@ -343,16 +322,18 @@ ELSE
 
   IF (LDSPRT) THEN
     IF (LDTWOTL) THEN
-      CALL GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQT0,PIT0,PLT0,PRT0,PST0,PGT0,&
-       & ZCP9,ZR9,ZKAP9)
+      ! remark for lpc_full:
+      !  predictor: treatment of "t" data.
+      !  corrector: treatment of provisional "t+dt" data.
+      ! So in this case this is always the Y[X]%MP data which are used.
+      CALL GPRCP(KPROMA,KSTART,KPROF,KFLEV,PGFL=PGFL,PR=ZR9)
       DO JLEV=1,KFLEV
         DO JROF=KSTART,KPROF
           PTOD0(JROF,JLEV)=PRD*PTOD0(JROF,JLEV)/ZR9(JROF,JLEV)
         ENDDO
       ENDDO
     ELSE
-      CALL GPRCP(KPROMA,KSTART,KPROF,KFLEV,PQT9,PIT9,PLT9,PRT9,PST9,PGT9,&
-       & ZCP9,ZR9,ZKAP9)
+      CALL GPRCP(KPROMA,KSTART,KPROF,KFLEV,PGFL=PGFL,KGFLTYP=9,PR=ZR9)
       DO JLEV=1,KFLEV
         DO JROF=KSTART,KPROF
         PTOD0(JROF,JLEV)=PRD*PTOD0(JROF,JLEV)/ZR9(JROF,JLEV)

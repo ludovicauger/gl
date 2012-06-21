@@ -18,7 +18,7 @@
 !!
 !!    - inverse    averaging (HATYPE='INV')
 !!
-!!    - inverse of square logarithm averaging (HATYPE='LOG') :
+!!    - inverse of square logarithm averaging (HATYPE='CDN') :
 !!
 !!      1 / ( ln (dz/data) )**2
 !!
@@ -53,7 +53,7 @@
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
                                 XDATA_BLD, XDATA_VEGTYPE, XDATA_VEG, XDATA_LAI
-USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVEGTYPE
+USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVEGTYPE, XCDREF
 !
 USE MODI_VEGTYPE_TO_PATCH 
 !
@@ -118,7 +118,7 @@ IF (PRESENT(PDZ)) THEN
     ZDZ(:,:,JPATCH)=PDZ(:,:)
   END DO
 ELSE
-  ZDZ(:,:,:)=20.
+  ZDZ(:,:,:)=XCDREF
 END IF
 !
 PFIELD(:,:,:)=XUNDEF
@@ -233,11 +233,11 @@ DO JCOVER=1,ICOVER
 !            --------------------------
 
 !
-    CASE('LOG')
+    CASE('CDN')
 !
       DO JVEGTYPE=1,NVEGTYPE
         JPATCH=VEGTYPE_TO_PATCH (JVEGTYPE,IPATCH)
-        ZWORK(:,:,JPATCH)= ZWORK(:,:,JPATCH) + 1./LOG(ZDZ(:,:,JPATCH)/ ZDATA(JVEGTYPE))**2    &
+        ZWORK(:,:,JPATCH)= ZWORK(:,:,JPATCH) + 1./(LOG(ZDZ(:,:,JPATCH)/ ZDATA(JVEGTYPE)))**2    &
                               * ZCOVER_WEIGHT(:,:,JVEGTYPE)
       END DO   
 !
@@ -286,7 +286,7 @@ SELECT CASE (HATYPE)
 !            --------------------------
 
 !
-  CASE('LOG')
+  CASE('CDN')
 !
     WHERE ( ZSUM_COVER_WEIGHT_PATCH(:,:,:) >0. )
       PFIELD(:,:,:) = ZDZ(:,:,:) * EXP( - SQRT(ZSUM_COVER_WEIGHT_PATCH(:,:,:)/ZWORK(:,:,:)) )

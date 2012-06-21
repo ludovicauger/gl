@@ -16,7 +16,6 @@ CHARACTER :: CFVATRA*128 ! filename of the Hessian workfile for warm restart
 INTEGER(KIND=JPIM) :: NMUPD    ! number of minimizer updates stored (if .not.linmem)
 
 ! Warm restart of the control variable: (see SUVAZX)
-LOGICAL :: LREADVAZX     ! restart YVAZX from file
 LOGICAL :: LREADSP       ! restart spectral arrays from file
 
 !     ------------------------------------------------------------------

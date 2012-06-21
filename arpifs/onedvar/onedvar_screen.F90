@@ -105,15 +105,15 @@ real (kind=jprb), dimension (knumb,k1d_x) :: z1d_x
 real (kind=jprb), dimension (knumb,k1d_y) :: z1d_y
 real (kind=jprb), dimension (knumb,k1d_z) :: z1d_x_xt 
 
-real    (kind=jprb) :: zlwp
 integer (kind=jpim) :: i_prof, i_chan, i_lev, iy, jy
-logical :: ll_prof1, ll_prof2, ll_prof3, ll_prof4, ll_prof5
+logical :: ll_prof1, ll_prof2, ll_prof3(kend), ll_prof4(kend), ll_prof5
 
 real (kind=jprb) :: zhook_handle
 
 !* INTERFACES
 #include "onedvar_get_bias.intfb.h"
 #include "onedvar_obsop.intfb.h"
+#include "onedvar_fstscrn.intfb.h"
 
 if (lhook) call dr_hook ('ONEDVAR_SCREEN',0,zhook_handle)
 
@@ -137,16 +137,21 @@ knprof_act    = 0
 kprof_act (:) = 0
 
 !* Loop over active profiles
+
+call onedvar_fstscrn(kstart,kend,kproma,ptb_obs,ll_prof3,ll_prof4)
+
 do i_prof = kstart, kend
    ll_prof1 = .true.
    ll_prof2 = .true.
-   ll_prof3 = .false.
-   ll_prof4 = .false.
+!  ll_prof3 = .false.
+!  ll_prof4 = .false.
    ll_prof5 = .true.
  
    do i_chan = 1, nchan_obs
-      if (ptb_obs   (i_prof,i_chan) < 50.0_JPRB .or. ptb_obs  (i_prof,i_chan) > 350.0_JPRB .or. &
-       &  pland_sea (i_prof)        /= 0.0_JPRB .or. psea_ice (i_prof)        /=  0.0_JPRB .or. &
+      if (ptb_obs   (i_prof,i_chan) <  50.0_JPRB .or. ptb_obs  (i_prof,i_chan) > 350.0_JPRB .or. &
+       &  pland_sea (i_prof)        /=  0.0_JPRB .or. psea_ice (i_prof)        /=  0.0_JPRB .or. &
+       &  pt_sfc    (i_prof)        < 275.0_JPRB                                            .or. &     
+       &  pt_sfc    (i_prof)       < 275.0_JPRB .or. &
        &  abs (pslat_obs (i_prof)) > rlimit_lat) ll_prof1 = .false.
    enddo
    
@@ -163,14 +168,15 @@ do i_prof = kstart, kend
       if (pq (i_prof,i_lev) > rq_max) ll_prof2 = .false.
    enddo
    
-   zlwp = 0.0_JPRB
-   if (ptb_obs (i_prof,3) < 280.0_jprb .and. ptb_obs (i_prof,4) < 280.0_jprb) &
-   &   zlwp = 4.2993 + 0.399635 * log(280.0 - ptb_obs (i_prof,3)) - 1.406920 * log(280.0 - ptb_obs (i_prof,4))
-   if (zlwp > 0.01) ll_prof3 = .true.
+!  zlwp = 0.0_JPRB
+!  if (ptb_obs (i_prof,3) < 280.0_jprb .and. ptb_obs (i_prof,4) < 280.0_jprb) &
+!  &   zlwp = 4.2993 + 0.399635 * log(280.0 - ptb_obs (i_prof,3)) - 1.406920 * log(280.0 - ptb_obs (i_prof,4))
+!  if (zlwp > 0.01) ll_prof3 = .true.
 
-   if (ptb_obs (i_prof,nchan_obs-3) - ptb_obs (i_prof,nchan_obs-2) < rlimit_dtb) ll_prof4 = .true.  
+!  if (ptb_obs (i_prof,nchan_obs-3) - ptb_obs (i_prof,nchan_obs-2) < rlimit_dtb) ll_prof4 = .true.  
    
-   if (ll_prof1 .and. ll_prof2 .and. (ll_prof3 .or. ll_prof4)) then          
+!  if (ll_prof1 .and. ll_prof2 .and. (ll_prof3 .or. ll_prof4)) then          
+   if (ll_prof1 .and. ll_prof2 .and. (ll_prof3(i_prof) .or. ll_prof4(i_prof))) then          
       z1d_x    (knumb,         1:  nflevg) = pt        (i_prof,1:nflevg)
       z1d_x    (knumb,  nflevg+1:2*nflevg) = pq        (i_prof,1:nflevg)
   
@@ -220,8 +226,8 @@ do i_prof = kstart, kend
    endif
    if (.not. ll_prof1) kid_dv (i_prof) = 1
    if (.not. ll_prof2) kid_dv (i_prof) = 2
-   if (.not. ll_prof3) kid_dv (i_prof) = 3
-   if (.not. ll_prof4) kid_dv (i_prof) = 4
+   if (.not. ll_prof3(i_prof)) kid_dv (i_prof) = 3
+   if (.not. ll_prof4(i_prof)) kid_dv (i_prof) = 4
    if (.not. ll_prof5) kid_dv (i_prof) = 5
 enddo
 

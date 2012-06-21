@@ -3,11 +3,13 @@ SUBROUTINE SUHDU(LDSLHD)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,LSPT     ,NS3D     ,NFTHER
-USE YOMDYNA  , ONLY : LSLHD_W
+USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,NVDVAR   ,LGWADV
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,&
+ & RDIPD    ,RDIVD    , &
  & RDISP    ,GMR      ,RDHI     ,TDT      ,LSTRHD   ,HDTIME_STRHD,&
- & RDSVOR   ,RDSDIV   ,RDHS 
+ & RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLAP   , ONLY : NSE0
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL
@@ -22,7 +24,8 @@ USE YOM_YGFL , ONLY : YGFL
 !     --------    (stretched version of ARPEGE).
 !                 The order in RDHI is assumed to be the following one:
 !                 - 2D model: VOR,DIV,equivalent height.
-!                 - 3D hyd model: VOR,DIV,T,spectral GFL,ln(prehyds). 
+!                 - 3D hyd model: VOR,DIV,T,NH variables (SPD,SVD,NHX),
+!                   spectral GFL,ln(prehyds). 
 !                 It has to be consistent with the one of arrays ZSPX and ZSPY
 !                 in SPCHOR/SPCHORAD.
 
@@ -68,6 +71,7 @@ USE YOM_YGFL , ONLY : YGFL
 !        K.YESSAD (Dec 2003): cleaning of horizontal diffusion.
 !        F. Vana and K. Yessad: modify diffusion when LSLHD=T.
 !        F. Vana     Feb 2005: Split of the global LSLHD key.
+!        K.YESSAD (Dec 2005): Diffusion for NH variables.
 !     ------------------------------------------------------------------
 #endif
 
@@ -81,7 +85,7 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZD(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZES(:,:)
 
-INTEGER(KIND=JPIM) :: IL, ILEVG, IS0, ISE, IVTH, JSPGFL, JL, JM, JN
+INTEGER(KIND=JPIM) :: IL, ILEVG, IS0, ISE, IVTH, IVTHS, JSPGFL, JL, JM, JN
 
 REAL(KIND=JPRB) :: ZDT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -154,22 +158,77 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
 
       IVTH=IVTH+1
       IL=NFLEVL*(2+IVTH-1)
-
       DO JL=1,NFLEVL
-
         ILEVG=NPTRLL(MYSETV)-1+JL
-
         DO JN=JM,NSMAX
           ISE=IS0+JN+1-JM
           ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDITG(ILEVG,JN)*ZDT
         ENDDO
-
         DO JN=JM,NSMAX-1
           ISE=IS0+JN+1-JM
           ZES(JL+IL,JN)=GMR(ISE,2)*RDITG(ILEVG,JN+1)*ZDT
           ZE(JL+IL,JN)=GMR(ISE,2)*RDITG(ILEVG,JN)*ZDT
         ENDDO
+      ENDDO
 
+    ENDIF
+
+    IF (LNHDYN) THEN
+
+      ! * Pressure departure.
+
+      IVTH=IVTH+1
+      IL=NFLEVL*(2+IVTH-1)
+      DO JL=1,NFLEVL
+        DO JN=JM,NSMAX
+          ISE=IS0+JN+1-JM
+          ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDIPD(JL,JN)*ZDT
+        ENDDO
+        DO JN=JM,NSMAX-1
+          ISE=IS0+JN+1-JM
+          ZES(JL+IL,JN)=GMR(ISE,2)*RDIPD(JL,JN+1)*ZDT
+          ZE(JL+IL,JN)=GMR(ISE,2)*RDIPD(JL,JN)*ZDT
+        ENDDO
+      ENDDO
+
+    ENDIF
+
+    IF (LNHDYN) THEN
+
+      ! * Vertical divergence variable.
+
+      IVTH=IVTH+1
+      IL=NFLEVL*(2+IVTH-1)
+      DO JL=1,NFLEVL
+        DO JN=JM,NSMAX
+          ISE=IS0+JN+1-JM
+          ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDIVD(JL,JN)*ZDT
+        ENDDO
+        DO JN=JM,NSMAX-1
+          ISE=IS0+JN+1-JM
+          ZES(JL+IL,JN)=GMR(ISE,2)*RDIVD(JL,JN+1)*ZDT
+          ZE(JL+IL,JN)=GMR(ISE,2)*RDIVD(JL,JN)*ZDT
+        ENDDO
+      ENDDO
+
+    ENDIF
+
+    IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV)) THEN
+
+      ! * "NHX" variable.
+
+      IVTH=IVTH+1
+      IL=NFLEVL*(2+IVTH-1)
+      DO JL=1,NFLEVL
+        DO JN=JM,NSMAX
+          ISE=IS0+JN+1-JM
+          ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDIVD(JL,JN)*ZDT
+        ENDDO
+        DO JN=JM,NSMAX-1
+          ISE=IS0+JN+1-JM
+          ZES(JL+IL,JN)=GMR(ISE,2)*RDIVD(JL,JN+1)*ZDT
+          ZE(JL+IL,JN)=GMR(ISE,2)*RDIVD(JL,JN)*ZDT
+        ENDDO
       ENDDO
 
     ENDIF
@@ -231,16 +290,24 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
   DEALLOCATE(ZE)
   DEALLOCATE(ZES)
 
-  !     1.2   VORTICITY, DIVERGENCE FOR "HDS".
+  !     1.2   VORTICITY, DIVERGENCE, VERTICAL DIVERGENCE FOR "HDS".
 
-  IF (LDSLHD.AND.LSLHD_W) THEN
+  IF (LDSLHD.AND.(LSLHD_W.OR.LSLHD_SVD)) THEN
 
-    ALLOCATE(ZD(NFLEVL*2,0:NSMAX))
-    ALLOCATE(ZE(NFLEVL*2,0:NSMAX))
-    ALLOCATE(ZES(NFLEVL*2,0:NSMAX))
+    ! * First compute the number of prognostic variables on which the HDS
+    !   diffusion is applied (currently IVTHS=(IL/NFLEVL) is between 0 and 4).
+    IVTHS=0
+    IF (LSLHD_W) IVTHS=IVTHS+2
+    IF (LNHDYN.AND.LSLHD_SVD) IVTHS=IVTHS+1
+    IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV).AND.LSLHD_SVD) IVTHS=IVTHS+1
+    IL=IVTHS*NFLEVL
+
+    ! * Allocate ZD,ZE,ZES.
+    ALLOCATE(ZD(IL,0:NSMAX))
+    ALLOCATE(ZE(IL,0:NSMAX))
+    ALLOCATE(ZES(IL,0:NSMAX))
 
     ! * Preliminary set ZD to 1., ZE,ZES to zero.
-
     ZD=1._JPRB
     ZE=0._JPRB
     ZES=0._JPRB
@@ -249,30 +316,91 @@ IF(HDTIME_STRHD /= ZDT.AND.LSTRHD)THEN
 
     WAVE_LOOP_HDS : DO JM=0,NSMAX
       IS0=NSE0(JM)
+      IVTHS=0
 
       !     1.2.1   VORTICITY, DIVERGENCE.
 
-      DO JL=1,NFLEVL
+      IF (LSLHD_W) THEN
 
-        DO JN=JM,NSMAX
-          ISE=IS0+JN+1-JM
-          ZD(JL       ,JN)=1.0_JPRB+GMR(ISE,1)*RDSVOR(JL,JN)*ZDT
-          ZD(JL+NFLEVL,JN)=1.0_JPRB+GMR(ISE,1)*RDSDIV(JL,JN)*ZDT
+        ! * Vorticity.
+
+        IVTHS=IVTHS+1
+        IL=NFLEVL*(IVTHS-1)
+        DO JL=1,NFLEVL
+          DO JN=JM,NSMAX
+            ISE=IS0+JN+1-JM
+            ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDSVOR(JL,JN)*ZDT
+          ENDDO
+          DO JN=JM,NSMAX-1
+            ISE=IS0+JN+1-JM
+            ZES(JL+IL,JN)=GMR(ISE,2)*RDSVOR(JL,JN+1)*ZDT
+            ZE(JL+IL,JN)=GMR(ISE,2)*RDSVOR(JL,JN)*ZDT
+          ENDDO
         ENDDO
 
-        DO JN=JM,NSMAX-1
-          ISE=IS0+JN+1-JM
-          ZES(JL       ,JN)=GMR(ISE,2)*RDSVOR(JL,JN+1)*ZDT
-          ZES(JL+NFLEVL,JN)=GMR(ISE,2)*RDSDIV(JL,JN+1)*ZDT
-          ZE(JL       ,JN)=GMR(ISE,2)*RDSVOR(JL,JN)*ZDT
-          ZE(JL+NFLEVL,JN)=GMR(ISE,2)*RDSDIV(JL,JN)*ZDT
+        ! * Divergence.
+
+        IVTHS=IVTHS+1
+        IL=NFLEVL*(IVTHS-1)
+        DO JL=1,NFLEVL
+          DO JN=JM,NSMAX
+            ISE=IS0+JN+1-JM
+            ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDSDIV(JL,JN)*ZDT
+          ENDDO
+          DO JN=JM,NSMAX-1
+            ISE=IS0+JN+1-JM
+            ZES(JL+IL,JN)=GMR(ISE,2)*RDSDIV(JL,JN+1)*ZDT
+            ZE(JL+IL,JN)=GMR(ISE,2)*RDSDIV(JL,JN)*ZDT
+          ENDDO
         ENDDO
 
-      ENDDO
+      ENDIF
 
-      !     1.2.2   LU FACTORISATION OF PENTADIAGONAL MATRIX.
+      !     1.2.2   VERTICAL DIVERGENCE AND "NHX" FOR NH MODEL.
 
-      IL=NFLEVL*2
+      IF (LNHDYN.AND.LSLHD_SVD) THEN
+
+        ! * Vertical divergence variable.
+
+        IVTHS=IVTHS+1
+        IL=NFLEVL*(IVTHS-1)
+        DO JL=1,NFLEVL
+          DO JN=JM,NSMAX
+            ISE=IS0+JN+1-JM
+            ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDSVD(JL,JN)*ZDT
+          ENDDO
+          DO JN=JM,NSMAX-1
+            ISE=IS0+JN+1-JM
+            ZES(JL+IL,JN)=GMR(ISE,2)*RDSVD(JL,JN+1)*ZDT
+            ZE(JL+IL,JN)=GMR(ISE,2)*RDSVD(JL,JN)*ZDT
+          ENDDO
+        ENDDO
+
+      ENDIF
+
+      IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV).AND.LSLHD_SVD) THEN
+
+        ! * "NHX" variable.
+
+        IVTHS=IVTHS+1
+        IL=NFLEVL*(IVTHS-1)
+        DO JL=1,NFLEVL
+          DO JN=JM,NSMAX
+            ISE=IS0+JN+1-JM
+            ZD(JL+IL,JN)=1.0_JPRB+GMR(ISE,1)*RDSVD(JL,JN)*ZDT
+          ENDDO
+          DO JN=JM,NSMAX-1
+            ISE=IS0+JN+1-JM
+            ZES(JL+IL,JN)=GMR(ISE,2)*RDSVD(JL,JN+1)*ZDT
+            ZE(JL+IL,JN)=GMR(ISE,2)*RDSVD(JL,JN)*ZDT
+          ENDDO
+        ENDDO
+
+      ENDIF
+
+      !     1.2.3   LU FACTORISATION OF PENTADIAGONAL MATRIX.
+
+      IL=IVTHS*NFLEVL
 
       CALL SUHERT(NSMAX+1-JM,IL,IL,ZD(1,JM),ZE(1,JM),ZES(1,JM),&
        & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),RDHS(1,IS0+1,3))  

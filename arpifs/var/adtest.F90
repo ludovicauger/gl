@@ -17,12 +17,14 @@ USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMJG   , ONLY: LSUBBG
 USE YOMLUN  , ONLY: NULOUT
-USE YOMVAR  , ONLY: LJCDFI, NSIM4D, NITER4D
+USE YOMVAR  , ONLY: LJCDFI, NSIM4D, NITER4D, LMODERR
 USE YOMVRTL , ONLY: LTLINT
 USE YOMCVA  , ONLY: YSCALP, NVA3D, NVA2D, NGRBVAR
-USE YOMSPJB , ONLY: SPA3JB, SPA2JB
 USE YOMDIM  , ONLY: NSMAX, NMSMAX
 USE TESTVAR , ONLY: LTESTADJ
+USE YOMJQ   , ONLY: GPJQMODERR
+USE MODEL_ERROR, ONLY: NTYPE_MODERR, NDIM_MODERR, GPMODERR
+USE GRIDPOINT_FIELDS
 USE SPECTRAL_FIELDS
 USE CONTROL_VECTORS
 
@@ -30,20 +32,22 @@ IMPLICIT NONE
 
 TYPE(control_vector) :: YLCV_H1, YLCV_X
 TYPE(spectral_field) :: YLSP_H2, YLSP_Y
-REAL(KIND=JPRB) :: zz1, zz2, zz3, zsp1(1,0)
+REAL(KIND=JPRB) :: zz1, zz2, zz3
 LOGICAL :: LLDFI,LLSUB,LL1,LL0
-INTEGER(KIND=JPIM) :: iter4d,isim4d,ISEED
+INTEGER(KIND=JPIM) :: iter4d,isim4d,ISEED,jj
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "chavarin.intfb.h"
 #include "chavarinad.intfb.h"
 #include "cnt3ad.intfb.h"
 #include "cnt3tl.intfb.h"
-#include "copy_spa2spec.intfb.h"
-#include "copy_spec2spa.intfb.h"
 #include "su2yom.intfb.h"
 #include "sucos.intfb.h"
+#include "cdsta.intfb.h"
+#include "spec_imzero.intfb.h"
 #include "random_ctlvec.intfb.h"
+#include "state2spec.intfb.h"
+#include "spec2state.intfb.h"
 
 ! ------------------------------------------------------------------
 
@@ -51,6 +55,15 @@ IF (LHOOK) CALL DR_HOOK('ADTEST',0,ZHOOK_HANDLE)
 
 WRITE(NULOUT,'(A)')' ADTEST -------------------------------'
 WRITE(NULOUT,'(A)')' ADTEST Starting Adjoint Test'
+
+! Bias term only has an effect in observation space, not
+! in model space. It would require test in the space of
+! departures from observations
+IF (LMODERR.AND.NTYPE_MODERR==3) THEN
+  WRITE(NULOUT,'(A)')' ADTEST ---------------------------------------'
+  WRITE(NULOUT,'(A)')' ADTEST ADJOINT TEST MEANINGLESS WITH BIAS TERM'
+  WRITE(NULOUT,'(A)')' ADTEST ---------------------------------------'
+ENDIF
 
 ! Initialize
 ! -----------
@@ -79,6 +92,7 @@ ISEED=1000000
 CALL RANDOM_CTLVEC(YLCV_H1,LL1,LL1,LL0,LL0,LL0,LL0,ISEED)
 ISEED=2000000
 CALL RANDOM_SPECTRAL_FIELD(YLSP_H2,ISEED)
+CALL SPEC_IMZERO(YLSP_H2)
 
 CALL SU2YOM
 CALL SUCOS
@@ -88,29 +102,42 @@ CALL SUCOS
 ! ----------------------------------------------------
 
 YLCV_X=YLCV_H1
+CALL CHAVARIN(YLCV_X)
 
-CALL CHAVARIN(YLCV_X,.FALSE.)
 LTLINT=.TRUE.
 CALL CNT3TL
 LTLINT=.FALSE.
 
 YLSP_Y=0.0_JPRB
-CALL COPY_SPA2SPEC (NVA3D,NVA2D,0,SPA3JB,SPA2JB,ZSP1,YLSP_Y)
+IF (LMODERR.AND.NTYPE_MODERR==1) THEN
+  DO jj=1,NDIM_MODERR
+    GPMODERR(jj)=GPJQMODERR(jj)
+  ENDDO
+ENDIF
+CALL STATE2SPEC(YLSP_Y)
 zz1 = DOT_PRODUCT(YLSP_Y,YLSP_H2,.TRUE.)
 
 ! ------------------------------------------------------------------
 ! Adjoint integration: Calculation of <ZH1,CNT3AD.ZH2>.
 ! -----------------------------------------------------
 
-YLCV_X=0.0_JPRB
+CALL CDSTA
+
 YLSP_Y=YLSP_H2
-CALL COPY_SPEC2SPA (NVA3D,NVA2D,0,YLSP_Y,SPA3JB,SPA2JB,ZSP1)
+CALL SPEC2STATE(YLSP_Y)
+IF (LMODERR.AND.NTYPE_MODERR==1) THEN
+  DO jj=1,NDIM_MODERR
+    GPJQMODERR(jj)=GPMODERR(jj)
+    GPMODERR(jj)=0.0_JPRB
+  ENDDO
+ENDIF
 
 LTESTADJ=.true.
 CALL CNT3AD
-CALL CHAVARINAD(YLCV_X,.FALSE.)
 LTESTADJ=.false.
 
+YLCV_X=0.0_JPRB
+CALL CHAVARINAD(YLCV_X)
 zz2 = DOT_PRODUCT(YLCV_H1,YLCV_X,YSCALP)
 
 ! ------------------------------------------------------------------
@@ -140,6 +167,12 @@ LJCDFI=LLDFI
 LSUBBG=LLSUB
 NITER4D=iter4d
 NSIM4D =isim4d
+
+IF (LMODERR.AND.NTYPE_MODERR==3) THEN
+  WRITE(NULOUT,'(A)')' ADTEST ---------------------------------------'
+  WRITE(NULOUT,'(A)')' ADTEST ADJOINT TEST MEANINGLESS WITH BIAS TERM'
+  WRITE(NULOUT,'(A)')' ADTEST ---------------------------------------'
+ENDIF
 
 WRITE(NULOUT,'(A)')' ADTEST End Adjoint Test'
 WRITE(NULOUT,'(A)')' ADTEST -------------------------------'

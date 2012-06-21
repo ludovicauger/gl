@@ -1,18 +1,22 @@
-SUBROUTINE READ_SPEC_FROMFA(KSTEP,YD_SPEC)
+SUBROUTINE READ_SPEC_FROMFA(KSTEP,YD_SPEC,LDBACKGR)
 
 ! ------------------------------------------------------------------
 !     Purpose.
 !     --------
 !       Read spectral fields from ARPEGE files, one file per range.
-!       The ARPEGE files contains the trajectory coming from
+!       If LDBACKGR=F, the ARPEGE files contains the trajectory coming from
 !       a "high resolution" run, transformed at the current
 !       resolution by an ad-hoc procedure (for example FULL-POS).
+!       If LDBACKGR=T, the ARPEGE files contains the background.
 
 !     * INPUT:
 !       KSTEP:     step numbering for the trajectory
 
 !     * INPUT/OUTPUT:
 !       YD_SPEC:   buffer to store the trajectory
+
+!     * INPUT OPTIONAL:
+!       LDBACKGR:  T (background file); F (trajectory file).
 
 !     Author.
 !     -------
@@ -28,11 +32,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN, ONLY : NULOUT
 USE YOMCT0, ONLY : LELAM    ,CNMEXP   ,NPRINTLEV
-USE YOMOP , ONLY : CFNTRAJHR
+USE YOMOP , ONLY : CFNTRAJHR,CFNTRAJBG
 USE YOMDIM, ONLY : NS3D     ,NS1D
-USE YOMSP , ONLY : SPA3     ,SPA1     ,SPVOR    ,SPDIV    ,SPT      ,&
- &       SPGFL    ,SPSPD    ,SPSVD    ,SPSP     ,SPOR     ,&
- &       SPUB     ,SPVB     ,SPNHX
+USE YOMSP , ONLY : SPA3     ,SPA2     ,SPA1     ,SPSP
 USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD
 
 ! ------------------------------------------------------------------
@@ -41,13 +43,15 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YD_SPEC 
+LOGICAL           ,INTENT(IN), OPTIONAL :: LDBACKGR
 
 ! ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IFILE
 CHARACTER(LEN=16)  :: CLFNTRAJHR_SAVE
+CHARACTER(LEN=16)  :: CLFNTRAJBG_SAVE
 CHARACTER(LEN=4)   :: CLSTEP
-LOGICAL            :: LLFIRST,LLINOR,LLSPOR
+LOGICAL            :: LLBACKGR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -70,30 +74,68 @@ IF (NPRINTLEV >= 2) THEN
   CALL FLUSH(NULOUT)
 ENDIF
 
-IF (KSTEP > 1) THEN
+IF (PRESENT(LDBACKGR)) THEN
+  LLBACKGR=LDBACKGR
+ELSE
+  LLBACKGR=.FALSE.
+ENDIF
 
-  ! * save CFNTRAJHR
-  CLFNTRAJHR_SAVE=CFNTRAJHR
+IF (LLBACKGR) THEN
 
-  ! * fill SPA3,SPSP,SPA1 with the trajectory read on an ARPEGE file.
+  ! ky: I don't know exactly for which values of KSTEP the reading
+  !     of background files has to be done (currently I do not put any
+  !     test on KSTEP but maybe it will be necessary to put one in the future).
+  !     As for the trajectory files, I assume that SPA3,SPA2,SPA1 are
+  !     not used for other purposes in this routine, and we use them
+  !     for provisional storage of spectral data (read on the background
+  !     file) before copying them in the buffer YD_SPEC.
+  !     Note that this part has not yet been validated.
+
+  ! * save CFNTRAJBG
+  CLFNTRAJBG_SAVE=CFNTRAJBG
+
+  ! * fill SPA3,SPSP,SPA1 with the background read on an ARPEGE file.
   !   This ARPEGE file is assumed to contain data at truncation NSMAX.
   !   The part of SUSPEC which is used is the same as for reading the
   !   initial files.
-  IFILE=50
-  LLFIRST=.TRUE.
-  LLINOR=.FALSE.
+  IFILE=51
   WRITE(CLSTEP,'(I4.4)') KSTEP-1
-  CFNTRAJHR='TRAJ'//CNMEXP(1:4)//CLSTEP//'    '
+  CFNTRAJBG='BCKG'//CNMEXP(1:4)//CLSTEP//'    '
 
   IF (NPRINTLEV >= 2) THEN
-    WRITE(NULOUT,'(A,A16)') ' READ_SPEC_FROMFA: read file',CFNTRAJHR
+    WRITE(NULOUT,'(A,A16)') ' READ_SPEC_FROMFA: read file',CFNTRAJBG
     WRITE(NULOUT,'(A)') ' and copy on SPA3,SPSP,SPA1.'
   ENDIF
-  CALL SUSPEC(LLFIRST,IFILE,SPVOR,SPDIV,SPT,SPGFL, &
-   & SPSPD,SPSVD,SPNHX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
+  CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=IFILE)
 
-  ! * Restore the initial content of CFNTRAJHR
-  CFNTRAJHR=CLFNTRAJHR_SAVE
+  ! * Restore the initial content of CFNTRAJBG
+  CFNTRAJBG=CLFNTRAJBG_SAVE
+
+ELSE
+
+  IF (KSTEP > 1) THEN
+
+    ! * save CFNTRAJHR
+    CLFNTRAJHR_SAVE=CFNTRAJHR
+
+    ! * fill SPA3,SPSP,SPA1 with the trajectory read on an ARPEGE file.
+    !   This ARPEGE file is assumed to contain data at truncation NSMAX.
+    !   The part of SUSPEC which is used is the same as for reading the
+    !   initial files.
+    IFILE=50
+    WRITE(CLSTEP,'(I4.4)') KSTEP-1
+    CFNTRAJHR='TRAJ'//CNMEXP(1:4)//CLSTEP//'    '
+
+    IF (NPRINTLEV >= 2) THEN
+      WRITE(NULOUT,'(A,A16)') ' READ_SPEC_FROMFA: read file',CFNTRAJHR
+      WRITE(NULOUT,'(A)') ' and copy on SPA3,SPSP,SPA1.'
+    ENDIF
+    CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=IFILE)
+
+    ! * Restore the initial content of CFNTRAJHR
+    CFNTRAJHR=CLFNTRAJHR_SAVE
+
+  ENDIF
 
 ENDIF
 

@@ -21,8 +21,8 @@
 #define VAR_HASHSIZE 1031U
 #endif
 
-PRIVATE int VAR_mylock = 0; /* A specific OMP-lock; initialized once only in
-			       odb/lib/codb.c, routine codb_init_omp_locks_() */
+PRIVATE o_lock_t VAR_mylock = 0; /* A specific OMP-lock; initialized only once in
+				    odb/lib/codb.c, routine codb_init_omp_locks_() */
 
 PRIVATE uint VAR_hashsize = 0;
 
@@ -185,7 +185,8 @@ ODB_alter_var(const char   *dbname,
 	      const char   *viewname,
 	      int it,
 	      const double *newvalue,
-	      double       *oldvalue)
+	      double       *oldvalue,
+	      int           recur)
 {
   double *addr = NULL;
   uint index;
@@ -252,6 +253,25 @@ ODB_alter_var(const char   *dbname,
     } /* if (strequ(p->symbol, symbol) ... */
     p = p->collision;
   } /* while (p && p->symbol) */
+
+  if (!addr && *symbol == '$' && recur == 0) {
+    /* still no address ? perhaps a completely new variable ! */
+    /* note: new symbol will be added only for symbols starting with '$' */
+    coml_set_lockid_(&VAR_mylock);
+    if (viewname) {
+      int save_it = it;
+      int inumt = get_max_threads_();
+      for (it = 0; it <= inumt ; it++) {
+	ODB_add_var(dbname, symbol, viewname, it, *newvalue);
+      }
+      it = save_it;
+    }
+    else {
+      ODB_add_var(dbname, symbol, NULL, 0, *newvalue);
+    }
+    addr = ODB_alter_var(dbname, symbol, viewname, it, newvalue, oldvalue, ++recur);
+    coml_unset_lockid_(&VAR_mylock);
+  } /* if (!addr && *symbol == '$') */
 
  finish:
   if (do_trace) FREE(TracE.msg);

@@ -1,12 +1,13 @@
 //
 //-- ODB/SQL file 'matchup_update_3.sql'
 //
-//   Last updated:  28-Jan-2005
+//   Last updated:  22-Jun-2005
 //
 
 SET $tslot = -1;
 SET $pe = 0;
-SET $kset = 1; // Here: the smallest procid (=global poolno) of the obs.grp.
+SET $hdr_min = 1; // Here: the smallest procid (=global poolno) of the obs.grp. (ECMA)
+SET $hdr_max = 0; // Here: the number of pools in (output) ECMA-database
 
 CREATE VIEW matchup_update_3 AS
   SELECT seqno READONLY,            // r/o
@@ -14,8 +15,9 @@ CREATE VIEW matchup_update_3 AS
          "*@update[3]"        // update (even if an MDI)
     FROM timeslot_index, index, hdr, body , update[3]
    WHERE target > 0
+     AND 1 <= procid - $hdr_min + 1 <= $hdr_max
      AND (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
      AND status.active@hdr
      AND status.active@body
-     AND paral($pe, procid - $kset + 1)
+     AND paral($pe, procid - $hdr_min + 1)
 ;

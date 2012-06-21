@@ -24,6 +24,7 @@
 !!    None
 !!
 USE MODD_CHS_AEROSOL
+
 !!
 IMPLICIT NONE
 !!
@@ -48,14 +49,21 @@ REAL, SAVE    :: ZDEN2MOL
         !  ZDEN2MOL = 6.0221367E+23 * 1E-6 / 28.9644E-3
         !  conversion factor density to mol/cm3
         !  n_molec (moelc./cm3):  M = 1E-6*RHO(kg/m3) * XAVOGADRO / XMD
+REAL,DIMENSION(NSP+NCARB+NSOA) :: ZFAC, ZRHOI, ZMI
 REAL,DIMENSION(SIZE(PFLUX,1),NSP+NCARB+NSOA,JPMODE) :: ZFCTOTA
 REAL,DIMENSION(SIZE(PFLUX,1),JPIN) :: ZFM
 REAL,DIMENSION(SIZE(PFLUX,1)) :: ZFCO
+REAL, DIMENSION(SIZE(PFLUX,1))  :: ZRHODREF
+REAL, DIMENSION(SIZE(PFLUX,1),JPMODE)  :: ZSIG, ZN, ZRG
+
 
 INTEGER :: JJ, JSV  ! loop counter
 LOGICAL, SAVE               :: GPHYSLIM = .TRUE. ! flag
 REAL, SAVE    :: ZEMISRADIUSI, ZEMISRADIUSJ
 REAL, SAVE    :: ZVALBC, ZVALOC
+INTEGER, SAVE :: I_CH_M0i, I_CH_M0j, I_CH_M6i, I_CH_M6j, I_CH_H2Oi, I_CH_H2Oj,&
+                 I_CH_SO4i,I_CH_SO4j, I_CH_NO3i, I_CH_NO3j, I_CH_NH3i, I_CH_NH3j,&
+                 I_CH_OCi, I_CH_OCj, I_CH_BCi, I_CH_BCj   
 
 !
 !-------------------------------------------------------------------------------
@@ -64,35 +72,36 @@ REAL, SAVE    :: ZVALBC, ZVALOC
 !               ------------------------------------
 !        1.1    initialisation 
 !
-IF (GPHYSLIM) THEN
 
 DO JSV=1, size(HSV)
-   IF (TRIM(HSV(JSV)) == "M0I") JP_CH_M0i=JSV-KSV_CHSBEG+1
-   IF (TRIM(HSV(JSV)) == "M0J") JP_CH_M0j=JSV-KSV_CHSBEG+1
-   IF (TRIM(HSV(JSV)) == "M6I") JP_CH_M6i=JSV-KSV_CHSBEG+1
-   IF (TRIM(HSV(JSV)) == "M6J") JP_CH_M6j=JSV-KSV_CHSBEG+1
-   IF (TRIM(HSV(JSV)) == "SO4I") JP_CH_SO4i=JSV-KSV_CHSBEG+1
-   IF (TRIM(HSV(JSV)) == "SO4J") JP_CH_SO4j=JSV-KSV_CHSBEG+1
-   IF (TRIM(HSV(JSV)) == "NO3I") JP_CH_NO3i=JSV-KSV_CHSBEG+1
-   IF (TRIM(HSV(JSV)) == "NO3J") JP_CH_NO3j=JSV-KSV_CHSBEG+1
-   IF (TRIM(HSV(JSV)) == "NH3I") JP_CH_NH3i=JSV-KSV_CHSBEG+1
-   IF (TRIM(HSV(JSV)) == "NH3J") JP_CH_NH3j=JSV-KSV_CHSBEG+1
-   IF (TRIM(HSV(JSV)) == "OCI") JP_CH_OCi=JSV-KSV_CHSBEG+1
-   IF (TRIM(HSV(JSV)) == "OCJ") JP_CH_OCj=JSV-KSV_CHSBEG+1
-   IF (TRIM(HSV(JSV)) == "BCI") JP_CH_BCi=JSV-KSV_CHSBEG+1
-   IF (TRIM(HSV(JSV)) == "BCJ") JP_CH_BCj=JSV-KSV_CHSBEG+1
-   IF (TRIM(HSV(JSV)) == "DUST") JP_CH_DUST=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "M0I") I_CH_M0i=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "M0J") I_CH_M0j=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "M6I") I_CH_M6i=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "M6J") I_CH_M6j=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "H2OI") I_CH_H2Oi=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "H2OJ") I_CH_H2Oj=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "SO4I") I_CH_SO4i=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "SO4J") I_CH_SO4j=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "NO3I") I_CH_NO3i=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "NO3J") I_CH_NO3j=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "NH3I") I_CH_NH3i=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "NH3J") I_CH_NH3j=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "OCI") I_CH_OCi=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "OCJ") I_CH_OCj=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "BCI") I_CH_BCi=JSV-KSV_CHSBEG+1
+   IF (TRIM(HSV(JSV)) == "BCJ") I_CH_BCj=JSV-KSV_CHSBEG+1
 END DO
 
-XMI(:) = 12.
-XMI(JP_AER_SO4)  = 98.
-XMI(JP_AER_NO3)  = 63.
-XMI(JP_AER_NH3)  = 17.
+ZMI(:) = 12.
+ZMI(JP_AER_SO4)  = 98.
+ZMI(JP_AER_NO3)  = 63.
+ZMI(JP_AER_NH3)  = 17.
+ZMI(JP_AER_H2O)  = 18.
 
 ! Aerosol Density
 ! Cf Ackermann (all to black carbon except water)
- XRHOI(:) = 1.8e3
- XRHOI(JP_AER_H2O) = 1.0e3   ! water
+ZRHOI(:) = 1.8e3
+ZRHOI(JP_AER_H2O) = 1.0e3   ! water
 
 GPHYSLIM=.FALSE.
 
@@ -101,57 +110,74 @@ ZDEN2MOL = 1E-6 * XAVOGADRO / XMD
 IF (CRGUNIT=="MASS") THEN
 ZEMISRADIUSI = XEMISRADIUSI * EXP(-3.*(LOG(XEMISSIGI))**2)
 ZEMISRADIUSJ = XEMISRADIUSJ * EXP(-3.*(LOG(XEMISSIGJ))**2)
+ELSE
+ZEMISRADIUSI = XEMISRADIUSI
+ZEMISRADIUSJ = XEMISRADIUSJ
 END IF
 !
 DO JJ=1,NSP+NCARB+NSOA
-  XFAC(JJ)=(4./3.)*3.14292654*XRHOI(JJ)*1.e-9
+  ZFAC(JJ)=(4./3.)*3.14292654*ZRHOI(JJ)*1.e-9
 ENDDO
-  XFAC(JP_AER_DUST)=(4./3.)*3.14292654*XRHOI(JP_AER_DUST)*1.e-9
-
-END IF 
 
 ZFM(:,:)=0.
 ZFCTOTA(:,:,:)=0.
 PFLUX(:,:)=MAX(PFLUX(:,:),0.)
 !
-!*       0      conversion into  kg.kg-1.m.s-1 (due to XCONVERSION)
+!*       0      conversion into  kg.kg-1.m.s-1 (due to PCONVERSION)
 
+ZVALBC  = 0.
+ZVALOC  = 0.
 ZFCO(:) = 0.
 IF ((LCO2PM).AND.(PRESENT(PFCO))) THEN
-ZVALBC=2.748549E-02  ! CO / BC conversion factor
-ZVALOC=4.947248E-02  ! CO / POM conversion factor
-ZFCO(:) = PFCO(:) * XMD  / (PCONVERSION(:)* 12.E-3)    ! CO flux in molec.m-2.s-1 conversion into kg.kg-1.m.s-1
+!ZVALBC=2.748549E-02  ! CO / BC conversion factor
+!ZVALOC=4.947248E-02  ! CO / POM conversion factor
+ZVALBC= 0.6E-10 / 0.4E-8  ! CO / BC conversion factor
+ZVALOC= 0.3E-10 / 0.4E-8  ! CO / POM conversion factor
+ZFCO(:) = PFCO(:)
 END IF
 
-! if MIX then initial aerosols fluxes are in kg.kg-1.m.s-1
-  PFLUX(:,JP_CH_SO4i) = PFLUX(:,JP_CH_SO4i) / PCONVERSION(:)
-  PFLUX(:,JP_CH_SO4j) = PFLUX(:,JP_CH_SO4j) / PCONVERSION(:)
-  PFLUX(:,JP_CH_NO3i) = PFLUX(:,JP_CH_NO3i) / PCONVERSION(:)
-  PFLUX(:,JP_CH_NO3j) = PFLUX(:,JP_CH_NO3j) / PCONVERSION(:)
-  PFLUX(:,JP_CH_NH3i) = PFLUX(:,JP_CH_NH3i) / PCONVERSION(:)
-  PFLUX(:,JP_CH_NH3j) = PFLUX(:,JP_CH_NH3j) / PCONVERSION(:)
-  PFLUX(:,JP_CH_OCi)  = PFLUX(:,JP_CH_OCi)  / PCONVERSION(:) + ZFCO(:) * ZVALOC /2.
-  PFLUX(:,JP_CH_OCj)  = PFLUX(:,JP_CH_OCj)  / PCONVERSION(:) + ZFCO(:) * ZVALOC /2. 
-  PFLUX(:,JP_CH_BCi)  = PFLUX(:,JP_CH_BCi)  / PCONVERSION(:) + ZFCO(:) * ZVALBC /2.
-  PFLUX(:,JP_CH_BCj)  = PFLUX(:,JP_CH_BCj)  / PCONVERSION(:) + ZFCO(:) * ZVALBC /2.
+! if MIX then initial aerosols fluxes are in kg.kg-1.m.s-1 (not in ppp.m.s-1)
+!  conversion in kg.kg-1.m.s-1
+!               conversion of Ckg.kg-1.m.s-1 --> kg.kg-1.m.s-1)
+PFLUX(:,I_CH_OCi) =  ZMI(JP_AER_OC) * PFLUX(:,I_CH_OCi)
+PFLUX(:,I_CH_OCj) =  ZMI(JP_AER_OC) * PFLUX(:,I_CH_OCj)
+PFLUX(:,I_CH_BCi) =  ZMI(JP_AER_BC) * PFLUX(:,I_CH_BCi)
+PFLUX(:,I_CH_BCj) =  ZMI(JP_AER_BC) * PFLUX(:,I_CH_BCj)
+
+  PFLUX(:,I_CH_SO4i) = PFLUX(:,I_CH_SO4i) / PCONVERSION(:)
+  PFLUX(:,I_CH_SO4j) = PFLUX(:,I_CH_SO4j) / PCONVERSION(:)
+  PFLUX(:,I_CH_NO3i) = PFLUX(:,I_CH_NO3i) / PCONVERSION(:)
+  PFLUX(:,I_CH_NO3j) = PFLUX(:,I_CH_NO3j) / PCONVERSION(:)
+  PFLUX(:,I_CH_NH3i) = PFLUX(:,I_CH_NH3i) / PCONVERSION(:)
+  PFLUX(:,I_CH_NH3j) = PFLUX(:,I_CH_NH3j) / PCONVERSION(:)
+  PFLUX(:,I_CH_H2Oi) = PFLUX(:,I_CH_H2Oi) / PCONVERSION(:)
+  PFLUX(:,I_CH_H2Oj) = PFLUX(:,I_CH_H2Oj) / PCONVERSION(:)
+  PFLUX(:,I_CH_OCi)  = (PFLUX(:,I_CH_OCi) + ZFCO(:) * ZVALOC / 2.) / PCONVERSION(:) 
+  PFLUX(:,I_CH_OCj)  = (PFLUX(:,I_CH_OCj) + ZFCO(:) * ZVALOC / 2.) / PCONVERSION(:)
+  PFLUX(:,I_CH_BCi)  = (PFLUX(:,I_CH_BCi) + ZFCO(:) * ZVALBC / 2.) / PCONVERSION(:) 
+  PFLUX(:,I_CH_BCj)  = (PFLUX(:,I_CH_BCj) + ZFCO(:) * ZVALBC / 2.) / PCONVERSION(:)
+
 
 !*       1.0    transfer aerosol mass from gas to aerosol variables
 !               (and conversion of kg.kg-1.m.s-1 --> microgram.m-2.s-1)
 
-ZFCTOTA(:,JP_AER_SO4,1) = PFLUX(:,JP_CH_SO4i) *1E+9 * PRHODREF(:) 
-ZFCTOTA(:,JP_AER_SO4,2) = PFLUX(:,JP_CH_SO4j) *1E+9 * PRHODREF(:)
+ZFCTOTA(:,JP_AER_SO4,1) = PFLUX(:,I_CH_SO4i) *1E+9 * PRHODREF(:) 
+ZFCTOTA(:,JP_AER_SO4,2) = PFLUX(:,I_CH_SO4j) *1E+9 * PRHODREF(:)
 
-ZFCTOTA(:,JP_AER_NH3,1) = PFLUX(:,JP_CH_NH3i) *1E+9 * PRHODREF(:)
-ZFCTOTA(:,JP_AER_NH3,2) = PFLUX(:,JP_CH_NH3j) *1E+9 * PRHODREF(:)
+ZFCTOTA(:,JP_AER_NH3,1) = PFLUX(:,I_CH_NH3i) *1E+9 * PRHODREF(:)
+ZFCTOTA(:,JP_AER_NH3,2) = PFLUX(:,I_CH_NH3j) *1E+9 * PRHODREF(:)
 
-ZFCTOTA(:,JP_AER_NO3,1) = PFLUX(:,JP_CH_NO3i) *1E+9 * PRHODREF(:)
-ZFCTOTA(:,JP_AER_NO3,2) = PFLUX(:,JP_CH_NO3j) *1E+9 * PRHODREF(:)
+ZFCTOTA(:,JP_AER_NO3,1) = PFLUX(:,I_CH_NO3i) *1E+9 * PRHODREF(:)
+ZFCTOTA(:,JP_AER_NO3,2) = PFLUX(:,I_CH_NO3j) *1E+9 * PRHODREF(:)
 
-ZFCTOTA(:,JP_AER_OC,1)  = PFLUX(:,JP_CH_OCi)  *1E+9 * PRHODREF(:)
-ZFCTOTA(:,JP_AER_OC,2)  = PFLUX(:,JP_CH_OCj)  *1E+9 * PRHODREF(:)
+ZFCTOTA(:,JP_AER_H2O,1) = PFLUX(:,I_CH_H2Oi) *1E+9 * PRHODREF(:)
+ZFCTOTA(:,JP_AER_H2O,2) = PFLUX(:,I_CH_H2Oj) *1E+9 * PRHODREF(:)
 
-ZFCTOTA(:,JP_AER_BC,1)  = PFLUX(:,JP_CH_BCi)  *1E+9 * PRHODREF(:)
-ZFCTOTA(:,JP_AER_BC,2)  = PFLUX(:,JP_CH_BCj)  *1E+9 * PRHODREF(:)
+ZFCTOTA(:,JP_AER_OC,1)  = PFLUX(:,I_CH_OCi)  *1E+9 * PRHODREF(:)
+ZFCTOTA(:,JP_AER_OC,2)  = PFLUX(:,I_CH_OCj)  *1E+9 * PRHODREF(:)
+
+ZFCTOTA(:,JP_AER_BC,1)  = PFLUX(:,I_CH_BCi)  *1E+9 * PRHODREF(:)
+ZFCTOTA(:,JP_AER_BC,2)  = PFLUX(:,I_CH_BCj)  *1E+9 * PRHODREF(:)
 
 
 !*       1.1    calculate moment 3 flux from total aerosol mass
@@ -160,25 +186,10 @@ ZFCTOTA(:,JP_AER_BC,2)  = PFLUX(:,JP_CH_BCj)  *1E+9 * PRHODREF(:)
 ZFM(:,2) = 0.
 ZFM(:,5) = 0.
   DO JJ = 1,NSP+NCARB+NSOA
-    ZFM(:,2) = ZFM(:,2)+ZFCTOTA(:,JJ,1)/XFAC(JJ)
-    ZFM(:,5) = ZFM(:,5)+ZFCTOTA(:,JJ,2)/XFAC(JJ)
+    ZFM(:,2) = ZFM(:,2)+ZFCTOTA(:,JJ,1)/ZFAC(JJ)
+    ZFM(:,5) = ZFM(:,5)+ZFCTOTA(:,JJ,2)/ZFAC(JJ)
   ENDDO
 !
-
-! aerosol phase conversion kg/kg.m.s-1 into ppp.m.s-1
-  PFLUX(:,JP_CH_SO4i) = PFLUX(:,JP_CH_SO4i) * XMD / (XMI(JP_AER_SO4)*1E-3)
-  PFLUX(:,JP_CH_SO4j) = PFLUX(:,JP_CH_SO4j) * XMD / (XMI(JP_AER_SO4)*1E-3)
-  PFLUX(:,JP_CH_NO3i) = PFLUX(:,JP_CH_NO3i) * XMD / (XMI(JP_AER_NO3)*1E-3)
-  PFLUX(:,JP_CH_NO3j) = PFLUX(:,JP_CH_NO3j) * XMD / (XMI(JP_AER_NO3)*1E-3)
-  PFLUX(:,JP_CH_NH3i) = PFLUX(:,JP_CH_NH3i) * XMD / (XMI(JP_AER_NH3)*1E-3)
-  PFLUX(:,JP_CH_NH3j) = PFLUX(:,JP_CH_NH3j) * XMD / (XMI(JP_AER_NH3)*1E-3)
-
-  PFLUX(:,JP_CH_OCi) = PFLUX(:,JP_CH_OCi) * XMD / (XMI(JP_AER_OC)*1E-3)
-  PFLUX(:,JP_CH_OCj) = PFLUX(:,JP_CH_OCj) * XMD / (XMI(JP_AER_OC)*1E-3)
-  PFLUX(:,JP_CH_BCi) = PFLUX(:,JP_CH_BCi) * XMD / (XMI(JP_AER_BC)*1E-3)
-  PFLUX(:,JP_CH_BCj) = PFLUX(:,JP_CH_BCj) * XMD / (XMI(JP_AER_BC)*1E-3)
-!
-
 !*       1.2    calculate moment 0 flux from dispersion and mean radius Rg
 !
    ZFM(:,1)= ZFM(:,2) / &
@@ -193,32 +204,75 @@ ZFM(:,5) = 0.
 !
    ZFM(:,6) = ZFM(:,4) * (ZEMISRADIUSJ**6) *EXP(18 *(LOG(XEMISSIGJ))**2)
 
+!*       1.4    conversion en ppp.m.s-1
+
+ ! conversion in atmospheric unit only for moments 0 and 6 
+  PFLUX(:,I_CH_M0i) = ZFM(:,1) * 1E-6 / (ZDEN2MOL * PRHODREF(:))
+  PFLUX(:,I_CH_M0j) = ZFM(:,4) * 1E-6 / (ZDEN2MOL * PRHODREF(:))
+
+  IF (LVARSIGI) PFLUX(:,I_CH_M6i) = ZFM(:,3) / (ZDEN2MOL * PRHODREF(:))
+  IF (LVARSIGJ) PFLUX(:,I_CH_M6j) = ZFM(:,6) / (ZDEN2MOL * PRHODREF(:))
 !
-!*       1.4    conversion en molecules.m-2.s-1
+! aerosol phase conversion kg/kg.m.s-1 into ppp.m.s-1
+  PFLUX(:,I_CH_SO4i) = PFLUX(:,I_CH_SO4i) * XMD / (ZMI(JP_AER_SO4)*1E-3)
+  PFLUX(:,I_CH_SO4j) = PFLUX(:,I_CH_SO4j) * XMD / (ZMI(JP_AER_SO4)*1E-3)
+  PFLUX(:,I_CH_NO3i) = PFLUX(:,I_CH_NO3i) * XMD / (ZMI(JP_AER_NO3)*1E-3)
+  PFLUX(:,I_CH_NO3j) = PFLUX(:,I_CH_NO3j) * XMD / (ZMI(JP_AER_NO3)*1E-3)
+  PFLUX(:,I_CH_NH3i) = PFLUX(:,I_CH_NH3i) * XMD / (ZMI(JP_AER_NH3)*1E-3)
+  PFLUX(:,I_CH_NH3j) = PFLUX(:,I_CH_NH3j) * XMD / (ZMI(JP_AER_NH3)*1E-3)
+  PFLUX(:,I_CH_H2Oi) = PFLUX(:,I_CH_H2Oi) * XMD / (ZMI(JP_AER_H2O)*1E-3)
+  PFLUX(:,I_CH_H2Oj) = PFLUX(:,I_CH_H2Oj) * XMD / (ZMI(JP_AER_H2O)*1E-3)
 
- ! conversion in atmospheric unit only for moments 0 and 6
-  PFLUX(:,JP_CH_M0i) = ZFM(:,1) * 1E-6 / (ZDEN2MOL * PRHODREF(:))
-  PFLUX(:,JP_CH_M0j) = ZFM(:,4) * 1E-6 / (ZDEN2MOL * PRHODREF(:))
-
-  PFLUX(:,JP_CH_M6i) = ZFM(:,3) / (ZDEN2MOL * PRHODREF(:))
-  PFLUX(:,JP_CH_M6j) = ZFM(:,6) / (ZDEN2MOL * PRHODREF(:))
+  PFLUX(:,I_CH_OCi) = PFLUX(:,I_CH_OCi) * XMD / (ZMI(JP_AER_OC)*1E-3)
+  PFLUX(:,I_CH_OCj) = PFLUX(:,I_CH_OCj) * XMD / (ZMI(JP_AER_OC)*1E-3)
+  PFLUX(:,I_CH_BCi) = PFLUX(:,I_CH_BCi) * XMD / (ZMI(JP_AER_BC)*1E-3)
+  PFLUX(:,I_CH_BCj) = PFLUX(:,I_CH_BCj) * XMD / (ZMI(JP_AER_BC)*1E-3)
+!  PFLUX(:,I_CH_SO4i) =  ZFCTOTA(:,JP_AER_SO4,1)*&
+!                         6.0221367E+11 / (ZMI(JP_AER_SO4)*ZDEN2MOL * PRHODREF(:))
+!  PFLUX(:,I_CH_SO4j) =  ZFCTOTA(:,JP_AER_SO4,2)*&
+!                         6.0221367E+11 / (ZMI(JP_AER_SO4)*ZDEN2MOL * PRHODREF(:))
+!  PFLUX(:,I_CH_NO3i) = ZFCTOTA(:,JP_AER_NO3,1)*&
+!                         6.0221367E+11 / (ZMI(JP_AER_NO3)*ZDEN2MOL * PRHODREF(:))
+!  PFLUX(:,I_CH_NO3j) = ZFCTOTA(:,JP_AER_NO3,2)*&
+!                         6.0221367E+11 / (ZMI(JP_AER_NO3)*ZDEN2MOL * PRHODREF(:))
+!  PFLUX(:,I_CH_NH3i) = ZFCTOTA(:,JP_AER_NH3,1)*&
+!                         6.0221367E+11 / (ZMI(JP_AER_NH3)*ZDEN2MOL * PRHODREF(:))
+!  PFLUX(:,I_CH_NH3j) =  ZFCTOTA(:,JP_AER_NH3,2)*&
+!                         6.0221367E+11 / (ZMI(JP_AER_NH3)*ZDEN2MOL * PRHODREF(:))
+!  PFLUX(:,I_CH_H2Oi) = ZFCTOTA(:,JP_AER_H2O,1)*&
+!                         6.0221367E+11 / (ZMI(JP_AER_H2O)*ZDEN2MOL * PRHODREF(:))
+!  PFLUX(:,I_CH_H2Oj) = ZFCTOTA(:,JP_AER_H2O,2)*&
+!                         6.0221367E+11 / (ZMI(JP_AER_H2O)*ZDEN2MOL * PRHODREF(:))
+!
+!  PFLUX(:,I_CH_OCi) = ZFCTOTA(:,JP_AER_OC,1)*&
+!                         6.0221367E+11 / (ZMI(JP_AER_OC)*ZDEN2MOL * PRHODREF(:))
+!  PFLUX(:,I_CH_OCj) = ZFCTOTA(:,JP_AER_OC,2)*&
+!                         6.0221367E+11 / (ZMI(JP_AER_OC)*ZDEN2MOL * PRHODREF(:))
+!  PFLUX(:,I_CH_BCi) = ZFCTOTA(:,JP_AER_BC,1)*&
+!                         6.0221367E+11 / (ZMI(JP_AER_BC)*ZDEN2MOL * PRHODREF(:))
+!  PFLUX(:,I_CH_BCj) = ZFCTOTA(:,JP_AER_BC,2)*&
+!                        6.0221367E+11 / (ZMI(JP_AER_BC)*ZDEN2MOL * PRHODREF(:))
 !
  ! then conversion in  molecules.m-2.s-1
-  PFLUX(:,JP_CH_M0i) = PFLUX(:,JP_CH_M0i) *  XAVOGADRO * PRHODREF(:) / XMD 
-  PFLUX(:,JP_CH_M0j) = PFLUX(:,JP_CH_M0j) *  XAVOGADRO * PRHODREF(:) / XMD 
+  PFLUX(:,I_CH_M0i) = PFLUX(:,I_CH_M0i) * PCONVERSION(:)
+  PFLUX(:,I_CH_M0j) = PFLUX(:,I_CH_M0j) * PCONVERSION(:)
 
-  PFLUX(:,JP_CH_M6i) = PFLUX(:,JP_CH_M6i) *  XAVOGADRO * PRHODREF(:) / XMD 
-  PFLUX(:,JP_CH_M6j) = PFLUX(:,JP_CH_M6j) *  XAVOGADRO * PRHODREF(:) / XMD 
+  IF (LVARSIGI) PFLUX(:,I_CH_M6i) = PFLUX(:,I_CH_M6i) * PCONVERSION(:) 
+  IF (LVARSIGJ) PFLUX(:,I_CH_M6j) = PFLUX(:,I_CH_M6j) * PCONVERSION(:)
 
-  PFLUX(:,JP_CH_SO4i) = PFLUX(:,JP_CH_SO4i) * XAVOGADRO * PRHODREF(:) / XMD 
-  PFLUX(:,JP_CH_SO4j) = PFLUX(:,JP_CH_SO4j) * XAVOGADRO * PRHODREF(:) / XMD 
-  PFLUX(:,JP_CH_NO3i) = PFLUX(:,JP_CH_NO3i) * XAVOGADRO * PRHODREF(:) / XMD 
-  PFLUX(:,JP_CH_NO3j) = PFLUX(:,JP_CH_NO3j) * XAVOGADRO * PRHODREF(:) / XMD 
-  PFLUX(:,JP_CH_NH3i) = PFLUX(:,JP_CH_NH3i) * XAVOGADRO * PRHODREF(:) / XMD 
-  PFLUX(:,JP_CH_NH3j) = PFLUX(:,JP_CH_NH3j) * XAVOGADRO * PRHODREF(:) / XMD 
-  PFLUX(:,JP_CH_OCi) = PFLUX(:,JP_CH_OCi)   *  XAVOGADRO * PRHODREF(:) / XMD 
-  PFLUX(:,JP_CH_OCj) = PFLUX(:,JP_CH_OCj)   * XAVOGADRO * PRHODREF(:) / XMD 
-  PFLUX(:,JP_CH_BCi) = PFLUX(:,JP_CH_BCi)   * XAVOGADRO * PRHODREF(:) / XMD 
-  PFLUX(:,JP_CH_BCj) = PFLUX(:,JP_CH_BCj)   * XAVOGADRO * PRHODREF(:) / XMD 
+  PFLUX(:,I_CH_SO4i) = PFLUX(:,I_CH_SO4i) * PCONVERSION(:)
+  PFLUX(:,I_CH_SO4j) = PFLUX(:,I_CH_SO4j) * PCONVERSION(:)
+  PFLUX(:,I_CH_NO3i) = PFLUX(:,I_CH_NO3i) * PCONVERSION(:)
+  PFLUX(:,I_CH_NO3j) = PFLUX(:,I_CH_NO3j) * PCONVERSION(:)
+  PFLUX(:,I_CH_NH3i) = PFLUX(:,I_CH_NH3i) * PCONVERSION(:)
+  PFLUX(:,I_CH_NH3j) = PFLUX(:,I_CH_NH3j) * PCONVERSION(:)
+  PFLUX(:,I_CH_H2Oi) = PFLUX(:,I_CH_H2Oi) * PCONVERSION(:)
+  PFLUX(:,I_CH_H2Oj) = PFLUX(:,I_CH_H2Oj) * PCONVERSION(:)
+  PFLUX(:,I_CH_OCi) = PFLUX(:,I_CH_OCi)   * PCONVERSION(:)
+  PFLUX(:,I_CH_OCj) = PFLUX(:,I_CH_OCj)   * PCONVERSION(:)
+  PFLUX(:,I_CH_BCi) = PFLUX(:,I_CH_BCi)   * PCONVERSION(:)
+  PFLUX(:,I_CH_BCj) = PFLUX(:,I_CH_BCj)   * PCONVERSION(:)
 !
+
+
 END SUBROUTINE CH_AER_EMISSION

@@ -8,7 +8,8 @@ cma_is_packed_(const integer4 *unit,
   int index = IOINDEX(*unit);
 
   if (index >= 0 && index < CMA_get_MAXCMAIO()) {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
 
     rc = pcmaio->io.packmethod;
   }

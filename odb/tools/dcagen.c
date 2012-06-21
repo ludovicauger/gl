@@ -8,16 +8,12 @@
 #include "swapbytes.h"
 #include "magicwords.h"
 #include "pcma_extern.h"
-
-#ifdef LITTLE
-/* for example Pentium/Linux, Dec/Compaq Alpha */
-const int i_am_little = 1;
-#else
-/* the rest of the machine. like SGI, IBM RS6000, HP, Sun, Fujitsu VPP */
-const int i_am_little = 0;
-#endif
+#include "idx.h"
 
 #define NMYIOBUF 1048576
+#define NIBUF 14     /* Do not change this ! Never !!       */
+#define NDBUF  4     /* This can however go up to NDBUF_MAX */
+#define NDBUF_MAX 50 /* Keep in sync with aux/dca.c         */
 
 static int    debug = 0;
 static char **colname = NULL;
@@ -71,82 +67,97 @@ read_ddfile(const char *ddfile, const char *tablename, int *npools)
   return ncols;
 }
 
-#define EVAL(type, swapfunc) \
+#define EVAL(allok, calc_loop, type, swapfunc) \
 { \
   int j; \
   type Mdi = mdi; \
   type *d = data; \
+  double *dtmp = allok ? NULL : data; \
+  if (allok) ALLOC(dtmp, nrows); \
   if (swap_bytes) swapfunc(d, &nrows); \
-  for (j=0; j<nrows; j++) { \
-    type tmp = d[j]; \
-    if (tmp == Mdi || tmp == -Mdi) Nmdis++; \
-    else { \
-      if (tmp < Minvalue) Minvalue = tmp; \
-      if (tmp > Maxvalue) Maxvalue = tmp; \
-      Avg += tmp; N++; \
-    } \
-  } /* for (j=0; j<nrows; j++) */ \
-  if (N > 0) { Avg /= N; } \
+  if (calc_loop) { \
+    for (j=0; j<nrows; j++) { \
+      type tmp = d[j]; \
+      if (tmp == Mdi || tmp == -Mdi) Nmdis++; \
+      else { \
+        if (tmp < Minvalue) Minvalue = tmp; \
+        if (tmp > Maxvalue) Maxvalue = tmp; \
+        Avg += tmp; N++; \
+      } \
+    } /* for (j=0; j<nrows; j++) */ \
+    if (N > 0) { Avg /= N; } \
+  } \
+  if (allok) for (j=0; j<nrows; j++) dtmp[j] = d[j]; \
+  codb_cardinality_(NULL, &nrows, NULL, dtmp, &Ncard, NULL, NULL, NULL); \
+  if (allok) FREE(dtmp); \
 }
 
 static void
 update_items(void *data, int nrows, unsigned int dtnum,
 	     int swap_bytes, int mdi,
 	     int *nmdis, 
-	     double *avg, double *minvalue, double *maxvalue)
+	     double *avg, double *minvalue, double *maxvalue, int *ncard)
 {
   int Nmdis = 0; 
   double Avg = 0;
   double Minvalue = mdi; 
   double Maxvalue = -mdi;
+  int Ncard = 0;
   int N = 0;
   if (nrows > 0) {
     if (dtnum == DATATYPE_REAL8) {
-      EVAL(double, swap8bytes_);
+      EVAL(0, 1, double, swap8bytes_);
     }
     else if (dtnum == DATATYPE_INT4) {
-      EVAL(int, swap4bytes_);
+      EVAL(1, 1, int, swap4bytes_);
     }
     else if (dtnum == DATATYPE_LINKOFFSET) {
-      EVAL(unsigned int, swap4bytes_);
+      EVAL(1, 1, unsigned int, swap4bytes_);
     }
     else if (dtnum == DATATYPE_LINKLEN) {
-      EVAL(unsigned int, swap4bytes_);
+      EVAL(1, 1, unsigned int, swap4bytes_);
     }
     else if (dtnum == DATATYPE_YYYYMMDD) {
-      EVAL(int, swap4bytes_);
+      EVAL(1, 1, int, swap4bytes_);
     }
     else if (dtnum == DATATYPE_HHMMSS) {
-      EVAL(int, swap4bytes_);
+      EVAL(1, 1, int, swap4bytes_);
     }
     else if (dtnum == DATATYPE_UINT4) {
-      EVAL(unsigned int, swap4bytes_);
+      EVAL(1, 1, unsigned int, swap4bytes_);
     }
     else if (dtnum == DATATYPE_REAL4) {
-      EVAL(float, swap4bytes_);
+      EVAL(1, 1, float, swap4bytes_);
     }
     else if (dtnum == DATATYPE_INT2) {
-      EVAL(short int, swap2bytes_);
+      EVAL(1, 1, short int, swap2bytes_);
     }
     else if (dtnum == DATATYPE_UINT2) {
-      EVAL(unsigned short int, swap2bytes_);
+      EVAL(1, 1, unsigned short int, swap2bytes_);
     }
     else if (dtnum == DATATYPE_BITFIELD) {
-      EVAL(int, swap4bytes_);
+      EVAL(1, 1, int, swap4bytes_);
+    }
+    else if (dtnum == DATATYPE_STRING) {
+      EVAL(0, 0, string, swap8bytes_);
     }
   }
   *nmdis = Nmdis; 
   *avg = Avg;
   *minvalue = Minvalue; 
   *maxvalue = Maxvalue;
+  *ncard = Ncard;
 }
 
-#define FLAGS "df:p:t:u"
+#define FLAGS "bdhf:i:p:t:u"
 
 #define USAGE \
 "Usage: %s \n" \
+"       [-b]      (create binary DCA-file)\n" \
 "       [-d]      (to activate debug output)\n" \
-"       [-u]      (update avg/min/max, nmdis)\n" \
+"       [-h]      (suppress printing the header -- the first line)\n" \
+"       [-i bufsize] (I/O buffer size in bytes; the default is %d)\n" \
+"       [-u]      (update avg/min/max, nmdis, cardinality)\n" \
 "       -t table_name\n" \
 "       -f dd_input_file\n" \
 "       [-p starting_pool_number]\n" \
@@ -166,15 +177,31 @@ main(int argc, char *argv[]) {
   int update = 0;
   int npools = 1;
   int jptot = 1;
-
+  int iobufsize = NMYIOBUF;
+  int binary = 0;
+  int suppress_header = 0;
+  extern int is_little_endian();
+  int i_am_little = is_little_endian();
+  char *bufsize = NULL;
+  
   while ((c = getopt(argc, argv, FLAGS)) != -1) {
     switch (c) {
+    case 'b':
+      binary = 1;
+      break;
     case 'd':
       debug = 1;
       break;
     case 'f':
       FREE(ddfile);
       ddfile = STRDUP(optarg);
+      break;
+    case 'h':
+      suppress_header = 1;
+      break;
+    case 'i':
+      iobufsize = atoi(optarg);
+      if (iobufsize <= 0 || iobufsize > 1000000000) iobufsize = NMYIOBUF;
       break;
     case 'p':
       poolno = atoi(optarg);
@@ -196,7 +223,7 @@ main(int argc, char *argv[]) {
   if (!tablename || !ddfile) errflg++;
 
   if (errflg) {
-    fprintf(stderr,USAGE,argv[0]);
+    fprintf(stderr,USAGE,argv[0],NMYIOBUF);
     exit(errflg);
   }
 
@@ -204,7 +231,19 @@ main(int argc, char *argv[]) {
 
   /* fprintf(stderr,"optind=%d, argc=%d\n",optind,argc); */
 
-  printf("#DCA2: col# colname dtname dtnum file pool# offset length pmethod pmethod_actual nrows nmdis avg min max compression_ratio res1 is_little\n");
+  if (!suppress_header) {
+    if (binary) {
+      unsigned int magic_word = DCA2;
+      short int nbuf[2] = { NIBUF, NDBUF };
+      fwrite(&magic_word, sizeof(magic_word), 1, stdout);
+      fwrite(nbuf, sizeof(*nbuf), 2, stdout);
+    }
+    else {
+      printf("#DCA2: col# colname dtname dtnum file pool#"
+	     " offset length pmethod pmethod_actual"
+	     " nrows nmdis avg min max compression_ratio cardinality is_little\n");
+    }
+  }
 
   for (jarg=optind; jarg<argc; jarg++) {
     unsigned long long int seekpos = 0;
@@ -225,7 +264,6 @@ main(int argc, char *argv[]) {
     int is_hcat = 0;
     int is_odbfile = 0;
     int byteswap_needed = 0;
-    char bufsize[NMYIOBUF+8];
     FILE *fp = NULL;
 
     if (debug) fprintf(stderr,"Opening ODB_data_file '%s'\n",argv[jarg]);
@@ -235,7 +273,8 @@ main(int argc, char *argv[]) {
       rc++;
       continue;
     } 
-    (void) setvbuf(fp, bufsize, _IOFBF, NMYIOBUF);
+    if (!bufsize) ALLOC(bufsize, iobufsize+8);
+    (void) setvbuf(fp, bufsize, _IOFBF, iobufsize);
 
     /* First word */
     word = 0;
@@ -278,9 +317,11 @@ main(int argc, char *argv[]) {
 		       big_endian ? "big" : "little",
 		       is_hcat ? "concatenated (hcat)" : "normal");
 
+    /* The initial "guess" for the need of byte swapping */
     byteswap_needed = ((i_am_little && big_endian) || (!i_am_little && little_endian));
 
     for (jp=1; jp<=npools; jp++) {
+      int byteswap_needed_local = byteswap_needed;
       int j, nelem;
       if (debug && (!is_hcat || jp > 1)) 
 	fprintf(stderr,"... Processing pool-chunk#%d of %d\n",jp,npools);
@@ -296,7 +337,8 @@ main(int argc, char *argv[]) {
 	  rc++;
 	  goto finish;
 	}
-	if (byteswap_needed) swap4bytes_(hc32_ctrlw, &nelem);
+
+	if (byteswap_needed_local) swap4bytes_(hc32_ctrlw, &nelem);
 	/* poolno = hc32_ctrlw[0]; */
 	grpsize = hc32_ctrlw[1];
 	poolno = (grpsize < npools) ? (jptot-1)%npools + 1 : hc32_ctrlw[0]; /* ??? */
@@ -343,7 +385,19 @@ main(int argc, char *argv[]) {
 	rc++;
 	goto finish;
       }
-      if (byteswap_needed) swap4bytes_(odb1_ctrlw, &nelem);
+
+      /* 
+	 Maybe byteswap is not actually applicable !!
+	 Scenario: the first pool has been updated last time on the little-endian machine,
+	             but the remaining pools are still from big-endian, but treated as little-endian
+		     ==> a big problem
+	 We need to fix the obvious problem associated with this scenario !!
+      */
+	
+      ncols = odb1_ctrlw[1];
+      byteswap_needed_local = (ncols != ncols_ref) ? 1 : 0;
+
+      if (byteswap_needed_local) swap4bytes_(odb1_ctrlw, &nelem);
       nrows = odb1_ctrlw[0];
       ncols = odb1_ctrlw[1];
       if (debug) fprintf(stderr,"..... [%llu:%d] poolno=%d, npools=%d, nrows=%d, ncols=%d\n",
@@ -361,7 +415,7 @@ main(int argc, char *argv[]) {
       for (j=0; j<ncols; j++) {
 	void *data = NULL;
 	void *data_alloc = NULL;
-	int swp = byteswap_needed;
+	int swp = byteswap_needed_local;
 	uint dtnum = DATATYPE_UNDEF;
 	uint dtnum_saved = dtnum;
 	int can_swp_data = 0;
@@ -369,6 +423,7 @@ main(int argc, char *argv[]) {
 	double avg = 0;
 	double minvalue = 1;
 	double maxvalue = -1;
+	int ncard = 0;
 	int jump_over;
 	int search_dtnum = 0;
 	int is_little = 0;
@@ -384,12 +439,12 @@ main(int argc, char *argv[]) {
 	  rc++;
 	  goto finish;
 	}
-	if (byteswap_needed) swap4bytes_(odb1_colhdr, &nelem);
+	if (byteswap_needed_local) swap4bytes_(odb1_colhdr, &nelem);
 	if (i_am_little) { /* the running machine is little endian */
-	  is_little = byteswap_needed ? 0 : 1;
+	  is_little = byteswap_needed_local ? 0 : 1;
 	}
 	else { /* the running machine is big endian */
-	  is_little = byteswap_needed ? 1 : 0;
+	  is_little = byteswap_needed_local ? 1 : 0;
 	}
 	pksize = nbytes = odb1_colhdr[0];
 	cr = (upksize <= 0 || pksize <= 0) ? 0 : (upksize/pksize);
@@ -404,7 +459,7 @@ main(int argc, char *argv[]) {
 	can_swp_data = EXTRACT_SWAPPABLE(odb1_colhdr[1]);
 	if (debug) {
 	  fprintf(stderr,
-"....... [%llu:%d] col#%d <%s> nbytes=%d, pmethod=%d, dtnum=%u (0x%x)%s, can_swp_data=%d\n",
+		  "....... [%llu:%d] col#%d <%s> nbytes=%d, pmethod=%d, dtnum=%u (0x%x)%s, can_swp_data=%d\n",
 		  seekpos,nread,j,colname[j],nbytes,pmethod,dtnum,dtnum,
 		  search_dtnum ? " searched" : "",
 		  can_swp_data);
@@ -414,8 +469,7 @@ main(int argc, char *argv[]) {
 	jump_over = 
 	  (nbytes == 0) ||
 	  (!update) || 
-	  (dtnum == DATATYPE_UNDEF) || 
-	  (dtnum == DATATYPE_STRING);
+	  (dtnum == DATATYPE_UNDEF);
 
 	if (jump_over) {
 	  /* Jump over the column data section */
@@ -478,7 +532,8 @@ main(int argc, char *argv[]) {
 	      nread = 0;
 	    }
 	    swp = 0; /* byte swap already performed in upcma => switch off */
-	    dtnum = DATATYPE_REAL8;
+	    /* force datatype to be REAL8, unless already a string */
+	    if (dtnum != DATATYPE_STRING) dtnum = DATATYPE_REAL8;
 	  }
 	}
 
@@ -494,29 +549,66 @@ main(int argc, char *argv[]) {
 	avg = 0;
 	minvalue = 1;
 	maxvalue = -1;
+	ncard = 0;
 
 	if (data) {
 	  update_items(data, nrows, dtnum,
 		       swp, mdi,
 		       &nmdis, 
-		       &avg, &minvalue, &maxvalue);
+		       &avg, &minvalue, &maxvalue, &ncard);
 	  if (debug) {
 	    fprintf(stderr,
-		    "\tnrows=%d, no. of MDIs=%d, avg=%.20g, min=%.20g, max=%.20g\n",
-		    nrows, nmdis, avg, minvalue, maxvalue);
+		    "\tnrows=%d, no. of MDIs=%d, avg=%.20g, min=%.20g, max=%.20g, cardinality=%d\n",
+		    nrows, nmdis, avg, minvalue, maxvalue, ncard);
 	  }
 	  FREE(data_alloc);
 	}
-	
-	printf("%d %s@%s %s %u %s %d %llu %d %d %d %d %d %.20g %.20g %.20g %.4f 0 %d\n",
-	        j, colname[j],tablename,
-	                 datatype[j], dtnum_saved, argv[jarg], poolno,
-                                  seekpos, nbytes,
-	                                  pmethod, pmethod_actual,
-                                                nrows, nmdis,
-                                                         avg,minvalue,maxvalue,
-	                                                                   cr,
-	                                                                       is_little);
+
+	if (binary) {
+	  int ibuf[NIBUF];
+	  double dbuf[NDBUF];
+
+	  ibuf[0] = poolno; /* Poolno first and upon reading so we can quickly skip this record */
+
+	  ibuf[1] = strlen(colname[j]) + 1 + strlen(tablename);
+	  ibuf[2] = strlen(datatype[j]);
+	  ibuf[3] = strlen(argv[jarg]);
+
+	  ibuf[4] = dtnum_saved;
+	  ibuf[5] = j;
+	  ibuf[6] = nbytes;
+	  ibuf[7] = pmethod;
+	  ibuf[8] = pmethod_actual;
+	  ibuf[9] = nrows;
+	  ibuf[10] = nmdis;
+	  ibuf[11] = cr;
+	  ibuf[12] = ncard;
+	  ibuf[13] = is_little;
+
+	  dbuf[0] = seekpos;
+	  dbuf[1] = avg;
+	  dbuf[2] = minvalue;
+	  dbuf[3] = maxvalue;
+
+	  fwrite(ibuf, sizeof(*ibuf), NIBUF, stdout);
+	  fwrite(dbuf, sizeof(*dbuf), NDBUF, stdout);
+	  fwrite(colname[j], 1, strlen(colname[j]), stdout);
+	  fwrite("@", 1, 1, stdout);
+	  fwrite(tablename, 1, strlen(tablename), stdout);
+	  fwrite(datatype[j], 1, strlen(datatype[j]), stdout);
+	  fwrite(argv[jarg], 1, strlen(argv[jarg]), stdout);
+	}
+	else {
+	  printf("%d %s@%s %s %u %s %d %llu %d %d %d %d %d %.20g %.20g %.20g %.4f %d %d\n",
+	          j, colname[j],tablename,
+	                   datatype[j], dtnum_saved, argv[jarg], poolno,
+                                    seekpos, nbytes,
+	                                    pmethod, pmethod_actual,
+                                                  nrows, nmdis,
+                                                           avg,minvalue,maxvalue,
+	                                                                     cr,  ncard,
+	                                                                             is_little);
+	}
 
 	seekpos += nbytes;
       } /* for (j=1; j<=ncols; j++) */
@@ -525,7 +617,9 @@ main(int argc, char *argv[]) {
   finish:
     fclose(fp);
     if (!is_hcat) poolno++;
-  } /* for (jarg=1; jarg<=argc; jarg++) */
+  } /* for (jarg=optind; jarg<=argc; jarg++) */
+
+  FREE(bufsize);
 
   if (debug) fprintf(stderr,"Exiting with return code = %d\n",rc);
   exit(rc);

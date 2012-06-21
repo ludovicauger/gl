@@ -322,11 +322,13 @@ unsigned char * phold = (unsigned char *) hold;
     else
     {
       fortint largeLen;
-
+      
+      unsigned long code = 0;
       fixlen = (fixlen & 0x7fffff)*120;  /* first guess at length */
-
+     
       num = fixlen;
-      if( leng < num ) {
+    
+      if( leng < num ) { /* -unsure - apparently test is given buffer is too small */
         num = fixlen - 128;
         numread = fileRead( hold + hsize, leng - hsize, stream);
         if ( numread <= 0 ) {          /* eg. on END_OF_FILE */
@@ -337,13 +339,29 @@ unsigned char * phold = (unsigned char *) hold;
         return (-fixlen);
       }
       else {
-        if ( hsize < num) {
-          numread = fileRead( hold + hsize, num - hsize, stream);
+		  fortint fileReadResult =0;
+        if ( hsize < num) { /* buffer is big enough */
+	  /* go to the estimate minus 128 bytes to look after the 7777*/
+          numread = fileRead( hold + hsize, num - hsize - 128, stream);
+
           if ( numread <= 0 ) {          /* eg. on END_OF_FILE */
             *holdsize -= numread;
             return *holdsize;
           }
-          hsize = num;
+        	  /* search byte after byte for the 7777 in the stream and stop when found*/
+  		  do {
+		     if (num<numread) return MISPLACED_7777;
+		     fileReadResult = fileRead( hold + numread + hsize, 1, stream);
+		      
+		      if ( fileReadResult <= 0 ) {          /* eg. on END_OF_FILE ---should not happen*/
+ 		           *holdsize += numread;
+			   *holdsize -= fileReadResult;
+ 		           return *holdsize; /*returns the number of bytes actually read */
+ 		      }     
+ 		     numread += fileReadResult;
+ 		     code = ( (code << 8) + hold[hsize + numread-1] ) & 0xFFFFFFFF;
+		    } while ( code != CODE_7777 );
+          hsize = numread;
         }
         *holdsize = hsize;
         largeLen = waveLength(hold);
@@ -351,7 +369,6 @@ unsigned char * phold = (unsigned char *) hold;
 
       num = largeLen;
       *holdsize = num;
-
       return num;
     }
 

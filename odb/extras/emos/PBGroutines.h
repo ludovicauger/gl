@@ -68,6 +68,20 @@ typedef struct gribfile {
   integer * quasi;
   integer * directionNumber;
   integer * frequencyNumber;
+  integer * optimisationTime;
+  integer * leadTime;
+  integer * sensitiveAreaDomain;
+  integer * sensitiveAreaMethod;
+  integer * verifyingMonth;
+  integer * averagingPeriod;
+  integer * forecastMonth;
+  integer * referenceDate;
+  integer * climateDateFrom;
+  integer * climateDateTo;
+  integer * thresholdUnitsScale;
+  integer * thresholdIndicator;
+  integer * lowerThreshold;
+  integer * upperThreshold;
 
   struct gribfile *next;
 
@@ -143,6 +157,8 @@ fortint pbgvfind_(_fcd filename,
                 fortint * param, fortint * level, fortint * vdate,
                 fortint * vtime, fortint * status, fortint * n,
                 fortint filename_len);
+fortint pbgxfind_(fortint * grib1, _fcd filename, fortint filename_len);
+fortint pbgxfind(fortint * grib1, _fcd filename, fortint filename_len);
 
 fortint pbgget(_fcd filename, fortint * buffer, fortint * bufflen,
                fortint * n, fortint filename_len);

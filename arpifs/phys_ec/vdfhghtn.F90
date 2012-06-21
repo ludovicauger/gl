@@ -12,6 +12,7 @@ SUBROUTINE VDFHGHTN (KIDIA   , KFDIA   , KLON    , KLEV   , KHPBL    , PTMST,&
 
 !     A.P. SIEBESMA    30/06/99   Original (dry)
 !     M. Ko"hler        3/12/2004 Moist Version
+!     P. Lopez         02/06/2005 Removed useless option LPHYLIN
 
 !     PURPOSE
 !     -------
@@ -86,12 +87,11 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RETV     ,RLVTT    ,&
                      &RLSTT    ,RTT
-USE YOEVDF   , ONLY : RKAP     ,REPUST   ,RVDIFTS
+USE YOEVDF   , ONLY : RKAP     ,RVDIFTS
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES    ,&
                      &R5LES    ,R5IES    ,RVTMP2   ,R5ALVCP  ,R5ALSCP  ,&
                      &RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
                      &RTWAT_RTICE_R      ,RTWAT_RTICECU_R
-USE YOEPHLI  , ONLY : LPHYLIN
 
 IMPLICIT NONE
 
@@ -160,10 +160,14 @@ REAL(KIND=JPRB) ::    ZCE     , ZCM     , ZFACEXC , ZTAUEPS , ZCLDDEPTH,ZTVLIM  
 REAL(KIND=JPRB) ::    ZQS(KLON,0:KLEV)  , ZALFAW  , ZFACW   , ZFACI   , ZFAC    , &
                     & ZESDP   , ZCOR    , ZDQSDTEMP(KLON)   , ZSTABILITY(KLON)  , &
                     & ZDZCLOUD(KLON)    , ZBETA   , ZDSL(KLEV)        , ZDQT(KLEV), &
-                    & ZDCTEI(KLON)  
+                    & ZDCTEI(KLON)      , ZREPUST 
 
 INTEGER(KIND=JPIM) :: ICLDBASE(KLON), I700(KLON)
 REAL(KIND=JPRB) ::    ZHOOK_HANDLE
+
+INTERFACE
+#include "surf_inq.h"
+END INTERFACE
 
 #include "cuadjtq.intfb.h"
 
@@ -188,6 +192,8 @@ ZCLDDEPTH   = 2000._JPRB   ! threshold cloud thickness for stcu/cu transition [m
 ZSTABTHRESH = 20._JPRB     ! threshold stability (Klein & Hartmann criteria) [K]
 ZBIRTHRESH  = 0.1_JPRB     ! threshold BIR (TKE decoupling criteria) [1]
 ZTVLIM      = 0.1_JPRB     ! cloud fraction limit in Tv,env calculation
+
+CALL SURF_INQ(PREPUST=ZREPUST)
 
 ! optimization
 ZRG         = 1.0_JPRB/RG
@@ -214,12 +220,6 @@ DO JK=0,KLEV
     ZWU2H(JL,JK) = 0.0_JPRB
   ENDDO
 ENDDO
-
-
-!*********************
-IF (.NOT.LPHYLIN) THEN
-!*********************
-
 
 !     -----------------------------------------------------------------
 
@@ -281,7 +281,7 @@ IF (.NOT.LPHYLIN) THEN
 
 !*         3.0  surface initializaion
 
-    ZUST  (JL)  = MAX( SQRT(PKMFL(JL)), REPUST )               !u* (repust=10e-4)
+    ZUST  (JL)  = MAX( SQRT(PKMFL(JL)), ZREPUST )               !u* (repust=10e-4)
     ZKHVFL(JL)  = PKHFL(JL) + RETV * PTM1(JL,KLEV) * PKQFL(JL) !w'theta,v'
     KHPBL (JL)  = KLEV
 
@@ -755,10 +755,6 @@ IF (.NOT.LPHYLIN) THEN
     ENDDO
   ENDDO
 
-
-!****
-ENDIF
-!****
 
 IF (LHOOK) CALL DR_HOOK('VDFHGHTN',1,ZHOOK_HANDLE)
 END SUBROUTINE VDFHGHTN

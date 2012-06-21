@@ -2,14 +2,13 @@
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
 !    sous-programmes d'impressions
-!         impr_init  -> bator_init
-!         impr_aero  -> portion bator_ticoli
+!         bator_imprinit  -> bator_init
 !-------------------------------------------------------------
 !  Modifications ODB
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-------------------------------------------------------------
 
-SUBROUTINE impr_init
+SUBROUTINE bator_imprinit
 
 USE BATOR_MODULE
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -17,7 +16,7 @@ USE YOMCOCTP, ONLY : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB
 USE YOMCST, ONLY : RG
  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-IF (LHOOK) CALL DR_HOOK('IMPR_INIT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BATOR_IMPRINIT',0,ZHOOK_HANDLE)
 write (NULOUT,1001)
 do J=1,JPNVS
   write (NULOUT,1002) (REF_STAT(J,JJ),JJ=1,6)
@@ -49,6 +48,9 @@ write (NULOUT,1060)
 write (NULOUT,1061) ECTERO(NPILOT,1,3,:)
 write(NULOUT,1070)
 write(NULOUT,1071) ECTERO(NPAOB,1,1,1:4)
+
+IF (LHOOK) CALL DR_HOOK('BATOR_IMPRINIT',1,ZHOOK_HANDLE)
+RETURN
   
 ! Formats
 !------------
@@ -107,7 +109,72 @@ write(NULOUT,1071) ECTERO(NPAOB,1,1,1:4)
  & ' pression en hPa   990   965   935',/)  
 1071  FORMAT(4X,10F8.2)
 
-IF (LHOOK) CALL DR_HOOK('IMPR_INIT',1,ZHOOK_HANDLE)
-END SUBROUTINE impr_init
+END SUBROUTINE bator_imprinit
+
+!=================================================================
+
+SUBROUTINE bator_imprblack
+
+USE BATOR_MODULE
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+ 
+INTEGER(KIND=JPIM) :: jl, inb, j, jaction, iecr
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+character :: chprod*3, chvarno*3, cformat*180, chaine*50, chaine0*50
+IF (LHOOK) CALL DR_HOOK('BATOR_IMPRBLACK',0,ZHOOK_HANDLE)
+
+do jaction=-1,0
+  if (jaction ==0) then
+    write(NULOUT,101)
+  else
+    write(NULOUT,102)
+  endif     
+  write(NULOUT,10)
+  do jl=1,INBLNLOC
+    if (LN_LOC(jl)%iaction /= jaction) cycle
+    iecr=1 ; chprod='' ; chvarno=''
+    if (LN_LOC(jl)%iprod > 0) write(chprod,'(i3)') LN_LOC(jl)%iprod 
+    if (LN_LOC(jl)%ivarno > 0) write(chvarno,'(i3)') LN_LOC(jl)%ivarno
+    write(chaine,201) LN_LOC(jl)%iotp,LN_LOC(jl)%icodmes, &
+      &  LN_LOC(jl)%cident, chprod, chvarno
+    if (chaine /= chaine0) write(NULOUT,*) chaine
+    chaine0=chaine
+    if (LN_LOC(jl)%code /= '') then
+      select case (LN_LOC(jl)%code)
+      case ('')
+        write(NULOUT,203) LN_LOC(jl)%code,LN_LOC(jl)%vref(1:inb)
+      case ('ZONA','ZONB','ZONC')
+        write(NULOUT,202) LN_LOC(jl)%code,int(LN_LOC(jl)%vref(1:4))
+      case ('PROF')
+        inb=LN_LOC(jl)%vref(1)
+        write(cformat,20) inb,inb+1 
+        write(NULOUT,cformat) LN_LOC(jl)%code,int(LN_LOC(jl)%vref(2:1+inb+inb+1))
+      case ('TOVS')
+        do j=1,20
+          if (LN_LOC(jl)%vref(j) == 0) exit
+        enddo
+        inb=j-1
+        write(cformat,30) inb
+        write(NULOUT,cformat) LN_LOC(jl)%code,int(LN_LOC(jl)%vref(1:inb))
+      end select
+    endif
+  enddo
+enddo
+
+! formats
+!---------
+10  FORMAT(' typeobs  codetype    ident   codeprod  varno/sensor ')
+20  FORMAT('10x,a4,2x,',i2,'i7,',i2,'i3')
+30  FORMAT('10x,a4,2x,',i2,'i7')
+101 FORMAT(//,' Donnees blacklistees ',/,'----------------------',/)
+102 FORMAT(//,' Donnees éliminees    ',/,'----------------------',/)
+201 FORMAT(4x,i2,7x,i3,4x,a8,5x,a3,5x,a3)
+202 FORMAT(10x,a4,2x,4i7)
+203 FORMAT(10x,a4,2x,9i7)
+
+IF (LHOOK) CALL DR_HOOK('BATOR_IMPRBLACK',1,ZHOOK_HANDLE)
+RETURN
+
+END SUBROUTINE bator_imprblack
 
 !=================================================================

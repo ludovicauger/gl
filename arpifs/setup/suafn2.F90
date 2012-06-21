@@ -69,6 +69,7 @@ SUBROUTINE SUAFN2
 !        A. Untch     : 05-03-15 Aerosols (ECMWF)
 !        G. Hello     : 05-01-25 Adding snow, rain,graupel, tke
 !        R. El Ouaraini: 05-07-28 Adding fields for the monitoring of update frequency of the coupling files for Aladin
+!        A. Alias     : 05-12-21 Add sulfate and volcano aerosols fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -387,6 +388,8 @@ CALL CTRL_GFP(I,IMAX,GFP_ASEA ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_ALAN ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_ASOO ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_ADES ,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_ASUL ,GFP_PHYDS)
+CALL CTRL_GFP(I,IMAX,GFP_AVOL ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_O3A  ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_O3B  ,GFP_PHYDS)
 CALL CTRL_GFP(I,IMAX,GFP_O3C  ,GFP_PHYDS)

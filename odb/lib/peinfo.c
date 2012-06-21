@@ -15,8 +15,8 @@ typedef struct List {
 PRIVATE uint PEINFO_hashsize = 0;
 PRIVATE List_t **PEINFO_hashtable = NULL;
 
-PRIVATE int PEINFO_mylock = 0; /* A specific OMP-lock; initialized once only in
-				  odb/lib/codb.c, routine codb_init_omp_locks_() */
+PRIVATE o_lock_t PEINFO_mylock = 0; /* A specific OMP-lock; initialized only once in
+				       odb/lib/codb.c, routine codb_init_omp_locks_() */
 
 PUBLIC void
 init_PEINFO_lock()

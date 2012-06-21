@@ -13,13 +13,13 @@ SUBROUTINE EGATHERSPA(PGSPA3,PGSPA2,PGSPA1,PGTOVSCV,PLSPA3,PLSPA2,PLSPUB,PLSPVB,
 
 !        Explicit arguments :
 !        --------------------
-!        PGSPA3(NFLEVG,NSPEC2G,NS3D) : Global version of SPA3 (output)
-!        PGSPA2(NSPEC2G,NS2D)        : Global version of SPA2 (output)
+!        PGSPA3(NFLEVG,NSPEC2G,*)    : Global version of SPA3 (output)
+!        PGSPA2(NSPEC2G,*)           : Global version of SPA2 (output)
 !        PGSPA1(NFLEVG,2)            : Global version of SPA1 (output)
 !        PGTOVSCV(NOBTOVG,NVVATOVV)  : Global version of TOVSCVX (output)
-!        PLSPA3(NFLEVG,NSPEC2,NS3D)  : Local version of SPA3 (optional)
+!        PLSPA3(NFLEVG,NSPEC2,*)     : Local version of SPA3 (optional)
 !                                      (If not specified, then SPA3 from YOMSP is used)
-!        PLSPA2(NSPEC2,NS2D)         : Local version of SPA2 (optional)
+!        PLSPA2(NSPEC2,*)            : Local version of SPA2 (optional)
 !                                      (If not specified, then SPA2 from YOMSP is used)
 !        PLSPUB(NFLEVG)              : Local version of SPUB (optional)
 !                                      (If not specified, then SPUB from YOMSP is used)
@@ -62,14 +62,14 @@ SUBROUTINE EGATHERSPA(PGSPA3,PGSPA2,PGSPA1,PGTOVSCV,PLSPA3,PLSPA2,PLSPUB,PLSPVB,
 !                               following the GATHERSPA changes
 !                    NOTICE: since EGATHERSPA is currently called from nowhere
 !                            it could not be actually tested
-
+!     O.Spaniel      22-02-2006 : formal phasing CY31 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVLMX ,&
- & NSPEC2   ,NSPEC2MX ,NS3D     ,NS2D     ,NUMP  
+ & NSPEC2   ,NSPEC2MX ,NUMP  
 USE YOMDIMO  , ONLY : NOBNTV
 USE YOMCT0   , ONLY : NPROC    ,NPRTRW
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPUB     ,SPVB
@@ -108,7 +108,7 @@ INTEGER(KIND=JPIM) :: ILEN,IBUFLEN,I,IM,ISP,ITAG,IRECV,ILREC &
  & ,IRECVID,IRECVSETA,IRECVSETB,IRECVLEV,IRECVNUMP,ISPEC2RCV &
  & ,ILEV,ISPG,ISEND,IA,IB &
  & ,JFIE,JMLOC,JLEV,J,JROC,JN,JMN &
- & ,IPROCM0,JPPR  
+ & ,IPROCM0,JPPR,IS2D,IS3D  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -117,8 +117,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('EGATHERSPA',0,ZHOOK_HANDLE)
 
-ILEN=(NFLEVL*NS3D+NS2D*NPSP)*NSPEC2
-IBUFLEN=(NFLEVLMX*NS3D+NS2D)*NSPEC2MX
+IS3D=SIZE(PGSPA3,3)
+IS2D=SIZE(PGSPA2,2)
+
+ILEN=(NFLEVL*IS3D+IS2D*NPSP)*NSPEC2
+IBUFLEN=(NFLEVLMX*IS3D+IS2D)*NSPEC2MX
 IF(LTOVSCV) THEN
   ILEN=ILEN+SIZE(TOVSCVX)
   IBUFLEN=IBUFLEN+NVATOVV*MAXVAL(NVATOVLENP)
@@ -156,13 +159,19 @@ ELSE
   ZTOVSCVX => TOVSCVX
 ENDIF
 
+IF (SIZE(ZSPA3,3)/=IS3D .OR. SIZE(ZSPA2,2)/=IS2D) THEN
+  WRITE (NULERR,*) 'DIMENSIONS OF INPUT AND OUTPUT ARRAYS DO NOT MATCH:'
+  WRITE (NULERR,*) 'SIZE(PGSPA3,3)=',IS3D,' SIZE(ZSPA3,3)=',SIZE(ZSPA3,3)
+  WRITE (NULERR,*) 'SIZE(PGSPA2,2)=',IS2D,' SIZE(ZSPA2,2)=',SIZE(ZSPA2,2)
+  CALL ABOR1 ('DIMENSIONS OF INPUT AND OUTPUT ARRAYS DO NOT MATCH')
+ENDIF
 
 
 !     1.    Store local SPA3 and SPA2 in a communication buffer
 !           ---------------------------------------------------
 
 I=0
-DO JFIE=1,NS3D
+DO JFIE=1,IS3D
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
     DO JN=0,NCPL4M(IM)-1
@@ -176,7 +185,7 @@ DO JFIE=1,NS3D
 ENDDO
 
 IF (NPSP == 1) THEN
-  DO JFIE=1,NS2D
+  DO JFIE=1,IS2D
     DO JMLOC=1,NUMP
       IM=MYMS(JMLOC)
       DO JN=0,NCPL4M(IM)-1
@@ -232,16 +241,16 @@ DO JROC=1,NPROC-1
       ISPINDX(ISPEC2RCV)=NESM0G(IM)+JN
     ENDDO
   ENDDO
-  IF (ILREC /= (IRECVLEV*NS3D+NS2D*NPSURF(IRECVSETB))*ISPEC2RCV &
+  IF (ILREC /= (IRECVLEV*IS3D+IS2D*NPSURF(IRECVSETB))*ISPEC2RCV &
      & +NVATOVLENP(IRECV)*NVATOVV) THEN  
     WRITE(NULERR,*) ' Lengths: ',ILREC &
-     & ,(IRECVLEV*NS3D+NS2D*NPSURF(IRECVSETB))*ISPEC2RCV &
+     & ,(IRECVLEV*IS3D+IS2D*NPSURF(IRECVSETB))*ISPEC2RCV &
      & ,NVATOVLENP(IRECV)*NVATOVV,IRECV  
     CALL ABOR1(' EGATHERSPA : RECEIVED MESSAGE WRONG LENGTH')
   ENDIF
 
   I=0
-  DO JFIE=1,NS3D
+  DO JFIE=1,IS3D
     DO JMN=1,ISPEC2RCV
       DO JLEV=1,IRECVLEV
         ILEV=NPTRLL(IRECVSETB)-1+JLEV
@@ -251,7 +260,7 @@ DO JROC=1,NPROC-1
     ENDDO
   ENDDO
   IF (NPSURF(IRECVSETB) == 1) THEN
-    DO JFIE=1,NS2D
+    DO JFIE=1,IS2D
       DO JMN=1,ISPEC2RCV
         I=I+1
         PGSPA2(ISPINDX(JMN),JFIE)=ZSPAR(I)
@@ -274,7 +283,7 @@ ENDDO
 !     3.    Store this PEs spectral arrays in global version
 !           ------------------------------------------------
 
-DO JFIE=1,NS3D
+DO JFIE=1,IS3D
   DO JLEV=1,NFLEVL
     ILEV=MYLEVS(JLEV)
     DO JMLOC=1,NUMP
@@ -289,7 +298,7 @@ DO JFIE=1,NS3D
 ENDDO
 
 IF (NPSP == 1) THEN
-  DO JFIE=1,NS2D
+  DO JFIE=1,IS2D
     DO JMLOC=1,NUMP
       IM=MYMS(JMLOC)
       DO JN=0,NCPL4M(IM)-1

@@ -56,12 +56,10 @@ USE YOMVARBC , ONLY : YVARBC, NOBGROUP, NOBPARAM
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVER,NVATOVLEN
 USE YOMSPJB  , ONLY : SPA1JB
 USE YOMDIM   , ONLY : NFLEVL
-USE MODEL_ERROR, ONLY: LQEQB, ALPHAQ, SPMODERR, GPMODERR, NCOMP_MODERR, &
-                     & NGRBMERRCV
-USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC,&
-                          & DOT_PRODUCT
+USE MODEL_ERROR, ONLY: SPMODERR, GPMODERR, NDIM_MODERR
 USE YOMDIMO , ONLY  : NOBNTV
 USE CONTROL_VECTORS_COMM, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
+USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS
 USE YOMTS,  ONLY: TSCVX, TSCVER
 USE YOMMP,  ONLY: MYLEVS
@@ -71,17 +69,16 @@ IMPLICIT NONE
 TYPE(CONTROL_VECTOR), INTENT(INOUT) :: YDVAZG 
 
 TYPE(control_vector) :: YLVAZG
-TYPE(SPECTRAL_FIELD) :: YLSPERR
 INTEGER(KIND=JPIM) :: ii,ji,jj,jf,js,il,jg,ibeg,iend
 REAL(KIND=JPRB) :: ZWORK1(NSKFVECS)
-REAL(KIND=JPRB) :: ZPS,ZZ
+REAL(KIND=JPRB) :: ZPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "cvarbcinad.intfb.h"
 #include "sqrtbinad.intfb.h"
 #include "sqrtqinad.intfb.h"
-#include "spgp2spec.intfb.h"
+#include "spec2gridad.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -116,7 +113,6 @@ IF (YDVAZG%lam1d) THEN
   ENDDO
 ENDIF
 
-
 ! TOVS control variable
 
 IF (YDVAZG%ltovscv) THEN
@@ -146,27 +142,16 @@ ENDIF
 
 ! Model Error
 IF (YLVAZG%nmoderr>0) THEN
-  IF (LQEQB) THEN
-    CALL ABOR1('CVAR2INAD: SQRTBINAD cannot be called twice anymore...')
-    IF (SIZE(YLVAZG%moderr)/=SIZE(YLVAZG%initcv)) &
-      & CALL ABOR1('CVAR2INAD: Q=B impossible')
-    zz=1.0_JPRB/SQRT(ALPHAQ)
-    YLVAZG%moderr(:)=zz*YLVAZG%moderr(:)
-    CALL SQRTBINAD(YLVAZG)
-  ELSE
-    CALL ALLOCATE_SPEC(YLSPERR,YLVAZG%nserr,0, &
-                     & YLVAZG%ns3d,YLVAZG%ns2d,0,NGRBMERRCV)
-    ii=0
-    il=YLSPERR%nspsizel
-    DO jj=1,NCOMP_MODERR
-      CALL SPGP2SPEC(SPMODERR(jj),GPMODERR(jj),YLSPERR)
-      CALL SQRTQINAD(YLSPERR)
-      YLVAZG%MODERR(ii+1:ii+il)=YLSPERR
-      ii=ii+il
-    ENDDO
-    CALL DEALLOCATE_SPEC(YLSPERR)
-    IF (ii/=SIZE(YLVAZG%MODERR)) CALL ABOR1('CVAR2INAD: Error size model error')
-  ENDIF
+  ii=0
+  il=SPMODERR%nspsizel
+  DO jj=1,NDIM_MODERR
+    SPMODERR=0.0_JPRB
+    CALL SPEC2GRIDAD(SPMODERR,GPMODERR(jj))
+    CALL SQRTQINAD(SPMODERR)
+    YLVAZG%MODERR(ii+1:ii+il)=SPMODERR
+    ii=ii+il
+  ENDDO
+  IF (ii/=SIZE(YLVAZG%MODERR)) CALL ABOR1('CVAR2INAD: Error size model error')
 ENDIF
 
 ! Initial condition

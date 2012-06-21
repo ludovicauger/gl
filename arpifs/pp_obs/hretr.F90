@@ -1,4 +1,4 @@
-SUBROUTINE HRETR(KDLEN,KDBDY,KSET)
+SUBROUTINE HRETR(KDLEN,KDBDY,KSET,KHORIZ)
 
 !**** *HRETR* - Retrievals
 
@@ -46,6 +46,7 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET)
 !        AMV_REASSIGN- Height reassignment for AMV/SATOBs
 !        MEANUV_WEIGHTS- Weights for layer-mean winds
 !        RADTRB  - Bias correction for radiative transfer operator
+!        CLOUD_DETECT - Cloud detection for AIRS
 
 !**   MODIFICATIONS
 !     -------------
@@ -68,6 +69,7 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET)
 !     P. Burton       14/10/04 : Added kset arg to radtrb
 !     N. Bormann      04/12/23 : Obs-errors for limb radiances; cloud screening
 !                                for limb rad.; RARAD -> LIMB + new codetypes
+!     S. Healy        05/04/21 : Changes for 2d operators
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,7 +90,7 @@ USE YOMCOCTP , ONLY : NTEMP    ,NPILOT   ,NSSMI    ,NGTHRB   ,&
                     & NSTRO3   ,NSCATT   ,NSYNOP   ,NDRIBU   ,&
                     & NPAOB    ,NSATEM   ,NSATOB   ,NPGPS    ,&
                     & NLIMB    ,NGPSRO   ,NLRAD 
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMLUN   , ONLY : NULERR
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMTVRAD , ONLY : RADPRE   ,&
@@ -109,7 +111,9 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDBDY 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSET 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSET
+INTEGER(KIND=JPIM),INTENT(IN)    :: KHORIZ
+ 
 
 !   ZPRESH5 :   Half level pressure values at obs points of set KSET
 !   ZPRESF5 :   Full level pressure values at obs points of set KSET
@@ -118,9 +122,19 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSET
 REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG) :: ZPRESH5,ZGEOPH5
 REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG)   :: ZPRESF5,ZGEOPF5
 
+!   ZPRESH5_2D,ZPRESF5_2D :   Half/Full level pressure values at obs points
+!   ZGEOPH5_2D,ZGEOPF5_2D :   Half/Full level geopotential values at obs points
+REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,KHORIZ) :: ZPRESH5_2D,ZGEOPH5_2D
+REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG,KHORIZ)   :: ZPRESF5_2D,ZGEOPF5_2D
+
+
 !   ZPXP5,ZPXPD5 : Intermediate variables (see PPINIT)
 !   ZPXZ5,ZPXZD5 : Intermediate variables (see PPINITZ)
 REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,NPPM) ::ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5
+
+!   ZPXP5_2D,ZPXPD5_2D :   Intermediate variables (see PPINIT)
+!   ZPXZ5_2D,ZPXZD5_2D :   Intermediate variables (see PPINITZ)
+REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,NPPM,KHORIZ) ::ZPXP5_2D,ZPXPD5_2D,ZPXZ5_2D,ZPXZD5_2D
 
 !   ZALPH5  :   Coefficients of the hydrostatics (see GPXYB)
 !   ZLNPR5  :   LOG. of the ratio of pressure (see GPXYB)
@@ -132,6 +146,17 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,NPPM) ::ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5
 REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG) ::&
  & ZALPH5,ZLNPR5,ZDELP5,ZRDELP5,ZRTGR5,ZRPRE5,ZRPP5  
 
+!   ZALPH5_2D  :   Coefficients of the hydrostatics (see GPXYB)
+!   ZLNPR5_2D  :   LOG. of the ratio of pressure (see GPXYB)
+!   ZDELP5_2D  :   Pressure diff. across layers (see GPXYB)
+!   ZRDELP5_2D :   Inverse of the above
+!   ZRTGR5_2D  :   For press. grad. term and ene. conv. (see GPXYB) -
+!   ZRPRE5_2D  :   Inverse of pressure
+!   ZRPP5_2D   :   Inverse of P(j)*P(j+1)
+REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG,KHORIZ) ::&
+ & ZALPH5_2D,ZLNPR5_2D,ZDELP5_2D,ZRDELP5_2D,ZRTGR5_2D,ZRPRE5_2D,ZRPP5_2D  
+
+
 !   ZT05    :   Surface temperature (see CTSTAR)
 !   ZTSTAR5 :   Surface temperature (see CTSTAR)
 !   ZTS5    :   Model's surface temperature.
@@ -140,6 +165,13 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG) ::&
 !   ZAL5    :   Albedo
 !   ZCI5    :   Sea-ice fraction
 REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZT05,ZTSTAR5,ZTS5,ZOROG5,ZLS5,ZCI5,ZAL5,ZSST5
+
+
+!   ZT05_2D    :   Surface temperature (see CTSTAR)
+!   ZTSTAR5_2D :   Surface temperature (see CTSTAR)
+!   ZOROG5_2D  :   Model orography at obs points
+REAL(KIND=JPRB), DIMENSION(KDLEN,KHORIZ) :: &
+& ZT05_2D,ZTSTAR5_2D,ZOROG5_2D
 
 !   Model surface fields, at observation points
 REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZSLM5,ZWS5,ZVEG5,ZWL5,ZSN5,ZZ05
@@ -165,8 +197,15 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG) :: ZAPHI5
 REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG) ::&
  & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,ZQN5
 
+!   Model U/V/T/Q/O3/CLW/CIW/CC at observation points, model levels
+REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,KHORIZ) ::&
+ & ZUF5_2D,ZVF5_2D,ZTF5_2D,ZQF5_2D,ZO3F5_2D,ZCLWF5_2D,ZCIWF5_2D,ZCCF5_2D
+
 !   Cp  R and  Kappa, at observation points
 REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG) :: ZCP5,ZRF5,ZKAP5
+
+!   Cp  R and  Kappa, at observation points
+REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG,KHORIZ) :: ZCP5_2D,ZRF5_2D,ZKAP5_2D
 
 !   IDATOB,ITIMOB: Date and time of observation
 !   ICMBDY  :  Number of data entries in each report in this KSET
@@ -194,6 +233,10 @@ REAL(KIND=JPRB) :: ZU10IN,ZV10IN,ZORIN,ZSNIN,ZWSIN
 REAL(KIND=JPRB), ALLOCATABLE :: ZEM5(:,:), ZVPOBS(:,:), ZOBSC(:,:), ZRADM(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZVARBC(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: ICLDFLG(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZOMF(:,:)
+
+! For AIRS cloud detection
+INTEGER(KIND=JPIM) :: IMETHOD, IMINLEV(1)
 
 ! For AIRS neural network bias correction
 REAL(KIND=JPRB), ALLOCATABLE :: ZOBS(:,:), ZNNBIAS(:,:)
@@ -238,6 +281,7 @@ END INTERFACE
 #include "ppobsa.intfb.h"
 #include "ppobsaz.intfb.h"
 #include "preint.intfb.h"
+#include "preint2d.intfb.h"
 #include "preintr.intfb.h"
 #include "preints.intfb.h"
 #include "qneglim.intfb.h"
@@ -255,6 +299,7 @@ END INTERFACE
 #include "fcttrm.h"
 #include "fcttre.h"
 #include "addoer.intfb.h"
+#include "cloud_detect.intfb.h"
 
 #include "openmp_obs.h"
 
@@ -353,13 +398,36 @@ LL_MF=LMFSCREEN .OR. LCANARI
 
 !*          1.2.1 Upper-air
 
-CALL PREINT(KDLEN,ILEN,KSET,ZOROG5,&
- & ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,&
- & ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5,ZCP5,ZRF5,ZKAP5,&
- & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,&
- & ZTSTAR5,ZT05,&
- & ZDELP5,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,&
- & ZRPRE5,ZRPP5)  
+
+IF (KHORIZ > 1) THEN 
+
+! call the 2d planar observation routine (eg, GPSRO or MIPAS)
+
+   write (*,*) 'gps-in hretr',kset,khoriz 
+
+   CALL PREINT2D(KDLEN,ILEN,KSET,KHORIZ,ZOROG5_2D,&
+    & ZPRESH5_2D,ZPRESF5_2D,ZGEOPH5_2D,ZGEOPF5_2D,&
+    & ZPXP5_2D,ZPXPD5_2D,ZPXZ5_2D,ZPXZD5_2D,ZCP5_2D,ZRF5_2D,ZKAP5_2D,&
+    & ZUF5_2D,ZVF5_2D,ZTF5_2D,ZQF5_2D,ZO3F5_2D,ZCLWF5_2D,ZCIWF5_2D,ZCCF5_2D,&
+    & ZTSTAR5_2D,ZT05_2D,&
+    & ZDELP5_2D,ZRDELP5_2D,ZLNPR5_2D,ZALPH5_2D,ZRTGR5_2D,&
+    & ZRPRE5_2D,ZRPP5_2D)  
+
+   write (*,*) 'gps-past PREINT2D'
+
+ELSE
+
+! standard vertical profile routine
+
+   CALL PREINT(KDLEN,ILEN,KSET,ZOROG5,&
+    & ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,&
+    & ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5,ZCP5,ZRF5,ZKAP5,&
+    & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,&
+    & ZTSTAR5,ZT05,&
+    & ZDELP5,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,&
+    & ZRPRE5,ZRPP5)  
+
+ENDIF
 
 !*          1.2.2 Surface (normally not required)
 
@@ -623,7 +691,6 @@ IF(IOBSTYPE /= NSATEM) THEN
          & (ROBODY(IBODY,MDBVCO)) == 1) THEN  
         ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
         ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT(1))
-!        WRITE(NULOUT,*) ' WARNING: ZERO PRESSURE IN HRETR ',IOBSTYPE
       ENDIF
      
     ENDDO BODY_LOOP2
@@ -800,11 +867,11 @@ IF(LLRAD1C) THEN
     ALLOCATE(ZOBS(KDLEN,IMXBDY))
 
     ZEM5(1:ILEN,:)=1.0_JPRB
-    ZVPOBS = 0.0_JPRB
-    ZOBS   = 0.0_JPRB
-    ZOBSC  = 0.0_JPRB
-    ZRADM  = 0.0_JPRB
-    ICLDFLG= 0.0_JPRB
+    ZVPOBS = RMDI
+    ZOBS   = RMDI
+    ZOBSC  = RMDI
+    ZRADM  = RMDI
+    ICLDFLG= 0
 
     ICOUNT(1:ILEN) = 0
     DO JBODY=1,IMXBDY
@@ -818,10 +885,9 @@ IF(LLRAD1C) THEN
             ICOUNT(JOBS)=ICOUNT(JOBS)+1                     ! Count rad. data
             ZVPOBS(JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPPP)
             ZEM5  (JOBS,ICOUNT(JOBS))=ROBODY(IBODY,MDBPER)  ! Emissivity
-            ZBIAS=ROBODY(IBODY,MDBTORB)
+            ZBIAS                    =ROBODY(IBODY,MDBTORB)
             ZOBS  (JOBS,ICOUNT(JOBS))=ZOBSV
             ZOBSC (JOBS,ICOUNT(JOBS))=ZOBSV-ZBIAS
-
 
 !* to avoid mismatch between preset emissivities and land/sea flag b/w loops
             IF (ZEM5(JOBS,ICOUNT(JOBS)) > 1.0_JPRB .AND. ZLS5 (JOBS) >= 0.01_JPRB) THEN
@@ -833,14 +899,17 @@ IF(LLRAD1C) THEN
       ENDDO
     ENDDO
 
-!*          6.1.1   Variational bias correction
+!*          6.2   Interface to the actual radiation code : RTTOV-8
+!*                + CO2 slicing
+
+!*          6.2.1   Variational bias correction
 
     IF (lvarbc) THEN
-      ALLOCATE(zvarbc(kdlen,imxbdy))
+      ALLOCATE(zvarbc(kdlen,imxbdy),zomf(KDLEN,IMXBDY))
+      zomf(:,:)=RMDI
       CALL radtrb (kset, igrp, imxbdy, icount, zvpobs, kdlen, ilen,  &
        & zpres, ztqopp5(:,:,1), ztqopp5(:,:,2), zts5, &
-       & zuf5(1,nflevg), zvf5(1,nflevg), nlsat, &
-       & zvarbc )  
+       & zuf5(1,nflevg), zvf5(1,nflevg), znvang, nlsat, zomf, zvarbc)  
       icount(1:ilen) = 0
       DO jbody = 1, imxbdy
         DO jobs = 1, ilen
@@ -849,18 +918,19 @@ IF(LLRAD1C) THEN
           IF (ROBODY(ibody,MDBVNM) == nvnumb(50)) THEN       ! Radiance datum
             IF(ROBODY(IBODY,MDBPPP)  ==  20 .AND. ISENSOR == MSENSOR_HIRS ) CYCLE      ! Radiance datum not hirs 20
             zobsv = ROBODY(ibody,MDBVAR)
-            IF (zobsv /= rmdi) THEN
+            IF ((zobsv /= rmdi).AND.(zvarbc(jobs,jbody) /= rmdi)) THEN
               icount(jobs) = icount(jobs) + 1
               zobsc(jobs,icount(jobs)) = zobsc(jobs,icount(jobs)) - zvarbc(jobs,jbody)
+            ELSE
+!	      zobsc(jobs,icount(jobs)) = RMDI
             ENDIF
           ENDIF
         ENDDO
       ENDDO
-      DEALLOCATE(zvarbc)
+      DEALLOCATE(zvarbc,zomf)
     ENDIF
 
-!*          6.2   Interface to the actual radiation code : RTTOV-6M
-!*                + CO2 slicing
+!*          6.2.2  Interface to the actual radiation code : RTTOV
 
     ZEFF_PTOP(:,:) = RMDI
     ZEFF_NE  (:,:) = RMDI
@@ -870,27 +940,32 @@ IF(LLRAD1C) THEN
       ZCIWF5 = 0.0_JPRB
     ENDIF
 
-!    IF(ISENSOR == MSENSOR_AIRS) THEN
-!    CALL RADTRCLD(ZZEANG,ICOEF,IMXBDY,ICOUNT,ZVPOBS,KDLEN,ILEN,ISENSOR,&
-!     & ZTQOPP5,ZPS5,ZTS5,ZLS5,ZT2M_TOVS5,ZQ2M_TOVS5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),&
-!     & ZEM5,ZOBS,&
-!     & ZTF5,ZCLWF5,ZCIWF5,ZCCF5,ZPRESF5,ZPRESH5,&
-!     & ZRADM,ZEFF_PTOP,ZEFF_NE,ICLDFLG)  
-!    ELSE
     CALL RADTRCLD(ZZEANG,ICOEF,IMXBDY,ICOUNT,ZVPOBS,KDLEN,ILEN,ISENSOR,&
      & ZTQOPP5,ZPS5,ZTS5,ZLS5,ZT2M_TOVS5,ZQ2M_TOVS5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),&
      & ZEM5,ZOBSC,&
      & ZTF5,ZCLWF5,ZCIWF5,ZCCF5,ZPRESF5,ZPRESH5,&
-     & ZRADM,ZEFF_PTOP,ZEFF_NE,ICLDFLG)  
-!    END IF
+     & ZRADM,ZEFF_PTOP,ZEFF_NE)  
 
-!*          6.2.2  Neural network bias correction for AIRS
+!*          6.2.3  Neural network bias correction for AIRS
 
     IF(LNNBC .AND. ISENSOR == MSENSOR_AIRS) THEN
       ALLOCATE(ZNNBIAS(ILEN,IMXBDY))
       CALL RAD1CNNE(ILEN,IMXBDY,ZVPOBS(1:ILEN,:),ZOBS(1:ILEN,:),ZRADM(1:ILEN,:,1),&
          & ZPS5(1:ILEN),ZTS5(1:ILEN),ZLS5(1:ILEN),ZZEANG(1:ILEN),ZLAT(1:ILEN),ZLON(1:ILEN),&
          & ZEM5(1:ILEN,:),ZTQOPP5(1:ILEN,:,:),ZNNBIAS)
+    ENDIF
+    
+!*          6.2.4 AIRS cloud detection using band-ranked channels 
+  
+    IF ((ISENSOR == MSENSOR_AIRS) .AND. LECMWF) THEN
+      DO JOBS = 1,ILEN
+        IMETHOD = 1 !-> USE DIGITAL FILTER FOR NOW (CHI-SQUARED = 2)
+        IMINLEV = MAXLOC( ZPRESF5(JOBS,:) , MASK =  ZPRESF5(JOBS,:)/100.0_JPRB < 200._JPRB )
+        CALL CLOUD_DETECT(IMETHOD,IMXBDY,IMINLEV(1), NFLEVG+1,&
+             & NINT(ZVPOBS(JOBS,:)),                          &
+             & ZRADM(JOBS,:,1),ZOBSC(JOBS,:),                 &
+             & ZRADM(JOBS,:,3),ICLDFLG(JOBS,:))  
+      ENDDO
     ENDIF
 
 !*          6.3.1   Save departures to ODB
@@ -929,7 +1004,6 @@ IF(LLRAD1C) THEN
 ! Modify bias-correction over land for channel 4
 ! This is for testing purposes only and should be ultimately
 !    removed  (needs extra land sea bias file    )
-              ICHAN=NINT(ROBODY(JBODY,MDBPPP))
               IF(ICHAN == 4         .AND. &
                & ZTS5(JOBS) >= 273. .AND. &
                & ZLS5(JOBS) >= 0.01 ) &

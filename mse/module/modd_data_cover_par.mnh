@@ -87,4 +87,10 @@ INTEGER                                :: NDATA_WALL_LAYER
 !
 CHARACTER(LEN=60), DIMENSION(JPCOVER,2) :: CNAMES
 !---------------------------------------------------------------------------------
+!
+! reference height for CDN averaging
+!
+REAL                                :: XCDREF = 20.
+!
+!---------------------------------------------------------------------------------
 END MODULE MODD_DATA_COVER_PAR

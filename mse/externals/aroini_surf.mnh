@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE AROINI_SURF(KDIM,KSV,KSWB,KEXTI,KEXTJ,PCO2,              &
+      SUBROUTINE AROINI_SURF(KDIM,KGPTOT_CAP,KPROMA,KSV,KSWB,KEXTI,KEXTJ,PCO2,&
                           PGEMU, PGELAM, PSOVR, PSINDEL, PCOSDEL,         &
                           PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD,PSW_BANDS         )
 !     #######################################################
@@ -37,16 +37,23 @@
 !
 !
 !
-USE MODD_TYPE_DATE_SURF
-USE MODD_SURF_PAR, ONLY   : XUNDEF
-USE MODD_NSV,      ONLY   : CSV, NSV_CHEMBEG, NSV_CHEMEND
+USE MODD_PARAMETERS, ONLY   : XUNDEF
+USE MODD_NSV,        ONLY   : CSV, NSV_CHEMBEG, NSV_CHEMEND
 !
-USE MODD_ARO_INI_SURF, ONLY : CLUOUTARO, NLUOUTARO, &
-                              CINIFILEARO, COUTFMFILEARO, &
-                              CMODEARO,                   &
-                              NIUARO, NJUARO, NIBARO, NJBARO, NIEARO, NJEARO, &
-                              NMASDEVARO,NDESINFM,NDESOUTFM,XLON0,XRPK,XBETA, &
-                              NEXTIARO, NEXTJARO, NGPTOTARO
+USE MODD_IO_SURF_ARO, ONLY :  COUT, NLUOUT, &
+                              CFILE, COUTFILE, &
+                              CMODE,                &
+                              NIU, NJU, NIB, NJB, NIE, NJE, NI, NJ,&
+                              NEXTI, NEXTJ, NGPTOT, NPROMA, NBLOCK,&
+                              NBLOCKTOT, NINDX1, NINDX2, NKPROMA,  &
+                              NMASDEV, NCOUNT_TOT, LREAD, LCOUNT,  &
+                              NCOUNT, XGPG,                        &
+                              NDESINFM,NDESOUTFM,XLON0,XRPK,XBETA, &
+                              NGPTOT_CAP
+USE MODD_NSV,      ONLY   : CSV, NSV_CHEMBEG, NSV_CHEMEND, &
+                            NSV_AERBEG, NSV_AEREND, &
+                            NSV_DSTBEG, NSV_DSTEND
+
 !
 USE MODI_FMREAD
 USE MODI_FMWRIT
@@ -60,6 +67,8 @@ IMPLICIT NONE
 !              -------------------------
 !
 INTEGER,  INTENT(IN)    :: KDIM       ! DIM of array
+INTEGER,  INTENT(IN)    :: KGPTOT_CAP ! DIM of array excepted upper E aladin zone
+INTEGER,  INTENT(IN)    :: KPROMA     ! NPROMA
 INTEGER,  INTENT(IN)    :: KSWB       ! number of SW bands
 INTEGER,  INTENT(IN)    :: KSV        ! number of passiv scalars 
                                       !for chemical scheme
@@ -91,84 +100,95 @@ CHARACTER (LEN=16) :: YRECFM  ! Name of the desired field in LFIFM file
 
 INTEGER            :: NIMAX_ll,NJMAX_ll
 
-TYPE (DATE_TIME)   :: TTIME
+
+INTEGER, DIMENSION(3)  :: IDATE
+REAL                   :: ZTIME
 REAL, DIMENSION(:), ALLOCATABLE  :: ZCO2
 REAL, DIMENSION(:), ALLOCATABLE  :: ZRHODREF
 REAL, DIMENSION(:), ALLOCATABLE  :: ZZENITH
 REAL, DIMENSION(:), ALLOCATABLE  :: ZAZIM
 CHARACTER(LEN=6), DIMENSION(:) , ALLOCATABLE  :: YSV
-INTEGER :: JLAYER
+INTEGER :: JLAYER,IYPROC
+!
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZW1, ZW2
+REAL, DIMENSION(:),   ALLOCATABLE :: ZW3, ZW4
 !-------------------------------------------------------------------------------
 
 !
 ! ** IO initialisation
 !
-CMODEARO='RUN   '
+CMODE='RUN   '
 !
 !    Ouverture fichier listing
 !
-CLUOUTARO='OUTPUT_LISTING'
-CALL FMATTR(CLUOUTARO,CLUOUTARO,NLUOUTARO,IRESP)
-OPEN(UNIT=NLUOUTARO,FILE=CLUOUTARO,FORM='FORMATTED')
+COUT='OUTPUT_LISTING'
+CALL FMATTR(COUT,COUT,NLUOUT,IRESP)
+OPEN(UNIT=NLUOUT,FILE=COUT,FORM='FORMATTED')
 !
 !    Ouverture fichier FM-initial
 !
-CINIFILEARO='TEST'
-CALL FMOPEN('TEST','OLD',CLUOUTARO,0,2,1,ININAR,IRESP)
+CFILE='TEST'
+CALL FMOPEN('TEST','OLD',COUT,0,2,1,ININAR,IRESP)
 !
 !    Lecture dimensions dans fichier FM-initial
 !
 YRECFM='IMAX'
-CALL FMREAD(CINIFILEARO,YRECFM,CLUOUTARO,ILEN,NIMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
+CALL FMREAD(CFILE,YRECFM,COUT,ILEN,NIMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
 YRECFM='JMAX'
-CALL FMREAD(CINIFILEARO,YRECFM,CLUOUTARO,ILEN,NJMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
+CALL FMREAD(CFILE,YRECFM,COUT,ILEN,NJMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
 !
 !
 !    Lecture de la date
 !
-YRECFM='DTCUR' 
-CALL FMREAD(CINIFILEARO,YRECFM,CLUOUTARO,ILEN,TTIME,IGRID,ILENCH,YCOMMENT,IRESP)
+YRECFM='DTCUR%TDATE'
+CALL FMREAD(CFILE,YRECFM,COUT,ILEN,IDATE,IGRID,ILENCH,YCOMMENT,IRESP)
+YRECFM='DTCUR%TIME'
+CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ZTIME,IGRID,ILENCH,YCOMMENT,IRESP)
 !
 !
 !    Lecture de parametres de projection
 !
 !
-CALL FMREAD(CINIFILEARO,'LON0',CLUOUTARO,ILEN,XLON0,IGRID,ILENCH,YCOMMENT,IRESP)
-CALL FMREAD(CINIFILEARO,'RPK',CLUOUTARO,ILEN,XRPK,IGRID,ILENCH,YCOMMENT,IRESP)
-CALL FMREAD(CINIFILEARO,'BETA',CLUOUTARO,ILEN,XBETA,IGRID,ILENCH,YCOMMENT,IRESP)
+CALL FMREAD(CFILE,'LON0',COUT,ILEN,XLON0,IGRID,ILENCH,YCOMMENT,IRESP)
+CALL FMREAD(CFILE,'RPK',COUT,ILEN,XRPK,IGRID,ILENCH,YCOMMENT,IRESP)
+CALL FMREAD(CFILE,'BETA',COUT,ILEN,XBETA,IGRID,ILENCH,YCOMMENT,IRESP)
 !
 !
-NIUARO=NIMAX_ll+2
-NJUARO=NJMAX_ll+2
-NIBARO=2
-NJBARO=2
-NIEARO=NIMAX_ll+1
-NJEARO=NJMAX_ll+1
-NEXTIARO=KEXTI
-NEXTJARO=KEXTJ
-NGPTOTARO=KDIM
+NI=NIMAX_ll
+NJ=NJMAX_ll
+NIU=NIMAX_ll+2
+NJU=NJMAX_ll+2
+NIB=2
+NJB=2
+NIE=NIMAX_ll+1
+NJE=NJMAX_ll+1
+NEXTI=KEXTI
+NEXTJ=KEXTJ
+NGPTOT=KDIM
+NGPTOT_CAP=KGPTOT_CAP
+NPROMA=KPROMA
 !
 !
 !    Lecture version Meso-NH origine fichier FM-initial
 !
-CALL FMREAD(CINIFILEARO,'MASDEV',CLUOUTARO,ILEN,NMASDEVARO,IGRID,ILENCH,YCOMMENT,IRESP)
+CALL FMREAD(CFILE,'MASDEV',COUT,ILEN,NMASDEV,IGRID,ILENCH,YCOMMENT,IRESP)
 !
 !    Ouverture fichiers FM-sortie
 ! ATTENTION IL FAUT UN FICHIER PAR PAS DE SORTIE....
 ! IL FAUT AUSSI REMPLIR CERTAINS ArTICLES DANS LE FICHIER DE SORTIE
 !
-COUTFMFILEARO='SORTIE'
+COUTFILE='SORTIE'
 !
 !    Unité logique fichier .des entree
 !
-YDESFM=ADJUSTL(ADJUSTR(CINIFILEARO)//'.des')
-CALL FMLOOK(YDESFM, CLUOUTARO,NDESINFM, IRESP)
+YDESFM=ADJUSTL(ADJUSTR(CFILE)//'.des')
+CALL FMLOOK(YDESFM, COUT,NDESINFM, IRESP)
 !
 !
 !    Unité logique fichier .des sortie
 !
-!YDESFM=ADJUSTL(ADJUSTR(COUTFMFILEARO)//'.des')
-!CALL FMLOOK(YDESFM, CLUOUTARO,NDESOUTFM, IRESP)
+!YDESFM=ADJUSTL(ADJUSTR(COUTFILE)//'.des')
+!CALL FMLOOK(YDESFM, COUT,NDESOUTFM, IRESP)
 !
 !
 ALLOCATE(YSV(KSV))
@@ -186,14 +206,10 @@ ZCO2(:)=PCO2
 !
 ! Astronomic parameter initialisation
 !
-CALL INI_SUN(PGEMU, PGELAM,TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DAY, TTIME%TIME, &
+CALL INI_SUN(PGEMU, PGELAM,IDATE(1),IDATE(2),IDATE(3), ZTIME, &
               PSOVR, PSINDEL, PCOSDEL,     &
              ZZENITH, PAZIMSOL=ZAZIM)
 
-!
-! Model number initialisation (or later NPROMA bloc number)
-!
-CALL GOTO_SURFEX(1)
 
 !
 ! Externalised Surface Initialisation
@@ -205,26 +221,89 @@ IF (KSV > 0) THEN
   DO JLAYER=1,SIZE(CSV,1)
     YSV(JLAYER) = TRIM(CSV(JLAYER))
   END DO
-  DO JLAYER=NSV_CHEMBEG,NSV_CHEMEND
-    YSV(JLAYER) = '#'//TRIM(CSV(JLAYER-NSV_CHEMBEG+1))
+  DO JLAYER=NSV_DSTBEG,NSV_DSTEND
+    YSV(JLAYER) = TRIM(CSV(JLAYER))
   END DO
-  !DO JLAYER=NSV_AERBEG,NSV_AEREND
-  !  YSV(JLAYER) = '@'//TRIM(CSV(JLAYER-NSV_AERBEG+1))
-  !END DO
+  DO JLAYER=NSV_CHEMBEG,NSV_CHEMEND
+    YSV(JLAYER) = '#'//TRIM(CSV(JLAYER))
+  END DO
+  DO JLAYER=NSV_AERBEG,NSV_AEREND
+    YSV(JLAYER) = '@'//TRIM(CSV(JLAYER))
+  END DO
+
 !
 ENDIF
 
-CALL INIT_SURF_ATM_n('AROME ','ALL',                                        &
-                     KDIM,                                                  &
-                     KSV, 6,                                        &
-                     YSV,ZCO2,ZRHODREF,                                     &
-                     ZZENITH,ZAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,             &
-                     PEMIS,PTSRAD,                                          &
-                     TTIME%TDATE%YEAR, TTIME%TDATE%MONTH,                   &
-                     TTIME%TDATE%DAY,  TTIME%TIME,                          &
-                     '                            ','      ',               &
-                     'OK'                                                   )
 !
+! Model number initialisation (or later NPROMA bloc number)
+CALL WHICHPROC(IYPROC)
+!
+PDIR_ALB= XUNDEF
+PSCA_ALB= XUNDEF
+PEMIS= XUNDEF
+PTSRAD= XUNDEF
+
+!
+NBLOCKTOT = (NGPTOT_CAP-1)/NPROMA + 1
+!
+NCOUNT_TOT = 0 ! number of 2D fields to read
+!
+DO NBLOCK = 1, NBLOCKTOT
+  print*, 'aroini_surf.mnh, processor # ',IYPROC,' : reading surface number NBLOCK=', NBLOCK,'/',NBLOCKTOT
+  NCOUNT     = 0
+  NINDX1=1+(NBLOCK-1)*NPROMA
+  NINDX2=MIN(NBLOCK*NPROMA,NGPTOT_CAP)
+  NKPROMA=NINDX2-NINDX1+1
+  LCOUNT=(NBLOCK==1)
+  LREAD =(NBLOCK<=2)
+
+  IF (NBLOCK==2) THEN
+    print*, 'aroini_surf.mnh, processor # ',IYPROC,' : total number of 2D fields to read is NCOUNT_TOT=', NCOUNT_TOT
+    ALLOCATE(XGPG(NGPTOT_CAP,NCOUNT_TOT))
+    XGPG = XUNDEF
+  END IF
+
+  CALL GOTO_SURFEX(NBLOCK)
+
+  ALLOCATE(ZW1(NKPROMA,KSWB))
+  ALLOCATE(ZW2(NKPROMA,KSWB))
+  ALLOCATE(ZW3(NKPROMA))
+  ALLOCATE(ZW4(NKPROMA))
+
+  CALL INIT_SURF_ATM_n('AROME ','ALL',                                        &
+                       NKPROMA,                                               &
+                       KSV, 6,                                                &
+                       YSV,ZCO2(NINDX1:NINDX2),ZRHODREF(NINDX1:NINDX2),       &
+                       ZZENITH(NINDX1:NINDX2),ZAZIM(NINDX1:NINDX2),PSW_BANDS, &
+                       ZW1, ZW2, ZW3, ZW4,                                    &
+                       IDATE(1), IDATE(2), IDATE(3), ZTIME,                   &
+                       '                            ','      ',               &
+                       'OK'                                                   )
+
+  DO JLAYER=1,KSWB
+    PDIR_ALB(NINDX1:NINDX2,JLAYER) = ZW1(:,JLAYER)
+    PSCA_ALB(NINDX1:NINDX2,JLAYER) = ZW2(:,JLAYER)
+  END DO
+  PEMIS (NINDX1:NINDX2) = ZW3(:)
+  PTSRAD(NINDX1:NINDX2) = ZW4(:)
+
+  DEALLOCATE(ZW1)
+  DEALLOCATE(ZW2)
+  DEALLOCATE(ZW3)
+  DEALLOCATE(ZW4)
+END DO
+!
+IF (NBLOCKTOT > 1) DEALLOCATE(XGPG)
+print*, 'aroini_surf.mnh, processor # ',IYPROC,' : All surface blocks have been read'
+!
+!
+!-------------------------------------------------------------------------------
+!ALLOCATE(ZW3(NGPTOT))
+!ZW3 = 0.
+!CALL WHICHPROC(IYPROC)
+!CALL ARO_SURF_DIAG( 0, 1, IYPROC, NGPTOT,      &
+!                   ZW3, ZW3, ZW3, ZW3, ZW3, ZW3) 
+!DEALLOCATE(ZW3)
 !
 !-------------------------------------------------------------------------------
 !

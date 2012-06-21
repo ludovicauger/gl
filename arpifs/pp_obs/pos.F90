@@ -161,6 +161,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARFPOS  , ONLY : JPOSFSU  ,JPOSVX2
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPPM     ,LVOR     ,&
  & LUVDER  
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT0   , ONLY : LFPART2  ,LNHDYN   ,LSPRT
 USE YOMDYNA  , ONLY : NVDVAR
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
@@ -183,8 +184,6 @@ USE YOMAFN   , ONLY : TFP_ABS  ,TFP_CLF  ,TFP_DIV  ,TFP_ETH  ,TFP_FIS  ,&
  & TFP_GR   ,TFP_TKE  ,TFP_AERO ,TFP_CUF1 ,TFP_CUF2 ,TFP_CUF3 ,&
  & TFP_CUF4 ,TFP_CUF5
 USE YOMPHYDS , ONLY : NVEXTRAGB 
-USE YOPHNC   , ONLY : LENCLD2
-USE YOMNCL   , ONLY : GPCLOUD
 USE YOM_YGFL , ONLY : NGFL_EXT, NAERO
 
 !     ------------------------------------------------------------------
@@ -307,6 +306,8 @@ LOGICAL :: LLBELSH(NPROMA,KOPLEV,0:1), LLBLESH(KOPLEV,0:1)
 !     === LOCAL MODEL VARIABLES (full levels, except ZWWT0 : half levels) ==
 
 REAL(KIND=JPRB) ::    ZUT0  (NPROMA,0:NFLEVG),    ZVT0  (NPROMA,0:NFLEVG)
+REAL(KIND=JPRB) ::    ZUH   (NPROMA,0:NFLEVG),    ZVH   (NPROMA,0:NFLEVG)
+REAL(KIND=JPRB) ::    ZX0   (NPROMA,NFLEVG),      ZWUV  (NPROMA,NFLEVG)
 REAL(KIND=JPRB) ::    ZTT0  (NPROMA,0:NFLEVG),    ZQT0  (NPROMA,0:NFLEVG)
 REAL(KIND=JPRB) ::    ZLT0  (NPROMA,0:NFLEVG),    ZIT0  (NPROMA,0:NFLEVG)
 REAL(KIND=JPRB) ::    ZPDT0 (NPROMA,0:NFLEVG)
@@ -501,6 +502,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpept.intfb.h"
 #include "gpgeo.intfb.h"
 #include "gpgrgeo.intfb.h"
+#include "gpxx.intfb.h"
+#include "gphlwi.intfb.h"
+#include "gphluv.intfb.h"
 #include "gpgrxyb.intfb.h"
 #include "gpgw.intfb.h"
 #include "gpiet.intfb.h"
@@ -674,15 +678,11 @@ DO JLEV = 1 , NFLEVG
     ENDIF
     IF (LDL) THEN
       ZLT0(JROF,JLEV) = PL(JROF,JLEV)
-    ELSEIF (LENCLD2) THEN
-      ZLT0(JROF,JLEV) = GPCLOUD(JROF,NFLEVG+JLEV,IBLK)
     ELSE
       ZLT0(JROF,JLEV) = 0.0_JPRB
     ENDIF
     IF (LDI) THEN
       ZIT0(JROF,JLEV) = PI(JROF,JLEV)
-    ELSEIF (LENCLD2) THEN
-      ZIT0(JROF,JLEV) = GPCLOUD(JROF,2*NFLEVG+JLEV,IBLK)
     ELSE
       ZIT0(JROF,JLEV) = 0.0_JPRB
     ENDIF
@@ -693,8 +693,6 @@ DO JLEV = 1 , NFLEVG
 !    ENDIF
     IF (LDA) THEN
       ZAT0(JROF,JLEV) = PA(JROF,JLEV)
-    ELSEIF (LENCLD2) THEN
-      ZAT0(JROF,JLEV) = GPCLOUD(JROF,JLEV,IBLK)
     ELSE
       ZAT0(JROF,JLEV) = 0.0_JPRB
     ENDIF
@@ -766,8 +764,9 @@ ENDDO
 
 IF (LL_MG .OR. LL_Z .OR. CDCONF == 'H' .OR. LLTDER .OR.&
    & LLAERO .OR. LL_T .OR. LL_THPW .OR. LL_MOCO) THEN  
-  CALL GPRCP (NPROMA,KST,KND,NFLEVG,ZQT0(1,1),ZIT0(1,1),&
-   &  ZLT0(1,1),ZRRT0(1,1),ZSNT0(1,1),ZGRT0(1,1),ZCP0,ZR0,ZKAP0)  
+  CALL GPRCP (NPROMA,KST,KND,NFLEVG,PQ=ZQT0(1,1),PQI=ZIT0(1,1),&
+   &  PQL=ZLT0(1,1),PQR=ZRRT0(1,1),PQS=ZSNT0(1,1),PQG=ZGRT0(1,1),&
+   &  PCP=ZCP0,PR=ZR0,PKAP=ZKAP0)  
 ENDIF
 
 !*      1.2.1b  PRELIMINAR COMPUTATION OF RT and its horizontal derivatives
@@ -892,7 +891,16 @@ IF (LL_VD.OR.LL_VW.AND.(.NOT.LFPART2)) THEN
     IF (NVDVAR == 3) THEN
       ZDVER0(KST:KND,1:NFLEVG)=PSVD(KST:KND,1:NFLEVG)
     ELSEIF (NVDVAR == 4) THEN
-      CALL ABOR1(' POS: computation of dver not ready for NVDVAR = 4')
+      ! compute interpolation weights
+      CALL GPHLWI(NPROMA,KST,KND,ZLNPR,ZALPH,ZWUV,'GPHLWI')  
+      ! interpolate wind into half levels
+      CALL GPHLUV(NPROMA,KST,KND,ZWUV,ZUT0(1,1),ZVT0(1,1),ZUH,ZVH,'GPHLUV')
+      CALL GPXX(NFLEVG,NPROMA,KST,KND,ZGPHL,ZGPHM,ZLNPR, &
+       & ZRNHPPI_HYD,PT,ZR0,ZUT0(1,1),ZVT0(1,1),ZUH,ZVH,ZX0)
+      ZDVER0(KST:KND,1:NFLEVG)= &
+       & PSVD(KST:KND,1:NFLEVG)-ZX0(KST:KND,1:NFLEVG)
+      ! see above  
+      !      CALL ABOR1(' POS: computation of dver not ready for NVDVAR = 4')
       ! * in this case, compute X (array ZX0) by calling routine GPXX,
       !   then use the NVDVAR == 3 formula with replacing PSVD by (PSVD-X).
       !nyc ZDVER0(KST:KND,1:NFLEVG)= &
@@ -1603,7 +1611,11 @@ ENDIF
 !*      2.1.8   RELATIVE HUMIDITY :
 
 IF (LL_HU) THEN
-  ZRHMAX=1.0_JPRB
+  IF (LECMWF) THEN
+    ZRHMAX=2.0_JPRB
+  ELSE
+    ZRHMAX=1.0_JPRB
+  ENDIF  
   ZRHMIN=0.0_JPRB
   IF (CDCONF /= 'M') THEN
     ILOLEV = 1

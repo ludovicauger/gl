@@ -108,7 +108,7 @@ REAL(KIND=JPRB) :: ZUEN(KLON,KLEV),     ZVEN(KLON,KLEV),&
  & ZMFUU(KLON,KLEV),    ZMFDU(KLON,KLEV),&
  & ZMFUV(KLON,KLEV),    ZMFDV(KLON,KLEV)
 
-INTEGER(KIND=JPIM) :: IK, IKB, JK, JL, JIT, JITER
+INTEGER(KIND=JPIM) :: IK, IKB, JK, JL
 
 REAL(KIND=JPRB) :: ZZP, ZIMP, ZTSPHY
 !       ALLOCATABLE ARAYS
@@ -122,7 +122,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CUDUDV',0,ZHOOK_HANDLE)
 ZIMP=1.0_JPRB-RMFSOLUV
-ZTSPHY=1._JPRB/PTSPHY
+ZTSPHY=1.0_JPRB/PTSPHY
 
 ALLOCATE(ZDUDT(KLON,KLEV))
 ALLOCATE(ZDVDT(KLON,KLEV))
@@ -138,13 +138,8 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
-JITER=1
-!IF(RMFSOLUV>0.0_JPRB) JITER=2
 !----------------------------------------------------------------------
 
-DO JIT=1,JITER
-
-  IF(JIT==2) ZIMP=1._JPRB
 
 !*    1.0          CALCULATE FLUXES AND UPDATE U AND V TENDENCIES
 !                  ----------------------------------------------
@@ -162,7 +157,7 @@ DO JIT=1,JITER
   ENDDO
   
 ! linear fluxes below cloud
-  if(rmfsoluv==0._JPRB) then
+  IF(RMFSOLUV==0.0_JPRB) THEN
     DO JK=KTOPM2,KLEV
     !DIR$ IVDEP
     !OCL NOVREC
@@ -180,7 +175,7 @@ DO JIT=1,JITER
         ENDIF
       ENDDO
     ENDDO
-  endif
+  ENDIF
 
 !*    1.2          COMPUTE TENDENCIES
 !                  ------------------
@@ -209,7 +204,7 @@ DO JIT=1,JITER
   
   ENDDO
 
-  IF ( ZIMP==1.0_JPRB ) THEN
+  IF ( RMFSOLUV==0.0_JPRB ) THEN
 
 !*    1.3          UPDATE TENDENCIES
 !                  -----------------
@@ -247,17 +242,18 @@ DO JIT=1,JITER
       DO JK=KTOPM2,KLEV
          IK=JK+1
          DO JL=KIDIA,KFDIA
-          ! LLCUMBAS(JL,JK)=LDCUM(JL).AND.JK>=KCTOP(JL)-1.AND.JK<=KCBOT(JL)
            LLCUMBAS(JL,JK)=LDCUM(JL).AND.JK>=KCTOP(JL)-1 
            IF(LLCUMBAS(JL,JK)) THEN
              ZZP=RMFSOLUV*ZDP(JL,JK)*PTSPHY
              ZMFUU(JL,JK)=-ZZP*(PMFU(JL,JK)+PMFD(JL,JK))
              ZDUDT(JL,JK) = ZDUDT(JL,JK)*PTSPHY+ZUEN(JL,JK)
              ZDVDT(JL,JK) = ZDVDT(JL,JK)*PTSPHY+ZVEN(JL,JK)
+           ! ZDUDT(JL,JK) = (PTENU(JL,JK)+ZDUDT(JL,JK))*PTSPHY+ZUEN(JL,JK)
+           ! ZDVDT(JL,JK) = (PTENV(JL,JK)+ZDVDT(JL,JK))*PTSPHY+ZVEN(JL,JK)
              IF(JK<KLEV) THEN
-               ZB(JL,JK)=1._JPRB+ZZP*(PMFU(JL,IK)+PMFD(JL,IK))
+               ZB(JL,JK)=1.0_JPRB+ZZP*(PMFU(JL,IK)+PMFD(JL,IK))
              ELSE
-               ZB(JL,JK)=1._JPRB
+               ZB(JL,JK)=1.0_JPRB
              ENDIF
            ENDIF
          ENDDO
@@ -282,8 +278,8 @@ DO JIT=1,JITER
            IF(LLCUMBAS(JL,JK)) THEN
              PTENU(JL,JK)=PTENU(JL,JK)+(ZR1(JL,JK)-ZUEN(JL,JK))*ZTSPHY
              PTENV(JL,JK)=PTENV(JL,JK)+(ZR2(JL,JK)-ZVEN(JL,JK))*ZTSPHY
-           ! ZUEN(JL,JK)=ZR1(JL,JK)
-           ! ZVEN(JL,JK)=ZR2(JL,JK)
+           ! PTENU(JL,JK)=(ZR1(JL,JK)-ZUEN(JL,JK))*ZTSPHY
+           ! PTENV(JL,JK)=(ZR2(JL,JK)-ZVEN(JL,JK))*ZTSPHY
            ENDIF
          ENDDO
       ENDDO
@@ -295,7 +291,6 @@ DO JIT=1,JITER
      
    ENDIF
 !----------------------------------------------------------------------
-ENDDO
 
 DEALLOCATE(ZDP)
 DEALLOCATE(ZDVDT)

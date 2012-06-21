@@ -22,14 +22,16 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      Modified    01/2006 : sea flux parameterization.
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_DIAG_WATFLUX_n,ONLY : N2M, LSURF_BUDGET,             &
+USE MODD_DIAG_WATFLUX_n,ONLY : N2M, LSURF_BUDGET, LCOEF,      &
                                XRN, XH, XLE, XGFLUX,          &
-                               XRI, XT2M, XQ2M, XZON10M, XMER10M
+                               XRI, XCD, XCH, XCE,            &
+                               XT2M, XQ2M, XZON10M, XMER10M
 USE MODD_CH_WATFLUX_n,  ONLY : XDEP, CCH_DRY_DEP, CCH_NAMES, NBEQ
 !
 USE MODI_INIT_IO_SURF_n
@@ -98,7 +100,30 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XGFLUX(:),IRESP,HCOMMENT=YCOMMENT)
 END IF
 !
 !
-!*       4.     parameters at 2 and 10 meters :
+!*       4.     Transfer coefficients
+!               ---------------------
+!
+IF (LCOEF) THEN
+
+YRECFM='CD_WAT'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XCD(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='CH_WAT'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XCH(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='CE_WAT'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XCE(:),IRESP,HCOMMENT=YCOMMENT)
+!
+END IF
+!
+!
+!*       5.     parameters at 2 and 10 meters :
 !               -----------------------------
 !
 IF (N2M>=1) THEN
@@ -126,7 +151,7 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XMER10M(:),IRESP,HCOMMENT=YCOMMENT)
 END IF
 !
 !
-!*       5.     chemical diagnostics:
+!*       6.     chemical diagnostics:
 !               --------------------
 !
 IF (NBEQ>0 .AND. CCH_DRY_DEP=="WES89 ") THEN

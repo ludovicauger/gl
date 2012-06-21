@@ -1,0 +1,15 @@
+!     ######spl
+MODULE MODI_DIAG_MISC_TEB_n
+!####################
+!
+INTERFACE
+!
+       SUBROUTINE DIAG_MISC_TEB_n (PANTH)
+!
+       REAL, DIMENSION(:), INTENT(IN) :: PANTH   ! anthropogenic flux
+!
+       END SUBROUTINE DIAG_MISC_TEB_n
+!
+END INTERFACE
+!
+END MODULE MODI_DIAG_MISC_TEB_n

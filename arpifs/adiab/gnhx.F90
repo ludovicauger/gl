@@ -235,7 +235,8 @@ CALL GPGRXYB(KPROMA,KSTART,KEND,NFLEVG,VC,VBH,&
 ! computation of R, cp, kappa
 ! -----
 
-CALL GPRCP(KPROMA,KSTART,KEND,NFLEVG,PQ,PI,PL,PR,PS,PG,ZCP,ZR,ZKAPPA)  
+CALL GPRCP(KPROMA,KSTART,KEND,NFLEVG,PQ=PQ,PQI=PI,PQL=PL,PQR=PR,PQS=PS,PQG=PG,&
+ & PCP=ZCP,PR=ZR,PKAP=ZKAPPA)  
 
 ! -----
 ! computation of pre/prehyd and some other "pressure departure" quantities

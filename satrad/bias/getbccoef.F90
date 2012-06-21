@@ -51,11 +51,10 @@ DO ip = 0, knpred
     IF (ip==4) jp = 3  ! Total column water
     IF (ip==7) jp = 4  ! Wind speed (10m)
   ENDIF
-  IF (jp==0) jp = jmx+1 ! Constant
-  IF (jp<1) CALL ABOR1('GETBCCOEF: Invalid predictor')
-  IF (jp>jmx+1) THEN
+  IF (jp>jmx) THEN
     PBCF(ip) = 0.0
   ELSE
+    IF (jp==0) jp = jmx+1 ! Constant
     IF (BCCOEF(kchan+kchoff,jp)%MSETUPBCC==JPSETUPB) THEN
       PBCF(ip) = BCCOEF(kchan+kchoff,jp)%DATACO(kseries,ksatid,ksubtype)
     ELSE

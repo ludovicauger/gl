@@ -110,7 +110,7 @@ C overwrite from 204 to 241 nm (Herzberg continuum)
          CALL addpnt(x1,y1,kdata,icount,x1(icount)*(1.+deltax),0.)
          CALL addpnt(x1,y1,kdata,icount,            1.e38,0.)
 
-      CALL inter2(nw,wl,yg,icount,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,icount,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, fil
          STOP

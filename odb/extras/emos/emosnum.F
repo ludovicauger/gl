@@ -68,7 +68,10 @@ C
       use f90_unix_env, only: getenv
 #endif
 
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT NONE
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 #include "grprs.h"
 C
@@ -83,13 +86,14 @@ C
       CHARACTER*35 CMESS
       CHARACTER*20 YNUMBER
 C
-      DATA INUMBER/000240/, ICOUNT/0/
+      DATA INUMBER/000281/, ICOUNT/0/
       DATA CMESS/'* EMOSLIB version number = ****** *'/
 C
 C ------------------------------------------------------------------
 C*    Section 1.   Initialise
 C ------------------------------------------------------------------
 C
+      IF (LHOOK) CALL DR_HOOK('EMOSNUM',0,ZHOOK_HANDLE)
   100 CONTINUE
 C
       IF( ICOUNT.EQ.0 ) THEN
@@ -115,5 +119,6 @@ C
 C
       EMOSNUM = INUMBER
 C
+      IF (LHOOK) CALL DR_HOOK('EMOSNUM',1,ZHOOK_HANDLE)
       RETURN
       END

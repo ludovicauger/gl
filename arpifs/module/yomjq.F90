@@ -15,9 +15,16 @@ MODULE YOMJQ
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPRB, JPIM
+USE GRIDPOINT_FIELDS
 
 IMPLICIT NONE
 SAVE
+
+LOGICAL :: LJQHCOR  ! Use horizontal correlations
+LOGICAL :: LJQVCOR  ! Use vertical   correlations
+LOGICAL :: LJQZERO  ! Model error without a Jq term (dangerous)
+
+REAL(KIND=JPRB) :: FJQCOST  ! Model error term of cost function
 
 ! ERRMODMN: Mean profiles of model error
 TYPE ERRMODMN_STRUCT
@@ -51,5 +58,9 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: NVALERR(:)
 
 ! Generate data for model error statistics
 LOGICAL :: LSTATMERR
+
+! Store M(x_i) for computation of M(x_i)-x_{i+1} in Jq.
+TYPE(GRIDPOINT_FIELD), ALLOCATABLE :: GPJQMODERR(:)
+TYPE(GRIDPOINT_FIELD), ALLOCATABLE :: GPJQMODER5(:)
 
 END MODULE YOMJQ

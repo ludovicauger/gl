@@ -1,11 +1,12 @@
 SUBROUTINE SUREO3
 !**** *SUREO3 - Sets up additional parameters for REO3 bias correction
+!               and thinning of REO3 data
 
 !     Antje Dethof      ECMWF        24/04/2003
 
 !     PURPOSE
 !     -------
-!     Set up info for reo3 bias correction
+!     Set up info for reo3 bias correction and reo3 thinning
 
 !**   INTERFACE
 !     ---------
@@ -17,7 +18,9 @@ SUBROUTINE SUREO3
 !     METHOD
 !     ------
 
-!     An REO3_BCOR info file is read (if provided) which contains
+!     Bias correction:
+!     ----------------
+!     A bcor_reo3 info file is read (if provided) which contains
 !     the parameter for the bias correction.
 !     This info file is an ASCII file,
 !     and it consists of subsequent blocks of the following,
@@ -44,57 +47,80 @@ SUBROUTINE SUREO3
 !     Things outside "&reo3_bcor_in" and "/" and before "BEGIN REGRESSIONS"
 !     will be ignored.
 
+!     Thinning:
+!     ---------
+!     A thin_reo3 info file is read (if provided) which contains
+!     the parameters for the thinning. This info file is an ASCII file,
+!     and it consists of subsequent blocks of the following,
+!     one for each sensor that is to be thinned.
+
+!     A suite of parameters is set between "&reo3_thin_in" and "/",
+!     in the usual FORTRAN-90 namelist way. These parameters are:
+!     isensor            : The (BUFR) sensor ID of the data affected.
+!     zmind              : Size of first (small) thinning box (in degrees)
+!     zrind              : Size of second (bigger) thinning box (in degrees)
+
 !     EXTERNALS
 !     ---------
 
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Dethof      06-Aug-2004 Introduce reo thinning
 !---------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE yom_reo3_bcor, ONLY : reo3_bc_info,o3bc_info,nbc_info,jpmax_nam_len, jpmax_npreds
+USE yom_reo3_thin, ONLY : reo3_thin_info,o3thin_info,n_reo3_thin_info
 USE YOMTVRAD , ONLY : SATGRP_TABLE
 USE YOMCOCTP , ONLY : NSTRO3
 USE yomlun   , ONLY : nulout
 USE yomana   , ONLY : nandat
 USE YOMVAR   , ONLY : lreo3_bcor
+USE YOMOBS   , ONLY : LREO3THIN_NO_SQ
 USE YOMDB
 
 IMPLICIT NONE
 
 ! Local parameters
 INTEGER(KIND=JPIM), PARAMETER  :: iutmp=77
-CHARACTER(LEN=9) :: clreo3_bcor='bcor_reo3'
+CHARACTER(LEN=9) :: clreo3_bcor='bcor_reo3',clreo3_thin='thin_reo3'
 
 ! Local variables
 TYPE(reo3_bc_info), ALLOCATABLE, DIMENSION(:)   :: YL_TMP_O3BC_INFO ! Temporary 
 !                                                         storage for bcor info
-INTEGER(KIND=JPIM)             :: istat                   ! I/O status
-INTEGER(KIND=JPIM)             :: idate_start, idate_end  ! YYYYMMDD read in
-INTEGER(KIND=JPIM)             :: jcor                    ! counter
-CHARACTER(LEN=256)     :: cldum
+TYPE(reo3_thin_info), ALLOCATABLE, DIMENSION(:) :: YL_TMP_o3thin_INFO ! Temporary 
+!                                                         storage for thinning info
+INTEGER(KIND=JPIM)           :: istat                   ! I/O status
+INTEGER(KIND=JPIM)           :: idate_start, idate_end  ! YYYYMMDD read in
+INTEGER(KIND=JPIM)           :: jcor, jthin             ! counter
+CHARACTER(LEN=256)           :: cldum
+LOGICAL                      :: llfileok
 LOGICAL, ALLOCATABLE, DIMENSION(:)   :: llgood_reo3_info
-LOGICAL               :: llfileok
+LOGICAL, ALLOCATABLE, DIMENSION(:)   :: llgood_o3thin_info
 
 ! Namelist variables
-INTEGER(KIND=JPIM)                   :: isensor           ! SENSOR for which bcor is valid
-INTEGER(KIND=JPIM)                   :: isat_id           ! SATID for which bcor is valid
-INTEGER(KIND=JPIM)                   :: ipreds            ! Number of predictors
+INTEGER(KIND=JPIM)           :: isensor       ! SENSOR for which bcor is valid
+INTEGER(KIND=JPIM)           :: isat_id       ! SATID for which bcor is valid
+INTEGER(KIND=JPIM)           :: ipreds        ! Number of predictors
 CHARACTER(LEN=jpmax_nam_len),       &
  & DIMENSION(jpmax_npreds)   :: clpred_names  ! Names of predictors  
+CHARACTER(LEN=jpmax_nam_len) :: clbcor_inst   ! Name of indep. instrument used 
 REAL(KIND=JPRB), &
- & DIMENSION(jpmax_nam_len) ::zpred_min       ! Min pred value to use  
+ & DIMENSION(jpmax_nam_len)  :: zpred_min     ! Min pred value to use  
 REAL(KIND=JPRB), &
- & DIMENSION(jpmax_nam_len) ::zpred_max       ! Max pred value to use  
-CHARACTER(LEN=jpmax_nam_len):: clbcor_inst     ! Name of indep. instrument used 
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+ & DIMENSION(jpmax_nam_len)  :: zpred_max     ! Max pred value to use  
+REAL(KIND=JPRB)              :: zmind         ! size of first thinning box in degrees    
+REAL(KIND=JPRB)              :: zfind         ! size of 2nd thinning box in degrees    
+REAL(KIND=JPRB)              :: ZHOOK_HANDLE
 !                                                for bcor
 
 NAMELIST  /reo3_bcor_in/  isat_id,isensor,ipreds,clpred_names, &
  & zpred_min,zpred_max,clbcor_inst  
+
+NAMELIST  /reo3_thin_in/  isensor,zmind,zfind
 
 #include "openmp_obs.h"
 
@@ -109,8 +135,7 @@ IF (LHOOK) CALL DR_HOOK('SUREO3',0,ZHOOK_HANDLE)
 IF(.NOT. lreo3_bcor) THEN
   WRITE(nulout,*) 'INFO SUREO3: No bias correction for REO3.'
   nbc_info = 0
-  IF (LHOOK) CALL DR_HOOK('SUREO3',1,ZHOOK_HANDLE)
-  RETURN
+  GO TO 2
 ENDIF
 
 INQUIRE(FILE=TRIM(clreo3_bcor),EXIST=llfileok )
@@ -119,8 +144,7 @@ IF(.NOT. llfileok)THEN
   WRITE(nulout,*) 'ERROR SUREO3: Cannot read file '//TRIM(clreo3_bcor) 
   WRITE(nulout,*) 'No bias correction applied for REO3.'
   nbc_info = 0
-  IF (LHOOK) CALL DR_HOOK('SUREO3',1,ZHOOK_HANDLE)
-  RETURN
+  GO TO 2
 ELSE
   WRITE(nulout,*) 'INFO SUREO3: Opening '//TRIM(clreo3_bcor)
   OPEN(iutmp,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
@@ -229,8 +253,7 @@ nbc_info = COUNT(llgood_reo3_info)
 
 IF( nbc_info == 0 )THEN
   WRITE(nulout,*) 'INFO SUREO3: No bias correction provided for currently used satellites and sensors'
-  IF (LHOOK) CALL DR_HOOK('SUREO3',1,ZHOOK_HANDLE)
-  RETURN
+  GO TO 2 
 ENDIF
 
 ALLOCATE(o3bc_info(nbc_info))
@@ -257,6 +280,96 @@ DO jcor=1,nbc_info
     WRITE(nulout,FMT='(10(F12.6,1x))') &
      & o3bc_info(jcor)%coef(0:o3bc_info(jcor)%npreds)  
   ENDIF
+  WRITE(nulout,*) '-----------------------------------------------------'
+ENDDO
+
+!*      2.  READ file with reo3 thinning information
+!       ---------------------------------------------------
+
+2 CONTINUE
+
+!       2.1 Open file and set up
+
+IF(.NOT.LREO3THIN_NO_SQ ) THEN
+  WRITE(nulout,*) 'INFO SUREO3: No thinning for REO3.'
+  n_reo3_thin_info = 0
+  IF (LHOOK) CALL DR_HOOK('SUREO3',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+
+INQUIRE(FILE=TRIM(clreo3_thin),EXIST=llfileok )
+
+IF(.NOT. llfileok)THEN
+  WRITE(nulout,*) 'ERROR SUREO3: Cannot read file '//TRIM(clreo3_thin) 
+  WRITE(nulout,*) 'No thinning applied for REO3.'
+  n_reo3_thin_info = 0
+  IF (LHOOK) CALL DR_HOOK('SUREO3',1,ZHOOK_HANDLE)
+  RETURN
+ELSE
+  WRITE(nulout,*) 'INFO SUREO3: Opening '//TRIM(clreo3_thin)
+  OPEN(iutmp,FORM='FORMATTED',ACTION='READ',STATUS='OLD',   &
+   & FILE=TRIM(clreo3_thin))  
+ENDIF
+
+n_reo3_thin_info = 10   ! Maximum number of satellite/sensor combinations 
+                  ! for thinning 
+ALLOCATE(yl_tmp_o3thin_info(n_reo3_thin_info))
+ALLOCATE(llgood_o3thin_info(n_reo3_thin_info))
+llgood_o3thin_info = .FALSE.
+
+WRITE(nulout,*) 'INFO SUREO3: Reading REO3 thinning info'
+
+!       2.2   Read the thinning info file
+
+DO jthin = 1,n_reo3_thin_info 
+  isensor=-1
+
+!       2.2.1  Read the namelist part 
+
+  istat=0
+  READ(UNIT=iutmp, NML=reo3_thin_in, IOSTAT=istat)
+  IF (istat /= 0) THEN
+    EXIT
+  ENDIF
+
+!       2.2.2  Check that ozone data from this sensor actually exist
+  
+  llgood_o3thin_info(jthin) = ANY(satgrp_table%codetype == NSTRO3  .AND.  &
+   & satgrp_table%sensor   == isensor)   
+
+!       2.2.3 Store values
+
+  YL_TMP_o3thin_INFO(jthin)%sensor  = isensor
+  YL_TMP_o3thin_INFO(jthin)%rmind   = zmind
+  YL_TMP_o3thin_INFO(jthin)%rfind   = zfind
+
+ENDDO
+CLOSE(iutmp)
+
+!       2.3   Store reo3 thinning info in final place
+
+n_reo3_thin_info = COUNT(llgood_o3thin_info)
+
+IF( n_reo3_thin_info == 0 )THEN
+  WRITE(nulout,*) 'INFO SUREO3: No thinning info provided for currently used satellites and sensors'
+  IF (LHOOK) CALL DR_HOOK('SUREO3',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
+
+ALLOCATE(o3thin_info(n_reo3_thin_info))
+o3thin_info = PACK(YL_TMP_o3thin_INFO, MASK = llgood_o3thin_info)
+DEALLOCATE(YL_TMP_o3thin_INFO,llgood_o3thin_info)
+
+!       2.4   Give overview of information read
+
+WRITE(nulout,*) 'REO3 thinning information'
+WRITE(nulout,*) '================================'
+
+DO jthin=1,n_reo3_thin_info
+  WRITE(nulout,*) 'Sensor      : ', o3thin_info(jthin)%sensor
+  WRITE(nulout,*) 'First thinning box size: ', o3thin_info(jthin)%rmind
+  WRITE(nulout,*) 'Second thinning box size: ', o3thin_info(jthin)%rfind
+
   WRITE(nulout,*) '-----------------------------------------------------'
 ENDDO
 

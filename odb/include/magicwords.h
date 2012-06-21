@@ -4,6 +4,16 @@
 #ifndef _MAGICWORDS_H_
 #define _MAGICWORDS_H_
 
+/* 
+   To obtain unsigned int values, use f.ex. commands like:
+
+   echo -n "PCMA" | od -t u4 | head -1 | awk '{print $2}'
+   and you should get 1095582544 on a LITTLE-endian machine
+   and                1346587969 on a BIG-endian machine 
+*/
+
+/* These values are for big-endian machines */
+
 #define  PCMA 1346587969U /* 'PCMA' */
 #define  ODB_ 1329873457U /* 'ODB1' */
 #define  ODBI 1329873481U /* 'ODBI' */
@@ -11,6 +21,18 @@
 #define  HC32 1212363570U /* 'HC32' */
 #define  ALGN 1095518030U /* 'ALGN' */
 #define  MMRY 1296912985U /* 'MMRY' */
+#define  IDXB 1229215810U /* 'IDXB' */
+#define  DCA2 1145258290U /* 'DCA2' */
+
+/* 
+   In reverse, to obtain unsigned int values, use f.ex. commands like:
+
+   echo -n "AMCP" | od -t u4 | head -1 | awk '{print $2}'
+   and you should get 1095582544 on a BIG-endian machine
+   and                1346587969 on a LITTLE-endian machine 
+*/
+
+/* These values are for little-endian machines */
 
 #define  AMCP 1095582544U /* 'PCMA' , in reverse */
 #define  _BDO  826426447U /* 'ODB1' , in reverse */
@@ -19,6 +41,8 @@
 #define _23CH  842220360U /* 'HC32' , in reverse */
 #define  NGLA 1313295425U /* 'ALGN' , in reverse */
 #define  YRMM 1498565965U /* 'MMRY' , in reverse */
+#define  BXDI 1113080905U /* 'IDXB' , in reverse */
+#define _2ACD  843137860U /* 'DCA2' , in reverse */
 
 /* Access functions; also Fortran-callable */
 
@@ -29,6 +53,8 @@ extern void get_magic_mr2d_(const int *reversed, unsigned int *value);
 extern void get_magic_hc32_(const int *reversed, unsigned int *value);
 extern void get_magic_algn_(const int *reversed, unsigned int *value);
 extern void get_magic_mmry_(const int *reversed, unsigned int *value);
+extern void get_magic_idxb_(const int *reversed, unsigned int *value);
+extern void get_magic_dca2_(const int *reversed, unsigned int *value);
 
 /* Maximum # of columns permitted */
 

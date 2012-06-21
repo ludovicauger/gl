@@ -55,6 +55,7 @@ SUBROUTINE SW15 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Alias       19-09-2005 Sulfate aerosols (Hu Rong Ming)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -86,7 +87,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POZ(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU(KLON,2,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,5) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,6) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHEAT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDOWN(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUP(KLON,KLEV+1) 

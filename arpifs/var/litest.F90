@@ -20,7 +20,6 @@ USE YOMVRTL , ONLY: LTLINT
 USE YOMJG   , ONLY: LSUBBG
 USE YOMDIM  , ONLY: NSMAX, NMSMAX, NS1D
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NGRBVAR
-USE YOMSPJB , ONLY: SPA3JB, SPA2JB
 USE YOMVAR  , ONLY: NSIM4D, NITER4D, LJCDFI
 USE SPECTRAL_FIELDS
 USE CONTROL_VECTORS
@@ -35,13 +34,13 @@ TYPE(control_vector) :: YLX
 TYPE(spectral_field) :: YLSP0, YLSP1
 LOGICAL :: llsub, lldfi
 INTEGER(KIND=JPIM) :: iter4d,isim4d
-REAL(KIND=JPRB) :: za, ZSP1(1,0)
+REAL(KIND=JPRB) :: za, zeps
 REAL(KIND=JPRB) :: zero(NVA3D+NVA2D), znor(NVA3D+NVA2D), zerr(NVA3D+NVA2D)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "chavarin.intfb.h"
 #include "cnt3tl.intfb.h"
-#include "copy_spa2spec.intfb.h"
+#include "state2spec.intfb.h"
 
 ! ------------------------------------------------------------------
 
@@ -63,6 +62,7 @@ LSUBBG =.false.
 LJCDFI =.false.
 LTLINT=.TRUE.
 za=1000.0_JPRB
+zeps=EPSILON(zeps)
 
 WRITE(NULOUT,'(A,ES9.3)')' LINTEST Ratio large/small perturbations: ',za
 WRITE(NULOUT,*)'LINTEST                Vor        Div        ', &
@@ -78,7 +78,7 @@ YLX=0.0_JPRB
 CALL CHAVARIN(YLX)
 CALL CNT3TL
 
-CALL COPY_SPA2SPEC(NVA3D,NVA2D,0,SPA3JB,SPA2JB,ZSP1,YLSP0)
+CALL STATE2SPEC(YLSP0)
 CALL SPECTRAL_NORM(YLSP0,zero)
 WRITE(NULOUT,'(A,6(2X,ES9.3))')' LINTEST Zero Pert :',zero(:)
 
@@ -87,7 +87,7 @@ WRITE(NULOUT,'(A,6(2X,ES9.3))')' LINTEST Zero Pert :',zero(:)
 YLX=YDINCR
 CALL CHAVARIN(YLX)
 CALL CNT3TL
-CALL COPY_SPA2SPEC(NVA3D,NVA2D,0,SPA3JB,SPA2JB,ZSP1,YLSP0)
+CALL STATE2SPEC(YLSP0)
 
 CALL SPECTRAL_NORM(YLSP0,znor)
 WRITE(NULOUT,'(A,6(2X,ES9.3))')' LINTEST Small Pert:',znor(:)
@@ -98,7 +98,7 @@ YLX=YDINCR
 YLX%data=za*YLX%data
 CALL CHAVARIN(YLX)
 CALL CNT3TL
-CALL COPY_SPA2SPEC(NVA3D,NVA2D,0,SPA3JB,SPA2JB,ZSP1,YLSP1)
+CALL STATE2SPEC(YLSP1)
 
 CALL SPECTRAL_NORM(YLSP1,znor)
 WRITE(NULOUT,'(A,6(2X,ES9.3))')' LINTEST Large Pert:',znor(:)
@@ -111,11 +111,15 @@ YLSP1%SP2D=YLSP1%SP2D-za*YLSP0%SP2D
 CALL SPECTRAL_NORM(YLSP1,zerr)
 WRITE(NULOUT,'(A,6(2X,ES9.3))')' LINTEST Abs. Error:',zerr(:)
 
-zerr(:)=zerr(:)/znor(:)
-WRITE(NULOUT,'(A,6(2X,ES9.3))')' LINTEST Rel. Error:',zerr(:)
+IF (ANY(znor(:)<=zeps)) THEN
+  WRITE(NULOUT,*)'LINTEST Meaningless: Perturbation too small'
+ELSE
+  zerr(:)=zerr(:)/znor(:)
+  WRITE(NULOUT,'(A,6(2X,ES9.3))')' LINTEST Rel. Error:',zerr(:)
 
-zerr(:) = zerr(:) / EPSILON(za)
-WRITE(NULOUT,'(A,6(2X,F9.1))') ' LINTEST /Err Mach.:',zerr(:)
+  zerr(:) = zerr(:) / EPSILON(za)
+  WRITE(NULOUT,'(A,6(2X,F9.1))') ' LINTEST /Err Mach.:',zerr(:)
+ENDIF
 
 ! ------------------------------------------------------------------
 

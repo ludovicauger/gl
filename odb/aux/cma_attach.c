@@ -17,6 +17,7 @@ cma_attach_(integer4       *unit,
   int i, index = -1;
   char *tmp_filename, *s;    
   char Mode;
+  int tid = get_thread_id_();
 
   ALLOC(tmp_filename, len_filename+1);
   strncpy(tmp_filename, filename, len_filename);
@@ -46,7 +47,7 @@ cma_attach_(integer4       *unit,
   read_only = (Mode == 'r') ? true : false;
 
   for (i=0; i<maxcmaio; i++) {
-    IOcma *pcmaio = &cmaio[i];
+    IOcma *pcmaio = &cmaio[tid][i];
     if (pcmaio->io.is_inuse && 
 	pcmaio->io.is_detached && 
 	/* The following test prevents from (accidental) attaching to 
@@ -66,7 +67,8 @@ cma_attach_(integer4       *unit,
     re_open = true;
   }
   else {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
 
     pcmaio->io.is_detached = false;
 

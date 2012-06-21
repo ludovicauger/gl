@@ -101,7 +101,8 @@ do jvec=1,NPCVECS
   clfile = CFNPCV
   write(clfile(7:9),'(I3.3)') jvec
   if (LEVECGRIB) then
-    call readvec (clfile)
+!-- NB: CAININ and CHAVAR have not been converted to use SPA3JB/SPA2JB
+    call readvec (clfile,LDJB=.FALSE.)
     if (LEVECCNTL) then
       call CAININ (ylcglwk(jvec))
     else

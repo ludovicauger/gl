@@ -33,31 +33,33 @@ SUBROUTINE MXMAOP(PA,KA,KAD,PB,KB,KBD,PC,KC,KCA,KAR,KAC,KBC)
 !     Modifications.
 !     --------------
 !        Original : 88-01-28
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER(KIND=JPIM) :: KA
-INTEGER(KIND=JPIM) :: KAC
-INTEGER(KIND=JPIM) :: KAD
-INTEGER(KIND=JPIM) :: KAR
-INTEGER(KIND=JPIM) :: KB
-INTEGER(KIND=JPIM) :: KBC
-INTEGER(KIND=JPIM) :: KBD
-INTEGER(KIND=JPIM) :: KC
-INTEGER(KIND=JPIM) :: KCA
-
-
-REAL(KIND=JPRB) :: PA(1),PB(1),PC(2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PA(1) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KAD 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PB(1) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KB 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBD 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PC(2) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KC 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KAR 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KAC 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBC 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 !*       1.       PERFORM LEGENDRE TRANFORM.
 !                 --------------------------
+IF (LHOOK) CALL DR_HOOK('MXMAOP',0,ZHOOK_HANDLE)
 IF (KAR >= KBC) THEN
   CALL SGEMMX(KAR,KBC,KAC,1.0_JPRB,PA,KA,KAD,PB,KB,KBD,0.0_JPRB,PC,KC,KCA)
 ELSE
@@ -66,8 +68,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-RETURN
+IF (LHOOK) CALL DR_HOOK('MXMAOP',1,ZHOOK_HANDLE)
 END SUBROUTINE MXMAOP
-
-
 

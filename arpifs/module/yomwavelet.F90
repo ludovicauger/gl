@@ -22,11 +22,7 @@ MODULE YOMWAVELET
 !                           absolute values of all the unused elements are less than
 !                           SKYLINE_TOL times the diagonal element for the row.
 
-!         VCORVO         =  vertical correlations for vorticity
-!         VCORTPS        =  vertical correlations for unbalanced (T,ps)
-!         VCORD          =  vertical correlations for divergence
-!         VCORQ          =  vertical correlations for Q
-!         VCORO3         =  vertical correlations for ozone
+!         WAVELET_VCORS  =  vertical covariance matrices
 
 !         LJBWSTATS      =  .T. => calculate and output covariance
 !                           matrices, rather than reading them. 
@@ -124,11 +120,7 @@ TYPE WAVELET_VCOR_STRUCT
   REAL(KIND=JPRB),    POINTER, DIMENSION(:,:,:) :: MATS,  MATINVS
 END TYPE WAVELET_VCOR_STRUCT
 
-TYPE (WAVELET_VCOR_STRUCT), ALLOCATABLE, DIMENSION(:) :: VCORVO,&
- & VCORTPS,&
- & VCORD,&
- & VCORQ,&
- & VCORO3  
+TYPE (WAVELET_VCOR_STRUCT), ALLOCATABLE, DIMENSION(:,:) :: WAVELET_VCORS
 
 TYPE WAVELET_GRID_STRUCT
   INTEGER(KIND=JPIM)                            :: NDGLG, NRESOL_ID, NGPTOT, NGPTOTG, &

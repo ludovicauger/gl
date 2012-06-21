@@ -7,7 +7,7 @@
 SUBROUTINE ctxgetdb(khandle, kctxid, &
  & LDexecv, kexecv, &
  & kset, ktslot, kpoolno, kobstype, kcodetype, ksensor, &
- & khdr_min, khdr_max, kall, &
+ & khdr_min, khdr_max, kall, kpes, &
  & kretcode) 
 
 #ifdef NAG
@@ -36,7 +36,7 @@ INTEGER(KIND=JPIM), intent(in)  :: kexecv
 logical  , intent(in)  :: LDexecv(kexecv)
 INTEGER(KIND=JPIM), intent(in)  :: khandle, kctxid
 INTEGER(KIND=JPIM), intent(in)  :: kset, ktslot, kpoolno, kobstype, kcodetype, ksensor
-INTEGER(KIND=JPIM), intent(in)  :: khdr_min, khdr_max, kall
+INTEGER(KIND=JPIM), intent(in)  :: khdr_min, khdr_max, kall, kpes
 INTEGER(KIND=JPIM), intent(out) :: kretcode
 
 INTEGER(KIND=JPIM) :: j, jloop, jref, imaxview, ireplicate_PE, ich, imaster, ighost
@@ -75,7 +75,8 @@ kretcode = 0
 !== First time stuff
 
 if (first_time) then ! outer
-!$ CALL OML_SET_LOCK
+!$ CALL OML_SET_LOCK()
+!$OMP FLUSH(first_time)
 
  if (first_time) then
   LLtranslator = (NUPTRA == -9999) 
@@ -120,9 +121,10 @@ if (first_time) then ! outer
   CL_setvars(8) = '$all'
 
   first_time = .FALSE.
+!$OMP FLUSH(first_time)
  endif
 
-!$ CALL OML_UNSET_LOCK
+!$ CALL OML_UNSET_LOCK()
 endif ! if (first_time) then ! outer
 
 if (LLP) write(IU,*) 'CTXGETDB: retrieval="'//trim(ctx(kctxid,it)%retrieval)//'" '// &
@@ -299,7 +301,8 @@ do j=1,inumview
      & setvars=CL_setvars(idxvar(1:inumvar)), &
      & values=zvalues(1:inumvar), &
      & PEvar=ctx(kctxid,it)%PEvar, &
-     & replicate_PE=ireplicate_PE) 
+     & replicate_PE=ireplicate_PE, &
+     & npes_override=kpes) 
     CALL update_timestamp(JP_TSTAMP_SELECT)
     ctx(kctxid,it)%view(j)%nra   = ira   ! no. of rows allocated
     ctx(kctxid,it)%view(j)%nrows = irows ! no. of rows used (<= ira)

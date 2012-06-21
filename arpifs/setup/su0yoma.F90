@@ -257,6 +257,10 @@ CALL SUFPC(' ')
 WRITE(NULOUT,*) '------ Set up Nudging ',CLINE
 CALL SUNUD(NULOUT)
 
+!*    Initialize Jb parameters
+WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
+CALL SUJB
+
 !*    Initialize dimensions (part 2)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 2)  ------',CLINE
 CALL SUDIM2
@@ -284,10 +288,6 @@ ENDIF
 !*    Initialize gridpoint evolution diagnostics
 WRITE(NULOUT,*) '------ Set up gridpoint diagnostics ----',CLINE
 CALL SUECHK
-
-!*    Initialize Jb parameters
-WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
-CALL SUJB
 
 !*    Initialize relative pointers for physics arrays
 WRITE(NULOUT,*) '------ Set up physics array pointers ---',CLINE

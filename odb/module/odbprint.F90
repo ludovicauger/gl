@@ -65,8 +65,16 @@ character(len=80) :: clprtfmt
 INTEGER(KIND=JPIM) iprtfmt_len, iprtfmt, iat
 REAL(KIND=JPRB) :: zwall(2)
 REAL(KIND=JPRB), external :: util_walltime  ! from ifsaux/support/drhook.c
+REAL(KIND=JPRB) :: RAD2DEG, x
+REAL(KIND=JPRB) :: RPI, RADIANS, RDEGREE
+RAD2DEG(x) = RDEGREE * x
 REAL(KIND=JPRB) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODBPRINT:ODB_PRINT',0,ZHOOK_HANDLE)
+
+!-- Consistent with obsproc/control/sunumc.F90
+RPI    =2.0_JPRB*ASIN(1.0_JPRB)
+RADIANS=RPI/180._JPRB
+RDEGREE=180._JPRB/RPI
 
 is_table = .FALSE.
 if (len(dtname) >= 1) then
@@ -135,16 +143,26 @@ if (check(handle, 'ODB_print')) then
     iret = ODB_get(handle, dtname, d, nrows, poolno=ipoolno)
     if (present(llc_idx)) then
       if (size(llc_idx) >= 2 .and. present(latitude) .and. present(longitude)) then
-        icol = llc_idx(1)
+        icol = abs(llc_idx(1))
         if (icol >= 1 .and. icol <= ncols) then
           if (associated(latitude)) deallocate(latitude)
           allocate(latitude(nrows))
+          if (llc_idx(1) == -icol) then ! convert radians to degrees first
+            do j=1,nrows
+              d(j,icol) = rad2deg(d(j,icol))
+            enddo
+          endif
           latitude(1:nrows) = d(1:nrows,icol)
         endif
-        icol = llc_idx(2)
+        icol = abs(llc_idx(2))
         if (icol >= 1 .and. icol <= ncols) then
           if (associated(longitude)) deallocate(longitude)
           allocate(longitude(nrows))
+          if (llc_idx(2) == -icol) then ! convert radians to degrees first
+            do j=1,nrows
+              d(j,icol) = rad2deg(d(j,icol))
+            enddo
+          endif
           longitude(1:nrows) = d(1:nrows,icol)
         endif
       endif

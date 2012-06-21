@@ -1,0 +1,71 @@
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include "crc.h"
+
+/* odbcksum file(s) */
+/* should give identical results to Unix utility cksum */
+/* provided for testing purposes of ifsaux/support/crc.c */
+/* checks also read-errors */
+
+#ifndef NMYIOBUF
+#define NMYIOBUF 1048576
+#endif
+
+int
+main(int argc, char *argv[])
+{
+    char *a_out = argv[0];
+    int rc = 0;
+    int j;
+    int numargs = argc - 1;
+    char buf[NMYIOBUF];
+
+    for (j=1; (numargs == 0) || j<=numargs; j++) {
+	char *fn = (numargs > 0) ? argv[j] : NULL;
+        int n;
+        int fd;
+        long long bytes = 0;
+	unsigned int filecrc = 0;
+
+	if (fn == NULL || (fn[0] == '-' && fn[1] == '\0')) {
+	    fd = 0;
+	    fn = NULL;
+	}
+	else if ((fd = open(fn, O_RDONLY)) < 0) {
+	    fprintf(stderr, "%s: input file \"%s\": ",a_out,fn);
+	    perror(a_out);
+	    rc++;
+	    goto eol;
+	}
+
+	while ((n = read(fd, buf, sizeof(buf))) > 0) {
+	    bytes += n;
+	    filecrc = cksum32(buf, n, filecrc);
+	}
+
+	if (n < 0) {
+	    fprintf(stderr, "%s: input file \"%s\": read-error# %d",a_out,fn,n);
+	    perror(a_out);
+	    rc++;
+	    close(fd);
+	    goto eol;
+	}
+
+	filecrc = pp_cksum32but64len(bytes, filecrc);
+	close(fd);
+
+	printf("%u %lld",filecrc,bytes);
+	if (fn) printf(" %s",fn);
+	printf("\n");
+	
+    eol:
+	if (!fn) break;
+    } /* for (j=1; !numargs || j<=numargs; j++) */
+
+    return rc;
+}

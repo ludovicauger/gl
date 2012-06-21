@@ -2,17 +2,22 @@
 
 ARCH=amd64
 
+#-- Shareable lib creation disabled
+#   Use  make.amd64_shlib to enable shlib's
+SHLIB_CMD=none
+SYSLIB=-ldl
+
 #-- Installation directory
 INSTALL_DIR=/vol/odb/ODBDIR/$(ARCH)/mytest
 
 #-- Fortran90 with Portland Group F90-compiler
-#FC=pgf90 -byteswapio -tp amd64
-FC=pgf90 -tp amd64 -g
+FC=pgf90 -mp -tp amd64 -g -byteswapio -fPIC
 
 FCFLAGS=\
 -O1 -Ktrap=fp \
 -DLINUX -DLITTLE -D$(ARCH) \
--I$(ROOTDIR)/odb/scripts
+-I$(ROOTDIR)/odb/scripts \
+-DNEW_MAGICS -D_ABI64
 
 FCFREEFMT=-Mfree
 
@@ -21,19 +26,19 @@ FCFIXEDFMT=-Mfixed -r8
 #-I$(INSTALL_DIR)/include
 
 #-- C
-CC=gcc -g -m64
+CC=gcc -g -m64 -fPIC
 CCFLAGS=\
 -O1 \
 -Werror \
 -DLINUX -DLITTLE -D$(ARCH) \
 -DHAS_XMOTIF -I/usr/X11/include \
--DINTEGER_IS_INT
+-DINTEGER_IS_INT -D_ABI64
 
 #-- C++
-CCPLUS=g++ -g -m64
+CCPLUS=g++ -g -m64 -fPIC
 CCPLUSFLAGS=\
 -O1 \
--DLINUX -DLITTLE
+-DLINUX -DLITTLE -D_ABI64
 
 #-- C-linker
 LDCC=$(CC)
@@ -43,19 +48,22 @@ LDCCFLAGS=-rdynamic
 LDFC=$(FC)
 LDFCFLAGS=-Wl,-export-dynamic
 
-#-- Magics
-LDMAG=env LD_LIBRARY_PATH=/usr/local/apps/newgnu/lib $(LDFC)
+#-- (old) Magics (obsolete, N/A in 64-bit addressing)
+#LDMAG=env LD_LIBRARY_PATH=/usr/local/apps/newgnu/lib $(LDFC)
+#MAGLIB=\
+#-L/usr/local/apps/Magics/current/lib -lmagics \
+#-lMvDevices -lmagics -lgd -lpng -ljpeg -lz -lfreetype \
+#-L/usr/local/apps/newgnu/lib -lstdc++ -lm \
+#-L$(ROOTDIR) -lemos
+
+#-- Magics++ ... for the moment ...
+LDMAG=$(LDFC) $(LDFCFLAGS)
 MAGLIB=\
--L/usr/local/apps/Magics/current/lib -lmagics \
--lMvDevices -lmagics -lgd -lpng -ljpeg -lz -lfreetype \
--L/usr/local/apps/newgnu/lib -lstdc++ -lm \
--L$(ROOTDIR) -lemos
-
-#-- Magics switched off for the moment ...
-LDMAG=$(LDFC)
-MAGLIB=-L$(ROOTDIR) -lodbdummy
-
-#-L/usr/local/lib -lemos
+-L$(ROOTDIR) \
+-L/usr/local/apps/Magics/7.0a64_x/lib -lMagPlus \
+-L/usr/local/apps/Magics/external/lib64 -lgd -L/usr/local/lib64 \
+-lObs -lstdc++ -lm \
+-lemos -lodb
 
 #-- Lex & Yacc
 YACC=bison --yacc -d
@@ -66,7 +74,7 @@ YACCLEX_LIBS=-lfl -lm
 #-- MPI
 #MPILIB=-L$(INSTALL_DIR)/lib -lmpich -ldl
 
-MPILIB=$(LIBMPI_SERIAL) -ldl
+MPILIB=$(MPI_SERIAL_LIB) -ldl
 
 #-- X-windows
 #XWLIBS=-L/usr/X11R6/lib -lXm -lXt -lX11

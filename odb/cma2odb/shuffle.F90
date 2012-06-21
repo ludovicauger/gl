@@ -20,6 +20,8 @@ USE yomcma
 !             ECMA     ==> CCMA (only active obs.)
 !             CCMA     ==> ECMA (matchup)
 !             ECMA     ==> CCMA (reverse matchup ; if option -m given)
+!             ECMA     ==> ECMA    (mergeodb of bufr2odb)
+!             ECMASCR  ==> ECMASCR (mergeodb of bufr2odb)
 
 !  If -M (Mandalay) option given, then open input databases
 !  here in READONLY mode
@@ -143,17 +145,18 @@ call codb_getenv('TO_ODB_REDUC',env)
 if (env /= ' ') L_reduc = (trim(env) == '1')
 
 L_canalt = .false.
-call getenv('TO_ODB_CANALT',env)
+call codb_getenv('TO_ODB_CANALT',env)
 if (env /= ' ') L_canalt = (trim(env) == '1')
 
 LLscreen  = (inbase == 'ECMASCR' .and. outbase == 'ECMA')
 LLminim   = (inbase == 'ECMA'    .and. outbase == 'CCMA')
 if (LLminim .and. LLrevmatchup) LLminim = .FALSE. ! ... Just to make it clearer
 LLmatchup = (inbase == 'CCMA'    .and. outbase == 'ECMA')
-LLbufr2odb =(inbase == 'ECMA'    .and. outbase == 'ECMA')
+LLbufr2odb =(inbase == 'ECMA'    .and. outbase == 'ECMA'   ) .or. &
+           &(inbase == 'ECMASCR' .and. outbase == 'ECMASCR') 
 
 if (LECMWF) then
-  if (.not.LLmatchup .and. .not.LLrevmatchup) then
+  if (LLbufr2odb) then
     if (numtsl < 0) errflg = errflg + 1   ! An attempt to run without -T option ?
   endif
 endif

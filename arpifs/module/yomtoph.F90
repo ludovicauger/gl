@@ -14,7 +14,7 @@ SAVE
 !              NTXXXX : Corresponding level in standard atmosphere
 
 !       ETQSAT,ETDIFU,ETCOEF,ETDRAG,ETCVIM,ETPLUI,ETRADI,ETNEBU
-!       ETOZON,ETDRME,ETCOEFE,ETCOET
+!       ETOZON,ETDRME,ETCOEFE,ETCOET,ETAJUC,NTAJUC
 !       NTQSAT,NTDIFU,NTCOEF,NTDRAG,NTCVIM,NTPLUI,NTRADI,NTNEBU
 !       NTOZON,NTDRME,NTCOEFE,NTCOET
 
@@ -26,12 +26,25 @@ SAVE
 !       XDRMTK  : Mesospheric drag coefficient for T
 !       XDRMTX  : Maximum mesospheric drag coefficient for T
 !       XDRMTP  : Bottom pressure for T
+!       XDRMQK  : Mesospheric drag coefficient for Q
+!       XDRMQP  : Bottom pressure for Q
 
 !       RMESOU(NFLEVG) : Vertical mesospheric drag profil for U and V
 !       RMESOT(NFLEVG) : Vertical mesospheric drag profil for T
+!       RMESOQ(NFLEV)  : Vertical mesospheric drag profil for Q
+
+!       RFMESOQ   : Mesospheric water reference
+
+!       RCLX      : Multiplicator for Cl term in ozone photochemistry
+
+!       TPSCLIM   : Temperature threshold for activation of heterogeneous
+!                   chemistry (polar stratospheric clouds temperature formation)
 
 REAL(KIND=JPRB),ALLOCATABLE:: RMESOU(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RMESOT(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RMESOQ(:)
+
+REAL(KIND=JPRB) :: RFMESOQ
 
 INTEGER(KIND=JPIM) :: NTQSAT
 INTEGER(KIND=JPIM) :: NTDIFU
@@ -45,6 +58,7 @@ INTEGER(KIND=JPIM) :: NTOZON
 INTEGER(KIND=JPIM) :: NTDRME
 INTEGER(KIND=JPIM) :: NTCOEFE
 INTEGER(KIND=JPIM) :: NTCOET
+INTEGER(KIND=JPIM) :: NTAJUC
 REAL(KIND=JPRB) :: ETQSAT
 REAL(KIND=JPRB) :: ETDIFU
 REAL(KIND=JPRB) :: ETCOEF
@@ -57,12 +71,19 @@ REAL(KIND=JPRB) :: ETOZON
 REAL(KIND=JPRB) :: ETDRME
 REAL(KIND=JPRB) :: ETCOEFE
 REAL(KIND=JPRB) :: ETCOET
+REAL(KIND=JPRB) :: ETAJUC
 REAL(KIND=JPRB) :: XDRMUK
 REAL(KIND=JPRB) :: XDRMUX
 REAL(KIND=JPRB) :: XDRMUP
 REAL(KIND=JPRB) :: XDRMTK
 REAL(KIND=JPRB) :: XDRMTX
 REAL(KIND=JPRB) :: XDRMTP
+REAL(KIND=JPRB) :: XDRMQK
+REAL(KIND=JPRB) :: XDRMQP
+
+REAL(KIND=JPRB) :: RCLX
+
+REAL(KIND=JPRB) :: TPSCLIM
 
 !     ------------------------------------------------------------------
 END MODULE YOMTOPH

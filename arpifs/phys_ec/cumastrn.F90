@@ -1,5 +1,5 @@
 SUBROUTINE CUMASTRN &
- & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & (  KIDIA,    KFDIA,    KLON,     KSMAX,    KTDIA,    KLEV,&
  & KSTEP,    KSTART,   LDLAND,   PTSPHY,&
  & PTEN,     PQEN,     PUEN,     PVEN,     PLITOT,&
  & PVERVEL,  PQSEN,    PQHFL,    PAHFS,&
@@ -71,6 +71,7 @@ SUBROUTINE CUMASTRN &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
+!    *KSMAX*        HORIZONTAL SPECTRAL TRUNCATION
 !    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 !    *KTRAC*        NUMBER OF CHEMICAL TRACERS
@@ -98,8 +99,8 @@ SUBROUTINE CUMASTRN &
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS             PA
 !    *PGEO*         GEOPOTENTIAL                                  M2/S2
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
-!    *PSSTRU*       surface momentum flux u                - not used presently
-!    *PSSTRV*       surface momentum flux v                - not used presently 
+!    *PSSTRU*       SURFACE MOMENTUM FLUX U                - not used presently
+!    *PSSTRV*       SURFACE MOMENTUM FLUX V                - not used presently 
 
 !    UPDATED PARAMETERS (REAL):
 
@@ -161,7 +162,7 @@ SUBROUTINE CUMASTRN &
 !          LMFMID=.TRUE.   MIDLEVEL CONVECTION IS SWITCHED ON
 !          LMFDD=.TRUE.    CUMULUS DOWNDRAFTS SWITCHED ON
 !          LMFDUDV=.TRUE.  CUMULUS FRICTION SWITCHED ON
-!          LMFTRAC=.false. TRACER TRANSPORT (yet in user test phase)
+!          LMFTRAC=.false. TRACER TRANSPORT 
 
 !     MODEL PARAMETERS (DEFINED IN SUBROUTINE CUPARAM)
 !     ------------------------------------------------
@@ -193,7 +194,9 @@ SUBROUTINE CUMASTRN &
 !             M.Hamrud      01-Oct-2003 CY28 Cleaning
 !             04-12-03 : Turn off shallow convection over stratocu.
 !                                                         M.Ko"hler
-
+!             05-06-27 : Switch off ddraught if idtop<kctop  
+!                        correction for detrainment rates P.Bechtold
+!             05-11-22 : Mods for coarser/finer physics D.Salmond + M.Hortal
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -207,13 +210,13 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTWAT_RTICECU_R    ,RTWAT_RTICE_R  
 USE YOECUMF  , ONLY : ENTRPEN  ,ENTRSCV  ,LMFDD    ,LMFDUDV  ,&
  & RTAU      ,RDEPTHS, LMFSCV  ,LMFPEN   ,RMFCFL   ,RMFSOLUV ,&
- & RUVPER    ,RMFSOLCT  ,RMFCMIN
+ & RUVPER    ,RMFSOLCT,RMFCMIN ,LMFSMOOTH
 USE YOEPHY   , ONLY : LMFTRAC
-USE YOMDIM   , ONLY : NSMAX 
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
@@ -300,7 +303,8 @@ REAL(KIND=JPRB) :: ZDXDY           ! horizontal grid surface
 
 ! scaling factor for momentum and tracer massflux
 REAL(KIND=JPRB) :: ZMFS(KLON),  ZMFUUS(KLON,KLEV), ZMFDUS(KLON,KLEV) ,&
-                  &             ZMFUDR(KLON,KLEV), ZMFDDR(KLON,KLEV)
+                  &             ZMFUDR(KLON,KLEV), ZMFDDR(KLON,KLEV) ,&
+            & ZMFUUB(KLON), ZMFUVB(KLON), ZMFDUB(KLON), ZMFDVB(KLON)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuascn.intfb.h"
@@ -350,7 +354,7 @@ CALL CUININ &
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     ZRHO=PAP(JL,JK)/(RD*PTEN(JL,JK)*(1.0_JPRB+RETV*PQEN(JL,JK)))
-    ZDXDY=RPI*RA/REAL(NSMAX)
+    ZDXDY=RPI*RA/REAL(KSMAX)
     ZDXDY=MIN(ZDXDY,200.E3_JPRB)
     ZWN(JL,JK)=-PVERVEL(JL,JK)/(RG*ZRHO)*ZDXDY/25.E3_JPRB
   ENDDO
@@ -365,6 +369,7 @@ CALL CUBASEN &
  & PTU,      PQU,      PLU,      ZUU,      ZVU,    ZWUBASE,&
  & ILAB,     LDCUM,    LDSC,     KCBOT,    KBOTSC,&
  & ICTOP0,   IDPL,     PCAPE  )   
+
 
 !*             (B) DETERMINE TOTAL MOISTURE CONVERGENCE AND
 !*                 DECIDE ON TYPE OF CUMULUS CONVECTION 
@@ -527,7 +532,9 @@ CALL CUASCN &
 !OCL NOVREC
 DO JL=KIDIA,KFDIA
   IF (LDCUM(JL)) THEN
-    ZPBMPT=PAPH(JL,KCBOT(JL))-PAPH(JL,KCTOP(JL))
+    IKB=KCBOT(JL)
+    ITOPM2=KCTOP(JL)
+    ZPBMPT=PAPH(JL,IKB)-PAPH(JL,ITOPM2)
     IF(KTYPE(JL) == 1.AND.ZPBMPT < RDEPTHS) KTYPE(JL)=2
     IF(KTYPE(JL) == 2.AND.ZPBMPT >= RDEPTHS) KTYPE(JL)=1
     ICTOP0(JL)=KCTOP(JL)
@@ -727,21 +734,21 @@ CALL CUASCN &
  & ZDMFEN,&
  & KCBOT,    KCTOP,    ICTOP0,   IDPL,     PMFUDE_RATE )   
 
+DO JL=KIDIA,KFDIA
+  IF (LDCUM(JL)) THEN
+    IKB=KCBOT(JL)
+    ITOPM2=KCTOP(JL)
+    ZPBMPT=PAPH(JL,IKB)-PAPH(JL,ITOPM2)
+    IF(KTYPE(JL) == 1.AND.ZPBMPT < RDEPTHS) KTYPE(JL)=2
+    IF(KTYPE(JL) == 2.AND.ZPBMPT >= RDEPTHS) KTYPE(JL)=1
+  ENDIF
+ENDDO
 !-----------------------------------------------------------------------
 
 !*    6.5          IN CASE THAT EITHER DEEP OR SHALLOW IS SWITCHED OFF
 !                  RESET LDCUM TO FALSE-> FLUXES SET TO ZERO IN CUFLXN
 !                  ---------------------------------------------------
 
-IF (.NOT.LMFSCV .OR. .NOT.LMFPEN) THEN
-  DO JL=KIDIA,KFDIA
-    LLO2(JL)=.FALSE.
-    IF((.NOT.LMFSCV .AND. KTYPE(JL)==2).OR.(.NOT.LMFPEN .AND. KTYPE(JL)==1))THEN
-      LLO2(JL)=.TRUE.
-      LDCUM(JL)=.FALSE.
-    ENDIF
-  ENDDO
-ENDIF
 
 !                  turn off shallow convection if stratocumulus PBL type
 DO JL=KIDIA,KFDIA
@@ -752,10 +759,46 @@ DO JL=KIDIA,KFDIA
   ENDIF
 ENDDO
 
+
+IF (.NOT.LMFSCV .OR. .NOT.LMFPEN) THEN
+  DO JL=KIDIA,KFDIA
+   ! LLO2(JL)=.FALSE.
+    IF((.NOT.LMFSCV .AND. KTYPE(JL)==2).OR.(.NOT.LMFPEN .AND. KTYPE(JL)==1))THEN
+      LLO2(JL)=.TRUE.
+      LDCUM(JL)=.FALSE.
+    ENDIF
+  ENDDO
+ENDIF
+
 !-----------------------------------------------------------------------
 
 !*    7.0          DETERMINE FINAL CONVECTIVE FLUXES IN 'CUFLX'
 !                  ------------------------------------------
+
+!- set DD mass fluxes to zero above cloud top
+!  (because of inconsistency with second updraught)
+DO JL=KIDIA,KFDIA
+  IF(LLDDRAF(JL).AND.IDTOP(JL)<=KCTOP(JL)) THEN
+    IDTOP(JL)=KCTOP(JL)+1
+  ENDIF
+ENDDO
+
+DO JK=2,KLEV
+  DO JL=KIDIA,KFDIA
+    IF (LLDDRAF(JL)) THEN
+      IF (JK<IDTOP(JL)) THEN
+        PMFD(JL,JK)=0.0_JPRB
+        ZMFDS(JL,JK)=0.0_JPRB
+        ZMFDQ(JL,JK)=0.0_JPRB
+        PMFDDE_RATE(JL,JK)=0.0_JPRB
+        ZDMFDP(JL,JK)=0.0_JPRB
+      ELSEIF (JK==IDTOP(JL)) THEN
+        PMFDDE_RATE(JL,JK)=0.0_JPRB
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+
 
 CALL CUFLXN &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
@@ -769,32 +812,88 @@ CALL CUFLXN &
  & ZDMFUP,   ZDMFDP,   ZDPMEL,   ZLGLAC,&
  & PMFLXR,   PMFLXS,   PRAIN,    PMFDDE_RATE )  
  
-! rescale DD fluxes if total mass flux becomes negative
+!- rescale DD fluxes if total mass flux becomes negative
+!- correct DD detrainment rates if entrainment becomes negative
+!- correct UD detrainment rates if entrainment becomes negative
+!- conservation correction for precip
 
-ZMFS(:)=1._JPRB
-DO JK=1,KLEV
-   DO JL=KIDIA,KFDIA
-      IF ( LLDDRAF(JL) .AND. JK>=IDTOP(JL)-1 ) THEN
-         ZMFMAX=PMFU(JL,JK)*0.98_JPRB
-         IF(PMFD(JL,JK)+ZMFMAX+1.E-10_JPRB<0._JPRB) THEN
-            ZMFS(JL)=MIN(ZMFS(JL),-ZMFMAX/PMFD(JL,JK))
-         ENDIF
-      ENDIF
-   ENDDO
+ZMFS(:)=1.0_JPRB
+!DO JK=2,KLEV-1
+DO JK=2,KLEV ! change for stability
+  DO JL=KIDIA,KFDIA
+    IF ( LLDDRAF(JL) .AND. JK>=IDTOP(JL)-1 ) THEN
+       ZMFMAX=PMFU(JL,JK)*0.98_JPRB
+       IF(PMFD(JL,JK)+ZMFMAX+1.E-15_JPRB<0.0_JPRB) THEN
+          ZMFS(JL)=MIN(ZMFS(JL),-ZMFMAX/PMFD(JL,JK))
+       ENDIF
+    ENDIF
+  ENDDO
 ENDDO
-
+ZMFUUB(:)=0.0_JPRB
 DO JK=2,KLEV
   DO JL=KIDIA,KFDIA
-    IF ( LLDDRAF(JL) .AND. ZMFS(JL)<1._JPRB ) THEN
+    IF ( ZMFS(JL)<1.0_JPRB .AND. JK>=IDTOP(JL)-1 ) THEN
       PMFD(JL,JK)=PMFD(JL,JK)*ZMFS(JL)
       ZMFDS(JL,JK)=ZMFDS(JL,JK)*ZMFS(JL)
       ZMFDQ(JL,JK)=ZMFDQ(JL,JK)*ZMFS(JL)
       PMFDDE_RATE(JL,JK)=PMFDDE_RATE(JL,JK)*ZMFS(JL)
+      ZMFUUB(JL)=ZMFUUB(JL)-(1.0_JPRB-ZMFS(JL))*ZDMFDP(JL,JK)
+      PMFLXR(JL,JK+1)=PMFLXR(JL,JK+1)+ZMFUUB(JL)
       ZDMFDP(JL,JK)=ZDMFDP(JL,JK)*ZMFS(JL)
     ENDIF
   ENDDO
 ENDDO
 
+DO JK=2,KLEV-1
+  DO JL=KIDIA,KFDIA
+    IF ( LLDDRAF(JL) .AND. JK>=IDTOP(JL)-1 ) THEN
+       ZERATE=-PMFD(JL,JK)+PMFD(JL,JK-1)+PMFDDE_RATE(JL,JK)
+       IF(ZERATE<0.0_JPRB) THEN
+         PMFDDE_RATE(JL,JK)=PMFDDE_RATE(JL,JK)-ZERATE
+       ENDIF
+    ENDIF
+    IF ( LDCUM(JL) .AND. JK>=KCTOP(JL)-1 ) THEN
+       ZERATE=PMFU(JL,JK)-PMFU(JL,JK+1)+PMFUDE_RATE(JL,JK)
+       IF(ZERATE<0.0_JPRB) THEN
+         PMFUDE_RATE(JL,JK)=PMFUDE_RATE(JL,JK)-ZERATE
+       ENDIF
+     ! ZDMFUP(JL,JK)=ZDMFUP(JL,JK)+ZDMFDP(JL,JK)
+       ZDMFUP(JL,JK)=PMFLXR(JL,JK+1)+PMFLXS(JL,JK+1)&
+                   &-PMFLXR(JL,JK)-PMFLXS(JL,JK)
+       ZDMFDP(JL,JK)=0.0_JPRB
+    ENDIF
+  ENDDO
+ENDDO
+
+! avoid negative humidities at ddraught top
+DO JL=KIDIA,KFDIA
+ IF(LLDDRAF(JL)) THEN
+   JK=IDTOP(JL)
+   IF(ZMFDQ(JL,JK)<0.3_JPRB*ZMFDQ(JL,JK+1)) THEN
+     ZMFDQ(JL,JK)=0.3_JPRB*ZMFDQ(JL,JK+1)
+!    PMFD(JL,JK)=0.3_JPRB*PMFD(JL,JK+1)
+   ENDIF
+ ENDIF
+ENDDO
+
+! avoid negative humidities near cloud top because gradient of precip flux
+! and detrainment / liquid water flux too large
+DO JL=KIDIA,KFDIA
+  DO JK=2,KLEV
+    IF(LDCUM(JL).AND.JK>=KCTOP(JL)-1.AND.JK<KCBOT(JL)) THEN
+      ZDZ=PTSPHY*RG/(PAPH(JL,JK+1)-PAPH(JL,JK))
+      ZMFA=ZMFUQ(JL,JK+1)+ZMFDQ(JL,JK+1)-ZMFUQ(JL,JK)-ZMFDQ(JL,JK)+&
+      &ZMFUL(JL,JK+1)-ZMFUL(JL,JK)+ZDMFUP(JL,JK)
+      ZMFA=(ZMFA-PLUDE(JL,JK))*ZDZ
+      IF(PQEN(JL,JK)+ZMFA<0.0_JPRB) THEN
+        PLUDE(JL,JK)=PLUDE(JL,JK)+2.0_JPRB*(PQEN(JL,JK)+ZMFA)/ZDZ
+      ENDIF
+      IF(PLUDE(JL,JK)<0.0_JPRB) THEN
+        PLUDE(JL,JK)=0.0_JPRB
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
 !----------------------------------------------------------------------
 
 !*    8.0          UPDATE TENDENCIES FOR T AND Q IN SUBROUTINE CUDTDQ
@@ -805,7 +904,7 @@ CALL CUDTDQN &
  & ITOPM2,   KTYPE,    LDLAND,   LDCUM,    PTSPHY,&
  & PAPH,     PTEN,     ZLGLAC,   PLUDE,&
  & ZMFUS,    ZMFDS,    ZMFUQ,    ZMFDQ,&
- & ZMFUL,    ZDMFUP,   ZDMFDP,   ZDPMEL,&
+ & ZMFUL,    ZDMFUP,   ZDPMEL,&
  & PTENT,    PTENQ,    PENTH )  
 
 !----------------------------------------------------------------------
@@ -846,36 +945,47 @@ IF(LMFDUDV) THEN
     ENDDO
   ENDDO
 
-! recompute UPdraught properties below base for Implicit
+! recompute Draught properties below for Implicit
+! based on linear flux profiles
 
   IF(RMFSOLUV>0.0_JPRB) THEN
 
-    ! add UV perturb at KLEV to correct wind bias
-
     DO JL=KIDIA,KFDIA
-      IF(LDCUM(JL).AND.KTYPE(JL)<3) THEN
-        ZUU(JL,KLEV)=ZUU(JL,KLEV)-RUVPER*SIGN(1._JPRB,ZUU(JL,KLEV))
-        ZVU(JL,KLEV)=ZVU(JL,KLEV)-RUVPER*SIGN(1._JPRB,ZVU(JL,KLEV))
+      IF(LDCUM(JL)) THEN
+        JK=KCBOT(JL)
+        IK=JK-1
+        ZMFUUB(JL)=ZMFUUS(JL,JK)*(ZUU(JL,JK)-PUEN(JL,IK))
+        ZMFUVB(JL)=ZMFUUS(JL,JK)*(ZVU(JL,JK)-PVEN(JL,IK))
+        ZMFDUB(JL)=ZMFDUS(JL,JK)*(ZUD(JL,JK)-PUEN(JL,IK))
+        ZMFDVB(JL)=ZMFDUS(JL,JK)*(ZVD(JL,JK)-PVEN(JL,IK))
       ENDIF
     ENDDO
 
-    DO JK=KLEV-1,3,-1
-      IK=JK+1
+    DO JK=2,KLEV
+      IK=JK-1
       DO JL=KIDIA,KFDIA
-        IF ( LDCUM(JL) ) THEN
+        IF ( LDCUM(JL).AND.JK>KCBOT(JL) ) THEN
           IKB=KCBOT(JL)
-          IF (JK >IKB .AND.KTYPE(JL)<3 )  THEN
-            ZERATE=ZMFUUS(JL,JK)-ZMFUUS(JL,IK)
-            IF(ZERATE<0._JPRB) ZERATE=0._JPRB
-            ZMFA=1.0_JPRB/MAX(RMFCMIN,ZMFUUS(JL,JK))
-            ZUU(JL,JK)=( ZMFUUS(JL,IK)*ZUU(JL,IK)+ZERATE*PUEN(JL,JK) &
-             & )*ZMFA
-            ZVU(JL,JK)=( ZMFUUS(JL,IK)*ZVU(JL,IK)+ZERATE*PVEN(JL,JK) &
-             & )*ZMFA
+          ZDZ=((PAPH(JL,KLEV+1)-PAPH(JL,JK))/(PAPH(JL,KLEV+1)-PAPH(JL,IKB)))
+          IF(KTYPE(JL) == 3) THEN
+            ZDZ=ZDZ*ZDZ
           ENDIF
+          ZMFA=1.0_JPRB/MAX(RMFCMIN,ZMFUUS(JL,JK))
+          ZUU(JL,JK)=PUEN(JL,IK)+ZMFUUB(JL)*ZDZ*ZMFA
+          ZVU(JL,JK)=PVEN(JL,IK)+ZMFUVB(JL)*ZDZ*ZMFA
+
+          ZMFDUS(JL,JK)=ZMFDUS(JL,IKB)*ZDZ
+          ZUD(JL,JK)=PUEN(JL,IK)+ZUD(JL,IKB)-PUEN(JL,IKB-1)
+          ZVD(JL,JK)=PVEN(JL,IK)+ZVD(JL,IKB)-PVEN(JL,IKB-1)
+        ENDIF
+    ! add UV perturb to correct wind bias
+        IF ( LDCUM(JL).AND.JK>=KCTOP(JL) ) THEN
+          ZUU(JL,JK)=ZUU(JL,JK)-RUVPER*SIGN(1.0_JPRB,ZUU(JL,JK))
+          ZVU(JL,JK)=ZVU(JL,JK)-RUVPER*SIGN(1.0_JPRB,ZVU(JL,JK))
         ENDIF
       ENDDO
     ENDDO
+
   ENDIF
 
 !-------------------------------------------------------------------
@@ -973,6 +1083,38 @@ IF ( LMFTRAC .AND. KTRAC>0 ) THEN
       ENDIF
     ENDDO
   ENDDO
+
+  IF( LMFSMOOTH ) THEN
+! smmoothing of mass fluxes (gradients) at top and bottom of draughts
+    DO JK=2,KLEV-1
+      DO JL=KIDIA,KFDIA
+        IF(LLDDRAF3(JL).AND.JK==IDTOP(JL)) THEN
+          ZMFDUS(JL,JK)=MAX(ZMFDUS(JL,JK),0.5_JPRB*ZMFDUS(JL,JK))
+        ENDIF
+        IF(LLDDRAF3(JL).AND.ZMFDUS(JL,JK)<0.0_JPRB .AND. ZMFDUS(JL,JK+1)==0.0_JPRB) THEN
+          ZERATE=MIN(0._JPRB,ZMFDUS(JL,JK)-0.5*ZMFDUS(JL,JK-1))
+          ZMFDUS(JL,JK)=ZMFDUS(JL,JK)-ZERATE
+          ZMFDDR(JL,JK)=ZMFDDR(JL,JK)-ZERATE
+          ZMFDDR(JL,JK+1)=-ZMFDUS(JL,JK)
+        ENDIF
+        IF(JK==KCTOP(JL)) THEN
+          ZERATE=MAX(0.0_JPRB,ZMFUUS(JL,JK)-0.5_JPRB*ZMFUUS(JL,JK+1))
+          ZMFUUS(JL,JK)=ZMFUUS(JL,JK)-ZERATE
+          ZMFUDR(JL,JK)=ZMFUDR(JL,JK)+ZERATE
+          ZMFUDR(JL,JK-1)=ZMFUUS(JL,JK)
+        ENDIF
+      ENDDO
+    ENDDO
+    DO JK=KLEV-1,2,-1
+      DO JL=KIDIA,KFDIA
+        IF(LDCUM(JL)) THEN
+          IF(ZMFUDR(JL,JK)==0.0_JPRB.AND.ZMFUDR(JL,JK-1)>0.0_JPRB) THEN
+            ZMFUDR(JL,JK)=0.5_JPRB*ZMFUDR(JL,JK-1)
+          ENDIF
+        ENDIF
+      ENDDO
+    ENDDO
+  ENDIF
 
   CALL CUCTRACER &
    & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,     KTRAC,&

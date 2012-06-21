@@ -1,0 +1,1 @@
+../ddl/fb_getupdate_6.sql

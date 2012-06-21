@@ -1,4 +1,4 @@
-SUBROUTINE shuffledb(cdname_in, cdname_out, kall, kandat, kantim, knmxupd)
+SUBROUTINE shuffledb(cdname_in, cdname_out, kall, kandat, kantim, knmxupd, kpes)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -18,10 +18,10 @@ INTERFACE
 END INTERFACE
 
 character(len=*), intent(in) :: cdname_in, cdname_out
-INTEGER(KIND=JPIM),        intent(in) :: kall, kandat, kantim, knmxupd
+INTEGER(KIND=JPIM), intent(in) :: kall, kandat, kantim, knmxupd, kpes
 
 INTEGER(KIND=JPIM), parameter :: imult = 100
-INTEGER(KIND=JPIM) :: info(6), n, ntables, j, j2, jloop, j2loop, imyproc
+INTEGER(KIND=JPIM) :: n, ntables, j, j2, jloop, j2loop, imyproc
 INTEGER(KIND=JPIM) :: ihandle_in, ihandle_out, itype, iobt, icdt, iret
 character(len=80) ::  target, body(2 + knmxupd)
 INTEGER(KIND=JPIM) :: nsatparent, nsatchild
@@ -54,11 +54,6 @@ satchild(2) = 'pred'
 
 LLeCMA = (cdname_out == 'ECMA')
 LLCCMA = (cdname_out == 'CCMA')
-
-info(:) =  0
-info(1) =  0
-info(2) = -1
-info(6) = kall
 
 obsort_ = 'OBSORT_'
 if (L_canari) obsort_ = 'OBSORTCA_'
@@ -124,7 +119,7 @@ if (j > 0) then
   CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
    & cdname_in, cdname_out, &
    & ihandle_in, ihandle_out, &
-   & kall, itype, nmypools, mypoolids) 
+   & kall, itype, nmypools, mypoolids, kpes) 
   LLdone(j) = .true.
 endif
 
@@ -137,7 +132,7 @@ if (j > 0) then
   CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
    & cdname_in, cdname_out, &
    & ihandle_in, ihandle_out, &
-   & kall, itype, nmypools, mypoolids) 
+   & kall, itype, nmypools, mypoolids, kpes) 
   LLdone(j) = .true.
 endif
 
@@ -159,7 +154,7 @@ do jloop=1,n
     CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
      & cdname_in, cdname_out, &
      & ihandle_in, ihandle_out, &
-     & kall, itype, nmypools, mypoolids) 
+     & kall, itype, nmypools, mypoolids, kpes) 
     LLdone(j) = .true.
     if (L_swapout) iret = ODB_swapout(ihandle_in, ctables(j), poolno=-1)
   endif
@@ -176,7 +171,7 @@ if (j > 0) then
   CALL xchangedatadb(target, '@'//target, trim(obsort_)//target, &
    & cdname_in, cdname_out, &
    & ihandle_in, ihandle_out, &
-   & kall, itype, nmypools, mypoolids) 
+   & kall, itype, nmypools, mypoolids, kpes) 
   LLdone(j) = .true.
 endif
 
@@ -195,7 +190,7 @@ do jloop=1,nsatparent
      & trim(obsort_)//target,    &! cdview
      & cdname_in, cdname_out, &
      & ihandle_in, ihandle_out, &
-     & kall, itype, nmypools, mypoolids) 
+     & kall, itype, nmypools, mypoolids, kpes) 
     LLdone(j) = .true.
 
     do j2loop=1,nsatchild
@@ -207,7 +202,7 @@ do jloop=1,nsatparent
          & trim(obsort_)//target,          &! cdview
          & cdname_in, cdname_out, &
          & ihandle_in, ihandle_out, &
-         & kall, itype, nmypools, mypoolids) 
+         & kall, itype, nmypools, mypoolids, kpes) 
         LLdone(j2) = .true.
         if (L_swapout) then
           iret = ODB_swapout(ihandle_in, ctables(j2), poolno=-1)
@@ -225,7 +220,7 @@ do jloop=1,nsatparent
          & trim(obsort_)//target,         &! cdview
 	 & cdname_in, cdname_out,         &
          & ihandle_in, ihandle_out,       &
-	 & kall, itype, nmypools, mypoolids)
+	 & kall, itype, nmypools, mypoolids, kpes)
       endif
       LLdone(j2) = .true.
       if (L_swapout) then

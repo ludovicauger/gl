@@ -5,13 +5,25 @@
 #
 # Author: Sami Saarinen, ECMWF, 14-Feb-2005 : Initial version derived from "make_tarball" of ODB
 #                               17-Feb-2005 : cksum (crc32) and cmpl_binding added to distribution
+#                               19-May-2005 : alias-defs for cd,rm,cp & ln commands added (to override users 'alias -x' defs)
+#                               19-Dec-2005 : Upgraded to CY30R1
+#                               19-Dec-2005 : Support for Intel tracebackqq(...) via intel_trbk() in Dr.Hook (via -DINTEL)
+#                               19-Dec-2005 : Moved addrdiff.c from libifsaux to libdrhook-side
+#                               04-Jan-2006 : New file endian.c assigned to libdrhook.a
 #
 
 set -eu
 
 thisdir=$(pwd)
 
-TABLE_OF_CONTENTS="$thisdir/../TABLE_OF_CONTENTS"
+alias cd='\cd'
+alias rm='\rm'
+alias cp='\cp'
+alias ls='\ls'
+alias ln='\ln'
+alias mv='\mv'
+
+TABLE_OF_CONTENTS="$thisdir/../TABLE_OF_CONTENTS.drhook"
 cat /dev/null > $TABLE_OF_CONTENTS
 tail -f $TABLE_OF_CONTENTS &
 pid=$!
@@ -23,7 +35,7 @@ export SCRATCH=${SCRATCH:=/tmp}
 
 USAGE="make_tarball_drhook [-c cycle] [-f tarfile] [-l libname] [-r rootdir]"
 
-Cycle=CY29R1
+Cycle=CY30R1
 Libs="drhook scripts"
 #RootDir=/ccvobs
 RootDir=$(\cd ../.. >/dev/null 2>&1; pwd)
@@ -167,6 +179,8 @@ function libdrhook {
                "ifsaux/module/yommpi.F90" \
                "ifsaux/module/yomabrt.F90" \
                "ifsaux/module/f90_unix_*.F90" \
+               "ifsaux/module/ifcore.F90" \
+               "ifsaux/module/ifport.F90" \
                "ifsaux/module/yomhook.F90 ifsaux/module/yomoml.F90" \
                "ifsaux/module/yomwatch.F90" \
                "ifsaux/include/drhook.h" \
@@ -174,11 +188,14 @@ function libdrhook {
                "ifsaux/include/getstatm.h" \
                "ifsaux/include/crc.h" \
                "ifsaux/support/crc.c" \
+               "ifsaux/support/endian.c" \
                "ifsaux/support/*hook*.F90 ifsaux/support/*hook*.c" \
                "ifsaux/support/coml_binding.F90" \
                "ifsaux/utilities/get_thread_id.F90" \
                "ifsaux/utilities/get_max_threads.F90" \
-               "ifsaux/utilities/get*.c"
+               "ifsaux/utilities/gentrbk.F90" \
+               "ifsaux/utilities/get*.c" \
+               "ifsaux/utilities/addrdiff.c"
   do
     tarpipe $f
   done
@@ -214,7 +231,8 @@ function libscripts {
 lastdir=""
 count=0
 grandtot=0
-tar_create="tar -c${Verbose}f"
+tar_create_verbose="tar -c${Verbose}f"
+tar_create="tar -cf"
 tar_update="tar -u${Verbose}f"
 tar_expand="tar -x${Verbose}f"
 tar_tblcont="tar -t${Verbose}f"
@@ -261,11 +279,11 @@ echo "*** The Dr.Hook distribution tarball creator ended on $(date)" # Not exact
 cp $TABLE_OF_CONTENTS $destdir || :
 
 cd $dir
-tarcmd="$tar_create"
+tarcmd="$tar_create_verbose"
 echo "$tarcmd $TarFile $subdir"
       $tarcmd $TarFile $subdir
 
-gzip -v $TarFile &
+gzip -9v $TarFile &
 pid_gzip=$!
 rm -rf $subdir &
 pid_rm=$!

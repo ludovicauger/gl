@@ -3,15 +3,17 @@
 #endif
 
 #include "cmaio.h"
+#include <math.h>
 
 extern void codb_procdata_(int *myproc, int *nproc, int *pid, 
 			   int *it, int *inumt); /* from "odb.h" */
 #ifdef VPP
 #ifndef VPP_HAS_TRUNC
 /* VPP doesn't have the trunc() function in math.h ... sigh ... so "invent" one  */
-#include <math.h>
 #define trunc(x) ((x) - fmod((x),1))
 #endif
+#else
+extern double trunc(double);
 #endif
 
 /* 

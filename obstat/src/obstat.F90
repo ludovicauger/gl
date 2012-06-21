@@ -15,6 +15,7 @@ use bufrvar
 use obsdata
 use stathard
 use msgpass
+use statsoft
 
 implicit none
 

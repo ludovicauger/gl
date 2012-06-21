@@ -42,7 +42,7 @@ USE MODD_SURF_ATM_SSO_n,   ONLY : XSSO_STDEV, XAVG_ZS, XSIL_ZS, XMIN_ZS, XMAX_ZS
                                   XSSO_ANIS, XSSO_DIR, XSSO_SLOPE,               &
                                   XAOSIP, XAOSIM, XAOSJP, XAOSJM,                &
                                   XHO2IP, XHO2IM, XHO2JP, XHO2JM
-USE MODD_PREP,             ONLY : CINGRID_TYPE, CINTERP_TYPE
+USE MODD_PREP,             ONLY : CINGRID_TYPE, CINTERP_TYPE, LINTERP
 USE MODD_SURF_PAR,         ONLY : XUNDEF
 !
 USE MODI_OPEN_AUX_IO_SURF
@@ -90,7 +90,7 @@ REAL, DIMENSION(:), POINTER :: ZHO2JP
 REAL, DIMENSION(:), POINTER :: ZHO2JM
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !------------------------------------------------------------------------------
-CALL GET_LUOUT('MESONH',ILUOUT)
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*      1.     Preparation of IO for reading in the file
 !              -----------------------------------------
@@ -206,9 +206,11 @@ ALLOCATE(XHO2JM     (IL))
 CALL ZOOM(ILUOUT,ZZS,XZS)
 CALL ZOOM(ILUOUT,ZAVG_ZS,XAVG_ZS)
 CALL ZOOM(ILUOUT,ZSIL_ZS,XSIL_ZS)
-CALL ZOOM(ILUOUT,ZSSO_STDEV,XSSO_STDEV)
 CALL ZOOM(ILUOUT,ZMIN_ZS,XMIN_ZS)
 CALL ZOOM(ILUOUT,ZMAX_ZS,XMAX_ZS)
+!
+LINTERP(:)=(PSEA(:)<1.)
+CALL ZOOM(ILUOUT,ZSSO_STDEV,XSSO_STDEV)
 CALL ZOOM(ILUOUT,ZSSO_ANIS,XSSO_ANIS)
 CALL ZOOM(ILUOUT,ZSSO_DIR,XSSO_DIR)
 CALL ZOOM(ILUOUT,ZSSO_SLOPE,XSSO_SLOPE)

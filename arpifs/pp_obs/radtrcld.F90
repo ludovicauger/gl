@@ -1,7 +1,7 @@
 SUBROUTINE RADTRCLD(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,KSENSOR,&
  & PTQOSAT,PPSSAT,PTSSAT,PLSSAT,PT2SAT,PH2SAT,PUSSAT,PVSSAT,PEMIS,POBSC,&
  & PTF,PCLWF,PCIWF,PCCF,PRESF,PRESH,&
- & PRADM,PEFF_PTOP,PEFF_NE,KCLDFLG)  
+ & PRADM,PEFF_PTOP,PEFF_NE)  
 
 !**** *RADTRCLD* - INTERFACE TO TOVS RAD. TRANSFER CODE
 !                 INCLUDING CLOUD-RADIATION INTERACTION
@@ -36,7 +36,6 @@ SUBROUTINE RADTRCLD(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,KSENSOR,&
 !           PRADM  : Radiances    (output)
 !           PEFF_PTOP: CO2 slicing cloud top pressure 
 !           PEFF_NE  :  "   "  effective amount
-!           KCLDFLG  : AIRS cloud detection flags
 
 !**   EXTERNALS
 !     ---------
@@ -106,7 +105,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH(KDPROF,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRADM(KDPROF,KMXCH,3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEFF_PTOP(KDPROF,3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEFF_NE(KDPROF,3) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KCLDFLG(KDPROF,KMXCH) 
 INTEGER(KIND=JPIM), DIMENSION(NJPPF*NMXTCHU) :: ICHID,IPFID
 INTEGER(KIND=JPIM), DIMENSION(NJPPF)         :: ISURF
 INTEGER(KIND=JPIM), DIMENSION(NJPPF)         :: INCH
@@ -122,13 +120,12 @@ REAL(KIND=JPRB), DIMENSION(6,NJPPF)          :: ZGRODY
 REAL(KIND=JPRB), DIMENSION(NJPPF)            :: ZANGL,ZANGS,ZANGA,ZANGSA
 REAL(KIND=JPRB), DIMENSION(NLSAT,NPNAV-1)    :: ZMAXRT,ZMINRT
 
-INTEGER(KIND=JPIM) :: IPACK,IFIN,IEND,IDONE,ICHPF,IFOUND,IMINLEV(1)
+INTEGER(KIND=JPIM) :: IPACK,IFIN,IEND,IDONE,ICHPF,IFOUND
 INTEGER(KIND=JPIM) :: JJPACK,JJPF,JCH,JLEV,JF
 
 !*         Local variables for Cloud detection (AIRS-only?)
 REAL(KIND=JPRB),  DIMENSION(KMXCH) :: Z_XLEVEL
 REAL(KIND=JPRB) :: ZX,Z_D0,Z_D1,Z_XINC,Z_XLEVSAVE
-INTEGER(KIND=JPIM) :: IMETHOD
 
 !*         Local variables for cloudy Tbs
 REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:,:,:):: ZCVM
@@ -148,8 +145,6 @@ INTEGER(KIND=JPIM)        :: ICHANNELS         ! Number of internal radiances
 INTEGER(KIND=JPIM)        :: IFREQUENCIES      ! Number of output frequencies
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "cloud_detect.intfb.h"
 
 !*    1.0  Number of packets
 !*    ------------------------------------------------------------------
@@ -418,12 +413,11 @@ PACKET_LOOP: DO JJPACK=1,IPACK
       DO JCH=1,KNCH(JJPF+IDONE)
         ICHPF=ICHPF+1
         PRADM(JJPF+IDONE,JCH,1)=ZTB(ICHPF)
-        PRADM(JJPF+IDONE,JCH,2)=ZTBCLD(ICHPF)
-        
+        PRADM(JJPF+IDONE,JCH,2)=ZTBCLD(ICHPF)        
   !-------------------------------------------------
-        IF (KSENSOR == MSENSOR_AIRS) THEN
-  !     Cloud detection (AIRS-only) using band-ranked channels 
+  !     Preparation for cloud detection (AIRS-only) 
   !     Ranking a. level determination (All channels)
+        IF (KSENSOR == MSENSOR_AIRS) THEN
           IFOUND=0
           Z_XLEVSAVE=0.0_JPRB
           Z_XINC=0.0_JPRB
@@ -440,34 +434,14 @@ PACKET_LOOP: DO JJPACK=1,IPACK
               ENDIF
   
               Z_XINC=(0.01_JPRB-Z_D0)/(Z_D0-Z_D1)
-  !           WRITE(NULOUT,*)'RANK-HRETR:',JJPF,JCH,PRADM(JJPF+IDONE,JCH,1),&
-  !           &ZRADOV(ICHPF,JLEV),ZRAD(ICHPF),JLEV,XINC,XLEVSAVE-XINC
-  !            CALL FLUSH(NULOUT)
               IFOUND=1
             ENDIF
           ENDDO
           Z_XLEVEL(JCH)=Z_XLEVSAVE-Z_XINC
           PRADM(JJPF+IDONE,JCH,3)=Z_XLEVSAVE-Z_XINC
         ENDIF
-  
-      ENDDO
-      IF ((KSENSOR == MSENSOR_AIRS) .AND. LECMWF) THEN
-        IMETHOD=1  ! USE DIGITAL FILTER FOR NOW (CHI-SQUARED = 2)
-          IMINLEV = MAXLOC( ZPAP(JJPF,:) , MASK =  ZPAP(JJPF,:) < 200._JPRB )
-        CALL CLOUD_DETECT(IMETHOD,KNCH(JJPF+IDONE),&
-         & ICHID(IPFBG(JJPF)),&
-         & ZTB(IPFBG(JJPF)),&
-         & ZOBS(IPFBG(JJPF)),&
-         & Z_XLEVEL,&
-         & KCLDFLG(JJPF+IDONE,1:KNCH(JJPF+IDONE)), IMINLEV(1), NFLEVG+1)  
-  
-  !   WRITE(NULOUT,*)'**IN RADTRCLD **' 
-  !   WRITE(NULOUT,'(40I2)')KCLDFLG(JJPF,1:KNCH(JJPF+IDONE))
-  !   WRITE(NULOUT,*)'**OR (WITH IDONE) IN RADTRCLD **' 
-  !   WRITE(NULOUT,'(40I2)')KCLDFLG(JJPF+IDONE,1:KNCH(JJPF+IDONE))
-  !   CALL FLUSH(NULOUT)
-      ENDIF
-  !-----------------------------------------------------------------------------
+  !---------------------------------------------------
+      ENDDO  
     ENDIF
   ENDDO PF_LOOP_RO
 

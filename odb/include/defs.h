@@ -8,6 +8,7 @@
 #include <malloc.h>
 #endif
 #include <stdlib.h>
+#include <stdarg.h>
 #include <unistd.h>
 #include <math.h>
 #include <limits.h>
@@ -137,6 +138,22 @@ PRIVATE char msg[MAXLINE];
 
 #define ODBOPER(what, p1, p2, p3) ODB_oper(what, p1, p2, p3, __FILE__, __LINE__)
 
+#define FUNC_LINKLIST_ADD         1
+#define FUNC_LINKLIST_START       2
+#define FUNC_LINKLIST_QUERY       3
+
+typedef struct _ODB_linklist {
+  char *lhs;
+  struct _rhs_t {
+    char *name;
+    struct _rhs_t *next;
+  } *rhs;
+  struct _rhs_t *last_rhs;
+  int n_rhs;
+  int type; /* 1 : -1 (onelooper), 2 : -A (align), 4 : a regular link, 8 : shared link (N/A) */
+  struct _ODB_linklist *next;
+} ODB_linklist;
+
 typedef struct _ODB_Arridx {
   int low;
   int high;
@@ -166,9 +183,10 @@ typedef struct _ODB_Cmd {
 } ODB_Cmd;
 
 typedef struct _ODB_Symbol {
+  uint hash;        /* A hash of {kind,name} */
   int kind;         /* The kind of an entry : ODB_{TYPE|NAME|USDNAME|STRING|TABLE|VIEW} */
-  char *name;       /* Name of the symbol in concern */
   double dval;      /* Direct numeric value (if applicable) */
+  char *name;       /* Name of the symbol in concern */
   char *dname;      /* True value of name (kind == ODB_STRINGs) */
   uint  flag;       /* Various flags needed during the processing */
   Boolean only_view; /* A dollar symbol that exist for VIEW only */
@@ -194,8 +212,10 @@ typedef struct _ODB_Type {
 
 typedef struct _ODB_Table {
   ODB_Symbol *table; /* Ptr to a symbol to describe the table itself */
-  int tableno;       /* Sequence number of this table : [0..maxtables-1] */
   int nsym;          /* No. of types/symbols in this table */
+  int tableno;       /* Sequence number of this table : [0..ODB_ntables-1] */
+  int rank;          /* Table's rank (order# in hierarchy) after final weight (wt) has been applied */
+  double wt;         /* Precedence weight for use by ordering the FROM-stmt */
   ODB_Type   **type; /* Pointers to types */
   ODB_Symbol **sym;  /* Pointers to variable symbols */
   char    **expname; /* Fully expanded names ("datatype:varname@table") */
@@ -203,6 +223,8 @@ typedef struct _ODB_Table {
   int         nlink; /* No. of links to the other tables, if any */
   char   **linkname; /* Link names (before are the link-tables are available */
   struct _ODB_Table **link; /* Links to the other tables */
+  uchar *linktypemask; /* Array of length of ODB_ntables on align (=2) or onelooper (=1) :
+			  this is an OR'red linktype with all other tables */
   struct _ODB_Table **sharedlink; /* Detects shareable links (saves dbase-space) */
   char   **sharedlinkname;        /* Name of the possible master shareable table */
   Boolean any_sharedlinks; /* 1 if any sharedlinkname[] points to non-NULL */
@@ -232,6 +254,8 @@ typedef struct _ODB_View {
   ODB_Tree **selexpr;   /* Ptrs to SELECT-expressions (when present) */
 
   Boolean select_distinct; /* SELECT DISTINCT (or SELECT UNIQUE) was used */
+
+  Boolean reorder_tables; /* View-specific reordering of FROM-tables */
 
   int nfrom;           /* No. of tables in FROM-clause */
   ODB_Table **from;    /* Ptrs to FROM-tables */
@@ -342,7 +366,7 @@ extern ODB_Type    *ODB_lookup_type(const char *name, ODB_Type *start_type);
 extern ODB_Table   *ODB_lookup_table(const char *name, ODB_Table *start_table);
 extern ODB_View    *ODB_lookup_view(const char *name, ODB_View *start_view);
 
-extern Boolean      ODB_in_table(const char *name, const ODB_Table *ptable, int *index);
+extern Boolean      ODB_in_table(int kind, const char *name, const ODB_Table *ptable, int *index);
 extern Boolean      ODB_in_type(const char *name, const ODB_Type *ptype, int *index);
 
 extern ODB_Symbol **ODB_resolve_relations(const char *label,
@@ -418,7 +442,7 @@ extern char    *add_list(const char *p);
 
 extern void dump_c(FILE *cfp, int lineno, ODB_Tree *pnode);
 
-extern void   ODB_put_define(const char *s);
+extern void   ODB_put_define(const char *s, double default_value);
 extern double ODB_get_define(const char *s);
 
 extern int ODB_copyfile(FILE *fpout, const char *file,
@@ -430,6 +454,14 @@ extern int ODB_grepfile(FILE *fpout, const char *pattern, const char *file,
 			Boolean backslash_dblquote);
 
 extern Boolean ODB_fixconv(ODB_Tree *pnode);
+
+extern int ODB_fprintf(FILE *fp, const char *format, ...);
+extern uint ODB_hash(int kind, const char *s);
+extern ODB_linklist *manage_linklist(int function,
+				     const char *lhs, const char *rhs,
+				     int type);
+extern void process_one_tables(FILE *cfp,
+			       const char *start, const char *end);
 
 #ifndef THIS_IS_YACC_FILE
 #include "y.tab.h"

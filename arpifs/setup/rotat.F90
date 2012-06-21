@@ -87,7 +87,9 @@ INTEGER(KIND=JPIM) :: INDR, INDRI, INVALI, INVALR, IREP, JM, JN1, JN2, JS
 REAL(KIND=JPRB) :: ZMAXI, ZMAXR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "mxmaop.intfb.h"
+INTERFACE
+#include "mxmaop.h"
+END INTERFACE
 
 !*       1. Zonal wave number m=0.
 !           ----------------------

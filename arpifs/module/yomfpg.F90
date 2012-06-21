@@ -55,11 +55,6 @@ SAVE
 ! LFPMAP : .T./.F. if the domain is defined through its coordinates/wavelengths
 ! FPLX   : wavelength in x
 ! FPLY   : wavelength in y
-! NFPROTEQ: 0  -- no rotation
-!           1  -- the point (FIR,LAR) is rotated to equator, the north
-!                      pole is on the new Greenwich meridian
-! FPLONR : LAR geographic longitude of ref. point of rotation  !
-! FPLATR : FIR geographic latitude of ref. point of rotation   !  IN DEGREES !!!
 ! FPLON0 : LA0 geographic longitude of ref. for the projection !
 ! FPLAT0 : FI0 geographic latitude of ref. for the projection  !  IN DEGREES !!!
 ! LFPMRT : If .T. in Mercator case => use of Rotated/Tilted option

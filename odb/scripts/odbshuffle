@@ -1,63 +1,91 @@
 #!/bin/ksh
+trap 'echo "Received signal, aborting ..."; wait; exit 1' 1 2 3 15 
+set -eu
+#begin
+#=======================================================================
 #
 # A script for ODB-software (interactive version):
 #
 #  (1) to create load balanced ECMA-database from ECMASCR
 #  (2) to create load balanced CCMA-database from ECMA
 #  (3) to perform matchup from CCMA to ECMA databases
+#  (4) to perform reverse matchup from ECMA to CCMA databases
+#  (5) to perform update of ECMA (or ECMASCR) i.e. mergeodb after bufr2odb
 #
 # Usage: odbshuffle -i input_db
-#                   -o output_db
+#                   -o output_db (if not supplied, assumed the as input_db)
 #                   -n no. PEs to be used  (default=$NPES, max<=no. of pools; auto-adjusted)
 #                   -N no. PEs to be used  (synonym for -n)
 #                   -a no. of (virtual) procs in A-dir  (default=no. of pools in input database)
 #                   -b no. of (virtual) procs in B-dir  (default=1)
-#                   -T no. of timeslots       (default=7 as in 6h 4DVar)
-#                   -L date for left margin in YYYYMMDDHH (default=basetime - 3h)
-#                   -R date for right margin in YYYYMMDDHH (default=basetime + 3h)
+#                   -T no. of timeslots       (default=determined from IFSMODE)
+#                   -L date for left margin in minutes (default=basetime - x ; depends on IFSMODE)
+#                   -R date for right margin in minutes (default=basetime + y ; depends on IFSMODE)
 #                   -F ECMA or CCMA (final traj performed with ECMA=default or CCMA ?)
-#                   -x executable
-#                   -D runs under debugger (say 'cvd' or 'dbx')
-#                   -s memory_size (default=100MB)
-#                   -M          (this is a Mandalay run)
-#                   -B analysis basetime in YYYYMMDDHH
+#                   -u max no. of updates (default=MXUP_TRAJ)
+#                   -r randomize obs distribution over the globe (default : do not randomize)
+#                   -w weighting method for obs distribution (default = 107)
+#                   -m  (to indicate that reverse matchup is to be performed)
+#                   -l label
+#                   -M   # Activate Mandalay
+#                   -C   # Do not invoke newodb i.e. do NOT re-compile (again) the data layout(s) nor SQL(s)
+#                   -c   # enforce use of newodb i.e. full re-compilation (used with -S option)
+#                   -S   # Do *not* use standard executable, but rebuild from existing ddl(s)/sql(s)
+#                   -B basetime_in_YYYYMMDDHH  (default determined from input .dd-file)
+#                   -t run with ODB_TRACE switched on
 #
-# Author: Sami Saarinen, ECMWF, 17-Sep-1999
+#end
+#
+# Author: Sami Saarinen, ECMWF, 17-Sep-1999 (initial interactive version)
 #            -"-          -"-   15-Dec-1999 (prod. vers#1 : ECMA->CCMA & ECMASCR->ECMA)
-#            -"-          -"-   05-Oct-2000 (Mandalay support)
+#            -"-          -"-   22-Dec-1999 (batch version)
+#            -"-          -"-   17-Jan-2000 (matchup : CCMA->ECMA update)
+#            -"-          -"-   04-Feb-2001 (odbshuffle ECMA->CCMA run internally from IFS)
+#            -"-          -"-   05-Feb-2001 (odb2ecma follows matchup internally if -P is used)
+#            -"-          -"-   26-Nov-2001 (new tables added due to BUFR2ODB)
+#            -"-          -"-   20-Dec-2001 (BUFR2ODB support i.e. in-place update of ECMA from bufr2odb)
+#            -"-          -"-   27-Jan-2005 (Add option -m to perform reverse matchup of ECMA->CCMA)
+#            -"-          -"-   27-Jan-2005 (Removal of obsolete -P and -c options)
+#            -"-          -"-   02-Feb-2005 (Add -l option)
+#            -"-          -"-   25-May-2005 (Add -M option for MF's MANDALAY)
+#            -"-          -"-   27-May-2005 (Creation of [various] shuffle-executables here)
+#            -"-          -"-   27-May-2005 (Added -C option)
+#            -"-          -"-   27-May-2005 (Allow ECMASCR to be a database in mergeodb)
+#            -"-          -"-   01-Jun-2005 (Use of standard executable by default; With -S takes thru (slowish) build
+#            -"-          -"-   20-Dec-2005 (na>1 then nb=1 at least;or nb>1 then na=1 at least)
+#            -"-          -"-   20-Dec-2005 (-t option added)
 #
+#=======================================================================
 
-banner odbshuffle
+set +vx
 
-export ODB_STATIC_LINKING=1
+alias cd='\cd'
+alias rm='\rm'
+alias cp='\cp'
+alias ls='\ls'
+alias ln='\ln'
+alias mv='\mv'
 
-[[ "$ODB_SYSPATH" = "" ]] && {
-	echo "***Error: ODB_SYSPATH not defined"
-	exit 1
-}
-[[ "$ODB_BINPATH" = "" ]] && {
-	echo "***Error: ODB_BINPATH not defined"
-	exit 1
-}
-[[ "$ODB_VERSION" = "" ]] && {
-	echo "***Error: ODB_VERSION not defined"
-	exit 1
-}
+thisdir=$(pwd)
 
+export IFSMODE=${IFSMODE:=4d_inc}
+#export BASETIME=${BASETIME:=1970010100}
+export BASETIME=${BASETIME:=no}
+export TSLOTSEC=${TSLOTSEC:=1800}
+export PERIOD=${PERIOD:=6}
+export PERIOD_4D=${PERIOD_4D:=6}
+export WINDOW_LENGTH_4D=${WINDOW_LENGTH_4D:=6}
+export WINDOW_OFFSET_4D=${WINDOW_OFFSET_4D:=3}
+export MXUP_TRAJ=${MXUP_TRAJ:=2}
+export NPES=${NPES:=1}
+export WDIR=${WDIR:=$(pwd)}
 
-echo "ODB_VERSION=$ODB_VERSION"
-echo "ODB_SYSPATH=$ODB_SYSPATH"
-echo "ODB_BINPATH=$ODB_BINPATH"
+cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
 
-[[ "$NPES"        = "" ]] && export NPES=1
-
-thisdir=`pwd`
-[[ "$WDIR"        = "" ]] && export WDIR=$thisdir
-
-CMD=`basename $0`
+CMD=$(basename $0)
 PARAMS="$@"
-FLAGS=i:o:n:a:b:N:T:L:R:x:s:D:F:B:M
-PRINT_FLAGS=`echo $FLAGS | sed 's/://g'`
+FLAGS=i:o:n:a:b:N:T:L:R:F:u:rw:ml:MCSB:t
+PRINT_FLAGS=$(echo $FLAGS | sed 's/://g')
 
 usage="Usage: $CMD [-${PRINT_FLAGS}]"
 
@@ -71,20 +99,37 @@ nb=0
 nab=0
 npools=0
 input_db=none
-output_db=none
-tslots=7
-left=
-right=
-Exe=
-memsize=300
-debugger=
-fintraj=ECMA
-mandalay=
-if [[ "$BASETIME" != "" ]] ; then
-  basetime=$BASETIME
+output_db=""
+mxup_traj=$MXUP_TRAJ
+obs_randomize=""
+wtmethod=107
+mandalay=""
+recomp=1
+usestd=1
+trace=0
+
+ifsmode=$(echo $IFSMODE | cut -c1-2)
+if [[ $ifsmode = 4d  ||  $IFSMODE = @(3d_fgat|early_delivery) ]] ; then
+  tslotmin=$(( $TSLOTSEC / 60 ))
+  n4dmin=$(( PERIOD_4D * 60 ))
+  tslots=$(( n4dmin / tslotmin + 1 ))
 else
-  basetime=
+  tslots=1
 fi
+
+mhalf_period=$(( PERIOD * 30 ))
+if [[ $IFSMODE = 3d_inc ]] || [[ $IFSMODE = 3d_skf ]] || \
+   [[ $IFSMODE = 4d_skf && $FSFAMILY = "/sv" && $HESSTYPE != 4d ]] ; then
+  left_margin=$(( 1 - mhalf_period ))
+  right_margin=${mhalf_period}
+else
+  right_margin=$(( 60*(WINDOW_LENGTH_4D - WINDOW_OFFSET_4D) ))
+  left_margin=$(( right_margin - 60*PERIOD_4D ))
+fi
+
+fintraj=ECMA
+revmatchup=0
+label=""
 
 abort=no
 while getopts ${FLAGS} i
@@ -97,33 +142,206 @@ do
   a)	na="$OPTARG";;
   b)	nb="$OPTARG";;
   T)	tslots="$OPTARG";;
-  L)	left="$OPTARG";;
-  R)	right="$OPTARG";;
-  x)	Exe="$OPTARG";;
-  s)	memsize="$OPTARG";;
-  D)	debugger="$OPTARG";;
+  L)	left_margin="$OPTARG";;
+  R)	right_margin="$OPTARG";;
   F)	fintraj="$OPTARG";;
-  M)	mandalay="-M";;
-  B)	basetime="$OPTARG";;
+  u)	mxup_traj="$OPTARG";;
+  r)    obs_randomize="-r";;
+  w)	wtmethod="$OPTARG";;
+  m)	revmatchup=1;;
+  l)	label=".$OPTARG";;
+  M)    mandalay="-M";;
+  C)    recomp=0;;
+  c)    recomp=2;;
+  S)    usestd=0;;
+  B)    export BASETIME="$OPTARG";;
+  t)    trace=1;;
   \?)   abort=yes; break;;
   esac
 done
+
+#--- Function(s) ---
+
+
+function compile {
+  [[ $# -lt 2 ]] && return
+
+  typeset remdir=$(pwd)
+
+  typeset wrkdir=$1
+  typeset db=$2
+
+  if [[ $usestd -eq 1 ]] ; then # Still need IOASSIGN, though
+    create_ioassign -l$db -n$npools -d$wrkdir
+    return
+  fi
+
+  if [[ $recomp -ge 1 ]] ; then
+    cd $wrkdir || {
+      echo "***Error: Unable to cd to '$wrkdir' with database '$db'"  > $BINS/compile_error
+      exit 1
+    }
+
+    if [[ ! -f lib$db.a ]] || \
+       [[ ! -f $db.ddl_ ]] || \
+       [[ ! -f ${db}.h  ]] || \
+       [[ $ODB_BINPATH/odb98.x -nt $db.ddl_ ]] || \
+       [[ $db.ddl -nt $db.ddl_ ]] ; then
+      if [[ -f $db.ddl ]] ; then
+        :
+      elif [[ -f $db.sch ]] ; then
+        cp $db.sch $db.ddl
+      elif [[ -f $thisdir/$db.ddl ]] ; then
+        cp $thisdir/$db.ddl $db.ddl
+      elif [[ -f $thisdir/$db.sch ]] ; then
+        cp $thisdir/$db.sch $db.ddl
+      elif [[ -f $ODB_SQLPATH/$db.ddl.gz ]] ; then # an example gzipped DDL ?
+        gunzip < $ODB_SQLPATH/$db.ddl.gz > $db.ddl
+      elif [[ -f $ODB_SQLPATH/$db.ddl ]] ; then # an example DDL ?
+        cp $ODB_SQLPATH/$db.ddl $db.ddl
+      else
+        echo "***Error: Unable to locate anywhere a data definition layout '$db.ddl' or '$db.sch'" >\
+           $BINS/compile_error
+        exit 1
+      fi
+      chmod u+w $db.ddl
+
+      if [[ -f $db.flags ]] ; then
+        chmod u+w $db.flags
+      elif [[ -f $thisdir/$db.flags ]] ; then
+        cp $thisdir/$db.flags .
+        chmod u+w $db.flags
+      fi
+
+      env ODB_IOASSIGN_MAXPROC=$npools newodb $db || {
+        echo "***Error in newodb $db" > $BINS/compile_error
+        exit 1
+      }
+      rm -f _done_$thecase
+    fi
+
+    if [[ $recomp -ge 2 ]] ; then
+      rm -f _done_$thecase
+    fi
+
+    if [[ ! -f _done_$thecase ]] ; then 
+      # Unless the lock file (_done_$thecase) exists there is a need
+      # to compile these SQL's in the particular '$thecase'
+
+      typeset sqllist=""
+      if [[ $thecase = bufr2odb ]] ; then
+        sqllist="bufrdata_presence update_hdr_1 update_hdr_2 update_hdr_3 \
+                 update_ddrs date_time tslot \
+                 reprod_seqno_1 reprod_seqno_2 reprod_seqno_3 reprod_seqno_4 \
+                 update_desc_1 update_desc_2 \
+                 check_linksdb map_ssmi_rain_ssmi map_ssmi_rain_body \
+                 update_links_atovs \
+                 gather4poolmask gather4poolmask_counts"
+      elif [[ $thecase = minim  ]] || \
+           [[ $thecase = screen ]] ; then
+        sqllist="mobhdr_obsort robhdr_obsort \
+                 obsort_atovs obsort_atovs_pred obsort_body obsort_ddrs obsort_errstat \
+                 obsort_hdr obsort_hdr2body obsort_index obsort_limb \
+                 obsort_radar obsort_radar_body obsort_radar_station \
+                 obsort_reo3 obsort_sat obsort_satob obsort_scatt obsort_scatt_body \
+                 obsort_ssmi obsort_ssmi_body obsort_update_1 obsort_update_2 \
+                 obsort_update_3 update_hdr_1 update_hdr_2 update_hdr_3 \
+                 date_time tslot update_desc_1 update_desc_2 \
+                 update_ddrs check_linksdb update_links_atovs \
+                 gather4poolmask gather4poolmask_counts ddrdata"
+      fi
+ 
+      typeset sqlfiles=""
+      typeset f
+      for f in $sqllist
+      do
+        if [[ -f $thisdir/$f.sql ]] ; then
+          cp $thisdir/$f.sql .
+          sqlfiles="$sqlfiles $f.sql"
+        elif [[ -f $ODB_SQLPATH/$f.sql.gz ]] ; then
+          gunzip < $ODB_SQLPATH/$f.sql.gz > $f.sql
+          sqlfiles="$sqlfiles $f.sql"
+        elif [[ -f $ODB_SQLPATH/$f.sql ]] ; then
+          cp $ODB_SQLPATH/$f.sql .
+          sqlfiles="$sqlfiles $f.sql"
+        fi
+        if [[ -f $f.sql ]] ; then
+          chmod u+w $f.sql
+        else
+          echo "***Warning: Could not find SQL-file '$f.sql'"
+        fi
+      done
+
+      if [[ "$sqlfiles" != "" ]] ; then
+        odbcomp -l$db $sqlfiles || {
+          echo "***Error in odbcomp -l$db $sqlfiles" > $BINS/compile_error
+          exit 1
+        }
+        rm -f $sqlfiles
+        echo "Done SQLs for $thecase" > _done_$thecase
+      fi
+    fi
+
+    cd $remdir || {
+      echo "***Error: Unable to cd back to '$remdir' from '$wrkdir' with database '$db'" > $BINS/compile_error
+      exit 1
+    }
+  fi # if [[ $recomp -ge 1 ]] ; then ...
+} # compile
+
+
+function link {
+  [[ $usestd -eq 1 ]] && return
+  [[ $# -lt 1 ]] && return
+  typeset libs="$* -lodbport -lemos -lifsaux -lemos"
+
+  typeset exe=$shuffle_exec
+  rm -f $exe
+
+  if [[ ! -f Odbtools.o ]] || \
+     [[ $ODB_LIBPATH/libodbmain.a -nt Odbtools.o ]] ; then
+    ar -xv $ODB_LIBPATH/libodbmain.a Odbtools.o
+  fi
+
+  odbf90mp Odbtools.o -o $exe $libs || {
+    echo "***Error: Unable to link/create '$exe' : thecase=$thecase" > $BINS/compile_error
+    exit 1
+  }
+} # link
+
+#--- End function(s) ---
 
 #
 # Detect case from input_db & output_db
 #
 
+if [[ "$output_db" = "" ]] ; then
+  output_db=$input_db
+fi
+
 input_dir=$WDIR/$input_db
 output_dir=$WDIR/$output_db
 
-if [[ "$abort" = "no" ]] ; then
+input_db=$(echo "$input_db" | perl -pe 's/\..*//')
+output_db=$(echo "$output_db" | perl -pe 's/\..*//')
 
+if [[ "$abort" = "no" ]] ; then
   if [[ "$input_db" = "ECMASCR" && "$output_db" = "ECMA" ]] ; then
     thecase=screen
   elif [[ "$input_db" = "ECMA" && "$output_db" = "CCMA" ]] ; then
-    thecase=minim
+    if [[ $revmatchup -eq 0 ]] ; then
+      thecase=minim
+    else # reverse matchup
+      thecase=revmatchup
+    fi
   elif [[ "$input_db" = "CCMA" && "$output_db" = "ECMA" ]] ; then
     thecase=matchup
+  elif [[ "$input_db" = "ECMA" && "$output_db" = "ECMA" ]] ; then
+    thecase=bufr2odb
+    ecma=ECMA
+  elif [[ "$input_db" = "ECMASCR" && "$output_db" = "ECMASCR" ]] ; then
+    thecase=bufr2odb
+    ecma=ECMASCR
   else
     echo "***Error: Conflicting input ($input_db) and output ($output_db) databases"
     abort=yes
@@ -135,56 +353,74 @@ fi
 #
 
 if [[ ! -d $input_dir ]] ; then
-  echo "*** Error: Input directory '$input_dir' for '$input_db' does not exist"
+  echo "*** Error: Input directory '$input_dir' for database '$input_db' does not exist"
   abort=yes
 fi
 
 if [[ "$abort" = "no" ]] && [[ "$output_dir" = "" ]] ; then
-  output_dir=`echo $input_dir | awk -F/ '{for(i=2;i<NF;i++) printf("/%s",$i);}'`
+  output_dir=$(echo $input_dir | awk -F/ '{for(i=2;i<NF;i++) printf("/%s",$i);}')
   output_dir="${output_dir}/$output_db"
 fi
 
 if [[ "$abort" = "no" ]] && [[ ! -d "$output_dir" ]] ; then
   mkdir -p $output_dir || abort=yes
   if [[ "$abort" = "yes" ]] ; then
-    echo "*** Error: Cannot create output directory '$output_dir' for '$output_db'"
+    echo "*** Error: Cannot create output directory '$output_dir' for database '$output_db'"
   fi
 fi
 
 if [[ "$abort" = "no" ]] ; then
-  ddfile=$input_dir/${input_db}.dd
+  ddfile_in=$input_dir/${input_db}.dd
+  if [[ -f $ddfile_in ]] ; then
+    npools_in=$(head -5 $ddfile_in | tail -1)
+  else
+    npools_in=0
+  fi
+  ddfile_out=$output_dir/${output_db}.dd
+  if [[ -f $ddfile_out ]] ; then
+    npools_out=$(head -5 $ddfile_out | tail -1)
+  else
+    npools_out=0
+  fi
+  # select largest of {npools_in,npools_out}
+  if [[ $npools_in -gt $npools_out ]] ; then
+    npools=$npools_in
+  else
+    npools=$npools_out
+  fi
+  ddfile=$ddfile_in
+  [[ $thecase = matchup ]] && ddfile=$ddfile_out
   if [[ -f $ddfile ]] ; then
-    npools=`head -5 $ddfile | tail -1`
-    if [[ "$basetime" = "" ]] ; then
-      yyyymmddhh=`head -4 $ddfile | tail -1 | awk '{printf("%8.8d%2.2d\n",$1,$2/10000);}'`
+    if [[ ${BASETIME:-no} = no ]] ; then
+      yyyymmddhh=$(head -4 $ddfile | tail -1 | awk '{printf("%8.8d%2.2d\n",$1,$2/10000);}')
     else
-      yyyymmddhh=$basetime
+      yyyymmddhh=$BASETIME
     fi
-    if [[ "$left" = "" ]] ; then
-      left_margin=-180
-    else
-      left_margin=`datediff -m  ${left}00 ${yyyymmddhh}00`
-    fi
-    if [[ "$right" = "" ]] ; then
-      right_margin=180
-    else
-      right_margin=`datediff -m ${right}00 ${yyyymmddhh}00`
-    fi
+    export ODB_ANALYSIS_DATE=$(echo $yyyymmddhh | cut -c1-8)
+    export ODB_ANALYSIS_TIME="$(echo $yyyymmddhh | cut -c9-10)0000"
   else
     echo "***Error: Data dictionary file '$ddfile' not found"
+    npools=0
     abort=yes
   fi
-  if [[ $na -eq 0 ]] || [[ $nb -eq 0 ]] ; then
+  if [[ $na -gt 0 && $nb -eq 0 ]] ; then
+    nb=1
+  elif [[ $nb -gt 0 && $na -eq 0 ]] ; then
+    na=1
+  elif [[ $na -eq 0 && $nb -eq 0 ]] ; then
     na=$npools
     nb=1
   fi
-  nab=`expr $na \* $nb`
-  [[ $NPES -gt $nab    ]] && export NPES=$nab
-  [[ $NPES -gt $npools ]] && export NPES=$npools
+  nab=$(( $na * $nb ))
+  if [[ $thecase = screen ]] || \
+     [[ $thecase = minim  ]] ; then
+    if [[ $npools -lt $nab ]] ; then
+      npools=$nab
+    fi
+  fi
+#  [[ $NPES -gt $nab    ]] && export NPES=$nab
+#  [[ $NPES -gt $npools ]] && export NPES=$npools
 fi
-
-size=$((memsize*1024))
-echo "==> memsize=${memsize}MBytes, size=${size}KBytes"
 
 #
 # Abort if on error
@@ -195,190 +431,281 @@ echo "==> Input     = '$input_dir'"
 echo "==> Output-DB = '$output_db'"
 echo "==> Output    = '$output_dir'"
 echo "==> Case      = '$thecase'"
-echo "==> FinTraj-DB= '$fintraj'"
+if [[ $thecase = matchup ]] ; then
+  echo "==> FinTraj-DB= '$fintraj'"
+fi
 echo "==> npools=$npools, nab=$nab, na=$na, nb=$nb, NPES=$NPES"
 
 shift `expr $OPTIND - 1`
 
 if [[ $# -ne 0 || "$abort" = "yes" ]] ; then
-  echo "$usage" >&2
-#  echo "Flags:"
+#  echo "$usage" >&2
+  awk '/#begin/,/#end/' $cmd | egrep -v '#(begin|end)' | sed 's/^#//'
   exit 1
 fi
+
+#=======================================================================
+# Silence Dr.Hook
+#=======================================================================
+
+export DR_HOOK_SHOW_PROCESS_OPTIONS=${DR_HOOK_SHOW_PROCESS_OPTIONS:=0}
+export DR_HOOK_SILENT=${DR_HOOK_SILENT:=1}
+
+#=======================================================================
+# Enable/Disable heap allocation profiling
+#=======================================================================
+
+#export EC_PROFILE_HEAP=1  # Enabled
+export EC_PROFILE_HEAP=0  # Disabled
 
 #
 # Get going
 #
 
+#-- a bit more debugging from ODB's getdb/putdb ...
+#   the value if > 0 indicates proc id [1..$NPES]
+#   if == -1, then all procs output!
+#export ODB_CTX_DEBUG=1
+
+#-- Want ODB-tracing ? Use -t option
+tracefile_prefix=$WDIR/trace.odbshuffle.$thecase
+rm -f $tracefile_prefix.* || :
+if [[ $trace -eq 1 ]] ; then
+  export ODB_TRACE_FILE=$tracefile_prefix.%d
+  export ODB_TRACE_FLUSH_FREQ=1
+#-- all procs
+  export ODB_TRACE_PROC=-1
+else
+#-- PE#1 (f.ex.)
+#export ODB_TRACE_PROC=1
+#-- none of the PEs (the default)
+  export ODB_TRACE_PROC=0
+fi
+
 cd $input_dir
 
-export IOASSIGN=$WDIR/IOASSIGN.$thecase.$$
+BINS=$(pwd)
 
-args="-a$na -b$nb -B$yyyymmddhh -L$left_margin -R$right_margin -T$tslots $mandalay"
+shuffle_exec=$BINS/shuffle_${thecase}.x
 
-if [[ $thecase = screen ]] ; then
+if [[ $usestd -eq 1 ]] ; then
+  if [[ ! -f $shuffle_exec ]] || \
+     [[ $ODB_BINPATH/shuffle.x.gz -nt $shuffle_exec ]] ; then
+    gunzip < $ODB_BINPATH/shuffle.x.gz > $shuffle_exec &
+  fi
+fi
+
+args="-a$na -b$nb -B$yyyymmddhh -L$left_margin -R$right_margin \
+ -T$tslots -u$mxup_traj -w$wtmethod $obs_randomize $mandalay"
+
+if [[ $thecase = bufr2odb ]] ; then
+  export ODB_${ecma}_CREATE_POOLMASK=1
+  export ODB_${ecma}_POOLMASK_FILE=$WDIR/poolmask.${ecma}
+  if [[ "${ecma}" = ECMA ]] ; then
+    [[ -f $ODB_ECMA_POOLMASK_FILE ]] && rm -f $ODB_ECMA_POOLMASK_FILE
+  elif [[ "${ecma}" = ECMASCR ]] ; then
+    [[ -f $ODB_ECMASCR_POOLMASK_FILE ]] && rm -f $ODB_ECMASCR_POOLMASK_FILE
+  fi
+  export ODB_REPRODUCIBLE_SEQNO=${ODB_REPRODUCIBLE_SEQNO:=4}
+  export ODB_SRCPATH_${ecma}=$input_dir
+  export ODB_DATAPATH_${ecma}=$input_dir
+  export ODB_SRCPATH_${ecma}=$output_dir
+  export ODB_DATAPATH_${ecma}=$output_dir
+  args="-i${ecma} -o${ecma} $args"
+elif [[ $thecase = screen ]] ; then
+  export ODB_ECMA_CREATE_POOLMASK=1
+  export ODB_ECMA_POOLMASK_FILE=$WDIR/poolmask.ECMA
+  [[ -f $ODB_ECMA_POOLMASK_FILE ]] && rm -f $ODB_ECMA_POOLMASK_FILE
   export ODB_SRCPATH_ECMASCR=$input_dir
   export ODB_DATAPATH_ECMASCR=$input_dir
   export ODB_SRCPATH_ECMA=$output_dir
   export ODB_DATAPATH_ECMA=$output_dir
   args="-iECMASCR -oECMA $args"
-
-  if [[ $ODB_STATIC_LINKING = 1 ]] ; then
-    list=IOASSIGN.ECMA
-  else
-    list=IOASSIGN.ECMA ECMA.so ECMA.ddl_ ECMA.h ECMA_H.h ECMA_update_ddrs.so
-  fi
-
-  cd $ODB_SYSPATH
-  for f in $list
-  do
-    if [[ -f $f ]] ; then
-      cp $f $output_dir
-      chmod u+w $output_dir/$f
-    fi
-  done
-  [[ -f IOASSIGN ]] || ln -s IOASSIGN.ECMA IOASSIGN
-
-  if [[ $ODB_STATIC_LINKING = 1 ]] ; then
-    list=IOASSIGN.ECMASCR
-  else
-    list=IOASSIGN.ECMASCR ECMASCR.so ECMASCR.ddl_ ECMASCR.h ECMASCR_H.h ECMASCR_*obsort*.so
-  fi
-
-  cd $ODB_SYSPATH
-  for f in $list
-  do
-    if [[ -f $f ]] ; then
-      cp $f $input_dir
-      chmod u+w $input_dir/$f
-    fi
-  done
-
-  cd $input_dir
-  if [[ "$mandalay" = "" ]] ; then
-    cat IOASSIGN.ECMASCR $output_dir/IOASSIGN.ECMA > $IOASSIGN
-  else
-    cat IOASSIGN $output_dir/IOASSIGN.ECMA > $IOASSIGN
-  fi
-
 elif [[ $thecase = minim ]] ; then
+  export ODB_CCMA_CREATE_POOLMASK=1
+  export ODB_CCMA_POOLMASK_FILE=$WDIR/poolmask.CCMA
+  [[ -f $ODB_CCMA_POOLMASK_FILE ]] && rm -f $ODB_CCMA_POOLMASK_FILE
   export ODB_SRCPATH_ECMA=$input_dir
   export ODB_DATAPATH_ECMA=$input_dir
   export ODB_SRCPATH_CCMA=$output_dir
   export ODB_DATAPATH_CCMA=$output_dir
   args="-iECMA -oCCMA $args"
-
-  if [[ $ODB_STATIC_LINKING = 1 ]] ; then
-    list=IOASSIGN.CCMA
-  else
-    list=IOASSIGN.CCMA CCMA.so CCMA.ddl_ CCMA.h CCMA_H.h CCMA_update_ddrs.so
-  fi
-
-  cd $ODB_SYSPATH
-  for f in $list
-  do
-    if [[ -f $f ]] ; then
-      cp $f $output_dir
-      chmod u+w $output_dir/$f
-    fi
-  done
-  [[ -f IOASSIGN  ]] || ln -s IOASSIGN.CCMA IOASSIGN
-
-  if [[ $ODB_STATIC_LINKING = 1 ]] ; then
-    list=IOASSIGN.ECMA
-  else
-    list=IOASSIGN.ECMA ECMA.so ECMA.ddl_ ECMA.h ECMA_H.h ECMA_*obsort*.so
-  fi
-
-  cd $ODB_SYSPATH
-  for f in $list
-  do
-    if [[ -f $f ]] ; then
-      cp $f $input_dir
-      chmod u+w $input_dir/$f
-    fi
-  done
-
-  cd $input_dir
-  cat IOASSIGN.ECMA $output_dir/IOASSIGN.CCMA > $IOASSIGN
-
+elif [[ $thecase = revmatchup ]] ; then
+  export ODB_SRCPATH_ECMA=$input_dir
+  export ODB_DATAPATH_ECMA=$input_dir
+  export ODB_SRCPATH_CCMA=$output_dir
+  export ODB_DATAPATH_CCMA=$output_dir
+  args="-iECMA -oCCMA $args -m"
 elif [[ $thecase = matchup ]] ; then
   export ODB_SRCPATH_CCMA=$input_dir
   export ODB_DATAPATH_CCMA=$input_dir
   export ODB_SRCPATH_ECMA=$output_dir
   export ODB_DATAPATH_ECMA=$output_dir
   args="-iCCMA -oECMA $args -F$fintraj"
-
-  if [[ $ODB_STATIC_LINKING = 1 ]] ; then
-    list=IOASSIGN.ECMA
-  else
-    list=IOASSIGN.ECMA ECMA.so ECMA.ddl_ ECMA.h ECMA_H.h ECMA_matchup_*.so
-  fi
-
-  cd $ODB_SYSPATH
-  for f in $list
-  do
-    if [[ -f $f ]] ; then
-      cp $f $output_dir
-      chmod u+w $output_dir/$f
-    fi
-  done
-  [[ -f IOASSIGN ]] || ln -s IOASSIGN.ECMA IOASSIGN
-
-  if [[ $ODB_STATIC_LINKING = 1 ]] ; then
-    list=IOASSIGN.CCMA
-  else
-    list=IOASSIGN.CCMA CCMA.so CCMA.ddl_ CCMA.h CCMA_H.h CCMA_matchup_*.so
-  fi
-
-  cd $ODB_SYSPATH
-  for f in $list
-  do
-    if [[ -f $f ]] ; then
-      cp $f $input_dir
-      chmod u+w $input_dir/$f
-    fi
-  done
-
-  cd $input_dir
-  cat IOASSIGN.CCMA $output_dir/IOASSIGN.ECMA > $IOASSIGN
 fi
 
-cat $IOASSIGN
+#=======================================================================
+# In case of $ODB_IO_METHOD=4, consider only non-BUFR related tables
+# -- except in "matchup", where we need to load only those tables
+#    which are present in the (smaller) i.e. CCMA database
+# -- except in "screen", where ECMA & ECMASCR should have ALL tables
+#    in principle exchanged
+#=======================================================================
 
-#
-# Execute
-#
-
-ulimit -c 0
-ulimit -d $size
-ulimit -s $size
-ulimit -m $size
-ulimit -v $size
-limit
-
-if [[ "$debugger" != "" ]] ; then
-  export ODB_ERRTRA=0
-#  export ODB_DEBUG=1
-  [[ "$Exe" = "" ]] && Exe=$ODB_BINPATH/shuffle.1.x
-  [[ -x $Exe ]] || Exe=$ODB_BINPATH/shuffle.x
-  echo "$Exe $args"
-  $debugger $Exe
+if [[ $thecase = screen ]] ; then
+  tables='*'
+elif [[ $thecase = matchup ]] ; then
+  ddfile=${input_dir}/CCMA.dd
+  if [[ -s $ddfile ]] ; then
+    tables="$(egrep "^@" $ddfile | awk '{print $1}' | perl -pe 's#\@#/#g; s#\s*$##')/"
+  fi
 else
-#  if [[ $NPES -gt 1 ]] ; then
-    [[ "$Exe" = "" ]] && Exe=$ODB_BINPATH/shuffle.x
-    echo "mpirun -np $NPES $Exe $args"
-          mpirun -np $NPES $Exe $args
-#  else
-#    [[ "$Exe" = "" ]] && Exe=`which shuffle.1.x`
-#    echo "$Exe $args"
-#          $Exe $args
-#  fi
+  tables='* except /bufr/'
 fi
 
-#
-# Clean-up
-#
+export ODB_CONSIDER_TABLES="$tables"
 
+#=======================================================================
+#-- Remove any data files from the previous runs
+#=======================================================================
+
+if [[ $thecase = screen ]] || \
+   [[ $thecase = minim  ]] ; then
+  if [[ $recomp -ge 1 ]] ; then
+    rm -rf $output_dir
+  fi
+  if [[ ! -d $output_dir ]] ; then
+    mkdir -p $output_dir || {
+      echo "*** Error: Cannot create output directory '$output_dir' for database '$output_db'"
+      exit 1
+    }
+  fi
+fi
+
+#=======================================================================
+#   Perform necessary compilation(s) & create executable
+#=======================================================================
+
+rm -f $BINS/compile_error
+linkargs=""
+if [[ $thecase = bufr2odb ]] ; then
+  compile ${input_dir} ${ecma} >_compile.out 2>&1 &
+  linkargs="-L${input_dir} -l${ecma}"
+elif [[ $thecase = screen ]] ; then
+  compile ${input_dir} ECMASCR >_compile.out1 2>&1 &
+  compile ${output_dir} ECMA >_compile.out2 2>&1 &
+  linkargs="-L${input_dir} -lECMASCR -L${output_dir} -lECMA"
+elif [[ $thecase = minim ]] ; then
+  compile ${input_dir} ECMA >_compile.out1 2>&1 &
+  compile ${output_dir} CCMA >_compile.out2 2>&1 &
+  linkargs="-L${input_dir} -lECMA -L${output_dir} -lCCMA"
+elif [[ $thecase = revmatchup ]] ; then
+  compile ${input_dir} ECMA >_compile.out1 2>&1 &
+  compile ${output_dir} CCMA >_compile.out2 2>&1 &
+  linkargs="-L${input_dir} -lECMA -L${output_dir} -lCCMA"
+elif [[ $thecase = matchup ]] ; then
+  compile ${input_dir} CCMA >_compile.out1 2>&1 &
+  compile ${output_dir} ECMA >_compile.out2 2>&1 &
+  linkargs="-L${input_dir} -lCCMA -L${output_dir} -lECMA"
+fi
+
+if [[ $usestd -eq 0 ]] ; then
+  echo "Waiting for compilation(s) & linking to finish ..."
+fi
+wait
+
+cat _compile.out*
+
+if [[ -f $BINS/compile_error ]] ; then
+  cat $BINS/compile_error
+  exit 1
+fi
+
+rm -f _compile.out*
+
+link $linkargs
+
+#=======================================================================
+#   Create IOASSIGN
+#=======================================================================
+
+export IOASSIGN=${input_dir}/IOASSIGN.$thecase
 rm -f $IOASSIGN
+cat /dev/null > $IOASSIGN
 
+dcagen_dirs=""
+if [[ $thecase = bufr2odb ]] ; then
+  cat ${input_dir}/${ecma}.IOASSIGN >> $IOASSIGN
+  dcagen_dirs="${input_dir}"
+elif [[ $thecase = screen ]] ; then
+  cat ${input_dir}/ECMASCR.IOASSIGN >> $IOASSIGN
+#  create_ioassign -l ECMA -d ${output_dir} -n $npools
+#  odbdup -i ${input_dir} -o ${output_dir} -r -D -F -l ECMA
+  cat ${output_dir}/ECMA.IOASSIGN >> $IOASSIGN
+  dcagen_dirs="${input_dir} ${output_dir}"
+elif [[ $thecase = minim ]] ; then
+  cat ${input_dir}/ECMA.IOASSIGN >> $IOASSIGN
+#  create_ioassign -l CCMA -d ${output_dir} -n $npools
+  cat ${output_dir}/CCMA.IOASSIGN >> $IOASSIGN
+  dcagen_dirs="${input_dir} ${output_dir}"
+elif [[ $thecase = revmatchup ]] ; then
+  cat ${input_dir}/ECMA.IOASSIGN >> $IOASSIGN
+  cat ${output_dir}/CCMA.IOASSIGN >> $IOASSIGN
+  dcagen_dirs="${input_dir} ${output_dir}"
+elif [[ $thecase = matchup ]] ; then
+  cat ${input_dir}/CCMA.IOASSIGN >> $IOASSIGN
+  cat ${output_dir}/ECMA.IOASSIGN >> $IOASSIGN
+  dcagen_dirs="${input_dir} ${output_dir}"
+fi
+
+#=======================================================================
+#   Execute
+#=======================================================================
+
+pwd
+#ls -ltr
+
+export DR_HOOK_PROFILE=$WDIR/drhook.odbshuffle.$thecase$label
+
+if [[ -f $shuffle_exec ]] ; then
+  chmod u+rwx $shuffle_exec
+fi
+
+if [[ $usestd -eq 1 ]] ; then
+# Since using standard/prebuilt executable, make sure 
+# the LD_LIBRARY_PATH points to $ODB_LIBPATH first
+  if [[ "${LD_LIBRARY_PATH:-}" = "" ]] ; then
+    LD_LIBRARY_PATH="$ODB_LIBPATH"
+  else
+    LD_LIBRARY_PATH="${ODB_LIBPATH}:${LD_LIBRARY_PATH}"
+  fi
+fi
+
+rc=0
+mpirun.ibm -np $NPES \
+  $shuffle_exec $args || rc=$?
+
+#-- Clean up
+rm -f $shuffle_exec
+
+if [[ $rc -eq 0 ]] ; then 
+  if [[ "$dcagen_dirs" != "" ]] ; then
+    for dir in $dcagen_dirs
+    do
+      (cd $dir; dcagen -F -n) &
+    done
+    wait
+  fi
+fi
+
+#--------------------------------------------------------------------
+if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1 ]] ; then
+  head -100 ${DR_HOOK_PROFILE}.1 || :
+fi
+if [[ $DR_HOOK = true && -f ${DR_HOOK_PROFILE}.1-mem ]] ; then
+  head -100 ${DR_HOOK_PROFILE}.1-mem || :
+fi
+
+cat $tracefile_prefix.* 2>/dev/null || true
+
+exit $rc

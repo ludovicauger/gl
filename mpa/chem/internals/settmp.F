@@ -92,7 +92,7 @@ C********** end data input.
 
 C interpolate onto z-grid
 
-      CALL inter1(nz,z,tlev,nd,zd,td)
+      CALL ch_inter1(nz,z,tlev,nd,zd,td)
 
 C compute layer-averages
 

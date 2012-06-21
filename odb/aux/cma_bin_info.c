@@ -12,7 +12,8 @@ cma_bin_info_(const integer4 *unit,
   *binfactor = IOBINFACTOR;
 
   if (index >= 0 && index < CMA_get_MAXCMAIO()) {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
     *numbins = pcmaio->io.is_inuse ? pcmaio->io.numbins : 0;
   }
   else {

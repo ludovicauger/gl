@@ -53,17 +53,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : NCNTVAR
-USE YOMSPJB  , ONLY : SPVORJB  ,SPDIVJB  ,SPTJB    ,SPQJB    ,SPO3JB   ,SPSPJB
+USE YOMSPJB  , ONLY : SPA3JB, SPA2JB
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
-USE YOMJG    , ONLY : FGSCNM
+USE YOMJG    , ONLY : FGSCNM3D, FGSCNM2D, N_SPJB_VARS ,SPJB_VARS_INFO
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
-USE YOM_YGFL , ONLY : YO3
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZMFACTA(NSPEC2)
 
-INTEGER(KIND=JPIM) :: ILEVO, IM, IN, JLEV, JMLOC, JSP
+INTEGER(KIND=JPIM) :: ILEVO, IM, IN, JLEV, JMLOC, JSP, JFIELD, IPTJB
 
 REAL(KIND=JPRB) :: ZMFACT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -76,6 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !          -----------------
 
 IF (LHOOK) CALL DR_HOOK('SCALJGS',0,ZHOOK_HANDLE)
+
 DO JMLOC=1,NUMP
   IM=MYMS(JMLOC)
   IF (IM==0) THEN
@@ -91,72 +91,29 @@ IF (NCNTVAR == 1) THEN
 !*      1.    CONTROL VARIABLES ARE MODEL VARIABLES
 !              -------------------------------------
 
-!*      1.1   VORTICITY FIELD
-!              ---------------
 
-  DO JSP=1,NSPEC2
-    IN=NVALUE(JSP)
-    DO JLEV=1,NFLEVL
-      ILEVO=MYLEVS(JLEV)
-      SPVORJB(JLEV,JSP) = FGSCNM%VOR(ILEVO,IN)*SPVORJB(JLEV,JSP)**2*ZMFACTA(JSP)
-    ENDDO
-  ENDDO
+  DO JFIELD=1,N_SPJB_VARS
+    IPTJB = SPJB_VARS_INFO(JFIELD)%IPTJB
 
-!*       1.2   DIVERGENCE FIELD
-!              ----------------
-
-  DO JSP=1,NSPEC2
-    IN=NVALUE(JSP)
-    DO JLEV=1,NFLEVL
-      ILEVO=MYLEVS(JLEV)
-      SPDIVJB(JLEV,JSP) = FGSCNM%DIV(ILEVO,IN)*SPDIVJB(JLEV,JSP)**2*ZMFACTA(JSP)
-    ENDDO
-  ENDDO
-
-!*       1.3   Mass field P
-!              ------------
-
-  DO JSP=1,NSPEC2
-    IN=NVALUE(JSP)
-    DO JLEV=1,NFLEVL
-      ILEVO=MYLEVS(JLEV)
-      SPTJB(JLEV,JSP)= FGSCNM%TU(ILEVO,IN)*SPTJB(JLEV,JSP)**2*ZMFACTA(JSP)
-    ENDDO
-  ENDDO
-
-!*      1.4    SPECIFIC HUMIDITY FIELD
-!              -----------------------
-
-  DO JSP=1,NSPEC2
-    IN=NVALUE(JSP)
-    DO JLEV=1,NFLEVL
-      ILEVO=MYLEVS(JLEV)
-      SPQJB(JLEV,JSP)= FGSCNM%Q(ILEVO,IN)*SPQJB(JLEV,JSP)**2*ZMFACTA(JSP)
-    ENDDO
-  ENDDO
-
-!*      1.5    OZONE FIELD
-!              -----------
-
-  IF(YO3%LSPJB) THEN
-    DO JSP=1,NSPEC2
-      IN=NVALUE(JSP)
-      DO JLEV=1,NFLEVL
-        ILEVO=MYLEVS(JLEV)
-        SPO3JB(JLEV,JSP)= FGSCNM%O3(ILEVO,IN)*SPO3JB(JLEV,JSP)**2*ZMFACTA(JSP)
+    IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+      IF(NPSP == 1)THEN
+        DO JSP=1,NSPEC2
+          IN=NVALUE(JSP)
+          SPA2JB(JSP,IPTJB) = &
+            & FGSCNM2D(IN,IPTJB)*SPA2JB(JSP,IPTJB)**2*ZMFACTA(JSP)
+        ENDDO
+      ENDIF
+    ELSE
+      DO JSP=1,NSPEC2
+        IN=NVALUE(JSP)
+        DO JLEV=1,NFLEVL
+          ILEVO=MYLEVS(JLEV)
+          SPA3JB(JLEV,JSP,IPTJB) = &
+            & FGSCNM3D(ILEVO,IN,IPTJB)*SPA3JB(JLEV,JSP,IPTJB)**2*ZMFACTA(JSP)
+        ENDDO
       ENDDO
-    ENDDO
-  ENDIF
-
-!*      1.6   SURFACE PRESSURE FIELD
-!              ----------------------
-
-  IF(NPSP == 1)THEN
-    DO JSP=1,NSPEC2
-      IN=NVALUE(JSP)
-      SPSPJB(JSP) = FGSCNM%PSU(IN)*SPSPJB(JSP)**2*ZMFACTA(JSP)
-    ENDDO
-  ENDIF
+    ENDIF
+  ENDDO
 
 !    -------------------------------------------------------------
 
@@ -166,62 +123,14 @@ ELSEIF (NCNTVAR == 2) THEN
 !              VARIABLES FROM BACKGROUND FIELD
 !              ----------------------------------------------------
 
-!*      2.1   VORTICITY FIELD
-!             ---------------
-
   DO JSP=1,NSPEC2
-    DO JLEV=1,NFLEVL
-      SPVORJB(JLEV,JSP) = ZMFACTA(JSP)
-    ENDDO
+    SPA3JB(:,JSP,:) = ZMFACTA(JSP)
   ENDDO
 
-!*      2.2   DIVERGENCE FIELD
-!             ----------------
-
   DO JSP=1,NSPEC2
-    DO JLEV=1,NFLEVL
-      SPDIVJB(JLEV,JSP) = ZMFACTA(JSP)
-    ENDDO
+    SPA2JB(JSP,:) = ZMFACTA(JSP)
   ENDDO
-
-!*      2.3   Mass field P
-!             ------------
-
-  DO JSP=1,NSPEC2
-    DO JLEV=1,NFLEVL
-      SPTJB(JLEV,JSP) = ZMFACTA(JSP)
-    ENDDO
-  ENDDO
-
-!*      2.4   SPECIFIC HUMIDITY FIELD
-!             -----------------------
-
-  DO JSP=1,NSPEC2
-    DO JLEV=1,NFLEVL
-      SPQJB(JLEV,JSP) = ZMFACTA(JSP)
-    ENDDO
-  ENDDO
-
-!*      2.5    OZONE FIELD
-!              -----------
-
-  IF(YO3%LSPJB)THEN
-    DO JSP=1,NSPEC2
-      DO JLEV=1,NFLEVL
-        SPO3JB(JLEV,JSP) = ZMFACTA(JSP)
-      ENDDO
-    ENDDO
-  ENDIF
-
-!*      2.6   SURFACE PRESSURE FIELD
-!             ----------------------
-
-  IF(NPSP == 1)THEN
-    DO JSP=1,NSPEC2
-      SPSPJB(JSP) = ZMFACTA(JSP)
-    ENDDO
-  ENDIF
-
+  
 !    -------------------------------------------------------------
 
 ELSE

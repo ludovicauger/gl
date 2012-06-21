@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
 SUBROUTINE CPG_GP( &
  !---------------------------------------------------------------------
  ! - INPUT .
@@ -308,6 +311,8 @@ USE YOMMNH  ,  ONLY : NGPAR
 !       (rain, snow and graupel),read surface fields for AROME
 !       (via PGPAR and GPARBUF)
 !   06-Jan-2005 K. Yessad: clearer rewriting of the NH model.
+!        M.Hamrud  15-Jan-2006  Revised GPRCP
+!   25-Jan-2006 F. Bouyssel: add security on YS if LPROCLD
 ! End Modifications
 !------------------------------------------------------------------
 #endif
@@ -463,7 +468,6 @@ REAL(KIND=JPRB) :: ZALPH0L(NPROMA,NFLEVG)    ! cf. PALPHL in GPGRXYB (time t).
 REAL(KIND=JPRB) :: ZALPH0M(NPROMA,NFLEVG)    ! cf. PALPHM in GPGRXYB (time t).
 REAL(KIND=JPRB) :: ZALPHPL0L(NPROMA,NFLEVG)  ! cf. PALPHPLL in GPGRXYB (time t)
 REAL(KIND=JPRB) :: ZALPHPL0M(NPROMA,NFLEVG)  ! cf. PALPHPLM in GPGRXYB (time t)
-REAL(KIND=JPRB) :: ZKAP9(NPROMA,NFLEVG)      ! "R/cp" (time t-dt).
 REAL(KIND=JPRB) :: ZLNPR0L(NPROMA,NFLEVG)    ! cf. PLNPRL in GPGRXYB (time t).
 REAL(KIND=JPRB) :: ZLNPR0M(NPROMA,NFLEVG)    ! cf. PLNPRM in GPGRXYB (time t).
 REAL(KIND=JPRB) :: ZNHPRE0L(NPROMNH,NFLEVG)  ! zon comp of "rssavnabla pre"
@@ -527,6 +531,7 @@ REAL(KIND=JPRB) :: ZTNDVS(NPROMNH)           ! V comp of [DV/Dt]_surf
 REAL(KIND=JPRB) :: ZDUM(NPROMNH)
 
 REAL(KIND=JPRB) :: ZEPS
+REAL(KIND=JPRB) :: ZEPS2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -593,6 +598,7 @@ IF(CDLOCK /= 'CPG_GP') CALL ABOR1('CPG_GP: BAD NUMBER OF ARGUMENTS!')
 !              ----------------------------
 
 ZEPS=100.0_JPRB*TINY(1.0_JPRB)
+ZEPS2=1.E-12_JPRB
 LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
 
 !     ------------------------------------------------------------------
@@ -622,17 +628,19 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     IF (LTWOTL) THEN
       DO JLEV=1,NFLEVG
         DO JROF=KST,KEND
-          IF (PGFL(JROF,JLEV,YL%MP) < 0.0_JPRB) PGFL(JROF,JLEV,YL%MP)=0.0_JPRB
-          IF (PGFL(JROF,JLEV,YI%MP) < 0.0_JPRB) PGFL(JROF,JLEV,YI%MP)=0.0_JPRB
-          IF (PGFL(JROF,JLEV,YR%MP) < 0.0_JPRB) PGFL(JROF,JLEV,YR%MP)=0.0_JPRB
+          IF (PGFL(JROF,JLEV,YL%MP) < ZEPS2) PGFL(JROF,JLEV,YL%MP)=0.0_JPRB
+          IF (PGFL(JROF,JLEV,YI%MP) < ZEPS2) PGFL(JROF,JLEV,YI%MP)=0.0_JPRB
+          IF (PGFL(JROF,JLEV,YR%MP) < ZEPS2) PGFL(JROF,JLEV,YR%MP)=0.0_JPRB
+          IF (PGFL(JROF,JLEV,YS%MP) < ZEPS2) PGFL(JROF,JLEV,YS%MP)=0.0_JPRB
         ENDDO
       ENDDO
     ELSE
       DO JLEV=1,NFLEVG
         DO JROF=KST,KEND
-          IF (PGFL(JROF,JLEV,YL%MP9) < 0.0_JPRB) PGFL(JROF,JLEV,YL%MP9)=0.0_JPRB
-          IF (PGFL(JROF,JLEV,YI%MP9) < 0.0_JPRB) PGFL(JROF,JLEV,YI%MP9)=0.0_JPRB
-          IF (PGFL(JROF,JLEV,YR%MP9) < 0.0_JPRB) PGFL(JROF,JLEV,YR%MP9)=0.0_JPRB
+          IF (PGFL(JROF,JLEV,YL%MP9) < ZEPS2) PGFL(JROF,JLEV,YL%MP9)=0.0_JPRB
+          IF (PGFL(JROF,JLEV,YI%MP9) < ZEPS2) PGFL(JROF,JLEV,YI%MP9)=0.0_JPRB
+          IF (PGFL(JROF,JLEV,YR%MP9) < ZEPS2) PGFL(JROF,JLEV,YR%MP9)=0.0_JPRB
+          IF (PGFL(JROF,JLEV,YS%MP9) < ZEPS2) PGFL(JROF,JLEV,YS%MP9)=0.0_JPRB
         ENDDO
       ENDDO
     ENDIF
@@ -843,10 +851,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
 !*     3.1.3 COMPUTE "R", "cp" AND "kappa".
 
-  CALL GPRCP(NPROMA,KST,KEND,NFLEVG,&
-   & PGFL(1,1,YQ%MP),PGFL(1,1,YI%MP),PGFL(1,1,YL%MP),&
-   & PGFL(1,1,YR%MP),PGFL(1,1,YS%MP),PGFL(1,1,YG%MP),&
-   & PCP0,PR0,PKAP0)  
+  CALL GPRCP(NPROMA,KST,KEND,NFLEVG,PGFL=PGFL,PCP=PCP0,PR=PR0,PKAP=PKAP0)  
 
 !*     3.1.4 COMPUTE QUANTITIES NECESSARY FOR OPTION LVERCOR=.T..
 
@@ -1276,10 +1281,7 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
 
 !*     3.2.3 COMPUTE "R", "cp" AND "kappa".
 
-  CALL GPRCP(NPROMA,KST,KEND,NFLEVG,&
-   & PGFL(1,1,YQ%MP9),PGFL(1,1,YI%MP9),PGFL(1,1,YL%MP9),&
-   & PGFL(1,1,YR%MP9),PGFL(1,1,YS%MP9),PGFL(1,1,YG%MP9),&
-   & PCP9,PR9,ZKAP9)  
+  CALL GPRCP(NPROMA,KST,KEND,NFLEVG,PGFL=PGFL,KGFLTYP=9,PCP=PCP9,PR=PR9)
 
 !*     3.2.4 COMPUTE QUANTITIES NECESSARY FOR OPTION LVERCOR=.T..
 

@@ -11,7 +11,8 @@ cma_rewind_(integer4 *unit,
   if (iostuff_debug) fprintf(stderr,"cma_rewind(%d) ",*unit);
 
   if (index >= 0 && index < CMA_get_MAXCMAIO()) {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
 
     if (pcmaio->io.is_inuse) {
       int j, numbins = pcmaio->io.numbins;

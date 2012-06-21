@@ -42,11 +42,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY :    NGPTOT
 USE YOMVAR   , ONLY : NOANEF   ,NFGFCLEN
-USE YOMJG    , ONLY : FCEMN    ,NOFCEF
+USE YOMJG    , ONLY : FCEMN3D, FCEMN_DERIVED, NOFCEF, &
+                    & N_SPJB_VARS, SPJB_VARS_INFO
 USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,&
  & NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBO3  ,NANEBSP  ,ANEBUF  
 USE YOMFCEB  , ONLY : FCEBUF
 USE YOMGC    , ONLY : GEMU     ,GM
+USE YOMGRB   , ONLY : NGRBVO
 
 !-----------------------------------------------------------------------
 
@@ -60,11 +62,13 @@ REAL(KIND=JPRB) :: zane(NPROMA,NOANEF),zfce(NPROMA,NOFCEF)
 
 INTEGER(KIND=JPIM) :: ioff_l(JPVARS)
 
-INTEGER(KIND=JPIM) :: ipct,istc,iendc,ioff,jkglo,jk,jvar,jlev
+INTEGER(KIND=JPIM) :: ipct,istc,iendc,ioff,jkglo,jk,jvar,jlev, &
+                    & JFIELD,IPTJBVO
 
 REAL(KIND=JPRB) :: zgrow,zdt,zreduc
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "abor1.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 
@@ -72,6 +76,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ESTSIGA',0,ZHOOK_HANDLE)
 ioff_l=(/NANEBU,NANEBV,NANEBZ,NANEBSP,NANEBT,NANEBVO,NANEBQ,NANEBO3/)
+
+!--- look up varaibles in SPJB_VARS_INFO
+
+IPTJBVO = HUGE(IPTJBVO)
+DO JFIELD=1,N_SPJB_VARS
+  IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBVO) THEN
+    IPTJBVO=SPJB_VARS_INFO(JFIELD)%IPTJB
+  ENDIF
+ENDDO
 
 !--- zgrow   = error growth rate time constant (per day) and
 !--- zdt     = time between analysis cycles (days)
@@ -101,24 +114,36 @@ MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
     do jlev=1,NFLEVG
       do jk=istc,iendc
         if (ioff == NANEBU .or. ioff == NANEBV) then
-          zane(jk,jlev+ioff) = zane(jk,jlev+NANEBVO)&
-           & *( GM(jkglo-1+jk)&
-           & *FCEMN%U(jlev)&
-           & /FCEMN%VO(jlev) )**2  
+          IF (IPTJBVO/=HUGE(IPTJBVO)) THEN
+            zane(jk,jlev+ioff) = zane(jk,jlev+NANEBVO)&
+             & *( GM(jkglo-1+jk)&
+             & *FCEMN_DERIVED%U(jlev)&
+             & /FCEMN3D(jlev,iptjbvo) )**2  
+          ELSE
+            CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR VORTICITY NOT IN JB: 1')
+          ENDIF
         ELSEIF (ioff == NANEBZ) then
-          zane(jk,jlev+ioff) =&
-           & 0.20_JPRB*(zreduc*FCEMN%Z(jlev))**2 &
-           & +0.80_JPRB*2.0_JPRB*zane(jk,jlev+NANEBVO)&
-           & *( GEMU(jkglo-1+jk)&
-           & *FCEMN%Z(jlev)&
-           & /FCEMN%VO(jlev) )**2  
+          IF (IPTJBVO/=HUGE(IPTJBVO)) THEN
+            zane(jk,jlev+ioff) =&
+             & 0.20_JPRB*(zreduc*FCEMN_DERIVED%Z(jlev))**2 &
+             & +0.80_JPRB*2.0_JPRB*zane(jk,jlev+NANEBVO)&
+             & *( GEMU(jkglo-1+jk)&
+             & *FCEMN_DERIVED%Z(jlev)&
+             & /FCEMN3D(jlev,iptjbvo) )**2  
+          ELSE
+            CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR VORTICITY NOT IN JB: 2')
+          ENDIF
         ELSEIF (ioff == NANEBT) then
-          zane(jk,jlev+ioff) =&
-           & 0.20_JPRB*(zreduc*FCEMN%T(jlev))**2 &
-           & +0.80_JPRB*2.0_JPRB*zane(jk,jlev+NANEBVO)&
-           & *( GEMU(jkglo-1+jk)&
-           & *FCEMN%T(jlev)&
-           & /FCEMN%VO(jlev) )**2  
+          IF (IPTJBVO/=HUGE(IPTJBVO)) THEN
+            zane(jk,jlev+ioff) =&
+             & 0.20_JPRB*(zreduc*FCEMN_DERIVED%T(jlev))**2 &
+             & +0.80_JPRB*2.0_JPRB*zane(jk,jlev+NANEBVO)&
+             & *( GEMU(jkglo-1+jk)&
+             & *FCEMN_DERIVED%T(jlev)&
+             & /FCEMN3D(jlev,iptjbvo) )**2  
+          ELSE
+            CALL ABOR1 ('BEHAVIOUR NOT DEFINED FOR VORTICITY NOT IN JB: 3')
+          ENDIF
         ELSEIF (ioff == NANEBVO) then
           continue
         ELSEIF (ioff == NANEBQ) then
@@ -137,7 +162,7 @@ MESSP_LOOP : do jkglo=1,NGPTOT,NPROMA
     if (ioff == NANEBSP) then
       do jk=istc,iendc
         zane(jk,1+ioff)=zane(jk,NFLEVG+NANEBZ)&
-         & *(FCEMN%PS/FCEMN%Z(NFLEVG))**2  
+         & *(FCEMN_DERIVED%PS/FCEMN_DERIVED%Z(NFLEVG))**2  
       enddo
     endif
   enddo

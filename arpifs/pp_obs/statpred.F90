@@ -36,14 +36,15 @@ USE yomhook , ONLY : lhook, dr_hook
 USE yomlun ,  ONLY : nulout
 USE yomancs,  ONLY : rmdi 
 USE yomvarbc, ONLY : JPMXNPRED , CPREDDESC, PPREDNORM, &
-                   & MPREDXCNT, APREDMEAN, APREDXCOV
-USE mpl_module
+                   & MPREDXCNT, APREDMEAN, APREDXCOV, &
+                   & MPREDXHST
+USE MPL_MODULE, ONLY : MPL_ALLREDUCE
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), PARAMETER :: nw = (JPMXNPRED+1)*(JPMXNPRED+1)
 REAL(KIND=JPRB)               :: zcorr, zwork(nw)
-INTEGER(KIND=JPIM)            :: i, j, ii, iwork(nw)
+INTEGER(KIND=JPIM)            :: i, j, ii, iwork(nw),iwork2(nw)
 CHARACTER(LEN=8)              :: clpred(0:JPMXNPRED)
 REAL(KIND=JPRB)               :: zhook_handle
 
@@ -58,17 +59,20 @@ DO i = 0, JPMXNPRED
     ii = ii + 1
     iwork(ii) = MPREDXCNT(i,j)
     zwork(ii) = APREDXCOV(i,j)
-  ENDDO
+    iwork2(ii)= MPREDXHST(i,j)
+ ENDDO
 ENDDO
 CALL mpl_allreduce(   iwork,'sum',ldreprod=.false.,CDSTRING='STATPRED:')
 CALL mpl_allreduce(APREDMEAN,'sum',ldreprod=.true.,CDSTRING='STATPRED:')
 CALL mpl_allreduce(   zwork,'sum',ldreprod=.true.,CDSTRING='STATPRED:')
+CALL mpl_allreduce(   iwork2,'sum',ldreprod=.false.,CDSTRING='STATPRED:')
 ii = 0
 DO i = 0, JPMXNPRED
   DO j = i, JPMXNPRED
     ii = ii + 1
     MPREDXCNT(i,j) = iwork(ii)
     APREDXCOV(i,j) = zwork(ii)
+    MPREDXHST(i,j) = iwork2(ii)
   ENDDO
 ENDDO
 

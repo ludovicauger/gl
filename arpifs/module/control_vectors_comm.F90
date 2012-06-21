@@ -101,7 +101,7 @@ ENDIF
 ! Pack data on root processor
 ! ---------------------------
 CALL GSTATS(1846,0)
-IF (myproc==kproc) CALL pack_cv(ydcv,ydcv%nsizeg,pcv,ileng,zbuf)
+IF (myproc==kproc) CALL pack_cv(ydcv,ydcv%nsizeg,pcv,ileng,ilens,idisps,zbuf)
 CALL GSTATS(1846,1)
 
 ! Exchange data
@@ -139,7 +139,7 @@ INTEGER(KIND=JPIM), INTENT(IN) :: kproc
 REAL(KIND=JPRB), INTENT(OUT) :: pcv(:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: zbuf(:)
-INTEGER(KIND=JPIM) :: ilenr(NPROC),ileng
+INTEGER(KIND=JPIM) :: ilenr(NPROC),idispr(NPROC),ileng,jp
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM:GATHER_CTLVEC',0,ZHOOK_HANDLE)
@@ -150,6 +150,12 @@ ENDIF
 ! Allocate receive buffer
 ! -----------------------
 CALL get_cvlengths(ydcv, ilenr)
+
+idispr(1)=0
+DO jp=2,NPROC
+  idispr(jp)=idispr(jp-1)+ilenr(jp-1)
+ENDDO
+
 ileng=SUM(ilenr(:))
 IF (myproc==kproc) THEN
   ALLOCATE(zbuf(ileng))
@@ -169,7 +175,7 @@ CALL GSTATS(661,1)
 ! -----------------------------
 IF (myproc==kproc) THEN
   CALL GSTATS(1857,0)
-  CALL unpack_cv(ydcv,ileng,zbuf,ydcv%nsizeg,pcv)
+  CALL unpack_cv(ydcv,ileng,ilenr,idispr,zbuf,ydcv%nsizeg,pcv)
   CALL GSTATS(1857,1)
 ENDIF
 DEALLOCATE(zbuf)
@@ -185,7 +191,7 @@ TYPE(control_vector), INTENT(IN) :: ydcv
 REAL(KIND=JPRB), INTENT(OUT) :: pcv(:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: zbuf(:)
-INTEGER(KIND=JPIM) :: ilenr(NPROC),ileng,ilens
+INTEGER(KIND=JPIM) :: ilenr(NPROC),idispr(NPROC),ileng,ilens,jp
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
@@ -200,6 +206,12 @@ IF (SIZE(pcv)/=ydcv%nsizeg) CALL ABOR1('ALLGATHER_CTLVEC: pcv wrong size')
 ! Setup indices and buffers
 ! -------------------------
 CALL get_cvlengths(ydcv,ilenr)
+
+idispr(1)=0
+DO jp=2,NPROC
+  idispr(jp)=idispr(jp-1)+ilenr(jp-1)
+ENDDO
+
 ilens=ydcv%nsizel
 ileng=SUM(ilenr(:))   ! ileng is NOT ydcv%nsizeg because LAM and PARAM var are duplicated.
 !?cf I don't understand this comment for the LAM ?
@@ -212,7 +224,7 @@ CALL MPL_ALLGATHERV(PSENDBUF=ydcv%data,PRECVBUF=zbuf,KRECVCOUNTS=ilenr,&
 
 ! Unpack data
 ! -----------
-CALL unpack_cv(ydcv,ileng,zbuf,ydcv%nsizeg,pcv)
+CALL unpack_cv(ydcv,ileng,ilenr,idispr,zbuf,ydcv%nsizeg,pcv)
 DEALLOCATE(zbuf)
 CALL GSTATS(251,1)
 
@@ -843,12 +855,13 @@ END SUBROUTINE GET_CVLENGTHS
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE PACK_CV(ydcv,kcv,pcv,kbuf,pbuf)
+SUBROUTINE PACK_CV(ydcv,kcv,pcv,kbuf,klens,kdisps,pbuf)
 
 ! Arrange global cv in send buffer.
 
 TYPE(CONTROL_VECTOR), INTENT(IN) :: ydcv
 INTEGER(KIND=JPIM), INTENT(IN) :: kcv,kbuf
+INTEGER(KIND=JPIM), INTENT(IN) :: klens(nproc),kdisps(nproc)
 REAL(KIND=JPRB), INTENT(IN)  :: pcv(kcv)
 REAL(KIND=JPRB), INTENT(OUT) :: pbuf(kbuf)
 
@@ -862,8 +875,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM:PACK_CV',0,ZHOOK_HANDLE)
 
-ii=0
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
+!$OMP& PRIVATE(jp,ii,jfoff,ia,ib,ja,jb,inflds,jscale,iscale,igptot,zgploc,jf,&
+!$OMP& IGLOFF,IGL1,IGL2,IOFF,ILAST,JJ,ILEN,ILOFF,JGL,JLON,iaaaarrrrgh,igp,jkglo,&
+!$OMP& ICEND,IBL,jrof,jm,im,jsoff,jn,jl,il,ylsp,jcomp,ifoff)
 DO jp=1,NPROC
+  ii=kdisps(jp)
   jfoff=0
   CALL PE2SET(jp,ia,ib,ja,jb)
 
@@ -916,6 +933,9 @@ DO jp=1,NPROC
             DO jrof=1,ICEND
               igp = igp + 1
               pbuf(ii+jrof+NPROMA*(jf-1+inflds*(ibl-1))) = zgploc(igp)
+            ENDDO
+            DO jrof=ICEND+1,NPROMA
+              pbuf(ii+jrof+NPROMA*(jf-1+inflds*(ibl-1))) = 0.0_JPRB
             ENDDO
           ENDDO
 
@@ -1116,19 +1136,27 @@ DO jp=1,NPROC
     jfoff=jfoff+ydcv%npara
   ENDIF
 
+  IF( ii-kdisps(jp) > klens(jp) )THEN
+    WRITE(NULOUT,'("CONTROL_VECTORS_COMM:PACK_CV ii-kdisps>klens: JP,II-KDISPS,KLENS=",&
+     &3(2X,I10))')jp,ii-kdisps(jp),klens(jp)
+    CALL ABOR1('CONTROL_VECTORS_COMM:PACK_CV  ii-kdisps>klens')
+  ENDIF
+
 ENDDO
+!$OMP END PARALLEL DO
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM:PACK_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE PACK_CV
 
 ! ------------------------------------------------------------------
 
-SUBROUTINE UNPACK_CV(ydcv,kbuf,pbuf,kcv,pcv)
+SUBROUTINE UNPACK_CV(ydcv,kbuf,klenr,kdispr,pbuf,kcv,pcv)
 
 ! Arrange receive buffer in global cv.
 
 TYPE(CONTROL_VECTOR), INTENT(IN) :: ydcv
 INTEGER(KIND=JPIM), INTENT(IN) :: kcv,kbuf
+INTEGER(KIND=JPIM), INTENT(IN) :: klenr(nproc),kdispr(nproc)
 REAL(KIND=JPRB), INTENT(IN)  :: pbuf(kbuf)
 REAL(KIND=JPRB), INTENT(OUT) :: pcv(kcv)
 
@@ -1144,8 +1172,12 @@ IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM:UNPACK_CV',0,ZHOOK_HANDLE)
 
 ! Unpack initial condition (but not if wavelet Jb)
 ! ------------------------------------------------
-ii=0
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
+!$OMP& PRIVATE(jp,ii,jfoff,ia,ib,ja,jb,inflds,jscale,iscale,igptot,zgploc,jf,&
+!$OMP& igp,jkglo,ICEND,IBL,jrof,IGLOFF,IGL1,IGL2,IOFF,ILAST,JJ,ILEN,ILOFF,&
+!$OMP& JGL,JLON,iaaaarrrrgh,jm,im,jsoff,jn,jl,il,ylsp,jcomp,ifoff)
 DO jp=1,NPROC
+  ii=kdispr(jp)
   jfoff=0
   CALL PE2SET(jp,ia,ib,ja,jb)
 
@@ -1396,7 +1428,14 @@ DO jp=1,NPROC
     jfoff=jfoff+ydcv%npara
   ENDIF
 
+  IF( ii-kdispr(jp) > klenr(jp) )THEN
+    WRITE(NULOUT,'("CONTROL_VECTORS_COMM:UNPACK_CV ii-kdispr>klenr: JP,II-KDISPR,KLENR=",&
+     &3(2X,I10))')jp,ii-kdispr(jp),klenr(jp)
+    CALL ABOR1('CONTROL_VECTORS_COMM:UNPACK_CV  ii-kdispr>klenr')
+  ENDIF
+
 ENDDO
+!$OMP END PARALLEL DO
 
 IF (LHOOK) CALL DR_HOOK('CONTROL_VECTORS_COMM:UNPACK_CV',1,ZHOOK_HANDLE)
 END SUBROUTINE UNPACK_CV

@@ -1,7 +1,7 @@
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE RADAER15 ( KIDIA , KFDIA , KPROMA, KTDIA , KLEV,&
  & PAPRS , PAPRSF, PT    , PTS,&
- & PAESEA, PAELAN, PAESOO, PAEDES,&
+ & PAESEA, PAELAN, PAESOO, PAEDES, PAESUL , PAEVOL,&
  & PAER                                  )  
 
 ! ======================================================================
@@ -47,6 +47,8 @@ SUBROUTINE RADAER15 ( KIDIA , KFDIA , KPROMA, KTDIA , KLEV,&
 ! PAELAN : (KPROMA)             ; LAND AEROSOLS
 ! PAESEA : (KPROMA)             ; SEA AEROSOLS
 ! PAEDES : (KPROMA)             ; DESERT AEROSOLS
+! PAESUL : (KPROMA)             ; SULFATE AEROSOLS
+! PAEVOL : (KPROMA)             ; VOLCANO AEROSOLS
 
 !        ==== OUTPUT ===
 
@@ -60,7 +62,7 @@ SUBROUTINE RADAER15 ( KIDIA , KFDIA , KPROMA, KTDIA , KLEV,&
 !     METHOD.
 !     -------
 
-!     LAND, SEA, SOOT AND DESERT AEROSOLS DISTRIBUTIONS ARE RED
+!     LAND, SEA, SOOT, DESERT AND SULFATE  AEROSOLS DISTRIBUTIONS ARE RED
 !     FROM A FILE CONTAINING VARIOUS CLIMATOLOGIES AND COMBINED
 !     HERE WITH VERTICAL PROFILES TO GET THE 3D DISTRIBUTION.
 
@@ -87,16 +89,35 @@ SUBROUTINE RADAER15 ( KIDIA , KFDIA , KPROMA, KTDIA , KLEV,&
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        F.Bouyssel    27-Sep-2004 Use of 6 aerosols
+!        A.Alias       Dec-2005 GMGEC/EAC modif.
+!           Hu Rong Ming. Sulphate aerosols
+!           M. Deque new aerosols            
+!           P. Marquet : Use of the Tegen values if LNEWAER15=.TRUE.
+!           ->  Adaptation to CY24T1 for CLIMAT/V4.3 of the modifica-
+!               tions prepared by F. Bouyssel (CNRM/GMAP/PROC) : see
+!               the subroutine "RADACT"...
+!           ->  The "black-carbone" (PAESOO) is added to the
+!               "organic" (PAELAN)
+!           ->  the "sulfate" is still put in a separate type
+!               (see the work of Hu Ron Ming), whereas it is 
+!               added to PAELAN in the new RADACT subroutine
+!               (in CY28T1, with Tegen values)
+!           ->  A limitation for ZAETRN and ZAETRO is introduced
+!               for models with top above 10hPa
+!           ->  Use of ZREPAER=1.E-12 = SECURITY PARAMETER FOR AEROSOLS
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMCST   , ONLY : RG       ,RD
 USE YOMRAD15 , ONLY : LNEWAER15
 USE YOMAERD15, ONLY : CVDAES15 ,CVDAEL15 ,CVDAEU15 ,CVDAED15 ,&
+ & CVDAEF15 ,&
  & RCAEOPS15,RCAEOPL15,RCAEOPU15,RCAEOPD15,RCTRBGA15,&
  & RCVOBGA15,RCSTBGA15,RCTRPT15  
+USE YOMDPHY  , ONLY : NVCLIA
 
 IMPLICIT NONE
 
@@ -113,18 +134,25 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAESEA(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAELAN(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAESOO(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAEDES(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAESUL(KPROMA) 
+REAL(KIND=JPRB)                  :: PAEVOL(KPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAER(KPROMA,KLEV,6) 
 !     -----------------------------------------------------------------
 
 !*       0.1   ARGUMENTS.
 !              ----------
 
+REAL(KIND=JPRB) ::Z_BURSUL(KPROMA)
 !     -----------------------------------------------------------------
 
 !*       0.2   LOCAL ARRAYS.
 !              -------------
 
 REAL(KIND=JPRB) :: ZTH(KPROMA,KLEV+1)
+REAL(KIND=JPRB) :: ZDZHT(KPROMA,KLEV)
+REAL(KIND=JPRB) :: ZZHHT(KPROMA,KLEV)
+REAL(KIND=JPRB) :: Z_CMSUL(KPROMA,KLEV)
+REAL(KIND=JPRB) :: Z_PASUL(KPROMA,KLEV)
 
 REAL(KIND=JPRB) :: ZDPN  (KPROMA),ZDPO  (KPROMA)
 REAL(KIND=JPRB) :: ZAEQSN(KPROMA),ZAEQSO(KPROMA)
@@ -132,16 +160,22 @@ REAL(KIND=JPRB) :: ZAEQLN(KPROMA),ZAEQLO(KPROMA)
 REAL(KIND=JPRB) :: ZAEQUN(KPROMA),ZAEQUO(KPROMA)
 REAL(KIND=JPRB) :: ZAEQDN(KPROMA),ZAEQDO(KPROMA)
 REAL(KIND=JPRB) :: ZAETRN(KPROMA),ZAETRO(KPROMA)
+REAL(KIND=JPRB) :: ZAEQFN(KPROMA),ZAEQFO(KPROMA)
 
-INTEGER(KIND=JPIM) :: JK, JL, JAER
+INTEGER(KIND=JPIM) :: JK, JL, JAER, IAER
 
 REAL(KIND=JPRB) :: ZAETR, ZDPNMO, ZGRTH, ZREPAER
+REAL(KIND=JPRB) :: Z_COEFA, Z_COEFB, Z_HHTOA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('RADAER15',0,ZHOOK_HANDLE)
 ZREPAER=1.E-12_JPRB
+IAER=5
+IF (NVCLIA>4) THEN
+  IAER=6
+ENDIF
 
 !*         1.     AEROSOL PARAMETERS COMPUTATIONS
 !                 -------------------------------
@@ -174,6 +208,56 @@ ENDDO
 
 !*         2.2    VERTICAL DISTRIBUTIONS
 
+IF (.NOT.LNEWAER15) THEN
+  IF(NVCLIA > 4) THEN
+    DO JK=2,KLEV
+      DO JL=KIDIA,KFDIA
+        ZDZHT(JL,JK)=RD*PT(JL,JK)&
+         & *(PAPRSF(JL,JK)-PAPRSF(JL,JK-1))&
+         & /(PAPRSF(JL,JK)*RG)  
+      ENDDO
+    ENDDO
+    
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        ZZHHT(JL,JK)=32.62_JPRB+RD*PT(JL,JK)&
+         & *(LOG(PAPRSF(JL,KLEV))-LOG(PAPRSF(JL,JK)))/RG  
+      ENDDO
+    ENDDO
+    
+    DO JL=KIDIA,KFDIA
+      Z_CMSUL(JL,1)=0.0_JPRB
+      ZDZHT(JL,1)=0.0_JPRB
+      Z_BURSUL(JL)=PAESUL(JL)/(5.0_JPRB*1.7_JPRB*1.0E-3_JPRB)
+    ENDDO
+    
+    Z_HHTOA=10._JPRB
+    Z_COEFB=1.0_JPRB
+    Z_COEFA=Z_COEFB*1.0E-3_JPRB/(1.0_JPRB-EXP(-Z_COEFB*Z_HHTOA))
+    
+    DO JK=2,KLEV
+      DO JL=KIDIA,KFDIA
+        Z_CMSUL(JL,JK)=Z_COEFA*Z_BURSUL(JL)*EXP(-Z_COEFB*(ZZHHT(JL,JK)+&
+         & ZZHHT(JL,JK-1))/2.0E3_JPRB)  
+      ENDDO
+    ENDDO
+    
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        Z_PASUL(JL,JK)=Z_CMSUL(JL,JK)*ZDZHT(JL,JK)
+        PAER(JL,JK,6)=Z_PASUL(JL,JK)*5.0_JPRB*1.7_JPRB*1.0E-3_JPRB
+      ENDDO
+    ENDDO
+  ELSE
+    DO JK=1,KLEV
+      DO JL=KIDIA,KFDIA
+        PAER(JL,JK,6)= 0.0_JPRB
+      ENDDO
+    ENDDO
+  ENDIF
+ENDIF
+
+
 DO JL=KIDIA,KFDIA
   ZDPO(JL)=PAPRS (JL,1)
   IF (LNEWAER15) THEN
@@ -181,6 +265,7 @@ DO JL=KIDIA,KFDIA
     ZAEQLO(JL)=PAELAN(JL)*CVDAEL15(1)
     ZAEQUO(JL)=PAESOO(JL)*CVDAEU15(1)
     ZAEQDO(JL)=PAEDES(JL)*CVDAED15(1)
+    ZAEQFO(JL)=PAESUL(JL)*CVDAEF15(1)
   ELSE
     ZAEQSO(JL)=RCAEOPS15*PAESEA(JL)*CVDAES15(1)
     ZAEQLO(JL)=RCAEOPL15*PAELAN(JL)*CVDAEL15(1)
@@ -200,6 +285,7 @@ DO JK=1,KLEV
       ZAEQLN(JL)=PAELAN(JL)*CVDAEL15(JK+1)
       ZAEQUN(JL)=PAESOO(JL)*CVDAEU15(JK+1)
       ZAEQDN(JL)=PAEDES(JL)*CVDAED15(JK+1)
+      ZAEQFN(JL)=PAESUL(JL)*CVDAEF15(JK+1)
     ELSE
       ZAEQSN(JL)=RCAEOPS15*PAESEA(JL)*CVDAES15(JK+1)
       ZAEQLN(JL)=RCAEOPL15*PAELAN(JL)*CVDAEL15(JK+1)
@@ -213,8 +299,8 @@ DO JK=1,KLEV
 !     ZAETRN(JL)=ZAETRO(JL)*(MIN(1.,ZTH(JL,JK)/ZTH(JL,JK+1)))**RCTRPT15
       ZAETRN(JL)=ZAETRO(JL)*(MIN(1.0_JPRB,     ZGRTH       ))**RCTRPT15
     ENDIF
-    ZAETR=SQRT  (ZAETRN(JL)*ZAETRO(JL))
-    ZDPNMO    =ZDPN(JL)-ZDPO(JL)
+    ZAETR =SQRT(ZAETRN(JL)*ZAETRO(JL))
+    ZDPNMO=ZDPN(JL)-ZDPO(JL)
     IF (LNEWAER15) THEN
       PAER(JL,JK,1)=(1.0_JPRB-ZAETR)*(RCTRBGA15*ZDPNMO &
        & + ZAEQLN(JL)-ZAEQLO(JL))
@@ -222,7 +308,7 @@ DO JK=1,KLEV
       PAER(JL,JK,3)=(1.0_JPRB-ZAETR)*(ZAEQDN(JL)-ZAEQDO(JL))
       PAER(JL,JK,4)= ZAETR * RCVOBGA15*ZDPNMO
       PAER(JL,JK,5)= ZAETR * RCSTBGA15*ZDPNMO
-      PAER(JL,JK,6)= 0.0_JPRB
+      PAER(JL,JK,6)=(1.0_JPRB-ZAETR)*(ZAEQFN(JL)-ZAEQFO(JL)) 
     ELSE
       PAER(JL,JK,1)=(1.0_JPRB-ZAETR)*(RCTRBGA15*ZDPNMO &
        & + ZAEQLN(JL)-ZAEQLO(JL) + ZAEQDN(JL)-ZAEQDO(JL))
@@ -230,11 +316,28 @@ DO JK=1,KLEV
       PAER(JL,JK,3)=(1.0_JPRB-ZAETR)*(ZAEQUN(JL)-ZAEQUO(JL))
       PAER(JL,JK,4)= ZAETR * RCVOBGA15*ZDPNMO
       PAER(JL,JK,5)= ZAETR * RCSTBGA15*ZDPNMO
-      PAER(JL,JK,6)= 0.0_JPRB
+      ! the sulfate array PAER(...,6) is set in the section 2.2 above
     ENDIF
+
+!* Specific computations for sulfate aerosols PAER(JL,JK,6) 
+!  (use of Penner data, by Hu Rong Ming, June 1999)
+
 !**** **************************************************
 !**** **************************************************
   ENDDO
+  IF (LNEWAER15) THEN
+    IF (NVCLIA > 4) THEN
+      DO JL=KIDIA,KFDIA
+        PAER(JL,JK,1)= PAER(JL,JK,1) + (1.0_JPRB-ZAETR)* &
+         & (ZAEQUN(JL)-ZAEQUO(JL))
+      ENDDO
+    ENDIF
+    DO JAER=1,IAER
+      DO JL=KIDIA,KFDIA
+        PAER(JL,JK,JAER)=MAX(PAER(JL,JK,JAER),ZREPAER)
+      ENDDO
+    ENDDO
+  ENDIF
   DO JL=KIDIA,KFDIA
     ZDPO(JL)=ZDPN(JL)
     ZAEQSO(JL)=ZAEQSN(JL)
@@ -244,11 +347,6 @@ DO JK=1,KLEV
     ZAETRO(JL)=ZAETRN(JL)
   ENDDO
 
-  DO JAER=1,6
-    DO JL=KIDIA,KFDIA
-      PAER(JL,JK,JAER)=MAX(PAER(JL,JK,JAER),ZREPAER)
-    ENDDO
-  ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------

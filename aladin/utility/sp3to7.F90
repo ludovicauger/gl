@@ -34,13 +34,14 @@ SUBROUTINE SP3TO7
 !        Original : 98-12-02
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        A.Bogatchev   22-Feb-2006 SP7 arrays in YOMSPJB
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFD2D 
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,&
- & SPA1     ,SP7A1  
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA1  
+USE YOMSPJB  , ONLY : SP7A3    ,SP7A2    ,SP7A1
 USE YOMCT0   , ONLY : LELAM
 
 IMPLICIT NONE

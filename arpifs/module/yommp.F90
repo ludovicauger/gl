@@ -133,14 +133,6 @@ INTEGER(KIND=JPIM) :: NBLKOUT
 !  mylstactlat  : last actual lat on this PE in grid-point space,
 !                 it is nlstlat(myseta)
 ! ------------------------------------------------------------------
-!  mysendg(nproc-1) : processors to which current processor will send
-!             messages during global communication. This will be all
-!             other processors ordered according to the communication
-!             strategy.
-!  myrecvg(nproc-1) :  processors from which current processor will
-!             receive messages during global communication. Ordered
-!             to match mysendg definition.
-! ------------------------------------------------------------------
 !  nptrsv(nprtrw+1) :  pointer to first spectral wave column to be
 !             handled by each b-set. Used for semi-implicit calculations
 !             and Jb vertical transforms, and only really if nprtrv>1.
@@ -340,8 +332,6 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRLL(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NUMVMO(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NUMVMOJB(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: MYLEVS(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: MYSENDG(:)
-INTEGER(KIND=JPIM),ALLOCATABLE:: MYRECVG(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NPSURF(:)
 INTEGER(KIND=JPIM),ALLOCATABLE,TARGET :: NSTA(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE,TARGET :: NONL(:,:)

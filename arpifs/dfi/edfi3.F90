@@ -6,17 +6,17 @@ USE YOEPHY   , ONLY : LEPHYS
 USE YOMCT0   , ONLY : LNHDYN   ,LTWOTL   ,LELAM    ,LOBSC1   ,NSTOP
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVL   ,NFD2D    ,NFLSUR   ,NSPEC2   , &
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG, NFD2D    ,NFLSUR   ,NSPEC2   , &
  &                    NS3D  
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    , &
  &                    NCURRENT_ITER
 USE YOMDYNA  , ONLY : LSLHD
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMINI   , ONLY : LSCRINI
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMPHY   , ONLY : LMPHYS
-
-#ifdef DOC
+USE YOM_YGFL , ONLY : YGFL
 
 !**** *EDFI3*  - Controls integration for digital filter initialization
 !                   on lowest level
@@ -84,9 +84,9 @@ USE YOMPHY   , ONLY : LMPHYS
 !      Dec-2003 K. Yessad  cleaning in horizontal diffusion.
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
 !   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
+!   Y. Bouteloup 1-April-2006 : Store and restore middle time value of GFLGP (not filtered)
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -106,11 +106,12 @@ REAL(KIND=JPRB)                  :: PSPA1(NFLEVL,2) ! UNDETERMINED INTENT
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IACTIM, IDEC, ISIGN, ISTART, ISTEP, ISTOP
-INTEGER(KIND=JPIM) :: JSITER, JST, JSTEP
+INTEGER(KIND=JPIM) :: JSITER, JST, JSTEP, IGPP
 
 LOGICAL :: LLWRITE, LLOBSC1, LLSLOT
 
 REAL(KIND=JPRB) :: ZT1, ZT2
+REAL(KIND=JPRB), ALLOCATABLE :: ZGFLGP(:,:)    !  Buffer to store midle value of grib point GFL
 CHARACTER :: CLCONF*9, CLDAYF*39, CLTIMEOD*10, CL1*1, CL4*1, CL6*1, CL9*1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -123,6 +124,7 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "chkobtim.intfb.h"
 #include "edigfil.intfb.h"
+#include "edigp.intfb.h"
 #include "elsrw.intfb.h"
 #include "ereast.intfb.h"
 #include "obsv.intfb.h"
@@ -137,7 +139,11 @@ END INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('EDFI3',0,ZHOOK_HANDLE)
 
-!     ------------------------------------------------------------------
+!* 0.  Allocate ZGFLGP array
+!      ---------------------------------
+
+IGPP = YGFL%NUMGPFLDS*NFLEVG
+ALLOCATE(ZGFLGP(NGPTOT,IGPP))
 
 !* 1.  Set up for different DFI sessions
 !      ---------------------------------
@@ -285,6 +291,11 @@ DO JSTEP=ISTART,ISTOP
    & (KDFI == 3.AND.(LDIAB.OR.JSTEP > 0)) .OR.&
    & (KDFI == 4) .OR. (KDFI == 6) )&
    & CALL  EDIGFIL(JST,KDIGLST,PSPA3,PSPA2,PSPA1,LDIAB)  
+   
+!    Store GFLGP values at middle time 
+   IF (JSTEP == ISTOP/2) then
+      CALL EDIGP(1,IGPP,ZGFLGP)
+   ENDIF   
 
 !        2.2  Coupling
 
@@ -433,6 +444,13 @@ IF (LLOBSC1) THEN
   CALL UPDOBS(1)
 ENDIF
 
+!-----------------------------------------------------------------
+
+!* 4.  Reset GFLGP to middle window values
+!      -----------------------------------
+
+CALL EDIGP(-1,IGPP,ZGFLGP)
+DEALLOCATE(ZGFLGP)
 NSTEP=0
 
 !     ------------------------------------------------------------------

@@ -33,6 +33,7 @@ SUBROUTINE GRID_BILINEAR(KLAT_IN,KLON_IN,PLAT_IN,KIN,&
 !    --------------
 !      Original: 18/01/01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        D.Salmond     01-Jan-2006 OpenMP
 
 !     ------------------------------------------------------------------
 
@@ -54,10 +55,11 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD_IN(KIN) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFLD_OUT(KOUT)
 
-INTEGER(KIND=JPIM) :: jlat, jlon, ilats, ilatn, isw, inw, ise, ine, ii
+INTEGER(KIND=JPIM) :: jlat, jlon, ilats, ilatn, isw, inw, ise, ine, ii, ijlat
 REAL(KIND=JPRB) :: zlat, zlon, zdlon, zdlonn, zdlons, zwgtlat, zwgtnw, zwgtsw, &
  & zlonnw, zlonsw  
-INTEGER(KIND=JPIM) :: ind(KLAT_IN)
+INTEGER(KIND=JPIM) :: ind_in(KLAT_IN)
+INTEGER(KIND=JPIM) :: ind_out(KLAT_OUT)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -65,13 +67,23 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GRID_BILINEAR',0,ZHOOK_HANDLE)
 
 ii=0
-DO jlat=1,klat_in
-  ind(jlat)=ii
-  ii=ii+klon_in(jlat)
+DO ijlat=1,klat_in
+  ind_in(ijlat)=ii
+  ii=ii+klon_in(ijlat)
+ENDDO
+ii=0
+DO ijlat=1,klat_out
+  ind_out(ijlat)=ii
+  ii=ii+klon_out(ijlat)
 ENDDO
 
-ii=0
 CALL GSTATS(1989,0)
+!$OMP PARALLEL&
+!$OMP& PRIVATE(jlat,zlat,ilats,ilatn,zwgtlat,&
+!$OMP& zdlon,zdlons,zdlonn,jlon,zlon,&
+!$OMP& isw,inw,ise,ine,zlonsw,zlonnw,zwgtsw,zwgtnw)
+
+!$OMP DO SCHEDULE(DYNAMIC,1)
 DO jlat=1,klat_out
   zlat = plat_out(jlat)
   IF (zlat <= PLAT_IN(klat_in)) THEN
@@ -108,14 +120,16 @@ DO jlat=1,klat_out
     zwgtsw = (zlon-zlonsw)/zdlons
     zwgtnw = (zlon-zlonnw)/zdlonn
 
-    ii=ii+1
-    PFLD_OUT(ii) = &
-     & zwgtlat *(      zwgtsw *PFLD_IN(ind(ilats)+ise)   &
-     & +(1.0-zwgtsw)*PFLD_IN(ind(ilats)+isw) ) &
-     & + (1.0-zwgtlat)*(      zwgtnw *PFLD_IN(ind(ilatn)+ine)   &
-     & +(1.0-zwgtnw)*PFLD_IN(ind(ilatn)+inw) )  
+    PFLD_OUT(jlon+ind_out(jlat)) = &
+     & zwgtlat *(      zwgtsw *PFLD_IN(ind_in(ilats)+ise)   &
+     & +(1.0-zwgtsw)*PFLD_IN(ind_in(ilats)+isw) ) &
+     & + (1.0-zwgtlat)*(      zwgtnw *PFLD_IN(ind_in(ilatn)+ine)   &
+     & +(1.0-zwgtnw)*PFLD_IN(ind_in(ilatn)+inw) )  
   ENDDO
 ENDDO
+!$OMP END DO
+!$OMP END PARALLEL
+
 CALL GSTATS(1989,1)
 
 IF (LHOOK) CALL DR_HOOK('GRID_BILINEAR',1,ZHOOK_HANDLE)

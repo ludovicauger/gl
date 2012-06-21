@@ -134,8 +134,8 @@ IF (PRESENT(cdvar)) THEN
     ENDDO
   ENDDO
   ZSPLSC(:)=SQRT( -2.0_JPRB/ ZSPLSC(:) )
-  WRITE(NULOUT,*)cdvar,' correlation length scales:'
-  WRITE(NULOUT,FMT='(1X,7F10.1)')ZSPLSC(1:klev)
+  WRITE(NULOUT,*)cdvar,' correlation length scales (km):'
+  WRITE(NULOUT,FMT='(1X,100F8.1)')ZSPLSC(1:klev)/1000.0_JPRB
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUJQCOR',1,ZHOOK_HANDLE)

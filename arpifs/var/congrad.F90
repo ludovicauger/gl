@@ -73,6 +73,7 @@ subroutine congrad (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Fisher     17-Mar-2004 Optimizations (OpenMP and loop unrolling)
 !        M.Fisher     04-Mar-2005 Added L_CHECK_GRADIENT
+!
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

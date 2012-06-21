@@ -18,7 +18,8 @@ module rtlimb_types
   ! History:
   ! Version   Date     Comment
   ! -------   ----     -------
-  !  1.0   16/03/2004  Original, addapted from rttov_typers for RTMIPAS (N Bormann)
+  !  1.0   16/03/2004  Original, addapted from rttov_types for RTMIPAS (N Bormann)
+  !        19/12/2005  Modified for MLS   (N. Bormann)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -148,6 +149,8 @@ module rtlimb_types
      !FAST_MODEL_VARIABLES section
      Character (len=32)    :: fmv_model_def  ! FMV definition (RTTOV6 OPTRAN RTTOV7)
      Integer(Kind=jpim)               :: fmv_chn        ! number of channels in file
+     Integer(Kind=jpim)               :: fmv_nobs      ! Number of possible obs.
+     Integer(Kind=jpim)               :: fmv_max_nsc   ! Max. number of sub-channels
      Integer(Kind=jpim)               :: fmv_gas        ! number of gases in file 
      Integer(Kind=jpim), Pointer      :: fmv_gas_id(:)  ! gas id. number i gas_id list (fmv_gas)
      Integer(Kind=jpim), Pointer      :: fmv_gas_pos(:) ! respective position of each gas of gas_id list (fmv_gas)
@@ -175,6 +178,9 @@ module rtlimb_types
      Real(Kind=jprb) ,Pointer :: ff_bco (:)      ! band correction offset (K)
      Real(Kind=jprb) ,Pointer :: ff_bcs (:)      ! band correction slope (K/K)
      Real(Kind=jprb) ,Pointer :: ff_gam (:)      ! gamma factor transm. correction
+     Integer(Kind=jpim) ,Pointer :: ff_nsc(:)    ! Number of sub-channels
+     Integer(Kind=jpim) ,Pointer :: ff_isc(:,:)  ! Indeces of sub-channels
+     Real(Kind=jprb) ,Pointer    :: ff_wsc(:,:)  ! Sub-channel weights
 
      !FUNDAMENTAL_CONSTANTS section
      Real(Kind=jprb) :: fc_speedl         ! speed of light (cm/s)

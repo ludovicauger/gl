@@ -1,10 +1,20 @@
-SUBROUTINE READVEC (cdfile,pritz,pbltop)
+SUBROUTINE READVEC (cdfile,pritz,pbltop,LDJB)
 
 !*** *READVEC*
 
 !   Purpose.
 !   --------
-!      To read a GRIB-format vector into SPA3 and SPA2
+!      To read a GRIB-format vector into SPA3JB and SPA2JB, or into
+!      SPA3 and SPA3. 
+
+!      If LDJB==T then the input file is required to contain fields for
+!      all variables in SPA3JB and SPA2JB. In addition, if "pbltop" is
+!      present, the inout file should contain boundary-layer top.
+
+!      If LDJB==F (deprecated) then thr following fields only are read:
+!      vorticity, divergence, temperature, specific humidity, ozone (if
+!      the model includes ozone, and this is not the RRKF), lnsp and
+!      boundary-layer top (if "pbltop" is present).
 
 !   Interface.
 !   ----------
@@ -13,6 +23,8 @@ SUBROUTINE READVEC (cdfile,pritz,pbltop)
 
 !   Explicit Inputs:
 !                     cdfile  -- name of file containing the vector
+!                     ldjb    -- .TRUE. (default) => read into SPA3JB
+!                                and SPA2JB (otherwise SPA3 and SPA2)
 !   Explicit Output:
 !                     pritz   -- optional argument. Used to return the
 !                                ritz value of a singular vector
@@ -45,6 +57,7 @@ USE YOMMSC   , ONLY : NINTLEN
 USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NUMP
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,SPSP,     SPO3
+USE YOMSPJB  , ONLY : SPA3JB   ,SPA2JB
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYLEVS   ,NPSP
 USE YOMLAP   , ONLY : NASM0    ,MYMS
@@ -54,24 +67,26 @@ USE YOMGRB   , ONLY : NGRBVO   ,NGRBD    ,NGRBT    ,NGRBQ    ,&
 USE YOMSKF   , ONLY : LSKF
 USE YOMGEM   , ONLY : NGPTOT
 USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, JP_BLOCKING_STANDARD
-USE YOM_YGFL , ONLY : YO3
+USE YOMJG    , ONLY : SPJB_VARS_INFO, N_SPJB_VARS
 
 IMPLICIT NONE
 
 CHARACTER(LEN=*)           ,INTENT(IN)    :: CDFILE
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PRITZ 
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PBLTOP(NGPTOT) 
+LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDJB
 
 INTEGER(KIND=JPIM) :: jpgrblen
 
 PARAMETER (jpgrblen=100000)
 INTEGER(KIND=JPIM) :: isec0(2),isec1(512),isec2(512),isec3(2),isec4(512),&
- & igrib(jpgrblen),ipncodes  
+ & igrib(jpgrblen),ipncodes, JFIELD
 REAL(KIND=JPRB) ::    zsec2(512),zsec3(512),zfpdat(jpgrblen)
 INTEGER(KIND=JPIM), ALLOCATABLE :: icodes(:)
+LOGICAL :: LLJB
 LOGICAL,   ALLOCATABLE :: llfound(:)
 
-INTEGER(KIND=JPIM) :: iblen, icode, ierr, ifield, ileng, ilenp,&
+INTEGER(KIND=JPIM) :: iblen, icode, ierr, ifld, ileng, ilenp,&
  & ilev, infound, inwanted, iout, &
  & itag, iunit, iword, j, jget, &
  & jproc  
@@ -84,7 +99,37 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "isndgpf.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('READVEC',0,ZHOOK_HANDLE)
-if (LSKF .OR. .NOT.YO3%LSPJB) then
+
+IF (PRESENT(LDJB)) THEN
+  LLJB=LDJB
+ELSE
+  LLJB=.TRUE.
+ENDIF
+
+if (LLJB) THEN
+  inwanted=0
+  DO JFIELD=1,N_SPJB_VARS
+    IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+      inwanted=inwanted+1
+    ELSE
+      inwanted=inwanted+NFLEVG
+    ENDIF
+  ENDDO
+
+  if (PRESENT(pbltop) .AND. &
+   &  .NOT.ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBBLH)) then
+    ipncodes=N_SPJB_VARS+1
+    ALLOCATE (icodes(ipncodes))
+    icodes(1:ipncodes-1)=SPJB_VARS_INFO(:)%IGRIBCODE
+    icodes(ipncodes) = NGRBBLH
+    inwanted=inwanted+1
+  else
+    ipncodes=N_SPJB_VARS
+    ALLOCATE (icodes(ipncodes))
+    icodes(1:ipncodes)=SPJB_VARS_INFO(:)%IGRIBCODE
+  endif
+
+elseif (LSKF .OR. .NOT.ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3)) then
   if (PRESENT(pbltop)) then
     ipncodes=6
     ALLOCATE (icodes(ipncodes))
@@ -156,7 +201,12 @@ if ( MYPROC == 1) then
 !--- is this field wanted?
 
     ilev  = isec1(8)
-    icode = isec1(6)
+
+    if (isec1(1)==128) then
+      icode = isec1(6)
+    else
+      icode = isec1(6) + 1000*isec1(1)
+    endif
 
     llwanted = .false.
     do j=1,ipncodes
@@ -167,20 +217,39 @@ if ( MYPROC == 1) then
     enddo
     if (.not.llwanted) CYCLE reading_loop
 
-    if (icodes(j) == NGRBLNSP) then
-      if (PRESENT(pbltop)) then
-        ifield = inwanted-1
+    IF (LLJB) THEN
+      ifld=0
+      DO JFIELD=1,N_SPJB_VARS
+        IF (icode==SPJB_VARS_INFO(JFIELD)%IGRIBCODE) THEN
+          IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+            ifld = ifld+1
+          ELSE
+            ifld = ifld+ilev
+          ENDIF
+          EXIT
+        ENDIF
+        IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+          ifld=ifld+1
+        ELSE
+          ifld=ifld+NFLEVG
+        ENDIF
+      ENDDO
+    ELSE
+      if (icode == NGRBLNSP) then
+        if (PRESENT(pbltop)) then
+          ifld = inwanted-1
+        else
+          ifld = inwanted
+        endif
+      ELSEIF (icode == NGRBBLH) then
+        ifld = inwanted
       else
-        ifield = inwanted
+        ifld = ilev+NFLEVG*(j-1)
       endif
-    ELSEIF (icodes(j) == NGRBBLH) then
-      ifield = inwanted
-    else
-      ifield = ilev+NFLEVG*(j-1)
-    endif
+    ENDIF
 
     infound = infound+1
-    llfound(ifield) = .true.
+    llfound(ifld) = .true.
 
 !--- send the field to the other processes
 
@@ -192,7 +261,7 @@ if ( MYPROC == 1) then
        & KMP_TYPE=JP_BLOCKING_STANDARD,CDSTRING='READVEC:')  
     enddo
 
-!--- decode and store in SP3 or SPA2
+!--- decode and store in SPA3JB, SPA2JB, SPA3 or SPA2
 
     call DECODE
 
@@ -242,7 +311,7 @@ SUBROUTINE DECODE
 
 USE YOMGEM   , ONLY : NGPTOTMX ,NGPTOTG
 
-INTEGER(KIND=JPIM) :: iasm0, ilevl, im, inm, inm2, jir, jmloc, jn
+INTEGER(KIND=JPIM) :: iasm0, ilevl, im, inm, inm2, jir, jmloc, jn, IFIELD
 LOGICAL :: llocal
 REAL(KIND=JPRB) :: zz, ZFLD(NGPTOTMX)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -261,7 +330,12 @@ if (ierr > 0) then
 endif
 
 ilev  = isec1(8)
-icode = isec1(6)
+
+if (isec1(1)==128) then
+  icode = isec1(6)
+else
+  icode = isec1(6) + 1000*isec1(1)
+endif
 
 if (icode == NGRBBLH) then
   llocal=.true.
@@ -285,11 +359,48 @@ endif
 
 if (llocal) then
 
-!--- store in SPA3 or SPA2, truncating or padding with zero as necessary
+!--- look up icode in SPA3JB and SPA2JB. If icode is boundary-layer top and
+!---  boundary-layer top is not in SPA2JB, return IFIELD=N_SPJB_VARS+1
+
+  IF (LLJB) THEN
+    IFIELD=1
+    DO
+      IF (IFIELD>N_SPJB_VARS) THEN
+        IF (icode/=NGRBBLH) CALL ABOR1 ('LOOKUP PROBLEM IN READVEC')
+        EXIT
+      ENDIF
+      IF (icode==SPJB_VARS_INFO(IFIELD)%IGRIBCODE) EXIT
+      IFIELD=IFIELD+1
+    ENDDO
+  ENDIF
+
+!--- store in the required place, truncating or padding with zero as necessary
 
   if (icode == NGRBBLH) then
     if (MYPROC == 1) call ISNDGPF (zfpdat(1:NGPTOTG),ZFLD)
     call IRCVGPF (pbltop,ZFLD,1)
+    IF (IFIELD<=N_SPJB_VARS) THEN
+      do jmloc=1,NUMP
+        im=MYMS(jmloc)
+        iasm0 = 1+(isec2(2)+1   )*(isec2(2)+2   ) &
+             & -(isec2(2)+1-im)*(isec2(2)+2-im)
+
+        do jir=0,MIN(1,im)
+!OCL NOVREC
+          do jn=im,NSMAX
+            inm  = NASM0(im)+(jn-im)*2+jir
+            inm2 = iasm0    +(jn-im)*2+jir
+
+            if (jn <= isec2(2)) then
+              zz = zfpdat(inm2)
+            else
+              zz = 0.0_JPRB
+            endif
+            SPA2JB(inm,SPJB_VARS_INFO(IFIELD)%IPTJB) = zz
+          enddo
+        enddo
+      enddo
+    ENDIF
   else
     do jmloc=1,NUMP
       im=MYMS(jmloc)
@@ -307,21 +418,30 @@ if (llocal) then
             zz = 0.0_JPRB
           endif
 
-          if (icode == NGRBVO) then
-            SPVOR(ilevl,inm) = zz
-          ELSEIF (icode == NGRBD) then
-            SPDIV(ilevl,inm) = zz
-          ELSEIF (icode == NGRBT) then
-            SPT  (ilevl,inm) = zz
-          ELSEIF (icode == NGRBQ) then
-            SPQ  (ilevl,inm) = zz
-          ELSEIF (icode == NGRBO3) then
-            SPO3 (ilevl,inm) = zz
-          ELSEIF (icode == NGRBLNSP) then
-            SPSP       (inm) = zz
-          else
-            continue
-          endif
+          IF (LLJB) THEN
+            IF (SPJB_VARS_INFO(IFIELD)%L_IN_SPA2) THEN
+              SPA2JB(inm,SPJB_VARS_INFO(IFIELD)%IPTJB) = zz
+            ELSE
+              SPA3JB(ilevl,inm,SPJB_VARS_INFO(IFIELD)%IPTJB) = zz
+            ENDIF
+          ELSE
+!--- store in SPA3/SPA2 (retained for compatability with sv codes)
+            if (icode == NGRBVO) then
+              SPVOR(ilevl,inm) = zz
+            ELSEIF (icode == NGRBD) then
+              SPDIV(ilevl,inm) = zz
+            ELSEIF (icode == NGRBT) then
+              SPT  (ilevl,inm) = zz
+            ELSEIF (icode == NGRBQ) then
+              SPQ  (ilevl,inm) = zz
+            ELSEIF (icode == NGRBO3) then
+              SPO3 (ilevl,inm) = zz
+            ELSEIF (icode == NGRBLNSP) then
+              SPSP       (inm) = zz
+            else
+              continue
+            endif
+          ENDIF
 
         enddo
       enddo

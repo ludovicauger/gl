@@ -4,58 +4,6 @@
 
 #include "odb.h"
 
-PUBLIC void
-codb_test_index_range_(const int vec[],
-		       const int *veclen,
-		       const int *low,
-		       const int *high,
-		       int *retcode)
-{
-  /* Count how many values in vec[] are OUTSIDE of the valid range [low:high], both inclusive */
-
-  int rc = 0;
-  int j;
-  int N = *veclen;
-  int Lo = *low;
-  int Hi = *high;
-  static int do_test = 0;
-  static int first_time = 1;
-
-  if (first_time) {
-    /* ODB_TEST_INDEX_RANGE : 0 = no test, procid [1..NPES] or -1 (=all procs) test(s) */
-    char *env = getenv("ODB_TEST_INDEX_RANGE"); 
-    if (env) {
-      int myproc = 0;
-      int value = atoi(env);
-      codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
-      do_test = (value == -1 || value == myproc) ? 1 : 0;
-    }
-    first_time = 0;
-  }
-
-  if (do_test) {
-    for (j=0; j<N; j++) {
-      if (vec[j] < Lo || vec[j] > Hi) rc++;
-    }
-    if (rc > 0) {
-      int it = 0;
-      int myproc = 0;
-      codb_procdata_(&myproc, NULL, NULL, &it, NULL);
-      fprintf(stderr,
-	      "*** Error: %d incides (of total %d) are out of bounds [%d,%d] on thread@task = %d@%d\n",
-	      rc, N, Lo, Hi, it, myproc);
-      for (j=0; j<N; j++) {
-	if (vec[j] < Lo || vec[j] > Hi) fprintf(stderr,
-						">>> %d@%d: index[%d] = %d\n",
-						it, myproc,j,vec[j]);
-      }
-      errtra_();
-    }
-  }
-
-  *retcode = rc;
-}
-
 
 PUBLIC void 
 codb_mask_control_word_(double vec[],
@@ -197,6 +145,47 @@ codb_get_rownum_(const double vec[],
   }
 }
 
+PUBLIC void 
+cmask32bits_(uint u[], const int *n, const int *nbits)
+{
+  int N = *n;
+  int Nbits = *nbits; /* if > 0 mask-out last Nbits, else < 0 mask-out -Nbits first bits */
+  int j;
+  if (Nbits > 0 && Nbits <= 32) {
+    for (j=0; j<N; j++) {
+      u[j] >>= Nbits;
+      u[j] <<= Nbits;
+    }
+  }
+  else if (Nbits >= -32 && Nbits < 0) {
+    Nbits = -Nbits;
+    for (j=0; j<N; j++) {
+      u[j] <<= Nbits;
+      u[j] >>= Nbits;
+    }
+  }
+}
+
+PUBLIC void 
+cmask64bits_(u_ll_t u[], const int *n, const int *nbits)
+{
+  int N = *n;
+  int Nbits = *nbits; /* if > 0 mask-out last Nbits, else < 0 mask-out -Nbits first bits */
+  int j;
+  if (Nbits > 0 && Nbits <= 64) {
+    for (j=0; j<N; j++) {
+      u[j] >>= Nbits;
+      u[j] <<= Nbits;
+    }
+  }
+  else if (Nbits >= -64 && Nbits < 0) {
+    Nbits = -Nbits;
+    for (j=0; j<N; j++) {
+      u[j] <<= Nbits;
+      u[j] >>= Nbits;
+    }
+  }
+}
 
 PUBLIC void
 ODB_Update_Hashmaxmin(int n, const uint h[])
@@ -216,9 +205,9 @@ ODB_Update_Hashmaxmin(int n, const uint h[])
 }
 
 PUBLIC void
-codb_vechash_(int *nval,
-	      int *nlda,      /* the leading dimension of u ; >= Nval */
-	      int *nelem, 
+codb_vechash_(const int *nval,
+	      const int *nlda,      /* the leading dimension of u ; >= Nval */
+	      const int *nelem, 
 	      const uint u[], /* actual size : Nlda x  Nelem */
 	            uint h[])
 { 

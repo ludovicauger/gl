@@ -16,7 +16,7 @@
 
 #else
 
-#ifdef NAG 
+#if defined(NAG) || defined(NEC) 
  ERROR No datatype given
 #else
 #error No datatype given
@@ -130,10 +130,8 @@ if (icols > 1 .and. ilen_to < imax) then
   enddo
   nrows_tmp(:) = icols * nrows(:)
 
-  CALL GSTATS(534,0)
   CALL MPL_ALLGATHERV(tmp_from, tmp_to, nrows_tmp, &
                      & cdstring= GEN_XCHANGE2_NAME )
-  CALL GSTATS(534,1)
 
   deallocate(tmp_from)
 
@@ -156,14 +154,12 @@ else
        //' via multiple (',icols,') allgathervs : recv-size ',ilen_to,' >= limit ',imax
   endif
 #endif
-  CALL GSTATS(534,0)
   do j=0,ncols
     if (j > 0 .and. .not. takethis(j)) cycle ! Always take col#0, however!
     CALL MPL_ALLGATHERV(from(1:nrows(ODBMP_myproc),j), &
                        & to(1:nlastrow,j), nrows, &
                        & cdstring= GEN_XCHANGE2_NAME )
   enddo
-  CALL GSTATS(534,1)
 endif
 
 IF (LHOOK) CALL DR_HOOK(GEN_XCHANGE2_NAME,1,ZHOOK_HANDLE)

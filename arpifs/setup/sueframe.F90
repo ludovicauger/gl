@@ -76,6 +76,7 @@ SUBROUTINE SUEFRAME(CDMCA,LDMAP,KMSMAX,KSMAX,KDGL,KDLON,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 05-03-01 Ryad El Khatib : Cleanups
 !        JD. Gril : 10-02-2005 Mercator Rotated/tilted Arg
+!        JD. Gril : 01-02-2006 Test for LMRT=.T. and NCADFORM=0 => abort
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -161,6 +162,9 @@ INLATI = KDGL
 INXLON = KDLON
 
 IF (NCADFORM == 0) THEN
+  IF (LDMRT) THEN
+    CALL ABOR1('SUFRAME : Mercator Rot/Til and OLD CADRE not allowed !')
+  ENDIF 
   ! old format of file frame (CADRE)
   ZGEOM (1)  = 0.0_JPRB             ! ex-NROTEQ
   ZGEOM (2)  = 0.0_JPRB             ! ex-ELONR

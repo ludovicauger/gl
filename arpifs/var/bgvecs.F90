@@ -64,18 +64,20 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFD2D    ,NS3D     ,NS2D     ,NSPEC2   ,NFLSUR
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS
+USE YOMCT3   , ONLY : NSTEP
 USE YOMCVA   , ONLY : YRSCALPSQRT
 USE YOMVAR   , ONLY : NBGVECS  ,MBGVEC   ,NOANEF    ,LTWBGV   ,LWRIBVEC ,&
  & LBGTRUNC ,LBGM     ,NSSBGV_COUNT, LANOBS  
-USE YOMJG    , ONLY : LSUBBG    ,NOFCEF
+USE YOMJG    , ONLY : LSUBBG    ,NOFCEF, N_SPJB_VARS, SPJB_VARS_INFO
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBQ   ,FCEBUF
+USE YOMFCEB  , ONLY : FCEBUF
 USE YOMANEB  , ONLY : NANEBQ   ,NANEBVO  ,ANEBUF
 USE YOMMP    , ONLY : NOUTTYPE ,NPSP
 USE YOMIO    , ONLY : LPPTSF
 USE YOMVRTL  , ONLY : L131TL   ,LTLINT
 USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,SPA3     ,SPA2
 USE YOMLUN   , ONLY : NULOUT
+USE YOMGRB   , ONLY : NGRBVO, NGRBQ
 USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
 USE RANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
 USE RANDOM_NUMBERS
@@ -90,7 +92,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:)
 
 type(control_vector) :: YL_ZCHI_DV
 
-INTEGER(KIND=JPIM) :: iendc, IOUTTYPE, ipct, istc, jk, jkglo, jlev, jn, ISEED
+INTEGER(KIND=JPIM) :: iendc, IOUTTYPE, ipct, istc, jk, jkglo, jlev, jn, &
+                    & ISEED, JFIELD, IOFF
 
 LOGICAL :: LL131TL, llfdbop, LLOBS, LLPPTSF
 
@@ -114,6 +117,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrmlpp.intfb.h"
 #include "sualldfi.intfb.h"
 #include "sudealldfi.intfb.h"
+!==============================================================
+#include "spnorm.intfb.h"
+!==============================================================
 
 !     ------------------------------------------------------------------
 
@@ -182,6 +188,12 @@ IF (NBGVECS > 0) THEN
     LSUBBG = .false.
     call CHAVARIN (YL_ZCHI_DV)
     LSUBBG = .true.
+!===========================================================
+write (nulout,*) 'in bgvecs, after chavarin: jb norms are:'
+CALL SPNORM(1)
+write (nulout,*) 'in bgvecs, after chavarin: SPA norms are:'
+CALL SPNORM(0)
+!===========================================================
 
 !--- Integrate TL model, and call obs. operators.
     IF(LBGM) THEN
@@ -210,6 +222,7 @@ IF (NBGVECS > 0) THEN
 
     CALL INITIALIZE_RANDOM_NUMBERS (ISEED,yd_random_stream_scan2mtl)
     ISEED=ISEED+1
+    IF (LANOBS) NSTEP=0
     call STEPOTL('0AA00A000')
 
 !--- write out vector
@@ -248,23 +261,45 @@ ENDIF
 
 IF(NBGVECS == 0) THEN
 
-  ipct=1
-  do jkglo=1,NGPTOT,NPROMA
-    istc=1
-    iendc=min(NPROMA,NGPTOT-jkglo+1)
-    call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
+  DO JFIELD=1,N_SPJB_VARS
+    IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBVO) THEN
+      ioff=SPJB_VARS_INFO(JFIELD)%IPTFCE-1
+      ipct=1
+      do jkglo=1,NGPTOT,NPROMA
+        istc=1
+        iendc=min(NPROMA,NGPTOT-jkglo+1)
+        call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
 
-    zane(istc:iendc,:) = 0.0_JPRB
+        zane(istc:iendc,:) = 0.0_JPRB
 
-    do jk=istc,iendc
-      do jlev=1,NFLEVG
-        zane(jk,jlev+NANEBVO) = zfce(jk,jlev+NFCEBVO)**2
-        zane(jk,jlev+NANEBQ ) = zfce(jk,jlev+NFCEBQ )**2
+        do jk=istc,iendc
+          do jlev=1,NFLEVG
+            zane(jk,jlev+NANEBVO) = zfce(jk,jlev+ioff)**2
+          enddo
+        enddo
+
+        call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
       enddo
-    enddo
+    ELSEIF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE_FCE==NGRBQ) THEN
+      ioff=SPJB_VARS_INFO(JFIELD)%IPTFCE-1
+      ipct=1
+      do jkglo=1,NGPTOT,NPROMA
+        istc=1
+        iendc=min(NPROMA,NGPTOT-jkglo+1)
+        call SC2RDG (FCEBUF,ipct,jkglo,istc,iendc,zfce)
 
-    call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
-  enddo
+        zane(istc:iendc,:) = 0.0_JPRB
+
+        do jk=istc,iendc
+          do jlev=1,NFLEVG
+            zane(jk,jlev+NANEBQ ) = zfce(jk,jlev+ioff)**2
+          enddo
+        enddo
+
+        call SC2WRG (ANEBUF,ipct,jkglo,istc,iendc,zane)
+      enddo
+    ENDIF
+  ENDDO
 
 !--- Estimate variances for variables implicit in Jb
 

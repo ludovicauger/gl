@@ -67,8 +67,8 @@ do js=1,insdef
     stax(jx)%typ(:)=sta(js)%typ(:)
     stax(jx)%par(:)=sta(js)%par(:)
     stax(jx)%itm(:)=sta(js)%itm(:)
-    stax(jx)%stat(:,:,:)=sta(js)%stat(:,:,:)
-    stax(jx)%pop(:,:)=sta(js)%pop(:,:)
+    stax(jx)%stat(:,:,:,:,:)=sta(js)%stat(:,:,:,:,:)
+    stax(jx)%pop(:,:,:,:)=sta(js)%pop(:,:,:,:)
     if (iverb>3) print*,'inisoftarea: transferred stat arrays to index ',jx
   enddo
 enddo
@@ -95,8 +95,8 @@ do jx=1,insdef
   sta(jx)%typ(:)=stax(jx)%typ(:)
   sta(jx)%par(:)=stax(jx)%par(:)
   sta(jx)%itm(:)=stax(jx)%itm(:)
-  sta(jx)%stat(:,:,:)=stax(jx)%stat(:,:,:)
-  sta(jx)%pop(:,:)=stax(jx)%pop(:,:)
+  sta(jx)%stat(:,:,:,:,:)=stax(jx)%stat(:,:,:,:,:)
+  sta(jx)%pop(:,:,:,:)=stax(jx)%pop(:,:,:,:)
   if (iverb>3) print*,'inisoftarea: transferred stat arrays back to index ',jx
 enddo
 
@@ -121,8 +121,8 @@ do js=1,insdef
 ! this is incorrect (should be as in inisoft.f90) and probably useless.
 !  if (iareax(js)>0) then
 !    if (iverb>3) print*,'inisoftarea: reset stats at index ',js
-!    sta(js)%stat(:,:,:)=0.
-!    sta(js)%pop(:,:)=0
+!    sta(js)%stat(:,:,:,:,:)=0.
+!    sta(js)%pop(:,:,:,:)=0
 !  endif
 enddo
 

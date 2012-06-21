@@ -32,12 +32,6 @@ SAVE
 ! LSLHD_T   : switch for SLHD of temperature.
 ! LSLHD_SPD : switch for SLHD of (NH) pressure departure.
 ! LSLHD_SVD : switch for SLHD of (NH) vertical divergence.
-! LSLHD_Q   : switch for SLHD of water vapour.
-! LSLHD_O3  : switch for SLHD of prognostic ozone.
-! LSLHD_PREC: switch for SLHD of precipitating species: rain, snow & graupel.
-! LSLHD_CIW : switch for SLHD of cloud ice & water.
-! LSLHD_TKE : switch for SLHD of TKE
-! LSLHD_V   : switch for SLHD of other GFL variables.
 
 ! ----------------------------------------------------------------------
 
@@ -50,12 +44,6 @@ LOGICAL :: LSLHD_W
 LOGICAL :: LSLHD_T
 LOGICAL :: LSLHD_SPD
 LOGICAL :: LSLHD_SVD
-LOGICAL :: LSLHD_Q
-LOGICAL :: LSLHD_O3
-LOGICAL :: LSLHD_PREC
-LOGICAL :: LSLHD_CIW
-LOGICAL :: LSLHD_TKE
-LOGICAL :: LSLHD_V
 
 ! ----------------------------------------------------------------------
 END MODULE YOMDYNA

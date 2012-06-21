@@ -153,13 +153,11 @@ INTEGER(KIND=JPIM) :: NSAUX
 ! LADER : controls the allocation of vor div and derivatives
 ! LUVDER: controls the allocation of derivatives for u and v
 ! LSPT  : .TRUE. if temperature variable as spectral field
-! LCLDPIN: .TRUE. if (L,I,A) grid-point upper air fields to be read on input
 
 LOGICAL :: LVOR
 LOGICAL :: LADER
 LOGICAL :: LUVDER
 LOGICAL :: LSPT
-LOGICAL :: LCLDPIN
 
 ! === SPECTRAL SPACE ==========================================================
 

@@ -18,7 +18,8 @@ FUNC_NAME(const integer4 *unit,
     fprintf(stderr,"%s(%d,w=%d) ", FUNC_STR, *unit, *kbufsize);
 
   if (index >= 0 && index < CMA_get_MAXCMAIO()) {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
 
     if (pcmaio->io.is_inuse) {
       if (!pcmaio->io.read_only) {
@@ -66,11 +67,13 @@ FUNC_NAME(const integer4 *unit,
 	    real8 *tmpbuf = NULL;
 
 	    ALLOC(tmpbuf, chunk);
+	    cma_set_lock_();
 	    rc = upcma(can_swp_data, fp, NULL,
 		       NULL, 0, 1,
 		       tmpbuf, chunk,
 		       pcmaio->hdr,
 		       &bytes_in, &bytes_out);
+	    cma_unset_lock_();
 	    if (rc >= 0) {
 	      rc = MIN(chunk - 1, bufsize);
 	      IOrcopy(pbuf, &tmpbuf[1], rc);
@@ -125,13 +128,17 @@ FUNC_NAME(const integer4 *unit,
 	}
 #if TYPE_ID == real_8
 	{
-	  static Boolean check_it = true;
+	  static volatile Boolean check_it = true;
+	  cma_set_lock_();
 	  if (check_it) {
+	    Boolean tsek = true;
 	    char *filename = pbin->true_name;
 	    CMA_flpchecker(FUNC_STR, 1, filename,
 			   pbuf, pbin->filepos, &rc,
-			   &check_it);
+			   &tsek);
+	    check_it = tsek;
 	  }
+	  cma_unset_lock_();
 	}
 #endif
       }

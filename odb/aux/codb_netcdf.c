@@ -278,8 +278,8 @@ void codb_begindef_netcdf_(const int *ncid,
     len = strlen(version) + 200;
     ALLOC(source,len);
     sprintf(source,
-	    "ODB2NETCDF (CY%dR%d) on %s ; NetCDF %s",
-	    VERSION_MAJOR, VERSION_MINOR,
+	    "ODB2NETCDF (%s) on %s ; NetCDF %s",
+	    codb_versions_(NULL, NULL), 
 	    odb_datetime_(NULL, NULL), version);
     stat = nc_put_att_text(*ncid, NC_GLOBAL, "source", strlen(source), source);
     CHKERR(1);
@@ -495,7 +495,7 @@ void codb_putheader_netcdf_(const int *ncid,
     FREE(p);
   }
 
- finish:
+  /* finish: */
   FREE_FTN_CHAR(odb_type);
   FREE_FTN_CHAR(odb_name);
   FREE_FTN_CHAR(mapname);

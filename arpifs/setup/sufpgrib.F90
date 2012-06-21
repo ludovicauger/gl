@@ -53,19 +53,17 @@ SUBROUTINE SUFPGRIB
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : CNMEXP   ,CFCLASS  ,NCONF    ,NCYCLE   ,&
- & LOBSC1   ,CTYPE    ,NSTEPINI  
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NCONF
 USE YOMGRB   , ONLY : JPN3SP   ,JPN2SP   ,MSEC1    ,MSEC2SPP ,&
  & MSEC2SPM ,MSEC3    ,MSEC4    ,MGRBS3   ,MGRBS2   ,&
- & NSTEPLPP ,SSEC3    ,MSEC2GG  ,SSEC2    ,NLOCGRB  ,&
- & NTOTENS  ,NENSFNB  ,NSTREAM  ,MSMAXNP  ,NJDIAG   ,NJDOMAI  ,NJITER   ,&
+ & NSTEPLPP ,SSEC3    ,MSEC2GG  ,SSEC2    ,&
+ & MSMAXNP  ,&
  & NGRBZ    ,NGRBT    ,NGRBQ    ,NGRBVO   ,NGRBLNSP ,&
- & NGRBD    ,NSYSTEM  ,NMETHOD  , NREFERENCE, NCONSENSUS  ,&
- & NDWD     ,NMFR     ,NNCEP    ,NUKM     ,NLEG
+ & NGRBD    ,&
+ & NSEC1
 
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMCST   , ONLY : RPI      ,RDAY     
+USE YOMCST   , ONLY : RPI
 USE YOMFPD   , ONLY : NLAT     ,NLON
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,&
  & NFPLEV   ,NFPHTYP  ,NFPTTYP  ,FPMUCEN  ,FPLOCEN  ,&
@@ -73,23 +71,10 @@ USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,&
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: CLASS_GRIB
-
-#include "namgrib.h"
-
-CHARACTER (LEN = 8) ::  CLWORD
-INTEGER(KIND=JPIM) :: ILMO(12)
-
-INTEGER(KIND=JPIM) :: ICLASS, IDGNH, ILAT, J, ICENTRE
+INTEGER(KIND=JPIM) :: IDGNH, ILAT, J
 LOGICAL      :: LLFIRST=.TRUE.
-INTEGER(KIND=JPIM) :: ID1, IDD, IHOUR, IHOUR1, IINDAT,&
- & IM1, IMM, ISHOUR, ISSSSS, IYYYY, IYYYY1  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "posnam.intfb.h"
-#include "updcal.intfb.h"
-
-#include "fcttim.h"
 
 !     ------------------------------------------------------------------
 
@@ -102,9 +87,6 @@ IF(NFPMAX(1) >= 213) THEN
 ELSE
   MSMAXNP=MIN(10,NFPMAX(1))
 ENDIF
-CALL POSNAM(NULNAM,'NAMGRIB')
-READ(NULNAM,NAMGRIB)
-CALL POSNAM(NULNAM,'NAMGRIB')
 
 MSMAXNP=MIN(MSMAXNP,NFPMAX(1))
 
@@ -113,246 +95,10 @@ MSMAXNP=MIN(MSMAXNP,NFPMAX(1))
 !*       1.    SET DEFAULTS FOR INPUT TO GRIBEX.
 !              ---------------------------------
 
-!*       1.0  CHANGE GRIB HEADERS TO WRITE FC IF FIRST 4D-VAR TRAJECTORY
+! Section 1 from NSEC1, see routine sugrib
 
-ISHOUR=3600
-IF(CTYPE == 'fc'.AND.LOBSC1) THEN
-  IDD    = NDD(NINDAT)
-  IMM    = NMM(NINDAT)
-  IYYYY  = NCCAA(NINDAT)
-  IHOUR=NSSSSS/ISHOUR
-  IHOUR1=IHOUR-NSTEPINI
-  IF(IHOUR1 < 0) THEN
-    IHOUR1=IHOUR1+24
-    CALL UPDCAL(IDD,IMM,IYYYY,-1,ID1,IM1,IYYYY1,ILMO,NULOUT)
-  ELSE
-    IYYYY1=IYYYY
-    IM1=IMM
-    ID1=IDD
-  ENDIF
-  WRITE(NULOUT,FMT='(''SUGRIB DATE:'',I6,2I3)') IYYYY1,IM1,ID1
-  WRITE(NULOUT,FMT='(''SUGRIB HOUR:'',I3)') IHOUR1
-  IINDAT=IYYYY1*10000+IM1*100+ID1
-  ISSSSS=IHOUR1*ISHOUR
-ELSE
-  IINDAT=NINDAT
-  ISSSSS=NSSSSS
-ENDIF
+MSEC1(:) = NSEC1(:)
 
-!*       1.1   INTEGER BLOCK 1.
-MSEC1(2)= 98
-MSEC1(3)=NCYCLE
-MSEC1(4)=255
-MSEC1(5)=128
-MSEC1(22)=0
-MSEC1(23)=0
-ICLASS=CLASS_GRIB(CFCLASS)
-IF(NLOCGRB == 0) THEN
-  MSEC1(1)=128
-  MSEC1(10)=NYEARC(IINDAT)
-  MSEC1(11)=NMM(IINDAT)
-  MSEC1(12)=NDD(IINDAT)
-  MSEC1(13)=NCTH(ISSSSS)
-  MSEC1(14)=0
-  MSEC1(21)=NCENT(IINDAT)
-
-  DO J=24,43
-    MSEC1(J)=0
-  ENDDO
-ELSEIF (NLOCGRB == 7) THEN
-  MSEC1(1) = 129
-  MSEC1(10)=NYEARC(IINDAT)
-  MSEC1(11)=NMM(IINDAT)
-  MSEC1(12)=NDD(IINDAT)
-  MSEC1(13)=NCTH(ISSSSS)
-  MSEC1(14)=0
-  MSEC1(21)=NCENT(IINDAT)
-  MSEC1(24)=1
-  DO J=25,36
-    MSEC1(J)=0
-  ENDDO
-  MSEC1(37)=NLOCGRB
-  MSEC1(38)=ICLASS
-  IF (IABS(NCONF)/100 == 8) THEN
-    MSEC1(39)=50
-  ELSE
-    MSEC1(39)=52
-  ENDIF
-  MSEC1(40)=1036
-  CLWORD='    '//CNMEXP(1:4)
-  READ(CLWORD,'(A8)') MSEC1(41)
-  MSEC1(42)=NJITER
-  MSEC1(43)=0
-  MSEC1(44)=NJDOMAI
-  MSEC1(45)=NJDIAG
-ELSEIF (NLOCGRB == 9) THEN
-
-!     singular vectors (conf=601)
-
-  MSEC1(1) = 128
-  MSEC1(10)=NYEARC(IINDAT)
-  MSEC1(11)=NMM(IINDAT)
-  MSEC1(12)=NDD(IINDAT)
-  MSEC1(13)=NCTH(ISSSSS)
-  MSEC1(14)=0
-  MSEC1(21)=NCENT(IINDAT)
-  MSEC1(24)=1
-  DO J=25,36
-    MSEC1(J)=0
-  ENDDO
-  MSEC1(37)=NLOCGRB
-  MSEC1(38)=ICLASS
-  MSEC1(39)=62
-  MSEC1(40)=1035
-  CLWORD='    '//CNMEXP(1:4)
-  READ(CLWORD,'(A8)') MSEC1(41)
-
-!        Sectors 42:54 will be set in SULCZ or NALAN1:
-!        MSEC1(42) = singular vector number (set in NALAN1)
-!        MSEC1(43) = number of iterations (NITERL from NAMLCZ,
-!                    set in SULCZ)
-!        MSEC1(44) = number of SVs computed (set in NALAN1)
-!        MSEC1(45) = norm used at initial time (NEWNORMT0 from YOMLCZ,
-!                    set in SULCZ)
-!        MSEC1(46) = norm used at final time (NLANNORM from YOMLCZ,
-!                    set in SULCZ)
-!        MSEC1(47) = mutiplication factor to convert lat-lon and xkapa
-!                    from real to integer (set in SULCZ)  
-!        MSEC1(48) = lat in deg of NW corner of LPO area multiplied by MSEC1(47)
-!                    (MSEC1(47)*ALAT1 from YOMLCZ, set in SULCZ)
-!        MSEC1(49) = lon in deg of NW corner of LPO area multiplied by MSEC1(47)
-!                    (MSEC1(47)*ALAT1 from YOMLCZ, set in SULCZ)
-!        MSEC1(50) = lat in deg of SE corner of LPO area multiplied by MSEC1(47)
-!                    (MSEC1(47)*ALAT1 from YOMLCZ, set in SULCZ)
-!        MSEC1(51) = lon in deg of SE corner of LPO area multiplied by MSEC1(47)
-!                    (MSEC1(47)*ALAT1 from YOMLCZ, set in SULCZ)
-!        MSEC1(52) = accuracy  multiplied by MSEC1(47)
-!                    (MSEC1(47)*XKAPA from YOMLCZ, set in SULCZ)
-!        MSEC1(53) = number of SVs evolved (NEIGEVO from YOMLCZ,
-!                    set in SULCZ)
-!        MSEC1(54-55) = they are used to store the ritz numbers (set in
-!                       NALAN1). Given RITZ, then:
-!                       MSEC1(54)=NINT( LOG10(RITZ)-5 )
-!                       MSEC1(55)=NINT( RITZ/( EXP(LOG(10.)*MSEC1(54) )
-!                       Thus: RITZ=MSEC1(55)*EXP( LOG(10.)*MSEC1(54) )
-ELSE
-  MSEC1(1)=128
-  MSEC1(10)=NYEARC(IINDAT)
-  MSEC1(11)=NMM(IINDAT)
-  MSEC1(12)=NDD(IINDAT)
-  MSEC1(13)=NCTH(ISSSSS)
-  MSEC1(14)=0
-  MSEC1(21)=NCENT(IINDAT)
-  MSEC1(24)=1
-  DO J=25,36
-    MSEC1(J)=0
-  ENDDO
-  MSEC1(37)=NLOCGRB
-  MSEC1(38)=ICLASS
-  IF(NTOTENS == 0) THEN
-    MSEC1(39)=9
-  ELSE
-    IF(NENSFNB == 0) THEN
-      MSEC1(39)=10
-    ELSE
-      IF(NLOCGRB == 23) THEN
-         MSEC1(39)=9
-      ELSE
-         MSEC1(39)=11
-      ENDIF
-    ENDIF
-  ENDIF
-  IF(NSTREAM == 0) THEN
-    IF(NTOTENS == 0) THEN
-      MSEC1(40)=1025
-    ELSE
-      MSEC1(40)=1035
-    ENDIF
-  ELSE
-    MSEC1(40)=NSTREAM
-  ENDIF
-  CLWORD='    '//CNMEXP(1:4)
-  READ(CLWORD,'(A8)') MSEC1(41)
-  MSEC1(42)=NENSFNB
-  MSEC1(43)=NTOTENS
-ENDIF
-IF (NLOCGRB == 15) THEN
-  MSEC1(43)=0
-  MSEC1(44)=NSYSTEM
-  MSEC1(45)=NMETHOD
-!   Default stream = 1090 for local use 15
-  IF(NSTREAM == 0) THEN
-    MSEC1(40)=1090
-  ENDIF
-ENDIF
-IF (NLOCGRB == 23) THEN
-  MSEC1(43)=NTOTENS
-  MSEC1(44)=NSYSTEM
-  MSEC1(45)=NMETHOD
-  MSEC1(49)=NREFERENCE
-!   Default stream = 1090 for local use 15
-  IF(NSTREAM == 0) THEN
-    MSEC1(40)=1200
-  ENDIF
-ENDIF
-IF (NLOCGRB == 26) THEN
-  IF(NSTREAM == 0) THEN
-    IF(NTOTENS == 0) THEN
-      MSEC1(40)=1024
-    ELSE
-      MSEC1(40)=1039
-    ENDIF
-  ENDIF
-  MSEC1(44)=NREFERENCE
-ENDIF
-IF (NLOCGRB == 18) THEN
-  CLWORD='    ECMF'
-  READ(CLWORD,'(A8)') MSEC1(45)
-  IF(NCONSENSUS == 0) THEN
-!   Data from one centre
-    MSEC1(46)=0
-    IF(NDWD == 1) THEN
-      MSEC1(44)=78
-    ELSEIF(NMFR == 1) THEN
-      MSEC1(44)=85
-    ELSEIF(NNCEP == 1) THEN
-      MSEC1(44)=7
-    ELSEIF(NUKM == 1) THEN
-      MSEC1(44)=74
-    ENDIF
-  ELSE
-! Consensus analysis (always includes EC)
-    MSEC1(44)=255
-    ICENTRE=1
-    CLWORD='    ECMF'
-    READ(CLWORD,'(A8)') MSEC1(46+ICENTRE)
-    IF(NDWD == 1) THEN
-      ICENTRE=ICENTRE+1
-      CLWORD='    EDZW'
-      READ(CLWORD,'(A8)') MSEC1(46+ICENTRE)
-    ENDIF
-    IF(NMFR == 1) THEN  
-      ICENTRE=ICENTRE+1
-      CLWORD='    LFPW'
-      READ(CLWORD,'(A8)') MSEC1(46+ICENTRE)
-    ENDIF
-    IF(NNCEP == 1) THEN 
-      ICENTRE=ICENTRE+1
-      CLWORD='    KWBC'
-      READ(CLWORD,'(A8)') MSEC1(46+ICENTRE)
-    ENDIF     
-    IF(NUKM == 1) THEN
-      ICENTRE=ICENTRE+1
-      CLWORD='    EGRR'
-      READ(CLWORD,'(A8)') MSEC1(46+ICENTRE)
-    ENDIF
-    MSEC1(46)=ICENTRE
-  ENDIF
-!   Default stream = 1037 for local use 18
-  IF(NSTREAM == 0) THEN
-    MSEC1(40)=1037
-  ENDIF
-ENDIF
 
 !*       1.2   INTEGER BLOCK 2, SPECTRAL REPRESENTATION
 !*             PRESSURE/POT. TEMPERATURE/POT.VORTICITY LEVELS

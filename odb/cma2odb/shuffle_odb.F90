@@ -8,10 +8,6 @@ SUBROUTINE SHUFFLE_ODB(log_io, dbase_in, dbase_out, &
 
 !== The main driver to shuffle observational data using ODB software
 
-#ifdef NAG
-use f90_unix_env, only: getenv
-#endif
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -45,6 +41,7 @@ INTERFACE
 #include "swapoutdb.h"
 #include "sort_prepare_odb.h"
 #include "obs_sort_odb.h"
+#include "ref_time.h"
 END INTERFACE
 
 INTERFACE SETPARAM_OBSORT
@@ -57,7 +54,7 @@ INTERFACE
 #include "wtfunc_obsort.h"
 END INTERFACE
 
-INTEGER(KIND=JPIM) :: info(6), iversion
+INTEGER(KIND=JPIM) :: info(7), iversion, ipes
 INTEGER(KIND=JPIM), external :: isopendb
 INTEGER(KIND=JPIM), intent(in) :: log_io, kprocA, kprocB
 INTEGER(KIND=JPIM), intent(inout) :: kandat, kantim, num_time_slots  !XXX num_time_slots (out)
@@ -73,7 +70,6 @@ INTEGER(KIND=JPIM) :: i_yyyy_new, i_mm_new, i_day_new
 INTEGER(KIND=JPIM) :: ihandle, imxupd_db, inumtsl
 INTEGER(KIND=JPIM) :: init_ref_time, ioffset, i_end_time, i_end_date, iend_ref_time  !XXXX
 logical :: opened_here, is_writable, LLtransform, LLshuffle, LLddr_init, LLmake_tslotindex
-logical :: LLshuffle_all
 REAL(KIND=JPRB) :: ZINFO(0)
 character(len=30) :: cltransmode
 character(len=64) ::  cdname
@@ -98,19 +94,11 @@ write (log_io,*) 'shuffle_odb called with kandat=',kandat, &
 !===================================================================
 cltransmode = trim(dbase_in)//' --> '//trim(dbase_out)
 LLshuffle = (dbase_in /= dbase_out)
+iversion=0
 if (LECMWF) then
   iall = 0
   if (dbase_out == 'ECMA') iall = 1
-  LLshuffle_all = (dbase_in == 'ECMA' .and. dbase_out == 'ECMASCR')
-
-  if (LLshuffle_all) then
-    iall = 2
-  else
-    iversion = 0
-    iall = 0  
-  endif
 else
-  iversion=0
   if (dbase_out == 'ECMA') then
     if (.not.L_reduc) then
       iall = 1
@@ -169,6 +157,8 @@ CALL obsproc_init(log_io)
 
 !== Set virtual no. of procs
 
+write(0,*)'SHUFFLE/DEBUG: kprocA,kprocB=',kprocA,kprocB
+
 vnprocA = kprocA
 if (kprocB /= 0) then
   vnprocB = kprocB
@@ -179,6 +169,9 @@ else
   vnproc  = 1
   COLLECT_NODE = 1
 endif
+ipes = vnproc
+
+write(0,*)'SHUFFLE/DEBUG: vnprocA,vnprocB,vnproc,ipes=',vnprocA,vnprocB,vnproc,ipes
 
 NULOUT = log_io
 PRINT_NFIRST_OBS = 0
@@ -187,7 +180,35 @@ WRITE_MAP = .false.
 !==   Calculate start time & date to be supplied for OBSORT
 
 i_time_delta=0
-if (.not.LECMWF) then   !  internal read on DDRS if parameter not present
+if (LECMWF) then   !  internal read on DDRS if parameter not present
+!-- this will fail, if DDRs are not yet present, as just after ECMWF/bufr2odb
+!   therefore under LECMWF = true  (see shuffle.F90) kandat & num_time_slots must be defined
+!   otherwise we abort already in shuffle.F90
+  if ((kandat == 0).or.(num_time_slots <= 0)) then
+    iret=0
+    CALL GETDB('DDRS',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
+    if (kandat == 0) then
+      kandat=int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
+      kantim=int(ROBDDR(NCD1OT,MDB_BULKDATA_AT_DDRS))
+    endif
+    if (num_time_slots <= 0) then
+      num_time_slots=int(ROBDDR(NCD1TSL_NUMSLOTS,MDB_BULKDATA_AT_DDRS))
+      i_start_date=int(ROBDDR(NCD1TSL_INIT_DATE,MDB_BULKDATA_AT_DDRS))
+      i_start_time=int(ROBDDR(NCD1TSL_INIT_TIME,MDB_BULKDATA_AT_DDRS))
+      CALL ref_time(i_start_date,i_start_time,init_ref_time)
+      ioffset=int(ROBDDR(NCD1TSL_WORDS,MDB_BULKDATA_AT_DDRS))
+      i_end_date=int(ROBDDR(NCD1TSL_END_DATE+ioffset*(num_time_slots-1),MDB_BULKDATA_AT_DDRS))
+      i_end_time=int(ROBDDR(NCD1TSL_END_TIME+ioffset*(num_time_slots-1),MDB_BULKDATA_AT_DDRS))
+      CALL ref_time(i_end_date,i_end_time,iend_ref_time)
+      if (num_time_slots > 1) then
+        i_time_delta = (iend_ref_time - init_ref_time)/(num_time_slots-1)
+      else
+        i_time_delta = iend_ref_time - init_ref_time
+      endif
+    endif
+    CALL PUTDB('DDRS',0,iret,info,0,ZINFO,0)
+  endif
+else ! .not.LECMWF
   iret=0
   CALL GETDB('DDRS',0,iret,info,0,ZINFO,0,-1,-1,-1,-1,-1,-1)
   kandat=int(ROBDDR(NCD1OD,MDB_BULKDATA_AT_DDRS))
@@ -201,7 +222,7 @@ if (.not.LECMWF) then   !  internal read on DDRS if parameter not present
     i_end_date=int(ROBDDR(NCD1TSL_END_DATE+ioffset*(num_time_slots-1),MDB_BULKDATA_AT_DDRS))
     i_end_time=int(ROBDDR(NCD1TSL_END_TIME+ioffset*(num_time_slots-1),MDB_BULKDATA_AT_DDRS))
     CALL ref_time(i_end_date,i_end_time,iend_ref_time)
-    if (abs(num_time_slots) > 1) then
+    if (num_time_slots > 1) then
       i_time_delta = (iend_ref_time - init_ref_time)/(num_time_slots-1)
     else
       i_time_delta = iend_ref_time - init_ref_time
@@ -279,11 +300,11 @@ CALL setparam_obsort(log_io,'NUM_TIME_SLOTS',abs(num_time_slots),iret)
 CALL setparam_obsort(log_io,'TIME_DELTA_4DVAR',i_time_delta,iret)
 CALL setparam_obsort(log_io,'TIMERANGE_CHECK',.TRUE.,iret)
 
-call getenv("ODB_ANALYSIS_DATE",env)
+call codb_getenv('ODB_ANALYSIS_DATE',env)
 if (env == ' ') then
-  write(env,'(''ODB_ANALYSIS_DATE='',i8)') kandat
+  write(env,'("ODB_ANALYSIS_DATE=",i8.8)') kandat
   call codb_putenv(env)
-  write(env,'(''ODB_ANALYSIS_TIME='',i6.6)') kantim
+  write(env,'("ODB_ANALYSIS_TIME=",i6.6)') kantim
   call codb_putenv(env)
 endif
 
@@ -307,14 +328,14 @@ CLUSTER_CHECK = .false. ! Spatial cluster checking across proc. boundaries
 !CLUSTER_CHECK = .true. ! Spatial cluster checking across proc. boundaries
 CLUSTER_TOL = 10000    ! Spatial cluster checking tolerance in microdegrees
 
-!== If input database was 'ECMASCR' or 'ECMA', and output was *NOT* CCMA,
-!   check whether BUFR-data was present.
+!== If input database was 'ECMASCR' or 'ECMA', and output is the same as input database,
+!   then check whether BUFR-data was present.
 !   If present, then we must initialize & fill some tables
 !   (this is for bufr2odb-mode)
 
 LLtransform = .FALSE.
 if ((dbase_in == 'ECMASCR' .or. dbase_in == 'ECMA') .AND. &
-   & (dbase_out /= 'CCMA')) then 
+   & (dbase_out == dbase_in)) then 
   CALL update_obsdb(log_io, dbase_in, dbase_out, LLtransform, &
    & kandat, kantim, imxupd, npools, abs(num_time_slots)) 
 endif
@@ -329,6 +350,7 @@ info(:) =  0
 info(1) =  0
 info(2) = -1
 info(6) = iall
+info(7) = ipes
 
 iret = 0
 CALL GETDB('OBSORT', iversion, iret, info(4), 3, ZINFO, 0, &
@@ -350,8 +372,10 @@ endif
 ! *** A puzzle: What if vnproc < ODBMP_nproc ? 
 !     The answer: ODB now allocates more pools (up to ODBMP_nproc) automatically !!
 
+write(0,*)'SHUFFLE/DEBUG: vnproc=',vnproc
 info(1) = vnproc 
 CALL OPENDB(dbase_out, 'NEW', info, 1)
+write(0,*)'SHUFFLE/DEBUG: info(1)=',info(1)
 
 !== Do the actual shuffle
 !   Here we need the *TRUE* '$NMXUPD' as defined in data layout
@@ -359,7 +383,7 @@ CALL OPENDB(dbase_out, 'NEW', info, 1)
 
 ihandle = getactivedb()
 imxupd_db = ODB_getval(ihandle, '$nmxupd')
-CALL SHUFFLEDB(dbase_in, dbase_out, iall, kandat, kantim, imxupd_db)
+CALL SHUFFLEDB(dbase_in, dbase_out, iall, kandat, kantim, imxupd_db, ipes)
 
 !== Handle the remaining tables
 

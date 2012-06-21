@@ -41,7 +41,7 @@
 !
 USE MODI_FMREAD
 !
-USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASK, NMASDEV
+USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASK, NMASDEV, CFILETYPE
 !
 !
 !
@@ -59,31 +59,34 @@ CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
 INTEGER           :: IGRID          ! IGRID : grid indicator
 INTEGER           :: ILENCH         ! ILENCH : length of comment string 
 INTEGER           :: ILEN
-INTEGER           :: IIMAX, IJMAX
 !
 !-------------------------------------------------------------------------------
 !
 !
-IF ((HREC=='DIM_FULL').OR.(HREC=='DIM_SEA').OR.(HREC=='DIM_WATER').OR. &
-    (HREC=='DIM_NATURE').OR.(HREC=='DIM_TOWN').AND. NMASDEV<46)  THEN
+IF (((HREC=='DIM_FULL').OR.(HREC=='DIM_SEA').OR.(HREC=='DIM_WATER').OR. &
+     (HREC=='DIM_NATURE').OR.(HREC=='DIM_TOWN'))                        &
+     .AND. NMASDEV<=46                                                  )  THEN
 
-  KFIELD=MAX(SIZE(NMASK),1)
-  HCOMMENT = ' '
-  KRESP = 0
+  CALL OLD_NDIM(HREC,KFIELD,KRESP)
+  CALL ERROR_READ(NLUOUT,HREC,KRESP)
+  RETURN
+END IF
 
-ELSE
-   CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+IF (CFILETYPE=='LFI') THEN
+  CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+ELSEIF (CFILETYPE=='LFA') THEN
+  print*, 'ajouter la routine pour lire un entier dans un LFA'
+  STOP
+END IF
 
-   IF (KRESP /=0) THEN
-      WRITE(NLUOUT,*) ' '
-      WRITE(NLUOUT,*) 'WARNING'
-      WRITE(NLUOUT,*) '-------'
-      WRITE(NLUOUT,*) ' '
-      WRITE(NLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
-      WRITE(NLUOUT,*) 'default value may be used, who knows???'
-      WRITE(NLUOUT,*) ' '
-   ENDIF
+IF (KRESP/=0) THEN
+  IF (HREC=='VERSION' .OR. HREC=='BUG') THEN
+    KRESP = 0
+    KFIELD= 0
+  END IF
+END IF
 
-ENDIF
+CALL ERROR_READ(NLUOUT,HREC,KRESP)
+
 !-------------------------------------------------------------------------------
 END SUBROUTINE READ_SURFN0_ARO

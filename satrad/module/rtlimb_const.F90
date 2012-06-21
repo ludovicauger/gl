@@ -30,7 +30,7 @@ Module rtlimb_const
   Integer(Kind=jpim), Parameter :: minor_version = 1
 
   Integer(Kind=jpim), Parameter :: version_compatible_min = 1 ! minimum version number 
-  Integer(Kind=jpim), Parameter :: version_compatible_max = 1 ! maximum version number 
+  Integer(Kind=jpim), Parameter :: version_compatible_max = 2 ! maximum version number 
           ! compatible for coefficients.
           ! coef files with "id_comp_lvl" outside range will be rejected
 
@@ -143,7 +143,8 @@ Module rtlimb_const
        inst_id_viirs  = 29, &
        inst_id_windsat= 30, &
        inst_id_gifts  = 31, &
-       inst_id_mipas  = 32
+       inst_id_mipas  = 32, &
+       inst_id_mls    = 33
 
 
   Integer(Kind=jpim), Parameter :: ninst = 35
@@ -155,7 +156,7 @@ Module rtlimb_const
        &    'mhs     ', 'iasi    ', 'amsr    ', 'imager  ', 'atms    ',  &
        &    'mviri   ', 'seviri  ', 'imager  ', 'sounder ', 'imager  ',  &
        &    'vissr   ', 'mvisr   ', 'cris    ', 'cmis    ', 'viirs   ',  &
-       &    'windsat ', 'gifts   ', 'mipas   ', 'xxxxxxxx', 'xxxxxxxx'   /)
+       &    'windsat ', 'gifts   ', 'mipas   ', 'mls     ', 'xxxxxxxx'   /)
 
 
   !1.4 Coefficient file Section names

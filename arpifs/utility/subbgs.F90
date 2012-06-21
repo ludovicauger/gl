@@ -1,12 +1,10 @@
-SUBROUTINE SUBBGS(PSPA3JB,PSPA2JB,PSPA1JB)
+SUBROUTINE SUBBGS
 
-!**** *SUBBGS* - Routine to subtract the background
+!**** *SUBBGS* - Routine to SUBTRACT FIRST GUESS IN SPECTRAL SPACE TO
+!****             SP3 ARRAYS
 
 !     Purpose.
 !     --------
-!*          DIFFERENCE THE STARTING POINT OF THE TRAJECTORY (SPAxJB) AND
-!*          THE BACKGROUND TRANSFORMED TO SPECTRAL SPACE (CURRENTLY IN SP7),
-!*          STORING THE RESULTS IN SPAxJB
 
 !**   Interface.
 !     ----------
@@ -17,6 +15,13 @@ SUBROUTINE SUBBGS(PSPA3JB,PSPA2JB,PSPA1JB)
 
 !        Implicit arguments :
 !        --------------------
+
+!        SPA3JB
+!        SPA2JB
+!        SPA1JB
+!        SP7A3
+!        SP7A2
+!        SP7A1
 
 !     Method.
 !     -------
@@ -34,67 +39,71 @@ SUBROUTINE SUBBGS(PSPA3JB,PSPA2JB,PSPA1JB)
 
 !     Modifications.
 !     --------------
-!        Original : 90-01-08
-!        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
-!        Modified : 95-06-06 L. Isaksen - Adapted for Message Passing
-!        Modified : 98-07-06 E.Andersson- TOVS control variable
-!        Modified : 03-09-29 C. Fischer - add Aladin mean wind
+!        Original : 91-02-20
+!        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
+!        Modified 95-12-12 by M.Hamrud  : Array syntax for vect. 
+!        Modified 98-07-06 E.Andersson  : TOVS control variable
+!        Modified 99-06-23 A. Horanyi   : ALADIN - mean wind 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        Y.Tremolet    27-Jul-2004 Model Error
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB, JPIM
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMMP    , ONLY : NPSP
 USE YOMCT0   , ONLY : LELAM
-USE YOMDIM   , ONLY : NFLSUR, NSPEC2, NFD2D
-USE YOMCVA   , ONLY : NVA3D,  NVA2D,  NVA1D
-USE YOMSP    , ONLY : SP7A3  ,SP7A2  ,SP7A1  
-USE YOMVAR   , ONLY : LTOVSCV  ,LTSCV
+USE YOMSPJB  , ONLY : SPA3JB   ,SPA2JB   ,SPA1JB,  &
+                    & SP7A3    ,SP7A2    ,SP7A1
+USE YOMVAR   , ONLY : LTOVSCV  ,LTSCV, LMODERR
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
-USE MODEL_ERROR, ONLY: NCOMP_MODERR, SPMODERR, GPMODERR, &
-                     & LBGMODERR, SPBGMODERR, GPBGMODERR
+USE YOMJG    , ONLY : N_SPJB_VARS, SPJB_VARS_INFO
+USE MODEL_ERROR, ONLY: LBGMODERR, NDIM_MODERR, GPMODERR, GPBGMODERR
 USE GRIDPOINT_FIELDS
-USE SPECTRAL_FIELDS
 USE YOMTS    , ONLY : TSCVX    ,TSCVBG
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM) :: jj
+
+INTEGER(KIND=JPIM) :: jj, IPTBG, IPTJB, JFIELD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB), INTENT(INOUT) :: PSPA3JB(NFLSUR,NSPEC2,NVA3D)
-REAL(KIND=JPRB), INTENT(INOUT) :: PSPA2JB(       NSPEC2,NVA2D)
-REAL(KIND=JPRB), INTENT(INOUT) :: PSPA1JB(NFLSUR       ,NVA1D)
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
-!*    1.    DIFFERENCE THE STARTING POINT OF THE TRAJECTORY (SP3) AND
-!*          THE BACKGROUND (CURRENTLY IN SP7), STORING THE RESULTS IN SP3.
-!           ----------------------------------------------------------
+!*    1.    SUBTRACT THE BACKGROUND FROM THE SPA*JB ARRAYS
+!           ----------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUBBGS',0,ZHOOK_HANDLE)
 
-!     3-D FIELDS
-PSPA3JB(:,:,:) = PSPA3JB(:,:,:) - SP7A3(:,:,:)
+DO JFIELD=1,N_SPJB_VARS
+  IPTJB = SPJB_VARS_INFO(JFIELD)%IPTJB
+  IPTBG = SPJB_VARS_INFO(JFIELD)%IPTBG
 
-!     2-D FIELDS
-IF (NPSP==1) THEN
-  PSPA2JB(:,1:NFD2D) = PSPA2JB(:,1:NFD2D) - SP7A2(:,1:NFD2D)
-ENDIF
-
-!     1-D FIELDS (LAM)
-IF (LELAM) THEN
-  PSPA1JB(:,:) = PSPA1JB(:,:) - SP7A1(:,:)
-ENDIF
+  IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+    IF(NPSP>0) THEN
+      SPA2JB(:,IPTJB) = SPA2JB(:,IPTJB) - SP7A2(:,IPTBG)
+    ENDIF
+  ELSEIF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA3) THEN
+    SPA3JB(:,:,IPTJB) = SPA3JB(:,:,IPTJB) - SP7A3(:,:,IPTBG)
+  ELSEIF (SPJB_VARS_INFO(JFIELD)%L_IN_SPGFL) THEN
+    SPA3JB(:,:,IPTJB) = SPA3JB(:,:,IPTJB) - SP7A3(:,:,IPTBG)
+  ELSE
+    CALL ABOR1 ('CANNOT HANDLE GRIDPOINT BG FIELDS')
+  ENDIF
+ENDDO
 
 !     Model error
-IF (LBGMODERR) THEN
-  DO jj=1,NCOMP_MODERR
-    CALL SELF_SUB(SPMODERR(jj),SPBGMODERR(jj))
+IF (LMODERR.AND.LBGMODERR) THEN
+  DO jj=1,NDIM_MODERR
     CALL SELF_SUB(GPMODERR(jj),GPBGMODERR(jj))
   ENDDO
+ENDIF
+
+!     1-D FIELDS
+IF (LELAM) THEN
+  SPA1JB(:,:) = SPA1JB(:,:) - SP7A1(:,:)
 ENDIF
 
 !     TOVS CONTROL VARIABLE

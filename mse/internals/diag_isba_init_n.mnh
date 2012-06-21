@@ -38,11 +38,11 @@
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_ISBA_n,         ONLY : NPATCH, TTIME
 USE MODD_TYPE_DATE_SURF
-USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET,                               &
-                                XRN, XH, XGFLUX, XRI,                            &
+USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET, LCOEF,                        &
+                                XRN, XH, XGFLUX, XRI, XCD, XCH, XCE,             &
                                 XT2M, XQ2M, XZON10M, XMER10M,                    &
                                 XAVG_RN, XAVG_H, XAVG_LE,                        &
-                                XAVG_GFLUX, XAVG_RI,                             &
+                                XAVG_GFLUX, XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,  &
                                 XAVG_T2M, XAVG_Q2M,                              &
                                 XAVG_ZON10M, XAVG_MER10M
 USE MODD_DIAG_EVAP_ISBA_n, ONLY : XRNC, XAVG_RNC, XHC, XAVG_HC,                  &
@@ -57,8 +57,7 @@ USE MODD_DIAG_EVAP_ISBA_n, ONLY : XRNC, XAVG_RNC, XHC, XAVG_HC,                 
                                 XDRAIN, XDRAINC, XAVG_DRAIN, XAVG_DRAINC,        &
                                 XRUNOFF, XRUNOFFC, XAVG_RUNOFF, XAVG_RUNOFFC,    &
                                 TIME_BUDGETC, LSURF_EVAP_BUDGET, LSURF_BUDGETC
-USE MODD_DIAG_MISC_ISBA_n, ONLY : XCH, XAVG_CH,                                  &
-                                  XHV, XAVG_HV,                                  &
+USE MODD_DIAG_MISC_ISBA_n, ONLY : XHV, XAVG_HV,                                  &
                                   LSURF_MISC_BUDGET
 !
 USE MODI_READ_SURF
@@ -304,17 +303,33 @@ END IF
 !* miscellaneous surface fields
 !
 IF (LSURF_MISC_BUDGET) THEN
-  ALLOCATE(XAVG_CH           (KLU))
   ALLOCATE(XAVG_HV           (KLU))
   !
-  XAVG_CH      = XUNDEF
   XAVG_HV      = XUNDEF
   !
-  ALLOCATE(XCH     (KLU,NPATCH))
   ALLOCATE(XHV     (KLU,NPATCH))
   !
-  XCH      = XUNDEF
   XHV      = XUNDEF
+END IF
+!
+!* transfer coefficients
+!
+IF (LCOEF) THEN
+  ALLOCATE(XAVG_CD           (KLU))
+  ALLOCATE(XAVG_CH           (KLU))
+  ALLOCATE(XAVG_CE           (KLU))
+  !
+  XAVG_CD      = XUNDEF
+  XAVG_CH      = XUNDEF
+  XAVG_CE      = XUNDEF
+  !
+  ALLOCATE(XCD     (KLU,NPATCH))
+  ALLOCATE(XCH     (KLU,NPATCH))
+  ALLOCATE(XCE     (KLU,NPATCH))
+  !
+  XCD      = XUNDEF
+  XCH      = XUNDEF
+  XCE      = XUNDEF
 END IF
 !
 !-------------------------------------------------------------------------------

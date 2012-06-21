@@ -11,17 +11,15 @@ SUBROUTINE UPDNUDDM(KGP)
 !     ----------
 
 !     CALL UPDNUDDM(KGP)
-!              KGP = number of grid-point fields for nudging 
+!                   KGP = number of grid-point fields for nudging
 
 !     METHOD.
 !     -------
-
 !     Reads the analyses for 7 6h-ranges and fills the spectral and gridpoint
 !      arrays
 
 !     EXTERNALS.
 !     ----------
-
 !     UPDCAL
 !     CHIEN
 !     FAITOU
@@ -30,35 +28,653 @@ SUBROUTINE UPDNUDDM(KGP)
 !     FAIRME
 !     SC2RDG
 !     SC2WRG
-!     SPREORD
+!     SUARPIO
 
 !     AUTHORS.
 !     --------
-
 !         M. DEQUE  JUL 96 .
 
 !     MODIFICATIONS.
 !     --------------
 !     L.Isaksen  96-12-12 : Distributed memory version of spectral fields
-!     M.Deque    98-03-04 : No more test on the hour of the ARPEGE files 
-!     M.Hamrud   00-08-03 : Remove most of code as it does not work 
-!                           with message passing 
+!     M.Deque    98-03-04 : No more test on the hour of the ARPEGE files
+!     M.Deque    98-03-04 : Undistribution of spectral fields
+!     M.Deque    99-02-25 : Nudging in correction mode
+!     M.Deque    99-04-25 : Nudging with model data
+!     JPh.Piedelievre 99-07-21 : Distributed version.
+!     M. Deque   05-06-20 : grid point nudging                
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
-!     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMCT0   , ONLY : NQUAD     ,NFRHIS
+USE YOMCST   , ONLY : RDAY
+USE YOMDIM   , ONLY :      NDGLG    ,NDGSAG   ,NDLON    ,&
+ & NPROMA   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,&
+ & NFLEVG   ,NDGENG     
+USE YOMDPHY  , ONLY : NGP
+USE YOMDYN   , ONLY : TSTEP
+USE YOMGEM   , ONLY :     VALH     ,VBH      ,&
+ & NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
+ & VP00     ,NGPTOT   ,NGPTOTG  ,NLOENG   ,NMENG  
+USE YOMGPPB  , ONLY : GPPBUF   
+USE YOMLEG   , ONLY : RMU
+USE YOMLAP   , ONLY : NVALUE   ,RLAPDI
+USE YOMLUN   , ONLY : NULOUT
+USE YOMNUD   , ONLY : NFNUDG   ,LNUDDI   ,&
+ & LNUDLP   ,LNUDRM   ,LNUDSD   ,LNUDSH   ,LNUDSM   ,&
+ & LNUDST   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,&
+ & XNUDLP   ,XNUDRM   ,XNUDSD   ,XNUDSH   ,XNUDSM   ,&
+ & XNUDST   ,XNUDSV   ,XNUDTE   ,XNUDVO   ,&
+ & LNUDTG   ,LNUDQG   ,LNUDUG   ,LNUDVG   ,LNUDPG,&
+ & XNUDTG   ,XNUDQG   ,XNUDUG   ,XNUDVG   ,XNUDPG   
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD    ,NSTASS
+!USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NSLBR
+USE YOMSNU   , ONLY : TNUDTE   ,TNUDSH   ,TNUDDI   ,TNUDVO   ,TNUDLP  
+USE PTRGPD   , ONLY : MVUST    ,MVUSM    ,MVURM    ,MVUSD    ,&
+ & MVUTG    ,MVUQG    ,MVUUG    ,MVUVG    ,MVUPG
+
+USE YOMMP    , ONLY : MYPROC   ,MYSETB   ,&
+ & NBSETSP  ,&
+ & NBSETLEV ,NPTRLL  
+USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KGP ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGP 
+REAL(KIND=JPRB) :: ZREALG(NDLON*(NDGLG+2))
+REAL(KIND=JPRB) :: ZFIELDBUF(NGPTOTG)
+REAL(KIND=JPRB) :: ZFIELD(NGPTOT,KGP)
+REAL(KIND=JPRB) :: ZSPECG(NSPEC2G),ZSPECBUF(NSPEC2G+1)
+REAL(KIND=JPRB) :: ZSPEC(NSPEC2)
+REAL(KIND=JPRB) :: ZGP (NPROMA,NGP)
+INTEGER(KIND=JPIM) :: ILMOIS(12),IDATEF(11)
+INTEGER(KIND=JPIM) :: IFLD(KGP)
+CHARACTER :: CLNOMC*16, CLNOMF*14, CLSTTO*7, CLSTTF*6
+
+INTEGER(KIND=JPIM) :: IA0, IAN, IBSET, IDAY, IEND, IFIELD, IFNUDG,&
+ & IHOUR, IINC, IINF, IIYEAR, IJ0, IJOUR, ILOCLV, &
+ & IM, IM0, IMOIS, IMONTH, INBARI, &
+ & INBARP, INCRH, IND, INDEX, INIMES, INIVAU, &
+ & INULCL, INUM, IPCT, IREP, IROF, ISP, &
+ & IST, IYEAR, JKGLO, JLEV, JM, JN, JNULCL, &
+ & JNUM, JROF, JSTEP  
+
+INTEGER(KIND=JPIM) :: IPROC
+
+LOGICAL :: LLERFA, LLFICP, LLIMST, LLNOMM, LLOP
+
+REAL(KIND=JPRB) ::  ZEPS 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "fcttim.h"
+
 #include "abor1.intfb.h"
+#include "chien.intfb.h"
+#include "disgrid.intfb.h"
+#include "disspec.intfb.h"
+#include "sc2rdg.intfb.h"
+#include "sc2wrg.intfb.h"
+#include "suarpio.intfb.h"
+#include "updcal.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('UPDNUDDM',0,ZHOOK_HANDLE)
-CALL ABOR1('UPDNUDDM: NOT YET DISTRIBUTED ')
+CALL SUARPIO(1)
+
+!*
+!     1. SETTING CONSTANT VALUES.
+!     ---------------------------
+
+! IPROC : One processor for IO
+IPROC=1
+
+!*    1.1 Arpege files
+LLNOMM=.TRUE.
+CLSTTO='OLD'
+CLSTTF='KEEP'
+LLERFA=.TRUE.
+LLIMST=.FALSE.
+INIMES=1
+INBARP=14
+CLNOMC='Cadre.Ana'
+INIVAU=0
+LLFICP=.FALSE.
+IF (NFNUDG == 7) THEN
+  IFNUDG=3+86400/(NFRHIS*NINT(TSTEP))
+ENDIF
+IF (NFNUDG == 2) THEN
+  IFNUDG=43200/(NFRHIS*NINT(TSTEP))
+ENDIF
+IF(NFNUDG /= IFNUDG)THEN
+  WRITE(NULOUT,'('' ERROR NFNUDG != '',I2)')IFNUDG
+  CALL ABOR1('UPDNUDSM: ABOR1 CALLED')
+ENDIF
+
+!*    1.2 Calendar
+
+IJ0=NDD(NINDAT)
+IM0=NMM(NINDAT)
+IA0=NCCAA(NINDAT)
+!      one assume that the frequency of output restart
+!      is the same as the input restart
+INCRH=(NFRHIS*NINT(TSTEP))/3600
+IJOUR=1
+IMOIS=1
+IAN  =1
+CALL UPDCAL(IJ0,IM0,IA0,NSTADD,IJOUR,IMOIS,IAN,ILMOIS,NULOUT)
+IHOUR=(NSSSSS*24)/NINT(RDAY)
+IDAY=IJOUR
+IMONTH=IMOIS
+IYEAR=IAN
+IF (NFNUDG == 7) THEN
+  IHOUR=IHOUR-INCRH
+ELSEIF (NFNUDG == 2) THEN
+  IHOUR=IHOUR+(NSTASS*24)/NINT(RDAY)
+ENDIF
+IF(IHOUR < 0) THEN
+  IHOUR=IHOUR+24
+  IINC=-1
+  CALL UPDCAL(IDAY,IMONTH,IYEAR,IINC,IJOUR,IMOIS,IAN,ILMOIS,NULOUT)
+  IDAY=IJOUR
+  IMONTH=IMOIS
+  IYEAR=IAN
+ENDIF
+IF(IHOUR >= 24) THEN
+  IHOUR=IHOUR-24
+  IINC=1
+  CALL UPDCAL(IDAY,IMONTH,IYEAR,IINC,IJOUR,IMOIS,IAN,ILMOIS,NULOUT)
+  IDAY=IJOUR
+  IMONTH=IMOIS
+  IYEAR=IAN
+ENDIF
+
+!*
+!     2. READING 6-HOURLY VALUES.
+!     ---------------------------
+
+DO JSTEP=1,NFNUDG
+  IF (MYPROC == IPROC) THEN
+
+  !*    2.1 Beginning of the loop on the 7 (cubic) or 2 (linear) steps
+  
+    WRITE(NULOUT,'('' NUDGING FIELDS: STEP'',I2)')JSTEP
+    IIYEAR=MOD(IYEAR,100)
+  
+    DO JNULCL=1,99
+      INQUIRE(UNIT=JNULCL,OPENED=LLOP)
+       IF (.NOT.LLOP) EXIT
+     ENDDO
+     INULCL=JNULCL
+     WRITE(UNIT=CLNOMF,FMT='(''RX'',I4.4,I2.2,I2.2,I2.2)')&
+      & IYEAR,IMONTH,IDAY,IHOUR  
+     WRITE(NULOUT,     FMT='(''RX'',I4.4,I2.2,I2.2,I2.2)')&
+      & IYEAR,IMONTH,IDAY,IHOUR  
+     CALL FAITOU (IREP,INULCL,LLNOMM,CLNOMF,CLSTTO,LLERFA,LLIMST,&
+      & INIMES,INBARP,INBARI,CLNOMC)  
+     ZEPS=1.E-10_JPRB
+     IINF=0
+  
+     CALL CHIEN (CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,&
+      & NSMAX,NDGLG,NDLON,NLOENG,NMENG,RMU,NHTYP,NFLEVG,&
+      & VP00,VALH,VBH,NQUAD,IINF,NDGSAG,NDGENG,&
+      & ZEPS,LLFICP,NULOUT)  
+  
+     CALL FADIES(IREP,INULCL,IDATEF)
+     WRITE(NULOUT,FMT='(''IDATEF'',11I5)')IDATEF
+     IF(((XNUDSH > 0.0_JPRB).OR.(XNUDTE > 0.0_JPRB).OR.(XNUDDI > 0.0_JPRB)&
+        & .OR.(XNUDVO > 0.0_JPRB).OR.(XNUDSV > 0.0_JPRB).OR.(XNUDLP > 0.0_JPRB)&
+        & .OR.(XNUDST > 0.0_JPRB).OR.(XNUDSM > 0.0_JPRB).OR.(XNUDRM > 0.0_JPRB)&
+        & .OR.(XNUDSD > 0.0_JPRB)&
+        & .OR.(XNUDTG > 0.0_JPRB).OR.(XNUDQG > 0.0_JPRB).OR.(XNUDUG > 0.0_JPRB)&
+        & .OR.(XNUDVG > 0.0_JPRB).OR.(XNUDPG > 0.0_JPRB)&
+        & ).AND.((IDATEF(1) /= IYEAR).OR.(IDATEF(2) /= IMONTH)&
+        & .OR.(IDATEF(3) /= IDAY).OR.(IDATEF(4) /= IHOUR)&
+        & ))THEN  
+       WRITE(NULOUT,'('' WARNING DATE FILE: '',11I5/'' ACTUAL DATE: '',4I5)')&
+        & IDATEF,IYEAR,IMONTH,IDAY,IHOUR  
+     ENDIF
+  !      Increment of the date in the analyses
+  !       IHOUR=IHOUR+6
+     IHOUR=IHOUR+INCRH
+     IF(IHOUR >= 24) THEN
+       IHOUR=IHOUR-24
+       IINC=1
+       CALL UPDCAL(IDAY,IMONTH,IYEAR,IINC,IJOUR,IMOIS,IAN,ILMOIS,NULOUT)
+       IDAY=IJOUR
+       IMONTH=IMOIS
+       IYEAR=IAN
+     ENDIF
+  
+  !*    2.3 Indices for horizontal loops
+  
+    INDEX=1
+    IFIELD=0
+    INUM=0
+  
+  !*    2.4 Reading VCLIU
+  
+  !* Sending the first part set of fields
+  
+    IF(LNUDST)THEN
+      IFIELD=IFIELD+1
+      INUM=INUM+1
+      IF (INUM > KGP) CALL ABOR1('UPDNUDDM: INUM > KGP')
+      IFLD(INUM)=IFIELD
+      CALL FACILE(IREP,INULCL,'SURF',1,'TEMPERATURE ',ZREALG,.FALSE.)
+      ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+      CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+      ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+      WRITE(NULOUT,&
+       & '(2X,''SURFTEMPERATURE READ FROM ARPEGE FILE'',&
+       & '' FIELD:'',I3)') IFIELD  
+    ENDIF
+  
+    IF(LNUDSM)THEN
+      IFIELD=IFIELD+1
+      INUM=INUM+1
+      IF (INUM > KGP) CALL ABOR1('UPDNUDDM: INUM > KGP')
+      IFLD(INUM)=IFIELD
+      CALL FACILE(IREP,INULCL,'SURF',1,'RESERV.EAU  ',ZREALG,.FALSE.)
+      ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+      CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+      ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+      WRITE(NULOUT,&
+       & '(2X,''SURFRESERV.EAU READ FROM ARPEGE FILE'',&
+       & '' FIELD:'',I3)') IFIELD  
+    ENDIF
+  
+    IF(LNUDRM)THEN
+      IFIELD=IFIELD+1
+      INUM=INUM+1
+      IF (INUM > KGP) CALL ABOR1('UPDNUDDM: INUM > KGP')
+      IFLD(INUM)=IFIELD
+      CALL FACILE(IREP,INULCL,'PROF',1,'RESERV.EAU ',ZREALG,.FALSE.)
+      ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+      CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+      ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+      WRITE(NULOUT,&
+       & '(2X,''PROFRESERV.EAU READ FROM ARPEGE FILE'',&
+       & '' FIELD:'',I3)') IFIELD  
+    ENDIF
+  
+    IF(LNUDSD)THEN
+      IFIELD=IFIELD+1
+      INUM=INUM+1
+      IF (INUM > KGP) CALL ABOR1('UPDNUDDM: INUM > KGP')
+      IFLD(INUM)=IFIELD
+      CALL FACILE(IREP,INULCL,'SURF',1,'RESERV.NEIGE',ZREALG,.FALSE.)
+      ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+      CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+      ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+      WRITE(NULOUT,&
+       & '(2X,''SURFRESERV.NEIGE READ FROM ARPEGE FILE'',&
+       & '' FIELD:'',I3)') IFIELD  
+    ENDIF
+  
+    IF(LNUDTG)THEN
+      DO JLEV=1,NFLEVG
+        IFIELD=IFIELD+1
+        INUM=INUM+1
+        IF (INUM > KGP) CALL ABOR1('UPDNUDDM: INUM > KGP')
+        IFLD(INUM)=IFIELD
+        CALL FACILE(IREP,INULCL,'S',JLEV,'TEMPERATURE',ZREALG,.FALSE.)
+        ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+        CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+        ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+        WRITE(NULOUT,&
+         & '(2X,''S'',I3,''TEMPERATURE  READ FROM ARPEGE FILE'',&
+         & '' FIELD:'',I3)') JLEV,IFIELD  
+      ENDDO
+    ENDIF
+  
+    IF(LNUDQG)THEN
+      DO JLEV=1,NFLEVG
+        IFIELD=IFIELD+1
+        INUM=INUM+1
+        IF (INUM > KGP) CALL ABOR1('UPDNUDDM: INUM > KGP')
+        IFLD(INUM)=IFIELD
+        CALL FACILE(IREP,INULCL,'S',JLEV,'HUMI.SPECIFI',ZREALG,.FALSE.)
+        ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+        CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+        ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+        WRITE(NULOUT,&
+         & '(2X,''S'',I3,''HUMI.SPECIFI READ FROM ARPEGE FILE'',&
+         & '' FIELD:'',I3)') JLEV,IFIELD  
+      ENDDO
+    ENDIF
+  
+    IF(LNUDUG)THEN
+      DO JLEV=1,NFLEVG
+        IFIELD=IFIELD+1
+        INUM=INUM+1
+        IF (INUM > KGP) CALL ABOR1('UPDNUDDM: INUM > KGP')
+        IFLD(INUM)=IFIELD
+        CALL FACILE(IREP,INULCL,'S',JLEV,'VENT_ZONAL ',ZREALG,.FALSE.)
+        ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+        CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+        ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+        WRITE(NULOUT,&
+         & '(2X,''S'',I3,''VENT_ZONAL   READ FROM ARPEGE FILE'',&
+         & '' FIELD:'',I3)') JLEV,IFIELD  
+      ENDDO
+    ENDIF
+  
+    IF(LNUDVG)THEN
+      DO JLEV=1,NFLEVG
+        IFIELD=IFIELD+1
+        INUM=INUM+1
+        IF (INUM > KGP) CALL ABOR1('UPDNUDDM: INUM > KGP')
+        IFLD(INUM)=IFIELD
+        CALL FACILE(IREP,INULCL,'S',JLEV,'VENT_MERIDIE',ZREALG,.FALSE.)
+        ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+        CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+        ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+        WRITE(NULOUT,&
+         & '(2X,''S'',I3,''VENT_MERIDIE READ FROM ARPEGE FILE'',&
+         & '' FIELD:'',I3)') JLEV,IFIELD  
+      ENDDO
+    ENDIF
+  
+    IF(LNUDPG)THEN
+      IFIELD=IFIELD+1
+      INUM=INUM+1
+      IF (INUM > KGP) CALL ABOR1('UPDNUDDM: INUM > KGP')
+      IFLD(INUM)=IFIELD
+      CALL FACILE(IREP,INULCL,'SURF',1,'PRESSION',ZREALG,.FALSE.)
+      ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+      CALL DISGRID (INUM,0,NGPTOTG,ZFIELDBUF)
+      ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+      WRITE(NULOUT,&
+       & '(2X,''SURFPRESSION  READ FROM ARPEGE FILE'',&
+       & '' FIELD:'',I3)') IFIELD  
+    ENDIF
+  
+ELSE
+  !* Receiving the first part set of fields
+
+  
+    DO JNUM=1,INUM
+        IFIELD=IFLD(JNUM)
+        CALL DISGRID (JNUM,1,NGPTOT,ZFIELD(1,IFIELD))
+    ENDDO
+
+  !*
+  !     3. BUFFERS.
+  !     -----------
+  
+  !*    3.1  Reads the buffers
+  
+    DO JKGLO=1,NGPTOT,NPROMA
+      IPCT=1
+      IST=1
+      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGP)
+  
+  !*    3.2  Fills the buffers
+  
+      DO JROF=IST,IEND
+        IROF=JROF+JKGLO-1
+        IFIELD=0
+        IF(LNUDST)THEN
+          IFIELD=IFIELD+1
+          ZGP(JROF,MVUST+JSTEP-1)=ZFIELD(IROF,IFIELD)
+        ENDIF
+        IF(LNUDSM)THEN
+          IFIELD=IFIELD+1
+          ZGP(JROF,MVUSM+JSTEP-1)=ZFIELD(IROF,IFIELD)
+        ENDIF
+        IF(LNUDRM)THEN
+          IFIELD=IFIELD+1
+          ZGP(JROF,MVURM+JSTEP-1)=ZFIELD(IROF,IFIELD)
+        ENDIF
+        IF(LNUDSD)THEN
+          IFIELD=IFIELD+1
+          ZGP(JROF,MVUSD+JSTEP-1)=ZFIELD(IROF,IFIELD)
+        ENDIF
+        IF(LNUDTG)THEN
+          DO JLEV=1,NFLEVG
+            IFIELD=IFIELD+1
+            ZGP(JROF,MVUTG+(JLEV-1)*NFNUDG+JSTEP-1)=ZFIELD(IROF,IFIELD)
+          ENDDO
+        ENDIF
+        IF(LNUDQG)THEN
+          DO JLEV=1,NFLEVG
+            IFIELD=IFIELD+1
+            ZGP(JROF,MVUQG+(JLEV-1)*NFNUDG+JSTEP-1)=ZFIELD(IROF,IFIELD)
+          ENDDO
+        ENDIF
+        IF(LNUDUG)THEN
+          DO JLEV=1,NFLEVG
+            IFIELD=IFIELD+1
+            ZGP(JROF,MVUUG+(JLEV-1)*NFNUDG+JSTEP-1)=ZFIELD(IROF,IFIELD)
+          ENDDO
+        ENDIF
+        IF(LNUDVG)THEN
+          DO JLEV=1,NFLEVG
+            IFIELD=IFIELD+1
+            ZGP(JROF,MVUVG+(JLEV-1)*NFNUDG+JSTEP-1)=ZFIELD(IROF,IFIELD)
+          ENDDO
+        ENDIF
+        IF(LNUDPG)THEN
+          IFIELD=IFIELD+1
+          ZGP(JROF,MVUPG+JSTEP-1)=ZFIELD(IROF,IFIELD)
+        ENDIF
+      ENDDO
+  
+  !*    3.3  Writes the buffers
+  
+      CALL SC2WRG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGP)
+  
+    ENDDO !JKGLO
+
+  ENDIF   ! MYPROC
+
+
+
+  !*
+  !     4. SPECTRAL FIELDS.
+  !     -------------------
+  IF(LNUDLP)THEN
+    INUM=INUM+1
+    IF (MYPROC == IPROC) THEN
+      CALL FACILE(IREP,INULCL,'SURF',1,'PRESSION  ',ZSPECG,.TRUE.)
+      WRITE(NULOUT,'(2X,''PRESSION'','' READ FROM ARPEGE FILE'')')
+      IND=0
+      DO JN=0,NSMAX
+        DO JM=-JN,JN
+          IM = ABS(JM)
+          IF(JM < 0) THEN
+            ISP = NDIM0G(IM)+(JN-IM)*2+1
+          ELSE
+            ISP = NDIM0G(IM)+(JN-IM)*2
+          ENDIF
+          IND=IND+1
+          ZSPECBUF(ISP)=ZSPECG(IND)
+          IF (JM == 0) ZSPECBUF(ISP+1)=0.0_JPRB
+        ENDDO
+      ENDDO
+      ! Send
+      CALL DISSPEC(MYPROC,INUM,0,0,NSPEC2G,ZSPECBUF,.FALSE.)
+      IF(NBSETSP == MYSETB) THEN
+        TNUDLP(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),JSTEP)=&
+         & ZSPECBUF(NPOSSP(MYPROC):NPOSSP(MYPROC+1)-1)  
+      ENDIF
+    ELSE
+      ! Receive
+      IF(NBSETSP == MYSETB) THEN
+        CALL DISSPEC(MYPROC,INUM,1,0,NSPEC2,ZSPEC,.FALSE.)
+        TNUDLP(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),JSTEP)=&
+         & ZSPEC(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC))  
+      ENDIF
+    ENDIF
+  ENDIF
+   IF(LNUDTE)THEN
+     INUM=0
+     DO JLEV=1,NFLEVG
+       IBSET=NBSETLEV(JLEV)
+       ILOCLV=JLEV-NPTRLL(NBSETLEV(JLEV))+1
+       INUM=INUM+1
+       IF(MYPROC == IPROC) THEN
+         CALL FACILE(IREP,INULCL,'S',JLEV,'TEMPERATURE',ZSPECG,.TRUE.)
+         WRITE(NULOUT,'(2X,''TEMPERATURE LEV'',I3,&
+          & '' READ FROM ARPEGE FILE'')') JLEV  
+         IND=0
+         DO JN=0,NSMAX
+           DO JM=-JN,JN
+             IM = ABS(JM)
+             IF(JM < 0) THEN
+               ISP = NDIM0G(IM)+(JN-IM)*2+1
+             ELSE
+               ISP = NDIM0G(IM)+(JN-IM)*2
+             ENDIF
+             IND=IND+1
+             ZSPECBUF(ISP)=ZSPECG(IND)
+             IF (JM == 0) ZSPECBUF(ISP+1)=0.0_JPRB
+           ENDDO
+         ENDDO
+         CALL DISSPEC(MYPROC,INUM,0,0,NSPEC2G,ZSPECBUF,.FALSE.)
+         IF(IBSET == MYSETB) THEN
+           TNUDTE(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
+            & ZSPECBUF(NPOSSP(MYPROC):NPOSSP(MYPROC+1)-1)  
+         ENDIF
+       ELSE
+         IF(IBSET == MYSETB) THEN
+           CALL DISSPEC(MYPROC,INUM,1,0,NSPEC2,ZSPEC,.FALSE.)
+           TNUDTE(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
+            & ZSPEC(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC))  
+         ENDIF
+       ENDIF
+     ENDDO
+   ENDIF
+   IF(LNUDSH)THEN
+     INUM=0
+     DO JLEV=1,NFLEVG
+       IBSET=NBSETLEV(JLEV)
+       ILOCLV=JLEV-NPTRLL(NBSETLEV(JLEV))+1
+       INUM=INUM+1
+       IF(MYPROC == IPROC) THEN
+         CALL FACILE(IREP,INULCL,'S',JLEV,'HUMI.SPECIFI',ZSPECG,.TRUE.)
+         WRITE(NULOUT,'(2X,''HUMI.SPECIFI LEV'',I3,&
+          & '' READ FROM ARPEGE FILE'')') JLEV  
+         IND=0
+         DO JN=0,NSMAX
+           DO JM=-JN,JN
+             IM = ABS(JM)
+             IF(JM < 0) THEN
+               ISP = NDIM0G(IM)+(JN-IM)*2+1
+             ELSE
+               ISP = NDIM0G(IM)+(JN-IM)*2
+             ENDIF
+             IND=IND+1
+             ZSPECBUF(ISP)=ZSPECG(IND)
+             IF (JM == 0) ZSPECBUF(ISP+1)=0.0_JPRB
+           ENDDO
+         ENDDO
+         CALL DISSPEC(MYPROC,INUM,0,0,NSPEC2G,ZSPECBUF,.FALSE.)
+         IF(IBSET == MYSETB) THEN
+           TNUDSH(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
+            & ZSPECBUF(NPOSSP(MYPROC):NPOSSP(MYPROC+1)-1)  
+         ENDIF
+       ELSE
+         IF(IBSET == MYSETB) THEN
+           CALL DISSPEC(MYPROC,INUM,1,0,NSPEC2,ZSPEC,.FALSE.)
+           TNUDSH(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
+            & ZSPEC(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC))  
+         ENDIF
+       ENDIF
+     ENDDO
+   ENDIF
+   IF(LNUDVO)THEN
+     INUM=0
+     DO JLEV=1,NFLEVG
+       IBSET=NBSETLEV(JLEV)
+       ILOCLV=JLEV-NPTRLL(NBSETLEV(JLEV))+1
+       INUM=INUM+1
+       IF(MYPROC == IPROC) THEN
+         CALL FACILE(IREP,INULCL,'S',JLEV,'FONC.COURANT',ZSPECG,.TRUE.)
+         WRITE(NULOUT,'(2X,''FONC.COURANT LEV'',I3,&
+          & '' READ FROM ARPEGE FILE'')') JLEV  
+         IND=0
+         DO JN=0,NSMAX
+           DO JM=-JN,JN
+             IM = ABS(JM)
+             IF(JM < 0) THEN
+               ISP = NDIM0G(IM)+(JN-IM)*2+1
+             ELSE
+               ISP = NDIM0G(IM)+(JN-IM)*2
+             ENDIF
+             IND=IND+1
+             ZSPECBUF(ISP)=ZSPECG(IND)
+             IF (JM == 0) ZSPECBUF(ISP+1)=0.0_JPRB
+           ENDDO
+         ENDDO
+         CALL DISSPEC(MYPROC,INUM,0,0,NSPEC2G,ZSPECBUF,.FALSE.)
+         IF(IBSET == MYSETB) THEN
+           TNUDVO(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
+            & ZSPECBUF(NPOSSP(MYPROC):NPOSSP(MYPROC+1)-1)&
+            & *RLAPDI(NVALUE(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC)))  
+         ENDIF
+       ELSE
+         IF(IBSET == MYSETB) THEN
+           CALL DISSPEC(MYPROC,INUM,1,0,NSPEC2,ZSPEC,.FALSE.)
+           TNUDVO(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
+            & ZSPEC(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC))&
+            & *RLAPDI(NVALUE(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC)))  
+         ENDIF
+       ENDIF
+     ENDDO
+   ENDIF
+   IF(LNUDDI)THEN
+     INUM=0
+     DO JLEV=1,NFLEVG
+       IBSET=NBSETLEV(JLEV)
+       ILOCLV=JLEV-NPTRLL(NBSETLEV(JLEV))+1
+       INUM=INUM+1
+       IF(MYPROC == IPROC) THEN
+         CALL FACILE(IREP,INULCL,'S',JLEV,'POT.VITESSE',ZSPECG,.TRUE.)
+         WRITE(NULOUT,'(2X,''POT.VITESSE LEV'',I3,&
+          & '' READ FROM ARPEGE FILE'')') JLEV  
+         IND=0
+         DO JN=0,NSMAX
+           DO JM=-JN,JN
+             IM = ABS(JM)
+             IF(JM < 0) THEN
+               ISP = NDIM0G(IM)+(JN-IM)*2+1
+             ELSE
+               ISP = NDIM0G(IM)+(JN-IM)*2
+             ENDIF
+             IND=IND+1
+             ZSPECBUF(ISP)=ZSPECG(IND)
+             IF (JM == 0) ZSPECBUF(ISP+1)=0.0_JPRB
+           ENDDO
+         ENDDO
+         CALL DISSPEC(MYPROC,INUM,0,0,NSPEC2G,ZSPECBUF,.FALSE.)
+         IF(IBSET == MYSETB) THEN
+           TNUDDI(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
+            & ZSPECBUF(NPOSSP(MYPROC):NPOSSP(MYPROC+1)-1)&
+            & *RLAPDI(NVALUE(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC)))  
+         ENDIF
+       ELSE
+         IF(IBSET == MYSETB) THEN
+           CALL DISSPEC(MYPROC,INUM,1,0,NSPEC2,ZSPEC,.FALSE.)
+           TNUDDI(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC),ILOCLV,JSTEP)=&
+            & ZSPEC(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC))&
+            & *RLAPDI(NVALUE(:NPOSSP(MYPROC+1)-NPOSSP(MYPROC)))  
+         ENDIF
+       ENDIF
+     ENDDO
+  ENDIF
+  !*
+  !     5. FILE CLOSING.
+  !     ----------------
+  
+  IF(MYPROC == IPROC) THEN
+    CALL FAIRME (IREP,INULCL,CLSTTF)
+  ENDIF
+
+!      End of the loop on the analysis steps
+ENDDO !JSTEP
 
 IF (LHOOK) CALL DR_HOOK('UPDNUDDM',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDNUDDM

@@ -104,10 +104,10 @@ llfirstplot=.true.
 
 loopstat : do js=1,insdef
 
-  ipoptot=sum(sta(js)%pop(:,:))
+  ipoptot=sum(sta(js)%pop(:,:,:,:))
   if(loverlay) then
     is2=ipointer_set2(js)
-    if (is2.gt.0) ipoptot=max(ipoptot,sum(sta2(is2)%pop(:,:)))
+    if (is2.gt.0) ipoptot=max(ipoptot,sum(sta2(is2)%pop(:,:,:,:)))
   else
     is2=js
   endif

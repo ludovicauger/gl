@@ -18,13 +18,13 @@ USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMLUN  , ONLY: NULOUT
 USE YOMCT0  , ONLY: CNMEXP
 USE YOMCVA  , ONLY: YVAZX
-USE YOMVAR  , ONLY: NWRIEVEC, LEVECCNTL
-USE YOMVCGL , ONLY: NVCGLEV, YVCGLEV, NVCGLPC, YVCGLPC
+USE YOMVAR  , ONLY: LEVECCNTL, NUPTRA
+USE YOMVCGL , ONLY: NVCGLEV, YVCGLEV, NVCGLPC, YVCGLPC, NSAVEPC, NSAVEEV
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: jj,ivecs
-CHARACTER(LEN=9) :: clfile
+CHARACTER(LEN=12) :: clfile
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "write_ctlvec_grib.intfb.h"
@@ -38,27 +38,32 @@ IF (.NOT.LEVECCNTL) CALL ABOR1('SAVE_EVECS: Cannot save EV in model space')
 
 ! Control vector
 ! --------------
-WRITE(NULOUT,*)'SAVE_EVECS: Saving control vector.'
-clfile="CV"//CNMEXP(1:4)//"000"
+WRITE(NULOUT,*)"SAVE_EVECS: Saving control vector."
+clfile="CV"//CNMEXP(1:4)//"XXX000"
+WRITE(clfile( 7: 9),'(I3.3)') NUPTRA
 CALL WRITE_CTLVEC_GRIB(clfile,YVAZX)
 
 ! Preconditioning vectors
 ! -----------------------
-ivecs=MIN(NVCGLPC,NWRIEVEC)
-WRITE(NULOUT,*)'SAVE_EVECS: Saving',ivecs,' preconditioning vectors.'
+ivecs=MIN(NVCGLPC,NSAVEPC)
+WRITE(NULOUT,*)"SAVE_EVECS: Saving",ivecs,"preconditioning vectors", &
+             & " out of",NVCGLPC,"."
 DO jj=1,ivecs
-  clfile="PC"//CNMEXP(1:4)//"000"
-  WRITE(clfile(7:9),'(I3.3)') jj
+  clfile="PC"//CNMEXP(1:4)//"XXXXXX"
+  WRITE(clfile( 7: 9),'(I3.3)') NUPTRA
+  WRITE(clfile(10:12),'(I3.3)') jj
   CALL WRITE_CTLVEC_GRIB(clfile,YVCGLPC(jj))
 ENDDO
 
 ! Eigenvectors
 ! ------------
-ivecs=MIN(NVCGLEV,NWRIEVEC)
-WRITE(NULOUT,*)'SAVE_EVECS: Saving',ivecs,' eigenvectors.'
+ivecs=MIN(NVCGLEV,NSAVEEV)
+WRITE(NULOUT,*)"SAVE_EVECS: Saving",ivecs,"eigenvectors", &
+             & " out of",NVCGLEV,"."
 DO jj=1,ivecs
-  clfile="EV"//CNMEXP(1:4)//"000"
-  WRITE(clfile(7:9),'(I3.3)') jj
+  clfile="EV"//CNMEXP(1:4)//"XXXXXX"
+  WRITE(clfile( 7: 9),'(I3.3)') NUPTRA
+  WRITE(clfile(10:12),'(I3.3)') jj
   CALL WRITE_CTLVEC_GRIB(clfile,YVCGLEV(jj))
 ENDDO
 

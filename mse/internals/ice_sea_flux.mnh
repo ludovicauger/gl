@@ -1,0 +1,194 @@
+!     ######spl
+      SUBROUTINE ICE_SEA_FLUX(PZ0SEA,                                         &
+                            PTA, PEXNA, PRHOA, PSST, PEXNS, PQA,            &
+                            PVMOD, PZREF, PUREF,                            &
+                            PPS,                                            &
+                            PSFTH, PSFTQ, PUSTAR,                           &
+                            PCD, PCDN, PCH, PRI, PRESA                      )
+!     #######################################################################
+!
+!
+!!****  *ICE_SEA_FLUX*  
+!!
+!!    PURPOSE
+!!    -------
+!      Calculate the surface fluxes of heat, moisture, and momentum over
+!       sea ice. adapted from WATER_FLUX  
+!     
+!!**  METHOD
+!!    ------
+!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------ 
+!!
+!!      
+!!    REFERENCE
+!!    ---------
+!!      
+!!    AUTHOR
+!!    ------
+!!	S. Belair           * Meteo-France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original      01/09/95 
+!!      (J.Stein)     16/11/95  use PUSLOPE and Theta to compute Ri
+!!      (P.Lacarrere) 19/03/96  bug in the ZTHVI and ZTHVIS computations
+!!      (J.Stein)     27/03/96  use only H and LE in the soil scheme
+!!      (P.Jabouille) 12/11/96  bug in the Z0 computation
+!!      (V.Masson)    01/02/00  detection of sea ice
+!!      (P. Tulet)    01/10/03  aerodynamical resistance output
+!!      (P. LeMoigne) 29/03/04  bug in the heat flux computation
+!-------------------------------------------------------------------------------
+!
+!*       0.     DECLARATIONS
+!               ------------
+!
+USE MODD_CSTS,       ONLY : XTT, XG, XCPD
+USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_SNOW_PAR,   ONLY : XZ0SN, XZ0HSN
+!
+USE MODI_SURFACE_RI
+USE MODI_SURFACE_AERO_COND
+USE MODI_SURFACE_CD
+!
+USE MODE_THERMOS
+!
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+!
+REAL, DIMENSION(:), INTENT(IN)       :: PTA   ! air temperature at atm. level
+REAL, DIMENSION(:), INTENT(IN)       :: PQA   ! air humidity at atm. level (kg/m3)
+REAL, DIMENSION(:), INTENT(IN)       :: PEXNA ! Exner function at atm. level
+REAL, DIMENSION(:), INTENT(IN)       :: PRHOA ! air density at atm. level
+REAL, DIMENSION(:), INTENT(IN)       :: PVMOD ! module of wind at atm. wind level
+REAL, DIMENSION(:), INTENT(IN)       :: PZREF ! atm. level for temp. and humidity
+REAL, DIMENSION(:), INTENT(IN)       :: PUREF ! atm. level for wind
+REAL, DIMENSION(:), INTENT(IN)       :: PSST  ! Sea Surface Temperature
+REAL, DIMENSION(:), INTENT(IN)       :: PEXNS ! Exner function at sea surface
+REAL, DIMENSION(:), INTENT(IN)       :: PPS   ! air pressure at sea surface
+!
+REAL, DIMENSION(:), INTENT(INOUT)    :: PZ0SEA! roughness length over the ocean
+!                                         
+!                                         
+!  surface fluxes : latent heat, sensible heat, friction fluxes
+REAL, DIMENSION(:), INTENT(OUT)      :: PSFTH ! heat flux  (W/m2)
+REAL, DIMENSION(:), INTENT(OUT)      :: PSFTQ ! water flux (kg/m2/s)
+REAL, DIMENSION(:), INTENT(OUT)      :: PUSTAR! friction velocity (m/s)
+!
+! diagnostics
+REAL, DIMENSION(:), INTENT(OUT)      :: PCD   ! heat drag coefficient
+REAL, DIMENSION(:), INTENT(OUT)      :: PCDN  ! momentum drag coefficient
+REAL, DIMENSION(:), INTENT(OUT)      :: PCH   ! neutral momentum drag coefficient
+REAL, DIMENSION(:), INTENT(OUT)      :: PRI   ! Richardson number
+REAL, DIMENSION(:), INTENT(OUT)      :: PRESA     ! aerodynamical resistance
+!
+!
+!*      0.2    declarations of local variables
+!
+!
+REAL, DIMENSION(SIZE(PTA)) :: ZVMOD     ! wind modulus
+REAL, DIMENSION(SIZE(PTA)) :: ZQA       ! humidity (kg/kg)
+REAL, DIMENSION(SIZE(PTA)) :: ZZ0SEAH   ! roughness length for heat
+REAL, DIMENSION(SIZE(PTA)) :: ZUSTAR2   ! square of friction velocity
+REAL, DIMENSION(SIZE(PTA)) :: ZAC       ! Aerodynamical conductance
+REAL, DIMENSION(SIZE(PTA)) :: ZQSAT     ! specific hymidity at saturation
+REAL, DIMENSION(SIZE(PTA)) :: ZDIRCOSZW ! orography slope cosine (=1 on water!)
+!
+!-------------------------------------------------------------------------------
+!
+!       1.     Initializations
+!              ---------------
+!
+ZDIRCOSZW=1.
+!
+PRI(:) = XUNDEF
+PCH(:) = XUNDEF
+PCD(:) = XUNDEF
+PCDN(:) = XUNDEF
+!
+PSFTH (:)=XUNDEF
+PSFTQ (:)=XUNDEF
+PUSTAR(:)=XUNDEF
+PRESA(:)=XUNDEF
+!
+!
+!       1.1    Saturated specified humidity near the water surface
+!              ---------------------------------------------------
+!
+ZQSAT(:) = QSAT(PSST(:),PPS(:))
+!
+!       1.2    Set a minimum value to wind
+!              ---------------------------
+!
+ZVMOD(:) = MAX(1.,PVMOD(:))
+!
+!
+!       1.3    Humidity in kg/kg
+!              -----------------
+!
+ZQA(:) = PQA(:) / PRHOA(:)
+!
+!-------------------------------------------------------------------------------
+!
+!       2.     Calculate the drag coefficient for momentum (PCD)
+!              -------------------------------------------------
+!
+!       2.1    Richardson number
+!              -----------------
+!
+
+CALL SURFACE_RI(PSST,ZQSAT,PEXNS,PEXNA,PTA,ZQA,  &
+                PZREF, PUREF, ZDIRCOSZW,ZVMOD,PRI)
+!
+!       2.2    Z0 for  sea ice
+!              --------------------
+!
+ZZ0SEAH(:) = XZ0HSN
+!
+!       2.3    Drag coefficient
+!              ----------------
+!
+CALL SURFACE_CD(PRI, PZREF, PUREF, PZ0SEA, ZZ0SEAH, PCD, PCDN)
+!
+!-------------------------------------------------------------------------------
+!
+!       3.     Calculate u* and the roughness length over the ocean
+!              ----------------------------------------------------
+!
+!                              According to Charnock's expression...
+!
+ZUSTAR2(:) = PCD(:)*ZVMOD(:)*ZVMOD(:)
+!
+PZ0SEA (:) = XZ0SN
+!
+!-------------------------------------------------------------------------------
+!
+!       4.     Drag coefficient for heat and aerodynamical resistance
+!              -------------------------------------------------------
+!
+CALL SURFACE_AERO_COND(PRI, PZREF, PUREF, ZVMOD, PZ0SEA, ZZ0SEAH, ZAC)
+!
+PCH(:) = ZAC(:) / ZVMOD(:)
+!
+PRESA(:) = 1. / ZAC(:)
+!
+!-------------------------------------------------------------------------------
+!
+!       5.     The fluxes
+!              ----------
+!
+PSFTH (:) =  XCPD * PRHOA(:) * PCH(:) * ZVMOD(:) * ( PSST(:) -PTA(:) * PEXNS(:) / PEXNA(:) ) / PEXNS(:)
+PSFTQ (:) =  PRHOA(:) * PCH(:) * ZVMOD(:) * ( ZQSAT(:)-ZQA(:) )
+PUSTAR(:) = SQRT(ZUSTAR2(:))
+!
+!
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE ICE_SEA_FLUX

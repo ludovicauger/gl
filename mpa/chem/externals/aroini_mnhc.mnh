@@ -1,5 +1,7 @@
 !!    ##############################
-      SUBROUTINE AROINI_MNHC(OUSECHEM, OORILAM, ODUST, KDAY, KMONTH, KYEAR, KLUOUT)
+      SUBROUTINE AROINI_MNHC(OUSECHEM, OORILAM, ODUST,&
+                             KDAY, KMONTH, KYEAR,&
+                             KLUOUT, KPROC)
 !!    ##############################
 !!
 !!*** *AROINI_MNHC*
@@ -24,10 +26,11 @@ USE MODI_CH_INIT_SCHEME
 USE MODI_CH_INIT_CCS
 USE MODI_CH_INIT_JVALUES
 USE MODI_CH_AER_INIT_SOA
+USE MODI_CH_AER_MOD_INIT
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-USE MODD_CONF,        ONLY: CCONF, NVERB
+USE MODD_CONF,        ONLY: CCONF
 USE MODD_CH_M9
 USE MODD_CH_MNHC_n 
 USE MODD_CH_SOLVER_n
@@ -52,6 +55,7 @@ INTEGER, INTENT(IN)  :: KLUOUT   ! output listing channel
 INTEGER, INTENT(IN)  :: KYEAR    ! year of initialization
 INTEGER, INTENT(IN)  :: KMONTH   ! month of initialization
 INTEGER, INTENT(IN)  :: KDAY     ! day of initialization
+INTEGER, INTENT(IN)  :: KPROC    ! proc number
 
 !
 !*      0.2    pointer to model 1
@@ -85,7 +89,6 @@ NCH_VEC_LENGTH      = 1000   ! not use in AROME
 XCH_TS1D_TSTEP      = 600.   ! not use in AROME
 CCH_TS1D_COMMENT    = 'no comment' ! not use in AROME
 CCH_TS1D_FILENAME   = 'IO1D' ! not use in AROME
-NVERB = 8
 
 ! 0.2 MODD_CH_SOLVER_n
 
@@ -93,7 +96,7 @@ CSOLVER = 'EXQSSA' ! default values of each solver can be found/modified in MODD
 !XSLOW    = 100.
 !XFAST    = 0.1
 XDTMIN   = 10.
-XDTMAX   = 120.
+XDTMAX   = 30.
 XDTFIRST = 10.
 !XRTOL    = 0.001
 !XATOL    = 1E2 
@@ -124,8 +127,8 @@ XCOEFRADIMAX  = 10.    ! maximum increasement for Rg mode I
 XCOEFRADIMIN  = 0.1    ! maximum decreasement for Rg mode I
 XCOEFRADJMAX  = 10.    ! maximum increasement for Rg mode J
 XCOEFRADJMIN  = 0.1    ! maximum decreasement for Rg mode J
-CMINERAL      = "NONE"   ! mineral equilibrium scheme
-CORGANIC      = "NONE"   ! organic equilibrium scheme
+CMINERAL      = "NARES" ! mineral equilibrium scheme
+CORGANIC      = "NONE" ! organic equilibrium scheme
 CNUCLEATION   = "NONE" ! sulfates nucleation scheme
 
 ! 0.4 MODD_DUST
@@ -148,7 +151,9 @@ IF (LUSECHEM) THEN
 
 !
   CALL CH_INIT_SCHEME(KLUOUT)
-  CALL CH_INIT_CCS(NEQ, KLUOUT, NVERB)
+  CALL CH_INIT_CCS(NEQ, KLUOUT, 5)
+  CCH_SCHEME = "NONE"
+
 !
 !
 !
@@ -164,7 +169,10 @@ END IF
 !
 !*       2.    INITIALIZE SOA
 !              ---------------
-IF ((LUSECHEM).AND.(LORILAM)) CALL CH_AER_INIT_SOA
+IF ((LUSECHEM).AND.(LORILAM)) THEN
+ CALL CH_AER_INIT_SOA
+ CALL CH_AER_MOD_INIT
+END IF
 
 
 !*       3.     Read in look up tables of dust optical properties
@@ -184,4 +192,5 @@ ENDIF
 
 !-------------------------------------------------------------------------------
 !
+
 END SUBROUTINE AROINI_MNHC

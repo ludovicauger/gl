@@ -2,13 +2,17 @@
       MODULE MODI_DEFAULT_SEAFLUX
 !     #############################
 INTERFACE
-      SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_FLUX,HSEA_ALB)
+      SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_FLUX,HSEA_ALB, &
+                                 OPWG, OPRECIP, OPWEBB)
 !
 !
 REAL,              INTENT(OUT) :: PTSTEP     ! time step for run
 REAL,              INTENT(OUT) :: POUT_TSTEP ! time step for writing
 CHARACTER(LEN=6),  INTENT(OUT) :: HSEA_FLUX  ! type of sea scheme
 CHARACTER(LEN=4),  INTENT(OUT) :: HSEA_ALB   ! type of sea albedo
+LOGICAL,           INTENT(OUT) :: OPWG       ! gustiness impact
+LOGICAL,           INTENT(OUT) :: OPRECIP    ! precipitation correction
+LOGICAL,           INTENT(OUT) :: OPWEBB     ! Webb correction
 !
 END SUBROUTINE DEFAULT_SEAFLUX
 !

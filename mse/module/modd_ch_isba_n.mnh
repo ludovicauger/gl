@@ -46,10 +46,15 @@ TYPE CH_ISBA_t
                                                             ! in the surface scheme
   INTEGER    :: NSV_DSTBEG, NSV_DSTEND                      ! index of first and last dust
 !                                                           ! related scalar variable
+  INTEGER    :: NSV_AERBEG, NSV_AEREND                      ! index of first and last dust
+!                                                           ! related scalar variable
   INTEGER    :: NDSTEQ                                      ! number of dust related species
 !                                                           ! in scalar variables list
+  INTEGER    :: NAEREQ                                      ! number of dust related species
   CHARACTER(LEN=6), DIMENSION(:), POINTER :: CCH_NAMES      ! NAME OF CHEMICAL SPECIES
                                                             ! (FOR DIAG ONLY)
+  CHARACTER(LEN=6), DIMENSION(:), POINTER :: CAER_NAMES      ! NAME OF CHEMICAL SPECIES
+  CHARACTER(LEN=6), DIMENSION(:), POINTER :: CDSTNAMES      ! NAME OF CHEMICAL SPECIES
 
 !
 END TYPE CH_ISBA_t
@@ -64,10 +69,14 @@ REAL, DIMENSION(:,:),   POINTER :: XSOILRC_O3=>NULL()
 LOGICAL, POINTER :: LCH_BIO_FLUX=>NULL()
 CHARACTER(LEN=6), DIMENSION(:), POINTER :: CSV=>NULL()
 INTEGER, POINTER :: NSV_CHSBEG=>NULL(), NSV_CHSEND=>NULL()
-INTEGER, POINTER :: NBEQ=>NULL()
+INTEGER, POINTER :: NSV_AERBEG=>NULL(), NSV_AEREND=>NULL()
 INTEGER, POINTER :: NSV_DSTBEG=>NULL(), NSV_DSTEND=>NULL()
+INTEGER, POINTER :: NBEQ=>NULL()
+INTEGER, POINTER :: NAEREQ=>NULL()
 INTEGER, POINTER :: NDSTEQ=>NULL()
 CHARACTER(LEN=6), DIMENSION(:), POINTER :: CCH_NAMES=>NULL()
+CHARACTER(LEN=6), DIMENSION(:), POINTER :: CAER_NAMES=>NULL()
+CHARACTER(LEN=6), DIMENSION(:), POINTER :: CDSTNAMES=>NULL()
 
 CONTAINS
 
@@ -80,6 +89,9 @@ CH_ISBA_MODEL(KFROM)%XSOILRC_SO2=>XSOILRC_SO2
 CH_ISBA_MODEL(KFROM)%XSOILRC_O3=>XSOILRC_O3
 CH_ISBA_MODEL(KFROM)%CSV=>CSV
 CH_ISBA_MODEL(KFROM)%CCH_NAMES=>CCH_NAMES
+CH_ISBA_MODEL(KFROM)%CDSTNAMES=>CDSTNAMES
+CH_ISBA_MODEL(KFROM)%CAER_NAMES=>CAER_NAMES
+
 !
 ! Current model is set to model KTO
 CCHEM_SURF_FILE=>CH_ISBA_MODEL(KTO)%CCHEM_SURF_FILE
@@ -95,7 +107,12 @@ NBEQ=>CH_ISBA_MODEL(KTO)%NBEQ
 NSV_DSTBEG=>CH_ISBA_MODEL(KTO)%NSV_DSTBEG
 NSV_DSTEND=>CH_ISBA_MODEL(KTO)%NSV_DSTEND
 NDSTEQ=>CH_ISBA_MODEL(KTO)%NDSTEQ
+NSV_AERBEG=>CH_ISBA_MODEL(KTO)%NSV_AERBEG
+NSV_AEREND=>CH_ISBA_MODEL(KTO)%NSV_AEREND
+NAEREQ=>CH_ISBA_MODEL(KTO)%NAEREQ
 CCH_NAMES=>CH_ISBA_MODEL(KTO)%CCH_NAMES
+CAER_NAMES=>CH_ISBA_MODEL(KTO)%CAER_NAMES
+CDSTNAMES=>CH_ISBA_MODEL(KTO)%CDSTNAMES
 
 END SUBROUTINE CH_ISBA_GOTO_MODEL
 

@@ -51,7 +51,7 @@ REAL, DIMENSION(KLON,KLAT),       INTENT(IN) :: PZENITH, PALBUV, PZS
 REAL, DIMENSION(KLON,KLAT,KLEV),  INTENT(IN) :: PZZ
 REAL, DIMENSION(KLON,KLAT,KLEV,JPJVMAX), INTENT(INOUT) :: PJVALUES
 INTEGER,                  INTENT(IN)    :: NIB,NIE,NJB,NJE,NIU,NJU   !  domain dim
-INTEGER,                   INTENT(IN)    :: KVERB      ! verbosity level
+INTEGER,                  INTENT(IN)    :: KVERB      ! verbosity level
 !
 !!    LOCAL VARIABLES
 !!    ---------------
@@ -190,29 +190,34 @@ ZALB2 = 0.02+0.20*FLOAT(JALB  )/FLOAT(NBALB-1)
 
  DO JJVAL = 1, JPJVMAX
   DO JH = IKB, IKE
+
    DO JJ = IJB, IJE
     DO JI = IIB, IIE
       ZALBUV= PALBUV(JI,JJ)
       !
-      PJVALUES(JI,JJ,JH,JJVAL) = ZJDATAALB(JI,JJ,JH,JJVAL,1)
-      IF (ZALBUV > ZALB1 .AND. ZALBUV<=ZALB2 ) THEN
         PJVALUES(JI,JJ,JH,JJVAL) = &
           ( ZALBUV - ZALB1 ) / ( ZALB2 - ZALB1 ) * ZJDATAALB(JI,JJ,JH,JJVAL,JALB  ) &
         + ( ZALB2 - ZALBUV ) / ( ZALB2 - ZALB1 ) * ZJDATAALB(JI,JJ,JH,JJVAL,JALB+1)
-      ELSE IF ( ZALBUV> ZALB2 ) THEN
-        ! for values of albedo larger than 0.20
-        PJVALUES(JI,JJ,JH,JJVAL) = ZJDATAALB(JI,JJ,JH,JJVAL,JALB+1)
-      END IF
     ENDDO
    ENDDO
+
+  WHERE (PALBUV(:,:) <= ZALB1) 
+        PJVALUES(:,:,JH,JJVAL) = ZJDATAALB(:,:,JH,JJVAL,1)
+  END WHERE
+  WHERE (PALBUV(:,:) > ZALB2) 
+        PJVALUES(:,:,JH,JJVAL) = ZJDATAALB(:,:,JH,JJVAL,JALB+1)
+  END WHERE
+  
   END DO
  END DO
 END DO
+
+
 !
 !
 PJVALUES(:,:,:,:) = MAX(0.,PJVALUES(:,:,:,:))
 !
-IF (KVERB >= 6) THEN
+IF (KVERB >= 11) THEN
 WRITE(KLUOUT,*) "photolysis rates interpolated in time and space" 
 END IF
 

@@ -14,39 +14,45 @@ implicit none
 character (len=*), intent(in) :: cselect    ! name of variable to allocate
 integer, intent(in) :: idx             ! index in structure sta (see statsoft)
 
+integer iseconddim, ithirddim
+
+
 if (trim(cselect)=='sta') then
+
+  iseconddim=max(1,sta(idx)%nbbin2)
+  ithirddim=max(1,sta(idx)%nbbin3)
 
   ! 1=classic rmsstat: stats and pop for each pressure & item.
   !                  unless nbbin is specified as non-zero.
   if (sta(idx)%kind==1) then
     if (sta(idx)%nbbin==0) then
-      allocate(sta(idx)%stat(inpress,sta(idx)%nbitm,nbstat))
-      allocate(sta(idx)%pop(inpress,sta(idx)%nbitm))
+      allocate(sta(idx)%stat(inpress,iseconddim,ithirddim,sta(idx)%nbitm,nbstat))
+      allocate(sta(idx)%pop(inpress,iseconddim,ithirddim,sta(idx)%nbitm))
     else
-      allocate(sta(idx)%stat(sta(idx)%nbbin,sta(idx)%nbitm,nbstat))
-      allocate(sta(idx)%pop(sta(idx)%nbbin,sta(idx)%nbitm))
+      allocate(sta(idx)%stat(sta(idx)%nbbin,iseconddim,ithirddim,sta(idx)%nbitm,nbstat))
+      allocate(sta(idx)%pop(sta(idx)%nbbin,iseconddim,ithirddim,sta(idx)%nbitm))
     endif
   
   ! 2=classic histogram: stats for each item, pop for each bin & item.
   elseif ((sta(idx)%kind==2)) then
-    allocate(sta(idx)%stat(1,sta(idx)%nbitm,nbstat))
-    allocate(sta(idx)%pop(sta(idx)%nbbin,sta(idx)%nbitm))
+    allocate(sta(idx)%stat(1,1,1,sta(idx)%nbitm,nbstat))
+    allocate(sta(idx)%pop(sta(idx)%nbbin,1,1,sta(idx)%nbitm))
 
   ! 3=usage chart: stats for each item, pop for each counter & item
   elseif (sta(idx)%kind==3) then
-    allocate(sta(idx)%stat(2,sta(idx)%nbitm,nbstat))
-    allocate(sta(idx)%pop(nbcntr,sta(idx)%nbitm))
+    allocate(sta(idx)%stat(2,1,1,sta(idx)%nbitm,nbstat))
+    allocate(sta(idx)%pop(nbcntr,1,1,sta(idx)%nbitm))
   
   ! 4/7: no stats, dummy allocation
   elseif ((sta(idx)%kind==4).or.(sta(idx)%kind==7)) then
-    allocate(sta(idx)%stat(1,1,1))
-    allocate(sta(idx)%pop(1,1))
+    allocate(sta(idx)%stat(1,1,1,1,1))
+    allocate(sta(idx)%pop(1,1,1,1))
 
   ! 5/6=timeprofile or autocovariance:
   !     stats and pop for each bin & item.
   elseif ((sta(idx)%kind==5).or.(sta(idx)%kind==6)) then
-    allocate(sta(idx)%stat(sta(idx)%nbbin,sta(idx)%nbitm,nbstat))
-    allocate(sta(idx)%pop(sta(idx)%nbbin,sta(idx)%nbitm))
+    allocate(sta(idx)%stat(sta(idx)%nbbin,1,1,sta(idx)%nbitm,nbstat))
+    allocate(sta(idx)%pop(sta(idx)%nbbin,1,1,sta(idx)%nbitm))
   
   endif
 
@@ -57,37 +63,40 @@ if (trim(cselect)=='sta') then
 
 elseif (cselect=='sta2') then
 
+  iseconddim=max(1,sta2(idx)%nbbin2)
+  ithirddim=max(1,sta2(idx)%nbbin3)
+
   ! 1=classic rmsstat: stats and pop for each pressure & item.
   !                  unless nbbin is specified as non-zero.
   if (sta2(idx)%kind==1) then
     if (sta2(idx)%nbbin==0) then
-      allocate(sta2(idx)%stat(inpress,sta2(idx)%nbitm,nbstat))
-      allocate(sta2(idx)%pop(inpress,sta2(idx)%nbitm))
+      allocate(sta2(idx)%stat(inpress,iseconddim,ithirddim,sta2(idx)%nbitm,nbstat))
+      allocate(sta2(idx)%pop(inpress,iseconddim,ithirddim,sta2(idx)%nbitm))
     else
-      allocate(sta2(idx)%stat(sta2(idx)%nbbin,sta2(idx)%nbitm,nbstat))
-      allocate(sta2(idx)%pop(sta2(idx)%nbbin,sta2(idx)%nbitm))
+      allocate(sta2(idx)%stat(sta2(idx)%nbbin,iseconddim,ithirddim,sta2(idx)%nbitm,nbstat))
+      allocate(sta2(idx)%pop(sta2(idx)%nbbin,iseconddim,ithirddim,sta2(idx)%nbitm))
     endif
 
   ! 2=classic histogram: stats for each item, pop for each bin & item.
   elseif ((sta2(idx)%kind==2)) then
-    allocate(sta2(idx)%stat(1,sta2(idx)%nbitm,nbstat))
-    allocate(sta2(idx)%pop(sta2(idx)%nbbin,sta2(idx)%nbitm))
+    allocate(sta2(idx)%stat(1,1,1,sta2(idx)%nbitm,nbstat))
+    allocate(sta2(idx)%pop(sta2(idx)%nbbin,1,1,sta2(idx)%nbitm))
 
   ! 3=usage chart: stats for each item, pop for each counter & item
   elseif (sta2(idx)%kind==3) then
-    allocate(sta2(idx)%stat(2,sta2(idx)%nbitm,nbstat))
-    allocate(sta2(idx)%pop(nbcntr,sta2(idx)%nbitm))
+    allocate(sta2(idx)%stat(2,1,1,sta2(idx)%nbitm,nbstat))
+    allocate(sta2(idx)%pop(nbcntr,1,1,sta2(idx)%nbitm))
 
   ! 4/7: no stats, dummy allocation
   elseif ((sta2(idx)%kind==4).or.(sta2(idx)%kind==7)) then
-    allocate(sta2(idx)%stat(1,1,1))
-    allocate(sta2(idx)%pop(1,1))
+    allocate(sta2(idx)%stat(1,1,1,1,1))
+    allocate(sta2(idx)%pop(1,1,1,1))
 
   ! 5/6=timeprofile or autocovariance:
   !     stats and pop for each bin & item.
   elseif ((sta2(idx)%kind==5).or.(sta2(idx)%kind==6)) then
-    allocate(sta2(idx)%stat(sta2(idx)%nbbin,sta2(idx)%nbitm,nbstat))
-    allocate(sta2(idx)%pop(sta2(idx)%nbbin,sta2(idx)%nbitm))
+    allocate(sta2(idx)%stat(sta2(idx)%nbbin,1,1,sta2(idx)%nbitm,nbstat))
+    allocate(sta2(idx)%pop(sta2(idx)%nbbin,1,1,sta2(idx)%nbitm))
 
   endif
   if (iverb>2) then
@@ -101,33 +110,33 @@ elseif (cselect=='stax') then
   !                  unless nbbin is specified as non-zero.
   if (stax(idx)%kind==1) then
     if (stax(idx)%nbbin==0) then
-      allocate(stax(idx)%stat(inpress,stax(idx)%nbitm,nbstat))
-      allocate(stax(idx)%pop(inpress,stax(idx)%nbitm))
+      allocate(stax(idx)%stat(inpress,1,1,stax(idx)%nbitm,nbstat))
+      allocate(stax(idx)%pop(inpress,1,1,stax(idx)%nbitm))
     else
-      allocate(stax(idx)%stat(stax(idx)%nbbin,stax(idx)%nbitm,nbstat))
-      allocate(stax(idx)%pop(stax(idx)%nbbin,stax(idx)%nbitm))
+      allocate(stax(idx)%stat(stax(idx)%nbbin,1,1,stax(idx)%nbitm,nbstat))
+      allocate(stax(idx)%pop(stax(idx)%nbbin,1,1,stax(idx)%nbitm))
     endif
 
   ! 2=classic histogram: stats for each item, pop for each bin & item.
   elseif ((stax(idx)%kind==2)) then
-    allocate(stax(idx)%stat(1,stax(idx)%nbitm,nbstat))
-    allocate(stax(idx)%pop(stax(idx)%nbbin,stax(idx)%nbitm))
+    allocate(stax(idx)%stat(1,1,1,stax(idx)%nbitm,nbstat))
+    allocate(stax(idx)%pop(stax(idx)%nbbin,1,1,stax(idx)%nbitm))
 
   ! 3=usage chart: stats for each item, pop for each counter & item
   elseif (stax(idx)%kind==3) then
-    allocate(stax(idx)%stat(2,stax(idx)%nbitm,nbstat))
-    allocate(stax(idx)%pop(nbcntr,stax(idx)%nbitm))
+    allocate(stax(idx)%stat(2,1,1,stax(idx)%nbitm,nbstat))
+    allocate(stax(idx)%pop(nbcntr,1,1,stax(idx)%nbitm))
 
   ! 4/7: no stats, dummy allocation
   elseif ((stax(idx)%kind==4).or.(stax(idx)%kind==7)) then
-    allocate(stax(idx)%stat(1,1,1))
-    allocate(stax(idx)%pop(1,1))
+    allocate(stax(idx)%stat(1,1,1,1,1))
+    allocate(stax(idx)%pop(1,1,1,1))
 
   ! 5/6=timeprofile or autocovariance:
   !     stats and pop for each bin & item.
   elseif ((stax(idx)%kind==5).or.(stax(idx)%kind==6)) then
-    allocate(stax(idx)%stat(stax(idx)%nbbin,stax(idx)%nbitm,nbstat))
-    allocate(stax(idx)%pop(stax(idx)%nbbin,stax(idx)%nbitm))
+    allocate(stax(idx)%stat(stax(idx)%nbbin,1,1,stax(idx)%nbitm,nbstat))
+    allocate(stax(idx)%pop(stax(idx)%nbbin,1,1,stax(idx)%nbitm))
 
   endif
   if (iverb>2) then

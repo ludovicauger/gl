@@ -16,6 +16,7 @@ SAVE
 !        96-11: Ph. Dandin. Meteo-France
 !     J.-J. MORCRETTE       E.C.M.W.F.      89/07/14
 !        04-06: F. Bouyssel. Initialisation done in suaer15
+!        05-09: A. Alias     Sulfate aerosol (Hu Ron Ming)
 
 !  NAME      TYPE     PURPOSE
 !  ----   :  ----   : -------
@@ -25,9 +26,9 @@ SAVE
 !  RAER15 :  REAL     L.W. ABSORPTION COEFFICIENTS
 !     -----------------------------------------------------------------
 
-REAL(KIND=JPRB) :: TAUA15 (2,5)
-REAL(KIND=JPRB) :: RPIZA15(2,5)
-REAL(KIND=JPRB) :: RCGA15 (2,5)
-REAL(KIND=JPRB) :: RAER15 (5,5)
+REAL(KIND=JPRB) :: TAUA15 (2,6)
+REAL(KIND=JPRB) :: RPIZA15(2,6)
+REAL(KIND=JPRB) :: RCGA15 (2,6)
+REAL(KIND=JPRB) :: RAER15 (5,6)
 
 END MODULE YOMAER15

@@ -40,6 +40,7 @@ SUBROUTINE CTVTOTAD(KSTART,KPROF,PT,PQ,PT5,PQ5)
 !     --------------
 !        Original : 01-01-29
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Jidane 09-04-2006 : R with q variables under key
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -47,6 +48,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCST   , ONLY : RD       ,RV
+USE YOMDYN   , ONLY : LDRY_ECMWF
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -71,11 +73,14 @@ IEND=KPROF
 DO JLEV = 1, NFLEVG
   DO JROF = IST, IEND
     ZR5=RD+(RV-RD)*PQ5(JROF,JLEV)
-    ZR0=-PT5(JROF,JLEV)*PT(JROF,JLEV)/ZR5
-    PQ(JROF,JLEV)=PQ(JROF,JLEV)+(RV-RD)*ZR0
+    IF (.NOT. LDRY_ECMWF) THEN
+      ZR0=-PT5(JROF,JLEV)*PT(JROF,JLEV)/ZR5
+      PQ(JROF,JLEV)=PQ(JROF,JLEV)+(RV-RD)*ZR0
+    ENDIF
     PT(JROF,JLEV)=RD*PT(JROF,JLEV)/ZR5
   ENDDO
 ENDDO
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CTVTOTAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CTVTOTAD
+

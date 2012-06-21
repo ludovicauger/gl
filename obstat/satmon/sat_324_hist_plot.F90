@@ -52,15 +52,16 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     maxflag=15          ,&! maximal number of flag types for history file output
     max_alldata_flag=10 ,&! maximal number of flag types for history file output
     maxfields=10        ,&! 
-    maxncf=10             ! maximum number of netcdf files allowed in one call
-
+    maxncf=10           ,&! maximum number of netcdf files allowed in one call
+    nfields=3
+    
 ! 2. Namelist variables 
 !-------------------------------------------------------------------------------
   INTEGER :: &
     satids(maxncf)               ,&! satid no. 
     sensors(maxncf)              ,&! sensor no. 
     no_files                     ,&! no. of netcdf files in input call
-    nfields                      ,&! number of fields to plot
+!   nfields                      ,&! number of fields to plot
     nchanns(maxncf)              ,&! number of channels/levels to treat 
     sel_channs(maxchan+maxncf+(2*maxncf))=0 ,&! list of channels/levels to treat
     narea                        ,&! number of areas to treat
@@ -394,8 +395,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
     PRINT*,'Allocating pres_t etc'
     ALLOCATE(ind_chan(nselect))
-!jj     ALLOCATE(pres_t(nselect))
-!jj     ALLOCATE(pres_b(nselect))
+    ALLOCATE(pres_t(nselect))
+    ALLOCATE(pres_b(nselect))
     ALLOCATE(mask(ndates))
     ALLOCATE(ctitle_area(narea))
     ctitle=" " ; ctitle_area=""
@@ -424,7 +425,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
   ! fields to be retrieved from netCDF file
   !-----------------------------------------
-    nfields=3
+!   nfields=3
     cfieldname(1) = 'fg_dep'
     cfieldname(2) = 'fg_dep_cor'
     cfieldname(3) = 'fg_dep_cor_std'
@@ -717,6 +718,8 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 !-------------------------------------------------------------------------------
   DEALLOCATE(plotarray)
   DEALLOCATE(ind_chan)
+  DEALLOCATE(pres_t)
+  DEALLOCATE(pres_b)
   DEALLOCATE(mask)
   DEALLOCATE(ctitle_area)
 
@@ -1534,12 +1537,12 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
         array_num_in(ichan,iarea,isurf,iflag,:) = &
             data_num(ind_flag(iflag),:)
 
-         print*,'array_num_in ',array_num_in(ichan,iarea,isurf,iflag,1)
-         maskt = .true.
-          WHERE(array_num(ichan,iarea,isurf,iflag,:) == miss_nc) maskt=.false.
-          zmin=MINVAL(array_num(ichan,iarea,isurf,iflag,:),MASK=maskt)
-          zmax=MAXVAL(array_num(ichan,iarea,isurf,iflag,:),MASK=maskt)
-         PRINT *, iflag, '   min/max of numbers: ',zmin,zmax
+!       print*,'array_num_in ',array_num_in(ichan,iarea,isurf,iflag,1)
+!       maskt = .true.
+!       WHERE(array_num(ichan,iarea,isurf,iflag,:) == miss_nc) maskt=.false.
+!       zmin=MINVAL(array_num(ichan,iarea,isurf,iflag,:),MASK=maskt)
+!       zmax=MAXVAL(array_num(ichan,iarea,isurf,iflag,:),MASK=maskt)
+!       PRINT *, iflag, '   min/max of numbers: ',zmin,zmax
      ENDDO
 
   ENDDO
@@ -2413,7 +2416,7 @@ IMPLICIT NONE
     IF (io_err /= 0) print *, 'i/o error code = ', io_err
     do chan_count=1,airs_chan_num
       ! print*, chan_count 
-      READ( chan_io_unit, FMT='(2I8,F16.)' ) number324, x1, x2 
+      READ( chan_io_unit, FMT='(2I8,F12.4)' ) number324, x1, x2 
       ! print *, number324,  x1, x2
       airs_channels(chan_count) = x1 
       airs_wavelengths(chan_count) = x2   
@@ -2611,6 +2614,3 @@ SUBROUTINE symb_scale
 
 
 END PROGRAM sat_324_hist_plot
-
-
-

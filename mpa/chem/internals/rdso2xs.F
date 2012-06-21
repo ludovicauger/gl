@@ -91,7 +91,7 @@ c      n = 681
       CALL addpnt(x1,y1,kdata,n,          0.,0.)
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,      1.e+38,0.)
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, fil
          STOP

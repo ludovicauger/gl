@@ -70,38 +70,16 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
-     1          JSEC4=   2,JELEM=80000,JSUBS=400,JCVAL=150 ,JBUFL=64000,
-#ifdef JBPW_64
-     2          JBPW =  64,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#else
-     2          JBPW =  32,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#endif
-     3          JWORK=360000,JKEY=46)
+#include "bpar.h"
 C
-      COMMON /BCOMUNIT/ KNTN
-C
-      COMMON /BCMWORK/ NBPW,NWPT,NBPT,NWPTB,NBPTB,NMASK(JBPW)
-     1,                NVIND,RVIND,NBENP,NLTVNP,NWWP,NXXP,NYYP,NZZP,EPS
-C
-C             NBPW          -  NUMBER OF BITS PER COMPUTER WORD
-C             NWPT          -  WORD POINTER
-C             NBPT          -  BIT POINTER
-C             NWPTB         -  POINTER TO WORD AT THE BEGINING OF NEXT SECTION
-C             NBPTB         -  POINTER TO BIT AT THE BEGINING OF NEXT SECTION
-C             NMASK         -  BIT MASK ARRAY
-C             NVIND         -  MISSING VALUE INDICATOR (INTEGER)
-C             RVIND         -  MISSING VALUE INDICATOR (REAL)
-C             NBENP         -  PREVIOUS BUFR EDITION NUMBER
-C             NLTVNP        -  PREVIOUS LOCAL TABLE VERSION NUMBER
-C             NXXP          -  BUFR MASTER TABLE USED
-C             NYYP          -  VERSION NUMBER OF MASTER TABLE USED
-C             NZZP          -  VERSION NUMBER OF LOCAL TABLE USED
-C
-C
+#include "bcomunit.h"
+#include "bcmwork.h"
       DIMENSION KBUFF(KBUFL)
       DIMENSION KSEC1(JSEC1),KSEC2(JSEC2)
       DIMENSION IDUM(8),     ISEC2(JSEC2)
@@ -111,14 +89,18 @@ C
 C     ------------------------------------------------------------------
 C*          1.  EXPAND SECTION 2.
 C               -----------------
+      IF (LHOOK) CALL DR_HOOK('BUENS2',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
+      IF( KERR.NE.0  .AND. LHOOK) CALL DR_HOOK('BUENS2',1,ZHOOK_HANDLE)
       IF( KERR.NE.0 ) RETURN
 C
       DO 101 I=1,JSEC2
       ISEC2(I)=0
  101  CONTINUE
 C
+      IF( KSEC1(5).EQ.0 .AND. LHOOK)
+     $   CALL DR_HOOK('BUENS2',1,ZHOOK_HANDLE)
       IF( KSEC1(5).EQ.0) RETURN
 C
 C*          1.1  KEEP POINTERS TO THE BEGINING OF THE SECTION.
@@ -133,9 +115,11 @@ C                -------------------------
       CALL BUPCK(NBPW,KBUFF(NWPT),0,NWPT,NBPT,24,KERR)
       IF(KERR.GT.0) THEN
          WRITE(KNTN,*) 'ERROR PACKING LENGTH OF SECTION 2.'
+         IF (LHOOK) CALL DR_HOOK('BUENS2',1,ZHOOK_HANDLE)
          RETURN
       END IF
       CALL BUPCK(NBPW,KBUFF(NWPT),0,NWPT,NBPT, 8,KERR)
+      IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUENS2',1,ZHOOK_HANDLE)
       IF(KERR.GT.0) RETURN
 C
 C
@@ -150,6 +134,7 @@ C
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*) 'ERROR PACKING LOCAL ADP CENTRE INFORMATION'
             WRITE(KNTN,*) 'IN SECTION 2.'
+            IF (LHOOK) CALL DR_HOOK('BUENS2',1,ZHOOK_HANDLE)
             RETURN
          END IF
 C
@@ -157,6 +142,7 @@ C
          IF(KERR.GT.0) THEN
             WRITE(KNTN,*) 'ERROR PACKING LOCAL ADP CENTRE INFORMATION'
             WRITE(KNTN,*) 'IN SECTION 2.'
+            IF (LHOOK) CALL DR_HOOK('BUENS2',1,ZHOOK_HANDLE)
             RETURN
          END IF
       END IF
@@ -167,7 +153,9 @@ C                --------------------------------
  150  CONTINUE
 C
       CALL BUOCTN(IWPTB,IBPTB,KBUFL,KBUFF,KERR)
+      IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUENS2',1,ZHOOK_HANDLE)
       IF(KERR.GT.0) RETURN
 C
+      IF (LHOOK) CALL DR_HOOK('BUENS2',1,ZHOOK_HANDLE)
       RETURN
       END

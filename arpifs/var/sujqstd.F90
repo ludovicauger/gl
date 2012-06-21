@@ -23,9 +23,8 @@ USE YOMMP   , ONLY: MYLEVS
 USE YOMLUN  , ONLY: NULOUT
 USE YOMDYN  , ONLY: TSTEP
 USE YOMGEM  , ONLY: VP00
-USE YOM_YGFL, ONLY: YO3
 USE YOMJQ   , ONLY: ERRMODMN_STRUCT
-USE MODEL_ERROR, ONLY: NTYPE_MODERR, ALPHAQ, NVE3D, NSERR
+USE MODEL_ERROR, ONLY: ALPHAQ, NVE3D, NSERR, TSTEP_ERR, LSCALERR
 
 IMPLICIT NONE
 REAL(KIND=JPRB), INTENT(IN) :: PCOVT(NFLEVG+1,NFLEVG+1,0:NSERR)
@@ -49,23 +48,28 @@ DO jl=1,NFLEVG
   ZVAR(jl,2)=SUM(PCOVD(jl,jl,:))
   ZVAR(jl,3)=SUM(PCOVT(jl,jl,:))
   ZVAR(jl,4)=SUM(PCOVQ(jl,jl,:))
-  IF (YO3%LSP) ZVAR(jl,5)=SUM(PCOVO(jl,jl,:))
+  ZVAR(jl,5)=SUM(PCOVO(jl,jl,:))
 ENDDO
 ZVARSP=SUM(PCOVT(NFLEVG+1,NFLEVG+1,:))
 
-! Scaling: Jq = alpha_q eta^t Q eta
-za=1.0_JPRB/SQRT(ALPHAQ)
-
-! Forcing in control space is per hour
-IF (NTYPE_MODERR>=2) za = za * (TSTEP/3600.0)
-
-! Standard deviations
+! Scaling Jq standard deviations
 DO jf=1,NVE3D
   DO jl=1,NFLEVG
-    ZSTD(jl,jf)=za*SQRT(ZVAR(jl,jf))
+    ZSTD(jl,jf)=ALPHAQ*SQRT(ZVAR(jl,jf))
   ENDDO
 ENDDO
-ZSTDSP=za*SQRT(ZVARSP)
+ZSTDSP=ALPHAQ*SQRT(ZVARSP)
+
+! Forcing in control space is per hour
+IF (LSCALERR) THEN
+  IF (TSTEP_ERR/=0.0_JPRB) THEN
+    za = TSTEP_ERR/3600.0_JPRB
+  ELSE
+    za = TSTEP/3600.0_JPRB
+  ENDIF
+  ZSTD(:,:)=za*ZSTD(:,:)
+  ZSTDSP=za*ZSTDSP
+ENDIF
 
 ! Copy to proper arrays
 DO jl=1,NFLEVL

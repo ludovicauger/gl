@@ -85,6 +85,8 @@ USE YOMARG   , ONLY : NARGS    ,UGEMU
 !        Modified : 04-07-08 S. Martinez (Introduce ATOUR05 domain)
 !        J-D Gril : 04-11-29  calls modif. for Mercator Rotated/tilted
 !        Modified : 05-11-09 S. Martinez (Introduce ATOURX05 domain)
+!        J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0
+!                   for latlon cases
 !     ------------------------------------------------------------------
 #endif
 
@@ -431,6 +433,8 @@ ELSE
           LLMRT = LMRT
         ENDIF
         IF (.NOT.LRPLANE) THEN
+          ELON0 = 0._JPRB  ! forcing init at 0 (latlon), may be wrong values
+          ELAT0 = 0._JPRB  ! when reading them in NEMGEO few lines above 
           RLONC(J)=ZLONC
           RLATC(J)=ZLATC
           RDELX(J)=ZDELX*ZRD2DG

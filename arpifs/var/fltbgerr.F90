@@ -33,6 +33,7 @@ SUBROUTINE FLTBGERR
 !          - removal of argument .FALSE. in 'CALL SPEREE'.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        G. Desroziers 16-Mar-2006 Enable sigmab filtering for radiances if LECMWF=.F.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -44,6 +45,7 @@ USE YOMCST   , ONLY : RPI
 USE YOMVAR   , ONLY : NOANEF   ,NBGTRUNC
 USE YOMANEB  , ONLY : ANEBUF   ,NANEBRAD ,&
  & NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS  
+USE YOMCT0B  , ONLY : LECMWF
 
 !-----------------------------------------------------------------------
 
@@ -108,7 +110,7 @@ MESSP_LOOP_2 : do jkglo=1,NGPTOT,NPROMA
   call SC2RDG (ANEBUF,ipct,jkglo,istc,iendc,zane)
 
   DO j=1,NOANEF
-    IF(j >= NANEBRAD+1.AND. j <= NANEBRAD+NANERADS) CYCLE
+    IF(j >= NANEBRAD+1.AND. j <= NANEBRAD+NANERADS .AND.LECMWF) CYCLE
     IF(ANY(j-1 == (/NANEBRH2,NANEBU10,NANEBV10,NANEBT2/))) CYCLE
     DO jk=istc,iendc
       zane(jk,j) = zreel(jk+jkglo-1,j)

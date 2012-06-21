@@ -90,43 +90,43 @@ do jitm=1,min(2,sta(js)%nbitm)
   call psetc('TEXT_LINE_1',trim(cobit(idxitm)))
 
   ! Text contents are quite different with and without overlay.
-  zpop=float(sum(sta(js)%pop(:,jitm)))
+  zpop=float(sum(sta(js)%pop(:,:,:,jitm)))
   if (zpop==0.) zpop=ztiny      ! security
-  zavg=sta(js)%stat(1,jitm,idxavg)/zpop
-  zstd=sqrt( max(0.,sta(js)%stat(1,jitm,idxrms)/zpop - zavg**2  )) 
+  zavg=sta(js)%stat(1,1,1,jitm,idxavg)/zpop
+  zstd=sqrt( max(0.,sta(js)%stat(1,1,1,jitm,idxrms)/zpop - zavg**2  )) 
   if (.not.loverlay) then
    
     !observed values are printed with higher precision
     if (trim(cobit(sta(js)%itm(jitm)))=='datum observed value') then
       write(cbuf,'(''nb='',i12,''      rms='',g14.6)') &
-        sum(sta(js)%pop(:,jitm)),sqrt(sta(js)%stat(1,jitm,idxrms)/zpop)
+        sum(sta(js)%pop(:,:,:,jitm)),sqrt(sta(js)%stat(1,1,1,jitm,idxrms)/zpop)
       call psetc('TEXT_LINE_2',cbuf)
       write(cbuf,'(''mean='',g14.6,''    std='',g14.6)') zavg,zstd
       call psetc('TEXT_LINE_3',cbuf)
       write(cbuf,'('' min='',g14.6,''    max='',g14.6)')  &
-            sta(js)%stat(1,jitm,idxmin),sta(js)%stat(1,jitm,idxmax)
+            sta(js)%stat(1,1,1,jitm,idxmin),sta(js)%stat(1,1,1,jitm,idxmax)
       call psetc('TEXT_LINE_4',cbuf)
     else
       write(cbuf,'(''nb='',i12,''      rms='',g14.3)') &
-        sum(sta(js)%pop(:,jitm)),sqrt(sta(js)%stat(1,jitm,idxrms)/zpop)
+        sum(sta(js)%pop(:,:,:,jitm)),sqrt(sta(js)%stat(1,1,1,jitm,idxrms)/zpop)
       call psetc('TEXT_LINE_2',cbuf)
       write(cbuf,'(''mean='',g14.3,''    std='',g14.3)') zavg,zstd
       call psetc('TEXT_LINE_3',cbuf)
       write(cbuf,'('' min='',g14.3,''    max='',g14.3)')  &
-            sta(js)%stat(1,jitm,idxmin),sta(js)%stat(1,jitm,idxmax)
+            sta(js)%stat(1,1,1,jitm,idxmin),sta(js)%stat(1,1,1,jitm,idxmax)
       call psetc('TEXT_LINE_4',cbuf)
     endif
 
   elseif (jitm<=sta2(js2)%nbitm) then ! More complex & compact text if overlay.
-    zpop2=float(sum(sta2(js2)%pop(:,jitm)))
+    zpop2=float(sum(sta2(js2)%pop(:,:,:,jitm)))
     if (zpop2==0.) zpop2=ztiny      ! security
-    zavg2=sta2(js2)%stat(1,jitm,idxavg)/zpop2
-    zstd2=sqrt( max(0.,sta2(js2)%stat(1,jitm,idxrms)/zpop2 - zavg2**2  ))
+    zavg2=sta2(js2)%stat(1,1,1,jitm,idxavg)/zpop2
+    zstd2=sqrt( max(0.,sta2(js2)%stat(1,1,1,jitm,idxrms)/zpop2 - zavg2**2  ))
     write(cbuf,'('' nb='',i9,'' (ref='',i9,'')  rms='',g12.3, &
                                               & ''('',g12.3,'')'')') &
-             sum(sta(js)%pop(:,jitm)),sum(sta2(js2)%pop(:,jitm)), &
-             sqrt( sta(js)%stat(1,jitm,idxrms)/zpop), &
-             sqrt(sta2(js2)%stat(1,jitm,idxrms)/zpop2)
+             sum(sta(js)%pop(:,:,:,jitm)),sum(sta2(js2)%pop(:,:,:,jitm)), &
+             sqrt( sta(js)%stat(1,1,1,jitm,idxrms)/zpop), &
+             sqrt(sta2(js2)%stat(1,1,1,jitm,idxrms)/zpop2)
     call psetc('TEXT_LINE_2',cbuf)
     write(cbuf,'(''mean='',g12.3,''('',g12.3,'')  std='',g12.3, &
                                & ''('',g12.3,'')'')')  &
@@ -134,12 +134,12 @@ do jitm=1,min(2,sta(js)%nbitm)
     call psetc('TEXT_LINE_3',cbuf)
     write(cbuf,'('' min='',g12.3,''('',g12.3,'')  max='',g12.3, &
                                & ''('',g12.3,'')'')')  &
-            sta(js)%stat(1,jitm,idxmin),sta2(js2)%stat(1,jitm,idxmin), &
-            sta(js)%stat(1,jitm,idxmax),sta2(js2)%stat(1,jitm,idxmax)
+            sta(js)%stat(1,1,1,jitm,idxmin),sta2(js2)%stat(1,1,1,jitm,idxmin), &
+            sta(js)%stat(1,1,1,jitm,idxmax),sta2(js2)%stat(1,1,1,jitm,idxmax)
     write(cbuf,'('' min='',g12.3,''('',g12.3,'')  max='',g12.3, &
                                & ''('',g12.3,'')'')')  &
-            sta(js)%stat(1,jitm,idxmin),sta2(js2)%stat(1,jitm,idxmin), &
-            sta(js)%stat(1,jitm,idxmax),sta2(js2)%stat(1,jitm,idxmax)
+            sta(js)%stat(1,1,1,jitm,idxmin),sta2(js2)%stat(1,1,1,jitm,idxmin), &
+            sta(js)%stat(1,1,1,jitm,idxmax),sta2(js2)%stat(1,1,1,jitm,idxmax)
     call psetc('TEXT_LINE_4',cbuf)
   endif
   call ptext
@@ -178,9 +178,9 @@ ymin=0.
 ymax=-99999999.
 do jitm=1,min(2,sta(js)%nbitm)
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplothistbias) cycle
-  if (ymax<maxval(sta(js)%pop(:,jitm))) ymax=maxval(sta(js)%pop(:,jitm))
+  if (ymax<maxval(sta(js)%pop(:,:,:,jitm))) ymax=maxval(sta(js)%pop(:,:,:,jitm))
   if (loverlay .and. jitm<=sta2(js2)%nbitm) then
-    if (ymax<maxval(sta2(js2)%pop(:,jitm))) ymax=maxval(sta2(js2)%pop(:,jitm))
+    if (ymax<maxval(sta2(js2)%pop(:,:,:,jitm))) ymax=maxval(sta2(js2)%pop(:,:,:,jitm))
   endif
 enddo
 if (abs(ymin-ymax)<1.e-6) ymax=ymin+0.9  ! security
@@ -241,7 +241,7 @@ call psetr('GRAPH_BAR_WIDTH',xsubdim/abs(sta(js)%nbbin-1+ztiny) )
 call pset1r('GRAPH_BAR_X_VALUES',zvalxx,sta(js)%nbbin)
 if (loverlay .and. jitm<=sta2(js2)%nbitm) then
   do jbin=1,sta2(js2)%nbbin
-    zvaly(jbin)=sta2(js2)%pop(jbin,jitm)
+    zvaly(jbin)=sta2(js2)%pop(jbin,1,1,jitm)
   enddo
   call psetc('GRAPH_BAR_COLOUR',cplcolour( max(1,size(cplcolour)-jitm+1 )))
   call pset1r('GRAPH_BAR_Y_UPPER_VALUES',zvaly,sta2(js2)%nbbin)
@@ -251,7 +251,7 @@ endif
 !call psetc('GRAPH_BAR_LINE_STYLE',cplstyle(min(jitm,size(cplstyle))) )
 ! curve = the population
 do jbin=1,sta(js)%nbbin
-  zvaly(jbin)=sta(js)%pop(jbin,jitm)
+  zvaly(jbin)=sta(js)%pop(jbin,1,1,jitm)
 enddo
 call psetc('GRAPH_BAR_COLOUR',cplcolour(min(jitm,size(cplcolour))) )
 call pset1r('GRAPH_BAR_Y_UPPER_VALUES',zvaly,sta(js)%nbbin)
@@ -262,16 +262,16 @@ call pgraph
 if(lwhiskers)then
   call psetc('GRAPH_TYPE','CURVE')
   call psetc('GRAPH_SYMBOL','OFF')
-  zpop=float(sum(sta(js)%pop(:,jitm)))
+  zpop=float(sum(sta(js)%pop(:,:,:,jitm)))
   if (zpop==0.) zpop=ztiny      ! security
-  zavg=sta(js)%stat(1,jitm,idxavg)/zpop
-  zstd=sqrt( max(0., sta(js)%stat(1,jitm,idxrms)/zpop - zavg**2  ))
+  zavg=sta(js)%stat(1,1,1,jitm,idxavg)/zpop
+  zstd=sqrt( max(0., sta(js)%stat(1,1,1,jitm,idxrms)/zpop - zavg**2  ))
 
-  zx(:)=(/max(sta(js)%stat(1,jitm,idxmin),zvalx(1)), &
+  zx(:)=(/max(sta(js)%stat(1,1,1,jitm,idxmin),zvalx(1)), &
         zavg-zstd,zavg-zstd,zavg-zstd, &
         zavg,zavg,zavg-zstd,zavg+zstd,zavg,zavg, &
         zavg+zstd,zavg+zstd,zavg+zstd, &
-        min(sta(js)%stat(1,jitm,idxmax),zvalx(sta(js)%nbbin)) /)
+        min(sta(js)%stat(1,1,1,jitm,idxmax),zvalx(sta(js)%nbbin)) /)
   zx(:)=zx(:)*zmult
   zy(:)=(/.97, &
         .97,.94,1., &
@@ -279,15 +279,15 @@ if(lwhiskers)then
         1.,.94,.97, &
         .97/)*ymax
   if (loverlay .and. jitm<=sta2(js2)%nbitm) then
-    zpop2=float(sum(sta2(js2)%pop(:,jitm)))
+    zpop2=float(sum(sta2(js2)%pop(:,:,:,jitm)))
     if (zpop2==0.) zpop2=ztiny      ! security
-    zavg2=sta2(js2)%stat(1,jitm,idxavg)/zpop2
-    zstd2=sqrt( max(0., sta2(js2)%stat(1,jitm,idxrms)/zpop2 - zavg2**2  ))
-    zx2(:)=(/max(sta2(js2)%stat(1,jitm,idxmin),zvalx(1)), &
+    zavg2=sta2(js2)%stat(1,1,1,jitm,idxavg)/zpop2
+    zstd2=sqrt( max(0., sta2(js2)%stat(1,1,1,jitm,idxrms)/zpop2 - zavg2**2  ))
+    zx2(:)=(/max(sta2(js2)%stat(1,1,1,jitm,idxmin),zvalx(1)), &
         zavg2-zstd2,zavg2-zstd2,zavg2-zstd2, &
         zavg2,zavg2,zavg2-zstd2,zavg2+zstd2,zavg2,zavg2, &
         zavg2+zstd2,zavg2+zstd2,zavg2+zstd2, &
-        min(sta2(js2)%stat(1,jitm,idxmax),zvalx(sta2(js2)%nbbin)) /)
+        min(sta2(js2)%stat(1,1,1,jitm,idxmax),zvalx(sta2(js2)%nbbin)) /)
     call psetc('GRAPH_LINE_STYLE',cplstyle(    max(1,size(cplstyle)  )))
     call pseti('GRAPH_LINE_THICKNESS',iplthick(max(1,size(iplthick)  )))
     call psetc('GRAPH_LINE_COLOUR',cplcolour(  max(1,size(cplcolour) )))

@@ -44,7 +44,7 @@ integer iverb               ! [1] verbosity level in printouts
 integer imaxread              ! [999999999] max number of reports processed
 integer idatecycle            ! yyyymmddhh of treated cycle
 character(len=10) :: cobsformat      ! [unknown] obs format in bufr,cma,odb
-character(len=80) :: odbfiletype   ! ECMA/CCMA selector for ODB
+character(len=4) :: odbfiletype   ! ECMA/CCMA selector for ODB
 real odsnorth            !  Area for ODS input file
 real odssouth
 real odseast
@@ -52,6 +52,10 @@ real odswest
 
 logical lodswrite             ! write out ods-file if requested
 logical lscatterwrite         ! write out scatterdata-file if requested
+logical lgeowrite             ! write out geodata-file if requested
+logical lhovwrite             ! write out hovdata-file if requested
+
+logical lwmobufr              ! Use WMO BUFR definitions and identify this as version 3
 
 integer odsflagfilter    ! Data flag for ODS input file
 
@@ -67,18 +71,18 @@ integer :: iunitairs      ! fortran unit for list of airs channels available
 integer :: igeop=62       ! fortran unit for geopoints
 integer :: iodsstyle=63     ! fortran unit for iodsstyle file
 integer :: iscatterid=64    ! fortran unit for scatterplot file
+integer :: igeoid=65        ! fortran unit for geo-plot file
 integer :: iundumpa=41       ! fortran unit for ascii dump
 integer :: iundumpb=42       ! fortran unit for binary dump
 real    :: ztiny            ! smallest real allowed as denominator
 real    :: zhuge            ! big real used for min,max and plot boundaries
 
 ! ----- general-purpose data ----------
-character (len=80), allocatable :: cval(:)  ! generic character array for i/o
+character (len=160), allocatable :: cval(:)  ! generic character array for i/o
 logical lendfile             ! signals end of input file
 real ztfirst,ztprev          ! first & previous timer value
 real timhard,timsoft,timread,timdeco  ! total time spent in updhard,updsoft,
                                    !buread less buxtract,buxtract
-
 ! ----- MAGICS mysterious system variables -------
 real mysegnr
 integer lastsegment
@@ -86,4 +90,5 @@ integer lastsegment
 end module globvar
 
 !-----------------------------------------------------------------------
- 
+
+

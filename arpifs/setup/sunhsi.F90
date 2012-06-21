@@ -108,7 +108,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpxyb.intfb.h"
 #include "scordo.intfb.h"
 #include "sunhbmat.intfb.h"
-!nyc #include "sunhheg.intfb.h"
+#include "sunhheg.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -283,18 +283,26 @@ IF(SITIME /= TDT)THEN
   WRITE(KULOUT,482) ZTES
   482 FORMAT(///'0LARGEST IMAGINARY PART OF EIGENVALUES:',G13.5)
   IF (ZTES /= 0.0_JPRB) THEN
+    ! * Print the imaginary part of eigenvalues.
     WRITE(UNIT=KULOUT,FMT='('' IMAGINARY PARTS OF EIGENVALUES'')')
     WRITE(KULOUT,FMT='(14(1X,E8.2))')(ZFI(NFLEVG+1-J),J=1,NFLEVG)
+    ! * For the non-zero imaginary parts, print the eigenvectors.
+    DO JL2=1,NFLEVG
+      IF (ABS(ZFI(NFLEVG+1-JL2)) > 0.0_JPRB) THEN
+        WRITE(UNIT=KULOUT,FMT='(1X)')
+        WRITE(KULOUT,FMT='(A,I4)') ' SIMO for VP number ',JL2
+        WRITE(KULOUT,FMT='(14(1X,E8.2))')(SIMO(JL1,JL2),JL1=1,NFLEVG)
+      ENDIF
+    ENDDO
     WRITE(UNIT=KULOUT,FMT='(1X)')
-    !neu CALL ABOR1(' SUNHSI: Eigenvalues of B are not all real > 0')
+    CALL ABOR1(' SUNHSI: Eigenvalues of B are not all real > 0')
   ENDIF
 
   !*       1.8   SOLVE INVERSE HELMOLTZ EQUATION IF LSIDG=.T.
 
-  IF (LSIDG) CALL ABOR1(' SUNHSI: LSIDG=T not yet coded in NH model')
-  !nyc IF (LSIDG) THEN
-  !nyc   CALL SUNHHEG
-  !nyc ENDIF
+  IF (LSIDG) THEN
+    CALL SUNHHEG
+  ENDIF
 
   !*       1.9   CALCULATE INVERSE OF THE B MATRIX.
 

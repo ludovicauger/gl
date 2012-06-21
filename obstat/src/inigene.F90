@@ -7,15 +7,22 @@ use general
 
 implicit none
 
-character (len=160) :: cline        ! buffer string for reading file
-integer, parameter  :: ibuflen=1000 ! max items allowed in a config block
-character (len=20)  :: ctag(ibuflen) ! short strings from block
-character (len=50)  :: cstr(ibuflen) ! long strings from block
-character (len=20)  :: cfmt      ! format string for parsing config data
-integer jj,nbitem
+character (len=160)  :: cline        ! buffer string for reading file
+integer, parameter   :: ibuflen=1000 ! max items allowed in a config block
+character (len=20)   :: ctag(ibuflen) ! short strings from block
+character (len=50)   :: cstr(ibuflen) ! long strings from block
+character (len=40)   :: cfmt      ! format string for parsing config data
+character (len=22)   :: cname     ! satellite name string
+integer jj,jnb,nbitem,inbinstr,icount
+integer, parameter   :: jpmaxinstr=100
+real, allocatable    :: readsatplower(:), readsatpupper(:)
+integer, allocatable :: ireadsatpbin(:), ireadsatpparam(:), ireadsatpnbinstr(:), &
+                        ireadsatpinstr(:,:)
 
 print*,'inigene: opening general config file, name=',trim(cgenecfgFname)
 open(iunit,file=cgenecfgFname)
+
+isatpnbids=0     ! Default
 
 loopblocks : do
   read(iunit,fmt='(a160)',end=991,err=999) cline
@@ -26,7 +33,7 @@ loopblocks : do
   if (cline(1:6)=='BEGIN ') then                  ! start of a block
     cline=cline(7:)
     print*,'inigene: parsing config block named ',trim(cline)
-    read(iunit,fmt='(a20)',end=992,err=999) cfmt
+    read(iunit,fmt='(a40)',end=992,err=999) cfmt
     if (iverb>2) print*,'inigene: read format=',cfmt
     select case (cline)
 
@@ -60,6 +67,45 @@ loopblocks : do
                 cplstyle(jj),cplcolour(jj),iplthick(jj)
         enddo
 
+      case ('SATPRESSURES')
+        call loadcfg(nbitem)
+        allocate(readsatplower(nbitem),readsatpupper(nbitem),ireadsatpbin(nbitem), &
+                 ireadsatpparam(nbitem),ireadsatpnbinstr(nbitem), &
+                 ireadsatpinstr(nbitem,jpmaxinstr))
+        do jj=1,nbitem
+          read(cval(jj),cfmt,err=993) cname,readsatplower(jj), readsatpupper(jj), &
+           ireadsatpbin(jj),ireadsatpparam(jj),ireadsatpnbinstr(jj), &
+           ireadsatpinstr(jj,1:ireadsatpnbinstr(jj))
+          if (ireadsatpnbinstr(jj) > jpmaxinstr) then
+            call abor1('inigene:  Too many satellite instruments in pressure  bin line '//cline)
+          endif
+          if(iverb>1) print*,'inigene: read ',jj,'#', &
+          readsatplower(jj), readsatpupper(jj),ireadsatpbin(jj),ireadsatpparam(jj),&
+           ireadsatpnbinstr(jj),ireadsatpinstr(jj,1:ireadsatpnbinstr(jj))
+        enddo
+        inbinstr=0
+        do jj=1,nbitem
+          inbinstr=inbinstr+ireadsatpnbinstr(jj)
+        enddo
+        isatpnbids=inbinstr
+        allocate(satplower(isatpnbids),satpupper(isatpnbids),isatpbin(isatpnbids), &
+          isatpparam(isatpnbids), isatpinstrid(isatpnbids))
+        icount=0
+        do jj=1,nbitem
+          do jnb=1,ireadsatpnbinstr(jj)
+            icount=icount+1
+            isatpinstrid(icount)=ireadsatpinstr(jj,jnb)
+            satplower(icount)=readsatplower(jj)
+            satpupper(icount)=readsatpupper(jj)
+            isatpbin(icount)=ireadsatpbin(jj)
+            isatpparam(icount)=ireadsatpparam(jj)
+            if(iverb>1) print*,'inigene: table ',icount,'#', &
+            satplower(icount), satpupper(icount),isatpbin(icount),isatpparam(icount),&
+             isatpinstrid(icount)
+          enddo
+        enddo
+        deallocate(readsatplower,readsatpupper,ireadsatpbin, &
+                   ireadsatpparam,ireadsatpnbinstr,ireadsatpinstr)
       case ('PLOTAIRS')
         call loadcfg(nbitem)
         allocate(cplstyle_airs(nbitem),cplcolour_airs(nbitem),iplthick_airs(nbitem))
@@ -87,7 +133,7 @@ loopblocks : do
 enddo loopblocks
 
 991 continue
-print*,'inigene: bufr codes set up ok from config file'
+print*,'inigene: bufr codes set up ok from config file, name=',trim(cgenecfgFname)
 print*,' '
 return
 992 call abor1('inigene:block not closed in config file')

@@ -12,7 +12,7 @@ USE YOMCT0   , ONLY : LNHDYN   ,LPC_FULL ,LSPRT
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMDYN   , ONLY : NCURRENT_ITER
+USE YOMDYN   , ONLY : NCURRENT_ITER   ,LDRY_ECMWF
 USE YOMGEM   , ONLY : RSTRET
 USE YOMGMV   , ONLY : YT1      ,NDIMGMV  ,NDIMGMVS
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
@@ -86,6 +86,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+!   08-Apr-2006 M. Jidane : Reintroduction of R dep on q varaibles under key
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -111,7 +112,7 @@ INTEGER(KIND=JPIM) :: IEND, ILEV, IST, JLEV, JROF
 
 LOGICAL :: LLLSTEP, LLSTR
 REAL(KIND=JPRB) :: ZEPS
-REAL(KIND=JPRB) :: ZR5, ZR
+REAL(KIND=JPRB) :: ZR5   ,ZR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -190,9 +191,13 @@ IF (LSPRT) THEN
     ILEV=JLEV-1
     DO JROF=IST,IEND
       ZR5=RD+(RV-RD)*PB2(JROF,MSLB2Q15+ILEV)
-      ZR=(RV-RD)*PGFL(JROF,JLEV,YQ%MP1)
-      PGMVT1(JROF,JLEV,YT1%MT)=(ZR5*PGMVT1(JROF,JLEV,YT1%MT) &
-     & +ZR*PB2(JROF,MSLB2T15+ILEV))/RD
+      IF (LDRY_ECMWF) THEN
+        PGMVT1(JROF,JLEV,YT1%MT)=ZR5*PGMVT1(JROF,JLEV,YT1%MT)/RD
+      ELSE
+        ZR=(RV-RD)*PGFL(JROF,JLEV,YQ%MP1)
+        PGMVT1(JROF,JLEV,YT1%MT)=(ZR5*PGMVT1(JROF,JLEV,YT1%MT) &
+         & +ZR*PB2(JROF,MSLB2T15+ILEV))/RD
+      ENDIF
     ENDDO
   ENDDO
 ENDIF

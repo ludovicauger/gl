@@ -134,13 +134,13 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC)
 
 ! Tangent-linear perturbation arrays
 
-INTEGER(KIND=JPIM) :: IK, IKB, JK, JL, JN, JITER, JIT 
+INTEGER(KIND=JPIM) :: IK, JK, JL, JN, JIT
 
 REAL(KIND=JPRB) :: ZIMP, ZTSPHY
 REAL(KIND=JPRB) :: ZZP , ZMFA , ZERATE , ZFACT, ZPOSI5, ZMFA5
 
 !     ALLOCATABLE ARAYS
-REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZMFC15, ZDP5, ZR15, ZZP15, ZZP25, ZZP35, ZCD15
+REAL(KIND=JPRB), DIMENSION(:,:),   ALLOCATABLE :: ZMFC15, ZDP5, ZR15, ZZP35, ZCD15
 REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZCEN5, ZCU5, ZCD5, ZTENC5
 REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZMFA15, ZMFA25
 REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZERATE15, ZERATE25, ZERATE35, ZERATE45
@@ -159,7 +159,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CUCTRACERAD',0,ZHOOK_HANDLE)
 ZIMP=1.0_JPRB-RMFSOLCT
-ZTSPHY=1._JPRB/PTSPHY
+ZTSPHY=1.0_JPRB/PTSPHY
+JIT=1
 
 
 ! Trajectory arrays
@@ -171,26 +172,26 @@ ALLOCATE(ZCD15(KLON,KTRAC))          !Downdraft values at KLEV
 ALLOCATE(ZTENC5(KLON,KLEV,KTRAC))    !Tendency
 ALLOCATE(ZMFA15(KLON,KLEV,KTRAC))    !Fluxes  
 ALLOCATE(ZMFA25(KLON,KLEV,KTRAC))    !Fluxes  
-ALLOCATE(ZMFA35(KLON,KLEV,KTRAC,2))  !Fluxes
+ALLOCATE(ZMFA35(KLON,KLEV,KTRAC,1))  !Fluxes
 ALLOCATE(ZERATE15(KLON,KLEV,KTRAC))  !Entrainment rates
 ALLOCATE(ZERATE25(KLON,KLEV,KTRAC))  !Entrainment rates
 ALLOCATE(ZERATE35(KLON,KLEV,KTRAC))  !Entrainment rates
 ALLOCATE(ZERATE45(KLON,KLEV,KTRAC))  !Entrainment rates
 ALLOCATE(ZMFC15(KLON,KLEV))          !Fluxes
-ALLOCATE(ZMFC25(KLON,KLEV,KTRAC,2))  !Fluxes
-ALLOCATE(ZMFC5(KLON,KLEV,KTRAC,2))   !Fluxes
-ALLOCATE(ZMFC45(KLON,KLEV,KTRAC,2))  !Fluxes
+ALLOCATE(ZMFC25(KLON,KLEV,KTRAC,1))  !Fluxes
+ALLOCATE(ZMFC5(KLON,KLEV,KTRAC,1))   !Fluxes
+ALLOCATE(ZMFC45(KLON,KLEV,KTRAC,1))  !Fluxes
 ALLOCATE(ZDP5(KLON,KLEV))            !Pressure difference
 ALLOCATE(ZZP35(KLON,KLEV))           !Pressure difference
 ALLOCATE(LLCUMASK(KLON,KLEV))        !Mask for convection
 
 IF (RMFSOLCT > 0._JPRB) THEN
-  ALLOCATE(ZB5(KLON,KLEV,KTRAC,2))
+  ALLOCATE(ZB5(KLON,KLEV,KTRAC,1))
   ALLOCATE(ZR15(KLON,KLEV))   
-  ALLOCATE(ZTENC15(KLON,KLEV,KTRAC,2))
+  ALLOCATE(ZTENC15(KLON,KLEV,KTRAC,1))
   ALLOCATE(LLCUMBAS(KLON,KLEV))
   LLCUMBAS=.FALSE.
-  ZB5=1._JPRB
+  ZB5=1.0_JPRB
 ENDIF
 
 
@@ -237,9 +238,9 @@ DO JN=1,KTRAC
         IF ( LLCUMASK(JL,JK) ) THEN
           ZERATE15(JL,JK,JN)=PMFU5(JL,JK)-PMFU5(JL,IK)+PUDRATE5(JL,JK)
           ZERATE35(JL,JK,JN)=ZERATE15(JL,JK,JN)
-          IF(ZERATE15(JL,JK,JN)<0._JPRB) ZERATE15(JL,JK,JN)=0._JPRB
+        ! IF(ZERATE15(JL,JK,JN)<0._JPRB) ZERATE15(JL,JK,JN)=0._JPRB
           ZMFA15(JL,JK,JN)=1._JPRB/MAX(RMFCMIN,PMFU5(JL,JK))
-          IF (JK >=KCTOP(JL)-1 )  THEN
+          IF (JK >=KCTOP(JL) )  THEN
                ZCU5(JL,JK,JN)=( PMFU5(JL,IK)*ZCU5(JL,IK,JN) &
                            & + ZERATE15(JL,JK,JN)*PCEN5(JL,JK,JN) &
                            & - PUDRATE5(JL,JK)*ZCU5(JL,IK,JN) )*ZMFA15(JL,JK,JN)
@@ -263,7 +264,7 @@ DO JN=1,KTRAC
         ELSEIF ( LDDRAF(JL).AND.JK>KDTOP(JL) ) THEN
           ZERATE25(JL,JK,JN)=-PMFD5(JL,JK)+PMFD5(JL,IK)+PDDRATE5(JL,JK)
           ZERATE45(JL,JK,JN)=ZERATE25(JL,JK,JN)
-          IF(ZERATE25(JL,JK,JN)<0._JPRB) ZERATE25(JL,JK,JN)=0._JPRB !!Modif
+        ! IF(ZERATE25(JL,JK,JN)<0._JPRB) ZERATE25(JL,JK,JN)=0._JPRB !!Modif
           ZMFA25(JL,JK,JN)=1._JPRB/MIN(-RMFCMIN,PMFD5(JL,JK))
           ZCD5(JL,JK,JN)=( PMFD5(JL,IK)*ZCD5(JL,IK,JN) &
                       & - ZERATE25(JL,JK,JN)*PCEN5(JL,IK,JN) &
@@ -291,14 +292,8 @@ ENDDO
 
 ZMFC5(:,:,:,:)=0._JPRB
 
-JITER=1
-!IF(RMFSOLCT>0._JPRB) JITER=2
 !----------------------------------------------------------------------
  
-DO JIT=1,JITER
-
-  IF(JIT==2) ZIMP=1._JPRB
-  
 
   DO JN=1,KTRAC
 
@@ -316,17 +311,6 @@ DO JIT=1,JITER
                 &      +PMFD5(JL,JK)*ZCD5(JL,JK,JN) &
                 &      -ZIMP*ZMFA35(JL,JK,JN,JIT)*ZCEN5(JL,IK,JN) 
 
-   ! Linear decrease of Flux between Cloud base and surface
-        ! IF(JK > KCBOT(JL)) THEN
-        !    IKB=KCBOT(JL)
-        !    ZZP15(JL,JK)=(PAPH5(JL,KLEV+1)-PAPH5(JL,JK))/(PAPH5(JL,KLEV+1)-PAPH5(JL,IKB))
-        !    IF(KTYPE(JL) == 3) THEN
-        !      ZZP25(JL,JK)=ZZP15(JL,JK)*ZZP15(JL,JK)
-        !    ELSE
-        !      ZZP25(JL,JK)=ZZP15(JL,JK)
-        !    ENDIF
-        !    ZMFC15(JL,JK)=ZMFC5(JL,IKB,JN,JIT)*ZZP25(JL,JK)
-        ! ENDIF
           ZMFC5(JL,JK,JN,JIT)=ZMFC15(JL,JK)
         ENDIF
       ENDDO
@@ -357,7 +341,7 @@ DO JIT=1,JITER
   ENDDO
 
 
- IF ( ZIMP==1._JPRB ) THEN
+ IF ( RMFSOLCT==0.0_JPRB ) THEN
 
 
 !*    4.0          UPDATE TENDENCIES
@@ -398,10 +382,11 @@ DO JIT=1,JITER
            ZZP35(JL,JK)=RMFSOLCT*ZDP5(JL,JK)*PTSPHY
            ZMFC45(JL,JK,JN,JIT)=-ZZP35(JL,JK)*(PMFU5(JL,JK)+PMFD5(JL,JK))
            ZTENC5(JL,JK,JN) = ZTENC5(JL,JK,JN)*PTSPHY+PCEN5(JL,JK,JN)
+         ! ZTENC5(JL,JK,JN) = (PTENC5(JL,JK)+ZTENC5(JL,JK,JN))*PTSPHY+PCEN5(JL,JK,JN)
            IF(JK<KLEV) THEN
-             ZB5(JL,JK,JN,JIT)=1._JPRB+ZZP35(JL,JK)*(PMFU5(JL,IK)+PMFD5(JL,IK))
+             ZB5(JL,JK,JN,JIT)=1.0_JPRB+ZZP35(JL,JK)*(PMFU5(JL,IK)+PMFD5(JL,IK))
            ELSE
-             ZB5(JL,JK,JN,JIT)=1._JPRB
+             ZB5(JL,JK,JN,JIT)=1.0_JPRB
            ENDIF
          ENDIF
        ENDDO
@@ -417,14 +402,12 @@ DO JIT=1,JITER
        &  ZMFC45(:,:,JN,JIT),  ZB5(:,:,JN,JIT),   ZTENC5(:,:,JN),   ZR15 )
  
      ! Compute tendencies
-     ! If second iteration was used, the values below cloud base would be
-     ! replaced by the explicit solution
  
     DO JK=2,KLEV
        DO JL=KIDIA,KFDIA
          IF(LLCUMBAS(JL,JK)) THEN
            PTENC5(JL,JK,JN)=PTENC5(JL,JK,JN)+(ZR15(JL,JK)-PCEN5(JL,JK,JN))*ZTSPHY
-         ! ZCEN5(JL,JK,JN)=ZR15(JL,JK)
+         ! PTENC5(JL,JK,JN)=(ZR15(JL,JK)-PCEN5(JL,JK,JN))*ZTSPHY
          ENDIF
        ENDDO
     ENDDO
@@ -432,10 +415,6 @@ DO JIT=1,JITER
   ENDDO
  
  ENDIF
-!----------------------------------------------------------------------
-
-ENDDO
-
 !----------------------------------------------------------------------
 !
 !                     ADJOINT CALCULATIONS
@@ -469,12 +448,7 @@ DO JN=1,KTRAC
    ENDDO
 ENDDO
 
-DO JIT=JITER,1,-1
-
-  ZIMP=MAX(0._JPRB,1._JPRB-RMFSOLCT)
-  IF(JIT==2) ZIMP=1._JPRB
-
-  IF ( ZIMP==1._JPRB ) THEN
+  IF ( RMFSOLCT==0.0_JPRB ) THEN
     
 !*    4.0          UPDATE TENDENCIES
 !                  -----------------
@@ -602,27 +576,6 @@ DO JIT=JITER,1,-1
 
           ZMFA=0._JPRB
 
-       ! Linear decrease of Flux between Cloud base and surface
-       !  IF(JK > KCBOT(JL)) THEN
-       !     IKB=KCBOT(JL)
-       !
-       !     ZZP=0._JPRB
-       !
-       !     ZZP=ZZP+ZMFC5(JL,IKB,JN,JIT)*ZMFC(JL,JK,JN)
-       !     ZMFC(JL,IKB,JN)=ZMFC(JL,IKB,JN)+ZZP25(JL,JK)*ZMFC(JL,JK,JN)
-       !     ZMFC(JL,JK,JN)=0._JPRB
-       !
-       !     IF(KTYPE(JL) == 3) THEN
-       !       ZZP=2._JPRB*ZZP15(JL,JK)*ZZP
-       !     ENDIF
-       !
-       !     ZFACT=1._JPRB/(PAPH5(JL,KLEV+1)-PAPH5(JL,IKB))
-       !     PAPH(JL,KLEV+1) = PAPH(JL,KLEV+1) + (1._JPRB-ZZP15(JL,JK))*ZFACT*ZZP
-       !     PAPH(JL,JK    ) = PAPH(JL,JK    ) - ZFACT*ZZP
-       !     PAPH(JL,IKB   ) = PAPH(JL,IKB   ) + ZZP15(JL,JK)*ZFACT*ZZP
-       !     ZZP=0._JPRB
-       !  ENDIF
-
           PMFU(JL,JK)   = PMFU(JL,JK)   + ZCU5(JL,JK,JN)* ZMFC(JL,JK,JN)
           ZCU(JL,JK,JN) = ZCU(JL,JK,JN) + PMFU5(JL,JK)  * ZMFC(JL,JK,JN)
           PMFD(JL,JK)   = PMFD(JL,JK)   + ZCD5(JL,JK,JN)* ZMFC(JL,JK,JN)
@@ -640,8 +593,6 @@ DO JIT=JITER,1,-1
 
   ENDDO
 
-! LOOP OVER ITERATIONS
-ENDDO
 
 ZMFC(:,:,:)=0._JPRB
 
@@ -716,7 +667,7 @@ DO JN=1,KTRAC
           ENDIF
           ZMFA=0._JPRB
 
-          IF (ZERATE45(JL,JK,JN)<0._JPRB) ZERATE=0._JPRB
+        ! IF (ZERATE45(JL,JK,JN)<0._JPRB) ZERATE=0._JPRB
 
           PMFD(JL,JK)=PMFD(JL,JK)-ZERATE
           PMFD(JL,IK)=PMFD(JL,IK)+ZERATE
@@ -739,7 +690,7 @@ DO JN=1,KTRAC
 
         IF ( LLCUMASK(JL,JK) ) THEN
 
-          IF ( JK>=KCTOP(JL)-1 )  THEN
+          IF ( JK>=KCTOP(JL) )  THEN
                ZFACT=ZMFA15(JL,JK,JN)*ZCU(JL,JK,JN)
                ZMFA = ZMFA + ( PMFU5(JL,IK)*ZCU5(JL,IK,JN) &
                   &          + ZERATE15(JL,JK,JN)*PCEN5(JL,JK,JN) &
@@ -757,7 +708,7 @@ DO JN=1,KTRAC
           ENDIF
           ZMFA=0._JPRB
           
-          IF (ZERATE35(JL,JK,JN)<0._JPRB) ZERATE=0._JPRB
+        ! IF (ZERATE35(JL,JK,JN)<0._JPRB) ZERATE=0._JPRB
 
           PMFU(JL,JK)=PMFU(JL,JK)+ZERATE
           PMFU(JL,IK)=PMFU(JL,IK)-ZERATE
@@ -813,7 +764,7 @@ DEALLOCATE(ZCD)
 DEALLOCATE(ZCU)
 DEALLOCATE(ZCEN)
 
-IF (RMFSOLCT > 0._JPRB) THEN
+IF (RMFSOLCT > 0.0_JPRB) THEN
   DEALLOCATE(LLCUMBAS)
   DEALLOCATE(ZTENC15)
   DEALLOCATE(ZR15)

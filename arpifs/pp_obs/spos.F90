@@ -87,8 +87,12 @@ REAL(KIND=JPRB) :: ZB, ZARG
 REAL(KIND=JPRB) :: ZN2, Z1SNX2, ZARGN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTERFACE
+#include "mxmaop.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "mxmaop.intfb.h"
+
 !     ------------------------------------------------------------------
 !*       1.    COMPUTATIONS FOR NON-DILATED OR NON-STRETCHED FIELDS
 !              ----------------------------------------------------

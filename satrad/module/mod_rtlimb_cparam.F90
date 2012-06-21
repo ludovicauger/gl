@@ -39,7 +39,7 @@ MODULE MOD_RTLIMB_CPARAM
   ! Some switches:
   Logical, Parameter:: lcalc_z   = .false.   ! Recalculate height in RTLIMB?
   Logical, Parameter:: ltan_pres = .true.    ! Use tangent pressures?
-  Integer(Kind=jpim),Parameter:: verbosity_level = 3 ! Level of info/warnings 
+  Integer(Kind=jpim),Parameter:: verbosity_level = 1 ! Level of info/warnings 
 
   !----------------------------------------------------------------------
   ! Global parameters which users may want to edit to optimise

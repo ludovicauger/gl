@@ -118,6 +118,7 @@ SUBROUTINE SLINT(&
 !     03-10-01 G.Radnoti   : update call to eslextpol2
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     2004-Nov F. Vana     : update arguments of (E)LASCAW
+!     05-12-16 S.Saarinen  : Made sure that all directives !$OMP start from the 1st column
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -475,23 +476,23 @@ ENDIF
 DO JGFL=1,NGOMGFL
   IF(YGOMGFL(JGFL)%CSLINT == 'STANDARD  ')THEN
     IF (IWIS == 201) THEN
-      !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JLEV)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JLEV)
       DO JLEV=1,NFLEVG
         CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,JLEV,NFLEVG,&
          & IFLDN,IFLDX,&
          & ZDSLAT,ZDSLON(1,1,1),IL0ULI,&
          & POBB1GFL5(1,1,JGFL),PSLGFL(1,1,JGFL))  
       ENDDO
-      !$OMP END PARALLEL DO
+!$OMP END PARALLEL DO
     ELSEIF (IWIS == 203) THEN
-      !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JLEV)
+!$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JLEV)
       DO JLEV=1,NFLEVG
         CALL LAIDDIOBS(KASLB1,KPROMB,1,KPROMB,JLEV,NFLEVG,&
          & IFLDN,IFLDX,&
          & ZCSLA,ZDSLON,IL0UDI,LLTDLX,IDLX,&
          & POBB1GFL5(1,1,JGFL),PSLGFL(1,1,JGFL))  
       ENDDO
-      !$OMP END PARALLEL DO
+!$OMP END PARALLEL DO
     ENDIF
   ENDIF
 ENDDO

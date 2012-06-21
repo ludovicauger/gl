@@ -41,11 +41,12 @@
 !
 USE MODD_SURF_PAR,    ONLY : XUNDEF
 USE MODD_ISBA_n,      ONLY : XPATCH, NPATCH, XLE
-USE MODD_DIAG_ISBA_n, ONLY : N2M, LSURF_BUDGET,                             &
+USE MODD_DIAG_ISBA_n, ONLY : N2M, LSURF_BUDGET, LCOEF,                      &
                              XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX, XAVG_RI, &
+                             XAVG_CD, XAVG_CH, XAVG_CE,                     &
                              XAVG_T2M, XAVG_Q2M, XAVG_ZON10M, XAVG_MER10M,  &
-                             XRN, XH, XGFLUX, XRI, XT2M, XQ2M, XZON10M,     &
-                             XMER10M
+                             XRN, XH, XGFLUX, XRI, XCD, XCH, XCE,           &
+                             XT2M, XQ2M, XZON10M, XMER10M
 !
 !
 IMPLICIT NONE
@@ -136,6 +137,28 @@ IF (N2M>=1) THEN
   END DO
 END IF
 !
+!
+!       3.     Transfer coefficients
+!              ---------------------
+!
+IF (LCOEF) THEN
+  XAVG_CD(:)     = 0.
+  XAVG_CH (:)    = 0.
+  XAVG_CE (:)    = 0.
+  !
+  DO JPATCH=1,SIZE(XPATCH,2)
+    WHERE (ZSUMPATCH(:) > 0.)
+!
+      XAVG_CD(:)  = XAVG_CD(:) + XPATCH(:,JPATCH) * XCD(:,JPATCH)
+!
+      XAVG_CH(:)  = XAVG_CH(:) + XPATCH(:,JPATCH) * XCH(:,JPATCH)
+!
+      XAVG_CE(:)  = XAVG_CE(:) + XPATCH(:,JPATCH) * XCE(:,JPATCH)
+!
+    END WHERE
+  END DO
+END IF
+  
 DEALLOCATE(ZSUMPATCH)
 !-------------------------------------------------------------------------------
 !

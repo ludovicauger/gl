@@ -1,4 +1,5 @@
 #!/bin/ksh
+trap 'set +x; echo "Received signal, aborting ..."; exit 1' 1 2 3 15 
 #
 # Run the 3 test examples provided in the Dr.Hook distribution
 #
@@ -28,17 +29,33 @@ elif [[ "$ARCH" = rs6000 ]] ; then
   LIBS="-L. -ldrhook"
 elif [[ "$ARCH" = linux ]] ; then
 #-- Linux with Potrland Group F90
-  FC="pgf90 -mp -I. -g -Ktrap=fp -O1"
+  FC="pgf90 -mp -I. -g -Ktrap=fp -O1 -fPIC"
   LIBS="-L. -ldrhook -Wl,-export-dynamic"
+elif [[ "$ARCH" = linuxg95 ]] ; then
+#-- Linux with Potrland Group F90
+  FC="g95 -mp -I. -g -fno-second-underscore"
+  LIBS="-L. -ldrhook"
 elif [[ "$ARCH" = ia64 ]] ; then
 #-- Linux with Intel F90
-  FC="ifort -openmp -cpp -I. -g -fpe0 -O1 -assume byterecl -assume underscore -lowercase -nomixed_str_len_arg"
+  FC="ifort -openmp -cpp -I. -g -fpe0 -O1 -assume byterecl -assume cc_omp -traceback \
+            -assume cc_omp -assume underscore -lowercase -nomixed_str_len_arg -fPIC"
   LIBS="-L. -ldrhook -Wl,-export-dynamic"
 else
   echo "***Error: Unrecognized ARCH=$ARCH"
   echo "          Please edit this file $0"
   exit 1
 fi
+
+#-- In case of shareable linkage ...
+
+LD_LIBRARY_PATH=${LD_LIBRARY_PATH:=.}
+if [[ "$LD_LIBRARY_PATH" != "." ]] ; then
+  LD_LIBRARY_PATH=".:${LD_LIBRARY_PATH}"
+fi
+export LD_LIBRARY_PATH
+
+#-- Initialize (outside this script) the following to 0/1 to prevent/allow running GNU-debugger
+export GNUDEBUGGER=${GNUDEBUGGER:=0}
 
 set -xv
 

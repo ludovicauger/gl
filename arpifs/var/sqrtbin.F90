@@ -24,9 +24,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
  & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
  & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE, &
- & LJBBALBETA  
-USE YOMSP    , ONLY : SP7VOR, SP7T
-USE YOMSPJB  , ONLY : SPA3JB, SPA2JB, SPVORJB, SPDIVJB, SPTJB, SPA1JB
+ & LJBBALBETA, LJB_UNIVARIATE
+USE YOMSPJB  , ONLY : SPA3JB, SPA2JB, SPA1JB, &
+                    & SPVORJB, SPDIVJB, SPTJB, SP7VOR, SP7T
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
@@ -54,19 +54,22 @@ INTEGER(KIND=JPIM) :: ISCALE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SQRTBIN',0,ZHOOK_HANDLE)
+
 !     3.    Square root of correlation operator
 !           -----------------------------------
-IF (LHOOK) CALL DR_HOOK('SQRTBIN',0,ZHOOK_HANDLE)
+
 CALL CVARU3I(YD_PCV)
 
 !     2.5   Interpolate from Jb vertical coordinate to model levels
+
 ISCALE=0
 IF (L_JBVCOORD) CALL CVARGPTL('M',ISCALE,SPA3JB,SPA2JB,SPA1JB)
 
 !     2.    P to (T,ps) and balance transforms
 !           ----------------------------------
 
-IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
+IF (.NOT.LJB_UNIVARIATE .AND. .NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
 !         Integrated statistical balance option :
 !         Infer balanced part of (T,ps) and divergence from vorticity
   IF (LELAM) THEN
@@ -80,8 +83,8 @@ IF (.NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
     IF (LJB_NONLINEAR_BALANCE) THEN
       CALL BALNONLINTL (SPVORJB,SP7VOR,ZZP)
     ELSE
-      CALL BALSTAT(NFLEVL,NSMAX,NASM0,NSPEC2,SPVORJB,&
-       & SPDIVJB,ZZP,BFACT1,BFACT2)
+      CALL BALSTAT (NFLEVL,NSMAX,NASM0,NSPEC2,SPVORJB,&
+                  & SPDIVJB,ZZP,BFACT1,BFACT2)
     ENDIF
     CALL BALVERT(ZZP)
     IF (LJB_OMEGA_BALANCE) THEN

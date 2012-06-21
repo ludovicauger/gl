@@ -6,7 +6,7 @@
 #include "privpub.h"
 
 /*
-#DCA: 
+  #DCA: 
 col# colname dtname dtnum file pool# offset length 
      pmethod pmethod_actual nrows nmdis avg 
      min max res1 res2 is_little
@@ -36,7 +36,8 @@ typedef struct _dca_t {
   double avg;           /* Column data average excluding missing data */
   double min;           /* Column data minimum excluding missing data */
   double max;           /* Column data maximum excluding missing data */
-  double res[2];        /* Reserved for future use */
+  double cr;            /* Compression ratio */
+  int ncard;            /* Cardinality */
   int is_little;        /* Column is in little-endian format */
 } dca_t;
 
@@ -105,5 +106,12 @@ DCA_fetch(int handle,
 	  int idxlen,
 	  int *nrows,
 	  int *nbytes);
+
+extern
+void codb_detect_dcadir_(const char *dbname, 
+			 int *io_method_env
+			 /* Hidden arguments */
+			 , int dbname_len);
+			
 
 #endif

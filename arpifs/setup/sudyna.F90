@@ -9,8 +9,7 @@ USE YOMCT0 , ONLY : LELAM    ,LRUBC    ,&
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN , ONLY : NULNAM
 USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
- & LSLHD    ,LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD,&
- & LSLHD_Q  ,LSLHD_O3 ,LSLHD_PREC,LSLHD_CIW,LSLHD_TKE,LSLHD_V 
+ & LSLHD    ,LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD
 
 #ifdef DOC
 
@@ -110,12 +109,8 @@ LSLHD_W   =.FALSE.
 LSLHD_T   =.FALSE.
 LSLHD_SPD =.FALSE.
 LSLHD_SVD =.FALSE.
-LSLHD_Q   =.FALSE.
-LSLHD_O3  =.FALSE.
-LSLHD_PREC=.FALSE.
-LSLHD_CIW =.FALSE.
-LSLHD_TKE =.FALSE.
-LSLHD_V   =.FALSE.
+
+! LSLHD defaults for GFLs are set in SUDIM1, before reading NAMGFL!!!
 
 !     ------------------------------------------------------------------
 
@@ -150,9 +145,9 @@ ENDIF
 
 !*       2.3   Set up of the LSLHD (model internal) key
 
-LSLHD=LSLHD_W .OR. LSLHD_T .OR. LSLHD_SPD .OR. LSLHD_SVD .OR. &
- & LSLHD_Q .OR. LSLHD_O3 .OR. LSLHD_PREC .OR. LSLHD_CIW .OR. &
- & LSLHD_TKE .OR. LSLHD_V 
+LSLHD=LSLHD_W .OR. LSLHD_T .OR. LSLHD_SPD .OR. LSLHD_SVD
+
+! here we don't take into account LSLHD swithces for GFSs (to be read in SUDM1)
 
 !*       2.4   Some tests
 
@@ -295,12 +290,6 @@ WRITE(UNIT=KULOUT,FMT='('' LSLHD_W   = '',L2)') LSLHD_W
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_T   = '',L2)') LSLHD_T
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_SPD = '',L2)') LSLHD_SPD
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_SVD = '',L2)') LSLHD_SVD
-WRITE(UNIT=KULOUT,FMT='('' LSLHD_Q   = '',L2)') LSLHD_Q
-WRITE(UNIT=KULOUT,FMT='('' LSLHD_O3  = '',L2)') LSLHD_O3
-WRITE(UNIT=KULOUT,FMT='('' LSLHD_PREC= '',L2)') LSLHD_PREC
-WRITE(UNIT=KULOUT,FMT='('' LSLHD_CIW = '',L2)') LSLHD_CIW
-WRITE(UNIT=KULOUT,FMT='('' LSLHD_TKE = '',L2)') LSLHD_TKE
-WRITE(UNIT=KULOUT,FMT='('' LSLHD_V   = '',L2)') LSLHD_V
 WRITE(UNIT=KULOUT,FMT='('' ==> LSLHD = '',L2)') LSLHD
 
 !     ------------------------------------------------------------------

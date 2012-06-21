@@ -4,6 +4,7 @@
 !
 !  Ph. Caille      09.01.1996
 !  modifications : 31.07.2001  Ph. C.  extraction des RADOMEH
+!                  07.02.2006 : F. Guillaume : GPSSOL
 !-----------------------------------------------------------------------------------------
       CHARACTER CDTPMBDM(JPNMXTO)*10
       INTEGER   NVNUMB(JPNUMV)
@@ -19,7 +20,8 @@
      &                     NSHPCD,NWPPCD,NEWPCD,NMBPLT,NSTMCD,NSTOVS,
      &                     NSTRO3,NSTDWL,NSTTOV,NGTSTB,NGTST1,NGTST2,
      &                     NGTHRB,NGTHR1,NGTHR2,NSSMI ,NPABCD,NTYPHO,
-     &                     NSCAT1,NSCAT2,NSCAT3,NSCAT4,NRARA1,NSCATT
+     &                     NSCAT1,NSCAT2,NSCAT3,NSCAT4,NRARA1,NSCATT,
+     &                     NPGPS
 
       COMMON / YOMVCO    / NPRESVC,NHEIGVC,NTOVCVC,NSCACVC
 
@@ -31,7 +33,7 @@
      &  N_TEMPDROP,N_TEMPMOBIL,N_PILOT,N_PILOTSHIP,N_PILOTMOBIL,
      &  N_EUROPROFIL,N_PROFILER,N_SATEM,N_TOVS120,N_ATOVS,N_TOVSHIRS,
      &  N_TOVSMSU,N_TOVSAMSUA,N_TOVSAMSUB,N_CYCLONE,N_SSMI,N_SSMICE,
-     &  N_ERS1UWI,N_AIRSBT
+     &  N_ERS1UWI,N_AIRSBT,N_GPSSOL
 
       COMMON / YOMCTPM   / CDTPMBDM
 !-----------------------------------------------------------------------------------------

@@ -6,7 +6,7 @@ INTERFACE
 !
        SUBROUTINE DIAG_INLINE_SEAFLUX_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA, &
                                          PHT, PHW,                                     &
-                                         PCD, PCDN, PCH, PRI, PHU, PZ0H,               &
+                                         PCD, PCDN, PCH, PCE, PRI, PHU, PZ0H,          &
                                          PSFTH, PSFTQ, PSFZON, PSFMER,                 &
                                          PDIR_SW, PSCA_SW, PLW,                        &
                                          PDIR_ALB, PSCA_ALB, PEMIS, PTRAD              )
@@ -24,6 +24,7 @@ REAL, DIMENSION(:), INTENT(IN) :: PHW    ! atmospheric level height for wind
 REAL, DIMENSION(:), INTENT(IN) :: PCD    ! drag coefficient for momentum
 REAL, DIMENSION(:), INTENT(IN) :: PCDN   ! neutral drag coefficient
 REAL, DIMENSION(:), INTENT(IN) :: PCH    ! drag coefficient for heat
+REAL, DIMENSION(:), INTENT(IN) :: PCE    ! drag coefficient for vapor
 REAL, DIMENSION(:), INTENT(IN) :: PRI    ! Richardson number
 REAL, DIMENSION(:), INTENT(IN) :: PHU    ! near-surface humidity
 REAL, DIMENSION(:), INTENT(IN) :: PZ0H   ! roughness length for heat

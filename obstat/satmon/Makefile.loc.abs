@@ -1,0 +1,36 @@
+# Makefile include to build absolutes from a project library
+#     - 10/01/2002 : version 1.0 Nils Wedi
+
+ifndef LOCALTASK
+   LOCALTASK := mon_all
+endif
+
+# define absolutes
+ifndef ABS
+  ifeq ($(LOCALTASK),mon_all)
+    ABS   := sat_monitor.o sat_create_netcdf.o get_odb_info.o get_amv_odb.o get_airs_odb.o
+  endif
+  ifeq ($(LOCALTASK),mon_plot)
+    ABS   := sat_normalize_geo.o sat_add_geo.o sat_geo_plot.o
+#             sat_hist_plot_obsfgan.o sat_hov_plot.o sat_scat_plot.o
+  endif
+endif
+
+LD := xlf90_r
+
+LIBSQL :=
+ifeq ($(SQL_EXTRA),true)
+  LIBSQL := "-lsql_extra"
+endif
+
+# --------------------------------------------------------------------
+# --- build executables
+# --------------------------------------------------------------------
+ifeq ($(LOCALTASK),mon_plot)
+  BUILD_ABS=$(LD) $(file) -o $(BINS)/$(basename $(notdir $(file))) -bloadmap:$(file).map -lX11 -lm -L$(LIBS) -l$(PROJECT) -lec32 -lemos32 -lnetcdf32 ;
+endif
+
+ifeq ($(LOCALTASK),mon_all)
+  BUILD_ABS=$(LD) $(file) -o $(BINS)/$(basename $(notdir $(file))) -bloadmap:$(file).map -lm -L$(LIBS) -l$(PROJECT) -lodb $(LIBSQL) -lECMA -lifsaux -lessl -lmpi_serial -lodbdummy -lec32 -lemos32 -lnetcdf32 ;
+endif
+

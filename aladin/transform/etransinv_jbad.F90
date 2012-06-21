@@ -1,20 +1,22 @@
-SUBROUTINE ETRANSINV_JBAD(KSCALE,PGP,PSPA3,PSPA2,PSPA1)
+SUBROUTINE ETRANSINV_JBAD(KSCALE,PSPA3,PSPA2,PSPA1,PGP3,PGP2)
 
 !**** *ETRANSINV_JBAD * - Inverse transforms for control vector Jb - adjoint
 
 !     Purpose.  Perform inverse transform (spectral to gridpoint) - adjointed
 !     --------
 
-!**   Interface.  CALL ETRANSINV_JBAD(KSCALE,PGP,PSPA3,PSPA2,PSPA1)
+!**   Interface.  CALL ETRANSINV_JBAD(KSCALE,PSPA3,PSPA2,PSPA1,PGP2,PGP3)
+
 !     ---------- 
 
 !     Explicit arguments : 
 !     --------------------
 !        KSCALE  : wavelet scale
-!        PGP     : gridpoint data (input)
 !        PSPA3   : 3D spectral data (output)
 !        PSPA2   : 2D spectral data (output)
 !        PSPA1   : 1D spectral data (output)
+!        PGP2    : GP equiv of PSPA2 (input)
+!        PGP3    : GP equiv of PSPA3 (input) 
 !        Called by CVARGPAD.
 
 !     Externals.
@@ -32,16 +34,18 @@ SUBROUTINE ETRANSINV_JBAD(KSCALE,PGP,PSPA3,PSPA2,PSPA1)
 !     Modifications.
 !     --------------
 !        Original : 05-05-24
+!        05-Mar-06 : B.chapnik, phase w/CY30R2, adj. of splitting ZGP into PGP2 and PGP3     
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFTHER   ,NFLSUR   ,NSPEC2   ,NPROMA   ,NFLEVG   ,NUNDEFLD ,&
+USE YOMDIM   , ONLY : NFTHER   ,NFLSUR   ,NSPEC2   ,NPROMA   ,NFLEVG   ,&
  & NFLEVL
 USE YOMCVA   , ONLY : NVA3D, NVA2D, NVA1D
-USE YOM_YGFL , ONLY : YGFL, YQ
 USE YOMMP     ,ONLY : NBSETLEV ,NBSETSP
 USE YOMLUN   , ONLY : NULOUT
+USE YOMJG    , ONLY : N_SPJB_VARS, SPJB_VARS_INFO
+USE YOMGRB   , ONLY : NGRBQ
 
 !     ------------------------------------------------------------------
 
@@ -51,16 +55,18 @@ IMPLICIT NONE
 
 ! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP  (:,:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP3(:,:,:), PGP2(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,NVA3D)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA2(       NSPEC2,NVA2D)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA1(NFLSUR,       NVA1D)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IOFF,IOFFLEV,IVOR,IDIV,IT,IQ,IO3,ISP
+LOGICAL            :: LL_SPQ
+INTEGER(KIND=JPIM) :: IOFF,IOFFLEV, JFIELD, JGFL, IRKQ
 INTEGER(KIND=JPIM), ALLOCATABLE :: IVSETSC(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB), ALLOCATABLE :: ZGP(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPSCA(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPVOR(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPDIV(:,:)
@@ -70,7 +76,6 @@ INTERFACE
 #include "einv_transad.h"
 END INTERFACE
 
-#include "gp_offsets.intfb.h"
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -80,25 +85,37 @@ IF (LHOOK) CALL DR_HOOK('ETRANSINV_JBAD',0,ZHOOK_HANDLE)
 !     -----------------------------------
 !*    1. Miscellaneous consistency checks
 !     -----------------------------------
+!!!First get some information
+LL_SPQ=.FALSE.
+JGFL=0
+DO JFIELD=1,N_SPJB_VARS
+ IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPGFL) THEN
+  JGFL=JGFL+1
+  IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBQ) THEN
+   LL_SPQ=SPJB_VARS_INFO(JFIELD)%L_IN_SPGFL
+   IRKQ=JGFL ! Rank of Q among the GFLs included in the control v.
+  ENDIF
+ ENDIF
+ENDDO
 
 IF (KSCALE /= 0) THEN
 !cf waiting for Alex and Loik (and someone nice to code all this...)
-  CALL ABOR1('ETRANSINV_JBAD: LAM wavelets not yet supported')
+  CALL ABOR1('ETRANSDIR_JB: LAM wavelets not yet supported')
 ENDIF
-IF (.NOT.YQ%LSPJB) THEN
+IF (.NOT. LL_SPQ) THEN
 ! if Q were gridpoint, then it should not be transformed below but simply copied
-  CALL ABOR1('ETRANSINV_JBAD: Spectral Q in Jb required')
+  CALL ABOR1('ETRANSDIR_JB: Spectral Q in Jb required')
 ENDIF
-IF (YGFL%NUMSPFLDSJB /= 1) THEN
-  WRITE(NULOUT,*) ' YGFL%NUMSPFLDSJB = ',YGFL%NUMSPFLDSJB,' SUSPICIOUS '
-  CALL ABOR1('ETRANSINV_JBAD: Unexpected number of spectral GFL variables in Jb')
+IF (JGFL /= 1) THEN
+  WRITE(NULOUT,*) ' Number of GFL fields in Jb = ',JGFL,' SUSPICIOUS '
+  CALL ABOR1('ETRANSDIR_JB: Unexpected number of spectral GFL variables in Jb')
 ENDIF
-IF (SIZE(PSPA3,3) < 2+NFTHER+YQ%MPSPJB) THEN
+IF (SIZE(PSPA3,3) < 2+NFTHER+JGFL) THEN
   WRITE(NULOUT,*) ' Third dimension of PSPA3 is ',SIZE(PSPA3,3),' while it should '&
-   &'at least be ',2+NFTHER+YQ%MPSPJB
-  CALL ABOR1('ETRANSINV_JBAD: Too few spectral fields declared in Jb buffer ')
+   &'at least be ',2+NFTHER+JGFL
+  CALL ABOR1('ETRANSDIR_JB: Too few spectral fields declared in Jb buffer ')
 ENDIF
-IF (NVA1D < 2) CALL ABOR1('ETRANSINV_JBAD: nva1d too small ')
+IF (NVA1D < 2) CALL ABOR1('ETRANSDIR_JB: nva1d too small ')
 
 !     -----------------------------------
 !*    2. Allocations for local arrays
@@ -110,8 +127,10 @@ IF (NVA1D < 2) CALL ABOR1('ETRANSINV_JBAD: nva1d too small ')
 ALLOCATE(ZSPSCA(4*NFLEVL+1,NSPEC2))
 ALLOCATE(ZMEANU(NFLEVL))
 ALLOCATE(ZMEANV(NFLEVL))
-
 ALLOCATE(IVSETSC(4*NFLEVL+1))
+!! allocating zgp with respect to the sizes of PGP2 and 3
+ALLOCATE(ZGP(SIZE(PGP3,1),SIZE(PGP3,2)+SIZE(PGP2,2),SIZE(PGP3,3)))
+
 IVSETSC(1:NFLEVL) = NBSETLEV(1:NFLEVL)
 IOFFLEV = NFLEVL
 IVSETSC(IOFFLEV+1:IOFFLEV+NFLEVL) = NBSETLEV(1:NFLEVL)
@@ -123,25 +142,29 @@ IOFFLEV = IOFFLEV + NFLEVL
 IVSETSC(IOFFLEV+1) = NBSETSP
 
 !     -----------------------------------------------------------
-!*    5. No copy back into output needed: PGP should just be fine
+!*    5. copy of the GP inputs PGP3 and PGP2 into ZGP which is transformed by EINV_TRANSAD
 !     -----------------------------------------------------------
+!!!!B.C no more gp_offsets => no more check (will have to fix that)
 
-! in the PGP output, care must be taken that all fields are stored according to gp_offsets
-! which is called by cvargptl/ad
-! we check this here for security as well (what an incredibly bug-proof code ...)
+    ! in the PGP output, care must be taken that all fields are stored according to gp_offsets
+    ! which is called by cvargptl/ad
+    ! we check this here for security as well (what an incredibly bug-proof code ...)
 
-CALL GP_OFFSETS (IVOR, IDIV, IT, IQ, IO3, ISP)
-IF ((IVOR/=1).OR.(IDIV/=1+NFLEVG).OR.(IT/=1+2*NFLEVG).OR.(IQ/=1+3*NFLEVG).OR.&
- &(IO3/=NUNDEFLD).OR.(ISP/=1+4*NFLEVG)) THEN
-  CALL ABOR1('ETRANSINV_JBAD: Probably bad addresses into PGP - ejgnrgg* would fail ')
-ENDIF
+!CALL GP_OFFSETS (IVOR, IDIV, IT, IQ, IO3, ISP)
+!IF ((IVOR/=1).OR.(IDIV/=1+NFLEVG).OR.(IT/=1+2*NFLEVG).OR.(IQ/=1+3*NFLEVG).OR.&
+! &(IO3/=NUNDEFLD).OR.(ISP/=1+4*NFLEVG)) THEN
+!  CALL ABOR1('ETRANSINV_JBAD: Probably bad addresses into PGP - ejgnrgg* would fail ')
+!ENDIF
+!     get from ZGP into input arrays
 
+ZGP(:,1:NFLEVG*NVA3D,:) = PGP3(:,1:NFLEVG*NVA3D,:)
+ZGP(:,NFLEVG*NVA3D+1:NFLEVG*NVA3D+NVA2D,:) = PGP2(:,1:NVA2D,:)
 !     -----------------------------------
 !*    4. Spectral transforms using TAL
 !     -----------------------------------
 
 CALL EINV_TRANSAD(PSPSCALAR=ZSPSCA(:,:),&
-   & KPROMA=NPROMA,KVSETSC=IVSETSC,PGP=PGP(:,:,:))
+   & KPROMA=NPROMA,KVSETSC=IVSETSC,PGP=ZGP(:,:,:))
 
 !     ----------------------------------------------
 !*    3. Transfer into working arrays for transforms
@@ -161,7 +184,7 @@ PSPA3(1:NFLEVL,:,3) = ZSPSCA(IOFFLEV+1:IOFFLEV+NFLEVL,:)
 ! specific humidity
 IOFFLEV = IOFFLEV + NFLEVL
 IOFF = 2+NFTHER
-PSPA3(1:NFLEVL,:,IOFF+YQ%MPSPJB) = ZSPSCA(IOFFLEV+1:IOFFLEV+NFLEVL,:)
+PSPA3(1:NFLEVL,:,IOFF+IRKQ) = ZSPSCA(IOFFLEV+1:IOFFLEV+NFLEVL,:)
 ! surface pressure
 IOFFLEV = IOFFLEV + NFLEVL
 PSPA2(:,1) = ZSPSCA(IOFFLEV+1,:)
@@ -178,6 +201,9 @@ IF (ALLOCATED(ZMEANU)) DEALLOCATE(ZMEANU)
 IF (ALLOCATED(ZMEANV)) DEALLOCATE(ZMEANV)
 
 IF (ALLOCATED(IVSETSC)) DEALLOCATE(IVSETSC)
+IF (ALLOCATED(ZGP))     DEALLOCATE(ZGP)
+
+
 
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_JBAD',1,ZHOOK_HANDLE)
 

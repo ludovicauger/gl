@@ -1,5 +1,6 @@
 subroutine plotrmsbias(js,js2,inbin,cbin,zvaly,ztop,zbot,ztick,xdim,ydim, &
-                       yamtitle,xampop,zgap,ldairs,lgps,ldplotbias)
+                       yamtitle,xampop,zgap,ldairs,lgps,ldplotbias, &
+                       ldplotchannel,ldplotchannel2)
 
    ! Generate the 'bias' part of a classic rms plot for stat no.js
 
@@ -25,6 +26,8 @@ real, intent(in) :: zgap       ! amount of x & y space used as margin
 logical, intent(in) :: ldairs  ! True if AIRS data is plotted
 logical, intent(in) :: lgps    ! True if GPS data is plotted
 logical, intent(in) :: ldplotbias    ! True if bias curves are plotted
+logical, intent(in) :: ldplotchannel(inbin)  ! True if channels are included in plot
+logical, intent(in) :: ldplotchannel2(inbin) ! True if channels are included in plot(overlay)
 
 real zval,xmin,xmax,xint,xunit    ! min,max,interval,unit for x-axes
 integer, parameter :: itmpop=1    ! item from which the population is printed
@@ -38,6 +41,7 @@ character (len=10) clplstyle1,clplstyle2 ! Style of lines: general and AIRS
 character (len=15) clplcolour1,clplcolour2 ! Style of lines: general and AIRS
 character (len=8) chaxiscolour
 real xminactual,xmaxactual
+real zvalxzero(2),zvalyzero(2)     ! zero line 
 
 !if (size(zvaly)/=inbin) call abor1('ERROR plotrmsbias: bad arg dim of zvaly')
 
@@ -48,9 +52,9 @@ xmax=0.
 do jitm=1,sta(js)%nbitm
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
   do jp=1,inbin
-    ipop=sta(js)%pop(jp,jitm)
-    if (ipop>=minpop .and. ipop>0) then
-      zval=sta(js)%stat(jp,jitm,idxavg)/float(ipop)
+    ipop=sta(js)%pop(jp,1,1,jitm)
+    if (ipop>=minpop .and. ipop>0 .and. ldplotchannel(jp)) then
+      zval=sta(js)%stat(jp,1,1,jitm,idxavg)/float(ipop)
       xmin=min(xmin,zval)
       xmax=max(xmax,zval)
     endif
@@ -59,12 +63,11 @@ enddo
              ! Take overlay field values into account
 if (loverlay) then
   do jitm=1,sta2(js2)%nbitm
-    if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.lplotbias) cycle
+    if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
     do jp=1,inbin
-      ipop=sta2(js2)%pop(jp,jitm)
-      !!if (ipop>0) then
-      if (ipop>=minpop .and. ipop>0) then
-        zval=sta2(js2)%stat(jp,jitm,idxavg)/float(ipop)
+      ipop=sta2(js2)%pop(jp,1,1,jitm)
+      if (ipop>=minpop .and. ipop>0 .and. ldplotchannel2(jp)) then
+        zval=sta2(js2)%stat(jp,1,1,jitm,idxavg)/float(ipop)
         xmin=min(xmin,zval)
         xmax=max(xmax,zval)
       endif
@@ -238,7 +241,7 @@ if (lscale) then
     write(cscale,'(e7.1)') xunit
   endif
   call psetr('TEXT_BOX_X_POSITION',0.85*xdim)
-  call psetr('TEXT_BOX_X_LENGTH',xdim*0.15)
+  call psetr('TEXT_BOX_X_LENGTH',xdim*0.12)
   call psetr('TEXT_BOX_Y_POSITION',0.08 )
   call psetr('TEXT_BOX_Y_LENGTH',ydim*0.05 )
   call pseti('TEXT_LINE_COUNT',1)
@@ -269,7 +272,7 @@ call paxis
 
 ! curve = one per item
 do jitm=1,sta(js)%nbitm
-  if (.not.ldplotbias) cycle
+  if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
   call psetr('GRAPH_X_SUPPRESS_ABOVE',zhuge/2.)
   call psetc('GRAPH_MISSING_DATA_MODE','IGNORE')
   call psetc('GRAPH_TYPE','CURVE')
@@ -277,10 +280,10 @@ do jitm=1,sta(js)%nbitm
   !                        overlayed curves if applicable
   if (loverlay .and. jitm <= sta2(js2)%nbitm) then
     do jp=1,inbin
-      ipop=sta2(js2)%pop(jp,jitm)
+      ipop=sta2(js2)%pop(jp,1,1,jitm)
       zvalx(jp)=zhuge
-      if(ipop>=minpop)zvalx(jp)=sta2(js2)%stat(jp,jitm,idxavg)&
-                               &/(float(ipop)*xunit)
+      if(ipop>=minpop .and. ldplotchannel2(jp)) zvalx(jp)= &
+       & sta2(js2)%stat(jp,1,1,jitm,idxavg)/(float(ipop)*xunit)
     enddo
     if (ldairs) then
       ithick2    = iplthick_airs(max(1,size(iplthick_airs)-jitm+1))
@@ -305,10 +308,10 @@ do jitm=1,sta(js)%nbitm
   endif
   ! Main curves
   do jp=1,inbin
-    ipop=sta(js)%pop(jp,jitm)
+    ipop=sta(js)%pop(jp,1,1,jitm)
     zvalx(jp)=zhuge
-    if (ipop>=minpop) zvalx(jp)=sta(js)%stat(jp,jitm,idxavg)&
-                               &/(float(ipop)*xunit)
+    if (ipop>=minpop .and. ldplotchannel(jp)) zvalx(jp)= &
+     & sta(js)%stat(jp,1,1,jitm,idxavg)/(float(ipop)*xunit)
   enddo
   if (ldairs) then
     ithick1    = iplthick_airs(min(jitm,size(iplthick_airs)))
@@ -336,15 +339,19 @@ do jitm=1,sta(js)%nbitm
   if (loverlay .and. jitm <= sta2(js2)%nbitm) then
     lisol=.false.
     do jp=1,inbin
-      ipb=jp-1
-      if (ipb<1) ipb=2           ! pressure below (except bottom)
-      ipa=jp+1
-      if (ipa>inbin) ipa=inbin-1 ! pressure above (except top)
-      ipop=sta2(js2)%pop(jp,jitm)
-      ipopb=sta2(js2)%pop(ipb,jitm)
-      ipopa=sta2(js2)%pop(ipa,jitm)
-      if ( (ipop>=minpop).and.(ipopb<minpop).and.(ipopa<minpop) ) then
-        lisol=.true.
+      if (ldplotchannel2(jp)) then
+        ipb=jp-1
+        if (ipb<1) ipb=2           ! pressure below (except bottom)
+        ipa=jp+1
+        if (ipa>inbin) ipa=inbin-1 ! pressure above (except top)
+        ipop=sta2(js2)%pop(jp,1,1,jitm)
+        ipopb=sta2(js2)%pop(ipb,1,1,jitm)
+        ipopa=sta2(js2)%pop(ipa,1,1,jitm)
+        if ( (ipop>=minpop).and.(ipopb<minpop).and.(ipopa<minpop) ) then
+          lisol=.true.
+        else
+          zvalx(jp)=zhuge
+        endif
       else
         zvalx(jp)=zhuge
       endif
@@ -363,15 +370,19 @@ do jitm=1,sta(js)%nbitm
   ! Main curve
   lisol=.false.
   do jp=1,inbin
-    ipb=jp-1
-    if (ipb<1) ipb=2               ! pressure below (except bottom)
-    ipa=jp+1
-    if (ipa>inbin) ipa=inbin-1 ! pressure above (except top)
-    ipop=sta(js)%pop(jp,jitm)
-    ipopb=sta(js)%pop(ipb,jitm)
-    ipopa=sta(js)%pop(ipa,jitm)
-    if ( (ipop>=minpop).and.(ipopb<minpop).and.(ipopa<minpop) ) then
-      lisol=.true.
+    if (ldplotchannel(jp)) then
+      ipb=jp-1
+      if (ipb<1) ipb=2               ! pressure below (except bottom)
+      ipa=jp+1
+      if (ipa>inbin) ipa=inbin-1 ! pressure above (except top)
+      ipop=sta(js)%pop(jp,1,1,jitm)
+      ipopb=sta(js)%pop(ipb,1,1,jitm)
+      ipopa=sta(js)%pop(ipa,1,1,jitm)
+      if ( (ipop>=minpop).and.(ipopb<minpop).and.(ipopa<minpop) ) then
+        lisol=.true.
+      else
+        zvalx(jp)=zhuge
+      endif
     else
       zvalx(jp)=zhuge
     endif
@@ -390,15 +401,17 @@ do jitm=1,sta(js)%nbitm
 
 enddo
 ! dummy axis for zero y-axis
-zvalx(:)=0.
+zvalxzero(1:2)=0.
+zvalyzero(1)=ztop
+zvalyzero(2)=zbot
 call psetc('LEGEND','OFF')
 call psetc('GRAPH_SYMBOL','OFF')
 call psetc('GRAPH_TYPE','CURVE')
 call psetc('GRAPH_LINE_STYLE','SOLID')
 call psetc('GRAPH_LINE_COLOUR',chaxiscolour)
 call pseti('GRAPH_LINE_THICKNESS',1)
-call pset1r('GRAPH_CURVE_X_VALUES',zvalx,inbin)
-call pset1r('GRAPH_CURVE_Y_VALUES',zvaly,inbin)
+call pset1r('GRAPH_CURVE_X_VALUES',zvalxzero,2)
+call pset1r('GRAPH_CURVE_Y_VALUES',zvalyzero,2)
 call pgraph
 call psetc('LEGEND','OFF')
 call psetc('GRAPH_SYMBOL','OFF')

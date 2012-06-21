@@ -25,7 +25,8 @@ CREATE VIEW post_thinn_robhdr_2 AS
          statid,                       // r/o
          trlat, trlon,                 // r/o
      	 lat, lon,                     // r/o
-         zenith                        // r/o
+         zenith,                       // r/o
+         scanline                      // r/o
   FROM   timeslot_index, index, hdr, sat, atovs
   WHERE	 (status.passive@hdr + status.rejected@hdr + status.blacklisted@hdr == 0)
     AND  (obstype = $satem)

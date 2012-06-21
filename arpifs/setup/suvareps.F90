@@ -44,14 +44,22 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NSMAX
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMVAREPS, ONLY : NRES_MA, NRES_MB, &
-                     &NFCHO_TRUNC_INI, NFCLENGTH_INI, &
+                     &NFCHO_TRUNC_INI, NFCLENGTH_INI, NST_FCLENGTH_INI,&
                      &NFCHO_TRUNC, NST_TRUNC, NST_HDIF_INI,&
                      &NFCHO_HDIF_TRANS, NST_HDIF_TRANS,&
+                     &NAFVAREPSMAX,NAFVAREPS,NAFVAREPSGC,&
                      &LVAREPS, L_INC_HDIF,&
                      &HDIRVOR_MA, HDIRDIV_MA, HDIRT_MA, HDIRQ_MA, &
                      &HDIRVOR_MB, HDIRDIV_MB, HDIRT_MB, HDIRQ_MB
+USE YOMGRB   , ONLY : NGRBES   ,NGRBSMLT ,NGRBLSPF ,NGRBLSP  ,NGRBCP   ,&
+                     &NGRBSF   ,NGRBBLD  ,NGRBSSHF ,NGRBSLHF ,&
+                     &NGRBSSRD ,NGRBTSR  ,NGRBTTR  ,NGRBEWSS ,NGRBNSSS ,&
+                     &NGRBE    ,NGRBSUND ,NGRBLGWS ,NGRBMGWS ,NGRBGWD  ,&
+                     &NGRBSRC  ,NGRBRO   ,NGRBTSRC ,NGRBTTRC ,NGRBSSRC ,&
+                     &NGRBSTRC ,NGRBTP   ,NGRBCSF  ,NGRBLSF
 USE YOMDYN   , ONLY : LNEWHD, TSTEP, HDIRVOR, HDIRDIV, HDIRT, HDIRQ, RDAMPVOR
 USE YOMCT0B  , ONLY : LECMWF
+USE YOMFPC   , ONLY : MFPPHY, NFPPHY
 USE CONTROL_VECTORS
 
 !     -----------------------------------------------------------------
@@ -59,6 +67,7 @@ USE CONTROL_VECTORS
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: ISECS
+INTEGER(KIND=JPIM) :: JAF,JSFC,IAFAF,IAFGC(NAFVAREPSMAX)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHDIRDIV, ZHDIRVOR
 
 !     -----------------------------------------------------------------
@@ -66,11 +75,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE, ZHDIRDIV, ZHDIRVOR
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
+#include "namvareps.h"
 !     -----------------------------------------------------------------
 
-#include "namvareps.h"
-
-!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVAREPS',0,ZHOOK_HANDLE)
 
@@ -92,6 +99,10 @@ NST_TRUNC=0
 NFCHO_HDIF_TRANS=0
 NST_HDIF_TRANS=0
 NST_HDIF_INI=0
+NAFVAREPS=0
+DO JAF=1,NAFVAREPSMAX
+  NAFVAREPSGC(JAF)=0
+ENDDO
 
 !     -----------------------------------------------------------------
 
@@ -102,6 +113,12 @@ CALL POSNAM(NULNAM,'NAMVAREPS')
 READ(NULNAM,NAMVAREPS)
 
 ISECS=3600.0
+IF( (NFCLENGTH_INI-NFCHO_TRUNC_INI) >= 0 ) THEN
+  NST_FCLENGTH_INI=NINT(((NFCLENGTH_INI-NFCHO_TRUNC_INI)*ISECS)/TSTEP)
+ELSE
+  NST_FCLENGTH_INI=0
+ENDIF
+
 NST_TRUNC=NINT((NFCHO_TRUNC*ISECS)/TSTEP)
 NST_HDIF_TRANS=NINT((NFCHO_HDIF_TRANS*ISECS)/TSTEP)
 NST_HDIF_INI=NST_TRUNC-NST_HDIF_TRANS
@@ -187,6 +204,61 @@ ELSE
   
 ENDIF
 
+IF(LVAREPS) THEN
+
+! List of accumulated fields (NB: IAFGC is dimensioned by NAFVAREPSMAX, set in YOMVAREPS)
+
+  IAFGC(1)=NGRBES
+  IAFGC(2)=NGRBSMLT
+  IAFGC(3)=NGRBLSPF
+  IAFGC(4)=NGRBLSP
+  IAFGC(5)=NGRBCP
+  IAFGC(6)=NGRBSF
+  IAFGC(7)=NGRBBLD
+  IAFGC(8)=NGRBSSHF
+  IAFGC(9)=NGRBSLHF
+  IAFGC(10)=NGRBSSRD
+  IAFGC(11)=NGRBTSR
+  IAFGC(12)=NGRBTTR
+  IAFGC(13)=NGRBEWSS
+  IAFGC(14)=NGRBNSSS
+  IAFGC(15)=NGRBE
+  IAFGC(16)=NGRBSUND
+  IAFGC(17)=NGRBLGWS
+  IAFGC(18)=NGRBMGWS
+  IAFGC(19)=NGRBGWD
+  IAFGC(20)=NGRBSRC
+  IAFGC(21)=NGRBRO
+  IAFGC(22)=NGRBTSRC
+  IAFGC(23)=NGRBTTRC
+  IAFGC(24)=NGRBSSRC
+  IAFGC(25)=NGRBSTRC
+  IAFGC(26)=NGRBTP
+  IAFGC(27)=NGRBCSF
+  IAFGC(28)=NGRBLSF
+
+! Check whether any of the post-processed surface fields is an accumulated one,
+! and add it to the list NAFVAREPSGC
+
+  IAFAF=0
+  DO JSFC=1,NFPPHY
+    DO JAF=1,NAFVAREPSMAX
+      IF(MFPPHY(JSFC) == IAFGC(JAF)) THEN
+        IAFAF=IAFAF+1
+        IF (IAFAF > NAFVAREPSMAX) THEN
+          WRITE(NULOUT,'('' >> Sub SUVAREPS ERROR - IAFAF gt NAFVAREPSMAX'')')
+          WRITE(NULOUT,'(''    IAFAF, NAFVAREPSMAX ='',2(I10,1X))') IAFAF, NAFVAREPSMAX
+          CALL ABOR1('SUVAREPS: ABOR1 CALLED')
+        ENDIF
+        NAFVAREPSGC(IAFAF)=MFPPHY(JSFC)
+        WRITE(NULOUT,'('' >> Sub SUVAREPS found grid file'')')
+        WRITE(NULOUT,'(''    IAFAF, JSFC, MFPPHY(JSFC)='',3(I10,1X))') IAFAF,JSFC,MFPPHY(JSFC)
+      ENDIF
+    ENDDO
+  ENDDO
+  NAFVAREPS=IAFAF
+ENDIF
+
 !     -----------------------------------------------------------------
 
 !*    3. Print final values.
@@ -196,29 +268,35 @@ IF (LVAREPS) THEN
  WRITE(NULOUT,'('' >> Sub SUVAREPS'')')
  WRITE(NULOUT,'('' VARiable Resolution EPS     = '',L1)') LVAREPS
  WRITE(NULOUT,'('' VAREPS variables in common YOMVAREPS'')')
- WRITE(NULOUT,'('' Spectral trunc model_A    = '',I10)') NRES_MA
- WRITE(NULOUT,'('' Spectral trunc model_B    = '',I10)') NRES_MB
- WRITE(NULOUT,'('' Fc-step used to define ICS= '',I10)') NFCHO_TRUNC_INI
- WRITE(NULOUT,'('' Fc length previous leg    = '',I10)') NFCLENGTH_INI
- WRITE(NULOUT,'('' Truncation forecast time  = '',I10)') NFCHO_TRUNC
+ WRITE(NULOUT,'('' Spectral trunc model_A             NRES_MA= '',I10)') NRES_MA
+ WRITE(NULOUT,'('' Spectral trunc model_B             NRES_MB= '',I10)') NRES_MB
+ WRITE(NULOUT,'('' Fc-step used to define ICS NFCHO_TRUNC_INI= '',I10)') NFCHO_TRUNC_INI
+ WRITE(NULOUT,'('' Fc length previous leg       NFCLENGTH_INI= '',I10)') NFCLENGTH_INI
+ WRITE(NULOUT,'('' .. NST Fc len prev leg    NST_FCLENGTH_INI= '',I10)') NST_FCLENGTH_INI
+ WRITE(NULOUT,'('' Truncation forecast time       NFCHO_TRUNC= '',I10)') NFCHO_TRUNC
  IF (L_INC_HDIF) THEN
-  WRITE(NULOUT,'('' Increase hor diffusion    = '',L1)') L_INC_HDIF
-  WRITE(NULOUT,'('' Fc-hours of resol change  = '',I10)') NFCHO_TRUNC
-  WRITE(NULOUT,'('' NST of      resol change  = '',I10)') NST_TRUNC
-  WRITE(NULOUT,'('' Hours of hdif transition  = '',I10)') NFCHO_HDIF_TRANS
-  WRITE(NULOUT,'('' NST   of hdif transition  = '',I10)') NST_HDIF_TRANS
-  WRITE(NULOUT,'('' Initial NST hdif transit  = '',I10)') NST_HDIF_INI
+  WRITE(NULOUT,'('' Increase hor diffusion          L_INC_HDIF= '',L1)') L_INC_HDIF
+  WRITE(NULOUT,'('' Fc-hours of resol change       NFCHO_TRUNC= '',I10)') NFCHO_TRUNC
+  WRITE(NULOUT,'('' .. NST of resol change           NST_TRUNC= '',I10)') NST_TRUNC
+  WRITE(NULOUT,'('' Hours of hdif transition  NFCHO_HDIF_TRANS= '',I10)') NFCHO_HDIF_TRANS
+  WRITE(NULOUT,'('' .. NST of hdif transition   NST_HDIF_TRANS= '',I10)') NST_HDIF_TRANS
+  WRITE(NULOUT,'('' .. Ini NST hdif transit       NST_HDIF_INI= '',I10)') NST_HDIF_INI
   WRITE(NULOUT,'('' Model_A hor-dif             '')') 
-  WRITE(NULOUT,'('' Model_A hor-dif HDIRVOR_MA= '',E26.20)') HDIRVOR_MA
-  WRITE(NULOUT,'('' Model_A hor-dif HDIRDIV_MA= '',E26.20)') HDIRDIV_MA
-  WRITE(NULOUT,'('' Model_A hor-dif HDIRT_MA  = '',E26.20)') HDIRT_MA
-  WRITE(NULOUT,'('' Model_A hor-dif HDIRQ_MA  = '',E26.20)') HDIRQ_MA
+  WRITE(NULOUT,'('' Model_A hor-dif HDIRVOR_MA HDIRVOR_MA= '',E26.20)') HDIRVOR_MA
+  WRITE(NULOUT,'('' Model_A hor-dif HDIRDIV_MA HDIRDIV_MA= '',E26.20)') HDIRDIV_MA
+  WRITE(NULOUT,'('' Model_A hor-dif HDIRT_MA     HDIRT_MA= '',E26.20)') HDIRT_MA
+  WRITE(NULOUT,'('' Model_A hor-dif HDIRQ_MA     HDIRQ_MA= '',E26.20)') HDIRQ_MA
   WRITE(NULOUT,'('' Model_B hor-dif             '')') 
-  WRITE(NULOUT,'('' Model_B hor-dif HDIRVOR_MB= '',E26.20)') HDIRVOR_MB
-  WRITE(NULOUT,'('' Model_B hor-dif HDIRDIV_MB= '',E26.20)') HDIRDIV_MB
-  WRITE(NULOUT,'('' Model_B hor-dif HDIRT_MB  = '',E26.20)') HDIRT_MB
-  WRITE(NULOUT,'('' Model_B hor-dif HDIRQ_MB  = '',E26.20)') HDIRQ_MB
+  WRITE(NULOUT,'('' Model_B hor-dif HDIRVOR_MB HDIRVOR_MB= '',E26.20)') HDIRVOR_MB
+  WRITE(NULOUT,'('' Model_B hor-dif HDIRDIV_MB HDIRDIV_MB= '',E26.20)') HDIRDIV_MB
+  WRITE(NULOUT,'('' Model_B hor-dif HDIRT_MB     HDIRT_MB= '',E26.20)') HDIRT_MB
+  WRITE(NULOUT,'('' Model_B hor-dif HDIRQ_MB     HDIRQ_MB= '',E26.20)') HDIRQ_MB
  ENDIF
+ WRITE(NULOUT,'('' >> SUVAREPS: Accumulated fields to be re-set'')')
+ WRITE(NULOUT,'(''    Tot number of Acc Fields  NAFVAREPS= '',I10)') NAFVAREPS
+ DO JAF=1,NAFVAREPS
+   WRITE(NULOUT,'(''    List of accum fields '',2(1X,I10))') JAF,NAFVAREPSGC(JAF)
+ ENDDO
 ENDIF
 
 !     -----------------------------------------------------------------

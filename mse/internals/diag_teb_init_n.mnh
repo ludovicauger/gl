@@ -34,9 +34,11 @@
 !              ------------
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
-USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET,         &
+USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LCOEF,  &
                             XRN, XH, XLE, XGFLUX, XRI, &
+                            XCD, XCH, XCE,             &
                             XT2M, XQ2M, XZON10M, XMER10M
+USE MODD_DIAG_MISC_TEB_n, ONLY : LSURF_MISC_BUDGET, XANTH
 !
 IMPLICIT NONE
 !
@@ -79,6 +81,25 @@ IF (N2M>=1) THEN
   XZON10M  = XUNDEF
   XMER10M  = XUNDEF
 END IF
+!
+!* miscellaneous fields
+!
+IF (LSURF_MISC_BUDGET) THEN
+  ALLOCATE(XANTH  (KLU))
+ENDIF
+!
+!* transfer coefficients
+!
+IF (LCOEF) THEN
+  ALLOCATE(XCD     (KLU))
+  ALLOCATE(XCH     (KLU))
+  ALLOCATE(XCE     (KLU))
+  !
+  XCD      = XUNDEF
+  XCH      = XUNDEF
+  XCE      = XUNDEF
+END IF
+!
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE DIAG_TEB_INIT_n

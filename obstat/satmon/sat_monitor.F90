@@ -61,6 +61,7 @@ PROGRAM sat_monitor
 !            20050131	Gerald van der Grijn    Added flag dimension in hov and geo netCDF files
 !            200503     Gerald van der Grijn    Added new mode 'tcwv' for Total Column Water Vapour data
 !            200504     Gerald van der Grijn    Added new mode 'dmsprainy' for rain affected microwave data
+!            200508     Vanda Costa Bechtold Added new mode 'o3msg' for total ozone from MSG 
 !
 !===============================================================================
 !
@@ -493,7 +494,7 @@ IMPLICIT NONE
 
   SELECT CASE (TRIM(mode))
 
-  CASE ('o3','o3knmi','pwc','temp')
+  CASE ('o3','o3knmi','o3msg','pwc','temp')
      PRINT *,'Opening O3/PWC/Temp fb file ',file_in
      PRINT *,'Mode: ',TRIM(mode)
      CALL PBOPEN(unit_in,file_in,'r',ierr)
@@ -631,7 +632,7 @@ IMPLICIT NONE
 
       IF (ierr == 1) CYCLE treat_one_record   ! wrong satellite, or sensor, or time, or.. .
   
-    CASE ('o3','o3knmi')
+    CASE ('o3','o3knmi','o3msg')
 
       CALL fbdatin_o3(unit_in,satellite,sensor,begintime,endtime,l_inter,nchan_in, &! input
                     rlat,rlon,pres_t,pres_b,obs,surf_typ,zheight                  ,&! output
@@ -734,7 +735,7 @@ IMPLICIT NONE
 	CALL satqc_ssmi(cname_instr,obs,surf_typ,max_satqc,sat_qc)
         CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)   
 
-      CASE ('AMSU-A','AMSU-B','MSU')
+      CASE ('AMSU-A','AMSU-B','MSU','MHS')
 
         CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)  
         CALL satqc_amsu(cname_instr,obs,surf_typ,max_satqc,sat_qc)
@@ -749,7 +750,7 @@ IMPLICIT NONE
         CALL qc1_rad_mw(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
         CALL satqc_tcwv(obs,obs_dmsprainy,max_satqc,sat_qc)
     
-    CASE ('o3','o3knmi')
+    CASE ('o3','o3knmi','o3msg')
       CALL qc1_o3(obs%obs_dat,obs%l_qc1,obs%nflag_qc1)
       CALL satqc_o3(obs,max_satqc,sat_qc)
 

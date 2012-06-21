@@ -10,12 +10,7 @@
 
 extern FILE *pbfp(integer4 khandle);
 
-/* LITTLE endian support/fix on 6-Mar-2001/SS */
-#ifdef LITTLE
-#define len3oct(p) ( 256*(256*(integer4)*((p+2)) + (integer4)*((p+1)) ) + (integer4)*((p)) )
-#else
 #define len3oct(p) ( 256*(256*(integer4)*((p)) + (integer4)*((p+1)) ) + (integer4)*((p+2)) )
-#endif
 
 #define FORTRAN_CALL
 

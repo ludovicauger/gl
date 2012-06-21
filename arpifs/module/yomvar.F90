@@ -47,11 +47,20 @@ SAVE
 ! LTWCGL  : .T. = WRITE ON FA FILES AN EIGENVECTOR OF THE HESSIAN
 ! LGRASCAL: .T. = WRITE GRADIENT WITH RESPECT TO SCALP INNER PRODUCT.
 ! LSKIPMIN: .T. = FORCE SKIPPING OF MINIMIZATION (For diagnostics)
+! L_ABS_CONVERGENCE: .T. => convergence criterion is the absolute
+!                           value of the final gradient.
+!                    .F. => convergence criterion is the ratio of
+!                           final to initial gradient norm.
 ! NITER   : MAX NUMBER OF ITERATIONS
 ! NSIMU   : MAX NUMBER OF SIMULATIONS
 ! NINFRA  : EXPECTED FRACTION OF THE DIMINUTION OF THE COST FUNCTION
 ! RCVGE   : CONVERGENCE REACHED WHEN THE NORM OF THE GRADIENT IS
-!           REDUCED BY A FACTOR OF RCVGE.
+!           REDUCED BY A FACTOR OF RCVGE (if L_ABS_CONVERGENCE=T),
+!           or when the norm of the gradient is less than RCVGE (if
+!           (L_ABS_CONVERGENCE=F). NB: The value specified by RCVGE is
+!           not the true norm of the proper cost function. It is the square
+!           of twice the norm (i.e. it is the value reported as FINAL GRADIENT
+!           in the log file).
 ! NMIMP   : CONTROLS THE IMPRESSIONS OF THE OPTIMIZER
 ! NSIM4D  : COUNTER (number of calls to SIM4D)
 ! NITER4D : COUNTER (number of iterations of the minimisation)
@@ -114,6 +123,10 @@ SAVE
 ! NMEM_GUESS_RUNTIME  : Base the estimate on the NMEM_GUESS_RUNTIME most recent iterations.
 
 ! L_OPENMP_CV : .T. => Parallelize some expensive control-vector code using OpenMP
+! FILTERFACTOR : Filtering factor applied to trajectory fields
+! FILTEREXPO: Filtering exponent applied to trajectory fields
+! FILTERRESOL: Filtering of trajectory fields only applied for this resolution and above
+
 
 !========= SIMULATED OBSERVATION EVENTS MANAGEMENT==================
 
@@ -217,6 +230,9 @@ REAL(KIND=JPRB) :: GCVJO
 REAL(KIND=JPRB) :: ZEPSNEG
 REAL(KIND=JPRB) :: R_MAX_CNUM_PC
 REAL(KIND=JPRB) :: RTOL_CHECK_GRADIENT
+REAL(KIND=JPRB) :: FILTERFACTOR
+REAL(KIND=JPRB) :: FILTEREXPO
+REAL(KIND=JPRB) :: FILTERRESOL
 LOGICAL :: LTEST
 LOGICAL :: LREPRO4DVAR
 LOGICAL :: LTRREF
@@ -235,6 +251,7 @@ LOGICAL :: LMPCGL
 LOGICAL :: LTWINC
 LOGICAL :: LGRASCAL
 LOGICAL :: LSKIPMIN
+LOGICAL :: L_ABS_CONVERGENCE
 LOGICAL :: LTWBGV
 LOGICAL :: LTWCGL
 LOGICAL :: LWRIBVEC

@@ -23,6 +23,7 @@ CREATE VIEW redun_robhdr_1 AS
          status  UPDATED,              // possibly updated (in ECMA)
          lat, lon,                     // r/o
          statid,                       // r/o
+         stalt,                        // r/o
   FROM   timeslot_index, index, hdr
   WHERE	 obstype IN ($synop, $paob)
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))

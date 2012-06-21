@@ -10,11 +10,29 @@
 #                               04-Nov-2004 : Dr.Hook into libdrhook
 #                               17-Feb-2005 : cksum (crc32) and cmpl_binding added to distribution
 #                               15-Apr-2005 : An alternate make= checked for from make.$(ARCH)
+#                               12-May-2005 : gribtrace,gribdiff,splitgrib & aaobppro libifsaux.a => libodbmain.a
+#                               12-May-2005 : Support for Buta.F (TXT-bufr_tables => BIN-bufr_tables conversion)
+#                               18-May-2005 : bpar.h is now taken from odb/include (for libemos)
+#                               19-May-2005 : alias-defs for cd,rm,cp & ln commands added (to override users 'alias -x' defs)
+#                               02-Jun-2005 : read_obstatlog & obstat => libodbmain.a
+#                               19-Jul-2005 : Made yacc.o depend explicitly on defs.h (not defs.ok; recursion)
+#                               26-Aug-2005 : Started to get rid of references to obsproc & obsort
+#                               13-Dec-2005 : Support for Intel tracebackqq(...) via intel_trbk() in Dr.Hook (via -DINTEL)
+#                               14-Dec-2005 : Moved addrdiff.c from libifsaux to libdrhook-side
+#                               02-Jan-2006 : SQL-files name.sql now refer to $ODBASE_name.o, not name.o
+#                               04-Jan-2006 : New file endian.c assigned to libdrhook.a
 #
 
 set -eu
 
 thisdir=$(pwd)
+
+alias cd='\cd'
+alias rm='\rm'
+alias cp='\cp'
+alias ls='\ls'
+alias ln='\ln'
+alias mv='\mv'
 
 USAGE_1="make_depend [-a arch] [-d dbname] [-D] [-l libname] [-r rootdir]"
 USAGE_2="            [-u(ppercase_module_names)] [-m module_extension]"
@@ -149,7 +167,7 @@ function genmake {
   typeset exclfiles=$7 # files to be excluded
   typeset lib=lib$task
   typeset incl=$(echo $vpath | perl -pe 's/(\S+)/-I $1/g')
-  vpath=$(echo $vpath | perl -pe 's#\.\./(\S+)#\$(ROOTDIR)/'$proj'/$1#g;')
+  vpath=$(echo $vpath | perl -pe 's#(\.\./)(\S+)#\$(ROOTDIR)/'$proj'/$2 $1$2#g;')
   typeset inclv=$(echo $vpath | perl -pe 's/(\S+)/-I$1/g')
   vpath=$(echo $vpath | perl -pe 's/\s+/:/g; s/:$//;')
   cd $RootDir/$proj
@@ -176,8 +194,9 @@ function genmake {
     if [[ -d $RootDir/$proj/$d ]] ; then
       cd $RootDir/$proj/$d
       pwd
-      cat $tmpfile | egrep "^$d/" |\
-          perl -pe 's#(^.*/\w+)\.\w+$#$1#' | sort -u |\
+      cat $tmpfile | egrep "^$d/" | sort -u |\
+          perl -pe 's#(^.*/)(\w+\.sql)#$1$2\n$1\$(ODBASE)_$2#' |\
+	  perl -pe 's#(^.*/\w+)\.\w+#$1#' |\
           awk '{printf(" \\\n%s.o", $1);}' >> $makedep_master
       cat /dev/null > $makedep
       echo "TASK=$task"             >> $makedep
@@ -186,9 +205,11 @@ function genmake {
       echo "CCINC=$inclv"           >> $makedep
       echo 'FCINC=$(CCINC)'         >> $makedep
       echo "ODB_FILTER=$odb_filter" >> $makedep
-      echo "OBJS=" | perl -pe 's/\n//g' >> $makedep # Note: newline stripped (echo -n N/A always)
+      echo "OBJS=" | perl -pe 's/\n//g' >> $makedep # Note: newline stripped ('echo -n' not always available)
       files=$(cat $tmpfile | egrep "^$d/" | perl -pe 's#^.*/(\w+\.\w+)$#$1#' | sort -u)
-      ls -C1 $files | sed 's/\..*//;' | uniq | awk '{printf(" \\\n%s.o", $1);}' >> $makedep
+      ls -C1 $files | uniq |\
+	  perl -pe 's#(^.*\.sql)#$1\n\$(ODBASE)_$1#' |\
+	  sed 's/\..*//;' | awk '{printf(" \\\n%s.o", $1);}' >> $makedep
       echo " " >> $makedep
       if [[ $odb_filter = no ]] ; then
         if [[ $task = odbsqlcompiler ]] ; then # rename
@@ -203,8 +224,7 @@ function genmake {
         cat $makedep.$$ \
 	  | perl -pe 's/\.h/.ok/g; s#(\s+)\./+#$1#g;' \
 	  | perl -pe 's/^.*\.'"${mod_ext}"':.*$//; s/\.'"${mod_ext}"'\b/.o/g;' \
-	  | perl -pe 's/\.(y|l)\.o/.o/; s/^(yacc\.o\s*)(:.*)\bdefs\.ok\s*(.*)/$1$2$3/;' \
-	  | perl -pe 's/\bf90_unix_\w+\.o\b//g;' \
+	  | perl -pe 's/\.(y|l)\.o/.o/; s/^(yacc\.o\s*)(:.*)\bdefs\.ok\s*(.*)/$1$2$3 defs.h/;' \
 	  | perl -pe 's/^\S+\.o:\s*$//;' \
 	  | uniq >> $makedep
         if [[ $task = odbsqlcompiler ]] ; then # restore i.e. rename back
@@ -227,7 +247,7 @@ function genmake {
 	echo '	  echo "$(ODB_COMPILE_DDL) $(ODBASE).ddl"; \\' >> $makedep
 	echo '	        $(ODB_COMPILE_DDL) $(ODBASE).ddl ; \\' >> $makedep
         echo '	fi' >> $makedep
-        ls -C1 *.sql | perl -pe 's/(^.*)\.sql/$1.o: $1.sql \$(ODBASE).ddl_/;' >> $makedep
+        ls -C1 *.sql | perl -pe 's#(^.*)\.sql#$1.o \$(ODBASE)_$1.o: $1.sql \$(ODBASE).ddl_#;' >> $makedep
       fi
       #-- .ok's
       cat /dev/null > $makedep.$$
@@ -261,12 +281,15 @@ function libdrhook {
   typeset files="module/parkind*.F90"
           files="$files module/mpl_data_module.F90" 
           files="$files module/f90_unix_*.F90"
+          files="$files module/ifcore.F90 module/ifport.F90"
           files="$files module/yomhook.F90 module/yomoml.F90 module/yomwatch.F90"
           files="$files support/*hook*.F90 support/*hook*.c"
-          files="$files support/coml_binding.F90 support/crc.c"
+          files="$files support/coml_binding.F90 support/crc.c support/endian.c"
           files="$files utilities/get_thread_id.F90"
           files="$files utilities/get_max_threads.F90"
+          files="$files utilities/gentrbk.F90"
           files="$files utilities/get*.c"
+          files="$files utilities/addrdiff.c"
   typeset dirs="module support utilities"
   $genmake $proj $task no "$vpath" "$files" "$dirs" ""
 }
@@ -277,33 +300,28 @@ function libifsaux {
   echo "Creating dependency files for compilation of project=$proj, library=$lib ..." >&2
   typeset vpath="../include ../module"
           vpath="$vpath ../../ifs/common ../../ifs/module"
-          vpath="$vpath ../../obsproc/module ../../obsproc/common ../../obsproc/namelist"
-          vpath="$vpath ../../obsort/module ../../obsort/interface"
           vpath="$vpath ../../odb/interface"
   typeset files="module/*.F90 support/*.c support/*.F90"
           files="$files utilities/*.c utilities/*.F utilities/*.F90 grib_io/*.F support/*.F"
           files="$files ../ifs/module/*.F90"
           files="$files ../ifs/setup/*.F90"
-          files="$files ../obsproc/module/*.F90"
-          files="$files ../obsort/module/*.F90"
-          files="$files ../obsproc/control/*.F90"
-          files="$files ../obsproc/make_cma/*.F90"
-          files="$files ../obsort/shared/*.F90"
-          files="$files ../obsort/util/*.F90"
   typeset dirs="module support utilities grib_io"
           dirs="$dirs ../ifs/module ../ifs/setup"
-          dirs="$dirs ../obsproc/module ../obsort/module"
-          dirs="$dirs ../obsproc/control ../obsproc/make_cma"
-          dirs="$dirs ../obsort/shared ../obsort/util"
   typeset exclfiles="module/parkind*.F90"
           exclfiles="$exclfiles module/mpl_data_module.F90" 
           exclfiles="$exclfiles module/f90_unix_*.F90"
+          exclfiles="$exclfiles module/ifcore.F90 module/ifport.F90"
           exclfiles="$exclfiles module/yomhook.F90 module/yomoml.F90 module/yomwatch.F90"
           exclfiles="$exclfiles support/*hook*.F90 support/*hook*.c"
           exclfiles="$exclfiles support/coml_binding.F90 support/crc.c"
           exclfiles="$exclfiles utilities/get_thread_id.F90"
           exclfiles="$exclfiles utilities/get_max_threads.F90"
+          exclfiles="$exclfiles utilities/gentrbk.F90"
           exclfiles="$exclfiles utilities/get*.c"
+          exclfiles="$exclfiles utilities/addrdiff.c"
+          exclfiles="$exclfiles grib_io/gribtrace.F"
+          exclfiles="$exclfiles grib_io/gribdiff.F"
+          exclfiles="$exclfiles grib_io/splitgrib.F"
   $genmake $proj $proj no "$vpath" "$files" "$dirs" "$exclfiles"
 }
 
@@ -324,6 +342,7 @@ function libodb {
   typeset lib=lib$task
   echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
   typeset vpath="../../ifsaux/include ../../ifsaux/module"
+          vpath="$vpath ../../ifs/common ../../ifs/module"
           vpath="$vpath ../include ../module ../interface"
   typeset files="module/*.F90 lib/[a-z]*.F90 lib/[a-z]*.c"
           files="$files aux/[a-z]*.F90 aux/[a-z]*.c"
@@ -337,6 +356,7 @@ function libodbdummy {
   typeset lib=lib$task
   echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
   typeset vpath="../../ifsaux/include ../../ifsaux/module"
+          vpath="$vpath ../../ifs/common ../../ifs/module"
           vpath="$vpath ../include ../module ../interface"
   typeset files="lib/[A-Z]*.F90 lib/[A-Z]*.c"
   typeset dirs="lib"
@@ -350,8 +370,6 @@ function libodbport {
   echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
   typeset vpath="../../ifsaux/include ../../ifsaux/module"
           vpath="$vpath ../../ifs/common ../../ifs/module"
-          vpath="$vpath ../../obsproc/module"
-          vpath="$vpath ../../obsort/module"
           vpath="$vpath ../include ../module ../interface"
   typeset files="cma2odb/*.F90 bufr2odb/*.F90 preodb/[a-z]*.F90"
   typeset dirs="cma2odb bufr2odb preodb"
@@ -366,8 +384,14 @@ function libodbmain {
   typeset vpath="../../ifsaux/include ../../ifsaux/module"
           vpath="$vpath ../../ifs/common ../../ifs/module"
           vpath="$vpath ../include ../module ../interface"
-  typeset files="tools/[A-Z]*.F90 tools/*.c"
-  typeset dirs="tools"
+          vpath="$vpath ../../obstat/module"
+  typeset files="tools/[A-Z]*.F90 tools/*.c tools/*.F"
+          files="$files ../ifsaux/grib_io/gribtrace.F"
+          files="$files ../ifsaux/grib_io/gribdiff.F"
+          files="$files ../ifsaux/grib_io/splitgrib.F"
+          files="$files ../obstat/src/read_obstatlog.F90"
+          files="$files ../obstat/src/obstat.F90"
+  typeset dirs="tools ../ifsaux/grib_io ../obstat/src"
   $genmake $proj $task no "$vpath" "$files" "$dirs" ""
 }
 
@@ -387,7 +411,7 @@ function libemos { # there is no VOB "emos", thus treated as if odb's task
   typeset task=emos
   typeset lib=lib$task
   echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
-  typeset vpath=""
+  typeset vpath="../../ifsaux/include ../../ifsaux/module ../../include"
   typeset files="extras/emos/*.F extras/emos/*.c extras/gribex/*.F"
   typeset dirs="extras/emos extras/gribex"
   $genmake $proj $task no "$vpath" "$files" "$dirs" ""
@@ -398,7 +422,7 @@ function libec { # there is no VOB "ec", thus treated as if odb's task
   typeset task=ec
   typeset lib=lib$task
   echo "Creating dependency files for compilation of project=$proj($task), library=$lib ..." >&2
-  typeset vpath=""
+  typeset vpath="../../ifsaux/include ../../ifsaux/module"
   typeset files="extras/ec/*.c extras/ec/*.F"
   typeset dirs="extras/ec"
   $genmake $proj $task no "$vpath" "$files" "$dirs" ""
@@ -413,7 +437,8 @@ function libobstat {
           vpath="$vpath ../module"
   typeset files="module/*.F90 src/*.F90"
   typeset dirs="module src"
-  $genmake $proj $proj no "$vpath" "$files" "$dirs" ""
+  typeset exclfiles="src/read_obstatlog.F90 src/obstat.F90"
+  $genmake $proj $proj no "$vpath" "$files" "$dirs" "$exclfiles"
 }
 
 function libddl {
@@ -460,8 +485,13 @@ if [[ "$genmake" = genmake ]] ; then
   egrep '^(ifeq|MAKE=gmake)' $makearch >/dev/null 2>&1 || rc=$?
   if [[ $rc -eq 0 ]] ; then # GNU-make syntax found
     echo "MAKE=gmake" >>   $makerootdir
-  else                      # Use regular 'make'
-    echo "MAKE=make"  >>   $makerootdir
+  else                      # Use regular 'make' unless 'whence gmake' finds the real McCoy
+    mccoy=$(whence gmake || echo "")
+    if [[ "$mccoy" = "" ]] || [[ ! -x "$mccoy" ]] ; then
+      echo "MAKE=make"  >>   $makerootdir
+    else
+      echo "MAKE=$mccoy"  >>   $makerootdir
+    fi
   fi
 
   #-- Search for alternate make (if any)
@@ -504,8 +534,9 @@ if [[ "$genmake" = genmake ]] ; then
   
   #-- Make sure the top level $makearch stays empty
   #   so that we have a chance to change $(MAKE) from make to gmake on some systems
-  rm -f $(basename $makearch)
-  cat /dev/null > $(basename $makearch)
+  #wrong ??
+  #rm -f $(basename $makearch)
+  #cat /dev/null > $(basename $makearch)
 fi # if [[ "$genmake" = genmake ]] ; then ...
 
 for func in $Libs

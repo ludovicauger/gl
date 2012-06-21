@@ -38,7 +38,8 @@ USE MODD_SURF_PAR,        ONLY   : XUNDEF
 !
 USE MODD_DIAG_SURF_ATM_n, ONLY   : XAVG_RN,   XAVG_H,  XAVG_LE,    &
                                    XAVG_GFLUX, XAVG_T2M, XAVG_Q2M, &
-                                   XAVG_ZON10M, XAVG_MER10M
+                                   XAVG_ZON10M, XAVG_MER10M,       &
+                                   LSURF_BUDGET, N2M
 !
 IMPLICIT NONE
 !
@@ -68,26 +69,29 @@ INTEGER :: ILUOUT
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !-------------------------------------------------------------------------------
 !
-IF (ASSOCIATED(XAVG_RN))      THEN 
+IF (LSURF_BUDGET)      THEN 
         PRN       = XAVG_RN      
         PH        = XAVG_H  
         PLE       = XAVG_LE 
         PGFLUX    = XAVG_GFLUX 
-        PT2M      = XAVG_T2M
-        PQ2M      = XAVG_Q2M
-        PZON10M   = XAVG_ZON10M
-        PMER10M   = XAVG_MER10M
    ELSE 
         PRN      = XUNDEF
         PH       = XUNDEF
         PLE      = XUNDEF
         PGFLUX   = XUNDEF
+ENDIF           
+!
+IF (N2M>0)      THEN 
+        PT2M      = XAVG_T2M
+        PQ2M      = XAVG_Q2M
+        PZON10M   = XAVG_ZON10M
+        PMER10M   = XAVG_MER10M
+   ELSE 
         PT2M     = XUNDEF
         PQ2M     = XUNDEF
         PZON10M  = XUNDEF
         PMER10M  = XUNDEF
 ENDIF           
-!
 !==============================================================================
 !
 END SUBROUTINE GET_FLUX_n

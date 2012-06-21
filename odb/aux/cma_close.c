@@ -10,7 +10,8 @@ cma_close_(const integer4 *unit, integer4 *retcode)
   if (iostuff_debug) fprintf(stderr,"cma_close(%d)\n",index);
 
   if (index >= 0 && index < CMA_get_MAXCMAIO()) {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
 
     if (pcmaio->io.is_inuse) {
       int j, numbins = pcmaio->io.numbins;
@@ -104,7 +105,9 @@ cma_close_(const integer4 *unit, integer4 *retcode)
       pcmaio->ddr_read_counter = 0;
   
       pcmaio->chunk     = 0;
-    }
+
+      if (cmaio_lastfree[tid] > index) cmaio_lastfree[tid] = index;
+     }
     else {
       /* Error: File not in use i.e. reference not found */
       rc = -1;

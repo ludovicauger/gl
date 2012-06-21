@@ -183,7 +183,8 @@ cma_info_(const integer4 *unit,
   if (iostuff_debug) fprintf(stderr,"cma_info(%d)\n",index);
 
   if (index >= 0 && index < CMA_get_MAXCMAIO()) {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
 
     if (pcmaio->io.is_inuse && pcmaio->io.read_only) {
       /* Only bin#0 matters currently */

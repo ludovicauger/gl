@@ -1,4 +1,4 @@
-SUBROUTINE PNTERP (ILEV,K_NLEV,PP,POS)
+SUBROUTINE PNTERP (KLEVLIST,KLEV,PP,POS,CDPUNIT)
 
 !**** *PNTERP*
 
@@ -11,22 +11,22 @@ SUBROUTINE PNTERP (ILEV,K_NLEV,PP,POS)
 !       INTERFACE.
 !      ------------
 
-!         CALL PNTERP (ILEV,NLEV,PP,POS)
+!         CALL PNTERP (KLEVLIST,KLEV,PP,POS,CDPUNIT)
 
 !        INPUT
-!         ILEV   -  TABLE OF STANDARD PRESSURE OR HEIGHT LEVELS
-!         NLEV   -  DIMENSION OF ILEV
-!         PP     -  PRESSURE LEVEL
+!         KLEVLIST   - TABLE OF STANDARD PRESSURE OR HEIGHT LEVELS
+!         KLEV       - DIMENSION OF KLEVLIST
+!         PP         - PRESSURE LEVEL
+!         CDPUNIT    - PRESSURE UNIT
 
 !        OUTPUT
-!         IERR   -  ERROR CODE
-!         POS    -  INTERPOLATED POSITION WITHIN TABLE
+!         POS        - INTERPOLATED POSITION WITHIN TABLE
 
 !       METHOD.
 !      ---------
 
-!           IF VALUES OF ILEV INCREASE, HEIGHT ASSUMED, LINEAR IN Z
-!           IF VALUES OF ILEV DECREASE, PRESSURE ASSUMED, LINEAR IN LOGP
+!           IF VALUES OF KLEVLIST INCREASE, HEIGHT ASSUMED, LINEAR IN Z
+!           IF VALUES OF KLEVLIST DECREASE, PRESSURE ASSUMED, LINEAR IN LOGP
 
 !       EXTERNALS.
 !      -----------
@@ -54,52 +54,66 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: ILEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: K_NLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVLIST(KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PP 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POS 
-REAL(KIND=JPRB) :: Z_EPS 
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDPUNIT 
+REAL(KIND=JPRB) :: Z_EPS, ZP, ZPUNIT
 
-DIMENSION ILEV(K_NLEV)
-LOGICAL :: LL_LDOWN
+INTEGER(KIND=JPIM) :: ILEV(KLEV)
+LOGICAL :: LLDOWN
 DATA Z_EPS/0.000001_JPRB/
 
-INTEGER(KIND=JPIM) :: IERR, JLEV, JPOS
+INTEGER(KIND=JPIM) :: JLEV, JPOS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
 
 !                       1.  SETUP
-!                     ------------
+!                           -----
 
 IF (LHOOK) CALL DR_HOOK('PNTERP',0,ZHOOK_HANDLE)
 100 CONTINUE
-IERR=0
-LL_LDOWN=.FALSE.
-IF(ILEV(1) > ILEV(K_NLEV)) LL_LDOWN=.TRUE.
+
+!         1.0   PRESSURE unit
+
+ZPUNIT  = 1.0_JPRB
+IF(CDPUNIT == 'Pa') ZPUNIT = 100.0_JPRB
+
+!         1.1   CHECK IF LEVEL VALUSE INCREASE/DECREASE
+
+LLDOWN=.FALSE.
+IF(KLEVLIST(1) > KLEVLIST(KLEV)) LLDOWN=.TRUE.
+
+!         1.1.1 PRESSURE LEVELS
+
+ZP      = PP          / ZPUNIT
+ILEV(:) = KLEVLIST(:) / ZPUNIT
+
 
 !    -------------------------------------------------------------------
 
 !           2.  CHECK WHETHER VALUE IS OUTSIDE TABLE LIMITS
-!         --------------------------------------------------
+!               -------------------------------------------
 
 200 CONTINUE
-IF(LL_LDOWN) THEN
-  IF(PP >= REAL(ILEV(1))) THEN
+IF(LLDOWN) THEN
+  IF(ZP >= REAL(ILEV(1))) THEN
     POS=1.0_JPRB+Z_EPS
     GO TO 400
   ENDIF
-  IF(PP <= REAL(ILEV(K_NLEV))) THEN
-    POS=REAL(K_NLEV)-Z_EPS
+  IF(ZP <= REAL(ILEV(KLEV))) THEN
+    POS=REAL(KLEV)-Z_EPS
     GO TO 400
   ENDIF
 ELSE
-  IF(PP <= REAL(ILEV(1))) THEN
+  IF(ZP <= REAL(ILEV(1))) THEN
     POS=1.0_JPRB+Z_EPS
     GO TO 400
   ENDIF
-  IF(PP >= REAL(ILEV(K_NLEV))) THEN
-    POS=REAL(K_NLEV)-Z_EPS
+  IF(ZP >= REAL(ILEV(KLEV))) THEN
+    POS=REAL(KLEV)-Z_EPS
     GO TO 400
   ENDIF
 ENDIF
@@ -107,43 +121,43 @@ ENDIF
 !    ------------------------------------------------------------------
 
 !          3.   VALUE IS BETWEEN MAX AND MIN TABLE VALUES
-!         ------------------------------------------------
+!               -----------------------------------------
 
 300 CONTINUE
 
 !         3.2   VALUE IS BETWEEN 2 TABLE VALUES
 
-DO 322 JLEV=1,K_NLEV-1
-IF(LL_LDOWN) THEN
-  IF(PP <= REAL(ILEV(JLEV)).AND.PP >= REAL(ILEV(JLEV+1)))THEN
-    JPOS=JLEV
-    GO TO 324
+DO JLEV=1,KLEV-1
+  IF(LLDOWN) THEN
+    IF(ZP <= REAL(ILEV(JLEV)).AND.ZP >= REAL(ILEV(JLEV+1)))THEN
+      JPOS=JLEV
+      GO TO 324
+    ENDIF
+  ELSE
+    IF(ZP >= REAL(ILEV(JLEV)).AND.ZP <= REAL(ILEV(JLEV+1)))THEN
+      JPOS=JLEV
+      GO TO 324
+    ENDIF
   ENDIF
-ELSE
-  IF(PP >= REAL(ILEV(JLEV)).AND.PP <= REAL(ILEV(JLEV+1)))THEN
-    JPOS=JLEV
-    GO TO 324
-  ENDIF
-ENDIF
-322 CONTINUE
+ENDDO
 324 CONTINUE
 
 !           3.3   INTERPOLATE
 
-IF(LL_LDOWN) THEN
+IF(LLDOWN) THEN
   POS=REAL(JPOS)+&
-   & (LOG(REAL(ILEV(JPOS)))-LOG(PP))/&
+   & (LOG(REAL(ILEV(JPOS)))-LOG(ZP))/&
    & (LOG(REAL(ILEV(JPOS)))-LOG(REAL(ILEV(JPOS+1))))  
 ELSE
   POS=REAL(JPOS)+&
-   & (REAL(ILEV(JPOS))-PP)/&
+   & (REAL(ILEV(JPOS))-ZP)/&
    & (REAL(ILEV(JPOS))-REAL(ILEV(JPOS+1)))  
 ENDIF
 
 !    ------------------------------------------------------------------
 
 !                   4.   EXIT
-!                  -----------
+!                        ----
 
 400 CONTINUE
 IF (LHOOK) CALL DR_HOOK('PNTERP',1,ZHOOK_HANDLE)

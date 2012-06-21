@@ -28,8 +28,8 @@ do js=1,insdef2
   sta2(js)%typ(:)=sta(js)%typ(:)
   sta2(js)%par(:)=sta(js)%par(:)
   sta2(js)%itm(:)=sta(js)%itm(:)
-  sta2(js)%stat(:,:,:)=sta(js)%stat(:,:,:)
-  sta2(js)%pop(:,:)=sta(js)%pop(:,:)
+  sta2(js)%stat(:,:,:,:,:)=sta(js)%stat(:,:,:,:,:)
+  sta2(js)%pop(:,:,:,:)=sta(js)%pop(:,:,:,:)
 enddo
 print*,'copysoft: transferred stat arrays for index range: 1 to ',js
 
@@ -38,6 +38,8 @@ do js=1,insdef
   deallocate(sta(js)%typ,sta(js)%par,sta(js)%itm,sta(js)%stat,sta(js)%pop)
 enddo
 deallocate(sta)
+
+9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 return
 end

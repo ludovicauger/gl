@@ -97,6 +97,9 @@ INTEGER(KIND=JPIM)            ::     dump_count = 0
 !-- Default I/O-method
 INTEGER(KIND=JPIM)            :: def_io_method = 1
 
+!-- Default OpenMP I/O choice (0=off, 1=on)
+INTEGER(KIND=JPIM)            :: def_io_openmp = 0
+
 TYPE db_t
 logical :: inuse
 logical :: newdb
@@ -114,14 +117,14 @@ INTEGER(KIND=JPIM) :: naid  ! 0 or 5 for io_method=4
 INTEGER(KIND=JPIM) :: nfileblocks ! ... of nested iomap-files
 INTEGER(KIND=JPIM) :: CreationDT(0:1)
 INTEGER(KIND=JPIM) :: AnalysisDT(0:1)
-INTEGER(KIND=JPIM) :: Version_Major, Version_Minor
-!!INTEGER_M, pointer :: fsize(:,:) ! glbNpools x ntables
+REAL(KIND=JPRB) :: Version_Major, Version_Minor
 character(len=dbnamelen) :: name
 INTEGER(KIND=JPIM), pointer :: poolidx(:)
 INTEGER(KIND=JPIM), pointer :: ioaid(:,:,:) ! glbNpools x ntables x naid
 INTEGER(KIND=JPIM), pointer :: grpsize(:)   ! IO_GRPSIZE per each ciomap-file ; maxsize <= glbNpools
 character(len=maxvarlen), pointer :: ctables(:) ! cached tablenames; size=ntables
 character(len=maxfilen) , pointer :: ciomap(:) ! Aux. FBLOCK I/O-map files; maxsize <= glbNpools
+REAL(KIND=JPRB), pointer :: io_volume(:)  ! used with IO_OPENMP=1 upon write; size=ntables
 END TYPE db_t
 
 TYPE(db_t), allocatable :: db(:)
@@ -325,6 +328,8 @@ if (ODBMP_myproc < 1 .or. ODBMP_nproc < 1) then
   return
 endif
 
+CALL cODB_init_omp_locks()
+
 CALL codb_putenv('IOASSIGN_INCORE=0')
 if (ODBMP_nproc > 1) then
 !-- Make sure that only one MPI-task reads the IOASSIGN
@@ -358,8 +363,6 @@ db_trace = (trace_on > 0)
 CALL ODBMP_trace(db_trace)
 
 CALL cODB_set_signals()
-
-CALL cODB_init_omp_locks()
 
 CALL util_igetenv('ODB_WRAPCOL', def_wrapcol, wrapcol)
 if (wrapcol <= 0) wrapcol = def_wrapcol
@@ -396,13 +399,13 @@ do j=1,maxhandle
   db(j)%nfileblocks = 0
   db(j)%CreationDT(:) = 0
   db(j)%AnalysisDT(:) = 0
-!!  nullify(db(j)%fsize)
   db(j)%name = '(not defined)'
   nullify(db(j)%poolidx)
   nullify(db(j)%ioaid)
+  nullify(db(j)%grpsize)
   nullify(db(j)%ctables)
   nullify(db(j)%ciomap)
-  nullify(db(j)%grpsize)
+  nullify(db(j)%io_volume)
 enddo
 
 pint      = prt_t( 1, 13, '(1x,a12)', "%s%*lld"//char(0))

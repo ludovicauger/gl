@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'reprod_seqno_4.sql'
 //
-//   Last updated:  18-Mar-2004
+//   Last updated:  05-Jul-2005
 //
 
 SET $tslot = -1;
@@ -12,8 +12,9 @@ CREATE VIEW reprod_seqno_4 AS
   SELECT seqno UPDATED, // The only time seqno is updated ?
          obstype, codetype, // These MUST be be in this order here
          timeslot, date, time,
-         lat, lon, checksum
+         lat, lon,
+	 stalt, statid, checksum
     FROM timeslot_index, index, hdr
    WHERE (timeslot = $tslot OR $tslot = -1)
-   ORDER BY timeslot, obstype, codetype, date, time, lat, lon, checksum
+   ORDER BY timeslot, obstype, codetype, date, time, lat, lon, stalt, statid, checksum
 ;

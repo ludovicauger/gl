@@ -246,8 +246,7 @@ LOGICAL ::  LLDDRAF(KLON)
 
 INTEGER(KIND=JPIM) :: IKB, ITOPM2, JK, JL
 
-REAL(KIND=JPRB) ::   ZCONS2, ZDZ, &
- & ZMFMAX, ZPBMPT, ZRO  
+REAL(KIND=JPRB) ::   ZCONS2, ZDZ, ZMFMAX, ZPBMPT, ZRO, ZDS  
           
 REAL(KIND=JPRB) :: ZRHO            ! air density
 
@@ -412,14 +411,14 @@ DO JK=1,KLEV
     IF(LDCUM(JL).AND.JK <= KCBOT(JL).AND.JK > KCTOP(JL)) THEN
       ZRO=PAPH(JL,JK)/(RD*ZTENH(JL,JK))
       ZDZ=(PAPH(JL,JK)-PAPH(JL,JK-1))/(RG*ZRO)
+      ZDS=(PTEN(JL,JK-1)-PTEN(JL,JK)+RG*ZDZ/RCPD)/ZTENH(JL,JK)
       ZHEAT(JL)=ZHEAT(JL) +&
-       & (  (PTEN(JL,JK-1)-PTEN(JL,JK) + RG*ZDZ/RCPD)/ZTENH(JL,JK)&
-       & +  0.608_JPRB*(PQEN(JL,JK-1)-PQEN(JL,JK))  ) *&
-       & (RG*(PMFU(JL,JK)+PMFD(JL,JK)))/ZRO  
-      PCAPE(JL)=PCAPE(JL) +&
-       & (RG*(PTU(JL,JK)-ZTENH(JL,JK))/ZTENH(JL,JK)&
-       & +RG*0.608_JPRB*(PQU(JL,JK)-ZQENH(JL,JK))&
-       & -RG*PLU(JL,JK) ) * ZDZ  
+       & ( ZDS + 0.608_JPRB*(PQEN(JL,JK-1)-PQEN(JL,JK)) ) *&
+       & (RG*(PMFU(JL,JK)+PMFD(JL,JK)))/ZRO 
+      PCAPE(JL)=PCAPE(JL) + RG &
+       & *( (PTU(JL,JK)/ZTENH(JL,JK)-1.0_JPRB)&
+       & +0.608_JPRB*(PQU(JL,JK)-ZQENH(JL,JK))&
+       & -PLU(JL,JK) ) * ZDZ      
     ENDIF
   ENDDO
 ENDDO

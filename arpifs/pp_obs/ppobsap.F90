@@ -35,6 +35,7 @@ SUBROUTINE PPOBSAP(KDLEN,KDBDY,KSET,KLEN,KDCOUNT,KPNLV,CDPAR,KOBSTYPE,&
 !        F.Taillefer 00-09-10 : use of ODB instead of CMAFOC
 !        R. El Khatib : 01-08-07 Pruning options
 !        Y. Bouteloup : 05-01-13  Introduction of cloud condensate liquid and ice
+!        Y. Bouteloup : 05-12-25  Set ZXF5 to 0 for security.
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -120,6 +121,7 @@ DO JOBS=1,KLEN
   ZTS00(JOBS)=ZTS2(JOBS)
 ENDDO
 
+ZXF5(:,:) = 0.0_JPRB
 CALL APACHE(LLNIVP,KDLEN,1,KLEN,NFLEVG,KDCOUNT,&
  & PTF5,PQF5,PUF5,PVF5,PRESH5(1,NFLEVG),POROG,VAH,VBH,&
  & PCLWF5,PCIWF5,ZXF5,ZXF5,ZXF5,ZXF5,ZXF5,ZXF5,ZXF5,ZXF5,&

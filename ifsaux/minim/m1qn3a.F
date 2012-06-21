@@ -278,7 +278,8 @@ c
           r1=sqrt(1./ys)
           sbar(jcour)%data = r1 * sbar(jcour)%data
           ybar(jcour)%data = r1 * ybar(jcour)%data
-          if (.not.inmemo) call ystbl (.true.,ybar,sbar,n,jmax)
+          if (.not.inmemo) stop 'ystbl:dead code'
+c         if (.not.inmemo) call ystbl (.true.,ybar,sbar,n,jmax)
 c
 c         --- compute the scalar or diagonal preconditioner
 c

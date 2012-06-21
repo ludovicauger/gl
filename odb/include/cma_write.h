@@ -15,7 +15,8 @@ FUNC_NAME(const integer4 *unit,
   if (iostuff_debug) fprintf(stderr,"%s(%d,w=%d) ", FUNC_STR, *unit, *kbufsize);
 
   if (index >= 0 && index < CMA_get_MAXCMAIO()) {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
 
     if (pcmaio->io.is_inuse) {
       if (pcmaio->io.read_only) {
@@ -33,28 +34,34 @@ FUNC_NAME(const integer4 *unit,
 	if (iostuff_stat) IOtimes(NULL);
 #if TYPE_ID == real_8
 	{
-	  static Boolean check_it = true;
+	  static volatile Boolean check_it = true;
+	  cma_set_lock_();
 	  if (check_it) {
+	    Boolean tsek = true;
 	    char *filename = pbin->true_name;
 	    rc = bufsize;
 	    CMA_flpchecker(FUNC_STR, 2, filename,
 			   pbuf, pbin->filepos, &rc,
-			   &check_it);
+			   &tsek);
+	    check_it = tsek;
 	    if (rc == -7) {
 	      /* Error : Invalid flp values were detected */
 	      goto finish;
 	    }
 	  }
+	  cma_unset_lock_();
 	}
 
 	if (pcmaio->io.scheme == internal) {
 	  int bytes_in, bytes_out;
 
+	  cma_set_lock_();
 	  rc = pcma(NULL, fp,
 		    pcmaio->io.packmethod,
 		    pbuf, bufsize,
 		    NULL,
 		    &bytes_in, &bytes_out);	
+	  cma_unset_lock_();
 
 	  if (rc >= 0) {
 	    rc = bytes_in/sizeof(DATA_TYPE);

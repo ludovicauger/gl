@@ -13,11 +13,11 @@ typedef struct known_cmd_t {
 char *
 IOknowncmd(const char *label, Boolean read_only, Boolean *has_incore, char **suffix)
 {
-  static Known_CMD kcmd[] = {
+  static const Known_CMD kcmd[] = {
     { "#gzip",
       "gzip -c "  , " > %s", 
       "gunzip -c ", " < %s" , 
-      ".gz", true }, /* testing with zlib soon */
+      ".gz", true }, /* testing with zlib soon (.. hmm, when did I promise this? 5 years ago to please some people ;-?) */
     { "#bzip2",
       "bzip2 -c "  , " > %s", 
       "bunzip2 -c ", " < %s", 
@@ -29,7 +29,11 @@ IOknowncmd(const char *label, Boolean read_only, Boolean *has_incore, char **suf
     { "#pack",
       "pack -f "  , " %s", 
       "unpack ", " %s" , 
-      ".z", false},
+      ".z", false },
+    { "#pkzip",
+      "gzip -c "  , " %s", 
+      "gunzip -c ", " %s" , 
+      ".zip", false },
     { "#pcma",
       "pcma  -w 1m ", " -o %s", 
       "upcma -r 1m ", " -i %s", 
@@ -63,7 +67,7 @@ IOknowncmd(const char *label, Boolean read_only, Boolean *has_incore, char **suf
     }
     
     for (;;) {
-      Known_CMD *pcmd = &kcmd[j];
+      const Known_CMD *pcmd = &kcmd[j];
       
       if (!pcmd->label) break;
       

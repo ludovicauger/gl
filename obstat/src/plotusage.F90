@@ -106,32 +106,32 @@ call psetc('SUBPAGE_MAP_PROJECTION','NONE')
 !
 ! horizontal axis
 if (loverlay) then
-  write(clab1(1),'(i8,''  TOTAL------'')') sta(js)%pop(idxtot,jitm)
-  write(clab1(2),'(i8,''  USED-------'')') sta(js)%pop(idxuse,jitm)
-  write(clab1(3),'(i8,''  VARQC------'')') sta(js)%pop(idxvqc,jitm)
-  write(clab1(4),'(i8,''  REJ--------'')') sta(js)%pop(idxfai,jitm)
-  write(clab1(5),'(i8,''  BLK--------'')') sta(js)%pop(idxblk,jitm)
-  write(clab1(6),'(i8,''  PASS-------'')') sta(js)%pop(idxpas,jitm)
+  write(clab1(1),'(i8,''  TOTAL------'')') sta(js)%pop(idxtot,1,1,jitm)
+  write(clab1(2),'(i8,''  USED-------'')') sta(js)%pop(idxuse,1,1,jitm)
+  write(clab1(3),'(i8,''  VARQC------'')') sta(js)%pop(idxvqc,1,1,jitm)
+  write(clab1(4),'(i8,''  REJ--------'')') sta(js)%pop(idxfai,1,1,jitm)
+  write(clab1(5),'(i8,''  BLK--------'')') sta(js)%pop(idxblk,1,1,jitm)
+  write(clab1(6),'(i8,''  PASS-------'')') sta(js)%pop(idxpas,1,1,jitm)
 
   write(clab(1),'(''(ref='',i8,'') '',a)') &
-   sta2(js2)%pop(idxtot,jitm),trim(clab1(1))
+   sta2(js2)%pop(idxtot,1,1,jitm),trim(clab1(1))
   write(clab(2),'(''(ref='',i8,'') '',a)') &
-   sta2(js2)%pop(idxuse,jitm),trim(clab1(2)) 
+   sta2(js2)%pop(idxuse,1,1,jitm),trim(clab1(2)) 
   write(clab(3),'(''(ref='',i8,'') '',a)') &
-   sta2(js2)%pop(idxvqc,jitm),trim(clab1(3))
+   sta2(js2)%pop(idxvqc,1,1,jitm),trim(clab1(3))
   write(clab(4),'(''(ref='',i8,'') '',a)') &
-   sta2(js2)%pop(idxfai,jitm),trim(clab1(4))
+   sta2(js2)%pop(idxfai,1,1,jitm),trim(clab1(4))
   write(clab(5),'(''(ref='',i8,'') '',a)') &
-   sta2(js2)%pop(idxblk,jitm),trim(clab1(5))
+   sta2(js2)%pop(idxblk,1,1,jitm),trim(clab1(5))
   write(clab(6),'(''(ref='',i8,'') '',a)') &
-   sta2(js2)%pop(idxpas,jitm),trim(clab1(6))
+   sta2(js2)%pop(idxpas,1,1,jitm),trim(clab1(6))
 else
-  write(clab(1),'(i8,''  TOTAL------'')') sta(js)%pop(idxtot,jitm)
-  write(clab(2),'(i8,''  USED-------'')') sta(js)%pop(idxuse,jitm)
-  write(clab(3),'(i8,''  VARQC------'')') sta(js)%pop(idxvqc,jitm)
-  write(clab(4),'(i8,''  REJ--------'')') sta(js)%pop(idxfai,jitm)
-  write(clab(5),'(i8,''  BLK--------'')') sta(js)%pop(idxblk,jitm)
-  write(clab(6),'(i8,''  PASS-------'')') sta(js)%pop(idxpas,jitm)
+  write(clab(1),'(i8,''  TOTAL------'')') sta(js)%pop(idxtot,1,1,jitm)
+  write(clab(2),'(i8,''  USED-------'')') sta(js)%pop(idxuse,1,1,jitm)
+  write(clab(3),'(i8,''  VARQC------'')') sta(js)%pop(idxvqc,1,1,jitm)
+  write(clab(4),'(i8,''  REJ--------'')') sta(js)%pop(idxfai,1,1,jitm)
+  write(clab(5),'(i8,''  BLK--------'')') sta(js)%pop(idxblk,1,1,jitm)
+  write(clab(6),'(i8,''  PASS-------'')') sta(js)%pop(idxpas,1,1,jitm)
 endif
 call psetc('AXIS_ORIENTATION','HORIZONTAL')
 call psetc('AXIS_POSITION','BOTTOM')
@@ -156,8 +156,8 @@ call psetc('AXIS_ORIENTATION','VERTICAL')
 call psetc('AXIS_POSITION','LEFT')
 ! Find absolute max value
 zmin=0.
-zmax=sta(js)%pop(idxtot,jitm)
-if (loverlay) zmax=max(float(sta2(js2)%pop(idxtot,jitm)),zmax)
+zmax=sta(js)%pop(idxtot,1,1,jitm)
+if (loverlay) zmax=max(float(sta2(js2)%pop(idxtot,1,1,jitm)),zmax)
 if (abs(zmin-zmax)<1.e-6) zmax=zmin+1.  ! security
 call defaxis(zmin,zmax,zint,zunit)
 call psetr('AXIS_MIN_VALUE',0. )
@@ -180,12 +180,12 @@ if (loverlay) then
   call pset1r('GRAPH_BAR_X_VALUES',(/1.,2.,3.,4.,5.,6./)           ,6)
   call pset1r('GRAPH_BAR_Y_LOWER_VALUES',(/0.,0.,0.,0.,0.,0./)     ,6)
          ztmp = &
-         (/float(sta2(js2)%pop(idxtot,jitm)), &
-           float(sta2(js2)%pop(idxuse,jitm)), &
-           float(sta2(js2)%pop(idxvqc,jitm)), &
-           float(sta2(js2)%pop(idxfai,jitm)), &
-           float(sta2(js2)%pop(idxblk,jitm)), &
-           float(sta2(js2)%pop(idxpas,jitm))      /)
+         (/float(sta2(js2)%pop(idxtot,1,1,jitm)), &
+           float(sta2(js2)%pop(idxuse,1,1,jitm)), &
+           float(sta2(js2)%pop(idxvqc,1,1,jitm)), &
+           float(sta2(js2)%pop(idxfai,1,1,jitm)), &
+           float(sta2(js2)%pop(idxblk,1,1,jitm)), &
+           float(sta2(js2)%pop(idxpas,1,1,jitm))/) 
   call pset1r('GRAPH_BAR_Y_UPPER_VALUES', ztmp, 6)
   call pgraph
 endif
@@ -199,12 +199,12 @@ call psetc('GRAPH_BAR_LINE_STYLE','SOLID')
 call pset1r('GRAPH_BAR_X_VALUES',(/1.,2.,3.,4.,5.,6./)           ,6)
 call pset1r('GRAPH_BAR_Y_LOWER_VALUES',(/0.,0.,0.,0.,0.,0./)     ,6)
        ztmp = &
-       (/float(sta(js)%pop(idxtot,jitm)), &
-         float(sta(js)%pop(idxuse,jitm)), &
-         float(sta(js)%pop(idxvqc,jitm)), &
-         float(sta(js)%pop(idxfai,jitm)), &
-         float(sta(js)%pop(idxblk,jitm)), &
-         float(sta(js)%pop(idxpas,jitm))      /)
+       (/float(sta(js)%pop(idxtot,1,1,jitm)), &
+         float(sta(js)%pop(idxuse,1,1,jitm)), &
+         float(sta(js)%pop(idxvqc,1,1,jitm)), &
+         float(sta(js)%pop(idxfai,1,1,jitm)), &
+         float(sta(js)%pop(idxblk,1,1,jitm)), &
+         float(sta(js)%pop(idxpas,1,1,jitm))/)
 call pset1r('GRAPH_BAR_Y_UPPER_VALUES', ztmp, 6) 
 call pgraph
 
@@ -223,22 +223,22 @@ loopitems : do jitm=1,min(2,sta(js)%nbitm)
   call psetc('SUBPAGE_MAP_PROJECTION','NONE')
   !
   ! prepare values to plot
-  zpop=max(float(sta(js)%pop(idxtot,jitm)),ztiny)
-  zbia=sta(js)%stat(1,jitm,idxavg)/zpop
-  zrms=sqrt(sta(js)%stat(1,jitm,idxrms)/zpop)
+  zpop=max(float(sta(js)%pop(idxtot,1,1,jitm)),ztiny)
+  zbia=sta(js)%stat(1,1,1,jitm,idxavg)/zpop
+  zrms=sqrt(sta(js)%stat(1,1,1,jitm,idxrms)/zpop)
   zstd=sqrt( zrms**2 - zbia**2 )
-  zpopu=max(float(sta(js)%pop(idxuse,jitm)),ztiny)
-  zbiau=sta(js)%stat(2,jitm,idxavg)/zpopu
-  zrmsu=sqrt(sta(js)%stat(2,jitm,idxrms)/zpopu)
+  zpopu=max(float(sta(js)%pop(idxuse,1,1,jitm)),ztiny)
+  zbiau=sta(js)%stat(2,1,1,jitm,idxavg)/zpopu
+  zrmsu=sqrt(sta(js)%stat(2,1,1,jitm,idxrms)/zpopu)
   zstdu=sqrt( zrmsu**2 - zbiau**2 )
   if (loverlay) then
-    zpop2=max(float(sta2(js2)%pop(idxtot,jitm)),ztiny)
-    zbia2=sta2(js2)%stat(1,jitm,idxavg)/zpop2
-    zrms2=sqrt(sta2(js2)%stat(1,jitm,idxrms)/zpop2)
+    zpop2=max(float(sta2(js2)%pop(idxtot,1,1,jitm)),ztiny)
+    zbia2=sta2(js2)%stat(1,1,1,jitm,idxavg)/zpop2
+    zrms2=sqrt(sta2(js2)%stat(1,1,1,jitm,idxrms)/zpop2)
     zstd2=sqrt( zrms2**2 - zbia2**2  )
-    zpopu2=max(float(sta2(js2)%pop(idxuse,jitm)),ztiny)
-    zbiau2=sta2(js2)%stat(2,jitm,idxavg)/zpopu2
-    zrmsu2=sqrt(sta2(js2)%stat(2,jitm,idxrms)/zpopu2)
+    zpopu2=max(float(sta2(js2)%pop(idxuse,1,1,jitm)),ztiny)
+    zbiau2=sta2(js2)%stat(2,1,1,jitm,idxavg)/zpopu2
+    zrmsu2=sqrt(sta2(js2)%stat(2,1,1,jitm,idxrms)/zpopu2)
     zstdu2=sqrt( zrmsu2**2 - zbiau2**2 )
   endif
  

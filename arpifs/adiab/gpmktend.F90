@@ -47,13 +47,13 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !      Original : 95-03-02 (From CPGLAG)
 !      Modified 96-03 by A. Untch : grid-point prognostic ozone (EC)
 !      Modified 98-01-09 by E. Holm : Introduced spectral ozone
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad and D. Salmond (Feb 2006): adapt to LPC_FULL.
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
@@ -66,19 +66,28 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
+INTEGER(KIND=JPIM) :: IYGFLC_MP9(YGFL%NUMFLDS)
 INTEGER(KIND=JPIM) :: JLEV, JROF, JGFL
 REAL(KIND=JPRB) :: ZTS_R
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+#include "define_pointers_mp9.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPMKTEND',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IF(CDLOCK /= 'GPMKTEND') CALL ABOR1('GPMKTEND WRONG NUMBER OF ARGUMENTS')
+
+CALL DEFINE_POINTERS_MP9(KYGFLC_MP9=IYGFLC_MP9)
 
 ZTS_R=1.0_JPRB/PTSPHY
 DO JLEV=1,NFLEVG
@@ -94,7 +103,7 @@ DO JGFL=1,YGFL%NUMFLDS
     DO JLEV=1,NFLEVG
       DO JROF=KST,KEND
         PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)=(PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)-&
-         & PGFL(JROF,JLEV,YGFLC(JGFL)%MP9))*ZTS_R  
+         & PGFL(JROF,JLEV,IYGFLC_MP9(JGFL)))*ZTS_R  
       ENDDO
     ENDDO
   ENDIF

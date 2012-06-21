@@ -28,9 +28,10 @@
 !              ------------
 !
 USE MODD_ISBA_n,     ONLY : NPATCH, XLE
-USE MODD_DIAG_ISBA_n,ONLY : N2M, LSURF_BUDGET,                                & 
+USE MODD_DIAG_ISBA_n,ONLY : N2M, LSURF_BUDGET, LCOEF,                         & 
                             XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX,             &
-                            XAVG_RI, XAVG_T2M, XAVG_Q2M, XAVG_ZON10M,         &
+                            XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,               &
+                            XAVG_T2M, XAVG_Q2M, XAVG_ZON10M,                  &
                             XAVG_MER10M,                                      &
                             XRN, XH, XGFLUX,                                  &
                             XRI, XT2M, XQ2M, XZON10M, XMER10M
@@ -53,7 +54,8 @@ USE MODD_DIAG_EVAP_ISBA_n,ONLY : XRNC, XAVG_RNC, XHC, XAVG_HC,                &
 
 USE MODD_CH_ISBA_n,    ONLY : XDEP, CCH_DRY_DEP, LCH_BIO_FLUX, CCH_NAMES, NBEQ
 USE MODD_GR_BIOG_n,    ONLY : XFISO,XFMONO
-USE MODD_DST_n,        ONLY : CDSTYN, XSFDST, NDSTMDE
+USE MODD_DST_n
+USE MODD_DST_SURF
 
 !
 !
@@ -276,6 +278,31 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_MER10M(:),IRESP,HCOMMENT=YCOMMENT)
 !
 END IF
 !----------------------------------------------------------------------------
+!
+!
+!*       4.     Transfer coefficients
+!               ---------------------
+!
+IF (LCOEF) THEN
+
+YRECFM='CD_ISBA'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_CD(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='CH_ISBA'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_CH(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='CE_ISBA'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_CE(:),IRESP,HCOMMENT=YCOMMENT)
+!
+ENDIF
+!
+
 !----------------------------------------------------------------------------
 !
 !*       2.     Richardson number (for each patch)

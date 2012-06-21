@@ -103,17 +103,13 @@ C     --------------
 C
 C          NONE.
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
-     1          JSEC4=   2,JELEM=80000,JSUBS=400,JCVAL=150 ,JBUFL=64000,
-#ifdef JBPW_64
-     2          JBPW =  64,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#else
-     2          JBPW =  32,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#endif
-     3          JWORK=360000,JKEY=46)
+#include "bpar.h"
 C
       DIMENSION KSUP(JSUP),KEY(JKEY)
 C
@@ -124,12 +120,14 @@ C     ------------------------------------------------------------------
 C
 C*          1.   PRINT SECTION 2.
 C                ----------------
+      IF (LHOOK) CALL DR_HOOK('BBUPRS2',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
       YFM='(1H ,A,TR0,A)'
 C
       IF(KSUP(2).LE.1) THEN
          WRITE(KNT) 'PRTKEY : RDB KEY NOT DEFINED IN SECTION 2.'
+         IF (LHOOK) CALL DR_HOOK('BBUPRS2',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -210,6 +208,7 @@ C
          IDD=INDEX(CIDENT,' ')
          IF(IDD.EQ.0) IDD=10
          IDD=10-IDD
+         IF (IDD <= 0) GOTO 202
          WRITE(YFM(10:10),'(I1)',ERR=202) IDD
          GO TO 203
  202     YFM(10:10)='9'
@@ -222,7 +221,7 @@ C
          WRITE(KNT,'(1H ,A,I9)') 'DAY    (MDB ARRIVAL)      ', KEY(30)
          WRITE(KNT,'(1H ,A,I9)') 'HOUR   (MDB ARRIVAL)      ', KEY(31)
          WRITE(KNT,'(1H ,A,I9)') 'MINUTE (MDB ARRIVAL)      ', KEY(32)
-         WRITE(KNT,'(1H ,A,I9)') 'SECOND (MDB ARRIVAL       ', KEY(33)
+         WRITE(KNT,'(1H ,A,I9)') 'SECOND (MDB ARRIVAL)      ', KEY(33)
          WRITE(KNT,'(1H ,A,I9)') 'CORRECTION NUMBER         ', KEY(34)
          WRITE(KNT,'(1H ,A,I9)') 'PART OF MESSAGE           ', KEY(35)
          WRITE(KNT,'(1H ,A,I9)') 'CORRECTION NUMBER         ', KEY(37)
@@ -234,5 +233,6 @@ C
          WRITE(KNT,'(1H ,A,I9)') 'QUALITY CONTROL % CONF    ', KEY(46)
       END IF
 C
+      IF (LHOOK) CALL DR_HOOK('BBUPRS2',1,ZHOOK_HANDLE)
       RETURN
       END

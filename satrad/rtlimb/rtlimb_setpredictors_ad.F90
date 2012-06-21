@@ -13,6 +13,7 @@ Subroutine rtlimb_setpredictors_ad( &
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0   04/11/2003  Original (N Bormann)
+  !        19/12/2005  Modifications for MLS   (N. Bormann)
   !
 
   Use rtlimb_types, Only :    &
@@ -20,6 +21,9 @@ Subroutine rtlimb_setpredictors_ad( &
         rtlimb_coef,          &
         geometry_Type,        &
         predictors_Type
+
+  Use rtlimb_const, Only :    &
+       & gas_id_mixed
 
   Use parkind1, Only : jpim,    jprb
 
@@ -48,6 +52,7 @@ Subroutine rtlimb_setpredictors_ad( &
 
   ! scaled by reference profile
   Real(Kind=jprb) :: tr(prof % nlevels)
+  Real(Kind=jprb) :: ta(prof % nlevels)
   Real(Kind=jprb) :: wr(prof % nlevels)
   Real(Kind=jprb) :: or(prof % nlevels)
   Real(Kind=jprb) :: tr_cg(prof % nlevels)
@@ -78,6 +83,7 @@ Subroutine rtlimb_setpredictors_ad( &
   Real(Kind=jprb) :: o_ad(prof % nlevels)
 
   Real(Kind=jprb) :: tr_ad(prof % nlevels)
+  Real(Kind=jprb) :: ta_ad(prof % nlevels)
   Real(Kind=jprb) :: wr_ad(prof % nlevels)
   Real(Kind=jprb) :: or_ad(prof % nlevels)
   Real(Kind=jprb) :: tr_cg_ad(prof % nlevels)
@@ -122,6 +128,8 @@ Subroutine rtlimb_setpredictors_ad( &
   Do level=1, prof % nlevels
     tr(level) = t( level ) / coef % tstar(levels ( level) )
     wr(level) = w( level ) / coef % wstar(levels ( level) )
+    j = coef % fmv_gas_pos(gas_id_mixed)
+    ta(level) = prof % t( level ) / coef % ref_prfl_t (levels ( level), j )
   End Do
   ! if no input O3 profile, set to reference value (or =1)
   If ( prof % ozone_Data .And. coef % nozone > 0 ) Then
@@ -256,6 +264,7 @@ Subroutine rtlimb_setpredictors_ad( &
   w_ad(:)      = 0.0_jprb
   o_ad(:)      = 0.0_jprb
   tr_ad(:)     = 0.0_jprb
+  ta_ad(:)     = 0.0_jprb
   wr_ad(:)     = 0.0_jprb
   or_ad(:)     = 0.0_jprb
   tr_cg_ad(:)  = 0.0_jprb
@@ -310,6 +319,12 @@ Subroutine rtlimb_setpredictors_ad( &
   ! to the reference profile values 
   If ( coef % nozone > 0 ) Then
      sec_or(:)    = spth(:) * or(:)
+
+     If ( predictors % nozone > 13 ) Then
+       spth_ad(:) = spth_ad(:) + or(:)**0.25_jprb * predictors_ad % ozone(14,:)
+       or_ad(:)   = or_ad(:)   + spth(:) * 0.25_jprb * or(:)**(-0.75_jprb) &
+                    * predictors_ad % ozone(14,:)
+     Endif
 
      otw_ad(:) = otw_ad(:) + 2._jprb* otw(:)          * predictors_ad % ozone(13,:)
 
@@ -418,6 +433,17 @@ Subroutine rtlimb_setpredictors_ad( &
 
   !4.1 mixed gases
   !---
+
+  If( predictors % nmixed > 11 )Then
+    tr_ad(:) = tr_ad(:) - predictors_ad % mixedgas(14,:)/tr(:)**2
+    spth_ad(:) = spth_ad(:) + 0.5_jprb * tr(:)/Sqrt(spth(:) * tr(:))     &
+                 * predictors_ad % mixedgas(13,:)
+    tr_ad(:) = tr_ad(:) + 0.5_jprb * spth(:)/Sqrt(spth(:) * tr(:))       &
+                 * predictors_ad % mixedgas(13,:)
+    spth_ad(:) = spth_ad(:) + ta(:) * predictors_ad % mixedgas(12,:)
+    ta_ad(:) = ta_ad(:) + spth(:) * predictors_ad % mixedgas(12,:)
+  End If
+
 
   tw_ad(:) = tw_ad(:) + 2._jprb* tw(:)         * predictors_ad % mixedgas(11,:)
 
@@ -562,7 +588,10 @@ Subroutine rtlimb_setpredictors_ad( &
                                                          * wr_ad( level )
 
     t_ad( level ) = t_ad( level ) + 1._jprb/coef % tstar(levels ( level))   &
-                                                         * tr_ad( level )    
+                                                         * tr_ad( level ) 
+    j = coef % fmv_gas_pos(gas_id_mixed)
+    prof_ad % t( level ) = prof_ad % t( level ) &
+      &     + ta_ad( level )/coef % ref_prfl_t (levels ( level), j )  
   End Do
 
   ! 1 profile layer quantities

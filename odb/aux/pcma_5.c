@@ -45,7 +45,7 @@ pcma_5_dbls(const double cma[],    /* double CMA[] */
 
   rc = count;
 
- finish:
+  /* finish: */
   return rc;
 }
 
@@ -373,7 +373,7 @@ upcma_5(int swp,
 
   rc = endcma-stacma;
 
- finish:
+  /* finish: */
 
   /* Upon successful completion returns no. of uint CMA-words unpacked */
 

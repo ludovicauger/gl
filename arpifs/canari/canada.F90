@@ -124,6 +124,10 @@ INTEGER(KIND=JPIM) :: IAD, IBP, IFLAG, IFLG, IITER, IIV, INUW,&
 REAL(KIND=JPRB) :: ZA2, ZKZ, ZNU2, ZVAR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTERFACE
+#include "mxmaop.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
 #include "caimma.intfb.h"
 #include "cainsu.intfb.h"
@@ -132,7 +136,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "casgva.intfb.h"
 #include "cassva.intfb.h"
 #include "catrma.intfb.h"
-#include "mxmaop.intfb.h"
 
 #include "qabitu.h"
 #include "qavari.h"

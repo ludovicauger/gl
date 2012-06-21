@@ -84,6 +84,7 @@ SUBROUTINE RADINT15 (KST, KEND, KGL1, KGL2, KPROMA,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Alias       19-09-2005 Sulfate aerosols (Hu Rong Ming)
 
 !-----------------------------------------------------------------------
 
@@ -131,7 +132,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KPROMA,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLFR(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQO3(KPROMA,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KPROMA,KLEV,5) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KPROMA,KLEV,6)
 REAL(KIND=JPRB)                  :: PCLON(KPROMA) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PSLON(KPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDP(KPROMA,KLEV) 
@@ -179,7 +180,7 @@ REAL(KIND=JPRB) :: ZRALD  (KRPROMA,2)&
  & , ZRSLM  (KRPROMA)&
  & , ZRHPR  (KRPROMA,KLEV+1) &
  & , ZRHTI  (KRPROMA,KLEV+1)&
- & , ZRAER  (KRPROMA,KLEV,5)&
+ & , ZRAER  (KRPROMA,KLEV,6)&
  & , ZRCLC  (KRPROMA,KLEV)&
  & , ZRIWA  (KRPROMA,KLEV)&
  & , ZRLWA  (KRPROMA,KLEV)&
@@ -203,7 +204,7 @@ REAL(KIND=JPRB) :: ZSALD  (KSPROMA,2)&
  & , ZSSLM  (KSPROMA)&
  & , ZSHPR  (KSPROMA,KLEV+1)&
  & , ZSHTI  (KSPROMA,KLEV+1)&
- & , ZSAER  (KSPROMA,KLEV,5)&
+ & , ZSAER  (KSPROMA,KLEV,6)&
  & , ZSCLC  (KSPROMA,KLEV)&
  & , ZSIWA  (KSPROMA,KLEV)&
  & , ZSLWA  (KSPROMA,KLEV)&
@@ -232,7 +233,7 @@ INTEGER(KIND=JPIM) :: INDC(-JPRADCW:JPRADCE,0:NDLON)
 REAL(KIND=JPRB) :: ZWORK2((3*(KLEV+1)+5)*NDLON)
 !------------------     
 REAL(KIND=JPRB),TARGET :: ZWKFGD(NDLON+2,(9*KLEV+ 9))
-REAL(KIND=JPRB) :: ZPAER (NDLON+2,KLEV,5), ZPQO3 (NDLON+2,KLEV)
+REAL(KIND=JPRB) :: ZPAER (NDLON+2,KLEV,6), ZPQO3 (NDLON+2,KLEV)
 !     ------------------------------------------------------------------
 
 !*       0.3   POINTERED ARRAYS FOR FFT FILTERING OF RAD. I/O
@@ -439,7 +440,7 @@ DO JGL=KGL1,KGL2
         ZPQO3(ILFU,JK)=PQO3(JL,JK)* PDP(JL,JK)* RMD/RMO3
       ENDDO
     ENDDO
-    DO JM=1,5
+    DO JM=1,6
       DO JK=1,KLEV
         ILFU=0
         DO JL=IBEG,IEND
@@ -691,6 +692,7 @@ DO JGL=KGL1,KGL2
         ZSAER(JL+IOFF,JK,3) =ZPAER (JL,JK,3)
         ZSAER(JL+IOFF,JK,4) =ZPAER (JL,JK,4)
         ZSAER(JL+IOFF,JK,5) =ZPAER (JL,JK,5)
+        ZSAER(JL+IOFF,JK,6) =ZPAER (JL,JK,6)
         ZSOZ(JL+IOFF,JK)    =ZPQO3 (JL,JK)
       ENDDO
     ENDDO
@@ -780,6 +782,7 @@ DO JRL=1,IRLONR,KRPROMA
       ZRAER (JL,JK,3)=ZSAER (JRL+JL-1,JK,3)
       ZRAER (JL,JK,4)=ZSAER (JRL+JL-1,JK,4)
       ZRAER (JL,JK,5)=ZSAER (JRL+JL-1,JK,5)
+      ZRAER (JL,JK,6)=ZSAER (JRL+JL-1,JK,6)
       ZROZ  (JL,JK)  =ZSOZ  (JRL+JL-1,JK)
       ZRQS  (JL,JK)  =ZSQS  (JRL+JL-1,JK)
       ZRWV  (JL,JK)  =ZSWV  (JRL+JL-1,JK)

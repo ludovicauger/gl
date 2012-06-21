@@ -52,6 +52,7 @@
 !                  JMA  aout 02
 !                  JMA  oct  02
 !                  JMA  nov 05
+!                  JMA  jan 06
 !------------------------------------------------------------------
 !
         IMPLICIT NONE
@@ -66,9 +67,12 @@
         INTEGER :: INUMOD
         INTEGER :: ISCI
         INTEGER :: ISCIZ
+        INTEGER :: IHCTPI
         CHARACTER (LEN=4) :: CAT
         CHARACTER (LEN=5) :: CATS
         CHARACTER (LEN=5) :: CATZ
+        CHARACTER (LEN=5) :: CDEC
+!         decalage pour prevision CTPINI
         CHARACTER (LEN=7) :: CBAVAR
         CHARACTER (LEN=3) :: CBAVE
         CHARACTER (LEN=6) :: COMPA
@@ -114,7 +118,7 @@
         CHARACTER  (LEN=24) :: CDNOM
         INTEGER  :: IULNAM=4
       NAMELIST /NAML/INUMOD,LLBAVE,NBDOM,CDNOMF,
-     & CLFSORT,CHOPER,ISCI,ISCIZ
+     & CLFSORT,CHOPER,ISCI,ISCIZ,IHCTPI
 !      namelist sur fort.4 ou doit se trouver la liste des fichiers ..
 !
 ! 
@@ -164,6 +168,7 @@
         INUMOD=-999
         ISCI=85   
         ISCIZ=0
+        IHCTPI=0
         CHOPER='K'
 ! nombre de domaine
         NBDOM=1
@@ -194,7 +199,8 @@
          READ(UNIT=ILEC,FMT='(A5,I3.3)',ERR=100,END=100) CATS,ISCI
 !    pour la prevision PEACE
          READ(UNIT=ILEC,FMT='(A5,I3.3)',ERR=100,END=100) CATZ,ISCIZ
-!
+!    pout ka prevision CTPINI
+         READ(UNIT=ILEC,FMT='(A5,I3.3)',ERR=100,END=100) CDEC,IHCTPI
 100     CONTINUE
 !
 !        initialisation par defaut de lecture 
@@ -406,7 +412,7 @@
 !    	5.0/ PREFACE DU FICHIER GRIB
 !
 	CALL PROFAC(KDATE,INUMOD,ISCI,ISCIZ,PLATS,PLATN,
-     &      PLONW,PLONE,INXLON,INLATI,KSEC1,KSEC2,KFCC)
+     &      PLONW,PLONE,INXLON,INLATI,KSEC1,KSEC2,IHCTPI)
 !
 !      6.0 / TRAITEMENT DES CHAMPS
 !
@@ -416,7 +422,7 @@
 !
 	CALL PROLEC(IUFD,ICHAAL,IULSOR,INXLON,INLATI,
      &               KDATE,CDOMT,ICHALU,LLBAVE,
-     &   KSEC1,KSEC2,KFCC,CHOPER)
+     &   KSEC1,KSEC2,KFCC,CHOPER,IHCTPI)
 !
 	WRITE(KULOUT,*) ' NOMBRE DE CHAMPS LU ET ECRITS ',ICHALU
 !

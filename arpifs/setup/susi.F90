@@ -264,8 +264,17 @@ WRITE(KULOUT,481) SITR,SIPR,(J,VAH(J-1),VBH(J-1),SIVP(J),J=1,NFLEVG)
 WRITE(KULOUT,482) ZTES
 482 FORMAT(///'0LARGEST IMAGINARY PART OF EIGENVALUES:',G13.5)
 IF (ZTES /= 0.0_JPRB) THEN
+  ! * Print the imaginary part of eigenvalues.
   WRITE(UNIT=KULOUT,FMT='('' IMAGINARY PARTS OF EIGENVALUES'')')
   WRITE(KULOUT,FMT='(14(1X,E8.2))')(ZFI(NFLEVG+1-J),J=1,NFLEVG)
+  ! * For the non-zero imaginary parts, print the eigenvectors.
+  DO JL2=1,NFLEVG
+    IF (ABS(ZFI(NFLEVG+1-JL2)) > 0.0_JPRB) THEN
+      WRITE(UNIT=KULOUT,FMT='(1X)')
+      WRITE(KULOUT,FMT='(A,I4)') ' SIMO for VP number ',JL2
+      WRITE(KULOUT,FMT='(14(1X,E8.2))')(SIMO(JL1,JL2),JL1=1,NFLEVG)
+    ENDIF
+  ENDDO
   WRITE(UNIT=KULOUT,FMT='(1X)')
   CALL ABOR1(' SUSI: Eigenvalues of B are not all real > 0')
 ENDIF

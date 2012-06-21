@@ -40,5 +40,5 @@ char * p = (char *) k;
 
 fortint mvchars(fortint * k, char * s, long ls) {
 
-  mvchars_(k,s,ls);
+  return mvchars_(k,s,ls);
 }

@@ -100,6 +100,7 @@ SUBROUTINE PREINTAD(KDLEN,KLEN,KSET,&
 !     R. El Khatib : 01-08-07 Pruning options
 !     S. Healy     : 04-10-27 Switch-off surface pressure increment for RARAD
 !     N. Bormann   : 04-12-23 RARAD becomes LIMB
+!     M.Hamrud    15-Jan-2006  Revised GPRCP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -179,7 +180,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPP5(KDLEN,NFLEVG)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZQIF(KDLEN,NFLEVG),ZQLF(KDLEN,NFLEVG),ZDUM(KDLEN,NFLEVG)
 INTEGER(KIND=JPIM) :: ILEN,IOBSTYPE,IPOSM,JOBS
 REAL(KIND=JPRB) :: ZPRES
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -228,11 +228,8 @@ CALL GPGEOAD(KDLEN,1,ILEN,NFLEVG,&
  & PTF,PRF,PLNPR,PALPH,&
  & PTF5(1,1),PRF5,PLNPR5,PALPH5)  
 
-ZQIF(:,:)=0.0_JPRB
-ZQLF(:,:)=0.0_JPRB
-ZDUM(:,:)=0.0_JPRB
-CALL GPRCPAD(KDLEN,1,ILEN,NFLEVG,PQF,ZQIF,ZQLF,ZDUM,ZDUM,ZDUM,&
-            &PCP,PRF,PKAP,PCP5,PRF5)
+CALL GPRCPAD (KDLEN,1,ILEN,NFLEVG,PQ=PQF,&
+             &PCP=PCP,PR=PRF,PKAP=PKAP,PCP5=PCP5,PR5=PRF5)
 
 CALL GPPREFAD(KDLEN,1,ILEN,NFLEVG,VAH,VBH,&
  & PALPH,PRESH,PRESF,&

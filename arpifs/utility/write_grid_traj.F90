@@ -37,17 +37,15 @@ SUBROUTINE WRITE_GRID_TRAJ(CDFILE,YDHEADER,KTYPE3D,KTYPE2D,K3D,K2D,&
 
 USE PARKIND1,ONLY: JPIM, JPRB
 USE YOMHOOK ,ONLY: LHOOK, DR_HOOK
-USE YOMCT0, ONLY : NPROC, NINTERPTRAJORDER, NINTERPTRAJLIMIT
-USE YOMGEM, ONLY : VAH, VBH, VC, VDELB, NLOENG, NGPTOTG, NGPTOT
-USE YOMLUN, ONLY : NULERR, NULOUT
+USE YOMCT0, ONLY : NPROC
+USE YOMGEM, ONLY : NGPTOTG
+USE YOMLUN, ONLY : NULOUT
 USE YOMMP , ONLY : MYPROC
 USE YOMDIM, ONLY : NDGLG, NFLEVG, NPROMA, NGPBLKS
-USE YOMLEG, ONLY : RLATIG
-USE YOMGRB, ONLY : NGRBV
-USE YOMMSC, ONLY : NINTLEN
-USE MPL_MODULE, ONLY : MPL_BARRIER
-USE YOMGSTATS, ONLY : LSYNCSTATS
 USE GRIB_HEADER_DEF
+USE IOSTREAM , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_PUT, &
+ & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, &
+ & CLOSE_IOREQUEST
 
 IMPLICIT NONE
 
@@ -60,40 +58,32 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPSP(:)
 INTEGER(KIND=JPIM), INTENT(IN)   :: KTYPE_INTERP
 LOGICAL, INTENT(IN)              :: LDNEW
 
-INTEGER(KIND=JPIM) :: ii,jb,jj,jf,iunit,ierr,iword,ilev,jlev,ioproc
-INTEGER(KIND=JPIM) :: ilats,ilons(NDGLG),igpout,ioff
+INTEGER(KIND=JPIM) :: jf,ilev,jlev,ioproc
+INTEGER(KIND=JPIM) :: ilats,ilons(NDGLG),igpout
+INTEGER(KIND=JPIM) :: IOPROCS(NPROC),ILEVLIST(NFLEVG),IGRIB2d(NFLEVG)
+INTEGER(KIND=JPIM) :: ionprocs,ichunks,jroc,jch,istlev,ienlev,ilevs
 REAL(KIND=JPRB) :: zlats(NDGLG)
-LOGICAL :: LLINTERP, LLPARITY
-REAL(KIND=JPRB), ALLOCATABLE :: zlocal3(:),zlocal2(:)
-REAL(KIND=JPRB), ALLOCATABLE :: zgrid3(:,:),zgrid2(:,:)
-REAL(KIND=JPRB), ALLOCATABLE :: zlowres(:)
-REAL(KIND=JPRB), ALLOCATABLE :: zdelpin(:,:), zdelpout(:,:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: igrib(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: isec2gg(:)
-TYPE(GRIB_HEADER) :: YLHEADER
+LOGICAL :: LLINTERP
 CHARACTER(LEN=128) :: CLFILELEV
 CHARACTER(LEN=3) :: CLEV
 CHARACTER(LEN=1) :: CLMODE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
+TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 
 #include "abor1.intfb.h"
-#include "gathergpf.intfb.h"
-#include "grid_bicubic.intfb.h"
-#include "grid_bilinear.intfb.h"
-#include "grid_biconserv.intfb.h"
-#include "pre_grid_biconserv.intfb.h"
 #include "grid_from_grib.intfb.h"
 ! ----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WRITE_GRID_TRAJ',0,ZHOOK_HANDLE)
 
-IF (ldnew) THEN
+IF (LDNEW) THEN
   CLMODE='w'
 ELSE
   CLMODE='a'
 ENDIF
 
-CALL grid_from_grib(YDHEADER,ilats,ilons,zlats,igpout,ndglg)
+CALL GRID_FROM_GRIB(YDHEADER,ILATS,ILONS,ZLATS,IGPOUT,NDGLG)
 
 LLINTERP=(NGPTOTG /= igpout)
 IF (LLINTERP) THEN
@@ -108,11 +98,6 @@ IF (LLINTERP) THEN
     CALL ABOR1('WRITE_GRID_TRAJ: unkown interpolation type')
   END SELECT
 
-  ALLOCATE(zlowres(igpout))
-
-! Other parts of header set by PREGRBENC
-  ALLOCATE(isec2gg(SIZE(YDHEADER%NSEC2GG)))
-  isec2gg=YDHEADER%nsec2gg
 ENDIF
 
 !-----------------------------------------------------------!
@@ -124,236 +109,64 @@ ENDIF
 ! This test is a little crude...                         YT !
 !-----------------------------------------------------------!
 
-ALLOCATE(igrib(igpout))
-CALL allocate_grib_header(YLHEADER)
-
 ! Processor 1 handles the surface fields
 
 IF (K2D > 0) THEN
-  ALLOCATE(zlocal2(NGPTOT*K2D))
-  ALLOCATE(zgrid2(NGPTOTG,K2D))
-  ioproc=1
-  IF (MYPROC==ioproc) THEN 
-  
-    IF (K3D>0) THEN
-      ILEV=0
-      WRITE(CLEV,'(I3.3)')ILEV
-      clfilelev=CDFILE//'L'//CLEV
-    ELSE
-      clfilelev=CDFILE
-    ENDIF
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1721,0)
-    CALL PBOPEN(IUNIT,CLFILELEV,CLMODE,IERR)
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1721,1)
-    IF (ierr /= 0) THEN
-      write(nulerr,*)'WRITE_GRID_TRAJ: PBOPEN error code ',ierr
-      CALL ABOR1('WRITE_GRID_TRAJ: error opening grib file')
-    ENDIF
+  IOPROC = 1
+  IF (K3D>0) THEN
+    ILEV = 0
+    WRITE(CLEV,'(I3.3)')ILEV
+    CLFILELEV = CDFILE//'L'//CLEV
+  ELSE
+    CLFILELEV = CDFILE
   ENDIF
-    
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(1946,0)
-  DO jf=1,K2D
-    ii=0
-    ioff=(jf-1)*NGPTOT
-    DO jb=1,NGPBLKS
-      DO jj=1,NPROMA
-        ii=ii+1
-        if (ii<=NGPTOT) zlocal2(ioff+ii)=pgrid(jj,k3d*NFLEVG+jf,jb)
-      ENDDO
-    ENDDO
-  ENDDO
- 
-  IF (.NOT.LSYNCSTATS) CALL GSTATS(1946,1)
-  
-  CALL GATHERGPF(zlocal2,zgrid2,K2D,ioproc)
-  
-  IF (MYPROC==ioproc) THEN
-  
-    DO jf=1,K2D
-      IF (LLINTERP) THEN
-        SELECT CASE (ktype_interp)
-        CASE(1)
-          CALL GRID_BILINEAR(NDGLG,NLOENG(1:NDGLG),RLATIG(1:NDGLG),&
-           & NGPTOTG,ILATS,ILONS,ZLATS,IGPOUT,ZGRID2(:,JF),ZLOWRES)
-        CASE(2) ! Cubic doesn't work for surface fields
-          CALL grid_bilinear(NDGLG,NLOENG(1:NDGLG),RLATIG(1:NDGLG),&
-           & NGPTOTG,ILATS,ILONS,ZLATS,IGPOUT,ZGRID2(:,JF),ZLOWRES)
-        CASE(3)
-          CALL GRID_BICONSERV(NDGLG,NLOENG(1:NDGLG),RLATIG(1:NDGLG),&
-           & NGPTOTG,ILATS,ILONS,ZLATS,IGPOUT,ZGRID2(:,JF),&
-           & ZLOWRES,NINTERPTRAJORDER,NINTERPTRAJLIMIT)
-        END SELECT
-      ENDIF
+  CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(clfilelev),CDMODE=CLMODE,&
+   & KIOMASTER=ioproc)
+  CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
+   & KGRIB2D=KTYPE2D(1:K2D),KPROMA=NPROMA,&
+   & LDINTERP=LLINTERP,YDGRIBHD=YDHEADER)
 
-      CALL PRESET_GRIB_HEAD(YLHEADER,ktype2d(jf),1,'GG','SFC', &
-                          & KPTS=igpout)
-
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,0)
-      IF (LLINTERP) THEN
-        CALL GRIBEX(YLHEADER%nsec0,YLHEADER%nsec1,isec2gg, &
-         & YLHEADER%rsec2,YLHEADER%nsec3,YLHEADER%rsec3, &
-         & YLHEADER%nsec4gg,zlowres,igpout,igrib,igpout,iword,'C',ierr)  
-      ELSE
-        CALL GRIBEX(YLHEADER%nsec0,YLHEADER%nsec1,YLHEADER%nsec2gg, &
-         & YLHEADER%rsec2,YLHEADER%nsec3,YLHEADER%rsec3, &
-         & YLHEADER%nsec4gg,zgrid2(:,jf),igpout,igrib,igpout,iword,'C',ierr)  
-      ENDIF
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,1)
-      IF (ierr /= 0) THEN
-        write(nulerr,*)'WRITE_GRID_TRAJ: GRIBEX error code ',ierr
-        CALL ABOR1('WRITE_GRID_TRAJ: error in GRIBEX')
-      ENDIF
-    
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1745,0)
-      CALL PBWRITE(iunit,igrib,iword*NINTLEN,ierr)
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1745,1)
-      IF (ierr < 0) THEN
-        write(nulerr,*)'WRITE_GRID_TRAJ: PBWRITE error code ',ierr
-        CALL ABOR1('WRITE_GRID_TRAJ: PBWRITE failed')
-      ENDIF
-    ENDDO
-  
-  ENDIF
-    
-  IF (NPROC>1) THEN
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(719,0)
-    CALL MPL_BARRIER(CDSTRING='WRITE_GRID_TRAJ:')
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(719,1)
-  ENDIF
-    
-  IF (MYPROC==ioproc) THEN 
-      CALL PBCLOSE(iunit,ierr)
-      IF (ierr /= 0) THEN
-        write(nulerr,*)'WRITE_GRID_TRAJ: PBCLOSE error code ',ierr
-        CALL ABOR1('WRITE_GRID_TRAJ: error closing grib file')
-      ENDIF
-  ENDIF
-  DEALLOCATE(zlocal2)
-  DEALLOCATE(zgrid2)
+  CALL IO_PUT(Yl_IOSTREAM,YL_IOREQUEST,&
+   & PR3=PGRID(:,K3D*NFLEVG+1:K3D*NFLEVG+K2D,:))
+  CALL CLOSE_IOREQUEST(YL_IOREQUEST)
+  CALL CLOSE_IOSTREAM(YL_IOSTREAM)
 ENDIF
 
 IF (K3D>0) THEN
-  IF (LLINTERP .AND. KTYPE_INTERP==3) THEN
-    ALLOCATE(ZDELPIN(NGPTOTG,NFLEVG))
-    ALLOCATE(ZDELPOUT(igpout,NFLEVG))
-    CALL PRE_GRID_BICONSERV(igpout,ILATS,ILONS,ZLATS,ZDELPIN,ZDELPOUT,PSPSP)
-  ENDIF
-
-  ALLOCATE(zlocal3(NGPTOT*K3D))
-  ALLOCATE(zgrid3(NGPTOTG,K3D))
-  zlocal3(:)=0.0
-  DO jlev=1,NFLEVG
-  
-    ! Parallel io: The processors are responsible for all fields at one level 
-    ! in a round-robin fashion
-  
-    ioproc=mod(jlev,NPROC)+1 
-
-    if (ioproc == MYPROC) then
-      WRITE(CLEV,'(I3.3)')JLEV
-      clfilelev=CDFILE//'L'//CLEV
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1721,0)
-      CALL PBOPEN(IUNIT,CLFILELEV,CLMODE,IERR)
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1721,1)
-      IF (ierr /= 0) THEN
-        write(nulerr,*)'WRITE_GRID_TRAJ: PBOPEN error code ',ierr
-        CALL ABOR1('WRITE_GRID_TRAJ: error opening grib file')
-      ENDIF
-    ENDIF
-  
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1946,0)
-    DO jf=1,K3D
-      ii=0
-      ioff=(jf-1)*NGPTOT
-      DO jb=1,NGPBLKS
-        DO jj=1,NPROMA
-          ii=ii+1
-          if (ii<=NGPTOT) zlocal3(ioff+ii)=PGRID(jj,(jf-1)*NFLEVG+jlev,jb)
-        ENDDO
-      ENDDO
-    ENDDO
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1946,1)
-  
-    CALL GATHERGPF(zlocal3,zgrid3,K3D,ioproc)
-  
-    IF (MYPROC==ioproc) THEN
-  
-      DO jf=1,K3D
-
-        IF (LLINTERP) THEN
-          SELECT CASE (KTYPE_INTERP)
-          CASE(1)
-            CALL GRID_BILINEAR(NDGLG,NLOENG(1:NDGLG),RLATIG(1:NDGLG),&
-             & NGPTOTG,ILATS,ILONS,ZLATS,IGPOUT,ZGRID3(:,JF),ZLOWRES)
-          CASE(2)
-            CALL GRID_BICUBIC(NDGLG,NLOENG(1:NDGLG),RLATIG(1:NDGLG),&
-             & NGPTOTG,ILATS,ILONS,ZLATS,IGPOUT,ZGRID3(:,JF),ZLOWRES)
-          CASE(3)
-            LLPARITY=.NOT.(KTYPE3D(JF)==NGRBV)
-            CALL GRID_BICONSERV(NDGLG,NLOENG(1:NDGLG),RLATIG(1:NDGLG),&
-             & NGPTOTG,ILATS,ILONS,ZLATS,IGPOUT,ZGRID3(:,JF),ZLOWRES,&
-             & NINTERPTRAJORDER,NINTERPTRAJLIMIT,&
-             & LLPARITY,ZDELPIN(:,jlev),ZDELPOUT(:,jlev))
-          END SELECT
-        ENDIF
-
-        CALL PRESET_GRIB_HEAD(YLHEADER,KTYPE3D(JF),JLEV,'GG','ML', &
-                            & KPTS=igpout)  
-
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,0)
-        IF (LLINTERP) THEN
-          CALL GRIBEX(YLHEADER%nsec0,YLHEADER%nsec1,isec2gg, &
-           & YLHEADER%rsec2,YLHEADER%nsec3,YLHEADER%rsec3, &
-           & YLHEADER%nsec4gg,zlowres,igpout,igrib,igpout,iword,'C',ierr)  
-        ELSE
-          CALL GRIBEX(YLHEADER%nsec0,YLHEADER%nsec1,YLHEADER%nsec2gg, &
-           & YLHEADER%rsec2,YLHEADER%nsec3,YLHEADER%rsec3, &
-           & YLHEADER%nsec4gg,zgrid3(:,jf),igpout,igrib,igpout,iword,'C',ierr)  
-        ENDIF
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(1704,1)
-        IF (ierr /= 0) THEN
-          write(nulerr,*)'WRITE_GRID_TRAJ: GRIBEX error code ',ierr
-          CALL ABOR1('WRITE_GRID_TRAJ: error in GRIBEX')
-        ENDIF
-    
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(1745,0)
-        CALL PBWRITE(iunit,igrib,iword*NINTLEN,ierr)
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(1745,1)
-        IF (ierr < 0) THEN
-          write(nulerr,*)'WRITE_GRID_TRAJ: PBWRITE error code ',ierr
-          CALL ABOR1('WRITE_GRID_TRAJ: PBWRITE failed')
-        ENDIF
-      ENDDO
-  
-    ENDIF
-    
-    IF (NPROC>1) THEN
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(719,0)
-      CALL MPL_BARRIER(CDSTRING='WRITE_GRID_TRAJ:')
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(719,1)
-    ENDIF
-  
-    IF (MYPROC==ioproc) THEN 
-      CALL PBCLOSE(iunit,ierr)
-      IF (ierr /= 0) THEN
-        write(nulerr,*)'WRITE_GRID_TRAJ: PBCLOSE error code ',ierr
-        CALL ABOR1('WRITE_GRID_TRAJ: error closing grib file')
-      ENDIF
-    ENDIF
-  
+  IONPROCS = MIN(NPROC,NFLEVG)
+  ICHUNKS  = (NFLEVG-1)/IONPROCS+1
+  DO JROC=1,IONPROCS
+    IOPROCS(JROC) = JROC
   ENDDO
-  DEALLOCATE(zlocal3)
-  DEALLOCATE(zgrid3)
-ENDIF
+  DO JCH=1,ICHUNKS
+    ISTLEV = (JCH-1)*IONPROCS+1
+    IENLEV = MIN(NFLEVG,JCH*IONPROCS)
+    ILEVS  = IENLEV-ISTLEV+1
+    DO JLEV=ISTLEV,IENLEV
+      
+      IOPROC = JLEV-ISTLEV+1
+      ILEVLIST(IOPROC) = JLEV
 
-IF (LLINTERP) THEN
-  DEALLOCATE(zlowres)
-  DEALLOCATE(isec2gg)
-  IF (ALLOCATED(zdelpin))  DEALLOCATE(zdelpin)
-  IF (ALLOCATED(zdelpout)) DEALLOCATE(zdelpout)
+      IF (IOPROC == MYPROC) THEN
+        WRITE(CLEV,'(I3.3)')JLEV
+        CLFILELEV=CDFILE//'L'//CLEV
+      ENDIF
+    ENDDO
+    CALL SETUP_IOSTREAM(YL_IOSTREAM,'CIO',TRIM(CLFILELEV),CDMODE=CLMODE,&
+     & KIOPROCS=IOPROCS(1:ILEVS))
+  
+    DO JF=1,K3D
+      IGRIB2D(1:ILEVS) = KTYPE3D(JF)
+      CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
+       & KGRIB2D=IGRIB2D(1:ILEVS),KLEVS2D=ILEVLIST(1:ILEVS),&
+       & KPROMA=NPROMA,LDINTERP=LLINTERP,YDGRIBHD=YDHEADER)
+      CALL IO_PUT(Yl_IOSTREAM,YL_IOREQUEST,&
+       & PR3=PGRID(:,(JF-1)*NFLEVG+ISTLEV:(JF-1)*NFLEVG+IENLEV,:))
+      CALL CLOSE_IOREQUEST(YL_IOREQUEST)
+    ENDDO
+    CALL CLOSE_IOSTREAM(YL_IOSTREAM)
+  ENDDO
 ENDIF
-DEALLOCATE(igrib)
-CALL deallocate_grib_header(YLHEADER)
 
 IF (LHOOK) CALL DR_HOOK('WRITE_GRID_TRAJ',1,ZHOOK_HANDLE)
 END SUBROUTINE WRITE_GRID_TRAJ

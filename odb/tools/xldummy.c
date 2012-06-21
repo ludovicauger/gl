@@ -1,4 +1,17 @@
-/* Some dummies needed at the main program level */
+/* Some dummies needed at the C-main program level */
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <string.h>
+
+#include "privpub.h"
+
+static void omp_init_lock(o_lock_t *lock) { }
+static void omp_set_lock(o_lock_t *lock) { }
+static void omp_unset_lock(o_lock_t *lock) { }
+static int omp_get_max_threads(void) { return 1; }
+static int omp_get_thread_num(void) { return 0; }
 
 void
 xl__trbk_() 
@@ -44,12 +57,46 @@ c_drhook_memcounter_(const int *thread_id,
   return;
 }
 
+void 
+coml_init_lockid_(o_lock_t *mylock)
+{ 
+  omp_init_lock(mylock);
+}
+
+void 
+coml_set_lockid_(o_lock_t *mylock)
+{ 
+  omp_set_lock(mylock);
+}
+
+void coml_unset_lockid_(o_lock_t *mylock)
+{ 
+  omp_unset_lock(mylock);
+}
+
+void coml_test_lockid_(int *is_set, o_lock_t *mylock) 
+{ 
+  if (is_set) *is_set = 1;
+}
+
 int get_thread_id_(void)
 {
-  return 1;
+  return 1 + omp_get_thread_num();
 }
 
 int get_max_threads_()
 {
-  return 1;
+  return omp_get_max_threads();
 }
+
+/* Linking with shareable libs can cause run-time relocation errors to occur 
+   with come executable unless the following dummies are defined */
+
+/* PGI (Portland Group F90) */
+void pgf90_compiled() { /* printf("pgf90_compiled()\n"); */ }
+/* void __pgdbg_stub()   { printf("__pgdbg_stub()\n"); } */
+
+/* libifsaux.so/.a was not supplied while linking ; 
+   Happens due to extern stmts in setup_sort.c */
+void rsort32_ibm_()   { printf("rsort32_ibm_()\n"); }
+void rsort32_()       { printf("rsort32_()\n"); }

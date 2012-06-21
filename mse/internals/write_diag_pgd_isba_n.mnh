@@ -29,6 +29,7 @@
 !!    -------------
 !!      Original    01/2004 
 !!      Modified    10/2004 by P. Le Moigne: add XZ0REL, XVEGTYPE_PATCH
+!!      Modified    11/2005 by P. Le Moigne: limit length of VEGTYPE_PATCH field names
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -93,7 +94,7 @@ ALLOCATE(ZWORK(SIZE(XVEGTYPE_PATCH,1),SIZE(XVEGTYPE_PATCH,3)))
 DO JL=1,SIZE(XVEGTYPE_PATCH,2)
   WRITE(YPAS,'(I2)') JL 
   YLVLV=ADJUSTL(YPAS(:LEN_TRIM(YPAS)))
-  WRITE(YRECFM,FMT='(A16)') 'VEGTYPE_PATCH_'//YLVLV
+  WRITE(YRECFM,FMT='(A12)') 'VEGTYPE_P_'//YLVLV
   YCOMMENT=YRECFM(1:3)//' (-)'
   DO JP=1,SIZE(XVEGTYPE_PATCH,3)
     ZWORK(:,JP) = XVEGTYPE_PATCH(:,JL,JP)

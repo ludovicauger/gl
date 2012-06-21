@@ -38,6 +38,7 @@ SUBROUTINE PPFIDH (PDHNOM,PDDHCV,PDDHCS,KNUM)
 !     00-05-15. C.Jakob   : new surface DDH after introduction of tiles
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     05-06-20, F. Bouyssel: Lopez's prognostic scheme
+!     06-01-25, F. Bouyssel: Change name of Lopez's water fluxes
 
 !-----------------------------------------------------------------------
 
@@ -464,18 +465,14 @@ IF ( LHDHKS ) THEN
     WRITE (CLNOMA,5000) KNUM,'F','QT','CONDESTN  '
     CALL WRIFDH (ICOREP,NPODDH,CLNOMA,PDDHCV(0,IDHCV+36),NFLEVG+1)
     IF (LCONDWT.AND.LPROCLD) THEN
-      WRITE (CLNOMA,5000) KNUM,'F','QP','ADVP      '
+      WRITE (CLNOMA,5000) KNUM,'F','QV','EVPL      '
       CALL WRIFDH (ICOREP,NPODDH,CLNOMA,PDDHCV(0,IDHCV+37),NFLEVG+1)
-      WRITE (CLNOMA,5000) KNUM,'F','QV','EVAP      '
+      WRITE (CLNOMA,5000) KNUM,'F','QV','EVPN      '
       CALL WRIFDH (ICOREP,NPODDH,CLNOMA,PDDHCV(0,IDHCV+38),NFLEVG+1)
       WRITE (CLNOMA,5000) KNUM,'F','QL','FPL       '
       CALL WRIFDH (ICOREP,NPODDH,CLNOMA,PDDHCV(0,IDHCV+39),NFLEVG+1)
-      WRITE (CLNOMA,5000) KNUM,'F','QN','FPI       '
+      WRITE (CLNOMA,5000) KNUM,'F','QN','FPN       '
       CALL WRIFDH (ICOREP,NPODDH,CLNOMA,PDDHCV(0,IDHCV+40),NFLEVG+1)
-      WRITE (CLNOMA,5000) KNUM,'F','CT','MELTS     '
-      CALL WRIFDH (ICOREP,NPODDH,CLNOMA,PDDHCV(0,IDHCV+41),NFLEVG+1)
-      WRITE (CLNOMA,5000) KNUM,'F','CT','EVPP      '
-      CALL WRIFDH (ICOREP,NPODDH,CLNOMA,PDDHCV(0,IDHCV+42),NFLEVG+1)
     ENDIF
   ELSEIF(LHDLFI) THEN
     WRITE (CLNOMA,5000) KNUM,'F','QL','TUR       '

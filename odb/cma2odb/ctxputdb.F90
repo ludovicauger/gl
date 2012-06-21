@@ -54,7 +54,8 @@ inumt = OML_MAX_THREADS()
 !== First time stuff
 
 if (first_time) then ! outer
-!$ CALL OML_SET_LOCK
+!$ CALL OML_SET_LOCK()
+!$OMP FLUSH(first_time)
 
  if (first_time) then
   CALL cODB_getenv('ODB_PUT', env)
@@ -89,9 +90,10 @@ if (first_time) then ! outer
     endif
   endif
   first_time = .FALSE.
+!$OMP FLUSH(first_time)
  endif
 
-!$ CALL OML_UNSET_LOCK
+!$ CALL OML_UNSET_LOCK()
 endif ! if (first_time) then ! outer
 
 if (.not.allocated(ctx)) then

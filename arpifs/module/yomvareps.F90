@@ -9,15 +9,20 @@ SAVE
 !*    ** *YOMVAREPS* - CONTROL PARAMETERS FOR VAREPS CONFIGURATION
 !     -----------------------------------------------------------------
 
+INTEGER(KIND=JPIM), PARAMETER :: NAFVAREPSMAX=28
+
 INTEGER(KIND=JPIM) :: NRES_MA
 INTEGER(KIND=JPIM) :: NRES_MB
 INTEGER(KIND=JPIM) :: NFCHO_TRUNC_INI
 INTEGER(KIND=JPIM) :: NFCLENGTH_INI
+INTEGER(KIND=JPIM) :: NST_FCLENGTH_INI
 INTEGER(KIND=JPIM) :: NFCHO_TRUNC
 INTEGER(KIND=JPIM) :: NST_TRUNC
 INTEGER(KIND=JPIM) :: NFCHO_HDIF_TRANS
 INTEGER(KIND=JPIM) :: NST_HDIF_TRANS
 INTEGER(KIND=JPIM) :: NST_HDIF_INI
+INTEGER(KIND=JPIM) :: NAFVAREPS
+INTEGER(KIND=JPIM) :: NAFVAREPSGC(NAFVAREPSMAX)
 REAL(KIND=JPRB) :: HDIRVOR_MA
 REAL(KIND=JPRB) :: HDIRDIV_MA
 REAL(KIND=JPRB) :: HDIRT_MA
@@ -42,11 +47,15 @@ LOGICAL :: L_INC_HDIF
 !                         of NRES_MA resolution to the default values of NRES_MB resolution
 !      NFCHO_TRUNC_INI  : forecast step used to define the ICs (ie NFCHO_TRUNC of previous VAREPS LEG)
 !      NFCLENGTH_INI    : length of the forecast of the previous VAREPS LEG
+!      NST_FCLENGTH_INI : NFCLENGTH_INI in number of time steps of current LEG
 !      NFCHO_TRUNC      : forecast hour when resolution is reduced from NRES_MA to NRES_MB
-!      NST_TRUNC        : forecast step when resolution is reduced from NRES_MA to NRES_MB
+!      NST_TRUNC        : NFCHO_TRUNC in number of time steps of current LEG                     
 !      NFCHO_HDIF_TRANS : number of hours during which hor-diff is increased
 !      NST_HDIF_TRANS   : number of steps during which hor-diff is increased
 !      NST_HDIF_INI     : initial time step when hor-diff is increased
+!      NAFVAREPSMAX     : maximum number of accumulated fields to be re-set if VAREPS LEG gt 1
+!      NAFVAREPS        : number of accumulated fields to be re-set if VAREPS LEG gt 1
+!      NAFVAREPSGC      : grid codes of accumulated fields to be re-set
 !      NRES_MA          : spectral truncation of first part of integration (model_A)
 !      NRES_MB          : spectral truncation of second part of integration (model_B)
 !      HDIRVOR_MA       : initial hor diff model_A
@@ -65,10 +74,12 @@ LOGICAL :: L_INC_HDIF
 !        NFCHO_TRUNC_INI   NFCHO_TRUNC       FCLENGTH
 !      LEG2:                    !..............!..................!........!
 !                               ^              ^                  ^        ^
-!                     NFCHO_TRUNC_INI     NFCLENGTH_INI    NFCHO_TRUNC  FCLENGTH      
+!         in hours .. NFCHO_TRUNC_INI     NFCLENGTH_INI    NFCHO_TRUNC  FCLENGTH      
+!         in num t-steps ..  (NST=0)   (NST_NFCLENGTH_INI)  (NST_TRUNC)
 !      LEG3:                                                      !........!................!
 !                                                                 ^        ^                ^
-!                                                      NFCHO_TRUNC_INI NFCLENGTH_INI      FCLENGTH   
+!         in hours ..                                  NFCHO_TRUNC_INI NFCLENGTH_INI      FCLENGTH   
+!         in num t-steps ..                               (NST=0)     (NST_NFCLENGTH_INI)  
 !
 !      Schematic of a 3-LEG system T399(0-7d)+T255(6d-15d)+T159(14d-30d) with 1-day overlap periods
 !      between each legs (ie the T255 starts at 6d and not 7d, and the T159 starts at 14d)

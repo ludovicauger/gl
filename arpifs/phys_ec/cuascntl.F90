@@ -169,6 +169,7 @@ SUBROUTINE CUASCNTL &
 !           2000-04-11 : modified flux limiter 
 !                        as in nonlinear routine  - M. Janiskova
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        J.Hague       08-Dec-2005 Tuning: LLFLAG indexing
 
 !----------------------------------------------------------------------
 
@@ -277,6 +278,7 @@ REAL(KIND=JPRB) ::     ZDMFEN(KLON),           ZDMFDE(KLON),&
 LOGICAL ::  LLFLAG(KLON), LLFLAGUV(KLON), LLO1(KLON), LLO3
 
 INTEGER(KIND=JPIM) :: ICALL, IK, IS, JK, JL, IKB
+INTEGER(KIND=JPIM) :: JLL, JLM, JLX(KLON)
 
 REAL(KIND=JPRB) :: Z_CLCRIT, Z_CLDMAX, Z_CPRC2, Z_CWDRAG, Z_CWIFRAC, &
  & Z10S5, Z2S5, Z3S5, Z4S5, Z6S5, Z7S5, &
@@ -436,7 +438,9 @@ DO JK=KLEV-1,3,-1
    & PMFUS,    PMFUQ,    PMFUL,    PDMFUP,   ZMFUU,    ZMFUV)  
 
   IS=0
+  JLM=0
   DO JL=KIDIA,KFDIA
+    LLFLAG(JL)=.FALSE.
     ZPRECIP5(JL)=0.0_JPRB
     LLO1(JL)=.FALSE.
     IS=IS+KLAB(JL,JK+1)
@@ -444,8 +448,8 @@ DO JK=KLEV-1,3,-1
     IF((LDCUM(JL).AND.KLAB(JL,JK+1) == 2).OR.&
        & (KTYPE(JL) == 3 .and. KLAB(JL,JK+1) == 1)) THEN  
       LLFLAG(JL)=.TRUE.
-    ELSE
-      LLFLAG(JL)=.FALSE.
+      JLM=JLM+1
+      JLX(JLM)=JL
     ENDIF
     IF(KLAB(JL,JK+1) > 0) THEN
       LLFLAGUV(JL)=.TRUE.
@@ -490,7 +494,10 @@ DO JK=KLEV-1,3,-1
   IF(LLO3) THEN
 
     DO JL=KIDIA,KFDIA
-      IF(LLFLAG(JL)) THEN
+      ZQOLD5(JL)=0.0_JPRB
+    ENDDO
+    DO JLL=1,JLM
+        JL=JLX(JLL)
 !jfm        ZDMFDE5(JL)=MIN(ZDMFDE5(JL),0.75*PMFU5(JL,JK+1))
         IF (ZDMFDE5(JL) > 0.75_JPRB*PMFU5(JL,JK+1)) THEN
           ZDMFDE5(JL) = 0.75_JPRB*PMFU5(JL,JK+1)
@@ -546,10 +553,9 @@ DO JK=KLEV-1,3,-1
         ZQOLD5(JL)=PQU5(JL,JK)
         ZLRAIN5(JL,JK)=ZLRAIN5(JL,JK+1)*(PMFU5(JL,JK+1)-ZDMFDE5(JL))*Z2S5
         ZLUOLD5(JL)=PLU5(JL,JK)
-      ELSE
-        ZQOLD5(JL)=0.0_JPRB
-      ENDIF
+    ENDDO
         ! reset to environmental values if below departure level
+    DO JL=KIDIA,KFDIA
       IF ( JK > KDPL(JL) ) THEN
         PTU5(JL,JK)=PTENH5(JL,JK)
         PQU5(JL,JK)=PQENH5(JL,JK)
@@ -570,28 +576,39 @@ DO JK=KLEV-1,3,-1
 !     *   , ZPH5,     PTU5,    PQU5
 !     *   , ZPH ,     PTU,     PQU,      LLFLAG,  ICALL )
 
-    CALL CUADJTQ &
-     & ( KIDIA,    KFDIA,   KLON,     KTDIA,    KLEV,&
-     & IK,&
-     & ZPH5,     PTU5,    PQU5,     LLFLAG,  ICALL )  
+    IF(JLM > 0) THEN
+      CALL CUADJTQ &
+       & ( KIDIA,    KFDIA,   KLON,     KTDIA,    KLEV,&
+       & IK,&
+       & ZPH5,     PTU5,    PQU5,     LLFLAG,  ICALL )  
+    ENDIF
 
 !DIR$ IVDEP
 !OCL NOVREC
-    DO JL=KIDIA,KFDIA
-      IF(LLFLAG(JL).AND.PQU5(JL,JK) /= ZQOLD5(JL)) THEN
-        IF (LPHYLIN) THEN
+    IF (LPHYLIN) THEN
+      DO JLL=1,JLM
+        JL=JLX(JLL)
+        IF(PQU5(JL,JK) /= ZQOLD5(JL)) THEN
           ZOEALFA5  = 0.5_JPRB*(TANH(RLPAL1*(PTU5(JL,JK  )-RLPTRC))+1.0_JPRB)
           ZOEALFAP5 = 0.5_JPRB*(TANH(RLPAL1*(PTU5(JL,JK+1)-RLPTRC))+1.0_JPRB)
           PLGLAC5(JL,JK)=PLU5(JL,JK)*((1.0_JPRB-ZOEALFA5)-(1.0_JPRB-ZOEALFAP5))
-        ELSE
+          PTU5(JL,JK)=PTU5(JL,JK)+RALFDCP*PLGLAC5(JL,JK)
+        ENDIF
+      ENDDO
+    ELSE
+      DO JLL=1,JLM
+        JL=JLX(JLL)
+        IF(PQU5(JL,JK) /= ZQOLD5(JL)) THEN
           PLGLAC5(JL,JK)=PLU5(JL,JK)*((1.0_JPRB-FOEALFA(PTU5(JL,JK)))-&
            & (1.0_JPRB-FOEALFA(PTU5(JL,JK+1))))  
+          PTU5(JL,JK)=PTU5(JL,JK)+RALFDCP*PLGLAC5(JL,JK)
         ENDIF
-        PTU5(JL,JK)=PTU5(JL,JK)+RALFDCP*PLGLAC5(JL,JK)
-      ENDIF
-    ENDDO
-    DO JL=KIDIA,KFDIA
-      IF(LLFLAG(JL).AND.PQU5(JL,JK) /= ZQOLD5(JL)) THEN
+      ENDDO
+    ENDIF
+
+    DO JLL=1,JLM
+      JL=JLX(JLL)
+      IF(PQU5(JL,JK) /= ZQOLD5(JL)) THEN
         KLAB(JL,JK)=2
         PLU5(JL,JK)=PLU5(JL,JK)+ZQOLD5(JL)-PQU5(JL,JK)
         ZBC5=PTU5(JL,JK)*(1.0_JPRB+RETV*PQU5(JL,JK)-PLU5(JL,JK+1)-&
@@ -699,6 +716,15 @@ DO JK=KLEV-1,3,-1
           ENDIF
 
         ENDIF
+
+      ELSEIF(KTYPE(JL)==2.AND.PQU5(JL,JK) == ZQOLD5(JL)) THEN
+        KLAB(JL,JK)=0
+        PMFU5(JL,JK)=0.0_JPRB
+        ZKINE5(JL,JK)=0.0_JPRB
+        ZDMFDE5(JL)=PMFU5(JL,JK+1)
+        PLUDE5(JL,JK)=PLU5(JL,JK+1)*ZDMFDE5(JL)
+        PMFUDE_RATE5(JL,JK)=ZDMFDE5(JL)
+
       ENDIF
     ENDDO
 
@@ -818,12 +844,11 @@ DO JK=KLEV-1,3,-1
         ENDIF
       ENDIF
     ENDDO
-    DO JL=KIDIA,KFDIA
-      IF(LLFLAG(JL)) THEN
-        PMFUL5(JL,JK)=PLU5(JL,JK)*PMFU5(JL,JK)
-        PMFUS5(JL,JK)=(RCPD*PTU5(JL,JK)+PGEOH5(JL,JK))*PMFU5(JL,JK)
-        PMFUQ5(JL,JK)=PQU5(JL,JK)*PMFU5(JL,JK)
-      ENDIF
+    DO JLL=1,JLM
+      JL=JLX(JLL)
+      PMFUL5(JL,JK)=PLU5(JL,JK)*PMFU5(JL,JK)
+      PMFUS5(JL,JK)=(RCPD*PTU5(JL,JK)+PGEOH5(JL,JK))*PMFU5(JL,JK)
+      PMFUQ5(JL,JK)=PQU5(JL,JK)*PMFU5(JL,JK)
     ENDDO
     IF(LMFDUDV) THEN
       DO JL=KIDIA,KFDIA

@@ -1,14 +1,14 @@
 //
 //-- ODB/SQL file 'update_hdr_3.sql'
 //
-//   Last updated:  18-Mar-2004
+//   Last updated:  07-Jul-2005
 //
 
 UPDATED;
 
 CREATE VIEW update_hdr_3 AS
   SELECT seqno READONLY, // Must become first
-	 numlev,
-	 checksum
+	 checksum,
+	 stalt READONLY
     FROM hdr
 ;

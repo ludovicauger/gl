@@ -9,18 +9,20 @@
 NAMELIST/NAMJG/&
              &NGEOBAL, NGEOCOR, NJBVERB, &
              &N_BGMEMBERS, N_BGDATES, NSMIN_WAVELET, &
+             &NPSMAX, N_SPJB_VARS, &
              &CINBGSTATES, &
              &REDNMC, RAMENER, RSCENER, SKYLINE_TOL, &
-             &NPSMAX, &
+             &LEVSREDNMC,NLEVREDNMC, &
              &LFACHRO, &
              &LRDQERR, L3DBGERR,&
-             &LCFCE,   LJBTEST, L_JBVCOORD, &
+             &LCFCE,   LJBTEST, L_JBVCOORD, LJB_UNIVARIATE, &
              &LJB_OMEGA_BALANCE, LJB_NONLINEAR_BALANCE, &
              &LJB_NONLINEAR_CVHUM, LJB_NONLINEAR_CVO3, &
              &LJBBALBETA, &
              &LJBENER, LCORCOSU, LSPFCE,&
              &LCLMSFCE,LJBWAVELET, LJBWSTATS, LJBWFDMEM, &
-             &LJBZERO,LJTZERO,LJPZERO,LJLZERO
+  &LJBZERO,LJTZERO,LJPZERO,LJLZERO, &
+             &NLEV_REDINC
 
 !     ------------------------------------------------------------------
 

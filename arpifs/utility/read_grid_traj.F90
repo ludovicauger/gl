@@ -1,4 +1,4 @@
-SUBROUTINE READ_GRID_TRAJ(CDFILE,K3D,K2D,PGRID3,PGRID2,LDNEW)
+SUBROUTINE READ_GRID_TRAJ(CDFILE,KTYPE3D,KTYPE2D,K3D,K2D,PGRID3,PGRID2,LDNEW,LDBACKGR)
 
 !     Purpose.
 !     --------
@@ -7,6 +7,8 @@ SUBROUTINE READ_GRID_TRAJ(CDFILE,K3D,K2D,PGRID3,PGRID2,LDNEW)
 !     Arguments
 !     ---------
 !       CDFILE : Filename
+!       KTYPE3D      : List of 3D field variable GRIB definitions
+!       KTYPE2D      : List of 2D field variable GRIB definitions
 !       K3D    : Number of 3D Grid point fields to read
 !       K2D    : Number of 2D Grid point fields to read
 !       PGRID3 : 3D Grid point fields to read
@@ -24,129 +26,70 @@ SUBROUTINE READ_GRID_TRAJ(CDFILE,K3D,K2D,PGRID3,PGRID2,LDNEW)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0, ONLY : NPROC
-USE YOMLUN, ONLY : NULERR, nulout
-USE YOMMP , ONLY : MYPROC
 USE YOMDIM, ONLY : NPROMA, NGPBLKS, NFLEVG
-USE YOMGEM, ONLY : NGPTOTG, NGPTOT
-USE YOMMSC, ONLY : nintlen
 USE PARDIM, ONLY : JPMXLE
-USE MPL_MODULE
-USE YOMGSTATS, ONLY : LSYNCSTATS
-USE GRIB_HEADER_DEF
+USE IOSTREAM , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
+ & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, &
+ & CLOSE_IOREQUEST
 
 IMPLICIT NONE
 
 CHARACTER(LEN=*),      INTENT(IN)    :: CDFILE
 INTEGER(KIND=JPIM),INTENT(IN)    :: K3D,K2D
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTYPE3D(K3D),KTYPE2D(K2D)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGRID3(NPROMA,NFLEVG,K3D,NGPBLKS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGRID2(NPROMA,K2D,NGPBLKS)
 LOGICAL, INTENT(IN) :: LDNEW
+LOGICAL, INTENT(IN), OPTIONAL :: LDBACKGR
 
-INTEGER(KIND=JPIM) :: ii,jb,jj,jf,ioproc,ierr,iword,ibyte,ilen,jlev,ilev
-INTEGER(KIND=JPIM), SAVE :: IUNITML(JPMXLE),IUNITSL
-REAL(KIND=JPRB), ALLOCATABLE :: zbuf(:), zgrid(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: igrib(:)
-TYPE(GRIB_HEADER) :: YL_GRIBH
+INTEGER(KIND=JPIM) :: ioproc,jlev,ilev
+INTEGER(KIND=JPIM) :: ilevs(k3d)
 CHARACTER(LEN=128) :: CLFILELEV
 CHARACTER(LEN=3) :: CLEV
+CHARACTER(LEN=1) :: CLMODE
+TYPE(TYPE_IOSTREAM), SAVE :: YL_IOSTREAM_BG(JPMXLE)
+TYPE(TYPE_IOSTREAM), SAVE :: YL_IOSTREAM(JPMXLE)
+TYPE(TYPE_IOSTREAM), SAVE :: YL_IOSTREAM_SL_BG, YL_IOSTREAM_SL
+TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "abor1.intfb.h"
-#include "ircvgpf.intfb.h"
-#include "isndgpf.intfb.h"
+LOGICAL :: LLBACKGR
 
 ! ----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('READ_GRID_TRAJ',0,ZHOOK_HANDLE)
 
-WRITE(nulout,*)'READ_GRID_TRAJ: reading file ',CDFILE
-
-! Parallel io: The processors read all fields at one level
-! in a round-robin fashion
-
-ALLOCATE(zbuf(NPROMA*NGPBLKS))
-ALLOCATE(zgrid(NGPTOTG))
-ALLOCATE(igrib(NGPTOTG))
-CALL allocate_grib_header(YL_GRIBH)
-
+IF (PRESENT(LDBACKGR)) THEN
+  LLBACKGR = LDBACKGR
+ELSE
+  LLBACKGR = .FALSE.
+ENDIF
+CLMODE = 'r'
+IOPROC = 1
 IF (K3D > 0) THEN
-
-  DO jlev=1,NFLEVG
-
-    !!ioproc=mod(jlev,NPROC)+1
-    ioproc=1
-  
-    IF (MYPROC==ioproc) THEN
-
+  DO JLEV=1,NFLEVG
+    IF(LDNEW) THEN
       WRITE(CLEV,'(I3.3)')JLEV
-      clfilelev=CDFILE//'L'//CLEV
-
-      IF (ldnew) THEN 
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(1754,0)
-        CALL PBOPEN(iunitml(jlev),clfilelev,'r',ierr)
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(1754,1)
-        IF(ierr /= 0) THEN
-          WRITE(nulerr,*)'READ_GRID_TRAJ: PBOPEN returned error code',ierr
-          CALL ABOR1('READ_GRID_TRAJ: error in PBOPEN')
-        ENDIF
+      CLFILELEV = CDFILE//'L'//CLEV
+      IF (LDBACKGR) THEN
+        CALL SETUP_IOSTREAM(YL_IOSTREAM_BG(JLEV),'CIO',TRIM(CLFILELEV),CDMODE=CLMODE,&
+         & KIOMASTER=IOPROC)
+      ELSE
+        CALL SETUP_IOSTREAM(YL_IOSTREAM(JLEV),'CIO',TRIM(CLFILELEV),CDMODE=CLMODE,&
+         & KIOMASTER=IOPROC)
       ENDIF
     ENDIF
-
-    DO jf=1,K3D
-      zbuf=0.0_JPRB
-      IF (MYPROC==ioproc) THEN
-        ibyte=nintlen*NGPTOTG
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(1754,0)
-        CALL PBGRIB(iunitml(jlev),igrib,ibyte,ilen,ierr)
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(1754,1)
-        IF(ierr /= 0) THEN
-          WRITE(nulerr,*)'READ_GRID_TRAJ: PBGRIB returned error code',ierr
-          CALL ABOR1('READ_GRID_TRAJ: error in PBGRIB')
-        ENDIF
-  
-        ilen = ilen/nintlen
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,0)
-        CALL GRIBEX(YL_GRIBH%nsec0,YL_GRIBH%nsec1,YL_GRIBH%nsec2gg, &
-         & YL_GRIBH%rsec2,YL_GRIBH%nsec3,YL_GRIBH%rsec3,YL_GRIBH%nsec4gg, &
-         & zgrid,NGPTOTG,igrib,ilen,iword,'D',ierr)  
-        IF (ierr /= 0) THEN
-          write(nulerr,*) 'READ_GRID_TRAJ: GRIBEX returned error code ',ierr
-          CALL ABOR1 ('READ_GRID_TRAJ: error in GRIBEX')
-        ENDIF
-      
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,1)
-        CALL ISNDGPF(zgrid,zbuf)
-      ENDIF
-  
-      CALL IRCVGPF(zbuf,zgrid,ioproc)
-     
-      ii=0
-      DO jb=1,NGPBLKS
-        DO jj=1,NPROMA
-          ii=ii+1
-          pgrid3(jj,jlev,jf,jb)=zbuf(ii)
-        ENDDO
-      ENDDO
-      
-      IF (NPROC>1) THEN
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(717,0)
-        CALL MPL_BARRIER(CDSTRING='READ_GRID_TRAJ:')
-        IF (.NOT.LSYNCSTATS) CALL GSTATS(717,1)
-      ENDIF
-  
-    ENDDO
-  
-    !!IF (MYPROC==ioproc .and. .false. ) THEN
-    !!  CALL PBCLOSE(iunitml(jlev),ierr)
-    !!  IF (ierr /= 0) THEN
-    !!    write(nulerr,*) 'READ_GRID_TRAJ: PBCLOSE returned error code ',ierr
-    !!    CALL ABOR1 ('READ_GRID_TRAJ: error in PBCLOSE')
-    !!  ENDIF
-    !!ENDIF
-
+    ILEVS(:) = JLEV
+    CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
+     & KGRIB2D=KTYPE3D(1:K3D),KLEVS2D=ILEVS,KPROMA=NPROMA)
+    IF (LDBACKGR) THEN
+      CALL IO_GET(Yl_IOSTREAM_BG(JLEV),YL_IOREQUEST,&
+       & PR3=PGRID3(:,JLEV,:,:))
+    ELSE
+      CALL IO_GET(Yl_IOSTREAM(JLEV),YL_IOREQUEST,&
+       & PR3=PGRID3(:,JLEV,:,:))
+    ENDIF
+    CALL CLOSE_IOREQUEST(YL_IOREQUEST)
   ENDDO
-
 ENDIF
 
 
@@ -154,84 +97,39 @@ ENDIF
 
 IF (K2D>0) THEN
 
-  ioproc=1
+  IOPROC = 1
 
-  IF (MYPROC==ioproc) THEN
-
-    IF (K3D > 0) THEN
-      ILEV=0
-      WRITE(CLEV,'(I3.3)')ILEV
-      clfilelev=CDFILE//'L'//CLEV
-    ELSE
-      clfilelev=CDFILE
-    ENDIF
-
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1754,0)
-    CALL PBOPEN(iunitsl,clfilelev,'r',ierr)
-    IF (.NOT.LSYNCSTATS) CALL GSTATS(1754,1)
-    IF(ierr /= 0) THEN
-      WRITE(nulerr,*)'READ_GRID_TRAJ: PBOPEN returned error code',ierr
-      CALL ABOR1('READ_GRID_TRAJ: error in PBOPEN')
-    ENDIF
+  IF (K3D > 0) THEN
+    ILEV = 0
+    WRITE(CLEV,'(I3.3)')ILEV
+    CLFILELEV = CDFILE//'L'//CLEV
+  ELSE
+    CLFILELEV=CDFILE
   ENDIF
 
-  DO jf=1,K2D
-    zbuf=0.0_JPRB
-    IF (MYPROC==ioproc) THEN
-      ibyte=nintlen*NGPTOTG
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1754,0)
-      CALL PBGRIB(iunitsl,igrib,ibyte,ilen,ierr)
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1754,1)
-      IF(ierr /= 0) THEN
-        WRITE(nulerr,*)'READ_GRID_TRAJ: PBGRIB returned error code',ierr
-        CALL ABOR1('READ_GRID_TRAJ: error in PBGRIB')
-      ENDIF
-
-      ilen = ilen/nintlen
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,0)
-      CALL GRIBEX(YL_GRIBH%nsec0,YL_GRIBH%nsec1,YL_GRIBH%nsec2gg, &
-       & YL_GRIBH%rsec2,YL_GRIBH%nsec3,YL_GRIBH%rsec3,YL_GRIBH%nsec4gg, &
-       & zgrid,NGPTOTG,igrib,ilen,iword,'D',ierr)  
-      IF (ierr /= 0) THEN
-        write(nulerr,*) 'READ_GRID_TRAJ: GRIBEX returned error code ',ierr
-        CALL ABOR1 ('READ_GRID_TRAJ: error in GRIBEX')
-      ENDIF
-    
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(1703,1)
-      CALL ISNDGPF(zgrid,zbuf)
-    ENDIF
-
-    CALL IRCVGPF(zbuf,zgrid,ioproc)
-   
-    ii=0
-    DO jb=1,NGPBLKS
-      DO jj=1,NPROMA
-        ii=ii+1
-        pgrid2(jj,jf,jb)=zbuf(ii)
-      ENDDO
-    ENDDO
-    
-    IF (NPROC>1) THEN
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(717,0)
-      CALL MPL_BARRIER(CDSTRING='READ_GRID_TRAJ:')
-      IF (.NOT.LSYNCSTATS) CALL GSTATS(717,1)
-    ENDIF
-
-  ENDDO
-  
-  IF (MYPROC==ioproc) THEN
-    CALL PBCLOSE(iunitsl,ierr)
-    IF (ierr /= 0) THEN
-      write(nulerr,*) 'READ_GRID_TRAJ: PBCLOSE returned error code ',ierr
-      CALL ABOR1 ('READ_GRID_TRAJ: error in PBCLOSE')
-    ENDIF
+  IF (LDBACKGR) THEN
+    CALL SETUP_IOSTREAM(YL_IOSTREAM_SL_BG,'CIO',TRIM(CLFILELEV),CDMODE=CLMODE,&
+     & KIOMASTER=IOPROC)
+  ELSE
+    CALL SETUP_IOSTREAM(YL_IOSTREAM_SL,'CIO',TRIM(CLFILELEV),CDMODE=CLMODE,&
+     & KIOMASTER=IOPROC)
+  ENDIF
+  CALL SETUP_IOREQUEST(YL_IOREQUEST,'GRIDPOINT_FIELDS',LDGRIB=.TRUE.,&
+   & KGRIB2D=KTYPE2D(1:K2D),KPROMA=NPROMA)
+  IF (LDBACKGR) THEN
+    CALL IO_GET(YL_IOSTREAM_SL_BG,YL_IOREQUEST,&
+     & PR3=PGRID2)
+  ELSE
+    CALL IO_GET(YL_IOSTREAM_SL,YL_IOREQUEST,&
+     & PR3=PGRID2)
+  ENDIF
+  CALL CLOSE_IOREQUEST(YL_IOREQUEST)
+  IF (LDBACKGR) THEN
+    CALL CLOSE_IOSTREAM(YL_IOSTREAM_SL_BG)
+  ELSE
+    CALL CLOSE_IOSTREAM(YL_IOSTREAM_SL)
   ENDIF
 ENDIF
-
-DEALLOCATE(zbuf)
-DEALLOCATE(zgrid)
-DEALLOCATE(igrib)
-CALL deallocate_grib_header(YL_GRIBH)
 
 IF (LHOOK) CALL DR_HOOK('READ_GRID_TRAJ',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_GRID_TRAJ

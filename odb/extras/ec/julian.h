@@ -51,9 +51,9 @@ Author: Dr. Umberto Modigliani, User Support.
 
 
 #ifdef _LANGUAGE_C_PLUS_PLUS
-#      define INLINE inline
+#define INLINE inline
 #else
-#      define INLINE 
+#define INLINE 
 #endif
 
 

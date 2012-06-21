@@ -89,6 +89,7 @@ SUBROUTINE PREINTTL(KDLEN,KLEN,KSET,&
 !     R. El Khatib : 01-08-07 Pruning options
 !     S. Healy    04-10-22 : Switch off surface pressure for NRARAD (gps)
 !     N. Bormann  04-12-23 : RARAD becomes LIMB
+!     M.Hamrud    15-Jan-2006  Revised GPRCP
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -167,7 +168,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPP5(KDLEN,NFLEVG)
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZQI(KDLEN,NFLEVG),ZQL(KDLEN,NFLEVG),ZDUM(KDLEN,NFLEVG)
 INTEGER(KIND=JPIM) :: IOBSTYPE,IPOSM,ISET,ILEN,JOBS,JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -283,12 +283,8 @@ CALL GPPREFTL (KDLEN,1,ILEN,NFLEVG,VAH,VBH,&
 
 !*          1.5.1  PRELIMINARY COMPUTATION
 
-ZQI(:,:)=0.0_JPRB
-ZQL(:,:)=0.0_JPRB
-ZDUM(:,:)=0.0_JPRB
-
-CALL GPRCPTL (KDLEN,1,ILEN,NFLEVG,PQF(1,1),ZQI,ZQL,ZDUM,ZDUM,ZDUM,&
-             &PCP,PRF,PKAP,PCP5,PRF5)
+CALL GPRCPTL (KDLEN,1,ILEN,NFLEVG,PQ=PQF,&
+             &PCP=PCP,PR=PRF,PKAP=PKAP,PCP5=PCP5,PR5=PRF5)
 
 !*          1.5.2  GEOP. CALCULATION
 

@@ -52,6 +52,7 @@ subroutine sumpini(kulnam)
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP, LVSLWBC)
 !   15-Mar-2005 R. El Khatib setup N_VMASS moved to SUJFH
 !   Modified 04-11-25 by Y. Seity Add LAROME
+!   Modified 05-05-17 by A. Alias Add NFRCORM
 ! End Modifications
 !------------------------------------------------------------------
 USE PARDIM   , ONLY : JPNULNAM
@@ -66,7 +67,7 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    NFRMASSCON         ,NPRGPNS  ,NPRGPEW  ,NPRTRW   , &
  &                    NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,LGRBOP   , &
  &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LAPRXPK  ,LTWOTL   , &
- &                    LARPEGEF_TRAJHR,                                   &
+ &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG              , &
  &                    LFDBOP   ,LFPOS    ,LREGETA  ,LSPRT    ,LNHDYN   , &
  &                    LOLDPP   ,LGUESS   ,LOBS     ,LOBSC1   ,LSIMOB   , &
  &                    LELAM    ,LRPLANE  ,LFBDAP   ,LMPOFF   ,LBACKG   , &
@@ -78,7 +79,7 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    LTENC    ,LALLTC   ,RTENC    ,NINTERPTRAJ, &
  &                    NINTERPINCR, NINTERPINCRORDER, NINTERPINCRLIMIT, &
  &                    NINTERPTRAJORDER, NINTERPTRAJLIMIT, LSCREEN_OPENMP, &
- &                    LAROME
+ &                    LAROME   ,NFRCORM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,LVSPLIP
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK

@@ -55,6 +55,7 @@ SUBROUTINE SWCLRTL &
 !                 2002-05-06 M.Janiskova - adopted for 6 spectral intervals
 !        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        JJMorcrette 20051111 bug-fix to swclr from Alf Grini (Meteo-France)
 
 !     ------------------------------------------------------------------
 
@@ -128,7 +129,7 @@ REAL(KIND=JPRB) :: ZC0I(KLON,KLEV+1)&
 INTEGER(KIND=JPIM) :: IKL, IKLP1, IKM1, JA, JAE, JAJ, JK, JL, INU1
 
 REAL(KIND=JPRB) :: ZBMU0, ZBMU05, ZBMU1, ZBMU15, ZCORAE, ZCORAE5,&
- & ZDEN, ZDEN0, ZDEN05, ZDEN1, ZDEN15, ZDEN5, &
+ & ZDEN, ZDEN0, ZDEN05, ZDEN1, ZDEN15, ZDEN5, ZDENB, ZDENB5, &
  & ZFACOA, ZFACOA5, ZFF, ZFF5, ZGAP, ZGAP5, &
  & ZGAR, ZGAR5, ZMU0, ZMU05, ZMU1, ZMU15, ZMUE, &
  & ZMUE5, ZNUM, ZNUM5, ZRATIO, ZRATIO5, ZRE11, &
@@ -192,14 +193,23 @@ DO JK = 1 , KLEV
       PPIZAZ5(JL,JK)=PPIZAZ5(JL,JK)/PTAUAZ5(JL,JK)
       ZTRAY  = PRAYL (JL) * PDSIG5(JL,JK)+ PRAYL5(JL) * PDSIG (JL,JK)
       ZTRAY5 = PRAYL5(JL) * PDSIG5(JL,JK)
-      ZRATIO = ZTRAY / (ZTRAY5 + PTAUAZ5(JL,JK))&
-       & - ZTRAY5* (ZTRAY  + PTAUAZ (JL,JK))&
-       & /((ZTRAY5 + PTAUAZ5(JL,JK))**2)  
-      ZRATIO5= ZTRAY5 / (ZTRAY5 + PTAUAZ5(JL,JK))
+
+!      ZRATIO = ZTRAY / (ZTRAY5 + PTAUAZ5(JL,JK))&
+!       & - ZTRAY5* (ZTRAY  + PTAUAZ (JL,JK))&
+!       & /((ZTRAY5 + PTAUAZ5(JL,JK))**2)  
+!      ZRATIO5= ZTRAY5 / (ZTRAY5 + PTAUAZ5(JL,JK))
+
       ZGAR  = PCGAZ (JL,JK)
       ZGAR5 = PCGAZ5(JL,JK)
       ZFF  = 2 * ZGAR * ZGAR5
       ZFF5 = ZGAR5 * ZGAR5
+!--
+      ZDENB = ZTRAY +PTAUAZ(JL,JK)*(1.0_JPRB-PPIZAZ5(JL,JK)*ZFF5) &
+        &   +PTAUAZ5(JL,JK)*( -PPIZAZ(JL,JK)*ZFF5 -PPIZAZ5(JL,JK)*ZFF)
+      ZDENB5= ZTRAY5+PTAUAZ5(JL,JK)*(1.0_JPRB-PPIZAZ5(JL,JK)*ZFF5)
+      ZRATIO= ZTRAY/ZDENB5 - ZTRAY5*ZDENB/(ZDENB5*ZDENB5)     
+      ZRATIO5=ZTRAY5 / ZDENB5
+
       PTAUAZ (JL,JK)=ZTRAY +PTAUAZ (JL,JK)*(1.0_JPRB-PPIZAZ5(JL,JK)*&
        & ZFF5)&
        & +PTAUAZ5(JL,JK)&

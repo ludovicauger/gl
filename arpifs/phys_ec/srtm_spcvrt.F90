@@ -63,7 +63,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARSRTM  , ONLY : JPLAY, JPB1, JPB2, JPGPT
 
-USE YOESRTWN , ONLY : NG
+USE YOESRTWN , ONLY : NGC
 USE YOERDI   , ONLY : REPCLC
 
 !USE YOERAD   , ONLY : NSW
@@ -194,12 +194,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "srtm_reftra.intfb.h"
 #include "srtm_vrtqdr.intfb.h"
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT',0,ZHOOK_HANDLE)
 
 !-- Two-stream model 1: Eddington, 2: PIFM, Zdunkowski et al., 3: discret ordinates
 ! KMODTS is set in SWREFTRA
 !NDBUG=4
 
-IF (LHOOK) CALL DR_HOOK('SRTM_SPCVRT',0,ZHOOK_HANDLE)
 IB1=JPB1
 IB2=JPB2
 !print *,'IB1, IB2, KSW, KMOL, KLEV: ', IB1,IB2,KSW,KMOL,KLEV
@@ -211,7 +211,7 @@ ZINCTOT=0.0_JPRB
 JB=IB1-1
 DO JB = IB1, IB2
   IBM = JB-15
-  IGT = NG(JB)
+  IGT = NGC(IBM)
   ZINCF14(IBM)=0.0_JPRB
 
 !  print *,'=== spectral band === JB= ',JB,' ====== i.e. IBM= ',IBM,' with IGT= ',IGT

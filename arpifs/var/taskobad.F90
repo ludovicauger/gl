@@ -24,6 +24,7 @@ SUBROUTINE TASKOBAD
 !     -------------
 !     E. Gerard     :  99-05-05 If NSSMI call tovclrad instead if satemad
 !     Paul Burton   :  10-Sep-2004 Reproducible sat. bias parameters  
+!     Sean Healy    :  14-03-2005 Changes for 2d operators
 !****-------------------------------------------------------------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
@@ -38,10 +39,12 @@ USE YOMVARBC , ONLY : YVARBC,JPMXNPRED, &
                     & MPREDXCNT, MPREDXCNT_COMP,  &
                     & NOBGROUP
 USE YOMVAR   , ONLY : LVARBC
+USE YOMECTAB , ONLY : NOBSPROFS
+
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,JBGRP
+INTEGER(KIND=JPIM) :: ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,JSET,JBGRP,IHORIZ  !sbh
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "hopad.intfb.h"
@@ -83,7 +86,7 @@ CALL GSTATS(1062,0)
 !$ CALL OML_INIT_LOCK()
 
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
-!$OMP&PRIVATE(JSET,ICSET,ITYPOB,ILEN,IDLEN,IMXBDY)
+!$OMP&PRIVATE(JSET,ICSET,ITYPOB,ILEN,IDLEN,IMXBDY,IHORIZ)
 !ss:ITYPOBPREV=-999
 DO JSET=NSETOT,1,-1
 
@@ -109,9 +112,13 @@ DO JSET=NSETOT,1,-1
 !            SECOND DIMENSION, COULD BE ZERO.
   IMXBDY = MAX(MMXBDY(ICSET),1)
 
+! How many vertical profiles are required per observation
+
+  IHORIZ = NOBSPROFS(ITYPOB) 
+
 !*       1.3      CALL THE APPROPRIATE OBS OPERATOR
 
-  CALL HOPAD(IDLEN,IMXBDY,ICSET)
+  CALL HOPAD(IDLEN,IMXBDY,ICSET,IHORIZ)
 
 !      switch off counter for last ob of this type
 !ss:  IF(ICSET > 1 ) THEN

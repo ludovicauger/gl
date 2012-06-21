@@ -46,7 +46,7 @@ SUBROUTINE SWCLR15 ( KIDIA , KFDIA , KLON , KLEV, KAER, KNU,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        A.Alias       19-12-2005 Sulfate aerosols (Hu Rong Ming)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,7 +64,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAER 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNU 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,5) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,6) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSIG(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAYL(KLON) 
@@ -90,8 +90,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRA2(KLON,KLEV+1)
 !              ------------
 
 REAL(KIND=JPRB) :: ZC0I(KLON,KLEV+1)&
- & ,  ZCLE0(KLON,KLEV) , ZCLEAR(KLON)&
- & ,  ZR21(KLON) ,  ZR23(KLON) , ZSS0(KLON) , ZSCAT(KLON)&
+ & ,  ZCLEAR(KLON)&
+ & ,  ZR21(KLON) ,  ZSS0(KLON) , ZSCAT(KLON)&
  & , ZTR(KLON,2,KLEV+1)  
 
 INTEGER(KIND=JPIM) :: IKL, JA, JAE, JAJ, JK, JKL, JKLP1, JKM1, JL
@@ -123,7 +123,7 @@ DO JK = 1 , KLEV
     PPIZAZ(JL,JK) =  0.0_JPRB
     PTAUAZ(JL,JK) = 0.0_JPRB
   ENDDO
-  DO JAE=1,5
+  DO JAE=1,6
     DO JL = KIDIA,KFDIA
       PTAUAZ(JL,JK)=PTAUAZ(JL,JK)+PAER(JL,IKL,JAE)*TAUA15(KNU,JAE)
       PPIZAZ(JL,JK)=PPIZAZ(JL,JK)+PAER(JL,IKL,JAE)&
@@ -134,7 +134,7 @@ DO JK = 1 , KLEV
   ENDDO
 
   DO JL = KIDIA,KFDIA
-    IF (KAER /= 0) THEN
+    IF (KAER /= 0.AND.PTAUAZ(JL,JK) > 1.0E-20_JPRB) THEN
       PCGAZ(JL,JK)=PCGAZ(JL,JK)/PPIZAZ(JL,JK)
       PPIZAZ(JL,JK)=PPIZAZ(JL,JK)/PTAUAZ(JL,JK)
       ZTRAY = PRAYL(JL) * PDSIG(JL,JK)
@@ -160,7 +160,6 @@ ENDDO
 !                ----------------------------------------------
 
 DO JL = KIDIA,KFDIA
-  ZR23(JL) = 0.0_JPRB
   ZC0I(JL,KLEV+1) = 0.0_JPRB
   ZCLEAR(JL) = 1.0_JPRB
   ZSCAT(JL) = 0.0_JPRB
@@ -174,7 +173,6 @@ DO JL = KIDIA,KFDIA
   ZCORAE = ZFACOA * PTAUAZ(JL,JKL) * PSEC(JL)
   ZR21(JL) = EXP(-ZCORAE   )
   ZSS0(JL) = 1.0_JPRB-ZR21(JL)
-  ZCLE0(JL,JKL) = ZSS0(JL)
 
   IF (NOVLP15 == 1) THEN
 !* maximum-random      
@@ -203,7 +201,6 @@ DO JK = 2 , KLEV
     ZCORAE = ZFACOA * PTAUAZ(JL,JKL) * PSEC(JL)
     ZR21(JL) = EXP(-ZCORAE   )
     ZSS0(JL) = 1.0_JPRB-ZR21(JL)
-    ZCLE0(JL,JKL) = ZSS0(JL)
 
     IF (NOVLP15 == 1) THEN
 !* maximum-random      

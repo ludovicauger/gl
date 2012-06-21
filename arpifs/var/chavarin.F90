@@ -46,6 +46,7 @@ SUBROUTINE CHAVARIN (YDVAZX,LDJBTOMODEL)
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0    ,ONLY : NCNTVAR
+USE YOMJG    , ONLY : LSUBBG
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
@@ -59,6 +60,7 @@ LOGICAL :: LLJBTOMODEL
 #include "cain.intfb.h"
 #include "cvar2in.intfb.h"
 #include "jbtomodel.intfb.h"
+#include "addbgs.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -78,6 +80,13 @@ ELSEIF (NCNTVAR == 2)THEN
   IF (LLJBTOMODEL) THEN
     CALL JBTOMODEL
   ENDIF
+
+!     1.    Convert X into X+Xb : add background
+!           -------------------------------------
+
+CALL GSTATS(1844,0)
+IF (LSUBBG) CALL ADDBGS
+CALL GSTATS(1844,1)
 
 
 ELSE

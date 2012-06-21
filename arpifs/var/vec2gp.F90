@@ -54,6 +54,7 @@ subroutine vec2gp (cdconf,knumb,kstglo,&
 !      Y.Tremolet    00/08/15 - Module TRAJECTORY
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        G. Desroziers 16-Mar-2006 No computation for surface variables if LECMWF=.F.
 
 !-----------------------------------------------------------------------
 
@@ -72,11 +73,12 @@ USE YOMDIMO  , ONLY : NMXTCHU
 USE PTRGP5   , ONLY : MTRENU5  ,MFSNNU5  ,MQLINU5
 USE TRAJ_CONST, ONLY: MVFITM5  ,MVFVEG5  ,MVFZ0F5  ,&
  & MVFTVH5  ,MVFCVH5  ,MVFCVL5  ,MVFTVL5  ,MVFCI5  
-USE YOEVEG   , ONLY : RVCOV
+USE YOEVDF   , ONLY : NVTYPES
 USE YOMCT3   , ONLY : NSTEP
 USE YOMTVRAD , ONLY : MBGE_RTCOEF_TOVS,MBGE_RTCOEF_ATOVS,MBGE_RTCOEF_SSMI
 USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5, NTRAJ_CST
-USE YOM_YGFL , ONLY : YO3
+USE YOMJG , ONLY : SPJB_VARS_INFO
+USE YOMGRB , ONLY : NGRBO3
 
 IMPLICIT NONE
 
@@ -128,7 +130,8 @@ REAL(KIND=JPRB) :: ZGP5(NPROMA,NGP5),ZGP5CST(NPROMA,NTRAJ_CST)
 
 INTEGER(KIND=JPIM) :: ist,iend,istc,iendc,ipct,ILEN,IAREA,ISOBT,ISAT,INRCH &
  & ,jlev,jrof,jch,iblk  
-REAL(KIND=JPRB) :: zsign,ZRTFREEZSICE
+REAL(KIND=JPRB) :: zsign,ZRTFREEZSICE,ZRVCOV(0:NVTYPES)
+LOGICAL :: LLO3JB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
@@ -143,7 +146,10 @@ END INTERFACE
 !--- point pointers at zane
 
 IF (LHOOK) CALL DR_HOOK('VEC2GP',0,ZHOOK_HANDLE)
-CALL SURF_INQ(PRTFREEZSICE=ZRTFREEZSICE)
+
+LLO3JB=ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3)
+
+CALL SURF_INQ(PRTFREEZSICE=ZRTFREEZSICE,PRVCOV=ZRVCOV)
 
 zaneu  => zane(:,NANEBU +1 : NANEBU +NFLEVG)
 zanev  => zane(:,NANEBV +1 : NANEBV +NFLEVG)
@@ -161,8 +167,8 @@ IF(LBGOBS) THEN
   zanev10=> zane(:,NANEBV10+1)
   zanet2 => zane(:,NANEBT2 +1)
 ENDIF
-IF(YO3%LSPJB) zaneo3 => zane(:,NANEBO3+1 : NANEBO3+NFLEVG)
-IF(YO3%LSPJB.AND. LBGOBS)  zaneto3=> zane(:,NANEBTO3+1)
+IF(LLO3JB) zaneo3 => zane(:,NANEBO3+1 : NANEBO3+NFLEVG)
+IF(LLO3JB.AND. LBGOBS)  zaneto3=> zane(:,NANEBTO3+1)
 
 IF(MBGE_RTCOEF_TOVS > 0 .OR. MBGE_RTCOEF_ATOVS > 0 &
    & .OR. MBGE_RTCOEF_SSMI  > 0) THEN  
@@ -208,8 +214,8 @@ IF(LBGOBS) THEN
     IF (LECMWF) THEN
       ZCI(JROF)=ZGP5CST(JROF,MVFCI5)
       ZVEG(JROF)=&
-       & ZGP5CST(JROF,MVFCVH5)*RVCOV(NINT(ZGP5CST(JROF,MVFTVH5)))+&
-       & ZGP5CST(JROF,MVFCVL5)*RVCOV(NINT(ZGP5CST(JROF,MVFTVL5)))  
+       & ZGP5CST(JROF,MVFCVH5)*ZRVCOV(NINT(ZGP5CST(JROF,MVFTVH5)))+&
+       & ZGP5CST(JROF,MVFCVL5)*ZRVCOV(NINT(ZGP5CST(JROF,MVFTVL5)))  
     ELSE
       ZVEG(JROF)=ZGP5CST(JROF,MVFVEG5)
       IF (ZGP5(JROF,MTRENU5) < ZRTFREEZSICE) THEN
@@ -240,7 +246,7 @@ ELSE
       ZVPP(jrof,jlev)=pv(jrof,jlev)
       ZTPP(jrof,jlev)=pt(jrof,jlev)
       ZQPP(jrof,jlev)=pq(jrof,jlev)
-      IF(YO3%LSPJB) ZO3PP(jrof,jlev)=po3(jrof,jlev)
+      IF(LLO3JB) ZO3PP(jrof,jlev)=po3(jrof,jlev)
     enddo
   enddo
 ENDIF
@@ -254,10 +260,10 @@ do jlev=1,NFLEVG
     zanev  (jrof,jlev) = zanev(jrof,jlev)+zsign*ZVPP(jrof,jlev)**2
     zanet  (jrof,jlev) = zanet(jrof,jlev)+zsign*ZTPP(jrof,jlev)**2
     zanez  (jrof,jlev) = zanez(jrof,jlev)+zsign*ZZPP(jrof,jlev)**2
-    zaner  (jrof,jlev) = zaner(jrof,jlev)+zsign*ZRPP(jrof,jlev)**2
+    IF(LBGOBS) zaner  (jrof,jlev) = zaner(jrof,jlev)+zsign*ZRPP(jrof,jlev)**2
     zaneq  (jrof,jlev) = zaneq(jrof,jlev)+zsign*ZQPP(jrof,jlev)**2
     zanevor(jrof,jlev) = zanevor(jrof,jlev)+zsign*pvor(jrof,jlev)**2
-    IF(YO3%LSPJB) zaneo3(jrof,jlev) = zaneo3(jrof,jlev)+zsign*ZO3PP(jrof,jlev)**2
+    IF(LECMWF.AND.LLO3JB) zaneo3(jrof,jlev) = zaneo3(jrof,jlev)+zsign*ZO3PP(jrof,jlev)**2
   enddo
 enddo
 
@@ -277,13 +283,13 @@ ENDIF
 !OCL NOALIAS
 do jrof=ist,iend
   zanesp(jrof)  = zanesp(jrof)  + zsign*psp(jrof)**2
-  IF(LBGOBS) THEN
+  IF(LBGOBS.AND.LECMWF) THEN
     zanetcw(jrof) = zanetcw(jrof) + zsign*ZTCW(jrof)**2
     zanerh2(jrof) = zanerh2(jrof) + zsign*ZRH2M(jrof)**2
     zaneu10(jrof) = zaneu10(jrof) + zsign*ZU10M(jrof)**2
     zanev10(jrof) = zanev10(jrof) + zsign*ZV10M(jrof)**2
     zanet2 (jrof) = zanet2 (jrof) + zsign*ZT2M(jrof)**2
-    IF(YO3%LSPJB) zaneto3(jrof) = zaneto3(jrof) + zsign*ZTO3(jrof)**2
+    IF(LLO3JB) zaneto3(jrof) = zaneto3(jrof) + zsign*ZTO3(jrof)**2
   ENDIF
 enddo
 

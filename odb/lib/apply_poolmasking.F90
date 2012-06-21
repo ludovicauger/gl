@@ -42,7 +42,7 @@ character(len=20) ::  viewname
 
 ! Saved poolmask "image" (pimg) ; save NPMCACHE distinct calls in a circular buffer
 TYPE pimg_t 
-SEQUENCE
+!!SEQUENCE -- commented out to eliminate a potential misalignment (SGI/Altix ifort/05-Oct-2005/SS)
 logical   :: in_use
 INTEGER(KIND=JPIM) :: handle, version
 INTEGER(KIND=JPIM) :: tslot, obstype, codetype, sensor

@@ -53,8 +53,11 @@ INTEGER(KIND=JPIM) :: J1, J2, JC1, JC2
 REAL(KIND=JPRB) :: ZCOND, ZDET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTERFACE
+#include "mxmaop.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "mxmaop.intfb.h"
 
 !     ------------------------------------------------------------------
 

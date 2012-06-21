@@ -11,22 +11,30 @@ SAVE
 !     BAND 24: 12850-16000 cm-1 (low - H2O,O2; high - O2)
 !     -----------------------------------------------------------------
 
-INTEGER(KIND=JPIM), PARAMETER :: NG24 = 16
+INTEGER(KIND=JPIM), PARAMETER :: JPG = 16, NG24 = 16
 
-REAL(KIND=JPRB) :: KA(9,5,13,NG24) ,ABSA(585,NG24)
-REAL(KIND=JPRB) :: KB(5,13:59,NG24),ABSB(235,NG24)
-REAL(KIND=JPRB) :: SELFREF(10,NG24),FORREF(3,NG24)
-REAL(KIND=JPRB) :: SFLUXREF(NG24,9)
-REAL(KIND=JPRB) :: ABSO3A(NG24), ABSO3B(NG24), RAYLA(NG24,9), RAYLB(NG24)
+REAL(KIND=JPRB) :: KA(9,5,13,JPG) 
+REAL(KIND=JPRB) :: KB(5,13:59,JPG)
+REAL(KIND=JPRB) :: SELFREF(10,JPG),FORREF(3,JPG)
+REAL(KIND=JPRB) :: SFLUXREF(JPG,9)
+REAL(KIND=JPRB) :: ABSO3A(JPG), ABSO3B(JPG), RAYLA(JPG,9), RAYLB(JPG)
 REAL(KIND=JPRB) :: STRRAT
 INTEGER(KIND=JPIM) :: LAYREFFR
 
-EQUIVALENCE (KA(1,1,1,1),ABSA(1,1)), (KB(1,13,1),ABSB(1,1))
+REAL(KIND=JPRB) :: KAC(9,5,13,NG24) ,ABSA(585,NG24)
+REAL(KIND=JPRB) :: KBC(5,13:59,NG24),ABSB(235,NG24)
+REAL(KIND=JPRB) :: SELFREFC(10,NG24),FORREFC(3,NG24)
+REAL(KIND=JPRB) :: SFLUXREFC(NG24,9)
+REAL(KIND=JPRB) :: ABSO3AC(NG24), ABSO3BC(NG24), RAYLAC(NG24,9), RAYLBC(NG24)
+
+!EQUIVALENCE (KA(1,1,1,1),ABSA(1,1)), (KB(1,13,1),ABSB(1,1))
+EQUIVALENCE (KAC(1,1,1,1),ABSA(1,1)), (KBC(1,13,1),ABSB(1,1))
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM SW RADIATION **
 
 !     J.-J. MORCRETTE       E.C.M.W.F.      02/10/29
+!     M. J. IACONO          AER             12/09/03
 
 !  NAME     TYPE     PURPOSE
 !  ----   : ----   : ---------------------------------------------------
@@ -41,6 +49,15 @@ EQUIVALENCE (KA(1,1,1,1),ABSA(1,1)), (KB(1,13,1),ABSB(1,1))
 ! RAYLB   : REAL   
 ! STRRAT  : REAL
 ! LAYREFFR: INTEGER
+! KAC     : REAL     Reduced g-point array for KA
+! KBC     : REAL     Reduced g-point array for KB
+! SELFREFC: REAL     Reduced g-point array for SELFREF
+! FORREFC : REAL     Reduced g-point array for FORREF
+!SFLUXREFC: REAL     Reduced g-point array for SFLUXREF
+! ABSO3AC : REAL     Reduced g-point array for ABSO3A
+! ABSO3BC : REAL     Reduced g-point array for ABSO3B
+! RAYLAC  : REAL     Reduced g-point array for RAYLA
+! RAYLBC  : REAL     Reduced g-point array for RAYLB
 !     -----------------------------------------------------------------
 END MODULE YOESRTA24
 

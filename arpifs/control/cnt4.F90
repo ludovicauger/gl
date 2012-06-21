@@ -11,8 +11,8 @@ USE YOMCT0   , ONLY : LNHDYN   ,CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
  & NPROC    ,NPRINTLEV,NFRMASSCON,LFDBOP   ,&
  & LSMSSIG  ,LTWOTL   ,LFPOS    ,LIFSMIN  ,&
  & LOBSC1   ,LOBSREF  ,LELAM    ,LNF      ,&
- & LSITRIC  ,&
- & LWRTCFOU ,LSLAG    ,LOBS
+ & LSITRIC  ,LPC_FULL ,&
+ & LWRTCFOU ,LSLAG    ,LOBS    ,NFRCORM
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP    ,LRECALL_SUHDF_IN_CNT4
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
@@ -30,7 +30,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15
 USE YOMINI   , ONLY : NEINI    ,LSCRINI
 USE YOMFPC   , ONLY : NFPINCR
 USE YOMFPCT0 , ONLY : NFPCT0   ,FPINCR
-USE YOMMCC   , ONLY : LMCC03   ,LMCC04
+USE YOMMCC   , ONLY : LMCC03   ,LMCC04   ,LMCC05   ,NFRCPL
 USE YOMMP    , ONLY : MYPROC   ,NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMOP    , ONLY : LINC     ,NFDBREF
@@ -50,9 +50,9 @@ USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS
 USE YOMSP    , ONLY : SPA3,   SPSP,  SPA1
 USE TRAJECTORY, ONLY: LTRAJGP, LTRAJHR,LTRAJHR_ALTI, &
  & LREADGPTRAJ, LTRAJSAVE, &
- & GET_TRAJ_SPEC, READ_TRAJECTORY  
+ & GET_TRAJ_SPEC, READ_TRAJECTORY
 USE YOMSIG   , ONLY : RESTART
-USE MODEL_ERROR, ONLY: NTYPE_MODERR, NCOMP_MODERR, SPMODERR
+USE MODEL_ERROR, ONLY: NDIM_MODERR, GPMODERR, NPRTMODERR
 USE SPECTRAL_FIELDS
 USE YOMHCP   , ONLY : NHECP
 USE YOMJQ    , ONLY : LSTATMERR
@@ -60,8 +60,11 @@ USE YOMVAREPS, ONLY : LVAREPS, L_INC_HDIF, NST_HDIF_INI
 USE FDBSUBS  , ONLY : IFLUSHFDBSUBS
 USE YOMCHET  , ONLY : GCHETN
 USE YOMMCUF  , ONLY : LMCUF
+USE YOMGFL   , ONLY : GFL
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC 
 USE YOMPPC   , ONLY : LMOVPH
 USE YEMJK    , ONLY : LEJK
+USE GMV_SUBS
 
 !**** *CNT4*  - Controls integration job at level 4
 
@@ -175,6 +178,9 @@ USE YEMJK    , ONLY : LEJK
 !   G. Desroziers and K. Yessad (sept 2005):
 !    - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !    - adapt option LTRAJHR to METEO-FRANCE configurations.
+!   A. Alias     : Jul-2005 GMGEC/EAC modifs.
+!                Modification in coupling calls (NFRCPL instead of NFRCO)
+!                M. Deque 05-07   Introduction of CORMASS2
 ! End Modifications
 !----------------------------------------------------------------
 
@@ -190,17 +196,17 @@ CHARACTER (LEN = 256) ::  CLSMSNAME
 CHARACTER (LEN = 7) ::  CL_CPENV
 PARAMETER ( CL_CPENV = "SMSNAME" )
 
-INTEGER(KIND=JPIM) :: IACTIM, ICPLEN, IFILE, IHOUR, IINC, IAVARE,&
- & IMIN, IOUTTYPE, IPPTR, ISTAT, ISTEP, &
- & ISTOP, ITIME, J, JSTEP, JSITER, jj
+INTEGER(KIND=JPIM) :: IACTIM, ICPLEN, IFILE, IHOUR, IINC, ILAG,&
+ & IAVARE, IMIN, IOUTTYPE, IPPTR, ISTAT, ISTEP, &
+ & ISTOP, ITIME, J, JSTEP, JSITER, JJ, JGFL
 
 LOGICAL :: LL2D, LLCFU, LLCOLA,&
  & LLECH, LLECRAD, LLFDBOP, &
  & LLMLPP, LLOVER, LLPISP, &
  & LLPLPP, LLRQCFU, LLRQXFU, LLSLOT, &
- & LLSPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
+ & LLSPNRM, LLGPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
  & LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLFPOS, LLOBSC1, &
- & LLTLEVOL,LLASTRAJ  
+ & LLTLEVOL,LLASTRAJ,llevs,LLAGHIS
 
 REAL(KIND=JPRB) :: ZCT, ZSEC, ZT1, ZT2, ZVT, ZWT
 
@@ -227,7 +233,7 @@ INTEGER(KIND=JPIM) :: IMASSCONS(0:NSTOP/NFRMASSCON)
 ! - IRESTS : ARRAY CONTAINING RESTART TIME STEPS
 INTEGER(KIND=JPIM) :: IRESTS(0:NSTOP/NFRRES)
 ! - IGDITS : GRID POINT DIAGNOSTICS TIME STEPS
-INTEGER(KIND=JPIM) :: IGDITS(0:NSTOP/NFRGDI)
+INTEGER(KIND=JPIM) :: IGDITS(0:NSTOP/MAX(1,NFRGDI))
 ! - ISDITS : SPECTRAL DIAGNOSTICS TIME STEPS
 INTEGER(KIND=JPIM) :: ISDITS(0:NSTOP/MAX(1,NFRSDI))
 ! - IDHFGTS : WRITE OUT TIME STEPS FOR GLOBAL MEANS DDH
@@ -261,7 +267,6 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
-#include "addmoderr.intfb.h"
 #include "save_merr_tend.intfb.h"
 #include "avarct.intfb.h"
 #include "chkobtim.intfb.h"
@@ -274,6 +279,7 @@ END INTERFACE
 #include "elsrw.intfb.h"
 #include "evarjkini.intfb.h"
 #include "ewmovph.intfb.h"
+#include "gpnorm3.intfb.h"
 #include "gridfpos.intfb.h"
 #include "moevar.intfb.h"
 #include "monio.intfb.h"
@@ -282,14 +288,15 @@ END INTERFACE
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
 #include "rdspec.intfb.h"
+#include "reset_accfie_vareps.intfb.h"
 #include "sigcheck.intfb.h"
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "su4fpos.intfb.h"
 #include "suallavt.intfb.h"
 #include "sualspa.intfb.h"
+#include "sucpl0.intfb.h"
 #include "suehdf.intfb.h"
-#include "sugco0dm.intfb.h"
 #include "suhdf.intfb.h"
 #include "suhdfvareps.intfb.h"
 #include "suhdu.intfb.h"
@@ -302,13 +309,16 @@ END INTERFACE
 #include "updtim.intfb.h"
 #include "wmovph.intfb.h"
 #include "wrcfupp.intfb.h"
-#include "wrcodm.intfb.h"
 #include "wrcoedm.intfb.h"
+#include "wrcom.intfb.h"
+#include "wrcpl.intfb.h"
 #include "writechet.intfb.h"
 #include "wrspec.intfb.h"
 #include "wrxfupp.intfb.h"
 #include "wvcouple.intfb.h"
 #include "spmcuf.intfb.h"
+#include "gridpoint_norm.intfb.h"
+#include "cormass2.intfb.h"
 
 !      ----------------------------------------------------------------
 
@@ -367,10 +377,14 @@ ENDIF
 
 !*       1.3   Reset to 0 coupled fields
 
-IF(NFRCO /= 0) THEN
-  CALL SUGCO0DM
+IF(NFRCPL > 0.AND.NFRCPL <= NSTOP) THEN
+   CALL SUCPL0
 ENDIF
 
+!*       1.5   Lagged/not lagged physics outputs
+
+LLAGHIS=(.NOT.LAGPHY).AND.(LMPHYS.OR.LEPHYS).AND.(NSTOP > 0)
+   
 !      ----------------------------------------------------------------
 
 !*    2.       Prepare occurences of I/O events.
@@ -441,6 +455,12 @@ ELSE
   ISTOP=NSTOP2-1
 ENDIF
 
+IF ((IHISTS(ISTOP/NFRHIS) == 1.AND.MOD(ISTOP,NFRHIS) == 0).AND.LLAGHIS) THEN
+  ILAG=1
+ELSE
+  ILAG=0
+ENDIF
+
 IF(LAVARC.AND.LLWRTRA) THEN
 !* allocate trajectory-reference spectral field for avarc
   CALL SUALLAVT(NULOUT)
@@ -470,11 +490,28 @@ DO JSTEP=NSTAR2,ISTOP
 !              (clock,astronomy,climatology...)
 !              and send atmospheric fluxes to the ocean (if coupling)
 
-  IF(NFRCO /= 0) THEN
-    IF(MOD(JSTEP,NFRCO) == 0) THEN
-      IF(LMCC03) THEN
-        CALL WRCODM
-      ENDIF
+ IF(NFRCPL > 0.AND.NFRCPL <= NSTOP) THEN
+
+   IF(MOD(JSTEP,NFRCPL) == 0) THEN
+     IF(LMCC03) THEN
+       CALL WRCPL
+     ENDIF
+   ENDIF
+
+   IF(JSTEP == ISTOP+ILAG) THEN
+     IF(LMCC05) THEN
+       CALL WRCOM
+     ENDIF
+   ENDIF
+
+ ENDIF
+
+  IF(NFRCORM /= 0 .AND. .NOT.LELAM) THEN
+    IF(JSTEP /= 0.AND.NFRCORM > 0.AND.(MOD(JSTEP,NFRCORM) == 0)) THEN
+      CALL CORMASS2
+    ENDIF
+    IF(JSTEP /= 0.AND.NFRCORM < 0.AND.(MOD(JSTEP*TSTEP,ABS(NFRCORM)*3600._JPRB) == 0)) THEN
+      CALL CORMASS2
     ENDIF
   ENDIF
 
@@ -564,6 +601,7 @@ DO JSTEP=NSTAR2,ISTOP
   IF (LIFSMIN.AND.LTRAJHR.AND.LTRAJSAVE) THEN
     LLASTRAJ=.FALSE.
     CALL READ_TRAJECTORY(nstep,LLASTRAJ,LREADGPTRAJ)
+!!!    LTRAJRESET=.false.
 !   Recomputing SLAG and PHYS trajectories.
 !   Using the fact that just after READ_TRAJECTORY, spectral traj is still
 !   there even if LTRAJGP.
@@ -572,7 +610,7 @@ DO JSTEP=NSTAR2,ISTOP
       IF (LTRAJGP) THEN
         CALL GET_TRAJ_SPEC(SPA3,SPSP,SPA1)
       ELSE
-        CALL GET_TRAJ_SPEC(SPA3,SPSP,SPA1,NSTEP)
+        CALL GET_TRAJ_SPEC(SPA3,SPSP,SPA1,KSTEP=NSTEP)
       ENDIF
     ENDIF
     CALL GSTATS(15,1)
@@ -592,6 +630,7 @@ DO JSTEP=NSTAR2,ISTOP
 !*       3.8 Reset time dependent variables
 
   LLSPNRM=ISDITS(JSTEP/MAX(1,NFRSDI)) == 1.AND.MOD(JSTEP,MAX(1,NFRSDI)) == 0
+  LLGPNRM=IGDITS(JSTEP/MAX(1,NFRGDI)) == 1.AND.MOD(JSTEP,MAX(1,NFRGDI)) == 0
   LLCFU  =ICFUTS(JSTEP/NFRCFU) == 1.AND.MOD(JSTEP,NFRCFU) == 0
   LLXFU  =IXFUTS(JSTEP/NFRXFU) == 1.AND.MOD(JSTEP,NFRXFU) == 0
   LRESET =IRAZTS(JSTEP/NFRRAZ) == 1.AND.MOD(JSTEP,NFRRAZ) == 0
@@ -637,9 +676,11 @@ DO JSTEP=NSTAR2,ISTOP
 !*       3.8.2  Diagnostics
 
   IF (LLSPNRM) THEN
+    CALL SPNORM(0)
     IF (LMODERR.AND.JSTEP==0) THEN
-      DO jj=1,NCOMP_MODERR
-        CALL SPECTRAL_NORM(SPMODERR(jj),'CNT4 MODERR')
+      llevs=(NPRTMODERR>=2)
+      DO jj=1,NDIM_MODERR
+        CALL GRIDPOINT_NORM(GPMODERR(jj),'CNT4 MODERR',llevs)
       ENDDO
     ENDIF
     IF (NSITER > 0) THEN
@@ -647,7 +688,13 @@ DO JSTEP=NSTAR2,ISTOP
     ELSE
       WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4 '',I4)')JSTEP
     ENDIF
-    CALL SPNORM(0)
+  ENDIF
+  IF (LLGPNRM) THEN
+    DO JGFL=1,YGFL%NUMFLDS
+      IF(YGFLC(JGFL)%LGP) THEN
+        CALL GPNORM3 (GFL,YGFL%NDIM,JGFL,YGFLC(JGFL)%CNAME)
+      ENDIF
+    ENDDO
   ENDIF
   IF (LMCUF) CALL SPMCUF
 
@@ -776,6 +823,11 @@ DO JSTEP=NSTAR2,ISTOP
       ENDIF
     ENDIF
 
+    IF(LVAREPS) THEN
+!   Re-set accumulated gp fields if VAREPS (the time-step check is inside RESET_ACCFIE_VAREPS)
+      CALL RESET_ACCFIE_VAREPS(JSTEP)
+    ENDIF
+
     IF(JSTEP < NSTOP.OR.(JSTEP == NSTOP.AND.LLCOLA))THEN
       CLCONF(2:2)='A'
       CLCONF(3:3)='A'
@@ -808,19 +860,15 @@ DO JSTEP=NSTAR2,ISTOP
     IF(JSTEP < NSTOP)THEN
       CLCONF(7:7)='A'
       CLCONF(8:8)='A'
-
-      NCURRENT_ITER=0
-
       IF (NSITER == 0) THEN
         CLCONF(9:9)='A'
       ELSEIF (NSITER > 0) THEN
-        CLCONF(9:9)='T'
+!       CLCONF(9:9)='T'
+        CLCONF(9:9)='A'
       ELSEIF(NSITER < 0) THEN
         CALL ABOR1('NEGATIVE NSITER NOT ALLOWED')
       ENDIF
-
     ELSE
-      NCURRENT_ITER=0
       CLCONF(7:7)='0'
       CLCONF(8:8)='0'
       CLCONF(9:9)='0'
@@ -838,6 +886,7 @@ DO JSTEP=NSTAR2,ISTOP
     ENDIF
     IF (CLCONF=='T00000000') CLCONF(2:4)='AAA'
 
+    NCURRENT_ITER=0
     IF (CLCONF/='000000000') CALL STEPO(CLCONF)
 
   ELSE
@@ -908,17 +957,14 @@ DO JSTEP=NSTAR2,ISTOP
     IF(JSTEP < NSTOP)THEN
       CLCONF(7:7)='A'
       CLCONF(8:8)='A'
-
-      NCURRENT_ITER=0
-
       IF (NSITER == 0) THEN
         CLCONF(9:9)='A'
       ELSEIF (NSITER > 0) THEN
-        CLCONF(9:9)='T'
+!       CLCONF(9:9)='T'
+        CLCONF(9:9)='A'
       ELSEIF(NSITER < 0) THEN
         CALL ABOR1('NEGATIVE NSITER NOT ALLOWED')
       ENDIF
-
     ELSE
       CLCONF(7:7)='0'
       CLCONF(8:8)='0'
@@ -930,6 +976,10 @@ DO JSTEP=NSTAR2,ISTOP
     ENDIF
     IF (CLCONF=='T00000000') CLCONF(2:4)='AAA'
 
+    IF(LPC_FULL)CALL SETUP_PH9_PRED
+
+    NCURRENT_ITER=0
+
     IF (CLCONF/='000000000') CALL STEPO(CLCONF)
   ENDIF
 
@@ -939,11 +989,14 @@ DO JSTEP=NSTAR2,ISTOP
 
 ! ITERATION STEP
 
+    CALL SETUP_PH9_CORR
+
     DO JSITER=1,NSITER-1
 
       NCURRENT_ITER=JSITER
 
-      CLCONF(1:9)='0AAS00AAS'
+!     CLCONF(1:9)='0AAS00AAS'
+      CLCONF(1:9)='0AAS00AAA'
 
       IF(LLSPNRM) THEN
         WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4 (CORRECTOR) '',I4)')JSTEP
@@ -969,9 +1022,7 @@ DO JSTEP=NSTAR2,ISTOP
 
   ENDIF
 
-!*       3.12  Call to ADDMODERR
-
-  IF (LMODERR.AND.NTYPE_MODERR>=2.AND.CLCONF(4:4)/='0') CALL ADDMODERR
+!*       3.12  MODERR
 
   IF (LSTATMERR.AND.CLCONF(4:4)/='0') CALL SAVE_MERR_TEND(jstep)
 

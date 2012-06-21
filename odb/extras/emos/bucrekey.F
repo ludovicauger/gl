@@ -43,13 +43,17 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 C     -------------------------------------------------------------
       DIMENSION KEY(*),KSUP(*),KSEC1(*),VALUES(*),KTDEXP(*)
       CHARACTER*(*)CVALS(*)
       CHARACTER*5 CBLOCK
 C
+      IF (LHOOK) CALL DR_HOOK('BUCREKEY',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
 C     IPAID - AIRCRAFT FLIGHT NUMBER INDEX
@@ -201,5 +205,6 @@ C
  194    CONTINUE
       END IF
 
+      IF (LHOOK) CALL DR_HOOK('BUCREKEY',1,ZHOOK_HANDLE)
       RETURN
       END

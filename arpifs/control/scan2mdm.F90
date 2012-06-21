@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
 SUBROUTINE SCAN2MDM(CDCONF)
 
 !****-------------------------------------------------------------------
@@ -103,15 +106,19 @@ SUBROUTINE SCAN2MDM(CDCONF)
 !   01-Jul-2004 K. Yessad  Make clearer the tests about PC schemes.
 !   R. El Khatib : 04-10-21 Fullpos fix for extra gfl
 !   14-Mar-2005 A. Untch   Fullpos of aerosols
+!        Y.Tremolet    01-Aug-2005 Number sections consistently with TL and AD
 !    Y.Bouteloup : 05-01-19 : Add QL QI in the call to capotx
 !    Y.Bouteloup : 05-01-31 : Add YR in the call to VPOS
 !   Y. Seity : 04-11-16: new arguments to CTVTOT for R and Cp calc.
 !   G. Hello: 05-01-26 Fullpos fix for arome gfl
+!        M.Hamrud  15-Jan-2005  Revised GPRCP
 !   G. Desroziers and K. Yessad (sept 2005):
 !    - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !    - adapt option LTRAJHR to METEO-FRANCE configurations.
 !   R. El Ouaraini & R. El Khatib : 05-07-28 Allocate CUF fields and CALL fpinvtrcuf.
 !   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
+!    Y.Bouteloup : 05-12-25 : Add QR QS in the call to capotx
+!    O.Spaniel :   22-02-2006 : Phasing CY31
 ! End Modifications
 !-----------------------------------------------------------------------------
 
@@ -128,7 +135,6 @@ USE YOMGEM   , ONLY : NGPTOT   ,NLOENG   ,NGPTOT_CAP
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMGC    , ONLY : RCORI    ,GEMU     ,GELAM    ,GM       ,&
  & GNORDL   ,GNORDM   ,OROG     ,OROGL    ,OROGM    ,GELAT      
-USE YOMJG    , ONLY : FGMWNE
 USE YOMSC2   , ONLY : NFLDOBB1 ,NSLWIDE
 USE YOMWFPDS , ONLY : NFPWIDE
 USE YOMGPPB  , ONLY : GPPBUF
@@ -158,14 +164,14 @@ USE TRAJECTORY, ONLY: LTRAJSAVE, LTRAJCST, LTRAJHR, LREADGPTRAJ, &
  & STORE_TRAJ_MAIN, STORE_TRAJ_SFC, STORE_TRAJ_CST  
 USE YOMLCZ   , ONLY : LFORCEWR ,GPFORCEU ,GPFORCEV ,GPFORCET ,&
  & GPFORCEQ ,GPFORCESP  
-
 USE PTRGP5   , ONLY : MTSLNU5  ,MQLINU5  ,MFSNNU5  ,MTRENU5  ,&
  & MWRENU5  ,MASNU5   ,MRSNU5   ,MTSNU5  
 USE TESTVAR, ONLY: LTESTINC
-
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YO3, YL, YI, YA,&
  &YS, YR, YG, YTKE, YEXT, NGFL_EXT,YAERO, NAERO
 USE YOMGMV , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT1,YT5
+USE YOMVAR, ONLY: LMODERR
+USE MODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
 
 !     ------------------------------------------------------------------
 
@@ -181,7 +187,7 @@ REAL(KIND=JPRB) ::  ZPARITY(NFLDOBB1)
 REAL(KIND=JPRB), ALLOCATABLE :: ZPARFP1(:)
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZUT(:,:),ZVT(:,:),ZTT(:,:),ZQT(:,:),ZLT(:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZIT(:,:),ZZGPD(:,:),ZGPD(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZIT(:,:),ZRT(:,:),ZST(:,:),ZZGPD(:,:),ZGPD(:,:)
 REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZGP5,ZGP5CST
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZPS,ZRCORI,ZGEMU
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZGM,ZGELAT,ZGELAM,ZGNORDL,ZGNORDM
@@ -202,7 +208,7 @@ INTEGER(KIND=JPIM) :: IBL, ICEND, IEND, IEND1, IMBUF, INBPT, INDEX, &
 INTEGER(KIND=JPIM) :: IDUMARR(2)
 INTEGER(KIND=JPIM) :: IEXT_MP(NGFL_EXT), IEXT_MPL(NGFL_EXT),IEXT_MPM(NGFL_EXT)
 
-LOGICAL :: LL2D, LLADNMI, LLDERR, LLHFP, LLJGNR, LLINC, LLVFP
+LOGICAL :: LL2D, LLADNMI, LLDERR, LLHFP, LLJGNR, LLINC, LLVFP, LLMODEL
 LOGICAL :: LLEXT_ACTIVE(NGFL_EXT), LLEXT_CDERS(NGFL_EXT)
 LOGICAL :: LLAERO_ACTIVE(NAERO)
 LOGICAL :: LLTRAJHR
@@ -233,30 +239,37 @@ END INTERFACE
 #include "slextpol1.intfb.h"
 #include "sufpsc2b.intfb.h"
 #include "sujbvcoord.intfb.h"
-#include "susepfce.intfb.h"
-#include "sushfce.intfb.h"
-#include "vec2gpfe.intfb.h"
 #include "vpos.intfb.h"
 #include "save_test4dinc.intfb.h"
 #include "allocuf.intfb.h"
 #include "fpinvtrcuf.intfb.h"
 #include "deallocuf.intfb.h"
-
+#include "addmodbias.intfb.h"
+#include "addmoderr.intfb.h"
+#include "weak_constraint.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SCAN2MDM',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
-!              --------------------------------
+!     ------------------------------------------------------------------
 
 !*       1.1   INITIAL SETUP
 
 CALL INI1SCAN2M(CDCONF,NCONF,LLDERR,LL2D,LLVFP,LLHFP,LLJGNR)
 
 LLINC=.FALSE.
+
+! Try to guess when we are in an actual model time step
+! and do it only once per time step...
+LLMODEL =     (CDCONF(1:1)=='0' .OR. CDCONF(1:1)=='A' .OR. CDCONF(1:1)=='T') &
+      & .AND. (CDCONF(2:2)=='A') &
+      & .AND. (CDCONF(3:3)=='A') &
+      & .AND. (CDCONF(4:4)=='0' .OR. CDCONF(4:4)=='A') &
+      & .AND. (CDCONF(5:5)=='0' .OR. CDCONF(5:5)=='B') &
+      & .AND. (CDCONF(6:6)=='0' .OR. CDCONF(6:6)=='V')
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! used for model computations
@@ -270,16 +283,16 @@ ENDIF
 IPCT=1
 
 !     ------------------------------------------------------------------
-!*       3.    GRIDPOINT COMPUTATIONS.
-!              ----------------------
+!*       3.    INITIAL GRIDPOINT COMPUTATIONS
+!     ------------------------------------------------------------------
 
 IF (.NOT. LFORCEWR) CALL GSTATS(8,0)
-
-!*       3.1  COMPUTE ADRESSES
 
 IF (CDCONF(3:3) == 'C' .OR. CDCONF(3:3) == 'D') THEN
   CALL ABOR1('SCAN2MDM: CDCONF(3:3)= C or D not supported')
 ENDIF
+
+!*       3.1  FORCE
 
 IF (LFORCEWR) THEN
   DO JKGLO=1,NGPTOT,NPROMA
@@ -301,24 +314,33 @@ IF (LFORCEWR) THEN
   RETURN
 ENDIF
 
-!*       3.25 CONVERSION OF TTx ARRAY FROM 'TV' TO T
+!*       3.2 CONVERSION OF TTx ARRAY FROM 'TV' TO T
 
 IF (LSPRT) THEN
   CALL GSTATS(1033,0)
+  IF (CDCONF(3:3)=='A'.OR.CDCONF(3:3)=='B'.OR.CDCONF(3:3)=='1') THEN
 !$OMP PARALLEL DO SCHEDULE(STATIC,1) PRIVATE(JKGLO,ICEND,IBL)
-  DO JKGLO=1,NGPTOT,NPROMA
-    ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    IBL=(JKGLO-1)/NPROMA+1
-    IF (CDCONF(3:3) == 'A'.OR.CDCONF(3:3) == 'B'.OR.CDCONF(3:3) == '1') THEN
-      CALL CTVTOT(1,ICEND,&
-       & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
-       & GFL(1,1,YL%MP,IBL),GFL(1,1,YI%MP,IBL),&  
-       & GFL(1,1,YR%MP,IBL),GFL(1,1,YS%MP,IBL),GFL(1,1,YG%MP,IBL))
-    ENDIF
-  ENDDO
+    DO JKGLO=1,NGPTOT,NPROMA
+      ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      IBL=(JKGLO-1)/NPROMA+1
+      CALL CTVTOT(1,ICEND,GMV(1,1,YT0%MT,IBL),GFL(1,1,1,IBL))
+    ENDDO
 !$OMP END PARALLEL DO
+  ENDIF
   CALL GSTATS(1033,1)
 ENDIF
+
+!*       3.3  Weak Constraints 4D-Var
+IF (LMODERR.AND.NTYPE_MODERR==1.AND.LLMODEL) CALL WEAK_CONSTRAINT
+
+!*       3.4 Save nonlinear fields for inner/outer loop tests
+IF (LTESTINC .and. NCONF==1 .and. NSTOP>1 .and. CDCONF(5:5)=='0') THEN
+  CALL SAVE_TEST4DINC(NSTEP)
+ENDIF
+
+!     ------------------------------------------------------------------
+!*       2.    TRAJECTORY HANDLING
+!     ------------------------------------------------------------------
 
 ! Store surface and grid-point trajectory
 ! ---------------------------------------
@@ -437,7 +459,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
       ALLOCATE (ZGMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
       ALLOCATE (ZGMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
       ALLOCATE (ZGFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
-      CALL GET_TRAJ_GRID(ZGMV5,ZGMV5S,ZGFL5,NSTEP)
+      CALL GET_TRAJ_GRID(ZGMV5,ZGMV5S,ZGFL5,KSTEP=NSTEP)
       ! Overwrite humidity and potentially ozone
       GFL(:,:,YQ%MP,:)=ZGFL5(:,:,YQ%MP,:)
       IF (YO3%LGP) GFL(:,:,YO3%MP,:)=ZGFL5(:,:,YO3%MP,:)
@@ -449,49 +471,40 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
 ENDIF
 
-IF (LTESTINC .and. NCONF==1 .and. NSTOP>1 .and. CDCONF(5:5)=='0') THEN
-  CALL SAVE_TEST4DINC(NSTEP)
-ENDIF
-
-!*       3.3  COMPARISON WITH OBSERVATIONS.
+!     ------------------------------------------------------------------
+!*       4.    COMPARISON WITH OBSERVATIONS
+!     ------------------------------------------------------------------
 
 IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
 
-!*       3.3.1 NON-LAGGED PART OF COMPUTATIONS
+!*       4.1 NON-LAGGED PART OF COMPUTATIONS
 
   IF (.NOT.ALLOCATED(ZOBBUF1)) ALLOCATE(ZOBBUF1(NASLB1,NFLDOBB1))
   CALL GSTATS(1024,0)
+  IF ((CDCONF(6:6)=='C').OR.(LOBS.AND.(LOBSC1.OR.LOBSREF))) THEN
+
 !$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(JKGLO,ICEND,ICENDE,IBL,IOFF)
-  DO JKGLO=1,IGPCOMP,NPROMA
-    ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
-    ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
-    IBL=(JKGLO-1)/NPROMA+1
-    IOFF=JKGLO
-    IF (CDCONF(6:6) == 'C') THEN
+    DO JKGLO=1,IGPCOMP,NPROMA
+      ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
+      ICENDE=MIN(NPROMA,NGPTOT-JKGLO+1)
+      IBL=(JKGLO-1)/NPROMA+1
+      IOFF=JKGLO
       CALL COBS(1,ICEND,JKGLO,ICENDE,&
        & GNORDL(IOFF),GNORDM(IOFF),&
        & ESIG(1,IOFF),GM(IOFF),&
        & OROG(IOFF),RCORI(IOFF),&
        & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
        & ZOBBUF1,'COBS')  
-    ELSE
-      IF (LOBS) THEN
-        IF (LOBSC1.OR. LOBSREF) THEN
-          CALL COBS(1,ICEND,JKGLO,ICENDE,&
-           & GNORDL(IOFF),GNORDM(IOFF),&
-           & ESIG(1,IOFF),GM(IOFF),&
-           & OROG(IOFF),RCORI(IOFF),&
-           & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
-           & ZOBBUF1,'COBS')  
-        ELSE
-        ENDIF
+
+      IF (LMODERR.AND.NTYPE_MODERR==3) THEN
+        CALL ADDMODBIAS(ICEND,IBL,JKGLO,ZOBBUF1,GPMODERR)
       ENDIF
-    ENDIF
-  ENDDO
+    ENDDO
 !$OMP END PARALLEL DO
+  ENDIF
   CALL GSTATS(1024,1)
 
-!*       3.3.2 DISTRIBUTED MEMORY : COMMUNICATION BETWEEN PROCESSORS
+!*       4.2 DISTRIBUTED MEMORY : COMMUNICATION BETWEEN PROCESSORS
 
   IF (CDCONF(6:6)  ==  'C'.OR.LOBS) THEN
     
@@ -511,13 +524,13 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
       ALLOCATE(MASK_SL2(NASLB1+4))
     ENDIF
     IF (.NOT.LELAM) THEN
-      CALL SLEXTPOL1(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
+      CALL SLEXTPOL1(NSLWIDE,NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
        & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
        & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
        & NFIXSFLD,IDUMARR,MASK_SL2,&
        & NFLDOBB1,ZOBBUF1,ZPARITY)  
     ELSE
-      CALL ESLEXTPOL1(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
+      CALL ESLEXTPOL1(NSLWIDE,NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
        & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
        & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
        & NFIXSFLD,IDUMARR,MASK_SL2,&
@@ -526,12 +539,9 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
   ENDIF
 ENDIF
 
-!*       3.3.3 LAGGED PART, WAIT EVENTS.
+!*       4.3 LAGGED PART OF COMPUTATIONS.
 
 IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
-
-!*       3.3.4 LAGGED PART OF COMPUTATIONS.
-
   IF (LOBS) THEN
     CALL COBSLAG(NASLB1,.FALSE.,ZOBBUF1)
     CALL GSTATS(8,3)
@@ -542,14 +552,22 @@ IF (ALLOCATED(ZOBBUF1)) DEALLOCATE(ZOBBUF1)
 LSLONDEM_ACTIVE=.FALSE.
 
 !     ------------------------------------------------------------------
-!*       4.    GRIDPOINT MODEL.
-!             ----------------------
-IF (CDCONF(4:4) /= '0') CALL GP_MODEL(CDCONF)
-
+!*       5.    GRIDPOINT MODEL.
 !     ------------------------------------------------------------------
 
-!*       5.    POST-PROCESSING.
-!              ---------------
+IF (CDCONF(4:4) /= '0') THEN
+
+!*       5.1  Gridpoint Model
+  CALL GP_MODEL(CDCONF)
+
+!*       5.2  Model Error Forcing
+  IF (LMODERR.AND.NTYPE_MODERR==2.AND.LLMODEL) CALL ADDMODERR
+
+ENDIF
+
+!     ------------------------------------------------------------------
+!*       6.    POST-PROCESSING.
+!     ------------------------------------------------------------------
 
 IF (CDCONF(5:5) /= '0') THEN
 
@@ -562,7 +580,7 @@ IF (CDCONF(5:5) /= '0') THEN
     ENDIF
   ENDIF
 
-!*       5.1  VERTICAL POST-PROCESSING COMPUTATIONS.
+!*       6.1  VERTICAL POST-PROCESSING COMPUTATIONS.
 
   IF (LLVFP) THEN
     IF (CDCONF(5:5) /= 'Z'.AND.CDCONF(5:5) /= 'E') THEN
@@ -658,10 +676,10 @@ IF (CDCONF(5:5) /= '0') THEN
 
   ELSEIF(LLHFP) THEN
 
-!*          5.2  HORIZONTAL POST-PROCESSING COMPUTATIONS.
+!*          6.2  HORIZONTAL POST-PROCESSING COMPUTATIONS.
 
 
-!*          5.2.1 NON-LAGGED PART OF COMPUTAIONS
+!*          6.2.1 NON-LAGGED PART OF COMPUTAIONS
 
     IF (.NOT.ALLOCATED(ZFPBUF1)) ALLOCATE(ZFPBUF1(NAFPB1,NFPBFIN))
     IF (.NOT.ALLOCATED(ZPARFP1)) ALLOCATE(ZPARFP1(NFPBFIN))
@@ -694,7 +712,7 @@ IF (CDCONF(5:5) /= '0') THEN
 !$OMP END PARALLEL
     CALL GSTATS(1434,1)
 
-!*          5.2.2 DISTRIBUTED MEMORY: COMMUNICATION BETWEEN PROCESSORS
+!*          6.2.2 DISTRIBUTED MEMORY: COMMUNICATION BETWEEN PROCESSORS
 
     IF (NFPWIDE > 0) THEN
 
@@ -709,7 +727,7 @@ IF (CDCONF(5:5) /= '0') THEN
            & NFPBFIN,LLINC,ZFPBUF1)  
         ENDIF
 
-        CALL SLEXTPOL(NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,&
+        CALL SLEXTPOL(NFPWIDE,NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,&
          & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
          & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
          & IDUMARR,IDUMARR,IDUMARR,&
@@ -718,7 +736,7 @@ IF (CDCONF(5:5) /= '0') THEN
 
     ENDIF
 
-!*          5.2.4 LAGGED PART OF HORIZONTAL POST-PROCESSING
+!*          6.2.4 LAGGED PART OF HORIZONTAL POST-PROCESSING
 
     CALL FPOSHOR(ZFPBUF1,CDCONF(5:5))
 
@@ -731,10 +749,10 @@ IF (CDCONF(5:5) /= '0') THEN
 ENDIF
 
 !     ------------------------------------------------------------------
-!*       6.    GRID POINT CALCULATIONS FOR ANALYSIS.
-!              ------------------------------------
+!*       7.    GRID POINT CALCULATIONS FOR ANALYSIS.
+!     ------------------------------------------------------------------
 
-!*       6.1  GRID PONT CALCULATIONS FOR JG
+!*       7.1  GRID PONT CALCULATIONS FOR JG
 
 IF (LLJGNR) THEN
 
@@ -742,20 +760,7 @@ IF (LLJGNR) THEN
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
     IOFF=JKGLO
-    IF (CDCONF(6:6) == 'A' .OR. CDCONF(6:6) == 'B') THEN
-      CALL ABOR1('SCAN2MDM: VEC2GP CONFIGURATION NOW IN SCAN2MTL')
-    ELSEIF (CDCONF(6:6) == 'S') THEN
-      CALL VEC2GPFE (ICEND,JKGLO,&
-       & GMV(1,1,YT0%MVOR,IBL),GMV(1,1,YT0%MDIV,IBL),&
-       & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
-       & GFL(1,1,YO3%MP,IBL),GMVS(1,YT0%MSP,IBL))  
-    ELSEIF (CDCONF(6:6) == 'Y') THEN
-      CALL SUSEPFCE (ICEND,JKGLO,GM(IOFF),FGMWNE(IOFF))
-    ELSEIF (CDCONF(6:6) == 'Z') THEN
-      CALL SUSHFCE (ICEND,JKGLO,&
-       & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),&
-       & GMVS(1,YT0%MSP,IBL))  
-    ELSEIF (CDCONF(6:6) == 'H') THEN
+    IF (CDCONF(6:6) == 'H') THEN
       CALL SUJBVCOORD (ICEND,JKGLO,&
        & GMV(1,1,YT0%MT,IBL),GFL(1,1,YQ%MP,IBL),GMVS(1,YT0%MSP,IBL))  
     ELSEIF (CDCONF(6:6) == 'M' .OR. CDCONF(6:6) == 'N') THEN
@@ -775,7 +780,7 @@ IF (LLJGNR) THEN
   ENDDO
 ENDIF
 
-!*       6.2  GRID POINT CALCULATIONS FOR CANARI
+!*       7.2  GRID POINT CALCULATIONS FOR CANARI
 
 IF (CDCONF(6:6) == '1') THEN
   ALLOCATE(ZUT(NPROMA,NFLEVG))
@@ -784,6 +789,8 @@ IF (CDCONF(6:6) == '1') THEN
   ALLOCATE(ZQT(NPROMA,NFLEVG))
   ALLOCATE(ZLT(NPROMA,NFLEVG))
   ALLOCATE(ZIT(NPROMA,NFLEVG))
+  ALLOCATE(ZRT(NPROMA,NFLEVG))
+  ALLOCATE(ZST(NPROMA,NFLEVG))
   ALLOCATE(ZPS(NPROMA))
   ALLOCATE(ZGPD(NPROMA,NGP))
   ALLOCATE(ZZGPD(NPROMA,NGP))
@@ -827,6 +834,16 @@ IF (CDCONF(6:6) == '1') THEN
         ELSE
            ZIT(INDEX,1:NFLEVG)=0.0_JPRB
         ENDIF      
+        IF (YR%LACTIVE) THEN
+           ZRT(INDEX,1:NFLEVG)=GFL(JROF,1:NFLEVG,YR%MP,IBL)
+        ELSE
+           ZRT(INDEX,1:NFLEVG)=0.0_JPRB
+        ENDIF
+        IF (YS%LACTIVE) THEN
+           ZST(INDEX,1:NFLEVG)=GFL(JROF,1:NFLEVG,YS%MP,IBL)
+        ELSE
+           ZST(INDEX,1:NFLEVG)=0.0_JPRB
+        ENDIF
         ZPS(INDEX)=GMVS(JROF,YT0%MSP,IBL)
         ZZGPD(INDEX,:)=ZGPD(JROF,:)
         ZGM(INDEX)=GM(IOFF)
@@ -845,7 +862,7 @@ IF (CDCONF(6:6) == '1') THEN
     INBPT=INDEX
     IF (INBPT > 0) THEN
 ! analysis
-      CALL CAPOTX(ITASK,INBPT,ZUT,ZVT,ZTT,ZQT,ZLT,ZIT,ZPS,ZZGPD,&
+      CALL CAPOTX(ITASK,INBPT,ZUT,ZVT,ZTT,ZQT,ZLT,ZIT,ZRT,ZST,ZPS,ZZGPD,&
        & ZGM,ZGELAT,ZGELAM,ZGNORDL,ZGNORDM,ZRCORI,&
        & ZGEMU,ZCAGUE,ZESIG,ZSGPHI,ZSGHUM)  
 ! results saving
@@ -901,8 +918,8 @@ ENDIF
 CALL GSTATS(8,1)
 
 !     ------------------------------------------------------------------
-!*       7.    "TIME-STEPPING" FOR GRID-POINT GFL FIELDS
-!              ----------------------------------------
+!*       8.    "TIME-STEPPING" FOR GRID-POINT GFL FIELDS
+!     ------------------------------------------------------------------
 
 IF (CDCONF(7:7) /= '0') THEN
   LLADNMI= CDCONF(4:4) == 'E' .OR. CDCONF(4:4) == 'F'
@@ -916,7 +933,7 @@ IF (CDCONF(7:7) /= '0') THEN
      ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
       DO JGFL=1,YGFL%NUMFLDS
         IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
-          IF (.NOT.YGFLC(JGFL)%LCOUPLING) THEN
+          IF (YGFLC(JGFL)%NCOUPLING==0) THEN
             DO JLEV=1,NFLEVG
               DO JL=1,ICEND
                 GFL(JL,JLEV,YGFLC(JGFL)%MP,IBL) = &

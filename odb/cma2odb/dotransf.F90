@@ -48,6 +48,12 @@ if (LDfwd) then
   do j=1,iret
     ROBHDR(j, MDBLAT) = DEG2RAD(ROBHDR(j, MDBLAT))
     ROBHDR(j, MDBLON) = DEG2RAD(ROBHDR(j, MDBLON))
+    
+! For planar 2D obs Sean Healy 
+    
+    IF (ABS(ROBHDR(j,MDB_LIMB_AZIMUTH)) /= ABS(MDIDB)) &
+    &ROBHDR(j, MDB_LIMB_AZIMUTH) = DEG2RAD(ROBHDR(j, MDB_LIMB_AZIMUTH))
+      
   enddo
 
   do j=1,iret

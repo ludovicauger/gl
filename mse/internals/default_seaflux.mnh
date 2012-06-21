@@ -1,5 +1,6 @@
 !     ######spl
-      SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_FLUX,HSEA_ALB)
+      SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_FLUX,HSEA_ALB, &
+                                 OPWG, OPRECIP, OPWEBB)
 !     ########################################################################
 !
 !!****  *DEFAULT_SEAFLUX* - routine to set default values for the configuration for SEAFLUX scheme
@@ -28,6 +29,8 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
+!!      Modified    01/2006 : sea flux parameterization.
+
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -45,6 +48,9 @@ REAL,              INTENT(OUT) :: PTSTEP     ! time step for run
 REAL,              INTENT(OUT) :: POUT_TSTEP ! time step for writing
 CHARACTER(LEN=6),  INTENT(OUT) :: HSEA_FLUX  ! type of sea scheme
 CHARACTER(LEN=4),  INTENT(OUT) :: HSEA_ALB   ! type of sea albedo
+LOGICAL,           INTENT(OUT) :: OPWG       ! gustiness impact
+LOGICAL,           INTENT(OUT) :: OPRECIP    ! precipitation correction
+LOGICAL,           INTENT(OUT) :: OPWEBB     ! Webb correction
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -56,6 +62,11 @@ POUT_TSTEP = XUNDEF
 !
 HSEA_FLUX = "DIRECT"
 HSEA_ALB  = "TA96"
+!
+OPWG    = .FALSE.
+OPRECIP = .FALSE. 
+OPWEBB  = .FALSE.
+!
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE DEFAULT_SEAFLUX

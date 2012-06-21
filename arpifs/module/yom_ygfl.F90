@@ -20,8 +20,12 @@ SAVE
 
 INTEGER(KIND=JPIM),PARAMETER :: JPGFL=205
 INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=13
+INTEGER(KIND=JPIM),PARAMETER :: JPGHG=3
+INTEGER(KIND=JPIM),PARAMETER :: JPGRG=3
 INTEGER(KIND=JPIM),PARAMETER :: JPAERO=3
 INTEGER(KIND=JPIM) :: NGFL_EXT
+INTEGER(KIND=JPIM) :: NGHG
+INTEGER(KIND=JPIM) :: NGRG
 INTEGER(KIND=JPIM) :: NAERO
 TYPE(TYPE_GFLD) :: YGFL
 TYPE(TYPE_GFL_COMP),TARGET  :: YGFLC(JPGFL)  ! General descriptor of all components
@@ -41,7 +45,10 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YSRC          ! Second-order flux for AROME
 TYPE(TYPE_GFL_COMP),POINTER  :: YCPF          ! Convective precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YSPF          ! Stratiform precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YCVGQ         ! Moisture Convergence for french physics
+TYPE(TYPE_GFL_COMP),POINTER  :: YGHG(:)       ! Greenhouse Gases
+TYPE(TYPE_GFL_COMP),POINTER  :: YGRG(:)       ! Reactive Gases
 TYPE(TYPE_GFL_COMP),POINTER  :: YAERO(:)      ! AerosolS
+
 
 ! Extra fields 
 
@@ -62,11 +69,13 @@ TYPE(TYPE_GFL_NAML)  :: YSRC_NL          ! Second-order flux for AROME
 TYPE(TYPE_GFL_NAML)  :: YCPF_NL          ! Convective precipitation flux
 TYPE(TYPE_GFL_NAML)  :: YSPF_NL          ! Stratiform precipitation flux
 TYPE(TYPE_GFL_NAML)  :: YCVGQ_NL         ! Moisture Convergence for french physics
+TYPE(TYPE_GFL_NAML)  :: YGHG_NL(JPGHG)   ! Greenhouse Gases
+TYPE(TYPE_GFL_NAML)  :: YGRG_NL(JPGRG)   ! Reactivese Gases
 TYPE(TYPE_GFL_NAML)  :: YAERO_NL(JPAERO) ! Aerosol precursor
 
 ! Extra fields 
 
-TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPAERO)     ! Extra fields
+TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPGHG-JPGRG-JPAERO) ! Extra fields
 
 !------------------------------------------------------------------
 END MODULE YOM_YGFL

@@ -1,6 +1,6 @@
 #include "defs.h"
 
-static char vers[] = "v1.10Mar2005";
+static char vers[] = "v1.05Jan2006";
 static char date_str[] = __DATE__;
 static char time_str[] = __TIME__;
 
@@ -196,6 +196,14 @@ ODB_trace_fp(void)
   /* A dummy routine to return NULL fp of non-existent tracing file */
   return NULL;
 }
+
+/* More dummies to patch gaps due to thread safe implementation of CMA I/O */
+PUBLIC void coml_init_lockid_(o_lock_t *mylock) { }
+PUBLIC void coml_set_lockid_(o_lock_t *mylock)  { }
+PUBLIC void coml_unset_lockid_(o_lock_t *mylock) { }
+PUBLIC void coml_test_lockid_(int *is_set, o_lock_t *mylock) { if (is_set) *is_set = 1; }
+PUBLIC int get_thread_id_() { return 1; }
+PUBLIC int get_max_threads_() { return 1; }
 
 PUBLIC int
 ODB_fclose(FILE *fp, const char *srcfile, int srcline)
@@ -482,7 +490,33 @@ yyerror(char *errormsg)
   exit(rc);
 }
 
-#define FLAGS "1:A:cCdD:f:GhHl:mO:o:rRsSwiI:vV"
+PUBLIC int
+ODB_fprintf(FILE *fp, const char *format, ...)
+{
+  /* The same as fprintf(), but does nothing when fp points to NULL */
+  if (!fp) return 0;
+  else {
+    int n;
+    va_list args;
+    va_start(args, format);
+    n = vfprintf(fp, format, args);
+    va_end(args);
+    return n;
+  }
+}
+
+PUBLIC uint
+ODB_hash(int kind, const char *s) /* taken from ioassign_hash.c */
+{
+  static const uint hashsize = 123457U; /* hardcoded for now */
+  uint hashval = kind;
+  for (; *s ;) {
+    hashval = (*s++) + 31U * hashval;
+  }
+  return hashval%hashsize;
+}
+
+#define FLAGS "1:A:cCdD:f:GhHiI:l:mO:o:rRsSU:wvV"
 #define USAGE \
   "Usage: %s\n" \
   "       [-c (compile_only)]\n" \
@@ -523,12 +557,16 @@ yyerror(char *errormsg)
    -O [0|1|2|3]     ! Generate optimized C-code
    -s               ! Generate static stubb (xxx_Sstatic.c)
    -i               ! Enable incremental update of static stubb (if applicable via -s)
-   -D def_string    ! Define, say -DMETEO_FRANCE in layout
+   -D def_string    ! Define preprocessing key, say -DMETEO_FRANCE in layout/sql
+   -U def_string    ! Undefine preprocessing key, say -UECMWF in layout/sql
    -1 master=slave  ! The master table (say 'index') that refers to the given slave table
                     ! (say 'hdr') with constant length of one (in level -O3 only)
+                    ! See also ONELOOPER-stmt in ODB/SQL-language
    -A master=slave  ! Define align tables, that go in sync-step when selecting data
+                    ! See also ALIGN-stmt in ODB/SQL-language
    -m               ! To merge table indices in views, if ALIGN or -A was specified
    -R               ! Do *NOT* perform reordering of TABLEs in FROM-statement
+                    ! Can also be specified/overridden by REORDER/NOREORDER ODB/SQL-stmts
    -S               ! Suppress C-compilation of static stubb (xxx_Sstatic.c)
    -G               ! Turn safeGuard-tests in views' C-code back on (default is off)
    -r               ! Generate read/only-code by default (as if READONLY; was given in SQL)
@@ -680,9 +718,10 @@ ODB_addrel(const char *p, char separ)
 	token = strtok(NULL,",");
       }
       rc = 0;
-      for (j=-1; j<nslaves-1; j++) {
+      /* for (j=-1; j<nslaves-1; j++) */ {
 	int k;
-	if (j >= 0) master = STRDUP(slaves[j]);
+	j = -1;
+	/* if (j >= 0) master = STRDUP(slaves[j]); */
 	for (k=j+1; k<nslaves; k++) {
 	  char *x;
 	  int xlen = strlen(master) + 1 + strlen(slaves[k]) + 1;
@@ -806,8 +845,10 @@ main(int cmdline_argc, char *cmdline_argv[])
       else {
 	one_count += ODB_addrel(p,'=');
       }
+      /* -- delayed until process_one_tables() finished --
       strcat(ARGH,"\n\t -1");
       strcat(ARGH,p);
+      */
       break;
     case 'A': /* ALIGNed table(s) */
       p = optarg;
@@ -824,8 +865,10 @@ main(int cmdline_argc, char *cmdline_argv[])
 	one_count += ODB_addrel(s,'@');
 	FREE(s);
       }
+      /* -- delayed until process_one_tables() finished --
       strcat(ARGH,"\n\t -A");
       strcat(ARGH,p);
+      */
       break;
     case 'c':
       create_so = 0;
@@ -868,8 +911,13 @@ main(int cmdline_argc, char *cmdline_argv[])
       /* Let purposely "fall through" to also enable -Ddatabase_name !! */
       optarg = odb_label;
     case 'D':
-      ODB_put_define(optarg);
+      ODB_put_define(optarg,1);
       strcat(ARGH,"\n\t -D");
+      strcat(ARGH,optarg);
+      break;
+    case 'U':
+      ODB_put_define(optarg,0);
+      strcat(ARGH,"\n\t -U");
       strcat(ARGH,optarg);
       break;
     case 'm':
@@ -952,8 +1000,13 @@ main(int cmdline_argc, char *cmdline_argv[])
     fprintf(stderr,"ECMWF ODB/SQL Compiler, Revision %s, %s, %s   %s\n",
 	    vers, date_str, time_str,
 	    system_name);
-    fprintf(stderr,"Copyright (c) 1998-2005 ECMWF. All Rights Reserved. ");
+#ifdef SERIOUS
+    fprintf(stderr,"Copyright (c) 1998-2006 ECMWF. All Rights Reserved. ");
     fprintf(stderr,"Author: Sami Saarinen.\n");
+#else
+    fprintf(stderr,"Copyleft (l) 1998-2006 Early Closing Monday-Wednesday-Friday (0xECMWF). ");
+    fprintf(stderr,"Ghost author: Les Moore.\n");
+#endif
   }
 
   if (print_help) {
@@ -1054,7 +1107,8 @@ main(int cmdline_argc, char *cmdline_argv[])
   ALLOC(p, strlen(odb_label) + 3);
   sprintf(p, "%s.c", odb_label);
 
-  fpdevnull = FOPEN(DEVNULL, "w");
+  /* fpdevnull = FOPEN(DEVNULL, "w"); */
+  fpdevnull = NULL; /* NULL accepted, since we use our own ODB_fprintf(), not fprinf() */
 
   if (verbose) fprintf(stderr,"*** Output source path = '%s'\n",odb_outpath);
 

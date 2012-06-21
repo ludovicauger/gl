@@ -1,4 +1,7 @@
-SUBROUTINE ESLEXTPOL(KSLWIDE,KSLSTA,KSLONL,KSLOFF,KASLB1,&
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
+SUBROUTINE ESLEXTPOL(KSLWIDEN,KSLWIDES,KSLSTA,KSLONL,KSLOFF,KASLB1,&
  & KDGLG,KDGSAG,KDGENG,KDGSAL,KDGENL,KLOENG,&
  & KFRSTLOFF,KYFRSTACTLAT,KYLSTACTLAT,&
  & KFIXFLD,KMASK1,KMASK2,&
@@ -28,7 +31,8 @@ USE YOMDIM   , ONLY : NDLUXG,NDGUXG
 !        Explicit arguments :
 !        --------------------
 !        INPUT:
-!        - KSLWIDE    : number of rows the model lagged part runs behind.
+!        - KSLWIDEN   : number of nothern rows required for halo
+!        - KSLWIDES   : number of southern rows required for halo
 !        - KSLSTA     : interpolation buffer start position of grid columns 
 !                       on latitudes.
 !        - KSLONL     : interpolation buffer number of grid column on latitudes.
@@ -87,22 +91,24 @@ USE YOMDIM   , ONLY : NDLUXG,NDGUXG
 !             I intentionally kept even the arguments necessary only
 !             for ARPE./IFS  to keep the code close to its parent,
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        O.Spaniel     22-02-2006  CY31 Phasing
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 !     INPUT:
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDE 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDEN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLWIDES
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSAG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGENG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGSAL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGENL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLSTA(KDGSAL-KSLWIDE:KDGENL+KSLWIDE) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLONL(KDGSAL-KSLWIDE:KDGENL+KSLWIDE) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSLOFF(KDGSAL-KSLWIDE:KDGENL+KSLWIDE) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLSTA(KDGSAL-KSLWIDEN:KDGENL+KSLWIDES) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLONL(KDGSAL-KSLWIDEN:KDGENL+KSLWIDES) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSLOFF(KDGSAL-KSLWIDEN:KDGENL+KSLWIDES) 
 INTEGER(KIND=JPIM)               :: KDGLG ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLOENG(KDGSAG:KDGENG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFRSTLOFF 
@@ -124,8 +130,8 @@ CALL GSTATS(1133,0)
 
 !     ** Search through all latitudes within halo region.
 
-ILSB=MAX(KDGSAG,KYFRSTACTLAT-KSLWIDE)-KFRSTLOFF
-ILFB=MIN(NDGUXG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF
+ILSB=MAX(KDGSAG,KYFRSTACTLAT-KSLWIDEN)-KFRSTLOFF
+ILFB=MIN(NDGUXG,KYLSTACTLAT +KSLWIDES)-KFRSTLOFF
 
 !     ** Fix extra data required that has not been communicated:
 !         end of latitude star copies (extmerb equivalent operations).

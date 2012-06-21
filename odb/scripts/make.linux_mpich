@@ -10,8 +10,7 @@ MPICH_ROOT=/vol/odb/ODBDIR/linux/mpich-1.2.5.2
 INSTALL_DIR=/vol/odb/ODBDIR/linux/mpich
 
 #-- Fortran90 with Portland Group F90-compiler
-#FC=pgf90 -byteswapio -tp px
-FC=pgf90 -mp -tp px -g
+FC=pgf90 -mp -tp px -g -byteswapio
 
 FCFLAGS=\
 -O1 -Ktrap=fp \

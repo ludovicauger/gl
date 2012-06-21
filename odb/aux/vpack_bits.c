@@ -169,7 +169,7 @@ vpack_bits_(const int *N_bits,
 
   for (;;) {
     int k, k_max;
-    unsigned int mask, factor;
+    unsigned int mask, notmask, negshift;
 
     j = j_start;
     if (j >= j_inc) break;
@@ -180,18 +180,19 @@ vpack_bits_(const int *N_bits,
 
     if (shift >= 0) {
       mask = Mask[nbits-1] << shift;
-      factor = (1<<shift);
+      notmask = ~mask;
       for (k=0; k<k_max; k++) {
-	packed[i] = (packed[i] & ~mask) | ((unpacked[j] * factor) & mask);
+	packed[i] = (packed[i] & notmask) | ((unpacked[j] << shift) & mask);
 	i += i_inc;
 	j += j_inc;
       } /* for (k=0; k<k_max; k++) */
     }
     else { /* shift < 0 */
       mask = Mask[nbits+shift-1];
-      factor = (1<<(-shift));
+      notmask = ~mask;
+      negshift = -shift;
       for (k=0; k<k_max; k++) {
-	packed[i] = (packed[i] & ~mask) | ((unpacked[j] / factor) & mask);
+	packed[i] = (packed[i] & notmask) | ((unpacked[j] >> negshift) & mask);
 	i += i_inc;
 	j += j_inc;
       } /* for (k=0; k<k_max; k++) */
@@ -205,7 +206,7 @@ vpack_bits_(const int *N_bits,
       j_start++;
     }
     else { /* shift < 0 */
-      shift = maxbits + shift;
+      shift += maxbits;
       i_start++;
     }
 
@@ -282,7 +283,7 @@ vunpack_bits_(const int *N_bits,
 
   for (;;) {
     int k, k_max;
-    unsigned int mask, factor;
+    unsigned int mask, notshift;
 
     j = j_start;
     if (j >= j_inc) break;
@@ -293,18 +294,17 @@ vunpack_bits_(const int *N_bits,
 
     if (shift >= 0) {
       mask = Mask[nbits-1] << shift;
-      factor = (1<<shift);
       for (k=0; k<k_max; k++) {
-	unpacked[j] |= ((packed[i] & mask) / factor);
+	unpacked[j] |= ((packed[i] & mask) >> shift);
 	i += i_inc;
 	j += j_inc;
       } /* for (k=0; k<k_max; k++) */
     }
     else { /* shift < 0 */
       mask = Mask[nbits+shift-1];
-      factor = (1<<(-shift));
+      notshift = -shift;
       for (k=0; k<k_max; k++) {
-	unpacked[j] |= ((packed[i] & mask ) * factor);
+	unpacked[j] |= ((packed[i] & mask) << notshift);
 	i += i_inc;
 	j += j_inc;
       } /* for (k=0; k<k_max; k++) */
@@ -318,7 +318,7 @@ vunpack_bits_(const int *N_bits,
       j_start++;
     }
     else { /* shift < 0 */
-      shift = maxbits + shift;
+      shift += maxbits;
       i_start++;
     }
 

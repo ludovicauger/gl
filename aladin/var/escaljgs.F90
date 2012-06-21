@@ -41,6 +41,7 @@ SUBROUTINE ESCALJGS
 !        Modified : 99-11-05 C. Fischer phase with CY21T2_r5
 !        Modified : 01-03-16 C. Fischer fgscnm now a f90 structure
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        B.Chapnik: 10-Mar-06 Phasing w/ CY30R2 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,15 +50,15 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NMSMAX
 USE YOMLUN   , ONLY : NULERR
 USE YOMCT0   , ONLY : NCNTVAR
-USE YOMSPJB  , ONLY : SPVORJB  ,SPDIVJB  ,SPTJB    ,SPQJB    ,SPSPJB
+USE YOMSPJB  , ONLY : SPA3JB, SPA2JB
 USE YOMLAP   , ONLY :     NVALUE   
 USE YEMLAP   , ONLY : MVALUE
-USE YOMJG    , ONLY : FGSCNM
+USE YOMJG    , ONLY : FGSCNM3D, FGSCNM2D, N_SPJB_VARS ,SPJB_VARS_INFO
 USE YOMMP    , ONLY : MYLEVS   ,NPSP
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: IKSTAR, ILEVO, IM, IN, JLEV, JSP
+INTEGER(KIND=JPIM) :: IKSTAR, ILEVO, IM, IN, JLEV, JSP, JFIELD, IPTJB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -72,70 +73,33 @@ IF (NCNTVAR == 1) THEN
 !*      1.    CONTROL VARIABLES ARE MODEL VARIABLES
 !              -------------------------------------
 
-!*      1.1   VORTICITY FIELD
-!              ---------------
 
-  DO JSP=1,NSPEC2
-    IN=NVALUE(JSP)
-    IM=MVALUE(JSP)
-    IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-    DO JLEV=1,NFLEVL
-      ILEVO=MYLEVS(JLEV)
-      SPVORJB(JLEV,JSP) = FGSCNM%VOR(ILEVO,IKSTAR)*SPVORJB(JLEV,JSP)**2
-    ENDDO
+  DO JFIELD=1,N_SPJB_VARS
+    IPTJB = SPJB_VARS_INFO(JFIELD)%IPTJB
+
+    IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+      IF(NPSP == 1)THEN
+        DO JSP=1,NSPEC2
+          IN=NVALUE(JSP)
+          IM=MVALUE(JSP)
+          IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
+          SPA2JB(JSP,IPTJB) = &
+            & FGSCNM2D(IKSTAR,IPTJB)*SPA2JB(JSP,IPTJB)**2
+        ENDDO
+      ENDIF
+    ELSE
+      DO JSP=1,NSPEC2
+        IN=NVALUE(JSP)
+        IM=MVALUE(JSP)
+        IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
+        DO JLEV=1,NFLEVL
+          ILEVO=MYLEVS(JLEV)
+          SPA3JB(JLEV,JSP,IPTJB) = &
+            & FGSCNM3D(ILEVO,IKSTAR,IPTJB)*SPA3JB(JLEV,JSP,IPTJB)**2
+        ENDDO
+      ENDDO
+    ENDIF
   ENDDO
-
-!*       1.2   DIVERGENCE FIELD
-!              ----------------
-
-  DO JSP=1,NSPEC2
-    IN=NVALUE(JSP)
-    IM=MVALUE(JSP)
-    IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-    DO JLEV=1,NFLEVL
-      ILEVO=MYLEVS(JLEV)
-      SPDIVJB(JLEV,JSP) = FGSCNM%DIV(ILEVO,IKSTAR)*SPDIVJB(JLEV,JSP)**2
-    ENDDO
-  ENDDO
-
-!*       1.3   Mass field P
-!              ------------
-
-  DO JSP=1,NSPEC2
-    IN=NVALUE(JSP)
-    IM=MVALUE(JSP)
-    IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-    DO JLEV=1,NFLEVL
-      ILEVO=MYLEVS(JLEV)
-      SPTJB(JLEV,JSP)= FGSCNM%TU(ILEVO,IKSTAR)*SPTJB(JLEV,JSP)**2
-    ENDDO
-  ENDDO
-
-!*      1.4   SPECIFIC HUMIDITY FIELD
-!              -----------------------
-
-  DO JSP=1,NSPEC2
-    IN=NVALUE(JSP)
-    IM=MVALUE(JSP)
-    IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-    DO JLEV=1,NFLEVL
-      ILEVO=MYLEVS(JLEV)
-      SPQJB(JLEV,JSP)= FGSCNM%Q(ILEVO,IKSTAR)*SPQJB(JLEV,JSP)**2
-    ENDDO
-  ENDDO
-
-!*      1.5   SURFACE PRESSURE FIELD
-!              ----------------------
-
-  IF(NPSP == 1)THEN
-    DO JSP=1,NSPEC2
-      IN=NVALUE(JSP)
-      IM=MVALUE(JSP)
-      IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-      SPSPJB(JSP) = FGSCNM%PSU(IKSTAR)*SPSPJB(JSP)**2
-    ENDDO
-  ENDIF
-
 !    -------------------------------------------------------------
 
 ELSEIF (NCNTVAR == 2) THEN
@@ -144,50 +108,13 @@ ELSEIF (NCNTVAR == 2) THEN
 !              VARIABLES FROM BACKGROUND FIELD
 !              ----------------------------------------------------
 
-!*      2.1   VORTICITY FIELD
-!             ---------------
-
   DO JSP=1,NSPEC2
-    DO JLEV=1,NFLEVL
-      SPVORJB(JLEV,JSP) = 1.0_JPRB
-    ENDDO
+    SPA3JB(:,JSP,:) = 1.0_JPRB
   ENDDO
 
-!*      2.2   DIVERGENCE FIELD
-!             ----------------
-
   DO JSP=1,NSPEC2
-    DO JLEV=1,NFLEVL
-      SPDIVJB(JLEV,JSP) = 1.0_JPRB
-    ENDDO
+    SPA2JB(JSP,:) = 1.0_JPRB
   ENDDO
-
-!*      2.3   Mass field P
-!             ------------
-
-  DO JSP=1,NSPEC2
-    DO JLEV=1,NFLEVL
-      SPTJB(JLEV,JSP) = 1.0_JPRB
-    ENDDO
-  ENDDO
-
-!*      2.4   SPECIFIC HUMIDITY FIELD
-!             -----------------------
-
-  DO JSP=1,NSPEC2
-    DO JLEV=1,NFLEVL
-      SPQJB(JLEV,JSP) = 1.0_JPRB
-    ENDDO
-  ENDDO
-
-!*      2.5   SURFACE PRESSURE FIELD
-!             ----------------------
-
-  IF(NPSP == 1)THEN
-    DO JSP=1,NSPEC2
-      SPSPJB(JSP) = 1.0_JPRB
-    ENDDO
-  ENDIF
 
 !    -------------------------------------------------------------
 

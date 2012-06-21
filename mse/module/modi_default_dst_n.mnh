@@ -2,9 +2,8 @@
       MODULE MODI_DEFAULT_DST_n
 !     #############################
 INTERFACE
-      SUBROUTINE DEFAULT_DST_n(HEMISPARAM)
+      SUBROUTINE DEFAULT_DST_n
 !
-CHARACTER(LEN=5), INTENT(OUT) :: HEMISPARAM ! Reference to paper where emission parameterization is proposed
 !
 END SUBROUTINE DEFAULT_DST_n
 !

@@ -39,6 +39,7 @@ SUBROUTINE CTVTOTTL(KSTART,KPROF,PT,PQ,PT5,PQ5)
 !     --------------
 !        Original : 01-07-24
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Jidane  08-04-2006 : Reintro of R dep. on q variables under key
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -46,6 +47,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCST   , ONLY : RD       ,RV
+USE YOMDYN   , ONLY : LDRY_ECMWF
 
 IMPLICIT NONE
 
@@ -55,7 +57,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ5(NPROMA,NFLEVG) 
-REAL(KIND=JPRB) :: ZR, ZR5
+REAL(KIND=JPRB) :: ZR   ,ZR5
 
 INTEGER(KIND=JPIM) :: IEND, IST, JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -71,9 +73,12 @@ IEND=KPROF
 DO JLEV = 1, NFLEVG
   DO JROF = IST, IEND
     ZR5=RD+(RV-RD)*PQ5(JROF,JLEV)
-    ZR=(RV-RD)*PQ(JROF,JLEV)
     PT5(JROF,JLEV)=RD*PT5(JROF,JLEV)/ZR5
-    PT(JROF,JLEV)=(RD*PT(JROF,JLEV)-ZR*PT5(JROF,JLEV))/ZR5
+    PT(JROF,JLEV)=RD*PT(JROF,JLEV)/ZR5
+    IF (.NOT. LDRY_ECMWF) THEN
+      ZR=(RV-RD)*PQ(JROF,JLEV)
+      PT(JROF,JLEV)=PT(JROF,JLEV)-ZR*PT5(JROF,JLEV)/ZR5
+    ENDIF
   ENDDO
 ENDDO
 !-----------------------------------------------------------------------

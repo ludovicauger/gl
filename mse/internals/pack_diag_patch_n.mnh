@@ -22,6 +22,7 @@ SUBROUTINE PACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH)
 !!    -------------
 !!      Original    01/2004
 !!      Modified    10/2004 by P. Le Moigne: Halstead coefficient
+!!      Modified    10/2005 by P. Le Moigne: Allocation (not EBA case)
 !!------------------------------------------------------------------
 !
 !
@@ -143,6 +144,9 @@ ALLOCATE(XP_SNOWFREE_ALB(KSIZE))
 IF(TSNOW%SCHEME=='EBA') THEN
   ALLOCATE(XP_SNOWFREE_ALB_VEG(KSIZE))
   ALLOCATE(XP_PSNV_A(KSIZE))
+ELSE
+  ALLOCATE(XP_SNOWFREE_ALB_VEG(0))
+  ALLOCATE(XP_PSNV_A(0))
 ENDIF
 ALLOCATE(XP_Z0_WITH_SNOW(KSIZE))
 ALLOCATE(XP_Z0EFF       (KSIZE))

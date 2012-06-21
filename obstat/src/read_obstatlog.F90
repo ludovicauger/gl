@@ -1,3 +1,4 @@
+program read_obstatlog
 ! Extract obstat txt-files from ops log files.
 
 character(len=255) cltext
@@ -25,5 +26,4 @@ enddo
 
 999 continue
 
-end
- 
+end program read_obstatlog

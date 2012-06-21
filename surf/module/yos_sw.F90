@@ -10,9 +10,6 @@ SAVE
 !*    ** *YOS_SW* - COEFFICIENTS FOR SHORTWAVE RADIATION TRANSFER
 !       ----------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: NTILES    ! number of surface tiles
-INTEGER(KIND=JPIM) :: NMONTH    ! number of month
-
 REAL(KIND=JPRB), ALLOCATABLE :: RSUN(:)      ! SOLAR FRACTION IN SPECTRAL INTERVALS
 REAL(KIND=JPRB), ALLOCATABLE :: RALBICE_AR(:,:) ! monthly sea-ice albedo 
                                        ! in SW spectral intervals 

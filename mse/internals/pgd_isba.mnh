@@ -56,6 +56,7 @@ USE MODI_GET_AOS_n
 USE MODI_GET_SSO_n
 USE MODI_GET_SURF_SIZE_n
 USE MODI_PACK_PGD_ISBA
+USE MODI_PACK_PGD_SOIL
 USE MODI_PACK_PGD
 USE MODI_WRITE_COVER_TEX_ISBA
 USE MODI_WRITE_COVER_TEX_ISBA_PAR
@@ -232,8 +233,9 @@ CALL PACK_PGD(HPROGRAM, 'NATURE',                    &
 CALL GET_AOS_n(HPROGRAM,NL,ZAOSIP,ZAOSIM,ZAOSJP,ZAOSJM,ZHO2IP,ZHO2IM,ZHO2JP,ZHO2JM)
 CALL GET_SSO_n(HPROGRAM,NL,ZSSO_SLOPE)
 !
+CALL PACK_PGD_SOIL(HPROGRAM,                                    &
+                   ZSAND, ZCLAY, ZRUNOFFB                       )
 CALL PACK_PGD_ISBA(HPROGRAM,                                    &
-                   ZSAND, ZCLAY, ZRUNOFFB,                      &
                    ZAOSIP, ZAOSIM, ZAOSJP, ZAOSJM,              &
                    ZHO2IP, ZHO2IM, ZHO2JP, ZHO2JM,              &
                    ZSSO_SLOPE                                   )

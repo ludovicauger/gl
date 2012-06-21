@@ -54,34 +54,20 @@ SUBROUTINE SUVAZX
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFD2D,NS3D, NS2D
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
- & SPT      ,SPGFL   ,&
- & SPSPD    ,SPSVD    ,SPNHX    ,SPSP     ,SPOR    ,&
- & SPA1     ,SPUB     ,SPVB     ,SP7A3    ,SP7A2    ,SP7A1
-USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LSIMOB   ,LELAM
+USE YOMDIM   , ONLY : NFD2D
+USE YOMSP    , ONLY : SPA3     ,SPA2 ,SPA1
+USE YOMCT0   , ONLY : NCONF    ,LSIMOB   ,LELAM
 USE YOMVAR   , ONLY : NUPTRA   ,LTOVSCV  ,LMODERR  ,LTSCV
-USE YOMPHY   , ONLY : LREASUR
-USE YOMCVA   , ONLY : NVAPARAM, YVAZX, NVA3D,  NVA2D
+USE YOMCVA   , ONLY : NVAPARAM, YVAZX
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NPSP
-USE YOMVRTL  , ONLY : L801TL
-USE YOMJG    , ONLY : LJGNRSGP
-USE YOMIOMI  , ONLY : LREADVAZX, LREADSP
+USE YOMIOMI  , ONLY : LREADSP
 USE YOMTVRAD , ONLY : TOVSCVX
-USE MODEL_ERROR, ONLY: SPMODERR, GPMODERR, SPFGMODERR, GPFGMODERR, &
-                     & NCOMP_MODERR, NGRBMERRCV, LFGMODERR, LBGMODERR
+USE MODEL_ERROR, ONLY: NDIM_MODERR, SPMODERR, GPFGMODERR
 USE SPECTRAL_FIELDS
 USE GRIDPOINT_FIELDS
 USE CONTROL_VECTORS
-USE YOPHNC   , ONLY : LENCLD2
-USE YOM_YGFL , ONLY : YGFL
-!USE YOMVARBC , ONLY : LCONSTANT_VARBC
-
-USE TRAJECTORY, ONLY: ALLOCATE_TRAJECTORY,DEALLOCATE_TRAJECTORY
-USE TRAJ_DATA, ONLY: TRAJ_GMV
 USE YOMTS    , ONLY : TSCVX
-
 
 IMPLICIT NONE
 
@@ -89,17 +75,11 @@ IMPLICIT NONE
 #include "chavar.intfb.h"
 #include "chavarin.intfb.h"
 #include "getmini.intfb.h"
-#include "spgp2spec.intfb.h"
+#include "grid2spec.intfb.h"
 #include "sqrtq.intfb.h"
-#include "sugridf.intfb.h"
-#include "sugridu.intfb.h"
-#include "suspec.intfb.h"
-
-TYPE(SPECTRAL_FIELD) :: YLSPERR
-LOGICAL :: LLINOR,LLSPOR,LLJGNRSGP
+#include "suinif.intfb.h"
 INTEGER(KIND=JPIM) :: ii,jj,il
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTEGER(KIND=JPIM) :: IDIM3, IDIM2 
 !REAL(KIND=JPRB),ALLOCATABLE :: YVAZX_PARAMS_TMP(:)
 !      ----------------------------------------------------------------
 
@@ -115,48 +95,23 @@ ELSE
   SPA2(:,:)=-99999._JPRB
 ENDIF
 SPA3(:,:,:)=0.0_JPRB
-IF (LMODERR) THEN
-  DO jj=1,NCOMP_MODERR
-    SPMODERR(jj)=0.0_JPRB
-    GPMODERR(jj)=0.0_JPRB
-  ENDDO
-ENDIF
 IF (LELAM) SPA1(:,:)=0.0_JPRB
 IF (LTOVSCV) TOVSCVX(:,:)=0.0_JPRB
 IF (LTSCV) TSCVX(:)=0.0_JPRB
 
 ! The control variable is preset to zero. (constant VARBC keeps YVAZX%PARAMS)
-!IF ((LCONSTANT_VARBC).AND.(NUPTRA==0)) THEN
-!  ALLOCATE(YVAZX_PARAMS_TMP(SIZE(YVAZX%PARAMS)))
-!  YVAZX_PARAMS_TMP(:) = YVAZX%PARAMS(:)
-!ENDIF
 YVAZX=0.0_JPRB
 
-! Decide on orography setup.
-LLINOR=.FALSE.
-IF (L801TL) LLINOR=.TRUE.
-IF (LELAM) LLINOR =.TRUE.
 
 ! The non-analysed fields are read as in suinif, from ICMGGVAxxIMIN/IMIUA files.
 ! They usually contain the background, but they could be an analysis.
 WRITE(NULOUT,*) 'MODEL FIELDS ARE INITIALIZED BY SUVAZX'
-IF(LREASUR) CALL SUGRIDF(.TRUE.,1,SPOR,LLINOR,LLSPOR)  ! read surface fields
-IF( YGFL%NUMGPFLDS>0 .OR. LENCLD2 ) THEN
-  IF(NCONF == 601 ) THEN
-    CALL SUGRIDU(0)
-  ELSE
-    CALL SUGRIDU(1)
-  ENDIF
-ENDIF
-
+CALL SUINIF(1)
 !      ----------------------------------------------------------------
 
 !*       2.    Setup of non-minimization jobs.
 
 IF (NCONF /= 131) THEN
-  WRITE(NULOUT,*) 'SUVAZX: read ICMSH file into SPA3'
-  CALL SUSPEC(.TRUE.,1,SPVOR,SPDIV,SPT,SPGFL,&
-   & SPSPD,SPSVD,SPNHX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)  
   WRITE(NULOUT,*) 'SUVAZX: call CHAVAR to fill YVAZX using spa3'
   CALL CHAVAR (YVAZX)
 
@@ -168,39 +123,17 @@ ELSE
   IF (LSIMOB) CALL ABOR1('SUVAZX: LSIMOB no longer supported in conf 131.')
 
   IF(NUPTRA == 0) THEN
-    IF(LGUESS) THEN
-      WRITE(NULOUT,*) 'SUVAZX: copy first-guess from spa7 to spa3'
-      !     3-D FIELDS
-      IDIM3=MIN(NS3D,NVA3D)
-      SPA3(:,:,1:IDIM3) = SP7A3(:,:,1:IDIM3)
-      !     2-D FIELDS
-      IF(NPSP == 1) THEN
-        IDIM2=MIN(NS2D,NVA2D)
-        SPA2(:,1:IDIM2) = SP7A2(:,1:IDIM2)
-      ENDIF
-      IF(LELAM) SPA1(:,:) = SP7A1(:,:)
-    ELSE
-      WRITE(NULOUT,*) 'SUVAZX: read ICMSH file into SPA3'
-      CALL SUSPEC(.TRUE.,1,SPVOR,SPDIV,SPT,SPGFL,&
-       & SPSPD,SPSVD,SPNHX,SPSP,SPOR,SPUB,SPVB,LLINOR,&
-       & LLSPOR)  
-    ENDIF
-    IF (LMODERR.AND.LFGMODERR.AND..NOT.LBGMODERR) THEN
-!     To be more general, should always be set to FG-BG
-!     but in first minimisation FG=BG by default.
-      WRITE(NULOUT,*)'SUVAZX: Set MODERR part of CTLVEC from first guess'
-      CALL ALLOCATE_SPEC(YLSPERR,YVAZX%nserr,0, &
-                       & YVAZX%ns3d,YVAZX%ns2d,0,NGRBMERRCV)
+    IF (LMODERR) THEN
+      WRITE(NULOUT,*)'SUVAZX: Set MODERR part of CTLVEC from FG'
       ii=0
-      il=YLSPERR%nspsizel
-      DO jj=1,NCOMP_MODERR
-        CALL SPGP2SPEC(SPFGMODERR(jj),GPFGMODERR(jj),YLSPERR)
-        CALL SQRTQ(YLSPERR)
-        YVAZX%MODERR(ii+1:ii+il)=YLSPERR
+      il=SPMODERR%nspsizel
+      DO jj=1,NDIM_MODERR
+        CALL GRID2SPEC(GPFGMODERR(jj),SPMODERR)
+        CALL SQRTQ(SPMODERR)
+        YVAZX%MODERR(ii+1:ii+il)=SPMODERR
         ii=ii+il
       ENDDO
       IF (ii/=SIZE(YVAZX%MODERR)) CALL ABOR1('SUVAZX: Error size model error')
-      CALL DEALLOCATE_SPEC(YLSPERR)
     ENDIF
 
 !      ----------------------------------------------------------------
@@ -209,48 +142,16 @@ ELSE
 
   ELSE
 
-    IF (.NOT.ALLOCATED(TRAJ_GMV) ) THEN
-      CALL ALLOCATE_TRAJECTORY
-    ENDIF
-
-    IF (LREADVAZX) THEN
       WRITE(NULOUT,*) 'SUVAZX: set up YVAZX from binary files'
       CALL GETMINI(YVAZX)
       IF (.NOT.LREADSP) THEN
         WRITE(NULOUT,*)'SUVAZX: set up spa3 from YVAZX using CHAVARIN'
         CALL CHAVARIN(YVAZX)
       ENDIF
-    ENDIF
-
-    IF (LREADSP) THEN
-      WRITE(NULOUT,*) 'SUVAZX: set up spa3 from ICMSH file'
-      CALL SUSPEC(.TRUE.,1,SPVOR,SPDIV,SPT,SPGFL,&
-       & SPSPD,SPSVD,SPNHX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)  
-      IF (.NOT.LREADVAZX) THEN
-        WRITE(NULOUT,*) 'SUVAZX: set up YVAZX from spa3 using CHAVAR'
-        LLJGNRSGP=LJGNRSGP
-        LJGNRSGP=.TRUE.      ! safer on q and o3 fields.
-        CALL CHAVAR (YVAZX)  ! this call corrupts spa3.
-        LJGNRSGP=LLJGNRSGP
-        WRITE(NULOUT,*) 'SUVAZX: restore spa3 from ICMSH file'
-        CALL SUSPEC(.TRUE.,1,SPVOR,SPDIV,SPT,SPGFL,&
-         & SPSPD,SPSVD,SPNHX,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)  
-      ENDIF
-    ENDIF
-
-    IF (ALLOCATED(TRAJ_GMV) ) THEN
-      CALL DEALLOCATE_TRAJECTORY
-    ENDIF
-
   ENDIF
 
 ! Parameter increments initially set to zero unless constant VARBC is used
 
-!  IF ((LCONSTANT_VARBC).AND.(NUPTRA==0)) THEN
-!    YVAZX%PARAMS(:) = YVAZX_PARAMS_TMP(:)
-!    DEALLOCATE(YVAZX_PARAMS_TMP)
-!    WRITE(NULOUT,*) 'SUVAZX: Parameter section of cv set to constant value'   
-!  ELSEIF (NVAPARAM>0) THEN
   IF (NVAPARAM>0) THEN
     YVAZX%PARAMS(:) = 0.0_JPRB
     WRITE(NULOUT,*) 'SUVAZX: Parameter section of cv set to zero'

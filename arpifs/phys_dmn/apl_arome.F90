@@ -960,9 +960,9 @@ IF (LMICRO) THEN
         
   !modif de R et CP
   CALL GPRCP(KLON,KIDIA,KFDIA,KLEV,&
-   & ZQVM,ZQIM,ZQCM,&
-   & ZQRM,ZQSM,ZQGM,&
-   & ZCPM,ZRHM,ZKAPM)  
+   & PQ=ZQVM,PQI=ZQIM,PQL=ZQCM,&
+   & PQR=ZQRM,PQS=ZQSM,PQG=ZQGM,&
+   & PCP=ZCPM,PR=ZRHM,PKAP=ZKAPM)  
 
   DO JLEV = 1 ,KLEV
     DO JLON = KIDIA,KFDIA
@@ -1024,10 +1024,27 @@ IF (LRDUST) THEN
   ALLOCATE(ZPIZA_DST(KLON,KLEV,NSWB_MNH))
   ALLOCATE(ZCGA_DST(KLON,KLEV,NSWB_MNH))
   ALLOCATE(ZTAUREL_DST(KLON,KLEV,NSWB_MNH))
-
-  CALL ARO_MNHDUST (ZSVM(:,:,:,NSV_DSTBEG:NSV_DSTEND),ZZZ,ZRHODREFM,&
-   &               ZPIZA_DST,ZCGA_DST,ZTAUREL_DST,NSWB_MNH)        
-
+  ZSVSAVE=ZSVS
+  ZSVS=ZSVS*PDT
+! input dust scalar concentration in ppp from
+ CALL ARO_MNHDUST (ZSVS(:,:,:,NSV_DSTBEG:NSV_DSTEND), &
+        &            ZZZ,                               &
+        &            ZPABSM, ZTHM, ZRHODREFM,           &
+        &            ZPIZA_DST, ZCGA_DST, ZTAUREL_DST,  &
+        &            NSWB_MNH,                          &
+        &            PDT, KSTEP+1)
+! return to tendency
+! ZSVS(JLON,1,JLEV,:) = ZSVS(JLON,1,JLEV,:) * ZINVDT
+   ZSVS=ZSVS*ZINVDT
+   DO JGFL=1,NGFL_EXT
+     DO JLEV = 1 ,KLEV
+       DO JLON = KIDIA,KFDIA
+         PTENDEXT(JLON,JLEV,JGFL)=PTENDEXT(JLON,JLEV,JGFL)+&
+         & (ZSVS(JLON,1,KLEV+2-JLEV,JGFL)- &
+         & ZSVSAVE(JLON,1,KLEV+2-JLEV,JGFL))
+       ENDDO
+     ENDDO
+   ENDDO
 ENDIF
 
 !     --------------------------------------------------------------------
@@ -1041,7 +1058,7 @@ IF (LRAYFM) THEN
 
   CALL ACTQSAT ( KIDIA,KFDIA,KLON,NTQSAT,KLEV,&
    & PAPRSFM, ZCPM, ZQVM, ZTM,&
-   & ZGEOSLC, ZLH, ZLSCPE, ZQSAT, ZQW, ZRH, ZTW, 'ACTQSAT' )  
+   & ZGEOSLC, ZLH, ZLSCPE, ZQSAT, ZQW, ZRH, ZTW, 'ACTQSAT')  
      
   ! initialisation des humidités (dans le rayonnement, l'eau liquide nuageuse et
   !la glace sont donnés par des hu par rapport au gaz.
@@ -1071,8 +1088,8 @@ IF (LRAYFM) THEN
     DO JSG=1,NSW
       DO JLON=KIDIA,KFDIA
         IF(LGROUND) THEN 
-          ZALBD(JLON,JSG)=PGPAR(JLON,MALBDIR-1+JSG)
-          ZALBP(JLON,JSG)=PGPAR(JLON,MALBSCA-1+JSG)
+          ZALBP(JLON,JSG)=PGPAR(JLON,MALBDIR-1+JSG)
+          ZALBD(JLON,JSG)=PGPAR(JLON,MALBSCA-1+JSG)
         ELSE
       !pour pouvoir tourner sans la surface
           ZALBD(JLON,JSG)=PALB(JLON) 
@@ -1316,7 +1333,7 @@ IF(LKFBCONV) THEN
    & ZCVTENDPRS&
    & )  
 
-  IF(MOD(KSTEP,NPRINTFR)==0) THEN
+  IF(MOD(KSTEP+1,NPRINTFR)==0) THEN
     WRITE(NULOUT,*)"Pluie conv au sol", ZCVTENDPR(NPTP),MAXVAL(ZCVTENDPR(:))&
      & ,MINVAL(ZCVTENDPR(:))  
   ENDIF
@@ -1361,7 +1378,7 @@ IF(LKFBCONV) THEN
       ENDDO
     ENDDO
   ENDIF
-  IF(MOD(KSTEP,NPRINTFR)==0) THEN
+  IF(MOD(KSTEP+1,NPRINTFR)==0) THEN
     WRITE(NULOUT,*)"aps CONV, TENRV, TENRC, TENRI"
     DO JLEV=1,KLEV
       WRITE(NULOUT,*)PTENDR(NPTP,JLEV,1),PTENDR(NPTP,JLEV,2),PTENDR(NPTP,JLEV,4)
@@ -1716,6 +1733,14 @@ IF (LUSECHEM) THEN
     ENDDO
   ENDDO  
 ENDIF
+IF ((LGROUND).AND.((LUSECHEM).OR.(LRDUST))) THEN
+    DO JLON = KIDIA,KFDIA
+      DO JGFL = 1,NGFL_EXT
+        PGPAR(JLON,MSFSV+JGFL-1)=PSVM(JLON,NFLEVG,JGFL)
+      ENDDO
+    ENDDO
+ENDIF
+
 
 !    ------------------------------------------------------------------
 !     13 - FINAL CALCULATIONS.

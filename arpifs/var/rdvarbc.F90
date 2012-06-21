@@ -38,10 +38,11 @@ SUBROUTINE rdvarbc(cdfname,ydvarbc,kngroup,knparam,kmxngroup)
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : TYPE_VARBC, MPREDXCNT, APREDMEAN, APREDXCOV
+USE yomvarbc, ONLY : TYPE_VARBC, MPREDXCNT, APREDMEAN, APREDXCOV, &
+                     & MPREDXHST
 USE yomlun  , ONLY : nulout, nultmp
 USE yomct0  , ONLY : nproc
-USE mpl_module
+USE mpl_module  , ONLY : MPL_BARRIER
 
 IMPLICIT NONE
 
@@ -104,6 +105,17 @@ ELSE ! Read on all processors
 ! Predictor statistics
 
   READ(nultmp,*) MPREDXCNT, APREDMEAN, APREDXCOV
+
+! FG departures histograms
+
+  DO jg = 1, kngroup
+    READ(nultmp,*) ydvarbc(jg)%nbufrid, &
+                  & ydvarbc(jg)%nsensor, &
+                  & ydvarbc(jg)%nchannl, &
+                  & ydvarbc(jg)%nparam, &
+                  & ydvarbc(jg)%ncount  
+    READ(nultmp,*) MPREDXHST(jg,:)
+  ENDDO
 
   CLOSE(nultmp)
 

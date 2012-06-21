@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'reprod_seqno_3.sql'
 //
-//   Last updated:  17-Oct-2001
+//   Last updated:  05-Jul-2005
 //
 
 SET $tslot = -1;
@@ -13,8 +13,9 @@ CREATE VIEW reprod_seqno_3 AS
          obstype, codetype, // These MUST be be in this order here
          sensor,
          timeslot, date, time,
-         lat, lon
+         lat, lon,
+	 stalt, statid
     FROM timeslot_index, index, hdr
    WHERE (timeslot = $tslot OR $tslot = -1)
-   ORDER BY timeslot, obstype, codetype, sensor, date, time, lat, lon
+   ORDER BY timeslot, obstype, codetype, sensor, date, time, lat, lon, stalt, statid
 ;

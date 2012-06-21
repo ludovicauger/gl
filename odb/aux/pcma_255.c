@@ -109,7 +109,7 @@ pcma_255(double rmdi,
 
   rc = lencma;
 
- finish:
+  /*  finish: */
 
   /* Upon successful completion returns no. of CMA-words packed */
 
@@ -183,7 +183,7 @@ pcma_255_driver(int method, /* ignored */
 
   rc = total_count *  sizeof(*packed_data);
 
- finish:
+  /*  finish: */
   if (!pbuf) FREE(packed_data);
 
   return rc;
@@ -229,7 +229,7 @@ upcma_255(int swp,
 
   rc = lencma;
 
- finish:
+  /*  finish: */
 
   /* Upon successful completion returns no. of uint CMA-words unpacked */
 

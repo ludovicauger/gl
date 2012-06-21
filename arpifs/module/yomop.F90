@@ -19,6 +19,7 @@ SAVE
 ! CFNSH : pfn for trajectory spectral data file
 ! CFNTLSH : pfn for tangent linear trajectory spectral data file
 ! CFNPL : PFN FOR PRESSURE LEVEL SPECTRAL DATA FILE
+! CFNVAREPS : pfn for accumulated fields for VAREPS
 ! CFNGG : pfn for trajectory grid point data file
 ! CFNRF : pfn for background=first guess/reference spectral data file
 ! CFNAN : pfn for analysis field during simulation spectral data file
@@ -57,6 +58,12 @@ SAVE
 !                GRIB surface fields.
 ! CFNTRAJHR    : pfn for files containing the high resolution trajectory:
 !                ARPEGE files.
+! CFNTRAJBGGRID: pfn for files containing the background:
+!                GRIB grid-point fields.
+! CFNTRAJBGSPEC: pfn for files containing the background:
+!                GRIB upper air spectral fields.
+! CFNTRAJBG    : pfn for files containing the background:
+!                ARPEGE files.
 
 ! CNMCA  : name of standard frame of *FA*
 ! LINC   : incremental switch for files (true : hour, false : time step)
@@ -82,6 +89,7 @@ CHARACTER :: CFNGG*16
 CHARACTER :: CFNISH*16
 CHARACTER :: CFNIGG*16
 CHARACTER :: CFNPL*16
+CHARACTER :: CFNVAREPS*16
 CHARACTER :: CNMCA*16
 CHARACTER :: CFNRF*16
 CHARACTER :: CFANS*16
@@ -114,6 +122,9 @@ CHARACTER :: CFNTRAJHRGRID*17
 CHARACTER :: CFNTRAJHRSPEC*17
 CHARACTER :: CFNTRAJHRSURF*20
 CHARACTER :: CFNTRAJHR*16
+CHARACTER :: CFNTRAJBGGRID*17
+CHARACTER :: CFNTRAJBGSPEC*17
+CHARACTER :: CFNTRAJBG*16
 
 INTEGER(KIND=JPIM),ALLOCATABLE:: NAGDIO(:,:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NADCIO(:,:)

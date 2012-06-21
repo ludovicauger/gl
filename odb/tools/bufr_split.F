@@ -1,0 +1,360 @@
+      PROGRAM SPLITBUFR
+C
+C**** *SPLITBUFR*
+C
+C
+C     PURPOSE.
+C     --------
+C           SPLITS FILE CONTAINING BUFR DATA INTO FILES
+C           ACCORDING TO BUFR SUBTYPES. THE CREATED FILE 
+C           NAMES ARE "ST" FOLLOWED BY BUFR SUBTYPE NUMBER.
+C           (ST1 FOR SYNOP LAND)
+C
+C
+C**   INTERFACE.
+C     ----------
+C
+C         SPLIT_BUFR FILE_NAME
+C
+C     METHOD.
+C     -------
+C
+C          NONE.
+C
+C
+C     EXTERNALS.
+C     ----------
+C
+C         CALL BUFREX
+C
+C     REFERENCE.
+C     ----------
+C
+C          NONE.
+C
+C     AUTHOR.
+C     -------
+C
+C          M. DRAGOSAVAC    *ECMWF*       15/09/94.
+C
+C
+C     MODIFICATIONS.
+C     --------------
+C
+C          NONE.
+C
+C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+      IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
+C
+      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
+     1          JSEC4=  2,JELEM=40000,JSUBS=400,JCVAL=150,JBUFL=64000,
+     2          JBPW =  32,JTAB =1000,JCTAB=120,JCTST=1800,JCTEXT=1200,
+     3          JWORK=360000,JKEY=46,JBYTE=256000)
+C
+      PARAMETER (JTYPE=87)
+C
+      PARAMETER (KELEM=40000)
+      PARAMETER (KVALS=360000)
+C 
+      DIMENSION KBUFF(JBUFL),KTDLST(JELEM),KTDEXP(JELEM)
+      DIMENSION KSUP(JSUP)  ,KSEC0(JSEC0),KSEC1(JSEC1)
+      DIMENSION KSEC2(JSEC2),KSEC3(JSEC3),KSEC4(JSEC4)
+      DIMENSION KEY  (JKEY)
+C
+      DIMENSION VALUES(KVALS),IUNIT1(JTYPE)
+C
+      CHARACTER*64 CNAMES(KELEM)
+      CHARACTER*24 CUNITS(KELEM)
+      CHARACTER*80 CVALS(KVALS)
+C 
+      CHARACTER*80 YENC
+      CHARACTER*256 CINFILE,CF(100),COUT,CARG(100)
+      CHARACTER*5 CFNAME(JTYPE)
+C
+      DATA CFNAME/'st001','st002','st003','st004','st005',
+     1            'st006','st007','st008','st009','st010',
+     1            'st011','st012','st013','st014','st016',
+     3            'st017','st018','st019','st021','st022',
+     2            'st023','st031','st051','st053','st054',
+     3            'st055','st056','st057','st061','st062',
+     3            'st063','st065','st071','st072','st073',
+     4            'st075','st082','st083','st084','st085',
+     5            'st086','st087','st088','st089',
+     5            'st091','st092','st095','st096','st097',
+     5            'st101','st102','st103','st104','st105',
+     6            'st106','st110','st121',
+     7            'st122','st123','st124','st125','st126',
+     8            'st127','st128','st129','st130',
+     8            'st131','st132','st133','st136','st137',
+     8            'st138','st139','st140','st142',
+     9            'st143','st144','st145','st157','st159',
+     9            'st161','st162','st164','st170','st189',
+     9            'st206','st255'/
+C
+      EXTERNAL GETARG
+C                                                                       
+C     ------------------------------------------------------------------
+C*          1. INITIALIZE CONSTANTS AND VARIABLES.
+C              -----------------------------------
+      IF (LHOOK) CALL DR_HOOK('SPLITBUFR',0,ZHOOK_HANDLE)
+ 100  CONTINUE
+C
+C     MISSING VALUE INDICATOR
+C 
+      RVIND=1.7E38
+      NBYTES=JBPW/8
+C
+C     INPUT FILE NAME
+C
+C
+C              GET ARGUMENTS
+C
+C              1)  INPUT FILE NAME
+C
+      NARG=IARGC()
+      IF(NARG.LT.2) THEN
+         PRINT*,'USAGE -- bufr_split -i infiles '
+         STOP
+      END IF
+      NFILE=NARG
+C
+      DO 104 J=1,NARG
+      CALL GETARG(J,CARG(J))
+ 104  CONTINUE
+
+      II=0
+      IO=0
+      DO 105 J=1,NARG
+      IF(CARG(J).EQ.'-i') THEN
+         IN=J
+      END IF
+ 105  CONTINUE
+      IF(IN.EQ.0) THEN
+          PRINT*,'USAGE -- bufr_split -i infiles '
+          STOP
+      END IF
+C
+      IST=IN+1
+      IEND=NARG
+C
+      DO 102 I=1,JTYPE
+      COUT=' '
+      COUT=CFNAME(I)
+      IZZ=INDEX(COUT,' ')
+      IZZ=IZZ-1
+      CALL PBOPEN(IUNITC,COUT(1:IZZ),'W',IRET)
+c     print*,i,' unit=',IUNITC,'-----',COUT(1:IZZ)
+      IUNIT1(I)=IUNITC
+ 102  CONTINUE
+
+C
+      NR=0
+C
+C*          1.2 OPEN FILE CONTAINING BUFR DATA.
+C               -------------------------------
+ 120  CONTINUE
+C
+      DO 121 IZ=IST,IEND
+C
+      CINFILE=' '
+      CINFILE=CARG(IZ)
+      IZZ=INDEX(CINFILE,' ')
+      IZZ=IZZ-1
+C
+      IRET=0 
+      CALL PBOPEN(IUNIT,CINFILE(1:IZZ),'R',IRET)
+      IF(IRET.EQ.-1) STOP 'OPEN FAILED'
+      IF(IRET.EQ.-2) STOP 'INVALID FILE NAME'
+      IF(IRET.EQ.-3) STOP 'INVALID OPEN MODE SPECIFIED'
+C
+C     ----------------------------------------------------------------- 
+C*          3.  READ BUFR MESSAGE.
+C               ------------------
+ 300  CONTINUE
+C
+      IERR=0
+      KBUFL=0
+C
+      IRET=0
+      CALL PBBUFR(IUNIT,KBUFF,JBYTE,KBUF,IRET) 
+      IF(IRET.EQ.-1) THEN
+         CALL PBCLOSE(IUNIT,IERR)
+         GO TO 121
+      END IF
+      IF(IRET.EQ.-2) STOP 'FILE HANDLING PROBLEM' 
+      IF(IRET.EQ.-3) STOP 'ARRAY TOO SMALL FOR PRODUCT'
+C
+      N=N+1
+      KBUFL=KBUF/NBYTES+1
+      IF(N.LT.NR) GO TO 300
+C
+C     -----------------------------------------------------------------
+C*          4. EXPAND BUFR MESSAGE.
+C              --------------------
+ 400  CONTINUE
+C
+      CALL BUS012(KBUFL,KBUFF,KSUP,KSEC0,KSEC1,KSEC2,KERR)
+      IF(KERR.NE.0) THEN
+         PRINT*,'ERROR IN BUS012: ',KERR
+         PRINT*,' BUFR MESSAGE NUMBER ',N,' CORRUPTED.'
+         KERR=0
+         CALL EXIT(2)
+      END IF
+C
+      KSEC17=KSEC1(7)
+C
+      IF(KSEC1(7).GE.1.AND.KSEC1(7).LE.4) THEN
+         KEL=KELEM
+         IF(KSUP(6).GT.1) KEL=JWORK/KSUP(6)
+C
+         CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,
+     1              KSEC3 ,KSEC4,
+     2              KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+C
+         IF(IERR.NE.0) THEN
+            IF(IERR.EQ.45) GO TO 300
+C            CALL EXIT(2)
+         END IF
+C
+         CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
+         IF(KERR.NE.0) CALL EXIT(2)
+C
+         KSEC17=KSEC1(7)
+         IF(KTDLST(1).EQ.307007) THEN
+            KSEC17=5
+            DO 402 I=1,KTDLEN
+            IF(KTDLST(I).EQ.013022) KSEC17=6
+            IF(KTDLST(I).EQ.013021) KSEC17=7
+            IF(KTDLST(I).EQ.013020) KSEC17=8
+ 402        CONTINUE
+
+         ELSE
+            DO 401 I=1,KTDLEN
+            IF(KTDLST(I).EQ.013022) KSEC17=16
+            IF(KTDLST(I).EQ.013021) KSEC17=17
+            IF(KTDLST(I).EQ.013020) KSEC17=18
+ 401        CONTINUE
+         END IF
+      END IF
+C
+      IUN=-99
+      IF(KSEC17.EQ.  1)IUN=IUNIT1( 1)
+      IF(KSEC17.EQ.  2)IUN=IUNIT1( 2)
+      IF(KSEC17.EQ.  3)IUN=IUNIT1( 3)
+      IF(KSEC17.EQ.  4)IUN=IUNIT1( 4)
+      IF(KSEC17.EQ.  5)IUN=IUNIT1( 5)
+      IF(KSEC17.EQ.  6)IUN=IUNIT1( 6)
+      IF(KSEC17.EQ.  7)IUN=IUNIT1( 7)
+      IF(KSEC17.EQ.  8)IUN=IUNIT1( 8)
+      IF(KSEC17.EQ.  9)IUN=IUNIT1( 9)
+      IF(KSEC17.EQ. 10)IUN=IUNIT1(10)
+      IF(KSEC17.EQ. 11)IUN=IUNIT1(11)
+      IF(KSEC17.EQ. 12)IUN=IUNIT1(12)
+      IF(KSEC17.EQ. 13)IUN=IUNIT1(13)
+      IF(KSEC17.EQ. 14)IUN=IUNIT1(14)
+      IF(KSEC17.EQ. 16)IUN=IUNIT1(15)
+      IF(KSEC17.EQ. 17)IUN=IUNIT1(16)
+      IF(KSEC17.EQ. 18)IUN=IUNIT1(17)
+      IF(KSEC17.EQ. 19)IUN=IUNIT1(18)
+      IF(KSEC17.EQ. 21)IUN=IUNIT1(19)
+      IF(KSEC17.EQ. 22)IUN=IUNIT1(20)
+      IF(KSEC17.EQ. 23)IUN=IUNIT1(21)
+      IF(KSEC17.EQ. 31)IUN=IUNIT1(22)
+      IF(KSEC17.EQ. 51)IUN=IUNIT1(23)
+      IF(KSEC17.EQ. 53)IUN=IUNIT1(24)
+      IF(KSEC17.EQ. 54)IUN=IUNIT1(25)
+      IF(KSEC17.EQ. 55)IUN=IUNIT1(26)
+      IF(KSEC17.EQ. 56)IUN=IUNIT1(27)
+      IF(KSEC17.EQ. 57)IUN=IUNIT1(28)
+      IF(KSEC17.EQ. 61)IUN=IUNIT1(29)
+      IF(KSEC17.EQ. 62)IUN=IUNIT1(30)
+      IF(KSEC17.EQ. 63)IUN=IUNIT1(31)
+      IF(KSEC17.EQ. 65)IUN=IUNIT1(32)
+      IF(KSEC17.EQ. 71)IUN=IUNIT1(33)
+      IF(KSEC17.EQ. 72)IUN=IUNIT1(34)
+      IF(KSEC17.EQ. 73)IUN=IUNIT1(35)
+      IF(KSEC17.EQ. 75)IUN=IUNIT1(36)
+      IF(KSEC17.EQ. 82)IUN=IUNIT1(37)
+      IF(KSEC17.EQ. 83)IUN=IUNIT1(38)
+      IF(KSEC17.EQ. 84)IUN=IUNIT1(39)
+      IF(KSEC17.EQ. 85)IUN=IUNIT1(40)
+      IF(KSEC17.EQ. 86)IUN=IUNIT1(41)
+      IF(KSEC17.EQ. 87)IUN=IUNIT1(42)
+      IF(KSEC17.EQ. 88)IUN=IUNIT1(43)
+      IF(KSEC17.EQ. 89)IUN=IUNIT1(44)
+      IF(KSEC17.EQ. 91)IUN=IUNIT1(45)
+      IF(KSEC17.EQ. 92)IUN=IUNIT1(46)
+      IF(KSEC17.EQ. 95)IUN=IUNIT1(47)
+      IF(KSEC17.EQ. 96)IUN=IUNIT1(48)
+      IF(KSEC17.EQ. 97)IUN=IUNIT1(49)
+      IF(KSEC17.EQ.101)IUN=IUNIT1(50)
+      IF(KSEC17.EQ.102)IUN=IUNIT1(51)
+      IF(KSEC17.EQ.103)IUN=IUNIT1(52)
+      IF(KSEC17.EQ.104)IUN=IUNIT1(53)
+      IF(KSEC17.EQ.105)IUN=IUNIT1(54)
+      IF(KSEC17.EQ.106)IUN=IUNIT1(55)
+
+      IF(KSEC17.EQ.110)IUN=IUNIT1(56)
+      IF(KSEC17.EQ.121)IUN=IUNIT1(57)
+      IF(KSEC17.EQ.122)IUN=IUNIT1(58)
+      IF(KSEC17.EQ.123)IUN=IUNIT1(59)
+      IF(KSEC17.EQ.124)IUN=IUNIT1(60)
+      IF(KSEC17.EQ.125)IUN=IUNIT1(61)
+      IF(KSEC17.EQ.126)IUN=IUNIT1(62)
+      IF(KSEC17.EQ.127)IUN=IUNIT1(63)
+      IF(KSEC17.EQ.128)IUN=IUNIT1(64)
+      IF(KSEC17.EQ.129)IUN=IUNIT1(65)
+      IF(KSEC17.EQ.130)IUN=IUNIT1(66)
+      IF(KSEC17.EQ.131)IUN=IUNIT1(67)
+      IF(KSEC17.EQ.132)IUN=IUNIT1(68)
+      IF(KSEC17.EQ.133)IUN=IUNIT1(69)
+      IF(KSEC17.EQ.136)IUN=IUNIT1(70)
+      IF(KSEC17.EQ.137)IUN=IUNIT1(71)
+      IF(KSEC17.EQ.138)IUN=IUNIT1(72)
+      IF(KSEC17.EQ.139)IUN=IUNIT1(73)
+      IF(KSEC17.EQ.140)IUN=IUNIT1(74)
+      IF(KSEC17.EQ.142)IUN=IUNIT1(75)
+      IF(KSEC17.EQ.143)IUN=IUNIT1(76)
+      IF(KSEC17.EQ.144)IUN=IUNIT1(77)
+      IF(KSEC17.EQ.145)IUN=IUNIT1(78)
+      IF(KSEC17.EQ.157)IUN=IUNIT1(79)
+      IF(KSEC17.EQ.159)IUN=IUNIT1(80)
+      IF(KSEC17.EQ.161)IUN=IUNIT1(81)
+      IF(KSEC17.EQ.162)IUN=IUNIT1(82)
+      IF(KSEC17.EQ.164)IUN=IUNIT1(83)
+      IF(KSEC17.EQ.170)IUN=IUNIT1(84)
+      IF(KSEC17.EQ.189)IUN=IUNIT1(85)
+      IF(KSEC17.EQ.206)IUN=IUNIT1(86)
+      IF(KSEC17.EQ.255)IUN=IUNIT1(87)
+C
+      IF(IUN.lt.0) THEN
+         PRINT*,'SUBTYPE ',KSEC17,'FOUND.'
+         print*,'unit number of iunit1(1)=',iunit1(1)
+         GO TO 300
+      END IF
+C
+C           6.3 WRITE PACKED BUFR MESSAGE INTO FILE.
+C               ------------------------------------
+ 630  CONTINUE
+C
+      IERR=0
+      CALL PBWRITE(IUN,KBUFF,KBUF,IERR)
+      IF(IRET.EQ.-1) THEN
+         PRINT*,'ERROR DURING WRITE ON OUTPUT FILE'
+         CALL EXIT(2)
+      END IF
+C
+      GO TO 300
+C
+ 121  CONTINUE
+C     -----------------------------------------------------------------
+C
+ 900  CONTINUE
+C
+      PRINT*,'NUMBER OF MESSAGES PROCESSED ',N
+C
+      IF (LHOOK) CALL DR_HOOK('SPLITBUFR',1,ZHOOK_HANDLE)
+      END

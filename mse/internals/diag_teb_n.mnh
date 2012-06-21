@@ -1,6 +1,7 @@
 !     ######spl
 SUBROUTINE DIAG_TEB_n(HPROGRAM,                                               &
-                      PRN, PH, PLE, PGFLUX, PRI, PT2M, PQ2M, PZON10M, PMER10M )
+                      PRN, PH, PLE, PGFLUX, PRI, PCD, PCH, PCE,               &
+                      PT2M, PQ2M, PZON10M, PMER10M )
 !     ###############################################################################
 !
 !!****  *DIAG_TEB_n * - diagnostics for TEB
@@ -27,9 +28,9 @@ SUBROUTINE DIAG_TEB_n(HPROGRAM,                                               &
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_TEB_n,      ONLY : TTIME
-USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET,                               &
-                            XRN, XH, XLE, XGFLUX, XRI, XT2M, XQ2M, XZON10M,  &
-                            XMER10M
+USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LCOEF,                        &
+                            XRN, XH, XLE, XGFLUX, XRI, XCD, XCH, XCE,        &
+                            XT2M, XQ2M, XZON10M, XMER10M
 ! 
 IMPLICIT NONE
 !
@@ -42,6 +43,9 @@ REAL, DIMENSION(:), INTENT(OUT) :: PH       ! Sensible heat flux  (W/m2)
 REAL, DIMENSION(:), INTENT(OUT) :: PLE      ! Latent heat flux    (W/m2)
 REAL, DIMENSION(:), INTENT(OUT) :: PGFLUX   ! Storage flux        (W/m2)
 REAL, DIMENSION(:), INTENT(OUT) :: PRI      ! Richardson number   (-)
+REAL, DIMENSION(:), INTENT(OUT) :: PCD      ! drag coefficient    (W/s2)
+REAL, DIMENSION(:), INTENT(OUT) :: PCH      ! transf. coef heat   (W/s)
+REAL, DIMENSION(:), INTENT(OUT) :: PCE      ! transf. coef vapor  (W/s/K)
 REAL, DIMENSION(:), INTENT(OUT) :: PT2M     ! temperature at 2m   (K)
 REAL, DIMENSION(:), INTENT(OUT) :: PQ2M     ! humidity at 2m      (kg/kg)
 REAL, DIMENSION(:), INTENT(OUT) :: PZON10M  ! zonal wind at 10m   (m/s)
@@ -65,6 +69,12 @@ IF (N2M>=1) THEN
   PQ2M     = XQ2M
   PZON10M  = XZON10M
   PMER10M  = XMER10M
+END IF
+!
+IF (LCOEF) THEN
+  PCD      = XCD
+  PCH      = XCH
+  PCE      = XCE
 END IF
 !
 !-------------------------------------------------------------------------------------

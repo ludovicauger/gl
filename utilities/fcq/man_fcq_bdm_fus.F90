@@ -513,7 +513,7 @@ USE FCQODB_MODULE
       READ (1,'(a30)',END=402) chaine ;  WRITE (3,'(a30)') chaine
  400  READ (1,*,END=402) CLFLAG1,CLMESB1,CLDATE1,INBART1,inbval
       WRITE (3,401) CLFLAG1,CLMESB1,CLDATE1,INBART1,inbval
- 401  FORMAT('  ''',A5,''' ''',A20,''' ''',,A14,'''  ',I10,i8)
+ 401  FORMAT('  ''',A5,''' ''',A20,''' ''',A14,'''  ',I10,i8)
       INTM         = INTM + 1
       CLTM(INTM)   = CLMESB1
       INBO(INTM,1) = INBART1

@@ -10,6 +10,7 @@ FC=mpxlf90_r
 #FC=xlf90_r
 #FCOPT=-O3 -qstrict
 FCOPT=-qnoopt # no optimization; faster compilation turnaround
+#FCOPT=-O2 -qmaxmem=-1
 FCFLAGS=\
 -g -qextname -qarch=pwr3 $(FCOPT) \
 -I /usr/local/apps/netcdf-3.4/include \
@@ -40,9 +41,10 @@ MPILIB_SERIAL=-L$(ROOTDIR) -lmpi_serial
 
 LDMAG=$(CCPLUS)
 MAGLIB=\
+-L$(ROOTDIR) \
 -L/usr/local/apps/Magics/current/lib -lmagics \
 -lMvDevices -lgd -lpng -ljpeg -lz -lfreetype -lxlf90 \
--L/usr/local/lib -lemos.R32.D64.I32 -lxlf90
+-L/usr/local/lib -lemos -lxlf90
 
 YACC=yacc -d
 LEX=lex -v

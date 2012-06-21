@@ -14,6 +14,8 @@ extern void xl__trce_(int sig, siginfo_t *sigcode, void *sigcontextptr);
 
 PRIVATE char *abfunc_name = NULL;
 
+extern void errtra_();
+
 PRIVATE int Myproc = 0;
 PRIVATE int Nproc = 0;
 PRIVATE int Pid = 0;
@@ -119,6 +121,58 @@ codb_procdata_(int *myproc,
   if (pid)    *pid    = Pid;
   if (it)     *it     = get_thread_id_();
   if (inumt)  *inumt  = get_max_threads_();
+}
+
+PUBLIC void
+codb_test_index_range_(const int vec[],
+		       const int *veclen,
+		       const int *low,
+		       const int *high,
+		       int *retcode)
+{
+  /* Count how many values in vec[] are OUTSIDE of the valid range [low:high], both inclusive */
+
+  int rc = 0;
+  int j;
+  int N = *veclen;
+  int Lo = *low;
+  int Hi = *high;
+  static int do_test = 0;
+  static int first_time = 1;
+
+  if (first_time) {
+    /* ODB_TEST_INDEX_RANGE : 0 = no test, procid [1..NPES] or -1 (=all procs) test(s) */
+    char *env = getenv("ODB_TEST_INDEX_RANGE"); 
+    if (env) {
+      int myproc = 0;
+      int value = atoi(env);
+      codb_procdata_(&myproc, NULL, NULL, NULL, NULL);
+      do_test = (value == -1 || value == myproc) ? 1 : 0;
+    }
+    first_time = 0;
+  }
+
+  if (do_test) {
+    for (j=0; j<N; j++) {
+      if (vec[j] < Lo || vec[j] > Hi) rc++;
+    }
+    if (rc > 0) {
+      int it = 0;
+      int myproc = 0;
+      codb_procdata_(&myproc, NULL, NULL, &it, NULL);
+      fprintf(stderr,
+	      "*** Error: %d incides (of total %d) are out of bounds [%d,%d] on thread@task = %d@%d\n",
+	      rc, N, Lo, Hi, it, myproc);
+      for (j=0; j<N; j++) {
+	if (vec[j] < Lo || vec[j] > Hi) fprintf(stderr,
+						">>> %d@%d: index[%d] = %d\n",
+						it, myproc,j,vec[j]);
+      }
+      errtra_();
+    }
+  }
+
+  *retcode = rc;
 }
 
 PUBLIC void

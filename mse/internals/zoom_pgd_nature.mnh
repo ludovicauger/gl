@@ -1,5 +1,6 @@
 !     ######spl
-      SUBROUTINE ZOOM_PGD_NATURE(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
+      SUBROUTINE ZOOM_PGD_NATURE(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE, &
+                                 OECOCLIMAP                                      )
 !     ###########################################################
 
 !!
@@ -47,6 +48,7 @@ CHARACTER(LEN=28),    INTENT(IN)  :: HINIFILE    ! input atmospheric file name
 CHARACTER(LEN=6),     INTENT(IN)  :: HINIFILETYPE! input atmospheric file type
 CHARACTER(LEN=28),    INTENT(IN)  :: HFILE       ! output file name
 CHARACTER(LEN=6),     INTENT(IN)  :: HFILETYPE   ! output file type
+LOGICAL,              INTENT(IN)  :: OECOCLIMAP  ! flag to use ecoclimap
 !
 !
 !*    0.2    Declaration of local variables
@@ -58,7 +60,7 @@ IF (CNATURE=='NONE  ') THEN
 ELSE IF (CNATURE=='FLUX  ') THEN
   RETURN
 ELSE IF (CNATURE=='ISBA  ' .OR. CNATURE=='TSZ0') THEN
-  CALL ZOOM_PGD_ISBA(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
+  CALL ZOOM_PGD_ISBA(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,OECOCLIMAP)
 END IF
 !
 !_______________________________________________________________________________

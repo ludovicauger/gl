@@ -7,7 +7,6 @@
 !!    PURPOSE
 !!    -------
 !
-!       The purpose of READ_SURFX1 is
 !
 !!**  METHOD
 !!    ------
@@ -34,6 +33,7 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!        modularization in order to add the NPROMA loop (V. Masson) dec 2005
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -41,12 +41,13 @@
 !
 USE MODI_FMREAD
 !
-USE MODD_CST,         ONLY : XPI
-!
 USE MODD_IO_SURF_ARO, ONLY : COUT, CFILE , NLUOUT,  NMASK,          &
                              CMODE,                                 &
-                             NIU, NJU, NIB, NJB, NIE, NJE, NMASDEV, &
-                             NEXTI, NEXTJ, NGPTOT, NOFFSET
+                             NI, NJ, NMASDEV,                       &
+                             NEXTI, NEXTJ, NGPTOT, NOFFSET, CFILETYPE,&
+                             NBLOCK, NPROMA, NINDX1, NINDX2, NKPROMA, &
+                             NCOUNT, NCOUNT_TOT, XGPG, LCOUNT, LREAD, &
+                             NGPTOT_CAP, CMASK
 !
 USE MODI_PACK_1D_1D
 !
@@ -63,352 +64,139 @@ CHARACTER(LEN=1),        INTENT(IN)  :: HDIR     ! type of field :
 !                                                ! 'H' : field with
 !                                                !       horizontal spatial dim.
 !                                                ! '-' : no horizontal dim.
-
 !
 !*      0.2   Declarations of local variables
 !
 INTEGER           :: IGRID          ! IGRID : grid indicator
 INTEGER           :: ILENCH         ! ILENCH : length of comment string
-INTEGER           :: ILEN, JI, JJ, IGPTOT
+INTEGER           :: JI, JJ, IGPTOT
 
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZWORK  ! work array read in the file
-REAL, DIMENSION(:),   ALLOCATABLE :: ZWORK1D! work array read in the file
-REAL                              :: ZW     ! work value
-REAL                              :: ZDECAL ! decalage a retrancher pour paraitre modele pere
 REAL, DIMENSION(:),   ALLOCATABLE :: ZWORKALD_FULL! work array read in the file
-REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOT! work array read in the file
-CHARACTER(LEN=20) :: YREC
+REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOT  ! work array read in the file
+REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOTMX! work array read in the file
 !-------------------------------------------------------------------------------
 !
 KRESP = 0
-print*,'print dans read surf'
-print*,'NGPTOT=',NGPTOT
-print*,'NEXTI=',NEXTI
-print*,'NEXTJ=',NEXTJ
-print*,'KL=',KL
-
+!
+!*      1.    Case of an horizontal field usually distributed on several proc
+!             ---------------------------------------------------------------
+!
+IF (HDIR=='H') THEN
+!
+! Reading of a 2D fields, masked and packed into 1D vector 
+!
+  IF (LCOUNT) NCOUNT_TOT = NCOUNT_TOT+1
+!
+!----------------------------------------------------------------------------
+  IF (LREAD) THEN
+!----------------------------------------------------------------------------
+!
+!*      1.1   Reading of the physical part of the field in the file
+!             -----------------------------------------------------
+!
+    ALLOCATE(ZWORK(NI,NJ))
+    IF (CFILETYPE=='LFI') THEN
+      CALL READ_IN_LFI_X2(HREC,NI,NJ,ZWORK,KRESP,HCOMMENT)
+    ELSEIF (CFILETYPE=='LFA') THEN
+      print*, 'ajouter la routine pour lire un champ 2D dans un LFA'
+      STOP
+    END IF
 !
 !
-!*       2.    On traite d'abord des cas particuliers
-!
-IF (HREC=='LAT') THEN
-
-  CALL FMREAD(CFILE,'LAT0',COUT,ILEN,ZW,IGRID,ILENCH,HCOMMENT,KRESP)
-  PFIELD(:) = ZW
-
-ELSE IF (HREC=='LON') THEN
-
-  CALL FMREAD(CFILE,'LON0',COUT,ILEN,ZW,IGRID,ILENCH,HCOMMENT,KRESP)
-  PFIELD(:) = ZW
-
-ELSE IF (HREC=='MESH_SIZE') THEN
-
-  PFIELD(:) = 0.
-  HCOMMENT = ' '
-
-ELSE IF (HREC=='XX') THEN
-!! reading of a 1D field along X in the file
-  ALLOCATE(ZWORK1D(NIU))
-  CALL FMREAD(CFILE,'XHAT',COUT,ILEN,ZWORK1D,IGRID,ILENCH,HCOMMENT,KRESP)
-!
- IF (KRESP /=0) THEN
-!
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
-    WRITE(NLUOUT,*) 'default value may be used, who knows???'
-    WRITE(NLUOUT,*) ' '
- ELSE
-    IF (NMASDEV<=45) THEN
-       ZDECAL=0.5*(ZWORK1D(1)+ZWORK1D(2))
-       ZWORK1D=ZWORK1D-ZDECAL
-    ENDIF
-
-    ALLOCATE(ZWORK  (NIU,NJU))
-    ZWORK(:,:) = 0.
-  DO JJ = 1,NJU
-     ZWORK(NIB:NIE,JJ) = 0.5 * ZWORK1D(NIB:NIE) + 0.5 * ZWORK1D(NIB+1:NIE+1)
-  END DO
+!*      1.2   Adds E Aladin zone
+!             ------------------
 !
 !dimension du tableau 1D Aladin total (C+I+E)
-    IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
-print*,'IGPTOT=',IGPTOT
+    IGPTOT=(NI+NEXTI)*(NJ+NEXTJ)
 !tableau contenant tout le domaine Aladin
     ALLOCATE(ZWORKALD_FULL(IGPTOT))
     ZWORKALD_FULL=0.
 !transvasement de la partie physique des champs MNH (partie hors points de
 !garde) dans la zone C+I du grand tableau Aladin
-    DO JJ=1,NJE-NJB+1
-       DO JI=1,NIE-NIB+1
-          ZWORKALD_FULL((JJ-1)*(NIE-NIB+1+NEXTI)+JI) = ZWORK(NIB+JI-1,NJB+JJ-1)
-       END DO
+    DO JJ=1,NJ
+      DO JI=1,NI
+        ZWORKALD_FULL((JJ-1)*(NI+NEXTI)+JI) = ZWORK(JI,JJ)
+      END DO
     END DO
+    DEALLOCATE(ZWORK)
+!
+!*      1.3   Distribution of each processor of its part of field
+!             ---------------------------------------------------
+!
 !decoupage par proc
 !ZGPTOT est un tableau de taille NGPTOT qui contient la zone
 !du champ total aladin associé au proc courant
-ALLOCATE(ZGPTOT(NGPTOT))
-ZGPTOT=0.
+    ALLOCATE(ZGPTOT(NGPTOT))
+    ZGPTOT=0.
     CALL ARORDGP_SURF(CMODE,IGPTOT,ZWORKALD_FULL,NGPTOT,ZGPTOT,NOFFSET,NLUOUT)
+    DEALLOCATE(ZWORKALD_FULL)
+!
+!
+!*      1.4   Stores field in buffer in order to avoid further reading
+!             --------------------------------------------------------
+!
+! This is done when counting is finished, so that buffer is allocated.
+!
+    IF (.NOT. LCOUNT) THEN
+      NCOUNT = NCOUNT + 1
+      XGPG(1:NGPTOT_CAP,NCOUNT) = ZGPTOT(1:NGPTOT_CAP)
+    END IF
+!----------------------------------------------------------------------------
+  ELSE
+!----------------------------------------------------------------------------
+!
+!*      2.    Recovers field from buffer
+!             --------------------------
+!
+    ALLOCATE(ZGPTOT(NGPTOT))
+    NCOUNT = NCOUNT + 1
+    ZGPTOT = 0.
+    ZGPTOT(1:NGPTOT_CAP) = XGPG(1:NGPTOT_CAP,NCOUNT)  
+!
+!----------------------------------------------------------------------------
+  END IF
+!----------------------------------------------------------------------------
+!
+!*      3.    NPROMA loop on each processor
+!             -----------------------------
+!
+!decoupage par bloc de NPROMA
+!ZGPTOTMX est un tableau de taille NGPTOTMX qui contient la zone
+!du champ du bloc NPROMA associee au proc courant
+  ALLOCATE(ZGPTOTMX(NKPROMA))
+  ZGPTOTMX=0.
+  ZGPTOTMX=ZGPTOT(NINDX1:NINDX2)
+!
+!
+!*      4.    Packing of the field in a vector for the surface
+!             ------------------------------------------------
+!
 !mask du tableau de taille FULL en fonction du type de surface
-    CALL PACK_1D_1D(NMASK,ZGPTOT,PFIELD)
+  CALL PACK_1D_1D(NMASK,ZGPTOTMX,PFIELD)
+
 !
- DEALLOCATE(ZWORK)
- DEALLOCATE(ZWORKALD_FULL)
- DEALLOCATE(ZGPTOT)
+  DEALLOCATE(ZGPTOT)
+  DEALLOCATE(ZGPTOTMX)
 !
-END IF
-!  
- DEALLOCATE(ZWORK1D)
-!!!
-ELSE IF (HREC=='DX') THEN
-!! reading of a 1D field along X in the file
-  ALLOCATE(ZWORK1D(NIU))
-  CALL FMREAD(CFILE,'XHAT',COUT,ILEN,ZWORK1D,IGRID,ILENCH,HCOMMENT,KRESP)
-!
- IF (KRESP /=0) THEN
-!
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
-    WRITE(NLUOUT,*) 'default value may be used, who knows???'
-    WRITE(NLUOUT,*) ' '
- ELSE
-    ALLOCATE(ZWORK  (NIU,NJU))
-    ZWORK(:,:) = 0.
-  DO JJ = 1,NJU
-     ZWORK(NIB:NIE,JJ) = - ZWORK1D(NIB:NIE) + ZWORK1D(NIB+1:NIE+1)
-  END DO
-!
-!dimension du tableau 1D Aladin total (C+I+E)
-    IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
-!tableau contenant tout le domaine Aladin
-    ALLOCATE(ZWORKALD_FULL(IGPTOT))
-    ZWORKALD_FULL=0.
-!transvasement de la partie physique des champs MNH (partie hors points de
-!garde) dans la zone C+I du grand tableau Aladin
-    DO JJ=1,NJE-NJB+1
-       DO JI=1,NIE-NIB+1
-          ZWORKALD_FULL((JJ-1)*(NIE-NIB+1+NEXTI)+JI) = ZWORK(NIB+JI-1,NJB+JJ-1)
-       END DO
-    END DO
-!decoupage par proc
-!ZGPTOT est un tableau de taille NGPTOT qui contient la zone
-!du champ total aladin associé au proc courant
-ALLOCATE(ZGPTOT(NGPTOT))
-ZGPTOT=0.
-    CALL ARORDGP_SURF(CMODE,IGPTOT,ZWORKALD_FULL,NGPTOT,ZGPTOT,NOFFSET,NLUOUT)
-!mask du tableau de taille FULL en fonction du type de surface
-    CALL PACK_1D_1D(NMASK,ZGPTOT,PFIELD)
-!
- DEALLOCATE(ZWORK)
- DEALLOCATE(ZWORKALD_FULL)
- DEALLOCATE(ZGPTOT)
-!
-END IF
-!  
- DEALLOCATE(ZWORK1D)
-!!!
-ELSE IF (HREC=='YY') THEN
-!! reading of a 1D field along Y in the file
-  ALLOCATE(ZWORK1D(NJU))
-  CALL FMREAD(CFILE,'YHAT',COUT,ILEN,ZWORK1D,IGRID,ILENCH,HCOMMENT,KRESP)
-!
- IF (KRESP /=0) THEN
-!
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
-    WRITE(NLUOUT,*) 'default value may be used, who knows???'
-    WRITE(NLUOUT,*) ' '
- ELSE
-    IF (NMASDEV<=45) THEN
-       ZDECAL=0.5*(ZWORK1D(1)+ZWORK1D(2))
-       ZWORK1D=ZWORK1D-ZDECAL
-    ENDIF
-    ALLOCATE(ZWORK  (NIU,NJU))
-    ZWORK(:,:) = 0.
-  DO JI = 1,NIU
-     ZWORK(JI,NJB:NJE) = 0.5 * ZWORK1D(NJB:NJE) + 0.5 * ZWORK1D(NJB+1:NJE+1)
-  END DO
-!
-!dimension du tableau 1D Aladin total (C+I+E)
-    IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
-!tableau contenant tout le domaine Aladin
-    ALLOCATE(ZWORKALD_FULL(IGPTOT))
-    ZWORKALD_FULL=0.
-!transvasement de la partie physique des champs MNH (partie hors points de
-!garde) dans la zone C+I du grand tableau Aladin
-    DO JJ=1,NJE-NJB+1
-       DO JI=1,NIE-NIB+1
-          ZWORKALD_FULL((JJ-1)*(NIE-NIB+1+NEXTI)+JI) = ZWORK(NIB+JI-1,NJB+JJ-1)
-       END DO
-    END DO
-!decoupage par proc
-!ZGPTOT est un tableau de taille NGPTOT qui contient la zone
-!du champ total aladin associé au proc courant
-ALLOCATE(ZGPTOT(NGPTOT))
-ZGPTOT=0.
-    CALL ARORDGP_SURF(CMODE,IGPTOT,ZWORKALD_FULL,NGPTOT,ZGPTOT,NOFFSET,NLUOUT)
-!mask du tableau de taille FULL en fonction du type de surface
-    CALL PACK_1D_1D(NMASK,ZGPTOT,PFIELD)
-!
- DEALLOCATE(ZWORK)
- DEALLOCATE(ZWORKALD_FULL)
- DEALLOCATE(ZGPTOT)
-!
- END IF
-!  
- DEALLOCATE(ZWORK1D)
-!!!
-ELSE IF (HREC=='DY') THEN
-!! reading of a 1D field along Y in the file
-  ALLOCATE(ZWORK1D(NJU))
-  CALL FMREAD(CFILE,'YHAT',COUT,ILEN,ZWORK1D,IGRID,ILENCH,HCOMMENT,KRESP)
-!
- IF (KRESP /=0) THEN
-!
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
-    WRITE(NLUOUT,*) 'default value may be used, who knows???'
-    WRITE(NLUOUT,*) ' '
- ELSE
-    ALLOCATE(ZWORK  (NIU,NJU))
-    ZWORK(:,:) = 0.
-  DO JI = 1,NIU
-     ZWORK(JI,NJB:NJE) = - ZWORK1D(NJB:NJE) + ZWORK1D(NJB+1:NJE+1)
-  END DO
-!
-!dimension du tableau 1D Aladin total (C+I+E)
-    IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
-!tableau contenant tout le domaine Aladin
-    ALLOCATE(ZWORKALD_FULL(IGPTOT))
-    ZWORKALD_FULL=0.
-!transvasement de la partie physique des champs MNH (partie hors points de
-!garde) dans la zone C+I du grand tableau Aladin
-    DO JJ=1,NJE-NJB+1
-       DO JI=1,NIE-NIB+1
-          ZWORKALD_FULL((JJ-1)*(NIE-NIB+1+NEXTI)+JI) = ZWORK(NIB+JI-1,NJB+JJ-1)
-       END DO
-    END DO
-!decoupage par proc
-!ZGPTOT est un tableau de taille NGPTOT qui contient la zone
-!du champ total aladin associé au proc courant
-ALLOCATE(ZGPTOT(NGPTOT))
-ZGPTOT=0.
-    CALL ARORDGP_SURF(CMODE,IGPTOT,ZWORKALD_FULL,NGPTOT,ZGPTOT,NOFFSET,NLUOUT)
-!mask du tableau de taille FULL en fonction du type de surface
-    CALL PACK_1D_1D(NMASK,ZGPTOT,PFIELD)
-!
- DEALLOCATE(ZWORK)
- DEALLOCATE(ZWORKALD_FULL)
- DEALLOCATE(ZGPTOT)
-!
-END IF
-!
- DEALLOCATE(ZWORK1D)
-!!!
+!-------------------------------------------------------------------------------
 ELSE
+!-------------------------------------------------------------------------------
 !
-  IF (HDIR=='H') THEN
+!*      5.    Reading of any 1D field
+!             -----------------------
 !
-! Case of an horizontal field usually distributed on several proc
-!
-!
-!! Reading of a 2D fields, masked and packed into 1D vector 
-!
-YREC = ' '
-YREC(1:LEN(HREC)) = HREC
-IF (HREC(1:8)=='Q_CANYON') THEN
-  IF (NMASDEV<=45) YREC = 'R_CANYON'
-END IF
-IF (HREC(1:7)=='SSO_DIR') THEN
-   IF (NMASDEV<=45) YREC = 'SSO_DIRECTION'
-END IF
-!
-!TABLEAU pour la lecture des champs 2D dimensions totales MNH
-!
-ALLOCATE(ZWORK(NIU,NJU))
-!
-print*,'HREC=',HREC, 'YREC=',YREC
-!
-CALL FMREAD(CFILE,YREC,COUT,ILEN,ZWORK(:,:),IGRID,ILENCH,HCOMMENT,KRESP)
-!
-
- IF (KRESP /=0) THEN
-!
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when reading article', YREC,'KRESP=',KRESP
-    WRITE(NLUOUT,*) 'default value may be used, who knows???'
-    WRITE(NLUOUT,*) ' '
- ELSE
-!
-!dimension du tableau 1D Aladin total (C+I+E)
-    IGPTOT=(NIE-NIB+1+NEXTI)*(NJE-NJB+1+NEXTJ)
-!tableau contenant tout le domaine Aladin
-    ALLOCATE(ZWORKALD_FULL(IGPTOT))
-    ZWORKALD_FULL=0.
-!transvasement de la partie physique des champs MNH (partie hors points de
-!garde) dans la zone C+I du grand tableau Aladin
-    DO JJ=1,NJE-NJB+1
-       DO JI=1,NIE-NIB+1
-          ZWORKALD_FULL((JJ-1)*(NIE-NIB+1+NEXTI)+JI) = ZWORK(NIB+JI-1,NJB+JJ-1)
-       END DO
-    END DO
-!decoupage par proc
-!ZGPTOT est un tableau de taille NGPTOT qui contient la zone
-!du champ total aladin associé au proc courant
-ALLOCATE(ZGPTOT(NGPTOT))
-ZGPTOT=0.
-    CALL ARORDGP_SURF(CMODE,IGPTOT,ZWORKALD_FULL,NGPTOT,ZGPTOT,NOFFSET,NLUOUT)
-!mask du tableau de taille FULL en fonction du type de surface
-    CALL PACK_1D_1D(NMASK,ZGPTOT,PFIELD)
-
-print*,'MAXVAL(PFIELD)=',MAXVAL(PFIELD)
-print*,'MINVAL(PFIELD)=',MINVAL(PFIELD)
-print*,'MINVAL(ABS(PFIELD))=',MINVAL(ABS(PFIELD))
-!
- DEALLOCATE(ZWORKALD_FULL)
- DEALLOCATE(ZGPTOT)
-!
-ENDIF
-!
-ELSE
 !
 ! Reading of any 1D field
 !
-  CALL FMREAD(CFILE,YREC,COUT,ILEN,PFIELD(:),IGRID,ILENCH,HCOMMENT,KRESP)
+  IF (CFILETYPE=='LFI') THEN
+    CALL FMREAD(CFILE,HREC,COUT,SIZE(PFIELD),PFIELD(:),IGRID,ILENCH,HCOMMENT,KRESP)
+    CALL ERROR_READ(NLUOUT,HREC,KRESP)
+  ELSEIF (CFILETYPE=='LFA') THEN
+    print*, 'ajouter la routine pour lire un champ 1D dans un LFA'
+    STOP
+  END IF
 !
- IF (KRESP /=0) THEN
-!
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when reading article', YREC,'KRESP=',KRESP
-    WRITE(NLUOUT,*) 'default value may be used, who knows???'
-    WRITE(NLUOUT,*) ' '
- ENDIF
-!
-
-!
-!
-!
-END IF
-!  
- DEALLOCATE(ZWORK)
-
 ENDIF
 !-------------------------------------------------------------------------------
 END SUBROUTINE READ_SURFX1_ARO

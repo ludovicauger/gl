@@ -1,6 +1,6 @@
 !     ######spl
        SUBROUTINE DIAG_INLINE_TEB_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA, PHT, PHW, &
-                                     PCD, PCDN, PRI,                                         &
+                                     PCD, PCDN, PRI, PCH,                                    &
                                      PSFTH, PSFTQ, PSFZON, PSFMER,                           &
                                      PRN, PH, PLE, PGFLUX                                    )
 !     ###############################################################################!
@@ -29,8 +29,8 @@
 !
 !
 USE MODD_TEB_n,      ONLY : XT_CANYON, XQ_CANYON
-USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, XT2M, XQ2M, XZON10M, XMER10M, &
-                            XRN, XH, XLE, XGFLUX, XRI
+USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LCOEF, XT2M, XQ2M, XZON10M, XMER10M, &
+                            XRN, XH, XLE, XGFLUX, XRI, XCD, XCH, XCE
 !
 USE MODI_CLS_WIND
 USE MODI_PARAM_CLS
@@ -56,6 +56,7 @@ REAL, DIMENSION(:), INTENT(IN)       :: PSFMER ! meridian friction
 REAL, DIMENSION(:), INTENT(IN)       :: PSFTH  ! heat flux  (W/m2)
 REAL, DIMENSION(:), INTENT(IN)       :: PSFTQ  ! water flux (kg/m2)
 REAL, DIMENSION(:), INTENT(IN)       :: PRI    ! Richardson number
+REAL, DIMENSION(:), INTENT(IN)       :: PCH    ! drag coefficient for heat
 REAL, DIMENSION(:), INTENT(IN)       :: PRN    ! net radiation
 REAL, DIMENSION(:), INTENT(IN)       :: PH     ! sensible heat flux
 REAL, DIMENSION(:), INTENT(IN)       :: PLE    ! latent heat flux
@@ -94,6 +95,11 @@ IF (LSURF_BUDGET) THEN
   XGFLUX = PGFLUX
 END IF
 !
+IF (LCOEF) THEN
+  XCD    = PCD
+  XCH    = PCH
+  XCE    = PCH
+END IF
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE DIAG_INLINE_TEB_n

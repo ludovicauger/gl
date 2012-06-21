@@ -1,6 +1,6 @@
 !    ------------------------------------------------------------------
 NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
-              &,LECMWF,LARPEGEF,LARPEGEF_TRAJHR,LSMSSIG &
+              &,LECMWF,LARPEGEF,LARPEGEF_TRAJHR,LARPEGEF_TRAJBG,LSMSSIG &
               &,CNMEXP,CFCLASS,CTYPE,CNPPATH,CFDIRLST &
               &,NCONF &
               &,LSLAG,LAPRXPK,LTWOTL &
@@ -28,9 +28,10 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LVERCOR &
               &,LRETCFOU,LWRTCFOU,LRFOUTCNORM,LRGPTCNORM &
               &,LTRAJNH &
-              &,LVERTFE,NVSCH,LVSPLIP,LSLADREP,LVECADIN &
+              &,LVERTFE,NVSCH,LSLADREP,LVECADIN &
               &,LPC_OLD ,LPC_NESC, LPC_FULL &
-              &,LTENC,LALLTC,RTENC,LBACKG,LAROME
+              &,LTENC,LALLTC,RTENC,LBACKG,LAROME &
+              &,NFRCORM
              
 
 !     ------------------------------------------------------------------

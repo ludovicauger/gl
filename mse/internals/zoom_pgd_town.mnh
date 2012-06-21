@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE ZOOM_PGD_TOWN(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
+      SUBROUTINE ZOOM_PGD_TOWN(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,OECOCLIMAP)
 !     ###########################################################
 
 !!
@@ -47,6 +47,7 @@ CHARACTER(LEN=28),    INTENT(IN)  :: HINIFILE    ! input atmospheric file name
 CHARACTER(LEN=6),     INTENT(IN)  :: HINIFILETYPE! input atmospheric file type
 CHARACTER(LEN=28),    INTENT(IN)  :: HFILE       ! output file name
 CHARACTER(LEN=6),     INTENT(IN)  :: HFILETYPE   ! output file type
+LOGICAL,              INTENT(IN)  :: OECOCLIMAP  ! flag to use ecoclimap
 !
 !
 !*    0.2    Declaration of local variables
@@ -58,7 +59,7 @@ IF (CTOWN=='NONE  ') THEN
 ELSE IF (CTOWN=='FLUX  ') THEN
   RETURN
 ELSE IF (CTOWN=='TEB   ') THEN
-  CALL PGD_TEB(HPROGRAM)
+  CALL ZOOM_PGD_TEB(HPROGRAM,OECOCLIMAP)
 END IF
 !
 !_______________________________________________________________________________

@@ -29,17 +29,17 @@ SUBROUTINE CPQTUV ( KPROMA, KSTART, KPROF, KFLEV, PDT,&
 
 !     OUTPUTS
 !     -------
+!  ------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOM_YGFL , ONLY : YGFL   ,YGFLC
 
-IMPLICIT NONE
-
 !  ------------------------------------------------------------
 
-! * INPUT:
+IMPLICIT NONE
+
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
@@ -53,18 +53,28 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(KPROMA,KFLEV,YGFL%NDIM1) 
-! * INPUT/OUTPUT:
+
 !  ------------------------------------------------------------
 
+INTEGER(KIND=JPIM) :: IYGFLC_MP9(YGFL%NUMFLDS)
 INTEGER(KIND=JPIM) :: JLEV, JROF, JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!  ------------------------------------------------------------
+
+#include "define_pointers_mp9.intfb.h"
+
+!  ------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CPQTUV',0,ZHOOK_HANDLE)
 
 !  ------------------------------------------------------------
 
 !*     1.    TIME STEPPING
 !            -------------
 
-IF (LHOOK) CALL DR_HOOK('CPQTUV',0,ZHOOK_HANDLE)
+CALL DEFINE_POINTERS_MP9(KYGFLC_MP9=IYGFLC_MP9)
+
 DO JLEV = 1, KFLEV
   DO JROF = KSTART, KPROF
     PUT1(JROF,JLEV) = PUT9(JROF,JLEV) + PDT * PUT1(JROF,JLEV)
@@ -77,12 +87,14 @@ DO JGFL=1,YGFL%NUMFLDS
   IF(YGFLC(JGFL)%LT1) THEN
     DO JLEV = 1, KFLEV
       DO JROF = KSTART, KPROF
-        PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1) = PGFL(JROF,JLEV,YGFLC(JGFL)%MP9) + &
+        PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1) = PGFL(JROF,JLEV,IYGFLC_MP9(JGFL)) + &
          & PDT * PGFLT1(JROF,JLEV,YGFLC(JGFL)%MP1)  
       ENDDO
     ENDDO
   ENDIF
 ENDDO
+
+!  ------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPQTUV',1,ZHOOK_HANDLE)
 END SUBROUTINE CPQTUV

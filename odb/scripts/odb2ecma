@@ -30,7 +30,7 @@
 #
 #=======================================================================
 
-banner odb2ecma
+odb_banner odb2ecma
 
 USAGE="$0 [-m mode] [-d dbdir] [-c] [-n npools] [-N NPES] [cma_file(s)]"
 

@@ -1,0 +1,62 @@
+SUBROUTINE ONEDVAR_FSTSCRN(KSTART,KEND,KPROMA,PTB_OBS,LD_PROF3,LD_PROF4)
+
+!****-------------------------------------------------------------------
+!**** *ONEDVAR_FSTSCRN* - ONEDVAR FAST SCREENING CHECK
+!****-------------------------------------------------------------------
+!     PURPOSE.   ONEDVAR SCREENING
+!     --------
+
+!**   INTERFACE.
+!     ----------
+
+!        EXPLICIT ARGUMENTS :  KSTART,KEND,KPROMA,PTB_OBS,LD_PROF3,LD_PROF4
+!        --------------------
+
+!     METHOD.
+!     -------
+
+!     EXTERNALS.
+!     ----------
+!        Called by ONEDVAR_SCREEN and ONEDVAR_RAINTB_SET
+
+!     AUTHOR.
+!     -------
+!        JOHN HAGUE   *ECMWF*  22-Nov-2005
+
+!     MODIFICATIONS.
+!     --------------
+!     ------------------------------------------------------------------
+
+
+USE PARKIND1     , ONLY: JPIM, JPRB
+USE YOMHOOK      , ONLY: LHOOK, DR_HOOK
+USE PARONEDVAR   , ONLY: NCHAN_OBS
+USE YOMONEDVAR   , ONLY: RLIMIT_DTB
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB),    INTENT(IN), DIMENSION (KPROMA,NCHAN_OBS) :: PTB_OBS
+INTEGER(KIND=JPIM), INTENT(IN)                               :: KSTART, KEND, KPROMA
+LOGICAL,            INTENT(OUT), DIMENSION (KPROMA)          :: LD_PROF3, LD_PROF4
+
+REAL    (KIND=JPRB) :: ZLWP
+INTEGER (KIND=JPIM) :: I_PROF
+REAL    (KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('ONEDVAR_FSTSCRN',0,ZHOOK_HANDLE)
+
+LD_PROF3(:) = .FALSE.
+LD_PROF4(:) = .FALSE.
+
+DO I_PROF = KSTART, KEND
+  ZLWP = 0.0_JPRB
+  IF (PTB_OBS (I_PROF,3) < 280.0_JPRB .AND. PTB_OBS (I_PROF,4) < 280.0_JPRB) &
+  &   ZLWP = 4.2993 + 0.399635 * LOG(280.0 - PTB_OBS (I_PROF,3)) - 1.406920 * LOG(280.0 - PTB_OBS (I_PROF,4))
+  IF (ZLWP > 0.01) LD_PROF3(I_PROF) = .TRUE.
+  IF (PTB_OBS (I_PROF,NCHAN_OBS-3) - PTB_OBS (I_PROF,NCHAN_OBS-2) < RLIMIT_DTB) LD_PROF4(I_PROF) = .TRUE.
+ENDDO
+
+IF (LHOOK) CALL DR_HOOK('ONEDVAR_FSTSCRN',1,ZHOOK_HANDLE)
+
+END SUBROUTINE ONEDVAR_FSTSCRN
+

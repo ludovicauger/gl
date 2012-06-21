@@ -1,4 +1,4 @@
-SUBROUTINE abor1
-call abort
-END SUBROUTINE abor1
+SUBROUTINE abor1_notused
+!call abort
+END SUBROUTINE abor1_notused
 

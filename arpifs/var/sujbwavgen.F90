@@ -29,36 +29,39 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN,     ONLY : NULOUT
 USE YOMLAP,     ONLY : NASM0    ,NSPINDXG
-USE YOMDIM,     ONLY : NFLEVL   ,NSMAX    ,NSPEC2,&
- & NSPEC2G  ,NFLEVG   ,NS3D, NS2D  ,NPROMA  ,NFD2D, NFTHER
+USE YOMDIM,     ONLY : NFLEVL   ,NSMAX    ,NSPEC2, NFLSUR, &
+ & NSPEC2G  ,NFLEVG   ,NPROMA  , NUMP
 USE YOMGEM,     ONLY : NGPTOT
-USE YOMSP,      ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV, SPT, SPQ, &
- & SP7A3   ,SP7A2
-USE YOMJG,      ONLY : BFACT1   ,BFACT2   ,FGSCNM    ,FCEIMN ,NOFCEF   ,&
- & FCEMN, L_JBVCOORD  ,LJB_OMEGA_BALANCE, LJB_NONLINEAR_BALANCE, &
- & LJB_NONLINEAR_CVHUM
+USE YOMSPJB,    ONLY : SPA3JB   ,SPA2JB, SPA1JB, &
+                     & SPVORJB, SPDIVJB, SPTJB, SPQJB, &
+                     & SPSPJB, SP7A3, SP7A2
+USE YOMJG,      ONLY : BFACT1   ,BFACT2   ,FGSCNM3D  ,FGSCNM2D, FCEIMN ,&
+ &NOFCEF   ,FCEMN3D, FCEMN2D, L_JBVCOORD  ,LJB_OMEGA_BALANCE, &
+ & LJB_NONLINEAR_BALANCE, LJB_NONLINEAR_CVHUM, SPJB_VARS_INFO, &
+ & N_SPJB_VARS, LJB_UNIVARIATE
 USE YOMCVA,     ONLY : NVA3D    ,NVA2D    ,NVATOVV
 USE YOMCT0,     ONLY : NPROC    
 USE YOMMPI   , ONLY : MREALT
 USE YOMVAR   , ONLY : LTOVSCV
-USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBQ   ,NFCEBTU  ,NFCEBD   ,NFCEBO3  ,&
- & NFCEBSPU ,FCEBUF   ,BLTOP  
+USE YOMFCEB  , ONLY : FCEBUF   ,BLTOP  
 USE YOMWAVELET, ONLY : LJBWFDMEM, CINBGSTATES  ,N_BGMEMBERS, N_BGDATES, &
- & N_WAVELET_SCALES, WAVELET_FILTERS, GRID_DEFINITION, &
- & VCORVO, VCORD, VCORTPS, VCORQ, VCORO3, WAVELET_VCOR_STRUCT  
+ & N_WAVELET_SCALES, WAVELET_FILTERS, GRID_DEFINITION, WAVELET_VCORS, &
+ & WAVELET_VCOR_STRUCT  
 USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER
-USE YOM_YGFL , ONLY : YQ, YO3
 USE YOMMP,      ONLY : NBSETLEV
 USE YOMJBCHVAR , ONLY : RQT, RHMIN, RHSTD, O3MIN, O3STD
 USE YOMTVRAD , ONLY : NVATOVLENG
+USE YOMGRB, ONLY: NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) ::      j, jfie, jlev, inm, jn, jm, jscale, ifl, inf3d ,&
- & ipct, jkglo, istc, iendc, jdate, jmember, infcdiffs, ivor, idiv, it, &
- & iq, io3, isp, imaxflds, ingpblks, ioff, ibl, icend, igptot, inavg, irh, jrof
-REAL(KIND=JPRB) ::         zndiffs, zpole, zfilt, zrhavg
+INTEGER(KIND=JPIM) ::      j, jlev, inm, jn, jm, jscale, ifl, &
+ & ipct, jkglo, istc, iendc, jdate, jmember, infcdiffs, it, iq, isp, &
+ & imaxflds, ingpblks, ioff, ibl, icend, igptot, inavg, irh, &
+ & ifcebo3, jrof, JFIELD, IPTJB, IPTFCE, ILEN, IPTJBQ
+REAL(KIND=JPRB) :: zndiffs, zpole, zfilt, zrhavg
 REAL(KIND=JPRB),ALLOCATABLE :: zzp(:,:),ZGSPA3(:,:,:), ZGSPA2(:,:), &
- & ZSPA3(:,:,:), ZSPA2(:,:),ZSPAVG3(:,:,:), ZSPAVG2(:,:),ZFGSCNM(:,:), ZGP(:,:,:), &
+ & ZSPA3(:,:,:), ZSPA2(:,:),ZSPAVG3(:,:,:), ZSPAVG2(:,:),ZFGSCNM(:,:), &
+ & ZGP3(:,:,:), ZGP2(:,:,:), &
  & ZPSPEC(:,:),ZFCE(:,:), ZDIV(:,:), ZSP3MEM(:,:,:,:),ZSP2MEM(:,:,:),ZGTOVSCV(:,:), &
  & ZGPRH(:,:,:,:), ZSPQ(:,:)
 CHARACTER (LEN = 16) ::  clfile
@@ -75,9 +78,9 @@ END INTERFACE
 #include "balverti.intfb.h"
 #include "copy_spa2spec.intfb.h"
 #include "copy_spec2spa.intfb.h"
+#include "cvargptl.intfb.h"
 #include "eigenmd.intfb.h"
 #include "gatherspa.intfb.h"
-#include "gp_offsets.intfb.h"
 #include "gprh.intfb.h"
 #include "gppre.intfb.h"
 #include "qneglim.intfb.h"
@@ -87,12 +90,8 @@ END INTERFACE
 #include "sc2wrg.intfb.h"
 #include "sqrtfe.intfb.h"
 #include "stepo.intfb.h"
-#include "stepotl.intfb.h"
-#include "suallt.intfb.h"
 #include "sujbwavvc.intfb.h"
-#include "sujbwavvc_sp.intfb.h"
 #include "sujbwavwri.intfb.h"
-#include "suunlt.intfb.h"
 #include "suprffce.intfb.h"
 #include "transinv_wavelet.intfb.h"
 #include "wavxform.intfb.h"
@@ -104,16 +103,23 @@ END INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN',0,ZHOOK_HANDLE)
 
+IPTJBQ=HUGE(IPTJBQ)
+DO JFIELD=1,N_SPJB_VARS
+  IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBQ) THEN
+    IPTJBQ = SPJB_VARS_INFO(JFIELD)%IPTJB
+  ENDIF
+ENDDO
+
 !       Allocate memory to store the vectors
 
 INFCDIFFS = (N_BGMEMBERS-1)*N_BGDATES
 
 IF (LJBWFDMEM) THEN
-  ALLOCATE (ZSP3MEM(NFLEVL,NSPEC2,NS3D,INFCDIFFS))
-  ALLOCATE (ZSP2MEM(NSPEC2,NS2D,INFCDIFFS))
+  ALLOCATE (ZSP3MEM(NFLEVL,NSPEC2,NVA3D,INFCDIFFS))
+  ALLOCATE (ZSP2MEM(NSPEC2,NVA2D,INFCDIFFS))
 ELSE
-  ALLOCATE (ZSP3MEM(NFLEVL,NSPEC2,NS3D,2))
-  ALLOCATE (ZSP2MEM(NSPEC2,NS2D,2))
+  ALLOCATE (ZSP3MEM(NFLEVL,NSPEC2,NVA3D,2))
+  ALLOCATE (ZSP2MEM(NSPEC2,NVA2D,2))
 ENDIF
 
 WRITE (NULOUT,9990) SIZE(ZSP3MEM),SHAPE(ZSP3MEM)
@@ -125,14 +131,14 @@ IF (L_JBVCOORD) ALLOCATE (BLTOP(NGPTOT))
 
 WRITE (NULOUT,*) 'Calculating background differences and the mean background difference'
 
-ALLOCATE (ZSPAVG3(NFLEVL,NSPEC2,NS3D))
-ALLOCATE (ZSPAVG2(NSPEC2,NS2D))
+ALLOCATE (ZSPAVG3(NFLEVL,NSPEC2,NVA3D))
+ALLOCATE (ZSPAVG2(NSPEC2,NVA2D))
 
 ZSPAVG3(:,:,:) = 0.0_JPRB
 ZSPAVG2  (:,:) = 0.0_JPRB
 
-SPA3(:,:,:)     = 0.0_JPRB
-SPA2(:,1:NFD2D) = 0.0_JPRB
+SPA3JB(:,:,:)  = 0.0_JPRB
+SPA2JB(:,:)    = 0.0_JPRB
 
 !       Zero FCEBUF
 
@@ -171,32 +177,51 @@ DO jdate=1,N_BGDATES
 !   calculate pressure on Jb vertical levels
 
     IF (L_JBVCOORD) THEN
-      SP7A3(:,:,:) = SPA3(:,:,:)
-      SP7A2(:,1:NFD2D)   = SPA2(:,1:NFD2D)
+      SP7A3(:,:,:) = SPA3JB(:,:,:)
+      SP7A2(:,:)   = SPA2JB(:,:)
+      CALL ABOR1 ('BROKEN: CONVERT JB VERT COORD TO USE SPA3JB/SPA2JB')
       CALL STEPO('0IB00H000')
     ENDIF
 
 !   apply the balance operator
 
-    IF (LJB_OMEGA_BALANCE) THEN
-      ALLOCATE (ZDIV(NFLEVL,NSPEC2))
+    IF (.NOT.LJB_UNIVARIATE) THEN
+      IF (LJB_OMEGA_BALANCE) THEN
+        ALLOCATE (ZDIV(NFLEVL,NSPEC2))
 
-      CALL BALOMEGA (SPVOR,SPT,ZDIV)
-      SPDIV(:,:) = SPDIV(:,:) - ZDIV(:,:)
+        IF (.NOT.(ASSOCIATED(SPVORJB).AND.ASSOCIATED(SPTJB).AND. &
+          &       ASSOCIATED(SPDIVJB))) THEN
+          CALL ABOR1('LJB_OMEGA_BALANCE REQUIRES VOR, T AND DIV IN JB')
+        ENDIF
 
-      DEALLOCATE (ZDIV)
+        CALL BALOMEGA (SPVORJB,SPTJB,ZDIV)
+        SPDIVJB(:,:) = SPDIVJB(:,:) - ZDIV(:,:)
+
+        DEALLOCATE (ZDIV)
+      ENDIF
+
+      ALLOCATE (zzp(NFLEVG,NSPEC2))
+
+      IF (LJB_NONLINEAR_BALANCE) THEN
+        IF (.NOT.(ASSOCIATED(SPVORJB))) THEN
+          CALL ABOR1('BALNONLIN REQUIRES VORTICITY IN JB')
+        ENDIF
+        CALL BALNONLIN(SPVORJB,ZZP)
+      ELSE
+        IF (.NOT.(ASSOCIATED(SPVORJB).AND.ASSOCIATED(SPDIVJB))) THEN
+          CALL ABOR1('BALSTAT REQUIRES VOR AND DIV IN JB')
+        ENDIF
+        CALL BALSTAT (NFLEVL,NSMAX,NASM0,NSPEC2,SPVORJB,SPDIVJB, &
+                    & ZZP,BFACT1,BFACT2)
+      ENDIF
+
+      IF (.NOT.(ASSOCIATED(SPTJB).AND.ASSOCIATED(SPSPJB))) THEN
+        CALL ABOR1('BALVERTI REQUIRES T AND LNSP IN JB')
+      ENDIF
+      CALL BALVERTI (ZZP)
+
+      DEALLOCATE (zzp)
     ENDIF
-
-    ALLOCATE (zzp(NFLEVG,NSPEC2))
-
-    IF (LJB_NONLINEAR_BALANCE) THEN
-      CALL BALNONLIN(SPVOR,ZZP)
-    ELSE
-      CALL BALSTAT  (NFLEVL,NSMAX,NASM0,NSPEC2,SPVOR,SPDIV,ZZP,BFACT1,BFACT2)
-    ENDIF
-    CALL BALVERTI (ZZP)
-
-    DEALLOCATE (zzp)
 
 !   Apply non-linear change of variable for humidity
 
@@ -220,7 +245,11 @@ DO jdate=1,N_BGDATES
           ENDDO
         ENDDO
 
-        CALL DIR_TRANS (PGP=ZGPRH(:,:,:,3), PSPSCALAR=SPQ, KPROMA=NPROMA, KVSETSC=NBSETLEV)
+        IF (.NOT.(ASSOCIATED(SPQJB))) THEN
+          CALL ABOR1('LJB_NONLINEAR_CVHUM REQUIRES Q IN JB')
+        ENDIF
+        CALL DIR_TRANS (PGP=ZGPRH(:,:,:,3), PSPSCALAR=SPQJB, &
+                      & KPROMA=NPROMA, KVSETSC=NBSETLEV)
       ENDIF
 
 !      Normalize the 1st member of the difference pair (previous bg state)
@@ -238,8 +267,10 @@ DO jdate=1,N_BGDATES
         ENDDO
 
         ALLOCATE (ZSPQ(NFLEVL,NSPEC2))
-        CALL DIR_TRANS (PGP=ZGPRH(:,:,:,3), PSPSCALAR=ZSPQ, KPROMA=NPROMA, KVSETSC=NBSETLEV)
-        ZSP3MEM(:,:,2+NFTHER+YQ%MPSPJB,3-ifl) = ZSPQ
+        CALL DIR_TRANS (PGP=ZGPRH(:,:,:,3), PSPSCALAR=ZSPQ, &
+                      & KPROMA=NPROMA, KVSETSC=NBSETLEV)
+
+        ZSP3MEM(:,:,IPTJBQ,3-ifl) = ZSPQ
         DEALLOCATE (ZSPQ)
       ENDIF
 
@@ -248,15 +279,18 @@ DO jdate=1,N_BGDATES
 
 !   interpolate onto Jb vertical levels
 
-    IF (L_JBVCOORD) CALL STEPO ('0AA00NAA0')
+    IF (L_JBVCOORD) THEN
+      CALL ABOR1 ('BROKEN: CONVERT TO USE SPA3JB/SPA2JB')
+      CALL STEPO ('0AA00NAA0')
+    ENDIF
 
 !   save current background state
 
     IF (jmember<N_BGMEMBERS) THEN
       IF (LJBWFDMEM) ifl = jmember + (N_BGMEMBERS-1)*(jdate-1)
 
-      ZSP3MEM(:,:,:,ifl)     = SPA3(:,:,:)
-      ZSP2MEM(:,1:NFD2D,ifl) = SPA2(:,1:NFD2D)
+      ZSP3MEM(:,:,:,ifl) = SPA3JB(:,:,:)
+      ZSP2MEM(:,:,ifl)   = SPA2JB(:,:)
     ENDIF
 
 !   calculate difference from previous state, 
@@ -269,11 +303,13 @@ DO jdate=1,N_BGDATES
 
       IF (LJBWFDMEM) ifl = inavg
 
-      ZSP3MEM(:,:,:,ifl) = SPA3(:,:,:) - ZSP3MEM(:,:,:,ifl)
-      ZSP2MEM(:,1:NFD2D,ifl)   = SPA2(:,1:NFD2D)   - ZSP2MEM(:,1:NFD2D,ifl)
+      ZSP3MEM(:,:,:,ifl) = SPA3JB(:,:,:) - ZSP3MEM(:,:,:,ifl)
+      ZSP2MEM(:,:,ifl)   = SPA2JB(:,:)   - ZSP2MEM(:,:,ifl)
 
-      ZSPAVG3(:,:,:) = ZSPAVG3(:,:,:) + (ZSP3MEM(:,:,:,ifl)-ZSPAVG3(:,:,:))/REAL(inavg,JPRB)
-      ZSPAVG2  (:,:) = ZSPAVG2  (:,:) + (ZSP2MEM(:,:,ifl)  -ZSPAVG2(:,:)  )/REAL(inavg,JPRB)
+      ZSPAVG3(:,:,:) = ZSPAVG3(:,:,:) &
+                    & +(ZSP3MEM(:,:,:,ifl)-ZSPAVG3(:,:,:))/REAL(inavg,JPRB)
+      ZSPAVG2  (:,:) = ZSPAVG2  (:,:) &
+                    & +(ZSP2MEM(:,:,ifl)  -ZSPAVG2(:,:)  )/REAL(inavg,JPRB)
 
       IF (.NOT.LJBWFDMEM) THEN
         CALL WRITETMP (inavg,ifl)
@@ -292,8 +328,8 @@ IF (.NOT.LJBWFDMEM) THEN
   DEALLOCATE (ZSP2MEM)
   WRITE (NULOUT,'('' DEALLOCATED ZSP3MEM AND ZSP2MEM'')')
 
-  ALLOCATE (ZSP3MEM(NFLEVL,NSPEC2,NS3D,1))
-  ALLOCATE (ZSP2MEM(NSPEC2,NS2D,1))
+  ALLOCATE (ZSP3MEM(NFLEVL,NSPEC2,NVA3D,1))
+  ALLOCATE (ZSP2MEM(NSPEC2,NVA2D,1))
   WRITE (NULOUT,9990) SIZE(ZSP3MEM),SHAPE(ZSP3MEM)
   WRITE (NULOUT,9990) SIZE(ZSP2MEM),SHAPE(ZSP2MEM)
 ENDIF
@@ -313,15 +349,16 @@ DO j=1,INFCDIFFS
   ENDIF
 
   ZSP3MEM(:,:,:,ifl) = ZSP3MEM(:,:,:,ifl) - ZSPAVG3(:,:,:)
-  ZSP2MEM(:,1:NFD2D,ifl) = ZSP2MEM(:,1:NFD2D,ifl) - ZSPAVG2(:,1:NFD2D)
+  ZSP2MEM(:,:,ifl)   = ZSP2MEM(:,:,ifl)   - ZSPAVG2(:,:)
 
   IF (.NOT.LJBWFDMEM) THEN
     CALL WRITETMP (j,ifl)
   ENDIF
 
-  SPA3(:,:,:)     = ZSP3MEM(:,:,:,ifl)
-  SPA2(:,1:NFD2D) = ZSP2MEM(:,1:NFD2D,ifl)
-  CALL STEPO    ('0AA00S000')
+  SPA3JB(:,:,:) = ZSP3MEM(:,:,:,ifl)
+  SPA2JB(:,:)   = ZSP2MEM(:,:,ifl)
+  SPA1JB(:,:)   = 0.0_JPRB
+  CALL CVARGPTL ('S',0,SPA3JB,SPA2JB,SPA1JB)
 ENDDO
 
 DEALLOCATE (ZSPAVG3)
@@ -335,9 +372,16 @@ CALL SQRTFE
 
 WRITE (NULOUT,*) 'Calculate Horizontal and Vertical Correlations'
 
-ALLOCATE (ZFGSCNM(1+5*NFLEVG,0:NSMAX))
+ILEN=0
+DO JFIELD=1,N_SPJB_VARS
+  IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+    ILEN=ILEN+1
+  ELSE
+    ILEN=ILEN+NFLEVG
+  ENDIF
+ENDDO
+ALLOCATE (ZFGSCNM(ILEN,0:NSMAX))
 ZFGSCNM(:,:) = 0.0_JPRB
-CALL SUALLT
 
 DO j=1,INFCDIFFS
   IF (LJBWFDMEM) THEN
@@ -347,17 +391,18 @@ DO j=1,INFCDIFFS
     CALL READTMP (j,ifl)
   ENDIF
 
-  SPA3(:,:,:)     = ZSP3MEM(:,:,:,ifl)
-  SPA2(:,1:NFD2D) = ZSP2MEM(:,1:NFD2D,ifl)
+  SPA3JB(:,:,:) = ZSP3MEM(:,:,:,ifl)
+  SPA2JB(:,:)   = ZSP2MEM(:,:,ifl)
+  SPA1JB(:,:)   = 0.0_JPRB
 
 !   normalize background difference by background error standard deviation
 
-  CALL STEPOTL ('0AA00GAG0')
+  CALL CVARGPTL ('G',0,SPA3JB,SPA2JB,SPA1JB)
 
 !   accumulate the power spectrum
 
-  ALLOCATE (ZGSPA3(NFLEVG,NSPEC2G,NS3D))
-  ALLOCATE (ZGSPA2(NSPEC2G,NS2D))
+  ALLOCATE (ZGSPA3(NFLEVG,NSPEC2G,NVA3D))
+  ALLOCATE (ZGSPA2(NSPEC2G,NVA2D))
 
   IF (NPROC > 1) THEN
     IF(LTOVSCV) THEN
@@ -366,44 +411,43 @@ DO j=1,INFCDIFFS
       ALLOCATE(ZGTOVSCV(0,0))
     ENDIF
 
-    CALL GATHERSPA (ZGSPA3,ZGSPA2,ZGTOVSCV)
+    CALL GATHERSPA (ZGSPA3,ZGSPA2,ZGTOVSCV,SPA3JB,SPA2JB)
 
     DEALLOCATE(ZGTOVSCV)
   ELSE
-    ZGSPA3(:,:,:)     = SPA3(:,:,:)
-    ZGSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
+    ZGSPA3(:,:,:) = SPA3JB(:,:,:)
+    ZGSPA2(:,:)   = SPA2JB(:,:)
   ENDIF
 
-  inf3d=0
-  DO jfie=1,NVA3D
-    inf3d=inf3d+1
-    DO jlev=1,NFLEVG
-      ifl=jlev+(inf3d-1)*NFLEVG
+  IOFF=0
+  DO JFIELD=1,N_SPJB_VARS
+    IPTJB = SPJB_VARS_INFO(JFIELD)%IPTJB
+
+    IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
       inm=0
       DO jn=0,NSMAX
         DO jm=-jn,jn
           inm=inm+1
-          ZFGSCNM(ifl,jn) = ZFGSCNM(ifl,jn)&
+          ZFGSCNM(IOFF+1,jn) = ZFGSCNM(IOFF+1,jn)&
            & + (1.0_JPRB+REAL(MIN(1,ABS(jm)),JPRB) )&
-           & *(ZGSPA3(jlev,NSPINDXG(inm),jfie)**2)  
+           & *(ZGSPA2(NSPINDXG(inm),IPTJB)**2)  
         ENDDO
       ENDDO
-    ENDDO
-  ENDDO
-
-  IF (inf3d > 5) CALL ABOR1 ('sujbwavgen inf3d>5')
-
-  DO jfie=1,NFD2D
-    ifl=1 + inf3d*NFLEVG
-    inm=0
-    DO jn=0,NSMAX
-      DO jm=-jn,jn
-        inm=inm+1
-        ZFGSCNM(ifl,jn) = ZFGSCNM(ifl,jn)&
-         & + (1.0_JPRB+REAL(MIN(1,ABS(jm)),JPRB) )&
-         & *(ZGSPA2(NSPINDXG(inm),jfie)**2)  
+      IOFF=IOFF+1
+    ELSE
+      DO jlev=1,NFLEVG
+        inm=0
+        DO jn=0,NSMAX
+          DO jm=-jn,jn
+            inm=inm+1
+            ZFGSCNM(IOFF+jlev,jn) = ZFGSCNM(IOFF+jlev,jn)&
+             & + (1.0_JPRB+REAL(MIN(1,ABS(jm)),JPRB) )&
+             & *(ZGSPA3(jlev,NSPINDXG(inm),IPTJB)**2)  
+          ENDDO
+        ENDDO
       ENDDO
-    ENDDO
+      IOFF=IOFF+NFLEVG
+    ENDIF
   ENDDO
 
   DEALLOCATE (ZGSPA3)
@@ -411,16 +455,16 @@ DO j=1,INFCDIFFS
 
 !   calculate the vertical covariance matrices 
 
-  ALLOCATE (ZSPA3(NFLEVG,NSPEC2,NS3D))
-  ALLOCATE (ZSPA2(NSPEC2,NS2D))
+  ALLOCATE (ZSPA3(NFLSUR,NSPEC2,NVA3D))
+  ALLOCATE (ZSPA2(NSPEC2,NVA2D))
 
-  ZSPA3(:,:,:)     = SPA3(:,:,:)
-  ZSPA2(:,1:NFD2D) = SPA2(:,1:NFD2D)
+  ZSPA3(:,:,:) = SPA3JB(:,:,:)
+  ZSPA2(:,:)   = SPA2JB(:,:)
 
   DO JSCALE=1,N_WAVELET_SCALES+1
-    SPA3(:,:,:)     = ZSPA3(:,:,:)
-    SPA2(:,1:NFD2D) = ZSPA2(:,1:NFD2D)
-    CALL WAVXFORM (JSCALE,SPA3,SPA2)
+    SPA3JB(:,:,:) = ZSPA3(:,:,:)
+    SPA2JB(:,:)   = ZSPA2(:,:)
+    CALL WAVXFORM (JSCALE,SPA3JB,SPA2JB)
 
     zpole = 0._JPRB
     DO jn=0,NSMAX
@@ -436,20 +480,21 @@ DO j=1,INFCDIFFS
     ENDDO
     zpole = 1.0_JPRB/SQRT(zpole)
 
-    SPA3(:,:,:)     = SPA3(:,:,:)     * zpole
-    SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) * zpole
+    SPA3JB(:,:,:) = SPA3JB(:,:,:) * zpole
+    SPA2JB(:,:)   = SPA2JB(:,:)   * zpole
 
-    IF (VCORVO(JSCALE)%NPTOTG == 1) THEN
-      CALL SUJBWAVVC_SP (JSCALE)
-    ELSE
+!!  This should be faster, but is very slow!
+!!    IF (WAVELET_VCORS(JSCALE,1)%NPTOTG == 1) THEN
+!!      CALL SUJBWAVVC_SP (JSCALE)
+!!    ELSE
       IGPTOT = GRID_DEFINITION(JSCALE)%NGPTOT
       IMAXFLDS = NFLEVG*NVA3D+NVA2D
       INGPBLKS = (IGPTOT+NPROMA-1)/NPROMA
 
-      ALLOCATE (ZGP(NPROMA,IMAXFLDS,INGPBLKS))
+      ALLOCATE (ZGP3(NPROMA,NFLEVG*NVA3D,INGPBLKS))
+      ALLOCATE (ZGP2(NPROMA,NVA2D,INGPBLKS))
 
-      CALL TRANSINV_WAVELET (JSCALE, ZGP, SPA3, SPA2)
-      CALL GP_OFFSETS (IVOR, IDIV, IT, IQ, IO3, ISP)
+      CALL TRANSINV_WAVELET (JSCALE, SPA3JB, SPA2JB, ZGP3, ZGP2)
 
       DO JKGLO=1,IGPTOT,NPROMA
         ICEND=MIN(NPROMA,IGPTOT-JKGLO+1)
@@ -459,14 +504,12 @@ DO j=1,INFCDIFFS
         CALL SUJBWAVVC (JSCALE,ICEND, &
          & GRID_DEFINITION(JSCALE)%GELAM(IOFF:),&
          & GRID_DEFINITION(JSCALE)%GELAT(IOFF:),&
-         & ZGP(1,IVOR,IBL) ,ZGP(1,IDIV,IBL),&
-         & ZGP(1,IT,IBL)   ,ZGP(1,IQ,IBL),&
-         & ZGP(1,IO3,IBL),&
-         & ZGP(1,ISP,IBL))
+         & ZGP3(1,1,IBL), ZGP2(1,1,IBL))
       ENDDO
 
-      DEALLOCATE (ZGP)
-    ENDIF
+      DEALLOCATE (ZGP2)
+      DEALLOCATE (ZGP3)
+!!    ENDIF
 
     CALL MPL_BARRIER (CDSTRING='SUJBWAVGEN')
 
@@ -476,11 +519,9 @@ DO j=1,INFCDIFFS
   DEALLOCATE (ZSPA2)
 ENDDO
 
-CALL SUUNLT
-
 !      Normalize to get the correlation power spectrum
 
-DO j=1,1+inf3d*NFLEVG
+DO j=1,ILEN
   zpole = 0._JPRB
   DO jn=0,NSMAX
     zpole = zpole + ZFGSCNM(j,jn)
@@ -492,33 +533,48 @@ ENDDO
 
 CALL SUPRFFCE
 
-FCEMN%VO(:) = FCEIMN(NFCEBVO+1:NFCEBVO+NFLEVG)
-FCEMN%D (:) = FCEIMN(NFCEBD +1:NFCEBD +NFLEVG)
-FCEMN%TU(:) = FCEIMN(NFCEBTU+1:NFCEBTU+NFLEVG)
-FCEMN%Q (:) = FCEIMN(NFCEBQ +1:NFCEBQ +NFLEVG)
-IF (YO3%LSPJB) FCEMN%O3(:) = FCEIMN(NFCEBO3+1:NFCEBO3+NFLEVG)
-FCEMN%PSU   = FCEIMN(NFCEBSPU+1)
+IFCEBO3 = HUGE(IFCEBO3)
+DO JFIELD=1,N_SPJB_VARS
+  IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBO3) THEN
+    IFCEBO3 = SPJB_VARS_INFO(JFIELD)%IPTFCE
+  ENDIF
+ENDDO
+
+DO JFIELD=1,N_SPJB_VARS
+  IPTJB  = SPJB_VARS_INFO(JFIELD)%IPTJB
+  IPTFCE = SPJB_VARS_INFO(JFIELD)%IPTFCE
+
+  IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+    FCEMN2D(IPTJB)   = FCEIMN(IPTFCE)
+  ELSE
+    FCEMN3D(:,IPTJB) = FCEIMN(IPTFCE:IPTFCE+NFLEVG-1)
+  ENDIF
+ENDDO
 
 !       Calculate the covariance power spectrum as the product of the
 !       correlation power spectrum and the global mean variance
 
-ALLOCATE (ZPSPEC(1+5*NFLEVG,0:NSMAX))
+ALLOCATE (ZPSPEC(SIZE(ZFGSCNM,1),0:NSMAX))
 
-DO jlev=1,NFLEVG
-  ZPSPEC(jlev         ,:) = ZFGSCNM(jlev         ,:) * FCEMN%VO(jlev)**2
-  ZPSPEC(jlev+  NFLEVG,:) = ZFGSCNM(jlev+  NFLEVG,:) * FCEMN%D (jlev)**2
-  ZPSPEC(jlev+2*NFLEVG,:) = ZFGSCNM(jlev+2*NFLEVG,:) * FCEMN%TU(jlev)**2
-  ZPSPEC(jlev+3*NFLEVG,:) = ZFGSCNM(jlev+3*NFLEVG,:) * FCEMN%Q (jlev)**2
-  IF (YO3%LSPJB) &
-   & ZPSPEC(jlev+4*NFLEVG,:)= ZFGSCNM(jlev+4*NFLEVG,:)*FCEMN%O3(jlev)**2  
+IOFF=0
+DO JFIELD=1,N_SPJB_VARS
+  IPTJB = SPJB_VARS_INFO(JFIELD)%IPTJB
+
+  IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+    ZPSPEC(1+IOFF,:) = ZFGSCNM(1+IOFF,:) * FCEMN2D(IPTJB)**2
+    IOFF=IOFF+1
+  ELSE
+    DO jlev=1,NFLEVG
+      ZPSPEC(jlev+IOFF,:) = ZFGSCNM(jlev+IOFF,:) * FCEMN3D(jlev,IPTJB)**2
+    ENDDO
+    IOFF=IOFF+NFLEVG
+  ENDIF
 ENDDO
-
-ZPSPEC(1+inf3d*NFLEVG,:) = ZFGSCNM(1+inf3d*NFLEVG,:) * FCEMN%PSU**2
 
 !       Convert the correlation power spectrum to a modal spectrum,
 !       and take the inverse square root - as required by JGHCOR.
 
-DO j=1,1+inf3d*NFLEVG
+DO j=1,ILEN
   DO jn=0,NSMAX
     ZFGSCNM(j,jn) = SQRT( REAL(2*jn+1,JPRB) / ZFGSCNM(j,jn) )
   ENDDO
@@ -526,15 +582,18 @@ ENDDO
 
 !       Copy ZFGSCNM to their proper places in FGSCNM
 
-DO jlev=1,NFLEVG
-  FGSCNM%VOR(jlev,:) = ZFGSCNM(jlev         ,:)
-  FGSCNM%DIV(jlev,:) = ZFGSCNM(jlev+  NFLEVG,:)
-  FGSCNM%TU (jlev,:) = ZFGSCNM(jlev+2*NFLEVG,:)
-  FGSCNM%Q  (jlev,:) = ZFGSCNM(jlev+3*NFLEVG,:)
-  IF (YO3%LSPJB) FGSCNM%O3(jlev,:) = ZFGSCNM(jlev+4*NFLEVG,:)
-ENDDO
+IOFF=0
+DO JFIELD=1,N_SPJB_VARS
+  IPTJB = SPJB_VARS_INFO(JFIELD)%IPTJB
 
-FGSCNM%PSU(:) = ZFGSCNM(1+inf3d*NFLEVG,:)
+  IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+    FGSCNM2D(:,IPTJB) = ZFGSCNM(IOFF+1,:)
+    IOFF=IOFF+1
+  ELSE
+    FGSCNM3D(1:NFLEVG,:,IPTJB) = ZFGSCNM(IOFF+1:IOFF+NFLEVG,:)
+    IOFF=IOFF+NFLEVG
+  ENDIF
+ENDDO
 
 DEALLOCATE (ZFGSCNM)
 
@@ -548,23 +607,15 @@ IF (ALLOCATED(BLTOP)) DEALLOCATE (BLTOP)
 !       Covariance matrices have been calculated on each PE from the
 !       grid columns owned by the PE. Merge the matrices to get the
 !       covariance calculated from all contributing grid points.
+!       Then calculate eigenvalues and eigenvectors.
 
-DO JSCALE=1,N_WAVELET_SCALES+1
-  CALL MERGE_VCOR (VCORVO  (JSCALE))
-  CALL MERGE_VCOR (VCORTPS (JSCALE))
-  CALL MERGE_VCOR (VCORD   (JSCALE))
-  CALL MERGE_VCOR (VCORQ   (JSCALE))
-  IF (YO3%LSPJB) CALL MERGE_VCOR (VCORO3 (JSCALE))
-ENDDO
-
-!       Calculate the eigenvalues and eigenvectors of the matrices
-
-DO JSCALE=1,N_WAVELET_SCALES+1
-  CALL EIGENDECOMPOSE_VCOR (VCORVO (JSCALE))
-  CALL EIGENDECOMPOSE_VCOR (VCORTPS(JSCALE))
-  CALL EIGENDECOMPOSE_VCOR (VCORD  (JSCALE))
-  CALL EIGENDECOMPOSE_VCOR (VCORQ  (JSCALE))
-  IF (YO3%LSPJB) CALL EIGENDECOMPOSE_VCOR (VCORO3(JSCALE))
+DO JFIELD=1,N_SPJB_VARS
+  DO JSCALE=1,N_WAVELET_SCALES+1
+    IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE/=NGRBLNSP) THEN
+      CALL MERGE_VCOR          (WAVELET_VCORS(JSCALE,JFIELD))
+      CALL EIGENDECOMPOSE_VCOR (WAVELET_VCORS(JSCALE,JFIELD))
+    ENDIF
+  ENDDO
 ENDDO
 
 !       Write out the background error statistics
@@ -706,14 +757,13 @@ END SUBROUTINE EIGENDECOMPOSE_VCOR
 
 SUBROUTINE WRITETMP (kfl,kslot)
 
-! Write ZSP3MEM(:,:,:,kslot) and ZSP2MEM(:,1:NFD2D,kslot) to temporary files
+! Write ZSP3MEM(:,:,:,kslot) and ZSP2MEM(:,:,kslot) to temporary files
 
-USE YOMGRB, ONLY: NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
 USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD, ALLOCATE_SPEC, DEALLOCATE_SPEC
 
 INTEGER(KIND=JPIM), INTENT(IN) ::kfl,kslot
 
-INTEGER(KIND=JPIM) :: igribsp(MAX(6,NS3D+NFD2D))
+INTEGER(KIND=JPIM) :: igribsp(NVA3D+NVA2D),jfield,i
 REAL(KIND=JPRB)    :: ZSP1D(NFLEVL,0)
 
 TYPE(SPECTRAL_FIELD) :: YL_SPEC
@@ -724,19 +774,26 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN:WRITETMP',0,ZHOOK_HANDLE)
 
-igribsp(:)=0
-igribsp(1)=NGRBVO
-igribsp(2)=NGRBD
-igribsp(3)=NGRBT
-igribsp(4)=NGRBQ
-igribsp(5)=NGRBO3
-igribsp(6)=NGRBLNSP
+i=1
+do jfield=1,N_SPJB_VARS
+  IF (.NOT.SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+    igribsp(i) = SPJB_VARS_INFO(JFIELD)%IGRIBCODE
+    i=i+1
+  ENDIF
+enddo
+do jfield=1,N_SPJB_VARS
+  IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+    igribsp(i) = SPJB_VARS_INFO(JFIELD)%IGRIBCODE
+    i=i+1
+  ENDIF
+enddo
 
 CLTMPFILE = 'sujbwavgen_DNNN_'
 WRITE (CLTMPFILE(13:15),'(I3.3)') kfl
 
-CALL ALLOCATE_SPEC (YL_SPEC,NSMAX,NSMAX,NS3D,NFD2D,0,igribsp)
-CALl COPY_SPA2SPEC (NS3D,NFD2D,0,ZSP3MEM(:,:,:,kslot),ZSP2MEM(:,1:NFD2D,kslot),ZSP1D,YL_SPEC)
+CALL ALLOCATE_SPEC (YL_SPEC,NSMAX,NSMAX,NVA3D,NVA2D,0,igribsp)
+CALl COPY_SPA2SPEC (NVA3D,NVA2D,0,ZSP3MEM(:,:,:,kslot),ZSP2MEM(:,:,kslot), &
+                  & ZSP1D,YL_SPEC)
 CALL WRITE_SPEC (CLTMPFILE, YL_SPEC, .TRUE., LDGRIB=.false.)
 CALL DEALLOCATE_SPEC(YL_SPEC)
 
@@ -746,14 +803,14 @@ END SUBROUTINE WRITETMP
 
 SUBROUTINE READTMP (kfl,kslot)
 
-! Read ZSP3MEM(:,:,:,kslot) and ZSP2MEM(:,1:NFD2D,kslot) from temporary files
+! Read ZSP3MEM(:,:,:,kslot) and ZSP2MEM(:,:,kslot) from temporary files
 
 USE YOMGRB, ONLY: NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBO3, NGRBLNSP
 USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD, ALLOCATE_SPEC, DEALLOCATE_SPEC
 
 INTEGER(KIND=JPIM), INTENT(IN) :: kfl,kslot
 
-INTEGER(KIND=JPIM) :: igribsp(MAX(6,NS3D+NFD2D))
+INTEGER(KIND=JPIM) :: igribsp(NVA3D+NVA2D),jfield,i
 REAL(KIND=JPRB)    :: ZSP1D(NFLEVL,0)
 
 TYPE(SPECTRAL_FIELD) :: YL_SPEC
@@ -764,21 +821,28 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN:READTMP',0,ZHOOK_HANDLE)
 
-igribsp(:)=0
-igribsp(1)=NGRBVO
-igribsp(2)=NGRBD
-igribsp(3)=NGRBT
-igribsp(4)=NGRBQ
-igribsp(5)=NGRBO3
-igribsp(6)=NGRBLNSP
+i=1
+do jfield=1,N_SPJB_VARS
+  IF (.NOT.SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+    igribsp(i) = SPJB_VARS_INFO(JFIELD)%IGRIBCODE
+    i=i+1
+  ENDIF
+enddo
+do jfield=1,N_SPJB_VARS
+  IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
+    igribsp(i) = SPJB_VARS_INFO(JFIELD)%IGRIBCODE
+    i=i+1
+  ENDIF
+enddo
 
 CLTMPFILE = 'sujbwavgen_DNNN_'
 WRITE (CLTMPFILE(13:15),'(I3.3)') kfl
 
-CALL ALLOCATE_SPEC (YL_SPEC,NSMAX,NSMAX,NS3D,NFD2D,0,igribsp)
+CALL ALLOCATE_SPEC (YL_SPEC,NSMAX,NSMAX,NVA3D,NVA2D,0,igribsp)
 ISTEP=1
 CALL READ_SPEC (CLTMPFILE, YL_SPEC, ISTEP, LDGRIB=.false.)
-CALl COPY_SPEC2SPA (NS3D,NFD2D,0,YL_SPEC,ZSP3MEM(:,:,:,kslot),ZSP2MEM(:,1:NFD2D,kslot),ZSP1D)
+CALl COPY_SPEC2SPA (NVA3D,NVA2D,0,YL_SPEC,ZSP3MEM(:,:,:,kslot), &
+                  & ZSP2MEM(:,:,kslot),ZSP1D)
 CALL DEALLOCATE_SPEC(YL_SPEC)
 
 IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN:READTMP',1,ZHOOK_HANDLE)
@@ -797,10 +861,26 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN:CALC_GPRH',0,ZHOOK_HANDLE)
 
 IMAXFLDS = NFLEVG*NVA3D+NVA2D
-ALLOCATE (ZGP(NPROMA,IMAXFLDS,(NGPTOT+NPROMA-1)/NPROMA))
+ALLOCATE (ZGP3(NPROMA,NFLEVG*NVA3D,(NGPTOT+NPROMA-1)/NPROMA))
+ALLOCATE (ZGP2(NPROMA,NVA2D,(NGPTOT+NPROMA-1)/NPROMA))
 
-CALL TRANSINV_WAVELET (0, ZGP, SPA3, SPA2)
-CALL GP_OFFSETS (IVOR, IDIV, IT, IQ, IO3, ISP)
+CALL TRANSINV_WAVELET (0, SPA3JB, SPA2JB, ZGP3, ZGP2)
+
+IT=HUGE(IT)
+IQ=HUGE(IQ)
+ISP=HUGE(ISP)
+DO JFIELD=1,N_SPJB_VARS
+  IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBT) THEN
+    IT=1+NFLEVG*(SPJB_VARS_INFO(JFIELD)%IPTJB-1)
+  ELSEIF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBQ) THEN
+    IQ=1+NFLEVG*(SPJB_VARS_INFO(JFIELD)%IPTJB-1)
+  ELSEIF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBLNSP) THEN
+    ISP = SPJB_VARS_INFO(JFIELD)%IPTJB
+  ENDIF
+ENDDO
+IF (IT==HUGE(IT) .OR. IQ==HUGE(IQ) .OR. ISP==HUGE(ISP)) THEN
+  CALL ABOR1 ('GPRH CALCULATION REQUIRES T, LNSP AND Q IN Jb')
+ENDIF
 
 DO JKGLO=1,NGPTOT,NPROMA
   IST=1
@@ -808,21 +888,23 @@ DO JKGLO=1,NGPTOT,NPROMA
   IBL=(JKGLO-1)/NPROMA+1
 
 !              PS
+
   DO JROF=1,ICEND
-    ZPRSH(JROF,NFLEVG)= EXP(ZGP(JROF,ISP,IBL))
+    ZPRSH(JROF,NFLEVG)= EXP(ZGP2(JROF,ISP,IBL))
   ENDDO
 
 !              P(ETA)
   CALL GPPRE(NPROMA,IST,ICEND,NFLEVG,VAH,VBH,ZPRSH,ZPRSF)
 
 !              RH
-  CALL QNEGLIM (ZGP(1,IQ,IBL),1,NPROMA,1,NFLEVG,IST,ICEND,1,NFLEVG)
+  CALL QNEGLIM (ZGP3(1,IQ,IBL),1,NPROMA,1,NFLEVG,IST,ICEND,1,NFLEVG)
   CALL GPRH(.FALSE.,NPROMA,IST,ICEND,NFLEVG,1.0_JPRB,0.0_JPRB,&
-   & ZGP(1,IQ,IBL), ZGP(1,IT,IBL),ZPRSF,ZES,PGPRH(1,1,IBL))
+   & ZGP3(1,IQ,IBL), ZGP3(1,IT,IBL),ZPRSF,ZES,PGPRH(1,1,IBL))
 
 ENDDO
 
-DEALLOCATE (ZGP)
+DEALLOCATE (ZGP2)
+DEALLOCATE (ZGP3)
 IF (LHOOK) CALL DR_HOOK('SUJBWAVGEN:CALC_GPRH',1,ZHOOK_HANDLE)
 END SUBROUTINE CALC_GPRH
 

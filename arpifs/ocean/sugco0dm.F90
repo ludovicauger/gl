@@ -36,6 +36,8 @@ SUBROUTINE SUGCO0DM
 !                                Mosdzynski : (JLON,JGL) -> (JL) loops
 !        Modified 97-03-20 by M. Deque (fix of the above modifs)
 !        Modified 97-04-29 by J.Ph. Piedelievre (Distributed Memory Version)
+!        Modified 00-02-03 by S. Tyteca (new diagnostics)
+!        Modified 03-04-22 by P. Marquet (Cloud Forcing diag. in CUMCODM)
 
 !-----------------------------------------------------------------------
 
@@ -45,7 +47,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
  & FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,&
  & FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,&
- & TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL  
+ & TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL     ,&
+ & XPUQ     ,XPVQ     ,FCRFTH   ,FCRFSO
 
 IMPLICIT NONE
 
@@ -76,6 +79,10 @@ HSNOW=0._JPRB
 TSUR2=0._JPRB
 TSTS =0._JPRB
 TSFL =0._JPRB
+XPUQ =0._JPRB
+XPVQ =0._JPRB
+FCRFTH=0._JPRB
+FCRFSO=0._JPRB
 
 IF (LHOOK) CALL DR_HOOK('SUGCO0DM',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGCO0DM

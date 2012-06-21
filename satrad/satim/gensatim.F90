@@ -107,7 +107,8 @@ INTEGER(KIND=JPIM), ALLOCATABLE,  DIMENSION(:) :: iprof
 INTEGER(KIND=JPIM), DIMENSION(jpch,jpnsat) :: ivch
 INTEGER(KIND=JPIM), ALLOCATABLE  :: kprof(:), kchan(:), ksurf(:), ifail(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE  :: knch(:)
-REAL(KIND=JPRB), DIMENSION(jplev)     :: ztmin, ztmax, zqmin, zqmax, zozmin, zozmax
+REAL(KIND=JPRB), DIMENSION(jplev)     :: ztmin, ztmax, zqmin, zqmax
+REAL(KIND=JPRB), DIMENSION(jplev)     :: zozmin, zozmax, zco2min,zco2max
 REAL(KIND=JPRB), DIMENSION(jplev)     :: zxpres
 INTEGER(KIND=JPIM) :: ksat
 INTEGER(KIND=JPIM) :: klenpf, knpf, knchpf
@@ -528,7 +529,7 @@ CALL rttvi(                                             &
   kpnav, kpnsav, kpnssv, kpncv,                         &
   nrttovid,satcoef,platform,satellite,instrument,numchans, &
   zxpres, ztmin, ztmax, zqmin, zqmax, zozmin, zozmax,   &
-  ivch, kiu1, .false.)
+  zco2min, zco2max, ivch, kiu1, .false.)
 
 IF (ierr /= 0 ) THEN
   write (*,*) 'RTTVI : ierr =',ierr

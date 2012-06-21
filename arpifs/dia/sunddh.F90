@@ -64,6 +64,7 @@ SUBROUTINE SUNDDH
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     2003-12-05, F. Vinit : new number of free-style variables and fluxes for Meteo-France.
 !     05-06-25 F. Bouyssel: Lopez's prognostic scheme
+!     06-01-25 F. Bouyssel: Change default of NHDQLNFP
 !     --------------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -210,7 +211,7 @@ IF(LHDHKS.AND.((LECMWF.AND.LEPCLD).OR.(.NOT.LECMWF))) THEN
   NHDQLNTD=2
   NHDQLNFD=2
   IF (LCONDWT.AND.LPROCLD) THEN
-    NHDQLNFP=16
+    NHDQLNFP=14
   ELSE
     NHDQLNFP=10
   ENDIF

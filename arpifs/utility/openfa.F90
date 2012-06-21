@@ -5,7 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULCL1   ,NULCL2   ,NULUSR1  ,&
  & NPPPSH   ,NULUSR2  ,NINISH   ,NINMSH   ,NFGISH   ,&
- & NBIAS    ,NULASE   ,NULASS   ,NTIDE    ,NEGASH   ,NULTRAJHR
+ & NBIAS    ,NULASE   ,NULASS   ,NTIDE    ,NEGASH   ,NULTRAJHR,NULTRAJBG
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,NFLEVG   ,NSMAX
 USE YOMCST   , ONLY : RDAY
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,&
@@ -15,7 +15,7 @@ USE YOMCT0   , ONLY : CNMEXP   ,NQUAD    ,LELAM    ,NCONF
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMOP    , ONLY : CFNPL    ,CFNISH   ,CFNGSH    ,CFNRF    ,&
- & CFNBS   ,CFNFGI   ,CFNANI   ,CFANS    ,CFNTRAJHR
+ & CFNBS   ,CFNFGI   ,CFNANI   ,CFANS    ,CFNTRAJHR ,CFNTRAJBG
 USE YEMOP    , ONLY : CEFNLSH
 USE YOMFPC   , ONLY : LFPMOIS
 USE YOMCT3   , ONLY : NSTEP
@@ -109,6 +109,7 @@ USE YOMVAR   , ONLY : L3DFGAT
 !        G. Desroziers and K. Yessad (sept 2005):
 !         - adapt option LTRAJHR to METEO-FRANCE configurations.
 !           => new KFILE=50 for high resolution trajectory files.
+!           => new KFILE=51 for background files.
 !     ------------------------------------------------------------------
 #endif
 
@@ -275,6 +276,13 @@ ELSEIF(KFILE == 50) THEN
   KUNTIN=NULTRAJHR
   WRITE(UNIT=NULOUT,FMT='(A)')&
    & ' HIGH RESOLUTION TRAJECTORY TO BE READ FROM FILE '  
+ELSEIF(KFILE == 51) THEN
+  CLFN=CFNTRAJBG
+  CLLEC='CADRE LECTURE   '
+  ITEST=0
+  KUNTIN=NULTRAJBG
+  WRITE(UNIT=NULOUT,FMT='(A)')&
+   & ' BACKGROUND TO BE READ FROM FILE '
 ELSEIF(KFILE == -11) THEN
   CLFN='ICMJK'//CNMEXP(1:4)//'INIT'
   CLLEC='CADRE LECTURE   '
@@ -385,6 +393,12 @@ ELSE
         WRITE(NULOUT,*)'OPENFA : HIGH RESOLUTION TRAJECTORY FILES'
         WRITE(NULOUT,*)'         NO ABORT FOR THE TIME BEING'
         WRITE(NULOUT,*)'         EXECUTION CONTINUING'
+      ELSEIF (KFILE == 51) THEN
+        ! ky: no ABOR1 for the time being but some more severe ABOR1
+        !     can be coded in the future when optimising this case.
+        WRITE(NULOUT,*)'OPENFA : BACKGROUND FILES'
+        WRITE(NULOUT,*)'         NO ABORT FOR THE TIME BEING'
+        WRITE(NULOUT,*)'         EXECUTION CONTINUING'
       ELSE
         CALL ABOR1('OPENFA : ABOR1 CALLED')
       ENDIF
@@ -434,6 +448,12 @@ ELSE
           ! ky: no ABOR1 for the time being but some more severe ABOR1
           !     can be coded in the future when optimising this case.
           WRITE(NULOUT,*)'OPENFA : HIGH RESOLUTION TRAJECTORY FILES'
+          WRITE(NULOUT,*)'         NO ABORT FOR THE TIME BEING'
+          WRITE(NULOUT,*)'         EXECUTION CONTINUING'
+        ELSEIF (KFILE == 51) THEN
+          ! ky: no ABOR1 for the time being but some more severe ABOR1
+          !     can be coded in the future when optimising this case.
+          WRITE(NULOUT,*)'OPENFA : BACKGROUND FILES'
           WRITE(NULOUT,*)'         NO ABORT FOR THE TIME BEING'
           WRITE(NULOUT,*)'         EXECUTION CONTINUING'
         ELSE

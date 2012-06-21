@@ -7,11 +7,12 @@ cma_wrapup_(integer4  *retcode)
 {
   int rc = 0;
   int i, maxcmaio = CMA_get_MAXCMAIO();
+  int tid = get_thread_id_();
 
   if (iostuff_debug) fprintf(stderr,"cma_wrapup\n");
 
-  for (i=0; i<maxcmaio; i++) {
-    IOcma *pcmaio = &cmaio[i];
+  for (i=0; i<maxcmaio; i++) { /* MUST run from 0 to maxcmaio; cmaio_lastfree[tid] not applicable !! */
+    IOcma *pcmaio = &cmaio[tid][i];
     if (pcmaio->io.is_inuse) {
       integer4 unit = i;
       integer4 retc;

@@ -243,19 +243,19 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 !-------------------------------------------------------------------------------
   READ(*,input,END=10)
 10 CONTINUE
-  WRITE(*,input)
+! WRITE(*,input)
 
   READ(*,selection,END=11)
 11 CONTINUE
-  WRITE(*,selection)
+! WRITE(*,selection)
 
   READ(*,dates,END=12)
 12 CONTINUE
-  WRITE(*,dates)
+! WRITE(*,dates)
 
   READ(*,plot,END=13)
 13 CONTINUE
-  WRITE(*,plot)
+! WRITE(*,plot)
 
 ! Scaling factor
 !---------------
@@ -270,7 +270,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 !-------------------------------------------------------------------------------
 
   SELECT CASE(TRIM(mode))
-    CASE('noaa','geos','dmsp','airs','ears')
+    CASE('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')
       PRINT*,'Swapping axis parameters'
       DO ii=1,maxchan
 
@@ -321,7 +321,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     cfieldname(5) = 'an_dep'
 
    SELECT CASE(TRIM(mode))
-    CASE ('noaa','geos','dmsp','airs','ears')
+    CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')
   ! 1st panel
   !-----------
     ncurves(1) = 2
@@ -399,7 +399,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     cfieldname(5) = 'an_dep'
    
    SELECT CASE(TRIM(mode))
-   CASE ('noaa','geos','dmsp','airs','ears')
+   CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')
 
      ! 1st panel
      !-----------
@@ -474,7 +474,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
     cfieldname(3) = 'fg_dep'
   
    SELECT CASE(TRIM(mode))
-   CASE ('noaa','geos','dmsp','airs','ears')
+   CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')
 
   ! 1st panel
   !-----------
@@ -537,7 +537,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
    SELECT CASE(TRIM(mode))
 
-   CASE ('noaa','geos','dmsp','airs','ears')
+   CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')
 
   ! 1st panel
   !-----------
@@ -821,7 +821,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
        SELECT CASE(TRIM(mode))
 
-       CASE ('noaa','geos','dmsp','airs','ears')
+       CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')
 
            plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,4)    ! fg_dep
            plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,5)    ! an_dep
@@ -874,7 +874,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
       fill_obs_fg_an_bcor : DO jj=1,ndates
 
        SELECT CASE(TRIM(mode))
-         CASE ('noaa','geos','dmsp','airs','ears')
+         CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')
 
            plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,4)    ! fg_dep
            plotarray(jj,2,1)=array(ichan,iarea,isurf,jj,5)    ! an_dep
@@ -932,7 +932,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
 
       SELECT CASE(TRIM(mode))
 
-       CASE ('noaa','geos','dmsp','airs','ears')  
+       CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')  
 
         plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,3)    ! fg_dep
         plotarray(jj,2,1)=array_cor(ichan,iarea,isurf,jj,3) ! bcor fg_dep
@@ -979,7 +979,7 @@ USE  mod_sat_common, ONLY : maxchan     ! maximal number of channels/levels for 
       fill_obs_fg : DO jj=1,ndates
 
        SELECT CASE(TRIM(mode))
-       CASE ('noaa','geos','dmsp','airs','ears')   
+       CASE ('noaa','geos','dmsp','dmsprainy','airs','ears','tcwv')   
 
            plotarray(jj,1,1)=array(ichan,iarea,isurf,jj,3)    ! fg_dep
 
@@ -1705,9 +1705,8 @@ SUBROUTINE in_hist_nc(file_nc                                            ,&
         ENDIF
         index=dstart/delt+1
         IF(index >= 1 .AND. index <= ndates ) THEN
-            IF( index_s == 0 .AND. ABS(MOD(dstart,delt)) <= delt_nc/2 ) &
-              index_s = i
-            IF( index_s > 0 ) index_e = i
+	    IF( index_s == 0 ) index_s = i
+	    index_e = i
         ENDIF
      ENDDO
      IF (index_s==0 .AND. index_e==0) THEN
@@ -2417,6 +2416,8 @@ SUBROUTINE panel_plot(MODE,xpos,ypos,ndates,cstart,cend,ymin,ymax,tick,&
 	.OR. (TRIM(MODE) == 'ears') &
         .OR. (TRIM(MODE) == 'airs') &
         .OR. (TRIM(MODE) == 'dmsp') &
+	.OR. (TRIM(MODE) == 'dmsprainy') &
+	.OR. (TRIM(MODE) == 'tcwv') &
 	.OR. (TRIM(MODE) == 'pwc') &
         .OR. (TRIM(MODE) == 'temp') &
         .OR. (TRIM(MODE) == 'o3knmi') &

@@ -40,10 +40,12 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
-      COMMON /BCOMUNIT/ KNTN
-C
+#include "bcomunit.h"
       CHARACTER*80 CERROR(100)
 C
       DATA CERROR/100*' '/
@@ -52,6 +54,7 @@ C     ------------------------------------------------------------------
 C
 C*          1.   INITIALIZE MESSAGES.
 C                --------------------
+      IF (LHOOK) CALL DR_HOOK('BUERR',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
       CERROR( 1)=' START OF BUFR MESSAGE NOT FOUND.'
@@ -114,5 +117,6 @@ C
         WRITE(KNTN,'(1H ,A)') ' ERROR NUMBER OUT OF RANGE !'
       END IF
 C
+      IF (LHOOK) CALL DR_HOOK('BUERR',1,ZHOOK_HANDLE)
       RETURN
       END

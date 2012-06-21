@@ -53,6 +53,7 @@ SUBROUTINE SWCLR &
 !        JJMorcrette 001218 : 6 spectral intervals
 !        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Grini (Meteo-France: 2005-11-10) 
 !        Y.Seity  05-10-10 : add add 3 optional arg. for dust SW properties
 
 !     ------------------------------------------------------------------
@@ -112,7 +113,7 @@ INTEGER(KIND=JPIM) :: IKL, JA, JAE, JAJ, JK, JKL, JKLP1, JKM1, JL, INU1
 
 REAL(KIND=JPRB) :: ZBMU0, ZBMU1, ZCORAE, ZDEN, ZDEN1, ZFACOA,&
  & ZFF, ZGAP, ZGAR, ZMU1, ZMUE, ZRATIO, ZRE11, &
- & ZTO, ZTRAY, ZWW  
+ & ZTO, ZTRAY, ZWW, ZDENB   
 REAL(KIND=JPRB) :: ZRR,ZMU0,ZI2MU1,ZIMU1,ZIDEN,ZIDEN1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -184,9 +185,15 @@ DO JK = 1 , KLEV
       PCGAZ(JL,JK)=PCGAZ(JL,JK)/PPIZAZ(JL,JK)
       PPIZAZ(JL,JK)=PPIZAZ(JL,JK)/PTAUAZ(JL,JK)
       ZTRAY = PRAYL(JL) * PDSIG(JL,JK)
-      ZRATIO = ZTRAY / (ZTRAY + PTAUAZ(JL,JK))
+!!!! wrong  ZRATIO = ZTRAY / (ZTRAY + PTAUAZ(JL,JK))
+!--     
       ZGAR = PCGAZ(JL,JK)
       ZFF = ZGAR * ZGAR
+
+!-- bug-fix: ZRATIO must be defined from the transformed value of optical thickness
+      ZDENB = ZTRAY + PTAUAZ(JL,JK)*(1.0_JPRB-PPIZAZ(JL,JK)*ZFF)
+      ZRATIO=ZTRAY/ZDENB
+ !--     
       PTAUAZ(JL,JK)=ZTRAY+PTAUAZ(JL,JK)*(1.0_JPRB-PPIZAZ(JL,JK)*ZFF)
       PCGAZ(JL,JK) = ZGAR * (1.0_JPRB - ZRATIO) / (1.0_JPRB + ZGAR)
       PPIZAZ(JL,JK) =ZRATIO+(1.0_JPRB-ZRATIO)*PPIZAZ(JL,JK)*(1.0_JPRB-ZFF)&

@@ -4,8 +4,13 @@
 
 #include "PBGroutines.h"
 
+#ifdef gribAPI
+long date_to_Julian(long ddate);
+long Julian_to_date(long jdate);
+#else
 long date_to_julian(long ddate);
 long julian_to_date(long jdate);
+#endif
 
 integer pbginitInput(_fcd filename, fortint filename_len);
 integer pbginitOutput(_fcd filename, fortint filename_len);
@@ -58,7 +63,21 @@ void gribdata( unsigned char * header,
                integer * splon,
                integer * quasi,
                integer * directionNumber,
-               integer * frequencyNumber
+               integer * frequencyNumber,
+               integer * optimisationTime,
+               integer * leadTime,
+               integer * sensitiveAreaDomain,
+               integer * sensitiveAreaMethod,
+               integer * verifyingMonth,
+               integer * averagingPeriod,
+               integer * forecastMonth,
+               integer * referenceDate,
+               integer * climateDateFrom,
+               integer * climateDateTo,
+               integer * thresholdUnitsScale,
+               integer * thresholdIndicator,
+               integer * lowerThreshold,
+               integer * upperThreshold
              );
 
 static gribfile * latestFile(collection);
@@ -73,10 +92,10 @@ static gribfile * currentFile(collection, integer);
 static char * debugLevel;
 static int debugSet = 0;
 
-#define THREE_BYTE_LONG(p) \
- ((((long)*(p))<<16) + (((long)*(p+1))<<8) + (long)*(p+2))
-
-#define TWO_BYTE_LONG(p) ((((long)*(p))<<8) + (long)*(p+1))
+#define ONEBYTELONG(a)   (long) ( *(a) )
+#define TWOBYTELONG(a)   (long) ( (*(a))<<8 | (*((a)+1))<<0 )
+#define THREEBYTELONG(a) (long) (TWOBYTELONG((a))<<8 | (*((a)+2))<<0 )
+#define FOURBYTELONG(a)  (long) (THREEBYTELONG((a))<<8 | (*((a)+3))<<0 )
 
 #define MISSING -1
 #define NOTGIVEN(x) ((x) == MISSING )
@@ -185,7 +204,21 @@ gribfile * file = currentFile(openFiles,thisFile);
                 file->splon,
                 file->quasi,
                 file->directionNumber,
-                file->frequencyNumber
+                file->frequencyNumber,
+                file->optimisationTime,
+                file->leadTime,
+                file->sensitiveAreaDomain,
+                file->sensitiveAreaMethod,
+                file->verifyingMonth,
+                file->averagingPeriod,
+                file->forecastMonth,
+                file->referenceDate,
+                file->climateDateFrom,
+                file->climateDateTo,
+                file->thresholdUnitsScale,
+                file->thresholdIndicator,
+                file->lowerThreshold,
+                file->upperThreshold
               );
 
 #define REALLOC(a) (a)  =  realloc((a) , (size_t) space)
@@ -242,6 +275,20 @@ gribfile * file = currentFile(openFiles,thisFile);
         REALLOC(file->quasi);
         REALLOC(file->directionNumber);
         REALLOC(file->frequencyNumber);
+        REALLOC(file->optimisationTime);
+        REALLOC(file->leadTime);
+        REALLOC(file->sensitiveAreaDomain);
+        REALLOC(file->sensitiveAreaMethod);
+        REALLOC(file->verifyingMonth);
+        REALLOC(file->averagingPeriod);
+        REALLOC(file->forecastMonth);
+        REALLOC(file->referenceDate);
+        REALLOC(file->climateDateFrom);
+        REALLOC(file->climateDateTo);
+        REALLOC(file->thresholdUnitsScale);
+        REALLOC(file->thresholdIndicator);
+        REALLOC(file->lowerThreshold);
+        REALLOC(file->upperThreshold);
       }
     }
         
@@ -297,7 +344,21 @@ void gribdata( unsigned char * header,
                integer * splon,
                integer * quasi,
                integer * directionNumber,
-               integer * frequencyNumber
+               integer * frequencyNumber,
+               integer * optimisationTime,
+               integer * leadTime,
+               integer * sensitiveAreaDomain,
+               integer * sensitiveAreaMethod,
+               integer * verifyingMonth,
+               integer * averagingPeriod,
+               integer * forecastMonth,
+               integer * referenceDate,
+               integer * climateDateFrom,
+               integer * climateDateTo,
+               integer * thresholdUnitsScale,
+               integer * thresholdIndicator,
+               integer * lowerThreshold,
+               integer * upperThreshold
              )
 /*
 // Returns parameter, level, date, time , etc information 
@@ -413,8 +474,24 @@ void gribdata( unsigned char * header,
 #define DIRECTIONNUMBER 52
 #define FREQUENCYNUMBER 53
 
+#define OPTIMISATIONTIME    92
+#define LEADTIME            93
+#define SENSITIVEAREADOMAIN 94
+#define SENSITIVEAREAMETHOD 95
+
+#define VERIFYINGMONTH      56
+#define AVERAGINGPERIOD     60
+#define FORECASTMONTH       61
+#define REFERENCEDATE       63
+#define CLIMATEDATEFROM     67
+#define CLIMATEDATETO       71
+#define THRESHOLDUNITSSCALE 75
+#define THRESHOLDINDICATOR  76
+#define LOWERTHRESHOLD      77
+#define UPPERTHRESHOLD      79
+
 integer table, leveltype, timeunit, timerange, multiplier, century, year;
-integer twoByteNumber, class, ensembleNumber;
+integer twoByteNumber, ECclass, ensembleNumber;
 integer section2Offset;
 integer status, eight = 8, sixteen = 16, twentyFour = 24;
 
@@ -443,7 +520,7 @@ integer status, eight = 8, sixteen = 16, twentyFour = 24;
     case ENTIRE_OCEAN      :
     case ISOBARIC_HIGH_PREC:
 /*            level[index] = header[SEC1+LEVEL1]*256 + header[SEC1+LEVEL2]; */
-              level[index] = TWO_BYTE_LONG(&header[SEC1+LEVEL1]);
+              level[index] = TWOBYTELONG(&header[SEC1+LEVEL1]);
               break;
 
     default: level[index] = header[SEC1+LEVEL1];
@@ -498,7 +575,7 @@ integer status, eight = 8, sixteen = 16, twentyFour = 24;
   switch( timerange ) {
 
     case TWOBYTE :
-             timestep[index] = TWO_BYTE_LONG(&header[SEC1+STEP1])*multiplier;
+             timestep[index] = TWOBYTELONG(&header[SEC1+STEP1])*multiplier;
              break;
 
     default: timestep[index] = header[SEC1+STEP2]*multiplier*10000 +
@@ -515,23 +592,29 @@ integer status, eight = 8, sixteen = 16, twentyFour = 24;
   }
   else {
     long iverd  = (time[index] + timestep[index]*100) / 2400;
+#ifdef gribAPI
+    long ijvday = date_to_Julian(date[index]) + iverd;
+    vdate[index] = Julian_to_date(ijvday);
+#else
     long ijvday = date_to_julian(date[index]) + iverd;
-
     vdate[index] = julian_to_date(ijvday);
+#endif
     vtime[index] = (time[index] + timestep[index]*100) - (iverd*2400);
   }
 
   localDefinitionNumber[index] = header[SEC1+LOCALDEF];
-  class = header[SEC1+CLASS];
-  stream[index] = TWO_BYTE_LONG(&header[SEC1+STREAM]);
+  ECclass = header[SEC1+CLASS];
+  stream[index] = TWOBYTELONG(&header[SEC1+STREAM]);
 
   twoByteNumber = ( (localDefinitionNumber[index] == 4) && (stream[index] == 1090) ) ||
                   (localDefinitionNumber[index] == 9) ||
                   (localDefinitionNumber[index] == 15) ||
-                  (localDefinitionNumber[index] == 16);
+                  (localDefinitionNumber[index] == 16) ||
+                  (localDefinitionNumber[index] == 21) ||
+                  (localDefinitionNumber[index] == 23);
 
   if( twoByteNumber )
-    ensembleNumber = TWO_BYTE_LONG(&header[SEC1+NUMBER]);
+    ensembleNumber = TWOBYTELONG(&header[SEC1+NUMBER]);
   else
     ensembleNumber = header[SEC1+NUMBER];
   number[index] = ensembleNumber;
@@ -542,14 +625,14 @@ integer status, eight = 8, sixteen = 16, twentyFour = 24;
   if( type[index] == TUBETYPE ) {
     tcNumber[index]    = header[SEC1+TUBENUMBER];
     tcTotal[index]     = header[SEC1+TUBETOTAL];
-    tcStep[index]      = TWO_BYTE_LONG(&header[SEC1+TUBESTEP]);
-    tcNorth[index]     = THREE_BYTE_LONG(&header[SEC1+TUBENORTH]);
+    tcStep[index]      = TWOBYTELONG(&header[SEC1+TUBESTEP]);
+    tcNorth[index]     = THREEBYTELONG(&header[SEC1+TUBENORTH]);
     dsgnbt_(&tcNorth[index],&tcNorth[index],&twentyFour,&status);
-    tcWest[index]      = THREE_BYTE_LONG(&header[SEC1+TUBEWEST]);
+    tcWest[index]      = THREEBYTELONG(&header[SEC1+TUBEWEST]);
     dsgnbt_(&tcWest[index],&tcWest[index],&twentyFour,&status);
-    tcSouth[index]     = THREE_BYTE_LONG(&header[SEC1+TUBESOUTH]);
+    tcSouth[index]     = THREEBYTELONG(&header[SEC1+TUBESOUTH]);
     dsgnbt_(&tcSouth[index],&tcSouth[index],&twentyFour,&status);
-    tcEast[index]      = THREE_BYTE_LONG(&header[SEC1+TUBEEAST]);
+    tcEast[index]      = THREEBYTELONG(&header[SEC1+TUBEEAST]);
     dsgnbt_(&tcEast[index],&tcEast[index],&twentyFour,&status);
     tcNumOfFcs[index] = header[SEC1+TUBEFORECASTS];
   }
@@ -561,15 +644,15 @@ integer status, eight = 8, sixteen = 16, twentyFour = 24;
     tcNumber[index]    = header[SEC1+CLUSTERNUMBER];
     tcTotal[index]     = header[SEC1+CLUSTERTOTAL];
     clusterMethod[index]     = header[SEC1+CLUSTERMETHOD];
-    tcStep[index]      = TWO_BYTE_LONG(&header[SEC1+CLUSTERSTEP]);
-    clusterStepEnd[index]      = TWO_BYTE_LONG(&header[SEC1+CLUSTERSTEPEND]);
-    tcNorth[index]     = THREE_BYTE_LONG(&header[SEC1+CLUSTERNORTH]);
+    tcStep[index]      = TWOBYTELONG(&header[SEC1+CLUSTERSTEP]);
+    clusterStepEnd[index]      = TWOBYTELONG(&header[SEC1+CLUSTERSTEPEND]);
+    tcNorth[index]     = THREEBYTELONG(&header[SEC1+CLUSTERNORTH]);
     dsgnbt_(&tcNorth[index],&tcNorth[index],&twentyFour,&status);
-    tcWest[index]      = THREE_BYTE_LONG(&header[SEC1+CLUSTERWEST]);
+    tcWest[index]      = THREEBYTELONG(&header[SEC1+CLUSTERWEST]);
     dsgnbt_(&tcWest[index],&tcWest[index],&twentyFour,&status);
-    tcSouth[index]     = THREE_BYTE_LONG(&header[SEC1+CLUSTERSOUTH]);
+    tcSouth[index]     = THREEBYTELONG(&header[SEC1+CLUSTERSOUTH]);
     dsgnbt_(&tcSouth[index],&tcSouth[index],&twentyFour,&status);
-    tcEast[index]      = THREE_BYTE_LONG(&header[SEC1+CLUSTEREAST]);
+    tcEast[index]      = THREEBYTELONG(&header[SEC1+CLUSTEREAST]);
     dsgnbt_(&tcEast[index],&tcEast[index],&twentyFour,&status);
     clusterOpFcNumber[index] = header[SEC1+CLUSTEROPFCNUM];
     clusterControlFcNumber[index] = header[SEC1+CLUSTERCONTROLFCNUM];
@@ -584,12 +667,12 @@ integer status, eight = 8, sixteen = 16, twentyFour = 24;
     probIndicator[index] = header[SEC1+PROBINDIC];
     probLower[index] = 65535;
     if( probIndicator[index] != 2 ) {
-      probLower[index] = TWO_BYTE_LONG(&header[SEC1+PROBLOWER]);
+      probLower[index] = TWOBYTELONG(&header[SEC1+PROBLOWER]);
       dsgnbt_(&probLower[index],&probLower[index],&sixteen,&status);
     }
     probUpper[index] = 65535;
     if( probIndicator[index] != 1 ) {
-      probUpper[index] = TWO_BYTE_LONG(&header[SEC1+PROBUPPER]);
+      probUpper[index] = TWOBYTELONG(&header[SEC1+PROBUPPER]);
       dsgnbt_(&probUpper[index],&probUpper[index],&sixteen,&status);
     }
   }
@@ -600,43 +683,76 @@ integer status, eight = 8, sixteen = 16, twentyFour = 24;
     directionNumber[index] = header[SEC1+DIRECTIONNUMBER];
     frequencyNumber[index] = header[SEC1+FREQUENCYNUMBER];
   }
+/*
+// Extra information for sensitive area forecasts
+*/
+  if( localDefinitionNumber[index] == 21 ) {
+    optimisationTime[index]    = header[SEC1+OPTIMISATIONTIME];
+    leadTime[index]            = header[SEC1+LEADTIME];
+    sensitiveAreaDomain[index] = header[SEC1+SENSITIVEAREADOMAIN];
+    sensitiveAreaMethod[index] =
+      TWOBYTELONG(&header[SEC1+SENSITIVEAREAMETHOD]);
+  }
+/*
+// Extra information for coupled atmospheric, wave and ocean models
+*/
+  if( localDefinitionNumber[index] == 23 ) {
+    unsigned char scale;
+
+    verifyingMonth[index]     = FOURBYTELONG(&header[SEC1+VERIFYINGMONTH]);
+    averagingPeriod[index]    = ONEBYTELONG(&header[SEC1+AVERAGINGPERIOD]);
+    forecastMonth[index]      = TWOBYTELONG(&header[SEC1+FORECASTMONTH]);
+    referenceDate[index]      = FOURBYTELONG(&header[SEC1+REFERENCEDATE]);
+    climateDateFrom[index]    = FOURBYTELONG(&header[SEC1+CLIMATEDATEFROM]);
+    climateDateTo[index]      = FOURBYTELONG(&header[SEC1+CLIMATEDATETO]);
+    scale = header[SEC1+THRESHOLDUNITSSCALE];
+    if( scale & 0x80 ) {
+      scale &= 0x7f;
+      thresholdUnitsScale[index] = - ONEBYTELONG(&scale);
+    }
+    else
+      thresholdUnitsScale[index] = ONEBYTELONG(&scale);
+    thresholdIndicator[index] = ONEBYTELONG(&header[SEC1+THRESHOLDINDICATOR]);
+    lowerThreshold[index]     = TWOBYTELONG(&header[SEC1+LOWERTHRESHOLD]);
+    upperThreshold[index]     = TWOBYTELONG(&header[SEC1+UPPERTHRESHOLD]);
+  }
 
 /*
 // Section 2
 */
-  section2Offset = THREE_BYTE_LONG(&header[LEN1]);
+  section2Offset = THREEBYTELONG(&header[LEN1]);
   repres[index] = header[LEN1+section2Offset-1+REPRES];
 
-  ni[index] = TWO_BYTE_LONG(&header[LEN1+section2Offset-1+NI]);
-  nj[index] = TWO_BYTE_LONG(&header[LEN1+section2Offset-1+NJ]);
+  ni[index] = TWOBYTELONG(&header[LEN1+section2Offset-1+NI]);
+  nj[index] = TWOBYTELONG(&header[LEN1+section2Offset-1+NJ]);
 
-  nlat[index] = THREE_BYTE_LONG(&header[LEN1+section2Offset-1+NLAT]);
+  nlat[index] = THREEBYTELONG(&header[LEN1+section2Offset-1+NLAT]);
   dsgnbt_(&nlat[index],&nlat[index],&twentyFour,&status);
 
-  nlon[index] = THREE_BYTE_LONG(&header[LEN1+section2Offset-1+NLON]);
+  nlon[index] = THREEBYTELONG(&header[LEN1+section2Offset-1+NLON]);
   dsgnbt_(&nlon[index],&nlon[index],&twentyFour,&status);
 
-  slat[index] = THREE_BYTE_LONG(&header[LEN1+section2Offset-1+SLAT]);
+  slat[index] = THREEBYTELONG(&header[LEN1+section2Offset-1+SLAT]);
   dsgnbt_(&slat[index],&slat[index],&twentyFour,&status);
 
 /*
 // Section 2 is different for polar stereographic
 */
   if( repres[index] == POLAR_STEREO ) {
-    di[index] = THREE_BYTE_LONG(&header[LEN1+section2Offset-1+DI_PS]);
-    dj[index] = THREE_BYTE_LONG(&header[LEN1+section2Offset-1+DJ_PS]);
+    di[index] = THREEBYTELONG(&header[LEN1+section2Offset-1+DI_PS]);
+    dj[index] = THREEBYTELONG(&header[LEN1+section2Offset-1+DJ_PS]);
   }
   else {
-    slon[index] = THREE_BYTE_LONG(&header[LEN1+section2Offset-1+SLON]);
+    slon[index] = THREEBYTELONG(&header[LEN1+section2Offset-1+SLON]);
     dsgnbt_(&slon[index],&slon[index],&twentyFour,&status);
 
-    di[index] = TWO_BYTE_LONG(&header[LEN1+section2Offset-1+DI]);
-    dj[index] = TWO_BYTE_LONG(&header[LEN1+section2Offset-1+DJ]);
+    di[index] = TWOBYTELONG(&header[LEN1+section2Offset-1+DI]);
+    dj[index] = TWOBYTELONG(&header[LEN1+section2Offset-1+DJ]);
 
-    splat[index] = THREE_BYTE_LONG(&header[LEN1+section2Offset-1+SPLAT]);
+    splat[index] = THREEBYTELONG(&header[LEN1+section2Offset-1+SPLAT]);
     dsgnbt_(&splat[index],&splat[index],&twentyFour,&status);
 
-    splon[index] = THREE_BYTE_LONG(&header[LEN1+section2Offset-1+SPLON]);
+    splon[index] = THREEBYTELONG(&header[LEN1+section2Offset-1+SPLON]);
     dsgnbt_(&splon[index],&splon[index],&twentyFour,&status);
   }
 
@@ -1220,6 +1336,22 @@ fortint pbgvfind(
 #define L_DIRECTIONNUMBER 23
 #define L_FREQUENCYNUMBER 24
 
+#define L_OPTIMISATIONTIME    23
+#define L_LEADTIME            24
+#define L_SENSITIVEAREADOMAIN 25
+#define L_SENSITIVEAREAMETHOD 26
+
+#define L_VERIFYINGMONTH      23
+#define L_AVERAGINGPERIOD     24
+#define L_FORECASTMONTH       25
+#define L_REFERENCEDATE       26
+#define L_CLIMATEDATEFROM     27
+#define L_CLIMATEDATETO       28
+#define L_THRESHOLDUNITSSCALE 29
+#define L_THRESHOLDINDICATOR  30
+#define L_LOWERTHRESHOLD      31
+#define L_UPPERTHRESHOLD      32
+
 #define L_LOCALDEF 35
 
 #define L_ALIST_LENGTH 12
@@ -1355,7 +1487,21 @@ integer tcNumber               = MISSING,
         probLower              = MISSING,
         probUpper              = MISSING,
         directionNumber        = MISSING,
-        frequencyNumber        = MISSING;
+        frequencyNumber        = MISSING,
+        optimisationTime       = MISSING,
+        leadTime               = MISSING,
+        sensitiveAreaDomain    = MISSING,
+        sensitiveAreaMethod    = MISSING,
+        verifyingMonth         = MISSING,
+        averagingPeriod        = MISSING,
+        forecastMonth          = MISSING,
+        referenceDate          = MISSING,
+        climateDateFrom        = MISSING,
+        climateDateTo          = MISSING,
+        thresholdUnitsScale    = MISSING,
+        thresholdIndicator     = MISSING,
+        lowerThreshold         = MISSING,
+        upperThreshold         = MISSING;
 integer loop;
 integer thisFile;
 gribfile * file;
@@ -1412,6 +1558,26 @@ gribfile * file;
    frequencyNumber = list[L_FREQUENCYNUMBER];
  }
 
+ if( localDef == 21 ) {
+   optimisationTime    = list[L_OPTIMISATIONTIME];
+   leadTime            = list[L_LEADTIME];
+   sensitiveAreaDomain = list[L_SENSITIVEAREADOMAIN];
+   sensitiveAreaMethod = list[L_SENSITIVEAREAMETHOD];
+ }
+
+ if( localDef == 23 ) {
+   verifyingMonth      = list[L_VERIFYINGMONTH];
+   averagingPeriod     = list[L_AVERAGINGPERIOD];
+   forecastMonth       = list[L_FORECASTMONTH];
+   referenceDate       = list[L_REFERENCEDATE];
+   climateDateFrom     = list[L_CLIMATEDATEFROM];
+   climateDateTo       = list[L_CLIMATEDATETO];
+   thresholdUnitsScale = list[L_THRESHOLDUNITSSCALE];
+   thresholdIndicator  = list[L_THRESHOLDINDICATOR];
+   lowerThreshold      = list[L_LOWERTHRESHOLD];
+   upperThreshold      = list[L_UPPERTHRESHOLD];
+ }
+
  if( index >= 0 ) {
   thisFile = pbginitInput(filename,filename_len);
   file = currentFile(openFiles, thisFile);
@@ -1457,7 +1623,21 @@ gribfile * file;
    if( MATCH(probLower,file->probLower[loop]) )
    if( MATCH(probUpper,file->probUpper[loop]) )
    if( MATCH(directionNumber,file->directionNumber[loop]) )
-   if( MATCH(frequencyNumber,file->frequencyNumber[loop]) ) {
+   if( MATCH(frequencyNumber,file->frequencyNumber[loop]) )
+   if( MATCH(optimisationTime,file->optimisationTime[loop]) )
+   if( MATCH(leadTime,file->leadTime[loop]) )
+   if( MATCH(sensitiveAreaDomain,file->sensitiveAreaDomain[loop]) )
+   if( MATCH(sensitiveAreaMethod,file->sensitiveAreaMethod[loop]) )
+   if( MATCH(verifyingMonth,file->verifyingMonth[loop]) )
+   if( MATCH(averagingPeriod,file->averagingPeriod[loop]) )
+   if( MATCH(forecastMonth,file->forecastMonth[loop]) )
+   if( MATCH(referenceDate,file->referenceDate[loop]) )
+   if( MATCH(climateDateFrom,file->climateDateFrom[loop]) )
+   if( MATCH(climateDateTo,file->climateDateTo[loop]) )
+   if( MATCH(thresholdUnitsScale,file->thresholdUnitsScale[loop]) )
+   if( MATCH(thresholdIndicator,file->thresholdIndicator[loop]) )
+   if( MATCH(lowerThreshold,file->lowerThreshold[loop]) )
+   if( MATCH(upperThreshold,file->upperThreshold[loop]) ) {
      if( DEBUG1 ) {
        _fcd pfile;
        copyName(&pfile, filename, filename_len);
@@ -1805,6 +1985,20 @@ gribfile * previousLatest, * latest;
     MALLOC(latest->quasi);
     MALLOC(latest->directionNumber);
     MALLOC(latest->frequencyNumber);
+    MALLOC(latest->optimisationTime);
+    MALLOC(latest->leadTime);
+    MALLOC(latest->sensitiveAreaDomain);
+    MALLOC(latest->sensitiveAreaMethod);
+    MALLOC(latest->verifyingMonth);
+    MALLOC(latest->averagingPeriod);
+    MALLOC(latest->forecastMonth);
+    MALLOC(latest->referenceDate);
+    MALLOC(latest->climateDateFrom);
+    MALLOC(latest->climateDateTo);
+    MALLOC(latest->thresholdUnitsScale);
+    MALLOC(latest->thresholdIndicator);
+    MALLOC(latest->lowerThreshold);
+    MALLOC(latest->upperThreshold);
   }
 
   latest->next = 0;
@@ -1899,6 +2093,20 @@ int status;
       free(current->quasi);
       free(current->directionNumber);
       free(current->frequencyNumber);
+      free(current->optimisationTime);
+      free(current->leadTime);
+      free(current->sensitiveAreaDomain);
+      free(current->sensitiveAreaMethod);
+      free(current->verifyingMonth);
+      free(current->averagingPeriod);
+      free(current->forecastMonth);
+      free(current->referenceDate);
+      free(current->climateDateFrom);
+      free(current->climateDateTo);
+      free(current->thresholdUnitsScale);
+      free(current->thresholdIndicator);
+      free(current->lowerThreshold);
+      free(current->upperThreshold);
     }
 
     if( thisFile == 0 ) 
@@ -1985,7 +2193,11 @@ gribfile * current = openFiles.files;
   return current;
 }
 
+#ifdef gribAPI
+long Julian_to_date(long jdate) {
+#else
 long julian_to_date(long jdate) {
+#endif
 long x,y,d,m,e;
 long day,month,year;
 
@@ -2015,7 +2227,11 @@ long day,month,year;
     return year * 10000 + month * 100 + day;
 }
 
+#ifdef gribAPI
+long date_to_Julian(long ddate) {
+#else
 long date_to_julian(long ddate) {
+#endif
 long  m1,y1,a,b,c,d,j1;
 long month,day,year;
 
@@ -2046,4 +2262,284 @@ long month,day,year;
     j1 = a+b+c;
 
     return(j1);
+}
+
+fortint pbggeth012_(_fcd,fortint*,fortint,fortint,fortint);
+fortint soffset012_(unsigned char*,fortint*,fortint*,fortint*);
+
+#define XFIND_ERROR -1
+
+fortint pbgxfind_(fortint * grib1, _fcd filename, fortint filename_len)
+{
+unsigned char* buffer1 = (unsigned char*) grib1;
+static fortint* ibuffer2 = NULL;
+static fortint buffer2Length = 0;
+fortint status, totalLength, headerLength, numberOfGribs, loop;
+fortint is0, is1, is2;
+fortint js0, js1, js2;
+
+  numberOfGribs = pbgtotl_(filename,filename_len);
+  if( numberOfGribs < 1 ) {
+    if( DEBUG1 ) {
+      _fcd pfile;
+      copyName(&pfile, filename, filename_len);
+      printf("PBXFIND: No GRIBs in file %s\n", pfile);
+      free(pfile);
+    }
+    return XFIND_ERROR;
+  }
+
+  status = soffset012_(buffer1, &is0, &is1, &is2);
+  if( status ) return XFIND_ERROR;
+
+  totalLength = THREEBYTELONG(buffer1+is0+4);
+  headerLength = (is1 - is0);
+  headerLength += THREEBYTELONG(buffer1+is1);
+  if( is2 != 0 ) headerLength += THREEBYTELONG(buffer1+is2);
+
+  for( loop = 0; loop < numberOfGribs; loop++) {
+    fortint next, totalLength2, headerLength2;
+    unsigned char * buffer2;
+
+    next = loop + 1;
+
+    if( ibuffer2 != NULL ) {
+      if( buffer2Length < headerLength ) {
+        ibuffer2 = (fortint*) realloc(ibuffer2,headerLength);
+        if( ibuffer2 == NULL ) {
+          printf("pbgxfind_: realloc failed\n");
+          return XFIND_ERROR;
+        }
+        buffer2Length = headerLength;
+      }
+    }
+    else {
+      ibuffer2 = (fortint*) malloc(headerLength);
+      if( ibuffer2 == NULL ) {
+        printf("pbgxfind_: malloc failed\n");
+        return XFIND_ERROR;
+      }
+      buffer2Length = headerLength;
+    }
+
+    totalLength2 =
+      pbggeth012_(filename,ibuffer2,buffer2Length,next,filename_len);
+
+    if( totalLength2 > 1 ) {
+
+      buffer2 = (unsigned char*) ibuffer2;
+      status = soffset012_(buffer2, &js0, &js1, &js2);
+      if( status ) return XFIND_ERROR;
+
+      if( totalLength == totalLength2 ) {
+        headerLength2 = (js1 - js0);
+        headerLength2 += THREEBYTELONG(buffer2+js1);
+        if( js2 != 0 ) headerLength2 += THREEBYTELONG(buffer2+js2);
+
+        if( headerLength == headerLength2 ) {
+          if( (memcmp((buffer1+is0),(buffer2+js0),(size_t)headerLength) == 0) )
+            return next;
+        }
+      }
+    }
+
+  }
+
+  return XFIND_ERROR;
+}
+
+fortint pbgxfind(fortint * grib1, _fcd filename, fortint filename_len) {
+  return pbgxfind_(grib1,filename,filename_len);
+}
+
+#define GRIB_TOO_SMALL -4
+
+fortint pbggeth012_(_fcd filename, fortint* buffer, fortint bufflen,
+                    fortint n, fortint filename_len) {
+/*
+// Gets section 0,1 and 2 for the nth GRIB product.
+*/
+integer index = n - 1;
+integer length, status;
+size_t offset;
+integer thisFile;
+FILE * fp;
+gribfile * file;
+
+  if( DEBUG1 ) {
+    _fcd pfile;
+    copyName(&pfile, filename, filename_len);
+    printf("pbggeth012: getting GRIB number %d in file %s\n",
+    (index+1), pfile);
+    free(pfile);
+  }
+
+  if( index >= 0 ) {
+    thisFile = pbginitInput(filename,filename_len);
+    file = currentFile(openFiles, thisFile);
+    if( index < file->count ) {
+
+      length = file->length[index];
+
+      if( DEBUG1 ) printf("pbggeth012: length of GRIB number %d = %d\n",
+                          (index+1), length);
+
+      if( length < bufflen ) return GRIB_TOO_SMALL;
+
+      offset = file->offset[index];
+
+      if( DEBUG1 ) printf("pbggeth012: offset of GRIB number %d = %d\n",
+                          (index+1), offset);
+
+      fp = file->fp;
+#ifdef FOPEN64
+      if( fseeko64( fp, offset, 0) ) {
+#else
+      if( fseek( fp, offset, 0) ) {
+#endif
+        perror("pbggeth012: error in fseek");
+        return FSEEK_ERROR;
+      }
+
+      status = fread(buffer, 1, bufflen, fp);
+      if( status != bufflen ) {
+        fprintf(stderr,"pbggeth012: error in fread\n");
+        return FREAD_ERROR;
+      }
+      
+      return length;
+    }
+  }
+
+  return INDEX_TOO_BIG;
+
+}
+
+#define ERROR(a,b) {perror(a);return b;}
+#define GRIB 0x47524942
+#define len3oct(p) ((((long)*(p))<<16) + (((long)*(p+1))<<8) + (long)*(p+2))
+#define BIT1 0x80
+#define BIT2 0x40
+#define BIT3 0x20
+#define BIT4 0x10
+#define BIT5 0x08
+#define BIT6 0x04
+#define BIT7 0x02
+#define BIT8 0x01
+
+static int grab(unsigned char * , unsigned char * , long ,long ,long * );
+
+fortint soffset012_(
+  unsigned char * buffer,
+  fortint* is0,
+  fortint* is1,
+  fortint* is2 ) {
+long s0, s1, s2, edition;
+int large = 0;
+int found = 0;
+int code = 0;
+long bytes_read = 0, advance;
+unsigned char p, edit_num, flag23;
+unsigned char size[3];
+int section0 = 8, section1, section2;
+long total;
+
+/*
+// Read bytes until "GRIB" found
+*/
+    do {
+      if( grab(buffer, &p, 1, 1, &bytes_read) != 0) return 1;
+      code = ( (code << 8) + p ) & 0xFFFFFFFF;
+      if (code == GRIB ) found = 1;
+    } while ( ! found );
+    s0 = bytes_read - 4;
+    bytes_read = 4;
+/*
+// Now find out which edition of GRIB is present (default is 1)
+*/
+    edition = 1;
+    s1 = s0 + 8;
+    if( (*(buffer+21-s0) == '\0') && (*(buffer+22-s0) == '\0') ) {
+      edition = -1;                            /* GRIB edition -1 */
+      s1 = s0;
+      section1 = 20;
+      section0 = 4;
+    }
+    else {
+      if( grab(buffer, size, 3, 1, &bytes_read) != 0) return 1;
+      total = len3oct(size);
+      if( total == 24 ) {
+/*
+// Move past the edition number
+*/
+        if( grab(buffer, &edit_num, 1, 1, &bytes_read) != 0) return 1;
+        edition = 0;                         /* GRIB edition 0 */
+        section1 = 24;
+        s1 = s0 + 4;
+        section0 = 4;
+      }
+    }
+
+    if( edition == 1 ) {
+/*
+// See if it is an extra large (wave) product
+*/
+      if( total > 0x800000 ) {
+        total = (total&0x7fffff) * 120;
+        large = 1;
+      }
+/*
+// Move past the edition number
+*/
+      if( grab(buffer, &edit_num, 1, 1, &bytes_read) != 0) return 1;
+/*
+// Read length of section 1
+*/
+      if( grab(buffer, size, 3, 1, &bytes_read) != 0) return 1;
+      section1 = len3oct(size);
+    }
+/*
+// Now figure out if section 2 is present
+*/
+    advance = 4;
+    bytes_read += advance;
+    if( grab(buffer, &flag23, 1, 1, &bytes_read) != 0) return 1;
+    section2 = flag23 & BIT1;
+
+/*
+// Advance to end of section 1
+*/
+    advance = section1 - (bytes_read - section0);
+    bytes_read += advance;
+/*
+// Read section 2 length if it is given
+*/
+    if( section2 ) {
+      s2 = s0 + bytes_read;
+      if( grab(buffer, size, 3, 1, &bytes_read) != 0) return 1;
+      section2 = len3oct(size);
+      advance = section2 - (bytes_read - section0 - section1);
+      bytes_read += advance;
+    }
+    else {
+      section2 = 0;
+      s2 = 0;
+    }
+/*
+// Success!
+*/
+    *is0 = (fortint) s0;
+    *is1 = (fortint) s1;
+    *is2 = (fortint) s2;
+    return 0;
+}
+
+static int grab(unsigned char * buffer, unsigned char * where, long size,long cnt,long * num_bytes_read)
+{
+long number = size*cnt;
+
+    memcpy(where, (buffer+(*num_bytes_read)), number);
+    *num_bytes_read += number;
+
+    return 0;
 }

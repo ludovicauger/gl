@@ -402,7 +402,7 @@ void *ODBI_prepare(void *vdb,
     }
 
   }
- finish:
+  /*  finish: */
   DRHOOK_END(0);
   return q;
 }

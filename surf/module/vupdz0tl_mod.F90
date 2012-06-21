@@ -1,0 +1,268 @@
+MODULE VUPDZ0TL_MOD
+CONTAINS
+SUBROUTINE VUPDZ0TL (KIDIA  , KFDIA  , KLON  ,&
+ & LDLAND , LDSICE ,&
+ & PUMLEV5  , PVMLEV5  , PTMLEV5  , PQMLEV5,&
+ & PAPHMS5, PGEOMLEV5, PUSTR5 , PVSTR5,&
+ & PAHFS5 , PEVAP5 , PTSM1M5, PZ0M5,&
+ & PZ0H5  , PZ0Q5  , PBUO5  , PZDL5,&
+ & PUMLEV   , PVMLEV   , PTMLEV   , PQMLEV, &
+ & PAPHMS , PGEOMLEV , PUSTR  , PVSTR, &
+ & PAHFS  , PEVAP  , PTSM1M , PZ0M , &
+ & PZ0H   , PZ0Q   , PBUO   , PZDL)  
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOS_EXC   ,ONLY : RKAP     ,RCHAR    ,RZ0ICE   ,REPDU2   ,&
+ & REPUST   ,RNUM     ,RNUH     ,RNUQ     ,RPARZI  
+USE YOS_CST   ,ONLY : RG       ,RD       ,RCPD     ,RETV
+
+!     ------------------------------------------------------------------
+
+!**   *VUPDZ0TL*- COMPUTES Z0M,Z0H,Z0Q OVER SEA; SETS Z0H,Z0Q OVER LAND
+!                   (Tangent linear)
+
+!     P. Viterbo   ECMWF    22/06/2005     Externalise surf
+
+!     based on
+
+!     J.F. MAHFOUF          E.C.M.W.F.    02/10/95
+
+!     adapted from
+
+!     A.C.M. BELJAARS       E.C.M.W.F.    26/03/90.
+
+!     PURPOSE
+!     -------
+
+!     DERIVE Z0M,Z0H AND Z0Q FROM SURFACE FLUXES OVER SEA, SET Z0H AND
+!     Z0Q OVER LAND AND DERIVE THE BUOYANCY FLUX.
+!     (THE T-1 VALUES ARE UPDATED WITH FLUXES FROM THE PREVIOUS TIME
+!      STEP)
+
+!     INTERFACE
+!     ---------
+
+!     *VUPDZ0TL* IS CALLED BY *SURFEXCDRIVERTL*
+
+!     INPUT PARAMETERS (INTEGER):
+
+!     *KIDIA*        START OF LOOPS
+!     *KFDIA*        END OF LOOPS
+!     *KLON*         NUMBER OF POINTS IN PACKET
+
+!     INPUT PARAMETER (LOGICAL):
+
+!     *LDLAND*       TRUE OVER LAND
+!     *LDSICE*       TRUE OVER SEA ICE
+
+!     INPUT PARAMETERS (REAL):
+
+!     *PUMLEV5*        WIND X-COMPONENT AT T-1  (trajectory)
+!     *PVMLEV5*        WIND Y-COMPONENT AT T-1  (trajectory)
+!     *PTMLEV5*        TEMPERATURE AT T-1       (trajectory)
+!     *PQMLEV5*        SPECIFIC HUMUDITY AT T-1 (trajectory)
+!     *PAPHMS5*      PRESSURE AT T-1          (trajectory)
+!     *PGEOMLEV5*      GEOPOTENTIAL T-1         (trajectory)
+!     *PUSTR5*       X-STRESS                 (trajectory)
+!     *PVSTR5*       Y-STRESS                 (trajectory)
+!     *PAHFS5*       SENSIBLE HEAT FLUX       (trajectory)
+!     *EVAP5*        MOISTURE FLUX            (trajectory)
+!     *PTSM1M5*      SURFACE TEMPERATURE      (trajectory)
+
+!     *PUMLEV*         WIND X-COMPONENT AT T-1
+!     *PVMLEV*         WIND Y-COMPONENT AT T-1
+!     *PTMLEV*         TEMPERATURE AT T-1
+!     *PQMLEV*         SPECIFIC HUMUDITY AT T-1
+!     *PAPHMS*       PRESSURE AT T-1
+!     *PGEOMLEV*       GEOPOTENTIAL T-1
+!     *PUSTR*        X-STRESS
+!     *PVSTR*        Y-STRESS
+!     *PAHFS*        SENSIBLE HEAT FLUX
+!     *EVAP*         MOISTURE FLUX
+!     *PTSM1M*       SURFACE TEMPERATURE
+
+!     OUTPUT PARAMETERS (REAL):
+
+!     *PZ0M5*        NEW AERODYNAMIC ROUGHNESS LENGTH  (trajectory)
+!     *PZ0H5*        NEW ROUGHNESS LENGTH FOR HEAT     (trajectory)
+!     *PZ0Q5*        NEW ROUGHNESS LENGTH FOR MOISTURE (trajectory)
+!     *PBUO5*        BUOYANCY FLUX                     (trajectory)
+!     *PZDL5*        Z/L AT LOWEST MODEL LEVEL         (trajectory)
+
+!     *PZ0M*         NEW AERODYNAMIC ROUGHNESS LENGTH
+!     *PZ0H*         NEW ROUGHNESS LENGTH FOR HEAT
+!     *PZ0Q*         NEW ROUGHNESS LENGTH FOR MOISTURE
+!     *PBUO*         BUOYANCY FLUX
+!     *PZDL*         Z/L AT LOWEST MODEL LEVEL
+
+!     METHOD
+!     ------
+
+!     SEE DOCUMENTATION
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+LOGICAL           ,INTENT(IN)    :: LDLAND(:) 
+LOGICAL           ,INTENT(IN)    :: LDSICE(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQMLEV5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHMS5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOMLEV5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSTR5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSTR5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVAP5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSM1M5(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0M5(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0H5(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0Q5(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUO5(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZDL5(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHMS(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSTR(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSTR(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFS(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVAP(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSM1M(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0M(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0H(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0Q(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUO(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZDL(:) 
+
+REAL(KIND=JPRB) :: ZCHAR(KLON)
+
+INTEGER(KIND=JPIM) :: JL
+
+REAL(KIND=JPRB) :: Z1S, Z1S5, ZCON2, ZDU2, ZDU25, ZIPBL, ZRO,&
+ & ZRO5, ZROWQ, ZROWQ5, ZROWT, ZROWT5, ZUST, &
+ & ZUST2, ZUST25, ZUST4, ZUST45, ZUST5, ZWST2, &
+ & ZWST25  
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+!*       1.     INITIALIZE CONSTANTS
+!               ---------- ----------
+
+IF (LHOOK) CALL DR_HOOK('VUPDZ0TL_MOD:VUPDZ0TL',0,ZHOOK_HANDLE)
+ZCHAR(:) = RCHAR
+
+ZCON2 = 2.0_JPRB/3._JPRB
+
+!     PBL HEIGHT FOR W* - EFFECT
+
+ZIPBL = RPARZI
+
+!     ------------------------------------------------------------------
+
+!*         2.      STABILITY PARAMETERS AND UPDATING OF SEA SURFACE
+!                  ROUGHNESS LENGTHS
+
+DO JL = KIDIA, KFDIA
+  ZRO  = PAPHMS (JL)/&
+   & (RD*PTMLEV5(JL)*   (1.0_JPRB+RETV*PQMLEV5(JL))   ) -&
+   & PAPHMS5(JL)*PTMLEV(JL)/&
+   & (RD*PTMLEV5(JL)**2*(1.0_JPRB+RETV*PQMLEV5(JL))   ) -&
+   & PAPHMS5(JL)*RETV*PQMLEV(JL)/&
+   & (RD*PTMLEV5(JL)   *(1.0_JPRB+RETV*PQMLEV5(JL))**2)   
+  ZRO5 = PAPHMS5(JL)/(RD*PTMLEV5(JL)*(1.0_JPRB+RETV*PQMLEV5(JL)))
+  ZROWQ  = PEVAP (JL)
+  ZROWQ5 = PEVAP5(JL)
+  ZROWT  = PAHFS (JL)/RCPD
+  ZROWT5 = PAHFS5(JL)/RCPD
+  Z1S = -RETV
+  PBUO (JL) = -RG*(RETV*ZROWQ +ZROWT /PTSM1M5(JL) -&
+   & ZROWT5*PTSM1M(JL)/PTSM1M5(JL)**2) /ZRO5   +&
+   & RG*(RETV*ZROWQ5+ZROWT5/PTSM1M5(JL))*ZRO/ZRO5**2      
+  PBUO5(JL) = -RG*(RETV*ZROWQ5+ZROWT5/PTSM1M5(JL))/ZRO5
+  ZUST4  = 2*PUSTR (JL)*PUSTR5(JL)+2*PVSTR (JL)*PVSTR5(JL)
+  ZUST45 =   PUSTR5(JL)**2          +PVSTR5(JL)**2
+
+!     APPLY W* CORRECTION
+
+  IF (PBUO5(JL) > 0.0_JPRB) THEN
+    ZWST2  = ZCON2*ZIPBL*PBUO (JL)*(ZIPBL*PBUO5(JL))**(ZCON2-1.0_JPRB)
+    ZWST25 =                       (ZIPBL*PBUO5(JL))**ZCON2
+    Z1S  = 2.0_JPRB*(PUMLEV (JL)*PUMLEV5(JL)+&
+     & PVMLEV (JL)*PVMLEV5(JL))  
+    Z1S5 = PUMLEV5(JL)**2+PVMLEV5(JL)**2
+    IF (REPDU2 >= Z1S5) THEN
+      ZDU2  = 0.0_JPRB
+      ZDU25 = REPDU2
+    ELSE
+      ZDU2  = Z1S
+      ZDU25 = Z1S5
+    ENDIF
+    ZUST4 =    ZUST4 *((ZDU25+ZWST25)/ZDU25)**2 +&
+     & 2.0_JPRB*ZUST45*ZWST2 *(ZDU25+ZWST25)/ZDU25**2 -&
+     & 2.0_JPRB*ZUST45*ZWST25*ZDU2*(ZDU25+ZWST25)/ZDU25**3        
+    ZUST45 =   ZUST45*((ZDU25+ZWST25)/ZDU25)**2
+  ENDIF
+
+  Z1S  =  ZUST4/(2.0_JPRB*SQRT(ZUST45))
+  Z1S5 =           SQRT(ZUST45)
+  ZUST2  = (Z1S *ZRO5-Z1S5*ZRO)/ZRO5**2
+  ZUST25 =  Z1S5/ZRO5
+  Z1S  = ZUST2/(2.0_JPRB*SQRT(ZUST25))
+  Z1S5 =           SQRT(ZUST25)
+  IF (Z1S5 >= REPUST) THEN
+    ZUST  = Z1S
+    ZUST5 = Z1S5
+  ELSE
+    ZUST  = 0.0_JPRB
+    ZUST5 = REPUST
+  ENDIF
+  Z1S  = -RKAP*PGEOMLEV (JL)
+  Z1S5 = -RKAP*PGEOMLEV5(JL)
+  PZDL (JL) = (Z1S *PBUO5(JL) + Z1S5*PBUO (JL))/(RG*ZUST5**3) -&
+   & 3._JPRB*ZUST*(Z1S5*PBUO5(JL))/(RG*ZUST5**4)  
+  PZDL5(JL) =          (Z1S5*PBUO5(JL))/(RG*ZUST5**3)
+
+  IF (LDLAND(JL)) THEN
+
+!        PZ0M RETAINS ITS LAND VALUE
+!        PZ0H RETAINS ITS LAND VALUE
+
+    PZ0Q (JL) = PZ0H (JL)
+    PZ0Q5(JL) = PZ0H5(JL)
+  ELSE
+    IF (LDSICE(JL)) THEN
+      PZ0M (JL) = 0.0_JPRB
+      PZ0M5(JL) = RZ0ICE
+      PZ0H (JL) = 0.0_JPRB
+      PZ0H5(JL) = RZ0ICE
+      PZ0Q (JL) = 0.0_JPRB
+      PZ0Q5(JL) = RZ0ICE
+    ELSE
+
+!        C :  - VERTICAL DIFFUSION AT ALL MODEL LEVELS
+!             - Z0M, Z0H, Z0Q WITH NU/U* SCALING AT LOW WIND SPEEDS
+!               AND Z0M=0.018(U*)**2/G AT HIGH WIND SPEED
+
+      PZ0M (JL) = -RNUM*ZUST/ZUST5**2+(ZCHAR(JL)/RG)*ZUST2
+      PZ0M5(JL) =  RNUM     /ZUST5+   (ZCHAR(JL)/RG)*ZUST25
+      PZ0H (JL) = -RNUH*ZUST/ZUST5**2
+      PZ0H5(JL) =  RNUH      /ZUST5
+      PZ0Q (JL) = -RNUQ*ZUST/ZUST5**2
+      PZ0Q5(JL) =  RNUQ     /ZUST5
+    ENDIF
+  ENDIF
+ENDDO
+IF (LHOOK) CALL DR_HOOK('VUPDZ0TL_MOD:VUPDZ0TL',1,ZHOOK_HANDLE)
+END SUBROUTINE VUPDZ0TL
+END MODULE VUPDZ0TL_MOD

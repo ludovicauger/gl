@@ -2,6 +2,13 @@
 
 set -eu
 
+alias cd='\cd'
+alias rm='\rm'
+alias cp='\cp'
+alias ln='\ln'
+alias ls='\ls'
+alias mv='\mv'
+
 USAGE="Usage: $0 [-a ARCH]"
 
 errflg=0
@@ -27,43 +34,79 @@ makearch=make.$ARCH
 makerootdir=make.rootdir
 
 rm -f $makearch
-cat /dev/null > $makearch
+ln -s odb/scripts/$makearch .
 
-rm -f makefile make.dep.none make.extra make_depend make_install make_fclibs
+rm -f makefile make.dep.none make.extra make_depend make_install make_fclibs 
+rm -f make_lib make_shlib mygrep
 ln -s odb/scripts/makefile .
 ln -s odb/scripts/make.dep.none .
 ln -s odb/scripts/make.extra .
 ln -s odb/scripts/make_depend .
 ln -s odb/scripts/make_install .
 ln -s odb/scripts/make_fclibs .
+ln -s odb/scripts/make_lib .
+ln -s odb/scripts/make_shlib .
+ln -s odb/scripts/mgrep mygrep
 chmod a+rx odb/scripts/make_depend
 chmod a+rx odb/scripts/make_install
 chmod a+rx odb/scripts/make_fclibs
+chmod a+rx odb/scripts/make_lib
+chmod a+rx odb/scripts/make_shlib
+chmod a+rx odb/scripts/mgrep
 
 rm -f $makerootdir
 echo "ROOTDIR=." > $makerootdir
 
-if [[ -r odb/scripts/$makearch ]] ; then
+if [[ -f $makearch ]] ; then
   #-- Search for ARCH, if any
   rc=0
-  egrep "^ARCH=" odb/scripts/$makearch >/dev/null 2>&1 || rc=$?
+  egrep "^ARCH=" $makearch >/dev/null 2>&1 || rc=$?
   if [[ $rc -eq 0 ]] ; then # Found
-    egrep "^ARCH=" odb/scripts/$makearch >> $makerootdir
+    egrep "^ARCH=" $makearch >> $makerootdir
   fi
   #-- Search for SHELL, if any
   rc=0
-  egrep "^SHELL=" odb/scripts/$makearch >/dev/null 2>&1 || rc=$?
+  egrep "^SHELL=" $makearch >/dev/null 2>&1 || rc=$?
   if [[ $rc -eq 0 ]] ; then # Found
-    egrep "^SHELL=" odb/scripts/$makearch >> $makerootdir
+    egrep "^SHELL=" $makearch >> $makerootdir
   fi
   #-- Search for MODUPCASE and MOD_EXT, if any
   rc=0
-  egrep "^(MODUPCASE|MOD_EXT)=" odb/scripts/$makearch >/dev/null 2>&1 || rc=$?
+  egrep "^(MODUPCASE|MOD_EXT)=" $makearch >/dev/null 2>&1 || rc=$?
   if [[ $rc -eq 0 ]] ; then # Found
-    egrep "^(MODUPCASE|MOD_EXT)=" odb/scripts/$makearch >> $makerootdir
+    egrep "^(MODUPCASE|MOD_EXT)=" $makearch >> $makerootdir
+  fi
+  #-- Search for gmake syntax from architecture depended compiler flag file
+  rc=0
+  egrep '^(ifeq|MAKE=gmake)' $makearch >/dev/null 2>&1 || rc=$?
+  if [[ $rc -eq 0 ]] ; then # GNU-make syntax found
+    echo "MAKE=gmake" >>   $makerootdir
+  else                      # Use regular 'make' unless 'whence gmake' finds the real McCoy
+    mccoy=$(whence gmake || echo "")
+    if [[ "$mccoy" = "" ]] || [[ ! -x "$mccoy" ]] ; then
+      echo "MAKE=make"  >>   $makerootdir
+    else
+      echo "MAKE=$mccoy"  >>   $makerootdir
+    fi
   fi
 fi
 
-make ARCH=$ARCH -i fclibs
+make=$(egrep ^MAKE= $makerootdir | tail -1 | perl -pe 's/^MAKE=(\S+).*/$1/')
 
-make ARCH=$ARCH depend
+if [[ "$make" != "" ]] ; then
+  make=$(whence $make || echo "")
+fi
+
+if [[ "$make" = "" ]] ; then
+  make=make
+fi
+
+if [[ "$ARCH" = vpp5000 ]] || [[ "$ARCH" = VPP5000 ]] ; then
+# make ... fclibs apparently broken for VPP5000 ;-(
+  echo "***Warning: make_fclibs broken for $ARCH" >&2
+  echo " " > ./ODB_FCLIBS
+else
+  $make ARCH=$ARCH -i fclibs
+fi
+
+$make ARCH=$ARCH depend

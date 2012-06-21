@@ -1,7 +1,7 @@
 SUBROUTINE SUJBGPTOMAT (KSCALE,KNUMB,YD_PVC,PLON,PLAT,KGPTOMAT)
 
-!      SUJBWAVVC - Calculate which matrix each gridpoint updates
-!                  during the calculation of the wavelet Jb statistics file
+!      SUJBGPTOMAT Determine which matrix is updated by each gridpoint
+!                  in the wavelet Jb statistics calculation
 
 !     Arguments :
 !     -----------

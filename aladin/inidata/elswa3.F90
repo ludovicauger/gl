@@ -152,10 +152,15 @@ DO JGPBLKS=1,NGPBLKS
         ZGT3GMVS(IND,1:YT0%NDIMS)=GMVS(JPROMA,1:YT0%NDIMS,JGPBLKS) 
         ICPL=0 
         DO JFL=1,YGFL%NUMFLDS 
-          IF (YGFLC(JFL)%LCOUPLING) THEN 
+          IF (YGFLC(JFL)%NCOUPLING==1) THEN 
+          ! if we couple in a normal way
             ICPL=ICPL+1 
             ZGT3GFL(IND,1:NFLEVG,ICPL)= &
              & GFL(JPROMA,1:NFLEVG,YGFLC(JFL)%MP,JGPBLKS)   
+          ELSEIF (YGFLC(JFL)%NCOUPLING==-1) THEN
+          ! or if we couple with a refence value for coupling
+            ICPL=ICPL+1
+            ZGT3GFL(IND,1:NFLEVG,ICPL)=YGFLC(JFL)%REFVALC
           ENDIF 
         ENDDO 
       ENDIF 

@@ -389,6 +389,7 @@
 #define MDB_LAT_AT_RADAR_STATION o_(it)%mdb_lat_at_radar_station
 #define MDB_LON_AT_RADAR_STATION o_(it)%mdb_lon_at_radar_station
 #define MDB_POLARISATION_AT_RADAR_BODY o_(it)%mdb_polarisation_at_radar_body
+#define MDB_AZIMUTH_AT_RADAR_BODY o_(it)%mdb_azimuth_at_radar_body
 #define MDB_PRESS_AT_RADAR_BODY o_(it)%mdb_press_at_radar_body
 #define MDB_Q1_AT_RADAR_BODY o_(it)%mdb_q1_at_radar_body
 #define MDB_Q2_AT_RADAR_BODY o_(it)%mdb_q2_at_radar_body
@@ -432,3 +433,9 @@
 #define MDB_CO2INC_T_AT_ATOVS_PRED       o_(it)%mdb_co2inc_t_at_atovs_pred
 #define MDB_CO2_T_AT_ATOVS_PRED          o_(it)%mdb_co2_t_at_atovs_pred
 #define MDB_TROPO_AT_ATOVS_PRED          o_(it)%mdb_tropo_at_atovs_pred
+!*** Ensemble Data Assimilation (enda) by Sami Saarinen [26/08/2005]
+#define MDB_ENDA_MEMBER_AT_DESC        o_(it)%mdb_enda_member_at_desc
+#define MDB_ENDA_COUNT_AT_HDR          o_(it)%mdb_enda_count_at_hdr
+#define MDB_ENDA_COUNT_AT_BODY         o_(it)%mdb_enda_count_at_body
+!*** Dialing country code for the future speedup of SELECT ... WHERE inside(lat,lon,'country_name') [28/09/2005/SS]
+#define MDBCCODE o_(it)%mdbccode

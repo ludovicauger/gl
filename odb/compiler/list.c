@@ -103,3 +103,73 @@ add_list(const char *p)
   }
   return list;
 }
+
+
+PUBLIC ODB_linklist *
+manage_linklist(int function,
+		const char *lhs, const char *rhs, int type)
+{
+  static ODB_linklist *linklist = NULL;
+  ODB_linklist *retlist = NULL;
+
+  switch (function) {
+  case FUNC_LINKLIST_ADD:
+    if (lhs && rhs) {
+      ODB_linklist *plinklist;
+      if (!linklist) CALLOC(linklist,1); /* Start constructing it now */
+      plinklist = linklist;
+      while (plinklist) {
+	if (plinklist->n_rhs == 0 || 
+	    (plinklist->type == type && strequ(plinklist->lhs,lhs))) {
+	  if (plinklist->n_rhs == 0) { /* An empty slot */
+	    plinklist->type = type;
+	    plinklist->lhs = STRDUP(lhs);
+	    ALLOC(plinklist->rhs,1);
+	    plinklist->last_rhs = plinklist->rhs;
+	  }
+	  else { /* plinklist->type == type && strequ(plinklist->lhs,lhs) */
+	    ALLOC(plinklist->last_rhs->next,1);
+	    plinklist->last_rhs = plinklist->last_rhs->next;
+	  }
+	  plinklist->last_rhs->name = STRDUP(rhs);
+	  plinklist->last_rhs->next = NULL;
+	  plinklist->n_rhs++;
+	  retlist = plinklist;
+	  break;
+	}
+	if (!plinklist->next) CALLOC(plinklist->next,1);
+	plinklist = plinklist->next;
+      } /* while (plinklist) */
+    } /* if (lhs && rhs) */
+    break;
+
+  case FUNC_LINKLIST_START:
+    retlist = linklist;
+    break;
+
+  case FUNC_LINKLIST_QUERY:
+    if (lhs && rhs) {
+      ODB_linklist *plinklist = linklist;
+      while (plinklist) {
+	if (plinklist->n_rhs > 0 && 
+	    plinklist->type == type && strequ(plinklist->lhs,lhs)) {
+	  /* Loop over all rhs-(table)names */
+	  struct _rhs_t *first_rhs = plinklist->rhs;
+	  while (first_rhs) {
+	    if (strequ(first_rhs->name,rhs)) {
+	      retlist = plinklist;
+	      break;
+	    }
+	    first_rhs = first_rhs->next;
+	  } /* while (first_rhs) */
+	  break;
+	}
+	plinklist = plinklist->next;
+      } /* while (plinklist) */
+    } /* if (lhs && rhs) */
+    break;
+
+  } /* switch (function) */
+
+  return retlist;
+}

@@ -14,6 +14,8 @@
 !       The second set considers, besides the two cases water and ice 
 !       also a mix of both for the temperature range RTICE < T < RTWAT.
 !       This set contains FOEALFA,FOEEWM,FOEDEM,FOELDCPM and FOELHM.
+!       FKOOP modifies the ice saturation mixing ratio for homogeneous 
+!       nucleation
 
 !       Depending on the consideration of mixed phases either the first 
 !       set (e.g. surface, post-processing) or the second set 
@@ -149,9 +151,17 @@ FOELHMCU ( PTARE ) =&
 !     Pressure of water vapour at saturation
 !     This one is for the WMO definition of saturation, i.e. always
 !     with respect to water.
+!     
+!     Duplicate to FOEELIQ and FOEEICE for separate ice variable
+!     FOEELIQ always respect to water 
+!     FOEEICE always respect to ice 
+!     (could use FOEEW and FOEEWMO, but naming convention unclear)
+
 #endif
-REAL(KIND=JPRB) :: FOEEWMO
+REAL(KIND=JPRB) :: FOEEWMO, FOEELIQ, FOEEICE 
 FOEEWMO( PTARE ) = R2ES*EXP(R3LES*(PTARE-RTT)/(PTARE-R4LES))
+FOEELIQ( PTARE ) = R2ES*EXP(R3LES*(PTARE-RTT)/(PTARE-R4LES))
+FOEEICE( PTARE ) = R2ES*EXP(R3IES*(PTARE-RTT)/(PTARE-R4IES))
 
 REAL(KIND=JPRB) :: FOEEWM_V,FOEEWMCU_V,FOELES_V,FOEIES_V
 REAL(KIND=JPRB) :: EXP1,EXP2

@@ -302,6 +302,7 @@
       IF ( LERS1UWI    ) CLTYPO(33) = '.T.'
 !      IF ( LQUIKSCAT   ) CLTYPO(34) = '.T.'
       IF ( LAIRSBT     ) CLTYPO(35) = '.T.'
+      IF ( LGPSSOL     ) CLTYPO(37) = '.T.'
 
       IF ( LZONEA ) THEN
         WRITE (CLIMP1(23:26),'(I4)') INT(ALANZA)
@@ -689,6 +690,7 @@
       IF ( LERS1UWI    ) WRITE (CLNBOB(33),'(I6)') NBERS1UWI
 !      IF ( LQUIKSCAT   ) WRITE (CLNBOB(34),'(I6)') NBQUIKSCAT
       IF ( LAIRSBT     ) WRITE (CLNBOB(35),'(I6)') NBAIRSBT
+      IF ( LGPSSOL     ) WRITE (CLNBOB(37),'(I6)') NBGPSSOL
 
 !-----------------------------------------------------------------------
 
@@ -705,11 +707,11 @@
       IF ( LCUTOFF ) WRITE (NULOUT,415) NDIFFCO,CDATFIN(4)
       WRITE (NULOUT,402)
       WRITE (NULOUT,403) (CLTYPO(J),J=1,9),(CLTYPO(J),J=11,33),
-     &                    CLTYPO(35)
+     &                    CLTYPO(35),CLTYPO(37)
       WRITE (NULOUT,404) CLIMP5,CLIMP1,CLIMP2,CLIMP3,CLIMP4
       WRITE (NULOUT,405)
       WRITE (NULOUT,403) (CLNBOB(J),J=1,9),(CLNBOB(J),J=11,33),
-     &                    CLNBOB(35)
+     &                    CLNBOB(35),CLNBOB(37)
       WRITE (NULOUT,411) CLSODAT,CLRH2Q,CLFTSY,CLCUTOFF,CLGEOPO,NINIT,
      &                   CLSSMIECH,NSSMISAUT,CLAMSUAECH,NAMSUASAUT,
      &                   CLAMSUBECH,NAMSUBSAUT,CLHIRSECH,NHIRSSAUT
@@ -901,7 +903,7 @@
      &  '  SSMI',7X,': ',A6,'   SSMICE     : ',A6,/,'  TOVSHIRS   : ',
      &  A6,'   TOVSMSU    : ',A6,'   TOVSAMSUA  : ',A6,'   TOVSAMSUB ',
      &  ' : ',A6,/,'  CYCLONE    : ',A6,/,'  ERS1UWI    : ',A6,
-     &  '   AIRSBT     : ',A6,/)
+     &  '   AIRSBT     : ',A6,'   GPSSOL     : ',A6,/)
  404  FORMAT('     Zones geographiques de recherche ',//,
      &       A90,//,A90,/,A90,/,A90,/,A90,/)
  405  FORMAT(/,'     Nombres maximum de messages a extraire ')

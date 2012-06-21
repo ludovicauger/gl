@@ -61,6 +61,14 @@ Subroutine rtlimb_intex_ad(    &
 
   If (lhook) Call dr_hook('RTLIMB_INTEX_AD',0,zhook_handle)
 
+  If ( klevi == 1 ) Then
+    Do jkf = 1, klevf
+      veci_ad(1) = veci_ad(1) + vecf_ad(jkf)
+    End Do
+    If (lhook) Call dr_hook('RTLIMB_INTEX_AD',1,zhook_handle)
+    Return
+  End If
+
   slope_ad = 0.0_jprb
   t1_ad = 0.0_jprb
   t2_ad = 0.0_jprb

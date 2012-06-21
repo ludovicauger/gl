@@ -64,6 +64,8 @@ SUBROUTINE SUEGEO1(PGM,PGNORX,PGNORY,PGELAM,PGELAT)
 !        J-D Gril : 04-11-16  calls modif. for Mercator Rotated/tilted
 !    S. Ivatek-Sahdan : 04-12-03 Initialization of ERPK for LAT-LON e923
 !        F. Bouyssel 05-03-01: REFLRHC
+!        J-D Gril : 06-01-31 Initialization at 0,0 of ELAT0,ELON0
+!                   for latlon Clim Files
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -427,7 +429,8 @@ IF (LMAP) THEN
     WRITE(NULOUT,*) 'PGNORY_NE(',NDLUXG,',',NDGUXG,') = ',PGNORY(NDLUXG,NDGUXG)
 
   ELSE
-
+    ELON0 = 0.0_JPRB
+    ELAT0 = 0.0_JPRB
     EDELX=EDELX/ZRDTODG
     EDELY=EDELY/ZRDTODG
     ELON1 = ELONC-REAL(NDLUXG-NDLUNG,JPRB)*EDELX*0.5_JPRB

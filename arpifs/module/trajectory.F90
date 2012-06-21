@@ -24,11 +24,12 @@ MODULE TRAJECTORY
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0, ONLY: LIFSTRAJ, LSLAG, LSPRT, NSTART, NSTOP
+USE YOMCT0, ONLY: LIFSTRAJ, LIFSMIN, LSLAG, LSPRT, NSTART, NSTOP
 USE YOMCT0B,ONLY: LECMWF
 USE YOPHNC, ONLY: LETRAJP
 USE YOMNMIA,ONLY: NITNMI
 USE YOMDYN, ONLY: TSTEP
+USE YOMVAR, ONLY: MUPTRA, NUPTRA
 USE YOMLUN, ONLY: NULOUT
 USE YOMGRB, ONLY: NGRBSTL1, NGRBSTL2, NGRBSTL3, NGRBSTL4, &
  & NGRBSWL1, NGRBSWL2, NGRBSWL3, NGRBSWL4, &
@@ -38,10 +39,12 @@ USE grib_header_def
 
 USE TRAJ_DATA, ONLY: LTRAJSAVE, LTRAJSLAG, LTRAJPHYS, LTRAJCST,&
  & LTRAJGP, LTRAJHR, LREADGPTRAJ, TSTEP_TRAJ, NSMAX_TRAJ,&
+ & NSMAX_BACKGR00, NSMAX_BACKGR01, NSMAX_BACKGR02, NSMAX_BACKGR03, &
  & LTRAJHR_ALTI,LTRAJHR_SURF, &
  & NGP5, MTRAJSFC, NTRAJ_CST, MTRAJCST, LTRAJALLOC, MSTART,&
  & NSTEPTRAJ, MSTEPTRAJW, MSTEPTRAJR, LPRTTRAJ, LTRAJRESET, &
- & mtype_surf_traj, traj_grib, mtype_main3_traj, mtype_main2_traj, main_grib
+ & mtype_surf_traj, traj_grib, mtype_main3_traj, mtype_main2_traj, &
+ & main_grib, backgr_grib
 USE TRAJ_MAIN
 USE TRAJ_SURFACE
 USE TRAJ_PHYSICS
@@ -53,6 +56,7 @@ PRIVATE
 PUBLIC LTRAJSAVE, LTRAJSLAG, LTRAJPHYS, LTRAJCST, &
  & LTRAJGP, LTRAJHR, LREADGPTRAJ, TSTEP_TRAJ, NSMAX_TRAJ, &
  & LTRAJHR_ALTI,LTRAJHR_SURF, &
+ & NSMAX_BACKGR00, NSMAX_BACKGR01, NSMAX_BACKGR02, NSMAX_BACKGR03, &
  & ALLOCATE_TRAJECTORY, DEALLOCATE_TRAJECTORY, &
  & READ_TRAJECTORY, &
  & STORE_TRAJ_MAIN, GET_TRAJ_SPEC, GET_TRAJ_GRID, &
@@ -136,36 +140,43 @@ END SUBROUTINE DEALLOCATE_TRAJECTORY
 
 !-----------------------------------------------------------------------
 
-SUBROUTINE READ_TRAJECTORY(kstep,LD_LASTRAJ,LDREADGPTRAJ)
+SUBROUTINE READ_TRAJECTORY(kstep,LD_LASTRAJ,LDREADGPTRAJ,LDBACKGR)
 
 INTEGER(KIND=JPIM), INTENT(IN) :: kstep
 LOGICAL, INTENT(IN) :: LD_LASTRAJ,LDREADGPTRAJ
+LOGICAL, OPTIONAL,INTENT(IN) :: LDBACKGR
 
 INTEGER(KIND=JPIM) :: istep
+LOGICAL :: LLBACKGR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('TRAJECTORY:READ_TRAJECTORY',0,ZHOOK_HANDLE)
 
+LLBACKGR = .FALSE.
+IF(PRESENT(LDBACKGR)) LLBACKGR=LDBACKGR
 istep=MSTEPTRAJW(kstep)
 
 IF (istep>0) THEN
   ! LDREADGPTRAJ=.T.:  Read both upperair q (and O3) plus surface grid point fields 
   ! LDREADGPTRAJ=.F.:  Only read surface grid point fields 
 
-  IF (LTRAJHR_SURF) THEN
+  IF (.NOT.LLBACKGR.AND.LTRAJHR_SURF) THEN
     CALL read_traj_sfc(istep)
   ENDIF
 
 ! Read main trajectory either in grid point space or spectral space
+! Read the background state for the initial time step (kstep=1),
+! except for the first minimization
 
   IF (LTRAJHR_ALTI) THEN
     IF (LDREADGPTRAJ) THEN
-      CALL read_traj_grid(istep,LD_LASTRAJ)
+      CALL read_traj_grid(istep,LD_LASTRAJ,LDBACKGR=LLBACKGR)
     ENDIF
-    CALL read_traj_spec(istep,LD_LASTRAJ)
+    CALL read_traj_spec(istep,LD_LASTRAJ,LDBACKGR=LLBACKGR)
   ENDIF
 ENDIF
-IF (LPRTTRAJ) WRITE(NULOUT,*)'GREPTRAJ READ_TRAJECTORY: istep=',istep,LD_LASTRAJ
+IF (LPRTTRAJ) WRITE(NULOUT,*)'GREPTRAJ READ_TRAJECTORY: istep=', &
+ & istep,LD_LASTRAJ,LLBACKGR
 
 IF (LHOOK) CALL DR_HOOK('TRAJECTORY:READ_TRAJECTORY',1,ZHOOK_HANDLE)
 END SUBROUTINE READ_TRAJECTORY
@@ -174,8 +185,10 @@ END SUBROUTINE READ_TRAJECTORY
 
 SUBROUTINE INIT_TRAJECTORY
 
-INTEGER(KIND=JPIM) :: itsteplr,itstephr,itime,i
+INTEGER(KIND=JPIM) :: itsteplr,itstephr,itime,i,jupdate,ifirst,ilast
 CHARACTER(LEN=9) :: CL_CFILE
+CHARACTER(LEN=11) :: clupd_file
+CHARACTER(LEN=2) :: clupdate
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! Initialize controls for the trajectory
@@ -205,10 +218,6 @@ DO i=nstart,nstop
 ENDDO
 MSTART=MSTEPTRAJW(nstart)
 
-write(NULOUT,*)'GREPTRAJ: NSTEPTRAJ=',NSTEPTRAJ
-DO i=nstart-nitnmi,nstop
-  write(NULOUT,*)'GREPTRAJ: MSTEPTRAJ(',i,')=',MSTEPTRAJW(i),MSTEPTRAJR(i)
-ENDDO
 write(NULOUT,*)'GREPTRAJ: MSTART=',MSTART
 
 ! Initialize GRIB parameters
@@ -253,6 +262,31 @@ IF (LTRAJHR) THEN
     CALL allocate_grib_header(main_grib)
     CL_CFILE='main_gg'
     CALL init_grib_header(CL_CFILE,.true.,main_grib)
+
+    !==================================================================
+    ! ky: has this part to go under LTRAJHR_ALTI?
+    IF ((LIFSTRAJ .AND. NUPTRA==0) .OR. LIFSMIN) THEN
+      ! The background state is required at all resolutions used from 
+      ! nuptra=0 to nuptra=muptra-1. 
+      ! This is controlled by the file links in the script ifstraj.
+
+      IF (LIFSTRAJ) THEN
+        ifirst=0
+        ilast=MUPTRA-1
+      ELSE
+        ifirst=nuptra
+        ilast=nuptra
+      ENDIF
+      if (allocated(backgr_grib)) deallocate(backgr_grib)
+      allocate (backgr_grib(ifirst:ilast))
+      do jupdate=ifirst,ilast
+        CALL allocate_grib_header(backgr_grib(jupdate))
+        write(clupdate,'(I2.2)')jupdate
+        clupd_file='backgr_gg'//clupdate
+        CALL init_grib_header(clupd_file,.true.,backgr_grib(jupdate))
+      enddo
+    ENDIF
+    !==================================================================
 
     ALLOCATE(mtype_main3_traj(2))
     ALLOCATE(mtype_main2_traj(1)) 

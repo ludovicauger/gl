@@ -1,5 +1,5 @@
 	SUBROUTINE  PROCOR2(CDNOMA,KDATE,CDOMT,CDPREF,CDSUFF,KNIV,
-     &   KSEC1,KFCC)
+     &   KSEC1,KFCC,KHCTPI)
 !
 !    CE SOUS PROGRAMME  RENVOIE LES CODES CHAMPS GRIB CORRESPONDANT ET
 !                          LE PREFIXE ET SUFFIXE D ARPEGE
@@ -12,6 +12,7 @@
 !       EN ENTREE : CDNOMA
 !                   KDATE LA DATE ET ECHEANCES LUES a cause de TMIN/TMAX
 !                   CDOMT LE DOMAINE
+!                   KHCTPI le decalage pour CTPINI
 !       EN SORTIE : CDPREF ET CDSUFF KSEC1
 !                       et KFCC nombre de bits compactage
 !
@@ -66,6 +67,9 @@
 !       08/03/2005 re ajout champ mocage, surfmocon et cloudy
 !       23/03/2005 modif champ mocage
 !       13/05/2005  modif mocage + pluie (recherche)
+!       18/01/2006  modif rayonnement ciel clair lien avec Cobel 
+!       30/01/2006  decalage pour CTPINI 
+!       16/02/2006  rajout MOCAGE indice uv
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -74,6 +78,7 @@
 	CHARACTER  CDPREF*(*)
 	CHARACTER  CDSUFF*(*)
         CHARACTER  CDOMT*(*)
+        INTEGER  KHCTPI
         INTEGER,DIMENSION(11)  :: KDATE	
 ! 
        INTEGER,DIMENSION(37) :: KSEC1
@@ -258,7 +263,7 @@
 !              champs cumule depuis le depart ....
                KSEC1(18)=4
                KSEC1(17)=KSEC1(16)
-               KSEC1(16)=0
+               KSEC1(16)=KHCTPI
 	  ELSEIF(CDSUFF.EQ.'PREC.NEI.CON')THEN
 !				Precipitation neige convective
                KSEC1(6)=78
@@ -266,7 +271,7 @@
 !              champs cumule depuis le depart ....
                KSEC1(18)=4
                KSEC1(17)=KSEC1(16)
-               KSEC1(16)=0
+               KSEC1(16)=KHCTPI
 	  ELSEIF(CDSUFF.EQ.'PREC.EAU.GEC')THEN
 !				Precipitation eau Grande echelle
                KSEC1(6)=62
@@ -274,7 +279,7 @@
 !              champs cumule depuis le depart ....
                KSEC1(18)=4
                KSEC1(17)=KSEC1(16)
-               KSEC1(16)=0
+               KSEC1(16)=KHCTPI
 	  ELSEIF(CDSUFF.EQ.'PREC.NEI.GEC')THEN
 !				Precipitation neige Grande echelle
                KSEC1(6)=79
@@ -282,7 +287,7 @@
 !              champs cumule depuis le depart ....
                KSEC1(18)=4
                KSEC1(17)=KSEC1(16)
-               KSEC1(16)=0
+               KSEC1(16)=KHCTPI
 	  ELSEIF(CDSUFF.EQ.'NEBUL.TOTALE') THEN
 !				Nebulosite totale
                  KSEC1(6)=71
@@ -319,7 +324,7 @@
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
-                 KSEC1(16)=0
+                 KSEC1(16)=KHCTPI
 	  ELSEIF(CDSUFF.EQ.'FLU.RAY.THER') THEN
 !				Rayonnement thermique au sol
                  KSEC1(6)=112
@@ -328,7 +333,25 @@
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
-                 KSEC1(16)=0
+                 KSEC1(16)=KHCTPI
+          ELSEIF(CDSUFF.EQ.'RAYT SOL CL') THEN
+!                       Rayonnement solaire net au sol ciel clair
+                 KSEC1(6)=169
+                 KSEC1(1)=128
+                 KFCC=16
+!              champs cumule depuis le depart ....
+                 KSEC1(18)=4
+                 KSEC1(17)=KSEC1(16)
+                 KSEC1(16)=KHCTPI
+          ELSEIF(CDSUFF.EQ.'RAYT THER CL') THEN
+!                         Rayonnement thermique net au sol ciel clair
+                 KSEC1(6)=168
+                 KSEC1(1)=128
+                 KFCC=16
+!              champs cumule depuis le depart ....
+                 KSEC1(18)=4
+                 KSEC1(17)=KSEC1(16)
+                 KSEC1(16)=KHCTPI
           ELSEIF(CDSUFF.EQ.'RAYT.LUNE.DE') THEN
 !                               Rayonnement lunaire descendant  au sol
                  KSEC1(6)=158
@@ -336,7 +359,7 @@
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
-                 KSEC1(16)=0
+                 KSEC1(16)=KHCTPI
 	  ELSEIF(CDSUFF.EQ.'ETA.GEOPOTEN') THEN
 !				Ecart type d analyse pour Geopotentiel de surf
                  KSEC1(6)=128
@@ -353,7 +376,7 @@
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
-                 KSEC1(16)=0
+                 KSEC1(16)=KHCTPI
 	  ELSEIF(CDSUFF.EQ.'FLU.LAT.MEVA') THEN
 !				Flux de chaleur latente d evaporation
                  KSEC1(6)=9999121
@@ -362,7 +385,7 @@
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
-                 KSEC1(16)=0
+                 KSEC1(16)=KHCTPI
           ELSEIF(CDSUFF.EQ.'FLU.LAT.MSUB') THEN
 !				Flux de chaleurlatente de sublimation
                  KSEC1(6)=9999121
@@ -371,7 +394,7 @@
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
-                 KSEC1(16)=0
+                 KSEC1(16)=KHCTPI
 	  ELSEIF(CDSUFF.EQ.'FLU.MEVAP.EA') THEN
 !				Flux d evaporation regroupement
                  KSEC1(6)=9999057
@@ -379,7 +402,7 @@
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
-                 KSEC1(16)=0
+                 KSEC1(16)=KHCTPI
           ELSEIF(CDSUFF.EQ.'FLU.MSUBL.NE') THEN
 !				Flux de sublimation regroupement
                  KSEC1(6)=9999057
@@ -387,7 +410,7 @@
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
-                 KSEC1(16)=0
+                 KSEC1(16)=KHCTPI
 	  ELSEIF(CDSUFF.EQ.'TENS.DMOG.ZO') THEN
 !				tension DMOG ZONAL regroupementt
                  KSEC1(6)=9999130
@@ -395,7 +418,7 @@
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
-                 KSEC1(16)=0
+                 KSEC1(16)=KHCTPI
 	  ELSEIF(CDSUFF.EQ.'TENS.TURB.ZO') THEN
 !				tension TURB ZONAL regroupement
                  KSEC1(6)=9999130
@@ -403,7 +426,7 @@
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
-                 KSEC1(16)=0
+                 KSEC1(16)=KHCTPI
           ELSEIF(CDSUFF.EQ.'TENS.DMOG.ME') THEN
 !				tension DMOG MERIDIEN regroupement
                  KSEC1(6)=9999131
@@ -411,7 +434,7 @@
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
-                 KSEC1(16)=0
+                 KSEC1(16)=KHCTPI
 	  ELSEIF(CDSUFF.EQ.'TENS.TURB.ME') THEN
 !				tension TURB MERIDIEN regroupement
                  KSEC1(6)=9999131
@@ -419,7 +442,7 @@
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
-                 KSEC1(16)=0
+                 KSEC1(16)=KHCTPI
           ELSEIF(CDSUFF.EQ.'WIND_VELOC') THEN
 !                        Vitesse du vent ( experience)
           KSEC1(6)=32
@@ -472,7 +495,7 @@
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
-                 KSEC1(16)=0
+                 KSEC1(16)=KHCTPI
 	  ELSEIF(CDSUFF.EQ.'FLU.RAY.THER') THEN
 !				Rayonnement thermique au sommet
                  KSEC1(6)=114
@@ -481,7 +504,7 @@
 !              champs cumule depuis le depart ....
                  KSEC1(18)=4
                  KSEC1(17)=KSEC1(16)
-                 KSEC1(16)=0
+                 KSEC1(16)=KHCTPI
           ELSEIF(CDSUFF.EQ.'TB_OZ_CLEAR') THEN
 !  Temperature de brillance  de l'atmosphere dans le canal ozone ciel clair
                   KSEC1(6)=170
@@ -551,13 +574,13 @@
           KSEC1(6)=16
           KSEC1(8)=2
           KFCC=12	
-          CALL POCHEC(CDOMT,KSEC1)
+          CALL POCHEC(CDOMT,KSEC1,KHCTPI)
 	  ELSEIF(CDSUFF.EQ.'MAXI.TEMPERAT')  THEN
 !				 Temperature maxi
           KSEC1(6)=15
           KSEC1(8)=2
           KFCC=12
-          CALL POCHEC(CDOMT,KSEC1)
+          CALL POCHEC(CDOMT,KSEC1,KHCTPI)
 	  ELSEIF(CDSUFF.EQ.'HUMI.RELATIVE') THEN
 !				  Humidite relative
            KSEC1(6)=52
@@ -875,7 +898,16 @@
           KSEC1(1)=159
           KSEC1(6)= 26
           KFCC=12
-
+       ELSEIF(CDSUFF.EQ.'MAX_IUVCC') THEN
+!                     max quotidien  indice UV ciel clair
+          KSEC1(1)=159
+          KSEC1(6)= 27
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'MAX_IUVCN') THEN
+!                     max quotidien  indice UV ciel nuageux
+          KSEC1(1)=159
+          KSEC1(6)= 28
+          KFCC=12
 	  ELSE
 !      			Autres
 	  KSEC1(6)=-999
@@ -1077,7 +1109,16 @@
           KSEC1(1)=159
           KSEC1(6)= 26
           KFCC=12
-
+       ELSEIF(CDSUFF.EQ.'MAX_IUVCC') THEN
+!                     max quotidien  indice UV ciel clair
+          KSEC1(1)=159
+          KSEC1(6)= 27
+          KFCC=12
+       ELSEIF(CDSUFF.EQ.'MAX_IUVCN') THEN
+!                     max quotidien  indice UV ciel nuageux
+          KSEC1(1)=159
+          KSEC1(6)= 28
+          KFCC=12
 	  ELSE          	  
 !      			Autres
           WRITE(*,*)' Champs sans reference grib ', CDNOMA

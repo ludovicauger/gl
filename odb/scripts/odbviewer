@@ -31,7 +31,9 @@ trap 'echo "Received signal, aborting ..."; wait; exit 1' 1 2 3 15
 #                  [-O other_options]        : Passes on additional options for the plotobs.x
 #                  [-q 'select_data_query']  : Supply your data query straight here!
 #                  [-b]                      : Report-file is written in binary format
-#                  database_name
+#                  [-k]                      : Konvert (lat,lon) to degrees for plot AND textual output
+#                                              The same as if you have ODB_VIEWER_RAD2DEG=2
+#                  [database_name]           : If not given, try to figure out from *.dd file in the current dir
 #
 #end
 
@@ -52,7 +54,7 @@ trap 'echo "Received signal, aborting ..."; wait; exit 1' 1 2 3 15
 	exit 1
 }
 
-FLAGS=aA:bcC:dD:e:f:i:INn:o:O:p:P:q:rRs:Sx:y:t:Tv:5
+FLAGS=aA:bcC:dD:e:f:i:IkNn:o:O:p:P:q:rRs:Sx:y:t:Tv:5
 
 cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
 
@@ -107,6 +109,7 @@ do
   f)	layout="$OPTARG";;
   i)	dbdir="$OPTARG";;
   I)    plot_immed=0;;
+  k)    rad2deg=2;;
   n)	export NPES="$OPTARG";;
   N)    export ODB_REPORTER=0;;
   o)	outdir="$OPTARG";;
@@ -126,7 +129,9 @@ do
   t)	export ODB_XY_COL_T="$OPTARG";;
   T)    trace=1; trace_arg="-T";;
   v)	viewname="$OPTARG";;
-  5)    io_method=1;;
+  5)    io_method=-1;; # Setting this to a <=0 value will ensure I/O-method 5 will NOT be used
+                       # If > 0, there is an automatic test for READ/ONLY databases, whether ./dca
+                       # directory exists. But keeping I/O-method <= 0 bypasses this testing
   \?)	abort=yes; break;;
   esac
 done
@@ -138,7 +143,7 @@ if [[ "$ODB_EDITOR" = "batch" ]] ; then
 fi
 
 if [[ "$ODB_EDITOR" != "pipe" ]] ; then
-  banner odbviewer 2>/dev/null || :
+  odb_banner odbviewer 2>/dev/null || :
   echo "ODB_VERSION=$ODB_VERSION"
   echo "ODB_SYSPATH=$ODB_SYSPATH"
   echo "ODB_BINPATH=$ODB_BINPATH"
@@ -172,7 +177,7 @@ if [[ "$ODB_EDITOR" != "pipe" ]] ; then
 fi
 
 if [[ $clean -eq 1 ]] ; then
-  \rm -f *.o *.ddl_ *.a *.so *.x 2>/dev/null || :
+  odbclean -f -c
 fi
 
 #
@@ -348,7 +353,7 @@ else
       export MP_PROCS=$NPES
       export MP_SHARED_MEMORY=yes
       export MP_WAIT_MODE=poll
-      export OMP_NUM_THREADS=1
+      export OMP_NUM_THREADS=${OMP_NUM_THREADS:=1}
       export XLSMPOPTS="parthds=:stack=50000000 : spins=500000 : yields=50000"
       export _RLD_ARGS="-log /dev/null"
       export MP_COREFILE_FORMAT=STDERR
@@ -536,6 +541,8 @@ elif [[ $rad2deg -eq 0 ]] ; then
       export ODB_VIEWER_RAD2DEG=1
     fi
   fi
+elif [[ $rad2deg -eq 2 ]] ; then # -k command line flag was used : plot & text (lat,lon) will be in degrees
+  export ODB_VIEWER_RAD2DEG=2
 else # -r command line flag was used ==> overrides everything
   export ODB_VIEWER_RAD2DEG=1
 fi

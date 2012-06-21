@@ -12,7 +12,7 @@ static Defines_t *first = NULL;
 static Defines_t *last  = NULL;
 
 void
-ODB_put_define(const char *s)
+ODB_put_define(const char *s, double default_value)
 {
   if (s) {
     char *x;
@@ -27,6 +27,11 @@ ODB_put_define(const char *s)
     p->s = STRDUP(s);
 
     x = strchr(p->s,'=');
+    if (x && default_value == 0) {
+      /* for use by -Ukey or #undef key */
+      *x = '\0';
+      x = NULL;
+    }
     if (x) {
       *x = '\0';
       x++;
@@ -42,7 +47,7 @@ ODB_put_define(const char *s)
 	}
 	x++;
       }
-      p->value = 1;
+      p->value = default_value;
     }
     p->next = NULL;
     /* if (verbose) fprintf(stderr,"\t-D\"%s=%g\"\n",p->s,p->value); */
@@ -61,6 +66,7 @@ ODB_get_define(const char *s)
 
     while (isspace(*x)) x++;
     if (strnequ(x,"#ifdef",6)) x += 6;
+    else if (strnequ(x,"#ifndef",7)) x += 7;
     while (isspace(*x)) x++;
 
     ws = x;

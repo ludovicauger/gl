@@ -29,7 +29,7 @@ int LEX_auto_usd_count = 0;
 
 %}
 
-%p 10000
+%p 15000
 %a 7000
 %n 4000
 %e 3000
@@ -216,8 +216,10 @@ HASHName [#][_A-Za-z0-9]*
 String	(\"[^"\n]*\")|(\'[^'\n]*\')
 OptLevel [ \t]*[/][/][ \t]*[\@]OPT[ \t]*=[ \t]*[0-9]*[ \t]*[\n]
 Comment  (([/][/].*)|([-][-][ \t]).*)[\n]
-Define  [#][ \t]*define[ \t]+[_A-Za-z][_A-Za-z0-9]*[ \t]*[0-9]*[ \t]*[\n]
-Ifdef   [#][ \t]*ifdef[ \t]+[_A-Za-z][_A-Za-z0-9]*[ \t]*[\n]
+Define  [#][ \t]*define[ \t]+[_A-Za-z0-9]*[ \t]*[0-9]*[ \t]*[\n]
+Undef   [#][ \t]*undef[ \t]+[_A-Za-z0-9]*[ \t]*[0-9]*[ \t]*[\n]
+Ifdef   [#][ \t]*ifdef[ \t]+[_A-Za-z0-9]*[ \t]*[\n]
+Ifndef  [#][ \t]*ifndef[ \t]+[_A-Za-z0-9]*[ \t]*[\n]
 Endif   [#][ \t]*endif[ \t]*.*[\n]
 Include ([#][ \t]*include)|(INCLUDE)|(include)
 
@@ -236,12 +238,22 @@ Include ([#][ \t]*include)|(INCLUDE)|(include)
 
 ^[ \t]*\n	{ ODB_lineno++; }
 
-[ \t]+		;
+[ \t\\]+	;
 
 ^{Ifdef}	{
 			double value = ODB_get_define(yytext);
 			ODB_lineno++; 
 			if (value == 0) {
+				LEX_next_state(LEX_EXCLUDED_BY_IFDEF);
+				/* if (verbose) fprintf(stderr,"==> Entering %s",yytext); */
+			}
+			/* if (fpsrc) fprintf(fpsrc,"// %s",yytext); */
+		}
+
+^{Ifndef}	{
+			double value = ODB_get_define(yytext);
+			ODB_lineno++; 
+			if (value != 0) {
 				LEX_next_state(LEX_EXCLUDED_BY_IFDEF);
 				/* if (verbose) fprintf(stderr,"==> Entering %s",yytext); */
 			}
@@ -266,7 +278,16 @@ Include ([#][ \t]*include)|(INCLUDE)|(include)
 			char *p = strstr(yytext, "#define");
 			if (p) {
 			  p += 7;
-			  ODB_put_define(p);
+			  ODB_put_define(p,1);
+			}
+			ODB_lineno++; 
+		}
+
+^{Undef}	{ 
+			char *p = strstr(yytext, "#undef");
+			if (p) {
+			  p += 6;
+			  ODB_put_define(p,0);
 			}
 			ODB_lineno++; 
 		}
@@ -331,6 +352,14 @@ readonly	{ ZSRC; return ODB_READONLY; }
 UPDATED		|
 updated		{ ZSRC; return ODB_UPDATED; }
 
+<LEX_NORMAL>REORDER |
+<LEX_NORMAL>reorder { ZSRC; return ODB_REORDER; }
+
+<LEX_NORMAL>NO[ \t\n]*REORDER |
+<LEX_NORMAL>NO[ \t\n]*reorder |
+<LEX_NORMAL>no[ \t\n]*reorder |
+<LEX_NORMAL>no[ \t\n]*REORDER { ZSRC; return ODB_NOREORDER; }
+
 <LEX_NORMAL>RESET	|
 <LEX_NORMAL>reset	{ ZSRC; return ODB_RESET; }
 
@@ -357,6 +386,13 @@ updated		{ ZSRC; return ODB_UPDATED; }
 	ZSRC;
 	return ODB_TABLE; }
 
+<LEX_TABLE>TYPE[ \t\n]*OF |
+<LEX_TABLE>TYPE[ \t\n]*of |
+<LEX_TABLE>type[ \t\n]*of |
+<LEX_TABLE>type[ \t\n]*OF { 
+		 ZSRC;
+		 return ODB_TYPEOF;  }
+
 <LEX_NORMAL>CREATE[ \t\n]*VIEW |
 <LEX_NORMAL>create[ \t\n]*view {
 	LEX_next_state(LEX_VIEW);
@@ -368,17 +404,25 @@ updated		{ ZSRC; return ODB_UPDATED; }
 <LEX_NORMAL>exit { SRC(DBLSLASH); return ODB_EXIT; }
 
 <LEX_NORMAL>SELECT[ \t\n]*UNIQUE    |
+<LEX_NORMAL>SELECT[ \t\n]*unique    |
 <LEX_NORMAL>select[ \t\n]*unique    |
+<LEX_NORMAL>select[ \t\n]*UNIQUE    |
 <LEX_NORMAL>SELECT[ \t\n]*DISTINCT  |
-<LEX_NORMAL>select[ \t\n]*distinct  { 
+<LEX_NORMAL>SELECT[ \t\n]*distinct  |
+<LEX_NORMAL>select[ \t\n]*distinct  |
+<LEX_NORMAL>select[ \t\n]*DISTINCT  { 
 	LEX_next_state(LEX_VIEW);			
 	ZSRC; 
 	return ODB_SELECT_DISTINCT; }
 
 <LEX_VIEW>SELECT[ \t\n]*UNIQUE	  |
+<LEX_VIEW>SELECT[ \t\n]*unique	  |
 <LEX_VIEW>select[ \t\n]*unique	  |
+<LEX_VIEW>select[ \t\n]*UNIQUE	  |
 <LEX_VIEW>SELECT[ \t\n]*DISTINCT  |
-<LEX_VIEW>select[ \t\n]*distinct  { 
+<LEX_VIEW>SELECT[ \t\n]*distinct  |
+<LEX_VIEW>select[ \t\n]*distinct  |
+<LEX_VIEW>select[ \t\n]*DISTINCT  { 
 	ZSRC; 
 	return ODB_SELECT_DISTINCT; }
 
@@ -411,27 +455,48 @@ updated		{ ZSRC; return ODB_UPDATED; }
         ZSRC; 
 	return ODB_WHERE; }
 
+<LEX_VIEW>WHERE			|
+<LEX_VIEW>where			{ 
+	LEX_in_where = 1;
+	LEX_auto_usd_count = 0;
+        ZSRC; 
+	return ODB_WHERE; }
+
 <LEX_VIEW>OFFSET		|	
 <LEX_VIEW>offset		{ ZSRC; return ODB_OFFSET; }
 
 <LEX_VIEW>UNIQUE[ \t\n]*BY	|
-<LEX_VIEW>unique[ \t\n]*by	{ ZSRC; return ODB_UNIQUEBY; }
+<LEX_VIEW>UNIQUE[ \t\n]*by	|
+<LEX_VIEW>unique[ \t\n]*by	|
+<LEX_VIEW>unique[ \t\n]*BY	{ 
+		  ZSRC; return ODB_UNIQUEBY; }
 
 <LEX_VIEW>DISTINCT[ \t\n]*BY	|
-<LEX_VIEW>distinct[ \t\n]*by	{ ZSRC; return ODB_UNIQUEBY; }
+<LEX_VIEW>DISTINCT[ \t\n]*by	|
+<LEX_VIEW>distinct[ \t\n]*by	|
+<LEX_VIEW>distinct[ \t\n]*BY	{ 
+		    ZSRC; return ODB_UNIQUEBY; }
 
 <LEX_VIEW>ORDER[ \t\n]*BY	|
+<LEX_VIEW>ORDER[ \t\n]*by	|
 <LEX_VIEW>order[ \t\n]*by	|
+<LEX_VIEW>order[ \t\n]*BY	|
 <LEX_VIEW>SORT[ \t\n]*BY	|
-<LEX_VIEW>sort[ \t\n]*by  	{ 
+<LEX_VIEW>SORT[ \t\n]*by	|
+<LEX_VIEW>sort[ \t\n]*by  	|
+<LEX_VIEW>sort[ \t\n]*BY  	{ 
 	LEX_next_state(LEX_ORDERBY);			
         ZSRC;
 	return ODB_ORDERBY; }
 
 <LEX_FROM>ORDER[ \t\n]*BY	|
+<LEX_FROM>ORDER[ \t\n]*by	|
 <LEX_FROM>order[ \t\n]*by	|
+<LEX_FROM>order[ \t\n]*BY	|
 <LEX_FROM>SORT[ \t\n]*BY	|
-<LEX_FROM>sort[ \t\n]*by  	{ 
+<LEX_FROM>SORT[ \t\n]*by	|
+<LEX_FROM>sort[ \t\n]*by  	|
+<LEX_FROM>sort[ \t\n]*BY  	{ 
 	LEX_prev_state(); /* back to LEX_VIEW */
 	LEX_next_state(LEX_ORDERBY);			
         ZSRC;
@@ -553,10 +618,10 @@ as  { ZSRC; return ODB_AS; }
 "%" { ZSRC; return ODB_MODULO; }
 
 {String}	{ /* Either "string" or 'string' */
+		  char quote = yytext[0];
 		  ZSRC; 
 		  yylval.str = STRDUP(yytext+1); /* skip open quote */
-		  if (  (yytext[0] == '"' && yytext[yyleng-1] != '"') ||
-			(yytext[0] == '\'' && yytext[yyleng-1] != '\'') ) {
+		  if (yytext[yyleng-1] != quote) {
 			YYerror("Unterminated string");
 		  } else  
 			yylval.str[yyleng-2] = '\0';  /* remove close quote */

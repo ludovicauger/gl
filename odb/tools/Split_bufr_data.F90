@@ -58,7 +58,7 @@ character(len=256)                :: outputfile
 character(len=256)                :: commfile
 character(len=256)                :: outfile_prefix
 character(len=256), dimension(20) :: carg
-character(len=12)                 :: cdigit
+character(len=20)                 :: cdigit
 
 INTEGER(KIND=JPIM)                           :: n
 INTEGER(KIND=JPIM)                           :: narg
@@ -231,7 +231,7 @@ logical, allocatable                :: LLopened(:)
     do j=1,number_of_pools
       if (.not.LLopened(j)) then
 !!        write(0,*)'---> remaining pool#',j
-        write(cdigit,*) j
+        write(cdigit,'(i20)') j
         write(outputfile,'(a,".",a)') trim(outfile_prefix),trim(adjustl(cdigit))
         call pbopen(iunitout,trim(outputfile),write_mode,iret)
         if(iret == -1) call estop('Open failed')
@@ -266,7 +266,7 @@ do j=2,number_of_pools
 enddo
 pool_number = istart_pool
 pool_numsubsets=isubsets_perpool(pool_number)
-write(cdigit,*) pool_number
+write(cdigit,'(i20)') pool_number
 write(outputfile,'(a,".",a)') trim(outfile_prefix),trim(adjustl(cdigit))
 open_mode = write_mode
 if (LLopened(pool_number)) open_mode = 'a'

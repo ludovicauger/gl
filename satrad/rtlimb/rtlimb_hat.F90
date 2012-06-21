@@ -1,5 +1,5 @@
 Subroutine rtlimb_hat(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
-    & channels, lprofiles, ntans, ztans, ptans,                  &
+    & dtheta, channels, lprofiles, ntans, ztans, ptans, thtans,  &
     & lats, radcrvs, ppres, profs,                               &
     & kcoef,                                                     &
     & lradcl_tan, zradcl_tan, ifail)
@@ -17,6 +17,7 @@ Subroutine rtlimb_hat(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
   ! Version   Date        Comment
   ! -------   ----        -------
   !  1.0      04/11/2003  Original (N Bormann)
+  !           Dec 2005    N. Bormann: Modifications for 2d 
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -60,11 +61,13 @@ Subroutine rtlimb_hat(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
  Integer(Kind=jpim),  Intent(in)   :: nhoriz    ! Number of profiles in horiz.
  Integer(Kind=jpim),  Intent(in)   :: nmxchan   ! Maximum number of channels
  Integer(Kind=jpim),  Intent(in)   :: nmxtan    ! Maximum number of tangent heigts
+ Real(Kind=jprb),     Intent(in)   :: dtheta    ! Separation of profs in plane
  Integer(Kind=jpim),  Intent(in)   :: channels(nmxchan*nprofiles) !Channel indeces
  Integer(Kind=jpim),  Intent(in)   :: lprofiles(nmxchan*nprofiles)!Profile indeces
  Integer(Kind=jpim),  Intent(in)   :: ntans(nprofiles) ! Number of scans
  Real(Kind=jprb),     Intent(in)   :: ztans(nmxtan, nprofiles)! Tangent heights
  Real(Kind=jprb),     Intent(in)   :: ptans(nmxtan, nprofiles)! Tangent pressures
+ Real(Kind=jprb),     Intent(in)   :: thtans(nmxtan, nprofiles)! Tangent thetas
  Real(Kind=jprb),     Intent(in)   :: lats(nprofiles) ! Latitudes of profiles
  Real(Kind=jprb),     Intent(in)   :: radcrvs(nprofiles) ! Radius of curvature
  Real(Kind=jprb),     Intent(in)   :: ppres(nlev) ! Pressure levels [hPa]
@@ -121,7 +124,7 @@ Subroutine rtlimb_hat(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
         prof % t   => p__t  (:,ihoriz,iprof)
         prof % q   => p__q  (:,ihoriz,iprof)
         prof % o3  => p__o3 (:,ihoriz,iprof)
-        prof % zg  => p__zg  (:,ihoriz,iprof)
+        prof % zg  => p__zg (:,ihoriz,iprof)
         prof % z   => p__z  (:,ihoriz,iprof)
 
         ! Copy values into profile structure
@@ -157,9 +160,9 @@ Subroutine rtlimb_hat(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
     lv =>  limb_views(iprof)
 
     lv%ntan      = ntans(iprof)
-    lv%icntr     = 1
+    lv%icntr     = nhoriz/2 + 1 
     lv%ltan_pres = ltan_pres
-    lv%dtheta    = badval
+    lv%dtheta    = dtheta
 
     lv%z_tan     => l__ztan (1:lv%ntan, iprof)
     lv%p_tan     => l__ptan (1:lv%ntan, iprof)
@@ -169,10 +172,11 @@ Subroutine rtlimb_hat(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
     Where(       ptans(1:ntans(iprof), iprof) /= badval     &
            .And. ptans(1:ntans(iprof), iprof) > 0.0_jprb )
       lv%p_tan(1:ntans(iprof))     = ptans(1:ntans(iprof), iprof)
+      lv%theta_tan(1:ntans(iprof)) = thtans(1:ntans(iprof), iprof)
     ElseWhere
       lv%p_tan(1:ntans(iprof))     = badval
+      lv%theta_tan(1:ntans(iprof)) = badval
     End Where
-    lv%theta_tan(1:ntans(iprof)) = badval
 
   End Do
 

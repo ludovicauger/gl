@@ -638,6 +638,52 @@ LOOP_RAIN : DO jlev=1,iniver
 
 ENDDO LOOP_RAIN
 
+LOOP_SNOW : DO jlev=1,iniver  
+
+  zgp1=0._JPRB
+  zgp2=0._JPRB
+  zgp3=0._JPRB
+
+  CALL facile(IREP,11,'S',jlev,'SNOW',ZGP1,.FALSE.) 
+
+  IF (IREP/=0) THEN
+
+    write(*,*) 'jlev=',jlev
+    write(*,*) 'pb in reading SNOW from 11, IREP= ',IREP
+    write(*,*) 'we guess there is no SNOW in the file and stop searching for it'
+    EXIT LOOP_SNOW
+
+  ENDIF
+
+  CALL facile(IREP,12,'S',jlev,'SNOW',ZGP2,.FALSE.)
+
+  IF (IREP/=0) THEN
+
+    write(*,*) 'jlev=',jlev
+    write(*,*) 'pb in reading SNOW from 12, IREP= ',IREP
+    write(*,*) 'we guess there is no SNOW in the file and stop searching for it'
+    EXIT LOOP_SNOW
+
+  ENDIF
+
+  DO j=1,JPMXGPTOT
+
+    zgp3(j)=zgp1(j)+Z_NSIGN*zgp2(j)
+
+  ENDDO
+
+  CALL faienc(IREP,13,'S',jlev,'SNOW',zgp3,.FALSE.)
+
+  IF (IREP/=0) THEN
+
+    write(*,*) 'jlev=',jlev
+    write(*,*) 'pb in writing SNOW to 13, IREP= ',IREP
+    stop
+
+  ENDIF
+
+ENDDO LOOP_SNOW
+
 ENDIF ! End of test on Lopez microphysical fields
 
 !     ------------------------------------------------------------------

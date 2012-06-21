@@ -26,7 +26,7 @@ SUBROUTINE SUPHEC(KULOUT)
 !     EXTERNALS.
 !     ----------
 
-!          *SUECRAD*, *SUCUMF*, *SUVDFS*, *SUVDF*, *SUVEG*, *SUSURF*
+!          *SUECRAD*, *SUCUMF*, *SUVDFS*, *SUSURF*
 !          *SUECRAD15*, *SUCLOP15*
 !          *SUGWD*, *SUCLD*, *SUCOND*, *SUPHLI*, *SUMETHOX*
 
@@ -48,7 +48,9 @@ SUBROUTINE SUPHEC(KULOUT)
 !        P.Viterbo     24-May-2004 surf library
 !        P.Viterbo     03-Dec-2004 Include user-defined RTHRFRTI
 !        M.Ko"hler     03-Dec-2004 cp,moist=cp,dry
+!        P.Viterbo     10-Jun-2005 Externalise surf
 !        R. El Khatib & J-F Estrade  20-Jan-2005 Default PRSUN for FMR15
+!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,26 +59,31 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDPHY  , ONLY : NCSS     ,NTILES 
 USE YOELW    , ONLY : NSIL     ,TSTAND   ,XP
 USE YOESW    , ONLY : RSUN
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMSW15  , ONLY : RSUN15
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
 USE YOMCST   , ONLY : RD       ,RV       ,RCPD     ,&
- & RLVTT    ,RLSTT    ,RLMLT    ,RTT      ,RATM    ,RPI      ,&
- & R        ,RDAY     ,RSIGMA
+ & RLVTT    ,RLSTT    ,RLMLT    ,RTT      ,RATM 
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,RVTMP2   ,RHOH2O   ,&
  & R5ALVCP  ,R5ALSCP  ,RALVDCP  ,RALSDCP  ,RALFDCP  ,&
  & RTWAT    ,RTBER    ,RTBERCU  ,RTICE    ,RTICECU  ,&
- & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R    ,&
+ & RKOOP1   ,RKOOP2 
 USE YOMPHY   , ONLY : LRAYFM15
 USE YOERAD   , ONLY : NSW      ,NTSW     ,LCCNL    ,LCCNO    ,&
  & RCCNSEA  ,RCCNLND
 USE YOEPHY   , ONLY : RTHRFRTI
+USE YOEVDF   , ONLY : NVTYPES
+USE YOMCOAPHY   , ONLY : NPHYINT
+USE YOM_PHYS_GRID ,ONLY : PHYS_GRID
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 INTERFACE
 #include "susurf.h"
+#include "surf_inq.h"
 END INTERFACE
 
 #include "gppre.intfb.h"
@@ -93,14 +100,13 @@ END INTERFACE
 #include "suphli.intfb.h"
 #include "suvdf.intfb.h"
 #include "suvdfs.intfb.h"
-#include "suveg.intfb.h"
 #include "suwcou.intfb.h"
 
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZPRES(0:NFLEVG),ZPRESF(NFLEVG), ZETA(NFLEVG),ZETAH(0:NFLEVG)
 
-INTEGER(KIND=JPIM) :: JK
+INTEGER(KIND=JPIM) :: JK,ISMAX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -133,6 +139,14 @@ RTICECU=RTT-23._JPRB
 
 RTWAT_RTICE_R=1.0_JPRB/(RTWAT-RTICE)
 RTWAT_RTICECU_R=1.0_JPRB/(RTWAT-RTICECU)
+IF(NPHYINT == 0) THEN
+  ISMAX=NSMAX
+ELSE
+  ISMAX=PHYS_GRID%NSMAX
+ENDIF
+
+RKOOP1=2.583_JPRB
+RKOOP2=0.48116E-2_JPRB
 
 !     ------------------------------------------------------------------
 !*         0.5    DEFINE STANDARD ATMOSPHERE VERTICAL CONFIGURATION
@@ -168,7 +182,7 @@ CALL SUCOND ( KULOUT , NFLEVG , ZETA )
 !*         3.     SETTING CONSTANTS FOR CONVECTION SCHEME
 !                 ---------------------------------------
 
-CALL SUCUMF
+CALL SUCUMF(ISMAX)
 
 !     ------------------------------------------------------------------
 
@@ -204,20 +218,19 @@ ENDIF
 !                 ------------------------------------
 
 IF (LRAYFM15) THEN
-  CALL SUSURF(NSW,RTHRFRTI,KCSS=NCSS,KSIL=NSIL,KNTILES=NTILES,KTSW=NTSW,&
-   & LD_LLCCNL=lCCNL,LD_LLCCNO=LCCNO,&
-   & PRPI=RPI,PRTT=RTT,PR=R,PRDAY=RDAY,PRLSTT=RLSTT,PRLMLT=RLMLT,PRLVTT=RLVTT,&
-   & PRCPD=RCPD,PTSTAND=TSTAND,PXP=XP,PRCCNSEA=RCCNSEA,PRCCNLND=RCCNLND,&
-   & PRHOH2O=RHOH2O,PRVTMP2=RVTMP2,PRSIGMA=RSIGMA)
+   CALL SUSURF(KSW=NSW,KCSS=NCSS,KSIL=NSIL,KTILES=NTILES,KTSW=NTSW,&
+    & LD_LLCCNL=LCCNL,LD_LLCCNO=LCCNO,&
+    & PTHRFRTI=RTHRFRTI,PTSTAND=TSTAND,PXP=XP,PRCCNSEA=RCCNSEA,PRCCNLND=RCCNLND,&
+    & PRSUN=RSUN15)
 ELSE
-  CALL SUSURF(NSW,RTHRFRTI,KCSS=NCSS,KSIL=NSIL,KNTILES=NTILES,KTSW=NTSW,&
-   & LD_LLCCNL=lCCNL,LD_LLCCNO=LCCNO,&
-   & PRPI=RPI,PRTT=RTT,PR=R,PRDAY=RDAY,PRLSTT=RLSTT,PRLMLT=RLMLT,PRLVTT=RLVTT,&
-   & PRCPD=RCPD,PTSTAND=TSTAND,PXP=XP,PRCCNSEA=RCCNSEA,PRCCNLND=RCCNLND,&
-   & PRSUN=RSUN,PRHOH2O=RHOH2O,PRVTMP2=RVTMP2,PRSIGMA=RSIGMA)
+   CALL SUSURF(KSW=NSW,KCSS=NCSS,KSIL=NSIL,KTILES=NTILES,KTSW=NTSW,&
+    & LD_LLCCNL=LCCNL,LD_LLCCNO=LCCNO,&
+    & PTHRFRTI=RTHRFRTI,PTSTAND=TSTAND,PXP=XP,PRCCNSEA=RCCNSEA,PRCCNLND=RCCNLND,&
+    & PRSUN=RSUN)
 ENDIF
 
-CALL SUVEG
+CALL SURF_INQ(KNVTYPES=NVTYPES)
+
 CALL GSTATS(1811,1)
 
 !     ------------------------------------------------------------------

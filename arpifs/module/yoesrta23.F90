@@ -11,20 +11,26 @@ SAVE
 !     BAND 23:  8050-12850 cm-1 (low - H2O; high - nothing)
 !     -----------------------------------------------------------------
 
-INTEGER(KIND=JPIM), PARAMETER :: NG23 = 16
+INTEGER(KIND=JPIM), PARAMETER :: JPG = 16, NG23 = 16
 
-REAL(KIND=JPRB) :: KA(5,13,NG23)   ,ABSA(65,NG23)
-REAL(KIND=JPRB) :: SELFREF(10,NG23),FORREF(3,NG23)
-REAL(KIND=JPRB) :: SFLUXREF(NG23)  ,RAYL(NG23)
+REAL(KIND=JPRB) :: KA(5,13,JPG)   
+REAL(KIND=JPRB) :: SELFREF(10,JPG),FORREF(3,JPG)
+REAL(KIND=JPRB) :: SFLUXREF(JPG)  ,RAYL(JPG)
 REAL(KIND=JPRB) :: GIVFAC
 INTEGER(KIND=JPIM) :: LAYREFFR
 
-EQUIVALENCE (KA(1,1,1),ABSA(1,1))
+REAL(KIND=JPRB) :: KAC(5,13,NG23)   ,ABSA(65,NG23)
+REAL(KIND=JPRB) :: SELFREFC(10,NG23),FORREFC(3,NG23)
+REAL(KIND=JPRB) :: SFLUXREFC(NG23)  ,RAYLC(NG23)
+
+!EQUIVALENCE (KA(1,1,1),ABSA(1,1))
+EQUIVALENCE (KAC(1,1,1),ABSA(1,1))
 
 !     -----------------------------------------------------------------
 !        * E.C.M.W.F. PHYSICS PACKAGE ** RRTM SW RADIATION **
 
 !     J.-J. MORCRETTE       E.C.M.W.F.      02/10/29
+!     M. J. IACONO          AER             12/09/03
 
 !  NAME     TYPE     PURPOSE
 !  ----   : ----   : ---------------------------------------------------
@@ -35,6 +41,11 @@ EQUIVALENCE (KA(1,1,1),ABSA(1,1))
 ! RAYL    : REAL
 ! GIVFAC  : REAL
 ! LAYREFFR: INTEGER
+! KAC     : REAL     Reduced g-point array for KA
+! SELFREFC: REAL     Reduced g-point array for SELFREF
+! FORREFC : REAL     Reduced g-point array for FORREF
+!SFLUXREFC: REAL     Reduced g-point array for SFLUXREF
+! RAYLC   : REAL     Reduced g-point array for RAYL
 !     -----------------------------------------------------------------
 END MODULE YOESRTA23
 

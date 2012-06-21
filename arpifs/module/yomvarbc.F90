@@ -16,7 +16,10 @@ MODULE YOMVARBC
 !   Original    2004/03/19
 !   Paul Burton 2004/09/09 : Added parcom to type_varbc
 !   Matt Szyndel2005/03/23 : Added MSG, MTSAT, FY-2
-!-----------------------------------------------------------------------
+!   T. Auligne  2005/12/09 : Added Nadir Viewing Angle (and powers) as
+!                            predictors for the scan component of bias
+!   Dick Dee    2005/12/16 : Slight adjustment of normalization of p5, p6
+!------------------------------------------------------------------------
 
 USE PARKIND1, ONLY : JPIM, JPRB
 
@@ -49,10 +52,12 @@ END TYPE type_varbc
 TYPE(type_varbc), ALLOCATABLE :: YVARBC(:)
 
 INTEGER(KIND=JPIM), PARAMETER :: JPMXNGROUP = 1000 ! maximum number of bias groups
+INTEGER(KIND=JPIM), PARAMETER :: NBINS = 200  ! maximum number of bins for histograms
+REAL(KIND=JPRB)   , PARAMETER :: AOMF  = 10.  ! maximum absolute value for FG departure 
+REAL(KIND=JPRB)               :: ZBIN  = 2*AOMF / NBINS
 
 INTEGER(KIND=JPIM) :: NOBGROUP  ! total number of bias parameter groups
 INTEGER(KIND=JPIM) :: NOBPARAM  ! total number of bias parameters
-
 REAL(KIND=JPRB)    :: AFJPCOST = 0.0_JPRB  ! background contribution to cost function
 
 ! Predictor information:
@@ -62,7 +67,7 @@ REAL(KIND=JPRB)    :: AFJPCOST = 0.0_JPRB  ! background contribution to cost fun
 !   CPREDDESC   predictor descriptions (for printing)
 !   PPREDNORM   predictor normalization: global mean, stdv
 
-INTEGER(KIND=JPIM), PARAMETER :: JPMXNPRED = 7
+INTEGER(KIND=JPIM), PARAMETER :: JPMXNPRED = 10
 INTEGER(KIND=JPIM), PARAMETER :: JPMXNPARAM = JPMXNPRED + 1
 CHARACTER(LEN=21),  PARAMETER :: CPREDDESC(0:JPMXNPRED) = &
                                & (/ '1 (constant)         ', &
@@ -72,17 +77,23 @@ CHARACTER(LEN=21),  PARAMETER :: CPREDDESC(0:JPMXNPRED) = &
                                &    'total column water   ', &
                                &    '10-1hPa thickness    ', &
                                &    '50-5hPa thickness    ', &
-                               &    'surface wind speed   ' /)
+                               &    'surface wind speed   ', &
+                               &    'nadir viewing angle  ', &
+                               &    'nadir view angle **2 ', &
+                               &    'nadir view angle **3 ' /)
 REAL(KIND=JPRB),    PARAMETER :: PPREDNORM(2,0:JPMXNPRED) = &
-                               & RESHAPE(                        &
-                               & (/     1.0_JPRB,   0.0_JPRB,    &
-                               &     8750.0_JPRB, 446.0_JPRB,    &
-                               &     8950.0_JPRB, 358.0_JPRB,    & 
-                               &      285.0_JPRB,  20.5_JPRB,    &
-                               &       23.0_JPRB,  17.8_JPRB,    &
-                               &    14000.0_JPRB, 518.0_JPRB,    &
-                               &    12100.0_JPRB, 278.0_JPRB,    &
-                               &        6.0_JPRB,   3.6_JPRB /), &
+                               & RESHAPE(                         &
+                               & (/     1.0_JPRB,    0.0_JPRB,    &
+                               &     8750.0_JPRB,  446.0_JPRB,    &
+                               &     8950.0_JPRB,  358.0_JPRB,    & 
+                               &      285.0_JPRB,   20.5_JPRB,    &
+                               &       23.0_JPRB,   17.8_JPRB,    &
+                               &    14150.0_JPRB,  733.0_JPRB,    &
+                               &    12200.0_JPRB,  450.0_JPRB,    &
+                               &        6.0_JPRB,    3.6_JPRB,    &
+                               &        5.5_JPRB,   28.7_JPRB,    &
+                               &      853.0_JPRB,  744.0_JPRB,    &
+                               &     9300.0_JPRB,46700.0_JPRB /), &
                                & (/ 2, JPMXNPARAM /) )
 
 !   arrays for computing predictor statistics
@@ -93,7 +104,8 @@ REAL(KIND=JPRB)    :: APREDMEAN(0:JPMXNPRED)
 REAL(KIND=JPRB)    :: APREDXCOV(0:JPMXNPRED,0:JPMXNPRED)
 REAL(KIND=JPRB), ALLOCATABLE :: APREDMEAN_COMP(:,:) ! APREDMEAN partial sum
 REAL(KIND=JPRB), ALLOCATABLE :: APREDXCOV_COMP(:,:,:) ! APREDXCOV ""    ""
-
+INTEGER(KIND=JPIM) :: MPREDXHST(JPMXNGROUP,NBINS)
+INTEGER(KIND=JPIM), ALLOCATABLE :: MPREDXHST_COMP(:,:,:) ! MPREDXHST partial sum
 ! Group definitions
 ! -----------------
 LOGICAL :: LBC_HIRS, LBC_MSU, LBC_SSU, LBC_AMSUA, LBC_AMSUB
@@ -105,10 +117,14 @@ LOGICAL :: LBC_PRED_RAD1C(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED)
 ! Initialisation options
 ! ----------------------
 LOGICAL            :: LCOLDSTART  ! force a cold start on all parameters
-                                  ! cold start configuration options:
-INTEGER(KIND=JPIM) :: NCS_CONFIG  !   0: set cold-start parameters to zero
+LOGICAL            :: LCS_STRICT  ! do not allow choice of predictors to 
+                                  ! change on the fly
+INTEGER(KIND=JPIM) :: NCS_CONFIG  ! cold start configuration options:
+                                  !   0: set cold-start parameters to zero
                                   !   1: use predictor coefficients
                                   !      from file when available
+				  !   2: set cold-start parameters to the 
+				  !      mode of the first-guess departures
 ! Background constraints
 ! ----------------------
 LOGICAL            :: LBGCONSTR
@@ -120,11 +136,23 @@ INTEGER(KIND=JPIM) :: NBG_RAD1C(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED)
 
 ! Cloud cover switch & maximum percentage 
 ! ------------------------------
-LOGICAL            :: LCLDCOVER_AIRS ! AIRS VISNIR cloud cover masking
+LOGICAL            :: LCLDCOVER_AIRS(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED) ! AIRS VISNIR cloud cover masking
+LOGICAL            :: LCLDCOVER_AIRS_ALL 
 INTEGER(KIND=JPIM) :: NCLDCOVER_AIRS ! AIRS VISNIR cloud cover maximum percentage
 
 ! Constant VARBC switch 
 ! --------------------
-LOGICAL            :: LCONSTANT_VARBC ! VARBC constant over time
+LOGICAL            :: LCONSTANT_VARBC(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED) ! VARBC constant over time
+LOGICAL            :: LCONSTANT_VARBC_ALL
 
+! Radio-sonde mask
+! ----------------
+LOGICAL            :: LMASKRS(0:MXSENSOR,JPMXTOCH,0:JPMXNPRED)   ! update VARBC only near Radio-sondes
+LOGICAL            :: LMASKRS_ALL
+INTEGER(KIND=JPIM) :: IMASKRS(360,181) ! Radio-sonde Mask (0/1)
+
+! Metric approximating the mode of the distribution 
+! -------------------------------------------------
+LOGICAL            :: LMODE(0:MXSENSOR,JPMXTOCH) ! Weight bias update with fg_depar distribution
+LOGICAL            :: LMODE_ALL
 END MODULE YOMVARBC

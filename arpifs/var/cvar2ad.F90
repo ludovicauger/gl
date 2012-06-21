@@ -54,11 +54,11 @@ USE YOMTVRAD , ONLY : TOVSCVX, TOVSCVER,NVATOVLEN
 USE YOMSPJB , ONLY: SPA3JB, SPA2JB, SPA1JB
 USE YOMDIMO , ONLY: NOBNTV
 USE YOMDIM  , ONLY: NFLEVL
-USE MODEL_ERROR, ONLY: LQEQB, ALPHAQ, SPMODERR, GPMODERR, NCOMP_MODERR, &
-                     & NGRBMERRCV
-USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, DOT_PRODUCT
+USE MODEL_ERROR, ONLY: SPMODERR, GPMODERR, NDIM_MODERR
 USE CONTROL_VECTORS_COMM, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
+USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS
+USE GRIDPOINT_FIELDS
 USE YOMTS, ONLY: TSCVX, TSCVER
 USE YOMMP,  ONLY: MYLEVS
 
@@ -66,17 +66,16 @@ IMPLICIT NONE
 
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZG 
 
-TYPE(SPECTRAL_FIELD) :: YLSPERR
 INTEGER(KIND=JPIM) :: ii,ji,jj,jf,js,il,jg,ibeg,iend
 REAL(KIND=JPRB) :: ZWORK1(NSKFVECS), ZWORK2(NSKFVECS)
-REAL(KIND=JPRB) :: ZPS, zz
+REAL(KIND=JPRB) :: ZPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "cvarbcad.intfb.h"
 #include "sqrtbad.intfb.h"
 #include "sqrtqad.intfb.h"
-#include "spec2spgp.intfb.h"
+#include "grid2specad.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -135,30 +134,19 @@ ENDIF
 
 ! Model Error
 IF (YDVAZG%nmoderr>0) THEN
-  IF (LQEQB) THEN
-    CALL ABOR1('CVAR2AD: SQRTBAD cannot be called twice anymore...')
-    IF (SIZE(YDVAZG%moderr)/=SIZE(YDVAZG%initcv)) &
-      & CALL ABOR1('CVAR2AD: Q=B impossible')
-    zz=1.0_JPRB*SQRT(ALPHAQ)
-    YDVAZG%moderr(:)=zz*YDVAZG%moderr(:)
-    CALL SQRTBAD(YDVAZG)
-  ELSE
-    CALL ALLOCATE_SPEC(YLSPERR,YDVAZG%nserr,0, &
-                     & YDVAZG%ns3d,YDVAZG%ns2d,0,NGRBMERRCV)
-    ii=0
-    il=YLSPERR%nspsizel
-    DO jj=1,NCOMP_MODERR
-      YLSPERR=YDVAZG%MODERR(ii+1:ii+il)
-      ii=ii+il
-      CALL SQRTQAD(YLSPERR)
-      CALL SPEC2SPGP(YLSPERR,SPMODERR(jj),GPMODERR(jj))
-    ENDDO
-    CALL DEALLOCATE_SPEC(YLSPERR)
-    IF (ii/=SIZE(YDVAZG%MODERR)) CALL ABOR1('CVAR2AD: Error size model error')
-  ENDIF
+  ii=0
+  il=SPMODERR%nspsizel
+  DO jj=1,NDIM_MODERR
+    SPMODERR=YDVAZG%MODERR(ii+1:ii+il)
+    CALL SQRTQAD(SPMODERR)
+    GPMODERR(jj)=0.0_JPRB
+    CALL GRID2SPECAD(GPMODERR(jj),SPMODERR)
+    ii=ii+il
+  ENDDO
+  IF (ii/=SIZE(YDVAZG%MODERR)) CALL ABOR1('CVAR2AD: Error size model error')
 ENDIF
-! Parameters to be estimated
 
+! Parameters to be estimated
 IF (LVARBC) THEN ! Obs bias parameters
   IF (NOBPARAM/=SIZE(YDVAZG%params)) &
    & CALL ABOR1('CVAR2AD: Parameter section of control variable wrong length')
@@ -170,8 +158,6 @@ IF (LVARBC) THEN ! Obs bias parameters
   ENDDO
   CALL CVARBCAD
 ENDIF
-
-
 
 ! MEAN WIND (LAM)
 

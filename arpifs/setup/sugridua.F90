@@ -5,8 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMCT0   , ONLY : LAROME
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC, YTKE
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMGFL   , ONLY : GFL 
 
 #ifdef DOC
@@ -59,6 +58,7 @@ USE YOMGFL   , ONLY : GFL
 !        R. El Khatib 03-08-06 gfl.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y. Seity 04-11-16 Initialisation of TKE for AROME
+!        Y. Bouteloup 06-April-2006 : No read of GFL in coupling file when NCOUPLING/=1
 !------------------------------------------------------------------------------
 #endif
 
@@ -78,6 +78,7 @@ CHARACTER(LEN=4),  ALLOCATABLE :: CLPREF(:) ! fields name prefix
 CHARACTER(LEN=12), ALLOCATABLE :: CLSUFF(:) ! fields name suffix
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZGPFIELDS(:,:)       ! data fields to be read from file
+LOGICAL         :: LLREAD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
@@ -100,10 +101,11 @@ ALLOCATE(CLPREF(IGPFIELDS),ILEV(IGPFIELDS),CLSUFF(IGPFIELDS))
 IGFL=0
 IGGP=0
 DO JGFL=1,YGFL%NUMFLDS
+  LLREAD = (YGFLC(JGFL)%NREQIN==1).AND.((YGFLC(JGFL)%NCOUPLING==1).OR.(KFILE/=9))
   SELECT CASE (YGFLC(JGFL)%LGP)
   CASE(.TRUE.)
     IGGP=IGGP+1
-    SELECT CASE (YGFLC(JGFL)%LREQIN)
+    SELECT CASE (LLREAD)
     CASE(.TRUE.)
       IGFL=IGFL+1
       IF (IGFL > YGFL%NUMGPFLDS) CALL ABOR1('SUGRIDUA : ERROR IGFL')
@@ -135,20 +137,33 @@ DO JKGLO=1,NGPTOT,NPROMA
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
   IGFL=0
   DO JGFL=1,YGFL%NUMFLDS
+    LLREAD = (YGFLC(JGFL)%NREQIN==1).AND.((YGFLC(JGFL)%NCOUPLING==1).OR.(KFILE/=9))
     SELECT CASE (YGFLC(JGFL)%LGP)
     CASE(.TRUE.)
-      SELECT CASE (YGFLC(JGFL)%LREQIN)
-      CASE(.TRUE.)
-        IGFL=IGFL+1
-        IOFF=(IGFL-1)*NFLEVG 
+      SELECT CASE (YGFLC(JGFL)%NREQIN)
+      CASE(1)
+        SELECT CASE (LLREAD)
+        CASE(.TRUE.)
+          IGFL=IGFL+1
+          IOFF=(IGFL-1)*NFLEVG 
+          DO JLEV=1,NFLEVG
+            DO JROF=IST,IEND
+              GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=ZGPFIELDS(JROF+JKGLO-1,IOFF+JLEV)
+            ENDDO
+          ENDDO
+        CASE DEFAULT
+          DO JLEV=1,NFLEVG
+            DO JROF=IST,IEND
+              GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=0.0_JPRB
+            ENDDO
+          ENDDO
+        END SELECT
+      CASE(-1)
         DO JLEV=1,NFLEVG
           DO JROF=IST,IEND
-            GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=ZGPFIELDS(JROF+JKGLO-1,IOFF+JLEV)
+            GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=YGFLC(JGFL)%REFVALI
           ENDDO
         ENDDO
-!        IF (YGFLC(JGFL)%CNAME /= 'HUMI.SPECIFI') THEN
-!           GFL(JROF,JLEV,YGFLC(JGFL)%MP,IBL)=0.0_JPRB
-!        ENDIF   
       CASE DEFAULT
         DO JLEV=1,NFLEVG
           DO JROF=IST,IEND
@@ -159,23 +174,6 @@ DO JKGLO=1,NGPTOT,NPROMA
     END SELECT
   ENDDO
 ENDDO
-
-!For AROME,TKE must be /=0. 
-IF(LAROME.AND.YTKE%LGP) THEN
-  IF(MAXVAL(GFL(:,:,YTKE%MP,:))==0.0_JPRB.AND.&
-    & MINVAL(GFL(:,:,YTKE%MP,:))==0.0_JPRB) THEN
-    DO JKGLO=1,NGPTOT,NPROMA
-      IBL=(JKGLO-1)/NPROMA+1
-      IST=1
-      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-      DO JLEV=1,NFLEVG
-        DO JROF=IST,IEND
-          GFL(JROF,JLEV,YTKE%MP,IBL)=0.000001_JPRB
-        ENDDO
-      ENDDO
-    ENDDO
-  ENDIF
-ENDIF
 
 DEALLOCATE(ZGPFIELDS)
 

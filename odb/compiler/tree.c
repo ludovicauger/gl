@@ -4,10 +4,13 @@
 #include "defs.h"
 #include "magicwords.h"
 
+extern Boolean verbose;
+extern int reorder_tables;
+
 /* PRIVATE int GP_Counter = 0; */
 PRIVATE int GP_Counter = -1; /* Get & Put counter for def_get & def_put */
 
-PRIVATE Boolean tables_done = 0;
+PUBLIC  Boolean ODB_tables_done = 0;
 
 PUBLIC  Boolean ODB_in_tabledef = 0;
 PUBLIC  Boolean has_USD_symbols = 0;
@@ -30,6 +33,8 @@ PRIVATE ODB_Type *last_type = NULL;
 
 PRIVATE ODB_Table *first_table      = NULL;
 PRIVATE ODB_Table *last_table = NULL;
+
+PUBLIC ODB_Table **table_hier = NULL;
 
 PRIVATE ODB_View *first_view      = NULL;
 PRIVATE ODB_View *last_view = NULL;
@@ -137,6 +142,17 @@ PRIVATE struct {
   "where_symbol",ODB_WHERE_SYMBOL,
   NULL
 };
+
+typedef struct cmptable_t { /* Idea borrowed from yacc.y */
+  double wt;
+  ODB_Table *p;
+} Cmptable_t;
+
+PRIVATE int cmptable(const Cmptable_t *a, const Cmptable_t *b) { /* Borrowed from yacc.y */
+  if      ( a->wt < b->wt ) return -1;
+  else if ( a->wt > b->wt ) return  1;
+  else			    return  0;
+}
 
 PUBLIC char *
 ODB_keymap(int what)
@@ -541,9 +557,10 @@ ODB_lookup(int kind, const char *name, ODB_Symbol *start_symbol)
       }
     }
   }
-  else {
+  else { /* Speeded up lookup */
+    uint hash = ODB_hash(kind, name);
     for (; psym != NULL; psym = psym->next) {
-      if (psym->kind == kind && strequ(psym->name, name)) return psym;
+      if (psym->hash == hash && psym->kind == kind && strequ(psym->name, name)) return psym;
     }
   }
   return NULL; /* No symbol found */
@@ -566,19 +583,23 @@ PUBLIC ODB_Table *
 ODB_lookup_table(const char *name, ODB_Table *start_table)
 {
   ODB_Table *ptable = start_table ? start_table : ODB_start_table();
-
+  uint hash = ODB_hash(ODB_TABLE, name);
   for (; ptable != NULL; ptable = ptable->next) {
     ODB_Symbol *psym = ptable->table;
-    if (strequ(psym->name, name)) return ptable;
+    if (psym->hash == hash && strequ(psym->name, name)) return ptable;
   }
 
-  return NULL; /* No type found */
+  return NULL; /* No table found */
 }
 
 
 PUBLIC Boolean
-ODB_in_table(const char *name, const ODB_Table *ptable, int *index)
+ODB_in_table(int kind, const char *name, const ODB_Table *ptable, int *index)
 {
+  /* "name" can be a (a) string "#table_name"
+                     (b) column entry name, when kind = ODB_NAME
+		     (c) column type name, when kind = ODB_TYPE
+  */
   Boolean in_table = 0;
 
   if (index) *index = -1; /* Not found (or a HASH-symbol) */
@@ -592,13 +613,13 @@ ODB_in_table(const char *name, const ODB_Table *ptable, int *index)
     else {
       int j, nsym = ptable->nsym;
       for (j=0; j<nsym; j++) {
-	ODB_Symbol *psym = ptable->sym[j];
-	if (strequ(psym->name, name)) {
+	ODB_Symbol *psym = (kind == ODB_TYPE) ? ptable->type[j]->type : ptable->sym[j];
+	if (psym && strequ(psym->name, name)) {
 	  if (index) *index = j;
 	  in_table = 1;
 	  break;
 	}
-      } /* for (j=0; j<nsym; j++) */      
+      } /* for (j=0; j<nsym; j++) */
     }
   }
 
@@ -690,6 +711,7 @@ ODB_new_symbol(int kind, const char *s)
       psym->dname = NULL;
       psym->dval = 0;
     }
+    psym->hash = ODB_hash(psym->kind, psym->name);
 
     if (kind == ODB_USDNAME) has_USD_symbols = 1;
 
@@ -698,7 +720,7 @@ ODB_new_symbol(int kind, const char *s)
     psym->next = NULL;
 
     if (IS_DOLLAR(s)) {
-      psym->only_view = (tables_done || ODB_ntables > 0);
+      psym->only_view = (ODB_tables_done || ODB_ntables > 0);
       ODB_nUSDsymbols++;
     }
     else if (kind == ODB_STRING || kind == ODB_WC_STRING)
@@ -778,6 +800,8 @@ ODB_copy_table(const ODB_Table *from, const char *name)
 	/* .. but retain some old entries */
 	new->table = ptable->table;
 	new->tableno = ptable->tableno;
+	new->rank = ptable->rank;
+	new->wt = ptable->wt;
 	/* correct expanded names */
 	{
 	  int nsym = new->nsym;
@@ -827,7 +851,7 @@ ODB_new_table(const char *s, Boolean reuse_okay)
     YYerror(msg);
   }
 
-  if (tables_done) {
+  if (ODB_tables_done) {
     SETMSG1("No more table defs allowed after view defs. Occured at table '%s'",s);
     YYerror(msg);
   }
@@ -844,11 +868,14 @@ ODB_new_table(const char *s, Boolean reuse_okay)
     last_table = ptable;
 
     ptable->table = psym;
-    ptable->tableno = ODB_ntables;
+    ptable->tableno = ODB_ntables++;
+    ptable->rank = ptable->tableno; /* the default in absence of a better value so far */
     ptable->nsym = 0;
+    ptable->wt = 0;
     ptable->type = NULL;
     ptable->sym  = NULL;
     ptable->expname = NULL;
+    ptable->linktypemask = NULL;
     ptable->nlink = 0;
     ptable->link  = NULL;
     ptable->sharedlink = NULL;
@@ -856,8 +883,6 @@ ODB_new_table(const char *s, Boolean reuse_okay)
     ptable->any_sharedlinks = 0;
 
     ptable->next = NULL;
-
-    ODB_ntables++;
   }    
 
   return ptable;
@@ -872,18 +897,6 @@ ODB_new_view(const char *s, Boolean reuse_okay)
     SETMSG1("An attempt to redefine an existing view '%s'",s);
     YYerror(msg);
   }
-
-#ifdef DO_NOT_ALLOW_COINCIDENCE_WITH_TABLE_NAMES
-  if (!reuse_okay) {
-    /* Check that a table with the same name does not already exist */
-    ODB_Table *ptable;
-    ptable = ODB_lookup_table(s, NULL);
-    if (ptable) {
-      SETMSG1("Invalid view name '%s'. Coincides with a table name\n",s);
-      YYerror(msg);
-    }
-  }
-#endif
 
   if (!pview) {
     ODB_Symbol *psym = ODB_new_symbol(ODB_VIEW, s);
@@ -902,6 +915,8 @@ ODB_new_view(const char *s, Boolean reuse_okay)
     pview->nselect_all = 0;
     pview->select  = NULL;
     pview->select_distinct = 0;
+
+    pview->reorder_tables = reorder_tables;
 
     pview->nfrom   = 0;
     pview->from    = NULL;
@@ -1048,7 +1063,7 @@ ODB_dupl_symbols(ODB_Symbol **psym, int nsym, Boolean extract)
 PUBLIC void
 ODB_link_massage()
 {
-  if (!tables_done) {
+  if (!ODB_tables_done) {
     /* Resolve any outstanding links to the other tables */
 
     ODB_Table *ptable;
@@ -1056,6 +1071,8 @@ ODB_link_massage()
     
     for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
       int nlink = ptable->nlink;
+
+      CALLOC(ptable->linktypemask,ODB_ntables);
       
       if (nlink > 0) {
 	int j;
@@ -1079,7 +1096,7 @@ ODB_link_massage()
 	    }
 	    ptable->link[j] = p;
 	  } /* if (!ptable->link[j]) */
-	  
+
 	  /* Shareable links (if any) */
 	  if (ptable->sharedlinkname[j] && !ptable->sharedlink[j]) {
 	    char *linkname = ptable->sharedlinkname[j];
@@ -1098,7 +1115,266 @@ ODB_link_massage()
     
     if (on_error) YYerror("Table linking failed");
 
-    tables_done = 1;
+    process_one_tables(NULL,NULL,NULL);
+
+    { 
+      /* 
+	 Assign weights for use by FROM-stmt based on how the links span 
+         Fill in the linktypemask, too 
+      */
+
+      ODB_linklist *list = manage_linklist(FUNC_LINKLIST_START,NULL,NULL,0);
+      int j;
+      double delta_link = 1;
+      double delta_align = 1;
+      double delta_onelooper = 1;
+
+      for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
+	int nlink = ptable->nlink;
+	if (nlink > 0) {
+	  int jtbl = ptable->tableno;
+	  for (j=0; j<nlink; j++) {
+	    ODB_Table *p = ptable->link[j];
+	    p->linktypemask[jtbl] = 4; /* Is behind a link */
+	    p->wt += delta_link; /* Increase weight by delta for direct links (on slave-side only) */
+	  } /* for (j=0; j<nlink; j++) */
+	} /* if (nlink > 0) */
+      }
+
+      if (verbose) {
+	fprintf(stderr,"Initial weights :\n");
+	for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
+	  fprintf(stderr,"[%d] ptable->table->name = '%s' : initial weight = %.6f\n",
+		  ptable->tableno, ptable->table->name, ptable->wt);
+	}
+      }
+
+      if (list) { /* Indirect LINKs (via ALIGN/ONELOOPER) */
+	ODB_Table **ptcache = NULL;
+	ALLOC(ptcache,ODB_ntables);
+	while (list) {
+	  if (list->n_rhs > 0 && 
+	      (list->type == 1 || list->type == 2)) {
+	    int n = 0;
+
+	    { /* Calculate n (= count of existing tables) and 
+		 fill ptcache (= participating & existing tables) */
+	      struct _rhs_t *first_rhs = list->rhs;
+	      ptable = ODB_lookup_table(list->lhs, NULL);
+	      if (ptable) ptcache[n++] = ptable;
+	      while (first_rhs) {
+		ptable = ODB_lookup_table(first_rhs->name, NULL);
+		if (ptable) ptcache[n++] = ptable;
+		first_rhs = first_rhs->next;
+	      } /* while (first_rhs) */
+	    }
+
+	    if (n > 1) {
+	      int j1, j2, jtbl;
+	      if (list->type == 2) { /* ALIGN'ed (or -A) tables */
+		/* 
+		   Add delta-weight to BOTH tables' weights, but make sure
+		   you do this only once, since there maybe redundant
+		   -A or ALIGN-statements for a subset of tables; like
+		   -Aa=(b,c,d)
+		   -Ab=(c,d)
+		*/
+		for (j1=0; j1<n; j1++) {
+		  ptable = ptcache[j1];
+		  jtbl = ptable->tableno;
+		  for (j2=j1+1; j2<n; j2++) {
+		    ODB_Table *p = ptcache[j2];
+		    int jj = p->tableno;
+		    if ((ptable->linktypemask[jj] & list->type) != list->type) { /* "master" */
+		      ptable->wt += delta_align;
+		      ptable->linktypemask[jj] |= list->type; /* No more updates for this */
+		    }
+		    if ((p->linktypemask[jtbl] & list->type) != list->type) { /* "slave" */
+		      p->wt += delta_align;
+		      p->linktypemask[jtbl] |= list->type; /* No more updates for this */
+		    }
+		  } /* for (j2=j1+1; j2<n; j2++) */
+		} /* for (j1=0; j1<n; j1++) */
+	      }
+	      else if (list->type == 1) { /* ONELOOPER's (or -1) tables */
+		/*
+		  Add delta-weight to slave-table only and also make sure
+		  this is done only once (the reason is the same as with ALIGN).
+		  Also add delta-weight only if master & slave have a true "LINK-manship"
+		  i.e. linktype[] & 4 at slave is equal to 4
+		*/
+		for (j1=0; j1<n; j1++) {
+		  ptable = ptcache[j1];
+		  jtbl = ptable->tableno;
+		  for (j2=j1+1; j2<n; j2++) {
+		    ODB_Table *p = ptcache[j2];
+		    int jj = p->tableno;
+		    if ((ptable->linktypemask[jj] & list->type) != list->type) {
+		      if ((ptable->linktypemask[jj] & 4) == 4) { /* I'm slave */
+			ptable->wt += delta_onelooper;
+			ptable->linktypemask[jj] |= list->type; /* No more updates for this */
+		      }
+		    }
+		    if ((p->linktypemask[jtbl] & list->type) != list->type) {
+		      if ((p->linktypemask[jtbl] & 4) == 4) { /* I'm slave */
+			p->wt += delta_onelooper;
+			p->linktypemask[jtbl] |= list->type; /* No more updates for this */
+		      }
+		    }
+		  } /* for (j2=j1+1; j2<n; j2++) */
+		} /* for (j1=0; j1<n; j1++) */
+	      } /* if (list->type == 2) ... else if (list->type == 1) ... */
+	    } /* if (n > 1) */
+	  } /* if (list->n_rhs > 0 && ... */
+	  list = list->next;
+	} /* while (list) */
+	FREE(ptcache);
+      } /* if (list) */
+
+      /* Now make sure that ALIGNed tables have themselves the same weight
+	 Iterate until convergence (as in "final order" below) */
+      {
+	int changed;
+	int iter = 0;
+	const int maxiter = 2 * ODB_ntables;
+	do {
+	  changed = 0;
+	  list = manage_linklist(FUNC_LINKLIST_START,NULL,NULL,0);
+	  if (list) {
+	    ODB_Table **ptcache = NULL;
+	    ALLOC(ptcache,ODB_ntables);
+	    while (list) {
+	      if (list->n_rhs > 0 && 
+		  list->type == 2) { /* 2 --> consider ALIGNed (or -A) tables only */
+		int n = 0;
+		
+		{ /* Calculate n (= count of existing tables) and 
+		     fill ptcache (= participating & existing tables) */
+		  struct _rhs_t *first_rhs = list->rhs;
+		  ptable = ODB_lookup_table(list->lhs, NULL);
+		  if (ptable) ptcache[n++] = ptable;
+		  while (first_rhs) {
+		    ptable = ODB_lookup_table(first_rhs->name, NULL);
+		    if (ptable) ptcache[n++] = ptable;
+		    first_rhs = first_rhs->next;
+		  } /* while (first_rhs) */
+		}
+
+		if (n > 1) {
+		  int jtbl;
+		  double maxwt = 0; /* Puts tables lower in the hierarchy */
+		  for (jtbl=0; jtbl<n; jtbl++) {
+		    ODB_Table *p = ptcache[jtbl];
+		    maxwt = MAX(maxwt,p->wt);
+		  } /* for (jtbl=0; jtbl<n; jtbl++) */
+		  for (jtbl=0; jtbl<n; jtbl++) {
+		    ODB_Table *p = ptcache[jtbl];
+		    if (p->wt != maxwt) {
+		      p->wt = maxwt;
+		      changed++;
+		    }
+		  } /* for (jtbl=0; jtbl<n; jtbl++) */
+		} /* if (n > 1) */
+	      } /* if (list->n_rhs > 0 && ... */
+	      list = list->next;
+	    } /* while (list) */
+	    FREE(ptcache);
+	  } /* if (list) */
+	} while (changed && ++iter < maxiter);
+
+	if (changed && iter >= maxiter) { /* Abort */
+	  SETMSG1("Cannot resolve ALIGNed tables' ordering in %d iterations. Check for possible table-recursion",iter);
+	  YYerror(msg);
+	}
+      }
+
+      if (verbose) {
+	fprintf(stderr,"Intermediate weights :\n");
+	for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
+	  fprintf(stderr,"[%d] ptable->table->name = '%s' : intermed. weight = %.6f : mask=\n",
+		  ptable->tableno, ptable->table->name, ptable->wt);
+	  for (j=0; j<ODB_ntables; j++) fprintf(stderr," %d",(int)ptable->linktypemask[j]);
+	  fprintf(stderr,"\n");
+	}
+      }
+
+      /* The semi-final order : a tie-breaker
+	 Add "seed" to weight from initial table ordering (1 millionth)
+       */
+
+      {
+	const double eps = 0.000001;
+	for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
+	  ptable->wt += eps * ptable->tableno;
+	}
+      }
+
+      /* The final order : 
+	 Adjust weights so that master (parent) table can never have 
+	 larger weight than the slave (child) table.
+	 This examination and alteration goes on over the genuine links only.
+	 As result, the smaller the weight, the higher in the hierarchy
+	 the FROM-table ends up being placed.
+      */
+
+      {
+	const double eps = 0.001;
+	int changed;
+	int iter = 0;
+	const int maxiter = 2 * ODB_ntables;
+	do {
+	  changed = 0;
+	  for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
+	    int nlink = ptable->nlink;
+	    if (nlink > 0) { /* Check only genuine links (for now) */
+	      double parent_wt = ptable->wt;
+	      for (j=0; j<nlink; j++) {
+		ODB_Table *p = ptable->link[j];
+		if (p->wt <= parent_wt) {
+		  /* child receives parent weight 
+		     (+ epsilon to make it really bigger i.e. lower in the hierarchy) */
+		  p->wt = parent_wt + eps;
+		  changed++;
+		}
+	      } /* for (j=0; j<nlink; j++) */
+	    } /* if (nlink > 0) */
+	  }
+	} while (changed && ++iter < maxiter);
+
+	if (changed && iter >= maxiter) { /* Abort */
+	  SETMSG1("Cannot resolve table ordering in %d iterations. Check for possible table-recursion",iter);
+	  YYerror(msg);
+	}
+      }
+
+      { /* Calculate rank order number in the hierarchy */
+	int j;
+	Cmptable_t *cmp = NULL;
+	ALLOC(cmp, ODB_ntables);
+	for (ptable = ODB_start_table(), j=0; ptable != NULL; ptable = ptable->next, j++) {
+	  cmp[j].wt = ptable->wt;
+	  cmp[j].p  = ptable;
+	}
+	qsort(cmp, ODB_ntables, sizeof(*cmp), 
+	      (int (*)(const void *, const void *))cmptable);
+	ALLOC(table_hier, ODB_ntables);
+	for (j=0; j<ODB_ntables; j++) {
+	  table_hier[j] = cmp[j].p;
+	  cmp[j].p->rank = j;
+	}
+	FREE(cmp);
+      }
+
+      if (verbose) {
+	fprintf(stderr,"Final weights & rank :\n");
+	for (ptable = ODB_start_table(); ptable != NULL; ptable = ptable->next) {
+	  fprintf(stderr,"[%d] [rank=%d] ptable->table->name = '%s' : final weight = %.6f\n",
+		  ptable->tableno, ptable->rank, ptable->table->name, ptable->wt);
+	}
+      }
+    }
+
+    ODB_tables_done = 1;
   }
 }
 
@@ -1956,7 +2232,7 @@ for (j=0; j<nsymbol; j++) { \
   char *ptable = NULL; \
   if (ODB_split(s, NULL, &pvar, &pmember, &ptable) == 0) { \
     int index = -1; \
-    found = ODB_in_table(pvar, t, &index); \
+    found = ODB_in_table(ODB_NAME, pvar, t, &index); \
     if (found && ptable) found = strequ(tname, ptable); \
     if (found && pmember && index >= 0) { \
       ODB_Type *type = t->type[index]; \
@@ -2343,10 +2619,7 @@ ODB_oper(int what, void *p1, void *p2, void *p3,
       Boolean redundant_tables = 1;
       Boolean *in_select, *in_where, *in_orderby;
       
-      if (!tables_done) {
-	ODB_link_massage();
-	tables_done = 1;
-      }
+      ODB_link_massage();
       
       CALLOC(in_select, nsym);
       CALLOC(in_where, nsym);
@@ -2749,7 +3022,7 @@ ODB_resolve_relations(const char *label,
 
     retry_again:
       index = -1;
-      found = ODB_in_table(pvar, t, &index);
+      found = ODB_in_table(ODB_NAME, pvar, t, &index);
 
       if (found && ptable) found = strequ(tname, ptable);
 
@@ -2757,7 +3030,7 @@ ODB_resolve_relations(const char *label,
 	/* No progress; Try with links if applicable ... */
 
 	if (t->nlink > 0 && pmember && xpvar) {
-	  found = ODB_in_table(xpvar, t, &index);
+	  found = ODB_in_table(ODB_NAME, xpvar, t, &index);
 
 	  if (found && ptable) found = strequ(tname, ptable);
 	  if (found) found = (t->linkmode[index] > 0);
@@ -2912,7 +3185,7 @@ ODB_resolve_relations(const char *label,
 	    for (i=0; i<ntable; i++) {
 	      ODB_Table *t = table[i];
 	      char *tname = t->table->name;
-	      Boolean found = ODB_in_table(pvar, t, NULL);
+	      Boolean found = ODB_in_table(ODB_NAME, pvar, t, NULL);
 	      if (found) { /* The only occurence, since refcount[j] == 1 is checked */
 		if (pmember) {
 		  ALLOC(st, strlen(pvar) + strlen(pmember) + strlen(tname) + 10);
@@ -2958,7 +3231,7 @@ ODB_resolve_relations(const char *label,
 	for (i=0; i<ntable; i++) {
 	  ODB_Table *t = table[i];
 	  char *tname = t->table->name;
-	  Boolean found = ODB_in_table(xpvar, t, NULL);
+	  Boolean found = ODB_in_table(ODB_NAME, xpvar, t, NULL);
 	  if (found && ptable) found = strequ(tname, ptable);
 	  if (found) refcount[j]++;
 	  if (found && !xtable && refcount[j] == 1) xtable = STRDUP(tname);

@@ -21,6 +21,7 @@ SUBROUTINE DIAG_SURF_ATM_n(HPROGRAM)
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      Modified    01/2006 : sea flux parameterization.
 !!------------------------------------------------------------------
 !
 
@@ -30,13 +31,14 @@ USE MODD_SURF_ATM_n,     ONLY : XSEA, XTOWN, XNATURE, XWATER, TTIME,            
                                 NDIM_SEA,  NDIM_TOWN,  NDIM_NATURE,  NDIM_WATER,  &
                                 NR_SEA, NR_TOWN, NR_NATURE, NR_WATER
 USE MODD_DATA_COVER_PAR, ONLY : NTILESFC
-USE MODD_DIAG_SURF_ATM_n,ONLY : N2M, LSURF_BUDGET,                             &
+USE MODD_DIAG_SURF_ATM_n,ONLY : N2M, LSURF_BUDGET, LCOEF,                      &
                                 XRN_TILE, XH_TILE, XLE_TILE, XGFLUX_TILE,      &
-                                XRI_TILE, XT2M_TILE, XQ2M_TILE,                &
+                                XRI_TILE, XCD_TILE, XCH_TILE, XCE_TILE,        &
+                                XT2M_TILE, XQ2M_TILE,                          &
                                 XZON10M_TILE, XMER10M_TILE,                    &
                                 XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX,          &
-                                XAVG_RI, XAVG_T2M, XAVG_Q2M,                   &
-                                XAVG_ZON10M, XAVG_MER10M
+                                XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,            &
+                                XAVG_T2M, XAVG_Q2M, XAVG_ZON10M, XAVG_MER10M
 !
 USE MODI_DIAG_NATURE_n 
 USE MODI_DIAG_SEA_n 
@@ -64,6 +66,9 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZP_LE       ! latent heat flux (W/m2)
 REAL, DIMENSION(:), ALLOCATABLE :: ZP_GFLUX    ! storage flux (W/m2)
 !
 REAL, DIMENSION(:), ALLOCATABLE :: ZP_RI       ! Richardson number
+REAL, DIMENSION(:), ALLOCATABLE :: ZP_CD       ! drag coefficient for wind
+REAL, DIMENSION(:), ALLOCATABLE :: ZP_CH       ! drag coefficient for heat
+REAL, DIMENSION(:), ALLOCATABLE :: ZP_CE       ! drag coefficient for evaporation
 !
 REAL, DIMENSION(:), ALLOCATABLE :: ZP_T2M      ! air temperature at 2 meters (K)
 REAL, DIMENSION(:), ALLOCATABLE :: ZP_Q2M      ! air humidity at 2 meters (kg/kg)
@@ -106,7 +111,7 @@ IF(GSEA)THEN
 !
    CALL DIAG_SEA_n(HPROGRAM,                             &
                    ZP_RN, ZP_H, ZP_LE, ZP_GFLUX,         &
-                   ZP_RI,                                &
+                   ZP_RI, ZP_CD, ZP_CH, ZP_CE,           &
                    ZP_T2M, ZP_Q2M, ZP_ZON10M, ZP_MER10M  )
 !
    CALL UNPACK_SURF_DIAG(JTILE,NSIZE_SEA,NR_SEA)  
@@ -126,7 +131,7 @@ IF(GWATER)THEN
 !
    CALL DIAG_INLAND_WATER_n(HPROGRAM,                            &
                             ZP_RN, ZP_H, ZP_LE, ZP_GFLUX,        &
-                            ZP_RI,                               &
+                            ZP_RI, ZP_CD, ZP_CH, ZP_CE,          &
                             ZP_T2M, ZP_Q2M, ZP_ZON10M, ZP_MER10M )
 ! 
    CALL UNPACK_SURF_DIAG(JTILE,NSIZE_WATER,NR_WATER)  
@@ -145,7 +150,7 @@ IF(GNATURE)THEN
 !
    CALL DIAG_NATURE_n(HPROGRAM,                            &
                       ZP_RN, ZP_H, ZP_LE, ZP_GFLUX,        &
-                      ZP_RI,                               &
+                      ZP_RI, ZP_CD, ZP_CH, ZP_CE,          &
                       ZP_T2M, ZP_Q2M, ZP_ZON10M, ZP_MER10M )
 !
    CALL UNPACK_SURF_DIAG(JTILE,NSIZE_NATURE,NR_NATURE)  
@@ -164,7 +169,7 @@ IF(GTOWN)THEN
 !
    CALL DIAG_TOWN_n(HPROGRAM,                            &
                     ZP_RN, ZP_H, ZP_LE, ZP_GFLUX,        &
-                    ZP_RI,                               &
+                    ZP_RI, ZP_CD, ZP_CH, ZP_CE,          &
                     ZP_T2M, ZP_Q2M, ZP_ZON10M, ZP_MER10M )
 !
    CALL UNPACK_SURF_DIAG(JTILE,NSIZE_TOWN,NR_TOWN)  
@@ -175,12 +180,13 @@ ENDIF
 ! Grid box average fluxes/properties:
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-CALL AVERAGE_DIAG(N2M, LSURF_BUDGET, ZFRAC_TILE,                       &
+CALL AVERAGE_DIAG(N2M, LSURF_BUDGET, LCOEF, ZFRAC_TILE,                &
                   XRN_TILE, XH_TILE, XLE_TILE, XGFLUX_TILE,            &
-                  XRI_TILE,                                            &
+                  XRI_TILE, XCD_TILE, XCH_TILE, XCE_TILE,              &
                   XT2M_TILE, XQ2M_TILE, XZON10M_TILE, XMER10M_TILE,    &
                   XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX,                &
-                  XAVG_RI, XAVG_T2M, XAVG_Q2M, XAVG_ZON10M, XAVG_MER10M)
+                  XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,                  &
+                  XAVG_T2M, XAVG_Q2M, XAVG_ZON10M, XAVG_MER10M)
 
 !
 DEALLOCATE(ZFRAC_TILE)
@@ -218,6 +224,16 @@ ELSE
   ALLOCATE(ZP_MER10M (0))
 END IF
 !
+IF (LCOEF) THEN
+  ALLOCATE(ZP_CD     (KSIZE))
+  ALLOCATE(ZP_CH     (KSIZE))
+  ALLOCATE(ZP_CE     (KSIZE))
+ELSE
+  ALLOCATE(ZP_CD     (0))
+  ALLOCATE(ZP_CH     (0))
+  ALLOCATE(ZP_CE     (0))
+END IF
+!
 END SUBROUTINE PACK_SURF_DIAG
 !=======================================================================================
 SUBROUTINE UNPACK_SURF_DIAG(KTILE,KSIZE,KMASK)
@@ -248,6 +264,14 @@ IF (N2M>=1) THEN
   ENDDO
 END IF
 !
+IF (LCOEF) THEN
+  DO JJ=1,KSIZE
+   XCD_TILE      (KMASK(JJ),KTILE)  = ZP_CD       (JJ)
+   XCH_TILE      (KMASK(JJ),KTILE)  = ZP_CH       (JJ)
+   XCE_TILE      (KMASK(JJ),KTILE)  = ZP_CE       (JJ)
+  ENDDO
+END IF
+!
 DEALLOCATE(ZP_RN     )
 DEALLOCATE(ZP_H      )
 DEALLOCATE(ZP_LE     )
@@ -257,6 +281,9 @@ DEALLOCATE(ZP_Q2M    )
 DEALLOCATE(ZP_ZON10M )
 DEALLOCATE(ZP_MER10M )
 DEALLOCATE(ZP_RI     )
+DEALLOCATE(ZP_CD     )
+DEALLOCATE(ZP_CH     )
+DEALLOCATE(ZP_CE     )
 !
 END SUBROUTINE UNPACK_SURF_DIAG
 !=======================================================================================

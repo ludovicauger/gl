@@ -1,4 +1,4 @@
-subroutine vec2gpfe (knumb,kstglo,pvor,pdiv,pt,pq,po3,psp)
+subroutine vec2gpfe (knumb,kstglo,pgp3jb,pgp2jb)
 
 !*** *VEC2GPFE*
 
@@ -15,12 +15,8 @@ subroutine vec2gpfe (knumb,kstglo,pvor,pdiv,pt,pq,po3,psp)
 !   Explicit Arguments:
 !                     knumb    - number of values in buffer
 !                     kstglo   - indexing for buffer: global start
-!                     pvor     - gridpoint values of vorticity
-!                     pdiv     - gridpoint values of divergence
-!                     pt       - gridpoint values of temperature
-!                     pq       - gridpoint values of relative humidity
-!                     po3      - gridpoint values of ozone
-!                     psp      - gridpoint values of LNSP
+!                     pgp3jb   - gridpoint values of 3d fields
+!                     pgp2jb   - gridpoint values of 2d fields
 
 !   Implicit Arguments:
 !                     fcebuf   - gridpoint buffer for background errors
@@ -47,10 +43,9 @@ subroutine vec2gpfe (knumb,kstglo,pvor,pdiv,pt,pq,po3,psp)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMJG    , ONLY : NOFCEF
-USE YOMFCEB  , ONLY : NFCEBVO  ,NFCEBD   ,NFCEBTU  ,&
- & NFCEBQ   ,NFCEBO3  ,NFCEBSPU ,FCEBUF  
-USE YOM_YGFL , ONLY : YO3
+USE YOMJG    , ONLY : NOFCEF, N_SPJB_VARS, SPJB_VARS_INFO
+USE YOMFCEB  , ONLY : FCEBUF
+USE YOMCVA   , ONLY : NVA3D, NVA2D
 
 IMPLICIT NONE
 
@@ -58,38 +53,21 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIV(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP3JB(NPROMA,NFLEVG,NVA3D) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP2JB(NPROMA,NVA2D) 
 !--- locals
 
-REAL(KIND=JPRB),TARGET  :: zfce   (NPROMA,NOFCEF)
-REAL(KIND=JPRB),POINTER :: zfcevor(:,:)
-REAL(KIND=JPRB),POINTER :: zfcediv(:,:)
-REAL(KIND=JPRB),POINTER :: zfceq  (:,:)
-REAL(KIND=JPRB),POINTER :: zfcet  (:,:)
-REAL(KIND=JPRB),POINTER :: zfceo3 (:,:)
-REAL(KIND=JPRB),POINTER :: zfcesp (:)
+REAL(KIND=JPRB) :: zfce   (NPROMA,NOFCEF)
 
-INTEGER(KIND=JPIM) :: ist, iend, istc, iendc, ipct, jlev, jrof
+INTEGER(KIND=JPIM) :: ist, iend, istc, iendc, ipct, jlev, jrof, &
+                    & IPTJB, JFIELD, IOFF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 !     ------------------------------------------------------------------
 
-!--- point pointers at zfce
-
 IF (LHOOK) CALL DR_HOOK('VEC2GPFE',0,ZHOOK_HANDLE)
-zfcevor=> zfce(:,NFCEBVO+1 : NFCEBVO+NFLEVG)
-zfcediv=> zfce(:,NFCEBD +1 : NFCEBD +NFLEVG)
-zfcet  => zfce(:,NFCEBTU+1 : NFCEBTU+NFLEVG)
-zfceq  => zfce(:,NFCEBQ +1 : NFCEBQ +NFLEVG)
-if (YO3%LSPJB) zfceo3 => zfce(:,NFCEBO3+1 : NFCEBO3+NFLEVG)
-zfcesp => zfce(:,NFCEBSPU+1)
 
 !--- read buffer
 
@@ -103,23 +81,26 @@ call SC2RDG (FCEBUF,ipct,kstglo,istc,iendc,zfce)
 
 !--- accumulate
 
-do jlev=1,NFLEVG
-!OCL NOVREC
-  do jrof=ist,iend
-    zfcevor(jrof,jlev) = zfcevor(jrof,jlev) + pvor(jrof,jlev)**2
-    zfcediv(jrof,jlev) = zfcediv(jrof,jlev) + pdiv(jrof,jlev)**2
-    zfcet  (jrof,jlev) = zfcet(jrof,jlev)   + pt(jrof,jlev)**2
-    zfceq  (jrof,jlev) = zfceq(jrof,jlev)   + pq(jrof,jlev)**2
-    if (YO3%LSPJB) then
-      zfceo3(jrof,jlev) = zfceo3(jrof,jlev) + po3(jrof,jlev)**2
-    endif
-  enddo
-enddo
+DO JFIELD=1,N_SPJB_VARS
+  IPTJB = SPJB_VARS_INFO(JFIELD)%IPTJB
+  IOFF  = SPJB_VARS_INFO(JFIELD)%IPTFCE-1
 
+  IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
 !OCL NOVREC
-do jrof=ist,iend
-  zfcesp(jrof) = zfcesp(jrof) + psp(jrof)**2
-enddo
+    do jrof=ist,iend
+      zfce(jrof,1+IOFF) = zfce(jrof,1+IOFF) + PGP2JB(jrof,IPTJB)**2
+    enddo
+  ELSE
+    do jlev=1,NFLEVG
+!OCL NOVREC
+      do jrof=ist,iend
+        zfce(jrof,jlev+IOFF) = &
+             & zfce(jrof,jlev+IOFF) + PGP3JB(jrof,jlev,IPTJB)**2
+      enddo
+    enddo
+  ENDIF
+ENDDO
+
 
 !--- write buffer
 

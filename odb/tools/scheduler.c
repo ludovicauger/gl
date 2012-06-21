@@ -18,7 +18,7 @@ omp_get_thread_num(void)
 }
 #endif
 
-#define MAXLINELEN 8192
+#define MAXLINELEN 65535
 
 typedef struct list_ {
   char *cmd;
@@ -74,11 +74,15 @@ main(int argc, char *argv[])
   ret = malloc(num_threads * sizeof(*ret));
   for (i=0; i<num_threads; i++) ret[i] = 0;
 
+#ifdef _OPENMP
 #pragma omp parallel private(j, thread, rc) shared(ret, task, errcnt)
 #pragma omp for schedule(dynamic,1)
+#endif
   for (j=0; j<numtasks; j++) {
     thread = omp_get_thread_num();
+#ifdef _OPENMP
 #pragma omp critical
+#endif
     {
       fprintf(stderr,"(task#%d_%d|tid#%d_%d) %s\n",
 	      j+1,numtasks,thread+1,num_threads,task[j]);
@@ -86,7 +90,9 @@ main(int argc, char *argv[])
 
     rc = system(task[j]);
 
+#ifdef _OPENMP
 #pragma omp critical
+#endif
     {
       ret[thread] += rc;
       if (rc != 0) {

@@ -3,17 +3,21 @@ SUBROUTINE SUMCC(KULOUT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOEPHY   , ONLY : LECURR
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMMCC   , ONLY : N923     ,NCLIMTOT ,NCLIMR   ,NCLIGC   ,&
  & NDIFC    ,NJDCR    ,NP1      ,NP2      ,CLIMR    ,&
  & NOACOMM  ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
- & LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,LN923    ,LMCCICEIC
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRCO    ,NPRINTLEV,LALLOPR
+ & LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,LN923    ,LMCCICEIC,&
+ & LMCC05   ,NFRCPL
+USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NPRINTLEV,LALLOPR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : NGPTOT
 
-#ifdef DOC
+USE YOMMP    , ONLY : MYPROC
+USE YOMCOM  , ONLY :  SSTMSK   ,OMLDTH   ,GTTLIN   ,SSTPRE
+
 !**** *SUMCC* * - ROUTINE TO INITIALIZE SWITCHES FOR THE CLIMATE VERSION
 
 !     PURPOSE.
@@ -61,18 +65,22 @@ USE YOMGEM   , ONLY : NGPTOT
 !        Modified by D. Giard     : 00-09-12 cleaning of old 923
 !        Modified by M.Hamrud     : 04-10-01 CY28 Cleaning
 !        Modified by D. Giard     : 04-09-15 new 923 configurations allowed
-!
+!        Modified by A.Alias      : GMEGEC/EAC list of modifications
+!                    JPh. Piedelievre : coupled model in distributed memory mode.
+!                                       coupled model in UPDCPL mode (LMCC05,NFRCPL)
+
 !-----------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-INTEGER(KIND=JPIM) :: ISTEP, ITIM
+INTEGER(KIND=JPIM)               :: IOPROC, ISTEP, ITIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+LOGICAL    :: LLP
 
 #include "inicou.intfb.h"
 #include "posnam.intfb.h"
+#include "sucom.intfb.h"
 
 #include "nammcc.h"
 !      ----------------------------------------------------------------
@@ -87,6 +95,7 @@ LMCC01 = .FALSE.
 LMCC02 = .FALSE.
 LMCC03 = .FALSE.
 LMCC04 = .FALSE.
+LMCC05 = .FALSE.
 LMCC12 = .FALSE.
 LMCC19 = .FALSE.
 LMCCEC = .FALSE.
@@ -96,6 +105,7 @@ LN923  = .FALSE.
 N923 = 0
 NCLIGC=-999
 NOACOMM=2
+NFRCPL=999999
 
 !     1.2 Modify default values according to LECMWF
 
@@ -118,6 +128,22 @@ IF (LN923) THEN
   LMCC12 = .FALSE.
   LMCC19 = .FALSE.
 ENDIF
+IF (NFRCPL <= 0) THEN
+  NFRCPL=NSTOP+1
+  WRITE(KULOUT,*) ' IN SUMCC, NFRCPL REPLACED BY : ',NFRCPL
+ENDIF
+LLP = NPRINTLEV >= 1.OR. LALLOPR
+IF(LMCC05.AND.NFRCPL <= NSTOP) THEN
+  ALLOCATE(OMLDTH(NGPTOT))
+  IF(LLP)WRITE(KULOUT,9) 'OMLDTH    ',SIZE(OMLDTH),SHAPE(OMLDTH)
+  ALLOCATE(GTTLIN(NGPTOT))
+  IF(LLP)WRITE(KULOUT,9) 'GTTLIN    ',SIZE(GTTLIN),SHAPE(GTTLIN)
+  ALLOCATE(SSTPRE(NGPTOT))
+  IF(LLP)WRITE(KULOUT,9) 'SSTPRE    ',SIZE(SSTPRE),SHAPE(SSTPRE)
+  ALLOCATE(SSTMSK(NGPTOT))
+  IF(LLP)WRITE(KULOUT,9) 'SSTMSK    ',SIZE(SSTMSK),SHAPE(SSTMSK)
+ENDIF
+! To initialize the YOMCOM common used by the COM coupling.
 
 IF (LMCCEC) THEN
   IF (LMCC04) THEN
@@ -125,8 +151,12 @@ IF (LMCCEC) THEN
     NCLIMR=1
     NCLIGC(1)=174
     NCLIGC(2)=139
-! mock value for sea ice mask
     NCLIGC(3)=31
+    IF (LECURR) THEN
+      NCLIMTOT=5
+      NCLIGC(4)=131
+      NCLIGC(5)=132
+    ENDIF
   ELSE
     NCLIMR=3
     NCLIMTOT=NCLIMR
@@ -156,6 +186,10 @@ IF (LMCCEC) THEN
    & 'CLIMR     ',SIZE(CLIMR   ),SHAPE(CLIMR    )  
 ENDIF
 
+CALL SUCOM (KULOUT)
+
+9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
 !      -----------------------------------------------------------
 
 !*       3.    PRINTS FINAL VALUES.
@@ -166,17 +200,25 @@ WRITE(UNIT=KULOUT,FMT='(&
  & '' LMCC01 = '',L2,'' LMCC02 = '',L2,'' LMCC03 = '',L2, &
  & '' LMCC04 = '',L2,'' LMCCEC = '',L2,'' LMCCIEC= '',L2/ &
  & '' LMCCICEIC= '',L2,'' LMCC12 = '',L2,'' LMCC19 = '',L2/ &
- & '' LN923 = '',L2,'' N923 ='',I2)')&
+ & '' LN923 = '',L2,'' N923 ='',I2,'' LMCC05 = '',L2, &
+ & '' NFRCPL = '',I6)')&
  & LMCC01,LMCC02,LMCC03,LMCC04,LMCCEC,LMCCIEC,LMCCICEIC, &
- & LMCC12,LMCC19,LN923,N923  
+ & LMCC12,LMCC19,LN923,N923,LMCC05, NFRCPL 
 !      ----------------------------------------------------------------
 
 !*       4.    PREPARES SIGNAL FOR OCEAN COUPLER.
 !              ----------------------------------
 
+! With OASIS, IOPROC must be 1. (see wrcodm.F)
+IOPROC=1
+
 IF((LMCC03).OR.(LMCC04))THEN
   ISTEP=INT(TSTEP)
-  CALL INICOU(NSTOP,NFRCO,ISTEP)
+  IF (LMCC03) THEN
+    IF (MYPROC == IOPROC) CALL INICOU(NSTOP,NFRCPL,ISTEP)
+  ELSE
+    CALL INICOU(NSTOP,NFRCPL,ISTEP)
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

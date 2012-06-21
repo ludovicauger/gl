@@ -1,6 +1,7 @@
 Interface
    Subroutine rtlimb_traceray_1d_tl(&
             errorstatus,  & ! out
+            id_inst,      & ! in
             nprofiles,    & ! in
             nlevels,      & ! in
             nftan,        & ! in
@@ -22,6 +23,7 @@ Interface
      Implicit None
 
 
+     Integer(Kind=jpim),  Intent(in)          :: id_inst
      Integer(Kind=jpim),  Intent(in)  :: nprofiles
      Integer(Kind=jpim),  Intent(in)  :: nlevels ! Number of levels per profile
      Integer(Kind=jpim),  Intent(in)  :: nftan

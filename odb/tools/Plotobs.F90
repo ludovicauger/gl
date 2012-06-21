@@ -5,7 +5,10 @@
 !
 !-----------------------------
 !
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       implicit none
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
       integer iargc, numargs
       external iargc, getarg
@@ -48,8 +51,12 @@
       rad2deg(ZARG) =  57.295779513082323d0 * ZARG
       integer ipools, jpool, icnt
       integer nobs_actual, nobstot_actual
+      character(len=20) psfile
 
 !------------------
+
+      LHOOK = .FALSE. ! Change this explicitly if you want Dr.Hook traces
+      IF (LHOOK) CALL DR_HOOK('PLOTOBS',0,ZHOOK_HANDLE)
 
       numargs = iargc()
       io = 5
@@ -85,7 +92,11 @@
       pixel_scaling = 1
       iscale = 0
       scale(:) = 0
-
+#ifdef NEW_MAGICS
+      psfile = 'magics_output.ps'
+#else
+      psfile = 'ps'
+#endif
       call getenv('MAGICS_DEVICE',device)
       if (device == ' ') device = 'PS_COL'
 !      if (device == ' ') device = 'PNG'
@@ -211,17 +222,37 @@
 
       call popen
 
+#ifndef NEW_MAGICS
       if (device == 'GIF') then
          gif_conv = .TRUE.
 !         device = 'PNG'
          device = 'PS_COL'
       endif
+#endif
 
       if (device(1:2) == 'PS') then
          call psetc('WORKSTATION_1',device)
       else
+#ifdef NEW_MAGICS
+         if (device == 'GIF') then
+            CALL PSETC('DEVICE','GD')
+            CALL PSETC ('GD_FORMAT',    'GIF')
+            CALL PSETC ('GD_FILE_NAME', 'myplot.1.gif')
+         else if (device == 'JPEG') then
+            CALL PSETC('DEVICE','GD')
+            CALL PSETC ('GD_FORMAT',    'JPEG')
+            CALL PSETC ('GD_FILE_NAME', 'myplot.1.jpg')
+         else if (device == 'PNG') then
+            CALL PSETC('DEVICE','GD')
+            CALL PSETC ('GD_FORMAT',    'PNG')
+            CALL PSETC ('GD_FILE_NAME', 'myplot.1.png')
+         else
+            CALL PSETC('DEVICE',device)
+         endif
+#else
          CALL PSETC('DEVICE',device)
       !CALL PSETC('DEVICE','JPEG')
+#endif
       endif
       CALL PSETC('DEVICE_FILE_NAME','myplot')
       !CALL PSETI('DEVICE_WIDTH',800)
@@ -277,7 +308,7 @@
             read(io) scale(1:5)
             read(io) user_text
 
-            has_legend = (headers(size(headers)) /= ' ')
+            has_legend = (iscale >= 0 .and. headers(size(headers)) /= ' ')
             has_scaling = (iscale > 0)
 
             if (.not. scan_mode .and. jpool == ipools) then
@@ -777,19 +808,25 @@
             call system('mv myplot.1.jpg '//trim(label)//'.jpg')
             print *,'Plotfile "'//trim(label)//'.jpg" written'
             if (show_plot) call system('xv '//trim(label)//'.jpg &')
+         else if (device == 'GIF') then
+            call system('mv myplot.1.gif '//trim(label)//'.gif')
+            print *,'Plotfile "'//trim(label)//'.gif" written'
+            if (show_plot) call system('xv '//trim(label)//'.gif &')
          else if (device(1:2) == 'PS') then
             if (gif_conv) then
-               call system('convert -rotate 90 ps '//trim(label)//'.gif;'// &
-                           'rm -f ps')
+               call system('convert -rotate 90 '//trim(psfile)//' '//trim(label)//'.gif;'// &
+                           'rm -f '//trim(psfile))
                print *,'Plotfile "'//trim(label)//'.gif" written'
                if (show_plot) call system('xv '//trim(label)//'.gif &')
             else
-               call system('mv ps '//trim(label)//'.ps')
+               call system('mv '//trim(psfile)//' '//trim(label)//'.ps')
                print *,'Plotfile "'//trim(label)//'.ps" written'
                if (show_plot) call system('gv '//trim(label)//'.ps &')
             endif
          endif
       endif
+
+      IF (LHOOK) CALL DR_HOOK('PLOTOBS',1,ZHOOK_HANDLE)
 
       call exit(errflg)
 
@@ -802,7 +839,10 @@
                           t, mlon, mlat, &
                           lat, lon, value, nobs, &
                           minvalue, maxvalue)
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       implicit none
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
       integer, intent(in)  :: mlon, mlat, nobs
       logical, intent(in)  :: accumulate
       real(4), intent(in)  :: mdi, grid_spacing, lat(nobs), lon(nobs), value(nobs)
@@ -811,6 +851,7 @@
       integer j, jx, jy, id
       integer box_x(nobs), box_y(nobs), ncount(mlon, mlat)
       
+      IF (LHOOK) CALL DR_HOOK('MAP2GRID',0,ZHOOK_HANDLE)
       platinc = grid_spacing
       ploninc = grid_spacing
       ncount(:,:) = 0
@@ -853,6 +894,7 @@
         maxvalue = max(maxvalue, t(jy,jx))
       enddo      
 
+      IF (LHOOK) CALL DR_HOOK('MAP2GRID',1,ZHOOK_HANDLE)
       end subroutine map2grid
 
 

@@ -1,4 +1,6 @@
-#!/usr/local/apps/ActivePerl-5.6.1-626/bin/perl
+#!/usr/bin/perl
+
+####/usr/local/apps/ActivePerl-5.6.1-626/bin/perl
 
 use File::Find;
 

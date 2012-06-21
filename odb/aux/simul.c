@@ -67,23 +67,24 @@ evaluate(const char *value, double Missing_Data_Indicator, int is_string)
   if (*value == '"') {
     char *v = STRDUP(value);
     char *pv = v;
-    int ilen, iptr;
+    int ilen, iptr, dsz=sizeof(double);
     char *p = strchr(++pv, '"');
     if (p) *p = '\0';
     ilen = strlen(pv);
-    iptr = MAX(0,sizeof(double) - ilen);
-    memset(jack.s,' ',sizeof(double));
-    strncpy(&jack.s[iptr],pv,sizeof(double));
+    iptr = MAX(0,dsz - ilen);
+    memset(jack.s,' ',dsz);
+    strncpy(&jack.s[iptr],pv,dsz);
     FREE(v);
   }
   else if (strequ(value,"NULL")) {
     jack.d = Missing_Data_Indicator;
   }
   else if (is_string) {
+    int dsz=sizeof(double);
     int ilen = strlen(value);
-    int iptr = MAX(0,sizeof(double) - ilen);
-    memset(jack.s,' ',sizeof(double));
-    strncpy(&jack.s[iptr],value,sizeof(double));
+    int iptr = MAX(0,dsz - ilen);
+    memset(jack.s,' ',dsz);
+    strncpy(&jack.s[iptr],value,dsz);
   }
   else {
     jack.d = atof(value);
@@ -168,7 +169,7 @@ read_basic_info_(const int *io,
     COPY_2_FTN_CHAR(tblname);
   }
 
- finish:
+  /* finish: */
   FREE_FTN_CHAR(tblname);
 
   *retcode = rc;
@@ -258,7 +259,7 @@ read_col_info_(const int *io,
     FREE(line);
   }
 
- finish:
+  /* finish: */
   FREE_FTN_CHAR(cvarall);
 
   *retcode = rc;

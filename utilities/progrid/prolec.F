@@ -1,6 +1,6 @@
 	SUBROUTINE PROLEC(KULA,KCHAAL,KNUL,KLON,KLAT,
      &                      KDATE,CDOMT,KCHALU,LLBAVE,
-     &     KSEC1,KSEC2,KFCC,CHOPER)
+     &     KSEC1,KSEC2,KFCC,CHOPER,KHCTPI)
 !
 !       BUT:
 !       -----
@@ -16,6 +16,7 @@
 !                               LLBAVE  VERSION BAVARDE OU NON
 !                               KSEC1,KSEC2,KFCC
 !                               CHOPER
+!                               KHCTPI  pour prevision CTPINI
 !
 !               EN SORTIE :
 !      			KCHALU NOMBRE DE CHAMPS LUS ET ECRITS
@@ -39,6 +40,7 @@
 !                         JMA  oct 2000 ( avancee de lecture
 !                                      en cas de plantage FACILE)
 !                         JMA Aout 2002 Forcage totale du grib par Full_pos
+!                         JMA jan 2006  Ajout parametre KHCTPI
 !---------------------------------------------------------------------------
 !--
 	IMPLICIT NONE
@@ -48,6 +50,7 @@
 	INTEGER :: KNUL
 	INTEGER :: KLAT
 	INTEGER :: KLON
+        INTEGER :: KHCTPI
 	INTEGER , DIMENSION(11):: KDATE
 	CHARACTER (LEN=12) :: CDOMT
 	LOGICAL  :: LLBAVE 
@@ -109,7 +112,7 @@
          CDSUFF='                '
 !
 	  CALL PROCOR2(CDNOMA,KDATE,CDOMT,CDPREF,CDSUFF,KNIV,
-     &     KSEC1,KFCC)
+     &     KSEC1,KFCC,KHCTPI)
 !
           IF(LLBAVE) THEN
           WRITE(KULOUT,*) '* ',CDNOMA,' : ',

@@ -24,7 +24,7 @@
 
 #else
 
-#ifdef NAG
+#if defined(NAG) || defined(NEC)
  ERROR No datatype given
 #else
 #error No datatype given
@@ -149,7 +149,6 @@ SUBROUTINE GEN_GLOPER &
     &(operation,&
     &v, root, ldreprod)
 USE MPL_MODULE
-USE YOMGSTATS, ONLY : LBARRIER_STATS
 implicit none
 character(len=*), intent(in)  :: operation
 GEN_TYPE,       intent(inout) :: v(:)
@@ -166,19 +165,12 @@ if (present(root)) then
 else
   LLcopy = .TRUE.
 endif
-IF(LBARRIER_STATS)THEN
-  CALL GSTATS(782,0)
-  CALL MPL_BARRIER(CDSTRING='ODBMP-ALLREDUCE:')
-  CALL GSTATS(782,1)
-ENDIF
-CALL GSTATS(531,0)
 if (LLcopy) then ! "v" gets updated directly
   CALL MPL_ALLREDUCE(v,operation,LDREPROD=ldreprod)
 else ! Do *not* update values of "v"
   tmp = v
   CALL MPL_ALLREDUCE(tmp,operation,LDREPROD=ldreprod)
 endif
-CALL GSTATS(531,1)
 99999 continue
 IF (LHOOK) CALL DR_HOOK(GEN_GLOPER_NAME,1,ZHOOK_HANDLE)
 END SUBROUTINE
@@ -210,9 +202,7 @@ if (ODBMP_nproc > 1) then
           & GEN_DISTRIBUTE_1D_NAME &
           & //':broadcast',info,4)
     endif
-    CALL GSTATS(530,0)
     CALL MPL_BROADCAST(s(:),kroot=rootPE,ktag=msgtag,kerror=rc)
-    CALL GSTATS(530,1)
     if (mp_trace) then
       info(1) = rootPE
       info(2) = slen

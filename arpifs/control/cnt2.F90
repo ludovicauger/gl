@@ -46,8 +46,7 @@ SUBROUTINE CNT2
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0, ONLY : NCONF, LIFSTRAJ
-USE TRAJECTORY, ONLY: LTRAJHR, allocate_trajectory
+USE YOMVAR, ONLY : LMODERR
 
 IMPLICIT NONE
 
@@ -55,7 +54,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cnt3.intfb.h"
 #include "su2yom.intfb.h"
-#include "suallt.intfb.h"
+#include "suinimoderr.intfb.h"
 !     ------------------------------------------------------------------
 
 !*       1.    Initialization.
@@ -67,19 +66,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CNT2',0,ZHOOK_HANDLE)
 CALL SU2YOM
 
-!*       1.2   ALLOCATE EXTRA SPACE FOR TRAJECTORY.
+IF (LMODERR) CALL SUINIMODERR
 
-IF(NCONF/100 == 1.OR.NCONF == 801.OR.NCONF == 601) THEN
-  CALL SUALLT
-ENDIF
-
-IF (LTRAJHR) THEN
-  IF (LIFSTRAJ) THEN
-    CALL GSTATS(1973,0)
-    CALL allocate_trajectory
-    CALL GSTATS(1973,1)
-  ENDIF
-ENDIF
 !     ------------------------------------------------------------------
 
 !*       2.    Call level 3 control routine.

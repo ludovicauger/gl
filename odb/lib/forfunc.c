@@ -31,8 +31,8 @@
 #define FORFUNC_HASHSIZE 1021U
 #endif
 
-PRIVATE int FORFUNC_mylock = 0; /* A specific OMP-lock; initialized once only in
-				   odb/lib/codb.c, routine codb_init_omp_locks_() */
+PRIVATE o_lock_t FORFUNC_mylock = 0; /* A specific OMP-lock; initialized only once in
+					odb/lib/codb.c, routine codb_init_omp_locks_() */
 
 PRIVATE uint FORFUNC_hashsize = 0;
 

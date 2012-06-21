@@ -26,6 +26,7 @@ Subroutine rtlimb_tl(&
   ! Version   Date     Comment
   ! -------   ----     -------
   ! Original  Dec 2003 (Niels Bormann)
+  !           Dec 2005 N. Bormann: Modifications for 2d + MLS
   !--------------------------------------------------------
 
   Use rtlimb_const, Only :  &
@@ -52,6 +53,7 @@ Subroutine rtlimb_tl(&
 
 #include "rtlimb_errorreport.h"
 #include "rtlimb_traceray_1d_tl.h"
+#include "rtlimb_traceray_2d_tl.h"
 #include "rtlimb_intex.h"
 #include "rtlimb_intex_tl.h"
 #include "rtlimb_setpbmask.h"
@@ -97,16 +99,17 @@ Subroutine rtlimb_tl(&
   Real(Kind=jprb)    :: ztan_dum(ntan)
   Real(Kind=jprb)    :: ztan_dum_tl(ntan)
 
-  Real(Kind=jprb), Target :: radcl(nchannels,coef%nftan)! Pencil beam radiances
-  Real(Kind=jprb), Target :: radcl_tl(nchannels,coef%nftan)
+  Real(Kind=jprb)    :: radcl(nchannels,coef%nftan)! Pencil beam radiances
+  Real(Kind=jprb)    :: radcl_tl(nchannels,coef%nftan)
+  Real(Kind=jprb), Allocatable, Target :: radcl_sub(:,:)! Sub-channel pencil beam radiances
+  Real(Kind=jprb), Allocatable, Target :: radcl_sub_tl(:,:)
 
   ! Arrays for memory assignments
-  Real(Kind=jprb), Target  :: p__tau  (coef%nlevels, nchannels)
-  Real(Kind=jprb), Target  :: p__layer(coef%nlevels, nchannels)
-  Real(Kind=jprb), Target  :: p__opdp (coef%nlevels, nchannels)
-  Real(Kind=jprb), Target  :: p__btclear(nchannels)
-  Real(Kind=jprb), Target  :: p__btclear_tl(nchannels)
-
+  Real(Kind=jprb), Allocatable, Target  :: p__tau  (:,:)
+  Real(Kind=jprb), Allocatable, Target  :: p__layer(:,:)
+  Real(Kind=jprb), Allocatable, Target  :: p__opdp (:,:)
+  Real(Kind=jprb), Allocatable, Target  :: p__btclear(:)
+  Real(Kind=jprb), Allocatable, Target  :: p__btclear_tl(:)
 
   Type(profile_Type) :: rays(coef%nftan,nprofiles) ! All pencil beam rays
   Type(profile_Type) :: rays_tl(coef%nftan,nprofiles)
@@ -117,18 +120,21 @@ Subroutine rtlimb_tl(&
   Type(radiance_Type):: radiance_pb_tl
   Type(limb_geometry), Pointer :: lv
 
-  Integer(Kind=jpim) :: channels_pb(nchannels)
+  Integer(Kind=jpim), Allocatable :: channels_pb(:)
+  Integer(Kind=jpim), Allocatable :: lprofiles_pb(:)
   Logical            :: lradcl(nchannels,coef%nftan)
 
-  Integer(Kind=jpim) :: itan
-  Integer(Kind=jpim) :: itans_ok(ntan)
-  Integer(Kind=jpim) :: ntans_ok
-  Integer(Kind=jpim) :: itan_r
-  Integer(Kind=jpim) :: iprof
-  Integer(Kind=jpim) :: ichan
-  Integer(Kind=jpim) :: idx
+  Integer(Kind=jpim)  :: nsubchannels
+  Integer(Kind=jpim)  :: itan
+  Integer(Kind=jpim)  :: itans_ok(ntan)
+  Integer(Kind=jpim)  :: ntans_ok
+  Integer(Kind=jpim)  :: itan_r
+  Integer(Kind=jpim)  :: iprof
+  Integer(Kind=jpim)  :: ichan
+  Integer(Kind=jpim)  :: ischan
+  Integer(Kind=jpim)  :: idx
 
-  Integer(Kind=jpim) :: alloc_status(4)	     ! memory allocation status
+  Integer(Kind=jpim) :: alloc_status(9)	     ! memory allocation status
   Character (len=80) :: errMessage
   Character (len=12) :: NameOfRoutine = 'rtlimb_tl'
 
@@ -146,6 +152,29 @@ Subroutine rtlimb_tl(&
   radcl_tan(:,:)     = badval
   radcl_tan_tl(:,:)  = 0.0_jprb
   lradcl(:,:)        = .True.
+
+  nsubchannels    = 0
+  Do ichan = 1, nchannels
+    nsubchannels = nsubchannels + coef%ff_nsc(channels(ichan))
+  End Do
+  Allocate(radcl_sub(nsubchannels, coef%nftan), stat= alloc_status(1))
+  Allocate(radcl_sub_tl(nsubchannels, coef%nftan), stat= alloc_status(2))
+  Allocate(p__tau(coef%nlevels, nsubchannels), stat= alloc_status(3))
+  Allocate(p__layer(coef%nlevels, nsubchannels), stat= alloc_status(4))
+  Allocate(p__opdp(coef%nlevels, nsubchannels), stat= alloc_status(5))
+  Allocate(p__btclear(nsubchannels), stat= alloc_status(6))
+  Allocate(p__btclear_tl(nsubchannels), stat= alloc_status(7))
+  Allocate(channels_pb(nsubchannels), stat= alloc_status(8))
+  Allocate(lprofiles_pb(nsubchannels), stat= alloc_status(9))
+  
+  If( Any(alloc_status /= 0) ) Then
+     errorstatus(:) = errorstatus_fatal
+     Write( errMessage, '( "allocation of auxilliary vars")' )
+     Call Rtlimb_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+     If (lhook) Call dr_hook('RTLIMB_TL',1,zhook_handle)
+
+     Return
+  End If
   
   !------------------------------------------
   ! 1. Perform raytracing for given profiles
@@ -160,6 +189,7 @@ Subroutine rtlimb_tl(&
   !--------------------------------------------------
     Call rtlimb_traceray_1d_tl( &
            errorstatus,         & ! out
+           coef%id_inst,        & ! in
            nprofiles,           & ! in
            coef%nlevels/2+1,    & ! in 
            coef%nftan,          & ! in
@@ -175,7 +205,24 @@ Subroutine rtlimb_tl(&
   Else
   ! 1.2 2d case 
   !--------------------------------------------------
-    Stop 'No TL for 2d atmospheres yet.'
+    Call rtlimb_traceray_2d_tl( &
+           errorstatus,         & ! out
+           coef%id_inst,        & ! in
+           nprofiles,           & ! in
+           nhoriz,              & ! in
+           coef%nlevels/2+1,    & ! in 
+           ntan,                & ! in
+           coef%nftan,          & ! in
+           coef%iftan,          & ! in
+           lcalc_z,             & ! in
+           profiles,            & ! inout
+           profiles_tl,         & ! inout
+           limb_views,          & ! in 
+           rays,                & ! out
+           rays_tl,             & ! out
+           geoms,               & ! out
+           geoms_tl )             ! out
+
   End If
 
   If ( Any(errorstatus(:) == errorstatus_fatal) ) Then
@@ -204,8 +251,8 @@ Subroutine rtlimb_tl(&
   ! 3. Assign memory for pencil beam calculations
   !---------------------------------------------------
 
-  radiance_pb % bt_clear    => p__btclear(1:nchannels)
-  radiance_pb_tl % bt_clear => p__btclear_tl(1:nchannels)
+  radiance_pb % bt_clear    => p__btclear(1:nsubchannels)
+  radiance_pb_tl % bt_clear => p__btclear_tl(1:nsubchannels)
 
   !------------------------------------------------------
   ! 4. Radiance calculation
@@ -213,6 +260,8 @@ Subroutine rtlimb_tl(&
 
   ! 4.1  Convert tangent pressures to tangent heights
   !--------------------------------------------------
+
+  ztan = badval
 
   Do iprof = 1, nprofiles
     lv => limb_views(iprof)
@@ -280,28 +329,37 @@ Subroutine rtlimb_tl(&
         Cycle
      End If
 
-     radiance_pb%clear    => radcl(:,itan)
-     radiance_pb_tl%clear => radcl_tl(:,itan)
+     radiance_pb%clear    => radcl_sub(:,itan)
+     radiance_pb_tl%clear => radcl_sub_tl(:,itan)
 
-     Where ( lradcl(:,itan) )
-        channels_pb(:) = channels(:)
-     ElseWhere
-        channels_pb(:)       = 0
-        radiance_pb%clear    = badval
-        radiance_pb_tl%clear = 0.0_jprb
-     End Where
+     idx = 1
+     Do ichan = 1, nchannels
+       If( lradcl(ichan,itan) )Then
+         Do ischan = 1, coef%ff_nsc(channels(ichan))
+           channels_pb(idx)  = coef%ff_isc(ischan, channels(ichan))
+           lprofiles_pb(idx) = lprofiles(ichan)
+           idx = idx + 1
+         End Do
+       Else
+         Do ischan = 1, coef%ff_nsc(channels(ichan))
+           channels_pb(idx)  = 0
+           lprofiles_pb(idx) = lprofiles(ichan)
+           idx = idx + 1
+         End Do
+       End If
+     End Do
 
-     auxrad%tau      => p__tau(1:rays(itan_r,1)%nlevels,1:nchannels)
-     auxrad%opdp_ref => p__opdp(1:rays(itan_r,1)%nlevels,1:nchannels)
-     auxrad%layer    => p__layer(1:rays(itan_r,1)%nlevels,1:nchannels)
+     auxrad%tau      => p__tau(1:rays(itan_r,1)%nlevels,1:nsubchannels)
+     auxrad%opdp_ref => p__opdp(1:rays(itan_r,1)%nlevels,1:nsubchannels)
+     auxrad%layer    => p__layer(1:rays(itan_r,1)%nlevels,1:nsubchannels)
 
      Call rtlimb_calcpencilbeam_tl(     &
         errorstatus,                    & ! out
-        nchannels,                      & ! in
+        nsubchannels,                   & ! in
         nprofiles,                      & ! in
         rays(itan_r,1)%nlevels,         & ! in
         channels_pb,                    & ! in
-        lprofiles,                      & ! in
+        lprofiles_pb,                   & ! in
         rays(itan_r,:),                 & ! in
         rays_tl(itan_r,:),              & ! in
         geoms(itan_r,:),                & ! in
@@ -315,6 +373,26 @@ Subroutine rtlimb_tl(&
         If (lhook) Call dr_hook('RTLIMB_TL',1,zhook_handle)
         Return
      End If
+
+     If( coef%fmv_max_nsc > 1 )Then
+       idx = 1
+       Do ichan = 1, nchannels
+         If( lradcl(ichan,itan) )Then
+           radcl(ichan,itan) = 0.0_jprb
+           radcl_tl(ichan,itan) = 0.0_jprb
+           Do ischan = 1, coef%ff_nsc(channels(ichan))
+             radcl(ichan,itan) = radcl(ichan,itan)                  &
+               + radcl_sub(idx,itan) * coef%ff_wsc(ischan, channels(ichan))
+             radcl_tl(ichan,itan) = radcl_tl(ichan,itan)            &
+               + radcl_sub_tl(idx,itan) * coef%ff_wsc(ischan, channels(ichan))
+             idx = idx + 1
+           End Do
+         End If
+       End Do
+     Else
+       radcl(:,itan)    = radcl_sub(:,itan)
+       radcl_tl(:,itan) = radcl_sub_tl(:,itan)
+     End If 
 
   End Do
 
@@ -406,6 +484,26 @@ Subroutine rtlimb_tl(&
       End If
     End Do
   End Do
+
+  Deallocate(radcl_sub, stat= alloc_status(1))
+  Deallocate(radcl_sub_tl, stat= alloc_status(2))
+  Deallocate(p__tau, stat= alloc_status(3))
+  Deallocate(p__layer, stat= alloc_status(4))
+  Deallocate(p__opdp, stat= alloc_status(5))
+  Deallocate(p__btclear, stat= alloc_status(6))
+  Deallocate(p__btclear_tl, stat= alloc_status(7))
+  Deallocate(channels_pb, stat= alloc_status(8))
+  Deallocate(lprofiles_pb, stat= alloc_status(9))
+ 
+  If( Any(alloc_status /= 0) ) Then
+     errorstatus(:) = errorstatus_fatal
+     Write( errMessage, '( "deallocation of auxilliary vars")' )
+     Call Rtlimb_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+
+     If (lhook) Call dr_hook('RTLIMB_TL',1,zhook_handle)
+
+     Return
+  End If
 
   If (lhook) Call dr_hook('RTLIMB_TL',1,zhook_handle)
 

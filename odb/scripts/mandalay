@@ -30,7 +30,7 @@
 #
 #
 
-banner Mandalay
+odb_banner Mandalay
 
 [[ "$ODB_SYSPATH" = "" ]] && {
 	echo "***Error: ODB_SYSPATH not defined"

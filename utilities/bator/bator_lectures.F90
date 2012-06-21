@@ -92,14 +92,14 @@ else if ( ilnsup == -999 ) then
     ii=0
     do jw=1,int(ZENT(kobs+1,NCINLV))
       if (ztempo(jw,1) == 200) then
-	do j=2,ilw
-	  ii=ii+1
-	  ZENTSUP(kobs+1,ii) = ztempo(jw,j)
-	enddo
-	ZENT(kobs+1,NCINLV)=ZENT(kobs+1,NCINLV)-1
+        do j=2,ilw
+          ii=ii+1
+          ZENTSUP(kobs+1,ii) = ztempo(jw,j)
+        enddo
+        ZENT(kobs+1,NCINLV)=ZENT(kobs+1,NCINLV)-1
       else
-	kw=kw+1
-	ZWAGON (kw,:)=ztempo(jw,:)
+        kw=kw+1
+        ZWAGON (kw,:)=ztempo(jw,:)
       endif
     enddo
     if (kw-kw0 > TREF_FICOBS(kfic)%nbwag ) go to 903
@@ -420,6 +420,9 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
   TREF_FICOBS(kfic)%ilsup=inbsup
   write(NULOUT,601) nomfic,inbloc,inbloc*nbw
 
+IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
+RETURN
+
 ! - 7 - formats
 !---------------------------------
 601 format(/,'fichier ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
@@ -427,9 +430,6 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
 801 format(/,'ERR : lecbufr0  Pb ouverture ',/)
 802 format(/,'ERR : lecbufr0  Pb lecture pbbufr ',/)
 803 format(/,'ERR : lecbufr0  Pb lecture bus012 ',/)
-
-IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
-RETURN
 
 END SUBROUTINE bator_lecbufr0
 
@@ -483,7 +483,7 @@ SUBROUTINE bator_leclndiap
 !   champ 7 : code indicatif de ce qui suit
 !     PROF2 definition de 3 couches avec 2 niveaux de pression
 !   suite des infos
-!     PROF2 -> xxxx xxxx x x x xxxx=pression x=1 blacklist Hxx
+!     PROF2 -> xxxx xxxx x x x xxxx=pression x=1 (action) Hxx
 !        Hxx xx= heure reseau  facultatif
 !-------------------------------------------------------------
 ! Modifications 
@@ -502,7 +502,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECLNDIAP',0,ZHOOK_HANDLE)
 INBLNDIAP(:)=0
-LN_DIAP(:)%iaction=-1 ! blacklistage
+LN_DIAP(:)%iaction=0 ! blacklistage
 LN_DIAP(:)%code=''
 LN_DIAP(:)%cident=''
 do j=1,20
@@ -534,6 +534,9 @@ endif
 1 continue
 close (NULFLN)
 
+IF (LHOOK) CALL DR_HOOK('BATOR_LECLNDIAP',1,ZHOOK_HANDLE)
+RETURN
+
 !---------- Formats -------------------------------------------
 100 format(i2,1x,10x,1x,i3,1x,i3,1x,a8,1x,8x,1x,180a)
 801 format(//,' Warning : Ouverture LISTE_NOIRE_DIAP impossible :  ' &
@@ -541,7 +544,6 @@ close (NULFLN)
 
 !---------- Gestion des erreurs -------------------------------
 
-IF (LHOOK) CALL DR_HOOK('BATOR_LECLNDIAP',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_leclndiap
 
 !===============================================================================
@@ -555,7 +557,7 @@ SUBROUTINE bator_leclloc
 !      format du fichier  action = a1, obstype = i3, codetype = i4, ident = a9 
 !      + facultatif    code producteur i4 (cycle 26)
 !       varno = i4, code/nbcode = a4i1 , nbcode*valeur = nbcode*i8
-!      action =   N=black-liste (=0 defaut)   O=forcage (=1)   (logique o/n)
+!      action =   N=black-liste (=0 defaut)   O=forcage (=1)   E=elimination (=-1)
 !      code=PPPP -> niveaux tranche de pression, numero canal pour sat
 
 !--------------------------------------------------------------------------------------
@@ -572,7 +574,7 @@ INTEGER(KIND=JPIM) :: il,in,ivg,j
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
  
 IF (LHOOK) CALL DR_HOOK('BATOR_LECLLOC',0,ZHOOK_HANDLE)
-LN_LOC(:)%iaction=-1 ! blacklistage
+LELIM=.false.
 LN_LOC(:)%code=''
 LN_LOC(:)%cident=''
 LN_LOC(:)%ivarno=-999
@@ -602,7 +604,13 @@ else
     endif
 ! lecture des donnees facultatives
 !----------------------------------------------
-    if ( cc == 'O' ) LN_LOC(il)%iaction=1 ! forcage
+    select case (cc)
+      case ('N')  ; LN_LOC(il)%iaction=0   ! blacklist
+      case ('E')  
+        LN_LOC(il)%iaction=-1  ! elimination
+	LELIM = .true.
+      case ('O')  ; LN_LOC(il)%iaction=1   ! forcage
+    end select
     if ((chaine(1:1) /= '').and.(chaine(1:1) /= '!')) &
      & call bator_leclnchaine(chaine,il,1)  
   enddo ligne
@@ -611,11 +619,13 @@ endif
 close(NULFLN)
 INBLNLOC=il-1
 
+IF (LHOOK) CALL DR_HOOK('BATOR_LECLLOC',1,ZHOOK_HANDLE)
+RETURN
+
 !---------- Formats -------------------------------------------
 801 format(//,' Warning : pas de fichier LISTE_LOC ',//)
 802 format(//,' ERR : pb de format sur LISTE_LOC ',i10,//)
 
-IF (LHOOK) CALL DR_HOOK('BATOR_LECLLOC',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_leclloc
 
 !===============================================================================
@@ -697,6 +707,7 @@ enddo
 if (kl > 1) kl=kl-ireso
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECLNCHAINE',1,ZHOOK_HANDLE)
+RETURN
 END SUBROUTINE bator_leclnchaine
 
 !===============================================================================
@@ -772,11 +783,561 @@ do j=1,knbfic
   endif
 enddo
 
+IF (LHOOK) CALL DR_HOOK('BATOR_LECREFDATA',1,ZHOOK_HANDLE)
+RETURN
+
 ! formats
 !------------
 801 format('ERR : lecrefdata  incoherence de date  ligne ',i2,3x,i8,'-',i2)
 
-IF (LHOOK) CALL DR_HOOK('BATOR_LECREFDATA',1,ZHOOK_HANDLE)
-RETURN
 END SUBROUTINE bator_lecrefdata
 
+!=============================================================
+!**** *BATOR_LAMFLAG* - Select C+I observations and flag them
+!-----------------------------------------------------------------------
+!   PURPOSE
+!   ---------
+!     This subroutine signals those reports in ODB which are needed
+!     for ALADIN data assimilation input.  
+!
+!   METHOD
+!   --------------
+!     This subroutine is able to work in two modes, controlled by logical
+!     key LOBSONLY.
+!
+!     -Selection based on geographical position and observation
+!      type (LOBSONLY=.F.).
+!      In this mode the program scans through ODB for reports and if
+!      the logical key for the observation type of a report is .T. 
+!      (see namelist NAMFOBS) and it is inside the C+I zone, then
+!      the following values will be put into ODB:
+!        subtype@hdr=1
+!        trlat@hdr=Y coordinate of report on the model grid
+!        trlon@hdr=X coordinate of report on the model grid
+!
+!      If the LVAR=.F. (CANARI case), then reports in a CANZONE size
+!      zone around the C+I domain are also accepted. The coordinates
+!      can be computed in two ways: if LNEWGEOM=.F., then the origin of
+!      the coordinate system is the "SW" corner of the whole domain 
+!      otherwise the 
+!      origin of the coordinate system is the centre of the C+I zone. 
+!      For the rest of the reports the following values will be set:
+!        subtype@hdr=0
+!        trlat@hd=RMDI 
+!        trlon@hdr=RMDI
+! 
+!      (For RMDI see module YOMANCS)
+!
+!     -Selection based on observation type only (LOBSONLY=.T.).
+!      In this case the program scans through ODB for reports and 
+!      if the logical key for the observation type of a report is .T. 
+!      then the following value will be put into ODB:
+!        subtype@hdr=1
+!
+!      Otherwise subtype will have a zero value:
+!        subtype@hdr=0
+!
+!   NAMELISTS
+!   ------------
+!     For namelist description please see program documentation.
+!
+!   AUTHOR
+!   ---------
+!     W. SADIKI  2001-07
+!   MODIFICATIONS
+!   ---------------
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     S. KERTESZ 2001-09-28  rearrangement and selection based on obs type 
+!     Z. SAHLAOUI  02-04-01  phase to CY25
+!     S. KERTESZ 2002-07-05  fixing bugs
+!     C. FISCHER 2002-09-19  plug in the model library geometry EGG* and 
+!                            change SUBTYPE into ZONE
+!     C. FISCHER 2002-10-10  introduce REDZONE (reduction inside C+I border)
+!     C. FISCHER 2003-04-09  phase to CY26
+!     C. FISCHER 2004-03-31  4 redzones (one for each border)
+!     Z. SAHLAOUI 2004-10-14 explicit SW corner as origin of the coordinate 
+!                            system when LNEWGEOM=.F.
+!     JD. Gril 24-Nov-2004   Modifs for Mercator Rotated Tilted
+!     C. Fischer 2005-04-29  Add new obstypes to cope with Arome
+!     D. Puech               bator adaptation
+!=============================================================
+
+SUBROUTINE bator_lamflag
+
+!-------------------------------------------------------
+!  Declaration of variables
+!-------------------------------------------------------
+
+USE YOMDB
+USE BATOR_MODULE
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE EGGANGLES , ONLY : ANGLE_DOMAIN
+USE EGGPACK  , ONLY : LOLA,PARAM_PROJ,XY,LATLON_TO_XY,REF_DATAS, &
+ & XY_STD_TO_NEW_ORIGIN,INFO_PP_PRINT
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM), PARAMETER :: JPOBST=15
+LOGICAL :: LVAR,LNEWGEOM,LOBSONLY
+LOGICAL :: LSYNOP,LAIREP,LSATOB,LDRIBU,LTEMP,LPILOT,LSATEM,LPAOB,LSCATT
+LOGICAL :: LSLIMB,LOBT11,LOBT12,LRADAR,LOBT14,LOBT15
+LOGICAL :: LLOBSOK,LLOBSCHK(1:JPOBST)
+LOGICAL :: LMRT
+CHARACTER(LEN=80) :: CL_CN  
+INTEGER(KIND=JPIM) :: INFO(2), JOBS, INBOBSVAR, INBOBSOI, IN=13 ,  KULOUT=6
+INTEGER(KIND=JPIM) :: NDLUN, NDLUX, NDGUX, NDGUN, IOTP, IOBSSEL(1:JPOBST),IOBSTOTAL(1:JPOBST)
+
+TYPE (LOLA) :: YL_REF_COORD,YL_CEN_COORD,YL_ORIGIN_COORD,YL_ORIGIN0_COORD,&
+ & YL_OBS0_COORD,YL_OBS_COORD
+TYPE (XY) :: YL_OBS0_XY, YL_OBS_XY
+TYPE (PARAM_PROJ) :: YL_P_PJ
+
+REAL(KIND=JPRB) :: ZINFO, ZEXTX, ZEXTY, ZX, ZY, ZX1, ZX2, ZY1, ZY2, ZXL1, ZXL2,&
+ & ZYL1, ZYL2, ZLATLIM, ZD2R, ZTPI, ZRT, ZRMDI, ZXHALF, ZYHALF  
+REAL(KIND=JPRB) :: ELON0, ELAT0, ELONC, ELATC, ELON1, ELAT1, EDELX, EDELY
+REAL(KIND=JPRB) :: Z_CANZONE, REDZONE, REDZONE_N, REDZONE_S, REDZONE_W, REDZONE_E
+REAL(KIND=JPRB) :: Z_ORIGIN_LAT_IN_RAD
+REAL(KIND=JPRB) :: ZEPS
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+
+NAMELIST /NAMFCNT/LOBSONLY
+NAMELIST /NAMFGEOM/ELAT0, ELON0, ELONC, ELATC, LMRT, ELAT1, ELON1, EDELX, EDELY, &
+ & NDLUN, NDGUN, NDLUX, NDGUX,&
+ & Z_CANZONE, LVAR, LNEWGEOM, REDZONE, REDZONE_N, REDZONE_S, REDZONE_W, REDZONE_E
+NAMELIST /NAMFOBS/LSYNOP, LAIREP, LSATOB, LDRIBU, LTEMP, LPILOT, LSATEM,&
+ & LPAOB, LSCATT, LSLIMB, LOBT11, LOBT12, LRADAR, LOBT14, LOBT15 
+
+#include "abor1.intfb.h"
+#include "openmp_obs.h"
+!VERIFICATION
+IF (LHOOK) CALL DR_HOOK('BATOR_LAMFLAG',0,ZHOOK_HANDLE)
+write(NULOUT,*)
+write(NULOUT,*) "############  ENTERING LAMFLAG_OBS_SELECT #################"
+
+!-------------------------------------------
+! Default namelist values
+!-------------------------------------------
+ZEPS=EPSILON(1.0_JPRB)*100.0_JPRB
+REDZONE=0.0_JPRB
+REDZONE_N=3.1415927_JPRB
+REDZONE_S=3.1415927_JPRB
+REDZONE_W=3.1415927_JPRB
+REDZONE_E=3.1415927_JPRB
+
+LOBSONLY=.FALSE.
+LSYNOP=.TRUE.
+LAIREP=.TRUE.
+LSATOB=.TRUE.
+LDRIBU=.TRUE.
+LTEMP=.TRUE.
+LPILOT=.TRUE.
+LSATEM=.TRUE.
+LPAOB=.TRUE.
+LSCATT=.TRUE.
+LSLIMB=.FALSE.
+LOBT11=.FALSE.
+LOBT12=.FALSE.
+LRADAR=.FALSE.
+LOBT14=.FALSE.
+LOBT15=.FALSE.
+
+LMRT=.FALSE.
+
+!--------------------------------------------
+!  Get namelists
+!--------------------------------------------
+  
+CL_CN='NAM_lamflag'
+OPEN (IN,file=CL_CN,STATUS='UNKNOWN')
+READ(IN,NAMFCNT)
+READ(IN,NAMFGEOM)
+READ(IN,NAMFOBS) 
+CLOSE(IN)
+
+LLOBSCHK(1)=LSYNOP
+LLOBSCHK(2)=LAIREP
+LLOBSCHK(3)=LSATOB
+LLOBSCHK(4)=LDRIBU
+LLOBSCHK(5)=LTEMP
+LLOBSCHK(6)=LPILOT
+LLOBSCHK(7)=LSATEM
+LLOBSCHK(8)=LPAOB
+LLOBSCHK(9)=LSCATT
+LLOBSCHK(10)=LSLIMB
+LLOBSCHK(11)=LOBT11
+LLOBSCHK(12)=LOBT12
+LLOBSCHK(13)=LRADAR
+LLOBSCHK(14)=LOBT14
+LLOBSCHK(15)=LOBT15
+ 
+ZEXTX=1000.0_JPRB*Z_CANZONE/EDELX
+ZEXTY=1000.0_JPRB*Z_CANZONE/EDELY 
+ 
+! Either actual values were read from namelist, or we reset defaults to redzone
+IF (REDZONE_S == 3.1415927_JPRB) REDZONE_S=REDZONE
+IF (REDZONE_N == 3.1415927_JPRB) REDZONE_N=REDZONE
+IF (REDZONE_W == 3.1415927_JPRB) REDZONE_W=REDZONE
+IF (REDZONE_E == 3.1415927_JPRB) REDZONE_E=REDZONE
+
+!------------------------------------------
+!   1 - Prepare geographical selection
+!------------------------------------------
+ 
+IF(.NOT.LOBSONLY) THEN
+  
+   !------------------------------------------
+   ! 1.1 -  Define fundamental constants
+   !------------------------------------------
+
+  ZTPI=2.0_JPRB*ASIN(1.0_JPRB)
+  ZRT=6371229._JPRB
+  ZRMDI=-2147483647
+  ZD2R=ZTPI/180._JPRB
+  ZLATLIM=ZTPI/4.0_JPRB
+
+   !-----------------------------------------------------------
+   ! 1.2 -  Creation of structure definition projection type
+   !-----------------------------------------------------------
+  IF (LMRT .AND. (ABS(ELAT0) >= ZEPS)) THEN
+    WRITE(KULOUT,*) 'bator_lamflag: ELAT0=',ELAT0,&
+    & ' MUST EQUAL ZERO IF LMRT IS TRUE!'
+    CALL ABOR1('bator_lamflag: LMRT & ELAT0 INCONSISTENT')
+  ENDIF    
+  YL_REF_COORD%LAT=ELAT0
+  YL_REF_COORD%LON=ELON0
+  YL_CEN_COORD%LAT=ELATC
+  YL_CEN_COORD%LON=ELATC
+  YL_REF_COORD=ANGLE_DOMAIN(YL_REF_COORD,ZTPI,"-+","D")
+  YL_CEN_COORD=ANGLE_DOMAIN(YL_CEN_COORD,ZTPI,"-+","D")
+  YL_P_PJ=REF_DATAS(YL_REF_COORD,ZTPI,ZRT,YL_CEN_COORD,LMRT)
+  CALL  INFO_PP_PRINT(YL_P_PJ)
+ 
+   !------------------------------------------------------------------
+   ! 1.3 -  Compute the origin of the coordinate system: domain center
+   !        when LNEWGEOM or southwest corner otherwise
+   !------------------------------------------------------------------
+
+  IF ( LNEWGEOM ) THEN
+    YL_ORIGIN0_COORD%LAT=ELATC
+    YL_ORIGIN0_COORD%LON=ELONC
+    YL_ORIGIN_COORD=ANGLE_DOMAIN(YL_ORIGIN0_COORD,ZTPI,"-+","D")
+    Z_ORIGIN_LAT_IN_RAD=ELATC*ZD2R
+  ELSE
+    YL_ORIGIN0_COORD%LAT=ELAT1
+    YL_ORIGIN0_COORD%LON=ELON1
+    YL_ORIGIN_COORD=ANGLE_DOMAIN(YL_ORIGIN0_COORD,ZTPI,"-+","D")
+    Z_ORIGIN_LAT_IN_RAD=ELAT1*ZD2R
+  ENDIF
+  write(NULOUT,*) 'ORIG_COORIN',YL_ORIGIN_COORD%LAT,' ',YL_ORIGIN_COORD%LON
+
+   !------------------------------------------------------------------------
+   ! 1.4 - Compute the limits of C+I domain in the working grid
+   !------------------------------------------------------------------------    
+    
+  IF ( LNEWGEOM ) THEN
+    ZX1 = - REAL(NDLUX-NDLUN)/2._JPRB
+    ZX2 =   REAL(NDLUX-NDLUN)/2._JPRB
+    ZY1 = - REAL(NDGUX-NDGUN)/2._JPRB
+    ZY2 =   REAL(NDGUX-NDGUN)/2._JPRB
+  ELSE 
+    ZX1 = REAL(NDLUN-1)
+    ZX2 = REAL(NDLUX-1)
+    ZY1 = REAL(NDGUN-1)
+    ZY2 = REAL(NDGUX-1)
+    ZXHALF=REAL(NDLUX-NDLUN)/2._JPRB
+    ZYHALF=REAL(NDGUX-NDGUN)/2._JPRB
+  ENDIF 
+
+  write(NULOUT,*) ' Limits of C+I before reduction of zone '
+  write(NULOUT,*) 'ZX1=',ZX1,' ZX2=',ZX2,' ZY1=',ZY1,' ZY2=',ZY2
+
+  ZX1 = ZX1 + 1000.0_JPRB*REDZONE_S/EDELX
+  ZX2 = ZX2 - 1000.0_JPRB*REDZONE_N/EDELX
+  ZY1 = ZY1 + 1000.0_JPRB*REDZONE_W/EDELY
+  ZY2 = ZY2 - 1000.0_JPRB*REDZONE_E/EDELY
+
+  write(NULOUT,*) ' Limits of C+I after reduction of zone '
+  write(NULOUT,*) 'ZX1=',ZX1,' ZX2=',ZX2,' ZY1=',ZY1,' ZY2=',ZY2
+
+   !---------------------------------------------------------------------------
+   ! 1.5 - Compute the limits of the CANARI domain in the working grid 
+   !       (default value = C+I+1500km)
+   !--------------------------------------------------------------------------- 
+ 
+  IF (.NOT. LVAR) THEN
+    ZXL1 = ZX1 - ZEXTX
+    ZXL2 = ZX2 + ZEXTX
+    ZYL1 = ZY1 - ZEXTY
+    ZYL2 = ZY2 + ZEXTY
+    write(NULOUT,*) 'ZXL1=',ZXL1,' ZXL2=',ZXL2,' ZYL1=',ZYL1,' ZYL2=',ZYL2
+  ENDIF
+ENDIF
+
+!------------------------------------------------ 
+! 2. "get db"
+!------------------------------------------------ 
+  
+IF (INBOBS == 0 .AND. LHOOK) CALL DR_HOOK('BATOR_LAMFLAG',1,ZHOOK_HANDLE)
+IF (INBOBS == 0) RETURN
+  
+INBOBSVAR=0
+INBOBSOI=0
+IOBSTOTAL(:)=0
+IOBSSEL(:)=0
+
+!---------------------------------------------------------- 
+! 3. Loop over obs if only obstype selection is recquired
+!---------------------------------------------------------- 
+  
+IF (LOBSONLY) THEN   
+  loop_obs1 : DO JOBS=1,INBOBS
+    ZENT(JOBS,NCIZON)=0 
+    IOTP=NINT(ZENT(JOBS,NCIOTP))
+    
+    IF (IOTP >= 1 .AND. IOTP <= JPOBST) THEN
+      IOBSTOTAL(IOTP)=IOBSTOTAL(IOTP)+1
+      IF(LLOBSCHK(IOTP)) THEN
+        ZENT(JOBS,NCIZON)=1
+        IOBSSEL(IOTP)=IOBSSEL(IOTP)+1
+      ENDIF
+    ELSE
+      write(NULOUT,*) 'INVALID OBSTYPE =', IOTP
+    ENDIF 
+  ENDDO loop_obs1
+ENDIF 
+
+!---------------------------------------------------------- 
+! 4. - Loop over obs if geogr. (and obstype) selection is
+!      recquired
+!---------------------------------------------------------- 
+ 
+IF (.NOT.LOBSONLY) THEN 
+   
+  loop_obs2 : DO JOBS=1,INBOBS
+    ZENT(JOBS,NCIZON)=0 
+   
+    IOTP=NINT(ZENT(JOBS,NCIOTP))
+    YL_OBS0_COORD%LAT=ZENT(JOBS,NCILAT)*ZD2R
+    YL_OBS0_COORD%LON=ZENT(JOBS,NCILON)*ZD2R
+    YL_OBS_COORD=ANGLE_DOMAIN(YL_OBS0_COORD,ZTPI,"-+","R")
+     !write(NULOUT,*)  'OBSOLAT:',ZENT(JOBS,NCILAT)*ZD2R,'->',YL_OBS_COORD%LAT
+     !write(NULOUT,*)  'OBSOLON:',ZENT(JOBS,NCILON)*ZD2R,'->',YL_OBS_COORD%LON
+    IF (IOTP >= 1 .AND. IOTP <= JPOBST) THEN
+      LLOBSOK=LLOBSCHK(IOTP)
+      IOBSTOTAL(IOTP)=IOBSTOTAL(IOTP)+1    
+    ELSE
+      LLOBSOK=.FALSE.
+      write(NULOUT,*) 'INVALID OBSTYPE =', IOTP
+    ENDIF 
+    
+     !---------------------------------------------------------- 
+     !  Check whether obs-lat is not too far from center-lat.
+     !----------------------------------------------------------
+
+    IF ( LLOBSOK .AND. ABS(YL_OBS_COORD%LAT-Z_ORIGIN_LAT_IN_RAD) < ZLATLIM ) THEN
+       
+        !---------------------------------------------------------------
+        ! Transformation from the sphere to the working grid
+        !---------------------------------------------------------------
+       
+      YL_OBS0_XY=LATLON_TO_XY(YL_OBS_COORD,YL_P_PJ,ZTPI)
+
+        !write(NULOUT,*)  'OBSOX:',(YL_OBS0_XY%X/EDELX)+ZXHALF,YL_OBS0_XY%X,EDELX,ZXHALF
+        !write(NULOUT,*)  'OBSOY:',(YL_OBS0_XY%Y/EDELY)+ZXHALF
+
+        !---------------------------------------------------------------
+        ! COMPUTE COORDINATES (WITH DOMAIN CENTER/ SW CORNER  AS ORIGIN)
+        !---------------------------------------------------------------
+        
+      YL_OBS_XY=XY_STD_TO_NEW_ORIGIN(YL_ORIGIN_COORD,YL_OBS0_XY,YL_P_PJ,ZTPI)
+      ZX=YL_OBS_XY%X/EDELX
+      ZY=YL_OBS_XY%Y/EDELY
+        !write(NULOUT,*)  '   OBS:',YL_OBS0_XY%X,YL_OBS0_XY%Y
+  
+        !---------------------------
+        ! Select C+I 
+        !---------------------------
+
+      IF ( ZX >= ZX1.AND. ZX <= ZX2.AND.ZY >= ZY1.AND. ZY <= ZY2 ) then
+        INBOBSVAR=INBOBSVAR+1
+        ZENT(JOBS,NCIZON)=1
+        ZENT(JOBS,NCITLA) = ZY
+        ZENT(JOBS,NCITLO) = ZX 
+        IOBSSEL(IOTP)=IOBSSEL(IOTP)+1
+           !write(NULOUT,*) 'ZX_C+I=',ZX,' ZY_C+I=',ZY
+           !write(NULOUT,*) 'lat(obs)_C+I=',YL_OBS0_COORD%LAT/ZD2R,' lon(obs)_C+I=',YL_OBS0_COORD%LON/ZD2R
+           !write(NULOUT,*)  'OBS:',YL_OBS_COORD%LAT/ZD2R,YL_OBS_COORD%LON/ZD2R,ZX,ZY
+      ENDIF
+  
+        !------------------------------------------
+        ! Select data in the 1500km region around 
+        ! C+I for CANARI
+        !------------------------------------------
+
+      IF ( .NOT.LVAR ) THEN
+        IF (( ZX >= ZXL1.AND. ZX < ZX1.AND.ZY >= ZY1.AND. ZY <= ZY2 ).OR.&
+           & ( ZX >= ZXL1.AND. ZX <= ZXL2.AND.ZY >= ZYL1.AND. ZY < ZY1 ).OR.&
+           & ( ZX >= ZXL1.AND. ZX <= ZXL2.AND.ZY > ZY2.AND. ZY <= ZYL2 ).OR.&
+           & ( ZX > ZX2.AND. ZX <= ZXL2.AND.ZY >= ZY1.AND. ZY <= ZY2 )) then  
+          INBOBSOI=INBOBSOI+1
+          ZENT(JOBS,NCIZON)=1
+          ZENT(JOBS,NCITLA)=ZY
+          ZENT(JOBS,NCITLO)=ZX
+          IOBSSEL(IOTP)=IOBSSEL(IOTP)+1
+        ENDIF
+      ENDIF
+    ENDIF
+  
+  ENDDO loop_obs2
+  
+  !--------------------------------------
+  ! Output listing
+  !--------------------------------------
+   
+  write(NULOUT,*) '' 
+  write(NULOUT,*) 'LAMFLAG: C+I LISTING'
+  write(NULOUT,*) '------------------------------------' 
+  write(NULOUT,*) 'Obs num=',INBOBS
+  write(NULOUT,*) 'Obs for C+I=',INBOBSVAR
+  write(NULOUT,*) 'Obs around C+I for CANARI=',INBOBSOI
+  write(NULOUT,*) '------------------------------------'  
+  write(NULOUT,*) ''
+
+ENDIF
+
+!------------------------------------------
+! 5. Output listing obstype
+!------------------------------------------
+
+write(NULOUT,*) ''
+write(NULOUT,*) 'LAMFLAG: OBSERVATION LISTING'
+write(NULOUT,*) '---------------------------------------------'
+write(NULOUT,*) 'OBSTYPE      STATUS      TOTAL      SELECTED'
+write(NULOUT,*) '---------------------------------------------'
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " SYNOP ",LLOBSCHK(1),IOBSTOTAL(1),IOBSSEL(1)
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " AIREP ",LLOBSCHK(2),IOBSTOTAL(2),IOBSSEL(2)
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " SATOB ",LLOBSCHK(3),IOBSTOTAL(3),IOBSSEL(3)
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " DRIBU ",LLOBSCHK(4),IOBSTOTAL(4),IOBSSEL(4)
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " TEMP  ",LLOBSCHK(5),IOBSTOTAL(5),IOBSSEL(5)
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " PILOT ",LLOBSCHK(6),IOBSTOTAL(6),IOBSSEL(6)
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " SATEM ",LLOBSCHK(7),IOBSTOTAL(7),IOBSSEL(7)
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " PAOB  ",LLOBSCHK(8),IOBSTOTAL(8),IOBSSEL(8)
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " SCATT ",LLOBSCHK(9),IOBSTOTAL(9),IOBSSEL(9)
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " SLIMB ",LLOBSCHK(10),IOBSTOTAL(10),IOBSSEL(10)
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " OBT11 ",LLOBSCHK(11),IOBSTOTAL(11),IOBSSEL(11)
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " OBT12 ",LLOBSCHK(12),IOBSTOTAL(12),IOBSSEL(12)
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " RADAR ",LLOBSCHK(13),IOBSTOTAL(13),IOBSSEL(13)
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " OBT14 ",LLOBSCHK(14),IOBSTOTAL(14),IOBSSEL(14)
+write(NULOUT,'(A,3x,L8,6x,I7,7X,I7)') " OBT15 ",LLOBSCHK(15),IOBSTOTAL(15),IOBSSEL(15)
+write(NULOUT,*)
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LAMFLAG',1,ZHOOK_HANDLE)
+RETURN
+
+END SUBROUTINE bator_lamflag
+
+!=============================================================
+!  D. Puech   CNRM/GMAP/AAD    11/2005
+!     klw = dimension ZWAGON
+! 
+!  elim  LAMFLAG et ZENT(jobs,15)==1  (idem zone)
+!        ou lecture LISTE_LOC (E)        
+!=============================================================
+
+SUBROUTINE bator_elim(klw)
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE BATOR_MODULE
+USE YOMCOCTP, ONLY : NSATEM
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+implicit none
+#include "bator_fonction.h"
+
+INTEGER(KIND=JPIM), INTENT(IN) :: klw
+INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, iprod, inlv, itlnloc(50), inbniv
+INTEGER(KIND=JPIM) :: ilnlocw, ivref, iw0, jw, iflgz, ivco, iovnm, iwecr, ioecr
+REAL(KIND=JPRB) :: ZENTbis(INBOBS,NCILET),ZENTSUPbis(INBOBS,JPNBSUP)
+REAL(KIND=JPRB) :: ZWAGONbis(INBWAG,klw), vppp
+character(8) :: CLSIDbis(INBOBS)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('BATOR_ELIM',0,ZHOOK_HANDLE)
+
+! - 1 - Traitement 
+!---------------------------------------------------------
+
+write(NULOUT,101)
+
+iw0=0 ; iwecr=0 ; ioecr=0
+
+
+boucle_obs : do jobs=1,INBOBS
+  iotp=int(ZENT(jobs,NCIOTP))
+  icodmes = mod( int(ZENT(jobs,NCIOCH)) , 1000 )
+  iprod = mod( int(ZENT(jobs,NCIOCH))/1000 , 1000 )
+  inlv  = int(ZENT(jobs,NCINLV))  
+  call bator_saisielnloc(iotp,icodmes,CLSID(jobs),iprod,itlnloc)
+
+  if(iotp == NSATEM) then
+    ivref = int(ZENTSUP(jobs,1))
+    if (CLSID(jobs)(6:8) == '784') ivref = 11
+  endif
+
+  if ((.not.LAMFLAG).or.(int(ZENT(jobs,15)) == 1)) then   ! zone ok
+    inbniv=inlv
+    boucle_wagon : do jw=1,inlv
+      ilnlocw=-999  
+      iovnm = int(ZWAGON(iw0+jw,NCIVNM))
+        if(iotp /= NSATEM) then
+        ivref=iovnm
+      endif
+        iflgz = KBITLU(int(ZWAGON(iw0+jw,NCIFLG)),13,1)
+      if(iflgz == 1) then
+        write(NULOUT,102) iotp, icodmes, ivref
+      else
+        vppp=abs( ZWAGON(iw0+jw,NCIPPP) )
+        if ((iovnm /= 119).and.(iovnm /= 192)) vppp=vppp/100.
+        if(sum(itlnloc(:)) /= 0) call bator_saisielnlocw(itlnloc,ivref,jobs,vppp,ilnlocw)
+      endif
+      if ((ilnlocw == -1).or.(int(ZENT(jobs,15)) == -1)) then  ! elimination
+        inbniv=inbniv-1 
+      else ! ecriture
+        iwecr=iwecr+1
+        ZWAGONbis(iwecr,:)=ZWAGON(iw0+jw,:)
+      endif
+    enddo boucle_wagon
+    if (inbniv > 0) then ! ecriture obs 
+      ioecr=ioecr+1
+      ZENTbis(ioecr,:)=ZENT(jobs,:)
+      ZENTbis(ioecr,NCINLV)=inbniv
+      if (ubound(ZENTSUP,1) > 0) ZENTSUPbis(ioecr,:)=ZENTSUP(jobs,:)
+      CLSIDbis(ioecr)=CLSID(jobs)
+    endif
+  endif
+      
+enddo boucle_obs
+
+if (ioecr > 0) then
+  INBOBS=ioecr ; INBWAG=iwecr
+  ZENT(1:ioecr,:)=ZENTbis(1:ioecr,:)
+  if (ubound(ZENTSUP,1) > 0) ZENTSUP(1:ioecr,:)=ZENTSUPbis(1:ioecr,:)
+  ZWAGON(1:iwecr,:)=ZWAGONbis(1:iwecr,:)
+  CLSID(1:ioecr)=CLSIDbis(1:ioecr)
+  write(NULOUT,103) INBOBS,INBWAG
+else
+  write(NULOUT,104)
+endif
+
+! - 2 - formats 
+!---------------------------------------------------------
+101     format(/,'Elimination de donnees ')
+102     format('ERR - Pb LISTE-LOC - Elimination impossible (iotp,icodmes,ivar) ',3i5)
+103     format(' INBOBS = ',i8,'  INBWAG = ',i12)
+104     format('ERR : aucune donnee selectionnee')
+
+IF (LHOOK) CALL DR_HOOK('BATOR_ELIM',1,ZHOOK_HANDLE)
+END SUBROUTINE bator_elim
+
+!=============================================================

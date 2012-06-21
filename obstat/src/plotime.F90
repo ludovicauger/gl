@@ -117,30 +117,30 @@ ymax=0.
 do jitm=1,min(2,sta(js)%nbitm)
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
   do jbin=1,sta(js)%nbbin
-    ipop=sta(js)%pop(jbin,jitm)
+    ipop=sta(js)%pop(jbin,1,1,jitm)
     write(cpop(jbin),'(i8)') ipop
     if (ipop>0) then
-!!!      zval=sta(js)%stat(jbin,jitm,idxavg)/float(ipop) !for average
+!!!      zval=sta(js)%stat(jbin,1,1,jitm,idxavg)/float(ipop) !for average
         if (lstdev) then
-          zval=sqrt(  sta(js)%stat(jbin,jitm,idxrms)/float(ipop) &
-                      -(sta(js)%stat(jbin,jitm,idxavg)/float(ipop))**2 )
+          zval=sqrt(  sta(js)%stat(jbin,1,1,jitm,idxrms)/float(ipop) &
+                      -(sta(js)%stat(jbin,1,1,jitm,idxavg)/float(ipop))**2 )
         else
-          zval=sqrt(sta(js)%stat(jbin,jitm,idxrms)/float(ipop) )
+          zval=sqrt(sta(js)%stat(jbin,1,1,jitm,idxrms)/float(ipop) )
         endif
       ymin=min(ymin,zval)
       ymax=max(ymax,zval)
     endif
     if (loverlay) then
-      ipop=sta2(js2)%pop(jbin,jitm)
+      ipop=sta2(js2)%pop(jbin,1,1,jitm)
       ! for overlay, red pop is the signed diff w.r.t. the ref dataset.
-      write(cpop2(jbin),'(sp,i8)') sta(js)%pop(jbin,jitm)-ipop
+      write(cpop2(jbin),'(sp,i8)') sta(js)%pop(jbin,1,1,jitm)-ipop
       if (ipop>0) then
-!!!        zval=sta2(js2)%stat(jbin,jitm,idxavg)/float(ipop) !for average
+!!!        zval=sta2(js2)%stat(jbin,1,1,jitm,idxavg)/float(ipop) !for average
         if (lstdev) then
-          zval=sqrt(  sta2(js2)%stat(jbin,jitm,idxrms)/float(ipop) &
-                    -(sta2(js2)%stat(jbin,jitm,idxavg)/float(ipop))**2 )
+          zval=sqrt(  sta2(js2)%stat(jbin,1,1,jitm,idxrms)/float(ipop) &
+                    -(sta2(js2)%stat(jbin,1,1,jitm,idxavg)/float(ipop))**2 )
         else
-          zval=sqrt(sta2(js2)%stat(jbin,jitm,idxrms)/float(ipop) )
+          zval=sqrt(sta2(js2)%stat(jbin,1,1,jitm,idxrms)/float(ipop) )
         endif
         ymin=min(ymin,zval)
         ymax=max(ymax,zval)
@@ -219,14 +219,14 @@ call pset1r('GRAPH_BAR_X_VALUES',zvalx,sta(js)%nbbin)
 !                 overlayed bar-graph if applicable
 if (loverlay) then
   do jbin=1,sta(js)%nbbin
-    ipop=sta2(js2)%pop(jbin,jitm)
+    ipop=sta2(js2)%pop(jbin,1,1,jitm)
     if (ipop>0) then
-!!!      zvaly(jbin)=sta2(js2)%stat(jbin,jitm,idxavg)/float(ipop)  ! for average
+!!!      zvaly(jbin)=sta2(js2)%stat(jbin,1,1,jitm,idxavg)/float(ipop)  ! for average
       if (lstdev) then
-        zvaly(jbin)=sqrt(  sta2(js2)%stat(jbin,jitm,idxrms)/float(ipop) &
-                  -(sta2(js2)%stat(jbin,jitm,idxavg)/float(ipop))**2 )
+        zvaly(jbin)=sqrt(  sta2(js2)%stat(jbin,1,1,jitm,idxrms)/float(ipop) &
+                  -(sta2(js2)%stat(jbin,1,1,jitm,idxavg)/float(ipop))**2 )
       else
-        zvaly(jbin)=sqrt(sta2(js2)%stat(jbin,jitm,idxrms)/float(ipop) )
+        zvaly(jbin)=sqrt(sta2(js2)%stat(jbin,1,1,jitm,idxrms)/float(ipop) )
       endif
     else
       zvaly(jbin)=0.
@@ -239,14 +239,14 @@ endif
 ! this works, but it is not pretty.
 !call psetc('GRAPH_BAR_LINE_STYLE',cplstyle(min(jitm,size(cplstyle))) )
 do jbin=1,sta(js)%nbbin
-  ipop=sta(js)%pop(jbin,jitm)
+  ipop=sta(js)%pop(jbin,1,1,jitm)
   if (ipop>0) then
-!!!    zvaly(jbin)=sta(js)%stat(jbin,jitm,idxavg)/float(ipop) ! foraverage
+!!!    zvaly(jbin)=sta(js)%stat(jbin,1,1,jitm,idxavg)/float(ipop) ! foraverage
     if (lstdev) then
-      zvaly(jbin)=sqrt(  sta(js)%stat(jbin,jitm,idxrms)/float(ipop) &
-                -(sta(js)%stat(jbin,jitm,idxavg)/float(ipop))**2 )
+      zvaly(jbin)=sqrt(  sta(js)%stat(jbin,1,1,jitm,idxrms)/float(ipop) &
+                -(sta(js)%stat(jbin,1,1,jitm,idxavg)/float(ipop))**2 )
     else
-      zvaly(jbin)=sqrt(sta(js)%stat(jbin,jitm,idxrms)/float(ipop) )
+      zvaly(jbin)=sqrt(sta(js)%stat(jbin,1,1,jitm,idxrms)/float(ipop) )
     endif
   else
     zvaly(jbin)=0.

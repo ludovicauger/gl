@@ -74,7 +74,7 @@ main(int argc, char *argv[])
   int debug = 0;
   FILE *fpin = stdin;
   FILE *fpout = stdout;
-  int Version_Major, Version_Minor;
+  double Version_Major, Version_Minor;
   char CrDate[9], CrTime[7];
   char UDate[9] ,  UTime[7];
   char AnDate[9], AnTime[7];
@@ -93,7 +93,7 @@ main(int argc, char *argv[])
   char line[256];
 
   if (fgets(line, sizeof(line), fpin)) {
-    nel = sscanf(line,"%d %d %d",&Version_Major, &Version_Minor, &io_method);
+    nel = sscanf(line,"%lf %lf %d",&Version_Major, &Version_Minor, &io_method);
     if (nel == 2) { /* pre-25r4 */
       io_method = 1;
     }

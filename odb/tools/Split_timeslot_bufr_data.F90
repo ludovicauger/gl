@@ -63,7 +63,7 @@ character(len=256)                :: timefile
 character(len=256)                :: outputfile
 character(len=256)                :: remfile
 character(len=256), dimension(10) :: carg
-character(len=12)                 :: cdigit
+character(len=20)                 :: cdigit
 
 INTEGER(KIND=JPIM), DIMENSION(maxtsl)          :: timeslotno
 INTEGER(KIND=JPIM), DIMENSION(maxtsl)          :: date1
@@ -206,7 +206,7 @@ INTEGER(KIND=JPIM), parameter      :: nmax_stype = 255
         itmp = time2(i) ; time2(i) = time1(i); time1(i) = itmp
       endif
 
-      write(cdigit,*) timeslotno(i)
+      write(cdigit,'(i20)') timeslotno(i)
 
       call pbopen(iunitout,trim(outputfile)//'.'//trim(adjustl(cdigit)),'w',ierr)
       if(ierr == -1) call bstop(ierr,'Open failed for '//trim(outputfile)//'.'//trim(adjustl(cdigit)))

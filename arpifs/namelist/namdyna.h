@@ -1,6 +1,5 @@
 !     ------------------------------------------------------------------
 NAMELIST/NAMDYNA/LGWADV,NPDVAR,NVDVAR,LRDBBC,&
- & LSLHD_W,LSLHD_T,LSLHD_SPD,LSLHD_SVD,LSLHD_Q,LSLHD_O3,&
- & LSLHD_PREC,LSLHD_CIW,LSLHD_TKE,LSLHD_V
+ & LSLHD_W,LSLHD_T,LSLHD_SPD,LSLHD_SVD
 !     ------------------------------------------------------------------
 

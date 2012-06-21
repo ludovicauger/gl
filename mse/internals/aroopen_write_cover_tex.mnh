@@ -33,7 +33,7 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_ARO_INI_SURF, ONLY : CLUOUTARO
+USE MODD_IO_SURF_ARO, ONLY : COUT, NBLOCK
 !
 !
 !
@@ -51,13 +51,22 @@ INTEGER           :: IRESP
 CHARACTER(LEN=20) :: YTEX           ! name of tex file
 !-------------------------------------------------------------------------------
 !
-!*       5.     Prints of cover parameters in a tex file
+!*       1.     Prints of cover parameters in a tex file only for first NPROMA block
+!               --------------------------------------------------------------------
+!
+IF (NBLOCK/=1) THEN
+  KTEX = 0
+  RETURN
+END IF
+!
+!-------------------------------------------------------------------------------
+!
+!*       2.     Prints of cover parameters in a tex file
 !               ----------------------------------------
 !
 YTEX='class_cover_data.tex'
-CALL FMATTR(YTEX,CLUOUTARO,KTEX,IRESP)
+CALL FMATTR(YTEX,COUT,KTEX,IRESP)
 
-print*,'KTEX=',KTEX
 OPEN(unit=KTEX,file=YTEX,iostat=IRESP,action='WRITE', &
              form='FORMATTED',position="REWIND")
 !

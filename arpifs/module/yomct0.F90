@@ -74,6 +74,7 @@ SAVE
 ! LFBDAP     : .T. = diagnostics written on trajectory files
 ! LARPEGEF   : .T. = use ARPEGE files
 ! LARPEGEF_TRAJHR   : .T. = use ARPEGE files for high resolution trajectory
+! LARPEGEF_TRAJBG   : .T. = use ARPEGE files for background
 ! CNDISPP    : directory of display files
 
 ! ----- variables linked to post-processing:
@@ -166,6 +167,8 @@ SAVE
 ! NFRPOS    : frequency of post-processing events (time-steps)
 ! NFRISP    : frequency of isp (animation !) events (time-steps)
 ! NFRCO     : frequency of coupled fields (time-steps)
+! NFRCORM   : mass correction frequency (>0 time-steps, <0 hours, 0 no
+!             correction)
 ! NFRHIS    : frequency of history write_ups (time-steps)
 ! NFRMASSCON: frequency of mass conservation fixup (time-steps)
 ! NFRGDI    : frequency of grid-point space diagnostics
@@ -311,6 +314,7 @@ LOGICAL :: LGRBOP
 LOGICAL :: LFBDAP
 LOGICAL :: LARPEGEF
 LOGICAL :: LARPEGEF_TRAJHR
+LOGICAL :: LARPEGEF_TRAJBG
 CHARACTER (LEN = 120) ::  CNDISPP
 LOGICAL :: LFPOS
 CHARACTER (LEN = 6) ::  CFPNCF
@@ -324,7 +328,7 @@ LOGICAL :: LRGPTCNORM(3)
 LOGICAL :: LNF
 LOGICAL :: LSMSSIG
 LOGICAL :: LOPDIS
-INTEGER(KIND=JPIM) :: NCYCLE=126
+INTEGER(KIND=JPIM) :: NCYCLE=128
 CHARACTER (LEN = 16) ::  CNMEXP
 CHARACTER (LEN = 2) ::  CFCLASS
 CHARACTER (LEN = 2) ::  CTYPE
@@ -350,6 +354,7 @@ LOGICAL :: LSPRT
 INTEGER(KIND=JPIM) :: NSPPR
 INTEGER(KIND=JPIM) :: NFRPOS
 INTEGER(KIND=JPIM) :: NFRISP
+INTEGER(KIND=JPIM) :: NFRCORM
 INTEGER(KIND=JPIM) :: NFRCO
 INTEGER(KIND=JPIM) :: NFRHIS
 INTEGER(KIND=JPIM) :: NFRMASSCON

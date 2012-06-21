@@ -1,6 +1,6 @@
 #!/bin/ksh
 # 
-# Usage: dcagen [-i datapath] [-v] [dca/hdr.dca [dca/body.dca] ... ]
+# Usage: dcafix [-i datapath] [-v] [dca/hdr.dca [dca/body.dca] ... ]
 #
 
 set -eu
@@ -32,8 +32,13 @@ fi
 for f in $args
 do
   if [[ -f $f ]] ; then
-    line=$(egrep '^#DCA:' $f 2>/dev/null | head -1)
-    if [[ "$line" != "" ]] ; then
+    begin_hash=$(dd bs=1 if=$f count=1 2>/dev/null || :)
+    if [[ "$begin_hash" = '#' ]] ; then
+      line=$(egrep '^#DCA:' $f 2>/dev/null | head -1)
+    else
+      line="" # the file is presumably a binary DCA-file --> no need for dcafix'ing
+    fi
+    if [[ ! -z "$line" ]] ; then
       [[ $verbose -eq 0 ]] || echo "Fixing DCA for file $f ..."
       check=$(echo "$line" | sed 's/^.*\(is_little\).*/\1/') # a further check; a 28R1-bug
       [[ $verbose -eq 0 ]] || echo "line='$line'"

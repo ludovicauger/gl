@@ -5,7 +5,7 @@ MODULE MODI_DIAG_INLINE_TEB_n
 INTERFACE
 !
        SUBROUTINE DIAG_INLINE_TEB_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA, PHT, PHW, &
-                                     PCD, PCDN, PRI,                                         &
+                                     PCD, PCDN, PRI, PCH,                                    &
                                      PSFTH, PSFTQ, PSFZON, PSFMER,                           &
                                      PRN, PH, PLE, PGFLUX                                    )
 !
@@ -26,6 +26,7 @@ REAL, DIMENSION(:), INTENT(IN)       :: PSFMER ! meridian friction
 REAL, DIMENSION(:), INTENT(IN)       :: PSFTH  ! heat flux  (W/m2)
 REAL, DIMENSION(:), INTENT(IN)       :: PSFTQ  ! water flux (kg/m2)
 REAL, DIMENSION(:), INTENT(IN)       :: PRI    ! Richardson number
+REAL, DIMENSION(:), INTENT(IN)       :: PCH    ! drag coefficient for heat
 REAL, DIMENSION(:), INTENT(IN)       :: PRN    ! net radiation
 REAL, DIMENSION(:), INTENT(IN)       :: PH     ! sensible heat flux
 REAL, DIMENSION(:), INTENT(IN)       :: PLE    ! latent heat flux

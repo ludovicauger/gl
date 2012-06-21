@@ -32,10 +32,10 @@ SUBROUTINE CPG_DIA( &
  & PIRCD ,PIRCL ,PWVCD ,PWVCL ,&
  & PMOCON,PFDIS, &
  & PFHPCL,PFHPCN,PFHPSL,PFHPSN,PFHSCL,PFHSCN,PFHSSL,PFHSSN, &
- & PFHMLTS,PFHEVPP,PFPFPL,PFPFPN,PFPEVPP,PFADVP, &
+ & PFPFPL,PFPFPN,PFPEVPL,PFPEVPN, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
- & PDHCV, &
+ & PDHCV, PDRNSHF, &
  !---------------------------------------------------------------------
  ! - INPUT-TEST .
  & CDLOCK)  
@@ -44,7 +44,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
-USE YOMCT0   , ONLY : LVERCOR  ,NFRCO
+USE YOMCT0   , ONLY : LVERCOR  ,NSTOP
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMVC  ,NPROMNH
 USE YOMLDDH  , ONLY : LSDDH
@@ -57,6 +57,8 @@ USE YOM_YGFL , ONLY : YGFL,YQ, YL, YI, YA, YO3
 USE YOMPPC   , ONLY : LMOVPH
 USE YOMDPHY  , ONLY : NTSSG    ,NCSS
 USE YOMXFU   , ONLY : LXFU
+USE YOMMCC   , ONLY : NFRCPL
+USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
 !**** *CPG_DIA* - Grid point calculations: diagnostics.
@@ -252,18 +254,17 @@ USE YOMXFU   , ONLY : LXFU
 !        PFHSCN    : sensible heat flux due to snow convective precipitations.
 !        PFHSSL    : sensible heat flux due to liquid stratiform precipitations
 !        PFHSSN    : sensible heat flux due to snow stratiform precipitations.
-!        PFHMLTS   : heat flux due to melting of snow.
-!        PFHEVPP   : heat flux due to the evaporation of precipitations.
 !        PFPFPL    : flux of liquid precipitation : the generation term.
 !        PFPFPN    : flux of solid precipitation : the generation term.
-!        PFPEVPP   : precipitation flux due to evaporation.
-!        PFADVP    : precipitation flux : falling of particules term.
+!        PFPEVPL   : precipitation flux due to evaporation.
+!        PFPEVPN   : precipitation flux due to sublimation.
 
 !     INPUT/OUTPUT:
 !     -------------
 !        PDHCV     : result array containing flux divergences and fluxes.
 !                    Entering this routine this array is assumed to be
 !                    pre-initialised with zeros.
+!        PDRNSHF   : Derivative of non solar surface fluxes
 
 !     INPUT-TEST:
 !     -----------
@@ -301,7 +302,10 @@ USE YOMXFU   , ONLY : LXFU
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   26-Mar-2004 Y. Bouteloup  Introduction of MTS radiance
 !   20-Jun-2005 F. Bouyssel Lopez's prognostic scheme
+!   05-10-2005  A. Alias : PDRNSHF added (JF Royer)
+!                          Use of CUMCPLDM instead of CUMCODM
 !   10-Nov-2005 F. Bouyssel New arguments (PQLI,PQICE) in CPXFU
+!   27-Jan-2006 F. Bouyssel New PFPEVPL/N Remove PFPEVPP,PFADVP,PFHMLTS,PFHEVPP
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -473,20 +477,20 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHSCL(NPROMM,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHSCN(NPROMM,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHSSL(NPROMM,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHSSN(NPROMM,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHMLTS(NPROMM,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFHEVPP(NPROMM,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPFPL(NPROMM,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPFPN(NPROMM,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPEVPP(NPROMM,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFADVP(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPEVPL(NPROMM,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFPEVPN(NPROMM,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDHCV(NPROMA,0:NFLEVG,NDHCVSUN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDRNSHF(NPROMM)
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: ILEVCO, JLEV
 
-LOGICAL :: LLDYN, LLPHY, LLUSE_STR, LLUSE_CLSGST
+LOGICAL :: LLDYN, LLPHY
+LOGICAL :: LLCALL_CUMCPLDM,LLCALL_CPCFU,LLCALL_CPXFU,LLCALL_WMCUM
 
 REAL(KIND=JPRB) :: ZDHCS(NPROMM,NDHCSSU)
 REAL(KIND=JPRB) :: ZDUM1(NPROMA)
@@ -517,7 +521,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cpdyddh.intfb.h"
 #include "cpphddh.intfb.h"
 #include "cpxfu.intfb.h"
-#include "cumcodm.intfb.h"
+#include "cumcpldm.intfb.h"
 #include "gprh.intfb.h"
 #include "wmcum.intfb.h"
 
@@ -633,7 +637,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
        & PDIFTQL,PDIFTQN,PDIFCQL,PDIFCQN,PFCQLNG,PFCQNNG,&
        & PFHSCL,PFHSCN,PFHSSL,PFHSSN,&
        & PFCCQL,PFCCQN,PFCSQL,PFCSQN,&
-       & PFHMLTS,PFHEVPP,PFPFPL,PFPFPN,PFPEVPP,PFADVP,&
+       & PFPFPL,PFPFPN,PFPEVPL,PFPEVPN,&
        & PHI0,PUCLS,PVCLS,PTCLS,PQCLS,PCLPH,PALB,PGZ0,PGZ0H,&
        & PDHCV,ZDHCS,&
        & 'CPPHDDH')  
@@ -653,24 +657,29 @@ ENDIF
 !*       2.    CFU AND XFU:
 !              ------------
 
-!*    2.1   DIVIDE SOME QUANTITIES LINKED TO (U,V) BY THE MAPPING FACTOR.
+!*    2.1   DEFINE THE CONDITIONS OF CALLING SOME ROUTINES.
 
-! * Search the cases where the arrays ZSTR.. are diagnosed.
-!   For these cases, copy PSTR.. into ZSTR.
-LLUSE_STR=.FALSE.
-IF(LCUMFU.AND.(.NOT.LINITER).AND.(CDCONF /= 'X').AND.(.NOT.LAGPHY))THEN  
-  ! - use them in the CFU.
-  LLUSE_STR=.TRUE.
+LLCALL_CPCFU= &
+ & LCUMFU.AND.(.NOT.LINITER).AND.(CDCONF /= 'X').AND.(.NOT.LAGPHY)
+LLCALL_CPXFU=LXFU.AND.LDLDIAB.AND.(.NOT.LINITER)
+LLCALL_CUMCPLDM= &
+ & (NFRCPL /= 0).AND.(NFRCPL <= NSTOP).AND.(CDCONF /= 'X').AND.(.NOT.LAGPHY)
+LLCALL_WMCUM=LMOVPH.AND.(CDCONF /= 'X')
+! Check that if NPROMM /= NPROMA, all these LLCALL... keys are .F.:
+IF ((LLCALL_CPCFU.OR.LLCALL_CPXFU.OR.LLCALL_CUMCPLDM.OR.LLCALL_WMCUM) &
+ & .AND.(NPROMM /= NPROMA)) THEN
+  WRITE(NULOUT,*) ' CPG_DIA part 2: if NPROMM /= NPROMA,'
+  WRITE(NULOUT,*) '  all the LLCALL_... keys must be equal to .F.'
+  WRITE(NULOUT,*) '  Check the calculation of these keys.'
+  WRITE(NULOUT,*) '  In particular, in adiabatic runs, CFU, XFU'
+  WRITE(NULOUT,*) '  and cumul of coupled fields MUST NOT be called.'
+  CALL ABOR1(' CPG_DIA: ABOR1 CALLED')
 ENDIF
-IF((NFRCO /= 0).AND.(CDCONF /= 'X').AND.(.NOT.LAGPHY)) THEN  
-  ! - use them in the CUMCODM.
-  LLUSE_STR=.TRUE.
-ENDIF
-IF (LXFU.AND.LDLDIAB.AND.(.NOT.LINITER)) THEN
-  ! - use them in the XFU.
-  LLUSE_STR=.TRUE.
-ENDIF
-IF (LLUSE_STR) THEN
+
+!*    2.2   DIVIDE SOME QUANTITIES LINKED TO (U,V) BY THE MAPPING FACTOR.
+
+! * ZSTR.. arrays are used for CFU, XFU and in CUMCPLDM.
+IF (LLCALL_CPCFU.OR.LLCALL_CPXFU.OR.LLCALL_CUMCPLDM) THEN
   DO JLEV=0,NFLEVG
     ZSTRCU(KST:KEND,JLEV)=PSTRCU(KST:KEND,JLEV)
     ZSTRCV(KST:KEND,JLEV)=PSTRCV(KST:KEND,JLEV)
@@ -681,14 +690,8 @@ IF (LLUSE_STR) THEN
   ENDDO
 ENDIF
 
-! * Search the cases where the arrays Z(U,V)CLS and Z(U,V)GST are diagnosed.
-!   For these cases, copy P(U,V)CLS and P(U,V)GST into Z(U,V)CLS and Z(U,V)GST.
-LLUSE_CLSGST=.FALSE.
-IF (LXFU.AND.LDLDIAB.AND.(.NOT.LINITER)) THEN
-  ! - use them in the XFU.
-  LLUSE_CLSGST=.TRUE.
-ENDIF
-IF (LLUSE_CLSGST) THEN
+! * Z(U,V)CLS and Z(U,V)GST are used for XFU.
+IF (LLCALL_CPXFU) THEN
   ZUCLS(KST:KEND)=PUCLS(KST:KEND)
   ZVCLS(KST:KEND)=PVCLS(KST:KEND)
   ZUGST(KST:KEND)=PUGST(KST:KEND)
@@ -699,7 +702,7 @@ ENDIF
 !   where the quantities to diagnose are the reduced ones.
 !!! -- Test to be checked, seems suspicious -- !!!
 IF ((.NOT.LDLADNMI).AND.(LDLDIAB.OR.(LSIMPH.AND.(.NOT.LTRAJPS)))) THEN  
-  IF (LLUSE_STR) THEN
+  IF (LLCALL_CPCFU.OR.LLCALL_CPXFU.OR.LLCALL_CUMCPLDM) THEN
     DO JLEV=0,NFLEVG
       ZSTRCU(KST:KEND,JLEV)=ZSTRCU(KST:KEND,JLEV)/PGM(KST:KEND)
       ZSTRCV(KST:KEND,JLEV)=ZSTRCV(KST:KEND,JLEV)/PGM(KST:KEND)
@@ -709,7 +712,7 @@ IF ((.NOT.LDLADNMI).AND.(LDLDIAB.OR.(LSIMPH.AND.(.NOT.LTRAJPS)))) THEN
       ZSTRTV(KST:KEND,JLEV)=ZSTRTV(KST:KEND,JLEV)/PGM(KST:KEND)
     ENDDO
   ENDIF
-  IF (LLUSE_CLSGST) THEN
+  IF (LLCALL_CPXFU) THEN
     ZUCLS(KST:KEND)=ZUCLS(KST:KEND)/PGM(KST:KEND)
     ZVCLS(KST:KEND)=ZVCLS(KST:KEND)/PGM(KST:KEND)
     ZUGST(KST:KEND)=ZUGST(KST:KEND)/PGM(KST:KEND)
@@ -717,9 +720,9 @@ IF ((.NOT.LDLADNMI).AND.(LDLDIAB.OR.(LSIMPH.AND.(.NOT.LTRAJPS)))) THEN
   ENDIF
 ENDIF
 
-!*    2.2   CUMUL OF FLUX DIAGNOSTICS
+!*    2.3   CUMUL OF FLUX DIAGNOSTICS
 
-IF(LCUMFU.AND.(.NOT.LINITER).AND.(CDCONF /= 'X').AND.(.NOT.LAGPHY))THEN  
+IF(LLCALL_CPCFU)THEN  
   CALL CPCFU(KST,KEND,KSTC,KENDC,KPCT,KSTGLO,LDLFSTEP,&
    & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS,&
    & PFCCQL, PFCCQN, PFCSQL, PFCSQN,&
@@ -734,15 +737,15 @@ IF(LCUMFU.AND.(.NOT.LINITER).AND.(CDCONF /= 'X').AND.(.NOT.LAGPHY))THEN
    & PFRSODS,PFRSOPS,PFRSOPT,PFRSOLU,PFRTHDS)  
 ENDIF
 
-!*    2.3   CUMUL OF COUPLED FIELDS
+!*    2.4   CUMUL OF COUPLED FIELDS
 
-IF (LMOVPH.AND.(CDCONF /= 'X')) THEN
+IF (LLCALL_WMCUM) THEN
   CALL WMCUM(NPROMA,KST,KEND,PFRTH(1,1,1),KSTGLO)
 ENDIF
 
-IF((NFRCO /= 0).AND.(CDCONF /= 'X').AND.(.NOT.LAGPHY)) THEN  
+IF(LLCALL_CUMCPLDM) THEN  
   ILEVCO=NFLEVG
-  CALL CUMCODM (ILEVCO,KST,KEND,KSTGLO,NTSSG,&
+  CALL CUMCPLDM (ILEVCO,KST,KEND,KSTGLO,NTSSG,&
    & ZSTRDU(1,NFLEVG),ZSTRTU(1,NFLEVG),&
    & ZSTRDV(1,NFLEVG),ZSTRTV(1,NFLEVG),&
    & PFRTH,PFRSO,&
@@ -751,12 +754,14 @@ IF((NFRCO /= 0).AND.(CDCONF /= 'X').AND.(.NOT.LAGPHY)) THEN
    & PFPLCL(1,NFLEVG),PFPLCN(1,NFLEVG),&
    & PFPLSL(1,NFLEVG),PFPLSN(1,NFLEVG),&
    & PRUISS,PRUISP,PFRTHDS,&
-   & PWP,PTCLS,PSNS,PTSOL)  
+   & PWP,PTCLS,PSNS,PTSOL,&
+   & PDELP0(1,1),PUT0,PVT0, PGFL(1,1,YQ%MP),&
+   & PDRNSHF, PALB, 'CUMCPLDM')
 ENDIF
 
-!*    2.4   INTERFACE FOR INSTANTANEOUS FLUXES
+!*    2.5   INTERFACE FOR INSTANTANEOUS FLUXES
 
-IF (LXFU.AND.LDLDIAB.AND.(.NOT.LINITER)) THEN
+IF (LLCALL_CPXFU) THEN
   CALL CPXFU(KST,KEND,KSTC,KENDC,KPCT,KSTGLO,LDLRESET,&
    & PDIFCQ, PDIFCS, PDIFTQ, PDIFTS, PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO,&
    & PFRTH,  PCLCT,  ZSTRCU, ZSTRCV, ZSTRDU, ZSTRDV, ZSTRTU, ZSTRTV, PNEB,&

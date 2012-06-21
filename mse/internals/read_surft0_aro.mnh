@@ -41,7 +41,7 @@
 !
 USE MODI_FMREAD
 !
-USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT
+USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT, CFILETYPE
 !
 !
 IMPLICIT NONE
@@ -68,46 +68,28 @@ INTEGER, DIMENSION(3)  :: ITDATE
 !-------------------------------------------------------------------------------
 !
 !
-!CALL FMREAD(CFILE,'STORAGE_TYPE',COUT,ILEN,YFILETYPE,IGRID,ILENCH,HCOMMENT,KRESP)
-!IF (YFILETYPE=='PG') THEN
-!  WRITE(NLUOUT,*) ' '
-!  WRITE(NLUOUT,*) 'WARNING'
-!  WRITE(NLUOUT,*) '-------'
-!  WRITE(NLUOUT,*) ' '
-!  WRITE(NLUOUT,*) 'Date is not read in a PGD file'
-!  WRITE(NLUOUT,*) 'Atmospheric model value is kept'
-!  WRITE(NLUOUT,*) ' '
-!  KRESP = -2
-!  RETURN
-!END IF
-!
 YRECFM=TRIM(HREC)//'%TDATE'
-CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ITDATE,IGRID,ILENCH,HCOMMENT,KRESP)
+IF (CFILETYPE=='LFI') THEN
+  CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ITDATE,IGRID,ILENCH,HCOMMENT,KRESP)
+ELSEIF (CFILETYPE=='LFA') THEN
+  print*, 'ajouter la routine pour lire une date dans un LFA'
+  STOP
+END IF
+!
 KYEAR  = ITDATE(1)
 KMONTH = ITDATE(2)
 KDAY   = ITDATE(3)
 
-   IF (KRESP /=0) THEN
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when reading article',YRECFM,'KRESP=',KRESP
-    WRITE(NLUOUT,*) 'default value may be used, who knows???'
-    WRITE(NLUOUT,*) ' '
-  ENDIF
+CALL ERROR_READ(NLUOUT,HREC,KRESP)
 !
 YRECFM=TRIM(HREC)//'%TIME'
-CALL FMREAD(CFILE,YRECFM,COUT,ILEN,PTIME,IGRID,ILENCH,HCOMMENT,KRESP)
-
-   IF (KRESP /=0) THEN
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when reading article',YRECFM,'KRESP=',KRESP
-    WRITE(NLUOUT,*) 'default value may be used, who knows???'
-    WRITE(NLUOUT,*) ' '
-  ENDIF
+IF (CFILETYPE=='LFI') THEN
+  CALL FMREAD(CFILE,YRECFM,COUT,ILEN,PTIME,IGRID,ILENCH,HCOMMENT,KRESP)
+ELSEIF (CFILETYPE=='LFA') THEN
+  print*, 'ajouter la routine pour lire une date dans un LFA'
+  STOP
+END IF
+!
+CALL ERROR_READ(NLUOUT,HREC,KRESP)
 !-------------------------------------------------------------------------------
 END SUBROUTINE READ_SURFT0_ARO

@@ -110,7 +110,7 @@ C_______________________________________________________________________
       CALL addpnt(lambda_hi,irrad_hi,10000,n,
      >            lambda_hi(n)*(1.+deltax),0.)
       CALL addpnt(lambda_hi,irrad_hi,10000,n,              1.e38,0.)
-      CALL inter2(nw,wl,f,n,lambda_hi,irrad_hi,ierr)
+      CALL ch_inter2(nw,wl,f,n,lambda_hi,irrad_hi,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, fil
          STOP

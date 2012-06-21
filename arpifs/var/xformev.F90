@@ -66,11 +66,12 @@ USE YOMDIM   , ONLY : NPROMA   ,NFD2D    ,NS3D     ,NS2D     ,NSPEC2   ,NFLSUR
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMSP    , ONLY : SP5A3    ,SP5A2   ,SPA3     ,SPA2
 USE YOMCT0   , ONLY : LFDBOP   ,LOBS
+USE YOMCT3   , ONLY : NSTEP
 USE YOMCVA   , ONLY : YRSCALPSQRT
 USE YOMVAR   , ONLY : MCGLVEC  ,LMPCGL   ,LTWCGL   ,LWRIEVEC ,LBGM ,NOANEF ,&
  & LEVECCNTL,LEVECGRIB,NWRIEVEC ,NSSHEV_COUNT   ,NHEVECS, LANOBS
 USE YOMJG    , ONLY : LSUBBG
-USE YOMLUN   , ONLY :    NULERR, NULOUT
+USE YOMLUN   , ONLY : NULERR, NULOUT
 USE YOMVCGL  , ONLY : YVCGLPC   ,RCGLPC   ,YVCGLEV   ,&
  & RCGLEV   ,NVCGLPC  ,NVCGLEV  
 USE YOMMP    , ONLY : NOUTTYPE ,NPSP
@@ -79,7 +80,6 @@ USE YOMVRTL  , ONLY : L131TL   ,LTLINT
 USE YOMANEB  , ONLY : ANEBUF
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
-USE MODEL_ERROR, ONLY: NPRTMODERR
 USE YOMOP    , ONLY : CFNCGL
 USE CONTROL_VECTORS
 
@@ -94,9 +94,9 @@ type(control_vector) :: YL_ZY
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:)
 
-REAL(KIND=JPRB) :: zlam(kmxvec),zmat(kmxvec,kmxvec)
+REAL(KIND=JPRB) :: zmat(kmxvec,kmxvec)
 REAL(KIND=JPRB), ALLOCATABLE :: zbge(:,:),zane(:,:)
-INTEGER(KIND=JPIM) :: inpcvs,invecs,i,info &
+INTEGER(KIND=JPIM) :: inpcvs,invecs,ii,info &
  & ,IOUTTYPE,ipct,istc,iendc,ikl  
 
 REAL(KIND=JPRB) :: za2bmin_ratio,zz
@@ -106,61 +106,59 @@ CHARACTER :: CLFCGL*9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "cain.intfb.h"
 #include "cainin.intfb.h"
 #include "chavarin.intfb.h"
 #include "cnt3tl.intfb.h"
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
 #include "savmini.intfb.h"
-#include "prt_ctlvec_norms.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 #include "stepo.intfb.h"
 #include "stepotl.intfb.h"
 #include "supp.intfb.h"
+#include "write_ctlvec_grib.intfb.h"
 #include "wrmlpp.intfb.h"
 #include "sualldfi.intfb.h"
-#include "sudealldfi.intfb.h" 
+#include "sudealldfi.intfb.h"
 !     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('XFORMEV',0,ZHOOK_HANDLE)
 
 !--- read eigenvalues of the preconditioner
 
-IF (LHOOK) CALL DR_HOOK('XFORMEV',0,ZHOOK_HANDLE)
-if (LMPCGL) then
-  inpcvs = NVCGLPC
-  zlam(1:inpcvs) = RCGLPC(:)
-else
-  inpcvs = 0
-endif
+inpcvs = 0 ! Up to now always the case in operations...
+if (LMPCGL) inpcvs = NVCGLPC
 
 !--- read eigenvalues of the preconditioned Hessian
 
 invecs = NVCGLEV
-zlam(inpcvs+1:inpcvs+invecs) = RCGLEV(:)
 
 !--- assign buffer for work file
 
 NHEVECS = min(kmxvec,invecs+inpcvs)
+! The vectors are copied below regardless of the size of YL_ZCGLWK...
+IF (NHEVECS<invecs+inpcvs) CALL ABOR1('XFORMEV: kmxvec too small')
 
 ALLOCATE (YL_ZCGLWK(NHEVECS))
-DO i=1,NHEVECS
-  CALL allocate_ctlvec(YL_ZCGLWK(i))
+DO ii=1,NHEVECS
+  CALL allocate_ctlvec(YL_ZCGLWK(ii))
 ENDDO
 
 !--- copy preconditioner vectors to work file
 
-do jk=1,inpcvs
-  zz=sqrt(zlam(jk)-1.0_JPRB)
+DO jk=1,inpcvs
+  zz=sqrt(RCGLPC(jk)-1.0_JPRB)
   YL_ZCGLWK(jk)%data = zz * YVCGLPC(jk)%data
 ENDDO
 
 !--- copy and transform eigenvectors of preconditioned Hessian
 
 call gstats(1816,0)
-do jk=1,invecs
-  zz=sqrt(zlam(jk+inpcvs)-1.0_JPRB)
-  YL_ZCGLWK(jk+inpcvs)%data = zz * YVCGLEV(jk)%data
+DO jk=1,invecs
+  ji=jk+inpcvs
+  zz=sqrt(RCGLEV(jk)-1.0_JPRB)
+  YL_ZCGLWK(ji)%data = zz * YVCGLEV(jk)%data
 ENDDO
 call gstats(1816,1)
 
@@ -170,7 +168,6 @@ do jj=1,NHEVECS
   do ji=jj,NHEVECS
     zmat(ji,jj) = DOT_PRODUCT (YL_ZCGLWK(jj),YL_ZCGLWK(ji))
   ENDDO
-
   zmat(jj,jj) = zmat(jj,jj) + 1.0_JPRB
 ENDDO
 
@@ -203,7 +200,7 @@ call gstats(1816,1)
 
 !--- Apply the change of variable to the eigenvectors and accumulate
 
-if (LWRIEVEC .AND. LEVECGRIB) then
+if (LWRIEVEC .AND. .NOT.LEVECCNTL .AND. NWRIEVEC>0) then
   LTWCGL = .true.
   llfdbop = LFDBOP
   LFDBOP = .false.
@@ -256,17 +253,13 @@ DO jj=1,NHEVECS
   call gstats(1816,1)
 
   if (LWRIEVEC .AND. LEVECCNTL .AND. jj<=NWRIEVEC) then
+    CLFCGL = CFNCGL
+    WRITE(CLFCGL(7:),'(I3.3)') jj
+
     if (LEVECGRIB) then
-      call CAIN (YL_ZY)
-      call wrmlpp ('?')
-      call PPFLUSH
-      call PPCLOSE
+      CALL WRITE_CTLVEC_GRIB (CLFCGL,YL_ZY)
     else
-      CLFCGL = CFNCGL
-      WRITE(CLFCGL(7:),'(I3.3)') jj
       call SAVMINI (YL_ZY,CLFCGL)
-!     Should use something like NPRTCOND in YOMVAR
-      IF (NPRTMODERR>=3) CALL PRT_CTLVEC_NORMS(YL_ZY,CLFCGL)
     endif
   endif
 
@@ -284,7 +277,6 @@ DO jj=1,NHEVECS
       CLFCGL = CFNCGL
       WRITE(CLFCGL(7:),'(I3.3)') jj
       call savmini (YL_ZY,CLFCGL)
-      IF (NPRTMODERR>=3) CALL PRT_CTLVEC_NORMS(YL_ZY,CLFCGL)
     endif
   endif
 
@@ -313,8 +305,11 @@ DO jj=1,NHEVECS
 !--- transform to grid space and accumulate
 
 !--- radiance computation needs trajectory, so use TL routines.
-
-  if (ldanerr) call STEPOTL('0AA00B000')
+  IF (LANOBS) NSTEP=0
+  IF (ldanerr) THEN
+    NSTEP=0
+    call STEPOTL('0AA00B000')
+  ENDIF
 
 ENDDO
 
@@ -344,7 +339,7 @@ IF (ldanerr .and. LBGM) THEN
   DEALLOCATE(zbge)
 ENDIF
 
-if (LWRIEVEC .AND. LEVECGRIB) then
+if (LWRIEVEC .AND. .NOT.LEVECCNTL .AND. NWRIEVEC>0) then
   LTWCGL = .false.
   LFDBOP = llfdbop
   NOUTTYPE=IOUTTYPE
@@ -352,8 +347,8 @@ if (LWRIEVEC .AND. LEVECGRIB) then
   call SUPP (' ')
 endif
 
-DO i=1,SIZE(YL_ZCGLWK)
-  CALL deallocate_ctlvec(YL_ZCGLWK(i))
+DO ii=1,SIZE(YL_ZCGLWK)
+  CALL deallocate_ctlvec(YL_ZCGLWK(ii))
 ENDDO
 DEALLOCATE (YL_ZCGLWK)
 

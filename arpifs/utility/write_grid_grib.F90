@@ -102,6 +102,8 @@ IF (MYPROC==ioproc) THEN
 !   Other parts of header set by PREGRBENC
     ALLOCATE(isec2gg(SIZE(YDHEADER%NSEC2GG)))
     isec2gg=YDHEADER%nsec2gg
+    write(nulout,*)'WRITE_GRID_GRIB: watch vertical part of NSEC2'
+!   vertical definition should be kept from PRESET_GRIB_HEAD
   ENDIF
   ALLOCATE(igrib(igpout))
   CALL ALLOCATE_GRIB_HEADER(YLHEADER)

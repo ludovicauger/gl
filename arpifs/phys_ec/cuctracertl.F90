@@ -133,7 +133,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENC(KLON,KLEV,KTRAC)
 
 ! Tangent-linear perturbation arrays
 
-INTEGER(KIND=JPIM) :: IK, IKB, JK, JL, JN, JITER, JIT 
+INTEGER(KIND=JPIM) :: IK, JK, JL, JN
 
 REAL(KIND=JPRB) :: ZZP5, ZMFA5, ZERATE5, ZPOSI5, ZIMP, ZTSPHY
 REAL(KIND=JPRB) :: ZZP , ZMFA , ZERATE , ZFACT
@@ -221,10 +221,10 @@ DO JN=1,KTRAC
         IF ( LLCUMASK(JL,JK) ) THEN
           ZERATE5=PMFU5(JL,JK)-PMFU5(JL,IK)+PUDRATE5(JL,JK)
           ZERATE =PMFU (JL,JK)-PMFU (JL,IK)+PUDRATE (JL,JK)
-          IF(ZERATE5<0._JPRB) THEN
-            ZERATE5=0._JPRB
-            ZERATE =0._JPRB
-          ENDIF
+        ! IF(ZERATE5<0._JPRB) THEN
+        !   ZERATE5=0._JPRB
+        !   ZERATE =0._JPRB
+        ! ENDIF
           ZMFA5=1._JPRB/MAX(RMFCMIN,PMFU5(JL,JK))
           IF (PMFU5(JL,JK) > RMFCMIN) THEN
             ZMFA=-PMFU(JL,JK)/(PMFU5(JL,JK)*PMFU5(JL,JK))
@@ -232,7 +232,7 @@ DO JN=1,KTRAC
             ZMFA=0._JPRB
           ENDIF
 
-          IF ( JK>=KCTOP(JL)-1 )  THEN
+          IF ( JK>=KCTOP(JL) )  THEN
              ZCU5(JL,JK,JN)=( PMFU5(JL,IK)*ZCU5(JL,IK,JN)+ZERATE5*PCEN5(JL,JK,JN) &
                    &       - PUDRATE5(JL,JK)*ZCU5(JL,IK,JN) )*ZMFA5
 
@@ -263,10 +263,10 @@ DO JN=1,KTRAC
          ELSEIF ( LDDRAF(JL).AND.JK>KDTOP(JL) ) THEN
            ZERATE5=-PMFD5(JL,JK)+PMFD5(JL,IK)+PDDRATE5(JL,JK)  
            ZERATE=-PMFD(JL,JK)+PMFD(JL,IK)+PDDRATE(JL,JK)
-           IF(ZERATE5<0._JPRB) THEN
-             ZERATE5=0._JPRB
-             ZERATE =0._JPRB
-           ENDIF
+         ! IF(ZERATE5<0._JPRB) THEN
+         !   ZERATE5=0._JPRB
+         !   ZERATE =0._JPRB
+         ! ENDIF
            ZMFA5=1._JPRB/MIN(-RMFCMIN,PMFD5(JL,JK))
            IF (PMFD5(JL,JK) < -RMFCMIN) THEN
              ZMFA=-PMFD(JL,JK)/(PMFD5(JL,JK)*PMFD5(JL,JK))
@@ -316,14 +316,8 @@ ENDDO
 ZMFC5(:,:,:)=0._JPRB
 
 
-JITER=1
-!IF(RMFSOLCT>0._JPRB) JITER=2
 !----------------------------------------------------------------------
  
-DO JIT=1,JITER
-
-   IF(JIT==2) ZIMP=1._JPRB
-
   DO JN=1,KTRAC
 
 !*    3.0          COMPUTE FLUXES
@@ -342,20 +336,6 @@ DO JIT=1,JITER
                       & +PMFD (JL,JK)*ZCD5(JL,JK,JN)+PMFD5(JL,JK)*ZCD (JL,JK,JN) &
                       & -ZIMP*(ZMFA5*ZCEN(JL,IK,JN)+ZMFA*ZCEN5(JL,IK,JN)) 
 
-   ! Linear decrease of Flux between Cloud base and surface
-        ! IF(JK > KCBOT(JL)) THEN
-        !    IKB=KCBOT(JL)
-        !    ZFACT=1._JPRB/(PAPH5(JL,KLEV+1)-PAPH5(JL,IKB))
-        !    ZZP5=(PAPH5(JL,KLEV+1)-PAPH5(JL,JK))*ZFACT
-        !    ZZP =((PAPH (JL,KLEV+1)-PAPH (JL,JK)) &
-        !      & -  ZZP5*(PAPH (JL,KLEV+1)-PAPH (JL,IKB)))*ZFACT 
-        !    IF(KTYPE(JL) == 3) THEN
-        !      ZZP =2._JPRB*ZZP*ZZP5
-        !      ZZP5=ZZP5*ZZP5 
-        !    ENDIF
-        !    ZMFC5(JL,JK,JN)=ZMFC5(JL,IKB,JN)*ZZP5
-        !    ZMFC (JL,JK,JN)=ZMFC5(JL,IKB,JN)*ZZP +ZMFC (JL,IKB,JN)*ZZP5
-        ! ENDIF
         ENDIF
       ENDDO
     ENDDO
@@ -388,7 +368,7 @@ DO JIT=1,JITER
   ENDDO
 
 
- IF ( ZIMP==1._JPRB ) THEN
+ IF ( RMFSOLCT==0.0_JPRB ) THEN
 
 
 !*    4.0          UPDATE TENDENCIES
@@ -434,7 +414,6 @@ DO JIT=1,JITER
     DO JK=2,KLEV
        IK=JK+1
        DO JL=KIDIA,KFDIA
-       ! LLCUMBAS(JL,JK)=LLCUMASK(JL,JK).AND.JK<=KCBOT(JL)
          LLCUMBAS(JL,JK)=LLCUMASK(JL,JK)
          IF(LLCUMBAS(JL,JK)) THEN
            ZZP5=RMFSOLCT*ZDP5(JL,JK)*PTSPHY
@@ -446,6 +425,8 @@ DO JIT=1,JITER
 
            ZTENC5(JL,JK,JN) = ZTENC5(JL,JK,JN)*PTSPHY+PCEN5(JL,JK,JN)
            ZTENC (JL,JK,JN) = ZTENC (JL,JK,JN)*PTSPHY+PCEN (JL,JK,JN)
+         ! ZTENC5(JL,JK,JN) = (PTENC5(JL,JK,JN)+ZTENC5(JL,JK,JN))*PTSPHY+PCEN5(JL,JK,JN)
+         ! ZTENC (JL,JK,JN) = (PTENC (JL,JK,JN)+ZTENC (JL,JK,JN))*PTSPHY+PCEN (JL,JK,JN)
 
            IF(JK<KLEV) THEN
              ZB5(JL,JK)=1._JPRB+ZZP5*(PMFU5(JL,IK)+PMFD5(JL,IK))
@@ -466,16 +447,14 @@ DO JIT=1,JITER
        &  ZMFC (:,:,JN),  ZB ,   ZTENC (:,:,JN),   ZR1  )
  
      ! Compute tendencies
-     ! If second iteration was used, the values below cloud base would be 
-     ! replaced by the explicit solution
  
     DO JK=2,KLEV
        DO JL=KIDIA,KFDIA
          IF(LLCUMBAS(JL,JK)) THEN
            PTENC5(JL,JK,JN)=PTENC5(JL,JK,JN)+(ZR15(JL,JK)-PCEN5(JL,JK,JN))*ZTSPHY
            PTENC (JL,JK,JN)=PTENC (JL,JK,JN)+(ZR1 (JL,JK)-PCEN (JL,JK,JN))*ZTSPHY
-         ! ZCEN5(JL,JK,JN)=ZR15(JL,JK)
-         ! ZCEN (JL,JK,JN)=ZR1 (JL,JK)
+         ! PTENC5(JL,JK,JN)=(ZR15(JL,JK)-PCEN5(JL,JK,JN))*ZTSPHY
+         ! PTENC (JL,JK,JN)=(ZR1 (JL,JK)-PCEN (JL,JK,JN))*ZTSPHY
          ENDIF
        ENDDO
     ENDDO
@@ -491,10 +470,6 @@ DO JIT=1,JITER
 
  ENDIF
 !---------------------------------------------------------------------------
-
-
-ENDDO
-
 
 DEALLOCATE(LLCUMASK)  
 

@@ -120,12 +120,12 @@ loopdata : do jj=1,nbdata
     exit looptpi
   enddo looptpi
 
-  if (iverb>1) print*,'updhard: after TPI search idxtpi=',idxtpi
+  if (iverb>3) print*,'updhard: after TPI search idxtpi=',idxtpi
   ! if not found, allocate it if there is space left
   if (idxtpi==0) then
     inbtpi=inbtpi+1
-    if (iverb>1) print*,'updhard: allocating new tpi, index=',inbtpi
-    if (iverb>1) print*,'updhard: new tpi triplet=',ityp,ipar,iins
+    if (iverb>3) print*,'updhard: allocating new tpi, index=',inbtpi
+    if (iverb>3) print*,'updhard: new tpi triplet=',ityp,ipar,iins
     if (inbtpi>itpimax) call abor1('uphard: dimension itpimax is too small')
     idxtpi=inbtpi
     itpi(idxtpi,idxtyp)=ityp
@@ -150,7 +150,7 @@ loopdata : do jj=1,nbdata
   endif
 
   ! update statistics for this tpi class
-  if (iverb>1) print*,'updhard: updating TPI index=',idxtpi
+  if (iverb>3) print*,'updhard: updating TPI index=',idxtpi
   icttpi(idxtpi,1)=icttpi(idxtpi,1)+1
   if (llhr) icttpi(idxtpi,ifbkhr)=icttpi(idxtpi,ifbkhr)+1
   if (lllr) icttpi(idxtpi,ifbklr)=icttpi(idxtpi,ifbklr)+1
@@ -208,7 +208,7 @@ loopdata : do jj=1,nbdata
   ! Optional dump of all used data
   if (lasciidump.and.lactive.and..not.lrejected.and.(zomb/=rindef) &
       .and.(rfbk(jj,idval)/=rindef)) then
-    if (iverb>1) print*,'updhard: write ascii dump line'
+    if (iverb>3) print*,'updhard: write ascii dump line'
     if (rfbk(jj,idpre)==rindef) then
       zpre=rfbk(jj,idpre)
     else

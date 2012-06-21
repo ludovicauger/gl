@@ -74,7 +74,7 @@ pcma_3_driver(int method, /* ignored */
 
   rc = total_count *  sizeof(*packed_data);
 
- finish:
+  /* finish: */
   FREE(packed_data);
 
   return rc;

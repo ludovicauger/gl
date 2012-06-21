@@ -100,11 +100,13 @@ SUBROUTINE LASSIETL(KPROMA,KSTART,KPROF,KFLEV,&
 !      Modified 01-01-23 by C. Temperton: case LSPRT=.T. corrected.
 !     Modified by A. Untch 2000-12 : Vertical finite element scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Jidane  08-04-2006 : Reintro of R dep. on q variables under key
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMDYN    ,ONLY : LDRY_ECMWF
 
 IMPLICIT NONE
 
@@ -184,9 +186,12 @@ IF (LDSPRT) THEN
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
       ZR5(JROF,JLEV)=PRD+(PRV-PRD)*PQT5(JROF,JLEV)
-      ZR0(JROF,JLEV)=(PRV-PRD)*PQT0(JROF,JLEV)
-      PTOD0(JROF,JLEV)=PRD*(-PTOD5(JROF,JLEV)*ZR0(JROF,JLEV)&
-       & /ZR5(JROF,JLEV)+PTOD0(JROF,JLEV))/ZR5(JROF,JLEV)  
+      PTOD0(JROF,JLEV)=PRD*PTOD0(JROF,JLEV)/ZR5(JROF,JLEV)  
+      IF (.NOT. LDRY_ECMWF) THEN
+        ZR0(JROF,JLEV)=(PRV-PRD)*PQT0(JROF,JLEV)
+        PTOD0(JROF,JLEV)=PTOD0(JROF,JLEV)-PRD*PTOD5(JROF,JLEV)*ZR0(JROF,JLEV)&
+          & /(ZR5(JROF,JLEV)*ZR5(JROF,JLEV)) 
+      ENDIF
       PTOD5(JROF,JLEV)=PRD*PTOD5(JROF,JLEV)/ZR5(JROF,JLEV)
     ENDDO
   ENDDO

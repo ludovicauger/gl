@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE ZOOM_PGD_COVER(HPROGRAM,HINIFILE,HINIFILETYPE)
+      SUBROUTINE ZOOM_PGD_COVER(HPROGRAM,HINIFILE,HINIFILETYPE,OECOCLIMAP)
 !     ###########################################################
 
 !!
@@ -60,6 +60,7 @@ IMPLICIT NONE
 CHARACTER(LEN=6),     INTENT(IN)  :: HPROGRAM    ! program calling
 CHARACTER(LEN=28),    INTENT(IN)  :: HINIFILE    ! input atmospheric file name
 CHARACTER(LEN=6),     INTENT(IN)  :: HINIFILETYPE! input atmospheric file type
+LOGICAL,              INTENT(OUT) :: OECOCLIMAP  ! flag to use ecoclimap
 !
 !
 !*    0.2    Declaration of local variables
@@ -74,7 +75,7 @@ REAL, DIMENSION(:,:), POINTER     :: ZCOVER
 REAL, DIMENSION(:),   ALLOCATABLE :: ZSUM
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !------------------------------------------------------------------------------
-CALL GET_LUOUT('MESONH',ILUOUT)
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*      1.     Preparation of IO for reading in the file
 !              -----------------------------------------
@@ -85,6 +86,14 @@ CALL GET_LUOUT('MESONH',ILUOUT)
 !
 CALL OPEN_AUX_IO_SURF(HINIFILE,HINIFILETYPE,'FULL  ')
 !
+CALL READ_SURF(HPROGRAM,'ECOCLIMAP',OECOCLIMAP,IRESP)
+IF (.NOT. OECOCLIMAP) THEN
+  WRITE(ILUOUT,*) 'ERROR :'
+  WRITE(ILUOUT,*) 'The zoom of PGD files without Ecoclimap is not implemented yet'
+  WRITE(ILUOUT,*) 'Routine zoom_pgd_cover.f90 must be updated'
+  WRITE(ILUOUT,*) 'to interpolate all COVER physiographic fields'
+  STOP
+END IF
 !------------------------------------------------------------------------------
 !
 !*      2.     Reading of grid

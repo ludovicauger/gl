@@ -1,8 +1,10 @@
 Interface
    Subroutine rtlimb_traceray_2d(&
             errorstatus,  & ! out
+            id_inst,      & ! in
             nprofiles,    & ! in
             nhoriz,       & ! in
+            ntan,         & ! in
             nlevels,      & ! in
             nftan,        & ! in
             iftan,        & ! in
@@ -21,9 +23,11 @@ Interface
 
      Implicit None
 
+     Integer(Kind=jpim),  Intent(in)   :: id_inst  ! Instrument ID
      Integer(Kind=jpim),  Intent(in)   :: nprofiles ! Number of atmospheric situations
      Integer(Kind=jpim),  Intent(in)   :: nhoriz ! Number of profiles per situation
      Integer(Kind=jpim),  Intent(in)   :: nlevels! Number of levels per profile
+     Integer(Kind=jpim),  Intent(in)   :: ntan   ! Maximum number of tngt hgts 
      Integer(Kind=jpim),  Intent(in)   :: nftan
      Integer(Kind=jpim),  Intent(in)   :: iftan(nftan) ! Indices for 
                                                    ! fixed pencil beams

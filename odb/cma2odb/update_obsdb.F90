@@ -44,9 +44,7 @@ INTEGER(KIND=JPIM), allocatable :: mypools(:)
 INTEGER(KIND=JPIM) :: ihandle, nmypools, jpool, ipoolno, jup, maxpoolno, itsl, jtsl, ilen
 INTEGER(KIND=JPIM) :: nrows, ncols
 INTEGER(KIND=JPIM) :: imxupd_db
-INTEGER(KIND=JPIM) :: jobs, jb, imaxbodylen, inumlev, icnt
-REAL(KIND=JPRB) :: zppp, zchecksum
-REAL(KIND=JPRB), allocatable :: zpress(:,:)
+INTEGER(KIND=JPIM) :: jobs, ichecksum, jb1, jb2
 INTEGER(KIND=JPIM), parameter :: ireprod_default = 4 ! used to be 2, and before that 0
 INTEGER(KIND=JPIM) :: ireprod
 character(len=64) :: CLtblname
@@ -62,7 +60,8 @@ IF (LHOOK) CALL DR_HOOK('UPDATE_OBSDB',0,ZHOOK_HANDLE)
 ihandle = getactivedb()
 
 LDtransform = .FALSE.
-LLECMA_update_case = (dbname_in == 'ECMA' .and. dbname_in == dbname_out)
+LLECMA_update_case = &
+& (dbname_in == 'ECMA' .or. dbname_in == 'ECMASCR') .and. (dbname_in == dbname_out)
 LLsimulated_present = .FALSE.
 
 if (LECMWF) then   ! no bufr table at meteo-france
@@ -164,7 +163,11 @@ do jpool=istart_pool,iend_pool
         ROBHDR(J, MDB_RETRTYPE_AT_HDR) = 0
         ROBHDR(J, MDB_AREATYPE_AT_HDR) = 0
       endif
-      ROBHDR(j, MDBONM) = j * iseqno_offset + ipoolno ! Non-reproducible 'seqno@hdr'
+      !! Do NOT alter seqno@hdr since it is dealth with later on
+      !! otherwise with low number of PEs (and lots of obs) may cause
+      !! flp.exception to occur in ODB_put() when a large [j * iseqno_offset + ipoolno]
+      !! real*8 is passed back to integer*4 (Happened to me on 27-Sep-2005/SS!!)
+      !!ROBHDR(j, MDBONM) = j * iseqno_offset + ipoolno ! Non-reproducible 'seqno@hdr'
     enddo
   endif
 
@@ -230,12 +233,14 @@ do jpool=istart_pool,iend_pool
   CALL PUTDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0)
 enddo
 
-!== Update numlev & checksum at hdr 
-!   (the latter to improve/fix reproducibility problems when changing no. of MPI-tasks)
-!   This loop accesses body-table pool by pool
-!   Please note that LECMWF-version (at least) has unique sequence numbers already
-!   Try to avoid overkill and do not calculate checksum & numlev unless really
+!== Update checksum@hdr using ifsaux/support/crc32.c (i.e. Unix cksum)
+!   to get much more unique sequence numbers for the same data
+!   even if we vary number of PEs. This is now new way to calculate the checksum.
+!
+!   The whole thing is done only if the environment variable below is set to 4 i.e.:
+!
 !     export ODB_REPRODUCIBLE_SEQNO=4 
+!
 
 if (.not.LL_onego) then
   do jpool=1,nmypools
@@ -247,39 +252,23 @@ if (.not.LL_onego) then
          & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB) 
 
     irows = iret
-    if (irows <= 0) goto 200
 
-    imaxbodylen = 1
-    do jobs=1,irows
-      imaxbodylen = MAX(imaxbodylen,MLNKH2B(jobs+1)-MLNKH2B(jobs))
-    enddo
-
-    allocate(zpress(1,imaxbodylen))
-
-    do jobs=1,irows
-      zchecksum = 0
-      zppp = -abs(MDIDB) ! Please note: none of the retrieve press@body are missing data (SQL WHERE-condition)
-      icnt = 0
-      do jb=MLNKH2B(jobs),MLNKH2B(jobs+1)-1
-        zchecksum = zchecksum + ROBODY(jb,MDBVAR)
-        if (ROBODY(jb,MDBPPP) /= zppp) then
-          zppp = ROBODY(jb,MDBPPP)
-          icnt = icnt + 1
-          zpress(1,icnt) = zppp
+    if (irows > 0) then
+      do jobs=1,irows
+        jb1 = MLNKH2B(jobs)
+        jb2 = MLNKH2B(jobs+1) - 1
+        ichecksum = 0
+        ilen = ODB_SIZEOF_REAL8 * 1
+        call crc32(ROBHDR(jobs,MDBALT),ilen,ichecksum)       ! Let starting point for cksum be stalt@hdr; why not?
+        ilen = ODB_SIZEOF_REAL8 * (jb2 - jb1 + 1)
+        if (ilen > 0) then
+          call crc32(ROBODY(jb1:jb2,MDBPPP),ilen,ichecksum)  ! Generate near-unique key over press@body
+          call crc32(ROBODY(jb1:jb2,MDBVAR),ilen,ichecksum)  ! .. and continue over obsvalue@body
         endif
+        ROBHDR(jobs,MDB_CHECKSUM_AT_HDR) = ichecksum ! This goes back to dada-baas and we use it next with reprod_seqno_4.sql
       enddo
-!-- Can't update numlev since odb2bufr would currently get out of sync (since relies on numlev)
-!      CALL UNIQUENUMDB(zpress, size(zpress,dim=1), 1, icnt, inumlev)
-!      ROBHDR(jobs,MDB_NUMLEV_AT_HDR) = inumlev
+    endif
 
-      ROBHDR(jobs,MDB_CHECKSUM_AT_HDR) = zchecksum
-    enddo
-
-    deallocate(zpress)
-
-200 continue
-    
-    iret = irows
     CALL PUTDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0)
   enddo
 endif

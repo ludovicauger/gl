@@ -72,6 +72,7 @@ boucle_obs : do jobs=1,INBOBS
 enddo boucle_obs
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELOCO',1,ZHOOK_HANDLE)
+RETURN
 END SUBROUTINE bator_saisieloco
 
 !=============================================================
@@ -219,7 +220,7 @@ boucle_obs_1 : do jobs=1,INBOBS
     elseif ( icodmes == NSSMI ) then
       KTNBDATA(ipool,NSATEM,4) = KTNBDATA(ipool,NSATEM,4) + 1
     else
-      write(NULOUT,*)  'Décompte : donnée inconnue obstype-codetype',iotp,icodmes
+      write(NULOUT,*)  'Decompte : donnee inconnue obstype-codetype',iotp,icodmes
     endif
 
 ! - 1.8 - traitement des NPAOB
@@ -294,6 +295,9 @@ write(NULOUT,220) &
  & itnbtot(NRADAR,1),itnbtot(NRADAR,1),                    &
  & sum(itnbtot(1:JPNOTP,1))  
 
+IF (LHOOK) CALL DR_HOOK('BATOR_SAISIEDDR',1,ZHOOK_HANDLE)
+RETURN
+
 ! Formats
 !----------------------------------------------------------
 210 format(7x,I3,5x,4I10,I12)
@@ -324,7 +328,6 @@ write(NULOUT,220) &
  & ' RADAR      :',i6.0,  63x,i6.0,/,                               &
  & /,' nombre total d''observations copiees  : ',i6.0,//)  
 
-IF (LHOOK) CALL DR_HOOK('BATOR_SAISIEDDR',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_saisieddr
 
 !=============================================================
@@ -402,6 +405,7 @@ if ( INBLNDIAP(kotp) > 0 ) then
 endif
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNDIAP',1,ZHOOK_HANDLE)
+RETURN
 END SUBROUTINE bator_saisielndiap
 
 !=====================================================================
@@ -427,7 +431,7 @@ implicit none
 
 INTEGER(KIND=JPIM), INTENT(OUT) :: klndiapw
 INTEGER(KIND=JPIM), INTENT(IN) :: klndiap, kw
-INTEGER(KIND=JPIM) :: j, inb
+INTEGER(KIND=JPIM) :: j, inb, ilnw
 REAL(KIND=JPRB) :: zval
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -438,18 +442,20 @@ klndiapw = 0
 inb=int(LN_DIAP(klndiap)%vref(1))
 
 select case (LN_DIAP(klndiap)%code)
-case ('PROF')
+case ('PROF')  ! RS/pilot uniquement 
   zval = ROBODY(kw,MDBPPP)/100.
-  do j=1,inb+1  ! nb de niveaux de pression
-    if(zval > LN_DIAP(klndiap)%vref(j+1)) then
-      klndiapw = LN_DIAP(klndiap)%vref(inb+1+j)*(-1)
-      IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNDIAPW',1,ZHOOK_HANDLE)
-      RETURN
+  blmoins : do j=1,inb+1  ! nb de niveaux de pression
+    if(zval >= LN_DIAP(klndiap)%vref(j+1)) then
+      if (LN_DIAP(klndiap)%vref(inb+1+j) == 1) klndiapw = -1
+      exit blmoins
+    else
+      if (LN_DIAP(klndiap)%vref(inb+1+j+1) == 1) klndiapw = -1
     endif
-  enddo
+  enddo blmoins
 end select
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNDIAPW',1,ZHOOK_HANDLE)
+RETURN
 END SUBROUTINE bator_saisielndiapw
 
 !=====================================================================
@@ -462,6 +468,7 @@ SUBROUTINE bator_saisielnloc(kotp,kcodmes,kcsid,kprod,ktlnloc)
 !               <1 : action au niveau de l'obs ou tout les wagons
 !                      abs = numero dans LN_LOC
 !               >1 : action au niveau du wagon - numero dans LN_LOC
+!    ktlnloc(:) numero ligne correspondant à l'obs
 !-------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -470,7 +477,7 @@ USE BATOR_MODULE
 
 implicit none
 
-INTEGER(KIND=JPIM), INTENT(OUT) :: ktlnloc(10)
+INTEGER(KIND=JPIM), INTENT(OUT) :: ktlnloc(50) 
 INTEGER(KIND=JPIM), INTENT(IN) :: kotp, kcodmes, kprod
 CHARACTER (LEN = 8), INTENT(IN) :: kcsid
 
@@ -478,7 +485,7 @@ INTEGER(KIND=JPIM) :: jst,il
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNLOC',0,ZHOOK_HANDLE)
-ktlnloc=0
+ktlnloc(:)=0
 il=1
 if ( INBLNLOC > 0 ) then
   blln : do jst=1,INBLNLOC
@@ -497,11 +504,12 @@ if ( INBLNLOC > 0 ) then
 endif
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNLOC',1,ZHOOK_HANDLE)
+RETURN
 END SUBROUTINE bator_saisielnloc
 
 !=====================================================================
 
-SUBROUTINE bator_saisielnlocw(ktlnloc,kvnm,kobs,kw,klnlocw)
+SUBROUTINE bator_saisielnlocw(ktlnloc,kvnm,kobs,vppp,klnlocw)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    11/2001
@@ -511,7 +519,7 @@ SUBROUTINE bator_saisielnlocw(ktlnloc,kvnm,kobs,kw,klnlocw)
 !                      abs = numero dans LN_LOC
 !     kvnm : type de variable  ou   sensor pour NSATEM
 !     kobs : numero de l'obs
-!     kw : numero du wagon
+!     vppp : valeur ROBODY(kobs,MDBPPP)
 !  output  
 !     klnlocw : -1=noir listage    1=forcage    0=rien
 
@@ -526,23 +534,24 @@ USE BATOR_MODULE
 implicit none
 
 INTEGER(KIND=JPIM), INTENT(OUT) :: klnlocw
-INTEGER(KIND=JPIM), INTENT(IN) :: ktlnloc(10), kvnm, kobs, kw
+REAL(KIND=JPRB), INTENT(IN) :: vppp
+INTEGER(KIND=JPIM), INTENT(IN) :: ktlnloc(50), kvnm, kobs
 INTEGER(KIND=JPIM) :: j, iln, ilnpos, inb, jl, ilnw
-REAL(KIND=JPRB) :: zval, zlat, zlon
+REAL(KIND=JPRB) :: zlat, zlon
 LOGICAL, SAVE :: print=.true.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNLOCW',0,ZHOOK_HANDLE)
-klnlocw=0
-do jl=1,10
+klnlocw=-999
+do jl=1,50
   if (ktlnloc(jl) == 0) then
     if(LHOOK) CALL DR_HOOK('BATOR_SAISIELNLOCW',1,ZHOOK_HANDLE)
     RETURN
   endif
   ilnpos = ktlnloc(jl)
-  ilnw = 0
+  ilnw = -999
 
   iln=iabs(ilnpos)
 
@@ -554,10 +563,9 @@ do jl=1,10
       if (LN_LOC(iln)%ivarno == kvnm) ilnw=LN_LOC(iln)%iaction
     endif
   case ('PPPP')
-    zval = ROBODY(kw,MDBPPP)
     blppp : do j=1,20
       if (LN_LOC(iln)%vref(j) == 0) exit blppp
-      if (LN_LOC(iln)%vref(j) == zval) then
+      if (LN_LOC(iln)%vref(j) == vppp) then
         ilnw=LN_LOC(iln)%iaction
         exit blppp
       endif
@@ -582,10 +590,9 @@ do jl=1,10
      & ilnw=LN_LOC(iln)%iaction  
   case ('TOVS')
     if (LN_LOC(iln)%ivarno == kvnm) then
-      zval = ROBODY(kw,MDBPPP)
       bltovs : do j=1,20
         if (LN_LOC(iln)%vref(j) == 0) exit bltovs
-        if (LN_LOC(iln)%vref(j) == zval) then
+        if (LN_LOC(iln)%vref(j) == vppp) then
           ilnw=LN_LOC(iln)%iaction
           exit bltovs 
         endif
@@ -593,17 +600,31 @@ do jl=1,10
     endif
   case ('PROF')
     inb=int(LN_LOC(iln)%vref(1))
-    zval = ROBODY(kw,MDBPPP)/100.
-    blprof : do j=1,inb+1  ! nb de niveaux de pression
-      if(zval > LN_LOC(iln)%vref(j+1)) then
-        ilnw = LN_LOC(iln)%vref(inb+1+j)*(-1)
-        exit blprof 
-      endif
-    enddo blprof
+    if (LN_LOC(iln)%vref(2) > LN_LOC(iln)%vref(3)) then  ! RS/pilot
+      blmoins : do j=1,inb  ! nb de niveaux de pression
+        ilnw=-999
+        if(vppp >= LN_LOC(iln)%vref(j+1)) then
+          if (LN_LOC(iln)%vref(inb+1+j) == 1) ilnw=LN_LOC(iln)%iaction
+          exit blmoins
+        else
+          if (LN_LOC(iln)%vref(inb+1+j+1) == 1) ilnw=LN_LOC(iln)%iaction
+        endif
+      enddo blmoins
+    else
+      blplus : do j=1,inb  ! nb de niveaux de pression
+        ilnw=-999
+        if(vppp <= LN_LOC(iln)%vref(j+1)) then
+          if (LN_LOC(iln)%vref(inb+1+j) == 1) ilnw=LN_LOC(iln)%iaction
+          exit blplus
+        else 
+          if (LN_LOC(iln)%vref(inb+1+j+1) == 1) ilnw=LN_LOC(iln)%iaction
+        endif
+      enddo blplus
+    endif
   end select
 
-  if (ilnw /= 0) then
-    if (klnlocw == 0) then
+  if (ilnw /= -999) then
+    if (klnlocw == -999) then
       klnlocw = ilnw
     else
       if ((klnlocw /= ilnw).and.(print)) then
@@ -615,9 +636,11 @@ do jl=1,10
 
 enddo
 
+IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNLOCW',1,ZHOOK_HANDLE)
+RETURN
+
 801  format(/,' Warning : Incoherence sur LISTE_LOC : ',i3,/)
 
-IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNLOCW',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_saisielnlocw
 
 !===============================================================================
@@ -638,7 +661,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIERADSTA',0,ZHOOK_HANDLE)
 
 open (NULOBI,FILE='radar_station',FORM='FORMATTED',STATUS='OLD',ERR=901)
-read (NULOBI,*,ERR=901) ival,ival
+read (NULOBI,*,ERR=902) ival,ival
 j=1
 100 continue
   read (NULOBI,*,ERR=902,END=200)                                   &
@@ -652,7 +675,7 @@ close(NULOBI)
 JPXRADS=j-1
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIERADSTA',1,ZHOOK_HANDLE)
-return
+RETURN
 
 !---------- Gestion des erreurs -------------------------------
 901  continue

@@ -166,7 +166,7 @@ pcma_11to19(double vmax,
 
   rc = (rc == noutbuf) ? lencma : -1;
 
- finish:
+  /* finish: */
 
   /* Upon successful completion returns no. of CMA-words packed */
 
@@ -264,7 +264,7 @@ pcma_11to19_driver(int method,
 
   rc = total_count *  sizeof(*packed_data);
 
- finish:
+  /* finish: */
   if (!pbuf) FREE(packed_data);
 
   return rc;
@@ -391,7 +391,7 @@ upcma_11to19(int swp,
   else
     rc = -1;
 
- finish:
+  /* finish: */
 
   /* Upon successful completion returns no. of uint CMA-words unpacked */
 

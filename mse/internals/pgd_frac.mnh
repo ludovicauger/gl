@@ -30,6 +30,7 @@
 !!
 !!    Original    10/12/97
 !!
+!!       Modified 08/12/05, P. Le Moigne: user defined fields
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -45,9 +46,12 @@ USE MODD_SURF_ATM_n,     ONLY : XNATURE, XSEA, XTOWN, XWATER,           &
                                 NDIM_NATURE, NDIM_SEA,                  &
                                 NDIM_TOWN,NDIM_WATER,NDIM_FULL
 !
+USE MODD_PGDWORK,        ONLY : CATYPE
+!
 USE MODI_GET_LUOUT
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
+USE MODI_PGD_FIELD
 !
 USE MODE_POS_SURF
 !
@@ -79,7 +83,26 @@ REAL     :: XUNIF_WATER ! value of water  fraction
 REAL     :: XUNIF_NATURE! value of nature fraction
 REAL     :: XUNIF_TOWN  ! value of town   fraction
 !
-NAMELIST/NAM_FRAC/ LECOCLIMAP, XUNIF_SEA, XUNIF_WATER, XUNIF_NATURE, XUNIF_TOWN
+! name of files containing data
+!
+CHARACTER(LEN=28)     :: CFNAM_SEA    ! name of sea    file
+CHARACTER(LEN=28)     :: CFNAM_WATER  ! name of water  file
+CHARACTER(LEN=28)     :: CFNAM_NATURE ! name of nature file
+CHARACTER(LEN=28)     :: CFNAM_TOWN   ! name of town   file
+!
+! type of files containing data
+!
+CHARACTER(LEN=6)      :: CFTYP_SEA    ! type of sea    file
+CHARACTER(LEN=6)      :: CFTYP_WATER  ! type of water  file
+CHARACTER(LEN=6)      :: CFTYP_NATURE ! type of nature file
+CHARACTER(LEN=6)      :: CFTYP_TOWN   ! type of town   file
+!
+logical :: lplm=.false.
+!
+NAMELIST/NAM_FRAC/ LECOCLIMAP,                                       &
+                   XUNIF_SEA, XUNIF_WATER, XUNIF_NATURE, XUNIF_TOWN, &
+                   CFNAM_SEA, CFNAM_WATER, CFNAM_NATURE, CFNAM_TOWN, &
+                   CFTYP_SEA, CFTYP_WATER, CFTYP_NATURE, CFTYP_TOWN
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations
@@ -90,6 +113,14 @@ XUNIF_WATER    = XUNDEF
 XUNIF_NATURE   = XUNDEF
 XUNIF_TOWN     = XUNDEF
 LECOCLIMAP     = .TRUE.
+CFNAM_SEA   (:)= '                            '
+CFNAM_WATER (:)= '                            '
+CFNAM_NATURE(:)= '                            '
+CFNAM_TOWN  (:)= '                            '
+CFTYP_SEA   (:)= '      '
+CFTYP_WATER (:)= '      '
+CFTYP_NATURE(:)= '      '
+CFTYP_TOWN  (:)= '      '
 !
 OECOCLIMAP = .TRUE.
 !
@@ -154,23 +185,48 @@ IF (XUNIF_SEA/=XUNDEF .AND. XUNIF_WATER/=XUNDEF .AND. XUNIF_NATURE/=XUNDEF .AND.
 !             -------
 !
 ELSE
-  WRITE(ILUOUT,*) ' '
-  WRITE(ILUOUT,*) '***********************************************************'
-  WRITE(ILUOUT,*) '* Error in fractions preparation                          *'
-  IF (XUNIF_SEA==XUNDEF) &
-  WRITE(ILUOUT,*) '* There is no prescribed fraction for XUNIF_SEA           *'
-  IF (XUNIF_WATER==XUNDEF) &
-  WRITE(ILUOUT,*) '* There is no prescribed fraction for XUNIF_WATER         *'
-  IF (XUNIF_NATURE==XUNDEF) &
-  WRITE(ILUOUT,*) '* There is no prescribed fraction for XUNIF_NATURE        *'
-  IF (XUNIF_TOWN==XUNDEF) &
-  WRITE(ILUOUT,*) '* There is no prescribed fraction for XUNIF_TOWN          *'
-  WRITE(ILUOUT,*) '***********************************************************'
-  WRITE(ILUOUT,*) ' '
-  STOP
+
+  CATYPE = 'ARI'
+  IF (XUNIF_SEA==XUNDEF) THEN
+     CALL PGD_FIELD(HPROGRAM,'XSEA: sea fraction      ','SEA', CFNAM_SEA   , &
+                    CFTYP_SEA   , XUNIF_SEA   , XSEA(:)   )
+  ELSE                    
+     XSEA(:) = XUNIF_SEA
+  ENDIF
+  IF (XUNIF_WATER==XUNDEF) THEN
+     CALL PGD_FIELD(HPROGRAM,'XWATER: water fraction  ','WAT', CFNAM_WATER , &
+                    CFTYP_WATER , XUNIF_WATER , XWATER(:) )
+  ELSE                    
+     XWATER(:) = XUNIF_WATER
+  ENDIF
+  IF (XUNIF_NATURE==XUNDEF) THEN
+     CALL PGD_FIELD(HPROGRAM,'XNATURE: nature fraction','NAT', CFNAM_NATURE, &
+                    CFTYP_NATURE, XUNIF_NATURE, XNATURE(:))
+  ELSE                    
+     XNATURE(:) = XUNIF_NATURE
+  ENDIF
+  IF (XUNIF_TOWN==XUNDEF) THEN
+     CALL PGD_FIELD(HPROGRAM,'XTOWN: town fraction    ','TWN', CFNAM_TOWN  , &
+                    CFTYP_TOWN  , XUNIF_TOWN  , XTOWN(:)  )
+  ELSE                    
+     XTOWN(:) = XUNIF_TOWN
+  ENDIF
+
+  IF (ABS(MAXVAL(XSEA(:)+XWATER(:)+XNATURE(:)+XTOWN(:))-1.)>1.E-6) THEN
+     WRITE(ILUOUT,*) ' '
+     WRITE(ILUOUT,*) '*********************************************************'
+     WRITE(ILUOUT,*) '* Error in fractions preparation                        *'
+     WRITE(ILUOUT,*) '* The prescribed or read fractions do not fit           *'
+     WRITE(ILUOUT,*) '* The sum of all 4 fractions must be equal to 1 exactly *'
+     WRITE(ILUOUT,*) '*********************************************************'
+     WRITE(ILUOUT,*) ' '
+     STOP
+  ENDIF
 !
 !-------------------------------------------------------------------------------
 END IF
+
+WRITE(ILUOUT,*) ' '
 !-------------------------------------------------------------------------------
 !
 !*    5.      List of cover present

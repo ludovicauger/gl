@@ -73,10 +73,12 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
-      COMMON /BCOMUNIT/ KNTN
-C
+#include "bcomunit.h"
       CHARACTER*64 CNAMES(*)
       CHARACTER*24 CUNITS(*)
       DIMENSION    VALUES(*)
@@ -94,9 +96,11 @@ C     ------------------------------------------------------------------
 C
 C*          1.  GET ALL ELEMENTS UNTIL FIRST OPERATOR APPEAR.
 C               ---------------------------------------------
+      IF (LHOOK) CALL DR_HOOK('BUBOX',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
 
+      IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUBOX',1,ZHOOK_HANDLE)
       IF(KERR.GT.0) RETURN
 C
       RVIND=1.7E38
@@ -106,6 +110,7 @@ C
       IF(KELEM.GT.360000/3) THEN
          KERR=47
          CALL BUERR(KERR)
+         IF (LHOOK) CALL DR_HOOK('BUBOX',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -117,6 +122,7 @@ C
       IF(KSUB1.LT.1.OR.KSUB1.GT.KSUP(6)) THEN
          KERR=44
          CALL BUERR(KERR)
+         IF (LHOOK) CALL DR_HOOK('BUBOX',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -169,6 +175,7 @@ C
       IF(INI*NOPP1.GT.360000) THEN
          KERR=47
          WRITE(KNTN,*) 'TOO MANY DATA FOR BOXING.'
+         IF (LHOOK) CALL DR_HOOK('BUBOX',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -315,6 +322,7 @@ C
          CALL BUERR(KERR)
          WRITE(KNTN,*) 'ELEMENT ',K,' MUST BE',
      1' DATA PRESENT INDICATOR.'
+         IF (LHOOK) CALL DR_HOOK('BUBOX',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -335,6 +343,7 @@ C
 C
       KERR=43
       CALL BUERR(KERR)
+      IF (LHOOK) CALL DR_HOOK('BUBOX',1,ZHOOK_HANDLE)
       RETURN
 C
  114  CONTINUE
@@ -365,6 +374,7 @@ C
       IF(KAPP.GT.60) THEN
          WRITE(KNTN,*) 'THERE IS MORE THAN 60 APPLICATIONS',
      1' IN THE DATA.'
+         IF (LHOOK) CALL DR_HOOK('BUBOX',1,ZHOOK_HANDLE)
          RETURN
       END IF
       IF(KWTR(K).EQ.1031) THEN
@@ -504,5 +514,6 @@ C
       KBOX=J
       IF(KBOX.LE.6) KBOX=0
 C
+      IF (LHOOK) CALL DR_HOOK('BUBOX',1,ZHOOK_HANDLE)
       RETURN
       END

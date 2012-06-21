@@ -126,6 +126,7 @@ MODULE mod_sat_monitor
 !            20050127   Gerald van der Grijn: added flag dimension in hov and geo netCDF file.
 !            200503	Gerald van der Grijn: Added mode 'tcwv' (Total Column Water Vapour)
 !            200504     Gerald van der Grijn: Added mode 'dmsprainy' (rain affected radiances from DMSP)
+!            200508     Vanda Costa Bechtold: Add new mode 'o3msg' for total ozone from MSG
 !
 ! Code Description:
 ! Language: Fortran 90.
@@ -740,17 +741,20 @@ IMPLICIT NONE
                 1              ,1                       ,& ! 120     ADEOS
                 31*-9          ,31*-9                   ,& ! 121-151
                 5              ,5                       ,& ! 152     GMS
-                47*-9          ,47*-9                   ,& ! 153-199
+                18*-9          ,18*-9                   ,& ! 153-170
+                1              ,1                       ,& ! 171     MTSAT
+                28*-9          ,28*-9                   ,& ! 172-199
                 -9             ,8                       ,& ! 200     NOAA
                 11             ,9                       ,& ! 201     NOAA
                 -9             ,10                      ,& ! 202     NOAA
                 -9             ,11                      ,& ! 203     NOAA
                 -9             ,12                      ,& ! 204     NOAA
-                15             ,14                      ,& ! 205     NOAA
-                14             ,15                      ,& ! 206     NOAA
+                14             ,14                      ,& ! 205     NOAA
+                15             ,15                      ,& ! 206     NOAA
                 16             ,16                      ,& ! 207     NOAA
                 17             ,17                      ,& ! 208     NOAA
-                13*-9          ,13*-9                   ,& ! 209-221
+                18             ,18                      ,& ! 209     NOAA
+                12*-9          ,12*-9                   ,& ! 210-221
                 20             ,20                      ,& ! 222     AQUA
                 18*-9          ,18*-9                   ,& ! 223-240
                 -9             ,8                       ,& ! 241     DMSP
@@ -821,7 +825,9 @@ IMPLICIT NONE
                 'ADEOS'        ,'ADEOS'     ,& ! 120     ADEOS
                 31*'-9'        ,31*'-9'     ,& ! 121-151
                 'GMS'          ,'GMS'       ,& ! 152     GMS
-                47*'-9'        , 47*'-9'    ,& ! 153-199
+                18*'-9'        , 18*'-9'    ,& ! 153-170
+                'MTSAT'        ,'MTSAT'     ,& ! 171     MTSAT
+                28*'-9'        , 28*'-9'    ,& ! 172-199     		
                 '-9'           ,'NOAA'      ,& ! 200     NOAA
                 'NOAA'         ,'NOAA'      ,& ! 201     NOAA
                 '-9'           ,'NOAA'      ,& ! 202     NOAA
@@ -831,7 +837,8 @@ IMPLICIT NONE
                 'NOAA'         ,'NOAA'      ,& ! 206     NOAA
                 'NOAA'         ,'NOAA'      ,& ! 207     NOAA
                 'NOAA'         ,'NOAA'      ,& ! 208     NOAA
-                13*'-9'        ,13*'-9'     ,& ! 209-221
+                'NOAA'         ,'NOAA'      ,& ! 209     NOAA
+                12*'-9'        ,12*'-9'     ,& ! 210-221
                 'AQUA'         ,'AQUA'      ,& ! 222     AQUA
                 18*'-9'        ,18*'-9'     ,& ! 223-240
                 '-9'           ,'DMSP'      ,& ! 241     DMSP
@@ -919,7 +926,7 @@ IMPLICIT NONE
         nchan = COUNT( pres_t /= rundef .AND. pres_b /= rundef )
       ENDIF
       SELECT CASE (satellite)
-      CASE (52,53,54,55,56,57,58,71,72,73,74,252,253,254,256,152)  ! BUFR-satids
+      CASE (52,53,54,55,56,57,58,71,72,73,74,171,252,253,254,256,152)  ! BUFR-satids
           WRITE(cname_sat,'(a,a1,i2)') &
             TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
       CASE (105,125,145)                              ! IFS-invented satids
@@ -1065,7 +1072,11 @@ IMPLICIT NONE
       c_sat_qc(4) = 'fgrej'
       c_sat_qc(5) = 'VarQC'
     CASE(4)
-      cname_instr='AMSU-B'
+      IF(satellite == 209) THEN
+        cname_instr='MHS'
+      ELSE
+        cname_instr='AMSU-B'
+      ENDIF
       nchan=5
       nobs=5
       n_sat_qc=5                    ! currently defined QCs in subroutine satqc_amsu
@@ -1147,7 +1158,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 1.1.7: Ozone
 !-------------------------------------------------------------------------------
-  ELSEIF (TRIM(mode) == 'o3' .OR. TRIM(mode) == 'o3knmi') THEN
+  ELSEIF (TRIM(mode) == 'o3' .OR. TRIM(mode) == 'o3knmi' .OR. TRIM(mode) == 'o3msg') THEN
     n_sat_qc=5
     c_sat_qc(1) = '    used'  ! Currently defined sat_qcs for o3 (see satqc_o3)
     c_sat_qc(2) = '   black'  ! Have leading blanks to get same length as 'Basic QC'
@@ -1157,6 +1168,9 @@ IMPLICIT NONE
 
     IF(satellite == 60) THEN
        WRITE(cname_sat,'(a7)')'ENVISAT'
+    ELSEIF (satellite == 55 ) THEN    !METEOR
+       WRITE(cname_sat,'(a3,a1,i1)') &
+             TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
     ELSEIF (satellite == 321 ) THEN    !METEOR
        WRITE(cname_sat,'(a6,a1,i1)') &
              TRIM(csat_num(index,satellite)),'-',isat_num(index,satellite)
@@ -1189,6 +1203,10 @@ IMPLICIT NONE
       nobs=80
     CASE(175)
       cname_instr='SCIAMACHY'
+      nchan=1
+      nobs=1
+    CASE(207)
+      cname_instr='SEVIRI'
       nchan=1
       nobs=1
     CASE(386)
@@ -1348,6 +1366,11 @@ IMPLICIT NONE
      IF ( sensor == 624)                       nchan=7           !SBUV
      IF ( satellite == 60 .and. sensor == 161) nchan=16          !MIPAS on ENVISAT
      IF ( satellite == 60 .and. sensor == 172) nchan=16          !GOMOS on ENVISAT
+     nobs=nchan
+  ENDIF
+
+  IF(TRIM(mode)=='o3msg'.and.l_inter) THEN
+     nchan=nchan_in
      nobs=nchan
   ENDIF
 
@@ -7765,7 +7788,7 @@ IMPLICIT NONE
 !        sat_qc(:)%l_qc(1) = .true.
 !        sat_qc(:)%nflag_qc(1)=sat_qc(:)%nflag_qc(1) + 1
 
-  ELSEIF (TRIM(cname_instr) == 'AMSU-B') THEN
+  ELSEIF (TRIM(cname_instr) == 'AMSU-B' .or. TRIM(cname_instr) == 'MHS') THEN
      ch_window=2
      IF (SIZE(obs%fg_dep) < ch_window) THEN
         PRINT *,'satqc_amsu: Less than ',ch_window,' channels in data set, some error...'
@@ -9012,7 +9035,7 @@ IMPLICIT NONE
         if (data_o3%cc == iundef)           data_o3%cc = -9
 
         SELECT CASE (TRIM(mode))
-        CASE ('o3','o3knmi')
+        CASE ('o3','o3knmi','o3msg')
           WRITE(unit,'(I10.10,1x,2F8.2,1x,F8.2,(3(1x,E10.3)),x,I2,x,I5,x,I3,x,I6,x,I3,6(1x,i1))') &
                midtime,rlat,rlon,data_o3%sol_elev,zdat,z_fg,z_an, &
                data_o3%iqc,data_o3%fov ,&
@@ -11458,7 +11481,7 @@ IMPLICIT NONE
 !-------------------------------------------------------------------------------
 ! Section 2: Set default values for ozone or pwc layers
 !-------------------------------------------------------------------------------
-  CASE('o3','o3knmi','pwc')
+  CASE('o3','o3knmi','o3msg','pwc')
 
     IF(     SIZE(def_lev_b) /= SIZE(def_lev_t))THEN
       PRINT*, 'SET_LEV_BOUNDARIES: Should have SIZE(def_lev_b)=SIZE(def_lev_t)'
@@ -11698,7 +11721,14 @@ IMPLICIT NONE
         def_lev_b(21) = 14.7
 
 !-------------------------------------------------------------------------------
-! Section 2.1.9: other instruments
+! Section 2.1.9: SEVIRI from METEOSAT-8
+!-------------------------------------------------------------------------------
+      ELSEIF (sensor == 207 .and. satellite == 55) THEN
+        def_lev_t(1)=10
+        def_lev_b(1)=101325
+
+!-------------------------------------------------------------------------------
+! Section 2.1.10: other instruments
 !-------------------------------------------------------------------------------
       ELSE
         PRINT*, &

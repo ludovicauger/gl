@@ -25,14 +25,12 @@ SUBROUTINE GRID_FROM_GRIB(YD_GRIB_HEAD,KLATS,KLONS,PLATS,KGP,KMAXLAT)
 !    --------------
 !      Original: 18/01/01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        Y.Tremolet    27-Apr-2005 Fix latitudes
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCST, ONLY : rpi
-USE YOMLUN, ONLY : nulerr
+USE PARKIND1, ONLY: JPIM, JPRB
+USE PARKIND2, ONLY: JPRH
+USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE GRIB_HEADER_DEF
 
 IMPLICIT NONE
@@ -44,9 +42,11 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KLONS(KMAXLAT)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLATS(KMAXLAT) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KGP 
 INTEGER(KIND=JPIM) :: jlat
-REAL(KIND=JPRB) :: zdlat, zdtor
+REAL(KIND=JPRB), ALLOCATABLE :: zpl(:),zwe(:)
+REAL(KIND=JPRH), ALLOCATABLE :: zdd(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "sugaw.intfb.h"
 #include "abor1.intfb.h"
 
 !-----------------------------------------------------------------------
@@ -56,40 +56,27 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GRID_FROM_GRIB',0,ZHOOK_HANDLE)
 IF ( (YD_GRIB_HEAD%nsec2gg(1)==0) .OR. (YD_GRIB_HEAD%nsec2gg(1)==4) ) THEN
   klats  = YD_GRIB_HEAD%nsec2gg(3)
-  IF (klats > kmaxlat) THEN
-    WRITE(nulerr,*)'ERROR IN GRID_FROM_GRIB: KMAXLAT TOO SMALL'
-    CALL ABOR1 ('GRID_FROM_GRIB: kmaxlat TOO SMALL')
-  ENDIF
+  IF (klats > kmaxlat) CALL ABOR1('GRID_FROM_GRIB: kmaxlat TOO SMALL')
 ELSE
-  WRITE(nulerr,*)'ERROR IN GRID_FROM_GRIB: GRID TYPE NOT RECOGNIZED'
-  CALL ABOR1 ('GRID_FROM_GRIB: GRID TYPE NOT RECOGNIZED')
+  CALL ABOR1('GRID_FROM_GRIB: GRID TYPE NOT RECOGNIZED')
 ENDIF
-
-zdtor = rpi/180._JPRB * 0.001_JPRB
 
 ! Full grid
 ! ---------
 IF (YD_GRIB_HEAD%nsec2gg(1) == 0) THEN
-  DO jlat=1,klats
-    klons(jlat)=YD_GRIB_HEAD%nsec2gg(2)
-    plats(jlat)=zdtor*(YD_GRIB_HEAD%nsec2gg(4)-(jlat-1)*YD_GRIB_HEAD%nsec2gg(10))
-  ENDDO
-
+  klons(:)=YD_GRIB_HEAD%nsec2gg(2)
 ENDIF
 
 ! Reduced grid
 ! ------------
 IF (YD_GRIB_HEAD%nsec2gg(1) == 4) THEN
-  zdlat = zdtor*REAL(YD_GRIB_HEAD%nsec2gg(7)-YD_GRIB_HEAD%nsec2gg(4),JPRB) &
-   & /REAL(klats-1,JPRB)  
-  DO jlat=1,klats
-    IF (YD_GRIB_HEAD%nsec2gg(17) == 0) THEN
-      klons(jlat) = YD_GRIB_HEAD%nsec2gg(2)
-    ELSE
+  IF (YD_GRIB_HEAD%nsec2gg(17) == 0) THEN
+    klons(:) = YD_GRIB_HEAD%nsec2gg(2)
+  ELSE
+    DO jlat=1,klats
       klons(jlat) = YD_GRIB_HEAD%nsec2gg(22+jlat)
-    ENDIF
-    plats(jlat) = zdtor*YD_GRIB_HEAD%nsec2gg(4) + (jlat-1)*zdlat
-  ENDDO
+    ENDDO
+  ENDIF
 ENDIF
 
 ! Number of points
@@ -99,7 +86,20 @@ DO jlat=1,klats
   kgp=kgp+klons(jlat)
 ENDDO
 
-!-----------------------------------------------------------------------
+! Compute latitudes
+! -----------------
+ALLOCATE(zpl(klats))
+ALLOCATE(zdd(klats))
+ALLOCATE(zwe(klats))
+
+CALL SUGAW(-999,klats,zpl,zdd,zwe)
+DO jlat=1,klats
+  plats(jlat)=ASIN( REAL(zdd(jlat),JPRB) )
+ENDDO
+
+DEALLOCATE(zpl)
+DEALLOCATE(zdd)
+DEALLOCATE(zwe)
 
 IF (LHOOK) CALL DR_HOOK('GRID_FROM_GRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE GRID_FROM_GRIB

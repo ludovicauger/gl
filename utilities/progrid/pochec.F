@@ -1,4 +1,4 @@
-        SUBROUTINE POCHEC(CDOMT,KSEC1)
+        SUBROUTINE POCHEC(CDOMT,KSEC1,KHCTPI)
 !
 !        CETTE SUBROUTINE CHANGE L ECHEANCE POUR LA TMIN TMAX
 !        QUI REPRESENTE UNE QUANTITE ENTRE DEUX
@@ -7,6 +7,7 @@
 !        EN ENTREE : CDOMT DOMAINE TRAITEE CAR SUIVANT LE DOMAINE
 !                           LES ECHEANCES VARIENT
 !                    KSEC1 ( 3 13 16 et 15 )
+!                    KHCTPI decalage prevision CTPINI
 !        EN SORTIE : KSEC1  ( 16 17 18 ) modifi≈s ou non 
 !                         
 !
@@ -52,6 +53,7 @@
        INTEGER,DIMENSION(37) :: KSEC1
 !   	    parameter for GRIB code section 1
         INTEGER :: KULOUT=6
+        INTEGER :: KHCTPI
         INTEGER :: NEL,IEOF,J,JJ
         INTEGER :: ILECH=98        
 !                    declaration du type tabec
@@ -187,6 +189,12 @@
                 KSEC1(16)=IDEB
                 KSEC1(17)=IFIN
                 KSEC1(18)=IECA
+          IF(KSEC1(3).EQ.173.OR.KSEC1(3).EQ.174) THEN
+!  cas CTPINI avec retro pedalage dans le temps
+!             et encore pas a toute echeance KHCTPI= 0/3/6
+                KSEC1(16)=KSEC1(16) - KHCTPI
+          ENDIF
+
 !
          ELSE
 !

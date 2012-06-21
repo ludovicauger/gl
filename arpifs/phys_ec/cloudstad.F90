@@ -96,6 +96,7 @@ SUBROUTINE CLOUDSTAD ( KIDIA , KFDIA , KLON , KTDIA , KLEV, LDRAIN,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Janiskova   13-Apr-2005 modified regularization
 
 !-----------------------------------------------------------------------
 
@@ -110,8 +111,9 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R    ,RVTMP2 
 USE YOECLD   , ONLY : CETA     
 USE YOECLDP  , ONLY : RCLCRIT,  RKCONV   ,RLMIN, RPECONS 
-USE YOEPHLI  , ONLY :   RLPTRC   
+USE YOEPHLI  , ONLY : RLPTRC   
 USE YOPHNC   , ONLY : LEVAPLS2
+USE YOMNCL   , ONLY : LREGCL
 
 IMPLICIT NONE
 
@@ -245,10 +247,11 @@ REAL(KIND=JPRB) :: ZQE, ZBETA, ZB, ZQPD, ZQCD
 REAL(KIND=JPRB) :: ZCKCODT, ZCONS2, ZCONS3, ZMELTP2, Z3ES, Z4ES, ZQMAX
 REAL(KIND=JPRB) :: ZEPS1,ZEPS2,ZHUCOE,ZHUTIL,ZCKCODTA
 
+REAL(KIND=JPRB) :: ZYYY
+
 INTEGER(KIND=JPIM) :: INPCLO1,INPCLO2,IK,ICALL
 
 LOGICAL :: LLO1, LLO2, LLFLAG(KLON)
-LOGICAL :: LLREGCL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtqs.intfb.h"
@@ -281,8 +284,6 @@ ZMELTP2=RTT+2.0_JPRB
 ZQMAX=0.5_JPRB
 ZEPS1=1.E-12_JPRB
 ZEPS2=1.E-10_JPRB
-
-LLREGCL=.TRUE.
 
 !     --------------------------------------------------------------------
 
@@ -1063,7 +1064,7 @@ DO JK=KLEV,KTDIA,-1
       ZD = ZD-PCLC5(JL,JK)*ZCLD5(JL,JK)*EXP(-ZD5(JL,JK))*ZLNEW
 
 !    regularization of ZD
-      IF (LLREGCL) THEN
+      IF (LREGCL) THEN
         ZCLD = ZCLD+ (2.*ZCKCODTA/ZLCRIT**2) &
          & * EXP(-(ZCLD5(JL,JK)/ZLCRIT)**2)*ZCLD5(JL,JK)*ZD  
       ELSE
@@ -1188,9 +1189,13 @@ DO JK=KLEV,KTDIA,-1
          & * 2.0_JPRB*ZCLC5(JL,JK)*ZQLWC (JL,JK)  
 
 ! regularization of cloud fraction
-        IF (LLREGCL) THEN
-          IF (ZCLC5 (JL,JK)>0.2_JPRB) THEN
-            PCLC (JL,JK) = 0.4_JPRB*PCLC (JL,JK)
+        IF (LREGCL) THEN
+          IF (ZCLC5 (JL,JK)>0.2_JPRB .AND. ZCLC5 (JL,JK)<0.7_JPRB) THEN
+            ZYYY = -1.2_JPRB*ZCLC5(JL,JK)+0.94_JPRB
+            PCLC (JL,JK) = ZYYY * PCLC (JL,JK)
+          ENDIF
+          IF (ZCLC5 (JL,JK)>=0.7_JPRB) THEN
+            PCLC (JL,JK) = 0.1_JPRB * PCLC (JL,JK)
           ENDIF
         ENDIF
 ! end of regularization

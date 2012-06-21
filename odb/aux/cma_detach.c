@@ -9,7 +9,8 @@ cma_detach_(const integer4 *unit, integer4 *retcode)
   if (iostuff_debug) fprintf(stderr,"cma_detach(%d) ",index);
 
   if (index >= 0 && index < CMA_get_MAXCMAIO()) {
-    IOcma *pcmaio = &cmaio[index];
+    int tid = get_thread_id_();
+    IOcma *pcmaio = &cmaio[tid][index];
 
     if (pcmaio->io.is_inuse) {
       if (!pcmaio->io.read_only) {

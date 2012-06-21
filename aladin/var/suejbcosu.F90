@@ -18,9 +18,9 @@ USE YEMVARGP , ONLY : ENIL1    ,ENIL2    ,LCORCOSU_AUTO,LCORCOSU_STAT,&
 USE YOMMP    , ONLY : NPRCIDS  ,MYSETW   ,NPROCM   ,&
  & MYSETV  
 USE YOMTAG   , ONLY : MTAGFCE
-USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM     ,BFACT
+USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM     ,BFACT, SPJB_VARS_INFO
+USE YOMGRB   , ONLY : NGRBO3
 USE MPL_MODULE
-USE YOM_YGFL , ONLY : YO3
 
 #ifdef DOC
 !**** *SUEJBCOSU* - Enforce compactly supported correlations
@@ -213,7 +213,7 @@ LCORCOSU_AUTO_TEST : IF (LCORCOSU_AUTO) THEN
   WRITE(NULOUT,*) '     3 : unbalanced divergence'
   WRITE(NULOUT,*) '     4 : specific humidity'
   IVARMAX=4
-  IF(YO3%LSPJB)THEN
+   IF(ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3))THEN
     WRITE(NULOUT,*) '     5 : unbalanced ozone '
     CALL ABOR1(' SUEJBCOSU : No Ozone implemented in Aladin 3DVAR ')
     IVARMAX=5
@@ -491,7 +491,7 @@ LCORCOSU_STAT_TEST : IF (LCORCOSU_STAT) THEN
   WRITE(NULOUT,*) '     2 : unbalanced divergence'
   WRITE(NULOUT,*) '     3 : specific humidity'
   IVARMAX=3
-  IF(YO3%LSPJB)THEN
+    IF(ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3))THEN
     WRITE(NULOUT,*) '     4 : unbalanced ozone '
     CALL ABOR1(' SUEJBCOSU : No Ozone implemented in Aladin 3DVAR ')
     IVARMAX=4

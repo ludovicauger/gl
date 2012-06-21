@@ -12,7 +12,7 @@ USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
  &                    RCORDIT  ,RDHI     ,TDT      ,LSTRHD   , &
  &                    RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS     , &
  &                    FLCCRI   ,RFREIN   ,LFREIN  
-USE YOMDYNA  , ONLY : LSLHD_W  ,NVDVAR   ,LSLHD    ,LGWADV
+USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,NVDVAR   ,LGWADV
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,RLAPDI   , &
  &                    RLAPIN  
@@ -101,6 +101,8 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !   K. Yessad 04-11-15: update the enhanced diffusion
 !   F. Vana   05-02-11: split of global LSLHD key + cleaning
 !   K. Yessad 08-Feb-2005: horizontal diffusion for NH variables (case c=1)
+!   K. Yessad 12-Dec-2005: horizontal diffusion for NH variables (case c>1)
+!   K. Yessad 12-Dec-2005: bug corrections for SLHD applied to SVD,NHX.
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -127,8 +129,8 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZSPX_HDS(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPY_HDS(:,:,:)
 REAL(KIND=JPRB) :: ZREF(KSTA:KEND)
 
-INTEGER(KIND=JPIM) :: IJSE, ILEV, ILEV0, ILEVG, ILL, IM, IN, INUM_GFL0, &
- & INUM_THE0, IS0, JLEV, JMLOC, JN, JSP, JSTEP, JGFL  
+INTEGER(KIND=JPIM) :: IJSE, ILEV, ILEV0, ILEVG, IL, ILL, IM, IN, INUM_GFL0, &
+ & INUM_THE0, IS0, IVTHS, JLEV, JMLOC, JN, JSP, JSTEP, JGFL  
 
 REAL(KIND=JPRB) :: ZCFL, ZDT, ZFACFR, ZLAPDI, ZLAPIN, ZUSNUD,ZVMAX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -234,9 +236,9 @@ IF (NCONF == 1 &
 !         following one:
 !         - VOR,DIV.
 !         - Thermodynamic variables.
+!         - NH variables (SPD,SVD,NHX).
 !         - GFL variables.
 !         - GMVS variables.
-        INUM_THE0=2
         INUM_GFL0=2+NFTHER
 
         ZSPX(:,:,:)=0.0_JPRB
@@ -248,14 +250,17 @@ IF (NCONF == 1 &
 
           DO JN=IM,NSMAX
             IJSE=NASM0(IM)+2*(JN-IM)
+            INUM_THE0=0
+            ! * Vor,Div.
             ZLAPIN=RLAPIN(JN)
             DO JLEV=1,NFLEVL
-              ILEVG=ILEV0+JLEV
               ZSPX(JLEV         ,JN,1)=PSPVOR(JLEV,IJSE  )*ZLAPIN
               ZSPX(JLEV         ,JN,2)=PSPVOR(JLEV,IJSE+1)*ZLAPIN
               ZSPX(JLEV+  NFLEVL,JN,1)=PSPDIV(JLEV,IJSE  )*ZLAPIN
               ZSPX(JLEV+  NFLEVL,JN,2)=PSPDIV(JLEV,IJSE+1)*ZLAPIN
             ENDDO
+            INUM_THE0=INUM_THE0+2
+            ! * Temperature.
             IF (LSPT) THEN
               DO JLEV=1,NFLEVL
                 ILEVG=ILEV0+JLEV
@@ -264,10 +269,33 @@ IF (NCONF == 1 &
                 ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPT(JLEV,IJSE+1)&
                  & -RCORDIT(ILEVG)*PSPSP(IJSE+1)  
               ENDDO
+              INUM_THE0=INUM_THE0+1
             ENDIF
-            !nyc Memory transfer for NH variables (not yet coded).
-            !nyc IF (LNHDYN) THEN
-            !nyc ENDIF
+            ! * Pressure departure.
+            IF (LNHDYN) THEN
+              DO JLEV=1,NFLEVL
+                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSPD(JLEV,IJSE  )
+                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSPD(JLEV,IJSE+1)
+              ENDDO
+              INUM_THE0=INUM_THE0+1
+            ENDIF
+            ! * Vertical divergence.
+            IF (LNHDYN) THEN
+              DO JLEV=1,NFLEVL
+                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSVD(JLEV,IJSE  )
+                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSVD(JLEV,IJSE+1)
+              ENDDO
+              INUM_THE0=INUM_THE0+1
+            ENDIF
+            ! * NHX.
+            IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV)) THEN
+              DO JLEV=1,NFLEVL
+                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSNHX(JLEV,IJSE  )
+                ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSNHX(JLEV,IJSE+1)
+              ENDDO
+              INUM_THE0=INUM_THE0+1
+            ENDIF
+            ! * GFL.
             DO JGFL=1,YGFL%NUMFLDS
               IF (YGFLC(JGFL)%LSP) THEN
                 DO JLEV=1,NFLEVL
@@ -280,6 +308,7 @@ IF (NCONF == 1 &
             ENDDO
           ENDDO
 
+          ! * ln(prehyds).
           ILL=NFLEVL*NS3D+1
           DO JN=IM,NSMAX
             IJSE=NASM0(IM)+2*(JN-IM)
@@ -302,6 +331,8 @@ IF (NCONF == 1 &
 
           DO JN=IM,NSMAX
             IJSE=NASM0(IM)+2*(JN-IM)
+            INUM_THE0=0
+            ! * Vor,Div.
             ZLAPDI=RLAPDI(JN)
             DO JLEV=1,NFLEVL
               ILEVG=ILEV0+JLEV
@@ -310,6 +341,8 @@ IF (NCONF == 1 &
               PSPDIV(JLEV,IJSE  )=ZSPY(JLEV+NFLEVL,JN,1)*ZLAPDI
               PSPDIV(JLEV,IJSE+1)=ZSPY(JLEV+NFLEVL,JN,2)*ZLAPDI
             ENDDO
+            INUM_THE0=INUM_THE0+2
+            ! * Temperature.
             IF (LSPT) THEN
               DO JLEV=1,NFLEVL
                 ILEVG=ILEV0+JLEV
@@ -318,10 +351,33 @@ IF (NCONF == 1 &
                 PSPT(JLEV,IJSE+1)=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,2)&
                  & +RCORDIT(ILEVG)*ZSPY(ILL,JN,2)  
               ENDDO
+              INUM_THE0=INUM_THE0+1
             ENDIF
-            !nyc Memory transfer for NH variables (not yet coded).
-            !nyc IF (LNHDYN) THEN
-            !nyc ENDIF
+            ! * Pressure departure.
+            IF (LNHDYN) THEN
+              DO JLEV=1,NFLEVL
+                PSPSPD(JLEV,IJSE  )=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,1)
+                PSPSPD(JLEV,IJSE+1)=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,2)
+              ENDDO
+              INUM_THE0=INUM_THE0+1
+            ENDIF
+            ! * Vertical divergence.
+            IF (LNHDYN) THEN
+              DO JLEV=1,NFLEVL
+                PSPSVD(JLEV,IJSE  )=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,1)
+                PSPSVD(JLEV,IJSE+1)=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,2)
+              ENDDO
+              INUM_THE0=INUM_THE0+1
+            ENDIF
+            ! * NHX.
+            IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV)) THEN
+              DO JLEV=1,NFLEVL
+                PSPSNHX(JLEV,IJSE  )=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,1)
+                PSPSNHX(JLEV,IJSE+1)=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,2)
+              ENDDO
+              INUM_THE0=INUM_THE0+1
+            ENDIF
+            ! * GFL.
             DO JGFL=1,YGFL%NUMFLDS
               IF (YGFLC(JGFL)%LSP) THEN
                 DO JLEV=1,NFLEVL
@@ -342,15 +398,25 @@ IF (NCONF == 1 &
 
         ENDDO
 
-        IF (LSLHD_W.AND.LSPC_FROM_DI) THEN
+        IF ((LSLHD_W.OR.LSLHD_SVD).AND.LSPC_FROM_DI) THEN
 
           ! * Additional diffusion done in the direct integration only.
           !   The order in ZSPX_HDS, ZSPY_HDS and also in RDHS is assumed to be
-          !   the following one: VOR,DIV.
+          !   the following one: VOR,DIV,SVD,NHX.
 
-          ALLOCATE(ZSPX_HDS(NFLEVL*2,0:NSMAX,2))
-          ALLOCATE(ZSPY_HDS(NFLEVL*2,0:NSMAX,2))
+          ! * First compute the number of prognostic variables on which the HDS
+          !   diffusion is applied (currently IVTHS=(IL/NFLEVL) is between 0 and 4).
+          !   This piece of code must remain consistent with the equivalent one done
+          !   in SUHDU and SUALDYNB.
+          IVTHS=0
+          IF (LSLHD_W) IVTHS=IVTHS+2
+          IF (LNHDYN.AND.LSLHD_SVD) IVTHS=IVTHS+1
+          IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV).AND.LSLHD_SVD) IVTHS=IVTHS+1
+          IL=IVTHS*NFLEVL
 
+          ! * Allocate ZSPX_HDS,ZSPY_HDS, then fill them with zeros.
+          ALLOCATE(ZSPX_HDS(IL,0:NSMAX,2))
+          ALLOCATE(ZSPY_HDS(IL,0:NSMAX,2))
           ZSPX_HDS(:,:,:)=0.0_JPRB
           ZSPY_HDS(:,:,:)=0.0_JPRB
 
@@ -360,20 +426,37 @@ IF (NCONF == 1 &
 
             DO JN=IM,NSMAX
               IJSE=NASM0(IM)+2*(JN-IM)
-              ZLAPIN=RLAPIN(JN)
-              DO JLEV=1,NFLEVL
-                ILEVG=ILEV0+JLEV
-                ZSPX_HDS(JLEV         ,JN,1)=PSPVOR(JLEV,IJSE  )*ZLAPIN
-                ZSPX_HDS(JLEV         ,JN,2)=PSPVOR(JLEV,IJSE+1)*ZLAPIN
-                ZSPX_HDS(JLEV+  NFLEVL,JN,1)=PSPDIV(JLEV,IJSE  )*ZLAPIN
-                ZSPX_HDS(JLEV+  NFLEVL,JN,2)=PSPDIV(JLEV,IJSE+1)*ZLAPIN
-              ENDDO
-              !nyc Memory transfer for NH vert divergence var (not yet coded).
-              !nyc IF (LNHDYN) THEN
-              !nyc ENDIF
+              INUM_THE0=0
+              ! * Vor,Div.
+              IF (LSLHD_W) THEN
+                ZLAPIN=RLAPIN(JN)
+                DO JLEV=1,NFLEVL
+                  ZSPX_HDS(JLEV         ,JN,1)=PSPVOR(JLEV,IJSE  )*ZLAPIN
+                  ZSPX_HDS(JLEV         ,JN,2)=PSPVOR(JLEV,IJSE+1)*ZLAPIN
+                  ZSPX_HDS(JLEV+  NFLEVL,JN,1)=PSPDIV(JLEV,IJSE  )*ZLAPIN
+                  ZSPX_HDS(JLEV+  NFLEVL,JN,2)=PSPDIV(JLEV,IJSE+1)*ZLAPIN
+                ENDDO
+                INUM_THE0=INUM_THE0+2
+              ENDIF
+              ! * Vertical divergence.
+              IF (LNHDYN.AND.LSLHD_SVD) THEN
+                DO JLEV=1,NFLEVL
+                  ZSPX_HDS(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSVD(JLEV,IJSE  )
+                  ZSPX_HDS(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSVD(JLEV,IJSE+1)
+                ENDDO
+                INUM_THE0=INUM_THE0+1
+              ENDIF
+              ! * NHX.
+              IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV).AND.LSLHD_SVD) THEN
+                DO JLEV=1,NFLEVL
+                  ZSPX_HDS(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSNHX(JLEV,IJSE  )
+                  ZSPX_HDS(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSNHX(JLEV,IJSE+1)
+                ENDDO
+                INUM_THE0=INUM_THE0+1
+              ENDIF
             ENDDO
 
-            ILL=NFLEVL*2
+            ILL=IL
             IS0=NSE0(IM)
             CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
              & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),&
@@ -393,17 +476,34 @@ IF (NCONF == 1 &
 
             DO JN=IM,NSMAX
               IJSE=NASM0(IM)+2*(JN-IM)
-              ZLAPDI=RLAPDI(JN)
-              DO JLEV=1,NFLEVL
-                ILEVG=ILEV0+JLEV
-                PSPVOR(JLEV,IJSE  )=ZSPY_HDS(JLEV       ,JN,1)*ZLAPDI
-                PSPVOR(JLEV,IJSE+1)=ZSPY_HDS(JLEV       ,JN,2)*ZLAPDI
-                PSPDIV(JLEV,IJSE  )=ZSPY_HDS(JLEV+NFLEVL,JN,1)*ZLAPDI
-                PSPDIV(JLEV,IJSE+1)=ZSPY_HDS(JLEV+NFLEVL,JN,2)*ZLAPDI
-              ENDDO
-              !nyc Memory transfer for NH vert divergence var (not yet coded).
-              !nyc IF (LNHDYN) THEN
-              !nyc ENDIF
+              INUM_THE0=0
+              ! * Vor,Div.
+              IF (LSLHD_W) THEN
+                ZLAPDI=RLAPDI(JN)
+                DO JLEV=1,NFLEVL
+                  PSPVOR(JLEV,IJSE  )=ZSPY_HDS(JLEV       ,JN,1)*ZLAPDI
+                  PSPVOR(JLEV,IJSE+1)=ZSPY_HDS(JLEV       ,JN,2)*ZLAPDI
+                  PSPDIV(JLEV,IJSE  )=ZSPY_HDS(JLEV+NFLEVL,JN,1)*ZLAPDI
+                  PSPDIV(JLEV,IJSE+1)=ZSPY_HDS(JLEV+NFLEVL,JN,2)*ZLAPDI
+                ENDDO
+                INUM_THE0=INUM_THE0+2
+              ENDIF
+              ! * Vertical divergence.
+              IF (LNHDYN.AND.LSLHD_SVD) THEN
+                DO JLEV=1,NFLEVL
+                  PSPSVD(JLEV,IJSE  )=ZSPY_HDS(JLEV+INUM_THE0*NFLEVL,JN,1)
+                  PSPSVD(JLEV,IJSE+1)=ZSPY_HDS(JLEV+INUM_THE0*NFLEVL,JN,2)
+                ENDDO
+                INUM_THE0=INUM_THE0+1
+              ENDIF
+              ! * NHX.
+              IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV).AND.LSLHD_SVD) THEN
+                DO JLEV=1,NFLEVL
+                  PSPSNHX(JLEV,IJSE  )=ZSPY_HDS(JLEV+INUM_THE0*NFLEVL,JN,1)
+                  PSPSNHX(JLEV,IJSE+1)=ZSPY_HDS(JLEV+INUM_THE0*NFLEVL,JN,2)
+                ENDDO
+                INUM_THE0=INUM_THE0+1
+              ENDIF
             ENDDO
             
           ENDDO
@@ -462,7 +562,7 @@ IF (NCONF == 1 &
                  & PSPSNHX(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVD(JLEV,IN))
               ENDDO
             ENDIF
-            IF (LSLHD.AND.LSPC_FROM_DI) THEN
+            IF (LSLHD_SVD.AND.LSPC_FROM_DI) THEN
               ! * Additional diffusion done in the direct integration only.
 !OCL NOVREC
               DO JLEV=1,NFLEVL

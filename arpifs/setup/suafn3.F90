@@ -60,6 +60,7 @@ SUBROUTINE SUAFN3
 !      G. Hello     : 05-01-25 Adding snow, rain,graupel, tke
 !      R. El Ouaraini: 05-07-28 Adding fields for the monitoring of update frequency of the coupling files for Aladin
 !      R. El Khatib 10-May-2005 IMASK instead of LLLSM
+!      A. Alias     : 05-12-21 Add sulfate and volcano aerosols fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -274,6 +275,8 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Continental aerosols..............','GFP_ALAN ',GFP_ALAN )
   CALL PRINT_GFP('Carbone aerosols..................','GFP_ASOO ',GFP_ASOO )
   CALL PRINT_GFP('Desert aerosols...................','GFP_ADES ',GFP_ADES )
+  CALL PRINT_GFP('Sulfate aerosols..................','GFP_ASUL ',GFP_ASUL )
+  CALL PRINT_GFP('Volcano aerosols..................','GFP_AVOL ',GFP_AVOL )
   CALL PRINT_GFP('First ozone profile (A)...........','GFP_O3A  ',GFP_O3A  )
   CALL PRINT_GFP('Second ozone profile (B)..........','GFP_O3B  ',GFP_O3B  )
   CALL PRINT_GFP('Third ozone profile (C)...........','GFP_O3C  ',GFP_O3C  )

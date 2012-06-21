@@ -109,6 +109,9 @@ SAVE
 ! VAELAN  - aerosol : land                          (DMN)
 ! VAESOO  - aerosol : soot                          (DMN)
 ! VAEDES  - aerosol : desert                        (DMN)
+! VAENUD  - nudging (temporary)                     (DMN)
+! VAESUL  - aerosol : sulfate                       (DMN)
+! VAEVOL  - aerosol : volcano                       (DMN)
 
 ! VGICFR  - sea-ice fraction                         (DMN)
 ! VGSOUP  - upward solar flux over sea-ice           (DMN)
@@ -122,6 +125,12 @@ SAVE
 ! VUSM    - Reference surface moisture for nudging    (DMN)
 ! VURM    - Reference root zone moisture for nudging  (DMN)
 ! VUSD    - Reference snow depth for nudging          (DMN)
+
+! VUTG    - Reference to GP temperature for nudging   (DMN)
+! VUQG    - Reference to GP specific humidity for nudging(DMN)
+! VUUG    - Reference to U-wind for nudging           (DMN)
+! VUVG    - Reference to V-wind for nudging           (DMN)
+! VUPG    - Reference to surface pressure for nudging (DMN)
 
 ! VREMTD  - downword longwave emmisivity            (ECMWF)
 ! VREMTU  - upward longwave emmisivity              (ECMWF)
@@ -362,6 +371,8 @@ INTEGER(KIND=JPIM) :: MVFEMISF
 INTEGER(KIND=JPIM) :: MVFGETRL
 INTEGER(KIND=JPIM) :: MVFITM
 INTEGER(KIND=JPIM) :: MVFSST
+INTEGER(KIND=JPIM) :: MVFUCUR
+INTEGER(KIND=JPIM) :: MVFVCUR
 INTEGER(KIND=JPIM) :: MVFVEG
 INTEGER(KIND=JPIM) :: MVFVRLAN
 INTEGER(KIND=JPIM) :: MVFVRLDI
@@ -395,6 +406,9 @@ INTEGER(KIND=JPIM) :: MVAESEA
 INTEGER(KIND=JPIM) :: MVAELAN
 INTEGER(KIND=JPIM) :: MVAESOO
 INTEGER(KIND=JPIM) :: MVAEDES
+INTEGER(KIND=JPIM) :: MVAENUD
+INTEGER(KIND=JPIM) :: MVAESUL
+INTEGER(KIND=JPIM) :: MVAEVOL
 INTEGER(KIND=JPIM) :: MVGICFR
 INTEGER(KIND=JPIM) :: MVGSOUP
 INTEGER(KIND=JPIM) :: MVGIRUP
@@ -406,6 +420,11 @@ INTEGER(KIND=JPIM) :: MVUST
 INTEGER(KIND=JPIM) :: MVUSM
 INTEGER(KIND=JPIM) :: MVURM
 INTEGER(KIND=JPIM) :: MVUSD
+INTEGER(KIND=JPIM) :: MVUTG
+INTEGER(KIND=JPIM) :: MVUQG
+INTEGER(KIND=JPIM) :: MVUUG
+INTEGER(KIND=JPIM) :: MVUVG
+INTEGER(KIND=JPIM) :: MVUPG
 INTEGER(KIND=JPIM) :: MVREMTD
 INTEGER(KIND=JPIM) :: MVREMTU
 INTEGER(KIND=JPIM) :: MVRTRSW

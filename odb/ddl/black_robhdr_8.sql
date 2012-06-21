@@ -14,12 +14,12 @@ CREATE VIEW black_robhdr_8 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
          abnob, mapomm,                // r/o
          body.len,                     // r/o
-	     obstype,                  // r/o
-                     codetype,                // r/o
+	 obstype,                      // r/o
+         codetype,                     // r/o
 //	 obschar,                      // r/o
-                      insttype@hdr,       // r/o
-	     date,                     // r/o
-	     time,                     // r/o
+         insttype@hdr,                 // r/o
+	 date,                         // r/o
+	 time,                         // r/o
          status  UPDATED,              // possibly updated (in ECMA)
          blacklist  UPDATED,           // possibly updated (in ECMA)
          stalt,                        // r/o

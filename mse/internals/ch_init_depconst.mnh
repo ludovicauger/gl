@@ -14,6 +14,7 @@
 !!    ------
 !
 !!    Chemical constant will be read from
+!!    the general purpose input file . 
 !!
 !!       chemical molecular diffusivity MASS_MOL
 !!       molecular reactivity factor REA_FACT     

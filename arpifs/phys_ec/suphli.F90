@@ -41,10 +41,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOETHF   , ONLY : RTWAT    ,RTICE
-USE YOEPHLI  , ONLY : LPHYLIN   ,LENOPERT ,LRAISANEN,&
+USE YOEPHLI  , ONLY : LPHYLIN   ,LENOPERT ,LEPPCFLS, &
+ & LRAISANEN,&
  & RLPTRC   ,RLPAL1   ,RLPAL2   ,RLPBB    ,&
  & RLPCC    ,RLPDD    ,RLPMIXL  ,RLPBETA  ,&
- & RLPDRAG  ,RLPEVAP  ,RLPP00  
+ & RLPDRAG  ,RLPEVAP  ,RLPP00 
 USE YOERAD   , ONLY : LRRTM     , NOVLP
 USE YOMLUN   , ONLY : NULNAM
 USE YOMTLEVOL, ONLY : LTLEVOL
@@ -72,6 +73,11 @@ READ(NULNAM,NAMTLEVOL)
 !          -------------------------------------
 
 LENOPERT = .TRUE.
+
+!*         1.2 Processing of surface fields activated
+!          ------------------------------------------
+
+LEPPCFLS = .FALSE.
 
 !*         2.     SET CONSTANTS RELATED TO WATER MIXED PHASE
 !                 ------------------------------------------

@@ -127,7 +127,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "mxmaop.intfb.h"
+INTERFACE
+#include "mxmaop.h"
+END INTERFACE
+
 #include "mxptma.intfb.h"
 #include "mxture.intfb.h"
 #include "mxturs.intfb.h"

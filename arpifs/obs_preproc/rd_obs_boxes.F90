@@ -16,6 +16,7 @@ SUBROUTINE RD_OBS_BOXES
 !        D.Dent      00-09-01 : convert from MPE to MPL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      15-Feb-2005 New-style GOM arrays
+!        S Healy       11-May-2005 Namelist for setting NOBSPROF
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -27,7 +28,7 @@ USE YOMDIMO  , ONLY : NOBTOT  ,NOBTOTG   ,NACTIM  ,&
  & NOBNTVBP 
 USE YOMCT0   , ONLY : NSTOP    ,NPROC    ,NPRINTLEV,LALLOPR
 USE YOMMP    , ONLY : MYPROC
-USE YOMLUN   , ONLY : NULOUT   ,NULERR
+USE YOMLUN   , ONLY : NULOUT   ,NULERR   ,NULNAM
 USE YOMCOCTP , ONLY : NOOBST   ,NSATEM   ,NSCATT , NPAOB, & 
  & NPILOT  , NTEMP , NDRIBU, NSATOB , NAIREP , NSYNOP
 USE YOMECTAB , ONLY : NTSLPT   ,NTSLTOB  ,NTSLTOBOFF,NTSLTOBG ,&
@@ -35,9 +36,10 @@ USE YOMECTAB , ONLY : NTSLPT   ,NTSLTOB  ,NTSLTOBOFF,NTSLTOBG ,&
  & NTSLNTVOFF,NTSLSCA ,NTSLSCAOFF ,NTSLPROF
 USE YOMGLOBS , ONLY : NOBTOTP  ,NTSLTOBP
 USE YOMVAR   , ONLY : LTOVSCV  ,LTSCV
-USE MPL_MODULE
 
 IMPLICIT NONE
+
+#include "namnprof.h"
 
 INTEGER(KIND=JPIM) :: IOBTOTPAT(NPROC)
 INTEGER(KIND=JPIM) :: IOBSTYPAT(NPROC,NOOBST)
@@ -62,6 +64,7 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
 !*       1.    READ AND EXTRACT INFO FROM OBS_BOXES.
@@ -85,7 +88,16 @@ LL4DVAR = NSTOP > 1
 !--ODB-approach
 
 IDBINFO(:) =  0
+
+! Default number of profiles per ob-type
+
 NOBSPROFS(:) = 1
+
+! read in NOBSPROFS from namelist
+
+CALL POSNAM(NULNAM,'NAMNPROF')
+READ (NULNAM,NAMNPROF)
+
 ILROTYP = 1
 IUROTYP = NOOBST
 

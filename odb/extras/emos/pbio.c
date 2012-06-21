@@ -65,7 +65,7 @@ FILE* pbfp(long index) {
 // PBOPEN - Open file (from FORTRAN)
 //------------------------------------------------------------------------
 */
-#ifdef hpR64
+#if defined hpR64 || defined hpiaR64
 void pbopen_(fortint* unit,_fcd name,_fcd mode,fortint* iret,long l1,long l2) {
 #else
 void pbopen_(fortint* unit,_fcd name,_fcd mode,fortint* iret,fortint l1,fortint l2) {
@@ -156,7 +156,7 @@ char * namebuff, * modebuff;
 
     strcpy(flags,"");
 
-    *unit = 0;
+    *unit = (fortint) NULL;
     *iret = 0;
 
 /*
@@ -338,7 +338,7 @@ char * namebuff, * modebuff;
 
 }
 
-#ifdef hpR64
+#if (defined hpR64) || (defined hpiaR64)
 void pbopen(fortint* unit,_fcd name,_fcd mode,fortint* iret,long l1,long l2) {
 #else
 void pbopen(fortint* unit,_fcd name,_fcd mode,fortint* iret,fortint l1,fortint l2) {
@@ -722,7 +722,7 @@ void pbread3(fortint* unit,char* buffer,fortint* nbytes,fortint* iret) {
 //  oct_bin3
 //------------------------------------------------------------------------
 */
-static oct_bin3(int onum) {
+static int oct_bin3(int onum) {
 /*
 // Converts an integer to octal digits
 */

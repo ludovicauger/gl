@@ -5,7 +5,6 @@
 READONLY;
 
 SET $tslot = -1;
-SET $kset = 0;
 
 CREATE VIEW robody_gp_get_ssmi AS
 
@@ -18,7 +17,7 @@ CREATE VIEW robody_gp_get_ssmi AS
 
   FROM   timeslot_index, index, hdr, body
 
-  WHERE  timeslot == $tslot AND  kset = $kset
+  WHERE  timeslot == $tslot AND  sensor == 6 AND codetype == 215 AND obstype == 7
     AND  varno = $rawbt           // Brightness temp. i.e. 119
 //  AND  vertco_type = $tovs_cha  // Note: commented out for now
 ;

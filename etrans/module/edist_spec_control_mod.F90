@@ -31,6 +31,7 @@ SUBROUTINE EDIST_SPEC_CONTROL(PSPECG,KFDISTG,KFROM,KVSET,PSPEC)
 !     --------------
 !        Original : 2000-04-01
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. Hamdi      Feb. 2006 Phasing CY31
 
 !     ------------------------------------------------------------------
 
@@ -67,6 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('EDIST_SPEC_CONTROL_MOD:EDIST_SPEC_CONTROL',0,ZHOOK_HANDLE)
 II = 0
 !rgDO JM=0,R%NSMAX
+CALL GSTATS(1804,0)
 DO JM=0,RALD%NMSMAX
 !rg  DO JN=JM,R%NSMAX
   DO JN=0,DALD%NCPL2M(JM)/2-1
@@ -80,12 +82,12 @@ DO JM=0,RALD%NMSMAX
     II=II+4 
   ENDDO
 ENDDO
-
+CALL GSTATS(1804,1)
 !Distribute spectral array
 
 IFLDR = 0
 IFLDS = 0
-
+CALL GSTATS(812,0)
 DO JFLD=1,KFDISTG
 
   IBSET = KVSET(JFLD)
@@ -129,12 +131,15 @@ DO JFLD=1,KFDISTG
     PSPEC(IFLDR,:) = ZFLD(1:D%NSPEC2)
   ENDIF
 
+ENDDO
+CALL GSTATS(812,1)
   !Synchronize processors
+CALL GSTATS(787,0)
   IF( NPROC > 1 )THEN
     CALL MPL_BARRIER(CDSTRING='EDIST_SPEC_CONTROL:')
   ENDIF
+CALL GSTATS(787,1)
 
-ENDDO
 IF (LHOOK) CALL DR_HOOK('EDIST_SPEC_CONTROL_MOD:EDIST_SPEC_CONTROL',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------

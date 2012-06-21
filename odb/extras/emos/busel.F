@@ -51,28 +51,16 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
-     1          JSEC4=   2,JELEM=80000,JSUBS=400,JCVAL=150 ,JBUFL=64000,
-#ifdef JBPW_64
-     2          JBPW =  64,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#else
-     2          JBPW =  32,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#endif
-     3          JWORK=360000,JKEY=46)
+#include "bpar.h"
 C
-      COMMON /BCOMUNIT/ KNTN
-C
-      COMMON /BCOMEL/ NTDLEN,NTDLST(JELEM),NTDEXL,NTDEXP(JELEM)
-C
-C             NTDLEN - NUMBER OF DATA DESCRIPTORS IN SECTION 3
-C             NTDLST - LIST OF DATA DESCRIPTORS
-C             NTDEXL - NUMBER OF EXPANDED DATA DESCRIPTORS
-C             NTDEXP - LIST OF EXPANDED DATA DESCRIPTORS
-C
-C
+#include "bcomunit.h"
+#include "bcomel.h"
       DIMENSION  KTDLST(*),KTDEXP(*)
 C
 C
@@ -82,6 +70,7 @@ C*          1.  PUT LIST OF ELEMENTS FROM COMMON BLOCK
 C               --------------------------------------
 C               TO REQUESTED ARRAYS.
 C               --------------------
+      IF (LHOOK) CALL DR_HOOK('BUSEL',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
       KERR=0
@@ -97,5 +86,6 @@ C
       KTDEXP(I)=NTDEXP(I)
  102  CONTINUE
 C
+      IF (LHOOK) CALL DR_HOOK('BUSEL',1,ZHOOK_HANDLE)
       RETURN
       END

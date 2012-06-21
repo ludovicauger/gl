@@ -51,6 +51,7 @@ USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LELAM
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMCOSJR , ONLY : FALTSEL  ,FSURSEL  ,FSPALT   ,FSPSUR
 USE YEMCOSJR , ONLY : FUVB     ,FUVBSEL
 USE YOMMP    , ONLY : NPSP
@@ -59,6 +60,9 @@ USE YOM_YGFL , ONLY : YO3
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+
 !      -----------------------------------------------------------
 
 !*       1.    RESET REFERENCE COST FUNCTION TO 0.
@@ -89,7 +93,13 @@ FALTSEL(:,4)=1.0_JPRB
 
 !*          2.39  O3
 
-IF (YO3%LSPJB) FALTSEL(:,5)=1.0_JPRB
+IF (LECMWF) THEN
+  ! ky: and I am not sure that there is a reason to put an abor1 here
+  !     (I let ECMWF manage this piece of code).
+  !     No ABOR1 for MF configurations.
+  call abor1(' SUJR: I was not sure what to test here')
+ENDIF
+!!IF (YO3%LSPJB) FALTSEL(:,5)=1.0_JPRB
 
 !*          2.40 Mean wind in case of ALADIN
 

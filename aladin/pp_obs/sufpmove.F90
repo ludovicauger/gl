@@ -64,6 +64,7 @@ USE YOM_YGFL , ONLY : YGFL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R.Zaaboul     12-Dec-2003 CY28 phasing call to BROADCINT
 !        A.Bogatchev   08-Oct-2004 CY29 remove include  BROADCINT
+!        O.Spaniel     03-03-2006 CY31 Phasing
 !     ----------------------------------------------------------------------------
 #endif
 
@@ -152,7 +153,7 @@ ZGELOC(:,:)=-999999._JPRB
 IFILE=0
 LLINOR=.FALSE.
 CALL SUSPECA(IFILE,LLDATA,ZSPVOR,ZDUM,ZDUM,ZDUMGFL,ZSPSP,ZOROG, &
- & ZDUM,ZDUM,ZDUM,ZUB,ZVB,LLINOR)  
+ & ZDUM,ZDUM,ZUB,ZVB,LLINOR)  
 
 !*       1.2 CONVERT SPECTRAL PS & VOR TO GLOBAL GRIDPOINT FIELDS
 

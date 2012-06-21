@@ -33,7 +33,6 @@ SUBROUTINE COBSAD(KSTART,KPROF,KSTGLO,KPROFE,PGM,&
 !     C. Fischer   03-06-03 : add kprofe for LAM/Jo gridpoint scan
 !     M.Hamrud    03-08-01 : GFL introduction
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Y.Tremolet    18-Mar-2004 Option for model bias
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -42,10 +41,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA
 USE YOMSC2   , ONLY : NFLDOBB1
 USE YOMMP    , ONLY : NSLCORE  ,NASLB1
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0
-USE YOM_YGFL , ONLY : YGFL , YO3
-USE YOMVAR, ONLY: LMODERR
-USE MODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
-USE GRIDPOINT_FIELDS
+USE YOM_YGFL , ONLY : YGFL
 USE GOMS     , ONLY : NGOMGFL,YGOMGFL
 
 !    -------------------------------------------------------------------
@@ -69,11 +65,10 @@ CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK
 INTEGER(KIND=JPIM) :: ISLCORE(KPROF)
 
 INTEGER(KIND=JPIM) :: IEND, IENDC, &
- & ILEVO3, ILEVQ, ILEVT, ILEVU, ILEVV, &
+ & ILEVT, ILEVU, ILEVV, &
  & IOBB1GFL, JGFL, ILEVGFL, &
  & IOBB1SP, IOBB1T, IOBB1U, IOBB1V, IOBBUF1, &
- & IPCT, IST, ISTC, JLEV, JROF,IROF, iblk, &
- & IOBB1Q,IOBB1O3
+ & IPCT, IST, ISTC, JLEV, JROF,IROF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -136,6 +131,7 @@ DO JROF = IST , IEND
   IROF = NSLCORE(KSTGLO+JROF-1)
   ISLCORE(JROF)=IROF
 ENDDO
+
 !*       4.1   COPY
 !              WIND : MAP FACTOR (V.Casse)
 !              T and Q : if exist
@@ -173,53 +169,6 @@ DO JROF = IST , IEND
   IROF = ISLCORE(JROF)
   PGMVS(JROF,YT0%MSP) = PGMVS(JROF,YT0%MSP) + PB1(IROF,IOBB1SP)
 ENDDO
-
-! Add model bias
-! --------------
-IF (LMODERR.AND.NTYPE_MODERR==1) THEN
-  CALL ABOR1('COBSAD:NTYPE_MODERR==1 TEMPORARELY OUT OF ORDER')
-  IBLK=(KSTGLO-1)/NPROMA+1
-
-  IF (.NOT.ASSOCIATED(GPMODERR(1)%W_U)) CALL ABOR1('COBSAD: W_U not associated')
-  IF (.NOT.ASSOCIATED(GPMODERR(1)%W_V)) CALL ABOR1('COBSAD: W_V not associated')
-  IF (.NOT.ASSOCIATED(GPMODERR(1)%TEM)) CALL ABOR1('COBSAD: TEM not associated')
-  IF (.NOT.ASSOCIATED(GPMODERR(1)%HUM)) CALL ABOR1('COBSAD: HUM not associated')
-  IF (.NOT.ASSOCIATED(GPMODERR(1)%SPR)) CALL ABOR1('COBSAD: SPR not associated')
-  IF (.NOT.ASSOCIATED(GPMODERR(1)%OZN).AND.YO3%LACTIVE) &
-    & CALL ABOR1('COBSAD: OZN not associated')
-
-  DO JLEV = 1 , NFLEVG
-    ILEVU  = IOBB1U  + JLEV-1
-    ILEVV  = IOBB1V  + JLEV-1
-    ILEVT  = IOBB1T  + JLEV-1
-    ILEVQ  = IOBB1Q  + JLEV-1
-    ILEVO3 = IOBB1O3 + JLEV-1
-
-    DO JROF = IST , IEND
-      IROF = ISLCORE(JROF)
-
-      GPMODERR(1)%W_U(jrof,jlev,iblk) = GPMODERR(1)%W_U(jrof,jlev,iblk) &
-                                 & + PB1(IROF,ILEVU) * PGM(JROF)  
-      GPMODERR(1)%W_V(jrof,jlev,iblk) = GPMODERR(1)%W_V(jrof,jlev,iblk) &
-                                 & + PB1(IROF,ILEVV) * PGM(JROF)  
-
-      GPMODERR(1)%TEM(jrof,jlev,iblk) = GPMODERR(1)%TEM(jrof,jlev,iblk) &
-                                 & + PB1(IROF,ILEVT)
-      GPMODERR(1)%HUM(jrof,jlev,iblk) = GPMODERR(1)%HUM(jrof,jlev,iblk) &
-                                 & + PB1(IROF,ILEVQ)
-
-      IF (YO3%LACTIVE) THEN
-        GPMODERR(1)%OZN(jrof,jlev,iblk) = GPMODERR(1)%OZN(jrof,jlev,iblk) &
-                                   & + PB1(IROF,ILEVO3)
-      ENDIF
-    ENDDO
-  ENDDO
-
-  DO JROF = IST , IEND
-    IROF = ISLCORE(JROF)
-    GPMODERR(1)%SPR(jrof,iblk) = GPMODERR(1)%SPR(jrof,iblk) + PB1(IROF,IOBB1SP)
-  ENDDO
-ENDIF
 
 IF (LHOOK) CALL DR_HOOK('COBSAD',1,ZHOOK_HANDLE)
 

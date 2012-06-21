@@ -28,14 +28,16 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
+!!      Modified    01/2006 : sea flux parameterization.
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET,           &
-                                XRN, XH, XLE, XGFLUX, XRI,   &
+USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET, LCOEF,    &
+                                XRN, XH, XLE, XGFLUX,        &
+                                XRI, XCD, XCH, XCE,          &
                                 XT2M, XQ2M, XZON10M, XMER10M
 !
 IMPLICIT NONE
@@ -79,6 +81,18 @@ IF (N2M>=1) THEN
   XQ2M     = XUNDEF
   XZON10M  = XUNDEF
   XMER10M  = XUNDEF
+END IF
+!
+!* transfer coefficients
+!
+IF (LCOEF) THEN
+  ALLOCATE(XCD     (KLU))
+  ALLOCATE(XCH     (KLU))
+  ALLOCATE(XCE     (KLU))
+  !
+  XCD      = XUNDEF
+  XCH      = XUNDEF
+  XCE      = XUNDEF
 END IF
 !-------------------------------------------------------------------------------
 !

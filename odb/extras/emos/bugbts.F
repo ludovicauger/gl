@@ -63,84 +63,22 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
-     1          JSEC4=   2,JELEM=80000,JSUBS=400,JCVAL=150 ,JBUFL=64000,
-#ifdef JBPW_64
-     2          JBPW =  64,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#else
-     2          JBPW =  32,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#endif
-     3          JWORK=360000,JKEY=46)
+#include "bpar.h"
 C
-      COMMON /BCOMUNIT/ KNTN
-C
-      COMMON /BCOMWORK/ NBPW,NWPT,NBPT,NWPTB,NBPTB,NMASK(JBPW)
-     1,                 NVIND,RVIND,NBENP,NLTVNP,NWWP,NXXP,NYYP,NZZP,EPS
-C
-C             NBPW          -  NUMBER OF BITS PER COMPUTER WORD
-C             NWPT          -  WORD POINTER
-C             NBPT          -  BIT POINTER
-C             NWPTB         -  POINTER TO WORD AT THE BEGINING OF NEXT SECTION
-C             NBPTB         -  POINTER TO BIT AT THE BEGINING OF NEXT SECTION
-C             NMASK         -  BIT MASK ARRAY
-C             NVIND         -  MISSING VALUE INDICATOR (INTEGER)
-C             RVIND         -  MISSING VALUE INDICATOR (REAL)
-C             NBENP         -  PREVIOUS BUFR EDITION NUMBER
-C             NLTVNP        -  PREVIOUS LOCAL TABLE VERSION NUMBER
-C             NXXP          -  BUFR MASTER TABLE USED
-C             NYYP          -  VERSION NUMBER OF MASTER TABLE USED
-C             NZZP          -  VERSION NUMBER OF LOCAL TABLE USED
-C
-C
-      COMMON /BCOMTAB/ NTABBTR(JTAB),NTABBS (JTAB),NTABBRV(JTAB),
-     1                NTABBDW(JTAB),NTABDTR(JTAB),NTABDST(JTAB),
-     2                NTABDL (JTAB),NTABDSQ(JTAB*20),NTABP(64,255)
-C
-C             NTABBTR    - TABLE B,  TABLE REFERENCE              ARRAY
-C             NTABBS     - TABLE B,  SCALE                        ARRAY
-C             NTABBRF    - TABLE B,  REFERENCE VALUE              ARRAY
-C             NTABBDW    - TABLE B,  DATA WIDTH                   ARRAY
-C             NTABDTR    - TABLE D,  TABLE REFERENCE              ARRAY
-C             NTABDST    - TABLE D,  STARTING POINTERS            ARRAY
-C             NTABDL     - TABLE D,  LENGTHS                      ARRAY
-C             NTABDSQ    - TABLE D,  LIST OF SEQUENCE DESCRIPTORS ARRAY
-C
-C
-      COMMON /BCOMTABC / CTABBEN(JTAB),CTABBU (JTAB)
-C
-C             CTABBEN      -  TABLE B, ELEMENT NAME           ARRAY
-C             CTABBU       -  TABLE B, UNIT                   ARRAY
-C
-C
-C      COMMON /BCOMCT/ NREF(JCTAB)   ,NSTART(JCTAB) ,NLEN(JCTAB),
-C     1               NCODNUM(JCTST),NSTARTC(JCTST),
-C     2               NLENC(JCTST)
-C
-C             NREF      - TABLE C REFERENCE
-C             NSTART    - STARTING POINTERS TO ARRAY NCODNUM
-C             NLEN      - LENGTHS
-C             NCODNUM   - CODE/FLAG TABLE NUMBER
-C             NSTARTC   - STARTING POINTERS TO ARRAY CTEXT
-C             NLENC     - LENGTHS
-C
-C
-C      COMMON /BCOMCTC/ CTEXT(JCTEXT)
-C
-C             CTEXT     - TEXT IN CODE/FLAG TABLES
-C
-C
-      COMMON /BCOMROOT/ CROOT
-C
-C            CROOT    -  PATH FOR BUFR TABLES
-C
-C
+#include "bcomunit.h"
+#include "bcomwork.h"
+#include "bcomtab.h"
+#include "bcomtabc.h"
+#include "bcomroot.h"
       CHARACTER*256 YTAB ,YTAC ,YTAD
       CHARACTER*11  YTABB,YTABC,YTABD
-      CHARACTER    CTABBEN*64,CTABBU*24,CTEXT*64
-      CHARACTER*256 CROOT
+      CHARACTER    CTEXT*64
 C
       LOGICAL*4  OPN
 C
@@ -152,8 +90,10 @@ C     ------------------------------------------------------------------
 C
 C*          1.   GET BUFR TABLES/LOCAL BUFR TABLES.
 C                ----------------------------------
+      IF (LHOOK) CALL DR_HOOK('BUGBTS',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
+      IF( KERR.NE.0 .AND. LHOOK) CALL DR_HOOK('BUGBTS',1,ZHOOK_HANDLE)
       IF( KERR.NE.0) RETURN
 C
 C*          2.   SET UP BUFR TABLE FILE NAME.
@@ -202,7 +142,10 @@ C
 C
          IF(OFIRST) THEN
             IF(IWW.EQ.NWWP.AND.IXX.EQ.NXXP.AND.IYY.EQ.NYYP.AND.
-     1         IZZ.EQ.NZZP) RETURN
+     1         IZZ.EQ.NZZP) THEN
+               IF (LHOOK) CALL DR_HOOK('BUGBTS',1,ZHOOK_HANDLE)
+               RETURN
+            ENDIF
          END IF
 C
          OFIRST=.TRUE.
@@ -332,6 +275,7 @@ C
       CLOSE(UNIT=IUNIT,IOSTAT=IOS,ERR=620)
 C
 C
+      IF (LHOOK) CALL DR_HOOK('BUGBTS',1,ZHOOK_HANDLE)
       RETURN
 C     ----------------------------------------------------------------
  400  CONTINUE
@@ -340,6 +284,7 @@ C
       WRITE(KNTN,'(A,1X,I3)') 'BUGBTS: IOS ',IOS
       CALL BUERR(KERR)
       OFIRST=.FALSE.
+      IF (LHOOK) CALL DR_HOOK('BUGBTS',1,ZHOOK_HANDLE)
       RETURN
 C
  410  CONTINUE
@@ -348,6 +293,7 @@ C
       WRITE(KNTN,'(A,1X,I3)') 'BUGBTS: IOS ',IOS
       CALL BUERR(KERR)
       OFIRST=.FALSE.
+      IF (LHOOK) CALL DR_HOOK('BUGBTS',1,ZHOOK_HANDLE)
       RETURN
 C
  420  CONTINUE
@@ -356,6 +302,7 @@ C
       WRITE(KNTN,'(A,1X,I3)') 'BUGBTS: IOS ',IOS
       CALL BUERR(KERR)
       OFIRST=.FALSE.
+      IF (LHOOK) CALL DR_HOOK('BUGBTS',1,ZHOOK_HANDLE)
       RETURN
 C     ----------------------------------------------------------------
 C500  CONTINUE
@@ -388,6 +335,7 @@ C
       WRITE(KNTN,'(A,1X,I3)') 'BUGBTS: IOS ',IOS
       CALL BUERR(KERR)
       OFIRST=.FALSE.
+      IF (LHOOK) CALL DR_HOOK('BUGBTS',1,ZHOOK_HANDLE)
       RETURN
 C
  610  CONTINUE
@@ -396,6 +344,7 @@ C
       WRITE(KNTN,'(A,1X,I3)') 'BUGBTS: IOS ',IOS
       CALL BUERR(KERR)
       OFIRST=.FALSE.
+      IF (LHOOK) CALL DR_HOOK('BUGBTS',1,ZHOOK_HANDLE)
       RETURN
 C
  620  CONTINUE
@@ -404,6 +353,7 @@ C
       WRITE(KNTN,'(A,1X,I3)') 'BUGBTS: IOS ',IOS
       CALL BUERR(KERR)
       OFIRST=.FALSE.
+      IF (LHOOK) CALL DR_HOOK('BUGBTS',1,ZHOOK_HANDLE)
       RETURN
 C     -----------------------------------------------------------------
 C

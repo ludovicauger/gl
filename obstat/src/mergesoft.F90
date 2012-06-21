@@ -34,7 +34,7 @@ if (insdef/=insdef2) print*,'mergesoft warning: stat number diff'
 
 ! Non-sorting version: scan all soft stats and merge.
 !                      search for matching block, skip if not found.
-print*,'mergesoft: insdef,insdef2 ',insdef,insdef2
+!print*,'mergesoft: insdef,insdef2 ',insdef,insdef2
 insdefsuper=insdef+insdef2
 sta1_loop: do js=1,insdef
 
@@ -125,25 +125,24 @@ if (.not.ldmerge) return   ! do not actually merge if only checking is needed
 do js=1,insdef
   is2=ipointer_set2(js)
   if (is2 /= -999) then
-    print*,'mergesoft: statdef1 no.',js,' matched with statdef2 no.',is2
     if ((sta(js)%kind==1).or.(sta(js)%kind==2).or.(sta(js)%kind==3).or. &
         (sta(js)%kind==5).or.(sta(js)%kind==6)) then
-      sta(js)%pop(:,:)=sta(js)%pop(:,:)+sta2(is2)%pop(:,:)
-      sta(js)%stat(:,:,idxmin)=min(sta(js)%stat(:,:,idxmin), &
-                                   sta2(is2)%stat(:,:,idxmin))
-      sta(js)%stat(:,:,idxmax)=max(sta(js)%stat(:,:,idxmax), &
-                                   sta2(is2)%stat(:,:,idxmax))
-      sta(js)%stat(:,:,idxavg)=sta(js)%stat(:,:,idxavg) &
-                               +sta2(is2)%stat(:,:,idxavg)
-      sta(js)%stat(:,:,idxrms)=sta(js)%stat(:,:,idxrms) &
-                               +sta2(is2)%stat(:,:,idxrms)
+      sta(js)%pop(:,:,:,:)=sta(js)%pop(:,:,:,:)+sta2(is2)%pop(:,:,:,:)
+      sta(js)%stat(:,:,:,:,idxmin)=min(sta(js)%stat(:,:,:,:,idxmin), &
+                                   sta2(is2)%stat(:,:,:,:,idxmin))
+      sta(js)%stat(:,:,:,:,idxmax)=max(sta(js)%stat(:,:,:,:,idxmax), &
+                                   sta2(is2)%stat(:,:,:,:,idxmax))
+      sta(js)%stat(:,:,:,:,idxavg)=sta(js)%stat(:,:,:,:,idxavg) &
+                               +sta2(is2)%stat(:,:,:,:,idxavg)
+      sta(js)%stat(:,:,:,:,idxrms)=sta(js)%stat(:,:,:,:,idxrms) &
+                               +sta2(is2)%stat(:,:,:,:,idxrms)
 
       ! Reset auxiliary soft stats (for security)
-      sta2(is2)%pop(:,:)=0.
-      sta2(is2)%stat(:,:,idxmin)=zhuge
-      sta2(is2)%stat(:,:,idxmax)=-zhuge
-      sta2(is2)%stat(:,:,idxavg)=0.
-      sta2(is2)%stat(:,:,idxrms)=0.
+      sta2(is2)%pop(:,:,:,:)=0
+      sta2(is2)%stat(:,:,:,:,idxmin)=zhuge
+      sta2(is2)%stat(:,:,:,:,idxmax)=-zhuge
+      sta2(is2)%stat(:,:,:,:,idxavg)=0.
+      sta2(is2)%stat(:,:,:,:,idxrms)=0.
     else
       print*,'mergesoft: merge not applicable to statdef no.',js
     endif

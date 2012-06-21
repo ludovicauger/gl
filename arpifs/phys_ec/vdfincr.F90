@@ -1,6 +1,6 @@
 SUBROUTINE VDFINCR(KIDIA  , KFDIA  , KLON   , KLEV   , KTOP   , PTMST  , &
  & PUM1   , PVM1   , PSLGM1 , PTM1   , PQTM1  , PAPHM1 , PGEOM1 , &
- & PCFM   , PUDIF  , PVDIF  , PSLGDIF, PQTDIF , &
+ & PCFM   , PUDIF  , PVDIF  , PUCURR , PVCURR , PSLGDIF, PQTDIF , &
  & PVOM   , PVOL   , PSLGE  , PQTE   , PSLGEWODIS, &
  & PVDIS  , PSTRTU , PSTRTV)  
 !     ------------------------------------------------------------------
@@ -11,7 +11,9 @@ SUBROUTINE VDFINCR(KIDIA  , KFDIA  , KLON   , KLEV   , KTOP   , PTMST  , &
 !     A.C.M. BELJAARS  18/01/90   DERIVED FROM VDIFF (CY34)
 !     A.C.M. BELJAARS  26/03/90   OBUKHOV-L UPDATE
 !     M. Ko"hler        3/12/2004 Conserved variables (qt and slg)
-
+!     OCEAN CURRENT B.C.    ACMB          12/11/02.
+!     P. Lopez         02/06/2005 Removed option for linearized
+!                                 physics (now called separately)
 !     PURPOSE
 !     -------
 
@@ -46,6 +48,8 @@ SUBROUTINE VDFINCR(KIDIA  , KFDIA  , KLON   , KLEV   , KTOP   , PTMST  , &
 !     *PCFM*         PROP. TO EXCH. COEFF. FOR MOMENTUM (C-STAR IN DOC.)
 !     *PUDIF*        U-DOUBLE TILDE DEVIDED BY ALFA
 !     *PVDIF*        V-DOUBLE TILDE DEVIDED BY ALFA
+!     *PUCURR*       U-OCEAN CURRENT
+!     *PVCURR*       V-OCEAN CURRENT
 
 !     UPDATED PARAMETERS (REAL):
 
@@ -75,10 +79,8 @@ SUBROUTINE VDFINCR(KIDIA  , KFDIA  , KLON   , KLEV   , KTOP   , PTMST  , &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMCST   , ONLY : RG       ,RCPD
-USE YOETHF   , ONLY : RVTMP2
+USE YOMCST   , ONLY : RG
 USE YOEVDF   , ONLY : RVDIFTS
-USE YOEPHLI  , ONLY : LPHYLIN
 
 IMPLICIT NONE
 
@@ -101,6 +103,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOM1(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCFM(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUDIF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDIF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSLGDIF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQTDIF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVOM(KLON,KLEV) 
@@ -148,10 +152,6 @@ ENDDO
 
 !*         2.1  VERTICAL LOOP
 
-!--------------------------------
-! In linear model ZQT is humidity
-!--------------------------------
-
 DO JK=KTOP,KLEV
   DO JL=KIDIA,KFDIA
 
@@ -169,8 +169,6 @@ DO JK=KTOP,KLEV
     PQTDIF(JL,JK)  =   PQTDIF(JL,JK) + ZTPFAC3 * PQTM1(JL,JK)
     PQTE(JL,JK)    = ( PQTDIF(JL,JK) - PQTM1(JL,JK) ) * ZCONS1
 
-    IF (.NOT. LPHYLIN) THEN 
-
 !----------------------------------------------------
 !  MPBL - Liquid water static energy
 !    Input:  PSLGDIF liquid static energy first guess
@@ -182,34 +180,17 @@ DO JK=KTOP,KLEV
       PSLGE(JL,JK)     = ( PSLGDIF(JL,JK) + ZLODIS - PSLGM1(JL,JK) ) * ZCONS1
       PSLGEWODIS(JL,JK)= ( PSLGDIF(JL,JK)          - PSLGM1(JL,JK) ) * ZCONS1
 
-    ELSE 
-
-!-------------------------------------------------
-!  Linear model - 
-!    Input:  PSLGDIF dry static energy first guess
-!            PQTDIF  humidity first guess
-!            PSLGM1  temperature profile last timestep
-!    Output: PSLGE  temperature tendency
-!------------------------------------------
-
-      PSLGDIF(JL,JK)   =  PSLGDIF(JL,JK) + ZTPFAC3 * PSLGM1(JL,JK)
-      PSLGE(JL,JK)     =((PSLGDIF(JL,JK)+ZLODIS-PGEOM1(JL,JK))&
-       & /(RCPD*(1.0_JPRB+RVTMP2*PQTDIF(JL,JK)))-PTM1(JL,JK))*ZCONS1  
-      PSLGEWODIS(JL,JK)=((PSLGDIF(JL,JK)       -PGEOM1(JL,JK))&
-       & /(RCPD*(1.0_JPRB+RVTMP2*PQTDIF(JL,JK)))-PTM1(JL,JK))*ZCONS1  
-
-    ENDIF  ! LPHYLIN
-
   ENDDO
 ENDDO
 
 !*         2.2  COMPUTE SURFACE STRESSES AND COPY DISSIPATION
 
 DO JL=KIDIA,KFDIA
-  PSTRTU(JL,KLEV) = ZCONS2*PCFM(JL,KLEV)*PUDIF(JL,KLEV)
-  PSTRTV(JL,KLEV) = ZCONS2*PCFM(JL,KLEV)*PVDIF(JL,KLEV)
+  PSTRTU(JL,KLEV)=ZCONS2*PCFM(JL,KLEV)*(PUDIF(JL,KLEV)-PUCURR(JL)*ZTPFAC2)
+  PSTRTV(JL,KLEV)=ZCONS2*PCFM(JL,KLEV)*(PVDIF(JL,KLEV)-PVCURR(JL)*ZTPFAC2)
   PVDIS(JL)       = ZCONS2*ZVIDIS(JL)
 ENDDO
+
 
 
 IF (LHOOK) CALL DR_HOOK('VDFINCR',1,ZHOOK_HANDLE)

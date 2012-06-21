@@ -50,13 +50,23 @@ INTEGER                         :: JL        ! loop counter on layers
 INTEGER                         :: JP        ! loop counter on patches
 INTEGER                         :: ISNOW     ! patch number where permanent snow is
 !
-REAL, DIMENSION(:,:),ALLOCATABLE:: ZWGI_MAX  ! maximum soil ice in ISBA 2-L or 3-L
+REAL, DIMENSION(:), ALLOCATABLE :: ZWGTOT    ! total water content
 REAL, DIMENSION(:), ALLOCATABLE :: ZDW       ! variation of water in soil
-REAL, DIMENSION(:), ALLOCATABLE :: ZTAU      ! typical time of additional freezing/melting
-REAL, DIMENSION(:), ALLOCATABLE :: ZGFLUX    ! approximated ground flux
-REAL, DIMENSION(:), ALLOCATABLE :: ZZSFREEZE ! altitude where soil freezes
+REAL, DIMENSION(:), ALLOCATABLE :: ZZSFREEZE ! altitude where soil temperature equals XTT
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZWGI_CLIM_GRAD ! ice content vertical gradient
 !
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: ZTG_LS! temperature on initial orography
+!
+REAL                            :: ZGRADX = 5.E-4 ! slope of ice content gradient
+REAL                            :: ZH0    = 5.E-1 ! constant used to define ice content gradient
+!-------------------------------------------------------------------------------------
+!
+!*      1.0    Ice content climatologic gradient
+!
+ALLOCATE(ZWGI_CLIM_GRAD (SIZE(XWG,1),SIZE(XWG,2),SIZE(XWG,3)))
+!
+ZWGI_CLIM_GRAD(:,:,:) = ZGRADX * EXP( - XDG(:,:,:) / ZH0 )
 !-------------------------------------------------------------------------------------
 !
 !*      1.1    Temperature profile
@@ -75,134 +85,87 @@ END DO
 !
 !*      1.2    Water and ice in the soil
 !
-ALLOCATE(ZZSFREEZE(SIZE(XWG,1)))
-ALLOCATE(ZGFLUX   (SIZE(XWG,1)))
-ALLOCATE(ZDW      (SIZE(XWG,1)))
-ALLOCATE(ZTAU     (SIZE(XWG,1)))
+ALLOCATE(ZZSFREEZE      (SIZE(XWG,1)))
+ALLOCATE(ZWGTOT         (SIZE(XWG,1)))
+ALLOCATE(ZDW            (SIZE(XWG,1)))
 !
 !* general case
 !
 DO JP=1,SIZE(XWG,3)
-  ! altitude where deep soil freezes (diurnal surface response is not treated)
-  ZZSFREEZE = XZS
   !
-  WHERE (XTG(:,NGROUND_LAYER,JP)/=XUNDEF) &
-  ZZSFREEZE(:) = XZS + (XTT - XTG(:,NGROUND_LAYER,JP)) / XT_CLIM_GRAD
-  !
-  ! idealized ground flux at the surface for freezing or melting
-  ! (deep soil temperature is taken to estimate mean air temperature)
-  ZGFLUX = 0.
-  WHERE (XTG(:,1,JP)/=XUNDEF) &
-  ZGFLUX(:) = (XTG(:,1,JP)-XTT) * 5. ! DT * 5 W/m2/K
-  !
-  ! characteristic time of additional freezing/melting
-  ! (depends on difference of orography)
-  ZTAU(:) = 0.
-  WHERE ( (XZS-ZZSFREEZE)*(XZS_LS-ZZSFREEZE)>0. )
-    ZTAU(:) = (7.*XDAY) * MIN(ABS(XZS(:)-XZS_LS(:)   )/1000.,1.)
-  ELSEWHERE
-    ZTAU(:) = (7.*XDAY) * MIN(ABS(XZS(:)-ZZSFREEZE(:))/1000.,1.)
-  END WHERE
-  !
-  !* loop on soil layers
-  DO JL=1,NGROUND_LAYER
-  ! additional quantity of water frozen or ice melted
+  DO JL=1,SIZE(XTG,2)
+    !
     ZDW(:) = 0.
-    IF (JL==1) THEN
-      WHERE(XDG(:,JL,JP)/=XUNDEF) &
-      ZDW(:) = ZGFLUX(:) * ZTAU(:) / (XRHOLW * XLMTT * (XDG(:,JL,JP)               ))
-    ELSE
-      WHERE(XDG(:,JL,JP)/=XUNDEF .AND. XDG(:,JL,JP)>XDG(:,JL-1,JP)) &
-      ZDW(:) = ZGFLUX(:) * ZTAU(:) / (XRHOLW * XLMTT * (XDG(:,JL,JP)-XDG(:,JL-1,JP)))
-    END IF
-  ! physical limit on quantity of water frozen
-    WHERE (ZGFLUX<0.) ZDW(:) = MAX( -XWG (:,JL,JP) + XWGMIN , ZDW(:) )
-  ! physical limit quantity of ice melted
-    WHERE (ZGFLUX>0.) ZDW(:) = MIN(  XWGI(:,JL,JP)          , ZDW(:) )
-  ! update of soil water and ice
-    XWG (:,JL,JP) = XWG (:,JL,JP) + ZDW(:)
-    XWGI(:,JL,JP) = XWGI(:,JL,JP) - ZDW(:)
-  ! update of energy flux available for deeper layers
-  ! (removes energy that has been used in the present layer)
-    IF (JL==1) THEN
-      WHERE (ZGFLUX(:)<0. .AND. ZTAU(:)>0) ZGFLUX(:) = MIN (0.,ZGFLUX(:)-ZDW(:)/ZTAU(:)        &
-                               *(XRHOLW * XLMTT * XDG(:,JL,JP)))
- 
-      WHERE (ZGFLUX(:)>0. .AND. ZTAU(:)>0.) ZGFLUX(:) = MAX (0.,ZGFLUX(:)-ZDW(:)/ZTAU(:)        &
-                               *(XRHOLW * XLMTT * XDG(:,JL,JP)))
-    ELSE IF (JL<NGROUND_LAYER) THEN
-      WHERE (ZGFLUX(:)<0. .AND. ZTAU(:)>0.) ZGFLUX(:) = MIN (0.,ZGFLUX(:)-ZDW(:)/ZTAU(:)        &
-                               *(XRHOLW * XLMTT * (XDG(:,JL,JP)-XDG(:,JL-1,JP))))
- 
-      WHERE (ZGFLUX(:)>0. .AND. ZTAU(:)>0.) ZGFLUX(:) = MAX (0.,ZGFLUX(:)-ZDW(:)/ZTAU(:)        &
-                               *(XRHOLW * XLMTT * (XDG(:,JL,JP)-XDG(:,JL-1,JP))))
-    END IF 
+    ! altitude where deep soil freezes (diurnal surface response is not treated)
+    ZZSFREEZE(:) = XZS + (XTT - XTG(:,JL,JP)) / XT_CLIM_GRAD
+    !
+    WHERE(XTG(:,JL,JP)/=XUNDEF .AND. ZTG_LS(:,JL,JP) < XTT .AND. XZS <= XZS_LS .AND. XZS > ZZSFREEZE) 
+       ZDW(:) = ZWGI_CLIM_GRAD(:,JL,JP) * (XZS - XZS_LS)
+    ENDWHERE
+    !
+    WHERE(XTG(:,JL,JP)/=XUNDEF .AND. ZTG_LS(:,JL,JP) < XTT .AND. XZS <= XZS_LS .AND. XZS <= ZZSFREEZE) 
+       ZDW(:) = ZWGI_CLIM_GRAD(:,JL,JP) * (ZZSFREEZE - XZS_LS) + ZGRADX * (XZS - ZZSFREEZE)
+    ENDWHERE
+    !
+    WHERE(XTG(:,JL,JP)/=XUNDEF .AND. ZTG_LS(:,JL,JP) < XTT .AND. XZS > XZS_LS ) 
+       ZDW(:) = ZWGI_CLIM_GRAD(:,JL,JP) * (XZS - XZS_LS)
+    ENDWHERE
+    !
+    WHERE(XTG(:,JL,JP)/=XUNDEF .AND. ZTG_LS(:,JL,JP) >= XTT .AND. XZS > XZS_LS)
+       ZDW(:) = ZWGI_CLIM_GRAD(:,JL,JP) * (XZS - ZZSFREEZE)
+    ENDWHERE
+    !
+    WHERE(XTG(:,JL,JP)/=XUNDEF .AND. ZTG_LS(:,JL,JP) >= XTT .AND. XZS <= XZS_LS) &
+    ZDW(:) = ZGRADX * (XZS - XZS_LS)
+    !
+    ZWGTOT(:) = XWG(:,JL,JP) + XWGI(:,JL,JP)
+    !
+    XWGI(:,JL,JP) = XWGI(:,JL,JP) + ZDW(:)
+    XWG (:,JL,JP) = XWG (:,JL,JP) - ZDW(:)
+    !
+    WHERE (XWGI(:,JL,JP) < 0.) 
+       XWGI(:,JL,JP) = 0.
+       XWG (:,JL,JP) = ZWGTOT(:)
+    END WHERE
+    !
+    WHERE (XWG(:,JL,JP) < XWGMIN)
+       XWG (:,JL,JP) = XWGMIN
+       XWGI(:,JL,JP) = ZWGTOT(:) - XWGMIN
+    END WHERE
+    !
+    WHERE (XTG(:,JL,JP)/=XUNDEF .AND. XWG(:,JL,JP) > XWGMIN .AND. XWGI(:,JL,JP) > 0. .AND. XZS > XZS_LS) &
+       XTG(:,JL,JP) = MIN(XTT,ZTG_LS(:,JL,JP))
+    WHERE (XTG(:,JL,JP)/=XUNDEF .AND. XTG(:,JL,JP) > XTT .AND. XWGI(:,JL,JP) > 0. .AND. XZS <= XZS_LS) &
+       XTG(:,JL,JP) = MAX(XTT,ZTG_LS(:,JL,JP))
+    WHERE (XTG(:,JL,JP)/=XUNDEF .AND. XTG(:,JL,JP) < XTT .AND. XWGI(:,JL,JP) == 0. .AND. XZS <= XZS_LS) &
+       XTG(:,JL,JP) = XTT
+    !   
   END DO
+  !
 END DO
 !
 !* limits in force-restore case
 !
-IF (CISBA=='2-L' .OR. CISBA=='3-L') THEN 
-  ALLOCATE(ZWGI_MAX (SIZE(XWG,1),SIZE(XWG,3)))
+IF (CISBA=='3-L') THEN 
   DO JP=1,SIZE(XWG,3)
-    ZWGI_MAX(:,JP) = MIN(0.40/XDG(:,2,JP),1.) * XWSAT(:,2)
-  END DO
-!* second water reservoir: limit of soil ice to upper 40cm of soil
-  DO JP=1,SIZE(XWG,3)
-    WHERE (XWGI(:,2,JP) /= XUNDEF)
-      ZDW(:) = MAX( 0.,  XWGI(:,2,JP) - ZWGI_MAX(:,JP)  )
-      XWG (:,2,JP) = XWG (:,2,JP) + ZDW(:)
-      XWGI(:,2,JP) = XWGI(:,2,JP) - ZDW(:)
-    END WHERE
-!* third water reservoir: no ice
-    IF (CISBA=='3-L') THEN 
-      WHERE (XWGI(:,3,JP) /= XUNDEF)
-        XWG (:,3,JP)  = XWG(:,3,JP) + XWGI(:,3,JP)
-        XWGI(:,3,JP)  = 0.
-      END WHERE
-    END IF
+     WHERE (XWGI(:,3,JP) /= XUNDEF)
+       XWG (:,3,JP)  = XWG(:,3,JP) + XWGI(:,3,JP)
+       XWGI(:,3,JP)  = 0.
+       XTG (:,3,JP)  = ZTG_LS(:,3,JP)
+     END WHERE
   END DO
 END IF
 !
 DEALLOCATE(ZZSFREEZE)
-DEALLOCATE(ZGFLUX   )
+DEALLOCATE(ZWGI_CLIM_GRAD)
+DEALLOCATE(ZWGTOT   )
 DEALLOCATE(ZDW      )
-DEALLOCATE(ZTAU     )
 !
 !* masks where fields are not defined
 WHERE (XTG(:,:,:) == XUNDEF)
   XWG (:,:,:) = XUNDEF
   XWGI(:,:,:) = XUNDEF
 END WHERE
-!
-!-------------------------------------------------------------------------------------
-!
-!*      1.3    Coherence between temperature and water/ice
-!
-!IF (CISBA/='2-L' .AND. CISBA/='3-L') THEN
-!  WHERE (XWG /= XUNDEF .AND. XWG> XWGMIN .AND. XWGI >0.) XTG = XTT
-!  WHERE (XWG /= XUNDEF .AND. XWG==XWGMIN .AND. XWGI >0.) XTG = MIN (XTT, XTG)
-!  WHERE (XWG /= XUNDEF .AND. XWG> XWGMIN .AND. XWGI==0.) XTG = MAX (XTT, XTG)
-!ELSE
-!  DO JP=1,SIZE(XWG,3)
-!  !* first layer
-!    WHERE (XWG(:,1,JP) /= XUNDEF .AND. XWG(:,1,JP)> XWGMIN .AND. XWGI(:,1,JP) >0.) &
-!    XTG(:,1,JP) = MIN(MAX(XTG(:,1,JP),XTT-2.),XTT+2.)
-!    WHERE (XWG(:,1,JP) /= XUNDEF .AND. XWG(:,1,JP)==XWGMIN .AND. XWGI(:,1,JP) >0.) &
-!    XTG(:,1,JP) = MIN (XTT, XTG(:,1,JP))
-!    WHERE (XWG(:,1,JP) /= XUNDEF .AND. XWG(:,1,JP)> XWGMIN .AND. XWGI(:,1,JP)==0.) &
-!    XTG(:,1,JP) = MAX (XTT, XTG(:,1,JP))
-!    !* second layer: can be negative with liquid water if maximum of ice reached
-!    WHERE (XWG(:,2,JP) /= XUNDEF .AND. XWGI(:,2,JP)==ZWGI_MAX(:,JP)) &
-!    XTG(:,2,JP) = MIN (XTT, XTG(:,2,JP))
-!    WHERE (XWG(:,2,JP) /= XUNDEF .AND. XWG(:,2,JP)>XWGMIN .AND. XWGI(:,2,JP) >0.  &
-!                                 .AND. XWGI(:,2,JP)<ZWGI_MAX(:,JP))               &
-!    XTG(:,2,JP) = MIN(MAX(XTG(:,2,JP),XTT-2.),XTT+2.)
-!    WHERE (XWG(:,2,JP) /= XUNDEF .AND. XWG(:,2,JP)> XWGMIN .AND. XWGI(:,2,JP)==0.) &
-!    XTG(:,2,JP) = MAX (XTT, XTG(:,2,JP))
-!  END DO
-!  DEALLOCATE(ZWGI_MAX)
-!END IF
 !
 !-------------------------------------------------------------------------------------
 !
@@ -219,7 +182,6 @@ CALL PREP_PERM_SNOW(TSNOW,XTG(:,:,ISNOW),XVEGTYPE_PATCH(:,:,ISNOW),ISNOW)
 !
 !*      2.     Deallocation of large-scale orography
 !
-DEALLOCATE(XZS_LS)
 DEALLOCATE(ZTG_LS)
 !
 !-------------------------------------------------------------------------------------

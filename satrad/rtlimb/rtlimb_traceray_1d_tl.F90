@@ -1,6 +1,7 @@
 !+++++++++++++++++++++++++++++++++++++++++++++++++++++
 Subroutine rtlimb_traceray_1d_tl(&
          errorstatus,  & ! out
+         id_inst,      & ! in
          nprofiles,    & ! in
          nlevels,      & ! in
          nftan,        & ! in
@@ -21,11 +22,15 @@ Subroutine rtlimb_traceray_1d_tl(&
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0   15/01/2004  Original - Niels Bormann
+  !        19/12/2005  Modifications for MLS  (N. Bormann)
 
   Use rtlimb_const, Only :     &
         errorstatus_success,   &
         errorstatus_info,      &
         errorstatus_fatal,     &
+        inst_id_mipas,         &
+        inst_id_mls,           &
+        inst_name,             &
         tref,                  &
         atmb,                  &
         runi,                  &
@@ -58,6 +63,7 @@ Subroutine rtlimb_traceray_1d_tl(&
 #include "rtlimb_g_lat.h"
 #include "rtlimb_e_rad.h"
 
+  Integer(Kind=jpim),  Intent(in)  :: id_inst
   Integer(Kind=jpim),  Intent(in)  :: nprofiles
   Integer(Kind=jpim),  Intent(in)  :: nlevels   ! Number of levels per profile
   Integer(Kind=jpim),  Intent(in)  :: nftan
@@ -187,16 +193,28 @@ Subroutine rtlimb_traceray_1d_tl(&
         &       / prof%t( i_r  )
 
       ! refractivity
-      sigma2 = (1342.5_jprb*0.0001_jprb)**2
-      refrac( i,iprof ) =                                                    &
-        &  1.0E-8_jprb * prof%p( i_r ) / atmb                                &
-        &  * tref / prof%t( i_r )                                            &
-        &  *  (    8342.54_jprb                                              &
-        &       + 2406147.0_jprb / ( 130.0_jprb - sigma2 )                   &
-        &       +   15998.0_jprb / (  38.9_jprb - sigma2 )    )
+      Select Case (id_inst)
+        Case (inst_id_mipas)
+          sigma2 = (1342.5_jprb*0.0001_jprb)**2
+          refrac( i,iprof ) =                                                &
+            &  1.0E-8_jprb * prof%p( i_r ) / atmb                            &
+            &  * tref / prof%t( i_r )                                        &
+            &  *  (    8342.54_jprb                                          &
+            &       + 2406147.0_jprb / ( 130.0_jprb - sigma2 )               &
+            &       +   15998.0_jprb / (  38.9_jprb - sigma2 )    )
 !   K&L Water Vapour correction only appropriate for 405-644nm, so comment out
-!       &  - 1.0E-8 * WPP * ( 3.7345 - 0.0401 * sigma2 )
-!       WPP - water vapour partial presure [mb]
+!           &  - 1.0E-8 * WPP * ( 3.7345 - 0.0401 * sigma2 )
+!           WPP - water vapour partial presure [mb]
+        Case (inst_id_mls)
+          refrac( i,iprof ) = (7.76e-5_jprb * prof%p( i_r ) / prof%t( i_r )) &
+            * ( 1._jprb + 4810._jprb * prof%q( i_r )/1.6079272e+6_jprb/prof%t( i_r ))
+        Case Default
+         errorstatus(:) = errorstatus_fatal
+         Write( errMessage,                                              &
+                '( "no refractivity implemented for ", A)' ) inst_name(id_inst)
+         Call Rtlimb_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+         Return
+      End Select
 
     End Do
 
@@ -312,7 +330,7 @@ Subroutine rtlimb_traceray_1d_tl(&
     If ( lcalc_z ) Then
 
       Allocate(prof_tl%zg(prof%nlevels), stat=alloc_status(1))
-
+     prof_tl%zg = 0._jprb
       If( Any( alloc_status(:) /= 0 ) ) Then
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "allocation of tl-zg for profile ",i2)' ) iprof 
@@ -367,17 +385,30 @@ Subroutine rtlimb_traceray_1d_tl(&
         & * prof_tl%t( i_r )
 
       ! refractivity
-      sigma2 = (1342.5_jprb*0.0001_jprb)**2
-      refrac_tl( i ) =    &
-        & - 1.0E-8_jprb * prof%p( i_r ) / atmb                &
-        & * tref * prof_tl%t( i_r )                   & 
-        & /(prof%t( i_r ) * prof%t( i_r ))      &
-        & *  (    8342.54_jprb                                                 &
-        &    + 2406147.0_jprb / ( 130.0_jprb - sigma2 )                             &
-        &    +   15998.0_jprb / (  38.9_jprb - sigma2 )    )
+      Select Case (id_inst)
+        Case (inst_id_mipas)
+          sigma2 = (1342.5_jprb*0.0001_jprb)**2
+          refrac_tl( i ) =    &
+            & - 1.0E-8_jprb * prof%p( i_r ) / atmb                &
+            & * tref * prof_tl%t( i_r )                           & 
+            & /(prof%t( i_r ) * prof%t( i_r ))                    &
+            & *  (    8342.54_jprb                                &
+            &    + 2406147.0_jprb / ( 130.0_jprb - sigma2 )       &
+            &    +   15998.0_jprb / (  38.9_jprb - sigma2 )    )
 !   K&L Water Vapour correction only appropriate for 405-644nm, so comment out
-!       &  - 1.0E-8 * WPP * ( 3.7345 - 0.0401 * sigma2 )
-!       WPP - water vapour partial presure [mb]
+!           &  - 1.0E-8 * WPP * ( 3.7345 - 0.0401 * sigma2 )
+!           WPP - water vapour partial presure [mb]
+        Case (inst_id_mls)
+          refrac_tl( i ) = (-7.76e-5_jprb * prof%p( i_r )                  &
+             &             / prof%t( i_r )**2) * prof_tl%t( i_r )          &
+             & * ( 1._jprb + 4810._jprb * prof%q( i_r )/1.6079272e+6_jprb  &
+             &     / prof%t( i_r ) )                                       &
+             & + (7.76e-5_jprb * prof%p( i_r ) / prof%t( i_r ))            &
+             & *  4810._jprb / 1.6079272e+6_jprb                           &
+             &    * (    prof_tl%q( i_r ) / prof%t( i_r )                  &
+             &         -  prof%q( i_r ) / prof%t( i_r )**2 * prof_tl%t( i_r ) )
+      End Select
+
 
     End Do
 

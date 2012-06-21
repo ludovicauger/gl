@@ -1,5 +1,5 @@
 Subroutine rtlimb_hat_ad(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
-    & channels, lprofiles, ntans, ztans, ptans,                     &
+    & dtheta, channels, lprofiles, ntans, ztans, ptans, thtans,     &
     & lats, radcrvs, ppres, profs_ad, profs,                        &
     & kcoef,                                                        &
     & lradcl_tan, zradcl_tan_ad, ifail)
@@ -17,6 +17,7 @@ Subroutine rtlimb_hat_ad(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
   ! Version   Date        Comment
   ! -------   ----        -------
   !  1.0      04/11/2003  Original (N Bormann)
+  !           Dec 2005    N. Bormann: Modifications for 2d 
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -61,11 +62,13 @@ Subroutine rtlimb_hat_ad(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
  Integer(Kind=jpim),  Intent(in)   :: nhoriz    ! Number of profiles in horiz.
  Integer(Kind=jpim),  Intent(in)   :: nmxchan   ! Maximum number of channels
  Integer(Kind=jpim),  Intent(in)   :: nmxtan    ! Maximum number of tangent heigts
+ Real(Kind=jprb),     Intent(in)   :: dtheta    ! Separation of profs in plane
  Integer(Kind=jpim),  Intent(in)   :: channels(nmxchan*nprofiles) !Channel indeces
  Integer(Kind=jpim),  Intent(in)   :: lprofiles(nmxchan*nprofiles)!Profile indeces
  Integer(Kind=jpim),  Intent(in)   :: ntans(nprofiles) ! Number of scans
  Real(Kind=jprb),     Intent(in)   :: ztans(nmxtan, nprofiles)! Tangent heights
  Real(Kind=jprb),     Intent(in)   :: ptans(nmxtan, nprofiles)! Tangent pressures
+ Real(Kind=jprb),     Intent(in)   :: thtans(nmxtan, nprofiles)! Tangent thetas
  Real(Kind=jprb),     Intent(in)   :: lats(nprofiles) ! Latitudes of profiles
  Real(Kind=jprb),     Intent(in)   :: radcrvs(nprofiles) ! Radius of curvature
  Real(Kind=jprb),     Intent(in)   :: ppres(nlev) ! Pressure levels [hPa]
@@ -100,7 +103,7 @@ Subroutine rtlimb_hat_ad(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
  Real(Kind=jprb), Target :: p__zg_ad  (nlev,nhoriz,nprofiles)
  Real(Kind=jprb), Target :: p__z_ad   (nlev,nhoriz,nprofiles)
 
- ! Arratys used to assign memory to limb_views structures
+ ! Arrays used to assign memory to limb_views structures
  Real(Kind=jprb), Target :: l__ztan  (nmxtan, nprofiles)
  Real(Kind=jprb), Target :: l__ptan  (nmxtan, nprofiles)
  Real(Kind=jprb), Target :: l__thtan (nmxtan, nprofiles)
@@ -115,6 +118,8 @@ Subroutine rtlimb_hat_ad(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
  Type(profile_Type),  Pointer :: prof_ad
  Type(limb_geometry), Pointer :: lv
  Type(limb_geometry), Pointer :: lv_ad
+
+ Integer(Kind=jpim)    :: kk
 
  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -136,14 +141,14 @@ Subroutine rtlimb_hat_ad(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
         prof % t   => p__t  (:,ihoriz,iprof)
         prof % q   => p__q  (:,ihoriz,iprof)
         prof % o3  => p__o3 (:,ihoriz,iprof)
-        prof % zg  => p__zg  (:,ihoriz,iprof)
+        prof % zg  => p__zg (:,ihoriz,iprof)
         prof % z   => p__z  (:,ihoriz,iprof)
 
         prof_ad % p   => p__p_ad  (:,ihoriz,iprof)
         prof_ad % t   => p__t_ad  (:,ihoriz,iprof)
         prof_ad % q   => p__q_ad  (:,ihoriz,iprof)
         prof_ad % o3  => p__o3_ad (:,ihoriz,iprof)
-        prof_ad % zg  => p__zg_ad  (:,ihoriz,iprof)
+        prof_ad % zg  => p__zg_ad (:,ihoriz,iprof)
         prof_ad % z   => p__z_ad  (:,ihoriz,iprof)
 
         ! Copy values into profile structure
@@ -193,9 +198,9 @@ Subroutine rtlimb_hat_ad(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
     lv =>  limb_views(iprof)
 
     lv%ntan      = ntans(iprof)
-    lv%icntr     = 1
+    lv%icntr     = nhoriz/2 + 1
     lv%ltan_pres = ltan_pres
-    lv%dtheta    = badval
+    lv%dtheta    = dtheta
 
     lv%z_tan     => l__ztan (1:lv%ntan, iprof)
     lv%p_tan     => l__ptan (1:lv%ntan, iprof)
@@ -205,10 +210,11 @@ Subroutine rtlimb_hat_ad(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
     Where(       ptans(1:ntans(iprof), iprof) /= badval     &
            .And. ptans(1:ntans(iprof), iprof) > 0.0_jprb )
       lv%p_tan(1:ntans(iprof))     = ptans(1:ntans(iprof), iprof)
+      lv%theta_tan(1:ntans(iprof)) = thtans(1:ntans(iprof), iprof)
     ElseWhere
       lv%p_tan(1:ntans(iprof))     = badval
+      lv%theta_tan(1:ntans(iprof)) = badval
     End Where
-    lv%theta_tan(1:ntans(iprof)) = badval
 
   End Do
 
@@ -232,7 +238,7 @@ Subroutine rtlimb_hat_ad(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
          lev_tan_ad,     & ! inout
          coef(kcoef),    & ! in
          lradcl_tan,     & ! in
-         zradcl_tan_ad)    ! out
+         zradcl_tan_ad)    ! inout
 
   Do iprof = 1, nprofiles
      If( errorstatus(iprof) == errorstatus_fatal ) then
@@ -258,6 +264,7 @@ Subroutine rtlimb_hat_ad(nlev, nprofiles, nhoriz, nmxchan, nmxtan,  &
   ! AD.1) Prepare profile structure (adjoint)
   !------------------------------------------
 
+  profs_ad = 0.0_jprb
   Do iprof = 1, nprofiles
      Do ihoriz = 1, nhoriz
 

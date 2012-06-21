@@ -23,7 +23,7 @@ integer, intent(in) :: ioffset          ! offset of data (for Tb index)
 integer, intent(inout) :: iret             ! return code
 
 real zpress,zheight,zpp
-integer jj,jk,ico,ipco,ireptyp
+integer jj,jk,ico,ipco
 integer iTb,iDz,iPwc
 
 zverco(:)=rindef

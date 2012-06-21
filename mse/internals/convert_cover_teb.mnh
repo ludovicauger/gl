@@ -107,7 +107,7 @@ INTEGER :: JLAYER ! loop counter on surface layers
 !             ----------------------------------
 !
 IF (PRESENT(PZ0_TOWN)) &
-CALL AV_PGD (PZ0_TOWN    ,PCOVER ,XDATA_Z0_TOWN    (:),'TWN','LOG')
+CALL AV_PGD (PZ0_TOWN    ,PCOVER ,XDATA_Z0_TOWN    (:),'TWN','CDN')
 IF (PRESENT(PBLD)) &
 CALL AV_PGD (PBLD        ,PCOVER ,XDATA_BLD        (:),'TWN','ARI')
 IF (PRESENT(PALB_ROOF)) &

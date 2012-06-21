@@ -45,11 +45,11 @@ USE YOMCVA  , ONLY: NVATOVV, NGRBVAR
 USE YOMTVRAD, ONLY: NVATOVOFF,NVATOVLEN,NVATOVLENG
 USE YOMDIMO , ONLY: NOBNTV, NOBNTVG
 USE YOMWAVELET, ONLY: GRID_DEFINITION
+USE MODEL_ERROR, ONLY: NGRBMERRSP
 USE RANDOM_NUMBERS
 USE CONTROL_VECTORS
 USE CONTROL_VECTORS_DATA, ONLY: MYTSOFF
-USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), ALLOCATE_SPEC, DEALLOCATE_SPEC, &
-                          & RANDOM_SPECTRAL_FIELD
+USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
 
@@ -64,16 +64,18 @@ INTEGER (KIND=JPIM),  INTENT(INOUT) :: KSEED
 
 TYPE(randomNumberStream) :: YL_RANDOM_STREAM
 TYPE(randomNumberStream), ALLOCATABLE :: YL_RANSTREAM_OMP(:)
-TYPE(spectral_field)     :: yl_zfld
+TYPE(spectral_field)     :: ylsp
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZTMP(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTEGER (KIND=JPIM) :: ILENCOL, JSCALE, IL, IGPTOTG, &
+INTEGER (KIND=JPIM) :: ILENCOL, JSCALE, IL, IGPTOTG, ii, jc, &
                      & IBGN, IOFFL, JF,JL,JJ, ISEED, ICEND, JKGLO, IBL, JFLD, &
                      & JGLAT, IOFF, ILAT, JLON, INDLON, ISTLON, INDLAT, IFSTLAT
 INTEGER(KIND=JPIM), ALLOCATABLE :: ILSEED(:)
 
 #include "setimzero.intfb.h"
+#include "spec_imzero.intfb.h"
+#include "abor1.intfb.h"
 
 ! ------------------------------------------------------------------
 
@@ -81,12 +83,20 @@ IF (LHOOK) CALL DR_HOOK('RANDOM_CTLVEC',0,ZHOOK_HANDLE)
 
 !--- Generate random numbers for model error, tovscv, etc.
 
-IF (YDCV%nmoderr > 0) THEN
+IF (YDCV%nmoderr>0) THEN
   IF (LDMERR) THEN
-    CALL allocate_spec (yl_zfld,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d,NGRBVAR)
-    CALL random_spectral_field (yl_zfld,KSEED)
-    ydcv%moderr(:)=yl_zfld
-    CALL deallocate_spec(yl_zfld)
+    CALL allocate_spec(ylsp,ydcv%nserr,ydcv%nmsmax, &
+                     & ydcv%ns3d,ydcv%ns2d,ydcv%ns1d,NGRBMERRSP)
+    ii=0
+    il=ylsp%nspsizel
+    DO jc=1,YDCV%nmoderr
+      CALL random_spectral_field(ylsp,KSEED)
+      CALL SPEC_IMZERO(ylsp)
+      ydcv%moderr(ii+1:ii+il)=ylsp
+      ii=ii+il
+    ENDDO
+    CALL deallocate_spec(ylsp)
+    IF (ii/=SIZE(YDCV%MODERR)) CALL ABOR1('RANDOM_CTLVEC: Error model error')
   ELSE
     YDCV%moderr(:) = 0.0_JPRB
     KSEED=KSEED+NSMAX
@@ -169,10 +179,11 @@ KSEED=KSEED+1
 IF (YDCV%linitcv) THEN
   IF (LDINIT) THEN
     IF (.not.ydcv%lwaveletjb) THEN
-      CALL allocate_spec (yl_zfld,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d,NGRBVAR)
-      CALL random_spectral_field (yl_zfld,KSEED)
-      ydcv%initcv(:)=yl_zfld
-      CALL deallocate_spec(yl_zfld)
+      CALL allocate_spec(ylsp,ydcv%nsmax,ydcv%nmsmax,ydcv%ns3d,ydcv%ns2d,ydcv%ns1d,NGRBVAR)
+      CALL random_spectral_field (ylsp,KSEED)
+      CALL SPEC_IMZERO(ylsp)
+      ydcv%initcv(:)=ylsp
+      CALL deallocate_spec(ylsp)
     ELSE
       DO jscale=1,ydcv%nscales
 

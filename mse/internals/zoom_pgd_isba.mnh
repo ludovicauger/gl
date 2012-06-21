@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE ZOOM_PGD_ISBA(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
+      SUBROUTINE ZOOM_PGD_ISBA(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,OECOCLIMAP)
 !     ###########################################################
 
 !!
@@ -40,7 +40,8 @@ USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
 USE MODD_ISBA_n,         ONLY : NPATCH, NGROUND_LAYER, CISBA, &
                                 XCOVER, LCOVER, XZS,          &
                                 XZ0EFFJPDIR, CPHOTO, &
-                                XSAND, XCLAY, XRUNOFFB
+                                XSAND, XCLAY, XRUNOFFB, &
+                                LECOCLIMAP
 USE MODD_ISBA_GRID_n,    ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE
 USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE
 !
@@ -66,6 +67,7 @@ CHARACTER(LEN=28),    INTENT(IN)  :: HINIFILE    ! input atmospheric file name
 CHARACTER(LEN=6),     INTENT(IN)  :: HINIFILETYPE! input atmospheric file type
 CHARACTER(LEN=28),    INTENT(IN)  :: HFILE       ! output file name
 CHARACTER(LEN=6),     INTENT(IN)  :: HFILETYPE   ! output file type
+LOGICAL,              INTENT(IN)  :: OECOCLIMAP  ! flag to use ecoclimap
 !
 !
 !*    0.2    Declaration of local variables
@@ -81,9 +83,6 @@ INTEGER :: IGRID_PAR
 CHARACTER(LEN=10)           :: YGRID
 REAL, DIMENSION(:), POINTER :: ZGRID_PAR
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZSAND     ! sand   on all surface points
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZCLAY     ! clay   on all surface points
-REAL, DIMENSION(:),   ALLOCATABLE :: ZRUNOFFB  ! runoff coef. on all surface points
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZCOVER    ! cover  on all surface points
 LOGICAL, DIMENSION(:),ALLOCATABLE :: GCOVER    ! list of existing cover
 REAL, DIMENSION(:), ALLOCATABLE   :: ZZS       ! zs     on all surface points
@@ -97,7 +96,7 @@ REAL, DIMENSION(:), ALLOCATABLE   :: ZHO2JP    ! h/2 j+ on all surface points
 REAL, DIMENSION(:), ALLOCATABLE   :: ZHO2JM    ! h/2 j- on all surface points
 REAL, DIMENSION(:), ALLOCATABLE   :: ZSSO_SLOPE! subgrid slope on all surface points
 !------------------------------------------------------------------------------
-CALL GET_LUOUT('MESONH',ILUOUT)
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*      1.     Preparation of IO for reading in the file
 !              -----------------------------------------
@@ -117,17 +116,7 @@ CALL READ_SURF(HINIFILETYPE,'PHOTO',CPHOTO,IRESP)
 CALL CLOSE_AUX_IO_SURF(HINIFILE,HINIFILETYPE)
 !
 !------------------------------------------------------------------------------
-!
-!*      3.     Reading of sand, clay, runoffb, and interpolations
-!              --------------------------------------------------
-!
-CALL GET_SURF_SIZE_n('FULL  ',IL)
-ALLOCATE(ZSAND(IL,NGROUND_LAYER))
-ALLOCATE(ZCLAY(IL,NGROUND_LAYER))
-ALLOCATE(ZRUNOFFB(IL))
-CALL ZOOM_PGD_ISBA_FULL(HPROGRAM,HINIFILE,HINIFILETYPE,      &
-                        IL,NGROUND_LAYER,ZSAND,ZCLAY,ZRUNOFFB)
-!
+LECOCLIMAP = OECOCLIMAP
 !
 !-------------------------------------------------------------------------------
 !
@@ -150,10 +139,22 @@ CALL PACK_PGD(HPROGRAM, 'NATURE',                    &
               LCOVER, XCOVER, XZS,                   &
               XLAT, XLON, XMESH_SIZE, XZ0EFFJPDIR    )
 !
+!------------------------------------------------------------------------------
+!
+!*      3.     Reading of sand, clay, runoffb, and interpolations
+!              --------------------------------------------------
+!
+ALLOCATE(XSAND(ILU,NGROUND_LAYER))
+ALLOCATE(XCLAY(ILU,NGROUND_LAYER))
+ALLOCATE(XRUNOFFB(ILU))
+CALL ZOOM_PGD_ISBA_FULL(HPROGRAM,HINIFILE,HINIFILETYPE)
+!
 !-------------------------------------------------------------------------------
 !
 !*    8.      Packing of ISBA specific fields
 !             -------------------------------
+!
+CALL GET_SURF_SIZE_n('FULL  ',IL)
 !
 ALLOCATE(ZAOSIP(IL))
 ALLOCATE(ZAOSIM(IL))
@@ -169,7 +170,6 @@ CALL GET_AOS_n(HPROGRAM,IL,ZAOSIP,ZAOSIM,ZAOSJP,ZAOSJM,ZHO2IP,ZHO2IM,ZHO2JP,ZHO2
 CALL GET_SSO_n(HPROGRAM,IL,ZSSO_SLOPE)
 
 CALL PACK_PGD_ISBA(HPROGRAM,                                    &
-                   ZSAND, ZCLAY, ZRUNOFFB,                      &
                    ZAOSIP, ZAOSIM, ZAOSJP, ZAOSJM,              &
                    ZHO2IP, ZHO2IM, ZHO2JP, ZHO2JM,              &
                    ZSSO_SLOPE                                   )
@@ -183,9 +183,6 @@ DEALLOCATE(ZHO2IM)
 DEALLOCATE(ZHO2JP)
 DEALLOCATE(ZHO2JM)
 DEALLOCATE(ZSSO_SLOPE)
-DEALLOCATE(ZSAND)
-DEALLOCATE(ZCLAY)
-DEALLOCATE(ZRUNOFFB)
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE ZOOM_PGD_ISBA

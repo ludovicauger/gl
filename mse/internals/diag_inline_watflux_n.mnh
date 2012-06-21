@@ -32,8 +32,8 @@
 !
 !
 USE MODD_CSTS,           ONLY : XTT
-USE MODD_DIAG_WATFLUX_n, ONLY : N2M, LSURF_BUDGET, XT2M, XQ2M, XZON10M, XMER10M, &
-                                XRN, XH, XLE, XGFLUX, XRI
+USE MODD_DIAG_WATFLUX_n, ONLY : N2M, LSURF_BUDGET, LCOEF, XT2M, XQ2M, XZON10M, XMER10M, &
+                                XRN, XH, XLE, XGFLUX, XRI, XCD, XCH, XCE
 !
 USE MODI_PARAM_CLS
 USE MODI_CLS_2M
@@ -108,6 +108,17 @@ IF (LSURF_BUDGET) THEN
   !
 END IF
 !
+IF (LCOEF) THEN
+  !
+  !* Transfer coefficients
+  !
+  XCD = PCD
+  XCH = PCH
+  XCE = PCH
+  !
+END IF
+!
+
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE DIAG_INLINE_WATFLUX_n

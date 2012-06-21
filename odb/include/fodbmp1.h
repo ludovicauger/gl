@@ -14,7 +14,7 @@
 
 #else
 
-#ifdef NAG
+#if defined(NAG) || defined(NEC) 
  ERROR No datatype given
 #else
 #error No datatype given
@@ -111,7 +111,6 @@ COMM_LOOP: do j=0,ncols
     call flush(6)
   endif
 
-  CALL GSTATS(532,0)
   if (nrows > 0) then
     CALL MPL_SEND(from(1:nrows,j),kdest=targetPE,ktag=msgtag_send,kerror=rc)
   else
@@ -122,7 +121,6 @@ COMM_LOOP: do j=0,ncols
       call flush(6)
     endif
   endif
-  CALL GSTATS(532,1)
 
   if (rc /= 0) then
     write(0,*) ODBMP_myproc,': Failed to send() data to PE#',targetPE,&
@@ -160,7 +158,6 @@ COMM_LOOP: do j=0,ncols
     call flush(6)
   endif
 
-  CALL GSTATS(533,0)
   if (freerows > 0) then
     CALL MPL_RECV(to(nlastrow+1:nlastrow+freerows,j),ksource=targetPE,ktag=msgtag_recv,&
                  &kount=recv_count,kfrom=recv_from,krecvtag=recv_tag,kerror=rc)
@@ -168,7 +165,6 @@ COMM_LOOP: do j=0,ncols
     CALL MPL_RECV(zerodata,ksource=targetPE,ktag=msgtag_recv,&
                  &kount=recv_count,kfrom=recv_from,krecvtag=recv_tag,kerror=rc)
   endif
-  CALL GSTATS(533,1)
 
   if (LDdebug) then
     write(6,*) '#',ODBMP_myproc, ': <<recv() from PE#',targetPE,&

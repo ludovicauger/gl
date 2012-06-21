@@ -2,6 +2,7 @@
 	extras.c
 */
 #include <stdio.h>
+#include <string.h>
 #include <stdlib.h>
  
 static char *putfstr(char *target, char *source, int length_target)

@@ -4,14 +4,14 @@ SUBROUTINE CUDTDQNTL &
  & LDLAND,   LDCUM,    PTSPHY,&
  & PAPH5,    PTEN5,    PLGLAC5,  PLUDE5,&
  & PMFUS5,   PMFDS5,   PMFUQ5,   PMFDQ5,&
- & PMFUL5,   PDMFUP5,  PDMFDP5,  PDPMEL5,&
+ & PMFUL5,   PDMFUP5,  PDPMEL5,&
  & PTENT5,   PTENQ5,   PENTH5,&
  & PMFU5,    PMFD5,&
  & PDMFEN5,  PDMFDE5,&
  & PTENH,    PQENH,    PQEN,     PGEOH,    PGEO,&
  & PAPH,     PTEN,     PLGLAC,   PLUDE,&
  & PMFUS,    PMFDS,    PMFUQ,    PMFDQ,&
- & PMFUL,    PDMFUP,   PDMFDP,   PDPMEL,&
+ & PMFUL,    PDMFUP,   PDPMEL,&
  & PTENT,    PTENQ,    PENTH           )  
 
 !**** *CUDTDQNTL* - UPDATES T AND Q TENDENCIES, PRECIPITATION RATES
@@ -56,8 +56,7 @@ SUBROUTINE CUDTDQNTL &
 !    *PMFUQ5*       FLUX OF SPEC. HUMIDITY IN UPDRAFTS          (Trajectory) 
 !    *PMFDQ5*       FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS        (Trajectory) 
 !    *PMFUL5*       FLUX OF LIQUID WATER IN UPDRAFTS            (Trajectory) 
-!    *PDMFUP5*      FLUX DIFFERENCE OF PRECIP. IN UPDRAFTS      (Trajectory) 
-!    *PDMFDP5*      FLUX DIFFERENCE OF PRECIP. IN DOWNDRAFTS    (Trajectory) 
+!    *PDMFUP5*      FLUX DIFFERENCE OF PRECIP.                  (Trajectory) 
 !    *PDPMEL5*      CHANGE IN PRECIP.-FLUXES DUE TO MELTING     (Trajectory) 
 
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS            PA
@@ -69,8 +68,7 @@ SUBROUTINE CUDTDQNTL &
 !    *PMFUQ*        FLUX OF SPEC. HUMIDITY IN UPDRAFTS            KG/(M2*S)
 !    *PMFDQ*        FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS          KG/(M2*S)
 !    *PMFUL*        FLUX OF LIQUID WATER IN UPDRAFTS              KG/(M2*S)
-!    *PDMFUP*       FLUX DIFFERENCE OF PRECIP. IN UPDRAFTS        KG/(M2*S)
-!    *PDMFDP*       FLUX DIFFERENCE OF PRECIP. IN DOWNDRAFTS      KG/(M2*S)
+!    *PDMFUP*       FLUX DIFFERENCE OF PRECIP.                    KG/(M2*S)
 !    *PDPMEL*       CHANGE IN PRECIP.-FLUXES DUE TO MELTING       KG/(M2*S)
 
 !    UPDATED PARAMETERS (REAL):
@@ -132,7 +130,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFUQ5(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFDQ5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFUL5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFUP5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDMFDP5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPMEL5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENQ5(KLON,KLEV) 
@@ -156,7 +153,6 @@ REAL(KIND=JPRB)                  :: PMFUQ(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PMFDQ(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PMFUL(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PDMFUP(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PDMFDP(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PDPMEL(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENQ(KLON,KLEV) 
@@ -165,9 +161,10 @@ REAL(KIND=JPRB) ::     ZMFUS(KLON,KLEV),       ZMFDS(KLON,KLEV),&
  & ZMFUQ(KLON,KLEV),       ZMFDQ(KLON,KLEV),&
  & ZDTDT(KLON,KLEV),       ZDQDT(KLON,KLEV)  
 
-INTEGER(KIND=JPIM) :: IKB, JK, jl
+INTEGER(KIND=JPIM) :: IKB, JK, JL
 
-REAL(KIND=JPRB) :: ZALV5, ZDQDT5, ZDTDT5, ZOEALFA5, ZTARG5, ZZP5
+REAL(KIND=JPRB) :: ZALV5, ZDQDT5, ZDTDT5, ZOEALFA5, ZTARG5, ZZP5, ZORCPD5
+REAL(KIND=JPRB) :: ZDP5(KLON,KLEV)
 
 LOGICAL :: LLTEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -180,6 +177,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !         -------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUDTDQNTL',0,ZHOOK_HANDLE)
+
 do jl=kidia,kfdia
   if (ktype(jl) /= 1) ldcum(jl)=.false.
 enddo
@@ -187,9 +185,12 @@ enddo
 !*    1.0          INCREMENTATION OF T AND Q TENDENCIES
 !                  ------------------------------------
 
+ZORCPD5=1.0_JPRB/RCPD
+
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     PENTH5(JL,JK)=0.0_JPRB
+    ZDP5(JL,JK)=RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK))
   ENDDO
 ENDDO
 
@@ -250,25 +251,23 @@ DO JK=KTOPM2,KLEV
         ELSE
           ZALV5=FOELHM(PTEN5(JL,JK))
         ENDIF
-        ZDTDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
+        ZDTDT5=ZDP5(JL,JK)*ZORCPD5*&
          & (PMFUS5(JL,JK+1)-PMFUS5(JL,JK)+&
          & PMFDS5(JL,JK+1)-PMFDS5(JL,JK)&
          & +RLMLT*PLGLAC5(JL,JK)&
          & -RLMLT*PDPMEL5(JL,JK)&
          & -ZALV5*(PMFUL5(JL,JK+1)-PMFUL5(JL,JK)-&
-         & PLUDE5(JL,JK)-&
-         & (PDMFUP5(JL,JK)+PDMFDP5(JL,JK))))  
+         & PLUDE5(JL,JK)-PDMFUP5(JL,JK)))  
 
 ! increment of dry static energy
         PENTH5(JL,JK)= ZDTDT5*RCPD
 
         PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
-        ZDQDT5=(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+        ZDQDT5=ZDP5(JL,JK)*&
          & (PMFUQ5(JL,JK+1)-PMFUQ5(JL,JK)+&
          & PMFDQ5(JL,JK+1)-PMFDQ5(JL,JK)+&
          & PMFUL5(JL,JK+1)-PMFUL5(JL,JK)-&
-         & PLUDE5(JL,JK)-&
-         & (PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
+         & PLUDE5(JL,JK)-PDMFUP5(JL,JK))  
         PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
       ENDIF
     ENDDO
@@ -283,18 +282,18 @@ DO JK=KTOPM2,KLEV
         ELSE
           ZALV5=FOELHM(PTEN5(JL,JK))
         ENDIF
-        ZDTDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
+        ZDTDT5=-ZDP5(JL,JK)*ZORCPD5*&
          & (PMFUS5(JL,JK)+PMFDS5(JL,JK)+RLMLT*PDPMEL5(JL,JK)-&
          & ZALV5*&
-         & (PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
+         & (PMFUL5(JL,JK)+PDMFUP5(JL,JK)))  
         PTENT5(JL,JK)=PTENT5(JL,JK)+ZDTDT5
 
 ! increment of dry static energy
         PENTH5(JL,JK)= ZDTDT5*RCPD
 
-        ZDQDT5=-(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+        ZDQDT5=-ZDP5(JL,JK)*&
          & (PMFUQ5(JL,JK)+PMFDQ5(JL,JK)+&
-         & (PMFUL5(JL,JK)+PDMFUP5(JL,JK)+PDMFDP5(JL,JK)))  
+         & (PMFUL5(JL,JK)+PDMFUP5(JL,JK)))  
         PTENQ5(JL,JK)=PTENQ5(JL,JK)+ZDQDT5
       ENDIF
     ENDDO
@@ -311,13 +310,13 @@ DO JK=KTOPM2,KLEV
     IF(LDCUM(JL)) THEN
       IKB=KCBOT(JL)-1
       IF(JK <= IKB) THEN
-        ZDTDT(JL,JK) =(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))/RCPD*&
+        ZDTDT(JL,JK) =ZDP5(JL,JK)*ZORCPD5*&
          & (ZMFUS (JL,JK+1)-ZMFUS (JL,JK)+&
          & ZMFDS (JL,JK+1)-ZMFDS (JL,JK)-&
          & (PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*&
          & (RCPD*PTEN(JL,JK)+PGEO(JL,JK)))    
         PTENT (JL,JK)=PTENT (JL,JK)+ZDTDT(JL,JK)
-        ZDQDT(JL,JK) =(RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK)))*&
+        ZDQDT(JL,JK) =ZDP5(JL,JK)*&
          & (ZMFUQ (JL,JK+1)-ZMFUQ (JL,JK)+&
          & ZMFDQ (JL,JK+1)-ZMFDQ (JL,JK)-&
          & (PDMFEN5(JL,JK)+PDMFDE5(JL,JK))*PQEN(JL,JK))  

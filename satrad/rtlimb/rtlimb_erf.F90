@@ -1,50 +1,79 @@
-!**************************************************************
-      FUNCTION rtlimb_ERF(X)
+FUNCTION rtlimb_erf(P_X)
 
-      Use parkind1, Only : jpim,    jprb
+!**** *rtlimb_erf* - Calculates the Gaussian error function.
+!
+!     S. Healy             ECMWF          2004/10/26
+!     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
-      Use yomhook   ,Only : lhook,   dr_hook
+!     PURPOSE
+!     -------
+!     It calculates the Gaussian error function 
 
-      IMPLICIT none
-
-      Real(Kind=jprb)  ::  rtlimb_ERF
-
-      Real(Kind=jprb), INTENT(in)  :: x
-
-      Real(Kind=jprb)  :: t
-
-      Real(Kind=jprb) :: zhook_handle
-
-      !=================================================
-
-      If (lhook) Call dr_hook('RTLIMB_ERF',0,zhook_handle)
-
-      IF (ABS(X).GT.9.0_jprb) GO TO 4
-      
-      IF (X == 0) THEN 
-      
-         rtlimb_ERF = 0.0_jprb
-      
-      ELSE IF (X > 0.0_jprb) THEN
-      
-         T=1.0_jprb/(1.0_jprb+0.47047_jprb*X)
-         rtlimb_ERF=1.0_jprb-(0.3480242_jprb-(0.0958798_jprb-0.7478556_jprb*T)*T)*T*EXP(-(X*X))
-	 
-      ELSE   !(X < 0.0)!
-      
-        T=1.0_jprb/(1.0_jprb-0.47047_jprb*X)
-        rtlimb_ERF=(0.3480242_jprb-(0.0958798_jprb-0.7478556_jprb*T)*T)*T*EXP(-(X*X))-1.0_jprb
-
-      ENDIF   
-      	 	 
-      If (lhook) Call dr_hook('RTLIMB_ERF',1,zhook_handle)
-
-      RETURN
-    
- 4    rtlimb_ERF=SIGN(1.0_jprb,X)
+!**   INTERFACE
+!     ---------
+!
+!     rtlimb_erf(P_X) 
+!     WHERE P_X      = Argument.
+!     
+!     rtlimb_erf is called from rtlimb_calc_pathcg, rtlimb_calc_pathcg_tl,
+!                    rtlimb_calc_pathcg_ad, rtlimb_calc_pathcg_2d,
+!                    rtlimb_calc_pathcg_2d_tl, rtlimb_calc_pathcg_2d_ad
+!**   METHOD
+!     ------
+!     The error function from Abram+Stegun, page 299, 7.1.26.
  
-      If (lhook) Call dr_hook('RTLIMB_ERF',1,zhook_handle)
 
-      RETURN
-      END FUNCTION rtlimb_erf
+!**   EXTERNALS
+!     ---------
 
+!**   MODIFICATIONS
+!     -------------
+!     Sean Healy      2004/10/26 : Original
+!     -------------------------------------------------------------------------
+
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
+Use yomhook   ,Only : lhook,   dr_hook
+
+IMPLICIT NONE
+
+REAL(KIND=JPRB) :: P_X,Z_T,Z_ERF1,Z_ERF
+REAL(KIND=JPRB) :: rtlimb_erf
+
+Real(Kind=jprb) :: zhook_handle
+
+!=================================================
+      
+If (lhook) Call dr_hook('RTLIMB_ERF',0,zhook_handle)
+
+IF (ABS(P_X) > 5.0_JPRB) THEN
+
+  rtlimb_erf=SIGN(1.0_JPRB,P_X) 
+
+ELSE
+
+  IF (ABS(P_X) < 1.0E-10_JPRB) THEN   
+
+    rtlimb_erf=0.0_JPRB   !     Z_ERF(0.0) = 0.0
+
+  ELSE
+
+    Z_T=1.0_JPRB/(1.0_JPRB+0.3275911_JPRB*ABS(P_X))
+
+    Z_ERF1= &
+     & 1.0_JPRB-Z_T*(0.254829592_JPRB+Z_T*(-0.284496736_JPRB+Z_T* &
+     & (1.421413741_JPRB+Z_T*(-1.453152027_JPRB+Z_T*1.061405429_JPRB)))) &
+     & *EXP(-(P_X*P_X))  
+
+! correct sign.
+
+    rtlimb_erf=SIGN(Z_ERF1,P_X)
+
+  ENDIF 
+
+ENDIF
+
+If (lhook) Call dr_hook('RTLIMB_ERF',1,zhook_handle)
+
+END FUNCTION rtlimb_erf

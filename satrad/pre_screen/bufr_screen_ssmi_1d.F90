@@ -122,7 +122,7 @@
                     &   ISFC == 5                             .AND. &
                     &   MOD (ISCAN,ISSMI_LINE_THIN) == 0      .AND. &
                     &   MOD (IFOV ,ISSMI_FOV_THIN ) == 0) THEN         
-                        VALUES((IK-1)*IEL+1) = 244
+!                        VALUES((IK-1)*IEL+1) = 244
 
                         DO IE = 1, IEL
                            ZVALUES (I_SUBSET*IEL+IE)=VALUES((IK-1)*IEL+IE)

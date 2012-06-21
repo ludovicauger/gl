@@ -39,7 +39,8 @@ USE MODD_SURF_ATM_GRID_n, ONLY : CGRID, XGRID_PAR, NGRID_PAR
 USE MODD_SURF_ATM_n,      ONLY : CNATURE, CSEA, CWATER, CTOWN, &
                                  XSEA, XWATER,                 &
                                  NDIM_NATURE, NDIM_SEA,        &
-                                 NDIM_TOWN,NDIM_WATER
+                                 NDIM_TOWN,NDIM_WATER,         &
+                                 XNATURE, NDIM_FULL
 USE MODD_CH_SURF_n,       ONLY : LCH_EMIS, LRW_CH_EMIS
 USE MODD_DUMMY_SURF_FIELDS_n, ONLY : NDUMMY_NBR
 !
@@ -66,6 +67,7 @@ CHARACTER(LEN=6),     INTENT(IN)  :: HFILETYPE   ! output atmospheric file type
 !            ------------------------------
 !
 INTEGER :: IRESP
+LOGICAL :: GECOCLIMAP ! flag for use of ecoclimap
 !------------------------------------------------------------------------------
 !
 !*    1.      Set default constant values 
@@ -96,7 +98,7 @@ CALL CLOSE_AUX_IO_SURF(HINIFILE,HINIFILETYPE)
 !*    3.      surface cover
 !             -------------
 !
-CALL ZOOM_PGD_COVER(HPROGRAM,HINIFILE,HINIFILETYPE)
+CALL ZOOM_PGD_COVER(HPROGRAM,HINIFILE,HINIFILETYPE,GECOCLIMAP)
 !
 !-------------------------------------------------------------------------------
 !
@@ -111,14 +113,14 @@ CALL ZOOM_PGD_OROGRAPHY(HPROGRAM,XSEA,XWATER,HINIFILE,HINIFILETYPE)
 !             ------------------------------------
 !
 IF (NDIM_NATURE>0) &                                
-CALL ZOOM_PGD_NATURE(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
+CALL ZOOM_PGD_NATURE(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,GECOCLIMAP)
 !_______________________________________________________________________________
 !
 !*    6.      Additionnal fields for town scheme
 !             ----------------------------------
 !
 IF (NDIM_TOWN>0) &                                
-CALL ZOOM_PGD_TOWN(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
+CALL ZOOM_PGD_TOWN(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE,GECOCLIMAP)
 !_______________________________________________________________________________
 !
 !*    7.      Additionnal fields for inland water scheme

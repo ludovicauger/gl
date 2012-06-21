@@ -51,15 +51,14 @@ SUBROUTINE ELSIRF(KFIC,LDFIRST)
 !        Modified : G. Hello 03-09-19 call to gnhpdvdconv with LNHDYN
 !        Modified : G. Radnoti 03-10-02 LGPUA replaced by YGFL%NUMGPFLDS>0 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev   21-Feb-2006 Changed call to SUSPEC
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMOP    , ONLY : CEFNLSH
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPGFL      ,&
- & SPSPD    ,SPSVD    ,SPNHX   ,&
- & SPSP     ,SPOR     ,SPUB     ,SPVB  
+USE YOMSP    , ONLY : SPOR ,SPA3 ,SPA2, SPA1
 USE YOMPHY   , ONLY : LREASUR
 USE YOMCT0   , ONLY : NCONF    ,LFPART2  ,LSPRT    ,LFBDAP,&
  & LNHDYN  
@@ -135,9 +134,7 @@ IF (KFIC /= 8.OR.NCONF /= 701) THEN
     RETURN
   ENDIF
   LLINOR=.TRUE.
-  CALL SUSPEC(LDFIRST,IFILE,SPVOR,SPDIV,SPT,SPGFL,&
-   & SPSPD,SPSVD,SPNHX,SPSP,SPOR,SPUB,SPVB,&
-   & LLINOR,LLSPOR)  
+  CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=IFILE,LDINOR=LLINOR,LDSPOR=LLSPOR)
 ENDIF
 
 !*    2. Read gridpoint fields :

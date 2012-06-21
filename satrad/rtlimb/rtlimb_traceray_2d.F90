@@ -1,8 +1,10 @@
 !+++++++++++++++++++++++++++++++++++++++++++++++++++++
 Subroutine rtlimb_traceray_2d(&
          errorstatus,  & ! out
+         id_inst,      & ! in
          nprofiles,    & ! in
          nhoriz,       & ! in
+         ntan,         & ! in
          nlevels,      & ! in
          nftan,        & ! in
          iftan,        & ! in
@@ -24,11 +26,16 @@ Subroutine rtlimb_traceray_2d(&
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0   15/01/2004  Original - Niels Bormann
+  !        08/12/2005  N.Bormann : Various updates
+  !        19/12/2005  Modifications for MLS  (N. Bormann)
 
   Use rtlimb_const, Only :     &
         errorstatus_success,   &
         errorstatus_info,      &
         errorstatus_fatal,     &
+        inst_id_mipas,         &
+        inst_id_mls,           &
+        inst_name,             &
         tref,                  &
         atmb,                  &
         runi,                  &
@@ -44,10 +51,12 @@ Subroutine rtlimb_traceray_2d(&
         geometry_Type,         &
         limb_geometry
 
+  Use mod_rtlimb_cparam, Only :   &
+        badval
+
   Use parkind1, Only : jpim,    jprb
 
   Use yomhook   ,Only : lhook,   dr_hook
-
 
   Implicit None
 
@@ -61,19 +70,21 @@ Subroutine rtlimb_traceray_2d(&
 #include "rtlimb_e_rad.h"
 
   ! Subroutine arguments
-  Integer(Kind=jpim),             Intent(in)            :: nprofiles  ! Number of atmospheric situations
-  Integer(Kind=jpim),             Intent(in)            :: nhoriz  ! Number of profiles per situation
-  Integer(Kind=jpim),             Intent(in)            :: nlevels ! Number of levels per profile
-  Integer(Kind=jpim),             Intent(in)            :: nftan
-  Type(limb_geometry), Intent(in), Target    :: limb_views(nprofiles) ! Tangent point description etc.
-  Integer(Kind=jpim),             Intent(in)            :: iftan(nftan) ! Indices for 
+  Integer(Kind=jpim),  Intent(in)         :: id_inst    ! Instrument ID
+  Integer(Kind=jpim),  Intent(in)         :: nprofiles  ! Number of atmospheric situations
+  Integer(Kind=jpim),  Intent(in)         :: nhoriz  ! Number of profiles per situation
+  Integer(Kind=jpim),  Intent(in)         :: nlevels ! Number of levels per profile
+  Integer(Kind=jpim),  Intent(in)         :: ntan   ! Maximum number of tngt hgts  
+  Integer(Kind=jpim),  Intent(in)         :: nftan
+  Type(limb_geometry), Intent(in), Target :: limb_views(nprofiles) ! Tangent point description etc.
+  Integer(Kind=jpim),  Intent(in)         :: iftan(nftan) ! Indices for 
                                                            ! fixed pencil beams
-  Logical,             Intent(in)            :: lcalc_z   ! Calculation of 
+  Logical,             Intent(in)         :: lcalc_z   ! Calculation of 
                                                 ! geometric height required?
   Type(profile_Type),  Intent(inout), Target :: profiles(nhoriz, nprofiles)
   Type(profile_Type),  Intent(out),   Target :: rays(nftan, nprofiles)
   Type(geometry_Type), Intent(out),   Target :: geoms(nftan, nprofiles)
-  Integer(Kind=jpim),             Intent (out)          :: errorstatus(nprofiles)! return code 
+  Integer(Kind=jpim),  Intent (out)          :: errorstatus(nprofiles)! return code 
 
   ! Local Variables
 
@@ -82,35 +93,41 @@ Subroutine rtlimb_traceray_2d(&
   Type(geometry_Type), Pointer  :: geom
   Type(limb_geometry), Pointer  :: lv
 
-  Real(Kind=jprb)             :: a(nftan)
-  Real(Kind=jprb)             :: z(nlevels, nhoriz)      ! Height [m], increasing
-  Real(Kind=jprb)             :: p(nlevels, nhoriz)      ! Pressure [hPa]
-  Real(Kind=jprb)             :: t(nlevels, nhoriz)      ! Temperature [K], order as z
-  Real(Kind=jprb)             :: h2o(nlevels, nhoriz)    ! H2O vol.mix.rat. [ppmv], as z
-  Real(Kind=jprb)             :: o3(nlevels, nhoriz)     ! O3 vol.mix.rat. [ppmv], as z
-  Real(Kind=jprb)             :: lndn(nlevels, nhoriz)   ! Log(number density)
-  Real(Kind=jprb)             :: refrac(nlevels, nhoriz) ! Refractivity
-  Real(Kind=jprb)             :: radius(nlevels, nhoriz) ! Radius from Earth's centre
-  Real(Kind=jprb)             :: nr(nlevels, nhoriz)     ! Impact parameter
-  Real(Kind=jprb)             :: ds(nftan, nlevels-1, 2)   ! Layer path lengths [m]
-  Real(Kind=jprb)             :: vlev(nftan, nlevels, 4, 2) ! Values on pressure levels
-  Real(Kind=jprb)             :: cgt(nftan, nlevels-1, 5, 2) ! CG temperatures [K]
-  Real(Kind=jprb)             :: sigma2      ! Middle wavenumber squared
-  Real(Kind=jprb)             :: zgsurf      ! Surface geopotential
-  Real(Kind=jprb)             :: theta_ftan(nprofiles, nftan) ! Thetas of fixed pressure tangent pts, rel. to icntr
-
-  Integer(Kind=jpim)           :: msplit(nlevels-1) 
+  Real(Kind=jprb) :: a(nftan)
+  Real(Kind=jprb) :: z(nlevels, nhoriz)      ! Height [m], increasing
+  Real(Kind=jprb) :: p(nlevels, nhoriz)      ! Pressure [hPa]
+  Real(Kind=jprb) :: t(nlevels, nhoriz)      ! Temperature [K], order as z
+  Real(Kind=jprb) :: h2o(nlevels, nhoriz)    ! H2O vol.mix.rat. [ppmv], as z
+  Real(Kind=jprb) :: o3(nlevels, nhoriz)     ! O3 vol.mix.rat. [ppmv], as z
+  Real(Kind=jprb) :: lndn(nlevels, nhoriz)   ! Log(number density)
+  Real(Kind=jprb) :: refrac(nlevels, nhoriz) ! Refractivity
+  Real(Kind=jprb) :: radius(nlevels, nhoriz) ! Radius from Earth's centre
+  Real(Kind=jprb) :: nr(nlevels, nhoriz)     ! Impact parameter
+  Real(Kind=jprb) :: ds(nftan, nlevels-1, 2)   ! Layer path lengths [m]
+  Real(Kind=jprb) :: vlev(nftan, nlevels, 4, 2) ! Values on pressure levels
+  Real(Kind=jprb) :: cgt(nftan, nlevels-1, 5, 2) ! CG temperatures [K]
+  Real(Kind=jprb) :: sigma2      ! Middle wavenumber squared
+  Real(Kind=jprb) :: zgsurf      ! Surface geopotential
+  Real(Kind=jprb) :: dzdth, dzdthf, z0f
+  Real(Kind=jprb) :: thfdum(ntan,nftan)
+  Real(Kind=jprb) :: theta_ftan(nprofiles, nftan) ! Thetas of fixed pressure tangent pts, rel. to icntr
 
   Integer(Kind=jpim)   :: ihoriz
   Integer(Kind=jpim)   :: iprof
   Integer(Kind=jpim)   :: icntr
   Integer(Kind=jpim)   :: npth
   Integer(Kind=jpim)   :: iobs
+  Integer(Kind=jpim)   :: itan
+  Integer(Kind=jpim)   :: itans_ok(ntan)
+  Integer(Kind=jpim)   :: ntans_ok
   Integer(Kind=jpim)   :: i, j, k, l
   Integer(Kind=jpim)   :: i_r
   Integer(Kind=jpim)   :: ilowest
+  Integer(Kind=jpim)   :: idx
+  Integer(Kind=jpim)   :: jftan
+  Integer(Kind=jpim)   :: idx_th_low, idx_th_hig
 
-  Integer(Kind=jpim)            :: alloc_status(13)
+  Integer(Kind=jpim)   :: alloc_status(13)
   Character (len=80) :: errMessage
   Character (len=18) :: NameOfRoutine = 'rtlimb_traceray_2d'
 
@@ -180,21 +197,88 @@ Subroutine rtlimb_traceray_2d(&
     lv => limb_views(iprof)
 
     If ( lv%ltan_pres ) Then
+
+      ntans_ok = Count( lv%p_tan(1:lv%ntan) /= badval )
+      If ( ntans_ok == 0 ) Then
+        theta_ftan(iprof, :) = 0._jprb
+        Cycle
+      End If
+      idx = 1
+      Do itan = 1, lv%ntan
+        If ( lv%p_tan(itan) /= badval ) Then
+          itans_ok(idx) = itan
+          idx = idx + 1
+        End If
+      End Do
+
       Call rtlimb_intex(                            &
-             lv%ntan,                               &
+             ntans_ok,                              &
              nftan,                                 &
-             Log(lv%p_tan(:)),                      &
+             Log(lv%p_tan(itans_ok(1:ntans_ok))),   &
              Log(profiles(lv%icntr,iprof)%p(iftan)),&
-             lv%theta_tan(:),                       & 
+             lv%theta_tan(itans_ok(1:ntans_ok)),    & 
              theta_ftan(iprof, :))
+
     Else
-      Call rtlimb_intex(                            &
-             lv%ntan,                               &
-             nftan,                                 &
-             lv%z_tan(:),                           &
-             profiles(lv%icntr,iprof)%z(iftan),     &
-             lv%theta_tan(:),                       & 
-             theta_ftan(iprof, :))
+
+      Do itan = 1, lv%ntan-1 
+        ! Determine encompassing profile indices
+        idx_th_low = Min(Max(1, &
+         &          Floor(  lv%theta_tan(itan)  /lv%dtheta) + lv%icntr),nhoriz)
+        idx_th_hig = Min(Max(1, &
+         &          Ceiling(lv%theta_tan(itan+1)/lv%dtheta) + lv%icntr),nhoriz)
+        If ( idx_th_low == idx_th_hig) Then
+          If(idx_th_low > 1)Then
+            idx_th_low = idx_th_low - 1
+          Else
+            idx_th_hig = idx_th_hig + 1
+          End If
+        End If
+
+        ! d(z)/d(theta) for actual tangent points
+        If( lv%theta_tan(itan+1) /= lv%theta_tan(itan))Then
+          dzdth =   (lv%z_tan(itan+1)     - lv%z_tan(itan))      &
+                 /  (lv%theta_tan(itan+1) - lv%theta_tan(itan))
+        End If
+     
+        Do idx = 1, nftan
+          jftan = iftan(idx)
+          ! d(z)/d(theta) for fixed-level heights
+          dzdthf = (  profiles(idx_th_hig,iprof)%z(jftan) &
+                    - profiles(idx_th_low,iprof)%z(jftan))&
+                  / ((idx_th_hig - idx_th_low) * lv%dtheta)
+          ! Intercept for fixed, relative to lv%theta_tan(itan)
+          z0f =  profiles(idx_th_low,iprof)%z(jftan) &
+             - (  (idx_th_low-lv%icntr)*lv%dtheta - lv%theta_tan(itan) ) &
+               * dzdthf
+
+          ! Estimate for intercept
+          If( lv%theta_tan(itan+1) /= lv%theta_tan(itan))Then
+            thfdum(itan, idx ) = ( lv%z_tan(itan) - z0f ) /( dzdthf - dzdth )
+          Else
+            thfdum(itan, idx ) = 0.0_jprb
+          End If
+          ! Take value if it is an interpolation within actual tangent heights
+          If(    Abs(thfdum(itan,idx)) &
+              <= Abs(lv%theta_tan(itan+1) - lv%theta_tan(itan)) &
+             .And. Sign(1._jprb,thfdum(itan,idx)) &
+                == Sign(1._jprb,lv%theta_tan(itan+1) - lv%theta_tan(itan)) ) &
+          Then
+            theta_ftan(iprof, idx ) = thfdum(itan,idx) + lv%theta_tan(itan)
+          Else
+            ! Otherwise, allow extrapolation below and above
+            If( itan == 1 ) Then
+              theta_ftan(iprof, idx ) = thfdum(itan,idx) + lv%theta_tan(itan)
+            Else If ( itan == lv%ntan-1 ) Then
+              If ( Abs(thfdum(1,idx)) > Abs(thfdum(itan,idx)) ) Then
+                theta_ftan(iprof, idx ) = thfdum(itan,idx) + lv%theta_tan(itan)
+              End If
+            End If
+          End If
+        End Do
+
+      End Do
+
     End If
   End Do
 
@@ -232,14 +316,30 @@ Subroutine rtlimb_traceray_2d(&
           &    / t(i, ihoriz)
 
         ! refractivity
-        sigma2 = (1342.5_jprb*0.0001_jprb)**2
+        Select Case (id_inst)
+          Case (inst_id_mipas)
+            sigma2 = (1342.5_jprb*0.0001_jprb)**2
+            refrac( i, ihoriz ) =        & 
+              &  1.0E-8_jprb * p(i, ihoriz) / atmb                &
+              &  * tref / t(i, ihoriz)                            &
+              &  *  (    8342.54_jprb                             &
+              &       + 2406147.0_jprb / ( 130.0_jprb - sigma2 )  &
+              &       +   15998.0_jprb / (  38.9_jprb - sigma2 )    )
+!  K&L Water Vapour correction only appropriate for 405-644nm, so comment out
+!              &  - 1.0E-8 * WPP * ( 3.7345 - 0.0401 * sigma2 )
+!              WPP - water vapour partial presure [mb]
+          Case (inst_id_mls)
+            refrac( i, ihoriz ) = (7.76e-5_jprb * p(i, ihoriz) / t(i, ihoriz))&
+              &    * ( 1._jprb + 4810._jprb * h2o(i, ihoriz)/1.6079272e+6_jprb&
+              &      / t(i, ihoriz) )
+          Case Default
+            errorstatus(:) = errorstatus_fatal
+            Write( errMessage, '( "no refractivity implemented for ", A)' ) & 
+                &      inst_name(id_inst)
+            Call Rtlimb_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
+            Return
+        End Select
 
-        refrac( i, ihoriz ) =        &
-           &  1.0E-8_jprb * p(i, ihoriz) / atmb               &
-           &  * tref / t(i, ihoriz)                      &
-           &  *  (    8342.54_jprb                           &
-           &       + 2406147.0_jprb / ( 130.0_jprb - sigma2 )     &
-           &       +   15998.0_jprb / (  38.9_jprb - sigma2 )    )     
       End Do
     End Do
 
@@ -255,26 +355,17 @@ Subroutine rtlimb_traceray_2d(&
 
     Call rtlimb_calc_nr_2d(nlevels,nhoriz, profiles(icntr, iprof)%radcrv,     &
            z, refrac, radius, nr)
-!    Do i = 1, nftan
-!      a(i) = radius( nlevels + 1 - iftan(i), icntr )
-!    End Do
 
     !----------------------
     ! 4) Perform raytracing
     !----------------------
 
-    msplit(:) = mpath_split
-    Call rtlimb_calc_pathCG_2d( nftan, nlevels, nhoriz, msplit,           &
+    Call rtlimb_calc_pathCG_2d( nftan, nlevels, nhoriz, mpath_split,      &
           &  limb_views(iprof)%dtheta*deg2rad, icntr,                     &
           &  theta_ftan(iprof,:)*deg2rad, nlevels+1-iftan(:),             &
           &  refrac, radius, nr, t, h2o, o3, lndn,                        &
           &  ds, vlev, cgt)
 
-!Print*, 'a', a
-!    Call rtlimb_calc_pathrk( nftan, nlevels, nhoriz, msplit,             &
-!          &      limb_views(iprof)%dthetas*deg2rad,                      &
-!          &      a, refrac, radius, t, h2o, o3, lndn,                    &
-!          &      ds, vlev, cgt)
     vlev(:, :, 4, :) = vlev(:, :, 4, :) - profiles(icntr, iprof)%radcrv
  
     !-----------------------------------------------------------------

@@ -67,7 +67,10 @@ REAL(KIND=JPRB) :: ZF1(6*(NXMAX+1-KM))
 INTEGER(KIND=JPIM) ::  IJ, IORDR, IREC, IXP, JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "mxmaop.intfb.h"
+INTERFACE
+#include "mxmaop.h"
+END INTERFACE
+
 #include "reordo3ad.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SPEHOU3AD',0,ZHOOK_HANDLE)

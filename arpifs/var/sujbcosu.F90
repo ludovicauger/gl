@@ -12,7 +12,8 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYSETW   ,NPROCM   ,&
  & MYSETV  
 USE YOMTAG   , ONLY : MTAGFCE
 USE MPL_MODULE
-USE YOM_YGFL , ONLY : YO3
+USE YOMJG , ONLY : SPJB_VARS_INFO
+USE YOMGRB , ONLY : NGRBO3
 
 #ifdef DOC
 !**** *SUJBCOSU* - Enforce compactly supported correlations
@@ -182,7 +183,7 @@ WRITE(NULOUT,*) '     2 : vorticity'
 WRITE(NULOUT,*) '     3 : unbalanced divergence'
 WRITE(NULOUT,*) '     4 : specific humidity'
 IVARMAX=4
-IF(YO3%LSPJB)THEN
+IF(ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBO3))THEN
   WRITE(NULOUT,*) '     5 : unbalanced ozone '
   IVARMAX=5
 ENDIF

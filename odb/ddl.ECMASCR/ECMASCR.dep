@@ -67,6 +67,7 @@ VIEWS=\
 	obsort_hdr \
 	obsort_hdr2body \
 	obsort_index \
+	obsort_limb \
 	obsort_radar.sql \
 	obsort_radar_body.sql \
 	obsort_radar_station.sql \

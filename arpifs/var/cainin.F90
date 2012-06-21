@@ -23,34 +23,40 @@ SUBROUTINE CAININ(YDVAZX)
 !        Y.Tremolet    10-Jun-2004 Initial condition optional in control vector
 !        Y.Tremolet    27-Jul-2004 Improve model error
 !        P.Burton :  29-09-04 LVARBC cleanup
+!        L.Isaksen     05-Sep-2005 Adapt for grid point q
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMDIM  , ONLY: NSPEC2, NFLEVL
+USE YOMDIM  , ONLY: NSPEC2, NFLEVL, NPROMA, NS3D
 USE YOMSP   , ONLY: SPA3, SPA2, SPA1
-USE YOMMP   , ONLY: NPSP
+USE YOMGFL  , ONLY : GFL
+USE YOM_YGFL, ONLY : YQ, YO3
+USE YOMMP   , ONLY: NPSP, NBSETLEV
 USE YOMTVRAD, ONLY: TOVSCVX,NVATOVLEN
 USE YOMDIMO , ONLY: NOBNTV
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NVA1D, NVATOVV
 USE YOMVAR  , ONLY: LVARBC
 USE YOMVARBC, ONLY: YVARBC, NOBGROUP, NOBPARAM
-USE MODEL_ERROR, ONLY: NCOMP_MODERR, SPMODERR, GPMODERR, &
-                     & NVE2D, NVE3D, NGRBMERRCV
+USE MODEL_ERROR, ONLY: NDIM_MODERR, SPMODERR, GPMODERR
 USE YOMWAVELET, ONLY: LJBWAVELET
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
-USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=), ALLOCATE_SPEC, DEALLOCATE_SPEC
+USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD, ASSIGNMENT(=)
 USE YOMTS, ONLY: TSCVX
 
 
 IMPLICIT NONE
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
 INTEGER(KIND=JPIM) :: jl, js, jf, ii, jg, ibeg, iend, il, jj
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-TYPE(SPECTRAL_FIELD) :: YLSPERR
+
+INTERFACE
+#include "dir_trans.h"
+END INTERFACE
 
 #include "abor1.intfb.h"
-#include "spgp2spec.intfb.h"
+#include "grid2spec.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CAININ',0,ZHOOK_HANDLE)
@@ -69,7 +75,10 @@ IF (YDVAZX%linitcv) THEN
       ENDDO
     ENDDO
   ENDIF
-  DO jf=1,NVA3D
+  IF (NS3D > NVA3D) THEN
+    CALL ABOR1('CAININ: UNEXPECTED INCONSITENCY NS3D > NVA3D ')
+  ENDIF
+  DO jf=1,NS3D
     DO js=1,NSPEC2
       DO jl=1,NFLEVL
         ii=ii+1
@@ -77,21 +86,44 @@ IF (YDVAZX%linitcv) THEN
       ENDDO
     ENDDO
   ENDDO
+! Transform grid point model state fields to spectral control vector fields where required
+  IF (NS3D < NVA3D) THEN
+    ALLOCATE(ZSP(NFLEVL,NSPEC2))
+    IF (YQ%LGP) THEN
+      CALL DIR_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+       & PGP=GFL(:,:,YQ%MP,:))
+      DO js=1,NSPEC2
+        DO jl=1,NFLEVL
+          ii=ii+1
+          YDVAZX%initcv(ii)=ZSP(jl,js)
+        ENDDO
+      ENDDO
+    ENDIF
+    IF (YO3%LGP) THEN
+      CALL DIR_TRANS(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+       & PGP=GFL(:,:,YO3%MP,:))
+      DO js=1,NSPEC2
+        DO jl=1,NFLEVL
+          ii=ii+1
+          YDVAZX%initcv(ii)=ZSP(jl,js)
+        ENDDO
+      ENDDO
+    ENDIF
+    DEALLOCATE(ZSP)
+  ENDIF
   IF (SIZE(YDVAZX%initcv)/=ii) CALL ABOR1('CAININ: initcv wrong length')
 ENDIF
 
 ! Model error
 ! -----------
 IF (YDVAZX%nmoderr>0) THEN
-  CALL ALLOCATE_SPEC(YLSPERR,YDVAZX%NSERR,0,NVE3D,NVE2D,0,NGRBMERRCV)
   ii=0
-  il=YLSPERR%nspsizel
-  DO jj=1,NCOMP_MODERR
-    CALL SPGP2SPEC(SPMODERR(jj),GPMODERR(jj),YLSPERR)
-    YDVAZX%MODERR(ii+1:ii+il)=YLSPERR
+  il=SPMODERR%nspsizel
+  DO jj=1,NDIM_MODERR
+    CALL GRID2SPEC(GPMODERR(jj),SPMODERR)
+    YDVAZX%MODERR(ii+1:ii+il)=SPMODERR
     ii=ii+il
   ENDDO
-  CALL DEALLOCATE_SPEC(YLSPERR)
   IF (ii/=SIZE(YDVAZX%MODERR)) CALL ABOR1('CAININ: moderr wrong length')
 ENDIF
 

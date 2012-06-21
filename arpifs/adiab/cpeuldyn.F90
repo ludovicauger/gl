@@ -195,6 +195,7 @@ SUBROUTINE CPEULDYN( &
 !   Original : 93-05-05
 !   March-2005 J. Vivoda - Eulerian Iterative Schemes 
 !                        - merge of CPDYN and GNHDYN -> CPEULDYN
+!   M.Hamrud  15-Jan-2006  Revised GPRCP
 !   June -2005 R. Brozkova - cleaning  NH variable d4 computations
 !------------------------------------------------------------------
 ! End Modifications
@@ -215,8 +216,7 @@ USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 USE YOMDYNA  , ONLY : NVDVAR   
 USE YOMVX    , ONLY : VCFL
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ       , YL      , YI,&
- & YR       ,YS       ,YG   
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 USE YOMCT3   , ONLY : NSTEP
 
 !     ------------------------------------------------------------------
@@ -734,10 +734,7 @@ ENDIF
 ! qantities valid at time t+dt during corrector
 
 IF (LSPRT) THEN
-  CALL GPRCP(KPROMA,KSTART,KPROF,NFLEVG,PGFL(1,1,YQ%MP),&
-   & PGFL(1,1,YI%MP),PGFL(1,1,YL%MP),PGFL(1,1,YR%MP),&
-   & PGFL(1,1,YS%MP),PGFL(1,1,YG%MP),ZSITL,ZR0,ZSITM) 
-  ! (ZSITL and ZSITM used as scratch space)
+  CALL GPRCP(KPROMA,KSTART,KPROF,NFLEVG,PGFL=PGFL,PR=ZR0)
   DO JLEV=1,NFLEVG
     IF(YQ%LCDERS) THEN
       DO JROF=KSTART,KPROF

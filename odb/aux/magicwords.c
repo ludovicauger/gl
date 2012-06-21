@@ -42,6 +42,16 @@ void get_magic_mmry_(const int *reversed, unsigned int *value)
   *value = (!*reversed) ? MMRY : YRMM;
 }
 
+void get_magic_idxb_(const int *reversed, unsigned int *value)
+{
+  *value = (!*reversed) ? IDXB : BXDI;
+}
+
+void get_magic_dca2_(const int *reversed, unsigned int *value)
+{
+  *value = (!*reversed) ? DCA2 : _2ACD;
+}
+
 /* Maximum # of columns permitted */
 
 /* Note: Shared between ODB/SQL compiler and libodb.a

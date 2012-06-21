@@ -25,12 +25,12 @@ static int onbit[32] = {
 */
 
 void GBYTES(
-  void *Source,
-  void *Destination,
-  int *startSkip,
-  int *bitsPerValue,
-  int *skipBetweenValues,
-  int *numberOfValues) {
+  void* Source,
+  void* Destination,
+  int* startSkip,
+  int* bitsPerValue,
+  int* skipBetweenValues,
+  int* numberOfValues) {
 /*
 //  GBYTES: 
 //
@@ -47,28 +47,27 @@ void GBYTES(
 //
 //   numberOfValues >= 0       Number of values to be packed/unpacked
 //
-*/
-unsigned char* source = (unsigned char*) Source;
-int * destination = (int *) Destination;
-int bit, byte, bitShift, nextValueFirstBit, next, step;
-
-    step = *bitsPerValue + *skipBetweenValues;
-
-    nextValueFirstBit = *startSkip;
-
-    for (next = 0; next < *numberOfValues; ++next) {
-
-      destination[next] = 0;
-/*
 // Move one bit at a time (!!)
 // Uses shifts and masks instead of divides.
 // Sets destination bit to 0/1 as source bit is 0/1.
 */
-      for ( bit = 0; bit < *bitsPerValue; bit++ ) {
-        byte        = ( nextValueFirstBit + bit ) >> 3;
-        bitShift    = 7 - ( nextValueFirstBit + bit ) & 0x7;
+unsigned char* source = (unsigned char*) Source;
+int* destination = (int*) Destination;
+int bpv, bit, byte, bitShift, nextBit, nextValueFirstBit, next, step;
 
-        destination[next] = (destination[next] << 1) ;
+    bpv = *bitsPerValue;
+    step = bpv + *skipBetweenValues;
+    nextValueFirstBit = *startSkip;
+
+    for (next = 0; next < *numberOfValues; ++next) {
+      destination[next] = 0; 
+      nextBit = nextValueFirstBit;
+
+      for ( bit = 0; bit < bpv; bit++ ) {
+        byte        = ( nextBit ) >> 3;
+        bitShift    = 7 - ( nextBit++ ) & 0x7;
+
+        destination[next] <<= 1 ;
         if( (source[byte] & onbit[bitShift]) ) destination[next] |= 1;
       }
 
@@ -78,10 +77,10 @@ int bit, byte, bitShift, nextValueFirstBit, next, step;
 }
 
 void GBYTE(
-  void *source,
-  void *destination,
-  int *startSkip,
-  int *bitsPerValue) {
+  void* Source,
+  void* Destination,
+  int* startSkip,
+  int* bitsPerValue) {
 /*
 //  GBYTE: 
 //
@@ -94,25 +93,37 @@ void GBYTE(
 //
 //   0 < bitsPerValue < SWORD  Size in bits of each value
 //
+// Move one bit at a time (!!)
+// Uses shifts and masks instead of divides.
+// Sets destination bit to 0/1 as source bit is 0/1.
 */
-int skipBetweenValues=0, numberOfValues=1;
+int bpv, temp, nextBit, byte, bitShift, bit;
+unsigned char* source = (unsigned char*) Source;
+int* destination = (int*) Destination;
 
-    GBYTES(source,
-           destination,
-           startSkip,
-           bitsPerValue,
-           &skipBetweenValues,
-           &numberOfValues);
+    temp = 0;
+    bpv = *bitsPerValue;
+    nextBit = *startSkip;
+
+    for ( bit = 0; bit < bpv; bit++ ) {
+      byte     = ( nextBit ) >> 3;
+      bitShift = 7 - ( nextBit++ ) & 0x7;
+
+      temp <<= 1 ;
+      if( (source[byte] & onbit[bitShift]) ) temp |= 1;
+    }
+
+    *destination = temp;
 }
 
 
 void SBYTES(
-  void *Destination,
-  void *Source,
-  int *startSkip,
-  int *bitsPerValue,
-  int *skipBetweenValues,
-  int *numberOfValues) {
+  void* Destination,
+  void* Source,
+  int* startSkip,
+  int* bitsPerValue,
+  int* skipBetweenValues,
+  int* numberOfValues) {
 /*
 //  SBYTES: 
 //
@@ -129,49 +140,47 @@ void SBYTES(
 //
 //   numberOfValues >= 0       Number of values to be packed/unpacked
 //
+// Move one bit at a time (!!)
+// Uses shifts and masks instead of divides.
+// Sets destination bit to 0/1 as source bit is 0/1.
 */
 unsigned char* destination = (unsigned char*) Destination;
-int * source = (int *) Source;
+int* source = (int*) Source;
 int bitShift, bitPosition;
 int nextValueFirstBit, bpvm1;
-int nextDestination, nextBit;
+int nextDestination, nextBit, bit;
 int step, nextValue;
 unsigned char setBit0[8] = {0xfe,0xfd,0xfb,0xf7,0xef,0xdf,0xbf,0x7f};
 unsigned char setBit1[8] = {0x01,0x02,0x04,0x08,0x10,0x20,0x40,0x80};
 
     step = *bitsPerValue + *skipBetweenValues;
-
     nextValueFirstBit = *startSkip;
     bpvm1 = (*bitsPerValue - 1);
 
     for( nextValue = 0; nextValue < *numberOfValues; ++nextValue) {
+      nextBit = nextValueFirstBit;
 
-/*
-// Move one bit at a time (!!)
-// Uses shifts and masks instead of divides.
-// Sets destination bit to 0/1 as source bit is 0/1.
-*/
-      for ( nextBit = 0; nextBit < *bitsPerValue; nextBit++ ) {
-        nextDestination = ( nextValueFirstBit + nextBit ) >> 3;
-        bitShift    = (bpvm1 - nextBit) & MASKSWORD;
-        bitPosition = 7 - (( nextValueFirstBit + nextBit ) & 0x7);
+      for ( bit = 0; bit < *bitsPerValue; bit++ ) {
+        nextDestination = ( nextBit ) >> 3;
+        bitShift    = (bpvm1 - bit) & MASKSWORD;
+        bitPosition = 7 - (( nextBit++ ) & 0x7);
 
         if( (source[nextValue] & onbit[bitShift]) )
           destination[nextDestination] |= setBit1[bitPosition];
         else
           destination[nextDestination] &= setBit0[bitPosition];
       }
-      nextValueFirstBit += step;
 
+      nextValueFirstBit += step;
     }
 }
 
 
 void SBYTE(
-  void *destination,
-  void *source,
-  int *startSkip,
-  int *bitsPerValue) {
+  void* destination,
+  void* source,
+  int* startSkip,
+  int* bitsPerValue) {
 /*
 //  SBYTE: 
 //

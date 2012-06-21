@@ -17,7 +17,7 @@ SUBROUTINE SQRTQIN(YDSPERR)
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMJQ   , ONLY: ERRMODMN, ERRVCORIN
+USE YOMJQ   , ONLY: LJQHCOR, LJQVCOR, ERRMODMN, ERRVCORIN
 USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
@@ -28,16 +28,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "jqvcor.intfb.h"
 #include "jqhcorin.intfb.h"
+#include "spec_imzero.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SQRTQIN',0,ZHOOK_HANDLE)
 
 ! Multiply by vertical correlations
-CALL JQVCOR(YDSPERR, ERRVCORIN)
+IF (LJQVCOR) CALL JQVCOR(YDSPERR, ERRVCORIN)
 
 ! Multiply by horizontal correlations
-CALL JQHCORIN(YDSPERR)
+IF (LJQHCOR) CALL JQHCORIN(YDSPERR)
 
 ! De-normalisation of model errors (see jgnrsi)
 DO jf=1,YDSPERR%ns2d
@@ -53,11 +54,7 @@ DO jf=1,YDSPERR%ns3d
   ENDDO
 ENDDO
 
-! Set div, vor mean value to zero.
-IF (YDSPERR%nasm0(0)>0) THEN
-  YDSPERR%DIV(:,YDSPERR%nasm0(0))=0.0_JPRB
-  YDSPERR%VOR(:,YDSPERR%nasm0(0))=0.0_JPRB
-ENDIF
+CALL SPEC_IMZERO(YDSPERR)
 
 IF (LHOOK) CALL DR_HOOK('SQRTQIN',1,ZHOOK_HANDLE)
 END SUBROUTINE SQRTQIN

@@ -159,7 +159,11 @@ FileExist(const char *filename)
 {
   int exist = 0;
   struct stat buf;
-  if (stat(filename,&buf) == 0) exist = 1;
+  if (stat(filename,&buf) == 0) {
+    /* Caveat: We do not check if this file is a directory or some
+       other special file. Perhaps we should */
+    exist = 1;
+  }
   return exist;
 }
 

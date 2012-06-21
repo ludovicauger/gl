@@ -12,7 +12,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMECTAB , ONLY : NTSLOTNO
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOPHLC   , ONLY : LSPHLC   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP
-USE YOPHNC   , ONLY : LETRAJP  ,LERADSW2
+USE YOPHNC   , ONLY : LETRAJP  ,LERADSW2 ,LENCLD2
 USE YOMVRTL  , ONLY : L131TL   ,LDRYTL
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
  & LHMTO    ,LNEBCO   ,LNEBT    ,LRAY     ,LSFHYD  ,&
@@ -26,6 +26,8 @@ USE YOMCST   , ONLY : RV, RD
 USE YOERAD   , ONLY : NTSW, NSW
 USE YOMSKF   , ONLY : LROKF
 USE GFL_SUBS , ONLY : DEACT_CLOUD_GFL
+USE YOMGFL   , ONLY : GFL
+USE YOM_YGFL , ONLY : YA, YL, YI
 #ifdef DOC
 
 !     *CVA1*  - Controls variational assimilation job at level 1.
@@ -100,6 +102,7 @@ USE GFL_SUBS , ONLY : DEACT_CLOUD_GFL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Bouteloup : 28-Jan-2005 - Add the call to DEACT_CLOUD_GFL when french prognostic
 !                                    microphysics is used
+!        M.Janiskova : 14-Dec-2005 - Set cloud related perturbations to zero 
 !        C. Fischer  : 24-Nov-2005 - Do not DEACT_CLOUD_GFL if 3DVAR FGAT for ARP/ALD
 !     ------------------------------------------------------------------
 #endif
@@ -247,6 +250,12 @@ IF(NCONF == 131) THEN
   IF(LECMWF.OR.(LPROCLD.AND..NOT.L3DFGAT))THEN
     ! TL and AD models do not support cloud fields. yet.
     CALL DEACT_CLOUD_GFL
+  ENDIF
+  IF (LENCLD2) THEN
+    ! Put perturbation of cloud variables to zero
+    GFL(:,:,YA%MP,:) = 0.0_JPRB
+    GFL(:,:,YL%MP,:) = 0.0_JPRB
+    GFL(:,:,YI%MP,:) = 0.0_JPRB
   ENDIF
 ENDIF
 !     ------------------------------------------------------------------

@@ -36,7 +36,7 @@
 
 #else
 
-#ifdef NAG
+#if defined(NAG) || defined(NEC) 
  ERROR No datatype given
 #else
 #error No datatype given

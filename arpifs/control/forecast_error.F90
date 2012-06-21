@@ -10,7 +10,8 @@ USE YOMVAR   , ONLY : CFNSIGF  ,NSIM4D   ,NBGVECS  ,NITER    ,&
  & R_NORM_REDUCTION_ABORT_LEVEL ,L_CHECK_CONVERGENCE,&
  & NUPTRA   ,LSKIPMIN, NDIAG, RDX, LTOVSCV   ,&
  & L_INFO_CONTENT, N_INFO_CONTENT_METHOD, N_INFO_CONTENT_SEED ,&
- & EVBCGL, LVARBC,  LPROPTL, RTOL_CHECK_GRADIENT, LTSCV
+ & N_DIAGS_CONVERGENCE, N_DIAGS_EIGENVECS, &
+ & EVBCGL, LVARBC,  LPROPTL, L_ABS_CONVERGENCE, RTOL_CHECK_GRADIENT, LTSCV
 USE YOMCMA   , ONLY : NRESUPD
 USE YOMCVA   , ONLY : YVAZX     ,YVAZG     ,YSCALPSQRT ,YRSCALPSQRT
 USE YOMCT0   , ONLY : LBACKG   ,LOBS     ,LSIMOB   ,LELAM
@@ -21,8 +22,9 @@ USE YOMTNEWT , ONLY : LIDMODEL
 USE CONTROL_VECTORS
 USE YOMDIM   , ONLY : NFD2D,NFLSUR,NSPEC2,NS3D,NS2D,NFLEVG
 USE YOMMP    , ONLY : NPSP
-USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2    ,SPA1     ,SP7A1,&
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPA1, &
  & SPA3INI, SPA2INI, SPA1INI
+USE YOMSPJB  , ONLY : SP7A3    ,SP7A2, SP7A1
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
 USE YOMVCGL  , ONLY : YVCGLEV   ,RCGLEV, NVCGLEV
@@ -33,7 +35,7 @@ USE YOMTS    , ONLY : TSCVX, TSCVBG
 
 #ifdef DOC
 
-!     *FORECAST_ERROR*  - Controls forecast error computation.
+!     *FORECAST_ERROR*  - Controls forecast error computation. 
 
 !     Purpose.
 !     --------
@@ -113,6 +115,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "adtest.intfb.h"
 #include "cvtest.intfb.h"
 #include "litest.intfb.h"
+#include "prt_conv_diags.intfb.h"
+#include "save_evecs.intfb.h"
 #include "tlprop.intfb.h"
 #include "write_ctlvec_grib.intfb.h"
 !     ------------------------------------------------------------------
@@ -168,7 +172,7 @@ IF (NTESTVAR==1 .OR. NTESTVAR==3) THEN
   N1POS=0
   N1SDI=1
   N1GDI=0
-  IF (LCVTEST) CALL CVTEST(YVAZX)
+  IF (LCVTEST) CALL CVTEST
   IF (LINTEST) CALL LITEST(YVAZX)
   IF (LADTEST) CALL ADTEST
 ! TL test cannot be run before the minimisation without changing the
@@ -190,7 +194,11 @@ ENDIF
 
 !        3.1   Initialize.
 
-ZEPS=RCVGE
+IF (L_ABS_CONVERGENCE) THEN
+  ZEPS=SQRT(RCVGE/ZGI)
+ELSE
+  ZEPS=RCVGE
+ENDIF
 ITER=NITER
 N1POS=0
 N1SDI=0
@@ -207,7 +215,7 @@ IF (L_INFO_CONTENT) THEN
     INVECS=ITER+1
     CALL CONGRAD (YVAZX,YVAZG,YL_ZLANCZOS,ZEPS,EVBCGL,ITER,INVECS, &
      & ZGOLUBU_INV,ZGOLUBL_INV, ZGOLUBU_LOG,ZGOLUBL_LOG, &
-     & .FALSE., .TRUE., .FALSE.)  
+     & .FALSE., .TRUE., .FALSE.)
     CALL ALLOCATE_CTLVEC(YL_ZVAZXAN)
     YL_ZVAZXAN=YVAZX
   ENDIF
@@ -290,14 +298,6 @@ ENDIF
 INVECS = NPCVECS + NVCGLEV
 IF (INVECS>0) CALL XFORMEV (INVECS,.TRUE.)
 
-if (ALLOCATED(YVCGLEV)) then
-  DO j=1,SIZE(YVCGLEV)
-    call deallocate_ctlvec(YVCGLEV(j))
-  ENDDO
-  DEALLOCATE (YVCGLEV)
-endif
-if (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
-
 !     ------------------------------------------------------------------
 
 !        4.    Test of the quality of the minimization.
@@ -329,9 +329,12 @@ WRITE(NULOUT,*) '--- Variational job : diagnose quality of the ',&
 IF(ZFI <= 0.0_JPRB) ZFI=1.0_JPRB
 IF(ZGI <= 0.0_JPRB) ZGI=1.0_JPRB
 
-WRITE(UNIT=NULOUT,FMT='('' RATIO FINAL/INITIAL  GRADIENT : ''&
+WRITE(UNIT=NULOUT,FMT='('' RATIO FINAL/INITIAL GRADIENT SQUARED : ''&
  & ,E14.7,'' COST FUNCTION : '',E14.7)')&
  & ZGE/ZGI,ZFE/ZFI  
+
+WRITE(NULOUT,'(A,ES10.3)')'Ratio final/initial gradient norm = ',sqrt(ZGE/ZGI)
+WRITE(NULOUT,'(A,ES10.3)')'Ratio final/initial cost function = ',ZFE/ZFI
 
 ! Check CONGRAD's idea of the gradient against SIM4D's.
 
@@ -353,7 +356,7 @@ CALL DEALLOCATE_CTLVEC(YL_ZLANCZOS)
 IF (NTESTVAR==2 .OR. NTESTVAR==3) THEN
   NDIAG=0
   N1POS=0
-  IF (LCVTEST) CALL CVTEST(YVAZX)
+  IF (LCVTEST) CALL CVTEST
   IF (LINTEST) CALL LITEST(YVAZX)
   IF (LADTEST) CALL ADTEST
   IF (LTLTEST) CALL TLTEST(YVAZX)
@@ -375,12 +378,25 @@ IF (ZGE/ZGI  >  R_NORM_REDUCTION_ABORT_LEVEL .AND. &
 ENDIF
 
 IF (LLFAIL) THEN
+  IF (N_DIAGS_CONVERGENCE>=1) CALL PRT_CONV_DIAGS
   IF (L_CHECK_CONVERGENCE) THEN
+    IF (N_DIAGS_EIGENVECS>=1) CALL SAVE_EVECS
     CALL ABOR1 ('FORECAST_ERROR: CONVERGENCE CHECK FAILS')
   ELSE
     WRITE (NULOUT,*)'ABORT DISABLED BECAUSE L_CHECK_CONVERGENCE==.FALSE.'
   ENDIF
+ELSE
+  IF (N_DIAGS_CONVERGENCE>=2) CALL PRT_CONV_DIAGS
+  IF (N_DIAGS_EIGENVECS  >=2) CALL SAVE_EVECS
 ENDIF
+
+if (ALLOCATED(YVCGLEV)) then
+  DO j=1,SIZE(YVCGLEV)
+    call deallocate_ctlvec(YVCGLEV(j))
+  ENDDO
+  DEALLOCATE (YVCGLEV)
+endif
+if (ALLOCATED(RCGLEV)) DEALLOCATE (RCGLEV)
 
 !     ------------------------------------------------------------------
 !        5.0 Write the control vector

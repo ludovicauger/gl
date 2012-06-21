@@ -339,9 +339,15 @@ INTEGER(KIND=JPIM) :: rc
 INTEGER(KIND=JPIM) :: j, k, npoolidx
 INTEGER(KIND=JPIM) :: iounit, ntables, glbNpools, locNpools
 character(len=maxvarlen), allocatable :: ctable(:)
-INTEGER(KIND=JPIM) :: isave(1), tmp
+INTEGER(KIND=JPIM) :: isave(1), tmp, jtbl, io_openmp, ichunk, iret, inumt
+INTEGER(KIND=JPIM), external :: get_max_threads
 character(len=dbnamelen) dbname
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRB) ZHOOK_HANDLE, zwaltim(2), zsum_datavolume
+REAL(KIND=JPRB), allocatable :: zdv(:)
+character(len=maxvarlen), allocatable :: CLtables(:)
+INTEGER(KIND=JPIM), allocatable :: io_order(:)
+REAL(KIND=JPRB), external    :: util_walltime
+
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_CLOSE',0,ZHOOK_HANDLE)
 
 rc = 0
@@ -375,16 +381,86 @@ if (check(handle, 'ODB_close')) then
     ntables   = db(handle)%ntables
 
 !--   Message-pass obs. data back to I/O PEs and perform write, if applicable
+
     if (db(handle)%io_method == 4 .AND. isave(1) == 1) then
-      CALL msgpass_obsdata(handle, 'w', -1, '*', rc)
+      CALL util_igetenv('ODB_IO_OPENMP_'//trim(db(handle)%name), ODB_NMDI, io_openmp)
+      if (io_openmp == ODB_NMDI) then
+        CALL util_igetenv('ODB_IO_OPENMP', def_io_openmp, io_openmp)
+      endif
+
+      if (io_openmp == 1) then
+
+!     New since 5-Dec-2005: Call msgpass_obsdata in OpenMP-parallel fashion for each table
+
+        if (.not.associated(db(handle)%ctables)) then
+          ! "cache-in" db(handle)%ntables & db(handle)%ctables(:)
+          iret = ODB_getnames(handle, '*', 'table')
+          allocate(CLtables(iret))
+          iret = ODB_getnames(handle, '*', 'table', CLtables)
+          deallocate(CLtables)
+        endif
+
+        allocate(zdv(db(handle)%ntables))
+        zdv(:) = 0
+
+        allocate(io_order(db(handle)%ntables))
+        
+        if (associated(db(handle)%io_volume)) then
+          CALL keysort(iret, db(handle)%io_volume, db(handle)%ntables, &
+                     & descending=.TRUE., & ! Write most time consuming tables first
+                     & index=io_order, init=.TRUE.)
+          ichunk = 1
+        else
+          do jtbl=1,db(handle)%ntables
+            io_order(jtbl) = jtbl
+          enddo
+          inumt = get_max_threads()
+          ichunk = (db(handle)%ntables + inumt - 1)/inumt
+        endif
+
+        zwaltim(1) = util_walltime()
+
+!$OMP PARALLEL PRIVATE(IRET,JTBL,j)
+!$OMP DO SCHEDULE(STATIC,ichunk)
+        DO j=1,db(handle)%ntables
+          jtbl = io_order(j)
+          CALL msgpass_obsdata(handle, 'w', -1, &
+                              & trim(db(handle)%ctables(jtbl)), iret, &
+                              & LDopenmp=.TRUE., &
+                              & Pdatavolume=zdv(jtbl)) ! false sharing in zdv(:) ?? 
+        ENDDO
+!$OMP END DO
+!$OMP END PARALLEL
+
+        zwaltim(2) = util_walltime()
+
+        deallocate(io_order)
+
+        if (ODBMP_myproc == 1) then
+          zsum_datavolume = sum(zdv)
+          write(0,'(1x,a,f8.1,a,f7.2,a,f8.1,a)') &
+           & '=== MSGPASS_OBSDATA of db="'//trim(db(handle)%name)// &
+           & '" for mode=w : ',zsum_datavolume,' MBytes in ',zwaltim(2) - zwaltim(1),&
+           & ' secs (',zsum_datavolume/(zwaltim(2) - zwaltim(1) + epsilon(zwaltim(1))),&
+           & ' MB/s)' 
+        endif
+   
+        deallocate(zdv)
+
+        CALL comm_iomap(handle, 2, rc) ! Propagate up-to-date IOAID's
+
+      else ! do *NOT* use I/O over OpenMP
+
+        CALL msgpass_obsdata(handle, 'w', -1, '*', rc)
+
+      endif ! if (io_openmp == 1) then ... else ...
+
     endif
 
 !-- Update I/O-map file(s)
-    CALL GSTATS(1780,0)
     if (db(handle)%naid > 0) then
       CALL write_iomap(handle, rc)
     endif
-    CALL GSTATS(1780,1)
 
 !--   Update metadata (on PE#1)
 
@@ -427,34 +503,12 @@ if (check(handle, 'ODB_close')) then
       rc = -3
     endif
 
-!!    allocate(ctable(ntables))
-!!    rc = ODB_getnames(handle, '*', 'table', ctable)
-
-!!    do j=1,glbNpools
-!!      if (ODBMP_physproc(j) /= ODBMP_myproc) then
-!!        db(handle)%fsize(j,:) = 0
-!!      endif
-!!    enddo
-
     locNpools = db(handle)%locNpools
-!!    do j=1,locNpools
-!!      npoolidx = db(handle)%poolidx(j)
-!!      do k=1,ntables
-!!        CALL cODB_tablesize(&
-!!         &trim(dbname), trim(ctable(k)(2:)), npoolidx, rc)
-!!        if (rc >= 0) db(handle)%fsize(npoolidx,k) = rc
-!!      enddo
-!!    enddo
-
-!!    deallocate(ctable)
-
-!!    CALL ODBMP_global('MAX', db(handle)%fsize)
 
     if (ODBMP_myproc == 1) then
 !--   Write part#2 
       CALL cODB_write_metadata2(&
        &handle, iounit, glbNpools, ntables,&
-!!       &db(handle)%fsize(1,1), &
        &rc)
       if (rc /= ntables) then
         CALL ODB_abort('ODB_close',&
@@ -523,6 +577,11 @@ if (check(handle, 'ODB_close')) then
     nullify(db(handle)%grpsize)
   endif
 
+  if (associated(db(handle)%io_volume)) then
+    deallocate(db(handle)%io_volume)
+    nullify(db(handle)%io_volume)
+  endif
+
   db(handle)%altered = .FALSE.
   db(handle)%inuse = .FALSE.
 
@@ -548,11 +607,10 @@ INTEGER(KIND=JPIM), intent(out), OPTIONAL:: old_npools
 !     Can be  <= "npools", if read/only database
 INTEGER(KIND=JPIM), intent(out), OPTIONAL:: maxpoolno
 INTEGER(KIND=JPIM) :: rc, handle
-INTEGER(KIND=JPIM) :: iret
+INTEGER(KIND=JPIM) :: iret, itmp
 character(len=len(status)) CL_status
-INTEGER(KIND=JPIM) :: j, iounit, prev_npools, max_poolno, io_method
-INTEGER(KIND=JPIM) :: shared_info(3) ! 1=newdb, 2=readonly, 3=io_method
-INTEGER(KIND=JPIM) :: io_method_env
+INTEGER(KIND=JPIM) :: j, iounit, prev_npools, max_poolno, io_method, io_method_env
+INTEGER(KIND=JPIM) :: shared_info(4) ! 1=newdb, 2=readonly, 3=io_method, 4=io_method_env
 logical newdb, okay
 logical readonly
 character(len=len(dbname) + 40) :: srcpath, datapath
@@ -591,19 +649,20 @@ endif
 CL_status = trim(sadjustl(status))
 CALL toupper(CL_status)
 
-io_method = -1 ! undefined
+io_method = ODB_NMDI ! undefined
 readonly = .FALSE.
 rc = 1
 iounit = -1
 shared_info(:) = 0
 
-CALL util_igetenv('ODB_IO_METHOD_'//trim(dbname), -1, io_method)
-if (io_method == -1) then ! i.e. still undefined; try another env-variable
+if (ODBMP_myproc == 1) then ! Only PE#1 does this
+
+CALL util_igetenv('ODB_IO_METHOD_'//trim(dbname), ODB_NMDI, io_method)
+if (io_method == ODB_NMDI) then ! i.e. still undefined; try another env-variable
   CALL util_igetenv('ODB_IO_METHOD', def_io_method, io_method)
 endif
 io_method_env = io_method
-
-if (ODBMP_myproc == 1) then ! Only PE#1 does this
+if (io_method <= 0) io_method = def_io_method
 
 100 continue
 rc = 1
@@ -638,6 +697,14 @@ case ('OLD', 'R/W', 'READ WRITE', 'READWRITE', 'READ/WRITE')
 
 case ('R/O','READONLY','READ','READ ONLY','READ/ONLY','R')
   readonly = .TRUE.
+  !-- Automatically set I/O-method to 5, if conditions are right i.e.
+  !   one of the directories { $ODB_SRCPATH/dca, $ODB_SRCPATH_<dbname>/dca, ./dca} exist
+  !-- Note: The following routine does *NOTHING* if you already have set I/O-method to 5
+  !         or <= 0 via environment variable ODB_IO_METHOD_<dbname> or ODB_IO_METHOD
+  itmp = io_method_env
+  CALL cODB_detect_dcadir(dbname, io_method_env)
+  if (io_method_env <= 0) io_method_env = def_io_method
+  if (itmp /= io_method_env) io_method = io_method_env
   CL_status = 'OLD'
   goto 100
 
@@ -669,13 +736,18 @@ end select
 if (newdb)    shared_info(1) = 1
 if (readonly) shared_info(2) = 1
 shared_info(3) = io_method
+shared_info(4) = io_method_env
+
+!!write(0,*)'Shared info#1: ', shared_info(:)
 
 endif ! if (ODBMP_myproc == 1) then ...
 
 CALL ODBMP_global('SUM', shared_info)
-newdb    = (shared_info(1) == 1)
-readonly = (shared_info(2) == 1)
-io_method = shared_info(3)
+!!write(0,*)'Shared info#2: ', shared_info(:)
+newdb         = (shared_info(1) == 1)
+readonly      = (shared_info(2) == 1)
+io_method     = shared_info(3)
+io_method_env = shared_info(4)
 
 iret = 0
 if (rc == 1) then
@@ -990,13 +1062,13 @@ END FUNCTION ODB_remove
 FUNCTION ODB_select(handle, dtname, nrows, ncols, nra,&
      &poolno,&
      &setvars, values,&
-     &PEvar, replicate_PE, sync)&
+     &PEvar, replicate_PE, sync, npes_override)&
      &RESULT(rc)
 INTEGER(KIND=JPIM), intent(in)           :: handle
 INTEGER(KIND=JPIM), intent(out)          :: nrows, ncols
 INTEGER(KIND=JPIM), intent(out), optional:: nra
 character(len=*), intent(in)  :: dtname
-INTEGER(KIND=JPIM), intent(in), optional :: poolno, replicate_PE
+INTEGER(KIND=JPIM), intent(in), optional :: poolno, replicate_PE, npes_override
 character(len=*), intent(in), optional :: PEvar
 character(len=*), intent(in), optional :: setvars(:)
 REAL(KIND=JPRB)            , intent(in), optional :: values(:)
@@ -1006,7 +1078,7 @@ logical present_PEvar, present_replicate_PE
 INTEGER(KIND=JPIM) :: rc, ipoolno, npes, j, info(4)
 INTEGER(KIND=JPIM), allocatable :: nrowvec(:)
 character(len=maxvarlen) CL_PEvar
-INTEGER(KIND=JPIM) :: nvars, ireplicate, vhandle
+INTEGER(KIND=JPIM) :: nvars, ireplicate, vhandle, ipes
 REAL(KIND=JPRB) :: dummy
 REAL(KIND=JPRB), allocatable :: oldvalues(:)
 INTEGER(KIND=JPIM) :: glbNpools
@@ -1032,6 +1104,11 @@ endif
 present_replicate_PE = .FALSE.
 if (present(replicate_PE)) then
   present_replicate_PE = (replicate_PE == -1 .or. replicate_PE >= 1)
+endif
+
+ipes = 0
+if (present(npes_override)) then
+  if (npes_override /= ODB_NMDI .and. npes_override > 0) ipes = npes_override
 endif
 
 !--   Mutually exclusive, thus can't co-exist ...
@@ -1065,6 +1142,12 @@ if (.not.has_PEvar) then
   npes = 0
   ireplicate = 0
 endif
+
+if (.not.has_PEvar .or. is_replicate) ipes = 0
+
+!-- The following mod allows shuffle-procedure to loop
+!   over input data more/less than glbNpools in the input database
+if (ipes > 0) npes = ipes
 
 if (db_trace) then
   if (has_PEvar) then
@@ -1204,15 +1287,15 @@ END FUNCTION ODB_cancel
 
 
 
-FUNCTION ODB_swapout(handle, dtname, poolno, save) RESULT(rc)
+FUNCTION ODB_swapout(handle, dtname, poolno, save, repack) RESULT(rc)
 implicit none
 INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: dtname
 INTEGER(KIND=JPIM), intent(in), optional :: poolno
-logical, intent(in), optional :: save
+logical, intent(in), optional :: save, repack
 INTEGER(KIND=JPIM) :: rc, rctot, j, ntables
 INTEGER(KIND=JPIM) :: ipoolno, isave, info(2), idummy_arr(1), ilen, ilen_table
-logical is_table, LLslow
+logical is_table, LLslow, LLrepack
 character(len=maxvarlen), allocatable :: cltable(:)
 character(len=maxvarlen) CLname
 character(len=maxstrlen) CL_str
@@ -1234,6 +1317,10 @@ if (check(handle, 'ODB_swapout')) then
   if (present(save)) then
     if (save) isave = 1
   endif
+  LLrepack = .FALSE.
+  if (present(repack)) then
+    LLrepack = repack .and. (isave == 1 .and. db(handle)%io_method == 4)
+  endif
   if (db(handle)%readonly) isave = 0 ! Prevent saving, but proceed with memory release
   if (db_trace) then
     info(1) = isave
@@ -1244,6 +1331,7 @@ if (check(handle, 'ODB_swapout')) then
 
   rctot = 0
   if (is_table) then
+    if (LLrepack) rc = ODB_pack(handle, ctrim(dtname), ipoolno)
     CALL cODB_swapout(handle, ipoolno, ctrim(dtname), isave, 0, rc)
     if (isave == 1) then
       CALL newio_flush32(handle, ipoolno, enforce, 1, trim(dtname), rc) ! puts THIS table to disk, if not already
@@ -1254,6 +1342,7 @@ if (check(handle, 'ODB_swapout')) then
     allocate(cltable(ntables))
     ntables = ODB_getnames(handle, '*', 'table', cltable)
     do j=1,ntables
+      if (LLrepack) rc = ODB_pack(handle, ctrim(cltable(j)), ipoolno)
       CALL cODB_swapout(handle, ipoolno, ctrim(cltable(j)), isave, 0, rc)
       if (rc < 0) then
         CLname = cltable(j)
@@ -1269,6 +1358,7 @@ if (check(handle, 'ODB_swapout')) then
     allocate(cltable(ntables))
     ntables = ODB_getnames(handle, dtname, 'table', cltable)
     do j=1,ntables
+      if (LLrepack) rc = ODB_pack(handle, ctrim(cltable(j)), ipoolno)
       CALL cODB_swapout(handle, ipoolno, ctrim(cltable(j)), isave, 0, rc)
       if (rc < 0) then
         CLname = cltable(j)
@@ -1328,7 +1418,7 @@ INTEGER(KIND=JPIM), intent(out)          :: nrows, ncols
 character(len=*), intent(in)  :: dtname
 INTEGER(KIND=JPIM), intent(out), optional:: nra
 INTEGER(KIND=JPIM), intent(in), optional :: poolno
-INTEGER(KIND=JPIM) :: rc, ipoolno, info(5)
+INTEGER(KIND=JPIM) :: rc, ipoolno, info(5), irecur
 REAL(KIND=JPRB) ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ODB:ODB_GETSIZE',0,ZHOOK_HANDLE)
 
@@ -1338,7 +1428,8 @@ ncols = 0
 if (check(handle, 'ODB_getsize')) then
   ipoolno = get_poolno(handle, poolno)
   CALL fODB_checkviewreg(handle, ctrim(dtname), rc)
-  CALL cODB_getsize(handle, ipoolno, ctrim(dtname), nrows, ncols, rc)
+  irecur = 0
+  CALL cODB_getsize(handle, ipoolno, ctrim(dtname), nrows, ncols, irecur, rc)
   if (db_trace) then
     info(1) = ipoolno
     info(2) = rc
@@ -1517,12 +1608,18 @@ INTEGER(KIND=JPIM), intent(inout) :: npools
 INTEGER(KIND=JPIM), intent(out) :: old_npools, maxpoolno
 character(len=*), intent(in) :: dbname
 INTEGER(KIND=JPIM), intent(out) :: rc
-INTEGER(KIND=JPIM) :: j, npoolidx, is_new, is_readonly
+INTEGER(KIND=JPIM) :: j, npoolidx, is_new, is_readonly, jtbl, iret
 INTEGER(KIND=JPIM) :: glbNpools, locNpools, ntables, naid, io_grpsize
-INTEGER(KIND=JPIM) :: tmp(2)
+INTEGER(KIND=JPIM) :: tmp(2), io_openmp, ichunk
 INTEGER(KIND=JPIM) :: pool_excess, io_method_updated
 character(len=maxstrlen) a_out
-REAL(KIND=JPRB) ZHOOK_HANDLE
+REAL(KIND=JPRB) ZHOOK_HANDLE, zwaltim(2), zsum_datavolume
+REAL(KIND=JPRB), allocatable :: zdv(:)
+INTEGER(KIND=JPIM), allocatable :: io_order(:)
+INTEGER(KIND=JPIM), allocatable :: iconsider(:)
+character(len=maxvarlen), allocatable :: CLtables(:)
+REAL(KIND=JPRB), external    :: util_walltime
+INTEGER(KIND=JPIM), external :: get_max_threads
 IF (LHOOK) CALL DR_HOOK('ODB:OPEN_DB',0,ZHOOK_HANDLE)
 
 rc = 0
@@ -1627,13 +1724,10 @@ do j=1,locNpools
   endif
 enddo
 
-!!allocate(db(handle)%fsize(glbNpools,ntables))
-
 if (.not. newdb .and. .not. readonly) then
   if (ODBMP_myproc == 1) then
     CALL cODB_read_metadata2(&
      &handle, iounit, glbNpools, ntables,&
-!!     &db(handle)%fsize(1,1),&
      &rc)
     if (rc /= ntables) then
       CALL ODB_abort('open_db',&
@@ -1643,17 +1737,8 @@ if (.not. newdb .and. .not. readonly) then
       rc = -4
       goto 99999
     endif
-!!  else
-!!    db(handle)%fsize(:,:) = 0
   endif
-!!else
-!!  db(handle)%fsize(:,:) = 0
 endif
-
-!!if (.not. readonly) then
-!!  CALL ODBMP_global('SUM', db(handle)%fsize)
-!!endif
-
 
 db(handle)%inuse = .TRUE.
 db(handle)%newdb = newdb
@@ -1681,6 +1766,8 @@ if (ODBMP_myproc == 1) then
   write(0,*) 'I/O-method = ',db(handle)%io_method
   write(0,*) 'iounit = ',iounit
   write(0,*) 'ntables = ',ntables
+  write(0,*) 'no. of MPI-tasks = ',ODBMP_nproc
+  write(0,*) 'no. of OpenMP-threads = ',get_max_threads()
 !         do j=1,db(handle)%locNpools
 !            write(0,*) 'Local pool index#',j,' = ',db(handle)%poolidx(j)
 !         enddo
@@ -1732,13 +1819,120 @@ maxpoolno = db(handle)%glbMaxpoolno
 CALL metaddl_write(handle, iounit)
 
 if (.NOT.db(handle)%newdb) then
-  CALL GSTATS(1780,0)
   if (db(handle)%naid > 0) then ! Fill in ioaid-array from iomap-file(s)
     CALL read_iomap(handle, rc)
   endif
-  CALL GSTATS(1780,1)
+
+  if (db(handle)%io_method == 4) then
 !--   Read and message-pass obs. data to other processors
-  CALL msgpass_obsdata(handle, 'r', -1, '*', rc)
+    CALL util_igetenv('ODB_IO_OPENMP_'//trim(db(handle)%name), ODB_NMDI, io_openmp)
+    if (io_openmp == ODB_NMDI) then
+      CALL util_igetenv('ODB_IO_OPENMP', def_io_openmp, io_openmp)
+    endif
+
+    if (io_openmp == 1) then
+
+!     New since 5-Dec-2005: Call msgpass_obsdata in OpenMP-parallel fashion for each table
+
+      if (.not.associated(db(handle)%ctables)) then
+        ! "cache-in" db(handle)%ntables & db(handle)%ctables(:)
+        iret = ODB_getnames(handle, '*', 'table')
+        allocate(CLtables(iret))
+        iret = ODB_getnames(handle, '*', 'table', CLtables)
+        deallocate(CLtables)
+      endif
+
+      CALL comm_iomap(handle, 1, rc) ! Get up-to-date IOAID
+
+      allocate(iconsider(db(handle)%ntables))
+      iconsider(:) = 0
+
+      allocate(zdv(db(handle)%ntables))
+      zdv(:) = 0
+
+      allocate(io_order(db(handle)%ntables))
+        
+      do jtbl=1,db(handle)%ntables
+        zsum_datavolume = 0
+        do j=1,size(db(handle)%ioaid,dim=1)
+          if (db(handle)%ioaid(j,jtbl,IOAID_NROWS) > 0) then
+            zsum_datavolume = zsum_datavolume + db(handle)%ioaid(j,jtbl,IOAID_LENGTH)
+          endif
+        enddo
+        zdv(jtbl) = zsum_datavolume/(1024 * 1024)! in MBytes
+      enddo
+
+      CALL keysort(iret, zdv, db(handle)%ntables, &
+                  & descending=.TRUE., & ! Read most time consuming tables first
+                  & index=io_order, init=.TRUE.)
+      ichunk = 1
+
+!      write(0,*)'== Predicted sizes'
+!      do j=1,db(handle)%ntables
+!        jtbl = io_order(j)
+!        write(0,'(2i5,2x,a,f20.1)') j,jtbl,trim(db(handle)%ctables(jtbl)),zdv(jtbl)
+!      enddo
+
+      zdv(:) = 0
+
+      zwaltim(1) = util_walltime()
+
+!$OMP PARALLEL PRIVATE(IRET,JTBL,j)
+!$OMP DO SCHEDULE(STATIC,ichunk)
+      DO j=1,db(handle)%ntables
+        jtbl = io_order(j)
+        CALL msgpass_obsdata(handle, 'r', -1, &
+                            & trim(db(handle)%ctables(jtbl)), iret, &
+                            & LDopenmp=.TRUE., &
+                            & Pdatavolume=zdv(jtbl), &   ! false sharing in zdv(:) ?? 
+                            & Kconsider=iconsider(jtbl)) ! false sharing in iconsider(:) ?? 
+      ENDDO
+!$OMP END DO
+!$OMP END PARALLEL
+
+      zwaltim(2) = util_walltime()
+
+      if (ODBMP_myproc == 1) then
+        zsum_datavolume = sum(zdv)
+        write(0,'(1x,a,f8.1,a,f7.2,a,f8.1,a)') &
+         & '=== MSGPASS_OBSDATA of db="'//trim(db(handle)%name)// &
+         & '" for mode=r : ',zsum_datavolume,' MBytes in ',zwaltim(2) - zwaltim(1),&
+         & ' secs (',zsum_datavolume/(zwaltim(2) - zwaltim(1) + epsilon(zwaltim(1))),&
+         & ' MB/s)' 
+      endif
+
+      if (.not.db(handle)%readonly) then
+        !-- Remember input I/O-times for (potential) output-I/O
+        CALL ODBMP_global('SUM',zdv,ldreprod=.FALSE.)
+
+        if (.not.associated(db(handle)%io_volume)) then
+          allocate(db(handle)%io_volume(db(handle)%ntables))
+        endif
+        db(handle)%io_volume(:) = zdv(:)
+      endif
+
+!      write(0,*)'== Actual sizes'
+!      do j=1,db(handle)%ntables
+!        jtbl = io_order(j)
+!        write(0,'(2i5,2x,a,f20.1)') j,jtbl,trim(db(handle)%ctables(jtbl)),zdv(jtbl)
+!      enddo
+
+      deallocate(io_order)
+      deallocate(zdv)
+
+      DO jtbl=1,db(handle)%ntables
+        CALL cODB_consider_table(handle, trim(db(handle)%ctables(jtbl)), iconsider(jtbl), rc)
+      ENDDO
+
+      deallocate(iconsider)
+
+    else ! do *NOT* use I/O over OpenMP
+
+      CALL msgpass_obsdata(handle, 'r', -1, '*', rc)
+
+    endif ! if (io_openmp == 1) then ... else ...
+
+  endif ! if (db(handle)%io_method == 4) then ...
 endif
 
 if (db(handle)%naid > 0) then
@@ -1806,7 +2000,6 @@ if (db(handle)%newdb .AND. ODBMP_myproc == 1) then
    &handle, iounit, &
    &db(handle)%glbNpools,&
    &db(handle)%ntables,&
-!!   &db(handle)%fsize(1,1),&
    &rc)
   if (rc /= db(handle)%ntables) then
     CALL ODB_abort('open_db',&
@@ -1946,22 +2139,6 @@ do j=old_locNpools+1,locNpools ! ... just for the NEW local pools
 enddo
 
 ntables = db(handle)%ntables
-
-!!if (associated(db(handle)%fsize)) then
-!!  allocate(tmp2(old_glbNpools,ntables))
-!!  tmp2 = db(handle)%fsize
-!!  deallocate(db(handle)%fsize)
-!!endif
-
-!!allocate(db(handle)%fsize(glbNpools,ntables))
-
-!!if (allocated(tmp2)) then
-!!  db(handle)%fsize(1:old_glbNpools,:) = tmp2
-!!  db(handle)%fsize(old_glbNpools+1:glbNpools,:) = 0
-!!  deallocate(tmp2)
-!!else
-!!  db(handle)%fsize(:,:) = 0
-!!endif
 
 if (ODBMP_myproc == 1) then
   write(0,*) 'DataBase-name="'//trim(db(handle)%name)//'" : Situation after ODB_addpools()'

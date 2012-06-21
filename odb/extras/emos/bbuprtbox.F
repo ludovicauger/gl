@@ -49,9 +49,12 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
-      PARAMETER(JELEM=80000)
+      PARAMETER(JELEM=160000)
       DIMENSION IOPER(100),RPRINT(60)
       DIMENSION KBOXR(360000),VALS(360000),IBVAL(JELEM),IBPRINT(60)
       CHARACTER*64 CBOXN(40000)
@@ -61,11 +64,13 @@ C
 C     ------------------------------------------------------------------
 C*                 1. PRINT BOXED EXPANDED BUFR MESSAGE
 C                     ---------------------------------
+      IF (LHOOK) CALL DR_HOOK('BBUPRTBOX',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
       IF(KBOX.LE.6) THEN
          WRITE(KNT,'(A)') 'THERE IS NO USEFULL DATA TO BE PRINTED.'
          KBOX=0
+        IF (LHOOK) CALL DR_HOOK('BBUPRTBOX',1,ZHOOK_HANDLE)
         RETURN
       END IF
 C
@@ -120,5 +125,6 @@ C
  2005 CONTINUE
 C
 C
+      IF (LHOOK) CALL DR_HOOK('BBUPRTBOX',1,ZHOOK_HANDLE)
       RETURN
       END

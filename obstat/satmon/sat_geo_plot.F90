@@ -22,8 +22,9 @@ PROGRAM sat_geo_plot
 !            20030205   Pauline Butterworth: introduce mode dmsp.  
 !            20030429   Jonathan Smith :  use of mod_sat_common added 
 !            20030701   Jonathan Smith :  autorange for plot scale added 
-!            20040319   Gerald v/d Grijn: METEOSAT-8 added
-!            20050323   Matthew Szyndel: MTSAT added
+!            20040319   Gerald van der Grijn: METEOSAT-8 added
+!            200502     Gerald van der Grijn: added extra dimension (usage flag)
+!            200504     Gerald van der Grijn: added mode DMSPRAINY and TCWV
 !
 !===============================================================================
 !
@@ -164,14 +165,22 @@ USE  mod_sat_plot                           ! for autoranging plots
            cmin_1,cmin_2,cmin_3,cmin_4,cmin_5,cmin_6,cmin_7,cmin_8,cmin_9,cmin_10, &
            ctext,fac,unit,offset,dotsize,projection,hemisphere
   
-  DATA colours1 /"PURPLE","BLUISH_PURPLE","BLUE_PURPLE","BLUE","GREENISH_BLUE","SKY","CYAN",&
-                "KELLY_GREEN","AVOCADO","GREEN","GREENISH_YELLOW","CREAM","BEIGE",&
-		"GOLD","KHAKI","YELLOW","ORANGE_YELLOW","ORANGE","ORANGISH_RED",&
-		"CORAL","BRICK","BLACK"/
-  DATA colours2 /"PURPLE","BLUE_PURPLE","BLUE","GREENISH_BLUE","SKY","CYAN",&
-                "KELLY_GREEN","AVOCADO","GREEN","GREENISH_YELLOW","CREAM","BEIGE",&
-		"GOLD","KHAKI","YELLOW","ORANGE_YELLOW","ORANGE","ORANGISH_RED",&
-		"CORAL","BRICK","BLACK"/
+  DATA colours1 /"RGB(0.45,0.64,1.)","RGB(0.47,0.80,1.)","RGB(0.49,0.95,1.)",&
+                 "RGB(0.51,1.,0.92)","RGB(0.53,1.,0.8)","RGB(0.55,1.,0.68)",&
+		 "RGB(0.57,1.,0.58)","RGB(0.69,1.,0.59)","RGB(0.82,1.,0.61)",&
+		 "RGB(0.93,1.,0.63)","RGB(  1.,0.97,0.65)","RGB(  1.,0.89,0.67)",&
+                 "RGB(1.,0.82,0.57)","RGB(1.,0.75,0.47)","RGB(0.99,0.67,0.37)",&
+		 "RGB(0.98,0.58,0.27)","RGB(0.98,0.47,0.17)","RGB(0.97,0.36,0.07)",&
+                 "RGB(0.91,0.26,0.03)","RGB(0.81,0.19,0.03)","RGB(0.70,0.13,0.03)",&
+		 "RGB(0.6,0.08,0.03)"/
+  DATA colours2 /"RGB(0.45,0.64,1.)","RGB(0.47,0.80,1.)","RGB(0.49,0.95,1.)",&
+                 "RGB(0.51,1.,0.92)","RGB(0.54,1.,0.74)",&
+		 "RGB(0.57,1.,0.58)","RGB(0.69,1.,0.59)","RGB(0.82,1.,0.61)",&
+		 "RGB(0.93,1.,0.63)","RGB(  1.,0.97,0.65)","RGB(  1.,0.89,0.67)",&
+                 "RGB(1.,0.82,0.57)","RGB(1.,0.75,0.47)","RGB(0.99,0.67,0.37)",&
+		 "RGB(0.98,0.58,0.27)","RGB(0.98,0.47,0.17)","RGB(0.97,0.36,0.07)",&
+                 "RGB(0.91,0.26,0.03)","RGB(0.81,0.19,0.03)","RGB(0.70,0.13,0.03)",&
+		 "RGB(0.6,0.08,0.03)"/
  
 !-------------------------------------------------------------------------------
 ! Begin program sat_geo_plot
@@ -516,7 +525,7 @@ USE  mod_sat_plot                           ! for autoranging plots
          ctitle1=TRIM(ctitle1)//TRIM(cdummy)
          IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
          ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
-         CASE('noaa','ears')
+         CASE('noaa','ears','dmsp','dmsprainy','tcwv')
            write(cdummy,'(a3,I2.2)')' - ',ichan
 	   ctitle1=TRIM(ctitle1)//TRIM(cdummy)
            cdummy2=""
@@ -527,13 +536,6 @@ USE  mod_sat_plot                           ! for autoranging plots
            write(cdummy,'(I6)') ichan
            ctitle1 = TRIM(ctitle1)//' - '//TRIM(ADJUSTL(cdummy))
            cdummy2 = ""
-           IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
-           IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
-           ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
-         CASE('dmsp')
-           write(cdummy,'(a3,I2.2)')' - ',ichan
-           ctitle1=TRIM(ctitle1)//TRIM(cdummy)
-           cdummy2=""
            IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
            IF (ind_bcor > 0) ctitle2=TRIM(cfieldname(jf))//' (bcorr.)'
            ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
@@ -562,6 +564,7 @@ USE  mod_sat_plot                           ! for autoranging plots
            ctext_h=TRIM(ctext_h)//', '//TRIM(cdummy)
            cdummy2=""
            IF (TRIM(cflag(f)) /= "basic") cdummy2=TRIM(cflag(f))
+           ctitle2=TRIM(ctitle2)//' '//TRIM(unit)//' '//TRIM(cdummy2)
          END SELECT
 
 ! do the plotting for one channel and field
@@ -989,8 +992,6 @@ SUBROUTINE in_geo_nc(file_nc                                                    
         count(3)=nlat
         count(4)=nlon
         
-	PRINT *,start
-	PRINT *,count
 ! read all channels of requested field and select then channels required
         DO jf=1,nfields
            PRINT *,'Read field: ',TRIM(cfieldname(jf)),varid_field(jf)

@@ -81,6 +81,7 @@ SUBROUTINE ACRADIN(KIDIA,KFDIA,KLON,KGL1,KGL2,KTDIA,KLEV,&
 !        04-07, F. Bouyssel - Use 6 aerosols & NSW
 !        05-10, F. Bouyssel - 3 New arguments PCTRSO,PCEMTR,PTRSOD
 !      2005-10-10 Y. Seity : 3 optional arguments for dust optical properties 
+!      2005-12, A. ALias - Use 6 aerosols in call RFMR
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -156,7 +157,7 @@ REAL(KIND=JPRB) :: ZTH (KLON,KLEV+1)
 ! ZECPO3    : FULL LEVEL PROGNOSTIC OZONE MIXING RATIO 
 
 INTEGER(KIND=JPIM) :: ISPROMA, JGL, JLON, JLEV
-REAL(KIND=JPRB) :: ZAER(KLON,KLEV,5) 
+REAL(KIND=JPRB) :: ZAER(KLON,KLEV,6) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -169,7 +170,7 @@ IF (LHOOK) CALL DR_HOOK('ACRADIN',0,ZHOOK_HANDLE)
 IF (CDLOCK /= 'ACRADIN') CALL ABOR1('ACRADIN:BAD NUMB OF ARGS!')
 
 !  AEROSOLS FOR LRAYFM15
-DO JGL=1,5
+DO JGL=1,6
   DO JLEV=1,KLEV
     DO JLON=KIDIA,KFDIA
       ZAER(JLON,JLEV,JGL)=PAER(JLON,JLEV,JGL)

@@ -54,26 +54,32 @@ IOstrdup_fmt(const char *fmt, int nproc)
   return p;
 }
 
+
 int
 IOstrequ(const char *fmt, 
 	 int maxproc, 
 	 const char *str, 
 	 int *nproc)
 {
+  /* New version as of 12-Dec-2005 by SS */
+  /* This version does not use maxproc, but figures out
+     the no. of proc (nproc) automatically, if fotmat (fmt) contains
+     '%....d', like '%d', '%4d' or '%3.3d' (treated as %3d, though) */
+  /* After this mod we do not have to worry about the last element (=maxproc)
+     of every row of the IOASSIGN-file being too small */
+
   int match = 0;
+  const char *p = strchr(fmt,'%');
   if (nproc) *nproc = 0;
 
-  if (maxproc > 0 && has_percent_sign(fmt)) {
-    char *p = NULL;
-
-    /* check whether the string matches at all before the '%' */
-    p = strchr(fmt,'%');
-    if (p) { 
-      int len = p - fmt;
-      match = (len == 0 || (len > 0 && strnequ(fmt,str,len)));
-    }
+  if ((p = strchr(fmt,'%')) != NULL) {
+    char *pd = strchr(p+1,'d'); /* locate "d" in "xxx.%???d.zzz" */
+    int len = p - fmt;
+    match = (pd && (len == 0 || (len > 0 && strnequ(fmt,str,len))));
 
     if (match) {
+#if 0
+      /* obsolete coding ; depended on maxproc and potentially very slow (sequential search) */
       int j;
       int len = strlen(fmt) + 20;
       for (j=1; j<=maxproc; j++) {
@@ -82,13 +88,32 @@ IOstrequ(const char *fmt,
 	match = strequ(p, str);
 	if (match) {
 	  if (nproc) *nproc = j;
-	  FREE(p);
 	  break;
 	}
-	else {
-	  FREE(p);
-	}
+	FREE(p);
+	if (match) break;
       } /* for (j=1; j<=maxproc; j++) */
+#else
+      /* the new version */
+      char *dfmt = STRDUP(p);
+      pd = strchr(dfmt,'d'); /* the ending 'd' */
+      match = 0; /* reset to no-match for the time being */
+      if (pd) {
+	char *dot;
+	int nelem = 0;
+	int j = 0;
+	*++pd = 0;
+	dot = strchr(dfmt,'.');
+	if (dot) { *dot++ = 'd'; *dot = 0; }
+	/* fprintf(stderr, "str='%s' : str+len='%s', dfmt='%s'\n",str,str+len,dfmt); */
+	nelem = sscanf(str+len,dfmt,&j);
+	if (nelem == 1) {
+	  match = 1;
+	  if (nproc) *nproc = j;
+	}
+      }
+      FREE(dfmt);
+#endif
     } /* if (match) */
   }
   else {

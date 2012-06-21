@@ -1,7 +1,7 @@
 #!/bin/ksh
 #begin
 #
-# Usage: odbdup [-c] [-F] -i input_db_dir -o output_db_dir [-l output_dbname]
+# Usage: odbdup [-c] [-F] -i input_db_dir -o output_db_dir [-l output_dbname] [-D] [-L] [-r]
 #
 # Purpose: Duplicates existing database with a different name
 #          The duplicate is a copy only if "-c" option used, otherwise
@@ -22,8 +22,25 @@
 #        4) Input database name is determined from the .dd-file name residing in
 #           the input (originating) database directory
 #
+# -i input_db_dir  : Input database directory ; name derived from its .dd-file prefix
+# -o output_db_dir : Database to be created either copying or symbolically linking the data
+# -c : Copy existing database from input_db_dir to output_db_dir
+#      By default only metadata from the existing database is copied (and renamed), and
+#      data is symbolically linked (this saves potentially lots of space)
+# -F : Enforces to create output_db_dir, even if it already exists, in which case
+#      the existing one is removed first
+# -l output_dbname : Name of the output database, unless can be derived from the output_db_dir
+# -D : Do not run dcagen
+# -L : Apart from metadata, copy & rename also the database library from the input_db_dir
+#      (this option has not been implemented yet due to problems with different symbol names)
+# -r : Retains metadata, but removes data (-links) from output_db_dir. This option
+#      will ignore -c options and symbolic links for data
 #
-# Author: Sami Saarinen, ECMWF, 15-Mar-2005
+# Author: Sami Saarinen, ECMWF, 15-Mar-2005 : Initial version
+#                               27-May-2005 : Added doc about options
+#                               27-May-2005 : -D option prevents running the dcagen
+#                               27-May-2005 : -r option retains metadata, but removes data
+#                               27-May-2005 : -L options copies & renames the lib$input_db.a (N/W)
 #
 #end
 #-----------------------------------------------------------------------
@@ -32,26 +49,40 @@ set +xv
 set -eu
 
 cmd=$0
+thiscmd=$(basename $0)
+
+if [[ $# -gt 0 ]] ; then
+  ARGS="${thiscmd} $*"
+else
+  ARGS="${thiscmd}"
+fi
+echo "$ARGS"
 
 #-----------------------------------------------------------------------
 
-FLAGS=cFl:i:o:
+FLAGS=cDFi:l:L:o:r
 
 copy=0
+dcagen=1
 enforce=0
 input=
+libtoo=0
 output=
 outdb=
+remdata=0
 
 abort=no
 while getopts ${FLAGS} i
 do
   case $i in
   c)    copy=1;;
+  D)    dcagen=0;;
   F)    enforce=1;;
   i)    input="$OPTARG";;
   l)    outdb="$OPTARG";;
+  L)    libtoo=1;;
   o)    output="$OPTARG";;
+  r)    remdata=1;;
   \?)	abort=yes; break;;
   esac
 done
@@ -61,6 +92,14 @@ shift $(expr $OPTIND - 1)
 if [[ $# -gt 0 ]] ; then
   abort=yes
 fi
+
+#-----------------------------------------------------------------------
+
+echo "Copy option (on=1/off=0) : $copy"
+echo "Enforce-option           : $enforce"
+echo "dcagen-option            : $dcagen"
+echo "Library-option           : $libtoo"
+echo "Retain/remove-option     : $remdata"
 
 #-----------------------------------------------------------------------
 
@@ -124,8 +163,6 @@ output=$(\cd $output >/dev/null 2>&1 ; echo $(pwd))
 
 echo " Input database=$indb  at '$input'"
 echo "Output database=$outdb at '$output'"
-echo "Copy option (on=1/off=1) : $copy"
-echo "Enforce option           : $enforce"
 
 #-----------------------------------------------------------------------
 
@@ -140,27 +177,32 @@ do
   fi
 done
 
-cd $input
-if [[ $copy -eq 1 ]] ; then # copying
-  for d in [0-9]*
-  do
-    if [[ -d $d ]] ; then
-      cp -r $d $output &
-    fi
-  done
-  wait
-  find $output -print | xargs chmod u+w
-else # symbolic links (the default)
-  for d in [0-9]*
-  do
-    if [[ -d $d ]] ; then
-      ln -s $input/$d $output
-    fi
-  done
+if [[ $remdata -eq 0 ]] ; then
+  cd $input
+  if [[ $copy -eq 1 ]] ; then # copying
+    for d in [0-9]*
+    do
+      if [[ -d $d ]] ; then
+        cp -r $d $output &
+      fi
+    done
+    wait
+    find $output -print | xargs chmod u+w
+  else # symbolic links (the default)
+    for d in [0-9]*
+    do
+      if [[ -d $d ]] ; then
+        ln -s $input/$d $output
+      fi
+    done
+  fi
+else
+  echo "***Warning: -r option employed ==> no data will be available for output db (only metadata)"
 fi
 
 cd $input
 if [[ -d dca ]] ; then
+  rm -rf $output/dca 2>/dev/null || :
   cp -r dca $output
   cd $output
   find dca -print | xargs chmod u+w
@@ -168,7 +210,7 @@ if [[ -d dca ]] ; then
 fi
 
 cd $output
-if [[ ! -d dca ]] ; then
+if [[ $dcagen -eq 1 && ! -d dca ]] ; then
   dcagen -F -n
 fi
 create_ioassign -l $outdb

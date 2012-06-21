@@ -1,5 +1,115 @@
+Subroutine rttov_intex  (klevi    ,  &! in
+                       & klevf    ,  &! in
+                       & presi_fw ,  &! in
+                       & presf_fw ,  &! in
+                       & veci_fw  ,  &! in
+                       & vecf_fw  )   ! out
+
+  ! Description:
+  ! To interpolate the array vec from the presi levels to presf levels
+  !
+  ! Copyright:
+  !
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
+  !    the Met Office, ECMWF, KNMI and MeteoFrance.
+  !
+  !    Copyright 2002, EUMETSAT, All Rights Reserved.
+  !
+  !
+  ! Method:
+  ! Linear interpolation in ln(P)
+  !
+  ! Current Code Owner: SAF NWP
+  !
+  ! History:
+  ! Version   Date        Comment
+  ! -------   ----        -------
+  ! 1         09/2002     ECMWF
+  ! 1.0       04/12/2003  Optimisation (J Hague and D Salmond ECMWF)
+  ! 2         20/05/2005  Recoded (P Bauer ECMWF)
+
+  Use parkind1, Only : jpim , jprb
+  Use yomhook , Only : lhook, dr_hook
+  
+  Implicit None
+
+!* Common variables
+  Integer (Kind=jpim), Intent (in) :: klevi                    ! number of levels of the initial grid
+  Integer (Kind=jpim), Intent (in) :: klevf                    ! number of levels of the final grid
+  
+  Real (Kind=jprb), Intent  (in), Dimension (klevi) :: presi_fw ! initial grid pressure
+  Real (Kind=jprb), Intent  (in), Dimension (klevf) :: presf_fw ! final grid pressure
+  
+  Real (Kind=jprb), Intent  (in), Dimension (klevi) :: veci_fw  ! initial vec array
+  Real (Kind=jprb), Intent (out), Dimension (klevf) :: vecf_fw  ! final vec array
+  
+!* Local variables
+  Real    (Kind=jprb), Dimension (klevi) :: log_presi_fw
+  Real    (Kind=jprb), Dimension (klevf) :: log_presf_fw
+  
+  Real    (Kind=jprb) :: log_ptop_fw, log_pbot_fw, log_pmid_fw, slope_fw, offst_fw
+  Integer (Kind=jpim) :: ilev, jlev, itop, ibot, icase
+
+  Real(Kind=jprb) :: zhook_handle
+
+  if (lhook) call dr_hook('RTTOV_INTEX',0,zhook_handle)
+
+  log_presi_fw (:) = Log (presi_fw (:))
+  log_presf_fw (:) = Log (presf_fw (:))
+  
+  if (presi_fw (1) <= presf_fw (1) .and. presi_fw (klevi) >= presf_fw (klevf)) icase = 1
+  if (presi_fw (1) <= presf_fw (1) .and. presi_fw (klevi) <  presf_fw (klevf)) icase = 2
+  if (presi_fw (1) >  presf_fw (1) .and. presi_fw (klevi) >= presf_fw (klevf)) icase = 3
+  if (presi_fw (1) >  presf_fw (1) .and. presi_fw (klevi) <  presf_fw (klevf)) icase = 4
+  
+  vecf_fw (:) = -9999.9_JPRB
+
+!* Common levels
+  do ilev = 1, klevf
+     log_pmid_fw = log_presf_fw (ilev)
+	
+     do jlev = 1, klevi - 1
+        log_ptop_fw = log_presi_fw (jlev)
+        log_pbot_fw = log_presi_fw (jlev+1)
+	 
+        if (log_pmid_fw <= log_pbot_fw .and. log_pmid_fw >= log_ptop_fw) then
+	    slope_fw = (veci_fw (jlev) - veci_fw (jlev+1)) / (log_ptop_fw - log_pbot_fw)
+	    offst_fw = veci_fw (jlev+1) - slope_fw * log_pbot_fw
+	    vecf_fw (ilev) = slope_fw * log_pmid_fw + offst_fw		
+        endif
+     enddo
+  enddo     
+
+!* Fixed level bottom below input level bottom
+  if (icase == 2 .or. icase == 4) then
+      ibot = klevf
+      do while (presf_fw (ibot) > presi_fw (klevi))
+         vecf_fw (ibot) = veci_fw (klevi)
+         ibot = ibot - 1
+      enddo
+  endif
+
+!* Fixed level top above input level top
+  if (icase == 3 .or. icase == 4) then
+      itop = 1
+      do while (presf_fw (itop) < presi_fw (1))
+         vecf_fw (itop) = veci_fw (1)
+         itop = itop + 1
+      enddo
+  endif
+  
+  if (any (vecf_fw (:) == -9999.9_JPRB)) write (0,*) 'RTTOV_INTERP: Levels missing!!'
+
+  if (lhook) call dr_hook('RTTOV_INTEX',1,zhook_handle)
+
+End Subroutine rttov_intex
 !
-Subroutine rttov_INTEX(    &
+Subroutine rttov_INTEX_old(    &
       & klevi ,  &! in
       & klevf ,  &! in
       & presi ,  &! in
@@ -136,4 +246,4 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INTEX',0,ZHOOK_HANDLE)
 
 IF (LHOOK) CALL DR_HOOK('RTTOV_INTEX',1,ZHOOK_HANDLE)
 
-End Subroutine rttov_INTEX
+End Subroutine rttov_INTEX_old

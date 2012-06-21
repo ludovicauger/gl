@@ -330,6 +330,8 @@ INTEGER(KIND=JPIM) :: NRUBC
 ! SIVP(NFLEVG)         : eigenvalues of "B".
 ! SIHEG(NFLEVG,(NSMAX+1)*(NSMAX+2)/2,3), SIHEG2(NFLEVG,NSMAX+1,2:3):
 !  Helmholtz operator in case of SI computations with not reduced divergence. 
+! SIHEGB(NFLEVG,(NSMAX+1)*(NSMAX+2)/2,3), SIHEGB2(NFLEVG,NSMAX+1,2:3):
+!  Additional operators in case of LSIDG=T SI computations in the NH model.
 ! SITRICA(NSMAX,NFLEVG):   )  coefficients used in tridiagonal solver
 ! SITRICB(NSMAX,NFLEVG):   )  for the vertically-coupled semi-implicit
 ! SITRICC(NSMAX,NFLEVG):   )  equations (case LSITRIC=T).
@@ -378,6 +380,8 @@ REAL(KIND=JPRB),ALLOCATABLE:: SIMI(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIVP(:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIHEG(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIHEG2(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SIHEGB(:,:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: SIHEGB2(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SITRICA(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SITRICB(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SITRICC(:,:)
@@ -447,17 +451,10 @@ REAL(KIND=JPRB) :: VNORM
 ! LQMHT   :  Use quasi-monotone interpolations in the horizontal for temperature
 ! LQMP    :  Use quasi-monotone three-dimensional interpolations for cont. eq
 ! LQMHP   :  Use quasi-monotone interpolations in the horizontal for cont. eq
-! LQMQ    :  Use quasi-monotone three-dimensional interpolations for humidity
-! LQMHQ   :  Use quasi-monotone interpolations in the horizontal for humidity
-! LQMV    :  Use quasi-monotone three-dimensional interpolations for other GFL var.
-! LQMHV   :  Use quasi-monotone interpolations in the horizontal for other GFL var.
 ! LQMPD   :  Use quasi-monotone three-dimensional interpolations for P-hat eqn.
 ! LQMHPD  :  Use quasi-monotone interpolations in the horizontal for P-hat eqn.
 ! LQMVD   :  Use quasi-monotone three-dimensional interpolations for d-hat eqn.
 ! LQMHVD  :  Use quasi-monotone interpolations in the horizontal for d-hat eqn.
-
-! * Switches for use of Hermite vertical interpolations:
-! LHVO3   :  Use Hermite vertical interpolations for ozone.
 
 ! * Switches for use of spline interpolations:
 ! LRSPLINE_W   : Use of spline for wind
@@ -465,9 +462,6 @@ REAL(KIND=JPRB) :: VNORM
 ! LRSPLINE_P   : Use of spline for continuity equation
 ! LRSPLINE_SPD : Use of spline for pressure departure
 ! LRSPLINE_SVD : Use of spline for vertical divergence
-! LRSPLINE_Q   : Use of spline for moisture
-! LRSPLINE_O3  : Use of spline for ozone
-! LRSPLINE_V   : Use of spline for other GFL variable
 
 
 ! * Treatment of Coriolis term:
@@ -481,8 +475,6 @@ REAL(KIND=JPRB) :: VNORM
 ! * Change variable with an Eulerian treatment of orography:
 ! RCMSLP0 : Real for tuning of the Tanguay/Ritchie correction in SL continuity
 !           and temperature equations for 3D model.
-
-! LADVAMV : if TRUE advect "additional moisture vars" else not
 
 ! * Treatment of MF simplified physics in the semi-Lagrangian TL and AD codes.
 
@@ -529,28 +521,19 @@ LOGICAL :: LQMT
 LOGICAL :: LQMHT
 LOGICAL :: LQMP
 LOGICAL :: LQMHP
-LOGICAL :: LQMQ
-LOGICAL :: LQMHQ
-LOGICAL :: LQMV
-LOGICAL :: LQMHV
 LOGICAL :: LQMPD
 LOGICAL :: LQMHPD
 LOGICAL :: LQMVD
 LOGICAL :: LQMHVD
-LOGICAL :: LHVO3
 LOGICAL :: LADVF
 LOGICAL :: LRSPLINE_W
 LOGICAL :: LRSPLINE_T
 LOGICAL :: LRSPLINE_P
 LOGICAL :: LRSPLINE_SPD
 LOGICAL :: LRSPLINE_SVD
-LOGICAL :: LRSPLINE_Q
-LOGICAL :: LRSPLINE_O3
-LOGICAL :: LRSPLINE_V
 LOGICAL :: LIMPF
 LOGICAL :: L2TLFF
 REAL(KIND=JPRB) :: RCMSLP0
-LOGICAL :: LADVAMV
 LOGICAL :: LSL_UNLPHY_F
 INTEGER(KIND=JPIM) :: NCOMP_CVGQ
 
@@ -566,6 +549,12 @@ REAL(KIND=JPRB) :: VCPR
 REAL(KIND=JPRB) :: VCTR
 REAL(KIND=JPRB) :: VCAK
 LOGICAL :: LADVFW
+
+!     ------------------------------------------------------------------
+! LDRY_ECMWF     : .TRUE.  = COMPUTE Cp, R AND R/Cp WITHOUT Q REALTED TERMS
+! LDRY_ECMWF     : .FALSE. = COMPUTE Cp, R AND R/Cp WITH    Q REALTED TERMS
+
+LOGICAL :: LDRY_ECMWF
 
 !     ------------------------------------------------------------------
 END MODULE YOMDYN

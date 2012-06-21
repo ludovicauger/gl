@@ -27,12 +27,13 @@ character(len=80) CL_filename
 namelist/namobstat/ctitle, &
          cfbFname,cstatoutFname,cstatinFname,cgenecfgFname, &
          cbufrcfgFname,ccodecfgFname,cstat2Fname, &
-         lrecycle,lupdstat,lprthard,lplot,lfixaxes,lfixflex,lmerge, &
+         lrecycle,lupdstat,lprthard,lplot,lfixaxes,lfixflex,lmerge,lgeowrite, &
          loldrms,loverlay,lstdev,lwhiskers,lasciidump,lbindump,lsavemem, &
          lplotisol,lplotempty,clayout,minpop,iverb,imaxread,idatecycle, &
 	 cobsformat,odbfiletype,humminlev,lodbstat,lwrbufrtypes, &
 	 odsnorth,odssouth,odseast,odswest,odsflagfilter,ctovsornot, &
-         lplotbias, lplotairsbias, lodswrite, lscatterwrite
+         lplotbias, lplotairsbias, lodswrite, lscatterwrite,lhovwrite, &
+         lwmobufr
 
 ztiny=sqrt(tiny(zzz))  ! globvar constant initialization (smallest real)
 zhuge=sqrt(huge(zzz))  ! globvar constant initialization (big real)
@@ -68,6 +69,7 @@ ccodecfgFname='bufrcodes.cfg'
 ctovsornot='not_tovs'
 lrecycle=.false.
 lmerge=.false.
+lgeowrite=.false.
 if (nproc > 1) lmerge=.false.
 lupdstat=.true.
 lprthard=.true.
@@ -90,6 +92,8 @@ lplotbias=.true.
 lplotairsbias=.false.
 lodswrite=.true.
 lscatterwrite=.true.
+lhovwrite=.false.
+lwmobufr=.true.
 lplothistbias=.false.
 humminlev=70.
 clayout='A4'
@@ -129,6 +133,7 @@ if (myproc==1) then
   print*,'iniglob:ctovsornot=',trim(ctovsornot)
   print*,'iniglob:lrecycle=',lrecycle
   print*,'iniglob:lmerge=',lmerge
+  print*,'iniglob:lgeowrite=',lgeowrite
   print*,'iniglob:lupdstat=',lupdstat
   print*,'iniglob:lprthard=',lprthard
   print*,'iniglob:lplot=',lplot
@@ -149,6 +154,7 @@ if (myproc==1) then
   print*,'iniglob:lplotairsbias=',lplotairsbias
   print*,'iniglob:lodswrite=',lodswrite
   print*,'iniglob:lscatterwrite=',lscatterwrite
+  print*,'iniglob:lwmobufr=',lwmobufr
   print*,'iniglob:lwrbufrtypes=',lwrbufrtypes
   print*,'iniglob:clayout=',clayout
   print*,'iniglob:minpop=',minpop
@@ -289,7 +295,7 @@ ifbkloc(il1dp_item)=iloc
 ih1dp_item =14
 iloc=iloc+1
 ih1dp=iloc
-cobit(ih1dp)='hi-res departure update 1'
+cobit(ih1dp_item)='hi-res departure update 1'
 ifbkloc(ih1dp_item)=iloc
 
 ! il2dp is lores[2]@update      SQL location 12
@@ -497,7 +503,8 @@ print*,'iniglob:presetting fbk max data number per message=',nfbmessdim
 nrobsdim=1000000     ! for robsar
 print*,'iniglob:presetting robsar buffer length=',nrobsdim
 
-write(CL_myproc,*) myproc
+!write(CL_myproc,*) myproc
+CL_myproc=TRANSFER(myproc,CL_myproc)
 CL_myproc = adjustl(trim(CL_myproc))
 
 if (lasciidump) then

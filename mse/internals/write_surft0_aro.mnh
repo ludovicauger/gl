@@ -41,7 +41,8 @@
 !
 USE MODI_FMWRIT
 !
-USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE, MYPROC
+USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE, MYPROC,&
+                                    LWRITE, CFILETYPE
 !
 !
 IMPLICIT NONE
@@ -66,52 +67,32 @@ INTEGER, DIMENSION(3)  :: ITDATE
 !-------------------------------------------------------------------------------
 !
 !
-IF( HREC=='DTCUR' .AND. CSTORAGE_TYPE/='SU' ) THEN
-!    WRITE(NLUOUT,*) ' MESO-NH writing'
-!    WRITE(NLUOUT,*) '-------'
-!    WRITE(NLUOUT,*) ' '
-!    WRITE(NLUOUT,*) 'article ', HREC
-!    WRITE(NLUOUT,*) 'not written in file by externalized surface'
-!    WRITE(NLUOUT,*) ' '
-RETURN
-!
-ELSE
+IF (CMASK /= 'FULL  ') RETURN
 !
 IF (MYPROC==1) THEN
 !
-YRECFM=TRIM(HREC)//'%TDATE'
+  YRECFM=TRIM(HREC)//'%TDATE'
 !
-ITDATE(1)=KYEAR
-ITDATE(2)=KMONTH
-ITDATE(3)=KDAY
-CALL FMWRIT(COUTFILE,YRECFM,COUT,ILEN,ITDATE,0,LEN(HCOMMENT),HCOMMENT,KRESP)
-
- IF (KRESP /=0) THEN
+  ITDATE(1)=KYEAR
+  ITDATE(2)=KMONTH
+  ITDATE(3)=KDAY
+  IF (CFILETYPE=='LFI') THEN
+    CALL FMWRIT(COUTFILE,YRECFM,COUT,ILEN,ITDATE,0,LEN(HCOMMENT),HCOMMENT,KRESP)
+  ELSEIF (CFILETYPE=='LFA') THEN
+    print*, 'ajouter la routine pour ecrire un tableau de date dans un LFA'
+    STOP
+  END IF
+  CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
 !
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when writing article', HREC,'KRESP=',KRESP
-    WRITE(NLUOUT,*) ' '
-    stop
+  YRECFM=TRIM(HREC)//'%TIME'
+  IF (CFILETYPE=='LFI') THEN
+    CALL FMWRIT(COUTFILE,YRECFM,COUT,ILEN,PTIME,0,LEN(HCOMMENT),HCOMMENT,KRESP)
+  ELSEIF (CFILETYPE=='LFA') THEN
+    print*, 'ajouter la routine pour ecrire un tableau de date dans un LFA'
+    STOP
+  END IF
+  CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
 
- END IF
-!
-YRECFM=TRIM(HREC)//'%TIME'
-CALL FMWRIT(COUTFILE,YRECFM,COUT,ILEN,PTIME,0,LEN(HCOMMENT),HCOMMENT,KRESP)
-
- IF (KRESP /=0) THEN
-!
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when writing article', HREC,'KRESP=',KRESP
-    WRITE(NLUOUT,*) ' '
-    stop
-
- END IF
-ENDIF
 END IF
+
 END SUBROUTINE WRITE_SURFT0_ARO

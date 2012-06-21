@@ -1,7 +1,7 @@
 module yomonedvar
       
 use parkind1  , only: jpim     , jprb
-use paronedvar, only: nchan_obs, n_bias, n_err
+use paronedvar, only: nchan_obs, n_bias
 
 implicit none
 
@@ -22,8 +22,8 @@ real    (kind=jprb) :: rlimit_sd                     ! search distance limit    
 integer (kind=jpim) :: nobs_chan (nchan_obs)         ! flags for active channels
 real    (kind=jprb) :: robs_err  (nchan_obs)         ! O+F
 real    (kind=jprb) :: robs_bias (nchan_obs*n_bias)  ! bias correction coefficients
-real    (kind=jprb) :: ran_err   (0:n_err)           ! analysis error fit coefficients
+real    (kind=jprb) :: ran_err                       ! AN error fraction of BG error for TCWV
 
-logical :: ll_hcv, lerain_lev, lerain_lb
+logical :: lerain_anerr, lerain_lintest, lerain_lev, lerain_lb
 
 end module yomonedvar

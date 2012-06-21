@@ -1,7 +1,7 @@
 !     ######spl
        SUBROUTINE DIAG_INLINE_SEAFLUX_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA, &
                                          PHT, PHW,                                     &
-                                         PCD, PCDN, PCH, PRI, PHU, PZ0H,               &
+                                         PCD, PCDN, PCH, PCE, PRI, PHU, PZ0H,          &
                                          PSFTH, PSFTQ, PSFZON, PSFMER,                 &
                                          PDIR_SW, PSCA_SW, PLW,                        &
                                          PDIR_ALB, PSCA_ALB, PEMIS, PTRAD              )
@@ -26,19 +26,20 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      Modified    01/2006 : sea flux parameterization.
 !!------------------------------------------------------------------
 !
 
 !
 !
 USE MODD_CSTS,           ONLY : XTT
-USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET, XT2M, XQ2M, XZON10M, XMER10M, &
-                                XRN, XH, XLE, XGFLUX, XRI
+USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET, LCOEF, XT2M, XQ2M, XZON10M, XMER10M, &
+                                XRN, XH, XLE, XGFLUX, XRI, XCD, XCH, XCE
 !
 USE MODI_PARAM_CLS
 USE MODI_CLS_2M
 USE MODI_CLS_WIND
-USE MODI_DIAG_SURF_BUDGET_WATER
+USE MODI_DIAG_SURF_BUDGET_SEA
 ! 
 IMPLICIT NONE
 !
@@ -57,6 +58,7 @@ REAL, DIMENSION(:), INTENT(IN) :: PHW    ! atmospheric level height for wind
 REAL, DIMENSION(:), INTENT(IN) :: PCD    ! drag coefficient for momentum
 REAL, DIMENSION(:), INTENT(IN) :: PCDN   ! neutral drag coefficient
 REAL, DIMENSION(:), INTENT(IN) :: PCH    ! drag coefficient for heat
+REAL, DIMENSION(:), INTENT(IN) :: PCE    ! drag coefficient for vapor
 REAL, DIMENSION(:), INTENT(IN) :: PRI    ! Richardson number
 REAL, DIMENSION(:), INTENT(IN) :: PHU    ! near-surface humidity
 REAL, DIMENSION(:), INTENT(IN) :: PZ0H   ! roughness length for heat
@@ -96,18 +98,31 @@ ELSE IF (N2M==2) THEN
   CALL CLS_WIND(PZONA, PMERA, PHW,             &
                 PCD, PCDN, PRI,                &
                 XZON10M, XMER10M               )
+  !
+  !* Richardson number
+  !
   XRI = PRI
+  !
 END IF
 !
 IF (LSURF_BUDGET) THEN
   !
-  CALL  DIAG_SURF_BUDGET_WATER (XTT-2., PRHOA, PSFTH, PSFTQ,          &
+  CALL  DIAG_SURF_BUDGET_SEA   (XTT-2., PTS, PRHOA, PSFTH, PSFTQ,     &
                                 PDIR_SW, PSCA_SW, PLW,                &
                                 PDIR_ALB, PSCA_ALB, PEMIS, PTRAD,     &
                                 XRN, XH, XLE, XGFLUX                  )
   !
 END IF
 !
+IF (LCOEF) THEN
+  !
+  !* Transfer coefficients
+  !
+  XCD = PCD
+  XCH = PCH
+  XCE = PCE
+!
+ENDIF
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE DIAG_INLINE_SEAFLUX_n

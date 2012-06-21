@@ -77,11 +77,10 @@ CHARACTER (LEN = 8) ::  CLWORD
 INTEGER(KIND=JPIM) :: ILMO(12)
 
 INTEGER(KIND=JPIM) :: ICLASS, ID1, IDD, IHOUR, IHOUR1, IINDAT,&
- & IM1, IMM, ISHOUR, IHDAY, ISSSSS, IYYYY, IYYYY1, &
+ & IM1, IMM, IMIMI, IHHMM, ISHOUR, IHDAY, ISSSSS, IYYYY, IYYYY1, &
  & J, ICENTRE, IFCDA_INI, IFCHO_RES
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "updcal.intfb.h"
 
@@ -124,22 +123,39 @@ NSMAXNP=MIN(NSMAXNP,NSMAX)
 !*       0.1  CHECK STREAM IS RECOGNIZED
 !             --------------------------
 
-IF(NSTREAM /= 0) THEN
-  WRITE(NULOUT,'(''SUGRIB: OUTPUT STREAM SET TO '',I6)') NSTREAM
-  IF(NSTREAM == 1090 .OR. NSTREAM == 1220) THEN
-    NTOTENS=0
-  ELSEIF(NSTREAM == 1025) THEN
-    IF(NTOTENS /= 0) THEN
-      WRITE(NULOUT,*) 'WRONG STREAM: THIS IS AN ENSEMBLE FC'
-      CALL ABOR1('SUGRIB: ABOR1 CALLED')
-    ENDIF
-  ELSEIF(NSTREAM == 1035) THEN
+WRITE(NULOUT,'(''SUGRIB: NLOCGRB ='',2I6)') NLOCGRB,NSTREAM
+
+IF(NSTREAM == 0) THEN
+  IF(NLOCGRB == 7) THEN !Sensitivity data
+    NSTREAM = 1036 ! Sensitivity forecast
+  ELSEIF(NLOCGRB == 9) THEN !Singular vectors and ensemble perturbations
+    NSTREAM = 1035 ! Ensemble prediction system
+  ELSEIF ( NLOCGRB == 15) THEN ! Seasonal forecast data
+    NSTREAM = 1090 ! Seasonal forecast
+  ELSEIF ( NLOCGRB == 23) THEN !Coupled atmospheric, wave and ocean means (HC)
+    NSTREAM = 1200 ! Real-time Monthly forecast
+  ELSEIF ( NLOCGRB == 26) THEN !MARS labelling or ensemble forecast data (HC)
     IF(NTOTENS == 0) THEN
-      WRITE(NULOUT,*) 'WRONG STREAM: THIS IS A NON-ENSEMBLE FC'
-      CALL ABOR1('SUGRIB: ABOR1 CALLED')
+      NSTREAM=1024 ! Daily archive hindcast
+    ELSE
+      NSTREAM=1039 ! Ensemble forecast hindcasts
+    ENDIF
+  ELSEIF ( NLOCGRB == 27) THEN !VarEPS
+    NSTREAM=1035 ! Ensemble prediction system
+  ELSEIF ( NLOCGRB == 18) THEN ! Multi-analysis ensemble data
+    NSTREAM = 1037 ! Multianalysis ensemble data
+  ELSE
+    IF(NTOTENS == 0) THEN
+      NSTREAM=1025 ! Atmospheric model
+    ELSE
+      NSTREAM=1035 ! Ensemble prediction system
     ENDIF
   ENDIF
 ENDIF
+IF(NSTREAM == 1090 .OR. NSTREAM == 1220) THEN
+  NTOTENS=0
+ENDIF
+WRITE(NULOUT,'(''SUGRIB: OUTPUT STREAM SET TO '',I6)') NSTREAM
 
 !     ------------------------------------------------------------------
 
@@ -176,6 +192,7 @@ ENDIF
 !*       1.0.2  CHANGE GRIB HEADERS TO WRITE FC IF VAREPS
 
 ISHOUR=3600
+
 IF(LVAREPS.AND.(NLEG >= 2)) THEN
 
 ! Change initial date/time
@@ -185,6 +202,11 @@ IF(LVAREPS.AND.(NLEG >= 2)) THEN
   IYYYY  = NCCAA(NINDAT)
   IHOUR  = NSSSSS/ISHOUR
 
+  WRITE(NULOUT,FMT='(''AFTER VAREPS'',I3)') IDD
+  WRITE(NULOUT,FMT='(''AFTER VAREPS'',I3)') IMM
+  WRITE(NULOUT,FMT='(''AFTER VAREPS'',I3)') IYYYY
+  WRITE(NULOUT,FMT='(''AFTER VAREPS'',I3)') IHOUR
+  
   IFCDA_INI=NFCHO_TRUNC_INI/IHDAY
   IFCHO_RES=NFCHO_TRUNC_INI-IFCDA_INI*IHDAY
   IF(IFCHO_RES == 0) THEN
@@ -222,72 +244,76 @@ ENDIF
 
 !*       1.1   INTEGER BLOCK 1.
 
+! Basic defaults for Sec1
+NSEC1(:) = 0
+
+NSEC1(1)=128
 NSEC1(2)= 98
 NSEC1(3)=NCYCLE
 NSEC1(4)=255
 NSEC1(5)=128
-NSEC1(22)=0
-NSEC1(23)=0
+NSEC1(10)=NYEARC(IINDAT)
+NSEC1(11)=NMM(IINDAT)
+NSEC1(12)=NDD(IINDAT)
+NSEC1(13)=NCTH(ISSSSS)
+NSEC1(14)=0
+NSEC1(21)=NCENT(IINDAT)
+
 ICLASS=CLASS_GRIB(CFCLASS)
-IF(NLOCGRB == 0) THEN
-  NSEC1(1)=128
-  NSEC1(10)=NYEARC(IINDAT)
-  NSEC1(11)=NMM(IINDAT)
-  NSEC1(12)=NDD(IINDAT)
-  NSEC1(13)=NCTH(ISSSSS)
-  NSEC1(14)=0
-  NSEC1(21)=NCENT(IINDAT)
 
-  DO J=24,43
-    NSEC1(J)=0
-  ENDDO
-ELSEIF (NLOCGRB == 7) THEN
-  NSEC1(1) = 129
-  NSEC1(10)=NYEARC(IINDAT)
-  NSEC1(11)=NMM(IINDAT)
-  NSEC1(12)=NDD(IINDAT)
-  NSEC1(13)=NCTH(ISSSSS)
-  NSEC1(14)=0
-  NSEC1(21)=NCENT(IINDAT)
-  NSEC1(24)=1
-  DO J=25,36
-    NSEC1(J)=0
-  ENDDO
+IF(NLOCGRB > 0) THEN
+
+! Invariants for all local GRIB defs
   NSEC1(37)=NLOCGRB
+  NSEC1(40)=NSTREAM
+  CLWORD='    '//CNMEXP(1:4)
+  NSEC1(41)=TRANSFER(CLWORD(5:8),NSEC1(41))
+
+  !Defaults for local GRIB 1 - MARS labelling or ensemble forecast data
+
+  NSEC1(24)=1
   NSEC1(38)=ICLASS
-  IF (IABS(NCONF)/100 == 8) THEN
-    NSEC1(39)=50
+  IF(CTYPE == 'an') THEN
+    NSEC1(39) = 2
+  ELSEIF(CTYPE == '3v') THEN
+    NSEC1(39) = 5
+  ELSEIF(CTYPE == '4v') THEN
+    NSEC1(39) = 6
+  ELSEIF(CTYPE == 'cf') THEN
+    NSEC1(39) = 10
+  ELSEIF(CTYPE == 'pf') THEN
+    NSEC1(39) = 11
+  ELSEIF(CTYPE == 'cv') THEN
+    NSEC1(39) = 65
+  ELSEIF(CTYPE == 'sg') THEN
+    NSEC1(39) = 50
+  ELSEIF(CTYPE == 'sf') THEN
+    NSEC1(39) = 52
   ELSE
-    NSEC1(39)=52
+    NSEC1(39) = 9
   ENDIF
-  NSEC1(40)=1036
-  CLWORD='    '//CNMEXP(1:4)
-  READ(CLWORD,'(A8)') NSEC1(41)
-  NSEC1(42)=NJITER
-  NSEC1(43)=0
-  NSEC1(44)=NJDOMAI
-  NSEC1(45)=NJDIAG
-ELSEIF (NLOCGRB == 9) THEN
+  NSEC1(42)=NENSFNB
+  NSEC1(43)=NTOTENS
 
-!     singular vectors (conf=601)
+! Modifications for other local GRIB extensions
 
-  NSEC1(1) = 128
-  NSEC1(10)=NYEARC(IINDAT)
-  NSEC1(11)=NMM(IINDAT)
-  NSEC1(12)=NDD(IINDAT)
-  NSEC1(13)=NCTH(ISSSSS)
-  NSEC1(14)=0
-  NSEC1(21)=NCENT(IINDAT)
-  NSEC1(24)=1
-  DO J=25,36
-    NSEC1(J)=0
-  ENDDO
-  NSEC1(37)=NLOCGRB
-  NSEC1(38)=ICLASS
-  NSEC1(39)=62
-  NSEC1(40)=1035
-  CLWORD='    '//CNMEXP(1:4)
-  READ(CLWORD,'(A8)') NSEC1(41)
+  
+! Sensitivity data
+  IF (NLOCGRB == 7) THEN
+    IF (IABS(NCONF)/100 == 8) THEN
+      NSEC1(39)=50
+    ELSE
+      NSEC1(39)=52
+    ENDIF
+    NSEC1(1) = 129
+    NSEC1(42)=NJITER
+    NSEC1(43)=0
+    NSEC1(44)=NJDOMAI
+    NSEC1(45)=NJDIAG
+
+! Singular vectors and ensemble perturbations
+  ELSEIF (NLOCGRB == 9) THEN
+    NSEC1(39)=62
 
 !        Sectors 42:54 will be set in SULCZ or NALAN1:
 !        NSEC1(42) = singular vector number (set in NALAN1)
@@ -318,122 +344,79 @@ ELSEIF (NLOCGRB == 9) THEN
 !                       NSEC1(55)=NINT( RITZ/( EXP(LOG(10.)*NSEC1(54) )
 !                       Thus: RITZ=NSEC1(55)*EXP( LOG(10.)*NSEC1(54) )
 
-ELSE
-  NSEC1(1)=128
-  NSEC1(10)=NYEARC(IINDAT)
-  NSEC1(11)=NMM(IINDAT)
-  NSEC1(12)=NDD(IINDAT)
-  NSEC1(13)=NCTH(ISSSSS)
-  NSEC1(14)=0
-  NSEC1(21)=NCENT(IINDAT)
-  NSEC1(24)=1
-  DO J=25,36
-    NSEC1(J)=0
-  ENDDO
-  NSEC1(37)=NLOCGRB
-  NSEC1(38)=ICLASS
-  IF(NTOTENS == 0) THEN
-    NSEC1(39)=9
-  ELSE
-    IF(NENSFNB == 0) THEN
-      NSEC1(39)=10
-    ELSE
-      IF (NLOCGRB == 23) THEN
-        NSEC1(39)=9
-      ELSE
-        NSEC1(39)=11
-      ENDIF
-    ENDIF
-  ENDIF
-  IF(NSTREAM == 0) THEN
-    IF(NTOTENS == 0) THEN
-      NSEC1(40)=1025
-    ELSE
-      NSEC1(40)=1035
-    ENDIF
-  ELSE
-    NSEC1(40)=NSTREAM
-  ENDIF
-  CLWORD='    '//CNMEXP(1:4)
-  READ(CLWORD,'(A8)') NSEC1(41)
-  NSEC1(42)=NENSFNB
-  NSEC1(43)=NTOTENS
-ENDIF
-IF (NLOCGRB == 15) THEN
-  NSEC1(43)=0
-  NSEC1(44)=NSYSTEM
-  NSEC1(45)=NMETHOD
-!   Default stream = 1090 for local use 15
-  IF(NSTREAM == 0) THEN
-    NSEC1(40)=1090
-  ENDIF
-ENDIF
-IF (NLOCGRB == 23) THEN
-  NSEC1(43)=NTOTENS
-  NSEC1(44)=NSYSTEM
-  NSEC1(45)=NMETHOD
-  NSEC1(49)=NREFERENCE
-!   Default stream = 1200 for local use 23
-  IF(NSTREAM == 0) THEN
-    NSEC1(40)=1200
-  ENDIF
-ENDIF
-IF (NLOCGRB == 26) THEN
-  IF(NSTREAM == 0) THEN
-    IF(NTOTENS == 0) THEN
-      NSEC1(40)=1024
-    ELSE
-      NSEC1(40)=1039
-    ENDIF
-  ENDIF
-  NSEC1(44)=NREFERENCE
-ENDIF
-IF (NLOCGRB == 18) THEN
-  CLWORD='    ECMF'
-  READ(CLWORD,'(A8)') NSEC1(45)
-  IF(NCONSENSUS == 0) THEN
-!   Data from one centre
-    NSEC1(46)=0
-    IF(NDWD == 1) THEN
-      NSEC1(44)=78
-    ELSEIF(NMFR == 1) THEN
-      NSEC1(44)=85
-    ELSEIF(NNCEP == 1) THEN
-      NSEC1(44)=7
-    ELSEIF(NUKM == 1) THEN
-      NSEC1(44)=74
-    ENDIF
-  ELSE
-! Consensus analysis (always includes EC)
-    NSEC1(44)=255
-    ICENTRE=1
+! Seasonal forecast data
+  ELSEIF (NLOCGRB == 15) THEN
+    NSEC1(43)=0
+    NSEC1(44)=NSYSTEM
+    NSEC1(45)=NMETHOD
+! Coupled atmospheric, wave and ocean means (with hindcast support)
+  ELSEIF (NLOCGRB == 23) THEN
+    NSEC1(43)=NTOTENS
+    NSEC1(44)=NSYSTEM
+    NSEC1(45)=NMETHOD
+    NSEC1(49)=NREFERENCE
+! MARS labelling or ensemble forecast data (with hindcast support)
+  ELSEIF (NLOCGRB == 26) THEN
+    NSEC1(44)=NREFERENCE
+! VarEPS ?
+  ELSEIF (NLOCGRB == 27) THEN
+! Date and time of current leg for VAREPS
+    IDD    = NDD(NINDAT)
+    IMM    = NMM(NINDAT)
+    IYYYY  = NCCAA(NINDAT)
+    IHOUR  = NSSSSS/ISHOUR
+    IMIMI  = (NSSSSS-(IHOUR*ISHOUR))/60
+    IINDAT = IYYYY*10000+IMM*100+IDD
+    IHHMM = IHOUR*100+IMIMI
+    NSEC1(46)=IINDAT
+    NSEC1(47)=IHHMM
+    NSEC1(48)=NLEG
+    NSEC1(49)=NREFERENCE
+
+! Multi-analysis ensemble data
+  ELSEIF (NLOCGRB == 18) THEN
     CLWORD='    ECMF'
-    READ(CLWORD,'(A8)') NSEC1(46+ICENTRE)
-    IF(NDWD == 1) THEN
-      ICENTRE=ICENTRE+1
-      CLWORD='    EDZW'
-      READ(CLWORD,'(A8)') NSEC1(46+ICENTRE)
+    NSEC1(45)=TRANSFER(CLWORD(5:8),NSEC1(45))
+    IF(NCONSENSUS == 0) THEN
+      !   Data from one centre
+      NSEC1(46)=0
+      IF(NDWD == 1) THEN
+        NSEC1(44)=78
+      ELSEIF(NMFR == 1) THEN
+        NSEC1(44)=85
+      ELSEIF(NNCEP == 1) THEN
+        NSEC1(44)=7
+      ELSEIF(NUKM == 1) THEN
+        NSEC1(44)=74
+      ENDIF
+    ELSE
+! Consensus analysis (always includes EC)
+      NSEC1(44)=255
+      ICENTRE=1
+      CLWORD='    ECMF'
+      NSEC1(46+ICENTRE)=TRANSFER(CLWORD(5:8),NSEC1(46+ICENTRE))
+      IF(NDWD == 1) THEN
+        ICENTRE=ICENTRE+1
+        CLWORD='    EDZW'
+        NSEC1(46+ICENTRE)=TRANSFER(CLWORD(5:8),NSEC1(46+ICENTRE))
+      ENDIF
+      IF(NMFR == 1) THEN  
+        ICENTRE=ICENTRE+1
+        CLWORD='    LFPW'
+        NSEC1(46+ICENTRE)=TRANSFER(CLWORD(5:8),NSEC1(46+ICENTRE))
+      ENDIF
+      IF(NNCEP == 1) THEN 
+        ICENTRE=ICENTRE+1
+        CLWORD='    KWBC'
+        NSEC1(46+ICENTRE)=TRANSFER(CLWORD(5:8),NSEC1(46+ICENTRE))
+      ENDIF
+      IF(NUKM == 1) THEN
+        ICENTRE=ICENTRE+1
+        CLWORD='    EGRR'
+        NSEC1(46+ICENTRE)=TRANSFER(CLWORD(5:8),NSEC1(46+ICENTRE))
+      ENDIF
+      NSEC1(46)=ICENTRE
     ENDIF
-    IF(NMFR == 1) THEN  
-      ICENTRE=ICENTRE+1
-      CLWORD='    LFPW'
-      READ(CLWORD,'(A8)') NSEC1(46+ICENTRE)
-    ENDIF
-    IF(NNCEP == 1) THEN 
-      ICENTRE=ICENTRE+1
-      CLWORD='    KWBC'
-      READ(CLWORD,'(A8)') NSEC1(46+ICENTRE)
-    ENDIF     
-    IF(NUKM == 1) THEN
-      ICENTRE=ICENTRE+1
-      CLWORD='    EGRR'
-      READ(CLWORD,'(A8)') NSEC1(46+ICENTRE)
-    ENDIF
-    NSEC1(46)=ICENTRE
-  ENDIF
-!   Default stream = 1037 for local use 18
-  IF(NSTREAM == 0) THEN
-    NSEC1(40)=1037
   ENDIF
 ENDIF
 
@@ -600,6 +583,26 @@ ENDIF
 NSTEPLPP(:)=0
 
 !     ------------------------------------------------------------------
+WRITE(NULOUT,'(''END OF SUGRIB90  '',I6)') NSEC1(10)
+WRITE(NULOUT,'(''NSEC1(10) '',I6)') NSEC1(10)
+WRITE(NULOUT,'(''NSEC1(11) '',I6)') NSEC1(11)
+WRITE(NULOUT,'(''NSEC1(12) '',I6)') NSEC1(12)
+WRITE(NULOUT,'(''NSEC1(13) '',I6)') NSEC1(13)
+WRITE(NULOUT,'(''NSEC1(14) '',I6)') NSEC1(14)
+WRITE(NULOUT,'(''NSEC1(15) '',I6)') NSEC1(15)
+WRITE(NULOUT,'(''NSEC1(16) '',I6)') NSEC1(16)
+WRITE(NULOUT,'(''NSEC1(17) '',I6)') NSEC1(17)
+WRITE(NULOUT,'(''NSEC1(18) '',I6)') NSEC1(18)
+WRITE(NULOUT,'(''NSEC1(40) '',I6)') NSEC1(40)
+WRITE(NULOUT,'(''NSEC1(41) '',I6)') NSEC1(41)
+WRITE(NULOUT,'(''NSEC1(42) '',I6)') NSEC1(42)
+WRITE(NULOUT,'(''NSEC1(43) '',I6)') NSEC1(43)
+WRITE(NULOUT,'(''NSEC1(44) '',I6)') NSEC1(44)
+WRITE(NULOUT,'(''NSEC1(45) '',I6)') NSEC1(45)
+WRITE(NULOUT,'(''NSEC1(46) '',I24)') NSEC1(46)
+WRITE(NULOUT,'(''NSEC1(47) '',I6)') NSEC1(47)
+WRITE(NULOUT,'(''NSEC1(48) '',I6)') NSEC1(48)
+WRITE(NULOUT,'(''NSEC1(49) '',I6)') NSEC1(49)
 
 IF (LHOOK) CALL DR_HOOK('SUGRIB',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGRIB

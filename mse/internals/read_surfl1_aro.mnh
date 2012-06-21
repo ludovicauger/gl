@@ -41,7 +41,7 @@
 !
 USE MODI_FMREAD
 !
-USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT
+USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT, CFILETYPE
 !
 !
 IMPLICIT NONE
@@ -66,21 +66,21 @@ INTEGER           :: ILEN
 !
 !
 IF (HDIR=='-') THEN
-CALL FMREAD(CFILE,HREC,COUT,ILEN,OFIELD(:),IGRID,ILENCH,HCOMMENT,KRESP)
+  IF (CFILETYPE=='LFI') THEN
+    CALL FMREAD(CFILE,HREC,COUT,ILEN,OFIELD(:),IGRID,ILENCH,HCOMMENT,KRESP)
+  ELSEIF (CFILETYPE=='LFA') THEN
+    print*, "ajouter la routine pour lire un tableau de logiques date dans un LFA"
+    STOP
+  END IF
 
-   IF (KRESP /=0) THEN
-      WRITE(NLUOUT,*) ' '
-      WRITE(NLUOUT,*) 'WARNING'
-      WRITE(NLUOUT,*) '-------'
-      WRITE(NLUOUT,*) ' '
-      WRITE(NLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
-      WRITE(NLUOUT,*) 'default value may be used, who knows???'
-      WRITE(NLUOUT,*) ' '
-   ENDIF
+  CALL ERROR_READ(NLUOUT,HREC,KRESP)
+
 !
+!-------------------------------------------------------------------------------
 ELSE IF (HDIR=='H') THEN
-WRITE(NLUOUT,*) 'STOP, PAS POSSIBLE DE LIRE UN CHAMP DE CHARACTERS'
-WRITE(NLUOUT,*) 'PAS DE ROUTINE DE MULTIPROC DISPO EN CHARACTER'
+  WRITE(NLUOUT,*) 'STOP, PAS POSSIBLE DE LIRE UN CHAMP DE CHARACTERS'
+  WRITE(NLUOUT,*) 'PAS DE ROUTINE DE MULTIPROC DISPO EN CHARACTER'
+  STOP
 ENDIF
 !-------------------------------------------------------------------------------
 END SUBROUTINE READ_SURFL1_ARO

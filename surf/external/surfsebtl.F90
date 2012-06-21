@@ -12,7 +12,15 @@ SUBROUTINE SURFSEBTL   (KIDIA,KFDIA,KLON,KTILES,&
            &PSL,PQL)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
+!ifndef INTERFACE
+
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE ABORT_SURF_MOD
+USE SURFSEBTL_CTL_MOD
+
+!endif INTERFACE
 !------------------------------------------------------------------------
 
 !  PURPOSE:
@@ -137,13 +145,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !------------------------------------------------------------------------
 
-!ifndef INTERFACE
-
-USE ABORT_SURF_MOD
-USE SURFSEBTL_CTL_MOD
-
-!endif INTERFACE
-
 IMPLICIT NONE
 
 ! Declaration of arguments
@@ -208,11 +209,13 @@ REAL(KIND=JPRB), INTENT(OUT) :: PSTR(:,:)
 REAL(KIND=JPRB), INTENT(OUT) :: PG0(:,:)
 REAL(KIND=JPRB), INTENT(OUT) :: PSL(:)
 REAL(KIND=JPRB), INTENT(OUT) :: PQL(:)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !ifndef INTERFACE
 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 IF (LHOOK) CALL DR_HOOK('SURFSEBTL',0,ZHOOK_HANDLE)
+
 IF(UBOUND(PSLRFL,1) < KLON) THEN
   CALL ABORT_SURF('SURFSEBTL: PSLRFL TOO SHORT!')
 ENDIF

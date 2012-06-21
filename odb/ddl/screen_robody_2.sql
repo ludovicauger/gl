@@ -17,6 +17,7 @@ CREATE VIEW screen_robody_2 AS
          event2@body  UPDATED,         // possibly updated (in ECMA)
          varno,                        // r/o
          press,                        // r/o
-  FROM   timeslot_index, index, hdr, body
+	 final_obs_error UPDATED,      // possibly updated (in ECMA)
+  FROM   timeslot_index, index, hdr, body, errstat
   WHERE  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

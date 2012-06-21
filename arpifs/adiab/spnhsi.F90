@@ -11,11 +11,12 @@ USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RG
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSITRIC  
-USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
+USE YOMDYN   , ONLY : SCGMAP   ,SIMO     ,SIMI     ,SIFACI   ,&
  & SITR     ,SITRA    ,SIVP     ,SIHEG    ,SIHEG2   ,&
+ & SIHEGB   ,SIHEGB2  ,&
  & TDT      ,BETADT   ,VESL     ,LSIDG    ,XIDT     ,&
  & LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,NLEVVF  
-USE YOMLAP   , ONLY : NVALUE   ,NSE0     ,RLAPDI   
+USE YOMLAP   , ONLY : NVALUE   ,NSE0     ,RLAPDI   ,RLAPIN
 USE YOMGEM   , ONLY : RSTRET
 
 #ifdef DOC
@@ -94,8 +95,11 @@ REAL(KIND=JPRB) :: ZSP(KSTA:KEND)
 REAL(KIND=JPRB) :: ZSDIVP(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSPDIVP(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSVED(NFLEVG,KSTA:KEND)
-REAL(KIND=JPRB) :: ZR2D(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZR1D(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZR1DPRIM(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZR2D(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZR3D(NFLEVG,KSTA:KEND)
+REAL(KIND=JPRB) :: ZR4D(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSRHS(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZWORK(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSRHS2(NFLEVG,KSTA:KEND)
@@ -113,7 +117,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "mxmaop.intfb.h"
+INTERFACE
+#include "mxmaop.h"
+END INTERFACE
+
+#include "mxptma.intfb.h"
 #include "mxture.intfb.h"
 #include "mxturs.intfb.h"
 #include "seve.intfb.h"
@@ -180,6 +188,12 @@ IF (LLDOSI) THEN
   ZBTCM=  ZBDT*ZBDT*RD*SITR*ZCC*RSTRET*RSTRET
   ZBTCMH= ZBTCM*RG*RG*ZRRT*ZRRT
 
+  IF (LSIDG) THEN
+    II=MIN(KM,1)+1
+    IS0=NSE0(KM)
+    IS02=0
+  ENDIF
+
   !*        2.2  Set up helper arrays for implicit Coriolis case.
 
   ! IF (LIMPF) THEN
@@ -202,19 +216,34 @@ IF (LLDOSI) THEN
     ENDDO
   ENDDO
 
-  ! * Provides Dprim_star_star in ZR1D.
+  ! * Provides Dprim_star_star in ZR1D and ZR1DPRIM.
   !   and Dcha_star_star in ZR2D.
   DO JLEV=1,NFLEVG
     DO JSP=KSTA,KEND
       ZR2D(JLEV,JSP)=ZZSPSVDG(JLEV,JSP)-ZBDT*ZSVED(JLEV,JSP)
       ZR1D(JLEV,JSP)=ZSDIV(JLEV,JSP)
+      ZR1DPRIM(JLEV,JSP)=ZSDIV(JLEV,JSP)
     ENDDO
   ENDDO
 
   IF (LSIDG) THEN
-  ! LSIDG not yet coded in the NH model.
-  ! Multiply ZR1D by M**2 (CALL MXPTMA using SCGMAP, see SPCSI),
-  !  then divide it by RSTRET**2.
+    ! Multiply ZR1D by M**2 (CALL MXPTMA using SCGMAP),
+    !  then divide it by RSTRET**2.
+    !  Use ZSDIVPL and ZSPDIVPL as intermediate work arrays.
+    ZSDIVPL(:,:,:)=0.0_JPRB
+    ZSPDIVPL(:,:,:)=0.0_JPRB
+    DO JN=KM,NSMAX
+      ISE=KSTA+2*(JN-KM)
+      ZSDIVPL(:,JN,1:2)=ZR1D(:,ISE:ISE+1)
+    ENDDO
+    CALL MXPTMA(NSMAX+1-KM,NFLEVG,NFLEVG,II,SCGMAP(IS0+1,1),&
+     & SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
+     & SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
+     & ZSDIVPL,ZSPDIVPL)
+    DO JN=KM,NSMAX
+      ISE=KSTA+2*(JN-KM)
+      ZR1D(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)/(RSTRET*RSTRET)
+    ENDDO
   ENDIF
 
   ! * Provides "LLstar Dprim_star_star" (mult by a constant coefficient)
@@ -238,11 +267,36 @@ IF (LLDOSI) THEN
   !   "[I - beta**2 (Delta t)**2 C**2 Mbar**2 vnabla'**2] Dcha_star_star"
   !   in ZSVED.
   IF (LSIDG) THEN
-  ! LSIDG not yet coded in the NH model.
-  ! First compute ZR3D=ZR2D*RLAPDI.
-  ! Multiply ZR3D by M**2 (CALL MXPTMA using SCGMAP, see SPCSI),
-  !  put the result in a separate array ZR4D.
-  ! Compute ZSVED using ZR2D and ZR4D: ZSVED=ZR2D-(ZBTCM/(RSTRET*RSTRET))*ZR4D.
+    ! First compute ZR3D=ZR2D*RLAPDI.
+    ! Multiply ZR3D by M**2 (CALL MXPTMA using SCGMAP),
+    !  put the result in a separate array ZR4D,
+    !  use ZSDIVPL and ZSPDIVPL as intermediate work arrays.
+    ! Compute ZSVED using ZR2D and ZR4D: ZSVED=ZR2D-(ZBTCM/(RSTRET*RSTRET))*ZR4D.
+    DO JLEV=1,NFLEVG
+      DO JSP=KSTA,KEND
+        IN=NVALUE(JSP+IOFF)
+        ZR3D(JLEV,JSP)=RLAPDI(IN)*ZR2D(JLEV,JSP)
+      ENDDO
+    ENDDO
+    ZSDIVPL(:,:,:)=0.0_JPRB
+    ZSPDIVPL(:,:,:)=0.0_JPRB
+    DO JN=KM,NSMAX
+      ISE=KSTA+2*(JN-KM)
+      ZSDIVPL(:,JN,1:2)=ZR3D(:,ISE:ISE+1)
+    ENDDO
+    CALL MXPTMA(NSMAX+1-KM,NFLEVG,NFLEVG,II,SCGMAP(IS0+1,1),&
+     & SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
+     & SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
+     & ZSDIVPL,ZSPDIVPL)
+    DO JN=KM,NSMAX
+      ISE=KSTA+2*(JN-KM)
+      ZR4D(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
+    ENDDO
+    DO JLEV=1,NFLEVG
+      DO JSP=KSTA,KEND
+        ZSVED(JLEV,JSP)=ZR2D(JLEV,JSP)-(ZBTCM/(RSTRET*RSTRET))*ZR4D(JLEV,JSP)
+      ENDDO
+    ENDDO
   ELSE
     DO JLEV=1,NFLEVG
       DO JSP=KSTA,KEND
@@ -279,72 +333,59 @@ IF (LLDOSI) THEN
     ! LSITRIC not yet coded in the NH model.
   ELSE
 
-    !           Current space --> vertical eigenmodes space.
-
+    ! Current space --> vertical eigenmodes space
+    ! (multiply by matrix Q stored in SIMI).
     CALL MXMAOP(SIMI,1,NFLEVG,ZSRHS,1,NFLEVG,ZSDIVP,1,NFLEVG,&
      & NFLEVG,NFLEVG,ISPCOL)  
 
-    !           Inversion of Helmholtz equation itself.
+    ! Inversion of Helmholtz equation itself.
 
     IF (LSIDG) THEN
 
-      ! LSIDG not yet coded in the NH model.
-      ! The following piece of code is probably mostly OK (to be validated)
-      ! but the setup routine SUNHHEG which computes SIHEG and SIHEG2
-      ! is not yet coded.
-      ! For the case KM>0 there is probably an additional multiplication by
-      ! RLAPIN to apply to the result ZSPDIVPL before the transfer in ZZSPSVDG.
+      ! Case designed for stretching :
+      ! Use ZSDIVPL and ZSPDIVPL as intermediate work arrays.
 
-      !             Inversion of two tridiagonal systems (Helmholtz equation)
-      !                --> (SIMI*DIVprim(t+dt)).
-
-      !             Reorganisation of vertical divergence variable
-
-      IS0=NSE0(KM)
-      IS02=0
-      II=MIN(KM,1)+1
       ZSDIVPL(:,:,:)=0.0_JPRB
       ZSPDIVPL(:,:,:)=0.0_JPRB
-
       DO JN=KM,NSMAX
         ISE=KSTA+2*(JN-KM)
         ZSDIVPL(:,JN,1:2)=ZSDIVP(:,ISE:ISE+1)
       ENDDO
       IF (KM > 0) THEN
-
-        !               Inversion of a symmetric matrix.
-
+        ! Inversion of a symmetric penta-diagonal matrix,
+        !  provides grad'**2*Q*dver(t+dt).
         CALL MXTURS(NSMAX+1-KM,NFLEVG,NFLEVG,II,&
          & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
          & ZSDIVPL,ZSPDIVPL)  
+        ! Multiply by grad'**(-2) and put the result in ZSPDIVP.
+        DO JN=KM,NSMAX
+          ISE=KSTA+2*(JN-KM)
+          ZSPDIVP(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)*RLAPIN(JN)
+        ENDDO
       ELSE
-
-        !               Inversion of a non-symmetric matrix.
-
+        ! Inversion of a non-symmetric penta-diagonal matrix,
+        !  provides Q*dver(t+dt).
         CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,-2,.TRUE.,&
          & SIHEG(1,IS0+1,1),SIHEG(1,IS0+1,2),SIHEG(1,IS0+1,3),&
          & ZSDIVPL,ZSPDIVPL)  
         CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,3,.FALSE.,&
          & SIHEG(1,IS0+1,1),SIHEG2(1,IS02+1,2),&
          & SIHEG2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)  
+        ! Put the result in ZSPDIVP.
+        DO JN=KM,NSMAX
+          ISE=KSTA+2*(JN-KM)
+          ZSPDIVP(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
+        ENDDO
       ENDIF
-
-      DO JN=KM,NSMAX
-        ISE=KSTA+2*(JN-KM)
-        ZZSPSVDG(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
-      ENDDO
 
     ELSE
 
-      !             Case with NO Stretching :
+      ! Case designed when no stretching :
 
       IF (LIMPF) THEN
         ! LIMPF not coded in the NH model.
       ELSE
-
-        !                 Inversion of a diagonal system (Helmholtz equation)
-        !                 --> (SIMI*DIVprim(t+dt)).
-
+        ! Inversion of a diagonal matrix, provides Q*dver(t+dt).
         DO JLEV=1,NFLEVG
           DO JSP=KSTA,KEND
             ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
@@ -352,12 +393,15 @@ IF (LLDOSI) THEN
           ENDDO
         ENDDO
       ENDIF
+
     ENDIF
 
-    !           Vertical eigenmodes space --> current space.
-
+    ! Vertical eigenmodes space --> current space.
+    ! (multiply by matrix Q**(-1) stored in SIMO).
+    ! Provides dver(t+dt).
     CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPSVDG,1,&
      & NFLEVG,NFLEVG,NFLEVG,ISPCOL)  
+
   ENDIF
 
   !*        2.5  Recover the other prognostic variables
@@ -379,20 +423,51 @@ IF (LLDOSI) THEN
       IN=NVALUE(JSP+IOFF)
       ZSRHS(JLEV,JSP)=(ZZSPSVDG(JLEV,JSP)*RD*ZCC &
        & -ZWORK(JLEV,JSP))*SITR*ZBDT*ZBDT*&
-       & RLAPDI(IN)+ZR1D(JLEV,JSP)  
+       & RLAPDI(IN)+ZR1DPRIM(JLEV,JSP)  
     ENDDO
   ENDDO
 
   ! * Provides D'(t+dt).
   IF (LSIDG) THEN
-  ! LSIDG not yet coded in the NH model.
-  ! Divide by the pentadiagonal operator
-  ! [I - beta**2 (Delta t)**2 vnabla'**2 C**2 M**2]
-  ! (LU decomposition to be done in SUNHHEG,
-  ! calls to MXTURS or MXTURE according to KM to be done).
-  ! For KM>0 it is desirable to work with the symmetric
-  ! operator [vnabla'**(-2) - beta**2 (Delta t)**2 C**2 M**2]
-  ! after having multiplied the RHS "ZSRHS" by "RLAPIN".
+
+    ! * Divide by the pentadiagonal operator
+    !   [I - beta**2 (Delta t)**2 vnabla'**2 C**2 M**2]
+    !   For KM>0 one works with the symmetric
+    !   operator [vnabla'**(-2) - beta**2 (Delta t)**2 C**2 M**2]
+    !   after having multiplied the RHS "ZSRHS" by "RLAPIN".
+    !   Use ZSDIVPL and ZSPDIVPL as intermediate work arrays.
+
+    ZSDIVPL(:,:,:)=0.0_JPRB
+    ZSPDIVPL(:,:,:)=0.0_JPRB
+    IF (KM > 0) THEN
+      ! Multiply the RHS by grad'**(-2).
+      DO JN=KM,NSMAX
+        ISE=KSTA+2*(JN-KM)
+        ZSDIVPL(:,JN,1:2)=ZSRHS(:,ISE:ISE+1)*RLAPIN(JN)
+      ENDDO
+      ! Inversion of a symmetric penta-diagonal matrix.
+      CALL MXTURS(NSMAX+1-KM,NFLEVG,NFLEVG,II,&
+       & SIHEGB(1,IS0+1,1),SIHEGB(1,IS0+1,2),SIHEGB(1,IS0+1,3),&
+       & ZSDIVPL,ZSPDIVPL)  
+    ELSE
+      DO JN=KM,NSMAX
+        ISE=KSTA+2*(JN-KM)
+        ZSDIVPL(:,JN,1:2)=ZSRHS(:,ISE:ISE+1)
+      ENDDO
+      ! Inversion of a non-symmetric penta-diagonal matrix.
+      CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,-2,.TRUE.,&
+       & SIHEGB(1,IS0+1,1),SIHEGB(1,IS0+1,2),SIHEGB(1,IS0+1,3),&
+       & ZSDIVPL,ZSPDIVPL)  
+      CALL MXTURE(NSMAX+1-KM,NFLEVG,NFLEVG,II,3,.FALSE.,&
+       & SIHEGB(1,IS0+1,1),SIHEGB2(1,IS02+1,2),&
+       & SIHEGB2(1,IS02+1,3),ZSDIVPL,ZSPDIVPL)  
+    ENDIF
+    ! Put the result in ZZSPDIVG.
+    DO JN=KM,NSMAX
+      ISE=KSTA+2*(JN-KM)
+      ZZSPDIVG(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
+    ENDDO
+
   ELSE
     ! * Division by the diagonal operator
     !   [I - beta**2 (Delta t)**2 vnabla'**2 C**2 RSTRET**2].
@@ -406,9 +481,22 @@ IF (LLDOSI) THEN
 
   ! * Provides Mbar**2 D'(t+dt).
   IF (LSIDG) THEN
-  ! LSIDG not yet coded in the NH model.
-  ! Apply a spectral multiplication by M**2
-  ! (CALL MXPTMA using SCGMAP, see SPCSI).
+    ! Multiply ZZSPDIVG by M**2 (penta-diagonal operator).
+    ! Use ZSDIVPL and ZSPDIVPL as intermediate work arrays.
+    ZSDIVPL(:,:,:)=0.0_JPRB
+    ZSPDIVPL(:,:,:)=0.0_JPRB
+    DO JN=KM,NSMAX
+      ISE=KSTA+2*(JN-KM)
+      ZSDIVPL(:,JN,1:2)=ZZSPDIVG(:,ISE:ISE+1)
+    ENDDO
+    CALL MXPTMA(NSMAX+1-KM,NFLEVG,NFLEVG,II,SCGMAP(IS0+1,1),&
+     & SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
+     & SCGMAP(IS0+1,2),SCGMAP(IS0+1,3),&
+     & ZSDIVPL,ZSPDIVPL)
+    DO JN=KM,NSMAX
+      ISE=KSTA+2*(JN-KM)
+      ZWORK(:,ISE:ISE+1)=ZSPDIVPL(:,JN,1:2)
+    ENDDO
   ELSE
     DO JLEV=1,NFLEVG
       DO JSP=KSTA,KEND

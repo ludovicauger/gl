@@ -10,6 +10,16 @@
 #define FORTRAN_CALL extern
 #endif
 
+/* from include/odb.h */
+
+extern void coml_init_lockid_(o_lock_t *mylock);
+extern void coml_set_lockid_(o_lock_t *mylock);
+extern void coml_unset_lockid_(o_lock_t *mylock);
+extern int get_thread_id_();
+extern int get_max_threads_();
+
+/* ------------------ */
+
 typedef struct iocma_t {
   IOstuff  io;
   int      zinfolen;
@@ -26,7 +36,8 @@ typedef struct iocma_t {
   int           chunk;
 } IOcma;
 
-extern IOcma *cmaio; 
+extern IOcma **cmaio;
+extern int *cmaio_lastfree;
 
 extern void (*cma_perror)(const char *s);
 
@@ -233,5 +244,8 @@ CMA_flpchecker(const char *name,
 	       int filepos, 
 	       int *retcode,
 	       Boolean *check_it);
+
+void cma_set_lock_(void);
+void cma_unset_lock_(void);
 
 #endif

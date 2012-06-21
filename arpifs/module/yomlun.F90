@@ -68,6 +68,7 @@ SAVE
 !     NEGASH     UNIT NUMBER FOR JK INPUT
 
 !     NULTRAJHR: unit number for high resolution trajectory (option LTRAJHR)
+!     NULTRAJBG: unit number for background (option LBACKGR)
 
 INTEGER(KIND=JPIM) :: NULOUT
 INTEGER(KIND=JPIM) :: NULNAM
@@ -132,5 +133,6 @@ INTEGER(KIND=JPIM) :: NSCASIG
 INTEGER(KIND=JPIM) :: NSCASPE
 INTEGER(KIND=JPIM) :: NEGASH
 INTEGER(KIND=JPIM) :: NULTRAJHR
+INTEGER(KIND=JPIM) :: NULTRAJBG
 !     ------------------------------------------------------------------
 END MODULE YOMLUN

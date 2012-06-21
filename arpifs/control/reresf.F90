@@ -1235,7 +1235,7 @@ IF (LLEXIST) THEN
 !              FOR THE CALLS MADE IN THE ORIGINAL EXECUTION
 !              ----------------------------------------------
 
-  DO ISTEP=0,NSTAR2
+  DO ISTEP=0,NSTAR2-1
 !     NB:  SURAND2 has already been called once by SURAND1
     IF(LSTOPH .AND. ISTEP >= 0 .AND. MOD(ISTEP,NFRSTOPH) == 0) THEN
       CALL SURAND2

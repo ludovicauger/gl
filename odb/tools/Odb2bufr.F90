@@ -472,6 +472,10 @@ END INTERFACE
     deallocate(zbufr)
 
     !-- Get the TRUE no. of multisubset BUFR-messages fetched in
+#ifdef LITTLE
+    !-- Swap bytes (since BUFR in this case is in INTEGER(4)-array)
+    call swap4bytes(BUFR(1,1), nrows_bufr) ! from libodb.a
+#endif      
     CALL util_numprod_array(BUFR(1,1), nrows_bufr*sizeof_int, 'BUFR', rc) ! from libodb !!
     nbufrmsgs = rc
 
@@ -486,6 +490,11 @@ END INTERFACE
 !     call bexit(1)
 !   endif
     
+#ifdef LITTLE
+    !-- Revert swapped bytes
+    call swap4bytes(BUFR(1,1), nrows_bufr) ! from libodb.a
+#endif      
+
 !   !-- Convert BYTE-lengths into integer word-lengths
 !   do jbufr=1,size(bufrlen)
 !     bufrlen(jbufr) = bufrlen(jbufr)/sizeof_int

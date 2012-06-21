@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'obsort_radar.sql'
 //
-//   Last updated:  14-Dec-2004
+//   Last updated:  20-Dec-2005
 //
 
 READONLY;

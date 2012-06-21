@@ -16,13 +16,15 @@ SAVE
 !     VARIABLES DEFINING LOGISTICS FOR LIMB COMPUTATIONS.
 
 !  Define sensor numbering
-INTEGER(KIND=JPIM), PARAMETER :: MXSENSOR_LRAD    = 1  ! Maximum number of rtlimb sensors
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MIPAS    = 32 ! RTLIMB MIPAS ID
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MIPASSQ  = 1  ! MIPAS sensor sequence number
+INTEGER(KIND=JPIM), PARAMETER :: MXSENSOR_LRAD   = 2  ! Maximum number of rtlimb sensors
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MIPAS   = 32 ! RTLIMB MIPAS ID
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MLS     = 33 ! RTLIMB MLS ID
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MIPASSQ = 1  ! MIPAS sensor sequence number
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MLSSQ   = 2  ! MLS sensor sequence number
 INTEGER(KIND=JPIM), PARAMETER :: MXCHAN_LRAD      = 500 ! Maximum number of channels (used for ROERR_LRAD & ROBIAS_LRAD only)
 
 ! List linking BUFR-SATID, RT-PLATFORM/SERIES-NUMBER, RT-SATELLITE-NUMBER
-INTEGER(KIND=JPIM), PARAMETER :: NRTLIMB_LIST=1
+INTEGER(KIND=JPIM), PARAMETER :: NRTLIMB_LIST=2
 INTEGER(KIND=JPIM)            :: IRTLIMB_LIST(NRTLIMB_LIST, 3) 
 
 ! Thesholds used in cloud and top screening for MIPAS:
@@ -33,18 +35,18 @@ INTEGER(KIND=JPIM)            :: IRTLIMB_LIST(NRTLIMB_LIST, 3)
 ! PP_MIPAS_ZTAN_MIN      - Minimum tangent height allowed [m]
 REAL(KIND=JPRB), PARAMETER :: PP_MIPAS_ZCLOUD_THRESH = 39000._JPRB
 REAL(KIND=JPRB), PARAMETER :: PP_MIPAS_CI_THRESH = 5._JPRB!
-REAL(KIND=JPRB), PARAMETER :: PP_MIPAS_WR_THRESH = 125._JPRB ! (Dudhia)
-REAL(KIND=JPRB), PARAMETER :: PP_MIPAS_ZTAN_MAX  = 64000._JPRB
-REAL(KIND=JPRB), PARAMETER :: PP_MIPAS_ZTAN_MIN  =  9000._JPRB
+REAL(KIND=JPRB), PARAMETER :: PP_MIPAS_WR_THRESH = 100._JPRB ! (Dudhia: 125.)
+REAL(KIND=JPRB), PARAMETER :: PP_MIPAS_ZTAN_MAX  = 55000._JPRB
+REAL(KIND=JPRB), PARAMETER :: PP_MIPAS_ZTAN_MIN  = 12000._JPRB
 
 ! Parameters used in RTLIMB preparations
 ! PP_TOLERANCE - Allow use of RTLIMB coefficient outside limits by this fract.
-! PP_MESO_P    - Pressure limit [hPa] above which mesosperic extrapolation of
+! PP_MESO_P    - Pressure limit [Pa] above which mesosperic extrapolation of
 !                temperature above model top is applied
 ! PP_MESO_DT_BY_DLNP - Fixed mesospheric temperature lapse rate used for 
 !                extrapolation above model top
 REAL(KIND=JPRB), PARAMETER :: PP_TOLERANCE       = 0.1_JPRB
-REAL(KIND=JPRB), PARAMETER :: PP_MESO_P          = 3._JPRB
+REAL(KIND=JPRB), PARAMETER :: PP_MESO_P          = 60._JPRB
 REAL(KIND=JPRB), PARAMETER :: PP_MESO_DT_BY_DLNP = 15._JPRB
 
 !     ROERR_LRAD   R    OBSERVATION ERRORS FOR LIMB RADIANCES
@@ -56,9 +58,9 @@ REAL(KIND=JPRB) :: ROBIAS_LRAD(0:MXSENSOR_LRAD,MXCHAN_LRAD)
 ! the used data or through values defined in the RTLIMB code.
 
 INTEGER(KIND=JPIM) :: NLIMBGRP ! Size of Y_LIMBGRP_TABLE
-INTEGER(KIND=JPIM) :: NJPPF    ! Maximum number of profs that can be processed in one go
-INTEGER(KIND=JPIM) :: NJPNSAT  ! Maximum number of coefficient files
-INTEGER(KIND=JPIM) :: NPNAV    ! Number of profile variables
+INTEGER(KIND=JPIM) :: NJPPF_RTL   ! Maximum number of profs that can be processed in one go
+INTEGER(KIND=JPIM) :: NJPNSAT_RTL ! Maximum number of coefficient files
+INTEGER(KIND=JPIM) :: NPNAV_RTL   ! Number of profile variables
 INTEGER(KIND=JPIM) :: NPMXTAN  ! Maximum number of tangent heights
 
 LOGICAL            :: LQTAN_PRES ! Use tangent pressures?
@@ -102,6 +104,14 @@ TYPE y_limb_chan_sel_t
 END TYPE y_limb_chan_sel_t
 
 TYPE(y_limb_chan_sel_t), ALLOCATABLE, TARGET  :: Y_LIMB_CHAN_SEL(:) ! Channel selection 
+
+!
+! for setting up 2d plane
+!
+
+REAL(KIND=JPRB), PARAMETER :: dtheta = 6.27844E-3_JPRB ! T511 in Radians
+!REAL(KIND=JPRB), PARAMETER :: dtheta = 0.01976042_JPRB  ! 125 km in radians
+
 
 !     ------------------------------------------------------------------
 

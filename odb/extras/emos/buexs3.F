@@ -78,129 +78,27 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
-     1          JSEC4=   2,JELEM=80000,JSUBS=400,JCVAL=150 ,JBUFL=64000,
-#ifdef JBPW_64
-     2          JBPW =  64,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#else
-     2          JBPW =  32,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#endif
-     3          JWORK=360000,JKEY=46)
+#include "bpar.h"
 C
-      COMMON /BCOMUNIT/ KNTN
-C
-      COMMON /BCOMWORK/ NBPW,NWPT,NBPT,NWPTB,NBPTB,NMASK(JBPW)
-     1,                 NVIND,RVIND,NBENP,NLTVNP,NWWP,NXXP,NYYP,NZZP,EPS
-C
-C             NBPW          -  NUMBER OF BITS PER COMPUTER WORD
-C             NWPT          -  WORD POINTER
-C             NBPT          -  BIT POINTER
-C             NWPTB         -  POINTER TO WORD AT THE BEGINING OF NEXT SECTION
-C             NBPTB         -  POINTER TO BIT AT THE BEGINING OF NEXT SECTION
-C             NMASK         -  BIT MASK ARRAY
-C             NVIND         -  MISSING VALUE INDICATOR (INTEGER)
-C             RVIND         -  MISSING VALUE INDICATOR (REAL)
-C             NBENP         -  PREVIOUS BUFR EDITION NUMBER
-C             NLTVNP        -  PREVIOUS LOCAL TABLE VERSION NUMBER
-C             NXXP          -  BUFR MASTER TABLE USED
-C             NYYP          -  VERSION NUMBER OF MASTER TABLE USED
-C             NZZP          -  VERSION NUMBER OF LOCAL TABLE USED
+#include "bcomunit.h"
+#include "bcomwork.h"
+#include "bcombef.h"
+#include "bcomwt.h"
+#include "bcomp.h"
 C
 C
-      COMMON /BCOMBEF / M,MM,N,JCV
-C
-C             M       -  NUMBER OF ELEMENTS
-C             MM      -  NUMBER OF ELEMENTS
-C             N       -  NUMBER OF DATA SUB_SETS
-C             JCV     -  NUMBER OF CHARACTER VALUES
-C
-C
-      COMMON /BCOMWT/ NDWINC,NSCAM,NAFDW,NWT ,ODREPF,N40,
-     1               N221,MREL,NFCM,NFUCM,MBMP,OMARKER,M0,
-     2               MBMPL,NSTACK(JELEM),NWTEN(JELEM),
-     3               NWTR (JELEM),NWTS (JELEM),NWTRV (JELEM),
-     4               NWTDW(JELEM),NWTIW(JELEM),NWTIWS(JELEM)
-C
-C             NDWINC   -  DATA WIDTH INCREMENT
-C             NSCAM    -  SCALE MULTIPLIER
-C             NAFDW    -  AUGMENTED FIELD DATA WIDTH
-C             NWT      -  POINTER TO WORKING TABLE
-C             NSTACK   -  LIST OF DATA DESCRIPTORS
-C             ODREPF   -  REPLICATION (LOGICAL)
-C             N221     -  DATA NOT PRESENT FOR N221 ELEMENTS
-C             MREL     -  POINTER TO THE LAST DATA ELEMENT
-C             NFCM     -  FIRST COMPRESSED MESSAGE
-C             MBMP     -  POINTER TO THE BEGINING OF BIT MAP
-C             NWTR     -  WORKING TABLE REFERENCE
-C             NWTS     -  WORKING SCALE
-C             NWTRV    -  WORKING REFERENCE VALUE
-C             NWTDW    -  WORKING DATA WIDTH
-C             NWTIW    -  WORKING DATA WIDTH OF INCREMENTS
-C             NWTIWS   -  WORKING TOTAL DATA WIDTH OF ELEMENT SET
-C
-      COMMON /BCOMP/ INWTEN(JELEM),INWTR (JELEM),INWTS (JELEM),
-     1                INWTRV (JELEM),INWTDW(JELEM),
-     2                INWORDP(JWORK),INBITP(JWORK)
-C             INWTEN   -  WOKING TABLE
-C             INWTR     -  WORKING TABLE REFERENCE
-C             INWTS     -  WORKING SCALE
-C             INWTRV    -  WORKING REFERENCE VALUE
-C             INWTDW    -  WORKING DATA WIDTH
-C
-      CHARACTER CWTEN*64,CWTU*24
-C
-C
-      COMMON /BCOMWTC/ CWTEN(JELEM),CWTU (JELEM)
-C
-C             CWTEN    -  WORKING TABLE ELEMENT NAAME
-C               CWTU     -  WORKING TABLE UNITS
-C
-C
-      COMMON /BCOMRQ/ NWORDP(JWORK),NBITP(JWORK)
-C
-C           NWORDP     - ARRAY CONTAINING WORD POINTERS TO
-C                        REQUESTED ELEMENTS
-C           NBITP      - ARRAY CONTAINING BIT POINTERS TO
-C                        REQUESTED ELEMENTS
-C
-C
-      COMMON /BCOMREQ/ NREQ(2),NRQL,NRQ(JELEM),RQVAL(JELEM)
-C
-C             *NREQ*    -  FLAG
-C                          BIT NUMBER     MEANING
-C
-C                              1        - 0 NO BIT MAP DELIVERED TO USER
-C                                         1    BIT MAP DELIVERED TO USER
-C                              2        - 0 NO PARTIAL EXPANSION
-C                                         1    PARTIAL EXPANSION
-C                              3        - 0 NO Q/C REQUIRED
-C                                       - 1    Q/C REQUIRED
-C                              4        - 0 NO STATISTICS REQUIRED
-C                                       - 1    STATISTICS
-C                              5        - 0 NO DIFFRENCE STATISTICS
-C                                       - 1    DIFFERENCE STATISTICS
-C                              6        - 0 NO SUBSTITUTED VALUES
-C                                       - 1    SUBSTITUTED VALUES
-C             *NRQL*    -  NUMBER OF REQUESTED ELEMENTS
-C             *NRQ*     -  LIST OF REQUESTED TABLE B REFERENCE
-C             *RQVAL*   -  LIST OF VALUES SIGNIFYING REQUESTED ELEMENT
-C                          (SAY PRESSURE  AT 50000 PA)
-C
-C
-      COMMON /BCOMEL/ NTDLEN,NTDLST(JELEM),NTDEXL,NTDEXP(JELEM)
-C
-C             NTDLEN - NUMBER OF DATA DESCRIPTORS IN SECTION 3
-C             NTDLST - LIST OF DATA DESCRIPTORS
-C             NTDEXL - NUMBER OF EXPANDED DATA DESCRIPTORS
-C             NTDEXP - LIST OF EXPANDED DATA DESCRIPTORS
-C
-      COMMON /BCPRQ/ NPMISS,NPRUS,NOKEY,NOFL
-C
-      COMMON /BCOMCOM/ ICOMP
-C
+#include "bcomwtc.h"
+#include "bcomrq.h"
+#include "bcomreq.h"
+#include "bcomel.h"
+#include "bcprq.h"
+#include "bcomcom.h"
       CHARACTER*64 CNAMES(KELEM)
       CHARACTER*24 CUNITS(KELEM)
 C
@@ -217,8 +115,10 @@ C     ------------------------------------------------------------------
 C
 C*          1.   EXPAND PRELIMINARY ITEMS OF SECTION 3.
 C                --------------------------------------
+      IF (LHOOK) CALL DR_HOOK('BUEXS3',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
+      IF( KERR.NE.0  .AND. LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
       IF( KERR.NE.0 ) RETURN
 C
 C
@@ -238,6 +138,7 @@ C
       CALL BUNPCK(NBPW,KBUFF,KSEC3(1),NWPT,NBPT,24,KERR)
       IF(KERR.GT.0) THEN
          WRITE(KNTN,*)  'ERROR UNPACKING KSEC3(1).'
+         IF (LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -254,6 +155,7 @@ C
       CALL BUNPCK(NBPW,KBUFF,KSEC3(2),NWPT,NBPT,8,KERR)
       IF(KERR.GT.0) THEN
          WRITE(KNTN,*)  'ERROR UNPACKING KSEC3(2).'
+         IF (LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -264,12 +166,14 @@ C
       CALL BUNPCK(NBPW,KBUFF,KSEC3(3),NWPT,NBPT,16,KERR)
       IF(KERR.GT.0) THEN
          WRITE(KNTN,*)  'ERROR UNPACKING KSEC3(3).'
+         IF (LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          RETURN
       END IF
       IF(KSEC3(3).LE.0) THEN
          KERR=32
          WRITE(KNTN,*)  ' BUEXS3 :'
          CALL BUERR(KERR)
+         IF (LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -285,6 +189,7 @@ C
       CALL BUNPCK(NBPW,KBUFF,KSEC3(4),NWPT,NBPT,8,KERR)
       IF(KERR.GT.0) THEN
          WRITE(KNTN,*)  'ERROR UNPACKING KSEC3(4).'
+         IF (LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -312,6 +217,7 @@ C
          WRITE(KNTN,*)  'PROGRAM CAN NOT HANDLE',JMAX
          WRITE(KNTN,*)  'DATA DESCRIPTORS IN SECTION3.'
          KERR=200
+         IF (LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -324,16 +230,19 @@ C
       CALL BUNPCK(NBPW,KBUFF,IF,NWPT,NBPT,2,KERR)
       IF(KERR.GT.0) THEN
          WRITE(KNTN,*)  'ERROR UNPACKING F PART OF DESCRIPTOR.'
+         IF (LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          RETURN
       END IF
       CALL BUNPCK(NBPW,KBUFF,IX,NWPT,NBPT,6,KERR)
       IF(KERR.GT.0) THEN
          WRITE(KNTN,*)  'ERROR UNPACKING X PART OF DESCRIPTOR.'
+         IF (LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          RETURN
       END IF
       CALL BUNPCK(NBPW,KBUFF,IY,NWPT,NBPT,8,KERR)
       IF(KERR.GT.0) THEN
          WRITE(KNTN,*)  'ERROR UNPACKING Y PART OF DESCRIPTOR.'
+         IF (LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -521,6 +430,8 @@ C
             M=M+1
          ELSE
             CALL BUUPWT(IDD,KELEM,KERR)
+            IF(KERR.GT.0 .AND. LHOOK)
+     $   CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
             IF(KERR.GT.0) RETURN
          END IF
 C       
@@ -531,6 +442,7 @@ C                     --------------------------
 C
 C
          CALL BUSRP(KBUFL,KBUFF,KSEC3,J,JMAX,IDD,ISTACK,KELEM,KERR)
+         IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          IF(KERR.GT.0) RETURN
 C
       ELSEIF( IF.EQ.2) THEN
@@ -538,6 +450,8 @@ C
 C*          2.5.3 PROCESS OPERATOR.
 C                 -----------------
             CALL BUPRCO(KBUFL,KBUFF,J,IDD,ISTACK,KELEM,KERR)
+            IF(KERR.GT.0 .AND. LHOOK)
+     $   CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
             IF(KERR.GT.0) RETURN
 C
       ELSEIF( IF.EQ.3) THEN
@@ -549,11 +463,13 @@ C                 ---------------------------------------------
                DO 252 IQ=1,JELEM
                NSTACK(IQ)=0.
  252           CONTINUE
+               IF (LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
                RETURN
             END IF
       ELSE
          KERR=37
          CALL BUERR(KERR)
+         IF (LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -566,6 +482,7 @@ C               ------------------------
 C
       IF(OMARKER) THEN
          CALL BUPMRK(KBUFL,KBUFF,KSEC3,KELEM,KERR)
+         IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          IF(KERR.GT.0) RETURN
       END IF
 C
@@ -582,6 +499,7 @@ C
          MN=KELEM*N
          WRITE(KNTN,*)  ' SUGGESTED VALUE FOR JWORK ',MN
          WRITE(KNTN,*)  ' CHECK IF TOO BIG KELEM USED.'
+         IF (LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -590,12 +508,14 @@ C
 C        COMPRESSED DATA
 C
          CALL BURQC(KBUFL,KBUFF,KELEM,CNAMES,CUNITS,KSUP ,KSEC3,KERR)
+         IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          IF(KERR.GT.0) RETURN
       ELSE
 C
 C        UNCOMPRESSED DATA
 C
          CALL BURQUC(KBUFL,KBUFF,KELEM,CNAMES,CUNITS,KSUP ,KSEC3,KERR)
+         IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
          IF(KERR.GT.0) RETURN
 C
       END IF
@@ -620,5 +540,6 @@ C
       KSUP(5)= M
       KSUP(6)= KSEC3(3)
 C
+      IF (LHOOK) CALL DR_HOOK('BUEXS3',1,ZHOOK_HANDLE)
       RETURN
       END

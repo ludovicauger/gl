@@ -4,9 +4,7 @@ SUBROUTINE COUPLING_DST_n(  &
      ,HSNOW_ISBA            &   !I [char] Type of snow scheme
      ,HCPSURF               &   !I [name] name of option for Cp
      ,KI                    &   !I [nbr] number of points in patch
-     ,KSV_DSTBEG            &   !I [nbr] first index for dst
-     ,KSV_DSTEND            &   !I [nbr] last index for dst
-     ,KVEGNO_DST            &   !I [nbr] number of dust emitter classes
+     ,KDST                  &   !I Number of dust emission variables
      ,KPATCH                &   !I [nbr] number of patch in question
      ,PCLAY                 &   !I [frc] mass fraction of clay
      ,PEXNA                 &   !I [J/kg/K] Exner function @ atmosphere
@@ -49,8 +47,9 @@ SUBROUTINE COUPLING_DST_n(  &
   USE MODD_PACK_ISBA, ONLY :       &
        XP_VEGTYPE_PATCH       !Fraction of all vegtypes for all patches
 
-  USE MODD_DST_n, ONLY :  NDSTMDE, NR_PATCH_DST, NVT_DST, &
+  USE MODD_DST_n, ONLY :  NR_PATCH_DST, NVT_DST, &
                           XMSS_FRC_SRC, Z0_EROD_DST, NSIZE_PATCH_DST
+  USE MODD_DST_SURF
 
   USE MODI_DRAG
   USE MODI_PARAM_CLS
@@ -64,9 +63,7 @@ SUBROUTINE COUPLING_DST_n(  &
   CHARACTER*(*)                      :: HSNOW_ISBA     !I Name of snow scheme
   CHARACTER*(*)                      :: HCPSURF        !I Name of option for Cp
   INTEGER, INTENT(IN)                :: KI             !I Number of points in patch
-  INTEGER, INTENT(IN)                :: KSV_DSTBEG     !I First index for dst
-  INTEGER, INTENT(IN)                :: KSV_DSTEND     !I Last index for dst
-  INTEGER, INTENT(IN)                :: KVEGNO_DST     !I Number of emitter classes
+  INTEGER, INTENT(IN)                :: KDST           !I Number of dust emission variables
   INTEGER, INTENT(IN)                :: KPATCH         !I Number of patch we are working on 
   REAL, DIMENSION(KI), INTENT(IN)    :: PCLAY          !I [frc] mass fraction clay
   REAL, DIMENSION(KI), INTENT(IN)    :: PEXNA          !I [J/kg/K] Exner function @ atmosphere
@@ -76,7 +73,7 @@ SUBROUTINE COUPLING_DST_n(  &
   REAL, DIMENSION(KI), INTENT(IN)    :: PRA            !I [s/m] surface resistance
   REAL, DIMENSION(KI), INTENT(IN)    :: PRHOA          !I [kg/m3] atmospheric density
   REAL, DIMENSION(KI), INTENT(IN)    :: PSAND          !I [frc] mass fraction sand
-  REAL, DIMENSION(KI,KSV_DSTBEG:KSV_DSTEND), INTENT(OUT) :: PSFDST    !O [kg/m2/sec] flux of dust for a patch
+  REAL, DIMENSION(KI,KDST), INTENT(OUT) :: PSFDST    !O [kg/m2/sec] flux of dust for a patch
   REAL, DIMENSION(KI), INTENT(IN)    :: PSFTH          !I [W/m2] surface sensible heat flux
   REAL, DIMENSION(KI), INTENT(IN)    :: PSFTQ          !I [kg/m2/sec] water vapor flux
   REAL, DIMENSION(KI), INTENT(IN)    :: PTA            !I [K] Atmospheric temperature
@@ -92,7 +89,7 @@ SUBROUTINE COUPLING_DST_n(  &
   REAL, DIMENSION(KI), INTENT(IN)    :: PZ0_O_Z0H      !I [frc] Z0 momentum over Z0 heat
   
   !LOCAL VARIABLES
-  REAL, DIMENSION(SIZE(PTA),KVEGNO_DST,KSV_DSTBEG:KSV_DSTEND) :: ZSFDST_TILE  ![kg/m2] flux of dust for each vegetation types and each mode
+  REAL, DIMENSION(SIZE(PTA),NVEGNO_DST,NDSTMDE) :: ZSFDST_TILE  ![kg/m2] flux of dust for each vegetation types and each mode
   REAL, DIMENSION(SIZE(PTA))         :: ZCPS           !I [] surface heat capacity
 
   INTEGER                               :: JVEG         ![idx] counter for vegetation types
@@ -156,7 +153,7 @@ SUBROUTINE COUPLING_DST_n(  &
   !Initiate dust emissions for all points in patch
   ZSFDST_TILE(:,:,:)=0.d0
 
-  DO JVEG=1,KVEGNO_DST
+  DO JVEG=1,NVEGNO_DST
 
      !Jump out of loop if no dust emitter points
      IF (NSIZE_PATCH_DST(JVEG,KPATCH)==0) CYCLE
@@ -298,7 +295,7 @@ SUBROUTINE COUPLING_DST_n(  &
   !Make sure you do this correctly so that area is OK.
   !Need to have this as kg/m2/sec from PATCH because
   !afterwards this is weighted by fraction of patch
-  CALL AVG_FLUX_DST(KVEGNO_DST)
+  CALL AVG_FLUX_DST(NVEGNO_DST)
   
 
   !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -505,14 +502,17 @@ SUBROUTINE COUPLING_DST_n(  &
       INTEGER                 :: JJ                       ! Counter for vegetation types
       INTEGER                 :: JMODE                    ! Counter for modes
       INTEGER                 :: JSV_IDX                  ! Index for scalar variable
+      INTEGER                 :: NMOMENT                  ! Number of moments
       REAL                    :: VEGFRAC_IN_PATCH         ! fraction of total vegetation in this patch (m^2_{patch}/m^2_{nature})
       !Remember: XP_VEGTYPE_PATCH is m^2_{emittersurface}/m^{nature}
       !The goal is to obtain PSFDST in kg_{dust}/m^2_{patch}
 
       !Start loop on modes
+      NMOMENT = INT(SIZE(PSFDST,2) / NDSTMDE)
       DO JMODE=1,NDSTMDE
-         !Make sure dust mass emission is put in index 1, 4, 7 etc
-         JSV_IDX = (JMODE-1)*3 + 1  !Counter for scalar variable
+         !Make sure dust mass emission is put in index 2, 5, 8 etc if 3 moments per mode
+         !Make sure dust mass emission is put in index 2, 4, 6 etc if 2 moments per mode
+         JSV_IDX = (JMODE-1)*NMOMENT + 2  !Counter for scalar variable
          
          !Start loop on number of dust emitter surfaces
          DO JJ=1,KTILE

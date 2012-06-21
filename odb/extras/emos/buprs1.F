@@ -65,26 +65,22 @@ C     --------------
 C
 C          NONE.
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
-     1          JSEC4=   2,JELEM=80000,JSUBS=400,JCVAL=150 ,JBUFL=64000,
-#ifdef JBPW_64
-     2          JBPW =  64,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#else
-     2          JBPW =  32,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#endif
-     3          JWORK=360000,JKEY=46)
+#include "bpar.h"
 C
-      COMMON /BCOMUNIT/ KNTN
-C
+#include "bcomunit.h"
       DIMENSION KSEC1(JSEC1)
 C
 C     ------------------------------------------------------------------
 C
 C*          1.   PRINT SECTION 1.
 C                ----------------
+      IF (LHOOK) CALL DR_HOOK('BUPRS1',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
       WRITE(KNTN,'(1H1)')
@@ -110,5 +106,6 @@ C
       WRITE(KNTN,'(1H ,A,I5)')'VERSION NUMBER OF MASTER TABLE',KSEC1(15)
       WRITE(KNTN,'(1H ,A,I5)')'BUFR MASTER TABLE             ',KSEC1(14)
 C
+      IF (LHOOK) CALL DR_HOOK('BUPRS1',1,ZHOOK_HANDLE)
       RETURN
       END

@@ -1,5 +1,5 @@
 SUBROUTINE CUCALLN &
- & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
+ & (  KIDIA,    KFDIA,    KLON,     KSMAX,    KTDIA,   KLEV,&
  & KSTEP,    KSTART,   LDLAND, LDSLPHY,&
  & PTSPHY,&
  & PTM1,     PQM1,     PUM1,     PVM1,    PLITOT,&
@@ -43,6 +43,7 @@ SUBROUTINE CUCALLN &
 !    *KIDIA*        START POINT
 !    *KFDIA*        END POINT
 !    *KLON*         NUMBER OF GRID POINTS PER PACKET
+!    *KSMAX*        HORIZONTAL SPECTRAL TRUNCATION
 !    *KTDIA*        START OF THE VERTICAL LOOP
 !    *KLEV*         NUMBER OF LEVELS
 !    *KTRAC*        NUMBER OF CHEMICAL TRACERS
@@ -140,7 +141,7 @@ SUBROUTINE CUCALLN &
 !             15-10-01 : FULLIMP mods D.Salmond 
 !             11-02-04 : Enable tracer transport P. Bechtold
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
 !----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -162,6 +163,7 @@ USE YOPHNC   , ONLY : LENCLD2
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTRAC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -339,7 +341,7 @@ ENDDO
 !*           ----------------------------------------------------------- 
 
 CALL CUMASTRN &
- & (  KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & (  KIDIA,    KFDIA,    KLON,     KSMAX,   KTDIA,    KLEV,&
  & KSTEP,    KSTART,   LDLAND,   PTSPHY,&
  & ZTP1,     ZQP1,     ZUP1,     ZVP1,     PLITOT,&
  & PVERVEL,  ZQSAT,    PQHFL,    PAHFS,&

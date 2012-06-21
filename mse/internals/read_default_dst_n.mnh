@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE READ_DEFAULT_DST_n(HPROGRAM,HEMISPARAM)
+      SUBROUTINE READ_DEFAULT_DST_n(HPROGRAM)
 !     #######################################################
 !
 !!****  *READ_DST_CONF* - routine to read the configuration for DST
@@ -38,7 +38,7 @@ USE MODE_POS_SURF
 USE MODI_GET_LUOUT
 USE MODI_GET_DEFAULT_NAM_n
 !
-USE MODN_DST_n
+USE MODN_DST
 !
 IMPLICIT NONE
 !
@@ -46,7 +46,6 @@ IMPLICIT NONE
 !              -------------------------
 !
 CHARACTER(LEN=6), INTENT(IN)  :: HPROGRAM ! program calling DST
-CHARACTER(LEN=5), INTENT(OUT) :: HEMISPARAM ! Reference to paper where emission parameterization is proposed
 
 
 !
@@ -68,10 +67,9 @@ IF (ILUDES==0) RETURN
 !* reading of new defaults in file
 !  -------------------------------
 !
-CALL POSNAM(ILUDES,'NAM_SURF_DSTN',GFOUND,ILUOUT)
-IF (GFOUND) READ(UNIT=ILUDES,NML=NAM_SURF_DSTn)
+CALL POSNAM(ILUDES,'NAM_SURF_DST',GFOUND,ILUOUT)
+IF (GFOUND) READ(UNIT=ILUDES,NML=NAM_SURF_DST)
 !
-HEMISPARAM=CEMISPARAM
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE READ_DEFAULT_DST_n

@@ -188,7 +188,6 @@ pools: DO poolno=1, npools
     PRINT*, poolno, npools
     rc = odb_select(handle,view,nrows,ncols,nra=nra, &
                     poolno=poolno)
-
     !----------------------------------------------
     ! Allocate memory and get data
     !----------------------------------------------
@@ -211,26 +210,26 @@ pools: DO poolno=1, npools
     data4(:,:) = REAL(data8(:,:),KIND=KIND(data4))
 
     sats: DO j=1,jsat
-
-        !----------------------------------------------
+        
+	!----------------------------------------------
         ! Loop over each FOV in this pool
         !----------------------------------------------
-        iobs=1 
+        iobs=1
         fovs: DO WHILE (iobs < nrows)
-	
-            IF(data4(iobs,isatid) == satellite(j))THEN
+	    
+	    !----------------------------------------------
+            ! Set up start for the next FOV (must increment by at least 1)
+            !----------------------------------------------
+!           nchans = data4(iobs,ichannels)   (is hardcoded for this routine)
+            IF(nchans > 0)THEN                      ! Set up start of next fov (must increment by at least 1) 
+                next_fov = iobs + nchans             
+            ELSE 
+                next_fov = iobs + 1 
+            END IF 
+            IF (next_fov > nra+1) next_fov = nra + 1
+            
+	    IF(data4(iobs,isatid) == satellite(j))THEN
                 good_data = .true.              ! good data flag initialized
-
-                !----------------------------------------------
-                ! Set up start for the next FOV (must increment by at least 1)
-                !----------------------------------------------
-!               nchans = data4(iobs,ichannels)   (is hardcoded for this routine)
-                IF(nchans > 0)THEN                      ! Set up start of next fov (must increment by at least 1) 
-                    next_fov = iobs + nchans             
-                ELSE 
-                    next_fov = iobs + 1 
-                END IF 
-                IF (next_fov > nra+1) next_fov = nra + 1
       
                 !----------------------------------------------
                 ! Check the amount of channels

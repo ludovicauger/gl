@@ -369,7 +369,8 @@ REAL(KIND=JPRB) :: ZDXDY5          ! horizontal grid surface
 REAL(KIND=JPRB) :: ZWN5(KLON,KLEV)  ! normalized large-scale vertical velocity
 
 ! scaling factor and momentum massflux
-REAL(KIND=JPRB) :: ZMFS5(KLON), ZMFUUS5(KLON,KLEV), ZMFDUS5(KLON,KLEV)
+REAL(KIND=JPRB) :: ZMFS5(KLON), ZMFUUS5(KLON,KLEV), ZMFDUS5(KLON,KLEV),&
+          & ZMFUUB5(KLON), ZMFUVB5(KLON), ZMFDUB5(KLON), ZMFDVB5(KLON)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuascn.intfb.h"
@@ -452,6 +453,7 @@ CALL CUBASEN &
  & PTU5,     PQU5,     PLU5,     ZUU5,     ZVU5,   zwubase5,&
  & ILAB,     LDCUM,    LDSC,     KCBOT,    KBOTSC,&
  & ictop0,   idpl,     zcape5 )     
+
 
 !*             (B) DETERMINE TOTAL MOISTURE CONVERGENCE AND
 !*                 THEN DECIDE ON TYPE OF CUMULUS CONVECTION 
@@ -600,7 +602,9 @@ CALL CUASCN &
 !OCL NOVREC
 DO JL=KIDIA,KFDIA
   IF (LDCUM(JL)) THEN
-    ZPBMPT5=PAPH5(JL,KCBOT(JL))-PAPH5(JL,KCTOP(JL))
+    IKB=KCBOT(JL)
+    ITOPM2=KCTOP(JL)
+    ZPBMPT5=PAPH5(JL,IKB)-PAPH5(JL,ITOPM2)
     IF(KTYPE(JL) == 1.AND.ZPBMPT5 < RDEPTHS) KTYPE(JL)=2
     IF(KTYPE(JL) == 2.AND.ZPBMPT5 >= RDEPTHS) KTYPE(JL)=1
     ICTOP0(JL)=KCTOP(JL)
@@ -702,13 +706,16 @@ DO JL=KIDIA,KFDIA
     ZMFUB15(JL)=MIN(ZMFUB15(JL),ZMFMAX5)
   ENDIF
 ENDDO
+
+!  SHALLOW CONVECTION AND MID_LEVEL
+
 !DIR$ IVDEP
 !OCL NOVREC
 DO JL=KIDIA,KFDIA
   IF ( LDCUM(JL) .AND. (KTYPE(JL) == 2.OR. KTYPE(JL) == 3) ) THEN
     IKB=KCBOT(JL)
     IF(PMFD5(JL,IKB) < 0.0_JPRB) THEN
-      ZEPS5=-PMFD5(JL,IKB)/MAX(ZMFUB5(JL),1.e-10_JPRB)
+      ZEPS5=-PMFD5(JL,IKB)/MAX(ZMFUB5(JL),1.E-10_JPRB)
     ELSE
       ZEPS5=0.0_JPRB
     ENDIF
@@ -746,6 +753,8 @@ DO JL=KIDIA,KFDIA
 
   ENDIF
 ENDDO
+
+! rescale DD fluxes if deep and shallow convection
 
 DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
@@ -800,6 +809,15 @@ CALL CUASCN &
  & ZDMFEN5,&
  & KCBOT,    KCTOP,    ICTOP0,   idpl,     ZMFUDE_RATE5 )  
 
+DO JL=KIDIA,KFDIA
+  IF (LDCUM(JL)) THEN
+    IKB=KCBOT(JL)
+    ITOPM2=KCTOP(JL)
+    ZPBMPT5=PAPH5(JL,IKB)-PAPH5(JL,ITOPM2)
+    IF(KTYPE(JL) == 1.AND.ZPBMPT5 < RDEPTHS) KTYPE(JL)=2
+    IF(KTYPE(JL) == 2.AND.ZPBMPT5 >= RDEPTHS) KTYPE(JL)=1
+  ENDIF
+ENDDO
 !-----------------------------------------------------------------------
 
 !*    6.5          IN CASE THAT EITHER DEEP OR SHALLOW IS SWITCHED OFF
@@ -820,6 +838,30 @@ ENDIF
 !*    7.0          DETERMINE FINAL CONVECTIVE FLUXES IN 'CUFLXN'
 !                  ---------------------------------------------
 
+!- set DD mass fluxes to zero if downdraft top higher than cloud top
+!  (because of inconsistency with second updraught)
+DO JL=KIDIA,KFDIA
+  IF(LLDDRAF(JL).AND.IDTOP(JL)<=KCTOP(JL)) THEN
+    IDTOP(JL)=KCTOP(JL)+1
+  ENDIF
+ENDDO
+
+DO JK=2,KLEV
+  DO JL=KIDIA,KFDIA
+    IF (LLDDRAF(JL)) THEN
+      IF (JK<IDTOP(JL)) THEN
+        PMFD5(JL,JK)=0.0_JPRB
+        ZMFDS5(JL,JK)=0.0_JPRB
+        ZMFDQ5(JL,JK)=0.0_JPRB
+        ZMFDDE_RATE5(JL,JK)=0.0_JPRB
+        ZDMFDP5(JL,JK)=0.0_JPRB
+      ELSEIF (JK==IDTOP(JL)) THEN
+        ZMFDDE_RATE5(JL,JK)=0.0_JPRB
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+
 CALL CUFLXN &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
  & PTSPHY,&
@@ -832,14 +874,18 @@ CALL CUFLXN &
  & ZDMFUP5,  ZDMFDP5,  ZDPMEL5,  ZLGLAC5,&
  & PMFLXR5,  PMFLXS5,  PRAIN5,   ZMFDDE_RATE5 )  
 
-! rescale DD fluxes if total mass flux becomes negative
+!- rescale DD fluxes if total mass flux becomes negative
+!- correct DD detrainment rates if entrainment becomes negative
+!- correct UD detrainment rates if entrainment becomes negative
+!- conservation correction for precip
 
-ZMFS5(:)=1._JPRB
-DO JK=1,KLEV
+ZMFS5(:)=1.0_JPRB
+!DO JK=2,KLEV-1
+DO JK=2,KLEV ! change for stability
    DO JL=KIDIA,KFDIA
       IF ( LLDDRAF(JL) .AND. JK>=IDTOP(JL)-1 ) THEN
          ZMFMAX5=PMFU5(JL,JK)*0.98_JPRB
-         IF(PMFD5(JL,JK)+ZMFMAX5+1.E-10_JPRB<0._JPRB) THEN
+         IF(PMFD5(JL,JK)+ZMFMAX5+1.E-15_JPRB<0._JPRB) THEN
             IF(ZMFS5(JL)>-ZMFMAX5/PMFD5(JL,JK)) THEN
               ZMFS5(JL)=-ZMFMAX5/PMFD5(JL,JK)
             ELSE
@@ -849,14 +895,68 @@ DO JK=1,KLEV
       ENDIF
    ENDDO
 ENDDO
-
+ZMFUUB5(:)=0.0_JPRB
 DO JK=2,KLEV
   DO JL=KIDIA,KFDIA
-    IF ( LLDDRAF(JL) .AND. ZMFS5(JL)<1._JPRB ) THEN
+    IF ( ZMFS5(JL)<1.0_JPRB .AND. JK>=IDTOP(JL)-1 ) THEN
       PMFD5(JL,JK)=PMFD5(JL,JK)*ZMFS5(JL)
       ZMFDS5(JL,JK)=ZMFDS5(JL,JK)*ZMFS5(JL)
       ZMFDQ5(JL,JK)=ZMFDQ5(JL,JK)*ZMFS5(JL)
+      ZMFDDE_RATE5(JL,JK)=ZMFDDE_RATE5(JL,JK)*ZMFS5(JL)
+      ZMFUUB5(JL)=ZMFUUB5(JL)-(1.0_JPRB-ZMFS5(JL))*ZDMFDP5(JL,JK)
+      PMFLXR5(JL,JK+1)=PMFLXR5(JL,JK+1)+ZMFUUB5(JL)
       ZDMFDP5(JL,JK)=ZDMFDP5(JL,JK)*ZMFS5(JL)
+    ENDIF
+  ENDDO
+ENDDO
+
+DO JK=2,KLEV-1
+   DO JL=KIDIA,KFDIA
+      IF ( LLDDRAF(JL) .AND. JK>=IDTOP(JL)-1 ) THEN
+         ZERATE5=-PMFD5(JL,JK)+PMFD5(JL,JK-1)+ZMFDDE_RATE5(JL,JK)
+         IF(ZERATE5<0.0_JPRB) THEN
+           ZMFDDE_RATE5(JL,JK)=ZMFDDE_RATE5(JL,JK)-ZERATE5
+         ENDIF
+      ENDIF
+      IF ( LDCUM(JL) .AND. JK>=KCTOP(JL)-1 ) THEN
+         ZERATE5=PMFU5(JL,JK)-PMFU5(JL,JK+1)+ZMFUDE_RATE5(JL,JK)
+         IF(ZERATE5<0.0_JPRB) THEN
+           ZMFUDE_RATE5(JL,JK)=ZMFUDE_RATE5(JL,JK)-ZERATE5
+         ENDIF
+       ! ZDMFUP5(JL,JK)=ZDMFUP5(JL,JK)+ZDMFDP5(JL,JK)
+         ZDMFUP5(JL,JK)=PMFLXR5(JL,JK+1)+PMFLXS5(JL,JK+1)&
+                     &-PMFLXR5(JL,JK)-PMFLXS5(JL,JK)
+         ZDMFDP5(JL,JK)=0.0_JPRB
+      ENDIF
+   ENDDO
+ENDDO
+
+! avoid negative humidities at ddraught top
+DO JL=KIDIA,KFDIA
+ IF(LLDDRAF(JL)) THEN
+   JK=IDTOP(JL)
+   IF(ZMFDQ5(JL,JK)<0.3_JPRB*ZMFDQ5(JL,JK+1)) THEN
+     ZMFDQ5(JL,JK)=0.3_JPRB*ZMFDQ5(JL,JK+1)
+!    PMFD5(JL,JK)=0.3_JPRB*PMFD5(JL,JK+1)
+   ENDIF
+ ENDIF
+ENDDO
+
+! avoid negative humidities near cloud top because gradient of precip flux
+! and detrainment / liquid water flux too large
+DO JL=KIDIA,KFDIA
+  DO JK=2,KLEV
+    IF(LDCUM(JL).AND.JK>=KCTOP(JL)-1.AND.JK<KCBOT(JL)) THEN
+      ZDZ5=PTSPHY*RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK))
+      ZMFA5=ZMFUQ5(JL,JK+1)+ZMFDQ5(JL,JK+1)-ZMFUQ5(JL,JK)-ZMFDQ5(JL,JK)+&
+      &ZMFUL5(JL,JK+1)-ZMFUL5(JL,JK)+ZDMFUP5(JL,JK)
+      ZMFA5=(ZMFA5-PLUDE5(JL,JK))*ZDZ5
+      IF(PQEN5(JL,JK)+ZMFA5<0.0_JPRB) THEN
+        PLUDE5(JL,JK)=PLUDE5(JL,JK)+2.0_JPRB*(PQEN5(JL,JK)+ZMFA5)/ZDZ5
+      ENDIF
+      IF(PLUDE5(JL,JK)<0.0_JPRB) THEN
+        PLUDE5(JL,JK)=0.0_JPRB
+      ENDIF
     ENDIF
   ENDDO
 ENDDO
@@ -871,7 +971,7 @@ CALL CUDTDQN &
  & ITOPM2,   KTYPE,    LDLAND,   LDCUM,    PTSPHY,&
  & PAPH5,    PTEN5,    ZLGLAC5,  PLUDE5,&
  & ZMFUS5,   ZMFDS5,   ZMFUQ5,   ZMFDQ5,&
- & ZMFUL5,   ZDMFUP5,  ZDMFDP5,  ZDPMEL5,&
+ & ZMFUL5,   ZDMFUP5,  ZDPMEL5,&
  & PTENT5,   PTENQ5,   PENTH5  )  
 
 !----------------------------------------------------------------------
@@ -912,38 +1012,47 @@ IF(LMFDUDV) THEN
     ENDDO
   ENDDO
   
-! recompute UPdraught properties below base for Implicit
+! recompute Draught properties below for Implicit
+! based on linear flux profiles
 
   IF(RMFSOLUV>0.0_JPRB) THEN
 
-    ! add UV perturb at KLEV to correct wind bias
-
     DO JL=KIDIA,KFDIA
-      IF(LDCUM(JL).AND.KTYPE(JL)<3) THEN
-        ZUU5(JL,KLEV)=ZUU5(JL,KLEV)-RUVPER*SIGN(1._JPRB,ZUU5(JL,KLEV))
-        ZVU5(JL,KLEV)=ZVU5(JL,KLEV)-RUVPER*SIGN(1._JPRB,ZVU5(JL,KLEV))
+      IF(LDCUM(JL)) THEN
+        JK=KCBOT(JL)
+        IK=JK-1
+        ZMFUUB5(JL)=ZMFUUS5(JL,JK)*(ZUU5(JL,JK)-PUEN5(JL,IK))
+        ZMFUVB5(JL)=ZMFUUS5(JL,JK)*(ZVU5(JL,JK)-PVEN5(JL,IK))
+        ZMFDUB5(JL)=ZMFDUS5(JL,JK)*(ZUD5(JL,JK)-PUEN5(JL,IK))
+        ZMFDVB5(JL)=ZMFDUS5(JL,JK)*(ZVD5(JL,JK)-PVEN5(JL,IK))
       ENDIF
     ENDDO
 
-    DO JK=KLEV-1,3,-1
-      IK=JK+1
+    DO JK=2,KLEV
+      IK=JK-1
       DO JL=KIDIA,KFDIA
-        IF ( LDCUM(JL) ) THEN
+        IF ( LDCUM(JL).AND.JK>KCBOT(JL) ) THEN
           IKB=KCBOT(JL)
-          IF (JK >IKB .AND.KTYPE(JL)<3 )  THEN
-            ZERATE5=ZMFUUS5(JL,JK)-ZMFUUS5(JL,IK)
-            IF(ZERATE5<0._JPRB) ZERATE5=0._JPRB
-            ZMFA5=1.0_JPRB/MAX(RMFCMIN,ZMFUUS5(JL,JK))
-            ZUU5(JL,JK)=( ZMFUUS5(JL,IK)*ZUU5(JL,IK)+ZERATE5*PUEN5(JL,JK) &
-             & )*ZMFA5
-            ZVU5(JL,JK)=( ZMFUUS5(JL,IK)*ZVU5(JL,IK)+ZERATE5*PVEN5(JL,JK) &
-             & )*ZMFA5
+          ZDZ5=((PAPH5(JL,KLEV+1)-PAPH5(JL,JK))/(PAPH5(JL,KLEV+1)-PAPH5(JL,IKB)))
+          IF(KTYPE(JL) == 3) THEN
+            ZDZ5=ZDZ5*ZDZ5
           ENDIF
+          ZMFA5=1.0_JPRB/MAX(RMFCMIN,ZMFUUS5(JL,JK))
+          ZUU5(JL,JK)=PUEN5(JL,IK)+ZMFUUB5(JL)*ZDZ5*ZMFA5
+          ZVU5(JL,JK)=PVEN5(JL,IK)+ZMFUVB5(JL)*ZDZ5*ZMFA5
+          ZMFDUS5(JL,JK)=ZMFDUS5(JL,IKB)*ZDZ5
+          ZUD5(JL,JK)=PUEN5(JL,IK)+ZUD5(JL,IKB)-PUEN5(JL,IKB-1)
+          ZVD5(JL,JK)=PVEN5(JL,IK)+ZVD5(JL,IKB)-PVEN5(JL,IKB-1)
+        ENDIF
+    ! add UV perturb to correct wind bias
+        IF ( LDCUM(JL).AND.JK>=KCTOP(JL) ) THEN
+          ZUU5(JL,JK)=ZUU5(JL,JK)-RUVPER*SIGN(1.0_JPRB,ZUU5(JL,JK))
+          ZVU5(JL,JK)=ZVU5(JL,JK)-RUVPER*SIGN(1.0_JPRB,ZVU5(JL,JK))
         ENDIF
       ENDDO
     ENDDO
-  ENDIF
 
+  ENDIF
 !-------------------------------------------------------------------
 ! End
 ! Intermediate Solution for stability in EPS:
@@ -1053,14 +1162,14 @@ CALL CUDTDQNAD &
  & LDLAND,   LDCUM,    PTSPHY,&
  & PAPH5,    PTEN5,    ZLGLAC5,  PLUDE5,&
  & ZMFUS5,   ZMFDS5,   ZMFUQ5,   ZMFDQ5,&
- & ZMFUL5,   ZDMFUP5,  ZDMFDP5,  ZDPMEL5,&
+ & ZMFUL5,   ZDMFUP5,  ZDPMEL5,&
  & ZTENT55,  ZTENQ55,  PENTH5,&
  & PMFU5,    PMFD5,&
  & ZDMFEN5,  ZDMFDE5,&
  & ZTENH,    ZQENH,    PQEN,     PGEOH,    PGEO,&
  & PAPH,     PTEN,     ZLGLAC,   PLUDE,&
  & ZMFUS,    ZMFDS,    ZMFUQ,    ZMFDQ,&
- & ZMFUL,    ZDMFUP,   ZDMFDP,   ZDPMEL,&
+ & ZMFUL,    ZDMFUP,   ZDPMEL,&
  & PTENT,    PTENQ,    PENTH  )  
 
 !----------------------------------------------------------------------

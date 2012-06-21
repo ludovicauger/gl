@@ -89,23 +89,24 @@ SUBROUTINE ACNEBSM ( KIDIA, KFDIA, KLON, KTDIA, KLEV,&
 !     2004-10-15, F. Bouyssel : Introduction of PGM
 !     2005-03-03, F. Bouyssel : Improve consistency between Ns and Qs
 !                             : Qsat(Tl,P) instead of Qsat(T,P)
-!                             : Reduction of cloudiness is removed (RDPHIC)
 !     2005-07-18, F. Bouyssel : Introduction of RFACNSM (change in cloudiness)
 !                             : Modification of RHcrit above RETAMIN
 !     2005-09-26, F. Bouyssel : Introduction of RQCRNS (change in Qc0,Neb0)
 !     2005-11-10, F. Bouyssel : Vertical smoothing of cloudiness (LNSMLIS)
+!     2006-01-25, F. Bouyssel : Modification in the use of RFACNSM
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY    , ONLY : LNEIGE, LNSMLIS
-USE YOMCST    , ONLY : RD   , RV   , RTT  ,&
+USE YOMPHY    , ONLY : LNSMLIS
+USE YOMCST    , ONLY : RD   , RV   , RTT  , RDT  ,&
  & RCS  , RCW  , RCPV , RLVTT, RLSTT, RETV , RALPW, RALPS,&
  & RALPD, RBETW, RBETS, RBETD, RGAMW, RGAMS, RGAMD
 USE YOMGEM   , ONLY : TEQH
-USE YOMPHY0  , ONLY : RHCRIT1, RHCRIT2, GRHCMOD, RETAMIN, RFACNSM, RQCRNS
+USE YOMPHY0  , ONLY : RHCRIT1, RHCRIT2, GRHCMOD, RETAMIN, RFACNSM, RQCRNS,&
+ & RDTFAC
 
 IMPLICIT NONE
 
@@ -134,14 +135,15 @@ REAL(KIND=JPRB) :: ZVETAF(KLEV)
 REAL(KIND=JPRB) :: ZRHCRI1(KLON), ZA(KLON), ZB(KLON), ZC(KLON) 
 REAL(KIND=JPRB) :: ZSURF(KLEV)
 REAL(KIND=JPRB) :: ZFACT,ZFACT0,ZFACTA,ZFACTB,ZFACTC
-REAL(KIND=JPRB) :: ZEPS1,ZEPS2,ZRHC,ZRATQ
-REAL(KIND=JPRB) :: ZSQRT6,ZRDSRV,ZNEIGE,ZQL,ZQI,ZLV
-REAL(KIND=JPRB) :: ZLS,ZLEFF,ZTLIQ,ZSIGS,ZRAT2,ZQC,ZQCS,ZRAT2M
+REAL(KIND=JPRB) :: ZEPS1,ZRHC,ZRATQ
+REAL(KIND=JPRB) :: ZSQRT6,ZRDSRV,ZQL,ZQI,ZLV
+REAL(KIND=JPRB) :: ZLS,ZLEFF,ZTLIQ,ZSIGS,ZRAT2,ZQC,ZQCS
 REAL(KIND=JPRB) :: ZESAT,ZESP,ZQSAT,ZICE
 INTEGER(KIND=JPIM) :: JLON,JLEV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttrm.h"
+#include "fctdoi.h"
                                                                                 
 !     ------------------------------------------------------------------
 
@@ -195,15 +197,8 @@ ENDIF
 !          FROM SMITH (QJRMS, 1990).
 
 ZEPS1=1.E-12_JPRB
-ZEPS2=1.E-20_JPRB
 ZSQRT6 = SQRT(6._JPRB)
 ZRDSRV = RD / RV
-
-IF (LNEIGE) THEN
-  ZNEIGE=1.0_JPRB
-ELSE
-  ZNEIGE=0.0_JPRB
-ENDIF
 
 DO JLEV=KTDIA,KLEV
   DO JLON=KIDIA,KFDIA
@@ -212,7 +207,7 @@ DO JLEV=KTDIA,KLEV
     ZQL = PQL(JLON,JLEV)
     ZQI = PQI(JLON,JLEV)
     ZQC = ZQL + ZQI
-    ZICE = ZNEIGE * ZQI / MAX(ZEPS2,ZQC)
+    ZICE = FONICE(PT(JLON,JLEV))
     ZLV = FOLH(PT(JLON,JLEV),0.0_JPRB) 
     ZLS = FOLH(PT(JLON,JLEV),1.0_JPRB) 
     ZLEFF = ZLV * (1.0_JPRB-ZICE) + ZLS * ZICE
@@ -229,23 +224,23 @@ DO JLEV=KTDIA,KLEV
       !
     ZRATQ = (PQ(JLON,JLEV)+ZQC)/ZQSAT
     ZRAT2 = (ZRATQ - 1.0_JPRB)/(1.0_JPRB - ZRHC)
-    ZRAT2M = (ZRAT2+RFACNSM)/(1.0_JPRB-RFACNSM)
       !
     IF(ZRATQ <= ZRHC) THEN
       ZQCS = 0.0_JPRB
       PNEBS(JLON,JLEV) = 0.0_JPRB
     ELSEIF(ZRATQ <= 1.0_JPRB.AND.ZRATQ > ZRHC) THEN
       ZQCS = (1.0_JPRB + ZRAT2)**3 / ZSQRT6
-      PNEBS(JLON,JLEV) = 0.5_JPRB * (1.0_JPRB+ZRAT2M)**2
+      PNEBS(JLON,JLEV) = 0.5_JPRB * (1.0_JPRB+ZRAT2)**2
     ELSEIF(ZRATQ < (2.0_JPRB-ZRHC).AND.ZRATQ > 1.0_JPRB) THEN
       ZQCS = ZRAT2 * ZSQRT6 + (1.0_JPRB - ZRAT2)**3 / ZSQRT6
-      PNEBS(JLON,JLEV) = 1.0_JPRB - 0.5_JPRB*(1.0_JPRB-ZRAT2M)**2
+      PNEBS(JLON,JLEV) = 1.0_JPRB - 0.5_JPRB*(1.0_JPRB-ZRAT2)**2
     ELSE
       ZQCS = ZRAT2 * ZSQRT6
       PNEBS(JLON,JLEV) = 1.0_JPRB
     ENDIF
       !
-    PQCS (JLON,JLEV) = ZQCS * ZSIGS
+    PQCS (JLON,JLEV) = ZSURF(JLEV) * ZQCS * ZSIGS
+    PNEBS(JLON,JLEV) = ZSURF(JLEV) * PNEBS(JLON,JLEV) * RFACNSM
     PNEBS(JLON,JLEV) = MIN(1.0_JPRB-ZEPS1,MAX(PNEBS(JLON,JLEV),ZEPS1))
       !
     PQCS0 (JLON,JLEV) = PQCS (JLON,JLEV)
@@ -270,12 +265,5 @@ IF (LNSMLIS) THEN
   ENDDO
 ENDIF
                                                                                 
-DO JLEV=KTDIA,KLEV
-  DO JLON=KIDIA,KFDIA
-    PQCS0 (JLON,JLEV) = ZSURF(JLEV)*PQCS0 (JLON,JLEV)
-    PNEBS0(JLON,JLEV) = ZSURF(JLEV)*PNEBS0(JLON,JLEV)
-  ENDDO
-ENDDO
-
 IF (LHOOK) CALL DR_HOOK('ACNEBSM',1,ZHOOK_HANDLE)
 END SUBROUTINE ACNEBSM

@@ -45,7 +45,7 @@ logical :: LLminim, LLtraj
 character(len=80) ::  clinfo
 INTEGER(KIND=JPIM) :: iexecv, ihandle, itmp, lenretr, imxupd
 INTEGER(KIND=JPIM) :: infotrace(10), iobstype, icodetype, isensor
-INTEGER(KIND=JPIM) :: rc, idctx, ihdr_min, ihdr_max, iall
+INTEGER(KIND=JPIM) :: rc, idctx, ihdr_min, ihdr_max, iall, ipes
 INTEGER(KIND=JPIM) :: iset, itslot, ifailmsg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -157,7 +157,13 @@ LLtraj  = (NCONF ==   1)
 ihdr_min = 0
 ihdr_max = 0
 if (kinfolen >= 2 .and. lenretr >= 2) then
-  if (cdretr(1:2) == 'A_') then
+  if (cdretr(1:2) == 'A_') then ! Don't remember this ; something obsolete from the past ?
+    ihdr_min = kinfo(1)
+    ihdr_max = kinfo(2)
+  endif
+endif
+if (kinfolen >= 2 .and. lenretr >= 8) then
+  if (cdretr(1:8) == 'MATCHUP_') then
     ihdr_min = kinfo(1)
     ihdr_max = kinfo(2)
   endif
@@ -171,6 +177,13 @@ if (kinfolen >= 3 .and. lenretr >= 6) then
     LLobsort = .TRUE.
     iall = kinfo(3)
     LLtarget_is_ECMA = (iall > 1)
+  endif
+endif
+
+ipes = 0
+if (LLobsort .and. kinfolen >= 4 .and. lenretr >= 6) then
+  if (cdretr(1:6) == 'OBSORT') then
+    ipes = kinfo(4)
   endif
 endif
 
@@ -218,7 +231,7 @@ if (.not. LLskipthis) then
   CALL ctxgetdb(ihandle, idctx, &
    & LLexecv,  iexecv, &
    & kset, ktslot, kpoolno, iobstype, icodetype, isensor, &
-   & ihdr_min, ihdr_max, iall, &
+   & ihdr_min, ihdr_max, iall, ipes, &
    & kret) 
 
   if (kinfolen > 0) kinfo(:) = 0

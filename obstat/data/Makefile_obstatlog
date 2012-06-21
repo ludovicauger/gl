@@ -1,0 +1,30 @@
+# A Makefile that updates the F90 read_obstatlog executable.
+# Must be executed in the same directory as the source files.
+#
+#    Based on F. Bouttiers Makefile
+
+SHELL=/bin/sh
+RM=rm -f
+
+# use the -e option of make to override these settings
+include ../data/config.$(ARCH)
+
+SRC= read_obstatlog.F90
+
+OBJ=${SRC:.F90=.o}
+
+target : $(ARCH)_read_obstatlog.x
+
+$(ARCH)_read_obstatlog.x : read_obstatlog.o
+	$(RM) $@
+	$(F90) $(F90FLAGS) -o $@ read_obstatlog.o
+	$(RM) read_obstatlog.o
+
+.F90.o:
+	$(F90) -c $(F90FLAGS) $<
+
+.SUFFIXES : .F90
+
+clean :
+	$(RM) $(OBJ) core $(ARCH)_read_obstatlog.x
+

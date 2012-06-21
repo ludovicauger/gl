@@ -1,0 +1,461 @@
+MODULE SURFEXCDRIVERS_CTL_MOD
+CONTAINS
+SUBROUTINE SURFEXCDRIVERS_CTL( &
+ &   KIDIA, KFDIA, KLON, KLEVS, KTILES, KSTEP &
+ & , PTSTEP, PRVDIFTS &
+! input data, non-tiled
+ & , KTVL, KTVH &
+ & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
+ & , PSST, PTSKM1M, PCHAR, PSSRFL, PTICE, PTSNOW &
+ & , PWLMX &
+! input data, soil
+ & , PTSAM1M, PWSAM1M &
+! input data, tiled
+ & , PFRTI, PALBTI &
+! updated data, tiled
+ & , PUSTRTI, PVSTRTI, PAHFSTI, PEVAPTI, PTSKTI &
+! updated data, non-tiled
+ & , PZ0M, PZ0H &
+! output data, tiled
+ & , PSSRFLTI, PQSTI, PDQSTI, PCPTSTI, PCFHTI, PCFQTI, PCSATTI, PCAIRTI &
+! output data, non-tiled
+ & , PCFMLEV, PEVAPSNW &
+ & , PZ0MW, PZ0HW, PZ0QW, PCPTSPP, PQSAPP, PBUOMPP &
+ & )
+
+USE PARKIND1  ,ONLY : JPIM, JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
+
+USE YOS_EXC   ,ONLY : RKAP, REPDU2
+USE YOS_CST   ,ONLY : RG, RD, RSIGMA, RTT, RETV
+USE YOS_VEG   ,ONLY : RVTRSR
+USE YOS_SOIL  ,ONLY : RALFMAXSN
+USE YOS_THF   ,ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES
+
+USE VUPDZ0_MOD
+USE VSURF_MOD
+USE VEXCSS_MOD
+USE VEVAP_MOD
+
+#ifdef DOC
+!------------------------------------------------------------------------
+
+!  PURPOSE:
+!    Routine SURFEXCDRIVERS controls the ensemble of routines that prepare
+!    the surface exchange coefficients and associated surface quantities
+!    needed for the solution of the vertical diffusion equations. 
+
+!  SURFEXCDRIVERS is called by VDFMAINS
+
+!  METHOD:
+!    This routine is only a shell needed by the surface library
+!    externalisation.
+
+!  AUTHOR:
+!    P. Viterbo       ECMWF May 2005   
+
+!  REVISION HISTORY:
+!    M. Janiskova     27/06/2005 removed option for MASS vector functions
+!                                not use in correcsponding TL/AD
+!    T. Stockdale     06/01/2006  Keyword arguments for VUPDZ0
+
+!  INTERFACE: 
+
+!    Integers (In):
+!      KIDIA    :    Begin point in arrays
+!      KFDIA    :    End point in arrays
+!      KLON     :    Length of arrays
+!      KLEVS    :    Number of soil layers
+!      KTILES   :    Number of tiles
+!      KSTEP    :    Time step index
+!      KTVL     :    Dominant low vegetation type
+!      KTVH     :    Dominant high vegetation type
+
+!    Reals (In):
+!      PTSTEP   :    Timestep
+!      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
+
+!    Reals with tile index (In): 
+!      PFRTI    :    TILE FRACTIONS                                   (0-1)
+!            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
+!            2 : ICE                    6 : DRY SNOW-FREE HIGH-VEG
+!            3 : WET SKIN               7 : SNOW UNDER HIGH-VEG
+!            4 : DRY SNOW-FREE LOW-VEG  8 : BARE SOIL
+!      PALBTI   :    Tile albedo                                      (0-1)
+
+!    Reals independent of tiles (In):
+!      PUMLEV   :    X-VELOCITY COMPONENT, lowest atmospheric level   m/s
+!      PVMLEV   :    Y-VELOCITY COMPONENT, lowest atmospheric level   m/s
+!      PTMLEV   :    TEMPERATURE,   lowest atmospheric level          K
+!      PQMLEV   :    SPECIFIC HUMIDITY                                kg/kg
+!      PAPHMS   :    Surface pressure                                 Pa
+!      PGEOMLEV :    Geopotential, lowest atmospehric level           m2/s2
+!      PCPTGZLEV:    Geopotential, lowest atmospehric level           J/kg
+!      PSST     :    (OPEN) SEA SURFACE TEMPERATURE                   K
+!      PTSKM1M  :    SKIN TEMPERATURE                                 K
+!      PCHAR    :    "EQUIVALENT" CHARNOCK PARAMETER                  -
+!      PSSRFL   :    NET SHORTWAVE RADIATION FLUX AT SURFACE          W/m2
+!      PTSAM1M  :    SURFACE TEMPERATURE                              K
+!      PWSAM1M  :    SOIL MOISTURE ALL LAYERS                         m**3/m**3
+!      PTICE    :    Ice temperature, top slab                        K
+!      PTSNOW   :    Snow temperature                                 K
+!      PWLMX    :    Maximum interception layer capacity              kg/m**2
+
+!    Reals with tile index (In/Out):
+!      PUSTRTI  :    SURFACE U-STRESS                                 N/m2 
+!      PVSTRTI  :    SURFACE V-STRESS                                 N/m2
+!      PAHFSTI  :    SURFACE SENSIBLE HEAT FLUX                       W/m2
+!      PEVAPTI  :    SURFACE MOISTURE FLUX                            KG/m2/s
+!      PTSKTI   :    SKIN TEMPERATURE                                 K
+
+!    Reals independent of tiles (In/Out):
+!      PZ0M     :    AERODYNAMIC ROUGHNESS LENGTH                     m
+!      PZ0H     :    ROUGHNESS LENGTH FOR HEAT                        m
+
+!    Reals with tile index (Out):
+!      PSSRFLTI :    Tiled NET SHORTWAVE RADIATION FLUX AT SURFACE    W/m2
+!      PQSTI    :    Tiled SATURATION Q AT SURFACE                    kg/kg
+!      PDQSTI   :    Tiled DERIVATIVE OF SATURATION Q-CURVE           kg/kg/K
+!      PCPTSTI  :    Tiled DRY STATIC ENERGY AT SURFACE               J/kg
+!      PCFHTI   :    Tiled EXCHANGE COEFFICIENT AT THE SURFACE        ????
+!      PCFQTI   :    Tiled EXCHANGE COEFFICIENT AT THE SURFACE        ????
+!      PCSATTI  :    MULTIPLICATION FACTOR FOR QS AT SURFACE          -
+!                      FOR SURFACE FLUX COMPUTATION
+!      PCAIRTI  :    MULTIPLICATION FACTOR FOR Q AT  LOWEST MODEL     - 
+!                      LEVEL FOR SURFACE FLUX COMPUTATION
+
+!    Reals independent of tiles (Out):
+!      PCFMLEV  :    PROP. TO EXCH. COEFF. FOR MOMENTUM               ????
+!                     (C-STAR IN DOC.) (SURFACE LAYER ONLY)
+!      PEVAPSNW :    Evaporation from snow under forest               kgm-2s-1
+!      PZ0MW    :    Roughness length for momentum, WMO station       m
+!      PZ0HW    :    Roughness length for heat, WMO station           m
+!      PZ0QW    :    Roughness length for moisture, WMO station       m
+!      PCPTSPP  :    Cp*Ts for post-processing of weather parameters  J/kg
+!      PQSAPP   :    Apparent surface humidity for post-processing    kg/kg
+!                     of weather parameters
+!      PBUOMPP  :    Buoyancy flux, for post-processing of gustiness  ???? 
+
+
+!     EXTERNALS.
+!     ----------
+
+!     ** SURFEXCDRIVERS_CTL CALLS SUCCESSIVELY:
+!         *VUPDZ0*
+!         *VSURF*
+!         *VEXCS*
+!         *VEVAP*
+
+!  DOCUMENTATION:
+!    See Physics Volume of IFS documentation
+
+!------------------------------------------------------------------------
+#endif
+
+IMPLICIT NONE
+
+! Declaration of arguments
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQMLEV(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHMS(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOMLEV(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCPTGZLEV(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKM1M(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCHAR(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTICE(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSNOW(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWLMX(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSAM1M(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWSAM1M(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSTRTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSTRTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAHFSTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVAPTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSKTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0M(:) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PZ0H(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSSRFLTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDQSTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPTSTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFHTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFQTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCSATTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAIRTI(:,:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFMLEV(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW(:) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0MW(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0HW(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0QW(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPTSPP(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSAPP(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBUOMPP(:)
+
+! Local variables
+
+INTEGER(KIND=JPIM) :: IFRMAX(KLON)
+
+REAL(KIND=JPRB) :: ZZ0MTI(KLON,KTILES) , ZZ0HTI(KLON,KTILES) ,&
+                 & ZZ0QTI(KLON,KTILES) , ZBUOMTI(KLON,KTILES),&
+                 & ZZDLTI(KLON,KTILES) , ZRAQTI(KLON,KTILES) ,&
+                 & ZQSATI(KLON,KTILES) , ZCFMTI(KLON,KTILES) ,&
+                 & ZZQSATI(KLON,KTILES)
+
+REAL(KIND=JPRB) :: ZFRMAX(KLON)   , ZALB(KLON)     , ZSSRFL1(KLON)  , &
+                 & ZSRFD(KLON)    , ZWETL(KLON)    , ZWETH(KLON)    , &
+                 & ZWETHS(KLON)   , ZWETB(KLON)    , &
+                 & ZTSA(KLON)     , ZCSNW(KLON)
+
+INTEGER(KIND=JPIM) :: JL, JTILE
+
+REAL(KIND=JPRB) :: ZDUA, ZRHO, ZZCDN, ZQSSN, ZCOR, ZCONS1, &
+                 & ZZ0MWMO, ZZ0HWMO
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+LOGICAL         :: LLAND, LLSICE, LLHISSR(KLON)
+
+#include "fcsttre.h"
+
+!*         1.     Set up of general quantities
+!                 ----------------------------
+
+IF (LHOOK) CALL DR_HOOK('SURFEXCDRIVERS_CTL_MOD:SURFEXCDRIVERS_CTL',0,ZHOOK_HANDLE)
+
+ZCONS1=1./(RG*PTSTEP)
+
+!*         1.1  ESTIMATE SURF.FL. FOR STEP 0
+!*              (ASSUME NEUTRAL STRATIFICATION)
+
+IF ( KSTEP == 0) THEN
+  DO JL=KIDIA,KFDIA
+    ZDUA=SQRT(MAX(REPDU2,PUMLEV(JL)**2+PVMLEV(JL)**2))
+    ZRHO=PAPHMS(JL)/( RD*PTMLEV(JL)*(1.0_JPRB+RETV*PQMLEV(JL)) )
+    ZZCDN=(RKAP/LOG(1.0_JPRB+PGEOMLEV(JL)/(RG*PZ0M(JL))))**2
+    PUSTRTI(JL,1)=ZRHO*PUMLEV(JL)*ZDUA*ZZCDN
+    PVSTRTI(JL,1)=ZRHO*PVMLEV(JL)*ZDUA*ZZCDN
+    PAHFSTI(JL,1)=0.0_JPRB
+    PEVAPTI(JL,1)=0.0_JPRB
+    PTSKTI(JL,1)=PSST(JL)
+  ENDDO
+  DO JTILE=2,KTILES
+    DO JL=KIDIA,KFDIA
+      PUSTRTI(JL,JTILE)=PUSTRTI(JL,1)
+      PVSTRTI(JL,JTILE)=PVSTRTI(JL,1)
+      PAHFSTI(JL,JTILE)=PAHFSTI(JL,1)
+      PEVAPTI(JL,JTILE)=PEVAPTI(JL,1)
+      PTSKTI (JL,JTILE)=PTSKM1M(JL)
+    ENDDO
+  ENDDO
+ENDIF
+
+
+!*         1.2  UPDATE Z0
+
+DO JTILE=1,KTILES
+  LLAND=(JTILE /= 1).AND.(JTILE /= 2)
+  LLSICE=(JTILE == 2)
+  ZZ0MTI(KIDIA:KFDIA,JTILE)=PZ0M(KIDIA:KFDIA)
+  ZZ0HTI(KIDIA:KFDIA,JTILE)=PZ0H(KIDIA:KFDIA)
+  CALL VUPDZ0(KIDIA=KIDIA,KFDIA=KFDIA,KLON=KLON,LDLAND=LLAND,LDSICE=LLSICE,&
+   & PRVDIFTS=PRVDIFTS,&
+   & PUMLEV=PUMLEV, PVMLEV=PVMLEV,&
+   & PTMLEV=PTMLEV, PQMLEV=PQMLEV, PAPHMS=PAPHMS, PGEOMLEV=PGEOMLEV,&
+   & PUSTR=PUSTRTI(:,JTILE), PVSTR=PVSTRTI(:,JTILE),&
+   & PAHFS=PAHFSTI(:,JTILE), PEVAP=PEVAPTI(:,JTILE),&
+   & PTSM1M=PTSKTI(:,JTILE), PCHAR=PCHAR,&
+   & PZ0M=ZZ0MTI(:,JTILE), PZ0H=ZZ0HTI(:,JTILE),&
+   & PZ0Q=ZZ0QTI(:,JTILE), PBUO=ZBUOMTI(:,JTILE),&
+   & PZDL=ZZDLTI(:,JTILE), PRAQ=ZRAQTI(:,JTILE))  
+ENDDO
+
+
+!*         1.3  FIND DOMINANT SURFACE TYPE parameters for postprocessing
+
+ZFRMAX(KIDIA:KFDIA)=PFRTI(KIDIA:KFDIA,1)
+IFRMAX(KIDIA:KFDIA)=1
+DO JTILE=2,KTILES
+  DO JL=KIDIA,KFDIA
+    IF (PFRTI(JL,JTILE)  >  ZFRMAX(JL)) THEN
+      ZFRMAX(JL)=PFRTI(JL,JTILE)
+      IFRMAX(JL)=JTILE
+    ENDIF
+  ENDDO
+ENDDO
+
+DO JL=KIDIA,KFDIA
+  JTILE=IFRMAX(JL)
+  PZ0M(JL)=ZZ0MTI(JL,JTILE)
+  PZ0H(JL)=ZZ0HTI(JL,JTILE)
+ENDDO
+
+
+!     ------------------------------------------------------------------
+
+!*         2.     SURFACE BOUNDARY CONDITIONS FOR T AND Q
+!                 ---------------------------------------
+
+!    2.1 Albedo
+
+ZALB(KIDIA:KFDIA)=&
+ &  PFRTI(KIDIA:KFDIA,1)*PALBTI(KIDIA:KFDIA,1)&
+ & +PFRTI(KIDIA:KFDIA,2)*PALBTI(KIDIA:KFDIA,2)&
+ & +PFRTI(KIDIA:KFDIA,3)*PALBTI(KIDIA:KFDIA,3)&
+ & +PFRTI(KIDIA:KFDIA,4)*PALBTI(KIDIA:KFDIA,4)&
+ & +PFRTI(KIDIA:KFDIA,5)*PALBTI(KIDIA:KFDIA,5)&
+ & +PFRTI(KIDIA:KFDIA,6)*PALBTI(KIDIA:KFDIA,6)&
+ & +PFRTI(KIDIA:KFDIA,7)*PALBTI(KIDIA:KFDIA,7)&
+ & +PFRTI(KIDIA:KFDIA,8)*PALBTI(KIDIA:KFDIA,8)  
+
+ZSSRFL1(KIDIA:KFDIA)=0._JPRB
+
+LLHISSR(KIDIA:KFDIA)=.FALSE.
+DO JTILE=1,KTILES
+  DO JL=KIDIA,KFDIA
+! Disaggregate solar flux but limit to 700 W/m2 (due to inconsistency
+!  with albedo)
+    PSSRFLTI(JL,JTILE)=((1.0_JPRB-PALBTI(JL,JTILE))/&
+   & (1.0_JPRB-ZALB(JL)))*PSSRFL(JL)
+    IF (PSSRFLTI(JL,JTILE) > 700._JPRB) THEN
+      LLHISSR(JL)=.TRUE.
+      PSSRFLTI(JL,JTILE)=700._JPRB
+    ENDIF
+
+! Compute averaged net solar flux after limiting to 700 W/m2
+    ZSSRFL1(JL)=ZSSRFL1(JL)+PFRTI(JL,JTILE)*PSSRFLTI(JL,JTILE) 
+  ENDDO
+ENDDO
+
+DO JTILE=1,KTILES
+  DO JL=KIDIA,KFDIA
+    IF (LLHISSR(JL)) THEN
+      PSSRFLTI(JL,JTILE)=PSSRFLTI(JL,JTILE)*PSSRFL(JL)/ZSSRFL1(JL)
+    ENDIF
+    ZSRFD(JL)=PSSRFLTI(JL,JTILE)/(1.0_JPRB-PALBTI(JL,JTILE))  
+  ENDDO
+
+  CALL VSURF(KIDIA,KFDIA,KLON,KLEVS,JTILE,&
+   & KTVL,KTVH,&
+   & PTMLEV  ,PQMLEV  ,PAPHMS,&
+   & PTSKTI(:,JTILE),PWSAM1M,PTSAM1M,&
+   & ZSRFD,ZRAQTI(:,JTILE),ZQSATI(:,JTILE),&
+   & PQSTI(:,JTILE)  ,PDQSTI(:,JTILE)  ,&
+   & ZWETB ,PCPTSTI(:,JTILE) ,ZWETL, ZWETH, ZWETHS )  
+ENDDO
+
+!*         3.     EXCHANGE COEFFICIENTS
+!                 ---------------------
+
+!*         3.1  SURFACE EXCHANGE COEFFICIENTS
+DO JTILE=1,KTILES
+
+  CALL VEXCSS(KIDIA,KFDIA,KLON,PTSTEP,PRVDIFTS,&
+   & PUMLEV,PVMLEV,PTMLEV,PQMLEV,PAPHMS,PGEOMLEV,PCPTGZLEV,&
+   & PCPTSTI(:,JTILE),ZQSATI(:,JTILE),&
+   & ZZ0MTI(:,JTILE),ZZ0HTI(:,JTILE),&
+   & ZZ0QTI(:,JTILE),ZBUOMTI(:,JTILE),&
+   & ZCFMTI(:,JTILE),PCFHTI(:,JTILE),&
+   & PCFQTI(:,JTILE))
+ENDDO
+
+!*         3.2  EQUIVALENT EVAPOTRANSPIRATION EFFICIENCY COEFFICIENT
+
+DO JTILE=1,KTILES
+  IF     (JTILE == 1) THEN
+    ZTSA(KIDIA:KFDIA)=PSST(KIDIA:KFDIA)
+  ELSEIF (JTILE == 2) THEN
+    ZTSA(KIDIA:KFDIA)=PTICE(KIDIA:KFDIA)
+  ELSEIF (JTILE == 5 .OR. JTILE == 7) THEN
+    ZTSA(KIDIA:KFDIA)=PTSNOW(KIDIA:KFDIA)
+  ELSE
+    ZTSA(KIDIA:KFDIA)=PTSAM1M(KIDIA:KFDIA,1)
+  ENDIF
+  CALL VEVAP(KIDIA,KFDIA,KLON,PTSTEP,PRVDIFTS,JTILE,&
+   & PWLMX ,PTMLEV  ,PQMLEV  ,PAPHMS,PTSKTI(:,JTILE),ZTSA,&
+   & PQSTI(:,JTILE),PCFQTI(:,JTILE),ZWETB,ZWETL,ZWETH,ZWETHS,&
+   & PCPTSTI(:,JTILE),PCSATTI(:,JTILE),PCAIRTI(:,JTILE),&
+   & ZCSNW)  
+ENDDO
+
+!          COMPUTE SNOW EVAPORATION FROM BELOW TREES i.e. TILE 7
+
+! Note the use of qsat(Tsnow), rather than tile 7 skin. Skin T7 is a
+! canopy temperature, definitely not what is desirable. Skin T5 can go
+! up (and down ..) freely, not really what we want. The use of
+! qsat (Tsnow) is tantamount to neglecting the skin effect there.
+
+DO JL=KIDIA,KFDIA
+  ZQSSN=FOEEW(PTSNOW(JL))/PAPHMS(JL)
+  ZCOR=1.0_JPRB/(1.0_JPRB-RETV  *ZQSSN)
+  ZQSSN=ZQSSN*ZCOR
+  PEVAPSNW(JL)=ZCONS1*PCFQTI(JL,7)*ZCSNW(JL)*&
+   & (PQMLEV(JL)-ZQSSN)
+ENDDO
+
+!          3.2A    COMPUTE SURFACE FLUXES, WEIGHTED AVERAGE OVER TILES
+!                  ------- ------- ------- -------- ------- ---- -----
+
+PCFMLEV(KIDIA:KFDIA)=0.0_JPRB
+DO JTILE=1,KTILES
+  DO JL=KIDIA,KFDIA
+    PCFMLEV(JL)=PCFMLEV(JL)+PFRTI(JL,JTILE)*ZCFMTI(JL,JTILE)
+  ENDDO
+ENDDO
+
+!*         4.  Preparation for "POST-PROCESSING" of surface weather parameters
+
+!          POST-PROCESSING WITH LOCAL INSTEAD OF EFFECTIVE
+!          SURFACE ROUGHNESS LENGTH. THE LOCAL ONES ARE FOR
+!          WMO-TYPE WIND STATIONS I.E. OPEN TERRAIN WITH GRASS
+
+ZZ0MWMO=0.03_JPRB
+ZZ0HWMO=0.003_JPRB
+DO JL=KIDIA,KFDIA
+  JTILE=IFRMAX(JL)
+  IF (JTILE  >  2.AND. ZZ0MTI(JL,JTILE)  >  ZZ0MWMO) THEN
+    PZ0MW(JL)=ZZ0MWMO
+    PZ0HW(JL)=ZZ0HWMO
+    PZ0QW(JL)=ZZ0HWMO
+  ELSE
+    PZ0MW(JL)=ZZ0MTI(JL,JTILE)
+    PZ0HW(JL)=ZZ0HTI(JL,JTILE)
+    PZ0QW(JL)=ZZ0QTI(JL,JTILE)
+  ENDIF
+ENDDO
+
+DO JTILE=1,KTILES
+  DO JL=KIDIA,KFDIA
+    ZZQSATI(JL,JTILE)=PQMLEV(JL)*(1.0_JPRB-PCAIRTI(JL,JTILE))&
+     & +PCSATTI(JL,JTILE)*PQSTI(JL,JTILE)  
+    ZZQSATI(JL,JTILE)=MAX(1.0E-12_JPRB,ZZQSATI(JL,JTILE))
+  ENDDO
+ENDDO
+
+DO JL=KIDIA,KFDIA
+  JTILE=IFRMAX(JL)
+  PCPTSPP(JL)=PCPTSTI(JL,JTILE)
+  PQSAPP(JL)=ZZQSATI(JL,JTILE)
+  PBUOMPP(JL)=ZBUOMTI(JL,JTILE)
+ENDDO
+
+IF (LHOOK) CALL DR_HOOK('SURFEXCDRIVERS_CTL_MOD:SURFEXCDRIVERS_CTL',1,ZHOOK_HANDLE)
+
+END SUBROUTINE SURFEXCDRIVERS_CTL
+END MODULE SURFEXCDRIVERS_CTL_MOD

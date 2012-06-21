@@ -1,0 +1,223 @@
+      SUBROUTINE EXT_GPSSOL(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
+     &                    PLATN,PLATS,PLONO,PLONE,KPLEIN)
+!-----------------------------------------------------------------------
+      IMPLICIT LOGICAL(L)
+
+#include "oulan_pardimo.h"
+#include "oulan_yomtomv.h"
+#include "oulan_yompin.h"
+#include "oulan_yomdirs.h"
+#include "oulan_yomnbob.h"
+#include "oulan_yomdate.h"
+#include "oulan_yomcsts.h"
+
+
+      CHARACTER  CLLAT            *  12 , CLLON                   *   12
+      CHARACTER  CDTYPM           *  10 , CL_NULL                  *   5
+
+      CHARACTER  CL_TYPE_MESS     * 20 , CL_VERS_MESS              * 20
+      CHARACTER  CL_MIN_DATE      * 14 , CL_MAX_DATE               * 14
+      CHARACTER  CL_LAST_ARRIVED  *  1 , CL_LISTE_PARAM(1)         * 15
+      CHARACTER  CL_LISTE_STAT(1) *  4 , CL_DONNEES(5,KNBMESS)     * 80
+      CHARACTER  CL_AUTORISATION  * 30
+      INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
+      INTEGER    I_CODE_RETOUR_EXT , I_NB_MESS
+      REAL       Z_DONNEES(180,KNBMESS)
+
+      DOUBLE PRECISION  DL_MIN_LAT , DL_MAX_LAT
+      DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
+
+      CHARACTER  CLINDIC          * 12
+      INTEGER    IVNM,IFLG,INCQ(0:3)
+      REAL       ZPOB,ZPRL,ZVAR
+
+#include "oulan_yombitu.h"
+
+      CL_NULL      = 'NULL'//CHAR(0)
+
+      KNBMECR = 0
+      KPLEIN  = 0
+
+      INCQ(0) = 0
+      INCQ(1) = 2
+      INCQ(2) = 3
+      INCQ(3) = 1
+
+      IZERO   = 0
+      ICQUN   = 1
+
+!-----------------------------------------------------------------------
+
+!  Initialisations des arguments de la fonction d'extraction
+!  ---------------------------------------------------------
+
+      CL_TYPE_MESS( 1:10) = CDTYPM
+      CL_TYPE_MESS(11:20) = '          '
+      CL_VERS_MESS        = '%                   '
+      CL_MIN_DATE         = CDATDEB(2)
+      CL_MAX_DATE         = CDATFIN(2)
+      CL_AUTORISATION     = 'OPER                          '
+      CL_LAST_ARRIVED     = 'Y'
+      CL_LISTE_STAT(1)    = 'NULL'
+      CL_LISTE_PARAM(1)   = 'NULL           '
+
+      I_PAS_DE_TPS      = 0
+      I_NB_PARAM        = 0
+      I_TYPE_SORTIE     = 3
+      I_NBRE_STAT       = 0
+      I_NB_MESS         = KNBMESS
+
+      DL_MIN_LAT        = PLATS
+      DL_MAX_LAT        = PLATN
+      DL_MIN_LON        = PLONO
+      DL_MAX_LON        = PLONE
+
+      CL_DONNEES          = ' '
+      Z_DONNEES           = RABSI
+
+!-----------------------------------------------------------------------
+
+!  Extraction
+!  ----------
+
+      PRINT *,' '
+      PRINT *,' Extraction des ',CDTYPM
+      PRINT *,' '
+
+      CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
+     &                       CL_MAX_DATE , CL_AUTORISATION ,
+     &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
+     &                       CL_NULL , I_NB_PARAM , Z_DONNEES ,
+     &                       CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
+     &                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
+     &                       DL_MIN_LON , DL_MAX_LON , CL_NULL ,
+     &                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
+
+      PRINT *,' '
+      PRINT *,' Fin de l''extraction '
+      PRINT *,' '
+
+      IF ( I_CODE_RETOUR_EXT.NE.0 .AND.
+     &     I_CODE_RETOUR_EXT.NE.1       ) THEN
+        PRINT 101,CDTYPM,I_CODE_RETOUR_EXT
+ 101    FORMAT(/,' Probleme lors de l''extraction des ',A10,
+     &         ' I_CODE_RETOUR_EXT = ',I2,/)
+        RETURN
+      ENDIF
+
+      IF ( I_NB_MESS.EQ.KNBMESS ) KPLEIN = I_NB_MESS
+      IF ( NINIT.EQ.1 ) RETURN
+
+!-----------------------------------------------------------------------
+
+!  Traitements
+!  -----------
+
+      OBS_BCLE: DO JO=1,I_NB_MESS
+        IF ( LCUTOFF .AND. 
+     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
+        IRLN    = NABSO
+        IOTP    = NABSO
+        IOCH    = NABSO
+        ZLAT    = RABSO
+        ZLON    = RABSO
+        IDAT    = NABSO
+        IETM    = NABSO
+        ZALT    = RABSO
+        INLV    = NABSO
+        IRFL    = 11111
+        ISTD    = 0
+        CLINDIC = " '        ' "
+        CLLAT   = "            "
+        CLLON   = "            "
+        ICQLAT  = 1
+        ICQLON  = 1
+        ICQDAT  = 1
+        ICQETM  = 1
+        ICQALT  = 1
+
+        IVNM = NABSO
+        ZPOB = RABSO
+        ZPRL = RABSO
+        ZVAR = RABSO
+        IFLG = NABSO
+
+!  Saisie de la locomotive
+
+        IOTP = NSYNOP
+        ZLAT = Z_DONNEES(12,JO)
+        ZLON = Z_DONNEES(13,JO)
+        WRITE (CLLAT(2:11),'(F10.5)') ZLAT
+        WRITE (CLLON(2:11),'(F10.5)') ZLON
+        IOCH    = 0
+        ITYPSTA = 3
+
+        IF (Z_DONNEES(15,JO).NE.23) CYCLE OBS_BCLE
+
+        IF (NINT(Z_DONNEES(16,JO)).LT.5 .OR.
+     &	    NINT(Z_DONNEES(16,JO)).GT.60) CYCLE OBS_BCLE
+
+        IF (NINT(Z_DONNEES(25,JO)).NE.90) CYCLE OBS_BCLE
+
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ITYPSTA,IZERO,IZERO,ZLAT,IOCH)
+        IDAT = NINT( Z_DONNEES( 7,JO) ) * 10000  +
+     &         NINT( Z_DONNEES( 8,JO) ) * 100    +
+     &         NINT( Z_DONNEES( 9,JO) )
+        IETM = NINT( Z_DONNEES(10,JO) ) * 10000  +
+     &         NINT( Z_DONNEES(11,JO) ) * 100
+
+        IF ( Z_DONNEES(1,JO).NE.RABSI ) THEN
+          IVALCL = NINT( Z_DONNEES(1,JO) )
+          INOCL  = IVALCL / 1000
+          ILNCL  = MOD( IVALCL , 1000 )
+          IF ( ILNCL.GE.8 ) THEN
+            CLINDIC(3:10) = CL_DONNEES(INOCL,JO)(1:8)
+          ELSE
+            CLINDIC(3:2+ILNCL) = CL_DONNEES(INOCL,JO)(1:ILNCL)
+          ENDIF
+	ELSE
+	  CYCLE OBS_BCLE
+        ENDIF
+
+        IF ( Z_DONNEES(14,JO).NE.RABSI ) ZALT = Z_DONNEES(14,JO)
+
+        IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +
+     &         ICQLAT
+
+        IF ( Z_DONNEES(5,JO).NE.RABSI )
+     &    ISTD = INT(Z_DONNEES(5,JO)+REPSILON)
+
+!  Saisie des wagons
+
+!  composition du code qualite (IFLG) :
+
+!  delay
+
+        IVNM = NVNUMB(69)
+        ZPOB = Z_DONNEES(16,JO)
+        ZPRL = Z_DONNEES(27,JO)
+        ZVAR = Z_DONNEES(26,JO)
+        IFLG = NINT( Z_DONNEES(20,JO))
+
+        INLV = 1
+        IRLN = NCILET + INLV*NCILBO
+
+!  Copie de l'observation sur le fichier d'obs.
+
+        WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
+     &                   IDAT,IETM,ZALT,INLV,IRFL,ISTD,
+     &                   IVNM,ZPOB,ZPRL,ZVAR,IFLG
+        KNBMECR = KNBMECR + 1
+        KNBWAG  = KNBWAG + 1
+ 
+        IF ( L_GEOPOINTS ) THEN
+          ITPM = MOD( IOCH , 1000 )
+          WRITE (NULGEO,'(F11.5,F11.5,I5)') ZLON,ZLAT,ITPM
+        ENDIF
+
+      ENDDO OBS_BCLE
+
+!-----------------------------------------------------------------------
+
+      RETURN
+      END

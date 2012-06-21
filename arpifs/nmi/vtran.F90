@@ -94,7 +94,10 @@ REAL(KIND=JPRB) :: ZP(NFLEVG,KSE), ZT(KSE,NFLEVG)
 INTEGER(KIND=JPIM) :: JL, JM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "mxmaop.intfb.h"
+INTERFACE
+#include "mxmaop.h"
+END INTERFACE
+
 #include "sigam.intfb.h"
 #include "sitnu.intfb.h"
 

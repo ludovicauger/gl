@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS NOCHECK
+#endif
 SUBROUTINE CPG(&
  !---------------------------------------------------------------------
  ! - INPUT .
@@ -56,6 +59,7 @@ USE YOMOML   , ONLY : OML_MY_THREAD
 USE YOMARPHY,  ONLY : LARPHY
 USE YOMMNH,    ONLY : NGPAR
 USE YOMCVER  , ONLY : LVERTFE
+USE YOMCOAPHY   , ONLY : NPHYINT
 
 #ifdef DOC
 !**** *CPG* - Grid point calculations.
@@ -307,7 +311,10 @@ USE YOMCVER  , ONLY : LVERTFE
 !   20-Feb-2005 J. Vivoda  3TL PC Eulerian scheme, GWADV scheme for PC_FULL 
 !   2004-11-19 Y. Seity - new argument for AROME physics. W computation.
 !   12-Jan-2005 K. Yessad: GNHPDVD replaced by GP./GNH. routines in CPG_GP.
+!   22-Nov-2005 D.Salmond & M.Hortal  Mods for coarser/finer physics
 !   28-Sep-2005 Y. Seity : add YEXT to mf_phys and cpg_pt
+!   05-10-2005  A. Alias : ZDRNSHF added (JF Royer)
+!   25-Jan-2006 F. Bouyssel: New ZFPEVPL/N Remove ZFPEVPP,ZFADVP,ZFHMLTS,ZFHEVPP
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -426,10 +433,8 @@ REAL(KIND=JPRB) :: ZFPLSL(NPROMM,0:NFLEVG)           ! cf. PFPLSL in MF_PHYS
 REAL(KIND=JPRB) :: ZFPLSN(NPROMM,0:NFLEVG)           ! cf. PFPLSN in MF_PHYS
 REAL(KIND=JPRB) :: ZFPFPL(NPROMM,0:NFLEVG)           ! cf. PFPFPL in MF_PHYS.
 REAL(KIND=JPRB) :: ZFPFPN(NPROMM,0:NFLEVG)           ! cf. PFPFPN in MF_PHYS.
-REAL(KIND=JPRB) :: ZFPEVPP(NPROMM,0:NFLEVG)          ! cf. PFPEVPP in MF_PHYS.
-REAL(KIND=JPRB) :: ZFADVP(NPROMM,0:NFLEVG)           ! cf. PFADVP in MF_PHYS.
-REAL(KIND=JPRB) :: ZFHMLTS(NPROMM,0:NFLEVG)          ! cf. PFHMLTS in MF_PHYS.
-REAL(KIND=JPRB) :: ZFHEVPP(NPROMM,0:NFLEVG)          ! cf. PFHEVPP in MF_PHYS.
+REAL(KIND=JPRB) :: ZFPEVPL(NPROMM,0:NFLEVG)          ! cf. PFPEVPL in MF_PHYS.
+REAL(KIND=JPRB) :: ZFPEVPN(NPROMM,0:NFLEVG)          ! cf. PFPEVPN in MF_PHYS.
 REAL(KIND=JPRB) :: ZFRSO(NPROMM,0:NFLEVG,NTSSG+1)    ! cf. PFRSO in MF_PHYS
 REAL(KIND=JPRB) :: ZFRTH(NPROMM,0:NFLEVG,NTSSG+1)    ! cf. PFRTH in MF_PHYS
 REAL(KIND=JPRB) :: ZSTRCU(NPROMM,0:NFLEVG)           ! cf. PSTRCU in MF_PHYS
@@ -489,6 +494,7 @@ REAL(KIND=JPRB) :: ZCLCM(NPROMM)                     ! cf. PCLCM in MF_PHYS
 REAL(KIND=JPRB) :: ZCLCL(NPROMM)                     ! cf. PCLCL in MF_PHYS
 REAL(KIND=JPRB) :: ZCLCC(NPROMM)                     ! cf. PCLCC in MF_PHYS
 REAL(KIND=JPRB) :: ZCLPH(NPROMM)                     ! cf. PCLPH in MF_PHYS
+REAL(KIND=JPRB) :: ZDRNSHF(NPROMM)                   ! cf. PDERNSHF in MF_PHYS
 REAL(KIND=JPRB) :: ZCAPE(NPROMM)                     ! cf. PCAPE in MF_PHYS
 REAL(KIND=JPRB) :: ZMOCON(NPROMM)                    ! cf. PMOCON in MF_PHYS
 REAL(KIND=JPRB) :: ZUGST(NPROMM)                     ! cf. PUGST in MF_PHYS
@@ -553,6 +559,7 @@ INTEGER(KIND=JPIM) :: IPQ, IPL, IPI, IPS, IPR, IPG, IPTKE, IPEXT
 
 LOGICAL :: LLADNMI, LLDIAB, LLFSTEP, &
  & LLRESET, LLSLPHY, LLUSEPB1
+LOGICAL :: LLGET
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -599,7 +606,7 @@ ENDIF
 LLDIAB= (LMPHYS.OR.LEPHYS) .AND. .NOT.LAGPHY .AND. (NCURRENT_ITER == 0)
 ! Adiabatic NNMI iteration
 LLADNMI= CDCONF == 'E' .OR. CDCONF == 'F'
-LLSLPHY = LSLPHY.AND.LSLAG.AND..NOT.LLADNMI.AND. (NCURRENT_ITER == 0)
+LLSLPHY = LSLPHY.AND.LSLAG.AND..NOT.LLADNMI
 ! NNMI iteration or initial fluxes
 IF (LLADNMI .OR. CDCONF == 'X' ) THEN
   LLFSTEP=.TRUE.
@@ -885,7 +892,7 @@ DO JSPLIT=1,ILP
 !*       4.2    Sets-up some quantities for DDH.
 !               A subset of these quantities may be modified by the MF-physics.
 
-      IF (LSDDH.AND. NCURRENT_ITER == 0) THEN
+      IF (LSDDH.AND. NCURRENT_ITER == 0 .AND. NPHYINT == 0) THEN
         CALL GPINIDDH(IST,IEND,&
          & IDDHI,ZDHSF,ZDHCV,ZNEB,ZCLCT,&
          & ISTGLO)  
@@ -1010,7 +1017,8 @@ DO JSPLIT=1,ILP
          & ZFHPCL,ZFHPCN,ZFHPSL,ZFHPSN,ZFHSCL,ZFHSCN,ZFHSSL,ZFHSSN, &
          & ZTENDU,ZTENDV, &
          & ZQSOL(1,ILL), &
-         & ZFHMLTS,ZFHEVPP,ZFPFPL,ZFPFPN,ZFPEVPP,ZFADVP, &
+         & ZFPFPL,ZFPFPN,ZFPEVPL,ZFPEVPN, &
+         & ZDRNSHF, &
          & 'MF_')  
 
       ENDIF
@@ -1020,17 +1028,25 @@ DO JSPLIT=1,ILP
       IF ( LPC_FULL.AND.LSLAG.AND.(LMPHYS.OR.LSIMPH) ) THEN
 
         ! * currently valid only for SL2TL advection scheme.
+        LLGET=(NCURRENT_ITER > 0)
         CALL CPG_PT( &
-         & IST,IEND, &
-         & ZSLBUF1AU(1,MSLB1U9+1,ILL),ZSLBUF1AU(1,MSLB1V9+1,ILL), &
-         & ZSLBUF1AU(1,MSLB1T9+1,ILL),ZSLBUF1AU(1,MSLB1GFL9+IPQ+1,ILL), &
-         & ZSLBUF1AU(1,MSLB1GFL9+IPL+1,ILL),ZSLBUF1AU(1,MSLB1GFL9+IPI+1,ILL), &
-         & ZSLBUF1AU(1,MSLB1GFL9+IPS+1,ILL),ZSLBUF1AU(1,MSLB1GFL9+IPR+1,ILL), &
-         & ZSLBUF1AU(1,MSLB1GFL9+IPG+1,ILL),ZSLBUF1AU(1,MSLB1GFL9+IPTKE+1,ILL),&
-         & ZSLBUF1AU(1,MSLB1GFL9+IPEXT+1,ILL),&
-         & ZSLBUF1AU(1,MSLB1SP9,ILL),GFLPT(1,1,1,IBL),&
-         & PGFLT1(1,1,1,IBL),GFL(1,1,1,IBL),&
-         & PGMV(1,1,1,IBL),PGMVS(1,1,IBL),'CPG_PT')
+         & IST,IEND,LLGET, &
+         & PTENDU=ZSLBUF1AU(1,MSLB1U9+1,ILL), &
+         & PTENDV=ZSLBUF1AU(1,MSLB1V9+1,ILL), &
+         & PTENDT=ZSLBUF1AU(1,MSLB1T9+1,ILL), &
+         & PTENDQ=ZSLBUF1AU(1,MSLB1GFL9+IPQ+1,ILL), &
+         & PTENDL=ZSLBUF1AU(1,MSLB1GFL9+IPL+1,ILL), &
+         & PTENDI=ZSLBUF1AU(1,MSLB1GFL9+IPI+1,ILL), &
+         & PTENDS=ZSLBUF1AU(1,MSLB1GFL9+IPS+1,ILL), &
+         & PTENDR=ZSLBUF1AU(1,MSLB1GFL9+IPR+1,ILL), &
+         & PTENDG=ZSLBUF1AU(1,MSLB1GFL9+IPG+1,ILL), &
+         & PTENDTKE=ZSLBUF1AU(1,MSLB1GFL9+IPTKE+1,ILL),&
+         & PTENDEXT=ZSLBUF1AU(1,MSLB1GFL9+IPEXT+1,ILL),&
+         & PTENDSP=ZSLBUF1AU(1,MSLB1SP9,ILL), &
+         & PGFLPT=GFLPT(1,1,1,IBL),&
+         & PGFLT1=PGFLT1(1,1,1,IBL),PGFL=GFL(1,1,1,IBL),&
+         & PGMV=PGMV(1,1,1,IBL),PGMVS=PGMVS(1,1,IBL))
+
 
       ENDIF
 
@@ -1040,7 +1056,7 @@ DO JSPLIT=1,ILP
 !*              - for dynamics, uses outputs of CPG_GP (MF and ECMWF).
 !*              - for physics, uses outputs of MF_PHYS (MF only).
 
-      IF (NCURRENT_ITER == 0.AND..NOT.LARPHY) THEN
+      IF (NCURRENT_ITER == 0.AND..NOT.LARPHY .AND. NPHYINT == 0) THEN
   
         CALL CPG_DIA( &
          & CDCONF, &
@@ -1086,8 +1102,8 @@ DO JSPLIT=1,ILP
          & ZIRCD ,ZIRCL ,ZWVCD ,ZWVCL ,&
          & ZMOCON,ZFDIS, &
          & ZFHPCL,ZFHPCN,ZFHPSL,ZFHPSN,ZFHSCL,ZFHSCN,ZFHSSL,ZFHSSN, &
-         & ZFHMLTS,ZFHEVPP,ZFPFPL,ZFPFPN,ZFPEVPP,ZFADVP, &
-         & ZDHCV, &
+         & ZFPFPL,ZFPFPN,ZFPEVPL,ZFPEVPN, &
+         & ZDHCV, ZDRNSHF, &
          & 'CPG_DIA')  
 
       ENDIF

@@ -22,6 +22,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original       01/2004
+!!      Modified    01/2006 : sea flux parameterization.
 !
 !*       0.   DECLARATIONS
 !             ------------
@@ -37,10 +38,14 @@ TYPE DIAG_WATFLUX_t
 !
   INTEGER :: N2M          ! flag for 2 meters (and 10 meters) quantities
   LOGICAL :: LSURF_BUDGET ! flag for surface energy budget
+  LOGICAL :: LCOEF        ! flag for transfer coefficients
 !
 !* averaged variables
 !
   REAL, POINTER, DIMENSION(:)   :: XRI      ! Bulk-Richardson number           (-)
+  REAL, POINTER, DIMENSION(:)   :: XCD      ! drag coefficient for wind        (W/s2)
+  REAL, POINTER, DIMENSION(:)   :: XCH      ! drag coefficient for heat        (W/s)
+  REAL, POINTER, DIMENSION(:)   :: XCE      ! drag coefficient for vapor       (W/s/K)
   REAL, POINTER, DIMENSION(:)   :: XRN      ! net radiation at surface         (W/m2)
   REAL, POINTER, DIMENSION(:)   :: XH       ! sensible heat flux               (W/m2)
   REAL, POINTER, DIMENSION(:)   :: XLE      ! latent heat flux                 (W/m2) 
@@ -59,7 +64,11 @@ TYPE(DIAG_WATFLUX_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: DIAG_WATFLUX_MODEL
 REAL, POINTER :: XDIAG_TSTEP=>NULL()
 INTEGER, POINTER :: N2M=>NULL()
 LOGICAL, POINTER :: LSURF_BUDGET=>NULL()
+LOGICAL, POINTER :: LCOEF=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XRI=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XCD=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XCH=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XCE=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XRN=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XH=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XLE=>NULL()
@@ -76,6 +85,9 @@ INTEGER, INTENT(IN) :: KFROM, KTO
 !
 ! Save current state for allocated arrays
 DIAG_WATFLUX_MODEL(KFROM)%XRI=>XRI
+DIAG_WATFLUX_MODEL(KFROM)%XCD=>XCD
+DIAG_WATFLUX_MODEL(KFROM)%XCH=>XCH
+DIAG_WATFLUX_MODEL(KFROM)%XCE=>XCE
 DIAG_WATFLUX_MODEL(KFROM)%XRN=>XRN
 DIAG_WATFLUX_MODEL(KFROM)%XH=>XH
 DIAG_WATFLUX_MODEL(KFROM)%XLE=>XLE
@@ -89,7 +101,11 @@ DIAG_WATFLUX_MODEL(KFROM)%XMER10M=>XMER10M
 XDIAG_TSTEP=>DIAG_WATFLUX_MODEL(KTO)%XDIAG_TSTEP
 N2M=>DIAG_WATFLUX_MODEL(KTO)%N2M
 LSURF_BUDGET=>DIAG_WATFLUX_MODEL(KTO)%LSURF_BUDGET
+LCOEF=>DIAG_WATFLUX_MODEL(KTO)%LCOEF
 XRI=>DIAG_WATFLUX_MODEL(KTO)%XRI
+XCD=>DIAG_WATFLUX_MODEL(KTO)%XCD
+XCH=>DIAG_WATFLUX_MODEL(KTO)%XCH
+XCE=>DIAG_WATFLUX_MODEL(KTO)%XCE
 XRN=>DIAG_WATFLUX_MODEL(KTO)%XRN
 XH=>DIAG_WATFLUX_MODEL(KTO)%XH
 XLE=>DIAG_WATFLUX_MODEL(KTO)%XLE

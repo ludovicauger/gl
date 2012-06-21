@@ -60,14 +60,17 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
-      COMMON /BCPRQ/ NPMISS,NPRUS,NOKEY,NOFL
-C
+#include "bcprq.h"
 C     ------------------------------------------------------------------
 C
 C*          1.   SET CONSTANTS.
 C                --------------
+      IF (LHOOK) CALL DR_HOOK('BUSET',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
       IF(KPMISS.LT.0.AND.KPMISS.GT.1) KPMISS=0
@@ -79,5 +82,6 @@ C
       NOKEY=KOKEY
       NOFL=KOFL
 C
+      IF (LHOOK) CALL DR_HOOK('BUSET',1,ZHOOK_HANDLE)
       RETURN
       END

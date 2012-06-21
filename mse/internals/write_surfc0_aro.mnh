@@ -41,7 +41,8 @@
 !
 USE MODI_FMWRIT
 !
-USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CSTORAGE_TYPE, MYPROC
+USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CSTORAGE_TYPE, MYPROC,&
+                                    LWRITE, CFILETYPE
 !
 !
 IMPLICIT NONE
@@ -59,31 +60,32 @@ INTEGER           :: ILEN
 LOGICAL            :: GCARTESIAN
 CHARACTER(LEN=100) :: YCOMMENT
 !
+!-------------------------------------------------------------------------------
+!
+IF (.NOT. LWRITE) RETURN
 !
 IF (MYPROC==1) THEN
-IF ( (CSTORAGE_TYPE=='PG' .OR. CSTORAGE_TYPE=='SU')  &
-     .AND. HREC=='GRID_TYPE       '                  ) THEN
-  IF (HFIELD(1:10)=='CONF PROJ ') THEN
-    GCARTESIAN = .FALSE.
-  ELSE IF (HFIELD(1:10)=='CARTESIAN ') THEN
-    GCARTESIAN = .TRUE.
-  END IF
-  YCOMMENT = '(-)'
-  CALL FMWRIT(COUTFILE,'CARTESIAN',COUT,ILEN,GCARTESIAN,0,LEN(YCOMMENT),YCOMMENT,KRESP)
-END IF
+  IF (CFILETYPE=='LFI') THEN
 
-CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,HFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
+    IF ( (CSTORAGE_TYPE=='PG' .OR. CSTORAGE_TYPE=='SU')  &
+         .AND. HREC=='GRID_TYPE       '                  ) THEN
+      IF (HFIELD(1:10)=='CONF PROJ ') THEN
+        GCARTESIAN = .FALSE.
+      ELSE IF (HFIELD(1:10)=='CARTESIAN ') THEN
+        GCARTESIAN = .TRUE.
+      END IF
+      YCOMMENT = '(-)'
+      CALL FMWRIT(COUTFILE,'CARTESIAN',COUT,ILEN,GCARTESIAN,0,LEN(YCOMMENT),YCOMMENT,KRESP)
+    END IF
+
+    CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,HFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
+  
+  ELSEIF (CFILETYPE=='LFA') THEN
+    print*, 'ajouter la routine pour ecrire une chaine de caracteres dans un LFA'
+    STOP
+  END IF
 !
- IF (KRESP /=0) THEN
-!
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when writing article', HREC,'KRESP=',KRESP
-    WRITE(NLUOUT,*) ' '
-    stop
- END IF
+  CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
 !
 END IF
 !-------------------------------------------------------------------------------

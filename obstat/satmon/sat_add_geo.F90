@@ -1334,10 +1334,12 @@ IMPLICIT NONE
                 -9             ,10			,& ! 202     NOAA
                 -9             ,11			,& ! 203     NOAA
                 -9             ,12			,& ! 204     NOAA
-                15             ,14			,& ! 205
-                14             ,15			,& ! 206
+                14             ,14			,& ! 205
+                15             ,15			,& ! 206
                 16             ,16			,& ! 207
-                33*-9          ,33*-9                   ,& ! 208-240
+                17             ,17                      ,& ! 208
+                18             ,18                      ,& ! 209
+                31*-9          ,31*-9                   ,& ! 210-240
                 -9             ,8 			,& ! 241     DMSP
                 -9             ,-9			,& ! 242     DMSP
                 -9             ,10			,& ! 243     DMSP
@@ -1410,7 +1412,9 @@ IMPLICIT NONE
                 'NOAA'         ,'NOAA'      ,& ! 205
                 'NOAA'         ,'NOAA'      ,& ! 206
                 'NOAA'         ,'NOAA'      ,& ! 207
-                33*'-9'        ,33*'-9'     ,& ! 208-240
+                'NOAA'         ,'NOAA'      ,& ! 208
+                'NOAA'         ,'NOAA'      ,& ! 209
+                31*'-9'        ,31*'-9'     ,& ! 210-240
                 '-9'           ,'DMSP'      ,& ! 241     DMSP
                 '-9'           ,'DMSP'      ,& ! 242     DMSP
                 '-9'           ,'DMSP'      ,& ! 243     DMSP
@@ -1540,7 +1544,11 @@ IMPLICIT NONE
       nchan=15
       nobs=15
     CASE(4)
-      cname_instr='AMSU-B'
+      IF(satellite == 209) THEN
+        cname_instr='MHS'
+      ELSE
+        cname_instr='AMSU-B'
+      ENDIF
       nchan=5
       nobs=5
     CASE DEFAULT

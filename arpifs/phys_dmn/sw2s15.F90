@@ -56,7 +56,7 @@ SUBROUTINE SW2S15 ( KIDIA, KFDIA, KLON , KLEV , KAER, KNU,&
 !     MODIFICATIONS.
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        A.Alias       29-09-2005 sulfate aerosols (Hu Rong Ming)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -73,7 +73,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAER 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNU 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,5) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,KLEV,6) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAKI(KLON,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBD(KLON,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,2) 
@@ -115,7 +115,7 @@ REAL(KIND=JPRB) :: ZCGAZ(KLON,KLEV)&
  & ,  ZRK(KLON,6,KLEV+1), ZRK0(KLON,6,KLEV+1)&
  & ,  ZRL(KLON,8)&
  & ,  ZRMUE(KLON,KLEV+1), ZRMU0(KLON,KLEV+1)&
- & ,  ZRMUZ(KLON), ZRNEB(KLON),  ZRUEF(KLON,8)&
+ & ,  ZRMUZ(KLON), ZRNEB(KLON)&
  & ,  ZR1(KLON) , ZR2(KLON,2), ZR3(KLON,3), ZR4(KLON)&
  & ,  ZR21(KLON), ZR22(KLON)&
  & ,  ZS(KLON)&
@@ -339,9 +339,7 @@ DO JK = 1 , KLEV+1
 
       DO JL = KIDIA,KFDIA
         ZRL(JL,JKKI) = ZR2(JL,1)
-        ZRUEF(JL,JKKI) = ZW2(JL,1)
         ZRL(JL,JKKP4) = ZR2(JL,2)
-        ZRUEF(JL,JKKP4) = ZW2(JL,2)
       ENDDO
 
       JKKI=JKKI+1

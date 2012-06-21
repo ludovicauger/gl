@@ -1,0 +1,12 @@
+MODULE YOMGPSRO
+
+USE PARKIND1  ,ONLY : JPIM     
+
+IMPLICIT NONE
+
+SAVE
+ 
+ 
+INTEGER(KIND=JPIM), PARAMETER :: ivert = 250   ! number of vertical levels in 2d op.   
+
+END MODULE YOMGPSRO

@@ -53,41 +53,12 @@ REAL :: ZPI
 !
 !
 !
-!        1.1    initialisation
-
-!
-! Moments index
- NM0(1) = 1
- NM3(1) = 2
- NM6(1) = 3
- NM0(2) = 4
- NM3(2) = 5
- NM6(2) = 6
-
-! Aerosol Density
-! Cf Ackermann (all to black carbon except water)
- XRHOI(:) = 1.8e3
- XRHOI(JP_AER_H2O) = 1.0e3   ! water
-
-ZPI = 2.*ASIN(1.)
-DO JJ=1,NSP+NCARB+NSOA
-  XFAC(JJ)=(4./3.)*ZPI*XRHOI(JJ)*1.e-9
-ENDDO
-
-
-! verify that all array elements are defined
-DO JI = 1, SIZE(XRHOI)
-  IF (XRHOI(JI) .LE. 0.0) THEN
-    PRINT *, 'CH_AER_MOD_INIT ERROR: density for species ', JI, ' not defined'
-    STOP 'CH_AER_MOD_INIT ERROR: density not defined'
-  END IF
-ENDDO
-
+!        1.1    initialisation of tables
 
 ! Initialize the mineral tablution 
+NLUOUT = 77 
 IF (CMINERAL == 'NARES') THEN
 !       .. the file ares.w contains the weights of the model
-        NLUOUT = 71 
         OPEN(NLUOUT,FILE="ares1A.w",STATUS="OLD") 
         READ(NLUOUT,*) I1IA,J1JA,K1KA 
         DO I=1,I1IA 
@@ -210,6 +181,7 @@ ENDDO
 CLOSE(NLUOUT)
 WRITE(*,*) 'END LOADING'
 ENDIF
+
 
 
 END SUBROUTINE CH_AER_MOD_INIT

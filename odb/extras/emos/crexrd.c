@@ -1,3 +1,4 @@
+#ifdef CREXED_IS_NOT_OBSOLETE
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -108,3 +109,8 @@ char PlPlCrCrLf7777[10] = {0x2b,0x2b,0x0d,0x0d,0x0a,0x37,0x37,0x37,0x37,0x00};
   *status = fseek(*in, (foundPosition+(*size)), 0);
 
 }
+#else /* crexrc is indeed obsolete */
+static void dummy_crexrd()
+{
+}
+#endif

@@ -195,7 +195,7 @@ ODB_linkview_static(const int *handle,
     } /* FORPOOL */
   }
 
- finish:
+  /* finish: */
   FREE_FTN_CHAR(viewname);
   
   *retcode = rc;
@@ -230,7 +230,7 @@ ODB_linkdb_static(const char *dbname,
     st->anchor(NULL, NULL, &rc, 0);
   }
 
- finish:
+  /* finish: */
   FREE_FTN_CHAR(dbname);
   *retcode = rc;
 }

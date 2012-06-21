@@ -23,6 +23,7 @@ C     .. Parameters ..
       PARAMETER                        (RETRQ=2)
 C     .. Scalar Arguments ..
       REAL EPS
+      REAL HARVEST
       INTEGER                          J, MSGLVL, N
 C     .. Array Arguments ..
       REAL R(5*N), WRK(N)
@@ -50,10 +51,10 @@ C
       DO 100 ID = 1, 3
          IF (ID.GT.1 .OR. J.GT.1 .OR. RNM2.EQ.ZERO) THEN
             DO 20 I = 1, N
-c              R(I) = RANDOM(IRAND) - 0.5E0
-      ISEED=ISEED+2
-      dummy=RANSET(ISEED)
-               R(I) = ranf() - 0.5
+               ISEED=ISEED+2
+               CALL RANDOM_SEED(ISEED)
+               CALL RANDOM_NUMBER(HARVEST)
+               R(I) = HARVEST - 0.5
    20       CONTINUE
          END IF
 

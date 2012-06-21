@@ -42,7 +42,8 @@
 USE MODI_FMREAD
 !
 USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASK, &
-                                 NIU, NJU, NIB, NJB, NIE, NJE
+                                 NIU, NJU, NIB, NJB, NIE, NJE,&
+                                 CFILETYPE
 !
 USE MODI_PACK_2D_1D
 !
@@ -71,12 +72,20 @@ INTEGER, DIMENSION(:,:), ALLOCATABLE :: IWORK  ! work array read in the file
 !
 IF (HDIR=='-') THEN
 !
- CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+  IF (CFILETYPE=='LFI') THEN
+    CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+  ELSEIF (CFILETYPE=='LFA') THEN
+    print*, "ajouter la routine pour lire un tableau d'entiers dans un LFA"
+    STOP
+  END IF
 !
+  CALL ERROR_READ(NLUOUT,HREC,KRESP)
+!
+!-------------------------------------------------------------------------------
 ELSE IF(HDIR=='H') THEN
-WRITE(NLUOUT,*) 'STOP, PAS POSSIBLE DE LIRE UN CHAMP D ENTIERS'
-WRITE(NLUOUT,*) 'PAS DE ROUTINE DE MULTIPROC DISPO EN ENTIER'
-STOP
+  WRITE(NLUOUT,*) 'STOP, PAS POSSIBLE DE LIRE UN CHAMP D ENTIERS'
+  WRITE(NLUOUT,*) 'PAS DE ROUTINE DE MULTIPROC DISPO EN ENTIER'
+  STOP
 !  
 ENDIF
 !-------------------------------------------------------------------------------

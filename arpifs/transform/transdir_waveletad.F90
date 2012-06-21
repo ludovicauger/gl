@@ -1,4 +1,4 @@
-SUBROUTINE TRANSDIR_WAVELETAD (KSCALE, PGP, PSPA3, PSPA2)
+SUBROUTINE TRANSDIR_WAVELETAD (KSCALE, PSPA3JB, PSPA2JB, PGP3, PGP2)
 
 !**** *TRANSDIR_WAVELETAD * - Adjoint of direct transforms for wavelet Jb
 
@@ -16,9 +16,10 @@ SUBROUTINE TRANSDIR_WAVELETAD (KSCALE, PGP, PSPA3, PSPA2)
 !                              grid resolution is used. Otherwise, the
 !                              grid defined by GRID_DEFINITION(KSCALE) is
 !                              used.)
-!        PGP      (input and output)  - Gridpoint fields
-!        PSPA3    (input)  - Spectral fields (arranged as SPA3)
-!        PSPA2    (input)  - Spectral fields (arranged as SPA2)
+!        PSPA3JB    (input)  - Spectral fields (arranged as SPA3JB)
+!        PSPA2JB    (input)  - Spectral fields (arranged as SPA2JB)
+!        PGP3       (output)  - Gridpoint fields corresponding to PSPA3JB
+!        PGP2       (output)  - Gridpoint fields corresponding to PSPA2JB
 
 !     Externals.
 !     ----------
@@ -56,13 +57,13 @@ IMPLICIT NONE
 !     Arguments
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGP(:,:,:) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPA3(NFLSUR,NSPEC2,NVA3D) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPA2(NSPEC2,NVA2D) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGP3(:,:,:), PGP2(:,:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPA3JB(NFLSUR,NSPEC2,NVA3D) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPA2JB(NSPEC2,NVA2D) 
 ! === END OF INTERFACE BLOCK ===
 
 
-REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:), ZGP(:,:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: IVSETSC(:)
 INTEGER(KIND=JPIM), POINTER     :: IMYMS(:), INASM0(:)
 
@@ -104,17 +105,27 @@ ENDIF
 
 !     Check the dimensions of PGP
 
-IF (  SIZE(PGP,1) /= NPROMA .OR. &
-   & SIZE(PGP,2) /= NFLEVG*NVA3D+NVA2D .OR. &
-   & SIZE(PGP,3) /= IBLOCKSL) THEN  
-  WRITE (NULOUT,*) 'TRANSDIR_WAVELETAD: BAD DIMENSIONS FOR PGP: ',SHAPE(PGP)
-  WRITE (NULOUT,*) '  EXPECTED: ',NPROMA, NFLEVG*NVA3D+NVA2D, &
+IF (  SIZE(PGP3,1) /= NPROMA .OR. &
+   & SIZE(PGP3,2) /= NFLEVG*NVA3D .OR. &
+   & SIZE(PGP3,3) /= IBLOCKSL) THEN  
+  WRITE (NULOUT,*) 'TRANSDIR_WAVELETAD: BAD DIMENSIONS FOR PGP3: ',SHAPE(PGP3)
+  WRITE (NULOUT,*) '  EXPECTED: ',NPROMA, NFLEVG*NVA3D, &
    & GRID_DEFINITION(KSCALE)%NBLOCKSL, ' FOR SCALE ',KSCALE  
-  CALL ABOR1 ('TRANSDIR_WAVELETAD: BAD DIMENSIONS FOR PGP')
+  CALL ABOR1 ('TRANSDIR_WAVELETAD: BAD DIMENSIONS FOR PGP3')
+ENDIF
+
+IF (  SIZE(PGP2,1) /= NPROMA .OR. &
+   & SIZE(PGP2,2) /= NVA2D .OR. &
+   & SIZE(PGP2,3) /= IBLOCKSL) THEN  
+  WRITE (NULOUT,*) 'TRANSDIR_WAVELETAD: BAD DIMENSIONS FOR PGP2: ',SHAPE(PGP2)
+  WRITE (NULOUT,*) '  EXPECTED: ',NPROMA, NVA2D, &
+   & GRID_DEFINITION(KSCALE)%NBLOCKSL, ' FOR SCALE ',KSCALE  
+  CALL ABOR1 ('TRANSDIR_WAVELETAD: BAD DIMENSIONS FOR PGP2')
 ENDIF
 
 ALLOCATE (IVSETSC(NFLEVG*NVA3D+NVA2D))
 ALLOCATE (ZSP(NFLEVL*NVA3D + NPSP*NVA2D,ISPEC2))
+ALLOCATE (ZGP(NPROMA,NFLEVG*NVA3D+NVA2D,IBLOCKSL))
 
 !     Calculate IVSETSC (The distribution over B-sets)
 
@@ -129,7 +140,7 @@ DO JFIE=1,NVA2D
   IG=IG+1
 ENDDO
 
-!     Extract spectral components from PSPA3 and PSPA2 into ZSP
+!     Extract spectral components from PSPA3JB and PSPA2JB into ZSP
 !     NB: This assumes that the wavenumbers are distributed in the
 !     same way for all scales!
 
@@ -155,7 +166,7 @@ DO JF=1,NVA3D
     IOFF       = NASM0(IM)-1
 
     ZSP(IL+1:IL+NFLEVL,IOFF_SCALE+1:IOFF_SCALE+ILEN_SCALE) = &
-     & PSPA3(:,IOFF+1:IOFF+ILEN_SCALE,JF)  
+     & PSPA3JB(:,IOFF+1:IOFF+ILEN_SCALE,JF)  
   ENDDO
   IL=IL+NFLEVL
 ENDDO
@@ -169,7 +180,7 @@ DO JF=1,NVA2D
       IOFF       = NASM0(IM)-1
 
       ZSP(IL+1,IOFF_SCALE+1:IOFF_SCALE+ILEN_SCALE) = &
-       & PSPA2(IOFF+1:IOFF+ILEN_SCALE,JF)  
+       & PSPA2JB(IOFF+1:IOFF+ILEN_SCALE,JF)  
     ENDDO
     IL=IL+1
   ENDIF
@@ -177,10 +188,16 @@ ENDDO
 
 !     Transform to grid space
 
-PGP(:,:,:) = 0.0_JPRB
-CALL DIR_TRANSAD (PSPSCALAR=ZSP(:,:), PGP=PGP(:,:,:), KRESOL=IRESOL, &
+ZGP(:,:,:) = 0.0_JPRB
+CALL DIR_TRANSAD (PSPSCALAR=ZSP(:,:), PGP=ZGP(:,:,:), KRESOL=IRESOL, &
  & KPROMA=NPROMA, KVSETSC=IVSETSC(:))  
 
+!     Copy from ZGP into output arrays
+
+PGP3(:,1:NFLEVG*NVA3D,:) = ZGP(:,1:NFLEVG*NVA3D,:)
+PGP2(:,1:NVA2D,:) = ZGP(:,NFLEVG*NVA3D+1:NFLEVG*NVA3D+NVA2D,:)
+
+DEALLOCATE (ZGP)
 DEALLOCATE (ZSP)
 DEALLOCATE (IVSETSC)
 

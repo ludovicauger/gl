@@ -11,7 +11,7 @@ logical, save :: obsproc_init_done = .FALSE.
 INTEGER(KIND=JPIM) :: IBIGVALU,ISPEEDUP,INEWKEY,IBIGVALUE
 INTEGER(KIND=JPIM) :: IDUMMY1, IDUMMY2, IDUMMY3, IDUMMY4
 INTEGER(KIND=JPIM) :: IREQ(2), IRQLEN, IRQ(0), RQV(0), iret, ion
-logical :: LL_canari, LL_readnamelist, LL_increm, LL_opened
+logical :: LL_canari, LL_increm, LL_opened
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('OBSPROC_INIT',0,ZHOOK_HANDLE)
 if (.not. obsproc_init_done) then
@@ -24,10 +24,9 @@ if (.not. obsproc_init_done) then
   write(ion,*) '*** OBSPROC_INIT ***'
 
   LL_canari = .FALSE.
-  LL_readnamelist = .FALSE.
   LL_increm = .TRUE.
 
-  call SUNUMC(ion, LL_readnamelist) 
+  call SUNUMC1(ion) 
 
   if (init_bufr) then  
 !-- Initialize only if necessary

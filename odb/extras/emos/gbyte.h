@@ -27,18 +27,18 @@ void sbyte( void* , void *, fortint *, fortint *);
 #else
 #define BITS_PER_WORD 32
 #endif
-# define SWORD BITS_PER_WORD                   /* Word size in bits */
+#define SWORD BITS_PER_WORD                   /* Word size in bits */
 
 fortint MASK = -1;                             /* Mask of sword bits */
 
-# define VALUE(p,q,b) \
+#define VALUE(p,q,b) \
  (((b)==BITS_PER_WORD ? MASK : ~(MASK<<(b))) & ((p)>>(SWORD-((q)+(b)))))
 /*
 // Gets a b-bit value, with its leftmost bit at position q
 // (q = 0 for most significant bit)
 */
 
-# define MASKVALUE(q,b) \
+#define MASKVALUE(q,b) \
  ((b)==BITS_PER_WORD ? MASK : (~(MASK<<(b))<<(SWORD-((q)+(b)))))
 /*
 // Creates a b-bit mask, with its leftmost bit at position q

@@ -25,9 +25,10 @@ for (<>) {
     if (m/^: VIEW="(\w+)"\s+on/) {
       $table = $1;
     }
-    if (m/^:\s+Pool\#\s*(\d+)\s*:/) {
+    if (m/^:\s+Pool\#\s*([+-]?)(\d+)\s*:/) {
+      my $number = defined($1) ? "$1$2" : "$2"; 
       &close_file();
-      my $poolno = $1 > 0 ? $1 : 1;
+      my $poolno = $number > 0 ? $number : 1;
       $curfile = "$table.inp.$poolno";
       print STDERR "Opening '$curfile' ...\n";
       open(DATA,"> $curfile") || die "Unable to open '$curfile' for writing";

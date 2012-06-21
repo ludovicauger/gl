@@ -1,5 +1,5 @@
-SUBROUTINE CLOUD_DETECT(K_IMETHOD,KNCH,KCHANID,PALLMOD,&
- & PALLOBS,PALLLEVEL,K_PALLCLOUDF,KMINLEV,KMAXLEV)  
+SUBROUTINE CLOUD_DETECT(K_IMETHOD,KNCH,KMINLEV,KMAXLEV,KCHANID,PALLMOD,&
+ & PALLOBS,PALLLEVEL,K_PALLCLOUDF)  
 
 !*** *CLOUD_DETECT* - CLOUD FLAGGING FOR AIRS USING DIGITAL FILTER
 !                     OR CHI-SQUARED METHODS
@@ -17,13 +17,13 @@ SUBROUTINE CLOUD_DETECT(K_IMETHOD,KNCH,KCHANID,PALLMOD,&
 !**  *CALL* * CLOUD_DETECT( )* (FROM RADTRCLD)
 !    WHERE IMETHOD      : Method choice - 1=Digital else = Chi-squared
 !          KNCH         : Number of channels
+!          KMINLEV      : model level corresponding to 200hPa (top of initial cloud search)
+!          KMAXLEV      : model level corresponding to surface (lower extent of cloud)            
 !          PCHANID      : AIRS channel indicies of input channels
 !          PALLMOD      : Clear brightness temperatures from Model
 !          PALLOBS      : Potentially cloudy observations
 !          PALLLEVEL    : Pressure level assignment to channel (RADTRCLD)
 !          PALLCLOUDF   : Cloud flag by channel; 0=clear, 1=cloudy
-!          KMINLEV      : model level corresponding to 200hPa (top of initial cloud search)
-!          KMAXLEV      : model level corresponding to surface (lower extent of cloud)            
 
 !**  EXTERNALS
 !    ---------
@@ -53,7 +53,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KCHANID(KNCH) ! AIRS channel IDs
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALLMOD(KNCH) ! Model clear radiance estimates
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALLOBS(KNCH) ! Observed radiances
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALLLEVEL(KNCH) ! channel pressure level
-INTEGER(KIND=JPIM),INTENT(OUT)   :: K_PALLCLOUDF(KNCH) ! cloud flags
+INTEGER(KIND=JPIM),INTENT(INOUT) :: K_PALLCLOUDF(KNCH) ! cloud flags
 !* 0.2 local variables
 
 INTEGER(KIND=JPIM) :: IST,ICOUNT,J,I_K,JBAND
@@ -71,6 +71,7 @@ REAL(KIND=JPRB),PARAMETER  :: ZTHRESH_DT=0.5_JPRB       ! Solution contaminated 
 REAL(KIND=JPRB),PARAMETER  :: ZTHRESH_GRAD=0.02_JPRB    ! Gradient threshold at which to stop filter procession
 
 INTEGER(KIND=JPIM),PARAMETER :: IWINDOW(5) = (/ 10,6,8,5,8 /) ! Window widths for smoothing filter
+!REAL(KIND=JPRB) :: ZCLDLEVEL                            ! Lowest clear level from 15um band
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cf_digital.intfb.h"
@@ -205,7 +206,6 @@ BAND_LOOP: DO JBAND=1,5                      ! Loop over band
 !----------------------------------------------------------------------------
   IST=0
   ICOUNT=IBANDCT(JBAND)
-  ICLOUDF(:)=1
 
 !1. Sort according to level assignment
   CALL KEYSORT(IST,ZLEVEL,ICOUNT,INDEX=INDEX,INIT=.TRUE.)
@@ -233,8 +233,15 @@ BAND_LOOP: DO JBAND=1,5                      ! Loop over band
 
   IF (K_IMETHOD == 1) THEN
     ICLOUDF(:)=K_PALLCLOUDF(IDCHAN(:))
-    CALL CF_DIGITAL(IBANDCT(JBAND),ZDBT,INDEX,ICHAN_HIGH,ICHAN_LOW,ZTHRESH_DT,&
-     & ZTHRESH_GRAD,IWINDOW(JBAND),ICLOUDF)  
+!! Cross-band cloud detection
+!    IF (JBAND/=3) THEN
+      CALL CF_DIGITAL(IBANDCT(JBAND),ZDBT,INDEX,ICHAN_HIGH,ICHAN_LOW,ZTHRESH_DT,&
+      & ZTHRESH_GRAD,IWINDOW(JBAND),ICLOUDF)  
+!      ! Lowest clear level from 15um band
+!      IF (JBAND==1) ZCLDLEVEL=MAX(MIN(MAXVAL(ZLEVEL,MASK=(ICLOUDF==0)),KMAXLEV),KMINLEV) 
+!    ELSE
+!      WHERE (ZLEVEL<=ZCLDLEVEL) ICLOUDF=0
+!    ENDIF    
     K_PALLCLOUDF(IDCHAN(:))=ICLOUDF(:) 
   ELSE
 ! CALL CF_CHISQR()
@@ -245,7 +252,6 @@ BAND_LOOP: DO JBAND=1,5                      ! Loop over band
   DEALLOCATE (ZDBT,ZLEVEL,ICLOUDF,INDEX,IDCHAN)
  
 ENDDO BAND_LOOP                      ! Loop over band
-!K_PALLCLOUDF(:)=1       ! Debug
 
 10 FORMAT(1X,10F8.3)
 11 FORMAT(1X,10I8)

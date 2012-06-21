@@ -54,7 +54,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2   ,NCPEC    ,NCPEC2   ,&
  & NS3D     ,NS2D     ,NFLSUR  
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP     ,SP7A3    ,SP7A2
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP, SPA3, SPA2
+USE YOMSPJB  , ONLY : SP7A3    ,SP7A2
 USE YOMLAP   , ONLY : NASM0
 USE YOMNMIA  , ONLY : NLEX     ,NITNMI   ,NVMODM   ,NVMOD    ,&
  & NVMODPP  ,LNMIRQ   ,LRPIMP   ,LCONMO   ,LCOIMP  
@@ -70,7 +71,7 @@ REAL(KIND=JPRB) :: ZVORDI(NFLEVL,NSPEC2),ZDIVDI(NFLEVL,NSPEC2),&
  & ZTDI(NFLEVL,NSPEC2),ZSPDI(NSPEC2)  
 REAL(KIND=JPRB) :: ZC(NCPEC2,NVMODM),ZDIAG(NCPEC2,NVMODM),ZFP(NCPEC)
 REAL(KIND=JPRB) :: ZFQ(NCPEC),ZB(NCPEC2),ZLOW(NCPEC2),ZUP(NCPEC2)
-REAL(KIND=JPRB) :: ZSP7A3(NFLSUR,NSPEC2,NS3D),ZSP7A2(NSPEC2,NS2D)
+REAL(KIND=JPRB) :: ZSP3A3(NFLSUR,NSPEC2,NS3D),ZSP3A2(NSPEC2,NS2D)
 REAL(KIND=JPRB) :: ZSPVOR(NFLEVL,NSPEC2),ZSPDIV(NFLEVL,NSPEC2),ZSPT(NFLEVL,NSPEC2)
 
 INTEGER(KIND=JPIM) :: IMODE, IMODES, ISPACE
@@ -84,7 +85,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "stepo.intfb.h"
 #include "stepoad.intfb.h"
 #include "suspe0.intfb.h"
-#include "swap73.intfb.h"
 #include "updtim.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -119,9 +119,11 @@ ENDIF
 
 !*    0.4    GET THE BACKGROUND IN SP3.
 
-ZSP7A3(:,:,:) = SP7A3(:,:,:)
-ZSP7A2(:,:) = SP7A2(:,:)
-CALL SWAP73
+ZSP3A3(:,:,:) = SPA3(:,:,:)
+ZSP3A2(:,:) = SPA2(:,:)
+
+SPA3(:,:,:) = SP7A3(:,:,:)
+SPA2(:,:) = SP7A2(:,:)
 
 !     ------------------------------------------------------------------
 
@@ -154,7 +156,8 @@ IF (NPSP == 1) ZSPDI(:)=SPSP(:)
 
 !*       2.5 SAME OPERATION BUT WITH THE CURRENT ATM. FIELD.
 
-CALL SWAP73
+SPA3(:,:,:) = ZSP3A3(:,:,:)
+SPA2(:,:) = ZSP3A2(:,:)
 
 IF (MYSETW == NPROCM(0)) THEN
   SPVOR(:,NASM0(0))=0.0_JPRB
@@ -178,11 +181,6 @@ ZDIVDI(:,:)=SPDIV(:,:)-ZDIVDI(:,:)
 ZTDI(:,:)=SPT(:,:)-ZTDI(:,:)
 IF (NPSP == 1) ZSPDI(:)=SPSP(:)-ZSPDI(:)
 
-!*    2.6 GET BACK THE BACKGROUND IN SP7.
-
-CALL SWAP73
-SP7A3(:,:,:) = ZSP7A3(:,:,:)
-SP7A2(:,:) = ZSP7A2(:,:)
 !     ------------------------------------------------------------------
 
 !*       3.    PROJECT TENDENCIES ON GRAVITY MODES.

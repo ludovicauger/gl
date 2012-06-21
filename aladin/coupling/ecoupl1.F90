@@ -115,10 +115,13 @@ DO JGPBLKS=1,NGPBLKS
                 
         ICPL=0 
         DO JFL=1,YGFL%NUMFLDS 
-          IF (YGFLC(JFL)%LCOUPLING) THEN 
+          IF (YGFLC(JFL)%NCOUPLING==1) THEN 
             ICPL=ICPL+1 
             ZGT1GFL(IND,1:NFLEVG,ICPL)= &
              & GFLT1(JPROMA,1:NFLEVG,YGFLC(JFL)%MP1,JGPBLKS)   
+          ELSEIF (YGFLC(JFL)%NCOUPLING==-1) THEN
+            ICPL=ICPL+1
+            ZGT1GFL(IND,1:NFLEVG,ICPL)=YGFLC(JFL)%REFVALC
           ENDIF 
         ENDDO          
                  
@@ -190,9 +193,8 @@ DO JGPBLKS=1,NGPBLKS
                 
         ICPL=0 
         DO JFL=1,YGFL%NUMFLDS 
-          IF (YGFLC(JFL)%LCOUPLING) THEN 
+          IF (.NOT.(YGFLC(JFL)%NCOUPLING==0)) THEN 
             ICPL=ICPL+1 
-            
             GFLT1(JPROMA,1:NFLEVG,YGFLC(JFL)%MP1,JGPBLKS)= &
              & ZGT1GFL(IND,1:NFLEVG,ICPL)   
           ENDIF 
@@ -209,7 +211,7 @@ DEALLOCATE(ZGT1GFL)
 ! correction de bug pour LGPQ (decembre 2003). A deplacer peut etre par la suite! en deplacant tout l'appel au couplage (cf idee de Karim)
 DO JFL=1,YGFL%NUMFLDS
   IF(YGFLC(JFL)%LGP.AND.YGFLC(JFL)%LT1) THEN
-    IF (YGFLC(JFL)%LCOUPLING) THEN
+    IF (.NOT.(YGFLC(JFL)%NCOUPLING==0)) THEN
       GFL(:,:,YGFLC(JFL)%MP,:) = GFLT1(:,:,YGFLC(JFL)%MP1,:)
     ENDIF
   ENDIF

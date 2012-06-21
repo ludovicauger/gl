@@ -12,7 +12,16 @@ SUBROUTINE SURFSEBAD   (KIDIA,KFDIA,KLON,KTILES,&
            &PSL,PQL)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
+
+!ifndef INTERFACE
+
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE ABORT_SURF_MOD
+USE SURFSEBAD_CTL_MOD
+
+!endif INTERFACE
+
 !------------------------------------------------------------------------
 
 !  PURPOSE:
@@ -137,13 +146,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !------------------------------------------------------------------------
 
-!ifndef INTERFACE
-
-USE ABORT_SURF_MOD
-USE SURFSEBAD_CTL_MOD
-
-!endif INTERFACE
-
 IMPLICIT NONE
 
 ! Declaration of arguments
@@ -208,9 +210,10 @@ REAL(KIND=JPRB), INTENT(INOUT) :: PSTR(:,:)
 REAL(KIND=JPRB), INTENT(INOUT) :: PG0(:,:)
 REAL(KIND=JPRB), INTENT(INOUT) :: PSL(:)
 REAL(KIND=JPRB), INTENT(INOUT) :: PQL(:)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !ifndef INTERFACE
+
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SURFSEBAD',0,ZHOOK_HANDLE)
 IF(UBOUND(PSLRFL,1) < KLON) THEN

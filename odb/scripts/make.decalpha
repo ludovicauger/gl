@@ -9,12 +9,12 @@ MAKE=/bin/posix/make
 INSTALL_DIR=/vol/odb/ODBDIR/$(ARCH)/mytest
 
 #-- Fortran90
-FC=f90
+FC=f90 -convert big_endian
 
 FCFLAGS=\
 -O0 -assume byterecl \
 -DALPHA -DLITTLE -D$(ARCH) \
--I$(ROOTDIR)/odb/scripts
+-I$(ROOTDIR)/odb/scripts -D_ABI64
 
 FCFREEFMT=-free
 
@@ -25,13 +25,13 @@ CC=cc -std -I/usr/include
 CCFLAGS=\
 -O0 \
 -DALPHA -DLITTLE -D$(ARCH) \
--DINTEGER_IS_INT
+-DINTEGER_IS_INT -D_ABI64
 
 #-- C++
 CCPLUS=CC
 CCPLUSFLAGS=\
 -O0 \
--DALPHA -DLITTLE -D$(ARCH)
+-DALPHA -DLITTLE -D$(ARCH) -D_ABI64
 
 #-- C-linker
 LDCC=cc -std

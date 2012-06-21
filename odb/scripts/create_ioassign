@@ -25,8 +25,16 @@ set -eu
 #
 #=======================================================================
 
-ARGS="$0 $*"
-USAGE1="$0 -l dbname [-d dirname] [-n npools]"
+thiscmd=$(basename $0)
+
+if [[ $# -gt 0 ]] ; then
+  ARGS="${thiscmd} $*"
+else
+  ARGS="${thiscmd}"
+fi
+echo "$ARGS"
+
+USAGE1="${thiscmd} -l dbname [-d dirname] [-n npools]"
 USAGE2="   [-x (to expand ioassign) -t task1 [-t task2] ...]"
 WDIR=${WDIR:=.}
 
@@ -57,7 +65,7 @@ done
 #=======================================================================
 
 if [[ $dbname = none ]] ; then
-  echo "$0: An invalid (or none) dbname=$dbname was supplied via -l option" >&2
+  echo "${thiscmd}: An invalid (or none) dbname=$dbname was supplied via -l option" >&2
   errflg=1
 fi
 
@@ -68,7 +76,7 @@ fi
 [[ -d $dir ]] || mkdir -p $dir || errflg=1
 
 if [[ ! -d $dir ]] ; then
-  echo "$0: Database dir '$dir' not found" >&2
+  echo "${thiscmd}: Database dir '$dir' not found" >&2
   errflg=1
 fi
 
@@ -92,7 +100,7 @@ if [[ $npools -le 0 ]] ; then # try to find out correct no. of pools
   else
     npools=${ODB_IOASSIGN_MAXPROC:=0} # Can be a very bad thing ;-(
   fi
-  echo "$0: Total no. of pools was detected automatically from file '$ddfile' ;" >&2
+  echo "${thiscmd}: Total no. of pools was detected automatically from file '$ddfile' ;" >&2
   echo "    Using value for npools='$npools'" >&2
 fi
 
@@ -123,7 +131,8 @@ else
   tables="$tables rtovs rtovs_body rtovs_mlev rtovs_pred rtovs_slev"
   tables="$tables sat satem satob scatt scatt_body"
   tables="$tables ssmi ssmi_body ssmi_mlev ssmi_slev"
-  tables="$tables timeslot_index update limb"
+  tables="$tables timeslot_index update limb reo3_body"
+  tables="$tables radar radar_body radar_station"
 
   #-- Include only minimal amount of update tables
   #   Note: can't use MXUP_TRAJ, since $NMXUPD in data layout may have a larger value
@@ -152,6 +161,7 @@ ioassign -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap $dbname.iomap  >> $tmpfile
 
 #-- dca : direct column access -files (globally one file per table)
 #         only applicable for self-contained databases i.e. $expand == 0
+
 dcadir=dca
 if [[ $expand -eq 0 ]] ; then
   for tbl in $tables
@@ -159,6 +169,9 @@ if [[ $expand -eq 0 ]] ; then
     ioassign -s -a \$ODB_SRCPATH_$dbname/$dcadir/$tbl.dca $dbname.$tbl.dca >> $tmpfile
   done
 fi
+
+#-- idx : row indices (potentially one per table)
+idxdir=idx
 
 if [[ $expand -eq 0 ]] ; then # Retain percent-d's
   #-- Sense whether gzipped already ?
@@ -176,6 +189,11 @@ if [[ $expand -eq 0 ]] ; then # Retain percent-d's
     ioassign -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/$tbl$cmd $dbname.$tbl.%d >> $tmpfile
   done
 
+  for tbl in $tables
+  do
+    ioassign -s $iodef -a \$ODB_SRCPATH_$dbname/$idxdir/$tbl.idx $dbname.$tbl.idx >> $tmpfile
+  done
+
 else # Expand
 
   #-- Create template file for table=_xxx_ for subsequent filtering
@@ -187,7 +205,7 @@ else # Expand
   do
     d=$dir/../$dbname.$task
     ddfile=$d/$dbname.dd
-    echo "$0: Processing $ddfile ; p=$p" >&2
+    echo "${thiscmd}: Processing $ddfile ; p=$p" >&2
     if [[ -s $ddfile ]] ; then
       #-- Sense whether gzipped already ?
       hdrgz=$(find . -type f -name 'hdr.gz' -print | head -1)
@@ -205,12 +223,15 @@ else # Expand
       ioassign -s -x -n $np -S $psta $iodef \
                -a \$ODB_DATAPATH_$dbname/../$dbname.$task/%d/$tbl$cmd \
                $dbname.$tbl.%d >> $template
+      ioassign -s -x $iodef \
+               -a \$ODB_SRCPATH_$dbname/$idxdir/$tbl.idx \
+               $dbname.$tbl.idx >> $template
       p=$pend
     fi # if [[ -s $ddfile ]]
   done
 
   if [[ $p -ne $npools ]] ; then
-    echo "$0: ***Warning: Inconsistent no. of pools found=$p ; expected=$npools" >&2
+    echo "${thiscmd}: ***Warning: Inconsistent no. of pools found=$p ; expected=$npools" >&2
   fi
 
   #-- Now filter "_xxx_" across all tables using Perl to create final IOASSIGN-file

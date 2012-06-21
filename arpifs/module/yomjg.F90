@@ -34,6 +34,7 @@ SAVE
 !     LCORCOSU enforce compactly supported correlations
 !     LJGNRSGP normalize forecast gridpoint fields (q and o3) in spectral space
 !     L_JBVCOORD:  .T. ===> correlations in "Jb vertical coordinates"
+!     LJB_UNIVARIATE:    .T. => Jb is univariate. No balance operators.
 !     LJB_OMEGA_BALANCE: .T. => balance operator includes an omega equation
 !     LJB_NONLINEAR_BALANCE: .T. => use the linearized nonlinear balance eqn.
 !     LJB_NONLINEAR_CVHUM: .T. => use the nonlinearly normalized relative
@@ -49,35 +50,28 @@ SAVE
 
 !     --------------------  Jb Internal arrays ------------------------
 
-!     FGSCNM  : INVERSE HORIZONTAL PREDICTION ERROR CORRELATION MATRIX
-!               IN SPECTRAL SPACE
+!     FGSCNM3D: INVERSE HORIZONTAL PREDICTION ERROR CORRELATION MATRIX
+!               IN SPECTRAL SPACE - FOR VARIABLES IN SPA3JB
+!     FGSCNM2D: INVERSE HORIZONTAL PREDICTION ERROR CORRELATION MATRIX
+!               IN SPECTRAL SPACE - FOR VARIABLES IN SPA2JB
 
 !     SIBI    : INVERSE OF VERTICAL STRUCTURE MATRIX (B) - NEEDED FOR CVAR2...
 !     FP2TPS  : P TO T,PS OPERATOR - NEEDED FOR CVAR2IN/AD
 
-!     FCEMN   : Structure containing global mean profiles of bg errors
+!     FCEMN3D : global mean profiles of bg errors for fields in SPA3JB
+!     FCEMN2D : global mean profiles of bg errors for fields in SPA2JB
+!     FCEMN_DERIVED : global mean bg errors for fields not in JB
+!                     (Used in the forecast-error calculation, only.)
 !         %PS : Global rms values of background errors (lnsp)
-!         %PSU: Global rms values of background errors (unbalanced lnsp)
-!         %VO : Global rms values of background errors (vorticity)
 !         %U  : Global rms values of background errors (zonal wind component)
 !         %Z  : Global rms values of background errors (height)
-!         %Q  : Global rms values of background errors (specific humidity)
 !         %T  : Global rms values of background errors (temperature)
-!         %TU : Global rms values of background errors (unbalanced temperature)
-!         %D  : Global rms values of background errors (divergence)
-!         %O3 : Global rms values of background errors (ozone)
+
 !     FCEIMN  : Global rms values of input background errors
 
-!     FGEGVNS : MATRIX OF EIGENVALUES OF BALANCED PART (VORTICITY)
-!     FGEDVNS : MATRIX OF EIGENVECTORS OF BALANCED PART (VORTICITY)
-!     FGEGVNU : MATRIX OF EIGENVALUES OF UN-BALANCED MASS
-!     FGEDVNU : MATRIX OF EIGENVECTORS OF UN-BALANCED MASS
-!     FGEGVND : MATRIX OF EIGENVALUES OF DIVERGENCE
-!     FGEDVND : MATRIX OF EIGENVECTORS OF DIVERGENCE
-!     FGEGVNQ : MATRIX OF EIGENVALUES OF HUMIDITY
-!     FGEDVNQ : MATRIX OF EIGENVECTORS OF HUMIDITY
-!     FGEGVNO3: MATRIX OF EIGENVALUES OF UN-BALANCED OZONE
-!     FGEDVNO3: MATRIX OF EIGENVECTORS OF UN-BALANCED OZONE
+!     VCORS   : Structure containing vertical correlation matrices
+!     VCORS%EVALS : MATRIX OF EIGENVALUES OF VERTICAL CORRELATIONS
+!     VCORS%EVECS : MATRIX OF EIGENVECTORS OF VERTICAL CORRELATIONS
 
 !     FGMWNE : MASS-WEIGHTED NORMALIZED FC ERRORS FROM OI
 
@@ -88,6 +82,19 @@ SAVE
 !        of the generalized statistical balance operator (J. Derber)
 !     SHUM(:,:,:),BFACT(:) - extension of new JB for ALADIN
 !     SCORI_R(:),SCORI_I(:) : bi-Fourier f for JB in ALADIN
+
+!     N_SPJB_VARS    : number of model variables that have a
+!                      spectral representation in SPA3JB/SPA2JB.
+!     M_GRIBCODES     : Used for NAMELIST input of the GRIB codes that
+!                       identify each variable in Jb. These codes are
+!                       used to match Jb variable with model variables.
+!     M_GRIBCODES_FCE : Used for NAMELIST input of the GRIB codes that
+!                       identify the forecast error fields.
+!     C_COR_STRINGS   : Used for NAMELIST input of they strings that
+!                       identify each variable in Jb. These strings are
+!                       used to match Jb variables with data in the ".cv"
+!                       statistics file.
+!     SPJB_VARS_INFO : information about the fields in SPA3JB/SPA2JB.
 
 !     --------------- Jb internal variables ----------------------------
 
@@ -115,6 +122,7 @@ LOGICAL :: LCLMSFCE
 LOGICAL :: LCORCOSU
 LOGICAL :: LJGNRSGP
 LOGICAL :: L_JBVCOORD
+LOGICAL :: LJB_UNIVARIATE
 LOGICAL :: LJB_OMEGA_BALANCE
 LOGICAL :: LJB_NONLINEAR_BALANCE
 LOGICAL :: LJB_NONLINEAR_CVHUM
@@ -131,47 +139,41 @@ REAL(KIND=JPRB) :: REDNMC
 REAL(KIND=JPRB) :: RAMENER
 REAL(KIND=JPRB) :: RSCENER
 
+LOGICAL :: LEVSREDNMC
+INTEGER(KIND=JPIM) :: NLEVREDNMC
+
+INTEGER(KIND=JPIM) :: NLEV_REDINC
+REAL(KIND=JPRB),ALLOCATABLE:: REDINC(:)
+
 REAL(KIND=JPRB),ALLOCATABLE:: SIBI(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: FP2TPS(:,:,:)
 
-TYPE FGSCNM_STRUCT
-REAL(KIND=JPRB), POINTER :: VOR(:,:)
-REAL(KIND=JPRB), POINTER :: DIV(:,:)
-REAL(KIND=JPRB), POINTER :: TU (:,:)
-REAL(KIND=JPRB), POINTER :: Q  (:,:)
-REAL(KIND=JPRB), POINTER :: O3 (:,:)
-REAL(KIND=JPRB), POINTER :: PSU(:)
-END TYPE FGSCNM_STRUCT
-TYPE (FGSCNM_STRUCT) :: FGSCNM
+REAL(KIND=JPRB), ALLOCATABLE :: FGSCNM3D(:,:,:), FGSCNM2D(:,:)
 
-REAL(KIND=JPRB),ALLOCATABLE:: FGEDVNS(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: FGEGVNS(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: FGEDVNU(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: FGEGVNU(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: FGEDVND(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: FGEGVND(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: FGEDVNQ(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: FGEGVNQ(:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: FGEDVNO3(:,:,:)
-REAL(KIND=JPRB),ALLOCATABLE:: FGEGVNO3(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: EPSBALM(:)
 REAL(KIND=JPRB),ALLOCATABLE:: EPSBALW(:)
 REAL(KIND=JPRB),ALLOCATABLE:: TMEANUVER(:,:)
 
-TYPE FCEMN_STRUCT
-REAL(KIND=JPRB) :: PS
-REAL(KIND=JPRB) :: PSU
-REAL(KIND=JPRB), POINTER :: VO(:)
-REAL(KIND=JPRB), POINTER :: U (:)
-REAL(KIND=JPRB), POINTER :: Z (:)
-REAL(KIND=JPRB), POINTER :: Q (:)
-REAL(KIND=JPRB), POINTER :: T (:)
-REAL(KIND=JPRB), POINTER :: TU(:)
-REAL(KIND=JPRB), POINTER :: D (:)
-REAL(KIND=JPRB), POINTER :: O3(:)
-END TYPE FCEMN_STRUCT
-TYPE (FCEMN_STRUCT) :: FCEMN
+TYPE FCEMN_DERIVED_STRUCT
+  REAL(KIND=JPRB) :: PS
+  REAL(KIND=JPRB) :: PSU
+  REAL(KIND=JPRB), POINTER :: U (:)
+  REAL(KIND=JPRB), POINTER :: Z (:)
+  REAL(KIND=JPRB), POINTER :: T (:)
+  REAL(KIND=JPRB), POINTER :: O3(:)
+END TYPE FCEMN_DERIVED_STRUCT
 
+TYPE (FCEMN_DERIVED_STRUCT) :: FCEMN_DERIVED
+
+TYPE VCORS_STRUCT
+  REAL(KIND=JPRB), POINTER :: EVALS(:,:)
+  REAL(KIND=JPRB), POINTER :: EVECS(:,:,:)
+END TYPE VCORS_STRUCT
+
+TYPE (VCORS_STRUCT), ALLOCATABLE :: VCORS(:)
+
+REAL(KIND=JPRB),ALLOCATABLE:: FCEMN3D(:,:)
+REAL(KIND=JPRB),ALLOCATABLE:: FCEMN2D(:)
 REAL(KIND=JPRB),ALLOCATABLE:: FCEIMN(:)
 REAL(KIND=JPRB),ALLOCATABLE:: FGMWNE(:)
 REAL(KIND=JPRB),ALLOCATABLE:: STPS(:,:,:)
@@ -186,6 +188,25 @@ REAL(KIND=JPRB),ALLOCATABLE:: SCORI_I(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: MAPMOCV(:)
 
 INTEGER(KIND=JPIM) :: NOFCEF
+
+TYPE SPJB_VARS_INFO_STRUCT
+  INTEGER(KIND=JPIM) :: IGRIBCODE     ! GRIB code for model field
+  INTEGER(KIND=JPIM) :: IGRIBCODE_FCE ! GRIB code for background error
+  INTEGER(KIND=JPIM) :: IPT         ! index into model (SPA3/SPA2/SPGFL/GLF)
+  INTEGER(KIND=JPIM) :: IPTJB       ! index into SPA3JB/SPA2JB
+  INTEGER(KIND=JPIM) :: IPTFCE      ! index into FCEBUF
+  INTEGER(KIND=JPIM) :: IPTBG       ! index into SP7A3, GP7A3 or SP7A2
+  LOGICAL            :: L_IN_SPA3   ! .T. => maps to model SPA3 array
+  LOGICAL            :: L_IN_SPA2   ! .T. => maps to model SAP2 array
+  LOGICAL            :: L_IN_SPGFL  ! .T. => maps to model SPGFL array
+  LOGICAL            :: L_IN_GPGFL  ! .T. => maps to model GPGFL array
+  CHARACTER(LEN=40)  :: COR_STRING  ! Identifying string in ".cv" file
+END TYPE SPJB_VARS_INFO_STRUCT
+
+INTEGER(KIND=JPIM) :: N_SPJB_VARS
+INTEGER(KIND=JPIM), DIMENSION(100) :: M_GRIBCODES, M_GRIBCODES_FCE
+CHARACTER(LEN=40) , DIMENSION(100) :: C_COR_STRINGS
+TYPE(SPJB_VARS_INFO_STRUCT), ALLOCATABLE ::SPJB_VARS_INFO(:)
 
 !     ------------------------------------------------------------------
 

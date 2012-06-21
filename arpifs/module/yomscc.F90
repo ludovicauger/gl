@@ -49,6 +49,11 @@ SAVE
 !     NICESEAMASK - /1/2/ ice-sea mask based on /SST/ice cc/
 !     FL_MAXSPEED - Maximum speed expected for aircrafts in km/hour
 !                   (used to remove unrealistic AIREP reports)
+!     SELAIREPPRE - Pressure levels used for aircraft thinning
+!     RAIREPTHIN  - Vertical thinning distance in pressure [Pa] used for aircraft thinning (default 1500.)
+!     RAIREPPCENTTHIN  - Minimum difference of pressure ratio between levels used for aircraft thinning (default 5%==0.05)
+!     RAIREPTOPPRES - Top pressure level [Pa] for aircraft thinning (default 10000.)
+ 
 !
 !     LPERTURB    L    TO PERTURB IN ANALYSIS ENSEMBLE (DEFAULT = .FALSE.)
 !     NAENSEMBLE  I    ANALYSIS ENSEMBLE GROUP NUMBER
@@ -75,6 +80,10 @@ REAL(KIND=JPRB) :: RFIND_AIREP
 REAL(KIND=JPRB) :: RMIND_SCATT_ERS
 REAL(KIND=JPRB) :: RFIND_SCATT_ERS
 REAL(KIND=JPRB) :: FL_MAXSPEED
+REAL(KIND=JPRB), ALLOCATABLE :: SELAIREPPRE(:)
+REAL(KIND=JPRB) :: RAIREPTHIN
+REAL(KIND=JPRB) :: RAIREPPCENTTHIN
+REAL(KIND=JPRB) :: RAIREPTOPPRES
 
 INTEGER(KIND=JPIM) :: NTHINSCA
 INTEGER(KIND=JPIM) :: NICESEAMASK

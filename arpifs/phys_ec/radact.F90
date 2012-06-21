@@ -611,6 +611,8 @@ DO JK=1,KLEV
     ENDDO
     itot=il
   ENDDO   
+!  print 9101,JK,(PAER(KIDIA,JAER,JK),JAER=1,6)
+9101 format(1x,'radact ',I3,18E12.5)
 !--
    
 ENDDO
@@ -631,7 +633,7 @@ ENDDO
 !      end do    
 !      if (iprint.eq.1) then
 !        print 9102,JK,JL,((PAER(JIL,JAER,JK),JAER=1,6),JIL=JL,JEND)
-!9102    format(1x,'radact ',I2,I4,18E9.2)
+9102    format(1x,'radact ',I2,I4,18E9.2)
 !      end if
 !    end do
 !  end do

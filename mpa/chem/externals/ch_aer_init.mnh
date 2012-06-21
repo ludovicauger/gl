@@ -324,7 +324,6 @@ IF (LVARSIGJ) PAERO(:,:,:,JP_CH_M6j) = ZM(:,:,:,6)
   ENDDO
 
 
-print*,' sortie ch_aer_init !!! '
 !
 
 END SUBROUTINE CH_AER_INIT

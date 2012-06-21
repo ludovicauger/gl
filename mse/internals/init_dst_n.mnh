@@ -2,17 +2,17 @@
 SUBROUTINE INIT_DST_n(HPROGRAM & ! Program calling unit
      )
 
-USE MODD_DST_n, ONLY : XMSS_FRC_SRC, XEMISRADIUS, XEMISSIG, NDSTMDE, &
-                       CEMISPARAM, Z0_EROD_DST,                      &
-                       NVT_DST, NVEGNO_DST, NSIZE_PATCH_DST,         &
-                       NSIZE_LARGEST_DST, NR_PATCH_DST
+USE MODD_DST_n
+USE MODD_DST_SURF
+USE MODI_DEFAULT_DST_n
 USE MODD_ISBA_n, ONLY:          &
      NSIZE_NATURE_P             & ! Number of nature points in a patch
      ,NR_NATURE_P               & ! Mask from patch --> nature vectors
      ,NPATCH                    & ! Maximum number of patches
      ,XVEGTYPE_PATCH              ! fraction (in a nature point) of a vegtype for a patch
+USE MODI_READ_DST_CONF_n          !module to read dust configuration from namelist
 USE MODD_DATA_COVER_PAR, ONLY: NVT_NO, NVT_ROCK
-!
+USE MODD_SURF_ATM_n, ONLY: NSIZE_NATURE   ! Number of nature points
 
 IMPLICIT NONE
 
@@ -23,23 +23,60 @@ CHARACTER*(*)      :: HPROGRAM              !Passing unit
 INTEGER             :: JVEG                  ! Counter for vegetation classes
 INTEGER             :: JVEG_IN               ! Vegetation index
 INTEGER             :: JPATCH                ! Counter for patches
-INTEGER             :: ILUOUT                ! Output listing logical unit
-INTEGER             :: ISIZE_NATURE          ! Number of nature points
+INTEGER             :: JMODE                 ! Counter for dust modes
+INTEGER             :: JMODE_IDX             ! Index for dust modes
+INTEGER             :: ILUOUT
 
-! number of nature points
-ISIZE_NATURE = SIZE(XVEGTYPE_PATCH,1)
-!
 !get output listing unit
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
-!
+
 !Allocate memory for the real values which will be used by the model
 ALLOCATE(XMSS_FRC_SRC(NDSTMDE))
 ALLOCATE(XEMISRADIUS(NDSTMDE))
 ALLOCATE(XEMISSIG(NDSTMDE))
 
-CALL INIT_DUST_EMISSION  (HPROGRAM,'ISBA  ',NDSTMDE,CEMISPARAM,XEMISRADIUS,XEMISSIG,XMSS_FRC_SRC)
+!Get default values for dust module
+CALL DEFAULT_DST_n()
+!Read default values (again!!) from description file
+CALL READ_DEFAULT_DST_n(HPROGRAM)
+!Get new default values if they are in namelist
+CALL READ_DST_CONF_n(HPROGRAM)
+
+!Get initial size distributions. This is cut and pasted
+!from dead routine dstpsd.F90
+!Check for different source parameterizations
+IF(CEMISPARAM.eq."She84")THEN
+   XMSS_FRC_SRC_INI(:)=(/2.6e-6,0.781,0.219/)             ! [frc] Mass fraction She84 p. 75 Table 1
+   XEMISRADIUS_INI(:) = 0.5d6* (/ 0.0111e-6,  2.524e-6, 42.10e-6 /)  ! [um]  Mass median radius She84 p. 75 Table 1
+   XEMISSIG_INI(:) = (/ 1.89     ,  2.0     ,  2.13    /)          ! [frc] Geometric standard deviation She84 p. 75 Table 1
+ELSEIF(CEMISPARAM.eq."PaG77")THEN
+   XMSS_FRC_SRC_INI(:)=(/0.036,0.957,0.007/)              ! [frc] Mass fraction BSM96 p. 73 Table 2 (ad hoc)
+   XEMISRADIUS_INI(:) = 0.5d6*(/ 0.27e-6  ,  5.6e-6  ,  57.6e-6 /)   ! [um] Mass median radius PaG77 p. 2080 Table 1 
+   XEMISSIG_INI(:) = (/ 1.88     ,  2.2     ,  1.62    /)          ! [frc] Geometric standard deviation PaG77 p. 2080 Table 1
+ELSE !USE D'Almeida, 1987 as default
+   XMSS_FRC_SRC_INI(:)=(/0.036,0.957,0.007/)              ! [frc] Mass fraction BSM96 p. 73 Table 2
+   XEMISRADIUS_INI(:)=0.5d6*(/ 0.832e-6 ,  4.82e-6 , 19.38e-6 /)     ! [um] Mass median radius BSM96 p. 73 Table 2
+   XEMISSIG_INI(:)=(/ 2.10     ,  1.90    ,  1.60    /)            ! [frc] Geometric standard deviation BSM96 p. 73 Table 2
+ENDIF
+
+
+DO JMODE=1,NDSTMDE
+   JMODE_IDX=JORDER(JMODE)
+   XMSS_FRC_SRC(JMODE) = XMSS_FRC_SRC_INI(JMODE_IDX)
+   XEMISSIG(JMODE)=XEMISSIG_INI(JMODE_IDX)
+   !Get emisradius, and at the same time convert to number median radius
+   XEMISRADIUS(JMODE) =              &
+        XEMISRADIUS_INI(JMODE_IDX)   & 
+        * EXP(-3.d0 * (LOG(XEMISSIG_INI(JMODE_IDX)))**2)
+ENDDO
+!Normalize the sum of the emissions to 1 so that all dust is
+!put in one mode or the other
+IF(SUM(XMSS_FRC_SRC(:)).lt.1.)THEN
+   XMSS_FRC_SRC(:)=XMSS_FRC_SRC(:)/SUM(XMSS_FRC_SRC(:))
+ENDIF
 
 !Allocate memory
+!ALLOCATE(NVEGNO_DST)
 !Set the number of classes that can emit dust (fxm: set this elsewhere)
 NVEGNO_DST = 2
 
@@ -69,6 +106,7 @@ DO JPATCH = 1,NPATCH
 ENDDO
 
 !Find the largest dust emitter vector in any patch
+!ALLOCATE (NSIZE_LARGEST_DST)
 NSIZE_LARGEST_DST = 0
 DO JPATCH=1,NPATCH
    DO JVEG = 1,NVEGNO_DST
@@ -89,7 +127,7 @@ DO JPATCH=1,NPATCH
       CALL GET_VEGTYPE_2_PATCH_MASK(ILUOUT          &
            ,NSIZE_PATCH_DST(JVEG,JPATCH)            & !I Size of dust emitter vector
            ,NSIZE_NATURE_P(JPATCH)                  & !I Size of patch vector
-           ,ISIZE_NATURE                            & !I Size of nature vector
+           ,NSIZE_NATURE                            & !I Size of nature vector
            ,NR_NATURE_P                             & !I Mask from patch to nature
            ,XVEGTYPE_PATCH                          & !I Fraction of vegtype of nature point within jpatch 
            ,NR_PATCH_DST(:NSIZE_PATCH_DST(JVEG,JPATCH),JVEG,JPATCH) & !O Part of mask array to fill with values

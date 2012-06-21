@@ -41,12 +41,12 @@ sta(idx)%nbitm=2                            ! number of items
   sta(idx)%itm(:)=(/ifgdp,iandp/)           ! (see module obsdata)
 ! alloc arrays for soft stat
 if (sta(idx)%kind==1) then
-  allocate(sta(idx)%stat(inpress,sta(idx)%nbitm,4)) !stats for each p & item
-  allocate(sta(idx)%pop(inpress,sta(idx)%nbitm))    !pop for each p & item
+  allocate(sta(idx)%stat(inpress,1,1,sta(idx)%nbitm,4)) !stats for each p & item
+  allocate(sta(idx)%pop(inpress,1,1,sta(idx)%nbitm))    !pop for each p & item
 endif
 
-sta(idx)%stat(:,:,:)=0.
-sta(idx)%pop(:,:)=0.
+sta(idx)%stat(:,:,:,:,:)=0.
+sta(idx)%pop(:,:,:,:)=0.
 sta(idx)%ispeed=.false.
 sta(idx)%isvect=.false.
 

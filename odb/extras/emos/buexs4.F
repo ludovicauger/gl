@@ -83,104 +83,19 @@ C
 C          NONE.
 C
 C
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
+      REAL(KIND=JPRB) :: ZHOOK_HANDLE
 C
 C
-      PARAMETER(JSUP =   9,JSEC0=   3,JSEC1= 40,JSEC2= 64 ,JSEC3=    4,
-     1          JSEC4=   2,JELEM=80000,JSUBS=400,JCVAL=150 ,JBUFL=64000,
-#ifdef JBPW_64
-     2          JBPW =  64,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#else
-     2          JBPW =  32,JTAB =3000,JCTAB=120,JCTST=1800,JCTEXT= 200,
-#endif
-     3          JWORK=360000,JKEY=46)
+#include "bpar.h"
 C
-      COMMON /BCOMUNIT/ KNTN
-C
-      COMMON /BCOMWORK/ NBPW,NWPT,NBPT,NWPTB,NBPTB,NMASK(JBPW)
-     1,                 NVIND,RVIND,NBENP,NLTVNP,NWWP,NXXP,NYYP,NZZP,EPS
-C
-C             NBPW          -  NUMBER OF BITS PER COMPUTER WORD
-C             NWPT          -  WORD POINTER
-C             NBPT          -  BIT POINTER
-C             NWPTB         -  POINTER TO WORD AT THE BEGINING OF NEXT SECTION
-C             NBPTB         -  POINTER TO BIT AT THE BEGINING OF NEXT SECTION
-C             NMASK         -  BIT MASK ARRAY
-C             NVIND         -  MISSING VALUE INDICATOR (INTEGER)
-C             RVIND         -  MISSING VALUE INDICATOR (REAL)
-C             NBENP         -  PREVIOUS BUFR EDITION NUMBER
-C             NLTVNP        -  PREVIOUS LOCAL TABLE VERSION NUMBER
-C             NXXP          -  BUFR MASTER TABLE USED
-C             NYYP          -  VERSION NUMBER OF MASTER TABLE USED
-C             NZZP          -  VERSION NUMBER OF LOCAL TABLE USED
-C
-C
-      COMMON /BCOMWT/NDWINC,NSCAM,NAFDW,NWT ,ODREPF,N40,
-     1               N221,MREL,NFCM,NFUCM,MBMP,OMARKER,M0,
-     2               MBMPL,NSTACK(JELEM),NWTEN(JELEM),
-     3               NWTR (JELEM),NWTS (JELEM),NWTRV (JELEM),
-     4               NWTDW(JELEM),NWTIW(JELEM),NWTIWS(JELEM)
-C
-C             NDWINC   -  DATA WIDTH INCREMENT
-C             NSCAM    -  SCALE MULTIPLIER
-C             NAFDW    -  AUGMENTED FIELD DATA WIDTH
-C             NWT      -  POINTER TO WORKING TABLE
-C             NSTACK   -  LIST OF DATA DESCRIPTORS
-C             ODREPF   -  REPLICATION (LOGICAL)
-C             N221     -  DATA NOT PRESENT FOR N221 ELEMENTS
-C             MREL     -  POINTER TO THE LAST DATA ELEMENT
-C             NFCM     -  FIRST COMPRESSED MESSAGE
-C             MBMP     -  POINTER TO THE BEGINING OF BIT MAP
-C             NWTR     -  WORKING TABLE REFERENCE
-C             NWTS     -  WORKING SCALE
-C             NWTRV    -  WORKING REFERENCE VALUE
-C             NWTDW    -  WORKING DATA WIDTH
-C             NWTIW    -  WORKING DATA WIDTH OF INCREMENTS
-C             NWTIWS   -  WORKING TOTAL DATA WIDTH OF ELEMENT SET
-C
-      COMMON /BCOMP/ INWTEN(JELEM),INWTR (JELEM),INWTS (JELEM),
-     1                INWTRV (JELEM),INWTDW(JELEM),
-     2                INWORDP(JWORK),INBITP(JWORK)
-C             INWTEN   -  WOKING TABLE
-C             INWTR     -  WORKING TABLE REFERENCE
-C             INWTS     -  WORKING SCALE
-C             INWTRV    -  WORKING REFERENCE VALUE
-C             INWTDW    -  WORKING DATA WIDTH
-C
-C
-      COMMON /BCOMBEF / M,MM,N,JCV
-C
-C             M       -  NUMBER OF ELEMENTS
-C             MM      -  NUMBER OF ELEMENTS
-C             N       -  NUMBER OF DATA SUB_SETS
-C             JCV     -  NUMBER OF CHARACTER VALUES
-C
-C
-C      COMMON /BCOMCT/ NREF(JCTAB)   ,NSTART(JCTAB) ,NLEN(JCTAB),
-C     1               NCODNUM(JCTST),NSTARTC(JCTST),
-C     2               NLENC(JCTST)
-C
-C             NREF      - TABLE C REFERENCE
-C             NSTART    - STARTING POINTERS TO ARRAY NCODNUM
-C             NLEN      - LENGTHS
-C             NCODNUM   - CODE/FLAG TABLE NUMBER
-C             NSTARTC   - STARTING POINTERS TO ARRAY CTEXT
-C             NLENC     - LENGTHS
-C
-C
-C      COMMON /BCOMCTC/ CTEXT(JCTEXT)
-C
-C             CTEXT     - TEXT IN CODE/FLAG TABLES
-C
-C
-C      COMMON /BCOMRQ/ NWORDP(JWORK),NBITP(JWORK)
-C
-C           NWORDP     - ARRAY CONTAINING WORD POINTERS TO
-C                        REQUESTED ELEMENTS
-C           NBITP      - ARRAY CONTAINING BIT POINTERS TO
-C                        REQUESTED ELEMENTS
-C
-C
+#include "bcomunit.h"
+#include "bcomwork.h"
+#include "bcomwt.h"
+#include "bcomp.h"
+#include "bcombef.h"
       CHARACTER CTEXT*64
       CHARACTER CNAMR*64,CUNIR*24
 C
@@ -200,12 +115,14 @@ C
 C     ------------------------------------------------------------------
 C*          1.  EXPAND PRELIMINARY ITEMS FROM SECTION4.
 C               ---------------------------------------
+      IF (LHOOK) CALL DR_HOOK('BUEXS4',0,ZHOOK_HANDLE)
  100  CONTINUE
 C
 C                JCV - POINTER TO CVALS ARRAY
 C                JWT - POINTER TO WORKING TABLE ARRAY
 C                JNS - POINTER TO VALUES ARRAY FOR SUB-SETS.
 C
+      IF(KERR.GT.0 .AND. LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
       IF(KERR.GT.0) RETURN
 C
       JCV = 0
@@ -219,6 +136,7 @@ C
          MN=M*N
          WRITE(KNTN,*)  ' BUEXS4: SUGGESTED VALUE FOR KVALS ',MN
          WRITE(KNTN,*)  ' BUEXS4: SUGGESTED VALUE FOR KELEM ',M
+         IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -240,6 +158,7 @@ C
       CALL BUNPCK(NBPW,KBUFF,KSEC4(1),NWPT,NBPT,24,KERR)
       IF(KERR.GT.0) THEN
          WRITE(KNTN,*)  'ERROR UNPACKING KSEC4(1).'
+         IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -259,6 +178,7 @@ C
       CALL BUNPCK(NBPW,KBUFF,KSEC4(2),NWPT,NBPT, 8,KERR)
       IF(KERR.GT.0) THEN
          WRITE(KNTN,*)  'ERROR UNPACKING KSEC4(2).'
+         IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
          RETURN
       END IF
 C
@@ -327,6 +247,7 @@ C
             CALL  BUUNPS(NBPW,KBUFF,ICH,NWPT,NBPT,8,0,IY,KERR)
             IF(KERR.GT.0) THEN
                WRITE(KNTN,*)  'ERROR UNPACKING CHARACTER DATA.'
+               IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
                RETURN
             END IF
 C
@@ -456,6 +377,7 @@ C
             IF(KERR.GT.0) THEN
                WRITE(KNTN,*)  'ERROR UNPACKING REFERENCE VALUES FOR'
                WRITE(KNTN,*)  JWT,' ELEMENT, OF ',J,' SUBSET.'
+               IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
                RETURN
             END IF
             CALL BUNPCK(NBPW,KBUFF,IDWINC,NWPT,NBPT,6,KERR)
@@ -463,6 +385,7 @@ C
                WRITE(KNTN,*)  'ERROR UNPACKING NUMBER OF BITS FOR ',
      1                        'INCREMENTS'
                WRITE(KNTN,*)  'FOR ',JWT,' ELEMENT, OF ',J,' SUBSET'
+               IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
                RETURN
             END IF
 C
@@ -470,6 +393,7 @@ C
             IF(ITOTAL.GT.JWORK) THEN
                KERR=17
                CALL BUERR(KERR)
+               IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
                RETURN
             END IF 
 C
@@ -479,6 +403,8 @@ C
 C
             CALL BUNPKS(NBPW,KBUFF,ILIST,NWPT,NBPT,
      1                  8,0,ITOTAL,KERR)
+            IF(KERR.GT.0 .AND. LHOOK)
+     $   CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
             IF(KERR.GT.0) RETURN
 C
 C           MOVE CHARACTER DATA TO "CVALS" ARRAY.
@@ -490,6 +416,7 @@ C
                IF(IICH*KSEC3(3).GT.JWORK) THEN
                   KERR=17
                   CALL BUERR(KERR)
+                  IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
                   RETURN
                END IF
                DO IXX=1,KSEC3(3)
@@ -551,6 +478,7 @@ C
             IF(KERR.GT.0) THEN
                WRITE(KNTN,*)  'ERROR UNPACKING REFERENCE VALUES FOR',
      1                         JWT,' ELEMENT, OF ',J,' SUBSET.'
+               IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
                RETURN
             END IF
             CALL BUNPCK(NBPW,KBUFF,IDWINC,NWPT,NBPT,6,KERR)
@@ -558,6 +486,7 @@ C
                WRITE(KNTN,*)  'ERROR UNPACKING NUMBER OF BITS FOR ',
      1                        'INCREMENTS'
                WRITE(KNTN,*)  'FOR ',JWT,' ELEMENT, OF ',J,' SUBSET'
+               IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
                RETURN
             END IF
 C
@@ -568,6 +497,8 @@ C
 C
             CALL BUNPKS(NBPW,KBUFF,ILIST,NWPT,NBPT,
      1                  8,0,ITOTAL,KERR)
+            IF(KERR.GT.0 .AND. LHOOK)
+     $   CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
             IF(KERR.GT.0) RETURN
 C
 C
@@ -594,6 +525,7 @@ C
                IF(KERR.GT.0) THEN
                   WRITE(KNTN,*)  'ERROR UNPACKING REFERENCE VALUES FOR'
                   WRITE(KNTN,*)  JWT,' ELEMENT.'
+                  IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
                   RETURN
                END IF
             ELSE
@@ -601,6 +533,7 @@ C
                IF(KERR.GT.0) THEN
                   WRITE(KNTN,*)  'ERROR UNPACKING REFERENCE VALUES FOR'
                   WRITE(KNTN,*)  JWT,' ELEMENT.'
+                  IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
                   RETURN
                END IF
             END IF
@@ -608,6 +541,7 @@ C
             IF(KERR.GT.0) THEN
                WRITE(KNTN,*)  'ERROR UNPACKING NUMBER OF BITS FOR'
                WRITE(KNTN,*)  'INCREMENTS, FOR ',JWT,' ELEMENT.'
+               IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
                RETURN
             END IF
             IF(IDWINC.GT.JBPW) THEN
@@ -615,6 +549,7 @@ C
                WRITE(KNTN,*)  ' BUEXS4 :'
                CALL BUERR(KERR)
                PRINT*,'JWT=',JWT,'REF=',INWTR(JWT)
+               IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
                RETURN
             END IF
          END IF
@@ -629,6 +564,7 @@ C
             IF(KERR.GT.0) THEN
                WRITE(KNTN,*)  'ERROR UNPACKING INCREMENTS ',
      1                        'FOR ',JWT,' ELEMENT.'
+               IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
                RETURN
             END IF
          END IF
@@ -768,5 +704,6 @@ C
       KSUP(4)= 2
 C
 C     ------------------------------------------------------------------
+      IF (LHOOK) CALL DR_HOOK('BUEXS4',1,ZHOOK_HANDLE)
       RETURN
       END

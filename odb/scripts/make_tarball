@@ -15,11 +15,27 @@
 #                               04-Nov-2004 : Separate sources for Dr.Hook
 #                               24-Jan-2005 : Added yomabrt.F90 for ifsaux
 #                               17-Feb-2005 : cksum (crc32) and cmpl_binding added to distribution
+#                               12-May-2005 : Support for Buta.F (TXT-bufr_tables => BIN-bufr_tables conversion)
+#                               19-May-2005 : alias-defs for cd,rm,cp & ln commands added (to override users 'alias -x' defs)
+#                               01-Jun-2005 : Upgraded to CY29R2
+#                               26-Aug-2005 : Started to get rid of references to obsproc & obsort
+#                               26-Sep-2005 : Upgraded to CY30R1 (and added sdl_module.F90 to source file list)
+#                               04-Oct-2005 : Added missing file ifsaux/support/clock.F
+#                               13-Dec-2005 : Support for Intel tracebackqq(...) via intel_trbk() in Dr.Hook (via -DINTEL)
+#                               14-Dec-2005 : Moved addrdiff.c from libifsaux to libdrhook-side
+#                               04-Jan-2006 : New file endian.c assigned to libdrhook.a
 #
 
 set -eu
 
 thisdir=$(pwd)
+
+alias cd='\cd'
+alias rm='\rm'
+alias cp='\cp'
+alias ls='\ls'
+alias ln='\ln'
+alias mv='\mv'
 
 TABLE_OF_CONTENTS="$thisdir/../TABLE_OF_CONTENTS"
 cat /dev/null > $TABLE_OF_CONTENTS
@@ -33,8 +49,8 @@ export SCRATCH=${SCRATCH:=/tmp}
 
 USAGE="make_tarball [-c cycle] [-d dbname] [-f tarfile] [-l libname] [-r rootdir]"
 
-Cycle=CY29R1
-DBs="CCMA ECMA ECMASCR PREODB"
+Cycle=CY30R1
+DBs="PREODB CCMA ECMA ECMASCR"
 Libs="drhook ifsaux odbsqlcompiler odb odbdummy odbmain odbport obstat mpi_serial emos ec scripts"
 #RootDir=/ccvobs
 RootDir=$(\cd ../.. >/dev/null 2>&1; pwd)
@@ -196,6 +212,8 @@ function libdrhook {
                "ifsaux/module/yommpi.F90" \
                "ifsaux/module/yomabrt.F90" \
                "ifsaux/module/f90_unix_*.F90" \
+               "ifsaux/module/ifcore.F90" \
+               "ifsaux/module/ifport.F90" \
                "ifsaux/module/yomhook.F90 ifsaux/module/yomoml.F90" \
                "ifsaux/module/yomwatch.F90" \
                "ifsaux/include/drhook.h" \
@@ -203,11 +221,14 @@ function libdrhook {
                "ifsaux/include/getstatm.h" \
                "ifsaux/include/crc.h" \
                "ifsaux/support/crc.c" \
+               "ifsaux/support/endian.c" \
                "ifsaux/support/*hook*.F90 ifsaux/support/*hook*.c" \
                "ifsaux/support/coml_binding.F90" \
                "ifsaux/utilities/get_thread_id.F90" \
                "ifsaux/utilities/get_max_threads.F90" \
-               "ifsaux/utilities/get*.c"
+               "ifsaux/utilities/gentrbk.F90" \
+               "ifsaux/utilities/get*.c" \
+               "ifsaux/utilities/addrdiff.c"
   do
     tarpipe $f
   done
@@ -228,7 +249,9 @@ function libifsaux {
       cat $TABLE_OF_CONTENTS >/dev/tty || :
       exit 1
     }
-    for f in abor1 cmoctmap sucmoctp suevents
+    for f in abor1 cmoctmap sucmoctp suevents \
+             sucma sucmad1 sucmad1p sucmad2 sucmaf sucmahfp sucmahop sucmbdfp sucmbdtp \
+	     suvnmb
     do
       cp $auto_intfb/$f.intfb.h $d || :
       [[ ! -f $d/$f.intfb.h ]] || chmod u+w $d/$f.intfb.h
@@ -236,7 +259,8 @@ function libifsaux {
   fi
   for f in     "ifsaux/module/distio.F90 ifsaux/module/ecsort.F90" \
                $(ls -C1 ifsaux/module/mpl_*.F90 | \
-                 egrep -v '^ifsaux/module(mpl_data_module)') \
+                 egrep -v '^ifsaux/module/(mpl_data_module)') \
+               "ifsaux/module/sdl_module.F90" \
                "ifsaux/module/strhandler.F90" \
                "ifsaux/module/yomerrtrap.F90 ifsaux/module/yomgstats.F90" \
                "ifsaux/include/grib_internal.h" \
@@ -248,12 +272,13 @@ function libifsaux {
                "ifsaux/support/mpe_locking.c" \
                "ifsaux/support/user_clock.F90" \
                "ifsaux/support/cptime.F ifsaux/support/timef.F" \
+               "ifsaux/support/clock.F" \
                "ifsaux/utilities/getheapstat.F90" \
                "ifsaux/utilities/getmemstat.F90" \
                "ifsaux/utilities/getmemvals.F90" \
                "ifsaux/utilities/iusrcl.F" \
                "ifsaux/utilities/jsort.F" \
-               "ifsaux/utilities/addrdiff.c ifsaux/utilities/rsort*.c" \
+               "ifsaux/utilities/*sort*.c" \
                "ifs/common/*.h" \
                "ifs/module/yomdb.F90" \
                "ifs/module/yomtvrad.F90" \
@@ -281,30 +306,13 @@ function libifsaux {
                "ifs/module/parlvly.F90 ifs/module/yomlvly.F90" \
                "ifs/module/yomstre.F90" \
                "ifs/setup/cmoctmap.F90 ifs/setup/sucmoctp.F90 ifs/setup/suevents.F90" \
-               "obsproc/common/*.h" \
-               "obsproc/namelist/*.h" \
-               "obsproc/module/*.F90" \
-               $(ls -C1 obsproc/control/*.F90 | \
-                 egrep -v '^obsproc/control/(sucmoctp|cmoctmap|suevents)') \
-               "obsproc/make_cma/*.F90" \
-               "obsort/module/yomseqno.F90" \
-               "obsort/module/parconst.F90" \
-               "obsort/module/yomkeys.F90" \
-               "obsort/module/yomparallel.F90" \
-               "obsort/module/yomper.F90" \
-               "obsort/module/yomstdin.F90" \
-               "obsort/module/yomvirt.F90" \
-               "obsort/module/yomwt.F90" \
-               "obsort/interface/*.h" \
-               "obsort/shared/*_setparam_obsort.F90" \
-               "obsort/util/gen_timeslot_data.F90" \
-               "obsort/util/include_file.F90" \
-               "obsort/util/ref_time.F90" \
-               "obsort/util/updcal2.F90"
+               "ifs/setup/sucma.F90 ifs/setup/sucmad1.F90 ifs/setup/sucmad1p.F90 ifs/setup/sucmad2.F90 ifs/setup/sucmaf.F90" \
+               "ifs/setup/sucmahfp.F90 ifs/setup/sucmahop.F90 ifs/setup/sucmbdfp.F90 ifs/setup/sucmbdtp.F90" \
+               "ifs/setup/suvnmb.F90"
   do
     tarpipe $f
   done
-  perms ifsaux ifs obsort obsproc
+  perms ifsaux ifs
 }
 
 function libodbsqlcompiler {
@@ -373,7 +381,8 @@ function libodbmain {
   echo "Creating contribution for $lib ..."
   typeset f
   for f in     "odb/tools/[A-Z]*.F90" \
-               "odb/tools/*.c"
+               "odb/tools/*.c" \
+               "odb/tools/*.F"
   do
     tarpipe $f
   done
@@ -481,7 +490,8 @@ function libddl {
 lastdir=""
 count=0
 grandtot=0
-tar_create="tar -c${Verbose}f"
+tar_create_verbose="tar -c${Verbose}f"
+tar_create="tar -cf"
 tar_update="tar -u${Verbose}f"
 tar_expand="tar -x${Verbose}f"
 tar_tblcont="tar -t${Verbose}f"
@@ -529,11 +539,11 @@ echo "*** The ODB distribution tarball creator ended on $(date)" # Not exactly t
 cp $TABLE_OF_CONTENTS $destdir || :
 
 cd $dir
-tarcmd="$tar_create"
+tarcmd="$tar_create_verbose"
 echo "$tarcmd $TarFile $subdir"
       $tarcmd $TarFile $subdir
 
-gzip -v $TarFile &
+gzip -9v $TarFile &
 pid_gzip=$!
 rm -rf $subdir &
 pid_rm=$!

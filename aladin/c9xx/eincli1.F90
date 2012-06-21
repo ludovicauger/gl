@@ -111,6 +111,7 @@ USE YOMOP    , ONLY : NCADFORM
 !     D. Giard 05-04-04 : update and cleaning, semi-envelope suppressed
 !     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
 !     JD. Gril 05-05-12 : add LMRT=true => NROTEQ/ZSINLA(1) = -2
+!     JD. Gril : 01-02-2006 Test for LMRT=.T. and NCADFORM=0 => abort
 !
 #endif
 
@@ -776,6 +777,9 @@ DO J=1,NDGLG+2
 ENDDO
 
 IF(NCADFORM == 0) THEN
+  IF (LMRT) THEN
+    CALL ABOR1('SUFRAME : Mercator Rot/Til and OLD CADRE not allowed !')
+  ENDIF
   ZSINLA(1)  = 0.0_JPRB              ! ex-NROTEQ
   ZSINLA(2)  = 0.0_JPRB              ! ex-ELONR
   ZSINLA(3)  = 0.0_JPRB              ! ex-ELATR

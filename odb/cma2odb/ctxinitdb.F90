@@ -558,7 +558,7 @@ endif
    
 !== Retrieval "DDRS" : two versions
 
-if ((LLdbifs .or. LLssa).or.(.not.LECMWF)) then
+if ((LLdbifs .or. LLssa).or.(.not.LECMWF).or.(LLtranslator)) then
   CALL next_context('DDRS', version=0) ! for READOBA
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'ddrdata'
@@ -654,9 +654,9 @@ if (LLtranslator) then
   enddo
 endif
 
-!== 'UPDATE_DDRS' view (only CCMA & ECMA involved)
+!== 'UPDATE_DDRS' view (only CCMA & ECMA/ECMASCRinvolved)
 
-if (LLtranslator .and. (LLCCMA .or. LLECMA)) then
+if (LLtranslator .and. (LLCCMA .or. LLECMA .or. LLECMASCR)) then
   CALL next_context('UPDATE_DDRS')
   do it=1,inumt
     ctx(idctx,it)%view(1)%name = 'update_ddrs'
@@ -808,7 +808,7 @@ if (LLtranslator .and. (LLECMASCR .or. LLECMA)) then
   enddo
 endif
 
-if (LLtranslator .and. LLECMA) then
+if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
   j = 2
   CALL next_context('UPDATE_HDR', version=j)
   do it=1,inumt
@@ -1106,10 +1106,10 @@ INTEGER(KIND=JPIM), save :: redun_nviews(7) = (/2,2,2,2,2,2,2/)
 INTEGER(KIND=JPIM), save :: sufger_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), save :: pertobs_uncorr_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), save :: pertobs_corr_nviews(1) = (/2/)
-INTEGER(KIND=JPIM), save :: thinn_nviews(7) = (/2,2,2,2,2,2,2/)
-INTEGER(KIND=JPIM), save :: pre_thinn_nviews(7) = (/2,2,2,2,2,2,2/)
-INTEGER(KIND=JPIM), save :: new_thinn_nviews(7) = (/1,1,1,2,2,1,1/)
-INTEGER(KIND=JPIM), save :: post_thinn_nviews(7) = (/2,2,2,2,2,2,2/)
+INTEGER(KIND=JPIM), save :: thinn_nviews(8) = (/2,2,2,2,2,2,2,2/)
+INTEGER(KIND=JPIM), save :: pre_thinn_nviews(8) = (/2,2,2,2,2,2,2,2/)
+INTEGER(KIND=JPIM), save :: new_thinn_nviews(8) = (/1,1,1,2,2,1,1,1/)
+INTEGER(KIND=JPIM), save :: post_thinn_nviews(8) = (/2,2,2,2,2,2,2,2/)
 INTEGER(KIND=JPIM), save :: conventional_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), save :: satem_nviews(1) = (/3/)
 INTEGER(KIND=JPIM), save :: satob_nviews(1) = (/3/)
@@ -1138,7 +1138,8 @@ if (cdretr == 'COMTC') then
       ctx(idctx,it)%view(2)%name = 'robody_tc'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
 
-      ctx(idctx,it)%view(1:2)%putdb = .FALSE.
+      ctx(idctx,it)%view(1)%putdb = .FALSE.
+      ctx(idctx,it)%view(2)%putdb = .TRUE.
     enddo ! do it=1,inumt
   endif
 

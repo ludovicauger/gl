@@ -209,7 +209,7 @@ pcma_9_driver(int method, /* ignored */
 
   rc = total_count *  sizeof(*packed_data);
 
- finish:
+  /*  finish: */
   if (!pbuf) FREE(packed_data);
 
   return rc;
@@ -248,7 +248,7 @@ upcma_9(double  cma[],     /* output :  double CMA[] */
 
   rc = endcma-stacma;
 
- finish:
+  /*  finish: */
 
   /* Upon successful completion returns no. of uint CMA-words unpacked */
 

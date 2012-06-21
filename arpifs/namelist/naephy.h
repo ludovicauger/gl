@@ -6,9 +6,12 @@ NAMELIST/NAEPHY/&
  &,     LEPCLD &
  &,     LAGPHY ,LEO3CH &
  &,     LWCOU  ,LWCOU2W, LBUD23,LEMETHOX,LERA40,LERAIN &
- &,     LVDFTRAC,LMFTRAC,NSTPW &
+ &,     LVDFTRAC,LMFTRAC,LECURR,NSTPW &
  &,     RSOUTW ,RNORTW ,RDEGREW &
- &,     RTHRFRTI
+ &,     RTHRFRTI &
+ &,     RCLDTOPP &
+ &,     NPHYINT &
+ &,     NEPHYS_PCFULL
 !     -----------------------------------------------------------------
 
 

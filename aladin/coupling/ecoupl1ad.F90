@@ -118,12 +118,16 @@ DO JGPBLKS=1,NGPBLKS
                 
         ICPL=0 
         DO JFL=1,YGFL%NUMFLDS 
-          IF (YGFLC(JFL)%LCOUPLING) THEN 
+          IF (YGFLC(JFL)%NCOUPLING==1) THEN 
             ICPL=ICPL+1 
             
             ZGT1GFL(IND,1:NFLEVG,ICPL)= &
              & GFLT1(JPROMA,1:NFLEVG,YGFLC(JFL)%MP1,JGPBLKS)
             GFLT1(JPROMA,1:NFLEVG,YGFLC(JFL)%MP1,JGPBLKS) = 0.0_JPRB
+          ELSEIF (YGFLC(JFL)%NCOUPLING==-1) THEN
+            ICPL=ICPL+1
+           
+            ZGT1GFL(IND,1:NFLEVG,ICPL)=YGFLC(JFL)%REFVALC
           ENDIF 
         ENDDO          
       ENDIF 
@@ -188,9 +192,9 @@ DO JGPBLKS=1,NGPBLKS
                 
         ICPL=0 
         DO JFL=1,YGFL%NUMFLDS 
-          IF (YGFLC(JFL)%LCOUPLING) THEN 
+          IF (.NOT.(YGFLC(JFL)%NCOUPLING==0)) THEN 
             ICPL=ICPL+1 
-            
+
             GFLT1(JPROMA,1:NFLEVG,YGFLC(JFL)%MP1,JGPBLKS)= &
              & ZGT1GFL(IND,1:NFLEVG,ICPL)   
           ENDIF 

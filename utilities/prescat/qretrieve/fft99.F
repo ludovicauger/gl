@@ -1,7 +1,7 @@
       SUBROUTINE FFT99(PX,PWORK,PTRIGS,KFAX,KDLON,KS)
 
 !**** *FFT99* - FOURIER TRANSFORMATIONS
-!               INTERFACE TO FFT991 OR RFFTMLT
+!               INTERFACE TO FFT992 OR RFFTMLT
 
 !     Purpose.
 !     --------
@@ -19,7 +19,7 @@
 !     Method.
 !     -------
 
-!     Externals.   FFT991,RFFTMLT
+!     Externals.   FFT992
 !     ----------
 
 !     Reference.
@@ -33,6 +33,7 @@
 !     Modifications.
 !     --------------
 !        Original : 87-12-10
+!        R. El Khatib 01-03-2006 : change to FFT992.
 !     ------------------------------------------------------------------
 
 
@@ -42,7 +43,7 @@
       REAL(KIND=8) PX(KDLON+2),PTRIGS(KDLON+2)
       REAL(KIND=8) PWORK((KDLON+2)*64)
 
-      CALL FFT991(PX,PWORK,PTRIGS,KFAX,1,KDLON+2,KDLON,1,KS)
+      CALL FFT992(PX,PTRIGS,KFAX,1,KDLON+2,KDLON,1,KS)
 
       RETURN
       END SUBROUTINE FFT99

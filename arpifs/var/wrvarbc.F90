@@ -37,7 +37,8 @@ USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
 USE yomct0  , ONLY : cnmexp
 USE yomana  , ONLY : nandat, nantim
-USE yomvarbc, ONLY : TYPE_VARBC, MPREDXCNT, APREDMEAN, APREDXCOV
+USE yomvarbc, ONLY : TYPE_VARBC, MPREDXCNT, APREDMEAN, APREDXCOV, &
+                    & MPREDXHST
 USE yomlun  , ONLY : nulout, nultmp
 USE yommp   , ONLY : myproc
 
@@ -86,7 +87,18 @@ IF (myproc==ioproc) THEN
 ! Predictor statistics
 
   WRITE(nultmp,*) MPREDXCNT, APREDMEAN, APREDXCOV
+  
+! FG departures histograms
 
+  DO jg = 1, kngroup
+    WRITE(nultmp,*) ydvarbc(jg)%nbufrid, &
+                  & ydvarbc(jg)%nsensor, &
+                  & ydvarbc(jg)%nchannl, &
+                  & ydvarbc(jg)%nparam, &
+                  & ydvarbc(jg)%ncount  
+    WRITE(nultmp,*) MPREDXHST(jg,:)
+  ENDDO
+  
   CLOSE(nultmp)
 
 ENDIF

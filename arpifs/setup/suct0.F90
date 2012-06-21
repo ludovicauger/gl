@@ -15,7 +15,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    NFRDHFD  ,NFRDHP   ,NFRCO    ,NPRGPEW  ,NPRINTLEV, &
  &                    NFRMASSCON         ,LNF      ,LFDBOP   ,LGRBOP   , &
  &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LAPRXPK  ,LTWOTL   , &
- &                    LARPEGEF_TRAJHR,                                   &
+ &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG              , &
  &                    LFPOS    ,LFPART2  ,LOPDIS   ,LREGETA  ,LSPRT    , &
  &                    LNHDYN   ,LCANARI  ,LOLDPP   ,LGUESS   ,LOBS     , &
  &                    LOBSC1   ,LOBSREF  ,LSIMOB   ,LELAM    ,LRPLANE  , &
@@ -28,7 +28,8 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    LPC_OLD  ,LTENC    ,LALLTC   ,RTENC    ,LAROME   , &
  &                    NINTERPTRAJ, NINTERPINCR     ,LSCREEN_OPENMP,&
  &                    NINTERPINCRORDER,  NINTERPINCRLIMIT, &
- &                    NINTERPTRAJORDER,  NINTERPTRAJLIMIT
+ &                    NINTERPTRAJORDER,  NINTERPTRAJLIMIT, &
+ &                    NFRCORM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,LVSPLIP
 USE YOMFPC   , ONLY : CFPFMT   ,LFPNHPD  ,LFPNHVD
@@ -157,6 +158,7 @@ USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 !   G. Desroziers and K. Yessad (sept 2005):
 !    - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !    - adapt option LTRAJHR to METEO-FRANCE configurations.
+!   16-Jan-2006 A. Alias Init. CLIMATE (NFRCORM)
 ! End Modifications
 !------------------------------------------------------------------
 #endif
@@ -334,6 +336,7 @@ IF (LECMWF) THEN
   LAPRXPK=.TRUE.
   LARPEGEF=.FALSE.
   LARPEGEF_TRAJHR=.FALSE.
+  LARPEGEF_TRAJBG=.FALSE.
   LGRBOP  =.TRUE.
   LFDBOP  =.TRUE.
   IF(NCONF == 1.AND.LOBSC1) THEN
@@ -390,7 +393,11 @@ IF (LECMWF) THEN
   NPISPS(1)=100000
   LCANARI=.FALSE.
   LNOBGON=.FALSE.
-  LGUESS=.TRUE.
+  IF (NCONF==131) THEN
+    LGUESS=.TRUE.
+  ELSE
+    LGUESS=.FALSE.
+  ENDIF
   IF(NCONF/100 == 1)THEN
     LBACKG=.TRUE.
   ELSE
@@ -432,6 +439,7 @@ ELSE
   LRUBC =.FALSE.
   LARPEGEF=.TRUE.
   LARPEGEF_TRAJHR=.TRUE.
+  LARPEGEF_TRAJBG=.TRUE.
   LAPRXPK=.FALSE.
   LFBDAP=.TRUE.
   IF (NARGS /= 0.OR.LFPART2) THEN
@@ -609,6 +617,8 @@ ELSE
   LVECADIN=.TRUE.
 ENDIF  
 
+NFRCORM=0
+
 !      ----------------------------------------------------------------
 !*       2.    Modifies default values.
 !              -----------------------
@@ -705,6 +715,7 @@ IF (LOBSC1) LSIMOB=.FALSE.
 IF (LSIMOB) NCNTVAR=1
 IF (NCONF == 801 .AND. LBACKG) NCNTVAR=2
 IF (NPRINTLEV > 0) LOPDIS = .TRUE.
+IF (NCONF == 701) LSPRT = .FALSE.
 
 IF (NCONF == 131) THEN
   LOBSREF = .TRUE.
@@ -854,6 +865,12 @@ IF (LARPEGEF_TRAJHR.AND.(.NOT.LARPEGEF)) THEN
    & 'SUCT0: if LARPEGEF_TRAJHR=.TRUE., LARPEGEF must be set to .TRUE.'
 ENDIF
 
+! * Use LARPEGEF_TRAJBG=T when LARPEGEF=F?
+IF (LARPEGEF_TRAJBG.AND.(.NOT.LARPEGEF)) THEN
+  WRITE (KULOUT,*) &
+   & 'SUCT0: if LARPEGEF_TRAJBG=.TRUE., LARPEGEF must be set to .TRUE.'
+ENDIF
+
 ! * Save T9 arrays in I/O buffer is mandatory in NHS tl ad models
 IF (LNHDYN.AND.LPC_OLD.AND.&
    & (ANY(SPREAD(NCONF,1,4) == (/401,501,601,801/)))) THEN  
@@ -915,6 +932,7 @@ WRITE(UNIT=KULOUT,FMT='('' NFRDHFG = '',I6,'' NFRDHFZ = '',I6,&
  & '' NFRDHFD = '',I6,'' NFRDHP = '',I6)')&
  & NFRDHFG,NFRDHFZ,NFRDHFD,NFRDHP  
 WRITE(UNIT=KULOUT,FMT='('' NFRCO = '',I6)') NFRCO
+WRITE(UNIT=KULOUT,FMT='('' NFRCORM = '',I6)') NFRCORM
 
 WRITE(KULOUT,*) ' NPOSTS =  ',NPOSTS(0),(NPOSTS(J),J=1,ABS(NPOSTS(0)))
 WRITE(KULOUT,*) ' NPISPS =  ',NPISPS(0),(NPISPS(J),J=1,ABS(NPISPS(0)))

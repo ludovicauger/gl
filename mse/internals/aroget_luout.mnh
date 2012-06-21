@@ -33,7 +33,7 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_ARO_INI_SURF, ONLY : NLUOUTARO
+USE MODD_IO_SURF_ARO, ONLY : NLUOUT
 !
 IMPLICIT NONE
 !
@@ -49,7 +49,7 @@ INTEGER,           INTENT(OUT) :: KLUOUT   ! Logical unit of output listing
 !-------------------------------------------------------------------------------
 !
 !
-KLUOUT=NLUOUTARO
+KLUOUT=NLUOUT
 !
 !-------------------------------------------------------------------------------
 !

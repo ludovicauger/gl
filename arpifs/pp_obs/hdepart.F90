@@ -35,7 +35,8 @@ SUBROUTINE HDEPART(KDOBS,KLEN,KDBDY,KMXBDY,KCDTYP_TOVS,&
 !     -------------
 !     Erik Andersson  01/04/99 : Original
 !     Antje Dethof    28/04/03 : Add bias correction for REO3 data
-!        Y.Tremolet    18-Feb-2005 Generate "truth" for identical twin exp
+!     Y.Tremolet    18-Feb-2005 Generate "truth" for identical twin exp
+!     N.Bormann       24/07/05 : Bias correction for limb radiances
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -117,6 +118,8 @@ DO JBODY=1,KMXBDY
       ZBIAS=ROBODY(IBODY,MDBTORB)
     ELSEIF(IIVNM == NVNUMB(68)) THEN   ! reo3
       ZBIAS=ROBODY(IBODY,MDBTORB)
+    ELSEIF(IIVNM == NVNUMB(79)) THEN   ! limb radiances
+      ZBIAS=ROBODY(IBODY,MDBTORB)
     ELSE
       ZBIAS=0.0_JPRB
     ENDIF
@@ -156,6 +159,8 @@ DO JBODY=1,KMXBDY
         ENDIF
       ENDIF
       
+      
+      
     ENDIF
 
 !*          Print current departure and obs value if very few obs.
@@ -192,6 +197,7 @@ DO JBODY=1,KMXBDY
     ELSE
       PHOFX(JOBS,JBODY)=ZDEP/ZOBSE
     ENDIF
+
 
   ENDDO
 ENDDO

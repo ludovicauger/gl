@@ -35,7 +35,8 @@ c
       do j=jfin,jmin,-1
           jp=j
           if (jp.gt.nm) jp=jp-nm
-          call ystbl (.false.,ybar,sbar,n,jp)
+          stop 'ystbl:dead code'
+c         call ystbl (.false.,ybar,sbar,n,jp)
           ps = DOT_PRODUCT (aux,sbar)
           r=ps
           alpha(jp)=r
@@ -55,7 +56,8 @@ c
       do j=jmin,jfin
           jp=j
           if (jp.gt.nm) jp=jp-nm
-          call ystbl (.false.,ybar,sbar,n,jp)
+          stop 'ystbl:dead code'
+c         call ystbl (.false.,ybar,sbar,n,jp)
           ps = DOT_PRODUCT (aux,ybar)
           r=alpha(jp)-ps
           aux%data = aux%data + r * sbar%data

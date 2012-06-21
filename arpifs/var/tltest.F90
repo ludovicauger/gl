@@ -27,7 +27,6 @@ USE YOMVRTL , ONLY: LTLINT
 USE YOMJG   , ONLY: LSUBBG
 USE YOMDIM  , ONLY: NSMAX, NMSMAX, NS1D,NFLEVG
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NGRBVAR
-USE YOMSP   , ONLY: SPA3, SPA2
 USE YOMVAR  , ONLY: NSIM4D, NITER4D, LJCDFI
 USE YOEPHY  , ONLY: LEPHYS
 USE YOPHNC  , ONLY: LETRAJP, LERADSW2
@@ -53,9 +52,9 @@ TYPE(spectral_field) :: YLSPTLM, YLSPNL0, YLSPNL1, YLSPDIF, YLSPERR
 LOGICAL :: llsub, lldfi, lltra,lltra_alti,lltra_surf, llphy, llpli, lltrap, llobs
 INTEGER(KIND=JPIM) :: iter4d,isim4d,istop,iter,jter,jf,js,jl,jdia
 INTEGER(KIND=JPIM) :: incs,incl,il,is
-REAL(KIND=JPRB) :: za,zd,ze
+REAL(KIND=JPRB) :: za,zd,zeps
 REAL(KIND=JPRB) :: ztlm(NVA3D+NVA2D), zerr(NVA3D+NVA2D,itermax)
-REAL(KIND=JPRB) :: zdia(NVA3D,idia,itermax),ZSP1(1,0)
+REAL(KIND=JPRB) :: zdia(NVA3D,idia,itermax)
 INTEGER(KIND=JPIM) :: indx(idia),ilev(idia)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -65,7 +64,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "chavarin.intfb.h"
 #include "cnt3.intfb.h"
 #include "cnt3tl.intfb.h"
-#include "copy_spa2spec.intfb.h"
+#include "state2spec.intfb.h"
 #include "addfgs.intfb.h"
 #include "restart_cnt3.intfb.h"
 #include "suaersn.intfb.h"
@@ -86,6 +85,7 @@ WRITE(NULOUT,*)'TLTEST ----------------------------------'
 
 ! Initialize
 ! -----------
+zeps=EPSILON(zeps)
 iter4d=NITER4D
 isim4d=NSIM4D
 llsub =LSUBBG
@@ -170,7 +170,7 @@ CALL CNT3
 LTRAJSAVE =.false.
 LTRAJRESET=.false.
 
-CALL COPY_SPA2SPEC(NVA3D,NVA2D,0,SPA3,SPA2,ZSP1,YLSPNL0)
+CALL STATE2SPEC(YLSPNL0)
 CALL SPECTRAL_NORM(YLSPNL0,'TLTEST NL 0')
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
 
@@ -187,18 +187,17 @@ CALL CHAVARIN(YLX)
 CALL CNT3TL
 LTLINT=.FALSE.
 
-CALL COPY_SPA2SPEC(NVA3D,NVA2D,0,SPA3,SPA2,ZSP1,YLSPTLM)
+CALL STATE2SPEC(YLSPTLM)
 CALL SPECTRAL_NORM(YLSPTLM,'TLTEST TL  ',ztlm)
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
 
 ! ---------------------------
 ! Loop over perturbation size
 ! ---------------------------
-za=SUM(ztlm(:))
-IF (za>EPSILON(za)) THEN
-  iter=itermax
-ELSE
+IF (ANY(ztlm(:)<=zeps)) THEN
   iter=1  ! Do only once if perturbation is zero.
+ELSE
+  iter=itermax
 ENDIF
 N1SDI=0
 
@@ -216,7 +215,7 @@ DO jter=1,iter
 
   CALL CNT3
 
-  CALL COPY_SPA2SPEC(NVA3D,NVA2D,0,SPA3,SPA2,ZSP1,YLSPNL1)
+  CALL STATE2SPEC(YLSPNL1)
 
 ! Calculate diagnostics
 ! ---------------------
@@ -252,14 +251,16 @@ WRITE(NULOUT,*)'TLTEST ----------------------------------'
 WRITE(NULOUT,*)'TLTEST End Loop'
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
 
-ze=SQRT(TINY(ze))
-ztlm(:)=MAX(ztlm(:),ze) ! makes ratio go wild if ztlm=0 and zerr/=0
-WRITE(NULOUT,*)'TLTEST               Vor        Div        ', &
- & 'Tem        Hum         O3       S.Pres'  
-DO jter=1,iter
-  zerr(:,jter)=zerr(:,jter)/ztlm(:)
-  WRITE(NULOUT,'(A,6(2X,ES9.3))')' TLTEST Rel Error:',zerr(:,jter)
-ENDDO
+IF (ANY(ztlm(:)<=zeps)) THEN
+  WRITE(NULOUT,*)'TLTEST Perturbation too small'
+ELSE
+  WRITE(NULOUT,*)'TLTEST               Vor        Div        ', &
+   & 'Tem        Hum         O3       S.Pres'  
+  DO jter=1,iter
+    zerr(:,jter)=zerr(:,jter)/ztlm(:)
+    WRITE(NULOUT,'(A,6(2X,ES9.3))')' TLTEST Rel Error:',zerr(:,jter)
+  ENDDO
+ENDIF
 
 DO jdia=1,idia
   WRITE(NULOUT,*)'TLTEST -----------------------------------------------'

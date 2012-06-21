@@ -57,7 +57,7 @@ pcma_2_count(unsigned int i_rmdi_1,
 
   rc = lenicma - (zero_count + rmdi_1_count + rmdi_2_count);
 
- finish:
+  /* finish: */
   return rc;
 }
 
@@ -165,7 +165,7 @@ pcma_2(unsigned int i_rmdi_1,
 
   rc = lenicma;
 
- finish:
+  /* finish: */
 
   /* Upon successful completion returns no. of uint CMA-words packed */
 
@@ -231,7 +231,7 @@ pcma_2_driver(int method, /* ignored */
 
   rc = total_count *  sizeof(*packed_data);
 
- finish:
+  /* finish: */
   if (!pbuf) FREE(packed_data);
 
   return rc;
@@ -312,7 +312,7 @@ upcma_2(int swp,
     swap8bytes_((double *)&icma[staicma], &len);
   }
 
- finish:
+  /* finish: */
 
   /* Upon successful completion returns no. of uint CMA-words unpacked */
 

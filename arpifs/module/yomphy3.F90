@@ -86,6 +86,53 @@ SAVE
 !               : AT THE LOWER CASE OF PADE FUNCTIONS FOR GASES.
 !       VNP(5,6): AU NUMERATEUR DES FONCTIONS DE PADE POUR LES GAZ.
 !               : AT THE UPPER CASE OF PADE FUNCTIONS FOR GASES.
+! Parameters for cloud model:
+!
+!   Notations:
+!     g      - asymmetry factor            (unscaled)
+!     k_abs  - mass absorption coefficient (delta-scaled)
+!     k_scat - mass scattering coefficient (delta-scaled)
+!     delta0 - unsaturated optical depth
+!     c_abs  - saturation factor for k_abs
+!     c_scat - saturation factor for k_scat
+!     iwc    - ice water content
+!     lwc    - liquid water content
+!
+!   First index of FCM arrays (FCM = Fitting parameters for Cloud Model)
+!   denotes spectral band:
+!     1      - solar
+!     2      - thermal
+!
+!   FCM_DEL_A(2)    : Critical value of delta0 for computation of c_abs.
+!   FCM_DEL_D(2)    : Critical value of delta0 for computation of c_scat.
+!   FCM_MU_A(2)     : Exponent mu for computation of c_abs.
+!   FCM_MU_D(2)     : Exponent mu for computation of c_scat.
+!   FCM_N_AI(2)     : Scaling exponent for iwc in k_abs.
+!   FCM_N_AL(2)     : Scaling exponent for lwc in k_abs.
+!   FCM_N_DI(2)     : Scaling exponent for iwc in k_scat.
+!   FCM_N_DL(2)     : Scaling exponent for lwc in k_scat.
+!   FCM_N_GI(2)     : Scaling exponent for iwc in g.
+!   FCM_N_GL(2)     : Scaling exponent for lwc in g.
+!   FCM_P_AI(2,0:3) : Pade coefficients in numerator for k_abs, ice.
+!   FCM_P_AL(2,0:3) : Pade coefficients in numerator for k_abs, liquid.
+!   FCM_P_DI(2,0:3) : Pade coefficients in numerator for k_scat, ice.
+!   FCM_P_DL(2,0:3) : Pade coefficients in numerator for k_scat, liquid.
+!   FCM_P_GI(2,0:3) : Pade coefficients in numerator for g, ice.
+!   FCM_P_GL(2,0:3) : Pade coefficients in numerator for g, liquid.
+!   FCM_Q_AI(2,1:3) : Pade coefficients in denominator for k_abs, ice.
+!   FCM_Q_AL(2,1:3) : Pade coefficients in denominator for k_abs, liquid.
+!   FCM_Q_DI(2,1:3) : Pade coefficients in denominator for k_scat, ice.
+!   FCM_Q_DL(2,1:3) : Pade coefficients in denominator for k_scat, liquid.
+!   FCM_Q_GI(2,1:3) : Pade coefficients in denominator for g, ice.
+!   FCM_Q_GL(2,1:3) : Pade coefficients in denominator for g, liquid.
+!   N_SPBAND        : Number of spectral bands.
+!   N_CLOUD_MODEL   : Version of cloud model:
+!                       0 - no dependency on iwc/lwc, mean saturation
+!                       1 - dependency on iwc/lwc, saturation based on
+!                           effective delta0 approach
+!   REXP_NEB        : Scaling exponent for cloud fraction in definition
+!                     of effective delta0.
+INTEGER(KIND=JPIM), PARAMETER :: N_SPBAND = 2
 
 REAL(KIND=JPRB) :: GCA(6)
 REAL(KIND=JPRB) :: GCB(6)
@@ -128,5 +175,28 @@ REAL(KIND=JPRB) :: GIREC1
 REAL(KIND=JPRB) :: GIREC2
 REAL(KIND=JPRB) :: GIREC3
 REAL(KIND=JPRB) :: GIREC4
+REAL(KIND=JPRB) :: FCM_DEL_A(N_SPBAND)
+REAL(KIND=JPRB) :: FCM_DEL_D(N_SPBAND)
+REAL(KIND=JPRB) :: FCM_MU_A(N_SPBAND)
+REAL(KIND=JPRB) :: FCM_MU_D(N_SPBAND)
+REAL(KIND=JPRB) :: FCM_N_AI(N_SPBAND)
+REAL(KIND=JPRB) :: FCM_N_AL(N_SPBAND)
+REAL(KIND=JPRB) :: FCM_N_DI(N_SPBAND)
+REAL(KIND=JPRB) :: FCM_N_DL(N_SPBAND)
+REAL(KIND=JPRB) :: FCM_N_GI(N_SPBAND)
+REAL(KIND=JPRB) :: FCM_N_GL(N_SPBAND)
+REAL(KIND=JPRB) :: FCM_P_AI(N_SPBAND,0:3)
+REAL(KIND=JPRB) :: FCM_P_AL(N_SPBAND,0:3)
+REAL(KIND=JPRB) :: FCM_P_DI(N_SPBAND,0:3)
+REAL(KIND=JPRB) :: FCM_P_DL(N_SPBAND,0:3)
+REAL(KIND=JPRB) :: FCM_P_GI(N_SPBAND,0:3)
+REAL(KIND=JPRB) :: FCM_P_GL(N_SPBAND,0:3)
+REAL(KIND=JPRB) :: FCM_Q_AI(N_SPBAND,1:3)
+REAL(KIND=JPRB) :: FCM_Q_AL(N_SPBAND,1:3)
+REAL(KIND=JPRB) :: FCM_Q_DI(N_SPBAND,1:3)
+REAL(KIND=JPRB) :: FCM_Q_DL(N_SPBAND,1:3)
+REAL(KIND=JPRB) :: FCM_Q_GI(N_SPBAND,1:3)
+REAL(KIND=JPRB) :: FCM_Q_GL(N_SPBAND,1:3)
+REAL(KIND=JPRB) :: REXP_NEB
 !     ------------------------------------------------------------------
 END MODULE YOMPHY3

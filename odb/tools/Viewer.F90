@@ -26,6 +26,7 @@ SUBROUTINE obsplot(h, dbname, pid, myproc, nproc, poolno, j1, j2, &
                     is_table, is_pipe, output, &
                     numsetvar, setvar, pvalues, has_reporter, &
                     LLopen_file, LLclose_file, LLappend, LLinform_progress, &
+                    LLrad2deg, &
                     latitude, longitude, color, llc_idx, &
                     nickname3, value_min, value_max, scale)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
@@ -37,7 +38,7 @@ REAL(KIND=JPRB),           intent(in) :: pvalues(numsetvar)
 logical,          intent(in) :: is_table, is_pipe, has_reporter
 character(len=*), intent(inout) :: plotview
 character(len=*), intent(in) :: cview, output
-logical, intent(in) :: LLopen_file, LLclose_file, LLappend, LLinform_progress
+logical, intent(in) :: LLopen_file, LLclose_file, LLappend, LLinform_progress, LLrad2deg
 REAL(KIND=JPRB), POINTER :: latitude(:), longitude(:), color(:)
 INTEGER(KIND=JPIM), intent(in) :: llc_idx(3)
 REAL(KIND=JPRM), intent(in) :: value_min, value_max, scale(0:5)
@@ -54,6 +55,7 @@ logical kolor_map
 END FUNCTION get_kolor_map
 END INTERFACE
 
+!=================================================================================================
 
 REAL(KIND=JPRB), allocatable :: A_matrix(:,:)
 REAL(KIND=JPRB) :: A_buffer(10)
@@ -62,7 +64,7 @@ INTEGER(KIND=JPIM), parameter :: kmaxstrlen = 32
 
 character(len=kmaxstrlen), allocatable ::ctables(:), cviews(:)
 INTEGER(KIND=JPIM) :: ntables, nviews, nall
-INTEGER(KIND=JPIM) :: maxcols, offset, jj, jfirst
+INTEGER(KIND=JPIM) :: maxcols, offset, jj, jfirst, isign
 
 INTEGER(KIND=JPIM) :: h, npools, poolno, idx_poolno, lenview, idx_view
 INTEGER(KIND=JPIM) :: i, j, rc, idx_assign, npermcnt, npermcnt_saved
@@ -70,7 +72,7 @@ INTEGER(KIND=JPIM) :: channel = -1
 INTEGER(KIND=JPIM) :: k, nrows, ncols, nalloc, jdx, tmpsize, jlen, nprint
 INTEGER(KIND=JPIM) :: jrows, jnext, jch, jcol, nchunks, nbytes
 INTEGER(KIND=JPIM) :: jpool, jp1, jp2, io_pe, nrows_total
-logical LLopen_file, LLclose_file, LLinform_progress, LLappend
+logical LLopen_file, LLclose_file, LLinform_progress, LLappend, LLrad2deg
 logical, allocatable :: LLperm_poolmask(:)
 INTEGER(KIND=JPIM), allocatable :: iperm_poolmask(:)
 INTEGER(KIND=JPIM) :: numargs
@@ -129,6 +131,11 @@ is_pipe = (trim(env) == 'pipe' .or. trim(env) == ' ' .or. trim(env) == 'batch')
 
 CALL codb_getenv('ODB_VIEWER_PLOTFILE_APPEND', env)
 LLappend = (env == '1')
+
+call codb_getenv('ODB_VIEWER_RAD2DEG', env)
+LLrad2deg = (env == '1' .or. env == '2')
+isign = 1
+if (env == '2') isign = -1
 
 if (is_pipe) then
   call system('/bin/rm -f '//trim(output)//'/RecoverY')
@@ -526,8 +533,8 @@ FOREVER: do
           endif
         endif
         if (has_latlon) then
-          llc_idx(1) = idx(1)
-          llc_idx(2) = idx(2)
+          llc_idx(1) = isign * idx(1)
+          llc_idx(2) = isign * idx(2)
           llc_idx(3) = idx(3)
         endif
 
@@ -564,6 +571,7 @@ FOREVER: do
                &trim(output), &
                &numsetvar, setvar, zvalues, has_reporter,&
                &LLopen_file, LLclose_file, LLappend, LLinform_progress, &
+               &LLrad2deg, &
                &latitude, longitude, color, llc_idx,&
                &nickname3, value_min,value_max, scale)
             endif
@@ -621,6 +629,7 @@ FOREVER: do
              &trim(output), &
              &numsetvar, setvar, zvalues, has_reporter,&
              &LLopen_file, LLclose_file, LLappend, LLinform_progress, &
+             &LLrad2deg, &
              &dummy,dummy,dummy,llc_idx,&
              &nickname3, value_min,value_max, scale)
             rc = ODB_release(h, jpool)
@@ -750,8 +759,8 @@ FOREVER: do
           endif
         endif
         if (has_latlon) then
-          llc_idx(1) = idx(1)
-          llc_idx(2) = idx(2)
+          llc_idx(1) = isign * idx(1)
+          llc_idx(2) = isign * idx(2)
           llc_idx(3) = idx(3)
         endif
 
@@ -788,6 +797,7 @@ FOREVER: do
                &trim(output), &
                &numsetvar, setvar, zvalues, has_reporter, &
                &LLopen_file, LLclose_file, LLappend, LLinform_progress, &
+               &LLrad2deg, &
                &latitude, longitude, color, llc_idx, &
                &nickname3, value_min,value_max, scale)
             endif
@@ -846,6 +856,7 @@ FOREVER: do
              &trim(output), &
              &numsetvar, setvar, zvalues, has_reporter, &
              &LLopen_file, LLclose_file, LLappend, LLinform_progress, &
+             &LLrad2deg, &
              &dummy,dummy,dummy,llc_idx,&
              &nickname3, value_min,value_max, scale)
             rc = ODB_release(h, jpool)
@@ -1055,6 +1066,7 @@ SUBROUTINE obsplot(h, dbname, pid, myproc, nproc, poolno, j1, j2, &
                     is_table, is_pipe, output, &
                     numsetvar, setvar, pvalues, has_reporter, &
                     LLopen_file, LLclose_file, LLappend, LLinform_progress, &
+                    LLrad2deg, &
                     latitude, longitude, color, llc_idx, &
                     nickname3, value_min,value_max, scale)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
@@ -1072,7 +1084,7 @@ REAL(KIND=JPRB),           intent(in) :: pvalues(numsetvar)
 logical,          intent(in) :: is_table, is_pipe, has_reporter
 character(len=*), intent(inout) :: plotview
 character(len=*), intent(in) :: cview, output
-logical, intent(in) :: LLopen_file, LLclose_file, LLappend, LLinform_progress
+logical, intent(in) :: LLopen_file, LLclose_file, LLappend, LLinform_progress, LLrad2deg
 REAL(KIND=JPRB), POINTER :: latitude(:), longitude(:), color(:)
 INTEGER(KIND=JPIM), intent(in) :: llc_idx(3)
 REAL(KIND=JPRM), intent(in) :: value_min, value_max, scale(0:5)
@@ -1107,9 +1119,16 @@ REAL(KIND=JPRB)                    :: ZHOOK_HANDLE
 ! rad2deg(x) = 0.01745329251994329512_JPRB * x
 ! deg2rad(x) = 57.295779513082323_JPRB * x
 REAL(KIND=JPRB) :: RAD2DEG, x
-RAD2DEG(x) = 57.295779513082323_JPRB * x
+!RAD2DEG(x) = 57.295779513082323_JPRB * x
+REAL(KIND=JPRB) :: RPI, RADIANS, RDEGREE
+RAD2DEG(x) = RDEGREE * x
 
 IF (LHOOK) CALL DR_HOOK('OBSPLOT',0,ZHOOK_HANDLE)
+
+!-- Consistent with obsproc/control/sunumc.F90
+RPI    =2.0_JPRB*ASIN(1.0_JPRB)
+RADIANS=RPI/180._JPRB
+RDEGREE=180._JPRB/RPI
 
 LLP = ((myproc == 1) .and. (LLopen_file) .and. h > 0 .and. .not.LLinform_progress)
 
@@ -1129,7 +1148,7 @@ if (h > 0) then
   rc = ODB_varindex(h, plotview, names(1:2), idx(1:2))
   has_coord = (idx(1) > 0.and. idx(2) > 0)
 else
-  has_coord = (llc_idx(1) > 0.and. llc_idx(2) > 0)
+  has_coord = (abs(llc_idx(1)) > 0 .and. abs(llc_idx(2)) > 0)
 endif
 
 if (.not. has_coord) then
@@ -1225,17 +1244,20 @@ CALL ODBMP_global('SUM', nrglb)
 
 nrows_saved = sum(nrglb(:))
 
-call codb_getenv('ODB_VIEWER_RAD2DEG', env)
-if (env == '1') then
-  if (LLP) &
-      write(0,*)"*** Warning: Converting (lat,lon) from radians to degrees"
-  do j=1,nrows
-    d(j,idx(1)) = RAD2DEG(d(j,idx(1)))
-    d(j,idx(2)) = RAD2DEG(d(j,idx(2)))
-  enddo
-else
-  if (LLP) &
-      write(0,*)"*** Warning: Assuming (lat,lon) are already in degrees"
+if (LLrad2deg) then
+  if (h > 0 .or. &
+      (h == 0 .and. llc_idx(1) > 0 .and. llc_idx(2) > 0) &  ! Means: ODB_print did NOT convert (lat,lon) to degrees :-)
+     )then
+!    if (LLP) &
+!        write(0,*)"*** Warning: Converting (lat,lon) from radians to degrees"
+    do j=1,nrows
+      d(j,idx(1)) = RAD2DEG(d(j,idx(1)))
+      d(j,idx(2)) = RAD2DEG(d(j,idx(2)))
+    enddo
+  endif
+!else
+!  if (LLP) &
+!      write(0,*)"*** Warning: Assuming (lat,lon) are already in degrees"
 endif
 
 tol(1) = 0.1_JPRB
@@ -1470,8 +1492,15 @@ endif
 write(1) text
 
 !-- Legend: header + min/max & scaling values
-write(1) nickname3
-iscale = int(scale(0))
+if (nickname3 /= ' ') then
+  write(1) nickname3
+  iscale = int(scale(0))
+else
+  call codb_getenv('ODB_VIEWER_TEXT_3',text)
+  if (text == '<EMPTY>') text = ' '
+  write(1) text
+  iscale = -1
+endif
 write(1) value_min, value_max, iscale
 write(1) scale(1:5)
 

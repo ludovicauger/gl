@@ -31,6 +31,7 @@ type strucstatsoft
                                       !   9=is not fg-rejected
   integer :: nbtyp,nbpar,nbins,nbitm  ! number of types,params,instruments,
                                       ! items (999=any)
+  integer :: nbchannels               ! number of channels included in statistics
   integer :: nbbufrtyp                ! number of BUFR types
   integer, dimension(:), pointer :: typ       ! selected types
   integer, dimension(:), pointer :: bufrtyp   ! selected types as BUFR
@@ -38,7 +39,8 @@ type strucstatsoft
   integer, dimension(:), pointer :: bufrpar   ! selected parameters as BUFR
   integer, dimension(:), pointer :: instrum   ! selected instruments
   integer, dimension(:), pointer :: itm       ! selected items (index in rfbk)
-  real, dimension(:,:,:), pointer :: stat     ! actual statistics
+  logical, dimension(:), pointer :: channel   ! selected channels
+  real, dimension(:,:,:,:,:), pointer :: stat     ! actual statistics
               ! the stat index meaning depends on the kind.
               ! for (1)rms profile : (PressBinIndex,ItemIndex,StatIndex)
               ! for (2)histogram : (1,ItemIndex,StatIndex)
@@ -47,7 +49,7 @@ type strucstatsoft
               ! for (4)geopoints : not used
               ! for (5)timeprofile : (timeBinIndex,ItemIndex,StatIndex)
               ! for (6)autocov : (DistBinIndex,ItemIndex,StatIndex)
-  integer, dimension(:,:), pointer :: pop   ! population of each class
+  integer, dimension(:,:,:,:), pointer :: pop   ! population of each class
               ! for (1)rms profile : (PressBinIndex,ItemIndex)
               ! for (2)histogram : (valBinIndex,ItemIndex)
               ! for (3)usagechart : ({tot,pas,blk,fail,used,varqc},ItemIndex)
@@ -55,16 +57,24 @@ type strucstatsoft
               ! for (5)timeprofile : (timeBinIndex,ItemIndex)
               ! for (6)autocov : (distBinIndex,ItemIndex)
   real :: sizebin   ! stat bin size (required for histogram only)
+  real :: sizebin2  ! for second dimension (optional)
+  real :: sizebin3  ! for third dimension (optional)
   real :: refval   ! for histogram, stat central bin value
                    ! for timeprofile, initial time of period (modulo totaltime)
                       ! default=0 (optional)
+  real :: refval2  ! for second dimension (optional)
+  real :: refval3  ! for third dimension (optional)
   integer :: nbbin  ! number of bins (optional for histogram or rmsplot)
                     !   for histogram : default=40
                     !   for rmsplot : if specified, triggers stratification
                     !       by obs index in report (i.e. radiance channel index)
                     !       rather than by pressure bins.
+  integer :: nbbin2 ! for second dimension (optional)
+  integer :: nbbin3 ! for third dimension (optional)
   integer :: coorditem  !item used as bin coordinate (0=default behaviour)
                         !this is an index in rfbk                  
+  integer :: coorditem2 !for second dimension (optional)
+  integer :: coorditem3 !for third dimension (optional)
   character (len=40) :: areatag      ! area name string if available
   logical :: ispeed    ! true if speed of vector is considered
   logical :: isvect    ! true if vector departures are considered

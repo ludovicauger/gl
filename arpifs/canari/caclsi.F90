@@ -1,4 +1,4 @@
-SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PSPT,PGM,PGP)
+SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PSPT,PGM,PGP)
 
 !****-------------------------------------------------------------------
 !****   CACLSI : ROUTINE EFFECTUANT L'INITIALISATION DE TABLEAUX
@@ -11,12 +11,14 @@ SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PSPT,PGM,PGP)
 !        M. Tudor : 2003-10-21 change args in ACHMT, reintroduce LSOLV
 !        Y. Bouteloup : 2005-01-19 add PLT and PIT in input to initialise ZQL and ZQI
 !        Modified 04-02-06: Y. Seity : new arguments to GPRCP
+!        Y. Bouteloup : 2005-12-25 add PRT and PST in input to initialise ZQR and ZQS
 !****-------------------------------------------------------------------
 !*** Arguments d'entree :
 !*** ------------------
 !               KNBPT  : dimensionnement horizontal utile
 !               KPROMA : surdimensionnement horizontal
-!               PUT,PVT,PTT,PQT,PLT,PIT,PSPT : parties des champs u,v,t,q,ps
+!               PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PSPT : 
+!                  parties des champs u,v,t,qv,ql,qi,qr,qs,ps
 !               PGM : partie du champ GM (facteur d'echelle)
 !               PGP : tableau global pour les champs en points de grille
 
@@ -75,6 +77,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLT(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIT(KPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT(KPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PST(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KNBPT) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP(KPROMA,NGP) 
@@ -186,6 +190,8 @@ DO JLEV = 1 , NFLEVG
     ZQ(JROF,JLEV)  = PQT(JROF,JLEV)
     ZQL(JROF,JLEV) = PLT(JROF,JLEV)
     ZQI(JROF,JLEV) = PIT(JROF,JLEV)
+    ZQR(JROF,JLEV) = PRT(JROF,JLEV)
+    ZQSN(JROF,JLEV)= PST(JROF,JLEV)
     ZU(JROF,JLEV)  = PUT(JROF,JLEV) * PGM(JROF)
     ZV(JROF,JLEV)  = PVT(JROF,JLEV) * PGM(JROF)
   ENDDO
@@ -204,7 +210,9 @@ DO JROF = 1 , KNBPT
 ENDDO
 
 ! Calcul de R, CP et KAPPA.
-CALL GPRCP(KPROMA,1,KNBPT,NFLEVG,ZQ,ZQI,ZQL,ZQR,ZQSN,ZQG,ZCP,ZR,ZKAP)
+CALL GPRCP(KPROMA,1,KNBPT,NFLEVG, &
+ & PQ=ZQ,PQI=ZQI,PQL=ZQL,PQR=ZQR,PQS=ZQSN,PQG=ZQG, &
+ & PCP=ZCP,PR=ZR,PKAP=ZKAP)
 
 ! Calcul du geopotentiel par rapport a la surface a tous les niveaux
 CALL GPGEO(KPROMA,1,KNBPT,NFLEVG,ZPHIH,ZPHIF,ZT,ZR,ZLNPR,ZALPH)

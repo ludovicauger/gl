@@ -40,7 +40,7 @@
 !
 USE MODI_FMREAD
 !
-USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT, NMASDEV
+USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT, NMASDEV, CFILETYPE
 !
 !
 IMPLICIT NONE
@@ -61,7 +61,7 @@ INTEGER           :: IMASDEV        ! MESONH version
 
 !-------------------------------------------------------------------------------
 !
-IF (HREC(1:4)=='BUDC') THEN
+IF (HREC(1:4)=='BUDC' .OR. HREC(1:7)=='CH_EMIS') THEN
 !
   IF (NMASDEV<=45) THEN
     OFIELD = .FALSE.
@@ -69,16 +69,21 @@ IF (HREC(1:4)=='BUDC') THEN
   END IF
 END IF
 
-CALL FMREAD(CFILE,HREC,COUT,ILEN,OFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+IF (HREC(1:9)=='ECOCLIMAP') THEN
+!
+  IF (NMASDEV<=46) THEN
+    OFIELD = .TRUE.
+    RETURN
+  END IF
+END IF
 
-   IF (KRESP /=0) THEN
-      WRITE(NLUOUT,*) ' '
-      WRITE(NLUOUT,*) 'WARNING'
-      WRITE(NLUOUT,*) '-------'
-      WRITE(NLUOUT,*) ' '
-      WRITE(NLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
-      WRITE(NLUOUT,*) 'default value may be used, who knows???'
-      WRITE(NLUOUT,*) ' '
-   ENDIF
+IF (CFILETYPE=='LFI') THEN
+  CALL FMREAD(CFILE,HREC,COUT,ILEN,OFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+ELSEIF (CFILETYPE=='LFA') THEN
+  print*, 'ajouter la routine pour lire un logique dans un LFA'
+  STOP
+END IF
+!
+CALL ERROR_READ(NLUOUT,HREC,KRESP)
 !-------------------------------------------------------------------------------
 END SUBROUTINE READ_SURFL0_ARO

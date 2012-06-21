@@ -1,4 +1,4 @@
-SUBROUTINE ETRANSDIR_JBAD(KSCALE,PGP,PSPA3,PSPA2,PSPA1)
+SUBROUTINE ETRANSDIR_JBAD(KSCALE,PSPA3,PSPA2,PSPA1,PGP3,PGP2)
 
 !**** *ETRANSDIR_JBAD * - Direct transforms for control vector Jb - adjoint
 
@@ -11,10 +11,12 @@ SUBROUTINE ETRANSDIR_JBAD(KSCALE,PGP,PSPA3,PSPA2,PSPA1)
 !     Explicit arguments : 
 !     --------------------
 !        KSCALE  : wavelet scale
-!        PGP     : gridpoint data (output)
 !        PSPA3   : 3D spectral data (input)
 !        PSPA2   : 2D spectral data (input)
 !        PSPA1   : 1D spectral data (input)
+!        PGP3    : 3D grid point data (output)
+!        PGP2    : 2D grid point data (output)
+
 !        Called by CVARGPAD.
 
 !     Externals.
@@ -36,12 +38,14 @@ SUBROUTINE ETRANSDIR_JBAD(KSCALE,PGP,PSPA3,PSPA2,PSPA1)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFTHER   ,NFLSUR   ,NSPEC2   ,NPROMA   ,NFLEVG   ,NUNDEFLD ,&
+USE YOMDIM   , ONLY : NFTHER   ,NFLSUR   ,NSPEC2   ,NPROMA   ,NFLEVG   ,&
  & NFLEVL
 USE YOMCVA   , ONLY : NVA3D, NVA2D, NVA1D
-USE YOM_YGFL , ONLY : YGFL, YQ
 USE YOMMP     ,ONLY : NBSETLEV ,NBSETSP
 USE YOMLUN   , ONLY : NULOUT
+USE YOMJG    , ONLY : N_SPJB_VARS, SPJB_VARS_INFO
+USE YOMGRB   , ONLY : NGRBQ
+
 
 !     ------------------------------------------------------------------
 
@@ -51,26 +55,26 @@ IMPLICIT NONE
 
 ! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP  (:,:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP2  (:,:,:), PGP3 (:,:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA3(NFLSUR,NSPEC2,NVA3D)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA2(       NSPEC2,NVA2D)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPA1(NFLSUR,       NVA1D)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IOFF,IOFFLEV,IVOR,IDIV,IT,IQ,IO3,ISP
+LOGICAL            :: LL_SPQ
+INTEGER(KIND=JPIM) :: IOFF,IOFFLEV, JFIELD, JGFL, IRKQ
 INTEGER(KIND=JPIM), ALLOCATABLE :: IVSETSC(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPSCA(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPVOR(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPDIV(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZMEANU(:), ZMEANV(:)
-
+REAL(KIND=JPRB), ALLOCATABLE ::  ZGP(:,:,:)
 INTERFACE
 #include "edir_transad.h"
 END INTERFACE
 
-#include "gp_offsets.intfb.h"
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -80,25 +84,38 @@ IF (LHOOK) CALL DR_HOOK('ETRANSDIR_JBAD',0,ZHOOK_HANDLE)
 !     -----------------------------------
 !*    1. Miscellaneous consistency checks
 !     -----------------------------------
+!!!First get some information
+LL_SPQ=.FALSE.
+JGFL=0
+DO JFIELD=1,N_SPJB_VARS
+ IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPGFL) THEN
+  JGFL=JGFL+1
+  IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBQ) THEN
+   LL_SPQ=SPJB_VARS_INFO(JFIELD)%L_IN_SPGFL
+   IRKQ=JGFL ! Rank of Q among the GFLs included in the control v.
+  ENDIF
+ ENDIF
+ENDDO
 
 IF (KSCALE /= 0) THEN
 !cf waiting for Alex and Loik (and someone nice to code all this...)
-  CALL ABOR1('ETRANSDIR_JBAD: LAM wavelets not yet supported')
+  CALL ABOR1('ETRANSDIR_JB: LAM wavelets not yet supported')
 ENDIF
-IF (.NOT.YQ%LSPJB) THEN
+IF (.NOT. LL_SPQ) THEN
 ! if Q were gridpoint, then it should not be transformed below but simply copied
-  CALL ABOR1('ETRANSDIR_JBAD: Spectral Q in Jb required')
+  CALL ABOR1('ETRANSDIR_JB: Spectral Q in Jb required')
 ENDIF
-IF (YGFL%NUMSPFLDSJB /= 1) THEN
-  WRITE(NULOUT,*) ' YGFL%NUMSPFLDSJB = ',YGFL%NUMSPFLDSJB,' SUSPICIOUS '
-  CALL ABOR1('ETRANSDIR_JBAD: Unexpected number of spectral GFL variables in Jb')
+IF (JGFL /= 1) THEN
+  WRITE(NULOUT,*) ' Number of GFL fields in Jb = ',JGFL,' SUSPICIOUS '
+  CALL ABOR1('ETRANSDIR_JB: Unexpected number of spectral GFL variables in Jb')
 ENDIF
-IF (SIZE(PSPA3,3) < 2+NFTHER+YQ%MPSPJB) THEN
+IF (SIZE(PSPA3,3) < 2+NFTHER+JGFL) THEN
   WRITE(NULOUT,*) ' Third dimension of PSPA3 is ',SIZE(PSPA3,3),' while it should '&
-   &'at least be ',2+NFTHER+YQ%MPSPJB
-  CALL ABOR1('ETRANSDIR_JBAD: Too few spectral fields declared in Jb buffer ')
+   &'at least be ',2+NFTHER+JGFL
+  CALL ABOR1('ETRANSDIR_JB: Too few spectral fields declared in Jb buffer ')
 ENDIF
-IF (NVA1D < 2) CALL ABOR1('ETRANSDIR_JBAD: nva1d too small ')
+IF (NVA1D < 2) CALL ABOR1('ETRANSDIR_JB: nva1d too small ')
+
 
 !     -----------------------------------
 !*    2. Allocations for local arrays
@@ -110,6 +127,9 @@ IF (NVA1D < 2) CALL ABOR1('ETRANSDIR_JBAD: nva1d too small ')
 ALLOCATE(ZSPSCA(4*NFLEVL+1,NSPEC2))
 ALLOCATE(ZMEANU(NFLEVL))
 ALLOCATE(ZMEANV(NFLEVL))
+
+!allocate ZGP w/ respect to the dimensions of PGP2 and PGP3 
+ALLOCATE(ZGP(SIZE(PGP3,1),SIZE(PGP3,2)+SIZE(PGP2,2),SIZE(PGP3,3)))
 
 ALLOCATE(IVSETSC(4*NFLEVL+1))
 
@@ -134,7 +154,7 @@ IVSETSC(IOFFLEV+1:IOFFLEV+NFLEVL) = NBSETLEV(1:NFLEVL)
 ! specific humidity
 IOFFLEV = IOFFLEV + NFLEVL
 IOFF = 2+NFTHER
-ZSPSCA(IOFFLEV+1:IOFFLEV+NFLEVL,:) = PSPA3(1:NFLEVL,:,IOFF+YQ%MPSPJB)
+ZSPSCA(IOFFLEV+1:IOFFLEV+NFLEVL,:) = PSPA3(1:NFLEVL,:,IOFF+IRKQ)
 IVSETSC(IOFFLEV+1:IOFFLEV+NFLEVL) = NBSETLEV(1:NFLEVL)
 ! surface pressure
 IOFFLEV = IOFFLEV + NFLEVL
@@ -150,27 +170,38 @@ ZMEANV(:) = PSPA1(:,2)
 !     -----------------------------------
 
 CALL EDIR_TRANSAD(PSPSCALAR=ZSPSCA(:,:),&
-   & KPROMA=NPROMA,KVSETSC=IVSETSC,PGP=PGP(:,:,:))
+   & KPROMA=NPROMA,KVSETSC=IVSETSC,PGP=ZGP(:,:,:))
 
 !     -----------------------------------------------------------
-!*    5. No copy back into output needed: PGP should just be fine
+!*    5. copy ZGP content into outputs PGP2 and PGP3
 !     -----------------------------------------------------------
 
-! in the PGP output, care must be taken that all fields are stored according to gp_offsets
-! which is called by cvargptl/ad
-! we check this here for security as well (what an incredibly bug-proof code ...)
+!B.C no more GP_OFFSETS => no more check (will have to fix that)
 
-CALL GP_OFFSETS (IVOR, IDIV, IT, IQ, IO3, ISP)
-IF ((IVOR/=1).OR.(IDIV/=1+NFLEVG).OR.(IT/=1+2*NFLEVG).OR.(IQ/=1+3*NFLEVG).OR.&
- &(IO3/=NUNDEFLD).OR.(ISP/=1+4*NFLEVG)) THEN
-  CALL ABOR1('ETRANSDIR_JBAD: Probably bad addresses into PGP - ejgnrgg* would fail ')
-ENDIF
+
+     !! in the PGP output, care must be taken that all fields are stored according to gp_offsets
+     ! which is called by cvargptl/ad
+     ! we check this here for security as well (what an incredibly bug-proof code ...)
+
+!CALL GP_OFFSETS (IVOR, IDIV, IT, IQ, IO3, ISP)
+!IF ((IVOR/=1).OR.(IDIV/=1+NFLEVG).OR.(IT/=1+2*NFLEVG).OR.(IQ/=1+3*NFLEVG).OR.&
+! &(IO3/=NUNDEFLD).OR.(ISP/=1+4*NFLEVG)) THEN
+!  CALL ABOR1('ETRANSDIR_JBAD: Probably bad addresses into PGP - ejgnrgg* would fail ')
+!ENDIF
+
+
+!     Copy from ZGP into output arrays
+
+PGP3(:,1:NFLEVG*NVA3D,:) = ZGP(:,1:NFLEVG*NVA3D,:)
+PGP2(:,1:NVA2D,:) = ZGP(:,NFLEVG*NVA3D+1:NFLEVG*NVA3D+NVA2D,:)
+
 
 IF (ALLOCATED(ZSPVOR)) DEALLOCATE(ZSPVOR)
 IF (ALLOCATED(ZSPDIV)) DEALLOCATE(ZSPDIV)
 IF (ALLOCATED(ZSPSCA)) DEALLOCATE(ZSPSCA)
 IF (ALLOCATED(ZMEANU)) DEALLOCATE(ZMEANU)
 IF (ALLOCATED(ZMEANV)) DEALLOCATE(ZMEANV)
+IF (ALLOCATED(ZGP))    DEALLOCATE(ZGP)
 
 IF (ALLOCATED(IVSETSC)) DEALLOCATE(IVSETSC)
 

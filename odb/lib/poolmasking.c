@@ -171,6 +171,7 @@ void
 codb_toggle_poolmask_(const int *handle, const int *onoff, int *oldvalue)
 {
   /* Disable/enable poolmask testing w/o touching poolmask[] itself */
+  /* Note: thread specific, thus thread safe */
   ODB_PoolMask *pm = ODB_get_poolmask_by_handle(*handle);
   if (oldvalue) *oldvalue = -1; /* undefined */
   if (pm) {

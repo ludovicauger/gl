@@ -158,7 +158,7 @@ C********************* end data input.
 
 C Compute air density at each level
 
-      CALL inter1(nz,z,airlev,nd,zd,airnew)
+      CALL ch_inter1(nz,z,airlev,nd,zd,airnew)
 
 C Compute column increments on standard z-grid.  
 

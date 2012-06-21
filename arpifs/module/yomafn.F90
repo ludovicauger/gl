@@ -242,6 +242,8 @@ TYPE(FPDSPHY) :: GFP_ASEA  !Marine aerosols
 TYPE(FPDSPHY) :: GFP_ALAN  !Continental aerosols
 TYPE(FPDSPHY) :: GFP_ASOO  !Carbone aerosols
 TYPE(FPDSPHY) :: GFP_ADES  !Desert aerosols
+TYPE(FPDSPHY) :: GFP_ASUL  !Sulfate aerosols
+TYPE(FPDSPHY) :: GFP_AVOL  !Volcano aerosols
 TYPE(FPDSPHY) :: GFP_O3A   !First ozone profile (A one)
 TYPE(FPDSPHY) :: GFP_O3B   !Second ozone profile (B one)
 TYPE(FPDSPHY) :: GFP_O3C   !Third ozone profile (C one)

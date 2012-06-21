@@ -45,7 +45,7 @@ USE MODI_FMWRIT
 USE MODD_PARAMETERS,     ONLY : NUNDEF
 !
 USE MODD_IO_SURF_ARO, ONLY :COUT, COUTFILE , NLUOUT, NMASK, CMASK, CSTORAGE_TYPE, &
-                            NIU, NJU, NIB, NJB, NIE, NJE, MYPROC
+                            NIU, NJU, NIB, NJB, NIE, NJE, MYPROC, LWRITE, CFILETYPE
 !
 !
 USE MODI_UNPACK_1D_2D
@@ -68,26 +68,25 @@ CHARACTER(LEN=1),       INTENT(IN)  :: HDIR     ! type of field :
 !
 INTEGER           :: ILEN
 !
-INTEGER, DIMENSION(:,:), ALLOCATABLE :: IWORK  ! work array written in the file
+!-------------------------------------------------------------------------------
+!
+IF (.NOT. LWRITE) RETURN
 !
 !-------------------------------------------------------------------------------
 
 IF (HDIR=='-') THEN
 !
-     IF (MYPROC==1) &
-     CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,KFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
+     IF (MYPROC==1) THEN
+       IF (CFILETYPE=='LFI') THEN
+         CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,KFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
+       ELSEIF (CFILETYPE=='LFA') THEN
+         print*, "ajouter la routine pour ecrire un tableau d'entiers dans un LFA"
+         STOP
+       END IF
 !
-  IF (KRESP /=0) THEN
-!
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'WARNING'
-    WRITE(NLUOUT,*) '-------'
-    WRITE(NLUOUT,*) ' '
-    WRITE(NLUOUT,*) 'error when writing article', HREC,'KRESP=',KRESP
-    WRITE(NLUOUT,*) ' '
-    stop
+       CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
+     END IF
 
-  END IF
 ELSE IF (HDIR=='H') THEN
 !
     WRITE(NLUOUT,*) 'NOT ABLE TO WRITE AN INTEGER FIELD IN MULTIPROC '

@@ -23,6 +23,7 @@ Subroutine rtlimb_dealloc_coef (errorstatus, coef)
   ! Version   Date     Comment
   ! -------   ----     -------
   !  1.0    04/10/2004 Original, adapted from rttov_dealloc_coef (N. Bormann)
+  !         19/12/2005 Modifications for MLS   (N. Bormann)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -57,7 +58,7 @@ Subroutine rtlimb_dealloc_coef (errorstatus, coef)
   Type( rtlimb_coef ),Intent (inout) :: coef           ! coefficients 
 
   ! Local Arrays and Scalars:
-  Integer(Kind=jpim), Parameter :: n_ios = 49
+  Integer(Kind=jpim), Parameter :: n_ios = 52
   Integer(Kind=jpim)            :: io_status(n_ios)
   Integer(Kind=jpim)            :: ios
   Character (len=80) :: errMessage
@@ -83,88 +84,92 @@ Subroutine rtlimb_dealloc_coef (errorstatus, coef)
   Deallocate ( coef % ff_bcs     , stat=io_status( 9) )
   Deallocate ( coef % ff_gam     , stat=io_status(10) )
   Deallocate ( coef % gaz_units  , stat=io_status(11) )
-
+  If ( coef % id_comp_lvl > 1 ) Then
+    Deallocate ( coef % ff_nsc     , stat=io_status(12) )
+    Deallocate ( coef % ff_isc     , stat=io_status(13) )
+    Deallocate ( coef % ff_wsc     , stat=io_status(14) )
+  End If
   If( coef % fastem_ver >= 1 ) Then
-     Deallocate ( coef % fastem_coef   , stat=io_status(12) ) 
-     Deallocate ( coef % fastem_polar  , stat=io_status(13) ) 
+     Deallocate ( coef % fastem_coef   , stat=io_status(15) ) 
+     Deallocate ( coef % fastem_polar  , stat=io_status(16) ) 
   End If
   If( coef % ssirem_ver >= 1 ) Then
-     Deallocate ( coef % ssirem_chn , stat=io_status(14) ) 
-     Deallocate ( coef % ssirem_a0  , stat=io_status(15) ) 
-     Deallocate ( coef % ssirem_a1  , stat=io_status(16) ) 
-     Deallocate ( coef % ssirem_a2  , stat=io_status(17) ) 
-     Deallocate ( coef % ssirem_xzn1, stat=io_status(18) ) 
-     Deallocate ( coef % ssirem_xzn2, stat=io_status(19) ) 
+     Deallocate ( coef % ssirem_chn , stat=io_status(17) ) 
+     Deallocate ( coef % ssirem_a0  , stat=io_status(18) ) 
+     Deallocate ( coef % ssirem_a1  , stat=io_status(19) ) 
+     Deallocate ( coef % ssirem_a2  , stat=io_status(20) ) 
+     Deallocate ( coef % ssirem_xzn1, stat=io_status(21) ) 
+     Deallocate ( coef % ssirem_xzn2, stat=io_status(22) ) 
   End If
 
-  Deallocate ( coef % ref_prfl_p , stat=io_status(20) )
-  Deallocate ( coef % ref_prfl_t , stat=io_status(21) )
-  Deallocate ( coef % ref_prfl_mr, stat=io_status(22) )
-  Deallocate ( coef % ref_prfl_z, stat=io_status(23) )
+  Deallocate ( coef % ref_prfl_p , stat=io_status(23) )
+  Deallocate ( coef % ref_prfl_t , stat=io_status(24) )
+  Deallocate ( coef % ref_prfl_mr, stat=io_status(25) )
+  Deallocate ( coef % ref_prfl_z, stat=io_status(26) )
 
-  Deallocate ( coef % lim_prfl_p   , stat=io_status(24) )
-  Deallocate ( coef % lim_prfl_tmax, stat=io_status(25) )
-  Deallocate ( coef % lim_prfl_tmin, stat=io_status(26) )
-  Deallocate ( coef % lim_prfl_gmin, stat=io_status(27) )
-  Deallocate ( coef % lim_prfl_gmax, stat=io_status(28) )
+  Deallocate ( coef % lim_prfl_p   , stat=io_status(27) )
+  Deallocate ( coef % lim_prfl_tmax, stat=io_status(28) )
+  Deallocate ( coef % lim_prfl_tmin, stat=io_status(29) )
+  Deallocate ( coef % lim_prfl_gmin, stat=io_status(30) )
+  Deallocate ( coef % lim_prfl_gmax, stat=io_status(31) )
 
 
   If ( coef % nmixed > 0 ) Then
-     Deallocate ( coef % mixedgas , stat= io_status(29) ) 
+     Deallocate ( coef % mixedgas , stat= io_status(32) ) 
   End If
 
 
   If ( coef % nwater > 0 ) Then
-     Deallocate ( coef % watervapour, stat= io_status(30) ) 
+     Deallocate ( coef % watervapour, stat= io_status(33) ) 
   End If
 
   If ( coef % nozone > 0 ) Then
-     Deallocate ( coef % ozone , stat= io_status(31) ) 
+     Deallocate ( coef % ozone , stat= io_status(34) ) 
   End If
 
   If ( coef % nwvcont > 0 ) Then
-     Deallocate ( coef % wvcont , stat= io_status(32) ) 
+     Deallocate ( coef % wvcont , stat= io_status(35) ) 
   End If
 
   If ( coef % nco2 > 0 ) Then
-     Deallocate ( coef % co2 , stat= io_status(33) ) 
+     Deallocate ( coef % co2 , stat= io_status(36) ) 
   End If
 
   If ( coef % nn2o > 0 ) Then
-     Deallocate ( coef % n2o , stat= io_status(34) ) 
+     Deallocate ( coef % n2o , stat= io_status(37) ) 
   End If
 
   If ( coef % nco > 0 ) Then
-     Deallocate ( coef % co , stat= io_status(35) ) 
+     Deallocate ( coef % co , stat= io_status(38) ) 
   End If
 
   If ( coef % nch4 > 0 ) Then
-     Deallocate ( coef % ch4 , stat= io_status(36) ) 
+     Deallocate ( coef % ch4 , stat= io_status(39) ) 
   End If
 
   ! planck variables
-  Deallocate ( coef % planck1 , stat= io_status(37) ) 
-  Deallocate ( coef % planck2 , stat= io_status(38) ) 
+  Deallocate ( coef % planck1 , stat= io_status(40) ) 
+  Deallocate ( coef % planck2 , stat= io_status(41) ) 
   ! frequency in GHz for MicroWaves
   If( coef % id_sensor == sensor_id_mw ) Then
-     Deallocate ( coef % frequency_ghz , stat= io_status(39) ) 
+     Deallocate ( coef % frequency_ghz , stat= io_status(42) ) 
   Endif
 
   ! Compute specific variables for RTLIMB
-  Deallocate ( coef % dp      , stat= io_status(40) ) 
-  Deallocate ( coef % dpp     , stat= io_status(41) ) 
-  Deallocate ( coef % tstar   , stat= io_status(42) ) 
-  Deallocate ( coef % to3star , stat= io_status(43) ) 
-  Deallocate ( coef % wstar   , stat= io_status(44) ) 
-  Deallocate ( coef % ostar   , stat= io_status(45) ) 
+  Deallocate ( coef % dp      , stat= io_status(43) ) 
+  Deallocate ( coef % dpp     , stat= io_status(44) ) 
+  Deallocate ( coef % tstar   , stat= io_status(45) ) 
+  Deallocate ( coef % to3star , stat= io_status(46) ) 
+  Deallocate ( coef % wstar   , stat= io_status(47) ) 
+  Deallocate ( coef % ostar   , stat= io_status(48) ) 
 
   ! FOV variables
-  Deallocate ( coef % fov_z   , stat= io_status(46) ) 
-  Deallocate ( coef % fov_y   , stat= io_status(47) ) 
-  Deallocate ( coef % fov_a   , stat= io_status(48) ) 
+  Deallocate ( coef % fov_z   , stat= io_status(49) ) 
+  Deallocate ( coef % fov_y   , stat= io_status(50) ) 
+  Deallocate ( coef % fov_a   , stat= io_status(51) ) 
 
   ! TANGENT levels
-  Deallocate ( coef % iftan   , stat= io_status(49) ) 
+  Deallocate ( coef % iftan   , stat= io_status(52) ) 
 
 
   ! reinitialize coef structure for all single types
@@ -178,6 +183,8 @@ Subroutine rtlimb_dealloc_coef (errorstatus, coef)
   coef % id_Common_name    = 'xxxx'
   coef % fmv_model_def     = 'xxxx'
   coef % fmv_chn           = 0
+  coef % fmv_nobs          = 0
+  coef % fmv_max_nsc       = 0
   coef % fmv_gas           = 0
   coef % nmixed            = 0
   coef % nwater            = 0

@@ -1,0 +1,78 @@
+!     ######spl
+MODULE MODE_COARE25_PSI
+!
+ INTERFACE PSIFCT
+  MODULE PROCEDURE PSIFUNCT
+ END INTERFACE
+!
+CONTAINS
+!
+!---------------------------------------------------------------------------------------
+!
+!#######################################################################################
+FUNCTION PSIFUNCT(KID,PZL) RESULT(PSIFCT)
+!#######################################################################################
+!
+!****  *PSIFUNCT*
+!
+!       PURPOSE
+!       -------
+!       To evaluate the stability function psi for wind speed (if KID=1) or
+!       for temperature or humidity profiles (if KID.ne.1) from stability parameter
+!       z/L. 
+!
+!       EXTERNAL
+!       --------
+!
+!       IMPLICIT ARGUMENTS
+!       ------------------
+!
+!       REFERENCE
+!       ---------
+!       Lik79 : Liu, W. T., K. B. Katsaros, and J. A. Businger, 1979: 
+!       Bulk parameterization of air-sea exchanges of heat and water vapor including 
+!       the molecular constraints at the interface. J. Atm. Sci., 36, 1722--1735.
+!       DyH70 : Dyer, A. J., and B. B. Hicks, 1970: Flux-gradient relationship 
+!       in the constant flux layer. Quart. J. Roy. Meteor. Soc., 96, 715--721.
+!
+!       AUTHOR
+!       ------
+!
+!       MODIFICATIONS
+!       -------------
+!-------------------------------------------------------------------------------
+IMPLICIT NONE
+!
+!        0.  Declaration
+!
+!        0.1 declaration of arguments
+!
+INTEGER, INTENT(IN) :: KID
+REAL, INTENT(IN)    :: PZL  !Obukhovs stability parameter
+REAL                :: PSIFCT !function psi value
+!        0.2 declaration of local variables
+REAL :: ZCHIC,ZCHIK,ZPSIC,ZPSIK,ZF
+REAL, PARAMETER :: XBTA=16.,XGMA=7.
+!
+
+IF(PZL==0.) PSIFCT=0.0
+IF(PZL>0.)  PSIFCT=-XGMA*PZL
+IF(PZL<0.)  THEN
+  ZF=   1.0/(1.0+PZL*PZL) 
+  ZCHIK=(1.0-XBTA*PZL)**0.25
+  IF(KID.eq.1) THEN
+    ZPSIK=2.0*LOG((1.0+ZCHIK)/2.0)+LOG((1.0+ZCHIK*ZCHIK)/2.0)&
+             -2.0*atan(ZCHIK)+2.0*atan(1.0)
+  ELSE 
+    ZPSIK=2.0*LOG((1.0+ZCHIK*ZCHIK)/2.0)
+  ENDIF
+  ZCHIC=(1.0-12.87*PZL)**0.333
+  ZPSIC=1.5*LOG((ZCHIC*ZCHIC+ZCHIC+1.0)/3.0)&
+            -(3.0**0.5)*atan((2.0*ZCHIC+1.0)/   &
+            (3.0**0.5))+4.0*atan(1.0)/(3.0**0.5)
+  PSIFCT=ZF*ZPSIK+(1.0-ZF)*ZPSIC
+ENDIF
+
+END FUNCTION PSIFUNCT
+!
+END MODULE MODE_COARE25_PSI

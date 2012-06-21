@@ -27,10 +27,13 @@ SELECT
 //   19      20      21    22  
   status@body, status@hdr, event1@hdr, rdbflag@hdr,
 //    23          24          25          26
-  anflag, event1@body
+  anflag, event1@body,
 //   27        28    
 // --------- Auxiliary part of sql request (only used in odbread.F90)
-FROM hdr, body, update_1,update_2, errstat, reo3
+  product_type@reo3
+//  29
+
+FROM hdr, body, update_1,update_2, errstat, sat, reo3
 WHERE (($body_max == -1) OR
        (#body BETWEEN $body_min AND $body_max))   // delta-rows is $OBSTAT_BODY_CHUNK
       AND

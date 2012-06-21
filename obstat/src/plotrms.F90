@@ -46,6 +46,8 @@ character (len=15) :: clplcolour1,clplcolour2
 real zzz,ztop,zbot,ztick,zbinsize,zmin,zmax
 real, parameter :: zeps=1.E-15
 logical lloverlay_save,llbufr,llgps
+logical, allocatable :: llplotchannel(:) ! selects which channels are plotted
+logical, allocatable :: llplotchannel2(:) ! selects which channels are plotted (overlay)
 character (len=8) chaxiscolour
 real xminactual,xmaxactual
 
@@ -162,16 +164,34 @@ if (allocated(zvaly)) deallocate(zvaly)
 allocate(zvaly(inbin))
 if (allocated(zvalx)) deallocate(zvalx)
 allocate(zvalx(inbin))
+if (allocated(llplotchannel)) deallocate(llplotchannel)
+allocate(llplotchannel(inbin))
+if (sta(js)%nbchannels/=0) then
+  llplotchannel(:)=sta(js)%channel(:)
+else
+  llplotchannel(:)=.true.
+endif
+if (allocated(llplotchannel2)) deallocate(llplotchannel2)
+allocate(llplotchannel2(inbin))
+if (loverlay) then
+  if (sta2(js2)%nbchannels/=0) then
+    llplotchannel2(:)=sta2(js2)%channel(:)
+  else
+    llplotchannel2(:)=.true.
+  endif
+else
+  llplotchannel2(:)=.true.
+endif
 
 itop=1
 if (sta(js)%nbbin==0) then   ! pressure binning (upside down)
   if (.not.ldairs) then
     do jp=1,inbin
       write(cbin(jp),'(i4)') int(rmsp(inbin-jp+1)+0.5)
-      write(cpop(jp),'(i9)') sta(js)%pop(inbin-jp+1,itmpop)
+      write(cpop(jp),'(i9)') sta(js)%pop(inbin-jp+1,1,1,itmpop)
       ! for overlay, red pop is the signed difference w.r.t to the ref dataset.
       if(loverlay) write(cpop2(jp),'(sp,i9)') &
-            sta(js)%pop(inbin-jp+1,itmpop)-sta2(js2)%pop(inbin-jp+1,itmpop)
+            sta(js)%pop(inbin-jp+1,1,1,itmpop)-sta2(js2)%pop(inbin-jp+1,1,1,itmpop)
       zvaly(jp)=float(jp)
     enddo
   endif
@@ -222,22 +242,27 @@ if (sta(js)%nbbin==0) then   ! pressure binning (upside down)
   endif
 else                         ! for arbitrary binning
   do jp=1,inbin
-    if (sta(js)%coorditem==0) then     ! default tag is bin index
-      write(cbin(jp),'(3x,i4)') jp  
-    else                                ! real values on y-axis
-      write(cbin(jp),'(f7.1)') &
-        sta(js)%refval+(float(jp)-0.5)*sta(js)%sizebin
-    endif  
-    if (.not.(ldairs.or.llgps)) then
-      write(cpop(jp),'(i9)') sta(js)%pop(jp,itmpop)
-      ! for overlay, red pop is the signed difference w.r.t to the ref dataset.
-      if(loverlay) write(cpop2(jp),'(sp,i9)') &
-            sta(js)%pop(jp,itmpop)-sta2(js2)%pop(jp,itmpop)
-    endif
-    if (ldairs) then
-      zvaly(jp)=airsfreq(jp)
+    if (llplotchannel(jp)) then
+      if (sta(js)%coorditem==0) then     ! default tag is bin index
+        write(cbin(jp),'(3x,i4)') jp  
+      else                                ! real values on y-axis
+        write(cbin(jp),'(f7.1)') &
+          sta(js)%refval+(float(jp)-0.5)*sta(js)%sizebin
+      endif  
+      if (.not.(ldairs.or.llgps)) then
+        write(cpop(jp),'(i9)') sta(js)%pop(jp,1,1,itmpop)
+        ! for overlay, red pop is the signed difference w.r.t to the ref dataset.
+        if(loverlay) write(cpop2(jp),'(sp,i9)') &
+              sta(js)%pop(jp,1,1,itmpop)-sta2(js2)%pop(jp,1,1,itmpop)
+      endif
+      if (ldairs) then
+        zvaly(jp)=airsfreq(jp)
+      else
+        zvaly(jp)=float(jp)
+      endif
     else
-      zvaly(jp)=float(jp)
+      cbin(jp)=' '
+      cpop(jp)=' '
     endif
   enddo
   ! French Amsu: plot AMSU only from RTOVS (bins 32-39 if nbbin=39)
@@ -379,19 +404,19 @@ xmax=0.
 do jitm=1,sta(js)%nbitm
   if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
   do jp=1,inbin
-    ipop=sta(js)%pop(jp,jitm)
-    if (ipop>=minpop .and. ipop>0) then
+    ipop=sta(js)%pop(jp,1,1,jitm)
+    if (ipop>=minpop .and. ipop>0 .and. llplotchannel(jp) ) then
       if (lstdev) then
-        zmin=sta(js)%stat(jp,jitm,idxmin)
-        zmax=sta(js)%stat(jp,jitm,idxmax)
+        zmin=sta(js)%stat(jp,1,1,jitm,idxmin)
+        zmax=sta(js)%stat(jp,1,1,jitm,idxmax)
         if ((zmax-zmin)/max(abs(zmin),abs(zmax),zeps)<0.001) then
           zval=0.
         else
-          zval=sqrt(max(0., sta(js)%stat(jp,jitm,idxrms)/float(ipop) &
-                    -(sta(js)%stat(jp,jitm,idxavg)/float(ipop))**2 ))
+          zval=sqrt(max(0., sta(js)%stat(jp,1,1,jitm,idxrms)/float(ipop) &
+                    -(sta(js)%stat(jp,1,1,jitm,idxavg)/float(ipop))**2 ))
         endif
       else 
-        zval=sqrt(sta(js)%stat(jp,jitm,idxrms)/float(ipop) )
+        zval=sqrt(sta(js)%stat(jp,1,1,jitm,idxrms)/float(ipop) )
       endif
       xmax=max(xmax,zval)
     endif
@@ -402,19 +427,19 @@ if (loverlay) then
   do jitm=1,sta2(js2)%nbitm
     if ((sta(js)%itm(jitm)==18 .or. (sta(js)%itm(jitm)==21)).and..not.ldplotbias) cycle
     do jp=1,inbin
-      ipop=sta2(js2)%pop(jp,jitm)
-      if (ipop>=minpop .and. ipop>0) then
+      ipop=sta2(js2)%pop(jp,1,1,jitm)
+      if (ipop>=minpop .and. ipop>0 .and. llplotchannel2(jp) ) then
         if (lstdev) then
-          zmin=sta2(js2)%stat(jp,jitm,idxmin)
-          zmax=sta2(js2)%stat(jp,jitm,idxmax)
+          zmin=sta2(js2)%stat(jp,1,1,jitm,idxmin)
+          zmax=sta2(js2)%stat(jp,1,1,jitm,idxmax)
           if ((zmax-zmin)/max(abs(zmin),abs(zmax),zeps)<0.001) then
             zval=0.
           else
-            zval=sqrt(max(0.,sta2(js2)%stat(jp,jitm,idxrms)/float(ipop) &
-                      -(sta2(js2)%stat(jp,jitm,idxavg)/float(ipop))**2 ))
+            zval=sqrt(max(0.,sta2(js2)%stat(jp,1,1,jitm,idxrms)/float(ipop) &
+                      -(sta2(js2)%stat(jp,1,1,jitm,idxavg)/float(ipop))**2 ))
           endif
         else 
-          zval=sqrt(sta2(js2)%stat(jp,jitm,idxrms)/float(ipop) )
+          zval=sqrt(sta2(js2)%stat(jp,1,1,jitm,idxrms)/float(ipop) )
         endif
         xmax=max(xmax,zval)
       endif
@@ -597,7 +622,7 @@ if (lscale) then
     write(cscale,'(e7.1)') xunit
   endif
   call psetr('TEXT_BOX_X_POSITION',0.40*xdim)
-  call psetr('TEXT_BOX_X_LENGTH',xdim*0.15)
+  call psetr('TEXT_BOX_X_LENGTH',xdim*0.12)
   call psetr('TEXT_BOX_Y_POSITION',0.08 )
   call psetr('TEXT_BOX_Y_LENGTH',ydim*0.05 )
   call pseti('TEXT_LINE_COUNT',1)
@@ -623,7 +648,7 @@ elseif (llgps) then
   call psetc('AXIS_TICK_LABEL_FORMAT','(F5.0)')
 else
   call psetc('AXIS_TICK_LABEL_FORMAT','AUTOMATIC')
-  if (sta(js)%coorditem==6) then
+  if (sta(js)%coorditem==0) then
     if (sta(js)%nbbin==0) then
       call psetc('AXIS_TITLE_TEXT','Pressure (hPa) ')
     else
@@ -635,19 +660,19 @@ else
   call psetc('AXIS_TICK_LABEL_TYPE','LABEL_LIST')
   call pset1c('AXIS_TICK_LABEL_LIST',cbin,inbin)
 endif
-if (.not.loverlay) then
-  if (ldairs) then
-    call psetc('AXIS_TITLE_TEXT','Frequency (microns) ')
-  elseif (sta(js)%coorditem==6) then
-    if (sta(js)%nbbin==0) then
-      call psetc('AXIS_TITLE_TEXT','Pressure (hPa) ')
-    else
-      call psetc('AXIS_TITLE_TEXT','Channel Number ')
-    endif
-  else
-    call psetc('AXIS_TITLE_TEXT',cobit(sta(js)%coorditem))
-  endif
-endif
+!!!!if (.not.loverlay) then
+  !!!!if (ldairs) then
+    !!!!call psetc('AXIS_TITLE_TEXT','Frequency (microns) ')
+  !!!!elseif (sta(js)%coorditem==0) then
+    !!!!if (sta(js)%nbbin==0) then
+      !!!!call psetc('AXIS_TITLE_TEXT','Pressure (hPa) ')
+    !!!!else
+      !!!!call psetc('AXIS_TITLE_TEXT','Channel Number ')
+    !!!!endif
+  !!!!else
+    !!!!call psetc('AXIS_TITLE_TEXT',cobit(sta(js)%coorditem))
+  !!!!endif
+!!!!endif
 ! vertical axis = pressure classes or obs index (with different ordering)
 call psetr('AXIS_TICK_INTERVAL',ztick)
 if (llgps) then
@@ -667,21 +692,21 @@ do jitm=1,sta(js)%nbitm
   call psetc('GRAPH_SYMBOL','OFF')
   if (loverlay .and. jitm <= sta2(js2)%nbitm) then
     do jp=1,inbin
-      ipop=sta2(js2)%pop(jp,jitm)
+      ipop=sta2(js2)%pop(jp,1,1,jitm)
       zvalx(jp)=zhuge
-      if (ipop>=minpop) then
+      if (ipop>=minpop .and. llplotchannel(jp) ) then
         if (lstdev) then
-          zmin=sta2(js2)%stat(jp,jitm,idxmin)
-          zmax=sta2(js2)%stat(jp,jitm,idxmax)
+          zmin=sta2(js2)%stat(jp,1,1,jitm,idxmin)
+          zmax=sta2(js2)%stat(jp,1,1,jitm,idxmax)
           if ((zmax-zmin)/max(abs(zmin),abs(zmax),zeps)<0.001) then
             zvalx(jp)=0.
           else
-            zvalx(jp)=sqrt(max(0.,sta2(js2)%stat(jp,jitm,idxrms)/float(ipop) &
-                         -(sta2(js2)%stat(jp,jitm,idxavg)/float(ipop))**2 )) &
+            zvalx(jp)=sqrt(max(0.,sta2(js2)%stat(jp,1,1,jitm,idxrms)/float(ipop) &
+                         -(sta2(js2)%stat(jp,1,1,jitm,idxavg)/float(ipop))**2 )) &
                      &/xunit
           endif
         else
-          zvalx(jp)=sqrt(sta2(js2)%stat(jp,jitm,idxrms)/float(ipop) )/xunit
+          zvalx(jp)=sqrt(sta2(js2)%stat(jp,1,1,jitm,idxrms)/float(ipop) )/xunit
         endif
       endif
     enddo
@@ -719,21 +744,21 @@ do jitm=1,sta(js)%nbitm
   endif
   !      main curves
   do jp=1,inbin
-    ipop=sta(js)%pop(jp,jitm)
+    ipop=sta(js)%pop(jp,1,1,jitm)
     zvalx(jp)=zhuge
-    if (ipop>=minpop) then
+    if (ipop>=minpop .and. llplotchannel(jp) ) then
       if (lstdev) then
-        zmin=sta(js)%stat(jp,jitm,idxmin)
-        zmax=sta(js)%stat(jp,jitm,idxmax)
+        zmin=sta(js)%stat(jp,1,1,jitm,idxmin)
+        zmax=sta(js)%stat(jp,1,1,jitm,idxmax)
         if ((zmax-zmin)/max(abs(zmin),abs(zmax),zeps)<0.001) then
           zvalx(jp)=0.
         else
-          zvalx(jp)=sqrt(max(0.,sta(js)%stat(jp,jitm,idxrms)/float(ipop) &
-                         -(sta(js)%stat(jp,jitm,idxavg)/float(ipop))**2 ))&
+          zvalx(jp)=sqrt(max(0.,sta(js)%stat(jp,1,1,jitm,idxrms)/float(ipop) &
+                         -(sta(js)%stat(jp,1,1,jitm,idxavg)/float(ipop))**2 ))&
                    &/xunit
         endif
       else
-        zvalx(jp)=sqrt(sta(js)%stat(jp,jitm,idxrms)/float(ipop) )/xunit
+        zvalx(jp)=sqrt(sta(js)%stat(jp,1,1,jitm,idxrms)/float(ipop) )/xunit
       endif
     endif
   enddo
@@ -775,15 +800,19 @@ do jitm=1,sta(js)%nbitm
   if (loverlay .and. jitm <= sta2(js2)%nbitm) then
     lisol=.false.
     do jp=1,inbin
-      ipb=jp-1
-      if (ipb<1) ipb=2           ! pressure below (except bottom)
-      ipa=jp+1
-      if (ipa>inbin) ipa=inbin-1 ! pressure above (except top)
-      ipop=sta2(js2)%pop(jp,jitm)
-      ipopb=sta2(js2)%pop(ipb,jitm)
-      ipopa=sta2(js2)%pop(ipa,jitm)
-      if ( (ipop>=minpop).and.(ipopb<minpop).and.(ipopa<minpop) ) then
-        lisol=.true.
+      if (llplotchannel2(jp)) then
+        ipb=jp-1
+        if (ipb<1) ipb=2           ! pressure below (except bottom)
+        ipa=jp+1
+        if (ipa>inbin) ipa=inbin-1 ! pressure above (except top)
+        ipop=sta2(js2)%pop(jp,1,1,jitm)
+        ipopb=sta2(js2)%pop(ipb,1,1,jitm)
+        ipopa=sta2(js2)%pop(ipa,1,1,jitm)
+        if ( (ipop>=minpop).and.(ipopb<minpop).and.(ipopa<minpop) ) then
+          lisol=.true.
+        else
+          zvalx(jp)=zhuge
+        endif
       else
         zvalx(jp)=zhuge
       endif
@@ -802,15 +831,19 @@ do jitm=1,sta(js)%nbitm
   !           main symbols
   lisol=.false.
   do jp=1,inbin
-    ipb=jp-1
-    if (ipb<1) ipb=2           ! pressure below (except bottom)
-    ipa=jp+1
-    if (ipa>inbin) ipa=inbin-1 ! pressure above (except top)
-    ipop=sta(js)%pop(jp,jitm)
-    ipopb=sta(js)%pop(ipb,jitm)
-    ipopa=sta(js)%pop(ipa,jitm)
-    if ( (ipop>=minpop).and.(ipopb<minpop).and.(ipopa<minpop) ) then
-      lisol=.true.
+    if (llplotchannel(jp)) then
+      ipb=jp-1
+      if (ipb<1) ipb=2           ! pressure below (except bottom)
+      ipa=jp+1
+      if (ipa>inbin) ipa=inbin-1 ! pressure above (except top)
+      ipop=sta(js)%pop(jp,1,1,jitm)
+      ipopb=sta(js)%pop(ipb,1,1,jitm)
+      ipopa=sta(js)%pop(ipa,1,1,jitm)
+      if ( (ipop>=minpop).and.(ipopb<minpop).and.(ipopa<minpop) ) then
+        lisol=.true.
+      else
+        zvalx(jp)=1000. !zhuge
+      endif
     else
       zvalx(jp)=1000. !zhuge
     endif
@@ -833,7 +866,8 @@ call psetc('GRAPH_SYMBOL','OFF')
       ! 6. Profile of bias (done in a subroutine to reduce the size of this one)
 
 call plotrmsbias(js,js2,inbin,cbin,zvaly,ztop,zbot,ztick,xdim,ydim, &
-                 yamtitle,xampop,zgap,ldairs,llgps,ldplotbias)
+                 yamtitle,xampop,zgap,ldairs,llgps,ldplotbias, &
+                 llplotchannel,llplotchannel2)
 
 ! Reset to default black colour
 

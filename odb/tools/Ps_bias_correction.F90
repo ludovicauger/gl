@@ -124,7 +124,8 @@ WRITE(IOUT,'('' ****************************************************************
 narg=iargc()
 if(narg > 30) THEN
   WRITE(IOUT,'('' TOO MANY INPUT ARGUMENTS: '',I10)') narg
-  stop
+  CALL ODB_abort(' Ps_bias_correctiont>',' too many input arguments')
+! stop
 endif
 
 !*        1.2       DEFAULT INPUT ARGUMENTS
@@ -220,7 +221,8 @@ enddo
 
 if(CL_ACTION == '        ') THEN
   WRITE(iout,'('' NO INPUT ACTION DEFINED '')')
-  STOP
+  CALL ODB_abort(' Ps_bias_correctiont>',' no input action defined')
+! STOP
 
 !         1.6       VALID ACTIONS
 
@@ -241,7 +243,8 @@ else
         else
           WRITE(iout,'('' UNKNOWN MAINTENANCE (-s) MODE: '',A,1X,A)') &
                &TRIM(CL_ARGUMENT (jarg)),TRIM(CL_ARGUMENT (jarg+1))
-          STOP
+          CALL ODB_abort(' Ps_bias_correctiont>',' UNKNOWN MAINTENANCE (-s) MODE')
+!         STOP
         ENDIF
  
 !         1.6.1.2   DIAGNOSTICS
@@ -252,7 +255,8 @@ else
         else
           WRITE(iout,'('' UNKNOWN MAINTENANCE (-d) MODE: '',A,1X,A)') &
                &TRIM(CL_ARGUMENT (jarg)),TRIM(CL_ARGUMENT (jarg+1))
-          STOP
+          CALL ODB_abort(' Ps_bias_correctiont>',' UNKNOWN MAINTENANCE (-d) MODE')
+!         STOP
         ENDIF
 
 !         1.6.1.3  REDO BIAS CORECTION
@@ -272,7 +276,8 @@ else
         else
           WRITE(iout,'('' UNKNOWN MAINTENANCE (-r) MODE: '',A,1X,A)') &
                &TRIM(CL_ARGUMENT (jarg)),TRIM(CL_ARGUMENT (jarg+1))
-          STOP
+          CALL ODB_abort(' Ps_bias_correctiont>',' UNKNOWN MAINTENANCE (-r) MODE')
+!         STOP
         ENDIF
 
 !         1.6.1.4  STORE BIAS INTO BUFR
@@ -283,7 +288,8 @@ else
         else
           WRITE(iout,'('' UNKNOWN MAINTENANCE (-b) MODE: '',A,1X,A)') &
                &TRIM(CL_ARGUMENT (jarg)),TRIM(CL_ARGUMENT (jarg+1))
-          STOP
+          CALL ODB_abort(' Ps_bias_correctiont>',' UNKNOWN MAINTENANCE (-b) MODE')
+!         STOP
         endif
 
 !         1.6.1.5  ANTI BUDDY CHECK
@@ -294,7 +300,8 @@ else
         else
           WRITE(iout,'('' UNKNOWN MAINTENANCE (-Ab) MODE: '',A,1X,A)') &
                &TRIM(CL_ARGUMENT (jarg)),TRIM(CL_ARGUMENT (jarg+1))
-          STOP
+          CALL ODB_abort(' Ps_bias_correctiont>',' UNKNOWN MAINTENANCE (-Ab) MODE')
+!         STOP
         endif
 
 !         1.6.1.5.1  ANTI BUDDY CHECK type
@@ -309,7 +316,8 @@ else
         else
           WRITE(iout,'('' UNKNOWN MAINTENANCE (-At) MODE: '',A,1X,A)') &
                &TRIM(CL_ARGUMENT (jarg)),TRIM(CL_ARGUMENT (jarg+1))
-          STOP
+          CALL ODB_abort(' Ps_bias_correctiont>',' UNKNOWN MAINTENANCE (-At) MODE')
+!         STOP
         endif
 
 !         1.6.1.5.2  ANTI BUDDY CHECK RADIUS
@@ -364,7 +372,8 @@ else
         else
           WRITE(iout,'('' UNKNOWN MAINTENANCE (-u) MODE: '',A,1X,A)') &
                &TRIM(CL_ARGUMENT (jarg)),TRIM(CL_ARGUMENT (jarg+1))
-          STOP
+          CALL ODB_abort(' Ps_bias_correctiont>',' UNKNOWN MAINTENANCE (-u) MODE')
+!         STOP
         ENDIF
 
 !         1.6.1.10 Day Limit
@@ -488,7 +497,8 @@ else
 
   else
     WRITE(iout,'('' UNKNOWN ACTION '')')
-    STOP
+    CALL ODB_abort(' Ps_bias_correctiont>',' UNKNOWN ACTION')
+!   STOP
   ENDIF
 ENDIF
 
@@ -1546,29 +1556,33 @@ PSBIAS_POOL_LOOP: do jpspool = 1 , npools
         irows_tble1 = nrows_tble1
         if(nrows_tble1  == 0 ) then
           WRITE(kout,'('' Just added station, No. of table 1 rows can not be 0; something wrong '')')
-          stop
+          CALL ODB_abort(' Ps_bias>',' Just added station, No. of table 1 rows can not be 0')
+!         stop
         ENDIF
         icols_tble1 = ncols_tble1
   
         irows_tble2 = nrows_tble2
         if(nrows_tble2  == 0 ) THEN
           WRITE(kout,'('' Just added station, No. of table 2 rows can not be 0; something wrong '')')
-          stop
+          CALL ODB_abort(' Ps_bias>',' Just added station, No. of table 2 rows can not be 0')
+!         stop
         ENDIF
         icols_tble2 = ncols_tble2
 
 
         irows_VIEW1 = nrows_VIEW1
         if(nrows_VIEW1  == 0 ) THEN
-          write(kOUT,'('' Just added station, No. of VIEW  1 rows can not be 0; something wrong '')')
-          stop
+          write(kOUT,'('' Just added station, No. of VIEW 1 rows can not be 0; something wrong '')')
+          CALL ODB_abort(' Ps_bias>',' Just added station, No. of VIEW 1 rows can not be 0')
+!         stop
         ENDIF
         icols_VIEW1 = ncols_VIEW1
   
         irows_VIEW2 = nrows_VIEW2
         if(nrows_VIEW2  == 0 ) THEN
           write(kOUT,'('' Just added station, No. of VIEW 2 rows can not be 0; something wrong '')')
-          stop
+          CALL ODB_abort(' Ps_bias>',' Just added station, No. of VIEW 2 rows can not be 0')
+!         stop
         ENDIF
         icols_view2 = ncols_view2
 
@@ -1626,10 +1640,6 @@ PSBIAS_POOL_LOOP: do jpspool = 1 , npools
               dates      (jst) =          zhdr    (jst,m_ps_v_date)
               times      (jst) =          zhdr    (jst,m_ps_v_time)
             ENDDO
-!         else
-!           print *,'   no initial views to get something wrong '
-!           stop
-!         endif
         endif
 
 !       3.4.7       STATION NOT FOUND; UPDATE EXISTING EMPTY RECORD
@@ -4957,7 +4967,8 @@ if((kobtyp == synop .and. (kcdtyp == manual_ship      .or.&
         kpool = 37
       ELSE
         write(kout,'('' ERROR IN FIND POOL; UNKNOWN SHIP/DRIBU: '',A)') cdstid
-        STOP
+        kpool = 64
+!       STOP
       endif
       exit
     endif
@@ -6189,6 +6200,7 @@ subroutine store_bias(pmdi,nmdi,kcount,LDODB_OBS_CODE_TYPES,&
 
 !          NONE.
 !---------------------------------------------------------------------------
+use odb_module
 USE PsBIAS_view_var_index
 IMPLICIT NONE
 INTEGER(4) jd, jpos, jpr, ipos, klen, iret, ierr, iout, kcount
@@ -6268,7 +6280,8 @@ IF(IRET.NE.0)                      THEN
   WRITE(IOUT,'('' RETURN CODE: '',I10)') IRET
   WRITE(IOUT,'('' FILE UNIT  : '',I10)') IFDIN
   WRITE(IOUT,'('' FILE NAME  : '',A)')   CLFDIN
-  STOP
+  CALL ODB_abort(' store bias>',' COULD NOT OPEN INPUT BUFR FILE')
+! STOP
 ENDIF
 
 iret     = 0
@@ -6278,7 +6291,8 @@ IF(IRET.NE.0)                      THEN
   WRITE(IOUT,'('' RETURN CODE: '',I10)') IRET
   WRITE(IOUT,'('' FILE UNIT  : '',I10)') IFDOU
   WRITE(IOUT,'('' FILE NAME  : '',A)')   CLFDOU
-  STOP
+  CALL ODB_abort(' store bias>',' COULD NOT OPEN OUTPUT BUFR FILE')
+! STOP
 ENDIF
 
 !       1.2         loop over BUFR
@@ -6308,7 +6322,8 @@ CALL BUS012(ILENout,IBUFI,NSUP,NSEC0,NSEC1,NSEC2,IERR)
 IF(IERR.NE.0) THEN
   WRITE(IOUT,'('' ERROR EXPANDING BUFR SECTIONS 0 1 AND 2'')')
   WRITE(IOUT,'('' IERR = '',I10)') IERR
-  stop
+  CALL ODB_abort(' store bias>',' ERROR EXPANDING BUFR SECTIONS 0 1 AND 2')
+! stop
 endif
 IBOBTYP = NSEC1(6)
 IBCDTYP = NSEC1(7)
@@ -6321,21 +6336,24 @@ IF(IERR.NE.0) THEN
   WRITE(IOUT,'('' ERROR EXPANDING BUFR RECORD'')')
   WRITE(IOUT,'('' IDIM1= '',I10)') IDIM1
   WRITE(IOUT,'('' IERR = '',I10)') IERR
-  stop
+  CALL ODB_abort(' store bias>',' ERROR EXPANDING BUFR RECORD')
+! stop
 endif
 IERR=0
 CALL BUSEL(NTDLEN,NTDLST,NTDEXL,NTDEXP,IERR)
 IF(IERR.NE.0) THEN
   WRITE(IOUT,'('' ERROR EXTRACTING BUFR DESCRIPTORS'')')
   WRITE(IOUT,'('' IERR = '',I10)') IERR
-  stop
+  CALL ODB_abort(' store bias>',' ERROR EXTRACTING BUFR DESCRIPTORS')
+! stop
 ENDIF
 IERR=0
 CALL BUUKEY(NSEC1,NSEC2,NKEY,NSUP,IERR)
 IF(IERR.NE.0) THEN
   WRITE(IOUT,'('' ERROR EXTRACTING BUFR KEY'')')
   WRITE(IOUT,'('' IERR = '',I10)') IERR
-  stop
+  CALL ODB_abort(' store bias>',' ERROR EXTRACTING BUFR KEY')
+! stop
 ENDIF
 
 
@@ -6422,6 +6440,7 @@ if(ll_match_reduced_level .OR. ll_match_station_level) THEN
 !IF(IERR.NE.0) THEN
 !  WRITE(IOUT,'('' ERROR ENCODING BUFR KEY'')')
 !  WRITE(IOUT,'('' IERR = '',I10)') IERR
+!  CALL ODB_abort(' store bias>',' ERROR ENCODING BUFR KEY')
 !  stop
 !ENDIF
 
@@ -6440,7 +6459,8 @@ if(ll_match_reduced_level .OR. ll_match_station_level) THEN
   IF(IERR.NE.0) THEN
     WRITE(IOUT,'('' ERROR ENCODING BUFR RECORD'')')
     WRITE(IOUT,'('' IERR = '',I10)') IERR
-    stop
+    CALL ODB_abort(' store bias>',' ERROR ENCODING BUFR RECORD')
+!   stop
   ENDIF
 
 
@@ -6663,7 +6683,8 @@ if(.NOT.ld_redo_bias   .and.&
   &.not.ld_store_bias  .and.&
   &.NOT.ld_diagnostics       ) THEN
   write(kout,'('' NOTHING TO DO '')')
-  STOP
+  CALL ODB_abort('maintenance_ps_db>',' NOTHING TO DO')
+! STOP
 ENDIF
 
 ll_long_term_stat = ld_redo_stat
@@ -6875,8 +6896,9 @@ POOLS_LOOP:  do jpool = 1 , npools
   if(ld_redo_bias) then
     if(.not.ldkalman .and.&
       &.not.ldoi           ) THEN
-      write(kout,'('' NO BIAS CORRECTION METHOD GIVEN, stop '')')
-      STOP
+      write(kout,'('' NO BIAS CORRECTION METHOD GIVEN'')')
+      CALL ODB_abort(' maintenance_ps_db>',' NO BIAS CORRECTION METHOD GIVEN')
+!     STOP
     ENDIF
     call redo_bias     (rmdi,max_body_len,ldkalman,ldoi,&
                         &zhdr ,nrows_view1,ncols_view1,&
@@ -6892,7 +6914,7 @@ POOLS_LOOP:  do jpool = 1 , npools
                         &zhdr ,nrows_view1,ncols_view1,&
                         &zbody,nrows_view2,ncols_view2,&
                         &ILNKH2B,&
-                        &clstidrq,&
+!                       &clstidrq,&
                         &sample_size,std_multiple)
   endif
 
@@ -8095,6 +8117,7 @@ POOLS_LOOP: do jpool = 1 , npools
                                &ldb_empty)
     if(ldb_empty) then
       write(kout,'('' --------- Somthing is wrong; DB was popullated -----------'')')
+      CALL ODB_abort(' populate_ps_db>',' DB was popullated')
       stop
     endif
   endif
@@ -8311,7 +8334,8 @@ character(len=64) cd_hdr_table, cd_body_table
 if(k_hdr_len /= 69) then
   write(kout,'('' error in get_PSBIAS_table_pointers '')')
   write(kout,'('' not expected len: '',I10,'' for table: '',A)') k_hdr_len,trim(cd_hdr_table)
-  STOP
+  CALL ODB_abort(' get_PSBIAS_table_pointers',' not expected len')
+! STOP
 endif
 
 cl_hdr_name=' '
@@ -8392,7 +8416,8 @@ do jchk = 1 , k_hdr_len
     write(kout,'('' error in get_PSBIAS_table_pointers '')')
     write(kout,'('' POINTER SET TO 0 for table: '',A)') trim(cd_hdr_table)
     write(kout,*) jchk,I_hdr_idx(jchk),trim(cl_hdr_name(jchk))
-    STOP
+    CALL ODB_abort(' get_PSBIAS_table_pointers',' POINTER SET TO 0')
+!   STOP
   endif
 ENDDO
 
@@ -8472,7 +8497,8 @@ m_ps_t_body_len                   = I_hdr_idx(69)
 if(k_body_len /= 29) then
   write(kout,'('' error in get_PSBIAS_table_pointers '')') 
   write(kout,'('' not expected len: '',I10,'' for table: '',A)') k_body_len,trim(cd_body_table)
-  STOP
+    CALL ODB_abort(' get_PSBIAS_table_pointers',' not expected len')
+! STOP
 endif
 
 cl_body_name    =' '
@@ -8512,7 +8538,8 @@ do jchk = 1 , k_body_len
   if(I_body_idx(jchk) == 0) THEN
     write(kout,'('' error in get_PSBIAS_table_pointers '')')
     write(kout,'('' get_PSBIAS_table_pointers; body_idx SET TO 0: '',2(i1,1x))') jchk,I_body_idx(jchk)
-    STOP
+    CALL ODB_abort(' get_PSBIAS_table_pointers',' body_idx SET TO 0')
+!   STOP
   endif
 enddo
 
@@ -8614,7 +8641,8 @@ character(len=64) cd_view1, cd_view2
 if(k_view1_len /= 69) then
   write(kout,'('' error in get_PSBIAS_view_pointers '')')
   write(kout,'('' not expected len: '',I10,'' for view: '',A)') k_view1_len,trim(cd_view1)
-  STOP
+  CALL ODB_abort(' get_PSBIAS_view_pointers',' not expected len')
+! STOP
 endif
 
 cl_view1_name=' '
@@ -8695,7 +8723,8 @@ do jchk = 1 , k_view1_len
     write(kout,'('' error in get_PSBIAS_view_pointers '')')
     write(kout,'('' POINTER SET TO 0 for view: '',A)') trim(cd_view1)
     write(kout,'('' '',2(I10,1x),A)') jchk,I_view1_idx(jchk),trim(cl_view1_name(jchk))
-    STOP
+    CALL ODB_abort(' get_PSBIAS_view_pointers',' POINTER SET TO 0')
+!   STOP
   endif
 ENDDO
 
@@ -8775,7 +8804,8 @@ m_ps_v_body_len                  = I_view1_idx(69)
 if(k_view2_len /= 30) then
   write(kout,'('' error in get_PSBIAS_view_pointers '')')
   write(kout,'('' not expected len: '',I10,'' for view: '',A)') k_view2_len,trim(cd_view2)
-  STOP
+    CALL ODB_abort(' get_PSBIAS_view_pointers',' not expected len')
+! STOP
 endif
 
 cl_view2_name    =' '
@@ -8816,7 +8846,8 @@ do jchk = 2 , k_view2_len
     write(kout,'('' error in get_PSBIAS_view_pointers '')')
     write(kout,'('' POINTER SET TO 0 for view: '',A)') trim(cd_view2)
     write(kout,'('' '',2(i10,1x),a)') jchk,I_view2_idx(jchk),trim(cl_view2_name(jchk))
-    STOP
+    CALL ODB_abort(' get_PSBIAS_view_pointers',' POINTER SET TO 0')
+!   STOP
   endif
 ENDDO
 m_ps_v_h_date            = I_view2_idx( 2)
@@ -8917,7 +8948,8 @@ character(len=64) cd_view1, cd_view2
 if(k_view1_len /= 22) then
   write(kout,'('' error in get_ECMA_view_pointers (view 1) '')')
   write(kout,'('' not expected len: '',I10,'' for view: '',A)') k_view1_len,trim(cd_view1)
-  STOP
+    CALL ODB_abort(' get_ECMA_view_pointers',' not expected len')
+! STOP
 endif
 
 cl_view1_name=' '
@@ -8955,7 +8987,8 @@ do jchk = 1 , k_view1_len
     do jpr=1,k_view1_len
       write(kout,'('' '',2(i3,1x),A)') jpr,I_view1_idx(jpr),trim(cl_view1_name(jpr))
     enddo
-    STOP
+    CALL ODB_abort(' get_ECMA_view_pointers',' POINTER SET TO 0')
+!   STOP
   endif
 ENDDO
 
@@ -8987,7 +9020,8 @@ m_e_station_type = I_view1_idx(22)
 if(k_view2_len /= 24) then
   write(kout,'('' error in get_ECMA_view_pointers (view 2) '')')
   write(kout,'('' not expected len: '',I10,'' for view: '',A)') k_view2_len,trim(cd_view2)
-  STOP
+  CALL ODB_abort(' get_ECMA_view_pointers',' not expected len')
+! STOP
 endif
 
 cl_view2_name    =' '
@@ -9022,7 +9056,8 @@ do jchk = 3 , k_view2_len-2
     write(kout,'('' error in get_ECMA_view_pointers '')')
     write(kout,'('' POINTER SET TO 0 for view: '',A)') trim(cd_view2)
     write(kout,'('' '',2(i10,1x),a)') jchk,I_view2_idx(jchk),trim(cl_view2_name(jchk))
-    STOP
+    CALL ODB_abort(' get_ECMA_view_pointers',' POINTER SET TO 0')
+!   STOP
   endif
 ENDDO
 
@@ -9196,7 +9231,8 @@ IF(KBOBTYP == bufr_LAND_SURFACE) THEN
       WRITE(NOUT,'(''0WARNING IN GETSTID'')')
       WRITE(NOUT,'('' BUFR LAND SURFACE OBS. HAS'',&
            &'' MISSING STATION ID'')')
-      STOP
+      CALL ODB_abort(' GETSTID',' MISSING STATION ID')
+!     STOP
     ENDIF
   ENDIF
 ENDIF
@@ -9886,6 +9922,10 @@ REAL(8)    rms, znom, dnom, std, av_p, av_m
 CHARACTER(LEN=8 ) Cd_station(kcount_in)
 
 WRITE(kout,'('' Statisical Analysis of BIAS '')')
+if(kcount_in < 2) then
+  WRITE(kout,'('' *** not to be done because no. of input stations is smaller than 2 '')')
+  RETURN
+ENDIF
 
 !        1.      LOOP OVER INPUT DATA
  

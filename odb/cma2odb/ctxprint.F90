@@ -116,16 +116,16 @@ do it=1,inumt
 enddo ! do it=1,inumt
 
 1000 format(1x,i4,', master#',i2,', hash#=',i4,', version#=',i12,', db="',a,&
- & '", retr="',a,'"',/,&
- & 10x,'PEvar="',a,'", active ? ',L1,&
+ & '", retr="',a,'"',/,10x,&
+ & 'PEvar="',a,'", active ? ',L1,&
  & ', pool#',i4,', replicate_PE=',i4,', # of views=',i3) 
-1100 format(5x,i5,' "',a,'" :',i12,/,&
- & 15x,'execute=',L1,', processed=',L1, &
+1100 format(5x,i5,' "',a,'" :',i12,/,15x,&
+ & 'execute=',L1,', processed=',L1, &
  & ', putdb=',L1,', swapout=',L1,/,&
- & ', h2b=',i3,', h2sat=N/A, ncase=',i2,/,10x,' "',a,'"',&
- & 5x,'nra=',i12,'  nrows=',i12,'  ncols=',i5,'  nghost=',i5,/,&
- & 15x,'kset=',i12,'  tslot=',i12,'  obstype=',i12,'  codetype=',i10,/,&
- & 15x,'sensor=',i12,'  hdr_min=',i12,'  hdr_max=',i12,'  all=',i12) 
+ & ', h2b=',i3,', h2sat=N/A, ncase=',i2,/,10x,' "',a,'"',5x,&
+ & 'nra=',i12,'  nrows=',i12,'  ncols=',i5,'  nghost=',i5,/,15x,&
+ & 'kset=',i12,'  tslot=',i12,'  obstype=',i12,'  codetype=',i10,/,15x,&
+ & 'sensor=',i12,'  hdr_min=',i12,'  hdr_max=',i12,'  all=',i12) 
 1200 format(10x,'  colname(',i4,', update ? ',L1,')="',a,'"',&
  & '  i.e.  ',a,' = ',i12) 
 1250 format(10x,'  update_col(',i4,') = "',a,'"')

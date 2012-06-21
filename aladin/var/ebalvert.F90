@@ -53,10 +53,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2  ,NSMAX    ,NMSMAX
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
-USE YOMSPJB  , ONLY : SPDIVJB  ,SPTJB    ,SPSPJB  ,SPGFLJB
-USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM
+USE YOMSPJB  , ONLY : SPDIVJB  ,SPTJB    ,SPSPJB  ,SPQJB
+USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM , N_SPJB_VARS, SPJB_VARS_INFO
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
-USE YOM_YGFL , ONLY : YGFL     ,YQ
 
 !     ------------------------------------------------------------------
 
@@ -66,12 +65,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPZZP(NFLSUR,NSPEC2)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IKSTAR, IM, IN, JSP
+INTEGER(KIND=JPIM) :: IKSTAR, IM, IN, JSP , IRANKQ
 REAL(KIND=JPRB) :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZHUM(NFLEVG)
 REAL(KIND=JPRB) :: ZIN(2*NFLEVG),ZIH(3*NFLEVG+1)
 REAL(KIND=JPRB) :: ZSZPG(NFLEVG,NSPEC2V)
 REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
-REAL(KIND=JPRB) :: ZSDIVG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDSJB)
+REAL(KIND=JPRB) :: ZSDIVG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,1), ZGFL(NFLEVG,NSPEC2V,1)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -89,12 +88,16 @@ IF (LHOOK) CALL DR_HOOK('EBALVERT',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
+IRANKQ=1 !rank of Q among GFL, old YQ%MPSPJB
+ZGFL(:,:,IRANKQ)=SPQJB
+
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
 ! ky: has to be changed by CALL ETRMTOS in the future!!
+! bc only Q in gfl, to be modified if this changes. (see for trstom at the end too)
 CALL TRMTOS(&
- & PSPVOR=PSPZZP,PSPDIV=SPDIVJB,PSPT=SPTJB,PSPGFL=SPGFLJB,PSPSP=SPSPJB,&
+ & PSPVOR=PSPZZP,PSPDIV=SPDIVJB,PSPT=SPTJB,PSPGFL=ZGFL,PSPSP=SPSPJB,&
  & PSPVORG=ZSZPG,PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPGFLG=ZSGFLG,PSPSPG=ZSPSPG)
 
 !  2.    Convert from P and unbalanced fields to full fields
@@ -116,7 +119,7 @@ DO JSP=1,NSPEC2V
    & ZIH,1,3*NFLEVG+1,&
    & ZHUM,1,NFLEVG,&
    & NFLEVG,3*NFLEVG+1,1)  
-  ZSGFLG(1:NFLEVG,JSP,YQ%MPSPJB) = ZSGFLG(1:NFLEVG,JSP,YQ%MPSPJB)+ZHUM(1:NFLEVG)
+  ZSGFLG(1:NFLEVG,JSP,IRANKQ) = ZSGFLG(1:NFLEVG,JSP,IRANKQ)+ZHUM(1:NFLEVG)
 
 !  2.2  T,ps
 
@@ -145,9 +148,12 @@ CALL GSTATS(1090,1)
 !       ------------------------------------------------------------
 
 ! ky: has to be changed by CALL ETRSTOM in the future!!
+!  bc, in this case, only Q is in gfl.
 CALL TRSTOM(&
  & PSPVORG=ZSZPG,PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPGFLG=ZSGFLG,PSPSPG=ZSPSPG,&
- & PSPDIV=SPDIVJB,PSPT=SPTJB,PSPGFL=SPGFLJB,PSPSP=SPSPJB)
+ & PSPDIV=SPDIVJB,PSPT=SPTJB,PSPGFL=ZGFL,PSPSP=SPSPJB)
+
+SPQJB(:,:)=ZGFL(:,:,IRANKQ)
 
 !     ------------------------------------------------------------------
 

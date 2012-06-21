@@ -21,6 +21,8 @@ logical, intent(in) :: lhuman
 
 character ctyp*50,cpar*50,citm*50,cins*50
 logical llbufr
+integer, allocatable :: ichannel(:)
+integer ii
 
 llbufr= (cobsformat=='BUFR')
 
@@ -163,8 +165,39 @@ if (sta(idx)%refval/=0) &
   write(iout,'(''refval='',g15.3)') sta(idx)%refval
 if (sta(idx)%nbbin/=0) &
   write(iout,'(''nbbin='',i6)') sta(idx)%nbbin
+if (sta(idx)%nbchannels/=0) then
+  allocate(ichannel(sta(idx)%nbchannels))
+  ii=0
+  do jk=1,sta(idx)%nbbin
+    if (sta(idx)%channel(jk)) then
+      ii=ii+1
+      ichannel(ii)=jk
+    endif
+  enddo
+  write(iout,'(''channels='',25(i3))')  (ichannel(jj),jj=1,sta(idx)%nbchannels)
+  deallocate(ichannel)
+endif
 if (sta(idx)%coorditem/=0) &
   write(iout,'(''coorditem='',i6)') sta(idx)%coorditem
+
+if (sta(idx)%sizebin2/=0) &
+  write(iout,'(''sizebin2='',g15.3)') sta(idx)%sizebin2
+!if (sta(idx)%refval2/=0) &
+if (sta(idx)%sizebin2/=0 .and. sta(idx)%nbbin2/=0 .and. sta(idx)%coorditem2/=0) &
+  write(iout,'(''refval2='',g15.3)') sta(idx)%refval2
+if (sta(idx)%nbbin2/=0) &
+  write(iout,'(''nbbin2='',i6)') sta(idx)%nbbin2
+if (sta(idx)%coorditem2/=0) &
+  write(iout,'(''coorditem2='',i6)') sta(idx)%coorditem2
+
+if (sta(idx)%sizebin3/=0) &
+  write(iout,'(''sizebin3='',g15.3)') sta(idx)%sizebin3
+if (sta(idx)%sizebin3/=0 .and. sta(idx)%nbbin3/=0) &
+  write(iout,'(''refval3='',g15.3)') sta(idx)%refval3
+if (sta(idx)%nbbin3/=0) &
+  write(iout,'(''nbbin3='',i6)') sta(idx)%nbbin3
+if (sta(idx)%sizebin3/=0 .and. sta(idx)%nbbin3/=0) &
+  write(iout,'(''coorditem3='',i6)') sta(idx)%coorditem3
 
 if (lhuman) then
   if (sta(idx)%odswrite=='y') write(iout,*) 'odswrite=y (create ODS input file)'

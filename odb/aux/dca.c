@@ -9,13 +9,8 @@
 #include "swapbytes.h"
 #include "pcma_extern.h"
 
-#ifdef LITTLE
-/* for example Pentium/Linux, Dec/Compaq Alpha */
-const int i_am_little = 1;
-#else
-/* the rest of the machine. like SGI, IBM RS6000, HP, Sun, Fujitsu VPP */
-const int i_am_little = 0;
-#endif
+#define NIBUF 14  /* Do not change and keep consistent with tools/dcagen.c's value */
+#define NDBUF_MAX 50
 
 PRIVATE int dca_debug = -1;
 
@@ -24,7 +19,6 @@ PRIVATE int dca_debug = -1;
 PRIVATE dca_chain_t *dca_chain = NULL;
 PRIVATE dca_chain_t *dca_chain_last = NULL;
   
-
 #define fast_physproc(poolno,nproc) (((poolno)-1)%nproc + 1)
 
 extern void ODB_monitor_memory_addr(const void *p, const char *pwhat, const char *file, int linenum);
@@ -76,10 +70,10 @@ DCA_Trace(int mode,
       TracE.numargs = 12; 
       TracE.mode = mode;
       sprintf(TracE.msg,
-	      "%s(%s): %s:%s@%s, (min,max,avg)=(%.15g,%.15g,%.15g)",
+	      "%s(%s): %s:%s@%s, (min,max,avg,card)=(%.15g,%.15g,%.15g,%d)",
 	      name, pdca->filename,
 	      pdca->dtname, pdca->colname, pchain->tblname,
-	      pdca->min,pdca->max,pdca->avg);
+	      pdca->min,pdca->max,pdca->avg,pdca->ncard);
       codb_trace_(&TracE.handle, &TracE.mode,
 		  TracE.msg, TracE.args, 
 		  &TracE.numargs, TracE.msglen);
@@ -127,7 +121,8 @@ IODCA_open(const char *file,
       rc = iret;
       if (iodca) {
 	int index = IOINDEX(unit);
-	IOcma *pcmaio = &cmaio[index];
+	int tid = get_thread_id_();
+	IOcma *pcmaio = &cmaio[tid][index];
 	if (pcmaio && pcmaio->io.is_inuse) {
 	  iodca->can_rewind = (pcmaio->io.scheme == external) ? 0 : 1;
 	}
@@ -271,56 +266,221 @@ DCA_alloc(int handle,
       char filename[MAXLINE+1];
       char line[MAXLINE+1];
       int iter = 1;
+      int is_binary = 0;
+      unsigned int magic_word;
+      const int magic_word_len = sizeof(magic_word);
+      int swap_dca = 0;
+      short int nbuf[2];
+      const int nbuf_len = sizeof(nbuf);
+      int ibuf[NIBUF];  /* fixed for life, but ... */
+      double dbuf[NDBUF_MAX]; /* ... this permits any future expansions up to NDBUF_MAX cells */
+      int ilen, nibuf, ndbuf;
       int j = 0;
       int myproc = 1, nproc = 1;
+      int errflg = 0;
       codb_procdata_(&myproc, &nproc, NULL, NULL, NULL);
+
+      cma_readb_(&unit, (byte1 *)&magic_word, &magic_word_len, &iret);
+      if (iret == magic_word_len) {
+	is_binary = (magic_word == DCA2 || magic_word == _2ACD);
+	if (is_binary) {
+	  swap_dca = (magic_word == _2ACD);
+	  cma_readb_(&unit, (byte1 *)&nbuf, &nbuf_len, &iret);
+	  if (iret == nbuf_len) {
+	    ilen = 2;
+	    if (swap_dca) swap2bytes_(&nbuf, &ilen);
+	    nibuf = nbuf[0]; ndbuf = nbuf[1];
+	    if (nibuf != NIBUF) {
+	      fprintf(stderr,
+		      "***Error: Invalid value for nibuf = %d in presumably binary DCA-file '%s'."
+		      " Must always be equal to %d\n",
+		      nibuf,dcafile,NIBUF);
+	      errflg++;
+	    }
+	    if (ndbuf < 0 || ndbuf > NDBUF_MAX) {
+	      fprintf(stderr,
+		      "***Error: Invalid value for ndbuf = %d in presumably binary DCA-file '%s'."
+		      " Must be between 0 and %d\n",
+		      ndbuf,dcafile,NDBUF_MAX);
+	      errflg++;
+	    }
+	  }
+	  else {
+	    fprintf(stderr,
+		    "***Error: Unable to read 'nbuf'-infos from presumably binary DCA-file '%s'\n",
+		    dcafile);
+	    errflg++;
+	  }
+	}
+	if (!is_binary) {
+	  cma_rewind_(&unit, &iret);
+	  fp = CMA_get_fp(&unit); /* need this, if file io_scheme was external */
+	}
+      }
+      else if (iret != -1) { /* Exclude EOF from errors, though */
+	fprintf(stderr,
+		"***Error: The DCA-file '%s' has illegal text/binary format\n",
+		dcafile);
+	errflg++;
+      }
+
+      if (errflg) RAISE(SIGABRT);
 
       do {
 	if (iter == 2) {
 	  cma_rewind_(&unit, &iret);
+	  fp = CMA_get_fp(&unit); /* need this, if file io_scheme was external */
 	  pchain->dcalen = rc;
 	  CALLOC(pchain->dca,rc);
 	  j = 0;
 	}
 
-	while (!feof(fp) && fgets(line, MAXLINE, fp)) {
-	  char *p = line;
-	  if (*p != '#') {
-	    dca_t *pdca = (iter == 1) ? &this_dca : &pchain->dca[j];
-	    int nelem = sscanf(line, 
-			       "%d %s %s %u %s %d %llu %d %d %d %d %d %lf %lf %lf %lf %lf %d",
-			       &pdca->colnum, colname, dtname, &pdca->dtnum,
-			       filename, &pdca->poolno, &pdca->offset, &pdca->length,
-			       &pdca->pmethod, &pdca->pmethod_actual,
-			       &pdca->nrows, &pdca->nmdis,
-			       &pdca->avg, &pdca->min, &pdca->max,
-			       &pdca->res[0], &pdca->res[1], &pdca->is_little);
-	    if (iter == 1) {
-	      if (nelem == 18 && 
-		  pdca->poolno > 0 &&
-		  fast_physproc(pdca->poolno,nproc) == myproc) rc++;
+	if (is_binary) {
+	  int poolno, *lens;
+	  const int binwhence = 1; /* SEEK_CUR (= seek from the current pos) */
+	  int binoff = magic_word_len + nbuf_len;
+	  if (iter == 2) cma_seekb_(&unit, &binoff, &binwhence, &iret);
+	  for (;;) {
+	    dca_t *pdca = NULL;
+	    ilen = nibuf * sizeof(*ibuf);
+	    cma_readb_(&unit, (byte1 *)ibuf, &ilen, &iret);
+	    if (iret != ilen) {
+	      if (iret == -1) break; /* EOF */
+	      fprintf(stderr,
+		      "***Error: Unable to read the first %d ibuf-words from DCA-file"
+		      " '%s' (iter=%d) : iret=%d\n", 
+		      nibuf, dcafile, iter, iret);
+	      RAISE(SIGABRT);
 	    }
-	    else { /* iter == 2 */
-	      if (nelem == 18 && 
-		  pdca->poolno > 0 &&
-		  fast_physproc(pdca->poolno,nproc) == myproc) {
-		char *at = strchr(colname,'@');
-		if (at) *at = '\0';
-		pdca->hash     = HashIs(colname);
-		pdca->colname  = STRDUP(colname);
-		pdca->dtname   = STRDUP(dtname);
-		pdca->filename = STRDUP(filename);
-		if (pdca->colnum + 1 > pchain->ncols) pchain->ncols = pdca->colnum + 1;
-		if (pdca->poolno < pchain->min_poolno) pchain->min_poolno = pdca->poolno;
-		if (pdca->poolno > pchain->max_poolno) pchain->max_poolno = pdca->poolno;
-		if (pdca->hash < pchain->min_hash) pchain->min_hash = pdca->hash;
-		if (pdca->hash > pchain->max_hash) pchain->max_hash = pdca->hash;
-		j++;
-		if (j >= pchain->dcalen) break; /* while (!feof(fp) && fgets(line, MAXLINE, fp)) */
+	    if (swap_dca) swap4bytes_(ibuf, &nibuf);
+	    poolno = ibuf[0];
+	    lens = &ibuf[1];
+	    if (poolno > 0 &&
+		fast_physproc(poolno,nproc) == myproc) {
+	      if (iter == 1) rc++; else pdca = &pchain->dca[j];
+	    }
+
+	    binoff = ndbuf * sizeof(*dbuf) + lens[0] + lens[1] + lens[2];
+
+	    if (pdca) {
+	      binoff = 0; /* We do not want to skip anything over */
+	      ilen = ndbuf * sizeof(*dbuf);
+	      cma_readb_(&unit, (byte1 *)dbuf, &ilen, &iret);
+	      if (iret != ilen) {
+		fprintf(stderr,
+			"***Error: Unable to read the last %d dbuf-words from DCA-file"
+			" '%s' (iter=%d) : iret=%d\n", 
+			ndbuf, dcafile, iter, iret);
+		RAISE(SIGABRT);
 	      }
+	      if (swap_dca) swap8bytes_(&dbuf, &ndbuf);
+
+	      pdca->poolno = poolno;
+
+	      if (nibuf >  4) pdca->dtnum = ibuf[4];
+	      if (nibuf >  5) pdca->colnum = ibuf[5];
+	      if (nibuf >  6) pdca->length = ibuf[6];
+	      if (nibuf >  7) pdca->pmethod = ibuf[7];
+	      if (nibuf >  8) pdca->pmethod_actual = ibuf[8];
+	      if (nibuf >  9) pdca->nrows = ibuf[9];
+	      if (nibuf > 10) pdca->nmdis = ibuf[10];
+	      if (nibuf > 11) pdca->cr = ibuf[11];
+	      if (nibuf > 12) pdca->ncard = ibuf[12];
+	      if (nibuf > 13) pdca->is_little = ibuf[13];
+	      
+	      if (ndbuf >  0) pdca->offset = dbuf[0];
+	      if (ndbuf >  1) pdca->avg = dbuf[1];
+	      if (ndbuf >  2) pdca->min = dbuf[2];
+	      if (ndbuf >  3) pdca->max = dbuf[3];
+
+	      ALLOC(pdca->colname, lens[0] + 1);
+	      cma_readb_(&unit, (byte1 *)pdca->colname, &lens[0],  &iret);
+	      if (iret != lens[0]) {
+		fprintf(stderr,
+			"***Error: Unable to read column name (%d bytes) from DCA-file"
+			" '%s' (iter=%d) : iret=%d\n", lens[0], dcafile, iter, iret);
+		RAISE(SIGABRT);
+	      }
+	      pdca->colname[lens[0]] = '\0';
+	      {
+		char *at = strchr(pdca->colname,'@');
+		if (at) *at = '\0';
+	      }
+	      pdca->hash = HashIs(pdca->colname);
+
+	      ALLOC(pdca->dtname, lens[1] + 1);
+	      cma_readb_(&unit, (byte1 *)pdca->dtname, &lens[1],  &iret);
+	      if (iret != lens[1]) {
+		fprintf(stderr,
+			"***Error: Unable to read column data type (%d bytes) from DCA-file"
+			" '%s' (iter=%d) : iret=%d\n", lens[1], dcafile, iter, iret);
+		RAISE(SIGABRT);
+	      }
+	      pdca->dtname[lens[1]] = '\0';
+	      
+	      ALLOC(pdca->filename, lens[2] + 1);
+	      cma_readb_(&unit, (byte1 *)pdca->filename, &lens[2],  &iret);
+	      if (iret != lens[2]) {
+		fprintf(stderr,
+			"***Error: Unable to read column data file name (%d bytes) from DCA-file"
+			" '%s' (iter=%d) : iret=%d\n", lens[2], dcafile, iter, iret);
+		RAISE(SIGABRT);
+	      }
+	      pdca->filename[lens[2]] = '\0';
+	      
+	      if (pdca->colnum + 1 > pchain->ncols) pchain->ncols = pdca->colnum + 1;
+	      if (pdca->poolno < pchain->min_poolno) pchain->min_poolno = pdca->poolno;
+	      if (pdca->poolno > pchain->max_poolno) pchain->max_poolno = pdca->poolno;
+	      if (pdca->hash < pchain->min_hash) pchain->min_hash = pdca->hash;
+	      if (pdca->hash > pchain->max_hash) pchain->max_hash = pdca->hash;
+	      if (++j >= pchain->dcalen) break; /* for (;;) */
+	    } /* if (pdca) */
+
+	    if (binoff > 0) {
+	      cma_seekb_(&unit, &binoff, &binwhence, &iret);
 	    }
-	  }
-	} /* while (!feof(fp) && fgets(line, MAXLINE, fp)) */
+	  } /* for (;;) */
+	}
+	else {
+	  while (!feof(fp) && fgets(line, MAXLINE, fp)) {
+	    const char *p = line;
+	    if (*p != '#') {
+	      dca_t *pdca = (iter == 1) ? &this_dca : &pchain->dca[j];
+	      int nelem = sscanf(line, 
+				 "%d %s %s %u %s %d %llu %d %d %d %d %d %lf %lf %lf %lf %d %d",
+				 &pdca->colnum, colname, dtname, &pdca->dtnum,
+				 filename, &pdca->poolno, &pdca->offset, &pdca->length,
+				 &pdca->pmethod, &pdca->pmethod_actual,
+				 &pdca->nrows, &pdca->nmdis,
+				 &pdca->avg, &pdca->min, &pdca->max,
+				 &pdca->cr, &pdca->ncard, &pdca->is_little);
+	      if (iter == 1) {
+		if (nelem == 18 && 
+		    pdca->poolno > 0 &&
+		    fast_physproc(pdca->poolno,nproc) == myproc) rc++;
+	      }
+	      else { /* iter == 2 */
+		if (nelem == 18 && 
+		    pdca->poolno > 0 &&
+		    fast_physproc(pdca->poolno,nproc) == myproc) {
+		  char *at = strchr(colname,'@');
+		  if (at) *at = '\0';
+		  pdca->hash     = HashIs(colname);
+		  pdca->colname  = STRDUP(colname);
+		  pdca->dtname   = STRDUP(dtname);
+		  pdca->filename = STRDUP(filename);
+		  if (pdca->colnum + 1 > pchain->ncols) pchain->ncols = pdca->colnum + 1;
+		  if (pdca->poolno < pchain->min_poolno) pchain->min_poolno = pdca->poolno;
+		  if (pdca->poolno > pchain->max_poolno) pchain->max_poolno = pdca->poolno;
+		  if (pdca->hash < pchain->min_hash) pchain->min_hash = pdca->hash;
+		  if (pdca->hash > pchain->max_hash) pchain->max_hash = pdca->hash;
+		  if (++j >= pchain->dcalen) break; /* while (!feof(fp) && fgets(line, MAXLINE, fp)) */
+		}
+	      }
+	    } /* if (*p != '#') */
+	  } /* while (!feof(fp) && fgets(line, MAXLINE, fp)) */
+	} /* if (is_binary) ... else ... */
+
 	iter++;
 	clearerr(fp);
       } while (rc > 0 && iter <= 2);
@@ -372,6 +532,7 @@ DCA_alloc(int handle,
 		  at_tblname,
 		  NULL,
 		  &Ncols,
+		  NULL,
 		  NULL,
 		  /* Hidden arguments */
 		  len);
@@ -839,13 +1000,7 @@ IsConst(const dca_t *pdca,
   if (pdca && pchain) {
     if (pdca->nrows > 0) {
       FILE *do_trace = ODB_trace_fp();
-      if (pdca->min == pdca->max) { 
-	/* all values the same */
-	Value = pdca->min;
-	rc = 3;
-	if (do_trace) DCA_Trace(-1,"IsConst: min == max",pdca,pchain,rc);
-      }
-      else if (pdca->nrows == pdca->nmdis) { 
+      if (pdca->nrows == pdca->nmdis) { 
 	/* all values are (some sort of) missing data */
 	int basetype = EXTRACT_BASETYPE(pdca->dtnum);
 	if (basetype == 1) { /* an integer of some kind ==> NMDI */
@@ -858,6 +1013,12 @@ IsConst(const dca_t *pdca,
 	  rc = 2;
 	  if (do_trace) DCA_Trace(-1,"IsConst: all RMDI",pdca,pchain,rc);
 	}
+      }
+      else if (pdca->min == pdca->max && pdca->ncard == 1) { 
+	/* all values are the same */
+	Value = pdca->min;
+	rc = 3;
+	if (do_trace) DCA_Trace(-1,"IsConst: min == max and cardinality == 1",pdca,pchain,rc);
       }
     } /* if (pdca->nrows > 0) */
   }
@@ -941,6 +1102,8 @@ DCA_fetch(int handle,
 		goto error_processing;
 	      }
 	      if (chptr && Nrows > 0) {
+		extern int is_little_endian();
+		int i_am_little = is_little_endian();
 		if (unpack) { /* unpack data into type-specific array */
 		  /* the "logic" borrowed from ../tools/dcagen.c */
 		  void *vptr = NULL;
@@ -1127,5 +1290,95 @@ DCA_debugprt(FILE *fp,
 	pdca++;
       } /* for (j=0; j<pchain->dcalen; j++) */
     } /* if (pchain) */
+  }
+}
+
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+PUBLIC void
+codb_detect_dcadir_(const char *dbname, 
+		    int *io_method_env
+		    /* Hidden arguments */
+		    , int dbname_len)
+{
+  int iom = *io_method_env;
+  if (iom != 5 && iom > 0) {
+    /* by setting ODB_IO_METHOD (or ODB_IO_METHOD_<dbname>) <= 0
+       you avoid using dcadir-check altogether */
+    const char base[] = "ODB_SRCPATH";
+    int i, baselen = strlen(base);
+    DECL_FTN_CHAR(dbname);
+    ALLOC_FTN_CHAR(dbname);
+    
+    for (i=1; i<=3 && iom != 5; i++) {
+      int len;
+      char *env, *path;
+
+      if (i == 1) {
+	/* (1) Try with "$ODB_SRCPATH_<dbname>/dca" */
+	len = baselen + 1 + strlen(p_dbname) + 1;
+	ALLOC(env,len);
+#ifdef VPP5000
+	sprintf(env,"%s_%s",base,p_dbname);
+#else
+	snprintf(env,len,"%s_%s",base,p_dbname);
+#endif
+	path = getenv(env);
+	FREE(env); 
+      }
+      else if (i == 2) {
+	/* (2) Try with "$ODB_SRCPATH/dca" */
+	len = baselen + 1;
+	ALLOC(env,len);
+#ifdef VPP5000
+	sprintf(env,"%s",base);
+#else
+	snprintf(env,len,"%s",base);
+#endif
+	path = getenv(env);
+	FREE(env); 
+      }
+      else if (i == 3) {
+	/* (3) Try with "./dca" */
+	path = ".";
+      }
+
+      if (path) {
+	struct stat buf;
+	char *dcadir;
+	len = strlen(path) + 4 + 1;
+	ALLOC(dcadir, len);
+#ifdef VPP5000
+	sprintf(dcadir,"%s/dca",path);
+#else
+	snprintf(dcadir,len,"%s/dca",path);
+#endif
+	/*
+	fprintf(stderr,
+		"codb_detect_dcadir_(%s,%d): Checking dcadir='%s'\n",
+		p_dbname, *io_method_env, dcadir);
+	*/
+	if (stat(dcadir,&buf) == 0 && S_ISDIR(buf.st_mode)) {
+	  /* Matched !!
+	     We have a reason to believe that the
+	     I/O-method = 5 can be used ;
+	     In doubt --> set I/O-method for this database to 0 !! */
+	  iom = 5;
+	}
+	FREE(dcadir);
+      }
+
+    } /* for (i=1; i<=3 && iom != 5; i++) */
+
+    *io_method_env = iom;
+    /*
+    fprintf(stderr,
+	    "codb_detect_dcadir_(%s,%d) finished.\n",
+	    p_dbname, *io_method_env);
+    */
+
+    FREE_FTN_CHAR(dbname);
   }
 }

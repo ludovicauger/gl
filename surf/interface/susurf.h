@@ -1,25 +1,20 @@
-SUBROUTINE SUSURF(KSW,PTHRFRTI,KCSS,KSIL,KNTILES,KTSW,&
-                & LD_LLCCNL,LD_LLCCNO,&
-                & PRPI,PRTT,PR,PRDAY,PRLSTT,PRLMLT,PRLVTT,&
-                & PRCPD,PTSTAND,PXP,PRCCNSEA,PRCCNLND,&
-                & PRSUN,PRHOH2O,PRVTMP2,PRSIGMA)
+SUBROUTINE SUSURF(KSW,KCSS,KSIL,KTILES,KTSW,&
+ & LD_LLCCNL,LD_LLCCNO,&
+ & PTHRFRTI,PTSTAND,PXP,PRCCNSEA,PRCCNLND,&
+ & PRSUN)
 
-!**   *SUSURF* IS THE SET-UP ROUTINE FOR COMMON BLOCK *YOESOIL*
+!**   *SUSURF* IS THE SET-UP ROUTINE FOR surface modules contain constants
 
-!     Original    A.C.M. BELJAARS         E.C.M.W.F.      89/11/02
-
+!**   *SUSURF* IS THE SET-UP ROUTINE FOR surface modules contain constants
 
 !     PURPOSE
 !     -------
-
 !          THIS ROUTINE INITIALIZES THE CONSTANTS IN COMMON BLOCK
 !     *YOESOIL*
 
 !     INTERFACE.
 !     ----------
-
 !     CALL *SUSURF* FROM *SUPHEC*
-
 
 !     METHOD.
 !     -------
@@ -27,12 +22,10 @@ SUBROUTINE SUSURF(KSW,PTHRFRTI,KCSS,KSIL,KNTILES,KTSW,&
 !     EXTERNALS.
 !     ----------
 
-!        *CPTAVE* IS CALLED TO GET SOIL VALUES FOR EACH OF 3 BROAD
-!                                     TEXTURAL CLASSES
-
 !     REFERENCE.
 !     ----------
 
+!     Original    A.C.M. BELJAARS         E.C.M.W.F.      89/11/02
 !     MODIFICATIONS
 !     -------------
 !     J.-J. MORCRETTE         E.C.M.W.F.      91/07/14
@@ -40,11 +33,38 @@ SUBROUTINE SUSURF(KSW,PTHRFRTI,KCSS,KSIL,KNTILES,KTSW,&
 !     P. Viterbo     99-03-26    Tiling of the land surface
 !     C. Fischer 00-12-20 Meteo-France recode initialization of rdat to avoid
 !                         memory overflow on SUN workstation
+!     J.F. Estrade *ECMWF* 03-10-01 move in surf vob
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     P. Viterbo   ECMWF   03-12-2004  Include user-defined RTHRFRTI
+!     P. Viterbo   ECMWF   May 2005    Externalise surf
+
+!  INTERFACE: 
+
+!    Integers (In):
+
+!      KSW       : NUMBER OF SHORTWAVE SPECTRAL INTERVALS
+!      KCSS      : Number of soil levels
+!      KSIL      : NUMBER OF (infrared) SPECTRAL INTERVALS
+!      KTILES    : Number of surface tiles
+!      KTSW      : Maximum possible number of sw spectral intervals
+
+!    Logicals (In):
+
+!      LD_LLCCNL : .T. IF CCN CONCENTRATION OVER LAND IS DIAGNOSED
+!      LD_LLCCNO : .T. IF CCN CONCENTRATION OVER OCEAN IS DIAGNOSED
+
+!    Reals (In):
+
+!      PTHRFRTI  : ! MINIMUM THRESHOLD FOR TILE FRACTION
+!      PTSTAND   : ! REFERENCE TEMPERATURE FOR TEMPERATURE DEPENDENCE
+!      PXP       : ! POLYNOMIAL COEFFICIENTS OF PLANCK FUNCTION
+!      PRCCNSEA  : ! NUMBER CONCENTRATION (CM-3) OF CCNs OVER SEA
+!      PRCCNLND  : ! NUMBER CONCENTRATION (CM-3) OF CCNs OVER LAND
+!      PRSUN     : ! SOLAR FRACTION IN SPECTRAL INTERVALS
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-
 
 IMPLICIT NONE
 
@@ -52,29 +72,17 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSW 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTHRFRTI
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KCSS  
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KSIL 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KNTILES 
-INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KTSW 
-LOGICAL           ,OPTIONAL,INTENT(IN)    :: LD_LLCCNL 
-LOGICAL           ,OPTIONAL,INTENT(IN)    :: LD_LLCCNO  
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRPI 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRTT 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PR 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRDAY 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRLSTT 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRLMLT 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRLVTT 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRCPD 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PTSTAND 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PXP(6,6) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRCCNSEA 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRCCNLND 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRSUN(:) 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRHOH2O 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRVTMP2 
-REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PRSIGMA 
-
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCSS  
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSIL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTSW 
+LOGICAL           ,INTENT(IN)    :: LD_LLCCNL 
+LOGICAL           ,INTENT(IN)    :: LD_LLCCNO  
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTAND 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PXP(6,6) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCCNSEA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCCNLND 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRSUN(:) 
 
 !     ------------------------------------------------------------------
 

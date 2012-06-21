@@ -34,8 +34,9 @@
 !              ------------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_DIAG_WATFLUX_n, ONLY : N2M, LSURF_BUDGET,         &
+USE MODD_DIAG_WATFLUX_n, ONLY : N2M, LSURF_BUDGET, LCOEF,  &
                                 XRN, XH, XLE, XGFLUX, XRI, &
+                                XCD, XCH, XCE,             &
                                 XT2M, XQ2M, XZON10M, XMER10M
 !
 IMPLICIT NONE
@@ -79,6 +80,19 @@ IF (N2M>=1) THEN
   XZON10M  = XUNDEF
   XMER10M  = XUNDEF
 END IF
+!
+!* transfer coefficients
+!
+IF (LCOEF) THEN
+  ALLOCATE(XCD     (KLU))
+  ALLOCATE(XCH     (KLU))
+  ALLOCATE(XCE     (KLU))
+  !
+  XCD      = XUNDEF
+  XCH      = XUNDEF
+  XCE      = XUNDEF
+END IF
+!
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE DIAG_WATFLUX_INIT_n

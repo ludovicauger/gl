@@ -53,10 +53,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2  ,NSMAX    ,NMSMAX
 USE YOMLAP   , ONLY : NVALUE
 USE YEMLAP   , ONLY : MVALUE
-USE YOMSPJB  , ONLY : SPDIVJB  ,SPTJB    ,SPSPJB  ,SPGFLJB
+USE YOMSPJB  , ONLY : SPDIVJB  ,SPTJB    ,SPSPJB  ,SPQJB
 USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
-USE YOM_YGFL , ONLY : YGFL     ,YQ
 
 !     ------------------------------------------------------------------
 
@@ -66,13 +65,13 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPZZP(NFLSUR,NSPEC2)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IKSTAR, IM, IN, JSP
+INTEGER(KIND=JPIM) :: IKSTAR, IM, IN, JSP, IRANKQ
 
 REAL(KIND=JPRB) :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZHUM(NFLEVG)
 REAL(KIND=JPRB) :: ZBUF(NFLEVG),ZIN(2*NFLEVG),ZIH(3*NFLEVG+1)
 REAL(KIND=JPRB) :: ZSZPG(NFLEVG,NSPEC2V)
 REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
-REAL(KIND=JPRB) :: ZSDIVG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,YGFL%NUMSPFLDSJB)
+REAL(KIND=JPRB) :: ZSDIVG(NFLEVG,NSPEC2V), ZSGFLG(NFLEVG,NSPEC2V,1), ZGFL(NFLEVG,NSPEC2V,1)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -87,14 +86,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('EBALVERTI',0,ZHOOK_HANDLE)
 
+
+IRANKQ=1 ! rank of Q among GFL
+
+ZGFL(:,:,IRANKQ)=SPQJB(:,:)
+
 !     ------------------------------------------------------------------
 
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
 ! ky: has to be changed by CALL ETRMTOS in the future!!
+! bc! only q in gfl, to modify if it were not the case any more
 CALL TRMTOS(&
- & PSPVOR=PSPZZP,PSPDIV=SPDIVJB,PSPT=SPTJB,PSPGFL=SPGFLJB,PSPSP=SPSPJB,&
+ & PSPVOR=PSPZZP,PSPDIV=SPDIVJB,PSPT=SPTJB,PSPGFL=ZGFL,PSPSP=SPSPJB,&
  & PSPVORG=ZSZPG,PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPGFLG=ZSGFLG,PSPSPG=ZSPSPG)
 
 !  2.  Convert from P and unbalanced fields to full fields
@@ -135,7 +140,7 @@ DO JSP=1,NSPEC2V
    & ZIH,1,3*NFLEVG+1,&
    & ZHUM,1,NFLEVG,&
    & NFLEVG,3*NFLEVG+1,1)  
-  ZSGFLG(1:NFLEVG,JSP,YQ%MPSPJB) = ZSGFLG(1:NFLEVG,JSP,YQ%MPSPJB)-ZHUM(1:NFLEVG)
+  ZSGFLG(1:NFLEVG,JSP,IRANKQ) = ZSGFLG(1:NFLEVG,JSP,IRANKQ)-ZHUM(1:NFLEVG)
 
 ENDDO
 
@@ -143,10 +148,11 @@ ENDDO
 !      ------------------------------------------------------------
 
 ! ky: has to be changed by CALL ETRSTOM in the future!!
+! bc: only q in gfl, to modify if it were not the case any more
 CALL TRSTOM(&
  & PSPVORG=ZSZPG,PSPDIVG=ZSDIVG,PSPTG=ZSPTG,PSPGFLG=ZSGFLG,PSPSPG=ZSPSPG,&
- & PSPDIV=SPDIVJB,PSPT=SPTJB,PSPGFL=SPGFLJB,PSPSP=SPSPJB)
-
+ & PSPDIV=SPDIVJB,PSPT=SPTJB,PSPGFL=ZGFL,PSPSP=SPSPJB)
+SPQJB(:,:)=ZGFL(:,:,IRANKQ)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('EBALVERTI',1,ZHOOK_HANDLE)

@@ -29,6 +29,7 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER, &
 USE YOMFPC   , ONLY : CFPFMT
 USE YOMFPG   , ONLY : LFPEZO
 USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
+USE YOMCOAPHY   , ONLY : NPHYINT
 
 #ifdef DOC
 
@@ -147,6 +148,7 @@ USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
 !   08-Feb-2005 K. Yessad  NH model in ARPEGE 
+!   22-Nov-2005 D.Salmond & M.Hortal  Mods for coarser/finer physics
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -376,7 +378,7 @@ LLCALL_POSDDH=(NCONF == 1)&
  &.AND.(CDCONF(4:4) /= '0').AND.(CDCONF(4:4) /= 'E')&
  &.AND.(CDCONF(4:4) /= 'M').AND.(CDCONF(4:4) /= 'X')&
  &.AND.(LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP)&
- &.AND.(NCURRENT_ITER == 0)
+ &.AND.(NCURRENT_ITER == 0 .AND. NPHYINT == 0)
 IF (LLCALL_POSDDH) CALL POSDDH
 
 !     ------------------------------------------------------------------

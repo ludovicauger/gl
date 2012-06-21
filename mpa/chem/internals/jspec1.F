@@ -134,7 +134,7 @@ C     CALL addpnt(x1,y1,kdata,n,x1(1)*(1.-deltax),0.)
 C     CALL addpnt(x1,y1,kdata,n,               0.,0.)
 C     CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
 C     CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-C     CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+C     CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 C     IF (ierr .NE. 0) THEN
 C        WRITE(*,*) ierr, jlabel(j)
 C        STOP
@@ -197,7 +197,7 @@ C from Gardiner, Sperry, and Calvert
       CALL addpnt(x1,y1,kdata,n,               0.,y1(1))
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),   0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,   0.)
-      CALL inter2(nw,wl,yg1,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg1,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -241,7 +241,7 @@ C use value at 273 K
       CALL addpnt(x1,y1,kdata,n,               0.,0.)
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -274,7 +274,7 @@ C J. Geophys. Res., vol. 91, 14501-14508, 1986.
       CALL addpnt(x1,y1,kdata,n1,               0.,0.)
       CALL addpnt(x1,y1,kdata,n1,x1(n1)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n1,            1.e+38,0.)
-      CALL inter2(nw,wl,yg,n1,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n1,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -287,7 +287,7 @@ C J. Geophys. Res., vol. 91, 14501-14508, 1986.
       CALL addpnt(x2,y2,kdata,n2,               0.,0.)
       CALL addpnt(x2,y2,kdata,n2,x2(n2)*(1.+deltax),0.)
       CALL addpnt(x2,y2,kdata,n2,            1.e+38,0.)
-      CALL inter2(nw,wl,yg,n2,x2,y2,ierr)
+      CALL ch_inter2(nw,wl,yg,n2,x2,y2,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -300,7 +300,7 @@ C J. Geophys. Res., vol. 91, 14501-14508, 1986.
       CALL addpnt(x3,y3,kdata,n3,               0.,0.)
       CALL addpnt(x3,y3,kdata,n3,x3(n3)*(1.+deltax),0.)
       CALL addpnt(x3,y3,kdata,n3,            1.e+38,0.)
-      CALL inter2(nw,wl,yg,n3,x3,y3,ierr)
+      CALL ch_inter2(nw,wl,yg,n3,x3,y3,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -347,7 +347,7 @@ C and J. G. Anderson, Geophys. Res. Lett., 21, 2227-2230, 1994.
         CALL addpnt(x1,y1,kdata,n1,               0.,y1(1))
         CALL addpnt(x1,y1,kdata,n1,x1(n1)*(1.+deltax),y1(n1))
         CALL addpnt(x1,y1,kdata,n1,            1.e+38,y1(n1))
-        CALL inter2(nw,wl,yg1,n1,x1,y1,ierr)
+        CALL ch_inter2(nw,wl,yg1,n1,x1,y1,ierr)
         IF (ierr .NE. 0) THEN
            WRITE(*,*) ierr, jlabel(j)
            STOP
@@ -357,7 +357,7 @@ C and J. G. Anderson, Geophys. Res. Lett., 21, 2227-2230, 1994.
         CALL addpnt(x2,y2,kdata,n2,               0.,y2(1))
         CALL addpnt(x2,y2,kdata,n2,x2(n2)*(1.+deltax),y2(n2))
         CALL addpnt(x2,y2,kdata,n2,            1.e+38,y2(n2))
-        CALL inter2(nw,wl,yg2,n2,x2,y2,ierr)
+        CALL ch_inter2(nw,wl,yg2,n2,x2,y2,ierr)
         IF (ierr .NE. 0) THEN
            WRITE(*,*) ierr, jlabel(j)
            STOP
@@ -398,7 +398,7 @@ C coefficients for exponential fit:
         CALL addpnt(x1,y1,kdata,n1,x1(n1)*(1.+deltax),0.)
         CALL addpnt(x1,y1,kdata,n1,              1E38,0.)
 
-        CALL inter2(nw,wl,yg1, n1,x1,y1, ierr)
+        CALL ch_inter2(nw,wl,yg1, n1,x1,y1, ierr)
         IF (ierr .NE. 0) THEN
            WRITE(*,*) ierr, jlabel(j)
            STOP
@@ -409,7 +409,7 @@ C coefficients for exponential fit:
         CALL addpnt(x2,y2,kdata,n2,x2(n2)*(1.+deltax),0.)
         CALL addpnt(x2,y2,kdata,n2,              1E38,0.)
 
-        CALL inter2(nw,wl,yg2, n2,x2,y2, ierr)
+        CALL ch_inter2(nw,wl,yg2, n2,x2,y2, ierr)
         IF (ierr .NE. 0) THEN
            WRITE(*,*) ierr, jlabel(j)
            STOP
@@ -422,7 +422,7 @@ C phi data at 298 and 230 K
         CALL addpnt(x3,y3,kdata,n3,x3(n3)*(1.+deltax),0.)
         CALL addpnt(x3,y3,kdata,n3,              1E38,0.)
 
-        CALL inter2(nw,wl,yg3, n3,x3,y3, ierr)
+        CALL ch_inter2(nw,wl,yg3, n3,x3,y3, ierr)
         IF (ierr .NE. 0) THEN
            WRITE(*,*) ierr,jlabel(j)
            STOP
@@ -433,7 +433,7 @@ C phi data at 298 and 230 K
         CALL addpnt(x4,y4,kdata,n4,x4(n4)*(1.+deltax),0.)
         CALL addpnt(x4,y4,kdata,n4,              1E38,0.)
 
-        CALL inter2(nw,wl,yg4, n4,x4,y4, ierr)
+        CALL ch_inter2(nw,wl,yg4, n4,x4,y4, ierr)
         IF (ierr .NE. 0) THEN
            WRITE(*,*) ierr,jlabel(j)
            STOP
@@ -561,7 +561,7 @@ C     measurements of Graham and Johnston 1978
       CALL addpnt(x1,y1,kdata,n,               0.,0.)
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -583,7 +583,7 @@ C     cross section from JPL94:
       CALL addpnt(x1,y1,kdata,n,               0.,0.)
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg1,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg1,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -669,7 +669,7 @@ C this will be overwritten in most cases.
       CALL addpnt(x1,y1,kdata,n,0.               ,0.)
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -721,7 +721,7 @@ C      n = 86
       CALL addpnt(x1,y1,kdata,n,               0.,0.)
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -758,7 +758,7 @@ C      CALL addpnt(x1,y1,kdata,n,x1(1)*(1.-deltax),0.)
 C      CALL addpnt(x1,y1,kdata,n,               0.,0.)
 C      CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
 C      CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-C      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+C      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 C      IF (ierr .NE. 0) THEN
 C         WRITE(*,*) ierr, jlabel(j)
 C         STOP
@@ -793,7 +793,7 @@ C HNO3 cross section parameters from Burkholder et al. 1993
       CALL addpnt(x1,y1,kdata,n1,               0.,0.)
       CALL addpnt(x1,y1,kdata,n1,x1(n1)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n1,            1.e+38,0.)
-      CALL inter2(nw,wl,yg1,n1,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg1,n1,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -804,7 +804,7 @@ C HNO3 cross section parameters from Burkholder et al. 1993
       CALL addpnt(x2,y2,kdata,n2,               0.,y2(1))
       CALL addpnt(x2,y2,kdata,n2,x2(n2)*(1.+deltax),y2(n2))
       CALL addpnt(x2,y2,kdata,n2,            1.e+38,y2(n2))
-      CALL inter2(nw,wl,yg2,n2,x2,y2,ierr)
+      CALL ch_inter2(nw,wl,yg2,n2,x2,y2,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -843,7 +843,7 @@ C      OPEN(UNIT=kin,FILE='DATAJ1/ABS/HNO4.abs',STATUS='old')
       CALL addpnt(x1,y1,kdata,n,               0.,0.)
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -879,7 +879,7 @@ C      CALL addpnt(x1,y1,kdata,n,x1(1)*(1.-deltax),0.)
 C      CALL addpnt(x1,y1,kdata,n,               0.,0.)
 C      CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
 C      CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-C      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+C      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 C      IF (ierr .NE. 0) THEN
 C         WRITE(*,*) ierr, jlabel(j)
 C         STOP
@@ -903,7 +903,7 @@ C tabulated data up to 260 nm
       CALL addpnt(x1,y1,kdata,n,               0.,0.)
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1067,7 +1067,7 @@ C wavelengths
       CALL addpnt(x1,y1,kdata,n1,x1(n1)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n1,             1E38,0.)
 
-      CALL inter2(nw,wl,yg3,n1,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg3,n1,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1078,7 +1078,7 @@ C wavelengths
       CALL addpnt(x2,y2,kdata,n2,x2(n2)*(1.+deltax),0.)
       CALL addpnt(x2,y2,kdata,n2,              1E38,0.)
 
-      CALL inter2(nw,wl,yg4,n2,x2,y2,ierr)
+      CALL ch_inter2(nw,wl,yg4,n2,x2,y2,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1101,7 +1101,7 @@ C quantum yields
       CALL addpnt(x1,y1,kdata,n,               0.,y1(1))
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg1,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg1,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j-1)
          STOP
@@ -1129,7 +1129,7 @@ C           sq(j-1,i,iw) = yg(iw)*yg1(iw)
       CALL addpnt(x1,y1,kdata,n,               0.,y1(1))
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg2,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg2,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1180,7 +1180,7 @@ C     OPEN(UNIT=kin,FILE='DATAJ1/ABS/h011_jpl92.abs',STATUS='old')
       CALL addpnt(x1,y1,kdata,n,               0.,0.)
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1215,7 +1215,7 @@ C cross section from Calvert and  Pitts
       CALL addpnt(x1,y1,kdata,n,               0.,0.)
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1250,7 +1250,7 @@ C cross section from Calvert and  Pitts
       CALL addpnt(x1,y1,kdata,n,               0.,0.)
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1274,7 +1274,7 @@ C quantum yield
       CALL addpnt(x1,y1,kdata,n,               0.,y1(1))
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg1,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg1,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1307,7 +1307,7 @@ C quantum yield
       CALL addpnt(x1,y1,kdata,n,               0.,y1(1))
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg1,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg1,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1335,7 +1335,7 @@ C quantum yield
       CALL addpnt(x1,y1,kdata,n,               0.,y1(1))
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg1,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg1,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1368,7 +1368,7 @@ C cross section from Calvert and  Pitts
       CALL addpnt(x1,y1,kdata,n,               0.,0.)
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1404,7 +1404,7 @@ C      CALL addpnt(x1,y1,kdata,n,x1(1)*(1.-deltax),0.)
 C      CALL addpnt(x1,y1,kdata,n,               0.,0.)
 C      CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
 C      CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-C      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+C      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 C      IF (ierr .NE. 0) THEN
 C         WRITE(*,*) ierr, jlabel(j)
 C         STOP
@@ -1431,7 +1431,7 @@ C      Talukdar et al., 1995, J.Geophys.Res. 100/D7, 14163-14174
       CALL addpnt(x1,y1,kdata,n,               0.,0.)
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,           1.e+38,0.)
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1441,7 +1441,7 @@ C      Talukdar et al., 1995, J.Geophys.Res. 100/D7, 14163-14174
       CALL addpnt(x2,y2,kdata,n2,          0.,0.)
       CALL addpnt(x2,y2,kdata,n2,x2(n)*(1.+deltax),0.)
       CALL addpnt(x2,y2,kdata,n2,      1.e+38,0.)
-      CALL inter2(nw,wl,yg2,n2,x2,y2,ierr)
+      CALL ch_inter2(nw,wl,yg2,n2,x2,y2,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1483,7 +1483,7 @@ C** cross sections from JPL94 recommendation
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1521,7 +1521,7 @@ C** cross sections from JPL94 recommendation
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1559,7 +1559,7 @@ C** cross sections from JPL94 recommendation
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1597,7 +1597,7 @@ C*** cross sections from JPL94 recommendation
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
          STOP
@@ -1642,7 +1642,7 @@ C* sigma @ 295 K
       CALL addpnt(x1,y1,kdata,n1,x1(n1)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n1,         1E38,0.)
 
-      CALL inter2(nw,wl,yg1,n1,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg1,n1,x1,y1,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -1656,7 +1656,7 @@ C sigma @ 210 K
       CALL addpnt(x2,y2,kdata,n2,x2(n2)*(1.+deltax),0.)
       CALL addpnt(x2,y2,kdata,n2,         1E38,0.)
 
-      CALL inter2(nw,wl,yg2,n2,x2,y2,ierr)
+      CALL ch_inter2(nw,wl,yg2,n2,x2,y2,ierr)
  
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
@@ -1705,7 +1705,7 @@ C* sigma @ 295 K
       CALL addpnt(x1,y1,kdata,n1,x1(n1)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n1,         1E38,0.)
 
-      CALL inter2(nw,wl,yg1,n1,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg1,n1,x1,y1,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -1719,7 +1719,7 @@ C sigma @ 210 K
       CALL addpnt(x2,y2,kdata,n2,x2(n2)*(1.+deltax),0.)
       CALL addpnt(x2,y2,kdata,n2,         1E38,0.)
 
-      CALL inter2(nw,wl,yg2,n2,x2,y2,ierr)
+      CALL ch_inter2(nw,wl,yg2,n2,x2,y2,ierr)
 
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
@@ -1761,7 +1761,7 @@ C*** cross sections from JPL94 recommendation
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
     
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -1804,7 +1804,7 @@ C* sigma @ 298 K
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -1847,7 +1847,7 @@ C* sigma @ 298 K
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -1885,7 +1885,7 @@ C************ CH3Br photodissociation
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
   
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
@@ -1935,7 +1935,7 @@ C* sigma @ 295 K
       CALL addpnt(x1,y1,kdata,n1,x1(n1)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n1,         1E38,0.)
 
-      CALL inter2(nw,wl,yg1,n1,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg1,n1,x1,y1,ierr)
 
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
@@ -1949,7 +1949,7 @@ C* sigma @ 250 K
       CALL addpnt(x2,y2,kdata,n2,x2(n2)*(1.+deltax),0.)
       CALL addpnt(x2,y2,kdata,n2,         1E38,0.)
 
-      CALL inter2(nw,wl,yg2,n2,x2,y2,ierr)
+      CALL ch_inter2(nw,wl,yg2,n2,x2,y2,ierr)
       
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
@@ -1963,7 +1963,7 @@ C* sigma @ 210 K
       CALL addpnt(x3,y3,kdata,n3,x3(n3)*(1.+deltax),0.)
       CALL addpnt(x3,y3,kdata,n3,         1E38,0.)
 
-      CALL inter2(nw,wl,yg3,n3,x3,y3,ierr)
+      CALL ch_inter2(nw,wl,yg3,n3,x3,y3,ierr)
 
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
@@ -2022,7 +2022,7 @@ C* sigma @ 296 K
       CALL addpnt(x1,y1,kdata,n1,x1(n1)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n1,         1E38,0.)
 
-      CALL inter2(nw,wl,yg1,n1,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg1,n1,x1,y1,ierr)
 
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
@@ -2036,7 +2036,7 @@ C* sigma @ 279 K
       CALL addpnt(x2,y2,kdata,n2,x2(n2)*(1.+deltax),0.)
       CALL addpnt(x2,y2,kdata,n2,         1E38,0.)
 
-      CALL inter2(nw,wl,yg2,n2,x2,y2,ierr)
+      CALL ch_inter2(nw,wl,yg2,n2,x2,y2,ierr)
 
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
@@ -2050,7 +2050,7 @@ C* sigma @ 255 K
       CALL addpnt(x3,y3,kdata,n3,x3(n3)*(1.+deltax),0.)
       CALL addpnt(x3,y3,kdata,n3,         1E38,0.)
 
-      CALL inter2(nw,wl,yg3,n3,x3,y3,ierr)
+      CALL ch_inter2(nw,wl,yg3,n3,x3,y3,ierr)
 
       IF (ierr .NE. 0) THEN
          WRITE(*,*) ierr, jlabel(j)
@@ -2099,7 +2099,7 @@ C*** cross sections from JPL94 recommendation
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
  
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -2139,7 +2139,7 @@ C     CALL addpnt(x1,y1,kdata,n,          0.,0.)
 C     CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
 C     CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-C     CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+C     CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 
 C     IF (ierr .NE. 0) THEN
 C        WRITE(*,*) ierr, jlabel(j)
@@ -2219,7 +2219,7 @@ C     CALL addpnt(x1,y1,kdata,n,          0.,0.)
 C     CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
 C     CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-C     CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+C     CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 
 C     IF (ierr .NE. 0) THEN
 C       WRITE(*,*) ierr, jlabel(j)
@@ -2299,7 +2299,7 @@ C*** cross sections from JPL94 recommendation
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -2339,7 +2339,7 @@ C     CALL addpnt(x1,y1,kdata,n,          0.,0.)
 C     CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
 C     CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-C     CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+C     CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 
 C     IF (ierr .NE. 0) THEN
 C       WRITE(*,*) ierr, jlabel(j)
@@ -2419,7 +2419,7 @@ C*** cross sections from JPL94 recommendation
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -2459,7 +2459,7 @@ C*** cross sections from JPL94 recommendation
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -2515,7 +2515,7 @@ C* sigma @ 295 K
       CALL addpnt(x1,y1,kdata,n1,x1(n1)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n1,         1E38,0.)
 
-      CALL inter2(nw,wl,yg1,n1,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg1,n1,x1,y1,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -2529,7 +2529,7 @@ C* sigma @ 270 K
       CALL addpnt(x2,y2,kdata,n2,x2(n2)*(1.+deltax),0.)
       CALL addpnt(x2,y2,kdata,n2,         1E38,0.)
 
-      CALL inter2(nw,wl,yg2,n2,x2,y2,ierr)
+      CALL ch_inter2(nw,wl,yg2,n2,x2,y2,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -2543,7 +2543,7 @@ C* sigma @ 250 K
       CALL addpnt(x3,y3,kdata,n3,x3(n3)*(1.+deltax),0.)
       CALL addpnt(x3,y3,kdata,n3,         1E38,0.)
 
-      CALL inter2(nw,wl,yg3,n3,x3,y3,ierr)
+      CALL ch_inter2(nw,wl,yg3,n3,x3,y3,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -2557,7 +2557,7 @@ C* sigma @ 230 K
       CALL addpnt(x4,y4,kdata,n4,x4(n4)*(1.+deltax),0.)
       CALL addpnt(x4,y4,kdata,n4,         1E38,0.)
 
-      CALL inter2(nw,wl,yg4,n4,x4,y4,ierr)
+      CALL ch_inter2(nw,wl,yg4,n4,x4,y4,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -2571,7 +2571,7 @@ C* sigma @ 210 K
       CALL addpnt(x5,y5,kdata,n5,x5(n5)*(1.+deltax),0.)
       CALL addpnt(x5,y5,kdata,n5,         1E38,0.)
 
-      CALL inter2(nw,wl,yg5,n5,x5,y5,ierr)
+      CALL ch_inter2(nw,wl,yg5,n5,x5,y5,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -2630,7 +2630,7 @@ C*** cross sections from JPL94 recommendation
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
   
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -2679,7 +2679,7 @@ C*** cross sections from JPL94 recommendation
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
 
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -2719,7 +2719,7 @@ C*** cross sections from JPL94 recommendation
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
      
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr) 
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr) 
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -2759,7 +2759,7 @@ C*** cross sections from JPL94 recommendation
       CALL addpnt(x1,y1,kdata,n,x1(n)*(1.+deltax),0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
     
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)
@@ -2799,7 +2799,7 @@ C*** cross sections from JPL94 recommendation
       CALL addpnt(x1,y1,kdata,n,x1(n)+deltax,0.)
       CALL addpnt(x1,y1,kdata,n,        1E38,0.)
     
-      CALL inter2(nw,wl,yg,n,x1,y1,ierr)
+      CALL ch_inter2(nw,wl,yg,n,x1,y1,ierr)
 
       IF (ierr .NE. 0) THEN
         WRITE(*,*) ierr, jlabel(j)

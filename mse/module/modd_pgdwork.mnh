@@ -49,6 +49,7 @@ CHARACTER(LEN=3)                  :: CATYPE = 'ARI'
 !                          ! Type of averaging:
 !                          ! 'ARI' : arithmetic
 !                          ! 'INV' : inverse
+!                          ! 'CDN' : neutral CD
 !
 !*        0.2    variables for SSO computations
 !                ------------------------------

@@ -25,7 +25,7 @@ INTEGER(KIND=JPIM) :: info(0), iret, j, nrows, ngrp, jstart, jgrp, ityp1, ityp2,
 INTEGER(KIND=JPIM) :: iseqno, i1, i2, i3, ilast_1, ilast_2, ilast_3
 REAL(KIND=JPRB) :: zinfo(0)
 INTEGER(KIND=JPIM), allocatable :: lengrp(:)
-INTEGER(KIND=JPIM), parameter :: ireprod_default = 4 ! used to be 2, and before that 0
+INTEGER(KIND=JPIM), parameter :: ireprod_default = 4 ! Note: "4" is based on crc-32 checksum on press@body & obsvalue@body
 INTEGER(KIND=JPIM) :: ireprod
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

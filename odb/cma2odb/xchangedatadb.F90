@@ -1,7 +1,7 @@
 SUBROUTINE xchangedatadb(cdwhat, cdtable, cdview, &
  & cdname_in, cdname_out, &
  & khandle_in, khandle_out, &
- & kall, ktype, kpools, kpoolids) 
+ & kall, ktype, kpools, kpoolids, kpes) 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -22,13 +22,13 @@ INTERFACE
 #include "mapdb.h"
 END INTERFACE
 
-INTEGER(KIND=JPIM), intent(in) :: khandle_in, khandle_out, kall, ktype, kpools
+INTEGER(KIND=JPIM), intent(in) :: khandle_in, khandle_out, kall, ktype, kpools, kpes
 INTEGER(KIND=JPIM), intent(in) :: kpoolids(kpools)
 character(len=*), intent(in) :: cdwhat, cdtable, cdview, cdname_in, cdname_out
 character(len=64) ::  clwhat, cltable, clview
 character(len=128) ::  clACTIVERETR
 character(len=64), allocatable :: cnames_in(:), cnames_out(:)
-INTEGER(KIND=JPIM) :: info(6), nidxin, nidxout
+INTEGER(KIND=JPIM) :: info(7), nidxin, nidxout
 logical :: LLrobhdr, LLrobody, LLsathdr, LLsatbody, &
  & LLsatpred, &
  & LLtmp, LLmobhdr 
@@ -60,18 +60,21 @@ LLsatpred = (clwhat == 'SATPRED')
 
 CALL setactivedb(cdname_in)
 
-info(:) =  0
 info(1) =  0
 info(2) = -1
 info(3) = ktype
+
+info(4) =  0
+info(5) =  0
 info(6) = kall
+info(7) = kpes
 
 obsort_='OBSORT_'
 if (L_canari) obsort_='OBSORTCA_'
 clview = trim(obsort_)//clwhat  ! Always shorter than (or equal) the length of cdview
 CALL toupper(clview)
 iret = 0
-CALL GETDB(clview, ktype, iret, info(4), 3, ZINFO, 0, &
+CALL GETDB(clview, ktype, iret, info(4), 4, ZINFO, 0, &
  & MDIDB, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
 
 if (iret == 0 .AND. LHOOK) CALL DR_HOOK('XCHANGEDATADB',1,ZHOOK_HANDLE)
@@ -118,14 +121,15 @@ do jcol=1,nidxout
   enddo LOOP
 enddo
 
-if (ANY(idx(:) == 0)) then
-  write(0,*) '*** Error in XCHANGEDATADB: idx=',idx(:)
-  CALL abortdb('XCHANGEDATADB', &
-   & 'Source view "'//trim(clview)// &
-   & '" does not have all the necessary columns '// &
-   & 'present in destination table "'//trim(cltable)//'"', &
-   & COUNT(idx(:) == 0)) 
-endif
+!-- Not an error; need more check on idx(:) being == 0 in subroutine fillin() though
+!if (ANY(idx(:) == 0)) then
+!  write(0,*) '*** Error in XCHANGEDATADB: idx=',idx(:)
+!  CALL abortdb('XCHANGEDATADB', &
+!   & 'Source view "'//trim(clview)// &
+!   & '" does not have all the necessary columns '// &
+!   & 'present in destination table "'//trim(cltable)//'"', &
+!   & COUNT(idx(:) == 0)) 
+!endif
 
 deallocate(cnames_in)
 deallocate(cnames_out)
@@ -198,9 +202,9 @@ do jpool=1,kpools
   if (jpool == kpools) LUNMAPDB_DO = LLtmp
   if (cltable(1:8) == '@UPDATE_') then
     read(cltable(9:),*) jup
-    CALL PUTATDB('@UPDATE', jup, info, size(info))
+    CALL PUTATDB('@UPDATE', jup, info, 4)
   else
-    CALL PUTATDB(trim(cltable), -1, info, size(info))
+    CALL PUTATDB(trim(cltable), -1, info, 4)
   endif
 
 !  write(0,*) ime, ':', jpoolid, NROWS_ROBSU, ':', isum
@@ -229,16 +233,17 @@ implicit none
 REAL(KIND=JPRB), intent(out) :: array(:,0:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FILLIN',0,ZHOOK_HANDLE)
-do jcol=1,ncols
+FILLIN_OUTER: do jcol=1,ncols
+  if (idx(jcol) == 0) cycle FILLIN_OUTER
   jrow = 0
 !OCL NOVREC
-  do j=1,NROWS_ROBSU
+  FILLIN_INNER: do j=1,NROWS_ROBSU
     if (ROBSU(j,MDB_TARGET_AT_INDEX) == jpoolid) then
       jrow = jrow + 1
       array(jrow,jcol) = ROBSU(j,idx(jcol))
     endif
-  enddo
-enddo
+  enddo FILLIN_INNER
+enddo FILLIN_OUTER
 if (jpool == 1) CALL quick_mapvardb(cltable, ncols)
 
 IF (LHOOK) CALL DR_HOOK('FILLIN',1,ZHOOK_HANDLE)

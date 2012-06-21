@@ -73,7 +73,8 @@ REAL, ALLOCATABLE, DIMENSION(:) :: XP_GFLUX_ISBA! net energy flux into the snow-
 !                                               ! (ISBA-ES:3-L)                                 (W/m2) 
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_MELTADV   ! advective energy from snow melt water 
 !                                               ! (ISBA-ES:3-L)                                 (W/m2)
-REAL, ALLOCATABLE, DIMENSION(:) :: XP_CH        ! thermal diffusion coefficient                 (-)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_CH        ! thermal diffusion coefficient                 (W/s)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_CE        ! transfer coefficient for vapor                (W/s/K)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_CD        ! drag coefficient                              (-)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_CDN       ! neutral drag coefficient                      (-)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_RI        ! Bulk-Richardson number                        (-)

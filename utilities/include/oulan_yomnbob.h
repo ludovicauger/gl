@@ -4,6 +4,7 @@
 !  Modifications :
 !    01.01.2001  Ph. Caille   CYCLONE, TOVS HIRS, MSU et AMSU
 !    31.07.2001  Ph. Caille   extraction RADOMEH
+!    07.02.2006 : F. Guillaume : GPSSOL
 !-----------------------------------------------------------------------
       COMMON / YOMNBOB / 
      & NBSYNOP,NBSHIP,NBSYNOR,NBRADOMEH,NBAIREP,NBAMDAR,NBACAR,NBSATOB,
@@ -11,5 +12,5 @@
      & NBTEMPDROP,NBTEMPMOBIL,NBPILOT,NBPILOTSHIP,NBPILOTMOBIL,
      & NBEUROPROFIL,NBPROFILER,NBSATEM,NBTOVS120,NBATOVS,NBSSMI,
      & NBSSMICE,NBTOVSHIRS,NBTOVSMSU,NBTOVSAMSUA,NBTOVSAMSUB,
-     & NBAIRSBT,NBCYCLONE,NBERS1UWI
+     & NBAIRSBT,NBCYCLONE,NBERS1UWI,NBGPSSOL
 !-----------------------------------------------------------------------
