@@ -1,1 +1,0 @@
-../ddl/in_ssmiretr_body.sql

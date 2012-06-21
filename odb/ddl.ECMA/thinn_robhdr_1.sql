@@ -1,1 +1,0 @@
-../ddl/thinn_robhdr_1.sql

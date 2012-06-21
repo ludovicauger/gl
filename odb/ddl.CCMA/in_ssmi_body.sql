@@ -1,1 +1,0 @@
-../ddl/in_ssmi_body.sql

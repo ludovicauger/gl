@@ -1,1 +1,0 @@
-../ddl/in_scatt_body.sql

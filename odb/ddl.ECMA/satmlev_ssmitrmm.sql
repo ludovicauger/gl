@@ -1,1 +1,0 @@
-../ddl/satmlev_ssmitrmm.sql
