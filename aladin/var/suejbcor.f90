@@ -1,24 +1,21 @@
-SUBROUTINE SUEJBCOR(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVU,PCOVD,PCOVQ,KLEV,KNUMB)
+SUBROUTINE SUEJBCOR(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NFLEVG   ,NSMAX    ,&
-            &NSPEC2G  ,NTMAX    ,NMSMAX
-USE YOMCT0   , ONLY : NPRTRW   ,LMESSP
+USE YOMDIM   , ONLY : NDGL     ,NFLEVG   ,NSMAX    ,&
+            &NSPEC2G  ,NMSMAX
 USE YOMJG    , ONLY : LCORCOSU ,FGSCNM   ,FGEDVNS  ,FGEGVNS  ,&
             &FGEDVNU  ,FGEGVNU  ,FGEDVND  ,FGEGVND  ,FGEDVNQ  ,&
             &FGEGVNQ
 USE YOMCST   , ONLY : RPI      ,RA
-USE YOMLAP   , ONLY : RLAPDI   ,RCAPDI
 USE YEMLAP   , ONLY : NCPLM    ,RLEPDIN  ,NPME
 USE YOMGEM   , ONLY : NSTAGP   ,NBDYSZ
-USE YOMLEG   , ONLY : RPNM     ,RMU
+USE YOMLEG   , ONLY : RMU
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETW   ,NPROCM   ,&
-            &MYSENDA  ,MYSETV
-USE YOMTAG   , ONLY : MTAGFCE
-USE YOMMPI   , ONLY : MREALT
+USE YOMMP    , ONLY : MYPROC   ,MYSETW
+USE YEMMPVAR , ONLY : NUEMP    ,NEPROCN
+USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 !**** *SUEJBCOR* - Prepare spectral correlations for background constraint Jb
@@ -50,6 +47,8 @@ USE YOMMPI   , ONLY : MREALT
 !     ---------------
 !     97-11-17 Original
 !     98-04-22 : M. Siroka : adaptation for new Jb
+!     99-06-10 : C. Fischer: update for cy21t2
+!     99-06-16 : M. Siroka : remove 'NONSEP93'
 !     ------------------------------------------------------------------
 #endif
 
@@ -65,48 +64,54 @@ INTEGER_M :: KNUMB
 CHARACTER*10, INTENT(IN) :: CDJBTYPE
 INTEGER_M, INTENT(IN) :: KPRT
 REAL_B, INTENT(IN) :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1),&
-    &PCOVU(KLEV,KLEV,0:KNUMB-1),&
     &PCOVQ(KLEV,KLEV,0:KNUMB-1)
 REAL_B, INTENT(INOUT) :: PCOVP(KLEV,KLEV,0:KNUMB-1),&
     &PCOVD(KLEV,KLEV,0:KNUMB-1)
 !        Local
 REAL_B :: ZCORTPS(NFLEVG+1,NFLEVG+1),&
-     &ZCORP(KLEV,KLEV),ZCORU(KLEV,KLEV),&
+     &ZCORP(KLEV,KLEV),&
      &ZCORD(KLEV,KLEV),ZCORQ(KLEV,KLEV)
 REAL_B :: ZEIGVAL(NFLEVG),ZEIGVAL2(NFLEVG+1)
 REAL_B :: ZTCOVTPS(NFLEVG+1,NFLEVG+1),&
-     &ZTCOVP(NFLEVG,NFLEVG),ZTCOVU(NFLEVG,NFLEVG),&
+     &ZTCOVP(NFLEVG,NFLEVG),&
      &ZTCOVD(NFLEVG,NFLEVG),ZTCOVQ(NFLEVG,NFLEVG)
 REAL_B :: ZSPECM(NFLEVG,0:KNUMB-1),ZSPECD(NFLEVG,0:KNUMB-1),&
-     &ZSPECU(NFLEVG,0:KNUMB-1),ZSPECQ(NFLEVG,0:KNUMB-1),&
+     &ZSPECQ(NFLEVG,0:KNUMB-1),&
      &ZSPECT(NFLEVG,0:KNUMB-1),ZSPECPS(0:KNUMB-1)
 REAL_B :: ZSPEC(NFLEVG,0:NSMAX),ZSPECS(NFLEVG,NSPEC2G),ZSPLSC(NFLEVG),&
      &ZREEL(NBDYSZ,NFLEVG)
 REAL_B :: ZTCORTPS(NFLEVG+1,NFLEVG+1),&
-     &ZTCORP(NFLEVG,NFLEVG),ZTCORU(NFLEVG,NFLEVG),&
+     &ZTCORP(NFLEVG,NFLEVG),&
      &ZTCORQ(NFLEVG,NFLEVG),ZTCORD(NFLEVG,NFLEVG)
-REAL_B :: ZPNM0(NDGNH,2*NTMAX)
 INTEGER_M :: INUMKSTAR (0:KNUMB-1)
 
+REAL_B, ALLOCATABLE :: ZFGEGVNS (:,:), ZFGEDVNS (:,:,:),&
+                     &ZFGEGVND (:,:), ZFGEDVND (:,:,:),&
+                     &ZFGEGVNQ (:,:), ZFGEDVNQ (:,:,:),&
+                     &ZFGEGVNU (:,:), ZFGEDVNU (:,:,:)
+
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBFLEN, IERR, IFIL, IFLEV, IK, IMSGLEN, IRECV,&
-             &ISEND, ISENDR, ITAG, ITAGR, IVARMAX, J1, &
+INTEGER_M :: IFIL, IFLEV, IK,&
+             &IVARMAX, J1, &
              &J2, JFIL, JGL, JJ, JK, JLEV, JM, JN, JNN, &
-             &JROC
+             &INLOC
 
 !     LOCAL REAL SCALARS
-REAL_B :: PPI, ZPOLE, ZSUM, ZX, ZZZ
+REAL_B :: ZPI, ZPOLE, ZSUM, ZX, ZZZ, ZMOVERN
 
 !     -----------------------------------------------------------------
 #include "fkstar.h"
+INTERFACE
+#include "egathereigmd.h"
+END INTERFACE
 
 !  parameter pi
-PPI=_TWO_*ASIN(_ONE_)
+ZPI=_TWO_*ASIN(_ONE_)
 
 !        0. Preliminary processing
 
 WRITE(NULOUT,*) 'SUEJBCOR: Initializing Jb correlations, ','config=',CDJBTYPE
-IF ((CDJBTYPE=='NONSEP93').OR.(CDJBTYPE=='STABAL96')) THEN
+IF (CDJBTYPE=='STABAL96') THEN
   IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
    &CALL ABOR1('BAD INTERFACE TO SUEJBCOR')
 ELSE
@@ -114,51 +119,58 @@ ELSE
 ENDIF
 
 !        0.2 Prepare Legendre polynomials for compact horiz correls
+!cf  at this place, we had a nice message passing of legendre polynomials
+!    which i removed (obviously only arpege business)
 
 IF (LCORCOSU) THEN
   CALL ABOR1('* LCORCOSU option should not be valid for ALADIN ! *')
-
-  IF (LMESSP) THEN
-!         broadcast the required Legendre polynomials
-    IBFLEN=NDGNH*(2*NTMAX)
-    ITAG=MTAGFCE+4
-    IF (MYSETW==NPROCM(0)) THEN
-      ZPNM0(:,:)=_ZERO_
-      ZPNM0(1:NDGNH,1:2*NTMAX)=RPNM(1:NDGNH,1:2*NTMAX)
-      DO JROC=1,NPRTRW-1
-        ISEND=MYSENDA(JROC)
-        CALL MPE_SEND(ZPNM0,IBFLEN,MREALT,NPRCIDS(ISEND),ITAG,0,0,0,IERR)
-        IF (IERR<0) CALL ABOR1(' SUJBCOR : ERROR IN MPE_SEND')
-      ENDDO
-    ELSE
-      CALL SET2PE(IRECV,0,0,NPROCM(0),MYSETV)
-      CALL MPE_RECV(ZPNM0,IBFLEN,MREALT,NPRCIDS(IRECV),&
-       &ITAG,0,0,0,IMSGLEN,ISENDR,ITAGR,IERR)
-      IF (IERR<0) CALL ABOR1(' SUJBCOR : ERROR IN MPE_RECV')
-      IF (IMSGLEN/=IBFLEN) CALL ABOR1('SUJBCOR : RECEIVED'//&
-       &' MESSAGE LENGTH OF WRONG SIZE')
-    ENDIF
-  ELSE
-    ZPNM0(1:NDGNH,1:2*NTMAX)=RPNM(1:NDGNH,1:2*NTMAX)
-  ENDIF
 ENDIF
 
 !    ------------------------------------------------------------------
 
 !        1. Compute the vertical correlation matrices
+!cf
+!   we distribute the eigenmode decomposition of the vertical
+!   correlation matrices between all the procs, which implies that we
+!   use a very rare, seldom and unusual data distribution along k*.
+!   in practice, we use distributed setup like nuemp (in (1:nsmax+1)),
+!   neprocn (jn) (of size(0:nsmax)),
+!   instead of nump, nprocm
+!cf
 
+ALLOCATE (ZFGEGVNS(NFLEVG,NUEMP))
+ALLOCATE (ZFGEDVNS(NFLEVG,NFLEVG,NUEMP))
+ALLOCATE (ZFGEGVND(NFLEVG,NUEMP))
+ALLOCATE (ZFGEDVND(NFLEVG,NFLEVG,NUEMP))
+ALLOCATE (ZFGEGVNQ(NFLEVG,NUEMP))
+ALLOCATE (ZFGEDVNQ(NFLEVG,NFLEVG,NUEMP))
+IF (CDJBTYPE=='STABAL96') THEN
+  ALLOCATE (ZFGEGVNU(NFLEVG+1,NUEMP))
+  ALLOCATE (ZFGEDVNU(NFLEVG+1,NFLEVG+1,NUEMP))
+ELSE
+  ALLOCATE (ZFGEGVNU(NFLEVG,NUEMP))
+  ALLOCATE (ZFGEDVNU(NFLEVG,NFLEVG,NUEMP))
+ENDIF
+
+DO JK=0,KNUMB-1
+  INUMKSTAR(JK)=_ZERO_
+ENDDO
+
+DO JM=0,NMSMAX
+  DO JNN=0,NCPLM(JM)-1
+    IK=FKSTAR(JNN,JM,NSMAX,NMSMAX)
+    INUMKSTAR(IK)=INUMKSTAR(IK)+1
+  ENDDO
+ENDDO
+
+INLOC=0
 DO JN=0,KNUMB-1
 
-  DO JK=0,KNUMB-1
-    INUMKSTAR(JK)=_ZERO_
-  ENDDO
+! Work is distributed among PE's in the direction of meridional/total
+! wavenumbers for aladin (0:nsmax) instead of the usual zonal direction
 
-  DO JM=0,NMSMAX
-    DO JNN=0,NCPLM(JM)-1
-      IK=FKSTAR(JNN,JM,NSMAX,NMSMAX)
-      INUMKSTAR(IK)=INUMKSTAR(IK)+1
-    ENDDO
-  ENDDO
+  IF (MYSETW/=NEPROCN(JN)) CYCLE
+  INLOC=INLOC+1
 
 !         1.1 Normalize covariances
 
@@ -167,7 +179,6 @@ DO JN=0,KNUMB-1
     DO J2=1,NFLEVG
       ZCORP(J1,J2) = PCOVP (J1,J2,JN)/SQRT(PCOVP(J1,J1,JN)*PCOVP(J2,J2,JN))
       ZCORD(J1,J2) = PCOVD (J1,J2,JN)/SQRT(PCOVD(J1,J1,JN)*PCOVD(J2,J2,JN))
-      ZCORU(J1,J2) = PCOVU(J1,J2,JN)/SQRT(PCOVU(J1,J1,JN)*PCOVU(J2,J2,JN))
       ZCORQ(J1,J2) = PCOVQ (J1,J2,JN)/SQRT(PCOVQ(J1,J1,JN)*PCOVQ(J2,J2,JN))
     ENDDO
   ENDDO
@@ -185,21 +196,27 @@ DO JN=0,KNUMB-1
 !               into Jb work arrays
 
 
-  CALL EIGENMD(ZCORP,FGEDVNS(1,1,JN),ZEIGVAL,NFLEVG)
-  FGEGVNS(:,JN)=_ONE_/ZEIGVAL(:)
-  CALL EIGENMD(ZCORD,FGEDVND(1,1,JN),ZEIGVAL,NFLEVG)
-  FGEGVND(:,JN)=_ONE_/ZEIGVAL(:)
-  CALL EIGENMD(ZCORQ,FGEDVNQ(1,1,JN),ZEIGVAL,NFLEVG)
-  FGEGVNQ(:,JN)=_ONE_/ZEIGVAL(:)
+  CALL EIGENMD(ZCORP,ZFGEDVNS(1,1,INLOC),ZEIGVAL,NFLEVG)
+  ZFGEGVNS(:,INLOC)=_ONE_/ZEIGVAL(:)
+  CALL EIGENMD(ZCORD,ZFGEDVND(1,1,INLOC),ZEIGVAL,NFLEVG)
+  ZFGEGVND(:,INLOC)=_ONE_/ZEIGVAL(:)
+  CALL EIGENMD(ZCORQ,ZFGEDVNQ(1,1,INLOC),ZEIGVAL,NFLEVG)
+  ZFGEGVNQ(:,INLOC)=_ONE_/ZEIGVAL(:)
   IF (CDJBTYPE=='STABAL96') THEN
-    CALL EIGENMD(ZCORTPS,FGEDVNU(1,1,JN),ZEIGVAL2,NFLEVG+1)
-    FGEGVNU(:,JN)=_ONE_/ZEIGVAL2(:)
-  ELSE
-    CALL EIGENMD(ZCORU,FGEDVNU(1,1,JN),ZEIGVAL,NFLEVG)
-    FGEGVNU(:,JN)=_ONE_/ZEIGVAL(:)
+    CALL EIGENMD(ZCORTPS,ZFGEDVNU(1,1,INLOC),ZEIGVAL2,NFLEVG+1)
+    ZFGEGVNU(:,INLOC)=_ONE_/ZEIGVAL2(:)
   ENDIF
 
 ENDDO
+
+! Gather global FGExxxx arrays on each PE. This routine is only coded
+! to work if KNUMB-1==NSMAX, like the rest of the suejbcor routine.
+
+CALL EGATHEREIGMD(ZFGEGVNS,ZFGEDVNS,ZFGEGVND,ZFGEDVND,ZFGEGVNQ,&
+ &ZFGEDVNQ,ZFGEGVNU,ZFGEDVNU)
+
+DEALLOCATE (ZFGEGVNS, ZFGEDVNS, ZFGEGVND, ZFGEDVND)
+DEALLOCATE (ZFGEGVNQ, ZFGEDVNQ, ZFGEGVNU, ZFGEDVNU)
 
 !    ------------------------------------------------------------------
 
@@ -213,8 +230,8 @@ ENDDO
 !ms
 DO J1=1,NFLEVG+1
   DO J2=1,NFLEVG+1
-!!          ZTCOVTPS(J1,J2)=SUM(REAL(INUMKSTAR(:),KIND(ZTCOVTPS))
-!!                              *PCOVTPS(J1,J2,:))
+!!    ZTCOVTPS(J1,J2)=SUM(REAL(INUMKSTAR(:),KIND(ZTCOVTPS))&
+!!          &*PCOVTPS(J1,J2,:))
     ZTCOVTPS(J1,J2)=SUM(PCOVTPS(J1,J2,:))
   ENDDO
 ENDDO
@@ -226,13 +243,11 @@ IF (CDJBTYPE=='STABAL96') THEN
 ENDIF
 DO J1=1,NFLEVG
   DO J2=1,NFLEVG
-!!          ZTCOVP(J1,J2) = SUM(REAL(INUMKSTAR(:),KIND(ZTCOVP)))*PCOVP (J1,J2,:))
+!!    ZTCOVP(J1,J2) = SUM(REAL(INUMKSTAR(:),KIND(ZTCOVP)))*PCOVP (J1,J2,:))
     ZTCOVP(J1,J2) = SUM(PCOVP (J1,J2,:))
-!!          ZTCOVD(J1,J2) = SUM(REAL(INUMKSTAR(:),KIND(ZTCOVD))*PCOVD (J1,J2,:))
+!!    ZTCOVD(J1,J2) = SUM(REAL(INUMKSTAR(:),KIND(ZTCOVD))*PCOVD (J1,J2,:))
     ZTCOVD(J1,J2) = SUM(PCOVD (J1,J2,:))
-!!          ZTCOVU(J1,J2) = SUM(REAL(INUMKSTAR(:),KIND(ZTCOVU))*PCOVU (J1,J2,:))
-    ZTCOVU(J1,J2) = SUM(PCOVU (J1,J2,:))
-!!          ZTCOVQ(J1,J2) = SUM(REAL(INUMKSTAR(:),KIND(ZTCOVQ))*PCOVQ (J1,J2,:))
+!!    ZTCOVQ(J1,J2) = SUM(REAL(INUMKSTAR(:),KIND(ZTCOVQ))*PCOVQ (J1,J2,:))
     ZTCOVQ(J1,J2) = SUM(PCOVQ (J1,J2,:))
   ENDDO
 ENDDO
@@ -241,7 +256,6 @@ DO JJ=1,NFLEVG
   DO JN=0,KNUMB-1
     ZSPECM(JJ,JN) = PCOVP  (JJ,JJ,JN)/ZTCOVP(JJ,JJ)
     ZSPECD(JJ,JN) = PCOVD  (JJ,JJ,JN)/ZTCOVD(JJ,JJ)
-    ZSPECU(JJ,JN) = PCOVU  (JJ,JJ,JN)/ZTCOVU(JJ,JJ)
     ZSPECQ(JJ,JN) = PCOVQ  (JJ,JJ,JN)/ZTCOVQ(JJ,JJ)
     ZSPECT(JJ,JN) = PCOVTPS(JJ,JJ,JN)/ZTCOVTPS(JJ,JJ)
   ENDDO
@@ -250,22 +264,12 @@ ZSPECPS(:)=PCOVTPS(NFLEVG+1,NFLEVG+1,:)/ZTCOVTPS(NFLEVG+1,NFLEVG+1)
 
 !     Loop on variables :
 WRITE(NULOUT,*) ' Variable index definition in Jb :'
-IF (CDJBTYPE=='NONSEP93') THEN
-  WRITE(NULOUT,*) '     1 : U-wind (-laplacian x balmass)'
-  WRITE(NULOUT,*) '     2 : V-wind (-laplacian x balmass)'
-  WRITE(NULOUT,*) '     3 : unbalanced mass'
-  WRITE(NULOUT,*) '     4 : Specific humidity'
-  WRITE(NULOUT,*) '     5 : Temperature (for diagnostic)'
-  WRITE(NULOUT,*) '     6 : Surface Pressure (for diagnostics)'
-  IVARMAX=6
-ELSEIF (CDJBTYPE=='STABAL96') THEN
-  WRITE(NULOUT,*) '     1 : vorticity'
-  WRITE(NULOUT,*) '     2 : unbalanced divergence'
-  WRITE(NULOUT,*) '     4 : specific humidity'
-  WRITE(NULOUT,*) '     5 : unbalanced temperature'
-  WRITE(NULOUT,*) '     6 : surface pressure '
-  IVARMAX=6
-ENDIF
+WRITE(NULOUT,*) '     1 : vorticity'
+WRITE(NULOUT,*) '     2 : unbalanced divergence'
+WRITE(NULOUT,*) '     4 : unbalanced specific humidity'
+WRITE(NULOUT,*) '     5 : unbalanced temperature'
+WRITE(NULOUT,*) '     6 : surface pressure '
+IVARMAX=6
 
 
 HORIZ_LOOP : DO JFIL=1,IVARMAX
@@ -274,17 +278,10 @@ HORIZ_LOOP : DO JFIL=1,IVARMAX
 
   ZSPEC(:,:)=_ZERO_
   DO JN=0,NSMAX
-    IF (CDJBTYPE=='NONSEP93') THEN
-      IF (JFIL==1) ZSPEC(:,JN)=ZSPECM(:,JN)*_TWO_*RLAPDI(JN)**2
-      IF (JFIL==2) ZSPEC(:,JN)=ZSPECM(:,JN)*_TWO_*RLAPDI(JN)**2
-      IF (JFIL==3) ZSPEC(:,JN)=ZSPECU(:,JN)
-      IF (JFIL==6) ZSPEC(1,JN)=ZSPECM(NFLEVG,JN)
-    ELSEIF (CDJBTYPE=='STABAL96') THEN
-      IF (JFIL==1) ZSPEC(:,JN)=ZSPECM(:,JN)
-      IF (JFIL==2) ZSPEC(:,JN)=ZSPECD(:,JN)
-      IF (JFIL==3) ZSPEC(:,JN)=ZSPECT(:,JN)
-      IF (JFIL==6) ZSPEC(1,JN)=ZSPECPS(JN)
-    ENDIF
+    IF (JFIL==1) ZSPEC(:,JN)=ZSPECM(:,JN)
+    IF (JFIL==2) ZSPEC(:,JN)=ZSPECD(:,JN)
+    IF (JFIL==3) ZSPEC(:,JN)=ZSPECT(:,JN)
+    IF (JFIL==6) ZSPEC(1,JN)=ZSPECPS(JN)
     IF (JFIL==4) ZSPEC(:,JN)=ZSPECQ(:,JN)
     IF (JFIL==5) ZSPEC(:,JN)=ZSPECT(:,JN)
   ENDDO
@@ -296,7 +293,7 @@ HORIZ_LOOP : DO JFIL=1,IVARMAX
 !                    with gridpoint mask (also, smooth spectra)
 
   IF (LCORCOSU) THEN
-    CALL SUJBCOSU(KPRT,JFIL,IFLEV,ZPNM0,ZSPEC)
+    CALL ABOR1('* LCORCOSU option should not be valid for ALADIN ! *')
   ENDIF
 
 !              2.2.2 Check positiveness of correlation spectrum
@@ -309,16 +306,19 @@ HORIZ_LOOP : DO JFIL=1,IVARMAX
       CALL ABOR1('SUEJBCOR ERROR : negative Ch variances')
     ENDIF
 
-!              2.2.3 Renormalize spectrum with pole value of implied structure
-!                    so that Ch is a correlation operator in gridpoint space
+!   2.2.3 Renormalize spectrum with pole value of implied structure
+!         so that Ch is a correlation operator in gridpoint space
 
-!        Renormalization without the POLE notion!!!!!!!!
+! "gridpoint space" ? what ?
+
+!  Renormalization also in ALADIN case, ZPOLE should be 1 up to the 0 of the
+!  machine (nothing to do with geographical POLE)
 
     ZPOLE = _ZERO_
     DO JN=0,NSMAX
       ZPOLE=ZPOLE+ZSPEC(JLEV,JN)
     ENDDO
-    IF (KPRT>=2) WRITE(NULOUT,*) 'Renormalizing pole by ',zpole
+    IF (KPRT>=2) WRITE(NULOUT,*) 'Renormalizing by ',zpole
     IF (ZPOLE <= _ZERO_)CALL ABOR1('SUEJBCOR ERROR: Pole value is negative')
     ZSPEC(JLEV,:) = ZSPEC(JLEV,:)/ZPOLE
   ENDDO
@@ -327,17 +327,28 @@ HORIZ_LOOP : DO JFIL=1,IVARMAX
 !              spectra into Jb work arrays - remember the 2n+1 factor !
 !ms
 !     2n+1 factor in ARPEGE  -> 2*pi*kstar in ALADIN
-!ms
+!  2n+1 appears after P.Courtier (as JNT sais, to match the spectral corr. with 
+!  the gridpoint corr.), but why and is the ALADIN equivalent correct ?
+!cf
+!  to answer mariska's question: the weights are now defined as in
+!  festat according to Loik Berre's developments.
+!  the uggly looking values for 0 and nsmax come probably from the
+!  existence of Bessel functions in the elliptic integrals of covariances.
+
+  ZMOVERN = REAL(NMSMAX,JPRB)/REAL(NSMAX,JPRB)
 
   DO JLEV=1,IFLEV
     IFIL=JLEV+(JFIL-1)*NFLEVG
     DO JN=0,NSMAX
-!!            FGSCNM(IFIL,JN)=
-!!     &        MAX( 1.E-20 , ZSPEC(JLEV,JN)/(2.*JN+1.) )
-      IF (JN /= 0) THEN
-        FGSCNM(IFIL,JN)=MAX( 1.E-20_JPRB , ZSPEC(JLEV,JN)/(_TWO_*PPI*JN))
-      ELSE
-        FGSCNM(IFIL,JN)=MAX( 1.E-20_JPRB , ZSPEC(JLEV,JN))
+      IF (JN /= 0 .AND. JN /= NSMAX) THEN
+        FGSCNM(IFIL,JN)=MAX( 1.E-20_JPRB , ZSPEC(JLEV,JN)/&
+         &(_TWO_*ZPI*JN*ZMOVERN))
+      ELSEIF (JN == 0) THEN
+        FGSCNM(IFIL,JN)=MAX( 1.E-20_JPRB , ZSPEC(JLEV,JN)/&
+         &(ZPI*ZMOVERN/4._JPRB))
+      ELSEIF (JN == NSMAX) THEN
+        FGSCNM(IFIL,JN)=MAX( 1.E-20_JPRB , ZSPEC(JLEV,JN)/&
+         &(ZPI*(REAL(NSMAX,JPRB)-0.25_JPRB)*ZMOVERN))
       ENDIF
       FGSCNM(IFIL,JN)=_ONE_/SQRT(FGSCNM(IFIL,JN))
     ENDDO
@@ -383,7 +394,6 @@ DO J2=1,NFLEVG
   DO J1=1,NFLEVG
     ZTCORP(J1,J2)=ZTCOVP(J1,J2)/SQRT(ZTCOVP(J1,J1)*ZTCOVP(J2,J2))
     ZTCORD(J1,J2)=ZTCOVD(J1,J2)/SQRT(ZTCOVD(J1,J1)*ZTCOVD(J2,J2))
-    ZTCORU(J1,J2)=ZTCOVU(J1,J2)/SQRT(ZTCOVU(J1,J1)*ZTCOVU(J2,J2))
     ZTCORQ(J1,J2)=ZTCOVQ(J1,J2)/SQRT(ZTCOVQ(J1,J1)*ZTCOVQ(J2,J2))
   ENDDO
 ENDDO
@@ -399,9 +409,7 @@ WRITE(NULOUT,*) ' Diagnostics of the average ','vertical correlations :'
 IF (KPRT >= 1) THEN
   831 FORMAT(31(1X,I3))
   832 FORMAT(32(1X,I3))
-  IF(CDJBTYPE=='NONSEP93') THEN
-    WRITE(NULOUT,'(/35X,'' Mass        correlations (*100) '')')
-  ELSEIF(CDJBTYPE=='STABAL96') THEN
+  IF(CDJBTYPE=='STABAL96') THEN
     WRITE(NULOUT,'(/35X,'' Vorticity correlations (*100) '')')
   ENDIF
   WRITE(NULOUT,'(/3X,31I3)') (JLEV, JLEV=1,NFLEVG)
@@ -409,13 +417,6 @@ IF (KPRT >= 1) THEN
     WRITE(NULOUT,831) (NINT(100._JPRB*ZTCORP(J2,J1)),J2=1,NFLEVG)
   ENDDO
 
-  IF(CDJBTYPE=='NONSEP93') THEN
-    WRITE(NULOUT,'(/35X,'' Un-bal mass correlations (*100) '')')
-    WRITE(NULOUT,'(/3X,31I3)') (JLEV, JLEV=1,NFLEVG)
-    DO J1=1,NFLEVG
-      WRITE(NULOUT,831) (NINT(100._JPRB*ZTCORU(J2,J1)),J2=1,NFLEVG)
-    ENDDO
-  ENDIF
   IF(CDJBTYPE=='STABAL96') THEN
     WRITE(NULOUT,'(/35X,'' Unbal Div correlations (*100) '')')
     WRITE(NULOUT,'(/3X,31I3)') (JLEV, JLEV=1,NFLEVG)
@@ -430,7 +431,7 @@ IF (KPRT >= 1) THEN
     WRITE(NULOUT,832) (NINT(100._JPRB*ZTCORTPS(J2,J1)),J2=1,NFLEVG+1)
   ENDDO
 
-  WRITE(NULOUT,'(/35X,'' Q humidity field correlations(*100)'')')
+  WRITE(NULOUT,'(/35X,'' unbalanced Q humidity field correlations(*100)'')')
   WRITE(NULOUT,'(/3X,31I3)') (JLEV, JLEV=1,NFLEVG)
   DO J1=1,NFLEVG
     WRITE(NULOUT,831) (NINT(100._JPRB*ZTCORQ(J2,J1)),J2=1,NFLEVG)
@@ -441,8 +442,10 @@ ENDIF
 
 !     Warning: this will make sense only if FGSCNM contains Ch^-1/2, not Ch
 
+!  diagnostics bellow was not checked (ms)
+
 WRITE(NULOUT,*) ' Diagnostics of the horizontal correlations :'
-VARIABLE_LOOP : DO JFIL=1,6
+VARIABLE_LOOP : DO JFIL=1,IVARMAX
   IFLEV=NFLEVG
   IF(JFIL == 6) IFLEV=1
 
@@ -495,7 +498,11 @@ VARIABLE_LOOP : DO JFIL=1,6
         ZSPECS(JLEV,JN+1)=_ONE_/(FGSCNM(IFIL,JN)**2)
       ENDDO
     ENDDO
-    CALL ESPEREESM(NFLEVG,IFLEV,ZSPECS,ZREEL)
+    IF (LMESSP) THEN
+      CALL ESPEREEDM(NFLEVG,IFLEV,ZSPECS,ZREEL)
+    ELSE
+      CALL ESPEREESM(NFLEVG,IFLEV,ZSPECS,ZREEL)
+    ENDIF
     DO JLEV=1,IFLEV
       WRITE(NULTMP,*) 'GRIDPOINT CORRELATION FOR VARIABLE ',&
        &JFIL,' AT LEVEL ',JLEV,' :'

@@ -340,9 +340,22 @@ C     CERTAIN LEVEL TYPES REQUIRE THAT THE DESCRIPTION OCCUPY
 C     BOTH 8 BIT FIELDS. PUT SINGLE VALUE IN FIRST LEVEL WORD.
 C
       ITEMP = 32 + (ISNEW*224)
-      IF (KB1PAR(6).EQ.100.OR.KB1PAR(6).EQ.103.OR.KB1PAR(6).EQ.105.
-     C    OR.KB1PAR(6).EQ.107.OR.KB1PAR(6).EQ.109)
-     C    THEN
+C
+      IF( (KB1PAR(6).EQ. 20).OR.
+     X    (KB1PAR(6).EQ.100).OR.
+     X    (KB1PAR(6).EQ.103).OR.
+     X    (KB1PAR(6).EQ.105).OR.
+     X    (KB1PAR(6).EQ.107).OR.
+     X    (KB1PAR(6).EQ.109).OR.
+     X    (KB1PAR(6).EQ.111).OR.
+     X    (KB1PAR(6).EQ.113).OR.
+     X    (KB1PAR(6).EQ.115).OR.
+     X    (KB1PAR(6).EQ.117).OR.
+     X    (KB1PAR(6).EQ.125).OR.
+     X    (KB1PAR(6).EQ.127).OR.
+     X    (KB1PAR(6).EQ.160).OR.
+     X    (KB1PAR(6).EQ.210) ) THEN
+C
               KB1PAR(7) = KB1PAR(7) * ITEMP + KB1PAR(8)
               KB1PAR(8) = 0
           ENDIF

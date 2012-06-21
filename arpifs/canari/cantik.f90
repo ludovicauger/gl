@@ -1,20 +1,12 @@
 SUBROUTINE CANTIK
 !-----------------------------------------------------------------------
 !  CANTIK : Statistiques sommaires a l'issue du controle de qualite
-!  ------   des observations
+!  called by CANARI
+!-----------------------------------------------------------------------
 
-!  auteur        : Ph.Caille 05/92
-!  modifications : Ph.Caille 03/96  passage du CMAFOC au CMAFOC
-!-----------------------------------------------------------------------
-!  Sequence d'appel     : CALL CANTIK
-!  ----------------
-!  Sous-programme amont : CANARI
-!  --------------------
-!-----------------------------------------------------------------------
 #include "tsmbkind.h"
 
 USE PARDIMO  , ONLY : JPNOTP
-USE PARCMA   , ONLY : JPMXVAR
 USE QAPAVU   , ONLY : JPNVX
 USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMNLV   ,NCMTLA   ,NCMSTD
 USE YOMCMBDY , ONLY : NCMVNM   ,NCMRDFL  ,NCMFLG   ,NCMPPP
@@ -23,19 +15,17 @@ USE YOMVNMB  , ONLY : NVNUMB
 USE YOMOBA   , ONLY : ROBSAR   ,MOBPNT   ,MPROTP   ,MNBOTP
 USE YOMLUN   , ONLY : NULOUT
 USE QAKEKI   , ONLY : NDBPAF   ,NDBPACQ  ,NCQFCO   ,NCQFPC   ,&
-            &NCQFPI   ,NCQFIN   ,NCQECO   ,NCQEPC   ,NCQEPI   ,&
-            &NCQEIN   ,NCQKCO   ,NCQKPC   ,NCQKPI   ,NCQKIN   ,&
-            &NCLNIN
+           &NCQFPI   ,NCQFIN   ,NCQECO   ,NCQEPC   ,NCQEPI   ,&
+           &NCQEIN   ,NCQKCO   ,NCQKPC   ,NCQKPI   ,NCQKIN   ,&
+           &NCLNIN
 USE QAVARA   , ONLY : NVXINV
 USE YOMCT0   , ONLY : LELAM    ,LMESSP   ,NPROC
 USE YOMANCS  , ONLY : RMDI
 USE YOMMP    , ONLY : MYPROC
-USE QACTEX   , ONLY : LAERH2Q
 
 IMPLICIT NONE
 
-LOGICAL   LLH2Q
-CHARACTER CLONE(0:JPNVX)*14,CLLINO(JPNOTP,7)*9
+CHARACTER CLONE(0:JPNVX)*8,CLLINO(JPNOTP,7)*8
 INTEGER_M ::   IWTOTL(JPNOTP,0:JPNVX), IWCORL(JPNOTP,0:JPNVX)
 INTEGER_M ::   IWCQ1L(JPNOTP,0:JPNVX), IWCQ2L(JPNOTP,0:JPNVX)
 INTEGER_M ::   IWCQ3L(JPNOTP,0:JPNVX), IWCQ4L(JPNOTP,0:JPNVX)
@@ -76,15 +66,20 @@ INTEGER_M :: IADH, IADO, IADQ, IADT, IADU, IADV, IADW,&
 #include "fcobs.h"
 #include "qabitu.h"
 
-CLONE(0) = ' divers       '
-CLONE(1) = ' geopotentiel '
-CLONE(2) = ' temperature  '
-CLONE(3) = ' vent zonal   '
-CLONE(4) = ' vent meridien'
-CLONE(5) = ' epaisseur    '
-CLONE(6) = ' humidite     '
-CLONE(7) = ' SST          '
-CLONE(8) = ' neige et RR  '
+CLONE(0) = ' divers '
+CLONE(1) = ' geopot.'
+CLONE(2) = ' tempe. '
+CLONE(3) = ' vent U '
+CLONE(4) = ' vent V '
+CLONE(5) = ' Epais. '
+CLONE(6) = ' HU     '
+CLONE(7) = ' SST    '
+CLONE(8) = ' snow/RR'
+CLONE(9) = ' QQ     '
+CLONE(10)= ' T2m    '
+CLONE(11)= ' Hu2m   '
+CLONE(12)= ' u10m   '
+CLONE(13)= ' v10m   '
 IOBSLNL = 0
 IWTOTL  = 0
 IWCORL  = 0
@@ -101,7 +96,7 @@ ZWINC3  = _ZERO_
 ZWINC4  = _ZERO_
 ZWINC5  = _ZERO_
 IOLINOL = 0
-CLLINO  = '         '
+CLLINO  = '        '
 ITOTW   = 0
 ICORW   = 0
 IINCW1  = 0
@@ -125,9 +120,7 @@ IUN     = 1
 !         -------------------------------------------------
 
 DO JT = 1 , JPNOTP
-  LLH2Q = .FALSE.
   IF ( MNBOTP(JT) == 0 ) CYCLE
-  IF ( ( JT == NSYNOP .OR. JT == NTEMP ) .AND. LAERH2Q ) LLH2Q = .TRUE.
   DO JO = 1 , MNBOTP(JT)
     IADO   = MOBPNT( MPROTP(JT) + JO )
 
@@ -207,7 +200,7 @@ DO JT = 1 , JPNOTP
       ICLINO = 0
       IADW   = IADO + ICMHLN + (JW-1)*ICMBLN
       IVNM   = INTREA(ROBSAR(IADW+NCMVNM))
-      IF ( LLH2Q .AND. IVNM == NVNUMB(63) ) CYCLE
+      IF ( IVNM == NVNUMB(63) ) CYCLE
       IPAR   = NVXINV( IVNM )
       IRDFL  = INTREA(ROBSAR(IADW+NCMRDFL))
       IFLG   = INTREA(ROBSAR(IADW+NCMFLG))
@@ -532,7 +525,7 @@ IF (MYPROC == 1) THEN
   ENDDO
   DO J1=1,JPNOTP
     DO J2 = 1 , 7
-      IF (IOLINOG(J1,J2) /= 0)WRITE (CLLINO(J1,J2),'(I9)') IOLINOG(J1,J2)
+      IF (IOLINOG(J1,J2) /= 0)WRITE (CLLINO(J1,J2),'(I8)') IOLINOG(J1,J2)
     ENDDO
   ENDDO
 
@@ -544,24 +537,24 @@ IF (MYPROC == 1) THEN
   DO J1 = 0 , JPNVX
     WRITE (NULOUT,302) CLONE(J1),&
      &(IWTOTG(JT,J1),ZWTOT(JT,J1),JT = 1,7),&
-     &ITOTW(J1),ZTOTW(J1)
+     &IWTOTG(9,J1),ZWTOT(9,J1), ITOTW(J1),ZTOTW(J1)
     WRITE (NULOUT,304) (IWCQ1G(JT,J1),ZWINC1(JT,J1),JT = 1,7),&
-     &IINCW1(J1),ZINCW1(J1)
+     &IWCQ1G(9,J1),ZWINC1(9,J1), IINCW1(J1),ZINCW1(J1)
     WRITE (NULOUT,310) (IWCQ4G(JT,J1),ZWINC4(JT,J1),JT = 1,7),&
-     &IINCW4(J1),ZINCW4(J1)
+     &IWCQ4G(9,J1),ZWINC4(9,J1), IINCW4(J1),ZINCW4(J1)
     WRITE (NULOUT,305) (IWCQ2G(JT,J1),ZWINC2(JT,J1),JT = 1,7),&
-     &IINCW2(J1),ZINCW2(J1)
+     &IWCQ2G(9,J1),ZWINC2(9,J1), IINCW2(J1),ZINCW2(J1)
     WRITE (NULOUT,303) (IWCORG(JT,J1),ZWCOR(JT,J1),JT = 1,7),&
-     &ICORW(J1),ZCORW(J1)
+     &IWCORG(9,J1),ZWCOR(9,J1), ICORW(J1),ZCORW(J1)
     WRITE (NULOUT,309) (IWCQ3G(JT,J1),ZWINC3(JT,J1),JT = 1,7),&
-     &IINCW3(J1),ZINCW3(J1)
+     &IWCQ3G(9,J1),ZWINC3(9,J1), IINCW3(J1),ZINCW3(J1)
     WRITE (NULOUT,311) (IWCQ5G(JT,J1),ZWINC5(JT,J1),JT = 1,7),&
-     &IINCW5(J1),ZINCW5(J1)
+     &IWCQ5G(9,J1),ZWINC5(9,J1), IINCW5(J1),ZINCW5(J1)
     IF ( J1 /= JPNVX ) WRITE (NULOUT,306)
   ENDDO
 
-  WRITE (NULOUT,307) ((CLLINO(JT,JW),JT = 1,7),JW = 1,7)
-  WRITE (NULOUT,308) (IOBSLNG(JT),JT = 1,7)
+  WRITE (NULOUT,307) ((CLLINO(JT,JW),JT = 1,7),CLLINO(9,JW),JW = 1,7)
+  WRITE (NULOUT,308) (IOBSLNG(JT),JT = 1,7),IOBSLNG(9)
 
 ENDIF
 
@@ -573,24 +566,24 @@ ENDIF
        &'******************',/,'  *  Statistiques sur les ob',&
        &'servations rejetees  ( s/p CANTIK )  *',/,'  ******',&
        &'***************************************************',&
-       &'*******',/,'                   SYNOP        AIREP',&
-       &'        SATOB        DRIBU         TEMP        PILO',&
-       &'T        SATEM        total ',/)
-302 FORMAT(A14,7(I7,F6.1),I8,F6.1,'       total')
-303 FORMAT(14X,7(I7,F6.1),I8,F6.1,'    corrects')
-304 FORMAT(14X,7(I7,F6.1),I8,F6.1,' non utilis.')
-305 FORMAT(14X,7(I7,F6.1),I8,F6.1,' loc. incor.')
-309 FORMAT(14X,7(I7,F6.1),I8,F6.1,'   rachetees')
-310 FORMAT(14X,7(I7,F6.1),I8,F6.1,' eba. incor.')
-311 FORMAT(14X,7(I7,F6.1),I8,F6.1,' no control.')
+       &'*******',/,'              SYNOP        AIREP',&
+       &'        SATOB        DRIBU        TEMP         PILO',&
+       &'T        SATEM        SCATT         total ',/)
+302 FORMAT(A8,8(I7,F6.1),I8,F6.1,'  total')
+303 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  good')
+304 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  no use')
+305 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  rejet loc')
+309 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  rachat')
+310 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  rejet FG ')
+311 FORMAT(8X,8(I7,F6.1),I8,F6.1,'  no control')
 306 FORMAT(1X,130('-'))
 307 FORMAT(//,' LISTE NOIRE       SYNOP        AIREP  ',&
        &'      SATOB        DRIBU         TEMP        PILOT ',&
-       &'       SATEM ',/' geopotentiel ',7(A9,4X),/,&
-       &' vent         ',7(A9,4X),/,' temperature  ',7(A9,4X),/,&
-       &' humidite     ',7(A9,4X),/,' epaisseur    ',7(A9,4X),/,&
-       &' SST          ',7(A9,4X),/,' autres       ',7(A9,4X))
-308 FORMAT(/,' stations     ',7(I9,4X),//)
+       &'       SATEM        SCATT  ',/' geopotentiel ',8(A9,4X),/,&
+       &' vent         ',8(A9,4X),/,' temperature  ',8(A9,4X),/,&
+       &' humidite     ',8(A9,4X),/,' epaisseur    ',8(A9,4X),/,&
+       &' SST          ',8(A9,4X),/,' autres       ',8(A9,4X))
+308 FORMAT(/,' stations     ',8(I9,4X),//)
 
 !--------------------------------------------------------------------
 RETURN

@@ -106,7 +106,7 @@ C
       LDREDF=.FALSE.
       LDMODC=.FALSE.
 C
-      IF (KTYPTR .LE. -1) THEN
+      IF (KTYPTR .LE. 0 ) THEN
          LLMLAM = .TRUE.
          INEXPL=8
          INGEOM=18
@@ -299,7 +299,7 @@ C
            KREP=-108
            GOTO 1001
          ENDIF
-         IF (KNLOPA(1).LE.0.OR.KNLOPA(1).GT.MIN(KTRONC,-KTYPTR)) THEN
+         IF (KNLOPA(1).LT.0.OR.KNLOPA(1).GT.MIN(KTRONC,-KTYPTR)) THEN
            KREP=-74
            GOTO 1001
          ELSEIF (ABS(KNLOPA(2)).GT.1) THEN
@@ -308,7 +308,7 @@ C
          ELSEIF (KNLOPA(3).LE.0.OR.KNLOPA(3).GT.KNXLON) THEN
            KREP=-75
            GOTO 1001
-         ELSEIF (KNLOPA(4).LE.KNLOPA(3).OR.KNLOPA(4).GT.KNXLON) THEN
+         ELSEIF (KNLOPA(4).LT.KNLOPA(3).OR.KNLOPA(4).GT.KNXLON) THEN
            KREP=-75
            GOTO 1001
          ELSEIF (KNLOPA(5).LE.0.OR.KNLOPA(5).GT.KNLATI) THEN

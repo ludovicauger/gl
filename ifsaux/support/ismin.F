@@ -1,6 +1,14 @@
-      FUNCTION ISMIN ( KNELEM, PCHAMP, KINCRE )
+      INTEGER FUNCTION ISMIN ( KNELEM, PCHAMP, KINCRE )
 C
-      REAL PCHAMP (*)
+#include "precision.h"
+C
+      INTEGER KNELEM, KINCRE
+C
+      REAL (KIND=JPDBLR) PCHAMP (*)
+C
+      INTEGER IZMINI, INDICE, J
+C
+      REAL (KIND=JPDBLR) ZMINI
 C
       IF (KNELEM.LE.0) THEN
         IZMINI=0
@@ -30,3 +38,4 @@ C
 C
       RETURN
       END
+

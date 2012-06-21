@@ -71,8 +71,8 @@ USE YOMMP    , ONLY : NUMVMO
 !        Modified : 94-07-26 D. Giard     - call to MATCLOSE after filtering
 !        Modified : 95-09-04 R. El Khatib - FullPOS internal part 2 out of CNT4
 !        Modified : 95-10-30 M.Hamrud     - Changed CLCONF
-!        Modified : 95-09-25 J-N Thepaut  - write spec traj with FullPos
-!        Modified : 97-10-02 D. Dent      - replace SECOND with USER_CLOCK 
+!        Modified : 95-09-25 J.-N Thepaut - write spec traj with FullPos
+!        Modified : 97-10-02 D. Dent      - replace SECOND with USER_CLOCK
 !     ------------------------------------------------------------------
 #endif
 
@@ -104,7 +104,7 @@ CALL SU3YOM
 !              --------
 
 IF(NCONF == 1) THEN
-!  ** OPDIS IS CALLED HERE ONLY TO AVOID MEMORY FRAGMENTAION **       
+!  ** OPDIS IS CALLED HERE ONLY TO AVOID MEMORY FRAGMENTAION **
   CLCONF='000000000'
   CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
   ZCT=ZCT-RSTART

@@ -43,6 +43,8 @@ SUBROUTINE SUVAZX(KULOUT)
 !        E. Holm    : 97-11-28 - Ozone included
 !        M.Hamrud   : 98-03-01 - Attempt at making understandable
 !        E.Andersson: 98-07-06 - TOVS control variable
+!        M. Torki   : 99-04-16 - Option to use Multi-incremental
+!        A. Horanyi : 99-07-02 - Setting the mean wind to zero for ALADIN
 
 !     ------------------------------------------------------------------
 
@@ -54,7 +56,7 @@ USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
             &SPSPD    ,SPSVD    ,SPSV     ,SPSP     ,SPOR
 USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LSIMOB   ,LELAM
-USE YOMVAR   , ONLY : NUPTRA   ,LAVCGL   ,LTOVSCV
+USE YOMVAR   , ONLY : NUPTRA   ,LAVCGL   ,LTOVSCV  ,LMULTINC
 USE YOMPHY   , ONLY : LREASUR
 USE YOMCVA   , ONLY : NVADIM   ,VAZX
 USE YOMMP    , ONLY : NPSP
@@ -65,7 +67,7 @@ USE YEMECAIN , ONLY : ECAIN    ,ECAININ
 USE YOMIOMI  , ONLY : LWARM
 USE YOMSENS  , ONLY : LOROCTV
 USE YOMTVRAD , ONLY : TOVSCVX
-
+USE YEMSP    , ONLY : SPA1
 
 IMPLICIT NONE
 
@@ -94,6 +96,11 @@ IF(NPSP == 1) THEN       ! I have surface pressure on my processor
 ELSE
   SPA2(:,:)=-99999._JPRB
 ENDIF
+
+IF (LELAM) THEN
+  SPA1(:,:)=_ZERO_
+ENDIF
+
 IF(LTOVSCV) TOVSCVX(:,:)=_ZERO_
 
 VAZX%LOCAL(:)=_ZERO_
@@ -165,7 +172,13 @@ ENDIF
 !              -------------------
 
 IF ( ((NCONF==131).OR.(NCONF==101).OR.(NCONF==151)) .AND.&
-     &.NOT.LAVCGL .AND. NUPTRA /= 0 )  CALL GETMINI
+     &.NOT.LAVCGL .AND. NUPTRA /= 0 )  THEN
+  IF (LMULTINC) THEN
+    CALL GETMINC
+  ELSE
+    CALL GETMINI
+  ENDIF
+ENDIF
 
 IF(NCONF /= 131) THEN
   CALL CHAVAR
@@ -177,7 +190,7 @@ IF(NCONF /= 131) THEN
 ELSEIF(NCONF == 131.AND..NOT.LSIMOB.AND.NUPTRA /= 0) THEN
 ! These calls will not produce correct values for TOVSCVX (TOVS control
 ! variable) but it does not matter. The table to un-sort VAZX to form
-! TOVSCVX has not been set yet, it requires mkglobstab to be called first. 
+! TOVSCVX has not been set yet, it requires mkglobstab to be called first.
 ! Proper TOVSCVX will be created in sim4d.
   IF (LELAM) THEN
     CALL ECAIN(VAZX)

@@ -3,8 +3,6 @@ SUBROUTINE SUALCAN
 !**** *SUALCAN* - Allocate additional space for analysis grid.
 !****  -------  - Allocate space for diagnostic fields.
 !****           - Compute the absolute address for each field
-!****
-!**** Authors:    C.Blondin 90-91,  P.MOLL 93,  V.CASSE 05/93,08/94
 !****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -14,11 +12,9 @@ USE YOMDIMO  , ONLY : NOBTOT
 USE YOMGEM   , ONLY : NBDYSZ
 USE YOMLUN   , ONLY : NULOUT
 USE QALORI   , ONLY : QCAGUE   ,QCAOBS
-USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI   ,RSGSST
-
+USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 
 IMPLICIT NONE
-
 
 !**---------------------------------------------------------------------
 !**      1.    ALLOCATE SPACE FOR ARRAYS.
@@ -26,13 +22,11 @@ IMPLICIT NONE
 
 ALLOCATE(QCAOBS(2,NOBTOT))
 ALLOCATE(QCAGUE(2,NBDYSZ))
-ALLOCATE(RSGSST(NBDYSZ))
 ALLOCATE(RSGPHI(NFLEVG,NBDYSZ))
 ALLOCATE(RSGHUM(NFLEVG,NBDYSZ))
 
 WRITE(NULOUT,9990)'QCAOBS    ',SIZE(QCAOBS    ),SHAPE(QCAOBS    )
 WRITE(NULOUT,9990)'QCAGUE    ',SIZE(QCAGUE    ),SHAPE(QCAGUE    )
-WRITE(NULOUT,9990)'RSGSST    ',SIZE(RSGSST    ),SHAPE(RSGSST    )
 WRITE(NULOUT,9990)'RSGPHI    ',SIZE(RSGPHI    ),SHAPE(RSGPHI    )
 WRITE(NULOUT,9990)'RSGHUM    ',SIZE(RSGHUM    ),SHAPE(RSGHUM    )
 

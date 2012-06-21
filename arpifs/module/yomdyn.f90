@@ -326,6 +326,10 @@ SAVE
 ! RCUDWL  : weights to compute zonal derivatives in CUD-5 interpolations.
 ! RCUDWM  : weights to compute meridian derivatives in CUD-5 interpolations.
 
+! NRUBC   : control of radiative upper boundary condition :
+!           =0 <=> non computation
+!           =1 <=> computation on the forecast field
+!           =2 <=> computation on the departure of the forecast from the coupling field
 !     -------------------------------------------------------------------------
 
 REAL_B :: TSTEP
@@ -501,5 +505,6 @@ LOGICAL LADVAMV
 REAL_B,ALLOCATABLE:: RCUDWL(:)
 REAL_B,ALLOCATABLE:: RCUDWM(:,:)
 
+INTEGER_M :: NRUBC
 !     ------------------------------------------------------------------
 END MODULE YOMDYN

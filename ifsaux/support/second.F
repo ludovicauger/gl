@@ -9,7 +9,7 @@ C  INTRODUCE A PROPER SECOND ROUTINE HERE
 C
       IMPLICIT LOGICAL (L)
 C
-#ifdef VPP
+#if defined (VPP) || defined (SUN)
       integer clock
       SECOND=CLOCK() * 1.E-3
 #else

@@ -9,11 +9,11 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RG
 USE YOMLEG   , ONLY : RMU
 USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
-            &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
+           &NSTTYP   ,NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
-            &NTPMER   ,NTPGLA   ,SMASK    ,SMANQ    ,SVEG     ,&
-            &SFCZ0    ,STHER    ,SALBN    ,SALBX    ,SRSMN    ,&
-            &SRSMX    ,SZZ0U    ,SZZ0D
+           &NTPMER   ,NTPGLA   ,SMASK    ,SMANQ    ,SVEG     ,&
+           &SFCZ0    ,STHER    ,SALBN    ,SALBX    ,SALBD    ,&
+           &SRSMN    ,SRSMX    ,SRSMD    ,SZZ0U    ,SZZ0D
 
 #ifdef DOC
 !**** *INCLI4*
@@ -91,6 +91,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !       - The climatology read is still assumed to have poles.
 !       - Call to POLADD and write poles on FA files is still made.
 !     D. Giard 98-08-24 suppression of pole points (no pole written on file).
+!     D. Giard 99-07-02 defaults for desertic areas
 
 #endif
 
@@ -266,10 +267,10 @@ INIV=0
 LLCOSP=.FALSE.
 
 CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
-            &IMES,IARP,IARI,CLNOMC)
+           &IMES,IARP,IARI,CLNOMC)
 CALL CHIEN(CLNOMC,NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,&
-           &NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,&
-           &NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
+          &NDGL,NDLON,NLOEN,NMEN,RMU,NHTYP,NFLEV,VP00,VALH,VBH,&
+          &NQUAD,IINF,NDGSA,NDGEN,ZEPS,LLPOLE,NULOUT)
 IF (LLPOLE) CALL ABOR1(' CLIM. FILES MUST NOT HAVE POLES !')
 
 CLSUFF(-2)='PROP.URBANIS'
@@ -300,6 +301,7 @@ DO JJ=JPBY+1,JPBY+NDATY
   DO J=JPBX+1,JPBX+NDATX
     IX=J -JPBX
     IY=JJ-JPBY
+
 !  Vegetation fraction
     IF (ZVEG(IX,IY) <= SMANQ) THEN
       ZFLD(J,JJ,1,1)= _ONE_
@@ -308,6 +310,7 @@ DO JJ=JPBY+1,JPBY+NDATY
     ENDIF
     ZFLD(J,JJ,1,2)= ZVEG(IX,IY)
     LLNOVEG= ZVEG(IX,IY) < SVEG
+
 !  Roughness length
     IF ( LLNOVEG .OR. (ZZ0V(IX,IY) < ZEPS) ) THEN
       ZFLD(J,JJ,2,1)= _ONE_
@@ -316,6 +319,7 @@ DO JJ=JPBY+1,JPBY+NDATY
       ZFLD(J,JJ,2,1)= _ZERO_
       ZFLD(J,JJ,2,2)= LOG(ZZ0V(IX,IY))
     ENDIF
+
 !  Albedo
     IF ( LLNOVEG .OR. (ZALV(IX,IY) <= SMANQ) ) THEN
       ZFLD(J,JJ,3,1)= _ONE_
@@ -323,6 +327,7 @@ DO JJ=JPBY+1,JPBY+NDATY
       ZFLD(J,JJ,3,1)= _ZERO_
     ENDIF
     ZFLD(J,JJ,3,2)= ZALV(IX,IY)
+
 !  Leaf area index and minimum surface resistance
     IF ( LLNOVEG .OR.(ZLAI(IX,IY) <= SMANQ) .OR. (ZRSM(IX,IY) < ZEPS) ) THEN
       ZFLD(J,JJ,4,1)= _ONE_
@@ -342,18 +347,17 @@ ENDDO
 
 IFLD=JPNVAR
 CALL INTER8(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,ICO,IJQ,IIQ,&
-            &NLOEN(1),ILENT,ZCMP(1,1,1),ZFLD(1,1,1,1),&
-            &ZSLA,ZSLO,ZCLO)
+           &NLOEN(1),ILENT,ZCMP(1,1,1),ZFLD(1,1,1,1),&
+           &ZSLA,ZSLO,ZCLO)
 
 !     3.3 Interpolation of fields, each with its own mask
 
 IFLD=1
 DO J=1,JPNVAR
-  CALL INTER10(NDGL,NDLON,IDATY,IDATX,IFLD,&
-   &NPINT,ILENE,ICO,IJQ,IIQ,&
-   &NLOEN(1),ILENT,ZCMP(1,J,2),ZCMS(1,J,2),ZFLD(1,1,J,2),&
-   &ZSLA,ZSLO,ZCLO,&
-   &ZFLD(1,1,J,1),ZCMP(1,J,1),ZLSR(1),ZCMS(1,J,1),SMASK)
+  CALL INTER10(NDGL,NDLON,IDATY,IDATX,IFLD,NPINT,ILENE,ICO,IJQ,IIQ,&
+              &NLOEN(1),ILENT,ZCMP(1,J,2),ZCMS(1,J,2),ZFLD(1,1,J,2),&
+              &ZSLA,ZSLO,ZCLO,&
+              &ZFLD(1,1,J,1),ZCMP(1,J,1),ZLSR(1),ZCMS(1,J,1),SMASK)
 ENDDO
 
 !     3.4 Modification (1-3) or creation (4-6) of ARPEGE fields
@@ -370,6 +374,7 @@ DO J=1,ILENE
   ENDIF
   ZVI= MAX(_ZERO_,MIN(_ONE_,ZV))
   ZV= MIN(ZRES(J,1),ZVI*ZRES(J,-1))
+
 !  Roughness length
   IF (ZCMP(J,2,2) <= SMANQ) THEN
     Z0= ZCMS(J,2,2)
@@ -384,6 +389,7 @@ DO J=1,ILENE
     ZA= ZCMP(J,3,2)
   ENDIF
   ZA= MAX(_ZERO_,ZA)
+
 !  Leaf area index
   IF (ZCMP(J,4,2) <= SMANQ) THEN
     ZL= ZCMS(J,4,2)
@@ -391,6 +397,7 @@ DO J=1,ILENE
     ZL= ZCMP(J,4,2)
   ENDIF
   ZL= MAX(_ZERO_,ZL)
+
 !  Minimum surface resistance
   IF (ZCMP(J,5,2) <= SMANQ) THEN
     ZR= ZCMS(J,5,2)
@@ -399,8 +406,9 @@ DO J=1,ILENE
   ENDIF
   ZR= ZL/MAX(ZR,ZEPS)
 
-!  Set values over sea (no vegetation, albedo and roughness unchanged)
+!  Then correct according to land-use type
 
+!  Set values over sea (no vegetation, albedo and roughness unchanged)
   IV= NINT(ZRES(J,0))
   IF (IV == NTPMER) THEN
     ZRES(J,1)= _ZERO_
@@ -411,23 +419,20 @@ DO J=1,ILENE
   ELSE
 
 !  Correct if vegetation cover is not significant
-
     IF ((IV == NTPGLA).OR.(ZVI < SVEG)) THEN
       ZV= _ZERO_
-      Z0= _ZERO_
-      ZA= _ZERO_
+      Z0= SZZ0D
+      ZA= SALBD
       ZL= _ZERO_
-      ZR= SRSMX
+      ZR= SRSMD
     ENDIF
 
 !  Residual roughness length :
 !  contributions from vegetation, urban areas and desert ; scaling
-
     ZU= MAX(_ZERO_,MIN(_ONE_-ZV,ZRES(J,-2)))
     Z0= SFCZ0*RG*( ZV*Z0 + ZU*SZZ0U + (_ONE_-ZU-ZV)*SZZ0D )
 
 !  Final values
-
     ZRES(J,1)= ZV
     ZRES(J,2)= SQRT(ZRES(J,2)**2 + Z0**2)
     ZRES(J,3)= MIN(SALBX,MAX(SALBN,(_ONE_-ZV)*ZRES(J,3)+ZV*ZA))

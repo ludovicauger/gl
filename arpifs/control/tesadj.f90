@@ -51,17 +51,22 @@ SUBROUTINE TESADJ
 !        Modified by A. Horanyi    : 95-08-07 for ALADIN
 !        Modified by L. Isaksen    : 96-02-20 Change VATRA to ZVATRA
 !        Modified by M.Hamrud      : 98-01-10 Minimisation parallelized
-!     ------------------------------------------------------------------
+!        Modified by M.Janiskova   : 99-03-02 additional call for CNT3 to
+!                                    compute rad.coef. for MF simpl.physics
+!     ----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LELAM
+USE YOMCT0   , ONLY : LELAM    ,NSTOP
 USE YOMCT1   , ONLY : N1HIS
 USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
 USE YOMLCZ   , ONLY : LOCNORM
-USE YOMCAIN  , ONLY : CAIN, CAINAD
-USE YEMECAIN , ONLY : ECAIN, ECAINAD
+USE YOMCAIN  , ONLY : CAIN     ,CAINAD   ,CAININ
+USE YEMECAIN , ONLY : ECAIN    ,ECAINAD  ,ECAININ
+USE YOMSIMPHL, ONLY : LSIMPH   ,LRAYSP   ,LTRAJPS
+USE YOMPHY   , ONLY : LMPHYS
+USE YOMRCOEF , ONLY : LRCOEF   ,LIORC    ,LTLADDIA
 USE YOM_DISTRIBUTED_VECTORS
 USE SUB_SCAAS
 
@@ -73,6 +78,9 @@ TYPE (DISTRIBUTED_VECTOR) ZVATRA
 REAL_B :: Z, ZWORK(NVADIM)
 
 INTEGER_M, PARAMETER :: JPKS=KIND(Z)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ISTOP
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZPS01, ZPS02
@@ -105,6 +113,43 @@ CALL SUPERT(1,ZWORK,_ONE_)
 VAZG=ZWORK(:)
 
 !*       1.4   COMPUTATION OF THE TRAJECTORY
+
+!*       1.4.1 Computation of the radiation coefficients
+
+IF (LTLADDIA) THEN
+  IF ((LRCOEF.OR.LIORC).AND.LRAYSP) THEN
+
+!         Storage of the basic state
+
+    IF (LELAM) THEN
+      CALL ECAININ(ZVATRA)
+    ELSE
+      CALL CAININ(ZVATRA)
+    ENDIF
+
+    ISTOP=NSTOP
+    LSIMPH=.FALSE.
+    NSTOP=2
+    LTRAJPS=.FALSE.
+
+    N1HIS=1
+    CALL CNT3
+
+    LTRAJPS=.TRUE.
+    LMPHYS=.FALSE.
+    LSIMPH=.TRUE.
+    NSTOP=ISTOP
+
+!         Re-covering the initial state
+
+    IF (LELAM) THEN
+      CALL ECAIN(ZVATRA)
+    ELSE
+      CALL CAIN(ZVATRA)
+    ENDIF
+
+  ENDIF
+ENDIF
 
 N1HIS=1
 CALL CNT3

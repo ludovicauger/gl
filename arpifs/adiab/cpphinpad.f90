@@ -4,7 +4,7 @@ SUBROUTINE CPPHINPAD(KST,KEND &
                     &,PCVGQ5 &
                     &,PCVGQ)
 
-!**** *CPPHINPAD* 
+!**** *CPPHINPAD*
 
 !    Subject.
 !    --------
@@ -30,6 +30,7 @@ SUBROUTINE CPPHINPAD(KST,KEND &
 
 !    Modifications.
 !    --------------
+!       99-01, code optimization - M. Janiskova
 
 ! ---------------------------------------------------------------------
 
@@ -99,15 +100,12 @@ DO JLEV=1,NFLEVG-1
 ENDDO
 
 !*
-!     INITIALIZATION OF THE LOCAL VARIABLES
-
-ZED=_ZERO_
-!*
 !     ---------------------------------------------------------------
 !     1.2   CONVERGENCE OF HUMIDITY AND PHYSICAL WIND COMPONENTS.
 
 DO JLEV=NFLEVG-1,1,-1
   DO JROF=KST,KEND
+    ZED=_ZERO_
     PRDELP0(JROF,JLEV+1)=PRDELP0(JROF,JLEV+1)&
      &+(PQT5(JROF,JLEV)-PQT5(JROF,JLEV+1))&
      &*ZED5(JROF,JLEV)*PCVGQ(JROF,JLEV+1)

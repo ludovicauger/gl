@@ -123,7 +123,8 @@ C         On a pris ici une optique souple: n'est fatale qu'une erreur
 C     vraiment grossiere. Toute autre discordance est signalee par un
 C     message global de niveau 1.
 C
-        IF ( (LLMLAM1.AND..NOT.LLMLAM2                            ).OR.
+        IF ( (LLMLAM1.AND..NOT.LLMLAM2).OR.
+     S       (LLMLAM2.AND..NOT.LLMLAM1).OR.
      S       (LLCOSP.AND.((.NOT.LLMLAM1.AND..NOT.LLMLAM2.AND.
      S                     MTRONC(IRANC1).NE.MTRONC(IRANC2)) .OR.
      S                    (LLMLAM1.AND.LLMLAM2.AND.
@@ -226,7 +227,7 @@ C
 C
 C        Messages d'avertissement eventuels.
 C
-      IF (NIMSGA.NE.0) THEN
+      IF (NIMSGA.NE.0.AND.IREP.EQ.0) THEN
 C
         IF (LLMESS) THEN
           INIMES=1

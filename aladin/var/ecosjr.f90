@@ -40,11 +40,12 @@ SUBROUTINE ECOSJR
 !       Modified M.Janiskova : 97-06-24 Adapted for message passing
 !       Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
 !       Modified : 98-11-19 C.F.+C.S.+M.S. add missing SP5VB and SP7VB
+!       Modified : 99-06-21 C. Fischer update for cy21t2
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEV    ,NFLEVL   ,NF3D     ,NFD2D    ,&
+USE YOMDIM   , ONLY : NFLEVG   ,NFLEVL   ,NF3D     ,NFD2D    ,&
             &NMSMAX   ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMDYN   , ONLY : SIDELP   ,SITR     ,SIRPRG   ,SIRPRN
 USE YOMLUN   , ONLY : NULOUT   ,NFSPT0
@@ -76,7 +77,7 @@ REAL_B :: ZSPSP (      NSPEC2)
 REAL_B :: ZSPUB(NFLEVL),ZSPVB(NFLEVL)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ILONGA, ILONGS, IM, IMN, IREP, ISP, JLEV, JMLOC, JN, JVAR, KK
+INTEGER_M :: ILONGA, ILONGS, IM, IMN, IREP, ISP, JLEV, JMLOC, JN, JVAR
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z, ZDIV, ZQ, ZSP, ZSPB, ZT, ZVOR, ZZF, ZZFTOT
@@ -128,17 +129,15 @@ ENDIF
 DO JMLOC=1,NUMP
   IM=MYMS(JMLOC)
   DO JN=0,NCPL4M(IM)-1
-    KK=REAL(NSMAX,JPRB)*SQRT(REAL(IM*IM,JPRB)/REAL(NMSMAX*NMSMAX,JPRB)&
-     &+ REAL((JN/4)*(JN/4),JPRB)/REAL(NSMAX*NSMAX,JPRB))+_ONE_
     ISP=NESM0(IM)+JN
     IMN=NPME(IM)+JN/4
 
     ZSP=SIRPRG/SIRPRN/_TWO_
     Z=ZSP*(SPSP(ISP))**2
     SPSP(ISP)=FSURSEL(1)*ZSP*SPSP(ISP)*_TWO_
-    FSPSUR(1,KK) = FSPSUR(1,KK) + Z
+    FSPSUR(1,JMLOC) = FSPSUR(1,JMLOC) + Z
 !                 3D Weights
-    DO JLEV=1,NFLEV
+    DO JLEV=1,NFLEVL
       ZVOR=-RLEPINM(IMN)*SIDELP(JLEV)/_TWO_
       ZDIV=-RLEPINM(IMN)*SIDELP(JLEV)/_TWO_
       ZT  =RCPD*SIDELP(JLEV)/SITR/_TWO_
@@ -147,24 +146,24 @@ DO JMLOC=1,NUMP
 !               Jr & gradJr, Vorticity
       Z=ZVOR*(SPVOR(JLEV,ISP))**2
       SPVOR(JLEV,ISP)=FALTSEL(JLEV,1)*ZVOR*SPVOR(JLEV,ISP)*_TWO_
-      FSPALT (JLEV,1,KK)=FSPALT (JLEV,1,KK)+Z
+      FSPALT (JLEV,1,JMLOC)=FSPALT (JLEV,1,JMLOC)+Z
 !               Jr & gradJr, Divergence
       Z=ZDIV*(SPDIV(JLEV,ISP))**2
       SPDIV(JLEV,ISP)=FALTSEL(JLEV,2)*ZDIV*SPDIV(JLEV,ISP)*_TWO_
-      FSPALT (JLEV,2,KK)=FSPALT (JLEV,2,KK)+Z
+      FSPALT (JLEV,2,JMLOC)=FSPALT (JLEV,2,JMLOC)+Z
 !               Jr & gradJr, Temperature
       Z=ZT*(SPT(JLEV,ISP))**2
       SPT(JLEV,ISP)=FALTSEL(JLEV,3)*ZT*SPT(JLEV,ISP)*_TWO_
-      FSPALT (JLEV,3,KK)=FSPALT (JLEV,3,KK)+Z
+      FSPALT (JLEV,3,JMLOC)=FSPALT (JLEV,3,JMLOC)+Z
 !               Jr & gradJr, Humidity
       Z=ZQ*(SPQ(JLEV,ISP))**2
       SPQ(JLEV,ISP)=FALTSEL(JLEV,4)*ZQ*SPQ(JLEV,ISP)*_TWO_
-      FSPALT(JLEV,4,KK)=FSPALT(JLEV,4,KK)+Z
+      FSPALT(JLEV,4,JMLOC)=FSPALT(JLEV,4,JMLOC)+Z
     ENDDO
   ENDDO
 ENDDO
 
-DO JLEV=1,NFLEV
+DO JLEV=1,NFLEVG
   ZSPB=SIDELP(JLEV)/_TWO_
   Z=ZSPB*(SPUB(JLEV))**2
   FUVB(1,JLEV,1)=FUVB(1,JLEV,1)+Z

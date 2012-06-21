@@ -2,8 +2,6 @@ SUBROUTINE CABINE (PHI,PHU,PRESF,KPOS)
 !****------------------------------------------------------------------------
 !****   CABINE : INTERPOLATION VERTICALE DES ECART-TYPES D'ERREUR DE
 !****   ------    PREVISION CLIMATOLOGIQUES.
-!****
-!****   Auteur : JH 09/90, FT 06/94 (SST)
 !****------------------------------------------------------------------------
 
 !  BUT : INTERPOLER LES ECART-TYPES D'ERREUR DE PREVISION CLIMATOLOGIQUES
@@ -18,9 +16,6 @@ SUBROUTINE CABINE (PHI,PHU,PRESF,KPOS)
 !  ROUTINE APPELANTE :     *CABANE*
 !  -----------------
 
-!  SOUS-PROGRAMMES APPELES :   aucun
-!  -----------------------
-
 !  ARGUMENTS D'ENTREE :
 !  ------------------
 !     Explicite : - PHI   : ecart-type du geopotentiel sur les JPNVS niveaux
@@ -34,10 +29,8 @@ SUBROUTINE CABINE (PHI,PHU,PRESF,KPOS)
 
 !  ARGUMENTS DE SORTIE :
 !  -------------------
-!     Explicite : aucun
-
 !     Implicite : - QASSET : tableau ESIG (ecart-types d'erreur guess).
-!                 - QAGPSF : tableaux RSGPHI et RSGHUM, et RSGSST.
+!                 - QAGPSF : tableaux RSGPHI et RSGHUM.
 !****----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -46,9 +39,9 @@ USE YOMDIM   , ONLY : NFLEVG
 USE QAPASS   , ONLY : JPNVS
 USE QASSET   , ONLY : ESIG
 USE QALORI   , ONLY : QCAGUE
-USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI   ,RSGSST
+USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 USE QACOSS   , ONLY : XPPRS
-
+USE QAREF    , ONLY : REF_S_SST, REF_S_SN, REF_S_T2, REF_S_H2, REF_S_V1
 
 IMPLICIT NONE
 
@@ -67,7 +60,7 @@ DIMENSION PHI(JPNVS), PHU(JPNVS)
 DIMENSION PRESF(NFLEVG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEV, ILEVHU, ILEVSST, JN
+INTEGER_M :: ILEV, ILEVHU, JN
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCOEF
@@ -103,12 +96,14 @@ DO JN = NFLEVG , 1 , -1
 ENDDO
 
 !**------------------------------------------------------------------------
-!**   2.    Alimentation des ecart-types de SST.
-!**         -----------------------------------
+!**   2.    Alimentation des ecart-types de surface
+!**         ---------------------------------------
 
-ILEVSST=2*NFLEVG+1
-ESIG(ILEVSST,KPOS)=0.8_JPRB
-RSGSST(KPOS)=ESIG(ILEVSST,KPOS)
+ESIG(2*NFLEVG+1,KPOS)=REF_S_SST
+ESIG(2*NFLEVG+2,KPOS)=REF_S_SN
+ESIG(2*NFLEVG+3,KPOS)=REF_S_T2
+ESIG(2*NFLEVG+4,KPOS)=REF_S_H2
+ESIG(2*NFLEVG+5,KPOS)=REF_S_V1
 
 !**------------------------------------------------------------------------
 RETURN

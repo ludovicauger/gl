@@ -2,7 +2,7 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
           &,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
           &,KCUD,KHVI,LDHVSV,KFPASS,KBUF,KSTABUF,KBUFP &
-          &,KWISA,KXLAG,KROT,LDPLANE,LDNHDYN &
+          &,KWISA,KXLAG,KROT,LDDAORG,LDPLANE,LDNHDYN &
           &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
           &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
           &,LDGPO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
@@ -13,15 +13,15 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
           &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
           &,KINDLAT,PDLLAT,KRLATX &
           &,PURL0,PVRL0,PWRL0,PX,PX0 &
-          &,PUSL,PVSL,PUSL2,PVSL2,PTSL,PTSL2,PQSL &
-          &,PO3SL,PLSL,PISL,PASL,PSVSL,PCSL &
+          &,PUSL,PVSL,PUSL2,PVSL2,PTSL,PDATSL,PTSL2,PQSL &
+          &,PO3SL,PLSL,PISL,PASL,PSVSL,PCSL,PDACSL &
           &,PSVDSL,PSVDSL2,PSPDSL,PSPDSL2,PYSL &
           &,PUSLZ,PVSLZ,PTSLZ,PQSLZ &
           &,PO3SLZ,PLSLZ,PISLZ,PASLZ,PSVSLZ,PDUR,KPTX &
           &,PLON,PLAT,PO,PQ &
           &,PUF0,PVF0,PWF0,PDP,PDP0 &
-          &,PUF,PVF,PTF,PQF &
-          &,PO3F,PLF,PIF,PAF,PSVF,PCF,PSVDF,PSPDF,PYF &
+          &,PUF,PVF,PTF,PDATF,PQF &
+          &,PO3F,PLF,PIF,PAF,PSVF,PCF,PDACF,PSVDF,PSPDF,PYF &
           &,PUFZ,PVFZ,PTFZ,PQFZ &
           &,PO3FZ,PLFZ,PIFZ,PAFZ,PSVFZ)
 
@@ -93,6 +93,8 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !          KROT    - KROT=1: computation of the elements po and pq
 !                    of the wind displacement matrix.
 !                    KROT=0: no computation.
+!          LDDAORG - switch: .T. = doubly sp.averaged orography;
+!                            .F. = no double sp.averaging of orography.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
 !          LDNHDYN - switch: .T. = non-hydrostatic dyn.; .F. = hydrostatic dyn.
 !          LDQM[X] - Use three-dimensional quasi-monotone interpolation
@@ -182,6 +184,8 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !                    (if NWLAG=3) in the V-component of the wind equation.
 !          PTSL    - Quantity to interpolate at the origin or medium point
 !                    in the temperature equation.
+!          PDATSL  - Corrective term to interpolate at the origin point
+!                    in T-eqn. with doubly sp.averaged orography.
 !          PTSL2   - Second quantity to interpolate at the origin point
 !                    (if NTLAG=3) in the temperature equation.
 !          PQSL    - Quantity to interpolate at the origin or medium point
@@ -198,6 +202,8 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !                    in the passive scalars equations.
 !          PCSL    - 3D quantity to interpolate at the origin or medium point
 !                    in the continuity equation.
+!          PDACSL  - Corrective 3D quantity to interpolate at the origin point
+!                    in the continuity eqn. with doubly sp.averaged orography.
 !          PSVDSL  - 3D quantity to interpolate at the origin or medium point
 !                    in the vertical divergence equation.
 !          PSVDSL2 - Second quantity to interpolate at the origin point
@@ -260,6 +266,8 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !                    in the V-component of the wind equation.
 !          PTF     - Interpolated quantity at the origin or medium point
 !                    in the temperature equation.
+!          PDATF   - Interpolated corrective term at the origin point for
+!                    doubly sp.averaged orography in T-equation.
 !          PQF     - Interpolated quantity at the origin or medium point
 !                    in the humidity equation.
 !          PO3F    - Interpolated quantity at the origin or medium point
@@ -274,6 +282,8 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !                    for passive scalars.
 !          PCF     - Interpolated 3D quantity at the origin or medium point
 !                    in the continuity equation.
+!          PDACF   - Interpolated corrective 3D term for continuity equation
+!                    with doubly sp.averaged orography (origin point).
 !          PSVDF   - Interpolated 3D quantity at the origin or medium point
 !                    in the vertical divergence equation.
 !          PSPDF   - Interpolated 3D quantity at the origin or medium point
@@ -401,6 +411,7 @@ SUBROUTINE LARCIN(KASLB1,KPROMA &
 !                 of comments for ex.).
 !        Modified 98-05-27 by E. Holm: 
 !               - Changed order of ozone in call and inside routine.
+!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !     ------------------------------------------------------------------
 #endif
 
@@ -433,6 +444,7 @@ INTEGER_M,INTENT(IN) ::  KBUFP(KGLN:KGLX)
 INTEGER_M,INTENT(IN) ::  KWISA(4)
 INTEGER_M,INTENT(IN) ::  KXLAG(6)
 INTEGER_M,INTENT(IN) ::  KROT
+LOGICAL,INTENT(IN) ::  LDDAORG
 LOGICAL,INTENT(IN) ::  LDPLANE
 LOGICAL,INTENT(IN) ::  LDNHDYN
 LOGICAL,INTENT(IN) ::  LDQMW
@@ -502,6 +514,7 @@ REAL_B,INTENT(IN) ::  PVSL (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PUSL2(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PVSL2(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PTSL (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PDATSL (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PTSL2(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PQSL (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PO3SL(KASLB1,KFLDN:KFLDX,KBUF)
@@ -510,6 +523,7 @@ REAL_B,INTENT(IN) ::  PISL (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PASL (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PSVSL(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PCSL (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PDACSL (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PSVDSL (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PSVDSL2(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PSPDSL (KASLB1,KFLDN:KFLDX,KBUF)
@@ -540,6 +554,7 @@ REAL_B,INTENT(OUT) ::  PDP0(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PUF (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PVF (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PTF (KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PDATF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PQF (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PO3F(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PLF (KPROMA,KFLEV)
@@ -547,6 +562,7 @@ REAL_B,INTENT(OUT) ::  PIF (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PAF (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PSVF(KPROMA,KFLEV,KFPASS)
 REAL_B,INTENT(OUT) ::  PCF (KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PDACF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PSVDF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PSPDF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PYF (KPROMA,KFLEV)
@@ -935,6 +951,8 @@ IF (KWISA(1) == 3) THEN
 !                 - for the U-wind equation quantity.
 !                 - for the V-wind equation quantity.
 !                 - for the temperature equation quantity.
+!                 - for corrective quantity in T-equn. 
+!               if doubly sp.averaged orography.
 !                 - for the humidity equation quantity.
 !                 - for the liquid water equation quantity.
 !                 - for the ice equation quantity.
@@ -1002,6 +1020,11 @@ IF (KWISA(1) == 3) THEN
             PTF(JROF,JLEV)=PTF(JROF,JLEV) + ZTF(JROF,JLEV)
           ENDDO
         ENDDO
+        IF (LDDAORG) THEN
+          CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+           &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
+           &,PDATSL,PDATF)
+        ENDIF
       ENDIF
 !           * Humidity equation.
       CALL LAICDT(KASLB1,KPROMA,KSTART,KPROF,KFLEV &
@@ -1136,6 +1159,11 @@ IF (KWISA(1) == 3) THEN
             PTF(JROF,JLEV)=PTF(JROF,JLEV) + ZTF(JROF,JLEV)
           ENDDO
         ENDDO
+        IF (LDDAORG) THEN
+          CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN &
+           &,KFLDX,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
+           &,PDATSL,PDATF)
+        ENDIF
       ENDIF
 !           * Humidity equation.
       IF(.NOT.LDQMHQ.AND..NOT.LDQMQ) THEN
@@ -1360,6 +1388,11 @@ IF (KWISA(1) == 3) THEN
       CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
        &,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
        &,PCSL,PCF)
+      IF (LDDAORG) THEN
+        CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX &
+         &,KBUF,ZDLAT,ZDLO(1,1,1),IL0(1,1,1),ZDVER &
+         &,PDACSL,PDACF)
+      ENDIF
 
     ENDIF
 

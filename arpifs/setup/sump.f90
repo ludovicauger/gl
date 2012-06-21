@@ -41,6 +41,7 @@ SUBROUTINE SUMP
 !        Modified : ??-??-?? J.Latour optimised computation of NPROCGP
 !        Modified : 98-10-06 R. El Khatib move SUPROCGP etc to SUPROCFP
 !        Modified : 98-12-09 C.Fischer remove doubly used array nbsetlev 
+!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -81,7 +82,7 @@ USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
             &RSTRET   ,RNLGINC
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NPROCNPH ,NPRINTLEV,&
             &NPRGPNS  ,NPRGPEW  ,NPRTRW   ,NPRTRNS  ,NPRTRV   ,&
-            &NPRTRN   ,LMESSP   ,LOUTPUT  ,LALLOPR
+            &NPRTRN   ,LMESSP   ,LOUTPUT  ,LALLOPR  ,LWRTCFOU
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,NVMODJB  ,NVMODJBPP
 USE YOMINI   , ONLY : NEINI
 
@@ -612,6 +613,15 @@ NGPTOTMX=MAXVAL(IGPTOTL)
 !  Calculate number of NPROMA-blocks of grid point data
 
 NGPBLKS=(NGPTOT-1)/NPROMA+1
+
+! * Test that NPROMA=NGPTOTMX when using option LWRTCFOU with DM.
+IF (LMESSP.AND.LWRTCFOU.AND.(NPROMA /= NGPTOTMX)) THEN
+  WRITE(NULOUT,'(1X,A,A)') ' SUMP: when LWRTCFOU=T and LMESSP=T,',&
+   &' NPROMA must be equal to NGPTOTMX.'
+  WRITE(NULOUT,'(1X,A,I7)') '       Relaunch job with NPROMA=',NGPTOTMX
+  CALL FLUSH(NULOUT)
+  CALL ABOR1(' SUMP: ABOR1 CALLED')
+ENDIF
 
 !  Allocate more pointer arrays that depends on distributed dimensions
 

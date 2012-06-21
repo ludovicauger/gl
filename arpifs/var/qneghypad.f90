@@ -27,6 +27,8 @@ SUBROUTINE QNEGHYPAD(KGL1,KGL2,KSTART,KPROF,PQT,PTT,PSPT,PQT5,PTT5,PSPT5)
 !        Original   : 94-04-08
 !        Mike Fisher 96/03/13 - use QNEGLIM to limit negative humidities
 !        L. Isaksen   96-02-20  - Adapted for Message Passing
+!        M. Janiskova 99-01-25 - Correction in limitation of
+!                               hypersaturated humidity + code optimization
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -184,14 +186,12 @@ ZC1=-2.5_JPRB
 ZC2=6._JPRB
 ZC3=-2.5_JPRB
 
-!*    local (to the loop) variables initialisation.
-
-ZQSAT=_ZERO_
-Z=_ZERO_
-ZEW=_ZERO_
-ZEWSP=_ZERO_
 DO JLEV = 1 , NFLEVG
   DO JROF = IST, IEND
+    ZQSAT=_ZERO_
+    Z=_ZERO_
+    ZEW=_ZERO_
+    ZEWSP=_ZERO_
 
 !         at the moment we ignore the snow effect.
 
@@ -217,8 +217,7 @@ DO JLEV = 1 , NFLEVG
         Z=Z + PQT(JROF,JLEV)*(_TWO_*ZC1*Z5 + ZC2)*ZQSAT5
         PQT(JROF,JLEV)=_ZERO_
       ELSE
-!             PQT(JROF,JLEV)=ZQSAT*ZA1
-        ZQSAT = ZQSAT + PQT(JROF,JLEV)*ZA1
+        ZQSAT = ZQSAT + PQT(JROF,JLEV)*((ZA1+ZB1)/_TWO_)
         PQT(JROF,JLEV)=_ZERO_
       ENDIF
     ELSE
@@ -229,14 +228,14 @@ DO JLEV = 1 , NFLEVG
     PQT(JROF,JLEV)=PQT(JROF,JLEV)+Z/ZQSAT5
     ZQSAT = ZQSAT - Z*(ZQT5(JROF,JLEV)/(ZQSAT5**2))
 
-    Z = _ZERO_
-    ZEWSP = ZEWSP + FOQSAD(ZQSAT,ZEWSP5)
-    ZQSAT = _ZERO_
+    IF ((_ONE_-ZEWSP5) > _ZERO_) THEN
+      ZEWSP = ZEWSP + FOQSAD1(ZQSAT,ZEWSP5)
+    ELSE
+      ZEWSP = ZEWSP + FOQSAD2(ZQSAT,ZEWSP5)
+    ENDIF
     ZEW = ZEW + ZEWSP/ZPRE5F(JROF,JLEV)
     ZPRE0F(JROF,JLEV) = ZPRE0F(JROF,JLEV)-(ZEW5/ZPRE5F(JROF,JLEV)**2)*ZEWSP
-    ZEWSP = _ZERO_
     PTT(JROF,JLEV)=PTT(JROF,JLEV)+FOEWAD(ZEW,PTT5(JROF,JLEV),ZDELTA)
-    ZEW=_ZERO_
   ENDDO
 ENDDO
 

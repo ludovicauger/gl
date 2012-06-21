@@ -1,20 +1,20 @@
 SUBROUTINE APLPARS ( KIDIA , KFDIA  , KLON  ,  KTDIA , KLEV   ,&
- &KSGST  , &
+ &KSGST  , KSTEP  ,&
 !---------------------------------------------------------------------
 ! - INPUT .
- &PAPHI  , PAPRS  , PAPHIF , PAPRSF , PDELP  , PRDELP , &
- &PU     , PV     , PT     , PQ     , PCVGQ  , &
- &PSNS   , PTS    , PQS    , &
+ &PAPHI  , PAPRS  , PAPHIF , PAPRSF , PDELP  , PRDELP ,&
+ &PU     , PV     , PT     , PQ     , PCVGQ  ,&
+ &PSNS   , PTS    , PQS    ,&
  &PTS1   , PQS1   ,&
- &PGETRL , PITM   , PVEG   , PGZ0F  , PVRLAN , PVRLDI , &
- &PALBF  , PEMISF , PMU0   , PGM    , &
+ &PGETRL , PITM   , PVEG   , PGZ0F  , PVRLAN , PVRLDI ,&
+ &PALBF  , PEMISF , PMU0   , PGM    ,&
  &PAC    , PCOR   ,&
  &PRAB3C , PRAB3N , PRAB4C , PRAB4N , PRAB6C , PRAB6N ,&
  &PRAT1C , PRAT1N , PRAT2C , PRAT2N , PRAT3C , PRAT3N ,&
- &PRAT4C , PRAT4N , PRAT5C , PRAT5N,           &
-! - OUTPUT .                                       
+ &PRAT4C , PRAT4N , PRAT5C , PRAT5N,&
+! - OUTPUT .
  &PDIFCQ , PDIFCS , PDIFTQ , PDIFTS ,&
- &PFCCQL , PFCCQN , PFCSQL , PFCSQN , &
+ &PFCCQL , PFCCQN , PFCSQL , PFCSQN ,&
  &PFPLCL , PFPLCN , PFPLSL , PFPLSN , PFRSO  , PFRTH  ,&
  &PSTRCU , PSTRCV , PSTRDU , PSTRDV , PSTRTU , PSTRTV ,&
 ! - LOCK ARGUMENTS .
@@ -92,23 +92,23 @@ SUBROUTINE APLPARS ( KIDIA , KFDIA  , KLON  ,  KTDIA , KLEV   ,&
 ! PAC       : CURTIS MATRIX FOR THERMAL RADIATION FOR CLEAR SKY
 ! PCOR      : CORRECTION FOR CLOUDINESS FOR THERMAL RADIATION
 
-! PRAB3C    : CLEAR-SKY PARALLEL/DIFFUSE REFLECTIVITY.  ---    
+! PRAB3C    : CLEAR-SKY PARALLEL/DIFFUSE REFLECTIVITY.  ---
 ! PRAB4C    : CLEAR-SKY DIFFUSE TRANSMISSIVITY.            | equivalent
 ! PRAB6C    : CLEAR-SKY DIFFUSE REFLECTIVITY.              | coefficients
-! PRAB3N    : CLOUDY PARALLEL/DIFFUSE REFLECTIVITY.        | from bottom 
-! PRAB4N    : CLOUDY DIFFUSE TRANSMISSIVITY.               | to given 
+! PRAB3N    : CLOUDY PARALLEL/DIFFUSE REFLECTIVITY.        | from bottom
+! PRAB4N    : CLOUDY DIFFUSE TRANSMISSIVITY.               | to given
 ! PRAB6N    : CLOUDY DIFFUSE REFLECTIVITY.              ---  level
 
 ! PRAT1C    : CLEAR-SKY PARALLEL TRANSMISSIVITY.        ---
-! PRAT2C    : CLEAR-SKY PARALLEL/DIFFUSE TRANSMISSIVITY.   | 
-! PRAT3C    : CLEAR-SKY PARALLEL/DIFFUSE REFLECTIVITY.     | 
+! PRAT2C    : CLEAR-SKY PARALLEL/DIFFUSE TRANSMISSIVITY.   |
+! PRAT3C    : CLEAR-SKY PARALLEL/DIFFUSE REFLECTIVITY.     |
 ! PRAT4C    : CLEAR-SKY DIFFUSE TRANSMISSIVITY.            | equivalent
 ! PRAT5C    : CLEAR-SKY DIFFUSE REFLECTIVITY.              | coefficients
-! PRAT1N    : CLOUDY PARALLEL TRANSMISSIVITY.              | from top 
-! PRAT2N    : CLOUDY PARALLEL/DIFFUSE TRANSMISSIVITY.      | to given 
+! PRAT1N    : CLOUDY PARALLEL TRANSMISSIVITY.              | from top
+! PRAT2N    : CLOUDY PARALLEL/DIFFUSE TRANSMISSIVITY.      | to given
 ! PRAT3N    : CLOUDY PARALLEL/DIFFUSE REFLECTIVITY.        | level
 ! PRAT4N    : CLOUDY DIFFUSE TRANSMISSIVITY.               |
-! PRAT5N    : CLOUDY DIFFUSE REFLECTIVITY.              ---   
+! PRAT5N    : CLOUDY DIFFUSE REFLECTIVITY.              ---
 
 !-----------------------------------------------------------------------
 
@@ -175,6 +175,7 @@ SUBROUTINE APLPARS ( KIDIA , KFDIA  , KLON  ,  KTDIA , KLEV   ,&
 !        97-11, calling radiation at the end due to changed cloudiness
 !               parametrization - M. Janiskova
 !        98-01, code optimalization and cleaning - M. Janiskova
+!        99-02, changed option for calling the radiation - M. Janiskova
 !        98-11, Replace TEQA by TEQK - L. Gerard
 
 !-----------------------------------------------------------------------
@@ -186,6 +187,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LCONDWT  ,LNEIGE
 USE YOMCST   , ONLY : RG
 USE YOMPHY1  , ONLY : ALCRIN   ,ALRCN1   ,ALRCN2   ,EMCRIN   ,WCRIN
 USE YOMSIMPHL, ONLY : LCVRASP  ,LGWDSP   ,LRAYSP   ,LSTRASP  ,LVDIFSP
+USE YOMRCOEF , ONLY : LTLADDIA
 
 
 IMPLICIT NONE
@@ -197,6 +199,7 @@ INTEGER_M :: KIDIA
 INTEGER_M :: KLEV
 INTEGER_M :: KLON
 INTEGER_M :: KSGST
+INTEGER_M :: KSTEP
 INTEGER_M :: KTDIA
 
 
@@ -219,7 +222,7 @@ REAL_B :: PTS(KLON)  ,PSNS(KLON)  ,PQS(KLON)   ,&
      &PVEG(KLON) ,PGZ0F(KLON) ,PVRLAN(KLON),PVRLDI(KLON),&
      &PALBF(KLON),PEMISF(KLON),PMU0(KLON)  ,PGM(KLON)
 
-REAL_B :: PAC(KLON,(KLEV+1)*(KLEV+1))
+REAL_B :: PAC(KLEV+1,KLEV+1)
 REAL_B :: PCOR(KLON,KLEV)
 
 REAL_B :: PRAB3C(KLON,KLEV),PRAB3N(KLON,KLEV),PRAB4C(KLON,KLEV)&
@@ -295,7 +298,7 @@ REAL_B :: ZXDROV(KLON),ZXHROV(KLON),ZCDROV(KLON),ZCHROV(KLON),&
 REAL_B :: ZNTS(KLON)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IJN, JLEV, JLON, JSG
+INTEGER_M :: IJN, JLEV, JLON
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z0CR, Z0CRIW
@@ -311,7 +314,7 @@ IF(CDLOCK /= 'APLPARS') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 !*
 !**
 !     -----------------------------------------------------------------
-!     I - SOME INITIALIZATION AND SET VARIABLES TO ZERO IN THE CASE OF  
+!     I - SOME INITIALIZATION AND SET VARIABLES TO ZERO IN THE CASE OF
 !         NON-CALLING PARAMETRIZATIONS AND AVOIDING OF OVERWRITTING OF
 !         THE FLUXES WHICH ARE ALREADY COMPUTED IN FULL PHYSICS.
 !     ------------------------------------------------------------------
@@ -320,103 +323,70 @@ IJN=KLON
 
 IF (LMPHYS) THEN
   IF (LCVRASP) THEN
-    DO JLEV = 0, KLEV
-      DO JLON = KIDIA,KFDIA
-        PDIFCQ(JLON,JLEV) = _ZERO_
-        PDIFCS(JLON,JLEV) = _ZERO_
-        PFCCQN(JLON,JLEV) = _ZERO_
-        PFCCQL(JLON,JLEV) = _ZERO_
-        PFPLCL(JLON,JLEV) = _ZERO_
-        PFPLCN(JLON,JLEV) = _ZERO_
-        PSTRCU(JLON,JLEV) = _ZERO_
-        PSTRCV(JLON,JLEV) = _ZERO_
-      ENDDO
-    ENDDO
+    PDIFCQ(:,:) = _ZERO_
+    PDIFCS(:,:) = _ZERO_
+    PFCCQN(:,:) = _ZERO_
+    PFCCQL(:,:) = _ZERO_
+    PFPLCL(:,:) = _ZERO_
+    PFPLCN(:,:) = _ZERO_
+    PSTRCU(:,:) = _ZERO_
+    PSTRCV(:,:) = _ZERO_
   ENDIF
   IF (LGWDSP) THEN
-    DO JLEV = 0, KLEV
-      DO JLON = KIDIA,KFDIA
-        PSTRDU(JLON,JLEV) = _ZERO_
-        PSTRDV(JLON,JLEV) = _ZERO_
-      ENDDO
-    ENDDO
+    PSTRDU(:,:) = _ZERO_
+    PSTRDV(:,:) = _ZERO_
   ENDIF
   IF (LSTRASP) THEN
-    DO JLEV = 0, KLEV
-      DO JLON = KIDIA,KFDIA
-        PFPLSL(JLON,JLEV) = _ZERO_
-        PFPLSN(JLON,JLEV) = _ZERO_
-        PFCSQN(JLON,JLEV) = _ZERO_
-        PFCSQL(JLON,JLEV) = _ZERO_
-      ENDDO
-    ENDDO
+    PFPLSL(:,:) = _ZERO_
+    PFPLSN(:,:) = _ZERO_
+    PFCSQN(:,:) = _ZERO_
+    PFCSQL(:,:) = _ZERO_
   ENDIF
   IF (LVDIFSP) THEN
-    DO JLEV = 0, KLEV
-      DO JLON = KIDIA,KFDIA
-        PDIFTQ(JLON,JLEV) = _ZERO_
-        PDIFTS(JLON,JLEV) = _ZERO_
-        PSTRTU(JLON,JLEV) = _ZERO_
-        PSTRTV(JLON,JLEV) = _ZERO_
-      ENDDO
-    ENDDO
+    PDIFTQ(:,:) = _ZERO_
+    PDIFTS(:,:) = _ZERO_
+    PSTRTU(:,:) = _ZERO_
+    PSTRTV(:,:) = _ZERO_
   ENDIF
-  IF (LRAYSP) THEN
-    DO JSG  = 1, KSGST+1
-      DO JLEV = 0, KLEV
-        DO JLON = KIDIA,KFDIA
-          PFRSO(JLON,JLEV,JSG) = _ZERO_
-          PFRTH(JLON,JLEV,JSG) = _ZERO_
-        ENDDO
-      ENDDO
-    ENDDO
+  IF (LRAYSP.AND.(KSTEP > 1.OR.LTLADDIA)) THEN
+    PFRSO(:,:,:) = _ZERO_
+    PFRTH(:,:,:) = _ZERO_
   ENDIF
 
 ELSE
-  DO JLEV = 0, KLEV
-    DO JLON = KIDIA,KFDIA
-      PDIFCQ(JLON,JLEV) = _ZERO_
-      PDIFCS(JLON,JLEV) = _ZERO_
-      PDIFTQ(JLON,JLEV) = _ZERO_
-      PDIFTS(JLON,JLEV) = _ZERO_
-      PFPLCL(JLON,JLEV) = _ZERO_
-      PFPLCN(JLON,JLEV) = _ZERO_
-      PFPLSL(JLON,JLEV) = _ZERO_
-      PFPLSN(JLON,JLEV) = _ZERO_
-      PFCCQN(JLON,JLEV) = _ZERO_
-      PFCCQL(JLON,JLEV) = _ZERO_
-      PFCSQN(JLON,JLEV) = _ZERO_
-      PFCSQL(JLON,JLEV) = _ZERO_
-      PSTRCU(JLON,JLEV) = _ZERO_
-      PSTRCV(JLON,JLEV) = _ZERO_
-      PSTRDU(JLON,JLEV) = _ZERO_
-      PSTRDV(JLON,JLEV) = _ZERO_
-      PSTRTU(JLON,JLEV) = _ZERO_
-      PSTRTV(JLON,JLEV) = _ZERO_
-    ENDDO
-  ENDDO
-  DO JSG  = 1, KSGST+1
-    DO JLEV = 0, KLEV
-      DO JLON = KIDIA,KFDIA
-        PFRSO(JLON,JLEV,JSG) = _ZERO_
-        PFRTH(JLON,JLEV,JSG) = _ZERO_
-      ENDDO
-    ENDDO
-  ENDDO
+  PDIFCQ(:,:) = _ZERO_
+  PDIFCS(:,:) = _ZERO_
+  PDIFTQ(:,:) = _ZERO_
+  PDIFTS(:,:) = _ZERO_
+  PFPLCL(:,:) = _ZERO_
+  PFPLCN(:,:) = _ZERO_
+  PFPLSL(:,:) = _ZERO_
+  PFPLSN(:,:) = _ZERO_
+  PFCCQN(:,:) = _ZERO_
+  PFCCQL(:,:) = _ZERO_
+  PFCSQN(:,:) = _ZERO_
+  PFCSQL(:,:) = _ZERO_
+  PSTRCU(:,:) = _ZERO_
+  PSTRCV(:,:) = _ZERO_
+  PSTRDU(:,:) = _ZERO_
+  PSTRDV(:,:) = _ZERO_
+  PSTRTU(:,:) = _ZERO_
+  PSTRTV(:,:) = _ZERO_
+
+  PFRSO(:,:,:) = _ZERO_
+  PFRTH(:,:,:) = _ZERO_
 ENDIF
 
-DO JLON = KIDIA,KFDIA
-  ZFCLL(JLON) = _ZERO_
-  ZFCLN(JLON) = _ZERO_
-  ZFCS(JLON)  = _ZERO_
-  ZFEVL(JLON) = _ZERO_
-  ZFEVN(JLON) = _ZERO_
-  ZLHS(JLON)  = _ZERO_
-ENDDO
+ZFCLL(:) = _ZERO_
+ZFCLN(:) = _ZERO_
+ZFCS(:)  = _ZERO_
+ZFEVL(:) = _ZERO_
+ZFEVN(:) = _ZERO_
+ZLHS(:)  = _ZERO_
 
 !*
 !     -------------------------------------------------------------------
-!     II - COMPUTATION OF FRACTION OF SOIL COVERED BY SNOW AND ROUGHNESS 
+!     II - COMPUTATION OF FRACTION OF SOIL COVERED BY SNOW AND ROUGHNESS
 !     -------------------------------------------------------------------
 DO JLON=KIDIA,KFDIA
 
@@ -438,7 +408,7 @@ ENDDO
 
 !*
 !     ------------------------------------------------------------------
-!     III - COMPUTATION OF VERTICAL TURBULENT EXCHANGE COEFFICIENTS 
+!     III - COMPUTATION OF VERTICAL TURBULENT EXCHANGE COEFFICIENTS
 !           AND SURFACE EXCHANGE COEFFICIENTS AND COMPUTATION OF
 !           VERTICAL TURBULENT DIFFUSION
 !     ------------------------------------------------------------------
@@ -521,8 +491,7 @@ ENDIF
 !     VII - COMPUTATION OF RADIATIVE FLUXES
 !     -------------------------------------------------------------------
 
-IF (LRAYSP) THEN
-
+IF (LRAYSP.AND.(KSTEP > 1.OR.LTLADDIA)) THEN
 !        ALBEDO AND EMISSIVITY WITH SNOW
 
   DO JLON=KIDIA,KFDIA
@@ -544,7 +513,7 @@ IF (LRAYSP) THEN
    &PAC,PCOR,&
    &PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,&
    &PRAT1C,PRAT1N,PRAT2C,PRAT2N,PRAT3C,PRAT3N,&
-   &PRAT4C,PRAT4N,PRAT5C,PRAT5N,           &
+   &PRAT4C,PRAT4N,PRAT5C,PRAT5N,&
    &PFRSO,PFRTH,'ACRADS ')
 ENDIF
 
@@ -555,7 +524,7 @@ ENDIF
 !             CONDENSATION)
 !     ------------------------------------------------------------------
 
-!      - IF IT IS NOT LIQUID WATER, THEN 
+!      - IF IT IS NOT LIQUID WATER, THEN
 !                   THE FLUX OF CONDENSATION = THE FLUX OF PRECIPITATION
 
 IF (.NOT.LCONDWT) THEN

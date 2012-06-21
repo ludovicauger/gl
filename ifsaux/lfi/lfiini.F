@@ -47,7 +47,11 @@ C
 C          L'indice zero dans MFACTU correspond au facteur multiplicatif
 C     "par defaut" .
 C
+#ifdef LOWRES
+        MFACTU(0)=1
+#else
         MFACTU(0)=6
+#endif
         MFACTM(0)=0
         NUMAPH(0)=JPNIL
 C

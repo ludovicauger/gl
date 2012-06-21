@@ -1,10 +1,9 @@
-SUBROUTINE SPNORMB(PX,KLEV,KNML,PSN,PSM,PMET,KFLEV,KFLSUR)
+SUBROUTINE SPNORMB(PX,KLEV,KNML,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NUMP
 USE YOMLAP   , ONLY : NASM0    ,NASRN    ,MYMS
-USE YOMCT0   , ONLY : NSPPR    ,NPROC
 
 #ifdef DOC
 
@@ -17,20 +16,19 @@ USE YOMCT0   , ONLY : NSPPR    ,NPROC
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPNORMB(PX,KLEV,KNML,PSN,PSM,PMET,KFLEV,KFLSUR)
+!        *CALL* *SPNORMB(PX,KLEV,KNML,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 !        Explicit arguments :
 !        --------------------
-!        PX(KFLSUR,NSPEC2) : Input array                         (input)
-!        KLEV              : level of computation                (input)
-!        KNML              : n and m values                      (input)
-!        PSN(KFLEV,KNM)    : spectrum at constant n
-!                            only this value is computed.        (output)
-!        PSM(KFLEV,KNM)    : spectrum at constant m
-!                            only this value is computed.        (output)
-!        PMET(0:NSMAX)     : metric                              (input)
-!        KFLEV, KFLSUR     : First dimension of output and       (input)
-!                            input arrays.
+!        PX      : Input array
+!        PSN     : spectrum at constant n
+!        PSM     : spectrum at constant m
+!        KLEV    : level of computation
+!        PMET    : Metric
+!        KFLEV   : first dimensioning of output arrays.
+!        KFLSUR  : first dimensioning of input array.
+!        LDNWAVE : .TRUE. to compute spectrum at constant n
+!        KNML    : local wavenumber m
 
 !        Implicit arguments :  none.
 !        --------------------
@@ -55,23 +53,17 @@ USE YOMCT0   , ONLY : NSPPR    ,NPROC
 !        Original : 92-12-20
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        Modified : 97-02-02 L.Isaksen   Merged with MP version
+!      R. El Khatib 99-02-09 LDNWAVE
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KFLSUR
-INTEGER_M :: KLEV
-INTEGER_M :: KNML
-
-
-REAL_B :: PX(KFLSUR,NSPEC2)
-REAL_B :: PSN(KFLEV,NUMP)
-REAL_B :: PSM(KFLEV,NUMP)
-REAL_B :: PMET(0:NSMAX)
+INTEGER_M, INTENT(IN)  :: KLEV, KFLEV, KFLSUR, KNML
+LOGICAL, INTENT(IN)  :: LDNWAVE
+REAL_B, INTENT   (IN)  :: PX(KFLSUR,NSPEC2), PMET(0:NSMAX)
+REAL_B, INTENT   (OUT) :: PSN(KFLEV,NUMP), PSM(KFLEV,NUMP)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: INM, ISP, ISP0, JM, JN
@@ -83,7 +75,7 @@ INTEGER_M :: INM, ISP, ISP0, JM, JN
 !              -----------------------------
 
 INM=MYMS(KNML)
-IF (NPROC == 1.AND.NSPPR >= 2) THEN
+IF (LDNWAVE) THEN
   PSN(KLEV,KNML)=_ZERO_
   DO JM=NASRN(INM),1,-1
     ISP=NASM0(JM)+(INM-JM)*2

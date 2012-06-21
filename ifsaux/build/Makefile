@@ -261,12 +261,10 @@ OBJS_LFI = \
 		lfista.o \
 		lfisup.o \
 		lfitam.o \
-		lfitra.o \
-		lfitrc.o \
 		lfiver.o \
 		lfivid.o \
 		tstlfi.o
-# lfiafm.F lficap.F lficaq.F lficas.F lficax.F lficfg.F lfichi.F lfidah.F lfideb.F lfidst.F lfiecc.F lfiecd.F lfiecr.F lfiecx.F lfiedo.F lfiefr.F lfiems.F lfieng.F lfierf.F lfifer.F lfifmd.F lfifmp.F lfifra.F lfiini.F lfiintecr.F lfiintlec.F lfiist.F lfilaf.F lfilap.F lfilas.F lfilcc.F lfildo.F lfilec.F lfiled.F lfimod.F lfimst.F lfinaf.F lfineg.F lfinfo.F lfinim.F lfinmg.F lfinsg.F lfinum.F lfioef.F lfioeg.F lfiofd.F lfiofm.F lfiomf.F lfiomg.F lfiosf.F lfiosg.F lfiouv.F lfipha.F lfipim.F lfipos.F lfipxa.F lfipxf.F lfirac.F lfiran.F lfirec.F lfiree.F lfiren.F lfisfm.F lfista.F lfisup.F lfitam.F lfitra.F lfitrc.F lfiver.F lfivid.F tstlfi.F
+# lfiafm.F lficap.F lficaq.F lficas.F lficax.F lficfg.F lfichi.F lfidah.F lfideb.F lfidst.F lfiecc.F lfiecd.F lfiecr.F lfiecx.F lfiedo.F lfiefr.F lfiems.F lfieng.F lfierf.F lfifer.F lfifmd.F lfifmp.F lfifra.F lfiini.F lfiintecr.F lfiintlec.F lfiist.F lfilaf.F lfilap.F lfilas.F lfilcc.F lfildo.F lfilec.F lfiled.F lfimod.F lfimst.F lfinaf.F lfineg.F lfinfo.F lfinim.F lfinmg.F lfinsg.F lfinum.F lfioef.F lfioeg.F lfiofd.F lfiofm.F lfiomf.F lfiomg.F lfiosf.F lfiosg.F lfiouv.F lfipha.F lfipim.F lfipos.F lfipxa.F lfipxf.F lfirac.F lfiran.F lfirec.F lfiree.F lfiren.F lfisfm.F lfista.F lfisup.F lfitam.F lfiver.F lfivid.F tstlfi.F
 #
 #
 # ./memory_manager

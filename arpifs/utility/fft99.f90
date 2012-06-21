@@ -34,6 +34,7 @@ SUBROUTINE FFT99(PX,PWORK,PTRIGS,KFAX,KX,KDLSUR,KLOEN,KFFT,KS)
 !     --------------
 !        Original : 87-12-10
 !        Clive Temperton 98-01-22 : option to call FFT992
+!        Jozef Vivoda    99-06-04 : treting for vector lenght 1 (RMC0)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -61,8 +62,8 @@ REAL_B :: PWORK(KDLSUR*NFFTW*NFFTCR)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IA, IFFTH, IFFTL, IZ, JLOT
 
-
-IF(KFFT > 0)THEN
+! transform if number of vectors more than 0 and lenght of vector more than 1
+IF(KFFT > 0 .AND. KLOEN > 1)THEN
   IF(NFFTCR == 1)THEN
     IF (LNEWFFT) THEN
       CALL FFT992(PX,PTRIGS,KFAX,KX,KDLSUR,KLOEN,KFFT,KS)
@@ -80,6 +81,8 @@ IF(KFFT > 0)THEN
       110 continue
     ENDDO
   ENDIF
+ELSEIF( KFFT > 0 .AND. KLOEN == 1 )THEN
+  CALL RMC0(PX,KDLSUR,KFFT)
 ENDIF
 
 RETURN

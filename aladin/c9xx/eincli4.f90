@@ -5,11 +5,11 @@ SUBROUTINE EINCLI4
 
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
-            &NTPMER   ,NTPGLA   ,SMASK    ,SMANQ    ,SVEG     ,&
-            &SFCZ0    ,STHER    ,SALBN    ,SALBX    ,SRSMN    ,&
-            &SRSMX    ,SZZ0U    ,SZZ0D
+           &NTPMER   ,NTPGLA   ,SMASK    ,SMANQ    ,SVEG     ,&
+           &SFCZ0    ,STHER    ,SALBN    ,SALBX    ,SALBD    ,&
+           &SRSMN    ,SRSMX    ,SRSMD    ,SZZ0U    ,SZZ0D
 USE YOMCST   , ONLY : RG
-USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX,NDGL     ,NDLON
+USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX    ,NDGL     ,NDLON
 USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -71,7 +71,7 @@ USE YOMLUN   , ONLY : NULOUT
 !     EGEO923
 !     EINTER8
 !     EINTER10
-!     EBIEN
+!     EBICLI (previously EBIEN)
 !     ELECI
 !     FA-LFI package (FAITOU,LFILAF,FAIRME)
 !     ECHK923
@@ -92,6 +92,7 @@ USE YOMLUN   , ONLY : NULOUT
 !     P. Le Moigne 98-05-14 : new way of reading binary data.
 !     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
 !                     the new EBICLI subroutine for biperiodicisation & writing
+!     D. Giard 99-07-02 case of hardly any land
 
 #endif
 
@@ -113,25 +114,22 @@ INTEGER_M :: JPNVAR
 
 PARAMETER(JPNVAR=5,JPBX=2,JPBY=2)
 
-!------------------------------------------------------------------------
-! INCLUDES
-!------------------------------------------------------------------------
-
-!------------------------------------------------------------------------
-! LOCALS
-!------------------------------------------------------------------------
+!     LOCAL ARRAYS
 ! Input grid geometry:
 REAL_B :: ZALV(NDATX,NDATY),ZLAI(NDATX,NDATY),ZRSM(NDATX,NDATY)&
-    &,ZVEG(NDATX,NDATY),ZZ0V(NDATX,NDATY)
+        &,ZVEG(NDATX,NDATY),ZZ0V(NDATX,NDATY)
 ! ZFLD needs 2 empty rows / columns at each border for interpolation routines:
 REAL_B :: ZFLD(NDATX+2*JPBX,NDATY+2*JPBY,JPNVAR,2)
 ! Final grid geometry (C+I):
 REAL_B :: ZRES((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),-3:JPNVAR+2)&
-    &,ZCMP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNVAR,2)&
-    &,ZCMS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNVAR,2)
+        &,ZCMP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNVAR,2)&
+        &,ZCMS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNVAR,2)
 ! Total grid (C+I+E) for EBICLI
 REAL_B :: ZEXT(NDLON*NDGL,0:JPNVAR+2)
+
+REAL_B :: ZDEF(JPNVAR)
 REAL_B ,ALLOCATABLE :: ZAUX(:)
+
 CHARACTER CLPREF(-3:JPNVAR+2)*8,CLSUFF(-3:JPNVAR+2)*12
 CHARACTER CLFORM*12,CLNOMC*16,CLNOMF*10
 LOGICAL LLBIP(0:JPNVAR+2),LLWRI(0:JPNVAR+2)
@@ -140,8 +138,7 @@ INTEGER_M :: INIVL(0:JPNVAR+2)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
              &IMES, IMSKI, IMSKR, INIV, INUM, IREP, ITFING, &
-             &IV, IX, IXFING, IY, IYFING, IZ, J, JC, JF, &
-             &JJ
+             &IV, IX, IXFING, IY, IYFING, IZ, J, JC, JF, JJ
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLIMST, LLNOVEG
@@ -196,6 +193,19 @@ DO JC=0,JPNVAR+2
     ZEXT(J,JC)=_ZERO_
   ENDDO
 ENDDO
+
+!     1.5 Default values
+
+! Vegetation fraction
+ZDEF(1)=_ZERO_
+! Roughness length of vegetation
+ZDEF(2)=SZZ0D
+! Albedo of vegetation
+ZDEF(3)=SALBD
+! Leaf Area Index
+ZDEF(4)=_ZERO_
+! Minimum surface resistance
+ZDEF(5)=SRSMD
 
 !     ------------------------------------------------------------------
 
@@ -311,7 +321,6 @@ CLSUFF( 2)='Z0.FOIS.G   '
 CLSUFF( 3)='ALBEDO      '
 
 ! Reload fields on C+I
-
 DO J=-3,3
   CLPREF(J)='SURF    '
   CALL ELECI(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),NULOUT)
@@ -321,7 +330,6 @@ DO J=1,ITFING
 ENDDO
 
 ! Reload land-sea mask on C+I+E domain for EBICLI
-
 CALL FACILE(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),ZEXT(1,0),.FALSE.)
 
 !     ------------------------------------------------------------------
@@ -337,6 +345,7 @@ DO JJ=JPBY+1,JPBY+NDATY
   DO J=JPBX+1,JPBX+NDATX
     IX=J -JPBX
     IY=JJ-JPBY
+
 !  Vegetation fraction
     IF (ZVEG(IX,IY) <= SMANQ) THEN
       ZFLD(J,JJ,1,1)= _ONE_
@@ -345,6 +354,7 @@ DO JJ=JPBY+1,JPBY+NDATY
     ENDIF
     ZFLD(J,JJ,1,2)= ZVEG(IX,IY)
     LLNOVEG= ZVEG(IX,IY) < SVEG
+
 !  Roughness length
     IF ( LLNOVEG .OR. (ZZ0V(IX,IY) < ZEPS) ) THEN
       ZFLD(J,JJ,2,1)= _ONE_
@@ -353,6 +363,7 @@ DO JJ=JPBY+1,JPBY+NDATY
       ZFLD(J,JJ,2,1)= _ZERO_
       ZFLD(J,JJ,2,2)= LOG(ZZ0V(IX,IY))
     ENDIF
+
 !  Albedo
     IF ( LLNOVEG .OR. (ZALV(IX,IY) <= SMANQ) ) THEN
       ZFLD(J,JJ,3,1)= _ONE_
@@ -360,6 +371,7 @@ DO JJ=JPBY+1,JPBY+NDATY
       ZFLD(J,JJ,3,1)= _ZERO_
     ENDIF
     ZFLD(J,JJ,3,2)= ZALV(IX,IY)
+
 !  Leaf area index and minimum surface resistance
     IF ( LLNOVEG .OR.(ZLAI(IX,IY) <= SMANQ) .OR. (ZRSM(IX,IY) < ZEPS) ) THEN
       ZFLD(J,JJ,4,1)= _ONE_
@@ -379,12 +391,13 @@ ENDDO
 
 IFLD=JPNVAR
 CALL EINTER8(ZFLD(1,1,1,1),IDATY,IDATX,IFLD,ZCMP(1,1,1),&
-             &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
+            &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
 !     3.3 Interpolation of fields, each with its own mask
 
 IFLD=1
 DO JF=1,JPNVAR
+
 !  Intersection between mask and domain
   IMSKR=0
   IMSKI=0
@@ -392,20 +405,27 @@ DO JF=1,JPNVAR
     IF (ZCMP(J,JF,1) > _ZERO_) IMSKR=IMSKR+1
     IF (ZCMP(J,JF,1) > _ONE_-ZEPS) IMSKI=IMSKI+1
   ENDDO
+
 !  No mask over the ALADIN domain : interpolation of data without mask
   IF (IMSKR == 0) THEN
     WRITE(NULOUT,'('' NO EFFECTIVE MASK - FIELD'',I2)') JF
     CALL EINTER8(ZFLD(1,1,JF,2),IDATY,IDATX,IFLD,ZCMP(1,JF,2),&
-     &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
+                &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
+
 !  No available data over the ALADIN domain
   ELSEIF (IMSKI == ITFING) THEN
-    CALL ABOR1(' EINCLI4 : NO AVAILABLE DATA FOR THIS AREA !')
+    WRITE(NULOUT,'('' NO AVAILABLE DATA FOR THIS AREA !'',I2)') JF
+    DO J=1,ITFING
+      ZCMP(J,JF,2)= ZDEF(JF)
+      ZCMS(J,JF,2)= ZDEF(JF)
+    ENDDO
+
 !  Standard case : interpolation of data with a mask
   ELSE
     CALL EINTER10(ZFLD(1,1,JF,2),IDATY,IDATX,IFLD,ZCMP(1,JF,2),&
-     &ZCMS(1,JF,2),IYFING,IXFING,ITFING,EDELX,EDELY,&
-     &NPINT,ICO,NULOUT,ZFLD(1,1,JF,1),&
-     &ZCMP(1,JF,1),ZRES(1,0),ZCMS(1,JF,1),SMASK)
+                 &ZCMS(1,JF,2),IYFING,IXFING,ITFING,EDELX,EDELY,&
+                 &NPINT,ICO,NULOUT,ZFLD(1,1,JF,1),&
+                 &ZCMP(1,JF,1),ZRES(1,0),ZCMS(1,JF,1),SMASK)
   ENDIF
 ENDDO
 
@@ -423,6 +443,7 @@ DO J=1,ITFING
   ENDIF
   ZVI= MAX(_ZERO_,MIN(_ONE_,ZV))
   ZV= MIN(ZRES(J,1),ZVI*ZRES(J,-2))
+
 !  Roughness length
   IF (ZCMP(J,2,2) <= SMANQ) THEN
     Z0= ZCMS(J,2,2)
@@ -430,6 +451,7 @@ DO J=1,ITFING
     Z0= ZCMP(J,2,2)
   ENDIF
   Z0= EXP(Z0)
+
 !  Albedo
   IF (ZCMP(J,3,2) <= SMANQ) THEN
     ZA= ZCMS(J,3,2)
@@ -437,6 +459,7 @@ DO J=1,ITFING
     ZA= ZCMP(J,3,2)
   ENDIF
   ZA= MAX(_ZERO_,ZA)
+
 !  Leaf area index
   IF (ZCMP(J,4,2) <= SMANQ) THEN
     ZL= ZCMS(J,4,2)
@@ -444,6 +467,7 @@ DO J=1,ITFING
     ZL= ZCMP(J,4,2)
   ENDIF
   ZL= MAX(_ZERO_,ZL)
+
 !  Minimum surface resistance
   IF (ZCMP(J,5,2) <= SMANQ) THEN
     ZR= ZCMS(J,5,2)
@@ -452,8 +476,9 @@ DO J=1,ITFING
   ENDIF
   ZR= ZL/MAX(ZR,ZEPS)
 
-!  Set values over sea (no vegetation, albedo and roughness unchanged)
+!  Then correct according to land-use type
 
+!  Set values over sea (no vegetation, albedo and roughness unchanged)
   IV= NINT(ZRES(J,-1))
   IF (IV == NTPMER) THEN
     ZRES(J,1)= _ZERO_
@@ -464,23 +489,20 @@ DO J=1,ITFING
   ELSE
 
 !  Correct if vegetation cover is not significant
-
     IF ((IV == NTPGLA).OR.(ZVI < SVEG)) THEN
       ZV= _ZERO_
-      Z0= _ZERO_
-      ZA= _ZERO_
+      Z0= SZZ0D
+      ZA= SALBD
       ZL= _ZERO_
-      ZR= SRSMX
+      ZR= SRSMD
     ENDIF
 
 !  Residual roughness length :
 !  contributions from vegetation, urban areas and desert ; scaling
-
     ZU= MAX(_ZERO_,MIN(_ONE_-ZV,ZRES(J,-3)))
     Z0= SFCZ0*RG*( ZV*Z0 + ZU*SZZ0U + (_ONE_-ZU-ZV)*SZZ0D )
 
 !  Final values
-
     ZRES(J,1)= ZV
     ZRES(J,2)= SQRT(ZRES(J,2)**2 + Z0**2)
     ZRES(J,3)= MIN(SALBX,MAX(SALBN,(_ONE_-ZV)*ZRES(J,3)+ZV*ZA))
@@ -511,10 +533,6 @@ DO JC=1,JPNVAR+2
     ZEXT(J,JC)=ZRES(J,JC)
   ENDDO
 ENDDO
-
-!*      DO J=1,JPNVAR+2
-!*        CALL EBIEN(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),NULOUT)
-!*      ENDDO
 
 IFLD=JPNVAR+3
 CALL EBICLI(IFLD,INIVL,CLPREF(0),CLSUFF(0),INUM,ZEXT,LLBIP,LLWRI)

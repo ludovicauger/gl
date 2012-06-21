@@ -1,14 +1,8 @@
 SUBROUTINE CARNAK( POBS , KTYP , KPRE )
+!****-------------------------------------------------------------------
+!**** CARNAK : Controle de qualite des observations par coherence spatiale
+!**** called by CAPPOK
 !-----------------------------------------------------------------------
-!  DK CARNAK : Controle de qualite des observations
-!  ---------
-!  auteur        : Ph.Caille 05/92
-!  modifications : V.Casse  06/93, Ph.Caille 03/96
-!-----------------------------------------------------------------------
-!  But : faire le controle de coherence spatiale pour une observation
-!  ---
-!  Sequence d'appel     : CALL CARNAK(POBS, KTYP, KPRE)
-!  ----------------
 !  Arguments d'entree   :
 !  ------------------
 !    POBS : tableau contenant l'observation
@@ -19,8 +13,6 @@ SUBROUTINE CARNAK( POBS , KTYP , KPRE )
 !  -------------------
 !    les flags relatifs au controle de qualite dans le tableau d'obs.
 
-!  Sous-programme amont : CAPPOK
-!  --------------------
 !  Sous-programmes aval : CANEVA
 !  --------------------
 !  COMMON utilises      : PARDIMO pour YOMVNMB, QADORE
@@ -55,13 +47,14 @@ SUBROUTINE CARNAK( POBS , KTYP , KPRE )
 ! interdistance minimale entre deux niveaux selectionnes d'un meme message
 ! correlation minimale pour la selection d'un predicteur
 ! coefficients intervenant dans l'evaluation de la qualite de la valeur observee
-
+!-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE QALORI   , ONLY : QCAOBS
 USE QAPAVU   , ONLY : JPNVX    ,JPPXZ    ,JPPXT    ,JPPXU    ,&
-            &JPPXV    ,JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN
+           &JPPXV    ,JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN  ,&
+           &JPPXT2   ,JPPXH2   ,JPPXU1   ,JPPXV1   ,JPPXQ
 USE YOMANCS  , ONLY : RMDI
 USE YOMCMHDR , ONLY : NCMHLN   ,NCMBLN   ,NCMBFL   ,NCMBRIL  ,&
             &NCMONM   ,NCMNLV   ,NCMLAT   ,NCMLON
@@ -70,7 +63,8 @@ USE YOMCMBDY , ONLY : NCMVNM   ,NCMFLG   ,NCMPRL   ,NCMOMF   ,&
             &NCMRBOE
 USE QAKEKI   , ONLY : NCQFPI   ,NCQKCO   ,NCQKPC   ,NCQKPI   ,NCQKIN
 USE QAPREX   , ONLY : JPCHEK   ,NJPP     ,NPREK    ,NBPREK   ,&
-            &NKZV     ,NKTT     ,NKHU     ,NKDZ     ,NKST     ,NKSN
+            &NKZV     ,NKTT     ,NKHU     ,NKDZ     ,NKST     ,NKSN,&
+            &NKT2     ,NKH2     ,NKV1     ,NKQQ
 USE QADORE   , ONLY : MINM     ,NMXGSL   ,NMXGQ    ,QDISTR   ,QDISTV
 USE QACOST   , ONLY : QPOVZ
 USE QAMCOK   , ONLY : RCOEFK
@@ -177,19 +171,28 @@ INWAG2(NKHU) = INWAG1(JPPXHU)
 INWAG2(NKDZ) = INWAG1(JPPXDZ)
 INWAG2(NKST) = INWAG1(JPPXST)
 INWAG2(NKSN) = INWAG1(JPPXSN)
+INWAG2(NKQQ) = INWAG1(JPPXQ)
+INWAG2(NKT2) = INWAG1(JPPXT2)
+INWAG2(NKH2) = INWAG1(JPPXH2)
+INWAG2(NKV1) = INWAG1(JPPXU1) + INWAG1(JPPXV1)
 LLOK(NKZV)   = INWAG2(NKZV)  >  0
 LLOK(NKTT)   = INWAG2(NKTT)  >  0
 LLOK(NKHU)   = INWAG2(NKHU)  >  0
 LLOK(NKDZ)   = INWAG2(NKDZ)  >  0
 LLOK(NKST)   = INWAG2(NKST)  >  0
 LLOK(NKSN)   = INWAG2(NKSN)  >  0
+LLOK(NKQQ)   = INWAG2(NKQQ)  >  0
+LLOK(NKT2)   = INWAG2(NKT2)  >  0
+LLOK(NKH2)   = INWAG2(NKH2)  >  0
+LLOK(NKV1)   = INWAG2(NKV1)  >  0
 
 !-----------------------------------------------------------------------
 !  - 2 -  Selection geographique
 !         ----------------------
 
 IF ( LLOK(NKZV) .OR. LLOK(NKTT) .OR. LLOK(NKHU) .OR.&
-     &LLOK(NKDZ) .OR. LLOK(NKST) .OR. LLOK(NKSN)      ) THEN
+    &LLOK(NKDZ) .OR. LLOK(NKST) .OR. LLOK(NKSN) .OR.&
+    &LLOK(NKT2) .OR. LLOK(NKH2) .OR. LLOK(NKV1) .OR. LLOK(NKQQ) ) THEN
   IQUOI = 0
   CALL TSKVAL (ITASK,IGPTSK)
   CALL CANEVA (IQUOI,KTYP,IGPTSK,QDISTR(1,KTYP),&
@@ -226,6 +229,13 @@ DO JJK = 1 , JPCHEK
       INBMS         = INBMS + 1
       IINMS(INBMS)  = JPPXV
       INPBYP(INBMS) = MINM(JPPXV,KTYP)
+    ENDIF
+  ENDIF
+  IF ( JJK.EQ.NKV1 ) THEN
+    IF ( INWAG1(JPPXV1) > 0 ) THEN
+      INBMS = INBMS+1
+      IINMS(INBMS) = JPPXV1
+      INPBYP(INBMS) = MINM(JPPXV1,KTYP)
     ENDIF
   ENDIF
 
@@ -300,6 +310,19 @@ DO JJK = 1 , JPCHEK
 
   ENDIF
 
+  IF ( JJK == NKV1) THEN
+     IF (INWAG1(JPPXU1) /= INWAG1(JPPXV1))&
+     &CALL ABOR1('nwag(u)<>nwag(v)')
+       DO JW=1,INBNIV
+          IWV = IJW(JW,JPPXV1)
+          IPOS(IWV) = 2 + INBMS * (JW - 1)
+          ZSIGG(IPOS(IWV)) = POBS(IADW(JW,JPPXV1)+NCMFGE)
+          IFLG = INTREA(POBS(IADW(JW,JPPXV1) + NCMFLG ))
+          IFINA = KBITLU(IFLG,NCQFPI,ILEN)
+          IF (IFINA == 1 ) IPABON = IPABON + 1
+       ENDDO
+  ENDIF
+
 !  - 3.3 -  ityp est incremente de 10 si on veut utiliser les obs. douteuses
 
   IF ( IPABON == INWAG2(JJK) )  THEN
@@ -360,8 +383,30 @@ DO JJK = 1 , JPCHEK
   ELSEIF ( JJK == NKZV .AND. IPPXX == JPPXU ) THEN
     IPPXX = JPPXV
     GOTO 308
+  ELSEIF ( JJK == NKZV .AND. IPPXX == JPPXV ) THEN
+! if we reject one wind component the other is probably incorrect too
+    DO JW=1,INWAG1(JPPXU)
+       IWU = IJW(JW,JPPXU)
+       IWV = IJW(JW,JPPXV)
+       IF (IFLAGW(IWU) <= 3.OR.IFLAGW(IWV) <= 3) THEN
+          IFLAGW(IWU) = MIN(IFLAGW(IWU),IFLAGW(IWV))
+          IFLAGW(IWV) = MIN(IFLAGW(IWU),IFLAGW(IWV))
+       ENDIF
+    ENDDO
+  ELSEIF (JJK == NKV1.AND.IPPXX == JPPXU1) THEN
+    IPPXX = JPPXV1
+    GOTO 308
+  ELSEIF (JJK == NKV1.AND.IPPXX == JPPXV1) THEN
+! if we reject one wind component the other is probably incorrect too
+    DO JW=1,INWAG1(JPPXU1)
+       IWU = IJW(JW,JPPXU1)
+       IWV = IJW(JW,JPPXV1)
+       IF (IFLAGW(IWU) <= 3.OR.IFLAGW(IWV) <= 3) THEN
+           IFLAGW(IWU) = MIN(IFLAGW(IWU),IFLAGW(IWV))
+           IFLAGW(IWV) = MIN(IFLAGW(IWU),IFLAGW(IWV))
+       ENDIF
+    ENDDO
   ENDIF
-
 ENDDO
 
 !-----------------------------------------------------------------------

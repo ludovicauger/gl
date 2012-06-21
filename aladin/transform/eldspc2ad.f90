@@ -18,11 +18,12 @@ USE YEMSP    , ONLY : SPUB     ,SPVB
 
 !**   Interface.
 !     ----------
-!        CALL ELDSPC2AD(CDCONF,KM,KFLEV,PFFT,PVODI)
+!        CALL ELDSPC2AD(CDCONF,KFLEV,KM,KMLOC,PFFT,PVODI)
 
 !        Explicit arguments :  CDCONF - configuration of work
-!        --------------------  KM     - meridional wavenumber
-!                              KFLEV  - number of levels
+!        --------------------  KFLEV  - number of levels
+!                              KM     - global meridional wavenumber
+!                              KMLOC  - local meridional wavenumber
 !                              PFFT   - spectral fields for zonal
 !                                      wavenumber KM (basic var.)
 !                              PVODI  - spectral fields for zonal
@@ -49,6 +50,7 @@ USE YEMSP    , ONLY : SPUB     ,SPVB
 !     --------------
 !        Original : 96-08-12
 !     R. El Khatib: 98-03-31 Calling sequence to EUVVDAD, remove CDCONF='P'
+!     C. Fischer  : 99-04-22 Update for kmloc, itag to prepare M.P.
 !     ------------------------------------------------------------------
 #endif
 
@@ -66,7 +68,7 @@ REAL_B :: PFFT(NDGLSUR,NLED2),PVODI(NDGLSUR,NLED5)
 REAL_B :: ZUB(NFLSUR), ZVB(NFLSUR)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDIV, IFLEV, IV, J1, J2
+INTEGER_M :: IDIV, IFLEV, ITAG, IV, J1, J2
 
 !     ------------------------------------------------------------------
 
@@ -81,11 +83,17 @@ IF (CDCONF == 'A' .OR. CDCONF == 'B' .OR. CDCONF == 'C'&
     &.OR. CDCONF == 'T') THEN
   IV=2*KFLEV+1
   IDIV=2*KFLEV+1
+  ITAG=KFLEV
   IFLEV=KFLEV
-  ZUB(1:KFLEV)=SPUB(1:KFLEV)
-  ZVB(1:KFLEV)=SPVB(1:KFLEV)
-  CALL EUVVDAD(KM,IFLEV,PFFT(1,1),PFFT(1,IV)&
-   &,PVODI(1,1),PVODI(1,IDIV),ZUB,ZVB)
+  IF (KMLOC == 1) THEN
+    ZUB(1:KFLEV)=SPUB(1:KFLEV)
+    ZVB(1:KFLEV)=SPVB(1:KFLEV)
+  ELSE
+    ZUB(:)=_ZERO_
+    ZVB(:)=_ZERO_
+  ENDIF
+  CALL EUVVDAD(ITAG,KM,KMLOC,IFLEV,PFFT(1,1),PFFT(1,IV)&
+   &,PVODI(1,1),PVODI(1,IDIV),ZUB,ZVB,.TRUE.)
 ELSEIF(CDCONF == 'G') THEN
   DO J2=1,NLED5
     DO J1=1,NDGLSUR

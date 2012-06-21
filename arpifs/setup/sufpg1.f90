@@ -6,16 +6,17 @@ SUBROUTINE SUFPG1(KFPRGP,LDSAME,LDEZO)
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULERR
 USE PARDIM   , ONLY : JPMXLE
-USE YOMCT0   , ONLY : LFPART2  ,NQUAD    ,NPRINTLEV,LELAM    ,LOUTPUT
+USE YOMCT0   , ONLY : NQUAD    ,NPRINTLEV,LELAM    ,LOUTPUT
 USE YOMCT0B  , ONLY : LECMWF
+USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMDIM   , ONLY : NDGLG    ,NFLEVG   ,NSMAX    ,LGPQ     ,&
             &NDLON    ,NDLUXG   ,NDGUXG   ,NMSMAX   ,&
             &LGPL     ,LGPI     ,LGPA     ,LGPQIN   ,LCLDPIN
 USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,&
-            &NFP3S    ,LFPSPEC  ,NDOMFP
+            &NFP3S    ,NDOMFP
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLATN    ,RLATS    ,&
             &NFPLUX   ,NFPGUX   ,      &
-            &RLONW    ,RLONE    ,NFPSIZEG
+            &RLONW    ,RLONE    ,NFPSIZEG ,NFPSIZEL
 USE YOMFPG   , ONLY : NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,&
             &RFPMU    ,NFPMEN   ,NFPLEV   ,NFPHTYP  ,NFPTTYP  ,&
             &NFPQUAD  ,NMFPMAX  ,NFPROTEQ ,NFPSOTRP ,NFPGIV0  ,&
@@ -29,6 +30,7 @@ USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,&
             &ELON1    ,ELAT1    ,ELON2    ,ELAT2    ,&
             &ELONR    ,ELATR    ,ELON0    ,ELAT0    ,ELX      ,&
             &ELY      ,EBETA    ,LMAP
+USE YOMFPEZO , ONLY : NFPEG
 
 #ifdef DOC
 !**** *SUFPG1*  - INITIALIZE OUTPUT GEOMETRY PARAMETRES (Full-POS)
@@ -77,6 +79,8 @@ USE YEMGEO   , ONLY : NROTEQ   ,NSOTRP   ,NGIV0    ,ERPK     ,&
 !        98-08-26 R. El Khatib case LMAP=.FALSE.
 !        98-10-01 R. El Khatib Remove NFPGP ; move computation of NFPSIZEG
 !                  from SUFPD to SUFPG1 ; compute LDEZO ;  LFPOSHOR=> LDSAME
+!        R. El Khatib : 99-03-09 Simplify fullpos control ; NFPSIZEL
+!        99-04-15 R. El Khatib translation in Aladin
 
 #endif
 !-----------------------------------------------------------------------
@@ -287,8 +291,8 @@ ELSE
 
     FPSTRET = _ONE_
     NFPTTYP = 1
-    FPMUCEN = _ONE_
-    FPLOCEN = _ZERO_
+    FPMUCEN = SIN(ELAT0)
+    FPLOCEN = ELON0
     NFPQUAD = 1
     NFPHTYP = 0
     FPNLGINC = _ONE_
@@ -317,8 +321,8 @@ ELSE
 
     FPSTRET = _ONE_
     NFPTTYP = 1
-    FPMUCEN = _ONE_
-    FPLOCEN = _ZERO_
+    FPMUCEN = SIN(ELAT0)
+    FPLOCEN = ELON0
     NFPQUAD = 1
     NFPHTYP = 0
     DO JGL = 1,NLAT(1)
@@ -350,17 +354,23 @@ ENDIF
 !*       2. READ NAMELIST
 !           -------------
 
+!     Read everything
 CALL POSNAM(NULNAM,'NAMFPG')
 READ(NULNAM,NAMFPG)
-CALL DFLTVV1(LECMWF,NFPLEV,FPVALH,FPVBH,FPVP00)
-CALL POSNAM(NULNAM,'NAMFPG')
-READ(NULNAM,NAMFPG)
+
+IF (NFPLEV /= NFLEVG) THEN
+!       Set a default value for FPVALH,FPVBH if possible
+  CALL DFLTVV1(LECMWF,NFPLEV,FPVALH,FPVBH,FPVP00)
+!       Posible modification of FPVALH,FPVBH from namelist
+  CALL POSNAM(NULNAM,'NAMFPG')
+  READ(NULNAM,NAMFPG)
+ENDIF
 
 
 !*       3. CHECK VALUES
 !           ------------
 
-IF (LFPSPEC.AND..NOT.LFPART2) THEN     ! horizontal interpolations only
+IF (NFPCT0 < 0) THEN     ! horizontal interpolations only
   NFPLEV = NFLEVG
   FPVP00 = VP00
   DO JLEV = 0,NFLEVG
@@ -380,7 +390,7 @@ IF (CFPFMT == 'MODEL'.AND..NOT.LELAM) THEN
   DO JGL = 1,NDGLG
     NFPRGRI(JGL) = NLOENG(JGL)
   ENDDO
-  IF (.NOT.LFPART2) THEN
+  IF (NFPCT0 /= 0) THEN
     FPNLGINC = _ONE_
   ENDIF
   NFPMAX(1) = NSMAX
@@ -402,9 +412,6 @@ IF (CFPFMT == 'MODEL'.AND..NOT.LELAM) THEN
 ELSEIF (CFPFMT == 'LALON') THEN
 
   FPSTRET = _ONE_
-  NFPTTYP = 1
-  FPMUCEN = _ONE_
-  FPLOCEN = _ZERO_
   NFPQUAD = 1
   NFPHTYP = 0
   FPNLGINC = _ONE_
@@ -497,9 +504,6 @@ ELSEIF (CFPFMT == 'LELAM') THEN
 
   LFPMAP  = FPSTRET >= _ZERO_
   FPSTRET = _ONE_
-  NFPTTYP = 1
-  FPMUCEN = _ONE_
-  FPLOCEN = _ZERO_
   NFPQUAD = 1
   NFPHTYP = 0
   DO JGL = 1,NLAT(1)
@@ -518,7 +522,7 @@ IF (.NOT.LFPMAP) THEN
   FPRPK = -9._JPRB
 ENDIF
 
-IF( LFPART2 ) THEN
+IF (NFPCT0 == 0) THEN
   IF( LGPQ ) THEN
     LGPQIN=.TRUE.
   ELSE
@@ -533,15 +537,16 @@ ENDIF
 
 IERR = 0
 
+IF (NFPTTYP /=2 .AND. NFPTTYP /=1) THEN
+  IERR = IERR+1
+  WRITE(NULERR,*) 'ERROR NFPTTYP'
+ENDIF
+
 IF (CFPFMT == 'GAUSS'.OR.(CFPFMT == 'MODEL'.AND..NOT.LELAM)) THEN
 
   IF ((FPSTRET-_ONE_) < -ZEPS) THEN
     IERR = IERR+1
     WRITE(NULERR,*)  'FPSTRET<1. FORBIDDEN, CHANGE THE POLE !'
-  ENDIF
-  IF (NFPTTYP /= 2.AND.NFPTTYP /= 1) THEN
-    IERR = IERR+1
-    WRITE(NULERR,*) 'ERROR NFPTTYP'
   ENDIF
   IF (NFPQUAD /= 2.AND.NFPQUAD /= 1) THEN
     IERR = IERR+1
@@ -611,7 +616,7 @@ DO J = 1, NFPDOM
     CL = ' '
   ENDIF
 ENDDO
-IF (NMFPMAX <= 0) THEN
+IF (NMFPMAX < 0) THEN
   IERR = IERR+1
   WRITE (UNIT=CL,FMT='(''ERROR NMFPMAX'')')
   WRITE(NULERR,*) CL
@@ -669,6 +674,7 @@ ELSEIF((CFPFMT == 'LELAM'.OR.CFPFMT == 'MODEL').AND.LELAM) THEN
   ENDIF
   IF (NFPLUX /= NDLUXG)               LDSAME=.FALSE.
   IF (NFPGUX /= NDGUXG)               LDSAME=.FALSE.
+  IF (NFPTTYP /=1)                    LDSAME=.FALSE.
 ELSE
   LDSAME=.FALSE.
 ENDIF
@@ -697,6 +703,7 @@ ENDIF
 !           ------------------------------
 
 KFPRGP = 0
+NFPEG  = 0
 NFPSIZEG(:)=0
 DO J=1, NFPDOM
   IF (CFPFMT == 'GAUSS'.OR.(CFPFMT == 'MODEL'.AND..NOT.LELAM)) THEN
@@ -704,20 +711,25 @@ DO J=1, NFPDOM
     DO JGL = 1, NLAT(J)
       NFPSIZEG(J) = NFPSIZEG(J) + NFPRGRI(JGL)
     ENDDO
+    NFPSIZEL(J) = 0
   ELSEIF (CFPFMT == 'LELAM'.OR.(CFPFMT == 'MODEL'.AND.LELAM)) THEN
 !         LAM domain => 
     IF (.NOT.LDSAME.OR.LDEZO) THEN
-!           select C+I area if true horizontal processing
+!           select C+I area if true horizontal processing (interpolations or biperiodicisation)
       NFPSIZEG(J)=NFPLUX*NFPGUX
+      NFPSIZEL(J)=NLAT(J)*NLON(J)-NFPLUX*NFPGUX
     ELSE
 !           else : full buffer transfers
       NFPSIZEG(J)=NLAT(J)*NLON(J)
+      NFPSIZEL(J)=0
     ENDIF
   ELSE
 !         LAtxLON subdomains
     NFPSIZEG(J)=NLAT(J)*NLON(J)
+    NFPSIZEL(J)=0
   ENDIF
   KFPRGP=KFPRGP+NFPSIZEG(J)
+  NFPEG=NFPEG+NFPSIZEL(J)
 ENDDO
 
 
@@ -749,10 +761,10 @@ WRITE(UNIT=NULOUT,FMT='('' FPLONR = '',E13.7,'' FPLATR = '',E13.7,&
       &E13.7,'' FPBETA = '',E13.7)')&
       &FPLONR,FPLATR,FPLON0,FPLAT0,FPRPK,FPBETA
 
-WRITE(UNIT=NULOUT,FMT='('' (J  NFPMAX  NFPSIZEG) '')')
-WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,2X,I5,2X,I5,'')''))')&
-      &(J,NFPMAX(J),NFPSIZEG(J), J = 1,NFPDOM)
-WRITE(UNIT=NULOUT,FMT='('' NMFPMAX = '',I6)') NMFPMAX
+WRITE(UNIT=NULOUT,FMT='('' (J  NFPMAX  NFPSIZEG NFPSIZEL) '')')
+WRITE(UNIT=NULOUT,FMT='(10('' ('',I2,2X,I5,2X,I5,2X,I5'')''))')&
+      &(J,NFPMAX(J),NFPSIZEG(J),NFPSIZEL(J), J = 1,NFPDOM)
+WRITE(UNIT=NULOUT,FMT='('' NMFPMAX = '',I6, '' NFPEG = '',I6)')NMFPMAX, NFPEG
 
 WRITE(UNIT=NULOUT,FMT='('' NFPLEV  = '',I6)') NFPLEV
 IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN

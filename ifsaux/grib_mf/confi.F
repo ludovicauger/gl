@@ -25,10 +25,23 @@ C*    Overflowing values are truncated, with a message on the listing.
 C*
 C********************************************************************
 C
+#include "precision.h"
+C
+      INTEGER KEXP, KMANT
+C
+      REAL (KIND=JPDBLR) PFVAL, PNFVAL
+C
+      INTEGER IAUXIL, IEXP
+C
+      REAL (KIND=JPDBLR) ZEPS, ZREF, ZC16, ZMANT
+C
       LOGICAL LLPOSI
 C
-      SAVE ZEPS
+      INTRINSIC LOG, ABS, MIN, MAX, INT
+C
+      SAVE ZEPS, ZC16
       DATA ZEPS / 1.E-12 /
+      DATA ZC16 / 16. /
 C
 C
 C
@@ -45,8 +58,8 @@ C
       IF (ZREF.EQ.0.0) THEN
         KEXP = 0
       ELSE
-        IEXP = INT ( ( ALOG(ZREF)/ALOG(16.0) + 65. ) +ZEPS )
-        KEXP= MAX0 (0, MIN0 (127,IEXP))
+        IEXP = INT ( ( LOG(ZREF)/LOG(16.0) + 65. ) +ZEPS )
+        KEXP= MAX (0, MIN (127,IEXP))
       ENDIF
 C
 C
@@ -58,7 +71,7 @@ C     MANTISSA
 C
   201 CONTINUE
 C
-      ZMANT = ZREF/16.0**(KEXP-70)
+      ZMANT = ZREF/(ZC16**(KEXP-70))
 C
       IF (LLPOSI) THEN
         KMANT=INT (ZMANT)
@@ -69,7 +82,7 @@ C     is not equivalent to the "integer part" mathematical function
 C     for this range of values.
 C
         IAUXIL=2+INT (ZMANT)
-        KMANT=IAUXIL - INT ( -ZMANT + FLOAT (IAUXIL) )
+        KMANT=IAUXIL - INT ( -ZMANT + REAL (IAUXIL,JPDBLR) )
       ENDIF
 C
       IF (KMANT.GE.2**24) THEN
@@ -93,9 +106,9 @@ C
 C     COMPUTE "EXACT" VALUE REPRESENTED, AND ADD SIGN BIT TO EXPONENT.
 C
       IF (LLPOSI) THEN
-        PNFVAL =  KMANT*16.**(KEXP-70)
+        PNFVAL =  KMANT*(ZC16**(KEXP-70))
       ELSE
-        PNFVAL = -KMANT*16.**(KEXP-70)
+        PNFVAL = -KMANT*(ZC16**(KEXP-70))
         KEXP=KEXP+128
       ENDIF
 C

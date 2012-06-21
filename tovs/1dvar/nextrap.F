@@ -69,6 +69,7 @@
 ! ----------------
 
       found = .FALSE.
+!OCL SCALAR
       DO J=1, N-1
         IF ((X >= XJ(J)) .AND. (X <= XJ(J+1))) THEN
           GRAD = (YJ(J+1) - YJ(J))/(LOG(XJ(J+1)) - LOG(XJ(J)))

@@ -1,43 +1,12 @@
 SUBROUTINE SUALOBS
 
-!**** *SUALOBS* - Allocate the OBS. RELATED arrays
-
-!     Purpose.
-!     -------
-!           Allocation of the tables needed for obs computations
-
-!     Interface.
-!     ---------
-!           SUALOBS is called from routine SUALLO
-
-!     Author: DRASKO VASILJEVIC
-!     Date  : 90-03-28
-
-!     Modifications.
-!     -------------
-!             JEAN PAILLEUX  90-05-10
-!             D. VASILEVIC   90-11-12
-!             PATRICK MOLL   28/01/91
-!             JEAN PAILLEUX  91-07-26: add pointers for Ts,Ws and
-!                                      snow at the observation point
-!             JEAN PAILLEUX  91-09-08: add arrays for scatterometer
-!    P.Courtier and M.Hamrud 91-09-26: cleaning (again!)
-!             ERIK ANDERSSON 92-03-04: add lowest level u & v for TOVS
-!             Ph. Caille     27-01-92: add arrays for excluded data in
-!                                      the french O.I.
-!             ERIK ANDERSSON 92-07-15: SATEM DZ and PWC.
-!             Ph. Caille     02-04-93: CMAFOC developments
-!             J.N Thepaut    29-06-93: #?!@@&%*?!? (and I am polite)
-!             Mike Fisher    04-01-95: Allocate GOMMV5, etc.
-!             D. Giard       06-06-95: yomdimv moved to pardimo, yomdimo
-!             B. Urban       20-02-97: allocation of ECCLI*
-!                                      for surface climatology
-!             F. Taillefer   02-06-97: allocation of DL and DM
-!             Erik Andersson 97-11-14: GOM-variables more flexible
-!             Erik Andersson 98-08-18: Moved TOVS allocations to SURAD
-!             F. Taillefer   97-10-09: allocation of model errors at the obs.
-!                                      point (moved from SUALGES)
-!    -------------------------------------------------------------------
+!****-------------------------------------------------------------------
+!**** SUALOBS - Allocate the OBS. RELATED arrays
+!**** Called by SUALLO
+!****
+!***  Purpose: Allocation of the tables needed for obs computations
+!***  -------
+!****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
@@ -45,12 +14,11 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LCANARI  ,LSIMOB   ,LALLOPR
 USE YOMCMA   , ONLY : NMXOTP
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NFLEVG
-USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NLATM    ,NMXSOBT  ,&
-            &NMXAREA  ,NMXOBS   ,NMXSET   ,NMXLEN   ,NOBTOV   ,&
-            &NOBSCA   ,NOBNTV   ,NOBFNUM
+USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NMXSOBT  ,&
+           &NMXAREA  ,NMXOBS   ,NMXSET   ,NMXLEN   ,NOBTOV   ,&
+           &NOBSCA   ,NOBNTV   ,NOBFNUM
 USE YOMOBA   , ONLY : ROBSAR   ,ROBDD1   ,ROBDD2   ,MOBDD1   ,&
-            &MOBDD2   ,COBDD1   ,COBDD2   ,MCMRLS   ,MOBPNT   ,&
-            &MAPOMM
+           &MOBDD2   ,COBDD1   ,COBDD2   ,MOBPNT   ,MAPOMM
 USE YOMECTAB , ONLY : MPROMOBS
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
 USE YOMOBCLN , ONLY : RPREG
@@ -82,7 +50,8 @@ USE YOMCTOBS , ONLY : ECALBE   ,ECCORI   ,ECEMIS   ,ECLSMA   ,&
             &ECSAB    ,ECHV     ,ECZ0H    ,ECDL     ,ECDM     ,&
             &ECCLITS  ,ECCLITP  ,ECCLIWS  ,ECCLIWP  ,ECCLISN
 USE QAOBEX   , ONLY : MOXPNT   ,MOPOSI
-USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST
+USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST    , EMMSN   ,&
+            &EMMT2    ,EMMH2    ,EMMV1 
 USE YOMPHY   , ONLY : LSOLV
 USE YOMVRTL  , ONLY : LOBSTL
 USE YOMCMDDR , ONLY : NLEND1I  ,NLEND1R  ,NLEND2I  ,NLEND2R
@@ -104,11 +73,14 @@ LOGICAL :: LLP
 
 LLP = LALLOPR
 IU = NULOUT
+
 IF (LLP) WRITE(NULOUT,'('' SUALOBS PRINTOUTS '')')
+
 IF(NOBSLN > 0.AND..NOT.ALLOCATED(ROBSAR)) THEN
   ALLOCATE(ROBSAR (NOBSLN))
   IF(LLP)WRITE(IU,9) 'ROBSAR   ',SIZE(ROBSAR   ),SHAPE(ROBSAR   )
 ENDIF
+
 IF(MAX(NMXOTP,NOBFNUM) > 0.AND..NOT.ALLOCATED(MOBDD1)) THEN
   ALLOCATE(MOBDD1(NLEND1I,MAX(NMXOTP,NOBFNUM)))
   IF(LLP)WRITE(IU,9) 'MOBDD1   ',SIZE(MOBDD1   ),SHAPE(MOBDD1   )
@@ -123,14 +95,14 @@ IF(MAX(NMXOTP,NOBFNUM) > 0.AND..NOT.ALLOCATED(MOBDD1)) THEN
   ALLOCATE(COBDD2(MAX(NMXOTP,NOBFNUM)))
   IF(LLP)WRITE(IU,9) 'COBDD2   ',SIZE(COBDD2   ),SHAPE(COBDD2   )
 ENDIF
-ALLOCATE(MCMRLS(MAX(NLATM,NDGL)+1))
-IF(LLP)WRITE(IU,9) 'MCMRLS   ',SIZE(MCMRLS   ),SHAPE(MCMRLS   )
+
 IF(NOBTOT > 0) THEN
   ALLOCATE(MOBPNT(NOBTOT))
   IF(LLP)WRITE(IU,9) 'MOBPNT   ',SIZE(MOBPNT   ),SHAPE(MOBPNT   )
   ALLOCATE(MAPOMM(NOBTOT))
   IF(LLP)WRITE(IU,9) 'MAPOMM   ',SIZE(MAPOMM   ),SHAPE(MAPOMM   )
 ENDIF
+
 IF(.NOT.LSIMOB) THEN
   ALLOCATE(MPROMOBS(NDGSA:NDGEN))
   IF(LLP)WRITE(IU,9) 'MPROMOBS ',SIZE(MPROMOBS ),SHAPE(MPROMOBS )
@@ -458,6 +430,14 @@ IF (LCANARI.AND.NOBTOT > 0) THEN
   IF(LLP)WRITE(IU,9) 'EMMH     ',SIZE(EMMH),SHAPE(EMMH)
   ALLOCATE(EMMST(NOBTOT))
   IF(LLP)WRITE(IU,9) 'EMMST    ',SIZE(EMMST),SHAPE(EMMST)
+  ALLOCATE(EMMSN(NOBTOT))
+  IF(LLP)WRITE(IU,9) 'EMMSN    ',SIZE(EMMSN),SHAPE(EMMSN)
+  ALLOCATE(EMMT2(NOBTOT))
+  IF(LLP)WRITE(IU,9) 'EMMT2    ',SIZE(EMMT2),SHAPE(EMMT2)
+  ALLOCATE(EMMH2(NOBTOT))
+  IF(LLP)WRITE(IU,9) 'EMMH2    ',SIZE(EMMH2),SHAPE(EMMH2)
+  ALLOCATE(EMMV1(NOBTOT))
+  IF(LLP)WRITE(IU,9) 'EMMV1    ',SIZE(EMMV1),SHAPE(EMMV1)
 ENDIF
 
 !    -------------------------------------------------------------------

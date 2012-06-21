@@ -25,6 +25,7 @@ USE YOMNMIA  , ONLY : LTRANS   ,LNOINI
 
 !        Explicit arguments / Arguments explicites :
 !        -----------------------------------------
+!          INPUT:
 !            KSMIN  : working truncature on transformed sphere
 !                     troncature de travail sur la sphere transformed
 !            KSMAX  : truncature on real sphere
@@ -53,26 +54,24 @@ USE YOMNMIA  , ONLY : LTRANS   ,LNOINI
 !     -------------
 !        Original    : 94-07-26
 !        D. Giard    : 94-12-22 extension simple au cas de Full-Pos
+!        K. YESSAD   : 99-04-14 compute adequate defaults for granularity
+!                      factors in SULFI + some cleaning. 
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KSMAX
-INTEGER_M :: KSMIN
-INTEGER_M :: KSTTYP
+! * DUMMY:
+INTEGER_M,INTENT(IN) :: KSMIN
+INTEGER_M,INTENT(IN) :: KSMAX
+REAL_B,INTENT(IN)    :: PSTRET
+INTEGER_M,INTENT(IN) :: KSTTYP
 
-!     DUMMY REAL SCALARS
-REAL_B :: PSTRET
-
-
-
-!     LOCAL INTEGER SCALARS
+! * LOCAL INTEGER SCALARS
 INTEGER_M :: IARI, IARP, IFACTD, IFACTR, INIMES, IREP
 
-!     LOCAL LOGICAL SCALARS
+! * LOCAL LOGICAL SCALARS
 LOGICAL :: LLDIL, LLFPOS, LLIMST, LLROT
 
 
@@ -95,19 +94,18 @@ LLROT = KSTTYP /= 1.AND.&
 &((NCONF == 201.OR.NCONF == 121.OR.NCONF == 321.OR.NCONF == 421.OR.&
   &NCONF == 521.OR.NCONF == 621.OR.NCONF == 821).AND.N2DINI == 1) )
 
+! ------------------------------------------------------------------
+
+!*       2.  Read NAMLFI and opens matrices/ Lecture de NAMLFI + ouverture
+!        ------------------------------------------------------------------
+
 IF (LLDIL .OR. LLROT .OR. LLFPOS) THEN
 
-!     ------------------------------------------------------------------
+! * 2.1: reads NAMLFI, computes IFACTD (=NFACTD) and IFACTR (=NFACTR).
 
-!*       2.  Read NAMLFI / Lecture de NAMLFI
-!        -----------------------------------
+  CALL SULFI(NULNAM,NULOUT,KSMIN,KSMAX,PSTRET,LLIMST,INIMES,IFACTD,IFACTR)
 
-  CALL SULFI(NULNAM,NULOUT,LLIMST,INIMES,IFACTD,IFACTR)
-
-!     ------------------------------------------------------------------
-
-!*       3.  Open / Ouvertures
-!        ---------------------
+! * 2.2: opens matrices.
 
   IF (LLDIL .AND. LOPDIL) THEN
     IARP= KSMIN+1
@@ -132,9 +130,9 @@ IF (LLDIL .OR. LLROT .OR. LLFPOS) THEN
      &' OUVERTURE DE LA MATRICE DE ROTATION / MATROTC OPENED'
   ENDIF
 
-!     ------------------------------------------------------------------
-
 ENDIF
+
+! ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE MATOPEN

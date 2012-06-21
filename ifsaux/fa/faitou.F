@@ -320,7 +320,7 @@ C
 C        Coherence des dimensions par rapport aux valeurs "licites",
 C     que l'on doit faire avant de poursuivre les lectures.
 C
-      IF(IDIMEN(5).LT.0) LLMLAM = .TRUE.
+      IF(IDIMEN(5).LE.0) LLMLAM = .TRUE.
       ITRONC=IDIMEN(1)
       INLATI=IDIMEN(2)
       INPAHE=(1+INLATI)/2

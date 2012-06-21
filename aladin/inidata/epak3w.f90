@@ -1,27 +1,33 @@
-SUBROUTINE EPAK3W (PGT0, KPROMA, KFIELDS,KGL,KBEG)
+SUBROUTINE EPAK3W (PDATA,KDIM,KFIELDS,KGL,LDGP)
 
 !**** EPAK3W
 !     -------
 
-!     Purpose. Tranferrring one packet of type 0 state variable
-!     -------- to GT3BUF holding the E+I area only
+!     Purpose
+!     -------
+!       Tranferrring one packet of the gridpoint state variables to GT3BUF
+!       holding the E+I area only
+!       or
+!       Tranferrring spectral data variables to SP3UBC
+!       for coupling on spectral data
+
 
 !**   Interface.
 !     ----------
 
 !        Explicit arguments :
 !        --------------------
-!                             PGT0   - array containing fields for transfer
-!                             KPROMA - 1st dimension of PGT0
-!                             KFIELDS- 2nd dimension of PGT0
-!                             KGL    - first latitude in packet
-!                             KBEG   - position in GT3BUF
+!           PDATA  : input data to transfer
+!           KDIM   : horizontal dimension of PDATA
+!           KFIELDS: number of fields in PDATA
+!           KGL    : first latitude in packet (for gridpoints)
+!           LDGP   : .TRUE. for gridpoint computation ; else spectral computation
 
 !        Implicit arguments :  Dimensions, scanning parameters
 !        --------------------  description of E+I area
 
 !     Method.
-!     -------  Latitude by latitude transfer of points belonging to
+!     -------  Complete latitude by latitude transfer of points belonging to
 !             the E+I zone only. Points in C zone are dropped.
 
 !     Externals.
@@ -43,127 +49,212 @@ SUBROUTINE EPAK3W (PGT0, KPROMA, KFIELDS,KGL,KBEG)
 !        Modified 96-06-10 : L.D. -> AL06 rewrited
 !        Modified 97-05-09 : D.Dvorak -> quadratic inerpolation of LBC
 !        Modified 99-03-17 : C.Fischer - do some godam' cleaning
+!        R. El Khatib 99-04-07 : spectral aspect + cleanups
 !      --------------------------------------------------------------------
-
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSAL   ,NFLEVG
-USE YEMDIM   , ONLY : NG3D3    ,NG2D3
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NSPEC2
 USE YEMGT3B  , ONLY : NBZONLW  ,NBZONLE  ,NELOEN   ,NBZONC   ,&
-            &NEDLST   ,GT3BUF
+            &NEDLST   ,GT3BUF   ,SP3UBC
 USE YEMDYN   , ONLY : NEFRCL
-USE YEMCT0   , ONLY : LQCPL    ,NDD01
+USE YEMCT0   , ONLY : LQCPL    ,NDD01    ,LEIOLS
+USE YEMCT3   , ONLY : LESWLS
 
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KBEG
-INTEGER_M :: KFIELDS
-INTEGER_M :: KGL
-INTEGER_M :: KPROMA
-
-
-
-!-------------------------
-REAL_B :: PGT0(KPROMA,KFIELDS)
+INTEGER_M, INTENT(IN) :: KDIM, KFIELDS, KGL
+LOGICAL, INTENT(IN) :: LDGP
+REAL_B,    INTENT(IN) :: PDATA(KDIM,KFIELDS)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I, IBEGA, IBEGB, IGT3, IZGT, JFLD, JGL
+INTEGER_M :: I3SIZE, ICOUNT, IGPOFF, IGT3, ILEN, ISTART,&
+             &ISWAP, ISWP1, ISWP2, ISWP3, IZGT, JAREA, &
+             &JF, JGL, JLON, JSE
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLSKIP
 
 !     LOCAL REAL SCALARS
-REAL_B :: Z00
+REAL_B :: Z00, ZFRCL, ZRVFRCL, ZRVSQFRCL, ZSQFRCL
 
 
-IZGT=0
-IF (LQCPL) THEN
-  IBEGA=NEDLST*(NG3D3*NFLEVG+NG2D3)
-  IBEGB=2*IBEGA
+!     IZGT  : index of gridpoint input data (for 1 field)
+!     IGT3  : index of gridpoint coupling data (for ALL fields)
+!     IGPOFF: offset due to gridpoint latitudes scanning
+!     ISWP1 : start adress of 1st coupling data in GT3BUF/SP3UBC
+!     ISWP2 : start adress of 2nd coupling data in GT3BUF/SP3UBC
+!     ISWP3 : start adress of 3rd coupling data in GT3BUF/SP3UBC
+!     I3SIZE: size of 1 coupling dataset in GT3BUF/SP3UBC
+!     ISWAP: offset due to coupling data swap
+!             (start adress to write data on GT3BUF/SP3UBC)
+
+!--------------------------------------------------------------------------------
+
+
+!     1.     PREPARATIONS
+!            ------------
+
+!     1.1 IO scheme
+!         ---------
+
+IF (LEIOLS) THEN
+  WRITE(NULOUT,*) 'LEIOLS=.TRUE. : NOT IMPLEMENTED'
+  CALL ABOR1('EPAK3W : ABOR1 CALLED')
 ENDIF
 
-IGT3=0
-DO JGL=NDGSAL,KGL-1
-  DO I=1,NBZONLW(JGL)
-    IGT3=IGT3+1
-  ENDDO
-  DO I=1,NBZONLE(JGL)
-    IGT3=IGT3+1
-  ENDDO
-  DO I=1,NELOEN(JGL)
-    IGT3=IGT3+1
-  ENDDO
-ENDDO
-IGT3=IGT3*KFIELDS
+!     1.2 Size of a coupling dataset
+!         --------------------------
 
-!  ndd01 indikates initial state: ndd01=0 during integration
-!                                      =1 for lbc from 0*T
-!                                      =2 for lbc from 1*T
+IF (LDGP) THEN
+  I3SIZE=NEDLST*KFIELDS
+  ISTART=0
+ELSE
+  I3SIZE=1
+  ISTART=1
+ENDIF
 
-DO JFLD=1,KFIELDS
-  DO I=1,NBZONLW(KGL)
-    IZGT = IZGT + 1
-    IGT3=IGT3+1
-    IF (LQCPL .AND. NDD01 == 0) THEN
-      Z00=GT3BUF(IGT3+IBEGA)*REAL(NEFRCL,JPRB)**2+&
-       &GT3BUF(IGT3+IBEGB)*REAL(NEFRCL,JPRB)+GT3BUF(IGT3)
-      GT3BUF(IGT3+IBEGB)=(PGT0(IZGT,JFLD)-GT3BUF(IGT3))/(2*REAL(NEFRCL,JPRB))
-      GT3BUF(IGT3)=Z00
-      GT3BUF(IGT3+IBEGA)=(PGT0(IZGT,JFLD)-GT3BUF(IGT3)-&
-       &GT3BUF(IGT3+IBEGB)*REAL(NEFRCL,JPRB))/REAL(NEFRCL,JPRB)**2
-    ELSEIF (LQCPL .AND. (NDD01 == 1)) THEN
-      GT3BUF(IGT3)=PGT0(IZGT,JFLD)
-    ELSEIF (LQCPL .AND. (NDD01 == 2)) THEN
-      GT3BUF(IGT3+IBEGB)=(PGT0(IZGT,JFLD)-GT3BUF(IGT3))/REAL(NEFRCL,JPRB)
-      GT3BUF(IGT3+IBEGA)=0
-    ELSE
-      GT3BUF(IGT3+KBEG)=PGT0(IZGT,JFLD)
-    ENDIF
+!     1.3 Adresses of the coupling datasets + intermediate variables
+!         ----------------------------------------------------------
+
+IF (LQCPL) THEN
+  ISWP1=ISTART
+  ISWP2=ISTART+I3SIZE
+  ISWP3=ISTART+I3SIZE*2
+  ZFRCL=REAL(NEFRCL,JPRB)
+  ZRVFRCL=_ONE_/ZFRCL
+  ZSQFRCL=ZFRCL**2
+  ZRVSQFRCL=_ONE_/ZSQFRCL
+ELSE
+  IF (LESWLS) THEN
+    ISWAP=ISTART
+  ELSE
+    ISWAP=ISTART+I3SIZE
+  ENDIF
+ENDIF
+
+
+!     2.     STORE COUPLING DATA
+!            -------------------
+
+IF (LDGP) THEN
+
+!       2.1 Store gridpoint data
+!           --------------------
+
+!       2.1.1 Gridpoint latitudes offset
+!             --------------------------
+
+  ICOUNT=0
+  DO JGL=1,KGL-1
+    DO JLON=1,NBZONLW(JGL)
+      ICOUNT=ICOUNT+1
+    ENDDO
+    DO JLON=1,NBZONLE(JGL)
+      ICOUNT=ICOUNT+1
+    ENDDO
+    DO JLON=1,NELOEN(JGL)
+      ICOUNT=ICOUNT+1
+    ENDDO
   ENDDO
-  DO I=1,NBZONC(KGL)
-    IZGT = IZGT + 1
+  IGPOFF=ICOUNT*KFIELDS
+
+!       2.1.2 Fill buffer
+!             -----------
+
+  IGT3=IGPOFF
+  DO JF=1,KFIELDS
+    IZGT=0
+    DO JAREA=1,4
+      IF (JAREA == 1) THEN
+!             West coupled area
+        ILEN=NBZONLW(KGL)
+        LLSKIP=.FALSE.
+      ELSEIF(JAREA == 2) THEN
+!             Central uncoupled area
+        ILEN=NBZONC(KGL)
+        LLSKIP=.TRUE.
+      ELSEIF(JAREA == 3) THEN
+!             East coupled area
+        ILEN=NBZONLE(KGL)
+        LLSKIP=.FALSE.
+      ELSEIF(JAREA == 4) THEN
+!             Extension zone
+        ILEN=NELOEN(KGL)
+        LLSKIP=.FALSE.
+      ELSE
+        CALL ABOR1('EPAK3W : INTERNAL ERROR JAREA')
+      ENDIF
+      IF (.NOT.LLSKIP) THEN
+        DO JLON=1,ILEN
+          IZGT=IZGT + 1
+          IGT3=IGT3 + 1
+          IF (LQCPL) THEN
+            IF (NDD01 == 1) THEN
+              GT3BUF(IGT3+ISWP1)=PDATA(IZGT,JF)
+            ELSEIF (NDD01 == 2) THEN
+              GT3BUF(IGT3+ISWP3)=(PDATA(IZGT,JF)-GT3BUF(IGT3+ISWP1))*ZRVFRCL
+              GT3BUF(IGT3+ISWP2)=0
+            ELSEIF (NDD01 == 0) THEN
+              Z00 = GT3BUF(IGT3+ISWP2)*ZSQFRCL &
+               &+ GT3BUF(IGT3+ISWP3)*ZFRCL &
+               &+ GT3BUF(IGT3+ISWP1)
+              GT3BUF(IGT3+ISWP3)=&
+               &_HALF_*ZRVFRCL*(PDATA(IZGT,JF)-GT3BUF(IGT3+ISWP1))
+              GT3BUF(IGT3+ISWP1)=Z00
+              GT3BUF(IGT3+ISWP2)=&
+               &(PDATA(IZGT,JF)-GT3BUF(IGT3+ISWP1)&
+               &-GT3BUF(IGT3+ISWP3)*ZFRCL &
+               &)*ZRVSQFRCL
+            ELSE
+              CALL ABOR1('EPAK3W : INTERNAL ERROR NDD01')
+            ENDIF
+          ELSE
+            GT3BUF(IGT3+ISWAP)=PDATA(IZGT,JF)
+          ENDIF
+        ENDDO
+      ELSE
+        IZGT = IZGT + ILEN
+      ENDIF
+    ENDDO
   ENDDO
-  DO I=1,NBZONLE(KGL)
-    IZGT = IZGT + 1
-    IGT3=IGT3+1
-    IF (LQCPL .AND. NDD01 == 0) THEN
-      Z00=GT3BUF(IGT3+IBEGA)*REAL(NEFRCL,JPRB)**2+&
-       &GT3BUF(IGT3+IBEGB)*REAL(NEFRCL,JPRB)+GT3BUF(IGT3)
-      GT3BUF(IGT3+IBEGB)=(PGT0(IZGT,JFLD)-GT3BUF(IGT3))/(2*REAL(NEFRCL,JPRB))
-      GT3BUF(IGT3)=Z00
-      GT3BUF(IGT3+IBEGA)=(PGT0(IZGT,JFLD)-GT3BUF(IGT3)-&
-       &GT3BUF(IGT3+IBEGB)*REAL(NEFRCL,JPRB))/REAL(NEFRCL,JPRB)**2
-    ELSEIF (LQCPL .AND. (NDD01 == 1)) THEN
-      GT3BUF(IGT3)=PGT0(IZGT,JFLD)
-    ELSEIF (LQCPL .AND. (NDD01 == 2)) THEN
-      GT3BUF(IGT3+IBEGB)=(PGT0(IZGT,JFLD)-GT3BUF(IGT3))/REAL(NEFRCL,JPRB)
-      GT3BUF(IGT3+IBEGA)=0
-    ELSE
-      GT3BUF(IGT3+KBEG)=PGT0(IZGT,JFLD)
-    ENDIF
+
+ELSE
+
+!       2.2 Store spectral data
+!           -------------------
+
+  DO JF=1,KFIELDS
+    DO JSE=1,NSPEC2
+      IF (LQCPL) THEN
+        IF (NDD01 == 1) THEN
+          SP3UBC(JSE,JF,ISWP1)=PDATA(JSE,JF)
+        ELSEIF (NDD01 == 2) THEN
+          SP3UBC(JSE,JF,ISWP3)=(PDATA(JSE,JF)-SP3UBC(JSE,JF,ISWP1))*ZRVFRCL
+          SP3UBC(JSE,JF,ISWP2)=0
+        ELSEIF (NDD01 == 0) THEN
+          Z00 = SP3UBC(JSE,JF,ISWP2)*ZSQFRCL &
+           &+ SP3UBC(JSE,JF,ISWP3)*ZFRCL &
+           &+ SP3UBC(JSE,JF,ISWP1)
+          SP3UBC(JSE,JF,ISWP3)=_HALF_*ZRVFRCL &
+           &*(PDATA(JSE,JF)-SP3UBC(JSE,JF,ISWP1))
+          SP3UBC(JSE,JF,ISWP1)=Z00
+          SP3UBC(JSE,JF,ISWP2)=(PDATA(JSE,JF)-SP3UBC(JSE,JF,ISWP1)&
+           &-SP3UBC(JSE,JF,ISWP3)*ZFRCL &
+           &)*ZRVSQFRCL
+        ELSE
+          CALL ABOR1('EPAK3W : INTERNAL ERROR NDD01')
+        ENDIF
+      ELSE
+        SP3UBC(JSE,JF,ISWAP)=PDATA(JSE,JF)
+      ENDIF
+    ENDDO
   ENDDO
-  DO I=1,NELOEN(KGL)
-    IZGT = IZGT + 1
-    IGT3=IGT3+1
-    IF (LQCPL .AND. NDD01 == 0) THEN
-      Z00=GT3BUF(IGT3+IBEGA)*REAL(NEFRCL,JPRB)**2+&
-       &GT3BUF(IGT3+IBEGB)*REAL(NEFRCL,JPRB)+GT3BUF(IGT3)
-      GT3BUF(IGT3+IBEGB)=(PGT0(IZGT,JFLD)-GT3BUF(IGT3))/(2*REAL(NEFRCL,JPRB))
-      GT3BUF(IGT3)=Z00
-      GT3BUF(IGT3+IBEGA)=(PGT0(IZGT,JFLD)-GT3BUF(IGT3)-&
-       &GT3BUF(IGT3+IBEGB)*REAL(NEFRCL,JPRB))/REAL(NEFRCL,JPRB)**2
-    ELSEIF (LQCPL .AND. (NDD01 == 1)) THEN
-      GT3BUF(IGT3)=PGT0(IZGT,JFLD)
-    ELSEIF (LQCPL .AND. (NDD01 == 2)) THEN
-      GT3BUF(IGT3+IBEGB)=(PGT0(IZGT,JFLD)-GT3BUF(IGT3))/REAL(NEFRCL,JPRB)
-      GT3BUF(IGT3+IBEGA)=0
-    ELSE
-      GT3BUF(IGT3+KBEG)=PGT0(IZGT,JFLD)
-    ENDIF
-  ENDDO
-  IZGT=0
-ENDDO
+
+ENDIF
 
 RETURN
 END SUBROUTINE EPAK3W

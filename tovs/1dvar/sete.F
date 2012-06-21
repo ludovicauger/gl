@@ -86,29 +86,46 @@
         DO J=1,NDVCH
 
           TBSDEV(J) = RMTBERR(ISERIES,ISATID,ISUBTYPE,IREC,KDVCH(J)) ! Sea
+! Inflate sigmaO for HIRS 1,2,3 by 1.5
+          IF( (KDVCH(J) == 1).OR.(KDVCH(J) == 2).OR.(KDVCH(J) == 3) 
+     &	      .OR.(KDVCH(J) ==11).OR.(KDVCH(J) ==12)
+     &	      .OR.(KDVCH(J) ==25).OR.(KDVCH(J) ==26) ) THEN
+              TBSDEV(J) = 1.5 * TBSDEV(J)
+          ENDIF
 ! Sea-ice 
           IF((KSFTYP == 1) .AND. (PSSVB(1) <= 271.45)) THEN
-            IF ( (KDVCH(J) == 6)  .OR. (KDVCH(J) == 7) .OR.
+            IF ( (KDVCH(J) == 4)  .OR. (KDVCH(J) == 5) .OR.
+     *           (KDVCH(J) == 6)  .OR. (KDVCH(J) == 7) .OR.
      *           (KDVCH(J) == 8)  .OR. (KDVCH(J) == 9) .OR.
-     *           (KDVCH(J) == 10) .OR. (KDVCH(J) == 13) .OR.
+     *           (KDVCH(J) == 10) .OR. (KDVCH(J) == 13).OR.
      *           (KDVCH(J) == 14) .OR. (KDVCH(J) == 15) ) THEN
               TBSDEV(J) = 2.0 * 
      *        RMTBERR(ISERIES,ISATID,ISUBTYPE,IREC,KDVCH(J))
+              TBSDEV(J) = 3.0 * TBSDEV(J)  ! inflate more over Meteo-France sea-ice
+            ELSEIF  ( (KDVCH(J) == 11) .OR. (KDVCH(J) == 12)) THEN
+!              TBSDEV(J) = 3.0 * TBSDEV(J)  ! inflate channel 12 over Meteo-France sea-ice
+              TBSDEV(J) = 2.0 * TBSDEV(J)  ! inflate channel 12 over Meteo-France sea-ice
             ELSEIF  (KDVCH(J) == 22) THEN
               TBSDEV(J) = 1.0              ! Set MSU-2 to 1.0K
+              TBSDEV(J) = 3.0 * TBSDEV(J)  ! inflate more over Meteo-France sea-ice
             ENDIF
           ENDIF
 ! Land
-        IF (KSFTYP == 0) THEN
-          IF ( (KDVCH(J) == 6)  .OR. (KDVCH(J) == 7)  .OR.
-     *         (KDVCH(J) == 8)  .OR. (KDVCH(J) == 9)  .OR.
-     *         (KDVCH(J) == 10) .OR. (KDVCH(J) == 13) .OR.
-     *         (KDVCH(J) == 14) .OR. (KDVCH(J) == 15) ) THEN
-            TBSDEV(J) = 2.0*TBSDEV(J)    ! Set to 2x sea value
-          ELSEIF (KDVCH(J) == 22) THEN
-            TBSDEV(J) = 1.0              ! Set MSU-2 to 1.0K
+          IF (KSFTYP == 0) THEN
+            IF ( (KDVCH(J) == 4)  .OR. (KDVCH(J) == 5)  .OR.
+     *         (KDVCH(J) == 6)    .OR. (KDVCH(J) == 7)  .OR.
+     *         (KDVCH(J) == 8)    .OR. (KDVCH(J) == 9)  .OR.
+     *         (KDVCH(J) == 10)   .OR. (KDVCH(J) == 13) .OR.
+     *         (KDVCH(J) == 14)   .OR. (KDVCH(J) == 15) ) THEN
+              TBSDEV(J) = 2.0*TBSDEV(J)    ! Set to 2x sea value
+              TBSDEV(J) = 1.5 * TBSDEV(J)  ! inflate more over Meteo-France land (active for ch.6)
+!            ELSEIF  (KDVCH(J) == 12) THEN
+!              TBSDEV(J) = 1.5 * TBSDEV(J)  ! inflate channel 12 over Meteo-France land
+            ELSEIF (KDVCH(J) == 22) THEN
+              TBSDEV(J) = 1.0              ! Set MSU-2 to 1.0K
+              TBSDEV(J) = 1.5 * TBSDEV(J)  ! inflate more over Meteo-France land 
+            ENDIF
           ENDIF
-        ENDIF
 
         END DO
       CASE DEFAULT

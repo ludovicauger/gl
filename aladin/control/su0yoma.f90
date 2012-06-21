@@ -46,6 +46,7 @@ USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,LELAM    ,NPROC
 !      SUCT0  - INITIALIZE CONTROL COMMON BLOCK OF LEVEL 0
 !      SUVAR  - INITIALIZE CONTROL OF VARIATIONAL ASS.
 !      SUMTTH - Enable multitasking trace history.
+!      SUFA   - INITIALIZE GRIB packing options
 !      SUAFN  - INITIALIZE ARPEGE FIELD NAMES AND DESCRIPTORS
 !      SUNMI  - INITIALIZE COMMON YOMNMI FOR NORMAL MODE INITIALIZATION
 !      SUEINI - INITIALIZE COMMON YEMINI FOR FOR DIG. FIL. INI. AND ALADIN-NMI
@@ -152,6 +153,10 @@ CALL SUMP0(NULOUT,NULNAM)
 !*    Initialize control of variational assimilation
 WRITE(NULOUT,*) '---- Set up variational assimilation ',CLINE
 CALL SUVAR(NULOUT)
+
+!*    Initialize GRIB packing options
+WRITE(NULOUT,*) '--- Set up GRIB packing options ---',CLINE
+CALL SUFA
 
 !*    Initialize Arpege field names and descriptors
 WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE

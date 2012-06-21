@@ -20,7 +20,10 @@ SAVE
 ! LTOVSCV : .T. = SWITCH FOR TOVS CONTROL VARIABLE
 ! LJC     : .T. = ADD A JC TERM IN THE COST FUNCTION
 ! LJCNMI  : .T. = ADD :dG/dt:2 IN THE JC TERM OF THE COST FUNCTION
-! LJCNMTL : .T. = JC IN TERMS OF INCREMENTS.
+! LJCDFI  : .T. = compute a digital formulation of a Jc term
+! LUSEJCDFI: .T. = a Jc-DFI term is added to the cost function when
+! LJCNMTL :  .T. = compute Jc in terms of increments.
+! LUSEJCNMI: .T. = a Jc-NMI term is added to the cost function when
 ! LANDIA  : .T. = SWITCHES ON THE DIAGNOSTICS RELATED TO THE OP. ANAL.
 ! LFODIA  : .T. = DIAGNOSES THE DIFFERENCE MODEL-OP. ANAL. (cost function)
 ! LMADIA  : .T. = DIAGNOSES THE DIFFERENCE MODEL-OP. ANAL. (field)
@@ -63,7 +66,7 @@ SAVE
 ! ALPHAG  : weighting coefficient for the weak constraint term Jc.
 ! NEWITER : matches NITER up to a new iteration.
 ! LIOANE  : .T. if io on analysis error
-! NIOANE  : mio number for analysis error  
+! NIOANE  : mio number for analysis error
 ! CIOANE  : file name
 ! NOANEF  : Number of analysis error fields
 ! NPCKFANE: Packing factor for analysis error
@@ -85,6 +88,19 @@ SAVE
 ! MBGVEC  : COUNTER (number of random vector being constructed).
 ! NFGFCLEN: Length of first guess forecast (hours)
 ! LADVSIGA: .T. ===> Advect error variances when calculating fc errors
+! LN1CG1  : .T. ===> Minimize using N1CG1
+! LTNBFGS : .T. ===> Minimize using TNBFGS (not yet)
+! LMULTINC: .T. ===> Use Multi-incremental
+! NPRECO  : 0 ===> N1CG1 : unpreconditioned CG
+!         : 2 ===> N1CG1 : L_BFGS preconditioning
+! NBFGSB  : 0 ===> N1CG1 : don't build any preconditioner
+!         : 2 ===> N1CG1 : build a L_BFGS preconditioner
+! N1IMP   : Printing level
+! NSELECT : Selection of the pairs to build the L_BFGS preconditioner
+!         : 0 ===> FIFO strategy (last pairs saved)
+!         : 1 ===> Uniform selection (pairs are distributed uniformly through CG run)
+!         : 2 ===> Selection by the Rayleigh quotient
+! ZEPSNEG : N1CG1 : control the positivity of the Hessian during the minimization
 
 !========= SIMULATED OBSERVATION EVENTS MANAGEMENT==================
 
@@ -231,7 +247,18 @@ LOGICAL LBGM
 LOGICAL L_CHECK_CONVERGENCE
 LOGICAL LADVSIGA
 LOGICAL LEKF
+LOGICAL LJCDFI
+LOGICAL LUSEJCDFI
+LOGICAL LUSEJCNMI
 LOGICAL LTOVSCV
 LOGICAL LWREINI
+LOGICAL LTNBFGS
+LOGICAL LN1CG1
+LOGICAL LMULTINC
+INTEGER_M :: N1IMP
+INTEGER_M :: NPRECO
+INTEGER_M :: NBFGSB
+INTEGER_M :: NSELECT
+REAL_B :: ZEPSNEG
 !     ------------------------------------------------------------------
 END MODULE YOMVAR

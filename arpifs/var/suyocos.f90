@@ -42,10 +42,6 @@ USE YOMCT0   , ONLY : LGUESS
 
 IMPLICIT NONE
 
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: NGSCOS
-
 #include "namcos.h"
 
 !      -----------------------------------------------------------

@@ -67,6 +67,10 @@ static const unsigned int pwr2[32+1] =
 
 #define RNDUP(i,n) (( ( (i) + (n) - 1 ) / (n) ) * (n))
 
+#ifdef CRAY
+#define valloc malloc
+#endif
+
 #define  ALLOC(x,size)    \
  { int bytes = sizeof(*x) * (size); \
    bytes = MAX(bytes, 1); \

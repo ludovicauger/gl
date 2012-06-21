@@ -56,7 +56,7 @@ USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,NVA3D    ,NVA2D    ,&
                       &NVATRU   ,SCALP    ,SCALP_DV
 USE YEMCVA   , ONLY : NVA1D
 USE YOMLAP   , ONLY : NSPINDXG ,NVAINDX
-USE YEMLAP   , ONLY : NESPZERO ,NESM0    ,NCPL4N
+USE YEMLAP   , ONLY : NESPZERO ,NESM0
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR  ,SPDIV
 USE YEMSP    , ONLY : SPA1
@@ -298,13 +298,13 @@ IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
   REAL_B :: ZSPA2(NSPEC2G,NS2D)
   REAL_B :: ZSPA1(NFLEVG,2)
   INTEGER_M :: JFIE, JLEV, JNM, I, IOFF, IST
+  REAL_B :: ZDUM
 !     ------------------------------------------------------------------
 
 !     1.    GATHER GLOBAL SPECTRAL FIELDS ON EACH PE
 !           ----------------------------------------
   IF (NPROC > 1) THEN
-    CALL ABOR1 ('ECAININ: NOT PREPARED FOR NPROC > 1')
-!            CALL GATHERSPA(ZSPA3,ZSPA2,ZSPA1)
+    CALL EGATHERSPA(ZSPA3,ZSPA2,ZSPA1,ZDUM)
   ELSE
     ZSPA3(:,:,:)=SPA3(:,:,:)
     ZSPA2(:,:)=SPA2(:,:)
@@ -390,14 +390,14 @@ IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
   REAL_B :: ZSPA1(NFLEVG,2)
   REAL_B :: ZVAZG(KSTART:KEND)
   INTEGER_M :: I, IOFF, JFIE, JLEV, JNM, JN, JM, IST, J
+  REAL_B :: ZDUM
 
 !     ------------------------------------------------------------------
 
 !     1.    GATHER GLOBAL SPECTRAL FIELDS ON EACH PE
 !           ----------------------------------------
   IF (NPROC > 1) THEN
-    CALL ABOR1 ('ECAINAD: NOT PREPARED FOR NPROC > 1')
-!             CALL GATHERSPA(ZSPA3,ZSPA2,ZSPA1)
+    CALL EGATHERSPA(ZSPA3,ZSPA2,ZSPA1,ZDUM)
   ELSE
     ZSPA3(:,:,:)=SPA3(:,:,:)
     ZSPA2(:,:)=SPA2(:,:)

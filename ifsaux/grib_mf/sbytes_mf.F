@@ -12,7 +12,15 @@ C*    Modifications by Jean CLOCHARD, French DMN, January 1990,
 C*    essentially to get a vectorising code on CRAY (no recurrences),
 C*    and to make some cleanings.
 C
-      INTEGER KD(*), KS(KBYTES)
+#include "precision.h"
+C
+      INTEGER KSKIP1, KBSIZ, KSKIP2, KBYTES
+C
+      INTEGER (KIND=JPDBLE) KD(*), KS(KBYTES)
+C
+      INTEGER INBPW, ISTEP, JBYTE, IAUXIL, ID, ISKIP, ISH1, ISH2, ISH3
+C
+C     LOGICAL LLSTOP
 C
       INBPW=64
       ISTEP = KSKIP2+KBSIZ
@@ -27,28 +35,40 @@ C
       IAUXIL=KSKIP1+(JBYTE-1)*ISTEP
       ID=1+IAUXIL/INBPW
       ISKIP=IAUXIL-(ID-1)*INBPW
-      ISH1=ISKIP+KBSIZ
+      ISH1=ISKIP+KBSIZ-INBPW
+C     LLSTOP=ISH1.GT.0
 C
-      IF(ISH1.LE.INBPW) THEN
-            ISH2 = INBPW-ISH1
+      IF(ISH1.LE.0) THEN
 C*
 C BYTE GOES INTO 1 WORD OF KD.
 C
-          KD(ID) = SHIFT(OR(AND(SHIFT(KD(ID),ISH1),MASK(INBPW-KBSIZ)),
-     1                   AND(KS(JBYTE),SHIFT(MASK(KBSIZ),KBSIZ))),ISH2)
+C        PRINT '(''a'',2(TR1,B64))', KD(ID),KS(JBYTE)
+          KD(ID) = ISHFTC ( IOR ( ISHFT ( ISHFTC (KD(ID),ISKIP),
+     1                                    KBSIZ ) ,
+     2                            IBITS (KS(JBYTE),0,KBSIZ) )
+     3                    , -ISH1 ) 
+C        PRINT '(''a'',TR1,B64))', KD(ID)
       ELSE
 C*
 C BYTE GOES INTO 2 WORDS OF KD.
 C
-         ISH3 = 2*INBPW-ISH1
-         KD(ID)=OR(AND(KD(ID),MASK(ISKIP)),
-     1               AND(SHIFT(KS(JBYTE),ISH3),COMPL(MASK(ISKIP))))
-         KD(ID+1)=OR(AND(KD(ID+1),SHIFT(COMPL(MASK(ISH1-INBPW)),INBPW)
-     1                 ),
-     2              SHIFT(AND(KS(JBYTE),COMPL(MASK(ISH3))),ISH3))
+C        PRINT *, JBYTE, INBPW, KSKIP1, KBSIZ, ISTEP, ID, ISKIP, ISH1
+C        PRINT '(''b1 KD(ID  ) ='',B64.64))', KD(ID)
+C        PRINT '(''b1 KD(ID+1) ='',B64.64))', KD(ID+1)
+C        PRINT '(''b1 KS(JBYTE)='',B64.64))', KS(JBYTE)
+         KD(ID)=IOR ( ISHFTC ( ISHFT (KD(ID),ISKIP-INBPW), INBPW-ISKIP),
+     1                ISHFT  ( IBITS (KS(JBYTE),0,KBSIZ), -ISH1) )
+         KD(ID+1)=ISHFTC ( IOR ( ISHFT (KD(ID+1),ISH1) ,
+     1                           IBITS (KS(JBYTE),0,ISH1) ) ,
+     2                     -ISH1 )
+C        PRINT '(''b2 KD(ID  ) ='',B64.64))', KD(ID)
+C        PRINT '(''b2 KD(ID+1) ='',B64.64))', KD(ID+1)
+C        IF (JBYTE.GT.10) STOP 'provisoire b'
       ENDIF
 C
    75 CONTINUE
+C
+C     IF (LLSTOP) STOP 'provisoire'
 C
       RETURN
       END

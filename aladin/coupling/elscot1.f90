@@ -49,13 +49,14 @@ SUBROUTINE ELSCOT1 (CDCONF4,KGL,PGM,POROG,PALFA,&
 !        Modified : 96-06-11  L.D. ->AL06
 !        Modified 98-06-15 : P. Le Moigne (AL09, add pointers for ozone)
 !        Modified 98-12-02: C. Fischer - test the call to ESC2R for TL model
+!        R. El Khatib 99-04-07 : modified ESC2R
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LMESSP   ,LRUBC    ,LCANARI  ,NCONF
 USE YOMDYN   , ONLY : NLOSP
-USE YEMCT0   , ONLY : LEIOLS   ,NECOTL
+USE YEMCT0   , ONLY : NECOTL
 USE YOMDIM   , ONLY : NDLON    ,NFLEVG   ,NFPASS   ,NPROMA
 USE YEMDIM   , ONLY : NG3D3    ,NG2D3    ,NGALEF
 USE YOMSC2   , ONLY : NCIST    ,NCIEND
@@ -106,7 +107,7 @@ INTEGER_M :: IAT3, IEND, IEVT3, IFIELDS, IFIN, IFLDSFLT,&
              &IVIDT3, IVORT3, IVT3, IVT3L
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLDER, LLNO_TIME_INTER
+LOGICAL :: LLDER, LLGP, LLNO_TIME_INTER
 
 !-----------------------------------------------------------------------
 
@@ -154,7 +155,8 @@ LLNO_TIME_INTER=(NECOTL /= -1).AND.(NCONF == 401.OR.&
  &NCONF == 501.OR.NCONF == 601)
 
 IF (.NOT.LLNO_TIME_INTER) THEN
-  CALL ESC2R(ITIMLEV,LEIOLS,KGL,IFIELDS,ZGT3,NDLON)
+  LLGP=.TRUE.
+  CALL ESC2R(ITIMLEV,LLGP,KGL,IFIELDS,ZGT3,NDLON)
 ENDIF
 
 !-----------------------------------------------------------------------

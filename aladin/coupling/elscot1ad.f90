@@ -50,6 +50,7 @@ SUBROUTINE ELSCOT1AD(CDCONF4,KGL,PGM,POROG,PALFA,&
 !     -------------
 !        Original : 98-11-19
 !                   after elscot1 from cycle AL09
+!        Claude Fischer 99-08-02  modified esc2rad (according ryad)
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -57,7 +58,7 @@ SUBROUTINE ELSCOT1AD(CDCONF4,KGL,PGM,POROG,PALFA,&
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LMESSP   ,LRUBC   ,LCANARI
 USE YOMDYN   , ONLY : NLOSP
-USE YEMCT0   , ONLY : LEIOLS   ,NECOAD
+USE YEMCT0   , ONLY : NECOAD
 USE YOMDIM   , ONLY : NDLON    ,NFLEVG   ,NFPASS   ,NPROMA
 USE YEMDIM   , ONLY : NG3D3    ,NG2D3    ,NGALEF
 USE YOMSC2   , ONLY : NCIST    ,NCIEND
@@ -108,7 +109,7 @@ INTEGER_M :: IAT3, IEND, IEVT3, IFIELDS, IFIN, IFLDSFLT,&
              &IVIDT3, IVORT3, IVT3, IVT3L
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLDER
+LOGICAL :: LLDER, LLGP
 
 !-----------------------------------------------------------------------
 !*     1. MISCELLANOUS INITIALIZATION
@@ -187,7 +188,8 @@ CALL ESRLXT1AD(CDCONF4,NDLON,IST,IEND,NFLEVG,NGALEF &
 
 IF (NECOAD == -1) THEN
   ITIMLEV=1
-  CALL ESC2RAD(ITIMLEV,LEIOLS,KGL,IFIELDS,ZGT3,NDLON)
+  LLGP=.TRUE.
+  CALL ESC2RAD(ITIMLEV,LLGP,KGL,IFIELDS,ZGT3,NDLON)
 ENDIF
 
 

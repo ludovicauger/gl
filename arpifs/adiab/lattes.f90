@@ -1,12 +1,13 @@
 SUBROUTINE LATTES(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
                  &,KLOSP,KVLAG,PDT,PDTS2,PBDT,PXI &
                  &,PCMSLP0,PTSUR,PVP00,PRD &
-                 &,KSTEP,LDTWOTL,LDVENIN,LDSETTLS &
+                 &,KSTEP,LDTWOTL,LDDAORG,LDVENIN,LDSETTLS &
                  &,PESGP,PESGM &
                  &,PVDELB,POROG,POROGL,POROGM &
                  &,PSDIV0,PSDIV9,PEVEL,PDELP0,PRES0,PRES9 &
                  &,PUT0,PVT0,PDIVT0,PSPT0,PSPT0L,PSPT0M,PSPT9 &
-                 &,PSPNLT9,PCL0,PX0,PCL9,PX9,PSPT1,PSPSI &
+                 &,PSPNLT9,PDACT99,PCL0,PX0,PCL9,PDACL9,PX9 &
+                 &,PSPT1,PSPSI &
                  &)
 
 #ifdef DOC
@@ -71,6 +72,8 @@ SUBROUTINE LATTES(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !          PRD     - Dry air constant.
 !          KSTEP   - Number of the current time-step.
 !          LDTWOTL - .T./.F.: Two-time level/Three-time level SL scheme.
+!          LDDAORG - .T./.F.: Doubly spatially averaged orography/no double  
+!                    spatial averaging of orography. 
 !          LDVENIN - .T./.F.: Vertical non-interpolating/Vertical interpolating
 !                    semi-lagrangian scheme.
 !          LDSETTLS- .T./.F.: Stable/Conventional extrapolations for SL2TL.
@@ -100,6 +103,8 @@ SUBROUTINE LATTES(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 
 !        INPUT/OUTPUT:
 !          PSPNLT9 - nonlinear term in continuity-equn at t-dt.
+!          PDACT99 - 3D corrective term for doubly sp.averaged orography 
+!                    in continuity equation at t-dt.
 !          PCL0    - 3D semi-lagrangian quantity to be interpolated at the
 !                    medium point for the continuity equation.
 !          PX0     - 2D semi-lagrangian quantity to be interpolated at the
@@ -108,6 +113,9 @@ SUBROUTINE LATTES(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !                    the continuity equation.
 !          PCL9    - 3D semi-lagrangian quantity to be interpolated at the
 !                    origin point for the continuity equation.
+!          PDACL9  - 3D semi-lagrangian quantity to be interpolated at the
+!                    origin point for doubly sp.averaged orography 
+!                    in the continuity equation.
 !          PX9     - 2D semi-lagrangian quantity to be interpolated at the
 !                    origin point for the continuity equation.
 !          PSPT1   - t+dt term and other final point terms
@@ -161,6 +169,7 @@ SUBROUTINE LATTES(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !           when VESL>0 to avoid instability in the momentum equation.
 !         - PVIDT0 renamed into PDIVT0.
 !         - rewrite code in a more vectorisable way.
+!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !     ------------------------------------------------------------------
 #endif
 
@@ -188,6 +197,7 @@ REAL_B,INTENT(IN) ::  PVP00
 REAL_B,INTENT(IN) ::  PRD
 INTEGER_M,INTENT(IN) ::  KSTEP
 LOGICAL,INTENT(IN) ::  LDTWOTL
+LOGICAL,INTENT(IN) ::  LDDAORG
 LOGICAL,INTENT(IN) ::  LDVENIN
 LOGICAL,INTENT(IN) ::  LDSETTLS
 REAL_B,INTENT(IN) ::  PESGP
@@ -212,9 +222,11 @@ REAL_B,INTENT(IN) ::  PSPT9(KPROMA)
 
 !     INPUT/OUTPUT:
 REAL_B,INTENT(INOUT) ::  PSPNLT9(KPROMA,KFLEV)
+REAL_B,INTENT(INOUT) ::  PDACT99(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PCL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PX0(KPROMA)
 REAL_B,INTENT(INOUT) ::  PCL9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PDACL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PX9(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSPT1(KPROMA)
 
@@ -234,12 +246,17 @@ REAL_B,INTENT(OUT) ::  PSPSI(KPROMA)
 !       - extrapolated at t+dt/2 if lsettls=false
 !       - a combination of the t and t-dt contributions for interpolation
 !         at the origin point if lsettls=true
+!     For doubly sp.averaged orography (LDDAORG):
+!     * ZDACT0 is the Tanguay-Ritchie term in the continuity equation 
+!       at time t, match with the notation [1/4 (Delta t) "cursive" A'] 
+!       of the documentation.
 REAL_B :: ZMOY1SP(KPROMA)
 REAL_B :: ZSPNLT0(KPROMA)
 REAL_B :: ZMOYSPNL(KPROMA)
 REAL_B :: ZSPTB(KPROMA)
 REAL_B :: ZUSPS0(KPROMA)
 REAL_B :: ZUSPS9(KPROMA)
+REAL_B :: ZDACT0(KPROMA)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JROF
@@ -415,6 +432,11 @@ IF (LDTWOTL) THEN
        &+PVT0(KSTART:KPROF,JLEV)&
        &*(PSPT0M(KSTART:KPROF)+ZCMSLP*POROGM(KSTART:KPROF)))&
        &+ZSPTB(KSTART:KPROF)
+      IF (LDDAORG) THEN
+        ZDACT0(KSTART:KPROF)=_HALF_*PDTS2*ZCMSLP*&
+         &(PUT0(KSTART:KPROF,JLEV)*POROGL(KSTART:KPROF)&
+         &+PVT0(KSTART:KPROF,JLEV)*POROGM(KSTART:KPROF))
+      ENDIF
       IF (KSTEP <= 0) THEN
         ZMOYSPNL(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF)
         ZSPNLT0(KSTART:KPROF)=ZMOY1SP(KSTART:KPROF)+PSPSI(KSTART:KPROF)
@@ -453,6 +475,17 @@ IF (LDTWOTL) THEN
            &-ZXIGM*PSPSI(KSTART:KPROF)
           PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
            &+PVDELB(JLEV)*ZSPNLT0(KSTART:KPROF)
+          IF (LDDAORG) THEN
+            PDACL9(KSTART:KPROF,JLEV)=PDACL9(KSTART:KPROF,JLEV)&
+             &-ZDACT0(KSTART:KPROF)
+            IF (KSTEP > 0) THEN
+              PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
+               &+PVDELB(JLEV)*ZDACT0(KSTART:KPROF)
+              PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV)&
+               &-PDACT99(KSTART:KPROF,JLEV)
+            ENDIF
+            PDACT99(KSTART:KPROF,JLEV)=ZDACT0(KSTART:KPROF)
+          ENDIF
         ELSE
           PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV)&
            &+ZMOYSPNL(KSTART:KPROF)&
@@ -468,6 +501,18 @@ IF (LDTWOTL) THEN
            &-PESGM*PSPSI(KSTART:KPROF)
           PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
            &+PESGP*PVDELB(JLEV)*ZSPNLT0(KSTART:KPROF)
+          IF (LDDAORG) THEN
+!           * Uncentering not currently added.
+            PDACL9(KSTART:KPROF,JLEV)=PDACL9(KSTART:KPROF,JLEV)&
+             &-ZDACT0(KSTART:KPROF)
+            IF (KSTEP > 0) THEN
+              PSPT1(KSTART:KPROF)=PSPT1(KSTART:KPROF)&
+               &+PVDELB(JLEV)*ZDACT0(KSTART:KPROF)
+              PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV)&
+               &-PDACT99(KSTART:KPROF,JLEV)
+            ENDIF
+            PDACT99(KSTART:KPROF,JLEV)=ZDACT0(KSTART:KPROF)
+          ENDIF
         ELSE
           PCL9(KSTART:KPROF,JLEV)=PCL9(KSTART:KPROF,JLEV)&
            &+PESGM*ZMOYSPNL(KSTART:KPROF)&
@@ -476,6 +521,7 @@ IF (LDTWOTL) THEN
            &+PESGP*PVDELB(JLEV)*ZMOYSPNL(KSTART:KPROF)
         ENDIF
       ENDIF
+
     ENDDO
 
     IF (PXI > _ZERO_) THEN

@@ -81,15 +81,8 @@ IMPLICIT NONE
 !     EXTERNAL INTEGER FUNCTIONS
 INTEGER_M, EXTERNAL :: ISAMAX
 
-
-
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KULOUT
-
-
-
-#include "namdyn.h"
-
 
 !     LOCAL INTEGER PARAMETERS
 INTEGER_M :: JPLL
@@ -135,6 +128,8 @@ REAL_B :: BETADT, BETAZQ, FLCCRI, FRANDH, HDFRDIV,&
           &SLEVDH, SLEVDH2, SLEVDHU, SLEVDHU2, TSTEP, &
           &VESL, VETAON, VETAOX, VMAX1, VMAX2, VMXPLA, &
           &XIDT, ZDET, ZEPS, ZSUM, ZTES
+
+#include "namdyn.h"
 
 !     ------------------------------------------------------------------
 

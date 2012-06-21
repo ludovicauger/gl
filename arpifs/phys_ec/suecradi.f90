@@ -63,8 +63,6 @@ USE YOMPRAD  , ONLY : LODBGRADI,LODBGRADL,NRIRINT  ,NRFRSTOFF,&
 
 IMPLICIT NONE
 
-#include "naerad.h"
-
 INTEGER_M :: ILWA (2*NPRGPEW)
 INTEGER_M :: ILWB (2*NPRGPEW)
 INTEGER_M :: ILWBI(2*NPRGPEW)
@@ -88,6 +86,7 @@ LOGICAL :: LECSRAD, LLGEOSE, LLGEOSW, LLGMS, LLINDSA,&
            &LLMTO, LLMYSETAISWEST, LLP, LOIEBCU, LOIOULI, &
            &LOISUSH, LONEWSW, LOWCAS, LOWCYF
 
+#include "naerad.h"
 
 !      ----------------------------------------------------------------
 

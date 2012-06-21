@@ -21,14 +21,24 @@ C*    and to get a more straight-forward code.
 C*
 C********************************************************************
 C
+#include "precision.h"
+C
+      INTEGER KEXP, KMANT
+C
+      REAL (KIND=JPDBLR) PFVAL
+C
+      REAL (KIND=JPDBLR) ZC16
+C
+      SAVE ZC16
+      DATA ZC16 / 16. /
 C
 C      Direct decoding, depending on sign bit, included in KEXP.
 C
 C
       IF (KEXP.LT.128) THEN
-        PFVAL = KMANT*16.**(KEXP-70)
+        PFVAL = KMANT*(ZC16**(KEXP-70))
       ELSE
-        PFVAL = -KMANT*16.**(KEXP-198)
+        PFVAL = -KMANT*(ZC16**(KEXP-198))
       ENDIF
 C
 C

@@ -64,6 +64,7 @@ SUBROUTINE EXCHCO(&
 !        ORIGINAL   : 92-05-22
 !        L. Isaksen : 96-02-20  NFLEV --> NFLEVG
 !        MODIFICATION : P. MOLL 18 juillet 1996  ACHMT transplantation      
+!                       1999-06, J.M. Piriou: Richardson critical number variable in the vertical.
 !     ------------------------------------------------------------------
 
 
@@ -73,7 +74,7 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,RKAPPA   ,RETV
 USE YOETHF   , ONLY : RVTMP2
 USE YOEVDF   , ONLY : RKAP     ,REPDU2
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMPHY0  , ONLY : USURIC
+USE YOMPHY0  , ONLY : USURIC   ,USURICL
 
 
 IMPLICIT NONE
@@ -174,7 +175,7 @@ DO JL=KIDIA,KFDIA
     ZRTI(JL)=_TWO_/(PR(JL)*PT(JL)+RKAPPA*ZDFI(JL)+ZRS(JL)*PTS(JL))
     PRI(JL)=ZDFI(JL)*(PR(JL)*PT(JL)+RKAPPA &
      &*ZDFI(JL)-ZRS(JL)*PTS(JL))*ZRTI(JL)/ZDU2
-    PRI(JL)=PRI(JL)/(_ONE_+MAX(_ZERO_,PRI(JL))*USURIC)
+    PRI(JL)=PRI(JL)/(_ONE_+MAX(_ZERO_,PRI(JL))*USURIC*USURICL)
 
   ENDIF
 

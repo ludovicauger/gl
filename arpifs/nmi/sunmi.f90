@@ -12,11 +12,11 @@ USE YOMNMIA  , ONLY : FILTR    ,CNMTIDE  ,NLEX     ,NITNMI   ,&
             &NOPTMAR  ,NOPTEME  ,NOPTDIA  ,NXTIDE   ,RTACUMT  ,&
             &FILTPRD  ,LNMIRQ   ,LNMI     ,LNLNMI   ,LSTDNMI  ,&
             &LNMIDB   ,LEXTIDE  ,LTIDEDG  ,LTIDCEP  ,LTIDEME  ,&
-            &LINITER  ,LACUMTND ,LRPIMP   ,LNPROJ   ,LRPROJ   ,&
-            &LGPROJ   ,LFLTBAL  ,LIFILT   ,LTRANS   ,LSPNDG   ,&
-            &LRGENE   ,LRSPSL   ,LCONMO   ,LCOIMP   ,LCOTYGR  ,&
-            &LCOTYDB  ,LCOTYTD  ,LNOINI   ,LICONV   ,LNMIPR   ,&
-            &LEULNMI  ,LNMIFF   ,LASSI
+            &LACUMTND ,LRPIMP   ,LNPROJ   ,LRPROJ   ,LGPROJ   ,&
+            &LFLTBAL  ,LIFILT   ,LTRANS   ,LSPNDG   ,LRGENE   ,&
+            &LRSPSL   ,LCONMO   ,LCOIMP   ,LCOTYGR  ,LCOTYDB  ,&
+            &LCOTYTD  ,LNOINI   ,LICONV   ,LNMIPR   ,LEULNMI  ,&
+            &LNMIFF   ,LASSI
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LADJORO  ,LCVROSS  ,LOBSC1
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMVAR   , ONLY : LJC      ,LJCNMI   ,LJCNMTL
@@ -99,6 +99,7 @@ USE YOMINI   , ONLY : NEINI
 !        C. Temperton: 96-01-09 LASSI (adiabatic NMI of small scales only)
 !        C. Temperton: 97-04-10 LASSI always TRUE at ECMWF for NCONF=1    
 !                               (even when LOBSC1 is also TRUE)
+!        D. Giard    : 99-07-19 LINITER moved from YOMNMIA to YOMINI
 !     ------------------------------------------------------------------
 #endif
 
@@ -315,7 +316,6 @@ ENDIF
 !      1.5 Internal variables
 
 LNOINI  = .FALSE.
-LINITER = .FALSE.
 LACUMTND= .FALSE.
 LFLTBAL = .FALSE.
 LIFILT  = .FALSE.

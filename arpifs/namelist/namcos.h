@@ -5,11 +5,6 @@
 
 #ifdef DOC
 
-!*    Cost functions' pointers/parameters (for data assimilation)
-
-! NGSCOS = 1 ===> COST FUNCTION COMPUTED IN GRID POINT SPACE
-!        = 2 ===>          - " -            SPECTRAL SPACE
-
 !     COST FNCTIONS' RELEVANT POINTERS
 !     WORD NO./ VARIABLE      / TYPE /                MEANING          /
 !     --------  --------       ----                  -------
@@ -34,8 +29,7 @@
 #endif
 
 NAMELIST/NAMCOS/&
-&NGSCOS &
-&,NGMCOS  ,NJSPACE &
+& NGMCOS  ,NJSPACE &
 &,NGSJCPNT,NGSJGPNT,NGSJOPNT &
 &,NGSVRPNT,NGSDVPNT,NGSTTPNT,NGSQQPNT &
 &,NGSO3PNT,NGSPSPNT,NGSUUPNT,NGSVVPNT

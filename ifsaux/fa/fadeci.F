@@ -137,7 +137,7 @@ C
           IIND=0
           DO 320 JTRON=1,ITRONC      
           ILOW=2+2*JTRON+1
-	  IADD=4*(IVALC4+1-JTRON)
+          IADD=4*(IVALC4+1-JTRON)
           IF (IADD.LE.0) IADD=4  
           DO 320 J=NOZPAR(ILOW,IRANGC)+IADD,NOZPAR(ILOW+1,IRANGC)
 	  IIND=IIND+1        

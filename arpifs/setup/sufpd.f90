@@ -82,15 +82,12 @@ USE YOMARG   , ONLY : NARGS    ,UGEMU    ,UBETA    ,USTRET
 
 IMPLICIT NONE
 
-#include "namfpd.h"
-#include "nemgeo.h"
-
 CHARACTER*39 CL
 REAL_B, ALLOCATABLE :: ZGGM(:,:), ZZGNY(:,:), ZZGNX(:,:)
 REAL_B, ALLOCATABLE :: ZZGLAM(:,:), ZZGLAT(:,:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, IGIV0, IROTEQ, ISOTRP, J, JI
+INTEGER_M :: IERR, IFPEG, IGIV0, IROTEQ, ISOTRP, J, JI
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LBIPX, LBIPY, LMAP
@@ -99,6 +96,9 @@ LOGICAL :: LBIPX, LBIPY, LMAP
 REAL_B :: ELX, ELY, ZBETA, ZDELX, ZDELY, ZEPS, ZLAMAX,&
           &ZLAMIN, ZLAT0, ZLAT1, ZLAT2, ZLATR, ZLOMAX, &
           &ZLOMIN, ZLON0, ZLON1, ZLON2, ZLONR, ZRPK
+
+#include "namfpd.h"
+#include "nemgeo.h"
 
 !     ------------------------------------------------------------------
 
@@ -625,6 +625,21 @@ DO J=1, NFPDOM
   ENDIF
 ENDDO
 
+CL=' '
+IF (CFPFMT == 'LELAM'.OR.(LELAM.AND.(CFPFMT == 'MODEL'))) THEN
+  DO J=1, NFPDOM
+    IFPEG=NLON(J)*NLAT(J)-NFPGUX*NFPLUX
+    IF (NDOMFP == 0.AND.IFPEG > 0) THEN
+      IERR=IERR+1
+      WRITE(UNIT=CL,FMT='(''NDOMFP=0 BUT EXTENTION ZONE EXISTS'')')
+      WRITE(NULERR,*) CL
+    ELSEIF(NDOMFP /= 0.AND.IFPEG == 0) THEN
+      IERR=IERR+1
+      WRITE(UNIT=CL,FMT='(''EXTENTION ZONE REQUESTED BUT MISSING !'')')
+      WRITE(NULERR,*) CL
+    ENDIF
+  ENDDO
+ENDIF
 
 !*       4. PRINT OUT FINAL VALUES
 !           ----------------------

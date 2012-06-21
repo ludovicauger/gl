@@ -26,6 +26,7 @@ REAL_B :: SHADE
 !     LOCAL REAL SCALARS
 REAL_B :: EPS, PI, V
 
+REAL_B, EXTERNAL :: ERF
 
 !*    1. DETERMINE SHADOW FACTOR.
 !     ---------------------------

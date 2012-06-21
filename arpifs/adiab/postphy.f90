@@ -40,7 +40,8 @@ USE YOMCT0   , ONLY : LMESSP
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP
 USE YOMSC2   , ONLY : NSTABUF
 USE YOEPHY   , ONLY : LEPHYS   ,LEZERO
-USE YOMNMIA  , ONLY : LINITER  ,LACUMTND
+USE YOMINI   , ONLY : LINITER
+USE YOMNMIA  , ONLY : LACUMTND
 USE YOMLDDH  , ONLY : LSDDH    ,LHDREP   ,LHDHKS   ,LHDMCI   ,&
             &LHDENT   ,LHDVRF
 USE YOMMDDH  , ONLY : NDHCSSU  ,NDHCVSUL ,NVDHLO   ,NVDHGL   ,NDDHI    ,HDSF
@@ -96,6 +97,7 @@ USE YOMPPC   , ONLY : LRSACC
 !      Modification : 96-03 A. Untch (grid-point prognostic ozone (EC))
 !      Modification : 97-06 D. Dent  (reset accumulated fluxes)
 !      Modification : 98-01-09 E.Holm (Order of ozone in calls changed)
+!      D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
 !     ------------------------------------------------------------------
 #endif
 

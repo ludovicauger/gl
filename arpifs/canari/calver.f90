@@ -1,10 +1,6 @@
 SUBROUTINE CALVER(KSET,KPOS,PRES,KCOUNT,PRESF5,KCMXXX,KBRD)
 !-----------------------------------------------------------------------
-!  DK CALVER : Vertical interpolation of the model errors
-!  ---------   to observation points.
-
-!  auteur        : Patrick Moll 91-01-04
-!  modifications : Ph. Caille  03/96
+! Vertical interpolation of the model errors to observation points.
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -23,7 +19,8 @@ USE YOMVNMB  , ONLY : NVNUMB
 USE YOMANCS  , ONLY : RMDI
 USE QALBAR   , ONLY : LRESCPL
 USE QALORI   , ONLY : QCAOBS
-USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST
+USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST    ,&
+            &EMMT2   ,EMMH2    ,EMMSN    ,EMMV1
 USE QACOST   , ONLY : QPOHZ    ,QRNU     ,QPOVZ
 
 
@@ -62,7 +59,7 @@ INTEGER_M :: IABNOB, IADO, ICMXXX, IGPTSK, ILFW, ILRIW,&
 
 !     LOCAL REAL SCALARS
 REAL_B :: PKZ1, PRESLOG, ZA, ZA2, ZB, ZKZ, ZLAT, ZNU2, ZQVAL, ZRCORI, ZSST
-
+REAL_B :: ZT2, ZSN, ZH2, ZV1
 
 #include "qavari.h"
 
@@ -130,11 +127,14 @@ DO JOBS = 1 , MLNSET(KSET)
     ENDDO
 
     ZSST  = EMMST(IABNOB)
+    ZSN   = EMMSN(IABNOB)
+    ZT2   = EMMT2(IABNOB)
+    ZH2   = EMMH2(IABNOB)
+    ZV1   = EMMV1(IABNOB)
+
     INUMB = INTREA(ROBSAR(KPOS(JOBS,JWAG)+NCMVNM))
 
-    IF ( INUMB == NVNUMB( 5) .OR. INUMB == NVNUMB( 7) .OR.&
-     &INUMB == NVNUMB(46) .OR. INUMB == NVNUMB(34) .OR.&
-     &INUMB == NVNUMB(58) ) THEN
+    IF ( INUMB == NVNUMB( 5) ) THEN
 
 !  interpolation du champ d'humidite
 !  ----------------------------------
@@ -153,7 +153,9 @@ DO JOBS = 1 , MLNSET(KSET)
         ZQVAL = ZA*LOG(PRES(JOBS,JWAG)) + ZB
       ENDIF
 
-    ELSEIF ( INUMB /= NVNUMB(12) ) THEN
+    ELSEIF ( INUMB == NVNUMB(1) .OR. INUMB == NVNUMB(2) .OR.&
+            &INUMB == NVNUMB(3) .OR. INUMB == NVNUMB(4) .OR.&
+            &INUMB == NVNUMB(8)                         ) THEN
 
 !  interpolation du champ de geopotentiel
 !  ---------------------------------------
@@ -177,19 +179,27 @@ DO JOBS = 1 , MLNSET(KSET)
 !  calcul et saisie de la valeur finale dans ROBSAR
 !  ------------------------------------------------
 
-    IF ( INUMB == NVNUMB( 5) .OR. INUMB == NVNUMB( 7) .OR.&
-     &INUMB == NVNUMB(46) .OR. INUMB == NVNUMB(34) .OR.&
-     &INUMB == NVNUMB(58) ) THEN
+    IF ( INUMB == NVNUMB( 5) ) THEN
       ROBSAR(KPOS(JOBS,JWAG)+ICMXXX) = ZQVAL
-    ELSEIF ( INUMB == NVNUMB( 1) .OR. INUMB == NVNUMB( 2)&
-     &.OR. INUMB == NVNUMB(56) .OR. INUMB == NVNUMB(57) ) THEN
+    ELSEIF ( INUMB == NVNUMB( 1) .OR. INUMB == NVNUMB( 2)) THEN
       ROBSAR(KPOS(JOBS,JWAG)+ICMXXX) =FSIGU(ZQVAL/ZRCORI,ZA2,ZNU2)
-    ELSEIF ( INUMB == NVNUMB(3).OR.INUMB == NVNUMB(4) ) THEN
+    ELSEIF ( INUMB == NVNUMB(3) .OR. INUMB == NVNUMB(4)  ) THEN
       ROBSAR(KPOS(JOBS,JWAG)+ICMXXX) = ZQVAL
-    ELSEIF ( INUMB == NVNUMB(8).OR.INUMB == NVNUMB(10)) THEN
+    ELSEIF ( INUMB == NVNUMB(8) ) THEN
       ROBSAR(KPOS(JOBS,JWAG)+ICMXXX) = FSIGT(ZQVAL/RD,ZKZ)
     ELSEIF ( INUMB == NVNUMB(12) ) THEN
       ROBSAR(KPOS(JOBS,JWAG)+ICMXXX) = ZSST
+   ELSEIF ( INUMB == NVNUMB(25) .OR. INUMB == NVNUMB(34) .OR.&
+           &INUMB == NVNUMB(46)                          ) THEN
+      ROBSAR(KPOS(JOBS,JWAG)+ICMXXX) = ZSN
+    ELSEIF ( INUMB == NVNUMB(7)) THEN
+      ROBSAR(KPOS(JOBS,JWAG)+ICMXXX) = ZH2
+    ELSEIF ( INUMB == NVNUMB(10))   THEN
+      ROBSAR(KPOS(JOBS,JWAG)+ICMXXX) = ZT2
+    ELSEIF ( INUMB == NVNUMB(56).OR.INUMB == NVNUMB(57)  ) THEN
+      ROBSAR(KPOS(JOBS,JWAG)+ICMXXX) = ZV1
+    ELSEIF ( INUMB == NVNUMB(62).OR.INUMB == NVNUMB(61)  ) THEN
+      ROBSAR(KPOS(JOBS,JWAG)+ICMXXX) = ZV1
     ELSE
       WRITE(NULOUT,FMT='('' Erreur dans CALVER '')')
       CALL ABOR1('CALVER')

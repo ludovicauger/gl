@@ -56,6 +56,7 @@ SUBROUTINE CVARBL(PRVOR,PRDIV,PRT,PGVOR,PGDIV,PGT)
 !        Mike Fisher   95-09-20   Univariate tropics if LJGUTRP
 !        M.Hamrud      95-12-12   Interface block for SWAPVDT
 !        L. Isaksen    96-04-04   Adapted for Message Passing
+!        D. Giard      99-07-19   LINITER moved from YOMNMIA to YOMINI
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -64,9 +65,9 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSPEC2
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT
 USE YOMJG    , ONLY : LINBAL   ,LNOQ     ,LSUBFG   ,LJGUTRP  ,&
             &LJGG     ,LJGR     ,LJGU
+USE YOMINI   , ONLY : LINITER
 USE YOMNMIA  , ONLY : NVMODF1  ,NVMODJB  ,NVMODJBPP,LTIDEDG  ,&
-            &LINITER  ,LNPROJ   ,LRPROJ   ,LGPROJ   ,LFLTBAL  ,&
-            &LIFILT
+            &LNPROJ   ,LRPROJ   ,LGPROJ   ,LFLTBAL  ,LIFILT
 USE YOMMP    , ONLY : NUMVMOJB
 
 

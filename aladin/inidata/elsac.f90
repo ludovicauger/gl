@@ -19,7 +19,7 @@ SUBROUTINE ELSAC
 !     ---------
 !            ELSIRF    : Read  data from Aladin files
 !            ELSIN     : Initialize data
-!            ELSRWBUF  : Write lateral boundary in GT3BUF
+!            ELSWA3    : Write lateral boundary in GT3BUF
 !     Reference.
 !     ---------
 !     Documentation of ARPEGE/ALADIN
@@ -41,15 +41,15 @@ SUBROUTINE ELSAC
 !ms                 97-05-   M.Siroka: Incremental DFI for LELAM
 !                   97-05-09 D.Dvorak quadratic interpolation of LBC
 !                   98-12-02 C.Fischer read initial data only if desired
+!       R. El Khatib 99-04-07 ELSRWBUF => ELSWA3
 !----------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
 USE YEMDIM   , ONLY : LECOBI
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LFPOS  ,LCANARI
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LFPOS
 USE YEMCT3   , ONLY : LESWLS
-USE QACTEX   , ONLY : LSONLY
 USE YOMLUN   , ONLY : NULOUT   ,NEFLS    ,NEFLSS
 USE YOMINI   , ONLY : NEINI    ,LBIAS
 USE YEMCT0   , ONLY : LQCPL    ,NDD01    ,LEREADINI
@@ -146,7 +146,7 @@ DO JFIC=1,IFIC,ISTEP
   IF (LQCPL.AND.(IFIC == 2)) THEN
     NDD01=JFIC
   ENDIF
-  CALL ELSRWBUF
+  CALL ELSWA3
   NDD01=0
 
 ENDDO
@@ -163,7 +163,6 @@ IF (LLREAD_INITIAL_DATA) THEN
   CALL ELSIRF(1,LLFIRST)
   IF (NCONF == 501) LEREADINI=.FALSE.
 ENDIF
-IF (LCANARI.AND.LSONLY) CALL ELSIRF(8,LLFIRST)
 
 !*********** temporarly fix ************
 IF (LFPOS) CALL SU3FPOS

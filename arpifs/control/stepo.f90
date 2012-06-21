@@ -121,6 +121,8 @@ USE YOMTEND  , ONLY : NTNDPNT
 !        D. Dent      : 97-10    USER_CLOCK
 !        R. El Khatib : 97-11-27 Full-POS cleanups.
 !        R. El Khatib : 98-01-29 subroutine PRESPFPOS ; cleanup fpos in-line
+!        R. El Khatib : 99-01-27 unconditional allocation of GDFPBUF
+!        A. Horanyi   : 99-06-23 correcting conditions for calling OBSV in SM
 !     ------------------------------------------------------------------
 #endif
 
@@ -154,8 +156,9 @@ CHARACTER*9 CDCONF
 !   8 : configuration of LTDIR      direct Legendre transform
 !   9 : configuration of SPC        spectral space computations
 
-INTEGER_M :: GETHWM
+INTEGER_M, EXTERNAL :: GETHWM
 LOGICAL    :: LLRESP=.FALSE.
+
 !      -----------------------------------------------------------
 
 !*       0.    VARIOUS INITIALIZATION
@@ -271,7 +274,7 @@ IF(CDCONF(3:7) /= '00000') THEN
       IF (NFPDYNB < NDYNFPB) THEN
         CALL ABOR1('OVERFLOW IS EXPECTED ON GDFPBUF !')
       ENDIF
-      IF (NLENDFPBL > 0.AND..NOT.ALLOCATED(GDFPBUF)) THEN
+      IF (.NOT.ALLOCATED(GDFPBUF)) THEN
         ALLOCATE(GDFPBUF(NLENDFPBL))
         IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',&
          &SIZE(GDFPBUF),SHAPE(GDFPBUF)
@@ -282,7 +285,7 @@ IF(CDCONF(3:7) /= '00000') THEN
     IF (NFPDYNB < NDYNFPB) THEN
       CALL ABOR1('OVERFLOW IS EXPECTED ON GDFPBUF !')
     ENDIF
-    IF (NLENDFPBL > 0.AND..NOT.ALLOCATED(GDFPBUF)) THEN
+    IF (.NOT.ALLOCATED(GDFPBUF)) THEN
       ALLOCATE(GDFPBUF(NLENDFPBL))
       IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',&
        &SIZE(GDFPBUF),SHAPE(GDFPBUF)
@@ -318,8 +321,8 @@ ENDIF
 
 IF(LOBS.AND.(CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'V')&
        &.AND..NOT.(LOBSREF.AND.L131TL.AND.LOBSTL)&
-       &.AND..NOT.(LMESSP.AND.LOBSC1.OR.(&
-        &(NCONF == 131).AND.(LOBSREF)))) THEN
+       &.AND..NOT.(LMESSP.AND.(LOBSC1.OR.(&
+        &(NCONF == 131).AND.(LOBSREF))))) THEN
 
 !       Decide on whether to do direct and/or adjoint Jo computations
   IF (LCANARI) THEN

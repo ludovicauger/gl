@@ -1,16 +1,24 @@
-      real function snrm2(kn,pa,kincr)
-      integer kn, kincr
-      real pa((kn-1)*kincr+1)
-      integer jn
-      real zsum
+      FUNCTION SNRM2 (KN,PA,KINCR)
+C
+#include "precision.h"
+C
+      REAL (KIND=JPDBLR) SNRM2
+C
+      INTEGER KN, KINCR
+C
+      REAL PA((KN-1)*KINCR+1)
+C
+      INTEGER JN
+C
+      REAL (KIND=JPDBLR) ZSUM
 
-      if (kincr.le.0) call abor1(' snrm2 : kincr .le. 0')
-      zsum=0.
+      IF (KINCR.LE.0) CALL ABOR2 (' SNRM2 : KINCR .le. 0')
+      ZSUM=0.
 
-      do jn=1,kn
-        zsum=zsum+pa((jn-1)*kincr+1)**2
-      enddo
+      DO JN=1,KN
+        ZSUM=ZSUM+PA((JN-1)*KINCR+1)**2
+      ENDDO
 
-      snrm2=sqrt(zsum)
+      SNRM2=SQRT (ZSUM)
       
-      end
+      END

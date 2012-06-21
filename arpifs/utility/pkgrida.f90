@@ -73,6 +73,8 @@ USE YOMGEM   , ONLY : NGPTOT   ,NLOENG   ,NGPTOTG
 !          - ZREALG does not contain polar values any longer, and non polar
 !            values are stored from its element 1.
 !          - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
+!        Modified : 98-12-31 R. El Khatib Additive arguments to NEWFA
+!        Modified : 99-07-21 R. El Khatib less arguments to NEWFA
 !     ------------------------------------------------------------------
 #endif
 
@@ -88,6 +90,7 @@ REAL_B   , INTENT(INOUT) :: PGPBUF(KLENGPB)
 
 CHARACTER*16 CLSCRTCH
 INTEGER_M :: IASPIO(KFIELDG)
+INTEGER_M :: IDATE(11)
 
 REAL_B,ALLOCATABLE :: ZREALG(:,:),ZREALL(:,:), ZGPP(:,:),ZREELG(:,:)
 
@@ -135,7 +138,8 @@ IF (LMESSP) THEN
 
   IF (IFIELDS > 0) THEN
     WRITE(UNIT=CLSCRTCH,FMT='(''SCRATCH.'',I4.4)') MYPROC
-    CALL NEWFA(1,CNMCA,NSCRTCH,'NEW',CLSCRTCH,.FALSE.,0,' ')
+    CALL SUPPDATE(0,IDATE)
+    CALL NEWFA(1,CNMCA,NSCRTCH,CLSCRTCH,.FALSE.,0,' ',IDATE)
   ENDIF
 
 !*       1.3 PACK DATA THROUGH WRITE AND READ
@@ -214,7 +218,8 @@ ELSE
 !            --------------------------
 
   WRITE(UNIT=CLSCRTCH,FMT='(''SCRATCH.'',I4.4)') MYPROC
-  CALL NEWFA(1,CNMCA,NSCRTCH,'NEW',CLSCRTCH,.FALSE.,0,' ')
+  CALL SUPPDATE(0,IDATE)
+  CALL NEWFA(1,CNMCA,NSCRTCH,CLSCRTCH,.FALSE.,0,' ',IDATE)
 
 !*       2.2 PACK BUNCHES OF FIELDS THROUGH WRITE AND READ
   !           ---------------------------------------------

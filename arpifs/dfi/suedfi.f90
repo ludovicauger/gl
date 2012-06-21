@@ -4,14 +4,15 @@ SUBROUTINE SUEDFI
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : NSTOP    ,LELAM
+USE YOMCT0   , ONLY : NSTOP    ,NCONF    ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR
 USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,HWREC    ,NTPDFI   ,&
-            &NORDFI   ,NEDFI    ,NSTDFI   ,NSTDFIA  ,TAUS     ,&
-            &TAUP     ,TAUC     ,RTDFI    ,RTDFIA   ,LRECURS  ,&
-            &LADIFH
+           &NORDFI   ,NEDFI    ,NSTDFI   ,NSTDFIA  ,TAUS     ,&
+           &TAUP     ,TAUC     ,RTDFI    ,RTDFIA   ,LRECURS  ,&
+           &LADIFH
 USE YOMARG   , ONLY : NARGS    ,UTSTEP
+USE YOMVAR   , ONLY : LJCDFI
 
 #ifdef DOC
 
@@ -54,6 +55,7 @@ USE YOMARG   , ONLY : NARGS    ,UTSTEP
 !                             initialization of boundary fields suppressed
 !     D. Giard     : 98-01-29 key LADIFH
 !     D. Giard     : 98-08-27 Set-up through command line
+!     D. Giard     : 99-07-20 Set-up through command line for 4d-var
 !     ------------------------------------------------------------------
 #endif
 
@@ -102,20 +104,31 @@ NSTDFIA = NSTDFI
 IF (NARGS /= 0) THEN
   LADIFH = .TRUE.
   NTPDFI = 4
-  NEDFI  = 7
   RTDFI  = UTSTEP
   RTDFIA = UTSTEP
-  IF (LELAM) THEN
-    TAUS =  3._JPRB*ZH
-  ELSE
-    TAUS =  5._JPRB*ZH
+  IF (NCONF/100 == 0 .OR. NCONF/100 == 2) THEN
+    NEDFI = 7
+    IF (LELAM) THEN
+      TAUS =  3._JPRB*ZH
+    ELSE
+      TAUS =  5._JPRB*ZH
+    ENDIF
+    ZRI = .05_JPRB
+    LLD = .TRUE.
+    ZSP = FSPAND(TAUS,ZRI,LLD,RTDFI)
+    NSTDFI = NINT(ZSP/_TWO_)
+    IF (_TWO_*NSTDFI < ZSP) NSTDFI=NSTDFI+1
+  ELSE IF (NCONF/100 == 1 .AND. LJCDFI) THEN
+    NEDFI = 6
+    IF (MOD(NSTOP,2) == 0) THEN
+      NSTDFI = NSTOP/2
+    ELSE
+      CALL ABOR1(' JC-DFI : ODD NUMBER OF TIMESTEPS')
+    ENDIF
+    ZSP = _TWO_*NSTDFI*RTDFI/ZH
+    IF (NINT(ZSP) ==  6) TAUS = 3.0_JPRB*ZH
+    IF (NINT(ZSP) == 12) TAUS = 1.5_JPRB*ZH
   ENDIF
-  ZRI = .05_JPRB
-  LLD = .TRUE.
-  ZSP = FSPAND(TAUS,ZRI,LLD,RTDFI)
-  NSTDFI = NINT(ZSP/_TWO_)
-  IF (_TWO_*NSTDFI < ZSP) NSTDFI=NSTDFI+1
-ELSE
 ENDIF
 
 !        1.2 Modify default values according to LECMWF
@@ -183,6 +196,11 @@ ELSE
   ENDIF
 ENDIF
 
+IF (NARGS /= 0 .AND. NCONF/100 == 1) THEN
+  IF (RTDFI /= UTSTEP) CALL ABOR1(' JC-DFI : TIMESTEPS DIFFER')
+  IF (2*NSTDFI /= NSTOP) CALL ABOR1(' JC-DFI : SPANS DIFFER')
+ENDIF
+
 !       4. COMPUTE FILTERING WEIGHTS
 !          -------------------------
 
@@ -200,14 +218,14 @@ IF (NEDFI == 3)WRITE(NULOUT,'('' DDFI FOR INITIAL FIELDS'')')
 IF (NEDFI == 4)WRITE(NULOUT,'('' ADFI+DDFI FOR INITIAL FIELDS'')')
 IF (NEDFI == 5)WRITE(NULOUT,'('' MODIFIED DDFI FOR INITIAL FIELDS'')')
 IF (NEDFI == 6) THEN
-  WRITE(NULOUT,'('' FORWARD DF FOR INITIAL FIELDS'')')
+  WRITE(NULOUT,'('' FORWARD DF FOR INITIAL FIELDS OR 4D-VAR'')')
   IF (LRECURS) THEN
     ID= INT(MAX(_ZERO_,_TWO_*NSTDFI*RTDFI-HWREC(2*NORDFI+3)))
   ELSE
     ID= INT(NSTDFI*RTDFI)
   ENDIF
   WRITE(NULOUT,'('' FILTERED FIELDS VALID AT INITIAL DATE +'',I6,''s'')') ID
-  IF (.NOT.(LBIAS.OR.LINCR)) THEN
+  IF (.NOT.(LBIAS .OR. LINCR .OR. NCONF/100 == 1)) THEN
     NSTOP = 0
     WRITE(UNIT=NULOUT,FMT='('' NSTOP RESET TO 0 !!'')')
   ENDIF
@@ -238,7 +256,7 @@ ELSE
    &'('' NUMBER OF DFI TIMESTEPS IN ONE DIRECTION ( DIABATIC) :'',&
    &I3,'' TIME-STEP:'',F7.2)') NSTDFI,RTDFI
 ENDIF
-IF (NEDFI > 0.AND.LADIFH)&
+IF (NEDFI /= 0 .AND. NEDFI /= 6 .AND. LADIFH)&
   &WRITE(NULOUT,'('' HORIZONTAL DIFFUSION FOR ADIAB. TIMESTEPS'')')
 WRITE(NULOUT,'('' '')')
 

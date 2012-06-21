@@ -20,7 +20,9 @@ SUBROUTINE PM3D
 
 !     Method.
 !     -------
-!        See documentation
+!        See documentation :
+!             Forecast of operationel forecast skill with the adjoint
+!             of a primitive equation model (MWR, Vol. 125, No 11 2984-2997)
 
 !     Externals.         PMTRA  : Initialyse trajectory
 !     ----------         PMSUOP : Initialyse local obs operator   
@@ -48,7 +50,8 @@ USE YOMDYN   , ONLY : TSTEP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPM3A  , ONLY : NLON     ,NGL      ,QPRES    ,CCEXP    ,&
             &LTESK3D  ,LOPE     ,LCORR    ,LVERT    ,LWTRJ    ,&
-            &LP0      ,NPOINT   ,NINC     ,NCORR    ,MPARAM   ,LOPP
+            &LP0      ,NPOINT   ,NINC     ,NCORR    ,MPARAM   ,&
+            &LOPP     ,NPMOUT
 USE YOMPM3B  , ONLY : RESU
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMCST   , ONLY : RPI      ,RG
@@ -70,7 +73,7 @@ REAL_B :: ZPARAM, ZPRES, ZVAR
 
 
 IULOUT=NULOUT
-NULOUT=0
+NULOUT=NPMOUT
 WRITE(NULOUT,*) '   '
 WRITE(NULOUT,*)' PM3D ------> Head of local predictability model  '
 WRITE(NULOUT,*) '   '
@@ -83,10 +86,6 @@ IF (LOPP) CALL PMPPST
 
 IF (LOPE) CALL PMPOST
 
-!      Interpolation of initial stdev           
-
-IF (LP0) CALL SUPMP0
-
 !     Setup Covariance matrix.
 
 IF (.NOT.LWTRJ.AND..NOT.LTESK3D) CALL PMSUP0
@@ -97,7 +96,7 @@ IF (.NOT.LWTRJ.AND..NOT.LTESK3D) CALL PMSUP0
 NULOUT=IULOUT
 CALL PMTRA
 IULOUT=NULOUT
-NULOUT=0
+NULOUT=NPMOUT
 
 !     Write trajectory
 
@@ -177,7 +176,7 @@ DO JTEMP=0,ISTOP,NINC
   ENDDO
 ENDDO
 
-!        Impression des resultats
+!        Prints of the results
 
 IF (.NOT.LTESK3D) THEN
   REWIND(35)
@@ -185,7 +184,7 @@ IF (.NOT.LTESK3D) THEN
     DO JTIEN=1,NPOINT
       WRITE(NULOUT,*) '*****************************'
       WRITE(NULOUT,*) '  '
-      WRITE(NULOUT,*) 'Resultat point Nr : ',JTIEN &
+      WRITE(NULOUT,*) 'Results point Nr : ',JTIEN &
        &,'  Longitude : ',GELAM(IROF(JTIEN))*180._JPRB/RPI &
        &,'  Latitude  : ',GELAT(IROF(JTIEN))*180._JPRB/RPI
       WRITE(NULOUT,*) '   '
@@ -213,9 +212,9 @@ IF (.NOT.LTESK3D) THEN
     ENDDO
 
   ENDIF
-  4000 FORMAT('Echeance : ',F5.0,'  Tempe : ',F6.2,'  Ecart-type : ',F6.3)
+  4000 FORMAT('Range : ',F5.0,'  Tempe : ',F6.2,'  Standard dev. : ',F6.3)
   4001 FORMAT(F5.2,' ',F6.2,' ',F5.0,' ',A8,' ',I8,' ',F3.0,' ',F6.2,' ',F6.3)
-  5000 FORMAT('Echeance : ',F5.0,'  Geopot : ',F6.0,'  Ecart-type : ',F6.2)
+  5000 FORMAT('Range : ',F5.0,'  Geopot : ',F6.0,'  Standard dev. : ',F6.2)
   5001 FORMAT(F5.2,' ',F6.2,' ',F5.0,' ',A8,' ',I8,' ',F3.0,' ',F6.0 &
    &,' ',F6.2)     
 

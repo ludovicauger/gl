@@ -1,25 +1,21 @@
 SUBROUTINE CAPITO( KUNIT , LDONAO )
-!--------------------------------------------------------------------
-!  DK CAPITO : Impressions d'informations  sur le chargement  des
-!  ---------   observations en memoire centrale
-!  auteur        : Ph. Caille  04/90
-!  modifications : Ph. Caille  05/93  passage du FOC au CMAFOC
-!                  Ph. Caille  03/96  passage du CMAFOC au CMAFOC
-!--------------------------------------------------------------------
+!****----------------------------------------------------------------
+!**** CAPITO : Impressions d'informations  sur le chargement  des
+!**** ------   observations en memoire centrale
+!**** called by CAMELO
+!****----------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE PARDIMO  , ONLY : JPNOTP   ,JPXTIM   ,JPNBTM   ,JPXSOBT  ,&
-            &JPXVAR   ,JPXAREA  ,JPNOMV   ,JPNOSV   ,JPNSMV   ,&
-            &JPNSSV
+USE PARDIMO  , ONLY : JPNOTP   ,JPXTIM   ,JPXSOBT  ,JPXVAR   ,&
+           &JPXAREA  ,JPNOMV   ,JPNOSV   ,JPNSMV   ,JPNSSV
 USE PARCMA   , ONLY : JPMXVAR
 USE QAPASS   , ONLY : JPNVS
 USE QAPABO   , ONLY : JPBDLO   ,JPBNLA   ,JPBNLO   ,JPBNBT
-USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NLNDD1   ,NLNDD2   ,&
-            &NLATM    ,NACTIM   ,NMXSOBT  ,NMXAREA  ,NMXOBS   ,&
-            &NMXTOV   ,NMXNTV   ,NMXTIM   ,NMXOBF   ,NOBSML   ,&
-            &NMXWAG   ,NMXSET   ,NMXLEN   ,NOBTOV   ,NOBNTV   ,&
-            &NOBFNUM
+USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NOBFNUM  ,&
+           &NACTIM   ,NMXSOBT  ,NMXAREA  ,NMXOBS   ,&
+           &NMXTOV   ,NMXNTV   ,NMXTIM   ,NOBSML   ,&
+           &NMXWAG   ,NMXSET   ,NMXLEN   ,NOBTOV   ,NOBNTV
 USE YOMCST   , ONLY : RG
 USE YOMCMA   , ONLY : NMXVAR   ,NMXOTP
 USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1   ,MPROTP   ,MNBOTP   ,MOBPNT
@@ -44,28 +40,16 @@ USE YOMMP    , ONLY : NPRCIDS  ,NCOSTLAG ,MYSENDG ,MYRECVG
 USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGCOST
 
-#ifdef DOC
-!  But : impressions  destinees a eclairer l'utilisateur  de CAMELO
-!  ---   sur le chargement des observations 
-
-!  Sequence d'appel     : CALL CAPITO( KUNIT , LDONAO )
-!  ----------------
-
+!--------------------------------------------------------------------
 !  Arguments d'entree   :
 !  ------------------
-!    KUNIT  : unite  logique du fichier sur  lequel les impressions
-!             sont faites
-!    LDONAO : variable logique indiquant  si le chargement des obs.
-!             est demande
-
-!  Sous-programme amont : CAMELO
-!  --------------------
+!    KUNIT  : unite logique du fichier pour les impressions
+!    LDONAO : logique indiquant si le chargement des obs. a ete demande
 
 !  COMMON utilises      : QAOBEX   - QAETEO   - QABOIT   - QACTDO
 !  ---------------        YOMCST   - YOMLUN   - YOMCMDDR - YOMOBA
 !                         YOMRIP   - YOMOCTP  - YOMDIMO
 !--------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -202,20 +186,19 @@ INDJLO(36)    = 18
 
 LLMPTO = .FALSE.
 
-IF (  ( LADSY1.OR. LADSY2.OR. LADSY3.OR. LADSY4 )  .AND.&
+IF (  ( LADSY1.OR.LADSY2.OR.LADSY3.OR.LADSY4 )  .AND.&
       &ZNBOTP(NSYNOP) > 0  )               LLMPTO(NSYNOP) = .TRUE.
-IF (  ( LADAI1.OR. LADAI2.OR. LADAI3 )  .AND.&
+IF (  ( LADAI1.OR.LADAI2.OR.LADAI3 )  .AND.&
       &ZNBOTP(NAIREP) > 0  )               LLMPTO(NAIREP) = .TRUE.
-IF (  ( LADSB1.OR. LADSB2.OR. LADSB3.OR. LADSB4.OR.&
-        &LADSB5 )  .AND. &
-      &ZNBOTP(NSATOB) > 0 ) LLMPTO(NSATOB) = .TRUE.
-IF (  ( LADDR1.OR. LADDR2.OR. LADDR3.OR. LADDR4 )  .AND.&
+IF (  ( LADSB1.OR.LADSB2.OR.LADSB3.OR.LADSB4.OR.LADSB5 )  .AND. &
+      &ZNBOTP(NSATOB) > 0 )                LLMPTO(NSATOB) = .TRUE.
+IF (  ( LADDR1.OR.LADDR2.OR.LADDR3.OR.LADDR4 )  .AND.&
       &ZNBOTP(NDRIBU) > 0  )               LLMPTO(NDRIBU) = .TRUE.
-IF (  ( LADTP1.OR. LADTP2 )  .AND.&
+IF (  ( LADTP1.OR.LADTP2 )  .AND.&
       &ZNBOTP(NTEMP) > 0   )               LLMPTO(NTEMP)  = .TRUE.
-IF (  ( LADPL1.OR. LADPL2 )  .AND.&
+IF (  ( LADPL1.OR.LADPL2 )  .AND.&
       &ZNBOTP(NPILOT) > 0  )               LLMPTO(NPILOT) = .TRUE.
-IF (  ( LADST1.OR. LADST2.OR. LADST3 )  .AND.&
+IF (  ( LADST1.OR.LADST2.OR.LADST3 )  .AND.&
       &ZNBOTP(NSATEM) > 0  )               LLMPTO(NSATEM) = .TRUE.
 IF (  LADPB1.AND. ZNBOTP(NPAOB) > 0   )  LLMPTO(NPAOB)  = .TRUE.
 IF (  LADSC1.AND. ZNBOTP(NSCATT) > 0  )  LLMPTO(NSCATT) = .TRUE.
@@ -246,12 +229,11 @@ ELSE
   WRITE (KUNIT,1109)
 ENDIF
 
-WRITE (KUNIT,1110) NMXOTP,JPNOTP,NOBTOT,NOBSLN,&
-                   &NLNDD1,NLNDD2,NLATM,NACTIM,JPXTIM
+WRITE (KUNIT,1110) NMXOTP,JPNOTP,NOBTOT,NOBSLN,NACTIM,JPXTIM
 WRITE (KUNIT,1111) NMXSOBT,JPXSOBT,NMXVAR,JPXVAR,NMXAREA,JPXAREA,&
                    &NMXOBS,NMXTOV,NMXNTV,NMXTIM
-WRITE (KUNIT,1112) NMXOBF,NMXWAG,NMXSET,NMXLEN,NOBSML,NOEXLN,NOBTOV,NOBNTV
-WRITE (KUNIT,1113) NOBFNUM,JPNBTM,JPMXVAR
+WRITE (KUNIT,1112) NMXWAG,NMXSET,NMXLEN,NOBSML,NOEXLN,NOBTOV,NOBNTV
+WRITE (KUNIT,1113) NOBFNUM,JPMXVAR
 WRITE (KUNIT,1114) JPNOMV,JPNOSV,JPNSMV,JPNSSV
 
 !--------------------------------------------------------------------
@@ -324,7 +306,7 @@ IF ( LLMPTO(NSATEM) ) THEN
   WRITE(KUNIT,'(4X,19I4)') (NINT(REF_STAT(J,1)*.01_JPRB),J=JPNVS,2,-1)
   J0 = JPNVS*(JPNVS-1)/2 + 1
   DO JB = JPNVS-1 , 1 , -1
-    WRITE (KUNIT,'(I4,19(F4.0))') NINT(REF_STAT(JB,1)*.01_JPRB),&
+    WRITE (KUNIT,'(I5,19(F4.0))') NINT(REF_STAT(JB,1)*.01_JPRB),&
      &(ETEOST(J0-J1)/RG,J1=1,JPNVS-JB)
     J0 = J0 - JPNVS + JB
   ENDDO
@@ -358,12 +340,6 @@ ENDIF
 &'          NOBTOT   ',I10,/,&
 &' Longueur effective du tableau ROBSAR                       ',&
 &'         NOBSLN   ',I10,/,&
-&' Longueur du premier article d''info. generale              ',&
-&'          NLNDD1   ',I10,/,&
-&' Longueur du second article d''info. generale               ',&
-&'          NLNDD2   ',I10,/,&
-&' Nombre maximum de bandes de latitude (fich. obs.)          ',&
-&'         NLATM    ',I10,/,&
 &' Nombre de fourchettes temporelles                          ',&
 &'         NACTIM   ',I10,'       JPXTIM   ',I10,/)
 1111 FORMAT(' Nombre maximum de sous types d''observations        ',&
@@ -380,9 +356,7 @@ ENDIF
 &'          NMXNTV   ',I10,/,&
 &' Nombre maximum de fourchettes temporelles                  ',&
 &'         NMXTIM   ',I10)
-1112 FORMAT(' Nombre maximum de fichiers d''observations          ',&
-&'                 NMXOBF   ',I10,/,&
-&' Nombre maximum de sections de parametres observes          ',&
+1112 FORMAT(' Nombre maximum de sections de parametres observes          ',&
 &'         NMXWAG   ',I10,/,&
 &' Nombre maximum de paquets d''observations                  ',&
 &'          NMXSET   ',I10,/,&
@@ -398,8 +372,6 @@ ENDIF
 &'          NOBNTV   ',I10)
 1113 FORMAT(' Nombre effectif de fichiers d''observations         ',&
 &'                 NOBFNUM  ',I10,/,&
-&' Nombre maximum de types de messages                        ',&
-&'                                   JPNBTM   ',I10,/,&
 &' Nombre de variables dans NVNUMB                            ',&
 &'                                   JPMXVAR  ',I10)
 1114 FORMAT(' Nombre de tableaux contenus dans le generique GOMMV ',&
@@ -420,66 +392,49 @@ ENDIF
        &' de 0 a 1',/,'             epaisseur de couche     en m',&
        &/,'             SST                     en degres')
 
-1211 FORMAT(//'  Messages SYNOP, SHIP, etc...   (NSYNOP)',/,&
-         &'  ----------------------------',/)
+1211 FORMAT(/'  Messages SYNOP, SHIP, etc...   (NSYNOP)',/,&
+         &'  ----------------------------')
 1201 FORMAT(30X,'Z        T        u/v      Hu       SST')
-1212 FORMAT('       SYNOP           ',4F9.2)
-1213 FORMAT('        SHIP           ',5F9.2)
+1212 FORMAT('           SYNOP       ',4F9.2)
+1213 FORMAT('           SHIP        ',5F9.2)
 
-1221 FORMAT(//,'  Messages AIREP   (NAIREP)',/,'  --------------',/)
-1222 FORMAT(' pression en hPa  1000950900850   800700',&
-       &'   600500400300   250200150100    ',&
-       &'70503020    10',/,&
-       &'      u/v        ',19F6.2)
-1223 FORMAT('       T         ',19F6.2)
+1221 FORMAT(/,'  Messages AIREP   (NAIREP)',/,'  --------------',/,&
+           &'  pression en hPa   1000   950   900   850   800   700',&
+           &'   600   500   400   300   250   200   150   100',&
+           &'    70    50    30    20    10')
+1222 FORMAT('           u/v    ',19F6.2)
+1223 FORMAT('            T     ',19F6.2)
 
-1231 FORMAT(//,'  Messages SATOB   (NSATOB)   u/v',/,'  ------------',&
-       &'--',//,' pression en hPa  1000950900850   ',&
-       &'800700600500   400300250200   150   ',&
-       &'100705030    2010 ',/)
+1231 FORMAT(/,'  Messages SATOB   (NSATOB)   u/v',/,'  ------------',/,&
+           &'  pression en hPa   1000   950   900   850   800   700',&
+           &'   600   500   400   300   250   200   150   100',&
+           &'    70    50    30    20    10')
 1232 FORMAT('     METEOSAT    ',19F6.2)
 1233 FORMAT('       GOES      ',19F6.2)
 1234 FORMAT('  sat. japonais  ',19F6.2)
 1235 FORMAT('   sat. indien   ',19F6.2)
 1236 FORMAT('   autres sat.   ',19F6.2)
 
-1241 FORMAT(//,'  Messages DRIBU  (NDRIBU)',/,'  --------------')
-1242 FORMAT(/,30X,'Z        T       u/v      SST',/,&
-       &'       DRIBU           ',4F9.2)
+1241 FORMAT(/,'  Messages DRIBU  (NDRIBU)',/,'  --------------')
+1242 FORMAT(30X,'Z        T       u/v      SST',/,&
+           &'           DRIBU       ',4F9.2)
 
-1251 FORMAT(//,'  Messages TEMP   (NTEMP)',/,'  -------------',//,&
-       &' pression en hPa  1000950900850   800700',&
-       &'   600500400300   250200150100    70',&
-       &'    50302010',/)
+1251 FORMAT(/,'  Messages TEMP   (NTEMP)',/,'  -------------',/,&
+           &'  pression en hPa   1000   950   900   850   800   700',&
+           &'   600   500   400   300   250   200   150   100',&
+           &'    70    50    30    20    10')
 1252 FORMAT('       Z         ',19F6.2)
 1253 FORMAT('       T         ',19F6.2)
 1254 FORMAT('      u/v        ',19F6.2)
-1255 FORMAT(/,'   couches en hPa    sol   1000/950950/900900/',&
-       &'850850/800800/700700/600600/500500/400 ',&
-       &'  400/300  aut. niv.',//,'       Hu     ',10F10.2,&
-       &'     0.14 ')
-
-1261 FORMAT(//,'  Messages PILOT   (NPILOT)',/,'  --------------',//,&
-       &' pression en hPa  1000950900850   800700',&
-       &'   600500400300   250200150100    70 ',&
-       &'   50302010',/)
+1255 FORMAT('       Hu        ',19F6.2)
+1261 FORMAT(/,'  Messages PILOT   (NPILOT)',/,'  --------------',&
+           &'  pression en hPa   1000   950   900   850   800   700',&
+           &'   600   500   400   300   250   200   150   100',&
+           &'    70    50    30    20    10')
 1262 FORMAT('      u/v        ',19F6.2)
-
-1271 FORMAT(//,'  Messages SATEM  (NSATEM)',/,'  -------------- ',/)
-1274 FORMAT(/,'      humidite ',/,'      -------- ',//,&
-       &' 1000/700700/500500/300 ',/,3(F8.2,2X),/)
-
-1300 FORMAT(///,37X,54('*'),/,37X,'*   NOMBRE D''OBSERVATIONS PAR BO',&
-       &'ITES GEOGRAPHIQUES   *',/,37X,54('*'),///)
-1301 FORMAT('      ',A16,/,'      ',A16,//,&
-       &' Calotte polaire nord : ',I4,/,' Calotte polaire sud  : ',&
-       &I4,//,' Lon O a Lon E \ Lat  ',&
-       &'  80706050    40302010     0   ',&
-       &'-10   -20   -30   -40   -50   -60   -70   -80')
-1302 FORMAT(3X,I3,' a ',I3,11X,16I6)
-
-1303 FORMAT(//)
-
+1271 FORMAT(/,'  Messages SATEM  (NSATEM)',/,'  -------------- ')
+1274 FORMAT('      humidite ',/,'      -------- ',/,&
+           &' 1000/700700/500500/300 ',/,3(F8.2,2X))
 !--------------------------------------------------------------------
 RETURN
 END SUBROUTINE CAPITO

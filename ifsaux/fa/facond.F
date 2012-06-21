@@ -18,8 +18,8 @@ C                                    par des coefficients spectraux;
 C                CDNOMA (Sortie) ==> Nom de l'article-champ a ecrire;
 C                KLNOMA (Sortie) ==> Nombre de caracteres utiles dans
 C                                    CDNOMA;
-C    ( Tableau ) PVALCO (Entree) ==> Donnees destinees a l'ecriture;
-C                KLONGD (Entree) ==> Nombre de valeurs (mots de 64 bits
+C    ( Tableau ) PVALCO (Sortie) ==> Donnees destinees a l'ecriture;
+C                KLONGD (Sortie) ==> Nombre de valeurs (mots de 64 bits
 C                                    en principe) a ecrire.
 C
 C    Remarques:

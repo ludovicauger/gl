@@ -45,12 +45,14 @@ SUBROUTINE COSJGOR
 !        L.Isaksen  :  96-04-04 - Adapted for Message Passing
 !     R. El Khatib  :  98-04-02 - Arg. LLFIRST for SUSPEC always .TRUE. in Arp/Ifs
 !        E.Holm     :  97-11-28 - Call to SUSPEC changed (incl. ozone)
+!        C. Fischer : 99-06-21 nvarmax for global cost function (for consistency)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGL     ,NDLSM    ,NFLEV    ,NF3D     ,&
-            &NFD2D    ,NFC2D    ,NSMAX    ,NSPEC2   ,NUMP
+            &NFD2D    ,NFC2D    ,NVARMAX  ,NSMAX    ,NSPEC2   ,&
+            &NUMP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMCT0   , ONLY : LMESSP
@@ -69,8 +71,8 @@ IMPLICIT NONE
 
 !      -----------------------------------------------------------
 CHARACTER*16 CLSPT0,CLAR1*5
-REAL_B :: ZFJBCOSTG(NF3D+NFD2D+NFC2D+NVATOVV,0:NSMAX)
-REAL_B :: ZFJCCOSTG(NF3D+NFD2D+NFC2D+NVATOVV,0:NSMAX)
+REAL_B :: ZFJBCOSTG(NF3D+NFD2D+NFC2D+NVATOVV,0:NVARMAX)
+REAL_B :: ZFJCCOSTG(NF3D+NFD2D+NFC2D+NVATOVV,0:NVARMAX)
 REAL_B :: ZSPORO(1,NSPEC2)
 REAL_B :: ZSPGR(1,NSPEC2)
 REAL_B :: ZSPJG(1,NSPEC2)
@@ -219,7 +221,7 @@ ENDDO
 IDIM=NF3D+NFD2D+NFC2D+NVATOVV
 CALL GATHERCOST1(IDIM,FJBCOST,FJCCOST,ZFJBCOSTG,ZFJCCOSTG)
 ZZFJBCOST=0
-DO JM=0,NSMAX
+DO JM=0,NVARMAX
   ZZFJBCOST=ZZFJBCOST+ZFJBCOSTG(NF3D+IVAR,JM)
 ENDDO
 WRITE(NULOUT,'(''  COSJGOR ====      '')')

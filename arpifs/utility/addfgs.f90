@@ -36,14 +36,17 @@ SUBROUTINE ADDFGS
 !        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        Modified 95-12-12 by M.Hamrud  : Array syntax for vect. 
 !        Modified 98-07-06 E.Andersson  : TOVS control variable
+!        Modified 99-06-23 A. Horanyi   : ALADIN - mean wind 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFD2D
+USE YOMCT0   , ONLY : LELAM
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
 USE YOMVAR   , ONLY : LTOVSCV
 USE YOMTVRAD , ONLY : TOVSCVX  ,TOVSCVBG
 USE YOMANCS  , ONLY : RMDI
+USE YEMSP    , ONLY : SPA1     ,SP7A1
 
 
 IMPLICIT NONE
@@ -59,6 +62,11 @@ SPA3(:,:,:) = SPA3(:,:,:) + SP7A3(:,:,:)
 
 !     2-D FIELDS
 SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) + SP7A2(:,1:NFD2D)
+
+!     1-D FIELDS
+IF (LELAM) THEN
+  SPA1(:,:) = SPA1(:,:) + SP7A1(:,:)
+ENDIF
 
 !     TOVS CONTROL VARIABLE
 IF(LTOVSCV) THEN

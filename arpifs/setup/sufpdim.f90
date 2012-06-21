@@ -5,13 +5,13 @@ SUBROUTINE SUFPDIM(KFPGT1,KFPAUXB,KFPSPA,KFPSPD,KFPSPB,KFPGT0B,&
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LFPART2
+USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMDIM   , ONLY : NFPASS
 USE PARFPOS  , ONLY : JPOS3DF  ,JPOS2DF  ,JPOS3P   ,JPOS3H   ,&
             &JPOS3TH  ,JPOS3PV  ,JPOS3S
 USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,NFP3DF   ,NFP2DF   ,&
             &NFP3P    ,NFP3H    ,NFP3TH   ,NFP3PV   ,NFP3S    ,&
-            &LFPSPEC  ,LFPUVDZ
+            &LFPUVDZ
 
 #ifdef DOC
 
@@ -80,6 +80,7 @@ USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM   ,NFP3DF   ,NFP2DF   ,&
 !        R. El Khatib : 98-08-14 reestablish missing preliminary scan 'M' if 
 !                       post-processing on height or eta levels exists.
 !        R. El Khatib 98-08-14 Simplify scan controls
+!        R. El Khatib : 99-03-09 Simplify fullpos control
 !     ------------------------------------------------------------------
 #endif
 
@@ -549,7 +550,7 @@ KFPBSCA=0
 KFPLEI =0
 KFPLED =0
 
-IF (.NOT.LFPSPEC.OR.LFPART2) THEN
+IF (NFPCT0 >= 0) THEN
   IST=1
   IEN=5
 ELSE

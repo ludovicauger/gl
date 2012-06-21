@@ -10,15 +10,16 @@ USE YOMCT0   , ONLY : LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMPHY   , ONLY : LSOLV
 USE YOMMCC   , ONLY : N923     ,LMCC11   ,LMCC12   ,LMCC13   ,&
-            &LMCC13M  ,LMCC14   ,LMCC15   ,LMCC16   ,LMCC17   ,&
-            &LMCC18   ,LMCC19   ,LMCC20   ,LN923
+           &LMCC13M  ,LMCC14   ,LMCC15   ,LMCC16   ,LMCC17   ,&
+           &LMCC18   ,LMCC19   ,LMCC20   ,LN923
 USE YOMGEM   , ONLY : NSTAGP   ,RSTRET
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMCST   , ONLY : RPI
 USE YOMCLA   , ONLY : NPNPP    ,NFLIS    ,NLISSR   ,FACZ0    ,&
-            &FENVN    ,FENVS    ,FACE     ,QMAX     ,QMIN     ,&
-            &HDIM     ,HMIN     ,XINCOC   ,QPOWER   ,QCONST   ,&
-            &LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF
+           &FENVN    ,FENVS    ,FACE     ,QMAX     ,QMIN     ,&
+           &HDIM     ,HMIN     ,XINCOC   ,QPOWER   ,QCONST   ,&
+           &LNORO    ,LNLSM    ,LNEWORO  ,LNEWORO2 ,LKEYF    ,&
+           &LNEWORO3 ,FENVA    ,FENVP
 USE YOMCLB   , ONLY : NPNPPB
 USE YOMCLC   , ONLY : NPNPPC
 USE YOMCLS   , ONLY : NPNPPS   ,NUVERS   ,XPCRIT
@@ -28,9 +29,9 @@ USE YOMCLO   , ONLY : NPNPPO
 USE YOMCLR   , ONLY : NPNPPR
 USE YOMCLW   , ONLY : NPNPPW
 USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
-            &NDATY    ,NGLOBX   ,NGLOBY   ,ELONSW   ,ELATSW   ,&
-            &ELONNE   ,ELATNE   ,EDLON    ,EDLAT    ,SVEG     ,&
-            &SFCZ0    ,STR      ,SWR      ,NSLICE
+           &NDATY    ,NGLOBX   ,NGLOBY   ,ELONSW   ,ELATSW   ,&
+           &ELONNE   ,ELATNE   ,EDLON    ,EDLAT    ,SVEG     ,&
+           &SFCZ0    ,STR      ,SWR      ,NSLICE
 
 #ifdef DOC
 !**** *INCLI0*
@@ -54,7 +55,6 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !     EXTERNALS.
 !     ----------
 
-!      VAL923
 !      ALCLIA
 !      INCLIA , EINCLIA , INCLIE
 !      INCLIB , EINCLIB
@@ -106,6 +106,9 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !                              (INCLIE suppressed  by ECMWF)
 !      D. Giard     : 98-11-03 check boundaries for Part 5 + new defaults
 !      D. Giard     : 98-12-08 NAMCLI read by (E)INCLIB instead of NAMCLB
+!      D. Giard     : 99-07-02 VAL923 called in SUPHY/SUPHMF now
+!      P.Marguinaud,Y.Moudden : 99-06-22 modified envelope 
+!      D. Giard     : 99-07-21 controls for modified envelope
 
 #endif
 
@@ -188,6 +191,12 @@ HMIN    = 150._JPRB
 LNEWORO2= .FALSE.
 QPOWER  = 3.5_JPRB
 QCONST  = 0.3_JPRB
+!  Parameters for modified envelope
+!  LNEWORO3: Switch to the new envelope
+!  FENVA, FENVP : for the definition of weights
+LNEWORO3=.FALSE.
+FENVP=0._JPRB
+FENVA=0._JPRB
 
 !*** Set values for *COMMON* *YOMCLB*
 !  NPNPPB: Size of the box for interpolation (odd, at least RSTRET*JPLAT/NDGL)
@@ -230,7 +239,7 @@ NPNPPW = 3
 !  LIEEE  : if ieee format is used
 !  LGLOBE : if global dataset
 !  NDATX  : x-size of the dataset (longitude) 
-!  NDATY  : y-size of the dataset (longitude) 
+!  NDATY  : y-size of the dataset (latitude) 
 !  ELONSW , ELATSW , ELONNE , ELATNE : for a local dataset (INCLI5)
 !           latitudes and longitudes of the SW and NE corners (in degrees) 
 !  EDLON , EDLAT  : resolution of the dataset (in degrees)       - local
@@ -240,6 +249,7 @@ NPNPPW = 3
 !  STR    : threshold for temperature-RTT in presence of snow ((E)INCLI6)
 !  SWR    : threshold for mean moisture   in presence of snow ((E)INCLI6)
 !  NSLICE : number of packet used to slice the domain (aladin only)
+!  Variables in YOMCLI but not in NAMCLI are set in VAL923
 LIEEE  = .TRUE.
 LGLOBE = .TRUE.
 NPINT = 1
@@ -259,8 +269,6 @@ STR=5.00_JPRB
 SWR=0.02_JPRB
 NSLICE=1
 IF (.NOT.LSOLV) SVEG = _ZERO_
-!  Set variables in YOMCLI which are not in namelist
-CALL VAL923(LSOLV)
 
 !        1.2 Modify default values according to LECMWF and YOMMCC
 
@@ -550,9 +558,14 @@ IF (LN923.OR. LMCC12) THEN
      &'' LNEWORO '',L2,'' QMAX '',F6.1,'' QMIN'',F6.1,&
      &'' HDIM'',F6.2,'' HMIN'',F6.0/&
      &'' LNEWORO2 '',L2,'' QPOWER '',F6.3,'' QCONST '',F6.3/&
+     &'' LNEWORO3 '',L2,'' FENVA '',F6.3,'' FENVP '',F6.3/&
      &'' LKEYF '',L2//)')&
      &NPNPP,FACZ0,FENVN,FENVS,FACE,NFLIS,LNORO,LNLSM,XINCOC,&
-     &LNEWORO,QMAX,QMIN,HDIM,HMIN,LNEWORO2,QPOWER,QCONST,LKEYF
+     &LNEWORO,QMAX,QMIN,HDIM,HMIN,LNEWORO2,QPOWER,QCONST,&
+     &LNEWORO3,FENVA,FENVP,LKEYF
+    IF (LNEWORO3 .AND. FENVN.LE.ZEPS .AND. FENVS.LE.ZEPS) THEN
+      CALL ABOR1(' MODIFIED ENVELOPE REQUIRES AN ENVELOPE !')
+    ENDIF
   ENDIF
 ENDIF
 

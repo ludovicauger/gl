@@ -174,8 +174,6 @@ REAL_B :: ZACUGF, ZACVGF, ZAL, ZBDT, ZCL, ZCPCV, ZDELF0,&
 
 !     ------------------------------------------------------------------
 
-ZRG2=RG*RG
-
 ! NO SEMI-IMPLICIT NOR DELTA-M TERM IF ADIABATIC NNMI ITERATION
 
 ZRG2=RG*RG

@@ -41,6 +41,7 @@ SUBROUTINE EVDUVAD (KM,KFLEV,PVOR,PDIV,PU,PV,PMEANU,PMEANV)
 !                            according to ARPEGE (based on EVDUV)
 !        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
 !        Modified : 98-03-31 R. El Khatib Mean wind as argument of subroutine
+!        Modified : 99-04-22 C. Fischer Declare km kflev as intent(in)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -53,12 +54,7 @@ USE YEMLAP   , ONLY : NCPL2M   ,RLEPINM  ,NPME
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KM
-
-
-
+INTEGER_M, INTENT(IN) :: KM, KFLEV
 REAL_B, INTENT(INOUT) :: PVOR(NDGLSUR,2*KFLEV),PDIV(NDGLSUR,2*KFLEV)
 REAL_B, INTENT(OUT)  :: PMEANU(KFLEV), PMEANV(KFLEV)
 REAL_B, INTENT(INOUT) :: PU(NDGLSUR,2*KFLEV),PV(NDGLSUR,2*KFLEV)

@@ -36,6 +36,8 @@ subroutine sumpini(kulnam)
 !        original : 95-10-01
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of LRPOLE in YOMCT0.
+!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU, LRADVTORO.
+!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 
 !     ------------------------------------------------------------------
 
@@ -71,8 +73,9 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,&
             &LREFOUT  ,LIOSSU   ,LIOSCF   ,LIOSXF   ,&
             &LIOSUA   ,LGPOROG  ,LRFRIC   ,LMPDIAG  ,LALLOPR  ,&
             &LSITRIC  ,LNOBGON  ,LBLEND   ,LRETC    ,LWRTC    ,&
-            &LREFGEN  ,LRADVTORO,LRDAORG  ,LRETCFOU ,LRFOUTCNORM,&
-            &LRGPTCNORM,LWRTCFOU
+            &LREFGEN  ,LRETCFOU ,LWRTCFOU ,LRFOUTCNORM,LRGPTCNORM,&
+            &LRADVTORO,LRDAORG
+USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,LPARALLEL
 USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMTAG   , ONLY : MT_DISTRIBUTED_VECTOR
@@ -86,10 +89,6 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: kulnam
 
-
-#include "nampar0.h"
-#include "namct0.h"
-#include "nam_distributed_vectors.h"
 character*1 YLSERIAL
 
 !     LOCAL INTEGER SCALARS
@@ -98,6 +97,9 @@ INTEGER_M :: IDV_CHUNK_SIZE, ierr, isqr, ja, NPROCA, NPROCB
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LCASIG, LECMWF, LFAST, LFDBOP, LNEWFFT, LRUBC, LVSLWBC
 
+#include "nampar0.h"
+#include "namct0.h"
+#include "nam_distributed_vectors.h"
 
 kulnam = jpnulnam
 !     Open kulnam before going parallel for the benifit of the VPP

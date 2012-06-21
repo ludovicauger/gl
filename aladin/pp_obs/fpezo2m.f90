@@ -1,60 +1,37 @@
-SUBROUTINE FPEZO2M(CDCONF,LDLAG,PCIBUF1,KLENBUF,KDIM,KNUMSEG,KIO)
+SUBROUTINE FPEZO2M(CDCONF,LDLAG,PBUF,KLENBUF,KBLOCKS,LDIO,KIO,&
+                   &KPCK,KEXP,KSTABUF)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
-USE YOMFPEZO , ONLY : NSTREFP
 USE YOMMUL   , ONLY : MLAT
-USE YOMMP    , ONLY : MYPROC
-
-
-IMPLICIT NONE
-
-!     EXTERNAL INTEGER FUNCTIONS
-INTEGER_M, EXTERNAL :: INCINT
-
-
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIM
-INTEGER_M :: KIO
-INTEGER_M :: KLENBUF
-INTEGER_M :: KNUMSEG
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDLAG
-
-
-
-REAL_B :: PCIBUF1(KLENBUF)
-CHARACTER*1 CDCONF
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IMLAT
-
 
 #ifdef DOC
+
 ! FPEZO2M:  Multitasking interface for ezone computations
 
 ! **      Purpose:
 !         --------
 !           looping call of EPOS/ENDEPOS
 
-
-
 !**      Interface.
 !        ----------
-!        *CALL* *FPEZO2M(CDCONF,LDLAG,PCIBUF1,KLENBUF,KDIM,KNUMSEG,KIO)
+!        *CALL* *FPEZO2M(CDCONF,LDLAG,PBUF,KLENBUF,KBLOCKS,LDIO,KIO,KPCK,KEXP,KSTABUF)
 
-!        Explicit arguments :  CDCONF   'P' or 'D' for phys. or dyn.
-!        ------------------    LDLAG    .F. for EPOS and its post events out of
-!                                               multitasking loops
-!                                       .T. for ENDEPOS
-!                              PCIBUF1   C+I zone buffer (only for epos)
-!                              KLENBUF   buffer length          "
-!                              KDIM      max number of buffer fields
-!                              KNUMSEG   number of segments
-!                              KIO       I/O scheme unit number
+!        Explicit arguments :
+!        ------------------
+!          CDCONF : configuration of work
+!          LDLAG  :  .FALSE. <=> call EPOS to fill biperiodicisation buffer
+!                    .TRUE. <=> call ENDEPOS to correct fields after biperiodicisation
+!          PBUF   : LDLAG=.FALSE.<=> biperiodicisation buffer (output)
+!                   LDLAG=.TRUE.<=> 2ndary E-zone buffer (input)
+!          KLENBUF: buffer length          "
+!          KBLOCKS: number of blocks
+!          LDIO   : .TRUE. if I/O scheme on biperiodicisation/2ndary E-zone data
+!          KIO    : workfile unit number for biperiodicisation/2ndary E-zone data
+!          KPCK   : packing factor for biperiodicisation/2ndary E-zone data
+!          KEXP   : number of bits for expnt when packing biperiodicisation/2ndary E-zone data
+!          KSTABUF: start adress of blocks in biperiodicisation/2ndary E-zone buffer
+
 !        Implicit arguments :  see USE above
 !        --------------------
 
@@ -67,18 +44,38 @@ INTEGER_M :: IMLAT
 !     Modifications.
 !     --------------
 !        Original : 98-09-29
+!    R. El Khatib : 99-02-18 cleanups
+!     ------------------------------------------------------------------
 #endif
-! Multitasking loop (both for EPOS and for ENDEPOS)
 
-IMLAT=0
-DO WHILE (IMLAT < KNUMSEG)
-  IMLAT=INCINT(MLAT,1)
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+LOGICAL,   INTENT(IN)    :: LDLAG, LDIO
+INTEGER_M,   INTENT(IN)    :: KLENBUF, KBLOCKS, KPCK, KEXP, KIO
+INTEGER_M,   INTENT(IN)    :: KSTABUF(KBLOCKS)
+CHARACTER, INTENT(IN)    :: CDCONF*1
+REAL_B,      INTENT(INOUT) :: PBUF(KLENBUF)
+
+!     IBLOCK : current block number
+
+INTEGER_M :: IBLOCK
+!     ------------------------------------------------------------------
+
+!*       1.    LOOP ON BLOCKS
+!              --------------
+
+IBLOCK=0
+DO WHILE (IBLOCK < KBLOCKS)
+  IBLOCK=INCINT(MLAT,1)
   IF (.NOT.LDLAG) THEN
-    CALL EPOS(IMLAT,CDCONF,PCIBUF1,KDIM,KLENBUF,KIO)
+    CALL EPOS(IBLOCK,CDCONF,PBUF,KLENBUF,KIO,KPCK,KEXP,LDIO,KSTABUF(IBLOCK))
   ELSE
-    IF (MYPROC <= NSTREFP) THEN
-      CALL ENDEPOS(IMLAT,CDCONF)
-    ENDIF
+    CALL ENDEPOS(IBLOCK,CDCONF,PBUF,KLENBUF,KIO,KPCK,KEXP,LDIO,&
+     &KSTABUF(IBLOCK))
   ENDIF
 ENDDO
 

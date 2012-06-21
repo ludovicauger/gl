@@ -44,6 +44,7 @@ SUBROUTINE SUTRAJP
 !        Original : 96-09-27
 !        Modified : 97-05-07 M. Janiskova (set-up for Meteo-France
 !                                          adjoint of physics)
+!        Modified : 99-02-01 M. Charron (set-up for non-hydrostatic)
 
 !     ------------------------------------------------------------------
 
@@ -91,7 +92,7 @@ NG3P95 = 2
 NG3S95 = 2
 NG2D95 = 15
 NG2DS5 = 0
-NG3NH95 = 6
+NG3NH95 = 9
 
 IF (LTRAJPS.OR.LIOTRPS) THEN
   NG3D95 = 4

@@ -34,6 +34,7 @@ SUBROUTINE CCHIEN(CLNOCA,KFILE,KINF)
 !    ----------------
 !       J. Boutahar : 95-12-15 Introduction a NEDOM variable
 !       D. Giard    : 97-03-13 Reduced checking for orography
+!       J. Vivoda   : 99-06-04 Switch off subtr. packaing for 2D plane model
 !****--------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -113,8 +114,13 @@ Z2SINLA(15) = EDELX
 Z2SINLA(16) = EDELY
 Z2SINLA(17) = EXWN
 Z2SINLA(18) = EYWN
-
-I2NLOP(1) = 10
+! no subtrucation packing for 2D plane model
+IF(     (NDLON <= 4.AND.NMSMAX <= 1)&
+   &.OR.(NDGLG <= 4.AND.NSMAX  <= 1) )THEN
+  I2NLOP(1) = 0
+ELSE
+  I2NLOP(1) = 10
+ENDIF
 I2NLOP(3) = NDLUNG
 I2NLOP(4) = NDLUXG
 I2NLOP(5) = NDGUNG

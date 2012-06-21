@@ -14,7 +14,7 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM   ,&
             &MFPXFU   ,RFP3P    ,RFP3H    ,RFP3TH   ,RFP3PV   ,&
             &NRFP3S   ,NFPDOM   ,NFP3DF   ,NFP2DF   ,NFPPHY   ,&
             &NFPCFU   ,NFPXFU   ,NFP3P    ,NFP3H    ,NFP3TH   ,&
-            &NFP3PV   ,NFP3S    ,NFPGRIB  ,NFPCLI   ,&
+            &NFP3PV   ,NFP3S    ,NFPGRIB  ,NFPCLI   ,LFPRUBC  ,&
             &NDOMFP   ,NFPSPLIT ,MFP3DYN  ,MFP2DYN  ,NFPTRSPLIT,&
             &WSXO     ,WDXO     ,WCXO     ,FPBL     ,&
             &RFPCORR  ,RFPMXZ   ,LFPBACK  ,LFPSPEC  ,LFIT2D   ,&
@@ -23,7 +23,8 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM   ,&
             &LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,RFPCSAB  ,RFPCD2   ,&
             &LFPMOIS  ,LFPHUM   ,LFPWAT   ,LFPICE   ,LFPCFR   ,&
             &LFPGPQ   ,LFPGPL   ,LFPGPI   ,LFPGPA   ,NFPINCR  ,&
-            &LFPNORM  ,LTRACEFP ,LFPCNT   ,LASQ     ,LFPSPLIT
+            &LFPNORM  ,LTRACEFP ,LFPCNT   ,LASQ     ,LFPSPLIT ,&
+            &NFPINDYN ,NFPINPHY
 USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNAMPDS  ,CNAMCDS  ,&
             &CNAMXDS  ,C1NAM3   ,C1NAM2   ,CNFIS    ,CNGFIS   ,&
             &CNST     ,CNRDST   ,CNSSW    ,CNSTL1   ,CNSWL1   ,&
@@ -45,9 +46,10 @@ USE YOMGRB   , ONLY : NGRBZ    ,NGRBT    ,NGRBU    ,NGRBV    ,&
             &NGRB218  ,NGRB219  ,NGRB220  ,NGRB221  ,NGRB222  ,&
             &NGRB223  ,NGRB224  ,NGRB225  ,NGRB226  ,NGRB227  ,&
             &NGRBCLWC ,NGRBCIWC ,NGRBCC
-USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LFPART2  ,LELAM    ,&
-            &LFPOS    ,LARPEGEF ,CNMEXP   ,LNHDYN
+USE YOMCT0   , ONLY : CNPPATH  ,CFDIRLST ,LELAM    ,LFPOS    ,&
+           &LARPEGEF ,CNMEXP   ,LNHDYN   ,LRUBC
 USE YOMCT0B  , ONLY : LECMWF
+USE YOMFPCT0 , ONLY : NFPCT0
 
 #ifdef DOC
 
@@ -110,6 +112,10 @@ USE YOMCT0B  , ONLY : LECMWF
 !    R. El Khatib : 98-09-17 Remove NKORR2
 !    R. El Khatib : 98-12-11 Cleanup pp of liquid water
 !    R. El Khatib : 98-12-17 NFPINCR for pp. aladin to arpege
+!    R. El Khatib : 98-12-30 NFPGRIB depending of LFPART2 and LFPSPEC
+!    R. El Khatib : 99-03-09 Simplify fullpos control
+!    R. El Khatib : 99-04-01 LFPRUBC
+!    D. Giard     : 99-07-26 NFPINDYN, NFPINPHY for 4/12 points interpolations
 !     ------------------------------------------------------------------
 #endif
 
@@ -147,16 +153,12 @@ LTRACEFP=.FALSE.
 NFPGRIB=2
 LFPMOIS=.FALSE.
 NDOMFP=0
-IF (LFPART2) THEN
-  CFPFMT='MODEL'
-  LFPSPEC=.TRUE.
+LFPSPEC=.FALSE.
+NFPINCR=0
+IF (LELAM) THEN
+  CFPFMT='LELAM'
 ELSE
-  IF (LELAM) THEN
-    CFPFMT='LELAM'
-  ELSE
-    CFPFMT='GAUSS'
-  ENDIF
-  LFPSPEC=.FALSE.
+  CFPFMT='GAUSS'
 ENDIF
 
 CFPDOM(1)='000'
@@ -212,6 +214,7 @@ LFPUVDZ=.TRUE.
 LFPUVKP=.TRUE.
 NFPCLI=0
 LFPQ=.FALSE.
+LFPRUBC=.FALSE.
 LASQ=.FALSE.
 WSXO=-999._JPRB
 WDXO=-999._JPRB
@@ -255,6 +258,8 @@ ELSE
   NFPSPLIT=1
 ENDIF
 
+NFPINDYN=12
+NFPINPHY=12
 
 !*       2. READ NAMELIST
 !           -------------
@@ -287,16 +292,50 @@ DO JJ=1, JPOSXFU
 ENDDO
 
 LFITH=.FALSE.
-IF (LFPART2) THEN
-  CFPFMT='MODEL'
-  LFPSPEC=.TRUE.
-  LFIT2D=.TRUE.
-  LFITS=.TRUE.
-  LFITP=.TRUE.
-  LFITT=.TRUE.
-  LFITV=.TRUE.
-  NFPCLI=0
-  LFPSPLIT=.FALSE.
+
+!     Control the "bogussing" : 
+IF (LELAM) THEN
+  IF (CFPFMT == 'GAUSS') THEN
+!         NFPINCR=1
+  ELSEIF(CFPFMT == 'MODEL') THEN
+    NFPINCR=0
+  ELSE
+    NFPINCR=MAX(0,MIN(1,NFPINCR))
+  ENDIF
+ELSE
+  NFPINCR=0
+ENDIF
+
+!     Case "927" : 
+IF (LFPSPEC) THEN
+  IF (NFPCT0 /= 0) THEN
+!         Correct initialization of internal variable NFPCT0/first part :
+    IF (NFPINCR == 0) THEN
+      NFPCT0=-1
+    ELSE
+      NFPCT0=-2
+    ENDIF
+!         Special initialization for the first part : 
+    NDOMFP=-1
+    NFPGRIB=0
+!         Trick to emulate the post-processing ... will be cleaned one of these days ...
+    NRFP3S(1)=1
+    DO J=2, JPOS3S
+      NRFP3S(J)=-9
+    ENDDO
+  ELSE
+!         Special initialization for the second part : 
+    CFPFMT='MODEL'
+    NFPCLI=0
+    LFPSPLIT=.FALSE.
+  ENDIF
+ELSE
+!       Correct initialization of internal variable NFPCT0/standart post-processing :
+  IF (NFPINCR == 0) THEN
+    NFPCT0=1
+  ELSE
+    NFPCT0=2
+  ENDIF
 ENDIF
 
 IF (CFPFMT == 'LALON') THEN
@@ -304,25 +343,12 @@ IF (CFPFMT == 'LALON') THEN
 ELSEIF (CFPFMT == 'GAUSS') THEN
   NDOMFP=0
 ELSEIF (CFPFMT == 'LELAM') THEN
-  IF (LFPSPEC) THEN
-    NDOMFP=-1
-  ELSE
-    NDOMFP=MAX(-1,MIN(0,NDOMFP))
-  ENDIF
+  NDOMFP=MAX(-1,MIN(0,NDOMFP))
 ELSEIF (CFPFMT == 'MODEL') THEN
   IF (LELAM) THEN
     NDOMFP=1
   ELSE
     NDOMFP=0
-  ENDIF
-ENDIF
-
-IF ((CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM').AND.LFPSPEC) THEN
-  IF (.NOT.LFPART2) THEN
-    NRFP3S(1)=1
-    DO J=2, JPOS3S
-      NRFP3S(J)=-9
-    ENDDO
   ENDIF
 ENDIF
 
@@ -340,7 +366,7 @@ IF (.NOT.LECMWF) THEN
 
   MFP3DYN=NFP3DF-1
 
-  IF ((CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM').AND.LFPSPEC) THEN
+  IF (NFPCT0 < 0) THEN
 !         Prepare for vertical interpolation in part 2 of CPREP4
     IPD=INDEX(C1FP3DF,CNPD)
     IVD=INDEX(C1FP3DF,CNVD)
@@ -370,7 +396,7 @@ IF (.NOT.LECMWF) THEN
   ENDDO
   NFPPHY=J-1
 
-  IF ((CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM').AND.LFPSPEC) THEN
+  IF (NFPCT0 < 0) THEN
 !         Prepare for vertical interpolation in part 2 of CPREP4
 !         Output surface geopotential : 
     NFPPHY=NFPPHY+1
@@ -440,7 +466,7 @@ ELSE
     ENDIF
   ENDDO
 
-  IF ((CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM').AND.LFPSPEC) THEN
+  IF (NFPCT0 < 0) THEN
 !     Prepare for vertical interpolation in part 2 of CPREP4
 ! check that geopotential and surface temperature are post-processed
     IF(ISRCHEQ(NFP2DF,MFP2DF,1,NGRBZ) > NFP2DF) THEN
@@ -526,8 +552,6 @@ ELSE
 ENDIF
 
 NFPTRSPLIT=1
-
-NFPINCR=0
 
 !     ------------------------------------------------------------------
 
@@ -650,9 +674,9 @@ IF (CFPFMT == 'MODEL'.AND.NFPCLI /= 0) THEN
   IERR=IERR+1
   WRITE(NULOUT,*) 'CFPFMT=MODEL NOT COMPATIBLE WITH NFPCLI'
 ENDIF
-IF (LELAM.AND.CFPFMT == 'GAUSS') THEN
+IF (LFPRUBC.AND..NOT.LRUBC) THEN
   IERR=IERR+1
-  WRITE(NULOUT,*) 'ALADIN CANT RUN WITH GAUSSIAN OUTPUT GRID'
+  WRITE(NULOUT,*) 'LFPRUBC=.TRUE. NEEDS LRUBC=.TRUE.'
 ENDIF
 
 
@@ -672,7 +696,7 @@ ELSEIF (NFPCLI == 2) THEN
   ENDIF
 ENDIF
 
-IF (LFPOS.AND..NOT.LFPART2.AND.LARPEGEF) THEN
+IF (LFPOS.AND.NFPCT0 /= 0.AND.LARPEGEF) THEN
   CLLEC='CADRE LECTURE   '
   INBARI=0
   CLFNISH='ICMSH'//CNMEXP(1:4)//'INIT'
@@ -766,7 +790,7 @@ IF (LMPHYS.AND..NOT.LSOLV) THEN
   ENDIF
 ENDIF
 
-IF (LFPOS.AND..NOT.LFPART2.AND.LARPEGEF) THEN
+IF (LFPOS.AND.NFPCT0 /= 0.AND.LARPEGEF) THEN
   CLLEC='CADRE LECTURE   '
   INBARI=0
   CLFNISH='ICMSH'//CNMEXP(1:4)//'INIT'
@@ -783,6 +807,19 @@ IF (LFPOS.AND..NOT.LFPART2.AND.LARPEGEF) THEN
   ENDIF
   CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
 ENDIF
+
+IWARN=0
+IF (NFPINDYN /= 4 .AND. NFPINDYN /= 12) THEN
+  NFPINDYN=12
+  IWARN=IWARN+1
+ENDIF
+IF (NFPINPHY /= 4 .AND. NFPINPHY /= 12) THEN
+  NFPINPHY=12
+  IWARN=IWARN+1
+ENDIF
+IF (IWARN /= 0) WRITE(NULOUT,*)&
+ & 'FULL-POS WARNING : UNKNOWN INTERPOLATION TYPE, RESET TO 12 POINTS'
+
 
 !     ------------------------------------------------------------------
 
@@ -808,16 +845,16 @@ WRITE(UNIT=NULOUT,FMT='('' LFPGPQ = '',L2,'' LFPGPL = '',L2,&
 WRITE(UNIT=NULOUT,FMT='('' LFPSPEC = '',L2,'' LFIT2D = '',L2 &
      &,'' LFITP = '',L2,'' LFITH = '',L2,'' LFITT = '',L2 &
      &,'' LFITV = '',L2,'' LFITS = '',L2,'' NFPCLI = '',I1 &
-     &,'' NDOMFP = '',I3)')&
+     &,'' NDOMFP = '',I3,'' NFPINCR = '',I3)')&
    &LFPSPEC, LFIT2D, LFITP, LFITH, LFITT, LFITV, LFITS,&
-   &NFPCLI, NDOMFP
+   &NFPCLI, NDOMFP, NFPINCR
 WRITE(UNIT=NULOUT,FMT='('' LFPUVDZ = '',L2,'' LFPUVKP = '',L2 &
-     &,'' LFPQ = '',L2,'' LSNOWI = '',L2,'' LSNOWO = '',L2 &
+     &,'' LFPQ = '',L2,'' LFPRUBC = '',L2,'' LSNOWI = '',L2,'' LSNOWO = '',L2 &
      &,'' WSXO = '',F9.2,'' WDXO = '',F9.2,'' WCXO = '',F9.2 &
      &,'' RFPCSAB = '',F9.6,'' RFPCD2  = '',F9.4 &
      &,'' FPBL = '',F9.2,'' RFPCORR = '',F9.2,'' RFPMXZ = '',&
          &F9.2)')&
-   &LFPUVDZ, LFPUVKP, LFPQ, LSNOWI, LSNOWO, WSXO, WDXO, WCXO,&
+   &LFPUVDZ, LFPUVKP, LFPQ, LFPRUBC, LSNOWI, LSNOWO, WSXO, WDXO, WCXO,&
    &RFPCSAB,RFPCD2,FPBL, RFPCORR, RFPMXZ
 WRITE(UNIT=NULOUT,FMT='('' NFPDOM = '',I2,'' NFP3DF = '',I2 &
      &,'' NFP2DF = '',I2,'' NFPPHY = '',I2,'' NFPCFU = '',I2 &
@@ -922,6 +959,11 @@ IF (NFP3S > 0) THEN
   WRITE(UNIT=NULOUT,FMT='(13('' ('',I3,1X,I3,'')''))')&
    &(J,NRFP3S(J), J=1,NFP3S)
 ENDIF
+
+WRITE(UNIT=NULOUT,FMT='(I3,'' POINTS INTERP. FOR DYN. FIELDS'')')&
+    &NFPINDYN
+WRITE(UNIT=NULOUT,FMT='(I3,'' POINTS INTERP. FOR PHY. FIELDS'')')&
+    &NFPINPHY
 
 !     ------------------------------------------------------------------
 

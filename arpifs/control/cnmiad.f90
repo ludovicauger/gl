@@ -3,7 +3,8 @@ SUBROUTINE CNMIAD
 
 #include "tsmbkind.h"
 
-USE YOMNMIA  , ONLY : LINITER  ,LACUMTND ,LIFILT
+USE YOMINI   , ONLY : LINITER
+USE YOMNMIA  , ONLY : LACUMTND ,LIFILT
 
 #ifdef DOC
 
@@ -45,6 +46,7 @@ USE YOMNMIA  , ONLY : LINITER  ,LACUMTND ,LIFILT
 !     Modifications.
 !     --------------
 !        Original : 91-09-09
+!        D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
 !     ------------------------------------------------------------------
 #endif
 

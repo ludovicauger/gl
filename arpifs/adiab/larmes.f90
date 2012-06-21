@@ -1,29 +1,30 @@
 SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN &
-          &,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
-          &,KCUD,KHVI,LDHVSV &
-          &,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP &
-          &,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG &
-          &,KITER,PVMAX1,PVMAX2,LDVENIN,LDPLANE,LDSETTLS,LDCUTRA &
-          &,LDELTRA &
-          &,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
-          &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
-          &,LDGPO3,LDADVL,LDADVI,LDADVA &
-          &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
-          &,PUL0,PVL0,PTL0,PQL0,PSVL0,PCL0,PX,PSVDL0,PSPDL0 &
-          &,PUZ0,PVZ0,PTZ0,PQZ0,PO3Z0,PLZ0,PIZ0,PAZ0 &
-          &,PDUR &
-          &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
-          &,KINDLAT,PDLLAT,KRLATX &
-          &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
-          &,PDTSA,PDTS62,PDTS22,PDT &
-          &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM &
-          &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
-          &,PNORDL,PNORDM &
-          &,PLON,PLAT &
-          &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX &
-          &,PR,PS,PDP0,PU0,PV0,PT0,PQ0,PSV0 &
-          &,PC0,PSVD0,PSPD0,PWF,PZUZ0,PZVZ0,PZTZ0,PZQZ0,PZO3Z0 &
-          &,PZLZ0,PZIZ0,PZAZ0)
+ &,KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
+ &,KCUD,KHVI,LDHVSV &
+ &,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP &
+ &,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG &
+ &,KITER,PVMAX1,PVMAX2,LDVENIN,LDPLANE,LDDAORG,LDSETTLS,LDCUTRA &
+ &,LDELTRA &
+ &,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
+ &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
+ &,LDGPO3,LDADVL,LDADVI,LDADVA &
+ &,PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL &
+ &,PUL0,PVL0,PTL0,PQL0,PSVL0,PCL0,PX,PSVDL0,PSPDL0 &
+ &,PUZ0,PVZ0,PTZ0,PQZ0,PO3Z0,PLZ0,PIZ0,PAZ0 &
+ &,PDUR &
+ &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
+ &,KINDLAT,PDLLAT,KRLATX &
+ &,KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2 &
+ &,PDTSA,PDTS62,PDTS22,PDT &
+ &,PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,PCUDWM &
+ &,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO &
+ &,PNORDL,PNORDM &
+ &,PLON,PLAT &
+ &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX &
+ &,PR,PS,PDP0,PU0,PV0,PT0,PQ0,PSV0 &
+ &,PC0,PSVD0,PSPD0,PUF,PVF,PWF &
+ &,PZUZ0,PZVZ0,PZTZ0,PZQZ0,PZO3Z0 &
+ &,PZLZ0,PZIZ0,PZAZ0)
 
 
 #include "tsmbkind.h"
@@ -89,6 +90,8 @@ USE YOMMP    , ONLY : NSLCORE
 !          LDVENIN - .T.: non interpolating vertical scheme.
 !                    .F.: interpolating vertical scheme.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
+!          LDDAORG - .T./.F.: Doubly spatially averaged orography/no double
+!                    spatial averaging of orography.
 !          LDSETTLS- .T./.F.: Stable/Conventional algorithm of trajectory
 !                    research in the 2TLSL scheme.
 !          LDCUTRA - .T./.F.: Cobic/Trilinear interpolation for wind used in
@@ -251,6 +254,12 @@ USE YOMMP    , ONLY : NSLCORE
 !                    vertical divergence equation.
 !          PSPD0   - Interpolated 3D quantity at the medium point for the
 !                    pressure departure equation.
+!          PUF     - U-wind at the medium point necessary to
+!                    find the positions of the medium and origin points,
+!                    in a local repere linked to computational sphere.
+!          PVF     - V-wind velocity at the medium point necessary to
+!                    find the positions of the medium and origin points,
+!                    in a local repere linked to computational sphere.
 !          PWF     - Vertical velocity at the medium point necessary to
 !                    find the positions of the medium and origin points.
 !          PZUZ0   - Interpolated quantity at the medium point for the
@@ -360,16 +369,18 @@ USE YOMMP    , ONLY : NSLCORE
 !             - correction of false comments.
 !        Modified 98-05-27 by E. Holm: Order of ozone changed in call and
 !               in call to LARCIN.
+!        Modified 98-12-04 by K. YESSAD: 'zuf,zvf' become 'puf,pvf'
 !        Modified 98-12_18 by K. YESSAD and I. GOSPODINOV:
 !             - option LDELTRA.
 !             - simplification and optimisation of code to compute PLEV.
+!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 
-!     INPUT:
+! INPUT:
 INTEGER_M,INTENT(IN) ::  KASLB1
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KSTART
@@ -402,6 +413,7 @@ REAL_B,INTENT(IN) ::  PVMAX1
 REAL_B,INTENT(IN) ::  PVMAX2
 LOGICAL,INTENT(IN) ::  LDVENIN
 LOGICAL,INTENT(IN) ::  LDPLANE
+LOGICAL,INTENT(IN) ::  LDDAORG
 LOGICAL,INTENT(IN) ::  LDSETTLS
 LOGICAL,INTENT(IN) ::  LDCUTRA
 LOGICAL,INTENT(IN) ::  LDELTRA
@@ -487,7 +499,7 @@ REAL_B,INTENT(IN) ::  PGESLO(KPROMA)
 REAL_B,INTENT(IN) ::  PNORDL(KPROMA)
 REAL_B,INTENT(IN) ::  PNORDM(KPROMA)
 
-!     OUTPUT:
+! OUTPUT:
 REAL_B,INTENT(OUT) ::  PLON(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PLAT(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PCOSCO(KPROMA,KFLEV)
@@ -507,6 +519,8 @@ REAL_B,INTENT(OUT) ::  PSV0(KPROMA,KFLEV,KFPASS)
 REAL_B,INTENT(OUT) ::  PC0 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PSVD0 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PSPD0 (KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PUF(KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PVF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PWF(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZUZ0 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZVZ0 (KPROMA,KFLEV)
@@ -517,34 +531,48 @@ REAL_B,INTENT(OUT) ::  PZLZ0 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZIZ0 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PZAZ0 (KPROMA,KFLEV)
 
-!     LOCAL:
-REAL_B :: ZUF(KPROMA,KFLEV)
-REAL_B :: ZVF(KPROMA,KFLEV)
+! LOCAL INTEGER:
+INTEGER_M :: ILEV
+INTEGER_M :: ILEVEXP
+INTEGER_M :: ILEVM1
+INTEGER_M :: ILEVP1
+INTEGER_M :: IPTX
+INTEGER_M :: IROFEXP
+INTEGER_M :: IROT
+INTEGER_M :: ISTESB
+INTEGER_M :: ISTEST
 INTEGER_M :: IWISA(4)
+INTEGER_M :: IWIS0
 INTEGER_M :: IXLAG(6)
+INTEGER_M :: JITER
+INTEGER_M :: JLEV
+INTEGER_M :: JROF
 
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEV, ILEVEXP, ILEVM1, ILEVP1, IPTX, IROFEXP,&
-             &IROT, ISTESB, ISTEST, IWIS0, JITER, JLEV, &
-             &JROF
-
-!     LOCAL LOGICAL SCALARS
+! LOCAL LOGICAL:
 LOGICAL :: LL2TLFFM
 
-!     LOCAL REAL SCALARS
-REAL_B :: ZA0, ZAL0, ZAZ0, ZC0, ZCL0, ZDP, ZDP0, ZDTS22,&
-          &ZDTS62, ZDTSA, ZEW, ZEWX, ZFAC, ZI0, ZIL0, &
-          &ZINT, ZIZ0, ZL0, ZLEVB, ZLEVO, ZLEVT, ZLL0, &
-          &ZLZ0, ZMILI, ZMILS, ZNOR, ZNOR2, ZNORX, ZO30, &
-          &ZO3L0, ZO3Z0, ZPU, ZPV, ZQ0, ZQL0, ZQZ0, &
-          &ZRAP, ZRAPI, ZRAPS, ZSPD0, ZSPDL0, ZSPHSV, &
-          &ZSV0, ZSVD0, ZSVDL0, ZSVL0, ZSVZ0, ZT0, ZTL0, &
-          &ZTZ0, ZU0, ZUF0, ZUL0, ZURL0, ZUSDLI, ZUSDLS, &
-          &ZUZ0, ZV0, ZVF0, ZVL0, ZVMAX1, ZVMAX2, ZVRL0, &
-          &ZVZ0, ZWF0, ZWRL0, ZX, ZX0, ZY0, ZYL0, ZZAZ0, &
-          &ZZIZ0, ZZLZ0, ZZO3Z0, ZZQZ0, ZZSVZ0, ZZTZ0, &
-          &ZZUZ0, ZZVZ0
-
+! LOCAL REAL:
+REAL_B :: ZA0, ZAL0, ZAZ0
+REAL_B :: ZC0, ZCL0
+REAL_B :: ZDP, ZDP0, ZDTS22, ZDTS62, ZDTSA, ZDUM(KPROMA,KFLEV)
+REAL_B :: ZEW, ZEWX
+REAL_B :: ZFAC
+REAL_B :: ZI0, ZIL0, ZINT, ZIZ0
+REAL_B :: ZL0, ZLEVB, ZLEVO, ZLEVT, ZLL0, ZLZ0
+REAL_B :: ZMILI, ZMILS
+REAL_B :: ZNOR, ZNOR2, ZNORX
+REAL_B :: ZO30, ZO3L0, ZO3Z0
+REAL_B :: ZPU, ZPV
+REAL_B :: ZQ0, ZQL0, ZQZ0
+REAL_B :: ZRAP, ZRAPI, ZRAPS
+REAL_B :: ZSPD0, ZSPDL0, ZSPHSV, ZSV0, ZSVD0, ZSVDL0, ZSVL0, ZSVZ0
+REAL_B :: ZT0, ZTL0, ZTZ0
+REAL_B :: ZU0, ZUF0, ZUL0, ZURL0, ZUSDLI, ZUSDLS, ZUZ0
+REAL_B :: ZV0, ZVF0, ZVL0, ZVMAX1, ZVMAX2, ZVRL0, ZVZ0
+REAL_B :: ZWF0, ZWRL0
+REAL_B :: ZX, ZX0
+REAL_B :: ZY0, ZYL0
+REAL_B :: ZZAZ0, ZZIZ0, ZZLZ0, ZZO3Z0, ZZQZ0, ZZSVZ0, ZZTZ0, ZZUZ0, ZZVZ0
 
 !     ------------------------------------------------------------------
 
@@ -646,13 +674,13 @@ DO JITER=1,KITER
 
 !*       2.1   DETERMINATION OF THE MEDIUM POINT "M".
 
-!       Computation of the norm of the real wind vector.
-!       Computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
-!       then computation of the coordinates of the medium point "M".
-!       If (LDSETTLS=T or LDELTRA=T)
-!       and JITER < KITER the origin point "O" is computed
-!       instead of the medium point "M", and "M" is computed only at
-!       the last iteration (JITER = KITER).
+! Computation of the norm of the real wind vector.
+! Computation of the angle (PHI=DT . NORM OF V ON RADIUS)**2
+! then computation of the coordinates of the medium point "M".
+! If (LDSETTLS=T or LDELTRA=T)
+! and JITER < KITER the origin point "O" is computed
+! instead of the medium point "M", and "M" is computed only at
+! the last iteration (JITER = KITER).
 
   ZLEVT=PVETAF(0)
   ZLEVB=PVETAF(KFLEV+1)
@@ -665,8 +693,10 @@ DO JITER=1,KITER
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
 
-!               computations on horizontal plans.
+!       * computations on horizontal plans.
 
+        PUF(JROF,JLEV)=PURL(JROF,JLEV)
+        PVF(JROF,JLEV)=PVRL(JROF,JLEV)
         ZNOR2=( PURL(JROF,JLEV)*PURL(JROF,JLEV)&
          &+PVRL(JROF,JLEV)*PVRL(JROF,JLEV) )
         PCOPHI(JROF,JLEV)=_ONE_-ZDTS22*ZNOR2
@@ -678,7 +708,7 @@ DO JITER=1,KITER
         PSINCO(JROF,JLEV)=-( PURL(JROF,JLEV)*PNORDM(JROF)&
          &-PVRL(JROF,JLEV)*PNORDL(JROF) )*ZSPHSV
 
-!               computations on a vertical.
+!       * computations on a vertical.
 
         PWF(JROF,JLEV)=PWRL(JROF,JLEV)
         ZLEVO=PVETAF(JLEV)-PDT*PWRL(JROF,JLEV)
@@ -699,27 +729,30 @@ DO JITER=1,KITER
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
 
-!               ZPU,ZPV are the coordinates of VM in the local repere
-!               related to G.
+!       * ZPU,ZPV are the coordinates of VM in the local repere
+!         related to G.
 
         IF(LDSETTLS) THEN
-          ZPU= _HALF_*(PR(JROF,JLEV)*ZUF(JROF,JLEV)&
-           &+PS(JROF,JLEV)*ZVF(JROF,JLEV)&
+          ZPU= _HALF_*(PR(JROF,JLEV)*PUF(JROF,JLEV)&
+           &+PS(JROF,JLEV)*PVF(JROF,JLEV)&
            &+PURL(JROF,JLEV)*PNORDM(JROF)&
            &-PVRL(JROF,JLEV)*PNORDL(JROF))
-          ZPV=_HALF_*(-PS(JROF,JLEV)*ZUF(JROF,JLEV)&
-           &+PR(JROF,JLEV)*ZVF(JROF,JLEV)&
+          ZPV=_HALF_*(-PS(JROF,JLEV)*PUF(JROF,JLEV)&
+           &+PR(JROF,JLEV)*PVF(JROF,JLEV)&
            &+PURL(JROF,JLEV)*PNORDL(JROF)&
            &+PVRL(JROF,JLEV)*PNORDM(JROF))
           PWF(JROF,JLEV)=_HALF_*(PWF(JROF,JLEV)+PWRL(JROF,JLEV))
         ELSE
-          ZPU= PR(JROF,JLEV)*ZUF(JROF,JLEV)+PS(JROF,JLEV)*ZVF(JROF,JLEV)
-          ZPV=-PS(JROF,JLEV)*ZUF(JROF,JLEV)+PR(JROF,JLEV)*ZVF(JROF,JLEV)
+          ZPU= PR(JROF,JLEV)*PUF(JROF,JLEV)+PS(JROF,JLEV)*PVF(JROF,JLEV)
+          ZPV=-PS(JROF,JLEV)*PUF(JROF,JLEV)+PR(JROF,JLEV)*PVF(JROF,JLEV)
         ENDIF
         ZNOR2             =(ZPU*ZPU+ZPV*ZPV)
         IF(JITER == KITER) THEN
           PCOPHI(JROF,JLEV) =_ONE_-PDTS22*ZNOR2
           ZSPHSV            =PDTSA*(_ONE_-PDTS62*ZNOR2)
+!         * save (zpu,zpv) in (puf,pvf) with a rotation.
+          PUF(JROF,JLEV)= ZPU*PNORDM(JROF)+ZPV*PNORDL(JROF)
+          PVF(JROF,JLEV)=-ZPU*PNORDL(JROF)+ZPV*PNORDM(JROF)
         ELSE
           PCOPHI(JROF,JLEV) =_ONE_-ZDTS22*ZNOR2
           ZSPHSV            =ZDTSA*(_ONE_-ZDTS62*ZNOR2)
@@ -729,7 +762,7 @@ DO JITER=1,KITER
         PCOSCO(JROF,JLEV) = PGSQM2(JROF)*PCOPHI(JROF,JLEV)+ZINT* PGEMU(JROF)
         PSINCO(JROF,JLEV) =-ZPU*ZSPHSV
 
-!               computations on a vertical.
+!       * computations on a vertical.
 
         ZLEVO=PVETAF(JLEV)-PDT*PWF(JROF,JLEV)
         ISTEST=ISTEST-MIN(0,MAX(-1,NINT(ZLEVO-ZLEVT-_HALF_)))
@@ -778,7 +811,7 @@ DO JITER=1,KITER
           ZLEVO=_TWO_*PLEV(JROF,JLEV)-PVETAF(JLEV)
           ZLEVO=MIN(ZLEVB,MAX(ZLEVT,ZLEVO))
           ILEV=KVAUTN(NINT(ZLEVO*ZFAC))
-!               * Adjustement of ILEV by +/-1 if necessary:
+!         * Adjustement of ILEV by +/-1 if necessary:
           IF(ZLEVO < PVETAF(ILEV)) THEN
             ILEVM1=MAX(ILEV-1,1)
             IF(ABS(ZLEVO-PVETAF(ILEVM1)) < PVETAF(ILEV)-ZLEVO) ILEV=ILEVM1
@@ -802,32 +835,32 @@ DO JITER=1,KITER
 
   IF(JITER /= KITER) THEN
 
-!         If (LDSETTLS=T or LDELTRA=T)
-!         and JITER < KITER the wind is interpolated at
-!         the origin point "O" instead of at the medium point "M".
-!         In the other cases the wind is interpolated at "M".
+!   If (LDSETTLS=T or LDELTRA=T)
+!   and JITER < KITER the wind is interpolated at
+!   the origin point "O" instead of at the medium point "M".
+!   In the other cases the wind is interpolated at "M".
 
     IWIS0=0
     IWISA(1)=1
     IWISA(2)=3
     IROT=1
 
-!          Warning: ZX,ZX0,ZUL0,ZVL0,ZTL0,ZQL0,
-!                   ZO3L0,ZLL0,ZIL0,ZAL0,ZSVL0,ZCL0,
-!                   ZSVDL0,ZSPDL0,ZYL0,
-!                   ZUZ0,ZVZ0,ZTZ0,ZQZ0,
-!                   ZO3Z0,ZLZ0,ZIZ0,ZAZ0,ZSVZ0,PDUR,
-!                   ZDP,ZDP0,
-!                   ZU0,ZV0,ZT0,ZQ0,
-!                   ZO30,ZL0,ZI0,ZA0,ZSV0,ZC0,ZSVD0,ZSPD0,ZY0,
-!                   ZZUZ0,ZZVZ0,ZZTZ0,ZZQZ0,
-!                   ZZO3Z0,ZZLZ0,ZZIZ0,ZZAZ0,ZZSVZ0
-!                   are not used in this call of LARCIN.
+!   Warning: ZX,ZX0,ZUL0,ZVL0,ZTL0,ZDUM,ZQL0,
+!            ZO3L0,ZLL0,ZIL0,ZAL0,ZSVL0,ZCL0,
+!            ZSVDL0,ZSPDL0,ZYL0,
+!            ZUZ0,ZVZ0,ZTZ0,ZQZ0,
+!            ZO3Z0,ZLZ0,ZIZ0,ZAZ0,ZSVZ0,PDUR,
+!            ZDP,ZDP0,
+!            ZU0,ZV0,ZT0,ZQ0,
+!            ZO30,ZL0,ZI0,ZA0,ZSV0,ZC0,ZSVD0,ZSPD0,ZY0,
+!            ZZUZ0,ZZVZ0,ZZTZ0,ZZQZ0,
+!            ZZO3Z0,ZZLZ0,ZZIZ0,ZZAZ0,ZZSVZ0
+!            are not used in this call of LARCIN.
 
     CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
      &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
      &,KCUD,KHVI,LDHVSV,KFPASS,KBUF,KSTABUF,KBUFP &
-     &,IWISA,IXLAG,IROT,LDPLANE,LDNHDYN &
+     &,IWISA,IXLAG,IROT,LDDAORG,LDPLANE,LDNHDYN &
      &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
      &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD &
      &,LDQMPD,LDQMHPD,LDGPO3,LDADVL,LDADVI,LDADVA,LL2TLFFM &
@@ -838,16 +871,16 @@ DO JITER=1,KITER
      &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
      &,KINDLAT,PDLLAT,KRLATX &
      &,PURL0,PVRL0,PWRL0,ZX,ZX0 &
-     &,ZUL0,ZVL0,ZUL0,ZVL0,ZTL0,ZTL0,ZQL0 &
-     &,ZO3L0,ZLL0,ZIL0,ZAL0,ZSVL0,ZCL0 &
+     &,ZUL0,ZVL0,ZUL0,ZVL0,ZTL0,ZDUM,ZTL0,ZQL0 &
+     &,ZO3L0,ZLL0,ZIL0,ZAL0,ZSVL0,ZCL0,ZDUM &
      &,ZSVDL0,ZSVDL0,ZSPDL0,ZSPDL0,ZYL0 &
      &,ZUZ0,ZVZ0,ZTZ0,ZQZ0 &
      &,ZO3Z0,ZLZ0,ZIZ0,ZAZ0,ZSVZ0,PDUR,IPTX &
      &,PLON,PLAT &
      &,PR,PS &
-     &,ZUF,ZVF,PWF,ZDP,ZDP0 &
-     &,ZU0,ZV0,ZT0,ZQ0 &
-     &,ZO30,ZL0,ZI0,ZA0,ZSV0,ZC0,ZSVD0,ZSPD0,ZY0 &
+     &,PUF,PVF,PWF,ZDP,ZDP0 &
+     &,ZU0,ZV0,ZT0,ZDUM,ZQ0 &
+     &,ZO30,ZL0,ZI0,ZA0,ZSV0,ZC0,ZDUM,ZSVD0,ZSPD0,ZY0 &
      &,ZZUZ0,ZZVZ0,ZZTZ0,ZZQZ0 &
      &,ZZO3Z0,ZZLZ0,ZZIZ0,ZZAZ0,ZZSVZ0)
 
@@ -868,19 +901,19 @@ DO JITER=1,KITER
       IWIS0=-999
     ENDIF
 
-!          Warning: ZURL0,ZVRL0,ZWRL0,ZX0,ZUL0,ZVL0,ZTL0,
-!                   ZO3L0,ZLL0,ZIL0,ZAL0,PSVL0,
-!                   PO3Z0,PLZ0,PIZ0,PAZ0,ZSVZ0,PDUR,
-!                   ZUF0,ZVF0,ZWF0,ZDP0,
-!                   ZO30,ZL0,ZI0,ZA0,PSV0,
-!                   PZO3Z0,PZLZ0,PZIZ0,PZAZ0,ZZSVZ0
-!                   are not used in this call of LARCIN.
+!   Warning: ZURL0,ZVRL0,ZWRL0,ZX0,ZUL0,ZVL0,ZDUM,ZTL0,
+!            ZO3L0,ZLL0,ZIL0,ZAL0,PSVL0,
+!            PO3Z0,PLZ0,PIZ0,PAZ0,ZSVZ0,PDUR,
+!            ZUF0,ZVF0,ZWF0,ZDP0,
+!            ZO30,ZL0,ZI0,ZA0,PSV0,
+!            PZO3Z0,PZLZ0,PZIZ0,PZAZ0,ZZSVZ0
+!            are not used in this call of LARCIN.
 
     IF (IWIS0 /= -999) CALL LARCIN(&
      &KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
      &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
      &,KCUD,KHVI,LDHVSV,KFPASS,KBUF,KSTABUF,KBUFP &
-     &,IWISA,IXLAG,IROT,LDPLANE,LDNHDYN &
+     &,IWISA,IXLAG,IROT,LDDAORG,LDPLANE,LDNHDYN &
      &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
      &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD &
      &,LDQMPD,LDQMHPD,LDGPO3,LDADVL,LDADVI,LDADVA,LL2TLFFM &
@@ -891,16 +924,16 @@ DO JITER=1,KITER
      &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
      &,KINDLAT,PDLLAT,KRLATX &
      &,ZURL0,ZVRL0,ZWRL0,PX,ZX0 &
-     &,PUL0,PVL0,ZUL0,ZVL0,PTL0,ZTL0,PQL0 &
-     &,ZO3L0,ZLL0,ZIL0,ZAL0,PSVL0,PCL0 &
+     &,PUL0,PVL0,ZUL0,ZVL0,PTL0,ZDUM,ZTL0,PQL0 &
+     &,ZO3L0,ZLL0,ZIL0,ZAL0,PSVL0,PCL0,ZDUM &
      &,PSVDL0,ZSVDL0,PSPDL0,ZSPDL0,ZYL0 &
      &,PUZ0,PVZ0,PTZ0,PQZ0 &
      &,PO3Z0,PLZ0,PIZ0,PAZ0,ZSVZ0,PDUR,IPTX &
      &,PLON,PLAT &
      &,PR,PS &
      &,ZUF0,ZVF0,ZWF0,PDP0,ZDP0 &
-     &,PU0,PV0,PT0,PQ0 &
-     &,ZO30,ZL0,ZI0,ZA0,PSV0,PC0,PSVD0,PSPD0,ZY0 &
+     &,PU0,PV0,PT0,ZDUM,PQ0 &
+     &,ZO30,ZL0,ZI0,ZA0,PSV0,PC0,ZDUM,PSVD0,PSPD0,ZY0 &
      &,PZUZ0,PZVZ0,PZTZ0,PZQZ0 &
      &,PZO3Z0,PZLZ0,PZIZ0,PZAZ0,ZZSVZ0)
 

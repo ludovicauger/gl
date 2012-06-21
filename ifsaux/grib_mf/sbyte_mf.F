@@ -14,53 +14,66 @@ C*
 C*    AUTHOR  : M.MIQUEU   08/1981 (REWRITTEN FROM J.MARTELLET'S)
 C*
 C*****
-      INTEGER KDEST(*)
-
-
+C
+#include "precision.h"
+C
+      INTEGER KOFSET, KBYTSZ
+      INTEGER (KIND=JPDBLE) KSOURC
+C
+      INTEGER (KIND=JPDBLE) KDEST(*)
+C
+      INTEGER INBPW, ISH1, ISH2, ISH3
+C
       INBPW=64
-      ISH1=KOFSET+KBYTSZ
-      IF(ISH1.GT.INBPW) GO TO 2
-
-      ISH2=INBPW-ISH1
-      IF(ISH2.LT.0) ISH2=INBPW-ISH2
-
+      ISH1=KOFSET+KBYTSZ-INBPW
+C
+      IF (ISH1.LE.0) THEN
+C
 C     BYTE  DOES NOT SPAN WORDS
-
-
-      KDEST(1)=SHIFT(
-     1              OR(
-     2                 AND(SHIFT(KDEST(1),ISH1),
-     3                     SHIFT(COMPL(MASK(KBYTSZ)),KBYTSZ) )
-     4                 ,
-     5                 AND(KSOURC,
-     6                     COMPL(SHIFT(COMPL(MASK(KBYTSZ)),KBYTSZ)) )
-     7                 )
-     8              ,ISH2)
-
-
-
-      RETURN
-
-2     CONTINUE
-
+C
+        KDEST(1)=ISHFTC (
+     1                    IOR (
+     2                          ISHFT (
+     3                                  ISHFTC (KDEST(1),KOFSET)
+     4                                 ,
+     5                                  KBYTSZ
+     6                                )
+     7                         ,
+     8                          IBITS (KSOURC,0,KBYTSZ)
+     9                        )
+     A                   ,
+     B                    -ISH1
+     C                  )
+C
+      ELSE
+C
 C     BYTE SPANS 2 WORDS
-
-      ISH3=2*INBPW-ISH1
-
-
-      KDEST(1)=OR(
-     1           AND(KDEST(1),MASK(KOFSET))
-     2           ,
-     3           AND(SHIFT(KSOURC,ISH3) , COMPL(MASK(KOFSET)) )
-     4           )
-
-      KDEST(2)=OR(
-     1           AND(KDEST(2) , COMPL(MASK(ISH1-INBPW)) )
-     2           ,
-     3           SHIFT( AND(KSOURC , COMPL(MASK(ISH3)) ) ,ISH3)
-     4           )
-
-
-
+C
+        KDEST(1)=IOR (
+     1                 ISHFTC (
+     2                          ISHFT (KDEST(1),KOFSET-INBPW)
+     3                         ,
+     4                          INBPW-KOFSET
+     5                        )
+     6                ,
+     7                 ISHFT ( 
+     8                          IBITS (KSOURC,0,KBYTSZ)
+     9                        ,
+     A                         -ISH1
+     B                       )
+     C               )
+C
+        KDEST(2)=ISHFTC (
+     1                    IOR (
+     2                          ISHFT (KDEST(2),ISH1)
+     3                         ,
+     4                          IBITS (KSOURC,0,ISH1)
+     5                        )
+     6                   ,
+     7                    -ISH1
+     4                  )
+C
+      ENDIF
+C
       RETURN
       END

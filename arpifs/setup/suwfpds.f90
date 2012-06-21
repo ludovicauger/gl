@@ -4,12 +4,14 @@ SUBROUTINE SUWFPDS
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMFPC   , ONLY : NFP2DF   ,NFPPHY   ,NFPCFU   ,NFPXFU   ,NFP3H    ,NFP3S
+USE YOMFPC   , ONLY : NFP2DF   ,NFPPHY   ,NFPCFU   ,NFPXFU   ,NFP3H    ,&
+           &NFP3S    ,NFPINDYN ,NFPINPHY
 USE YOMFPG   , ONLY : LFPOSHOR, LFPOSBUF
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMPHY   , ONLY : LMPHYS
-USE YOMWFPDS , ONLY : NWFPOS   ,MBOX     ,MILA     ,MILON    ,&
-            &MILOS    ,MILONN   ,MILOSS   ,MWSTD    ,MWLSM
+USE YOMSC2   , ONLY : NFPWIDE
+USE YOMWFPDS , ONLY : NWFPOS   ,MBOX     ,MILA     ,MILON    ,MILOS    ,&
+           &MILONN   ,MILOSS   ,MWSTD    ,MWLSM    ,MWSTD4   ,MWLSM4
 
 #ifdef DOC
 
@@ -53,6 +55,7 @@ USE YOMWFPDS , ONLY : NWFPOS   ,MBOX     ,MILA     ,MILON    ,&
 !        Modified : 96-08-13 R. El Khatib (cleanups)
 !        Modified : 98-08-28 R. El Khatib (no LSM if adiabatic pp)
 !        Modified : 98-08-28 R. El Khatib  LFPOSHOR, LFPOSBUF
+!        Modified : 99-07-26 D. Giard add MWSTD4,MWLSM4 for bilinear interp.
 !     ------------------------------------------------------------------
 #endif
 
@@ -61,7 +64,7 @@ IMPLICIT NONE
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IPTR, IW
+INTEGER_M :: IPTR, IW, IW4
 
 
 
@@ -70,6 +73,7 @@ INTEGER_M :: IPTR, IW
 !           --------
 
 IW=12
+IW4=4
 
 IPTR=0
 MBOX=-999
@@ -80,7 +84,8 @@ MILONN=-999
 MILOSS=-999
 MWSTD=-999
 MWLSM=-999
-
+MWSTD4=-999
+MWLSM4=-999
 
 !*       2. SUBDOMAIN POINTER
 !           -----------------
@@ -89,7 +94,6 @@ IF (LFPOSHOR) THEN
   IPTR=IPTR+1
   MBOX=IPTR
 ENDIF
-
 
 !*       3. INDEXES
 !           -------
@@ -111,17 +115,34 @@ ENDIF
 !           -------
 
 IF (LFPOSBUF) THEN
-  IPTR=IPTR+1
-  MWSTD=IPTR
-  IPTR=IPTR+IW-1
   IF ((LMPHYS.OR.LEPHYS).AND.LFPOSHOR) THEN
     IF (NFP3H+NFP3S+NFP2DF+NFPPHY+NFPCFU+NFPXFU > 0) THEN
       IPTR=IPTR+1
-      MWLSM=IPTR
-      IPTR=IPTR+IW-1
+      IF (NFPINPHY == 4) THEN
+        MWLSM4=IPTR
+        IPTR=IPTR+IW4-1
+      ELSE
+        MWLSM=IPTR
+        IPTR=IPTR+IW-1
+      ENDIF
     ENDIF
   ENDIF
+  IF (NFPINPHY == 4 .OR. NFPINDYN == 4) THEN
+    IPTR=IPTR+1
+    MWSTD4=IPTR
+    IPTR=IPTR+IW4-1
+  ENDIF
+  IF (NFPINPHY /= 4 .OR. NFPINDYN /= 4) THEN
+    IPTR=IPTR+1
+    MWSTD=IPTR
+    IPTR=IPTR+IW-1
+  ENDIF
 ENDIF
+
+IF ((MWSTD > 0 .OR. MWLSM > 0) .AND. NFPWIDE.LT.3)&
+ & CALL ABOR1(' QUADRATIC INTERPOLATIONS REQUIRE NFPWIDE >= 3 !')
+IF ((MWSTD4 > 0 .OR. MWLSM4 > 0) .AND. NFPWIDE.LT.1)&
+ & CALL ABOR1(' BILINEAR INTERPOLATIONS REQUIRE NFPWIDE >= 1 !')
 
 !*       5. TOTAL NUMBER OF FIELDS
 !           ----------------------
@@ -136,7 +157,8 @@ WRITE(UNIT=NULOUT,FMT='('' NWFPOS = '',I2,'' MBOX = '',I4,&
      &'' MILA = '',I4,'' MILON = '',I4,'' MILOS  = '',I4,&
      &'' MILONN = '',I4,'' MILOSS = '',I4)')&
      &NWFPOS,MBOX,MILA,MILON,MILOS,MILONN,MILOSS
-WRITE(UNIT=NULOUT,FMT='('' MWSTD = '',I4,'' MWLSM = '',I4)')MWSTD,MWLSM
+WRITE(UNIT=NULOUT,FMT='('' MWSTD = '',I4,'' MWSTD4= '',I4)')MWSTD,MWSTD4
+WRITE(UNIT=NULOUT,FMT='('' MWLSM = '',I4,'' MWLSM4= '',I4)')MWLSM,MWLSM4
 
 RETURN
 END SUBROUTINE SUWFPDS

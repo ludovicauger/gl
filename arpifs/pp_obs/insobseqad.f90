@@ -1,5 +1,5 @@
 SUBROUTINE INSOBSEQAD(&
-   &KPROMB ,KOBNUM ,KOBTYP ,&
+   &KPROMB ,KOBNUM ,KOBTYP ,KOBNUMA ,&
    &PSLU   ,PSLV   ,PSLT   ,PSLQ  ,PSLO3 ,&
    &PSLCLW ,PSLCIW ,PSLCC  ,&
    &PSLSP  ,&
@@ -37,6 +37,7 @@ SUBROUTINE INSOBSEQAD(&
 !     E.Andersson 96-07-08 : Fujitsu vectorisation
 !     F.Taillefer 97-06-02 : Adds DL and DM arrays
 !     E.Andersson 96-07-08 : Introduce O3 and CIW. Flexible GOM arrays.
+!     A. Horanyi  99-07-07 : Correction for surface fields using KOBNUMA
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -73,6 +74,7 @@ INTEGER_M :: KPROMB
 
 INTEGER_M, INTENT(IN) ::  KOBNUM  (KPROMB)
 INTEGER_M, INTENT(IN) ::  KOBTYP  (KPROMB)
+INTEGER_M, INTENT(IN) ::  KOBNUMA (KPROMB)
 
 REAL_B, INTENT(OUT) :: PSLU    (KPROMB,NFLEVG)
 REAL_B, INTENT(OUT) :: PSLV    (KPROMB,NFLEVG)
@@ -92,7 +94,7 @@ REAL_B, INTENT(OUT) :: PSLDL   (KPROMB)
 REAL_B, INTENT(OUT) :: PSLDM   (KPROMB)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: INUM, ITYP, J, JOBS
+INTEGER_M :: INUM, INUMA, ITYP, J, JOBS
 
 
 !    -------------------------------------------------------------------
@@ -153,6 +155,7 @@ ENDDO
 DO JOBS = 1,KPROMB
   ITYP = KOBTYP(JOBS)
   INUM = KOBNUM(JOBS)
+  INUMA= KOBNUMA(JOBS)
   IF (ITYP == NSYNOP .OR. ITYP == NAIREP .OR.&
    &ITYP == NSATOB .OR. ITYP == NDRIBU .OR.&
    &ITYP == NTEMP  .OR. ITYP == NPILOT .OR.&
@@ -181,9 +184,8 @@ DO JOBS = 1,KPROMB
     PSLTS(JOBS)        = GSCTS(INUM)
     PSLZ0(JOBS)        = GSCZ0(INUM)
   ENDIF
-  PSLDL(JOBS) = ECDL(INUM)
-  PSLDM(JOBS) = ECDM(INUM)
-
+  PSLDL(JOBS)=ECDL(INUMA)
+  PSLDM(JOBS)=ECDM(INUMA)
 ENDDO
 
 !    -------------------------------------------------------------------

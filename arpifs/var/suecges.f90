@@ -4,7 +4,7 @@ SUBROUTINE SUECGES
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEV    ,NSPEC2
-USE YOMCT0   , ONLY : NCONF    ,LELAM
+USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LMESSP
 USE YOMLUN   , ONLY : NULOUT
 USE YOMJG    , ONLY : LJBENER  ,LFGNMI
 USE YOMCT3   , ONLY : NSTEP    ,NSPLI
@@ -94,6 +94,8 @@ USE YEMSP    , ONLY : SP7UB    ,SP7VB
 !        R. El Khatib : 98-04-02 - Cleanup ALADIN 3DVAR
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREESM'.
+!        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
+!        M. Siroka  :  99-06-16 - debug ALADIN 3D-VAR 
 !     ------------------------------------------------------------------
 #endif
 
@@ -128,11 +130,7 @@ LLFIRST=.TRUE.
 IF(NCONF == 131.AND. .NOT.LARCHFP) THEN
   CALL SWAP73
   CALL UPSPEC
-  IF(LELAM) THEN
-    CALL ESPNORMSM(0)
-  ELSE
-    CALL SPNORM(0)
-  ENDIF
+  CALL SPNORM(0)
   CALL SWAP73
 ELSE
   LLINOR=.TRUE.
@@ -174,7 +172,11 @@ ENDIF
 !*          spherical harmonics to grid-point space
 
 IF(LELAM) THEN
-  CALL ESPEREESM(1,1,SP7SP,ZFIELD)
+  IF (LMESSP) THEN
+    CALL ESPEREEDM(1,1,SP7SP,ZFIELD)
+  ELSE
+    CALL ESPEREESM(1,1,SP7SP,ZFIELD)
+  ENDIF
 ELSE
   CALL SPEREESM(1,1,SP7SP,ZFIELD)
 ENDIF

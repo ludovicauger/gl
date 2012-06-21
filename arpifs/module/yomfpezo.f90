@@ -31,14 +31,11 @@ SAVE
 ! NLENAUXFPBL: length of fullpos aux. buffer
 ! GFPAUXBUF: fullpos aux buffer 
 ! EZOBUF   : main ezone buffer
-! EZOBUFAUX: auxilliary ezone buffer
 
 ! NSTAEDFPB : start adresses of blocs in local Ezone buffer of dynamical fields
 ! NSTAEPFPB : start adresses of blocs in local Ezone buffer of physical fields
 ! NLENEDFPBL: buffer lenght of Ezone dynamical fields
 ! NLENEPFPBL: buffer lenght of Ezone physical fields
-
-! LMLEZO   : multitasking switch for ext zone computations
 
 INTEGER_M :: NFPEL
 INTEGER_M :: NFPEX
@@ -50,7 +47,6 @@ INTEGER_M :: NLENEFPBL
 INTEGER_M :: NLENAUXFPBL
 INTEGER_M :: NLENEDFPBL
 INTEGER_M :: NLENEPFPBL
-LOGICAL LMLEZO
 
 INTEGER_M, ALLOCATABLE:: NFPSTAE(:)
 INTEGER_M, ALLOCATABLE:: NSTAFPAUX(:)
@@ -63,6 +59,5 @@ REAL_B, ALLOCATABLE:: EFPNORY(:)
 REAL_B, ALLOCATABLE:: EFPBUF(:)
 REAL_B, ALLOCATABLE:: GFPAUXBUF(:)
 REAL_B, ALLOCATABLE:: EZOBUF(:)
-REAL_B, ALLOCATABLE:: EZOBUFAUX(:)
 !     ------------------------------------------------------------------
 END MODULE YOMFPEZO

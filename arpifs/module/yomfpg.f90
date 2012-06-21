@@ -17,30 +17,28 @@ SAVE
 
 !========== FOR ALL KINDS OF OUTPUT (SUB)DOMAINS =========
 
-! NFPMAX : truncation order
-! RFPLA : latitudes of the output points (DM-local).
-! RFPLO : longitudes of the output points (DM-local).
-! NFPRGPG : global number of output points
-! NFPRGPL : local  number of output points
-! NFPRGPLX: Maximum value of NFPRGPL of all the processors
-! LFPOSHOR : .TRUE. for actual horizontal processing
-! LFPEZO   : .TRUE. for actual biperiodicisation
-! LFPOSBUF : .TRUE. to set up fullpos buffer (else : model-shaped buffer)
-
-!========== FOR GAUSSIAN GRID OR ALADIN SUBDOMAIN AS OUTPUT ONLY =======
-
-! NFPLEV  : number of levels
-! FPMUCEN : MU OF THE POLE OF INTEREST
-! FPLOCEN : LONGITUDE OF THE POLE OF INTEREST
-! FPVALH  : "A" coefficients of vertical system
-! FPVBH   : "B" coefficients of vertical system
-! FPVP00  : Ref. pressure
-
-! RFPGM   : map factor (DM-local).
-! RFPNORX, RFPNORY : rotation matrix (for vector outputs) (DM-local).
+! NFPMAX  : (global) truncation order
+! NFPLEV  : (global) number of levels
+! FPVALH  : (global) "A" coefficients of vertical system
+! FPVBH   : (global) "B" coefficients of vertical system
+! FPVP00  : (global) Ref. pressure
+! RFPLA   : (local)  latitudes of the output points
+! RFPLO   : (local)  longitudes of the output points
+! RFPGM   : (local)  map factor (DM-local).
+! RFPNORX : (local)  meridional/along X component of compass matrix
+! RFPNORY : (local)  longitudinal/along Y component of compass matrix
+! NFPNUMD : (local)  subdomain index of the output points
+! NFPRGPG : (global) total number of output points where to interpolate
+! NFPRGPL : (local)  total number of output points where to interpolate
+! NFPRGPLX: (global) maximum value of NFPRGPL among all processors
+! LFPOSHOR: (global) .TRUE. for actual horizontal processing
+! LFPEZO  : (global) .TRUE. for actual biperiodicisation
+! LFPOSBUF: (global) .TRUE. to set up fullpos buffer (else : model-shaped buffer)
 
 !========== FOR GAUSSIAN GRID AS OUTPUT ONLY =============
 
+! FPMUCEN : MU OF THE POLE OF INTEREST
+! FPLOCEN : LONGITUDE OF THE POLE OF INTEREST
 ! NFPHTYP : 0 = regular grid
 !         : 1 = number of points proportional to sqrt(1-mu**2)
 !         : 2 = number of points read on namelist namfpg
@@ -72,24 +70,11 @@ SAVE
 ! FPRPK  : K projection parameter and definition
 ! NFPSOTRP: isotropy parameter under projection
 ! NFPGIV0:  choice of reference point for projection
-
-
-!========== FOR SUBDOMAINS (ALADIN OR LALON) AS OUTPUT ONLY =============
-
 ! RFPDX : GRID SIZE IN Meters ALONG X IF PROJECTION (LELAM)
 !         LONGITUDE INCREMENT IN Radians IF SPHERICAL GEOMETRY (LALON)
 ! RFPDY : GRID SIZE IN Meters ALONG Y IF PROJECTION (LELAM)
 !         LATITUDE INCREMENT IN Radians IF SPEHRICAL GEOMETRY (LALON)
 
-!     REAL RFPLA(NFPRGPL)
-!     REAL RFPLO(NFPRGPL)
-!     REAL RFPMU(NLAT(1))
-!     REAL RFPGM(NFPRGPL)
-!     REAL RFPNORX(NFPRGPL)
-!     REAL RFPNORY(NFPRGPL)
-!     REAL RFPDX(NFPDOM)
-!     REAL RFPDY(NFPDOM)
-!     INTEGER NFPMEN(NLAT(1))
 
 INTEGER_M :: NFPMAX(JPOSDOM)
 INTEGER_M :: NFPRGRI(JPOSGL)
@@ -133,6 +118,7 @@ LOGICAL LFPMAP
 LOGICAL LFPOSHOR
 LOGICAL LFPEZO
 LOGICAL LFPOSBUF
+INTEGER_M,ALLOCATABLE:: NFPNUMD(:)
 
 
 

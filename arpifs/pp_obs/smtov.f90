@@ -37,6 +37,7 @@ SUBROUTINE SMTOV(KOBTOT,KOBTOV,KOFFTOT,KOFFTOV)
 !     95/09/18: Mats Hamrud    - New CMA format
 !     96/10/21: Erik Andersson - Manage TOVS usage through black list
 !     97/04/17: R.Randriamampianina - ALADIN 3DVAR
+!     99/06/30: Wafaa.Sadiki, Cornel.Soci - ALADIN screening
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -174,7 +175,8 @@ ENDIF
 ITV=0
 ISAME=-999
 DO JTOVS=1,ITOVS
-  IF (.NOT.LELAM.OR.ROBSAR(MOBPNT(JTOVS)+NCMTLA) /= RMDI) THEN
+  IOBS=IOBSV(IINDEX(JTOVS))
+  IF (.NOT.LELAM.OR.ROBSAR(MOBPNT(IOBS)+NCMTLA) /= RMDI) THEN
     IGRP   =IGRPV(IINDEX(JTOVS))
     ICDTYPE=MOD(IGRP/100,1000)
     ITV=ITV+1
@@ -191,7 +193,7 @@ DO JTOVS=1,ITOVS
     ENDIF
     MLNSET(NSETOT) = ITV
     MTYPOB(NSETOT) = NSATEM + ICDTYPE*100
-    MABNOB(ITV,NSETOT) = IOBSV(IINDEX(JTOVS))
+    MABNOB(ITV,NSETOT) = IOBS
   ENDIF
 ENDDO
 

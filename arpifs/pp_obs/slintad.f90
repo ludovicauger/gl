@@ -44,6 +44,7 @@ SUBROUTINE SLINTAD(&
 !     97-03-15 R. Randriamampianina : ALADIN 3DVAR
 !     98-05-27 M. Siroka   : correction in calling ELASCAW
 !     98-07-31 K. YESSAD   : removal of useless seq 2.02 and arg ZIL in LASCAW.
+!     99-06-23 A. Horanyi  : correcting the call of ELASCAW (removing ZIL) 
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -96,8 +97,6 @@ INTEGER_M :: ISTALAT(NDGSAH:NDGENH)
 REAL_B ::    ZDVER (KPROMB,1)
 INTEGER_M :: IL0ULI(KPROMB,2,2)   ,IL0UDI(KPROMB,0:3,0:3)
 INTEGER_M :: ITRANS(0:KASLB1)
-!     * ZIL will become useless when removing sequence 2.02 in ELASCAW
-REAL_B :: ZIL
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDUM1, IDUM2, IEND, IFIELDS, IFLDN, IFLDX,&
@@ -165,7 +164,7 @@ IF (LRPLANE) THEN
    &PLON,PLAT,ZLEV,&
    &ZDUM1,ZDUM1BIS,IDUM1,IDUM2,ZDUM2,1,_ONE_,&
    &ZDSLAT,ZCSLA,ZDSLON,IL0S,ILH0,ILEV,&
-   &ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
+   &ZDVER,ZDUM3,ZDUM4,ZDUM5)
 ELSE
   CALL LASCAW(KASLB1,KPROMB,1,KPROMB,1,NDGSAH,NDGENH,&
    &IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,&
@@ -295,7 +294,7 @@ ENDIF
 !CC     &     PLON,PLAT,ZLEV,
 !CC     &     ZDUM1,ZDUM1BIS,IDUM1,IDUM2,ZDUM2,1,1.,
 !CC     &     ZDULAT,ZCULA,ZDULON,IL0U,ILH0,ILEV,
-!CC     &     ZDVER,ZDUM3,ZDUM4,ZDUM5,ZIL)
+!CC     &     ZDVER,ZDUM3,ZDUM4,ZDUM5)
 !CC
 !CC        ELSE  
 

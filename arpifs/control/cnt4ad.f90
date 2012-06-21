@@ -7,10 +7,10 @@ USE YOMDIMO  , ONLY : NACTIM   ,NOBFNUM
 USE YOMECTAB , ONLY : NTSLOTNO
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
-            &NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
-            &NFRDHFD  ,NFRDHP   ,NOPGMR   ,NFRMASSCON,LTWOTL   ,&
-            &LFPOS    ,LOBS     ,LOBSIO   ,LSIMOB   ,LSIDG    ,&
-            &LMESSP   ,LSITRIC  ,NPRINTLEV
+     &NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
+     &NFRDHFD  ,NFRDHP   ,NOPGMR   ,NFRMASSCON,LTWOTL   ,&
+     &LFPOS    ,LOBS     ,LOBSIO   ,LSIMOB   ,LSIDG    ,&
+     &LMESSP   ,LSITRIC  ,NPRINTLEV
 USE YOMCT1   , ONLY : LTRAJGP
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP    ,NSPLI
@@ -19,8 +19,8 @@ USE YOMDYN   , ONLY : TSTEP    ,TDT      ,RKROMA
 USE YOMCVA   , ONLY : NVADIM
 USE YOMRIP   , ONLY : RSTATI
 USE YOMVAR   , ONLY : NSIM4D   ,NDIAG    ,NFRREF   ,NFRANA   ,&
-            &NFRCAN   ,NFRGRA   ,NSIM4DL  ,LTRREF   ,LANDIA   ,&
-            &LFODIA   ,LMADIA   ,LTWGRA   ,LGRASCAL
+     &NFRCAN   ,NFRGRA   ,NSIM4DL  ,LTRREF   ,LANDIA   ,&
+     &LFODIA   ,LMADIA   ,LTWGRA   ,LGRASCAL, LJCDFI
 USE YOMCFU   , ONLY : NFRCFU
 USE YOMXFU   , ONLY : NFRXFU
 USE YOMSENS  , ONLY : NPSCAL   ,NGNMI    ,NJROPT
@@ -32,6 +32,11 @@ USE YOMMP    , ONLY : NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMCAIN  , ONLY : CAIN, CAININ, CAINAD
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+
+!  - EXTRA MODULES NECESSARY FOR THE USE OF THE DFI APPLIED TO THE INCREMENTS
+
+USE YOMDFI     , ONLY : NSTDFI
+USE YOMJCDFI   , ONLY : RSTOSPA3, RSTOSPA2, RSTOSPA1
 
 #ifdef DOC
 
@@ -93,11 +98,12 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 !        M.Hamrud   : Optim, cleaning
 !        M. Fisher  : 97-01-31 Write gradient at intermediate time
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
-!        T. Bergot    97-08   : write gradient / IHISTS 
+!        T. Bergot    97-08   : write gradient / IHISTS
 !                               + read RFfile only if NJROPT=1
 !        G. Hello   : 97-08-05 Write gradient with implicit inner product
 !        F. Rabier  : 98-01-06 call PPFLUSH in nconf 801
 !        C. Temperton 98-11-05: adjoint of two-time-level scheme
+!        P. Gauthier :99-08-10: Jc-dfi (adjoint)
 !     ------------------------------------------------------------------
 #endif
 
@@ -141,7 +147,7 @@ INTEGER_M :: IANATS(0:NSIM4DL/NFRANA),IGRATS(0:NSIM4DL/NFRGRA)
 INTEGER_M :: IMASSCONS(0:NSTOP/NFRMASSCON)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IACTIM, IHO, IHOUR, IOUTTYPE, ITIME, JHSLOT, JSTEP
+INTEGER_M :: IACTIM, IDIGLST, IHO, IHOUR, IOUTTYPE, ITIME, JHSLOT, JSTEP
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LL3DVAR, LLDONE, LLMLPP, LLNOPPFIL, LLSLOT
@@ -178,7 +184,7 @@ END INTERFACE
 CALL GSTATS(23,0)
 WRITE(NULOUT,'('' START CNT4AD '')')
 CALL MONIO(IPOSTS,IPISPS,IHISTS,IGDITS,ISDITS,IDHFGTS,IDHFZTS,&
-           &IDHFDTS,IDHPTS,ICFUTS,IXFUTS,IRESTS,IMASSCONS )
+     &IDHFDTS,IDHPTS,ICFUTS,IXFUTS,IRESTS,IMASSCONS )
 CALL MONVAR(IREFTS,ICANTS,IANATS,IGRATS)
 
 !* events not implemented
@@ -222,7 +228,7 @@ IF (.NOT.LSIMOB.AND.NGMCOS(NGSJOPNT,3) == 0)          THEN
 ! Do nothing
 ELSEIF (.NOT.LSIMOB.AND.NGMCOS(NGSJOPNT,3) == 1)      THEN
   IF(NCONF/100 == 1) THEN
-    IF (LMESSP.AND.LOBSTL) THEN
+    IF (LMESSP.AND.LOBSTL.AND.LOBS) THEN
 
 !       PREPARE TRAJECTORY IN OBSERVATION SPACE
 
@@ -331,7 +337,7 @@ ENDIF
 
 IF (LSIMOB) THEN
   IF(NCONF == 101.OR.NCONF == 121.OR.&
-   &NCONF == 122.OR.NCONF == 123.OR.    &
+   &NCONF == 122.OR.NCONF == 123.OR.&
    &NCONF == 801.OR.NCONF == 821) THEN
 
 !   ----- Local cost fonction J2 (821) ----------------------
@@ -380,6 +386,12 @@ IF(NGNMI == 1)THEN
   CALL CNMIAD
 ENDIF
 
+!      ----- adjoint of Jc-dfi for NSTOP ------------------------------
+
+  IF(LJCDFI) THEN
+    IDIGLST =  2*NSTDFI
+    CALL EDIGFILAD(NSTEP, IDIGLST, RSTOSPA3, RSTOSPA2, RSTOSPA1, .TRUE.)
+  ENDIF
 
 !       ----- write-up of the gradient --------------------------------
 
@@ -456,7 +468,7 @@ DO JSTEP=NSTOP2-1,NSTAR2,-1
   LLSLOT=.FALSE.
 
   IF(ISDITS(NSTEP/NFRSDI) == 1.AND.MOD(NSTEP,NFRSDI) == 0) THEN
-    WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4AD '',I4)') NSTEP
+    WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4AD '',I4)')NSTEP
     CALL SPNORM(0)
   ENDIF
 
@@ -587,6 +599,14 @@ DO JSTEP=NSTOP2-1,NSTAR2,-1
     CALL ABOR1('CNT4AD, OBSOLETE NGMCOS')
   ENDIF
 
+!     .  3.1  Time filtering constraint based on digital filter is being computed
+!     .       Its contribution is added to SPA3, SPA2 and SPA1.
+
+  IF(LJCDFI) THEN
+    IDIGLST =  2*NSTDFI
+    CALL EDIGFILAD(JSTEP, IDIGLST, RSTOSPA3, RSTOSPA2, RSTOSPA1, .TRUE.)
+  ENDIF
+
 !       ----- write-up of the gradient --------------------------------
 
   IF (NCONF == 601.AND. LLMLPP) THEN
@@ -615,10 +635,10 @@ DO JSTEP=NSTOP2-1,NSTAR2,-1
         CALL PPFLUSH
         CALL PPCLOSE
         LTWGRA = .FALSE.
-!              FETCH GRADIENT WITH RESPECT TO STANDARD INNER-PRODUCT
+!  FETCH GRADIENT WITH RESPECT TO STANDARD INNER-PRODUCT
         CALL CAIN (ZVANA)
       ELSE
-!              WRITE GRADIENT WITH RESPECT TO IMPLICIT(STANDARD) INNER-PRODUCT
+!  WRITE GRADIENT WITH RESPECT TO IMPLICIT(STANDARD) INNER-PRODUCT
         LTWGRA = .TRUE.
         CLCONF(1:9)='A00000000'
         CALL STEPO(CLCONF)
@@ -629,7 +649,7 @@ DO JSTEP=NSTOP2-1,NSTAR2,-1
     ENDIF
   ENDIF
 
-!*       3.10.2 Signal SMS event for completion of post_processing
+!* 3.10.2 Signal SMS event for completion of post_processing
 
   IF(LLMLPP) THEN
     IF(NOUTTYPE /= 2) THEN

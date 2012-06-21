@@ -4,45 +4,45 @@ SUBROUTINE WRMLPPADM(CDCONF)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NTRJSH   ,NULHWF
-USE YOMCT0   , ONLY : NCONF    ,LCOORD   ,LNHDYN   ,LOBSC1   ,&
-            &LFBDAP   ,LOUTPUT  ,LRPLANE  ,LCANARI
+USE YOMCT0   , ONLY : NCONF    ,LCOORD   ,LNHDYN   ,LOBSC1   ,          &
+                    & LFBDAP   ,LOUTPUT  ,LRPLANE  ,LCANARI
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NDGLG    ,NDGSAL   ,NDGENL   ,NDLON    ,&
-            &NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,NPROMA   ,&
-            &NSPEC2G  ,NSPEC2   ,LGPUA    ,LSPQ     ,LSPL     ,&
-            &LSPI     ,NSEFRE   ,NFGPUA
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAL   ,NDGENL   ,NDLON    ,          &
+                    & NFLEVL   ,NFLEVG   ,NFTHER   ,NFPASS   ,NPROMA   ,&
+                    & NSPEC2G  ,NSPEC2   ,LGPUA    ,LSPQ     ,LSPL     ,&
+                    & LSPI     ,NSEFRE   ,NFGPUA   ,LSPO3
 USE YOMGC    , ONLY : GM
-USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,&
-            &NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVXP2    ,&
-            &NCOC     ,NCSS     ,NCSV     ,NCSN     ,NVSF     ,&
-            &NVCLIP   ,NVCLIV   ,NVDIAG   ,NVCAN
+USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,          &
+                    & NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVXP2    ,&
+                    & NCOC     ,NCSS     ,NCSV     ,NCSN     ,NVSF     ,&
+                    & NVCLIP   ,NVCLIV   ,NVDIAG   ,NVCAN
 USE YOMLAP   , ONLY : NVALUE   ,RLAPDI   ,RLAPIN
 USE YOMVV1   , ONLY : VVP00
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSPD    ,&
-            &SPSVD    ,SPSV     ,SPSP     ,SP5SP    ,SPOR
-USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,MYSETW   ,&
-            &NPTRLL   ,MYLEVS   ,NSTA     ,NONL     ,NBSETSP  ,&
-            &NPTRFLOFF,NSTROUT
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSPD    ,          &
+                    & SPSVD    ,SPSV     ,SPSP     ,SP5SP    ,SPOR
+USE YOMMP    , ONLY : MYPROC   ,MYSETV   ,MYSETW   ,                    &
+                    & NPTRLL   ,MYLEVS   ,NSTA     ,NONL     ,NBSETSP  ,&
+                    & NPTRFLOFF,NSTROUT
 USE YOMMPG   , ONLY : NPOSSP
 USE YOMDYN   , ONLY : SIDELP   ,SITLAF   ,SIDPHI   ,NLOSP
 USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMOP    , ONLY : NASPIO   ,NAGDIO   ,MAXFIELD ,NBGOUT   ,&
-            &NBSOUT   ,CFNHWF
+USE YOMOP    , ONLY : NASPIO   ,NAGDIO   ,MAXFIELD ,NBGOUT   ,          &
+                    & NBSOUT   ,CFNHWF
 USE YOMGEM   , ONLY : NSTAGP   ,NGPTOT   ,NBDYSZ
 USE YOMVAR   , ONLY : LTWGRA
 USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
-USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,&
-            &CSNOWG   ,CRESVR   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
-            &CVDIAG   ,CCANRI   ,NFLDPTP
+USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,          &
+                    & CSNOWG   ,CRESVR   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
+                    & CVDIAG   ,CCANRI   ,NFLDPTP
 USE YOMPPC   , ONLY : LRMLP    ,LRSUP
 USE YOMXFU   , ONLY : LXFU
 USE YOMCFU   , ONLY : LCUMFU
 USE YOMMCC   , ONLY : LMCC01
 USE YOMSENS  , ONLY : LGRVOL
 USE YOMIOS   , ONLY : NEXPBGP  ,NPCKFGP  ,NIOGPP
-USE YOMNMIA  , ONLY : LINITER
+USE YOMINI   , ONLY : LINITER
 
 #ifdef DOC
 
@@ -87,6 +87,9 @@ USE YOMNMIA  , ONLY : LINITER
 !         - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
 !        Modified 98-09-07 D. Giard (save grid-point fields - finalisation)
 !        Modified 98-09-10 C. Fischer change name of passive tracers
+!        Modified 99-07-06 A. Peuch Add ozone
+!        Modified 99-07-19 D. Giard (LINITER moved from YOMNMIA to YOMINI)
+!        Ryad El Khatib 99-07-29 Fix CFNHWF vs NSTROUT
 !     ------------------------------------------------------------------
 #endif
 
@@ -120,7 +123,7 @@ REAL_B :: ZDATA(NSEFRE)
 REAL_B, ALLOCATABLE :: ZGP(:,:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IBF, ICHUNKS, IDIMG, IDMOPL, IEF, IEND, IFCAN,&
+INTEGER_M :: IBF, ICHUNKS, IDIMG, IDMOPL, IEF, IEND, IFCAN, &
              &IFIELD, IFIELDST, IFIELM, IFIELM1, IFISBA, &
              &IFL, IFLD, IFLDSCH, IFTHER, II, IINC, IINDEX, &
              &IJUMP, IMAXFL, IMAXFLSGP, INBCSP, INBPDG, &
@@ -277,6 +280,10 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
     IF (LSPQ) THEN
       IFTHER=IFTHER+1
       CLHER(IFTHER)='HUMI.SPECIFIQUE '
+    ENDIF
+    IF (LSPO3) THEN
+      IFTHER=IFTHER+1
+      CLHER(IFTHER)='OZONE           '
     ENDIF
     IF (LSPL) THEN
       IFTHER=IFTHER+1
@@ -661,8 +668,8 @@ IF (LRSUP.AND.(LMPHYS.OR.LEPHYS).AND.&
     DO JC=1,IFCAN
       IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
         IF(CCANRI(JC) /= '                ') THEN
-          IF(CCANRI(JC) /= 'SURFANALYSISMASK'.AND.&
-           &CCANRI(JC) /= 'CLSINCR.HUMI2M  '     ) THEN
+          IF(CCANRI(JC) /= 'SURFANALYSISMASK'.AND. &
+            &CCANRI(JC) /= 'SURFSST.CLIM.   '     ) THEN
             INUMG=INUMG+1
             IFIELD=IFIELD+1
             IFIELM=IFIELD-IBF+1+IFIELM1
@@ -671,9 +678,9 @@ IF (LRSUP.AND.(LMPHYS.OR.LEPHYS).AND.&
             ILEV(INUMG)=0
             JNUMG=INUMG-NBSOUT
             IF (LRPLANE) THEN
-              IF (CCANRI(JC) == 'CLSVENT.ZONAL   '.OR.&
-               &CCANRI(JC) == 'CLSVENT.MERIDIEN'    ) &
-               &ZREALBUF(:,IFIELM)=ZREALBUF(:,IFIELM)*GM(:)
+              IF (CCANRI(JC) == 'CLSVENT.ZONAL   '.OR. &
+                & CCANRI(JC) == 'CLSVENT.MERIDIEN'    ) &
+              & ZREALBUF(:,IFIELM)=ZREALBUF(:,IFIELM)*GM(:)
             ENDIF
 !  Send grid point field
             IF (NAGDIO(1,JNUMG) /= MYPROC) THEN
@@ -914,27 +921,22 @@ ENDIF
 !     ------------------------------------------------------------------
 !*       10.    CLOSE FILES
 !              ------------
-IF (MYPROC <= NSTROUT) THEN      ! le processeur 1 ecrit CFNHWF
-
-  IF (LRFILAF.AND.MYPROC == 1) THEN
-    CALL LFILAF(IREP,NTRJSH,.FALSE.)
-  ENDIF
+IF (MYPROC <= NSTROUT) THEN
   IF (MYPROC == 1) THEN
+    IF (LRFILAF) THEN
+      CALL LFILAF(IREP,NTRJSH,.FALSE.)
+    ENDIF 
     CALL FAIRME(IREP,NTRJSH,'KEEP')
+    IF ((NSTEP >= 0).AND.(CDCONF == 'A'.OR.CDCONF == 'F'.OR.&
+     &CDCONF == 'P'.OR.CDCONF == 'X')) THEN
+      OPEN (UNIT=NULHWF,FILE=CFNHWF,FORM='FORMATTED')
+      REWIND(NULHWF)
+      WRITE(CLINC,'(I4.4)') IINC
+      WRITE(NULHWF,'(A4)') CLINC
+      CLOSE(UNIT=NULHWF,STATUS='KEEP')
+    ENDIF   
   ELSE
     CALL FAIRME(IREP,NTRJSH,'DELETE')
-  ENDIF
-
-!*      Fichier increment
-
-
-  IF ((NSTEP >= 0).AND.(CDCONF == 'A'.OR.CDCONF == 'F'.OR.&
-   &CDCONF == 'P'.OR.CDCONF == 'X')) THEN
-    OPEN (UNIT=NULHWF,FILE=CFNHWF,FORM='FORMATTED')
-    REWIND(NULHWF)
-    WRITE(CLINC,'(I4.4)') IINC
-    WRITE(NULHWF,'(A4)') CLINC
-    CLOSE(UNIT=NULHWF,STATUS='KEEP')
   ENDIF
 ENDIF
 

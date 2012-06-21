@@ -26,7 +26,8 @@ NAMELIST/NAMCT0/LCRAYPVP,LMLTSK,LNOR,LFDBOP,LMPLOT,LGRBOP,LFBDAP &
               &,LIOSSU,LIOSCF,LIOSXF,LIOSUA,LGPOROG,LOLDPP &
               &,LBLEND,NI0,NI1 &
               &,LREFGEN,LRETC,LWRTC,LNEWFFT,LVSLWBC,LRADVTORO &
-              &,LRETCFOU,LWRTCFOU,LRFOUTCNORM,LRGPTCNORM
+              &,LRETCFOU,LWRTCFOU,LRFOUTCNORM,LRGPTCNORM &
+              &,LTRAJNH
 
 !     ------------------------------------------------------------------
 

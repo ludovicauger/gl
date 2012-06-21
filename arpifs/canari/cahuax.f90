@@ -2,8 +2,6 @@ SUBROUTINE CAHUAX(KPROMA,KNBPT,KTASK,PTT,PQT,PSFL,PSFLN,POLDT,&
                   &PGELAT,PGELAM,PCAGUE,PESIG,PSGHUM)
 !****-------------------------------------------------------------------
 !****   CAHUAX : ROUTINE GERANT L'EXECUTION DE L'ANALYSE D'HUMIDITE
-!****   ------
-!****  Auteurs :   C.BLONDIN 03/90, PM 05/92, VC 03/93,08/93,08/94
 !****-------------------------------------------------------------------
 !***  ROUTINES APPELANTES: - CAPOTX -
 !***  -------------------
@@ -61,7 +59,7 @@ INTEGER_M :: KTASK
 REAL_B :: PQT(KPROMA,NFLEVG), PTT(KPROMA,NFLEVG), POLDT(KNBPT,NFLEVG)
 REAL_B :: PSFL(KNBPT,NFLEVG), PSFLN(KNBPT,NFLEVG)
 REAL_B :: PGELAT(KNBPT), PGELAM(KNBPT), PCAGUE(2,KNBPT)
-REAL_B :: PESIG(2*NFLEVG+1,KNBPT), PSGHUM(NFLEVG,KNBPT)
+REAL_B :: PESIG(2*NFLEVG+5,KNBPT), PSGHUM(NFLEVG,KNBPT)
 
 !     INM    : NOMBRE DE PREDICTEURS PAR TYPE DE PREDICTANT.
 !     INBPR  : NOMBRE DE PREDICTEURS PAR VERTICALES D'ANALYSE.
@@ -175,8 +173,11 @@ DO JLEV = 1 , INBPV
     RCASIG(JROF,ILEVI+JLEV,KTASK) =&
      &ZSIGA(JROF+KNBPT*(JLEV-1)) / ZSIGPS(JROF+KNBPT*(JLEV-1))
     PSGHUM(ILEVI+JLEV,JROF)=ZSIGA(JROF+KNBPT*(JLEV-1))
-
-    ZOLDT = POLDT(JROF,ILEVI+JLEV)
+! if there is a observation POLDT is consitent with the OMG computation
+! but if there is no observation to keep Hu seem worse than to keep Q
+! (work of Mehdi Elabed introduced like that by Vincent Casse)
+    ZOLDT = (_ONE_ -RCASIG(JROF,ILEVI+JLEV,KTASK)) * POLDT(JROF,ILEVI+JLEV)&
+          &+        RCASIG(JROF,ILEVI+JLEV,KTASK)  * PTT(JROF,ILEVI+JLEV)
     ZT    = PTT(JROF,ILEVI+JLEV)
     ZQ    = PQT(JROF,ILEVI+JLEV)
     ZPRESS= PSFL(JROF,ILEVI+JLEV)

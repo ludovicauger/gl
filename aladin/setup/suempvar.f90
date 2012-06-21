@@ -1,0 +1,139 @@
+SUBROUTINE SUEMPVAR
+
+!**** *SUEMPVAR * - Routine to initialize parallel environment
+!                   for distribution along (0:NSMAX) in 3D-VAR
+
+!     Purpose.
+!     --------
+!           Initialize yemmpvar common block variables
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUEMPVAR *
+
+!        Explicit arguments :  none
+!        --------------------
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.   NONE.
+!     ----------
+
+!     Reference.
+!     ----------
+!        METEO-FRANCE Research Department documentation of the ALADIN
+
+!     Author.
+!     -------
+!        Claude Fischer *Meteo-France*
+
+!     Modifications.
+!     --------------
+!        Original : 99-06-10
+!     ------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMMP    , ONLY : MYSETW
+USE YOMDIM   , ONLY : NSMAX
+USE YOMCT0   , ONLY : NPRINTLEV ,NPRTRW    ,LOUTPUT
+USE YEMMPVAR , ONLY : NEPROCN   ,NUEMP     ,MYENS     ,NUEMPP    ,&
+               &NEALLNS   ,NEPTRNS
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IK, IL, IND, JA, JN, JNLOC, JJ
+INTEGER_M :: IC(NPRTRW), IMYNS(NSMAX+1)
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLP
+
+!  Allocate pointer arrays used in this routine
+
+ALLOCATE(NUEMPP(NPRTRW))
+ALLOCATE(NEPROCN(0:NSMAX))
+ALLOCATE(NEALLNS(NSMAX+1))
+ALLOCATE(NEPTRNS(NPRTRW))
+
+!*       1.    Initialize partitioning of wave numbers to PEs
+!              ----------------------------------------------
+
+NUEMPP(:) = 0
+IC(:) = 0
+
+IL = 1
+IND = 1
+IK  = 0
+DO JN=0,NSMAX
+  IK = IK + IND
+  IF (IK > NPRTRW) THEN
+    IK = NPRTRW
+    IND = -1
+  ELSEIF (IK < 1) THEN
+    IK = 1
+    IND = 1
+  ENDIF
+  NEPROCN(JN) = IK
+  NUEMPP(IK) = NUEMPP(IK)+1
+  IF (IK == MYSETW) THEN
+    IMYNS(IL) = JN
+    IL = IL+1
+  ENDIF
+ENDDO
+NUEMP = NUEMPP(MYSETW)
+NEPTRNS(1) = 1
+DO JA=2,NPRTRW
+  NEPTRNS(JA) = NEPTRNS(JA-1)+NUEMPP(JA-1)
+ENDDO
+
+DO JN=0,NSMAX
+  NEALLNS(IC(NEPROCN(JN))+NEPTRNS(NEPROCN(JN))) = JN
+  IC(NEPROCN(JN))=IC(NEPROCN(JN))+1
+ENDDO
+
+ALLOCATE(MYENS(NUEMP))
+MYENS(:)=-999
+
+DO JNLOC=1,NUEMP
+  MYENS(JNLOC)=IMYNS(JNLOC)
+ENDDO
+
+!*       2. Printouts
+!           ---------
+
+LLP=LOUTPUT.AND.(NPRINTLEV>=0)
+IF (LLP) THEN
+  WRITE(NULOUT,'(/'' OUTPUT FROM ROUTINE SUEMPVAR :''/)')
+  WRITE(NULOUT,9) 'NEPROCN ',SIZE(NEPROCN),SHAPE(NEPROCN)
+  WRITE(NULOUT,9) 'NUEMPP  ',SIZE(NUEMPP),SHAPE(NUEMPP)
+  WRITE(NULOUT,9) 'NEALLNS ',SIZE(NEALLNS),SHAPE(NEALLNS)
+  WRITE(NULOUT,9) 'NEPTRNS ',SIZE(NEPTRNS),SHAPE(NEPTRNS)
+  WRITE(NULOUT,9) 'MYENS   ',SIZE(MYENS),SHAPE(MYENS)
+
+  WRITE(NULOUT,'('' NUEMP :'',1X,I4)') NUEMP
+  WRITE(NULOUT,'('' NUEMPP '')')
+  WRITE(NULOUT,'(20(1X,I4))')(NUEMPP(JJ),JJ=1,NPRTRW)
+  IF (NPRINTLEV >= 1) THEN
+    WRITE(NULOUT,'('' NEPROCN '')')
+    WRITE(NULOUT,'(20(1X,I4))')(NEPROCN(JJ),JJ=0,NSMAX)
+    WRITE(NULOUT,'('' NEALLNS '')')
+    WRITE(NULOUT,'(30(1X,I3))')(NEALLNS(JJ),JJ=1,NSMAX+1)
+    WRITE(NULOUT,'('' NEPTRNS '')')
+    WRITE(NULOUT,'(20(1X,I4))')(NEPTRNS(JJ),JJ=1,NPRTRW)
+    WRITE(NULOUT,'('' MYENS '')')
+    WRITE(NULOUT,'(30(1X,I3))')(MYENS(JJ),JJ=1,NUEMP)
+  ENDIF
+ENDIF
+
+9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+RETURN
+END SUBROUTINE SUEMPVAR

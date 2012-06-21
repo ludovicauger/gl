@@ -5,7 +5,7 @@ SUBROUTINE SUEJBCOV
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMCT0   , ONLY : LELAM
-USE YOMJG    , ONLY : LNONSEP  ,LSTABAL  ,NJBVERB   ,LJBTEST ,LJBENER
+USE YOMJG    , ONLY : LNONSEP  ,LSTABAL  ,NJBVERB   ,LJBTEST 
 USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
@@ -39,6 +39,7 @@ USE YOMLUN   , ONLY : NULOUT
 !     ---------------
 !     97-11-?? Original
 !     98-04-20 : M. Siroka : adaptation of new Jb
+!     99-07-06 : M. Siroka : cleanning NONSEP93
 !     ------------------------------------------------------------------
 #endif
 
@@ -50,9 +51,8 @@ IMPLICIT NONE
 !       Shall depend only on namelist variables
 CHARACTER CLJBTYPE*10
 !       Covariance matrices for each parameter :
-REAL_B,ALLOCATABLE :: ZCOVTPS(:,:,:)    ! (T,Ps) for diagnostics
-REAL_B,ALLOCATABLE :: ZCOVP(:,:,:)      ! Balanced mass
-REAL_B,ALLOCATABLE :: ZCOVU(:,:,:)      ! Unbalanced mass
+REAL_B,ALLOCATABLE :: ZCOVTPS(:,:,:)    ! (T,Ps)
+REAL_B,ALLOCATABLE :: ZCOVP(:,:,:)      ! Vorticity
 REAL_B,ALLOCATABLE :: ZCOVD(:,:,:)      ! Divergence
 REAL_B,ALLOCATABLE :: ZCOVQ(:,:,:)      ! Specific humidity
 
@@ -64,17 +64,7 @@ REAL_B,ALLOCATABLE :: ZCOVQ(:,:,:)      ! Specific humidity
 
 !           1.1 Select and describe type of Jb configuration
 
-IF (LNONSEP .AND. .NOT.LSTABAL .AND. .NOT.LJBENER) THEN
-  CLJBTYPE='NONSEP93'
-  WRITE(NULOUT,*) ' Using non-separable formulation ',CLJBTYPE
-  WRITE(NULOUT,*) ' developed at ECMWF in 1993 ',&
-   &'by F. Rabier, E. Andersson, T. McNally'
-  WRITE (NULOUT,*)&
-   &' IN ALADIN THIS OPTION IS DEVELOPED AS FIRST TRIAL, BUT &
-   &SHOULD DISAPPEAR IN CASE OF PROPERLY WORKING STABAL96'
-!        CALL ABOR1 (' ABORT CALLED IN SUEJBCOV ')
-
-ELSEIF (LNONSEP .AND. LSTABAL) THEN
+IF (LNONSEP .AND. LSTABAL) THEN
   CLJBTYPE='STABAL96'
   WRITE(NULOUT,*) ' Using stat balance formulation ',CLJBTYPE
   WRITE(NULOUT,*) ' developed at ECMWF in 1996 ','by J. Derber'
@@ -82,23 +72,18 @@ ELSEIF (LNONSEP .AND. LSTABAL) THEN
    &' REMARK: THIS WILL BE THE ONLY VALID OPTION FOR Jb IN &
    &IN THE FUTURE ALADIN'
 ELSE
-  CLJBTYPE='SEP91'
-  WRITE(NULOUT,*) ' Using separable formulation ',CLJBTYPE
-  WRITE(NULOUT,*) ' developed at ECMWF in 1991 ',&
-   &' by W. Heckley, J.-N. Thepaut, P. Courtier'
-  CALL ABOR1('SUJBCOV:Jb option no longer implemented (no SUVPECM)')
+  CALL ABOR1('SUEJBCOV: other Jb option than STABAL96 not implemented')
 ENDIF
 
 !     Insert above your favourite Jb configuration
 
 !          1.2 Allocate work arrays
 
-IF ((CLJBTYPE == 'NONSEP93').OR.(CLJBTYPE == 'STABAL96')    ) THEN
+IF (CLJBTYPE == 'STABAL96') THEN
 !       covariances are function of total wavenumber n
 !        they are function of efficient wavenumber k*
   ALLOCATE (ZCOVTPS(NFLEVG+1,NFLEVG+1,0:NSMAX))
   ALLOCATE (ZCOVP(NFLEVG,NFLEVG,0:NSMAX))
-  ALLOCATE (ZCOVU(NFLEVG,NFLEVG,0:NSMAX))
   ALLOCATE (ZCOVD(NFLEVG,NFLEVG,0:NSMAX))
   ALLOCATE (ZCOVQ(NFLEVG,NFLEVG,0:NSMAX))
 ELSE
@@ -108,11 +93,8 @@ ENDIF
 !     Read data from ad hoc files for model geometry & variables
 !     Also compute the P->(T,Ps) operator when converting covTPs into covP
 
-IF (CLJBTYPE == 'NONSEP93') THEN
-  CALL SUEJBDAT(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
-   &SIZE(ZCOVP,1),SIZE(ZCOVP,3))
-ELSEIF (CLJBTYPE == 'STABAL96') THEN
-  CALL SUEJBDAT96(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,&
+IF (CLJBTYPE == 'STABAL96') THEN
+  CALL SUEJBDAT96(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,&
    &ZCOVQ,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
 ENDIF
 
@@ -120,10 +102,10 @@ ENDIF
 !        2. Set up error covariance operator
 
 !     Set up main correlation operator (spectral)
-CALL SUEJBCOR(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
+CALL SUEJBCOR(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
              &SIZE(ZCOVP,1),SIZE(ZCOVP,3))
-!     Set up standard error operator (gridpoint)
-CALL SUEJBSTD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVU,ZCOVD,ZCOVQ,&
+!     Set up standard error operator 
+CALL SUEJBSTD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,ZCOVD,ZCOVQ,&
              &SIZE(ZCOVP,1),SIZE(ZCOVP,3))
 !     Set up balance constraints (multivariate correlations)
 CALL SUEJBBAL(CLJBTYPE,NJBVERB)
@@ -145,10 +127,9 @@ CALL SUEJBMOD(CLJBTYPE,NJBVERB,ZCOVTPS,ZCOVP,SIZE(ZCOVP,1),SIZE(ZCOVP,3))
 !     Rewrite useful data files
 !ms      CALL SUEJBWRIT
 
-IF ((CLJBTYPE == 'NONSEP93').OR.(CLJBTYPE == 'STABAL96')    ) THEN
+IF ((CLJBTYPE == 'STABAL96')    ) THEN
   DEALLOCATE (ZCOVTPS)
   DEALLOCATE (ZCOVP)
-  DEALLOCATE (ZCOVU)
   DEALLOCATE (ZCOVD)
   DEALLOCATE (ZCOVQ)
 ENDIF

@@ -7,6 +7,8 @@ SUBROUTINE CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,PGP,PGELAT,PGELAM,PGEMU)
 !****                            et/ou d'humidite pour les increments utilises
 !****                            pour l'analyse de l'eau du sol
 !****      Mod : D. Giard  03/99 ACSOL -> ACSOLW
+!****            E. Bazile , F. Bouyssel : Remplacement du logique LLLACW par
+!****                une fonction continue ZDACW (LSOLV).
 !****-------------------------------------------------------------------
 !**  BUT : INITIALISE LES CHAMPS DE SURFACE PROGNOSTIQUES
 !**  ---
@@ -56,38 +58,34 @@ SUBROUTINE CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,PGP,PGELAT,PGELAM,PGEMU)
 USE YOMDPHY  , ONLY : NGP      ,NCSS
 USE YOMCST   , ONLY : RPI      ,RTT
 USE YOMPHY   , ONLY : LSOLV    ,LFGEL
-USE YOMPHY1  , ONLY : SODELX   ,GCONV    ,RD1      ,RTINER   ,&
-            &WCRIN    ,WPMX     ,WSMX     ,NTVGLA
+USE YOMPHY1  , ONLY : SODELX   ,GCONV    ,RD1      ,RTINER   ,          &
+                    & WCRIN    ,WPMX     ,WSMX     ,NTVGLA
 USE YOMDAG   , ONLY : NECHGU
 USE QACLIM   , ONLY : LCLIM
-USE QACTEX   , ONLY : LAESNM   ,LAEICS   ,RCLIMCA  ,RCLISST  ,RLISWS
-USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,&
-            &VGAH2    ,VGAH3    ,VGBT1    ,VGBT2    ,VGBT3    ,&
-            &VGBH1    ,VGBH2    ,VGBH3    ,VGCT1    ,VGCT2    ,&
-            &VGCH1    ,VGCH2    ,SIGT2MP  ,SIGHP1   ,SIGHP2   ,&
-            &SIGT2MR  ,SIGH2MR  ,&
-            &ADWR     ,NLISSEW  ,LSGOBS   ,LIMVEG   ,MINDJ    ,&
-            &V10MX    ,SPRECIP  ,SWFC     ,LHUMID   ,LISSEW   ,&
-            &SIGT2MO  ,SIGH2MO  ,ANEBUL   ,NNEBUL   ,SNEIGT   ,&
-            &NNEIGT   ,SNEIGW   ,NNEIGW   ,SCOEFT   ,SCOEFH   ,&
-            &RCLIMTS  ,RCLIMTP  ,RCLIMWS  ,RCLIMWP  ,RCLIMN   ,&
-            &RCLIMV   ,SEVAP    ,SICE
-USE PTRGP0   , ONLY : MXTRP20  ,MTSLNU0  ,MQLINU0  ,MFSNNU0  ,&
-            &MTRENU0  ,MWRENU0  ,MCANRI0
-USE PTRGPD   , ONLY : MVFZ0F   ,MVFITM   ,MVFVEG   ,MVVIVEG  ,&
-            &MVVRSMIN ,MVVARG   ,MVVSAB   ,MVVD2    ,MVVLAI   ,&
-            &MVXTSC   ,MVXSNO   ,MVXPWS   ,MVXPWP   ,MVXTPC
-
+USE QACTEX   , ONLY : LAESNM   ,LAEICS   ,RCLIMCA  ,RCLISST
+USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,          &
+                    & VGAH2    ,VGAH3    ,VGBT1    ,VGBT2    ,VGBT3    ,&
+                    & VGBH1    ,VGBH2    ,VGBH3    ,VGCT1    ,VGCT2    ,&
+                    & VGCH1    ,VGCH2    ,SIGT2MP  ,SIGHP1   ,SIGHP2   ,&
+                    & SIGT2MR  ,SIGH2MR  ,                              &
+                    & ADWR     ,NLISSEW  ,LSGOBS   ,LIMVEG   ,MINDJ    ,&
+                    & V10MX    ,SPRECIP  ,SWFC     ,LHUMID   ,LISSEW   ,&
+                    & SIGT2MO  ,SIGH2MO  ,ANEBUL   ,NNEBUL   ,SNEIGT   ,&
+                    & NNEIGT   ,SNEIGW   ,NNEIGW   ,SCOEFT   ,SCOEFH   ,&
+                    & RCLIMTS  ,RCLIMTP  ,RCLIMWS  ,RCLIMWP  ,RCLIMN   ,&
+                    & RCLIMV   ,SEVAP    ,SICE
+USE PTRGP0   , ONLY : MXTRP20  ,MTSLNU0  ,MQLINU0  ,MFSNNU0  ,          &
+                    & MTRENU0  ,MWRENU0  ,MCANRI0
+USE PTRGPD   , ONLY : MVFZ0F   ,MVFITM   ,MVFVEG   ,MVVIVEG  ,          &
+                    & MVVRSMIN ,MVVARG   ,MVVSAB   ,MVVD2    ,MVVLAI   ,&
+                    & MVXTSC   ,MVXSNO   ,MVXPWS   ,MVXPWP   ,MVXTPC
 
 IMPLICIT NONE
-
 
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KNBPT
 INTEGER_M :: KPROMA
 INTEGER_M :: KTASK
-
-
 
 REAL_B :: PGP (KPROMA,NGP), PGEMU(KNBPT)
 REAL_B :: PT2INC(KNBPT), PH2INC(KNBPT), PGELAM(KNBPT), PGELAT(KNBPT)
@@ -99,18 +97,17 @@ REAL_B :: ZWSMX(KPROMA), ZWPMX(KPROMA), ZWPI(KPROMA), ZWSAT(KPROMA)
 INTEGER_M :: IDJ, IH, JROF
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLDHMT, LLLACW
+LOGICAL :: LLDHMT
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCLIM, ZCLIMCA, ZCOEF, ZCWPH, ZCWPT, ZCWSH,&
-          &ZCWST, ZDW, ZECHGU, ZEPS, ZEPW, ZEVAP, ZGEL, &
-          &ZH2D, ZHEFF, ZHSA, ZHSP, ZLAISRS, ZMSN, ZNEIG, &
-          &ZPDN, ZPDS, ZPDT, ZPRECIP, ZSNA, ZSNC, ZT2D, &
-          &ZTEFF, ZTINER, ZTPC, ZTSC, ZV10M, ZVEG, ZWP, &
-          &ZWPA, ZWPC, ZWPD, ZWPD1, ZWPD2, ZWPDX, ZWPMIN, &
-          &ZWPR, ZWSA, ZWSC, ZWSD, ZWSD1, ZWSD2, ZWSMSPI, &
-          &ZWSR, ZZH, ZZT
-
+        & ZCWST, ZDW, ZECHGU, ZEPS, ZEPW, ZEVAP, ZGEL, &
+        & ZH2D, ZHEFF, ZHSA, ZHSP, ZLAISRS, ZMSN, ZNEIG, &
+        & ZPDN, ZPDS, ZPDT, ZPRECIP, ZSNA, ZSNC, ZT2D, &
+        & ZTEFF, ZTINER, ZTPC, ZTSC, ZV10M, ZVEG, ZWP, &
+        & ZWPA, ZWPC, ZWPD, ZWPD1, ZWPD2, ZWPDX, ZWPMIN, &
+        & ZWPR, ZWSA, ZWSC, ZWSD, ZWSD1, ZWSD2, ZWSMSPI, &
+        & ZWSR, ZZH, ZZT, ZDACW
 
 #include "fctveg.h"
 
@@ -138,21 +135,21 @@ IF ( LSOLV ) THEN
     ENDIF
   ENDDO
   LLDHMT = .FALSE.
-  CALL ACSOLW(1,KNBPT,KPROMA,PGP(1,MVVARG),PGP(1,MVVD2),&
-   &PGP(1,MVFITM),ZIVEG,PGP(1,MVVSAB),LLDHMT,&
-   &ZWFC, ZWPMX, ZWSAT, ZWSMX, ZWWILT,'ACSOLW ')
+  CALL ACSOLW (1,KNBPT,KPROMA,PGP(1,MVVARG),PGP(1,MVVD2), &
+             & PGP(1,MVFITM),ZIVEG,PGP(1,MVVSAB),LLDHMT, &
+             & ZWFC, ZWPMX, ZWSAT, ZWSMX, ZWWILT,'ACSOLW ')
 ENDIF
 
 !*   1.3  Diagnostics sur les champs du guess
 
-CALL CACDGU(KTASK, 'TS GUESS        ',38, PGP(1,MTRENU0),&
-            &KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
-CALL CACDGU(KTASK, 'TP GUESS        ',41, PGP(1,MTSLNU0),&
-            &KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
-CALL CACDGU(KTASK, 'WS GUESS        ',44, PGP(1,MWRENU0),&
-            &KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
-CALL CACDGU(KTASK, 'WP GUESS        ',47, PGP(1,MQLINU0),&
-            &KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+CALL CACDGU (KTASK, 'TS GUESS        ',38, PGP(1,MTRENU0), &
+           & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+CALL CACDGU (KTASK, 'TP GUESS        ',41, PGP(1,MTSLNU0), &
+           & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+CALL CACDGU (KTASK, 'WS GUESS        ',44, PGP(1,MWRENU0), &
+           & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+CALL CACDGU (KTASK, 'WP GUESS        ',47, PGP(1,MQLINU0), &
+           & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
 
 !**---------------------------------------------------------------------
 !**  - 2 - Calcul des champs analyses.
@@ -166,7 +163,6 @@ DO JROF = 1 , KNBPT
   ZITP(JROF) = PGP(JROF,MTSLNU0)
   ZIWS(JROF) = PGP(JROF,MWRENU0)
   ZIWP(JROF) = PGP(JROF,MQLINU0)
-  ZWPI(JROF) = _ZERO_
   ZVEG       = PGP(JROF,MVFVEG)
   ZNEIG      = MAX(_ZERO_,PGP(JROF,MFSNNU0)/(PGP(JROF,MFSNNU0)+WCRIN))
   IH = 0
@@ -185,26 +181,31 @@ DO JROF = 1 , KNBPT
 ! calcul du temps solaire local utile
       IF ( LSOLV ) THEN
         ZV10M=SQRT(PGP(JROF,MCANRI0+5)**2+PGP(JROF,MCANRI0+6)**2)
-        ZPRECIP = PGP(JROF,MXTRP20  )+ PGP(JROF,MXTRP20+1)&
-         &+ PGP(JROF,MXTRP20+2)+ PGP(JROF,MXTRP20+3)
+        ZPRECIP = PGP(JROF,MXTRP20  )+ PGP(JROF,MXTRP20+1) &
+              & + PGP(JROF,MXTRP20+2)+ PGP(JROF,MXTRP20+3)
         CALL TSL(IH,IDJ,PGELAT(JROF),PGELAM(JROF),PGEMU(JROF))
-        LLLACW =      NINT(ZIVEG(JROF)) /= NTVGLA &
-         &.AND. IH > 0.AND. IDJ >= MINDJ &
-         &.AND. ZV10M < V10MX .AND. ZPRECIP <= SPRECIP &
-         &.AND. PGP(JROF,MXTRP20+5) < ZEVAP &
-         &.AND. ZWPI(JROF) <= SICE
+        ZDACW = MIN(_ONE_,MAX(_ZERO_,ABS(REAL(NINT(ZIVEG(JROF))-NTVGLA,JPRB))))&
+         &    * MIN(_ONE_,MAX(_ZERO_,REAL(IH,JPRB)))&
+         &    * MIN(_ONE_,MAX(_ZERO_,REAL(IDJ,JPRB)/REAL(MINDJ,JPRB)))&
+         &    * MIN(_ONE_,MAX(_ZERO_,_ONE_-ZV10M/(V10MX+ZEPS)))&
+         &    * MIN(_ONE_,MAX(_ZERO_,_ONE_-ZPRECIP/(SPRECIP+ZEPS)))&
+         &    * MIN(_ONE_,MAX(_ZERO_,PGP(JROF,MXTRP20+5)/ZEVAP))&
+         &    * MIN(_ONE_,MAX(_ZERO_,_ONE_-ZWPI(JROF)/SICE))
+!
+! coefficients : dependance par rapport a la nebulosite
+          IF ( ANEBUL > ZEPS ) THEN
+            ZPDN=_ONE_-ANEBUL*(PGP(JROF,MXTRP20+4)/ZECHGU)**NNEBUL
+          ELSE
+            ZPDN=_ONE_
+          ENDIF
+          ZDACW = ZDACW * ZPDN
       ELSE
-        LLLACW = .TRUE.
+        ZDACW = _ZERO_
       ENDIF
 
 ! increments de temperature et d'humidite relative a 2m utiles
       ZT2D = PT2INC(JROF)
-      IF ( RLISWS > _ZERO_ .AND. RLISWS <= _ONE_ ) THEN
-        ZH2D = (_ONE_-RLISWS)*PH2INC(JROF)+RLISWS*PGP(JROF,MCANRI0+7)
-      ELSE
-        ZH2D = PH2INC(JROF)
-      ENDIF
-      PGP(JROF,MCANRI0+7) = ZH2D
+      ZH2D = PH2INC(JROF)
 
 !*   2.1  Analyse de temperature
 
@@ -228,7 +229,6 @@ DO JROF = 1 , KNBPT
 !*   2.2  Analyse d'humidite par interpolation optimale pour ISBA
 
       IF ( LSOLV ) THEN
-        IF ( LLLACW ) THEN
 
 ! coefficients : dependance principale par rapport a la vegetation
           ZLAISRS = PGP(JROF,MVVLAI)/MAX(_ONE_,PGP(JROF,MVVRSMIN))
@@ -242,21 +242,15 @@ DO JROF = 1 , KNBPT
 
 ! coefficients : dependance par rapport aux erreurs d'observation
           IF ( LSGOBS ) THEN
-            ZZT = G(SIGH2MO/SIGH2MP(IH,ZVEG),SIGT2MO/SIGT2MP(IH))&
-             &/ G(SIGH2MR/SIGH2MP(IH,ZVEG),SIGT2MR/SIGT2MP(IH))
-            ZZH = G(SIGT2MO/SIGT2MP(IH),SIGH2MO/SIGH2MP(IH,ZVEG))&
-             &/ G(SIGT2MR/SIGT2MP(IH),SIGH2MR/SIGH2MP(IH,ZVEG))
+            ZZT = G(SIGH2MO/SIGH2MP(IH,ZVEG),SIGT2MO/SIGT2MP(IH)) &
+              & / G(SIGH2MR/SIGH2MP(IH,ZVEG),SIGT2MR/SIGT2MP(IH))
+            ZZH = G(SIGT2MO/SIGT2MP(IH),SIGH2MO/SIGH2MP(IH,ZVEG)) &
+              & / G(SIGT2MR/SIGT2MP(IH),SIGH2MR/SIGH2MP(IH,ZVEG))
           ELSE
             ZZT=_ONE_
             ZZH=_ONE_
           ENDIF
 
-! coefficients : dependance par rapport a la nebulosite
-          IF ( ANEBUL > ZEPS ) THEN
-            ZPDN=_ONE_-ANEBUL*(PGP(JROF,MXTRP20+4)/ZECHGU)**NNEBUL
-          ELSE
-            ZPDN=_ONE_
-          ENDIF
 
 ! coefficients : dependance par rapport a la couverture neigeuse
           IF (NNEIGW <= 0.OR. ZNEIG < ZEPS) THEN
@@ -266,23 +260,24 @@ DO JROF = 1 , KNBPT
           ELSE
             ZPDS= (_ONE_- MIN(ZNEIG,SNEIGW)/SNEIGW)**NNEIGW
           ENDIF
+          ZDACW = ZDACW * ZPDS
 
 ! calcul des increments bruts pour ws=Ws/ds/ro, wp=Wp/dp/ro
 ! coefficients finaux
-          ZCWST = ZCWST * ZDW * ZZT * ZPDN * ZPDS
-          ZCWSH = ZCWSH * ZDW * ZZH * ZPDN * ZPDS
-          ZCWPT = ZCWPT * ZDW * ZZT * ZPDN * ZPDS
-          ZCWPH = ZCWPH * ZDW * ZZH * ZPDN * ZPDS
+          ZCWST = ZCWST * ZDW * ZZT * ZDACW
+          ZCWSH = ZCWSH * ZDW * ZZH * ZDACW
+          ZCWPT = ZCWPT * ZDW * ZZT * ZDACW
+          ZCWPH = ZCWPH * ZDW * ZZH * ZDACW
 ! limitation eventuelle des increments de T2m et H2m
 ! limitation de la valeur absolue des increments
           IF (SIGT2MO < _ZERO_) ZT2D=MAX(SIGT2MO,MIN(-SIGT2MO,ZT2D))
           IF (SIGH2MO < _ZERO_) ZH2D=MAX(SIGH2MO,MIN(-SIGH2MO,ZH2D))
 ! retrait du biais moyen
 ! soustraction du biais moyen si SCOEF(T/H) <> 1
-          PGP(JROF,MCANRI0+11)=&
-           &PGP(JROF,MCANRI0+11)*(_ONE_-SCOEFT)+ZT2D*SCOEFT
-          PGP(JROF,MCANRI0+12)=&
-           &PGP(JROF,MCANRI0+12)*(_ONE_-SCOEFH)+ZH2D*SCOEFH
+          PGP(JROF,MCANRI0+11)= &
+               & PGP(JROF,MCANRI0+11)*(_ONE_-SCOEFT)+ZT2D*SCOEFT
+          PGP(JROF,MCANRI0+12)= &
+               & PGP(JROF,MCANRI0+12)*(_ONE_-SCOEFH)+ZH2D*SCOEFH
           ZTEFF = ZT2D - PGP(JROF,MCANRI0+11)
           ZHEFF = ZH2D - PGP(JROF,MCANRI0+12)
 ! si le biais courant est inferieur au biais moyen on le met a zero
@@ -343,22 +338,13 @@ DO JROF = 1 , KNBPT
               ZWSD = MAX(ZWSD1,MIN(ZWSD2,ZWSD))
             ENDIF
           ENDIF
-        ELSE
-! conditions locales d'analyse de surface non satisfaites
-          ZWSD = _ZERO_
-          ZWPD = _ZERO_
-        ENDIF
 
 ! lissage des increments d'analyse de wp
         IF ( LISSEW ) THEN
           ZWPDX = ZWPD
           IF ( NLISSEW >= 3 ) THEN
-            IF (LLLACW) THEN
-              ZWPD =.25_JPRB*(PGP(JROF,MCANRI0+10)+PGP(JROF,MCANRI0+9)+&
-               &PGP(JROF,MCANRI0+8)+ZWPDX)
-            ELSE
-              ZWPD=_ZERO_
-            ENDIF
+            ZWPD =.25_JPRB*(PGP(JROF,MCANRI0+10)+PGP(JROF,MCANRI0+9)+&
+                  &PGP(JROF,MCANRI0+8)+ZWPDX)
           ELSE
             ZWPD = _ZERO_
           ENDIF
@@ -452,10 +438,10 @@ DO JROF = 1 , KNBPT
 
 !*   2.5  Rappel de SST, sur mer
 
-  ELSEIF ( PGP(JROF,MVFITM) <= _HALF_ .AND.&
-   &RCLISST /= _ZERO_           .AND. LCLIM ) THEN
-    PGP(JROF,MTRENU0) = (_ONE_-RCLISST)*PGP(JROF,MTRENU0)&
-     &+   RCLISST   *PGP(JROF,MVXTSC)
+  ELSEIF ( PGP(JROF,MVFITM) <= _HALF_ .AND. &
+        &  RCLISST /= _ZERO_          .AND. LCLIM ) THEN
+    PGP(JROF,MTRENU0) = (_ONE_-RCLISST)*PGP(JROF,MTRENU0) &
+                    & +        RCLISST *PGP(JROF,MCANRI0+7)
     PGP(JROF,MTSLNU0) = PGP(JROF,MTRENU0)
   ENDIF
 
@@ -474,25 +460,25 @@ ENDDO
 
 !*   3.1  Champs bruts
 
-CALL CACDGU(KTASK, 'TS ANALYSE      ',39, PGP(1,MTRENU0),&
-            &KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
-CALL CACDGU(KTASK, 'TP ANALYSE      ',42, PGP(1,MTSLNU0),&
-            &KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
-CALL CACDGU(KTASK, 'WS ANALYSE      ',45, PGP(1,MWRENU0),&
-            &KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
-CALL CACDGU(KTASK, 'WP ANALYSE      ',48, PGP(1,MQLINU0),&
-            &KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+CALL CACDGU (KTASK, 'TS ANALYSE      ',39, PGP(1,MTRENU0), &
+           & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+CALL CACDGU (KTASK, 'TP ANALYSE      ',42, PGP(1,MTSLNU0), &
+           & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+CALL CACDGU (KTASK, 'WS ANALYSE      ',45, PGP(1,MWRENU0), &
+           & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+CALL CACDGU (KTASK, 'WP ANALYSE      ',48, PGP(1,MQLINU0), &
+           & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
 
 !*   3.2  Increments
 
-CALL CACDGU(KTASK, 'TS ANA-GUE      ',40, ZITS,&
-            &KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
-CALL CACDGU(KTASK, 'TP ANA-GUE      ',43, ZITP,&
-            &KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
-CALL CACDGU(KTASK, 'WS ANA-GUE      ',46, ZIWS,&
-            &KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
-CALL CACDGU(KTASK, 'WP ANA-GUE      ',49, ZIWP,&
-            &KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+CALL CACDGU (KTASK, 'TS ANA-GUE      ',40, ZITS, &
+           & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+CALL CACDGU (KTASK, 'TP ANA-GUE      ',43, ZITP, &
+           & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+CALL CACDGU (KTASK, 'WS ANA-GUE      ',46, ZIWS, &
+           & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
+CALL CACDGU (KTASK, 'WP ANA-GUE      ',49, ZIWP, &
+           & KPROMA, KNBPT, 1, 1, PGELAM, PGELAT)
 
 !**---------------------------------------------------------------------
 RETURN

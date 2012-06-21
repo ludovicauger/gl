@@ -36,7 +36,7 @@ C
 C           *TSKVALUE*     - TO RETRIEVE THE NUMBER OF THE CURRENT TASK.
 C
       IMPLICIT LOGICAL(L)
-#include "mmparam.h
+#include "mmparam.h"
 #include "iftabs.h"
       POINTER (IPTNAML,INAMEL(JPT3MAX)),
      I        (IPTTYPL,ITYPEL(JPT3MAX)),

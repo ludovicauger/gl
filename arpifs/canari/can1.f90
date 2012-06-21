@@ -1,18 +1,11 @@
 SUBROUTINE CAN1
 !--------------------------------------------------------------------
-!    CAN1 : Controle au niveau 1 de l'analyse par interpolation
-!    ----   optimale
-!  Auteur          : Ch. Blondin     03/90
-!  modifications   : Ph. Caille      08/92   03/96
+! CAN1 : Controle au niveau 1 de l'analyse par interpolation optimale
 !--------------------------------------------------------------------
 !  But : Controle au niveau 1 de l'analyse par interpolation opt.
 !  ---
 !  Sequence d'appel     : CALL CAN1
 !  ----------------
-!  Arguments d'entree   : implicites  via les COMMON
-!  ------------------
-!  Arguments de sortie  : implicites via les COMMON
-!  -------------------
 !  Sous-programme amont : CNT0
 !  --------------------
 !  Sous-programmes aval :
@@ -46,27 +39,24 @@ USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LMESSP   ,NPROC
 USE YOMCT3   , ONLY : NSTEP    ,NSPLI
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCMA   , ONLY : LECFIO
+USE QACTEX   , ONLY : LAEICS
 USE YOMMP    , ONLY : NSTRIN   ,MYPROC   ,NPRCIDS
 USE YOMMPI   , ONLY : MINTET
 USE YOMTAG   , ONLY : MTAGGLOBSI
 USE YOMDAG
 
-
 IMPLICIT NONE
-
 
 INTEGER_M :: IBUFR(4), IBUFS(4)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IERR, IKFILE, ILREC, IRECVID, ITAG, JP
 
-
 !-----------------------------------------------------------------------
 !  - 1 -  CONTROLE DE LA CONFIGURATION
 !         ----------------------------
 
 IF ( NCONF /= 701 ) THEN
-  WRITE (NULOUT,803) NCONF
   CALL ABOR1 (' Configuration interdite  (s/p CAN1) ')
 ELSE
   WRITE (NULOUT,801) NCONF
@@ -95,6 +85,7 @@ CALL SUOBS
 !  - 4 -  LECTURE ET IMPRESSIONS DES NAMELIST NECESSAIRES A CANARI
 !         --------------------------------------------------------
 
+CALL CANAMI
 CALL CANALI
 
 !-----------------------------------------------------------------------
@@ -103,12 +94,11 @@ CALL CANALI
 
 IF ( LELAM ) THEN
   CALL ELSAC
-  CALL ESPNORMSM(0)
 ELSE
   IKFILE = 0
   CALL SUINIF(IKFILE)
-  CALL SPNORM(0)
 ENDIF
+CALL SPNORM(0)
 
 !-----------------------------------------------------------------------
 !  - 6 -  ECHANGE D'OBS ENTRE PROCESSEURS
@@ -144,17 +134,15 @@ IF (NSTRIN < NPROC) THEN
   ENDIF
 ENDIF
 
+IF (LAEICS) CALL CAVEGI ! can not be done before because use of NECHGU/NTYPGU
+
 !--------------------------------------------------------------------
 !  - 8 -  LANCEMENT DE L'ANALYSE
 !         ----------------------
 
 CALL CANARI
 
-IF ( LELAM ) THEN
-  CALL ESPNORMSM(0)
-ELSE
-  CALL SPNORM(0)
-ENDIF
+CALL SPNORM(0)
 
 WRITE (NULOUT,802) NCONF
 
@@ -168,19 +156,12 @@ WRITE (NULOUT,802) NCONF
          &'    *                                           *',/,&
          &'    *********************************************',/,&
          &' DEBUT D''ANALYSE  configuration demandee ',I6)
-802 FORMAT(///,' ANALYSE TERMINEE  configuration demandee ',I6,///,&
+802 FORMAT(/,' ANALYSE TERMINEE  configuration demandee ',I6,//,&
            &'    *********************************************',/,&
            &'    *                                           *',/,&
            &'    * A BIENTOT DANS L''ANALYSE OBJECTIVE CANARI *',/,&
            &'    *                                           *',/,&
            &'    *********************************************')
-803 FORMAT(' La configuration ',I6,' n''est pas encore utilisable ',&
-       &///,'    *********************************************',/,&
-           &'    *                                           *',/,&
-           &'    * A BIENTOT DANS L''ANALYSE OBJECTIVE CANARI *',/,&
-           &'    *                                           *',/,&
-           &'    *********************************************')
-
 !-----------------------------------------------------------------------
 RETURN
 END SUBROUTINE CAN1

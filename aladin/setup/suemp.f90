@@ -39,6 +39,7 @@ SUBROUTINE SUEMP
 !        Modified : ??-??-?? J.Latour optimised computation of NPROCGP
 !        Modified : 98-10-06 R. El Khatib move SUPROCGP etc to SUPROCFP
 !        Modified : 98-12-04 C.Fischer Phasing with CY20
+!        Modified : 99-06-14 C. Fischer call suempvar for 3d-var
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -74,6 +75,7 @@ USE YOMDIM   , ONLY : NDLUNL   ,NDLUXL   ,NDGL     ,NDGLG    ,&
             &NDGLLF   ,NMSMAX   ,NSPEC2G  ,NSPECG
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NESM0
+USE YEMDIM   , ONLY : NFTM     ,NSECPL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,NHTYP    ,NGPTOT   ,&
             &NGPTOTG  ,NGPTOTMX ,NBDYSZG  ,RMUCEN   ,RLOCEN   ,&
@@ -100,7 +102,7 @@ INTEGER_M :: IAVE, IBFIRST, IBL, IBLAST, IBLOCK, IBSET,&
              &IRESTF, IRESTL, IRESTM, IRESTMF, IROF, ISPEC2P, &
              &ISPEC2REM, ISTAL, JA, JB, JBLKS, JBSET, JGL, &
              &JJ, JLEV, JLT, JM, JMLOC, JNMODE, JPRTRNS, &
-             &JRECV, JROC, JSEND, NFTM, NSECPL
+             &JRECV, JROC, JSEND
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLBAL, LLDONMI, LLVAR
@@ -209,6 +211,11 @@ DO JA=1,NPRTRW
     IPOS = IPOS+(IKM+1)*4
   ENDDO
 ENDDO
+
+!     Same partitioning but for total efficient wavenumbers
+!     - only for 3d-var calculations -
+
+IF (NCONF==131) CALL SUEMPVAR
 
 !     Calculate start and end of latitude range on northern hemisphere
 !     for which each A-set is responsible

@@ -1,5 +1,5 @@
 SUBROUTINE FPSURF(KST,KEND,KFPROMA,PROW,KFIELDS,KFLDROW,PCLI,KCLI,&
- &KFLDOFF,PWSTD,PWLSM,PBUF,KL0,KFLDBUF,KFLDSIZB,KW)
+ &KFLDOFF,PWSTD,PWLSM,PWSTDP,PBUF,KL0,KFLDBUF,KFLDSIZB,KWP,KW)
 
 
 #include "tsmbkind.h"
@@ -11,6 +11,7 @@ USE YOMFPC   , ONLY : NFPCLI   ,RFPMXZ
 USE YOMFPG   , ONLY : LFPOSHOR
 USE YOMRFPDS , ONLY : MFPFISO  ,MFPGMO   ,MFPGNXO  ,MFPGNYO
 USE YOMLUN   , ONLY : NULOUT
+USE YOMSC2   , ONLY : NFPWIDE
 
 #ifdef DOC
 
@@ -37,7 +38,8 @@ USE YOMLUN   , ONLY : NULOUT
 !         PCLI    : climatology fields row
 !         KCLI    : number of fields in climatology row
 !         KFLDOFF : offset between two consecutive fields in input buffer
-!         PWSTD   : weights for interpolations : standart
+!         PWSTD   : weights for interpolations : standart for dyn. fields
+!         PWSTDP  : weights for interpolations : standart for physical fields
 !         PWLSM   : weights for interpolations : with land-sea mask
 !         PBUF    : buffer which contain the fields to interpolate.
 !         KL0     : indexes of the western points, from north to south :
@@ -46,7 +48,7 @@ USE YOMLUN   , ONLY : NULOUT
 !                  start adress 0 in buffer if KW=0
 !         KFLDBUF : number of fields in input buffer
 !         KFLDSIZB: dimension of a field in the buffer.
-!         KW      : Kind of computation :
+!         KWP,KW  : Kind of computation (KWP = physical fields, KW = dyn. fields)
 !                   KW=3 : 12 points interpolations
 !                   KW=1 : 4  points or nearest point interpolation
 !                   KW=0 : no interpolations : just buffers transfers
@@ -82,6 +84,7 @@ USE YOMLUN   , ONLY : NULOUT
 !        Modified : 97-07-29 Cristina Madeira (ZSCAL layout)
 !        Modified : 98-03-18 R. El Khatib (Interpolated orography MAFIS)
 !        Modified : 98-03-18 R. El Khatib new FPINT12 etc
+!        Modified : 99-08-27 R. El Khatib case bilinear int.
 !     ------------------------------------------------------------------
 #endif
 
@@ -90,10 +93,10 @@ IMPLICIT NONE
 
 
 INTEGER_M, INTENT(IN) :: KST, KEND, KFPROMA, KFIELDS, KFLDROW, KCLI
-INTEGER_M, INTENT(IN) :: KFLDOFF, KFLDBUF, KFLDSIZB, KW
-INTEGER_M, INTENT(IN) :: KL0(KFPROMA,KW+1)
-REAL_B,    INTENT(IN) :: PWSTD(KFPROMA,4*KW), PWLSM(KFPROMA,4*KW)
-REAL_B,    INTENT(IN) :: PCLI(KFPROMA,KCLI)
+INTEGER_M, INTENT(IN) :: KFLDOFF, KFLDBUF, KFLDSIZB, KW, KWP
+INTEGER_M, INTENT(IN) :: KL0(KFPROMA,NFPWIDE+1)
+REAL_B,    INTENT(IN) :: PWLSM(KFPROMA,4*KWP), PWSTDP(KFPROMA,4*KWP)
+REAL_B,    INTENT(IN) :: PCLI(KFPROMA,KCLI), PWSTD(KFPROMA,4*KW)
 REAL_B,    INTENT(IN) :: PBUF(KFLDSIZB*KFLDBUF)
 
 REAL_B, INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
@@ -177,14 +180,24 @@ ENDIF
 !           ----------------
 
 IF (LFPOSHOR) THEN
-!       Interpolations :
-  CALL FPINTPHY(KFIELDS,KFLDOFF,KST,KEND,PROW,PWSTD,PWLSM,PBUF,&
-   &KL0,KFLDROW,KFPROMA,KFLDBUF,KFLDSIZB,KW,LLCLI,LLNIL,LLINT,&
+! Interpolations :
+! Interpolated orography is treated like a dynamical field, using the trick
+! of non-interpolatable fields :
+  IF (MAFIS > 0) THEN
+    LLINT(:)=.TRUE.
+    LLINT(MAFIS)=.FALSE.
+    CALL FPINTPHY(KFIELDS,KFLDOFF,KST,KEND,PROW,PWSTD,PWSTD,PBUF,KL0,&
+     &KFLDROW,KFPROMA,KFLDBUF,KFLDSIZB,KW,LLCLI,LLINT,LLNIL,CLNAME)
+    LLINT(:)=.FALSE.
+  ENDIF
+! Physical fields :
+  CALL FPINTPHY(KFIELDS,KFLDOFF,KST,KEND,PROW,PWSTDP,PWLSM,PBUF,&
+   &KL0,KFLDROW,KFPROMA,KFLDBUF,KFLDSIZB,KWP,LLCLI,LLNIL,LLINT,&
    &CLNAME)
 ELSE
-!       Sampling :
+! Sampling :
   CALL FPSAMPL(KFIELDS,KFLDROW,KST,KEND,KFPROMA,KFLDSIZB,KFLDOFF,&
-   &KFLDBUF,PBUF,PROW,PWSTD,KL0,KW,LLCLI,LLINT)
+   &KFLDBUF,PBUF,PROW,PWSTDP,KL0,KWP,LLCLI,LLINT)
 ENDIF
 
 !     Check that all fields have been computed once and only once :

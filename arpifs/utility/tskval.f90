@@ -50,7 +50,7 @@ INTEGER_M :: KGPTSK
 INTEGER_M :: KTASK
 
 
-INTEGER_M :: TSKVALUE
+INTEGER_M, EXTERNAL :: TSKVALUE
 
 !     ------------------------------------------------------------------
 

@@ -61,17 +61,20 @@ SUBROUTINE SUPHY0(KULOUT)
 !        Modified by L. Gerard  : 98-11-30 (TUDGP, TDDGP, GCOMOD)
 !        Modified by R. EL Khatib :98-12-14 Remove LRDSPIL
 !        Modified by J.M. Piriou: 99-01-04 (introduce GCVADS, GCVBETA)
+!        Modified by J.M. Piriou: 99-06-18 (introduce GCVPSI, GCVALFA, USURICL AND USURICE.
+!                                 Change default value for GDDEVA).
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
+USE YOMPHY   , ONLY : LCVCAS   ,LCVLIS
 USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,&
             &AERCS1   ,AERCS3   ,AERCS5   ,ALMAV    ,BEDIFV   ,&
             &EADPHC   ,ECMNP    ,EDB      ,EDC      ,EDD      ,&
             &EVAP     ,FONT     ,GALP     ,GCCSV    ,GCOMOD   ,&
-            &GCVADS   ,GCVBETA  ,&
+            &GCVADS   ,GCVALFA  ,GCVBETA  ,GCVPSI   ,&
             &GDDEVA   ,GDDSDE   ,GRCVPP   ,GWDAMP   ,&
             &GWDBC    ,GWDCCO   ,GWDCD    ,GWDLT    ,AHCLPV   ,&
             &GWDSE    ,HOBST    ,&
@@ -84,7 +87,8 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,&
             &SSEVV    ,SXNBCO   ,TCA      ,TCT      ,TCW      ,&
             &TENTR    ,TENTRX   ,TDDGP    ,TUDGP    ,TURB     ,&
             &TVF      ,&
-            &UHDIFV   ,USDMLT   ,USUPRC   ,USURIC   ,VCHRNK   ,&
+            &UHDIFV   ,USDMLT   ,USUPRC   ,USURIC   ,USURICE  ,&
+            &USURICL  ,VCHRNK   ,&
             &VKARMN   ,VZ0CM    ,XNBMAX   ,LSUDW    ,LSUPR    ,&
             &GWDLT    ,AHCLPV   ,RICRLM   ,XBLM     ,XMINLM   ,&
             &XMAXLM   ,XWSALM   ,XWSBLM
@@ -122,8 +126,10 @@ GALP=0.53_JPRB
 GCCSV=_ZERO_
 GCOMOD=_ONE_
 GCVADS=_ZERO_
+GCVALFA=_ZERO_
 GCVBETA=_ZERO_
-GDDEVA=_HALF_
+GCVPSI=_ZERO_
+GDDEVA=0.25_JPRB
 GDDSDE=_HALF_
 GRCVPP=_ONE_
 GWDAMP=0.6_JPRB
@@ -182,7 +188,9 @@ TYM(5)=0.08_JPRB
 UHDIFV=2.5E-04_JPRB
 USDMLT=1.25E+04_JPRB
 USUPRC=_ZERO_
-USURIC=_HALF_
+USURIC=0.5_JPRB
+USURICE=_ZERO_
+USURICL=_ONE_
 VCHRNK=0.021_JPRB
 VKARMN=0.4_JPRB
 VZ0CM=0.5E-04_JPRB
@@ -269,10 +277,25 @@ WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E10.4,'' USURIC = '',E10.4 &
  &USUPRC,USURIC,QSNEBC,QSNEBS,QSSUSC,QSSUSS,GCCSV,QXRAL,QXRDEL,QXRR &
  &,GWDLT,AHCLPV,GCVADS,GCVBETA,RICRLM,XBLM,XMINLM,XMAXLM
 WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E10.4,'' XWSBLM = '',E10.4 &
+ &,'' GCVALFA= '',E10.4,'' GCVPSI = '',E10.4 &
+ &,'' USURICL= '',E10.4,'' USURICE= '',E10.4 &
      &)')&
- &XWSALM,XWSBLM
+ &XWSALM,XWSBLM,GCVALFA,GCVPSI,USURICL,USURICE
 
 !     ------------------------------------------------------------------
+
+!*       4.    Check consistency between logical and real namelist inputs.
+!              -------------------
+
+IF((TUDGP /= _ZERO_.OR.TDDGP /= _ZERO_).AND..NOT.LCVCAS) THEN
+  WRITE(UNIT=KULOUT,FMT='(A)') 'INCONSISTENCY BETWEEN TUDGP, TDDGP AND LCVCAS!...'
+  CALL ABOR1('TUDP<>0. OR TDDGP<>0. IMPLIES LCVCAS=T!...')
+ENDIF
+
+IF(.NOT.LCVLIS.AND.GCVPSI /= _ZERO_) THEN
+  WRITE(UNIT=KULOUT,FMT='(A)') 'INCONSISTENCY BETWEEN LCVLIS AND GCVPSI!...'
+  CALL ABOR1('LCVLIS=F IMPLIES GCVPSI=0.!...')
+ENDIF
 
 RETURN
 END SUBROUTINE SUPHY0

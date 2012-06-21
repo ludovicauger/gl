@@ -1,31 +1,28 @@
-SUBROUTINE EXTFPEZO(KFIELDS,KNFL,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,&
-                  &PGPBUF,KLENGPB,KSTAGPB,KFLDPTP,KSTAF,&
-                  &KPCKF,KEXPB,PREALG,KFPD1,KSTROUT,&
-                  &KNUMSEG,LDCIRC)
+SUBROUTINE EXTFPEZO(KNFG,KNFL,KFIELDS,KIOGP,KIOBFGP,KBLIOGP,LDIO,&
+                    &PGPBUF,KLENGPB,KSTAGPB,KSTAF,KPCKF,KEXPB,&
+                    &PREALG,KNFD,KFLDOFF)
 
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSAL
-USE YOMSC2   , ONLY : NSLBR
-USE YOMFPSC2 , ONLY : NFPBSR   ,NFPROMAL ,NFPTBSRL
-USE YOMFPSC2B, ONLY : NFPSORT  ,NFPSTAP
-USE YOMFPG   , ONLY : NFPRGPL
 USE YOMCT0   , ONLY : NPROC
-USE YOMFPEZO , ONLY : NFPEL,NFPEX,NFPEG,NSTREFP,NFPROMEL
+USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
+            &NFPROMEL ,NFPEBLKS
 #ifdef DOC
 
 !**** *EXTFPEZO*  - extracts 2-D fields from gridpoint ezone buffer/workfile
 
 !     PURPOSE.
 !     --------
-!        Write out the post-processed fields of the post-processing gridpoint
-!        buffer.
-!        Performs a transposision from ordering by the NFPROMAL-based
-!        sub-rows of packets used in the gridpoint calculations to an ordering
-!        by fields. The result is in the form of an array PREALG dimensioned
-!        PREALG(KFPD1,KNFL) containing the global extracted fields sorted out
-!        from the first subdomain to the last subdomain.
+!        Extract the extension zone of fields from the post-processing
+!        gridpoint biperiodicisation buffer.
+!        Performs a transposision from ordering by the NFPROMEL-based
+!        rows used in the gridpoint calculations to an ordering by fields.
+!        The result is in the form of an array PREALG containing the
+!        global extracted fields sorted out from the first subdomain to
+!        the last subdomain.
+!        Before leaving the subroutine, the data is distributed by fields
+!        among the "I/O" processors.
 
 !**   INTERFACE.
 !     ----------
@@ -34,29 +31,27 @@ USE YOMFPEZO , ONLY : NFPEL,NFPEX,NFPEG,NSTREFP,NFPROMEL
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !        INPUT:
-!          KFIELDS  - number of fields to be extracted from work file
-!          KNFL     - number of fields going to local processor
-!          KGP      - number of fields in work file
+!          KNFG     - number of fields to be extracted from buffer/work file
+!          KNFL     - number of extracted fields going to local processor
+!          KFIELDS  - total number of fields in buffer/work file
 !          KIOGP    - MIO file reference number
 !          KIOBFGP  - number of buffers for IO
 !          KBLIOGP  - buffer length for IO
-!          LDIOGP   - .TRUE. for real IO
+!          LDIO     - .TRUE. for real IO
 !          PGPBUF   - memory buffer ( used in case of no real IO)
 !          KLENGPB  - length of memory buffer
 !          KSTAGPB  - start adresses in memory buffer.
-!          KFLDPTP  - array of field pointers for extraction
 !          KSTAF    - first field to be extracted
 !          KPCKF    - packing factor
 !          KEXPB    - number of bits used for exponent when packing
-!          KFPD1    - first dimension of output array PREALG
-!          KSTROUT  - number of processors to get some global fields
-!          KNUMSEG  - number of segments in ezone
+!          KNFD     - number of fields in each processor
+!          KFLDOFF  - offset before the first global field belonging to my proc.
 !        OUTPUT:
 !          PREALG   - extracted fields (output)
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
-!          YOMCT0 PARDIM YOMDIM YOMSC2 YOMFPSC2 YOMFPSC2B
+!           See modules above.
 
 !     METHOD.
 !     -------
@@ -78,38 +73,35 @@ USE YOMFPEZO , ONLY : NFPEL,NFPEX,NFPEG,NSTREFP,NFPROMEL
 
 !     MODIFICATIONS.
 !     --------------
+!       R. El Khatib 99-01-28 Contigus distribution + simplifications
+!     -----------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KNFL
-INTEGER_M :: KNUMSEG
+LOGICAL, INTENT(IN)  :: LDIO
+INTEGER_M, INTENT(IN)  :: KNFL, KNFG, KFIELDS, KSTAF
+INTEGER_M, INTENT(IN)  :: KIOGP, KIOBFGP, KBLIOGP, KPCKF, KEXPB
+INTEGER_M, INTENT(IN)  :: KLENGPB, KSTAGPB(NFPEBLKS)
+INTEGER_M, INTENT(IN)  :: KFLDOFF(NPROC), KNFD(NPROC)
+REAL_B,    INTENT(IN)  :: PGPBUF(KLENGPB)
+REAL_B,    INTENT(OUT) :: PREALG(NFPEG,KNFL)
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDCIRC
+!     ZEFP    : local row from buffer/workfile
+!     ZEZONEL : local extension zone for the current chunk of fields
+!     IFPED   : number of points treted in each processor
+!     IEGPIND : index of each point for each processor
+!     IEGPOFF : gridpoint offset after distribution among E-zone processors
 
+REAL_B :: ZEFP(NFPROMEL,KFIELDS), ZEZONEL(NFPEL,KNFG)
 
-
-!     DUMMY:
-INTEGER_M,INTENT(IN) :: KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP
-INTEGER_M,INTENT(IN) :: KLENGPB,KSTAF,KPCKF,KEXPB,KFPD1,KSTROUT
-LOGICAL,INTENT(IN) :: LDIOGP
-INTEGER_M,INTENT(IN) :: KSTAGPB(1:KNUMSEG),KFLDPTP(KGP)
-REAL_B,INTENT(OUT)   :: PREALG(KFPD1,KNFL)
-REAL_B,INTENT(IN)    :: PGPBUF(KLENGPB)
-!     LOCAL:
-REAL_B :: ZGFP(NFPROMEL,KGP), ZREALL(NFPEL,KFIELDS)
-INTEGER_M :: IFLSTAE(KSTROUT)
-INTEGER_M :: IAFPIO(KFIELDS)
-INTEGER_M :: IFPRGPIND(NFPEX,NPROC),IFPRGPNUM(NPROC)
+INTEGER_M :: IEGPIND(NFPEX,NPROC),IFPED(NPROC),IEGPOFF(NPROC)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IFLDSL, IFPCT, IFPEL, ILAST, IMOD,&
-             &IREADS, IST, ISTAFPB, ISUM, J, JFIELD, JFLD, &
-             &JFP, JPROC, JSLBR
+INTEGER_M :: IEBLK, IEND, IFLD, IOFF, IREADS, IST, ISTBLK,&
+             &JE, JEL, JFLD, JFP, JROC
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDUM
@@ -123,86 +115,61 @@ END INTERFACE
 
 !*       1. INFORMATION ON WORKFILE
 !           -----------------------
-IF(LDIOGP) THEN
+IF(LDIO) THEN
   IREADS=0
   CALL MIOBUFR(KIOGP,KIOBFGP,ZDUM,ZDUM,KBLIOGP)
-  CALL MIOSREC(KIOGP,IREADS,0,KNUMSEG,0,0)
+  CALL MIOSREC(KIOGP,IREADS,0,NFPEBLKS,0,0)
 ENDIF
 
-!     ------------------------------------------------------------------
 
-!*       2. COPY FROM LOCAL NFPROMAL FORMAT TO LOCAL FIELD FORMAT
+!*       2. COPY FROM LOCAL NFPROMEL FORMAT TO LOCAL FIELD FORMAT
 !           -----------------------------------------------------
-ILAST=MOD(NFPEL,NFPROMEL)
-IF (ILAST == 0) ILAST=NFPROMEL
-DO JSLBR=1,KNUMSEG
-  ISTAFPB=KSTAGPB(JSLBR)
-  IFPCT=JSLBR
+
+ISTBLK=1
+DO JEL=1,NFPEL,NFPROMEL
+
+  IEBLK=(JEL-1)/NFPROMEL + 1
+  IOFF=JEL-1
   IST=1
-  IEND=(1-JSLBR/KNUMSEG)*NFPROMEL + (JSLBR/KNUMSEG) * ILAST
+  IEND=MIN(NFPROMEL,NFPEL-JEL+1)
 
-  CALL SC2RDG(NFPROMEL,IFPCT,KGP,KIOGP,NDGSAL,PGPBUF,&
-   &KLENGPB,ISTAFPB,1,LDIOGP,IST,IEND,KPCKF,KEXPB,ZGFP)
+  CALL SC2RDG(NFPROMEL,IEBLK,KFIELDS,KIOGP,ISTBLK,PGPBUF,&
+   &KLENGPB,KSTAGPB(IEBLK),1,LDIO,IST,IEND,KPCKF,KEXPB,ZEFP)
 
-  DO JFLD=1,KFIELDS
+  DO JFLD=1,KNFG
+    IFLD=JFLD+KSTAF-1
     DO JFP=IST,IEND
-      ZREALL((JSLBR-1)*NFPROMEL+JFP,JFLD)=ZGFP(JFP,KFLDPTP(JFLD+KSTAF-1))
+      ZEZONEL(IOFF+JFP,JFLD)=ZEFP(JFP,IFLD)
     ENDDO
   ENDDO
-
 
 ENDDO
 
-!     ------------------------------------------------------------------
 
-!*       3. SEND LOCAL FIELDS TO / RECIEVE LOCAL FIELDS IN : KSTROUT PROCS
-!           --------------------------------------------------------------
+!*       3. TRANSPOSE FROM EZONE-DISTRIBUTED FIELDS TO FIELD-DISTIBUTED EZONE
+!           -----------------------------------------------------------------
 
-IF (KSTROUT > NPROC) THEN
-  CALL ABOR1(' EXTFPF : KSTROUT IS GREATER THAN NPROC !')
-ENDIF
-IF (NSTREFP > 1.OR.KSTROUT > 1) THEN
-  IF (.NOT.LDCIRC) THEN
-    IFLDSL=KFIELDS/KSTROUT
-    IMOD=KFIELDS-(IFLDSL*KSTROUT)
-    ISUM=0
-    DO JPROC=1,KSTROUT
-      IFLSTAE(JPROC)=ISUM+1
-      ISUM=ISUM+IFLDSL+MIN(1,IMOD/JPROC)
-    ENDDO
-    IAFPIO(:) = -999
-    DO JPROC=1,KSTROUT-1
-      IAFPIO(IFLSTAE(JPROC):IFLSTAE(JPROC+1)-1)=JPROC
-    ENDDO
-    IAFPIO(IFLSTAE(KSTROUT):KFIELDS)=KSTROUT
-  ELSE
-    IAFPIO(:) = -999
-    DO JFIELD=1,KFIELDS
-      IAFPIO(JFIELD)=MOD(JFIELD-1,KSTROUT)+1
-    ENDDO
-  ENDIF
-  IFPEL=NFPEG/NSTREFP
-  IMOD=MOD(NFPEG,NSTREFP)
-  ISUM=0
-  IFPRGPNUM(:)=0
-  IFPRGPIND(:,:)=-999
-  DO JPROC=1,NSTREFP
-    IFPRGPNUM(JPROC)=IFPEL+MIN(1,IMOD/JPROC)
-    DO J=1,IFPRGPNUM(JPROC)
-      IFPRGPIND(J,JPROC)=ISUM+J
-    ENDDO
-    ISUM=ISUM+IFPEL+MIN(1,IMOD/JPROC)
-  ENDDO
-  CALL DIWRGRFP(PREALG,ZREALL,KFIELDS,KFPD1,IAFPIO,&
-   &NFPEL,NFPEX,IFPRGPIND,IFPRGPNUM,KNFL)
-ELSE
+IF (NFPEL == NFPEG.AND.KNFL == KNFG) THEN
+
 !       Single processor case : plain copy
-  IF (KFIELDS /= KNFL) CALL ABOR1 &
-   &('KFIELDS /= KNFL in EXTFPEZO although KSTROUT=1')
-  DO JFIELD=1,KFIELDS
-    PREALG(1:NFPEL,JFIELD)=ZREALL(1:NFPEL,JFIELD)
+  PREALG(:,:)=ZEZONEL(:,:)
+
+ELSE
+
+  CALL SUMPIOH(NFPEG,NPROC,NSTREFP,IFPED,IEGPOFF)
+  DO JROC=1,NPROC
+    IF (IFPED(JROC) > 0) THEN
+      DO JE=1,IFPED(JROC)
+        IEGPIND(JE,JROC)=IEGPOFF(JROC)+JE
+      ENDDO
+    ENDIF
   ENDDO
+
+  CALL DIWRGRFP(PREALG,ZEZONEL,KNFG,NFPEG,NFPEL,NFPEX,IEGPIND,&
+   &IFPED,KNFL,KNFD,KFLDOFF)
+
 ENDIF
+
 !     ------------------------------------------------------------------
 
 RETURN

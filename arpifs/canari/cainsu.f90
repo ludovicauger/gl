@@ -1,8 +1,6 @@
 SUBROUTINE CAINSU (PLAT, PRESS, PSTRET, KLEV, KTASK)
 !****-------------------------------------------------------------------
 !**** DK CAINSU : determiner les parametres du modele statistique en un point
-!****    ------
-!****  Auteurs :     YD 09/89, PM 07/92, VC 08/92, PM 01/93, VC 04/94
 !****-------------------------------------------------------------------
 !*** ENTREES:  PLAT  : LAT DU PT
 !*** -------   PRESS : PRESSIONS DU PT
@@ -14,40 +12,34 @@ SUBROUTINE CAINSU (PLAT, PRESS, PSTRET, KLEV, KTASK)
 !*** SORTIE:   COMMON "QACOST"
 !*** -------
 !*** COMMONS:  YOMCST - QAPASS - QACOSS - QAPABL - QACOST
-!*** -------
-
-!        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !****-------------------------------------------------------------------
-
 
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RPI
 USE QAPASS   , ONLY : JPNVS    ,JPBLS
 USE QACOSS   , ONLY : XPPRS    ,XPLRS    ,XPOHZ    ,XPOHUD   ,&
-            &XPOSST   ,XPOHHU   ,XRMU     ,XRNU     ,XPOVZ    ,&
-            &XPOVH
-USE QACOST   , ONLY : QPOHZ    ,QPOHUD   ,QPOSST   ,QRMU     ,&
-            &QRNU     ,QPOHHU   ,QPOVZ    ,QPOVH
-
-
+            &XPOHHU  ,XRMU     ,XRNU     ,XPOSST   ,XPOVZ    ,&
+            &XPOVH   ,XPOHT2   ,XPOHH2   ,XPOVORBL ,XPODIVBL ,&
+            &XNUBL   ,XKPBL
+  
+USE QACOST   , ONLY : QPOHZ    ,QPOHUD   ,QPOHHU   ,QRMU     ,&
+            &QRNU    ,QPOSST   ,QPOVZ    ,QPOVH    ,QPOHT2   ,&
+            &QPOHH2  ,QPOVORBL ,QPODIVBL ,QNUBL    ,QKPBL 
 
 IMPLICIT NONE
-INTEGER_M :: KLEV, KTASK
+
+INTEGER_M :: KLEV, KTASK, ILEV(0:KLEV), ILATS, ILATN
 REAL_B ::    PLAT, PRESS(KLEV), PSTRET(2), ZTPRESPS(KLEV)
 REAL_B ::    ZPINF(0:KLEV), ZPSUP(0:KLEV), ZPDLP(0:KLEV), ZMPRESPS
-INTEGER_M :: ILEV(0:KLEV)
 REAL_B ::    ZLAT, ZPOS, ZPON
-INTEGER_M :: ILATS, ILATN
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: ILATR, JLEV, JNIV
 
-
 !**---------------------------------------------------------------------
 !**  - 1 - Recherche de la localisation verticale.
 !**        --------------------------------------
-!**
 
 DO JLEV = 1 , KLEV
   ZTPRESPS(JLEV) = EXP(PRESS(JLEV))
@@ -92,7 +84,6 @@ ZPDLP(0) = _ONE_/ (ZPINF(0) + ZPSUP(0))
 !**---------------------------------------------------------------------
 !**  - 2 - Recherche de la localisation horizontale.
 !**        ----------------------------------------
-!**
 
 ZLAT  = PLAT / RPI * _TWO_ * REAL(JPBLS+1,JPRB)
 ILATS = NINT ( ZLAT )
@@ -103,12 +94,10 @@ ZPOS  = _ONE_ - ZPON
 !**---------------------------------------------------------------------
 !**  - 3 - Traitement des points aux poles et des autres.
 !**        ---------------------------------------------
-!**
 
 IF ( ILATS  ==  -JPBLS-1.OR. ILATS  ==  JPBLS+1) THEN
-!        IF (ILATS .EQ. -JPBLS-1) ILATR = ILATN
   ILATR = ILATN
-  IF (ILATS  ==   JPBLS+1) ILATR = ILATS
+  IF (ILATS  == JPBLS+1) ILATR = ILATS
 
   DO JLEV = 0 , KLEV
     QPOHZ(JLEV,KTASK)   = (XPOHZ(ILATR,ILEV(JLEV)  )*ZPSUP(JLEV)+&
@@ -134,6 +123,12 @@ IF ( ILATS  ==  -JPBLS-1.OR. ILATS  ==  JPBLS+1) THEN
      &* ZPDLP(JLEV)
   ENDDO
   QPOSST(KTASK)  =  XPOSST(ILATR) * PSTRET(1)
+  QPOHT2(KTASK)  =  XPOHT2(ILATR) * PSTRET(1)
+  QPOHH2(KTASK)  =  XPOHH2(ILATR) * PSTRET(1)
+  QPOVORBL(KTASK)=  XPOVORBL(ILATR) * PSTRET(1)
+  QPODIVBL(KTASK)=  XPODIVBL(ILATR) * PSTRET(1)
+  QNUBL(KTASK)   =  XNUBL(ILATR) * PSTRET(1)
+  QKPBL(KTASK)   =  XKPBL(ILATR) * PSTRET(1)
 ELSE
   DO JLEV = 0 , KLEV
     QPOHZ(JLEV,KTASK)  =(( (XPOHZ(ILATS,ILEV(JLEV)  )*ZPSUP(JLEV)+&
@@ -182,6 +177,12 @@ ELSE
      &) * ZPON ) * ZPDLP(JLEV)
   ENDDO
   QPOSST(KTASK) = ( XPOSST(ILATS)*ZPOS + XPOSST(ILATN)*ZPON )* PSTRET(1)
+  QPOHT2(KTASK) = ( XPOHT2(ILATS)*ZPOS + XPOHT2(ILATN)*ZPON )* PSTRET(1) 
+  QPOHH2(KTASK) = ( XPOHH2(ILATS)*ZPOS + XPOHH2(ILATN)*ZPON )* PSTRET(1) 
+  QPOVORBL(KTASK)=( XPOVORBL(ILATS)*ZPOS + XPOVORBL(ILATN)*ZPON)* PSTRET(1)
+  QPODIVBL(KTASK)=( XPODIVBL(ILATS)*ZPOS + XPODIVBL(ILATN)*ZPON)* PSTRET(1)
+  QNUBL(KTASK) = ( XNUBL(ILATS)*ZPOS + XNUBL(ILATN)*ZPON )* PSTRET(1) 
+  QKPBL(KTASK) = ( XKPBL(ILATS)*ZPOS + XKPBL(ILATN)*ZPON )* PSTRET(1) 
 ENDIF
 
 !**------------------------------------------------------------------------

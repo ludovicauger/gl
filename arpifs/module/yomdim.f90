@@ -141,6 +141,9 @@ SAVE
 
 ! NSMAX  : truncation order
 ! NMSMAX  : truncation order in longitude
+! NVARMAX: truncation order in 3d-var distributed direction
+!          this is a priori longitude, so that nvarmax = nsmax in Arp/IFS
+!          and nvarmax = nmsmax in Aladin
 ! NSEFRE : number of degrees of freedom in the spectral space
 ! NSPECG : number of complex spectral coefficients (global)
 ! NSPEC2G = 2*NSPECG
@@ -379,6 +382,7 @@ INTEGER_M :: NPROMP
 INTEGER_M :: NPROME
 INTEGER_M :: NPROMM
 INTEGER_M :: NPROMV
+INTEGER_M :: NVARMAX
 INTEGER_M :: NMSMAX
 INTEGER_M :: NSMAX
 INTEGER_M :: NSEFRE

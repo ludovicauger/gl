@@ -59,8 +59,6 @@ USE YOMPRAD  , ONLY : LODBGRADI,LODBGRADL,JPMAXLOADP,NRIMAXT  ,&
 
 IMPLICIT NONE
 
-#include "naerad.h"
-
 INTEGER_M :: IRIMAXT (NPRGPNS,NPRGPEW)
 INTEGER_M :: IRIMAXLT(NPRGPNS,NPRGPEW)
 INTEGER_M :: IRIMAXCT(NPRGPNS,NPRGPEW)
@@ -80,6 +78,7 @@ LOGICAL :: LECSRAD, LLGEOSE, LLGEOSW, LLGMS, LLINDSA,&
            &LLMTO, LOIEBCU, LOIOULI, LOISUSH, LONEWSW, &
            &LOWCAS, LOWCYF
 
+#include "naerad.h"
 
 !     ----------------------------------------------------------------
 

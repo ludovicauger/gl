@@ -7,7 +7,7 @@ SUBROUTINE SUSPEC(LDFIRST,KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,&
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,LRETC    ,LMESSP   ,&
-            &LNHDYN,   N3DINI
+            &LNHDYN,   N3DINI   ,LRETCFOU, LBLEND
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,&
             &SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,&
@@ -51,11 +51,11 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
 !        See documentation
 
 !     Externals.  SUSPECB - initialize 2D model
-!     ----------  SUSPECASM - initialize from ARPEGE file (Shared Memory)
-!                 SUSPECADM - initialize from ARPEGE file (Distributed Memory)
+!     ----------  SUSPECADM - initialize from ARPEGE file
 !                 SUSPECG - initilaize from GRIB file
 !                 SUOROG  - initialize gridpoint orography
 !                 SUSPECTC- initialize transmis.coef.for simpl.rad.scheme
+!                 SUSPECTCFOU- initialize Fou.transmis.coef.for simpl.rad.scheme
 
 !     Reference.
 !     ----------
@@ -98,6 +98,8 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
 !        Modified 98-02-11 by R. El Khatib (Move SUEOROG inside SUOROG)
 !        Modified 98-04-01 by R. El Khatib (remove LELAM)
 !        Modified 97-11-28 by E. Holm (Ozone included)
+!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!        Modified 99-04-16 by R. El Khatib suspecasm+dm => suspeca + suspecabld
 !     ------------------------------------------------------------------
 #endif
 
@@ -128,12 +130,13 @@ REAL_B :: PSPUB (:),PSPVB(:)
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JSP
 
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLDATA
+
 
 
 INTERFACE
 #include "suspecb.h"
-#include "suspecasm.h"
-#include "suspecadm.h"
 #include "suspecg.h"
 #include "suspecg1.h"
 END INTERFACE
@@ -170,12 +173,11 @@ ELSEIF(NCONF == 1.OR.NCONF == 101.OR.NCONF == 151 &
 
 !*       2.1   INITIALIZE SPECTRAL FIELDS FROM *FA* FILE.
 
-    IF (LMESSP) THEN
-      CALL SUSPECADM(KFILE,LDFIRST,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,&
-       &PSPS,PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,PSPUB,PSPVB,LDINOR)
-    ELSE
-      CALL SUSPECASM(KFILE,LDFIRST,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,&
-       &PSPS,PSPSV,PSPSP,PSPOR,PSPSPD,PSPSVD,PSPUB,PSPVB,LDINOR)
+    CALL SUSPECA(KFILE,LLDATA,PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,PSPSV,&
+     &PSPSP,PSPOR,PSPSPD,PSPSVD,PSPO3,PSPUB,PSPVB,LDINOR)
+    IF (LBLEND .AND. KFILE == 0) THEN
+      CALL SUSPECABLD(PSPVOR,PSPDIV,PSPT,PSPQ,PSPW,PSPS,PSPSV,&
+       &PSPSP,PSPOR,PSPSPD,PSPSVD,PSPO3,LDINOR)
     ENDIF
     LDSPOR=.TRUE.
 
@@ -223,12 +225,18 @@ ENDIF
 !*       2.3  INITIALIZE TRANSMISSION COEFFICIENTS FOR SIMPLIFIED
 !             RADIATION SCHEME
 
+! * storage in spectral coefficients.
 IF (LRETC) THEN
   CALL SUSPECTC(SPRAB3C,SPRAB4C,SPRAB6C,&
    &SPRAB3N,SPRAB4N,SPRAB6N,&
    &SPRAT1C,SPRAT2C,SPRAT3C,SPRAT4C,SPRAT5C,&
    &SPRAT1N,SPRAT2N,SPRAT3N,SPRAT4N,SPRAT5N,&
    &SPCOR,SPAC)
+ENDIF
+
+! * storage in Fourier coefficients.
+IF (LRETCFOU) THEN
+  CALL SUSPECTCFOU
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -20,18 +20,36 @@ C*    Modified by Jean CLOCHARD, French DMN, January 1990.
 C*
 C*******************************************************************
 C
+#include "precision.h"
+C
       LOGICAL LPCRAY
 C
+#if  defined ( DEC ) || defined ( RS6K ) || defined ( HPPA ) || defined ( SUN )
+      PARAMETER ( LPCRAY=.FALSE. )
+#else
+C     SX4, VPP and CRAY IS DEFAULT
       PARAMETER ( LPCRAY=.TRUE. )
+#endif
 C
-      REAL PARRAY(KLEN)
+      INTEGER KLEN
+C
+      REAL (KIND=JPDBLR) PMAX, PMIN
+C
+      REAL (KIND=JPDBLR) PARRAY (KLEN)
+C
+      INTEGER IMIN, IMAX
+C
+      INTEGER ISMAX, ISMIN
+      EXTERNAL ISMAX, ISMIN
+C
+      INTEGER J
 C
       IF (LPCRAY) THEN
 C**
 C       1.  -  CODE FOR CRAY COMPUTERS.
 C
-        IMAX=ISMAX (KLEN,PARRAY(1),1)
-        IMIN=ISMIN (KLEN,PARRAY(1),1)
+        IMAX=ISMAX (KLEN,PARRAY,1)
+        IMIN=ISMIN (KLEN,PARRAY,1)
         PMAX=PARRAY(IMAX)
         PMIN=PARRAY(IMIN)
       ELSE
@@ -42,8 +60,8 @@ C
         PMIN = PARRAY(1)
 C
         DO 201 J=2,KLEN
-        PMAX = AMAX1 (PMAX,PARRAY(J))
-        PMIN = AMIN1 (PMIN,PARRAY(J))
+        PMAX = MAX (PMAX,PARRAY(J))
+        PMIN = MIN (PMIN,PARRAY(J))
   201   CONTINUE
 C
       ENDIF

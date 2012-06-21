@@ -238,6 +238,7 @@ if( ilist /= 0 ) then
 
 !*          1.2.3 CHECK SEA/LAND REJECTION
 
+   IF(LOBCLN)THEN
     IF(LSLREJ) THEN
       IF(LSLRW10) THEN
         IF(IVNM == NVNUMB(56) .OR. IVNM == NVNUMB(57)) THEN
@@ -392,6 +393,8 @@ if( ilist /= 0 ) then
         ENDIF
       ENDIF
     ENDIF
+
+  ENDIF
 
 !*          1.2.6 SET COUNTERS/POINTERS
 

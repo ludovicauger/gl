@@ -9,7 +9,8 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
 USE YOMLAP   , ONLY : NSTREL
-USE YOMNMIA  , ONLY : NVMODF   ,NVMODM   ,LINITER  ,LRPIMP   ,&
+USE YOMINI   , ONLY : LINITER
+USE YOMNMIA  , ONLY : NVMODF   ,NVMODM   ,LRPIMP   ,&
             &LNPROJ   ,LRPROJ   ,LGPROJ
 USE YOMMP    , ONLY : NPSP
 
@@ -65,6 +66,7 @@ USE YOMMP    , ONLY : NPSP
 !     L. Isaksen  : 96-02-20  Adapted for Message Passing
 !     L. Isaksen  : 96-05-05  More flexible handling of vertical modes
 !     E.Andersson : 96-07-08  Fujitsu vectorisation
+!     D. Giard    : 99-07-19  LINITER moved from YOMNMIA to YOMINI
 !     ------------------------------------------------------------------
 #endif
 

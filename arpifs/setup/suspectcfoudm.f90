@@ -11,6 +11,8 @@ USE YOMFOUTC , ONLY : RFORAB3C ,RFORAB4C ,RFORAB6C ,RFORAB3N &
 USE YOMLUN   , ONLY : NTCSR    ,NULOUT
 USE YOMMP    , ONLY : MYSETA   ,MYPROC   ,NFRSTLAT ,NLSTLAT
 USE YOMTAG   , ONLY : MTAGDISTFO
+USE YOMGEM   , ONLY : RC2P1    ,RC2M1    ,RSTRET
+USE YOMLEG   , ONLY : RW       ,RMU
 
 #ifdef DOC
 
@@ -47,6 +49,10 @@ USE YOMTAG   , ONLY : MTAGDISTFO
 !     Modifications.
 !     --------------
 !        Original : FEB 1999
+!        Modified 99-07-21 by K. YESSAD: replace the Curtis matrix by a
+!         horizontally constant field to be consistent with the new
+!         simplified physics, even if the file read has a horizontally
+!         variable one.
 
 !     ------------------------------------------------------------------
 #endif
@@ -74,6 +80,7 @@ INTEGER_M :: INUMF0
 INTEGER_M :: INUMF
 INTEGER_M :: IREP
 INTEGER_M :: IRP
+INTEGER_M :: JGLG
 
 ! * LOCAL LOGICAL:
 LOGICAL :: LLFOUTCNORM
@@ -81,6 +88,7 @@ LOGICAL :: LLIMST
 LOGICAL :: LLIOPROC
 
 ! * LOCAL REAL:
+REAL_B :: ZDEN
 REAL_B :: ZFORAB3CG(NFLEVG,0:2*NTCMAX,NDGLG)
 REAL_B :: ZFORAB4CG(NFLEVG,0:2*NTCMAX,NDGLG)
 REAL_B :: ZFORAB6CG(NFLEVG,0:2*NTCMAX,NDGLG)
@@ -100,6 +108,8 @@ REAL_B :: ZFORAT5NG(NFLEVG,0:2*NTCMAX,NDGLG)
 REAL_B :: ZFOCORG(NFLEVG,0:2*NTCMAX,NDGLG)
 REAL_B :: ZFOACG((NFLEVG+1)*(NFLEVG+1),0:2*NTCMAX,NDGLG)
 REAL_B :: ZFOTC(17*NFLEVG+(NFLEVG+1)*(NFLEVG+1),0:2*NTCMAX,NDGLG)
+REAL_B :: ZNUM((NFLEVG+1)*(NFLEVG+1))
+REAL_B :: ZW(NDGLG)
 
 ! ------------------------------------------------------------------
 
@@ -230,6 +240,45 @@ IF (LLIOPROC) THEN
 
 ! * Curtis matrix for thermal radiation for clear sky.
   CALL LFILEC(IREP,NTCSR,'AC',ZFOACG,ILENAC)
+
+ENDIF
+
+! ------------------------------------------------------------------
+
+! 4bis/ Particuliar treatment for the Curtis matrix:
+
+! * The file which provides the Curtis matrix can contain a horizontally
+!   variable one. Since the new simplified physics now uses a horizontally
+!   constant one, one has to compute the horizontal average of this field and
+!   reset ZFOACG with this constant field; in practical that means that:
+!   - all the non-zero zonal wavenumbers of ZFOACG will be reset to zero.
+!   - all the zero zonal wavenumbers of ZFOACG will be reset with a constant
+!     equal to the horizontal average.
+!   - the weights used to compute the average are consistent with the
+!     ones used in the physics (Gaussian weights + mapping factor).
+
+IF (LLIOPROC) THEN
+
+! * reset the non-zero zonal wavenumbers coefficients to zero:
+  ZFOACG(1:(NFLEVG+1)*(NFLEVG+1),1:2*NTCMAX,1:NDGLG)=_ZERO_
+
+! * computes the average:
+  DO JGLG=1,NDGLG
+    ZW(JGLG)=4._JPRB*RSTRET*RSTRET*RW(JGLG)&
+     &/((RC2P1+RMU(JGLG)*RC2M1)*(RC2P1+RMU(JGLG)*RC2M1))
+  ENDDO
+  ZNUM(1:(NFLEVG+1)*(NFLEVG+1))=_ZERO_
+  ZDEN=_ZERO_
+  DO JGLG=1,NDGLG
+    ZNUM(1:(NFLEVG+1)*(NFLEVG+1))=ZNUM(1:(NFLEVG+1)*(NFLEVG+1))&
+     &+ZW(JGLG)*ZFOACG(1:(NFLEVG+1)*(NFLEVG+1),0,JGLG)
+    ZDEN=ZDEN+ZW(JGLG)
+  ENDDO
+
+! * reset the zero zonal wavenumber coefficient to the average:
+  DO JGLG=1,NDGLG
+    ZFOACG(1:(NFLEVG+1)*(NFLEVG+1),0,JGLG)=ZNUM(1:(NFLEVG+1)*(NFLEVG+1))/ZDEN
+  ENDDO
 
 ENDIF
 

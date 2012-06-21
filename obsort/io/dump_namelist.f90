@@ -102,7 +102,7 @@ do j=j1,j2
        &is_virtual, forced_virtual,&
        &vnproc, vnprocA, vnprocB, nrrpes, myrrpe(:)
     else
-      write(log_io,10016)is_virtual,vnproc, vnprocA, vnprocB, nrrpes
+      write(log_io,10017)is_virtual,vnproc, vnprocA, vnprocB, nrrpes
     endif
 
     10016 format(&
@@ -114,6 +114,13 @@ do j=j1,j2
      &,/10x,'NO. OF "round-robin" MYPROCS (NRRPES) : ',i5,:&
      &,/10x,'"Round-robin" PROCESSOR(s)   (MYRRPE) : ',4i5,:,&
      &/(10x,'                                        ',4i5))
+
+    10017 format(&
+     &10x,'VIRTUAL PE HANDLING FLAG (IS_VIRTUAL) : ',L5 &
+     &,/10x,'VIRTUAL NO. OF PROCESSORS    (VNPROC) : ',i5 &
+     &,/10x,'VIRT. NO. OF PROCS, LAT-dir (VNPROCA) : ',i5 &
+     &,/10x,'VIRT. NO. OF PROCS, LON-dir (VNPROCB) : ',i5 &
+     &,/10x,'NO. OF "round-robin" MYPROCS (NRRPES) : ',i5)
 
     write(log_io,1002)&
      &NUM_TIME_SLOTS,&

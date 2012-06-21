@@ -1,47 +1,55 @@
 SUBROUTINE LACDYN(CDCONF,KPROMA,KPROMNH,KSTART,KPROF,KFPASS,PDT &
-                 &,PUT9  ,PVT9  ,PTT9  ,PQT9 &
-                 &,PO3T9 ,PLT9  ,PIT9  ,PAT9 &
-                 &,PSVT9 ,PSVDT9,PSPDT9,PDIVT9,PSPT9 &
-                 &,PTT9L ,PTT9M ,PSPDT9L,PSPDT9M,PSPT9L,PSPT9M &
-                 &,PRES9 ,PLHU9 ,PLHV9 &
-                 &,PUT0  ,PVT0  ,PTT0  ,PQT0 &
-                 &,PO3T0 ,PLT0  ,PIT0  ,PAT0 &
-                 &,PSVT0 ,PSVDT0,PSPDT0,PDIVT0,PSPT0 &
-                 &,PTT0L ,PTT0M ,PSPDT0L,PSPDT0M,PSPT0L,PSPT0M &
-                 &,PRES0 ,PRES0F,PLHU0 ,PLHV0 &
-                 &,PVORT0,PUT0L ,PVT0L &
-                 &,PKAP  ,PDELP9 &
-                 &,PLNPR0,PLNPR9,PALPH0,PRRED0,PRTR0 &
-                 &,PDELP0,PRDELP,PEVEL ,PVVEL ,PSGRTL,PSGRTM &
-                 &,PGPHL ,PGPHM ,PGRAWL,PGRAWM &
-                 &,PGM   ,PRCORI,POMVRL,POMVRM &
-                 &,PRATAX,PRATAH,POROG ,POROGL,POROGM &
-                 &,POROGLL,POROGMM,POROGLM &
-                 &,PTSOL ,PQSOL &
-                 &,PEDOTT9, PUNLT9, PVNLT9, PTNLT9, PSPNLT9 &
-                 &,PSVDNLT9,PSPDNLT9,PYNLT9 &
-                 &,PUL9  ,PVL9  ,PTL9  ,PQL9 &
-                 &,PO3L9 ,PLL9  ,PIL9  ,PAL9  ,PSVL9 ,PCL9 &
-                 &,PSVDL9,PSPDL9 &
-                 &,PUL0  ,PVL0  ,PTL0  ,PQL0  ,PCL0  ,PX9   &
-                 &,PSVDL0,PSPDL0,PYL9  ,PX0 &
-                 &,PUZ9  ,PVZ9  ,PTZ9  ,PQZ9 &
-                 &,PO3Z9 ,PLZ9  ,PIZ9  ,PAZ9  ,PSVZ9 &
-                 &,PUT1  ,PVT1  ,PTT1  ,PQT1 &
-                 &,PO3T1 ,PLT1  ,PIT1  ,PAT1  ,PSVT1 ,PSPT1 &
-                 &,PSVDT1,PSPDT1,PYT1 &
-                 &,PURL0 ,PVRL0 ,PWRL0 ,PURL9 ,PVRL9 &
-                 &,PUSI  ,PVSI  ,PTSI  ,PSVDSI,PSPDSI,PSPSI &
-                 &,PURL  ,PVRL  ,PWRL)
+ &,PUT9  ,PVT9  ,PTT9  ,PQT9 &
+ &,PO3T9 ,PLT9  ,PIT9  ,PAT9 &
+ &,PSVT9 ,PSVDT9,PSPDT9,PDIVT9,PSPT9 &
+ &,PTT9L ,PTT9M ,PSPDT9L,PSPDT9M,PSPT9L,PSPT9M &
+ &,PRES9 ,PLHU9 ,PLHV9 &
+ &,PUT0  ,PVT0  ,PTT0  ,PQT0 &
+ &,PO3T0 ,PLT0  ,PIT0  ,PAT0 &
+ &,PSVT0 ,PSVDT0,PSPDT0,PSPT0 &
+ &,PUT0L,PVT0L,PTT0L,PQT0L,PO3T0L &
+ &,PLT0L,PIT0L,PSVT0L,PSPDT0L,PSVDT0L,PSPT0L &
+ &,PDIVT0,PVORT0,PTT0M,PQT0M,PO3T0M &
+ &,PLT0M,PIT0M,PSVT0M,PSPDT0M,PSVDT0M,PSPT0M &
+ &,PRES0 ,PRES0F,PLHU0 ,PLHV0 &
+ &,PKAP  ,PDELP9 &
+ &,PLNPR0,PLNPR9,PALPH0,PRRED0,PRTR0 &
+ &,PDELP0,PRDELP,PEVEL ,PVVEL ,PSGRTL,PSGRTM &
+ &,PGPHL ,PGPHM ,PGRAWL,PGRAWM &
+ &,PGM   ,PRCORI,POMVRL,POMVRM &
+ &,PRATAX,PRATAH,POROG ,POROGL,POROGM &
+ &,POROGLL,POROGMM,POROGLM &
+ &,PTSOL ,PQSOL &
+ &,PEDOTT9, PUNLT9, PVNLT9, PTNLT9, PSPNLT9 &
+ &,PSVDNLT9,PSPDNLT9,PYNLT9 &
+ &,PDATT99,PDACT99 &
+ &,PUL9  ,PVL9  ,PTL9  ,PDATL9,PQL9 &
+ &,PO3L9 ,PLL9  ,PIL9  ,PAL9  ,PSVL9 ,PCL9 &
+ &,PDACL9,PSVDL9,PSPDL9 &
+ &,PUL0  ,PVL0  ,PTL0  ,PQL0  ,PCL0  ,PX9   &
+ &,PSVDL0,PSPDL0,PYL9  ,PX0 &
+ &,PUZ9  ,PVZ9  ,PTZ9  ,PQZ9 &
+ &,PO3Z9 ,PLZ9  ,PIZ9  ,PAZ9  ,PSVZ9 &
+ &,PUT1  ,PVT1  ,PTT1  ,PQT1 &
+ &,PO3T1 ,PLT1  ,PIT1  ,PAT1  ,PSVT1 ,PSPT1 &
+ &,PSVDT1,PSPDT1,PYT1 &
+ &,PXUT0L,PXVT0L,PXTT0L,PXQT0L,PXO3T0L &
+ &,PXLT0L,PXIT0L,PXSVT0L,PXSPDT0L,PXSVDT0L,PXSPT0L &
+ &,PXUT0M,PXVT0M,PXTT0M,PXQT0M,PXO3T0M &
+ &,PXLT0M,PXIT0M,PXSVT0M,PXSPDT0M,PXSVDT0M,PXSPT0M &
+ &,PURL0 ,PVRL0 ,PWRL0 ,PURL9 ,PVRL9 &
+ &,PUSI  ,PVSI  ,PTSI  ,PSVDSI,PSPDSI,PSPSI &
+ &,PURL  ,PVRL  ,PWRL)
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN    ,LGPO3    ,&
-            &LGPL     ,LGPI     ,LGPA     ,LSPL     ,LSPI     ,&
-            &LSPA
+            &LGPL     ,LGPI     ,LGPA     ,LSPQ     ,LSPO3    ,&
+            &LSPL     ,LSPI     ,LSPA
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LVENIN   ,LSPRT    ,&
-            &LNHDYN   ,LRPLANE  ,LSIDG    ,LRFRIC   ,LVSLWBC
+            &LNHDYN   ,LRPLANE  ,LSIDG    ,LRFRIC   ,LVSLWBC  ,&
+            &LRADVTORO,LRDAORG
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RG       ,RD       ,RCPD     ,RCVD     ,RKAPPA
 USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,RKRF     ,SIALPH   ,&
@@ -125,23 +133,33 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !          PSVT0   - passive scalars at t.
 !          PSVDT0  - vertical divergence at t.
 !          PSPDT0  - pressure departure at t.
-!          PDIVT0  - divergence at t.
 !          PSPT0   - ps (NLOSP=1) or ln(ps) (NLOSP=0) at t.
-!          PTT0L   - zonal derivative of the t temperature.
-!          PTT0M   - meridian derivative of the t temperature.
-!          PSPDT0L - zonal derivative of the t pressure departure.
-!          PSPDT0M - meridional derivative of the t pressure departure.
-!          PSPT0L  - zonal derivative of the pressure
-!                    prognostic variable at t (ps or ln(ps)).
-!          PSPT0M  - meridian derivative of the pressure
-!                    prognostic variable at t (ps or ln(ps)).
+!          PUT0L   - zonal derivative of U-wind at 't'.
+!          PVT0L   - zonal derivative of V-wind at 't'.
+!          PTT0L   - zonal derivative of T at 't'.
+!          PQT0L   - zonal derivative of q at 't'.
+!          PO3T0L  - zonal derivative of O3 at 't'.
+!          PLT0L   - zonal derivative of liquid water at 't'.
+!          PIT0L   - zonal derivative of ice at 't'.
+!          PSVT0L  - zonal derivative of passive scalars at 't'.
+!          PSPDT0L - zonal derivative of Pcha at 't'.
+!          PSVDT0L - zonal derivative of dcha at 't'.
+!          PSPT0L  - zonal derivative of ps/ln(ps) at 't'.
+!          PDIVT0  - divergence at 't'.
+!          PVORT0  - vorticity at 't'.
+!          PTT0M   - meridian derivative of T at 't'.
+!          PQT0M   - meridian derivative of q at 't'.
+!          PO3T0M  - meridian derivative of O3 at 't'.
+!          PLT0M   - meridian derivative of liquid water at 't'.
+!          PIT0M   - meridian derivative of ice at 't'.
+!          PSVT0M  - meridian derivative of passive scalars at 't'.
+!          PSPDT0M - meridian derivative of Pcha at 't'.
+!          PSVDT0M - meridian derivative of dcha at 't'.
+!          PSPT0M  - meridian derivative of ps/ln(ps) at 't'.
 !          PRES0   - pressure on an interlayer at t.
 !          PRES0F  - pressure on a layer at t.
 !          PLHU0   - half-level u-wind at t.
 !          PLHV0   - half-level v-wind at t.
-!          PVORT0  - vorticity at time t.
-!          PUT0L   - zonal derivative of U-wind at time t.
-!          PVT0L   - zonal derivative of V-wind at time t.
 !          PKAP    - R/CP at t.
 !          PDELP9  - pressure depth of layers at t-dt.
 !          PLNPR0  - logarithmic pressure depth of layers at t.
@@ -184,6 +202,10 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !          PSVDNLT9- nonlinear term in d_hat-equn at t-dt.
 !          PSPDNLT9- nonlinear term in P_hat-equn at t-dt.
 !          PYNLT9  - nonlinear term in Y-corr. s.-i. at t-dt.
+!          PDATT99 - corrective term in T-eqn. with doubly sp.averaged 
+!                    orography at t-dt.
+!          PDACT99 - 3D corrective term in the continuity equation 
+!                    with doubly sp.averaged orography at t-dt. 
 !          PUL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the wind equation: U-component.
 !                    (as input contains only the t-dt physics).
@@ -193,6 +215,9 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !          PTL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the temperature equation.
 !                    (as input contains only the t-dt physics).
+!          PDATL9   - semi-lagrangian quantity to be interpolated at the
+!                    origin point for doubly sp.averaged orography in T-eqn.
+!                    (as input contains zero).
 !          PQL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the humidity equation.
 !                    (as input contains only the t-dt physics).
@@ -213,6 +238,10 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !                    (as input contains only the t-dt physics).
 !          PCL9    - 3D semi-lagrangian quantity to be interpolated at the
 !                    origin point for the continuity equation.
+!                    (as input contains zero).
+!          PDACL9  - 3D corrective quantity to be interpolated at the
+!                    origin point for doubly sp.averaged orography 
+!                    in the continuity equation.
 !                    (as input contains zero).
 !          PSVDL9  - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the vertical divergence equation.
@@ -353,6 +382,29 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !          PYT1    - t+dt term and other final point terms
 !                    for the Y-term in s.i. nh iterations.
 !                    (as input contains zero).
+!          PXUT0L  - SLB2-buffer for first zonal der of U-wind.
+!          PXVT0L  - SLB2-buffer for first zonal der of V-wind. 
+!          PXTT0L  - SLB2-buffer for first zonal der of T.
+!          PXQT0L  - SLB2-buffer for first zonal der of q.
+!          PXO3T0L - SLB2-buffer for first zonal der of O3.
+!          PXLT0L  - SLB2-buffer for first zonal der of liquid water.
+!          PXIT0L  - SLB2-buffer for first zonal der of ice.
+!          PXSVT0L - SLB2-buffer for first zonal der of passive scalars.
+!          PXSPDT0L- SLB2-buffer for first zonal der of Pcha.
+!          PXSVDT0L- SLB2-buffer for first zonal der of dcha.
+!          PXSPT0L - SLB2-buffer for first zonal der of ps/ln(ps).
+!          PXUT0M  - SLB2-buffer for first meridian der of U-wind.
+!          PXVT0M  - SLB2-buffer for first meridian der of V-wind.
+!          PXTT0M  - SLB2-buffer for first meridian der of T.
+!          PXQT0M  - SLB2-buffer for first meridian der of q.
+!          PXO3T0M - SLB2-buffer for first meridian der of O3.
+!          PXLT0M  - SLB2-buffer for first meridian der of liquid water.
+!          PXIT0M  - SLB2-buffer for first meridian der of ice.
+!          PXSVT0M - SLB2-buffer for first meridian der of passive scalars.
+!          PXSPDT0M- SLB2-buffer for first meridian der of Pcha.
+!          PXSVDT0M- SLB2-buffer for first meridian der of dcha.
+!          PXSPT0M - SLB2-buffer for first meridian der of ps/ln(ps).
+!          --------- for all PX..T0L and PX..T0M: as input contains zero.
 
 !        OUTPUT:
 !          PURL0   - U-component of the wind used for the
@@ -400,7 +452,8 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !     Externals.
 !     ----------
 !           GNHPDVD
-!           LASURE,LASSIE,LANHSI,LAVENT,LATTEX,LATTES,LATTEY,LAVAUR,LAVABO
+!           LASURE,LASSIE,LANHSI,LAVENT,LATTEX,LATTES,LATTEY,LAVAUR,LAHAUR,
+!           LAVABO
 !           Called by CPG.
 
 !     Reference.
@@ -488,24 +541,27 @@ USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS
 !         - correction of false comments.
 !        Modified 98-05-26 by E. Holm: Order of ozone changed in call,
 !            and in calls to LATTEX, LAVAUR, and LAVABO.
-!        I. GOSPODINOV and K. YESSAD 98-12-18: option LELTRA.
+!        Modified 98-12-18 by I. GOSPODINOV and K. YESSAD: option LELTRA.
+!        Modified 98-12-04 by K. YESSAD: New option 'lradvtoro'.
+!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!        Modified 99-06-07 by I. GOSPODINOV and K. YESSAD: physics for LELTRA.
 !  ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 
-!     INPUT:
+! INPUT:
 CHARACTER*1,INTENT(IN) ::  CDCONF
-!     * dimensions.
+! * dimensions.
 INTEGER_M,INTENT(IN) ::  KPROMA
 INTEGER_M,INTENT(IN) ::  KPROMNH
 INTEGER_M,INTENT(IN) ::  KSTART
 INTEGER_M,INTENT(IN) ::  KPROF
 INTEGER_M,INTENT(IN) ::  KFPASS
-!     * quantities linked with timestep
+! * quantities linked with timestep
 REAL_B,INTENT(IN) ::  PDT
-!     * t-dt quantities.
+! * t-dt quantities.
 REAL_B,INTENT(IN) ::  PUT9(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PVT9(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PTT9(KPROMA,NFLEVG)
@@ -528,7 +584,7 @@ REAL_B,INTENT(IN) ::  PSPT9M(KPROMA)
 REAL_B,INTENT(IN) ::  PRES9(KPROMA,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PLHU9(KPROMNH,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PLHV9(KPROMNH,0:NFLEVG)
-!     * t quantities.
+! * t quantities.
 REAL_B,INTENT(IN) ::  PUT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PVT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PTT0(KPROMA,NFLEVG)
@@ -540,22 +596,34 @@ REAL_B,INTENT(IN) ::  PAT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PSVT0(KPROMA,NFLEVG,KFPASS)
 REAL_B,INTENT(IN) ::  PSVDT0(KPROMNH,NFLEVG)
 REAL_B,INTENT(IN) ::  PSPDT0(KPROMNH,NFLEVG)
-REAL_B,INTENT(IN) ::  PDIVT0(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PSPT0(KPROMA)
+REAL_B,INTENT(IN) ::  PUT0L(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PVT0L(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PTT0L(KPROMA,NFLEVG)
-REAL_B,INTENT(IN) ::  PTT0M(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PQT0L(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PO3T0L(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PLT0L(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PIT0L(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PSVT0L(KPROMA,NFLEVG,KFPASS)
 REAL_B,INTENT(IN) ::  PSPDT0L(KPROMNH,NFLEVG)
-REAL_B,INTENT(IN) ::  PSPDT0M(KPROMNH,NFLEVG)
+REAL_B,INTENT(IN) ::  PSVDT0L(KPROMNH,NFLEVG)
 REAL_B,INTENT(IN) ::  PSPT0L(KPROMA)
+REAL_B,INTENT(IN) ::  PDIVT0(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PVORT0(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PTT0M(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PQT0M(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PO3T0M(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PLT0M(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PIT0M(KPROMA,NFLEVG)
+REAL_B,INTENT(IN) ::  PSVT0M(KPROMA,NFLEVG,KFPASS)
+REAL_B,INTENT(IN) ::  PSPDT0M(KPROMNH,NFLEVG)
+REAL_B,INTENT(IN) ::  PSVDT0M(KPROMNH,NFLEVG)
 REAL_B,INTENT(IN) ::  PSPT0M(KPROMA)
 REAL_B,INTENT(IN) ::  PRES0(KPROMA,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PRES0F(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PLHU0(KPROMNH,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PLHV0(KPROMNH,0:NFLEVG)
-REAL_B,INTENT(IN) ::  PVORT0(KPROMNH,NFLEVG)
-REAL_B,INTENT(IN) ::  PUT0L(KPROMNH,NFLEVG)
-REAL_B,INTENT(IN) ::  PVT0L(KPROMNH,NFLEVG)
-!     * other t-dt (PDELP9) and t quantities.
+! * other t-dt (PDELP9) and t quantities.
 REAL_B,INTENT(IN) ::  PKAP(KPROMA,NFLEVG)
 REAL_B,INTENT(IN) ::  PDELP9(KPROMA,0:NFLEVG+1)
 REAL_B,INTENT(IN) ::  PLNPR0(KPROMA,NFLEVG)
@@ -573,7 +641,7 @@ REAL_B,INTENT(IN) ::  PGPHL(KPROMNH,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PGPHM(KPROMNH,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PGRAWL(KPROMNH,0:NFLEVG)
 REAL_B,INTENT(IN) ::  PGRAWM(KPROMNH,0:NFLEVG)
-!     * geographical quantities.
+! * geographical quantities.
 REAL_B,INTENT(IN) ::  PGM   (KPROMA)
 REAL_B,INTENT(IN) ::  PRCORI(KPROMA)
 REAL_B,INTENT(IN) ::  POMVRL(KPROMA)
@@ -586,12 +654,12 @@ REAL_B,INTENT(IN) ::  POROGM(KPROMA)
 REAL_B,INTENT(IN) ::  POROGLL(KPROMNH)
 REAL_B,INTENT(IN) ::  POROGMM(KPROMNH)
 REAL_B,INTENT(IN) ::  POROGLM(KPROMNH)
-!     * surface quantities.
+! * surface quantities.
 REAL_B,INTENT(IN) ::  PTSOL(KPROMA)
 REAL_B,INTENT(IN) ::  PQSOL(KPROMA)
 
-!     INPUT/OUTPUT.
-!     * Quantities for extrapolations in 2TLSL scheme.
+! INPUT/OUTPUT.
+! * Quantities for extrapolations in 2TLSL scheme.
 REAL_B,INTENT(INOUT) ::  PEDOTT9(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PUNLT9(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PVNLT9(KPROMA,NFLEVG)
@@ -600,10 +668,13 @@ REAL_B,INTENT(INOUT) ::  PSPNLT9(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PSVDNLT9(KPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PSPDNLT9(KPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PYNLT9(KPROMNH,NFLEVG)
-!     * Quantities for interpolations.
+! * Quantities for interpolations.
+REAL_B,INTENT(INOUT) ::  PDATT99(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) ::  PDACT99(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PUL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PVL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PTL9(KPROMA,NFLSA:NFLEN)
+REAL_B,INTENT(INOUT) ::  PDATL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PQL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PO3L9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PLL9(KPROMA,NFLSA:NFLEN)
@@ -611,6 +682,7 @@ REAL_B,INTENT(INOUT) ::  PIL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PAL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PSVL9(KPROMA,NFLSA:NFLEN,KFPASS)
 REAL_B,INTENT(INOUT) ::  PCL9(KPROMA,NFLSA:NFLEN)
+REAL_B,INTENT(INOUT) ::  PDACL9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PSVDL9(KPROMNH,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PSPDL9(KPROMNH,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PUL0(KPROMA,NFLSA:NFLEN)
@@ -632,7 +704,7 @@ REAL_B,INTENT(INOUT) ::  PLZ9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PIZ9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PAZ9(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(INOUT) ::  PSVZ9(KPROMA,NFLSA:NFLEN,KFPASS)
-!     * t+dt final point provisional quantities.
+! * t+dt final point provisional quantities.
 REAL_B,INTENT(INOUT) ::  PUT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PVT1(KPROMA,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PTT1(KPROMA,NFLEVG)
@@ -646,8 +718,31 @@ REAL_B,INTENT(INOUT) ::  PSPT1(KPROMA)
 REAL_B,INTENT(INOUT) ::  PSVDT1(KPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PSPDT1(KPROMNH,NFLEVG)
 REAL_B,INTENT(INOUT) ::  PYT1(KPROMNH,NFLEVG)
+! * first order derivatives for option 'lradvtoro'.
+REAL_B,INTENT(INOUT) :: PXUT0L(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXVT0L(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXTT0L(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXQT0L(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXO3T0L(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXLT0L(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXIT0L(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXSVT0L(KPROMA,NFLEVG,KFPASS)
+REAL_B,INTENT(INOUT) :: PXSPDT0L(KPROMNH,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXSVDT0L(KPROMNH,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXSPT0L(KPROMA)
+REAL_B,INTENT(INOUT) :: PXUT0M(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXVT0M(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXTT0M(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXQT0M(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXO3T0M(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXLT0M(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXIT0M(KPROMA,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXSVT0M(KPROMA,NFLEVG,KFPASS)
+REAL_B,INTENT(INOUT) :: PXSPDT0M(KPROMNH,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXSVDT0M(KPROMNH,NFLEVG)
+REAL_B,INTENT(INOUT) :: PXSPT0M(KPROMA)
 
-!     OUTPUT:
+! OUTPUT:
 REAL_B,INTENT(OUT) ::  PURL0(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(OUT) ::  PVRL0(KPROMA,NFLSA:NFLEN)
 REAL_B,INTENT(OUT) ::  PWRL0(KPROMA,NFLSA:NFLEN)
@@ -663,42 +758,37 @@ REAL_B,INTENT(OUT) ::  PURL(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PVRL(KPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PWRL(KPROMA,NFLEVG)
 
-!     LOCAL:
-!     * computed in GNHPDVD:
+! LOCAL INTEGER:
+INTEGER_M :: IDPSFI, IYLAG
+
+! LOCAL LOGICAL:
+LOGICAL :: LL2TLFF1, LLADVA, LLADVI, LLADVL, LLSETTLS
+
+! LOCAL REAL:
+! * computed in GNHPDVD:
+REAL_B :: ZD3Y0 (KPROMNH,NFLEVG)
+REAL_B :: ZD3Y9 (KPROMNH,NFLEVG)
 REAL_B :: ZTNDPD(KPROMNH,NFLEVG)
 REAL_B :: ZTNDVD(KPROMNH,NFLEVG)
 REAL_B :: Z3DIVG(KPROMNH,NFLEVG)
-REAL_B :: ZD3Y0 (KPROMNH,NFLEVG)
-REAL_B :: ZD3Y9 (KPROMNH,NFLEVG)
-!     * computed in LASURE:
-REAL_B :: ZUSDP1(KPROMA,NFLEVG)
-REAL_B :: ZUSDP2(KPROMA,NFLEVG)
+! * computed in LASURE:
+REAL_B :: ZBETA, ZBT, ZDT, ZESGM, ZESGP
+REAL_B :: ZREDIV(KPROMA)
 REAL_B :: ZUSDE1(NFLEVG)
 REAL_B :: ZUSDE2(NFLEVG)
-REAL_B :: ZREDIV(KPROMA)
-!     * computed in LASSIE or LANHSI:
-REAL_B :: ZTOD9  (KPROMA,NFLEVG)
-REAL_B :: ZGAGT9L(KPROMA,NFLEVG),ZGAGT9M(KPROMA,NFLEVG)
-REAL_B :: ZTOD0  (KPROMA,NFLEVG)
-REAL_B :: ZGAGT0L(KPROMA,NFLEVG),ZGAGT0M(KPROMA,NFLEVG)
-REAL_B :: ZSPDS0 (KPROMNH,NFLEVG),ZSPDS9(KPROMNH,NFLEVG)
-REAL_B :: ZLPD0  (KPROMNH,NFLEVG),ZLPD9 (KPROMNH,NFLEVG)
-REAL_B :: ZSPTB(KPROMA)
+REAL_B :: ZUSDP1(KPROMA,NFLEVG)
+REAL_B :: ZUSDP2(KPROMA,NFLEVG)
+! * computed in LASSIE or LANHSI:
 REAL_B :: ZBDT(KPROMA)
-REAL_B :: ZSDIV0(KPROMA,0:NFLEVG)
-REAL_B :: ZSDIV9(KPROMA,0:NFLEVG)
-!     * used in LATTEY:
+REAL_B :: ZGAGT0L(KPROMA,NFLEVG),ZGAGT0M(KPROMA,NFLEVG)
+REAL_B :: ZGAGT9L(KPROMA,NFLEVG),ZGAGT9M(KPROMA,NFLEVG)
+REAL_B :: ZLPD0(KPROMNH,NFLEVG),ZLPD9(KPROMNH,NFLEVG)
+REAL_B :: ZSDIV0(KPROMA,0:NFLEVG),ZSDIV9(KPROMA,0:NFLEVG)
+REAL_B :: ZSPDS0 (KPROMNH,NFLEVG),ZSPDS9(KPROMNH,NFLEVG)
+REAL_B :: ZSPTB(KPROMA)
+REAL_B :: ZTOD0(KPROMA,NFLEVG),ZTOD9(KPROMA,NFLEVG)
+! * used in LATTEY:
 REAL_B :: ZYL0(KPROMNH,NFLSA:NFLEN)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IDPSFI, IYLAG
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LL2TLFF1, LLADVA, LLADVI, LLADVL, LLSETTLS
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZBETA, ZBT, ZDT, ZESGM, ZESGP
-
 
 !     ------------------------------------------------------------------
 
@@ -723,16 +813,16 @@ IF (LNHDYN) THEN
 ENDIF
 
 CALL LASURE(CDCONF,BETADT,LSIDG &
-           &,KPROMA,KSTART,KPROF,NFLEVG,RSTRET,PDT,VESL &
-           &,LSPL,LSPI,LSPA,LGPL,LGPI,LGPA,LADVAMV &
-           &,LVENIN,LVADL,LVADRES &
-           &,LEPHYS,LMPHYS,LAGPHY,NDPSFI,L2TLFF &
-           &,PGM,VETAH,VETAF,PRDELP,PRES0,PRES0F &
-           &,ZDT,ZBETA,ZBT &
-           &,LLADVL,LLADVI,LLADVA,IDPSFI,LL2TLFF1 &
-           &,ZBDT,ZREDIV,ZESGP,ZESGM &
-           &,ZUSDE1,ZUSDE2,ZUSDP1,ZUSDP2 &
-           &)
+ &,KPROMA,KSTART,KPROF,NFLEVG,RSTRET,PDT,VESL &
+ &,LSPL,LSPI,LSPA,LGPL,LGPI,LGPA,LADVAMV &
+ &,LVENIN,LVADL,LVADRES &
+ &,LEPHYS,LMPHYS,LAGPHY,NDPSFI,L2TLFF &
+ &,PGM,VETAH,VETAF,PRDELP,PRES0,PRES0F &
+ &,ZDT,ZBETA,ZBT &
+ &,LLADVL,LLADVI,LLADVA,IDPSFI,LL2TLFF1 &
+ &,ZBDT,ZREDIV,ZESGP,ZESGM &
+ &,ZUSDE1,ZUSDE2,ZUSDP1,ZUSDP2 &
+ &)
 
 !     ------------------------------------------------------------------
 
@@ -779,13 +869,14 @@ ENDIF
 
 LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
 CALL LAVENT(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
-           &,NSTEP,LTWOTL,LL2TLFF1,LLSETTLS,LELTRA &
-           &,PSGRTL,PSGRTM,ZDT,PRCORI &
-           &,VETAH,PRDELP,PEVEL &
-           &,PUT0,PVT0,PUT9,PVT9 &
-           &,PEDOTT9 &
-           &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
-           &,PURL ,PVRL ,PWRL)
+ &,NSTEP,LTWOTL,LL2TLFF1,LLSETTLS,LELTRA &
+ &,PSGRTL,PSGRTM,ZDT,PRCORI &
+ &,VETAH,PRDELP,PEVEL &
+ &,PUT0,PVT0,PUT9,PVT9 &
+ &,PUL9,PVL9 &
+ &,PEDOTT9 &
+ &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
+ &,PURL ,PVRL ,PWRL)
 
 !     ------------------------------------------------------------------
 
@@ -793,29 +884,30 @@ CALL LAVENT(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
 !              ------------------------------------------------------
 
 CALL LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,NFLEVG,NFLSA,NFLEN &
-           &,NWLAG,NTLAG,NSPDLAG,NSVDLAG &
-           &,LGPO3,LLADVL,LLADVI,LLADVA,LNHDYN,LCORAN &
-           &,ZDT,ZBT,ZBDT,XIDT &
-           &,NSTEP,LTWOTL,LSETTLS,LADVF,L2TLFF,LRFRIC &
-           &,ZESGP,ZESGM &
-           &,ZGAGT0L,ZGAGT0M,ZTOD0,ZSPDS0,ZLPD0 &
-           &,ZGAGT9L,ZGAGT9M,ZTOD9,ZSPDS9,ZLPD9 &
-           &,PSGRTL,PSGRTM,PRCORI,POMVRL,POMVRM,RCMSLP0 &
-           &,POROG,POROGL,POROGM,RTSUR,RD,RCORDIH,RCORDIF &
-           &,VETAH,PRATAX,PRATAH &
-           &,PKAP,PVVEL,PRDELP,PEVEL,RKRF &
-           &,Z3DIVG,ZTNDPD,ZTNDVD &
-           &,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0 &
-           &,PSPDT0,PSVDT0 &
-           &,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PO3T9 &
-           &,PSPDT9,PSVDT9 &
-           &,PUNLT9,PVNLT9,PTNLT9,PSPDNLT9,PSVDNLT9 &
-           &,PUL0,PVL0,PTL0,PSPDL0,PSVDL0 &
-           &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PSVL9 &
-           &,PSPDL9,PSVDL9 &
-           &,PUT1,PVT1,PTT1,PSPDT1,PSVDT1 &
-           &,PUSI,PVSI,PTSI,PSPDSI,PSVDSI &
-           &)
+ &,NWLAG,NTLAG,NSPDLAG,NSVDLAG &
+ &,LGPO3,LLADVL,LLADVI,LLADVA,LNHDYN,LCORAN &
+ &,ZDT,ZBT,ZBDT,XIDT &
+ &,NSTEP,LTWOTL,LRDAORG,LSETTLS,LADVF,L2TLFF,LRFRIC &
+ &,ZESGP,ZESGM &
+ &,ZGAGT0L,ZGAGT0M,ZTOD0,ZSPDS0,ZLPD0 &
+ &,ZGAGT9L,ZGAGT9M,ZTOD9,ZSPDS9,ZLPD9 &
+ &,PSGRTL,PSGRTM,PRCORI,POMVRL,POMVRM,RCMSLP0 &
+ &,POROG,POROGL,POROGM,RTSUR,RD,RCORDIH,RCORDIF &
+ &,VETAH,PRATAX,PRATAH &
+ &,PKAP,PVVEL,PRDELP,PEVEL,RKRF &
+ &,Z3DIVG,ZTNDPD,ZTNDVD &
+ &,PUT0,PVT0,PTT0,PQT0,PO3T0,PLT0,PIT0,PAT0,PSVT0 &
+ &,PSPDT0,PSVDT0 &
+ &,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PO3T9 &
+ &,PSPDT9,PSVDT9 &
+ &,PUNLT9,PVNLT9,PTNLT9,PSPDNLT9,PSVDNLT9 &
+ &,PDATT99 &
+ &,PUL0,PVL0,PTL0,PSPDL0,PSVDL0 &
+ &,PUL9,PVL9,PTL9,PDATL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PSVL9 &
+ &,PSPDL9,PSVDL9 &
+ &,PUT1,PVT1,PTT1,PSPDT1,PSVDT1 &
+ &,PUSI,PVSI,PTSI,PSPDSI,PSVDSI &
+ &)
 
 !     ------------------------------------------------------------------
 
@@ -823,15 +915,15 @@ CALL LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,NFLEVG,NFLSA,NFLEN &
 !              ------------------------------------------------------
 
 CALL LATTES(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN &
-           &,NLOSP,NVLAG,PDT,ZDT,ZBDT,XIDT &
-           &,RCMSLP0,RTSUR,VP00,RD &
-           &,NSTEP,LTWOTL,LVENIN,LSETTLS &
-           &,ZESGP,ZESGM &
-           &,VDELB,POROG,POROGL,POROGM &
-           &,ZSDIV0,ZSDIV9,PEVEL,PDELP0,PRES0,PRES9 &
-           &,PUT0,PVT0,PDIVT0,PSPT0,PSPT0L,PSPT0M,PSPT9 &
-           &,PSPNLT9,PCL0,PX0,PCL9,PX9,PSPT1,PSPSI &
-           &)
+ &,NLOSP,NVLAG,PDT,ZDT,ZBDT,XIDT &
+ &,RCMSLP0,RTSUR,VP00,RD &
+ &,NSTEP,LTWOTL,LRDAORG,LVENIN,LSETTLS &
+ &,ZESGP,ZESGM &
+ &,VDELB,POROG,POROGL,POROGM &
+ &,ZSDIV0,ZSDIV9,PEVEL,PDELP0,PRES0,PRES9 &
+ &,PUT0,PVT0,PDIVT0,PSPT0,PSPT0L,PSPT0M,PSPT9 &
+ &,PSPNLT9,PDACT99,PCL0,PX0,PCL9,PDACL9,PX9,PSPT1,PSPSI &
+ &)
 
 IF (LNHDYN) THEN
 
@@ -868,18 +960,37 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       7.    UPPER AND LOWER LATERAL BOUNDARIES CONDITIONS.
+!*       7.    RESIDUAL HORIZONTAL ADVECTIONS FOR OPTION 'LRADVTORO'
+!              -----------------------------------------------------
+
+IF (LRADVTORO) THEN
+  CALL LAHAUR(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,NFLEVG,&
+   &LSPQ,LSPO3,LSPL,LSPI,LADVAMV,LNHDYN,&
+   &NLOSP,RCMSLP0,POROGL,POROGM,RTSUR,VP00,RD,RCORDIF,&
+   &PUT0L,PVT0L,PTT0L,PQT0L,PO3T0L,&
+   &PLT0L,PIT0L,PSVT0L,PSPDT0L,PSVDT0L,PSPT0L,&
+   &PDIVT0,PVORT0,PTT0M,PQT0M,PO3T0M,&
+   &PLT0M,PIT0M,PSVT0M,PSPDT0M,PSVDT0M,PSPT0M,&
+   &PXUT0L,PXVT0L,PXTT0L,PXQT0L,PXO3T0L,&
+   &PXLT0L,PXIT0L,PXSVT0L,PXSPDT0L,PXSVDT0L,PXSPT0L,&
+   &PXUT0M,PXVT0M,PXTT0M,PXQT0M,PXO3T0M,&
+   &PXLT0M,PXIT0M,PXSVT0M,PXSPDT0M,PXSVDT0M,PXSPT0M)
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       8.    UPPER AND LOWER LATERAL BOUNDARIES CONDITIONS.
 !              ----------------------------------------------
 
 CALL LAVABO(KPROMA,KPROMNH,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,KFPASS &
-           &,NLOSP,NVLAG,NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG &
-           &,NVINTSL,LNHDYN,LVENIN,LL2TLFF1 &
-           &,LGPO3,LLADVL,LLADVI,LLADVA &
-           &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PCL9,PSVL9 &
-           &,PSVDL9,PSPDL9,PYL9 &
-           &,PUL0,PVL0,PTL0,PQL0,PCL0,PSVDL0,PSPDL0 &
-           &,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9 &
-           &,PURL0,PVRL0,PWRL0,PURL9,PVRL9)
+ &,NLOSP,NVLAG,NWLAG,NTLAG,NQLAG,NSVDLAG,NSPDLAG &
+ &,NVINTSL,LRDAORG,LNHDYN,LVENIN,LL2TLFF1 &
+ &,LGPO3,LLADVL,LLADVI,LLADVA &
+ &,PUL9,PVL9,PTL9,PDATL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PCL9,PDACL9,PSVL9 &
+ &,PSVDL9,PSPDL9,PYL9 &
+ &,PUL0,PVL0,PTL0,PQL0,PCL0,PSVDL0,PSPDL0 &
+ &,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9 &
+ &,PURL0,PVRL0,PWRL0,PURL9,PVRL9)
 
 !     ------------------------------------------------------------------
 

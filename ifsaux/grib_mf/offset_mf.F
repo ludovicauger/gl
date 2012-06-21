@@ -46,7 +46,9 @@ C*    Modified by Jean CLOCHARD, February 1990, to comply with "DOCTOR".
 C*
 C********************************************************************
 C
+      INTEGER KOFF, KVAL, KWORD, KBYTE, KNBIT, KLEN, KERR
 C
+      INTEGER IBITL, INTER, IOFFS
 C
 C
 C     CLEAR ERROR INDICATOR

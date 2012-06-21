@@ -27,6 +27,8 @@
 !   PRED(2,:) -  200-50 thickness
 !   PRED(3,:) -  T_skin
 !   PRED(4,:) -  total column precipitable water
+!   PRED(5,:) -  Stratosphere 1
+!   PRED(6,:) -  Stratosphere 2
 
 ! AUTHOR.
 ! -------
@@ -86,6 +88,10 @@
         pred(3,JPF) = T_skin(JPF)
         pred(4,JPF) = Kpc * 0.5 * SUM((hum(2:43,JPF) + hum(1:42,JPF))
      *                * DP(1:42))
+        pred(5,JPF) = Kth * 0.5 * SUM((tv(5:8,JPF) + tv(4:7,JPF))
+     *                * DLP(4:7))
+        pred(6,JPF) = Kth * 0.5 * SUM((tv(8:13,JPF) + tv(7:12,JPF))
+     *                * DLP(7:12))
 
       ENDDO
 

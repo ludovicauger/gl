@@ -45,6 +45,7 @@ SUBROUTINE SUEDYN
 !        I.Ihasz   (92-11-13)  initialise horizontal diffusion
 !        R.Bubnova (94-05-10)  filter post-processed fileds - coeff.
 !        R.Bubnova (95-02-03)  cleaning
+!        R. El Khatib 99-04-22 HDRUBC
 
 
 
@@ -56,8 +57,8 @@ SUBROUTINE SUEDYN
 USE YOMCT0   , ONLY : LRUBC
 USE YOMCST   , ONLY : RD       ,RCVD     ,RKAPPA   ,RPI
 USE YOMDIM   , ONLY : NSMAX
-USE YOMDYN   , ONLY : TSTEP    ,SITIME   ,RTEMRB
-USE YEMDYN   , ONLY : RBELL1   ,RBELL2   ,NEFRCL   ,TEFRCL,XKCOEF
+USE YOMDYN   , ONLY : TSTEP    ,SITIME   ,RTEMRB   ,NRUBC
+USE YEMDYN   , ONLY : RBELL1   ,RBELL2   ,NEFRCL   ,TEFRCL,XKCOEF   ,HDRUBC
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,RSTRET
 USE YEMGEO   , ONLY : ELX      ,ELY
@@ -71,7 +72,7 @@ IMPLICIT NONE
 INTEGER_M :: JM, JN, NTRUN
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZDELTA, ZDIV, ZEPS, ZPRETP, ZREM, ZXXX
+REAL_B :: ZDELTA, ZDIV, ZEPS, ZJM, ZJN, ZPRETP, ZREM, ZXXX
 
 
 #include "nemdyn.h"
@@ -82,6 +83,7 @@ REAL_B :: ZDELTA, ZDIV, ZEPS, ZPRETP, ZREM, ZXXX
 TEFRCL=TSTEP
 RBELL1=6._JPRB
 RBELL2=6._JPRB
+HDRUBC=_ZERO_
 
 !     ------------------------------------------------------------------
 !*    2. Modify default value and print the final one
@@ -104,8 +106,13 @@ ELSE
   NEFRCL=1
 ENDIF
 
+HDRUBC=MAX(_ZERO_,HDRUBC)
+
 WRITE(UNIT=NULOUT,FMT='(''TEFRCL = '',F15.1,'' RBELL1 = '',&
   &E15.2,'' RBELL2 = '',E15.2)') TEFRCL, RBELL1, RBELL2
+IF (NRUBC == 2) THEN
+  WRITE(UNIT=NULOUT,FMT='('' HDRUBC = '',E15.2)') HDRUBC
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       3.    SOLVE INVERSE HELMHOLTZ EQUATION
@@ -133,12 +140,14 @@ IF (LRUBC) THEN
     CALL ABOR1('SUEDYN : ABOR1 CALLED')
   ENDIF
   ZDELTA=_TWO_+RCVD/RD
-  ZPRETP=(VAH(1)*(2+ZDELTA**2)-&
-   &SQRT(VAH(1)**2*(2+ZDELTA**2)**2-4*VAH(1)**2))/2
-  ZXXX=2*ZPRETP*RPI      *RSTRET/(RKAPPA *RD    *RTEMRB)**_HALF_
+  ZPRETP=(VAH(1)*(_TWO_+ZDELTA**2)-&
+   &SQRT(VAH(1)**2*(_TWO_+ZDELTA**2)**2-4._JPRB*VAH(1)**2))*_HALF_
+  ZXXX=_TWO_*ZPRETP*RPI      *RSTRET/(RKAPPA *RD    *RTEMRB)**_HALF_
   DO JN=0,NSMAX
+    ZJN=REAL(JN,JPRB)/ELY
     DO JM=0,NCPLN(JN)-1
-      XKCOEF(NPNE(JN)+JM)=-1*ZXXX*((JM/ELX)**2+(JN/ELY)**2)**_HALF_
+      ZJM=REAL(JM,JPRB)/ELX
+      XKCOEF(NPNE(JN)+JM)=-ZXXX*(ZJM**2+ZJN**2)**_HALF_
     ENDDO
   ENDDO
 ENDIF

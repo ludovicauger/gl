@@ -1,7 +1,7 @@
 SUBROUTINE PMOPAD(PREF,POROG,PSOL,TPP,PTF,PSOL5,PTF5)
 
 !      *PMOPAD*  - Simple post processing operator
-!                  use in the Local Predictability Model. (Adjoint)
+!                  used in the Local Predictability Model. (Adjoint)
 
 !     Purpose.
 !     --------
@@ -16,9 +16,9 @@ SUBROUTINE PMOPAD(PREF,POROG,PSOL,TPP,PTF,PSOL5,PTF5)
 !        --------------------   POROG         : Surface geopotentiel      (input)
 !                               PSOL          : Surface pressure          (input)
 !                               PTF(0:NFLEVG) : Temperature on full level (input)
-!                               PTT           : Post process temperature  (output
-!                               PSOL5         : Surface pressure (Trajec) (input
-!                               PTF5(0:NFLEVG): Temperature on full level (input
+!                               PTT           : Post process temperature  (output)
+!                               PSOL5         : Surface pressure (Trajec) (input)
+!                               PTF5(0:NFLEVG): Temperature on full level (input)
 
 !        Implicit arguments :
 !        --------------------
@@ -106,7 +106,7 @@ REAL_B :: ZT0, ZT05, ZTSURF, ZTSURF5
 
 
 
-!        On commence par construire la trajectoire
+!        First we compute trajectory (like PMOP)
 
 
 ZPRESH5(NFLEVG)=PSOL5
@@ -138,7 +138,7 @@ DO JPPM=1,NPPM
   ENDDO
 ENDDO
 
-!       On cherche le niveau immediatement dessous
+!       Then adjoint post processing
 
 ILEV=0
 200 ILEV=ILEV+1
@@ -151,7 +151,7 @@ LLBELS=.FALSE.
 LLBLOW=.FALSE.
 LLBLES=.FALSE.
 LLEXTR=.FALSE.
-CALL PPTAD(1,1,1,NFLEVG,1,1,ILEVB,&
+CALL PPTAD_OLD(1,1,1,NFLEVG,1,1,ILEVB,&
                &PREF,POROG,LLBELO,LLBELS,LLBLOW,LLBLES,LLEXTR,&
                &ZRXP,ZRXPD,ZTSURF,ZT0,&
                &PTF,TPP,&

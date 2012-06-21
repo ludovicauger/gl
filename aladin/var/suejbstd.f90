@@ -1,9 +1,10 @@
-SUBROUTINE SUEJBSTD(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVU,PCOVD,PCOVQ,KLEV,KNUMB)
+SUBROUTINE SUEJBSTD(CDJBTYPE,KPRT,PCOVTPS,PCOVP,PCOVD,PCOVQ,KLEV,KNUMB)
 
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NMSMAX
+USE YOMCT0   , ONLY : LMESSP   ,NPROC
 USE YOMJG    , ONLY : NFCEMVO  ,NFCEMU   ,NFCEMZ   ,NFCEMQ   ,&
             &NFCEMT   ,NFCEMTU  ,NFCEMD   ,REDNMC   ,FCEMN    ,&
             &FCEMNP   ,FCEMNPU
@@ -51,6 +52,8 @@ USE YEMGEO   , ONLY : ERPK
 !     ---------------
 !     97-11-20 ORIGINAL
 !     98-04-21 : M. Siroka : new Jb implementation
+!     99-06-10 : C. Fischer: update for al11t2
+!     99-06-16 : M. Siroka : remove 'NONSEP93'
 !     ------------------------------------------------------------------
 #endif
 
@@ -66,7 +69,7 @@ INTEGER_M :: KNUMB
 CHARACTER*10, INTENT(IN) :: CDJBTYPE
 INTEGER_M, INTENT(IN) :: KPRT
 REAL_B, INTENT(IN) :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1),&
-    &PCOVP(KLEV,KLEV,0:KNUMB-1), PCOVU(KLEV,KLEV,0:KNUMB-1),&
+    &PCOVP(KLEV,KLEV,0:KNUMB-1),&
     &PCOVD(KLEV,KLEV,0:KNUMB-1), PCOVQ(KLEV,KLEV,0:KNUMB-1)
 !        Local
 REAL_B :: ZVARP(NFLEVG),ZVARD(NFLEVG),ZVARQ(NFLEVG),&
@@ -76,10 +79,10 @@ REAL_B :: ZLENP(NFLEVG),ZLENVO(NFLEVG)
 INTEGER_M :: INUMKSTAR (0:NSMAX)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IK, J1, JJ, JK, JM, JN
+INTEGER_M :: IK, J1, JJ, JK, JM, JN, IERR
 
 !     LOCAL REAL SCALARS
-REAL_B :: RCCOR, ZDUMMY, ZS
+REAL_B :: RCCOR
 
 !     -----------------------------------------------------------------
 
@@ -88,120 +91,21 @@ REAL_B :: RCCOR, ZDUMMY, ZS
 !        0. Preliminary checks
 
 WRITE(NULOUT,*) 'SUEJBSTD: Jb std errors, config=',CDJBTYPE
-IF ((CDJBTYPE=='NONSEP93').OR.(CDJBTYPE=='STABAL96')) THEN
+IF (CDJBTYPE=='STABAL96') THEN
   IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
    &CALL ABOR1('BAD INTERFACE TO SUEJBSTD')
 ELSE
   CALL ABOR1('SUEJBSTD: Unknown Jb std errors config')
 ENDIF
-!     Dummy use of PCOVU to avoid compiler complaints
-!     (in NONSEP it is equal to PCOVP, in STABAL it is not used at all)
-ZDUMMY=PCOVU(1,1,1)
 !-----------------------------------------------------------------------
 
-!        1. Standard errors, NONSEP93-style
+!        1. Standard errors, STABAL96-style (John Derber's balance)
 
-IF ((CDJBTYPE=='NONSEP93')) THEN
-  WRITE(NULOUT,*) '1.Setup vertical profiles from covariances'
-  WRITE(NULOUT,*) '  using f-plane balance with mass'
+
+WRITE(NULOUT,*) '1.Setup vertical profiles from covariances'
+WRITE(NULOUT,*) '  using f-plane balance with vorticity'
 
 !         1.1 Total variances
-
-  DO JK=0,NSMAX
-    INUMKSTAR(JK)=_ZERO_
-  ENDDO
-
-  DO JM=0,NMSMAX
-    DO JN=0,NCPLM(JM)-1
-      IK=FKSTAR(JN,JM,NSMAX,NMSMAX)
-      INUMKSTAR(IK)=INUMKSTAR(IK)+1
-    ENDDO
-  ENDDO
-
-
-  DO J1=1,NFLEVG
-    ZVARP(J1) = SUM(INUMKSTAR(:)*PCOVP(J1,J1,:))
-    ZVARD(J1) = SUM(INUMKSTAR(:)*PCOVD(J1,J1,:))
-    ZVARQ(J1) = SUM(INUMKSTAR(:)*PCOVQ(J1,J1,:))
-    ZVART(J1) = SUM(INUMKSTAR(:)*PCOVTPS(J1,J1,:))
-  ENDDO
-  ZVARSP=SUM(INUMKSTAR(:)*PCOVTPS(NFLEVG+1,NFLEVG+1,:))
-
-!         1.2 Length-scales = sqrt(-2 f(0)/f''(0) )
-!             Laplacian of mass is used as vorticity
-
-  DO JJ=1,NFLEVG
-    ZLENP(JJ)=_ZERO_
-    ZLENVO(JJ)=_ZERO_
-    DO JN=0,NSMAX
-      ZLENP(JJ)=ZLENP(JJ)+(-RLEPDIN(NPME(1)+JN)*PCOVP(JJ,JJ,JN))/ZVARP(JJ)
-      ZLENP(JJ)=SQRT(_TWO_/ZLENP(JJ))
-      ZLENVO(JJ)=ZLENVO(JJ)+((RLEPDIN(NPME(1)+JN)**2)*&
-       &PCOVP(JJ,JJ,JN))/ZVARP(JJ)
-      ZLENVO(JJ)=SQRT(_TWO_/ZLENVO(JJ))
-    ENDDO
-  ENDDO
-  IF (KPRT>=1) THEN
-    WRITE(NULOUT,*) ' Mass Length-Scale: '
-    WRITE(NULOUT,'(7(1X,F10.1))') (ZLENP(JJ),JJ=1,NFLEVG)
-    WRITE(NULOUT,*) ' Balanced Vort Length-Scale: '
-    WRITE(NULOUT,'(7(1X,E10.3))') (ZLENVO(JJ),JJ=1,NFLEVG)
-  ENDIF
-
-!         1.3 Load vertical profile arrays:
-!             REDNMC is an empirical reduction of NMC stdevs
-
-  NFCEMVO=1
-  NFCEMD =HUGE(1)
-  NFCEMU =2
-  NFCEMZ =3
-  NFCEMQ =4
-  NFCEMT =5
-  RCCOR=_TWO_*ROMEGA*ERPK
-  ZS=0.1_JPRB
-!!
-!!      IN ALADIN WE ASSUME THAT THE ERROR IN PHI IS 10 PERCENT
-!!      LESS THAN IN ARPEGE
-!!      (AND THE EXACT CORIOLIS IS TAKEN INTO ACCOUNT)
-!!
-  WRITE(NULOUT,*) 'Wind stdev : 0.0001 is an approximation for f'
-  DO JJ=1,NFLEVG
-    FCEMN(JJ,NFCEMVO)=REDNMC*SQRT(ZVARP(JJ))/(ZLENVO(JJ)*RCCOR)*ZS
-    FCEMN(JJ,NFCEMU )=REDNMC*SQRT(ZVARP(JJ))/(ZLENP(JJ)*RCCOR)*ZS
-    FCEMN(JJ,NFCEMZ )=REDNMC*SQRT(ZVARP(JJ))*ZS
-    FCEMN(JJ,NFCEMQ )=REDNMC*SQRT(ZVARQ(JJ))
-    FCEMN(JJ,NFCEMT )=REDNMC*SQRT(ZVART(JJ))
-  ENDDO
-  FCEMNP = REDNMC*SQRT(ZVARSP)
-  IF (NLOSP == 1) FCEMNP=FCEMNP*VP00
-
-!          1.4 Diagnostics
-
-  IF(KPRT>=1)THEN
-    WRITE(NULOUT,*) 'Reducing NMC stdev by factor ',REDNMC
-    WRITE(NULOUT,*) 'Jb preliminary vertical stdev profiles:'
-    IF (NLOSP==0) WRITE(NULOUT,*) ' ps : ',FCEMNP*VP00
-    IF (NLOSP==1) WRITE(NULOUT,*) ' ps : ',FCEMNP
-    WRITE(NULOUT,*) '      Vor        Wind    ',&
-     &'    Mass         Q           T'
-    DO JJ=1,NFLEVG
-      WRITE(NULOUT,'(I3,5(1X,G11.4))') JJ,FCEMN(JJ,NFCEMVO),&
-       &FCEMN(JJ,NFCEMU),FCEMN(JJ,NFCEMZ),FCEMN(JJ,NFCEMQ),&
-       &FCEMN(JJ,NFCEMT)
-    ENDDO
-  ENDIF
-
-ENDIF
-!-----------------------------------------------------------------------
-
-!        2. Standard errors, STABAL96-style (John Derber's balance)
-
-
-IF ((CDJBTYPE=='STABAL96')) THEN
-  WRITE(NULOUT,*) '1.Setup vertical profiles from covariances'
-  WRITE(NULOUT,*) '  using f-plane balance with vorticity'
-
-!         2.1 Total variances
 
 !        Note that total T,ps,P and D are NOT Jb variables.
 !        However, total D can be safely identified to with  D.
@@ -212,38 +116,38 @@ IF ((CDJBTYPE=='STABAL96')) THEN
 !  covariances for whole subellipse
 !ms
 
-  DO J1=1,NFLEVG
-    ZVARVO(J1)=_ZERO_
-    ZVARD (J1)=_ZERO_
-    ZVARTU(J1)=_ZERO_
-    ZVARQ (J1)=_ZERO_
-    ZVARU (J1)=_ZERO_
-    ZVARP (J1)=_ZERO_
-    DO JN=0,NSMAX
+DO J1=1,NFLEVG
+  ZVARVO(J1)=_ZERO_
+  ZVARD (J1)=_ZERO_
+  ZVARTU(J1)=_ZERO_
+  ZVARQ (J1)=_ZERO_
+  ZVARU (J1)=_ZERO_
+  ZVARP (J1)=_ZERO_
+  DO JN=0,NSMAX
 !!            ZVARVO(J1)= ZVARVO(J1)+(INUMKSTAR(JN)*PCOVP(J1,J1,JN))
-      ZVARVO(J1)= ZVARVO(J1)+PCOVP(J1,J1,JN)
+    ZVARVO(J1)= ZVARVO(J1)+PCOVP(J1,J1,JN)
 !!            ZVARD(J1) = ZVARD (J1)+(INUMKSTAR(JN)*PCOVD(J1,J1,JN))
-      ZVARD(J1) = ZVARD (J1)+PCOVD(J1,J1,JN)
+    ZVARD(J1) = ZVARD (J1)+PCOVD(J1,J1,JN)
 !!            ZVARTU(J1)= ZVARTU(J1)+(INUMKSTAR(JN)*PCOVTPS(J1,J1,JN))
-      ZVARTU(J1)= ZVARTU(J1)+PCOVTPS(J1,J1,JN)
+    ZVARTU(J1)= ZVARTU(J1)+PCOVTPS(J1,J1,JN)
 !!            ZVARQ(J1) = ZVARQ (J1)+(INUMKSTAR(JN)*PCOVQ(J1,J1,JN))
-      ZVARQ(J1) = ZVARQ (J1)+PCOVQ(J1,J1,JN)
+    ZVARQ(J1) = ZVARQ (J1)+PCOVQ(J1,J1,JN)
 !!            ZVARU(J1) = ZVARU (J1)+(-0.5*RLEPINN(NPME(1)+JN)*
 !!     &                   INUMKSTAR(JN)*PCOVP(J1,J1,JN))
-      ZVARU(J1) = ZVARU (J1)+(-_HALF_*RLEPINN(NPME(1)+JN)*PCOVP(J1,J1,JN))
+    ZVARU(J1) = ZVARU (J1)+(-_HALF_*RLEPINN(NPME(1)+JN)*PCOVP(J1,J1,JN))
 !!            ZVARP(J1) = ZVARP (J1)+(RLEPINN(NPME(1)+JN)**2)*
 !!     &                   INUMKSTAR(JN)*PCOVP(J1,J1,JN)
-      ZVARP(J1) = ZVARP (J1)+(RLEPINN(NPME(1)+JN)**2)*PCOVP(J1,J1,JN)
+    ZVARP(J1) = ZVARP (J1)+(RLEPINN(NPME(1)+JN)**2)*PCOVP(J1,J1,JN)
 !           Here ZVARP is streamfunction, not mass !
-    ENDDO
   ENDDO
+ENDDO
 !!        ZVARSPU=SUM(INUMKSTAR(:)*PCOVTPS(NFLEVG+1,NFLEVG+1,:))
-  ZVARSPU=SUM(PCOVTPS(NFLEVG+1,NFLEVG+1,:))
+ZVARSPU=SUM(PCOVTPS(NFLEVG+1,NFLEVG+1,:))
 
-  WRITE(NULOUT,*) ' WARNING - Total Tps profiles ',&
-   &' are not implemented yet - approx by scaled unbal profile'
-  ZVART(:)=ZVARTU(:)*4._JPRB
-  ZVARSP=ZVARSPU*4._JPRB
+WRITE(NULOUT,*) ' WARNING - Total Tps profiles ',&
+ &' are not implemented yet - approx by scaled unbal profile'
+ZVART(:)=ZVARTU(:)*4._JPRB
+ZVARSP=ZVARSPU*4._JPRB
 
 !         2.2 Length-scale = sqrt(-2 f(0)/f''(0) )
 !             Streamfunction is the inverse laplacian of vorticity
@@ -265,50 +169,50 @@ IF ((CDJBTYPE=='STABAL96')) THEN
 !ms          WRITE(NULOUT,'(7(1X,F10.1))') (ZLENP(JJ),JJ=1,NFLEVG)
 !ms        ENDIF
 
-!         2.2 Load vertical profile arrays:
-!             0.0001 is an approximation for f (!)
+!         2.3 Load vertical profile arrays:
 !             REDNMC is an empirical reduction to get the NMC-method
 !             variances to agree with typical 6-hour forecast errors.
+!             The f-plane approximation is ok for z except near the ground.
 
-  NFCEMVO=1
-  NFCEMD =2
-  NFCEMU =3
-  NFCEMZ =4
-  NFCEMT =5
-  NFCEMTU=6
-  NFCEMQ =7
-  WRITE(NULOUT,*) 'Mass stdev : 0.00005 is an approximation for f'
+NFCEMVO=1
+NFCEMD =2
+NFCEMU =3
+NFCEMZ =4
+NFCEMT =5
+NFCEMTU=6
+NFCEMQ =7
+
+DO JJ=1,NFLEVG
+  FCEMN(JJ,NFCEMVO)=REDNMC*SQRT(ZVARVO(JJ))
+  FCEMN(JJ,NFCEMD )=REDNMC*SQRT(ZVARD(JJ))
+  FCEMN(JJ,NFCEMU )=REDNMC*SQRT(ZVARU(JJ))
+  FCEMN(JJ,NFCEMZ )=REDNMC*SQRT(ZVARP(JJ))
+  FCEMN(JJ,NFCEMT )=REDNMC*SQRT(ZVART(JJ))
+  FCEMN(JJ,NFCEMTU)=REDNMC*SQRT(ZVARTU(JJ))
+  FCEMN(JJ,NFCEMQ )=REDNMC*SQRT(ZVARQ(JJ))
+ENDDO
+FCEMNPU= REDNMC*SQRT(ZVARSPU)
+FCEMNP = REDNMC*SQRT(ZVARSP)
+IF (NLOSP==1) FCEMNPU = FCEMNPU*VP00
+IF (NLOSP==1) FCEMNP  = FCEMNP *VP00
+
+! is this usefull (and correct) for ALADIN ? (errors of wind, mass etc.)
+
+IF(KPRT>=1)THEN
+  WRITE(NULOUT,*) 'Reducing NMC stdev by factor ',REDNMC
+  WRITE(NULOUT,*) 'Jb preliminary vertical stdev profiles:'
+  IF (NLOSP==0) WRITE(NULOUT,*) ' unbal ps : ',FCEMNPU*VP00
+  IF (NLOSP==1) WRITE(NULOUT,*) ' unbal ps : ',FCEMNPU
+  IF (NLOSP==0) WRITE(NULOUT,*) ' total ps : ',FCEMNP*VP00
+  IF (NLOSP==1) WRITE(NULOUT,*) ' total ps : ',FCEMNP
+  WRITE(NULOUT,*) '       Vor      unbal Div  '//&
+   &'    Wind        mass    '//&
+   &'     T       unbal T         Q'
   DO JJ=1,NFLEVG
-    FCEMN(JJ,NFCEMVO)=REDNMC*SQRT(ZVARVO(JJ))
-    FCEMN(JJ,NFCEMD )=REDNMC*SQRT(ZVARD(JJ))
-    FCEMN(JJ,NFCEMU )=REDNMC*SQRT(ZVARU(JJ))
-    FCEMN(JJ,NFCEMZ )=REDNMC*SQRT(MAX(ZVARP(JJ),ZVARP(NFLEVG-3)))&
-     &*0.00005_JPRB
-    FCEMN(JJ,NFCEMT )=REDNMC*SQRT(ZVART(JJ))
-    FCEMN(JJ,NFCEMTU)=REDNMC*SQRT(ZVARTU(JJ))
-    FCEMN(JJ,NFCEMQ )=REDNMC*SQRT(ZVARQ(JJ))
+    WRITE(NULOUT,'(I3,7(1X,G11.4))') JJ,FCEMN(JJ,NFCEMVO),&
+     &FCEMN(JJ,NFCEMD),FCEMN(JJ,NFCEMU) ,FCEMN(JJ,NFCEMZ),&
+     &FCEMN(JJ,NFCEMT),FCEMN(JJ,NFCEMTU),FCEMN(JJ,NFCEMQ)
   ENDDO
-  FCEMNPU= REDNMC*SQRT(ZVARSPU)
-  FCEMNP = REDNMC*SQRT(ZVARSP)
-  IF (NLOSP==1) FCEMNPU = FCEMNPU*VP00
-  IF (NLOSP==1) FCEMNP  = FCEMNP *VP00
-
-  IF(KPRT>=1)THEN
-    WRITE(NULOUT,*) 'Reducing NMC stdev by factor ',REDNMC
-    WRITE(NULOUT,*) 'Jb preliminary vertical stdev profiles:'
-    IF (NLOSP==0) WRITE(NULOUT,*) ' unbal ps : ',FCEMNPU*VP00
-    IF (NLOSP==1) WRITE(NULOUT,*) ' unbal ps : ',FCEMNPU
-    IF (NLOSP==0) WRITE(NULOUT,*) ' total ps : ',FCEMNP*VP00
-    IF (NLOSP==1) WRITE(NULOUT,*) ' total ps : ',FCEMNP
-    WRITE(NULOUT,*) '       Vor      unbal Div  '//&
-     &'    Wind        mass    '//&
-     &'     T       unbal T         Q'
-    DO JJ=1,NFLEVG
-      WRITE(NULOUT,'(I3,7(1X,G11.4))') JJ,FCEMN(JJ,NFCEMVO),&
-       &FCEMN(JJ,NFCEMD),FCEMN(JJ,NFCEMU) ,FCEMN(JJ,NFCEMZ),&
-       &FCEMN(JJ,NFCEMT),FCEMN(JJ,NFCEMTU),FCEMN(JJ,NFCEMQ)
-    ENDDO
-  ENDIF
 ENDIF
 
 !-----------------------------------------------------------------------
@@ -317,6 +221,11 @@ ENDIF
 
 
 WRITE(NULOUT,*) '2.Read sigma-b fields from GRIB gdpt file'
+CALL FLUSH(NULOUT)
+IF (LMESSP.AND.(NPROC>1)) THEN
+  CALL MPE_BARRIER(IERR)
+  IF (IERR/=0) CALL ABOR1(' SUEJBSTD: ERROR IN MPE_BARRIER')
+ENDIF
 CALL SUECGES
 
 

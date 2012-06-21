@@ -35,7 +35,7 @@ SUBROUTINE UPDTA(KCMVNM,KREP,KDAT,KSTDLE,PDIST,LDLOCAL)
 
 #include "tsmbkind.h"
 
-USE YOMLUN   , ONLY : NULERR
+USE YOMLUN   , ONLY : NULERR, NULOUT
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMLEVSE
 
@@ -54,12 +54,6 @@ LOGICAL LDLOCAL
 
 !     DUMMY REAL SCALARS
 REAL_B :: PDIST
-
-
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: NULOUT
-
 
 
 !     ------------------------------------------------------------------

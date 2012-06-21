@@ -4,13 +4,21 @@
 #include <sys/fs/vfl.h>
 #endif
 
+#ifdef CRAY
+#include <sys/statfs.h>
+#define STATVFS statfs
+#define STAT_FS(p,pb) statfs(p,pb,sizeof(struct statfs),0)
+#else
 #include <sys/statvfs.h>
+#define STATVFS statvfs
+#define STAT_FS(p,pb) statvfs(p,pb)
+#endif
 
 static int
 IOget_path_blocksize(const char *filename)
 {
   int blk_size = 0;
-  struct statvfs buf;
+  struct STATVFS buf;
   char *path = STRDUP(filename);
   char *s = strrchr(path,'/');
 
@@ -22,7 +30,7 @@ IOget_path_blocksize(const char *filename)
     path = STRDUP(".");
   }
   
-  if (statvfs(path, &buf) != -1) {
+  if (STAT_FS(path,&buf) != -1) {
     blk_size = buf.f_bsize;
   }
 

@@ -221,12 +221,13 @@ IF (ICONF /= 0.AND.ICONF /= 2) THEN
 !       Relationship between control variable space and global spectral space
 !       Also used for spectral nudging data extraction
   I=0
-  DO JM=0,NMSMAX
-    DO JN=0,NCPLM(JM)-1
+  DO JMLOC=1,NUMP
+    IM=MYMS(JMLOC)
+    DO JN=0,NCPLM(IM)-1
       IEWR=4*JN
       DO JJP=1,4
         I=I+1
-        NVAINDX(I)=NESM0G(JM)+IEWR+(JJP-1)
+        NVAINDX(I)=NESM0G(IM)+IEWR+(JJP-1)
       ENDDO
     ENDDO
   ENDDO
@@ -252,7 +253,7 @@ DO JM = 1,NMSMAX
 ENDDO
 
 
-IF (LOUTPUT.AND.NPRINTLEV >= 1) THEN
+IF (LOUTPUT.AND.NPRINTLEV > 1) THEN
   IF (ICONF /= 0.AND.ICONF /= 2) THEN
     WRITE(UNIT=NULOUT,FMT='(''    NSPINDXG   '')')
     WRITE(UNIT=NULOUT,FMT='(15(1X,I7))')(NSPINDXG(I),I=1,NSPEC2G)

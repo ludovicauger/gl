@@ -424,25 +424,18 @@ IF (L2TLFF) THEN
 
   IF (LRPLANE) THEN
 
-!         * compute new origin point:
+!   * compute new origin point:
     DO JROF=KSTART,KPROF
+!     * old rotation and vector deplacement:
       ZPP=ZP(JROF)*PGNORDM(JROF)-ZQ(JROF)*PGNORDL(JROF)
       ZQQ=ZQ(JROF)*PGNORDM(JROF)+ZP(JROF)*PGNORDL(JROF)
-      ZPP9=ZP(JROF)
-      ZQQ9=ZQ(JROF)
-      ZPP1=PGNORDM(JROF)
-      ZQQ1=-PGNORDL(JROF)
-!           * new estimate of trajectory wind:
-      ZUT1=_HALF_*(&
-       &ZPP1*(PUT1(JROF)-PUSI(JROF))+ZQQ1*(PVT1(JROF)-PVSI(JROF))&
-       &+ZPP9*ZZUZ9(JROF)+ZQQ9*ZZVZ9(JROF))
-      ZVT1=_HALF_*(&
-       &-ZQQ1*(PUT1(JROF)-PUSI(JROF))+ZPP1*(PVT1(JROF)-PVSI(JROF))&
-       &-ZQQ9*ZZUZ9(JROF)+ZPP9*ZZVZ9(JROF))
-!           * subtract old estimate of advected Coriolis term:
+!     * new estimate of trajectory wind:
+      ZUT1=_HALF_*((PUT1(JROF)-PUSI(JROF))+ZZUZ9(JROF))
+      ZVT1=_HALF_*((PVT1(JROF)-PVSI(JROF))+ZZVZ9(JROF))
+!     * subtract old estimate of advected Coriolis term:
       PUT1(JROF)=PUT1(JROF)-ZPP*ZU9(JROF)-ZQQ*ZV9(JROF)
       PVT1(JROF)=PVT1(JROF)+ZQQ*ZU9(JROF)-ZPP*ZV9(JROF)
-!           * compute new origin point:
+!     * compute new origin point:
       ZTXO=PINDX(JROF)-_TWO_*ZUT1*ZGMDTX(JROF)
       ZTYO=PINDY(JROF)-_TWO_*ZVT1*ZGMDTY(JROF)
       ZLON(JROF)=ZTXO*ZINEZV(JROF)+PINDX(JROF)*(_ONE_-ZINEZV(JROF))
@@ -452,13 +445,13 @@ IF (L2TLFF) THEN
       ZCOSCO(JROF)=ZTXO*ZINEZV(JROF)+PINDX(JROF)*(_ONE_-ZINEZV(JROF))
       ZSINCO(JROF)=ZTYO*ZINEZV(JROF)+PINDY(JROF)*(_ONE_-ZINEZV(JROF))
     ENDDO
-!         * compute rotation matrix and Coriolis term at the new origin point.
+!   * compute rotation matrix and Coriolis term at the new origin point.
     CALL ELARCHE(KPROMA,KSTART,KPROF,1 &
      &,PGEMU,PGSQM2,PGECLO,PGESLO &
      &,ZCOSCO,ZSINCO,ZP,ZQ,ZLON,ZLAT)
     ZU9(KSTART:KPROF)=ZLON(KSTART:KPROF)
     ZV9(KSTART:KPROF)=ZLAT(KSTART:KPROF)
-!         * add new estimate of advected Coriolis term:
+!   * add new estimate of advected Coriolis term:
     DO JROF=KSTART,KPROF
       ZPP=ZP(JROF)*PGNORDM(JROF)-ZQ(JROF)*PGNORDL(JROF)
       ZQQ=ZQ(JROF)*PGNORDM(JROF)+ZP(JROF)*PGNORDL(JROF)
@@ -468,7 +461,7 @@ IF (L2TLFF) THEN
 
   ELSE
 
-!         * compute new origin point:
+!   * compute new origin point:
     DO JROF=KSTART,KPROF
       ZPP=ZP(JROF)*PGNORDM(JROF)-ZQ(JROF)*PGNORDL(JROF)
       ZQQ=ZQ(JROF)*PGNORDM(JROF)+ZP(JROF)*PGNORDL(JROF)
@@ -476,17 +469,17 @@ IF (L2TLFF) THEN
       ZQQ9=ZQ(JROF)
       ZPP1=PGNORDM(JROF)
       ZQQ1=-PGNORDL(JROF)
-!           * new estimate of trajectory wind:
+!     * new estimate of trajectory wind:
       ZUT1=_HALF_*(&
        &ZPP1*(PUT1(JROF)-PUSI(JROF))+ZQQ1*(PVT1(JROF)-PVSI(JROF))&
        &+ZPP9*ZZUZ9(JROF)+ZQQ9*ZZVZ9(JROF))
       ZVT1=_HALF_*(&
        &-ZQQ1*(PUT1(JROF)-PUSI(JROF))+ZPP1*(PVT1(JROF)-PVSI(JROF))&
        &-ZQQ9*ZZUZ9(JROF)+ZPP9*ZZVZ9(JROF))
-!           * subtract old estimate of advected Coriolis term:
+!     * subtract old estimate of advected Coriolis term:
       PUT1(JROF)=PUT1(JROF)-ZPP*ZU9(JROF)-ZQQ*ZV9(JROF)
       PVT1(JROF)=PVT1(JROF)+ZQQ*ZU9(JROF)-ZPP*ZV9(JROF)
-!           * compute new origin point:
+!     * compute new origin point:
       ZPHI=_HALF_*RTDT*SQRT(ZUT1*ZUT1+ZVT1*ZVT1)/RA
       ZCOPH=_ONE_-_HALF_*ZPHI*ZPHI
       ZSINX=ZCOPH*RTDT*(_ONE_-ZPHI*ZPHI/6.0_JPRB)/RA
@@ -497,14 +490,14 @@ IF (L2TLFF) THEN
       ZSINCO(JROF)=-ZUT1*ZSINX
       ZCOPHI(JROF)=_TWO_*ZCOPH*ZCOPH-_ONE_
     ENDDO
-!         * compute rotation matrix and Coriolis term at the new origin point.
+!   * compute rotation matrix and Coriolis term at the new origin point.
     CALL LARCHE(KPROMA,KSTART,KPROF,1,NSTTYP,ZDSTRET,RC2M1,RC2P1 &
      &,RPI,ZDEPI,RLOCEN,RMUCEN,PCOLON,PSILON,PGEMU,PGSQM2,PGECLO &
      &,PGESLO,ZCOSCO,ZSINCO,ZSINLA,ZCOPHI,1,ZLON,ZLAT,ZP,ZQ)
     CALL LACONE(KPROMA,KSTART,KPROF,1,NSTTYP &
      &,ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN &
      &,RA,RPI,ZLON,ZLAT,ZU9,ZV9)
-!         * add new estimate of advected Coriolis term:
+!   * add new estimate of advected Coriolis term:
     DO JROF=KSTART,KPROF
       ZPP=ZP(JROF)*PGNORDM(JROF)-ZQ(JROF)*PGNORDL(JROF)
       ZQQ=ZQ(JROF)*PGNORDM(JROF)+ZP(JROF)*PGNORDL(JROF)

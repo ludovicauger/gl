@@ -4,7 +4,7 @@ SUBROUTINE SU0PHY(KULOUT)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMPHY   , ONLY : NBITER   ,NDPSFI   ,LMPHYS   ,LREASUR  ,&
+USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
             &LCAPE    ,LCONDWT  ,LCVPP    ,LCVDD    ,LCVEVAP  ,&
             &LHUNEG   ,LNECPP   ,LNEIGE   ,&
             &LRNUMX   ,L2PHYS   ,LANALYS  ,LCVRA    ,LGWD     ,&
@@ -18,7 +18,8 @@ USE YOMPHY   , ONLY : NBITER   ,NDPSFI   ,LMPHYS   ,LREASUR  ,&
             &LTDRME   ,LTDRO    ,LTDROV   ,LTHMT    ,LTNEBC   ,&
             &LTNEBR   ,LTNEBT   ,LTOZONE  ,LTPLUIE  ,LTPLUIS  ,&
             &LTRANEB  ,LTRADIN  ,LTSOL    ,LTSUP    ,LTTQSAT  ,&
-            &LTVEG    ,LRAYLU   ,LRAYPL   ,LFGELS
+            &LTVEG    ,LRAYLU   ,LRAYPL   ,LFGELS   ,LCVLIS   ,&
+            &LCVCAS
 USE YOEPHY   , ONLY : NDBUG    ,LEPHYS   ,LEOCON   ,LEAERO   ,&
             &LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
             &LEOZOC   ,LEQNGT   ,LERADC   ,LERADI   ,LERADS   ,&
@@ -34,7 +35,8 @@ USE YOPHLC   , ONLY : NVDFLC   ,ALPHA    ,AH0      ,USTARL   ,&
             &USTARS   ,ALANDZ0  ,ASEAZ0   ,LSPHLC   ,LVDFLC   ,&
             &LSDRLC   ,LCZDEB   ,LZMCON   ,LKEXP    ,LVDFDS   ,&
             &LSDRDS
-USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
+USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LRETC    ,LWRTC    ,&
+            &LRETCFOU ,LWRTCFOU
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMNMIA  , ONLY : LNMIRQ   ,LNMIDB   ,LTIDCEP
 USE YOMINI   , ONLY : NEINI
@@ -46,6 +48,7 @@ USE YOPHNC   , ONLY : LETRAJP  ,LERADI2  ,LERADS2  ,LEDCLD2  ,&
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LIOTRPS  ,LSMOOTHD ,&
             &LSMOOTHA ,LCVRASP  ,LGWDSP   ,LRAYSP   ,LSTRASP  ,&
             &LVDIFSP  ,LCLOUDS
+USE YOMRCOEF , ONLY : LRCOEF   ,LIORC    ,LTLADDIA ,LGLOBRAD
 
 #ifdef DOC
 
@@ -106,11 +109,16 @@ USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LIOTRPS  ,LSMOOTHD ,&
 !        Modified by M. Deque     : 97-05-25 Frozen FMR
 !        Modified by E.Bazile     : 97-11-18 Soil freezing (LFGEL)
 !        Modified by M. Deque     : 98-01-05 Cleaning of NDPSFI
+!        Modified by M. Janiskova : 98-11-18 Full MF physics set-up for 131
+!                                 : 99-02-21 Set-up for radiation coef.
 !        Modified by C. Jakob     : 98-04    Methane oxidation
 !        Modified by T. Bergot    : 98-08  Full MF physics set-up for 601
 !        Modified by E.Bazile     : 99-02-12 Superficial soil freezing (LFGELS)
 !        Modified by L. Gerard    : 98-12-07 LSRCON
 !        Modified by J.M. Piriou  : 99-04-19 Moon radiation
+!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!        Modified by J.M. Piriou  : 99-06-18 LCVLIS and LCVCAS
+!        Modified by J.M. Piriou  : 99-07-07 Introduce reproductibility in physics (NPHYREP).
 !     ------------------------------------------------------------------
 #endif
 
@@ -133,6 +141,7 @@ LOGICAL :: LIOTRPH
 #include "naphlc.h"
 #include "namtrajp.h"
 #include "namsimphl.h"
+#include "namrcoef.h"
 !     ------------------------------------------------------------------
 
 !*       1.    Set default values.
@@ -147,6 +156,8 @@ LREASUR=.TRUE.
 
 LCAPE=.FALSE.
 LCONDWT=.FALSE.
+LCVCAS=.FALSE.
+LCVLIS=.FALSE.
 LCVPP=.TRUE.
 LCVDD=.FALSE.
 LCVEVAP=.TRUE.
@@ -209,6 +220,8 @@ LTVEG=.FALSE.
 
 NBITER=2
 NDPSFI=0
+NPHYREP=0
+NOIR=1
 
 !*    1.1.2  Set default values for simplified physical parametrization
 !            of Meteo-France
@@ -226,6 +239,11 @@ LGWDSP=.FALSE.
 LRAYSP=.FALSE.
 LSTRASP=.FALSE.
 LVDIFSP=.FALSE.
+
+LRCOEF=.FALSE.
+LIORC=.FALSE.
+LTLADDIA=.FALSE.
+LGLOBRAD=.FALSE.
 
 !*    1.2.1  Set default values for ECMWF physics package
 !            --------------------------------------------
@@ -425,8 +443,9 @@ IF (LECMWF) THEN
     NDBUG=-1
   ENDIF
 ELSE
-  IF ((NCONF == 1).OR.(NCONF == 701).OR.(NCONF == 351)&
-   &.OR.(NCONF == 801).OR.(NCONF == 601)) THEN
+  IF ((NCONF == 1).OR.(NCONF == 131).OR.(NCONF == 701)&
+   &.OR.(NCONF == 351).OR.(NCONF == 801)&
+   &.OR.(NCONF == 601)) THEN
     LMPHYS=.TRUE.
     LTHERMO=.TRUE.
     LVDIF=.TRUE.
@@ -445,8 +464,12 @@ ELSE
     LSOLV=.TRUE.
     LFGEL=.TRUE.
   ENDIF
-  IF ((NCONF == 1).OR.(NCONF == 801).OR.(NCONF == 601)) THEN
+  IF ((NCONF == 1).OR.(NCONF == 131).OR.(NCONF == 601)&
+   &.OR.(NCONF == 801)) THEN
     LNEBCO=.FALSE.
+  ENDIF
+  IF ((NCONF == 401).OR.(NCONF == 501)) THEN
+    LAGPHY=.FALSE.
   ENDIF
 ENDIF
 
@@ -491,6 +514,71 @@ READ (NULNAM,NAMTRAJP)
 CALL POSNAM(NULNAM,'NAMSIMPHL')
 READ(NULNAM,NAMSIMPHL)
 
+IF (LTRAJPS) THEN
+  CALL POSNAM(NULNAM,'NAMRCOEF')
+  READ(NULNAM,NAMRCOEF)
+ENDIF
+
+! * Test that adequate physics is activated when at least one of the
+!   options LRETC, LWRTC, LRETCFOU, LWRTCFOU, LRCOEF, LIORC is set to .TRUE.
+IF( (LWRTC.OR.LWRTCFOU) .AND. ((.NOT.LMPHYS).OR.LEPHYS.OR.LAGPHY) ) THEN
+  WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
+   &'LWRTC, LWRTCFOU ',&
+   &'require the following options for physics:'
+  WRITE(KULOUT,'(1X,A)') '         - LMPHYS=.TRUE. '
+  WRITE(KULOUT,'(1X,A)') '         - LEPHYS=.FALSE. '
+  WRITE(KULOUT,'(1X,A)') '         - LAGPHY=.FALSE. '
+  IF(.NOT.LRAYSP) THEN
+    WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
+     &'LWRTC, LWRTCFOU ',&
+     &'require the following option for simplified physics:'
+    WRITE(KULOUT,'(1X,A)') '         - LRAYSP=.TRUE. '
+  ENDIF
+  CALL FLUSH(KULOUT)
+  CALL ABOR1(' SU0PHY: ABOR1 CALLED')
+ENDIF
+IF( (LRETC.OR.LRETCFOU) .AND.&
+ &((.NOT.(LMPHYS.OR.LSIMPH)).OR.LEPHYS.OR.LAGPHY) ) THEN
+  WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
+   &'LRETC, LRETCFOU ',&
+   &'require the following options for physics:'
+  WRITE(KULOUT,'(1X,A)') '         - LMPHYS=.TRUE. or LSIMPH=.TRUE.'
+  WRITE(KULOUT,'(1X,A)') '         - LEPHYS=.FALSE. '
+  WRITE(KULOUT,'(1X,A)') '         - LAGPHY=.FALSE. '
+  CALL FLUSH(KULOUT)
+  CALL ABOR1(' SU0PHY: ABOR1 CALLED')
+ENDIF
+IF( (LRCOEF.OR.LIORC) .AND. ((.NOT.LMPHYS).OR.LEPHYS.OR.LAGPHY) ) THEN
+  WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
+   &'LRCOEF, LIORC ',&
+   &'require the following options for physics:'
+  WRITE(KULOUT,'(1X,A)') '         - LMPHYS=.TRUE. '
+  WRITE(KULOUT,'(1X,A)') '         - LEPHYS=.FALSE. '
+  WRITE(KULOUT,'(1X,A)') '         - LAGPHY=.FALSE. '
+  IF(.NOT.LRAYSP) THEN
+    WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
+     &'LRCOEF, LIORC ',&
+     &'require the following option for simplified physics:'
+    WRITE(KULOUT,'(1X,A)') '         - LRAYSP=.TRUE. '
+  ENDIF
+  CALL FLUSH(KULOUT)
+  CALL ABOR1(' SU0PHY: ABOR1 CALLED')
+ENDIF
+
+! * Test that options LRETC, LWRTC, LRETCFOU, LWRTCFOU are set to .FALSE.
+!   when at least LRCOEF=.TRUE. or LIORC=.TRUE.
+IF( (LRCOEF.OR.LIORC) .AND. (LRETC.OR.LWRTC.OR.LRETCFOU.OR.LWRTCFOU) ) THEN
+  WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
+   &'LRCOEF, LIORC ',&
+   &'require that:'
+  WRITE(KULOUT,'(1X,A)') '         - LRETC=.FALSE. '
+  WRITE(KULOUT,'(1X,A)') '         - LWRTC=.FALSE. '
+  WRITE(KULOUT,'(1X,A)') '         - LRETCFOU=.FALSE. '
+  WRITE(KULOUT,'(1X,A)') '         - LWRTCFOU=.FALSE. '
+  CALL FLUSH(KULOUT)
+  CALL ABOR1(' SU0PHY: ABOR1 CALLED')
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       3.    Print final values.
@@ -502,10 +590,11 @@ WRITE(UNIT=KULOUT,FMT='('' LMPHYS= '',L5,'' LREASUR = '',L5)')LMPHYS,LREASUR
 WRITE(UNIT=KULOUT,FMT='('' LCONDWT='',L5,'' LCVPP = '',L5,&
       &'' LNEIGE = '',L5,'' LRNUMX = '',L5,'' LHUNEG = '',L5,&
       &'' LNECPP = '',L5/'' L2PHYS = '',L5,'' LCVEVAP = '',L5,&
-      &'' LCVDD = '',L5,'' LCAPE= '',L5,'' LSRCON = '',L5 &
+      &'' LCVDD = '',L5,'' LCAPE= '',L5,'' LSRCON = '',L5,&
+      &'' LCVLIS = '',L5,'' LCVCAS= '',L5 &
      &)')&
  &LCONDWT,LCVPP,LNEIGE,LRNUMX,LHUNEG,LNECPP,L2PHYS,LCVEVAP,LCVDD,&
- &LCAPE, LSRCON
+ &LCAPE, LSRCON, LCVLIS, LCVCAS
 WRITE(UNIT=KULOUT,FMT='('' LANALYS = '',L5,'' LCVRA = '',L5 &
      &,'' LGWD = '',L5,'' LHMTO = '',L5,'' LRAY = '',L5 &
      &,'' LSFHYD = '',L5,'' LSTRA = '',L5,'' LTHERMO = '',L5,/&
@@ -533,7 +622,9 @@ WRITE(UNIT=KULOUT,FMT='('' LTNEBR = '',L5,'' LTCOEFK = '',L5 &
  &LTNEBR,LTCOEFK,LTCVIMP,LTDIFUS,LTDRAG,LTDRO,LTPLUIS,LTPLUIE,&
  &LTRANEB,LTSUP,LTTQSAT,LTHMT,LTSOL,LTVEG,LTDRME,LTOZONE,LTNEBC,&
  &LTNEBT,LTDROV,LTDRAC,LTRADIN
-WRITE(UNIT=KULOUT,FMT='('' NBITER = '',I2,'' NDPSFI = '',I2)')NBITER,NDPSFI
+WRITE(UNIT=KULOUT,FMT='('' NBITER = '',I2,'' NDPSFI = '',I2,'' NPHYREP = '',I2)') &
+ &NBITER,NDPSFI,NPHYREP
+WRITE(UNIT=KULOUT,FMT='('' NOIR = '',I2)')NOIR
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMSIMPHL '')')
 WRITE(UNIT=KULOUT,FMT='('' LSIMPH= '',L5,'' LTRAJPS = '',L5 &
@@ -544,6 +635,10 @@ WRITE(UNIT=KULOUT,FMT='('' LCVRASP = '',L5,'' LGWDSP = '',L5 &
      &,'' LRAYSP = '',L5,'' LSTRASP = '',L5,'' LVDIFSP = '',L5 &
      &)')&
    &LCVRASP,LGWDSP,LRAYSP,LSTRASP,LVDIFSP
+WRITE(UNIT=KULOUT,FMT='('' COMMON YOMRCOEF '')')
+WRITE(UNIT=KULOUT,FMT='('' LRCOEF= '',L5,'' LIORC = '',L5 &
+   &,'' LTLADDIA = '',L5,'' LGLOBRAD = '',L5)')&
+   &LRCOEF,LIORC,LTLADDIA,LGLOBRAD
 
 ! TEST OF CONSISTENCY FOR RADIATION SCHEMES
 
@@ -580,7 +675,6 @@ IF (.NOT.LMPHYS.AND..NOT.LEPHYS) THEN
     ENDIF
   ENDIF
 ENDIF
-
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOEPHY '')')
 WRITE(UNIT=KULOUT,FMT='('' LEPHYS = '',L5,'' LEOCON = '',L5 &

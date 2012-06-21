@@ -4,39 +4,40 @@ SUBROUTINE WRMLPPASM(CDCONF)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT   ,NTRJSH   ,NULHWF
-USE YOMCT0   , ONLY : NCONF    ,LIOGPP   ,LIOGPUA  ,LCOORD   ,&
-            &LNHDYN   ,LOBSC1   ,LFBDAP   ,LRPLANE  ,LCANARI
+USE YOMCT0   , ONLY : NCONF    ,LIOGPP   ,LIOGPUA  ,LCOORD   ,          &
+                    & LNHDYN   ,LOBSC1   ,LFBDAP   ,LRPLANE  ,LCANARI
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEV    ,&
-            &NFTHER   ,NFPASS   ,NFGPUA   ,NSEFRE   ,NSPEC2   ,&
-            &NS3D     ,NS2D     ,LGPUA    ,LGPQ     ,LGPL     ,&
-            &LGPI     ,LGPA     ,LSPQ     ,LSPL     ,LSPI
+USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEV    ,                    &
+                    & NFTHER   ,NFPASS   ,NFGPUA   ,NSEFRE   ,NSPEC2   ,&
+                    & NS3D     ,NS2D     ,LGPUA    ,LGPQ     ,LGPL     ,&
+                    & LGPI     ,LGPA     ,LSPQ     ,LSPL     ,LSPI     ,&
+                    & LSPO3
 USE YOMGC    , ONLY : GELAM    ,GELAT    ,GM
-USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,&
-            &NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVXP2    ,&
-            &NCOC     ,NCSS     ,NCSV     ,NCSN     ,NVSF     ,&
-            &NVCLIP   ,NVCLIV   ,NVDIAG   ,NVCAN
+USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVOC     ,NVSO     ,          &
+                    & NVEG     ,NVSC     ,NVSG     ,NVRS     ,NVXP2    ,&
+                    & NCOC     ,NCSS     ,NCSV     ,NCSN     ,NVSF     ,&
+                    & NVCLIP   ,NVCLIV   ,NVDIAG   ,NVCAN
 USE YOMLAP   , ONLY : NVALUE   ,NSPINDX  ,RLAPDI   ,RLAPIN
 USE YOMVV1   , ONLY : VVP00
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSPD    ,&
-            &SPSVD    ,SPSV     ,SPSP     ,SP5SP    ,SPOR
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSPD    ,          &
+                    & SPSVD    ,SPSV     ,SPSP     ,SP5SP    ,SPOR
 USE YOMDYN   , ONLY : SIDELP   ,SITLAF   ,SIDPHI   ,NLOSP    ,TSTEP
 USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMOP    , ONLY : CFNSH    ,CNMCA    ,CFNRF    ,CFNAN    ,&
-            &CFNGR    ,CFNHWF   ,CFNDEP   ,CFNBS    ,LINC     ,&
-            &NLPATH
+USE YOMOP    , ONLY : CFNSH    ,CNMCA    ,CFNRF    ,CFNAN    ,          &
+                    & CFNGR    ,CFNHWF   ,CFNDEP   ,CFNBS    ,LINC     ,&
+                    & NLPATH
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ   ,NGPTOTG
-USE YOMVAR   , ONLY : NSIM4D   ,LTRREF   ,LMADIA   ,LTWANA   ,&
-            &LTWGRA   ,LTWLCZ
+USE YOMVAR   , ONLY : NSIM4D   ,LTRREF   ,LMADIA   ,LTWANA   ,          &
+                    & LTWGRA   ,LTWLCZ
 USE YOMGPPB  , ONLY : NLENGPPB ,GPPBUF   ,NSTAGPPB
-USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU  ,NIOGPP   ,&
-            &NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,NEXPBGP
-USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,&
-            &CSNOWG   ,CRESVR   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
-            &CVDIAG   ,CCANRI   ,NFLDPTP
+USE YOMIOS   , ONLY : NIOGPUA  ,NPCKFGU  ,NEXPBGU  ,NIOGPP   ,          &
+                    & NBLIOGP  ,NIOBFGP  ,NPCKFGP  ,NEXPBGP
+USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,          &
+                    & CSNOWG   ,CRESVR   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
+                    & CVDIAG   ,CCANRI   ,NFLDPTP
 USE YOMCST   , ONLY : RDAY
 USE YOMPPC   , ONLY : LRMLP    ,LRSUP
 USE YOMXFU   , ONLY : LXFU
@@ -44,7 +45,7 @@ USE YOMCFU   , ONLY : LCUMFU
 USE YOMMCC   , ONLY : LMCC01
 USE YOMGPUAB , ONLY : NLENGUB  ,GPUABUF  ,NSTAGUB
 USE YOMSENS  , ONLY : LGRVOL
-USE YOMNMIA  , ONLY : LINITER
+USE YOMINI   , ONLY : LINITER
 
 #ifdef DOC
 
@@ -105,6 +106,8 @@ USE YOMNMIA  , ONLY : LINITER
 !        non polar values are now stored from element 1 to element NGPTOTG.
 !       Modified  98-09-07  D. Giard (save grid-point fields - finalisation)
 !       Modified  98-09-10  C. Fischer: change name of passive tracers
+!       Modified  99-07-06  A.Peuch : add ozone
+!       Modified  99-07-19  D. Giard (LINITER moved from YOMNMIA to YOMINI)
 !     ------------------------------------------------------------------
 #endif
 
@@ -437,6 +440,10 @@ IF(LRMLP.AND.(.NOT.LINITER).AND.&
       IFTHER=IFTHER+1
       CLHER(IFTHER)='HUMI.SPECIFIQUE '
     ENDIF
+    IF (LSPO3) THEN
+      IFTHER=IFTHER+1
+      CLHER(IFTHER)='OZONE           '
+    ENDIF
     IF (LSPL) THEN
       IFTHER=IFTHER+1
       CLHER(IFTHER)='EAU.LIQ.SP      '
@@ -660,12 +667,12 @@ IF (LRSUP.AND.(LMPHYS.OR.LEPHYS).AND.&
       IFIELD=IFIELD+1
       IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
         IFIELM=IFIELD-IBF+1
-        IF(CCANRI(JC) /= '                '.AND.&
-         &CCANRI(JC) /= 'SURFANALYSISMASK'.AND.&
-         &CCANRI(JC) /= 'CLSINCR.HUMI2M  '     ) THEN
+        IF(CCANRI(JC) /= '                '.AND. &
+          &CCANRI(JC) /= 'SURFANALYSISMASK'.AND. &
+          &CCANRI(JC) /= 'SURFSST.CLIM.   '     ) THEN
           IF (LRPLANE) THEN
-            IF (CCANRI(JC) == 'CLSVENT.ZONAL   '.OR.&
-             &CCANRI(JC) == 'CLSVENT.MERIDIEN'    ) THEN
+            IF (CCANRI(JC) == 'CLSVENT.ZONAL   '.OR. &
+              & CCANRI(JC) == 'CLSVENT.MERIDIEN'    ) THEN
               IND=0
               DO JGL = 1 , NDGL
                 DO JLON = 1 , NLOEN(JGL)

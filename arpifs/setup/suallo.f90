@@ -10,7 +10,9 @@ USE YOMCT0   , ONLY : NCONF    ,NPRTRNS  ,NPRINTLEV,&
             &LIOGP5   ,LIOCFU   ,LIOXFU   ,LIOHOU   ,LIOPIN   ,&
             &LIOGPUA  ,LSLAG    ,LFPOS    ,LIOGAUX  ,&
             &LGUESS   ,LOBS     ,LOBSC1   ,LMESSP   ,LALLOPR  ,&
-            &LRETC    ,LWRTC,   LELAM
+            &LRETC    ,LWRTC    ,LELAM    ,LNHDYN,&
+            &LRETCFOU ,LWRTCFOU
+USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAG   ,NDGEN    ,&
             &NDGENG   ,NDLSM    ,NFLEV    ,NFLEVL   ,NFLEVG   ,&
@@ -81,7 +83,9 @@ USE YOMCHK   , ONLY : LECHKEVO ,TENDCHK  ,NCHKTEND
 USE YOMSSG   , ONLY : TSSGB
 USE YOMJG    , ONLY : LJGBAL   ,LFGNMI
 USE YOMGPUAB , ONLY : NSTAGUB
-USE yOMTPHY  , ONLY : NSTAGT95B,NSTAGTS5B
+USE YOMTPHY  , ONLY : NSTAGT95B,NSTAGTS5B
+USE YOMTNH   , ONLY : NSTANH95B
+USE YOMTIT   , ONLY : NSTAIT15B
 USE YOMTRSL  , ONLY : NSTAGTSLB
 USE YOMSIMPHL, ONLY : LTRAJPS  ,LIOTRPS
 USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,&
@@ -89,6 +93,7 @@ USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,&
             &SPRAT4C  ,SPRAT5C  ,SPRAT1N  ,SPRAT2N  ,SPRAT3N  ,&
             &SPRAT4N  ,SPRAT5N  ,SPCOR    ,SPAC
 USE YOMGTCB  , ONLY : NSTAGTCB
+USE YOMRCOEF , ONLY : LRCOEF   ,LIORC    ,NSTAGSRB
 USE YOMIOP   , ONLY : LIOTRPH
 USE YOPHNC   , ONLY : LETRAJP
 USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,&
@@ -184,31 +189,34 @@ USE YOMNUD   , ONLY : NFNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   ,&
 !      Modified 95-06-06 by L. Isaksen (Reordering of spectral arrays)
 !      Modified 95-08-30 by D. Giard (suppression of some arrays)
 !      Modified 95-10-19 by J.F. Mahfouf (trajectory at t-dt)
-!      Modified 95-12-06 by M. Janiskova (trajectory at t-dt for 
+!      Modified 95-12-06 by M. Janiskova (trajectory at t-dt for
 !          simpl.phys.param.)
 !      Modified 96-03-15 by P. Le Moigne (disable call to sualctv if NCONF=9xx)
 !      K. YESSAD (NOV 1995): removal of HDC horizontal diffusion scheme.
 !      Modified 96-07-01 by M. Deque (nudging fields)
-!      Modified 96-09-18 by P. Marquet : Unsigned modifs (15R2) of G. 
+!      Modified 96-09-18 by P. Marquet : Unsigned modifs (15R2) of G.
 !          Mozdzynski : section 1.17 (COUPLED DIAG.) moved to sugem2
 !      Modified 96-09-18 by L. Isaksen (Distribute nudging fields)
 !      Modified 97-05-18 by M. Deque   (Frozen FMR)
-!      Modified 96-09 by M Janiskova and K. Yessad: spectral transforms for 
+!      Modified 96-09 by M Janiskova and K. Yessad: spectral transforms for
 !          transmission coefficients
 !      Modified 98-01-19 by L. Isaksen (Bugfix for SWE)
 !      Modified 97-12-16 by K. YESSAD: report of Jean Latour corrections
 !          (replace NFLEVG by MAX(JPMXLE,NFLEVG) in some allocations
-!          to avoid memory overwriting in some configurations of FULL-POS). 
+!          to avoid memory overwriting in some configurations of FULL-POS).
 !      Modified 97-06-27 by P. Le Moigne (remove call to suelctv ALADIN)
 !      C. FISCHER 97-12-01: allocation of NSE0, NDGLU, test before NFPSENDNUM
 !      Modified 98-03-06 by M. Deque (nudging and distrib. memory)
 !      K. YESSAD (JAN 1998): removal of arrays NFPSENDNUM and NFPRECVNUM.
+!      Modified 99-02-21 by M. Janiskova: allocation for radiation coef.
 !      Modified 95-10-19 by C. Temperton (trajectory storage for
 !          tangent-linear and adjoint of semi-Lagrangian)
 !      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of LRPOLE in YOMCT0.
 !        - removal of YOMPOLE and of the allocation of all arrays of YOMPOLE.
 !      Modified 98-10-23 by Z. Bencetic Klaic: 1d array for ozone added (TOZ1D)
+!      Modified 99-02-01 M. Charron non-hydrostatic
+!      Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !     ------------------------------------------------------------------
 
 #endif
@@ -368,7 +376,7 @@ ALLOCATE(NLOENG (NDGSAG:NDGENG))
 IF(LLP)WRITE(IU,9) 'NLOENG   ',SIZE(NLOENG   ),SHAPE(NLOENG   )
 ALLOCATE(NMEN   (NDGSA:NDGEN))
 IF(LLP)WRITE(IU,9) 'NMEN     ',SIZE(NMEN     ),SHAPE(NMEN     )
-IF (LRETC.OR.LWRTC) THEN
+IF (LRETC.OR.LWRTC.OR.LRETCFOU.OR.LWRTCFOU) THEN
   ALLOCATE(NMENTC (NDGSA:NDGEN))
   IF(LLP)WRITE(IU,9) 'NMENTC   ',SIZE(NMENTC   ),SHAPE(NMENTC   )
 ENDIF
@@ -568,6 +576,16 @@ IF (.NOT.LIOTRPS.AND.LTRAJPS) THEN
   IF(LLP)WRITE(IU,9) 'NSTAGTS5B ',SIZE(NSTAGTS5B),SHAPE(NSTAGTS5B)
 ENDIF
 
+IF (LNHDYN.AND.LTRAJNH) THEN
+  ALLOCATE(NSTANH95B(NDGSA:NDGEN))
+  IF(LLP)WRITE(IU,9) 'NSTANH95B ',SIZE(NSTANH95B),SHAPE(NSTANH95B)
+ENDIF
+
+IF (LNHDYN.AND.LTRAJNH) THEN
+  ALLOCATE(NSTAIT15B(NDGSA:NDGEN))
+  IF(LLP)WRITE(IU,9) 'NSTAIT15B ',SIZE(NSTAIT15B),SHAPE(NSTAIT15B)
+ENDIF
+
 IF((NCONF == 421.OR.NCONF == 521).AND.LSLAG) THEN
   ALLOCATE(NSTAGTSLB(NDGSA:NDGEN))
   IF(LLP)WRITE(IU,9) 'NSTAGTSLB ',SIZE(NSTAGTSLB),SHAPE(NSTAGTSLB)
@@ -576,6 +594,11 @@ ENDIF
 IF (LRETC.OR.LWRTC) THEN
   ALLOCATE(NSTAGTCB(NDGSA:NDGEN))
   IF(LLP)WRITE(IU,9) 'NSTAGTCB ',SIZE(NSTAGTCB),SHAPE(NSTAGTCB)
+ENDIF
+
+IF (.NOT.LIORC.AND.LRCOEF) THEN
+  ALLOCATE(NSTAGSRB(NDGSA:NDGEN))
+  IF(LLP)WRITE(IU,9) 'NSTAGSRB ',SIZE(NSTAGSRB),SHAPE(NSTAGSRB)
 ENDIF
 
 !*       1.14  MASK DIAGNOSTICS (DDH)
@@ -742,7 +765,7 @@ IF(LNUDG) THEN
 ENDIF
 
 !*       1.23  SPECTRAL ARRAYS CONTAINING TRANSMISSION COEFFICIENTS.
-!              (to be moved later in a new routine SUALSPATC). 
+!              (to be moved later in a new routine SUALSPATC).
 
 IF (LRETC.OR.LWRTC) THEN
   ALLOCATE(SPRAB3C(NFLSUR,NTCPEC2))

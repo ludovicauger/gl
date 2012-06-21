@@ -95,13 +95,14 @@ SUBROUTINE ACPLUIE ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        92-04, nuages "glace" pour proprietes physiques - L. Labbe.
 !        94-04, Suppression des flux d'enthalpie - E.Bazile.
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
+!        99-07, Introduce reproductibility in physics (NPHYREP). - J.M. Piriou.
 
 !-----------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMPHY   , ONLY : LNEIGE
+USE YOMPHY   , ONLY : LNEIGE, NPHYREP
 USE YOMCST   , ONLY : RG       ,RTT      ,RDT
 USE YOMPHY0  , ONLY : EVAP     ,FONT     ,REVGSL
 USE YOMPHY2  , ONLY : TSPHY
@@ -300,6 +301,8 @@ DO JLEV=KTDIA,KLEV
     DO JLON=KIDIA,KFDIA
       ZSIGMA=ZSIGMA+ZFPTB(JLON)
     ENDDO
+
+    IF(NPHYREP /= 0 .AND. NPHYREP /= -3) ZSIGMA=_ONE_
 
     DO JLON=KIDIA,KFDIA
 

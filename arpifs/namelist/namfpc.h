@@ -9,6 +9,6 @@ NAMELIST/NAMFPC/CFPDIR,CFPFMT,CFPDOM,CFP3DF,CFP2DF,&
                &LASQ,LFPMOIS,LFPGPQ,LFPGPL,LFPGPI,LFPGPA,&
                &MFP3DF,MFP2DF,MFPPHY,NFP3DF,NFP2DF,NFPPHY,&
                &MFPCFU,MFPXFU,NFPCFU,NFPXFU,&
-               &LFPSPLIT,NFPSPLIT
+               &LFPSPLIT,NFPSPLIT,NFPINDYN,NFPINPHY,LFPRUBC
 !     ------------------------------------------------------------------
 

@@ -46,6 +46,7 @@ USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,NPROC
 !      SUCT0  - INITIALIZE CONTROL COMMON BLOCK OF LEVEL 0
 !      SUVAR  - INITIALIZE CONTROL OF VARIATIONAL ASS.
 !      SUMTTH - Enable multitasking trace history.
+!      SUFA   - INITIALIZE GRIB packing options
 !      SUAFN  - INITIALIZE ARPEGE FIELD NAMES AND DESCRIPTORS
 !      SUNMI  - INITIALIZE COMMON YOMNMI FOR NORMAL MODE INITIALIZATION
 !      SUEINI - INITIALIZE COMMON YEMINI FOR FOR DIG. FIL. INI. AND ALADIN-NMI
@@ -94,7 +95,7 @@ USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,NPROC
 !        J.M. Piriou   :94-04-12 DDH set-up after dimensions set-up
 !        M.Hamrud      :95-01-10 Remove calls to Cray RNL.. routines
 !        MPPGroup ECMWF:95-10-01 Support for distributed memory
-!        F. Bouttier   :96-02-06 Replace sujg0 by sujb, Improve listing look
+!        F. Bouttier   :96-02-06 Replace sujg0 by sujb, improve listing look
 !        M. Deque      :96-07-01 Call to nudging set-up
 !        R. El Khatib  :98-10-12 Move suafpos into subfpos
 !     ------------------------------------------------------------------
@@ -147,6 +148,10 @@ CALL SUMP0(NULOUT,NULNAM)
 !*    Initialize control of variational assimilation
 WRITE(NULOUT,*) '---- Set up variational assimilation ',CLINE
 CALL SUVAR(NULOUT)
+
+!*    Initialize GRIB packing options
+WRITE(NULOUT,*) '--- Set up GRIB packing options ---',CLINE
+CALL SUFA
 
 !*    Initialize Arpege field names and descriptors
 WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE

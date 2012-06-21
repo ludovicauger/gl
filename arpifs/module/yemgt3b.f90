@@ -15,6 +15,9 @@ SAVE
 
 !   NBZONLW,NBZONLE (JGL,MYSETB) = Number of x points in a row of I
 !   NELOENG ((JGL,MYSETB)        = Number of points in a row of E
+
+!   SP3UBC : spectral boundary fields of geopotential on top of the atmosphere
+!   NSP3UBC: number of fields stored in SP3UBC
 ! *****************************************************************************
 
 
@@ -30,10 +33,8 @@ INTEGER_M :: NEDLST
 
 REAL_B,ALLOCATABLE:: GT3BUF(:)
 
-!     POINTER statements :
-
-
-!      containing pointers
+INTEGER_M :: NSP3UBC
+REAL_B, ALLOCATABLE :: SP3UBC(:,:,:)
 
 !  ------------------------------------------------------------
 END MODULE YEMGT3B

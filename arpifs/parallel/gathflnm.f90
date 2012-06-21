@@ -1,47 +1,43 @@
-SUBROUTINE GATHFLNM(CNOMA,KNOMA,PVALCO,KLONGD,KDIM,KTAG,KFIELD,&
-           &CDTYPE,KFPLEV,PMEANLOC,PMINLOC,PMAXLOC)
+SUBROUTINE GATHFLNM(KIND,KTAG,KNFL,KDOM,CDNOMA,KNOMA,KVALCO,&
+                    &KLONGA,KMASK,KDIM,KAVE,KMIN,KMAX,LDNORM)
 
 
-!**** *GATHFLNM*  Communicate arrays of compressed fields to the first processor
-!                 and FULLPOS norms
+!**** *GATHFLNM*  Communicate arrays of packed fields, Arpege fields names and norms 
 
 !     Purpose.
 !     --------
 
 !**   Interface.
 !     ----------
-!        *CALL* *GATHFLNM(CNOMA,KNOMA,PVALCO,KLONGD,KDIM,KTAG,
-!                         CDTYPE,KFPLEV,PMEANLOC,PMINLOC,PMAXLOC)
+!        *CALL* *GATHFLNM(KTAG,KNFL,KDOM,CDNOMA,KNOMA,KVALCO,KLONGA,KDIM,
+!                         KAVE,KMIN,KMAX,LDNORM)
 
 !        Explicit arguments :
 !        --------------------
-!               CNOMA : character*16
-!               KNOMA : effective length of CNOMA
-!               PVALCO : compressed field
-!               KLONGD : effective length (in REAL 64 bits) of PVALCO
-!               KDIM : Declared dimension of PVALCO in calling routine
-!               KTAG : loop index in calling routine
-!               KFIELD : loop index in calling routine
-
-!               CDTYPE  : type of field
-!               KFPLEV  : "level" of field
-!               PMEANLOC: mean of field
-!               PMINLOC : min of field
-!               PMAXLOC : max of field
+!         KIND   : 0 <=> SEND ; 1 <=> RECV
+!         KTAG   : message tag
+!         KNFL   : number of fields
+!         KDOM   : number of subdomains
+!         CDNOMA : name of the fields
+!         KNOMA  : effective length of CDNOMA
+!         KVALCO : packed fields
+!         KLONGA : effective length (in REAL 64 bits) of KVALCO for each subdomain
+!         KMASK  : binary mask ; =0 to skip the field (no write out) ; else =1
+!         KDIM   : Declared dimension of KVALCO in calling routine
+!         KAVE   : mean of field
+!         KMIN   : min of field
+!         KMAX   : max of field
+!         LDNORM : .TRUE. to communicate norms
 
 !        Implicit arguments :
 !        --------------------
 
 !     Method.
 !     -------
-!        See documentation
-!       the dimension of local array MESS MUST be equal to local value of MAXMESS
-!       (if declaration of CNOMA changes, then MAXMESS must be changed accordingly)
+!       All data is collected in a single message as an integer array.
 
 !     Externals.
 !     ----------
-!     SCATMSG, divide a received message into arrays of different types
-!     GATHMSG, concatenate several arrays of different types in one message
 
 !     Reference.
 !     ----------
@@ -57,80 +53,165 @@ SUBROUTINE GATHFLNM(CNOMA,KNOMA,PVALCO,KLONGD,KDIM,KTAG,KFIELD,&
 !        Optimized : 98-06  : Only one message sent or received,      
 !                             Introduce scatmsg and gathmsg
 !                             Add norms parameters to message (8 integers)
+!        Modified : 98-12-30 R. El Khatib several fields at once + simplifications
 !     ---------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE PARFPOS  , ONLY : JPOSDOM
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC
-USE YOMMP    , ONLY : MYPROC
 USE YOMTAG   , ONLY : MTAGPART
-USE YOMMPI   , ONLY : MREALT   ,MINTET
-USE YOMOP    , ONLY : MAXFIELD
+USE YOMMPI   , ONLY : MINTET
 
 
 IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KDIM
-INTEGER_M :: KFIELD
-INTEGER_M :: KTAG
+INTEGER_M, INTENT(IN)    :: KDIM, KIND, KTAG, KNFL, KDOM
+LOGICAL,   INTENT(IN)    :: LDNORM
+CHARACTER, INTENT(INOUT) :: CDNOMA(KNFL,KDOM)*16
+INTEGER_M, INTENT(INOUT) :: KVALCO(2*KDIM,KNFL), KAVE(2,KNFL,KDOM)
+INTEGER_M, INTENT(INOUT) :: KMIN(2,KNFL,KDOM), KMAX(2,KNFL,KDOM)
+INTEGER_M, INTENT(INOUT) :: KLONGA(KNFL,KDOM), KMASK(KNFL,KDOM)
+INTEGER_M, INTENT(INOUT) :: KNOMA(KNFL,KDOM)
 
+!     IMESS   : message to send or recieve
+!     ILEN    : message lenth
+!     ILENMAX : max. message lenth
 
-
-CHARACTER*(16) CNOMA
-REAL_B :: PVALCO(KDIM)
-INTEGER_M :: KNOMA,KLONGD
-INTEGER_M :: MCHAR
-INTEGER_M :: MESS(2*KDIM+27)
-
-CHARACTER*1 CDTYPE
-INTEGER_M :: KFPLEV
-REAL_B :: PMEANLOC, PMINLOC, PMAXLOC
+INTEGER_M, ALLOCATABLE :: IMESS(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IERR, ITAGR, JMSGLEN, JSENDR, JTAGR, MAXMESS, MSGLON
-
+INTEGER_M :: IERR, ILEN, ILENMAX, ILONGA, ILONGNOM, INOMAX, INORM, IMASK, &
+             &ISENDR, ITAG, ITAGR, IWORD, JCHAR, JDOM, JFLD, JW, ILENFLD
 
 !     ------------------------------------------------------------------
 
-MAXMESS = 2*KDIM+16+3+8
-MESS=0
+!*     1. PREPARATIONS
+!         ------------
 
-IF ( NPROC > 1 ) THEN
+! Count the maximum number of words :
+IMASK=1
+ILONGNOM=1
+INOMAX=16
+INORM=6
+ILONGA=1
+ILENFLD=2*KDIM
+ILENMAX = KNFL*KDOM*(IMASK+ILONGNOM+INOMAX+INORM+ILONGA+ILENFLD)
+ALLOCATE(IMESS(ILENMAX))
+ITAG=MTAGPART+KTAG
 
-  ITAGR=MTAGPART+KFIELD*MAXFIELD*NPROC+KFIELD*JPOSDOM+KTAG
+!*     2. CONCATENATE & SEND, OR RECIEVE & SPLIT
+!         --------------------------------------
 
-  IF (MYPROC == 1) THEN
+IF (KIND == 0) THEN
 
-    CALL MPE_RECV(MESS,MAXMESS,MINTET,-1,ITAGR,0,0,0,JMSGLEN,&
-     &JSENDR,JTAGR,IERR)
-    IF (JMSGLEN /= MESS(3)) CALL ABOR1('GATHFLNM: RECEIVED'//&
-     &' MESSAGE LENGTH OF WRONG SIZE')
+  IMESS(:)=0
+  IWORD=0
 
-    PVALCO = _ZERO_
-    KNOMA=0
-    CNOMA = ' '
-    CDTYPE= ' '
-    KFPLEV=0
-    PMEANLOC=_ZERO_
-    PMINLOC=_ZERO_
-    PMAXLOC=_ZERO_
-    CALL SCATMSG(CNOMA,KNOMA,PVALCO,KLONGD,MESS,MAXMESS,&
-     &CDTYPE,KFPLEV,PMEANLOC,PMINLOC,PMAXLOC)
+  DO JFLD=1,KNFL
+    DO JDOM=1,KDOM
 
-  ELSE
+!     Write mask
+      IMESS(IWORD+1) = KMASK (JFLD,JDOM)
+      IWORD=IWORD+1
+      
+      IF (KMASK (JFLD,JDOM) == 1) THEN
+!       write field name length
+        IMESS(IWORD+1) = KNOMA(JFLD,JDOM)
+        IWORD=IWORD+1
+!       write field name 
+        DO JCHAR=1,KNOMA(JFLD,JDOM)
+          IMESS(IWORD+JCHAR)=ICHAR(CDNOMA(JFLD,JDOM)(JCHAR:JCHAR))
+        ENDDO
+        IWORD=IWORD+KNOMA(JFLD,JDOM)
+!       write norms        
+        IF (LDNORM) THEN
+          IMESS(IWORD+1) = KAVE(1,JFLD,JDOM)
+          IMESS(IWORD+2) = KAVE(2,JFLD,JDOM)
+          IMESS(IWORD+3) = KMIN(1,JFLD,JDOM)
+          IMESS(IWORD+4) = KMIN(2,JFLD,JDOM)
+          IMESS(IWORD+5) = KMAX(1,JFLD,JDOM)
+          IMESS(IWORD+6) = KMAX(2,JFLD,JDOM)
+          IWORD=IWORD+6
+        ENDIF
+!       write field length
+        IMESS(IWORD+1) = KLONGA(JFLD,JDOM)
+        IWORD=IWORD+1
+!       write field        
+        DO JW=1,2*KLONGA(JFLD,JDOM)
+          IMESS(IWORD+JW) = KVALCO(JW,JFLD)
+        ENDDO
+        IWORD=IWORD+(2*KLONGA(JFLD,JDOM))
+      ENDIF
 
-    MSGLON = 2*KLONGD + KNOMA + 3 + 8
-    CALL GATHMSG(CNOMA,KNOMA,PVALCO,KLONGD,MESS,MSGLON,&
-     &CDTYPE,KFPLEV,PMEANLOC,PMINLOC,PMAXLOC)
+    ENDDO
+  ENDDO
 
-    CALL MPE_SEND(MESS,MSGLON,MINTET,1,ITAGR,0,0,0,IERR)
-    IF (IERR < 0) CALL ABOR1(' GATHFLNM : ERROR IN MPE_SEND')
+  ILEN = IWORD
+
+  CALL MPE_SEND(IMESS,ILEN,MINTET,1,ITAG,0,0,0,IERR)
+  IF (IERR < 0) THEN
+    CALL ABOR1(' GATHFLNM : ERROR IN MPE_SEND')
   ENDIF
+
+ELSE
+
+  CALL MPE_RECV(IMESS,ILENMAX,MINTET,-1,ITAG,0,0,0,ILEN,ISENDR,ITAGR,IERR)
+  IF (IERR < 0) THEN
+    CALL ABOR1(' GATHFLNM : ERROR IN MPE_RECV')
+  ENDIF
+  IF (ILENMAX < ILEN) THEN
+    CALL ABOR1(' GATHFLNM : MESSAGE RECIEVED TOO BIG')
+  ENDIF
+
+  IWORD=0
+
+  DO JFLD=1,KNFL
+    DO JDOM=1,KDOM
+
+!     Read mask
+      KMASK (JFLD,JDOM) = IMESS(IWORD+1)
+      IWORD=IWORD+1
+
+      IF (KMASK (JFLD,JDOM) == 1) THEN
+!       Read field name lenght
+        KNOMA(JFLD,JDOM) = IMESS(IWORD+1)
+        IWORD=IWORD+1
+!       Read field name
+        DO JCHAR=1,KNOMA(JFLD,JDOM)
+          CDNOMA(JFLD,JDOM)(JCHAR:JCHAR) = CHAR(IMESS(IWORD+JCHAR))
+        ENDDO
+        IWORD=IWORD+KNOMA(JFLD,JDOM)
+!       Read norms
+        IF (LDNORM) THEN
+          KAVE(1,JFLD,JDOM) = IMESS(IWORD+1)
+          KAVE(2,JFLD,JDOM) = IMESS(IWORD+2)
+          KMIN(1,JFLD,JDOM) = IMESS(IWORD+3)
+          KMIN(2,JFLD,JDOM) = IMESS(IWORD+4)
+          KMAX(1,JFLD,JDOM) = IMESS(IWORD+5)
+          KMAX(2,JFLD,JDOM) = IMESS(IWORD+6)
+          IWORD=IWORD+6
+        ENDIF
+!       Read field length
+        KLONGA(JFLD,JDOM) = IMESS(IWORD+1)
+        IWORD=IWORD+1
+!       Read field 
+        DO JW=1,2*KLONGA(JFLD,JDOM)
+          KVALCO(JW,JFLD) = IMESS(IWORD+JW)
+        ENDDO
+        IWORD=IWORD+(2*KLONGA(JFLD,JDOM))
+      ENDIF 
+
+    ENDDO
+  ENDDO
+
+  IF (IWORD /= ILEN) THEN
+    CALL ABOR1('GATHFLNM : MESSAGE RECIEVED WITH WRONG LENGTH')
+  ENDIF
+  
 ENDIF
+
+DEALLOCATE(IMESS)
 
 !     ------------------------------------------------------------------
 RETURN

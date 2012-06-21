@@ -38,13 +38,15 @@ SUBROUTINE NMIJCTL
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL : 93-07-06
+!        ORIGINAL    : 93-07-06
 !        J-N THEPAUT : 94-01-10 - JCTL IS PERFORMED IN FINITE DIFFERENCE.
 !        L ISAKSEN   : 95-06-06 - Reordering of spectral arrays
 !        M.Hamrud    : 95-10-30 - Removed CLCONF
 !        F VEERSE    : 95-10-13 - NFLEV/NFLSUR bug correction
 !        L ISAKSEN   : 96-02-20 - Adapted for Message Passing
 !        M Hamrud    : 98-01-10 - Remove use of CAIN.. for temp. storing
+!        P. Gauthier : 99-03-05 - Option LUSEJCNMI has been added to make it possible
+!                                 to use Jc as a diagnostic
 !     ------------------------------------------------------------------
 
 
@@ -60,6 +62,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NSTART
 USE YOMCT3   , ONLY : NSTEP    ,NSPLI
 USE YOMCVA   , ONLY : NVADIM
+USE YOMVAR   , ONLY : LUSEJCNMI
 USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 
 
@@ -200,6 +203,13 @@ IF (MYSETW == NPROCM(0)) THEN
 ENDIF
 CALL SUSPE0
 CALL NMICOST(ZVORDI,ZDIVDI,ZTDI,ZSPDI)
+
+!     Jc-NMI is only computed to obtain Jc as a diagnostic
+
+IF(.NOT.LUSEJCNMI) THEN
+  CALL SUSPE0
+  RETURN
+ENDIF
 
 !    ---------------------------------------------------------------
 !*        5. ADJOINT COMPUTATION (GRADIENT OF |dG/dt|2 WITH RESPECT

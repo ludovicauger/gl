@@ -1,0 +1,172 @@
+SUBROUTINE INI3WRFP(CDFPFN,CDLEC,KUNIT,KBARP,KFPCT0)
+
+
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NPPPSH   ,NULFP01  ,NULFP02  ,&
+            &NULFP03 ,NULFP04  ,NULFP05  ,NULFP06  ,NULFP07  ,&
+            &NULFP08 ,NULFP09  ,NULFP10  ,NULFP11  ,NULFP12  ,&
+            &NULFP13 ,NULFP14  ,NULFP15
+USE YOMCT0   , ONLY : CNMEXP
+USE PARFPOS  , ONLY : JPOSDOM
+USE YOMFPC   , ONLY : NFPDOM   ,NFPPHY   ,NFPCFU   ,NFPXFU   ,&
+            &LFPSPEC ,CFPFMT  ,CFPDOM
+USE YOMDYN   , ONLY : TSTEP
+USE YOMCT3   , ONLY : NSTEP
+USE YOMOP    , ONLY : CFNPL    ,LINC
+USE YOMFPOP  , ONLY : CFPFN    ,CFPCA    ,CFPFNBG  ,CFPCABG
+USE YOMDIM   , ONLY : NFPDYNB  ,NFPAUXB  ,NFPSPA   ,NFPSPD
+
+#ifdef DOC
+
+!**** *INI3WRFP*  - PREPARE TO OPEN A SET OF FILES ARPEGE/ALADIN FOR
+!                   POST-PROCESSING PURPOSE
+
+!     PURPOSE.
+!     --------
+!           To compute the variables needed before opening files for 
+!           post-processing purpose
+
+!**   INTERFACE.
+!     ----------
+!       *CALL* *INI3WRFP(CDFPFN,CDLEC,KUNIT,KBARP,KFPCT0)*
+
+!        EXPLICIT ARGUMENTS
+!        --------------------
+!            CDFPFN : complete filename
+!            CDLEC  : file framework
+!            KUNIT  : logical unit number of output files
+!            KBARP  : expected number of fields to be written out
+!            KFPCT0 : Kind of call to CNT0 => kind of file to set up
+!                     0 or 1  => Output post-processing file
+!                     -1      => Intermediate post-processing file "PX"
+!                     2 or -2 => Background file for bogussing
+!                     -9  => output climatology
+
+!        IMPLICIT ARGUMENTS
+!        --------------------
+!         See modules above
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+
+!     REFERENCE.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+!        Documentation about FULL-POS.
+
+!     AUTHOR.
+!     -------
+!        RYAD EL KHATIB *METEO-FRANCE*
+
+!     MODIFICATIONS.
+!     --------------
+!        ORIGINAL : 98-12-31  from wrhfpsm/dm
+!     ------------------------------------------------------------------
+#endif
+
+
+IMPLICIT NONE
+
+
+INTEGER_M    ,INTENT(IN)  :: KFPCT0
+CHARACTER*(*),INTENT(OUT) :: CDFPFN(NFPDOM), CDLEC(NFPDOM)
+INTEGER_M    ,INTENT(OUT) :: KUNIT(NFPDOM), KBARP
+
+CHARACTER CLINC*4, CLLEC*16
+
+!     CLINC  : output filename increment
+!     CLLEC  : input file framework
+
+INTEGER_M :: IULFP(JPOSDOM)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IINC, ILEN, JD
+
+
+!     ------------------------------------------------------------------
+
+!*    0. Preparations
+
+IF (ABS(KFPCT0) /= 2) THEN
+  IULFP(01)=NULFP01
+  IULFP(02)=NULFP02
+  IULFP(03)=NULFP03
+  IULFP(04)=NULFP04
+  IULFP(05)=NULFP05
+  IULFP(06)=NULFP06
+  IULFP(07)=NULFP07
+  IULFP(08)=NULFP08
+  IULFP(09)=NULFP09
+  IULFP(10)=NULFP10
+  IULFP(11)=NULFP11
+  IULFP(12)=NULFP12
+  IULFP(13)=NULFP13
+  IULFP(14)=NULFP14
+  IULFP(15)=NULFP15
+ELSE
+  IULFP(01)=NULFP15
+  IULFP(02)=NULFP14
+  IULFP(03)=NULFP13
+  IULFP(04)=NULFP12
+  IULFP(05)=NULFP11
+  IULFP(06)=NULFP10
+  IULFP(07)=NULFP09
+  IF (NFPDOM > 7) THEN
+!   Needs more free unit number ... but it should never happen !
+    CALL ABOR1('INI3WRFP : INTERNAL ERROR ON IULFP')
+  ENDIF
+ENDIF
+IF (LINC) THEN
+  IINC=NINT(REAL(NSTEP,JPRB)*TSTEP/3600._JPRB)
+ELSE
+  IINC=NSTEP
+ENDIF
+WRITE(CLINC,'(I4.4)') IINC
+
+!*    1. Set file unit numbers & names
+
+IF (KFPCT0 == -1) THEN
+  KUNIT (1)=NPPPSH
+  CDFPFN(1)=CFNPL
+  CDLEC (1)=CFPCA(1)
+ELSEIF (KFPCT0 == 0.OR.KFPCT0 == 1) THEN
+  DO JD=1,NFPDOM
+    ILEN=INDEX(CFPFN(JD),' ')-1
+    CDFPFN(JD)=CFPFN(JD)(1:ILEN)//'+'//CLINC
+    KUNIT (JD)=IULFP(JD)
+    CDLEC (JD)=CFPCA(JD)
+  ENDDO
+ELSEIF (ABS(KFPCT0) == 2) THEN
+  DO JD=1,NFPDOM
+    CDFPFN(JD)=CFPFNBG(JD)
+    KUNIT (JD)=IULFP(JD)
+    CDLEC (JD)=CFPCABG(JD)
+  ENDDO
+ELSEIF (KFPCT0 == -9) THEN
+  DO JD=1,NFPDOM
+    ILEN=INDEX(CFPDOM(JD)//' ',' ')-1
+    CDFPFN(JD)='const.clim.'//CFPDOM(JD)(1:ILEN)
+    KUNIT (JD)=IULFP(JD)
+    CDLEC (JD)='CLIM.'//CFPDOM(JD)
+  ENDDO
+ELSE
+  CALL ABOR1('INI3WRFP : INTERNAL ERROR ON KFPCT0')
+ENDIF
+
+!*    3. Miscellaneous
+
+IF (CFPFMT == 'MODEL') THEN
+  KBARP = NFPSPA+NFPSPD+NFPAUXB+NFPPHY+NFPCFU+NFPXFU
+ELSE
+  KBARP = NFPDYNB+NFPPHY+NFPCFU+NFPXFU
+ENDIF
+
+!-----------------------------------------------------------------------
+
+RETURN
+END SUBROUTINE INI3WRFP

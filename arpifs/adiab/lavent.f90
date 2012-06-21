@@ -3,6 +3,7 @@ SUBROUTINE LAVENT(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
                  &,PSGRTL,PSGRTM,PDTS2,PRCORI &
                  &,PVETAH,PRDELP,PEVEL &
                  &,PUT0,PVT0,PUT9,PVT9 &
+                 &,PUL9,PVL9 &
                  &,PEDOTT9 &
                  &,PURL0,PVRL0,PWRL0,PURL9,PVRL9 &
                  &,PURL,PVRL,PWRL)
@@ -58,6 +59,8 @@ SUBROUTINE LAVENT(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !          PVT0    - V-component of the wind at t.
 !          PUT9    - U-component of the wind at t-dt.
 !          PVT9    - V-component of the wind at t-dt.
+!          PUL9    - contains the not lagged physics for U-wind eqn.
+!          PVL9    - contains the not lagged physics for V-wind eqn.
 
 !        INPUT/OUTPUT:
 !          PEDOTT9 - etadot at t-dt.
@@ -115,6 +118,7 @@ SUBROUTINE LAVENT(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN &
 !        Clive Temperton 98-03-04 : repair 3TL semi-Lagrangian scheme
 !        K. YESSAD 98-05-06: new quantities PURL9 and PVRL9 if LD2TLFF1=.T..
 !        I. GOSPODINOV and K. YESSAD 98-12-18: option LELTRA.
+!        I. GOSPODINOV and K. YESSAD 99-06-07: physics in option LELTRA.
 !     ------------------------------------------------------------------
 #endif
 
@@ -155,6 +159,8 @@ REAL_B :: PUT0(KPROMA,KFLEV)
 REAL_B :: PVT0(KPROMA,KFLEV)
 REAL_B :: PUT9(KPROMA,KFLEV)
 REAL_B :: PVT9(KPROMA,KFLEV)
+REAL_B :: PUL9(KPROMA,KFLSA:KFLEN)
+REAL_B :: PVL9(KPROMA,KFLSA:KFLEN)
 !     INPUT/OUTPUT:
 REAL_B :: PEDOTT9(KPROMA,KFLEV)
 !     OUTPUT:
@@ -187,9 +193,11 @@ IF (LDTWOTL) THEN
         ZWRL0=_HALF_*(PEVEL(JROF,JLEV)+PEVEL(JROF,JLEV-1))&
          &*(PVETAH(JLEV)-PVETAH(JLEV-1))*PRDELP(JROF,JLEV)
         PURL0(JROF,JLEV)=PUT0(JROF,JLEV)-PDTS2*&
-         &(-PRCORI(JROF)*PVT0(JROF,JLEV)+PSGRTL(JROF,JLEV))
+         &(-PRCORI(JROF)*PVT0(JROF,JLEV)+PSGRTL(JROF,JLEV))&
+         &+PUL9(JROF,JLEV)*0.5
         PVRL0(JROF,JLEV)=PVT0(JROF,JLEV)-PDTS2*&
-         &(PRCORI(JROF)*PUT0(JROF,JLEV)+PSGRTM(JROF,JLEV))
+         &(PRCORI(JROF)*PUT0(JROF,JLEV)+PSGRTM(JROF,JLEV))&
+         &+PVL9(JROF,JLEV)*0.5
         PWRL0(JROF,JLEV)=ZWRL0
         PURL(JROF,JLEV)=PURL0(JROF,JLEV)
         PVRL(JROF,JLEV)=PVRL0(JROF,JLEV)

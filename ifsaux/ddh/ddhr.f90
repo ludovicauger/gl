@@ -1,4 +1,6 @@
+#ifdef VPP
 @OPTIONS NODOUBLE
+#endif
 
       SUBROUTINE PRIDOCF(KDOCFI,KDATEF,CDNAMX,PECH,PECHDV,KULSOR)
       ! --------------------------------------------------------------------------

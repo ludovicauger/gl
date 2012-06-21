@@ -4,7 +4,6 @@ SUBROUTINE ARCHFP
 #include "tsmbkind.h"
 
 USE YOMFPC   , ONLY : LFPBACK
-USE YOMCT0   , ONLY : LELAM
 
 #ifdef DOC
 
@@ -46,6 +45,7 @@ USE YOMCT0   , ONLY : LELAM
 !     --------------
 !        Original : 95-08-29
 !        Modified : 97-05   L. Dragulanescu for ALADIN 
+!        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
 #endif
 !     ------------------------------------------------------------------
 
@@ -75,11 +75,7 @@ CALL SU4FPOS(.TRUE.,.FALSE.,.FALSE.,ITIME)
 !*    2.    Actual archiving.
 !           ----------------
 
-IF (LELAM) THEN
-  CALL ESPNORMSM(0)
-ELSE
-  CALL SPNORM(0)
-ENDIF
+CALL SPNORM(0)
 CALL CPREP4(CLCONF,LFPBACK,LLOVER)
 IF(.NOT.LLOVER) RETURN
 

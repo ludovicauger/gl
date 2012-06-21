@@ -2,12 +2,12 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
           &,KCUD,KHVI,LDHVSV &
           &,KFPASS,KBUF,KSTABUF,KBUFP &
-          &,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG,LDVENIN,LDPLANE &
-          &,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
+          &,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG,LDDAORG,LDVENIN &
+          &,LDPLANE,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
           &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
           &,LDGPO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
-          &,PURL,PVRL,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
-          &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PX,PX0 &
+          &,PURL,PVRL,PUL9,PVL9,PUL0,PVL0,PTL9,PDATL9,PTL0,PQL9 &
+          &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PDACL9,PX,PX0 &
           &,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9 &
           &,PUZ9,PVZ9,PTZ9,PQZ9 &
           &,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9,PDUR,PINDX,PINDY &
@@ -20,8 +20,8 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
           &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KPTX &
           &,PLON,PLAT &
           &,PO,PQ &
-          &,PDP9,PDP0,PU9,PV9,PT9,PQ9 &
-          &,PO39,PL9,PI9,PA9,PSV9,PC9,PSVD9,PSPD9,PY9 &
+          &,PDP9,PDP0,PU9,PV9,PT9,PDAT9,PQ9 &
+          &,PO39,PL9,PI9,PA9,PSV9,PC9,PDAC9,PSVD9,PSPD9,PY9 &
           &,PZUZ9,PZVZ9,PZTZ9,PZQZ9 &
           &,PZO3Z9,PZLZ9,PZIZ9,PZAZ9,PZSVZ9)
 
@@ -77,6 +77,8 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !          KQLAG   - switch for discretization of moisture equation.
 !          KSVDLAG - switch for discretization of vertical divergence equation.
 !          KSPDLAG - switch for discretization of pressure departure equation.
+!          LDDAORG - .T.: doubly spatially averaged orography;
+!                    .F.: no double sp.averaging of orography.
 !          LDVENIN - .T.: non interpolating vertical scheme.
 !                    .F.: interpolating vertical scheme.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
@@ -106,6 +108,8 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    in the V-component of the wind equation (if NWLAG=3).
 !          PTL9    - Quantity to interpolate at the origin point in the
 !                    temperature equation.
+!          PDATL9  - Corrective quantity to interpolate at the origin point 
+!                    in the T-eqn. with doubly sp.averaged orography.
 !          PTL0    - Second quantity to interpolate at the origin point
 !                    in the temperature equation (if NTLAG=3).
 !          PQL9    - Quantity to interpolate at the origin point in the
@@ -122,6 +126,8 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    passive scalars equations.
 !          PCL9    - 3D quantity to interpolate at the origin point
 !                    in the continuity equation.
+!          PDACL9  - Corrective 3D quantity to interpolate at the origin point
+!                    in the continuity eqn. with doubly sp.averaged orography.
 !          PX      - 2D quantity to interpolate at the origin point
 !                    in the continuity equation.
 !          PX0     - 2D quantity to interpolate linearly
@@ -254,6 +260,8 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    V-component of the wind equation.
 !          PT9     - Interpolated quantity at the origin point for the
 !                    temperature equation.
+!          PDAT9   - Interpolated corrective quantity at the origin point 
+!                    for the T-equation with doubly sp.averaged orography.
 !          PQ9     - Interpolated quantity at the origin point for the
 !                    humidity equation.
 !          PO39    - Interpolated quantity at the origin point for
@@ -268,6 +276,8 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !                    passive scalar equations.
 !          PC9     - Interpolated 3D quantity at the origin point
 !                    for the continuity equation.
+!          PDAC9   - Interpolated corrective 3D quantity at the origin point
+!                    for the continuity eqn. with doubly sp.averaged orography.
 !          PSVD9   - Interpolated 3D quantity at the origin point
 !                    for the vertical divergence equation.
 !          PSPD9   - Interpolated 3D quantity at the origin point
@@ -373,6 +383,7 @@ SUBROUTINE LAINOR(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
 !             - correction of false comments.
 !        Modified 98-05-27 by E. Holm:
 !             - Order of ozoner changed in call and call to LARCIN.
+!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !     ------------------------------------------------------------------
 #endif
 
@@ -408,6 +419,7 @@ INTEGER_M,INTENT(IN) ::  KTLAG
 INTEGER_M,INTENT(IN) ::  KQLAG
 INTEGER_M,INTENT(IN) ::  KSVDLAG
 INTEGER_M,INTENT(IN) ::  KSPDLAG
+LOGICAL,INTENT(IN) ::  LDDAORG
 LOGICAL,INTENT(IN) ::  LDVENIN
 LOGICAL,INTENT(IN) ::  LDPLANE
 LOGICAL,INTENT(IN) ::  LDNHDYN
@@ -437,6 +449,7 @@ REAL_B,INTENT(IN) ::  PVL9 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PUL0 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PVL0 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PTL9 (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PDATL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PTL0 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PQL9 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PO3L9(KASLB1,KFLDN:KFLDX,KBUF)
@@ -445,6 +458,7 @@ REAL_B,INTENT(IN) ::  PIL9 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PAL9 (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PSVL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PCL9 (KASLB1,KFLDN:KFLDX,KBUF)
+REAL_B,INTENT(IN) ::  PDACL9(KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PX   (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PX0  (KASLB1,KFLDN:KFLDX,KBUF)
 REAL_B,INTENT(IN) ::  PSVDL9(KASLB1,KFLDN:KFLDX,KBUF)
@@ -518,6 +532,7 @@ REAL_B,INTENT(OUT) ::  PDP0(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PU9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PV9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PT9 (KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PDAT9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PQ9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PO39(KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PL9 (KPROMA,KFLEV)
@@ -525,6 +540,7 @@ REAL_B,INTENT(OUT) ::  PI9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PA9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PSV9(KPROMA,KFLEV,KFPASS)
 REAL_B,INTENT(OUT) ::  PC9 (KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PDAC9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PSVD9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PSPD9 (KPROMA,KFLEV)
 REAL_B,INTENT(OUT) ::  PY9 (KPROMA,KFLEV)
@@ -631,7 +647,7 @@ IROT=1
 CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,KDLUN,KDLUX,KDGUN,KDGUX &
            &,KCUD,KHVI,LDHVSV &
-           &,KFPASS,KBUF,KSTABUF,KBUFP,IWISA,IXLAG,IROT &
+           &,KFPASS,KBUF,KSTABUF,KBUFP,IWISA,IXLAG,IROT,LDDAORG &
            &,LDPLANE,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
            &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD &
            &,LDQMHPD,LDGPO3,LDADVL,LDADVI,LDADVA,LD2TLFF1 &
@@ -642,16 +658,16 @@ CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,KFLDX &
            &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
            &,KINDLAT,PDLLAT,KRLATX &
            &,PURL,PVRL,ZWRL0,PX,PX0 &
-           &,PUL9,PVL9,PUL0,PVL0,PTL9,PTL0,PQL9 &
-           &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9 &
+           &,PUL9,PVL9,PUL0,PVL0,PTL9,PDATL9,PTL0,PQL9 &
+           &,PO3L9,PLL9,PIL9,PAL9,PSVL9,PCL9,PDACL9 &
            &,PSVDL9,PSVDL0,PSPDL9,PSPDL0,PYL9 &
            &,PUZ9,PVZ9,PTZ9,PQZ9 &
            &,PO3Z9,PLZ9,PIZ9,PAZ9,PSVZ9,PDUR,KPTX &
            &,PLON,PLAT &
            &,PO,PQ &
            &,ZUF0,ZVF0,ZWF0,PDP9,PDP0 &
-           &,PU9,PV9,PT9,PQ9 &
-           &,PO39,PL9,PI9,PA9,PSV9,PC9,PSVD9,PSPD9,PY9 &
+           &,PU9,PV9,PT9,PDAT9,PQ9 &
+           &,PO39,PL9,PI9,PA9,PSV9,PC9,PDAC9,PSVD9,PSPD9,PY9 &
            &,PZUZ9,PZVZ9,PZTZ9,PZQZ9 &
            &,PZO3Z9,PZLZ9,PZIZ9,PZAZ9,PZSVZ9)
 

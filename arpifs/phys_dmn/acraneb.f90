@@ -4,7 +4,7 @@ SUBROUTINE ACRANEB ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
                     &PAPRS,PAPRSF,PDELP,PNEB,PQ,PQCO2,PQICE,PQLI,&
                     &PQO3,PT,&
 ! - INPUT  1D .
-                    &PALB,PEMIS,PMU0,PMU0LU,PTS,&
+                    &PALB,PEMIS,PMU0,PGEMU,PGELAM,PMU0LU,PTS,&
 ! - OUTPUT 2D .
                     &PFRSO,PFRTH,&
 ! - OUTPUT 1D .
@@ -125,14 +125,16 @@ SUBROUTINE ACRANEB ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KJN,&
 !        94-01, nettoyage (albedo, emissivite, ozone) - M. Deque
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        99-04, Moon radiation - J.M. Piriou.
+!        99-07, Introduce reproductibility in physics (NPHYREP). - J.M. Piriou.
 
 !-----------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMPHY   , ONLY : LRNUMX, LRAYLU, LRAYPL
-USE YOMCST   , ONLY : RSIGMA
+USE YOMPHY   , ONLY : LRNUMX, LRAYLU, LRAYPL, NPHYREP, NOIR
+USE YOMRIP   , ONLY : RTIMTR, RDECLI, RWSOVR, RDECLU, RTMOLT
+USE YOMCST   , ONLY : RSIGMA, RPI
 USE YOMPHY3  , ONLY : GCA      ,GCB      ,GCC      ,VDP      ,&
             &VNP      ,BSFSA    ,BSFSI    ,BSFSN    ,BSFTA    ,&
             &BSFTI    ,BSFTN    ,EARRT    ,EOASA    ,EOASI    ,&
@@ -163,7 +165,7 @@ REAL_B :: PAPRS(KLON,0:KLEV),PAPRSF(KLON,KLEV),PDELP(KLON,KLEV)&
     &,PQICE(KLON,KLEV),PQLI(KLON,KLEV),PQO3(KLON,0:KLEV)&
     &,PT(KLON,KLEV),PALB(KLON),PEMIS(KLON),PMU0(KLON),PMU0LU(KLON),PTS(KLON)&
     &,PFRSO(KLON,0:KLEV),PFRTH(KLON,0:KLEV),PFRSODS(KLON)&
-    &,PFRSOPS(KLON),PFRSOLU(KLON)
+    &,PFRSOPS(KLON),PFRSOLU(KLON),PGEMU(KLON),PGELAM(KLON)
 REAL_B :: PDAER(KLEV)
 REAL_B :: ZBB(KLON,0:KLEV),ZB1(KLON,KLEV),ZB2(KLON,KLEV)&
     &,ZB3(KLON,KLEV),ZB4(KLON,KLEV),ZDEOS(KLON,KLEV)&
@@ -186,7 +188,7 @@ REAL_B :: ZAL1(KLON),ZAL2(KLON),ZA1C(KLON),ZA1N(KLON),ZA2C(KLON)&
     &,ZNTH(KLON),ZNTO(KLON),ZRSC(KLON),ZRSH(KLON),ZRSO(KLON)&
     &,ZRTC(KLON),ZRTH(KLON),ZRTO(KLON),ZTRB(KLON),ZTRS(KLON)&
     &,ZUETS(KLON),ZUSA(KLON),ZUSI(KLON),ZUSN(KLON),ZZTRB(KLON)&
-    &,ZZTRS(KLON),ZMU0(KLON),ZII0(KLON)
+    &,ZZTRS(KLON),ZMU0(KLON),ZII0(KLON),ZFSO(KLON)
 INTEGER_M :: IFDIA(KJN),IIDIA(KJN)
 
 REAL_B :: ZGAS2B(6),ZG4B(6)
@@ -207,12 +209,77 @@ REAL_B :: ZAL, ZALP, ZARGLI, ZDUC, ZDUH, ZDUO, ZEARRT,&
           &ZP, ZQ, ZRHO, ZRT, ZT2, ZT2I, ZT3, ZT4I, &
           &ZTAU, ZTD1, ZTD2, ZTD3, ZTD4, ZTD5, ZTD6, &
           &ZTD7, ZTDETA, ZTDS1, ZTDS2, ZTDS3, ZTI, ZTUS1, &
-          &ZWSC, ZWSH, ZWSO, ZWTC, ZWTH, ZWTO, ZSOLLEV
+          &ZWSC, ZWSH, ZWSO, ZWTC, ZWTH, ZWTO, ZSOLLEV, ZT_DEB, ZT_FIN, &
+          &ZLON_CT,ZLAT_CT,ZLON_LU,ZLAT_LU,ZLON_SO,ZLAT_SO
+
 
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
 IF(CDLOCK /= 'ACRANEB') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+
+ZT_DEB=-12369600.0_JPRB ! debut d'eclipse en secondes depuis le 1.1.2000 a 12 UTC.
+ZT_FIN=-12348000.0_JPRB ! fin d'eclipse en secondes depuis le 1.1.2000 a 12 UTC.
+IF(NOIR == -999 .OR. (NOIR ==1 .AND. (RTIMTR > ZT_DEB .AND. RTIMTR < ZT_FIN))) THEN
+	!
+	!-------------------------------------------------
+	! On est entre le 1998-08-11 08:00 UTC et le 1998-08-11 14:00 UTC.
+	! On applique une eclipse de Soleil dont la trajectoire
+	! du centre de totalite (CT dans la suite) est 
+	! celle fournie par le Bureau des Longitudes,
+	! et avec un coefficient d'éclipse partielle
+	! lie a l'angle au centre de la Lune entre CT et le point courant.
+	!-------------------------------------------------
+	!
+	!
+	!-------------------------------------------------
+	! Position du centre de totalite.
+	!-------------------------------------------------
+	!
+	CALL POSCT(NOIR,RTIMTR,ZLON_CT,ZLAT_CT)
+	IF(ZLON_CT /= _ZERO_) THEN
+		!
+		!-------------------------------------------------
+		! L'heure courante est dans la zone tabulee par le BDL.
+		!-------------------------------------------------
+		!
+		!
+		!-------------------------------------------------
+		! Latitude et longitude du point 
+		! au dessus duquel la Lune est au zenith.
+		!-------------------------------------------------
+		!
+		ZLON_LU=RPI-RTMOLT
+		ZLAT_LU=RDECLU
+		!
+		!-------------------------------------------------
+		! Latitude et longitude du point 
+		! au dessus duquel le Soleil est au zenith.
+		!-------------------------------------------------
+		!
+		ZLON_SO=RPI-RWSOVR
+		ZLAT_SO=RDECLI
+		!
+		!-------------------------------------------------
+		! Fraction de Soleil ZFSO vue en chaque point "JLON".
+		!-------------------------------------------------
+		!
+		CALL FRASOLU(KIDIA,KFDIA,KLON,PGELAM,PGEMU &
+     &	,ZLON_SO,ZLAT_SO &
+     &	,ZLON_LU,ZLAT_LU &
+     &	,ZLON_CT,ZLAT_CT &
+     &	,ZFSO)
+	ELSE
+		!
+		!-------------------------------------------------
+		! L'heure courante est hors de la zone tabulee par le BDL.
+		!-------------------------------------------------
+		!
+		ZFSO=_ONE_
+	ENDIF
+ELSE
+	ZFSO=_ONE_
+ENDIF
 
 !*
 !     ------------------------------------------------------------------
@@ -287,6 +354,10 @@ ELSE
 
 ENDIF
 
+DO JLON=KIDIA,KFDIA
+  ZII0(JLON)=ZII0(JLON)*ZFSO(JLON)
+ENDDO
+
 !*
 !     ------------------------------------------------------------------
 !     II - CALCUL DES LIMITES JOUR/NUIT.
@@ -301,7 +372,7 @@ ENDIF
 !           : ARRAY OF INDICES OF END OF "DAYLIGHT" INTERVALS.
 
 
-IF(.NOT.LRAYPL) THEN
+IF(.NOT.LRAYPL.OR.(NPHYREP /= 0 .AND. NPHYREP /= -4)) THEN
 
 ! PAS DE CALCUL DE "PLAGES" SOLAIRES.
 ! NO "DAYLIGHT" INTERVALS COMPUTATION.

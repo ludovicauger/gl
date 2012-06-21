@@ -19,7 +19,8 @@ USE YOMDIM   , ONLY : NDGL     ,NDGLG    ,NDGNH    ,NDGSUR   ,&
             &NG3D0    ,NG3D1    ,NG3D9    ,NG2C     ,NG2D5    ,&
             &NG3D5    ,NG3D1N   ,NG3L0    ,NG3L9    ,NGT0     ,&
             &NGT1     ,NFLILT0  ,NFLILT5  ,NPROMB   ,NPROMC   ,&
-            &NPROMP   ,NPROME   ,NPROMM   ,NPROMV   ,NMSMAX   ,&
+            &NPROMP   ,NPROME   ,NPROMM   ,NPROMV   ,&
+            &NVARMAX  ,NMSMAX   ,&
             &NSMAX    ,NSEFRE   ,NSPECG   ,NSPEC2G  ,NS3D     ,&
             &NS2D     ,NSA      ,NSS      ,NSAUX    ,NSMIN    ,&
             &NSPOLEG  ,NPMAX    ,NCMAX    ,NTCMAX   ,NMTCMAX  ,&
@@ -45,7 +46,8 @@ USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NOPGMR   ,NPRTRV   ,&
             &LSLAG    ,LTWOTL   ,LFPOS    ,LFPART2  ,LSPRT    ,&
             &LNHDYN   ,LCANARI  ,LGUESS   ,LOBS     ,LOBSC1   ,&
             &LOBSREF  ,LSIMOB   ,LMDYPP   ,LELAM    ,LCUD     ,&
-            &LMESSP   ,LRETC    ,LWRTC    ,LRUBC    ,LVSLWBC
+            &LMESSP   ,LRETC    ,LWRTC    ,LRUBC    ,LVSLWBC  ,&
+            &LRETCFOU ,LWRTCFOU ,LRADVTORO,LRDAORG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMNMIA  , ONLY : NLEX     ,NVMOD    ,NTIDL    ,NFILTN   ,&
             &NOPTDIA  ,NXTIDE   ,LNMIRQ   ,LNMIDB   ,LEXTIDE  ,&
@@ -93,7 +95,13 @@ USE YOMMVO   , ONLY :&
             &LGOMO3   ,LGOMCLW  ,LGOMCIW  ,LGOMCC   ,&
             &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ    ,&
             &LGSMO3   ,LGSMCLW  ,LGSMCIW  ,LGSMCC
+USE YOMRCOEF , ONLY : LRCOEF   ,LIORC    ,NG3SR    ,NGMTR    ,&
+            &NLATWR   ,NLATRD   ,&
+            &NPCKFSR  ,NPCKFTHR , NEXPBSR ,NEXPBTHR
 USE YOPHLC   , ONLY : LSPHLC
+USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,NSTTYP   ,NHTYP    ,&
+            &REFLCAPE ,REFLKUO  ,&
+            &RMUCEN   ,RLOCEN   ,RSTRET   ,RNLGINC
 
 #ifdef DOC
 
@@ -233,20 +241,32 @@ USE YOPHLC   , ONLY : LSPHLC
 !      Modified by J.M. Piriou  : 97-12-22 dimensioning NVCLIN after NAMDIM read.
 !      Modified by J.M. Piriou  : 97-12-23 dimensioning NVCLIN independent from LNOINI.
 !      Modified by M. Deque     : 98-02-20 NVCLIN when LNEBR AND LNEBCO
+!      Modified by M. Janiskova : 98-11-18 dimensioning for MF conf.131,401,501
+!                               : 99-02-21 specified variables for rad.coef.
 !      Modified by V. Lorant    : 98-08-05 NVCLIN whith mixing length
 !                                 NVCLIS variables stored as 1d fields (NTOZ1D)
 !      Modified by T. Bergot  : 98-08 dimensioning for conf 601 MF.
 !      Modified by K. YESSAD    : 98-08-07 : rewrite the computation of NG3D9 and
+!        NG2D9 in a more readable way for 3D and 2D models, make this part of
+!        code consistent with the number of t-dt variables read/written in
+!        SC2RDT9/SC2WRT9 (and probably correct some bugs).
 !      Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        - removal of LRPOLE in YOMCT0.
 !        - removal of code under LRPOLE.
-!       NG2D9 in a more readable way for 3D and 2D models, make this part of
-!       code consistent with the number of t-dt variables read/written in
-!       SC2RDT9/SC2WRT9 (and probably correct some bugs).
 !      Modified by R. El Khatib : 98-08-31 Adiabatic pp.
 !      Modified by Z. Bencetic Klaic: 98-10-20 switch for ozone coefficients (LOZSP);
 !      Modified by R. El Khatib : 98-11-03 IPROM2 in namelist replaces NPROMA if fullpos LFPART2
 !      Modified by E. Bazile    : 99-01-04 Surface soil freezing (NVRS=4)
+!      Modified by M. Charron   : 99-02-01 non-hydrostatic NPROMT
+!      Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!      Modified by K. YESSAD : 98-12-04 New option 'lradvtoro'.
+!      Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
+!      Modified 99-06-04 by K. YESSAD: correct default for (NSMIN,NSMAX,NDGL)
+!        in configurations 911 and 912. 
+!        - if command line, correct bugs (false and fancy previous code).
+!        - if not command line, allow options letting SUDIM to compute
+!          some adequate default values for NSMAX, NDGL.
+!      Modified by C. Fischer   : 99-06-30 nvarmax for cost-functions
 !     ------------------------------------------------------------------
 #endif
 
@@ -257,23 +277,32 @@ IMPLICIT NONE
 #include "namdim.h"
 #include "namdphy.h"
 #include "nammcc.h"
+#include "namgem.h"
 
 INTEGER_M :: IKNTMP(0:500),IKMTMP(0:500)
-INTEGER_M :: IPROM2
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IAL1, IAL2, IDERI, IDGSUR, IDGSURFPOS, IDGSUROBS,&
-             &IDGSURSL, IDLSUR, IFD2DD, IFD2DU, IFPP2T3, &
-             &IG3D9, IGRAQ, IKN, ILEI2, ILEVPP, IPRUSED, &
-             &IREST, IUVDER, IVOR, IWIND, JJ, JM, JN, JROCB, &
+             &IDGSURSL, IDLSUR, IFD2DD, IFD2DU, IFPP2T3,&
+             &IG3D9, IGRAQ, IKN, ILEI2, ILEVPP, IPRUSED,&
+             &IREST, IUNDGL, IUVDER, IVOR, IWIND, JJ, JM, JN, JROCB,&
              &NOACOMM
+
+INTEGER_M :: IPROM2
+SAVE IPROM2
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LL2D, LLAEQB, LLCON, LLGRID, LLGRW, LLNMI, LLSHW, LLVEQ
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZEPS
+REAL_B :: ZDGL,ZDLON,ZEPS,ZNCS,ZSEUIL
 
+!     ------------------------------------------------------------------
+!*       0. DEFINE SOME THRESHOLDS.
+!        --------------------------
+
+ZSEUIL=1.E-13_JPRB
+ZEPS=1.E-12_JPRB
 
 !     ------------------------------------------------------------------
 !*       1. SET DEFAULT VALUES AND MODIFY THEM.
@@ -317,7 +346,6 @@ NPPM=4
 
 NFC2D=1
 
-NMSMAX =NSMAX
 NSMIN = 21
 NXMAX = 1
 NPMAX = NSMAX
@@ -433,13 +461,6 @@ IF (LECMWF) THEN
       NSMAX=NUSMAX
       NPMAX=NUSMAX
     ENDIF
-    IF (LELAM) THEN
-      NMSMAX=NUSTTYP
-      NDLUN=NULIM(3)
-      NDLUX=NULIM(4)
-      NDGUN=NULIM(5)
-      NDGUX=NULIM(6)
-    ENDIF
   ENDIF
   IF(ANY(SPREAD(NCONF,1,3) == (/1,601,801/))) THEN
     LSPQ = .FALSE.
@@ -500,8 +521,6 @@ IF (LECMWF) THEN
   IF (.NOT.LFPART2) THEN
     IF (LFPOS.AND.NFPCLI == 2) THEN
       NVCLIX=7
-    ELSEIF (LCANARI) THEN
-      NVCLIX=6
     ENDIF
   ENDIF
 ELSE
@@ -513,7 +532,6 @@ ELSE
     NTMAX = NUTMAX
     NCMAX = NUCMAX
     NPMAX = NUSMAX
-    ZEPS=1.E-12_JPRB
     IF (ANY(SPREAD(NCONF,1,4) == (/1,601,801,940/))) THEN
       IF (ABS(USTRET-_ONE_) <= ZEPS) THEN
         NCMAX = NUSMAX
@@ -525,15 +543,39 @@ ELSE
       NCMAX = NUSMAX
       NUCMAX = NUSMAX
     ELSEIF ((NCONF == 911).OR.(NCONF == 912)) THEN
-      NSMIN = NUSMAX+2
-      NSMAX = NUCMAX
-      IF (ABS(USTRET-_ONE_) <= ZEPS) THEN
-        NDGL  = (NINT(REAL(3*NUCMAX+1,JPRB)+_HALF_)&
-         &+MOD(NINT(REAL(3*NUCMAX+1,JPRB)+_HALF_),2))/2
-      ELSE
-        NDGL  = (NINT(REAL(3*NUCMAX+1,JPRB)+_HALF_)&
-         &+MOD(NINT(REAL(3*NUCMAX+3,JPRB)+_HALF_),2))/2
+!     * compute RSTRET:
+      IF (NCONF == 911) THEN
+        RSTRET=USTRET
       ENDIF
+!     * compute NSMIN:
+      NSMIN = NUSMAX
+!     * compute NSMAX:
+      IF (NCONF == 911) THEN
+!       * Call SUNCMAX to compute NUCMAX (NUCMAX is unknown in this case!!).
+        CALL SUNCMAX(NSMIN,USTRET,ZSEUIL,NUCMAX)
+        NSMAX=NUCMAX
+      ELSEIF ((NCONF == 912).AND.(USTRET == _ONE_)) THEN
+!       * No dilatation matrix has been made in this case, and NSMAX=NSMIN.
+        NSMAX=NSMIN
+      ELSEIF ((NCONF == 912).AND.(USTRET > _ONE_)) THEN
+!       * A dilatation matrix file has been previously made, which provides
+!         NUCMAX.
+        NSMAX=NUCMAX
+      ENDIF
+!     * compute NDGL; for a given couple (NSMIN,NSMAX), the same value of
+!       NDGL is used for dilatation matrices and rotation matrices.
+!       Save NDGL in IUNDGL.
+      IF (USTRET > _ONE_) THEN
+        ZNCS=3._JPRB
+      ELSE
+        ZNCS=1._JPRB
+      ENDIF
+      ZDLON=3._JPRB*REAL(NSMAX,JPRB)+ZNCS
+      ZDGL=_HALF_*ZDLON
+      NDGL=NINT(ZDGL)
+      NDGL=NDGL+MOD(NDGL,2)
+      IUNDGL=NDGL
+!     * compute NFLEVG and NUFLEV.
       NFLEVG = 1
       NUFLEV = 1
     ELSEIF(ANY(SPREAD(NCONF,1,3) == (/951,952,953/))) THEN
@@ -542,16 +584,17 @@ ELSE
     ENDIF
     IF (LELAM) THEN
       NMSMAX=NUSTTYP
+      NVARMAX=NMSMAX
       NDLUN=NULIM(3)
       NDLUX=NULIM(4)
       NDGUN=NULIM(5)
       NDGUX=NULIM(6)
     ENDIF
   ENDIF
-  IF(ANY(SPREAD(NCONF,1,5) == (/1,2,601,801,940/))) THEN
+  IF(ANY(SPREAD(NCONF,1,8) == (/1,2,131,401,501,601,801,940/))) THEN
     NVCLIN=3
     NVSF=8
-    IF (NEINI == 1.OR. NEINI == 3) THEN
+    IF (NEINI == 1.OR.NEINI == 3.OR.NEINI == 4) THEN
       IF (NSMAX > 21) THEN
         NXMAX=30
       ELSE
@@ -559,7 +602,7 @@ ELSE
       ENDIF
     ENDIF
   ELSEIF (NCONF == 101.OR.NCONF == 131) THEN
-    IF (NEINI == 3) THEN
+    IF (NEINI == 3.OR.NEINI == 4) THEN
       IF (NSMAX > 21) THEN
         NXMAX=30
       ELSE
@@ -570,12 +613,11 @@ ELSE
     NVCLIN=0
     NVSF=8
     NXMAX=1
+    NVXP2=4
     NVCAN=8
     IF (LSOLV) THEN
-      NVXP2=7
+      NVXP2=NVXP2+3
       NVCAN=NVCAN+5
-    ELSE
-      NVXP2=4
     ENDIF
   ELSEIF (NCONF == 926) THEN
     NVSF=8
@@ -608,6 +650,11 @@ ELSE
 ENDIF
 
 IF(LGPO3) NVDIAG=NVDIAG+1
+
+IF (.NOT. LELAM) THEN
+  NMSMAX =NSMAX
+  NVARMAX=NSMAX
+ENDIF
 
 !*       1.2 READ NAMELISTS THEN OVERWRITE WITH COMMAND LINE ARGUMENT
 
@@ -643,12 +690,20 @@ ENDIF
 
 !     READ NAMELISTS.
 
+IF ((NCONF == 911) .AND. (NARGS == 0)) THEN
+! * one needs RSTRET to compute a correct default value for (NSMAX,NDGL)
+!   once known NSMIN, if command line is not activated (default=1).
+  RSTRET=_ONE_
+  CALL POSNAM(NULNAM,'NAMGEM')
+  READ(NULNAM,NAMGEM)
+ENDIF
+
 CALL POSNAM(NULNAM,'NAMDPHY')
 READ(NULNAM,NAMDPHY)
 CALL POSNAM(NULNAM,'NAMMCC')
 READ(NULNAM,NAMMCC)
 
-IF (NARGS /= 0.OR.LFPART2) THEN
+IF ((NARGS /= 0.OR.LFPART2).AND..NOT.((NCONF == 911).OR.(NCONF == 912))) THEN
   IF (NSMAX /= NUSMAX) THEN
     NSMAX=NUSMAX
     WRITE(NULOUT,*) 'NSMAX   OVERWRITTEN BY COMMAND LINE'
@@ -697,11 +752,104 @@ IF (NARGS /= 0.OR.LFPART2) THEN
       WRITE(NULOUT,*) 'NDGUX   OVERWRITTEN BY COMMAND LINE'
     ENDIF
   ENDIF
+ELSEIF ((NARGS /= 0).AND.(NCONF == 911)) THEN
+  IF (RSTRET /= USTRET) THEN
+    RSTRET=USTRET
+    WRITE(NULOUT,*) 'RSTRET   OVERWRITTEN BY COMMAND LINE'
+  ENDIF
+  IF (NSMIN /= NUSMAX) THEN
+    NSMIN=NUSMAX
+    WRITE(NULOUT,*) 'NSMIN   OVERWRITTEN BY COMMAND LINE'
+  ENDIF
+  IF (NSMAX /= NUCMAX) THEN
+    NSMAX=NUCMAX
+    WRITE(NULOUT,*) 'NSMAX   OVERWRITTEN BY COMMAND LINE'
+  ENDIF
+  IF (NDGL /= IUNDGL) THEN
+    NDGL=IUNDGL
+    WRITE(NULOUT,*) 'NDGL   OVERWRITTEN BY COMMAND LINE'
+  ENDIF
+ELSEIF ((NARGS /= 0).AND.(NCONF == 912)) THEN
+  IF (NSMIN /= NUSMAX) THEN
+    NSMIN=NUSMAX
+    WRITE(NULOUT,*) 'NSMIN   OVERWRITTEN BY COMMAND LINE'
+  ENDIF
+  IF (NSMAX /= NUCMAX) THEN
+    NSMAX=NUCMAX
+    WRITE(NULOUT,*) 'NSMAX   OVERWRITTEN BY COMMAND LINE'
+  ENDIF
+  IF (NDGL /= IUNDGL) THEN
+    NDGL=IUNDGL
+    WRITE(NULOUT,*) 'NDGL   OVERWRITTEN BY COMMAND LINE'
+  ENDIF
 ENDIF
 !     KEEP TRACK OF THE NAMELIST WILL "NPROMA=NPROMB" BEFORE ADAPTING NPROMA
 LLAEQB=(NPROMA == NPROMB)
 
 !*       1.3 ADAPT DIMENSIONS TO THE CONFIGURATION.
+
+IF ((NARGS == 0) .AND. (NCONF == 911)) THEN
+! * For configuration 911, if the command line is not activated,
+!   RSTRET and NSMIN are compulsory (if not specified the above
+!   defined default value is taken).
+!   For NSMAX and NDGL:
+!   - if a negative value is specified in the namelist for NSMAX, but not
+!     for NDGL, the code recomputes a "good" value of NSMAX but does not
+!     modify NDGL.
+!   - if a negative value is specified in the namelist for NDGL, but not
+!     for NSMAX, the code recomputes a "good" value of NDGL according to 
+!     NSMAX, but does not modify NSMAX.
+!   - if a negative value is specified in the namelist for NSMAX and
+!     NDGL, the code recomputes a "good" value of NSMAX, then a value of
+!     NDGL consistent with NSMAX.
+!   - in the other cases, the (positive) default value (computed above)
+!     or the (>=0) namelist value (if present) is taken into account,
+!     even if the value of NDGL is not consistent with the value of NSMAX;
+!     if NSMAX < NSMIN, then abort.
+  IF ((NSMAX >= 0) .AND. (NSMIN > NSMAX)) THEN
+    WRITE(NULOUT,*) ' SUDIM: NSMIN HAS TO BE < OR = NSMAX'
+    CALL ABOR1(' SUDIM: ABOR1 CALLED')
+  ENDIF
+  IF (NSMAX < 0) THEN 
+    CALL SUNCMAX(NSMIN,RSTRET,ZSEUIL,NSMAX)
+  ENDIF 
+  IF (NDGL < 0) THEN
+    IF (RSTRET > _ONE_) THEN
+      ZNCS=3._JPRB
+    ELSE
+      ZNCS=1._JPRB
+    ENDIF
+    ZDLON=3._JPRB*REAL(NSMAX,JPRB)+ZNCS
+    ZDGL=_HALF_*ZDLON
+    NDGL=NINT(ZDGL)
+    NDGL=NDGL+MOD(NDGL,2)
+  ENDIF
+ENDIF
+
+IF ((NARGS == 0) .AND. (NCONF == 912)) THEN
+! * For configuration 912, if the command line is not activated:
+!   - if NSMIN <= NSMAX nothing else to do.
+!     if NSMIN > NSMAX, then abort.
+!   - no negative value specified in namelist for NDGL:
+!     nothing else to do.
+!   - a negative value is given in namelist for NDGL.
+!     NDGL is recomputed consistently with NSMIN and NSMAX.
+  IF (NSMIN > NSMAX) THEN
+    WRITE(NULOUT,*) ' SUDIM: NSMIN HAS TO BE < OR = NSMAX'
+    CALL ABOR1(' SUDIM: ABOR1 CALLED')
+  ENDIF
+  IF (NDGL < 0) THEN
+    IF (NSMIN < NSMAX) THEN
+      ZNCS=3._JPRB
+    ELSE
+      ZNCS=1._JPRB
+    ENDIF
+    ZDLON=3._JPRB*REAL(NSMAX,JPRB)+ZNCS
+    ZDGL=_HALF_*ZDLON
+    NDGL=NINT(ZDGL)
+    NDGL=NDGL+MOD(NDGL,2)
+  ENDIF
+ENDIF
 
 WRITE(UNIT=NULOUT,FMT='('' SUDIM PRINTOUTS'',//)')
 IF(ANY(SPREAD(NCONF,1,18) == (/1,101,131,151,301,351,401,&
@@ -714,7 +862,7 @@ IF(ANY(SPREAD(NCONF,1,18) == (/1,101,131,151,301,351,401,&
   ENDIF
   NFC2D =1
   LVOR=.TRUE.
-  IF(LLNMI.AND.LECMWF) THEN
+  IF(LLNMI) THEN
     IF (LRPIMP) THEN
       NXMAX = NLEX+5
     ELSE
@@ -723,7 +871,11 @@ IF(ANY(SPREAD(NCONF,1,18) == (/1,101,131,151,301,351,401,&
     ENDIF
   ENDIF
   IF(LSLAG.AND..NOT.LNHDYN.AND..NOT.(LNMIRQ.AND.LEULNMI)) THEN
-    LUVDER=.FALSE.
+    IF (LRADVTORO) THEN
+      LUVDER=.TRUE.
+    ELSE
+      LUVDER=.FALSE.
+    ENDIF
   ELSE
     LUVDER=.TRUE.
     IF (.NOT.LSLAG) NRLEVX=1
@@ -829,6 +981,8 @@ ELSEIF(ANY(SPREAD(NCONF,1,3) == (/900,911,912/))) THEN
   NRLEVX=1
   NRLATX=1
   NDLON =1
+  NCMAX=NSMAX
+  NTMAX=NSMAX
   LSPT = .FALSE.
   LSPQ = .FALSE.
   LSPO3= .FALSE.
@@ -867,7 +1021,7 @@ ELSEIF(ANY(SPREAD(NCONF,1,3) == (/900,911,912/))) THEN
   LVOR=.FALSE.
   LADER=.FALSE.
   LUVDER=.FALSE.
-ELSEIF (NCONF == 923) THEN
+ELSEIF (ANY(SPREAD(NCONF,1,2) == (/923,931/))) THEN
   NPH0=0
   NPH5=0
   NPH9=0
@@ -959,20 +1113,23 @@ IF (LOZONE) THEN
     CALL ABOR1('SUDIM: LOZONE INCONSISTENT WITH YOMDPHY ')
   ENDIF
 ENDIF
-IF (.NOT.LECMWF .AND.&
-     &(NCONF == 1.OR.NCONF == 801.OR.NCONF == 601)&
+IF (.NOT.LECMWF &
+    &.AND. (NCONF == 1.OR.NCONF == 131.OR.NCONF == 601 &
+                     &.OR.NCONF == 801)&
     &.AND. (LMPHYS.AND.LNEBT.AND.LNEBCO)&
     &.AND. (NVCLIN < 3)) THEN
   CALL ABOR1('SUDIM: LNEBCO INCONSISTENT WITH YOMDPHY')
 ENDIF
-IF (.NOT.LECMWF .AND.&
-     &(NCONF == 1.OR.NCONF == 801.OR.NCONF == 601)&
+IF (.NOT.LECMWF &
+    &.AND. (NCONF == 1.OR.NCONF == 131.OR.NCONF == 601 &
+                     &.OR.NCONF == 801)&
     &.AND. (LMPHYS.AND.LNEBR.AND.LNEBCO)&
     &.AND. (NVCLIN < NFLEVG+4)) THEN
   WRITE(NULOUT,FMT='('' LNEBCO INCONSISTENT WITH YOMDPHY '')')
   CALL ABOR1('SUDIM: ABOR1 CALLED')
 ENDIF
-IF (.NOT.LECMWF .AND. (NCONF == 1.OR.NCONF == 801)&
+IF (.NOT.LECMWF &
+    &.AND. (NCONF == 1.OR.NCONF == 131.OR.NCONF == 801)&
     &.AND. (LMPHYS.AND.LNEBR.AND.LNEBCO)&
     &.AND. (NVCLIN < NFLEVG+5)) THEN
   WRITE(NULOUT,FMT='('' LNEBCO INCONSISTENT WITH YOMDPHY '')')
@@ -1327,7 +1484,7 @@ ENDIF
 IF(LSIMPH) THEN
   NPROMM=NPROMA
 ENDIF
-IF (LNHDYN.AND.LSPHLC.AND..NOT.LMPHYS.AND..NOT.LEPHYS.AND..NOT.LSIMPH) THEN
+IF ((LNHDYN.AND..NOT.LTWOTL).OR.LSIMPH) THEN
   NPROMT=NPROMA
 ELSE
   NPROMT=NPROMM
@@ -1381,11 +1538,15 @@ WRITE(UNIT=NULOUT,FMT='('' NDGLG ='',I6,'' NDGSAG='',I6,&
  &NDGLG ,NDGSAG , NDGENG,NDGUNG,NDGUXG,NDLUNG,NDLUXG
 
 !     check that Eulerian scheme is not being used on linear grid
-
-LLGRID=NSMAX > (NDLON+3)/3
+!
+IF( .NOT.LELAM )THEN
+  LLGRID=NSMAX > (NDLON+3)/3
+ELSE
+  LLGRID=NSMAX > (NDGL -1)/3 .OR. NMSMAX > (NDLON -1)/3
+ENDIF
 IF(.NOT.LFPOS) THEN
   IF ((NCONF == 1).AND.LLGRID.AND..NOT.LSLAG) THEN
-    CALL ABOR1('SUDIM:SEMI-LAG SHOULD BE USED ON LINEAR GRID')
+    CALL ABOR1('SUDIM:EULERIAN SHOULD BE USED ON LINEAR GRID')
   ENDIF
 ENDIF
 
@@ -1704,9 +1865,11 @@ ELSE
 !           * the t-dt 3D variables used are:
 !             - "UT9","VT9","EDOTT9","UNLT9","VNLT9","SPNLT9" (always)
 !             - "TNLT9" if NFTHER > 0
+!             - "DATT9","DACT9" if LRDAORG
 !             - "SVDNLT9","SPDNLT9","YNLT9" if LNHDYN.
       IG3D9=6
       IF (NFTHER > 0) IG3D9=IG3D9+1
+      IF (LRDAORG) IG3D9=IG3D9+2
       IF (LNHDYN) IG3D9=IG3D9+3
       NG3D9=IG3D9
     ELSE
@@ -1771,15 +1934,31 @@ NGT1=MAX(NG3D1*NFLEVG+NG2D1,NFPGT1)
 
 !*       5.5      SPECIFIC VARIABLES FOR TRANSMISSION COEFFICIENTS.
 
-IF (LRETC.OR.LWRTC) THEN
+IF (LRETC.OR.LWRTC.OR.LRETCFOU.OR.LWRTCFOU) THEN
   NFTC1=17
   NFTC2=1
+  NG3SR=0
+  NGMTR=0
+ELSE IF (LRCOEF.OR.LIORC) THEN
+  NFTC1=17
+  NFTC2=1
+  NG3SR=17
+  NGMTR=1
 ELSE
   NFTC1=0
   NFTC2=0
+  NG3SR=0
+  NGMTR=0
 ENDIF
 !       max(1,...) to avoid array bounds problems
 NGTC=MAX(1,NFTC1*NFLEVG+NFTC2*(NFLEVG+1)*(NFLEVG+1))
+
+NLATWR=0
+NLATRD=0
+NPCKFSR=1
+NPCKFTHR=1
+NEXPBSR=6
+NEXPBTHR=6
 
 WRITE(NULOUT,'('' GRID POINT ARRAY DIMENSIONING '')')
 WRITE(UNIT=NULOUT,FMT='('' NG2D0 ='',I6,'' NG2D1 ='',I6,&
@@ -1805,8 +1984,9 @@ WRITE(UNIT=NULOUT,FMT='(&
   &LSPQ,LSPO3,LSPL,LSPI,LSPA,LOZSP
 WRITE(UNIT=NULOUT,FMT='('' NGT0 = '',I6,'' NGT1 = '',I6)')NGT0,NGT1
 WRITE(UNIT=NULOUT,FMT='('' NFTC1 = '',I6,'' NFTC2 = '',I6,&
-                        &'' NGTC = '',I6)')&
-  &NFTC1,NFTC2,NGTC
+                        &'' NGTC = '',I6,'' NG3SR = '',I6,&
+                        &'' NGMTR = '',I6)')&
+      &NFTC1,NFTC2,NGTC,NG3SR,NGMTR
 
 !     ------------------------------------------------------------------
 !*       6. Initialize Laplace space dimensioning.
@@ -1868,6 +2048,7 @@ WRITE(NULOUT,'('' NSMAX ='',I6,'' NMSMAX='',I6,'' NPMAX ='',I6,&
                &'' NSA   ='',I6,'' NSS   ='',I6,'' NSAUX ='',I6)')&
  &NSMAX ,NMSMAX,NPMAX,NSEFRE,NSPECG,NSPEC2G,NS3D,NS2D,NSA,NSS,&
  &NSAUX
+WRITE(NULOUT,'('' NVARMAX ='',I6)') NVARMAX
 WRITE(NULOUT,'('' NTCMAX ='',I6,'' NTCPEC2='',I6,&
                &'' NMTCMAX='',I6,'' NTCEFRE='',I6)')&
  &NTCMAX,NTCPEC2,NMTCMAX,NTCEFRE

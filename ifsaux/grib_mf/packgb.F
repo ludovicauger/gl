@@ -27,27 +27,36 @@ C*    AUTHOR    : J.CLOCHARD, FRENCH WEATHER SERVICE, 01/03/90.
 C*
 C********************************************************************
 C*
-#ifdef CRAY
-#define STRIDE 1
-#else
-#define STRIDE 2
-#endif
+#include "precision.h"
 C
+C     JP_STRIDE= pas permettant la correspondance entre les elements
+C                d'un tableau de reels (KIND=JPDBLR): PFDATA(J) et
+C                les elements d'un tableau d'entiers KPACKD(JP_STRIDE*J)
+C                defini comme un tableau d'entiers representes sur
+C                autant de bits que les reels.
+C
+      INTEGER, PARAMETER :: JP_STRIDE = JPDBLR / JP_SIMPLE_ENTIER
 !
 ! If integers are on 32 bits, don't be afraid by the number of bits of the 
 ! real argument which is real and on 64 bits ... it's a trick : we pack 
-! PFDATA to KPDATA in the same area, but with half bit and we are kind 
-! enought to have a stride of 2 to access KPDATA ... ! (see also packgb.F)
+! PFDATA to KPACKD in the same area, but with half bit and we are kind 
+! enough to have a stride of 2 to access KPACKD ... ! (see also unpagb.F)
 !
-      INTEGER KPACKD (STRIDE*KLENG)
+      INTEGER KLENG
 C
-      REAL    PFDATA (KLENG)
+      INTEGER KPACKD (JP_STRIDE*KLENG)
+C
+      REAL (KIND=JPDBLR) PREFER, PSCALE
+C
+      REAL (KIND=JPDBLR) PFDATA (KLENG)
+C
+      INTEGER J, II
 C**
 C     1.  -  STRAIGHT-FORWARD COMPUTING.
 C
       DO 101 J=1,KLENG
-      JJ=STRIDE*J
-      KPACKD(JJ)=NINT ( ( PFDATA(J) - PREFER ) * PSCALE )
+        II=JP_STRIDE*J
+        KPACKD(II)=NINT ( ( PFDATA(J) - PREFER ) * PSCALE )
   101 CONTINUE
 C
       RETURN

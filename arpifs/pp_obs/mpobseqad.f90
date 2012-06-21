@@ -38,6 +38,7 @@ SUBROUTINE MPOBSEQAD(&
 !     95-12-08 M.Hamrud    : Original
 !     96-12-01 M.Hamrud    : 4-D var
 !     97-11-17 E.Andersson : Introduce CIW and O3, Flexible GOM-arrays.
+!     99-07-08 M.Siroka    : debug ALADIN 3DVAR (treat PSLDL, PSLDM for 1 proc.)
 !    -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -394,6 +395,8 @@ DO JOBS=1,NOBSSENDAD(MYPROC,ITS)
   PSLSN(IOBSL) = PSLSNMP(IOBS)
   PSLZ0(IOBSL) = PSLZ0MP(IOBS)
   PSLWL(IOBSL) = PSLWLMP(IOBS)
+  PSLDL(IOBSL) = PSLDLMP(IOBS)
+  PSLDM(IOBSL) = PSLDMMP(IOBS)
 ENDDO
 
 !    -------------------------------------------------------------------

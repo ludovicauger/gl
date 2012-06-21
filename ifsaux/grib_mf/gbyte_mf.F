@@ -14,8 +14,15 @@ C*
 C*    AUTHOR  : M.MIQUEU   08/1981 (REWRITTEN FROM J.MARTELLET'S)
 C*
 C*****
-      INTEGER KSOURC(2)
 C
+#include "precision.h"
+C
+      INTEGER KOFSET, KBYTSZ
+      INTEGER (KIND=JPDBLE) KDEST
+C
+      INTEGER (KIND=JPDBLE) KSOURC (2)
+C
+      INTEGER INBPW, ISH1
 C
       INBPW=64
       ISH1=KOFSET+KBYTSZ-INBPW
@@ -26,29 +33,27 @@ C
 C     BYTES DO NOT SPAN WORDS
 C
 C
-      ISH1=INBPW+ISH1
+        ISH1=-ISH1
 C
 C
-      KDEST=AND(
-     1          SHIFT(KSOURC(1),ISH1),
-     2          SHIFT(MASK(KBYTSZ),KBYTSZ)
-     3        )
-C     BYTE SPANS WORDS
+        KDEST=IBITS (KSOURC(1),ISH1,KBYTSZ)
 C
       ELSE
 C
+C     BYTE SPANS WORDS
 C
-      KDEST=OR(
-     1        SHIFT(
-     2              AND(KSOURC(1),COMPL(MASK(KOFSET)))
-     3              ,ISH1),
-     4        SHIFT(
-     5              AND(KSOURC(2),MASK(ISH1))
-     6              ,ISH1)
-     7       )
+C
+        KDEST=IOR (
+     1              ISHFT (
+     2                      IBITS (KSOURC(1),0,INBPW-KOFSET)
+     3                     , ISH1 )
+     4             ,
+     5              IBITS (KSOURC(2),INBPW-ISH1,ISH1)
+     6            )
 C
 C
 C
       ENDIF
+C
       RETURN
       END

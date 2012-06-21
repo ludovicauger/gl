@@ -1,10 +1,7 @@
 SUBROUTINE CAPSAX(KPROMA,KNBPT,KTASK,PGP,PTT,PQT,PSPS,PSLN,&
                   &PESIG,PCAGUE,PGELAT,PGELAM)
 !****-------------------------------------------------------------------
-!****   CAPSAX : ROUTINE GERANT L'EXECUTION DE L'ANALYSE
-!****   ------   DE PRESSION DE SURFACE.
-!****
-!****  Auteurs : C.BLONDIN 03/90, P.MOLL, VC 03/93,08/94
+!****   CAPSAX : ROUTINE GERANT L'EXECUTION DE L'ANALYSE DE PRESSION DE SURFACE.
 !****-------------------------------------------------------------------
 !***  ROUTINES APPELANTES: - CAPOTX -
 !***  -------------------
@@ -52,7 +49,7 @@ INTEGER_M :: KTASK
 
 REAL_B :: PQT(KPROMA), PTT(KPROMA), PSPS(KPROMA), PSLN(KPROMA)
 REAL_B :: PGP(KPROMA,NGP)
-REAL_B :: PESIG(2*NFLEVG+1,KNBPT), PCAGUE(2,KNBPT)
+REAL_B :: PESIG(2*NFLEVG+5,KNBPT), PCAGUE(2,KNBPT)
 REAL_B :: PGELAT(KNBPT), PGELAM(KNBPT)
 
 !     INM    : NOMBRE DE PREDICTEURS PAR PREDICTANT.

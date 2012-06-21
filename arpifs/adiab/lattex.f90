@@ -2,7 +2,7 @@ SUBROUTINE LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
                  &,KFLEN,KWLAG,KTLAG,KSPDLAG,KSVDLAG &
                  &,LDGPO3,LDADVL,LDADVI,LDADVA,LDNHDYN,LDCORAN &
                  &,PDTS2,PBT,PBDT,PXI &
-                 &,KSTEP,LDTWOTL,LDSETTLS &
+                 &,KSTEP,LDTWOTL,LDDAORG,LDSETTLS &
                  &,LDADVF,LD2TLFF,LDRFRIC &
                  &,PESGP,PESGM &
                  &,PGAGT0L,PGAGT0M,PTOD0,PSPDS0,PLPD0 &
@@ -17,9 +17,10 @@ SUBROUTINE LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
                  &,PUT9,PVT9,PTT9,PQT9,PO3T9,PLT9,PIT9,PAT9,PSVT9 &
                  &,PSPDT9,PSVDT9 &
                  &,PUNLT9,PVNLT9,PTNLT9,PSPDNLT9,PSVDNLT9 &
+                 &,PDATT99 &
                  &,PUL0,PVL0,PTL0,PSPDL0,PSVDL0 &
-                 &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PSVL9 &
-                 &,PSPDL9,PSVDL9 &
+                 &,PUL9,PVL9,PTL9,PDATL9,PQL9,PO3L9,PLL9,PIL9 &
+                 &,PAL9,PSVL9,PSPDL9,PSVDL9 &
                  &,PUT1,PVT1,PTT1,PSPDT1,PSVDT1 &
                  &,PUSI,PVSI,PTSI,PSPDSI,PSVDSI &
                  &)
@@ -95,6 +96,8 @@ SUBROUTINE LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !          PXI     - coeff. for "alternative averaging" in 2TL scheme.
 !          KSTEP   - Number of the current time-step.
 !          LDTWOTL - .T./.F.: Two-time level/Three-time level SL scheme.
+!          LDDAORG - .T./.F.: Doubly spatially averaged orography/no double 
+!                    spatial averaging of orography.
 !          LDSETTLS- .T./.F.: Stable/Conventional extrapolations for SL2TL.
 !          LDADVF  - .T./.F.: (Rochas implicit)/(No Rochas implicit)
 !                    formulation for Coriolis term.
@@ -165,6 +168,8 @@ SUBROUTINE LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !          PTNLT9  - nonlinear term in T-equn at t-dt.
 !          PSPDNLT9- nonlinear term in "P-hat"-equn at t-dt.
 !          PSVDNLT9- nonlinear term in "d"-equn at t-dt.
+!          PDATT99 - corrective term for doubly sp.averaged orography
+!                    in T-eqn. at t-dt.
 !          PUL0    - semi-lagrangian quantity to be interpolated at the
 !                    medium point if KWLAG=1, or second quantity to be
 !                    interpolated (linearly) at the origin point if KWLAG=3,
@@ -191,6 +196,8 @@ SUBROUTINE LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !                    origin point for the wind equation: V-component.
 !          PTL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the temperature equation.
+!          PDATL9  - corrective quantity to be interpolated linearly at the
+!                    origin point for doubly sp.averaged orography in T-eqn.
 !          PQL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the humidity equation.
 !          PO3L9   - semi-lagrangian quantity to be interpolated at the
@@ -276,6 +283,7 @@ SUBROUTINE LATTEX(KPROMA,KPROMNH,KSTART,KPROF,KFPASS,KFLEV,KFLSA &
 !           when VESL>0 to avoid instability in the momentum equation.
 !         - rewrite code in a more vectorisable way.
 !        E. Holm 98-05-26: Order of ozone changed in call. 
+!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !     ------------------------------------------------------------------
 #endif
 
@@ -309,6 +317,7 @@ REAL_B,INTENT(IN) ::  PBDT(KPROMA)
 REAL_B,INTENT(IN) ::  PXI
 INTEGER_M,INTENT(IN) ::  KSTEP
 LOGICAL,INTENT(IN) ::  LDTWOTL
+LOGICAL,INTENT(IN) ::  LDDAORG
 LOGICAL,INTENT(IN) ::  LDSETTLS
 LOGICAL,INTENT(IN) ::  LDADVF
 LOGICAL,INTENT(IN) ::  LD2TLFF
@@ -375,6 +384,7 @@ REAL_B,INTENT(INOUT) ::  PVNLT9(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PTNLT9(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PSPDNLT9(KPROMNH,KFLEV)
 REAL_B,INTENT(INOUT) ::  PSVDNLT9(KPROMNH,KFLEV)
+REAL_B,INTENT(INOUT) ::  PDATT99(KPROMA,KFLEV)
 REAL_B,INTENT(INOUT) ::  PUL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVL0(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTL0(KPROMA,KFLSA:KFLEN)
@@ -383,6 +393,7 @@ REAL_B,INTENT(INOUT) ::  PSVDL0(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PUL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTL9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PDATL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PQL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PO3L9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PLL9(KPROMA,KFLSA:KFLEN)
@@ -416,6 +427,9 @@ REAL_B,INTENT(OUT) ::  PSVDSI(KPROMNH,KFLEV)
 !         at the origin point if lsettls=true
 !     * Z[X]NLT0 (used only for 2TL SL scheme with lsettls=true) is the non
 !       linear term at t.
+!     For doubly averaged orography (LDDAORG):
+!     * ZDATT0 is the Tanguay-Ritchie term in T-eqn. at time t, match with 
+!       the notation [1/4*(Delta t) "cursive" A'] of the documentation.
 REAL_B :: ZMOY1U(KPROMA)
 REAL_B :: ZMOYUNL(KPROMA)
 REAL_B :: ZUNLT0(KPROMA)
@@ -431,6 +445,7 @@ REAL_B :: ZSPDNLT0(KPROMNH)
 REAL_B :: ZMOY1SVD(KPROMNH)
 REAL_B :: ZMOYSVDNL(KPROMNH)
 REAL_B :: ZSVDNLT0(KPROMNH)
+REAL_B :: ZDATT0(KPROMA)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: JLEV, JROF, JVAR
@@ -811,6 +826,14 @@ IF (LDTWOTL) THEN
   DO JLEV=1,KFLEV
 
     PTSI(KSTART:KPROF,JLEV)=PBDT(KSTART:KPROF)*PTOD0(KSTART:KPROF,JLEV)
+    IF (LDDAORG) THEN
+      ZDATT0(KSTART:KPROF)=_HALF_*PDTS2*ZCMSLP*PCORDIF(JLEV)&
+       &*(PUT0(KSTART:KPROF,JLEV)*POROGL(KSTART:KPROF)&
+       &+PVT0(KSTART:KPROF,JLEV)*POROGM(KSTART:KPROF))&
+       &+_HALF_*PDTS2*ZCMSLP*(PCORDIH(JLEV)-PCORDIH(JLEV-1))*_HALF_ &
+       &*(PEVEL(KSTART:KPROF,JLEV)+PEVEL(KSTART:KPROF,JLEV-1))&
+       &*PRDELP(KSTART:KPROF,JLEV)*POROG(KSTART:KPROF)
+    ENDIF
     IF (LDNHDYN) THEN
       ZMOY1T(KSTART:KPROF)=&
        &PDTS2*(_ONE_-( _ONE_/(_ONE_-PKAP(KSTART:KPROF,JLEV)) ))&
@@ -914,6 +937,17 @@ IF (LDTWOTL) THEN
            &+ZMOYTNL(KSTART:KPROF)-ZXIGM*PTSI(KSTART:KPROF,JLEV)
           PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
            &+ZTNLT0(KSTART:KPROF)-ZXIGP*PTSI(KSTART:KPROF,JLEV)
+          IF (LDDAORG) THEN
+            PDATL9(KSTART:KPROF,JLEV)=PDATL9(KSTART:KPROF,JLEV)&
+             &-ZDATT0(KSTART:KPROF)
+            IF (KSTEP > 0) THEN
+              PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
+               &+ZDATT0(KSTART:KPROF)
+              PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
+               &-PDATT99(KSTART:KPROF,JLEV)
+            ENDIF
+            PDATT99(KSTART:KPROF,JLEV)=ZDATT0(KSTART:KPROF)
+          ENDIF
         ELSE
           PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
            &+ZMOYTNL(KSTART:KPROF)-ZXIGM*PTSI(KSTART:KPROF,JLEV)
@@ -928,6 +962,18 @@ IF (LDTWOTL) THEN
           PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
            &+PESGP*ZTNLT0(KSTART:KPROF)&
            &-PESGP*PTSI(KSTART:KPROF,JLEV)
+          IF (LDDAORG) THEN
+!           * Uncentering not currently added. 
+            PDATL9(KSTART:KPROF,JLEV)=PDATL9(KSTART:KPROF,JLEV)&
+             &-ZDATT0(KSTART:KPROF)
+            IF (KSTEP > 0) THEN
+              PTT1(KSTART:KPROF,JLEV)=PTT1(KSTART:KPROF,JLEV)&
+               &+ZDATT0(KSTART:KPROF)
+              PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
+               &-PDATT99(KSTART:KPROF,JLEV)
+            ENDIF
+            PDATT99(KSTART:KPROF,JLEV)=ZDATT0(KSTART:KPROF)
+          ENDIF
         ELSE
           PTL0(KSTART:KPROF,JLEV)=PTL0(KSTART:KPROF,JLEV)&
            &+PESGM*ZMOYTNL(KSTART:KPROF)&

@@ -57,6 +57,8 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETA
 !        ORIGINAL : 94-04-08
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        Modified : 98-02-11 R. El Khatib Restructuration & DM version
+!        Modified : 98-12-31 R. El Khatib Additive arguments to NEWFA
+!        Modified : 99-07-21 R. El Khatib less arguments to NEWFA
 !     ------------------------------------------------------------------
 #endif
 
@@ -69,6 +71,7 @@ REAL_B,    INTENT(INOUT) :: PSPEC(NSPEC2,KFIELDG)
 
 CHARACTER*16 CLSCRTCH
 INTEGER_M :: IASPIO(KFIELDG)
+INTEGER_M :: IDATE(11)
 REAL_B :: ZSPFILE(NSEFRE)
 
 REAL_B, ALLOCATABLE :: ZSPECBUF(:)
@@ -110,7 +113,8 @@ IF (LMESSP) THEN
 
   IF (IFIELDS > 0) THEN
     WRITE(UNIT=CLSCRTCH,FMT='(''SCRATCH.'',I4.4)') MYPROC
-    CALL NEWFA(1,CNMCA,NSCRTCH,'NEW',CLSCRTCH,.FALSE.,0,' ')
+    CALL SUPPDATE(0,IDATE)
+    CALL NEWFA(1,CNMCA,NSCRTCH,CLSCRTCH,.FALSE.,0,' ',IDATE)
   ENDIF
 
 !*       1.3 PACK DATA THROUGH WRITE AND READ
@@ -170,7 +174,8 @@ ELSE
 !            --------------------------
 
   WRITE(UNIT=CLSCRTCH,FMT='(''SCRATCH.'',I4.4)') MYPROC
-  CALL NEWFA(1,CNMCA,NSCRTCH,'NEW',CLSCRTCH,.FALSE.,0,' ')
+  CALL SUPPDATE(0,IDATE)
+  CALL NEWFA(1,CNMCA,NSCRTCH,CLSCRTCH,.FALSE.,0,' ',IDATE)
 
 !*       2.2 PACK DATA THROUGH WRITE AND READ
   !           --------------------------------

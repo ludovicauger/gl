@@ -12,7 +12,6 @@ SAVE
 !****-------------------------------------------------------------------
 !**** CD QACOSS : Parametres servant au calcul des covariances d'erreur de
 !**** ---------   prevision et niveaux pression sur lesquels ils sont definis
-!**** Auteurs : MCP+JH 12/89, PB 10/90, VC 06/93, 04/94
 !****-------------------------------------------------------------------
 !***  XPPRS  : PRESSION DES JPNVS NIVEAUX
 !***  XPLRS  : LOG(XPPRS)
@@ -37,5 +36,12 @@ REAL_B :: XRMU(-JPBLS:JPBLS+1,JPNVS)
 REAL_B :: XRNU(-JPBLS:JPBLS+1,JPNVS)
 REAL_B :: XPOVZ(-JPBLS:JPBLS+1,JPNVS)
 REAL_B :: XPOVH(-JPBLS:JPBLS+1,JPNVS)
+REAL_B :: XPOHT2(-JPBLS:JPBLS+1)
+REAL_B :: XPOHH2(-JPBLS:JPBLS+1)
+REAL_B :: XPOHV1(-JPBLS:JPBLS+1)
+REAL_B :: XPOVORBL(-JPBLS:JPBLS+1)
+REAL_B :: XPODIVBL(-JPBLS:JPBLS+1)
+REAL_B :: XNUBL(-JPBLS:JPBLS+1)
+REAL_B :: XKPBL(-JPBLS:JPBLS+1)
 !****-------------------------------------------------------------------
 END MODULE QACOSS

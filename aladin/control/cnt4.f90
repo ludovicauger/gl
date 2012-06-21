@@ -14,7 +14,7 @@ USE YOMCT0   , ONLY : CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
             &LSMSSIG  ,LFROG    ,LTWOTL   ,LFPOS    ,LAGHIS   ,&
             &LTRAJ    ,LOBSC1   ,LOBSREF  ,LOBSIO   ,LELAM    ,&
             &LFBDAP   ,LSIDG    ,LMESSP   ,LSITRIC  ,LWRTC    ,&
-            &LNHDYN   ,LRUBC
+            &LWRTCFOU
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP    ,NSPLI
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
@@ -32,7 +32,8 @@ USE YOMPPW   , ONLY : NFMP3E
 USE YOMCHK   , ONLY : LECHKEVO ,NFRQCHK
 USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15
 USE YOMINI   , ONLY : NEINI
-USE YOMFPC   , ONLY : CFPFMT   ,LFPBACK  ,LFPSPEC
+USE YOMFPC   , ONLY : LFPBACK  ,NFPINCR
+USE YOMFPCT0 , ONLY : NFPCT0   ,FPINCR
 USE YOMFP4   , ONLY : NPHYFPB  ,NCFUFPB  ,NXFUFPB
 USE YOMVFP   , ONLY : LARCHFP
 USE YOMMCC   , ONLY : LMCC03   ,LMCC04
@@ -43,10 +44,10 @@ USE YOMOP    , ONLY : LINC     ,NFDBREF
 USE YOEWCOU  , ONLY : NSTPW    ,LWCOU
 USE YOMFHD   , ONLY : LFGPHD
 USE YOMMASS  , ONLY : LMASCOR
-USE YOMNMIA  , ONLY : LACUMTND
 USE YOMSTOPH , ONLY : LSTOPH   ,NFRSTOPH
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
+USE YOMSP    , ONLY : SPA3
 
 #ifdef DOC
 
@@ -127,6 +128,9 @@ USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 !        C. Fischer : 98-09-01 Conf 601 and HISTS
 !        C. Fischer : 98-12-02 Coupling in E401 and E501
 !        M. Zitouni : 99-02-15 ECHKEVOSM/ECHKEVODM
+!        99-01-26 R. El Khatib LAM domain to global model ("bogussing")
+!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!        R. El Khatib : 99-03-09 Simplify fullpos control
 #endif
 !     ------------------------------------------------------------------
 
@@ -140,9 +144,10 @@ INTEGER_M, EXTERNAL :: ISHELL
 CHARACTER*20 CLSETEV
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IACTIM, ICPLEN, IERR, IHOUR, IINC, ILAG,&
-             &IMIN, IOUTTYPE, IPPTR, IRET, ISTAT, ISTEP, &
-             &ISTM1, ISTOP, ISTOPL, ITIME, J, JSITER, JSTEP
+INTEGER_M :: IACTIM, ICPLEN, IERR, IFILE, IHOUR, IINC,&
+             &ILAG, IMIN, IOUTTYPE, IPPTR, IRET, ISTAT, &
+             &ISTEP, ISTM1, ISTOP, ISTOPL, ITIME, J, JSITER, &
+             &JSTEP
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LL2D, LLAGHIS, LLAGPHY, LLCFU, LLCOLA, LLCONF,&
@@ -402,8 +407,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 !             if LSTOPH is true, and if it is a model integration
 !             after time step 0, with frequency NFRSTOPH
 
-    IF (LSTOPH.AND..NOT.LACUMTND.AND.&
-     &JSTEP >= 0.AND.MOD(JSTEP,NFRSTOPH) == 0) THEN
+    IF (LSTOPH .AND. JSTEP >= 0 .AND. MOD(JSTEP,NFRSTOPH) == 0) THEN
       CALL SURAND2
     ENDIF
   ELSE
@@ -478,11 +482,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 
 
   IF(LLSPNRM) THEN
-    IF (LELAM) THEN
-      CALL ESPNORMSM(0)
-    ELSE
-      CALL SPNORM(0)
-    ENDIF
+    CALL SPNORM(0)
   ENDIF
 
   IF(JSTEP >= 1) THEN
@@ -509,13 +509,37 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 !*       3.65  Not-lagged Full-post-processing on physics and fluxes
 
 
-  IF (LFPOS.AND.LLPLPP.AND..NOT.LLAGHIS) THEN
-    IF (.NOT.((CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM')&
-     &.AND.LFPSPEC).AND..NOT.LFPART2) THEN
-      IF(NPHYFPB+NCFUFPB+NXFUFPB > 0) THEN
-        NDYNFPL=0
-        CALL GRIDFPOS (LLPLPP,LLPLPP,LLRQCFU,LLRQXFU,&
-         &NCFUFPB,NPHYFPB,NXFUFPB,.FALSE.)
+  IF (LFPOS.AND.NFPCT0 >= 1.AND.LLPLPP.AND..NOT.LLAGHIS) THEN
+    IF(NPHYFPB+NCFUFPB+NXFUFPB > 0) THEN
+      NDYNFPL=0
+      IF (NFPINCR == 1) THEN
+!             1st horizontal interpolation with bogussed state (increment=+1.)
+        FPINCR=+_ONE_
+      ENDIF
+      CALL GRIDFPOS (LLPLPP,LLPLPP,LLRQCFU,LLRQXFU,NCFUFPB,&
+       &NPHYFPB,NXFUFPB,.FALSE.)
+      IF (NFPINCR == 1) THEN
+!             2nd horizontal interpolation with boundary conditions (increment=-1.)
+        NFPCT0=NFPCT0-1
+        IF (NFPCT0 == 1) THEN
+          IFILE=9
+          IF (.NOT.ALLOCATED(SPA3)) THEN
+            CALL SUALSPA
+          ENDIF
+          CALL SUINIF(IFILE)
+          FPINCR=-_ONE_
+          CALL GRIDFPOS (LLPLPP,LLPLPP,LLRQCFU,LLRQXFU,&
+           &NCFUFPB,NPHYFPB,NXFUFPB,.FALSE.)
+        ELSE
+          CALL ABOR1('CNT4 : INTERNAL ERROR NFPCT0')
+        ENDIF
+!             Reset initial state
+        NFPCT0=NFPCT0+1
+        IFILE=0
+        IF (.NOT.ALLOCATED(SPA3)) THEN
+          CALL SUALSPA
+        ENDIF
+        CALL SUINIF(IFILE)
       ENDIF
     ENDIF
   ENDIF
@@ -628,12 +652,8 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
           CLCONF(1:1)='T'
         ELSE
           CALL STEPO(CLCONF)
-          IF (LELAM) THEN
-            CALL ESPNORMSM(1)
-          ELSE
-!                 Provisional, but it works !
-!                 CALL SPNORM(1)
-          ENDIF
+!               Provisional, but it works !
+!               CALL SPNORM(1)
           CLCONF(1:1)='C'
         ENDIF
       ENDIF
@@ -641,9 +661,34 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     ELSE
 !        Advanced Full Post-processing !!!
 
-      IF (.NOT.((CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM')&
-       &.AND.LFPSPEC).AND..NOT.LFPART2) THEN
+      IF (NFPCT0 >= 1) THEN
+        IF (NFPINCR == 1) THEN
+!               1st horizontal interpolation with bogussed state (increment=+1.)
+          FPINCR=+_ONE_
+        ENDIF
         CALL DYNFPOS(CLCONF,.TRUE.)
+        IF (NFPINCR == 1) THEN
+!               2nd horizontal interpolation with boundary conditions (increment=-1.)
+          NFPCT0=NFPCT0-1
+          IF (NFPCT0 == 1) THEN
+            IFILE=9
+            IF (.NOT.ALLOCATED(SPA3)) THEN
+              CALL SUALSPA
+            ENDIF
+            CALL SUINIF(IFILE)
+            FPINCR=-_ONE_
+            CALL DYNFPOS(CLCONF,.TRUE.)
+          ELSE
+            CALL ABOR1('CNT4 : INTERNAL ERROR NFPCT0')
+          ENDIF
+!               Reset initial state
+          NFPCT0=NFPCT0+1
+          IFILE=0
+          IF (.NOT.ALLOCATED(SPA3)) THEN
+            CALL SUALSPA
+          ENDIF
+          CALL SUINIF(IFILE)
+        ENDIF
       ELSE
         CALL CPREP4(CLCONF,LFPBACK,LLOVER)
         IF (.NOT.LLOVER) THEN
@@ -695,7 +740,11 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
         CLCONF(7:7)='A'
         CLCONF(8:8)='A'
       ENDIF
-      CLCONF(9:9)='A'
+      IF (NSITER > 0) THEN
+        CLCONF(9:9)='N'
+      ELSE
+        CLCONF(9:9)='A'
+      ENDIF
       LFGPHD = .TRUE.
     ELSE
       IF(LLMLPPL) THEN
@@ -727,45 +776,59 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
   ELSE
 
 
-!*       3.8   Ordinary time step
-
-!*       3.8.1 fic HIST
-
-    IF (NCONF == 601.AND. LLMLPP .AND. LLWRTRA) THEN
-      CLCONF(1:9)='A00000000'
-      CALL STEPO(CLCONF)
-    ENDIF
-
-!*       3.8.2 Traj will be written first
-
+!*       Trajectory to be written first
 
     IF(LTRAJ.OR.LLFGAT) THEN
+!           Trajectory :
       CLCONF(1:1)='T'
-      CLCONF(2:2)='0'
-      CLCONF(3:3)='0'
-      CLCONF(4:4)='0'
-      CLCONF(5:5)='0'
-      CLCONF(6:6)='0'
-      CLCONF(7:7)='0'
-      CLCONF(8:8)='0'
-      CLCONF(9:9)='0'
-      LFGPHD = .FALSE.
+    ELSEIF (NCONF == 601.AND. LLMLPP .AND. LLWRTRA) THEN
+!           Historical file :
+      CLCONF(1:1)='A'
+    ELSE
+!           Nothing :
+      CLCONF(1:1)='0'
+    ENDIF
+!         Nothing else :
+    CLCONF(2:2)='0'
+    CLCONF(3:3)='0'
+    CLCONF(4:4)='0'
+    CLCONF(5:5)='0'
+    CLCONF(6:6)='0'
+    CLCONF(7:7)='0'
+    CLCONF(8:8)='0'
+    CLCONF(9:9)='0'
+    LFGPHD = .FALSE.
+    IF (CLCONF /= '000000000') THEN
       CALL STEPO(CLCONF)
     ENDIF
 
-    IF(LLWRTRA) THEN
-      CLCONF(1:1)='T'
-    ELSEIF(LLMLPP) THEN
-      IF(LLWRRE) THEN
-        CLCONF(1:1)='F'
-      ELSE
-        CLCONF(1:1)='A'
-      ENDIF
-    ELSEIF(LLWRRE) THEN
-      CLCONF(1:1)='R'
+
+!*       3.8   Ordinary time step
+
+!         3.8.1 IOPACK configuration :
+
+    IF(NCONF == 1 .AND. JSTEP == 2 .AND. (LWRTC.OR.LWRTCFOU)) THEN
+      CLCONF(1:1)='K'
     ELSE
-      CLCONF(1:1)='0'
+      IF(LLWRTRA) THEN
+!             Trajectory :
+        CLCONF(1:1)='T'
+      ELSEIF(LLMLPP.AND.LLWRRE) THEN
+!             Historical file + Restart files :
+        CLCONF(1:1)='F'
+      ELSEIF(LLMLPP.AND..NOT.LLWRRE) THEN
+!             Historical file only :
+        CLCONF(1:1)='A'
+      ELSEIF(.NOT.LLMLPP.AND.LLWRRE) THEN
+!             Restart files only :
+        CLCONF(1:1)='R'
+      ELSE
+!             Nothing :
+        CLCONF(1:1)='0'
+      ENDIF
     ENDIF
+
+!         3.8.2 Other parts :
 
     IF(JSTEP < ISTOPL.OR.(JSTEP == ISTOPL.AND.LLCOLA))THEN
       CLCONF(2:2)='A'
@@ -817,7 +880,11 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
         CLCONF(7:7)='A'
         CLCONF(8:8)='A'
       ENDIF
-      CLCONF(9:9)='A'
+      IF (NSITER > 0) THEN
+        CLCONF(9:9)='N'
+      ELSE
+        CLCONF(9:9)='A'
+      ENDIF
       LFGPHD = .TRUE.
     ELSE
       IF(LLMLPPL.AND..NOT.LL2D) THEN
@@ -831,43 +898,33 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
       LFGPHD = .FALSE.
     ENDIF
 
-    IF((LNHDYN.OR.LRUBC).AND.NSITER > 0.AND.JSTEP < ISTOPL) THEN
-
-!*          JSITER = 0
-
-      CLCONF(9:9)='N'
-    ENDIF
-
-    IF(NCONF == 1.AND. JSTEP == 1.AND. LWRTC) THEN
-      CLCONF(1:1)='K'
-    ENDIF
     IF(.NOT.LLDONE) THEN
-      IF (CLCONF /= '000000000') CALL STEPO(CLCONF)
-    ENDIF
-
-!*       3.8.6 Iteration of the S.-I. solver in non hydrostatic.
-
-    IF((LNHDYN.OR.LRUBC).AND.JSTEP < ISTOPL) THEN
-
-      DO JSITER = 1, NSITER
-        IF (JSITER < NSITER) THEN
-          WRITE(NULOUT,*) 'Ordinary Iteration of S-I: JSITER = ',&
-           &JSITER,' NSITER = ',NSITER
-          CLCONF(1:9)='0AAN00AAY'
-          CALL STEPO(CLCONF)
-        ELSE
-          WRITE(NULOUT,*) 'Last     Iteration of S-I: JSITER = ',&
-           &JSITER,' NSITER = ',NSITER
-          CLCONF(1:9)='0AAN00AAA'
-          CALL STEPO(CLCONF)
-        ENDIF
-      ENDDO
-
+      IF (CLCONF /= '000000000') THEN
+        CALL STEPO(CLCONF)
+      ENDIF
     ENDIF
 
   ENDIF
 
-!*       3.9 Second part of Matsuno scheme.
+!*       3.9 Semi-implicit solver iteration
+
+  IF (CLCONF(9:9) == 'N') THEN
+    CLCONF(1:8)='0AAN00AA'
+    DO JSITER = 1, NSITER
+      IF (JSITER < NSITER) THEN
+        WRITE(NULOUT,*) 'Ordinary Iteration of S-I: JSITER = ',&
+         &JSITER,' NSITER = ',NSITER
+        CLCONF(9:9)='Y'
+      ELSE
+        WRITE(NULOUT,*) 'Last     Iteration of S-I: JSITER = ',&
+         &JSITER,' NSITER = ',NSITER
+        CLCONF(9:9)='A'
+      ENDIF
+      CALL STEPO(CLCONF)
+    ENDDO
+  ENDIF
+
+!*       3.10 Second part of Matsuno scheme.
 
   IF (.NOT.LFROG.AND.JSTEP < ISTOPL) THEN
     NSPLI=2
@@ -885,11 +942,10 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     CLCONF(8:8)='A'
     CLCONF(9:9)='A'
     LFGPHD = .TRUE.
-
     CALL STEPO(CLCONF)
   ENDIF
 
-!*       3.10  Lagged model-level PP. output
+!*       3.11  Lagged model-level PP. output
 
   IF(LLMLPPLO.AND..NOT.LLWRTRA.AND..NOT.LFPOS) THEN
     CLCONF(1:9)='L00000000'
@@ -921,26 +977,52 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     NOUTTYPE=IOUTTYPE
   ENDIF
 
-!*       3.10.1 Lagged Full-post-processing on physics and fluxes
+!*       3.11.1 Lagged Full-post-processing on physics and fluxes
 
 
-  IF( (LFPOS.AND.((LLPLPP.OR.LLPLPP9).AND.LLAGHIS)).OR.&
-   &(LFPOS.AND.(LLPLPP.AND.LLAGPHY))) THEN
-    IF (.NOT.((CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM')&
-     &.AND.LFPSPEC).AND..NOT.LFPART2) THEN
+  IF (LFPOS.AND.NFPCT0 >= 1) THEN
+    IF( ((LLPLPP.OR.LLPLPP9).AND.LLAGHIS).OR.&
+     &(      LLPLPP       .AND.LLAGPHY)    ) THEN
       IF(NPHYFPB+NCFUFPB+NXFUFPB > 0) THEN
         NDYNFPL=0
         IF( LAGPHY ) THEN
           LLPLPP9=.TRUE.
         ENDIF
-        CALL GRIDFPOS (LLPLPP,LLPLPP9,LLRQCFU,LLRQXFU,&
-         &NCFUFPB,NPHYFPB,NXFUFPB,LAGPHY)
+        IF (NFPINCR == 1) THEN
+!               1st horizontal interpolation with bogussed state (increment=+1.)
+          FPINCR=+_ONE_
+        ENDIF
+        CALL GRIDFPOS (LLPLPP,LLPLPP,LLRQCFU,LLRQXFU,NCFUFPB,&
+         &NPHYFPB,NXFUFPB,.FALSE.)
+        IF (NFPINCR == 1) THEN
+!               2nd horizontal interpolation with boundary conditions (increment=-1.)
+          NFPCT0=NFPCT0-1
+          IF (NFPCT0 == 1) THEN
+            IFILE=9
+            IF (.NOT.ALLOCATED(SPA3)) THEN
+              CALL SUALSPA
+            ENDIF
+            CALL SUINIF(IFILE)
+            FPINCR=-_ONE_
+            CALL GRIDFPOS (LLPLPP,LLPLPP,LLRQCFU,LLRQXFU,&
+             &NCFUFPB,NPHYFPB,NXFUFPB,.FALSE.)
+          ELSE
+            CALL ABOR1('CNT4 : INTERNAL ERROR NFPCT0')
+          ENDIF
+!               Reset initial state
+          NFPCT0=NFPCT0+1
+          IFILE=0
+          IF (.NOT.ALLOCATED(SPA3)) THEN
+            CALL SUALSPA
+          ENDIF
+          CALL SUINIF(IFILE)
+        ENDIF
       ENDIF
     ENDIF
   ENDIF
 
 
-!*       3.10.2 Signal SMS event for completion of post_processing
+!*       3.11.2 Signal SMS event for completion of post_processing
 
   IF(LSMSSIG) THEN
     IF(LLPLPP.OR.LLMLPP) THEN
@@ -984,10 +1066,8 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
       ENDIF
     ENDIF
   ENDIF
-  IF (.NOT.((CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM')&
-   &.AND.LFPSPEC).AND..NOT.LFPART2) THEN
-    IF (LFPOS.AND.(((LLPLPP.OR.LLPLPP9).AND.LLAGHIS) .OR.&
-     &(LLPLPP.AND..NOT.LLAGHIS))  )  THEN
+  IF (LFPOS.AND.NFPCT0 >= 1) THEN
+    IF (((LLPLPP.OR.LLPLPP9).AND.LLAGHIS).OR.(LLPLPP.AND..NOT.LLAGHIS))  THEN
       OPEN (UNIT=NULFPOS,FILE=CFPNCF,FORM='FORMATTED')
       REWIND(NULFPOS)
       ISTEP=NSTEP
@@ -1001,18 +1081,14 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     ENDIF
   ENDIF
 
-!*       3.11  Terminate run if STOP signal has been receievd.
+!*       3.12  Terminate run if STOP signal has been receievd.
 
-!*      3.11  Write accumulated fluxes for OASIS2
+!*      3.12  Write accumulated fluxes for OASIS2
 
   IF(NFRCO /= 0) THEN
     IF((MOD(NSTEP+1,NFRCO) == 0).AND.(NSTEP > 0)) THEN
       IF(LMCC04) THEN
-!obsolete     IF( LMESSP )THEN
         CALL WRCOEDM
-!obsolete     ELSE
-!obsolete       CALL WRCOESM
-!obsolete     ENDIF
       ENDIF
     ENDIF
   ENDIF
@@ -1027,7 +1103,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     EXIT
   ENDIF
 
-!*       3.12  Set switch to write restart files and if coupled with WAM
+!*       3.13  Set switch to write restart files and if coupled with WAM
 !*             delay writing until WAM has been called.
 
   IF (JSTEP  <  ISTOPL) THEN
@@ -1041,7 +1117,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     ENDIF
   ENDIF
 
-!*       3.13  Check for incoming signals.
+!*       3.14  Check for incoming signals.
 !        for ocean-atmosphere runs, this is handled by oasis
 
   IF(LSMSSIG.AND.(NCONF == 1).AND.(.NOT.LMCC04)) THEN
@@ -1056,7 +1132,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
     ENDIF
   ENDIF
 
-!*       3.14  Call the wave coupling
+!*       3.15  Call the wave coupling
 
   IF (LLWVTIME) THEN
     LLWRRW = LWCOU .AND.(LLSTOP .OR. LLWRRC)

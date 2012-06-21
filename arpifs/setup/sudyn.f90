@@ -6,14 +6,16 @@ SUBROUTINE SUDYN(KULOUT)
 
 USE YOMARG   , ONLY : UTSTEP
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NFPASS   ,&
-            &NSMAX    ,LGPO3    ,LGPL     ,LGPI     ,LGPA     
+            &NSMAX    ,LGPO3    ,LGPL     ,LGPI     ,LGPA
+USE YOMGC    , ONLY : GM
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,&
-            &NSTTYP   ,RSTRET   ,NGPTOT
+            &NSTTYP   ,RSTRET   ,NGPTOT   ,NBDYSZ
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : NCONF    ,NOPGMR   ,LFROG    ,LSLAG    ,&
             &LAPRXPK  ,LTWOTL   ,LVENIN   ,LNHDYN   ,LSIMOB   ,&
             &LELAM    ,LRPLANE  ,LSIDG    ,LCUD     ,LMESSP   ,&
-            &LSITRIC  ,NSTOP    ,LFPART2  ,LRUBC
+            &LSITRIC  ,NSTOP    ,LFPART2  ,LRUBC    ,NPRINTLEV,&
+            &LALLOPR  ,LRADVTORO,LRDAORG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &SIDELP   ,SIRDEL   ,SITLAH   ,SITLAF   ,SIDPHI   ,&
@@ -40,10 +42,10 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &LCORAN   ,LIMPF    ,LQMW     ,LQMHW    ,LQMT     ,&
             &LQMHT    ,LQMP     ,LQMHP    ,LQMQ     ,LQMHQ    ,&
             &LQMV     ,LQMHV    ,LQMPD    ,LQMHPD   ,LQMVD    ,&
-            &LQMHVD   ,LEVGO    ,L2TLFF   ,&
+            &LQMHVD   ,LEVGO    ,L2TLFF   ,NRUBC    ,&
             &LHVSV    ,LSETTLS  ,LELTRA   ,LCUTRA   ,RTEMRB   ,&
-            &RWTORO   ,VCFLTORO
-USE YOMCST   , ONLY : RG       ,R        ,RD
+            &VMAXTORO ,VCFLTORO ,RWTORO
+USE YOMCST   , ONLY : RG       ,R        ,RD       ,RA
 USE YOMJG    , ONLY : LSTABAL  ,LJBENER  ,SIBI
 USE YOMNMIA  , ONLY : LCONMO
 USE YOMMCC   , ONLY : LMCC01
@@ -54,6 +56,8 @@ USE YOMLAP   , ONLY : NSE0
 USE YOEPHY   , ONLY : LAGPHY
 USE YOMMASS  , ONLY : GMASSI   ,GMASS0   ,GMASS9   ,LMASCOR  ,LMASPRT
 USE YOMINI   , ONLY : NEINI
+USE YOMDFI   , ONLY : RTDFI, NSTDFI
+USE YOMVAR   , ONLY : LJCDFI
 
 #ifdef DOC
 
@@ -167,12 +171,12 @@ USE YOMINI   , ONLY : NEINI
 !            - Rewriting according to F90 norms.
 !        C. Temperton   : 95-10-13 : New SITR, SIPR for two-time-level scheme
 !                    and new treatment of orography in continuity equation
-!        K. YESSAD (NOV 1995): 
+!        K. YESSAD (NOV 1995):
 !            - Removal of HDC horizontal diffusion scheme.
 !            - NEXPDH changed into REXPDH.
 !        C. Temperton : 96-03-07 : Removal of time-filtering
 !              in two-time-level scheme
-!        C. Temperton : 96-04-16 : "Alternative (2nd-order) averaging"  
+!        C. Temperton : 96-04-16 : "Alternative (2nd-order) averaging"
 !              and refinement of Coriolis term, both in two-time-level scheme
 !        K. YESSAD (MARCH 1996):
 !            - New switch LCORAN.
@@ -196,7 +200,7 @@ USE YOMINI   , ONLY : NEINI
 !                                  LIMPF with stretched or rotated grid
 !        J.Boutahar & R.Elkhatib :97-06-16: NH FULL-POS
 !        K. YESSAD (98-05-07): use of L2TLFF also for non lagged physics,
-!         NSTTYP=2, 3TLSLI scheme. 
+!         NSTTYP=2, 3TLSLI scheme.
 !        J. Boutahar : 98-06-15 : LJBENER to FALSE in case LELAM
 !        K. YESSAD (98-08-05): cleanings.
 !            - Removal of NODEC, L2TLAT, L2TLAW.
@@ -214,7 +218,15 @@ USE YOMINI   , ONLY : NEINI
 !            - 3D model (LSETTLS = T or F for RHS equations).
 !            - 2D model with LSETTLS = T for RHS equations.
 !        C. Temperton : 99-01-05 : NVLAG=2 for SWE model
+!        K. YESSAD (98-12-04): new option 'lradvtoro'.
+!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !        R. El Khatib : 99-05-21 default value of BETADT = 1. always. 
+!        R. El Khatib : 99-03-30 : NRUBC
+!         + additional correction of K. YESSAD: BETADT has to be reset to 1
+!           for SL2TL even if a value different from 1 is specified
+!           in the namelist.
+!        P. Gauthier  : 99-07-xx additional controls for Jc-dfi
+
 !     ------------------------------------------------------------------
 
 #endif
@@ -224,20 +236,13 @@ IMPLICIT NONE
 !     EXTERNAL INTEGER FUNCTIONS
 INTEGER_M, EXTERNAL :: ISAMAX
 
-
-
 !     DUMMY INTEGER SCALARS
 INTEGER_M :: KULOUT
 
-
-
-#include "namdyn.h"
-
-
 !     LOCAL INTEGER PARAMETERS
 INTEGER_M :: JPLL
-
 PARAMETER(JPLL=1)
+
 REAL_B :: ZPRES(JPLL ,0:NFLEVG),ZPRESF(JPLL ,NFLEVG)
 REAL_B :: ZRPRE(JPLL ,  NFLEVG),ZRPP  (JPLL ,NFLEVG)
 REAL_B :: ZDELP(JPLL ,NFLEVG),ZRDELP(JPLL ,NFLEVG),ZLNPR(JPLL ,NFLEVG)
@@ -254,15 +259,23 @@ REAL_B :: ZAI(0:NFLEVG),ZAR(0:NFLEVG)
 REAL_B :: ZS(NFLEVG-2,NFLEVG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: I0, IER, ISIGN, J, J1, J2, JJ, JL1, JL2, JLEV, JLON, JX, JY
+INTEGER_M :: I0, IER, ISIGN, IU, J, J1, J2, JJ, JL1, JL2, JLEV, JLON, JX, JY
 
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LL2D, LL2TLFFX, LL2TLNOANT, LL3TLSLI, LLN2HYD
+!     LOCAL LOGICAL:
+LOGICAL :: LL2D
+LOGICAL :: LL2TLFFX
+LOGICAL :: LL2TLNOANT
+LOGICAL :: LL3TLSLI
+LOGICAL :: LLN2HYD
+LOGICAL :: LLP
+LOGICAL :: LLRADVTOROX
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZC, ZDET, ZDGMRPC, ZEPS, ZGMRA0, ZGMRA1,&
-          &ZGMRA2, ZLSSL, ZNEXPDHV, ZSTRETEN, ZSTRETEX, &
+          &ZGMRA2, ZLSSL, ZNEXPDHV, ZSTEP, ZSTRETEN, ZSTRETEX, &
           &ZSUM, ZTES, ZZS
+
+#include "namdyn.h"
 
 !     ------------------------------------------------------------------
 
@@ -729,15 +742,20 @@ ENDIF
 
 RHYDR0=_ONE_
 NDLNPR=0
+NRUBC=0
 IF (LRUBC) THEN
   RTEMRB=280._JPRB
   SITRUB=_ZERO_
   SIPRUB=_ZERO_
   NDLNPR=1
+  NRUBC=1
 ENDIF
 IF (NOPGMR == 2) THEN
   RSTRETE=-999._JPRB
 ENDIF
+
+VCFLTORO=_HALF_
+RWTORO=_ONE_
 
 !*       1.7 Physical fields for animation.
 
@@ -780,12 +798,19 @@ IF (.NOT.LFROG) THEN
   RKROMA=_ZERO_
 ENDIF
 
+IF (NCONF/100 == 1 .AND. LJCDFI) THEN
+  IF (TSTEP /= RTDFI .OR. NSTOP /= 2*NSTDFI) THEN
+    WRITE(KULOUT,*) ' INCONSISTENCY BETWEEN FILTER AND ASSIMILATION SPANS'
+    WRITE(KULOUT,*) RTDFI,2*NSTDFI,' VERSUS ',TSTEP,NSTOP
+    CALL ABOR1('SUDYN: PB WITH NAMDFI AND NAMDYN FOR JC-DFI')
+  ENDIF
+ENDIF
+
 IF (LL2D) THEN
 
 !       * N[X]LAG out of bounds?
   IF ((NVLAG /= 1).AND.(NVLAG /= 2).AND.(NVLAG /= 3).AND.(NVLAG /= -2)) THEN
     WRITE(KULOUT,*) '2D MODEL. NVLAG MUST BE -2 OR 1 OR 2 OR 3.'
-    CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
   IF ((NVLAG == -2).AND.LTWOTL) THEN
     WRITE(KULOUT,*) '2D MODEL. 2TLSL NOT CODED FOR NVLAG=-2.'
@@ -881,6 +906,15 @@ ELSE
     WRITE(NULOUT,*) 'LVENIN ONLY WORKS FOR HYDROSTATIC MODEL'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
+!       * Use LRDAORG=T when not coded?
+  IF (LRDAORG.AND..NOT.LSETTLS) THEN
+    WRITE(NULOUT,*) 'LRDAORG ONLY WORKS FOR LSETTLS'
+    CALL ABOR1('SUDYN: ABOR1 CALLED')
+  ENDIF
+  IF (LRDAORG.AND..NOT.LEVGO) THEN
+    WRITE(NULOUT,*) 'LRDAORG ONLY WORKS FOR LEVGO'
+    CALL ABOR1('SUDYN: ABOR1 CALLED')
+  ENDIF
 !       *  Proper use of LADVF/LIMPF?
   IF (LADVF.AND.LIMPF) THEN
     WRITE(NULOUT,*) 'LADVF and LIMPF CANNOT BOTH BE TRUE.'
@@ -946,12 +980,15 @@ ELSE
 
 ENDIF
 
-!     Check settings of XIDT.
+!     Check settings of BETADT and XIDT.
 !     Reset VESL to zero when XIDT is non zero.
+!     Reset BETADT to 1 for SL2TL if a value different from 1 has been
+!      specified in the namelist.
 IF (LL2D) THEN
   XIDT=_ZERO_
 ELSE
   IF (LSLAG.AND.LTWOTL) THEN
+    BETADT=_ONE_
     IF (XIDT > _ZERO_) THEN
       WRITE(NULOUT,*) ' SUDYN: NON-ZERO XIDT IS REQUESTED,',&
        &' SO VESL IS RESET TO ZERO.'
@@ -970,7 +1007,7 @@ ENDIF
 !     Check L2TLFF and reset if necessary:
 !     Refined computation of 2*Omega*Vec*r can be activated only if:
 !      - 3TL SLI scheme, LADVF=.T., LCORAN=.T. or
-!        2TL SL scheme, LADVF=.T., LCORAN=.T., 
+!        2TL SL scheme, LADVF=.T., LCORAN=.T.,
 !      - NWLAG=3.
 
 LL2TLFFX=L2TLFF.AND.LADVF.AND.LCORAN
@@ -980,6 +1017,22 @@ IF ((LL3TLSLI.OR.LL2TLNOANT).AND.(NWLAG == 3).AND.LL2TLFFX) THEN
   L2TLFF=.TRUE.
 ELSE
   L2TLFF=.FALSE.
+ENDIF
+
+!     Check LRADVTORO and reset if necessary:
+!     Refined computation of origin point + residual horizontal advection
+!     can be activated only if:
+!      - 3TL SLI scheme, LADVF=.T., LCORAN=.T., L2TLFF=.T., or
+!        2TL SL scheme, LADVF=.T., LCORAN=.T., L2TLFF=.T.
+!      - NWLAG=3.
+
+LLRADVTOROX=LRADVTORO.AND.LADVF.AND.LCORAN.AND.L2TLFF
+LL3TLSLI=LSLAG.AND.(.NOT.LTWOTL).AND.(.NOT.LVENIN)
+LL2TLNOANT=LSLAG.AND.LTWOTL
+IF((LL3TLSLI.OR.LL2TLNOANT).AND.(NWLAG == 3).AND.LLRADVTOROX) THEN
+  LRADVTORO=.TRUE.
+ELSE
+  LRADVTORO=.FALSE.
 ENDIF
 
 IF(NLOSP == 1)THEN
@@ -1030,6 +1083,9 @@ IF (LRUBC) THEN
     WRITE(KULOUT,*)'is needed NDLNPR=1, NSITER=1'
     CALL ABOR1('SUDYN: ABOR1 CALLED')
   ENDIF
+  NRUBC=MAX(1,MIN(2,NRUBC))
+ELSE
+  NRUBC=0
 ENDIF
 IF (.NOT.LEVGO) THEN
   RCMSLP0=_ZERO_
@@ -1172,6 +1228,10 @@ IF (LRUBC) THEN
   WRITE(UNIT=KULOUT,FMT='('' SITRUB= '',E10.4)') SITRUB
   WRITE(UNIT=KULOUT,FMT='('' SIPRUB= '',E10.4)') SIPRUB
 ENDIF
+WRITE(UNIT=KULOUT,FMT='('' NRUBC = '',I1)') NRUBC
+WRITE(UNIT=KULOUT,FMT='('' VCFLTORO ='',E14.8)') VCFLTORO
+WRITE(UNIT=KULOUT,FMT='('' RWTORO ='',E14.8)') RWTORO
+WRITE(UNIT=KULOUT,FMT='('' Definite value of LRADVTORO = '',L2)')LRADVTORO
 
 !     ------------------------------------------------------------------
 
@@ -1209,7 +1269,7 @@ IF(NFLEVG > 1) THEN
   ENDIF
   DO J=1,NFLEVG
     WRITE(UNIT=KULOUT,FMT='('' JLEV = '',I3.3,&
-     &'' SITLAF = '',E14.8,'' SIDPHI = '',E14.8)') &
+     &'' SITLAF = '',E14.8,'' SIDPHI = '',E14.8)')&
      &J,SITLAF(J),SIDPHI(J)
   ENDDO
 
@@ -1496,6 +1556,32 @@ IF((NCONF/100==1).AND.(.NOT.LSIMOB).AND.(.NOT.LSTABAL)&
     S2ETA(J1)=S2ETA(J1)/ZLSSL
   ENDDO
 
+ENDIF
+
+!     ------------------------------------------------------------------
+!
+!*       8.0   MAXIMUM WIND FOR OPTION 'LRADVTORO'.
+!              ------------------------------------
+
+IF (LRADVTORO) THEN
+! ??? VMAXTORO: Formula at least valid for spherical geometry.
+!     Correct formula of CFL to be provided for ALADIN by ALADIN staff
+!     in this routine or in SUEDYN.
+  LLP = NPRINTLEV >= 1.OR. LALLOPR
+  IU = NULOUT
+  ALLOCATE(VMAXTORO(NBDYSZ))
+  IF(LLP)WRITE(IU,9990) 'VMAXTORO ',SIZE(VMAXTORO),SHAPE(VMAXTORO)
+  ZSTEP=MAX(1.E-12_JPRB,ABS(TSTEP))
+  VMAXTORO(1:NBDYSZ)=&
+   &(VCFLTORO*RA)/(GM(1:NBDYSZ)*ZSTEP*SQRT(REAL(NSMAX*(NSMAX+1),JPRB)))
+ENDIF
+
+!     ------------------------------------------------------------------
+!                                                     -1
+!*       9.0   INITIALIZE SPONGE                          
+!              -------------------------------------------------
+IF(NFLEVG > 1) THEN
+  CALL SUPONG
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -39,8 +39,21 @@ C*    Overflowing values are truncated, with a message on the listing.
 C*
 C********************************************************************
 C
-      SAVE ZEPS
+#include "precision.h"
+C
+      INTEGER KEXP, KMANT
+C
+      REAL (KIND=JPDBLR) PFVAL
+C
+      INTEGER IEXP
+C
+      REAL (KIND=JPDBLR) ZEPS, ZREF, ZC16
+C
+      INTRINSIC ABS, LOG, MAX, MIN
+C
+      SAVE ZEPS, ZC16
       DATA ZEPS / 1.E-12 /
+      DATA ZC16 / 16. /
 C
 C
 C
@@ -56,8 +69,8 @@ C
       IF (ZREF.EQ.0.0) THEN
         KEXP = 0
       ELSE
-        IEXP = INT ( ( ALOG(ZREF)/ALOG(16.0) + 65. ) +ZEPS )
-        KEXP= MAX0 (0, MIN0 (127,IEXP))
+        IEXP = INT ( ( LOG(ZREF)/LOG(ZC16) + 65. ) +ZEPS )
+        KEXP= MAX (0, MIN (127,IEXP))
       ENDIF
 C
 C
@@ -70,7 +83,7 @@ C     MANTISSA
 C
   201 CONTINUE
 C
-      KMANT = NINT (ZREF/16.0**(KEXP-70))
+      KMANT = NINT ( ZREF/(ZC16**(KEXP-70)) )
 C
       IF (KMANT.GE.2**24) THEN
 C

@@ -13,6 +13,7 @@ USE YOMMP    , ONLY : LPARALLEL,NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMLCZ   , ONLY : LJACDAV
+USE YOMFPCT0 , ONLY : NFPCT0
 
 #ifdef DOC
 
@@ -60,6 +61,8 @@ USE YOMLCZ   , ONLY : LJACDAV
 !        MPP Group: 95-10-01 Support for Distributed Memory version
 !        M. Deque : 97-06-01 New config 903
 !        D.Dent   : 97-10-01 add final timing reports
+!        R. El Khatib : 99-03-09 LFPART2=NFPCT0.EQ.0
+!        F.Taillefer: 99-07-15 new config 931
 !     ------------------------------------------------------------------
 #endif
 
@@ -86,7 +89,7 @@ INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
-INTEGER_M :: GETHWM
+INTEGER_M, EXTERNAL :: GETHWM
 
 CHARACTER*9 CDCONF
 
@@ -102,7 +105,11 @@ IF(LLFIRSTCALL) THEN
   LLFIRSTCALL = .FALSE.
 ENDIF
 
-!*       1.1   Setups up to and including main array allocations
+!*       1.1   Control post-processing
+
+LFPART2=NFPCT0 == 0
+
+!*       1.2   Setups up to and including main array allocations
 
 CALL SU0YOMA
 
@@ -191,6 +198,8 @@ ELSEIF(ICONFI == 9)THEN
       CALL INCLI0
     ELSEIF (NCONF == 903) THEN
       CALL CPREP5
+    ELSEIF (NCONF == 931) THEN
+      CALL INCLITC
     ELSE
       CALL CPREP1
     ENDIF

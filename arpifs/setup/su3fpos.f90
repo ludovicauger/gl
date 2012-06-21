@@ -71,6 +71,7 @@ USE YOMFPEZO , ONLY : EFPGM    ,EFPNORX  ,EFPNORY
 !        G. Radnoti: 98-09-07 deallocation of ezone arrays 
 !            of map-factor and compass
 !        98-10-16 R. El Khatib : no more interpolations below surfpbuf
+!        99-08-27 D. Giard : remove useless arg. IBINL for suwfpbuf
 !     ------------------------------------------------------------------
 #endif
 
@@ -131,7 +132,7 @@ IF (NWFPOS > 0) THEN
      &ILA,ILON,ILONN,ILOS,ILOSS,&
      &ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
   ENDIF
-  CALL SUWFPBUF(IBINL,ILA,ILON,ILONN,ILOS,ILOSS,ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
+  CALL SUWFPBUF(ILA,ILON,ILONN,ILOS,ILOSS,ZDLAT,ZDLO,ZDLO1,ZDLO2,ZDLO3)
 ENDIF
 
 !     ------------------------------------------------------------------

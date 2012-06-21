@@ -45,6 +45,7 @@ SUBROUTINE EFLTRGAD
 !        Original:  97:05:15
 !        Modified:  97:11:13  A. Horanyi phasing with ARPEGE
 !                   98-12-14 C.Fischer add reset to 0 for m=0 or n=0
+!                   99-07-19 D.Giard LINITER moved from YOMNMIA to YOMINI
 
 !     ------------------------------------------------------------------
 
@@ -55,7 +56,8 @@ USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YEMLAP   , ONLY : NESM0    ,NCPL4M   ,NESM0G   ,NESPZERO
 USE YOMJG    , ONLY : LSUBFG   ,NFGGRAV  ,EPSBALM  ,EPSBALW
-USE YOMNMIA  , ONLY : NVMODJB  ,NVMODJBPP,LTIDEDG  ,LINITER  ,&
+USE YOMINI   , ONLY : LINITER
+USE YOMNMIA  , ONLY : NVMODJB  ,NVMODJBPP,LTIDEDG  ,&
             &LNPROJ   ,LRPROJ   ,LGPROJ   ,LFLTBAL  ,LIFILT
 USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMOJB
 

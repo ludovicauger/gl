@@ -54,24 +54,30 @@ SUBROUTINE IOPACK(CDCONF)
 !        Modified 97-05-23 L. Dragulanescu : ALADIN 3DVAR
 !        Modified 98-09-24 C. Fischer+C. Soci: read traj in core if NTRAJE=0
 !        Modified 98-10-14 R. El Khatib Full-POS Aladin extension zone
+!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!        Modified 99-01-11 R. El Khatib Remove wrsfpmio (old-fashionned) ;
+!                                       EZOBUF allocated/released here
+!                                       FPEZO2H called with CDCONF
+!                                       Simplify fullpos control
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LCRAYPVP ,&
-            &LFDBOP   ,LGRBOP   ,LOBSC1   ,LOBSREF  ,LELAM    ,&
-            &LRPLANE  ,LWRTC    ,LTRAJ    ,LMESSP
+USE YOMCT0   , ONLY : LARPEGEF ,NCONF    ,NSTOP    ,LCRAYPVP ,&
+            &LFDBOP   ,LOBSC1   ,LOBSREF ,LELAM    ,LRPLANE  ,&
+            &LWRTC    ,LTRAJ    ,LMESSP  ,LWRTCFOU
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT1   , ONLY : NTRAJE
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVAR   , ONLY : NSIM4D
 USE YOMVRTL  , ONLY : LTLINT
-USE YOMFPC   , ONLY : CFPFMT   ,LFPSPEC
 USE YOMVFP   , ONLY : LARCHFP
+USE YOMFPC   , ONLY : CFPFMT
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMSENS  , ONLY : NJROPT
 USE YOMVAR   , ONLY : LTRREF
 USE YOMFPG   , ONLY : LFPEZO
+USE YOMFPEZO , ONLY : EZOBUF   ,NLENEDFPBL
 
 IMPLICIT NONE
 
@@ -148,7 +154,7 @@ IF(LLB) THEN
     ENDIF
   ELSE
     IF(LOBSC1.OR.LLUPTRA) THEN
-      IF(LARCHFP) THEN
+      IF (LARCHFP) THEN
         CALL RDFPINC
       ELSE
         CALL RDTTL(CDCONF)
@@ -251,37 +257,31 @@ ENDIF
 
 
 IF(LLHS) THEN
-  IF (LGRBOP) THEN
-    IF ((CFPFMT == 'MODEL').AND..NOT.LFDBOP.AND.LFPART2) THEN
-      CALL WRMLFP(CDCONF)
+  IF (.NOT.LARPEGEF) THEN
+    IF (CDCONF == 'E') THEN
+      CALL WRPLFP(CDCONF)
+    ELSEIF (CDCONF == 'Y') THEN
+      CALL WRPVLFP(CDCONF)
+    ELSEIF (CDCONF == 'M') THEN
+      CALL WRTHLFP(CDCONF)
     ELSE
-      IF( CDCONF == 'E'.AND..NOT.LFPSPEC) THEN
-        CALL WRPLFP(CDCONF)
-      ELSEIF( CDCONF == 'Y'.AND..NOT.LFPSPEC) THEN
-        CALL WRPVLFP(CDCONF)
-      ELSEIF( CDCONF == 'M'.AND..NOT.LFPSPEC) THEN
-        CALL WRTHLFP(CDCONF)
-      ELSEIF( ((CDCONF == 'Z').OR.(CDCONF == 'U')).AND..NOT.LFPSPEC ) THEN
-        CALL WRMLFP(CDCONF)
-      ELSE
-        CALL WRMLFP(CDCONF)
-      ENDIF
+      CALL WRMLFP(CDCONF)
     ENDIF
   ELSE
     IF (CFPFMT == 'MODEL') THEN
       IF (LRPLANE) THEN
         CALL ESPFP
       ENDIF
-      IF(LARCHFP) THEN
-        CALL WRSFPMIO(CDCONF)
-      ELSE
-        CALL WRSFP(CDCONF)
-      ENDIF
+      CALL WRSFP(CDCONF)
     ELSE
       IF (LFPEZO) THEN
-        CALL FPEZO2H('D')
+        ALLOCATE(EZOBUF(NLENEDFPBL))
+        CALL FPEZO2H(CDCONF)
       ENDIF
       CALL WRHFP(CDCONF)
+      IF (LFPEZO) THEN
+        DEALLOCATE(EZOBUF)
+      ENDIF
     ENDIF
   ENDIF
 ENDIF
@@ -320,10 +320,17 @@ ENDIF
 !*       9.  WRITE DATA FOR SIMPLIFIED RADIATION SCHEME
 
 
-IF (LWRTC.AND.NSTEP == 1) THEN
+! * storage in spectral coefficients.
+IF (LWRTC.AND.NSTEP == 2) THEN
   CALL WRMLPPTC
 ELSE
   LWRTC=.FALSE.
+ENDIF
+
+! * storage in Fourier coefficients.
+IF (LWRTCFOU.AND.NSTEP == 2) THEN
+  CALL WRTCFOU
+  LWRTCFOU=.FALSE.
 ENDIF
 
 CALL GSTATS(11,1)

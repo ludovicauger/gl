@@ -49,16 +49,13 @@ USE YOMIOS   , ONLY : NIOSPEC
 
 IMPLICIT NONE
 
-INTEGER_M :: LOC
-
-DATA LLFIRST /.TRUE./
-
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IB, IBUFLEN, ILEN, IMAXRECS, INUMB, IREC, IUSERS, IZBUFF
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLFIRST
 
+DATA LLFIRST /.TRUE./
 
 !     ------------------------------------------------------------------
 

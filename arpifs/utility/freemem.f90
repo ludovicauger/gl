@@ -45,6 +45,7 @@ USE YOMCT0   , ONLY : LELAM
 !        Original : 95-09-28
 !        Modified : 96-01-09 R. El Khatib (deallocate arrays used in Aladin)
 !        Modified : 97-06-17 K. YESSAD (add missing deallocations).
+!        Modified : 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !     ------------------------------------------------------------------
 #endif
 
@@ -113,7 +114,12 @@ CALL DEALMOD
 
 CALL DEALNMI
 
-!*       13.    RELEASE SPACE ALLOCATED FOR ALADIN
+!*       13.   RELEASE ARRAYS USED SLOW FOURIER TRANSFORMS OF 'TC' COEFFICIENTS.
+!              -----------------------------------------------------------------
+
+CALL DEALTC
+
+!*       14.    RELEASE SPACE ALLOCATED FOR ALADIN
 !               ----------------------------------
 
 IF (LELAM) CALL DEELLO

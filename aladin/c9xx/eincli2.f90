@@ -4,11 +4,13 @@ SUBROUTINE EINCLI2
 #include "tsmbkind.h"
 
 USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
-            &NTPMER   ,NTPGLA   ,SMASK    ,SMANQ    ,SVEG     ,&
-            &SFCZ0    ,SALBN    ,SALBX    ,SALBM    ,SALBG    ,&
-            &SALBB    ,SEMIN    ,SEMIX    ,SEMIM    ,SEMIG    ,&
-            &SEMIB    ,SDEPN    ,SDEPX    ,SARGN    ,SARGX    ,&
-            &SSABN    ,SSABX    ,SZZ0M    ,SZZ0B    ,SZZ0U
+           &NTPMER   ,NTPGLA   ,NTPDES   ,SMASK    ,SMANQ    ,&
+           &SVEG     ,SFCZ0    ,SALBN    ,SALBX    ,SALBM    ,&
+           &SALBG    ,SALBB    ,SALBD    ,SEMIN    ,SEMIX    ,&
+           &SEMIM    ,SEMIG    ,SEMIB    ,SEMID    ,SDEPN    ,&
+           &SDEPX    ,SDEPD    ,SARGN    ,SARGX    ,SARGD    ,&
+           &SSABN    ,SSABX    ,SSABD    ,SZZ0M    ,SZZ0B    ,&
+           &SZZ0U    ,SZZ0D
 USE YOMCST   , ONLY : RG
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
 USE YEMGEO   , ONLY : EDELX    ,EDELY
@@ -83,7 +85,7 @@ USE YOMPHY   , ONLY : LSOLV
 !     EGEO923
 !     EINTER8
 !     EINTER10
-!     EBIEN
+!     EBICLI (previously EBIEN)
 !     ELECI
 !     FA-LFI package (FAITOU,LFILAF,FAIENC,FAIRME)
 
@@ -103,6 +105,7 @@ USE YOMPHY   , ONLY : LSOLV
 !     P. Le Moigne 98-05-14 : new way of reading binary data.
 !     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
 !                     the new EBICLI subroutine for biperiodicisation & writing
+!     D. Giard 99-07-02 case of hardly any land
 
 #endif
 
@@ -124,21 +127,17 @@ INTEGER_M :: JPNFIX
 INTEGER_M :: JPTYVE
 
 PARAMETER(JPTYVE=4,JPNFIX=8,JPNF=MAX(JPTYVE,4),JPBX=2,JPBY=2)
-!----------------------------------------------------------------------
-! INCLUDES
-!----------------------------------------------------------------------
-!----------------------------------------------------------------------
-! LOCALS
-!----------------------------------------------------------------------
+
+!     LOCALS ARRAYS
 REAL_B,ALLOCATABLE :: ZFLD (:,:,:),ZITP(:)
 REAL_B,ALLOCATABLE :: ZAUX1(:),ZAUX2(:),ZAUX3(:)
 ! Final grid arrays (C+I)
 REAL_B :: ZRES((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),-1:JPNFIX)
 REAL_B :: ZCMP((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNF)&
-    &,ZCMS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNF)&
-    &,ZIVD((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-    &,ZIVS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
-    &,ZLS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
+        &,ZCMS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1),JPNF)&
+        &,ZIVD((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
+        &,ZIVS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))&
+        &,ZLS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
 ! Writing arrays (C+I+E)
 REAL_B :: ZEXT(NDGL*NDLON,0:JPNFIX+2)
 
@@ -153,7 +152,7 @@ INTEGER_M :: IARI, IARP, ICO, IDATX, IDATY, IFLD, IINF,&
              &IK, IMES, IMSK, IMSKI, IMSKR, INDEX1, INDEX2, &
              &INIV, INUM, IREP, ITFING, ITM, ITP, IV, IVD, &
              &IVN, IVS, IX, IXFING, IY, IYFING, IZ, J, &
-             &JC, JJ, JK, JT, JX, JY
+             &JC, JJ, JK, JT, JX, JY, IC
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCOSP, LLIMST
@@ -250,11 +249,9 @@ CALL FAITOU(IREP,INUM,.TRUE.,CLNOMF,'OLD',.TRUE.,LLIMST,&
             &IMES,IARP,IARI,CLNOMC)
 
 ! Control CADRE compatibility:
-
 CALL CCHIEN(CLNOMC,INUM,IINF)
 
 ! Reload the 2 needed fields: on C+I domain only
-
 DO J=-1,0
   CALL ELECI(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),NULOUT)
 ENDDO
@@ -263,11 +260,9 @@ DO J=1,ITFING
 ENDDO
 
 ! Reload land-sea mask on C+I+E domain for EBICLI
-
 CALL FACILE(IREP,INUM,CLPREF(0),INIV,CLSUFF(0),ZEXT(1,0),LLCOSP)
 
 ! Case of OLD_FASHIONED stuff
-
 IF (.NOT. LSOLV) THEN
   DO J=5,6
     CALL ELECI(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),NULOUT)
@@ -332,8 +327,7 @@ CLOSE(11)
 
 IFLD=JPTYVE
 CALL EINTER8(ZFLD(1,1,1),IDATY,IDATX,IFLD,ZCMP(1,1),&
-            &IYFING, IXFING, ITFING, EDELX, EDELY,&
-            &NPINT, ICO, NULOUT)
+            &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
 !     2.4 Deallocate temporary space
 
@@ -376,20 +370,25 @@ DO J=1,ITFING
 ! Land / -> research of a neighbour if
 ! No dominant type (0) or dominant type is 1 and no secondary type (0)
   IF (IVD == 0) THEN
+    IC=0
     IX=1
     IY=J+1
     IK=MAX(1,MIN(ITFING,IY))
     IVN=NINT(ZIVD(IK))
     262 IF ((IVN /= NTPMER).AND.(IVN /= 0)) GO TO 263
+    IC=IC+1
+    IF (IC > ITFING) GO TO 264
     IX=SIGN(IABS(IX)+1,-IX)
     IY=IY+IX
     IK=MAX(1,MIN(ITFING,IY))
     IVN=NINT(ZIVD(IK))
     GOTO 262
     263 IVD=IVN
-    WRITE(NULOUT,FMT='(&
-     &'' DOMINANT TYPE OF VEGET. FORCED TO'',I2,'', J='',I6)') IVD,&
-     &J
+! Desert taken as default value if the search is unsuccessful
+    264 IF (IVD == 0) IVD=NTPDES
+    WRITE(NULOUT,FMT=&
+     &'('' DOMINANT TYPE OF VEGET. FORCED TO'',I2,'', J='',I6)')&
+     &IVD,J
   ENDIF
   ZIVD(J)=REAL(IVD,JPRB)
 ENDDO
@@ -398,7 +397,6 @@ ENDDO
 
 DO J=1,ITFING
   ZRES(J,1)=ZIVD(J)
-!     WRITE (UNIT=NULOUT,FMT='(''ZRES('',I6,'',1)='',F5.2)') J,ZRES(J,1)
 ENDDO
 
 !     2.9 Compute globally dominant land use type; recycle array zivd for this
@@ -419,7 +417,7 @@ DO JT=1,JPTYVE
     ZD=ZIVD(JT)
   Endif
 ENDDO
-WRITE(NULOUT,*) 'Globally dominant land use is ',IVD
+WRITE(NULOUT,*) 'GLOBALLY DOMINANT LAND USE IS ',IVD
 
 ! Now this type IVD has to be used to fill the Extension zone
 
@@ -497,29 +495,23 @@ ENDDO
 !     3.4 Interpolate mask and fields
 
 !  No mask in the global dataset : interpolation of data without mask
-
 IF (IMSK == 0) THEN
   WRITE(NULOUT,'('' NO MASK FOR BARE GROUND ALBEDO AND EMISSIVITY !'')')
   IFLD=2
   CALL EINTER8(ZFLD(1,1,2),IDATY,IDATX,IFLD,ZCMP(1,2),&
-   &IYFING, IXFING, ITFING, EDELX, EDELY,&
-   &NPINT, ICO, NULOUT)
+              &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
 !  Only missing data
-
 ELSEIF (IMSK == NDATX*NDATY) THEN
   CALL ABOR1(' EINCLI2 : ALBEDO OR EMISSIVITY MISSING !')
 
 !  Standard case : interpolation of mask
-
 ELSE
   IFLD=1
   CALL EINTER8(ZFLD(1,1,1),IDATY,IDATX,IFLD,ZCMP(1,1),&
-   &IYFING, IXFING, ITFING, EDELX, EDELY,&
-   &NPINT, ICO, NULOUT)
+              &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
 !  Intersection between mask and domain
-
   IMSKR=0
   IMSKI=0
   DO J=1,ITFING
@@ -528,28 +520,29 @@ ELSE
   ENDDO
 
 !  No mask over the ALADIN domain : interpolation of data without mask
-
   IF (IMSKR == 0) THEN
-    WRITE(NULOUT,'(&
-     &'' NO EFFECTIVE MASK - BARE GROUND ALBEDO AND EMISSIVITY'')')
+    WRITE(NULOUT,&
+     &'('' NO EFFECTIVE MASK - BARE GROUND ALBEDO AND EMISSIVITY'')')
     IFLD=2
     CALL EINTER8(ZFLD(1,1,2),IDATY,IDATX,IFLD,ZCMP(1,2),&
-     &IYFING, IXFING, ITFING, EDELX, EDELY,&
-     &NPINT, ICO, NULOUT)
+                &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
-!  No available data over the ALADIN domain
-
+!  No available data over the ALADIN domain : default values (desert) used
   ELSEIF (IMSKI == ITFING) THEN
-    CALL ABOR1(' EINCLI2 : ALBEDO AND EMISSIVITY NOT AVAILABLE !')
+    WRITE(NULOUT,'('' ALBEDO AND EMISSIVITY NOT AVAILABLE !'')')
+    DO J=1,ITFING
+      ZCMP(J,2)= SALBD
+      ZCMS(J,2)= SALBD
+      ZCMP(J,3)= SEMID
+      ZCMS(J,3)= SEMID
+    ENDDO
 
 !  Standard case : interpolation of data with a mask
-
   ELSE
     IFLD=2
-    CALL EINTER10(ZFLD(1,1,2),IDATY,IDATX,IFLD,ZCMP(1,2),&
-     &ZCMS(1,2),IYFING, IXFING, ITFING, EDELX, EDELY,&
-     &NPINT, ICO, NULOUT,&
-     &ZFLD(1,1,1),ZCMP(1,1),ZLS,ZCMS(1,1),SMASK)
+    CALL EINTER10(ZFLD(1,1,2),IDATY,IDATX,IFLD,ZCMP(1,2),ZCMS(1,2),&
+                 &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT,&
+                 &ZFLD(1,1,1),ZCMP(1,1),ZLS,ZCMS(1,1),SMASK)
   ENDIF
 ENDIF
 
@@ -631,14 +624,11 @@ ENDDO
 !     4.4 Interpolate mask and fields
 
 !  Interpolation of mask
-
 IFLD=1
 CALL EINTER8(ZFLD(1,1,1),IDATY,IDATX,IFLD,ZCMP(1,1),&
-            &IYFING, IXFING, ITFING, EDELX, EDELY,&
-            &NPINT, ICO, NULOUT)
+            &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
 !  Intersection between mask and domain
-
 IMSKR=0
 IMSKI=0
 DO J=1,ITFING
@@ -647,27 +637,31 @@ DO J=1,ITFING
 ENDDO
 
 !  No mask over the ALADIN domain : interpolation of data without mask
-
 IF (IMSKR == 0) THEN
   WRITE(NULOUT,'('' NO EFFECTIVE MASK - SOIL DEPTH AND TEXTURE'')')
   IFLD=3
   CALL EINTER8(ZFLD(1,1,2),IDATY,IDATX,IFLD,ZCMP(1,2),&
-   &IYFING, IXFING, ITFING, EDELX, EDELY,&
-   &NPINT, ICO, NULOUT)
+              &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
-!  No available data over the ALADIN domain
+!  No available data over the ALADIN domain : default values (desert) used
 
 ELSEIF (IMSKI == ITFING) THEN
-  CALL ABOR1(' EINCLI2 : SOIL DEPTH AND TEXTURE NOT AVAILABLE !')
+    WRITE(NULOUT,'('' SOIL DEPTH AND TEXTURE NOT AVAILABLE !'')')
+    DO J=1,ITFING
+      ZCMP(J,2)= SDEPD
+      ZCMS(J,2)= SDEPD
+      ZCMP(J,3)= SARGD
+      ZCMS(J,3)= SARGD
+      ZCMP(J,4)= SSABD
+      ZCMS(J,4)= SSABD
+    ENDDO
 
 !  Standard case : interpolation of data with a mask
-
 ELSE
   IFLD=3
   CALL EINTER10(ZFLD(1,1,2),IDATY,IDATX,IFLD,ZCMP(1,2),ZCMS(1,2),&
-   &IYFING, IXFING, ITFING, EDELX, EDELY,&
-   &NPINT, ICO, NULOUT,&
-   &ZFLD(1,1,1),ZCMP(1,1),ZLS,ZCMS(1,1),SMASK)
+               &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT,&
+               &ZFLD(1,1,1),ZCMP(1,1),ZLS,ZCMS(1,1),SMASK)
 ENDIF
 
 !     4.5 Deallocate temporary space
@@ -754,14 +748,11 @@ ENDDO
 !     5.4 Interpolate masks and fields
 
 !  Interpolation of mask for vegetation cover
-
 IFLD=1
 CALL EINTER8(ZFLD(1,1,1),IDATY,IDATX,IFLD,ZCMP(1,1),&
-            &IYFING, IXFING, ITFING, EDELX, EDELY,&
-            &NPINT, ICO, NULOUT)
+            &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
 !  Intersection between mask and domain
-
 IMSKR=0
 IMSKI=0
 DO J=1,ITFING
@@ -770,38 +761,34 @@ DO J=1,ITFING
 ENDDO
 
 !  No mask over the ALADIN domain : interpolation of data without mask
-
 IF (IMSKR == 0) THEN
   WRITE(NULOUT,'('' NO EFFECTIVE MASK - VEGETATION COVER'')')
   IFLD=1
   CALL EINTER8(ZFLD(1,1,2),IDATY,IDATX,IFLD,ZCMP(1,2),&
-   &IYFING, IXFING, ITFING, EDELX, EDELY,&
-   &NPINT, ICO, NULOUT)
+              &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
-!  No available data over the ALADIN domain
-
+!  No available data over the ALADIN domain : default values (desert) used
 ELSEIF (IMSKI == ITFING) THEN
-  CALL ABOR1(' EINCLI2 : VEGETATION COVER NOT AVAILABLE !')
+    WRITE(NULOUT,'('' VEGETATION COVER NOT AVAILABLE !'')')
+    DO J=1,ITFING
+      ZCMP(J,2)= _ZERO_
+      ZCMS(J,2)= _ZERO_
+    ENDDO
 
 !  Standard case : interpolation of data with a mask
-
 ELSE
   IFLD=1
   CALL EINTER10(ZFLD(1,1,2),IDATY,IDATX,IFLD,ZCMP(1,2),ZCMS(1,2),&
-   &IYFING, IXFING, ITFING, EDELX, EDELY,&
-   &NPINT, ICO, NULOUT,&
-   &ZFLD(1,1,1),ZCMP(1,1),ZLS,ZCMS(1,1),SMASK)
+               &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT,&
+               &ZFLD(1,1,1),ZCMP(1,1),ZLS,ZCMS(1,1),SMASK)
 ENDIF
 
 !  Interpolation of mask for vegetation characteristics
-
 IFLD=1
 CALL EINTER8(ZFLD(1,1,3),IDATY,IDATX,IFLD,ZCMP(1,3),&
-            &IYFING, IXFING, ITFING, EDELX, EDELY,&
-            &NPINT, ICO, NULOUT)
+            &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
 !  Intersection between mask and domain
-
 IMSKR=0
 IMSKI=0
 DO J=1,ITFING
@@ -810,27 +797,31 @@ DO J=1,ITFING
 ENDDO
 
 !  No mask over the ALADIN domain : interpolation of data without mask
-
 IF (IMSKR == 0) THEN
   WRITE(NULOUT,'('' NO EFFECTIVE MASK - VEGETATION CHARACTERISTICS'')')
   IFLD=1
   CALL EINTER8(ZFLD(1,1,4),IDATY,IDATX,IFLD,ZCMP(1,4),&
-   &IYFING, IXFING, ITFING, EDELX, EDELY,&
-   &NPINT, ICO, NULOUT)
+              &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT)
 
-!  No available data over the ALADIN domain
-
+!  No available data over the ALADIN domain : default values (desert) used
 ELSEIF (IMSKI == ITFING) THEN
-  CALL ABOR1(' EINCLI2 : VEG. CHARACTERISTICS NOT AVAILABLE !')
+    WRITE(NULOUT,'('' VEG. CHARACTERISTICS NOT AVAILABLE !'')')
+    IF (LSOLV) THEN
+      ZD=SDEPD
+    ELSE
+      ZD=SZZ0D
+    ENDIF
+    DO J=1,ITFING
+      ZCMP(J,4)= ZD
+      ZCMS(J,4)= ZD
+    ENDDO
 
 !  Standard case : interpolation of data with a mask
-
 ELSE
   IFLD=1
   CALL EINTER10(ZFLD(1,1,4),IDATY,IDATX,IFLD,ZCMP(1,4),ZCMS(1,4),&
-   &IYFING, IXFING, ITFING, EDELX, EDELY,&
-   &NPINT, ICO, NULOUT,&
-   &ZFLD(1,1,3),ZCMP(1,3),ZLS,ZCMS(1,3),SMASK)
+               &IYFING,IXFING,ITFING,EDELX,EDELY,NPINT,ICO,NULOUT,&
+               &ZFLD(1,1,3),ZCMP(1,3),ZLS,ZCMS(1,3),SMASK)
 ENDIF
 
 !     5.5 Deallocate temporary space
@@ -877,6 +868,7 @@ ENDDO
 IF (LSOLV) THEN
   DO J=1,ITFING
     IV=NINT(ZRES(J,1))
+
 !  Sea or lake
     IF (IV == NTPMER) THEN
       ZRES(J,2)=SALBM
@@ -886,6 +878,7 @@ IF (LSOLV) THEN
       ZRES(J,6)=SSABN
       ZRES(J,7)=_ZERO_
       ZRES(J,8)=SDEPX
+
 !  Ice
     ELSEIF (IV == NTPGLA) THEN
       ZRES(J,2)=SALBG
@@ -895,6 +888,7 @@ IF (LSOLV) THEN
       ZRES(J,6)=SSABN
       ZRES(J,7)=_ZERO_
       ZRES(J,8)=SDEPN
+
 !  Land
     ELSEIF ( (IV > 0) .AND. (IV <= JPTYVE) ) THEN
       ZRES(J,2)=MAX(SALBN,MIN(SALBX,ZRES(J,2)))
@@ -907,6 +901,7 @@ IF (LSOLV) THEN
       ZRES(J,6)=ZZSAB/ZSUM
       ZRES(J,7)=ZRES(J,7)*ZRES(J,-1)
       ZRES(J,8)=MAX(SDEPN,MIN(ZRES(J,4),ZRES(J,8)))
+
     ELSE
       CALL ABOR1(' EINCLI2 : INVALID LAND USE TYPE ! -2-')
     ENDIF
@@ -917,6 +912,7 @@ IF (LSOLV) THEN
 ELSE
   ZFZ0=(SFCZ0*RG)**2
   DO J=1,ITFING
+
 !  Sea or lake
     IF ( NINT(ZRES(J,0)) == 0 ) THEN
       IF (ZRES(J,2) <= _HALF_*(SALBM+SALBB)) THEN
@@ -929,6 +925,7 @@ ELSE
         ZRES(J,5)=SZZ0B*RG
       ENDIF
       ZRES(J,7)=_ZERO_
+
 !  Land
     ELSEIF ( NINT(ZRES(J,0)) == 1 ) THEN
       ZRES(J,2)=MAX(SALBN,MIN(SALBX,ZRES(J,2)))
@@ -961,18 +958,8 @@ IF (LSOLV) THEN
     ZEXT(J,JPNFIX+2)=ZRES(J,7)
   ENDDO
 
-  CALL EBICLI(IFLD+1,INIVL(0),CLPREF(0),CLSUFF(0),INUM,&
-   &ZEXT(1,0),LLBIP(0),LLWRI(0))
-
-!*        CALL FAIENC(IREP,INUM,CLPREF(1),INIV,CLSUFF(1),ZEXT,LLCOSP)
-!*        DO J=2,JPNFIX
-!*          CALL EBIEN(IREP,INUM,CLPREF(J),INIV,CLSUFF(J),ZRES(1,J),
-!*     &               NULOUT)
-!*        ENDDO
-!*        CALL EBIEN(IREP,INUM,CLPREF( 9),INIV,CLSUFF( 9),ZRES(1,2),
-!*     &             NULOUT)
-!*        CALL EBIEN(IREP,INUM,CLPREF(10),INIV,CLSUFF(10),ZRES(1,7),
-!*     &             NULOUT)
+  CALL EBICLI(IFLD+1,INIVL(0),CLPREF(0),CLSUFF(0),INUM,ZEXT(1,0),&
+             &LLBIP(0),LLWRI(0))
 
 ! Old fields
 ELSE
@@ -990,16 +977,7 @@ ELSE
   CLSUFF(4)=CLSUFF(10)
 
   CALL EBICLI(IFLD+1,INIVL(0),CLPREF(0),CLSUFF(0),INUM,ZEXT(1,0),&
-   &LLBIP(0),LLWRI(0))
-
-!*        CALL EBIEN(IREP,INUM,CLPREF( 9),INIV,CLSUFF( 9),ZRES(1,2),
-!*     &             NULOUT)
-!*        CALL EBIEN(IREP,INUM,CLPREF( 3),INIV,CLSUFF( 3),ZRES(1,3),
-!*     &             NULOUT)
-!*        CALL EBIEN(IREP,INUM,CLPREF( 5),INIV,CLSUFF( 5),ZRES(1,5),
-!*     &             NULOUT)
-!*        CALL EBIEN(IREP,INUM,CLPREF(10),INIV,CLSUFF(10),ZRES(1,7),
-!*     &             NULOUT)
+             &LLBIP(0),LLWRI(0))
 
 ENDIF
 

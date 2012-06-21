@@ -1,10 +1,10 @@
 SUBROUTINE LAVABO(KPROMA,KPROMNH &
                  &,KSTART,KPROF,KFLEV,KFLSA,KFLEN,KFPASS &
                  &,KLOSP,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG &
-                 &,KVINTSL,LDNHDYN,LDVENIN,LD2TLFF1 &
+                 &,KVINTSL,LDDAORG,LDNHDYN,LDVENIN,LD2TLFF1 &
                  &,LDGPO3,LDADVL,LDADVI,LDADVA &
-                 &,PUL9,PVL9,PTL9,PQL9,PO3L9,PLL9,PIL9,PAL9,PCL9 &
-                 &,PSVL9 &
+                 &,PUL9,PVL9,PTL9,PDATL9,PQL9,PO3L9,PLL9,PIL9,PAL9 &
+                 &,PCL9,PDACL9,PSVL9 &
                  &,PSVDL9,PSPDL9,PYL9                           &
                  &,PUL0,PVL0,PTL0,PQL0,PCL0,PSVDL0,PSPDL0 &
                  &,PUZ9,PVZ9,PTZ9,PQZ9,PO3Z9,PLZ9,PIZ9,PAZ9 &
@@ -47,6 +47,8 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
 !          KVINTSL - type of vertical extrapolation:
 !                     1: no use of top and bottom quantities.
 !                     2: use of top and bottom quantities (not yet implemented).
+!          LDDAORG - .T.: doubly sp.averaged orography
+!                    .F.: no double sp.averaging of orography.
 !          LDNHDYN - Non-hydrostatic dynamics
 !          LDVENIN - .T.: non interpolating vertical scheme.
 !                    .F.: interpolating vertical scheme.
@@ -65,6 +67,8 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
 !                    origin point for the wind equation: V-component.
 !          PTL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the temperature equation.
+!          PDATL9  - corrective quantity to be interpolated at the
+!                    origin point for T-eqn. with doubly sp.averaged orography.
 !          PQL9    - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the humidity equation.
 !          PO3L9   - semi-lagrangian quantity to be interpolated at the
@@ -77,6 +81,9 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
 !                    origin point for the cloud fraction.
 !          PCL9    - 3D semi-lagrangian quantity to be interpolated at the
 !                    origin point for the continuity equation.
+!          PDACL9  - 3D corrective quantity to be interpolated at the
+!                    origin point for the continuity eqn. with doubly 
+!                    sp.averaged orography.
 !          PSVL9   - semi-lagrangian quantity to be interpolated at the
 !                    origin point for the passive scalar equations.
 !          PSVDL9  - semi-lagrangian quantity to be interpolated at the
@@ -207,6 +214,7 @@ SUBROUTINE LAVABO(KPROMA,KPROMNH &
 !         - removal of options requiring an anterior point.
 !        Modified 98-05-26 by E. Holm : Order of ozone changed in call
 !                                      and inside routine.
+!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !     ------------------------------------------------------------------
 #endif
 
@@ -232,6 +240,7 @@ INTEGER_M,INTENT(IN) ::  KQLAG
 INTEGER_M,INTENT(IN) ::  KSVDLAG
 INTEGER_M,INTENT(IN) ::  KSPDLAG
 INTEGER_M,INTENT(IN) ::  KVINTSL
+LOGICAL,INTENT(IN) ::  LDDAORG
 LOGICAL,INTENT(IN) ::  LDNHDYN
 LOGICAL,INTENT(IN) ::  LDVENIN
 LOGICAL,INTENT(IN) ::  LD2TLFF1
@@ -244,12 +253,14 @@ LOGICAL,INTENT(IN) ::  LDADVA
 REAL_B,INTENT(INOUT) ::  PUL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PVL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PTL9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PDATL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PQL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PO3L9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PLL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PIL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PAL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PCL9(KPROMA,KFLSA:KFLEN)
+REAL_B,INTENT(INOUT) ::  PDACL9(KPROMA,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSVL9(KPROMA,KFLSA:KFLEN,KFPASS)
 REAL_B,INTENT(INOUT) ::  PSVDL9(KPROMNH,KFLSA:KFLEN)
 REAL_B,INTENT(INOUT) ::  PSPDL9(KPROMNH,KFLSA:KFLEN)
@@ -303,6 +314,9 @@ IF (KVINTSL == 1) THEN
   PUL9(KSTART:KPROF,0)=_ZERO_
   PVL9(KSTART:KPROF,0)=_ZERO_
   PTL9(KSTART:KPROF,0)=_ZERO_
+  IF (LDDAORG) THEN
+    PDATL9(KSTART:KPROF,0)=_ZERO_
+  ENDIF
   PQL9(KSTART:KPROF,0)=_ZERO_
   IF(LDGPO3) PO3L9(KSTART:KPROF,0)=_ZERO_
   IF(LDADVL) PLL9(KSTART:KPROF,0)=_ZERO_
@@ -317,6 +331,9 @@ IF (KVINTSL == 1) THEN
   PUL9(KSTART:KPROF,KFLEV+1)=_ZERO_
   PVL9(KSTART:KPROF,KFLEV+1)=_ZERO_
   PTL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  IF (LDDAORG) THEN
+    PDATL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+  ENDIF
   PQL9(KSTART:KPROF,KFLEV+1)=_ZERO_
   IF(LDGPO3) PO3L9(KSTART:KPROF,KFLEV+1)=_ZERO_
   IF(LDADVL) PLL9(KSTART:KPROF,KFLEV+1)=_ZERO_
@@ -376,6 +393,10 @@ IF (KVINTSL == 1) THEN
   ELSEIF (KVLAG == 2.OR.KVLAG == 3) THEN
     PCL9(KSTART:KPROF,0)=_ZERO_
     PCL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+    IF (LDDAORG) THEN
+      PDACL9(KSTART:KPROF,0)=_ZERO_
+      PDACL9(KSTART:KPROF,KFLEV+1)=_ZERO_
+    ENDIF
   ENDIF
 
 ENDIF

@@ -114,6 +114,7 @@ SUBROUTINE CHIEN(CDNAMC,KTYPTR,PSLAPO,PLOCEN,&
 !        Modification : 97-07-22  R El Khatib (Deep cleanup)
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         -> LDPOLE, LLPOLE become .false. and disappear.
+!        Modified : 99-09-02 R. El Khatib (KNOZPA NOW tested again when KINF=-1)
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -304,13 +305,11 @@ IF ((KINF == 0).OR.(KINF == -1)) THEN
            &'FILE = ',INLOPA(JLAT+1), ' ; ARGUMENT = ',KNLOPA(JLAT)
           IERR=1
         ENDIF
-        IF (KINF == 0) THEN
-          IF(KNOZPA(JLAT) /= INOZPA(JLAT+1)) THEN
-            WRITE(KULOUT,*) ' WAVES NUMBER MISMATCH ON ',&
-             &'ROW ',JLAT,' : ', &
-             &'FILE = ',INOZPA(JLAT+1), ' ; ARGUMENT = ',KNOZPA(JLAT)
-            IERR=1
-          ENDIF
+        IF(KNOZPA(JLAT) /= INOZPA(JLAT+1)) THEN
+          WRITE(KULOUT,*) ' WAVES NUMBER MISMATCH ON ',&
+           &'ROW ',JLAT,' : ', &
+           &'FILE = ',INOZPA(JLAT+1), ' ; ARGUMENT = ',KNOZPA(JLAT)
+          IERR=1
         ENDIF
       ENDDO
     ENDIF
@@ -327,13 +326,11 @@ IF ((KINF == 0).OR.(KINF == -1)) THEN
            &'FILE = ',INLOPA(JLAT), ' ; ARGUMENT = ',KNLOPA(JLAT)
           IERR=1
         ENDIF
-        IF (KINF == 0) THEN
-          IF(KNOZPA(JLAT) /= INOZPA(JLAT)) THEN
-            WRITE(KULOUT,*) ' WAVES NUMBER MISMATCH ON ',&
-             &'ROW ',JLAT,' : ', &
-             &'FILE = ',INOZPA(JLAT), ' ; ARGUMENT = ',KNOZPA(JLAT)
-            IERR=1
-          ENDIF
+        IF(KNOZPA(JLAT) /= INOZPA(JLAT)) THEN
+          WRITE(KULOUT,*) ' WAVES NUMBER MISMATCH ON ',&
+           &'ROW ',JLAT,' : ', &
+           &'FILE = ',INOZPA(JLAT), ' ; ARGUMENT = ',KNOZPA(JLAT)
+          IERR=1
         ENDIF
       ENDDO
     ENDIF

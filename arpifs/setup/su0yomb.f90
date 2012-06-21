@@ -5,12 +5,13 @@ SUBROUTINE SU0YOMB
 
 USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NSMAX    ,NSMIN    ,NCMAX    ,NTMAX
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,NULROTC
-USE YOMCT0   , ONLY : NCONF    ,LFPOS    ,LBACKG   ,LFDBOP   ,LFPART2
+USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LFDBOP   ,LFPART2  ,&
+          & LRETCFOU ,LWRTCFOU
 USE YOMGEM   , ONLY : NSTTYP   ,RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
 USE YOMVAR   , ONLY : LAVCGL   ,NBGVECS  ,LWRISIGB ,CFNSIGB  ,LMPCGL
-USE PTRFPB2  , ONLY : NFPVT0
+USE YOMSIMPHL, ONLY : LRAYSP
 
 #ifdef DOC
 
@@ -58,13 +59,13 @@ USE PTRFPB2  , ONLY : NFPVT0
 !      SUGEM1A- INITIALIZE GEOMETRY PART 1-a
 !      SUGEM -  INITIALIZE GEOMETRY
 !      SUGEM2 - INITIALIZE GEOMETRY
-!      SUFPG  - INITIALIZE OUTPUT GEOMETRY (Full-POS)
 !      SULFI  - READ SOME FEATURES OF LFI FILES ( FOR SUDIL OR SUROT).
 !      SUDIL  - INITIALIZE DILATATION AND CONTRACTION MATRIX.
 !      SUROT  - INITIALIZE ROTATION MATRIX.
 !      MATOPEN- OPEN ROTATION, DILATATION AND CONTRACTION MATRIXES
 !      SUFFT  - INITIALIZE FFT'S
 !      SUMDDH - INITIALIZE DOMAINE AND MASKS FOR DDH
+!      SUSIMPR- INITIALIZE COMPUTATION OF THE WEIGHTS AS FOR DDH
 !      SUGRIB - INITIALIZE GRIB CODING PARAMETERS
 !      SUOPH  - INITIALISE INPUT/OUTPUT HANDLING
 !      SUDIF  - INITIALISE INPUT/OUTPUT HANDLING
@@ -93,7 +94,7 @@ USE PTRFPB2  , ONLY : NFPVT0
 !        ORIGINAL      : 87-10-15
 !        BILL HECKLEY  : 88-12-07  INTRODUCTION OF OPTION OF COMPUTING
 !                                NORMAL MODES LCONMO
-!        ALAIN JOLY    : 10-8-90, 1/91, INTRODUCTION DIAGNOSTICS DDH
+!        ALAIN  JOLY   : 10-8-90, 1/91, INTRODUCTION DIAGNOSTICS DDH
 !        PASCAL MARQUET: 90-12-15, INTRODUCTION OF UNIT "NPINMI" IN SUMODE3
 !        PASCAL MARQUET: 90-04-01, CALL SUMODE3 without argument.
 !        BILL HECKLEY  : 91-02-20  COMPUTATION OF FIRST GUESS ERRORS
@@ -122,6 +123,11 @@ USE PTRFPB2  , ONLY : NFPVT0
 !        F. Bouttier   : 96-02-02 New Jb setup, Improve readability
 !        M.Hamrud      : 96-03-10  Remove call to SUMNFCE
 !        P. Le Moigne  : 96-03-18, SUSCAL not called if conf 9*
+!        M. Janiskova  : 99-02-21, call SUSIMPR for simp.radiation
+!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
+!        K. YESSAD     : 99-04-13, adequate initialisation of granul. factors 
+!        R. El Khatib  : 99-04-22 NFPVT0 moved inside SUBFPOS ; SUFPG after SUOPH
+!        R. El Khatib  : 99-08-06 SUFPG moved inside SUBFPOS
 !     ------------------------------------------------------------------
 #endif
 
@@ -181,6 +187,12 @@ IF (ICONF == 1.OR.ICONF == 6.OR.ICONF == 8) THEN
 ENDIF
 CALL SUALCOS
 
+!     Allocate Fourier arrays containing transmission coefficients.
+IF (LRETCFOU.OR.LWRTCFOU) THEN
+  WRITE(NULOUT,*) '-- Set up Fourier arrays allocation-',CLINE
+  CALL SUALFOUTC
+ENDIF
+
 !     Initialize Laplace space constants commons
 WRITE(NULOUT,*) '---- Set up Laplace space constants -',CLINE
 CALL SULAP
@@ -196,7 +208,7 @@ WRITE(NULOUT,*) '------- Allocate Jb arrays ----------',CLINE
 CALL SUALGES
 
 !*    Allocate OI CANARI grid points arrays
-IF(ICONF == 7) THEN
+IF(ICONF == 7.OR.NCONF == 351) THEN
   WRITE(NULOUT,*) '------- Allocate CANARI arrays ----',CLINE
   CALL SUALCAN
 ENDIF
@@ -204,7 +216,7 @@ ENDIF
 !*    Initialize dilatation or rotation matrix
 IF (NCONF == 911) THEN
   WRITE(NULOUT,*) '---- Set up dilatation matrix -----',CLINE
-  CALL SULFI(NULNAM,NULOUT,LLIMST,INIMES,IFACTD,IFACTR)
+  CALL SULFI(NULNAM,NULOUT,NSMIN,NSMAX,RSTRET,LLIMST,INIMES,IFACTD,IFACTR)
   CALL SUDIL(NSMAX,NSMIN,NDGL,NDGNH &
    &,NULDILA,NULCONT,NULOUT,RSTRET &
    &,LLIMST,INIMES,IFACTD)
@@ -213,7 +225,7 @@ ENDIF
 IF (NCONF == 912) THEN
   WRITE(NULOUT,*) '---- Set up rotation matrix -------',CLINE
   ZLATI=ASIN(RMUCEN)
-  CALL SULFI(NULNAM,NULOUT,LLIMST,INIMES,IFACTD,IFACTR)
+  CALL SULFI(NULNAM,NULOUT,NSMIN,NSMAX,RSTRET,LLIMST,INIMES,IFACTD,IFACTR)
   CALL SUROT(NSMIN,NSMAX,NULROTC,NULOUT,ZLATI,'MATROTC',LLIMST,INIMES,IFACTR)
   STOP
 ENDIF
@@ -223,10 +235,10 @@ CALL MATOPEN(NTMAX,NCMAX,RSTRET,NSTTYP)
 WRITE(NULOUT,*) '---- Set up geometry, part 2 --------',CLINE
 CALL SUGEM2
 
-!*    Initialize output geometry (Full-POS)
-IF (LFPOS) THEN
-  WRITE(NULOUT,*) '-- Set up F-post processing geometry ',CLINE
-  CALL SUFPG
+!*    Initialize basis of Fourier coefficients for 'TC' coefficients.
+IF (LRETCFOU.OR.LWRTCFOU) THEN
+  WRITE(NULOUT,*) '---- Set up basis of Fourier for TC -',CLINE
+  CALL SURCOFTC
 ENDIF
 
 !*    Initialize FFT'S.
@@ -242,6 +254,10 @@ IF ( LSDDH ) THEN
   CALL SUMDDH
 ENDIF
 
+IF (.NOT.LSDDH.AND.LRAYSP) THEN
+  WRITE(NULOUT,*) '---- Set up for simp.rad.if not ddh',CLINE
+  CALL SUSIMPR
+ENDIF
 
 !     Initialize model:
 
@@ -276,13 +292,8 @@ IF (NCONF /= 926.AND.NCONF /= 923.AND.NCONF /= 951.AND.NCONF /= 952) THEN
 ENDIF
 
 !*    Full Post-processing (2nd part)
-IF (LFPOS) THEN
-  WRITE(NULOUT,*) '- Set up F-post processing, part 2',CLINE
-  CALL SUBFPOS
-ELSE
-!       Security         
-  NFPVT0 = 0
-ENDIF
+WRITE(NULOUT,*) '- Set up F-post processing, part 2',CLINE
+CALL SUBFPOS
 
 !*    Memory allocation for cumulated DDH arrays (horizontal domains diags)
 WRITE(NULOUT,*) '---- Set up DDH diags allocation --',CLINE

@@ -1,9 +1,10 @@
-SUBROUTINE SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR)
+SUBROUTINE SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NUMP
+USE YOMDIM   , ONLY : NSPEC2   ,NUMP     ,NSPECG
 USE YOMMUL   , ONLY : M
+USE YOMCT0   , ONLY : LELAM
 
 #ifdef DOC
 
@@ -16,17 +17,18 @@ USE YOMMUL   , ONLY : M
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR)
+!        *CALL* *SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 !        Explicit arguments :
 !        --------------------
-!        PX(KFLSUR,NSPEC2) : Input array                         (input)
-!        PSN(KFLEV,NUMP)   : spectrum at constant n             (output)
-!        PSM(KFLEV,NUMP)   : spectrum at constant m             (output)
-!        KLEV              : level of computation                (input)
-!        PMET(0:NSMAX)     : metric                              (input)
-!        KFLEV, KFLSUR     : First dimension of output and       (input)
-!                            input arrays.
+!        PX      : Input array
+!        PSN     : spectrum at constant n
+!        PSM     : spectrum at constant m
+!        KLEV    : number of levels of computation
+!        PMET    : Metric
+!        KFLEV   : first dimensioning of output arrays.
+!        KFLSUR  : first dimensioning of input array.
+!        LDNWAVE : .TRUE. to compute spectrum at constant n
 
 !        Implicit arguments :  none.
 !        --------------------
@@ -51,6 +53,7 @@ USE YOMMUL   , ONLY : M
 !     --------------
 !        Original : 92-12-20
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
+!      R. El Khatib 99-02-09 LDNWAVE ; overdimension NSPECG for PMET ; case LELAM
 !     ------------------------------------------------------------------
 #endif
 
@@ -61,16 +64,10 @@ INTEGER_M, EXTERNAL :: INCINT
 
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KFLSUR
-INTEGER_M :: KLEV
-
-
-REAL_B :: PX(KFLSUR,NSPEC2)
-REAL_B :: PSN(KFLEV,NUMP)
-REAL_B :: PSM(KFLEV,NUMP)
-REAL_B :: PMET(0:NSMAX)
+INTEGER_M, INTENT(IN)  :: KLEV, KFLEV, KFLSUR
+LOGICAL, INTENT(IN)  :: LDNWAVE
+REAL_B, INTENT   (IN)  :: PX(KFLSUR,NSPEC2), PMET(NSPECG)
+REAL_B, INTENT   (OUT) :: PSN(KFLEV,NUMP), PSM(KFLEV,NUMP)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IL, ILEVLOC, IMAX, INMLOC
@@ -88,7 +85,11 @@ DO
   IF (IL > IMAX) EXIT
   ILEVLOC=1+(IL-1)/NUMP
   INMLOC=MOD(IL-1,NUMP)+1
-  CALL SPNORMB(PX,ILEVLOC,INMLOC,PSN,PSM,PMET,KFLEV,KFLSUR)
+  IF (.NOT.LELAM) THEN
+    CALL SPNORMB(PX,ILEVLOC,INMLOC,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
+  ELSE
+    CALL ESPNORMB(PX,ILEVLOC,INMLOC,PSN,PSM,PMET,KFLEV,KFLSUR,LDNWAVE)
+  ENDIF
 ENDDO
 
 !     ------------------------------------------------------------------

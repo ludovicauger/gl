@@ -4,7 +4,8 @@ SUBROUTINE CNT3AD
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LGUESS   ,LCVROSS  ,LSIMOB
-USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LINITER  ,&
+USE YOMINI   , ONLY : LINITER
+USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,&
             &LNPROJ   ,LRPROJ   ,LGPROJ
 USE YOMVAR   , ONLY : LJC
 USE YOMSENS  , ONLY : NGNMI    ,LOROCTV
@@ -61,6 +62,7 @@ USE YOMMP    , ONLY : NUMVMO
 !        Modified : 92-10-19 Bill Heckley - reduce gravity mode amplitude
 !                                           to aid 3/4DVAR conditioning
 !        Modified : 95-01-20 Mike Fisher  - don't call COSJG if LBEQLTL
+!        D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
 !     ------------------------------------------------------------------
 #endif
 

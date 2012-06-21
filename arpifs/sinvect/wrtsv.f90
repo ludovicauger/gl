@@ -4,7 +4,7 @@ SUBROUTINE WRTSV (PVEIG,KDIM,KEIG)
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMVAR   , ONLY : NSIM4D, LTWLCZ
+USE YOMVAR   , ONLY : NSIM4D, LTWLCZ, LTWGRA
 USE SUB_SCAAS
 USE YOMCAIN  , ONLY : CAIN
 
@@ -53,9 +53,6 @@ IMPLICIT NONE
 REAL_B :: PVEIG(KDIM)
 REAL_B :: ZNORM
 INTEGER_M :: KDIM,KEIG
-
-!     LOCAL LOGICAL SCALARS
-LOGICAL :: LTWGRA
 
 
 !     ------------------------------------------------------------------

@@ -78,6 +78,7 @@ USE YOMLEG   , ONLY : RMU
 !               + Rotation matrix may include the division by map factor
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !        981001 R. El Khatib LFPOSHOR =>LDSAME+LDPOSHOR
+!        99-04-15 R. El Khatib Translation in aladin
 #endif
 !-----------------------------------------------------------------------
 
@@ -85,8 +86,8 @@ IMPLICIT NONE
 
 
 !     DUMMY: 
-INTEGER_M, INTENT(IN) ::  KFPRGP
-LOGICAL, INTENT(IN) :: LDSAME
+INTEGER_M, INTENT(IN)    ::  KFPRGP
+LOGICAL,   INTENT(INOUT) :: LDSAME
 
 LOGICAL, INTENT(OUT) :: LDPOSHOR
 REAL_B, INTENT(OUT) :: PFPLA(KFPRGP), PFPLO(KFPRGP)
@@ -139,13 +140,12 @@ LOGICAL :: LLSUBSET
 !     LOCAL REAL SCALARS
 REAL_B :: Z180SPI, Z2C, Z2PI, ZBETA, ZC2M1, ZC2P1,&
           &ZCAFPCLO, ZCAFPLO, ZCAFPSLA, ZCAFPSLO, ZCLACEN, &
-          &ZCLOCEN, ZDELX, ZDELY, ZDIF1, ZDIF2, ZDIF3, &
-          &ZDLA, ZDLO, ZDUM, ZEGG, ZEPS, ZFCLACEN, ZFCLOCEN, &
-          &ZFSLACEN, ZFSLOCEN, ZGEFPCLO, ZGEFPSLA, ZGEFPSLO, &
-          &ZGELOCEN, ZGEMUCEN, ZLAT0, ZLATN, ZLATR, &
-          &ZLATS, ZLON, ZLON0, ZLONE, ZLONR, ZLONW, &
-          &ZPIS180, ZPISNL, ZRELA, ZRELO, ZSIGN, ZSLACEN, &
-          &ZSLOCEN, ZUS2C
+          &ZCLOCEN, ZDELX, ZDELY, ZDLA, ZDLO, ZDUM, &
+          &ZEGG, ZEPS, ZFCLACEN, ZFCLOCEN, ZFSLACEN, &
+          &ZFSLOCEN, ZGEFPCLO, ZGEFPSLA, ZGEFPSLO, ZGELOCEN, &
+          &ZGEMUCEN, ZLAT0, ZLATN, ZLATR, ZLATS, ZLON, &
+          &ZLON0, ZLONE, ZLONR, ZLONW, ZPIS180, ZPISNL, &
+          &ZRELA, ZRELO, ZSIGN, ZSLACEN, ZSLOCEN, ZUS2C
 
 
 !-----------------------------------------------------------------------
@@ -198,7 +198,11 @@ IF (CFPFMT == 'LALON'.OR.CFPFMT == 'LELAM'.OR.&
      &ZGELAM(IPTR),ZGELAT(IPTR),PFPGM(IPTR),ZFPNX2(IPTR),&
      &ZFPNY2(IPTR),IFPLUN,IFPLUX,IFPGUN,IFPGUX,IFPLUN,IFPLUX,&
      &IFPGUN,IFPGUX,RFPDX(J),RFPDY(J))
-    IF (FPRPK >= 0) THEN
+    IF (NFPTTYP == 2) THEN
+!     Translate
+      CALL SUFPMOVE(FPMUCEN,FPLOCEN,ZGELAM(IPTR),ZGELAT(IPTR),IFPLUX,IFPGUX)
+    ENDIF
+    IF (FPRPK >= _ZERO_) THEN
       RLATN(J) = ZLATN * Z180SPI    !  Overwrite the coordinates
       RLATS(J) = ZLATS * Z180SPI    !  of corners because
       RLONE(J) = ZLONE * Z180SPI    !  they might have been modified
@@ -213,7 +217,7 @@ IF (CFPFMT == 'LALON'.OR.CFPFMT == 'LELAM'.OR.&
     ENDIF
     IPTR = IPTR + (IFPLUX-IFPLUN+1)*(IFPGUX-IFPGUN+1)
   ENDDO
-  DO J = 1, KFPRGP
+  DO J = 1, IPTR-1
     ZGELAM(J) = MOD(ZGELAM(J),Z2PI)
   ENDDO
 
@@ -368,7 +372,6 @@ IF (LELAM.AND..NOT.LDSAME) THEN
     ENDIF
 
 !         3.1.3 Geographical compass, seen from input geometry 
-!               + internal test on EGGX
 
     ALLOCATE(ZRVLAT(KFPRGP))
     ALLOCATE(ZRVLAM(KFPRGP))
@@ -379,27 +382,6 @@ IF (LELAM.AND..NOT.LDSAME) THEN
     ZRVLAT=ZY
     CALL EGGRVS(RPI,RA,EDELX,EDELY,KFPRGP,1,KFPRGP,NULOUT,&
      &ZRVLAM,ZRVLAT,ZWORK,ZFPNX1,ZFPNY1)
-
-    DO J=1,KFPRGP
-      ZRVLAM(J)=MOD(ZRVLAM(J),Z2PI)
-    ENDDO
-    IERR=0
-    DO J=1,KFPRGP
-      ZDIF1 = ABS(MOD(ZRVLAM(J)-ZGELAM(J),Z2PI))
-      ZDIF2 = ABS(ZDIF1 - Z2PI)
-      ZDIF3 = ABS(ZRVLAT(J)-ZGELAT(J))
-      IF ((ZDIF1 > ZEGG.AND.ZDIF2 > ZEGG).OR.ZDIF3 > ZEGG) THEN
-        WRITE(NULOUT,*) ' EGGDIR >> ', J, ' : ZGELAM, ZGELAT = ',&
-         &ZGELAM(J),ZGELAT(J)
-        WRITE(NULOUT,*) ' EGGRVS >> ', J, ' : ZGELAM, ZGELAT = ',&
-         &ZRVLAM(J),ZRVLAT(J)
-        IERR=IERR+1
-      ENDIF
-    ENDDO
-    IF (IERR /= 0) THEN
-      WRITE(NULOUT,*) 'EGGRVS NOT REVERSE OF EGGDIR'
-      CALL ABOR1('SUFPG2 : ABOR1 CALLED')
-    ENDIF
 
 !         3.1.4 Final rotation
 

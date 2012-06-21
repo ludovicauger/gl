@@ -29,7 +29,8 @@ USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
 !        --------------------
 !                              CDCONF : configuration of work
 !                              LDIO   : IO scheme or not
-!                              KM     : zonal wavenumber
+!                              KM     : global zonal wavenumber
+!                              KMLOC  : local zonal wavenumber
 !                              KSTAB  : start addresses in Fourier buffer
 !                              PFFT   : Fourier field for zonal wavenumber
 !                                       KM (basic variables and N-S derivatives)
@@ -62,6 +63,7 @@ USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
 !        Original : 95-07-27
 !        Modified : 96-08-12 A. Horanyi: rewrite transforms
 !                            according to ARPEGE (based on EASRE)
+!                   99-05-10 C. Fischer: debug e401 for Message Passing
 
 !     ------------------------------------------------------------------
 #endif
@@ -92,7 +94,7 @@ REAL_B :: PBUF(KLENB,NDGLG)
 ! === END OF INTERFACE BLOCK ===
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDIV, IFLDS, IFTHER, ITBLEN, IU, IVOR, KMLOK
+INTEGER_M :: IDIV, IFLDS, IFTHER, ITBLEN, IU, IVOR
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLDERR
@@ -148,7 +150,7 @@ IF(LVOR.AND.LADER.AND.LLDERR) THEN
   ENDIF
   IVOR=1
   IFLDS=(4+NFTHER+IFTHER+2*NFPASS)*NFLEVL+2
-  CALL EASREBAD(LDIO,IFLDS,KSTAB,KLENB,KLENGPB,KM,KMLOK,&
+  CALL EASREBAD(LDIO,IFLDS,KSTAB,KLENB,KLENGPB,KM,KMLOC,&
    &PFFT(1,IVOR),PGPB,PBUF)
 
 
@@ -161,14 +163,14 @@ ELSEIF(LADER.AND.LLDERR) THEN
   ENDIF
   IDIV=2*NFLEVL+1
   IFLDS=(3+NFTHER+IFTHER+2*NFPASS)*NFLEVL+2
-  CALL EASREBAD(LDIO,IFLDS,KSTAB,KLENB,KLENGPB,KM,KMLOK,&
+  CALL EASREBAD(LDIO,IFLDS,KSTAB,KLENB,KLENGPB,KM,KMLOC,&
    &PFFT(1,IDIV),PGPB,PBUF)
 
 !*       1.3      ONLY BASIC FIELDS
 ELSEIF (CDCONF /= 'P') THEN
   IU=4*NFLEVL+1
   IFLDS=(2+NFTHER+NFPASS)*NFLEVL+1
-  CALL EASREBAD(LDIO,IFLDS,KSTAB,KLENB,KLENGPB,KM,KMLOK,PFFT(1,IU),PGPB,PBUF)
+  CALL EASREBAD(LDIO,IFLDS,KSTAB,KLENB,KLENGPB,KM,KMLOC,PFFT(1,IU),PGPB,PBUF)
 
 !*       1.4      ONLY POST-PROCESSED FIELDS
 ELSE
@@ -178,7 +180,7 @@ ELSE
     IU=1
   ENDIF
   IFLDS=NGT0FPB
-  CALL EASREBAD(LDIO,IFLDS,KSTAB,KLENB,KLENGPB,KM,KMLOK,PFFT(1,IU),PGPB,PBUF)
+  CALL EASREBAD(LDIO,IFLDS,KSTAB,KLENB,KLENGPB,KM,KMLOC,PFFT(1,IU),PGPB,PBUF)
 ENDIF
 
 !     ------------------------------------------------------------------

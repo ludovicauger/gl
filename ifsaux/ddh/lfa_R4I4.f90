@@ -1,4 +1,6 @@
+#ifdef VPP
 @OPTIONS NODOUBLE
+#endif
 
       SUBROUTINE LFAAFFC(KLBOUC,KUL,CDNA)
       ! --------------------------------------------------------------

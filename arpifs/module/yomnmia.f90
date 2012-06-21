@@ -90,7 +90,6 @@ SAVE
 !  LRGENE:  TRUE if NMI energy diagnostics req. (energy in grav. components)
 !  LRSPSL:  TRUE for restoring surface pressure after all but last iteration.
 !  LICONV:  if TRUE, another, dummy, iteration is performed to test convergence
-!  LINITER: TRUE during initialization, FALSE at other times
 !  LNMIFF:  TRUE if frequency filtering is used in initialization
 !  LEULNMI: TRUE if Eulerian tendencies are used in "Machenhauer" steps
 !  LASSI  : TRUE if adiabatic NMI of small scales only (after interpolation
@@ -168,7 +167,6 @@ LOGICAL LEXTIDE
 LOGICAL LTIDEDG
 LOGICAL LTIDCEP
 LOGICAL LTIDEME
-LOGICAL LINITER
 LOGICAL LACUMTND
 LOGICAL LRPIMP
 LOGICAL LNPROJ

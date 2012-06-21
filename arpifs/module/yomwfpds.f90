@@ -19,8 +19,12 @@ SAVE
 ! MILOS  : field pointer for the nearest south-western longitude
 ! MILONN : field pointer for the nearest northern longitude from ILON
 ! MILOSS : field pointer for the nearest southern longitude from ILOS
+! quadratic interpolations :
 ! MWSTD  : field pointer for the first weight without land-sea mask
 ! MWLSM  : field pointer for the first weight with land-sea mask for scalars
+! bilinear  interpolations :
+! MWSTD4 : field pointer for the first weight without land-sea mask
+! MWLSM4 : field pointer for the first weight with land-sea mask for scalars
 
 
 INTEGER_M :: NWFPOS
@@ -32,6 +36,8 @@ INTEGER_M :: MILONN
 INTEGER_M :: MILOSS
 INTEGER_M :: MWSTD
 INTEGER_M :: MWLSM
+INTEGER_M :: MWSTD4
+INTEGER_M :: MWLSM4
 
 !     ------------------------------------------------------------------
 END MODULE YOMWFPDS

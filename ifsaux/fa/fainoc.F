@@ -20,6 +20,7 @@ C
       INTEGER KRANG
 C
       INTEGER IRANGC, ITRONC, INBITS, ITYPTR, IAUXIL, IREP, INIMES
+      INTEGER INUMER
 C
       LOGICAL LLVERF, LLMLAM
 C
@@ -61,7 +62,7 @@ C Evaluation du nombre de bits par partie reelle/imagin. de coeff. spectral
 C
       IF (NBFCSP(KRANG).LE.0) THEN
         IF (LLMLAM) THEN
-          NBFCSP(KRANG)=20
+          NBFCSP(KRANG)=18
         ELSE
           NBFCSP(KRANG)=16
         ENDIF

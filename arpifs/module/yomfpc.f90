@@ -115,6 +115,9 @@ SAVE
 !              =-1 for (C+I)+E without spectral fit
 !              = 0 for (C+I) only without spectral fit
 
+!     NFPINDYN : type of interpolations for dynamical fields
+!     NFPINPHY : type of interpolations for  physical fields
+!                4 for bilinear, 12 for quadratic
 
 !     LFPQ   : =.TRUE. if specific humidity is interpolated
 !            : =.FALSE. if relative humidity is interpolated
@@ -141,10 +144,12 @@ SAVE
 !     NFPLNPR : 0 => conventional formulation of (delta P), i.e. ln(P(l)/P(l-1))
 !               1 => formulation of (delta P) used in non hydrostatic model,
 !                    i.e. (P(l)-P(l-1))/SQRT(P(l)*P(l-1))
+!     LFPRUBC : use radiative upper boundary condition in post-processing
 !     LFPMOIS: Month allowed for climatology usage : 
 !               .F. => month of the model (forecast)
 !               .T. => month of the file
-!     NFPINCR : sign of the increment when post-processing from Aladin to Arpege
+!     NFPINCR : Bogussing indicator ; =0 for no bogussing ; =1 for bogussing
+!     NFPWIDMAX : Max. width for interpolation buffers
 
 CHARACTER*(JPOSDIR) CFPDIR
 CHARACTER*5 CFPFMT
@@ -193,6 +198,8 @@ INTEGER_M :: MFP2DYN
 INTEGER_M :: NFPTRSPLIT
 INTEGER_M :: NFPLNPR
 INTEGER_M :: NFPINCR
+INTEGER_M :: NFPINDYN
+INTEGER_M :: NFPINPHY
 REAL_B :: WSXI
 REAL_B :: WDXI
 REAL_B :: WSXO
@@ -233,5 +240,7 @@ LOGICAL LFPGPQ
 LOGICAL LFPGPL
 LOGICAL LFPGPI
 LOGICAL LFPGPA
+LOGICAL LFPRUBC
+INTEGER_M :: NFPWIDMAX
 !     ------------------------------------------------------------------
 END MODULE YOMFPC

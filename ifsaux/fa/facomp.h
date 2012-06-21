@@ -47,27 +47,28 @@ C
 C
 C
 C Reglage de la troncature maximum gerable (JPXTRO)
+C      et du nombre maximum de niveaux verticaux (JPXNIV)
 C
-#ifdef BIGTRUNC
+#ifdef LOWRES
 C
-C Selectionner l'identificateur BIGTRUNC si les champs spectraux
-C contenus dans les fichiers FA, sont volumineux.
+C Selectionner l'identificateur LOWRES dans le cas de champs spectraux
+C de taille peu importante (gain en memoire pour ALADIN).
 C 
-      PARAMETER ( JPXTRO=319 )
+      PARAMETER ( JPXTRO=215, JPXNIV=100 )
 #else
 C
 #if  defined ( DEC ) || defined ( RS6K ) || defined ( HPPA ) || defined ( SUN )
-      PARAMETER ( JPXTRO=215 )
+      PARAMETER ( JPXTRO=215, JPXNIV=100 )
 #else
 C     SX4, VPP and CRAY IS DEFAULT
-      PARAMETER ( JPXTRO=319 )
+      PARAMETER ( JPXTRO=319, JPXNIV=120 )
 #endif
 C
 #endif
 C
 C
       PARAMETER ( JPNXFA=20, JPNXCA=20, JPLDAT=11, JPNIIL=-999 )
-      PARAMETER ( JPXNIV=120, JPXLAT=400, JPUILA=5 )
+      PARAMETER ( JPXLAT=400, JPUILA=5 )
       PARAMETER ( JPTNIV=9 )
       PARAMETER ( JPXAU1=(1+JPXLAT)/2, JPXLON=2*JPXLAT )
       PARAMETER ( JPXAU2=(2*JPXTRO)+4 )

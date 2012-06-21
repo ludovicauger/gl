@@ -1,9 +1,6 @@
 SUBROUTINE CASTAS(KPROMA,KNBPT,KTASK,PSLN,PGP,PESIG,PCAGUE,PGELAT,PGELAM)
 !****-------------------------------------------------------------------
 !****   CASTAS : ROUTINE GERANT L'EXECUTION DE L'ANALYSE DE SST
-!****   ------     (TEMPERATURE DE SURFACE DE LA MER)
-!****
-!****  Auteurs :      F.TAILLEFER 05/94, VC 08/94
 !****-------------------------------------------------------------------
 !***  ROUTINES APPELANTES: - CAPOTX -
 !***  -------------------
@@ -51,7 +48,7 @@ INTEGER_M :: KTASK
 
 REAL_B :: PSLN(KPROMA), PGP(KPROMA,NGP)
 REAL_B :: PGELAT(KNBPT), PGELAM(KNBPT)
-REAL_B :: PESIG(2*NFLEVG+1,KNBPT), PCAGUE(2,KNBPT)
+REAL_B :: PESIG(2*NFLEVG+5,KNBPT), PCAGUE(2,KNBPT)
 
 !     INM    : NOMBRE DE PREDICTEURS PAR PREDICTANT.
 !     INBPR  : NOMBRE DE PREDICTEURS PAR POINT D'ANALYSE.

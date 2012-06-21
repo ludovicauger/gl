@@ -35,6 +35,7 @@ SUBROUTINE ADDFGSA
 !        Original : 91-02-20
 !        Modified 95-06-06 L.Isaksen  : Reordering of spectral arrays
 !        Modified 98-07-06 E.Andersson: TOVS control variable
+!        Modified 99-07-27 A.Horanyi  : Aladin mean wind
 
 
 #include "tsmbkind.h"
@@ -62,6 +63,11 @@ IMPLICIT NONE
 
 !     IF(LTOVSCV) TOVSCVX(:,:)=TOVSCVX(:,:)
 
+!     1-D FIELDS
+!     DO 100 JVAR=1,2
+!     DO 100 JLEV=1,NFLEV
+!       SPA1(JLEV,JVAR) = SPA1(JLEV,JVAR)
+!100  CONTINUE
 
 !     ------------------------------------------------------------------
 

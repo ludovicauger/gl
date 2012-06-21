@@ -1,8 +1,7 @@
 SUBROUTINE CANAPE
 !****------------------------------------------------------------------------
 !**** DK CANAPE : DEFINITION DU MODELE STATISTIQUE
-!****    ------
-!**** Auteurs : VC 04/94, FT 05/94
+!**** called by CALIFE
 !****------------------------------------------------------------------------
 !  BUT : INITIALISATION DES DIFFERENTS COEFFICIENTS POUR LA DEFINITION DU
 !  ---   MODELE STATISTIQUE :
@@ -10,20 +9,7 @@ SUBROUTINE CANAPE
 !            - ECART-TYPES,
 !            - NIVEAUX PRESSIONS DE REFERENCE.
 
-!  ROUTINE APPELANTE :    *CALIFE*
-!  -----------------
-
-!  SOUS-PROGRAMMES APPELES :   aucun
-!  -----------------------
-
-!  ARGUMENTS D'ENTREE :  aucun
-!  ------------------
-
-!  ARGUMENTS DE SORTIE :
-!  -------------------
-!     Explicite : aucun
-
-!     Implicite : - QAREF : tableau REF_STAT
+!  Argument Implicite : - QAREF : tableau REF_STAT
 !****------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -32,7 +18,10 @@ USE YOMCT0   , ONLY : NCONF
 USE YOMCST   , ONLY : ROMEGA   ,RG       ,RD
 USE YOMLUN   , ONLY : NULOUT
 USE QAPASS   , ONLY : JPNVS
-USE QAREF    , ONLY : REF_STAT ,REF_SST
+USE QAREF    ,ONLY : REF_STAT  ,&
+         &REF_S_SST ,REF_S_SN  ,REF_S_T2  ,REF_S_H2 ,REF_S_V1  ,&
+         &REF_A_SST ,REF_A_SN  ,REF_A_T2  ,REF_A_H2 ,&
+         &REF_A_VOR1,REF_A_DIV1,REF_NU_BL ,REF_KP_BL
 
 IMPLICIT NONE
 
@@ -40,11 +29,9 @@ IMPLICIT NONE
 INTEGER_M :: JI, JJ
 
 
-
 !**--------------------------------------------------------------------------
 !**  - 1 - Initialisation des valeurs de reference.
 !**        ---------------------------------------
-!**
 
 REF_STAT( 1,1) = 100000._JPRB
 REF_STAT( 2,1) =  95000._JPRB
@@ -106,49 +93,41 @@ REF_STAT(17,3) =  2.20_JPRB
 REF_STAT(18,3) =  2.30_JPRB
 REF_STAT(19,3) =  2.40_JPRB
 
-IF (NCONF /= 131) THEN
-  REF_STAT( 1,4) =  2.50_JPRB
-  REF_STAT( 2,4) =  2.50_JPRB
-  REF_STAT( 3,4) =  2.50_JPRB
-  REF_STAT( 4,4) =  2.60_JPRB
-  REF_STAT( 5,4) =  2.70_JPRB
-  REF_STAT( 6,4) =  2.80_JPRB
-  REF_STAT( 7,4) =  3.20_JPRB
-  REF_STAT( 8,4) =  3.50_JPRB
-  REF_STAT( 9,4) =  3.90_JPRB
-  REF_STAT(10,4) =  4.20_JPRB
-  REF_STAT(11,4) =  4.40_JPRB
-  REF_STAT(12,4) =  4.60_JPRB
-  REF_STAT(13,4) =  4.60_JPRB
-  REF_STAT(14,4) =  4.60_JPRB
-  REF_STAT(15,4) =  4.60_JPRB
-  REF_STAT(16,4) =  4.70_JPRB
-  REF_STAT(17,4) =  5.00_JPRB
-  REF_STAT(18,4) =  5.20_JPRB
-  REF_STAT(19,4) =  5.40_JPRB
-ELSE
-  REF_STAT( 1,4) =  2.30_JPRB
-  REF_STAT( 2,4) =  2.30_JPRB
-  REF_STAT( 3,4) =  2.30_JPRB
-  REF_STAT( 4,4) =  2.30_JPRB
-  REF_STAT( 5,4) =  2.40_JPRB
-  REF_STAT( 6,4) =  2.50_JPRB
-  REF_STAT( 7,4) =  2.75_JPRB
-  REF_STAT( 8,4) =  3.00_JPRB
-  REF_STAT( 9,4) =  3.50_JPRB
-  REF_STAT(10,4) =  3.70_JPRB
-  REF_STAT(11,4) =  3.50_JPRB
-  REF_STAT(12,4) =  3.50_JPRB
-  REF_STAT(13,4) =  3.40_JPRB
-  REF_STAT(14,4) =  3.30_JPRB
-  REF_STAT(15,4) =  3.20_JPRB
-  REF_STAT(16,4) =  3.70_JPRB
-  REF_STAT(17,4) =  4.40_JPRB
-  REF_STAT(18,4) =  4.90_JPRB
-  REF_STAT(19,4) =  5.40_JPRB
-ENDIF
+REF_STAT( 1,4) =  2.30_JPRB
+REF_STAT( 2,4) =  2.30_JPRB
+REF_STAT( 3,4) =  2.30_JPRB
+REF_STAT( 4,4) =  2.30_JPRB
+REF_STAT( 5,4) =  2.40_JPRB
+REF_STAT( 6,4) =  2.50_JPRB
+REF_STAT( 7,4) =  2.75_JPRB
+REF_STAT( 8,4) =  3.00_JPRB
+REF_STAT( 9,4) =  3.50_JPRB
+REF_STAT(10,4) =  3.70_JPRB
+REF_STAT(11,4) =  3.50_JPRB
+REF_STAT(12,4) =  3.50_JPRB
+REF_STAT(13,4) =  3.40_JPRB
+REF_STAT(14,4) =  3.30_JPRB
+REF_STAT(15,4) =  3.20_JPRB
+REF_STAT(16,4) =  3.70_JPRB
+REF_STAT(17,4) =  4.40_JPRB
+REF_STAT(18,4) =  4.90_JPRB
+REF_STAT(19,4) =  5.40_JPRB
 
-REF_SST = 300000._JPRB
+REF_S_SST = 0.8_JPRB
+REF_S_SN  = 1.0_JPRB
+REF_S_T2  = 2.0_JPRB
+REF_S_H2  = 0.2_JPRB
+REF_S_V1  = 2.5_JPRB
+
+REF_A_SST = 300000._JPRB
+REF_A_SN  = 100000._JPRB
+REF_A_T2  = 400000._JPRB
+REF_A_H2  = 400000._JPRB
+REF_A_VOR1= 400000._JPRB
+REF_A_DIV1= 280000._JPRB
+
+REF_NU_BL = 25._JPRB
+REF_KP_BL = 0.
 
 !**--------------------------------------------------------------------------
 !**  - 2 - Normalisation de ces valeurs de reference.
@@ -170,10 +149,15 @@ ENDDO
 
 WRITE(NULOUT,'('' CANAPE : definition du modele statistique '')')
 WRITE(NULOUT,'(/,A62,/,(5F10.2),2X,F10.2)')&
-&' pression   sigmaphi   sigmattt  sigmavuv    kp      portee  ',&
+ &' pression   sigmaphi   sigmattt  sigmavuv    kp      portee  ',&
  &((REF_STAT(JJ,JI),JI=1,6),JJ=1,JPNVS)
-WRITE(NULOUT,'(/)')
+WRITE(NULOUT,'(/,A62,/,(5F11.2),/,A62,/,(6F11.2))')&
+ &' sig_SST    sig_snow   sig_T2     sig_H2     sig_V1          ',&
+ &REF_S_SST, REF_S_SN, REF_S_T2, REF_S_H2, REF_S_V1,&
+ &' ref_a_SST  ref_a_snow ref_a_T2   ref_a_H2   ref_a_VOR1/DIV1 ',&
+ &REF_A_SST, REF_A_SN, REF_A_T2, REF_A_T2, REF_A_VOR1, REF_A_DIV1
+WRITE(NULOUT,'(/,A12,F5.2)') 'REF_NU_BL = ', REF_NU_BL
 
-!**--------------------------------------------------------------------------
+
 RETURN
 END SUBROUTINE CANAPE

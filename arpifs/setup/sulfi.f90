@@ -1,4 +1,4 @@
-SUBROUTINE SULFI(KULNAM,KULOUT,LDIMST,KNIMES,KFACTD,KFACTR)
+SUBROUTINE SULFI(KULNAM,KULOUT,KNMAX,KNCMAX,PSTRET,LDIMST,KNIMES,KFACTD,KFACTR)
 
 
 #include "tsmbkind.h"
@@ -21,7 +21,7 @@ USE YOMLFI   , ONLY : NIMES    ,NFACTD   ,NFACTR   ,LIMST    ,&
 
 !**   Interface
 !     ---------
-!        *CALL* *SULFI(KULNAM,KULOUT,LDIMST,KNIMES,KFACTD,KFACTR)*
+!        *CALL* *SULFI(...)*
 
 !        Explicit arguments / Arguments explicites :
 !        -------------------------------------------
@@ -30,6 +30,9 @@ USE YOMLFI   , ONLY : NIMES    ,NFACTD   ,NFACTR   ,LIMST    ,&
 !                          Numero d'unite logique pour la lecture des namelists
 !              KULOUT   :  Logical unit for output
 !                          Numero d'unite logique pour les impressions
+!              KNMAX    :  Lower truncation
+!              KNCMAX   :  Upper truncation
+!              PSTRET   :  Stretching coefficient
 ! output / sortie :
 !              LDIMST   :  Option for printing statistics
 !                          Option d'impression de statistiques d'utilisation
@@ -69,21 +72,22 @@ USE YOMLFI   , ONLY : NIMES    ,NFACTD   ,NFACTR   ,LIMST    ,&
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !        D. Giard    : 94-07-26  separate factors for dilatation and rotation
 !                                one or several OPEN/CLOSE of matrix files
+!        K. YESSAD   : 99-04-13  adequate defaults for NFACTD and NFACTR
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFACTD
-INTEGER_M :: KFACTR
-INTEGER_M :: KNIMES
-INTEGER_M :: KULNAM
-INTEGER_M :: KULOUT
-
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDIMST
+! * DUMMY:
+INTEGER_M,INTENT(IN)  :: KULNAM
+INTEGER_M,INTENT(IN)  :: KULOUT
+INTEGER_M,INTENT(IN)  :: KNMAX
+INTEGER_M,INTENT(IN)  :: KNCMAX
+REAL_B,INTENT(IN)     :: PSTRET
+LOGICAL,INTENT(OUT)   :: LDIMST
+INTEGER_M,INTENT(OUT) :: KNIMES
+INTEGER_M,INTENT(OUT) :: KFACTD
+INTEGER_M,INTENT(OUT) :: KFACTR
 
 
 #include "namlfi.h"
@@ -93,31 +97,27 @@ LOGICAL LDIMST
 !        1.  Default values / Valeurs par defaut
 !        ---------------------------------------
 
-
 !        1.1 Set implicit default values
 
-
-! Impressions de statiststiques a la fermeture
+! Impressions de statiststiques a la fermeture/statistics prints when closing
 LIMST = .FALSE.
 ! Impressions de quelques lignes a l'ouverture et a la fermeture
-! (0 : erreurs fatales  ; 2 : bavardages)
+! some prints when opening or closing
+! (0 : erreurs fatales/fatal errors  ; 2 : bavardages/chatch)
 NIMES = 1
-! Pas de factorisation
-! (1 a 20)
-NFACTD = 1
-NFACTR = 1
-! Ouvertures et fermetures non regroupees
+! Facteur de granularite/Granularity factor
+CALL SUFRAG(KNMAX,KNCMAX,PSTRET,NFACTD,NFACTR)
+! Ouvertures et fermetures non regroupees/ungrouped openings and closures
 LOPDIL = .FALSE.
 LOPROT = .FALSE.
 
 !        1.2 Modify default values according to LECMWF
 
-
 IF (LECMWF) THEN
 ELSE
 ENDIF
 
-!     ------------------------------------------------------------------
+! ------------------------------------------------------------------
 
 !*       2.  Read NAMLFI / Lecture de NAMLFI
 !        -----------------------------------
@@ -125,40 +125,40 @@ ENDIF
 CALL POSNAM(KULNAM,'NAMLFI')
 READ(KULNAM,NAMLFI)
 
-!     ------------------------------------------------------------------
+! ------------------------------------------------------------------
 
-!*       3.  Verifications
-!        -----------------
-
+!*       3.  Verifications/checkings
+!        ---------------------------
 
 WRITE(UNIT=KULOUT,FMT='(/,'' NAMELIST NAMLFI'')')
 IF (NIMES < 0.OR.NIMES > 2) THEN
   WRITE(KULOUT,'(A)')' !! NIMES = 0, 1 OR 2 ; RESET TO 1 !!'
   NIMES = 1
 ENDIF
-IF (NFACTD < 1.OR.NFACTD > 20) THEN
-  WRITE(KULOUT,'(A)')' !! NFACTD IN THE RANGE 1-20 ; RESET TO 1 !!'
+IF (NFACTD < 1) THEN
+  WRITE(KULOUT,'(A)')' !! WHEN NFACTD < 1 ; RESET TO 1 !!'
   NFACTD = 1
 ENDIF
-IF (NFACTR < 1.OR.NFACTR > 20) THEN
-  WRITE(KULOUT,'(A)')' !! NFACTR IN THE RANGE 1-20 ; RESET TO 1 !!'
+IF (NFACTR < 1) THEN
+  WRITE(KULOUT,'(A)')' !! WHEN NFACTR < 1 ; RESET TO 1 !!'
   NFACTR = 1
 ENDIF
 WRITE(UNIT=KULOUT,FMT=&
-     &'(''   NFACTD ='',I3,''   NFACTR ='',I3,''   LOPDIL ='',L2,&
-       &''   LOPROT ='',L2,''   LIMST ='',L2,''   NIMES ='',I3,/)')&
-      &NFACTD,NFACTR,LOPDIL,LOPROT,LIMST,NIMES
+  &'(''   NFACTD ='',I3,''   NFACTR ='',I3,''   LOPDIL ='',L2,&
+  &''   LOPROT ='',L2,''   LIMST ='',L2,''   NIMES ='',I3,/)')&
+  &NFACTD,NFACTR,LOPDIL,LOPROT,LIMST,NIMES
 
-!     ------------------------------------------------------------------
+! ------------------------------------------------------------------
 
 !*       4.  End / Fin
 !        -------------
-
 
 LDIMST = LIMST
 KNIMES = NIMES
 KFACTD = NFACTD
 KFACTR = NFACTR
+
+! ------------------------------------------------------------------
 
 RETURN
 END SUBROUTINE SULFI

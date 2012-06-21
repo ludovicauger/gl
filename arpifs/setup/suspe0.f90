@@ -41,6 +41,7 @@ SUBROUTINE SUSPE0
 !        Modified : 96-02-20 L.Isaksen - Message Passing option added
 !        Modified : 97-01-17 M.Janiskova - Iniatlize transmission coef.
 !                                          for simplified radiation scheme
+!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !      -------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -53,7 +54,7 @@ USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,&
             &SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,&
             &SPRAT4C  ,SPRAT5C  ,SPRAT1N  ,SPRAT2N  ,SPRAT3N  ,&
             &SPRAT4N  ,SPRAT5N  ,SPCOR    ,SPAC
-USE YOMCT0   , ONLY : LRETC
+USE YOMCT0   , ONLY : LRETC    ,LRETCFOU
 
 
 IMPLICIT NONE
@@ -78,6 +79,7 @@ ENDIF
 !*       2.  Initialize transmission coefficients for simlpified
 !            radiation scheme
 
+! * storage in spectral coefficients.
 IF (LRETC) THEN
   CALL SUSPECTC(SPRAB3C,SPRAB4C,SPRAB6C,&
    &SPRAB3N,SPRAB4N,SPRAB6N,&
@@ -86,6 +88,10 @@ IF (LRETC) THEN
    &SPCOR,SPAC)
 ENDIF
 
+! * storage in Fourier coefficients.
+IF (LRETCFOU) THEN
+  CALL SUSPECTCFOU
+ENDIF
 
 !      -----------------------------------------------------------------
 

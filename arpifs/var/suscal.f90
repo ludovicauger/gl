@@ -25,6 +25,8 @@ USE YOMCAIN  , ONLY : CAININ
 USE YOM_DISTRIBUTED_VECTORS
 USE YOMTVRAD , ONLY : TOVSCVX
 
+USE YOMVAR  , ONLY: LJCDFI
+
 #ifdef DOC
 
 !**** *SUSCAL*  - Initialize scalar product for variational job
@@ -76,9 +78,9 @@ USE YOMTVRAD , ONLY : TOVSCVX
 !     R.B. & J.F.Mahfouf 96-03-08 : Wq weights for conf 601 (SVs)
 !     R. Buizza   96-07-31 : Wq weights written in GRIB (conf 601)
 !     E.Andersson 96-08-01 : Precalculate SQRT(SCALP)
-!     E.Holm      97-12-15 : Ozone included 
+!     E.Holm      97-12-15 : Ozone included
 !     M.Hamrud    98-01-10 : Scalp etc. also as distributed vectors
-!     M.Hamrud    98-03-06 : Stop over-writing spectral orography 
+!     M.Hamrud    98-03-06 : Stop over-writing spectral orography
 !     E.Andersson 98-07-06 : TOVS control variable
 !     T. Bergot   98-08    : SCALP in FA format (601)
 !    ----------------------------------------------------------------
@@ -333,6 +335,13 @@ ENDIF
 
 CALL CAININ (SCALP)
 
+!     Overwrite SPA3-SPA2 and SPA1 to define the inner product for the Jc
+!     cost function based on the digital filter.
+
+IF(LJCDFI) THEN
+  CALL SUPREPJCDFI(NULOUT)
+ENDIF
+
 !     2.1   For nconf=801, scalp multiplied by 2 to get the gradient equal to
 !           the final difference field at nstep=nstop
 !           J=SCALP*(Xnstop - Xref)**2 ===> GradJ = Xnstop - Xref
@@ -349,7 +358,7 @@ IF(NVADIM > _ZERO_) THEN
   ENDIF
 ENDIF
 
-!*    2.3   Precalculate SQRT of SCALP 
+!*    2.3   Precalculate SQRT of SCALP
 
 !OCL NOALIAS
 SCALPSQRT(:) = SQRT(SCALP(:))
@@ -357,7 +366,7 @@ SCALPSQRT(:) = SQRT(SCALP(:))
 SCALP_DV = SCALP
 SCALPSQRT_DV = SCALPSQRT
 
-!     2.4   Write the weigth SCALP  
+!     2.4   Write the weigth SCALP
 
 
 IF(NCONF == 601) THEN

@@ -48,8 +48,11 @@ SUBROUTINE SUVAR(KULOUT)
 !        Modified by F. Bouttier  : 96-01-12 replace .not.LOBSDIF by LOBSTL
 !        Modified by Mike Fisher  : 95-09-20 setup for RCVGE
 !        Modified by J.N. Thepaut : 95-01-10 Full-Pos parameters in variational.
+!        Modified by P. Gauthier  : 99-01-12 Parameters LJCDFI,LUSEJCDFI
+!                                            and LUSEJCNMI added
 !        Modified by E. Andersson : 98-06-18 Bg errors for radiances
 !        Modified by E. Andersson : 98-08-05 TOVS control variable
+!        Modified by M. Torki     : 99-02-20 N1CG1 (precond. CG) parameters
 !     -------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -70,7 +73,10 @@ USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
             &LGRASCAL ,LWRIBVEC ,LWRIEVEC ,LWRISIGB ,LWRISIGA ,&
             &LWRISIGF ,LIOANE   ,LIOPCCGL ,LIOWKCGL ,LIOEVCGL ,&
             &L_CHECK_CONVERGENCE,NBGTRUNC ,LBGTRUNC ,LADVSIGA ,&
-            &LTOVSCV  ,LBGOBS   ,LBGM     ,LEKF     ,LWREINI
+            &LEKF     , LJCDFI  , LUSEJCDFI         , LUSEJCNMI,&
+            &LTOVSCV  ,LBGOBS   ,LBGM     ,LWREINI  , ZEPSNEG ,&
+            &LTNBFGS  ,LN1CG1   ,LMULTINC ,N1IMP    ,NSELECT  ,&
+            &NPRECO   ,NBFGSB
 USE YOMSENS  , ONLY : LGRVOL   ,NPSCAL   ,NGNMI    ,NJROPT   ,&
             &RPLON    ,RPLAT    ,SIGOR    ,ESIGOR   ,SCALOR   ,&
             &LOROCTV  ,LSTEP    ,LMINI
@@ -90,7 +96,7 @@ INTEGER_M :: KULOUT
 
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: J, NTRREF
+INTEGER_M :: J
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z
@@ -116,8 +122,13 @@ IF (NCONF/100 == 0) THEN
 ELSE
   LJC   =.TRUE.
 ENDIF
-LJCNMI=.FALSE.
-LJCNMTL=.TRUE.
+LJCNMI    = .FALSE.
+LJCNMTL   = .TRUE.
+LUSEJCNMI = .TRUE.
+
+LJCDFI    = .FALSE.
+LUSEJCDFI = .FALSE.
+
 LANDIA=.FALSE.
 LFODIA=.FALSE.
 LMADIA=.FALSE.
@@ -232,6 +243,14 @@ IF (LECMWF) THEN
 ELSE
 ENDIF
 
+LTNBFGS=.FALSE.
+LN1CG1=.FALSE.
+N1IMP=5
+ZEPSNEG=1.E-8_JPRB
+NPRECO=0
+NBFGSB=2
+NSELECT=1
+LMULTINC=.FALSE.
 !      ----------------------------------------------------------------
 
 !*       2.    Modifies default values.
@@ -306,17 +325,24 @@ WRITE(KULOUT,'('' LINDES = '',L2,'' LTEST = '',L2 &
     &,'' LWREINI = '',L2)')&
  &LINDES,LTEST,LTRREF,LOBSNMI,LZOWA,LWREINI
 WRITE(KULOUT,'('' LJC = '',L2,'' LJCNMI = '',L2 &
-    &,'' LJCNMTL= '',L2,'' ALPHAG = '',E13.7,/&
-    &,'' LANDIA = '',L2,'' LMADIA = '',L2 &
-    &,'' LFODIA = '',L2,'' LGRASCAL = '',L2,'' LAVCGL = '',L2,/&
-    &,'' LWRISIGB= '',L2,'' LWRISIGA= '',L2,'' LWRISIGF= '',L2,/&
-    &,'' LWRIBVEC= '',L2,'' LWRIEVEC= ''L2,'' LMPCGL= '',L2)')&
- &LJC,LJCNMI,LJCNMTL,ALPHAG,LANDIA,LMADIA,LFODIA,LGRASCAL,&
- &LAVCGL,LWRISIGB,LWRISIGA,LWRISIGF,LWRIBVEC,LWRIEVEC,LMPCGL
+     &,'' LJCDFI = '',L2,'' LUSEJCDFI = '',L2,'' LUSEJCNMI = '',L2 &
+     &,'' LJCNMTL= '',L2,'' ALPHAG = '',E13.7,/&
+     &,'' LANDIA = '',L2,'' LMADIA = '',L2 &
+     &,'' LFODIA = '',L2,'' LGRASCAL = '',L2,'' LAVCGL = '',L2,/&
+     &,'' LWRISIGB= '',L2,'' LWRISIGA= '',L2,'' LWRISIGF= '',L2,/&
+     &,'' LWRIBVEC= '',L2,'' LWRIEVEC= ''L2,'' LMPCGL= '',L2,/&
+    &,'' LTNBFGS= '',L2,'' LN1CG1= '',L2,'' LMULTINC= '',L2)')&
+     &LJC,LJCNMI,LJCDFI,LUSEJCDFI,LUSEJCNMI,LJCNMTL,ALPHAG,LANDIA &
+     &,LMADIA,LFODIA,LGRASCAL,&
+     &LAVCGL,LWRISIGB,LWRISIGA,LWRISIGF,LWRIBVEC,LWRIEVEC,LMPCGL,&
+     &LTNBFGS,LN1CG1,LMULTINC
 WRITE(KULOUT,'('' NITER  = '',I6,'' NSIMU  = '',I6 &
      &,'' NINFRA = '',I6,'' RCVGE  = '',E13.7 &
-     &,'' NEWITER= '',I6,'' NMIMP  = '',I6)')&
- &NITER ,NSIMU ,NINFRA,RCVGE, NEWITER,NMIMP
+     &,'' NEWITER= '',I6,'' NMIMP  = '',I6 &
+     &,'' N1IMP = '',I6,'' NSELECT = '',I6,'' NPRECO = '',I6 &
+     &,'' NBFGSB = '',I6,'' ZEPSNEG = '',E13.7)')&
+ &NITER ,NSIMU ,NINFRA,RCVGE, NEWITER,NMIMP,N1IMP,&
+ &NSELECT,NPRECO,NBFGSB,ZEPSNEG
 WRITE(KULOUT,'('' N1GC = '',I6,'' NSIM4D = '',I6 &
      &,'' NDIAG = '',I6,'' NSIM4DL = '',I6)')&
  &N1GC,NSIM4D,NDIAG,NSIM4DL

@@ -24,6 +24,8 @@ SUBROUTINE QNEGHYP(KGL1,KGL2,KSTART,KPROF,PQT,PTT,PSPT)
 !        Original   : 94-04-06
 !        Mike Fisher 96/03/13 - use QNEGLIM to limit negative humidities
 !        L. Isaksen   94-04-06  Adapted for Message Passing
+!        M. Janiskova 99-01-25  Correction in limitation of
+!                               hypersaturated humidity
 !     ------------------------------------------------------------------
 
 
@@ -137,7 +139,7 @@ CALL QNEGLIM (PQT,1,NPROMA,1,NFLEVG,IST,IEND,1,NFLEVG)
 !     ------------------------------------------------------------------
 !*       3.    HYPERSATURATED HUMIDITIES.
 
-!              THE PURPOSE IS TO USE A PARABOLA WHICH TANGENTS 1.
+!              THE PURPOSE IS TO USE A PARABOLA WHICH TANGENTS 0.
 !              WHEN Q/QSAT >= 1.1, AND TANGENTS 1. WHEN Q/QSAT<=1..
 !              RQ: the coefficients have been precomputed and have
 !              to be recomputed if we change the thresholds.
@@ -168,7 +170,7 @@ DO JLEV = 1,NFLEVG
       IF(Z <= ZA1) THEN
         PQT(JROF,JLEV)=ZQSAT*(ZC1*Z**2 + ZC2*Z + ZC3)
       ELSE
-        PQT(JROF,JLEV)=ZQSAT*ZA1
+        PQT(JROF,JLEV)=ZQSAT*((ZA1+ZB1)/_TWO_)
       ENDIF
     ELSE
       PQT(JROF,JLEV)=PQT(JROF,JLEV)

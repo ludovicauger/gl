@@ -1,56 +1,57 @@
 SUBROUTINE FPEZO2H(CDCONF)
+
 #include "tsmbkind.h"
 
-USE YOMMUL , ONLY: MLAT, NSTKSZ, NSTKINC, NTSKCA
-USE YOMCT0,  ONLY: NTASKS, LMESSP
-USE YOMIOS,  ONLY: LTRACEIO
-USE PTRFPB2, ONLY: MATS0    ,MAHS0    ,MATSI    ,MAFIS    ,&
-            &MASDO    ,MADOU    ,MADOV    ,MAACT    ,NFPVT0
-USE PTRFP4,  ONLY: NFLDFPP
-USE YOMFPIOS , ONLY : NIOFPD   ,NBLIOFPD ,NIOBFFPD ,NPCKFFPD ,&
-                      &NEXPBFPD ,NIOFPP   ,NBLIOFPP ,NIOBFFPP ,&
-                      &NPCKFFPP ,NEXPBFPP ,LIOFPD   ,LIOFPP
-USE YOMDFPB  , ONLY : NLENDFPBL,NSTADFPB
-USE YOMPFPB  , ONLY : NLENPFPBL,NSTAPFPB
-USE YOMFPEZO , ONLY : NFPROMEL, NFPEL, EZOBUF, EZOBUFAUX,&
-                      &GFPAUXBUF,NLENAUXFPBL,NSTAFPAUX,NSTREFP,&
-                      &LMLEZO
-USE YOMFPSC2 , ONLY : NFPTBSRL
+USE YOMMUL   , ONLY : MLAT     ,NSTKSZ   ,NSTKINC  ,NTSKCA
+USE YOMCT0   , ONLY : NTASKS   ,LMLTSK
 USE YOMDIM   , ONLY : NFPPHYB, NFPDYNB
 USE YOMFP4   , ONLY : NPHYFPB,NCFUFPB, NXFUFPB
 USE YOMFP4L  , ONLY : NDYNFPL
-USE YOMFPIOE , ONLY : CIOFPE   ,NIOFPE   ,NBLIOFPE ,NIOBFFPE ,&
-               &NPCKFFPE ,NEXPBFPE, LIOFPEZO, NIOFPED, NIOFPEP,&
-               &NBLIOEDFP, NBLIOEPFP,CIOFPEP,CIOFPED
-USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNAM3DS  ,&
-             &CNAM2DS, CNFIS, CNLSM, CNRDST, CNSDOG, CNST
-USE YOMRFPDS , ONLY : NRFPOS
-USE YOMFPC   , ONLY : NFPCLI
-USE YOMMP    , ONLY : MYPROC
-
+USE PTRFPB2  , ONLY : NFPVT0
+USE YOMFPSC2 , ONLY : NFPTBSRL ,NFPROMAL
+USE YOMFPEZO , ONLY : GFPAUXBUF,NSTAFPAUX,NLENAUXFPBL &
+           &,EZOBUF   ,NSTAEDFPB,NSTAEPFPB,NLENEDFPBL,NLENEPFPBL &
+           &,NFPROMEL ,NFPEBLKS
+USE YOMFPIOS , ONLY : NPCKFFPD ,NEXPBFPD ,NPCKFFPP ,NEXPBFPP,LIOFPD   ,LIOFPP
+USE YOMFPIOE , ONLY : NPCKFFP2 ,NEXPBFP2 ,LIOFP2    ,LIOFPED &
+           &,LIOFPEP  ,NIOFP2   ,NIOFPED  ,NIOFPEP   ,NBLIOFP2 &
+           &,NBLIOEDFP,NBLIOEPFP,NIOBFFP2 ,NIOBFFPED ,NIOBFFPEP
 
 #ifdef DOC
-! FPEZO2H: Caller for FPEZO2M+post events out of multitask loop
 
-! **      Purpose:
-!         --------
-!          Prepare for multitasking loop in FPEZO2M
-!          FPEZO2M is called  twice, once for looping EPOS
-!          and once for looping ENDEPOS
-!          (looping only in shared memory case)
-!          Post events of loop: biperiodicization
-!**      Interface.
-!        ----------
-!        *CALL* *FPEZO2H(CDCONF)
+!**** *FPEZO2H: Post-processing of extension zone
 
-!        Explicit arguments :  CDCONF - 'P' or 'D' for phys. or dyn.
-!        ------------------
+!     Purpose.
+!     --------
 
-!        Implicit arguments :  see USE above
-!        --------------------
+!          Head subroutine for post-processing of extension zone :
+!          Fill a buffer with fields to biperiodicise
+!          (main buffer only ; the secondary one is resulting out of FPOSHOR),
+!          then biperiodicise, then finally apply a correction to control
+!          the non-physical overshoots of biperiodicisation.
 
-!        Externals: FPEZO2M,TSKSTART,TSKWAIT,MIOOPEN,FPEZONE,FPCLIPHY,FPNILPHY
-!        ---------
+!**   Interface.
+!     ----------
+!        *CALL* *FPEZO2H(CDCONF)*
+
+!     Explicit arguments :
+!     --------------------
+!        CDCONF - Configuration of work : 'I'=> phys. ; else => dyn.
+
+!     Implicit arguments :  See modules above
+!     --------------------
+
+!     Method.
+!     -------
+
+!     Externals.
+!     ----------
+!      FPEZO2M, TSKSTART, TSKWAIT, SUFPSC2B, SUEFPBIP, FPEZONE, MIOCLOSE
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
 !     Author.
 !     -------
 !        G. Radnoti
@@ -58,218 +59,196 @@ USE YOMMP    , ONLY : MYPROC
 !     Modifications.
 !     --------------
 !        Original : 98-09-29
+!     ------------------------------------------------------------------
 #endif
+
 
 IMPLICIT NONE
 
+
+CHARACTER, INTENT(IN) :: CDCONF*1
+
 EXTERNAL FPEZO2M
-CHARACTER*1 CDCONF
-CHARACTER*120 CLIOFPD,CLIOFPP
-CHARACTER*16 CLNAME(NFPVT0)
-REAL_B, ALLOCATABLE :: ZROW(:,:)
-REAL_B, ALLOCATABLE :: ZCIBUF1(:)
-LOGICAL, ALLOCATABLE :: LLCLI(:), LLNIL(:), LLBIP(:)
-CHARACTER, ALLOCATABLE :: CLP*16(:)
+
+!     LLIO1   : .TRUE. for I/O scheme on main biperiodicisation data
+!     CLIO1   : name for main biperiodicisation workfile
+!     ZBIBUF1 : main biperiodicisation buffer
+!     ISTABUF1: start adress of packets in main biperiodicisation buffer
+!     ILEN1   : lenghth of main biperiodicisation buffer
+!     IPCK1   : packing factor for main biperiodicisation data
+!     IEXP1   : number of bit for exponent when packing main biperiodicisation data
+!     IBLIO1  : buffer length for I/O on main biperiodicisation data
+!     IIOBF1  : number of buffers used for main biperiodicisation workfile
+!     IIO1    : I/O workfile number for main biperiodicisation data
+!     IFLDROW : total number of fields in a row of main biperiodicisation buffer/workfile
+!     IFIELDS : number of fields to treat in a row of main biperiodicisation buffer/workfile
+
+!     LLIOE2  : .TRUE. for I/O scheme on secondary E-zone data
+!     CLIOE2  : name for secondary E-zone workfile
+!     ZEZOBF2 : secondary E-zone buffer
+!     ISTAEBF2: start adress of packets in secondary E-zone buffer
+!     ILENE2  : lenghth of secondary E-zone buffer
+!     IBLIOE2 : buffer length for I/O on secondary E-zone data
+!     IIOBFE2 : number of buffers used for secondary E-zone workfile
+!     IIOE2   : I/O workfile number for secondary E-zone data
+
+!     LLBIP1  : logical array telling which fields to biperiodicise - main buffer
+!     LLBIP2  : logical array telling which fields to biperiodicise - secondary buffer
+
+!     LLBUF2  : .TRUE. to signal use of secondary data
+!     LLAG    : logical flag ;
+!               .FALSE to fill main biperiodicisation buffer/workfile
+!               .TRUE. to correct E-zone data
+!     ILEN0   : useless
+
+CHARACTER*120 CLIO1, CLIOE2
+REAL_B, ALLOCATABLE :: ZBIBUF1(:), ZEZOBF2(:)
+LOGICAL LLIO1, LLIOE2
+INTEGER_M :: IPCK1, IEXP1, IBLIO1, IIOBF1, IIO1,IFLDROW, IFIELDS, ILEN1
+INTEGER_M :: ILENE2, IBLIOE2, IIOBFE2, IIOE2, ILEN0
+
+LOGICAL, ALLOCATABLE :: LLBIP1(:)
+LOGICAL  LLBUF2, LLBIP2(NFPVT0)
+
+INTEGER_M :: ISTABUF1(NFPTBSRL), ISTAEBF2(NFPEBLKS)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IDUM, IFIELDS, IFLDROW, IIO, IIOFPD, IIOFPP,&
-             &ILEN1, ILENEZOAUX, ILENEZOBUF, INUMFP, INUMSEG, &
-             &IUSERS, J, JFLD, JLAG, JROC
+INTEGER_M :: JTASK
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLAG
 
-!  interface for calling EPOS and ENDEPOS
-DO JLAG=1,2
-  IF (JLAG == 1) THEN
-    LLAG=.FALSE.
-  ELSE
-    LLAG=.TRUE.
+
+!     ------------------------------------------------------------------
+
+!*       1.    SETUP FOR BIPERIODICISATION
+!              ---------------------------
+
+!        1.1  Setup biperiodicisation buffer
+
+IF (CDCONF /= 'I') THEN
+  LLIO1=LIOFPD
+  IPCK1=NPCKFFPD
+  IEXP1=NEXPBFPD
+  IFLDROW=NFPDYNB
+  IFIELDS=NDYNFPL
+  LLIOE2=.FALSE.
+  ILENE2=0
+  ALLOCATE(LLBIP1(IFIELDS))
+  LLBIP1(:)=.TRUE.
+ELSE
+  LLIO1=LIOFPP
+  IPCK1=NPCKFFPP
+  IEXP1=NEXPBFPP
+  IFLDROW=NFPPHYB
+  IFIELDS=NPHYFPB+NCFUFPB+NXFUFPB
+  LLIOE2=.FALSE.
+  CLIOE2='mioEzoaux'
+  CALL SUFPSC2B(LLIOE2,NFPVT0,IBLIOE2,IIOBFE2,CLIOE2,IIOE2,&
+   &ISTAEBF2,ILENE2,ILEN0,NFPROMEL,NFPEBLKS)
+  IF (NFPVT0 > 0) THEN
+    LLBUF2=.TRUE.
+    CALL SUEFPBIP(LLBUF2,LLBIP2,NFPVT0)
   ENDIF
-!Allocation of temporary buffer for EPOS
-  IF (.NOT.LLAG) THEN
-    IF (CDCONF == 'D') THEN
-      IFIELDS=NFPDYNB
-      ILEN1=NLENDFPBL
-      IF (LIOFPD) THEN
-        IF (LMLEZO) THEN
-          IUSERS=NTASKS+1
-        ELSE
-          IUSERS=1
-        ENDIF
-        CLIOFPD='miodynaux'
-        CALL MIOOPEN(CLIOFPD,IIOFPD,'RAW',NFPTBSRL,IUSERS,&
-         &LTRACEIO,.TRUE.)
-        IIO=IIOFPD
-      ENDIF
-    ELSE
-      IFIELDS=NFPDYNB
-      ILEN1=NLENPFPBL
-      IF (LIOFPP) THEN
-        IF (LMLEZO) THEN
-          IUSERS=NTASKS+1
-        ELSE
-          IUSERS=1
-        ENDIF
-        CLIOFPP='miophyaux'
-        CALL MIOOPEN(CLIOFPP,IIOFPP,'RAW',&
-         &NFPTBSRL,IUSERS,&
-         &LTRACEIO,.TRUE.)
-        IIO=IIOFPP
-      ENDIF
-    ENDIF
-    IF (.NOT.ALLOCATED(ZCIBUF1))ALLOCATE(ZCIBUF1(ILEN1))
-    INUMSEG=NFPTBSRL
-  ELSE
-    INUMSEG=(NFPEL-1)/NFPROMEL + 1
-    ILEN1=0
-    IF (.NOT.ALLOCATED(ZCIBUF1))ALLOCATE(ZCIBUF1(ILEN1))
-    IFIELDS=1
-  ENDIF
-  MLAT=0
-  IF (LMLEZO) THEN
-    DO JROC=1,NTASKS-1
-      NTSKCA(3,JROC)=JROC
-      NTSKCA(5,JROC)=NSTKSZ
-      NTSKCA(7,JROC)=NSTKINC
+  ALLOCATE(LLBIP1(IFIELDS))
+  LLBUF2=.FALSE.
+  CALL SUEFPBIP(LLBUF2,LLBIP1,IFIELDS)
+ENDIF
+CLIO1='miobiper1'
+CALL SUFPSC2B(LLIO1,IFLDROW,IBLIO1,IIOBF1,CLIO1,IIO1,ISTABUF1,&
+ &ILEN1,ILEN0,NFPROMAL,NFPTBSRL)
+
+
+!*       2.    FILL MAIN BIPERIODICISATION BUFFER
+!              ----------------------------------
+
+ALLOCATE(ZBIBUF1(ILEN1))
+LLAG=.FALSE.
+MLAT=0
+IF (LMLTSK) THEN
+  DO JTASK=1,NTASKS-1
+    NTSKCA(3,JTASK)=JTASK
+    NTSKCA(5,JTASK)=NSTKSZ
+    NTSKCA(7,JTASK)=NSTKINC
 #ifdef SX4
-      CALL PTFORK(NTSKCA(2,JROC),NTSKCA(3,JROC),&
-       &FPEZO2M,CDCONF,LLAG,&
-       &ZCIBUF1,ILEN1,IFIELDS,INUMSEG,IIO)
+    CALL PTFORK(NTSKCA(2,JTASK),NTSKCA(3,JTASK),
 #else
-      CALL TSKSTART(NTSKCA(1,JROC),FPEZO2M,CDCONF,LLAG,&
-       &ZCIBUF1,ILEN1,IFIELDS,INUMSEG,IIO)
+    CALL TSKSTART(NTSKCA(1,JTASK),&
 #endif
-    ENDDO
-    CALL FPEZO2M(CDCONF,LLAG,ZCIBUF1,ILEN1,IFIELDS,INUMSEG,IIO)
-    DO JROC=1,NTASKS-1
-      CALL TSKWAIT(NTSKCA(1,JROC))
-    ENDDO
-  ELSE
-    CALL FPEZO2M(CDCONF,LLAG,ZCIBUF1,ILEN1,IFIELDS,INUMSEG,IIO)
+     &FPEZO2M,CDCONF,LLAG,ZBIBUF1,ILEN1,NFPTBSRL,LLIO1,IIO1,IPCK1,&
+     &IEXP1,ISTABUF1)
+  ENDDO
+  CALL FPEZO2M(CDCONF,LLAG,ZBIBUF1,ILEN1,NFPTBSRL,LLIO1,IIO1,&
+   &IPCK1,IEXP1,ISTABUF1)
+  DO JTASK=1,NTASKS-1
+    CALL TSKWAIT(NTSKCA(1,JTASK))
+  ENDDO
+ELSE
+  CALL FPEZO2M(CDCONF,LLAG,ZBIBUF1,ILEN1,NFPTBSRL,LLIO1,IIO1,&
+   &IPCK1,IEXP1,ISTABUF1)
+ENDIF
+
+
+!*       2.    BIPERIODICISE FIELDS
+!              --------------------
+
+IF (CDCONF /= 'I') THEN
+  CALL FPEZONE(LLBIP1,IFLDROW,IFIELDS,LLIO1,IIO1,IBLIO1,IIOBF1,&
+   &ZBIBUF1,ILEN1,ISTABUF1,IPCK1,IEXP1,LIOFPED,NIOFPED,NBLIOEDFP,&
+   &NIOBFFPED,EZOBUF,NLENEDFPBL,NSTAEDFPB,NPCKFFPD,NEXPBFPD)
+  ALLOCATE(ZEZOBF2(ILENE2))
+ELSE
+  CALL FPEZONE(LLBIP1,IFLDROW,IFIELDS,LLIO1,IIO1,IBLIO1,IIOBF1,&
+   &ZBIBUF1,ILEN1,ISTABUF1,IPCK1,IEXP1,LIOFPEP,NIOFPEP,NBLIOEPFP,&
+   &NIOBFFPEP,EZOBUF,NLENEPFPBL,NSTAEPFPB,NPCKFFPP,NEXPBFPP)
+  ALLOCATE(ZEZOBF2(ILENE2))
+  IF (NFPVT0 > 0) THEN
+    CALL FPEZONE(LLBIP2,NFPVT0,NFPVT0,LIOFP2,NIOFP2,NBLIOFP2,&
+     &NIOBFFP2,GFPAUXBUF,NLENAUXFPBL,NSTAFPAUX,NPCKFFP2,NEXPBFP2,&
+     &LLIOE2,IIOBFE2,IBLIOE2,IIOBFE2,ZEZOBF2,ILENE2,ISTAEBF2,&
+     &NPCKFFP2,NEXPBFP2)
   ENDIF
-! POST EVENTS OF EPOS: allocations, biper (through FPEZONE)
-  IF (.NOT.LLAG) THEN
-    INUMSEG=(NFPEL-1)/NFPROMEL + 1
-!   Allocate EZOBUF, EZOBUFAUX (after EPOS)
-    IF (.NOT.LIOFPEZO) THEN
-      ILENEZOBUF=INUMSEG*NFPROMEL*IFIELDS
-    ELSE
-      ILENEZOBUF=1
-    ENDIF
-    IF (.NOT.ALLOCATED(EZOBUF))ALLOCATE(EZOBUF(ILENEZOBUF))
-    ILENEZOAUX=INUMSEG*NFPROMEL*NFPVT0
-    IF (CDCONF == 'P'.AND..NOT.ALLOCATED(EZOBUFAUX))&
-     &ALLOCATE(EZOBUFAUX(ILENEZOAUX))
-    IF (CDCONF == 'D') THEN
-      ALLOCATE(LLBIP (NDYNFPL))
-      LLBIP(:)=.TRUE.
-      CALL FPEZONE(ZCIBUF1,ILEN1,NDYNFPL,NFPDYNB,IIO,&
-       &NIOBFFPD,NBLIOFPD,LIOFPD,NSTADFPB,NPCKFFPD,&
-       &NEXPBFPD,EZOBUF,LIOFPEZO,NIOFPED,&
-       &NBLIOEDFP,NPCKFFPE,NEXPBFPE,ILENEZOBUF,LLBIP)
-      DEALLOCATE(LLBIP)
-    ELSE
-! Settings for dummy call of FPCLIPHY&FPNILCLI
-! so that no unnecessary biper to be done afterwards for phys fields
+ENDIF
 
-      INUMFP=NPHYFPB+NCFUFPB+NXFUFPB
-      IFLDROW=NFPPHYB
-      ALLOCATE(CLP(INUMFP))
-      DO JFLD=1,INUMFP
-        IF (NPHYFPB > 0.AND.JFLD <= NPHYFPB) THEN
-          CLP(JFLD)=CNAMPDS(NFLDFPP(JFLD))
-        ELSEIF (NCFUFPB > 0.AND.&
-         &JFLD > NPHYFPB.AND.JFLD <= NPHYFPB+NCFUFPB) THEN
-          CLP(JFLD)=CNAMCDS(NFLDFPP(JFLD))
-        ELSEIF (NXFUFPB > 0.AND.JFLD > NPHYFPB+NCFUFPB) THEN
-          CLP(JFLD)=CNAMXDS(NFLDFPP(JFLD))
-        ENDIF
-      ENDDO
-      ALLOCATE(ZROW(1,MAX(IFLDROW,NRFPOS)))
-      ZROW(:,:)=_ZERO_
-      ALLOCATE(LLCLI (MAX(INUMFP,NFPVT0)))
-      ALLOCATE(LLNIL (INUMFP))
-      ALLOCATE(LLBIP (MAX(INUMFP,NFPVT0)))
-      LLCLI (:)=.FALSE.
-      LLNIL (:)=.FALSE.
-      LLBIP (:)=.TRUE.
-! Decide which field to be biper-ed; which not
-      IF (NFPCLI > 0) THEN
-        CALL FPCLIPHY(INUMFP,1,1,ZROW,IFLDROW,1,LLCLI,ZROW,NRFPOS,CLP)
-      ENDIF
-      CALL FPNILPHY(INUMFP,1,1,ZROW,IFLDROW,1,LLNIL,&
-       &ZROW,NFPVT0,ZROW,NRFPOS,CLP)
-      DO J=1,INUMFP
-        LLBIP(J)=.NOT.(LLNIL(J).OR.LLCLI(J))
-      ENDDO
-      CALL FPEZONE(ZCIBUF1,ILEN1,INUMFP,NFPPHYB,IIO,&
-       &NIOBFFPP,NBLIOFPP,LIOFPP,NSTAPFPB,NPCKFFPP,&
-       &NEXPBFPP,EZOBUF,LIOFPEZO,NIOFPEP,&
-       &NBLIOEPFP,NPCKFFPE,NEXPBFPE,ILENEZOBUF,LLBIP)
-      DEALLOCATE(CLP)
-      DEALLOCATE(LLNIL)
+DEALLOCATE(ZBIBUF1)
+IF (LLIO1) THEN
+  CALL MIOCLOSE(IIO1,'SCRATCH')
+ENDIF
+DEALLOCATE(LLBIP1)
 
-! Same dummy call of FPCLIPHY for aux fields
-      CLNAME(:)=' '
-      IF (MAFIS > 0) THEN
-!       Interpolated orography
-        CLNAME(MAFIS)=CNFIS
-      ENDIF
-      IF (MATS0 > 0) THEN
-!       Surface temperature
-        CLNAME(MATS0)=CNST
-      ENDIF
-      IF (MATSI > 0) THEN
-!       Interpolated surface temperature
-        CLNAME(MATSI)=CNRDST
-      ENDIF
-      IF (MAHS0 > 0) THEN
-!       Relative surface moisture
-        CLNAME(MAHS0)='SURFHUMI.RELATIV'
-      ENDIF
-      IF (MASDO > 0) THEN
-!       Standard deviation of orography (times g)
-        CLNAME(MASDO)=CNSDOG
-      ENDIF
-      IF (MADOU > 0) THEN
-!       First component of vector anisotropy
-        CLNAME(MADOU)='SURF.U.ANISO.DIR'
-      ENDIF
-      IF (MADOV > 0) THEN
-!       Second component of vector anisotropy
-        CLNAME(MADOV)='SURF.V.ANISO.DIR'
-      ENDIF
-      IF (MAACT > 0) THEN
-!       Land-sea mask
-        CLNAME(MAACT)=CNLSM
-      ENDIF
-      LLCLI (:)=.FALSE.
-      LLBIP (:)=.TRUE.
-      IF (NFPCLI > 0) THEN
-        CALL FPCLIPHY(NFPVT0,1,1,ZROW,NFPVT0,1,LLCLI,ZROW,NRFPOS,CLNAME)
-      ENDIF
-      DO J=1,NFPVT0
-        LLBIP(J)=.NOT.LLCLI(J)
-      ENDDO
 
-      CALL FPEZONE(GFPAUXBUF,NLENAUXFPBL,NFPVT0,NFPVT0,IDUM,&
-       &IDUM,IDUM,.FALSE.,NSTAFPAUX,NPCKFFPP,&
-       &NEXPBFPP,EZOBUFAUX,.FALSE.,IDUM,IDUM,NPCKFFPE,&
-       &NEXPBFPE,ILENEZOAUX,LLBIP)
-      DEALLOCATE(ZROW)
-      DEALLOCATE(LLBIP)
-      DEALLOCATE(LLCLI)
-    ENDIF
-  ELSE
-!   Deallocate EZOBUFAUX (after ENDEPOS), EZOBUF
-!          is still needed for WRHFP
-    IF (ALLOCATED(EZOBUFAUX)) DEALLOCATE(EZOBUFAUX)
-  ENDIF
-ENDDO
-!   Deallocate ZCIBUF1
-IF (ALLOCATED(ZCIBUF1)) DEALLOCATE(ZCIBUF1)
+!*       3.    APPLY FINAL CORRECTION TO BIPERIODICISED FIELDS
+!              -----------------------------------------------
+
+LLAG=.TRUE.
+MLAT=0
+IF (LMLTSK) THEN
+  DO JTASK=1,NTASKS-1
+    NTSKCA(3,JTASK)=JTASK
+    NTSKCA(5,JTASK)=NSTKSZ
+    NTSKCA(7,JTASK)=NSTKINC
+#ifdef SX4
+    CALL PTFORK(NTSKCA(2,JTASK),NTSKCA(3,JTASK),
+#else
+    CALL TSKSTART(NTSKCA(1,JTASK),&
+#endif
+     &FPEZO2M,CDCONF,LLAG,ZEZOBF2,ILENE2,NFPEBLKS,LLIOE2,IIOE2,&
+     &NPCKFFP2,NEXPBFP2,ISTAEBF2)
+  ENDDO
+  CALL FPEZO2M(CDCONF,LLAG,ZEZOBF2,ILENE2,NFPEBLKS,LLIOE2,IIOE2,&
+   &NPCKFFP2,NEXPBFP2,ISTAEBF2)
+  DO JTASK=1,NTASKS-1
+    CALL TSKWAIT(NTSKCA(1,JTASK))
+  ENDDO
+ELSE
+  CALL FPEZO2M(CDCONF,LLAG,ZEZOBF2,ILENE2,NFPEBLKS,LLIOE2,IIOE2,&
+   &NPCKFFP2,NEXPBFP2,ISTAEBF2)
+ENDIF
+
+DEALLOCATE(ZEZOBF2)
+IF (LLIOE2) THEN
+  CALL MIOCLOSE(IIOE2,'SCRATCH')
+ENDIF
+
 RETURN
 END SUBROUTINE FPEZO2H
-
-

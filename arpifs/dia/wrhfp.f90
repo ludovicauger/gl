@@ -3,12 +3,30 @@ SUBROUTINE WRHFP(CDCONF)
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : LMESSP
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LMESSP   ,NPROC    ,LIOGAUX
+USE YOMDIM   , ONLY : NFPPHYB  ,NFPDYNB  ,NFPAUXB
+USE PARFPOS  , ONLY : JPOSLEN  ,JPOSDIR
+USE YOMFPC   , ONLY : CFPIDEN  ,NFPDOM   ,NFPGRIB  ,LFPNORM  ,&
+            &NFPINCR   ,CFPDOM  ,CFPFMT
+USE YOMFPG   , ONLY : LFPEZO
+USE YOMFPIOS , ONLY : NIOFPD   ,NBLIOFPD ,NIOBFFPD ,NPCKFFPD ,&
+            &NEXPBFPD ,NIOFPP   ,NBLIOFPP ,NIOBFFPP ,NPCKFFPP ,&
+            &NEXPBFPP ,LIOFPD   ,LIOFPP   ,NFPXFLD
+USE YOMIOS   , ONLY : NIOGAUX  ,NBLIOGX  ,NIOBFGX  ,NPCKFGX  ,NEXPBGX
+USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF  ,NSTADFPB
+USE YOMPFPB  , ONLY : NLENPFPBL,GPFPBUF  ,NSTAPFPB
+USE YOMAUXB  , ONLY : NLENAUXB ,GAUXBUF  ,NSTAAUXB
+USE YOMCT1   , ONLY : LRFILAF
+USE YOMFPOP  , ONLY : CFPCA
+USE YOMMP    , ONLY : MYPROC ,NSTROUT
+USE YOMFPSC2 , ONLY : NFPROMAL ,NFPTBSRL
+USE YOMFPCT0 , ONLY : NFPCT0
 
 #ifdef DOC
 
 !**** *WRHFP*  - WRITE OUT THE HORIZONTALLY POST-PROCESSED FIELDS TO
-!                ARPEGE/ALADIN FILES - SM/DM monitor
+!                ARPEGE/ALADIN FILES
 
 !     PURPOSE.
 !     --------
@@ -17,7 +35,7 @@ USE YOMCT0   , ONLY : LMESSP
 
 !**   INTERFACE.
 !     ----------
-!       *CALL* *WRHFP*
+!       *CALL* *WRHFP(CDCONF)*
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -25,16 +43,18 @@ USE YOMCT0   , ONLY : LMESSP
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
-!         LMESSP key for message passing
+!         See modules above
 
 !     METHOD.
 !     -------
 !        SEE DOCUMENTATION
+!     Core data is extracted from all processors 
+!              and distributed to NSTROUT processors 
+!     (Core data + Extension zone) is packed by NSTROUT processors
+!     (Core data + Extension zone) is written out to file by 1 processor
 
 !     EXTERNALS.
 !     ----------
-!      WRHFPSM
-!      WRHFPDM
 
 !     REFERENCE.
 !     ----------
@@ -48,22 +68,393 @@ USE YOMCT0   , ONLY : LMESSP
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 98-07-07
+!        Modified : 98-12-31 R. El Khatib Substantial rewrite from 
+!                   wrhfpsm/dm & wrsfpsm/dm
 !     ------------------------------------------------------------------
 #endif
 
-!     DUMMY:
 
 IMPLICIT NONE
+
+
 CHARACTER,INTENT(IN) :: CDCONF*1
 
+!     CLP     : prefix of field names
+!     CLSUFF  : suffix of field names
+!     ILEV    : field level to be written out on file
+!     INBIT   : Number of bits for coding
+!     IFIELDST: total number of fields to be extracted
+!     IPTR    : pointer of each subdomain in the global overdimensionned output array
+!     IPTR0   : pointer of each subdomain in the global overdimensionned output array before packing
+!     ISIZEG  : global size of a field for each subdomain (including Ezone)
+!     ISIZPK  : overdimensionned value of ISIZEG for safety while packing
+!     IREC    : number of fields to be written out on file
+!     LLDYN   : .TRUE. if dynamic fields conf. ; else physical fields
+
+!     IZVAL: number of points in the global output array to be written
+!               out on file(s), overdimensionned by 2 for safety 
+!               while packing. 
+
+!     IFLDSCH: maximum number of fields in a chunk
+!     ICHUNKS: number of chunks of fields
+!     LLFIRST: current chunk is the first one
+!     LLLAST : current chunk is the last one
+!     LLOPEN : file to be opened
+!     LLCLOSE: file to be close
+!     LLBOGUS: "bogussing" active
+!     IBFA   : Absolute first field to be extracted
+!     IEFA   : Absolute last  field to be extracted
+!     INFG   : total number of fields in the current chunk
+!     INFL   : local number of fields in the current chunk
+!     INFD   : number of fields in the current chunk for each processor
+!     IFLDOFF: fields offset after distribution among NSTROUT procs.
+
+!     ZREAD  : extracted and sorted fields for a processor-set of fields
+!     ZAVED  : mean    values per domain for a processor-set of fields
+!     ZMIND  : minimum values per domain for a processor-set of fields
+!     ZMAXD  : maximum values per domain for a processor-set of fields
+!     CLNMAD : fields names for a processor-set of fields
+!     ILOGAD : actual length of a field for a processor-set of fields
+!     INOMAD : actual actual of a field name for a processor-set of fields
+!     IMASKD : binary mask ; =0 to skip the field (no write out) ; else =1
+!              for a processor-set of fields
+!     ZREAL  : extracted and sorted fields for the local set of fields
+!     ZAVEL  : mean    values per domain for the local set of fields
+!     ZMINL  : minimum values per domain for the local set of fields
+!     ZMAXL  : maximum values per domain for the local set of fields
+!     CLNMAL : fields names for the local set of fields
+!     ILOGAL : actual length of fields for the local set of fields
+!     INOMAL : actual length of a field name for the local set of fields
+!     IMASKL : binary mask ; =0 to skip the field (no write out) ; else =1
+!              for the local set of field
+
+!     IFILE  : kind of file to open
+!     IDTIME : time indicator ;
+!              1 = date of the starting file + model forecast range
+!     IDATEF : date in initial file
+!     CLFPFN : complete filename
+!     IULFP  : logical unit number of output files
+!     CLFPCA : output file framework
+
+!     IOUTPROC: processor number writing out to files
+
+INTEGER_M :: IPTR(NFPDOM), IREC(NFPDOM), IPTR0(NFPDOM)
+INTEGER_M :: ISIZEG(NFPDOM), ISIZPK(NFPDOM)
+
+INTEGER_M :: INFD(NPROC), IFLDOFF(NPROC)
+
+CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN(NFPDOM)
+CHARACTER*16 CLPRINT, CLFPCA(NFPDOM)
+INTEGER_M :: IULFP(NFPDOM), IDATEF(11)
+
+REAL_B,     ALLOCATABLE :: ZREAL(:,:), ZREAD(:,:)
+REAL_B     ,ALLOCATABLE :: ZAVEL(:,:), ZMINL(:,:), ZMAXL(:,:)
+REAL_B     ,ALLOCATABLE :: ZAVED(:,:), ZMIND(:,:), ZMAXD(:,:)
+INTEGER_M  ,ALLOCATABLE :: IMASKL(:,:), IMASKD(:,:)
+INTEGER_M,  ALLOCATABLE :: INOMAL(:,:), ILOGAL(:,:)
+INTEGER_M,  ALLOCATABLE :: INOMAD(:,:), ILOGAD(:,:)
+CHARACTER,ALLOCATABLE :: CLNMAL(:,:)*16, CLNMAD(:,:)*16
+CHARACTER,ALLOCATABLE :: CLP(:)*8,CLSUFF(:)*12
+INTEGER_M,  ALLOCATABLE :: ILEV(:), INBIT(:)
+
+INTEGER_M :: ISTAAUXB(NFPTBSRL)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBFA, ICHUNKS, IEFA, IFIELDST, IFLDSCH, INBARP,&
+             &INFG, INFL, INIMES, IOFFL, IOUTPROC, IP, &
+             &IREP, ITAG, IZVAL, JCH, JD, JFLD, JKGLO, &
+             &JROC, IDTIME, IFILE, ILEN
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFIRST, LLLAST, LLOPEN, LLCLOSE, LLBOGUS, LLEXIST
+LOGICAL :: LLCOSP, LLDYN, LLIMST, LLFICP
+
 !     ------------------------------------------------------------------
 
-IF (LMESSP) THEN
-  CALL WRHFPDM(CDCONF)
-ELSE
-  CALL WRHFPSM(CDCONF)
+!*       1. PREPARE FOR EXTRACTING DATA AND WRITING OUT TO FILE
+!           ---------------------------------------------------
+
+!     Preparations for reading in and writing out :
+
+LLBOGUS=NFPINCR /= 0.AND.NFPCT0 /= 0
+LLCOSP=.FALSE.
+CALL INI1WRFP(CDCONF,LLCOSP,IFIELDST,IPTR,IREC,LLDYN,ISIZEG,ISIZPK,IPTR0)
+
+IZVAL=0
+DO JD=1,NFPDOM
+  IZVAL=IZVAL+ISIZPK(JD)
+ENDDO
+
+!     Maximum size of fields chunks : 
+IFLDSCH=NFPXFLD
+
+ICHUNKS=(IFIELDST-1)/IFLDSCH+1
+
+IOUTPROC=1
+
+IF (MYPROC == IOUTPROC) THEN
+  INIMES = 0
+  LLIMST=.TRUE.
+  CALL INI3WRFP(CLFPFN,CLFPCA,IULFP,INBARP,NFPCT0)
+  IDTIME=1
+  CALL SUPPDATE(IDTIME,IDATEF)
 ENDIF
-!     ------------------------------------------------------------------
+
+!*       2. EXTRACT DATA, DISTRIBUTE IT TO "I/O" PROCS. THEN WRITE OUT
+!           ----------------------------------------------------------
+
+CHUNKS_LOOP : DO JCH=1,ICHUNKS
+!     -----------
+
+  LLFIRST=JCH == 1
+  LLLAST=JCH == ICHUNKS
+
+!*       2.1 SETUP DISTRIBUTION AMONG "I/O" PROCS (<=> INFL>0)
+
+  IBFA=(JCH-1)*IFLDSCH+1
+  IEFA=MIN(JCH*IFLDSCH,IFIELDST)
+  INFG=IEFA-IBFA+1
+  CALL SUMPIOH(INFG,NPROC,NSTROUT,INFD,IFLDOFF)
+  INFL=INFD(MYPROC)
+
+!*       2.2 EXTRACT CORE AND POSSIBLY E-ZONE, DISTRIBUTE TO "I/O" PROCS
+
+  ALLOCATE(ZREAL(IZVAL,INFL))
+
+  IF    (LLDYN) THEN
+    IF (CFPFMT == 'MODEL') THEN
+! temporaryly
+      IF (LMESSP) THEN
+        DO JKGLO=1,NFPTBSRL
+          ISTAAUXB(JKGLO)=NFPROMAL*NFPAUXB*(JKGLO-1)
+        ENDDO
+        CALL EXTFPF(INFG,INFL,NFPAUXB,NIOGAUX,NIOBFGX,NBLIOGX,&
+         &LIOGAUX,GAUXBUF,NLENAUXB,ISTAAUXB,IBFA,NPCKFGX,&
+         &NEXPBGX,ZREAL,IZVAL,INFD,IFLDOFF)
+      ELSE
+        CALL EXTFPF(INFG,INFL,NFPAUXB,NIOGAUX,NIOBFGX,NBLIOGX,&
+         &LIOGAUX,GAUXBUF,NLENAUXB,NSTAAUXB,IBFA,NPCKFGX,&
+         &NEXPBGX,ZREAL,IZVAL,INFD,IFLDOFF)
+      ENDIF
+! temporaryly ; next version will use a modified subroutine EXTGPF, usable for DM
+    ELSE
+      CALL EXTFPF(INFG,INFL,NFPDYNB,NIOFPD,NIOBFFPD,NBLIOFPD,&
+       &LIOFPD,GDFPBUF,NLENDFPBL,NSTADFPB,IBFA,NPCKFFPD,&
+       &NEXPBFPD,ZREAL,IZVAL,INFD,IFLDOFF)
+      IF (LFPEZO) THEN
+        CALL EXBIP(LLDYN,IBFA,INFG,ZREAL,IZVAL,INFL,INFD,IFLDOFF)
+      ENDIF
+    ENDIF
+  ELSE
+    CALL EXTFPF(INFG,INFL,NFPPHYB,NIOFPP,NIOBFFPP,NBLIOFPP,LIOFPP,&
+     &GPFPBUF,NLENPFPBL,NSTAPFPB,IBFA,NPCKFFPP,NEXPBFPP,&
+     &ZREAL,IZVAL,INFD,IFLDOFF)
+    IF (LFPEZO) THEN
+      CALL EXBIP(LLDYN,IBFA,INFG,ZREAL,IZVAL,INFL,INFD,IFLDOFF)
+    ENDIF
+  ENDIF
+
+!*       2.3 "I/O" PROCESSORS ARE PRECONDITIONNING DATA 
+
+  IF (INFL > 0) THEN
+
+!*        2.3.1 Setup parameters for packing and field name construction
+
+    ALLOCATE(CLP(INFL))
+    ALLOCATE(ILEV(INFL))
+    ALLOCATE(CLSUFF(INFL))
+    ALLOCATE(INBIT(INFL))
+    ALLOCATE(IMASKL(INFL,NFPDOM))
+
+    IOFFL=IBFA-1+IFLDOFF(MYPROC)
+    CALL INI2WRFP(CDCONF,LLDYN,LLCOSP,INFL,NFPDOM,IOFFL,CLP,&
+     &CLSUFF,ILEV,INBIT,IMASKL)
+
+!*        2.3.2 Read background data and combine with extracted data if bogussing
+
+    IF (LLBOGUS) THEN
+      LLOPEN=LLFIRST
+      LLCLOSE=LLLAST.AND.(ABS(NFPCT0) == 1)
+      CALL EXARP(ZREAL,CLP,ILEV,CLSUFF,INFL,ISIZEG,IZVAL,LLOPEN,LLCLOSE)
+    ENDIF
+
+!*        2.3.3 Compute norms
+
+    ALLOCATE(ZAVEL(INFL,NFPDOM))
+    ALLOCATE(ZMINL(INFL,NFPDOM))
+    ALLOCATE(ZMAXL(INFL,NFPDOM))
+
+    IF (LFPNORM) THEN
+      DO JD=1,NFPDOM
+        CALL FPGPNORM(ZREAL,INFL,IZVAL,IMASKL(1,JD),ZAVEL(1,JD),ZMINL(1,JD),&
+         &ZMAXL(1,JD),IPTR0(JD),ISIZEG(JD))
+      ENDDO
+    ENDIF
+
+!*        2.3.4 Pack data
+
+    ALLOCATE(ILOGAL(INFL,NFPDOM))
+    ALLOCATE(CLNMAL(INFL,NFPDOM))
+    ALLOCATE(INOMAL(INFL,NFPDOM))
+
+    DO JD=1,NFPDOM
+      CALL PREPACKA(ZREAL,CLP,ILEV,CLSUFF,INFL,IZVAL,IMASKL(1,JD),LLCOSP,&
+       &NFPGRIB,INBIT,CFPCA(JD),INOMAL(1,JD),ILOGAL(1,JD),CLNMAL(1,JD),&
+       &IPTR0(JD),IPTR(JD),ISIZEG(JD),ISIZPK(JD))
+    ENDDO
+
+!*        2.3.5 Send packed data, names & norms in a single message
+
+    IF (MYPROC /= IOUTPROC) THEN
+      ITAG=MYPROC+(JCH-1)*NPROC
+      CALL GATHFLNM(0,ITAG,INFL,NFPDOM,CLNMAL,INOMAL,ZREAL,&
+       &ILOGAL,IMASKL,IZVAL,ZAVEL,ZMINL,ZMAXL,LFPNORM)
+      DEALLOCATE(IMASKL)
+      DEALLOCATE(ZAVEL)
+      DEALLOCATE(ZMINL)
+      DEALLOCATE(ZMAXL)
+      DEALLOCATE(ILOGAL)
+      DEALLOCATE(CLNMAL)
+      DEALLOCATE(INOMAL)
+    ENDIF
+
+!*        2.3.6 Release useless arrays
+
+    DEALLOCATE(INBIT)
+    DEALLOCATE(CLSUFF)
+    DEALLOCATE(ILEV)
+    DEALLOCATE(CLP)
+
+  ENDIF
+
+
+!*       2.4 OUTPUT PROCESSOR COLLECTS DATA AND WRITE OUT TO FILES
+
+  IF (MYPROC == IOUTPROC) THEN
+
+    LLOPEN=(.NOT.LLBOGUS.OR.(ABS(NFPCT0) == 1)).AND.LLFIRST
+    LLCLOSE=LLLAST
+
+!*        2.4.1 Open files if first chunk and if file is not already opened by EXARP
+
+    IF (LLOPEN) THEN
+      DO JD=1,NFPDOM
+        IF (IREC(JD) > 0) THEN
+          INQUIRE(FILE=CLFPFN(JD),EXIST=LLEXIST)
+          IF (LLEXIST) THEN
+            IFILE=0
+            CALL OPENFPFA(JD,IULFP(JD),CLFPFN(JD),IFILE,IDATEF,&
+             &ILEN,LLFICP,.FALSE.)
+          ELSE
+            CALL NEWFA(INBARP,CLFPCA(JD),IULFP(JD),CLFPFN(JD),LLIMST,&
+             &INIMES,CFPIDEN,IDATEF)
+          ENDIF
+        ENDIF
+      ENDDO
+    ENDIF
+
+    IF (LFPNORM.AND.LLFIRST) THEN
+!             Print title the first time : 
+      WRITE(NULOUT,FMT='(''FULL-POS GPNORMS'')')
+      WRITE(NULOUT,FMT='(29X,3(6X,A7,9X))')'AVERAGE','MINIMUM','MAXIMUM'
+    ENDIF
+
+
+!*        2.4.3 Write out data and norms
+
+    DO JROC=1,NPROC
+      IF (INFD(JROC) > 0) THEN
+
+        IF (JROC == MYPROC) THEN
+!               use my own data :
+          DO JFLD=1,INFL
+            DO JD=1,NFPDOM
+              IP=IPTR(JD)
+              IF (IMASKL(JFLD,JD) == 1) THEN
+                CALL FAISAN(IREP,IULFP(JD),&
+                 &CLNMAL(JFLD,JD)(1:INOMAL(JFLD,JD)),&
+                 &ZREAL(IP,JFLD),ILOGAL(JFLD,JD))
+                IF (LFPNORM) THEN
+                  CLPRINT=CLNMAL(JFLD,JD)(1:INOMAL(JFLD,JD))//' '
+                  WRITE(NULOUT,FMT='(1X, A16,''/'',A7,'' : '',&
+                   &3(E21.15,1X))') CLPRINT,CFPDOM(JD),&
+                   &ZAVEL(JFLD,JD),ZMINL(JFLD,JD),ZMAXL(JFLD,JD)
+                ENDIF
+              ENDIF
+            ENDDO
+          ENDDO
+          DEALLOCATE(IMASKL)
+          DEALLOCATE(ZAVEL)
+          DEALLOCATE(ZMINL)
+          DEALLOCATE(ZMAXL)
+          DEALLOCATE(CLNMAL)
+          DEALLOCATE(ILOGAL)
+          DEALLOCATE(INOMAL)
+        ELSE
+!               collect data from the I/O processor :
+          ALLOCATE(ZREAD(IZVAL,INFD(JROC)))
+          ALLOCATE(ZAVED(INFD(JROC),NFPDOM))
+          ALLOCATE(ZMIND(INFD(JROC),NFPDOM))
+          ALLOCATE(ZMAXD(INFD(JROC),NFPDOM))
+          ALLOCATE(ILOGAD(INFD(JROC),NFPDOM))
+          ALLOCATE(IMASKD(INFD(JROC),NFPDOM))
+          ALLOCATE(CLNMAD(INFD(JROC),NFPDOM))
+          ALLOCATE(INOMAD(INFD(JROC),NFPDOM))
+          ITAG=JROC+(JCH-1)*NPROC
+          CALL GATHFLNM(1,ITAG,INFD(JROC),NFPDOM,CLNMAD,INOMAD,&
+           &ZREAD,ILOGAD,IMASKD,IZVAL,ZAVED,ZMIND,ZMAXD,LFPNORM)
+          DO JFLD=1,INFD(JROC)
+            DO JD=1,NFPDOM
+              IP=IPTR(JD)
+              IF (IMASKD(JFLD,JD) == 1) THEN
+                CALL FAISAN(IREP,IULFP(JD),&
+                 &CLNMAD(JFLD,JD)(1:INOMAD(JFLD,JD)),&
+                 &ZREAD(IP,JFLD),ILOGAD(JFLD,JD))
+                IF (LFPNORM) THEN
+                  CLPRINT=CLNMAD(JFLD,JD)(1:INOMAD(JFLD,JD))//' '
+                  WRITE(NULOUT,FMT='(1X, A16,''/'',A7,'' : '',&
+                   &3(E21.15,1X))') CLPRINT,CFPDOM(JD),&
+                   &ZAVED(JFLD,JD),ZMIND(JFLD,JD),ZMAXD(JFLD,JD)
+                ENDIF
+              ENDIF
+            ENDDO
+          ENDDO
+          DEALLOCATE(ZREAD)
+          DEALLOCATE(ZAVED)
+          DEALLOCATE(ZMIND)
+          DEALLOCATE(ZMAXD)
+          DEALLOCATE(CLNMAD)
+          DEALLOCATE(ILOGAD)
+          DEALLOCATE(IMASKD)
+          DEALLOCATE(INOMAD)
+        ENDIF
+
+      ENDIF
+    ENDDO
+
+!*        2.4.4 Close files if last chunk and if file is not already closed by EXARP
+
+    IF (LLCLOSE) THEN
+      DO JD=1,NFPDOM
+        IF (IREC(JD) > 0) THEN
+          IF (LRFILAF) THEN
+            CALL LFILAF(IREP,IULFP(JD),.FALSE.)
+          ENDIF
+          CALL LFIMST(IREP,IULFP(JD),.FALSE.)
+          CALL FAIRME(IREP,IULFP(JD),'KEEP')
+        ENDIF
+      ENDDO
+    ENDIF
+
+  ENDIF
+
+!*       2.5 RELEASE ARRAYS BEFORE NEXT CHUNK
+
+  DEALLOCATE(ZREAL)
+
+
+ENDDO CHUNKS_LOOP
+!     -----------------
 
 RETURN
 END SUBROUTINE WRHFP

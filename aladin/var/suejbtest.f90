@@ -3,14 +3,15 @@ SUBROUTINE SUEJBTEST(KPRT)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEV    ,NFLSUR   ,NSMAX    ,NSPEC2   ,NS3D     ,NS2D
+USE YOMDIM   , ONLY : NFLEV    ,NFLSUR   ,NSMAX    ,NMSMAX   ,&
+            &NSPEC2   ,NS3D     ,NS2D
 USE YOMCT0   , ONLY : LMESSP
 USE YOMJG    , ONLY : LJGBAL   ,LSUBFG   ,LBEQLTL  ,LSTABAL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
             &SPT      ,SPQ      ,SPSP
 USE YEMSP    , ONLY : SPA1
-USE YEMLAP   , ONLY : NESM0
+USE YEMLAP   , ONLY : NESM0    ,NESPZERO
 
 #ifdef DOC
 !**** *SUEJBTEST* - Test technical correctness of background contraint Jb
@@ -42,6 +43,7 @@ USE YEMLAP   , ONLY : NESM0
 !     Modifications :
 !     ---------------
 !     97-11-26  ORIGINAL
+!     99-06-10  C. Fischer update for al11t2
 !     ------------------------------------------------------------------
 #endif
 
@@ -56,7 +58,7 @@ REAL_B ::  ZY3(NFLSUR,NSPEC2,NS3D), ZY2(NSPEC2,NS2D), ZY1(NFLEV,2)
 REAL_B :: ZFY3(NFLSUR,NSPEC2,NS3D),ZFY2(NSPEC2,NS2D),ZFY1(NFLEV,2)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: JL, JXY
+INTEGER_M :: JL, JXY, JJ
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLSUBFG
@@ -98,10 +100,14 @@ LOOPXY : DO JXY=1,2
   ENDDO
   CALL RANDOM_NUMBER(ZRAND)
   SPSP(:) = _ONE_-_TWO_*ZRAND(:)
-!!      ???
-  SPA3(:,2:2*NSMAX+2:2,:)=_ZERO_
-  SPSP(2:2*NSMAX+2:2)=_ZERO_
-!!      ???
+!
+!  force mean value coefficients to zero - only global
+!
+  DO JJ = 0, 2*(NMSMAX+NSMAX+1)
+    SPA3(:,NESPZERO(JJ),:)=_ZERO_
+    SPSP(NESPZERO(JJ))=_ZERO_
+  ENDDO
+!
   IF (JXY==1) THEN
     ZX3(:,:,:)=SPA3(:,:,:)
     ZX2(:,:)  =SPA2(:,:)
@@ -125,6 +131,7 @@ ENDDO LOOPXY
 WRITE(NULOUT,*) '    Testing adjoint between CVAR2IN/CVAR2INAD'
 SPA3(:,:,:)=ZX3(:,:,:)
 SPA2(:,:)  =ZX2(:,:)
+SPA1(:,:)  =ZX1(:,:)
 !FB       this tests jgnr only
 !FB       call stepo('0AA00XAG0')
 CALL CVAR2IN

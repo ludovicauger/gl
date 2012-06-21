@@ -50,12 +50,12 @@ SUBROUTINE ELSCO (KGL,PALFA &
 !        New variables and suppressing derivatives   : R. Bubnova 07/02/1995
 !        Modified : 95-06-03  F90-LD
 !        Modified : 96-06-121  L.D. ->AL06
+!        R. El Khatib 99-04-07 : modified ESC2R
 !----------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : LMESSP
-USE YEMCT0   , ONLY : LEIOLS
 USE YOMDIM   , ONLY : NDLON    ,NFLEVG   ,NFPASS
 USE YEMDIM   , ONLY : NG3D3    ,NG2D3    ,NGALEF
 USE YOMSC2   , ONLY : NCIST    ,NCIEND
@@ -96,7 +96,7 @@ INTEGER_M :: IAT3, IEND, IEVT3, IFIELDS, IFLDSFLT, IGPTSK,&
              &IVIDT3, IVORT3, IVT3, IVT3L
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLDER
+LOGICAL :: LLDER, LLGP
 
 
 !-----------------------------------------------------------------------
@@ -131,7 +131,8 @@ CALL SC2CGAP(IVORT3,IVIDT3,IUT3,IVT3,IUT3L,IVT3L,&
 
 
 ITIMLEV=0
-CALL ESC2R(ITIMLEV,LEIOLS,KGL,IFIELDS,ZGT3,NDLON)
+LLGP=.TRUE.
+CALL ESC2R(ITIMLEV,LLGP,KGL,IFIELDS,ZGT3,NDLON)
 
 !-----------------------------------------------------------------------
 !*     4. RELAXATION AND DOUBLY PERIODICISATION

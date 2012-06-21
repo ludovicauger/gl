@@ -11,8 +11,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
             &LCRAYPVP ,LFPOS    ,LOPDIS   ,LCANARI  ,LOBS     ,&
-            &LOBSC1   ,LOBSREF  ,LOBSIO   ,LMESSP   ,LELAM    ,&
-            &LNHDYN   ,LRUBC
+            &LOBSC1   ,LOBSREF  ,LOBSIO   ,LMESSP   ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMUL   , ONLY : M
@@ -127,6 +126,8 @@ USE YEMSP    , ONLY : SPA1     ,SPUB     ,SPVB
 !        R. El Khatib : 97-11-27 Full-POS cleanups.
 !        R. El Khatib : 98-01-29 subroutine PRESPFPOS ; cleanup fpos in-line
 !        Modified : 98-06-08 P. LeMoigne  - Phasing with CY19 of Arpege/Ifs
+!        R. El Khatib : 99-01-27 unconditional allocation of GDFPBUF
+!        A. Horanyi   : 99-06-23 correcting conditions for calling OBSV in SM 
 !     ------------------------------------------------------------------
 #endif
 
@@ -160,8 +161,9 @@ CHARACTER*9 CDCONF
 !   8 : configuration of LTDIR      direct Legendre transform
 !   9 : configuration of SPC        spectral space computations
 
-INTEGER_M :: GETHWM
+INTEGER_M, EXTERNAL :: GETHWM
 LOGICAL    :: LLRESP=.FALSE.
+
 
 !      -----------------------------------------------------------
 
@@ -282,7 +284,7 @@ IF(CDCONF(3:7) /= '00000') THEN
       IF (NFPDYNB < NDYNFPB) THEN
         CALL ABOR1('OVERFLOW IS EXPECTED ON GDFPBUF !')
       ENDIF
-      IF (NLENDFPBL > 0.AND..NOT.ALLOCATED(GDFPBUF)) THEN
+      IF (.NOT.ALLOCATED(GDFPBUF)) THEN
         ALLOCATE(GDFPBUF(NLENDFPBL))
         IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',&
          &SIZE(GDFPBUF),SHAPE(GDFPBUF)
@@ -293,7 +295,7 @@ IF(CDCONF(3:7) /= '00000') THEN
     IF (NFPDYNB < NDYNFPB) THEN
       CALL ABOR1('OVERFLOW IS EXPECTED ON GDFPBUF !')
     ENDIF
-    IF (NLENDFPBL > 0.AND..NOT.ALLOCATED(GDFPBUF)) THEN
+    IF (.NOT.ALLOCATED(GDFPBUF)) THEN
       ALLOCATE(GDFPBUF(NLENDFPBL))
       IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',&
        &SIZE(GDFPBUF),SHAPE(GDFPBUF)
@@ -329,8 +331,8 @@ ENDIF
 
 IF(LOBS.AND.(CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'V')&
        &.AND..NOT.(LOBSREF.AND.L131TL.AND.LOBSTL)&
-       &.AND..NOT.(LMESSP.AND.LOBSC1.OR.(&
-        &(NCONF == 131).AND.(LOBSREF)))) THEN
+       &.AND..NOT.(LMESSP.AND.(LOBSC1.OR.(&
+       &(NCONF == 131).AND.(LOBSREF))))) THEN
 
 !       Decide on whether to do direct and/or adjoint Jo computations
   IF (LCANARI) THEN
@@ -437,31 +439,33 @@ IF(CDCONF(9:9) /= '0')THEN
     ENDIF
   ENDIF
 
-  IF (.NOT.LELAM) THEN
-    CALL SPCH(CDCONF(9:9))
-  ELSE
 !*      iteration of S.-I. solver if required
-    IF ((LNHDYN.OR.LRUBC).AND.(NSITER > 0)) THEN
-      IF (CDCONF(9:9) == 'N') THEN
+  IF (NSITER > 0) THEN
+    IF (CDCONF(9:9) == 'N') THEN
+      IF (LELAM) THEN
         CALL ESPAWR
-      ELSEIF (CDCONF(4:4) == 'N') THEN
+      ELSE
+        CALL ABOR1('STEPO : ESPAWR NOT FOR ARPEGE/IFS')
+      ENDIF
+    ELSEIF (CDCONF(4:4) == 'N') THEN
+      IF (LELAM) THEN
         CALL ESPAY(CDCONF(9:9))
+      ELSE
+        CALL ABOR1('STEPO : ESPAY NOT FOR ARPEGE/IFS')
       ENDIF
     ENDIF
+  ENDIF
 !*      standard spectral computations
+  IF (LELAM) THEN
     CALL ESPCH(CDCONF(9:9))
+  ELSE
+    CALL SPCH(CDCONF(9:9))
   ENDIF
 
   IF (ALLOCATED(SPDFP).AND.CFPFMT /= 'MODEL') THEN
     DEALLOCATE (SPDFP)
     IF (LALLOPR) WRITE(NULOUT,9991) 'SPDFP    '
   ENDIF
-!       IF (CFPFMT.NE.'MODEL') THEN
-!         IF ((CDCONF(9:9).EQ.'P').AND.(NFPSPD.GT.0).AND.LFPFIL) THEN
-!           DEALLOCATE(RFPMAT)
-!           IF (LALLOPR) WRITE(NULOUT,9991) 'RFPMAT   '
-!         ENDIF
-!       ENDIF
 ENDIF
 
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)

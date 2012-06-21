@@ -1,8 +1,8 @@
-SUBROUTINE SPNORMBL(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR)
+SUBROUTINE SPNORMBL(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NUMP
+USE YOMDIM   , ONLY : NSPEC2   ,NUMP     ,NSPECG
 USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 USE YOMCT0   , ONLY : NTASKS   ,LMLTSK
 
@@ -16,17 +16,18 @@ USE YOMCT0   , ONLY : NTASKS   ,LMLTSK
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPNORMBL(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR)
+!        *CALL* *SPNORMBL(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 
 !        Explicit arguments :
 !        --------------------
-!        PX(KFLSUR,NSPEC2) : Input array                         (input)
-!        PSN(NFLEV,NUMP)   : spectrum at constant n             (output)
-!        PSM(NFLEV,NUMP)   : spectrum at constant m             (output)
-!        KLEV              : level of computation                (input)
-!        PMET(0:NSMAX)     : Metric                              (input)
-!        KFLEV, KFLSUR     : first dimensioning of output and    (input)
-!                            input arrays.
+!        PX      : Input array
+!        PSN     : spectrum at constant n
+!        PSM     : spectrum at constant m
+!        KLEV    : number of levels of computation
+!        PMET    : Metric
+!        KFLEV   : first dimensioning of output arrays.
+!        KFLSUR  : first dimensioning of input array.
+!        LDNWAVE : .TRUE. to compute spectrum at constant n
 
 !        Implicit arguments :  none.
 !        --------------------
@@ -53,24 +54,20 @@ USE YOMCT0   , ONLY : NTASKS   ,LMLTSK
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
 !        Modified : 97-02-02 L.Isaksen   Merged with Message Passing code
 !        D Dent   : 97-10-03 replace SECOND by USER_CLOCK
+!     R. El Khatib: 99-02-09 LDNWAVE ; overdimension NSPECG for PMET
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFLEV
-INTEGER_M :: KFLSUR
-INTEGER_M :: KLEV
+
+INTEGER_M, INTENT(IN)  :: KLEV, KFLEV, KFLSUR
+LOGICAL, INTENT(IN)  :: LDNWAVE
+REAL_B, INTENT   (IN)  :: PX(KFLSUR,NSPEC2), PMET(NSPECG)
+REAL_B, INTENT   (OUT) :: PSN(KFLEV,NUMP), PSM(KFLEV,NUMP)
 
 
-
-
-REAL_B :: PX(KFLSUR,NSPEC2)
-REAL_B :: PSN(KFLEV,NUMP)
-REAL_B :: PSM(KFLEV,NUMP)
-REAL_B :: PMET(0:NSMAX)
 EXTERNAL SPNORMBM
 
 !     LOCAL INTEGER SCALARS
@@ -88,16 +85,17 @@ IF(LMLTSK) THEN
     NTSKCA(3,JROC)=JROC
     NTSKCA(5,JROC)=NSTKSZ
     NTSKCA(7,JROC)=NSTKINC
-    CALL TSKSTART(NTSKCA(1,JROC),SPNORMBM,PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR)
+    CALL TSKSTART(NTSKCA(1,JROC),&
+     &SPNORMBM,PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
   ENDDO
 
-  CALL SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR)
+  CALL SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 
   DO JROC=1,NTASKS-1
     CALL TSKWAIT(NTSKCA(1,JROC))
   ENDDO
 ELSE
-  CALL SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR)
+  CALL SPNORMBM(PX,PSN,PSM,KLEV,PMET,KFLEV,KFLSUR,LDNWAVE)
 ENDIF
 
 !     ------------------------------------------------------------------

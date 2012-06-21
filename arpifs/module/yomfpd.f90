@@ -22,10 +22,8 @@ SAVE
 ! RLATS : southern limit (DM-global)   !  IN DEGREES !!!!!
 ! RLONW : western limit  (DM-global)   !
 ! RLONE : eastern limit  (DM-global)   !
-! NFPSIZEG : number of points in each subdomain (DM-global).
-! NFPSIZEL : DM-local version for NFPSIZEG (DM-local).
-! NFPGP : maximum number of output points (DM-global).
-! NFPD1 : first dimension of the array to be written on output file (DM-global)
+! NFPSIZEG : number of points in each complete core of subdomain (global variable).
+! NFPSIZEL : number of points in each complete extension zone of subdomain (global variable).
 
 !========== FOR ALADIN SUBDOMAIN AS OUTPUT ONLY =============
 
@@ -50,9 +48,7 @@ INTEGER_M :: NFPLUN
 INTEGER_M :: NFPLUX
 INTEGER_M :: NFPGUN
 INTEGER_M :: NFPGUX
-INTEGER_M :: NFPGP
 INTEGER_M :: NFPZONL
 INTEGER_M :: NFPZONG
-INTEGER_M :: NFPD1
 !     ------------------------------------------------------------------
 END MODULE YOMFPD

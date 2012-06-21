@@ -36,23 +36,30 @@ C*    AUTHOR    : J.CLOCHARD, FRENCH WEATHER SERVICE, 01/03/90.
 C*
 C********************************************************************
 C*
-#ifdef CRAY
-#define TODBLE FLOAT
-#define STRIDE 1
-#else
-#define TODBLE DBLE
-#define STRIDE 2
-#endif
+#include "precision.h"
 C
+C     JP_STRIDE= pas permettant la correspondance entre les elements
+C                d'un tableau de reels (KIND=JPDBLR): PFDATA(J) et
+C                les elements d'un tableau d'entiers KPDATA(JP_STRIDE*J)
+C                defini comme un tableau d'entiers representes sur
+C                autant de bits que les reels.
+C
+      INTEGER, PARAMETER :: JP_STRIDE = JPDBLR / JP_SIMPLE_ENTIER
 !
 ! If integers are on 32 bits, don't be afraid by the number of bits of the 
 ! real argument which is real and on 64 bits ... it's a trick : we unpack 
 ! KPDATA to PFDATA in the same area, but we are kind enought to have a
 ! stride of 2 to access KPDATA ... ! (see also packgb.F)
 !
-      INTEGER KPDATA (STRIDE*KLENG)
+      INTEGER KLENG, KBITS
 C
-      REAL    PFDATA (KLENG)
+      INTEGER KPDATA (JP_STRIDE*KLENG)
+C
+      REAL (KIND=JPDBLR) PMIN, PMAX, PSCALE
+C
+      REAL (KIND=JPDBLR) PFDATA (KLENG)
+C
+      INTEGER J, II, IAUXI1, IAUXI2
 C
       LOGICAL LDARPE
 C
@@ -69,14 +76,14 @@ C            Here, PSCALE is (PMAX-PMIN)/(FLOAT(IAUXI2).
 C
         DO 101 J=KLENG,1,-1
 C
-        JJ=STRIDE*J
-        IF (KPDATA(JJ).LT.IAUXI1) THEN
-          PFDATA(J)=PMIN+PSCALE*TODBLE (KPDATA(JJ))
-        ELSE
-          PFDATA(J)=PMAX-PSCALE*TODBLE (IAUXI2-KPDATA(JJ))
-        ENDIF
+          II=JP_STRIDE*J
+          IF (KPDATA(II).LT.IAUXI1) THEN
+            PFDATA(J)=PMIN+PSCALE*REAL (KPDATA(II),JPDBLR)
+          ELSE
+            PFDATA(J)=PMAX-PSCALE*REAL (IAUXI2-KPDATA(II),JPDBLR)
+          ENDIF
 C
-  101   CONTINUE
+101     CONTINUE
 C
       ELSE
 C**
@@ -85,10 +92,11 @@ C            OF MINIMUM PROVIDED THAT PMIN IS THIS VALUE.
 C       (in standard GRIB, there is no estimation of the field maximum,
 C        just a "gross" over-approximation can be given)
 C
+C
         DO 201 J=KLENG,1,-1
-        JJ=STRIDE*J
-        PFDATA(J)=PMIN+PSCALE*TODBLE (KPDATA(JJ))
-  201   CONTINUE
+          II=JP_STRIDE*J
+          PFDATA(J)=PMIN+PSCALE*REAL (KPDATA(II),JPDBLR)
+201     CONTINUE
 C
       ENDIF
 C

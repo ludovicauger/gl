@@ -3,7 +3,7 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN &
           &,KCUD ,KHVI,LDHVSV &
           &,KFPASS,KULOUT,KBUF,KSTABUF,KBUFP &
           &,KVLAG,KWLAG,KTLAG,KQLAG,KSVDLAG,KSPDLAG &
-          &,KITER,PVMAX1,PVMAX2,LDVENIN,LDPLANE &
+          &,KITER,PVMAX1,PVMAX2,LDVENIN,LDPLANE,LDDAORG &
           &,LDSETTLS,LDCUTRA,LDELTRA &
           &,LDNHDYN,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
           &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD,LDQMPD,LDQMHPD &
@@ -22,7 +22,7 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN &
           &,PNORDL,PNORDM,PLON,PLAT &
           &,PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,KDLX &
           &,PR,PS,PDP0,PU0,PV0,PT0,PQ0,PSV0 &
-          &,PC0,PSVD0,PSPD0,PWF,PZUZ0,PZVZ0,PZTZ0,PZQZ0,PZO3Z0 &
+          &,PC0,PSVD0,PSPD0,PUF,PVF,PWF,PZUZ0,PZVZ0,PZTZ0,PZQZ0,PZO3Z0 &
           &,PZLZ0,PZIZ0,PZAZ0)
 
 
@@ -93,6 +93,8 @@ USE YOMMP    , ONLY : NSLCORE
 !          LDVENIN - .T.: non interpolating vertical scheme.
 !                    .F.: interpolating vertical scheme.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
+!          LDDAORG - .T./.F.: Doubly spatially averaged orography/no double
+!                    spatial averaging of orography.
 !          LDSETTLS- .T./.F.: stable/conventional extrapolations and trajectory
 !                    research for SL2TL
 !          LDCUTRA - switch: .T. = cubic interpolation to find origin point
@@ -252,6 +254,12 @@ USE YOMMP    , ONLY : NSLCORE
 !                    vertical divergence equation.
 !          PSPD0   - Interpolated 3D quantity at the medium point for the
 !                    pressure departure equation.
+!          PUF     - U-wind at the medium point necessary to
+!                    find the positions of the medium and origin points,
+!                    in a local repere linked to computational sphere.
+!          PVF     - V-wind velocity at the medium point necessary to
+!                    find the positions of the medium and origin points,
+!                    in a local repere linked to computational sphere.
 !          PWF     - Vertical velocity at the medium point necessary to
 !                    find the positions of the medium and origin points.
 !          PZUZ0   - Interpolated quantity at the medium point for the
@@ -313,6 +321,8 @@ USE YOMMP    , ONLY : NSLCORE
 !        Modified 98-12_18 by K. YESSAD and I. GOSPODINOV:
 !             - option LDELTRA.
 !             - simplification and optimisation of code to compute PLEV.
+!        Modified 98-12-04 by K. YESSAD: 'zuf,zvf' become 'puf,pvf'
+!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !     ------------------------------------------------------------------
 #endif
 
@@ -359,6 +369,7 @@ LOGICAL LDGPO3
 LOGICAL LDHVSV
 LOGICAL LDNHDYN
 LOGICAL LDPLANE
+LOGICAL,INTENT(IN) ::  LDDAORG
 LOGICAL LDQMHP
 LOGICAL LDQMHPD
 LOGICAL LDQMHQ
@@ -468,6 +479,8 @@ REAL_B :: PSV0(KPROMA,KFLEV,KFPASS)
 REAL_B :: PC0 (KPROMA,KFLEV)
 REAL_B :: PSVD0 (KPROMA,KFLEV)
 REAL_B :: PSPD0 (KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PUF(KPROMA,KFLEV)
+REAL_B,INTENT(OUT) ::  PVF(KPROMA,KFLEV)
 REAL_B :: PWF(KPROMA,KFLEV)
 REAL_B :: PZUZ0 (KPROMA,KFLEV)
 REAL_B :: PZVZ0 (KPROMA,KFLEV)
@@ -494,7 +507,7 @@ LOGICAL :: LL2TLFFM
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZA0, ZAL0, ZAZ0, ZC0, ZCL0, ZDGUN, ZDGUX,&
-          &ZDLUN, ZDLUX, ZDP, ZDP0, ZEW, ZEWX, ZFAC, &
+          &ZDLUN, ZDLUX, ZDP, ZDP0, ZDUM, ZEW, ZEWX, ZFAC, &
           &ZI0, ZIL0, ZINDX, ZINDY, ZINEZ, ZIZ0, ZL0, &
           &ZLEVB, ZLEVO, ZLEVT, ZLL0, ZLZ0, ZMILI, ZMILS, &
           &ZNOR, ZNORX, ZO30, ZO3L0, ZO3LO, ZO3Z0, ZPU, &
@@ -638,6 +651,8 @@ DO JITER=1,KITER
 
 !     Compute the relative coordinates of departure point of trajectory
 
+        PUF(JROF,JLEV)=PURL(JROF,JLEV)
+        PVF(JROF,JLEV)=PVRL(JROF,JLEV)
         ZTXO = ZINDX-_TWO_*PURL(JROF,JLEV)*PGMDTX(JROF)
         ZTYO = ZINDY-_TWO_*PVRL(JROF,JLEV)*PGMDTY(JROF)
         PLON(JROF,JLEV) = ZTXO*ZINEZ +ZINDX*(_ONE_-ZINEZ)
@@ -690,12 +705,12 @@ DO JITER=1,KITER
 !     Compute the relative coordinates of departure point of trajectory
 
         IF(LDSETTLS) THEN
-          ZPU=_HALF_*(ZUF(JROF,JLEV)+PURL(JROF,JLEV))
-          ZPV=_HALF_*(ZVF(JROF,JLEV)+PVRL(JROF,JLEV))
+          ZPU=_HALF_*(PUF(JROF,JLEV)+PURL(JROF,JLEV))
+          ZPV=_HALF_*(PVF(JROF,JLEV)+PVRL(JROF,JLEV))
           PWF(JROF,JLEV)=_HALF_*(PWF(JROF,JLEV)+PWRL(JROF,JLEV)*ZINEZ)
         ELSE
-          ZPU=ZUF(JROF,JLEV)
-          ZPV=ZVF(JROF,JLEV)
+          ZPU=PUF(JROF,JLEV)
+          ZPV=PVF(JROF,JLEV)
         ENDIF
 
         ZTXO = ZINDX-_TWO_*ZPU*PGMDTX(JROF)
@@ -720,6 +735,12 @@ DO JITER=1,KITER
         ELSE
           PCOSCO(JROF,JLEV) = _HALF_*(ZTXO+ZINDX)*ZINEZ+ZINDX*(_ONE_-ZINEZ)
           PSINCO(JROF,JLEV) = _HALF_*(ZTYO+ZINDY)*ZINEZ+ZINDY*(_ONE_-ZINEZ)
+        ENDIF
+        IF(JITER == KITER) THEN
+!         * save (zpu,zpv) in (puf,pvf) with a rotation equal to identity
+!           in plane geometry.
+          PUF(JROF,JLEV)=ZPU
+          PVF(JROF,JLEV)=ZPV
         ENDIF
 
 !           computations on a vertical.
@@ -802,7 +823,7 @@ DO JITER=1,KITER
     IWISA(2)=3
     IROT=0
 
-!        Warning: ZX,ZX0,ZUL0,ZVL0,ZTL0,ZQL0,
+!        Warning: ZX,ZX0,ZUL0,ZVL0,ZTL0,ZDUM,ZQL0,
 !                 ZLL0,ZIL0,ZAL0,ZSVL0,ZCL0,
 !                 ZUZ0,ZVZ0,ZTZ0,ZQZ0
 !                 ZLZ0,ZIZ0,ZAZ0,ZSVZ0,PDUR,
@@ -816,7 +837,7 @@ DO JITER=1,KITER
     CALL LARCIN(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX &
      &,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
      &,KCUD,KHVI,LDHVSV,KFPASS,KBUF,KSTABUF,KBUFP &
-     &,IWISA,IXLAG,IROT,LDPLANE,LDNHDYN &
+     &,IWISA,IXLAG,IROT,LDDAORG,LDPLANE,LDNHDYN &
      &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
      &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD &
      &,LDQMPD,LDQMHPD,LDGPO3,LDADVL,LDADVI,LDADVA,LL2TLFFM &
@@ -827,16 +848,16 @@ DO JITER=1,KITER
      &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
      &,KINDLAT,PDLLAT,KRLATX &
      &,PURL0,PVRL0,PWRL0,ZX,ZX0 &
-     &,ZUL0,ZVL0,ZUL0,ZVL0,ZTL0,ZTL0,ZQL0 &
-     &,ZO3LO,ZLL0,ZIL0,ZAL0,ZSVL0,ZCL0 &
+     &,ZUL0,ZVL0,ZUL0,ZVL0,ZTL0,ZDUM,ZTL0,ZQL0 &
+     &,ZO3LO,ZLL0,ZIL0,ZAL0,ZSVL0,ZCL0,ZDUM &
      &,ZSVDL0,ZSVDL0,ZSPDL0,ZSPDL0,ZYL0 &
      &,ZUZ0,ZVZ0,ZTZ0,ZQZ0 &
      &,ZO3Z0,ZLZ0,ZIZ0,ZAZ0,ZSVZ0,PDUR,IPTX &
      &,PLON,PLAT &
      &,PR,PS &
-     &,ZUF,ZVF,PWF,ZDP,ZDP0 &
-     &,ZU0,ZV0,ZT0,ZQ0 &
-     &,ZO30,ZL0,ZI0,ZA0,ZSV0,ZC0,ZSVD0,ZSPD0,ZY0 &
+     &,PUF,PVF,PWF,ZDP,ZDP0 &
+     &,ZU0,ZV0,ZT0,ZDUM,ZQ0 &
+     &,ZO30,ZL0,ZI0,ZA0,ZSV0,ZC0,ZDUM,ZSVD0,ZSPD0,ZY0 &
      &,ZZUZ0,ZZVZ0,ZZTZ0,ZZQZ0 &
      &,ZZO3Z0,ZZLZ0,ZZIZ0,ZZAZ0,ZZSVZ0)
 
@@ -857,7 +878,7 @@ DO JITER=1,KITER
       IWIS0=-999
     ENDIF
 
-!        Warning: ZURL0,ZVRL0,ZWRL0,ZX0,ZUL0,ZVL0,ZTL0,
+!        Warning: ZURL0,ZVRL0,ZWRL0,ZX0,ZUL0,ZVL0,ZDUM,ZTL0,
 !                 ZLL0,ZIL0,ZAL0,PSVL0,
 !                 PLZ0,PIZ0,PAZ0,ZSVZ0,PDUR,
 !                 ZUF0,ZVF0,ZWF0,ZDP0,
@@ -869,7 +890,7 @@ DO JITER=1,KITER
      &KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN &
      &,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX &
      &,KCUD,KHVI,LDHVSV,KFPASS,KBUF,KSTABUF,KBUFP &
-     &,IWISA,IXLAG,IROT,LDPLANE,LDNHDYN &
+     &,IWISA,IXLAG,IROT,LDDAORG,LDPLANE,LDNHDYN &
      &,LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP &
      &,LDQMQ,LDQMHQ,LDQMV,LDQMHV,LDQMVD,LDQMHVD &
      &,LDQMQ,LDQMHQ,LDGPO3,LDADVL,LDADVI,LDADVA,LL2TLFFM &
@@ -880,16 +901,16 @@ DO JITER=1,KITER
      &,PVETAF,PVETAH,KVAUTF,KVAUTN,PVCUICO,KRLEVX,PVRLEVX &
      &,KINDLAT,PDLLAT,KRLATX &
      &,ZURL0,ZVRL0,ZWRL0,PX,ZX0 &
-     &,PUL0,PVL0,ZUL0,ZVL0,PTL0,ZTL0,PQL0 &
-     &,ZO3L0,ZLL0,ZIL0,ZAL0,PSVL0,PCL0 &
+     &,PUL0,PVL0,ZUL0,ZVL0,PTL0,ZDUM,ZTL0,PQL0 &
+     &,ZO3L0,ZLL0,ZIL0,ZAL0,PSVL0,PCL0,ZDUM &
      &,PSVDL0,ZSVDL0,PSPDL0,ZSPDL0,ZYL0 &
      &,PUZ0,PVZ0,PTZ0,PQZ0 &
      &,PO3Z0,PLZ0,PIZ0,PAZ0,ZSVZ0,PDUR,IPTX &
      &,PLON,PLAT &
      &,PR,PS &
      &,ZUF0,ZVF0,ZWF0,PDP0,ZDP0 &
-     &,PU0,PV0,PT0,PQ0 &
-     &,ZO30,ZL0,ZI0,ZA0,PSV0,PC0,PSVD0,PSPD0,ZY0 &
+     &,PU0,PV0,PT0,ZDUM,PQ0 &
+     &,ZO30,ZL0,ZI0,ZA0,PSV0,PC0,ZDUM,PSVD0,PSPD0,ZY0 &
      &,PZUZ0,PZVZ0,PZTZ0,PZQZ0 &
      &,PZO3Z0,PZLZ0,PZIZ0,PZAZ0,ZZSVZ0)
 

@@ -20,7 +20,7 @@
 !                 PDELARA = 0 for water
 !                           1 for ice(snow)
 REAL_B :: FOEWAD
-REAL_B :: PTARA,PTARG5,PDELARA 
+REAL_B :: PTARA,PTARG5,PDELARA
 FOEWAD(PTARA,PTARG5,PDELARA ) = FOEW( PTARG5,PDELARA) *&
      &( ( RBETW+PDELARA*RBETD ) / PTARG5**2 &
       &-( RGAMW+PDELARA*RGAMD ) /PTARG5) * PTARA
@@ -29,20 +29,18 @@ FOEWAD(PTARA,PTARG5,PDELARA ) = FOEW( PTARG5,PDELARA) *&
 !     FUNCTION FOR SATURATED SPECIFIC HUMIDITY (adjoint)
 !        INPUT : PESPFAA = FOEW DIVIDED BY PRESSURE
 !              : PESPFAR5 = TRAJECTORY FOR THE SAME
-REAL_B :: FOQSAD
+REAL_B :: FOQSAD1,FOQSAD2
 REAL_B :: PESPFAA,PESPFAR5
-FOQSAD(PESPFAA,PESPFAR5) = MERGE((_ONE_+RETV)/&
-                                &(_ONE_+RETV*(_ONE_-PESPFAR5))**2 &
-                               &,_ONE_ &
-                               &,(_ONE_-PESPFAR5) > 0)&
-                        &* PESPFAA
+FOQSAD1(PESPFAR,PESPFAR5)=((_ONE_+RETV)/&
+      &(_ONE_+RETV*(_ONE_-PESPFAR5))**2)*PESPFAR
 
+FOQSAD2(PESPFAR,PESPFAR5)=PESPFAR
 
 !     FUNCTION FOR COMPUTATION OF LATENT HEAT (adjoint)
 !        INPUT : PTARA = TEMPERATURE
 !                PDELARA = 0 if it is for water
 !                          1 if it is for ice (snow)
-REAL_B :: FOLHAD 
+REAL_B :: FOLHAD
 FOLHAD( PTARA,PDELARA ) =  RV * (&
   &- ( RGAMW+PDELARA*RGAMD ) * PTARA )
 

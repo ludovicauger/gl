@@ -67,7 +67,8 @@ USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NSTOP    ,NPROC    ,&
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NFTHER   ,&
             &NPROMA   ,NFGPUA   ,NSMAX    ,NSPEC2G  ,NSPEC2   ,&
-            &NS3D     ,NS2D     ,LGPUA    ,LGPQ     ,LGPO3    ,&
+            &NS3D     ,NS2D     ,NDGSA   ,&
+            &LGPUA    ,LGPQ     ,LGPO3    ,&
             &LGPL     ,LGPI     ,LGPA     ,LSPO3
 USE YOMGC    , ONLY : OROG
 USE YOMDPHY  , ONLY : NGP
@@ -154,8 +155,7 @@ INTEGER_M :: IBF, IBIT, IBSET, IBYTE, ICODE, ICOUNT, ID1,&
              &ISEC, ISENDER, ISHMAX, ISND, ISP, IST, ISTAT, &
              &ITAG, ITAGR, IVAR, IWORD, IYEARTD, IYYMMD, &
              &IYYYY, IYYYY1, J, JA, JCODE, JF, JFLOOP, &
-             &JGL, JL, JLEV, JM, JN, JROF, JSTGLO, JVAR, &
-             &NDGSA
+             &JGL, JL, JLEV, JM, JN, JROF, JSTGLO, JVAR
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLDAT, LLWRITETIDAL, LLWRSURF

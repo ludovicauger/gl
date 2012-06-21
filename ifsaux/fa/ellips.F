@@ -33,6 +33,7 @@ C        G. Radnoti LACE 97/04/04
 C
 C     Modifications.
 C-------------------------------------------------------------
+C        J.Vivoda, 99/05/19  treating NSMAX=0 and NMSMAX=0
 C
 #include "precision.h"
 C
@@ -54,8 +55,13 @@ C
      1 SQRT(MAX(ZAUXIL,REAL(KMSMAX**2-JM**2,JPDBLR)))
         KNTMP(JM)=INT(ZKN+ZEPS)
  110  CONTINUE
-      KNTMP(0)=KSMAX
-      KNTMP(KMSMAX)=0 
+
+      IF( KMSMAX.EQ.0 )THEN
+         KNTMP(0)=KSMAX
+      ELSE
+	 KNTMP(0)=KSMAX
+         KNTMP(KMSMAX)=0
+      ENDIF
 C
 C 2. Computing zonal limit wavenumbers along meridional wavenumbers
 C             
@@ -65,8 +71,13 @@ C
      1 SQRT(MAX(ZAUXIL,REAL(KSMAX**2-JN**2,JPDBLR)))
         KMTMP(JN)=INT(ZKM+ZEPS)
  210  CONTINUE
-      KMTMP(0)=KMSMAX
-      KMTMP(KSMAX)=0                     
+
+      IF( KSMAX.EQ.0 )THEN
+	 KMTMP(0)=KMSMAX
+      ELSE
+	 KMTMP(0)=KMSMAX
+         KMTMP(KSMAX)=0
+      ENDIF
 C
       RETURN
       END      

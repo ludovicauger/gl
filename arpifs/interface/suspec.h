@@ -7,7 +7,7 @@ SUBROUTINE SUSPEC(LDFIRST,KFILE,PSPVOR,PSPDIV,PSPT,PSPQ,PSPO3,&
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,LRETC    ,LMESSP   ,&
-            &LNHDYN,   N3DINI
+            &LNHDYN,   N3DINI   ,LRETCFOU
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMSPTC  , ONLY : SPRAB3C  ,SPRAB4C  ,SPRAB6C  ,SPRAB3N  ,&
             &SPRAB4N  ,SPRAB6N  ,SPRAT1C  ,SPRAT2C  ,SPRAT3C  ,&
@@ -56,6 +56,7 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
 !                 SUSPECG - initilaize from GRIB file
 !                 SUOROG  - initialize gridpoint orography
 !                 SUSPECTC- initialize transmis.coef.for simpl.rad.scheme
+!                 SUSPECTCFOU- initialize Fou.transmis.coef.for simpl.rad.scheme
 
 !     Reference.
 !     ----------
@@ -98,6 +99,7 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSPEC2   ,LSPQ     ,&
 !        Modified 98-02-11 by R. El Khatib (Move SUEOROG inside SUOROG)
 !        Modified 98-04-01 by R. El Khatib (remove LELAM)
 !        Modified 97-11-28 by E. Holm (Ozone included)
+!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !     ------------------------------------------------------------------
 #endif
 

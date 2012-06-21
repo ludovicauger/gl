@@ -1,4 +1,5 @@
-SUBROUTINE ENDEPOS(KEBLOCK,CDCONF)
+SUBROUTINE ENDEPOS(KEBLOCK,CDCONF,PEZOAUX,KLENAUX,KIOAUX,KPCKAUX,&
+                   &KEXPAUX,LDIOAUX,KSTAAUX)
 
 #include "tsmbkind.h"
 
@@ -7,9 +8,9 @@ USE PTRFPB2  , ONLY : MATS0    ,MAHS0    ,MATSI    ,MAFIS    ,&
 USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNAM3DS  ,&
             &CNAM2DS  ,CNFIS    ,CNLSM    ,CNRDST   ,CNSDOG   ,&
             &CNST
-USE YOMFPEZO , ONLY : NFPROMEL ,EZOBUF   ,NFPEL, EZOBUFAUX   ,&
-            &EFPBUF   ,NFPEBLKS ,NSTAEDFPB,NSTAEPFPB,NSTAEFPB ,&
-            &NLENEFPBL,NLENEDFPBL,NLENEPFPBL
+USE YOMFPEZO , ONLY : NFPROMEL ,EZOBUF   ,NFPEL    ,EFPBUF   ,&
+           &NFPEBLKS  ,NSTAEDFPB,NSTAEPFPB,NSTAEFPB ,NLENEFPBL,&
+           &NLENEDFPBL,NLENEPFPBL
 USE YOMFPIOE , ONLY : CIOFPE   ,NIOFPE   ,NBLIOFPE ,NIOBFFPE ,&
             &NPCKFFPE ,NEXPBFPE ,LIOFPEZO ,NIOFPED  ,NIOFPEP  ,&
             &NBLIOEDFP,NBLIOEPFP,CIOFPEP  ,CIOFPED  ,LIOFPED  ,&
@@ -33,16 +34,24 @@ USE YOMLUN   , ONLY : NULOUT
 
 !**   INTERFACE.
 !     ----------
-!       *CALL* *ENDEPOS*
+!       *CALL* *ENDEPOS(KEBLOCK,CDCONF,PEZOAUX,KLENAUX,KIOAUX,KPCKAUX,
+!                       KEXPAUX,LDIOAUX,KSTAAUX)*
 
-!        EXPLICIT ARGUMENTS
-!        --------------------
-!        KEBLOCK   : working block number
-!        CDCONF    : 'P' for physical, 'D' for dynamical fields
+!     EXPLICIT ARGUMENTS
+!     --------------------
+!        KEBLOCK : working block number
+!        CDCONF  : configuration of work ; 'I' for physical fields ; else dynamical fields
+!        PEZOAUX : secondary E-zone buffer
+!        KLENAUX : secondary E-zone buffer length          "
+!        KIOAUX  : workfile unit number for secondary E-zone data
+!        KPCKAUX : packing factor for secondary E-zone data
+!        KEXPAUX : number of bits for exponent when packing secondary E-zone data
+!        LDIOAUX : .TRUE. if I/O scheme on secondary E-zone data
+!        KSTAAUX : start adress of current block in secondary E-zone buffer
 
-!        IMPLICIT ARGUMENTS
-!        --------------------
-! See above USE
+!     IMPLICIT ARGUMENTS
+!     ------------------
+See above USE
 
 !     METHOD.
 !     -------
@@ -50,8 +59,8 @@ USE YOMLUN   , ONLY : NULOUT
 
 !     EXTERNALS.
 !     ----------
-!     Calls FPNILPHY,FPCORPHY,FPCLIPHY,FPCORDYN
-!     Is called by FPEZO2M.
+!       Calls FPNILPHY,FPCORPHY,FPCLIPHY,FPCORDYN
+!       Is called by FPEZO2M.
 
 !     REFERENCE.
 !     ----------
@@ -65,20 +74,23 @@ USE YOMLUN   , ONLY : NULOUT
 !     MODIFICATIONS.
 !     --------------
 !        980909 ORIGINAL
+!        R. El Khatib : 99-02-18 interface
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-CHARACTER*1,INTENT(IN) :: CDCONF
-INTEGER_M    ,INTENT(IN) :: KEBLOCK
+CHARACTER, INTENT(IN) :: CDCONF*1
+LOGICAL,   INTENT(IN) :: LDIOAUX
+INTEGER_M,   INTENT(IN) :: KLENAUX, KPCKAUX, KEXPAUX, KIOAUX
+INTEGER_M,   INTENT(IN) :: KEBLOCK, KSTAAUX
+REAL_B,      INTENT(IN) :: PEZOAUX(KLENAUX)
 
 !     * output climatology and geometry:
 REAL_B :: ZRFPE(NFPROMEL,NRFPOS)
 
 !     * auxilary surface fields
-REAL_B :: ZAUXE(NFPROMEL,NFPVT0)
+REAL_B :: ZAUXE(NFPROMEL,NFPVT0), ZDUMM(NFPROMEL,1)
 
 !     * output fields:
 REAL_B, ALLOCATABLE :: ZROWE(:,:)
@@ -91,19 +103,14 @@ CHARACTER*16 CLNAME(NFPVT0)
 LOGICAL LLCLIAUX(NFPVT0)
 LOGICAL, ALLOCATABLE :: LLCLI(:), LLNIL(:)
 LOGICAL, ALLOCATABLE :: LL3D(:)
-CHARACTER, ALLOCATABLE :: CLP*16(:), CLD*12(:)
+CHARACTER, ALLOCATABLE :: CLP(:)*16, CLD(:)*12
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAUX3, IDUM, IDUMM, IEND, IFIELDS, IFLDROW,&
-             &ILENXBUF, ISPA2, ISPA3, ISPD, IST, ISTAXFPB, &
-             &JE, JFLD
+INTEGER_M :: IAUX3, IDUMM, IEND, IFIELDS, IFLDROW, ISPA2,&
+             &ISPA3, ISPD, IST, JE, JFLD
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLAUX, LLDUMM
-
-!     LOCAL REAL SCALARS
-REAL_B :: ZDUMM
-
 
 INTERFACE
 #include "sc2rdg.h"
@@ -127,7 +134,7 @@ ENDDO
 !*       1. PREPARATIONS AND ALLOCATIONS
 !           ----------------------------
 
-IF (CDCONF == 'D') THEN
+IF (CDCONF /= 'I') THEN
 
 !       1.1 DYNAMICS
 
@@ -229,7 +236,7 @@ ALLOCATE(LLNIL (IFIELDS))
 !           ----------------------------------------
 
 
-IF (CDCONF == 'D') THEN
+IF (CDCONF /= 'I') THEN
 
 !       Read, correct and write back dynamical fields
 
@@ -259,12 +266,10 @@ ELSE
 
   IF (NFPVT0 > 0) THEN
 
-    ISTAXFPB=(KEBLOCK-1)*NFPROMEL*NFPVT0
-    ILENXBUF=NFPEBLKS*NFPROMEL*NFPVT0
-    CALL SC2RDG(NFPROMEL,KEBLOCK,NFPVT0,IDUM,1,EZOBUFAUX,&
-     &ILENXBUF,ISTAXFPB,1,.FALSE.,IST,IEND,NPCKFFPE,NEXPBFPE,ZAUXE)
+    CALL SC2RDG(NFPROMEL,KEBLOCK,NFPVT0,KIOAUX,1,PEZOAUX,&
+     &KLENAUX,KSTAAUX,1,LDIOAUX,IST,IEND,KPCKAUX,KEXPAUX,ZAUXE)
     IF (NFPCLI > 0) THEN
-!            Overwrite constant fields with climatology :
+!           Overwrite constant fields with climatology :
       CALL FPCLIPHY(NFPVT0,IST,IEND,ZAUXE,NFPVT0,NFPROMEL,&
        &LLCLIAUX,ZRFPE,NRFPOS,CLNAME)
     ENDIF
@@ -287,7 +292,7 @@ ELSE
      &ZRFPE,NRFPOS,CLP)
   ENDIF
   CALL FPNILPHY(IFIELDS,IST,IEND,ZROWE,IFLDROW,NFPROMEL,LLNIL,&
-   &ZAUXE,NFPVT0,ZRFPE,NRFPOS,CLP)
+   &ZAUXE,NFPVT0,CLP)
   LLAUX=.TRUE.
   CALL FPCORPHY(IST,IEND,NFPROMEL,IFIELDS,IFLDROW,ZROWE,NFPVT0,&
    &ZAUXE,NRFPOS,ZRFPE,CLP,LLAUX)

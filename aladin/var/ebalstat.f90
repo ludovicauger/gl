@@ -1,11 +1,10 @@
-SUBROUTINE EBALSTAT(KFLEV,KSMAX,KESM0,KSPEC2,PVOR,PDIV,PHUM,PZZP,PFACT)
+SUBROUTINE EBALSTAT(KSMAX,KESM0,KSPEC2,PVOR,PZZP,PFACT)
 
 !**** *BALSTAT*  - statistical linear balance equation
 
 !     Purpose.
 !     --------
-!           vorticity to equivalent perturbation height (p) and
-!           divergence conversion
+!           vorticity to equivalent perturbation height (p) conversion
 !           using statistical balance equation
 
 !**   Interface. CALL EBALSTAT(...)
@@ -14,22 +13,19 @@ SUBROUTINE EBALSTAT(KFLEV,KSMAX,KESM0,KSPEC2,PVOR,PDIV,PHUM,PZZP,PFACT)
 !     Explicit arguments :
 !     --------------------
 !      Input:
-!        KFLEV number of fields to process
 !        KSMAX truncation n of spectral arrays
 !        KESM0(0:KSMAX) index of spectral array coeff (n,m) for each m
 !        KSPEC2 dimension of spectral arrays=nspec2
-!        PVOR(KFLEV,KSPEC2) total vorticity
-!        PDIV(KFLEV,KSPEC2) total divergence
-!        PHUM(KFLEV,KSPEC2) total humidity
+!        PVOR(NFLSUR,KSPEC2) total vorticity
 !        PFACT(KSPEC2) balance equation coefficients
 
 !      Output:
-!        PZZP(KFLEV,KSPEC2)       horizontal linear balance results
+!        PZZP(NFLSUR,KSPEC2)       horizontal linear balance results
 
 !     Method.
 !     -------
 !       Solve statistical balance equation in spectral space
-!       to convert vorticity into geopotential(P), divergence and spec. hum.
+!       to convert vorticity into geopotential(P)
 !            (total = balanced + unbalanced )
 !         The balance leads from correlation space :
 !            (total Vor, unbal Div, unbal T/ps, unbal q)
@@ -66,10 +62,8 @@ USE YEMLAP   , ONLY : NCPL4M
 IMPLICIT NONE
 
 
-INTEGER_M,INTENT(IN) :: KFLEV,KSMAX,KESM0(0:KSMAX),KSPEC2
+INTEGER_M,INTENT(IN) :: KSMAX,KESM0(0:KSMAX),KSPEC2
 REAL_B,INTENT(INOUT) :: PVOR(NFLSUR,KSPEC2)
-REAL_B,INTENT(INOUT) :: PDIV(NFLSUR,KSPEC2)
-REAL_B,INTENT(INOUT) :: PHUM(NFLSUR,KSPEC2)
 REAL_B,INTENT(IN) :: PFACT(KSPEC2)
 REAL_B,INTENT(OUT) ::  PZZP(NFLSUR,KSPEC2)
 

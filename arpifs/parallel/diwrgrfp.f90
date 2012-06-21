@@ -1,40 +1,48 @@
-SUBROUTINE DIWRGRFP(PREAL,PREALL,KNFT,KFPD1,KAFPIO,&
- &KFPRGPL,KFPRGPLX,KFPRGPIND,KFPRGPNUM,KNFL )
+SUBROUTINE DIWRGRFP(PREALG,PREALL,KNFG,KDIMGP,KGPL,KGPLX,KGPIND,&
+                    &KGPD,KNFL,KNFD,KFLDOFF)
 
-!**** *diwrgrfp* - Routine to send and receive all distributed output 
+#include "tsmbkind.h"
+
+USE YOMMP    , ONLY : MYPROC
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE YOMMPI   , ONLY : MREALT
+USE YOMCT0   , ONLY : NPROC
+
+!**** *DIWRGRFP* - Routine to send and receive all distributed output 
 !                  grid point fields for FULL-POS fields
 
 !     Purpose.
 !     --------
-! Send and receive distributed output grid point fields from the required 
-! processors, as specified on the NPRGPNS distribution.
-
-! This routine is limited to the case NPRGPEW = 1, and NPRGPNS > 1
+!       To transpose a gridpoint-distributed set of fields to a 
+!       field-distributed set of global gridpoint fields.
 
 !**   Interface.
 !     ----------
-!        *CALL* *diwrgrfp*
+!        *CALL* *DIWRGRFP*
 
 !        Explicit arguments :
 !        --------------------
-!        PREAL    : global grid point fields to be received
-!        PREALL   : local grid point fields to send
-!        KNFT      : total number of fields
-!        KFPD1    : total number of gridpoints in PREAL
-!        KAFPIO   : control array to distribute global fields
-!        KFPRGPL  : number of gridpoints on the processor at output distribution
-!        KFPRGPLX : max. " (max taken among all processors)
-!        KFPRGPIND(i,j)=k mean: i-th gridpoint on j-th processor is k-th global gp 
-!        KFPRGPNUM: number of gridpoints on each processor
-!        KNFL     : number of local fields on output distribution
+!        PREALG : field-distributed gridpoints
+!        PREALL : gridpoint-distributed fields
+!        KNFG   : global number of fields
+!        KDIMGP : first dimension of PREALG (over-dimensioning for gridpoints)
+!        KGPL   : number of gridpoints on the processor at output distribution
+!        KGPLX  : maximum number of gridpoints (taken among all processors)
+!        KGPIND : KGPIND(i,j)=k mean: i-th gridpoint on j-th processor is k-th global gp 
+!        KGPD   : number of gridpoints on each processor
+!        KNFL   : number of local fields on output distribution
+!        KNFD   : number of fields on output distribution for each processor
+!        KFLDOFF: offset to the first local field for each processor
+
 !        Implicit arguments :
 !        --------------------
+!           See modules above.
 
 !     Method.
 !     -------
 !        See documentation
 
-!     Externals.   NONE.
+!     Externals.  
 !     ----------
 
 !     Reference.
@@ -52,158 +60,117 @@ SUBROUTINE DIWRGRFP(PREAL,PREALL,KNFT,KFPD1,KAFPIO,&
 !                      distribution on several processors
 !        R. El Khatib 98-08-20 Cleanups
 !        G. Radnoti   98-10-17 rewriting: generalization (gp pointer come from dummy) 
-!                                         fewer packets
-!                                         no need of counting messages 
+!                                         fewer packets no need of counting messages 
+!        R. El Khatib 98-08-20 Cleanups ; only contigus distribution
 !     ----------------------------------------------------
-
-#include "tsmbkind.h"
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : MYPROC
-USE YOMTAG   , ONLY : MTAGDISTGP
-USE YOMMPI   , ONLY : MREALT
-USE YOMCT0   , ONLY : NPROC    ,NPRGPNS   ,NPRGPEW
-
 
 
 IMPLICIT NONE
+INTEGER_M, INTENT(IN)  :: KNFG, KDIMGP, KGPL, KGPLX, KNFL
+INTEGER_M, INTENT(IN)  :: KNFD(NPROC), KFLDOFF(NPROC)
+INTEGER_M, INTENT(IN)  :: KGPIND(KGPLX,NPROC), KGPD(NPROC)
+REAL_B,    INTENT(IN)  :: PREALL(KGPL,KNFG)
+REAL_B,    INTENT(OUT) :: PREALG(KDIMGP,KNFL)
 
+!     LLWAITRECV : .TRUE. if I wait for a message from processor JROC 
+!     LLGDONE    : .TRUE. when all messages have been received.
+!     ZBUF       : message
+!     LLEXIST    : .TRUE. if the requested message is available
+!     LLWAIT     : .FALSE. in order not to wait until the requested message is available
 
-!     DUMMY INTEGER SCALARS
-INTEGER_M :: KFPD1
-INTEGER_M :: KFPRGPL
-INTEGER_M :: KFPRGPLX
-INTEGER_M :: KNFL
+REAL_B, ALLOCATABLE :: ZBUF(:)
 
-
-
-REAL_B :: PREAL(KFPD1,KNFL)
-REAL_B :: PREALL(KFPRGPL,KNFT)
-INTEGER_M :: KFPRGPIND(KFPRGPLX,NPRGPNS),KFPRGPNUM(NPRGPNS)
-
-REAL_B, ALLOCATABLE :: ZFLD(:,:)
-INTEGER_M :: IPARAM, IERR,  JFLD
-INTEGER_M :: KAFPIO(KNFT)
-INTEGER_M :: KNFT
-INTEGER_M :: INUMFIE(NPRGPNS),INDFIE(NPRGPNS,KNFT)
-
-!     INUMFIE : number of fields in each proc.
-!     INDFIE  : fields index for each field of each proc.
-
-LOGICAL LLEXIST, LLGDONE, LLWAIT, LLWAITRECV(NPRGPNS)
+LOGICAL LLEXIST, LLGDONE, LLWAIT, LLWAITRECV(NPROC)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ICOUNT, ILENB, ILENR, INFLX, IRCV, ISENDER,&
-             &ITAG, ITAGR, JA, JJ, JPOINT, JROC
+INTEGER_M :: I, IERR, IFLD, ILEN, ILENB, ILENR, IRCV,&
+             &ISENDER, IST, ITAG, ITAGR, JFLD, JJ, JROC
 
 
-!   LLWAITRECV(kp) = true if i wait a message from proc kp 
 !   -----------------------------------------------------
 
-IF( NPRGPEW > 1 ) THEN
-  CALL ABOR1(' DIWRGRFP: NPRGPEW IS GREATER THAN 1 ')
-ENDIF
-IF( NPRGPNS < 2 ) THEN
-  CALL ABOR1(' DIWRGRFP: NPRGPNS IS NOT GREATER THAN 1 ')
-ENDIF
+!*     1. PREPARATIONS
+!         ------------
 
-! computing field pointers
-! INUMFIE(MYPROC) === KNFL
-INUMFIE(:)=0
-DO JROC=1,NPRGPNS
-  INUMFIE(JROC)=COUNT(KAFPIO == JROC)
-ENDDO
-IF (INUMFIE(MYPROC) == KNFL) THEN
-  INFLX=MAXVAL(INUMFIE(1:NPRGPNS))
-  ALLOCATE (ZFLD(KFPRGPLX,INFLX))
-ELSE
-  CALL ABOR1('inconsistent value if KNFL in DIWRGRFP')
+IF (KNFL /= KNFD(MYPROC)) THEN
+  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KNFL/KNFD')
+ENDIF
+IF (KGPL /= KGPD(MYPROC)) THEN
+  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KGPL/KGPD')
+ENDIF
+IF (KGPLX < MAXVAL(KGPD)) THEN
+  CALL ABOR1('DIWRGRFP : INTERNAL ERROR KGPLX/KGPD')
 ENDIF
 
-DO JROC=1,NPRGPNS
-  ICOUNT=0
-  DO JFLD=1,KNFT
-    IF (KAFPIO(JFLD) == JROC) THEN
-      ICOUNT=ICOUNT+1
-      INDFIE(JROC,ICOUNT)=JFLD
-    ENDIF
-  ENDDO
-ENDDO
+!*     2. LOOP TO SEND GRIDPOINT-DISTRIBUTED FIELDS 
+!         -----------------------------------------
 
-!     Send loop executed by all processors with KFPRGPL > 0
-
-
-IF ( KFPRGPL > 0 ) THEN
-  DO JROC=1,NPRGPNS
-    DO JFLD=1,INUMFIE(JROC)
-      ZFLD(1:KFPRGPL,JFLD)=PREALL(1:KFPRGPL,INDFIE(JROC,JFLD))
-    ENDDO
-    IF (JROC /= MYPROC) THEN
-      IF (INUMFIE(JROC) > 0) THEN
-        IPARAM =  250
-        ITAG = MTAGDISTGP+IPARAM*NPROC+MYPROC
-!             send a message with bunch of fields to JROC            
-        CALL MPE_SEND(ZFLD,KFPRGPLX*INUMFIE(JROC),MREALT,JROC,&
-         &ITAG,0,0,0,IERR)
-        IF( IERR < 0 )THEN
-          CALL ABOR1(' DIWRGRFP: GG ERROR IN MPE_SEND')
+IF (KGPL > 0) THEN
+  ALLOCATE(ZBUF(KGPL*MAXVAL(KNFD)))
+  DO JROC=1,NPROC
+    IF (KNFD(JROC) > 0) THEN
+      IF (JROC == MYPROC) THEN
+!             local contribution to PREALG : 
+        DO JFLD=1,KNFD(JROC)
+          IFLD=KFLDOFF(JROC)+JFLD
+          DO JJ=1,KGPL
+            PREALG(KGPIND(JJ,JROC),JFLD)=PREALL(JJ,IFLD)
+          ENDDO
+        ENDDO
+      ELSE
+!             Send the chunk of fields :                          
+        ITAG = MTAGDISTGP + MYPROC
+        IST=KFLDOFF(JROC)+1
+        ILEN=KGPL*KNFD(JROC)
+        CALL MPE_SEND(PREALL(1,IST),ILEN,MREALT,JROC,ITAG,0,0,0,IERR)
+        IF(IERR < 0)THEN
+          CALL ABOR1(' DIWRGRFP : ERROR IN MPE_SEND')
         ENDIF
       ENDIF
-    ELSE
-!           The local field belongs to me : local contibution to PREAL
-      DO JFLD=1,INUMFIE(JROC)
-        DO JJ=1,KFPRGPL
-          PREAL(KFPRGPIND(JJ,MYPROC),JFLD)=ZFLD(JJ,JFLD)
-        ENDDO
-      ENDDO
     ENDIF
   ENDDO
+  DEALLOCATE(ZBUF)
 ENDIF
 
 
-!     Receive loop executed  only if i have
-!     something to receive
+!*     3. LOOP TO RECEIVE FIELD-DISTRIBUTED GRIDPOINTS 
+!         --------------------------------------------
+
 
 IF (KNFL > 0) THEN
-  LLGDONE=.FALSE.
-  LLWAITRECV=.TRUE.
-
-
-! from myself i dont want message
-  LLWAITRECV(MYPROC)=.FALSE.
+  ALLOCATE(ZBUF(KGPLX*KNFL))
+  LLWAITRECV(:)=.TRUE. ; LLWAITRECV(MYPROC)=.FALSE.
+  LLGDONE= .FALSE.
+  LLWAIT = .FALSE.
+  ILENB=KGPLX*KNFL
   DO WHILE (.NOT.LLGDONE)
     LLGDONE=.TRUE.
-    DO JA = 1,NPRGPNS
-      IF (KFPRGPNUM(JA) > 0.AND.LLWAITRECV(JA)) THEN
-! I want to get KFPRGPNUM(JA) gridpoints from processor JA 
-        IRCV = JA
-        IPARAM =  250
-        ITAG = MTAGDISTGP+IPARAM*NPROC+IRCV
-        LLWAIT = .FALSE.
+    DO JROC = 1, NPROC
+      IF (KGPD(JROC) > 0.AND.LLWAITRECV(JROC)) THEN
+        IRCV = JROC
+        ITAG = MTAGDISTGP + IRCV
         CALL MPE_PROBE(IRCV,ITAG,0,LLWAIT,LLEXIST,IERR)
-        IF ( LLEXIST ) THEN
-          ZFLD = 0.E0_JPRB
-          ILENB=KFPRGPLX*KNFL
-          CALL MPE_RECV(ZFLD,ILENB,MREALT,IRCV,ITAG,0,0,0,&
-           &ILENR,ISENDER,ITAGR,IERR)
-          IF ( IERR < 0 ) THEN
-            CALL ABOR1(' DIWRGRFP: GG ERROR IN MPE_RECV')
+        IF (LLEXIST) THEN
+          CALL MPE_RECV(ZBUF,ILENB,MREALT,IRCV,ITAG,0,0,0,ILENR,&
+           &ISENDER,ITAGR,IERR)
+          IF (IERR < 0) THEN
+            CALL ABOR1('DIWRGRFP : ERROR IN MPE_RECV')
           ENDIF
-          LLWAITRECV(JA)=.FALSE.
-! copy zfld to its right place
+          LLWAITRECV(JROC)=.FALSE.
           DO JFLD=1,KNFL
-            DO JPOINT=1,KFPRGPNUM(JA)
-              PREAL(KFPRGPIND(JPOINT,JA),JFLD)=ZFLD(JPOINT,JFLD)
+            DO JJ=1,KGPD(JROC)
+              I=JJ+KGPD(JROC)*(JFLD-1)
+              PREALG(KGPIND(JJ,JROC),JFLD)=ZBUF(I)
             ENDDO
           ENDDO
         ELSE
-! I still have to wait at least for one message
           LLGDONE=.FALSE.
         ENDIF
       ENDIF
     ENDDO
-  ENDDO    ! loop while
+  ENDDO
+  DEALLOCATE(ZBUF)
 ENDIF
-DEALLOCATE(ZFLD)
+
 RETURN
 END SUBROUTINE DIWRGRFP

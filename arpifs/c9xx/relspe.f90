@@ -38,6 +38,7 @@ SUBROUTINE RELSPE(KPDG,POCE,PREL,PSPCM)
 !           SIMREL
 !           APLM1G
 !           SPEREESM
+!           CHKREL
 
 !     AUTHOR.
 !     -------
@@ -50,7 +51,7 @@ SUBROUTINE RELSPE(KPDG,POCE,PREL,PSPCM)
 !         Modified by P. Le Moigne : 98-09-29 , minimization parallelized.
 !         Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of one dummy argument in 'CALL SPEREESM'.
-
+!         Modified 99-07-21 by D. Giard : diagnostics for modified envelope
 
 #include "tsmbkind.h"
 
@@ -121,6 +122,8 @@ DO JSP=1,NSEFRE
   XRNM(JSP)=ZRNM(NSPINDX(JSP))
 ENDDO
 
+CALL CHKREL(1)
+
 INDIK=0
 DO JK=1,NDGL
   DO JI=1,NLOEN(JK)
@@ -160,6 +163,8 @@ CALL APLM1G(ZSJ,ZRXMIN,ZDF1,IMODE,ITERMAX,IRZ)
 !     First reorder from control variable form to model state form
 
 CALL SPREORD(1,XRNM,ZRNM,.TRUE.)
+
+CALL CHKREL(2)
 
 CALL SPEREESM(1,1,ZRNM,XREV)
 INDIK=0

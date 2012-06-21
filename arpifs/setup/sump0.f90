@@ -36,13 +36,14 @@ subroutine sump0(kulout,kulnam)
 !        original : 95-10-01
 !        V. Saravanne : 98-01-14, default value for LSPLITIN and LSPLITOUT
 !                                                   NSTRIN and NPROC
+!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCT0   , ONLY : NCONF    ,NPROC    ,NINSTR1  ,NINSTR2  ,&
-            &NPRINTLEV,LFDBOP   ,LMESSP   ,LALLOPR
+            &NPRINTLEV,LFDBOP   ,LMESSP   ,LALLOPR  ,LWRTCFOU
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMMP    , ONLY : NPRCIDS  ,LAPPLE   ,LSPLIT   ,LSLSYNC  ,&
             &LSPLITIN ,LSPLITOUT,NPHASE   ,NLAGA    ,NVALAG   ,&
@@ -80,7 +81,11 @@ LOGICAL :: llp
 if(nconf/100 == 1) then
   lsplit=.false.
 else
-  lsplit=.true.
+  IF (LWRTCFOU) THEN
+    LSPLIT=.FALSE.
+  ELSE
+    LSPLIT=.TRUE.
+  ENDIF
 endif
 lapple=.false.
 lbidir=.false.
@@ -128,6 +133,15 @@ nppfiles=0
 call posnam(kulnam,'NAMPAR1')
 read(kulnam,nampar1)
 
+! * Test that LSPLIT=.F. when using option LWRTCFOU with DM.
+IF (LMESSP.AND.LWRTCFOU.AND.LSPLIT) THEN
+  WRITE(KULOUT,'(1X,A,A)') ' SUMP0: when LWRTCFOU=T and LMESSP=T,'&
+   &,' LSPLIT must be equal to .FALSE. .'
+  WRITE(KULOUT,'(1X,A)') '        Relaunch job with LSPLIT = .FALSE.'
+  CALL FLUSH(KULOUT)
+  CALL ABOR1(' SUMP0: ABOR1 CALLED')
+ENDIF
+
 if( nouttype > 0) then
   if(nouttype == 2) then
     lfdbop=.true.
@@ -169,4 +183,4 @@ write(iu,'('' NCOMBFLEN  '',I12)') ncombflen
 
 
 return
-end
+end subroutine sump0

@@ -9,8 +9,9 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : NPRTRV
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSP
 USE YOMLAP   , ONLY : NSTREL
-USE YOMNMIA  , ONLY : NVMODF   ,NVMODM   ,LTIDEDG  ,LINITER  ,&
-            &LRPIMP   ,LNPROJ   ,LRPROJ   ,LGPROJ
+USE YOMINI   , ONLY : LINITER
+USE YOMNMIA  , ONLY : NVMODF   ,NVMODM   ,LTIDEDG  ,LRPIMP   ,&
+            &LNPROJ   ,LRPROJ   ,LGPROJ
 USE YOMMP    , ONLY : NPSP
 
 #ifdef DOC
@@ -69,6 +70,7 @@ USE YOMMP    , ONLY : NPSP
 !     D. Giard    : 95-08-30  corrections
 !     L Isaksen   : 96-05-05  more flexible handling of normal modes
 !     E.Andersson : 96-07-08  Fujitsu vectorisation
+!     D. Giard    : 99-07-19  LINITER moved from YOMNMIA to YOMINI
 !     ------------------------------------------------------------------
 #endif
 

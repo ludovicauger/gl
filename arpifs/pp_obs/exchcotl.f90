@@ -66,6 +66,7 @@ SUBROUTINE EXCHCOTL(&
 !        ORIGINAL : 92-05-22
 !        MODIFICATION : P. MOLL   18 juillet  1996 ACHMT transplantation
 !        MODIFICATION : F. VEERSE 11 novembre 1997 Bug correction
+!                       1999-06, J.M. Piriou: Richardson critical number variable in the vertical.
 !     ------------------------------------------------------------------
 
 
@@ -77,7 +78,7 @@ USE YOMCST   , ONLY : RG       ,R        ,RD       ,RV       ,&
 USE YOETHF   , ONLY : RVTMP2
 USE YOEVDF   , ONLY : RKAP     ,REPDU2
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMPHY0  , ONLY : USURIC
+USE YOMPHY0  , ONLY : USURIC   ,USURICL
 USE YOECLD   , ONLY : REPSEC
 
 
@@ -185,7 +186,7 @@ DO JL=KIDIA,KFDIA
     ZRIV5=ZDFI5(JL)*(PR5(JL)*PT5(JL)+RKAPPA &
      &*ZDFI5(JL)-ZRS5(JL)*PTS5(JL))*ZRTI5(JL)
     ZRI5=ZRIV5/ZDU25
-    ZRI5=ZRI5/(_ONE_+MAX(_ZERO_,ZRI5)*USURIC)
+    ZRI5=ZRI5/(_ONE_+MAX(_ZERO_,ZRI5)*USURIC*USURICL)
 
   ENDIF
 
@@ -250,7 +251,7 @@ DO JL=KIDIA,KFDIA
      &ZRS(JL)*PTS5(JL)-ZRS5(JL)*PTS(JL))*ZRTI5(JL)
     ZRI=(ZDU25*ZRIV-ZRIV5*ZDU2)/ZDU25**2
     IF(ZRI5 > _ZERO_)THEN
-      ZRI=ZRI/(_ONE_+ZRI5*USURIC)**2
+      ZRI=ZRI/(_ONE_+ZRI5*USURIC*USURICL)**2
     ENDIF
   ENDIF
 

@@ -28,7 +28,7 @@ USE YOMOP    , ONLY : LINC
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMGC    , ONLY : GELAM    ,GELAT    ,OROG
-USE YOMNMIA  , ONLY : LINITER
+USE YOMINI   , ONLY : LINITER
 USE YOMGEM   , ONLY : NSTAGP
 
 #ifdef DOC
@@ -82,6 +82,7 @@ USE YOMGEM   , ONLY : NSTAGP
 !        Modified 94-07-05 by D. Giard
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option + use NDGLG.
 !         - removal of LRPOLE in YOMCT0 and code under LRPOLE.
+!        Modified 99-07-19 by D. Giard (LINITER moved from YOMNMIA to YOMINI)
 !     ------------------------------------------------------------------
 
 #endif

@@ -4,7 +4,7 @@ SUBROUTINE SIM4D(KINDIC,KDPROB,PVAZX,PZF,PVAZG,KITER)
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEV    ,NFLEVL   ,NFLEVG   ,NF3D     ,&
-            &NFD2D    ,NSMAX    ,NSPEC2   ,NS3D     ,NUMP
+            &NFD2D    ,NVARMAX  ,NSMAX    ,NSPEC2   ,NS3D     ,NUMP
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,NCNTVAR  ,&
             &LTRAJ    ,LGUESS   ,LSIMOB   ,LELAM
@@ -17,12 +17,14 @@ USE YOMNMIA  , ONLY : NITNMI   ,LNMIRQ   ,LNPROJ
 USE YOMVAR   , ONLY : NITER    ,NSIMU    ,NSIM4D   ,NDIAG    ,&
             &NFRREF   ,NFRANA   ,NFRCAN   ,NFRGRA   ,NSIM4DL  ,&
             &NITER4D  ,LJC      ,LTWANA   ,LTWGRA   ,LTWINC   ,&
-            &LGRASCAL ,LTOVSCV
+            &LGRASCAL, LJCDFI   ,LTOVSCV
+
+
 USE YOMSP    , ONLY : SPQPRIME ,SPVOR    ,SPDIV    ,SPT      ,&
             &SPQ      ,SPO3     ,SPW      ,SPS      ,SPSPD    ,&
-            &SPSVD    ,SPSV     ,SPSP     ,SPOR     ,SP5Q     
+            &SPSVD    ,SPSV     ,SPSP     ,SPOR     ,SP5Q
 USE YOMVRTL  , ONLY : L131TL   ,L801TL   ,LTLINT
-USE YEMSP    , ONLY : SPUB     ,SPVB
+USE YEMSP    , ONLY : SPA1     ,SPUB     ,SPVB
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4N
 USE YOMTNEWT , ONLY : LSIMPLE  ,GFULL    ,GFIRST   ,XFIRST
@@ -64,7 +66,7 @@ USE SUB_SCAAS
 !     ----------
 
 !        SU2YOM, SUSPE0, CAINAD, SUSPEC, CAIN, CNT3, CNT3AD,
-!       EVALJG, EVCOST
+!       EVALJG, EVCOST, SUALLDFI, SUDEALLDFI, EVJCDFI
 
 !     Reference.
 !     ----------
@@ -114,6 +116,9 @@ USE SUB_SCAAS
 !        R. El Khatib  98-04-02 : Cleanup 3DVAR ALADIN
 !        E. Andersson  98-08-18 : TOVS control variable
 !        C. Fischer& M. Siroka 98-12-16: aladin weights for metric term
+!        C. Fischer :  99-06-21 : nvarmax for global cost function (aladin)
+!        A. Horanyi    99-06-23 : Special treatment of mean wind for ALADIN
+!        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
 !     ----------------------------------------------------------------------
 
 #endif
@@ -140,7 +145,7 @@ INTEGER_M,INTENT(IN) :: KITER
 INTEGER_M :: IANATS(0:NSIM4DL/NFRANA),IGRATS(0:NSIM4DL/NFRGRA)
 INTEGER_M :: IREFTS(0:NSTOP/NFRREF),ICANTS(0:NSTOP/NFRCAN)
 
-REAL_B :: ZFJBCOSTG(NF3D+NFD2D+NVATOVV,0:NSMAX)
+REAL_B :: ZFJBCOSTG(NF3D+NFD2D+NVATOVV,0:NVARMAX)
 REAL_B :: ZMETRIC(NVAFRE)
 REAL_B,ALLOCATABLE :: ZVAZX(:),ZVAZG(:)
 TYPE (DISTRIBUTED_VECTOR) :: ZWORK1_DV, ZWORK2_DV
@@ -286,6 +291,13 @@ IF(NCONF == 801.AND..NOT.L131TL.AND..NOT.L801TL) THEN
   CALL SUALLT
   IF(LELAM) CALL SUELLT
 ENDIF
+
+!     .   1.5  Initialize the digital filter when the Jc is formulated
+!     .        in terms of the DFI (memory allocation done in SU2DFI)
+
+IF(L131TL.AND.LJCDFI) THEN
+  CALL SUALLDFI(NULOUT)
+ENDIF
 !     ------------------------------------------------------------------
 
 !        2.  Fill SPA3 by the control variable and come back to physical
@@ -296,7 +308,7 @@ LLINOR=.FALSE.
 LLFIRST=.TRUE.
 IF(NCONF/100 /= 1) THEN
   CALL SUSPEC(LLFIRST,1,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,SPSPD,&
-   &SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR) 
+   &SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,LLINOR,LLSPOR)
   CALL CHAVAR
 ENDIF
 
@@ -305,6 +317,7 @@ ENDIF
 
 IF(LELAM) THEN
   CALL ECAIN(PVAZX)
+  IF (NCONF/100 == 1) SPA1(:,:)=_ZERO_
 ELSE
   CALL CAIN (PVAZX)
 ENDIF
@@ -337,25 +350,18 @@ WRITE(NULOUT,*) '-------Simulator : convert state from control ',&
                 &'to physical space -----------'
 CALL CHAVARIN
 
-!        2.6   FILTER OF INCREMENTS.    
+!        2.6   FILTER OF INCREMENTS.
 
 IF ( (NCONF == 101.OR.NCONF == 131.OR.NCONF == 151)&
      &.AND.LGUESS.AND.LJGBAL.AND.LJGFLT.AND..NOT.LSTABAL) THEN
   WRITE(NULOUT,*) ' HOUGH FILTER OF INCREMENTS'
   WRITE(NULOUT,*) ' X before filtering'
-  IF(LELAM)THEN
-    CALL ESPNORMSM(0)
-!!        CALL EFLTRG
-  ELSE
-    CALL SPNORM(0)
+  CALL SPNORM(0)
+  IF(.NOT.LELAM)THEN
     CALL FLTRG
   ENDIF
   WRITE(NULOUT,*) ' X after filtering'
-  IF(LELAM)THEN
-    CALL ESPNORMSM(0)
-  ELSE
-    CALL SPNORM(0)
-  ENDIF
+  CALL SPNORM(0)
 ENDIF
 
 !        2.7   CHANGE FROM MODEL VARIABLES to TL MODEL VARIABLES
@@ -396,6 +402,12 @@ ELSE
 ENDIF
 IF (NSIM4D==0) CALL FLUSH(NULOUT)
 
+!     Computation of Jc when the DFI is used
+
+IF(L131TL.AND.LJCDFI) THEN
+  CALL EVJCDFI(NULOUT)
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !        4.    ADJOINT INTEGRATION.
@@ -409,16 +421,12 @@ IF (NSIM4D==0) CALL FLUSH(NULOUT)
 !        5.    COME BACK TO CONTROL VARIABLE SPACE AND FILL THE GRADIENT.
 !              -----------------------------------------------------------
 
-!        5.1  ADJOINT OF THE FILTER. 
+!        5.1  ADJOINT OF THE FILTER.
 
 IF ( (NCONF == 101.OR.NCONF == 131.OR.NCONF == 151)&
      &.AND.LGUESS.AND.LJGBAL.AND.LJGFLT.AND..NOT.LSTABAL) THEN
   WRITE(NULOUT,*) ' SIM4D: Gradient before filtering'
-  IF(LELAM)THEN
-    CALL ESPNORMSM(0)
-  ELSE
-    CALL SPNORM(0)
-  ENDIF
+  CALL SPNORM(0)
   WRITE(NULOUT,*) ' HOUGH FILTER OF INCREMENTS - ADJOINT'
   IF (LELAM) THEN
 !!         CALL EFLTRGAD
@@ -426,11 +434,7 @@ IF ( (NCONF == 101.OR.NCONF == 131.OR.NCONF == 151)&
     CALL FLTRGAD
   ENDIF
   WRITE(NULOUT,*) ' SIM4D: Gradient after filtering'
-  IF(LELAM)THEN
-    CALL ESPNORMSM(0)
-  ELSE
-    CALL SPNORM(0)
-  ENDIF
+  CALL SPNORM(0)
 ENDIF
 
 !        5.2   COME BACK TO CONTROL VARIABLE SPACE
@@ -466,6 +470,7 @@ ENDIF
 !        5.4   STORE THE FINAL GRADIENT
 
 IF(LELAM) THEN
+  IF (NCONF/100 == 1) SPA1(:,:)=_ZERO_
   CALL ECAINAD(PVAZG)
 ELSE
   CALL CAINAD (PVAZG)
@@ -491,6 +496,12 @@ IF(NITER4D <= 5) THEN
   WRITE(NULOUT,'('' GREPGRAD_hex - LSIMPLE,ITER,SIM,GRAD,J   '',&
    &L1,2(1X,I3),2(1X,Z17))')&
    &LSIMPLE,NITER4D,NSIM4D,ZPSC,PZF
+ENDIF
+
+!     .   6.1  Deallocate memory used by the DFI
+
+IF(L131TL.AND.LJCDFI) THEN
+  CALL SUDEALLDFI(NULOUT)
 ENDIF
 !     ------------------------------------------------------------------
 
@@ -532,11 +543,7 @@ IF (NCONF/100 == 1.AND.LSIMOB) THEN
     ENDIF
     LTWANA=.TRUE.
     CALL STEPO('A00000000')
-    IF(LELAM)THEN
-      CALL ESPNORMSM(0)
-    ELSE
-      CALL SPNORM(0)
-    ENDIF
+    CALL SPNORM(0)
     LTWANA=.FALSE.
   ENDIF
 ENDIF

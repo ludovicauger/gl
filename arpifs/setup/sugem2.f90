@@ -23,7 +23,7 @@ USE YOMGCO   , ONLY : STRSU    ,STRSV    ,FCHAS    ,FRSOS    ,&
             &FHUMS    ,RUIST    ,FCHLL    ,FCHLN    ,FCHSS    ,&
             &FHUML    ,FHUMN    ,FRLDS    ,QWPRO    ,TMAX2    ,&
             &TMIN2    ,HSNOW    ,TSUR2    ,TSTS     ,TSFL
-USE YOMDPHY  , ONLY : NTOZ1D   ,NTOZ2D   ,NTOZ3D   ,NTSSG
+USE YOMDPHY  , ONLY : NTSSG
 
 #ifdef DOC
 
@@ -85,6 +85,7 @@ USE YOMDPHY  , ONLY : NTOZ1D   ,NTOZ2D   ,NTOZ3D   ,NTSSG
 !          - removal of LRPOLE in YOMCT0 and of the code under LRPOLE.
 !        Z. Bencetic Klaic: 98-10-21 ozone coefficients stored in 1d arrays 
 !              (NTOZ1D)
+!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !     ------------------------------------------------------------------
 #endif
 
@@ -95,7 +96,7 @@ IMPLICIT NONE
 INTEGER_M :: IENDLAT, IGLG, IOFF, IROF, ISTLAT, IU, JGL, JLON
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLP, LLSERIALOZON
+LOGICAL :: LLP
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z2C, Z2OMR, ZA, ZB, ZC2M1, ZC2P1, ZCA1, ZCLAC,&
@@ -138,11 +139,8 @@ ALLOCATE(GNORDM (NBDYSZ))
 IF(LLP)WRITE(IU,9) 'GNORDM   ',SIZE(GNORDM   ),SHAPE(GNORDM   )
 ALLOCATE(GAW (NBDYSZ))
 IF(LLP)WRITE(IU,9) 'GAW      ',SIZE(GAW      ),SHAPE(GAW      )
-LLSERIALOZON=.NOT.LMESSP.AND.(NTOZ3D > 0.OR.NTOZ2D > 0.OR.NTOZ1D > 0)
-IF (LLSERIALOZON) THEN
-  ALLOCATE(NGPLAT (NBDYSZ))
-  IF(LLP)WRITE(IU,9) 'NGPLAT   ',SIZE(NGPLAT   ),SHAPE(NGPLAT   )
-ENDIF
+ALLOCATE(NGPLAT (NBDYSZ))
+IF(LLP)WRITE(IU,9) 'NGPLAT   ',SIZE(NGPLAT   ),SHAPE(NGPLAT   )
 
 ALLOCATE(RCOLON (NBDYSZ))
 IF(LLP)WRITE(IU,9) 'RCOLON   ',SIZE(RCOLON   ),SHAPE(RCOLON   )
@@ -265,7 +263,7 @@ IF(NSTTYP == 1)THEN
       GECLO(IROF)=COS(GELAM(IROF))
       GESLO(IROF)=SIN(GELAM(IROF))
       GM   (IROF)=ZGM
-      IF (LLSERIALOZON) NGPLAT(IROF)=IGLG
+      NGPLAT(IROF)=IGLG
       GOMVRL(IROF)=ZGOMVRL
       GOMVRM(IROF)=_ZERO_
       GNORDL(IROF)=_ZERO_
@@ -324,7 +322,7 @@ ELSEIF(NSTTYP == 2)THEN
       ZQM2        = _ONE_ / GSQM2(IROF)
       RCORI(IROF) = _TWO_ * ROMEGA * GEMU(IROF)
       GM   (IROF) = ZGM
-      IF (LLSERIALOZON) NGPLAT(IROF)= IGLG
+      NGPLAT(IROF)= IGLG
 
       ZD = ZA * ZQM2
       ZCLO = ZD *( ZB*ZCLAP*ZCLOP - Z2C*ZCLAC*&
@@ -409,11 +407,9 @@ IF (.NOT.LMESSP) THEN
     GAW    (0            +IOFF)=GAW    (NLOENG(JGL)+IOFF)
     GAW    (NLOENG(JGL)+1+IOFF)=GAW    (1          +IOFF)
     GAW    (NLOENG(JGL)+2+IOFF)=GAW    (2          +IOFF)
-    IF (LLSERIALOZON) THEN
-      NGPLAT (0            +IOFF)=NGPLAT (NLOENG(JGL)+IOFF)
-      NGPLAT (NLOENG(JGL)+1+IOFF)=NGPLAT (1          +IOFF)
-      NGPLAT (NLOENG(JGL)+2+IOFF)=NGPLAT (2          +IOFF)
-    ENDIF
+    NGPLAT (0            +IOFF)=NGPLAT (NLOENG(JGL)+IOFF)
+    NGPLAT (NLOENG(JGL)+1+IOFF)=NGPLAT (1          +IOFF)
+    NGPLAT (NLOENG(JGL)+2+IOFF)=NGPLAT (2          +IOFF)
   ENDDO
 ENDIF
 !     ------------------------------------------------------------------

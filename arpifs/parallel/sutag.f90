@@ -14,7 +14,7 @@ USE YOMTAG   , ONLY : MTAGGL   ,MTAGLG   ,MTAGLM   ,MTAGML   ,&
             &MTAGGPNORM,MTAGDDH1 ,MTAGDDH2 ,MTAGDDH3 ,MTAGDDH4 ,&
             &MTAGGETM ,MTAGGETV ,MTAGOZON ,MTAGREADVEC,MTAGERC,&
             &MTAGROB  ,MT_DISTRIBUTED_VECTOR, MTAGLCZ  ,&
-            &MTAGGOM  ,MTAGFREQ ,MTAGEIGMD, MTAGKE
+            &MTAGGOM  ,MTAGFREQ ,MTAGEIGMD, MTAGKE, MTAGDISTFO
 
 #ifdef DOC
 
@@ -52,6 +52,7 @@ USE YOMTAG   , ONLY : MTAGGL   ,MTAGLG   ,MTAGLM   ,MTAGML   ,&
 !     --------------
 !        Original : 95-03-15
 !        D. Paradis : 96-11-06 Addition of tag MTAGBRPR
+!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 
 IMPLICIT NONE
 ------------------------------------------------------------------
@@ -254,6 +255,9 @@ mtagerc = 380000
 
 mtagrob = 390000
 
+!  Communication for Fourier coefficients of transmission coefficients.
+
+MTAGDISTFO=400000
 
 return
-end
+end subroutine sutag

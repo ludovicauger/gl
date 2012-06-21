@@ -336,13 +336,19 @@ IF (KMLAT <= NSLBR) THEN
 
 !*       3.3  T0-COUPLING ("CANARI ONLY")
 
+! the code should be properly cleaned :
+! the condition (CDCONF.NE.'P'.AND.LRUBC) stands for a fix, but it should be
+! replaced by a specific configuration letter, unless "A"+LRUBC is tolerated
+! the condition (LELAM.AND.LECOBI.AND.NECRIPL.EQ.0) .OR.
+! (LELAM.AND.LECOBI.AND.LRUBC) seems "too much" : a choice of configuration letters
+! should be enough ('2' + ?)
   IF (KMLAT <= NSLBR) THEN
     IF((LELAM.AND.LECOBI.AND.NECRIPL == 0).OR.&
      &(LELAM.AND.LECOBI.AND.LRUBC))  THEN
       IF (NSLBCT(3,KMLAT)  ==  1) THEN
         KSTROW=MAX(1,NSLBCT(1,KMLAT))
         KENDROW=MIN(NDGL,NSLBCT(2,KMLAT))
-        IF (CDCONF == '2'.OR.LRUBC) THEN
+        IF (CDCONF == '2'.OR.(CDCONF /= 'P'.AND.LRUBC)) THEN
           DO JGL=KSTROW,KENDROW
             IF (LMESSP) THEN
               ISTV=(JGL-1)*NONL(NPTRFLOFF+JGL,MYSETB)+1
@@ -374,7 +380,7 @@ IF (KMLAT <= NSLBR) THEN
                &,ZGT(1,ISPD),ZGT(1,ISVD),ZGT(1,ISVT)&
                &,ZGT(1,ISPT))
               ZGTF(IST:IEND,:)=ZGT(1:IEND-IST+1,:)
-            ELSEIF (LRUBC) THEN
+            ELSEIF (CDCONF /= 'P'.AND.LRUBC) THEN
               IALF = MIN(NFALFA(2),NGALEF)
               ZGT(1:IEND1-IST+1,IEVT)=ZGTF(IST:IEND1,IEVT)
               DO JROF = IST2, IEND2

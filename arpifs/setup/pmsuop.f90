@@ -22,10 +22,14 @@ SUBROUTINE PMSUOP(KTIEN,KT,KLON,KGL,PRES,PARAM)
 
 !     Method.
 !     -------
-!        See documentation
+!        See documentation :
+!             Forecast of operationel forecast skill with the adjoint
+!             of a primitive equation model (MWR, Vol. 125, No 11 2984-2997)
+
 
 !     Externals.         PMRTRA   : Read trajectory
-!     ----------         PMOPAD   : Adjoint of local postpro operator
+!     ----------         PMOPAD   : Adjoint of local postprocessing operator
+
 
 
 !     Reference.
@@ -127,6 +131,7 @@ DO JH=1,NCORR
     CALL PMOPAD(PRES,ZOROG,ZDPSOL,ZDTPP,ZDTF,PSOL,ZTF)
   ENDIF
 
+
 !     1 ----> : 3D field (Temperature or geopotentiel)
 
   IF (.NOT.LVERT) THEN
@@ -190,8 +195,7 @@ DO JH=1,NCORR
   CALL SPERAD (ZPHYS,ZSPEC)
 
   DO JSE=1,NSPEC2
-!     SPSP(JSE)=ZSPEC(JSE)
-    SPSP(JSE)=_ZERO_
+    SPSP(JSE)=ZSPEC(JSE)
   ENDDO
 
 !     Write in work array

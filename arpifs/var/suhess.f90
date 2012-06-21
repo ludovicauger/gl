@@ -1,8 +1,9 @@
-SUBROUTINE SUHESS(KMUPD,KVADIM,PDIAG,PYBAR,PSBAR,KTBMIN,LDMEMO,LDWARM)
+SUBROUTINE SUHESS(KMUPD,KVADIM,PDIAG,PYBAR,PSBAR,KTBMIN,&
+  &KILM,KKLM,PSIZE,LDMEMO,LDWARM)
 
 !***  *SUHESS* initialize the Hessian estimate for warm M1QN3 restart.
 
-!**   Purpose. 
+!**   Purpose.
 !     --------
 !        Reread the M1QN3 work arrays saved in a previous minimization
 !        by SAVMINI. M1QN3 will use the diagonal estimate of the Hessian
@@ -15,9 +16,9 @@ SUBROUTINE SUHESS(KMUPD,KVADIM,PDIAG,PYBAR,PSBAR,KTBMIN,LDMEMO,LDWARM)
 !     --------------------
 !        In : KMUPD = number of updates
 !        In : KVADIM = dimension of control variable
-!        In : KMTRA = dimension of workspace
-!        Out : PVATRA(KMTRA) = Hessian diag. estimate in KVADIM first values
-!        Out : KTBMIN(5) = Help array for warm restart in m1qn3
+!        Out : PDIAG, PYBAR, PSBAR  : work arrays to build an approximation
+!                                    of the  hessian
+!        Out : KTBMIN(5), KILM(KKLM) : integer arrays for the preconditioner
 
 !     Method. See M1QN3 documentation (J.C Gilbert and C. Lemarechal, INRIA)
 !     -------
@@ -31,6 +32,7 @@ SUBROUTINE SUHESS(KMUPD,KVADIM,PDIAG,PYBAR,PSBAR,KTBMIN,LDMEMO,LDWARM)
 !        Original : 95-12-22
 !        F.Rabier : 96-10-15 - Read tbmin in suhess
 !        M.Hamrud : 98-01-10 - Minimisation parallelized
+!        M. Torki : 99-04-20 - Restore N1CG1 hessian
 !     ------------------------------------------------------------------
 
 
@@ -44,6 +46,7 @@ USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSENDG  ,NCOMBFLEN
 USE YOMMSC   , ONLY : NREALEN  ,NINTLEN
 USE YOMMPI   , ONLY : MREALT
 USE YOMTAG   , ONLY : MTAGGETV
+USE YOMVAR   , ONLY : LN1CG1
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -58,16 +61,18 @@ INTEGER_M, EXTERNAL :: MIODONE
 LOGICAL LDMEMO
 LOGICAL LDWARM
 
+!     DUMMY REAL SCALARS
+REAL_B :: PSIZE
+
 
 
 INTEGER_M, INTENT(IN) :: KMUPD,KVADIM
-INTEGER_M, INTENT(OUT) :: KTBMIN(5)
+INTEGER_M, INTENT(OUT) :: KTBMIN(5), KILM(KMUPD+3), KKLM
 TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: PYBAR(KMUPD)
 TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: PSBAR(KMUPD)
 TYPE (DISTRIBUTED_VECTOR), INTENT(OUT) :: PDIAG
 REAL_B :: ZBUF(NBLIODK)
-REAL_B,ALLOCATABLE ::  ZBUF2(:)
-REAL_B :: ZTBMIN(5)
+REAL_B,ALLOCATABLE ::  ZBUF2(:), ZTBMIN(:)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBUF, IBUFS, IDIMR, IDUMMY, IMAXRECS, IOMASTER,&
@@ -132,18 +137,26 @@ IF(LDWARM) THEN
       ENDIF
 
 
-!*       3.2   READ Hessian information 
+!*       3.2   READ Hessian information
 !              ------------------------
 
-      IDIMR=5*NREALEN
+      IF (LN1CG1) THEN
+        IDIMR=(KMUPD+6)*NREALEN
+        ALLOCATE(ZTBMIN(KMUPD+6))
+      ELSE
+        IDIMR=5*NREALEN
+        ALLOCATE(ZTBMIN(5))
+      ENDIF
       CALL PBREAD2(IVATR,ZTBMIN,IDIMR,IRET)
       CALL PBREAD2_CHECK_RETURNCODE
       CALL SCATTER_VECTOR(ZTBMIN,PVEC=ZTBMIN)
       ALLOCATE(ZBUF2(KVADIM))
       IDIMR=KVADIM*NREALEN
-      CALL PBREAD2(IVATR,ZBUF2,IDIMR,IRET)
-      CALL PBREAD2_CHECK_RETURNCODE
-      CALL SCATTER_VECTOR(PDIAG,PVEC=ZBUF2)
+      IF (.NOT.LN1CG1) THEN
+        CALL PBREAD2(IVATR,ZBUF2,IDIMR,IRET)
+        CALL PBREAD2_CHECK_RETURNCODE
+        CALL SCATTER_VECTOR(PDIAG,PVEC=ZBUF2)
+      ENDIF
       DO J=1,KMUPD
         CALL PBREAD2(IVATR,ZBUF2,IDIMR,IRET)
         CALL PBREAD2_CHECK_RETURNCODE
@@ -154,16 +167,29 @@ IF(LDWARM) THEN
       ENDDO
       DEALLOCATE(ZBUF2)
     ELSE
+      IF (LN1CG1) THEN
+        ALLOCATE(ZTBMIN(KMUPD+6))
+      ELSE
+        ALLOCATE(ZTBMIN(5))
+      ENDIF
       CALL SCATTER_VECTOR(ZTBMIN)
-      CALL SCATTER_VECTOR(PDIAG)
+      IF (.NOT.LN1CG1) THEN
+        CALL SCATTER_VECTOR(PDIAG)
+      ENDIF
       DO J=1,KMUPD
         CALL SCATTER_VECTOR(PYBAR(J))
         CALL SCATTER_VECTOR(PSBAR(J))
       ENDDO
     ENDIF
 
-    KTBMIN(:)=NINT(ZTBMIN)
-
+    IF (.NOT.LN1CG1) THEN
+      KTBMIN(:)=NINT(ZTBMIN)
+    ELSE
+      KKLM = NINT(ZTBMIN(1))
+      KILM(:) = NINT(ZTBMIN(2:KKLM+1))
+      PSIZE = ZTBMIN(KKLM+3)
+    ENDIF
+    DEALLOCATE(ZTBMIN)
 
 !*       3.4   CLOSE FILE
 !              ---------

@@ -12,12 +12,14 @@ USE YOMGEM   , ONLY : RATATH   ,RATATX   ,NLOEN    ,NLOENG   ,&
             &NHTYP    ,NBDYSZ   ,RMUCEN   ,RLOCEN   ,RSTRET   ,&
             &R4JP     ,RC2P1    ,RC2M1    ,RCOR0    ,RCOR1    ,&
             &RCOR2    ,RNLGINC  ,REFLCAPE ,REFLKUO  ,TEQC     ,&
-            &TEQK
+            &TEQK     ,NBDYSZG
 USE YOMCT0   , ONLY : NCONF    ,NPRINTLEV,&
-            &LMESSP   ,LOUTPUT  ,LALLOPR  ,LRETC    ,LWRTC
+            &LMESSP   ,LOUTPUT  ,LALLOPR  ,LRETC    ,LWRTC    ,&
+            &LRETCFOU ,LWRTCFOU
 USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : MYSETB   ,MYSETW   ,NPTRLS   ,NSTA     ,&
-            &NONL     ,MYLATS   ,NPTRFLOFF
+            &NONL     ,MYLATS   ,NPTRFLOFF,&
+            &MYSETA   ,NFRSTLAT ,NLSTLAT
 USE YOMLEG   , ONLY : RMU      ,RSQM2
 
 #ifdef DOC
@@ -81,21 +83,20 @@ USE YOMLEG   , ONLY : RMU      ,RSQM2
 !        Modified: 98-08-11 L. Gerard (replacement TEQREF and TEQA by
 !                                      REFLKUO, TEQK, REFLCAPE, TEQC)
 !        Modified: 99-01-04 J.M. Piriou (initialize TEQK and TEQC from NDLON).
+!        Modified 99-02-17 by K. YESSAD: options LRETCFOU, LWRTCFOU.
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
-#include "namgem.h"
 !     ------------------------------------------------------------------
 
 INTEGER_M :: IDGLU(0:NSMAX,NDGSAG:NDGNH)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IENDL, IENDLAT, IGL, IGLGLO, IGLN, IGLS,&
+INTEGER_M :: IENDL, IENDLAT, IGL, IGLGLO, IGLN, IGLS, INDGLL,&
              &IROF, ISTAL, ISTALAT, IU, JGL, JGLLOC, JGLSUR, &
-             &JLON, JM, NBDYSZG, NSTTYP
+             &JLON, JM
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLP
@@ -119,18 +120,28 @@ IF (NCONF == 911.OR.NCONF == 912) RETURN
 IF (LMESSP) THEN
   ISTAL=1
   IENDL=NDGLL
+  INDGLL=NLSTLAT(MYSETA)+1-NFRSTLAT(MYSETA)
 ELSE
   ISTAL=NDGSAG
   IENDL=NDGENG
+  INDGLL=NDGENG
 ENDIF
 DO JGL=ISTAL,IENDL
   IGLGLO = NPTRLS(MYSETW)+JGL-1
   NMEN(JGL) = NMENG(IGLGLO)
   NLOEN(JGL) = NLOENG(IGLGLO)
-  IF (LRETC.OR.LWRTC) THEN
-    NMENTC(JGL)=MIN(NMENG(IGLGLO),NTCMAX)
-  ENDIF
 ENDDO
+IF (LRETC.OR.LWRTC) THEN
+  DO JGL=ISTAL,IENDL
+    NMENTC(JGL)=MIN(NMENG(IGLGLO),NTCMAX)
+  ENDDO
+ENDIF
+IF (LRETCFOU.OR.LWRTCFOU) THEN
+  DO JGL=ISTAL,INDGLL
+    NMENTC(JGL)=MIN(NMENG(IGLGLO),NTCMAX)
+  ENDDO
+ENDIF
+
 
 !*       2.1    Print NLOEN, NMEN
 

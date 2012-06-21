@@ -59,7 +59,12 @@ C
       LOGICAL LPCRAY, LPRECH
 C
       PARAMETER ( JPNCPN=16, JPLARD=512, JPNPDF=20, JPXUFM=100 )
-      PARAMETER ( JPNXFI=300, JPFACX=120, JPNPIA=4, JPNXPR=100 )
+      PARAMETER ( JPNPIA=4, JPNXPR=100 )
+#ifdef LOWRES
+      PARAMETER ( JPNXFI=50, JPFACX=20 )
+#else
+      PARAMETER ( JPNXFI=300, JPFACX=120 )
+#endif
 C
 C     Implementation-dependent symbolic constants (except for JPNCMO and
 C     JPLARC definitions, which are there to have only one set of

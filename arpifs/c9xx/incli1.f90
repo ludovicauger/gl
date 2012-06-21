@@ -4,13 +4,16 @@ SUBROUTINE INCLI1
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NDGL     ,NDGNH    ,NDLON    ,NFLEV    ,&
-            &NSMAX    ,NSEFRE
+           &NSMAX    ,NSEFRE
 USE YOMDIL   , ONLY : SLAPO    ,SLOPO    ,GLOPO    ,FACDI
 USE YOMCST   , ONLY : RPI      ,RA       ,RG
 USE YOMLEG   , ONLY : RMU
-USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,NSTTYP   ,VP00
-USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,SMASK    ,SZZ0N    ,SZZ0M
-USE YOMCLA   , ONLY : NFLIS    ,FACZ0    ,FENVN    ,FENVS    ,LNORO    ,LNLSM
+USE YOMGEM   , ONLY : NLOEN    ,NMEN     ,VALH     ,VBH      ,&
+           &NSTTYP   ,VP00
+USE YOMCLI   , ONLY : NPINT    ,NDATX    ,NDATY    ,SMASK    ,&
+           &SZZ0N    ,SZZ0M
+USE YOMCLA   , ONLY : NFLIS    ,FACZ0    ,FENVN    ,FENVS    ,&
+           &LNORO    ,LNLSM
 USE PTRSPOR  , ONLY : XRNM
 
 #ifdef DOC
@@ -63,6 +66,7 @@ USE PTRSPOR  , ONLY : XRNM
 !      GANISO
 !      RELNEW
 !      RELSPE
+!      INIRP
 !      LISLAP
 !      FA-LFI package (FACADE,FAITOU,FANDAR,FAVEUR,FAGOTE,FAIENC,LFILAF,FAIRME)
 
@@ -81,6 +85,9 @@ USE PTRSPOR  , ONLY : XRNM
 !      Modified 98-08-10 by K. YESSAD: partial removal of LRPOLE option.
 !       - Call to POLADD and write poles on FA files is still made.
 !      D. Giard 98-08-24 : suppression of pole points (no pole written on file).
+!      D. Giard 99-06-11 : corrections for keys LNORO/LNLSM
+!                          smoothing of z0 before read of a new mask
+!      P.Marguinaud,Y.Moudden 99-06-22 : modified envelope (INIRP) 
 !     ------------------------------------------------------------------
 
 #endif
@@ -138,20 +145,33 @@ CALL GEO923(NPINT,ILENE,ZBO,ZLONG,ZMU,ZSLA,ZSLO,ZCLO)
 
 !     2.1 Read *MANU* tape.
 
-OPEN(31, FILE='Water_Percentage', FORM='UNFORMATTED',&
-     &ACCESS='DIRECT', RECL=NDATX)
-OPEN(32, FILE='Oro_Mean', FORM='UNFORMATTED',ACCESS='DIRECT', RECL=2*NDATX)
-OPEN(33, FILE='Sigma', FORM='UNFORMATTED',ACCESS='DIRECT', RECL=2*NDATX)
-OPEN(34, FILE='Nb_Peaks', FORM='UNFORMATTED',ACCESS='DIRECT', RECL=NDATX)
-OPEN(35, FILE='Urbanisation', FORM='UNFORMATTED',ACCESS='DIRECT', RECL=NDATX)
-OPEN(36, FILE='Dh_over_Dx_Dh_over_Dy', FORM='UNFORMATTED',&
-     &ACCESS='DIRECT', RECL=4*NDATX)
-OPEN(37, FILE='Dh_over_Dx_square', FORM='UNFORMATTED',&
-     &ACCESS='DIRECT', RECL=4*NDATX)
-OPEN(38, FILE='Dh_over_Dy_square', FORM='UNFORMATTED',&
-     &ACCESS='DIRECT', RECL=4*NDATX)
-OPEN(39, FILE='Hmax-HxH-Hmin_ov4', FORM='UNFORMATTED',&
-     &ACCESS='DIRECT', RECL=4*NDATX)
+OPEN(31, FILE='Water_Percentage',&
+     &FORM='UNFORMATTED', ACCESS='DIRECT', RECL=NDATX)
+
+OPEN(32, FILE='Oro_Mean',&
+     &FORM='UNFORMATTED', ACCESS='DIRECT', RECL=2*NDATX)
+
+OPEN(33, FILE='Sigma',&
+     &FORM='UNFORMATTED', ACCESS='DIRECT', RECL=2*NDATX)
+
+OPEN(34, FILE='Nb_Peaks',&
+     &FORM='UNFORMATTED', ACCESS='DIRECT', RECL=NDATX)
+
+OPEN(35, FILE='Urbanisation',&
+     &FORM='UNFORMATTED', ACCESS='DIRECT', RECL=NDATX)
+
+OPEN(36, FILE='Dh_over_Dx_Dh_over_Dy',&
+     &FORM='UNFORMATTED', ACCESS='DIRECT', RECL=4*NDATX)
+
+OPEN(37, FILE='Dh_over_Dx_square',&
+     &FORM='UNFORMATTED', ACCESS='DIRECT', RECL=4*NDATX)
+
+OPEN(38, FILE='Dh_over_Dy_square',&
+     &FORM='UNFORMATTED', ACCESS='DIRECT', RECL=4*NDATX)
+
+OPEN(39, FILE='Hmax-HxH-Hmin_ov4',&
+     &FORM='UNFORMATTED', ACCESS='DIRECT', RECL=4*NDATX)
+
 
 !     2.2 Allocate temporary space.
 
@@ -411,6 +431,7 @@ ZMENV=_HALF_*(FENVN+FENVS)
 DO J=1,ILENE
   ZS(J,6)=ZS(J,6) + SQRT( MAX(_ZERO_,ZS(J,5)) )*ZS(J,3)
   ZS(J,3)=SQRT( MAX(_ZERO_,ZS(J,3)+ZS(J,4)+ZS(J,14)) )
+  ZS(J,9)=ZS(J,2)
   ZS(J,2)=ZS(J,2) + (ZDENV*ZMU(J)+ZMENV)*ZS(J,3)*(_ONE_-ZS(J,1))
   ZS(J,8)=ZS(J,7)
   ZS(J,7)=ZS(J,1)
@@ -422,21 +443,6 @@ DO J=1,ILENE
   ZS(J,4)=ZS(J,12)
   ZS(J,5)=ZS(J,13)
 ENDDO
-
-IF (LNORO) THEN
-
-!  In this case another orography and a new land-sea mask -if asked- is used.
-!  It is read on an ARPEGE file and, after checking the *CADRE*, it undergoes
-!  a spectral truncation
-  LLFIT=.TRUE.
-  CALL RELNEW(LNLSM,LLFIT,ILENT,ZS(1,2),ZS(1,1))
-ELSE
-
-!  Spectral fit to the orography.
-!  The ZS(.,2) field, still in meters, will be overwritten by its spectrally
-!  fitted equivalent. The spectral coefficients are in *XRNM*
-  CALL RELSPE(ILENE,ZS(1,1),ZS(1,2),SMASK)
-ENDIF
 
 !  Smoothing of roughness length.
 !  The ZS(.,6) field, still in meters, will be overwritten by its smoothed
@@ -452,6 +458,24 @@ DO J=1,NFLIS
   CALL LISLAP(ZS(1,6),NLOEN(1),NDGL,NDLON,ILENE,ZLONG,ZBO,FACDI,&
    &ZS(1,1),SMASK)
 ENDDO
+
+IF (LNORO) THEN
+
+!  In this case another orography and a new land-sea mask -if asked- is used.
+!  It is read on an ARPEGE file and, after checking the *CADRE*, it undergoes
+!  a spectral truncation
+  LLFIT=.TRUE.
+  CALL RELNEW(LNLSM,LLFIT,ILENE,ZS(1,2),ZS(1,1))
+ELSE
+
+!  Weights for modified envelope (if required)
+  CALL INIRP(ZS(1,9),ILENE)
+
+!  Spectral fit to the orography.
+!  The ZS(.,2) field, still in meters, will be overwritten by its spectrally
+!  fitted equivalent. The spectral coefficients are in *XRNM*
+  CALL RELSPE(ILENE,ZS(1,1),ZS(1,2),SMASK)
+ENDIF
 
 !     5.2 Translation into final units.
 

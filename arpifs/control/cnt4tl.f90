@@ -6,7 +6,7 @@ SUBROUTINE CNT4TL
 USE YOMDIMO  , ONLY : NOBFNUM  ,NOBTOTG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
-            &NFRCAN   ,NFRGRA   ,NSIM4DL  ,LTWANA
+            &NFRCAN   ,NFRGRA   ,NSIM4DL  ,LTWANA, LJCDFI
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRPOS   ,NFRISP   ,&
             &NFRHIS   ,NFRGDI   ,NFRSDI   ,NFRDHFG  ,NFRDHFZ  ,&
             &NFRDHFD  ,NFRDHP   ,NOPGMR   ,NPRINTLEV,NFRMASSCON,&
@@ -28,6 +28,15 @@ USE YOMPPC   , ONLY : LOPPCNT
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+
+!  - EXTRA MODULES NECESSARY FOR THE USE OF THE DFI APPLIED TO THE INCREMENTS
+
+USE YOMDFI     , ONLY : NSTDFI
+USE YOMJCDFI   , ONLY : RACCSPA3, RACCSPA2, RACCSPA1 &
+                       &,RSTOSPA3, RSTOSPA2, RSTOSPA1
+
+USE YOMSP    , ONLY: SPA3, SPD2D
+USE YEMSP    , ONLY: SPA1
 
 #ifdef DOC
 
@@ -83,7 +92,7 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 !        M. TOLSTYKH  (OCT 1996): Fourier space horizontal diffusion
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
 !        C. Temperton 98-07-16: two-time-level scheme
-
+!        P. GAUTHIER  99-07-21: introduction of JC-DFI
 !     ------------------------------------------------------------------
 #endif
 
@@ -99,6 +108,8 @@ CHARACTER*9 CLCONF
 !   7 : configuration of FTDIR      direct Fourier transform
 !   8 : configuration of LTDIR      direct Legendre transform
 !   9 : configuration of SPC        spectral space computations
+
+CHARACTER*120 CLYFILE
 
 INTEGER_M :: IPOSTS(0:NSTOP/NFRPOS)
 INTEGER_M :: IPISPS(0:NSTOP/NFRISP)
@@ -117,13 +128,15 @@ INTEGER_M :: IREFTS(0:NSTOP/NFRREF),ICANTS(0:NSTOP/NFRCAN)
 INTEGER_M :: IMASSCONS(0:NSTOP/NFRMASSCON)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IACTIM, IOUTTYPE, ISTM1, ISTOP, ITIME, J, JS, JSTEP
+INTEGER_M :: IACTIM, IDIGLST, IOUTTYPE, ISTM1, ISTOP, ITIME, J, JS, JSTEP
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLCOLA, LLCONF, LLDONE, LLFDBOP, LLMLPP, LLNOPPFIL, LLPLPP, LLSLOT
+LOGICAL :: LLCOLA, LLCONF, LLDIAB, LLDONE, LLFDBOP,&
+           &LLMLPP, LLNOPPFIL, LLPLPP, LLSLOT
+
 
 !     LOCAL REAL SCALARS
-REAL_B :: CLYFILE, ZCT, ZVT, ZWT
+REAL_B :: ZCT, ZVT, ZWT
 
 !        IPOSTS : ARRAY CONTAINING POST-PROCESSING TIME STEPS
 !        IHISTS : ARRAY CONTAINING TRAJECTORY TIME STEPS
@@ -201,9 +214,33 @@ IF(NSTOP2 == NSTOP)THEN
 ELSE
   ISTOP=NSTOP2-1
 ENDIF
-DO JSTEP=NSTAR2,ISTOP
+
+!     Temporal loop begins ...
+
+TEMPORAL_LOOP: DO JSTEP=NSTAR2,ISTOP
 !* not yet implemented
   LLCOLA=.FALSE.
+
+!     .  3.1  Time filtering constraint based on digital filter is being computed
+
+  IF(LJCDFI) THEN
+
+!     .  Update the accumulators
+
+    IDIGLST =  2*NSTDFI
+    LLDIAB  = .TRUE.
+    IF(JSTEP <= IDIGLST) THEN
+      CALL EDIGFIL(JSTEP, IDIGLST, RACCSPA3, RACCSPA2, RACCSPA1, LLDIAB)
+      WRITE(NULOUT,FMT='(//,8X,"EDIGFIL called at timestep",3X,I2)')JSTEP
+    ENDIF
+
+!     .  Store current model state if t corresponds to the mid-point interval of the
+!     .  digital filter
+
+    IF (JSTEP  ==  NSTDFI) THEN
+      CALL ECOPSP(RSTOSPA3,RSTOSPA2,RSTOSPA1,SPA3,SPD2D,SPA1)
+    ENDIF
+  ENDIF
 
 !*    3.2 Current value of the time step length
 
@@ -524,8 +561,7 @@ DO JSTEP=NSTAR2,ISTOP
       ENDIF
     ENDIF
   ENDIF
-
-ENDDO
+ENDDO TEMPORAL_LOOP
 
 IF(LOBS.AND.LMESSP.AND.NOBTOTG > 0) THEN
   CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)

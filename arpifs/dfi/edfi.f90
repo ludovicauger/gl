@@ -5,7 +5,7 @@ SUBROUTINE EDFI
 
 USE YOMDFI   , ONLY : NEDFI    ,NSTDFI   ,NSTDFIA  ,RTDFI    ,&
             &RTDFIA   ,LADIFH
-USE YOMNMIA  , ONLY : LINITER
+USE YOMINI   , ONLY : LINITER
 
 #ifdef DOC
 
@@ -52,6 +52,7 @@ USE YOMNMIA  , ONLY : LINITER
 !        D. Giard : 96-01-18 no more filtering of boundary fields
 !        D.Giard, J.Latour : 96-09-20 call to EDFI1 changed (spectral arrays)
 !        D. Giard : 98-01-29 horizontal diffusion for adiabatic integrations
+!        D. Giard : 99-07-19 LINITER moved from YOMNMIA to YOMINI
 !     ------------------------------------------------------------------
 #endif
 

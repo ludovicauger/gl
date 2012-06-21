@@ -1,0 +1,127 @@
+SUBROUTINE SUSIMPR
+
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDGENL
+USE YOMCT0   , ONLY : NPRINTLEV,LMESSP   ,LALLOPR
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGC    , ONLY : GAW
+USE YOMGEM   , ONLY : NLOENG   ,NSTAGP   ,NBDYSZ
+USE YOMLEG   , ONLY : RW
+USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NONL     ,NPTRFRSTLAT,&
+            &NFRSTLAT ,NLSTLAT
+USE YOMMDDH  , ONLY : HDSF
+
+#ifdef DOC
+
+!**** *SUSIMPR*  - SET-UP FOR HORIZONTAL MEANS IF DDH IS NOT USED
+
+!     Purpose.
+!     --------
+!       - ALLOCATION AND COMPUTATION OF THE WEIGHTS FOR EACH POINT
+!         WARNING: PREPARED ONLY FOR ARPEGE !!!!
+!         Computes HDSF = weight of each point. Currently HDSF is set to GAW
+!         (Gaussian weights).
+!         
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUSIMPR
+
+!        Explicit arguments :
+!        --------------------
+!        None
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation about simplified physics
+
+!     Externals.
+!     ----------
+!        None
+
+!     Reference.
+!     ----------
+!        Documentation about simplified physics
+
+!     Author.
+!     -------
+!        Original : 99-02-15 by M. Janiskova,
+!         adopted the computation of the weight of each point in the case
+!         when DDH is not called.
+
+!     Modifications.
+!     --------------
+!     ------------------------------------------------------------------
+#endif
+
+
+IMPLICIT NONE
+
+
+! * LOCAL INTEGER ARRAYS
+INTEGER_M :: ILOEN(NDGSAG:NDGENG)
+
+! * LOCAL INTEGER SCALARS
+INTEGER_M :: IGL, IGL1, IGL2, IGLOFF, IGUX, IIGL,&
+             &ILAT, ILON, ILONDEP, IU, JGL, JLON
+
+! * LOCAL LOGICAL SCALARS
+LOGICAL :: LLP
+
+
+LLP = NPRINTLEV >= 1.OR. LALLOPR
+IU = NULOUT
+
+
+!     1. Allocation of hdsf
+
+ALLOCATE(HDSF(NBDYSZ))
+IF(LLP)WRITE(IU,9) 'HDSF     ',SIZE(HDSF  ),SHAPE(HDSF  )
+
+
+!     2. Initialization of the dimension
+
+IF (LMESSP) THEN
+  IGUX=NDGENL
+  ILONDEP=1
+  IIGL=0
+  IGLOFF = NPTRFRSTLAT(MYSETA)
+  IGL1 = NFRSTLAT(MYSETA)
+  IGL2 = NLSTLAT(MYSETA)
+  DO JGL=IGL1,IGL2
+    IGL=IGLOFF+JGL-IGL1
+    IIGL=IIGL+1
+    ILOEN(IIGL)=NONL(IGL,MYSETB)
+  ENDDO
+ELSE
+  IGUX=NDGLG
+  ILONDEP=0
+  DO JGL=NDGSAG,NDGENG
+    ILOEN(JGL)=NLOENG(JGL)
+  ENDDO
+ENDIF
+
+
+!     3. Weigths for each grid point
+
+HDSF(:) = GAW(:)
+
+ILAT = IGUX/2
+ILON = ILOEN(ILAT)/2
+IF (NPRINTLEV >= 1) THEN
+  WRITE (NULOUT,*) ' '
+  WRITE (NULOUT,*) ' JGL = ',ILAT,' JLON = ',ILON
+  WRITE (NULOUT,*) ' RW = ',RW(ILAT),' ILOEN = ',ILOEN(ILAT)
+  WRITE (NULOUT,*) ' HDSF(',ILON+NSTAGP(ILAT)-ILONDEP,')= ',&
+   &HDSF(ILON+NSTAGP(ILAT)-ILONDEP)
+ENDIF
+
+!     ------------------------------------------------------------------
+9 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+RETURN
+END SUBROUTINE SUSIMPR

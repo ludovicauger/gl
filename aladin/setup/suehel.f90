@@ -49,7 +49,7 @@ USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIB      ,TDT      ,&
             &BETADT   ,SITR     ,SITIME   ,VESL     ,XIDT
 USE YEMDYN   , ONLY : SIEHEL
 USE YOMLAP   , ONLY : MYMS
-USE YEMLAP   , ONLY : NCPLM    ,RLEPDIN  ,RLEPDIM  ,NPME
+USE YEMLAP   , ONLY : NCPLM    ,RLEPDIM  ,NPME
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : RSTRET
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
@@ -74,6 +74,7 @@ INTEGER_M :: IM, IN, JL1, JL2, JLEV, JLON, JMLOC, JN
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZBETADT, ZBT2, ZBTC2, ZC2, ZDET, ZDIAG, ZEPS, ZM2, ZN2, ZRH2
+REAL_B :: ZAVG
 
 !      ----------------------------------------------------------------
 
@@ -161,19 +162,46 @@ IF(SITIME /= TDT) THEN
 
           DO JL1 = 1, NFLEVG
             DO JL2 = 1, NFLEVG
-              Z3D2(JL1,JL2) = ZSIT(JL1,JL2)*ZBT2*ZBTC2*ZM2*ZN2*RLEPDIN(IN)
+              Z3D2(JL1,JL2) = ZSIT(JL1,JL2)*ZBT2*ZBTC2*ZM2*ZN2*RLEPDIM(IN)
             ENDDO
           ENDDO
-
+!
+!* for more than 83 levels it is not possible to pass through MINV 
+!* and therefore matrix has to be rescaled before inversion
+!* and than set back. We use average absolute value on diagonal ZAVG to rescale matrix
+!
+          ZAVG=_ZERO_
           DO JL1=1,NFLEVG
             DO JL2=1,NFLEVG
               SIEHEL(JL1,JL2,IN) = Z3D1(JL1,JL2) -&
                &ZSIL(JL1,JL2)*ZBTC2*ZRH2-Z3D2(JL1,JL2)
-
             ENDDO
+	    ZAVG = ZAVG + ABS(SIEHEL(JL1,JL1,IN))
           ENDDO
 
+          ZAVG = ZAVG/REAL(NFLEVG,JPRB)
+!
+!* rescale SIEHEL
+!
+          IF( ZAVG > _ZERO_)THEN
+	    DO JL1=1,NFLEVG
+	      DO JL2=1,NFLEVG
+		SIEHEL(JL1,JL2,IN) = SIEHEL(JL1,JL2,IN)/ZAVG
+	      ENDDO
+            ENDDO
+          ENDIF
+
           CALL MINV(SIEHEL(1,1,IN),NFLEVG,NFLEVG,ZWORK,ZDET,ZEPS,0,1)
+!
+!* rescale back to original values SIEHEL
+!
+          IF( ZAVG > _ZERO_)THEN
+	    DO JL1=1,NFLEVG
+	      DO JL2=1,NFLEVG
+		SIEHEL(JL1,JL2,IN) = SIEHEL(JL1,JL2,IN)/ZAVG
+	      ENDDO
+            ENDDO
+          ENDIF
 
         ENDDO
       ENDDO

@@ -461,7 +461,7 @@ IF (NCONF /= 601) THEN
         IFIELM=IFIELD-IBF+1
         IF(CCANRI(JC) /= '                '.AND.&
          &CCANRI(JC) /= 'SURFANALYSISMASK'.AND.&
-         &CCANRI(JC) /= 'CLSINCR.HUMI2M  '     ) THEN
+         &CCANRI(JC) /= 'SURFSST.CLIM.   '     ) THEN
           IF (LRPLANE) THEN
             IF (CCANRI(JC) == 'CLSVENT.ZONAL   '.OR.&
              &CCANRI(JC) == 'CLSVENT.MERIDIEN'    ) THEN

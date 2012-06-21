@@ -4,7 +4,7 @@ SUBROUTINE SUHDU
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NSMAX    ,&
-            &LSPT     ,LSPQ     ,LSPL     ,LSPI
+            &LSPT     ,LSPQ     ,LSPO3    ,LSPL     ,LSPI
 USE YOMCT0   , ONLY : NOPGMR
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIQ     ,&
             &RDISV    ,RDISP    ,GMR      ,RDUVOR   ,RDUDIV   ,&
@@ -54,6 +54,8 @@ USE YOMMP    , ONLY : MYSETV   ,NPTRLL
 !     --------------
 !        K. YESSAD (MARCH 1995): Use of array NSE0 (in YOMLAP) to define IS0.
 !        L. Isaksen : 96-12-12  RDHU dimensioned using NFLEVL, RDIT global
+!        K. YESSAD (99-08-05): Make possible use of spectral O3,ql,qi without
+!          diffusion in stretched geometry.
 !     ------------------------------------------------------------------
 #endif
 
@@ -87,6 +89,20 @@ IF(HDUTIME /= ZDT.AND.NOPGMR == 2)THEN
    &' SUHDU: COMPUTES UNIFIED HORIZONTAL DIFFUSION OPERATOR.'
   HDUTIME=ZDT
 
+!
+! * Preliminary set ZD to 1., ZE,ZF,ZES,ZFS to zero.
+!
+
+  ZD=_ONE_
+  ZE=_ZERO_
+  ZF=_ZERO_
+  ZES=_ZERO_
+  ZFS=_ZERO_
+
+!
+! * Definite computation of ZD,ZE,ZF,ZES,ZFS, then call to SUHER.
+!
+
   WAVE_LOOP : DO JM=0,NSMAX
     IS0=NSE0(JM)
 
@@ -118,17 +134,6 @@ IF(HDUTIME /= ZDT.AND.NOPGMR == 2)THEN
     ENDDO
 
 !         1.2   THERMODYNAMIC VARIABLES (3D).
-
-!         Caution! This part only works with LSPL=.F., LSPI=.F.
-
-    IF (LSPL.OR.LSPI) THEN
-      WRITE (NULOUT,*)
-      WRITE (NULOUT,*)&
-       &' DO NOT RUN UNIFIED HORIZONTAL DIFFUSION SCHEME',&
-       &' WITH LSPL=.T. OR LSPI=.T. !'
-      WRITE (NULOUT,*)
-      CALL ABOR1('SUHDU: ABOR1 CALLED')
-    ENDIF
 
     IVTH=0
 
@@ -190,6 +195,36 @@ IF(HDUTIME /= ZDT.AND.NOPGMR == 2)THEN
         ENDDO
 
       ENDDO
+
+    ENDIF
+
+    IF (LSPO3) THEN
+
+!           1.2.3  Ozon.
+
+      IVTH=IVTH+1
+
+!   * Currently no diffusion is applied to this variable.
+
+    ENDIF
+
+    IF (LSPL) THEN
+
+!           1.2.4  Liquid water.
+
+      IVTH=IVTH+1
+
+!   * Currently no diffusion is applied to this variable.
+
+    ENDIF
+
+    IF (LSPI) THEN
+
+!           1.2.5  Ice.
+
+      IVTH=IVTH+1
+
+!   * Currently no diffusion is applied to this variable.
 
     ENDIF
 

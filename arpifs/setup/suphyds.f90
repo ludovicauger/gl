@@ -4,54 +4,54 @@ SUBROUTINE SUPHYDS
 
 USE PARDIM   , ONLY : JPCSS
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : N3DINI   ,NPRINTLEV,LARPEGEF ,LFPART2  ,&
-            &LCANARI  ,LOUTPUT
-USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,&
-            &NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,&
-            &NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,&
-            &NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVRADF   ,&
-            &NVEXTR   ,NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,&
-            &NVCLIX   ,NVCAN
+USE YOMCT0   , ONLY : N3DINI   ,NPRINTLEV,LARPEGEF ,LFPART2  ,          &
+                    & LCANARI  ,LOUTPUT
+USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,          &
+                    & NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,&
+                    & NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,&
+                    & NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVRADF   ,&
+                    & NVEXTR   ,NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,&
+                    & NVCLIX   ,NVCAN
 USE YOMPHY   , ONLY : LMPHYS   ,LSNV     ,LSOLV    ,LFGEL    ,LFGELS
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMGRB   , ONLY : NGRBZ    ,NGRBTCW  ,NGRBTCWV ,NGRBSTL1 ,&
-            &NGRBSWL1 ,NGRBSD   ,NGRBLSP  ,NGRBCP   ,NGRBSF   ,&
-            &NGRBBLD  ,NGRBSSHF ,NGRBSLHF ,NGRBCHAR ,NGRBMSL  ,&
-            &NGRBSDOR ,NGRBISOR ,NGRBANOR ,NGRBSLOR ,NGRBTCC  ,&
-            &NGRB10U  ,NGRB10V  ,NGRB2T   ,NGRB2D   ,NGRBSSRD ,&
-            &NGRBSTL2 ,NGRBSWL2 ,NGRBLSM  ,NGRBSR   ,NGRBAL   ,&
-            &NGRBSTRD ,NGRBSSR  ,NGRBSTR  ,NGRBTSR  ,NGRBTTR  ,&
-            &NGRBEWSS ,NGRBNSSS ,NGRBE    ,NGRBSTL3 ,NGRBSWL3 ,&
-            &NGRBCCC  ,NGRBLCC  ,NGRBMCC  ,NGRBHCC  ,NGRBLGWS ,&
-            &NGRBMGWS ,NGRBGWD  ,NGRBSRC  ,NGRBVEG  ,NGRBMX2T ,&
-            &NGRBMN2T ,NGRBRO   ,NGRBTCO3 ,NGRBIEWS ,NGRBINSS ,&
-            &NGRBISHF ,NGRBIE   ,NGRBASQ  ,NGRBLSRH ,NGRBSKT  ,&
-            &NGRBSTL4 ,NGRBSWL4 ,NGRBCSF  ,NGRBLSF  ,NGRBFAL  ,&
-            &NGRBFSR  ,NGRBFLSR ,NGRBCLWC ,NGRBCC   ,NGRB10U  ,&
-            &NGRB10V  ,NGRB2T
-USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,&
-            &JPVSG    ,JPVRS    ,JPVWV    ,JPVXP    ,JPVXP2   ,&
-            &JPCOC    ,JPCSV    ,JPCSN    ,JPCWV    ,JPCXP    ,&
-            &JPVSF    ,JPVCLIP  ,JPVDIAG  ,JPVCLIV  ,JPVRADF  ,&
-            &JPVEXTR  ,JPVXTR2  ,JPVCLIX  ,JPCAN    ,&
-            &CCANRI   ,COCEAN   ,CSOILB   ,&
-            &CVEGET   ,CSNOWC   ,CSNOWG   ,CRESVR   ,CWAVES   ,&
-            &CEXTRP   ,CXTRP2   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
-            &CVDIAG   ,CVRADF   ,CVEXTRA  ,CVEXTR2  ,CVCLIX   ,&
-            &NOCEANGB ,NSOILBGB ,NVEGETGB ,NSNOWCGB ,NSNOWGGB ,&
-            &NRESVRGB ,NWAVESGB ,NEXTRPGB ,NXTRP2GB ,NVARSFGB ,&
-            &NVCLIPGB ,NVCLIVGB ,NVDIAGGB ,NVRADFGB ,NVEXTRAGB,&
-            &NVEXTR2GB,NVCLIXGB ,NCANRIGB ,&
-            &FCANRIDF ,OCEANDF  ,SOILBDF  ,VEGETDF  ,&
-            &SNOWCDF  ,SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,&
-            &XTRP2DF  ,VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VDIAGDF  ,&
-            &VRADFDF  ,VEXTRADF ,VEXTR2DF ,VCLIXDF  ,NFLDPTP  ,&
-            &NFLDGB   ,NMAXGCOD
-USE PTRGP0   , ONLY : MOCEAN0  ,MSOILB0  ,MVEGET0  ,MSNOWC0  ,&
-            &MSNOWG0  ,MRESVR0  ,MWAVES0  ,MEXTRP0  ,MXTRP20  ,&
-            &MCANRI0
-USE PTRGPD   , ONLY : MVARSF   ,MVCLIP   ,MVCLIV   ,MVRADF   ,&
-            &MVEXTRA  ,MVEXTR2  ,MVDIAG   ,MVCLIX
+USE YOMGRB   , ONLY : NGRBZ    ,NGRBTCW  ,NGRBTCWV ,NGRBSTL1 ,          &
+                    & NGRBSWL1 ,NGRBSD   ,NGRBLSP  ,NGRBCP   ,NGRBSF   ,&
+                    & NGRBBLD  ,NGRBSSHF ,NGRBSLHF ,NGRBCHAR ,NGRBMSL  ,&
+                    & NGRBSDOR ,NGRBISOR ,NGRBANOR ,NGRBSLOR ,NGRBTCC  ,&
+                    & NGRB10U  ,NGRB10V  ,NGRB2T   ,NGRB2D   ,NGRBSSRD ,&
+                    & NGRBSTL2 ,NGRBSWL2 ,NGRBLSM  ,NGRBSR   ,NGRBAL   ,&
+                    & NGRBSTRD ,NGRBSSR  ,NGRBSTR  ,NGRBTSR  ,NGRBTTR  ,&
+                    & NGRBEWSS ,NGRBNSSS ,NGRBE    ,NGRBSTL3 ,NGRBSWL3 ,&
+                    & NGRBCCC  ,NGRBLCC  ,NGRBMCC  ,NGRBHCC  ,NGRBLGWS ,&
+                    & NGRBMGWS ,NGRBGWD  ,NGRBSRC  ,NGRBVEG  ,NGRBMX2T ,&
+                    & NGRBMN2T ,NGRBRO   ,NGRBTCO3 ,NGRBIEWS ,NGRBINSS ,&
+                    & NGRBISHF ,NGRBIE   ,NGRBASQ  ,NGRBLSRH ,NGRBSKT  ,&
+                    & NGRBSTL4 ,NGRBSWL4 ,NGRBCSF  ,NGRBLSF  ,NGRBFAL  ,&
+                    & NGRBFSR  ,NGRBFLSR ,NGRBCLWC ,NGRBCC   ,NGRB10U  ,&
+                    & NGRB10V  ,NGRB2T
+USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,          &
+                    & JPVSG    ,JPVRS    ,JPVWV    ,JPVXP    ,JPVXP2   ,&
+                    & JPCOC    ,JPCSV    ,JPCSN    ,JPCWV    ,JPCXP    ,&
+                    & JPVSF    ,JPVCLIP  ,JPVDIAG  ,JPVCLIV  ,JPVRADF  ,&
+                    & JPVEXTR  ,JPVXTR2  ,JPVCLIX  ,JPCAN    ,          &
+                    & CCANRI   ,COCEAN   ,CSOILB   ,                    &
+                    & CVEGET   ,CSNOWC   ,CSNOWG   ,CRESVR   ,CWAVES   ,&
+                    & CEXTRP   ,CXTRP2   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
+                    & CVDIAG   ,CVRADF   ,CVEXTRA  ,CVEXTR2  ,CVCLIX   ,&
+                    & NOCEANGB ,NSOILBGB ,NVEGETGB ,NSNOWCGB ,NSNOWGGB ,&
+                    & NRESVRGB ,NWAVESGB ,NEXTRPGB ,NXTRP2GB ,NVARSFGB ,&
+                    & NVCLIPGB ,NVCLIVGB ,NVDIAGGB ,NVRADFGB ,NVEXTRAGB,&
+                    & NVEXTR2GB,NVCLIXGB ,NCANRIGB ,                    &
+                    & FCANRIDF ,OCEANDF  ,SOILBDF  ,VEGETDF  ,          &
+                    & SNOWCDF  ,SNOWGDF  ,RESVRDF  ,WAVESDF  ,EXTRPDF  ,&
+                    & XTRP2DF  ,VARSFDF  ,VCLIPDF  ,VCLIVDF  ,VDIAGDF  ,&
+                    & VRADFDF  ,VEXTRADF ,VEXTR2DF ,VCLIXDF  ,NFLDPTP  ,&
+                    & NFLDGB   ,NMAXGCOD
+USE PTRGP0   , ONLY : MOCEAN0  ,MSOILB0  ,MVEGET0  ,MSNOWC0  ,          &
+                    & MSNOWG0  ,MRESVR0  ,MWAVES0  ,MEXTRP0  ,MXTRP20  ,&
+                    & MCANRI0
+USE PTRGPD   , ONLY : MVARSF   ,MVCLIP   ,MVCLIV   ,MVRADF   ,          &
+                    & MVEXTRA  ,MVEXTR2  ,MVDIAG   ,MVCLIX
 USE YOMCT0B  , ONLY : LECMWF
 
 #ifdef DOC
@@ -110,10 +110,8 @@ USE YOMCT0B  , ONLY : LECMWF
 
 IMPLICIT NONE
 
-
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IFIELD, J1, J2, JC, JF, JLEV, JV
-
 
 #include "namphyds.h"
 
@@ -387,7 +385,7 @@ IF (LCANARI) THEN
   NCANRIGB(6) = NGRB10U
   CCANRI(7) = 'CLSVENT.MERIDIEN'
   NCANRIGB(7) = NGRB10V
-  CCANRI(8) = 'CLSINCR.HUMI2M  '
+  CCANRI(8) = 'SURFSST.CLIM.   '
 
   IF (LSOLV) THEN
     CXTRP2(5) = 'ATMONEBUL.BASSE '

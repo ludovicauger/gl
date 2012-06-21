@@ -1,78 +1,59 @@
 SUBROUTINE CANALI
+!****-------------------------------------------------------------------
+!**** CANALI : Lecture et impression des NAMELIST utilisees dans
+!**** ------   l'analyse par interpolation optimale CANARI
+!**** called by CAN1
+!****-------------------------------------------------------------------
+! NAMELIST : NALORI - NACTEX - NACTDO - NAIMPO - NAMCOK - NADOCK
 !-----------------------------------------------------------------------
-!     CANALI : Lecture et impression des NAMELIST utilisees dans
-!     ------   l'analyse par interpolation optimale CANARI
-
-!    Auteurs : AAD team
-!-----------------------------------------------------------------------
-!  But : Lecture et impression des NAMELIST gerant l'analyse
-!  ---
-!  Sequence d'appel     : CALL CANALI
-!  ----------------
-!  Arguments d'entree   : implicites via les COMMON
-!  ------------------
-!  Arguments de sortie  : implicites via les COMMON
-!  -------------------
-!  Sous-programme amont : CAN1
-!  --------------------
-!  COMMON utilises      : PARDIMO - YOMDIM - YOMDIMO - YOMLUN
-!  ---------------        QALORI - QACTEX - QACTDO - QACTAN - QAIMPO
-!                         QAMCOK - QAPAVU - QAPREX - QADOCK
-
-!  NAMELIST utilisees   : NALORI - NACTEX - NACTDO -  NAIMPO
-!  ------------------     NAMCOK - NADOCK
-!  Algorithme :
-!  ----------
-!------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE PARDIMO  , ONLY : JPNOTP
-USE QAPAVU   , ONLY : JPPXZ    ,JPPXT    ,JPPXU    ,JPPXV    ,&
-            &JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN
+USE QAPAVU   , ONLY : JPPXZ    ,JPPXT    ,JPPXU    ,JPPXV    ,          &
+                    & JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN   ,JPPXT2   ,&
+                    & JPPXH2   ,JPPXU1   ,JPPXV1
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDIMO  , ONLY : NOBFNUM
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMPM3A  , ONLY : NLON     ,NGL      ,NTINC    ,NPMSTART ,&
-            &NKVERT   ,QPRES    ,CCEXP    ,LTESK3D  ,LOPE     ,&
-            &LCORR    ,LVERT    ,LASS     ,LRTRJ    ,LWTRJ    ,&
-            &LP0      ,NPOINT   ,NINC     ,MPARAM   ,MSMAX    ,&
-            &MLON     ,MGL      ,MSEFRE   ,LOPP
+USE YOMPM3A  , ONLY : NLON     ,NGL      ,NTINC    ,NPMSTART ,NPMOUT   ,&
+                    & NKVERT   ,QPRES    ,CCEXP    ,LTESK3D  ,LOPE     ,&
+                    & LCORR    ,LVERT    ,LASS     ,LRTRJ    ,LWTRJ    ,&
+                    & LP0      ,NPOINT   ,NINC     ,MPARAM   ,MSMAX    ,&
+                    & MLON     ,MGL      ,MSEFRE   ,LOPP
 USE YOMPM3B  , ONLY : QVALH    ,QVBH     ,NVERT
 USE YOMGEM   , ONLY : VP00     ,NBDYSZ
-USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
-            &NTEMP    ,NPILOT   ,NSATEM
+USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,          &
+                    & NTEMP    ,NPILOT   ,NSATEM
 USE YOMCT0   , ONLY : LELAM
 USE QALORI   , ONLY : RCALPH   ,RCAUTE   ,RCAPRP   ,NCAMNS   ,NCAPLS
-USE QACTEX   , ONLY : LAEINC   ,LAEOBS   ,LAERH2Q  ,LAEOMF   ,&
-            &LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
-            &LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
-            &LAEICS   ,LAECDS   ,LAESTU   ,LAESTA   ,LAEWIO   ,&
-            &LAERFO   ,LAEFCQ   ,LAEKAL   ,LSONLY   ,&
-            &NAEINC   ,RCLIMCA  ,RCLISST  ,RLISWS
-USE YOMOBS   , ONLY : NOBSHOR  ,NSUSDO
+USE QACTEX   , ONLY : LAEINC   ,LAEOBS   ,LAEOMF   ,& 
+                    & LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
+                    & LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
+                    & LAEICS   ,LAECDS   ,LAESTU   ,LAESTA   ,LAEWIO   ,&
+                    & LAERFO   ,LAEKAL   ,&
+                    & NAEINC   ,RCLIMCA  ,RCLISST  ,NSSTLIS
+USE QACTAN   , ONLY : NCANLI   ,NCANLS
+USE YOMOBS   , ONLY : NOBSHOR
 USE YOMDPHY  , ONLY : NVCAN
 USE QACOBS   , ONLY : OBNLAT   ,OBSLAT   ,OBWLON   ,OBELON
-USE QACTDO   , ONLY : LADSY    ,LADSY1   ,LADSY2   ,LADSY3   ,&
-            &LADSY4   ,LADAI    ,LADAI1   ,LADAI2   ,LADAI3   ,&
-            &LADSB    ,LADSB1   ,LADSB2   ,LADSB3   ,LADSB4   ,&
-            &LADSB5   ,LADDR    ,LADDR1   ,LADDR2   ,LADDR3   ,&
-            &LADDR4   ,LADTP    ,LADTP1   ,LADTP2   ,LADPL    ,&
-            &LADPL1   ,LADPL2   ,LADST    ,LADST1   ,LADST2   ,&
-            &LADST3   ,LADPB    ,LADPB1   ,LADSC    ,LADSC1   ,&
-            &LADRA    ,LADRA1
-USE YOMANA   , ONLY : ALATNB   ,ALATSB   ,ALONWB   ,ALONEB   ,&
-            &ALEVINF  ,ALEVSUP
-USE QACTAN   , ONLY : NCANLI   ,NCANLS
-USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,&
-            &LAVOAN   ,NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,&
-            &NBTPVO   ,NBPLVO   ,NBSTVO   ,NINDVO   ,NBCLVO
+USE QACTDO   , ONLY : LADSY    ,LADSY1   ,LADSY2   ,LADSY3   ,          &
+                    & LADSY4   ,LADAI    ,LADAI1   ,LADAI2   ,LADAI3   ,&
+                    & LADSB    ,LADSB1   ,LADSB2   ,LADSB3   ,LADSB4   ,&
+                    & LADSB5   ,LADDR    ,LADDR1   ,LADDR2   ,LADDR3   ,&
+                    & LADDR4   ,LADTP    ,LADTP1   ,LADTP2   ,LADPL    ,&
+                    & LADPL1   ,LADPL2   ,LADST    ,LADST1   ,LADST2   ,&
+                    & LADST3   ,LADPB    ,LADPB1   ,LADSC    ,LADSC1   ,&
+                    & LADRA    ,LADRA1
+USE QAIMPO   , ONLY : LAVISO   ,LAVOLO   ,LAVORO   ,LAVOCQ   ,          &
+                    & LAVOAN   ,NBSYVO   ,NBAIVO   ,NBSBVO   ,NBDRVO   ,&
+                    & NBTPVO   ,NBPLVO   ,NBSTVO   ,NINDVO   ,NBCLVO
 USE QAMCOK   , ONLY : RCOEFK
 USE QAGPSF   , ONLY : RCAPER
-USE QAPREX   , ONLY : JPANAL   ,NAPS     ,NATT     ,NAUV     ,&
-            &NAHU     ,NAT2     ,NAH2     ,NAV1     ,NASN     ,NAST
-USE QADOCK   , ONLY : NMXGBA   ,NMXGQA   ,QDSTRA   ,QDSTVA   ,&
-            &MINMA    ,QHAANA
+USE QAPREX   , ONLY : JPANAL   ,NAPS     ,NATT     ,NAUV     ,NAHU     ,&
+                    & NAT2     ,NAH2     ,NAV1     ,NASN     ,NAST
+USE QADOCK   , ONLY : NMXGBA   ,NMXGQA   ,QDSTRA   ,QDSTVA   ,          &
+                    & MINMA    ,QHAANA
 
 
 IMPLICIT NONE
@@ -123,7 +104,6 @@ WRITE (NULOUT,811) RCALPH , RCAUTE
 
 LAEINC  = .FALSE.
 LAEOBS  = .FALSE.
-LAERH2Q = .FALSE.
 LAEOMF  = .FALSE.
 LAEOMN  = .FALSE.
 LAECHK  = .FALSE.
@@ -142,35 +122,30 @@ LAESTA  = .FALSE.
 LAEKAL  = .FALSE.
 LAEWIO  = .FALSE.
 LAERFO  = .FALSE.
-LAEFCQ  = .FALSE.
-LSONLY  = .FALSE.
 NAEINC  = 0
+NSSTLIS = 0
 RCLIMCA = _ZERO_
 RCLISST = _ZERO_
-RLISWS  = _ZERO_
 
 !  - 2.2 -  lecture de NACTEX
 
 CALL POSNAM(NULNAM,'NACTEX')
 READ (NULNAM,NACTEX,ERR=703,END=715)
 
+IF (RCLISST == _ZERO_) NSSTLIS=0
+
 !  - 2.3 -  impression de NACTEX
 
-WRITE (NULOUT,802) LAEINC , LAEOBS , LAERH2Q, LAEOMF , LAEOMN ,&
-                   &LAECHK , LAEPDS , LAEUVT , LAEHUM , LAET2M ,&
-                   &LAEH2M , LAEV1M , LAESNM
-WRITE (NULOUT,803) LAESST , LAEICS , LAECDS , LAESTU ,LAESTA ,&
-                   &LAEKAL , LAEWIO , LAERFO , LAEFCQ , LSONLY ,&
-                   &NAEINC , RCLIMCA, RCLISST, RLISWS
+WRITE (NULOUT,802) LAEINC , LAEOBS , LAEOMF , LAEOMN ,&
+                  &LAECHK , LAEPDS , LAEUVT , LAEHUM ,&
+                  &LAET2M , LAEH2M , LAEV1M , LAESNM
+WRITE (NULOUT,803) LAESST , LAEICS , LAECDS , LAESTU ,&
+                  &LAESTA , LAEKAL , LAEWIO , LAERFO ,&
+                  &NAEINC , RCLIMCA, RCLISST, NSSTLIS
 
 !  - 2.4 -  Initialisation de ce qu'il faut pour extraire des
 !           variances necessaires a la conf 351 en consommant
 !           le moins de memoire possible      !!!
-
-IF (LSONLY) THEN
-  LAEUVT  = .FALSE.
-  LAEHUM  = .FALSE.
-ENDIF
 
 IF (LAEKAL) THEN
 
@@ -225,7 +200,7 @@ ENDIF
 !  - 3 -  Initialisation et impression de NACTDO.
 !         --------------------------------------
 
-WRITE (NULOUT,814) OBNLAT,OBSLAT,OBWLON,OBELON,NOBFNUM,NOBSHOR,NSUSDO
+WRITE (NULOUT,814) OBNLAT,OBSLAT,OBWLON,OBELON,NOBFNUM,NOBSHOR
 
 !  - 3.1 -  initialisation de NACTDO
 
@@ -261,8 +236,8 @@ LADST2 = .TRUE.
 LADST3 = .TRUE.
 LADPB  = .FALSE.
 LADPB1 = .FALSE.
-LADSC  = .FALSE.
-LADSC1 = .FALSE.
+LADSC  = .TRUE.
+LADSC1 = .TRUE.
 LADRA  = .FALSE.
 LADRA1 = .FALSE.
 
@@ -274,30 +249,20 @@ READ (NULNAM,NACTDO,ERR=705,END=717)
 !  - 3.3 -  impression de NACTDO
 
 WRITE (NULOUT,806) LADSY,LADAI,LADSB,LADDR,LADTP,LADPL,LADST,&
-                   &LADPB,LADSC,LADRA
+                 & LADPB,LADSC,LADRA
 WRITE (NULOUT,804) LADSY1,LADSY2,LADSY3,LADSY4,&
-                   &LADAI1,LADAI2,LADAI3,&
-                   &LADSB1,LADSB2,LADSB3,LADSB4,LADSB5,&
-                   &LADDR1,LADDR2,LADDR3,LADDR4
+                 & LADAI1,LADAI2,LADAI3,&
+                 & LADSB1,LADSB2,LADSB3,LADSB4,LADSB5,&
+                 & LADDR1,LADDR2,LADDR3,LADDR4
 WRITE (NULOUT,805) LADTP1,LADTP2,&
-                   &LADPL1,LADPL2,&
-                   &LADST1,LADST2,LADST3,&
-                   &LADPB1,&
-                   &LADSC1,&
-                   &LADRA1
+                 & LADPL1,LADPL2,&
+                 & LADST1,LADST2,LADST3,&
+                 & LADPB1,&
+                 & LADSC1,&
+                 & LADRA1
 
 !-----------------------------------------------------------------------
-!  - 4 -  Initialisation de QACTAN (niveaux du domaine d'analyse).
-!         Mise a jour du masque selon le domaine a analyser.
-!         Impression de NAMANA (domaine d'analyse pour ARPEGE).
-!         -------------------------------------------------------
-
-!  - 4.1 -  initialisation de QACTAN
-
-NCANLI = 1
-NCANLS = NFLEVG
-
-!  - 4.2 -  verification de la taille du buffer des champs
+!  - 4 -  verification de la taille du buffer des champs
 !           points de grille speciaux pour CANARI
 
 IF (NVCAN < 8) THEN
@@ -305,28 +270,9 @@ IF (NVCAN < 8) THEN
   CALL ABOR1(' ** Pb dans CANALI : NVCAN trop petit ** ')
 ENDIF
 
-!  - 4.3 -  prise en compte d'un domaine d'analyse reduit
-
-IF ( LAEPDS .OR. LAEUVT .OR. LAEHUM .OR. LAET2M .OR. LAEH2M .OR.&
-     &LAEV1M .OR. LAESNM .OR. LAESST .OR. LAEICS .OR. LAECDS ) THEN
-
-! sur l'horizontale (pour ARPEGE seulement):
-  IF ( .NOT.LELAM ) THEN
-!    --> possibilite non implementee !
-    ALATNB=90._JPRB
-    ALATSB=-90._JPRB
-    ALONWB=-180._JPRB
-    ALONEB=180._JPRB
-    WRITE (NULOUT,813) ALATNB,ALATSB,ALONWB,ALONEB,ALEVINF,ALEVSUP
-  ENDIF
-
-! sur la verticale:
-!    --> non implemente (calcul NCANLI et NCANLS selon ALEVINF et ALEVSUP)
-
-  WRITE (NULOUT,808) NCANLI,NCANLS
-
-ENDIF
-
+!initialisation residuelle
+NCANLI=1
+NCANLS=NFLEVG
 !-----------------------------------------------------------------------
 !  - 5 -  Initialisation et impression de NAIMPO.
 !         --------------------------------------
@@ -368,7 +314,7 @@ IF ( NBCLVO /= 80.AND. NBCLVO /= 132 ) NBCLVO = 132
 
 WRITE (NULOUT,809) LAVOLO,LAVORO,LAVOCQ,LAVOAN,LAVISO
 WRITE (NULOUT,810) NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,&
-                   &NBPLVO,NBSTVO,NINDVO,NBCLVO
+                 & NBPLVO,NBSTVO,NINDVO,NBCLVO
 
 !-----------------------------------------------------------------------
 !  - 6 -  Initialisation et impression de NAMCOK et de NADOCK.
@@ -380,27 +326,33 @@ WRITE (NULOUT,810) NBSYVO,NBAIVO,NBSBVO,NBDRVO,NBTPVO,&
 RCZSY  = 6.5_JPRB
 RCZDR  = 6.5_JPRB
 RCZTP  = 3.5_JPRB
-RCZST  = _ONE_
+RCZST  = 1.0_JPRB
 
-RCTSY  =  5._JPRB
-RCTDR  =  5._JPRB
+RCT2SY =  5._JPRB
+RCTAI  =  4._JPRB
+RCT2DR =  5._JPRB
 RCTTP  =  3._JPRB
+RCT2TP =  2.5_JPRB
 
-RCVSY  =  4.1_JPRB
+RCV1SY =  4.1_JPRB
 RCVAI  =  2.7_JPRB
 RCVSB  =  1.3_JPRB
-RCVDR  =  4.1_JPRB
+RCV1DR =  4.1_JPRB
 RCVTP  =  3.0_JPRB
+RCV1TP =  3.5_JPRB
 RCVPL  =  3.0_JPRB
+RCV1PL =  3.5_JPRB
 
-RCHSY  =  2.5_JPRB
+RCH2SY =  2.5_JPRB
 RCHTP  =  2.2_JPRB
+RCH2TP =  2.2_JPRB
 RCHST  =  1.1_JPRB
 
 RCSTSY = 1.9_JPRB
 RCSTDR = 1.9_JPRB
 
 RCSNSY = 2.5_JPRB
+
 
 !  - 6.2 -  lecture de NAMCOK
 
@@ -410,11 +362,12 @@ READ (NULNAM,NAMCOK,ERR=711,END=723)
 !  - 6.3 -  impression de NAMCOK
 
 WRITE (NULOUT,812) RCZSY,RCZDR,RCZTP,RCZST,&
-                   &RCTSY,RCTDR,RCTTP,&
-                   &RCVSY,RCVAI,RCVSB,RCVDR,RCVTP,RCVPL,&
-                   &RCHSY,RCHTP,RCHST,&
-                   &RCSTSY,RCSTDR,&
-                   &RCSNSY
+                  &RCT2SY,RCTAI,RCT2DR,RCTTP,RCT2TP,&
+                  &RCV1SY,RCVAI,RCVSB,RCV1DR,&
+                  &RCVTP,RCV1TP,RCVPL,RCV1PL,&
+                  &RCH2SY,RCHTP,RCH2TP,RCHST,&
+                  &RCSTSY,RCSTDR,&
+                  &RCSNSY
 
 !  - 6.4 -  initialisation de QAMCOK
 
@@ -425,32 +378,42 @@ RCOEFK(NDRIBU, JPPXZ)  = RCZDR
 RCOEFK(NTEMP , JPPXZ)  = RCZTP
 RCOEFK(NSATEM, JPPXDZ) = RCZST
 
-RCOEFK(NSYNOP, JPPXT)  = RCTSY
-RCOEFK(NDRIBU, JPPXT)  = RCTDR
+RCOEFK(NSYNOP, JPPXT2) = RCT2SY
+RCOEFK(NAIREP, JPPXT)  = RCTAI
+RCOEFK(NDRIBU, JPPXT2) = RCT2DR
 RCOEFK(NTEMP , JPPXT)  = RCTTP
+RCOEFK(NTEMP , JPPXT2) = RCT2TP
 
-RCOEFK(NSYNOP, JPPXU)  = RCVSY
+RCOEFK(NSYNOP, JPPXU1) = RCV1SY
 RCOEFK(NAIREP, JPPXU)  = RCVAI
 RCOEFK(NSATOB, JPPXU)  = RCVSB
-RCOEFK(NDRIBU, JPPXU)  = RCVDR
+RCOEFK(NDRIBU, JPPXU1) = RCV1DR
 RCOEFK(NTEMP , JPPXU)  = RCVTP
+RCOEFK(NTEMP,  JPPXU1) = RCV1TP
 RCOEFK(NPILOT, JPPXU)  = RCVPL
+RCOEFK(NTEMP,  JPPXU1) = RCV1PL
 
-RCOEFK(NSYNOP, JPPXV)  = RCVSY
+RCOEFK(NSYNOP, JPPXV1) = RCV1SY
 RCOEFK(NAIREP, JPPXV)  = RCVAI
 RCOEFK(NSATOB, JPPXV)  = RCVSB
-RCOEFK(NDRIBU, JPPXV)  = RCVDR
+RCOEFK(NDRIBU, JPPXV1) = RCV1DR
 RCOEFK(NTEMP , JPPXV)  = RCVTP
+RCOEFK(NTEMP , JPPXV1) = RCV1TP
 RCOEFK(NPILOT, JPPXV)  = RCVPL
+RCOEFK(NPILOT, JPPXV1) = RCV1PL
 
-RCOEFK(NSYNOP, JPPXHU) = RCHSY
+RCOEFK(NSYNOP, JPPXH2) = RCH2SY
 RCOEFK(NTEMP , JPPXHU) = RCHTP
+RCOEFK(NTEMP,  JPPXH2) = RCH2TP
 RCOEFK(NSATEM, JPPXHU) = RCHST
-
+ 
 RCOEFK(NSYNOP, JPPXST) = RCSTSY
 RCOEFK(NDRIBU, JPPXST) = RCSTDR
-
+ 
 RCOEFK(NSYNOP, JPPXSN) = RCSNSY
+ 
+
+
 
 !  - 6.5 -  initialisation of QADOCK
 
@@ -498,19 +461,6 @@ QDSTVA(8)=_ZERO_
 QDSTVA(9)=_ZERO_
 QDSTVA(10)=_ZERO_
 
-!  initialisation of numbering of predictors (originally in CANAMI,
-!  but the values must be already known at this place => "trick")
-
-NAPS = 1
-NATT = 2
-NAUV = 3
-NAHU = 4
-NAT2 = 5
-NAH2 = 6
-NAV1 = 7
-NASN = 8
-NAST = 9
-
 MINMA(NAPS) = 30
 MINMA(NATT) =  5
 MINMA(NAUV) =  5
@@ -535,15 +485,12 @@ READ (NULNAM,NADOCK,ERR=729,END=731)
 !  - 6.5 -  control printout of variables possibly changed
 
 WRITE(NULOUT,*)
-WRITE(NULOUT,*)'Horizontal radius of influence (array QDSTRA from CD QADOCK)'
+WRITE(NULOUT,*) 'Horizontal radius of influence (array QDSTRA from CD QADOCK)'
 WRITE(NULOUT,'(10F9.0)') (QDSTRA(JJ),JJ=1,JPNOTP)
-WRITE(NULOUT,*)&
-  &'Size of linear system for each predictant '//&
-  &'(array MINMA from CD QADOCK)'
-WRITE(NULOUT,'(9I3)') (MINMA(JJ),JJ=1,JPANAL)
-WRITE(NULOUT,*)
-WRITE(NULOUT,*)'Length of the halo for analysis part : ',QHAANA,' km'
-WRITE(NULOUT,*)
+WRITE(NULOUT,*) 'Size of linear system for each predictant '//&
+              & '(array MINMA from CD QADOCK)'
+WRITE(NULOUT,'(10I3)') (MINMA(JJ),JJ=1,JPANAL)
+WRITE(NULOUT,*) 'Length of the halo for analysis part : ',QHAANA,' km'
 
 GOTO 800
 
@@ -573,27 +520,27 @@ CALL ABOR1(' ** Pb dans CANALI erreur de lecture NAMCOK ** ')
 
 713 WRITE (NULOUT,714)
 714 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
- &NALORI ** ',/)
+          &NALORI ** ',/)
 CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NALORI **')
 
 715 WRITE (NULOUT,716)
 716 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
- &NACTEX ** ',/)
+          &NACTEX ** ',/)
 CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NACTEX **')
 
 717 WRITE (NULOUT,718)
 718 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
- &NACTDO ** ',/)
+          &NACTDO ** ',/)
 CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NACTDO **')
 
 721 WRITE (NULOUT,722)
 722 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
- &NAIMPO ** ',/)
+          &NAIMPO ** ',/)
 CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NAIMPO **')
 
 723 WRITE (NULOUT,724)
 724 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
- &NAMCOK ** ',/)
+          &NAMCOK ** ',/)
 CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NAMCOK **')
 
 729 WRITE (NULOUT,730)
@@ -602,7 +549,7 @@ CALL ABOR1(' ** Pb dans CANALI erreur de lecture NADOCK ** ')
 
 731 WRITE (NULOUT,732)
 732 FORMAT(/,' ** Pb dans CANALI - fin du fich. sans NAMELIST ',' &
- &NADOCK ** ',/)
+          &NADOCK ** ',/)
 CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 
 !--------------------------------------------------------------------
@@ -615,11 +562,11 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
        &'******************',/,'  *  Impression des diverses',&
        &' NAMELIST  ( s/p CANALI )  *',/,'  ******',&
        &'************************************************')
+
 802 FORMAT(/,' Impression de NACTEX ',/,&
-         &' -------------------- ',/,&
+          &  ' -------------------- ',/,&
 &' LAEINC  = lecture 3 fichiers modele (incremental): .',L1,'.',/,&
 &' LAEOBS  = lecture du fichier observations      :   .',L1,'.',/,&
-&' LAERH2Q = conv. hum. rel. en hum. specifique   :   .',L1,'.',/,&
 &' LAEOMF  = calcul des residus NCMFGE            :   .',L1,'.',/,&
 &' LAEOMN  = calcul des residus NCMOMN            :   .',L1,'.',/,&
 &' LAECHK  = controle qualite des observations    :   .',L1,'.',/,&
@@ -630,6 +577,7 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 &' LAEH2M  = analyse humidite a 2 metres          :   .',L1,'.',/,&
 &' LAEV1M  = analyse vent a 10 metres             :   .',L1,'.',/,&
 &' LAESNM  = analyse hauteur de neige             :   .',L1,'.')
+
 803 FORMAT(&
 &' LAESST  = analyse temperature surface mer      :   .',L1,'.',/,&
 &' LAEICS  = initialisation champs de surface     :   .',L1,'.',/,&
@@ -639,24 +587,21 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 &' LAEKAL  = ecriture des statistiques pour C351  :   .',L1,'.',/,&
 &' LAEWIO  = ecriture du fichier resultat         :   .',L1,'.',/,&
 &' LAERFO  = recopie du fichier CMAFOC            :   .',L1,'.',/,&
-&' LAEFCQ  = creation fichier pour codes qualite  :   .',L1,'.',/,&
-&' LSONLY =  assimilation de surface uniquement   :   .',L1,'.',/,&
-&' NAEINC  = 0-->OMF, 1-->OMF+FC1, 2-->OMN        :   ',I1,/,&
-&' RCLIMCA = rappel clim. champs de surface       :   ',F10.5,/,&
-&' RCLISST = rappel clim. pour la SST             :   ',F10.5,/,&
-&' RLISWS  = coeff. lissage pour rappel diurne Ws :   ',F10.5)
-804 FORMAT(/,' LADxxy',//,10X,'-----------------------------------',&
+&' NAEINC  = 0-->OMF, 1-->OMF+FC1, 2-->OMN        :   ',I2,/,&
+&' RCLIMCA = rappel clim. champs de surface       :   ',F7.5,/,&
+&' RCLISST = rappel clim. pour la SST             :   ',F7.5,/,&
+&' NSSTLIS = rappel vers la SST americaine        :   ',I2)
+
+804 FORMAT(' LADxxy',/,10X,'-----------------------------------',&
  &'----',/,'      y  |   1   |   2   |   3   |   4   |   5',&
- &'   |',/,'   xx    |-------|-------|-------|--',&
- &'-----|-------|',/,&
- &'   SY    |  .',L1,'.  |  .',L1,'.  |  .',L1,'.  |  .',L1,'.  |',&
- &'       |',/,&
- &'   AI    |  .',L1,'.  |  .',L1,'.  |  .',L1,'.  |       |    ',&
- &'   |',/,&
+ &'   |',/,'   xx    |-------|-------|-------|-------|-------|',/,&
+ &'   SY    |  .',L1,'.  |  .',L1,'.  |  .',L1,'.  |  .',L1,'.  |       |',/,&
+ &'   AI    |  .',L1,'.  |  .',L1,'.  |  .',L1,'.  |       |       |',/,&
  &'   SB    |  .',L1,'.  |  .',L1,'.  |  .',L1,'.  |  .',L1,'.  ',&
  &'|  .',L1,'.  |',/,&
  &'   DR    |  .',L1,'.  |  .',L1,'.  |  .',L1,'.  |  .',L1,'.  ',&
  &'|       |')
+
 805 FORMAT(&
  &'   TP    |  .',L1,'.  |  .',L1,'.  |       |       |    ',&
  &'   |',/,&
@@ -668,39 +613,36 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
  &'   SC    |  .',L1,'.  |       |       |       |       |',/,&
  &'   RA    |  .',L1,'.  |       |       |       |       |',/,&
  &'          ---------------------------------------')
+
 806 FORMAT(//,' Impression de NACTDO ',/,' ------------',&
- &'-------- ',//,' LADxxy',//,'   ------------------------------',&
+ &'-------- ',/,' LADxxy',/,'   ------------------------------',&
  &'------------------------------------------',/,'  |        xx ',&
  &'|  SY    AI    SB    DR    TP    PL    ST    PB    SC    RA  |',&
  &/,'   ---------------------------------------------------------',&
  &'---------------',/,'  | LADxx     |',10('  .',L1,'. '),'|',/,&
  &'   -----------------------------------------------------------',&
  &'-------------')
-807 FORMAT(/,'   Latitude nord de l''hemisphere nord             : ',&
-  &F8.2,/,'   Latitude sud de l''hemisphere nord              : ',&
-  &F8.2,/,'   Longitude ouest de l''hemisphere nord           : ',&
-  &F8.2,/,'   Longitude est de l''hemisphere nord             : ',&
-  &F8.2,/,'   Latitude nord de la zone tropicale             : ',&
-  &F8.2,/,'   Latitude sud de la zone tropicale              : ',&
-  &F8.2,/,'   Longitude ouest de la zone tropicale           : ',&
-  &F8.2,/,'   Longitude est de la zone tropicale             : ',&
-  &F8.2,/,'   Latitude nord de l''hemisphere sud              : ',&
-  &F8.2,/,'   Latitude sud de l''hemisphere sud               : ',&
-  &F8.2,/,'   Longitude ouest de l''hemisphere sud            : ',&
-  &F8.2,/,'   Longitude est de l''hemisphere sud              : ',&
-  &F8.2)
+
+807 FORMAT(/,'   Latitude nord de l''hemisphere nord            : ',F8.2,&
+          &/,'   Latitude sud de l''hemisphere nord             : ',F8.2,&
+          &/,'   Longitude ouest de l''hemisphere nord          : ',F8.2,&
+          &/,'   Longitude est de l''hemisphere nord            : ',F8.2,&
+          &/,'   Latitude nord de la zone tropicale            : ',F8.2,&
+          &/,'   Latitude sud de la zone tropicale             : ',F8.2,&
+          &/,'   Longitude ouest de la zone tropicale          : ',F8.2,&
+          &/,'   Longitude est de la zone tropicale            : ',F8.2,&
+          &/,'   Latitude nord de l''hemisphere sud             : ',F8.2,&
+          &/,'   Latitude sud de l''hemisphere sud              : ',F8.2,&
+          &/,'   Longitude ouest de l''hemisphere sud           : ',F8.2,&
+          &/,'   Longitude est de l''hemisphere sud             : ',F8.2)
+
 809 FORMAT(/,' Contenu de QAIMPO apres controle ',/,&
-         &' -------------------------------- ',/,&
-&' LAVOLO = visualisation apres la lecture des obs.    :   .',&
- &L1,'.',/,&
-&' LAVORO = visualisation apres les residus observes   :   .',&
- &L1,'.',/,&
-&' LAVOCQ = visualisation apres le controle de qualite :   .',&
- &L1,'.',/,&
-&' LAVOAN = visualisation apres analyses principales   :   .',&
- &L1,'.',/,&
-&' LAVISO = visualisation a la fin de CANARI           :   .',&
- &L1,'.')
+            &' -------------------------------- ',/,&
+&' LAVOLO = visualisation apres la lecture des obs.    :   .',L1,'.',/,&
+&' LAVORO = visualisation apres les residus observes   :   .',L1,'.',/,&
+&' LAVOCQ = visualisation apres le controle de qualite :   .',L1,'.',/,&
+&' LAVOAN = visualisation apres analyses principales   :   .',L1,'.',/,&
+&' LAVISO = visualisation a la fin de CANARI           :   .',L1,'.')
 810 FORMAT(&
 &' NBSYVO = nombre de SYNOP a visualiser               :  ',I4,/,&
 &' NBAIVO = nombre d''AIREP a visualiser                :  ',I4,/,&
@@ -711,43 +653,34 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 &' NBSTVO = nombre de SATEM a visualiser               :  ',I4,/,&
 &' NINDVO = indicatif pour les changements d''unites    :  ',I4,/,&
 &' NBCLVO = nombre de colonnes pour les impressions    :  ',I4)
+
 811 FORMAT(/,' Impression de NALORI ',/,&
-         &' -------------------- ',/,&
+            &' -------------------- ',/,&
 &' RCALPH = alpha                                      : ',F6.2,/,&
 &' RCAUTE = haut. car. pour le doub. du coef. d''ageos. : ',F6.2)
+
 812 FORMAT(/,' Impression de NAMCOK ',/,&
-         &' -------------------- ',/,&
+            &' -------------------- ',/,&
        &' geopotentiel SY ',F6.2,/,' geopotentiel DR ',F6.2,/,&
        &' geopotentiel TP ',F6.2,/,' epaisseur    ST ',F6.2,//,&
-       &' temperature  SY ',F6.2,/,' temperature  DR ',F6.2,/,&
-       &' temperature  TP ',F6.2,//,' vent         SY ',F6.2,/,&
+       &' temperature  SY ',F6.2,/,' temperature  AI ',F6.2,/,&
+       &' temperature  DR ',F6.2,/,' temperature  TP ',F6.2,/,&
+       &' tempe. a 2m  TP ',F6.2,//,' vent         SY ',F6.2,/,&
        &' vent         AI ',F6.2,/,' vent         SB ',F6.2,/,&
        &' vent         DR ',F6.2,/,' vent         TP ',F6.2,/,&
-       &' vent         PL ',F6.2,//,' humidite     SY ',F6.2,/,&
-       &' humidite     TP ',F6.2,/,' humidite     ST ',F6.2,//,&
+       &' vent a 10m   TP ',F6.2,/,' vent         PL ',F6.2,/,&
+       &' vent a 10m   PL ',F6.2,//,' humidite     SY ',F6.2,/,&
+       &' humidite     TP ',F6.2,/,' humid. a 2m  TP ',F6.2,/,&
+       &' humidite     ST ',F6.2,//,&
        &' SST          SY ',F6.2,/,' SST          DR ',F6.2,//,&
-       &' neige        SY ',F6.2)
-813 FORMAT(//,' Impression de YOMANA ',/,&
-          &' -------------------- ',/,&
- &' latitude nord du domaine d''analyse              :',6X,F8.2,/,&
- &' latitude sud du domaine d''analyse               :',6X,F8.2,/,&
- &' longitude ouest du domaine d''analyse            :',6X,F8.2,/,&
- &' longitude est du domaine d''analyse              :',6X,F8.2,/,&
- &' niveau de pression inf. du domaine d''analyse    :',6X,F8.2,/,&
- &' niveau de pression sup. du domaine d''analyse    :',6X,F8.2)
-808 FORMAT(/,' Impression de QACTAN ',/,&
-         &' -------------------- ',/,&
-&' NCANLI = indice niv. de pression sup. du domaine    :  ',I3,/,&
-&' NCANLS = indice niv. de pression inf. du domaine    :  ',I3)
-814 FORMAT(/,' Impression de QACOBS ',/,&
-         &' -------------------- ',/,&
+       &' neige        SY ',F6.2,/)
+814 FORMAT(/,' Impression de QACOBS ',/,' -------------------- ',/,&
  &' latitude nord du domaine de charg. des obs.     :',6X,F8.2,/,&
  &' latitude sud du domaine de charg. des obs.      :',6X,F8.2,/,&
  &' longitude ouest du domaine de charg. des obs.   :',6X,F8.2,/,&
  &' longitude est du domaine de charg. des obs.     :',6X,F8.2,/,&
  &' nombre de fichiers d''obs. lus                   :',6X,I8,/,&
- &' type de l''interpolation des obs.                :',6X,I8,/,&
- &' choix des ecarts-types d''erreur d''obs.          :',6X,I8)
+ &' type de l''interpolation des obs.                :',6X,I8)
 
 !--------------------------------------------------------------------
 RETURN

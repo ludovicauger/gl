@@ -27,6 +27,8 @@ SUBROUTINE QNEGHYPTL(KGL1,KGL2,KSTART,KPROF,PQT,PTT,PSPT,PQT5,PTT5,PSPT5)
 !        Original   : 94-04-08
 !        Mike Fisher 96/03/13 - use QNEGLIM to limit negative humidities
 !        L. Isaksen   96-02-20  Adapted for Message Passing
+!        M. Janiskova 99-01-25  Correction in limitation of
+!                               hypersaturated humidity + code optim.
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -173,7 +175,7 @@ CALL QNEGLIMTL (PQT,PQT5,1,NPROMA,1,NFLEV,IST,IEND,1,NFLEV)
 
 !*       3.    HYPERSATURATED HUMIDITIES.
 
-!              THE PURPOSE IS TO USE A PARABOLA WHICH TANGENTS 1.
+!              THE PURPOSE IS TO USE A PARABOLA WHICH TANGENTS 0.
 !              WHEN Q/QSAT >= 1.1, AND TANGENTS 1. WHEN Q/QSAT<=1..
 !              RQ: the coefficients have been precomputed and have
 !              to be recomputed if we change the thresholds.
@@ -207,7 +209,11 @@ DO JLEV = 1 , NFLEVG
 
     ZEW=FOEWTL(PTT(JROF,JLEV),PTT5(JROF,JLEV),ZDELTA)
     ZEWSP=ZEW/ZPRE5F(JROF,JLEV)-(ZEW5/ZPRE5F(JROF,JLEV)**2)*ZPRE0F(JROF,JLEV)
-    ZQSAT=FOQSTL(ZEWSP,ZEWSP5)
+    IF ((_ONE_-ZEWSP5) > _ZERO_) THEN
+      ZQSAT=FOQSTL1(ZEWSP,ZEWSP5)
+    ELSE
+      ZQSAT=FOQSTL2(ZEWSP,ZEWSP5)
+    ENDIF
     Z=PQT(JROF,JLEV)/ZQSAT5 - (ZQT5(JROF,JLEV)/ZQSAT5**2)*ZQSAT
 
 !*        tl computations
@@ -217,7 +223,7 @@ DO JLEV = 1 , NFLEVG
         PQT(JROF,JLEV)= ZQSAT * (ZC1*Z5**2 + ZC2*Z5 + ZC3)&
          &+ Z*(_TWO_*ZC1*Z5 + ZC2) * ZQSAT5
       ELSE
-        PQT(JROF,JLEV)=ZQSAT*ZA1
+        PQT(JROF,JLEV)=ZQSAT*((ZA1+ZB1)/_TWO_)
       ENDIF
     ELSE
       PQT(JROF,JLEV)=PQT(JROF,JLEV)

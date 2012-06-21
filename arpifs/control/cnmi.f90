@@ -4,8 +4,9 @@ SUBROUTINE CNMI
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NSAVSP
+USE YOMINI   , ONLY : LINITER
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LSTDNMI  ,LNMIDB   ,&
-            &LEXTIDE  ,LTIDCEP  ,LINITER  ,LACUMTND ,LIFILT
+           &LEXTIDE  ,LTIDCEP  ,LACUMTND ,LIFILT
 USE YOMSP    , ONLY : SPA3     ,SPA2
 USE YOMCT0   , ONLY : NCONF    ,LIODTND
 USE YOMMP    , ONLY : NUMVMO
@@ -70,6 +71,7 @@ USE YOMMP    , ONLY : NUMVMO
 !        ????????   : 93-??-?? : spectral arrays saved on NSAVSP
 !        D. Giard   : 93-05-04 : (temporary?) correction of bug in I/O on NSAVSP
 !        D. Giard   : 93-05-24 : CACUMTND --> CNTACTND
+!        D. Giard   : 99-07-19 LINITER moved from YOMNMIA to YOMINI
 !     ------------------------------------------------------------------
 #endif
 

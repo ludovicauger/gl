@@ -53,7 +53,7 @@ USE YOMMP    , ONLY : MYPROC
 !                  SUELLT - Allocate mean wind (Ald)
 !                  ECAIN  - canonical injection (Ald)
 !                  ECAININ- inverse of canonical injection (Ald)
-!                  ESPNORMSM-spectral norm computation (shared memory, Ald)
+!                  SPNORM -spectral norm computation
 !                  RDTLLCZ- read perturbation in grib format
 !                  WRTLLCZ- write perturbation in grib format
 !                  ERDTLLCZ- read perturbation in grib format (Ald)
@@ -79,6 +79,7 @@ USE YOMMP    , ONLY : MYPROC
 !                      C Fischer 98-05-05 Add Aladin specific routines
 !                      T Bergot  98-08    tests in NALAN1 if not LECMWF
 !                                         + traj in cun1
+!        R. El Khatib 99-02-05 ESPNORMSM => SPNORM
 !     ------------------------------------------------------------------
 #endif
 USE YOMCAIN , ONLY : CAIN,  CAININ
@@ -123,11 +124,7 @@ CALL SUPERT(0,ZVAZX,ZVALU)
 !     1.4 Trajectory computation (if LECMWF else -> cun1 : TB)
 
 IF(LECMWF) THEN
-  IF (LELAM) THEN
-    CALL ESPNORMSM(0)
-  ELSE
-    CALL SPNORM(0)
-  ENDIF
+  CALL SPNORM(0)
   N1HIS=1
 
 !     Trajectory computation

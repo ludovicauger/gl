@@ -131,6 +131,7 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1 ,MSLB2USI ,&
 !          - Correction of false comments.
 !          - additional cleanings consistent to the CPG2 and CPG2TL ones.
 !        Modified 98-12-29 by C. Temperton (adjoint of semi-Lagrangian)
+!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !     ------------------------------------------------------------------
 #endif
 
@@ -280,7 +281,7 @@ IF(LLREAD) THEN
    &,ZDUM,ZDUM,ZSPT9L,ZSPT9M &
    &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
    &,ZDUM,ZDUM,ZDUM,ZDUM,ZSPNLT9,ZDUM,ZDUM,ZDUM &
-   &,ZDUM,ZDUM,ZDUM)
+   &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 ELSE
   ZDIVT9(IST:IEND)=_ZERO_
   ZUT9(IST:IEND)=_ZERO_
@@ -646,7 +647,7 @@ IF(LLWRITE) THEN
    &,ZDUM,ZDUM,ZSPT9L,ZSPT9M &
    &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
    &,ZDUM,ZDUM,ZDUM,ZDUM,ZSPNLT9,ZDUM,ZDUM,ZDUM &
-   &,ZDUM,ZDUM,ZDUM )
+   &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 ENDIF
 
 !     ------------------------------------------------------------------

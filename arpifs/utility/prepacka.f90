@@ -158,14 +158,6 @@ DO JFLD=1,KFLDS
 
     PREAL(KSTART:KSTART+KLENPACK-1,JFLD)=ZVALCO(1:KLENPACK)
 
-  ELSE
-
-!*        2.5 Set 1 word for skipped fields
-
-    CDNOMA(JFLD)=' '
-    KNOMA (JFLD)=1
-    KLONGA(JFLD)=1
-
   ENDIF
 
 ENDDO

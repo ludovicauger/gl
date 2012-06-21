@@ -1,25 +1,22 @@
-SUBROUTINE DISSPEC0(KNUM,KIND,KLEV,KSPEC2,PSPEC,LDREADBL)
+SUBROUTINE DISSPEC0(KIOPROC,KSETV,KCH,KIND,KSPEC2,KFIELDS,KPOSSP,KPRTRW,PSPEC)
 
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYSETV   ,NPTRLL   ,&
-            &NBSETLEV ,NBSETSP
-USE YOMOP    , ONLY : NASPIO
-USE YOMMPG   , ONLY : NPOSSP
-USE YOMDIM   , ONLY : NFLEVG   ,NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D
-USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,NPRINTLEV
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
+USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV
 USE YOMTAG   , ONLY : MTAGDISTSP
 USE YOMMPI   , ONLY : MREALT
 
 #ifdef DOC
 
-!**** *DISSPEC0*  - SEND OR RECEIVE SPECTRAL DATA  FOR SPSP
+!**** *DISSPEC0*  - DISTRIBUTION OF A SET OF GLOBAL SPECTRAL FIELDS          
 
 !     Purpose.
 !     --------
-!           ARPEGE file.
+!       To distribute a set of global spectral fields among processors. 
+!       N.B. : all fields in the set are expected to belong to the same V-set !  
 
 !**   Interface.
 !     ----------
@@ -27,11 +24,16 @@ USE YOMMPI   , ONLY : MREALT
 
 !        Explicit arguments :
 !        --------------------
-!           - KNUM (INPUT) : ARPEGE file number
-!           - KIND (INPUT) : 0 -> SEND
-!                            1 -> RECV
-!           - KLEV (INPUT) : level
-!           - PSPEC [INPUT (krcv=0) / OUTPUT (krcv=1)] : spectral field
+!           - KIOPROC : I/O processor involved
+!           - KSETV   : Set-V involved
+!           - KCH     : chunk number
+!           - KIND    : 0 -> SEND ; 1 -> RECV
+!           - KSPEC2  : spectral dimension (send=>global ; recv=>local)
+!           - KFIELDS : number of fields to send/receive
+!           - KPOSSP  : location of first spectral coefficient for each set-W
+!                       (+ 1 extra value locating the "last + 1" set-W)
+!           - KPRTRW  : number of processors for set-W
+!           - PSPEC   : spectral fields to send/receive
 
 !        Implicit arguments :
 !        --------------------
@@ -50,92 +52,82 @@ USE YOMMPI   , ONLY : MREALT
 !     --------------
 !        95-xx-xx : Original
 !        Modified : 97-12-08 R. El Khatib NPRINTLEV
+!        Modified : 99-04-21 R. El Khatib completely new purpose
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-
 !     DUMMY INTEGER SCALARS
-INTEGER_M :: KIND
-INTEGER_M :: KLEV
-INTEGER_M :: KNUM
-INTEGER_M :: KSPEC2
+INTEGER_M, INTENT(IN) :: KIOPROC, KCH, KIND, KSPEC2, KFIELDS, KPRTRW, KSETV
+INTEGER_M, INTENT(IN) :: KPOSSP(KPRTRW+1)
+REAL_B, INTENT(INOUT) :: PSPEC(KSPEC2,KFIELDS)
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDREADBL
+! ISND    : processor receiving data
+! ZBUF    : communication buffer
+! IBUFLEN : lenght ofcommunication buffer
 
-
-
-
-REAL_B :: PSPEC(KSPEC2)
-REAL_B :: ZSPEC(KSPEC2)
-
-!     LOCAL INTEGER SCALARS
-INTEGER_M :: IBSET, IDEST, IERR, ILEN, ILENR, ILEVEL,&
-             &ILOCLV, IPARAM, ISEND, ISENDER, ISND, ITAG, &
-             &ITAGR, JA
-
-
-IF (KLEV == 0) THEN
-  IBSET=NBSETSP
-ELSE
-  IBSET=NBSETLEV(KLEV)
-  ILOCLV=KLEV-NPTRLL(NBSETLEV(KLEV))+1
-ENDIF
-IF (LDREADBL) THEN
-  IPARAM=KNUM+NFLEVG*NS3D+NS2D
-ELSE
-  IPARAM=KNUM
-ENDIF
-ILEVEL=KLEV
+INTEGER_M :: IERR, ILEN, ISENDER, ITAG, ITAGR, JSETW, IBUFLEN, JFLD, IP, ISND
+REAL_B, ALLOCATABLE :: ZBUF(:)
 
 IF (KIND == 0) THEN
 
-!     distribute field to nodes
+!     distribute fields to nodes
 
-  DO JA=1,NPRTRW
-    ILEN = NPOSSP(JA+1)-NPOSSP(JA)+1
-    ZSPEC(1:ILEN-1)=PSPEC(NPOSSP(JA):NPOSSP(JA+1)-1)
-    ZSPEC(ILEN)=PSPEC(NSPEC2G+1)
-    IF ( ILEN > 0 ) THEN
-      CALL SET2PE(ISND,0,0,JA,IBSET)
-      IDEST = NPRCIDS(ISND)
-      ITAG=MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+ISND
-      IF((NPROC > 1).AND.(IDEST /= MYPROC))THEN
-        CALL MPE_SEND(ZSPEC,ILEN,MREALT,IDEST,ITAG,0,0,0,IERR)
-        IF (IERR < 0) CALL ABOR1('DISSPEC0 : ERROR IN MPE_SEND')
-        IF (NPRINTLEV == 2) THEN
-          WRITE(NULOUT,*) 'DISSPEC0 : send spectral field',&
-           &' to ',IDEST,', tag ',ITAG,', len ',ILEN
-        ENDIF
+  DO JSETW=1,KPRTRW
+    CALL SET2PE(ISND,0,0,JSETW,KSETV)
+    ILEN = KPOSSP(JSETW+1)-KPOSSP(JSETW)
+    IF ( ILEN > 0 .AND. NPRCIDS(ISND) /= MYPROC) THEN
+!     There is something to send to somebody
+      IBUFLEN=ILEN*KFIELDS
+      ALLOCATE(ZBUF(IBUFLEN))
+      IP=1
+      DO JFLD=1,KFIELDS
+        ZBUF(IP:IP+ILEN-1)=PSPEC(KPOSSP(JSETW):KPOSSP(JSETW)+ILEN-1,JFLD)
+        IP=IP+ILEN
+      ENDDO
+      ITAG=MTAGDISTSP+ISND+NPROC*(KCH-1)
+      CALL MPE_SEND(ZBUF,IBUFLEN,MREALT,NPRCIDS(ISND),ITAG,0,0,0,IERR)
+      IF (IERR < 0) THEN
+        CALL ABOR1('DISSPEC0 : ERROR IN MPE_SEND')
       ENDIF
+      IF (NPRINTLEV == 2) THEN
+        WRITE(NULOUT,*) 'DISSPEC0 : send spectral fields to ',&
+         &NPRCIDS(ISND),' with tag ',ITAG
+      ENDIF
+      DEALLOCATE(ZBUF)
     ENDIF
   ENDDO
 
 ELSE
 
-!     Receive field
+!     Receive fields
 
-  IF (IBSET == MYSETV) THEN
-    IF (NSPEC2 > 0) THEN
-      ISND=NASPIO(1,KNUM)
-      ISEND=NPRCIDS(ISND)
-      ILEN=NSPEC2+1
-      ITAG=MTAGDISTSP+(IPARAM*NFLEVG+ILEVEL)*NPROC+MYPROC
-      IF((NPROC > 1).AND.(ISEND /= MYPROC)) THEN
-        CALL MPE_RECV(PSPEC,ILEN,MREALT,ISEND,ITAG,0,&
-         &0,0,ILENR,ISENDER,ITAGR,IERR)
-        IF (IERR < 0) CALL ABOR1('DISSPEC0 : ERROR IN MPE_RECV')
-        IF (NPRINTLEV == 2) THEN
-          WRITE(NULOUT,*) 'DISSPEC0 : recv spectral field',&
-           &' from ',ISENDER,' tag ',ITAGR,' len ',ILENR
-        ENDIF
-        IF (ILENR /= ILEN) THEN
-          CALL ABOR1('DISSPEC0: INVALID RECEIVE MESSAGE LENGHT')
-        ENDIF
-      ENDIF
+  IF (KSPEC2 > 0 .AND. NPRCIDS(KIOPROC) /= MYPROC) THEN
+!   There is something to receive from somebody
+    IBUFLEN=KSPEC2*KFIELDS
+    ALLOCATE(ZBUF(IBUFLEN))
+    ITAG=MTAGDISTSP+MYPROC+NPROC*(KCH-1)
+    CALL MPE_RECV(ZBUF,IBUFLEN,MREALT,NPRCIDS(KIOPROC),ITAG,0,0,0,ILEN,&
+     &ISENDER,ITAGR,IERR)
+    IF (IERR < 0) THEN
+      CALL ABOR1('DISSPEC0 : ERROR IN MPE_RECV')
     ENDIF
+    IF (NPRINTLEV == 2) THEN
+      WRITE(NULOUT,*) 'DISSPEC0 : recv spectral field from ',ISENDER,&
+       &' with tag ',ITAGR
+    ENDIF
+    IF (ILEN /= IBUFLEN) THEN
+      WRITE(NULOUT,*) 'ILEN = ',ILEN,' IBUFLEN = ',IBUFLEN
+      CALL ABOR1('DISSPEC0: INVALID RECEIVE MESSAGE LENGHT')
+    ELSE
+      IP=1
+      DO JFLD=1,KFIELDS
+        PSPEC(1:KSPEC2,JFLD)=ZBUF(IP:IP+KSPEC2-1)
+        IP=IP+KSPEC2
+      ENDDO
+    ENDIF
+    DEALLOCATE(ZBUF)
   ENDIF
 
 ENDIF

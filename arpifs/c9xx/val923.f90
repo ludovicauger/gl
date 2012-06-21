@@ -3,12 +3,15 @@ SUBROUTINE VAL923(LDNEW)
 
 #include "tsmbkind.h"
 
-USE YOMCLI   , ONLY : NTPMER   ,NTPGLA   ,SMASK    ,SMANQ    ,&
-            &STHER    ,SALBN    ,SALBX    ,SALBM    ,SALBG    ,&
-            &SALBB    ,SEMIN    ,SEMIX    ,SEMIM    ,SEMIG    ,&
-            &SEMIB    ,SDEPN    ,SDEPX    ,SARGN    ,SARGX    ,&
-            &SSABN    ,SSABX    ,SRSMN    ,SRSMX    ,SZZ0N    ,&
-            &SZZ0M    ,SZZ0B    ,SZZ0U    ,SZZ0D
+USE YOMCLI   , ONLY : NTPMER   ,NTPGLA   ,NTPDES   ,SMASK    ,&
+           &SMANQ    ,STHER    ,SALBN    ,SALBX    ,SALBM    ,&
+           &SALBG    ,SALBB    ,SALBD    ,SEMIN    ,SEMIX    ,&
+           &SEMIM    ,SEMIG    ,SEMIB    ,SEMID    ,SDEPN    ,&
+           &SDEPX    ,SDEPD    ,SARGN    ,SARGX    ,SARGD    ,&
+           &SSABN    ,SSABX    ,SSABD    ,SRSMN    ,SRSMX    ,&
+           &SRSMD    ,SZZ0N    ,SZZ0M    ,SZZ0B    ,SZZ0U    ,&
+           &SZZ0D
+USE YOMLUN   , ONLY : NULOUT
 
 #ifdef DOC
 !**** *GEO923*
@@ -29,6 +32,7 @@ USE YOMCLI   , ONLY : NTPMER   ,NTPGLA   ,SMASK    ,SMANQ    ,&
 
 !     MODIFICATIONS.
 !     --------------
+!      D. Giard 99-07-02 add values for desert and prints
 
 #endif
 
@@ -46,6 +50,7 @@ SMANQ=-9998._JPRB
 !  Land-use types for sea and ice-cap
 NTPMER= 1
 NTPGLA= 2
+NTPDES= 3
 !  Roughness length : minimum, sea, sea-ice, urban areas, desert
 SZZ0N= 0.001_JPRB
 SZZ0M= 0.001_JPRB
@@ -65,24 +70,49 @@ ENDIF
 SALBM= 0.07_JPRB
 SALBG= 0.75_JPRB
 SALBB= 0.65_JPRB
+SALBD= 0.10_JPRB
 !  Emissivity : minimum, maximum, sea, ice-cap, sea-ice
 SEMIN= 0.90_JPRB
 SEMIX= 1.00_JPRB
 SEMIM= 0.96_JPRB
 SEMIG= 0.98_JPRB
 SEMIB= 0.97_JPRB
+SEMID= 0.943_JPRB
 !  Soil depth : minimum, maximum
 SDEPN= 0.10_JPRB
 SDEPX= 8.00_JPRB
+SDEPD= 0.10_JPRB
 !  Percentage of clay : minimum, maximum
 SARGN=  3._JPRB
 SARGX= 58._JPRB
+SARGD=  3._JPRB
 !  Percentage of sand : minimum, maximum
 SSABN=  6._JPRB
 SSABX= 92._JPRB
+SSABD= 92._JPRB
 !  Minimum surface resistance : minimum, maximum
 SRSMX=5000._JPRB
 SRSMN=   _ONE_
+SRSMD=5000._JPRB
+
+WRITE(UNIT=NULOUT,FMT=111) SMASK,SMANQ,STHER,NTPMER,NTPGLA,NTPDES
+WRITE(UNIT=NULOUT,FMT=112) SZZ0N,SZZ0M,SZZ0B,SZZ0U,SZZ0D
+WRITE(UNIT=NULOUT,FMT=113) SALBN,SALBX,SALBM,SALBG,SALBB,SALBD,&
+                          &SEMIN,SEMIX,SEMIM,SEMIG,SEMIB,SEMID
+WRITE(UNIT=NULOUT,FMT=114) SDEPN,SDEPX,SDEPD,SARGN,SARGX,SARGD,&
+                          &SSABN,SSABX,SSABD,SRSMN,SRSMX,SRSMD
+111 FORMAT(' COMMON YOMCLI',/,&
+          &' SMASK=',F4.2,' SMANQ=',F6.0,' STHER=',F4.2,/&
+          &' NTPMER=',I2,' NTPGLA=',I2,' NTPDES=',I2)
+112 FORMAT(' LONGUEUR DE RUGOSITE :',/,&
+          &' minimum    mer    banquise  villes   desert ',&
+          &/,5F9.3)
+113 FORMAT(' ALBEDO ET EMISSIVITE :',/,&
+          &' minimum  maximum    mer    glacier  banquise  desert ',&
+          &2(/,6F9.3))
+114 FORMAT(' PROFONDEUR, % ARGILE, % SABLE, RESIS. MIN. :',/,&
+          &' minimum  maximum   desert ',&
+          &4(/,3F9.3))
 
 RETURN
 END SUBROUTINE VAL923

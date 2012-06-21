@@ -10,7 +10,8 @@ SUBROUTINE GNHSIMTL(KLAT1,KLAT2,KSTART,KPROF,KSTGLO,&
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
-USE YOMCT0   , ONLY : LMLTSK   ,LSLAG    ,LTWOTL   ,LMESSP
+USE YOMCT0   , ONLY : LMLTSK   ,LSLAG    ,LTWOTL   ,LMESSP   ,LNHDYN
+USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SIDPHI   ,NLOSP    ,TDT      ,BETADT   ,VESL     ,XIDT
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
@@ -199,7 +200,7 @@ REAL_B :: ZYY        (NPROMA,  NFLEVG),    ZKAP   (NPROMA,NFLEVG)
 REAL_B :: ZCP        (NPROMA,  NFLEVG),    ZR     (NPROMA,NFLEVG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IB2, IEND, ILEV, IPCT, IST, IUSE, JLEV, JROF
+INTEGER_M :: IB2, IEND, IITFIELDS, ILEV, IPCT, IST, IUSE, JLEV, JROF
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLNEWB
@@ -233,6 +234,16 @@ IF (LMESSP) THEN
 ELSE
   IUSE=NSLBCT(6,IPCT)
   IB2 = MGETBUF(IPCT,IUSE,NBFPSL2,NSLB2,NLOCKSL2,NSLB2EV,LMLTSK,LLNEWB)
+ENDIF
+!     ------------------------------------------------------------------
+!*          1.1   Read trajectory
+!                 ---------------
+IF (LNHDYN.AND.LTRAJNH) THEN
+  IITFIELDS=13*NFLEVG+1
+  CALL RDITTRAJM(NSTEP,IST,IEND,KSTGLO,IPCT,IITFIELDS,&
+   &PUT15  ,PVT15  ,PTT15  ,PSVD15 ,PE3Y5,&
+   &PERR5  ,PEGHL5 ,PEGHM5 ,PEWW5  ,&
+   &PVORT5 ,PDIVT5 ,PUT5L  ,PVT5L  ,PSPT15)
 ENDIF
 !     ------------------------------------------------------------------
 !*          2.    Compute pressures and half-level winds.

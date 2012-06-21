@@ -29,18 +29,19 @@ SUBROUTINE ESPAY(CDCONF)
 !     -------------
 !        Original : 95-02-26
 !        Modified : 95-06-07  F90-LD
+!        R. El Khatib 99-04-07 : NRUBC=2
 !----------------------------------------------------------------------
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,nump
+USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NUMP     ,NFLEVL
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPT      ,SPSPD   ,&
                       &SPSP     ,SPEVELT1
 USE YEMSP    , ONLY : SPA1
 USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC   ,SPEVELT0,SPEVELT9
 USE YOMDYN   , ONLY : SITR     ,TDT      ,BETADT   ,SITLAF  ,&
-                      &SIRPRN   ,SITRUB   ,SIPRUB
+                      &SIRPRN   ,SITRUB   ,SIPRUB   ,NRUBC
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD     ,RKAPPA
-USE YOMCT0   , ONLY : LRUBC    ,LNHDYN
+USE YOMCT0   , ONLY : LNHDYN
 USE YOMCT3   , ONLY : NSTEP
 USE YEMDYN   , ONLY : XKCOEF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
@@ -54,9 +55,13 @@ CHARACTER*1 CDCONF
 REAL_B :: ZYITER (NFLSUR,NSPEC2)
 REAL_B :: ZGPT   (       NSPEC2)
 REAL_B :: ZEVITER(       NSPEC2)
+REAL_B :: ZSPGPT3(NSPEC2)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IM, IN, JA, JB, JLEV, JMLOC, JN, JSE
+INTEGER_M :: IDUM, IM, IN, ISPFIELDS, JA, JB, JLEV, JMLOC, JN, JSE, KTIMLEV
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLGP
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZBDT
@@ -67,7 +72,7 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'Y') THEN
 !    -----------------------------------
   IF (LNHDYN) THEN
     ZYITER (:,:) = SPSPD(:,:)
-  ELSEIF (LRUBC) THEN
+  ELSEIF (NRUBC > 0) THEN
     ZGPT (:)     = SPSP(:)
   ENDIF
 !----------------------------------------------------------------------
@@ -79,7 +84,15 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'Y') THEN
 !----------------------------------------------------------------------
 !     3. Comput. of (m*Eta_top_dot) spectr. coef.
 !     ------------------------------------------
-  IF (LRUBC) THEN
+  IF (NRUBC > 0) THEN
+    IF (NRUBC == 1) THEN
+      ZSPGPT3(:)=_ZERO_
+    ELSE
+      LLGP=.FALSE.
+      KTIMLEV=1
+      ISPFIELDS=1
+      CALL ESC2R(KTIMLEV,LLGP,IDUM,ISPFIELDS,ZSPGPT3,NSPEC2)
+    ENDIF
     ZBDT=_HALF_*TDT*BETADT
     JA=1
     IF (NSTEP==0) THEN
@@ -88,7 +101,8 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'Y') THEN
         DO JN=0,NCPLM(IM)-1
           IN=NPME(IM)+JN
           DO JB=0,3
-            SPEVELT1(JA+JB)=SIGN(_ONE_,TDT)*ZGPT(JA+JB)*XKCOEF(IN)
+            SPEVELT1(JA+JB)=&
+             &SIGN(_ONE_,TDT)*(ZGPT(JA+JB)-ZSPGPT3(JA+JB))*XKCOEF(IN)
             ZEVITER (ja+jb)=_ZERO_
           ENDDO
           JA=JA+4
@@ -104,7 +118,8 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'Y') THEN
         DO JN=0,NCPLM(IM)-1
           IN=NPME(IM)+JN
           DO JB=0,3
-            SPEVELT1(JA+JB)=SIGN(_ONE_,TDT)*ZGPT(JA+JB)*XKCOEF(IN)
+            SPEVELT1(JA+JB)=&
+             &SIGN(_ONE_,TDT)*(ZGPT(JA+JB)-ZSPGPT3(JA+JB))*XKCOEF(IN)
             ZEVITER (JA+JB)=ZBDT*(SPEVELT1(JA+JB)-&
              &2*SPEVELT0(JA+JB)+SPEVELT9(JA+JB))
           ENDDO
@@ -116,7 +131,7 @@ IF (CDCONF == 'A' .OR. CDCONF == 'I' .OR. CDCONF == 'Y') THEN
 !*    4. Make corrections related to RUBC
 !    ----------------------
 
-    DO JLEV = 1, NFLSUR
+    DO JLEV = 1, NFLEVL
       DO JSE  = 1, NSPEC2
         SPT(JLEV,JSE)=SPT(JLEV,JSE)+SITRUB*RKAPPA*ZEVITER(JSE)/SITLAF(JLEV)
         SPSP(JSE)=SPSP(JSE)+SIPRUB*ZEVITER(JSE)*SIRPRN

@@ -2,7 +2,6 @@ SUBROUTINE CAVEGI
 !****-------------------------------------------------------------------
 !****   CAVEGI : initialisation de QACVEG
 !****   ------   (controle de l'analyse de surface associee a ISBA)
-!****
 !****   Auteur :       D. Giard    03/94  05/96
 !****      Mod :       E. Bazile   01/97 Retrait du biais moyen de T2m/Hu2m
 !****                                    pour analyse de l'eau du sol
@@ -89,8 +88,8 @@ ADWR = GWFC*(ZARG**EWFC) - GWWILT*(ZARG**EWWILT)
 ! ecarts-type d'erreur de prevision
 SIGHP1= 15.E-2_JPRB
 DO J = 1,24
-  SIGT2MP(J)= MAX(.3_JPRB , 2.7_JPRB*(_ONE_-((REAL(J,JPRB)-15._JPRB)/ &
-   &9._JPRB)**2))
+  SIGT2MP(J)= MAX(.3_JPRB , 2.7_JPRB*(_ONE_-&
+                                &((REAL(J,JPRB)-15._JPRB)/9._JPRB)**2))
   SIGHP2(J)= (REAL(J,JPRB)*_TWO_/3._JPRB - 15._JPRB)*1.E-2_JPRB
 ENDDO
 
@@ -103,24 +102,31 @@ SIGH2MR = 10.E-2_JPRB
 !**     -----------------------------------------
 
 ! valeurs par defaut
-LIMVEG  = .FALSE.
-MINDJ   = 0
-V10MX   = 20._JPRB
-SPRECIP = _ONE_
-SEVAP   = _ZERO_
-SICE    = 8000._JPRB
+LIMVEG  = .TRUE.
+MINDJ   = 6
+V10MX   = 10._JPRB
+SPRECIP = 0.6_JPRB
+SEVAP   = 0.001_JPRB
+SICE    = 5._JPRB
 SWFC    = _ONE_
-LHUMID  = .FALSE.
+LHUMID  = .TRUE.
 SIGT2MO = _ONE_
-SIGH2MO = 10.E-2_JPRB
+SIGH2MO = 0.1_JPRB
 ANEBUL  = _ZERO_
 NNEBUL  = 1
-SNEIGT  = _ZERO_
-NNEIGT  = 1
+SNEIGT  = 1.0_JPRB
+NNEIGT  = 0
 SNEIGW  = _ZERO_
-NNEIGW  = _ONE_
-SCOEFT  = _ZERO_
+NNEIGW  = 1
+SCOEFT  = 0.5_JPRB
 SCOEFH  = _ZERO_
+RCLIMTS = _ZERO_
+RCLIMTP = _ONE_
+RCLIMWP = 0.1_JPRB
+RCLIMWS = _ZERO_
+RCLIMN  = _ZERO_
+RCLIMV  = _ONE_
+LISSEW  = .TRUE.
 
 ! lecture
 CALL POSNAM(NULNAM,'NACVEG')

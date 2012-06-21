@@ -81,8 +81,6 @@ IMPLICIT NONE
 INTEGER_M :: KLEV
 INTEGER_M :: KULOUT
 
-
-#include "naerad.h"
 !      ----------------------------------------------------------------
 
 REAL_B :: PETAH(KLEV+1)
@@ -96,6 +94,8 @@ LOGICAL :: LLGEOSE, LLGEOSW, LLGMS, LLINDSA, LLMTO
 !     LOCAL REAL SCALARS
 REAL_B :: ZSTPHR, ZTSTEP
 
+
+#include "naerad.h"
 
 !      ----------------------------------------------------------------
 

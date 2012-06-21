@@ -154,6 +154,7 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2SP1 ,MSLB2USI ,&
 !         - LRPOLE removed from YOMCT0 and 'CALL INIPEX'.
 !        Modified 99-01-21 by C.Temperton (semi-Lagrangian trajectory)  
 !        Modified 99-01-26 by C.Temperton (NTRSLTYPE=2)  
+!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !     ------------------------------------------------------------------
 #endif
 
@@ -288,7 +289,7 @@ IF(LLREAD) THEN
    &,ZDUM,ZDUM,ZSPT9L,ZSPT9M &
    &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
    &,ZDUM,ZDUM,ZDUM,ZDUM,ZSPNLT9,ZDUM,ZDUM,ZDUM &
-   &,ZDUM,ZDUM,ZDUM)
+   &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 ENDIF
 
 !*       2.2   TIME FILTER (PART 2).
@@ -535,7 +536,7 @@ IF(LLWRITE) THEN
    &,ZDUM,ZDUM,ZSPT9L,ZSPT9M &
    &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM &
    &,ZDUM,ZDUM,ZDUM,ZDUM,ZSPNLT9,ZDUM,ZDUM,ZDUM &
-   &,ZDUM,ZDUM,ZDUM )
+   &,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 ENDIF
 
 

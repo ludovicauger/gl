@@ -1,35 +1,35 @@
 SUBROUTINE APLPARSAD ( KIDIA , KFDIA , KLON , KTDIA , KLEV ,&
- &KSGST  , &
+ &KSGST  , KSTEP  ,&
 !---------------------------------------------------------------------
 ! - INPUT .
- &PAPHI5 , PAPRS5 , PAPHIF5, PAPRSF5, PDELP5 , PRDELP5, &
- &PU5    , PV5    , PT5    , PQ5    , PCVGQ5 , &
+ &PAPHI5 , PAPRS5 , PAPHIF5, PAPRSF5, PDELP5 , PRDELP5,&
+ &PU5    , PV5    , PT5    , PQ5    , PCVGQ5 ,&
 
- &PAPHI  , PAPRS  , PAPHIF , PAPRSF , PDELP  , PRDELP , &
+ &PAPHI  , PAPRS  , PAPHIF , PAPRSF , PDELP  , PRDELP ,&
  &PU     , PV     , PT     , PQ     , PCVGQ  ,&
  &PSNS   , PTS    , PQS    , PTS1   , PQS1   ,&
- &PGETRL , PITM   , PVEG   , PGZ0F  , PVRLAN , PVRLDI , &
+ &PGETRL , PITM   , PVEG   , PGZ0F  , PVRLAN , PVRLDI ,&
  &PALBF  , PEMISF , PMU0   , PGM    ,&
  &PAC    , PCOR   ,&
  &PRAB3C , PRAB3N , PRAB4C , PRAB4N , PRAB6C , PRAB6N ,&
  &PRAT1C , PRAT1N , PRAT2C , PRAT2N , PRAT3C , PRAT3N ,&
- &PRAT4C , PRAT4N , PRAT5C , PRAT5N ,           &
+ &PRAT4C , PRAT4N , PRAT5C , PRAT5N ,&
 ! - OUTPUT .                                       ,
  &PDIFCQ5, PDIFCS5, PDIFTQ5, PDIFTS5,&
- &PFCCQL5, PFCCQN5, PFCSQL5, PFCSQN5, &
+ &PFCCQL5, PFCCQN5, PFCSQL5, PFCSQN5,&
  &PFPLCL5, PFPLCN5, PFPLSL5, PFPLSN5, PFRSO5 , PFRTH5 ,&
  &PSTRCU5, PSTRCV5, PSTRDU5, PSTRDV5, PSTRTU5, PSTRTV5,&
  &PKTROV5, PKUROV5, PXTROV5, PXUROV5,&
  &PCDROV5, PCHROV5, PXDROV5, PXHROV5,&
 
  &PDIFCQ , PDIFCS , PDIFTQ , PDIFTS ,&
- &PFCCQL , PFCCQN , PFCSQL , PFCSQN , &
+ &PFCCQL , PFCCQN , PFCSQL , PFCSQN ,&
  &PFPLCL , PFPLCN , PFPLSL , PFPLSN , PFRSO  , PFRTH  ,&
  &PSTRCU , PSTRCV , PSTRDU , PSTRDV , PSTRTU , PSTRTV ,&
 ! - LOCK ARGUMENTS .
  &CDLOCK)
 
-!**** *APLPARSAD - ADJOINT OF CALLING THE SIMPLIFIED 
+!**** *APLPARSAD - ADJOINT OF CALLING THE SIMPLIFIED
 !                  PHYSICAL PARAMETRIZATIONS.
 
 !     Subject.
@@ -136,23 +136,23 @@ SUBROUTINE APLPARSAD ( KIDIA , KFDIA , KLON , KTDIA , KLEV ,&
 ! PAC       : COURTIS MATRIX FOR THERMAL RADIATION FOR CLEAR SKY
 ! PCOR      : CORRECTION FOR CLOUDINESS FOR THERMAL RADIATION
 
-! PRAB3C    : CLEAR-SKY PARALLEL/DIFFUSE REFLECTIVITY.  ---    
+! PRAB3C    : CLEAR-SKY PARALLEL/DIFFUSE REFLECTIVITY.  ---
 ! PRAB4C    : CLEAR-SKY DIFFUSE TRANSMISSIVITY.            | equivalent
 ! PRAB6C    : CLEAR-SKY DIFFUSE REFLECTIVITY.              | coefficients
-! PRAB3N    : CLOUDY PARALLEL/DIFFUSE REFLECTIVITY.        | from bottom 
-! PRAB4N    : CLOUDY DIFFUSE TRANSMISSIVITY.               | to given 
+! PRAB3N    : CLOUDY PARALLEL/DIFFUSE REFLECTIVITY.        | from bottom
+! PRAB4N    : CLOUDY DIFFUSE TRANSMISSIVITY.               | to given
 ! PRAB6N    : CLOUDY DIFFUSE REFLECTIVITY.              ---  level
 
 ! PRAT1C    : CLEAR-SKY PARALLEL TRANSMISSIVITY.        ---
-! PRAT2C    : CLEAR-SKY PARALLEL/DIFFUSE TRANSMISSIVITY.   | 
-! PRAT3C    : CLEAR-SKY PARALLEL/DIFFUSE REFLECTIVITY.     | 
+! PRAT2C    : CLEAR-SKY PARALLEL/DIFFUSE TRANSMISSIVITY.   |
+! PRAT3C    : CLEAR-SKY PARALLEL/DIFFUSE REFLECTIVITY.     |
 ! PRAT4C    : CLEAR-SKY DIFFUSE TRANSMISSIVITY.            | equivalent
 ! PRAT5C    : CLEAR-SKY DIFFUSE REFLECTIVITY.              | coefficients
-! PRAT1N    : CLOUDY PARALLEL TRANSMISSIVITY.              | from top 
-! PRAT2N    : CLOUDY PARALLEL/DIFFUSE TRANSMISSIVITY.      | to given 
+! PRAT1N    : CLOUDY PARALLEL TRANSMISSIVITY.              | from top
+! PRAT2N    : CLOUDY PARALLEL/DIFFUSE TRANSMISSIVITY.      | to given
 ! PRAT3N    : CLOUDY PARALLEL/DIFFUSE REFLECTIVITY.        | level
 ! PRAT4N    : CLOUDY DIFFUSE TRANSMISSIVITY.               |
-! PRAT5N    : CLOUDY DIFFUSE REFLECTIVITY.              ---   
+! PRAT5N    : CLOUDY DIFFUSE REFLECTIVITY.              ---
 
 
 !-----------------------------------------------------------------------
@@ -229,7 +229,7 @@ SUBROUTINE APLPARSAD ( KIDIA , KFDIA , KLON , KTDIA , KLEV ,&
 !     Methode.
 !     --------
 !     - ADJOINT OF THE INITIALIZATION OF THE PHYSICAL FLUXES.
-!     - CALL THE ADJOINT OF PHYSICS SUBROUTINES OF SIMPLIFIED 
+!     - CALL THE ADJOINT OF PHYSICS SUBROUTINES OF SIMPLIFIED
 !       PHYSICAL PARAMETRIZATIONS.
 
 !     Author.
@@ -265,6 +265,7 @@ INTEGER_M :: KIDIA
 INTEGER_M :: KLEV
 INTEGER_M :: KLON
 INTEGER_M :: KSGST
+INTEGER_M :: KSTEP
 INTEGER_M :: KTDIA
 
 
@@ -282,7 +283,7 @@ REAL_B :: PDELP(KLON,KLEV)  , PRDELP(KLON,KLEV)
 REAL_B :: PU(KLON,KLEV), PV(KLON,KLEV), PT(KLON,KLEV), PQ(KLON,KLEV)
 REAL_B :: PCVGQ(KLON,KLEV)
 
-REAL_B :: PAC(KLON,(KLEV+1)*(KLEV+1))
+REAL_B :: PAC(KLEV+1,KLEV+1)
 REAL_B :: PCOR(KLON,KLEV)
 
 REAL_B :: PRAB3C(KLON,KLEV),PRAB3N(KLON,KLEV),PRAB4C(KLON,KLEV)&
@@ -390,7 +391,7 @@ REAL_B :: ZNTS(KLON)
 REAL_B :: ZFPLC5(KLON,0:KLEV)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IJN, JLEV, JLON, JSG
+INTEGER_M :: IJN, JLEV, JLON
 
 !     LOCAL REAL SCALARS
 REAL_B :: Z0CR, Z0CRIW
@@ -405,49 +406,39 @@ IF(CDLOCK /= 'PARSAD ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 !*
 !**
 !     -------------------------------------------------------------------
-!     0. 1 - Some initialization and set variables to zero in the case of 
+!     0. 1 - Some initialization and set variables to zero in the case of
 !            of non-calling parametrizations.
 !     -------------------------------------------------------------------
 
 IJN=KLON
 
-DO JLEV = 0, KLEV
-  DO JLON = KIDIA,KFDIA
-    PDIFCQ5(JLON,JLEV) = _ZERO_
-    PDIFCS5(JLON,JLEV) = _ZERO_
-    PDIFTS5(JLON,JLEV) = _ZERO_
+PDIFCQ5(:,:) = _ZERO_
+PDIFCS5(:,:) = _ZERO_
+PDIFTS5(:,:) = _ZERO_
 
-    IF (.NOT.(LVDIFSP.AND.LCVRASP )) THEN
-      PDIFTQ5(JLON,JLEV) = _ZERO_
-    ENDIF
-    IF (.NOT.(LRAYSP.AND.LCVRASP)) THEN
-      PFPLCL5(JLON,JLEV) = _ZERO_
-      PFPLCN5(JLON,JLEV) = _ZERO_
-    ENDIF
+IF (.NOT.(LVDIFSP.AND.LCVRASP )) THEN
+  PDIFTQ5(:,:) = _ZERO_
+ENDIF
+IF (.NOT.(LRAYSP.AND.LCVRASP)) THEN
+  PFPLCL5(:,:) = _ZERO_
+  PFPLCN5(:,:) = _ZERO_
+ENDIF
 
-    PFPLSL5(JLON,JLEV) = _ZERO_
-    PFPLSN5(JLON,JLEV) = _ZERO_
-    PFCCQN5(JLON,JLEV) = _ZERO_
-    PFCCQL5(JLON,JLEV) = _ZERO_
-    PFCSQN5(JLON,JLEV) = _ZERO_
-    PFCSQL5(JLON,JLEV) = _ZERO_
-    PSTRCU5(JLON,JLEV) = _ZERO_
-    PSTRCV5(JLON,JLEV) = _ZERO_
-    PSTRDU5(JLON,JLEV) = _ZERO_
-    PSTRDV5(JLON,JLEV) = _ZERO_
-    PSTRTU5(JLON,JLEV) = _ZERO_
-    PSTRTV5(JLON,JLEV) = _ZERO_
-  ENDDO
-ENDDO
+PFPLSL5(:,:) = _ZERO_
+PFPLSN5(:,:) = _ZERO_
+PFCCQN5(:,:) = _ZERO_
+PFCCQL5(:,:) = _ZERO_
+PFCSQN5(:,:) = _ZERO_
+PFCSQL5(:,:) = _ZERO_
+PSTRCU5(:,:) = _ZERO_
+PSTRCV5(:,:) = _ZERO_
+PSTRDU5(:,:) = _ZERO_
+PSTRDV5(:,:) = _ZERO_
+PSTRTU5(:,:) = _ZERO_
+PSTRTV5(:,:) = _ZERO_
 
-DO JSG  = 1, KSGST+1
-  DO JLEV = 0, KLEV
-    DO JLON = KIDIA,KFDIA
-      PFRSO5(JLON,JLEV,JSG) = _ZERO_
-      PFRTH5(JLON,JLEV,JSG) = _ZERO_
-    ENDDO
-  ENDDO
-ENDDO
+PFRSO5(:,:,:) = _ZERO_
+PFRTH5(:,:,:) = _ZERO_
 
 !*
 !     -------------------------------------------------------------------
@@ -480,8 +471,8 @@ ENDDO
 !            scheme
 !     ------------------------------------------------------------------
 
-!        If (LCVRASP and LVDIFSP) then the multiplication of dynamic 
-!        tendency of q by correction factor of local resolution of 
+!        If (LCVRASP and LVDIFSP) then the multiplication of dynamic
+!        tendency of q by correction factor of local resolution of
 !        the model and by argument of the evaporation of the surface
 !        is already done in APLPARSADT
 
@@ -501,28 +492,22 @@ ENDIF
 !     INITIALIZATION OF THE LOCAL VARIABLES
 
 
-DO JLEV = 0, KLEV
-  DO JLON = KIDIA,KFDIA
-    ZKTROV(JLON,JLEV) = _ZERO_
-    ZKUROV(JLON,JLEV) = _ZERO_
-    ZXTROV(JLON,JLEV) = _ZERO_
-    ZXUROV(JLON,JLEV) = _ZERO_
-    ZFPLC (JLON,JLEV) = _ZERO_
-  ENDDO
-ENDDO
+ZKTROV(:,:) = _ZERO_
+ZKUROV(:,:) = _ZERO_
+ZXTROV(:,:) = _ZERO_
+ZXUROV(:,:) = _ZERO_
+ZFPLC (:,:) = _ZERO_
 
-DO JLON = KIDIA,KFDIA
-  ZCDROV(JLON)= _ZERO_
-  ZCHROV(JLON)= _ZERO_
-  ZXDROV(JLON)= _ZERO_
-  ZXHROV(JLON)= _ZERO_
-  ZFCLL(JLON) = _ZERO_
-  ZFCLN(JLON) = _ZERO_
-  ZFCS(JLON)  = _ZERO_
-  ZFEVL(JLON) = _ZERO_
-  ZFEVN(JLON) = _ZERO_
-  ZLHS(JLON)  = _ZERO_
-ENDDO
+ZCDROV(:)= _ZERO_
+ZCHROV(:)= _ZERO_
+ZXDROV(:)= _ZERO_
+ZXHROV(:)= _ZERO_
+ZFCLL(:) = _ZERO_
+ZFCLN(:) = _ZERO_
+ZFCS(:)  = _ZERO_
+ZFEVL(:) = _ZERO_
+ZFEVN(:) = _ZERO_
+ZLHS(:)  = _ZERO_
 
 !*
 !     ------------------------------------------------------------------
@@ -531,7 +516,7 @@ ENDDO
 !             CONDENSATION)
 !     ------------------------------------------------------------------
 
-!      - IF IT IS NOT LIQUID WATER, THEN 
+!      - IF IT IS NOT LIQUID WATER, THEN
 !                   THE FLUX OF CONDENSATION = THE FLUX OF PRECIPITATION
 
 IF (.NOT.LCONDWT) THEN
@@ -575,7 +560,7 @@ IF (LRAYSP) THEN
    &PAC,PCOR,&
    &PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,&
    &PRAT1C,PRAT1N,PRAT2C,PRAT2N,PRAT3C,PRAT3N,&
-   &PRAT4C,PRAT4N,PRAT5C,PRAT5N,           &
+   &PRAT4C,PRAT4N,PRAT5C,PRAT5N,&
    &PFRSO5,PFRTH5,&
    &PFRSO,PFRTH,'RADSAD ')
 
@@ -655,7 +640,7 @@ ENDIF
 
 !*
 !     ------------------------------------------------------------------
-!     III - COMPUTATION OF VERTICAL TURBULENT EXCHANGE COEFFICIENTS 
+!     III - COMPUTATION OF VERTICAL TURBULENT EXCHANGE COEFFICIENTS
 !           AND SURFACE EXCHANGE COEFFICIENTS AND COMPUTATION OF
 !           VERTICAL TURBULENT DIFFUSION
 !     ------------------------------------------------------------------
@@ -684,7 +669,7 @@ IF ( LVDIFSP) THEN
    &PQS,PTS,ZGZ0,&
    &PKTROV5,PKUROV5,PXTROV5,PXUROV5,&
    &ZKTROV,ZKUROV,ZXTROV,ZXUROV,&
-   &PCDROV5,PCHROV5,PXDROV5,PXHROV5, &
+   &PCDROV5,PCHROV5,PXDROV5,PXHROV5,&
    &ZCDROV,ZCHROV,ZXDROV,ZXHROV,'TSECAD ' )
 
 ENDIF
@@ -695,46 +680,34 @@ ENDIF
 !         PARAMETRIZATIONS.
 !     ------------------------------------------------------------------
 
-DO JLEV = 0, KLEV
-  DO JLON = KIDIA,KFDIA
-    PDIFCQ(JLON,JLEV) = _ZERO_
-    PDIFCS(JLON,JLEV) = _ZERO_
-    PDIFTQ(JLON,JLEV) = _ZERO_
-    PDIFTS(JLON,JLEV) = _ZERO_
-    PFPLCL(JLON,JLEV) = _ZERO_
-    PFPLCN(JLON,JLEV) = _ZERO_
-    PFPLSL(JLON,JLEV) = _ZERO_
-    PFPLSN(JLON,JLEV) = _ZERO_
-    PFCCQN(JLON,JLEV) = _ZERO_
-    PFCCQL(JLON,JLEV) = _ZERO_
-    PFCSQN(JLON,JLEV) = _ZERO_
-    PFCSQL(JLON,JLEV) = _ZERO_
-    PSTRCU(JLON,JLEV) = _ZERO_
-    PSTRCV(JLON,JLEV) = _ZERO_
-    PSTRDU(JLON,JLEV) = _ZERO_
-    PSTRDV(JLON,JLEV) = _ZERO_
-    PSTRTU(JLON,JLEV) = _ZERO_
-    PSTRTV(JLON,JLEV) = _ZERO_
-  ENDDO
-ENDDO
+PDIFCQ(:,:) = _ZERO_
+PDIFCS(:,:) = _ZERO_
+PDIFTQ(:,:) = _ZERO_
+PDIFTS(:,:) = _ZERO_
+PFPLCL(:,:) = _ZERO_
+PFPLCN(:,:) = _ZERO_
+PFPLSL(:,:) = _ZERO_
+PFPLSN(:,:) = _ZERO_
+PFCCQN(:,:) = _ZERO_
+PFCCQL(:,:) = _ZERO_
+PFCSQN(:,:) = _ZERO_
+PFCSQL(:,:) = _ZERO_
+PSTRCU(:,:) = _ZERO_
+PSTRCV(:,:) = _ZERO_
+PSTRDU(:,:) = _ZERO_
+PSTRDV(:,:) = _ZERO_
+PSTRTU(:,:) = _ZERO_
+PSTRTV(:,:) = _ZERO_
 
-DO JSG  = 1, KSGST+1
-  DO JLEV = 0, KLEV
-    DO JLON = KIDIA,KFDIA
-      PFRSO(JLON,JLEV,JSG) = _ZERO_
-      PFRTH(JLON,JLEV,JSG) = _ZERO_
-    ENDDO
-  ENDDO
-ENDDO
+PFRSO(:,:,:) = _ZERO_
+PFRTH(:,:,:) = _ZERO_
 
-DO JLON = KIDIA,KFDIA
-  ZFCLL(JLON) = _ZERO_
-  ZFCLN(JLON) = _ZERO_
-  ZFCS(JLON)  = _ZERO_
-  ZFEVL(JLON) = _ZERO_
-  ZFEVN(JLON) = _ZERO_
-  ZLHS(JLON)  = _ZERO_
-ENDDO
+ZFCLL(:) = _ZERO_
+ZFCLN(:) = _ZERO_
+ZFCS(:)  = _ZERO_
+ZFEVL(:) = _ZERO_
+ZFEVN(:) = _ZERO_
+ZLHS(:)  = _ZERO_
 
 !*
 !     ------------------------------------------------------------------

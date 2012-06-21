@@ -29,6 +29,7 @@ USE YOMGRB   , ONLY : NGRBZ    ,NGRBT    ,NGRBU    ,NGRBV    ,&
             &NGRBTSN  ,NGRBCSF  ,NGRBLSF  ,NGRB241  ,NGRB242  ,&
             &NGRBFAL  ,NGRBFSR  ,NGRBFLSR ,NGRBCLWC ,NGRBCIWC ,&
             &NGRBCC   ,NGRB249
+USE YOMFA    , ONLY : NBITPG   ,NBITCS
 
 #ifdef DOC
 
@@ -77,6 +78,7 @@ USE YOMGRB   , ONLY : NGRBZ    ,NGRBT    ,NGRBU    ,NGRBV    ,&
 !        R. El Khatib : 98-04-06 simplifications
 !        D. Giard     : 99-03-15 superficial frozen water
 !        J.M. Piriou  : 99-04-19 Moon radiation.
+!        D. Paradis   : 99-07-27 Introduce NBITPG and NBITCS use
 !     ------------------------------------------------------------------
 #endif
 
@@ -94,8 +96,8 @@ INTEGER_M :: I, JJ, JVAR
 DO JJ=1, JPOS3DF
   CNAM3DS(JJ)=' '
   MNAM3DS(JJ)=-99999
-  NBIT3DS(JJ)=24
-  NCSP3DS(JJ)=24
+  NBIT3DS(JJ)=NBITPG
+  NCSP3DS(JJ)=NBITCS
 ENDDO
 
 I=JPOSSCVA
@@ -248,8 +250,8 @@ ENDDO
 DO JJ=1, JPOS2DF
   CNAM2DS(JJ)=' '
   MNAM2DS(JJ)=-99999
-  NBIT2DS(JJ)=24
-  NCSP2DS(JJ)=24
+  NBIT2DS(JJ)=NBITPG
+  NCSP2DS(JJ)=NBITCS
 ENDDO
 
 CNAM2DS( 1)=CNSP   ; MNAM2DS( 1)=NGRBSP
@@ -301,7 +303,7 @@ ENDDO
 DO JJ=1, JPOSPHY
   CNAMPDS(JJ)=' '
   MNAMPDS(JJ)=-9999
-  NBITPDS(JJ)=24
+  NBITPDS(JJ)=NBITPG
 ENDDO
 
 CNAMPDS(  1)=CNLSM  ; NBITPDS(  1)=NBLSM   ; MNAMPDS(  1)=NGRBLSM
@@ -440,7 +442,7 @@ ENDDO
 
 DO JJ=1, JPOSCFU
   CNAMCDS(JJ)=' '
-  NBITCDS(JJ)=24
+  NBITCDS(JJ)=NBITPG
 ENDDO
 
 CNAMCDS( 1)=CNCLSP ; NBITCDS( 1)=NBCLSP
@@ -511,7 +513,7 @@ ENDDO
 
 DO JJ=1, JPOSXFU
   CNAMXDS(JJ)=' '
-  NBITXDS(JJ)=24
+  NBITXDS(JJ)=NBITPG
 ENDDO
 
 CNAMXDS( 1)=CNXTCC ; NBITXDS( 1)=NBXTCC

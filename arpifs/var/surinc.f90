@@ -36,13 +36,14 @@ SUBROUTINE SURINC
 !        Original : 93-01-29
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !        Modified by F. Rabier: 93-12-10 Possibility of writing trajectory
-!                               at lower resolution 
+!                               at lower resolution
 !        J.N. Thepaut: 94-08-04 Introduction of a switch to hard constrain the
-!                               humidity field to remain reasonable in the 
-!                               minimisation at lower resolution 
+!                               humidity field to remain reasonable in the
+!                               minimisation at lower resolution
 !        L. Isaksen:   95-06-06 Reordering of spectral arrays
 !        M. Fisher:    96-08-01 Make I/O optional
 !        A. Horanyi:   92-11-03 3DVAR ALADIN
+!        M. Torki  :   99-04-16 Option to use Multi-incremental
 !     --------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -57,6 +58,7 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMRINC  , ONLY : NTLMAX   ,NTLEFRE  ,NTLPEC2G  ,NTLPLEN  ,&
             &LNEGHYP  ,LIORINC  ,QNLMINQ  ,QNLCURV
 
+USE YOMVAR   , ONLY : LMULTINC
 
 IMPLICIT NONE
 
@@ -73,7 +75,9 @@ INTEGER_M :: INSM, JM
 
 !        1.1 Set implicit default values
 
-NTLMAX=NSMAX
+IF (.NOT.LMULTINC) THEN
+  NTLMAX=NSMAX
+ENDIF
 LNEGHYP=.FALSE.
 QNLMINQ=1.0E-7_JPRB
 QNLCURV=2.0E+6_JPRB

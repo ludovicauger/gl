@@ -1,4 +1,6 @@
-SUBROUTINE SC2CGAPTC(KRAB3C,KRAB4C,KRAB6C,KRAB3N,KRAB4N,KRAB6N &
+SUBROUTINE SC2CGAPTC(LDRCOEF,LDIORC &
+                    &,LDRETC,LDWRTC,LDRETCFOU,LDWRTCFOU &
+                    &,KRAB3C,KRAB4C,KRAB6C,KRAB3N,KRAB4N,KRAB6N &
                     &,KRAT1C,KRAT2C,KRAT3C,KRAT4C,KRAT5C &
                     &,KRAT1N,KRAT2N,KRAT3N,KRAT4N,KRAT5N &
                     &,KCOR,KAC &
@@ -24,6 +26,14 @@ USE YOMDIM   , ONLY : NFLEVG
 
 !        Explicit arguments : 
 !        --------------------  
+!          INPUT:
+!           LDRCOEF    - write out and read the g.p. radiation coefs in file.
+!           LDIORC     - write out and read the g.p. radiation coefs in-core.
+!           LDRETC     - read the spectral radiation coefs in file.
+!           LDWRTC     - write the spectral radiation coefs in file.
+!           LDRETCFOU  - read the Fourier radiation coefs in file.
+!           LDWRTCFOU  - write the Fourier radiation coefs in file.
+
 !          OUTPUT: 
 !           KRAB3C  -  pointer to clear-sky parallel/diffuse reflectivity on 
 !                      layers
@@ -81,7 +91,7 @@ USE YOMDIM   , ONLY : NFLEVG
 !     Externals.
 !     ----------
 !       None.
-!       Called by SCAN2M (in cy14t4, will be called by FTINVH in cy15).
+!       Called by SCAN2M(SM/DM/AD/TL)
 
 !     Reference.
 !     ----------
@@ -94,23 +104,53 @@ USE YOMDIM   , ONLY : NFLEVG
 !     Modifications.
 !     --------------
 !        Original : 96-09-03
+!        Modified 99-07-08 by K. YESSAD:
+!         - setup pointers first to 1 like in 'suslb' to avoid
+!           uninitialised values.
+!         - enter in this routine the tests on L(RE/WR)TC(FOU) which
+!           were previously in scan2m(sm/dm/ad/tl).
 !     ------------------------------------------------------------------
 #endif
 
 
 IMPLICIT NONE
 
+! INPUT:
+LOGICAL,INTENT(IN) :: LDRCOEF,LDIORC,LDRETC,LDWRTC,LDRETCFOU,LDWRTCFOU
 
-!     OUTPUT:
+! OUTPUT:
 INTEGER_M,INTENT(OUT) :: KRAB3C,KRAB4C,KRAB6C,KRAB3N,KRAB4N,KRAB6N
 INTEGER_M,INTENT(OUT) :: KRAT1C,KRAT2C,KRAT3C,KRAT4C,KRAT5C
 INTEGER_M,INTENT(OUT) :: KRAT1N,KRAT2N,KRAT3N,KRAT4N,KRAT5N
 INTEGER_M,INTENT(OUT) :: KCOR,KAC,KFIELDS
 
-!     LOCAL INTEGER SCALARS
+! LOCAL INTEGER SCALARS
 INTEGER_M :: IPTR
 
+!     ------------------------------------------------------------------
 
+!*       0.    PRELIMINARY SET POINTERS TO 1 TO AVOID UNINITIALIZED VALUES.
+!              ------------------------------------------------------------
+
+KRAB3C=1
+KRAB4C=1
+KRAB6C=1
+KRAB3N=1
+KRAB4N=1
+KRAB6N=1
+KRAT1C=1
+KRAT2C=1
+KRAT3C=1
+KRAT4C=1
+KRAT5C=1
+KRAT1N=1
+KRAT2N=1
+KRAT3N=1
+KRAT4N=1
+KRAT5N=1
+KCOR=1
+KAC=1
+KFIELDS=0
 
 !     ------------------------------------------------------------------
 
@@ -119,118 +159,131 @@ INTEGER_M :: IPTR
 
 IPTR=1
 
+IF (LDRETC.OR.LDWRTC.OR.LDRETCFOU.OR.LDWRTCFOU.OR.LDRCOEF.OR.LDIORC) THEN
+
 !     1.01  Clear-sky parallel/diffuse reflectivity on layers (code 'RAB3C').
 !           Equivalent coefficients from bottom to given layer.
 
-KRAB3C=IPTR
-IPTR=IPTR+NFLEVG
+  KRAB3C=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.02  Clear-sky diffuse transmissivity on layers (code 'RAB4C').
 !           Equivalent coefficients from bottom to given layer.
 
-KRAB4C=IPTR
-IPTR=IPTR+NFLEVG
+  KRAB4C=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.03  Clear-sky diffuse reflectivity on layers (code 'RAB6C').
 !           Equivalent coefficients from bottom to given layer.
 
-KRAB6C=IPTR
-IPTR=IPTR+NFLEVG
+  KRAB6C=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.04  Cloudy parallel/diffuse reflectivity on layers (code 'RAB3N').
 !           Equivalent coefficients from bottom to given layer.
 
-KRAB3N=IPTR
-IPTR=IPTR+NFLEVG
+  KRAB3N=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.05  Cloudy diffuse transmissivity on layers (code 'RAB4N').
 !           Equivalent coefficients from bottom to given layer.
 
-KRAB4N=IPTR
-IPTR=IPTR+NFLEVG
+  KRAB4N=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.06  Cloudy diffuse reflectivity on layers (code 'RAB6N').
 !           Equivalent coefficients from bottom to given layer.
 
-KRAB6N=IPTR
-IPTR=IPTR+NFLEVG
+  KRAB6N=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.07  Clear-sky parallel transmissivity on layers (code 'RAT1C').
 !           Equivalent coefficients from top to given layer.
 
-KRAT1C=IPTR
-IPTR=IPTR+NFLEVG
+  KRAT1C=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.08  Clear-sky parallel/diffuse transmissivity on layers (code 'RAT2C').
 !           Equivalent coefficients from top to given layer.
 
-KRAT2C=IPTR
-IPTR=IPTR+NFLEVG
+  KRAT2C=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.09  Clear-sky parallel/diffuse reflectivity on layers (code 'RAT3C').
 !           Equivalent coefficients from top to given layer.
 
-KRAT3C=IPTR
-IPTR=IPTR+NFLEVG
+  KRAT3C=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.10  Clear-sky diffuse transmissivity on layers (code 'RAT4C').
 !           Equivalent coefficients from top to given layer.
 
-KRAT4C=IPTR
-IPTR=IPTR+NFLEVG
+  KRAT4C=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.11  Clear-sky diffuse reflectivity on layers (code 'RAT5C').
 !           Equivalent coefficients from top to given layer.
 
-KRAT5C=IPTR
-IPTR=IPTR+NFLEVG
+  KRAT5C=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.12  Cloudy parallel transmissivity on layers (code 'RAT1N').
 !           Equivalent coefficients from top to given layer.
 
-KRAT1N=IPTR
-IPTR=IPTR+NFLEVG
+  KRAT1N=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.13  Cloudy parallel/diffuse transmissivity on layers (code 'RAT2N').
 !           Equivalent coefficients from top to given layer.
 
-KRAT2N=IPTR
-IPTR=IPTR+NFLEVG
+  KRAT2N=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.14  Cloudy parallel/diffuse reflectivity on layers (code 'RAT3N').
 !           Equivalent coefficients from top to given layer.
 
-KRAT3N=IPTR
-IPTR=IPTR+NFLEVG
+  KRAT3N=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.15  Cloudy diffuse transmissivity on layers (code 'RAT4N').
 !           Equivalent coefficients from top to given layer.
 
-KRAT4N=IPTR
-IPTR=IPTR+NFLEVG
+  KRAT4N=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.16  Cloudy diffuse reflectivity on layers (code 'RAT5N').
 !           Equivalent coefficients from top to given layer.
 
-KRAT5N=IPTR
-IPTR=IPTR+NFLEVG
+  KRAT5N=IPTR
+  IPTR=IPTR+NFLEVG
 
 !     1.17  Correction for cloudiness for thermal radiation on layers
 !           (code 'COR').
 
-KCOR=IPTR
-IPTR=IPTR+NFLEVG
+  KCOR=IPTR
+  IPTR=IPTR+NFLEVG
+
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       2.    HALF LEVELS (INTERLAYERS) COEFFICIENTS.
 !              ---------------------------------------
 
+IF (LDRETC.OR.LDWRTC.OR.LDRETCFOU.OR.LDWRTCFOU.OR.LDRCOEF.OR.LDIORC) THEN
+
 !     2.01  Transmission coefficients matrix for thermal radiation
 !           for clear sky on interlayers (code 'AC').
 
-KAC=IPTR
-IPTR=IPTR+(NFLEVG+1)*(NFLEVG+1)
+  KAC=IPTR
+  IPTR=IPTR+(NFLEVG+1)*(NFLEVG+1)
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       3.    DEFINITE VALUE OF 'KFIELDS'.
+!              ----------------------------
 
 KFIELDS=IPTR-1
 

@@ -12,7 +12,7 @@ USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,&
             &NCXP     ,NVSF     ,NVCLIP
 USE YOMCT0   , ONLY : CNMEXP   ,NCONF
 USE YOMCST   , ONLY : RG       ,R
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NPOSSH   ,NINISH
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NPOSSH   ,NINISH   ,NULCL1
 USE YOMGEM   , ONLY : NLOENG   ,NHTYP    ,NBDYSZ   ,NSTAGP   ,NGPTOTG
 USE YOMLAP   , ONLY : NVALUE   ,NSPINDX  ,RLAPIN
 USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,&
@@ -23,20 +23,18 @@ USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,&
 USE YOMGRB   , ONLY : NGRBSWL1 ,NGRBSD   ,NGRBSDOR ,NGRBSWL2 ,&
             &NGRBSR   ,NGRBSWL3 ,NGRBSRC  ,NGRBSWL4
 USE YOMOP    , ONLY : CNMCA
-USE YOMMARS  , ONLY : JPFILN   ,CLFILN   ,IYY      ,IMM      ,&
-            &IDD      ,IHH      ,INN      ,ITUI     ,IP1      ,&
-            &IP2      ,ITRI
 USE YOMMSC   , ONLY : NINTLEN
-USE YOMPHY1  , ONLY : WSMX,WPMX
+USE YOMPHY1  , ONLY : WSMX     ,WPMX     ,RSMAX    ,NTVMER,  RD1,&
+            &RD2MER, GCONV
+USE YOMCLI   , ONLY : SARGN    ,SSABN, SDEPX
 
 #ifdef DOC
 
-! **** *CPREP1*  - Transform GRIB file to FA file (NCONF=901, 902)
+! **** *CPREP1*  - Transform GRIB file to FA file (NCONF=901)
 
 ! Purpose.
 ! --------
 ! 901 : GRIB file format
-! 902 : GRIB file format modified for transmission to METEO-FRANCE
 
 ! **   Interface.
 ! ----------
@@ -97,6 +95,14 @@ USE YOMPHY1  , ONLY : WSMX,WPMX
 !     debug an error in soil wetness computations.
 ! Modified 98-12-02 by P. Saez and J.M. Piriou:
 !     introduce 134 GRIB parameter (SURFACE PRESSURE).
+! Modified 99-03-01 (Patrick SAEZ *CNRM/GMAP*)
+!  - Cleaning on Conf. 902
+!  - Corrections date for year 2000
+!  - debug an error in Surface emissivity field
+!  - Remove YOMMARS
+! Modified 99-04-20 (Patrick SAEZ *CNRM/GMAP*)
+!  - Add ISBA fields
+!     Climatological values can be used by LLCLIM switch.
 ! -----------------------------------------------------------------
 #endif
 
@@ -105,27 +111,60 @@ IMPLICIT NONE
 
 
 
-#include "nammars.h"
+!     LOCAL INTEGER PARAMETERS
+INTEGER_M, PARAMETER:: JPFILN=10 ! max number of input GRIB files to be read
+INTEGER_M,PARAMETER :: JPSTOIA=4 ! maximum number of intermediate grid-point arrays to be stored.
+INTEGER_M,PARAMETER :: JPNTVMER=1 !valeur sur mer dans PIVEG (type de surface)
+INTEGER_M,PARAMETER :: JPNTVTER=3 !valeur sur terre dans PIVEG (type de surface)
 
-CHARACTER CLPREF*4,CLSUFF*16
+!     LOCAL REAL PARAMETERS
+REAL_B, PARAMETER   :: PPWSAT_CEP=0.472_JPRB ! Teneur en eau a la saturation au CEP
+REAL_B, PARAMETER   :: PPPSWL1=0.07_JPRB ! Reservoir superficiel du CEP
+REAL_B, PARAMETER   :: PPPSOL=1.5_JPRB ! Prodondeur pour SWL2 si LLCLIM=.false.
+! epaisseur des couches au CEP
+REAL_B, PARAMETER   :: PPZD1=0.07_JPRB
+REAL_B, PARAMETER   :: PPZD2=0.21_JPRB
+REAL_B, PARAMETER   :: PPZD3=0.72_JPRB
+REAL_B, PARAMETER   :: PPZD4=1.89_JPRB
+
 INTEGER_M :: IDATEF(11)
 INTEGER_M :: IGRIB(MAX(2*NSPEC,NDLON*(NDGLG+2)))
 INTEGER_M :: ISEC0(2),ISEC1(60),ISEC2(22+(NDGENG-NDGSAG+1))
 INTEGER_M :: ISEC3(2),ISEC4(42)
+INTEGER_M :: IDATEC(11) ! Date of climatological file if LLCLIM
+INTEGER_M :: IGRBS(JPSTOIA) ! grib codes of the stored fields.
+INTEGER_M :: IUCLIM,IDEB2,IFIN,IINDEX
+
 REAL_B :: ZGRBDAT(MAX(2*NSPEC,NDLON*(NDGLG+2)))
 REAL_B :: ZSEC2(10+2*(NFLEVG+1)),ZSEC3(2)
-REAL_B :: ZFASP(NSPEC2) ! Spectral data to write on FA file.
-REAL_B :: ZFASPS(NSPEC2) ! Spectral data to send/receive to reespe/speree.
-REAL_B :: ZFPDAT(NSEFRE) ! Spectral working array.
-REAL_B :: ZFAGG(NGPTOTG) ! Grid-point data to write on FA file.
-
-!     LOCAL INTEGER PARAMETERS
-INTEGER_M :: JPSTOIA
-
-PARAMETER(JPSTOIA=4) ! maximum number of intermediate grid-point arrays to be stored.
+REAL_B :: ZFASP(NSPEC2)    ! Spectral data to write on FA file.
+REAL_B :: ZFASPS(NSPEC2)   ! Spectral data to send/receive to reespe/speree.
+REAL_B :: ZFPDAT(NSEFRE)   ! Spectral working array.
+REAL_B :: ZFAGG(NGPTOTG)   ! Grid-point data to write on FA file.
 REAL_B :: ZFAGGA(NGPTOTG,JPSTOIA) ! Grid-point data to store.
-INTEGER_M :: IGRBS(JPSTOIA) ! grib codes of the stored fields.
-REAL_B :: ZFAGGS(NBDYSZ) ! Grid-point data to send/receive to reespe/speree.
+REAL_B :: ZFAGGS(NBDYSZ)   ! Grid-point data to send/receive to reespe/speree.
+REAL_B :: ZFACDST(NGPTOTG) ! store CDST to compute PROFTEMPERATURE
+REAL_B :: ZFASTL4(NGPTOTG) ! store STL4 to compute PROFTEMPERATURE
+REAL_B :: ZFALSM(NGPTOTG)  ! store Land/Sea Mask
+REAL_B :: ZFZ0G(NGPTOTG)   ! store SURFZ0.FOIS.G to compute SURFGZ0.THERM
+
+! Array used to compute SURFRESERV.EAU and PROFRESERV.EAU in ISBA scheme
+REAL_B :: ZFSWL1(NGPTOTG)  ! store SWL1
+REAL_B :: ZFSWL2(NGPTOTG)  ! store SWL2
+REAL_B :: ZFSWL3(NGPTOTG)  ! store SWL3
+REAL_B :: ZFSWL4(NGPTOTG)  ! store SWL4
+! Array used in argument to ACSOLW to find Wsat_isba (ZFALSM is also used)
+REAL_B :: ZFPARG(NGPTOTG)  ! store ARGILE
+REAL_B :: ZFPSAB(NGPTOTG)  ! store SABLE
+REAL_B :: ZFPIVEG(NGPTOTG) ! store TYPE DE SURFACE
+REAL_B :: ZFPD2(NGPTOTG)   ! store PD2 (SURFEPAIS.SOL)
+REAL_B :: ZFWSAT(NGPTOTG)  !  Wsat_isba
+! Work Array for ACSOLW()
+REAL_B :: ZFPWFC(NGPTOTG)  
+REAL_B :: ZFPWPMX(NGPTOTG) 
+REAL_B :: ZFPWSAT(NGPTOTG) 
+REAL_B :: ZFPWSMX(NGPTOTG) 
+REAL_B :: ZFPWWILT(NGPTOTG)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDATRT, IDATRTG, IDATRTS, IDONR, IDONRN,&
@@ -133,23 +172,58 @@ INTEGER_M :: IDATRT, IDATRTG, IDATRTS, IDONR, IDONRN,&
              &ILEVTY, ILONS, IMULTIGB, INBARI, INBARP, &
              &INDEX, INIVEAU, INTIMES, IOK, IPARAM, IREP, &
              &IREPRM, IRET, IWORD, JB, JC, JFILN, JFRE, &
-             &JGL, JGPTOTG, JI, JINDEX, JLON, JM, JN, JNM, &
-             &JSP, JSTOIA, JV
+             &JGL, JGPTOTG, JINDEX, JLON, JM, JN, JNM, &
+             &JSP, JSTOIA, JV, IIND
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LL160, LL161, LL162, LL3DMOD, LLFIRAR, LLGRB190,&
            &LLGRB191, LLGRB192, LLGRB193, LLGRIBLAF, &
-           &LLINPFS, LLOUTFS, LLOUTSPEC, LLSCAL, LLWRIF
+           &LLINPFS, LLOUTFS, LLOUTSPEC, LLSCAL, LLWRIF, &
+           &LLCLIM, LLLSM, LLCDST, LLSTL4, LLZ0, &
+           &LLSWL1, LLSWL2, LLSWL3, LLSWL4
 
 !     LOCAL CHARACTER SCALARS
-CHARACTER*8 :: CLFAFILN
+CHARACTER*80 :: CLFAFILN
+CHARACTER CLPREF*4,CLSUFF*16
+CHARACTER*200 CLFILN(JPFILN)
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZD1, ZD2, ZD3, ZD4, ZERR, ZGOL, ZMAX, ZMEA, ZMIN, ZSCALE, ZVAL
+REAL_B :: ZD1, ZD2, ZD3, ZD4, ZGOL, ZMAX, ZMEA, ZMIN, ZSCALE, ZVAL
 
+#include "nammars.h"
 
+! ** Array of fields to be simply done if LLCLIM
+CHARACTER(len=20), DIMENSION(11) :: CLLIB =&
+  & (/'SURFALBEDO          ',&
+  &   'SURFEMISSIVITE      ','SURFEPAIS.SOL       ','SURFZ0.FOIS.G       ',&
+  &   'SURFGZ0.THERM       ','SURFIND.FOLIAIRE    ','SURFIND.VEG.DOMI    ',&
+  &   'SURFPROP.ARGILE     ','SURFPROP.SABLE      ','SURFPROP.VEGETAT    ',&
+  &   'SURFRESI.STO.MIN    '/)
+
+! ** Structure pour les champs (constants) qui n'existent pas au CEP
+! (depend parfois du Land/Sea Mask)
+
+TYPE CHAMPSCST
+  CHARACTER(len=20) :: CLHAMP    ! Nom du champ
+  REAL              :: ZVALTERRE ! Valeur sur terre (ou globale)
+  REAL              :: ZVALMER   ! Valeur sur mer
+  LOGICAL           :: LLISLSM   ! .TRUE. si depend du LS Mask
+END TYPE CHAMPSCST
+
+TYPE(CHAMPSCST),DIMENSION(11) :: FIELDCST
 
 ! ** Initialization.
+FIELDCST(1)=CHAMPSCST('SURFRESERV.GLACE    ',0.,0.,.FALSE.)
+FIELDCST(2)=CHAMPSCST('PROFRESERV.GLACE    ',0.,0.,.FALSE.)
+FIELDCST(3)=CHAMPSCST('SURFRES.EVAPOTRA    ',1.,1.,.FALSE.)
+FIELDCST(4)=CHAMPSCST('SURFRESERV.INTER    ',0.,0.,.FALSE.)
+FIELDCST(5)=CHAMPSCST('SURFEMISSIVITE      ',0.96,0.,.FALSE.)
+FIELDCST(6)=CHAMPSCST('SURFEPAIS.SOL       ',1.5,REAL(RD2MER),.TRUE.)
+FIELDCST(7)=CHAMPSCST('SURFIND.FOLIAIRE    ',2.,0.,.TRUE.)
+FIELDCST(8)=CHAMPSCST('SURFIND.VEG.DOMI    ',3.,REAL(NTVMER),.TRUE.)
+FIELDCST(9)=CHAMPSCST('SURFPROP.ARGILE     ',30.,REAL(SARGN),.TRUE.)
+FIELDCST(10)=CHAMPSCST('SURFPROP.SABLE      ',45.,REAL(SSABN),.TRUE.)
+FIELDCST(11)=CHAMPSCST('SURFRESI.STO.MIN    ',150.,REAL(RSMAX),.TRUE.)
 
 LLFIRAR=.TRUE. ! .true. if first grib article read.
 LLGRB190=.FALSE. ! .true. if this GRIB code filed has been read from file.
@@ -157,6 +231,15 @@ LLGRB191=.FALSE.
 LLGRB192=.FALSE.
 LLGRB193=.FALSE.
 IGRBSN=0 ! number of intermediate grid-point arrays stored.
+LLCLIM=.FALSE. ! .true. if climatological file is used
+LLLSM=.FALSE.  ! .true. id Land/sea Mask is read
+LLCDST=.FALSE. ! to compute PROFTEMPERATURE whith CDST
+LLSTL4=.FALSE. ! to compute PROFTEMPERATURE whith STL4
+LLZ0=.FALSE.   ! to compute SURFGZ0.THERM whith SURFZ0.FOIS.G if read
+LLSWL1=.FALSE.
+LLSWL2=.FALSE.
+LLSWL3=.FALSE.
+LLSWL4=.FALSE.
 
 ! ** Read namelist.
 
@@ -197,15 +280,14 @@ DO JFILN=1,JPFILN
     WRITE(NULOUT,*) 'NFLEVG=',NFLEVG
     WRITE(NULOUT,*) 'NLOENG=',NLOENG
     WRITE(NULOUT,*) 'NGPTOTG=',NGPTOTG
+    WRITE(NULOUT,*) 'LLCLIM=',LLCLIM
 
     100 CONTINUE
 
 ! ** Read grib article.
 
     WRITE(NULOUT,*)'---------------------------------------------'
-    IF(NCONF == 902)THEN
-      READ(NINISH,END=200) ILONS,(IGRIB(JI),JI=1,ILONS)
-    ELSEIF(NCONF == 901)THEN
+    IF(NCONF == 901) THEN
       IRET=0
       CALL PBGRIB(NINISH,IGRIB,ILENBYT,ILONS,IRET)
       IF(IRET == 0) THEN
@@ -277,7 +359,7 @@ DO JFILN=1,JPFILN
 
 ! Initialize date.
 
-      IDATEF(1)=ISEC1(10)+1900
+      IDATEF(1)=100*(ISEC1(21)-1)+ISEC1(10)
       IDATEF(2)=ISEC1(11)
       IDATEF(3)=ISEC1(12)
       IDATEF(4)=ISEC1(13)
@@ -306,24 +388,35 @@ DO JFILN=1,JPFILN
        &,.TRUE.,.TRUE.,INTIMES,INBARP,INBARI,CNMCA)
       CALL LFIMST(IREP,NPOSSH,.FALSE.)
       CALL FANDAR(IREP,NPOSSH,IDATEF)
+
+! ** Read climatologies and check month
+
+      IF (LLCLIM) THEN
+        WRITE(UNIT=NULOUT,FMT='(A)')&
+        &' GRIDPOINT CLIMATOLOGIC INPUT DATA TO BE READ FROM FILE  '
+! Les controles de coherence entre fichier clim et ARP sont faits par OPENFA()
+        CALL OPENFA(10,IUCLIM,IDEB2,IFIN,IINDEX,IDATEC)
+
+! Initialize Constantes from YOMCLI
+        CALL VAL923(.TRUE.)
+      ENDIF
+
     ELSE
 
 ! This grib article is not the first read.
 ! We check now if its date is compatible
 ! with previous ones.
 
-      IF(ISEC1(10)+1900 /= IDATEF(1)&
+      IF((100*(ISEC1(21)-1)+ISEC1(10)).NE.IDATEF(1)&
        &.OR.ISEC1(11) /= IDATEF(2)&
        &.OR.ISEC1(12) /= IDATEF(3)&
        &.OR.ISEC1(13) /= IDATEF(4)&
        &.OR.ISEC1(14) /= IDATEF(5)) THEN
-        WRITE(NULOUT,*) 'CPREP1: DATE INCONSISTENCY!...'
+        WRITE(NULOUT,*) 'CPREP1: WARNING DATE INCONSISTENCY!'
         WRITE(NULOUT,*) 'isec1=',ISEC1
         WRITE(NULOUT,*) 'idatef=',IDATEF
       ENDIF
     ENDIF
-
-! ** Reorder arrays.
 
 ! Grib coding conventions values.
 
@@ -447,9 +540,83 @@ DO JFILN=1,JPFILN
       CLPREF='S'
       INIVEAU=ILEVEL
       CLSUFF='HUMI.SPECIFI'
+    ELSEIF(IPARAM.EQ.139) THEN
+
+! surface temperature.
+
+      LLOUTFS=.FALSE.
+      CLPREF='SURF'
+      INIVEAU=0
+      CLSUFF='TEMPERATURE '
+    ELSEIF(IPARAM.EQ.183) THEN
+
+! CDST.
+
+      LLOUTFS=.FALSE.
+      CLPREF='SURF'
+      INIVEAU=0
+      CLSUFF='CDST        '
+! Store DST to compute some fields at the end
+      LLCDST=.TRUE.
+      ZFACDST(1:NGPTOTG)=ZFAGG(1:NGPTOTG)
+
+    ELSEIF(IPARAM.EQ.236) THEN
+
+! STL4.
+
+      LLOUTFS=.FALSE.
+      CLPREF='SURF'
+      INIVEAU=0
+      CLSUFF='STL4        '
+! Store STL4 to compute some fields at the end
+      LLSTL4=.TRUE.
+      ZFASTL4(1:NGPTOTG)=ZFAGG(1:NGPTOTG)
+
+    ELSEIF(IPARAM.EQ.172) THEN
+
+! Land/Sea Mask.
+      LLOUTFS=.FALSE.
+      CLPREF='SURF'
+      INIVEAU=0
+      CLSUFF='IND.TERREMER'
+! Store LSM to compute some fields at the end
+      LLLSM=.TRUE.
+      ZFALSM(1:NGPTOTG)=ZFAGG(1:NGPTOTG)
+
+    ELSEIF(IPARAM.EQ.174) THEN
+
+! surface albedo.
+      IF (LLCLIM) THEN
+        LLWRIF=.FALSE.
+      ENDIF
+      LLOUTFS=.FALSE.
+      CLPREF='SURF'
+      INIVEAU=0
+      CLSUFF='ALBEDO      '
+    ELSEIF(IPARAM.EQ.199) THEN
+
+! surface prop.vegetat.
+      IF (LLCLIM) THEN
+        LLWRIF=.FALSE.
+      ENDIF
+      LLOUTFS=.FALSE.
+      CLPREF='SURF'
+      INIVEAU=0
+      CLSUFF='PROP.VEGETAT'
+    ELSEIF(IPARAM.EQ.173) THEN
+
+! surface Z0.FOIS.G.
+      IF (LLCLIM) THEN
+        LLWRIF=.FALSE.
+      ENDIF
+      LLOUTFS=.FALSE.
+      CLPREF='SURF'
+      INIVEAU=0
+      CLSUFF='Z0.FOIS.G'
+
     ELSEIF(IPARAM == 152.OR.IPARAM == 134) THEN
 
-! Log(surface pressure).
+! Log(surface pressure) OR surface pressure.
 
       CLPREF='SURF'
       INIVEAU=0
@@ -540,9 +707,18 @@ DO JFILN=1,JPFILN
       CLPREF='SURF'
       INIVEAU=0
       CLSUFF='ET.GEOPOTENT'
+    ELSE IF (IPARAM==NGRBSWL1) THEN
+      LLWRIF=.FALSE.
+    ELSE IF (IPARAM==NGRBSWL2) THEN
+      LLWRIF=.FALSE.
+    ELSE IF (IPARAM==NGRBSWL3) THEN
+      LLWRIF=.FALSE.
+    ELSE IF (IPARAM==NGRBSWL4) THEN
+      LLWRIF=.FALSE.
+
     ELSE
 
-! Look for surface fields.
+! Look for other surface fields.
 
       IOK=0
 
@@ -575,7 +751,6 @@ DO JFILN=1,JPFILN
       ENDDO
 
 ! veget.
-
       DO JC=1,NCSV
         DO JV=1,NVEG
           IF(CVEGET(JC,JV) /= ' '.AND.NVEGETGB(JC,JV) == IPARAM) THEN
@@ -584,10 +759,12 @@ DO JFILN=1,JPFILN
             CLPREF=CVEGET(JC,JV)(1:4)
             INIVEAU=0
             CLSUFF=CVEGET(JC,JV)(5:)
+            IF (LLCLIM) THEN
+              LLWRIF=.FALSE.
+            ENDIF
           ENDIF
         ENDDO
       ENDDO
-
 ! snowc.
 
       DO JC=1,NCSN
@@ -741,80 +918,15 @@ DO JFILN=1,JPFILN
 
 ! ** Odd scalings.
 
-    ZD1=0.07_JPRB
-    ZD2=0.21_JPRB
-    ZD3=0.72_JPRB
-    ZD4=1.89_JPRB
-    ZERR=-99999._JPRB
-    IF(IPARAM == NGRBSWL1) THEN
-      LLSCAL=.TRUE.
-      ZSCALE=WSMX/ZD1
-    ELSEIF(IPARAM == NGRBSD  ) THEN
+    IF(IPARAM == NGRBSD  ) THEN
       LLSCAL=.TRUE.
       ZSCALE=1000.0_JPRB
-    ELSEIF(IPARAM == NGRBSWL2) THEN
-      LLSCAL=.TRUE.
-      ZSCALE=WPMX/ZD1
     ELSEIF(IPARAM == NGRBSR  ) THEN
       LLSCAL=.TRUE.
       ZSCALE=RG
-    ELSEIF(IPARAM == NGRBSWL3) THEN
-      !
-      !
-      ! Le code n'est pas a ce jour compatible
-      ! Le code n'est pas a ce jour compatible
-      ! avec l'utilisation des reservoirs
-      ! avec l'utilisation des reservoirs
-      ! CEP > 2.
-      ! CEP > 2.
-      ! On met donc une valeur negative
-      ! On met donc une valeur negative
-      ! dans le reservoir de sortie en tant
-      ! dans le reservoir de sortie en tant
-      ! que garde-fou pour l'utilisateur.
-      ! que garde-fou pour l'utilisateur.
-      !
-      !
-      ! Ceci sera modifie lors de la prochaine
-      ! Ceci sera modifie lors de la prochaine
-      ! version C901 compatible avec le schema
-      ! version C901 compatible avec le schema
-      ! de sol ISBA.
-      ! de sol ISBA.
-      !
-      !
-      LLSCAL=.TRUE.
-      ZSCALE=ZERR/ZD1
     ELSEIF(IPARAM == NGRBSRC ) THEN
       LLSCAL=.TRUE.
       ZSCALE=1000.0_JPRB
-    ELSEIF(IPARAM == NGRBSWL4) THEN
-      !
-      !
-      ! Le code n'est pas a ce jour compatible
-      ! Le code n'est pas a ce jour compatible
-      ! avec l'utilisation des reservoirs
-      ! avec l'utilisation des reservoirs
-      ! CEP > 2.
-      ! CEP > 2.
-      ! On met donc une valeur negative
-      ! On met donc une valeur negative
-      ! dans le reservoir de sortie en tant
-      ! dans le reservoir de sortie en tant
-      ! que garde-fou pour l'utilisateur.
-      ! que garde-fou pour l'utilisateur.
-      !
-      !
-      ! Ceci sera modifie lors de la prochaine
-      ! Ceci sera modifie lors de la prochaine
-      ! version C901 compatible avec le schema
-      ! version C901 compatible avec le schema
-      ! de sol ISBA.
-      ! de sol ISBA.
-      !
-      !
-      LLSCAL=.TRUE.
-      ZSCALE=ZERR/ZD1
     ELSEIF(IPARAM == NGRBSDOR) THEN
       LLSCAL=.TRUE.
       ZSCALE=RG
@@ -879,8 +991,28 @@ DO JFILN=1,JPFILN
         WRITE(NULOUT,*) 'Write grid-point field param=',&
          &IPARAM,' ',CLPREF(1:4),INIVEAU,CLSUFF(1:16)
         CALL FAIENC(IREP,NPOSSH,CLPREF,INIVEAU,CLSUFF,ZFAGG,LLOUTFS)
+        IF (IPARAM.EQ.173.AND..NOT.LLCLIM) THEN
+          ZFZ0G(1:NGPTOTG)=ZFAGG(1:NGPTOTG)
+          LLZ0=.TRUE.
+        ENDIF
       ENDIF
-    ELSE
+
+!The field has not to be written on FA file.
+    ELSE IF (IPARAM==NGRBSWL1) THEN
+     ZFSWL1(1:NGPTOTG)=ZFAGG(1:NGPTOTG)
+     LLSWL1=.TRUE.
+    ELSE IF (IPARAM==NGRBSWL2) THEN
+     ZFSWL2(1:NGPTOTG)=ZFAGG(1:NGPTOTG)
+     LLSWL2=.TRUE.
+    ELSE IF (IPARAM==NGRBSWL3) THEN
+     ZFSWL3(1:NGPTOTG)=ZFAGG(1:NGPTOTG)
+     LLSWL3=.TRUE.
+    ELSE IF (IPARAM==NGRBSWL4) THEN
+     ZFSWL4(1:NGPTOTG)=ZFAGG(1:NGPTOTG)
+     LLSWL4=.TRUE.
+    ELSE IF (IPARAM /= 173.AND.IPARAM /= 174.AND.IPARAM /= 199) THEN
+! In this case,  surfz0.fois.g, surfalbedo and surfprop.vegetat are read
+! from climatological file and not stored. 
 
 ! The field has not to be written on FA file.
 ! It has to be stored in an intermediate array.
@@ -908,20 +1040,204 @@ DO JFILN=1,JPFILN
       CALL ABOR1('CPREP1: PROBLEM IN PBCLOSE')
     ENDIF
   ENDIF
+ENDDO   ! end of work on each GRIB file
+
+ IF (.NOT.LLLSM) THEN
+   CALL ABOR1('CPREP1: NO LAND/SEA MASK IN GRIB FILE')
+ ENDIF
+
+ IF (LLCLIM) THEN ! ** Working simply whith climatological fields
+   WRITE(NULOUT,*) 'COPY CLIMATOLOGICAL FIELDS FROM FILE'
+   INIVEAU=0
+   DO IIND=1,11
+    CLPREF=CLLIB(IIND)(1:4)
+    CLSUFF=CLLIB(IIND)(5:20)
+    CALL FACOCH(IREP,IUCLIM,NPOSSH,CLPREF,INIVEAU,CLSUFF)
+    WRITE(NULOUT,*) 'Write grid-point field '&
+    &,CLPREF(1:4),INIVEAU,CLSUFF(1:16)
+   ENDDO
+ ELSE
+   LLOUTFS=.FALSE.
+   INIVEAU=0
+   DO IIND=5,11
+    CLPREF=FIELDCST(IIND)%CLHAMP(1:4)
+    CLSUFF=FIELDCST(IIND)%CLHAMP(5:20)
+    IF (FIELDCST(IIND)%LLISLSM) THEN ! link whith Land/Sea Mask
+      DO JGPTOTG=1,NGPTOTG
+        IF (ZFALSM(JGPTOTG).GT.0.5) THEN
+          ZFAGG(JGPTOTG)=FIELDCST(IIND)%ZVALTERRE
+        ELSE
+          ZFAGG(JGPTOTG)=FIELDCST(IIND)%ZVALMER
+        ENDIF 
+      ENDDO
+      ZMIN=MIN(FIELDCST(IIND)%ZVALTERRE,FIELDCST(IIND)%ZVALMER)
+      ZMAX=MAX(FIELDCST(IIND)%ZVALTERRE,FIELDCST(IIND)%ZVALMER)
+    ELSE
+      ZVAL=FIELDCST(IIND)%ZVALTERRE
+      ZFAGG(1:NGPTOTG)=ZVAL
+      ZMIN=ZVAL
+      ZMAX=ZVAL
+    ENDIF
+    WRITE(NULOUT,*)'---------------------------------------------'
+    WRITE(NULOUT,*) FIELDCST(IIND)%CLHAMP ,' field'
+    WRITE(NULOUT,*) 'Min=',ZMIN,' Max=',ZMAX
+    CALL FAIENC(IREP,NPOSSH,CLPREF,INIVEAU,CLSUFF,ZFAGG,LLOUTFS)
+    WRITE(NULOUT,*) 'Write grid-point field '&
+&   ,CLPREF(1:4),INIVEAU,CLSUFF(1:16)
+
+!store ARGILE, SABLE, SURFEPAIS.SOL for ACSOLW (need to compute RESERV.EAU)
+    IF (FIELDCST(IIND)%CLHAMP=='SURFPROP.ARGILE     ') THEN
+      ZFPARG(1:NGPTOTG)=ZFAGG(1:NGPTOTG)
+    ELSE IF (FIELDCST(IIND)%CLHAMP=='SURFPROP.SABLE      ') THEN
+      ZFPSAB(1:NGPTOTG)=ZFAGG(1:NGPTOTG)
+    ELSE IF (FIELDCST(IIND)%CLHAMP=='SURFEPAIS.SOL       ') THEN
+      ZFPD2(1:NGPTOTG)=ZFAGG(1:NGPTOTG)
+    ENDIF 
+
+   ENDDO
+ ENDIF  ! OF (LLCLIM)
+
+! Les champs SURFRESERV.GLACE,PROFRESERV.GLACE,SURFRES.EVAPOTRA et
+!SURFRESERV.INTER n'existent pas en CLIM et sont codes independamment de LLCLIM.
+
+   LLOUTFS=.FALSE.
+   INIVEAU=0
+   DO IIND=1,4
+    CLPREF=FIELDCST(IIND)%CLHAMP(1:4)
+    CLSUFF=FIELDCST(IIND)%CLHAMP(5:20)
+    ZVAL=FIELDCST(IIND)%ZVALTERRE
+    ZFAGG(1:NGPTOTG)=ZVAL
+    ZMIN=ZVAL
+    ZMAX=ZVAL
+    WRITE(NULOUT,*)'---------------------------------------------'
+    WRITE(NULOUT,*) FIELDCST(IIND)%CLHAMP ,' field'
+    WRITE(NULOUT,*) 'Min=',ZMIN,' Max=',ZMAX
+    CALL FAIENC(IREP,NPOSSH,CLPREF,INIVEAU,CLSUFF,ZFAGG,LLOUTFS)
+    WRITE(NULOUT,*) 'Write grid-point field '&
+&   ,CLPREF(1:4),INIVEAU,CLSUFF(1:16)
+   ENDDO
+
+! ** Case of SURFGZ0.THERM
+ IF (.NOT.LLCLIM) THEN
+   IF (LLZ0) THEN
+     LLOUTFS=.FALSE.
+     INIVEAU=0
+     CLPREF='SURF'
+     CLSUFF='GZ0.THERM    '
+     DO JGPTOTG=1,NGPTOTG
+       IF (ZFALSM(JGPTOTG).GT.0.5) THEN
+         ZFAGG(JGPTOTG)=ZFZ0G(JGPTOTG)/10.0_JPRB
+       ELSE
+         ZFAGG(JGPTOTG)=ZFZ0G(JGPTOTG)
+       ENDIF 
+     ENDDO
+     ZMIN=MINVAL(ZFAGG(1:NGPTOTG))
+     ZMAX=MAXVAL(ZFAGG(1:NGPTOTG))
+     WRITE(NULOUT,*)'---------------------------------------------'
+     WRITE(NULOUT,*) 'SURFGZ0.THERM field'
+     WRITE(NULOUT,*) 'Min=',ZMIN,' Max=',ZMAX
+     CALL FAIENC(IREP,NPOSSH,CLPREF,INIVEAU,CLSUFF,ZFAGG,LLOUTFS)
+     WRITE(NULOUT,*) 'Write grid-point field '&
+     &,CLPREF(1:4),INIVEAU,CLSUFF(1:16)
+   ELSE
+     WRITE(NULOUT,*)&
+     &'SURFGZ0.THERM CANNOT BE COMPUTED BECAUSE SURFZ0.FOIS.G IS NOT'
+     CALL ABOR1('CPREP1 : ABOR1 CALLED')
+   ENDIF
+ ENDIF
+
+! ** Set ProftempeRATURE
+ IF (LLCDST.AND.LLSTL4) THEN ! PROFTEMPERATURE can be compute
+   ZFAGG=(ZFACDST + ZFASTL4) * 0.5
+   ZMIN=MINVAL(ZFAGG(1:NGPTOTG))
+   ZMAX=MAXVAL(ZFAGG(1:NGPTOTG))
+   LLOUTFS=.FALSE.
+   CLPREF='PROF'
+   INIVEAU=0
+   CLSUFF='TEMPERATURE '
+   CALL FAIENC(IREP,NPOSSH,CLPREF,INIVEAU,CLSUFF,ZFAGG,LLOUTFS)
+   WRITE(NULOUT,*)'---------------------------------------------'
+   WRITE(NULOUT,*) 'PROFTEMPERATURE field'
+   WRITE(NULOUT,*) 'Min=',ZMIN,' Max=',ZMAX
+   WRITE(NULOUT,*) 'Write grid-point field '&
+   &,CLPREF(1:4),INIVEAU,CLSUFF(1:16)
+ ELSE
+   WRITE(NULOUT,*)&
+   &'PROFTEMPERATURE CANNOT BE COMPUTED BECAUSE CDST OR STL4 IS NOT'
+   CALL ABOR1('CPREP1 : ABOR1 CALLED')
+ ENDIF
+
+
+! ** Set SURFRESERV.EAU and PROFRESERV.EAU
+
+IF (.NOT.LLSWL1.OR..NOT.LLSWL2.OR..NOT.LLSWL3.OR..NOT.LLSWL4) THEN
+     WRITE(NULOUT,*)&
+     &'RESERV.EAU NOT COMPUTED BECAUSE MISSING PARAMETERS IN GRIB FILE'
+     CALL ABOR1('CPREP1 : ABOR1 CALLED')
+ENDIF
+
+! Set ZFPIVEG
+DO JGPTOTG=1,NGPTOTG
+  IF (ZFALSM(JGPTOTG).GT.0.5) THEN
+    ZFPIVEG(JGPTOTG)=JPNTVTER
+  ELSE
+    ZFPIVEG(JGPTOTG)=JPNTVMER
+  ENDIF
 ENDDO
 
-! ** Set surface emissivity.
+IF (LLCLIM) THEN
+! Read ARGILE, SABLE, SURFEPAIS.SOL from climatological FILE if LLCLIM
+  CALL FACILE(IREP,IUCLIM,'SURF',0,'PROP.ARGILE',ZFPARG,.FALSE.)
+  CALL FACILE(IREP,IUCLIM,'SURF',0,'PROP.SABLE',ZFPSAB,.FALSE.)
+  CALL FACILE(IREP,IUCLIM,'SURF',0,'EPAIS.SOL',ZFPD2,.FALSE.)
+ENDIF
 
-WRITE(NULOUT,*) 'Surface emissivity field'
-ZVAL=0.995_JPRB
-ZFAGG(1:NGPTOTG)=ZVAL
-WRITE(NULOUT,*) 'Min=',ZVAL,' Max=',ZVAL
-LLOUTFS=.FALSE.
-CLPREF='SURF'
-INIVEAU=0
-CLSUFF='EMISSIVITE'
-CALL FAIENC(IREP,NPOSSH,CLPREF,INIVEAU,CLSUFF,ZFAGG,LLOUTFS)
-WRITE(NULOUT,*) 'Write grid-point field ',CLPREF(1:4),INIVEAU,CLSUFF(1:16)
+CALL ACSOLW(1,NGPTOTG,NGPTOTG,ZFPARG,ZFPD2,ZFALSM,ZFPIVEG,ZFPSAB,&
+            &.FALSE.,ZFPWFC,ZFPWPMX,ZFPWSAT,ZFPWSMX,ZFPWWILT,'ACSOLW ')
+
+!Compute SURFRESERV.EAU
+ZSCALE=1000.0_JPRB
+
+DO JGPTOTG=1,NGPTOTG
+  IF (ZFALSM(JGPTOTG).GT.0.5) THEN
+    ZFAGG(JGPTOTG)=((ZFSWL1(JGPTOTG)/PPPSWL1)*ZSCALE*RD1*ZFPWSAT(JGPTOTG))/ &
+                   &PPWSAT_CEP
+  ELSE
+    ZFAGG(JGPTOTG)=RD1*GCONV
+  ENDIF
+ENDDO
+
+ZMIN=MINVAL(ZFAGG(1:NGPTOTG))
+ZMAX=MAXVAL(ZFAGG(1:NGPTOTG))
+CALL FAIENC(IREP,NPOSSH,'SURF',0,'RESERV.EAU  ',ZFAGG,.FALSE.)
+WRITE(NULOUT,*)'---------------------------------------------'
+WRITE(NULOUT,*) 'SURFRESERV.EAU field'
+WRITE(NULOUT,*) 'Min=',ZMIN,' Max=',ZMAX
+WRITE(NULOUT,*) 'Write grid-point field '
+
+!Compute PROFRESERV.EAU
+DO JGPTOTG=1,NGPTOTG
+  IF (ZFALSM(JGPTOTG).GT.0.5) THEN
+    ZVAL=((ZFSWL1(JGPTOTG)*PPZD1/PPPSWL1) + &
+           &(ZFSWL2(JGPTOTG)*PPZD2/PPPSWL1) + &
+           &(ZFSWL3(JGPTOTG)*PPZD3/PPPSWL1) + &
+           &(ZFSWL4(JGPTOTG)*PPZD4/PPPSWL1)) / &
+           &(PPZD1+PPZD2+PPZD3+PPZD4)
+    ZFAGG(JGPTOTG)=(ZVAL*ZSCALE*ZFPD2(JGPTOTG)*ZFPWSAT(JGPTOTG))/ &
+                 &PPWSAT_CEP
+  ELSE
+    ZFAGG(JGPTOTG)=SDEPX*GCONV
+  ENDIF
+ENDDO
+
+ZMIN=MINVAL(ZFAGG(1:NGPTOTG))
+ZMAX=MAXVAL(ZFAGG(1:NGPTOTG))
+CALL FAIENC(IREP,NPOSSH,'PROF',0,'RESERV.EAU  ',ZFAGG,.FALSE.)
+WRITE(NULOUT,*)'---------------------------------------------'
+WRITE(NULOUT,*) 'PROFRESERV.EAU field'
+WRITE(NULOUT,*) 'Min=',ZMIN,' Max=',ZMAX
+WRITE(NULOUT,*) 'Write grid-point field '
+
 
 IF(LLGRB190.AND.LLGRB191.AND.LLGRB192.AND.LLGRB193) THEN
 
@@ -947,7 +1263,7 @@ IF(LLGRB190.AND.LLGRB191.AND.LLGRB192.AND.LLGRB193) THEN
     ENDIF
   ENDDO
   DO JGPTOTG=1,NGPTOTG
-    ZFAGG(JGPTOTG)=RG*SQRT(ZFAGG(JGPTOTG))
+    zFAGG(JGPTOTG)=RG*SQRT(ZFAGG(JGPTOTG))
   ENDDO
   ZMIN=MINVAL(ZFAGG(1:NGPTOTG))
   ZMAX=MAXVAL(ZFAGG(1:NGPTOTG))
@@ -964,6 +1280,9 @@ ENDIF
 
 CALL LFILAF(IREP,NPOSSH,.FALSE.)
 CALL FAIRME(IREP,NPOSSH,'UNKNOWN')
+IF (LLCLIM) THEN
+  CALL FAIRME(IREP,IUCLIM,'UNKNOWN')
+ENDIF
 
 RETURN
 END SUBROUTINE CPREP1

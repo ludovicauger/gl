@@ -50,6 +50,7 @@ SUBROUTINE FLTRG
 !        Mike Fisher    20:01:95  control TRJDIFS with LSUBFG
 !        L. Isaksen     06:06:95  reordering of spectral arrays
 !        E. Andersson   08:07:96  Fujitsu vectorisation
+!        D. Giard       19:07:99  LINITER moved from YOMNMIA to YOMINI
 
 !     ------------------------------------------------------------------
 
@@ -59,7 +60,8 @@ USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT
 USE YOMLAP   , ONLY : NASM0    ,MYMS
 USE YOMJG    , ONLY : LSUBFG   ,NFGGRAV  ,EPSBALM  ,EPSBALW
-USE YOMNMIA  , ONLY : NVMODJB  ,NVMODJBPP,LTIDEDG  ,LINITER  ,&
+USE YOMINI   , ONLY : LINITER
+USE YOMNMIA  , ONLY : NVMODJB  ,NVMODJBPP,LTIDEDG  ,&
             &LNPROJ   ,LRPROJ   ,LGPROJ   ,LFLTBAL  ,LIFILT
 USE YOMVRTL  , ONLY : LTLINT
 USE YOMMP    , ONLY : NUMVMOJB

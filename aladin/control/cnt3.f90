@@ -252,12 +252,12 @@ ELSE
    &.NOT.LSTABAL) THEN
     WRITE(NULOUT,*) ' FILTER OF INCREMENTS - LAM'
     WRITE(NULOUT,*) ' X before filtering'
-    CALL ESPNORMSM(0)
+    CALL SPNORM(0)
 !      filtering is not checked yet !!!!!!!
     WRITE(NULOUT,*) ' filtering not implemented yet!!!!'
     CALL EFLTRG
     WRITE(NULOUT,*) ' X after filtering'
-    CALL ESPNORMSM(0)
+    CALL SPNORM(0)
   ENDIF
 ENDIF
 

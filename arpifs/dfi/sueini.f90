@@ -7,7 +7,7 @@ USE YOMARG   , ONLY : NARGS
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LADJORO  ,LOBSC1   ,LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR
+USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR    ,LINITER
 
 #ifdef DOC
 
@@ -54,6 +54,7 @@ USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR
 !      D. Giard     : 96-01-18 initialization for boundary fields suppressed
 !      D. Giard     : 97-06-27 call to SUENMI suppressed
 !      D. Giard     : 98-09-16 change set-up through command line (no nmi)
+!      D. Giard     : 99-07-19 LINITER moved from YOMNMIA to YOMINI
 !     -------------------------------------------------------------------------
 #endif
 
@@ -69,6 +70,7 @@ IMPLICIT NONE
 NEINI=0
 LBIAS=.FALSE.
 LINCR=.FALSE.
+LINITER=.FALSE.
 
 !        1.2 Modify default values according to LECMWF
 

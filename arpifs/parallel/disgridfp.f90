@@ -1,0 +1,201 @@
+SUBROUTINE DISGRIDFP(PREAL,PREALL,KNF,KFPD1,&
+ &KFPRGPL,KFPRGPLX,KFPRGPIND,KFPRGPNUM,KNFL,KSTRIN)
+
+!**** *diwrgrfprev* - Routine to send and receive all distributed output
+!                  grid point fields for FULL-POS fields (reverse of diwrgrfp)
+
+!     Purpose.
+!     --------
+! Send and receive distributed output grid point fields from the required
+! processors, as specified on the NPRTRW distribution.
+
+! This routine is limited to the case NPRTRV = 1, and NPRTRW > 1
+! and contiguous field distribution
+!**   Interface.
+!     ----------
+!        *CALL* *diwrgrfprev*
+
+!        Explicit arguments :
+!        --------------------
+!        PREAL    : global grid point fields to be sent
+!        PREALL   : local grid point fields to receive
+!        KNF      : total number of fields
+!        KFPD1    : total number of gridpoints in PREAL
+!        KFPRGPL  : number of local gridpoints (for output distribution)
+!        KFPRGPLX : max. "
+!        KFPRGPIND(j,i): global point index of j-th point on i-th processor
+!        KFPRGPNUM: number of points on each processor (for output distrib.)
+!          (  KFPRGPL=KFPRGPNUM(MYPROC) )
+!        KNFL     : number of local fields (for input distribution)
+!        KSTRIN   : number of active processors on input distribution
+!                   (with contiguous field distribution!!!!)
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.   NONE.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!       G. Radnoti
+
+!     Modifications.
+!     --------------
+!        Original : 98-10
+!  Remark: contiguous field distribution is assumed on input!!
+! 1st proc: field1   ... fieldk
+! 2nd proc: fieldk+1 ... field2k
+!    ....
+
+!     ----------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMMP    , ONLY : MYPROC
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE YOMMPI   , ONLY : MREALT
+USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,NPRTRV
+
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFPD1
+INTEGER_M :: KFPRGPL
+INTEGER_M :: KFPRGPLX
+
+
+
+REAL_B :: PREAL(KFPD1,KNFL)
+REAL_B :: PREALL(KFPRGPL,KNF)
+INTEGER_M :: KFPRGPIND(KFPRGPLX,NPRTRW),KFPRGPNUM(NPRTRW)
+
+REAL_B :: ZFLD(KFPRGPLX,KNF)
+INTEGER_M :: IPARAM, IERR,JFLD
+INTEGER_M :: KNF,KNFL,KSTRIN
+INTEGER_M :: ISTA(KSTRIN)
+
+LOGICAL LLEXIST, LLGDONE, LLWAIT, LLWAITRECV(NPRTRW)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFLDSL, ILENB, ILENR, IMOD, INUMFI, IRCV,&
+             &ISENDER, ISTRIN, ISUM, ITAG, ITAGR, JA, JPOINT, &
+             &JPROC
+
+
+!   LLWAITRECV(kp) = true if i wait a message from proc kp
+!   -----------------------------------------------------------
+
+! ISTA: index of first field on each processor
+IFLDSL=KNF/KSTRIN
+IMOD=KNF-(IFLDSL*KSTRIN)
+ISUM=0
+DO JPROC=1,KSTRIN
+  ISTA(JPROC)=ISUM+1
+  ISUM=ISUM+IFLDSL+MIN(1,IMOD/JPROC)
+ENDDO
+
+IF( NPRTRV > 1 ) THEN
+  CALL ABOR1(' DIWRGRFP: NPRTRV IS GREATER THAN 1 ')
+ENDIF
+IF( NPRTRW < 2 ) THEN
+  CALL ABOR1(' DIWRGRFP: NPRTRW IS NOT GREATER THAN 1 ')
+ENDIF
+
+!     Send loop executed by all processors with KNFL > 0
+
+IF (KNFL > 0) THEN
+  DO JPROC=1,NPRTRW
+    IF (JPROC /= MYPROC) THEN
+      ZFLD(:,:)=_ZERO_
+      DO JFLD=1,KNFL
+        DO JPOINT=1,KFPRGPNUM(JPROC)
+          ZFLD(JPOINT,JFLD)=PREAL(KFPRGPIND(JPOINT,JPROC),JFLD)
+        ENDDO
+      ENDDO
+! I send a packet to processor JPROC, if he has something to receive
+      IF (KFPRGPNUM(JPROC) > 0) THEN
+        IPARAM =  250
+        ITAG = MTAGDISTGP+IPARAM*NPROC+MYPROC
+        CALL MPE_SEND(ZFLD,KFPRGPLX*KNFL,MREALT,JPROC,ITAG,0,0,0,IERR)
+        IF( IERR < 0 )THEN
+          CALL ABOR1(' DIWRGRFP: GG ERROR IN MPE_SEND')
+        ENDIF
+      ENDIF
+    ELSE
+! packet belongs to me
+      DO JPOINT=1,KFPRGPL
+        DO JFLD=1,KNFL
+          PREALL(JPOINT,ISTA(MYPROC)+JFLD-1)=&
+           &PREAL(KFPRGPIND(JPOINT,MYPROC),JFLD)
+        ENDDO
+      ENDDO
+    ENDIF
+  ENDDO
+ENDIF
+
+!     Receive loop executed only in Processor KSTRIN and only if
+!     I have something to receive
+
+IF (KFPRGPL > 0) THEN
+  LLGDONE=.FALSE.
+  LLWAITRECV=.TRUE.
+! from myself i dont want message
+  LLWAITRECV(MYPROC)=.FALSE.
+  DO WHILE (.NOT.LLGDONE)
+
+! if KSTRIN>KNF some input processors had no fields to send
+! ==> only ISTRIN=MIN(KSTRIN,KNF) processors will really send something
+
+    ISTRIN=MIN(KSTRIN,KNF)
+    LLGDONE=.TRUE.
+    DO JA=1,ISTRIN
+      IF (LLWAITRECV(JA)) THEN
+!              i will get INUMFI fields from processor JA
+        IF (JA < ISTRIN) THEN
+          INUMFI=ISTA(JA+1)-ISTA(JA)
+        ELSE
+          INUMFI=KNF-ISTA(JA)+1
+        ENDIF
+        IRCV = JA
+        IPARAM =  250
+        ITAG = MTAGDISTGP+IPARAM*NPROC+IRCV
+        LLWAIT = .FALSE.
+        CALL MPE_PROBE(IRCV,ITAG,0,LLWAIT,LLEXIST,IERR)
+        IF ( LLEXIST ) THEN
+          ZFLD = 0.E0_JPRB
+          ILENB=KFPRGPLX*INUMFI
+          CALL MPE_RECV(ZFLD,ILENB,MREALT,IRCV,ITAG,0,0,0,&
+           &ILENR,ISENDER,ITAGR,IERR)
+          IF ( IERR < 0 ) THEN
+            CALL ABOR1(' DIWRGRFP: GG ERROR IN MPE_RECV')
+          ENDIF
+          LLWAITRECV(JA)=.FALSE.
+! copy zfld to its right place
+          DO JFLD=1,INUMFI
+            DO JPOINT=1,KFPRGPL
+              PREALL(JPOINT,ISTA(JA)+JFLD-1)=ZFLD(JPOINT,JFLD)
+            ENDDO
+          ENDDO
+        ELSE
+! I still have to wait at least for one message
+          LLGDONE=.FALSE.
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDDO    ! loop while
+ENDIF
+RETURN
+END SUBROUTINE DISGRIDFP

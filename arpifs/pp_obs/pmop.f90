@@ -13,11 +13,11 @@ SUBROUTINE PMOP(PREF,POROG,PSOL,TPP,PTF)
 !     ----------
 !        *CALL* *PMOP(PREF,POROG,PSOL,TPP,PTF)*
 
-!        Explicit arguments :   PREF         : Standard pressure level   (input)
-!        --------------------   POROG        : Surface geopotentiel      (input)
-!                               PSOL         : Surface pressure          (input)
-!                               PTF(0:NFLEVG) : Temperature on full level (input)
-!                               PTT          : Post process temperature  (output
+!        Explicit arguments :  PREF          : Standard pressure level   (input)
+!        --------------------  POROG         : Surface geopotentiel      (input)
+!                              PSOL          : Surface pressure          (input)
+!                              PTF(0:NFLEVG) : Temperature on full level (input)
+!                              PTT           : Post process temperature  (output
 
 !        Implicit arguments :
 !        --------------------
@@ -27,7 +27,10 @@ SUBROUTINE PMOP(PREF,POROG,PSOL,TPP,PTF)
 
 !     Method.
 !     -------
-!        See documentation
+!        See documentation :
+!             Forecast of operationel forecast skill with the adjoint
+!             of a primitive equation model (MWR, Vol. 125, No 11 2984-2997)
+!
 
 !     Externals.         GPPREH  : Compute half level pressure
 !     ----------         GPXYB   :
@@ -47,7 +50,10 @@ SUBROUTINE PMOP(PREF,POROG,PSOL,TPP,PTF)
 
 !     Modifications.
 !     --------------
-!        Original : 94-09-30
+!        Original    : 94-09-30
+!        Y.Bouteloup : 97-10-15 Remplacement de PPT par PPT_OLD avec
+!                               les changements d'arguments adaptes
+
 !     ------------------------------------------------------------------
 
 
@@ -87,7 +93,7 @@ INTEGER_M :: ILEV, INPP
 LOGICAL :: LLEXTR
 
 !     LOCAL REAL SCALARS
-REAL_B :: ZT0, ZTSURF
+REAL_B :: ZT0, ZTSURF, ZLNPRES, ZR0
 
 
 ZPRESH(NFLEVG)=PSOL
@@ -107,7 +113,10 @@ CALL CTSTAR(1,1,1,PTF(NLEXTRAP),ZPRESH(NFLEVG),ZPRESF(NLEXTRAP)&
            &,POROG,ZTSURF,ZT0)
 
 
-!       On cherche le niveau immediatement dessous
+
+!       Looking for the level just below reference pressure
+
+
 
 ILEV=0
 200 ILEV=ILEV+1
@@ -135,13 +144,16 @@ ELSE
   ENDIF
   LLEXTR=.TRUE.
 ENDIF
-CALL PPT(1,1,1,NFLEVG,1,1,ILEVB,&
-               &PREF,POROG,LLBELO,LLBELS,LLBLOW,LLBLES,LLEXTR,&
-               &ZRXP,ZRXPD,ZTSURF,ZT0,&
+!
+!  The two variables ZLNPRES and ZR0 are dummy argument of PPT_OLD
+!  but they are not used inside the routine ! (very clean isn't it ?)
+!                
+ZLNPRES=0.
+ZR0=0.                 
+CALL PPT_OLD(1,1,1,NFLEVG,1,1,ILEVB,&
+               &PREF,ZLNPRES,LLBELO,LLBELS,LLBLOW,LLBLES,LLEXTR,&
+               &POROG,ZRXP,ZRXPD,ZTSURF,ZT0,ZR0,&
                &PTF,TPP)
-
-
+!
 RETURN
 END SUBROUTINE PMOP
-
-

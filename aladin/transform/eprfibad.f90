@@ -43,6 +43,7 @@ SUBROUTINE EPRFIBAD(LDIO,KFIELD,KSTAB,KLENB,KM,KMLOC,PFFT,PGPB,PBUF)
 !        Original : 95-07-27
 !        Modified : 96-08-12 A. Horanyi: rewrite transforms
 !                            according to ARPEGE (based on EPRFIB)
+!                   99-05-10 C. Fischer: debug e401 for Message Passing
 !     ------------------------------------------------------------------
 
 
@@ -100,7 +101,7 @@ ELSE   ! MESSAGE PASSING VERSION
     IJI = IJR+1
     DO JGL=1,NDGLG
       IPROC=NPROCL(JGL)
-      ISTAN=(NSTAGT1B(IPROC)+NPNTGTB1(KMLOC,JGL))*KFIELD
+      ISTAN=(NSTAGT1B(IPROC)+NPNTGTB1(KMLOC,JGL))*2*KFIELD
       PGPB(ISTAN+IJR) = PFFT(JGL,IJR)
       PGPB(ISTAN+IJI) = PFFT(JGL,IJI)
     ENDDO

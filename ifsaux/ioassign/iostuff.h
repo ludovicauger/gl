@@ -31,6 +31,10 @@
 
 #define strequ(s1,s2)   (strcmp(s1,s2) == 0)
 
+#ifdef CRAY
+#define valloc malloc
+#endif
+
 #define has_percent_sign(s)    (strchr(s,'%') != NULL)
 #define has_no_percent_sign(s) (strchr(s,'%') == NULL)
 
@@ -90,6 +94,7 @@ typedef struct iostat_t {
   IOtime t;
 } IOstat;
 
+#define NRES 1
 
 typedef struct iobin_t {
   char *true_name;    /* True name after conversion */
@@ -138,6 +143,7 @@ typedef struct iostuff_t {
   int blocksize;      /* Max. no. of words to pack in one go (specific to internal packing) */
 
   int concat;          /* Request for concatenation */
+  /* int reserved[NRES]; */ /* Reserved for future use */
 
   integer4 numbins;   /* No. of linked bins where data resides */
   IObin *bin;         /* Chained files */

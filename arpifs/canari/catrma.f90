@@ -1,9 +1,6 @@
 SUBROUTINE CATRMA (KTASK, KASELS, KOSELS, KNSELS, KNOUT,PCOVAR, PRESID, KNIV)
 !--------------------------------------------------------------------------
 !  DK CATRMA : Construction de la matrice du systeme lineaire
-!  ---------
-!  auteur        : MCP 10/90
-!  modifications : MCP 03/91, PB 05/91, VC 03/92, 08/94, Ph.C 04/96
 !--------------------------------------------------------------------------
 !  terme generique de la matrice :   RG(I,J) + CO(I,J)/SIGG(I)/SIGG(J)
 
@@ -53,7 +50,8 @@ SUBROUTINE CATRMA (KTASK, KASELS, KOSELS, KNSELS, KNOUT,PCOVAR, PRESID, KNIV)
 
 USE QAPABL   , ONLY : JPKZMA   ,JPNPM2
 USE QAPAVU   , ONLY : JPNVY    ,JPPYZ    ,JPPYT    ,JPPYU    ,&
-            &JPPYV    ,JPPYDZ   ,JPPYHU   ,JPPYST
+            &JPPYV    ,JPPYDZ   ,JPPYHU   ,JPPYST  ,JPPYU1   ,&
+            &JPPYV1   ,JPPYT2   ,JPPYH2  
 USE YOMCMHDR , ONLY : NCMBFL   ,NCMBRIL  ,NCMOTP   ,NCMOCH   ,&
             &NCMLAT   ,NCMLON
 USE YOMCMBDY , ONLY : NCMPRL   ,NCMOMF   ,NCMOER   ,NCMRER   ,&
@@ -61,7 +59,8 @@ USE YOMCMBDY , ONLY : NCMPRL   ,NCMOMF   ,NCMOER   ,NCMRER   ,&
 USE YOMCOCTP , ONLY : NSATOB   ,NTEMP    ,NPILOT   ,NSATEM
 USE YOMCT0   , ONLY : NTASKS
 USE QACOST   , ONLY : QPOHZ    ,QPOHUD   ,QPOSST   ,QRMU     ,&
-            &QRNU     ,QPOHHU   ,QPOVZ    ,QPOVH
+            &QRNU    ,QPOHHU   ,QPOVZ    ,QPOVH    ,QPOHT2   ,&
+            &QPOHH2  ,QPOVORBL ,QPODIVBL ,QNUBL    ,QKPBL 
 USE YOMOBA   , ONLY : ROBSAR
 USE YOMCST   , ONLY : RA
 
@@ -96,7 +95,7 @@ REAL_B :: ZCOSPX, ZCOSPY, ZH2DIV, ZH2HU, ZH2SST, ZH2Z,&
           &ZLAT, ZLATX, ZLON, ZLONX, ZMU, ZNU2, ZOB, &
           &ZPDZO7, ZPRESB, ZPRESS, ZPRUSS, ZRE, ZSIGB, &
           &ZSIGS, ZSINPX, ZSINPY, ZSINUS
-
+REAL_B :: ZH2T2, ZH2H2, ZH2VORBL, ZH2DIVBL, ZNU2BL, ZKPBL
 
 #include "fcobs.h"
 #include "qastat.h"
@@ -113,7 +112,7 @@ REAL_B :: ZCOSPX, ZCOSPY, ZH2DIV, ZH2HU, ZH2SST, ZH2Z,&
 
 DO JX = 1 , KNOUT
   DO JY = 1 , KNOUT
-    PCOVAR(JY,JX)= _ZERO_
+    PCOVAR(JY,JX) = _ZERO_
     ZDIST2(JY,JX) = _ZERO_
   ENDDO
 ENDDO
@@ -135,7 +134,14 @@ ZKZ    = QPOVZ(INIV,KTASK)
 ZKH    = QPOVH(INIV,KTASK)
 ZNU2   = QRNU(IIV,KTASK)**2
 ZMU    = QRMU(IIV,KTASK)
-!-deb (voir cycle 8)
+
+ZH2T2  = QPOHT2(KTASK) ** 2
+ZH2H2  = QPOHH2(KTASK) ** 2
+ZH2VORBL = QPOVORBL(KTASK) ** 2
+ZH2DIVBL = QPODIVBL(KTASK) ** 2
+ZNU2BL    = QNUBL(KTASK) ** 2
+ZKPBL    = QKPBL(KTASK)
+
 ZKZO5 = ZKZ * _TWO_
 ZKHO5 = ZKH * _TWO_
 ZKUO5 = ZKZ * _TWO_
@@ -786,12 +792,199 @@ DO JSEX = 1 , KNSELS(IPRX)
 
 ENDDO
 
+! - 9 - Calcul des covariances entre les predicteursT2m
+!        et les predicteurs autres (T2m).
+!        ------------------------------------------------
+IPRX = JPPYT2
+DO JSEX = 1 , KNSELS(IPRX)
+  IX      = IX + 1
+  IY      = IX
+  IADOX   = KOSELS(IPRX,JSEX)
+  ILFWX   = INTREA(ROBSAR(IADOX+NCMBFL))
+  ILRIWX  = INTREA(ROBSAR(IADOX+NCMBRIL))
+  IADX    = KASELS(IPRX,JSEX)
+  IADXP   = IADX + ILFWX + ILRIWX
+  ZPRESS  = ROBSAR(IADXP+NCMRBPIO)
+  ZFG(IX) = ROBSAR(IADX+NCMFGE)
+ 
+  IPRY = JPPYT2
+  DO JSEY = JSEX+1 , KNSELS(IPRY)
+    IY     = IY + 1
+    IADO   = KOSELS(IPRY,JSEY)
+    ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
+    ILRIW  = INTREA(ROBSAR(IADO+NCMBRIL))
+    IADY   = KASELS(IPRY,JSEY)
+    IADYP  = IADY + ILFW + ILRIW
+    ZPRUSS = ROBSAR(IADYP+NCMRBPIO)
+    PCOVAR(IY,IX) = FRHT2T2(ZDIST2(IX,IY),ZH2T2)&
+     &* FRVBLBL(ZPRESS,ZPRUSS,ZKPBL)
+  ENDDO
+ 
+ ENDDO
+
 !----------------------------------------------------------------------
+!  - 10 - Calcul des covariances entre les predicteursH2m
+!        et les predicteurs autres (H2m).
+!        ------------------------------------------------
+IPRX = JPPYH2
+DO JSEX = 1 , KNSELS(IPRX)
+  IX      = IX + 1
+  IY      = IX
+  IADOX   = KOSELS(IPRX,JSEX)
+  ILFWX   = INTREA(ROBSAR(IADOX+NCMBFL))
+  ILRIWX  = INTREA(ROBSAR(IADOX+NCMBRIL))
+  IADX    = KASELS(IPRX,JSEX)
+  IADXP   = IADX + ILFWX + ILRIWX
+  ZPRESS  = ROBSAR(IADXP+NCMRBPIO)
+  ZFG(IX) = ROBSAR(IADX+NCMFGE)
+ 
+  IPRY = JPPYH2
+  DO JSEY = JSEX+1 , KNSELS(IPRY)
+    IY     = IY + 1
+    IADO   = KOSELS(IPRY,JSEY)
+    ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
+    ILRIW  = INTREA(ROBSAR(IADO+NCMBRIL))
+    IADY   = KASELS(IPRY,JSEY)
+    IADYP  = IADY + ILFW + ILRIW
+    ZPRUSS = ROBSAR(IADYP+NCMRBPIO)
+    PCOVAR(IY,IX) = FRHH2H2(ZDIST2(IX,IY),ZH2H2)&
+     &* FRVBLBL(ZPRESS,ZPRUSS,ZKPBL)
+  ENDDO
+ 
+ENDDO
+
+!  - 11 - Calcul des covariances entre les predicteurs U10m
+!        et les predicteurs autres (U10m,V10m).
+!        ------------------------------------------------
+IPRX = JPPYU1
+DO JSEX = 1 , KNSELS(IPRX)
+  IX      = IX + 1
+  IY      = IX
+  IADOX   = KOSELS(IPRX,JSEX)
+  ILFWX   = INTREA(ROBSAR(IADOX+NCMBFL))
+  ILRIWX  = INTREA(ROBSAR(IADOX+NCMBRIL))
+  ZLATX   = ROBSAR(IADOX+NCMLAT)
+  ZLONX   = ROBSAR(IADOX+NCMLON)
+  IADX    = KASELS(IPRX,JSEX)
+  IADXP   = IADX + ILFWX + ILRIWX
+  ZPRESS  = ROBSAR(IADXP+NCMRBPIO)
+  ZFG(IX) = ROBSAR(IADX+NCMFGE)
+
+  IPRY = JPPYU1
+  DO JSEY = JSEX+1 , KNSELS(IPRY)
+    IY     = IY + 1
+    IADO   = KOSELS(IPRY,JSEY)
+    ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
+    ILRIW  = INTREA(ROBSAR(IADO+NCMBRIL))
+    ZLAT   = ROBSAR(IADO+NCMLAT)
+    ZLON   = ROBSAR(IADO+NCMLON)
+    ZSINUS = CASINU(ZLATX,ZLONX,ZLAT,ZLON)
+    IF (ZSINUS < 1.E-10) THEN
+       ZSINPX = 0.
+       ZCOSPX = 1.
+       ZSINPY = 0.
+       ZCOSPY = 1.
+    ELSE
+       ZSINPX = CASI1N(ZLATX,ZLAT,COS(ZLON-ZLONX))/ZSINUS
+       ZCOSPX = CACON(ZLAT,SIN(ZLON-ZLONX))/ZSINUS
+       ZSINPY = CASI2N(ZLATX,ZLAT,COS(ZLON-ZLONX))/ZSINUS
+       ZCOSPY = CACON(ZLATX,SIN(ZLON-ZLONX))/ZSINUS
+    ENDIF
+    IOCHX  = INTREA(ROBSAR(IADOX+NCMOCH))
+    IOCH   = INTREA(ROBSAR(IADO+NCMOCH))
+    INSATX = KBITLU(IOCHX,10,10)
+    INSAT  = KBITLU(IOCH,10,10)
+    IADY   = KASELS(IPRY,JSEY)
+    IADYP  = IADY + ILFW + ILRIW
+    PCOVAR(IY,IX) = FRHU1U1(ZDIST2(IX,IY),ZH2VORBL,ZH2DIVBL,ZNU2BL,&
+     &ZCOSPX,ZCOSPY,ZSINPX,ZSINPY)&
+     &* FRVBLBL(ZPRESS,ROBSAR(IADYP+NCMRBPIO),ZKPBL)
+  ENDDO
+ENDDO
+IPRY = JPPYV1
+DO JSEY = 1 , KNSELS(IPRY)
+    IY     = IY + 1
+    IADO   = KOSELS(IPRY,JSEY)
+    ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
+    ILRIW  = INTREA(ROBSAR(IADO+NCMBRIL))
+    ZLAT   = ROBSAR(IADO+NCMLAT)
+    ZLON   = ROBSAR(IADO+NCMLON)
+    ZSINUS = CASINU(ZLATX,ZLONX,ZLAT,ZLON)
+    IF (ZSINUS < 1.E-10) THEN
+       ZSINPX = 0.
+       ZCOSPX = 1.
+       ZSINPY = 0.
+       ZCOSPY = 1.
+    ELSE
+       ZSINPX = CASI1N(ZLATX,ZLAT,COS(ZLON-ZLONX))/ZSINUS
+       ZCOSPX = CACON(ZLAT,SIN(ZLON-ZLONX))/ZSINUS
+       ZSINPY = CASI2N(ZLATX,ZLAT,COS(ZLON-ZLONX))/ZSINUS
+       ZCOSPY = CACON(ZLATX,SIN(ZLON-ZLONX))/ZSINUS
+    ENDIF
+    IADY   = KASELS(IPRY,JSEY)
+    IADYP  = IADY + ILFW + ILRIW
+    PCOVAR(IY,IX) = FRHU1V1(ZDIST2(IX,IY),ZH2VORBL,ZH2DIVBL,ZNU2BL,&
+     &ZCOSPX,ZCOSPY,ZSINPX,ZSINPY)&
+     &* FRVBLBL(ZPRESS,ROBSAR(IADYP+NCMRBPIO),ZKPBL)
+ 
+ENDDO
+
+!  - 12 - Calcul des covariances entre les predicteurs V10m
+!        et les predicteurs autres (V10m).
+!        ------------------------------------------------
+IPRX = JPPYV1
+DO JSEX = 1 , KNSELS(IPRX)
+  IX      = IX + 1
+  IY      = IX
+  IADOX   = KOSELS(IPRX,JSEX)
+  ILFWX   = INTREA(ROBSAR(IADOX+NCMBFL))
+  ILRIWX  = INTREA(ROBSAR(IADOX+NCMBRIL))
+  ZLATX   = ROBSAR(IADOX+NCMLAT)
+  ZLONX   = ROBSAR(IADOX+NCMLON)
+  IADX    = KASELS(IPRX,JSEX)
+  IADXP   = IADX + ILFWX + ILRIWX
+  ZPRESS  = ROBSAR(IADXP+NCMRBPIO)
+  ZFG(IX) = ROBSAR(IADX+NCMFGE)
+ 
+  IPRY = JPPYV1
+  DO JSEY = JSEX+1 , KNSELS(IPRY)
+    IY     = IY + 1
+    IADO   = KOSELS(IPRY,JSEY)
+    ILFW   = INTREA(ROBSAR(IADO+NCMBFL))
+    ILRIW  = INTREA(ROBSAR(IADO+NCMBRIL))
+    ZLAT   = ROBSAR(IADO+NCMLAT)
+    ZLON   = ROBSAR(IADO+NCMLON)
+    ZSINUS = CASINU(ZLATX,ZLONX,ZLAT,ZLON)
+    IF (ZSINUS < 1.E-10) THEN
+      ZSINPX = 0.
+      ZSINPY = 0.
+      ZCOSPX = 1.
+      ZCOSPY = 1.
+    ELSE
+      ZSINPX = CASI1N(ZLATX,ZLAT,COS(ZLON-ZLONX))/ZSINUS
+      ZSINPY = CASI2N(ZLATX,ZLAT,COS(ZLON-ZLONX))/ZSINUS
+      ZCOSPX = CACON(ZLAT,SIN(ZLON-ZLONX))/ZSINUS
+      ZCOSPY = CACON(ZLATX,SIN(ZLON-ZLONX))/ZSINUS
+    ENDIF
+    IOCHX1 = INTREA(ROBSAR(IADOX+NCMOCH))
+    IOCH1  = INTREA(ROBSAR(IADO+NCMOCH))
+    ISATX1 = KBITLU(IOCHX1,10,10)
+    ISAT1  = KBITLU(IOCH1,10,10)
+    IADY   = KASELS(IPRY,JSEY)
+    IADYP  = IADY + ILFW + ILRIW
+    PCOVAR(IY,IX) = FRHV1V1(ZDIST2(IX,IY),ZH2VORBL,ZH2DIVBL,ZNU2BL,&
+     &ZCOSPX,ZCOSPY,ZSINPX,ZSINPY)&
+     &* FRVBLBL(ZPRESS,ROBSAR(IADYP+NCMRBPIO),ZKPBL)
+ 
+  ENDDO
+ 
+ENDDO
+
 !  place laissee pour de nouveaux predicteurs...
 !----------------------------------------------------------------------
 
 !---------------------------------------------------------------------------
-!  - 11 - Calcul de la diagonale et symetrisation de la matrice.
+!  - 13 - Calcul de la diagonale et symetrisation de la matrice.
 !         -----------------------------------------------------
 
 

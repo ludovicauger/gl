@@ -487,7 +487,7 @@ C            Aborts program.
 C
           CALL ABOR2 (CLMESA)
         ELSE
-          CALL REMARK2 (CLMESA(2:))
+          WRITE (UNIT=*,FMT='(A)') CLMESA
         ENDIF
 C
       ENDIF

@@ -2,11 +2,6 @@ SUBROUTINE CASINO
 !-----------------------------------------------------------------------
 !   CASINO : Initialisations de variables relatives aux observations
 !   ------   et a leur utilisation dans CANARI
-
-!  Auteurs : Ph.Caille  03/90 
-!            V. Casse   07/93
-!            Ph. Caille  03/96
-!            Y. Bouteloup  07/96  (pour conf. 351)
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -14,12 +9,12 @@ SUBROUTINE CASINO
 USE QAPABO   , ONLY : JPBLAN   ,JPBLAS   ,JPBLOE   ,JPBLOW   ,&
             &JPBDLA   ,JPBDLO   ,JPBNLB   ,JPBNLP
 USE QAPAVU   , ONLY : JPPXZ    ,JPPXT    ,JPPXU    ,JPPXV    ,&
-            &JPPXDZ   ,JPPXHU   ,JPPXST   ,JPPXSN
+            &JPPXDZ  ,JPPXHU   ,JPPXST   ,JPPXSN   ,JPPXT2   ,&
+            &JPPXH2  ,JPPXU1   ,JPPXV1   
 USE YOMDIM   , ONLY : NFLEV
 USE YOMLUN   , ONLY : NULOUT
 USE YOMOBA   , ONLY : MPROTP   ,MNBOTP
 USE YOMANCS  , ONLY : RADIANS
-USE YOMVNMB  , ONLY : NVNUMB
 USE QAKEKI   , ONLY : NDBCVS   ,NDBCVPR  ,NDBCVF   ,NDBCVCQ  ,&
             &NDBCVCQM ,NDBCVACQ ,NDBCVAU  ,NDBPAS   ,NDBPAPR  ,&
             &NDBPAF   ,NDBPACQ  ,NDBPACQM ,NDBPAACQ ,NDBPAAU  ,&
@@ -31,7 +26,7 @@ USE QAKEKI   , ONLY : NDBCVS   ,NDBCVPR  ,NDBCVF   ,NDBCVCQ  ,&
             &NCUV10   ,NCURR    ,NCUSST   ,NCUVAR
 USE QABOIT   , ONLY : MPROBO   ,MNBOBO
 USE QALOLA   , ONLY : RLAB     ,RLOB
-USE QAVARA   , ONLY : NVXINV   ,NVMXINV
+USE QAVARA   , ONLY : NVMXINV
 USE QACTEX   , ONLY : LAEKAL
 USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
 USE YOMPM3A  , ONLY : NKVERT
@@ -121,23 +116,7 @@ ENDDO
 !  - 4 -  Initialisation du common "QAVARA"
 !         ---------------------------------
 
-NVXINV(:)  = 0
 NVMXINV(:) = 0
-
-NVXINV( NVNUMB( 3) ) = JPPXZ
-NVXINV( NVNUMB( 8) ) = JPPXT
-NVXINV( NVNUMB(10) ) = JPPXT
-NVXINV( NVNUMB(12) ) = JPPXST
-NVXINV( NVNUMB( 1) ) = JPPXU
-NVXINV( NVNUMB(56) ) = JPPXU
-NVXINV( NVNUMB( 2) ) = JPPXV
-NVXINV( NVNUMB(57) ) = JPPXV
-NVXINV( NVNUMB( 4) ) = JPPXDZ
-NVXINV( NVNUMB( 5) ) = JPPXHU
-NVXINV( NVNUMB( 7) ) = JPPXHU
-NVXINV( NVNUMB(58) ) = JPPXHU
-NVXINV( NVNUMB(34) ) = JPPXSN
-NVXINV( NVNUMB(46) ) = JPPXSN
 
 NVMXINV(   3 ) =  1
 NVMXINV(   4 ) =  2

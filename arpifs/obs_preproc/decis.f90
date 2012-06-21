@@ -37,6 +37,10 @@ SUBROUTINE DECIS
 
 !**   MODIFICATIONS
 !     -------------
+!    08/07/1999 : D. Puech : pas d'appel scaqc pour LMFSCREEN
+!                            balcktovs -> blacksat
+!    08/09/1999 : P. Moll  : appel conditionnel de blackcln (cleaning
+!                            a haute resolution) 
 
 !     ------------------------------------------------------------------
 
@@ -44,8 +48,9 @@ SUBROUTINE DECIS
 #include "tsmbkind.h"
 
 USE YOMOBSET , ONLY : NSETOT
-USE YOMOBS   , ONLY : LMFSCREEN
+USE YOMOBS   , ONLY : LMFSCREEN    ,LOBCLN
 USE YOMLUN   , ONLY : NULOUT
+
 
 
 IMPLICIT NONE
@@ -79,7 +84,8 @@ DO JSET = 1, NSETOT
 !           2.3   BLACKLISTING
 
   IF ( LMFSCREEN ) THEN
-    CALL BLACKTOVS(JSET)
+    CALL BLACKSAT(JSET)
+    IF ( LOBCLN ) CALL BLACKCLN(JSET)
   ELSE
     CALL BLACK(JSET)
   ENDIF
@@ -134,7 +140,7 @@ CALL REDUN
 
 !           4.2   GLOBAL QUALITY CHECK OF THE SCATT DATA
 
-CALL SCAQC
+IF(.NOT.LMFSCREEN) CALL SCAQC
 
 !           4.3   THINNING OF DATA
 

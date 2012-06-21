@@ -44,7 +44,7 @@ SUBROUTINE SUPM3A
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEV
-USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMLUN   , ONLY : NULNAM
 USE YOMGC    , ONLY : GELAM    ,GELAT
 USE YOMCST   , ONLY : RPI
 USE YOMCT0   , ONLY : NSTOP
@@ -56,7 +56,7 @@ USE YOMPM3A  , ONLY : JPPOINT  ,NLON     ,NGL      ,NTINC    ,&
             &LTESK3D  ,LOPE     ,LCORR    ,LVERT    ,LASS     ,&
             &LRTRJ    ,LWTRJ    ,LP0      ,NPOINT   ,NINC     ,&
             &NCORR    ,NFIC     ,MPARAM   ,MSMAX    ,MLON     ,&
-            &MGL      ,LOPP
+            &MGL      ,LOPP     ,NPMOUT
 
 
 IMPLICIT NONE
@@ -93,6 +93,7 @@ NINC  = 12
 NTINC = 12
 NCORR = 1
 MPARAM= 130
+NPMOUT= 6
 
 
 !     Read namelist
@@ -100,7 +101,7 @@ MPARAM= 130
 CALL POSNAM(NULNAM,'NAMPM3D')
 READ(NULNAM,NAMPM3D)
 IF (MPARAM /= 130.AND.MPARAM /= 129) THEN
-  WRITE(0,*) ' MPARAM Improper : ',MPARAM
+  WRITE(NPMOUT,*) ' MPARAM Improper : ',MPARAM
   STOP
 ENDIF
 IF (LCORR) THEN
@@ -112,9 +113,10 @@ IF (LCORR) THEN
 ENDIF
 IF (LWTRJ) THEN
   IF (LRTRJ) THEN
-    WRITE(0,*) 'LWTRJ and LRTRJ can not be true together !!!'
+    WRITE(NPMOUT,*) 'LWTRJ and LRTRJ can not be true together !!!'
     STOP
   ENDIF
+
 
 !        Construction of the name of trajectory file
 
@@ -127,18 +129,18 @@ IF (LWTRJ) THEN
   ELSEIF (IDEB >= 10) THEN
     WRITE(CCFILE(1),1002) NINDAT,IDEB,IFIN
   ELSEIF (IDEB > 72.OR.IFIN > 72) THEN
-    WRITE(0,*) 'Warning : limit range 72 hours !! ',IDEB,IFIN
+    WRITE(NPMOUT,*) 'Warning : limit range 72 hours !! ',IDEB,IFIN
     STOP
   ELSE
-    WRITE(0,*) 'I don''t understand how we came here ! ',IDEB,IFIN
+    WRITE(NPMOUT,*) 'I don''t understand how we came here ! ',IDEB,IFIN
     STOP
   ENDIF
   1000 FORMAT('TRJ',I8,'E','0',I1,'0',I1)
   1001 FORMAT('TRJ',I8,'E','0',I1,I2)
   1002 FORMAT('TRJ',I8,'E',I2,I2)
-  WRITE(0,*) '   '
-  WRITE(0,*) 'Name of the file we used : ',CCFILE(1)
-  WRITE(0,*) '   '
+  WRITE(NPMOUT,*) '   '
+  WRITE(NPMOUT,*) 'Name of the file we used : ',CCFILE(1)
+  WRITE(NPMOUT,*) '   '
 ENDIF
 IF (LRTRJ) THEN
 
@@ -146,11 +148,11 @@ IF (LRTRJ) THEN
 
   NFIC=NSTOP/NTINC
   IF (NFIC > 30) THEN
-    WRITE(0,*) 'Too much files > 30 !! ',NFIC
+    WRITE(NPMOUT,*) 'Too much files > 30 !! ',NFIC
     STOP
   ENDIF
-  WRITE(0,*) '   '
-  WRITE(0,*) 'Names of trajectory files :'
+  WRITE(NPMOUT,*) '   '
+  WRITE(NPMOUT,*) 'Names of trajectory files :'
   IDEB=NSSSSS/3600
   INC = NTINC*INT(TSTEP)/3600
   IFIN=IDEB+INC
@@ -162,39 +164,39 @@ IF (LRTRJ) THEN
     ELSEIF (IDEB >= 10) THEN
       WRITE(CCFILE(IFIC),1002) NINDAT,IDEB,IFIN
     ELSEIF (IDEB > 72.OR.IFIN > 72) THEN
-      WRITE(0,*) 'Warning : limit range 72 hours !! ',IDEB,IFIN
+      WRITE(NPMOUT,*) 'Warning : limit range 72 hours !! ',IDEB,IFIN
       STOP
     ELSE
-      WRITE(0,*) 'I don''t understand how we come here !  ',IDEB,IFIN
+      WRITE(NPMOUT,*) 'I don''t understand how we come here !  ',IDEB,IFIN
       STOP
     ENDIF
-    WRITE(0,*) '                              ',CCFILE(IFIC)
+    WRITE(NPMOUT,*) '                              ',CCFILE(IFIC)
     IDEB=IFIN
     IFIN=IFIN+INC
   ENDDO
-  WRITE(0,*) '  '
+  WRITE(NPMOUT,*) '  '
 ENDIF
 
 !     PRINTS
 !     -------
 
-IULOUT=NULOUT
-NULOUT=0
-WRITE(UNIT=NULOUT,FMT='(''YOMPM3A : '')')
-WRITE(UNIT=NULOUT,FMT='(''Number of points : NPOINT = '',I4)') NPOINT
-WRITE(UNIT=NULOUT,FMT='(''LCORR : '',L6,''  NCORR : '',I2)')LCORR,NCORR
+IULOUT=NPMOUT
+NPMOUT=0
+WRITE(UNIT=NPMOUT,FMT='(''YOMPM3A : '')')
+WRITE(UNIT=NPMOUT,FMT='(''Number of points : NPOINT = '',I4)') NPOINT
+WRITE(UNIT=NPMOUT,FMT='(''LCORR : '',L6,''  NCORR : '',I2)')LCORR,NCORR
 DO JTIEN=1,NPOINT
   IROF(JTIEN)=NLON(JTIEN)+NSTAGP(NGL(JTIEN))
-  WRITE(UNIT=NULOUT,FMT='(''Point number : '',I3,'' Latitude : ''&
+  WRITE(UNIT=NPMOUT,FMT='(''Point number : '',I3,'' Latitude : ''&
    &,F6.2,''      Longitude : '',F6.2)') JTIEN &
    &,GELAT(IROF(JTIEN))*180._JPRB/RPI &
    &,GELAM(IROF(JTIEN))*180._JPRB/RPI
-  WRITE(UNIT=NULOUT,FMT='(''Level pressure : '',F8.0,'' hpa''&
+  WRITE(UNIT=NPMOUT,FMT='(''Level pressure : '',F8.0,'' hpa''&
    &)') QPRES(JTIEN)/100._JPRB 
 ENDDO
-IF (MPARAM == 130) WRITE(UNIT=NULOUT,FMT='(''Calcul de Sigma T'')')
-IF (MPARAM == 129) WRITE(UNIT=NULOUT,FMT='(''Calcul de Sigma Z'')')
+IF (MPARAM == 130) WRITE(UNIT=NPMOUT,FMT='(''Calcul de Sigma T'')')
+IF (MPARAM == 129) WRITE(UNIT=NPMOUT,FMT='(''Calcul de Sigma Z'')')
 
-NULOUT=IULOUT
+NPMOUT=IULOUT
 RETURN
 END SUBROUTINE SUPM3A

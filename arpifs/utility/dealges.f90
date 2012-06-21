@@ -1,41 +1,23 @@
 SUBROUTINE DEALGES
 
-!**** *DEALGES* - Deallocate arrays used in computation of first guess
-!****             constraint.
-
-!     Purpose.
-!     -------
-!           Deallocation of the arrays needed for first guess constraint
-!           and for CANARI OI.
-
-!**   Interface.
-!**   ---------
-!**         DEALGES is called from routine FREEMEM
-
-!     Author.
-!     -------
-!        R. El Khatib *METEO-FRANCE*
-
-!     Modifications.
-!     --------------
-!        Original : 95-09-28
-!        Modified JUN 1997 by K. YESSAD: add missing deallocations.
-!        Modified 97-10-29 by E Holm   : Deallocation ozone included
-!        Modified 98-06-25 by M. Siroka: deallocate ALADIN Jb arrays
-
-
+!****-------------------------------------------------------------------
+!**** DEALGES : Deallocate arrays used in computation of first guess
+!****           constraint and CANARI.
+!**** called by FREEMEM
+!****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMJG    , ONLY : SIBI     ,FP2TPS   ,FGSCNM   ,FGTVR    ,&
-            &FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,FGEDVND  ,&
-            &FGEGVND  ,FGEDVNQ  ,FGEGVNQ  ,FGEGVNO3 ,FGEDVNO3 ,&
-            &EPSBALM  ,EPSBALW  ,FGSPR    ,FCEMN    ,FCEIMN   ,&
-            &FGMWNE   ,STPS     ,SDIV     ,SO3      ,SHUM     ,&
-            &BFACT1   ,BFACT2   ,BFACT
-USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST
+           &FGEDVNS  ,FGEGVNS  ,FGEDVNU  ,FGEGVNU  ,FGEDVND  ,&
+           &FGEGVND  ,FGEDVNQ  ,FGEGVNQ  ,FGEGVNO3 ,FGEDVNO3 ,&
+           &EPSBALM  ,EPSBALW  ,FGSPR    ,FCEMN    ,FCEIMN   ,&
+           &FGMWNE   ,STPS     ,SDIV     ,SO3      ,SHUM     ,&
+           &BFACT1   ,BFACT2   ,BFACT
+USE QARBUR   , ONLY : EMMZ     ,EMMH     ,EMMST    ,EMMSN    ,&
+                     &EMMT2    ,EMMH2    ,EMMV1    ,&
+                     &MORDCA   ,MTYPCA
 USE QASSET   , ONLY : ESIG
-
 
 !-----------------------------------------------------------------------
 !*        1.    DEALLOCATE
@@ -62,10 +44,6 @@ IF (ALLOCATED(EPSBALW )) DEALLOCATE(EPSBALW )
 IF (ALLOCATED(FGSPR   )) DEALLOCATE(FGSPR   )
 IF (ALLOCATED(FCEMN   )) DEALLOCATE(FCEMN   )
 IF (ALLOCATED(FGMWNE  )) DEALLOCATE(FGMWNE  )
-IF (ALLOCATED(ESIG    )) DEALLOCATE(ESIG    )
-IF (ALLOCATED(EMMZ    )) DEALLOCATE(EMMZ    )
-IF (ALLOCATED(EMMH    )) DEALLOCATE(EMMH    )
-IF (ALLOCATED(EMMST   )) DEALLOCATE(EMMST   )
 IF (ALLOCATED(FCEIMN  )) DEALLOCATE(FCEIMN  )
 IF (ALLOCATED(STPS    )) DEALLOCATE(STPS    )
 IF (ALLOCATED(SDIV    )) DEALLOCATE(SDIV    )
@@ -74,7 +52,18 @@ IF (ALLOCATED(SO3     )) DEALLOCATE(SO3     )
 IF (ALLOCATED(BFACT1  )) DEALLOCATE(BFACT1  )
 IF (ALLOCATED(BFACT2  )) DEALLOCATE(BFACT2  )
 IF (ALLOCATED(BFACT   )) DEALLOCATE(BFACT   )
-IF (ALLOCATED(ESIG )) DEALLOCATE(ESIG )
+
+IF (ALLOCATED(EMMZ    )) DEALLOCATE(EMMZ    )
+IF (ALLOCATED(EMMH    )) DEALLOCATE(EMMH    )
+IF (ALLOCATED(EMMST   )) DEALLOCATE(EMMST   )
+IF (ALLOCATED(EMMSN   )) DEALLOCATE(EMMSN   )
+IF (ALLOCATED(EMMT2   )) DEALLOCATE(EMMT2   )
+IF (ALLOCATED(EMMH2   )) DEALLOCATE(EMMH2   )
+IF (ALLOCATED(EMMV1   )) DEALLOCATE(EMMV1   )
+IF (ALLOCATED(MORDCA  )) DEALLOCATE(MORDCA  )
+IF (ALLOCATED(MTYPCA  )) DEALLOCATE(MTYPCA  )
+
+IF (ALLOCATED(ESIG    )) DEALLOCATE(ESIG    )
 
 !-----------------------------------------------------------------------
 RETURN

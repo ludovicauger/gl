@@ -1,0 +1,289 @@
+SUBROUTINE PPOBSACTL(KDLEN,CDPAR,KSET,KCOUNT,PZ0SC,&
+                     &PRESH,PRESF,PGEOPH,PGEOPF,&
+                     &PCP,PRF,PUF,PVF,PTF,PQF,&
+                     &PTS,PWS,PVEG,PSN,PSLM,PZ0,&
+                     &PUPP,PVPP,PTPP,PHPP,PTSPP,&
+                     &PRESH5,PRESF5,PGEOPH5,PGEOPF5,&
+                     &PCP5,PRF5,PUF5,PVF5,PTF5,PQF5,&
+                     &PTS5,PWS5,PVEG5,PSN5,PSLM5,PZ05,PHPP5)
+!****-------------------------------------------------------------------
+!****  PPOBSACTL : CANARI SURFACE POST-PROCESSING (TL)
+!****  ---------
+!****   AUTHOR :      P.MOLL 08-92, DG 05/94
+!****                (Tangent linear version: F. Bouyssel 11-98)
+!****-------------------------------------------------------------------
+!***  PURPOSE : FIND OUT AN EQUIVALENT MODEL PARAMETER FOR A GIVEN OBSER
+!***  -------
+!**   INTERFACE
+!**   ---------
+!**   CALL PPOBSACTL(KDLEN,CDPAR,KSET,KCOUNT,PZ0SC,          
+!**                  &PRESH,PRESF,PGEOPH,PGEOPF,             
+!**                  &PCP,PRF,PUF,PVF,PTF,PQF,               
+!**                  &PTS,PWS,PVEG,PSN,PSLM,PZ0,             
+!**                  &PUPP,PVPP,PTPP,PHPP,PTSPP,             
+!**                  &PRESH5,PRESF5,PGEOPH5,PGEOPF5,         
+!**                  &PCP5,PRF5,PUF5,PVF5,PTF5,PQF5,         
+!**                  &PTS5,PWS5,PVEG5,PSN5,PSLM5,PZ05,PHPP5) 
+
+!     WHERE CDPAR   : PARAMETER FOR POST-PROCESSING
+!           KDLEN   : FIRST DIMENSION
+!           CDPAR   : PARAMETER FOR POST-PROCESSING
+!           KSET    : OBS. SET NUMBER
+!           KCOUNT  : COUNTER OF DATA PER OBS
+!           PZ0SC   : ROUGHNESS LENGHT COMPUTED FROM SCAT WIND SPEED
+!           PRESH5  : HALF LEVEL PRESS. AT OBS. POINTS
+!           PRESF5  : FULL LEVEL PRESS. AT OBS. POINTS
+!           PGEOPH5 : HALF LEVEL GEOP. AT OBS. POINTS
+!           PGEOPF5 : FULL LEVEL GEOP. AT OBS. POINTS
+!           PCP5    : Cp
+!           PRF5    : R
+!           PUF5    : U VALUES (MODEL) AT OB. POINS
+!           PVF5    : V VALUES (MODEL) AT OB. POINS
+!           PTF5    : T VALUES (MODEL) AT OB. POINS
+!           PQF5    : Q VALUES (MODEL) AT OB. POINS
+!           PTS5    : SURFACE TEMPERATURE
+!           PWS5    : SOIL WETNESS
+!           PVEG5   : VEGETATION
+!           PSN5    : SNOW DEPTH
+!           PSLM5   : SEE/LAND MASK
+!           PZ05    : ROUGHNESS LENGTH
+!           PUPP    : U (POST-PROCESSED)
+!           PVPP    : V        "
+!           PTPP    : T        "
+!           PTSPP   : TS       "
+!           PHPP    : RH       "  
+
+!     PPOBSACTL CALLED FOR SYNOP AND DRIBU FROM SURFACEO
+
+!**   METHOD : CALL TO AN APPROPRIATE POST-PROCESSING ROUTINE
+!     ------
+!**   EXTERNALS : ACHMTTL
+!     ---------
+!     MODIFIED
+!     --------
+!     F.Bouyssel  98-11-25 : Simplified ro run with PREINTS
+!     P.Moll      99-08-03 : implementation in cy21t1  
+!****-------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NFLEV    ,NFLEVG
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LCANARI
+USE YOMCST   , ONLY : RG
+USE YOMSTA   , ONLY : RDTDZ1
+USE YOMMVO   , ONLY : LGOMU    ,LGOMV    ,LGOMT    ,LGOMQ    ,&
+                     &LGSMU    ,LGSMV    ,LGSMT    ,LGSMQ
+USE YOMOBA   , ONLY : MAPOMM
+USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
+USE YOMCTOBS , ONLY : ECLSMA   ,ECVEGE   ,ECARG    ,ECSAB    ,ECHV     ,ECZ0H
+USE YOMGEM   , ONLY : VC       ,VDELB
+USE YOMPHY1  , ONLY : EWFC     ,GWFC
+USE YOMPHY2  , ONLY : HTCLS    ,HVCLS
+USE YOMPHY   , ONLY : LSOLV    ,LFGELS
+USE YOMDPHY  , ONLY : NVCLIV
+USE YOMCMA   , ONLY : NMXNVO
+USE YOMCOCTP , ONLY : NSATEM   ,NSCATT
+
+
+IMPLICIT NONE
+
+
+CHARACTER*3  CDPAR
+
+INTEGER_M :: KDLEN,KSET
+INTEGER_M, INTENT(IN), DIMENSION(KDLEN) :: KCOUNT
+
+REAL_B :: PRESH5(KDLEN,0:NFLEVG),       PRESF5(KDLEN,NFLEVG)
+REAL_B :: PGEOPH5(KDLEN,0:NFLEVG),      PGEOPF5(KDLEN,NFLEVG)
+REAL_B :: PCP5(KDLEN,NFLEVG),           PRF5(KDLEN,NFLEVG)
+REAL_B :: PUF5(KDLEN,0:NFLEVG),         PVF5(KDLEN,0:NFLEVG)
+REAL_B :: PTF5(KDLEN,0:NFLEVG),         PQF5(KDLEN,0:NFLEVG)
+REAL_B :: PTS5(KDLEN),                  PWS5(KDLEN)
+REAL_B :: PVEG5(KDLEN),                 PSN5(KDLEN)
+REAL_B :: PSLM5(KDLEN),                 PZ05(KDLEN)
+REAL_B :: PHPP5(KDLEN,NFLEVG)
+
+REAL_B :: PZ0SC(KDLEN)
+REAL_B :: PRESH(KDLEN,0:NFLEVG),        PRESF(KDLEN,NFLEVG)
+REAL_B :: PGEOPH(KDLEN,0:NFLEVG),       PGEOPF(KDLEN,NFLEVG)
+REAL_B :: PCP(KDLEN,NFLEVG),            PRF(KDLEN,NFLEVG)
+REAL_B :: PUF(KDLEN,NFLEVG),            PVF(KDLEN,NFLEVG)
+REAL_B :: PTF(KDLEN,NFLEVG),            PQF(KDLEN,NFLEVG)
+REAL_B :: PTS(KDLEN),                   PWS(KDLEN)
+REAL_B :: PVEG(KDLEN),                  PSN(KDLEN)
+REAL_B :: PSLM(KDLEN),                  PZ0(KDLEN)
+REAL_B :: PUPP(KDLEN,NMXNVO),           PVPP(KDLEN,NMXNVO)
+REAL_B :: PTPP(KDLEN,NMXNVO),           PHPP(KDLEN,NMXNVO)
+REAL_B :: PTSPP(KDLEN,NMXNVO)
+
+REAL_B :: ZDPHIT(KDLEN),                ZDPHIV(KDLEN)
+REAL_B :: ZARG(KDLEN),                  ZHV5(KDLEN)
+REAL_B :: ZZ0H(KDLEN),                  ZWFC(KDLEN)
+REAL_B :: ZGZ0R(KDLEN),                 ZNEIJG5(KDLEN)
+REAL_B :: ZNEIJV5(KDLEN)		       
+REAL_B :: ZNBVNO5(KDLEN,0:NFLEVG)	       
+REAL_B :: ZCD5(KDLEN),                  ZCDN5(KDLEN)
+REAL_B :: ZCDROV5(KDLEN),               ZCH5(KDLEN)
+REAL_B :: ZCHROV5(KDLEN),               ZCPS5(KDLEN)
+REAL_B :: ZDQSTS5(KDLEN),               ZGWDCS5(KDLEN)
+REAL_B :: ZGZ05(KDLEN),                 ZHQ5(KDLEN)
+REAL_B :: ZHU5(KDLEN),                  ZNEIJ5(KDLEN)
+REAL_B :: ZQCLS5(KDLEN),                ZQS5(KDLEN)
+REAL_B :: ZQSATS5(KDLEN),               ZRHCLS5(KDLEN)
+REAL_B :: ZRS5(KDLEN)
+REAL_B :: ZTCLS5(KDLEN),                ZUCLS5(KDLEN)
+REAL_B :: ZVCLS5(KDLEN),                ZVEG5(KDLEN)
+REAL_B :: ZXDROV5(KDLEN),               ZXHROV5(KDLEN)
+REAL_B :: ZPCLS5(KDLEN),                ZWSI5(KDLEN)
+
+REAL_B :: ZHV(KDLEN)
+REAL_B :: ZNEIJG(KDLEN),                ZNEIJV(KDLEN)		       
+REAL_B :: ZNBVNO(KDLEN,0:NFLEVG)	       
+REAL_B :: ZCD(KDLEN),                   ZCDN(KDLEN)
+REAL_B :: ZCDROV(KDLEN),                ZCH(KDLEN)
+REAL_B :: ZCHROV(KDLEN),                ZCPS(KDLEN)
+REAL_B :: ZDQSTS(KDLEN),                ZGWDCS(KDLEN)
+REAL_B :: ZGZ0(KDLEN),                  ZHQ(KDLEN)
+REAL_B :: ZHU(KDLEN),                   ZNEIJ(KDLEN)
+REAL_B :: ZQCLS(KDLEN),                 ZQS(KDLEN)
+REAL_B :: ZQSATS(KDLEN),                ZRHCLS(KDLEN)
+REAL_B :: ZRS(KDLEN),                   ZSTAB(KDLEN)
+REAL_B :: ZTCLS(KDLEN),                 ZUCLS(KDLEN)
+REAL_B :: ZVCLS(KDLEN),                 ZVEG(KDLEN)
+REAL_B :: ZXDROV(KDLEN),                ZXHROV(KDLEN)
+REAL_B :: ZPCLS(KDLEN),                 ZWSI(KDLEN)
+
+REAL_B :: ZINCR,ZZARG,ZEPS
+INTEGER_M :: IST,ILEN,IOBSTYPE,IPOSM,JROF,IABNOB,IMXCNT
+LOGICAL LLDCLS,LLDHMT,LLDZ0H
+
+!**---------------------------------------------------------------------
+!**  1.  PREPARATION DU CALCUL DES PARAMETRES AUX HAUTEURS METEOS.
+!**      --------------------------------------------------------
+
+IST = 1
+ILEN = MLNSET(KSET)
+IMXCNT = MAXVAL(KCOUNT(1:ILEN))
+IF(IMXCNT == 0) RETURN
+
+IOBSTYPE = MOD(MTYPOB(KSET),100)
+
+IF (CDPAR == 'U10') THEN
+  IF(IOBSTYPE.NE.NSATEM .AND. IOBSTYPE.NE.NSCATT .AND.&
+   &.NOT.(LGOMU.AND.LGOMV))&
+   &CALL ABOR1('ERROR PPOBSAC: U10 REQUIRES LGOMU AND LGOMV')
+  IF(IOBSTYPE == NSATEM .AND. .NOT.(LGSMU.AND.LGSMV))&
+   &CALL ABOR1('ERROR PPOBSAC: U10 REQUIRES LGSMU AND LGSMV')
+ELSEIF (CDPAR == 'V10') THEN
+  IF(IOBSTYPE.NE.NSATEM .AND. IOBSTYPE.NE.NSCATT .AND.&
+   &.NOT.(LGOMU.AND.LGOMV))&
+   &CALL ABOR1('ERROR PPOBSAC: V10 REQUIRES LGOMU AND LGOMV')
+  IF(IOBSTYPE == NSATEM .AND. .NOT.(LGSMU.AND.LGSMV))&
+   &CALL ABOR1('ERROR PPOBSAC: V10 REQUIRES LGSMU AND LGSMV')
+ELSEIF (CDPAR == 'T2') THEN
+  IF(IOBSTYPE.NE.NSATEM .AND. IOBSTYPE.NE.NSCATT .AND.&
+   &.NOT.(LGOMT.AND.LGOMQ))&
+   &CALL ABOR1('ERROR PPOBSAC: T2 REQUIRES LGOMT AND LGOMQ')
+  IF(IOBSTYPE == NSATEM .AND. .NOT.(LGSMT.AND.LGSMQ))&
+   &CALL ABOR1('ERROR PPOBSAC: T2 REQUIRES LGSMT AND LGSMQ')
+ELSEIF (CDPAR == 'H2') THEN
+  IF(IOBSTYPE.NE.NSATEM .AND. IOBSTYPE.NE.NSCATT .AND.&
+   &.NOT.LGOMQ) CALL ABOR1('ERROR PPOBSAC: H2 REQUIRES LGOMQ')
+  IF(IOBSTYPE == NSATEM .AND. .NOT.LGSMQ)&
+   &CALL ABOR1('ERROR PPOBSAC: H2 REQUIRES LGSMQ')
+ELSEIF (CDPAR == 'TS') THEN
+  IF(IOBSTYPE.NE.NSATEM .AND. IOBSTYPE.NE.NSCATT .AND.&
+   &.NOT.(LGOMT.AND.LGOMQ))&
+    &CALL ABOR1('ERROR PPOBSAC: TS REQUIRES LGOMT AND LGOMQ')
+   IF(IOBSTYPE.EQ.NSATEM .AND. .NOT.(LGSMT.AND.LGSMQ))&
+    &CALL ABOR1('ERROR PPOBSAC: TS REQUIRES LGSMT AND LGSMQ')
+ELSE
+   WRITE(NULOUT,'('' *** REQUESTED PARAMETER='',A)') CDPAR
+   CALL ABOR1('ERROR PPOBSAC: REQUESTED PARAMETER')
+ENDIF
+
+!  REMPLISSAGE DES TABLEAUX LOCAUX.
+
+DO JROF = IST , ILEN
+  ZDPHIT(JROF) = RG*HTCLS
+  ZDPHIV(JROF) = RG*HVCLS
+ENDDO
+
+LLDCLS=.FALSE.
+LLDHMT=.TRUE.
+LLDZ0H= LSOLV .AND. NVCLIV >= 8
+
+! Calculs preliminaires pour le schema sol-vegetation (WFC,HV)
+IF ( LSOLV ) THEN
+  DO JROF = IST , ILEN
+    IABNOB = MABNOB(JROF,KSET)
+    ZARG(JROF) = ECARG(IABNOB)
+    ZHV5(JROF)  = ECHV (IABNOB)
+    ZHV (JROF)  = 0.
+    IF (LLDZ0H) ZZ0H(JROF) = ECZ0H(IABNOB)
+    IF (LFGELS) ZWSI5(JROF) = ECSAB(IABNOB)
+    ZWSI(JROF) = 0.
+    ZNEIJG(JROF) = 0.
+    ZNEIJV(JROF) = 0.
+    IF ( PSLM5(JROF) <= .5 ) THEN
+      ZWFC(JROF) = 1.
+    ELSE
+      ZEPS=1.E-1
+      ZZARG = MAX(ZEPS,ZARG(JROF))
+      ZWFC(JROF) = GWFC*(ZZARG**EWFC)
+    ENDIF
+  ENDDO
+ENDIF
+
+!**---------------------------------------------------------------------
+!**  - 2 - Appel pour le calcul des parametres aux hauteurs meteo.
+!**        ------------------------------------------------------
+
+CALL ACHMTTL(IST,ILEN,KDLEN,0,NFLEVG,&
+             &PGEOPH5,PGEOPF5,PRESH5,PRESF5,PCP5,PQF5(1,1),PRF5,PTF5(1,1),&
+             &PUF5(1,1),PVF5(1,1),PZ05,ZHV5,&
+             &ZNEIJG5,ZNEIJV5,PSN5,PTS5,PWS5,ZWSI5,&
+             &PGEOPH,PGEOPF,PRESH,PRESF,PCP,PQF(1,1),PRF,PTF(1,1),&
+             &PUF(1,1),PVF(1,1),ZDPHIT,ZDPHIV,PZ0,ZZ0H,ZGZ0R,&
+             &ZHV,PSLM5,ZNEIJG,ZNEIJV,PSN,PTS,PVEG5,ZWFC,PWS,ZWSI,&
+             &LLDCLS,LLDHMT,LLDZ0H,&
+             &ZNBVNO,ZCD,ZCDN,ZCDROV,ZCH,ZCHROV,ZCPS,ZDQSTS,ZGWDCS,&
+             &ZGZ0,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,&
+             &ZSTAB,ZTCLS,ZUCLS,ZVCLS,ZPCLS,ZVEG,ZXDROV,ZXHROV,&
+             &ZNBVNO5,ZCD5,ZCDN5,ZCDROV5,ZCH5,ZCHROV5,ZCPS5,ZDQSTS5,ZGWDCS5,&
+             &ZGZ05,ZHQ5,ZHU5,ZNEIJ5,ZQCLS5,ZQS5,ZQSATS5,ZRHCLS5,ZRS5,&
+             &ZTCLS5,ZUCLS5,ZVCLS5,ZPCLS5,ZVEG5,ZXDROV5,ZXHROV5,'ACHMTTL')
+
+!**---------------------------------------------------------------------
+!**  - 3 - Stockage/initialisation des champs diagnostics
+!**        necessaires a l'analyse.
+!**        ----------------------------------------------
+
+DO JROF = IST , ILEN
+
+  IF (CDPAR == 'H2') THEN
+    IF ((PHPP5(JROF,NFLEVG) <= 0.).OR.(PHPP5(JROF,NFLEVG) >= 1.)) THEN
+       PHPP(JROF,1) = 0.
+    ELSE
+       PHPP(JROF,1) = ZRHCLS(JROF)
+    ENDIF
+!--modif pour SCATT
+  ELSEIF (CDPAR == 'U10')     THEN
+    PUPP(JROF,1:IMXCNT) = ZUCLS(JROF)
+  ELSEIF (CDPAR == 'V10') THEN
+    PVPP(JROF,1:IMXCNT) = ZVCLS(JROF)
+  ELSEIF (CDPAR == 'T2') THEN
+    PTPP(JROF,1)=ZTCLS(JROF)
+  ELSEIF (CDPAR == 'TS') THEN
+    PTSPP(JROF,1)=PTS5(JROF)
+  ELSE
+    WRITE(NULOUT,'('' *** ERROR IN PPOBSACTL'')')
+    WRITE(NULOUT,'('' *** REQUESTED PARAMETER='',A)') CDPAR
+  ENDIF
+
+ENDDO
+
+!**---------------------------------------------------------------------
+RETURN
+END SUBROUTINE PPOBSACTL

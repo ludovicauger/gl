@@ -15,7 +15,8 @@ USE YOMVAR   , ONLY : CFNSIGF  ,NITER    ,NSIMU    ,NINFRA   ,&
             &R_NORM_REDUCTION_ABORT_LEVEL ,LTEST    ,LTRREF   ,&
             &LWRIFI   ,LAVCGL   ,LMOSCARQ ,LWRISIGA ,LWRISIGF ,&
             &L_CHECK_CONVERGENCE,LADVSIGA ,LWRISIGB ,CFNSIGB  ,&
-            &LBGM
+            &LBGM               ,ZEPSNEG  ,LTNBFGS  ,LN1CG1   ,&
+            &N1IMP    ,NSELECT  ,NPRECO   ,NBFGSB   ,LMULTINC
 USE YOMVFP   , ONLY : LARCHFP
 USE YOMCVA   , ONLY : NVADIM   ,VAZX     ,VAZG
 USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LGUESS   ,LOBS     ,&
@@ -75,6 +76,7 @@ USE YOMDYN   , ONLY : LFREIN
 !                  CTCAB  - change of base inverse (for M1QN3 only)
 !                  M1QN3  - minimization algorithm (X = 2 or 3)
 !                  CONGRAD- minimization algorithm (X = 2 or 3)
+!                  N1CG1  - minimization algorithm
 
 !     Reference.
 !     ----------
@@ -118,6 +120,10 @@ USE YOMDYN   , ONLY : LFREIN
 !        L.Dragulanescu:97-11-04- 3DVAR ALADIN
 !        R. El Khatib: 98-04-02 - Cleanup 3DVAR ALADIN
 !        J.N. Thepaut: 98-09-02 - tidy up LFREIN
+!        M. Torki    : 99-02-20 - option to minimize using N1CG1 (precond. CG)
+!        M. Torki    : 99-04-16 - introduction of Multi-incremental
+!        A. Horanyi  : 99-07-08 - call SUCOS before calling CNT2
+!        P.Moll      : 99-08-03 - previous call of SUCOS if MF  
 !     ------------------------------------------------------------------
 #endif
 
@@ -127,10 +133,16 @@ USE YEMECAIN, ONLY : ECAIN
 
 IMPLICIT NONE
 
-INTEGER_M :: ITBMIN  (5)
+INTEGER_M :: ITBMIN  (5),IPRINT(2),&
+        &ISTORE0,ISTORE1,IILM0,IILM1,&
+        &ILM0(NMUPD+3),ILM1(NMUPD+3)
 
 LOGICAL LLVARQC(JPXVAR,JPNOTP)
 
+REAL_B :: ZSIZE0,ZSIZE1
+
+TYPE (DISTRIBUTED_VECTOR) :: ZYBAR0(NMUPD),ZSBAR0(NMUPD)
+TYPE (DISTRIBUTED_VECTOR) :: ZYBAR1(NMUPD),ZSBAR1(NMUPD)
 TYPE (DISTRIBUTED_VECTOR) :: ZYBAR(NMUPD),ZSBAR(NMUPD)
 TYPE (DISTRIBUTED_VECTOR) :: ZDIAG
 
@@ -146,6 +158,7 @@ LOGICAL :: LLFIRST, LLINOR, LLSPOR
 !     LOCAL REAL SCALARS
 REAL_B :: ZDF1, ZDX, ZEPS, ZF, ZFE, ZFI, ZGE, ZGI, ZVAZGNO
 
+REAL_B :: ZWORK(NVADIM)
 
 INTERFACE
 #include "suspec.h"
@@ -216,6 +229,7 @@ IF(NCONF == 131.AND..NOT.LSIMOB) THEN
   ENDIF
   LRFILAF=.FALSE.
   N1POS=0
+  IF (.NOT.LECMWF) CALL SUCOS
   CALL CNT2
 
 !       switch off brake for adjoint whatever the setup is
@@ -270,7 +284,6 @@ IF(NCONF == 131.AND..NOT.LSIMOB) THEN
       LNEBT=.FALSE.
       LNEBCO=.FALSE.
       LNEBN=.FALSE.
-      LNEIGE=.FALSE.
       LHMTO=.FALSE.
 
       IF (LTRAJPS.OR.LIOTRPS) THEN
@@ -372,7 +385,14 @@ N1GDI=0
 INFO=0
 IF ( LWARM .AND. ((NCONF==131).OR.(NCONF==101).OR.(NCONF==151)) )INFO=2
 
-!        7.2   Minimize.
+!        7.2   Initialization for N1CG1
+
+ISTORE0=NMUPD
+ISTORE1=NMUPD
+IILM0=ISTORE0+3
+IILM1=ISTORE1+3
+
+!        7.3   Minimize.
 
 !     Variational quality control may only be allowed during main minimization
 LVARQC(:,:)=LLVARQC(:,:)
@@ -385,12 +405,57 @@ IF (LAVCGL) THEN
 ELSEIF (LTNEWT) THEN
   WRITE(NULOUT,*) '--- Variational job : minimization ',&
    &'(truncated-Newton method)------------------'
-  CALL SUHESS(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,LINMEM,LWARM)
+  CALL SUHESS(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,&
+   &ILM0,IILM0,ZSIZE0,LINMEM,LWARM)
   INFO=1
   call tnewt (VAZX,ZF,VAZG,NVADIM,NITER,NSIMU,NITERIN,&
    &SIM4D,SCAAS_DV_DV,CTONB,CTCAB,itdone,GREDTN,ZDX,&
    &ZDF1,IMP,INFO,ITBMIN)
   WRITE(UNIT=NULOUT,FMT='('' tnewt did '',i4,'' iterations'')')itdone
+ELSEIF (LN1CG1) THEN
+  WRITE(NULOUT,*) '--- Variational job : minimization ',&
+   &'(Preconditioned  CG  method)-----------'
+  IF (NPRECO == 2) THEN
+    DO JUPD = 1,ISTORE0
+      CALL ALLOCATE_VECTOR(ZYBAR0(JUPD),NVADIM)
+      CALL ALLOCATE_VECTOR(ZSBAR0(JUPD),NVADIM)
+    ENDDO
+    IF (LMULTINC) THEN
+      CALL SUHMINC(ISTORE0,NVADIM,ZDIAG,ZYBAR0,ZSBAR0,&
+       &ITBMIN,ILM0,IILM0,ZSIZE0,LINMEM,LWARM)
+    ELSE
+      CALL SUHESS(ISTORE0,NVADIM,ZDIAG,ZYBAR0,ZSBAR0,&
+       &ITBMIN,ILM0,IILM0,ZSIZE0,LINMEM,LWARM)
+    ENDIF
+  ENDIF
+
+  IF (NBFGSB == 2) THEN
+    DO JUPD = 1,ISTORE1
+      CALL ALLOCATE_VECTOR(ZYBAR1(JUPD),NVADIM)
+      CALL ALLOCATE_VECTOR(ZSBAR1(JUPD),NVADIM)
+    ENDDO
+  ENDIF
+
+  CALL N1CG1 (SIM4D,NVADIM,VAZX,ZEPSNEG,ZEPS,ITER,N1IMP,IO,INFO,&
+   &NPRECO,ISTORE0,ILM0,IILM0,ZYBAR0,ZSBAR0,ZSIZE0,&
+   &NBFGSB,ISTORE1,ILM1,IILM1,ZYBAR1,ZSBAR1,ZSIZE1,&
+   &NSELECT,NUPTRA,ZF,VAZG)
+
+  IF (NPRECO == 2) THEN
+    DO JUPD = 1,ISTORE0
+      CALL DEALLOCATE_VECTOR(ZYBAR0(JUPD))
+      CALL DEALLOCATE_VECTOR(ZSBAR0(JUPD))
+    ENDDO
+  ENDIF
+
+  IF (NBFGSB == 2) THEN
+    CALL SAVMINI(ITBMIN,ZDIAG,ZYBAR1,ZSBAR1,VAZX,NVADIM,ISTORE1,&
+     &ILM1,IILM1,ZSIZE1)
+    DO JUPD = 1,ISTORE1
+      CALL DEALLOCATE_VECTOR(ZYBAR1(JUPD))
+      CALL DEALLOCATE_VECTOR(ZSBAR1(JUPD))
+    ENDDO
+  ENDIF
 ELSE
   WRITE(NULOUT,*) '--- Variational job : minimization ',&
    &'(quasi-Newton method)------------------'
@@ -404,7 +469,13 @@ ELSE
     CALL ALLOCATE_VECTOR(ZYBAR(JUPD),NVADIM)
     CALL ALLOCATE_VECTOR(ZSBAR(JUPD),NVADIM)
   ENDDO
-  CALL SUHESS(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,LINMEM,LWARM)
+  IF (LMULTINC) THEN
+    CALL SUHMINC(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,&
+     &ILM0,IILM0,ZSIZE0,LINMEM,LWARM)
+  ELSE
+    CALL SUHESS(NMUPD,NVADIM,ZDIAG,ZYBAR,ZSBAR,ITBMIN,&
+     &ILM0,IILM0,ZSIZE0,LINMEM,LWARM)
+  ENDIF
   CALL M1QN3(SIM4D,SCAAS_DV_DV,CTONB,CTCAB,NVADIM,VAZX,ZF,VAZG,ZDX &
    &,ZDF1,ZEPS,IMP,IO,INFO &
    &,ITER,ISIM,ITBMIN,NMUPD,INMUPD,ZDIAG,ZYBAR,ZSBAR)
@@ -512,19 +583,22 @@ ENDIF
 !              Instead, use normal MX-files, produced by STEPO elsewhere.
 !              SAVMINI not needed for 3d-var, if LARCHFP.
 
-IF ( (.NOT.LAVCGL).AND.((NCONF==131).OR.(NCONF==101).OR.(NCONF==151)) ) THEN
+IF ( (.NOT.LAVCGL).AND.(.NOT.LN1CG1).AND.&
+     &((NCONF==131).OR.(NCONF==101).OR.(NCONF==151)) ) THEN
   WRITE(NULOUT,*) '--- Variational job : write estimate ',&
    &'of the Hessian -----------------------'
 
   IF(LARCHFP) THEN
 !EA       ------ CALL SAVMINFP(ITBMIN,ZVATRA,VAZX,NMTRA,NVADIM)
     IF(NCONF == 131.AND.NSTOP > 0.AND.NUPTRA /= NRESUPD-1) THEN
-      CALL SAVMINI(ITBMIN,ZDIAG,ZYBAR,ZSBAR,VAZX,NVADIM,INMUPD)
+      CALL SAVMINI(ITBMIN,ZDIAG,ZYBAR,ZSBAR,VAZX,NVADIM,INMUPD,&
+       &ILM0,IILM0,ZSIZE0)
     ELSE
-      WRITE(NULOUT,*) ' LARCHFP=T, CALL TO SAVMINI SUPPRESSED IN 3D-VAR!'
+      WRITE(NULOUT,*)' LARCHFP=T, CALL TO SAVMINI SUPPRESSED IN 3D-VAR!'
     ENDIF
   ELSE
-    CALL SAVMINI(ITBMIN,ZDIAG,ZYBAR,ZSBAR,VAZX,NVADIM,INMUPD)
+    CALL SAVMINI(ITBMIN,ZDIAG,ZYBAR,ZSBAR,VAZX,NVADIM,INMUPD,&
+     &ILM0,IILM0,ZSIZE0)
   ENDIF
 ENDIF
 
@@ -544,11 +618,7 @@ IF ((.NOT.LSIMOB) .AND. LOBS .AND. (.NOT.LOBSIO) .AND.(.NOT.LAVCGL)) THEN
   CALL GSTATS(47,1)
 ENDIF
 
-!         9.3  Diagnose SATEM usage
-
-IF(.NOT.LECMWF) CALL VERISAT
-
-!         9.4 Estimate and write out standard dev of analysis/forecast errors
+!         9.3 Estimate and write out standard dev of analysis/forecast errors
 
 IF (LWRISIGA .OR. LWRISIGF) THEN
   WRITE(NULOUT,*) '--- Variational job : write estimates of ',&

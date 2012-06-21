@@ -41,6 +41,7 @@ SUBROUTINE ELDIRMAD(CDCONF,PLPBUF,KLENB,KWORK)
 !        Original : 95-07-27
 !        Modified : 96-08-12   A. Horanyi: rewrite transforms
 !                              according to ARPEGE (based on ELDIRM)
+!        Modified : 99-04-21 C. Fischer rewrite loop and remove goto
 
 !     ------------------------------------------------------------------
 
@@ -79,13 +80,12 @@ INTEGER_M :: ICOUNT, IM
 !*       1.    LOOP OVER MERIDIONAL WAVENUMBER M
 !              ---------------------------------
 
-100 CONTINUE
-ICOUNT=INCINT(M,1)
-IF(ICOUNT <= NUMP) THEN
+DO
+  ICOUNT=INCINT(M,1)
+  IF(ICOUNT > NUMP) EXIT
   IM=MYMS(ICOUNT)
   CALL ELDIRAD(CDCONF,KWORK,IM,ICOUNT,PLPBUF,KLENB,ZBUF)
-  GO TO 100
-ENDIF
+ENDDO
 
 !     ------------------------------------------------------------------
 

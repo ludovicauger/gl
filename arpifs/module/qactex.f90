@@ -1,16 +1,15 @@
 MODULE QACTEX
+!--------------------------------------------------------------------
+!  QACTEX : Contient les variables logiques controlant les
+!  ------   differentes phases de CANARI
+!--------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 IMPLICIT NONE
 
-!--------------------------------------------------------------------
-!  CD QACTEX : Contient les variables logiques controlant les
-!  ---------   differentes phases de CANARI
-!--------------------------------------------------------------------
 LOGICAL LAEINC
 LOGICAL LAEOBS
-LOGICAL LAERH2Q
 LOGICAL LAEOMF
 LOGICAL LAEOMN
 LOGICAL LAECHK
@@ -28,11 +27,11 @@ LOGICAL LAESTU
 LOGICAL LAESTA
 LOGICAL LAEWIO
 LOGICAL LAERFO
-LOGICAL LAEFCQ
 LOGICAL LAEKAL
-LOGICAL LSONLY
 INTEGER_M :: NAEINC
 REAL_B :: RCLIMCA
 REAL_B :: RCLISST
-REAL_B :: RLISWS
+INTEGER_M :: NSSTLIS
+
+!--------------------------------------------------------------------
 END MODULE QACTEX

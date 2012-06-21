@@ -50,6 +50,7 @@ SUBROUTINE FLTRGAD
 !        Mike Fisher    20:01:95  control TRJDIFS with LSUBFG
 !        L Isaksen      06:06:95  reordering of spectral arrays
 !        L Isaksen      05:05:96  Adapted for Message Passing
+!        D. Giard       19:07:99  LINITER moved from YOMNMIA to YOMINI
 
 !     ------------------------------------------------------------------
 
@@ -59,7 +60,8 @@ USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NUMP
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT
 USE YOMLAP   , ONLY : NASM0    ,MYMS     ,NSPZERO
 USE YOMJG    , ONLY : LSUBFG   ,NFGGRAV  ,EPSBALM  ,EPSBALW
-USE YOMNMIA  , ONLY : NVMODJB  ,NVMODJBPP,LTIDEDG  ,LINITER  ,&
+USE YOMINI   , ONLY : LINITER
+USE YOMNMIA  , ONLY : NVMODJB  ,NVMODJBPP,LTIDEDG  ,&
             &LNPROJ   ,LRPROJ   ,LGPROJ   ,LFLTBAL  ,LIFILT
 USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMOJB
 

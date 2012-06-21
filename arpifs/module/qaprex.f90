@@ -13,17 +13,17 @@ SAVE
 !**** Auteurs :     P.MOLL 05/92, V.CASSE 03/93, 08/94
 !****-----------------------------------------------------------------------
 !** JPNPRE nombre maximum de predicteurs
-!** JPCHEK nombre de classes de parametres a controler (ZUV, T, Hu, Dz, SST, SN)
-!** JPANAL  nombre d'analyses (PS, UV, TT, HU, T2, H2, V10, SN, SST)
+!** JPCHEK nombre de classes de parametres a controler(ZUV,T,Hu,Dz,SST,SN,QQ,T2,H2,V1)
+!** JPANAL nombre d'analyses (PS,UV,TT,HU,T2,H2,V10,SN,SST,QQ)
 !** NJPP relie les JPCHEK analyses au 1er modele statistique JPP.. correspondant
 !** NPREK donne les predicteurs utilisables pour les JPCHEK analyses
 !** NBPREK nombre de ces predicteurs
 !** NPREA donne les predicteurs utilisables pour les JPANAL analyses
 !** NBPREA nombre de ces predicteurs
 !****-----------------------------------------------------------------------
-INTEGER_M, PARAMETER :: JPNPRE=15
-INTEGER_M, PARAMETER :: JPCHEK=6
-INTEGER_M, PARAMETER :: JPANAL=9
+INTEGER_M, PARAMETER :: JPNPRE=17
+INTEGER_M, PARAMETER :: JPCHEK=10
+INTEGER_M, PARAMETER :: JPANAL=10
 
 INTEGER_M :: NJPP(JPCHEK)
 INTEGER_M :: NPREK(JPNPRE,JPCHEK)
@@ -45,5 +45,10 @@ INTEGER_M :: NAH2
 INTEGER_M :: NAV1
 INTEGER_M :: NASN
 INTEGER_M :: NAST
+INTEGER_M :: NKT2
+INTEGER_M :: NKH2
+INTEGER_M :: NKV1
+INTEGER_M :: NKQQ
+INTEGER_M :: NAQQ
 !****-----------------------------------------------------------------------
 END MODULE QAPREX

@@ -12,6 +12,7 @@ SUBROUTINE GNHSIM(KLAT1,KLAT2,KSTART,KPROF,KSTGLO,&
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : LMLTSK   ,LSLAG    ,LTWOTL   ,LMESSP   ,LNHDYN   ,LRUBC
+USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SIDPHI   ,NLOSP    ,TDT      ,BETADT   ,VESL     ,XIDT
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
@@ -94,6 +95,8 @@ USE PTRSLB2  , ONLY : MSLB2PD1 ,MSLB2SP1
 !      Modified : 96-04-25  by S. Issara (introducing lagged part GNHSIMLAG)
 !      Modified : 97-05-27  by R. Bubnova: phasing to AL06
 !      Modified : 98-05-22  by D. Cemas  (Lower BC)
+!      Modified : 99-02-01  M. Charron : non-hydrostatic
+!      Modified : 99-04-08  by R. El Khatib GPGEOTOP
 !     ----------------------------------------------------------------------
 #endif
 
@@ -156,7 +159,7 @@ REAL_B :: ZYY        (NPROMA,  NFLEVG),    ZKAP   (NPROMA,NFLEVG)
 REAL_B :: ZCP        (NPROMA,  NFLEVG),    ZR     (NPROMA,NFLEVG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IB2, IEND, ILEV, IPCT, IST, IUSE, JLEV, JROF
+INTEGER_M :: IB2, IEND, IITFIELDS, ILEV, IPCT, IST, IUSE, JLEV, JROF
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLNEWB
@@ -165,11 +168,11 @@ LOGICAL :: LLNEWB
 REAL_B :: ZBDT, ZDELF, ZLVG1
 
 
-
 !     ------------------------------------------------------------------
 
 !*       1.    Depth of work, semi-Lagrangian buffers.
 !              -----------------------------------------
+
 IPCT=NLATPBF(KLAT1)
 IF(LMESSP) THEN
   IST=KSTART
@@ -199,6 +202,16 @@ IF (LMESSP) THEN
 ELSE
   IUSE=NSLBCT(6,IPCT)
   IB2 = MGETBUF(IPCT,IUSE,NBFPSL2,NSLB2,NLOCKSL2,NSLB2EV,LMLTSK,LLNEWB)
+ENDIF
+!     ------------------------------------------------------------------
+!*          1.1   Write trajectory
+!                 ----------------
+IF (LNHDYN.AND.LTRAJNH) THEN
+  IITFIELDS=13*NFLEVG+1
+  CALL WRITTRAJM(NSTEP,IST,IEND,KSTGLO,IPCT,IITFIELDS,&
+   &PUT1,PVT1,PTT1,PSVD1,PE3Y,&
+   &PERR,PEGHL,PEGHM,PEWW,PVORT0,PDIVT0,&
+   &PUT0L,PVT0L,PSPT1)
 ENDIF
 !     ------------------------------------------------------------------
 !*          2.    Compute pressures and half-level winds.
@@ -265,33 +278,11 @@ IF (LNHDYN) THEN
     ENDDO
   ENDDO
 
-ELSE
+ELSEIF(LRUBC) THEN
 !*          5.   Compute geopotential of top level
 
-  DO JROF = IST, IEND
-
-    IF(NLOSP == 0) THEN
-      ZPREH (JROF ,NFLEVG)=EXP(PSPT1(JROF))
-    ELSEIF(NLOSP == 1) THEN
-      ZPREH (JROF,NFLEVG)=PSPT1(JROF)
-    ENDIF
-  ENDDO
-
-  CALL GPPREH(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZPREH)
-  CALL GPXYB(NPROMA,IST,IEND,NFLEVG,VDELB,VC &
-   &,ZPREH,ZDELP,ZRDELP,ZLNPR,ZALPH,ZRTGR &
-   &,ZRPRE,ZRPP &
-   &)
-  CALL GPPREF(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH,ZPREH,ZPREF)
-
-  CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PQT1,PIT1,PLT1,ZCP,ZR,ZKAP)
-  DO JROF=IST,IEND
-    ZPHI(JROF,NFLEVG)=POROG(JROF)
-  ENDDO
-  CALL GPGEO(NPROMA,IST,IEND,NFLEVG,ZPHI,ZPHIF,PTT1,ZR,ZLNPR,ZALPH)
-  DO JROF=IST,IEND
-    PB2(JROF,MSLB2SP1       ,IB2) = ZPHI(JROF,0)
-  ENDDO
+  CALL GPGEOTOP(IST,IEND,POROG,PTT1,PQT1,PLT1,PIT1,PSPT1,&
+   &PB2(1,MSLB2SP1,IB2))
 
 ENDIF
 RETURN

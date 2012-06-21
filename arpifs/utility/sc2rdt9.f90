@@ -3,7 +3,7 @@ SUBROUTINE SC2RDT9(KSTA,KEND,KJUMP,KPCT,KFIELDS &
  &,PTT9L,PTT9M,PSPT9L,PSPT9M &
  &,PSPD9,PSVD9,PSPD9L,PSVD9L,PSPD9M,PSVD9M &
  &,PEDOTT9,PUNLT9,PVNLT9,PTNLT9,PSPNLT9,PSVDNLT9,PSPDNLT9,PYNLT9 &
- &,PVORT9,PUT9L,PVT9L )
+ &,PVORT9,PUT9L,PVT9L,PDATT99,PDACT99 )
 
 !**** *SC2RDT9* - Read in gridpoint array from work file
 
@@ -62,6 +62,10 @@ SUBROUTINE SC2RDT9(KSTA,KEND,KJUMP,KPCT,KFIELDS &
 !           PVORT9     - t-dt vorticity.
 !           PUT9L      - zonal derivative of t-dt U-wind.
 !           PVT9L      - zonal derivative of t-dt V-wind.
+!           PDATT99    - corrective term for doubly sp.averaged orography 
+!                        in T-eqn. at t-dt.
+!           PDACT99    - 3D corrective term for doubly sp.averaged orography
+!                        in the continuity eqn. at t-dt.
 
 !        Implicit arguments :
 !        --------------------
@@ -100,6 +104,7 @@ SUBROUTINE SC2RDT9(KSTA,KEND,KJUMP,KPCT,KFIELDS &
 !          - No longer third dimension to 'NLT9' arrays (removal of VESLA).
 !          - Correction of false comments.
 !          - Complete declaration of dummy arguments.
+!        Modified 99-03-31 by P. SMOLIKOVA: option LRDAORG (double averaging).
 !     ------------------------------------------------------------------
 
 
@@ -108,7 +113,7 @@ SUBROUTINE SC2RDT9(KSTA,KEND,KJUMP,KPCT,KFIELDS &
 USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NFTHER   ,NFPASS   ,&
             &NPROMA   ,LGPO3    ,LGPL     ,LGPI     ,LGPA     ,&
             &LSPO3    ,LSPL     ,LSPI     ,LSPA
-USE YOMCT0   , ONLY : LIOTMDT  ,LTWOTL   ,LNHDYN   ,LVSLWBC
+USE YOMCT0   , ONLY : LIOTMDT  ,LTWOTL   ,LRDAORG  ,LNHDYN   ,LVSLWBC
 USE YOMIOS   , ONLY : NIOTMDT  ,NPCKFT9  ,NEXPBT9
 USE YOMGT9B  , ONLY : NLENGT9B ,GT9BUF   ,NSTAGT9B
 
@@ -156,10 +161,11 @@ REAL_B,INTENT(OUT) ::  PYNLT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PVORT9  (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PUT9L   (NPROMA,NFLEVG)
 REAL_B,INTENT(OUT) ::  PVT9L   (NPROMA,NFLEVG)
+REAL_B,INTENT(OUT) ::  PDATT99 (NPROMA,NFLEVG)
+REAL_B,INTENT(OUT) ::  PDACT99 (NPROMA,NFLEVG)
 
 !     LOCAL:
 REAL_B :: ZGPB    (((NPROMA*KFIELDS-1)/512+1)*512)
-INTEGER_M :: LOC
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IBLOCKS, IJUMP, ILEN, ILENB, ILENR, IPCKUNIT,&
@@ -226,6 +232,10 @@ IF (LTWOTL) THEN
         CALL EMPTB(IWORDS,PSPDNLT9(KSTA,JF),ZGPB,ILENR,ISTA,NPCKFT9,NEXPBT9)
         CALL EMPTB(IWORDS,PYNLT9(KSTA,JF),ZGPB,ILENR,ISTA,NPCKFT9,NEXPBT9)
       ENDIF
+      IF (LRDAORG) THEN
+        CALL EMPTB(IWORDS,PDATT99(KSTA,JF),ZGPB,ILENR,ISTA,NPCKFT9,NEXPBT9)
+        CALL EMPTB(IWORDS,PDACT99(KSTA,JF),ZGPB,ILENR,ISTA,NPCKFT9,NEXPBT9)
+      ENDIF
     ENDDO
   ELSE
     DO JF=1,NFLEVG
@@ -251,6 +261,12 @@ IF (LTWOTL) THEN
         CALL EMPTB(IWORDS,PSPDNLT9(KSTA,JF),GT9BUF,ILENB,&
          &ISTAGPB,NPCKFT9,NEXPBT9)
         CALL EMPTB(IWORDS,PYNLT9(KSTA,JF),GT9BUF,ILENB,ISTAGPB,&
+         &NPCKFT9,NEXPBT9)
+      ENDIF
+      IF (LRDAORG) THEN
+        CALL EMPTB(IWORDS,PDATT99(KSTA,JF),GT9BUF,ILENB,ISTAGPB,&
+         &NPCKFT9,NEXPBT9)
+        CALL EMPTB(IWORDS,PDACT99(KSTA,JF),GT9BUF,ILENB,ISTAGPB,&
          &NPCKFT9,NEXPBT9)
       ENDIF
     ENDDO

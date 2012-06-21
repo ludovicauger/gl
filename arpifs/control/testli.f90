@@ -49,17 +49,22 @@ SUBROUTINE TESTLI
 !        L. Isaksen : 96-02-20 Change VATRA to ZVATRA
 !        M.Hamrud   : 98-01-10 Minimisation parallelized
 !        E.Holm     : 98-04-26 Ozone included
+!        M.Janiskova: 99-03-02 additional call for CNT3 when simplified
+!                              radiation of Meteo-France
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLSUR   ,NSEFRE   ,LSPO3
-USE YOMCT0   , ONLY : LELAM
+USE YOMCT0   , ONLY : LELAM    ,NSTOP
 USE YOMCT1   , ONLY : N1HIS
 USE YOMCVA   , ONLY : NVADIM   ,VAZX
 USE YOMCAIN  , ONLY : CAIN     ,CAININ
 USE YEMECAIN , ONLY : ECAIN    ,ECAININ
+USE YOMSIMPHL, ONLY : LSIMPH   ,LRAYSP   ,LTRAJPS
+USE YOMPHY   , ONLY : LMPHYS
+USE YOMRCOEF , ONLY : LRCOEF   ,LIORC    ,LTLADDIA
 USE YOM_DISTRIBUTED_VECTORS
 
 
@@ -71,7 +76,7 @@ REAL_B :: ZVATRA_ND(NVADIM,8)
 REAL_B :: ZVAZX(NVADIM)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: INMAS, IPARA, JJ, JLAMDA, JNME
+INTEGER_M :: INMAS, IPARA, ISTOP, JJ, JLAMDA, JNME
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZVALU
@@ -115,6 +120,30 @@ ELSE
   CALL CAIN(ZVATRA(5))
 ENDIF
 N1HIS=1
+
+!*       1.5.1 Computation of the radiation coefficients
+
+IF (LTLADDIA) THEN
+  IF ((LRCOEF.OR.LIORC).AND.LRAYSP) THEN
+    ISTOP=NSTOP
+    LSIMPH=.FALSE.
+    NSTOP=2
+    LTRAJPS=.FALSE.
+
+    CALL CNT3
+    IF (LELAM) THEN
+      CALL ECAIN(ZVATRA(5))
+    ELSE
+      CALL CAIN(ZVATRA(5))
+    ENDIF
+
+    LTRAJPS=.TRUE.
+    LMPHYS=.FALSE.
+    LSIMPH=.TRUE.
+    NSTOP=ISTOP
+  ENDIF
+ENDIF
+
 CALL CNT3
 IF (LELAM) THEN
   CALL ECAININ(ZVATRA(1))

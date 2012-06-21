@@ -171,6 +171,12 @@ IF (NFPVSO > 0) THEN
       CALL IRCVGPFFP(ZFIELD(1,JFIELD),ZFIELDG(1,JFIELD),&
        &IPARAM,0,IAFPIO(JFIELD))
     ENDDO
+
+!   The two loops above will be replaced soon by the use of disgridfp : 
+    IF (.FALSE.) THEN
+      CALL DISGRIDFP
+    ENDIF
+
     IF (LFPEZO) THEN
       DO JFIELD=1,NFPVSO
         IPARAM=JFIELD+250

@@ -1,23 +1,18 @@
 MODULE QAMCOK
+!****-------------------------------------------------------------------
+!**** QAMCOK : Definition des coefficients de rejet utilises lors
+!**** ------   des differents controles des observations
+!     RCOEFK : coefficients de rejet pour les differents controles
+!****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE PARDIMO
-
 USE QAPAVU
-
 
 IMPLICIT NONE
 
 SAVE
-
-!****-------------------------------------------------------------------
-!**** CD QAMCOK : Definition des  coefficients de rejet utilises lors
-!****    ------   des differents controles des observations
-!****
-!**** Auteurs :     PC 09/92,  VC 10/95
-!****-------------------------------------------------------------------
-!     RCOEFK : coefficients de rejet pour les differents controles
 
 REAL_B :: RCOEFK(JPNOTP,0:JPNVX)
 !****-------------------------------------------------------------------

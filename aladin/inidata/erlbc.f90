@@ -17,7 +17,7 @@ SUBROUTINE ERLBC(KFILE)
 !     Externals.
 !     ---------
 !            ELSIRF   : Read  data from Aladin files
-!            ELSRWBUF : Write lateral boundary compacted file
+!            ELSWA3   : Write lateral boundary compacted file
 !     Reference.
 !     ---------
 !     Documentation of ARPEGE/ALADIN
@@ -30,7 +30,7 @@ SUBROUTINE ERLBC(KFILE)
 !        Original : 95-02-14
 !        Modified : 95-06-08  F90-LD
 !        Modified : 96-05-22  V.I. & L.D. clean coupling
-
+!        R. El Khatib : 99-04-07 ELSRWBUF => ELSWA3
 !----------------------------------------------------------------------
 
 
@@ -77,7 +77,7 @@ LLFIRST=.FALSE.
 
 CALL ELSIRF(KFILE,LLFIRST)
 
-CALL ELSRWBUF
+CALL ELSWA3
 
 !----------------------------------------------------------------------
 !*    4. Restore common SPA3, SPA2, SPA1

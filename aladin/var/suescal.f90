@@ -3,23 +3,26 @@ SUBROUTINE SUESCAL
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NFLEVG    ,NUMP
+USE YOMDIM   , ONLY : NFLEVG   ,NUMP
 USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,SIQR     ,&
-            &SIRPRG   ,SIRPRN
+            &SIRPRG   ,SIRPRN   ,SITLAF
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
-USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS
+USE YOMCT0   , ONLY : NCONF    ,NCNTVAR  ,LGUESS   ,LNHDYN
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMSENS  , ONLY : NPSCAL   ,LOROCTV
-USE YOMCST   , ONLY : RCPD     ,RLVTT
+USE YOMCST   , ONLY : RCPD     ,RLVTT    ,RD       ,RG
 USE YOMLAP   , ONLY : MYMS
 USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME     ,RLEPDIM
 USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
-            &SPT      ,SPQ      ,SPSP     ,SPOR
+            &SPT      ,SPQ      ,SPSP     ,SPOR     ,SPSVD    ,&
+            &SPSPD
 USE YEMSP    , ONLY : SPUB     ,SPVB
 USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT, SCALP_DV,SCALPSQRT_DV
 USE YOMLCZ   , ONLY : NLANNORM ,LSCALC
 USE YOM_DISTRIBUTED_VECTORS
 USE YEMECAIN , ONLY : ECAININ
+USE YOMVAR   , ONLY : LJCDFI
+
 #ifdef DOC
 !**** *SUESCAL*  - Initialize scalar product for variational job
 !                           for ALADIN
@@ -62,6 +65,8 @@ USE YEMECAIN , ONLY : ECAININ
 !        Modified : 98-05-11 C. Fischer weighting factor ZMFACT
 !        Modified : 98-06-15 C. Soci, phasing with CY19 of Arpege/Ifs
 !        Modified : 98-09-01 C. Fischer write SCALP in FA format (601)
+!        Modified : 99-05-31 C. Fischer non-hydrostatic norms
+!        Modified : 99-08-02 C. Fischer Jc-DFI scalar product setup
 !     ------------------------------------------------------------------
 #endif
 
@@ -107,18 +112,36 @@ IF(NCONF == 1.OR.(NCONF == 101.AND..NOT.LGUESS).OR.&
       DO JLEV=1,NFLEVG
         SPVOR(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(JLEV)/_TWO_)
         SPDIV(JLEV,INM)=-ZMFACT*(RLEPINM(NPME(IM)+JN/4)*SIDELP(JLEV)/_TWO_)
+        IF (LNHDYN) THEN
+          SPSVD(JLEV,INM)=ZMFACT &
+           &*(RD*RD*SITR*SITR*SIDELP(JLEV)*SIDELP(JLEV)&
+           &/(RG*RG*SITLAF(JLEV)*SITLAF(JLEV)))*&
+           &SIDELP(JLEV)/_TWO_
+        ENDIF
         IF(NCONF == 601) THEN
           IF(NLANNORM == 1) THEN
             SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(JLEV)/SITR/_TWO_
+            IF (LNHDYN) THEN
+              SPSPD(JLEV,INM)=ZMFACT*(RD*RD*SITR/RCPD)*SIDELP(JLEV)/_TWO_
+            ENDIF
           ELSEIF(NLANNORM == 2) THEN
             SPT(JLEV,INM)=_ZERO_
+            IF (LNHDYN) THEN
+              SPSPD(JLEV,INM)=_ZERO_
+            ENDIF
           ENDIF
           SPQ(JLEV,INM)=_ZERO_
         ELSEIF(NCONF == 801) THEN
           SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(JLEV)/SITR/_TWO_
+          IF (LNHDYN) THEN
+            SPSPD(JLEV,INM)=ZMFACT*(RD*RD*SITR/RCPD)*SIDELP(JLEV)/_TWO_
+          ENDIF
           SPQ(JLEV,INM)=_ZERO_
         ELSE
           SPT(JLEV,INM)=ZMFACT*RCPD*SIDELP(JLEV)/SITR/_TWO_
+          IF (LNHDYN) THEN
+            SPSPD(JLEV,INM)=ZMFACT*(RD*RD*SITR/RCPD)*SIDELP(JLEV)/_TWO_
+          ENDIF
           SPQ(JLEV,INM)=ZMFACT*RLVTT*SIDELP(JLEV)/SIQR/_TWO_
         ENDIF
       ENDDO
@@ -254,6 +277,13 @@ ENDIF
 
 
 CALL ECAININ(SCALP)
+
+!     Overwrite SPA3-SPA2 and SPA1 to define the inner product for the Jc
+!     cost function based on the digital filter.
+
+IF (LJCDFI) THEN
+  CALL SUPREPJCDFI(NULOUT)
+ENDIF
 
 !     2.1   For nconf=801, scalp multiplied by 2 to get the gradient equal to
 !           the final difference field at nstep=nstop

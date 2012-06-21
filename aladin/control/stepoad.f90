@@ -6,9 +6,11 @@ SUBROUTINE STEPOAD(CDCONF)
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LCRAYPVP ,&
-            &LOPDIS   ,LOBS     ,LOBSREF  ,LMESSP   ,LELAM
+            &LOPDIS   ,LOBS     ,LOBSREF  ,LMESSP   ,LELAM    ,&
+            &LNHDYN
 USE YOMCT3   , ONLY : NSTEP
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
+USE YOMDYN   , ONLY : NSITER
 
 #ifdef DOC
 
@@ -139,6 +141,15 @@ IF(CDCONF(9:9) /= '0')THEN
   IF (.NOT.LELAM) THEN
     CALL SPCHAD(CDCONF(9:9))
   ELSE
+!*      iteration of S.-I. solver if required
+    IF (LNHDYN.AND.(NSITER > 0)) THEN
+      IF (CDCONF(9:9) == 'N') THEN
+        CALL ESPAWRAD
+      ELSEIF (CDCONF(4:4) == 'N') THEN
+        CALL ESPAYAD(CDCONF(9:9))
+      ENDIF
+    ENDIF
+!*      standard spectral computations
     CALL ESPCHAD(CDCONF(9:9))
   ENDIF
 ENDIF

@@ -2,8 +2,6 @@ SUBROUTINE CARATK
 !-------------------------------------------------------------------------
 !  DK CARATK : Initialisation de variables specifiques au controle
 !  ---------   de la qualite des observations
-!  auteur        : Ph. Caille  02/92
-!  modifications : Ph. Caille  03/96
 !-------------------------------------------------------------------------
 !  But : initialisations des  parametres de recherche geographique,
 !  ---   des differents types  de predicteurs et  predictands  pour
@@ -13,16 +11,11 @@ SUBROUTINE CARATK
 
 !  Sequence d'appel     : CALL CARATK
 !  ----------------
-!  Arguments d'entree   :
-!  ------------------
 !  Arguments de sortie  : tout se passe dans le COMMON QADORE
 !  -------------------
 !  Sous-programme amont : CAVODK
 !  --------------------
-!  Sous-programmes aval :
-!  --------------------
 !  COMMON utilises      : PARDIMO - QAPAVU - QADORE - YOMLUN
-!  ---------------        
 !-------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -122,14 +115,19 @@ INTEGER_M   , DIMENSION( JPNOTP * JPNOTP ) ::  IMXGQ=(/&
 
 INTEGER_M   , DIMENSION( JPNVX * JPNOTP ) ::  IINM=(/&
 
-           &10, 0, 0,10,10, 0, 0, 0, 0, 0,     &! phi
-           &20, 0, 0,20,20, 0, 0, 0, 0, 0,     &! T
-            &6, 6, 6, 6, 6, 6, 0, 0, 0, 0,     &! U
-            &6, 6, 6, 6, 6, 6, 0, 0, 0, 0,     &! V
-            &0, 0, 0, 0, 0, 0,20, 0, 0, 0,     &! E
-           &20, 0, 0, 0,20, 0,20, 0, 0, 0,     &! HU
-           &20, 0, 0,20, 0, 0, 0, 0, 0, 0,     &! SST
-           &20, 0, 0, 0, 0, 0, 0, 0, 0, 0 /)  ! SN
+            &10, 0, 0,10,10, 0, 0, 0, 0, 0,    &! phi
+            & 0,20, 0,20,20, 0, 0, 0, 0, 0,    &! T
+            & 0, 6, 6, 0, 6, 6, 0, 0, 0, 0,    &! U
+            & 0, 6, 6, 0, 6, 6, 0, 0, 0, 0,    &! V
+            & 0, 0, 0, 0,20, 0,20, 0, 0, 0,    &! E
+            & 0, 0, 0, 0,20, 0,20, 0, 0, 0,    &! HU
+            &20, 0, 0,20,20, 0, 0, 0, 0, 0,    &! SST
+            &20, 0, 0, 0, 0, 0, 0, 0, 0, 0,    &! SN
+            & 0, 0, 0, 0,20, 0, 0, 0, 0, 0,    &! Q
+            &20, 0, 0,20,20, 0, 0, 0, 0, 0,    &! T2m
+            &20, 0, 0,20,20, 0, 0, 0, 0, 0,    &! H2m
+            &20, 0, 0,20,20, 0, 0, 0, 0, 0,    &! U1m
+            &20, 0, 0,20,20, 0, 0, 0, 0, 0  /)  ! V1m
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IND, IND2, J1, J2
@@ -139,7 +137,7 @@ INTEGER_M :: IND, IND2, J1, J2
 !  - 1 -  Test de coherence entre les data et jpnotp, jpnvx et jpnvy
 !         ----------------------------------------------------------
 
-IF ( JPNOTP /= 10.OR. JPNVX /= 8.OR. JPNVY /= 8 ) THEN
+IF ( JPNOTP /= 10.OR. JPNVX /= 13.OR. JPNVY /= 13 ) THEN
   WRITE (NULOUT,101) JPNOTP,JPNVX,JPNVY
   CALL ABOR1(' CARATK / jpnotp - jpnvx - jpnvy ')
 ENDIF

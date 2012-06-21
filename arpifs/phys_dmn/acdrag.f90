@@ -105,6 +105,7 @@ SUBROUTINE ACDRAG ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        Modified by J.F. Geleyn C. Bossuet : 95-12-20 (GWDBC)
 !        97-08, PZx variables > Zx, introduce CDLOCK - J.M. Piriou.
 !        Modified by M. Deque   : 97-10-21 (introduce GWD lift).
+!        99-07, Introduce reproductibility in physics (NPHYREP). - J.M. Piriou.
 
 !-----------------------------------------------------------------------
 
@@ -112,6 +113,7 @@ SUBROUTINE ACDRAG ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 #include "tsmbkind.h"
 
 USE YOMCST   , ONLY : RPI      ,RG
+USE YOMPHY   , ONLY : NPHYREP
 USE YOMPHY0  , ONLY : GWDAMP   ,GWDBC    ,GWDCD    ,GWDLT   ,GWDSE    ,HOBST
 USE YOMPHY2  , ONLY : TSPHY
 
@@ -313,6 +315,8 @@ DO JLEV=KLEV-1,KTDIA,-1
   ENDDO
 
 ENDDO
+
+IF(NPHYREP /= 0 .AND. NPHYREP /= -2) ITOP=KTDIA
 
 !     COMBINAISON LINEAIRE.
 !     LINEAR COMBINATION.

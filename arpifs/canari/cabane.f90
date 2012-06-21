@@ -2,8 +2,6 @@ SUBROUTINE CABANE
 !****---------------------------------------------------------------------------
 !****   CABANE : INITIALISATION DES PARAMETRES DU MODELE STATISTIQUE
 !****   ------
-!****   Auteurs :     VC  04/94, FT 05/94
-!****   Modifs  :     Radi AJJAJI 06/98 introduction de ISTAGP
 !****---------------------------------------------------------------------------
 !  BUT : DEUXIEME ETAPE POUR L'INITIALISATION DES PARAMETRES DU MODELE
 !  ---   STATISTIQUE, MISE A JOUR DE TOUS LES COEFFICIENTS.
@@ -14,10 +12,7 @@ SUBROUTINE CABANE
 !  -----------------------
 !  ARGUMENTS D'ENTREE :   common  QAREF
 !  ------------------
-!  ARGUMENTS DE SORTIE :
-!  -------------------
-!     Explicite : aucun
-!     Implicite : common  QACOSS
+!  ARGUMENTS DE SORTIE Implicite : common  QACOSS
 !-------------------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -30,10 +25,13 @@ USE YOMCT0   , ONLY : LELAM    ,LMESSP
 USE YOMMP    , ONLY : NSTA     ,NONL     ,MYSETB   ,NPTRFLOFF
 USE QALORI   , ONLY : QCAGUE   ,RCALPH
 USE QAPASS   , ONLY : JPNVS    ,JPBLS
-USE QAREF    , ONLY : REF_STAT ,REF_SST
+USE QAREF    , ONLY : REF_STAT ,REF_A_SST, REF_A_T2 , REF_A_H2,&
+            &REF_A_VOR1 ,REF_A_DIV1 ,REF_NU_BL ,REF_KP_BL
+  
 USE QACOSS   , ONLY : XPPRS    ,XPLRS    ,XPOHZ    ,XPOHUR   ,&
-            &XPOHUD   ,XPOSST   ,XPOHHU   ,XRMU     ,XRNU     ,&
-            &XPOVZ    ,XPOVH
+            &XPOHUD  ,XPOSST   ,XPOHHU   ,XRMU     ,XRNU     ,&
+            &XPOVZ   ,XPOVH    ,XPOHT2   ,XPOHH2   ,&
+            &XPOVORBL,XPODIVBL ,XNUBL    ,XKPBL 
 
 
 IMPLICIT NONE
@@ -102,9 +100,14 @@ DO JB = 1 , JPNVS
     XPOVH(JL,JB) = ZFPVH * REF_STAT(JPNVS+1-JB,5)
   ENDDO
 ENDDO
-DO JL = -JPBLS , JPBLS+1
-  XPOSST(JL) = REF_SST
-ENDDO
+
+XPOSST   = REF_A_SST
+XPOHT2   = REF_A_T2
+XPOHH2   = REF_A_H2
+XPOVORBL = REF_A_VOR1
+XPODIVBL = REF_A_DIV1
+XNUBL    = REF_NU_BL
+XKPBL    = REF_KP_BL
 
 JLIMNS = 25
 JLIMTR = 15
@@ -184,8 +187,5 @@ DO JGL = ISTLAT , IENDLAT
 ENDDO
 IF (ALLOCATED(ISTAGP)) DEALLOCATE (ISTAGP)
 
-! RCAUTE n'est pas utilise !
-
-!**-----------------------------------------------------------------------------
 RETURN
 END SUBROUTINE CABANE

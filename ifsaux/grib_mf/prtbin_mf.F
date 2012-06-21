@@ -72,6 +72,9 @@ C
 C     ---------------------------------------------------------------
 C
 C
+      INTEGER KIN, KNBIT, KOUT, KERR
+C
+      INTEGER J101, IK, IMASC, ITEMP
 C
 C
 C
@@ -82,10 +85,6 @@ C
 C
 C*    Section 0. Definition of variables. Check on parameters.
 C     -----------------------------------------------------------------
-C
-      IMPLICIT LOGICAL     ( L , O , G )
-      IMPLICIT CHARACTER*8 ( C , H , Y )
-      IMPLICIT INTEGER     ( I , J , K , M , N )
 C
 C     Check length of binary number.
 C

@@ -31,10 +31,15 @@ C*    Modifications by Jean CLOCHARD, French DMN, January 1990,
 C*    essentially to get a vectorising code on CRAY (no recurrences),
 C*    and to make some cleanings.
 C
-      INTEGER KS(*), KD(KBYTES)
+#include "precision.h"
+C
+      INTEGER KSKIP1, KBSIZ, KSKIP2, KBYTES
+C
+      INTEGER (KIND=JPDBLE) KS(*), KD(KBYTES)
+C
+      INTEGER INBPW, ISTEP, JBYTE, ID, ISKIP, ISH1, ISH2, IS, IAUXIL
 C
       INBPW=64
-      IMASK=COMPL (MASK (INBPW-KBSIZ))
       ISTEP = KSKIP2+KBSIZ
 C
       DO 75 JBYTE = 1 , KBYTES
@@ -53,16 +58,16 @@ C
 C*
 C BYTE COMES FROM 1 WORD OF KS
 C
-         KD(JBYTE) = AND( SHIFT(KS(IS),ISH1),IMASK)
+         KD(JBYTE) = IBITS (KS(IS),INBPW-ISH1,KBSIZ)
       ELSE
          ISH2 =ISH1-INBPW
 C*
 C BYTE COMES FROM 2 WORDS OF KS.
 C
-         KD(JBYTE) = OR(SHIFT(AND(KS(IS),COMPL(MASK(ISKIP))),ISH2)
-     1                           ,
-     2                SHIFT(AND(KS(IS+1),MASK(ISH2)),ISH2)
-     3                 )
+         KD(JBYTE) = IOR ( ISHFT ( IBITS (KS(IS),0,INBPW-ISKIP), ISH1 )
+     1                    ,
+     2                     IBITS (KS(IS+1),-ISH1,ISH2)
+     3                   )
       ENDIF
 C
    75 CONTINUE

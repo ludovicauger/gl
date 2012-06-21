@@ -1,6 +1,6 @@
-SUBROUTINE EXTFPF(KFIELDS,KNFL,KGP,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,&
-                  &PGPBUF,KLENGPB,KSTAGPB,KFLDPTP,KSTAF,&
-                  &KPCKF,KEXPB,PREALG,KFPD1,KSTROUT,LDCIRC)
+SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,KIOGP,KIOBFGP,KBLIOGP,LDIOGP,&
+                  &PGPBUF,KLENGPB,KSTAGPB,KSTAF,KPCKF,KEXPB,PREALG,&
+                  &KFPD1,KNFD,KFLDOFF)
 
 
 #include "tsmbkind.h"
@@ -23,8 +23,10 @@ USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 !        Performs a transposision from ordering by the NFPROMAL-based
 !        sub-rows of packets used in the gridpoint calculations to an ordering
 !        by fields. The result is in the form of an array PREALG dimensioned
-!        PREALG(KFPD1,KNFL) containing the global extracted fields sorted out
-!        from the first subdomain to the last subdomain.
+!        PREALG containing the global extracted fields sorted out from the 
+!        first subdomain to the last subdomain.
+!        Before leaving the subroutine, the data is distributed by fields
+!        among the "I/O" processors.
 
 !**   INTERFACE.
 !     ----------
@@ -33,9 +35,9 @@ USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 !        EXPLICIT ARGUMENTS
 !        --------------------
 !        INPUT:
-!          KFIELDS  - number of fields to be extracted from work file
+!          KNFG     - number of fields to be extracted from work file
 !          KNFL     - (local) number of global field treated by my proc.
-!          KGP      - number of fields in work file
+!          KFIELDS  - number of fields in work file
 !          KIOGP    - MIO file reference number
 !          KIOBFGP  - number of buffers for IO
 !          KBLIOGP  - buffer length for IO
@@ -43,13 +45,12 @@ USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 !          PGPBUF   - memory buffer ( used in case of no real IO)
 !          KLENGPB  - length of memory buffer
 !          KSTAGPB  - start adresses in memory buffer.
-!          KFLDPTP  - array of field pointers for extraction
 !          KSTAF    - first field to be extracted
 !          KPCKF    - packing factor
 !          KEXPB    - number of bits used for exponent when packing
 !          KFPD1    - first dimension of output array PREALG
-!          KSTROUT  - number of processors to get some global fields
-!          LDCIRC   - if true==> circular field distribution (else: continuous) 
+!          KNFD     - number of fields for each processor
+!          KFLDOFF  - offset before the first global field belonging to my proc.
 !        OUTPUT:
 !          PREALG   - extracted fields (output)
 
@@ -83,6 +84,7 @@ USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 !                                          distribution (optional for the
 !                                                       time being)
 !        R. El Khatib : 98-10-07 Simplified scanning
+!        R. El Khatib : 99-02-04 Remove KFLDPTP, cleanups
 !     ------------------------------------------------------------------
 #endif
 
@@ -90,29 +92,22 @@ USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
 IMPLICIT NONE
 
 
-!     DUMMY LOGICAL SCALARS
-LOGICAL LDCIRC
-
-
-
 !     DUMMY:
-INTEGER_M,INTENT(IN) :: KFIELDS,KGP,KIOGP,KIOBFGP,KBLIOGP,KNFL
-INTEGER_M,INTENT(IN) :: KLENGPB,KSTAF,KPCKF,KEXPB,KFPD1,KSTROUT
+INTEGER_M,INTENT(IN) :: KNFG, KFIELDS, KIOGP, KIOBFGP, KBLIOGP, KNFL
+INTEGER_M,INTENT(IN) :: KLENGPB, KSTAF, KPCKF, KEXPB, KFPD1
+INTEGER_M,INTENT(IN) :: KNFD(NPROC), KFLDOFF(NPROC)
+INTEGER_M,INTENT(IN) :: KSTAGPB(NFPTBSRL)
 LOGICAL,INTENT(IN) :: LDIOGP
-INTEGER_M,INTENT(IN) :: KSTAGPB(NFPTBSRL),KFLDPTP(KFIELDS)
 REAL_B,   INTENT(IN) :: PGPBUF(KLENGPB)
 
 REAL_B,INTENT(OUT)   :: PREALG(KFPD1,KNFL)
 
 !     LOCAL:
-REAL_B :: ZGFP(NFPROMAL,KGP), ZREALL(NFPRGPL,KFIELDS)
-INTEGER_M :: IFLSTAE(KSTROUT)
-INTEGER_M :: IAFPIO(KFIELDS)
+REAL_B :: ZGFP(NFPROMAL,KFIELDS), ZREALL(NFPRGPL,KNFG)
+INTEGER_M :: IAFPIO(KNFG)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IEND, IFLDPTP, IFLDSL, IFPCT, IMOD, IREADS,&
-             &ISORT, IST, ISUM, JBSR, JFIELD, JFLD, JFP, &
-             &JPROC, JSLBR
+INTEGER_M :: IEND, IFLD, IFPCT, IREADS, ISORT, IST, JBSR, JFLD, JFP, JSLBR
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZDUM
@@ -145,15 +140,15 @@ DO JSLBR=NDGSAL,NSLBR
     IST =NFPINT(IFPCT,1)
     IEND=NFPINT(IFPCT,2)
 
-    CALL SC2RDG(NFPROMAL,IFPCT,KGP,KIOGP,1,PGPBUF,KLENGPB,&
+    CALL SC2RDG(NFPROMAL,IFPCT,KFIELDS,KIOGP,1,PGPBUF,KLENGPB,&
      &KSTAGPB(IFPCT),1,LDIOGP,IST,IEND,KPCKF,KEXPB,ZGFP)
 
-    DO JFLD=1,KFIELDS
-      IFLDPTP=KFLDPTP(JFLD+KSTAF-1)
+    DO JFLD=1,KNFG
+      IFLD=JFLD+KSTAF-1
       DO JFP=IST,IEND
         ISORT=NFPSORT(JFP,IFPCT)
         IF (ISORT > 0) THEN
-          ZREALL(ISORT,JFLD)=ZGFP(JFP,IFLDPTP)
+          ZREALL(ISORT,JFLD)=ZGFP(JFP,IFLD)
         ENDIF
       ENDDO
     ENDDO
@@ -163,44 +158,12 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-!*       3. SEND LOCAL FIELDS TO / RECIEVE LOCAL FIELDS IN : KSTROUT PROCS
-!           --------------------------------------------------------------
+!*       3. DISTRIBUTE FIELDS TO "I/O" PROCESSORS
+!           -------------------------------------
 
-IF (KSTROUT > NPROC) THEN
-  CALL ABOR1(' EXTFPF : KSTROUT IS GREATER THAN NPROC !')
-ENDIF
-IF (NPROC > 1) THEN
-  IF (.NOT.LDCIRC) THEN
-    IFLDSL=KFIELDS/KSTROUT
-    IMOD=KFIELDS-(IFLDSL*KSTROUT)
-    ISUM=0
-    DO JPROC=1,KSTROUT
-      IFLSTAE(JPROC)=ISUM+1
-      ISUM=ISUM+IFLDSL+MIN(1,IMOD/JPROC)
-    ENDDO
-    IAFPIO(:) = -999
-    DO JPROC=1,KSTROUT-1
-      IAFPIO(IFLSTAE(JPROC):IFLSTAE(JPROC+1)-1)=JPROC
-    ENDDO
-    IAFPIO(IFLSTAE(KSTROUT):KFIELDS)=KSTROUT
-  ELSE
-    IAFPIO(:) = -999
-    DO JFIELD=1,KFIELDS
-      IAFPIO(JFIELD)=MOD(JFIELD-1,KSTROUT)+1
-    ENDDO
-  ENDIF
-  CALL DIWRGRFP(PREALG,ZREALL,KFIELDS,KFPD1,IAFPIO,NFPRGPL,&
-   &NFPRGPLX,NFPRGPIND,NFPRGPNUM,KNFL)
-ELSE
-!       Single processor case : plain copy (necessarily KFIELDS=KNFL)
-  IF (KFIELDS == KNFL) THEN
-    DO JFIELD=1,KFIELDS
-      PREALG(1:NFPRGPL,JFIELD)=ZREALL(1:NFPRGPL,JFIELD)
-    ENDDO
-  ELSE
-    CALL ABOR1('EXTFPF INTERNAL ERROR : KNFL  /=  KFIELDS')
-  ENDIF
-ENDIF
+CALL DIWRGRFP(PREALG,ZREALL,KNFG,KFPD1,NFPRGPL,NFPRGPLX,&
+ &NFPRGPIND,NFPRGPNUM,KNFL,KNFD,KFLDOFF)
+
 !     ------------------------------------------------------------------
 
 RETURN

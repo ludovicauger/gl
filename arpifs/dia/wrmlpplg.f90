@@ -65,7 +65,8 @@ USE YOMCT0   , ONLY : CTYPE    ,NCONF    ,NSTOP    ,NPROC    ,&
             &NSTEPINI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEVG   ,NPROMA   ,&
-            &NSMAX    ,NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D
+            &NSMAX    ,NSPEC2G  ,NSPEC2   ,NS3D     ,NS2D    ,&
+            &NDGSA
 USE YOMDPHY  , ONLY : NGP
 USE YOMSP    , ONLY : SPAUX
 USE YOMDYN   , ONLY : TSTEP
@@ -136,7 +137,7 @@ INTEGER_M :: IBF, IBSET, ICODE, ID1, IDAY, IDD, IEF, IEND,&
              &IPT, IPTS, IRCV, ISEC, ISENDER, ISHMAX, ISND, &
              &ISP, IST, ISTAT, ITAG, ITAGR, IWORD, IYYMMD, &
              &IYYYY, IYYYY1, J, JA, JCODE, JF, JFLOOP, &
-             &JGL, JLEV, JM, JN, JSTGLO, NDGSA
+             &JGL, JLEV, JM, JN, JSTGLO
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZD1, ZD2, ZD3, ZD4, ZSCALE
