@@ -87,7 +87,7 @@ C Lat et lon du pole d'etirement
       IF (NTYPTR(KRANGC).GE.2) THEN
         NSEC2SP(15,KRANGC)=ZRAMDE*ASIN(SSLAPO(KRANGC))
         NSEC2SP(16,KRANGC)=ZRAMDE*
-     S              (SIGN(ONE,SSLOPO(KRANGC))*ACOS(SCLOPO(KRANGC)))
+     S    (SIGN(ONE,SSLOPO(KRANGC))*ACOS(SCLOPO(KRANGC)))
       ELSE
         NSEC2SP(15,KRANGC)=0
         NSEC2SP(16,KRANGC)=0
@@ -147,7 +147,7 @@ C Latitude et longitude du pole d'etirement
       IF (NTYPTR(KRANGC).GE.2) THEN
         NSEC2GG(15,KRANGC)=ZRAMDE*ASIN(SSLAPO(KRANGC))
         NSEC2GG(16,KRANGC)=ZRAMDE*
-     S              (SIGN(ONE,SSLOPO(KRANGC))*ACOS(SCLOPO(KRANGC)))
+     S     (SIGN(ONE,SSLOPO(KRANGC))*ACOS(SCLOPO(KRANGC)))
       ELSE
         NSEC2GG(15,KRANGC)=0
         NSEC2GG(16,KRANGC)=0
@@ -174,10 +174,22 @@ C     3.  -  KSEC2 POUR LA GRILLE LAT-LON (CAS FULL-POS, ARPEGE OU ALADIN)
 C-------------------------------------------------------------------------
 C
 300   CONTINUE
-      ZLATPRE=SINLAT(5,KRANGC)
+C TEST POUR NEW EGGX
+      IF (SINLAT(1,KRANGC) .GE. 0) THEN
+C OLD EGGX
+      ZLATPRE=SINLAT(7,KRANGC)
       ZLONPRE=SINLAT(4,KRANGC)
-      ZLATDER=SINLAT(7,KRANGC)
+      ZLATDER=SINLAT(5,KRANGC)
       ZLONDER=SINLAT(6,KRANGC)
+C Type de representation de donnees
+      ELSE
+C NEW EGGX
+      ZLATPRE=SINLAT(16,KRANGC)
+      ZLONPRE=SINLAT(13,KRANGC)
+      ZLATDER=SINLAT(14,KRANGC)
+      ZLONDER=SINLAT(15,KRANGC)
+      ENDIF
+C
 C Type de representation de donnees
       NSEC2LL(1,KRANGC)=0
 C Nb de pts sur un parallele
@@ -208,7 +220,7 @@ C Increment zonal (1/1000 degre)
       ENDIF
 C Increment meridien (1/1000 degre)
       NSEC2LL(10,KRANGC)=
-     S          NINT((ZLATDER-ZLATPRE)*ZRAMDE/(INLAT-1))
+     S          NINT((ZLATPRE-ZLATDER)*ZRAMDE/(INLAT-1))
 C Flag pour le mode de balayage: W->E et S->N = 64; W->E et N->S = 0
 C Full-Pos produit des champs lat-lon ranges S->N pour ARP et ALD.
 C Or la BDAP attend un rangt N->S pour les grilles lat-lon.
@@ -304,28 +316,34 @@ C Nb de pts sur un parallele
       NSEC2LA(2,KRANGC)=NXLOPA(KRANGC)
 C Nb de pts sur une longitude
       NSEC2LA(3,KRANGC)=INLAT
+C
+C Les parametres communs sont regroupes
+C Flag pour la resolution (128->on donne l'increment: grille reguliere)
+      NSEC2LA(6,KRANGC)=128
+C Reserve
+      NSEC2LA(8,KRANGC)=0
+C Flag pour le mode de balayage: W->E et S->N = 64; W->E et N->S = 0
+      NSEC2LA(11,KRANGC)=64
+C Nombre de parametres pour la coord. verticale
+      NSEC2LA(12,KRANGC)=0
 C Latitude (1/1000 degre) du premier pt de grille
       NSEC2LA(4,KRANGC)=NINT(ZRAMDE*ZLATPRE)
 C Longitude (1/1000 degre) du premier pt de grille
       NSEC2LA(5,KRANGC)=NINT(ZRAMDE*ZLONPRE)
       IF (NSEC2LA(5,KRANGC).GT.180000)
      S                      NSEC2LA(5,KRANGC)=NSEC2LA(5,KRANGC)-360000
-C Flag pour la resolution (128->on donne l'increment: grille reguliere)
-      NSEC2LA(6,KRANGC)=128
+C
+C TEST POUR OLD/NEW EGGX
+      IF (SINLAT(1,KRANGC) .GE. 0) THEN
+C Old EGGX
 C Orientation de la grille
       NSEC2LA(7,KRANGC)=NINT(ZRAMDE*SINLAT(8,KRANGC))
       IF (NSEC2LA(7,KRANGC).GT.180000)
      S                      NSEC2LA(7,KRANGC)=NSEC2LA(7,KRANGC)-360000
-C Reserve
-      NSEC2LA(8,KRANGC)=0
 C Dimension de la maille dans la direction X
       NSEC2LA(9,KRANGC)=NINT(SINLAT(15,KRANGC))
 C Dimension de la maille dans la direction Y
       NSEC2LA(10,KRANGC)=NINT(SINLAT(16,KRANGC))
-C Flag pour le mode de balayage: W->E et S->N = 64; W->E et N->S = 0
-      NSEC2LA(11,KRANGC)=64
-C Nombre de parametres pour la coord. verticale
-      NSEC2LA(12,KRANGC)=0
 C Flag pour le centre de projection
 C (0: le pole Nord est sur le plan de projection
 C  et 1 seul centre de projection est utilise;
@@ -349,6 +367,31 @@ C declarer la grille tangente! mais avec un WARNING...
         PRINT *,' FAISC2: WARNING !! La grille Lambert coupe en fait',
      S          ' la sphere, mais sera consideree comme tangente'
       ENDIF
+      ELSE
+C NEW EGGX
+C Orientation de la grille
+      NSEC2LA(7,KRANGC)=NINT(ZRAMDE*SINLAT(3,KRANGC))
+      IF (NSEC2LA(7,KRANGC).GT.180000)
+     S                      NSEC2LA(7,KRANGC)=NSEC2LA(7,KRANGC)-360000
+C Dimension de la maille dans la direction X
+      NSEC2LA(9,KRANGC)=NINT(SINLAT(7,KRANGC))
+C Dimension de la maille dans la direction Y
+      NSEC2LA(10,KRANGC)=NINT(SINLAT(8,KRANGC))
+C Flag pour le centre de projection
+C (0: le pole Nord est sur le plan de projection
+C  et 1 seul centre de projection est utilise;
+C  128: idem sauf que c'est le pole Sud)
+      IF (SINLAT(4,KRANGC).GE.0) THEN
+        NSEC2LA(13,KRANGC)=0
+      ELSE
+        NSEC2LA(13,KRANGC)=128
+      ENDIF
+C Premiere latitude depuis le pole ou le cone coupe la sphere
+      NSEC2LA(14,KRANGC)=NINT(ZRAMDE*SINLAT(4,KRANGC))
+C NEW EGGX toujours tangent
+      NSEC2LA(15,KRANGC)=NSEC2LA(14,KRANGC)
+      ENDIF
+
 C Reserve
       NSEC2LA(16,KRANGC)=0
 C Flag:      0 -> grille reguliere

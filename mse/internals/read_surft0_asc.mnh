@@ -61,7 +61,6 @@ CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
 !
 LOGICAL               :: GFOUND
 CHARACTER(LEN=50):: YCOMMENT
-CHARACTER(LEN=2)      :: YFILETYPE
 INTEGER, DIMENSION(3) :: ITDATE
 !-------------------------------------------------------------------------------
 !

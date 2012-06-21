@@ -118,7 +118,6 @@ INTEGER                              :: ISIZE_ICE,ISIZE_WATER ! number of points
 REAL, DIMENSION(SIZE(PSST))          :: ZMASK
 INTEGER, DIMENSION(:), ALLOCATABLE   ::  IR_WATER, IR_ICE
 INTEGER                              :: J1,J2,JJ
-INTEGER                     :: ILUOUT ! output listing logical unit
 !
 !-------------------------------------------------------------------------------
 !

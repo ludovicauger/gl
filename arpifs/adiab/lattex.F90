@@ -1,6 +1,6 @@
 SUBROUTINE LATTEX( &
  ! --- INPUT --------------------------------------------------
- & KPROMA,KPROMVC,KPROMNH,KPROMNH_GWADV,KSTART,KPROF,KFLEV,KFLSA,&
+ & KPROMA,KPROMVC,KPROMNH,KSTART,KPROF,KFLEV,KFLSA,&
  & KFLEN,KWLAG,KTLAG,KSPDLAG,KSVDLAG,&
  & LDNHDYN,&
  & LDVERTFE,LDVERCOR,&
@@ -23,21 +23,20 @@ SUBROUTINE LATTEX( &
  & PSPDT9,PSVDT9,PNHXT9,PGWT9,&
  ! --- INPUT/OUTPUT -------------------------------------------
  & PGMVNHXT9,&
- & PUNLT9,PVNLT9,PTNLT9,PSPDNLT9,PVWVNLT9,PVWVTOPNLT9,&
- & PCUNLT9,PCVNLT9,PCTNLT9,PCSPDNLT9,PCVWVNLT9,PCVWVTOPNLT9,&
- & PCGWT9 ,PCGWTOPT9,&
- & PCUNLT99,PCVNLT99,PCTNLT99,PCSPDNLT99,PCVWVNLT99,PCVWVTOPNLT99,&
+ & PUNLT9,PVNLT9,PTNLT9,PSPDNLT9,PVWVNLT9,&
+ & PCUNLT9,PCVNLT9,PCTNLT9,PCSPDNLT9,PCVWVNLT9,&
+ & PCGWT9 ,&
+ & PCUNLT99,PCVNLT99,PCTNLT99,PCSPDNLT99,PCVWVNLT99,&
  & PUL0,PVL0,PTL0,PSPDL0,PVWVL0,&
  & PUL9,PVL9,PTL9,PGFLL9,PGFLSPL9,&
  & PSPDL9,PVWVL9,PNHXL9,PVCRSSAL9,&
- & PUT1,PVT1,PTT1,PSPDT1,PVWVT1,PVWVTOPT1,PGMVNHXT1,&
+ & PUT1,PVT1,PTT1,PSPDT1,PVWVT1,PGMVNHXT1,&
  ! --- OUTPUT -------------------------------------------------
- & PUSI,PVSI,PTSI,PSPDSI,PVWVSI,PVWVTOPSI,&
- & PMOY1U,PMOY1V,PMOY1T,PMOY1SPD,PMOY1VWV,PMOY1VWVTOP,PEXTRA,&
+ & PUSI,PVSI,PTSI,PSPDSI,PVWVSI,&
+ & PMOY1U,PMOY1V,PMOY1T,PMOY1SPD,PMOY1VWV,PEXTRA,&
  ! --- INPUT-TEST ---------------------------------------------
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LATTEX*   Semi-Lagrangian scheme.
 !                Computation of the t and t-dt useful quantities
 !                 at grid-points. Equations for tri-dimensional
@@ -67,8 +66,11 @@ SUBROUTINE LATTEX( &
 !          the 'stable' extrapolation if vesl > 0 to avoid instability
 !          in the momentum equation.
 !        * Remark 3: for lgwadv=true in the NH model, variable
-!          "gw" is advected instead of "d-hat"; it is advected on 
-!          interlayers.
+!          "gw" is advected instead of "d-hat"; it is advected at
+!          half levels if lvertfe=f, full levels if lvertfe=t.
+!          Currently (lgwadv=t,lvertfe=t) is not coded.
+!          There are currently useless calculations for (gw)_surf, which
+!          must be cleaned after CY33.
 !        * Remark 4: for PC schemes:
 !          - this routine is called for nsiter=0.
 !          - this routine is called for the predictor of lpc_old.
@@ -87,8 +89,6 @@ SUBROUTINE LATTEX( &
 !          KPROMVC     - horizontal dim. for arrays used only if "lvercor=T".
 !          KPROMNH     - horizontal dimension of some NH working arrays
 !                        (KPROMNH=KPROMA if LDNHDYN). 
-!          KPROMNH_GWADV - horizontal dimension of some NH working arrays
-!                          (top values, case LGWADV=T only).
 !          KSTART      - first element of work.
 !          KPROF       - depth of work.
 !          KFLEV       - number of layers.
@@ -185,23 +185,19 @@ SUBROUTINE LATTEX( &
 !          PTNLT9      - nonlinear term in T-equn at t-dt. (predictor)
 !          PSPDNLT9    - nonlinear term in "P-hat"-equn at t-dt. (predictor)
 !          PVWVNLT9    - nonlinear term in "vwv"-equn at t-dt. (predictor)
-!          PVWVTOPNLT9 - top nonlinear term in "vwv"-equn at t-dt. (predictor)
 
-!          PCUNLT9      - nonlinear term in U-equn at t. (corrector)
-!          PCVNLT9      - nonlinear term in V-equn at t. (corrector)
-!          PCTNLT9      - nonlinear term in T-equn at t. (corrector)
-!          PCSPDNLT9    - nonlinear term in "P-hat"-equn at t. (corrector)
-!          PCVWVNLT9    - nonlinear term in "vwv"-equn at t. (corrector)
-!          PCVWVTOPNLT9 - top nonlinear term in "vwv"-equn at t. (corrector)
+!          PCUNLT9     - nonlinear term in U-equn at t. (corrector)
+!          PCVNLT9     - nonlinear term in V-equn at t. (corrector)
+!          PCTNLT9     - nonlinear term in T-equn at t. (corrector)
+!          PCSPDNLT9   - nonlinear term in "P-hat"-equn at t. (corrector)
+!          PCVWVNLT9   - nonlinear term in "vwv"-equn at t. (corrector)
 !          PCGWT9      - storage for gw(t) for GWADV scheme (corrector)
-!          PCGWTOPT9   - storage for gw(t)_top for GWADV scheme (corrector)
 
-!          PCUNLT99      - nonlinear term in U-equn at t+dt/2. (corrector)
-!          PCVNLT99      - nonlinear term in V-equn at t+dt/2. (corrector)
-!          PCTNLT99      - nonlinear term in T-equn at t+dt/2. (corrector)
-!          PCSPDNLT99    - nonlinear term in "P-hat"-eqn at t+dt/2. (corrector)
-!          PCVWVNLT99    - nonlinear term in "vwv"-equn at t+dt/2. (corrector)
-!          PCVWVTOPNLT99 - top nonlinear term in "vwv"-eqn at t+dt/2. (cor.)
+!          PCUNLT99    - nonlinear term in U-equn at t+dt/2. (corrector)
+!          PCVNLT99    - nonlinear term in V-equn at t+dt/2. (corrector)
+!          PCTNLT99    - nonlinear term in T-equn at t+dt/2. (corrector)
+!          PCSPDNLT99  - nonlinear term in "P-hat"-eqn at t+dt/2. (corrector)
+!          PCVWVNLT99  - nonlinear term in "vwv"-equn at t+dt/2. (corrector)
 
 !          PUL0        - second SL quantity to be
 !                        interpolated (linearly) at O if KWLAG=3,
@@ -232,7 +228,6 @@ SUBROUTINE LATTEX( &
 !          PTT1        - t+dt term and other final point terms for "T" eqn.
 !          PSPDT1      - t+dt term and other final point terms for "P-hat" eqn.
 !          PVWVT1      - t+dt term and other final point terms for "vwv" eqn.
-!          PVWVTOPT1   - top t+dt term and other final pt terms for "vwv" eqn.
 !          PGMVNHXT1   - t+dt term and other final point terms for "d3" eqn.
 
 !        OUTPUT:
@@ -245,7 +240,7 @@ SUBROUTINE LATTEX( &
 !                        * PVSI for V-wind equation.
 !                        * PTSI for temperature equation.
 !                        * PSPDSI for "P-hat" equation.
-!                        * PVWVSI and PVWVTOPSI for "vwv" equation.
+!                        * PVWVSI for "vwv" equation.
 !          PMOY1[X]    - For a variable X:
 !                        PMOY1[X] is the total RHS term at time t,
 !                        match with the notation
@@ -332,12 +327,14 @@ SUBROUTINE LATTEX( &
 !   23-Feb-2005 J. Vivoda  GWADV scheme for 2TL PC NESC scheme
 !   11-Jul-2005 R. Brozkova cleaning d4 subvariants
 !   14-Oct-2005 Y. Bouteloup SL computation of CVGQ for French physics
+!   K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
+!   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LPC_FULL ,LPC_NESC ,LRFRIC
+USE YOMCVER  , ONLY : LVERTFE
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : NCURRENT_ITER, RKRF
 USE YOMDYNA  , ONLY : LGWADV   ,NVDVAR   
@@ -352,7 +349,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMVC 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMNH 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMNH_GWADV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEN 
@@ -385,13 +381,13 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT0M(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTOD0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDS0(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLPD0(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPD0(KPROMNH,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPD0(KPROMNH,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT9L(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGAGT9M(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTOD9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDS9(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLPD9(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPD9(KPROMNH,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPD9(KPROMNH,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(KPROMA) 
@@ -415,7 +411,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P3DIVG(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDPD(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDVD(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDGW(KPROMNH,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDGW(KPROMNH,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(KPROMA,KFLEV) 
@@ -423,35 +419,31 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(KPROMA,KFLEV,YGFL%NDIM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT0(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDT0(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWT0(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWT0(KPROMA,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDT9(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDT9(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHXT9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWT9(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWT9(KPROMA,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVNHXT9(KPROMNH,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUNLT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVNLT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNLT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDNLT9(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVNLT9(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVTOPNLT9(KPROMNH_GWADV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCUNLT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVNLT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCTNLT9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPDNLT9(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVWVNLT9(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVWVTOPNLT9(KPROMNH_GWADV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCGWT9(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCGWTOPT9(KPROMNH_GWADV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCUNLT99(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVNLT99(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCTNLT99(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPDNLT99(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVWVNLT99(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVWVTOPNLT99(KPROMNH_GWADV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL0(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL0(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL0(KPROMA,KFLSA:KFLEN) 
@@ -471,20 +463,17 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDT1(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVT1(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVTOPT1(KPROMNH_GWADV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVNHXT1(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSI(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSI(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSI(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDSI(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVSI(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVTOPSI(KPROMNH_GWADV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMOY1U(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMOY1V(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMOY1T(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMOY1SPD(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMOY1VWV(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMOY1VWVTOP(KPROMNH_GWADV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(KPROMA,KFLEV,NVEXTRDYN) ! Argument NOT used
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 
@@ -496,12 +485,12 @@ REAL(KIND=JPRB) , ALLOCATABLE ::  ZVSI9(:,:)
 REAL(KIND=JPRB) , ALLOCATABLE ::  ZTSI9(:,:)
 REAL(KIND=JPRB) , ALLOCATABLE ::  ZSPDSI9(:,:)
 REAL(KIND=JPRB) , ALLOCATABLE ::  ZVWVSI9(:,:)
-REAL(KIND=JPRB) , ALLOCATABLE ::  ZVWVTOPSI9(:)
 ! * Used for NVDVAR=4 in NH
 REAL(KIND=JPRB) , ALLOCATABLE ::  ZXM(:,:) ! "X" on layers at t+dt/2 for 2tl.
 REAL(KIND=JPRB) , ALLOCATABLE ::  ZX0(:,:) ! "X" on layers at t for 2tl.
 
 INTEGER(KIND=JPIM) :: JLEV, JGFL, JROF
+INTEGER(KIND=JPIM) :: ISHI, ISTA
 
 LOGICAL :: LLSETTLSW, LLCT
 
@@ -546,7 +535,6 @@ IF(.NOT.LDTWOTL)THEN
   IF( LDNHDYN )THEN
     ALLOCATE( ZSPDSI9(KPROMNH,KFLEV))
     ALLOCATE( ZVWVSI9(KPROMNH,KFLEV))
-    IF (LGWADV) ALLOCATE( ZVWVTOPSI9(KPROMNH_GWADV))
   ENDIF
 ENDIF
 
@@ -619,9 +607,9 @@ DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF
     PUSI(JROF,JLEV)=PBT*PGAGT0L(JROF,JLEV)
   ENDDO
-!   * Add pressure gradient term in the U-wind equation.
-!     Convert semi-reduced pressure gradient term into geographical pressure
-!     gradient term before adding by multiplying it by "a/rs".
+  ! * Add pressure gradient term in the U-wind equation.
+  !   Convert semi-reduced pressure gradient term into geographical pressure
+  !   gradient term before adding by multiplying it by "a/rs".
   IF (LDVERCOR) THEN
     DO JROF=KSTART,KPROF
       PMOY1U(JROF,JLEV) = -PDTS2*PVCASRS0F(JROF,JLEV)*PSGRTL(JROF,JLEV)
@@ -631,26 +619,26 @@ DO JLEV=1,KFLEV
       PMOY1U(JROF,JLEV) = -PDTS2*PSGRTL(JROF,JLEV)
     ENDDO
   ENDIF
-!   * Add Rayleigh friction
+  ! * Add Rayleigh friction
   IF(LRFRIC) THEN
     DO JROF=KSTART,KPROF
       PMOY1U(JROF,JLEV) = PMOY1U(JROF,JLEV)-PDTS2*RKRF(JLEV)*PUT0(JROF,JLEV)
     ENDDO
   ENDIF
-!   * Add "- 2 Omega vec V" explicit contribution when required.
+  ! * Add "- 2 Omega vec V" explicit contribution when required.
   IF (.NOT.LDADVF) THEN
     DO JROF=KSTART,KPROF
       PMOY1U(JROF,JLEV)=PMOY1U(JROF,JLEV)+PDTS2*PRCORI(JROF)*PVT0(JROF,JLEV)
     ENDDO
   ENDIF
-!   * Add "- 2 Omega vec W k" explicit contribution when required.
+  ! * Add "- 2 Omega vec W k" explicit contribution when required.
   IF (LDVERCOR.AND.(.NOT.LDADVFW)) THEN
     DO JROF=KSTART,KPROF
       PMOY1U(JROF,JLEV)=PMOY1U(JROF,JLEV)-PDTS2* &
        & PGNORDM(JROF)*PRCORIC(JROF)*PVCW0F(JROF,JLEV)
     ENDDO
   ENDIF
-!   * Add "- 2 Omega vec (1-a/rs) V" residual explicit contrib when required.
+  ! * Add "- 2 Omega vec (1-a/rs) V" residual explicit contrib when required.
   IF (LDVERCOR.AND.LDADVF.AND.(.NOT.LDADVFW)) THEN
     DO JROF=KSTART,KPROF
       PMOY1U(JROF,JLEV)=PMOY1U(JROF,JLEV) &
@@ -658,7 +646,7 @@ DO JLEV=1,KFLEV
        & *(1.0_JPRB-PVCASRS0F(JROF,JLEV))
     ENDDO
   ENDIF
-!   * Add "- 2 Omega vec (a/rs-1) V" residual explicit contrib when required.
+  ! * Add "- 2 Omega vec (a/rs-1) V" residual explicit contrib when required.
   IF (LDVERCOR.AND.(.NOT.LDADVF).AND.LDADVFW) THEN
     DO JROF=KSTART,KPROF
       PMOY1U(JROF,JLEV)=PMOY1U(JROF,JLEV) &
@@ -670,9 +658,9 @@ DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF
     PVSI(JROF,JLEV)=PBT*PGAGT0M(JROF,JLEV)
   ENDDO
-!   * Add pressure gradient term in the V-wind equation.
-!     Convert semi-reduced pressure gradient term into geographical pressure
-!     gradient term before adding by multiplying it by "a/rs".
+  ! * Add pressure gradient term in the V-wind equation.
+  !   Convert semi-reduced pressure gradient term into geographical pressure
+  !   gradient term before adding by multiplying it by "a/rs".
   IF (LDVERCOR) THEN
     DO JROF=KSTART,KPROF
       PMOY1V(JROF,JLEV) = -PDTS2*PVCASRS0F(JROF,JLEV)*PSGRTM(JROF,JLEV)
@@ -682,20 +670,20 @@ DO JLEV=1,KFLEV
       PMOY1V(JROF,JLEV) = -PDTS2*PSGRTM(JROF,JLEV)
     ENDDO
   ENDIF
-!   * Add "- 2 Omega vec V" explicit contribution when required.
+  ! * Add "- 2 Omega vec V" explicit contribution when required.
   IF (.NOT.LDADVF) THEN
     DO JROF=KSTART,KPROF
       PMOY1V(JROF,JLEV)=PMOY1V(JROF,JLEV) -PDTS2*PRCORI(JROF)*PUT0(JROF,JLEV)
     ENDDO
   ENDIF
-!   * Add "- 2 Omega vec W k" explicit contribution when required.
+  ! * Add "- 2 Omega vec W k" explicit contribution when required.
   IF (LDVERCOR.AND.(.NOT.LDADVFW)) THEN
     DO JROF=KSTART,KPROF
       PMOY1V(JROF,JLEV)=PMOY1V(JROF,JLEV)+PDTS2* &
        & PGNORDL(JROF)*PRCORIC(JROF)*PVCW0F(JROF,JLEV)
     ENDDO
   ENDIF
-!   * Add "- 2 Omega vec (1-a/rs) V" residual explicit contrib when required.
+  ! * Add "- 2 Omega vec (1-a/rs) V" residual explicit contrib when required.
   IF (LDVERCOR.AND.LDADVF.AND.(.NOT.LDADVFW)) THEN
     DO JROF=KSTART,KPROF
       PMOY1V(JROF,JLEV)=PMOY1V(JROF,JLEV) &
@@ -703,7 +691,7 @@ DO JLEV=1,KFLEV
        & *(1.0_JPRB-PVCASRS0F(JROF,JLEV))
     ENDDO
   ENDIF
-!   * Add "- 2 Omega vec (a/rs-1) V" residual explicit contrib when required.
+  ! * Add "- 2 Omega vec (a/rs-1) V" residual explicit contrib when required.
   IF (LDVERCOR.AND.(.NOT.LDADVF).AND.LDADVFW) THEN
     DO JROF=KSTART,KPROF
       PMOY1V(JROF,JLEV)=PMOY1V(JROF,JLEV) &
@@ -796,7 +784,7 @@ DO JLEV=1,KFLEV
     PTSI(JROF,JLEV)=PBDT(JROF)*PTOD0(JROF,JLEV)
   ENDDO
   IF (LDNHDYN) THEN
-!     ?????? only valid for ldvercor=false, ldvercor=true to be coded.
+    ! ?????? only valid for ldvercor=false, ldvercor=true to be coded.
     DO JROF=KSTART,KPROF
       PMOY1T(JROF,JLEV)=&
        & PDTS2*(1.0_JPRB-( 1.0_JPRB/(1.0_JPRB-PKAP(JROF,JLEV)) ))&
@@ -1014,22 +1002,31 @@ ENDIF
 
 IF (LDNHDYN.AND.LGWADV) THEN
 
-  ! ?????? only valid for ldvercor=false, ldvercor=true to be coded.
+  ! remarks:
+  !  - only valid for ldvercor=false, ldvercor=true to be coded.
+  !  - only valid for lvertfe=f (for lvertfe=t, (gw) is at full levels).
+  !  - calculations for (gw)_surf are actually useless, they must be
+  !    cleaned after CY33 (note that after this cleaning, arrays
+  !    using index ISHI or ISTA will be redimensioned with 1:KFLEV, ISHI=1
+  !    will become ISHI=0).
+
+  IF (LVERTFE) THEN
+    CALL ABOR1(' LATTEX 2.4b: case LGWADV.AND.LVERTFE in NH not yet coded!')
+  ENDIF
+
+  ISHI=1
+  ISTA=1-ISHI
 
   ! To avoid the addition of an extra global 3D array, PVWVSI initially
   ! holds the SI term for the gw equation. At the end of grid-point
-  ! calculations it will be converted to the SI term for the d_hat equation.
-  ! The SI stage then follows exactly as usual for the d_hat equation.
+  ! calculations it will be converted to the SI term for the "dver" equation.
+  ! The SI stage then follows exactly as usual for the "dver" equation.
 
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
-      PVWVSI(JROF,JLEV)=PBT*PDPD0(JROF,JLEV)
-      PMOY1VWV(JROF,JLEV)=PDTS2*PTNDGW(JROF,JLEV)
+      PVWVSI(JROF,JLEV)=PBT*PDPD0(JROF,JLEV-ISHI)
+      PMOY1VWV(JROF,JLEV)=PDTS2*PTNDGW(JROF,JLEV-ISHI)
     ENDDO
-  ENDDO
-  DO JROF=KSTART,KPROF
-    PVWVTOPSI(JROF)=PBT*PDPD0(JROF,0)
-    PMOY1VWVTOP(JROF)=PDTS2*PTNDGW(JROF,0)
   ENDDO
 
   IF (LDTWOTL) THEN
@@ -1038,65 +1035,40 @@ IF (LDNHDYN.AND.LGWADV) THEN
     IF( LPC_FULL.AND.NCURRENT_ITER==0)THEN
       DO JLEV=1,KFLEV
         DO JROF=KSTART,KPROF
-          PCGWT9(JROF,JLEV) = PGWT0(JROF,JLEV)
+          PCGWT9(JROF,JLEV) = PGWT0(JROF,JLEV-ISHI)
         ENDDO
-      ENDDO
-      DO JROF=KSTART,KPROF
-        PCGWTOPT9(JROF) = PGWT0(JROF,0)
       ENDDO
     ENDIF
 
-    ! fill half-layers 1 to kflev.
+    ! fill half levels 0 to kflev-1.
     CALL LATTEX_DNT(&
      & KPROMA,KSTART,KPROF,KFLEV,1,KFLEV,KSTEP,&
      & LDSETTLS,&
      & KSVDLAG,PESGP,PESGM,PXI,ZXIGP,ZXIGM,&
-     & PGWT0(1,1),PCGWT9,&
+     & PGWT0(1,ISTA),PCGWT9,&
      & PMOY1VWV,&
-     & PVWVSI,PVWVNLT9,PVWVT1,PVWVL0(1,2),PVWVL9(1,2),&
+     & PVWVSI,PVWVNLT9,PVWVT1,PVWVL0(1,1),PVWVL9(1,1),&
      & PCVWVNLT9,PCVWVNLT99 &
      & )
 
-    ! fill half-layer 0 (top).
-    CALL LATTEX_DNT(&
-     & KPROMA,KSTART,KPROF,1,1,1,KSTEP,&
-     & LDSETTLS,&
-     & KSVDLAG,PESGP,PESGM,PXI,ZXIGP,ZXIGM,&
-     & PGWT0(1,0),PCGWTOPT9,&
-     & PMOY1VWVTOP,&
-     & PVWVTOPSI,PVWVTOPNLT9,PVWVTOPT1,PVWVL0(1,1),PVWVL9(1,1),&
-     & PCVWVTOPNLT9,PCVWVTOPNLT99 &
-     & )
-
-
   ELSE
+
+    ! This piece of code has not been validated
+    !  LGWADV with SL3TL => ABOR1 in the setup, missing interpolations.
 
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
-        ZVWVSI9(JROF,JLEV)=PBT*PDPD9(JROF,JLEV)
+        ZVWVSI9(JROF,JLEV)=PBT*PDPD9(JROF,JLEV-ISHI)
       ENDDO
     ENDDO
-    DO JROF=KSTART,KPROF
-      ZVWVTOPSI9(JROF)=PBT*PDPD9(JROF,0)
-    ENDDO
 
-    ! fill half-layers 1 to kflev.
+    ! fill half levels 0 to kflev-1.
     CALL LATTEX_TNT(KPROMA,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
      & KSVDLAG,PESGP,PESGM,&
-     & PGWT9(1,1),&
+     & PGWT9(1,ISTA),&
      & PMOY1VWV,ZVWVSI9,&
-     & PVWVSI,PVWVT1,PVWVL0,PVWVL9 &
+     & PVWVSI,PVWVT1,PVWVL0(1,1),PVWVL9(1,1) &
      & )
-
-    ! fill half-layer 0 (top).
-    CALL LATTEX_TNT(KPROMA,KSTART,KPROF,1,1,1,&
-     & KSVDLAG,PESGP,PESGM,&
-     & PGWT9(1,0),&
-     & PMOY1VWVTOP,ZVWVTOPSI9,&
-     & PVWVTOPSI,PVWVTOPT1,PVWVL0(1,0),PVWVL9(1,0) &
-     & )
-
-    !??? Case NVDVAR=4 not yet coded.
 
   ENDIF
 
@@ -1166,7 +1138,7 @@ ENDIF
 !   vertical to "B-spline space".
 
 DO JGFL=1,YGFL%NUMFLDS
-  IF(YGFLC(JGFL)%LADV .AND. YGFLC(JGFL)%MP_SPL > 0 ) THEN
+  IF(YGFLC(JGFL)%LADV .AND. YGFLC(JGFL)%CSLINT=='LAITVSPCQM  ' ) THEN
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
         PGFLSPL9(JROF,JLEV,YGFLC(JGFL)%MP_SPL)&
@@ -1189,7 +1161,6 @@ IF(.NOT.LDTWOTL)THEN
   IF( ALLOCATED( ZTSI9 ) ) DEALLOCATE( ZTSI9 )
   IF( LDNHDYN )THEN
     IF( ALLOCATED( ZVWVSI9 ) ) DEALLOCATE( ZVWVSI9 )
-    IF( ALLOCATED( ZVWVTOPSI9 ) ) DEALLOCATE( ZVWVTOPSI9 )
     IF( ALLOCATED( ZSPDSI9 ) ) DEALLOCATE( ZSPDSI9 )
   ENDIF
 ENDIF

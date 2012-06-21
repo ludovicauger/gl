@@ -56,6 +56,7 @@ SUBROUTINE NEW_THINNER(KLEN,KBOXNO,PBOXSZ,CD_MODE,&
 !     30/10/2001  CHRISTINA KOPKEN  ECMWF introduce goes img, similar to meteosat
 !     17/04/2002  CHRISTINA KOPKEN  ECMWF introduce thinning criteria for goesimg
 !     05/08/2004  ANTJE DETHOF  ECMWF introduce thinning criteria for REO3 data
+!     06/03/2007  PAUL POLI         MF    introduce thinning for GPSRO
 
 !     ------------------------------------------------------------------
 
@@ -139,6 +140,8 @@ ELSEIF(CD_MODE == 'SATAM') THEN
 ELSEIF(CD_MODE == 'SCATT') THEN
 ! Do nothing
 ELSEIF(CD_MODE == 'REO3') THEN
+! Do nothing
+ELSEIF(CD_MODE == 'GPSRO') THEN
 ! Do nothing
 ELSE
   WRITE(NULERR,'(''BAD THINNING MODE IN NEW_THINNER '',A5)') CD_MODE

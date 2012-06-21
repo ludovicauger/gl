@@ -1,7 +1,7 @@
 !     ######spl
      SUBROUTINE CH_AER_SOLV(PM, PSIG0, PRG0, PN0,PCTOTG, PCTOTA, PCCTOT, &
                               PDMINTRA,PDMINTER,PDMCOND,PSEDA, PDT, POM, &
-                              PRV, PDENAIR, PPRESSURE, PTEMP, PRC)
+                              PRV, PDENAIR, PPRESSURE, PTEMP, PRC, PTIME)
 !!   ##############################################################################
 !!
 !!   PURPOSE
@@ -26,16 +26,21 @@
 !!    EXTERNAL
 !!    --------
 !!    None
-!!
+!-------------------------------------------------------------------------------
+!
+!*       0.     DECLARATIONS
+!               ------------
+!
 USE MODD_CH_AEROSOL
 USE MODI_CH_AER_MINERAL
 USE MODI_CH_AER_ORGANIC
 USE MODI_CH_AER_MPMPO
-!!
-!!
+!
+!
 IMPLICIT NONE
-!!
-!!  Declaration arguments
+!
+!*       0.1   declarations of arguments
+!
 REAL, DIMENSION(:,:),   INTENT(INOUT) :: PM
 REAL, DIMENSION(:,:),   INTENT(INOUT) :: POM
 REAL, DIMENSION(:,:),   INTENT(INOUT) :: PSEDA
@@ -45,17 +50,16 @@ REAL, DIMENSION(:,:),   INTENT(INOUT) :: PDMCOND
 REAL, DIMENSION(:,:),   INTENT(INOUT) :: PSIG0, PRG0, PN0
 REAL, DIMENSION(:,:),   INTENT(INOUT) :: PCTOTG
 REAL, DIMENSION(:,:,:), INTENT(INOUT) :: PCTOTA, PCCTOT
-REAL, INTENT(IN)                      :: PDT
+REAL, INTENT(IN)                      :: PDT, PTIME
 REAL, DIMENSION(:),     INTENT(IN)    :: PRV, PDENAIR, PPRESSURE, PTEMP, PRC
-
-
-!!
-!!  Declaration variables internes
-!! 
-INTEGER :: II,IJ,IK, JN
+!
+!*       0.2   declarations of local variables
+!
+INTEGER :: JI,JJ,JK, JN, IDT
 REAL, DIMENSION(SIZE(PM,1)) :: ZSUM
 REAL, DIMENSION(SIZE(PM,1),JPMODE) :: ZNEWM
 REAL, DIMENSION(SIZE(PM,1)) :: ZSIGMA
+REAL, DIMENSION(SIZE(POM,1),SIZE(POM,2)) :: ZOM
 
 REAL, DIMENSION(SIZE(PM,1)) :: ZA,ZB,ZC,ZD
 REAL, DIMENSION(SIZE(PM,1)) :: ZCONST1,ZCONST2
@@ -65,29 +69,30 @@ REAL, SAVE,  DIMENSION(JPMODE*3)  :: ZPMIN
 REAL    :: ZINIRADIUSI, ZINIRADIUSJ
 REAL  :: ZRGMIN
 LOGICAL, SAVE               :: GPHYSLIM = .TRUE. ! flag
-
+!
+!-------------------------------------------------------------------------------
+!
 IF (GPHYSLIM) THEN
-
-GPHYSLIM=.FALSE.
-
-IF (CRGUNIT=="MASS") THEN
-ZINIRADIUSI = XINIRADIUSI * EXP(-3.*(LOG(XINISIGI))**2)
-ZINIRADIUSJ = XINIRADIUSJ * EXP(-3.*(LOG(XINISIGJ))**2)
-ELSE
-ZINIRADIUSI = XINIRADIUSI 
-ZINIRADIUSJ = XINIRADIUSJ
-END IF
-
-ZPMIN(1) = XN0IMIN
-ZRGMIN = XCOEFRADIMIN * ZINIRADIUSI
-ZPMIN(2) = ZPMIN(1) * (ZRGMIN**3)*EXP(4.5 * LOG(XSIGIMIN)**2) 
-ZPMIN(3) = ZPMIN(1) * (ZRGMIN**6)*EXP(18. * LOG(XSIGIMIN)**2)
-
-ZPMIN(4) = XN0JMIN
-ZRGMIN = XCOEFRADJMIN * ZINIRADIUSJ
-ZPMIN(5) = ZPMIN(4) * (ZRGMIN**3)*EXP(4.5 * LOG(XSIGJMIN)**2) 
-ZPMIN(6) = ZPMIN(4) * (ZRGMIN**6)*EXP(18. * LOG(XSIGJMIN)**2)
-
+  GPHYSLIM=.FALSE.
+  !
+  IF (CRGUNIT=="MASS") THEN
+    ZINIRADIUSI = XINIRADIUSI * EXP(-3.*(LOG(XINISIGI))**2)
+    ZINIRADIUSJ = XINIRADIUSJ * EXP(-3.*(LOG(XINISIGJ))**2)
+  ELSE
+    ZINIRADIUSI = XINIRADIUSI 
+    ZINIRADIUSJ = XINIRADIUSJ
+  END IF
+  !
+  ZPMIN(1) = XN0IMIN
+  ZRGMIN = XCOEFRADIMIN * ZINIRADIUSI
+  ZPMIN(2) = ZPMIN(1) * (ZRGMIN**3)*EXP(4.5 * LOG(XSIGIMIN)**2) 
+  ZPMIN(3) = ZPMIN(1) * (ZRGMIN**6)*EXP(18. * LOG(XSIGIMIN)**2)
+  !
+  ZPMIN(4) = XN0JMIN
+  ZRGMIN = XCOEFRADJMIN * ZINIRADIUSJ
+  ZPMIN(5) = ZPMIN(4) * (ZRGMIN**3)*EXP(4.5 * LOG(XSIGJMIN)**2) 
+  ZPMIN(6) = ZPMIN(4) * (ZRGMIN**6)*EXP(18. * LOG(XSIGJMIN)**2)
+  !
 END IF
 
 
@@ -104,7 +109,7 @@ END IF
 !*****************************************************************
 !*****************************************************************
 !
-DO II=1,JPMODE
+DO JI=1,JPMODE
 
 !*************************************************************
 ! Resolution du moment d'ordre 0: pour cela il faut resoudre
@@ -113,62 +118,54 @@ DO II=1,JPMODE
 
 
 ! Pour la resolution plusieurs cas particuliers seront traites
-ZA(:)=PDMINTRA(:,NM0(II))
-ZB(:)=PDMINTER(:,NM0(II))
-ZC(:)=PDMCOND(:,NM0(II))
+ZA(:)=PDMINTRA(:,NM0(JI))
+ZB(:)=PDMINTER(:,NM0(JI))
+ZC(:)=PDMCOND(:,NM0(JI))
 
-DO IK=1,SIZE(PM,1)
- IF  (ZB(IK) == 0. .AND. ZC(IK)/PM(IK,NM0(II)) <= 1.e-10)  THEN
-
-  Z0(IK)=PM(IK,NM0(II)) 
-  PM(IK,NM0(II))=Z0(IK)/(1.+ZA(IK)*Z0(IK)*PDT)
-
+DO JK=1,SIZE(PM,1)
+ IF  (ZB(JK) == 0. .AND. ZC(JK)/PM(JK,NM0(JI)) <= 1.e-10)  THEN
+   Z0(JK)=PM(JK,NM0(JI)) 
+   PM(JK,NM0(JI))=Z0(JK)/(1.+ZA(JK)*Z0(JK)*PDT)
  ELSE
+   ZD(JK)=SQRT(ZB(JK)**2+4.*ZA(JK)*ZC(JK))
 
-  ZD(IK)=SQRT(ZB(IK)**2+4.*ZA(IK)*ZC(IK))
-
-  ZCONST1(IK)=ZB(IK)/(2.*ZA(IK))
-  ZCONST2(IK)=ZD(IK)/(2.*ABS(ZA(IK)))
-  Z0(IK)=PM(IK,NM0(II))+ZCONST1(IK)
+   ZCONST1(JK)=ZB(JK)/(2.*ZA(JK))
+   ZCONST2(JK)=ZD(JK)/(2.*ABS(ZA(JK)))
+   Z0(JK)=PM(JK,NM0(JI))+ZCONST1(JK)
   
-  IF (((ZB(IK)**2+4.*ZA(IK)*ZC(IK))) < 0.) THEN
-
-  PM(IK,NM0(II))=-ZCONST1(IK)+ZD(IK)*TAN(ATAN(Z0(IK)/ZD(IK))-ZA(IK)*ZD(IK)*PDT)
-
-  ELSE
-  
-  ZKEXP(IK)=EXP(-2.*ZA(IK)*ZCONST2(IK)*PDT)
-
-  ZK(IK)=(Z0(IK)-ZCONST2(IK))/(Z0(IK)+ZCONST2(IK))*ZKEXP(IK)
-  PM(IK,NM0(II))=-ZCONST1(IK)+ZCONST2(IK)*(1.+ZK(IK))/(1.-ZK(IK))
-
-  ENDIF
+   IF (((ZB(JK)**2+4.*ZA(JK)*ZC(JK))) < 0.) THEN
+     PM(JK,NM0(JI))=-ZCONST1(JK)+ZD(JK)*TAN(ATAN(Z0(JK)/ZD(JK))-ZA(JK)*ZD(JK)*PDT)
+   ELSE
+     ZKEXP(JK)=EXP(-2.*ZA(JK)*ZCONST2(JK)*PDT)
+     ZK(JK)=(Z0(JK)-ZCONST2(JK))/(Z0(JK)+ZCONST2(JK))*ZKEXP(JK)
+     PM(JK,NM0(JI))=-ZCONST1(JK)+ZCONST2(JK)*(1.+ZK(JK))/(1.-ZK(JK))
+   ENDIF
  ENDIF
 ENDDO
 
   ! Sedimentation for particules number
 
-PM(:,NM0(II))= PM(:,NM0(II)) + PSEDA(:,NM0(II)) * PDT
-PM(:,NM0(II))= MAX(PM(:,NM0(II)), 1.E-10)
+PM(:,NM0(JI))= PM(:,NM0(JI)) + PSEDA(:,NM0(JI)) * PDT
+PM(:,NM0(JI))= MAX(PM(:,NM0(JI)), 1.E-10)
 
  
 !*************************************************************
 ! Resolution du moment d'ordre 3
 !*************************************************************
 
-PM(:,NM3(II))=PM(:,NM3(II))+ &
-              (PDMINTRA(:,NM3(II))+PDMINTER(:,NM3(II))+PDMCOND(:,NM3(II))+&
-               PSEDA(:,NM3(II)))*PDT
-PM(:,NM3(II))= MAX(PM(:,NM3(II)), 1.E-40)
+PM(:,NM3(JI))=PM(:,NM3(JI))+ &
+              (PDMINTRA(:,NM3(JI))+PDMINTER(:,NM3(JI))+PDMCOND(:,NM3(JI))+&
+               PSEDA(:,NM3(JI)))*PDT
+PM(:,NM3(JI))= MAX(PM(:,NM3(JI)), 1.E-40)
 
 !*************************************************************
 ! Resolution du moment d'ordre 6
 !*************************************************************
 
-PM(:,NM6(II))=PM(:,NM6(II))+ (PM(:,NM0(II))**2*PDMINTRA(:,NM6(II))+&
-             PDMINTER(:,NM6(II))+PDMCOND(:,NM6(II)) + PSEDA(:,NM6(II)) )*PDT
+PM(:,NM6(JI))=PM(:,NM6(JI))+ (PM(:,NM0(JI))**2*PDMINTRA(:,NM6(JI))+&
+             PDMINTER(:,NM6(JI))+PDMCOND(:,NM6(JI)) + PSEDA(:,NM6(JI)) )*PDT
 
-PM(:,NM6(II))= MAX(PM(:,NM6(II)), 1.E-80)
+PM(:,NM6(JI))= MAX(PM(:,NM6(JI)), 1.E-80)
 ENDDO
 
 
@@ -183,26 +180,26 @@ ENDDO
 ! composes pour trouver le nouveau moment d'ordre 3
 !******************************************************************
 
-DO II=1,JPMODE
+DO JI=1,JPMODE
 
 ! Coagulation intermodale 
 !-------------------------
 
-DO IJ=1,NSP+NCARB+NSOA
+DO JJ=1,NSP+NCARB+NSOA
 
- PCTOTA(:,IJ,II)=PCTOTA(:,IJ,II) &
-                +(PCCTOT(:,IJ,1)*PDMINTER(:,NM3(II)) + PCCTOT(:,IJ,II)* PDMINTRA(:,NM3(II))) &
-                *XFAC(IJ)*PDT
-!+(PCCTOT(:,IJ,1)*(PDMINTER(:,NM3(II)) + PDMINTRA(:,NM3(II)) ))&
+ PCTOTA(:,JJ,JI)=PCTOTA(:,JJ,JI) &
+                +(PCCTOT(:,JJ,1)*PDMINTER(:,NM3(JI)) + PCCTOT(:,JJ,JI)* PDMINTRA(:,NM3(JI))) &
+                *XFAC(JJ)*PDT
+!+(PCCTOT(:,JJ,1)*(PDMINTER(:,NM3(JI)) + PDMINTRA(:,NM3(JI)) ))&
 
 ! Sedimentation
 !--------------
- PCTOTA(:,IJ,II)=  PCTOTA(:,IJ,II) + PCCTOT(:,IJ,II)*PSEDA(:,NM3(II))*XFAC(IJ)*PDT
- PCTOTA(:,IJ,II)=  MAX(PCTOTA(:,IJ,II), 1E-80)
+ PCTOTA(:,JJ,JI)=  PCTOTA(:,JJ,JI) + PCCTOT(:,JJ,JI)*PSEDA(:,NM3(JI))*XFAC(JJ)*PDT
+ PCTOTA(:,JJ,JI)=  MAX(PCTOTA(:,JJ,JI), 1E-80)
 
 
 ENDDO
-END DO
+ENDDO
 
 ! H2SO4 Condensation + Nucleation 
 !---------------------------------
@@ -212,36 +209,52 @@ END DO
  PCTOTA(:,JP_AER_SO4,2)=PCTOTA(:,JP_AER_SO4,2) &
                         +PDMCOND(:,NM3(2))*XFAC(JP_AER_SO4)*PDT
 !
+!*************************************************************
+! Calcul de la fraction massique entre les modes
+!*************************************************************
+ZSUM (:) = 0.
+DO JI=1,JPMODE
+  DO JJ=1,NSP+NCARB+NSOA
+    ZSUM (:) = ZSUM (:) + PCTOTA(:,JJ,JI)
+  ENDDO
+ENDDO
+ZOM(:,:) = 0.
+DO JI=1,JPMODE
+  DO JJ=1,NSP+NCARB+NSOA
+    ZOM(:,JI)  =  ZOM(:,JI) + PCTOTA(:,JJ,JI) / ZSUM (:) 
+  ENDDO
+ENDDO
   
 
 ! Equilibre mineraux
 !-------------------
 
-
-IF (PDT .GT. 0.) THEN
-CALL CH_AER_MINERAL(PCTOTG, PCTOTA,PRV, PDENAIR, PPRESSURE, PTEMP, PRC, POM,&
-                    PCCTOT,PSIG0, PRG0, PDT)
+IDT = INT(MAX(5.*PDT,1.))
+IF ((PDT .GT. 0.).AND.( MOD(INT(PTIME) , IDT) .EQ. 0)) THEN
+!IF (PDT .GT. 0.) THEN
+  CALL CH_AER_MINERAL(PCTOTG, PCTOTA,PRV, PDENAIR, PPRESSURE, PTEMP, PRC, ZOM,&
+                      PCCTOT,PSIG0, PRG0, PDT)
 
 ! Equilibre Organiques
 !---------------------
 
-
-IF (NSOA .EQ. 10)   CALL CH_AER_ORGANIC(PCTOTG, PCTOTA,PRV, PDENAIR, PPRESSURE, PTEMP,&
-                                        PRC, POM, PCCTOT,PSIG0, PRG0, PDT)
+  IF (NSOA .EQ. 10)   CALL CH_AER_ORGANIC(PCTOTG, PCTOTA,PRV, PDENAIR, &
+                                          PPRESSURE, PTEMP,&
+                                          PRC, ZOM, PCCTOT,PSIG0, PRG0, PDT)
 END IF
 
 ! Mass need to be positive
- PCTOTA(:,:,:)= MAX (PCTOTA(:,:,:),0.)
- PCTOTG(:,:)= MAX (PCTOTG(:,:),0.)
+PCTOTA(:,:,:)= MAX (PCTOTA(:,:,:),0.)
+PCTOTG(:,:)= MAX (PCTOTG(:,:),0.)
 
-DO II=1,JPMODE
+DO JI=1,JPMODE
   ZSUM(:)=0.
-  DO IJ=1,NSP+NCARB+NSOA
-   ZSUM(:)=ZSUM(:)+PCTOTA(:,IJ,II)/XRHOI(IJ)
+  DO JJ=1,NSP+NCARB+NSOA
+   ZSUM(:)=ZSUM(:)+PCTOTA(:,JJ,JI)/XRHOI(JJ)
   ENDDO
 
-  DO IJ=1,NSP+NCARB+NSOA
-   PCCTOT(:,IJ,II)=PCTOTA(:,IJ,II)/XRHOI(IJ)/ZSUM(:)
+  DO JJ=1,NSP+NCARB+NSOA
+   PCCTOT(:,JJ,JI)=PCTOTA(:,JJ,JI)/XRHOI(JJ)/ZSUM(:)
 
   ENDDO
 ENDDO
@@ -253,13 +266,12 @@ ENDDO
 !******************************************************************************
 DO JN=1,JPMODE
 !
-
   PM(:,NM0(JN)) = MAX(PM(:,NM0(JN)), ZPMIN(NM0(JN))) 
   PM(:,NM3(JN)) = MAX(PM(:,NM3(JN)), ZPMIN(NM3(JN))) 
   PM(:,NM6(JN)) = MAX(PM(:,NM6(JN)), ZPMIN(NM6(JN))) 
+  
   IF (JN .EQ. 1) THEN
-  
-  
+
     IF (LVARSIGI) THEN ! variable dispersion for mode 1
 
       ZSIGMA(:)=PM(:,NM3(JN))**2./(PM(:,NM0(JN))*PM(:,NM6(JN)))
@@ -306,15 +318,15 @@ DO JN=1,JPMODE
 
 END DO
 
- DO JN=1,JPMODE
+DO JN=1,JPMODE
 ! Calcul du nouveau moment d'ordre 3
   ZNEWM(:,JN)=0.
-  DO IJ=1,NSP+NCARB+NSOA
-    PCTOTA(:,IJ,JN) = MAX(PCTOTA(:,IJ,JN),0.)
-    ZNEWM(:,JN)=ZNEWM(:,JN)+PCTOTA(:,IJ,JN)/XFAC(IJ)
+  DO JJ=1,NSP+NCARB+NSOA
+    PCTOTA(:,JJ,JN) = MAX(PCTOTA(:,JJ,JN),0.)
+    ZNEWM(:,JN)=ZNEWM(:,JN)+PCTOTA(:,JJ,JN)/XFAC(JJ)
   ENDDO
   PM(:,NM3(JN))=MAX(ZNEWM(:,JN),ZPMIN(NM3(JN)))
- END DO
+END DO
 
 DO JN=1,JPMODE
   PM(:,NM6(JN)) = PM(:,NM0(JN)) &
@@ -323,6 +335,6 @@ DO JN=1,JPMODE
 
   PRG0(:,JN)= (PM(:,NM3(JN))**4/(PM(:,NM6(JN)) * PM(:,NM0(JN))**3))**(1./6.)
 ENDDO
-
-
+!
+!
 END SUBROUTINE CH_AER_SOLV

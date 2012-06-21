@@ -149,7 +149,8 @@ INTEGER :: IKE           !
 !
 !
 REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2),SIZE(PZZ,3)):: ZT,ZLV,ZLS,ZCPH
-REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2),SIZE(PZZ,3)):: ZCOR 
+REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2),SIZE(PZZ,3)):: ZCOR,ZDUM3D 
+REAL, DIMENSION(KLON,1):: ZDUM1D 
                                     ! for the correction of negative rv
 REAL  :: ZMASSTOT                   ! total mass  for one water category
                                     ! including the negative values
@@ -168,7 +169,8 @@ IKE=SIZE(PZZ,3) - JPVEXT
 
 HCLOUD='ICE3'
 KMI=1
-
+ZDUM1D=0.
+ZDUM3D=0.
 
 
 !
@@ -304,15 +306,20 @@ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH')
 !
 !
 !
-    CALL RAIN_ICE ( OSUBG_COND, OSUBG_AUCV, OWARM, KSPLITR, PTSTEP, &
-                    KTCOUNT, KMI, KRR,                              &
-                    PZZ, PRHODJ, PRHODREF, PEXNREF, PPABSM, PCIT,   &
-                    PTHT, PRT(:,:,:,1), PRT(:,:,:,2), PRT(:,:,:,3), &
-                    PRT(:,:,:,4), PRT(:,:,:,5), PRT(:,:,:,6),       &
-                    PTHS, PRS(:,:,:,1), PRS(:,:,:,2), PRS(:,:,:,3), &
-                    PRS(:,:,:,4), PRS(:,:,:,5), PRS(:,:,:,6),       &
-                    PINPRR, PACPRR, PINPRS, PACPRS, PINPRG, PACPRG, &
-                    PSIGS                                           )
+    CALL RAIN_ICE ( OSEDIC=.FALSE., OSUBG_COND=OSUBG_COND, OSUBG_AUCV=OSUBG_AUCV,&
+                 &  OWARM=OWARM, KSPLITR=1, PTSTEP=2*PTSTEP, &
+                 &  KMI=KMI, KRR=KRR,                              &
+                 &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF, PEXNREF=PEXNREF,&
+                 &  PPABST=PPABSM, PCIT=PCIT,   &
+                 &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
+                 &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
+                 &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &
+                 &  PRGT=PRT(:,:,:,6),PRGM=PRT(:,:,:,6),       &
+                 &  PTHS=PTHS, PRVS=PRS(:,:,:,1),PRCS=PRS(:,:,:,2),PRRS=PRS(:,:,:,3),&
+                 &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
+                 &  PINPRC=ZDUM1D,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=ZDUM3D,&
+                 &  PINPRS=PINPRS, PINPRG=PINPRG, &
+                 &  PSIGS=PSIGS                                           )
 
 !-------------------------------------------------------------------------------
 !

@@ -17,6 +17,8 @@ SAVE
 !     D. VASILJEVIC    90/02/21  ECMWF
 
 !     modif. M.Jurasek 04/05/12  added radar reflectivity
+!            C.Payan   07/04/27  added WSCAT5_FAC (reduction factor for
+!            Quikscat)
 
 !*
 
@@ -62,6 +64,7 @@ INTEGER(KIND=JPIM), PARAMETER :: NVAR_COD=40 ! cloud optical depth
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_RAO=41 ! ratio of fine-mode aerosol optical depth to total at 0.55 mic
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_RFA=42 ! aerosol reflectance
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_ODA=43 ! aerosol optical depth (multi-channel)
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_DOW=44
 
 INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  &  NVAR_U  ,NVAR_U10,NVAR_DD ,NVAR_FF ,NVAR_H  &
@@ -72,7 +75,7 @@ INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  & ,NVAR_RFL,NVAR_APD,NVAR_RO ,NVAR_HLS,NVAR_AOD&
  & ,NVAR_LRA,NVAR_GRG,NVAR_GHG,NVAR_COD&
  & ,NVAR_RAO,NVAR_RFA,NVAR_ODA&
- & ,0 /)  
+ & ,NVAR_DOW /)  
 
  CHARACTER(len=3), PARAMETER  :: &
  & CVAR_GRG(JPGRG)=(/'NO2',    'SO2',    'CO ',    'For',    'GO3'  /)
@@ -92,7 +95,7 @@ CHARACTER(len=3), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
  & ,    'S0 ',    'X  ',    'PWC',    'TO3',    'TCW'&
  & ,    'RFL',    'APD',    'RO ',    'HLS',    'AOD'&
  & ,    'LRA',CVAR_GRG,CVAR_GHG ,     'COD',    'RAO'&
- & ,    'RFA',    'ODA',    'XXX'  /)
+ & ,    'RFA',    'ODA',    'DOW'  /)
 
 INTEGER(KIND=JPIM) , DIMENSION(JPXVAR  ,JPNOTP  ) :: NOTVAR
 
@@ -101,7 +104,10 @@ INTEGER(KIND=JPIM) , DIMENSION(JPXVAR  ,JPNOTP  ) :: NOTVAR
 !     LQSCATT     L    .T.=>Scatterometer cost is quadratic.
 !                      Only the ambiguous wind nearer the
 !                      high resolution first guess is used.
+!     WSCAT5_FAC  R    reduction factor for NSCAT5 (Qscat data),used in hjo 
+!                      default (historical) value WSCAT5_FAC=0.25_jprb in defrun
 LOGICAL :: LQSCATT
+REAL(KIND=JPRB) :: WSCAT5_FAC
 
 !* Generalized Cross Validation
 

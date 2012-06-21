@@ -2,9 +2,9 @@
       MODULE MODI_INTERPOL_SPLINES
 !     ###############################
 INTERFACE
-!
+
       SUBROUTINE INTERPOL_SPLINES(KLUOUT,KCODE,PX,PY,PFIELD,KREP)
-      
+
 !
 INTEGER,                 INTENT(IN)   :: KLUOUT   ! output listing logical unit
 INTEGER,DIMENSION(:),    INTENT(INOUT):: KCODE    ! code for each point

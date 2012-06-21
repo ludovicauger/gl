@@ -22,6 +22,8 @@ C     --------
 C
 C     Modifications
 C     -------------
+C       R. El Ouaraini: 03-Oct-2006, enlever le commentaire de l'initialisation de KNIPAR(3) pour
+C                  les types de niveaux :  hauteur, iso-tourb potent, isentrope et modele.
 C
 C*
 C
@@ -113,7 +115,7 @@ C
 C     2.2 -  Champs sur un niveau hauteur
 C
       ELSEIF (CDPREF(1:LEN_TRIM(CDPREF)).EQ.'H') THEN
-C       KNIPAR(3)=105
+       KNIPAR(3)=105
         KNIPAR(4)=KNIVAU
 C
 C     2.3 -  Champs sur un niveau iso-tourbillon-potentiel
@@ -121,7 +123,7 @@ C
 C            ( unite SI = K m2 s-1 kg-1 = 10+6 PVU
 C              mais l'unite retenu est le milliPVU: 10-9 SI)
       ELSEIF (CDPREF(1:LEN_TRIM(CDPREF)).EQ.'V') THEN
-C       KNIPAR(3)=117
+       KNIPAR(3)=117
 C KNIVAU est exprime en 1/10 PVU
         KNIPAR(4)=KNIVAU*100
         IF (KNIVAU==0) KNIPAR(4)=1000
@@ -129,13 +131,13 @@ C
 C     2.4 -  Champs sur un niveau isentrope
 C
       ELSEIF (CDPREF(1:LEN_TRIM(CDPREF)).EQ.'T') THEN
-C       KNIPAR(3)=113
+       KNIPAR(3)=113
         KNIPAR(4)=KNIVAU
 C
 C     2.5 -  Champs sur un niveau modele
 C
       ELSEIF (CDPREF(1:LEN_TRIM(CDPREF)).EQ.'S') THEN
-C       KNIPAR(3)=109
+       KNIPAR(3)=109
         KNIPAR(4)=KNIVAU
       ENDIF
 C

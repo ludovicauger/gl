@@ -5,7 +5,7 @@
 !!     PURPOSE
 !!     -------
 !!
-!!     declaration of variables and types for the aerosol system
+!!     declaration of variables and types for the dust scheme
 !!
 !!     METHOD
 !!     ------
@@ -30,48 +30,53 @@
 IMPLICIT NONE
 !
 LOGICAL      :: LDUST     = .FALSE.   ! switch to active pronostic dusts
-INTEGER      :: JPMODE_DST= 3  ! number of dust modes (max 3; default = 1)
-
+LOGICAL      :: LDSTINIT  = .FALSE.   ! switch to initialize pronostic dusts
+INTEGER      :: NMODE_DST= 3  ! number of dust modes (max 3; default = 3)
+!
 CHARACTER(LEN=6),DIMENSION(:),ALLOCATABLE :: CDUSTNAMES
-CHARACTER(LEN=6),DIMENSION(9), PARAMETER  :: CDUSTNAMES_INI = &
+CHARACTER(LEN=6),DIMENSION(9), PARAMETER  :: YPDUST_INI = &
      (/'DSTM01','DSTM31','DSTM61' &
       ,'DSTM02','DSTM32','DSTM62' &
       ,'DSTM03','DSTM33','DSTM63' /)
 ! Set the order of the loops sorted by importance
 !This means that if a user choses 1 mode it will have characteristics of mode 2
 !2 modes will be mode 2 & 3, whereas 3 modes will modes 1, 2 and 3
+INTEGER, DIMENSION(3),PARAMETER  :: JPDUSTORDER = (/3, 2, 1/)
 REAL         :: XRADMIN = 0.001 ! minimum reasonable value for median radius
-INTEGER, DIMENSION(3)  :: JDUSTORDER = (/2, 3, 1/)
-INTEGER                :: NM6_DST = 1
- 
+! 
 REAL, ALLOCATABLE :: XDSTMSS(:,:,:)   ! [kg/m3] total mass concentration of dust
-
+!
 ! aerosol lognormal parameterization
-CHARACTER*4  :: CRGUNITD   = 'MASS'   ! type of log-normal geometric mean radius given
-!                                     ! in nameliste (mass on number)
-
-LOGICAL      :: LVARSIG    = .FALSE.   ! switch to active pronostic dispersion for all modes
-LOGICAL      :: LSEDIMDUST = .FALSE.   ! switch to active aerosol sedimentation
+CHARACTER(LEN=4)  :: CRGUNITD   = 'MASS'  ! type of log-normal geometric mean radius
+!                                          !given in namelist (mass on number)
+!
+LOGICAL      :: LRGFIX_DST = .FALSE.  ! switch to fix RG (sedimentation)
+LOGICAL      :: LVARSIG    = .FALSE.  ! switch to active pronostic dispersion for all modes
+LOGICAL      :: LSEDIMDUST = .FALSE.  ! switch to active aerosol sedimentation
 REAL         :: XSIGMIN   = 1.20      ! minimum dispersion value for dust mode
 REAL         :: XSIGMAX   = 3.60      ! maximum dispersion value for dust mode
 REAL         :: XCOEFRADMAX  = 10.    ! maximum increasement for Rg mode dust
 REAL         :: XCOEFRADMIN  = 0.1    ! maximum decreasement for Rg mode dust
-
-! Alf consider it is better to use initial values as  Schultz et al 1998
-! whereas pierre consider to keep as close as possible initialization
+!
+! Alf considers it is better to use initial values as  Schultz et al 1998
+! whereas Pierre consider to keep as close as possible initialization
 ! values close to default emissions; so as you want !!!
 !Initial dry mass median radius (um) from Schultz et al 1998
 !REAL, DIMENSION(3)          :: XINIRADIUS= (/ 0.0055, 1.26, 21.65 /)
 !Initial, standard deviation from Schultz et al 1998
 !REAL, DIMENSION(3)          :: XINISIG =  (/2.13, 2.00, 1.89 /)
 !Initial dry mass median radius (um) from D'Almeida, 1987 emission fluxes
-REAL, DIMENSION(3)          :: XINIRADIUS= 0.5*(/ 0.832 ,  4.82 , 19.38 /)
+!REAL, DIMENSION(3)          :: XINIRADIUS= 0.5*(/ 0.832 ,  4.82 , 19.38 /)
 !Initial, standard deviation from from D'Almeida, 1987 emission fluxes
-REAL, DIMENSION(3)          :: XINISIG =  (/2.10     ,  1.90    ,  1.60 /)
+!REAL, DIMENSION(3)          :: XINISIG =  (/2.10     ,  1.90    ,  1.60 /)
 !Minimum allowed number concentration for any mode (#/m3)
-REAL, DIMENSION(3)          :: XN0MIN  = (/1.e4 , 1.e3 , 1.e-1 /)
+!REAL, DIMENSION(3)          :: XN0MIN  = (/1.e4 , 1.e3 , 1.e-1 /)
 
-
-
+!Initial dry mass median radius (um) from Alfaro et al 1998
+REAL, DIMENSION(3)          :: XINIRADIUS= 0.5*(/1.5, 6.7, 14.2/)
+!Initial, standard deviation from Alfaro et al 1998
+REAL, DIMENSION(3)          :: XINISIG =  (/1.70, 1.60, 1.50/)
+!Minimum allowed number concentration for any mode (#/m3)
+REAL, DIMENSION(3)          :: XN0MIN  = (/1.e2 , 1.e1 , 1.e-2 /)
 !
 END MODULE MODD_DUST

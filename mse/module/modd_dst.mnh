@@ -15,8 +15,9 @@ REAL,    PARAMETER  :: XMOLARWEIGHT_DST=100.d-3 ![kg/mol] molar weight of dust
 INTEGER, PARAMETER  :: NEMISMODES_MAX=3
 INTEGER, DIMENSION(NEMISMODES_MAX), PARAMETER :: JORDER=(/2,3,1/)        !Dust modes in order of importance
 
-  REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISRADIUS_INI=(/0.1, 2.0, 40.0/) ! mass madian radius initialization for dust mode (um)
-  REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISSIG_INI=(/2.0, 2.0, 2.0/)     ! dispersion initialization for dust mode
-  REAL,DIMENSION(NEMISMODES_MAX)   :: XMSS_FRC_SRC_INI=(/0.1, 0.8, 0.1/) ! Mass fraction from each mode
+  REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISRADIUS_INI=0.5*(/1.5, 6.7, 14.2/) ! mass madian radius initialization for dust mode (um)
+  REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISSIG_INI=(/1.70, 1.60, 1.50/)    ! dispersion initialization for dust mode
+  REAL,DIMENSION(NEMISMODES_MAX)   :: XMSS_FRC_SRC_INI=(/0.09, 0.45, 0.46/) ! Mass fraction from each mode
+
 
 END MODULE MODD_DST

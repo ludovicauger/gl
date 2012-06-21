@@ -72,21 +72,16 @@ GLINE = .FALSE.
 !
 DO JPAGE=1,NPAGES
 !
-  IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\bf cover type}\\'
-  ELSE
-    WRITE(NTEX,*) '{\bf type de surface}\\'
-  END IF
   WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c||}'
+  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '&& urban and & cultivated and &inland waters&seas and\\'
-    WRITE(NTEX,*) '&& artificial areas & natural areas&&oceans\\'
+    WRITE(NTEX,*) '&& urban and & cultivated and &inland waters&seas and\\\\'
+    WRITE(NTEX,*) '&Cover Type& artificial areas & natural areas&&oceans\\\\'
   ELSE
-    WRITE(NTEX,*) "&& zones urbanis\'ees & zones cultiv\'ees &eaux int\'erieures& mers et\\"
-    WRITE(NTEX,*) "&& ou artificielles & ou naturelles &&oc\'eans\\"
+    WRITE(NTEX,*) "&& zones urbanis\'ees & zones cultiv\'ees &eaux int\'erieures& mers et\\\\"
+    WRITE(NTEX,*) "&Type de Surface& ou artificielles & ou naturelles &&oc\'eans\\\\"
   END IF
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
@@ -123,7 +118,7 @@ DO JPAGE=1,NPAGES
 
       WRITE(NTEX, FMT=*) &
         I,' & ',CNAME(I),' & ',YDATA_SURFTYPE(1),' & ',YDATA_SURFTYPE(2),' & ',&
-                YDATA_SURFTYPE(3),' & ', YDATA_SURFTYPE(4), ' \\'
+                YDATA_SURFTYPE(3),' & ', YDATA_SURFTYPE(4), ' \\\\'
       GLINE=.TRUE.
       WRITE(NTEX,*) '\hline'
       CALL HLINE(NTEX,GLINE,I)

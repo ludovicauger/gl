@@ -35,6 +35,7 @@ SUBROUTINE ADVPRC (KIDIA, KFDIA, KLON, KTDIA, KFLEV,&
 !     2006-01-25, F. Bouyssel : Complete revision of the flux computation
 !     2006-04-04, F. Bouyssel : Replace PQC by PQL,PQI
 !     2006-10-30, F. Bouyssel : Introduction of RHEVAP
+!     2007-04-06, F. Bouyssel : Change in precipitation evaporation (LLEVAPX)
 ! ========================================================
 
 ! ---------------
@@ -103,7 +104,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY    , ONLY : LEVAPP, LCOLLEC
 USE YOMPHY0   , ONLY : RNINTR, RNINTS, RACCEF, RAGGEF, RRIMEF, &
- & TFVR, TFVS, RHEVAP
+ & TFVR, TFVS, REVASX
 USE YOMPHY2   , ONLY : TSPHY
 USE YOMCST    , ONLY : RG   , RV   , RTT  , RPI  ,&
  & RCS  , RCW  , RCPV , RLVTT, RLSTT, RETV , RALPW, RALPS,&
@@ -177,6 +178,7 @@ REAL(KIND=JPRB) :: ZRHO(KLON,KFLEV) &
  
 
 LOGICAL :: LLMELTS
+LOGICAL :: LLEVAPX
 INTEGER(KIND=JPIM) :: JLEV, JLON, JK, JTDIA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -193,6 +195,7 @@ IF (TSPHY > 0.0_JPRB) THEN
 !- - - - - - - - - - - - - - -
       !
   LLMELTS = .TRUE.
+  LLEVAPX = ( REVASX /= 0.0_JPRB )
       !
       ! ----------
       ! Constants      
@@ -349,7 +352,6 @@ IF (TSPHY > 0.0_JPRB) THEN
       ZESW = FOEW(PT(JLON,JLEV),0.0_JPRB)
       ZQSATW(JLON,JLEV) = FOQS(ZESW/PAPRSF(JLON,JLEV))
       ZSSATW = 1.0_JPRB - PQ(JLON,JLEV)/ZQSATW(JLON,JLEV)
-      ZSSATW = ZSSATW / ( 1.0_JPRB + ZSSATW * RHEVAP )
        !
       ZCONDT = ( FOLH(PT(JLON,JLEV),0.0_JPRB)/PT(JLON,JLEV) )**2 /ZCDARV
       ZDIFFV = ZFACT4 / ZESW
@@ -366,7 +368,6 @@ IF (TSPHY > 0.0_JPRB) THEN
       ZES = FOEW(PT(JLON,JLEV),1.0_JPRB)
       ZQSATI(JLON,JLEV) = FOQS(ZES/PAPRSF(JLON,JLEV))
       ZSSATI = 1.0_JPRB - PQ(JLON,JLEV)/ZQSATI(JLON,JLEV)
-      ZSSATI = ZSSATI / ( 1.0_JPRB + ZSSATI * RHEVAP )
        !
       ZCONDT = ( FOLH(PT(JLON,JLEV),1.0_JPRB)/PT(JLON,JLEV) )**2 /ZCDARV
       ZDIFFV = ZFACT4 / ZES
@@ -507,6 +508,12 @@ IF (TSPHY > 0.0_JPRB) THEN
         ZEVAPPN = ZCSU1(JLON,JLEV)*ZQSNS**ZEXP4 + ZCSU2(JLON,JLEV)*ZQSNS
            !
         ZINT1 = 1.0_JPRB / MAX(ZEPS,ZEVAPPL+ZEVAPPN)
+           !
+        IF (LLEVAPX) THEN
+          ZSUBSA = REVASX*ZINT1*(1.0_JPRB-EXP(-1.0_JPRB/(REVASX*ZINT1)))
+          ZEVAPPL = ZSUBSA*ZEVAPPL
+          ZEVAPPN = ZSUBSA*ZEVAPPN
+        ENDIF
            !
         ZSUBSA = ZINT1 * ZEVAPPL * (ZQSATW(JLON,JLEV) - PQ(JLON,JLEV))
         ZTQEVAPPL = MAX(0.0_JPRB, MIN( ZQPRTOT(JLON),  &

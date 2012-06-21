@@ -22,7 +22,7 @@
 !!     ------
 !!        First, the Right Hand Side of the implicit equation is computed.
 !!     It is build as follows:
-!!        ZY = PVARM + 2*PTSTEP*PSOURCE + DIFF_EXPLI
+!!        ZY = PVARM + PTSTEP*PSOURCE + DIFF_EXPLI
 !!     where PVARM is the variable at t-dt, PSOURCE the supplementary sources of
 !!     PVAR ( and not PVAR * PRHODJA !!) and  DIFF_EXPLI is the explicit part
 !!     of the vertical turbulent diffusion. This operator is spatially 
@@ -118,7 +118,7 @@ REAL, DIMENSION(:,:,:),    INTENT(IN)  :: PVARM       ! variable at t-1
 REAL, DIMENSION(:,:,:),    INTENT(IN)  :: PA          ! upper diag. elements
 REAL, DIMENSION(:,:),      INTENT(IN)  :: PCOEFS      ! implicit coeff for the
                                                       ! surface flux
-REAL,                      INTENT(IN)  :: PTSTEP      ! time step
+REAL,                      INTENT(IN)  :: PTSTEP      ! Double time step
 REAL,                      INTENT(IN)  :: PEXPL,PIMPL ! weights of the temporal scheme
 REAL, DIMENSION(:,:,:),    INTENT(IN)  :: PRHODJA     ! (dry rho)*J averaged 
 REAL, DIMENSION(:,:,:),    INTENT(IN)  :: PSOURCE     ! source term of PVAR    
@@ -143,11 +143,11 @@ IKB=1+JPVEXT
 IKE=SIZE(PVARM,3)-JPVEXT
 !
 ! 
-ZY(:,:,IKB) = PVARM(:,:,IKB)  + 2.*PTSTEP*PSOURCE(:,:,IKB) -   &
+ZY(:,:,IKB) = PVARM(:,:,IKB)  + PTSTEP*PSOURCE(:,:,IKB) -   &
   PEXPL / PRHODJA(:,:,IKB) * PA(:,:,IKB+1) * (PVARM(:,:,IKB+1) - PVARM(:,:,IKB))
 !
 DO JK=IKB+1,IKE-1
-  ZY(:,:,JK)= PVARM(:,:,JK)  + 2.*PTSTEP*PSOURCE(:,:,JK) -               &
+  ZY(:,:,JK)= PVARM(:,:,JK)  + PTSTEP*PSOURCE(:,:,JK) -               &
       PEXPL / PRHODJA(:,:,JK) *                                          &
                              ( PVARM(:,:,JK-1)*PA(:,:,JK)                &
                               -PVARM(:,:,JK)*(PA(:,:,JK)+PA(:,:,JK+1))   &
@@ -155,7 +155,7 @@ DO JK=IKB+1,IKE-1
                              ) 
 END DO
 ! 
-ZY(:,:,IKE)= PVARM(:,:,IKE) + 2.*PTSTEP*PSOURCE(:,:,IKE) +               &
+ZY(:,:,IKE)= PVARM(:,:,IKE) + PTSTEP*PSOURCE(:,:,IKE) +               &
   PEXPL / PRHODJA(:,:,IKE) * PA(:,:,IKE) * (PVARM(:,:,IKE)-PVARM(:,:,IKE-1))
 !
 !
@@ -168,7 +168,7 @@ IF ( PIMPL > 1.E-10 ) THEN
   !  going up
   !
   ZBET(:,:) = 1. - PIMPL * (  PA(:,:,IKB+1) / PRHODJA(:,:,IKB) &  
-                            + PCOEFS(:,:) * 2. * PTSTEP        )   ! bet = b(ikb)
+                            + PCOEFS(:,:) *  PTSTEP        )   ! bet = b(ikb)
   PVARP(:,:,IKB) = ZY(:,:,IKB) / ZBET(:,:)                
   !
   DO JK = IKB+1,IKE-1

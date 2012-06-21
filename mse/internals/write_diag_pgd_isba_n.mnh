@@ -40,7 +40,8 @@ USE MODD_ISBA_n,     ONLY : NPATCH, CPHOTO,          &
                             XLAI, XVEG, XZ0,XALBNIR_SOIL,XALBVIS_SOIL,XALBUV_SOIL,&
                             XRSMIN, XGAMMA, XRGL, XCV, XEMIS, XDG, XWRMAX_CF,     &
                             XZ0REL, XVEGTYPE_PATCH, XALBNIR, XALBVIS, XALBUV,     &
-                            XPATCH
+                            XPATCH, XWATSUP, TSEED, TREAP, XIRRIG
+USE MODD_AGRI,       ONLY : LAGRIP
 !
 USE MODD_DIAG_MISC_ISBA_n,ONLY : LSURF_DIAG_ALBEDO
 !
@@ -222,6 +223,42 @@ IF (CCH_DRY_DEP=='WES89' .AND. NBEQ>0) THEN
   CALL WRITE_SURF(HPROGRAM,YRECFM,XSOILRC_O3(:,:),IRESP,HCOMMENT=YCOMMENT)
 END IF
 !
+!-------------------------------------------------------------------------------
+!
+IF(LAGRIP .AND. (CPHOTO=='NIT' .OR. CPHOTO=='LAI' .OR. CPHOTO=='LST') ) THEN
+!
+!* seeding and reaping
+!
+!
+  YRECFM='TSEED'
+  YCOMMENT='(-)'
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,TSEED(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+  YRECFM='TREAP'
+  YCOMMENT='(-)'
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,TREAP(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+!-------------------------------------------------------------------------------
+!
+!* irrigated fraction
+!
+  YRECFM='IRRIG'
+  YCOMMENT='(-)'
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XIRRIG(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+!-------------------------------------------------------------------------------
+!
+!* water supply for irrigation
+!
+  YRECFM='WATSUP'
+  YCOMMENT='(-)'
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XWATSUP(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+ENDIF
 !-------------------------------------------------------------------------------
 !         End of IO
 !

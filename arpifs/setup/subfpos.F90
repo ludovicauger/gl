@@ -59,22 +59,33 @@ SUBROUTINE SUBFPOS
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     R. El Khatib     20-May-2005 NFPWIDE moved to YOMFPDS
+!        K. Yessad: 27-02-2007 Optimisation of distributed memory in FULL-POS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : LFPOS
 USE YOMDYN   , ONLY : NDLNPR
-USE YOMFPC   , ONLY : LFPNHPD  ,LFPNHVD  ,LFPNHVW
+USE YOMFPC   , ONLY : LTRACEFP ,LFPNHPD  ,LFPNHVD  ,LFPNHVW
 USE YOMMP    , ONLY : NAFPB1
 USE YOMWFPDS , ONLY : NFPWIDE
 USE YOMRFPDS , ONLY : NRFPOS
 USE YOMFPDIM , ONLY : NFPAUXB
+USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT  , &
+ & NFPBLOFF ,NFPBLOCS_DEP,NFPROMA_DEP,NFPSTART_DEP,NFPEND_DEP,NFPSORT_DEP, &
+ & NFPBLOFF_DEP
+USE YOMFPG   , ONLY : LFPDISTRIB
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
+CHARACTER(LEN=39) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "sualfpos.intfb.h"
@@ -83,6 +94,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufpios.intfb.h"
 #include "sufpoph.intfb.h"
 #include "sufpsc2.intfb.h"
+#include "sufpsc2_dep.intfb.h"
 #include "sufptr2.intfb.h"
 #include "sufpwide.intfb.h"
 #include "surfpds.intfb.h"
@@ -91,7 +103,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suwfpbuf.intfb.h"
 #include "fpiniphy.intfb.h"
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUBFPOS',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IF (LFPOS) THEN
 
 !*       1. CONTROL REQUEST VS SETUP OF THE PHYSICS IN THE MODEL
@@ -132,7 +149,43 @@ IF (LFPOS) THEN
 !*       8. INITIALIZE MODULE YOMFPSC2
 !           --------------------------
 
-  CALL SUFPSC2
+  CALL SUFPSC2_DEP
+
+  IF (LFPDISTRIB) THEN
+
+    CALL SUFPSC2
+
+  ELSE
+
+    NFPROMA=NFPROMA_DEP
+    NFPBLOCS=NFPBLOCS_DEP
+
+    IF (ALLOCATED(NFPSTART)) DEALLOCATE(NFPSTART)
+    ALLOCATE(NFPSTART(NFPBLOCS))
+    IF (ALLOCATED(NFPEND)) DEALLOCATE(NFPEND)
+    ALLOCATE(NFPEND(NFPBLOCS))
+    IF (ALLOCATED(NFPBLOFF)) DEALLOCATE(NFPBLOFF)
+    ALLOCATE(NFPBLOFF(NFPBLOCS))
+    IF (LTRACEFP) THEN
+      WRITE(NULOUT,CLFMT) 'NFPSTART ',SIZE(NFPSTART),SHAPE(NFPSTART)
+      WRITE(NULOUT,CLFMT) 'NFPEND   ',SIZE(NFPEND),SHAPE(NFPEND)
+      WRITE(NULOUT,CLFMT) 'NFPBLOFF ',SIZE(NFPBLOFF),SHAPE(NFPBLOFF)
+    ENDIF
+    IF (ALLOCATED(NFPSORT)) DEALLOCATE(NFPSORT)
+    ALLOCATE(NFPSORT(NFPROMA,NFPBLOCS))
+    IF (LTRACEFP) WRITE(NULOUT,CLFMT) 'NFPSORT   ',SIZE(NFPSORT),SHAPE(NFPSORT)
+
+    NFPSTART(:)=NFPSTART_DEP(:)
+    NFPEND(:)=NFPEND_DEP(:)
+    NFPSORT(:,:)=NFPSORT_DEP(:,:)
+    NFPBLOFF(:)=NFPBLOFF_DEP(:)
+
+    WRITE(NULOUT,'(A)') ' SUBFPOS: case LFPDISTRIB=F '
+    WRITE(NULOUT,'(A)') ' NFPROMA=NFPROMA_DEP; NFPBLOCS=NFPBLOCS_DEP '
+    WRITE(NULOUT,'(A)') ' NFPSTART=NFPSTART_DEP; NFPEND=NFPEND_DEP '
+    WRITE(NULOUT,'(A)') ' NFPSORT=NFPSORT_DEP; NFPBLOFF=NFPBLOFF_DEP '
+
+  ENDIF
 
 !*       9. INITIALIZE MODULES YOMRFPDS, YOMWFDS, YOMFPTR2
 !           ----------------------------------------------
@@ -149,7 +202,7 @@ IF (LFPOS) THEN
 
   CALL SUWFPBUF
 
-! Temporary : 
+  ! Temporary : 
   IF ((LFPNHPD.OR.LFPNHVD.OR.LFPNHVW).AND.(NDLNPR /= 1)) THEN
     CALL ABOR1('POST-PROCESSING OF NH FIELDS NEEDS NDLNPR=1 !')
   ENDIF
@@ -161,6 +214,8 @@ ELSE
   NFPAUXB=0
 
 ENDIF
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUBFPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE SUBFPOS

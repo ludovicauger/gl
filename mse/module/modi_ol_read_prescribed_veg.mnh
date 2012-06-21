@@ -1,12 +1,2 @@
-!     ######spl
-MODULE MODI_OL_READ_PRESCRIBED_VEG
-INTERFACE
-!     ##########################
-      SUBROUTINE OL_READ_PRESCRIBED_VEG
-!     ##########################
-!
-
-END SUBROUTINE OL_READ_PRESCRIBED_VEG
-!
-END INTERFACE
-END MODULE MODI_OL_READ_PRESCRIBED_VEG
+SUBROUTINE modi_ol_read_prescribed_veg
+END SUBROUTINE modi_ol_read_prescribed_veg

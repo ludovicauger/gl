@@ -4,6 +4,8 @@
 //   Last updated:  02-Feb-2005
 //
 
+UPDATED;
+
 SET $tslot = -1;
 
 CREATE VIEW scat_robody_1 AS

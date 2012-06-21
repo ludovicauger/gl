@@ -20,7 +20,7 @@ SUBROUTINE FILTER_GPSSOL(nmaxs,ns,statids,lats,lons,alts,dts, &
   ! local variables
   integer(KIND=JPIM) :: i,j,k,l,m,nobstot,hh0,mn0
   character(len=8)   :: statid0
-  character(len=3)   :: cent0
+  character(len=4)   :: cent0
   real(KIND=JPRB)    :: timecov
   integer(KIND=JPIM), dimension(1:nmaxs) :: mintimediff
 
@@ -34,7 +34,7 @@ SUBROUTINE FILTER_GPSSOL(nmaxs,ns,statids,lats,lons,alts,dts, &
     ENDDO
     IF (l == -1) GOTO 200
     statid0=statid(i)
-    cent0=statid0(6:8)
+    cent0=statid0(5:8)
     mn0=INT(hhmmss(i)/100)
     hh0=INT(hhmmss(i)/10000)
     mn0=mn0-hh0*100
@@ -43,8 +43,8 @@ SUBROUTINE FILTER_GPSSOL(nmaxs,ns,statids,lats,lons,alts,dts, &
     !         all centers EXCEPT ACR)
     ! check that minutes are either 00,15,30,or 45 for MET
     IF (abs(lat(i)-lats(l)) .gt. 0.1 .or. abs(lon(i)-lons(l)) .gt. 0.1 .or. &
-      & (cent0 .ne. 'ACR' .and. abs(alt(i)-alts(l)) .gt. 0.5) .or. &
-      & (cent0 .eq. 'MET' .and. &
+      & (cent0 .ne. 'ACR_' .and. abs(alt(i)-alts(l)) .gt. 0.5) .or. &
+      & ((cent0.eq.'METO'.or.cent0.eq.'SGN_'.or.cent0.eq.'ASI_').and. &
       &  (mn0.ne.0.and.mn0.ne.15.and.mn0.ne.30.and.mn0.ne.45)) .or. &
       & dt(i) .ne. dts(l)) GOTO 200
     ! check obsvalue physically possible and tslot defined

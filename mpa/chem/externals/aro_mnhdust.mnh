@@ -127,11 +127,9 @@ DO JK=1,JLEV
   PTAUREL_WVL(:,JK,:)=ZTAUREL_DST_TMP(:,1,JK1,:)
 ENDDO
    ZSVDST(:,:,:,:) = 0.
-   CALL SEDIM_DUST(PTHT, PRHODREF, PPABST,&
-        PZZ, PSVT, & !ppp (concentration)
-        ZSVDST)                              !source term
+   CALL SEDIM_DUST(PTHT,PDT, PRHODREF, PPABST,&
+        PZZ, PSVT)  !ppp (concentration)
 
-PSVT(:,:,:,:) = PSVT(:,:,:,:) + ZSVDST(:,:,:,:) * PDT 
 
 DEALLOCATE(ZPIZA_DST_TMP)
 DEALLOCATE(ZCGA_DST_TMP)

@@ -233,7 +233,10 @@ do jloop=1,nsatparent
     enddo
 
     if (iobt == NRADAR) then
+      target = 'radar_station'
+      j2 = table_lookup(target, LLdone)
       call copie_radsta(cdname_in, cdname_out,nmypools, mypoolids)
+      LLdone(j2) = .true.
       if (L_swapout) then
 	iret = ODB_swapout(ihandle_in,'@radar_station', poolno=-1)
       endif

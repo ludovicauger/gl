@@ -88,7 +88,7 @@ REAL(KIND=JPRB) :: ZMO(KDIM,KDIM), ZWO(KDIM)
 
 INTEGER(KIND=JPIM) :: IER, ISIGN, J, JI, JJ, JL1, JL2
 
-REAL(KIND=JPRB) :: ZSUM, ZSUMI, ZTES
+REAL(KIND=JPRB) :: ZSUM, ZSUMI, ZTES, ZEPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -129,6 +129,16 @@ ENDDO
 DO JL1=1,KDIM
   PEIGENV(KDIM+1-JL1) = ZFR(JL1)
 ENDDO
+
+! If the non-zero imaginary parts of the eigenvalues are negligible
+! compared to their real counterparts, we reset them to zero.
+ZEPS=1.E-13_JPRB
+DO JL1=1,KDIM
+  IF (ABS(ZFI(JL1)) < ZEPS*ABS(ZFR(JL1))) ZFI(JL1)=0.0_JPRB
+ENDDO
+
+
+
 ZTES = ZFI(ISAMAX(KDIM,ZFI,1))
 
 ! * Is there at least one eigenvalue which is not real?

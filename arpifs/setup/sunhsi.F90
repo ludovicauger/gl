@@ -1,4 +1,6 @@
-!OCL  SCALAR
+#ifdef VPP
+!OCL SCALAR
+#endif
 SUBROUTINE SUNHSI(KULOUT,LDEB)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -13,8 +15,6 @@ USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
 USE YOMCT0   , ONLY : LSITRIC
 USE YOMCST   , ONLY : RD       
 USE YOMJG    , ONLY : SIBI
-
-#ifdef DOC
 
 !**** *SUNHSI*   - Initialize constants and control for the dynamics:
 !                  Semi-implicit scheme operators.
@@ -70,8 +70,6 @@ USE YOMJG    , ONLY : SIBI
 ! -------------
 !   Original : 08-Dec-2004
 !------------------------------------------------------------------------------
-
-#endif
 
 IMPLICIT NONE
 

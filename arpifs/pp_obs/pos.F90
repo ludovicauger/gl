@@ -115,6 +115,7 @@ SUBROUTINE POS(&
 !          PPPMER  - postprocess mean sea level pressure
 !          PPTHPW  - postprocess theta'w
 !          PP2DINT - post-process other fields
+!          PPCVIRT - post-process virtual t or virtual theta
 
 ! Modifications
 ! -------------
@@ -166,6 +167,7 @@ SUBROUTINE POS(&
 !   R. El Ouaraini & Ryad El Khatib : 05-07-28 Full-pos CUF fields
 !   M. Bellus    : 29-Sep-2006 prognostic convection and MAC scheme (ALARO-0)
 !   S. Serrar    : 07-09-06 include tracers used for diagnostics only (GEMS)
+!   G. Hello     : 07-02 thetav
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -196,7 +198,8 @@ USE YOMAFN   , ONLY : TFP_ABS  ,TFP_CLF  ,TFP_DIV  ,TFP_ETH  ,TFP_FIS  ,&
  & TFP_HTPW ,TFP_IET  ,TFP_PT1B ,TFP_HT1B ,TFP_SN   ,TFP_RR   ,&
  & TFP_GR   ,TFP_TKE  ,TFP_AERO ,TFP_GHG  ,TFP_TRAC ,TFP_GRG  ,&
  & TFP_CUF1 ,TFP_CUF2 ,TFP_CUF3 ,TFP_CUF4 ,TFP_CUF5 ,TFP_SRE  ,&
- & TFP_DAL  ,TFP_DOM  ,TFP_UAL  ,TFP_UOM  ,TFP_UEN  ,TFP_UNEBH
+ & TFP_DAL  ,TFP_DOM  ,TFP_UAL  ,TFP_UOM  ,TFP_UEN  ,TFP_UNEBH,&
+ & TFP_THV
 USE SURFACE_FIELDS  , ONLY : YSD_XA,YSD_XAD
 USE YOM_YGFL , ONLY : NGFL_EXT, NAERO, NGHG, NGRG, NTRAC
 
@@ -375,11 +378,12 @@ REAL(KIND=JPRB) ::    ZVS0(NPROMA) ! V_surf
 !     ZSTDF : stretching deformation
 !     ZSHDF : shearing deformation
 !     ZSIMR : simulated reflectivity
+!     ZVIRT : virtual t or theta (different from what is computed by ZIBET)
 
 REAL(KIND=JPRB) ::    ZTOUP(NPROMA,0:NFLEVG),   ZTETA(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB) ::    ZSTDF(NPROMA,0:NFLEVG),   ZSHDF(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB) ::    ZEPTH(NPROMA,0:NFLEVG),   ZIBET(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB) ::    ZSIMR(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB) ::    ZSIMR(NPROMA,0:NFLEVG),   ZVIRT(NPROMA,0:NFLEVG)
 
 REAL(KIND=JPRB) ::    ZKAP0(NPROMA,NFLEVG)
 REAL(KIND=JPRB) ::    ZVDT0(NPROMA,NFLEVG)
@@ -411,7 +415,7 @@ REAL(KIND=JPRB) ::    ZPPAEROPP(NPROMA,KOPLEV,NAERO)
 REAL(KIND=JPRB) ::    ZPPGRGPP(NPROMA,KOPLEV,NGRG)
 REAL(KIND=JPRB) ::    ZPPSNPP(NPROMA,KOPLEV),   ZPPRRPP(NPROMA,KOPLEV)
 REAL(KIND=JPRB) ::    ZPPGRPP(NPROMA,KOPLEV),   ZPPTKEPP(NPROMA,KOPLEV)
-REAL(KIND=JPRB) ::    ZPPSIMR(NPROMA,KOPLEV)
+REAL(KIND=JPRB) ::    ZPPSIMR(NPROMA,KOPLEV),   ZPPVIRT(NPROMA,KOPLEV)
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZPPFUA(:,:,:), ZPPFSU(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZEXTRA(:,:)
@@ -523,6 +527,7 @@ LOGICAL :: LL_TH      ! Potential temperature
 LOGICAL :: LL_ETH     ! Equivalent pot. temperature
 LOGICAL :: LL_IET     ! Virtual potential temperature
 LOGICAL :: LL_SRE     ! Simulated reflectivity
+LOGICAL :: LL_THV     ! virtual t or theta 
 LOGICAL :: LL_STD     ! Stretching Deformation
 LOGICAL :: LL_SHD     ! Shearing Deformation
 LOGICAL :: LL_PV      ! Potential Vorticity
@@ -592,6 +597,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ppvvel.intfb.h"
 #include "ppwetpoint.intfb.h"
 #include "ppsta.intfb.h"
+#include "ppcvirt.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -668,6 +674,7 @@ LL_MOCO = QFPTYPE%LL(TFP_MOCO%ICOD)
 LL_PD   = QFPTYPE%LL(TFP_PD%ICOD)
 LL_VD   = QFPTYPE%LL(TFP_VD%ICOD)
 LL_VW   = QFPTYPE%LL(TFP_VW%ICOD)
+LL_THV  = QFPTYPE%LL(TFP_THV%ICOD)
 DO JVAR=1,NGHG
   LL_GHG(JVAR)=QFPTYPE%LL(TFP_GHG(JVAR)%ICOD)
 ENDDO
@@ -693,7 +700,7 @@ ENDDO
 !*    1.1  ARRAYS INITIALIZATIONS
 
 LLTDER = LL_FOL .OR. LL_PV .OR. LL_TH .OR. LL_ETH .OR. LL_IET .OR.&
- & LL_VD .OR. LL_VW .OR. LL_WWS .OR.&
+ & LL_VD .OR. LL_VW .OR. LL_WWS .OR. LL_THV .OR. &
  & CDCONF == 'V' .OR. CDCONF == 'T'  
 LLUVDER= LL_STD .OR. LL_SHD
 LLDIV0 = LL_DIV .OR. LL_STD .OR. LL_SHD .OR. LL_VV .OR. LL_VW .OR. LL_VD .OR.&
@@ -1268,6 +1275,13 @@ IF (LL_SRE) THEN
     & LLUNIT,ZSIMR(1,1))
 ENDIF
 
+!*     1.3.7    MODEL LEVEL thetav
+IF (LL_THV) THEN
+!   CALL PPCVIRT(NPROMA,KST,KND,NFLEVG,ZTT0(1,1),ZQT0(1,1),&
+    CALL PPCVIRT(NPROMA,KST,KND,NFLEVG,ZTETA(1,1),ZQT0(1,1),&
+    & ZLT0(1,1),ZRRT0(1,1),ZSNT0(1,1),ZGRT0(1,1),ZIT0(1,1),&
+    & ZVIRT(1,1))
+ENDIF
 !*    1.4   PREPARE FOR INTERPOLATIONS.
 
 !*      1.4.1    COMPUTE SURFACE TEMPERATURE AND LAPSE RATE.
@@ -2306,6 +2320,25 @@ IF (LL_SRE) THEN
   ENDIF
 ENDIF
 
+!*      2.2.10  THETAv
+
+IF (LL_THV) THEN
+  IF (CDCONF /= 'M') THEN
+    ILOLEV=1
+    IHILEV=KOPLEV
+    ISLCT=2
+    CALL PP2DINT (NPROMA,KST,KND,NFLEVG,KOPLEV,ILOLEV,&
+     & IHILEV,ILEVB,ISLCT,LLBELO,LLBLOW,ZPRES,&
+     & ZPXP,ZPXPD,ZVIRT,ZPPVIRT)  
+  ELSE
+    DO JLEVP = 1 , KOPLEV
+      ILEVM=INT(PXLEV(JLEVP))
+      DO JL = KST , KND
+        ZPPVIRT(JL,JLEVP)=ZVIRT(JL,ILEVM)
+      ENDDO
+    ENDDO
+  ENDIF
+ENDIF
 !*    2.3   OTHER FIELDS
 
 !*      2.3.1   MOIST IRREVERSIBLE ADIABATIC POTENTIAL TEMPERATURE
@@ -2986,6 +3019,20 @@ IF (QFPTYPE%LL(I)) THEN
     ELSE
       ILOC=QFPTYPE%IGPX(I)+JL-1
       PAUX(KST:KND,ILOC) = ZPPSIMR(KST:KND,ILPT)
+    ENDIF
+  ENDDO
+ENDIF
+
+I=TFP_THV%ICOD
+IF (QFPTYPE%LL(I)) THEN
+  DO JL=1,QFPTYPE%ILEV(I)
+    ILPT=QFPTYPE%ILVP(JL,I)
+    IF (QFPTYPE%ISF(I) >= 1) THEN
+      ILOC=QFPTYPE%IGT1(I,1)+JL-1
+      PGPP(KST:KND,ILOC) = ZPPVIRT(KST:KND,ILPT)
+    ELSE
+      ILOC=QFPTYPE%IGPX(I)+JL-1
+      PAUX(KST:KND,ILOC) = ZPPVIRT(KST:KND,ILPT)
     ENDIF
   ENDDO
 ENDIF

@@ -1,3 +1,5 @@
+! Library:phys $Id: suhlturb.F90 5126 2007-05-11 16:21:54Z towil $
+!
 !options xopt(noeval)
 subroutine  suhlturb(kulout)
 
@@ -40,7 +42,6 @@ subroutine  suhlturb(kulout)
 !     --------------
 !     Original : 2005-07-20
 !     ----------------------------------------------------------
-
 use parkind1  ,only : jpim,    jprb
 use yomhook   ,only : lhook,   dr_hook
 use yhloption ,only : hlprt
@@ -59,8 +60,7 @@ real(kind=jprb) :: zhook_handle
 !
 !        1.1 Set implicit default values
 
-if(lhook) call dr_hook('suhlturb',0,zhook_handle)
-
+      if(lhook) call dr_hook('suhlturb',0,zhook_handle)
 !
 !     ----------------------------------------------------------
       cu=1._jprb
@@ -88,5 +88,5 @@ if(lhook) call dr_hook('suhlturb',0,zhook_handle)
 !
   endif 
 ! --------------------------------------------------------------
-if (lhook) call dr_hook('suhlturb',1,zhook_handle)
+  if (lhook) call dr_hook('suhlturb',1,zhook_handle)
 end subroutine suhlturb

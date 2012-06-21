@@ -24,6 +24,7 @@ C                (pour chaque champ spectral ecrit) la sous-troncature
 C                effective sur la troncature et sur le nombre de bits
 C                par valeur compactee.
 C                 
+C     MODIF : 30/03/2007 JM AUDOIN  LFAMOP Pour limiter Impression
 C
       USE FAMODU   , ONLY : LIFLAP   ,LISC2F
 C
@@ -98,7 +99,7 @@ C
         LISC2F(IRANG)=.TRUE.
       ENDIF
 C
-      IF ((NFGRIB(IRANG).EQ.3.OR.NFGRIB(IRANG).EQ.-1)
+      IF (LFAMOP.AND.(NFGRIB(IRANG).EQ.3.OR.NFGRIB(IRANG).EQ.-1)
      S  .AND.(KNGRIB.LT.3.AND.KNGRIB.GT.-1))           THEN
         PRINT *,'-----------------'
         PRINT *,'FAGOTE: WARNING!! Les champs spectraux NE devront',
@@ -106,7 +107,7 @@ C
      S        ' pour l''unite logique ',KNUMER
         PRINT *,'-----------------'
       ENDIF
-      IF ((NFGRIB(IRANG).LT.3.AND.NFGRIB(IRANG).GT.-1)
+      IF (LFAMOP.AND.(NFGRIB(IRANG).LT.3.AND.NFGRIB(IRANG).GT.-1)
      S  .AND.(KNGRIB.EQ.3.OR.KNGRIB.EQ.-1))           THEN
         PRINT *,'-----------------'
         PRINT *,'FAGOTE: WARNING!! Les champs spectraux devront',

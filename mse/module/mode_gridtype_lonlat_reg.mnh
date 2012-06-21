@@ -10,8 +10,8 @@ CONTAINS
 !############################################################################
 !############################################################################
 !     ####################################################################
-      SUBROUTINE PUT_GRIDTYPE_LONLAT_REG(PGRID_PAR,PLONMIN,PLONMAX,       &
-                                         PLATMIN,PLATMAX,KLON,KLAT,OMASK  )
+      SUBROUTINE PUT_GRIDTYPE_LONLAT_REG(PGRID_PAR,PLONMIN,PLONMAX,             &
+                                         PLATMIN,PLATMAX,KLON,KLAT,KL,PLON,PLAT )
 !     ####################################################################
 !
 !!****  *PUT_GRIDTYPE_LONLAT_REG* - routine to store in PGRID_PAR the horizontal grid
@@ -40,7 +40,9 @@ REAL,               INTENT(IN)  :: PLATMIN  ! minimum latitude
 REAL,               INTENT(IN)  :: PLATMAX  ! maximum latitude
 INTEGER,            INTENT(IN)  :: KLON     ! number of points in longitude
 INTEGER,            INTENT(IN)  :: KLAT     ! number of points in latitude
-LOGICAL,DIMENSION(:),INTENT(IN) :: OMASK    ! mask where points are defined
+INTEGER,            INTENT(IN)  :: KL       ! number of points used
+REAL, DIMENSION(:), INTENT(IN)  :: PLON     ! longitudes of all points
+REAL, DIMENSION(:), INTENT(IN)  :: PLAT     ! latitudes  of all points
 REAL,   DIMENSION(:),POINTER    :: PGRID_PAR! parameters defining this grid
 !
 !
@@ -48,18 +50,16 @@ REAL,   DIMENSION(:),POINTER    :: PGRID_PAR! parameters defining this grid
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
-ALLOCATE(PGRID_PAR(6+KLON*KLAT))
+ALLOCATE(PGRID_PAR(7+2*KL))
 PGRID_PAR(1) = PLONMIN
 PGRID_PAR(2) = PLONMAX
 PGRID_PAR(3) = PLATMIN
 PGRID_PAR(4) = PLATMAX
 PGRID_PAR(5) = FLOAT(KLON)
 PGRID_PAR(6) = FLOAT(KLAT)
-WHERE (OMASK)
-  PGRID_PAR(7:) = 1.
-ELSEWHERE
-  PGRID_PAR(7:) = 0.
-END WHERE
+PGRID_PAR(7) = FLOAT(KL)
+PGRID_PAR(8:7+KL)      = PLON(:)
+PGRID_PAR(8+KL:7+2*KL) = PLAT(:)
 !-------------------------------------------------------------------------------
 END SUBROUTINE PUT_GRIDTYPE_LONLAT_REG
 !############################################################################
@@ -68,7 +68,7 @@ END SUBROUTINE PUT_GRIDTYPE_LONLAT_REG
 !     ####################################################################
       SUBROUTINE GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,PLONMIN,PLONMAX, &
                                          PLATMIN,PLATMAX,KLON,KLAT, &
-                                         OMASK                      )
+                                         KL,PLON,PLAT               )
 !     ####################################################################
 !
 !!****  *GET_GRIDTYPE_LONLAT_REG* - routine to get from PGRID_PAR the horizontal grid
@@ -98,35 +98,38 @@ REAL,               INTENT(OUT), OPTIONAL :: PLATMIN  ! minimum latitude
 REAL,               INTENT(OUT), OPTIONAL :: PLATMAX  ! maximum latitude
 INTEGER,            INTENT(OUT), OPTIONAL :: KLON     ! number of points in longitude
 INTEGER,            INTENT(OUT), OPTIONAL :: KLAT     ! number of points in latitude
-LOGICAL,DIMENSION(:),INTENT(OUT),OPTIONAL :: OMASK    ! mask where points are defined
+INTEGER,            INTENT(OUT), OPTIONAL :: KL       ! number of points used
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PLON     ! longitudes of all points
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PLAT     ! latitudes  of all points
 !
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
+INTEGER :: ILON, ILAT
+INTEGER :: IL
 !-------------------------------------------------------------------------------
+ILON = NINT(PGRID_PAR(5))
+ILAT = NINT(PGRID_PAR(6))
+IL   = NINT(PGRID_PAR(7))
+!
 IF (PRESENT(PLONMIN))  PLONMIN = PGRID_PAR(1)
 IF (PRESENT(PLONMAX))  PLONMAX = PGRID_PAR(2)
 IF (PRESENT(PLATMIN))  PLATMIN = PGRID_PAR(3)
 IF (PRESENT(PLATMAX))  PLATMAX = PGRID_PAR(4)
-IF (PRESENT(KLON    )) KLON    = NINT(PGRID_PAR(5))
-IF (PRESENT(KLAT    )) KLAT    = NINT(PGRID_PAR(6))
-IF (PRESENT(OMASK   )) THEN
-  WHERE (PGRID_PAR(7:)==0.)
-    OMASK(:) = .FALSE.
-  ELSEWHERE
-    OMASK(:) = .TRUE.
-  END WHERE
-END IF
+IF (PRESENT(KLON    )) KLON    = ILON
+IF (PRESENT(KLAT    )) KLAT    = ILAT
+IF (PRESENT(KL      )) KL      = IL
+IF (PRESENT(PLON    )) PLON(:) = PGRID_PAR(8:7+IL)
+IF (PRESENT(PLAT    )) PLAT(:) = PGRID_PAR(8+IL:7+2*IL)
 !
 !-------------------------------------------------------------------------------
 END SUBROUTINE GET_GRIDTYPE_LONLAT_REG
-!############################################################################
-!############################################################################
-!############################################################################
+!---------------------------------------------------------------------------------
+!
 !      ###################################################
        SUBROUTINE LATLON_LONLAT_REG(PLONMIN,PLONMAX,PLATMIN,PLATMAX,&
-                                    KLON,KLAT,OMASK,PLAT,PLON       )
+                                    KLON,KLAT,PLON,PLAT             )
 !      ###################################################
 !
 !!****  *LATLON_LONLAT_REG * - Routine to compute geographical coordinates
@@ -136,7 +139,7 @@ END SUBROUTINE GET_GRIDTYPE_LONLAT_REG
 !!       
 !!     AUTHOR
 !!     ------
-!!      V. Masson  *LA*
+!!      V. Masson  *Meteo-France*
 !!
 !!     MODIFICATION
 !!     ------------
@@ -156,8 +159,7 @@ REAL,               INTENT(IN)  :: PLATMIN  ! minimum latitude
 REAL,               INTENT(IN)  :: PLATMAX  ! maximum latitude
 INTEGER,            INTENT(IN)  :: KLON     ! number of points in longitude
 INTEGER,            INTENT(IN)  :: KLAT     ! number of points in latitude
-LOGICAL,DIMENSION(:),INTENT(IN) :: OMASK    ! mask where points are defined
-REAL, DIMENSION(:), INTENT(OUT) :: PLAT,PLON    
+REAL, DIMENSION(:), INTENT(OUT) :: PLON,PLAT    
                                             ! returned geographic latitudes and 
                                             ! longitudes of the processed points 
                                             ! (degrees).
@@ -174,7 +176,6 @@ JL = 0
 DO JLAT=1,KLAT
   DO JLON=1,KLON
     JC = JLON + (JLAT-1) * KLON 
-    IF (.NOT. OMASK(JC)) CYCLE
     JL = JL + 1
     PLON(JL) = PLONMIN + (PLONMAX-PLONMIN) * (FLOAT(JLON)-0.5) / FLOAT(KLON)
     PLAT(JL) = PLATMIN + (PLATMAX-PLATMIN) * (FLOAT(JLAT)-0.5) / FLOAT(KLAT)
@@ -184,6 +185,9 @@ END DO
 END SUBROUTINE LATLON_LONLAT_REG
 !---------------------------------------------------------------------------------
 !
+!############################################################################
+!############################################################################
+!############################################################################
 !############################################################################
 !############################################################################
 !############################################################################

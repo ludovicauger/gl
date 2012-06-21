@@ -12,7 +12,7 @@ SUBROUTINE ELASCAW(&
  & PVCUICO,KRLEVX,PVRLEVX,&
  ! --- OUTPUT ------------------------------------------------
  & PDLAT,PCLA,PDLO,KL0,KLH0,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
- & PVDERW,PHVW,&
+ & PVDERW,PHVW,KDEP,&
  ! --- INPUT-TEST --------------------------------------------
  & CDLOCK)  
 
@@ -102,6 +102,8 @@ SUBROUTINE ELASCAW(&
 !          PVDERW  - weights to compute vertical derivatives necessary for
 !                    Hermite cubic vertical interpolation.
 !          PHVW    - Hermite vertical cubic interpolation weights.
+!          KDEP    - indication of the interpolation stencil latitudial
+!                    dependences (used for LVECADIN=.T. option in adjoint)
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -153,6 +155,7 @@ SUBROUTINE ELASCAW(&
 !                                      - optimalization for NEC
 !        Modified 28-07-2006 R. El Khatib + NEC support team : optimization
 !        for vector platforms (translation of VPP list_copy directives)
+!        F.Vana   08-Jan-2007 KDEP for vectorized SL adjoint
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -208,6 +211,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWS(KPROMB,KSLEV:KFLEV,1:4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTDS(KPROMB,KSLEV:KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDERW(KPROMB,KSLEV:KFLEV,2*KHVI,2*KHVI) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHVW(KPROMB,KSLEV:KFLEV,4*KHVI) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEP(KPROMB,KSLEV:KFLEV) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 !     ----------------------------------------------------------------
 
@@ -329,6 +333,7 @@ IF (KWIS == 101) THEN
       KL0(JROF,JLEV,2)=IADDR_(J_,ILA2)+NSLEXT(ILO,ILA2)
       KL0(JROF,JLEV,0)=IADDR_(J_,ILA1)+NSLEXT(ILO,ILA1)
       KL0(JROF,JLEV,3)=IADDR_(J_,ILA2)+NSLEXT(ILO,ILA2)
+      KDEP(JROF,JLEV)= (ILA1 -ILA2 +1)*7
 
       IF(NPROC > 1.AND.LSLONDEM_ACTIVE)THEN
         MASK_SL2(KL0(JROF,JLEV,0)-IDIF)=4
@@ -384,6 +389,7 @@ IF (KWIS == 102) THEN
       ILO =MIN(MAX(ILO,IDLUN1),IDLUX1)
       KL0(JROF,JLEV,1)=IADDR_(J_,ILA1)+NSLEXT(ILO,ILA1)
       KL0(JROF,JLEV,2)=IADDR_(J_,ILA2)+NSLEXT(ILO,ILA2)
+      KDEP(JROF,JLEV)= (ILA1 -ILA2 +1)*7 
 
       IF(NPROC > 1.AND.LSLONDEM_ACTIVE)THEN
         IF(LNEW_MASK_SL)THEN
@@ -458,6 +464,8 @@ IF (KWIS == 103) THEN
       KL0(JROF,JLEV,1)=IADDR_(J_,ILA1)+NSLEXT(ILO,ILA1)
       KL0(JROF,JLEV,2)=IADDR_(J_,ILA2)+NSLEXT(ILO,ILA2)
       KL0(JROF,JLEV,3)=IADDR_(J_,ILA3)+NSLEXT(ILO,ILA3)
+      KDEP(JROF,JLEV)=(ILA  -ILA1 +1) + (ILA1 -ILA2 +1)*2 &
+       &              + (ILA2 -ILA3 +1)*4
 
       IF(NPROC > 1.AND.LSLONDEM_ACTIVE)THEN
         IF(LNEW_MASK_SL)THEN
@@ -578,6 +586,9 @@ IF (KWIS == 104) THEN
       KL0(JROF,JLEV,1)=IADDR_(J_,ILA1)+NSLEXT(ILO,ILA1)
       KL0(JROF,JLEV,2)=IADDR_(J_,ILA2)+NSLEXT(ILO,ILA2)
       KL0(JROF,JLEV,3)=IADDR_(J_,ILA3)+NSLEXT(ILO,ILA3)
+      ! Not yet coded for TL/AD
+      !KDEP(JROF,JLEV)=(ILA  -ILA1 +1) + (ILA1 -ILA2 +1)*2 &
+      ! &              + (ILA2 -ILA3 +1)*4
 
       IF(NPROC > 1.AND.LSLONDEM_ACTIVE)THEN
         MASK_SL2(KL0(JROF,JLEV,0)-IDIF)=4
@@ -709,6 +720,9 @@ IF (KWIS == 105) THEN
       KL0(JROF,JLEV,1)=IADDR_(J_,ILA1)+NSLEXT(ILO,ILA1)
       KL0(JROF,JLEV,2)=IADDR_(J_,ILA2)+NSLEXT(ILO,ILA2)
       KL0(JROF,JLEV,3)=IADDR_(J_,ILA3)+NSLEXT(ILO,ILA3)
+      ! Not yet coded for TL/AD
+      !KDEP(JROF,JLEV)=(ILA  -ILA1 +1) + (ILA1 -ILA2 +1)*2 &
+      ! &              + (ILA2 -ILA3 +1)*4
 
       IF(NPROC > 1.AND.LSLONDEM_ACTIVE)THEN
         MASK_SL2(KL0(JROF,JLEV,0)-IDIF)=4
@@ -801,6 +815,7 @@ IF (KWIS == 201) THEN
       ILO =MIN(MAX(ILO,IDLUN1),IDLUX1)
       KL0(JROF,JLEV,1)=IADDR_(J_,ILA1)+NSLEXT(ILO,ILA1)+KPROMA*ILEV
       KL0(JROF,JLEV,2)=IADDR_(J_,ILA2)+NSLEXT(ILO,ILA2)+KPROMA*ILEV
+      KDEP(JROF,JLEV)= (ILA1 -ILA2 +1)*7 
 
       IF(NPROC > 1.AND.LSLONDEM_ACTIVE)THEN
         MASK_SL2(KL0(JROF,JLEV,1)-IDIF)=4
@@ -852,6 +867,8 @@ IF (KWIS == 203) THEN
       KL0(JROF,JLEV,1)=IADDR_(J_,ILA1)+NSLEXT(ILO,ILA1)
       KL0(JROF,JLEV,2)=IADDR_(J_,ILA2)+NSLEXT(ILO,ILA2)
       KL0(JROF,JLEV,3)=IADDR_(J_,ILA3)+NSLEXT(ILO,ILA3)
+      KDEP(JROF,JLEV)=(ILA  -ILA1 +1) + (ILA1 -ILA2 +1)*2 &
+       &              + (ILA2 -ILA3 +1)*4
 
       KL0(JROF,JLEV,0)=KL0(JROF,JLEV,0)+KPROMA*ILEV
       KL0(JROF,JLEV,1)=KL0(JROF,JLEV,1)+KPROMA*ILEV

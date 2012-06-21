@@ -2,15 +2,15 @@
 SUBROUTINE ACHMTLS ( KIDIA,KFDIA,KLON,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
- & PAPHI,PAPHIF,PAPRS,PR,PT,&
+ & PAPHI,PAPHIF,PAPRS,PAPRSF,PR,PT,&
  ! - INPUT  1D .
- & PTS,PQS,&
+ & PTS,PQS,PDPHIT,&
  ! - INPUT  LOGIQUE .
  & LDCLS,&
  ! - OUTPUT 2D .
  & PNBVNO,&
  ! - OUTPUT 1D .
- & PCPS,PGWDCS,&
+ & PCPS,PGWDCS,PLHS,PZPCLS,&
  ! - LOCK ARGUMENTS .
  & CDLOCK)  
 
@@ -69,15 +69,16 @@ SUBROUTINE ACHMTLS ( KIDIA,KFDIA,KLON,KLEV,&
 ! - 2D (1:KLEV) .
 
 ! PAPHIF     : GEOPOTENTIEL AUX NIVEAUX DES COUCHES.
+! PAPRSF     : PRESSION AUX NIVEAUX DES COUCHES.
 ! PR         : CONSTANTE DES GAZ POUR L'AIR.
 ! PT         : TEMPERATURE.
 
-! - 1D (SPECIFIQUE SELON L'UTILISATION DE ACHMTLS) .
+! - 1D  .
 
-
-! - 1D (DIAGNOSTIQUE) .
-
+! PTS        : TEMPERATURE DE SURFACE.
 ! PQS        : HUMIDITE SPECIFIQUE DE SURFACE.
+! PDPHIT     : HAUTEUR D INTERPOLATION POUR T ET Q (EN GEOPOTENTIEL).
+! PZPCLS     : SORTIE DIAGNOSTIQUE DE PRESSION A HTQ METEO.
 
 ! - LOGIQUES .
 
@@ -99,6 +100,7 @@ SUBROUTINE ACHMTLS ( KIDIA,KFDIA,KLON,KLEV,&
 
 ! PCPS       : CHALEUR MASSIQUE A PRESSION CONSTANTE DE L'AIR AU SOL.
 ! PGWDCS     : DENSITE EN SURFACE POUR LE DRAG OROGRAPHIQUE.
+! PLHS       : CHALEUR LATENTE EN SURFACE.
 
 !-----------------------------------------------------------------------
 
@@ -117,32 +119,27 @@ SUBROUTINE ACHMTLS ( KIDIA,KFDIA,KLON,KLEV,&
 !     Externes.
 !     ---------
 
-!     *ACNTCLS*
-
 !     Methode.
 !     --------
 
 !     Auteur.
 !     -------
-!        02-06, A.L. Gibelin, d'apres ACHMT
+!        2006-08, L. Kraljevic, d'apres ACHMT
 
 !     Modifications.
 !     --------------
-!        2002-06, Suppression des calculs de PNEIJ, PVEG, PGZ0, PQSATS, PHU,
-!                 PQS, PDQSTS, ZGZ0H  et du forcage de surface 
-!                 (externalisation d'ISBA) - A.L. Gibelin
-!        2002-06, Suppression de LDZ0H - A.L. Gibelin
-!        2004-05, Adaptation a la nouvelle version d'Arpege-Climat (4.2): z0 
-!                 thermique sans topographie (J.F. Gueremy) - I. Zuurendonk
-!        2005-03, P. Marquet : add PZPCLS as argument to ACNTCLS
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        2007-05, F. Bouyssel : add PZPCLS + Cleaning
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RV,  RD,    RCPD     ,RCPV     ,RKAPPA     
+USE YOMCST   , ONLY :  RD       ,RV       ,&
+ & RCPD     ,RCPV     ,RKAPPA   ,RETV     ,RCW      ,&
+ & RCS      ,RLVTT    ,RLSTT    ,RTT      ,RALPW    ,&
+ & RBETW    ,RGAMW    ,RALPS    ,RBETS    ,RGAMS    ,&
+ & RALPD    ,RBETD    ,RGAMD     
 
 IMPLICIT NONE
 
@@ -150,32 +147,31 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI (KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KLON,0:KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS(KLON)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS (KLON,0:KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PR    (KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT    (KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS   (KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS   (KLON)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPHIT(KLON)
 LOGICAL           ,INTENT(IN)    :: LDCLS 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNBVNO(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPS(KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCPS  (KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWDCS(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHS  (KLON)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZPCLS(KLON)
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
-REAL(KIND=JPRB) :: ZDPHI(KLON),ZRTI(KLON),ZSTABV(KLON), ZRS(KLON) 
-
-
-REAL(KIND=JPRB) :: ZCPVMD, ZRVMD
-
 INTEGER(KIND=JPIM) :: JLON
-
+REAL(KIND=JPRB) :: ZDPHI(KLON), ZRTI(KLON), ZSTABV(KLON), ZRS(KLON) 
+REAL(KIND=JPRB) :: ZCPVMD, ZRVMD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-!#include "acntcls.intfb.h"
 
-! #include "fcttrm.h"
+#include "fcttrm.h"
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
@@ -186,7 +182,6 @@ IF(CDLOCK /= 'ACHMTLS') CALL ABOR1('BAD NUMBER OF ARGUMENTS : ACHMTLS !')
 !     I - CONSTANTES AUXILIAIRES.
 
 !         AUXILIARY CONSTANTS.
-
 
 ZCPVMD=RCPV-RCPD
 ZRVMD=RV-RD
@@ -215,6 +210,9 @@ ENDDO
 
 DO JLON=KIDIA,KFDIA
 
+  PZPCLS(JLON)=PAPRS(JLON,KLEV)+(PAPRSF(JLON,KLEV)-PAPRS(JLON,KLEV)) &
+   & *PDPHIT(JLON)/ZDPHI(JLON)
+  PLHS(JLON)=FOLH(PTS(JLON),0.0_JPRB)
   PCPS(JLON)=RCPD+ZCPVMD*PQS(JLON)
   ZRS(JLON)=RD+ZRVMD*PQS(JLON)
 
@@ -234,7 +232,6 @@ DO JLON=KIDIA,KFDIA
    & *ZDPHI(JLON)-ZRS(JLON)*PTS(JLON))*ZRTI(JLON)  
 ENDDO
   
-
 !     CALCUL ANTI-FIBRILLATION "GIRARD-DELAGE".
 !     ANTI-FIBRILLATION "GIRARD-DELAGE" COMPUTATION.
 

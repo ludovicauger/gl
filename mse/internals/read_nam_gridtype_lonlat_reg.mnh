@@ -56,17 +56,14 @@ REAL, DIMENSION(KGRID_PAR), INTENT(OUT)   :: PGRID_PAR  ! parameters defining th
 !
 INTEGER :: ILUOUT ! output listing logical unit
 INTEGER :: ILUNAM ! namelist file  logical unit
-INTEGER :: JI, JJ ! loop counters
-INTEGER :: JL     ! loop counter
-
-REAL, DIMENSION(:),   ALLOCATABLE :: ZX       ! X conformal coordinate of grid mesh
-REAL, DIMENSION(:),   ALLOCATABLE :: ZY       ! Y conformal coordinate of grid mesh
-REAL, DIMENSION(:),   ALLOCATABLE :: ZDX      ! X grid mesh size
-REAL, DIMENSION(:),   ALLOCATABLE :: ZDY      ! Y grid mesh size
-REAL, DIMENSION(1)                :: ZXOR     ! X conformal coordinate of origine point
-REAL, DIMENSION(1)                :: ZYOR     ! Y conformal coordinate of origin point
-REAL, DIMENSION(1)                :: ZLATOR   ! latitude of origine point
-REAL, DIMENSION(1)                :: ZLONOR   ! longitude of origin point
+!
+REAL, DIMENSION(:), ALLOCATABLE :: ZLAT ! latitude  of all points
+REAL, DIMENSION(:), ALLOCATABLE :: ZLON ! longitude of all points
+!
+REAL,    DIMENSION(:), POINTER     :: ZGRID_PAR
+!
+LOGICAL :: GFOUND
+!
 !
 !*       0.3   Declarations of namelist
 !              ------------------------
@@ -77,12 +74,6 @@ REAL    :: XLATMIN  ! minimum latitude  (degrees)
 REAL    :: XLATMAX  ! maximum latitude  (degrees)
 INTEGER :: NLON     ! number of points in longitude
 INTEGER :: NLAT     ! number of points in latitude
-!
-LOGICAL, DIMENSION(:), ALLOCATABLE :: GMASK
-REAL,    DIMENSION(:), POINTER     :: ZGRID_PAR
-!
-LOGICAL :: GFOUND
-!
 NAMELIST/NAM_LONLAT_REG/XLONMIN, XLONMAX, XLATMIN, XLATMAX, NLON, NLAT
 !
 !------------------------------------------------------------------------------
@@ -102,25 +93,30 @@ CALL POSNAM(ILUNAM,'NAM_LONLAT_REG',GFOUND,ILUOUT)
 IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_LONLAT_REG)
 !
 !---------------------------------------------------------------------------
-CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
-!---------------------------------------------------------------------------
 !
-!*       3.    All this information stored into pointer PGRID_PAR
-!              --------------------------------------------------
-!
-ALLOCATE(GMASK(NLON*NLAT))
-GMASK=.TRUE.
-!
-CALL PUT_GRIDTYPE_LONLAT_REG(ZGRID_PAR,XLONMIN,XLONMAX,XLATMIN,XLATMAX,NLON,NLAT,GMASK)
-!
-DEALLOCATE(GMASK)
-!
-!---------------------------------------------------------------------------
-!
-!*       4.    Number of points
+!*       3.    Number of points
 !              ----------------
 !
 KL = NLON * NLAT
+!
+!---------------------------------------------------------------------------
+CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+!---------------------------------------------------------------------------
+!
+!*       4.    All this information stored into pointer PGRID_PAR
+!              --------------------------------------------------
+!
+ALLOCATE(ZLAT(KL))
+ALLOCATE(ZLON(KL))
+!
+CALL LATLON_LONLAT_REG(XLONMIN,XLONMAX,XLATMIN,XLATMAX,&
+                       NLON,NLAT,ZLON,ZLAT             )
+!
+CALL PUT_GRIDTYPE_LONLAT_REG(ZGRID_PAR,XLONMIN,XLONMAX,XLATMIN,XLATMAX, &
+                             NLON,NLAT,KL,ZLON,ZLAT                     )
+!
+DEALLOCATE(ZLAT)
+DEALLOCATE(ZLON)
 !
 !---------------------------------------------------------------------------
 !

@@ -1,11 +1,9 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE HLRAD(                                                    &
-     &   KSTEP,    KLON,    KLEV,  KIDIA,  KFDIA, PVETAF, PVETAH,    &
-     &  PGELAM,   PGEMU,    PALB,  PEMIS,    PTS,     PT,     PQ,    &
-     &     PQL,     PQI,  PAPRSF,  PAPRS,   PITM,  PDELP,     PA,    &
-! cbhs060202-b
-     &    PMU0, PFRTHDS, PFRSODS,  PFRTH,  PFRSO,  PTENDT            &
-! cbhs060202-e 
+SUBROUTINE HLRAD(                                                      &
+     &   KSTEP,    KLON,    KLEV,   KIDIA,  KFDIA, PVETAF,  PVETAH,    &
+     &  PGELAM,   PGEMU,    PALB,   PEMIS,    PTS,     PT,      PQ,    &
+     &     PQL,     PQI,  PAPRSF,   PAPRS,   PITM,  PDELP,      PA,    &
+     &    PMU0, PFRTHDS, PFRSOFS, PFRSODS,  PFRTH,  PFRSO,  PTENDT     &
      &               )
 
 !     Purpose:
@@ -47,16 +45,15 @@ SUBROUTINE HLRAD(                                                    &
 
 !     - Output arguments:
 !     -------------------
+!     PFRSOFS : SURFACE DOWNWARDS DIFFUSE SOLAR FLUX
 !     PFRSODS : SURFACE DOWNWARDS SOLAR FLUX 
 !     PFRTH   : LONGWAVE RADIATIVE NET FLUX. 
 !     PFRSO   : SHORTWAVE RADIATIVE NET FLUX.
-! cbhs060202-b
 !     PTENDT  : TOTAL TEMPERATURE TENDENCY UPDATED WITH RADIATIVE PROCESSES
-! cbhs060202-e 
 
 !     Externals:
 !     ----------
-!     *HLCLOUD*
+!     *HLCLDIAG*
 !     *HLRADIA*
 
 !     Method: 
@@ -71,16 +68,18 @@ SUBROUTINE HLRAD(                                                    &
 !     Author:
 !     -------
 !       07-Jun-2005  S.Niemela     *FMI*
-! 
+
 !     Modifications: 
 !     --------------
 !       28-Sep-2005  S.Niemela     Renaming of HIRLAM subroutines and modules
-!
 !       04-Oct-2005  S.Niemela     HLCLOUD replaced by HLCLDIAG.
+!       11-May-2007  S.Niemela     Interface updated to HIRLAM 7.1 physics
+
 !     End modifications
+
 !     ------------------------------------------------------
 !     ALADIN/ARPEGE       - HIRLAM CORRESPONDENCE
-!
+
 !     KSTEP               - kstep
 !     KLON                - nhor
 !     KLEV                - nlev
@@ -104,12 +103,14 @@ SUBROUTINE HLRAD(                                                    &
 !     PA (from straco)    - totcov
 !     PMU0                - scos
 !     PFRTHDS (inout)     - slwdn (inout)
+!     PFRSOFS             - sswdf
 !     PFRSODS             - sswdn
 !     PFRTH(KLON,0:KLEV)  - lwnet(nhor,nlev+1)
 !     PFRSO(KLON,0:KLEV)  - swnet(nhor,nlev+1)
-!
+
 !     LCONDWT             - locw
-!
+
+
 !     Detailed comments are given in APLPAR(H) and HLRADIA.
 !     --------------------------------------------------------
 
@@ -119,12 +120,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY    ,ONLY : LCONDWT
+! Solar radiative flux on top of the atmosphere
 USE YOMPHY3   ,ONLY : RII0
 
-USE YHLRAD    ,ONLY : SA
-! cbhs060202-b
 USE YHLOPTION ,ONLY : LHLTEND
-! cbhs060202-e 
+
 
 IMPLICIT NONE
 
@@ -155,12 +155,12 @@ REAL(KIND=JPRB),INTENT(IN)       :: PA(KLON,KLEV)
 REAL(KIND=JPRB),INTENT(IN)       :: PMU0(KLON) 
 
 REAL(KIND=JPRB),INTENT(INOUT)    :: PFRTHDS(KLON)
+REAL(KIND=JPRB),INTENT(OUT)      :: PFRSOFS(KLON) 
 REAL(KIND=JPRB),INTENT(OUT)      :: PFRSODS(KLON) 
 REAL(KIND=JPRB),INTENT(OUT)      :: PFRTH(KLON,0:KLEV) 
 REAL(KIND=JPRB),INTENT(OUT)      :: PFRSO(KLON,0:KLEV) 
-! cbhs060202-b
+
 REAL(KIND=JPRB),INTENT(INOUT)    :: PTENDT(KLON,KLEV)
-! cbhs060202-e 
 
 ! LOCAL VARIABLES
 
@@ -188,9 +188,7 @@ LOGICAL            :: lstat
 
 INTEGER(KIND=JPIM) :: jl,jk
 
-! cbhs050627-b
 #include "hlcldiag.intfb.h"
-! cbhs050627-e 
 #include "hlradia.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('HLRAD',0,ZHOOK_HANDLE)
@@ -200,20 +198,24 @@ IF (LHOOK) CALL DR_HOOK('HLRAD',0,ZHOOK_HANDLE)
 ! -----------------------------------------------
 IF( KSTEP <= 2 ) THEN
 
-  CALL HLCLDIAG( KLON   , KLEV, KIDIA , KFDIA, PT,     &
-       &         PQ     , zcw , PAPRSF, PDELP, PVETAF, &
-       &         .FALSE.,                              &
+  CALL HLCLDIAG( KLON   , KLEV   , KIDIA  , KFDIA, PT,     &
+       &         PQ     , zcw    , PAPRSF , PDELP, PVETAF, &
+       &         .FALSE., .FALSE., .FALSE.,                &
+!   -- IN-/OUTPUT --
+       &         totcov , cice   ,                         &
 !      -- OUTPUT -- 
-       &         clq    , cice, totcov)
+       &         clq)
 
 ELSE
 
   IF (.NOT.LCONDWT) THEN
-    CALL HLCLDIAG( KLON   , KLEV, KIDIA , KFDIA, PT,     &
-     &             PQ     , zcw , PAPRSF, PDELP, PVETAF, &
-     &             LCONDWT,                              &
+    CALL HLCLDIAG( KLON   , KLEV   , KIDIA  , KFDIA, PT,     &
+     &             PQ     , zcw    , PAPRSF , PDELP, PVETAF, &
+     &             LCONDWT, LCONDWT, LCONDWT,                &
+!   -- IN-/OUTPUT --
+     &             totcov , cice   ,                         &
 !    -- OUTPUT -- 
-     &             clq    , cice, totcov)
+     &             clq)
   ELSE
     DO jk=1,KLEV
       DO jl=KIDIA,KFDIA
@@ -224,10 +226,6 @@ ELSE
 
 ENDIF 
 
-! Update SA
-! ---------
-SA=RII0
-
 ! Calculate/define rest of the input parameters.
 ! ----------------------------------------------
 
@@ -235,7 +233,7 @@ SA=RII0
 lstat=.FALSE.
 
 ! Security check
-IF (.NOT.LCONDWT) THEN
+IF (.NOT.LCONDWT .OR. (KSTEP <= 2) ) THEN
   DO jk=1,KLEV
    DO jl=KIDIA,KFDIA
       clq(jl,jk) = MAX(clq(jl,jk), 0.0_JPRB)
@@ -254,16 +252,17 @@ ENDIF
 ! Call subroutine HLRADIA
 
 CALL HLRADIA(  KLON    , KLEV    , KIDIA   , KFDIA  , PVETAF  ,  &
-     &         PVETAH  , PMU0    , PALB    , PEMIS  , PITM    ,  &
-     &         PTS     , PT      , PQ      , clq    , cice    ,  &
-     &         PAPRSF  , PAPRS   , PDELP   , totcov , lstat   ,  &
+     &         PVETAH  , RII0    , PMU0    , PALB   , PEMIS   ,  &
+     &         PITM    , PTS     , PT      , PQ     , clq     ,  &
+     &         cice    , PAPRSF  , PAPRS   , PDELP  , totcov  ,  &
+     &         lstat   ,  &
 !    -- INPUT/OUTPUT --
      &         strad   , stdrad  , stclo   , stdclo , PFRTHDS ,  &
 !    -- OUTPUT --
+     &         PFRSOFS ,                                         &
      &         PFRSODS , zslwnet , zsswnet , ztswdn , ztlwnet ,  &
      &         ztswnet , PFRTH   , PFRSO   , dtdt   , salbcor )
-!
-! cbhs060202-b
+
   IF( LHLTEND ) THEN 
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
@@ -271,7 +270,6 @@ CALL HLRADIA(  KLON    , KLEV    , KIDIA   , KFDIA  , PVETAF  ,  &
       ENDDO
     ENDDO
   ENDIF  
-! cbhs060202-e 
-!
+
 IF (LHOOK) CALL DR_HOOK('HLRAD',1,ZHOOK_HANDLE)
 END SUBROUTINE HLRAD

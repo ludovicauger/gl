@@ -134,13 +134,14 @@ SUBROUTINE APLMPHYS ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !        06-12, Version with geometry of clouds and precipitation - J.-F. Geleyn
 !        07-01, Addition of a diagnostic 'graupel' - R. Brozkova & J.-F. Geleyn
+!     S. Ivatek-Sahdan : 29.03.2007 bf alaro constant ZRCOLL0
 
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMPHY   , ONLY : NPHYREP  ,LRNUMX
+USE YOMPHY   , ONLY : LRNUMX
 USE YOMCST   , ONLY : RTT      ,RDT
 USE YOMPHY0  , ONLY : RDTFAC   ,FSPRAIN
 
@@ -254,7 +255,7 @@ ZCFLIM=0.004_JPRB
 
 ZEXTMP=0.0231_JPRB
 ZEVGSL0=3.959_JPRB
-ZRCOLL0=0.2577_JPRB
+ZRCOLL0=4.085_JPRB
 ZEXFALL=1._JPRB/6._JPRB
 
 LLSTASED=.TRUE.
@@ -789,7 +790,7 @@ DO JLEV=KTDIA,KLEV
 !     RECOUVREMENT DES ZONES NUAGEUSES ET PLUVIEUSES.
 !     OVERLAP OF CLOUDY AND RAINY AREAS.
 
-  IF(JLEV.NE.KLEV) THEN
+  IF(JLEV /= KLEV) THEN
     IF(LRNUMX) THEN
       DO JLON=KIDIA,KFDIA
         ZZPRPLE=ZPRPLE(JLON)

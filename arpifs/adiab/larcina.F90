@@ -17,11 +17,10 @@ SUBROUTINE LARCINA( &
  & PUF0,PVF0,PWF0,PWFSM,&
  & KL0,KLH0,PDLO,&
  & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
- & PVDERW,PHVW,&
+ & PVDERW,PHVW,KDEP,&
  ! --- INPUT-TEST ----------------------------------------------------
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LARCINA  -  semi-LAgrangian scheme:(Trajectory)
 !                 Research of the Coordinates (of the medium or origin
 !                 point) and INterpolations.
@@ -156,6 +155,9 @@ SUBROUTINE LARCINA( &
 !          PVDERW  - weights to compute vertical derivatives necessary for
 !                    Hermite cubic vertical interpolation.
 !          PHVW    - Hermite vertical cubic interpolation weights.
+!          KDEP    - indication of the interpolation stencil latitudial
+!                    dependences (used for LVECADIN=.T. option in adjoint)
+
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -284,8 +286,8 @@ SUBROUTINE LARCINA( &
 !        M.Hortal      01-Dec-2003 Vertical trajectory smoothing
 !        Modified 05-01-11 by C. Temperton: streamlining.
 !        F. Vana   2004-Nov: new arguments PVINTDS for (E)LASCAW
+!        F. Vana 08-Jan-2007 new argument KDEP for LAM adjoint
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -371,6 +373,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWS(KPROMA,KFLEV,1:4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTDS(KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHVW(KPROMA,KFLEV,4*KHVI) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEP(KPROMA,KFLEV)
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
@@ -453,7 +456,7 @@ IF (LDPLANE) THEN
    & PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX,&
    ! --- OUTPUT ---------------------------------------------------------------
    & PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0),&
-   & KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,PVDERW,PHVW,&
+   & KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,PVDERW,PHVW,KDEP,&
    ! --- INPUT-TEST -----------------------------------------------------------
    & 'ELASCAW')  
 

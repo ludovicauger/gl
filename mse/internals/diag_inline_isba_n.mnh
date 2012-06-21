@@ -1,7 +1,7 @@
 !     ######spl
  SUBROUTINE DIAG_INLINE_ISBA_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA,  &
                                 PHT, PHW, PCD, PCDN, PCH, PRI, PHU, PZ0, PZ0H, &
-                                PSFTH, PSFTQ, PSFZON, PSFMER, PQS,             &
+                                PZ0EFF, PSFTH, PSFTQ, PSFZON, PSFMER, PQS,     &
                                 PDIR_ALB, PSCA_ALB, PDIR_SW, PSCA_SW, PLW,     &
                                 PEMIS, PTRAD                                   )
 !     ###############################################################################
@@ -33,7 +33,7 @@
 USE MODD_DIAG_ISBA_n,    ONLY : N2M, LCOEF, LSURF_VARS, LSURF_BUDGET
 USE MODD_PACK_DIAG_ISBA, ONLY : XP_T2M, XP_Q2M, XP_HU2M, XP_ZON10M, XP_MER10M, &
                                 XP_CD, XP_CH, XP_CE, XP_Z0_WITH_SNOW,          &
-                                XP_Z0H_WITH_SNOW, XP_QS,                       &
+                                XP_Z0H_WITH_SNOW, XP_Z0EFF, XP_QS,             &
                                 XP_SWD, XP_SWU, XP_SWBD, XP_SWBU,              &
                                 XP_LWD, XP_LWU, XP_FMU, XP_FMV
 
@@ -64,6 +64,7 @@ REAL, DIMENSION(:), INTENT(IN)       :: PRI      ! Richardson number
 REAL, DIMENSION(:), INTENT(IN)       :: PHU      ! near-surface humidity
 REAL, DIMENSION(:), INTENT(IN)       :: PZ0      ! roughness length for momentum
 REAL, DIMENSION(:), INTENT(IN)       :: PZ0H     ! roughness length for heat
+REAL, DIMENSION(:), INTENT(IN)       :: PZ0EFF   ! effective roughness length (z0+z0rel)
 REAL, DIMENSION(:), INTENT(IN)       :: PQS      ! humidity at surface 
 REAL, DIMENSION(:,:), INTENT(IN)     :: PDIR_ALB ! direct albedo for each spectral band
 REAL, DIMENSION(:,:), INTENT(IN)     :: PSCA_ALB ! diffuse albedo for each spectral band (-)
@@ -120,6 +121,7 @@ IF (LCOEF) THEN
   !
   XP_Z0_WITH_SNOW  = PZ0
   XP_Z0H_WITH_SNOW = PZ0H
+  XP_Z0EFF         = PZ0EFF
   !
 ENDIF
 !

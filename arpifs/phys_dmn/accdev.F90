@@ -114,6 +114,9 @@ SUBROUTINE ACCDEV ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     -------
 !        07-02, R. Brozkova.
 
+!     Modifications.
+!     --------------
+!     S. Ivatek-Sahdan 29.03.2007. : passive bug reported by R. Brozkova
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -390,6 +393,7 @@ IF(LSMGCDEV) THEN
       ZQLTMP(JLON,JLEV)=MAX(0.0_JPRB,PQL(JLON,JLEV)+ZDQL)
       ZQITMP(JLON,JLEV)=MAX(0.0_JPRB,PQI(JLON,JLEV)+ZDQI)
       ZQTMP(JLON,JLEV)=MAX(0.0_JPRB,PQ(JLON,JLEV)-ZDQL-ZDQI)
+      ZDQ(JLON,JLEV)=MAX(0.0_JPRB,PQW(JLON,JLEV)-ZQTMP(JLON,JLEV))
 
     ENDDO
   ENDDO

@@ -10,7 +10,7 @@
 !  MSG/Seviri data Grib to bator converter
 !=============================================================
 
-SUBROUTINE bator_lgrib_sev(kobs,kw) 
+SUBROUTINE bator_lgrib_sev(kobs,kw)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -26,10 +26,13 @@ CHARACTER(LEN=12) :: cgrid              ! Grid defined in &NAMGRID of nam_rgb_se
 CHARACTER(LEN=12) :: cmodl              ! Model defined in &NAMMMODE
 CHARACTER(LEN=12) :: ctparam(nbfic)     ! Parameters which grib codes are stored in &NAMPARA
 CHARACTER(LEN=12) :: ctniv(nbfic)       ! Levels defined in &NAMLEV
+CHARACTER(LEN=12) :: CCNMODE(50)        ! symbolic model names
+CHARACTER(LEN=2)  :: csatid
 
+INTEGER(KIND=JPIM) :: NMODEDES(50,6)     ! Description of each model
 INTEGER(KIND=JPIM) :: iopzon             ! Grid option (full/sub-area)
 INTEGER(KIND=JPIM) :: itcorsg(6)         ! Array that contain the sub-area parameters
-INTEGER(KIND=JPIM) :: itnivau(nbfic)     ! Requested vertical level 
+INTEGER(KIND=JPIM) :: itnivau(nbfic)     ! Requested vertical level
 INTEGER(KIND=JPIM) :: itdatdeb(4)        ! input: first ref date (AAAA,MM,JJ,HH)
 INTEGER(KIND=JPIM) :: itdatfin(4)        ! input: last  ref date (AAAA,MM,JJ,HH)
 INTEGER(KIND=JPIM) :: itdtime(2)         ! input: step between 2 dates (JJ,HH)
@@ -38,13 +41,19 @@ REAL(KIND=JPRB),ALLOCATABLE :: ptab(:,:,:)   ! Decoded files
 REAL(KIND=JPRB),ALLOCATABLE :: values(:,:,:) ! Decoded files
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER(KIND=JPIM) jfic, nbfovtot, nbscantot, nbfov, nbscan
+INTEGER(KIND=JPIM) NBMODE,iloop,isat
+INTEGER(KIND=JPIM) ierr,jfic, nbfovtot, nbscantot, nsatid, nbfov, nbscan
 INTEGER(KIND=JPIM) jfov,jscan,iflg, jc, inbdat, iret, nbchannels
 
+NAMELIST / NAMMODE / NBMODE,CCNMODE,NMODEDES
+!-----------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('BATOR_LGRIB_SEV',0,ZHOOK_HANDLE)
+WRITE(NULOUT,*) "====>> BATOR_DECODGRIB"
 
 nbchannels=8
 iflg=32783  ! rdbflag@body  num 1 2 3 4 9
+NULNAM=14
 
 !-----------------------------------------------------------
 
@@ -91,30 +100,50 @@ itnivau(8)  = 134
 ! others:
 ctniv(9:nbfic) = 'SOMNUA'
 itnivau(9:nbfic) = 0
-ctparam(9)  = 'DATE'    ! Date 
+ctparam(9)  = 'DATE'    ! Date
 ctparam(10) = 'P2ST'    ! Cloud type
 ctparam(11) = 'P3SP'    ! Cloud Top pressure
 ctparam(12) = 'P2SQ'    ! Cloud type QF
 ctparam(13) = 'P3SQ'    ! Cloud top pressure QF
 ctparam(14) = 'LAT'     ! Latitude
 ctparam(15) = 'LON'     ! Longitude
-ctparam(16) = 'AZISAT'  ! Azimuth 
+ctparam(16) = 'AZISAT'  ! Azimuth
 ctparam(17) = 'ZENSAT'  ! Zenithal angle
 
-write(NULOUT,201) 
+write(NULOUT,201)
 write(NULOUT,202) iret
 write(NULOUT,203) cgrid,iopzon
 write(NULOUT,204) itcorsg(1:6)
 write(NULOUT,205) cmodl,0
 write(NULOUT,206) itdatdeb(:)
 
+!* Reading of the sat number in RGB namelist
+!-------------------------------------------
+OPEN (UNIT=NULNAM,FILE='namelist_rgb',STATUS='OLD',FORM='FORMATTED',IOSTAT=ierr)
+IF ( ierr.NE.0) THEN
+  WRITE(NULOUT,*) 'BATOR_DECODGRIB:  ERROR , namelist_rgb file can not been opened'
+  RETURN
+ENDIF
+NMODEDES = -1
+READ (UNIT=NULNAM,NML=NAMMODE,IOSTAT=IERR)
+DO iloop=1,NBMODE
+  IF (trim(CCNMODE(iloop))=='AMS08') isat=iloop
+ENDDO
+nsatid=NMODEDES(isat,3)
+WRITE(NULOUT,*) "  *** NSATID:",nsatid
+WRITE(csatid,'(i2)') nsatid
+CLOSE(NULNAM)
+
 ! lecture des donnees sur grib
 !-------------------------------------------------------------------------
-allocate(ptab(nbfovtot, nbscantot, 1))
+!allocate(ptab(nbfovtot, nbscantot, 1))
 
-do jfic=1,nbfic  
+do jfic=1,nbfic
 
   inbdat=0; iret=-1
+
+  if (allocated(ptab)) deallocate(ptab)
+  allocate(ptab(nbfovtot, nbscantot, 1))
 
   write(NULOUT,301) jfic,ctparam(jfic),ctniv(jfic),itnivau(jfic)
   call wdhdat(inbdat, cgrid, iopzon, itcorsg, cmodl, itdatdeb, itdatfin, &
@@ -144,20 +173,20 @@ write(NULOUT,401); write(NULOUT,*)
 
 ! ecriture pour bator
 !-------------------------------------------------------------------------
-subset : do jfov=1,nbfov
-         do jscan=1,nbscan
+do jfov=1,nbfov
+subset : do jscan=1,nbscan
 
 ! verification de tb
   do jc=1,8
-    if ((values(jfov,jscan,1) < 100.).or.(values(jfov,jscan,1) > 500.)) &
+    if ((values(jfov,jscan,jc) < 100.).or.(values(jfov,jscan,jc) > 500.)) &
       & cycle subset
   enddo
 
   kobs = kobs +1
-  CLSID(kobs) = "     071"            ! Meteosat-8 (MSG)
+  CLSID(kobs) = "     0"//trim(csatid)  ! 71:MSG1 - 72:MSG2
 
   ZENT(kobs,NCIOTP) = 7               ! Observation type (SATEM)
-  ZENT(kobs,NCIRFL) = 11111 
+  ZENT(kobs,NCIRFL) = 11111
   ZENT(kobs,NCIOCH) = 211210
   ZENT(kobs,NCIALT) = 36000000        ! Altitude of the measurements
   ZENT(kobs,NCIDAT) = NDATE           ! YYYYMMDD
@@ -165,7 +194,7 @@ subset : do jfov=1,nbfov
   ZENT(kobs,NCILAT) = values(jfov,jscan,14)  ! Latitude
   ZENT(kobs,NCILON) = values(jfov,jscan,15)  ! Longitude
   ZENT(kobs,NCINLV) = nbchannels      ! Channels number
-  ZENTSUP(kobs,1) = 29                ! SEVIRI sensor number (MDBSSIA)  
+  ZENTSUP(kobs,1) = 29                ! SEVIRI sensor number (MDBSSIA)
   ZENTSUP(kobs,2) = jscan                ! Scan line (MDBSCLA)
   ZENTSUP(kobs,3) = jfov                ! Field of view (MDBFOVA)
   ZENTSUP(kobs,4) = values(jfov,jscan,10)    ! Cloud type (MDBCLDNE_1)
@@ -184,9 +213,9 @@ subset : do jfov=1,nbfov
     ZWAGON(kw,4) = values(jfov,jscan,jc)
     ZWAGON(kw,5) = iflg
   enddo wagons
-   
-enddo
+
 enddo subset
+enddo
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LGRIB_SEV',1,ZHOOK_HANDLE)
 RETURN

@@ -3,7 +3,7 @@ SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PAPHIF,PCP,PQ,PQL,PQI,PQSAT,PT,PFPLC,PDELP,PRDELP,PAPRSF,PUNEBH,&
- & PNEBS,PQLIS,&
+ & PNEBS,PQLIS,PQCVPP,&
  ! - OUTPUT 2D .
  & PNEB,PNEBC,PQICE,PQLI,&
  ! - CONSTANTES .
@@ -56,6 +56,7 @@ SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
                                                                                 
 ! PNEBS      : NEBULOSITE STRATIFORME
 ! PQLIS      : CONDENSATS NUAGEUX STRATIFORME
+! PQCVPP     : CONDENSATS NUAGEUX VENANT DE LA CVPP TYPE AROME
                                                                                 
 ! - CONSTANTES .
 
@@ -113,7 +114,7 @@ SUBROUTINE ACNEBN ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !      03-Oct-2006, ALARO-0 phasing (PQL, PQI, L3MT, LSTRAPRO) - M. Bellus
 !      2007-02, Convective condensate calculation for 3MT - J.F. Geleyn
 !      2007-02, Externalisation du calcul des nebulosites partielles - R. Brozkova
-
+!      2007-05, Cloud water from the shallow convection (used with the AROME scheme) - E. Bazile
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -152,6 +153,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUNEBH(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEBS(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQLIS(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCVPP(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNEB(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNEBC(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQICE(KLON,KLEV) 
@@ -410,7 +412,7 @@ DO JLEV=KTDIA,KLEV
       ZQSC(JLON,JLEV)=MAX(0.0_JPRB,PFPLC(JLON,JLEV)-PFPLC(JLON,JLEV-1))&
        & *PRDELP(JLON,JLEV)*RG*QSSUSC
       ZQSC(JLON,JLEV)=ZSUSXC(JLON,JLEV)&
-       & *(1.0_JPRB-EXP(-ZQSC(JLON,JLEV)*ZFACQSC(JLON,JLEV)))
+       & *(1.0_JPRB-EXP(-ZQSC(JLON,JLEV)*ZFACQSC(JLON,JLEV)))+PQCVPP(JLON,JLEV)
 
 !             TOTAL.
 

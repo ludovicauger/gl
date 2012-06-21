@@ -16,6 +16,8 @@ C    ( Tableau ) KCHAMP (Sortie) ==> Valeurs REELLES du champ lu;
 C                LDCOSP (Entree) ==> Vrai si le champ est represente
 C                                    par des coefficients spectraux;
 C*
+C  MODIFICATION :
+C         JM AUDOIN  15/05/2007  Partie 3.1  Blindage controle changement unite
 C
       USE FAMODU   , ONLY : JPSEC1  ,JPSEC2,  JPSEC4, NOMPAR
 C
@@ -147,8 +149,9 @@ C
      S CDNOMA(1:10)=='SURFNEBUL.' .OR. CDNOMA(1:10)=='SURFALBEDO' .OR.
      S CDNOMA=='SURFPROP.VEGETAT' .OR.
      S CDNOMA=='CLSHUMI.RELATIVE' .OR. CDNOMA=='CLSMAXI.HUMI.REL' .OR.
-     S CDNOMA=='CLSMINI.HUMI.REL' .OR. CDNOMA=='HHUMI_RELAT'      .OR.
-     S CDNOMA=='PHUMI_RELAT'      ) THEN
+     S CDNOMA=='CLSMINI.HUMI.REL' .OR.
+     S (CDNOMA(1:1)=='P'.AND.CDNOMA(7:16)=='HUMI_RELAT').OR.
+     S (CDNOMA(1:1)=='H'.AND.CDNOMA(7:16)=='HUMI_RELAT')      ) THEN
         IADD = 2
         INBIMO = 32  ! Nombre de BIts par mot (un mot=INTEGER)
         INDEX = DECF10 ( KVALCO(IDECAL+1), ILENG, IADD,

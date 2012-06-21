@@ -16,7 +16,6 @@ SUBROUTINE LANHSI( &
  ! --- INPUT-TEST -------------------------------------------------------------
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LANHSI*   Semi-Lagrangian scheme.
 !                Computation of linear terms used in the semi-implicit scheme. 
 !                Non hydrostatic scheme.
@@ -136,8 +135,9 @@ SUBROUTINE LANHSI( &
 !       Modified 04-02-06: Y. Seity : new arg to GPRCP (rain, snow and graupel)
 !       20-Feb-2005 J. Vivoda GWADV scheme (no L term for "gw" formulation)
 !        M.Hamrud  15-Jan-2006  Revised GPRCP
+!        K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
+!     End Modifications
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -196,8 +196,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDS0(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDS9(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLPD0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLPD9(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPD0(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPD9(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPD0(KPROMA,0:KFLEV-1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDPD9(KPROMA,0:KFLEV-1) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
@@ -239,13 +239,10 @@ IF( LDGWADV )THEN
       PTOD0  (JROF,JLEV)=0.0_JPRB
       PSPDS0 (JROF,JLEV)=0.0_JPRB
       PLPD0  (JROF,JLEV)=0.0_JPRB
-      PDPD0  (JROF,JLEV)=0.0_JPRB
+      PDPD0  (JROF,JLEV-1)=0.0_JPRB
     ENDDO
   ENDDO
-  DO JROF=KSTART,KPROF
-    PSDIV0 (JROF)     =0.0_JPRB
-    PDPD0  (JROF,0)   =0.0_JPRB
-  ENDDO
+  PSDIV0(KSTART:KPROF)=0.0_JPRB
 
   IF(.NOT.LDTWOTL)THEN
     DO JLEV=1,KFLEV
@@ -255,13 +252,10 @@ IF( LDGWADV )THEN
         PTOD9  (JROF,JLEV)=0.0_JPRB
         PSPDS9 (JROF,JLEV)=0.0_JPRB
         PLPD9  (JROF,JLEV)=0.0_JPRB
-        PDPD9  (JROF,JLEV)=0.0_JPRB
+        PDPD9  (JROF,JLEV-1)=0.0_JPRB
       ENDDO
     ENDDO
-    DO JROF=KSTART,KPROF
-      PSDIV9 (JROF)     =0.0_JPRB
-      PDPD9  (JROF,0)   =0.0_JPRB
-    ENDDO
+    PSDIV9(KSTART:KPROF)=0.0_JPRB
   ENDIF
 
 ELSE

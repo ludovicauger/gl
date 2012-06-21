@@ -49,7 +49,11 @@ USE MODD_ISBA_n,      ONLY : NGROUND_LAYER, CISBA, CPHOTO, CSCOND,              
                              XALBNIR_SOIL, XALBVIS_SOIL, XALBUV_SOIL,             &
                              XCLAY, XSAND, NPATCH,XBIOMASSTR2_LAST,XBIOMASSTR2,   &
                              XBIOMASS_LAST,XBIOMASSTR_LAST,XRESPBSTR,XRESPBSTR2,  &
-                             XCE_NITRO,XCF_NITRO,XCNA_NITRO,XBSL_INIT_NITRO
+                             XCE_NITRO,XCF_NITRO,XCNA_NITRO,XBSL_INIT_NITRO,      &
+                             XWATSUP,XIRRIG,TSEED,TREAP
+
+USE MODD_AGRI,        ONLY : LAGRIP
+USE MODD_AGRI_n,      ONLY : LIRRIDAY, XTHRESHOLDSPT, LIRRIGATE
                              
 USE MODD_ISBA_GRID_n, ONLY : XLAT
 
@@ -78,9 +82,9 @@ USE MODD_PACK_ISBA,  ONLY :  XP_Z0_O_Z0H, XP_EMIS, XP_Z0, XP_WRMAX_CF, XP_GAMMA,
                              XP_CLAY, XP_SAND, XP_LAT,                                         &
                              XP_BIOMASSTR2_LAST,XP_BIOMASSTR2,XP_BIOMASS_LAST,                 &
                              XP_RESPBSTR,XP_RESPBSTR2,XP_CE_NITRO,XP_CF_NITRO,XP_CNA_NITRO,    &
-                             XP_BSL_INIT_NITRO,XP_BIOMASSTR_LAST
-
-!
+                             XP_BSL_INIT_NITRO,XP_BIOMASSTR_LAST,                              &
+                             TP_SEED,TP_REAP,XP_IRRIG,XP_WATSUP,XP_LIRRIDAY,XP_THRESHOLD,      &
+                             XP_LIRRIGATE
 !
 IMPLICIT NONE
 !
@@ -303,6 +307,29 @@ ELSE
   ALLOCATE(XP_BIOMASSTR_LAST (0))
 END IF
 !
+IF (CPHOTO=='LAI' .OR. CPHOTO=='LST' .OR. CPHOTO=='NIT') THEN
+  ALLOCATE(TP_SEED           (KSIZE))
+  ALLOCATE(TP_REAP           (KSIZE))
+  ALLOCATE(XP_IRRIG          (KSIZE))
+  ALLOCATE(XP_WATSUP         (KSIZE))
+  IF (LAGRIP) THEN
+     ALLOCATE(XP_LIRRIDAY       (KSIZE))
+     ALLOCATE(XP_THRESHOLD      (KSIZE))
+     ALLOCATE(XP_LIRRIGATE      (KSIZE))
+  ELSE
+     ALLOCATE(XP_LIRRIDAY       (0))
+     ALLOCATE(XP_THRESHOLD      (0))
+     ALLOCATE(XP_LIRRIGATE      (0))
+  ENDIF
+ELSE
+  ALLOCATE(TP_SEED           (0))
+  ALLOCATE(TP_REAP           (0))
+  ALLOCATE(XP_IRRIG          (0))
+  ALLOCATE(XP_WATSUP         (0))
+  ALLOCATE(XP_LIRRIDAY       (0))
+  ALLOCATE(XP_THRESHOLD      (0))
+  ALLOCATE(XP_LIRRIGATE      (0))
+ENDIF        
 !
 !------------------------------------------------------------------------
 !
@@ -449,6 +476,18 @@ IF (NPATCH==1) THEN
      XP_BIOMASS_LAST   (:)  =    XBIOMASS_LAST   (:,1)
      XP_BIOMASSTR_LAST (:)  =    XBIOMASSTR_LAST (:,1)
   END IF
+
+  IF(CPHOTO=='LAI' .OR. CPHOTO=='LST' .OR. CPHOTO=='NIT') THEN
+    TP_SEED     (:) = TSEED     (:,1)
+    TP_REAP     (:) = TREAP     (:,1)
+    XP_IRRIG    (:) = XIRRIG    (:,1)
+    XP_WATSUP   (:) = XWATSUP   (:,1)
+    IF (LAGRIP) THEN
+       XP_LIRRIDAY (:) = LIRRIDAY  (:,1)
+       XP_THRESHOLD(:) = XTHRESHOLDSPT(:,1)
+       XP_LIRRIGATE(:) = LIRRIGATE (:,1)
+    END IF
+  ENDIF
 
 !
 !------------------------------------------------------------------------
@@ -608,20 +647,35 @@ ELSE
   END IF
   !
   IF(CPHOTO=='NIT') THEN
-  DO JJ=1,KSIZE
-    JI                      =    KMASK(JJ)
-    XP_CE_NITRO       (JJ)  =    XCE_NITRO       (JI,KPATCH)
-    XP_CF_NITRO       (JJ)  =    XCF_NITRO       (JI,KPATCH)
-    XP_CNA_NITRO      (JJ)  =    XCNA_NITRO      (JI,KPATCH)
-    XP_BSL_INIT_NITRO (JJ)  =    XBSL_INIT_NITRO (JI,KPATCH)
-    XP_RESPBSTR       (JJ)  =    XRESPBSTR       (JI,KPATCH)
-    XP_RESPBSTR2      (JJ)  =    XRESPBSTR2      (JI,KPATCH)
-    XP_BIOMASSTR2_LAST(JJ)  =    XBIOMASSTR2_LAST(JI,KPATCH)
-    XP_BIOMASSTR2     (JJ)  =    XBIOMASSTR2     (JI,KPATCH)
-    XP_BIOMASS_LAST   (JJ)  =    XBIOMASS_LAST   (JI,KPATCH)
-    XP_BIOMASSTR_LAST (JJ)  =    XBIOMASSTR_LAST (JI,KPATCH)
-  END DO
-END IF
+    DO JJ=1,KSIZE
+      JI                      =    KMASK(JJ)
+      XP_CE_NITRO       (JJ)  =    XCE_NITRO       (JI,KPATCH)
+      XP_CF_NITRO       (JJ)  =    XCF_NITRO       (JI,KPATCH)
+      XP_CNA_NITRO      (JJ)  =    XCNA_NITRO      (JI,KPATCH)
+      XP_BSL_INIT_NITRO (JJ)  =    XBSL_INIT_NITRO (JI,KPATCH)
+      XP_RESPBSTR       (JJ)  =    XRESPBSTR       (JI,KPATCH)
+      XP_RESPBSTR2      (JJ)  =    XRESPBSTR2      (JI,KPATCH)
+      XP_BIOMASSTR2_LAST(JJ)  =    XBIOMASSTR2_LAST(JI,KPATCH)
+      XP_BIOMASSTR2     (JJ)  =    XBIOMASSTR2     (JI,KPATCH)
+      XP_BIOMASS_LAST   (JJ)  =    XBIOMASS_LAST   (JI,KPATCH)
+      XP_BIOMASSTR_LAST (JJ)  =    XBIOMASSTR_LAST (JI,KPATCH)
+    END DO
+  END IF
+  !
+  IF(CPHOTO=='LAI' .OR. CPHOTO=='LST' .OR. CPHOTO=='NIT') THEN
+    DO JJ=1,KSIZE
+      JI               =    KMASK(JJ)
+      TP_SEED     (JJ) = TSEED     (JI,KPATCH)
+      TP_REAP     (JJ) = TREAP     (JI,KPATCH)
+      XP_IRRIG    (JJ) = XIRRIG    (JI,KPATCH)
+      XP_WATSUP   (JJ) = XWATSUP   (JI,KPATCH)
+      IF (LAGRIP) THEN
+         XP_LIRRIDAY (JJ) = LIRRIDAY  (JI,KPATCH)
+         XP_THRESHOLD(JJ) = XTHRESHOLDSPT(JI,KPATCH)
+         XP_LIRRIGATE(JJ) = LIRRIGATE (JI,KPATCH)
+      END IF
+    END DO
+  ENDIF
 !
 !------------------------------------------------------------------------
 END IF

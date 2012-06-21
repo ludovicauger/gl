@@ -41,6 +41,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     Modifications.
 !     --------------
+!     10/05/2007   C. Payan *MF*: vals(i_021109) is put in prodflag@hdr
+!                         (instead of wvc_qf@hdr before)
 
 !          NONE.
 !---------------------------------------------------------------------------
@@ -401,7 +403,6 @@ rc = ODB_getsize(h, '@scatt_body', nrows_scatt_body, ncols_scatt_body,poolno=poo
 !   write(0,*) 'No. of columns in "scatt_body"-table: ',ncols_scatt_body
 !   write(0,*) 'No. of rows    in "scatt_body"-table: ',nrows_scatt_body
 
-
 !   rc = ODB_getsize(h, '@bufr_tables', nrows_bufr_tables, ncols_bufr_tables,poolno=pool_number)
 !   write(0,*) 'No. of columns in "bufr_tables"-table: ',ncols_bufr_tables
 !   write(0,*) 'No. of rows    in "bufr_tables"-table: ',nrows_bufr_tables
@@ -532,7 +533,6 @@ jobsu=0
 jobsv=0
 
 do i=1,ksec3(3),thinning   !  1 to number of subsets
-
 
   ierr=0
   call bubox(i,ksup,kel,ktdexp,cnames,cunits,kvals,values, &
@@ -951,8 +951,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         errstat(jobs, m_fg_error       ) = -nvind
 
 
-        scatt_body(jobs,idx_scatt_body%m_invresid_1)  =vals(i_021104)
-        scatt_body(jobs,idx_scatt_body%m_nretr_amb)   =nint(vals(i_021101))
+        scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
 
 
       case( 011012 )
@@ -987,8 +986,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         errstat(jobs, m_fg_error       ) = -nvind
 
 
-        scatt_body(jobs,idx_scatt_body%m_invresid_1)  =vals(i_021104)
-        scatt_body(jobs,idx_scatt_body%m_nretr_amb)   =nint(vals(i_021101))
+        scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
 
 
 
@@ -1025,8 +1023,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         errstat(jobs, m_pers_error     ) = -nvind
         errstat(jobs, m_fg_error       ) = -nvind
 
-        scatt_body(jobs,idx_scatt_body%m_invresid_1)  =vals(i_021104)
-        scatt_body(jobs,idx_scatt_body%m_nretr_amb)   =nint(vals(i_021101))
+        scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
 
         if(feedback) then
 
@@ -1136,8 +1133,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         errstat(jobs, m_pers_error     ) = -nvind
         errstat(jobs, m_fg_error       ) = -nvind
 
-        scatt_body(jobs,idx_scatt_body%m_invresid_1)  =vals(i_021104)
-        scatt_body(jobs,idx_scatt_body%m_nretr_amb)   =nint(vals(i_021101))
+        scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
 
         if(feedback) then
 
@@ -1312,9 +1308,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 !     SCATT table
 
 
-  scatt(iobs,idx_scatt%l_track)        =vals(i_021109)
   scatt(iobs,idx_scatt%l_cellno)       =vals(i_006034)
-  scatt(iobs,idx_scatt%l_prodflag)     =0.0_JPRB
+  scatt(iobs,idx_scatt%l_nretr_amb)    =nint(vals(i_021101))
+  scatt(iobs,idx_scatt%l_prodflag)     =vals(i_021109)
   scatt(iobs,idx_scatt%l_scatt_body)   = scatt_body_offset
   scatt(iobs,idx_scatt%l_scatt_body+1) = 1
 
@@ -1392,14 +1388,10 @@ where (scatt_body(1:nrows_scatt_body,1:ncols_scatt_body) == rvind)
 ENDWHERE
 
 !if(jobsdd /=0 ) then
-!  print*,'scatt body m_invresid_1', scatt_body(jobsdd,idx_scatt_body%m_invresid_1)
-!  print*,'scatt body m_invresid_1', scatt_body(jobsff,idx_scatt_body%m_invresid_1)
-!  print*,'scatt body m_invresid_1', scatt_body(jobsu,idx_scatt_body%m_invresid_1)
-!  print*,'scatt body m_invresid_1', scatt_body(jobsv,idx_scatt_body%m_invresid_1)
-!  print*,'scatt body m_nretr_amb', scatt_body(jobsdd,idx_scatt_body%m_nretr_amb)
-!  print*,'scatt body m_nretr_amb', scatt_body(jobsff,idx_scatt_body%m_nretr_amb)
-!  print*,'scatt body m_nretr_amb', scatt_body(jobsu,idx_scatt_body%m_nretr_amb)
-!  print*,'scatt body m_nretr_amb', scatt_body(jobsv,idx_scatt_body%m_nretr_amb)
+!  print*,'scatt body m_invresid', scatt_body(jobsdd,idx_scatt_body%m_invresid)
+!  print*,'scatt body m_invresid', scatt_body(jobsff,idx_scatt_body%m_invresid)
+!  print*,'scatt body m_invresid', scatt_body(jobsu,idx_scatt_body%m_invresid)
+!  print*,'scatt body m_invresid', scatt_body(jobsv,idx_scatt_body%m_invresid)
 !ENDIF
 
 rc = ODB_put(h, '@scatt_body', scatt_body, nrows_scatt_body, poolno=pool_number)

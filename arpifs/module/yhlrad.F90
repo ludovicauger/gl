@@ -1,10 +1,10 @@
-module yhlrad
+! Library:phys $Id: yhlrad.F90 4917 2007-02-07 13:05:42Z towil $
+!
+MODULE YHLRAD
 
-use parkind1  ,only : jpim, jprb 
+USE PARKIND1  ,ONLY : JPIM, JPRB 
 
-implicit none
-
-save 
+IMPLICIT NONE
 
 !     Purpose:
 !     --------
@@ -28,14 +28,17 @@ save
 !                                 remx   not used --> removed. 
 !                                 cemc1  not used --> removed.
 !                                 cemc2  not used --> removed.
-!
+
 !     03-Oct-2005 S.Niemela    a) ceqt not needed in YHLRAD
 !                                 ---> removed.
 !                              b) Some parameters not used by HLRADIA.
 !                                 List of removed:
 !                                 c10e,cem1,cem2,cem3,cem4,ctrmin
+
+!     19-Oct-2005 S.Niemela    a) sa,cosd,sind removed from YHLRAD
 !     End modifications
 !     ------------------------------------------------------
+
 ! ntabm         :
 ! cqpmin        :  Minimum water path length.
 ! cpat          :  Scaling factor involved in calculating water
@@ -44,15 +47,11 @@ save
 ! csur1,csur3   :  Emission constants for surface flux calculations. 
 ! cosmin        :
 ! cdegr         :
-! cosd          :  Cosine of the sun's declination.
-! sind          :  Sine of the sun's declination.
 ! cpatsh        :
 ! caadry        :
 ! caahum        :
 ! cbbdry        :
 ! cbbhum        :
-! sa            :  Solar radiative flux on top of the atmosphere
-!                  as a funtion of day of the year.
 ! csac          :
 ! cfrac1        :
 ! cfrac2        :
@@ -63,7 +62,7 @@ save
 ! cpsref        :  Reference pressure (Pa).
 ! cdpsur        :
 ! crefrad       :
-! shtab(1:nlev) :  Table applied in humid clear air absorbtion.
+! shtab(1:NLEV) :  Table applied in humid clear air absorbtion.
 
 ! cqco2         :  Carbon dioxide mass mixing ratio
 ! ceml[1-4]     :  Water vapor line (&p-type continuum) 
@@ -78,8 +77,8 @@ save
 !                  overlap factor.
 ! cemadd        :  Contribution of other factors than H2O line absorption
 !                  to single-layer clear-sky emissivity.
-!
-!
+
+
 ! Following parameters are needed in definition of 
 ! the effective radius parameterization.
 !
@@ -89,87 +88,83 @@ save
 ! ---------------
 ! HIRLAM'S COMRAD
 ! ---------------
-integer(kind=jpim) :: ntabm
-!
-real(kind=jprb) :: cqpmin
-real(kind=jprb) :: cpat
-real(kind=jprb) :: ckilgr
-real(KIND=JPRB) :: csur1
-real(kind=jprb) :: csur3
-real(kind=jprb) :: cosmin
-real(kind=jprb) :: cdegr
-real(kind=jprb) :: cosd
-real(kind=jprb) :: sind
-real(kind=jprb) :: cpatsh
-real(kind=jprb) :: caadry
-real(kind=jprb) :: caahum
-real(kind=jprb) :: cbbdry
-real(kind=jprb) :: cbbhum
-real(kind=jprb) :: sa
-real(kind=jprb) :: csac
-real(kind=jprb) :: cfrac1
-real(kind=jprb) :: cfrac2
-real(kind=jprb) :: caak
-real(kind=jprb) :: cask
-real(kind=jprb) :: cpf
-real(kind=jprb) :: cpc
-real(kind=jprb) :: cpsref
-real(kind=jprb) :: cdpsur
-real(kind=jprb) :: crefrad
-real(kind=jprb), allocatable :: shtab(:)
+INTEGER(KIND=JPIM) :: ntabm
+REAL(KIND=JPRB) :: cqpmin
+REAL(KIND=JPRB) :: cpat
+REAL(KIND=JPRB) :: ckilgr
+REAL(KIND=JPRB) :: csur1
+REAL(KIND=JPRB) :: csur3
+REAL(KIND=JPRB) :: cosmin
+REAL(KIND=JPRB) :: cdegr
+REAL(KIND=JPRB) :: cpatsh
+REAL(KIND=JPRB) :: caadry
+REAL(KIND=JPRB) :: caahum
+REAL(KIND=JPRB) :: cbbdry
+REAL(KIND=JPRB) :: cbbhum
+REAL(KIND=JPRB) :: csac
+REAL(KIND=JPRB) :: cfrac1
+REAL(KIND=JPRB) :: cfrac2
+REAL(KIND=JPRB) :: caak
+REAL(KIND=JPRB) :: cask
+REAL(KIND=JPRB) :: cpf
+REAL(KIND=JPRB) :: cpc
+REAL(KIND=JPRB) :: cpsref
+REAL(KIND=JPRB) :: cdpsur
+REAL(KIND=JPRB) :: crefrad
+REAL(KIND=JPRB),ALLOCATABLE :: shtab(:)
 
 ! ----------------
 ! HIRLAM'S COMRAD2
 ! ----------------
-real(kind=jprb) :: cqco2
-real(kind=jprb) :: ceml1
-real(kind=jprb) :: ceml2
-real(kind=jprb) :: ceml3
-real(kind=jprb) :: ceml4
-real(kind=jprb) :: cpate
-real(kind=jprb) :: ceme1a
-real(kind=jprb) :: ceme2a
-real(kind=jprb) :: ceme1b
-real(kind=jprb) :: ceme2b
-real(kind=jprb) :: ceme3b
-real(kind=jprb) :: ceme4b
-real(kind=jprb) :: ceme5b
-real(kind=jprb) :: cpatc
-real(kind=jprb) :: cemc1a
-real(kind=jprb) :: cemc2a
-real(kind=jprb) :: cemc3a
-real(kind=jprb) :: cemc1b
-real(kind=jprb) :: cemc2b
-real(kind=jprb) :: cemc3b
-real(kind=jprb) :: cemc4b
-real(kind=jprb) :: ca1
-real(kind=jprb) :: ca2
-real(kind=jprb) :: ca3
-real(kind=jprb) :: ca4
-real(kind=jprb) :: ca5
-real(kind=jprb) :: cb1
-real(kind=jprb) :: cb2
-real(kind=jprb) :: cb3
-real(kind=jprb) :: cb4
-real(kind=jprb) :: cb5
-real(kind=jprb) :: cemadd
+REAL(KIND=JPRB) :: cqco2
+REAL(KIND=JPRB) :: ceml1
+REAL(KIND=JPRB) :: ceml2
+REAL(KIND=JPRB) :: ceml3
+REAL(KIND=JPRB) :: ceml4
+REAL(KIND=JPRB) :: cpate
+REAL(KIND=JPRB) :: ceme1a
+REAL(KIND=JPRB) :: ceme2a
+REAL(KIND=JPRB) :: ceme1b
+REAL(KIND=JPRB) :: ceme2b
+REAL(KIND=JPRB) :: ceme3b
+REAL(KIND=JPRB) :: ceme4b
+REAL(KIND=JPRB) :: ceme5b
+REAL(KIND=JPRB) :: cpatc
+REAL(KIND=JPRB) :: cemc1a
+REAL(KIND=JPRB) :: cemc2a
+REAL(KIND=JPRB) :: cemc3a
+REAL(KIND=JPRB) :: cemc1b
+REAL(KIND=JPRB) :: cemc2b
+REAL(KIND=JPRB) :: cemc3b
+REAL(KIND=JPRB) :: cemc4b
+REAL(KIND=JPRB) :: ca1
+REAL(KIND=JPRB) :: ca2
+REAL(KIND=JPRB) :: ca3
+REAL(KIND=JPRB) :: ca4
+REAL(KIND=JPRB) :: ca5
+REAL(KIND=JPRB) :: cb1
+REAL(KIND=JPRB) :: cb2
+REAL(KIND=JPRB) :: cb3
+REAL(KIND=JPRB) :: cb4
+REAL(KIND=JPRB) :: cb5
+REAL(KIND=JPRB) :: cemadd
 
 ! ----------------
 ! HIRLAM'S COMREFF
 ! ----------------
-real(kind=jprb) :: cmmy
-real(kind=jprb) :: remn
-real(kind=jprb) :: creland
-real(kind=jprb) :: cresea
-real(kind=jprb) :: b10a
-real(kind=jprb) :: b10b
-real(kind=jprb) :: b11
-real(kind=jprb) :: b12
-real(kind=jprb) :: b13a
-real(kind=jprb) :: b13b
-real(kind=jprb) :: b14
-real(kind=jprb) :: a1
-real(kind=jprb) :: a2
-real(kind=jprb) :: a3
+REAL(KIND=JPRB) :: cmmy
+REAL(KIND=JPRB) :: remn
+REAL(KIND=JPRB) :: creland
+REAL(KIND=JPRB) :: cresea
+REAL(KIND=JPRB) :: b10a
+REAL(KIND=JPRB) :: b10b
+REAL(KIND=JPRB) :: b11
+REAL(KIND=JPRB) :: b12
+REAL(KIND=JPRB) :: b13a
+REAL(KIND=JPRB) :: b13b
+REAL(KIND=JPRB) :: b14
+REAL(KIND=JPRB) :: a1
+REAL(KIND=JPRB) :: a2
+REAL(KIND=JPRB) :: a3
 
-end module yhlrad
+END MODULE YHLRAD

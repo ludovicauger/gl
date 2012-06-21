@@ -1,6 +1,6 @@
 SUBROUTINE LARCINAAD(KASLB1,KPROMA,KSTGLO,&
  & KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,&
- & KFLDX,KSTABUF,&
+ & KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,KSTABUF,&
  & KWISA,KROT,KVSEPC,KVSEPL,LDPLANE,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
@@ -15,10 +15,9 @@ SUBROUTINE LARCINAAD(KASLB1,KPROMA,KSTGLO,&
  & PURL05,PVRL05,PWRL05,&
  & PLON,PLAT,PO,PQ,&
  & PUF0,PVF0,PWF0,&
- & PLON5,PLAT5,PO5,PQ5,&
+ & PLON5,PLAT5,PO5,PQ5,KDEP,&
  & KLOCK,LDOCK_UP,CDLOCK)  
 
-#ifdef DOC
 !**** *LARCINAAD - semi-LAgrangian scheme:   (adjoint version - Part A)
 !                 Research of the Coordinates (of the medium or origin
 !                 point) and INterpolations.
@@ -60,6 +59,10 @@ SUBROUTINE LARCINAAD(KASLB1,KPROMA,KSTGLO,&
 !          KGLX    - upper dimension for latitude.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
+!          KDLUN   - first column on the cartesian plane grid.
+!          KDLUX   - last  column on the cartesian plane grid.
+!          KDGUN   - first row    on the cartesian plane grid.
+!          KDGUX   - last  row    on the cartesian plane grid.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
@@ -150,6 +153,8 @@ SUBROUTINE LARCINAAD(KASLB1,KPROMA,KSTGLO,&
 !          PLAT5   - computational sphere latitude of interpolation point.
 !          PO5     - first element of the wind displacement matrix.
 !          PQ5     - second element of the wind displacement matrix.
+!          KDEP    - indication of the interpolation stencil latitudial
+!                    dependences (used for LVECADIN=.T. option in ALADIN)
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
 !                    is used to check the number of dummy arguments.
@@ -164,7 +169,7 @@ SUBROUTINE LARCINAAD(KASLB1,KPROMA,KSTGLO,&
 !     Externals.
 !     ----------
 
-!        Called by LARMESAD, [ELARMESAD] and LAIDEPAD.
+!        Called by LARMESAD, [ELARMESAD] and LAPINEAAD
 !        Calls LARCHE,LASCAW,LAITLI_INIT,LAIDDI_INIT,LAITRI_INIT,
 !              LAITLITLAD,LASCAWAD,LARCHEAD
 
@@ -193,8 +198,9 @@ SUBROUTINE LARCINAAD(KASLB1,KPROMA,KSTGLO,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified 05-07-09 by C. Temperton: streamlining.
 !        D.Salmond     08-Feb-2005 New version LARCINAAD
+!      Modified 08-Jan-2007 - LDPLANE=.T. (skipping adjoint in E-zone)
+!                           - NEC-SX optimization
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMCST    ,ONLY : RPI
@@ -224,6 +230,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB1
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWISA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
@@ -291,7 +301,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLON5(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLAT5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PO5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ5(KPROMA,KFLEV) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KLOCK(8) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KDEP(KPROMA,KFLEV)
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KLOCK(8)
 LOGICAL           ,INTENT(IN)    :: LDOCK_UP 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
@@ -324,6 +335,9 @@ REAL(KIND=JPRB) :: ZDEPI, ZPIS2
 #include "abor1.intfb.h"
 #include "laitli_init.intfb.h"
 #include "laitlitlad.intfb.h"
+#include "elaitlitlad.intfb.h"
+#include "elarchead.intfb.h"
+#include "elascawad.intfb.h"
 #include "larchead.intfb.h"
 #include "lascawad.intfb.h"
 
@@ -346,6 +360,10 @@ IF (KWISA == 1) THEN
   IF (LVECADIN) THEN
     ALLOCATE(ZINC(KDIM*KFLEV+1,KPROMA))
     ALLOCATE(INC(KDIM*KFLEV+1,KPROMA))
+    IF (LDPLANE) THEN
+      ZINC(:,:)=0.0_JPRB
+      INC(:,:)=0
+    ENDIF
   ELSE
     ALLOCATE(ZINC(KDIM,1))
     ALLOCATE(INC(KDIM,1))
@@ -382,12 +400,6 @@ ELSE
   CALL ABOR1('LARCINAAD: WRONG VALUE FOR IWIS')
 ENDIF
 
-IF (LDPLANE) THEN
-
-  CALL ABOR1('LARCINAAD: ADJOINT NOT YET CODED FOR PLANE')
-
-ENDIF
-
 !     ------------------------------------------------------------------
 
 !*       3.    INTERPOLATIONS OF WIND FOR TRAJECTORY RESEARCH.
@@ -416,34 +428,60 @@ IF (KWISA == 1) THEN
   PVINTW(:,:,:)=0.0_JPRB
 
   !* Trilinear interpolations.
-  INCA=1
-  IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(5))
-  CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,MSLB1UR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1UR0)),&
-   & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-   & PDLAT5,PDLO5(1,1,1),PDVER5,&
-   & INC(INCA,1),ZINC(INCA,1),KDIM,PURL0,PURL05,PUF0)  
-  INCA=INCA+8
-  IF (OML_OMP().AND..NOT.LVECADIN.AND.LDOCK_UP) &
-   & CALL OML_INCR_EVENT(KPROF,KLOCK(5))
-  IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(6))
-  CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,MSLB1VR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1VR0)),&
-   & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-   & PDLAT5,PDLO5(1,1,1),PDVER5,&
-   & INC(INCA,1),ZINC(INCA,1),KDIM,PVRL0,PVRL05,PVF0)  
-  INCA=INCA+8
-  IF (OML_OMP().AND..NOT.LVECADIN.AND.LDOCK_UP) &
-   & CALL OML_INCR_EVENT(KPROF,KLOCK(6))
-  IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(7))
-  CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,MSLB1WR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1WR0)),&
-   & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-   & PDLAT5,PDLO5(1,1,1),PDVER5,&
-   & INC(INCA,1),ZINC(INCA,1),KDIM,PWRL0,PWRL05,PWF0)  
-  INCA=INCA+8
-  IF (OML_OMP().AND..NOT.LVECADIN.AND.LDOCK_UP) &
-   & CALL OML_INCR_EVENT(KPROF,KLOCK(7))
+  IF (LVECADIN.AND.LDPLANE) THEN
+
+    INCA=1
+    CALL ELAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,MSLB1UR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1UR0)),&
+     & KDEP,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+     & PDLAT5,PDLO5(1,1,1),PDVER5,&
+     & INC(INCA,1),ZINC(INCA,1),KDIM,PURL05,PUF0)  
+    INCA=INCA+8
+    CALL ELAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,MSLB1VR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1VR0)),&
+     & KDEP,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+     & PDLAT5,PDLO5(1,1,1),PDVER5,&
+     & INC(INCA,1),ZINC(INCA,1),KDIM,PVRL05,PVF0)  
+    INCA=INCA+8
+    CALL ELAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,MSLB1WR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1WR0)),&
+     & KDEP,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+     & PDLAT5,PDLO5(1,1,1),PDVER5,&
+     & INC(INCA,1),ZINC(INCA,1),KDIM,PWRL05,PWF0)  
+    INCA=INCA+8
+
+  ELSE
+
+    INCA=1
+    IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(5))
+    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,MSLB1UR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1UR0)),&
+     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+     & PDLAT5,PDLO5(1,1,1),PDVER5,&
+     & INC(INCA,1),ZINC(INCA,1),KDIM,PURL0,PURL05,PUF0)  
+    INCA=INCA+8
+    IF (OML_OMP().AND..NOT.LVECADIN.AND.LDOCK_UP) &
+     & CALL OML_INCR_EVENT(KPROF,KLOCK(5))
+    IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(6))
+    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,MSLB1VR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1VR0)),&
+     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+     & PDLAT5,PDLO5(1,1,1),PDVER5,&
+     & INC(INCA,1),ZINC(INCA,1),KDIM,PVRL0,PVRL05,PVF0)  
+    INCA=INCA+8
+    IF (OML_OMP().AND..NOT.LVECADIN.AND.LDOCK_UP) &
+     & CALL OML_INCR_EVENT(KPROF,KLOCK(6))
+    IF (OML_OMP().AND..NOT.LVECADIN ) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(7))
+    CALL LAITLITLAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,MSLB1WR0,ISEP,IMAP8,ZSIGN8(1,1,1,ISIGN(MSLB1WR0)),&
+     & LVECADIN,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+     & PDLAT5,PDLO5(1,1,1),PDVER5,&
+     & INC(INCA,1),ZINC(INCA,1),KDIM,PWRL0,PWRL05,PWF0)  
+    INCA=INCA+8
+    IF (OML_OMP().AND..NOT.LVECADIN.AND.LDOCK_UP) &
+     & CALL OML_INCR_EVENT(KPROF,KLOCK(7))
+
+  ENDIF
 
   IF (LVECADIN.AND.OML_OMP()) CALL OML_WAIT_EVENT(KSTGLO,KLOCK(1))  
 
@@ -455,6 +493,14 @@ IF (KWISA == 1) THEN
     !!! (loop on JINC must be innermost for vectorization;
     !!! the chopping is done to guarantee safety of the vectorization;
     !!! outer loop must be on JROF for reproducibility)
+
+    !!! NOTE2 (for LAM): The contribution of the points outside
+    !!! C+I domain is always zero. Hence the computation of ZINC
+    !!! and INC is skipped there as we don't care those points.
+    !!! However this can be a source of problem for some platforms
+    !!! or strict options as it is realized by setting the INC=0
+    !!! (which is out of the SL buffer bounds) there.
+
 
     INCA=INCA-1
 
@@ -472,7 +518,13 @@ IF (KWISA == 1) THEN
         ILEVELS=(KFLEV-JLEV)/ISEP + 1
         ISTART=ISTOP+1
         ISTOP=ISTART+ILEVELS*INCA-1
+#if defined(VPP)
 !OCL NOVREC
+#elif defined(NECSX)
+!CDIR VWORK=STACK
+!CDIR VWORKSZ=4M
+!CDIR NODEP
+#endif
         DO JINC=ISTART,ISTOP
           PSLBUF1(INC(JINC,JROF))=PSLBUF1(INC(JINC,JROF)) &
            & +ZINC(JINC,JROF)  
@@ -534,7 +586,20 @@ ENDIF
 
 IF (LDPLANE) THEN
 
-!!! Adjoint not coded !!!  
+  CALL ELASCAWAD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,&
+   & KDLUN,KDLUX,KDGUN,KDGUX,&
+   & KFLDN,KFLDX,KSTABUF,IBUFP,IWIS,IHOR,&
+   & PCOSCO,PSINCO,PLEV,PCOSCO5,PSINCO5,PLEV5,&
+   & PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX,&
+   & PDLAT,PCLA(1,1,2),PDLO(1,1,0),PDVER,PVINTW,&
+   & 'ELASCAWAD')
+
+  IF (KROT == 1) THEN
+    CALL ELARCHEAD(KPROMA,KSTART,KPROF,KFLEV,&
+     & PGEMU,PGSQM2,PGECLO,PGESLO,&
+     & PCOSCO,PSINCO,PO,PQ,PLON,PLAT,&
+     & PCOSCO5,PSINCO5,PLON5,PLAT5)
+  ENDIF
 
 ELSE
 

@@ -17,6 +17,7 @@ SUBROUTINE CAN1
 !    - SUINIF : initialisation des champs du modele
 !    - CANALI : lecture des NAMELIST necessaires a CANARI
 !    - CANARI : analyse par interpolation optimale
+!    - CAPRSURF : impression des champs de surface
 !    - SPNORM : impression des normes des champs spectraux
 !    - ABOR1  : arret si erreur d'execution
 
@@ -56,6 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "canali.intfb.h"
 #include "canami.intfb.h"
 #include "canari.intfb.h"
+#include "caprsurf.intfb.h"
 #include "elsac.intfb.h"
 #include "spnorm.intfb.h"
 #include "su1yom.intfb.h"
@@ -147,6 +149,7 @@ ENDIF
 
 IF (LECFIO) CALL CANARI
 
+CALL CAPRSURF
 CALL SPNORM(0)
 
 WRITE (NULOUT,702) NCONF

@@ -1,5 +1,5 @@
 !     #######################################################
-      SUBROUTINE ATM2SX_ENV(HINMODEL,KYPROC,KGPTOT,KPRCIDS,KTAG,KDLUXG,KDGUXG,KEXTI,KEXTJ,KYEAR,KMONTH,KDAY,KTIME)
+      SUBROUTINE ATM2SX_ENV(HINMODEL,KYPROC,KGPTOT,KPRCIDS,KTAG,KDLUXG,KDGUXG,KEXTI,KEXTJ,KYEAR,KMONTH,KDAY,KTIME,KLUOUT)
 !     #######################################################
 !
 !!****  *ATM2SX_ENV* - routine to send a a field from an atmospheric model to SURFEX
@@ -36,6 +36,7 @@
 !
 !
 USE MODI_GET_LUOUT
+USE MODD_IO_SURF_ARO, ONLY : NLUOUT 
 !
 IMPLICIT NONE
 !
@@ -55,6 +56,7 @@ INTEGER, OPTIONAL,            INTENT(IN)   :: KYEAR        !
 INTEGER, OPTIONAL,            INTENT(IN)   :: KMONTH       !
 INTEGER, OPTIONAL,            INTENT(IN)   :: KDAY         !
 INTEGER, OPTIONAL,            INTENT(IN)   :: KTIME        !
+INTEGER, OPTIONAL,            INTENT(IN)   :: KLUOUT       !
 !
 !
 !*       0.2   Declarations of local variables
@@ -65,15 +67,21 @@ INTEGER                                    :: IRET     ! Error code response
 CHARACTER(LEN=6)                           :: YNAME
 !-------------------------------------------------------------------------------
 !
-CALL GET_LUOUT('AROME ',ILUOUT)
-      WRITE(ILUOUT,*) 'ILUOUT=',ILUOUT
+IF ( PRESENT(KLUOUT) ) THEN
+   ILUOUT = KLUOUT
+   NLUOUT = KLUOUT
+ELSE
+   YNAME='AROME '
+   CALL GET_LUOUT(YNAME,ILUOUT)
+   IF ( ILUOUT <= 0 ) CALL ABOR1(' COULD NOT GET ILUOUT IN ATM2SX_ENV ')
+ENDIF
 !
 IF( PRESENT (HINMODEL) ) THEN
-YNAME='INMODE'
-CALL PUT_BUFC0(YNAME,HINMODEL,6,IRET)
+   YNAME='INMODE'
+   CALL PUT_BUFC0(YNAME,HINMODEL,6,IRET)
 ELSE
-YNAME='INMODE'
-CALL PUT_BUFC0(YNAME,'ALADIN',6,IRET)
+   YNAME='INMODE'
+   CALL PUT_BUFC0(YNAME,'ALADIN',6,IRET)
 ENDIF
 !
 !

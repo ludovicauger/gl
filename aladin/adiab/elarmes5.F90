@@ -15,7 +15,7 @@ SUBROUTINE ELARMES5(KASLB1,KPROMA,KSTART,KPROF,&
  & PR5,PS5,&
  & PUF5,PVF5,&
  & KL0,KLH0,PDLO5,&
- & PDLAT5,KLEV,PDVER5,POUT5,&
+ & PDLAT5,KLEV,PDVER5,POUT5,KDEP,&
  & CDLOCK)  
 
 
@@ -149,6 +149,9 @@ SUBROUTINE ELARMES5(KASLB1,KPROMA,KSTART,KPROF,&
 !                    +1 increment if O is out of the C+I zone in x direction,
 !                    +2 increment if O is out of the C+I zone in y direction,
 !                    +4 increment if O is above or bellow atmosphere.
+!          KDEP    - indication of the interpolation stencil latitudial
+!                    dependences (used for LVECADIN=.T. option in adjoint)
+
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -176,7 +179,7 @@ SUBROUTINE ELARMES5(KASLB1,KPROMA,KSTART,KPROF,&
 !     --------------
 !        Original : MAY 2006
 !        Modifications:
-!
+!        F. Vana  08-Jan-2007  new array KDEP to be used in adjoint
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
@@ -264,6 +267,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLAT5(KPROMA,KFLEV,KITER)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER5(KPROMA,KFLEV,KITER) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT5(KPROMA,KFLEV,KITER) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEP(KPROMA,KFLEV,KITER) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
@@ -476,12 +480,6 @@ DO JITER=1,KITER
           PSINCO5(JROF,JLEV,JITER) = 0.5_JPRB*(ZTYO5+ZINDY)*ZINEZ &
            & + ZINDY*(1.0_JPRB-ZINEZ)
         ENDIF
-!       IF(JITER == KITER) THEN
-!         ! * save (zpu,zpv) in (puf,pvf) with a rotation equal to identity
-!         !   in plane geometry.
-!         PUF5(JROF,JLEV,KITER)=ZPU5
-!         PVF5(JROF,JLEV,KITER)=ZPV5
-!       ENDIF
 
         ! * computations on a vertical.
 
@@ -536,7 +534,7 @@ DO JITER=1,KITER
      & PUF5(1,1,JITER),PVF5(1,1,JITER),ZWF5,ZWFSM,&
      & KL0(1,1,0,JITER),KLH0(1,1,0),PDLO5(1,1,0,JITER),&
      & PDLAT5(1,1,JITER),ZCLA,KLEV,PDVER5(1,1,JITER),ZVINTW,ZVINTWS,ZVINTDS,&
-     & ZUSELESS1,ZUSELESS2,&
+     & ZUSELESS1,ZUSELESS2,KDEP(1,1,JITER),&
      & 'LARCINA')  
 
   ENDIF

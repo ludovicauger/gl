@@ -35,7 +35,8 @@
 !*    0.     DECLARATION
 !            -----------
 
-USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_TYPE_DATE_SURF
+USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 !
 USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_SEA, XDATA_WATER, &
                                 XDATA_LAI, XDATA_VEGTYPE, XDATA_H_TREE,           &
@@ -61,7 +62,9 @@ USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_SEA, XDATA_WATER
                                 XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,                &
                                 XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY, XDATA_RE25,  &
                                 XDATA_GMES_ST, XDATA_BSLAI_ST, XDATA_SEFOLD_ST,   &
-                                XDATA_GC_ST, XDATA_DMAX_ST
+                                XDATA_GC_ST, XDATA_DMAX_ST, TDATA_SEED,           &
+                                TDATA_REAP, XDATA_WATSUP, XDATA_IRRIG
+
 !
 
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, NVT_NO, NVT_ROCK, NVT_SNOW, &
@@ -470,6 +473,42 @@ IF (ALLOCATED(XDATA_TOWN)) RETURN
   XDATA_BSL_INIT_NITRO (:,:) = XUNDEF                                
 !
 !-------------------------------------------------------------------------------
+!
+!*    2.24   seeding and reaping dates
+!            -------------------------
+!
+  ALLOCATE(TDATA_SEED(JPCOVER,NVEGTYPE))
+!
+  TDATA_SEED (:,:)%TDATE%YEAR  = NUNDEF                                
+  TDATA_SEED (:,:)%TDATE%MONTH = NUNDEF                                
+  TDATA_SEED (:,:)%TDATE%DAY   = NUNDEF                                
+  TDATA_SEED (:,:)%TIME        = XUNDEF                                
+!
+  ALLOCATE(TDATA_REAP(JPCOVER,NVEGTYPE))
+!
+  TDATA_REAP (:,:)%TDATE%YEAR  = NUNDEF                                
+  TDATA_REAP (:,:)%TDATE%MONTH = NUNDEF                                
+  TDATA_REAP (:,:)%TDATE%DAY   = NUNDEF                                
+  TDATA_REAP (:,:)%TIME        = XUNDEF                                
+!
+!-------------------------------------------------------------------------------
+!
+!*    2.25   irrigated fraction
+!            ------------------
+!
+  ALLOCATE(XDATA_IRRIG(JPCOVER,NVEGTYPE))
+!
+  XDATA_IRRIG (:,:) = 0.                                
+!
+!-------------------------------------------------------------------------------
+!
+!*    2.25   water supply
+!            ------------
+!
+  ALLOCATE(XDATA_WATSUP(JPCOVER,NVEGTYPE))
+!
+  XDATA_WATSUP (:,:) = 0.                                
+!
 !-------------------------------------------------------------------------------
 !
 !*    3.1    z0 for artificial surfaces

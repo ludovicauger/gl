@@ -30,12 +30,14 @@ USE MODI_INIT_IO_SURF_n
 USE MODI_WRITE_SURF
 USE MODI_END_IO_SURF_n
 USE MODD_ISBA_n,          ONLY : NGROUND_LAYER
+USE MODD_AGRI,            ONLY : LAGRIP
 USE MODD_DIAG_MISC_ISBA_n,ONLY : LSURF_MISC_BUDGET,   &
                                  XHV  , XAVG_HV   ,   &
                                  XSWI , XAVG_SWI  ,   &
                                  XPSNG, XAVG_PSNG ,   &
                                  XPSNV, XAVG_PSNV ,   &
-                                 XPSN , XAVG_PSN
+                                 XPSN , XAVG_PSN  ,   &
+                                 XSEUIL
 !
 IMPLICIT NONE
 !
@@ -155,6 +157,18 @@ END DO
 DEALLOCATE(ZWORK)
 !
 END IF
+!
+IF (LAGRIP) THEN
+!
+!        3.3    Irrigation threshold
+!               --------------------
+!
+YRECFM='IRRISEUIL'
+YCOMMENT='X_Y_'//YRECFM
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XSEUIL(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !

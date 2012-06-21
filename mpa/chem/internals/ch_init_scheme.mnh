@@ -34,6 +34,7 @@
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!    None
+!----------------------------------------------------------------------------
 !
 USE MODD_CH_M9 !! the mesonh interface for chemical variables
 USE MODD_CH_M9_SCHEME, ONLY :  TACCS,  &
@@ -43,15 +44,15 @@ USE MODD_CH_M9_SCHEME, ONLY :  TACCS,  &
      & I_NNONZEROTERMS=>NNONZEROTERMS, &
      & I_CNAMES=>CNAMES,               &          
      & I_CREACS=>CREACS,               &
-     & I_CFULLREACS=>CFULLREACS
-
+     & I_CFULLREACS=>CFULLREACS,       &
+     & JP_CO
+!
+IMPLICIT NONE
 !
 !*       0.   DECLARATIONS
 !        -----------------
 !
-IMPLICIT NONE
 INTEGER, INTENT(IN) :: KLUOUT
-INTEGER :: IMI ! model loop index 
 !
 !----------------------------------------------------------------------------
 !
@@ -68,15 +69,8 @@ CNAMES=>I_CNAMES
 CREACS=>I_CREACS
 CFULLREACS=>I_CFULLREACS
 !
-! Initialize CCS array type to NULL for future allocation in CH_SET_RATE
-!DO IMI=1,8
-!  NULLIFY(TACCS(IMI)%XVAL)
-!END DO
-!
-! 
 !
 WRITE(KLUOUT,*) 'CH_INIT_SCHEME done : NEQ, NREAC, NMETEOVARS, NNONZEROTERMS = ',&
      & NEQ, NREAC, NMETEOVARS, NNONZEROTERMS
-
 
 END SUBROUTINE CH_INIT_SCHEME

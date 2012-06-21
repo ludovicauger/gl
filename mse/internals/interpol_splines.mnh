@@ -76,7 +76,6 @@ INTEGER,               INTENT(OUT)    :: KREP     ! error flag
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
-LOGICAL                 :: GSPLINES ! .TRUE.: splines are computed
 INTEGER                 :: IOPT     ! 0: splines recomputed
 !                                   ! 1: splines deduced from W and IW
 INTEGER                 :: JK                   ! loop control
@@ -84,8 +83,12 @@ INTEGER                 :: JIN                  ! loop control
 INTEGER                 :: JOUT                 ! loop control
 INTEGER                 :: IVERB = 10           ! verbosity level
 INTEGER                 :: IFIELD               ! number of colocated fields
-INTEGER, PARAMETER      :: IDATAMAX = 1000      ! maximum number of data per blok
-INTEGER, PARAMETER      :: ISDMAX = 8           ! maximum number of subdomain in one direction
+INTEGER, PARAMETER      :: IDATAMAX = 2000      ! maximum number of data per blok
+!                                               ! WARNING, if IDATAMAX is modified
+!                                               ! MODIFY nmax in all splines.f routines
+INTEGER, PARAMETER      :: ISDMAX = 20          ! maximum number of subdomain in one direction
+!                                               ! WARNING, if ISDMAX is modified
+!                                               ! MODIFY ndmax in all splines.f routines
 INTEGER, PARAMETER      :: IMMAX = 3            ! maximum number of monomes (order 2)
 INTEGER                 :: IDATA                ! total number of data
 REAL, DIMENSION(2,2)               :: ZXDOM     ! coordinates of the limits of the domain
@@ -122,8 +125,6 @@ INTEGER, DIMENSION(2,IM)   :: IW
 !
 !*    1.     Miscellaneous Initializations
 !            -----------------------------
-
-GSPLINES=.TRUE.
 !
 IFIELD=SIZE(PFIELD,2)
 !
@@ -178,18 +179,11 @@ ZG(2,1)=0.
 !
 IINTER=4
 !
-ISDI=MIN(INT( SQRT ( IDATA/100+1 -1.E-6 )),ISDMAX-1)
+ISDI=MIN(INT( SQRT ( IDATA/100+1 -1.E-6 )),ISDMAX)
 ISDJ=ISDI
 !
 !
 subdomains: DO
-  ISDI=ISDI+1
-  ISDJ=ISDJ+1
-  IF ( (ISDI>ISDMAX) .OR. (ISDJ>ISDMAX)) THEN
-    WRITE(KLUOUT,*) 'too many subdomains for spline computations'
-    GSPLINES=.FALSE.
-    EXIT subdomains 
-  END IF    
   DO JSDI=1,ISDI
     DO JSDJ=1,ISDJ
       NDOMDATA(JSDI,JSDJ)= COUNT( (KCODE(:)>0) .AND.                                          &
@@ -200,14 +194,25 @@ subdomains: DO
                                                          )
     END DO
   END DO
-  IF ( ANY(NDOMDATA(1:ISDI,1:ISDJ) > IDATAMAX) ) CYCLE subdomains
+  IF ( (ISDI<ISDMAX) .AND. (ISDJ<ISDMAX) .AND. ANY(NDOMDATA(1:ISDI,1:ISDJ) > IDATAMAX/2) ) THEN
+    ISDI=ISDI+1
+    ISDJ=ISDJ+1
+    CYCLE subdomains
+  END IF
   EXIT subdomains
 END DO subdomains
 !
+IF ( ANY(NDOMDATA(1:ISDI,1:ISDJ) > IDATAMAX) ) THEN
+  WRITE(KLUOUT,*) '**********************************************************'
+  WRITE(KLUOUT,*) '* ERROR during data interpolation                        *'
+  WRITE(KLUOUT,*) '* interpolation by splines routines is impossible        *'
+  WRITE(KLUOUT,*) '* please use an input data file with a better resolution *'
+  WRITE(KLUOUT,*) '**********************************************************'
+  STOP
+END IF
+!
 WRITE(KLUOUT,*) '----------------------------------'
 !
-!-------------------------------------------------------------------------------
-IF (GSPLINES) THEN
 !-------------------------------------------------------------------------------
 !
 !*    4.     Computation of the spline in the subdomains (f77 routine)
@@ -308,9 +313,6 @@ IF (GSPLINES) THEN
 !-------------------------------------------------------------------------------
   END DO
 !-------------------------------------------------------------------------------
-ELSE
-  WHERE (KCODE(:)==0) KCODE(:)=-3
-END IF
 !-------------------------------------------------------------------------------
 !
 !*    8.     Deallocations

@@ -1,17 +1,19 @@
 !     ######spl
       SUBROUTINE TURB_VER(KRR, KRRL, KRRI,                          &
                       OCLOSE_OUT,OTURB_FLX,                         &
-                      HTURBDIM,PIMPL,PEXPL,                         & 
+                      HTURBDIM,HTOM,PIMPL,PEXPL,                    & 
                       PTSTEP,                                       &
                       HFMFILE,HLUOUT,                               &
-                      PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,           &
+                      PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,PZZ,       &
                       PCOSSLOPE,PSINSLOPE,                          &
                       PRHODJ,PTHVREF,                               &
                       PSFTHM,PSFRM,PSFSVM,PSFTHP,PSFRP,PSFSVP,      &
                       PCDUEFF,PTAU11M,PTAU12M,PTAU33M,              &
                       PUM,PVM,PWM,PUSLOPEM,PVSLOPEM,PTHLM,PRM,PSVM, &
-                      PTKEM,PLM,PLEPS,PPHI3,PPSI3,PPSI_SV,          &
+                      PTKEM,PLM,PLEPS,                              &
                       PLOCPEXNM,PATHETA,PAMOIST,PSRCM,PFRAC_ICE,    &
+                      PFWTH,PFWR,PFTH2,PFR2,PFTHR,PBL_DEPTH,        &
+                      PSBL_DEPTH,PLMO,                              &
                       PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,             &
                       PDP,PTP,PSIGS                                 )
 !     ###############################################################
@@ -89,7 +91,7 @@
 !!      in the surface layer.
 !!
 !!         In section 6, the same steps are repeated but for the y direction
-!!		  and in section 7, a diagnostic computation of the W variance is 
+!!	and in section 7, a diagnostic computation of the W variance is 
 !!      performed.
 !!
 !!         In section 8, the turbulent fluxes for the scalar variables are 
@@ -188,6 +190,9 @@
 !!      Modifications: Mar  31, 1998 (V. Masson) splits the routine TURB_VER 
 !!                     Nov  06, 2002 (V. Masson) LES budgets
 !!                     Feb  20, 2003 (JP Pinty)  Add PFRAC_ICE
+!!                     July     2005 (S. Tomas, V. Masson)
+!!                                               Add 3rd order moments and
+!!                                               implicitation of PHI3, PSI3
 !!--------------------------------------------------------------------------
 !       
 !*      0. DECLARATIONS
@@ -197,12 +202,25 @@ USE MODD_CST
 USE MODD_CTURB
 USE MODD_PARAMETERS
 USE MODD_LES
+USE MODD_NSV, ONLY : NSV
+USE MODD_BLANK
 !
-!
+USE MODI_PRANDTL
+USE MODI_EMOIST
+USE MODI_ETHETA
+USE MODI_GRADIENT_M
+USE MODI_GRADIENT_W
+USE MODI_TURB
 USE MODI_TURB_VER_THERMO_FLUX
+USE MODI_TURB_VER_THERMO_CORR
 USE MODI_TURB_VER_DYN_FLUX
 USE MODI_TURB_VER_SV_FLUX
 USE MODI_TURB_VER_SV_CORR
+USE MODI_LES_MEAN_SUBGRID
+USE MODI_SBL_DEPTH
+!
+USE MODE_FMWRIT
+USE MODE_PRANDTL
 !
 IMPLICIT NONE
 !
@@ -219,8 +237,9 @@ LOGICAL,                INTENT(IN)   ::  OTURB_FLX    ! switch to write the
                                  ! turbulent fluxes in the syncronous FM-file
 CHARACTER*4,            INTENT(IN)   ::  HTURBDIM     ! dimensionality of the 
                                                       ! turbulence scheme
+CHARACTER*4,            INTENT(IN)   ::  HTOM         ! type of Third Order Moment
 REAL,                   INTENT(IN)   ::  PIMPL, PEXPL ! Coef. for temporal disc.
-REAL,                   INTENT(IN)   ::  PTSTEP       ! Time Step
+REAL,                   INTENT(IN)   ::  PTSTEP       ! Double Time Step
 CHARACTER(LEN=*),       INTENT(IN)   ::  HFMFILE      ! Name of the output
                                                       ! FM-file 
 CHARACTER(LEN=*),       INTENT(IN)   ::  HLUOUT       ! Output-listing name for
@@ -230,6 +249,7 @@ REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PDXX, PDYY, PDZZ, PDZX, PDZY
                                                       ! Metric coefficients
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PDIRCOSZW    ! Director Cosinus of the
                                                       ! normal to the ground surface
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PZZ          ! altitudes at flux points
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PCOSSLOPE    ! cosinus of the angle 
                                       ! between i and the slope vector
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PSINSLOPE    ! sinus of the angle 
@@ -265,16 +285,20 @@ REAL, DIMENSION(:,:),   INTENT(IN)   ::  PVSLOPEM     ! wind component along the
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PTKEM        ! TKE at time t
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLM          ! Turb. mixing length   
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLEPS        ! dissipative length
-REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PPHI3        ! Inv.Turb.Prandtl number 
-REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PPSI3        ! Inv.Turb.Schmidt number 
-REAL, DIMENSION(:,:,:,:), INTENT(IN) ::  PPSI_SV      ! Inv.Turb.Sch.for scalars
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLOCPEXNM    ! Lv(T)/Cp/Exnref at time t-1
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PATHETA      ! coefficients between 
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PAMOIST      ! s and Thetal and Rnp
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PSRCM        ! normalized 
                   ! 2nd-order flux s'r'c/2Sigma_s2 at t-1 multiplied by Lambda_3
-!
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PFRAC_ICE    ! ri fraction of rc+ri
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PFWTH        ! d(w'2th' )/dz
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PFWR         ! d(w'2r'  )/dz
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PFTH2        ! d(w'th'2 )/dz
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PFR2         ! d(w'r'2  )/dz
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PFTHR        ! d(w'th'r')/dz
+REAL, DIMENSION(:,:),   INTENT(INOUT)::  PBL_DEPTH    ! BL depth
+REAL, DIMENSION(:,:),   INTENT(INOUT)::  PSBL_DEPTH   ! SBL depth
+REAL, DIMENSION(:,:),   INTENT(IN)   ::  PLMO         ! Monin-Obukhov length
 !
 REAL, DIMENSION(:,:,:), INTENT(INOUT)   ::  PRUS, PRVS, PRWS, PRTHLS
 REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRSVS,PRRS
@@ -289,6 +313,45 @@ REAL, DIMENSION(:,:,:), INTENT(OUT)  ::  PSIGS     ! Vert. part of Sigma_s at t
 !
 !*       0.2  declaration of local variables
 !
+REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3))  ::  &
+       ZBETA,    & ! buoyancy coefficient
+       ZSQRT_TKE,& ! sqrt(e)
+       ZDTH_DZ,  & ! d(th)/dz
+       ZDR_DZ,   & ! d(rt)/dz
+       ZRED2TH3, & ! 3D Redeslperger number R*2_th
+       ZRED2R3,  & ! 3D Redeslperger number R*2_r
+       ZRED2THR3,& ! 3D Redeslperger number R*2_thr
+       ZBLL_O_E, & ! beta * Lk * Leps / tke
+       ZETHETA,  & ! Coefficient for theta in theta_v computation
+       ZEMOIST,  & ! Coefficient for r in theta_v computation
+       ZREDTH1,  & ! 1D Redelsperger number for Th
+       ZREDR1,   & ! 1D Redelsperger number for r
+       ZPHI3,    & ! phi3 Prandtl number
+       ZPSI3,    & ! psi3 Prandtl number for vapor
+       ZD,       & ! denominator in phi3 terms
+       ZWTHV,    & ! buoyancy flux
+       ZWU,      & ! (u'w')
+       ZWV,      & ! (v'w')
+       ZTHLP,    & ! guess of potential temperature due to vert. turbulent flux
+       ZRP         ! guess of total water due to vert. turbulent flux
+REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3),NSV)  ::  &
+       ZPSI_SV,  & ! Prandtl number for scalars
+       ZREDS1,   & ! 1D Redeslperger number R_sv
+       ZRED2THS, & ! 3D Redeslperger number R*2_thsv
+       ZRED2RS     ! 3D Redeslperger number R*2_rsv
+INTEGER             :: IRESP        ! Return code of FM routines 
+INTEGER             :: IGRID        ! C-grid indicator in LFIFM file 
+INTEGER             :: ILENCH       ! Length of comment string in LFIFM file
+CHARACTER (LEN=100) :: YCOMMENT     ! comment string in LFIFM file
+CHARACTER (LEN=16)  :: YRECFM       ! Name of the desired field in LFIFM file
+!
+LOGICAL :: GUSERV    ! flag to use water vapor
+INTEGER :: IKB,IKE   ! index value for the Beginning
+                     ! and the End of the physical domain for the mass points
+INTEGER :: IKU       ! array size in k directions
+INTEGER :: JSV       ! loop counter on scalar variables
+REAL    :: ZTIME1
+REAL    :: ZTIME2
 !----------------------------------------------------------------------------
 !
 !*       1.   PRELIMINARIES
@@ -297,6 +360,68 @@ REAL, DIMENSION(:,:,:), INTENT(OUT)  ::  PSIGS     ! Vert. part of Sigma_s at t
 PTP (:,:,:) = 0.
 PDP (:,:,:) = 0.
 !
+IKU=SIZE(PTHLM,3)
+IKB=1+JPVEXT              
+IKE=IKU-JPVEXT   
+!
+!
+! 3D Redelsperger numbers
+!
+!
+CALL PRANDTL(KRR,KRRI,OCLOSE_OUT,OTURB_FLX,        &
+             HTURBDIM,                             &
+             HFMFILE,HLUOUT,                       &
+             PDXX,PDYY,PDZZ,PDZX,PDZY,             &
+             PTHVREF,PLOCPEXNM,PATHETA,PAMOIST,    &
+             PLM,PLEPS,PTKEM,PTHLM,PRM,PSVM,PSRCM, &
+             ZREDTH1, ZREDR1,                      &
+             ZRED2TH3, ZRED2R3, ZRED2THR3,         &
+             ZREDS1,ZRED2THS, ZRED2RS,             &
+             ZBLL_O_E,                             &
+             ZETHETA, ZEMOIST                      )
+!
+! Buoyancy coefficient
+!
+ZBETA = XG/PTHVREF
+!
+! Square root of Tke
+!
+ZSQRT_TKE = SQRT(PTKEM)
+!
+! gradients of mean quantities at previous time-step
+!
+ZDTH_DZ = GZ_M_W(PTHLM(:,:,:),PDZZ)
+ZDR_DZ  = 0.
+IF (KRR>0) ZDR_DZ  = GZ_M_W(PRM(:,:,:,1),PDZZ)
+!
+!
+! Denominator factor in 3rd order terms
+!
+ZD(:,:,:) = (1.+ZREDTH1+ZREDR1) * (1.+0.5*(ZREDTH1+ZREDR1))
+!
+! Phi3 and Psi3 Prandtl numbers
+!
+GUSERV = KRR/=0
+!
+ZPHI3 = PHI3(ZREDTH1,ZREDR1,ZRED2TH3,ZRED2R3,ZRED2THR3,HTURBDIM,GUSERV)
+IF(KRR/=0) &
+ZPSI3 = PSI3(ZREDR1,ZREDTH1,ZRED2R3,ZRED2TH3,ZRED2THR3,HTURBDIM,GUSERV)
+!
+! Prandtl numbers for scalars
+!
+ZPSI_SV = PSI_SV(ZREDTH1,ZREDR1,ZREDS1,ZRED2THS,ZRED2RS,ZPHI3,ZPSI3)
+!
+! LES diagnostics
+!
+IF (LLES_CALL) THEN
+  CALL SECOND_MNH(ZTIME1)
+  CALL LES_MEAN_SUBGRID(ZPHI3,X_LES_SUBGRID_PHI3)
+  IF(KRR/=0) THEN
+    CALL LES_MEAN_SUBGRID(ZPSI3,X_LES_SUBGRID_PSI3)
+  END IF
+  CALL SECOND_MNH(ZTIME2)
+  XTIME_LES = XTIME_LES + ZTIME2 - ZTIME1
+END IF
 !----------------------------------------------------------------------------
 !
 !
@@ -311,21 +436,43 @@ PDP (:,:,:) = 0.
 !*       4.   TURBULENT CORRELATIONS : <w Rc>, <THl THl>, <THl Rnp>, <Rnp Rnp>
 !             ----------------------------------------------------------------
 !
-CALL  TURB_VER_THERMO_FLUX(KRR, KRRL, KRRI,                         &
-                      OCLOSE_OUT,OTURB_FLX,HTURBDIM,                &
-                      PIMPL,PEXPL,                                  &
-                      PTSTEP,                                       &
-                      HFMFILE,HLUOUT,                               &
-                      PDZZ,PDIRCOSZW,                               &
-                      PRHODJ,PTHVREF,                               &
-                      PSFTHM,PSFRM,PSFTHP,PSFRP,                    &
-                      PWM,PTHLM,PRM,                                &
-                      PTKEM,PLM,PLEPS,PPHI3,PPSI3,                  &
-                      PLOCPEXNM,PATHETA,PAMOIST,PSRCM,PFRAC_ICE,    &
-                      PRTHLS,PRRS,                                  &
-                      PTP,PSIGS                                     )
+!
+  CALL  TURB_VER_THERMO_FLUX(KRR, KRRL, KRRI,                         &
+                        OCLOSE_OUT,OTURB_FLX,HTURBDIM,HTOM,           &
+                        PIMPL,PEXPL,                                  &
+                        PTSTEP,                                       &
+                        HFMFILE,HLUOUT,                               &
+                        PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,PZZ,       &
+                        PRHODJ,PTHVREF,                               &
+                        PSFTHM,PSFRM,PSFTHP,PSFRP,                    &
+                        PWM,PTHLM,PRM,PSVM,                           &
+                        PTKEM,PLM,PLEPS,                              &
+                        PLOCPEXNM,PATHETA,PAMOIST,PSRCM,PFRAC_ICE,    &
+                        ZBETA, ZSQRT_TKE, ZDTH_DZ, ZDR_DZ, ZRED2TH3,  &
+                        ZRED2R3, ZRED2THR3, ZBLL_O_E, ZETHETA,        &
+                        ZEMOIST, ZREDTH1, ZREDR1, ZPHI3, ZPSI3, ZD,   &
+                        PFWTH,PFWR,PFTH2,PFR2,PFTHR,PBL_DEPTH,ZWTHV,  &
+                        PRTHLS,PRRS,ZTHLP,ZRP,PTP                     )
+!
+  CALL  TURB_VER_THERMO_CORR(KRR, KRRL, KRRI,                         &
+                        OCLOSE_OUT,OTURB_FLX,HTURBDIM,HTOM,           &
+                        PIMPL,PEXPL,                                  &
+                        PTSTEP,                                       &
+                        HFMFILE,HLUOUT,                               &
+                        PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,           &
+                        PRHODJ,PTHVREF,                               &
+                        PSFTHM,PSFRM,PSFTHP,PSFRP,                    &
+                        PWM,PTHLM,PRM,PSVM,                           &
+                        PTKEM,PLM,PLEPS,                              &
+                        PLOCPEXNM,PATHETA,PAMOIST,PSRCM,              &
+                        ZBETA, ZSQRT_TKE, ZDTH_DZ, ZDR_DZ, ZRED2TH3,  &
+                        ZRED2R3, ZRED2THR3, ZBLL_O_E, ZETHETA,        &
+                        ZEMOIST, ZREDTH1, ZREDR1, ZPHI3, ZPSI3, ZD,   &
+                        PFWTH,PFWR,PFTH2,PFR2,PFTHR,                  &
+                        ZTHLP,ZRP,PSIGS                          )
 !
 !----------------------------------------------------------------------------
+!
 !
 !
 !*       5.   SOURCES OF U,W WIND COMPONENTS AND PARTIAL DYNAMIC PRODUCTION 
@@ -342,12 +489,12 @@ CALL  TURB_VER_DYN_FLUX(                                            &
                       HTURBDIM,PIMPL,PEXPL,                         &
                       PTSTEP,                                       &
                       HFMFILE,HLUOUT,                               &
-                      PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,           &
+                      PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,PZZ,       &
                       PCOSSLOPE,PSINSLOPE,                          &
                       PRHODJ,                                       &
                       PCDUEFF,PTAU11M,PTAU12M,PTAU33M,              &
                       PTHLM,PRM,PSVM,PUM,PVM,PWM,PUSLOPEM,PVSLOPEM, &
-                      PTKEM,PLM,                                    &
+                      PTKEM,PLM,ZWU,ZWV,                            &
                       PRUS,PRVS,PRWS,                               &
                       PDP,PTP                                       )
 !
@@ -367,16 +514,66 @@ CALL  TURB_VER_SV_FLUX(                                             &
                       PRHODJ,PWM,                                   &
                       PSFSVM,PSFSVP,                                &
                       PSVM,                                         &
-                      PTKEM,PLM,PPSI_SV,                            &
+                      PTKEM,PLM,ZPSI_SV,                            &
                       PRSVS                                         )
+!
 !
 IF (SIZE(PSVM,4)>0 .AND. LLES_CALL)                                 &
 CALL  TURB_VER_SV_CORR(KRR,KRRL,KRRI,                               &
                       PDZZ,                                         &
                       PTHLM,PRM,PTHVREF,                            &
-                      PLOCPEXNM,PATHETA,PAMOIST,PSRCM,PPHI3,PPSI3,  &
+                      PLOCPEXNM,PATHETA,PAMOIST,PSRCM,ZPHI3,ZPSI3,  &
                       PWM,PSVM,                                     &
-                      PTKEM,PLM,PLEPS,PPSI_SV,PFRAC_ICE             )
+                      PTKEM,PLM,PLEPS,ZPSI_SV                       )
+!
+!
 !----------------------------------------------------------------------------
 !
-END SUBROUTINE TURB_VER
+!*       9.   DIAGNOSTIC OF Surface Boundary Layer Depth
+!             ------------------------------------------
+!
+IF (SIZE(PSBL_DEPTH)>0) CALL SBL_DEPTH(IKB,IKE,PZZ,ZWU,ZWV,ZWTHV,PLMO,PSBL_DEPTH)
+!
+!----------------------------------------------------------------------------
+!
+!
+!*      10.   PRINTS
+!             ------
+!
+!
+IF ( OTURB_FLX .AND. OCLOSE_OUT ) THEN
+!
+! stores the Turbulent Prandtl number
+! 
+  YRECFM  ='PHI3'
+  YCOMMENT='X_Y_Z_PHI3 (0)'
+  IGRID   = 4
+  ILENCH=LEN(YCOMMENT)
+  CALL  FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZPHI3,IGRID,ILENCH,YCOMMENT,IRESP)
+!
+! stores the Turbulent Schmidt number
+! 
+  YRECFM  ='PSI3'
+  YCOMMENT='X_Y_Z_PSI3 (0)'
+  IGRID   = 4
+  ILENCH=LEN(YCOMMENT)
+!
+  CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZPSI3,IGRID,ILENCH,YCOMMENT,IRESP)
+!
+!
+! stores the Turbulent Schmidt number for the scalar variables
+! 
+  DO JSV=1,NSV
+    WRITE(YRECFM, '("PSI_SV_",I3.3)') JSV
+    YCOMMENT='X_Y_Z_'//YRECFM//' (0)'
+    IGRID   = 4
+    ILENCH=LEN(YCOMMENT)
+    CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZPSI_SV(:,:,:,JSV),   &
+                IGRID,ILENCH,YCOMMENT,IRESP)
+  END DO
+
+END IF
+!
+!
+!----------------------------------------------------------------------------
+END SUBROUTINE TURB_VER                                                                                               

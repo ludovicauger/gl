@@ -47,6 +47,8 @@ TYPE SEAFLUX_t
   LOGICAL                           :: LPWG        ! flag for gust
   LOGICAL                           :: LPRECIP     ! flag for precip correction
   LOGICAL                           :: LPWEBB      ! flag for heat flux correction
+  INTEGER                           :: NGRVWAVES   ! set to 0,1 or 2 according to the 
+                                                   ! gravity waves model used in coare30_flux
 !
 ! Sea/Ocean:
 !
@@ -78,6 +80,7 @@ CHARACTER(LEN=4), POINTER :: CSEA_ALB=>NULL()
 LOGICAL, POINTER :: LPWG=>NULL()
 LOGICAL, POINTER :: LPRECIP=>NULL()
 LOGICAL, POINTER :: LPWEBB=>NULL()
+INTEGER, POINTER :: NGRVWAVES=>NULL()
 REAL, POINTER, DIMENSION(:) :: XSST=>NULL()
 REAL, POINTER, DIMENSION(:) :: XZ0=>NULL()
 REAL, POINTER, DIMENSION(:) :: XEMIS=>NULL()
@@ -111,6 +114,7 @@ CSEA_ALB=>SEAFLUX_MODEL(KTO)%CSEA_ALB
 LPWG=>SEAFLUX_MODEL(KTO)%LPWG
 LPRECIP=>SEAFLUX_MODEL(KTO)%LPRECIP
 LPWEBB=>SEAFLUX_MODEL(KTO)%LPWEBB
+NGRVWAVES=>SEAFLUX_MODEL(KTO)%NGRVWAVES
 XSST=>SEAFLUX_MODEL(KTO)%XSST
 XZ0=>SEAFLUX_MODEL(KTO)%XZ0
 XEMIS=>SEAFLUX_MODEL(KTO)%XEMIS

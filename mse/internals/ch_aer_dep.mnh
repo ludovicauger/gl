@@ -87,9 +87,7 @@ ZRESA(:) = MIN(MAX(PRESA(:),   1.E-20), 9999.)
 ! molec./m3 to part/part
 DO JSV=1,SIZE(PSVT,2)
 ZSVT(:,JSV) = PSVT(:,JSV) * XMD / (XAVOGADRO * PRHODREF(:))
-print*,' SP JSV =',MINVAL(ZSVT(:,JSV)), MAXVAL(ZSVT(:,JSV))
 ENDDO
-print*,'==================='
 
 CALL PPP2AERO_SURF(ZSVT, PRHODREF, PSIG1D=ZSIG, PRG1D=ZRG, PN1D=ZN, PCTOTA=ZCTOTA)
 
@@ -138,9 +136,9 @@ END DO
 !
 !
 Stn(:,:) =0.
+ZVD(:,:) = 0.
+ZWORK(:,:) = 0.
   DO  JN=1,JPIN
-   ZVD(:,JN) = 0.
-   ZWORK(:,JN) = 0.
      Stn(:,JN)= zvsg(:,JN)*ZUSTAR(:)**2/(ZG*ZNU(:))
      ZRD(:,JN) = (Sc(:,JN)**(-2./3.)+ 10**(-3./Stn(:,JN)))&
          * (1 + 0.24 * WCn(:)**2 /ZUSTAR(:)**2) &
@@ -158,22 +156,16 @@ Stn(:,:) =0.
      ZVD(:,JN) = ZVD(:,JN) + ZWORK(:,JN)
   END DO
 
+
   M6I=0
   M6J=0
   IF (LVARSIGI) M6I=1
   IF (LVARSIGJ) M6J=1
-  print*,'============================================'
   DO JSV=1,SIZE(PSVT,2)-1-(2*JPMODE+M6I+M6J),2 ! mass deposition for I mode
   PFSVT(:,JSV) =  PFSVT(:,JSV) - PSVT(:,JSV)  * ZVD(:,2)
-  print*,'MIN MAX VEL I ',JSV,' =',MINVAL(ZVD(:,2)), MAXVAL(ZVD(:,2))
-  print*,'MIN MAX PFSVT I',JSV,' =',MINVAL(PFSVT(:,JSV)), MAXVAL(PFSVT(:,JSV))
-  print*,''
   ENDDO
   DO JSV=2,SIZE(PSVT,2)-(2*JPMODE+M6I+M6J),2   ! mass deposition for J mode
   PFSVT(:,JSV) =  PFSVT(:,JSV) - PSVT(:,JSV)  * ZVD(:,5)
-  print*,'MIN MAX VEL J ', JSV,'=',MINVAL(ZVD(:,5)), MAXVAL(ZVD(:,5))
-  print*,'MIN MAX PFSVT J ', JSV,' =',MINVAL(PFSVT(:,JSV)), MAXVAL(PFSVT(:,JSV))
-  print*,''
   ENDDO
   ! number particles deposition I
   JSV = SIZE(PSVT,2)-(1+M6I+M6J)
@@ -187,7 +179,6 @@ Stn(:,:) =0.
   ! m6 deposition J
   JSV = SIZE(PSVT,2)
   IF (LVARSIGJ) PFSVT(:,JSV) = PFSVT(:,JSV) - PSVT(:,JSV)  * ZVD(:,6)
-  print*,'============================================'
 !							       	       
 !---------------------------------------------------------------------
 !

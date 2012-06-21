@@ -1,8 +1,8 @@
 !     ######spl
       SUBROUTINE RRCOLSS( KND, PALPHAS, PNUS, PALPHAR, PNUR,                 &
-			 PESR, PEXMASSR, PFALLS, PEXFALLS, PFALLR, PEXFALLR, &
-		         PLBDASMAX, PLBDARMAX, PLBDASMIN, PLBDARMIN,         &
-		         PDINFTY, PRRCOLSS                                   )
+                         PESR, PEXMASSR, PFALLS, PEXFALLS, PFALLR, PEXFALLR, &
+                         PLBDASMAX, PLBDARMAX, PLBDASMIN, PLBDARMIN,         &
+                         PDINFTY, PRRCOLSS, PAG, PBS, PAS                    )
 !     ########################################################################
 !
 !
@@ -90,13 +90,13 @@ IMPLICIT NONE
 INTEGER, INTENT(IN) :: KND    ! Number of discrete size intervals in DS and DR  
 !
 REAL, INTENT(IN) :: PALPHAS   ! First shape parameter of the aggregates 
-			      ! size distribution (generalized gamma law)
+                              ! size distribution (generalized gamma law)
 REAL, INTENT(IN) :: PNUS      ! Second shape parameter of the aggregates
-			      ! size distribution (generalized gamma law)
+                              ! size distribution (generalized gamma law)
 REAL, INTENT(IN) :: PALPHAR   ! First shape parameter of the rain  
-			      ! size distribution (generalized gamma law)
+                              ! size distribution (generalized gamma law)
 REAL, INTENT(IN) :: PNUR      ! Second shape parameter of the rain 
-			      ! size distribution (generalized gamma law)
+                              ! size distribution (generalized gamma law)
 REAL, INTENT(IN) :: PESR      ! Efficiency of aggregates collecting rain 
 REAL, INTENT(IN) :: PEXMASSR  ! Mass exponent of rain 
 REAL, INTENT(IN) :: PFALLS    ! Fall speed constant of aggregates
@@ -108,11 +108,12 @@ REAL, INTENT(IN) :: PLBDARMAX ! Maximun slope of size distribution of rain
 REAL, INTENT(IN) :: PLBDASMIN ! Minimun slope of size distribution of aggregates
 REAL, INTENT(IN) :: PLBDARMIN ! Minimun slope of size distribution of rain 
 REAL, INTENT(IN) :: PDINFTY   ! Factor to define the largest diameter up to
-			      ! which the diameter integration is performed
+                              ! which the diameter integration is performed
+REAL, INTENT(IN) :: PAG, PBS, PAS
 !
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PRRCOLSS! Scaled fall speed difference in
-				               ! the mass collection kernel as a
-					       ! function of LAMBDAX and LAMBDAZ
+                                               ! the mass collection kernel as a
+                                               ! function of LAMBDAX and LAMBDAZ
 !
 !
 !*       0.2   Declarations of local variables
@@ -138,14 +139,14 @@ REAL :: ZDS     ! Current diameter of the particle aggregates
 REAL :: ZDR     ! Current diameter of the rain 
 REAL :: ZDRMAX  ! Maximal diameter of the raindrops where the integration ends 
 REAL :: ZCOLLR  ! Single integral of the mass weighted fall speed difference 
-     	        ! over the spectrum of rain 
+                ! over the spectrum of rain 
 REAL :: ZCOLLDRMAX ! Maximum ending point for the partial integral
 REAL :: ZCOLLSR ! Double integral of the mass weighted fall speed difference
-		! over the spectra of aggregates and rain 
+                ! over the spectra of aggregates and rain 
 REAL :: ZSCALR  ! Single integral of the scaling factor over 
-		! the spectrum of rain 
+                ! the spectrum of rain 
 REAL :: ZSCALSR ! Double integral of the scaling factor over
-		! the spectra of aggregates and rain 
+                ! the spectra of aggregates and rain 
 REAL :: ZFUNC   ! Ancillary function
 REAL :: ZCST1
 !
@@ -201,14 +202,14 @@ DO JLBDAS = 1,SIZE(PRRCOLSS(:,:),1)
 !*       1.7     Compute the normalization factor by integration over the
 !                dimensional spectrum of rain   
 !
-	ZSCALR = ZSCALR + (ZDS+ZDR)**2 * ZDR**PEXMASSR                         &
-				      * GENERAL_GAMMA(PALPHAR,PNUR,ZLBDAR,ZDR)
+        ZSCALR = ZSCALR + (ZDS+ZDR)**2 * ZDR**PEXMASSR                         &
+                                      * GENERAL_GAMMA(PALPHAR,PNUR,ZLBDAR,ZDR)
       END DO
 !
 !*       1.8     Compute the scaled fall speed difference by partial
 !                integration over the dimensional spectrum of rain   
 !
-      ZFUNC = XAG - XAS*ZDS**(XBS-3.0) ! approximate limit is Ds=240 microns
+      ZFUNC = PAG - PAS*ZDS**(PBS-3.0) ! approximate limit is Ds=240 microns
       IF( ZFUNC>0.0 ) THEN
         ZDRMAX = ZDS*( ZCST1*ZFUNC )**0.3333333
         ELSE
@@ -225,13 +226,13 @@ DO JLBDAS = 1,SIZE(PRRCOLSS(:,:),1)
           END IF
           DO JDR = 1,INR-1
             ZDR = ZDDCOLLR * FLOAT(JDR)
-  	    ZCOLLR = ZCOLLR + (ZDS+ZDR)**2 * ZDR**PEXMASSR                     &
+            ZCOLLR = ZCOLLR + (ZDS+ZDR)**2 * ZDR**PEXMASSR                     &
                        * PESR * ABS(PFALLS*ZDS**PEXFALLS-PFALLR*ZDR**PEXFALLR) &
-  				      * GENERAL_GAMMA(PALPHAR,PNUR,ZLBDAR,ZDR)
+                                      * GENERAL_GAMMA(PALPHAR,PNUR,ZLBDAR,ZDR)
           END DO
           ZCOLLDRMAX = (ZDS+ZDRMAX)**2 * ZDRMAX**PEXMASSR                      &
                     * PESR * ABS(PFALLS*ZDS**PEXFALLS-PFALLR*ZDRMAX**PEXFALLR) &
-  			           * GENERAL_GAMMA(PALPHAR,PNUR,ZLBDAR,ZDRMAX)
+                                   * GENERAL_GAMMA(PALPHAR,PNUR,ZLBDAR,ZDRMAX)
           ZCOLLR = (ZCOLLR + 0.5*ZCOLLDRMAX)*(ZDDCOLLR/ZDDSCALR)
 !
 !*       1.9     Compute the normalization factor by integration over the

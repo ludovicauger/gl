@@ -18,7 +18,7 @@ USE YOMDYN   , ONLY : TSTEP    ,TDT      ,LSTRHD   ,LSIDG    ,HDTIME_STRHD, &
  & NSITER   ,NCURRENT_ITER
 USE YOMVAR   , ONLY : NSIM4D   ,NFRREF   ,NFRANA   ,&
  & NFRGRA   ,NSIM4DL  ,LTRREF   ,&
- & LTWGRA   ,LGRASCAL, LJCDFI, LMODERR ,LAVARC  
+ & LTWGRA   ,LGRASCAL, LJCDFI, LMODERR ,LAVARC
 USE YOMHCP   , ONLY : NHECP
 USE YOMCFU   , ONLY : NFRCFU
 USE YOMXFU   , ONLY : NFRXFU   ,NFRRAZ
@@ -40,7 +40,7 @@ USE MODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
 USE YEMCT0   , ONLY : NECOAD   ,LE0COTA  ,NFRLSG   ,N1LSG
 USE YOMDFI     , ONLY : NSTDFI
 USE YOMGFL   , ONLY : GFL
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC 
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMJCDFI   , ONLY : RSTOSPA3, RSTOSPA2, RSTOSPA1
 USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS
@@ -134,6 +134,8 @@ USE YEMJK    , ONLY : LEJK
 !   K. Yessad     08-Feb-2005 SI scheme for ARPEGE NH model
 !   K. Yessad     21-Apr-2005 cleanings for SPNORM-printings.
 !   D. Salmond    21-09-05 Fix for LTRAJGP=true
+!   B. Chapnik    02-May-2007 fgat : temporal loop considered only if Tstep corresponds to tslot
+!                                    and call to stepo only when needed
 ! End Modifications
 
 !------------------------------------------------------------------------------
@@ -211,6 +213,7 @@ INTEGER(KIND=JPIM) :: IAVARE
 LOGICAL :: LL3DVAR,  LLMLPP, LLNOPPFIL, LLSLOT, LLFIRST, LLSLHD_AD
 LOGICAL :: LLSPNRM, LLSPNRM_START, LLSPNRM_END,LLGPNRM
 LOGICAL :: LLWRELSG,llevs
+LOGICAL :: LLSLOT_FGAT, LFGATLAM
 
 REAL(KIND=JPRB) :: ZCT, ZVT, ZWT, ZSTATI
 REAL(KIND=JPRB) :: ZSEC, ZT1, ZT2
@@ -273,7 +276,7 @@ WRITE(NULOUT,*)'START CNT4AD, NSIM4D=',NSIM4D
 
 LL3DVAR = (NCONF == 131.AND.NSTOP == 0)
 LLWRELSG=NCONF/100 == 8 .AND. LELAM .AND. N1LSG==1
-
+LFGATLAM=LELAM .AND. LIDMODEL !BC fgat for aladin
 !      -----------------------------------------------------------------
 
 !*       2.    Prepare occurences of I/O and 3D/4D var events.
@@ -350,7 +353,7 @@ IF (.NOT.LSIMOB) THEN
       RTIMEF=RTIMEF+ZWT
       CALL COPYGOM5T0
       WRITE(NULOUT,'('' NSTEP ='',I6,'' OBSVAD  '',A9,3F8.3)')&
-       & NSTEP,CLCONF,ZVT,ZCT,ZWT  
+       & NSTEP,CLCONF,ZVT,ZCT,ZWT
       CALL OBSVAD
     ENDIF
     LLFIRST  = .TRUE.
@@ -370,7 +373,7 @@ IF (.NOT.LSIMOB) THEN
          & ,'' TIME SLOT NO : '',I3 &
          & ,'' TO BE USED WITH TIME STEP (NSTEP) : '',I3 &
          & ,'' ; MODEL TIME (SINCE START) : '',F6.0)')&
-         & NTSLOTNO,NSTEP,ZSTATI  
+         & NTSLOTNO,NSTEP,ZSTATI
         CALL FLUSH(NULOUT)
         IF (LOBS)      THEN
           CALL OBSPREP('V')
@@ -504,7 +507,7 @@ ELSEIF (NCONF/100 == 1.OR.NCONF/100 == 8) THEN
   IF (   (IGRATS(NSIM4D/NFRGRA) == 1.AND.&
      & MOD(NSIM4D,NFRGRA) == 0.OR.NSIM4D == NSIM4DL)&
      & .AND.(IHISTS(NSTEP/NFRHIS) == 1.AND.&
-     & MOD(NSTEP,NFRHIS) == 0)         )THEN  
+     & MOD(NSTEP,NFRHIS) == 0)         )THEN
 
     IF (LGRASCAL) THEN
 !              WRITE GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
@@ -543,10 +546,10 @@ ENDIF
 !* TEMPORAL LOOP
 
 IF(NSTART /= NSTAR2 .OR.&
-   & NSTOP  /= NSTOP2      ) THEN  
+   & NSTOP  /= NSTOP2      ) THEN
   WRITE(NULOUT,'('' NSTART, NSTOP ARE DIFFERENT FROM NSTAR2, NSTOP2'')')
   WRITE(NULOUT,'('' NSTART, NSTOP, NSTAR2, NSTOP2: '',4(I5,1X))') &
-   & NSTART, NSTOP, NSTAR2, NSTOP2  
+   & NSTART, NSTOP, NSTAR2, NSTOP2
   WRITE(NULOUT,'('' THEREFORE, TIMESLOT VS TIMESTEP IS RECALCULATED'')')
   CALL TSLVSTST(NSTAR2,NSTOP2,TSTEP,NACTIM,NTSLVSTST)
 ENDIF
@@ -554,6 +557,8 @@ ENDIF
 !*       3.1  Main temporal loop
 
 TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
+
+IF (LFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) ) CYCLE
 
   CALL USER_CLOCK(PTOTAL_CP=ZT1)
 
@@ -655,7 +660,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
 !*       3.8  Reset time dependent variables
 
   LLMLPP = LTWSKFZ .AND. IHISTS(JSTEP/NFRHIS) == 1 &
-   & .AND. MOD(JSTEP,NFRHIS) == 0  
+   & .AND. MOD(JSTEP,NFRHIS) == 0
 
 !*       3.8.6  Add the forcing that was saved during the TL integration
 
@@ -706,7 +711,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
 ! first call for (first-guess) trajectory
 ! don't understand anymore why this is only for Aladin (CF) ...
 ! In cnt4tl this is also called for lelam=false (K.Y.)
-  IF(.NOT.LTRAJGP.AND.LELAM) THEN
+  IF(.NOT.LTRAJGP.AND.LELAM .AND. .NOT. LIDMODEL) THEN
     CALL STEPO(CLCONF)
   ENDIF
 
@@ -726,7 +731,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     ! Last step:
 
     NCURRENT_ITER=NSITER
-    CLCON9(1:9)='0AAS00AAA' 
+    CLCON9(1:9)='0AAS00AAA'
     CALL STEPOAD(CLCON9)
 
     ! Iteration step:
@@ -773,10 +778,12 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
 
     LLSLOT  = .FALSE.
     LLFIRST = .TRUE.
+    LLSLOT_FGAT = .FALSE.
     CALL GSTATS(1832,0)
     DO JTSLOT=NACTIM,1,-1
       IF(NTSLVSTST(JTSLOT) == NSTEP ) THEN
         LLSLOT = .TRUE.
+        LLSLOT_FGAT=( LLSLOT .AND. LIDMODEL )
         NTSLOTNO = IACTIM
         IF(LLFIRST) THEN
           LLFIRST  = .FALSE.
@@ -794,7 +801,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
          & ,'' TIME SLOT NO : '',I3 &
          & ,'' TO BE USED WITH TIME STEP (NSTEP) : '',I3 &
          & ,'' ; MODEL TIME (SINCE START) : '',F6.0)')&
-         & NTSLOTNO,NSTEP,ZSTATI  
+         & NTSLOTNO,NSTEP,ZSTATI
         CALL FLUSH(NULOUT)
         IF (LOBS)      THEN
           CALL OBSPREP('V')
@@ -802,7 +809,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
       ENDIF
     ENDDO
     CALL GSTATS(1832,1)
-    IF(.NOT.LTRAJGP) THEN
+    IF ((.NOT.LTRAJGP .AND. .NOT. LIDMODEL) .OR. LLSLOT_FGAT ) THEN
       CALL STEPO(CLCONF)
     ENDIF
 
@@ -824,7 +831,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     CALL STEPOAD(CLCON9)
 
     IF(IREFTS(JSTEP/NFRREF) == 1.AND.MOD(JSTEP,NFRREF) == 0 &
-       & .AND.NCONF == 801) THEN  
+       & .AND.NCONF == 801) THEN
 
       !* read observations and not trajectory
       LTRREF=.TRUE.
@@ -843,7 +850,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
 !*       3.9.4 b  Comparison to reference state (AVARC)
   IF (LAVARC.AND.IHECPS(JSTEP) == 1) THEN
     WRITE(NULOUT,*) 'adjoint run AVARC event at JSTEP = ',JSTEP,' event= '&
-     & , IAVARE  
+     & , IAVARE
     IF (IAVARE < 1) THEN
       CALL ABOR1('AVARC error: IAVARE < 1 ')
     ENDIF
@@ -882,7 +889,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     IF (   (IGRATS(NSIM4D/NFRGRA) == 1.AND.&
        & MOD(NSIM4D,NFRGRA) == 0.OR.NSIM4D == NSIM4DL)&
        & .AND.(IHISTS(NSTEP/NFRHIS) == 1.AND.&
-       & MOD(NSTEP,NFRHIS) == 0)         )THEN  
+       & MOD(NSTEP,NFRHIS) == 0)         )THEN
 
       IF (LGRASCAL) THEN
 !              WRITE GRADIENT WITH RESPECT TO SCALP INNER-PRODUCT
@@ -918,7 +925,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
     ENDIF
     IF (LLWRELSG) THEN
       IF (((ILSGTS(NSTEP/NFRLSG) == 1.AND.MOD(NSTEP,NFRLSG) == 0) &
-         & .OR.(NSTEP == 1)).AND.NSTEP /= 0) THEN  
+         & .OR.(NSTEP == 1)).AND.NSTEP /= 0) THEN
         CALL EWRLSGRAD
       ENDIF
     ENDIF
@@ -962,7 +969,7 @@ TEMPORAL_LOOP: DO JSTEP=NSTOP2-1,NSTAR2,-1
 
 ENDDO TEMPORAL_LOOP
 
-!*       3.20  Miscellaneous (deallocations and final call to SPNORM). 
+!*       3.20  Miscellaneous (deallocations and final call to SPNORM).
 
 IF ((NCONF/100 == 1.OR.NCONF/100 == 8) .AND. LGRASCAL) THEN
   CALL DEALLOCATE_CTLVEC(YL_ZVANA)

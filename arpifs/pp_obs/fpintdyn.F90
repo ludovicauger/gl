@@ -23,7 +23,7 @@ SUBROUTINE FPINTDYN(KFIELDS,KGPST,KGPEND,PROW,PBUF,KL0,KFPROMA, &
 !                    4 points (n³13,7,9,15)
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
-!         KBLOCK   : current NFPROMA-sized block
+!         KBLOCK   : current NFPROMA_DEP-sized block
 !        OUTPUT:
 !         PROW     : interpolated fields.
 
@@ -37,7 +37,7 @@ SUBROUTINE FPINTDYN(KFIELDS,KGPST,KGPEND,PROW,PBUF,KL0,KFPROMA, &
 
 !     EXTERNALS.
 !     ----------
-!      Calls FPINT12
+!      See below
 
 !     REFERENCE.
 !     ----------
@@ -64,6 +64,7 @@ SUBROUTINE FPINTDYN(KFIELDS,KGPST,KGPEND,PROW,PBUF,KL0,KFPROMA, &
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,12 +72,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMFPC   , ONLY : NFPINDYN
 USE YOMWFPDS , ONLY : NFPWIDE  ,LWSTD12   ,LWSTD04
-USE YOMFPSC2 , ONLY : NFPBLOFF
+USE YOMFPSC2 , ONLY : NFPBLOFF_DEP
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 USE YOMAFN   , ONLY : TFP_DYNDS
 USE YOMMP    , ONLY : NAFPB1
 USE YOMWFPB  , ONLY : WSTD12   ,WSTD04
-USE YOMFPG   , ONLY : NFPNUMD
+USE YOMFPG   , ONLY : NFPNUMD_DEP
+
+!     -----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -89,6 +92,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PROW(KFPROMA,KFIELDS)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUF(NAFPB1*KFLDBUF) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,NFPWIDE+1) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOCK
+
+!     -----------------------------------------------------------------------
 !     LLMONO : .TRUE. for monotonic interpolations
 !     LLMNMX : .TRUE. to replace interpolations by the search of the 
 !              nearest point
@@ -104,9 +109,15 @@ INTEGER(KIND=JPIM) :: IDER(KFIELDS)
 INTEGER(KIND=JPIM) :: IDMP(KFLDBUF)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     -----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "fpint12.intfb.h"
 #include "fpint4.intfb.h"
+
+!     -----------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('FPINTDYN',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -114,7 +125,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !           ------------
 
 !     Search for fields with missing points / "derivatives"
-IF (LHOOK) CALL DR_HOOK('FPINTDYN',0,ZHOOK_HANDLE)
 IDMP(:)=0
 IPTR=1
 IPTRBUF=1
@@ -146,14 +156,14 @@ LLMONO(:)=.FALSE.
 
 !     Interpolate everything :
 LLMASK(:)=.FALSE.
-ISTB=NFPBLOFF(KBLOCK)+1
-IENB=NFPBLOFF(KBLOCK)+KGPEND-KGPST+1
+ISTB=NFPBLOFF_DEP(KBLOCK)+1
+IENB=NFPBLOFF_DEP(KBLOCK)+KGPEND-KGPST+1
 IF (NFPINDYN == 12 .OR. (NFPINDYN == 0 .AND. LWSTD12)) THEN
   CALL FPINT12(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP,LLMNMX,LLMONO,&
-   & NFPNUMD(ISTB:IENB),KL0,WSTD12(ISTB:IENB,1:12),LLMASK,PBUF,PROW)  
+   & NFPNUMD_DEP(ISTB:IENB),KL0,WSTD12(ISTB:IENB,1:12),LLMASK,PBUF,PROW)  
 ELSEIF (LWSTD04) THEN
   CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP,LLMNMX,&
-   & NFPNUMD(ISTB:IENB),KL0,WSTD04(ISTB:IENB,1:4),LLMASK,PBUF,PROW)  
+   & NFPNUMD_DEP(ISTB:IENB),KL0,WSTD04(ISTB:IENB,1:4),LLMASK,PBUF,PROW)  
 ELSE
   CALL ABOR1('FPINTDYN : NO INTERPOLATOR FOUND !')
 ENDIF

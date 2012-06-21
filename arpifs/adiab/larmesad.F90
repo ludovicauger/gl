@@ -23,10 +23,6 @@ SUBROUTINE LARMESAD(KASLB1,KPROMA,KSTGLO,KSTART,KPROF,KFLEV,KGLN,&
  & PUF5,PVF5,PWF5,&
  & KLOCK,CDLOCK)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-#ifdef DOC
 !**** *LARMESAD - semi-LAgrangian scheme:  (adjoint version)
 !                Research of the MEdium point on the Sphere.
 
@@ -206,8 +202,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !                               end of LAIDEPAD to start of LARMESAD.
 !      Modified 06-09-04 by F. Vana: Bugfix of vertical bounding when
 !                                    LSETTLS=LELTRA=.F.
+!      Modified 08-Jan-2007 by F. Vana: - IDEP (used only in LAM)
+!                                       - moving LRPLANE code to ELARMES
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -315,10 +317,12 @@ REAL(KIND=JPRB) :: ZCLA(KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB) :: ZDLO(KPROMA,KFLEV,0:3)
 REAL(KIND=JPRB) :: ZDVER(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZVINTW(KPROMA,KFLEV,2:4)
+INTEGER(KIND=JPIM) :: IDEP(KPROMA,KFLEV)
 INTEGER(KIND=JPIM) :: IWISA
 INTEGER(KIND=JPIM) :: IXLAG(6)
 
 INTEGER(KIND=JPIM) :: IROT, JITER, JLEV, JROF, IINC
+INTEGER(KIND=JPIM) :: IUSL1, IUSL2, IUSL3, IUSL4
 
 LOGICAL :: LLOCK_UP
 
@@ -438,7 +442,7 @@ DO JITER=KITER,1,-1
 
     CALL LARCINAAD(KASLB1,KPROMA,KSTGLO,&
      & KSTART,KPROF,KFLEV,KGLN,KGLX,KFLDN,&
-     & KFLDX,KSTABUF,&
+     & KFLDX,IUSL1,IUSL2,IUSL3,IUSL4,KSTABUF,&
      & IWISA,IROT,KVSEPC,KVSEPL,LDPLANE,&
      & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
      & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
@@ -456,7 +460,7 @@ DO JITER=KITER,1,-1
      & PLON,PLAT,ZR,ZS,&
      & ZUF,ZVF,PWF,&
      & PLON5(1,1,JITER),PLAT5(1,1,JITER),PR5(1,1,JITER),PS5(1,1,JITER),&
-     & KLOCK,LLOCK_UP,'LARCINAAD')  
+     & IDEP,KLOCK,LLOCK_UP,'LARCINAAD')  
 
   ENDIF
 

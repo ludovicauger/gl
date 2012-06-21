@@ -93,7 +93,7 @@ REAL,   DIMENSION(:), INTENT(INOUT) :: PBIOMASSTR_LAST ! total dry above-ground 
 !
 REAL,    DIMENSION(SIZE(PLAI))  :: ZXSEFOLD ! e-folding time for senescence corrected (days)
 REAL,    DIMENSION(SIZE(PLAI))  :: ZLAIB_NITRO ! LAI correction parameter used in sefold calculation
-REAL,    DIMENSION(SIZE(PLAI))  :: ZBIOMASSTOTSUP, ZBIOMASSTOTLIM ! 
+REAL,    DIMENSION(SIZE(PLAI))  :: ZBIOMASSTOTLIM ! 
 REAL,    DIMENSION(SIZE(PLAI))  :: ZMORTBACT, ZMORTBSTR, ZMORTBSTR2 ! mortalities 
 REAL,    DIMENSION(SIZE(PLAI))  :: ZASSIM,ZXM,ZSTORAGE ! 
 REAL,    DIMENSION(SIZE(PLAI))  :: ZCC_NITRO, ZCA_NITRO ! 
@@ -107,7 +107,6 @@ REAL,    DIMENSION(SIZE(PLAI))  :: ZBIOMASSTR2 ! total dry below-ground structur
 !
 ZXSEFOLD(:)         = 0.0
 ZLAIB_NITRO(:)      = 0.0
-ZBIOMASSTOTSUP(:)   = 0.0
 ZBIOMASSTOTLIM(:)   = 0.0
 ZMORTBACT(:)        = 0.0
 ZMORTBSTR(:)        = 0.0
@@ -148,13 +147,6 @@ WHERE( OMASK(:) )
   ZCC_NITRO(:) = XCC_NIT/10.**XCA_1x_CO2_NIT
 
   ZCA_NITRO(:) = XCA_1x_CO2_NIT
-!
-!WHERE(PCE_NITRO(:)*PCF_NITRO(:) > 0.0)
-!  ZBIOMASSTOTSUP(:) = (PCE_NITRO(:)*PCNA_NITRO(:)* &
-!        ZCC_NITRO(:)/PCF_NITRO(:))**(1.0/ZCA_NITRO(:))
-!ELSEWHERE
-  ZBIOMASSTOTSUP(:) = 1.0E6
-!END WHERE
 !
 !*****************************************************************
 ! limited total biomass when structure biomass=0
@@ -204,7 +196,6 @@ WHERE( (OMASK(:)) .AND. (PBIOMASS(:) >= PBIOMASS_LAST(:)) )
 ! repartition of total biomass
 !
    ZBIOMASSTOT(:) = MAX(PBIOMASS(:),(PBIOMASS(:)/ZCC_NITRO(:))**(1.0/(1.0-ZCA_NITRO(:))))
-!   ZBIOMASSTOT(:) = MIN(ZBIOMASSTOTSUP(:),ZBIOMASSTOT(:))
 !
 ! above-ground structure biomass increment and storage
 !

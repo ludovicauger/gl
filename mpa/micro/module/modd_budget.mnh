@@ -1,4 +1,4 @@
-!     ######spl
+!     ##################
       MODULE MODD_BUDGET
 !     ##################
 !
@@ -37,7 +37,7 @@
 !
 !*       0.   DECLARATIONS
 !             ------------
-USE MODD_PARAMETERS
+USE MODD_PARAMETERS, ONLY :JPBUMAX, JPBUPROMAX
 !
 IMPLICIT NONE
 !
@@ -173,6 +173,7 @@ INTEGER, SAVE :: NADVXU     ! advection along X
 INTEGER, SAVE :: NADVYU     ! advection along Y
 INTEGER, SAVE :: NADVZU     ! advection along Z 
 INTEGER, SAVE :: NFRCU      ! forcing
+INTEGER, SAVE :: NNUDU      ! nudging
 INTEGER, SAVE :: NCURVU     ! curvature
 INTEGER, SAVE :: NCORU      ! Coriolis terms 
 INTEGER, SAVE :: NDIFU      ! numerical diffusion
@@ -193,6 +194,7 @@ INTEGER, SAVE :: NADVXV     ! advection along X
 INTEGER, SAVE :: NADVYV     ! advection along Y 
 INTEGER, SAVE :: NADVZV     ! advection along Z 
 INTEGER, SAVE :: NFRCV      ! forcing
+INTEGER, SAVE :: NNUDV      ! nudging
 INTEGER, SAVE :: NCURVV     ! curvature
 INTEGER, SAVE :: NCORV      ! Coriolis terms 
 INTEGER, SAVE :: NDIFV      ! numerical diffusion
@@ -213,6 +215,7 @@ INTEGER, SAVE :: NADVXW     ! advection along X
 INTEGER, SAVE :: NADVYW     ! advection along Y
 INTEGER, SAVE :: NADVZW     ! advection along Z 
 INTEGER, SAVE :: NFRCW      ! forcing
+INTEGER, SAVE :: NNUDW      ! nudging
 INTEGER, SAVE :: NCURVW     ! curvature
 INTEGER, SAVE :: NCORW      ! Coriolis terms 
 INTEGER, SAVE :: NGRAVW     ! gravity term
@@ -234,6 +237,7 @@ INTEGER, SAVE :: NADVXTH    ! advection along X
 INTEGER, SAVE :: NADVYTH    ! advection along Y
 INTEGER, SAVE :: NADVZTH    ! advection along Z 
 INTEGER, SAVE :: NFRCTH     ! forcing
+INTEGER, SAVE :: NNUDTH     ! nudging
 INTEGER, SAVE :: NPREFTH    ! theta source term due to the reference pressure
                             ! (Dyn. Sources) only present if KRR>0
 INTEGER, SAVE :: NDIFTH     ! numerical diffusion
@@ -260,6 +264,8 @@ INTEGER, SAVE :: NGMLTTH    ! Graupel MeLTing         ICE3
 INTEGER, SAVE :: NIMLTTH    ! Ice MeLTing             ICE3
 INTEGER, SAVE :: NBERFITH   ! BERgeron-FIndeisen gth. ICE3
 INTEGER, SAVE :: NCDEPITH   ! Cond./DEPosition on ice ICE3
+INTEGER, SAVE :: NWETHTH    ! wet growth of hail      ICE4
+INTEGER, SAVE :: NHMLTTH    ! melting of hail         ICE4
 !
 !      Allowed processes for the budget of RTKE (kinetic energy)
 !                                                  
@@ -287,11 +293,12 @@ INTEGER, SAVE :: NTRTKE     ! turbulent transport of TKE
 LOGICAL, SAVE :: LBU_RRV   ! true when the budget of RRV is performed
 !
 INTEGER, SAVE :: NASSERV   ! time filter
-INTEGER, SAVE :: NNESTRV    ! Efffect of 2way nesting on Rv
+INTEGER, SAVE :: NNESTRV   ! Effect of 2way nesting on Rv
 INTEGER, SAVE :: NADVXRV   ! advection along X
 INTEGER, SAVE :: NADVYRV   ! advection along Y
 INTEGER, SAVE :: NADVZRV   ! advection along Z 
 INTEGER, SAVE :: NFRCRV    ! forcing
+INTEGER, SAVE :: NNUDRV    ! nudging
 INTEGER, SAVE :: NDIFRV    ! numerical diffusion
 INTEGER, SAVE :: NRELRV    ! relaxation
 INTEGER, SAVE :: NDCONVRV  ! Deep CONVection
@@ -335,6 +342,7 @@ INTEGER, SAVE :: NBERFIRC   ! BERgeron-FIndeisen gth. ICE3
 INTEGER, SAVE :: NCDEPIRC   ! Cond./DEPosition on ice ICE3
 INTEGER, SAVE :: NHENURC    ! CCN Activation C2R2
 INTEGER, SAVE :: NSEDIRC    ! sedimentation  C2R2
+INTEGER, SAVE :: NWETHRC    ! wet growth of hail
 !
 !      Allowed processes for the budget of moist variable RRR (rain water)
 !
@@ -361,6 +369,8 @@ INTEGER, SAVE :: NCFRZRR    ! Conversion FReeZing     ICE3
 INTEGER, SAVE :: NWETGRR    ! WET Growth of graupel   ICE3
 INTEGER, SAVE :: NDRYGRR    ! DRY Growth of graupel   ICE3
 INTEGER, SAVE :: NGMLTRR    ! Graupel MeLTing         ICE3
+INTEGER, SAVE :: NWETHRR    ! wet growth of hail      ICE4
+INTEGER, SAVE :: NHMLTRR    ! melting of hail         ICE4
 !
 !      Allowed processes for the budget of moist variable RRI (ice)
 !
@@ -391,6 +401,7 @@ INTEGER, SAVE :: NDRYGRI    ! DRY Growth of graupel   ICE3
 INTEGER, SAVE :: NIMLTRI    ! Ice MeLTing             ICE3
 INTEGER, SAVE :: NBERFIRI   ! BERgeron-FIndeisen gth. ICE3
 INTEGER, SAVE :: NCDEPIRI   ! Cond./DEPosition on ice ICE3
+INTEGER, SAVE :: NWETHRI    ! wet growth of hail      ICE4
 !
 !      Allowed processes for the budget of moist variable RRS (snow)
 !
@@ -416,6 +427,7 @@ INTEGER, SAVE :: NACCRS     ! ACCretion of rainwater  ICE3
 INTEGER, SAVE :: NCMELRS    ! Conversion MeLTing      ICE3
 INTEGER, SAVE :: NWETGRS    ! WET Growth of graupel   ICE3
 INTEGER, SAVE :: NDRYGRS    ! DRY Growth of graupel   ICE3
+INTEGER, SAVE :: NWETHRS    ! wet growth of hail      ICE4
 !
 !      Allowed processes for the budget of moist variable RRG (graupel)
 !
@@ -442,6 +454,7 @@ INTEGER, SAVE :: NCFRZRG    ! Conversion FReeZing     ICE3
 INTEGER, SAVE :: NWETGRG    ! WET Growth of graupel   ICE3
 INTEGER, SAVE :: NDRYGRG    ! DRY Growth of graupel   ICE3
 INTEGER, SAVE :: NGMLTRG    ! Graupel MeLTing         ICE3
+INTEGER, SAVE :: NWETHRG    ! wet growth of hail      ICE4
 !
 !      Allowed processes for the budget of moist variable RRH (hail)
 !
@@ -457,7 +470,11 @@ INTEGER, SAVE :: NADVZRH    ! advection along Z
 INTEGER, SAVE :: NFRCRH     ! forcing
 INTEGER, SAVE :: NDIFRH     ! numerical diffusion
 INTEGER, SAVE :: NRELRH     ! relaxation
-INTEGER, SAVE :: NNEGARH    ! negative correction                            
+INTEGER, SAVE :: NNEGARH    ! negative correction 
+INTEGER, SAVE :: NSEDIRH    ! sedimentation
+INTEGER, SAVE :: NWETGRH    ! wet growth of graupel
+INTEGER, SAVE :: NWETHRH    ! wet growth of hail
+INTEGER, SAVE :: NHMLTRH    ! melting                           
 !
 ! Courant namelist: NAM_BURSV
 !

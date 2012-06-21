@@ -320,7 +320,6 @@ PLES_ROOF(:) = PLESNOW_ROOF(:) * PDN_ROOF(:)
 !
 PUSTAR_TOWN(:) = SQRT(  (PCD(:)*PVMOD(:)*PPEW_B_COEF(:))/                 &
                         (1.0-PRHOA(:)*PCD(:)*PVMOD(:)*PPEW_A_COEF(:))     )
-!
 !-------------------------------------------------------------------------------
 !
 !*     14.     Averaged fluxes

@@ -172,6 +172,9 @@ elseif(subtype == 206) then
 elseif(subtype == 137) then
   kel=720
   subsets_to_pack=125
+elseif(subtype == 139) then
+  kel=200
+  subsets_to_pack=30
 elseif(subtype == 57) then
   kel=1400
   subsets_to_pack=60
@@ -192,9 +195,9 @@ icval=0
 
 !     check if number of rows in scatt and scatt_body table are the same
 
-if( subtype == 122 ) then
-  if( nrows_scatt /= nrows_scatt_body ) then
-    print*,'Number of rows in scatt tabale and scatt_body table differ.'
+if( subtype == 122 .or. subtype == 139 ) then
+  if( 2*nrows_scatt /= nrows_scatt_body ) then
+    print*,'Number of rows in scatt table and scatt_body table do not match.'
     print*,'nrows_scatt=',nrows_scatt, ' nrows_scatt_body=',nrows_scatt_body
     call exit(2)
   ENDIF
@@ -235,7 +238,7 @@ do jhdr=1,nrows_hdr
       call bexit(2)
     ENDIF
 
-    if(subtype == 206) then
+    if(subtype == 206 ) then
       kel=kelem
       if(ksup(6) > 1) then
         kel=kvals/ksup(6)
@@ -315,7 +318,7 @@ do jhdr=1,nrows_hdr
         jj=jj+1
         ktdlst(ktdlen+jj)= 010003
       ENDIF
-      if(subtype == 122 ) then
+      if(subtype == 122 .or.subtype == 139 ) then
         jj=jj+1
         ktdlst(ktdlen+jj)=001031
         jj=jj+1
@@ -346,9 +349,9 @@ do jhdr=1,nrows_hdr
         ktdlst(ktdlen+jj)=033225
       elseif(subtype == 65 .or. subtype == 75 ) then
         ktdlst(ktdlen+jj)=033227
-      elseif(subtype == 122) then
+      elseif(subtype == 122 .or. subtype == 139) then
         ktdlst(ktdlen+jj)=033229
-      elseif(subtype == 137) then
+      elseif(subtype == 137 ) then
         ktdlst(ktdlen+jj)=033229
       elseif(subtype >=21 .and. subtype <=23 ) then
         ktdlst(ktdlen+jj)=033224
@@ -447,20 +450,21 @@ do jhdr=1,nrows_hdr
     jjj=jjj+1
     value(ktdexl+jjj+iptsub)=atovs_pred(jhdr,i_predictor_16)
   ENDIF
-  if(subtype == 122 ) then
+  if(subtype == 122 .or. subtype == 139 ) then
     jjj=jjj+1
     value(ktdexl+jjj+iptsub)=98.0_JPRB
     jjj=jjj+1
     value(ktdexl+jjj+iptsub)=100.0_JPRB
     jjj=jjj+1
-    value(ktdexl+jjj+iptsub)=scatt_body(jhdr,m_invresid_1)    ! backscatter distance
+    value(ktdexl+jjj+iptsub)=scatt_body(2*jhdr-1,m_invresid)  ! first  backscatter distance
     jjj=jjj+1
-    value(ktdexl+jjj+iptsub)=scatt_body(jhdr,m_invresid_2)    ! backscatter distance
+    value(ktdexl+jjj+iptsub)=scatt_body(2*jhdr,m_invresid)    ! second backscatter distance
     jjj=jjj+1
     value(ktdexl+jjj+iptsub)=scatt(jhdr,l_prodflag)           ! prescat product confidence
     jjj=jjj+1
-    value(ktdexl+jjj+iptsub)=scatt_body(jhdr,m_dirskill)           ! directional skill
+    value(ktdexl+jjj+iptsub)=scatt_body(2*jhdr,m_dirskill)    ! directional skill
   ENDIF
+
   jjj=jjj+1
   value(ktdexl+jjj+iptsub)=98.0_JPRB
   jjj=jjj+1
@@ -537,8 +541,9 @@ do jhdr=1,nrows_hdr
        
     key(:)=0
     key(1)=52
-    key(2)=rdbtype               ! RDB type
+    key(2)=rdbtype        ! RDB type
     key(3)=sec1(7)        ! bufr subtype
+
 
     call bucrkey(kel,ktdexp,sup,sec1,sec3,key,value,cval,ierr)
     if(ierr /= 0) then

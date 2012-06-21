@@ -24,7 +24,6 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPNH
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMSIMPHL, ONLY : LSIMPH
 
-#ifdef DOC
 !**** *CPG_ZERO_AD* - Adjoint grid point calculations.
 !                     Set to zero some sensitivities.
 
@@ -82,9 +81,10 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !     --------------
 !        Original : 12-Jul-2004
 !        K. Yessad: 10-Apr-2006 Move some zeroing from CPG_END_AD.
+!        S. Ivatek-S: 17-Apr-2007 Over dimensioning of PGPNH to NFGPNH+1,
+!                           boundary checking problem if NFGPNH=0 bf
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -137,7 +137,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRRED0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHL(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHM(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWW0(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH(NPROMA,NFGPNH)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH(NPROMA,NFGPNH+1)
 CHARACTER(LEN=11) ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
@@ -199,9 +199,9 @@ IF (LNHDYN) THEN
   PGRAWM(KST:KEND,0:NFLEVG)=0.0_JPRB
   PLHU0(KST:KEND,0:NFLEVG)=0.0_JPRB
   PLHV0(KST:KEND,0:NFLEVG)=0.0_JPRB
-  IF (NFGPNH > 0) PGPNH(KST:KEND,1:NFGPNH)=0.0_JPRB
 ENDIF
 
+PGPNH(KST:KEND,1:NFGPNH+1)=0.0_JPRB
 PRE0L(KST:KEND)=0.0_JPRB
 PRE0M(KST:KEND)=0.0_JPRB
 

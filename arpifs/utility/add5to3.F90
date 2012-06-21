@@ -19,19 +19,35 @@ SUBROUTINE ADD5TO3
 !        C. Fischer 00-06-20: add mean wind for LAM
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-
-USE PARKIND1  ,ONLY : JPRB
+!        P.Brousseau   09-May-2007 spectral Jb fields but model state in grid point space
+USE PARKIND1  ,ONLY : JPRB, JPIM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFD2D
+USE YOMDIM   , ONLY : NFD2D,  NFLEVG, NPROMA, NGPBLKS,NS3D
 USE YOMMP    , ONLY : NPSP
 USE YOMSP    , ONLY : SPA2     ,SP5A2    ,SPVOR    ,SPDIV    ,&
  & SP5VOR   ,SP5DIV   ,SPT      ,SPGFL   ,&
  & SP5T     ,SP5GFL   ,SPA1     ,SP5A1  
 USE YOMCT0   , ONLY : LELAM
+USE TRAJECTORY, ONLY: GET_TRAJ_GRID
+USE YOMGFL   , ONLY : GFL
+USE YOM_YGFL , ONLY : YGFL ,YGFLC    ,YQ
+USE YOMGMV   , ONLY : YT5
+USE YOMCVA   , ONLY : NVA3D
+USE GRIDPOINT_FIELDS
+USE SPECTRAL_FIELDS
+USE YOMLUN   , ONLY : NULOUT
+USE YOMGEM   , ONLY : NGPTOT
 
 IMPLICIT NONE
+INTEGER(KIND=JPIM) :: ISTEP0
+REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+
+
 !     ------------------------------------------------------------------
 
 !*    1.    ADD SP5Ax to SPAx.
@@ -42,6 +58,24 @@ SPVOR(:,:) = SPVOR(:,:) + SP5VOR(:,:)
 SPDIV(:,:) = SPDIV(:,:) + SP5DIV(:,:)
 SPT(:,:)   = SPT(:,:)   + SP5T(:,:)
 SPGFL(:,:,:)   = SPGFL(:,:,:)   + SP5GFL(:,:,:)
+
+
+! If humidity Jb field is spectral but model state is in grid point space
+! Get initial time grid point trajectory and add to delta values
+IF ((NS3D<NVA3D) .AND. (YQ%LGP)) THEN
+  ALLOCATE (ZGMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
+  ALLOCATE (ZGMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
+  ALLOCATE (ZGFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
+  ZGMV5=0._JPRB
+  ZGMV5S=0._JPRB
+  ZGFL5=0._JPRB
+  ISTEP0=0
+  CALL GET_TRAJ_GRID(ZGMV5,ZGMV5S,ZGFL5,ISTEP0)
+  GFL(:,:,YQ%MP,:)=GFL(:,:,YQ%MP,:)+ZGFL5(:,:,YQ%MP,:)
+  DEALLOCATE(ZGMV5)
+  DEALLOCATE(ZGMV5S)
+  DEALLOCATE(ZGFL5)
+ENDIF
 
 IF(NPSP == 1) SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) + SP5A2(:,1:NFD2D)
 

@@ -27,7 +27,8 @@ USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
  & LADJCLD  ,LAUTONEB ,LSSD     ,LCVPPKF  ,LECTFL ,&
  & LPHSPSH  ,LSMNIMBT ,LSMGCDEV ,LXRCDEV  ,NDIFFNEB ,&
  & LSMTPS   ,NSMTBOT   , &
- & NSMDNEB  ,NPRAG    ,NPRAC    ,NPRRI    ,LSTRAPRO, LNEWSTAT
+ & NSMDNEB  ,NPRAG    ,NPRAC    ,NPRRI    ,LSTRAPRO, LNEWSTAT, &
+ & LNEBECT  ,LEDMF    ,LMLH     ,LNODIFQC
 USE YOMARPHY , ONLY : LMPA    ,LMICRO   ,LTURB    ,&
  & LMSE  ,LKFBCONV ,LKFBD    ,LKFBS    ,LUSECHEM ,&
  & LORILAM  ,LRDUST, LBUFLUX ,CCOUPLING 
@@ -181,6 +182,9 @@ USE YOMCOAPHY   , ONLY : NPHYINT
 !                    LSTRAPRO,LNEWSTAT ; removed duplicity in LPBLE
 !        JJMorcrette 20060721 MODIS albedo
 !        R. Brozkova: 20070219   : Cleaning cond./evap. switches.
+!        E. Bazile :  20070510   : New logical LNEBECT, LEDMF
+!        Modified by A.Alias : 2007/03 LMLH/LNODIFQC added 
+!                              P. Marquet : ACNEBR,ACDIFUS
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -217,6 +221,9 @@ IF (LHOOK) CALL DR_HOOK('SU0PHY',0,ZHOOK_HANDLE)
 !*       1.    Set default values.
 !              -------------------
 
+LECO2DIU=.FALSE.
+LEO3CH=.FALSE.
+
 !*       1.1.1 Set default values for Meteo-France physics
 !              -------------------------------------------
 
@@ -231,6 +238,7 @@ LCVCAS=.FALSE.
 LCVLIS=.FALSE.
 LCVPP=.FALSE.
 LCVPPKF=.FALSE.
+LEDMF=.FALSE.
 LCVDD=.FALSE.
 LHUNEG=.TRUE.
 LNEIGE=.TRUE.
@@ -268,6 +276,7 @@ LNEBCO=.FALSE.
 LNEBN=.FALSE.
 LNEBNXR=.FALSE.
 LNEBR=.FALSE.
+LNEBECT=.FALSE.
 LQXRTGH=.FALSE.
 LHUCN=.FALSE.
 LOZONE=.FALSE.
@@ -368,6 +377,9 @@ LNEBGY=.FALSE.
 LBCCOND=.FALSE.
 
 LCVRAV3=.FALSE.
+
+LMLH=.FALSE.
+LNODIFQC=.FALSE.
 
 !*    1.1.2  Set default values for simplified physical parametrization
 !            of Meteo-France
@@ -523,8 +535,6 @@ IF (LECMWF) THEN
   LERADS=.TRUE.
   LESICE=.TRUE.
   LEDCLD=.TRUE.
-  LEO3CH=.FALSE.
-  LECO2DIU=.FALSE.
   LEMETHOX=.TRUE.
   IF(NCONF == 1) THEN
     LEPHYS=.TRUE.
@@ -837,7 +847,7 @@ ENDIF
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY '')')
 WRITE(UNIT=KULOUT,FMT='('' LMPHYS= '',L5,'' LREASUR = '',L5)')LMPHYS,LREASUR
 WRITE(UNIT=KULOUT,FMT='('' LCONDWT='',L5,'' LCVPP = '',L5,&
- & '' LCVPPKF = '',L5,&
+ & '' LCVPPKF = '',L5,'' LEDMF = '',L5,&
  & '' LNEIGE = '',L5,'' LRNUMX = '',L5,'' LCLSATUR = '',L5,'' LHUNEG = '',L5,&
  & '' LVOIGT = '',L5,'' LVFULL = '',L5,&
  & '' L2PHYS = '',L5,&
@@ -851,7 +861,7 @@ WRITE(UNIT=KULOUT,FMT='('' LCONDWT='',L5,'' LCVPP = '',L5,&
  & '' LECT = '',L5,'' LECTFL = '',L5,'' LPBLE = '',L5,'' LCVPGY= '',L5, &
  & '' LPTKE= '',L5,'' L3MT= '',L5 &
  & )')&
- & LCONDWT,LCVPP,LCVPPKF,LNEIGE,LRNUMX,LCLSATUR,LHUNEG,LVOIGT,LVFULL,L2PHYS,LCVDD,&
+ & LCONDWT,LCVPP,LCVPPKF,LEDMF,LNEIGE,LRNUMX,LCLSATUR,LHUNEG,LVOIGT,LVFULL,L2PHYS,LCVDD,&
  & LCAPE,LCVLIS,LCVCAS,LO3ABC,LAEROSEA,LAEROLAN,LAEROSOO, &
  & LAERODES,LAEROVOL,LAEROSUL,LRELAXT,LRELAXW,LSLC,LRRGUST,LNEWD,LGLT,&
  & LDIFCONS,LECT,LECTFL,LPBLE,LCVPGY,LPTKE,L3MT 
@@ -859,7 +869,7 @@ WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 ,'' LFPCOR = '',L5&
  & ,'' LNOIAS = '',L5 &
  & ,'' LGWD = '',L5,'' LHMTO = '',L5,'' LRAY = '',L5 &
  & ,'' LSFHYD = '',L5,'' LSTRA = '',L5,'' LTHERMO = '',L5,/&
- & ,'' LVDIF = '',L5,'' LNEBCO = '',L5,/&
+ & ,'' LVDIF = '',L5,'' LNEBCO = '',L5,'' LNEBECT = '',L5,/&
  & ,'' LRRMES = '',L5,'' LOZONE = '',L5,'' LNEBR = '',L5,/&
  & ,'' LSNV = '',L5,'' LSOLV = '',L5,'' LFGEL = '',L5,/&
  & ,'' LVGSN ='',L5,/&
@@ -870,7 +880,7 @@ WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 ,'' LFPCOR = '',L5&
  & ,'' LRTPP = '',L5,'' LRTDL = '',L5,'' LRAYPL = '',L5 &
  & )')&
  & LCVRA,LFPCOR,LNOIAS,LGWD,LHMTO,LRAY,LSFHYD,LSTRA,LTHERMO,LVDIF,LNEBCO,&
- & LRRMES,LOZONE,LNEBR,LSNV,LSOLV,LFGEL,LVGSN,&
+ & LNEBECT,LRRMES,LOZONE,LNEBR,LSNV,LSOLV,LFGEL,LVGSN,&
  & LNEBN,LNEBNXR,LQXRTGH,LSTRAS,LHUCN,LGWDC,&
  & LRAYFM,LRAYFM15,LRAYLU,LREWS,&
  & LRPROX,LRMIX,LRSTAB,LRAUTOEV,LRTPP,LRTDL,LRAYPL
@@ -883,11 +893,14 @@ WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - - -'')')
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY'')')
 WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - - -'')')
 WRITE(UNIT=KULOUT,FMT='(&
- & '' LECT    = '',L5,'' LAJUCV  = '',L5,/, &
+ & '' LAJUCV  = '',L5,/, &
  & '' LCVRAV3 = '',L5, &
  & '' LNEBGR  = '',L5,'' LNEBGY  = '',L5,'' LBCCOND = '',L5 &
- & )') LECT,    LAJUCV,  &
+ & )') LAJUCV,  &
  & LCVRAV3, LNEBGR, LNEBGY, LBCCOND
+WRITE(UNIT=KULOUT,FMT='(&
+ & '' LMLH    = '',L5,'' LNODIFQC= '',L5 &
+ & )') LMLH, LNODIFQC
 
 WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - -'')')
 WRITE(UNIT=KULOUT,FMT='('' MICROPHYSICS KEY '')')
@@ -985,8 +998,8 @@ WRITE(UNIT=KULOUT,FMT='('' LEPHYS = '',L5, &
 WRITE(NULOUT,'("RCLDTOPP=",F10.2)') RCLDTOPP
 WRITE(UNIT=KULOUT,FMT='('' LEDCLD = '',L5,'' LEGWDG = '',L5 &
  & ,'' LEOZOC = '',L5,'' LEQNGT = '',L5 &
- & ,'' LEO3CH = '',L5)')&
- & LEDCLD,LEGWDG,LEOZOC,LEQNGT,LEO3CH  
+ & ,'' LEO3CH = '',L5,'' LECO2DIU = '',L5)')&
+ & LEDCLD,LEGWDG,LEOZOC,LEQNGT,LEO3CH,LECO2DIU 
 WRITE(UNIT=KULOUT,FMT='('' LERADI = '',L5 &
  & ,'' LESHCV = '',L5,'' LESURF = '',L5,'' LEVDIF = '',L5 &
  & ,'' LEOCWA = '',L5,'' LEOCCO = '',L5,'' LEOCSA = '',L5 &

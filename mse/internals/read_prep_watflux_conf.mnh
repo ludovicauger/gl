@@ -91,7 +91,7 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_WATFLUX)
 !
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
-CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE',   CTYPE,   '      ','GRIB  ','MESONH')
+CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE',   CTYPE,   '      ','GRIB  ','MESONH','ASCII ')
 !-------------------------------------------------------------------------------
 !
 !* choice of input file

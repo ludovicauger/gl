@@ -1,6 +1,18 @@
 !     ######spl
-!option! -Nv -NO
-MODULE MODE_DUSTOPT
+         MODULE MODE_DUSTOPT
+!        ###################
+!
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!    AUTHOR
+!!    ------
+!!      Alf Grini (CNRM/GMEI)
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
 
   IMPLICIT NONE
   PUBLIC
@@ -9,7 +21,6 @@ MODULE MODE_DUSTOPT
 CONTAINS
   
   !****************************************************
-!option! -Nv -NO
   SUBROUTINE DUSTOPT_GET(     &
        PSVT                   & !I [moments/molec_{air}] Transported moments of dust
        ,PZZ                   & !I [m] height of layers
@@ -23,7 +34,7 @@ CONTAINS
     
 
     USE MODE_DUST_PSD   !Conversion procedures from moments to radius, ,number, mass and sigma
-    USE MODD_DUST, ONLY : JPMODE_DST
+    USE MODD_DUST, ONLY : NMODE_DST
     IMPLICIT NONE
     
     !INPUT
@@ -40,9 +51,9 @@ CONTAINS
     REAL, DIMENSION(:,:,:), INTENT(OUT)      :: PTAU550     !O [-] opt.depth at 550nm for all dust layer
 
     !LOCAL VARIABLES
-    REAL, DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3), JPMODE_DST) :: ZMASS         ![kg/m3] mass of one dust mode
-    REAL, DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3), JPMODE_DST) :: ZRADIUS       ![um] number median radius of one dust mode
-    REAL, DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3), JPMODE_DST) :: ZSIGMA        ![-] dispersion coefficient one dust mode
+    REAL, DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3), NMODE_DST) :: ZMASS         ![kg/m3] mass of one dust mode
+    REAL, DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3), NMODE_DST) :: ZRADIUS       ![um] number median radius of one dust mode
+    REAL, DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3), NMODE_DST) :: ZSIGMA        ![-] dispersion coefficient one dust mode
     REAL, ALLOCATABLE, DIMENSION(:,:,:,:)                   :: ZTAU550_MDE   ![-] opt.depth 550nm one mode
     REAL, ALLOCATABLE, DIMENSION(:,:,:,:,:)                 :: ZTAU_WVL_MDE  ![-] opt.depth @ wvl, one mode
     REAL, ALLOCATABLE, DIMENSION(:,:,:,:,:)                 :: ZPIZA_WVL_MDE ![-] single scattering albedo @ wvl, one mode
@@ -50,10 +61,10 @@ CONTAINS
     INTEGER                                                 :: JMDE        ![idx] counter for modes
     INTEGER                                                 :: JWVL        ![idx] counter for wavelengths
     !Allocate arrays which size depend on number of modes
-    ALLOCATE(ZTAU550_MDE(SIZE(PTAU550,1),SIZE(PTAU550,2),SIZE(PTAU550,3),JPMODE_DST)) 
-    ALLOCATE(ZTAU_WVL_MDE(SIZE(PTAU550,1),SIZE(PTAU550,2),SIZE(PTAU550,3),KSWB,JPMODE_DST))
-    ALLOCATE(ZPIZA_WVL_MDE(SIZE(PTAU550,1),SIZE(PTAU550,2),SIZE(PTAU550,3),KSWB,JPMODE_DST))
-    ALLOCATE(ZCGA_WVL_MDE(SIZE(PTAU550,1),SIZE(PTAU550,2),SIZE(PTAU550,3),KSWB,JPMODE_DST))
+    ALLOCATE(ZTAU550_MDE(SIZE(PTAU550,1),SIZE(PTAU550,2),SIZE(PTAU550,3),NMODE_DST)) 
+    ALLOCATE(ZTAU_WVL_MDE(SIZE(PTAU550,1),SIZE(PTAU550,2),SIZE(PTAU550,3),KSWB,NMODE_DST))
+    ALLOCATE(ZPIZA_WVL_MDE(SIZE(PTAU550,1),SIZE(PTAU550,2),SIZE(PTAU550,3),KSWB,NMODE_DST))
+    ALLOCATE(ZCGA_WVL_MDE(SIZE(PTAU550,1),SIZE(PTAU550,2),SIZE(PTAU550,3),KSWB,NMODE_DST))
     
        
     CALL PPP2DUST(     &
@@ -64,7 +75,7 @@ CONTAINS
          ,PMASS3D=ZMASS                         & !O [kg/m3] mass of dust
          )
        
-    DO JMDE=1,JPMODE_DST
+    DO JMDE=1,NMODE_DST
        !Get dust optical properties from look up tables
        CALL DUSTOPT_LKT(                     &
             ZRADIUS(:,:,:,JMDE)                   &  !I [um] number median radius for current mode
@@ -83,7 +94,7 @@ CONTAINS
     PTAU550(:,:,:)=0.d0
     
     !Get total at 550 nm from all modes 
-    DO JMDE=1,JPMODE_DST
+    DO JMDE=1,NMODE_DST
        PTAU550(:,:,:) =        &        !Dust optical depth at 550 nm for all dust
             PTAU550(:,:,:)     &        !Dust optical depth at 550 nm for all dust
             + ZTAU550_MDE(:,:,:,JMDE)   !Optical depth for one mode at 550 nm      
@@ -96,7 +107,7 @@ CONTAINS
 
 
     !Find the numerator in the expression for the average of the optical properties   
-    DO JMDE=1,JPMODE_DST             !Number of modes
+    DO JMDE=1,NMODE_DST             !Number of modes
        DO JWVL=1,KSWB                    !Number of SW wavelengths
 
           !Get sum of optical depth from all modes at wvl
@@ -157,7 +168,6 @@ CONTAINS
 
   !*****************************************************************
 
-!option! -Nv -NO
   SUBROUTINE DUSTOPT_LKT(              &
         PRG                            & !I [um] number median radius of aerosol mode
        ,PSIGMA                         & !I [-] lognormal dispersion coefficient
@@ -283,7 +293,6 @@ CONTAINS
   END SUBROUTINE DUSTOPT_LKT
 
   !***************************************************************************
-!option! -Nv -NO
   SUBROUTINE DUST_OPT_LKT_SET1()
 
     !Purpose: Read the look up tables for dust optical properties
@@ -1298,7 +1307,6 @@ END SUBROUTINE DUST_OPT_LKT_SET1
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET2()
 
   USE MODD_DUST_OPT_LKT
@@ -2309,7 +2317,6 @@ END SUBROUTINE DUST_OPT_LKT_SET2
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET3()
 
   USE MODD_DUST_OPT_LKT
@@ -3320,7 +3327,6 @@ END SUBROUTINE DUST_OPT_LKT_SET3
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET4()
 
   USE MODD_DUST_OPT_LKT
@@ -4332,7 +4338,6 @@ END SUBROUTINE DUST_OPT_LKT_SET4
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET5()
 
   USE MODD_DUST_OPT_LKT
@@ -5343,7 +5348,6 @@ END SUBROUTINE DUST_OPT_LKT_SET5
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET6()
 
   USE MODD_DUST_OPT_LKT
@@ -6354,7 +6358,6 @@ END SUBROUTINE DUST_OPT_LKT_SET6
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET7()
 
   USE MODD_DUST_OPT_LKT
@@ -7365,7 +7368,6 @@ XEXT_COEFF_550_LKT(70,20)=12.598000 !rg=2.60978 sigma=2.95 wvl=0.55
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET8()
 
   USE MODD_DUST_OPT_LKT
@@ -8376,7 +8378,6 @@ END SUBROUTINE DUST_OPT_LKT_SET8
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET9()
 
   USE MODD_DUST_OPT_LKT
@@ -9387,7 +9388,6 @@ END SUBROUTINE DUST_OPT_LKT_SET9
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET10()
 
   USE MODD_DUST_OPT_LKT

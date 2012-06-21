@@ -37,7 +37,10 @@ TYPE DIAG_WATFLUX_t
   REAL    :: XDIAG_TSTEP  ! time step for diagnostics writing
 !
   INTEGER :: N2M          ! flag for 2 meters (and 10 meters) quantities
+  LOGICAL :: L2M_MIN_ZS   ! flag for 2 meters quantities evaluated on
+!                         ! the minimum orographyy of the grid      
   LOGICAL :: LSURF_BUDGET ! flag for surface energy budget
+  LOGICAL :: LRAD_BUDGET  ! flag for radiative energy budget      
   LOGICAL :: LCOEF        ! flag for transfer coefficients
   LOGICAL :: LSURF_VARS   ! flag for surface variables
 !
@@ -76,7 +79,9 @@ TYPE(DIAG_WATFLUX_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: DIAG_WATFLUX_MODEL
 
 REAL, POINTER :: XDIAG_TSTEP=>NULL()
 INTEGER, POINTER :: N2M=>NULL()
+LOGICAL, POINTER :: L2M_MIN_ZS=>NULL()
 LOGICAL, POINTER :: LSURF_BUDGET=>NULL()
+LOGICAL, POINTER :: LRAD_BUDGET=>NULL()
 LOGICAL, POINTER :: LCOEF=>NULL()
 LOGICAL, POINTER :: LSURF_VARS=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XRI=>NULL()
@@ -138,7 +143,9 @@ DIAG_WATFLUX_MODEL(KFROM)%XFMV=>XFMV
 ! Current model is set to model KTO
 XDIAG_TSTEP=>DIAG_WATFLUX_MODEL(KTO)%XDIAG_TSTEP
 N2M=>DIAG_WATFLUX_MODEL(KTO)%N2M
+L2M_MIN_ZS=>DIAG_WATFLUX_MODEL(KTO)%L2M_MIN_ZS
 LSURF_BUDGET=>DIAG_WATFLUX_MODEL(KTO)%LSURF_BUDGET
+LRAD_BUDGET=>DIAG_WATFLUX_MODEL(KTO)%LRAD_BUDGET
 LCOEF=>DIAG_WATFLUX_MODEL(KTO)%LCOEF
 LSURF_VARS=>DIAG_WATFLUX_MODEL(KTO)%LSURF_VARS
 XRI=>DIAG_WATFLUX_MODEL(KTO)%XRI

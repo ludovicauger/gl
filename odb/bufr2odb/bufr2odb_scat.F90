@@ -546,7 +546,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   if( i == 1 ) then
 
     i_001007=0
-    i_001012=0
+    i_001012=0  ! satellite track
     i_004001=0
     i_004002=0
     i_004003=0
@@ -1701,10 +1701,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
 !     SCATT table
 
-
-  scatt(iobs,idx_scatt%l_track)        =vals(i_001012)
   scatt(iobs,idx_scatt%l_cellno)       =-nvind
-  scatt(iobs,idx_scatt%l_uwi_esa_1)    =vals(i_021197)
+  scatt(iobs,idx_scatt%l_wvc_qf)       =vals(i_021197)
   scatt(iobs,idx_scatt%l_scatt_body)   = scatt_body_offset
   scatt(iobs,idx_scatt%l_scatt_body+1) = 1
 

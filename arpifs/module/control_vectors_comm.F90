@@ -744,6 +744,8 @@ INTEGER(KIND=JPIM), INTENT(OUT) :: klen(NPROC)
 
 TYPE(SPECTRAL_FIELD) :: ylsp
 INTEGER(KIND=JPIM) :: jp,ja,jb,ia,ib,ispec2,jm,im,ilen,jscale,imylen
+INTEGER(KIND=JPIM) :: ITEMP
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
@@ -759,17 +761,19 @@ DO jp=1,NPROC
       if (ydcv%nscales==NSCALES) then
         klen(jp) = NPROMA*(NFLEVG*ydcv%ns3d+ydcv%ns2d)*SUM((NGPTOTL(:,ia,ib)+NPROMA-1)/NPROMA)
       else
+        ITEMP=3+NSCALES-ydcv%nscales
         klen(jp) = NPROMA*(NFLEVG*ydcv%ns3d+ydcv%ns2d) &
                 & *( 2*((NGPTOTL(2+NSCALES-ydcv%nscales,ia,ib)+NPROMA-1)/NPROMA)      &
-                &   +SUM((NGPTOTL(3+NSCALES-ydcv%nscales:,ia,ib)+NPROMA-1)/NPROMA))
+                &   +SUM((NGPTOTL(ITEMP:,ia,ib)+NPROMA-1)/NPROMA))
       endif
 
       IF (jp==MYPROC) THEN
         if (ydcv%nscales==NSCALES) then
           imylen = nproma*(nflevg*ydcv%ns3d+ydcv%ns2d)*sum(NBLOCKSL(:))
         else
+          ITEMP=3+NSCALES-ydcv%nscales
           imylen = nproma*(nflevg*ydcv%ns3d+ydcv%ns2d) &
-                & *(2*nblocksl(2+NSCALES-ydcv%nscales)+sum(nblocksl(3+NSCALES-ydcv%nscales:)))
+                & *(2*nblocksl(2+NSCALES-ydcv%nscales)+sum(nblocksl(ITEMP:)))
         endif
         IF (klen(jp)/=imylen) THEN
           WRITE (NULOUT,*) 'GET_CVLENGTHS: Error calculating initicv lengths'

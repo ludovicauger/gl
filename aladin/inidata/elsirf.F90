@@ -53,6 +53,7 @@ SUBROUTINE ELSIRF(KFIC,LDFIRST)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev   21-Feb-2006 Changed call to SUSPEC
 !        A.Bogatchev   20-Oct-2006 replaced NGP wtih  NSURFL
+!        Modified : A. Alias  07-03 Mass correction in ALADIN
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,7 +63,7 @@ USE YEMOP    , ONLY : CEFNLSH
 USE YOMSP    , ONLY : SPOR ,SPA3 ,SPA2, SPA1
 USE YOMPHY   , ONLY : LREASUR
 USE YOMCT0   , ONLY : NCONF    ,LFPART2  ,LSPRT    ,LFBDAP,&
- & LNHDYN  
+ & LNHDYN   ,NFRCORM  
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
 USE SURFACE_FIELDS   , ONLY : NSURFL
@@ -88,6 +89,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 
+#include "cormass3a.intfb.h"
 #include "especrt.intfb.h"
 #include "specfitadm.intfb.h"
 #include "spnh_conv_nhvar.intfb.h"
@@ -136,6 +138,9 @@ IF (KFIC /= 8.OR.NCONF /= 701) THEN
   ENDIF
   LLINOR=.TRUE.
   CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=IFILE,LDINOR=LLINOR,LDSPOR=LLSPOR)
+  IF(NFRCORM /= 0) THEN
+     CALL CORMASS3A
+  ENDIF
 ENDIF
 
 !*    2. Read gridpoint fields :

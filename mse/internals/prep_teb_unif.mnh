@@ -123,8 +123,6 @@ REAL               :: ZTI! internal temperature
 REAL, DIMENSION(1,2) :: ZT ! temperature profile
 REAL, DIMENSION(1,2) :: ZD ! normalized depth profile
 !
-INTEGER                       :: JL       ! loop counter
-!
 !-------------------------------------------------------------------------------------
 
 !* get surface temperature

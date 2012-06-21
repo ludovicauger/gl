@@ -43,7 +43,6 @@ USE YOMSC2   , ONLY : NSLWIDE
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 
-#ifdef DOC
 !**** *LAPINEATL* - semi-LAgrangian scheme:(Trajectory)
 !                                         (tangent-linear version)
 !                Interface subroutine for interpolations and lagrangian
@@ -191,7 +190,6 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !        K. Yessad     07-Sep-2005 Now calls directly LARCINATL.
 !        F. Vana       01-Jun-2006 LRPLANE=.T.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -255,9 +253,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO5(KPROMA,NFLEVG,NITMP)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA5(KPROMA,NFLEVG,NITMP)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI5(KPROMA,NFLEVG,NITMP)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLEV5(KPROMA,NFLEVG,NITMP)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF5(KPROMA,NFLEVG,NITMP)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF5(KPROMA,NFLEVG,NITMP)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWF5(KPROMA,NFLEVG,NITMP)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF5(KPROMA,NFLEVG,NITMP-1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF5(KPROMA,NFLEVG,NITMP-1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWF5(KPROMA,NFLEVG,NITMP-1)
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------

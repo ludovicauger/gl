@@ -65,6 +65,7 @@ SUBROUTINE WRRESF
 !        Modified : 22-June-2005 R. El Khatib Fix LFASTRES for MF
 !        JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
 !        M.Hamrud      01-Jul-2006  Revised surface fields
+!        R. El Khatib  10-Apr-2007  Fix again LFASTRES for CFU/XFU
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -107,7 +108,7 @@ USE YOMRADF  , ONLY : EMTD, TRSW, EMTC, TRSC, &
 USE YOE_TILE_PROP , ONLY : RUSTRTI, RVSTRTI, RAHFSTI, REVAPTI, RTSKTI
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMGMV   , ONLY : GMV,GMVS,YT0,YT9
-USE MPL_MODULE
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -665,32 +666,32 @@ IF (LCUMFU) THEN
     ENDIF
   ENDIF
 
-  DO JF=1,NFDCFU
-
 ! Send gridpoint field to processor 1
 ! To avoid the need for a full temporary copy of GFUBUF it
 ! is necessary to read GFUBUF for every field sent. I.e. the
 ! help array is dimensioned using NPROMA : ZGPAUX(NPROMA,NFDCFU)
 
-    IF( LFASTRES ) THEN
+  IF (LFASTRES) THEN
+
+    DO JSTGLO=1,NGPTOT,NPROMA
+      IST=1
+      IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+      CALL SC2RDG(GFUBUF,IPCT,JSTGLO,IST,IEND,ZGPAUX)
+      CALL PBWRITE(IUNIT,ZGPAUX,NPROMA*NFDCFU*NREALEN,IRET)
+      IF( IRET < 0 )THEN
+        CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - GFU')
+      ENDIF
+    ENDDO
+
+  ELSE
+
+    DO JF=1,NFDCFU
 
       DO JSTGLO=1,NGPTOT,NPROMA
         IST=1
         IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         CALL SC2RDG(GFUBUF,IPCT,JSTGLO,IST,IEND,ZGPAUX)
-        CALL PBWRITE(IUNIT,ZGPAUX,NPROMA*NFDCFU*NREALEN,IRET)
-        IF( IRET < 0 )THEN
-          CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - GFU')
-        ENDIF
-      ENDDO
-
-    ELSE
-
-      DO JSTGLO=1,NGPTOT,NPROMA
-        IST=1
-        IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-        CALL SC2RDG(GFUBUF,IPCT,JSTGLO,IST,IEND,ZGPAUX)
-      
+    
         DO J=IST,IEND
           ZREAL(J+JSTGLO-1)=ZGPAUX(J,JF)
         ENDDO
@@ -714,9 +715,9 @@ IF (LCUMFU) THEN
         CALL MPL_BARRIER(CDSTRING='WRRESF:')
       ENDIF
 
-    ENDIF
+    ENDDO
 
-  ENDDO
+  ENDIF
 
   IF( MYPROC == 1 .OR. LFASTRES )THEN
     CALL PBCLOSE(IUNIT,IRET)
@@ -742,32 +743,32 @@ IF (LXFU) THEN
     ENDIF
   ENDIF
 
-  DO JF=1,NFDXFU
-
 ! Send gridpoint field to processor 1
 ! To avoid the need for a full temporary copy of XFUBUF it
 ! is necessary to read XFUBUF for every field sent. I.e. the
 ! help array is dimensioned using NPROMA : ZGPAUX(NPROMA,NFDXFU)
 
-    IF( LFASTRES ) THEN
+  IF( LFASTRES ) THEN
+
+    DO JSTGLO=1,NGPTOT,NPROMA
+      IST=1
+      IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+      CALL SC2RDG(XFUBUF,IPCT,JSTGLO,IST,IEND,ZGPAUX)
+      CALL PBWRITE(IUNIT,ZGPAUX,NPROMA*NFDXFU*NREALEN,IRET)
+      IF( IRET < 0 )THEN
+        CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - XFU')
+      ENDIF
+    ENDDO
+
+  ELSE
+
+    DO JF=1,NFDXFU
 
       DO JSTGLO=1,NGPTOT,NPROMA
         IST=1
         IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         CALL SC2RDG(XFUBUF,IPCT,JSTGLO,IST,IEND,ZGPAUX)
-        CALL PBWRITE(IUNIT,ZGPAUX,NPROMA*NFDXFU*NREALEN,IRET)
-        IF( IRET < 0 )THEN
-          CALL ABOR1('WRRESF: PROBLEM IN PBWRITE - XFU')
-        ENDIF
-      ENDDO
-
-    ELSE
-
-      DO JSTGLO=1,NGPTOT,NPROMA
-        IST=1
-        IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-        CALL SC2RDG(XFUBUF,IPCT,JSTGLO,IST,IEND,ZGPAUX)
-      
+    
         DO J=IST,IEND
           ZREAL(J+JSTGLO-1)=ZGPAUX(J,JF)
         ENDDO
@@ -791,9 +792,9 @@ IF (LXFU) THEN
         CALL MPL_BARRIER(CDSTRING='WRRESF:')
       ENDIF
 
-    ENDIF
+    ENDDO
 
-  ENDDO
+  ENDIF
 
   IF( MYPROC == 1 .OR. LFASTRES )THEN
     CALL PBCLOSE(IUNIT,IRET)

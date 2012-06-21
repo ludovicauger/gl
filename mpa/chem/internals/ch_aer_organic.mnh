@@ -47,7 +47,7 @@ REAL, DIMENSION(SIZE(PCTOTA,1),NSP+NCARB+NSOA) :: ZDEL
 REAL, DIMENSION(SIZE(PCTOTA,1),NSP+NCARB+NSOA) :: ZDIFF
 REAL, DIMENSION(SIZE(PCTOTA,1)) :: ZL3DIFF
 REAL, DIMENSION(SIZE(PCTOTA,1)) :: ZLWC, ZRH
-REAL, DIMENSION(SIZE(PCTOTA,1)) :: ZPROTON
+REAL, DIMENSION(SIZE(PCTOTA,1)) :: ZPROTON, ZNEUTRAL
 REAL, DIMENSION(SIZE(PCTOTA,1)) :: ZPSAT, ZPKM, ZPKH2O
 INTEGER, SAVE :: ZZZ=0
 
@@ -80,5 +80,87 @@ INTEGER, SAVE :: ZZZ=0
 ! Option  flag to turn on type B oa module if == 1
 !          (type a is iterated, but no need to rerun type b)
 ! Compute relative humidity
+ZPKM(:) = 1E-3*PDENAIR(:) * 6.0221367E+23 / 28.9644
+ZPKH2O(:) = ZPKM(:)*1.6077*PRV(:)
+ZPSAT(:)=0.611*EXP(17.2694*(PTEMP(:)-273.16)/(PTEMP(:)-35.86))
+ZPSAT(:)=ZPSAT(:)*1000.
+ZRH(:)=(ZPKH2O(:)/(ZPKM(:)*1.6077))*PPRESSURE(:)/&
+     &(0.622+(ZPKH2O(:)/(ZPKM(:)*1.6077)))/ZPSAT(:)
+ZRH(:) = MIN(0.95, MAX(ZRH(:), .1)) ! until 0.95 thermodynamic code is not valid
+
+
+! Mass need to be positive
+ PCTOTA(:,:,:)= MAX (PCTOTA(:,:,:),1.E-40)
+ PCTOTG(:,:)  = MAX (PCTOTG(:,:),1.E-40)
+
+
+!******************************************************************
+! Calcul de la repartition des differentes especes entre les modes
+! pour pouvoir conserver celle ci apres l'equilibre chimique
+!******************************************************************
+
+ZTOT(:,:)=0.
+DO II=1,NSP+NCARB+NSOA
+  ZTOTNEW(:,II)=0.
+  ZTOT(:,II)=PCTOTA(:,II,1)+PCTOTA(:,II,2)
+  ZTOTG(:,II)=PCTOTG(:,II)
+ENDDO
+  ZTOTNEW(:,:) = ZTOT(:,:)
+
+ZLWC(:) = ZTOT(:,JP_AER_H2O)
+
+ZPROTON(:) = 1E-10
+
+! Neutralisation H2SO4 + NH3 => H2SO4NH3
+ZNEUTRAL(:) =  PCTOTA(:,JP_AER_SO4,1) / 98. - PCTOTA(:,JP_AER_NH3,1) / 17. + &
+               PCTOTA(:,JP_AER_SO4,2) / 98. - PCTOTA(:,JP_AER_NH3,2) / 17.
+
+WHERE (ZNEUTRAL(:) .GT. 0.)  ! SO4 > NH3 / excess of H2SO4 => SO4-- + 2*H+
+   ZNEUTRAL(:) = 2.*ZNEUTRAL(:)
+ENDWHERE
+
+
+WHERE(ZLWC(:) .GT. 1.E-20) 
+ZPROTON(:) = ZNEUTRAL(:) +  PCTOTA(:,JP_AER_NO3,1)/63. + PCTOTA(:,JP_AER_NO3,2)/63.
+ZPROTON(:) = 1E-10 + ZPROTON(:) / ZLWC(:)  ! proton concentration in mole / g water
+ENDWHERE
+ZPROTON(:) = MIN(MAX(ZPROTON(:), 1E-17),1E-4)
+
+IF (TRIM(CORGANIC) == 'PUN') THEN
+CALL CH_AER_PUN(ZTOT, ZTOTG, PTEMP, ZRH, ZLWC, ZPROTON, ZTOTNEW, ZTOTGNEW)
+
+ELSE IF (TRIM(CORGANIC) == 'MPMPO') THEN
+
+CALL CH_AER_MPMPO(ZTOT, ZTOTG, PTEMP, ZRH, ZLWC, ZPROTON,ZTOTNEW,ZTOTGNEW)
+
+ELSE
+IF (ZZZ == 0) THEN
+PRINT *,' WARNING WARNING WARNING WARNING WARNING WARNING'
+PRINT *,' PAS D EQUILIBRE THERMODYNAMIQUE ENTRE LES ORGANIQUES'
+PRINT *,' WARNING WARNING WARNING WARNING WARNING WARNING'
+ZZZ=1
+END IF
+END IF
+
+
+! Calcul de la nouvelle composition chimique
+! de chacun des modes apres equilibre chimique
+!---------------------------------------------
+
+ZDEL(:,:)=0.
+! Concentration des especes 'totales' presentes dans l'aerosol
+! on repartie la masse en fonction de la surface integree des aerosols (omega)
+ZDEL(:,1:NSP+NCARB+NSOA)=ZTOTNEW(:,1:NSP+NCARB+NSOA)-ZTOT(:,1:NSP+NCARB+NSOA)
+
+DO II=1,JPMODE
+ DO IJ=NSP+NCARB+1,NSP+NCARB+NSOA
+  PCTOTA(:,IJ,II)=MAX(1.E-60,PCTOTA(:,IJ,II)+ZDEL(:,IJ)*POM(:,II))
+ ENDDO
+ PCTOTA(:,JP_AER_H2O,II)=MAX(1.E-60,PCTOTA(:,JP_AER_H2O,II)+ZDEL(:,JP_AER_H2O)*POM(:,II))
+ENDDO
+ DO IJ=NSP+NCARB+1,NSP+NCARB+NSOA
+ PCTOTG(:,IJ)=ZTOTGNEW(:,IJ)
+ ENDDO
+
 
 END SUBROUTINE CH_AER_ORGANIC

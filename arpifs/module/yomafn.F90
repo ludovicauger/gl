@@ -50,6 +50,7 @@ TYPE(FULLPOS_TYPE) :: TFP_PD    ! Pressure departure (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VD    ! Vertical Divergence (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VW    ! true vertical velocity w (NH)
 TYPE(FULLPOS_TYPE) :: TFP_SRE   ! Simulated reflectivity (microphysics)
+TYPE(FULLPOS_TYPE) :: TFP_THV   ! virtual theta (microphysics)
 
 ! Prognostic convection:
 TYPE(FULLPOS_TYPE) :: TFP_DAL   ! Downdraught mesh fraction
@@ -293,6 +294,10 @@ TYPE(FPDSPHY) :: GFP_CLSP  !Large Scale Precipitation
 TYPE(FPDSPHY) :: GFP_CCP   !Convective precipitation
 TYPE(FPDSPHY) :: GFP_CLSS  !Large Scale Snow fall
 TYPE(FPDSPHY) :: GFP_CCSF  !Convective Snow Fall
+TYPE(FPDSPHY) :: GFP_CLSG  !Large Scale Graupel fall
+TYPE(FPDSPHY) :: GFP_CCSG  !Convective Graupel Fall
+TYPE(FPDSPHY) :: GFP_CLSH  !Large Scale Hail fall
+TYPE(FPDSPHY) :: GFP_CCSH  !Convective Hail Fall
 TYPE(FPDSPHY) :: GFP_CUSS  !U-stress
 TYPE(FPDSPHY) :: GFP_CVSS  !V-stress
 TYPE(FPDSPHY) :: GFP_CSSH  !Surface Sensible Heat Flux
@@ -375,6 +380,10 @@ TYPE(FPDSPHY) :: GFP_XLSP  !Large Scale Precipitation
 TYPE(FPDSPHY) :: GFP_XCP   !Convective precipitation
 TYPE(FPDSPHY) :: GFP_XLSS  !Large Scale Snow fall
 TYPE(FPDSPHY) :: GFP_XCSF  !Convective Snow Fall
+TYPE(FPDSPHY) :: GFP_XLSG  !Large Scale Graupel fall
+TYPE(FPDSPHY) :: GFP_XCSG  !Convective Graupel Fall
+TYPE(FPDSPHY) :: GFP_XLSH  !Large Scale Hail fall
+TYPE(FPDSPHY) :: GFP_XCSH  !Convective Hail Fall
 TYPE(FPDSPHY) :: GFP_XSSR  !Surface solar radiation
 TYPE(FPDSPHY) :: GFP_XSTR  !Surface Thermal radiation
 TYPE(FPDSPHY) :: GFP_XTSR  !Top Solar radiation

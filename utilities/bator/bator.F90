@@ -151,7 +151,7 @@ ZENT(:,NCIZON)=0
 if (LAMFLAG) call bator_lamflag
 if (LELIM.or.LAMFLAG) call bator_elim(ilw)
 if (INBOBS <= 0) then
-  write(NULOUT,802); STOP 1
+  write(NULOUT,802) ; STOP
 endif
          
 allocate ( ITNBOPO (0:INBPOOL) )
@@ -175,8 +175,8 @@ do ipool=1,INBPOOL
   j=int(sum(ITNBOPO(0:ipool-1)))
   INBWAG=int(sum(ZDATALOC(j+1:j+ITNBOPO(ipool),1)))
   ilw=4   
-  if (ITNBDATA(ipool,NSCATT,1) > 0) ilw=5
-  if (ITNBDATA(ipool,NRADAR,1) > 0) ilw=8
+  if (ITNBDATA(ipool,NSCATT,1) > 0) ilw=max(ilw,14)
+  if (ITNBDATA(ipool,NRADAR,1) > 0) ilw=max(ilw,8)
   allocate ( ZDATAWAG(INBWAG,ilw) )
   if(mctx_debug_proc > 0) write(NULOUT,*) 'zdatawag ',shape(ZDATAWAG)
   ZDATAWAG(:,:) = RABSO

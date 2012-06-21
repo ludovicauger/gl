@@ -4,17 +4,30 @@
 !!
 INTERFACE
 !!
-SUBROUTINE CH_AER_MPMPO(PTOT, PTOTG, PTEMP, PRH, PLWC, PPROTON, PTOTNEW,PTOTGNEW)
+SUBROUTINE CH_AER_MPMPO( &
+     PTOT                & !I [ug/m3] aerosol phase concentration
+     ,PTOTG              & !I/O [ug/m3] gas phase concentrations
+     ,PTEMP              & !I [K] temperature
+     ,PRH                & !I [0-1] relative humidty
+     ,PLWC               & !I [ug/m3] liquid water content
+     ,PPROTON            & !I [mole/g_{water}]
+     ,PTOTNEW            & !O [ug/m3] new aerosol concentration
+     ,PTOTGNEW           & !O [ug/m3] new gas phase concentration
+     )
+
 IMPLICIT NONE
 
-REAL, DIMENSION(:,:),   INTENT(IN)    :: PTOT, PTOTG
-REAL, DIMENSION(:),     INTENT(IN)    :: PTEMP, PRH
-REAL, DIMENSION(:),     INTENT(INOUT) :: PLWC, PPROTON
-REAL, DIMENSION(:,:),   INTENT(OUT)   :: PTOTNEW, PTOTGNEW
+REAL, DIMENSION(:,:),   INTENT(IN)    :: PTOT  ![ug/m3] aerosol conc
+REAL, DIMENSION(:,:),   INTENT(IN)    :: PTOTG ![ug/m3] gas concentration
+REAL, DIMENSION(:),     INTENT(IN)    :: PTEMP, PRH ![K/-] temp and RH
+REAL, DIMENSION(:),     INTENT(IN)    :: PLWC  ![ug/m3] liquid water
+REAL, DIMENSION(:),     INTENT(IN)    :: PPROTON ![mole/g_{water]] H+
+REAL, DIMENSION(:,:),   INTENT(OUT)   :: PTOTNEW ![ug/m3] new aerosol conc
+REAL, DIMENSION(:,:),   INTENT(OUT)   :: PTOTGNEW ![ug/m3] new gas conc
 
 
 END SUBROUTINE CH_AER_MPMPO
-!!
+!
 END INTERFACE
-!!
+!
 END MODULE MODI_CH_AER_MPMPO

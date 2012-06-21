@@ -30,7 +30,6 @@ SUBROUTINE ELARCHE5(KPROMA,KSTART,KPROF ,KFLEV ,KLEV, &
 !       PXX5, PYY5, PRR25, PRR5, PAA5, PSINLAT5, PCOSLAT5, PLON5,
 !       PSINLON5, PCOSLON5, PNORDX5, PNORDY5, PCOSCO5, PSINSI5,
 !       PCODLAM5, PSIDLAM5, PCOPHI5, PPP5, PQQ5, 
-!
 
 !**   Interface.
 !     ----------
@@ -107,7 +106,7 @@ SUBROUTINE ELARCHE5(KPROMA,KSTART,KPROF ,KFLEV ,KLEV, &
 
 !     Author.
 !     -------
-!       Filip Vana, folowing ELARCHE
+!       Filip Vana, following ELARCHE
 
 !     Modifications.
 !     --------------

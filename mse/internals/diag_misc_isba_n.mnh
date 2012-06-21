@@ -1,5 +1,5 @@
 !     ######spl
-SUBROUTINE DIAG_MISC_ISBA_n(PWG, PWFC, PWWILT, PTSTEP,KMASK,KSIZE,KPATCH)
+SUBROUTINE DIAG_MISC_ISBA_n(PWG, PWFC, PWWILT, PSEUIL,OAGRIP,KMASK,KSIZE,KPATCH)
 !     ###############################################################################
 !
 !!****  *DIAG_MISC-ISBA_n * - additional diagnostics for ISBA
@@ -28,13 +28,14 @@ SUBROUTINE DIAG_MISC_ISBA_n(PWG, PWFC, PWWILT, PTSTEP,KMASK,KSIZE,KPATCH)
 !
 USE MODD_PACK_DIAG_ISBA,      ONLY : XP_HV, XP_SWI, XP_PSNG, XP_PSNV, XP_PSN
 USE MODD_DIAG_MISC_ISBA_n,    ONLY : LSURF_MISC_BUDGET,                       &
-                                     XHV, XSWI, XPSNG, XPSNV, XPSN                                     
+                                     XHV, XSWI, XPSNG, XPSNV, XPSN, XSEUIL
 !
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
-REAL,    INTENT(IN)               :: PTSTEP        ! time step
+REAL, DIMENSION(:), INTENT(IN)    :: PSEUIL
+LOGICAL, INTENT(IN)               :: OAGRIP
 INTEGER, INTENT(IN)               :: KSIZE, KPATCH   
 !
 INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
@@ -44,6 +45,7 @@ REAL, DIMENSION(:,:),  INTENT(IN) :: PWFC          ! field capacity profile (m3/
 REAL, DIMENSION(:,:),  INTENT(IN) :: PWWILT        ! wilting point  profile (m3/m3)
 !
 INTEGER :: JJ, JI
+REAL    :: ZEPS = 1.E-6
 !
 !*      0.2    declarations of local variables
 !
@@ -53,7 +55,7 @@ INTEGER :: JJ, JI
 !
 IF (LSURF_MISC_BUDGET) THEN
   !
-  XP_SWI(:,:) = (PWG(:,:) - PWWILT(:,:)) / (PWFC(:,:) - PWWILT(:,:))
+  XP_SWI(:,:) = MAX(ZEPS,MIN(1.,(PWG(:,:) - PWWILT(:,:)) / (PWFC(:,:) - PWWILT(:,:))))
   !
   DO JJ=1,KSIZE
      JI                     =  KMASK         (JJ)
@@ -64,6 +66,17 @@ IF (LSURF_MISC_BUDGET) THEN
      XPSN     (JI, KPATCH)  =  XP_PSN        (JJ)
      !
      XSWI     (JI,:,KPATCH)  =  XP_SWI        (JJ,:)
+     !
+  END DO
+!
+END IF
+!
+IF (OAGRIP) THEN
+  !
+  DO JJ=1,KSIZE
+     JI                     =  KMASK         (JJ)
+     !
+     XSEUIL   (JI, KPATCH)  =  PSEUIL (JJ)
      !
   END DO
 !

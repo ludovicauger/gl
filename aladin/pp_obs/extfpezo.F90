@@ -1,14 +1,6 @@
 SUBROUTINE EXTFPEZO(KNFG,KNFL,KFIELDS,PGPBUF,KLENGPB,KSTAGPB,KSTAF,PREALG,&
  & KNFD,KFLDOFF)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMCT0   , ONLY : NPROC
-USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
- & NFPROMEL ,NFPEBLKS,NEFPSTART,NEFPEND  
-#ifdef DOC
-
 !**** *EXTFPEZO*  - extracts 2-D fields from gridpoint ezone buffer/workfile
 
 !     PURPOSE.
@@ -70,8 +62,18 @@ USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
 !       R. Randriamampianina 00-11-02 Remove all *IO* 
 !       R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     -----------------------------------------------------------------
-#endif
+!       K. Yessad    : 31-01-2007 Cleanings + adapt call to DIWRGRFP.
+!     ------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMCT0   , ONLY : NPROC
+USE YOMFPEZO , ONLY : NFPEL    ,NFPEX    ,NFPEG    ,NSTREFP  ,&
+ & NFPROMEL ,NFPEBLKS,NEFPSTART,NEFPEND
+USE YOMTAG   , ONLY : MTAGDISTGP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -85,6 +87,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAF
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(NFPEG,KNFL) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
+
+!     ------------------------------------------------------------------
+
 !     ZEFP    : local row from buffer/workfile
 !     ZEZONEL : local extension zone for the current chunk of fields
 !     IFPED   : number of points treted in each processor
@@ -98,16 +103,21 @@ INTEGER(KIND=JPIM) :: IEGPIND(NFPEX,NPROC),IFPED(NPROC),IEGPOFF(NPROC)
 INTEGER(KIND=JPIM) :: JBLOC, IEND, IFLD, IOFF, IST, JE, JFLD, JFP, JROC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "diwrgrfp.intfb.h"
 #include "sc2rdgfp.intfb.h"
 #include "sumpioh.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EXTFPEZO',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1. COPY FROM LOCAL NFPROMEL FORMAT TO LOCAL FIELD FORMAT
 !           -----------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EXTFPEZO',0,ZHOOK_HANDLE)
 DO JBLOC=1,NFPEBLKS
 
   IST =NEFPSTART(JBLOC)
@@ -125,12 +135,14 @@ DO JBLOC=1,NFPEBLKS
 
 ENDDO
 
+!     ------------------------------------------------------------------
+
 !*       2. TRANSPOSE FROM EZONE-DISTRIBUTED FIELDS TO FIELD-DISTIBUTED EZONE
 !           -----------------------------------------------------------------
 
 IF (NFPEL == NFPEG.AND.KNFL == KNFG) THEN
 
-! Single processor case : plain copy
+  ! Single processor case : plain copy
   DO JFLD=1,KNFG
     DO JFP=1,NFPEG
       PREALG(JFP,JFLD)=ZEZONEL(JFP,JFLD)
@@ -148,8 +160,8 @@ ELSE
     ENDIF
   ENDDO
 
-  CALL DIWRGRFP(PREALG,ZEZONEL,KNFG,NFPEG,NFPEL,NFPEX,IEGPIND,&
-   & IFPED,KNFL,KNFD,KFLDOFF)  
+  CALL DIWRGRFP(MTAGDISTGP,KNFG,NFPEG,NFPEL,NFPEX,KNFL, &
+   & IEGPIND,IFPED,KNFD,KFLDOFF,ZEZONEL,PREALG)
 
 ENDIF
 

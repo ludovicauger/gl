@@ -22,6 +22,7 @@ SUBROUTINE READ_SURFGRID_TRAJ_FROMFA(KSTEP,PTRAJ_SRFC)
 !     Modifications.
 !     --------------
 !       Original  : August 2006
+!       K. Yessad (04-Apr-2007): adapt to new data flux.
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -30,8 +31,9 @@ USE YOMCT0   , ONLY : CNMEXP   ,NPRINTLEV
 USE YOMLUN   , ONLY : NINMSH   ,NULTRAJHR,NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NPROMA   ,NGPBLKS
 USE TRAJ_DATA, ONLY : NGP5
-!nyc USE YOMGEM   , ONLY : NGPTOT
+USE YOMGEM   , ONLY : NGPTOT
 USE YOMOP    , ONLY : CFNTRAJHR,CFNGSH
+USE SURFACE_FIELDS, ONLY : GPOPER
 
 !     ----------------------------------------------------------------------
 
@@ -43,13 +45,15 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRAJ_SRFC(NPROMA,NGP5,NGPBLKS)
 !     ----------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IDEB, IFIN, IFILE
-!nyc INTEGER(KIND=JPIM) :: IBL, ICEND, JKGLO
+INTEGER(KIND=JPIM) :: IBL, ICEND, JKGLO
 INTEGER(KIND=JPIM) :: IULTRAJHR
 
 LOGICAL :: LLFIRST
 
 CHARACTER(LEN=16)  :: CLFNTRAJHR_SAVE
 CHARACTER(LEN=4)   :: CLSTEP
+
+REAL(KIND=JPRB)    :: ZTEMP(NPROMA,NGP5)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -109,6 +113,9 @@ IF (KSTEP>0) THEN
     CALL ABOR1(' READ_SURFGRID_TRAJ_FROMFA: ABOR1 nr 1a called ')
   ENDIF
 
+  ! k.y.: for the time being, this call to SUGRIDADM reads all the grid-point
+  !       surface fields, but actually only those with attribute 
+  !       Y[group]_[var]%Y[var]%ITRAJ equal to 1 are necessary.
   CALL SUGRIDADM(LLFIRST,IFILE,IDEB,IFIN)
 
   ! * Restore the initial content of CFNTRAJHR and NULTRAJHR
@@ -118,19 +125,16 @@ IF (KSTEP>0) THEN
   !        1.2   Transfer useful surface fields from the surface buffers
   !              to PTRAJ_SRFC.
 
-  ! k.y.: this memory transfer is not yet coded,
-  !       help of team GMAP/PROC is necessary for this piece of code.
-  !       To be done after CY32.
-
-  WRITE(NULOUT,*) ' READ_SURFGRID_TRAJ_FROMFA: fills TRAJ_SRFC from surface buffers'
-  WRITE(NULOUT,*) '  Memory transfer not yet coded, abort currently called.'
-  CALL ABOR1(' READ_SURFGRID_TRAJ_FROMFA: ABOR1 nr 1b called ')
-
-  !nyc DO JKGLO=1,NGPTOT,NPROMA
-  !nyc   IBL=(JKGLO-1)/NPROMA+1
-  !nyc   ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-  !nyc   PTRAJ_SRFC(1:ICEND,???,IBL)=[??surf buffer??](JKGLO:JKGLO-1+ICEND,???)
-  !nyc ENDDO
+  ! k.y.: this memory transfer should be the reverse of the one done by
+  !       FORCE_SFC_TRAJ under SCAN2MDM (cf. what is done in STORE_TRAJ_SFC).
+  !       But are this memory transfer and the call to FORCE_SFC_TRAJ under SCAN2MDM
+  !       necessary in our case (need to fill TRAJ_SRFC?)?
+  DO JKGLO=1,NGPTOT,NPROMA
+    IBL=(JKGLO-1)/NPROMA+1
+    ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+    CALL GPOPER('TRAJSTORE',KBL=IBL,PFIELD=ZTEMP)
+    PTRAJ_SRFC(1:ICEND,1:NGP5,IBL)=ZTEMP(1:ICEND,1:NGP5)
+  ENDDO
 
 ENDIF
 

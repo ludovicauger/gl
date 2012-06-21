@@ -15,8 +15,8 @@ CREATE VIEW decis_robody_4 AS
          varno,                        // r/o
          event1@body  UPDATED,         // possibly updated (in ECMA)
          status@body  UPDATED,         // possibly updated (in ECMA)
-         invresid_1,                   // r/o
-         obsvalue,                     // r/o
+         invresid,                     // r/o
+         obsvalue                      // r/o
   FROM   timeslot_index, index, hdr, sat, scatt, body, scatt_body
   WHERE	 (obstype = $scatt)
     AND	 (kset = $kset OR $kset = -1)

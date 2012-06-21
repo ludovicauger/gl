@@ -225,9 +225,15 @@
 #define MDBSCBAA o_(it)%mdbscbaa
 #define MDBSCBIA o_(it)%mdbscbia
 #define MDBSCKP o_(it)%mdbsckp
-#define MDBSCIRF o_(it)%mdbscirf
-#define MDBSCIRS o_(it)%mdbscirs
+#define MDBSCRES o_(it)%mdbscres
 #define MDBSCDIS o_(it)%mdbscdis
+#define MDBSCKPQ o_(it)%mdbsckpq
+#define MDBSCS0Q o_(it)%mdbscs0q
+#define MDBSCSM o_(it)%mdbscsm
+#define MDBSCSMS o_(it)%mdbscsms
+#define MDBSCSMC o_(it)%mdbscsmc
+#define MDBSCSMP o_(it)%mdbscsmp
+#define MDBSCLFR o_(it)%mdbsclfr
 #define MDB_SATID_AT_SAT o_(it)%mdb_satid_at_sat
 #define MDB_CLDPTOP1_AT_ATOVS o_(it)%mdb_cldptop1_at_atovs
 #define MDB_CLDNE1_AT_ATOVS o_(it)%mdb_cldne1_at_atovs
@@ -293,10 +299,9 @@
 !*** New items added due to direct BUFR2ODB conversion
 #define MDB_STATION_TYPE_AT_HDR      o_(it)%mdb_station_type_at_hdr
 #define MDB_SONDE_TYPE_AT_HDR        o_(it)%mdb_sonde_type_at_hdr
-#define MDB_UWI_ESA_AT_SCATT         o_(it)%mdb_uwi_esa_at_scatt
 #define MDB_MPC_AT_SCATT_BODY        o_(it)%mdb_mpc_at_scatt_body
-#define MDB_WVC_QF_AT_SCATT_BODY     o_(it)%mdb_wvc_qf_at_scatt_body
-#define MDB_NRETR_AMB_AT_SCATT_BODY  o_(it)%mdb_nretr_amb_at_scatt_body
+#define MDB_WVC_QF            o_(it)%mdb_wvc_qf
+#define MDB_NRETR_AMB         o_(it)%mdb_nretr_amb
 #define MDB_SUBSETNO_AT_HDR          o_(it)%mdb_subsetno_at_hdr
 !*** New items added due to Poolmasking
 #define MLNK_DESC2POOLMASK        o_(it)%mlnk_desc2poolmask
@@ -457,3 +462,13 @@
 #define MDB_PAK_AT_REO3_BODY o_(it)%mdb_pak_at_reo3_body
 #define MDB_WAK_AT_REO3_BODY o_(it)%mdb_wak_at_reo3_body
 #define MLNK_REO32REO3_BODY  o_(it)%mlnk_reo32reo3_body
+!*** New @atovs entries proposed by Fatima Karbou [16/04/2007]
+#define MDB_MWEMIS_ATLAS1   o_(it)%mdb_mwemis_atlas1
+#define MDB_MWEMIS_ATLAS2   o_(it)%mdb_mwemis_atlas2
+#define MDB_MWEMIS_ATLAS3   o_(it)%mdb_mwemis_atlas3
+#define MDB_MWEMIS_ATLAS4   o_(it)%mdb_mwemis_atlas4
+#define MDB_MWEMIS_SAT1     o_(it)%mdb_mwemis_sat1
+#define MDB_MWEMIS_SAT2     o_(it)%mdb_mwemis_sat2
+#define MDB_MWSKIN1         o_(it)%mdb_mwskin1
+#define MDB_MWSKIN2         o_(it)%mdb_mwskin2
+#define MDB_MWATMO_TRANS    o_(it)%mdb_mwatmo_trans

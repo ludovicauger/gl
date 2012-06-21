@@ -1,0 +1,817 @@
+SUBROUTINE SUCTRL_GFLATTR
+
+!     ----------------------------------------------------------------------
+!**** *SUCTRL_GFLATTR * - Checking of the consistency of the GFL attributes.
+
+!     Purpose.
+!     --------
+
+!**   Interface.
+!     ----------
+!        *CALL* *SUCTRL_GFLATTR*
+
+!        Explicit arguments :
+!        --------------------
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        K. Yessad, after
+!        - old part 1.2.2 of SUDIM1 (current parts 1. to 1.4)
+!        - old part 1.2.4 of SUDIM1 (current part 2)
+!        - old part 1.3.3 of SUDIM1 (current part 3)
+!        - old parts 1.9.1 to 1.9.4 of SUDIM1 (current parts 4.1 to 4.4)
+!        - old parts 1.10.1 to 1.10.6 of SUDIM1 (current parts 5.1 to 5.6)
+!        - some SUDYN checkings (ex: current part 1.5)
+
+!     Modifications.
+!     --------------
+!        Original : 31-01-2007
+!     ----------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULERR
+USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,LARPEGEF ,LRPLANE  ,LSLAG    ,&
+ & LSPRT    ,LCANARI  ,LSFORC
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMPHY   , ONLY : LMPHYS   ,LNEBN    ,LNEBR    ,LRRGUST  ,LCVRA    ,&
+ & LPROCLD  ,LCVPRO   ,LCDDPRO  ,LENTCH   ,L3MT     ,LSTRAPRO
+USE YOMARPHY , ONLY : LMPA
+USE YOEPHY   , ONLY : LEPHYS   ,LEPCLD
+USE YOMINI   , ONLY : NEINI
+USE YOMDYNA  , ONLY : LSLHD
+USE YOMCVER  , ONLY : LVSPLIP
+USE YOM_YGFL , ONLY : YQ_NL    ,YI_NL    ,YL_NL    ,YS_NL    ,YR_NL    , &
+ & YG_NL    ,YTKE_NL  ,YA_NL    ,YO3_NL   ,YEXT_NL  ,YCPF_NL  ,YSPF_NL  , &
+ & YSRC_NL  ,YCVGQ_NL ,YAERO_NL ,YGHG_NL  ,YGRG_NL  ,YTRAC_NL ,YSDSAT_NL, &
+ & YCVV_NL  ,YFORC_NL ,YQVA_NL  ,YEZDIAG_NL, &
+ & YUOM_NL  ,YUAL_NL  ,YDOM_NL  ,YDAL_NL  ,YUEN_NL  ,YUNEBH_NL, &
+ & JPAERO   ,JPGHG    ,JPGRG    ,JPTRAC   ,JPFORC   ,JPEZDIAG , &
+ & NGFL_EXT ,NAERO    ,NGHG     ,NGRG     ,NTRAC    ,NGFL_FORC,NGFL_EZDIAG
+
+!     ------------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM) :: JGFL
+LOGICAL :: LLCOMPUTE_CVGQ
+ 
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUCTRL_GFLATTR',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!*       1.     Some consistency checks for GFL attributes.
+!               -------------------------------------------
+
+!        1.1    Attribute LVSPLIP:
+
+! * Attribute LVSPLIP:
+!   - Is currently coded only for ozone O3.
+!   - Excludes some semi-Lagrangian interpolators.
+!   - Variable LVSPLIP is set to .TRUE. if the attribute LVSPLIP
+!     is .TRUE. for at least one of the GFL variables.
+
+IF (YQ_NL%LVSPLIP &
+ & .OR. YA_NL%LVSPLIP .OR. YI_NL%LVSPLIP .OR. YL_NL%LVSPLIP &
+ & .OR. YR_NL%LVSPLIP .OR. YS_NL%LVSPLIP .OR. YG_NL%LVSPLIP &
+ & .OR. YTKE_NL%LVSPLIP .OR. YSRC_NL%LVSPLIP .OR. YCPF_NL%LVSPLIP &
+ & .OR. YSPF_NL%LVSPLIP .OR. YCVGQ_NL%LVSPLIP.OR. YQVA_NL%LVSPLIP &
+ & .OR. YSDSAT_NL%LVSPLIP .OR. YCVV_NL%LVSPLIP &
+ & .OR. YUOM_NL%LVSPLIP .OR. YUAL_NL%LVSPLIP &
+ & .OR. YDOM_NL%LVSPLIP .OR. YDAL_NL%LVSPLIP &
+ & .OR. YUEN_NL%LVSPLIP .OR. YUNEBH_NL%LVSPLIP &
+ & .OR. ANY(YGHG_NL(:)%LVSPLIP) &
+ & .OR. ANY(YTRAC_NL(:)%LVSPLIP) &
+ & .OR. ANY(YGRG_NL(:)%LVSPLIP) &
+ & .OR. ANY(YAERO_NL(:)%LVSPLIP) &
+ & .OR. ANY(YFORC_NL(:)%LVSPLIP) &
+ & .OR. ANY(YEZDIAG_NL(:)%LVSPLIP) &
+ & .OR. ANY(YEXT_NL(:)%LVSPLIP) &
+ & ) THEN
+  CALL ABOR1('SUCTRL_GFLATTR, CALL ABOR1: LVSPLIP can only be used with YO3')
+ENDIF
+
+IF (YO3_NL%LVSPLIP .AND. (YO3_NL%LSLHD.OR.YO3_NL%LQM.OR.YO3_NL%LQMH &
+ & .OR. YO3_NL%LRSPLINE .OR. YO3_NL%LHV) ) THEN
+  CALL ABOR1('SUCTRL_GFLATTR: if YO3_NL%LVSPLIP == .T., all others YO3_NL interpolation descriptors must be .F.!')
+ENDIF
+
+LVSPLIP = LVSPLIP.OR. (YQ_NL%LVSPLIP .OR. &
+ & YA_NL%LVSPLIP .OR. &
+ & YI_NL%LVSPLIP .OR. &
+ & YL_NL%LVSPLIP .OR. &
+ & YR_NL%LVSPLIP .OR. &
+ & YS_NL%LVSPLIP .OR. &
+ & YG_NL%LVSPLIP .OR. &
+ & YTKE_NL%LVSPLIP .OR. &
+ & YSRC_NL%LVSPLIP .OR. &
+ & YO3_NL%LVSPLIP .OR. &
+ & YCPF_NL%LVSPLIP .OR. &
+ & YSPF_NL%LVSPLIP .OR. &
+ & YCVGQ_NL%LVSPLIP.OR. &
+ & YQVA_NL%LVSPLIP.OR. &
+ & YSDSAT_NL%LVSPLIP.OR. &
+ & YCVV_NL%LVSPLIP.OR. &
+ & YUOM_NL%LVSPLIP.OR. &
+ & YUAL_NL%LVSPLIP.OR. &
+ & YDOM_NL%LVSPLIP.OR. &
+ & YDAL_NL%LVSPLIP.OR. &
+ & YUEN_NL%LVSPLIP.OR. &
+ & YUNEBH_NL%LVSPLIP)
+
+DO JGFL=1,JPGHG
+  LVSPLIP = LVSPLIP.OR.(YGHG_NL(JGFL)%LVSPLIP)
+ENDDO
+
+DO JGFL=1,JPTRAC
+  LVSPLIP = LVSPLIP.OR.(YTRAC_NL(JGFL)%LVSPLIP)
+ENDDO
+
+DO JGFL=1,JPGRG
+  LVSPLIP = LVSPLIP.OR.(YGRG_NL(JGFL)%LVSPLIP)
+ENDDO
+
+DO JGFL=1,JPAERO
+  LVSPLIP = LVSPLIP.OR.(YAERO_NL(JGFL)%LVSPLIP)
+ENDDO
+
+DO JGFL=1,JPFORC
+  LVSPLIP = LVSPLIP.OR.(YFORC_NL(JGFL)%LVSPLIP)
+ENDDO
+
+DO JGFL=1,JPEZDIAG
+  LVSPLIP = LVSPLIP.OR.(YEZDIAG_NL(JGFL)%LVSPLIP)
+ENDDO
+
+DO JGFL=1,SIZE(YEXT_NL)
+  LVSPLIP = LVSPLIP.OR.(YEXT_NL(JGFL)%LVSPLIP)
+ENDDO
+
+!        1.2    Attribute LHV:
+
+! * Attribute LHV: is currently coded only for ozone O3.
+!   If LHV=T, semi-Lagrangian interpolations cannot be spline or SLHD interp.
+!   LHV=T is currently not coded for plane geometry.
+
+IF (YQ_NL%LHV .OR. YA_NL%LHV .OR. YI_NL%LHV .OR. YL_NL%LHV &
+ & .OR. YR_NL%LHV .OR. YS_NL%LHV .OR. YG_NL%LHV &
+ & .OR. YTKE_NL%LHV .OR. YSRC_NL%LHV .OR. YCPF_NL%LHV &
+ & .OR. YSPF_NL%LHV .OR. YCVGQ_NL%LHV .OR. YQVA_NL%LHV &
+ & .OR. YSDSAT_NL%LHV .OR. YCVV_NL%LHV &
+ & .OR. YUOM_NL%LHV .OR. YUAL_NL%LHV &
+ & .OR. YDOM_NL%LHV .OR. YDAL_NL%LHV &
+ & .OR. YUEN_NL%LHV .OR. YUNEBH_NL%LHV &
+ & .OR. ANY(YGHG_NL(:)%LHV) &
+ & .OR. ANY(YTRAC_NL(:)%LHV) &
+ & .OR. ANY(YGRG_NL(:)%LHV) &
+ & .OR. ANY(YAERO_NL(:)%LHV) &
+ & .OR. ANY(YFORC_NL(:)%LHV) &
+ & .OR. ANY(YEZDIAG_NL(:)%LHV) &
+ & .OR. ANY(YEXT_NL(:)%LHV) &
+ & ) THEN
+  CALL ABOR1('SUCTRL_GFLATTR, CALL ABOR1: LHV can only be used with YO3')
+ENDIF
+
+IF (YO3_NL%LHV .AND. (YO3_NL%LSLHD.OR.YO3_NL%LRSPLINE) ) THEN
+  CALL ABOR1('SUCTRL_GFLATTR CALL ABOR1: if YO3_NL%LHV == .T., YO3_NL%LSLHD and YO3_NL%LRSPLINE can not be .T.!')
+ENDIF
+
+IF (YO3_NL%LHV.AND.LRPLANE) THEN
+  WRITE(NULERR,*) 'YO3_NL%LHV=T NOT CODED FOR PLANE GEOMETRY.'
+  CALL ABOR1(' SUCTRL_GFLATTR 1.2 (no YO3_NL%LHV for LRPLANE)')
+ENDIF
+
+!        1.3    Attribute LSLHD:
+
+! * Attribute LSLHD: variable LSLHD is set to .TRUE. if the attribute LSLHD
+!   is .TRUE. for at least one of the GFL variables.
+
+LSLHD = LSLHD.OR. (YQ_NL%LSLHD .OR. &
+ & YA_NL%LSLHD .OR. &
+ & YI_NL%LSLHD .OR. &
+ & YL_NL%LSLHD .OR. &
+ & YR_NL%LSLHD .OR. & 
+ & YS_NL%LSLHD .OR. &
+ & YG_NL%LSLHD .OR. &
+ & YTKE_NL%LSLHD .OR. &
+ & YSRC_NL%LSLHD .OR. &
+ & YO3_NL%LSLHD .OR. &
+ & YCPF_NL%LSLHD .OR. &
+ & YSPF_NL%LSLHD .OR. &
+ & YCVGQ_NL%LSLHD.OR. &
+ & YQVA_NL%LSLHD.OR. &
+ & YSDSAT_NL%LSLHD.OR. &
+ & YCVV_NL%LSLHD.OR. &
+ & YUOM_NL%LSLHD.OR. &
+ & YUAL_NL%LSLHD.OR. &
+ & YDOM_NL%LSLHD.OR. &
+ & YDAL_NL%LSLHD.OR. &
+ & YUEN_NL%LSLHD.OR. &
+ & YUNEBH_NL%LSLHD)
+
+DO JGFL=1,JPGHG
+  LSLHD = LSLHD.OR.(YGHG_NL(JGFL)%LSLHD) 
+ENDDO
+
+DO JGFL=1,JPTRAC
+  LSLHD = LSLHD.OR.(YTRAC_NL(JGFL)%LSLHD)
+ENDDO
+
+DO JGFL=1,JPGRG
+  LSLHD = LSLHD.OR.(YGRG_NL(JGFL)%LSLHD) 
+ENDDO
+
+DO JGFL=1,JPAERO
+  LSLHD = LSLHD.OR.(YAERO_NL(JGFL)%LSLHD) 
+ENDDO
+
+DO JGFL=1,JPFORC
+  LSLHD = LSLHD.OR.(YFORC_NL(JGFL)%LSLHD)
+ENDDO
+
+DO JGFL=1,JPEZDIAG
+  LSLHD = LSLHD.OR.(YEZDIAG_NL(JGFL)%LSLHD)
+ENDDO
+
+DO JGFL=1,SIZE(YEXT_NL)
+  LSLHD = LSLHD.OR.(YEXT_NL(JGFL)%LSLHD)
+ENDDO
+
+!        1.4    Attribute LGP:
+
+! * Attribute LGP should be reset to .T. for CPF and SPF in some cases:
+IF (.NOT.LECMWF .AND. (NCONF == 1 .OR. NCONF == 801 .OR. NCONF == 701 &
+   & .OR. NCONF == 401 .OR. NCONF == 501 &
+   & .OR. NCONF == 601 .OR. NCONF == 131) .AND. LMPHYS) THEN
+
+  IF(LRRGUST) THEN
+    YCPF_NL%LGP=.TRUE.
+    YSPF_NL%LGP=.TRUE.
+    WRITE(NULERR,*) ' SUCTRL_GFLATTR: YCPF_NL%LGP and YSPF_NL%LGP reset to T!'
+  ELSEIF((LNEBN.OR.LNEBR).AND.(.NOT.LRRGUST)) THEN
+    YCPF_NL%LGP=.TRUE.
+    WRITE(NULERR,*) ' SUCTRL_GFLATTR: YCPF_NL%LGP reset to T!'
+  ENDIF
+ENDIF
+
+! * For some of the GFL, and if NSTOP > 0, the attribute LGP can be .T.
+!   only if LSLAG=T.
+!   (but there are probably some other GFL variables which are also problematic
+!   about this topic, ABOR1 to be added later when relevant).
+IF(YO3_NL%LGP.AND..NOT.LSLAG.AND.NSTOP > 0) THEN
+  WRITE(NULERR,*) ' YO3_NL%LGP=TRUE NOT ALLOWED IN EULERIAN.'
+  CALL ABOR1(' SUCTRL_GFLATTR: 1.4_O3')
+ENDIF
+DO JGFL=1,NAERO
+  IF(YAERO_NL(JGFL)%LGP.AND..NOT.LSLAG.AND.NSTOP > 0) THEN
+    WRITE(NULERR,*) ' GRIDPOINT AEROSOLS NOT ALLOWED IN EULERIAN.'
+    CALL ABOR1(' SUCTRL_GFLATTR: 1.4_AERO')
+  ENDIF
+ENDDO
+DO JGFL=1,NGHG
+  IF(YGHG_NL(JGFL)%LGP.AND..NOT.LSLAG.AND.NSTOP > 0) THEN
+    WRITE(NULERR,*) ' GRIDPOINT GREENHOUSE GASES NOT ALLOWED IN EULERIAN.'
+    CALL ABOR1(' SUCTRL_GFLATTR: 1.4_GHG')
+  ENDIF
+ENDDO
+DO JGFL=1,NTRAC
+  IF(YTRAC_NL(JGFL)%LGP.AND..NOT.LSLAG.AND.NSTOP > 0) THEN
+    WRITE(NULERR,*) ' GRIDPOINT TRACERS NOT ALLOWED IN EULERIAN.'
+    CALL ABOR1(' SUCTRL_GFLATTR: 1.4_TRAC')
+  ENDIF
+ENDDO
+DO JGFL=1,NGRG
+  IF(YGRG_NL(JGFL)%LGP.AND..NOT.LSLAG.AND.NSTOP > 0) THEN
+    WRITE(NULERR,*) ' GRIDPOINT GEMS-GRG NOT ALLOWED IN EULERIAN.'
+    CALL ABOR1(' SUCTRL_GFLATTR: 1.4_GRG')
+  ENDIF
+ENDDO
+
+!        1.5    Attribute LADV:
+
+! * Attribute LADV:
+!   For some of the GFL variables, LADV can be set to .T. only if LSLAG=T.
+!   (but there are probably some other GFL variables which are also problematic
+!   about this topic, ABOR1 to be added later when relevant).
+
+IF(YI_NL%LADV.AND..NOT.LSLAG) THEN
+  WRITE(NULERR,*) ' YI_NL%LADV=TRUE NOT ALLOWED IN EULERIAN.'
+  CALL ABOR1(' SUCTRL_GFLATTR: 1.5_I')
+ENDIF
+IF(YL_NL%LADV.AND..NOT.LSLAG) THEN
+  WRITE(NULERR,*) ' YL_NL%LADV=TRUE NOT ALLOWED IN EULERIAN.'
+  CALL ABOR1(' SUCTRL_GFLATTR: 1.5_L')
+ENDIF
+IF(YA_NL%LADV.AND..NOT.LSLAG) THEN
+  WRITE(NULERR,*) ' YA_NL%LADV=TRUE NOT ALLOWED IN EULERIAN.'
+  CALL ABOR1(' SUCTRL_GFLATTR: 1.5_A')
+ENDIF
+IF(YS_NL%LADV.AND..NOT.LSLAG) THEN
+  WRITE(NULERR,*) ' YS_NL%LADV=TRUE NOT ALLOWED IN EULERIAN.'
+  CALL ABOR1(' SUCTRL_GFLATTR: 1.5_S')
+ENDIF
+IF(YG_NL%LADV.AND..NOT.LSLAG) THEN
+  WRITE(NULERR,*) ' YG_NL%LADV=TRUE NOT ALLOWED IN EULERIAN.'
+  CALL ABOR1(' SUCTRL_GFLATTR: 1.5_G')
+ENDIF
+IF(YR_NL%LADV.AND..NOT.LSLAG) THEN
+  WRITE(NULERR,*) ' YR_NL%LADV=TRUE NOT ALLOWED IN EULERIAN.'
+  CALL ABOR1(' SUCTRL_GFLATTR: 1.5_R')
+ENDIF
+IF(YTKE_NL%LADV.AND..NOT.LSLAG) THEN
+  WRITE(NULERR,*) ' YTKE_NL%LADV=TRUE NOT ALLOWED IN EULERIAN.'
+  CALL ABOR1(' SUCTRL_GFLATTR: 1.5_TKE')
+ENDIF
+IF(YSRC_NL%LADV.AND..NOT.LSLAG) THEN
+  WRITE(NULERR,*) ' YSRC_NL%LADV=TRUE NOT ALLOWED IN EULERIAN.'
+  CALL ABOR1(' SUCTRL_GFLATTR: 1.5_SRC')
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       2.     Some consistency checks for GFL GRIB codes.
+!               -------------------------------------------
+
+IF (.NOT.LARPEGEF) THEN
+
+  ! Set default values for grib codes and names of GFL extra fields 
+  ! in case they were not given in the namelist.
+  ! Grib codes IGRBCODE should be numbers between 301 and 400. 
+  ! The field will be archived in MARS as parameter (IGRBCODE-200)
+  ! using MARS local table number 210.
+
+  DO JGFL=1,NGFL_EXT
+    IF(YEXT_NL(JGFL)%IGRBCODE == 999) CALL ABOR1&
+     & (' SUCTRL_GFLATTR: THE GRIB CODES OF THE GFL EXTRA FIELDS MUST BE GIVEN')
+    IF(YEXT_NL(JGFL)%CNAME == 'XXXXXXXXXXXXXXX') CALL ABOR1&
+     & (' SUCTRL_GFLATTR: THE NAMES OF THE GFL EXTRA FIELDS MUST BE GIVEN')
+    IF(YEXT_NL(JGFL)%IGRBCODE < 301 .OR. YEXT_NL(JGFL)%IGRBCODE > 400) THEN
+      WRITE(NULERR,*)' SUCTRL_GFLATTR: GRIB CODES FOR EXTRA GFL FIELDS SHOULD',&
+       &' BE BETWEEN 301 AND 400.'
+      WRITE(NULERR,*)' The field will be archived in MARS as', &
+       &' parameter (IGRBCODE-200) using MARS local', &
+       &' table number 210.'
+      CALL ABOR1(' SUCTRL_GFLATTR 2c')
+    ENDIF
+  ENDDO
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       3.     Reset the GFL attributes LSP and LGP for configurations
+!               where there is no GFL at all.
+!               -------------------------------------------------------
+
+IF(ANY(SPREAD(NCONF,1,11) ==&
+ & (/201,202,421,422,521,522,911,912,923,931,932/))) THEN  
+  ! * reset the LSP attribute to .FALSE. for all GFL variables.
+  !   (there are no GFL variables for such configurations).
+  YQ_NL%LSP = .FALSE.
+  YL_NL%LSP = .FALSE.
+  YI_NL%LSP = .FALSE.
+  YS_NL%LSP = .FALSE.
+  YR_NL%LSP = .FALSE.
+  YG_NL%LSP = .FALSE.
+  YTKE_NL%LSP = .FALSE.
+  YA_NL%LSP = .FALSE.
+  YSRC_NL%LSP= .FALSE.
+  YO3_NL%LSP= .FALSE.
+  YCPF_NL%LSP= .FALSE.
+  YSPF_NL%LSP= .FALSE.
+  YCVGQ_NL%LSP= .FALSE.
+  YQVA_NL%LSP= .FALSE.
+  YSDSAT_NL%LSP= .FALSE.
+  YCVV_NL%LSP= .FALSE.
+  YUOM_NL%LSP= .FALSE.
+  YUAL_NL%LSP= .FALSE.
+  YDOM_NL%LSP= .FALSE.
+  YDAL_NL%LSP= .FALSE.
+  YUEN_NL%LSP= .FALSE.
+  YUNEBH_NL%LSP= .FALSE.
+  YGHG_NL(:)%LSP= .FALSE.
+  YTRAC_NL(:)%LSP= .FALSE.
+  YGRG_NL(:)%LSP= .FALSE.
+  YAERO_NL(:)%LSP= .FALSE.
+  YFORC_NL(:)%LSP= .FALSE.
+  YEZDIAG_NL(:)%LSP= .FALSE.
+  YEXT_NL(:)%LSP= .FALSE.
+  ! * reset the LGP attribute for all GFL variables.
+  !   (there are no GFL variables for such configurations).
+  YQ_NL%LGP = .FALSE.
+  YL_NL%LGP = .FALSE.
+  YI_NL%LGP = .FALSE.
+  YS_NL%LGP = .FALSE.
+  YR_NL%LGP = .FALSE.
+  YG_NL%LGP = .FALSE.
+  YTKE_NL%LGP = .FALSE.
+  YA_NL%LGP = .FALSE.
+  YSRC_NL%LGP= .FALSE.
+  YO3_NL%LGP= .FALSE.
+  YCPF_NL%LGP= .FALSE.
+  YSPF_NL%LGP= .FALSE.
+  YCVGQ_NL%LGP= .FALSE.
+  YQVA_NL%LGP= .FALSE.
+  YSDSAT_NL%LGP= .FALSE.
+  YCVV_NL%LGP= .FALSE.
+  YUOM_NL%LGP= .FALSE.
+  YUAL_NL%LGP= .FALSE.
+  YDOM_NL%LGP= .FALSE.
+  YDAL_NL%LGP= .FALSE.
+  YUEN_NL%LGP= .FALSE.
+  YUNEBH_NL%LGP= .FALSE.
+  YGHG_NL(:)%LGP= .FALSE.
+  YTRAC_NL(:)%LGP= .FALSE.
+  YGRG_NL(:)%LGP= .FALSE.
+  YAERO_NL(:)%LGP= .FALSE.
+  YFORC_NL(:)%LGP= .FALSE.
+  YEZDIAG_NL(:)%LGP= .FALSE.
+  YEXT_NL(:)%LGP= .FALSE.
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       4.     Check representation for GFL fields.
+!               ------------------------------------
+
+!*       4.1    check for all GFL that LGP and LSP are not both TRUE.
+
+IF(YQ_NL%LGP.AND.YQ_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YQ_NL%LGP AND YQ_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_Q ')
+ENDIF
+IF(YO3_NL%LGP.AND.YO3_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YO3_NL%LGP AND YO3_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_O3')
+ENDIF
+IF(YL_NL%LGP.AND.YL_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YL_NL%LGP AND YL_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_L')
+ENDIF
+IF(YI_NL%LGP.AND.YI_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YI_NL%LGP AND YI_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_I')
+ENDIF
+IF(YA_NL%LGP.AND.YA_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YA_NL%LGP AND YA_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_A')
+ENDIF
+IF(YR_NL%LGP.AND.YR_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YR_NL%LGP AND YR_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_R')
+ENDIF
+IF(YS_NL%LGP.AND.YS_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YS_NL%LGP AND YS_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_S')
+ENDIF
+IF(YG_NL%LGP.AND.YG_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YG_NL%LGP AND YG_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_G')
+ENDIF
+IF(YTKE_NL%LGP.AND.YTKE_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YTKE_NL%LGP AND YTKE_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_TKE')
+ENDIF
+IF(YSRC_NL%LGP.AND.YSRC_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YSRC_NL%LGP AND YSRC_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_SRC')
+ENDIF
+IF(YCPF_NL%LGP.AND.YCPF_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YCPF_NL%LGP AND YCPF_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_CPF')
+ENDIF
+IF(YSPF_NL%LGP.AND.YSPF_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YSPF_NL%LGP AND YSPF_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_SPF')
+ENDIF
+IF(YCVGQ_NL%LGP.AND.YCVGQ_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YCVGQ_NL%LGP AND YCVGQ_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_CVGQ')
+ENDIF
+IF(YQVA_NL%LGP.AND.YQVA_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YQVA_NL%LGP AND YQVA_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_QVA')
+ENDIF
+IF(YSDSAT_NL%LGP.AND.YSDSAT_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YSDSAT_NL%LGP AND YSDSAT_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_SDSAT')
+ENDIF
+IF(YCVV_NL%LGP.AND.YCVV_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YCVV_NL%LGP AND YCVV_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_CVV')
+ENDIF
+IF(YUOM_NL%LGP.AND.YUOM_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YUOM_NL%LGP AND YUOM_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_UOM')
+ENDIF
+IF(YUAL_NL%LGP.AND.YUAL_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YUAL_NL%LGP AND YUAL_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_UAL')
+ENDIF
+IF(YDOM_NL%LGP.AND.YDOM_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YDOM_NL%LGP AND YDOM_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_DOM')
+ENDIF
+IF(YDAL_NL%LGP.AND.YDAL_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YDAL_NL%LGP AND YDAL_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_DAL')
+ENDIF
+IF(YUEN_NL%LGP.AND.YUEN_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YUEN_NL%LGP AND YUEN_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_UEN')
+ENDIF
+IF(YUNEBH_NL%LGP.AND.YUNEBH_NL%LSP) THEN
+  WRITE(NULERR,'(''BOTH YUNEBH_NL%LGP AND YUNEBH_NL%LSP TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.1_UNEBH')
+ENDIF
+
+DO JGFL=1,JPGHG
+  IF(YGHG_NL(JGFL)%LGP.AND.YGHG_NL(JGFL)%LSP) THEN
+    WRITE(NULERR,'(A,I3)') ' For greenhouse gas number',JGFL
+    WRITE(NULERR,'(''BOTH YGHG_NL%LGP AND YGHG_NL%LSP TRUE'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.1_GHG')
+  ENDIF
+ENDDO
+
+DO JGFL=1,JPTRAC
+  IF(YTRAC_NL(JGFL)%LGP.AND.YTRAC_NL(JGFL)%LSP) THEN
+    WRITE(NULERR,'(A,I3)') ' For diagnostic tracer number',JGFL
+    WRITE(NULERR,'(''BOTH YTRAC_NL%LGP AND YTRAC_NL%LSP TRUE'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.1_TRAC')
+  ENDIF
+ENDDO
+
+DO JGFL=1,JPGRG
+  IF(YGRG_NL(JGFL)%LGP.AND.YGRG_NL(JGFL)%LSP) THEN
+    WRITE(NULERR,'(A,I3)') ' For reactive gas number',JGFL
+    WRITE(NULERR,'(''BOTH YGRG_NL%LGP AND YGRG_NL%LSP TRUE'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.1_GRG')
+  ENDIF
+ENDDO
+
+DO JGFL=1,JPAERO
+  IF(YAERO_NL(JGFL)%LGP.AND.YAERO_NL(JGFL)%LSP) THEN
+    WRITE(NULERR,'(A,I3)') ' For aerosol number',JGFL
+    WRITE(NULERR,'(''BOTH YAERO_NL%LGP AND YAERO_NL%LSP TRUE'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.1_AERO')
+  ENDIF
+ENDDO
+
+DO JGFL=1,JPFORC
+  IF(YFORC_NL(JGFL)%LGP.AND.YFORC_NL(JGFL)%LSP) THEN
+    WRITE(NULERR,'(A,I3)') ' For forcing number',JGFL
+    WRITE(NULERR,'(''BOTH YFORC_NL%LGP AND YFORC_NL%LSP TRUE'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.1_FORC')
+  ENDIF
+ENDDO
+
+DO JGFL=1,JPEZDIAG
+  IF(YEZDIAG_NL(JGFL)%LGP.AND.YEZDIAG_NL(JGFL)%LSP) THEN
+    WRITE(NULERR,'(A,I3)') ' For easy diagnostic number',JGFL
+    WRITE(NULERR,'(''BOTH YEZDIAG_NL%LGP AND YEZDIAG_NL%LSP TRUE'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.1_EZDIAG')
+  ENDIF
+ENDDO
+
+DO JGFL=1,SIZE(YEXT_NL)
+  IF(YEXT_NL(JGFL)%LGP.AND.YEXT_NL(JGFL)%LSP) THEN
+    WRITE(NULERR,'(A,I3)') ' For extra-GFL number',JGFL
+    WRITE(NULERR,'(''BOTH YEXT_NL%LGP AND YEXT_NL%LSP TRUE'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.1_EXT')
+  ENDIF
+ENDDO
+
+!*       4.2    Check that LGP is TRUE for ql,qi,qs,qr,qg,TKE when the AROME
+!               physics is activated.
+
+IF(LMPA) THEN
+  IF(.NOT.(YL_NL%LGP.AND.YI_NL%LGP.AND.YS_NL%LGP.AND.YR_NL%LGP.AND.&
+   & YG_NL%LGP.AND.YTKE_NL%LGP)) THEN
+    WRITE(NULERR,'('' AROME REQUIRES YL YI YS YR YG YTKE_NL%LGP'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.2')
+  ENDIF
+ENDIF
+
+!*       4.3    Checkings for ALARO prognostic convection variables
+
+! * UAL and UOM should be both spectral or both grid-point when required.
+IF ((YUAL_NL%LGP.AND..NOT.YUOM_NL%LGP).OR.&
+ &(YUOM_NL%LGP.AND..NOT.YUAL_NL%LGP)) THEN
+  WRITE(NULERR,'(''YUOM_NL%LGP AND YUAL_NL%LGP MUST BE EQUAL'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.3_UAL_UOM_LGP')
+ENDIF
+IF ((YUAL_NL%LSP.AND..NOT.YUOM_NL%LSP).OR.&
+ &(YUOM_NL%LSP.AND..NOT.YUAL_NL%LSP)) THEN
+  WRITE(NULERR,'(''YUOM_NL%LSP AND YUAL_NL%LSP MUST BE EQUAL'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.3_UAL_UOM_LSP')
+ENDIF
+
+! * DAL and DOM should be both spectral or both grid-point when required.
+IF ((YDAL_NL%LGP.AND..NOT.YDOM_NL%LGP).OR.&
+ &(YDOM_NL%LGP.AND..NOT.YDAL_NL%LGP)) THEN
+  WRITE(NULERR,'(''YDOM_NL%LGP AND YDAL_NL%LGP MUST BE EQUAL'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.3_DAL_DOM_LGP')
+ENDIF
+IF ((YDAL_NL%LSP.AND..NOT.YDOM_NL%LSP).OR.&
+ &(YDOM_NL%LSP.AND..NOT.YDAL_NL%LSP)) THEN
+  WRITE(NULERR,'(''YDOM_NL%LSP AND YDAL_NL%LSP MUST BE EQUAL'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.3_DAL_DOM_LSP')
+ENDIF
+
+! * If LCVRA, DOM and UOM should be both spectral or both grid-point.
+IF (LCVRA) THEN ! Prognostic dd but not PLIC
+  IF (YDOM_NL%LGP.AND. .NOT. YUOM_NL%LGP) THEN
+    WRITE(NULERR,'(''UNDER LCVRA, YDOM_NL%LGP REQUIRES YUOM_NL%LGP'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.3_LCVRA_LGP')
+  ENDIF
+  IF (YDOM_NL%LSP.AND. .NOT. YUOM_NL%LSP) THEN
+    WRITE(NULERR,'(''UNDER LCVRA, YDOM_NL%LSP REQUIRES YUOM_NL%LSP'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.3_LCVRA_LSP')
+  ENDIF
+ENDIF
+
+! * If L3MT or LSTRAPRO, LGP should be .TRUE. for ql,qi,qr,qs.
+IF (L3MT.OR.LSTRAPRO) THEN
+  IF (.NOT. (YL_NL%LGP.AND.YI_NL%LGP.AND.YR_NL%LGP.AND.YS_NL%LGP)) THEN
+    WRITE(NULERR,'(''L3MT AND LSTRAPRO REQUIRE ALL YL_NL%LGP AND&
+     & YI_NL%LGP AND YR_NL%LGP AND YS_NL%LGP'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.3_L3MT_LGP_1 ')
+  ENDIF
+ENDIF
+
+! * If L3MT, LGP should be .TRUE. for historic cloudiness UNEBH.
+IF (L3MT) THEN
+  IF (.NOT. YUNEBH_NL%LGP) THEN
+    WRITE(NULERR,'(''L3MT REQUIRES YUNEBH_NL%LGP'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.3_L3MT_LGP_2 ')
+  ENDIF
+ENDIF
+
+! * If LCVPRO, LGP should be .TRUE. for updraft variables UOM and UAL.
+IF (LCVPRO) THEN
+  IF (.NOT. (YUOM_NL%LGP.AND.YUAL_NL%LGP)) THEN
+    WRITE(NULERR,'(''LCVPRO REQUIRES ALL YUOM_NL%LGP AND YUAL_NL%LGP'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.3_LCVPRO_LGP ')
+  ENDIF
+ENDIF
+
+! * If LCDDPRO, LGP should be .TRUE. for downdraft variables DOM and DAL.
+IF (LCDDPRO) THEN
+  IF (.NOT. (YDOM_NL%LGP.AND.YDAL_NL%LGP)) THEN
+    WRITE(NULERR,'(''LCVPRO REQUIRES ALL YDOM_NL%LGP AND YDAL_NL%LGP'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.3_LCDDPRO_LGP ')
+  ENDIF
+ENDIF
+
+! * If LENTCH, LGP should be .TRUE. for historic entrainment UEN.
+IF (LENTCH) THEN
+  IF (.NOT.YUEN_NL%LGP) THEN
+    WRITE(NULERR,'(''LENTCH REQUIRES YUEN_NL%LGP'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.3_LENTCH_LGP ')
+  ENDIF
+ENDIF
+
+!*       4.4    additional checkings
+
+IF(YQ_NL%LGP.AND..NOT.LSPRT.AND..NOT.LCANARI) THEN
+  WRITE(NULERR,'(''YQ_NL%LGP TRUE ONLY WORKS WITH LSPRT TRUE'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.4_Q')
+ENDIF
+IF(LMPHYS.AND.(LNEBN.OR.LNEBR.OR.LRRGUST).AND.(.NOT.YCPF_NL%LGP)) THEN
+  WRITE(NULERR,'(''WHEN MF PHYSICS IS ACTIVATED'')')
+  WRITE(NULERR,'(''LNEBN.OR.LNEBR.OR.LRRGUST REQUIRES YCPF_NL%LGP'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.4_CPF')
+ENDIF
+IF(LMPHYS.AND.LRRGUST.AND.(.NOT.YSPF_NL%LGP)) THEN
+  WRITE(NULERR,'(''WHEN MF PHYSICS IS ACTIVATED'')')
+  WRITE(NULERR,'(''LRRGUST REQUIRES YSPF_NL%LGP'')')
+  CALL ABOR1(' SUCTRL_GFLATTR 4.4_SPF')
+ENDIF
+IF(LEPHYS.AND.LEPCLD) THEN
+  IF(.NOT.(YL_NL%LGP.AND.YI_NL%LGP.AND.YA_NL%LGP)) THEN
+    WRITE(NULERR,'(''WHEN ECMWF PHYSICS IS ACTIVATED'')')
+    WRITE(NULERR,'(''LEPCLD REQUIRES YL_NL%LGP.AND.YI_NL%LGP.AND.YA_NL%LGP'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.4_A')
+  ENDIF
+ENDIF
+
+IF(LMPHYS.AND.LPROCLD) THEN
+  IF(.NOT.(YL_NL%LGP.AND.YI_NL%LGP.AND.YR_NL%LGP)) THEN
+    WRITE(NULERR,'(''WHEN FRENCH PHYSICS IS ACTIVATED'')')
+    WRITE(NULERR,'(''LPROCLD REQUIRES YL_NL%LGP.AND.YI_NL%LGP.AND.YR_NL%LGP'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.4_L_I_R')
+  ENDIF
+ENDIF
+
+! ky: definition of this local variable must be the same everywhere in the code.
+LLCOMPUTE_CVGQ=LMPHYS.AND.(.NOT.LMPA)
+IF (LLCOMPUTE_CVGQ) THEN
+  IF (YQ_NL%LGP .AND. .NOT. (YCVGQ_NL%LGP .OR. YCVGQ_NL%LSP) &
+   & .AND. (NSTOP>0.OR.NEINI>0)) THEN
+    WRITE(NULERR,'(''WHEN NON-AROME FRENCH PHYSICS IS ACTIVATED'')')
+    WRITE(NULERR,'(''YQ GRID POINT REQUIRES YCVGQ ACTIVE'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.4_CVGQ')
+  ENDIF
+ENDIF      
+
+! * Use LSPRT=T and grid-point "q" with an Eulerian advection scheme?
+!   LSPRT=T with LSLAG=F can be used only if one of the following
+!    conditions is realized:
+!    - LSFORC=T (in this case horizontal advections are zero).
+!    - NCONF >=900
+!    - NSTOP=0
+!    - no advected grid-point humidity
+IF (LSPRT.AND.(.NOT.LSLAG)) THEN
+  IF((.NOT.LSFORC).AND.(NCONF<900).AND.(NSTOP>0) &
+   & .AND.(YQ_NL%LGP).AND.(YQ_NL%LADV)) THEN
+    WRITE (NULERR,*) &
+     & 'SUCTRL_GFLATTR: case where LSPRT=T cannot be used with an EUL scheme'
+    CALL ABOR1('SUCTRL_GFLATTR: 4.4 No LSPRT in EUL')
+  ENDIF
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       5.     CHECK for some GFL that N[GFL class] < or = JP[GFL class]
+!               ---------------------------------------------------------
+
+!*       5.1    Check aerosols.
+
+IF(NAERO > JPAERO) THEN
+  WRITE(NULERR,*)' Too many aerosols have been asked for!',&
+   &' Increase parameter JPAERO in yom_ygfl.F90',&
+   &' and JPOSAERO in parfpos.F90 to at least NAERO.' 
+  CALL ABOR1('SUCTRL_GFLATTR 5.1')
+ENDIF
+
+!*       5.2    Check greenhouse gases.
+
+IF(NGHG > JPGHG) THEN
+  WRITE(NULERR,*)' Too many greenhouse gases have been asked for!',&
+   &' Increase parameter JPGHG in yom_ygfl.F90',&
+   &' and JPOSGHG in parfpos.F90 to at least NGHG.' 
+  CALL ABOR1('SUCTRL_GFLATTR 5.2')
+ENDIF
+
+!*       5.3    Check tracers.
+
+IF(NTRAC > JPTRAC) THEN
+  WRITE(NULERR,*)' Too many tracers have been asked for!',&
+   &' Increase parameter JPTRAC in yom_ygfl.F90',&
+   &' and JPOSTRAC in parfpos.F90 to at least NTRAC.'
+  CALL ABOR1('SUCTRL_GFLATTR 5.3')
+ENDIF
+
+!*       5.4    Check reactive gases.
+
+IF(NGRG > JPGRG) THEN
+  WRITE(NULERR,*)' Too many reactive gases have been asked for!',&
+   &' Increase parameter JPGRG in yom_ygfl.F90',&
+   &' and JPOSGRG in parfpos.F90 to at least NGRG.' 
+  CALL ABOR1('SUCTRL_GFLATTR 5.4')
+ENDIF
+
+!*       5.5    Check forcings.
+
+IF(NGFL_FORC > JPFORC) THEN
+  WRITE(NULERR,*)' Too many forcings have been asked for!',&
+   &' Increase parameter JPFORC in yom_ygfl.F90',&
+   &' and JPOSFORC in parfpos.F90 to at least NGFL_FORC.'
+  CALL ABOR1('SUCTRL_GFLATTR 5.5')
+ENDIF
+
+!*       5.6    Check easy diagnostics.
+
+IF(NGFL_EZDIAG > JPEZDIAG) THEN
+  WRITE(NULERR,*)' Too many easy diagnostics have been asked for!',&
+   &' Increase parameter JPEZDIAG in yom_ygfl.F90',&
+   &' and JPOSEZDIAG in parfpos.F90 to at least NGFL_EZDIAG.'
+  CALL ABOR1('SUCTRL_GFLATTR 5.6')
+ENDIF
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUCTRL_GFLATTR',1,ZHOOK_HANDLE)
+END SUBROUTINE SUCTRL_GFLATTR

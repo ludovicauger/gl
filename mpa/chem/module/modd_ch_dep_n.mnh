@@ -38,11 +38,11 @@ TYPE CH_DEP_t
   REAL  :: XRCSNOWSO2            ! SO2 snow surface resistance
   REAL  :: XRCSNOWO3             ! O3  snow surface resistance
   REAL  :: XLANDREXT            ! land type for external leaf resistance
-  REAL, DIMENSION(:,:), POINTER :: XDIFFMOLH2O ! H2O molecular diffusivity
+  REAL, DIMENSION(:,:), POINTER :: XDIFFMOLH2O=>NULL() ! H2O molecular diffusivity
 
-  REAL, DIMENSION(:,:,:), POINTER :: XHENRYVALCOR ! temperature correction for
+  REAL, DIMENSION(:,:,:), POINTER :: XHENRYVALCOR=>NULL() ! temperature correction for
                                                          ! chemical Henry constant value
-  REAL, DIMENSION(:,:,:), POINTER :: XVDEPT ! final dry deposition velocity at t
+  REAL, DIMENSION(:,:,:), POINTER :: XVDEPT=>NULL() ! final dry deposition velocity at t
 !
 !
 !

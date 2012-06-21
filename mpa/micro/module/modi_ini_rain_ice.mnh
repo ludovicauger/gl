@@ -1,9 +1,9 @@
 !     ######spl
-       MODULE MODI_INI_RAIN_ICE 
+       MODULE MODI_INI_RAIN_ICE
 !      ########################
 !
 INTERFACE
-      SUBROUTINE INI_RAIN_ICE ( PTSTEP, PDZMIN, KSPLITR )
+      SUBROUTINE INI_RAIN_ICE ( PTSTEP, PDZMIN, KSPLITR, HCLOUD )
 !
 INTEGER,                 INTENT(OUT):: KSPLITR   ! Number of small time step
                                                  ! integration for  rain
@@ -13,6 +13,7 @@ REAL,                    INTENT(IN) :: PTSTEP    ! Time step
 !
 REAL,                    INTENT(IN) :: PDZMIN    ! minimun vertical mesh size
 !
+CHARACTER (LEN=4), INTENT(IN)       :: HCLOUD    ! Indicator of the cloud scheme
 !
 END SUBROUTINE INI_RAIN_ICE
 !

@@ -1,16 +1,6 @@
 SUBROUTINE EXTGPF (KFIELDS,YD_PGPBUF,KFLDPTP,KSTAF,PREALG,KNFL,KDIMG,KNFD,&
  & KFLDOFF,LDCOM)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NPROMA
-USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTMX
-USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
-USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
-USE YOMCT0   , ONLY : NPROC
-
-#ifdef DOC
-
 !**** *EXTGPF*  - extracts 2-D fields from gridpoint file
 
 !     Purpose.
@@ -69,14 +59,25 @@ USE YOMCT0   , ONLY : NPROC
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         -> polar values are not computed and stored any longer, only
 !            non polar values are stored in the elements 1 to NGPTOTG of PREALG.
-!    R. El Khatib : 99-12-28 remove poles rows
-!    R. El Khatib : 00-11-02 Optional communications included so the output 
-!     array can really be a global output array 
-!    R. El Khatib : 01-01-17 Remove SM aspect
+!        R. El Khatib : 99-12-28 remove poles rows
+!        R. El Khatib : 00-11-02 Optional communications included so the output 
+!         array can really be a global output array 
+!        R. El Khatib : 01-01-17 Remove SM aspect
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        K. Yessad    : 31-01-2007 Cleanings + adapt call to DIWRGRFP.
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMDIM   , ONLY : NPROMA
+USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTMX
+USE GRIDPOINT_BUFFERS , ONLY : GRIDPOINT_BUFFER
+USE YOMFPGIND, ONLY : NFPRGPNUM, NFPRGPIND
+USE YOMCT0   , ONLY : NPROC
+USE YOMTAG   , ONLY : MTAGDISTGP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -91,21 +92,28 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
 LOGICAL           ,INTENT(IN)    :: LDCOM 
 
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZGPP(NPROMA,YD_PGPBUF%IFIELDS)
 REAL(KIND=JPRB) :: ZREALL(NGPTOT,KFIELDS)
 
 INTEGER(KIND=JPIM) :: IEND, IPCT, IST, JF, JKGLO, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "diwrgrfp.intfb.h"
 #include "sc2rdg.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('EXTGPF',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.     COPY FROM NPROMA FORMAT TO FIELD FORMAT 
 !               ----------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EXTGPF',0,ZHOOK_HANDLE)
 IST=1
 IPCT=1
 DO JKGLO=1,NGPTOT,NPROMA
@@ -120,15 +128,14 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+!*       2.     DISTRIBUTE FIELDS TO "I/O" PROCESSORS
+!               -------------------------------------
+
 IF (LDCOM) THEN
 
-!*       2. DISTRIBUTE FIELDS TO "I/O" PROCESSORS
-!           -------------------------------------
-
-! (for post-processing only here, but it can easily be generalized)
-
-  CALL DIWRGRFP(PREALG,ZREALL,KFIELDS,KDIMG,NGPTOT,NGPTOTMX,&
-   & NFPRGPIND,NFPRGPNUM,KNFL,KNFD,KFLDOFF)  
+  ! (for post-processing only here, but it can easily be generalized)
+  CALL DIWRGRFP(MTAGDISTGP,KFIELDS,KDIMG,NGPTOT,NGPTOTMX,KNFL, &
+   & NFPRGPIND,NFPRGPNUM,KNFD,KFLDOFF,ZREALL,PREALG)
 
 ELSE
  

@@ -54,6 +54,8 @@ subroutine sumpini(kulnam)
 !   Modified 04-11-25 by Y. Seity Add LAROME
 !   Modified 05-05-17 by A. Alias Add NFRCORM
 !   Modified 06-06-06 M. Ko"hler   Single Column Model option (LSCMEC) 
+!   R. El Khatin  11-May-2007 LIMP_NOOLAP=.T. as default
+!   R. El Khatib 27-Apr-2007   LIMP_NOOLAP=.F. if no message passing
 ! End Modifications
 !------------------------------------------------------------------
 USE PARDIM   , ONLY : JPNULNAM
@@ -83,7 +85,7 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    LAROME   ,NFRCORM, LSFORC,LSCMEC, &
  &                    LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMCVER  , ONLY : LVERTFE  ,NVSCH    ,LVSPLIP
+USE YOMCVER  , ONLY : LVERTFE  ,NVSCH
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOPNH , ONLY : LTRAJNH
 USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LIMP     , &
@@ -148,13 +150,12 @@ OPEN(KULNAM,ACTION="READ")
 #ifdef RS6K
 LOPT_SCALAR=.TRUE.
 LOPT_RS6K=.TRUE.
-LIMP_NOOLAP=.TRUE.
 #else
 LOPT_SCALAR=.FALSE.
 LOPT_RS6K=.FALSE.
-LIMP_NOOLAP=.FALSE.
 #endif
 
+LIMP_NOOLAP=.TRUE.
 nproc=0
 nprgpns=0
 nprgpew=0
@@ -182,17 +183,13 @@ mp_type=JP_BLOCKING_STANDARD
 mbx_size=0
 limp=.false.
 nconf=1
-
-! write(0,*) "GSTATS_SETUP 1: NPRNT_STATS=", NPRNT_STATS
-
+nprintlev=0
 call posnam(kulnam,'NAMPAR0')
 read(kulnam,nampar0)
 call posnam(kulnam,'NAMCT0')
 read(kulnam,namct0)
 call posnam(kulnam,'NAM_DISTRIBUTED_VECTORS')
 read(kulnam,nam_distributed_vectors)
-
-! write(0,*) "GSTATS_SETUP 2: NPRNT_STATS=", NPRNT_STATS
 
 IF (.not.lstats) ldetailed_stats=.false.
 IF (.not.lstats) lbarrier_stats=.false.
@@ -240,6 +237,8 @@ if ( nproc > 1 ) lmpoff=.false.
 CLOSE(KULNAM)
 IF (.NOT.LMPOFF) THEN
   CALL MPL_INIT(KOUTPUT=NPRINTLEV)
+ELSE
+  LIMP_NOOLAP=.FALSE.
 ENDIF
 CALL c_drhook_init_signals(1) ! Get Dr.Hooks signals in case DR_HOOK was OFF
 OPEN(KULNAM,ACTION="READ")
@@ -287,8 +286,6 @@ if (.not.lmpoff) then
 endif
 
 call sutag
-
-! write(0,*) "GSTATS_SETUP 3: NPRNT_STATS=", NPRNT_STATS
 
 call gstats_setup(nproc,myproc,nprcids,&
  & lstats,lstatscpu,lsyncstats,ldetailed_stats,lbarrier_stats,&

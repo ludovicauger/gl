@@ -33,6 +33,7 @@ SUBROUTINE PRTGOM(KSETS,KSETE)
 !     R.Engelen      07-Jul-05 Add GHG
 !     Angela Benedetti 15-Aug-05 Add AERO variables
 !     Niels Bormann  05:12:08 Exclude limb data
+!     C. Payan       07:04:03 I5 to I9 avoid some **** and sometimes abort?!
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -388,7 +389,7 @@ WRITE(NULOUT,*) ' FOR OBSERVATION SETS ',KSETS,' TO ',KSETE
 
 !*          3.1   UPPER-AIR DATA
 
-WRITE(NULOUT,'(/3X,I5,A,8(A,17X),A)')&
+WRITE(NULOUT,'(/3X,I9,A,8(A,17X),A)')&
  & ICON,' UPPER-AIR DATA '&
  & ,'U  ','V  ','T  ','Q  ','O3 ','CLW'&
  & ,'S  ','R  ','G  '  
@@ -412,7 +413,7 @@ ENDIF
 !*          3.1.1   UPPER-AIR AERO DATA
 
 IF(NAERO > 0) THEN
- WRITE(NULOUT,'(/3X,I5,A)')&
+ WRITE(NULOUT,'(/3X,I9,A)')&
    & ICON,' UPPER-AIR AERO DATA '
   IF(ICON /= 0) THEN
     DO JL=1,NFLEVG
@@ -425,7 +426,7 @@ ENDIF
 !*          3.1.2   UPPER-AIR GHG DATA
 
 IF(NGHG > 0) THEN
-  WRITE(NULOUT,'(/3X,I5,A,2(A,17X),A)')&
+  WRITE(NULOUT,'(/3X,I9,A,2(A,17X),A)')&
    & ICON,' UPPER-AIR GHG DATA '&
    & ,YGHG_NL(1:JPGHG)%cname
   IF(ICON /= 0) THEN
@@ -439,7 +440,7 @@ ENDIF
 !*          3.1.3   UPPER-AIR GRG DATA
 
 IF(NGRG > 0) THEN
-  WRITE(NULOUT,'(/3X,I5,A,4(A,17X),A)')&
+  WRITE(NULOUT,'(/3X,I9,A,4(A,17X),A)')&
    & ICON,' UPPER-AIR GRG DATA '&
    & ,YGRG_NL(1:JPGRG)%cname
   
@@ -453,7 +454,7 @@ ENDIF
   
 !*          3.2   SURFACE DATA
 
-WRITE(NULOUT,'(/3X,I5,A,5(A,17X),A)')&
+WRITE(NULOUT,'(/3X,I9,A,5(A,17X),A)')&
  & ISUR,' SURFACE OBS    '&
  & ,'U  ','V  ','T  ','Q  ','O3 ','CLW'  
 IF(ISUR /= 0) THEN
@@ -473,7 +474,7 @@ ENDIF
 !*          3.2.1   SURFACE AERO DATA
 
 IF(NAERO > 0) THEN
- WRITE(NULOUT,'(/3X,I5,A)')&
+ WRITE(NULOUT,'(/3X,I9,A)')&
   & ISUR,' SURFACE AERO DATA '
   IF(ISUR /= 0) THEN
    DO JL=1,NFLEVG
@@ -486,7 +487,7 @@ ENDIF
 !*          3.2.2   SURFACE GHG DATA
 
 IF(NGHG > 0) THEN
-  WRITE(NULOUT,'(/3X,I5,A,2(A,17X),A)')&
+  WRITE(NULOUT,'(/3X,I9,A,2(A,17X),A)')&
    & ISUR,' SURFACE GHG DATA '&
    & ,YGHG_NL(1:JPGHG)%cname
   IF(ISUR /= 0) THEN
@@ -500,7 +501,7 @@ ENDIF
 !*          3.2.3   SURFACE GRG DATA
 
 IF(NGRG > 0) THEN
-  WRITE(NULOUT,'(/3X,I5,A,4(A,17X),A)')&
+  WRITE(NULOUT,'(/3X,I9,A,4(A,17X),A)')&
    & ISUR,' SURFACE GRG DATA '&
    & ,YGRG_NL(1:JPGRG)%cname
   IF(ISUR /= 0) THEN
@@ -513,7 +514,7 @@ ENDIF
 
 !*          3.3   TOVS
 
-WRITE(NULOUT,'(/3X,I5,A,5(A,17X),A)')&
+WRITE(NULOUT,'(/3X,I9,A,5(A,17X),A)')&
  & ITOV,' TOVS DATA      '&
  & ,'U  ','V  ','T  ','Q  ','O3 ','CLW'  
 IF(ITOV /= 0) THEN
@@ -532,7 +533,7 @@ ENDIF
 !*          3.3.1   TOVS AERO DATA
 
 IF(NAERO >0) THEN
- WRITE(NULOUT,'(/3X,I5,A)')&
+ WRITE(NULOUT,'(/3X,I9,A)')&
   & ITOV,' TOVS AER DATA '
  IF(ITOV /= 0) THEN
    DO JL=1,NFLEVG
@@ -545,7 +546,7 @@ ENDIF
 !*          3.3.2   TOVS GHG DATA
 
 IF(NGHG >0) THEN
-  WRITE(NULOUT,'(/3X,I5,A,2(A,17X),A)')&
+  WRITE(NULOUT,'(/3X,I9,A,2(A,17X),A)')&
    & ITOV,' TOVS GHG DATA '&
    & ,YGHG_NL(1:JPGHG)%cname
   IF(ITOV /= 0) THEN
@@ -559,7 +560,7 @@ ENDIF
 !*          3.3.3   TOVS GRG DATA
 
 IF(NGRG >0) THEN
-  WRITE(NULOUT,'(/3X,I5,A,4(A,17X),A)')&
+  WRITE(NULOUT,'(/3X,I9,A,4(A,17X),A)')&
    & ITOV,' TOVS GRG DATA '&
    & ,YGRG_NL(1:JPGRG)%cname
   IF(ITOV /= 0) THEN

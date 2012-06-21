@@ -4,7 +4,7 @@ INTERFACE
       SUBROUTINE INI_BUDGET(HLUOUT,PTSTEP,KSV,KRR,                     &
       ONUMDIFF,OHORELAX_UVWTH,OHORELAX_RV,OHORELAX_RC,OHORELAX_RR,     &
       OHORELAX_RI,OHORELAX_RS, OHORELAX_RG, OHORELAX_RH,OHORELAX_TKE,  & 
-      OHORELAX_SV,OVE_RELAX,OCHTRANS,HRAD,HDCONV,HTURB,HTURBDIM,HCLOUD,&
+      OHORELAX_SV,OVE_RELAX,OCHTRANS,ONUDGING,HRAD,HDCONV,HTURB,HTURBDIM,HCLOUD,&
       KULOUT)
 !  Modifications:
 !     2006-04-16 T. Kovacic: AROME DDH.
@@ -39,6 +39,7 @@ LOGICAL, INTENT(IN) :: OVE_RELAX        ! switch to activate the vertical
                                         ! relaxation
 LOGICAL, INTENT(IN) :: OCHTRANS         ! switch to activate convective 
                                         !transport for SV
+LOGICAL, INTENT(IN) :: ONUDGING         ! switch to activate nudging
 CHARACTER (LEN=*), INTENT(IN) :: HRAD   ! type of the radiation scheme
 CHARACTER (LEN=*), INTENT(IN) :: HDCONV ! type of the deep convection scheme
 CHARACTER (LEN=*), INTENT(IN) :: HTURB  ! type of the turbulence scheme

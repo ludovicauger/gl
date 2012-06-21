@@ -56,7 +56,6 @@ CHARACTER(LEN=6)                :: YINMODEL       ! model from which GRIB file o
 REAL, DIMENSION(:),   POINTER   :: ZFIELD1D       ! field read
 REAL, DIMENSION(:),   POINTER   :: ZHEAT          ! heat in snow
 REAL, DIMENSION(:),   POINTER   :: ZRHO           ! density of snow
-REAL, DIMENSION(:,:), POINTER   :: ZD             ! normalized depth of field in the snow mantel
 INTEGER                         :: JVEGTYPE       ! loop counter on vegtypes
 INTEGER                         :: JLAYER         ! loop on snow fine grid
 !

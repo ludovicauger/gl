@@ -4,12 +4,12 @@
                       HTURBDIM,PIMPL,PEXPL,                         &
                       PTSTEP,                                       &
                       HFMFILE,HLUOUT,                               &
-                      PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,           &
+                      PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,PZZ,       &
                       PCOSSLOPE,PSINSLOPE,                          &
                       PRHODJ,                                       &
                       PCDUEFF,PTAU11M,PTAU12M,PTAU33M,              &
                       PTHLM,PRM,PSVM,PUM,PVM,PWM,PUSLOPEM,PVSLOPEM, &
-                      PTKEM,PLM,                                    &
+                      PTKEM,PLM,PWU,PWV,                            &
                       PRUS,PRVS,PRWS,                               &
                       PDP,PTP                                       )
 !     ###############################################################
@@ -207,8 +207,6 @@ USE MODI_GRADIENT_M
 USE MODI_SHUMAN 
 USE MODI_TRIDIAG 
 USE MODI_TRIDIAG_WIND 
-USE MODI_EMOIST
-USE MODI_ETHETA
 USE MODE_FMWRIT
 USE MODI_LES_MEAN_SUBGRID
 !
@@ -226,7 +224,7 @@ INTEGER,                INTENT(IN)   ::  KRR          ! number of moist var.
 CHARACTER*4,            INTENT(IN)   ::  HTURBDIM     ! dimensionality of the 
                                                       ! turbulence scheme
 REAL,                   INTENT(IN)   ::  PIMPL, PEXPL ! Coef. for temporal disc.
-REAL,                   INTENT(IN)   ::  PTSTEP       ! Time Step
+REAL,                   INTENT(IN)   ::  PTSTEP       ! Double Time Step
 CHARACTER(LEN=*),       INTENT(IN)   ::  HFMFILE      ! Name of the output
                                                       ! FM-file 
 CHARACTER(LEN=*),       INTENT(IN)   ::  HLUOUT       ! Output-listing name for
@@ -236,6 +234,7 @@ REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PDXX, PDYY, PDZZ, PDZX, PDZY
                                                       ! Metric coefficients
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PDIRCOSZW    ! Director Cosinus of the
                                                       ! normal to the ground surface
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PZZ          ! altitude of flux points
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PCOSSLOPE    ! cosinus of the angle 
                                       ! between i and the slope vector
 REAL, DIMENSION(:,:),   INTENT(IN)   ::  PSINSLOPE    ! sinus of the angle 
@@ -261,6 +260,8 @@ REAL, DIMENSION(:,:),   INTENT(IN)   ::  PVSLOPEM     ! wind component along the
 !
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PTKEM        ! TKE at time t
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLM          ! Turb. mixing length   
+REAL, DIMENSION(:,:,:), INTENT(OUT)  ::  PWU          ! momentum flux u'w'
+REAL, DIMENSION(:,:,:), INTENT(OUT)  ::  PWV          ! momentum flux v'w'
 !
 REAL, DIMENSION(:,:,:), INTENT(INOUT)   ::  PRUS, PRVS, PRWS
                             ! cumulated sources for the prognostic variables
@@ -341,13 +342,11 @@ ZVSLOPEM(:,:,IKB)=PVSLOPEM(:,:)
 !
 ! Preparation of the arguments for TRIDIAG_WIND 
 !
-ZA(:,:,:)    = -2. * PTSTEP * XCMFS *                              &
+ZA(:,:,:)    = -PTSTEP * XCMFS *                              &
               MXM( ZKEFF ) * MXM(MZM( PRHODJ )) / &
               MXM( PDZZ )**2
 !
-!!!MODIF AROME
-!!!!!ZA(IIB-1,:,:)=ZA(IIE,:,:)
-
+IF (CPROGRAM/='AROME ') ZA(1,:,:)=ZA(IIE,:,:)
 !
 ! Compute the source of U wind component 
 !
@@ -389,7 +388,7 @@ CALL TRIDIAG_WIND(PUM,ZA,ZCOEFS(:,:,1),PTSTEP,PEXPL,PIMPL,   &
 ! 
 !  Compute the equivalent tendency for the U wind component
 !
-PRUS(:,:,:)=PRUS(:,:,:)+MXM(PRHODJ(:,:,:))*(ZRES(:,:,:)-PUM(:,:,:))/(2.*PTSTEP)
+PRUS(:,:,:)=PRUS(:,:,:)+MXM(PRHODJ(:,:,:))*(ZRES(:,:,:)-PUM(:,:,:))/PTSTEP
 !
 !
 !*       5.2  Partial Dynamic Production
@@ -415,6 +414,10 @@ IF ( OTURB_FLX .AND. OCLOSE_OUT ) THEN
   CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZFLXZ,IGRID,ILENCH,YCOMMENT,IRESP)
 END IF
 !
+! first part of total momentum flux
+!
+PWU(:,:,:) = ZFLXZ(:,:,:)
+!
 ! Contribution to the dynamic production of TKE
 ! compute the dynamic production at the mass point
 !
@@ -432,6 +435,7 @@ IF (LLES_CALL) THEN
   CALL SECOND_MNH(ZTIME1)
   CALL LES_MEAN_SUBGRID( MZF(MXF(ZFLXZ)), X_LES_SUBGRID_WU ) 
   CALL LES_MEAN_SUBGRID( MZF(MXF(GZ_U_UW(PUM,PDZZ)*ZFLXZ)), X_LES_RES_ddxa_U_SBG_UaU )
+  CALL LES_MEAN_SUBGRID( XCMFS * ZKEFF, X_LES_SUBGRID_Km )
   CALL SECOND_MNH(ZTIME2)
   XTIME_LES = XTIME_LES + ZTIME2 - ZTIME1
 END IF
@@ -503,14 +507,12 @@ END IF
 !
 ! Preparation of the arguments for TRIDIAG_WIND
 !!
-ZA(:,:,:)    = -2. * PTSTEP * XCMFS *                              &
+ZA(:,:,:)    = - PTSTEP * XCMFS *                              &
               MYM( ZKEFF ) * MYM(MZM( PRHODJ )) / &
               MYM( PDZZ )**2
 !
 !
-!!!!! MODIF AROME
-!!!!!ZA(:,IJB-1,:)=ZA(:,IJE,:)
-
+IF(CPROGRAM/='AROME ') ZA(:,1,:)=ZA(:,IJE,:)
 !
 ! Compute the source of V wind component
 ! compute the coefficient between the vertical flux and the 2 components of the 
@@ -550,7 +552,7 @@ CALL TRIDIAG_WIND(PVM,ZA,ZCOEFS(:,:,1),PTSTEP,PEXPL,PIMPL,  &
 !
 ! Compute the equivalent tendency for the V wind component
 !
-PRVS(:,:,:)=PRVS(:,:,:)+MYM(PRHODJ(:,:,:))*(ZRES(:,:,:)-PVM(:,:,:))/(2.*PTSTEP)
+PRVS(:,:,:)=PRVS(:,:,:)+MYM(PRHODJ(:,:,:))*(ZRES(:,:,:)-PVM(:,:,:))/PTSTEP
 !
 !
 !*       6.2  Complete 1D dynamic Production
@@ -575,6 +577,10 @@ IF ( OTURB_FLX .AND. OCLOSE_OUT ) THEN
   IGRID   = 4   
   CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZFLXZ,IGRID,ILENCH,YCOMMENT,IRESP)
 END IF
+!
+! second part of total momentum flux
+!
+PWV(:,:,:) = ZFLXZ(:,:,:)
 !
 !  Contribution to the dynamic production of TKE
 ! compute the dynamic production contribution at the mass point
@@ -657,14 +663,14 @@ IF(HTURBDIM=='3DIM') THEN
 END IF
 !
 ! complete the dynamic production at the marginal points
-!!!!! MODIF AROME
-!!!!!PDP(:,:,IKB-1)= -999.
-!!!!!PDP(:,:,IKE+1)= -999.
-!!!!!PDP(:,IJE+1,:)= PDP(:,IJB,:)
-!!!!!PDP(:,IJB-1,:)= PDP(:,IJE,:)
-!!!!!PDP(IIE+1,:,:)= PDP(IIB,:,:)
-!!!!!PDP(IIB-1,:,:)= PDP(IIE,:,:)
-
+IF (CPROGRAM/='AROME ') THEN
+  PDP(:,:,1)= -999.
+  PDP(:,:,IKE+1)= -999.
+  PDP(:,1,:)= PDP(:,IJE,:)
+  PDP(:,IJE+1,:)= PDP(:,IJB,:)
+  PDP(1,:,:)= PDP(IIE,:,:)
+  PDP(IIE+1,:,:)= PDP(IIB,:,:)
+END IF
 !
 !----------------------------------------------------------------------------
 !

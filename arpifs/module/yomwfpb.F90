@@ -1,6 +1,8 @@
 MODULE YOMWFPB
 
-! Indexes and weights for horizontal interpolations
+! Indexes and weights for horizontal interpolations:
+
+! --- DM distribution for departure geometry.
 
 ! MLAT  : index of the nearest northern latitude
 ! MLON  : index of the pt. 7 (prev. nearest north-western longitude = 1)
@@ -18,7 +20,7 @@ MODULE YOMWFPB
 
 !                     15      11      12
 
-! MWIC  : indicator for isolated lake or island created
+! MWIC_DEP : indicator for isolated lake or island created
 !         =0 : at least ine surrounding point of the same nature
 !         =1 : isolated lake point
 !         =2 : isolated island point
@@ -30,6 +32,12 @@ MODULE YOMWFPB
 ! WSTD12 : weights for quadratic interpolations, without mask
 ! WLAN12 : weights for quadratic interpolations, with land-sea mask
 ! WSEA12 : weights for quadratic interpolations, with sea mask
+
+! --- DM distribution for arrival geometry.
+! MWIC   : indicator for isolated lake or island created
+!         =0 : at least ine surrounding point of the same nature
+!         =1 : isolated lake point
+!         =2 : isolated island point
 
 !------------------------------------------------------------------------------
 
@@ -46,6 +54,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: MLOS(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MLONN(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MLOSS(:)
 
+INTEGER(KIND=JPIM), ALLOCATABLE :: MWIC_DEP(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MWIC(:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: WSTD04(:,:)

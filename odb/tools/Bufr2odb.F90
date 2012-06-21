@@ -508,6 +508,17 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
            call bexit(2)
         end if
 
+       case ( 139 )
+
+!       ASCAT
+!       -----
+
+       call bufr2odb_ascat(h,n,thinning,ierr)
+        if(ierr /= 0) then
+           print*,'Error in bufr2odb_ascat'
+           call bexit(2)
+        end if
+
 
       case ( 206 )
 

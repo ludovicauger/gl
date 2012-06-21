@@ -22,7 +22,8 @@ INTERFACE
                        PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PWFC,           &
                        PWWILT, PF2WGHT, PF2, PD_G, PPS,                   &
                        PWG, PWGI, PTG,                                    &
-                       PDRAIN, PRUNOFF                                    )
+                       PDRAIN, PRUNOFF,                                   &
+                       PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE   )
 !
 !
 !*      0.1    declarations of arguments
@@ -124,6 +125,12 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PDRAIN, PRUNOFF
 !                                      PDRAIN = drainage
 !                                      PRUNOFF = runoff
 
+!
+REAL   ,DIMENSION(:),INTENT(IN)    :: PIRRIG
+REAL   ,DIMENSION(:),INTENT(IN)    :: PWATSUP
+REAL   ,DIMENSION(:),INTENT(IN)    :: PTHRESHOLD
+LOGICAL,DIMENSION(:),INTENT(INOUT) :: LIRRIDAY
+LOGICAL,DIMENSION(:),INTENT(IN)    :: LIRRIGATE
 !
 !
 !

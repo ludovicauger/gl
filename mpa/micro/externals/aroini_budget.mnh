@@ -92,6 +92,7 @@ LOGICAL  :: GVE_RELAX        ! switch to activate the vertical
                                         ! relaxation
 LOGICAL  :: GCHTRANS         ! switch to activate convective 
                                         !transport for SV
+LOGICAL  :: LLNUDGING
 REAL  :: ZTSTEP 
 !
 !-------------------------------------------------------------------------------
@@ -161,12 +162,13 @@ ELSE
 !*       3.1.  Initialization
 !
 !
+LLNUDGING=.FALSE.
 ZTSTEP = PTSTEP
   CALL INI_BUDGET(HLUOUT, ZTSTEP,KSV,KRR,                      &
       GNUMDIFF,GHORELAX_UVWTH,GHORELAX_RV,GHORELAX_RC,GHORELAX_RR,    &
       GHORELAX_RI,GHORELAX_RS, GHORELAX_RG, GHORELAX_RH,GHORELAX_TKE, & 
-      GHORELAX_SV,GVE_RELAX,GCHTRANS,HRAD,HDCONV,HTURB,HTURBDIM,HCLOUD,&
-      KULOUT)
+      GHORELAX_SV,GVE_RELAX,GCHTRANS,LLNUDGING,HRAD,HDCONV,HTURB,HTURBDIM,&
+      &HCLOUD,KULOUT)
 
 !  LBU_ENABLE=.FALSE.
 

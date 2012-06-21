@@ -97,8 +97,8 @@ REAL, DIMENSION(:,:), INTENT(IN)    :: PLAT, PLON
 !
 !*      0.2    declarations of local variables
 !
-REAL,DIMENSION(SIZE(PRT,1),SIZE(PRT,2),SIZE(PRT,3),SIZE(PRT,4)) :: ZRT
-REAL,DIMENSION(SIZE(PLAT,1),SIZE(PLAT,2)) :: ZLAT, ZLON
+REAL,DIMENSION(SIZE(PRT,1),SIZE(PRT,2),SIZE(PRT,3),2) :: ZRT
+REAL,DIMENSION(SIZE(PRT,1),SIZE(PRT,2)) :: ZLAT, ZLON
 LOGICAL, SAVE :: GSFIRSTCALL = .TRUE.
 INTEGER :: JI,JJ,JK,JM
 INTEGER :: IDTI,IDTJ,IDTK
@@ -185,6 +185,7 @@ DO JM=0,KVECNPT-1
 !
 !"Model Altitude"
   TPM(JM+1)%XMETEOVAR(1) = JK-1 ! assuming first model level is level 2
+!   TPM(JM+1)%XMETEOVAR(1) = JK ! assuming first model level is level 1
 !
 ! "Air density (kg/m3)"
   TPM(JM+1)%XMETEOVAR(2) = PRHODREF(JI, JJ, JK)

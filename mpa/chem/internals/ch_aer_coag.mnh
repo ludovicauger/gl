@@ -62,23 +62,26 @@
 USE MODD_CH_AEROSOL
 !!
 IMPLICIT NONE
-
-!!  Declaration arguments
+!
+!*       0.1   Declarations of arguments
+!
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PM,PRHOP0 
 REAL, DIMENSION(:),   INTENT(INOUT) :: PLAMBDA, PMU
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PDMINTRA
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PDMINTER
 REAL, DIMENSION(:),INTENT(IN) :: PTGAS
 REAL,   DIMENSION(:,:), INTENT(IN) :: PSIG0, PRG0, PN0
-!!  Declaration variables internes
-INTEGER :: II,IJ
-
+!
+!*       0.2   Declarations of local variables
+!
+INTEGER :: JI,JJ
+!
 REAL :: ZTURBDS ! Rate of dissipation of kinetic energy per unit mass (m2/s3)
-
-
-REAL, DIMENSION(SIZE(PM,1)) :: ZKFM,ZKNC,ZKTURB,ZKGRAV
-REAL, DIMENSION(SIZE(PM,1)) :: ZR,ZR2,ZR3,ZR4
-REAL, DIMENSION(SIZE(PM,1)) :: ZRM,ZRM2,ZRM3,ZRM4
+!
+REAL, DIMENSION(SIZE(PM,1)) :: ZKFM,ZKNC
+!REAL, DIMENSION(SIZE(PM,1)) :: ZKTURB,ZKGRAV,ZR3,ZRM4
+REAL, DIMENSION(SIZE(PM,1)) :: ZR,ZR2,ZR4
+REAL, DIMENSION(SIZE(PM,1)) :: ZRM,ZRM2,ZRM3
 REAL, DIMENSION(SIZE(PM,1)) :: ZKNG
 REAL, DIMENSION(SIZE(PM,1)) :: ZAI,ZKNGI,ZAJ,ZKNGJ
 REAL, DIMENSION(SIZE(PM,1)) :: ZINTRA0NC,ZINTRA0FM,ZINTRA0
@@ -86,16 +89,15 @@ REAL, DIMENSION(SIZE(PM,1)) :: ZINTRA3NC,ZINTRA3FM,ZINTRA3
 REAL, DIMENSION(SIZE(PM,1)) :: ZINTRA6NC,ZINTRA6FM,ZINTRA6
 REAL, DIMENSION(SIZE(PM,1)) :: ZINTERNC,ZINTERFM,ZINTER
 REAL, DIMENSION(SIZE(PM,1)) :: ZAPPROX
-
+!
 REAL, DIMENSION(SIZE(PM,1)) :: ZA,ZB,ZC,ZD
-REAL, DIMENSION(SIZE(PM,1)) :: Z0
 REAL, DIMENSION(SIZE(PM,1)) :: ZRGJ, ZRGI, ZRG
-
+!
 REAL, DIMENSION(SIZE(PM,1)) :: ZERF0,ZPHI0,ZXi,ZSOL
 REAL, DIMENSION(SIZE(PM,1)) :: ZERF3,ZPHI3
 REAL, DIMENSION(SIZE(PM,1)) :: ZERF6,ZPHI6
 REAL, DIMENSION(SIZE(PM,1),JPMODE) :: ZINVSIG,ZLNDG
-
+!
 REAL, DIMENSION(SIZE(PM,1),JPMODE) :: ZESG01,ZESG04,ZESG05,ZESG08,ZESG09
 REAL, DIMENSION(SIZE(PM,1),JPMODE) :: ZESG12,ZESG16
 REAL, DIMENSION(SIZE(PM,1),JPMODE) :: ZESG20,ZESG24,ZESG25,ZESG28
@@ -108,17 +110,13 @@ REAL, DIMENSION(SIZE(PM,1),JPMODE) :: ZESG100,ZESG121,ZESG144,ZESG169,ZESG196
 REAL, DIMENSION(SIZE(PM,1),JPMODE) :: ZESG256
 REAL, DIMENSION(SIZE(PM,1)) :: ZRB0,ZRB6
 REAL, DIMENSION(SIZE(PM,1)) :: ZRES
-
-REAL :: ZPI
-
-
-ZPI=2.*ASIN(1.)
+!-------------------------------------------------------------------------------!
 ZTURBDS=0.001
-ZKNC(:)=2.*XPBOLTZA*PTGAS(:)/(3.*PMU(:))
-
+ZKNC(:)=2.*XBOLTZ*PTGAS(:)/(3.*PMU(:))
+!
 PDMINTRA(:,:)=0.
 PDMINTER(:,:)=0.
-
+!
 !****************************************************************
 ! Initialisation des variables utilisees dans le calcul des
 ! coefficients de coagulation
@@ -157,39 +155,38 @@ ZINVSIG(:,:)=1./PSIG0(:,1:JPMODE)**2
 ZLNDG(:,:)=log(2.*PRG0(:,1:JPMODE))
 
 ZA(:)=0.5*(ZINVSIG(:,1)-ZINVSIG(:,2))
-!UPG Essai
 ZD(:) = 0.
 ZXi(:)= 0.
+
 WHERE (ABS(ZA(:)) > 1E-4)
+  ZB(:)=ZINVSIG(:,2)*ZLNDG(:,2)-ZINVSIG(:,1)*ZLNDG(:,1)
+  ZC(:)=0.5*(ZINVSIG(:,1)*ZLNDG(:,1)**2-ZINVSIG(:,2)*ZLNDG(:,2)**2) - &
+       &log((PN0(:,1)*PSIG0(:,2))/(PN0(:,2)*PSIG0(:,1)))
 
-ZB(:)=ZINVSIG(:,2)*ZLNDG(:,2)-ZINVSIG(:,1)*ZLNDG(:,1)
-ZC(:)=0.5*(ZINVSIG(:,1)*ZLNDG(:,1)**2-ZINVSIG(:,2)*ZLNDG(:,2)**2) - &
-    &log((PN0(:,1)*PSIG0(:,2))/(PN0(:,2)*PSIG0(:,1)))
+  ZD(:)=ZB(:)**2-4.*ZA(:)*ZC(:)
 
-ZD(:)=ZB(:)**2-4.*ZA(:)*ZC(:)
-
-ZSOL(:)=(-ZB(:)+sqrt(ABS(ZD(:))))/(2.*ZA(:))
-WHERE (ZSOL(:) < 5.E+2)
-ZSOL(:)=exp(ZSOL(:))/2.
-ZXi(:)=log(ZSOL(:)/PRG0(:,1))/(sqrt(2.)*PSIG0(:,1))
-ENDWHERE
+  ZSOL(:)=(-ZB(:)+sqrt(ABS(ZD(:))))/(2.*ZA(:))
+  WHERE (ZSOL(:) < 5.E+2)
+    ZSOL(:)=exp(ZSOL(:))/2.
+    ZXi(:)=log(ZSOL(:)/PRG0(:,1))/(sqrt(2.)*PSIG0(:,1))
+  ENDWHERE
 ENDWHERE
 
 !*********************************************************************
 !      calculate the intramodal moment coefficients (log-normal model)
 !*********************************************************************
        
-do II=1,JPMODE
+do JI=1,JPMODE
 
-  ZKFM(:)=sqrt(3.*XPBOLTZA*PTGAS(:)/PRHOP0(:,II))*1.e-3
-  ZKTURB(:)=sqrt(ZPI*ZTURBDS*PMU(:)/(120.*PRHOP0(:,II)))*1.e-18
-  ZKGRAV(:)=1.5/4.*0.544*ZPI*PRHOP0(:,II)/PMU(:)*1.e-24
+  ZKFM(:)=sqrt(3.*XBOLTZ*PTGAS(:)/PRHOP0(:,JI))*1.e-3
+  !ZKTURB(:)=sqrt(XPI*ZTURBDS*PMU(:)/(120.*PRHOP0(:,JI)))*1.e-18
+  !ZKGRAV(:)=1.5/4.*0.544*XPI*PRHOP0(:,JI)/PMU(:)*1.e-24
 !*************************************************************
 !      calculate ZVG,ln2(sigma) and sigma
 !      (log-normal model)
 !*************************************************************
 
-  ZRG(:)=PRG0(:,II)
+  ZRG(:)=PRG0(:,JI)
   ZKNG(:)=PLAMBDA(:)/ZRG(:)
   ZAI(:)=1.392*ZKNG(:)**0.0783
 
@@ -200,48 +197,50 @@ do II=1,JPMODE
   ZRB0(:)=0.8
   ZRB6(:)=ZRB0
        
-  ZINTRA0FM(:)=ZKFM(:)*ZRB0(:)*sqrt(2.*ZRG(:))*(ZESG01(:,II)+ZESG25(:,II)+2.*ZESG05(:,II))
-  ZINTRA3FM(:)=ZKFM(:)*ZRB0(:)*sqrt(ZRG(:))**7*sqrt(2.)*(ZESG49(:,II)+ZESG36(:,II)*ZESG01(:,II)+&
-              &2.*ZESG25(:,II)*ZESG04(:,II)+ZESG09(:,II)*ZESG16(:,II)+ZESG100(:,II)*ZESG09(:,II)+&
-              &2.*ZESG64(:,II)*ZESG01(:,II))
-  ZINTRA6FM(:)=ZKFM(:)*ZRB6(:)*sqrt(ZRG(:))**13*sqrt(2.)*ZESG85(:,II)*&
-              (1.+2.*ZESG04(:,II)+ZESG24(:,II))
-  ZINTRA0NC(:)=ZKNC(:)*(1.+ZESG08(:,II)+ZAI(:)*ZKNG(:)*(ZESG20(:,II)+ZESG04(:,II)))
-  ZINTRA3NC(:)=ZKNC(:)*ZRG(:)**3*(2.*ZESG36(:,II)+ZAI(:)*ZKNG(:)*(ZESG16(:,II)+ZESG04(:,II)*ZESG04(:,II)+&
-              &ZESG36(:,II)*ZESG04(:,II)+ZESG64(:,II)*ZESG16(:,II))+ZESG16(:,II)*ZESG04(:,II)+&
-              &ZESG64(:,II)*ZESG04(:,II))
-  ZINTRA6NC(:)=2.*ZKNC(:)*(ZRG(:))**6*ZESG52(:,II)*(ZESG20(:,II)+ZESG28(:,II)+ZAI(:)*ZKNG(:)*(1.+ZESG16(:,II)))
+  ZINTRA0FM(:)=ZKFM(:)*ZRB0(:)*sqrt(2.*ZRG(:))*(ZESG01(:,JI)+ZESG25(:,JI)+2.*ZESG05(:,JI))
+  ZINTRA3FM(:)=ZKFM(:)*ZRB0(:)*sqrt(ZRG(:))**7*sqrt(2.)*(ZESG49(:,JI)+ZESG36(:,JI)*ZESG01(:,JI)+&
+              &2.*ZESG25(:,JI)*ZESG04(:,JI)+ZESG09(:,JI)*ZESG16(:,JI)+ZESG100(:,JI)*ZESG09(:,JI)+&
+              &2.*ZESG64(:,JI)*ZESG01(:,JI))
+  ZINTRA6FM(:)=ZKFM(:)*ZRB6(:)*sqrt(ZRG(:))**13*sqrt(2.)*ZESG85(:,JI)*&
+              (1.+2.*ZESG04(:,JI)+ZESG24(:,JI))
+  ZINTRA0NC(:)=ZKNC(:)*(1.+ZESG08(:,JI)+ZAI(:)*ZKNG(:)*(ZESG20(:,JI)+ZESG04(:,JI)))
+  ZINTRA3NC(:)=ZKNC(:)*ZRG(:)**3*(2.*ZESG36(:,JI)+ZAI(:)*ZKNG(:)*(ZESG16(:,JI)+ZESG04(:,JI)*ZESG04(:,JI)+&
+              &ZESG36(:,JI)*ZESG04(:,JI)+ZESG64(:,JI)*ZESG16(:,JI))+ZESG16(:,JI)*ZESG04(:,JI)+&
+              &ZESG64(:,JI)*ZESG04(:,JI))
+  ZINTRA6NC(:)=2.*ZKNC(:)*(ZRG(:))**6*ZESG52(:,JI)*(ZESG20(:,JI)+ZESG28(:,JI)+ZAI(:)*ZKNG(:)*(1.+ZESG16(:,JI)))
   ZINTRA0(:)=ZINTRA0FM(:)*(ZINTRA0NC(:)/(ZINTRA0FM(:)+ZINTRA0NC(:)))
   ZINTRA3(:)=ZINTRA3FM(:)*(ZINTRA3NC(:)/(ZINTRA3FM(:)+ZINTRA3NC(:)))
   ZINTRA6(:)=ZINTRA6FM(:)*(ZINTRA6NC(:)/(ZINTRA6FM(:)+ZINTRA6NC(:)))
    
-  PDMINTRA(:,NM0(II))=ZINTRA0(:)
-  PDMINTRA(:,NM3(II))=ZINTRA3(:)
-  PDMINTRA(:,NM6(II))=ZINTRA6(:)
+  PDMINTRA(:,NM0(JI))=ZINTRA0(:)
+  PDMINTRA(:,NM3(JI))=ZINTRA3(:)
+  PDMINTRA(:,NM6(JI))=ZINTRA6(:)
+  !print*,'PDMINTRA(:,NM0(',JI,') =',MINVAL(PDMINTRA(:,NM0(JI))), MAXVAL(PDMINTRA(:,NM0(JI)))
+  !print*,'PDMINTRA(:,NM3(',JI,') =',MINVAL(PDMINTRA(:,NM3(JI))), MAXVAL(PDMINTRA(:,NM3(JI)))
+  !print*,'PDMINTRA(:,NM6(',JI,') =',MINVAL(PDMINTRA(:,NM6(JI))), MAXVAL(PDMINTRA(:,NM6(JI)))
 
 enddo
+!print*,'=============================='
+!print*,'=============================='
 
 WHERE (ZD(:) > 0. .AND. ZXi(:) > (6.*PSIG0(:,1)/sqrt(2.)))
-!UPG*PT0  as binkovski et al., 2003 ** numerical stability 
-!WHERE (ZD(:) > 0. .AND. ZXi(:) > (3.*PSIG0(:,1)/sqrt(2.)))
-!UPG*PT0  as binkovski et al., 2003 
 
 ! transfert du moment d'ordre 0 (nombre)
 !**************************************
 
-  ZERF0(:)=sqrt(1.-exp(-4.*(ZXi(:))**2/ZPI))
+  ZERF0(:)=sqrt(1.-exp(-4.*(ZXi(:))**2/XPI))
   ZPHI0(:)=0.5*(1.+ZERF0(:))
 
 ! transfert du moment d'ordre 3 (masse)
 !**************************************
 
-  ZERF3(:)=sqrt(1.-exp(-4.*(ZXi(:)-3.*PSIG0(:,1)/sqrt(2.))**2/ZPI))
+  ZERF3(:)=sqrt(1.-exp(-4.*(ZXi(:)-3.*PSIG0(:,1)/sqrt(2.))**2/XPI))
   ZPHI3(:)=0.5*(1.+ZERF3(:))
   
 ! transfert du moment d'ordre 6 (dispersion)
 !**************************************
 
-  ZERF6(:)=sqrt(1.-exp(-4.*(ZXi(:)-6.*PSIG0(:,1)/sqrt(2.))**2/ZPI))
+  ZERF6(:)=sqrt(1.-exp(-4.*(ZXi(:)-6.*PSIG0(:,1)/sqrt(2.))**2/XPI))
   ZPHI6(:)=0.5*(1.+ZERF6(:))
   
   PDMINTRA(:,NM0(2))=PDMINTRA(:,NM0(2))-(1.-ZPHI0(:)**2)*PDMINTRA(:,NM0(1))*(PM(:,NM0(1))/PM(:,NM0(2)))**2
@@ -250,7 +249,7 @@ WHERE (ZD(:) > 0. .AND. ZXi(:) > (6.*PSIG0(:,1)/sqrt(2.)))
   PDMINTRA(:,NM3(2))=PDMINTRA(:,NM3(1))*(1.-ZPHI0(:)*ZPHI3(:))*PM(:,NM0(1))**2
   PDMINTRA(:,NM3(1))=PDMINTRA(:,NM3(1))*(ZPHI0(:)*ZPHI3(:)-1.)*PM(:,NM0(1))**2
   
-  ZKFM(:)=sqrt(3.*XPBOLTZA*PTGAS(:)/PRHOP0(:,1))*1.e-3
+  ZKFM(:)=sqrt(3.*XBOLTZ*PTGAS(:)/PRHOP0(:,1))*1.e-3
   ZRG(:)=PRG0(:,1)
   ZKNG(:)=PLAMBDA(:)/ZRG(:)
   ZAI(:)=1.392*ZKNG(:)**0.0783
@@ -279,30 +278,36 @@ ELSEWHERE
 
 ENDWHERE
 
+do JI=1,JPMODE
+!print*,'2.-ZPHI0(:)**2 =',MINVAL(2.-ZPHI0(:)**2), MAXVAL(2.-ZPHI0(:)**2)
+!  print*,'apres corr PDMINTRA(:,NM0(',JI,') =',MINVAL(PDMINTRA(:,NM0(JI))), MAXVAL(PDMINTRA(:,NM0(JI)))
+!  print*,'apres corr PDMINTRA(:,NM3(',JI,') =',MINVAL(PDMINTRA(:,NM3(JI))), MAXVAL(PDMINTRA(:,NM3(JI)))
+!  print*,'apres corr PDMINTRA(:,NM6(',JI,') =',MINVAL(PDMINTRA(:,NM6(JI))), MAXVAL(PDMINTRA(:,NM6(JI)))
+ enddo
 
 !*********************************************************************
 !   calculate the intermodal moment coefficients (log-normal model)
 !*********************************************************************
 
-do II=1,(JPMODE-1)
-  do IJ=(II+1),JPMODE
+do JI=1,(JPMODE-1)
+  do JJ=(JI+1),JPMODE
 
-    ZRGI(:)=PRG0(:,II)
+    ZRGI(:)=PRG0(:,JI)
     ZKNGI(:)=PLAMBDA(:)/ZRGI(:)
     ZAI(:)=1.392*ZKNGI(:)**0.0783
 
-    ZRGJ(:)=PRG0(:,IJ)
+    ZRGJ(:)=PRG0(:,JJ)
     ZKNGJ(:)=PLAMBDA(:)/ZRGJ(:)
     ZAJ(:)=1.392*ZKNGJ(:)**0.0783
           
     ZR(:)=sqrt(ZRGJ(:)/ZRGI(:))
     ZR2(:)=ZR(:)*ZR(:)
-    ZR3(:)=ZR(:)*ZR2(:)
+    !ZR3(:)=ZR(:)*ZR2(:)
     ZR4(:)=ZR2(:)*ZR2(:)
     ZRM(:)=1./ZR(:)
     ZRM2(:)=ZRM(:)*ZRM(:)
     ZRM3(:)=ZRM(:)*ZRM2(:)
-    ZRM4(:)=ZRM2(:)*ZRM2(:)
+    !ZRM4(:)=ZRM2(:)*ZRM2(:)
 
 !**********************
 ! Brownian Coagulation
@@ -310,74 +315,75 @@ do II=1,(JPMODE-1)
 
       ZRES(:)=0.9
 
-      ZAPPROX(:)=sqrt(2.*ZRGI(:))*(ZESG01(:,II)+ZR(:)*ZESG01(:,IJ)+2.*ZR2(:)*ZESG01(:,II)*ZESG04(:,IJ)&
-                 +ZR4(:)*ZESG09(:,II)*ZESG16(:,IJ)+ZRM3(:)*ZESG16(:,II)*ZESG09(:,IJ)+&
-                 2.*ZRM(:)*ZESG04(:,II)*ZESG01(:,IJ))
+      ZAPPROX(:)=sqrt(2.*ZRGI(:))*(ZESG01(:,JI)+ZR(:)*ZESG01(:,JJ)+2.*ZR2(:)*ZESG01(:,JI)*ZESG04(:,JJ)&
+                 +ZR4(:)*ZESG09(:,JI)*ZESG16(:,JJ)+ZRM3(:)*ZESG16(:,JI)*ZESG09(:,JJ)+&
+                 2.*ZRM(:)*ZESG04(:,JI)*ZESG01(:,JJ))
        
       ZINTERFM(:)=ZKFM(:)*ZRES(:)*ZAPPROX(:)
 
-      ZAPPROX(:)=2.+ZAI(:)*ZKNGI(:)*(ZESG04(:,II)+ZR2(:)*ZESG16(:,II)*ZESG04(:,IJ))+&
-                ZAJ(:)*ZKNGJ(:)*(ZESG04(:,IJ)+ZRM2(:)*ZESG16(:,IJ)*ZESG04(:,II))+&
-                (ZR2(:)+ZRM2(:))*(ZESG04(:,II)*ZESG04(:,IJ))
+      ZAPPROX(:)=2.+ZAI(:)*ZKNGI(:)*(ZESG04(:,JI)+ZR2(:)*ZESG16(:,JI)*ZESG04(:,JJ))+&
+                ZAJ(:)*ZKNGJ(:)*(ZESG04(:,JJ)+ZRM2(:)*ZESG16(:,JJ)*ZESG04(:,JI))+&
+                (ZR2(:)+ZRM2(:))*(ZESG04(:,JI)*ZESG04(:,JJ))
 
       ZINTERNC(:)=ZKNC(:)*ZAPPROX(:)
 
       ZINTER(:)=ZINTERNC(:)*(ZINTERFM(:)/(ZINTERNC(:)+ZINTERFM(:)))
 
-      PDMINTER(:,NM0(II))=PM(:,NM0(IJ))*ZINTER(:)
+      PDMINTER(:,NM0(JI))=PM(:,NM0(JJ))*ZINTER(:)
+      PDMINTER(:,NM0(JJ))=-PM(:,NM0(JJ))*ZINTER(:)
 
-      ZAPPROX(:)=sqrt(2.)*sqrt(ZRGI(:))**7*(ZESG49(:,II)+ZR(:)*ZESG36(:,II)*ZESG01(:,IJ)+2.*ZR2(:)*&
-                 ZESG25(:,II)*ZESG04(:,IJ)+ZR4(:)*ZESG09(:,II)*ZESG16(:,IJ)+ZRM3(:)*&
-                 ZESG100(:,II)*ZESG09(:,IJ)+2.*ZRM(:)*ZESG64(:,II)*ZESG01(:,IJ))
+      ZAPPROX(:)=sqrt(2.)*sqrt(ZRGI(:))**7*(ZESG49(:,JI)+ZR(:)*ZESG36(:,JI)*ZESG01(:,JJ)+2.*ZR2(:)*&
+                 ZESG25(:,JI)*ZESG04(:,JJ)+ZR4(:)*ZESG09(:,JI)*ZESG16(:,JJ)+ZRM3(:)*&
+                 ZESG100(:,JI)*ZESG09(:,JJ)+2.*ZRM(:)*ZESG64(:,JI)*ZESG01(:,JJ))
 
       ZINTERFM(:)=ZKFM(:)*ZRES(:)*ZAPPROX(:)
 
-      ZAPPROX(:)=(2.*ZESG36(:,II)+ZAI(:)*ZKNGI(:)*(ZESG16(:,II)+ZR2(:)*ZESG04(:,II)*ZESG04(:,IJ))+&
-      ZAJ(:)*ZKNGJ(:)*(ZESG36(:,II)*ZESG04(:,IJ)+ZRM2(:)*ZESG16(:,IJ)*ZESG64(:,II))+&
-      ZR2(:)*ZESG16(:,II)*ZESG04(:,IJ)+ZRM2(:)*ZESG64(:,II)*ZESG04(:,IJ))*(ZRGI(:))**3      
+      ZAPPROX(:)=(2.*ZESG36(:,JI)+ZAI(:)*ZKNGI(:)*(ZESG16(:,JI)+ZR2(:)*ZESG04(:,JI)*ZESG04(:,JJ))+&
+      ZAJ(:)*ZKNGJ(:)*(ZESG36(:,JI)*ZESG04(:,JJ)+ZRM2(:)*ZESG16(:,JJ)*ZESG64(:,JI))+&
+      ZR2(:)*ZESG16(:,JI)*ZESG04(:,JJ)+ZRM2(:)*ZESG64(:,JI)*ZESG04(:,JJ))*(ZRGI(:))**3      
 
       ZINTERNC(:)=ZKNC(:)*ZAPPROX(:)
 
       ZINTER(:)=ZINTERNC(:)*(ZINTERFM(:)/(ZINTERNC(:)+ZINTERFM(:)))
        
-      PDMINTER(:,NM3(II))=-PM(:,NM0(II))*PM(:,NM0(IJ))*ZINTER(:)
-      PDMINTER(:,NM3(IJ))=PM(:,NM0(II))*PM(:,NM0(IJ))*ZINTER(:)
+      PDMINTER(:,NM3(JI))=-PM(:,NM0(JI))*PM(:,NM0(JJ))*ZINTER(:)
+      PDMINTER(:,NM3(JJ))=PM(:,NM0(JI))*PM(:,NM0(JJ))*ZINTER(:)
 
-      ZAPPROX(:)=sqrt(2.)*sqrt(ZRGI(:))**13*(ZESG169(:,II)+ZR(:)*ZESG144(:,II)*ZESG01(:,IJ)+&
-             2.*ZR2(:)*ZESG121(:,II)*ZESG04(:,IJ)+ZR4(:)*ZESG81(:,II)*ZESG16(:,IJ)+&
-             ZRM3(:)*ZESG256(:,II)*ZESG09(:,IJ)+2*ZRM(:)*ZESG196(:,II)*ZESG01(:,IJ))
+      ZAPPROX(:)=sqrt(2.)*sqrt(ZRGI(:))**13*(ZESG169(:,JI)+ZR(:)*ZESG144(:,JI)*ZESG01(:,JJ)+&
+             2.*ZR2(:)*ZESG121(:,JI)*ZESG04(:,JJ)+ZR4(:)*ZESG81(:,JI)*ZESG16(:,JJ)+&
+             ZRM3(:)*ZESG256(:,JI)*ZESG09(:,JJ)+2*ZRM(:)*ZESG196(:,JI)*ZESG01(:,JJ))
       
       ZINTERFM(:)=ZKFM(:)*ZRES(:)*ZAPPROX(:)
 
-      ZAPPROX(:)=(ZRGI(:))**6*(2.*ZESG144(:,II)+ZAI(:)*ZKNGI(:)*(ZESG100(:,II)+&
-       ZR2(:)*ZESG64(:,II)*ZESG04(:,IJ))+ZAJ(:)*ZKNGJ(:)*(ZESG144(:,II)*ZESG04(:,IJ)+&
-       ZRM2(:)*ZESG196(:,II)*ZESG16(:,IJ))+ZR2(:)*ZESG100(:,II)*ZESG04(:,IJ)+&
-       ZRM2(:)*ZESG196(:,II)*ZESG04(:,IJ))
+      ZAPPROX(:)=(ZRGI(:))**6*(2.*ZESG144(:,JI)+ZAI(:)*ZKNGI(:)*(ZESG100(:,JI)+&
+       ZR2(:)*ZESG64(:,JI)*ZESG04(:,JJ))+ZAJ(:)*ZKNGJ(:)*(ZESG144(:,JI)*ZESG04(:,JJ)+&
+       ZRM2(:)*ZESG196(:,JI)*ZESG16(:,JJ))+ZR2(:)*ZESG100(:,JI)*ZESG04(:,JJ)+&
+       ZRM2(:)*ZESG196(:,JI)*ZESG04(:,JJ))
 
       ZINTERNC(:)=ZKNC(:)*ZAPPROX(:)
 
       ZINTER(:)=ZINTERNC(:)*(ZINTERFM(:)/(ZINTERNC(:)+ZINTERFM(:)))
 
-      PDMINTER(:,NM6(II))=-PM(:,NM0(II))*PM(:,NM0(IJ))*ZINTER(:)
-      PDMINTER(:,NM6(IJ))=PM(:,NM0(II))*PM(:,NM0(IJ))*ZINTER(:)
+      PDMINTER(:,NM6(JI))=-PM(:,NM0(JI))*PM(:,NM0(JJ))*ZINTER(:)
+      PDMINTER(:,NM6(JJ))=PM(:,NM0(JI))*PM(:,NM0(JJ))*ZINTER(:)
 
-      ZAPPROX(:)=sqrt(2.)*sqrt(ZRGI(:))**7*sqrt(ZRGJ(:))**6*(ZESG49(:,II)*&
-           ZESG36(:,IJ)+ZR(:)*ZESG36(:,II)*ZESG49(:,IJ)+2.*ZR2(:)*ZESG25(:,II)*&
-           ZESG64(:,IJ)+ZR4(:)*ZESG09(:,II)*ZESG100(:,IJ)+ZRM3(:)*ZESG100(:,II)*&
-           ZESG09(:,IJ)+2.*ZRM(:)*ZESG64(:,II)*ZESG25(:,IJ))
+      ZAPPROX(:)=sqrt(2.)*sqrt(ZRGI(:))**7*sqrt(ZRGJ(:))**6*(ZESG49(:,JI)*&
+           ZESG36(:,JJ)+ZR(:)*ZESG36(:,JI)*ZESG49(:,JJ)+2.*ZR2(:)*ZESG25(:,JI)*&
+           ZESG64(:,JJ)+ZR4(:)*ZESG09(:,JI)*ZESG100(:,JJ)+ZRM3(:)*ZESG100(:,JI)*&
+           ZESG09(:,JJ)+2.*ZRM(:)*ZESG64(:,JI)*ZESG25(:,JJ))
        
       ZINTERFM(:)=ZKFM(:)*ZRES(:)*ZAPPROX(:)
 
-      ZAPPROX(:)=(ZRGI(:))**3*(ZRGJ(:))**3*(2.*ZESG36(:,II)*ZESG36(:,IJ)+&
-       ZAI(:)*ZKNGI(:)*(ZESG16(:,II)*ZESG16(:,IJ)+ZR2(:)*ZESG04(:,II)*ZESG64(:,IJ))+&
-       ZAJ(:)*ZKNGJ(:)*(ZESG36(:,II)*ZESG16(:,IJ)+ZRM2(:)*ZESG64(:,II)*ZESG04(:,IJ))+&
-       ZR2(:)*ZESG16(:,II)*ZESG64(:,IJ)+ZRM2(:)*ZESG64(:,II)*ZESG16(:,IJ))
+      ZAPPROX(:)=(ZRGI(:))**3*(ZRGJ(:))**3*(2.*ZESG36(:,JI)*ZESG36(:,JJ)+&
+       ZAI(:)*ZKNGI(:)*(ZESG16(:,JI)*ZESG16(:,JJ)+ZR2(:)*ZESG04(:,JI)*ZESG64(:,JJ))+&
+       ZAJ(:)*ZKNGJ(:)*(ZESG36(:,JI)*ZESG16(:,JJ)+ZRM2(:)*ZESG64(:,JI)*ZESG04(:,JJ))+&
+       ZR2(:)*ZESG16(:,JI)*ZESG64(:,JJ)+ZRM2(:)*ZESG64(:,JI)*ZESG16(:,JJ))
 
       ZINTERNC(:)=ZKNC(:)*ZAPPROX(:)
 
       ZINTER(:)=ZINTERNC(:)*(ZINTERFM(:)/(ZINTERNC(:)+ZINTERFM(:)))
        
-      PDMINTER(:,NM6(IJ))=PDMINTER(:,NM6(IJ))+2.*PM(:,NM0(II))*PM(:,NM0(IJ))*ZINTER(:)
+      PDMINTER(:,NM6(JJ))=PDMINTER(:,NM6(JJ))+2.*PM(:,NM0(JI))*PM(:,NM0(JJ))*ZINTER(:)
  
   enddo
 enddo

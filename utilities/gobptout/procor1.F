@@ -61,6 +61,7 @@
 !      10/03/2003 07/04/03 ajout des champs iso zero -10 et iso T'W
 !      09/12/2003   ajout des champs fausses images temperature de brillance TOA
 !      09/12/2003  remise a niveau procor1.f et procor2.f(progrid)
+!      09/03/2007  ajout POT_VORTICIT sur niveau modele
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -1022,9 +1023,12 @@
 ! 				Divergence
           KSEC1(6)=44
           KFCC=16
+          ELSEIF(CDSUFF.EQ.'POT_VORTICIT') THEN
+!                               Tourbillon potentiel
+           KSEC1(6)=4
 
           ELSE
-!        Autres champs non referencee
+!        Autres chamPS non referencee
          WRITE(*,*)' Champs sans reference grib ', CDNOMA
 	 CDPREF=CDNOMA(1:4)
 	 CDSUFF=CDNOMA(4:)

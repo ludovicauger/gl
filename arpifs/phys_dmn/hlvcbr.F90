@@ -1,3 +1,5 @@
+! Library:phys $Id: hlvcbr.F90 5126 2007-05-11 16:21:54Z towil $
+!
 !options xopt(noeval)
       subroutine hlvcbr(                           &
      &           knhor  ,   knlev  ,    kstart ,   & 
@@ -136,12 +138,10 @@ use yomhook   ,only  : lhook,   dr_hook
 
 use yhloption ,only  : hloption
 use yhlconst  ,only  : latvap, latice,  cpair, epsilo, &
- &                     tmelt,  gravit,  rair,  cpv
+ &                     tmelt,  gravit,  rair,  ccpq,  cpv
 use yhlturb   ,only  : ct,     cq,      cte,   cu,  cdis
 
 implicit none
-
-#include "hlesat.h"
 
 !     1.2 ARGUMENT DECLARATIONS
 !     -------------------------
@@ -161,14 +161,14 @@ real(kind=jprb)   ,  intent(in)           ::   psenf(knhor)
 real(kind=jprb)   ,  intent(in)           ::   platf(knhor)
 real(kind=jprb)   ,  intent(in)           ::   pustar(knhor)
 real(kind=jprb)   ,  intent(in)           ::   ppblh(knhor)
-!
+
 real(kind=jprb)   ,  intent(in)           ::   pt(knhor,knlev) 
 real(kind=jprb)   ,  intent(in)           ::   pq(knhor,knlev)
 real(kind=jprb)   ,  intent(in)           ::   pu(knhor,knlev)
 real(kind=jprb)   ,  intent(in)           ::   pv(knhor,knlev)
-!
+
 integer(kind=jpim),  intent(in)           ::   kcdnst
-!
+
 real(kind=jprb)   ,  intent(in)           ::   pcw(knhor,knlev)
 real(kind=jprb)   ,  intent(in)           ::   pcice(knhor,knlev)
 real(kind=jprb)   ,  intent(inout)        ::   ptke(knhor,knlev)
@@ -183,25 +183,24 @@ real(kind=jprb)   ,  intent(inout)        ::   pdvdt(knhor,knlev)
 real(kind=jprb)   ,  intent(inout)        ::   pdcwdt(knhor,knlev)
 real(kind=jprb)   ,  intent(inout)        ::   pdicedt(knhor,knlev)
 real(kind=jprb)   ,  intent(inout)        ::   pdtkedt(knhor,knlev)
-!
+
 logical           ,  intent(in)           ::   ldstat
-!
+
 real(kind=jprb)   ,  intent(inout)        ::   pstdif(knlev)
 real(kind=jprb)   ,  intent(inout)        ::   pstddif(knlev) 
 character(len=6)  ,  intent(in)           ::   cdoneup
-!   
+   
 !     1.2.1 LOCAL, FORMER ARGUMENT DECLARATIONS
 !     -----------------------------------------
+
 real(kind=jprb)    ::   zwsenf  (knhor)
 real(kind=jprb)    ::   zwcflx  (knhor)
 real(kind=jprb)    ::   zwths   (knhor)
 real(kind=jprb)    ::   zwthm   (knhor,knlev)
 real(kind=jprb)    ::   zblength(knhor,knlev)
 real(kind=jprb)    ::   zkeff   (knhor,knlev+1)
-real(kind=jprb)    ::   zthl    (knhor,knlev)
-real(kind=jprb)    ::   zwthliq (knhor,knlev+1)
-real(kind=jprb)    ::   zwqt    (knhor,knlev+1)
-real(kind=jprb)    ::   ztotw   (knhor,knlev)
+real(kind=jprb)    ::   zthl    (knhor,knlev+1)
+real(kind=jprb)    ::   ztotw   (knhor,knlev+1)
 real(kind=jprb)    ::   zwzhf   (knhor,knlev+1)
 real(kind=jprb)    ::   zwzfl   (knhor,knlev+1)
 real(kind=jprb)    ::   zahtf   (knhor,knlev)
@@ -235,16 +234,17 @@ real(kind=jprb)    ::   zwdzf   (knhor,knlev)
 real(kind=jprb)    ::   zwdzh   (knhor,knlev+1)
 real(kind=jprb)    ::   zdqsatdt(knhor,knlev)
 real(kind=jprb)    ::   zidqs   (knhor,knlev)
+real(kind=jprb)    ::   zcpair  (knhor,knlev)
 real(kind=jprb)    ::   zwork   (knhor)
 real(kind=jprb)    ::   zbeta   (knhor)
 real(kind=jprb)    ::   zrho    (knhor)
 real(kind=jprb)    ::   zbuofxs (knhor)
 real(kind=jprb)    ::   zi      (knhor)
-!
-!  
+real(kind=jprb)    ::   zsavetke(knhor)
+  
 !     1.3  OTHER DECLARATIONS
 !     -------------------------
-!
+
 real(kind=jprb)    ::  zatke    (knhor,knlev)
 real(kind=jprb)    ::  zctke    (knhor,knlev)
 real(kind=jprb)    ::  zgbuoy   (knhor,knlev+1) 
@@ -259,7 +259,9 @@ real(kind=jprb)    ::  zmixquadd(knhor,knlev+1)
 real(kind=jprb)    ::  zwdzfp   (knhor,knlev)
 real(kind=jprb)    ::  zwdzhp   (knhor,knlev+1)
 real(kind=jprb)    ::  zkeffp   (knhor,knlev+1)
-!
+
+real(kind=jprb)    ::  zwei(knhor,knlev) 
+
 real(kind=jprb)    ::  zbuoythress , zprandt   ,                 &
 &                      zpi2        , zkap      ,  zbuoy_ful   ,  &
 &                      zdzm        , zdzh      ,  zdz         ,  &
@@ -275,32 +277,34 @@ real(kind=jprb)    ::  zbuoythress , zprandt   ,                 &
 &                      zfineutr    , zfias     ,  zri_ful     ,  &
 &                      zbri        , zave      ,  zmixh_stable,  &
 &                      zmixm_stable
-!
+
 real(kind=jprb)    ::  zpfunc      , zwstar   ,  zlobukhov   ,  & 
 &                      zginv       , zkappa   ,  zp0         ,  &
 &                      zlati       , zlatw    ,  zlatin      ,  &
 &                      zpf         , zresat   ,  zdeca       ,  & 
 &                      zdeca1      , zca1     ,  zca2        ,  &
 &                      zca3        , zlatsub  ,  zzfr
-!
+
 real(kind=jprb)    ::  zadry       , zbdry    ,  zamoist     ,  &
 &                      zbmoist     , zldrt    ,  zldct       ,  &
 &                      zathl       , zbqt 
-!
+
 real(kind=jprb)    ::  zhook_handle
 integer(kind=jpim) :: ik, i, j
-!
+
 !     1.4  Special include files (interface files):
 !     ---------------------------------------------
-!
+
 #include "hltridiag.intfb.h"
-!
-!   
+
+#include "hlesat.h"
+  
 if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
-!
+
 !     1.5  Check if call to routine is correct
 !     ----------------------------------------
-!     
+
+
      do ik=1,knlev
        do i=kstart,kstop
          zccdnst(i,ik,1)=pcw(i,ik)
@@ -309,31 +313,28 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
          endif
        enddo
      enddo 
-!
+
 !    ---------------------------------------------- 
 !     2   Preliminary settings
 !    ----------------------------------------------
-!
-!
+
 !     2.1 Define local constants
 !    ----------------------------------------------
       zginv=1._jprb/gravit
       zkappa=rair/cpair
       zp0=1.0e5_jprb
       zlatsub=latvap + latice
-      zlati=1._jprb/(latvap + latice)
-      zlatw=1._jprb/latvap
       zca1=0.20_jprb
       zca2=200._jprb
       zca3=zca2*zca2
       zlam=75._JPRB
-!
+
 !     Some length scale constant and tuning parameters !
-!
+
       zkap = 0.4_jprb
       zpi2 = 2._jprb * atan(1._jprb)
       zneutr = 1./sqrt( 3.75_jprb )
-!
+
 !     Tuning constants.
 !     zprandt determines lm/lh convective limit
 !     zfineutr scaling length scale near surface
@@ -345,53 +346,66 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 !     see details see Lenderink 2002)
 !     zfias convective limit Kh
 !     zfias =  zneutr *zkap * 3. / zprandt  standard
-!
+
       zbuoythress = 0.1e-4_jprb                   ! default
       zprandt     = 0.6_jprb                      ! default
       zfineutr    = zneutr*zkap*1.3_jprb          ! test:to compensate
-!
+
       zfias       = zneutr*zkap*3.0_jprb/zprandt  ! default
       zbri        = 8.0_jprb
-!
+
 !     Reduce entrainment to produce lower surface temperatures
 !     ( in winter ), important parameter for stable length scale
 !     and stable mixing.
-!
+
       zentr=0.10_jprb
-!
-!
+
 !     2.2  Level closest to the ground
 !     (sign of fluxes changed to have positive upwards)
 !     -------------------------------------------------
       do i=kstart,kstop
-!
+
+!       Currently the temperature variation of LATVAP is not taken 
+!       into account for surface latent energy computations. 
+!       Therefore it should not either be accounted for 
+!       at this place to convert back to moisture flux. 
+
+        zlati=1./(latvap + latice)
+        zlatw=1./latvap
+
         if(pts(i) < tmelt) then
           zlatin=zlati
         else
           zlatin=zlatw
         endif
+
+!       A "dry" CP is used at the ground to be consistent with 
+!       surface flux computations elsewhere.
+
         zrho(i)=ppf(i,knlev)/rair/pt(i,knlev)
         zwsenf(i)=-psenf(i)/(zrho(i)*cpair)
         zwcflx(i)=-platf(i)*zlatin/zrho(i)
         zwths(i)=pts(i)*(zp0/pps(i))**zkappa
-!
+
       enddo
-!
+
       do ik=1,knlev
         do i=kstart,kstop
+          zcpair(i,ik)=cpair*(1._jprb +ccpq*pq(i,ik))
           zpf=ppf(i,ik)
           zresat=1./pecor(zpf, pt(i,ik)) 
           zqsat(i,ik)=epsilo*esat( pt(i,ik) )*zresat
           zdqsatdt(i,ik)=epsilo*zpf*desdt(pt(i,ik))*zresat*zresat
           zzfr=pcw(i,ik)/max( 1.0E-12_JPRB, pcw(i,ik) +pcice(i,ik) )
           zzfr=max( 0.0_jprb, min( zzfr, 1.0_jprb ) )
-          zidqs(i,ik)=1./(1.0_jprb +(zzfr*latvap +(1._jprb -zzfr)*zlatsub)* &
-  &       zdqsatdt(i,ik)/(cpair +pq(i,ik)*cpv) )
+          zidqs(i,ik)=1./(1.0_jprb +( latvap +flatvt(pt(i,ik))   &
+  &       +(1._jprb -zzfr)*latice)*zdqsatdt(i,ik)/     &
+  &       zcpair(i,ik)) 
         enddo
       enddo
-! 
-!     2.3 geometric height(wzfl), theta and Tv(zwork1) at full levels
-!     --------------------------------------------------------------
+ 
+!     2.3 geometric height(zwzfl), theta and Tv(zwork1) at full levels
+!     ----------------------------------------------------------------
       do ik=1,knlev
         do i=kstart,kstop
           zwzfl(i,ik)=pgpot(i,ik)*zginv
@@ -399,33 +413,46 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
           zwthm(i,ik)=pt(i,ik)*(zp0/ppf(i,ik))**zkappa
         enddo
       enddo
-!
+
+      if( (hloption(2) == 1).or.(hloption(2) == 5) ) then
+        do ik=1,knlev
+          do i=kstart,kstop
+            zwei(i,ik)=pcld2(i,ik)*pcld2(i,ik)* &
+  &                    pcld2(i,ik)*pcld2(i,ik)
+          enddo
+        enddo
+      endif
+      if( (hloption(2) == 4) ) then
+        do ik=1,knlev
+          do i=kstart,kstop
+            zwei(i,ik)=pcld2(i,ik)
+          enddo
+        enddo
+      endif
+
       do i=kstart,kstop
         zbeta(i)=gravit/zwthm(i,knlev)
         zwzfl(i,knlev+1)=0.0_jprb
       enddo
-!
+
 !     2.4 geometric height (wzhf) of the half levels
 !         zwork2 contains the geopotential of the intermediate levels
 !     ---------------------------------------------------------------
       do i=kstart,kstop
         zwork2(i,knlev+1)=0.0_jprb
         do ik=knlev,2,-1
-!
           zwork2(i,ik)=zwork2(i,ik+1)+rair*zwork1(i,ik)   &
-!&                    *alog(pph(i,ik)/pph(i,ik-1))
  &                    *log(pph(i,ik)/pph(i,ik-1))
-!
         enddo
         zwork2(i,1)=zwork2(i,2)+(pgpot(i,1)-pgpot(i,2))/2._jprb
       enddo
-!
+
       do ik=1,knlev+1
         do i=kstart,kstop
           zwzhf(i,ik)=zwork2(i,ik)*zginv
         enddo
       enddo
-!
+
 !     2.5 thickness between full and half levels 
 !     (at half and full resp.)
 !     ---------------------------------------------------------------
@@ -437,7 +464,7 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
           zwdzhp(i,ik+1)= ( ppf(i,ik+1) - ppf (i,ik) )*zginv
         enddo
       enddo
-!
+
       do i=kstart,kstop
         zwdzh(i,1) = 0.0_jprb
         zwdzf(i,knlev)=zwzhf(i,knlev) -zwzhf(i,knlev+1)
@@ -446,7 +473,7 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
         zwdzhp(i,knlev+1)=(pph(i,knlev)-ppf(i,knlev))*zginv
         zwdzhp(i,1) = 0.0_jprb
       enddo
-!
+
       do ik=2,knlev
         do i=kstart,kstop
           zbhtf(i,ik)= (zwzhf(i,ik) -zwzfl(i,ik)) / zwdzf(i,ik)
@@ -455,14 +482,14 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
           zbfth(i,ik)= 1._jprb -  zafth(i,ik)
         enddo
       enddo
-!
+
       do i=kstart,kstop
         zafth(i,knlev+1)= 0.0_jprb
         zbfth(i,knlev+1)= 1.0_jprb
         zbhtf(i,1)=(zwzhf(i,1) -zwzfl(i,1)) / zwdzf(i,1)
         zahtf(i,1)=1.0_jprb - zbhtf(i,1)
       enddo
-!
+
 !     2.6  TKE at the ground level (similarity formula)
 !     ------------------------------------------------------
 !
@@ -485,13 +512,19 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
         zi(i)=ppblh(i)
         zi(i)=max( zi(i), 50._jprb )
       enddo
-!
+
       do i=kstart,kstop
         zbuofxs(i)=zwsenf(i)*(1._jprb + epsilo*pq(i,knlev)) + &
   &               epsilo*zwthm(i,knlev)*zwcflx(i)
       enddo
-!
+
+!     2.7.1  Save tke at lowest level to compute later a 
+!            correct tendency of TKE at this layer.
+
       do i=kstart,kstop
+
+        zsavetke(i)=ptke(i,knlev)  
+
         if ( zbuofxs(i) > 0.0_jprb ) then
           zwstar=(  zbeta(i)*zi(i)*zbuofxs(i) ) **(0.3333_jprb)
           zlobukhov=-zwthm(i,knlev)*(pustar(i)**3)/   &
@@ -502,20 +535,21 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
         else
           ptke(i,knlev)=3.75_jprb*(pustar(i)**2)
         endif
+
       enddo
-!
+
 !     2.8  TKE positivity control
 !     ----------------------------------------------------------------
 !     To prevent any occurrence of negative values produce by previous
 !     manipulation of the field (for instance, through advection or
 !     horizontal diffusion)
-!
+
       do ik=1,knlev
         do i=kstart,kstop
           ptke(i,ik)=max( 1.0e-4_jprb, ptke(i,ik) )
         enddo
       enddo
-!
+
 !     2.9 Construction of the conservative variables (Theta_l and qtot)
 !     ----------------------------------------------------------------
 !     Here the conservative variables for the moist non-precipitating
@@ -523,7 +557,7 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 !
       do ik=1,knlev
         do i=kstart,kstop
-!
+
           if (hloption(3) == 3) then                               ! Moist CBR
 !         --------------------------------------------------------------------
             ztotw(i,ik)=pq(i,ik)
@@ -531,13 +565,13 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
               ztotw(i,ik)=ztotw(i,ik) +zccdnst(i,ik,j)
             enddo
 
-            if (hloption(2) == 1) then                           ! STRACO
-!           --------------------------
-              zthl(i,ik)=zwthm(i,ik)                               &
-   &            -zccdnst(i,ik,1)*(latvap/ (cpair+pq(i,ik)*cpv))    & ! water
-   &            *((zp0/ppf(i,ik))**zkappa)                         &
-   &            -zccdnst(i,ik,2)*(zlatsub/ (cpair+pq(i,ik)*cpv))   & ! ice
-   &            *((zp0/ppf(i,ik))**zkappa)
+            if ((hloption(2) == 1).or.(hloption(2) == 5)) then   ! STRACO
+!           --------------------------------------------------
+              zthl(i,ik)=zwthm(i,ik)*( 1._jprb                       &  
+   &          - zccdnst(i,ik,1)*(latvap +flatvt(pt(i,ik)))/          & ! water 
+   &            (pt(i,ik)*zcpair(i,ik))                              &     
+   &          - zccdnst(i,ik,2)*(latvap +flatvt(pt(i,ik)) +latice)/  & ! ice 
+   &            (pt(i,ik)*zcpair(i,ik)) )
             endif
 !           -----
             if (hloption(2) == 4) then                           ! Kain Fritsch
@@ -549,6 +583,9 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 !  &             *((zp0/ppf(i,ik))**zkappa)
             endif
 !           -----
+            ztpvir(i,ik)=zwthm(i,ik)*(1. +1.61_jprb*pq(i,ik))/ &
+   &        (1._jprb +ztotw(i,ik))
+
           endif
 !         ----------------------------------------------------------------------
           if (hloption(3) == 2) then                             ! Dry CBR
@@ -558,66 +595,51 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
             ztpvir(i,ik)=zwthm(i,ik)*(1. +0.61_jprb*pq(i,ik))
           endif
 !         --------------------------
-          ztpvir(i,ik)=zwthm(i,ik)*(1. +1.61_jprb*pq(i,ik)/ &
-   &        1._jprb +ztotw(i,ik))
-          zwqt(i,ik) =ztotw(i,ik)
-!
-          zwthliq(i,ik)=zthl(i,ik)
         enddo
       enddo
-!
-!     2.10 virtual potential temperature
-!     --------------------------------------------------------------
-!     For its use in the mixing length and in the buoyancy flux in
-!     the TKE equation.
-!     Virtual potential temperature  at full levels
-!
-      do ik=1,knlev
-        do i=kstart,kstop
-!         ztpvir(i,ik)=zwthm(i,ik)*(1.+1.61*pq(i,ik))/(1. +ztotw(i,ik))
-        enddo
-      enddo
-!
-!     2.11 Extrapolate some fields to surface 
-!
+
+!     2.10 Extrapolate some fields to surface 
+
       do i=kstart,kstop
-!
         ztpvir(i,knlev+1)=ztpvir(i,knlev)*zwzfl(i,knlev-1)/zwdzh(i,knlev)   &
      &                 - ztpvir(i,knlev-1)*zwzfl(i,knlev)/zwdzh(i,knlev)
-        zwqt(i,knlev+1)= zwqt(i,knlev)*zwzfl(i,knlev-1)/zwdzh(i,knlev)      &   
-     &                 - zwqt(i,knlev-1)*zwzfl(i,knlev)/zwdzh(i,knlev)
-        zwthliq(i,knlev+1)=zwthliq(i,knlev)*zwzfl(i,knlev-1)/zwdzh(i,knlev) & 
-     &                 - zwthliq(i,knlev-1)*zwzfl(i,knlev)/zwdzh(i,knlev)
+       ztotw(i,knlev+1)= ztotw(i,knlev)*zwzfl(i,knlev-1)/zwdzh(i,knlev) &  
+     &               - ztotw(i,knlev-1)*zwzfl(i,knlev)/zwdzh(i,knlev) 
+       zthl(i,knlev+1)=zthl(i,knlev)*zwzfl(i,knlev-1)/zwdzh(i,knlev)  &
+     &               - zthl(i,knlev-1)*zwzfl(i,knlev)/zwdzh(i,knlev)
       enddo
-!
-!     2.12  compute brunt vaisala frequency (stability) zgbuoy from
+
+!     2.11  compute brunt vaisala frequency (stability) zgbuoy from
 !     virtual potential temperature gradient
 !     ----------------------------------------------------------------
       do ik=1,knlev
         do i=kstart,kstop
-!
+
 !         Buoyancy valid for dry formulation 
-!
+
           if (hloption(3) == 2_jpim) then
 !         -------------------------------
             zgbuoy(i,ik+1) = gravit/ztpvir(i,ik)*   &
      &      (ztpvir(i,ik) -ztpvir(i,ik+1))/zwdzh(i,ik+1)
           endif
 !         -----
+
 !         Buoyancy valid for moist formulation 
-!
+
           if (hloption(3) == 3_jpim) then
 !         -------------------------------
-            zldrt = latvap / (rair * pt(i,ik))
-            zldct = latvap / (cpair *pt(i,ik)) 
+            zldrt = (latvap + flatvt(pt(i,ik)))/(rair * pt(i,ik))  
+            zldct = (latvap + flatvt(pt(i,ik)))/(zcpair(i,ik)*pt(i,ik))
+
             zadry = 1. + 0.61*ztotw(i,ik) 
             zamoist = (1._jprb -ztotw(i,ik) +1.61_jprb*zqsat(i,ik) &
      &        *(1._jprb +0.622_jprb*zldrt)) &
      &        /(1._jprb +0.622_jprb*zldrt*zldct*zqsat(i,ik)) 
             zbdry =   0.61 * zwthm(i,ik)
-            zbmoist = (zldct * zamoist - 1.) * zwthm(i,ik)
-            zathl = (1.-pcld2(i,ik))*zadry + pcld2(i,ik)*zamoist
-            zbqt = (1.-pcld2(i,ik))*zbdry + pcld2(i,ik)*zbmoist
+            zbmoist = (zldct * zamoist - 1._jprb) * zwthm(i,ik)
+            zathl = (1.-zwei(i,ik))*zadry + zwei(i,ik)*zamoist
+            zbqt  = (1.-zwei(i,ik))*zbdry + zwei(i,ik)*zbmoist
+
             zgbuoy(i,ik+1) = gravit/ztpvir(i,ik)* &
      &        (zathl*(zthl(i,ik) -zthl(i,ik+1)) &
      &        +zbqt*(ztotw(i,ik) -ztotw(i,ik+1)))/zwdzh(i,ik+1)
@@ -625,7 +647,7 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 !         --------------------------------
         enddo
       enddo
-!
+
       do i=kstart,kstop
         zgbuoy(i,1) = zgbuoy(i,2)
       enddo
@@ -633,23 +655,22 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 !     Add computation Richardson number
 !
       do ik=1,knlev-1
-        do i=kstart,kstop
-! 
+        do i=kstart,kstop 
           zgri(i,ik+1) = zgbuoy(i,ik+1) / max(0.1_jprb ,            &
      &   ((pu(i,ik) -pu(i,ik+1))**2 + (pv(i,ik) -pv(i,ik+1))**2))   &
      &   *zwdzh(i,ik+1)**2
         enddo
       enddo
-!
+
       do i=kstart,kstop
         zgri(i,knlev+1) = zgbuoy(i,knlev+1)*(zwzfl(i,knlev)**2)       &
      &         / max( pu(i,knlev)**2 + pv(i,knlev)**2 ,0.1_jprb )
-!
+
 !       max as a security for noshear limit; no phys. relevance
-!
+
         zgri(i,1) = zgri(i,2)
       enddo
-!
+
 !     3. Computation of the mixing length
 !     -----------------------------------------------------------------
 !
@@ -669,35 +690,33 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 !     near the surface
 !     zprandt: governs difference between lengthscale for momentum
 !     and heat.
-!
+
       zxarm = zbri * zpi2 * zneutr * zkap/(zfias*zprandt-zfineutr)
       zxarh = zbri * zpi2 * zneutr * zkap /(zfias - zfineutr)
-!
-!
+
 !     Compute bottom up length scale
-!
+
       do i=kstart,kstop               ! initialization at surface !
         zmixuph(i, knlev+1) = 0.0_jprb
         zmixupm(i, knlev+1) = 0.0_jprb
       enddo
-!
+
 !     Loop over model levels          ! bottom-up loop !
-!
+
       do ik=knlev,2,-1
         do i=kstart,kstop
-!
           zbuoy_ful = 0.5_jprb*(zgbuoy(i,ik+1) + zgbuoy(i,ik))
           zri_ful   = 0.5_jprb*(zgri(i,ik+1) + zgri(i,ik))
-!
+
           zdeca1 = zwzhf(i,ik)*zwzhf(i,ik)/zca3
           zdeca = ( zca1*exp ( - zdeca1 ) +1._jprb -zca1 )
-!
+
           zxm = zxarm * zri_ful
           zxh = zxarh * zri_ful
-!
+
           zdz = zwdzf(i,ik)
           zx = zri_ful
-!
+
           if (zx > 0.0_jprb) then
             zdzm = zdeca*( zfineutr*zdz -                &              
      &      (zfias*zprandt - zfineutr) / zpi2*zdz*zxm )
@@ -710,18 +729,18 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
             zdzh = zdeca*( zfineutr*zdz -                &
      &      (zfias - zfineutr)/ zpi2*zdz*atan(zxh) )
           endif
-!
+
 !         Bottom up lengthscale
-!
+
           zmixuph(i,ik) = zmixuph (i,ik + 1) + zdzh
           zmixuph(i,ik) = max(zmixuph(i,ik) , min(zkap*zdz,60._jprb)) ! default
           zmixupm(i,ik) = zmixupm (i,ik + 1) + zdzm
           zmixupm(i,ik) = max(zmixupm(i,ik) , min(zkap*zdz,60._jprb)) ! default
         enddo
       enddo
-!
-!     compute top down length scale
-!
+
+!     Compute top down length scale
+
       do i=kstart,kstop           ! initialize at the top of domain
         zmixdwh(i, 1) = 0.
         zmixdwm(i, 1) = 0.
@@ -729,18 +748,17 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 
       do ik = 2, knlev              ! vertical loop top, down
         do i=kstart,kstop
-!
           zbuoy_ful = 0.5_jprb*(zgbuoy(i,ik) + zgbuoy(i,ik+1))
           zri_ful   = 0.5_jprb*(zgri(i,ik)   + zgri(i,ik+1))
-!
+
           zdeca1 = zwzhf(i,ik)*zwzhf(i,ik)/zca3
           zdeca = ( zca1*exp ( - zdeca1 ) +1._jprb -zca1 )
-!
+
           zxm = zxarm * zri_ful
           zxh = zxarh * zri_ful
           zdz = zwdzf(i,ik-1)
           zx = zri_ful
-!
+
           if (zx > 0.0_jprb) then
             zdzm = zdeca*( zfineutr*zdz -              &
      &      (zfias*zprandt - zfineutr) / zpi2*zdz*zxm )
@@ -758,9 +776,9 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 !         to reduce influence of it on zmixquad (final length
 !         scale). This means that the zmixup will determine
 !         scaling close to the surface.
-!
+
           zmix_help = 75._jprb * exp ( - zwzhf(i,ik) / 500._jprb)
-!
+
           zmixdwh(i,ik) = zmixdwh (i,ik-1)  +  zdzh
           zmixdwh(i,ik) = max (zmixdwh(i,ik),zmix_help)
           zmixdwm(i,ik) = zmixdwm (i,ik-1)  +  zdzm
@@ -771,14 +789,13 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
           zave = 1._jprb
           zlengthrh = 1._jprb / zmixdwh(i,ik)**zave        &
      &              + 1._jprb / zmixuph(i,ik)**zave
-          zmixquadh(i,ik) = 1._jprb / zlengthrh**(1./zave)
+          zmixquadh(i,ik) = 1._jprb / zlengthrh**(1._jprb/zave)
           zlengthrm = 1._jprb / zmixdwm(i,ik)**zave        &
      &              + 1._jprb / zmixupm(i,ik)**zave
-          zmixquadm(i,ik) = 1._jprb / zlengthrm**(1./zave)
-
+          zmixquadm(i,ik) = 1._jprb / zlengthrm**(1._jprb/zave)
          enddo
       enddo                                  ! end vertical loop
-!
+
 !    4. Computation lengthscale for stable conditions.
 !    At this moment basic convective lengthscale is in zmixquadm/h
 !    final lengthscale is put in zmixquadm/h
@@ -786,14 +803,17 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 
       do ik = 2, knlev            ! vertical loop top, down
         do i=kstart,kstop
-!
+
 !       Make a function that goes from 1 at p(nlev) to 0 at (p< 100hpa)
-!
+
           zpfunc=(ppf(i,ik) -10000._jprb)/(ppf(i,knlev) -10000._jprb)
           if(zpfunc < 0._jprb) zpfunc=0._jprb
-!
-!         included to represent momentum mixing by gravity waves !
-!
+
+!         Included to represent momentum mixing by gravity waves !
+!         NB: The formulae in the next few lines should be 
+!         considered tentative ( have been made to produce 
+!         realistic model windprofiles in stable conditions ! )
+
           if (zgri(i,ik) < 5._jprb .and. zgri(i,ik) > 0._jprb) then
             zmix_help = 3.0_jprb * zgri(i,ik) * exp(-zgri(i,ik)**2)
           else
@@ -802,18 +822,18 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
           zmix_help = max( 1._jprb, zpfunc*(1._jprb + zmix_help) )
           zentrh  = zentr
           zentrm  = zentr * zmix_help
-!
+
           zmix2   = zlam /(1._jprb + zlam/ (zneutr*zkap * zwzhf(i,ik)))
-!
+
           zave    = 2._jprb        !  interpolation
-          zmixh   =  (zmix2**zave + zmixquadh(i,ik)**zave)**(1./zave)
-          zmixm   =  (zmix2**zave + zmixquadm(i,ik)**zave)**(1./zave)
-!
+          zmixh   =  (zmix2**zave + zmixquadh(i,ik)**zave)**(1._jprb/zave)
+          zmixm   =  (zmix2**zave + zmixquadm(i,ik)**zave)**(1._jprb/zave)
+
           ztkesq  = ptke(i,ik-1)
           ztkesq  = sqrt(max( ztkesq ,1.e-4_jprb))
-!
+
           zave    = -2._jprb      ! interpolation
-!
+
           if (zgbuoy(i,ik) > 0._jprb ) then               ! stable
             zmixh_stable = zentrh * ztkesq / sqrt(zgbuoy(i,ik))
             zmixch = (zmixh_stable**(zave) + &
@@ -825,19 +845,18 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
              zmixch = zmixh
              zmixcm = zmixm
           endif
-!
+
           zmixquadh(i,ik) = zmixch
           zmixquadm(i,ik) = zmixcm
           zmixquadd(i,ik) = zmixcm
-!
+
 !       Make it fit in the CBR scheme
 !       phi3 is defined on half levels consistent with the CBR scheme
 
           zphi3(i,ik) = zmixquadh(i,ik) / zmixquadm(i,ik)
-!
         enddo
       enddo
-!
+
       do i=kstart,kstop
         zphi3(i,knlev+1)      = zphi3(i,knlev)
         zphi3(i,1)            = zphi3(i,2)
@@ -849,7 +868,7 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
         zmixquadh(i,1)        = 0.01_jprb
         zblength(i,1)         = zblength(i,2)
       enddo
-!
+
 !        ------------------------------------------------
 !     5. Turbulent fluxes and values of variables at t+1
 !        ------------------------------------------------
@@ -872,50 +891,58 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 !    between variables is the coefficients of the matrix, 
 !    passed as arguments to TRIDIAG. The sources (basically
 !    the surface fluxes) are introduced in the independent 
-!    term of the System (the Y array). The output of TRIDIAG
+!    term of the System (the Y array). The output of HLTRIDIAG
 !    is the value of the variable as if it has been only 
 !    forced by the turbulence (variables thlp, qtotp, cwp,
 !    cicep, up, vp). With these values the tendency is
 !    constructed in the paragraph 8.
-!
-!
+
       zimplmom = 1._jprb      ! 1. surface momentum flux implicit
                               ! 0. explicit
-!
+
 !    Implicit is used to solve instability problem resulting from
 !    high surface roughness areas (see Hirlam Newsletter 38, 70-73)
-!
+
       do ik=2,knlev
         do i=kstart,kstop
           zkeff(i,ik) = zmixquadm(i,ik)*sqrt(ptke(i,ik-1))
           zkeff(i,ik) = max(zkeff(i,ik),1.0e-2_jprb)
         enddo
       enddo
-!
+
       do i=kstart,kstop
         zkeff(i,1)=zkeff(i,2)
         zkeff(i,knlev+1) = zimplmom*      &
      &    pustar(i)**2*zwzfl(i,knlev)/    &
      &    (cu*max(0.0001_jprb, sqrt( pu(i,knlev)**2 + pv(i,knlev)**2) ))
       enddo
-!
+
 !     Make from keffp = rho **2 * keff
-!
+
       do ik=2,knlev
         do i=kstart,kstop
+
           zzrho = 0.5_jprb*( ppf(i,ik)/rair/pt(i,ik)     &
      &          + ppf(i,ik-1)/rair/pt(i,ik-1) )
-!
+
+!     NB : Maybe the exchange coefficient should be limited below 
+!          some value ( approximately 10 , for zwzhf(i,ik) > zi ) 
+
+         if( zwzhf(i,ik) > zi(i) )  then
+           zkeff(i,ik)=min( zkeff(i,ik),10.0_jprb )
+         endif
+
           zkeffp(i,ik) = zkeff(i,ik) * zzrho ** 2
+
         enddo
       enddo
-!
+
       do i=kstart,kstop
           zzrho = zrho(i)
           zkeffp(i,knlev+1) = zkeff(i,knlev+1) * zzrho ** 2
           zkeffp(i,1) = zkeffp(i,2)
       enddo
-!
+
 !     Coefficients for the tridiagonals
 !     ---------------------------------
       do ik=knlev,2,-1             
@@ -924,32 +951,32 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
      &            (zwdzhp(i,ik)*zwdzfp(i,ik))
           zasc(i,ik)= -pdtime*zkeffp(i,ik)*zphi3(i,ik)/   &
      &            (zwdzhp(i,ik)*zwdzfp(i,ik))
-!
+
 !         zatke is defined on TKE-levels
-!
+
           zatke(i,ik) = -pdtime*                       & 
      &    0.5_jprb*( zkeffp(i,ik) + zkeffp(i,ik+1) ) /  & 
      &    (zwdzhp(i, min(knlev,ik+1))*zwdzfp(i,ik))
         enddo
       enddo
-!
+
       do ik=knlev-1,1,-1
         do i=kstart,kstop
           zcmom(i,ik)= -pdtime*zkeffp(i,ik+1)/              & 
      &            (zwdzhp(i,ik+1)*zwdzfp(i,ik))
           zcsc(i,ik) = -pdtime*zkeffp(i,ik+1)*zphi3(i,ik+1)/  &
      &            (zwdzhp(i,ik+1)*zwdzfp(i,ik))
-!
+
 !         zctke defined on tke-levels 
-!
+
           zctke(i,ik) = -pdtime*                          &
      &    0.5_jprb*( zkeffp(i,ik+1)+zkeffp(i,ik+2) ) /    &
      &             ( zwdzhp(i,ik+1)*zwdzfp(i,ik+1) )
-!
+
           zsource(i,ik)=0._jprb
         enddo
       enddo
-!
+
       do i=kstart,kstop
         zamom(i,1)     = 0.0_jprb
         zasc(i,1)      = 0.0_jprb
@@ -958,35 +985,34 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
         zatke(i,1)     = 0.0_jprb
         zctke(i,knlev) = 0.0_jprb
       enddo
-!
+
 !     Source due to surface fluxes and splitted fields at t+1
-!
+
 !     Theta_l
 !     -------
-!
       do i=kstart,kstop
         zsource(i,knlev)= zwsenf(i)/zwdzf(i,knlev)
       enddo
-!
+
       call hltridiag( knhor   ,  knlev  ,  kstart ,   &
      &                kstop   ,  zthl   ,  zasc   ,   &
      &                zcsc    ,  pdtime ,  ct     ,   &
      &                zsource ,  zthlp  ,  ztkefx ,   &
      &                ztrtke  ,  zwork1 ,  zwork      )
-!
+
 !     qtot
 !     ----
-!
+
       do i=kstart,kstop
         zsource(i,knlev)= zwcflx(i)/zwdzf(i,knlev)
       enddo
-!
+
       call hltridiag( knhor   , knlev   ,  kstart ,   &
      &                kstop   , ztotw   ,  zasc   ,   & 
      &                zcsc    , pdtime  ,  cq     ,   &
      &                zsource , ztotwp  ,  ztkefx ,   & 
      &                ztrtke  , zwork1  ,  zwork      )
-!
+
       if (hloption(3) == 2_jpim) then
 !     -------------------------------
 !     Traditionally cloud water is not diffused in the case 
@@ -994,24 +1020,22 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 !
 !     Cloud water/ice parameters
 !     ----------------
-!
       do j=1,kcdnst
         do i=kstart,kstop
           zsource(i,knlev)=0.0_jprb
         enddo
-!
+
         call hltridiag( knhor   ,  knlev          ,  kstart ,   &
        &                kstop   ,  zccdnst(1,1,j) ,  zasc   ,   & 
        &                zcsc    ,  pdtime         ,  cq     ,   &
        &                zsource ,  zccdnstp(1,1,j),  ztkefx ,   & 
        &                ztrtke  ,  zwork1         ,  zwork      )
       enddo
-!
+
       endif ! excluded when moist CBR
-!
+
 !     u-component
 !     -----------
-!
       do i=kstart,kstop
         zsource(i,knlev)= - (1._jprb - zimplmom)*    &    
      &    ptaux(i) / (zrho(i) * zwdzf(i,knlev))
@@ -1021,14 +1045,13 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
         zcmom(i,knlev)= -pdtime*zkeffp(i,knlev+1)/   &
      &    (zwdzhp(i,knlev+1)*zwdzfp(i,knlev))
       enddo
-!
+
       call hltridiag( knhor   , knlev  ,  kstart ,   &
      &                kstop   , pu     ,  zamom  ,   &
      &                zcmom   , pdtime ,  cu     ,   &
      &                zsource , zup    ,  ztkefx ,   &
      &                ztrtke  , zwork1,   zwork      )
-!
-!
+
 !     v-component
 !     -----------
       do i=kstart,kstop
@@ -1040,13 +1063,13 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
         zcmom(i,knlev)= -pdtime*zkeffp(i,knlev+1)/  &
      &    (zwdzhp(i,knlev+1)*zwdzfp(i,knlev))
       enddo
-!
+
       call hltridiag( knhor   ,  knlev  ,  kstart , &
      &                kstop   ,  pv     ,  zamom  , &
      &                zcmom   ,  pdtime ,  cu     , &
      &                zsource ,  zvp    ,  ztkefx , &
      &                ztrtke  ,  zwork1 ,  zwork    )
-! 
+ 
 !     6. Turbulent fluxes  (half levels)
 !     ----------------------------------
 !
@@ -1058,34 +1081,34 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 ! in this section, the fluxes, variances and correlations of the
 ! conservatives variables will be computed for the option of the
 ! subgrid-condensation scheme.
-!
+
       do ik=knlev,2,-1
         do i=kstart,kstop
-!
+
 !         Conservative potential temperature flux
 !         ---------------------------------------
           ztlfx(i,ik)=-ct*zphi3(i,ik)*zkeff(i,ik)*         &
      &            (zthlp(i,ik-1) -zthlp(i,ik))/zwdzh(i,ik)
-!
+
 !         total water flux
 !         ----------------
           ztwfx(i,ik)=-cq*zphi3(i,ik)*zkeff(i,ik)*         &
      &            (ztotwp(i,ik-1) -ztotwp(i,ik))/zwdzh(i,ik)
         enddo
       enddo
-!
+
       do i=kstart,kstop
         ztlfx(i,1)      = 0.0_jprb
         ztwfx(i,1)      = 0.0_jprb
         ztlfx(i,knlev+1)= zwsenf(i)
         ztwfx(i,knlev+1)= zwcflx(i)
       enddo
-!
+
 !     7. Evolution of TKE
 !     -------------------
 !
 !     Computation shear production
-!
+
       do ik=knlev,2,-1
         do i=kstart,kstop
           zwork1(i,ik-1)=cu*zkeff(i,ik)*(              &
@@ -1095,12 +1118,12 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
      &    (zwdzh(i,ik)**2)
         enddo
       enddo
-!
+
       do i=kstart,kstop
         zwork1(i,1)    = zwork1(i,2)
         zwork1(i,knlev) = 0.0_jprb   ! geert : set to zero!
       enddo
-!
+
 !    NB: the above modifications are not
 !        tested with a prognostic surface tke
 !
@@ -1108,157 +1131,163 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
 
       do ik=knlev-1,1,-1
         do i=kstart,kstop
-!
-!         etheta=1.+0.61*(pq(i,ik+1)+pq(i,ik))/2.    ! simple interpolation
-!         emoist=0.61*(zwthm(i,ik+1)+zwthm(i,ik))/2.
-!         zbuofx(i,ik)=gravit/ztpvir(i,ik+1)*
-!    a           (etheta * ztlfx(i,ik+1) + emoist*ztwfx(i,ik+1) )
           zbuofx(i,ik)= -zgbuoy(i,ik+1)*ct*zkeff(i,ik+1)*zphi3(i,ik+1)
-!
         enddo
       enddo
-!
-!     dissipation
-!
+
+!    Dissipation
+
       do ik=1,knlev-1
         do i=kstart,kstop
           zwork2(i,ik)=- cdis*(ptke(i,ik)**(1.5_jprb))    &
      &                  /zmixquadd(i,ik+1)
         enddo
       enddo
-!
+
       do i=kstart,kstop
         zwork2(i,knlev)=0.0_jprb
       enddo
-!
+
 !     Implicit dissipation shear, and buoyancy.
-!
+
       do ik=1,knlev-1
         do i=kstart,kstop
-!
-!         method as in ECHAM4 (Brinkop and Roeckner, .
+
+!         Method as in ECHAM4 (Brinkop and Roeckner, .
 !         basically an implicit (in time) equation for the
 !         sqrt(tke) is solved. This can be done exactly
 !         for buoy, shear, and dissipation (given the length 
 !         scales) the provisional value tke is put into 'tkep'.
-!
+
           ztkesq = ptke(i,ik)
           ztkesq  = sqrt( max( ztkesq ,1.e-3_jprb) )
           zzb =  (zwork1(i,ik) + zbuofx(i,ik))/ztkesq
           zdisl=  zmixquadd(i,ik+1)/cdis/pdtime
           zktest= 1.+(zzb*pdtime + sqrt(ptke(i,ik))*2._jprb)/zdisl
-!
+
           if (zktest <= 1._jprb) then
             ztkep(i,ik) = 1e-4
           else
             ztkep(i,ik) = max(1.e-4_jprb,  &
      &      (zdisl*(sqrt(zktest) -1._jprb))**2)
           endif
-!
+
         enddo
       enddo
-!
+
 !     Source term (buoy,shear and dissipation)
-!
+
       do ik=1,knlev-1
         do i=kstart,kstop
 !         zsource(i,ik)= zbuofx(i,ik) +zwork1(i,ik) +zwork2(i,ik) ! explicit
           zsource(i,ik) = (ztkep(i,ik)-ptke(i,ik))/pdtime         ! implicit
         enddo
       enddo
-!
+
 !     Activate if e(u*,w*) is desired
-!
+
       do i=kstart,kstop
         zsource(i,knlev)=0.0_jprb
       enddo
-!
+
 !     coefficients now zatke,zctke
-!
 
       call hltridiag( knhor  ,  knlev  ,  kstart ,   &
      &                kstop  ,  ptke   ,  zatke  ,   &
      &                zctke  ,  pdtime ,  cte    ,   &
      &                zsource,  ztkep  ,  ztkefx ,   &
      &                ztrtke ,  zjcoef ,  zwork      )
-!
-!
+
 !     Positivity control
-!
+
       do ik=1,knlev
         do i=kstart,kstop
           ztkep(i,ik)=max(1.e-4_jprb , ztkep(i,ik))
         enddo
       enddo
-!
-!
+
 !     8. Turbulence tendencies
 !        ---------------------
 !    The turbulence tendencies for the prognostic
 !    variables are computed from the output values of
 !    the tridiagonal solution.
-!
+!    Reesatblish original TKE at lowest level 
+!    for correct output of original TKE state and 
+!    the computed TKE tendencies. 
+           
       do ik= knlev,1,-1
         do i=kstart,kstop
           pdcwdt(i,ik) =0. 
           pdicedt(i,ik)=0.
-!
-          if (hloption(3) == 2_jpim) then
-!         -----------------------------------------------
+          ptke(i,knlev)=zsavetke(i)
+        enddo
+      enddo
+      if (hloption(3) == 2_jpim) then
+!     --------------------------------------------------------------
+      do ik=1,knlev 
+        do i=kstart,kstop
             pdcwdt(i,ik) =(zccdnstp(i,ik,1) -zccdnst(i,ik,1))/pdtime 
             pdicedt(i,ik)=(zccdnstp(i,ik,2) -zccdnst(i,ik,2))/pdtime
             pdtdt(i,ik)  =(zthlp(i,ik)*((ppf(i,ik)/zp0)**zkappa)  &
      &               -pt(i,ik))/pdtime
             pdqdt(i,ik)  =(ztotwp(i,ik) -ztotw(i,ik))/pdtime
-!         -----------------------------------------------
-          endif
-!
-          if (hloption(3) == 3_jpim) then
-!         -----------------------------------------------
+        enddo
+      enddo 
+      endif
+
+      if (hloption(3) == 3_jpim) then
+!     ---------------------------------------------------------------
+      do ik=1,knlev
+        do i=kstart,kstop
             pdtdt(i,ik) =(zthlp(i,ik) - zthl(i,ik))/pdtime
-            pdtdt(i,ik)=pdtdt(i,ik)*(ppf(i,ik)/zp0)**zkappa
-!
+
 !           Tendency of total specific humidity
-!
+
             pdqdt(i,ik) =(ztotwp(i,ik) - ztotw(i,ik))/pdtime
-!
+
 !           Derivation of cloud condensate flux from a
 !           linear relation between total hum. flux and liquid water
 !           temperature flux, assuming saturated conditions inside
 !           clouds.
-!
-             zzfr=pcw(i,ik)/max( 1.0E-12_JPRB, pcw(i,ik) +pcice(i,ik) )
-             zzfr=max( 0.0_jprb, min( zzfr, 1.0_jprb ) )
-!
-             pdcwdt(i,ik)=zzfr*zidqs(i,ik)*pcld2(i,ik)*   &
-     &       ( pdqdt(i,ik) -zdqsatdt(i,ik)*pdtdt(i,ik) )
-             pdicedt(i,ik)=(1._jprb -zzfr)*zidqs(i,ik)*pcld2(i,ik)*   &
-     &       ( pdqdt(i,ik) -zdqsatdt(i,ik)*pdtdt(i,ik) )
-!
+
+            zzfr=pcw(i,ik)/max( 1.0E-12_JPRB, pcw(i,ik) +pcice(i,ik) )
+            zzfr=max( 0.0_jprb, min( zzfr, 1.0_jprb ) )
+
+            pdcwdt(i,ik)=zzfr*zidqs(i,ik)*pcld2(i,ik)*   &
+     &      ( pdqdt(i,ik) -zdqsatdt(i,ik)*pdtdt(i,ik) )
+            pdicedt(i,ik)=(1._jprb -zzfr)*zidqs(i,ik)*pcld2(i,ik)* &
+     &      ( pdqdt(i,ik) -zdqsatdt(i,ik)*pdtdt(i,ik) )
+
 !           Specific humidity tendency as a difference between total
 !           humidity tendency and cloud condensate tendencies
-!
+
             pdqdt(i,ik)=pdqdt(i,ik) -pdcwdt(i,ik) -pdicedt(i,ik)
-!
+
 !           Conversion to normal temperature tendency
-!
-            pdtdt(i,ik)=pdtdt(i,ik) + &
-  &         latvap*pdcwdt(i,ik)/(cpair +pq(i,ik)*cpv)  + &
-  &         zlatsub*pdicedt(i,ik)/(cpair +pq(i,ik)*cpv)
-!
-          endif
-!         -----------------------------------------------
+
+            pdtdt(i,ik)=(ppf(i,ik)/zp0)**zkappa*( pdtdt(i,ik) + &
+  &         (pdcwdt(i,ik) +pdicedt(i,ik))*(latvap +flatvt(pt(i,ik)) + &
+  &         latice*(1._jprb -zzfr))/zcpair(i,ik) )
+        enddo 
+      enddo 
+
+      endif
+
+!     Tendencies of other variables  
+!     ---------------------------------------------------
+      do ik=1,knlev
+        do i=kstart,kstop
           pdudt(i,ik)  = ( zup(i,ik) - pu(i,ik) ) /pdtime
           pdvdt(i,ik)  = ( zvp(i,ik) - pv(i,ik) ) /pdtime
           pdtkedt(i,ik)= (ztkep(i,ik) -ptke(i,ik))/pdtime
-!
-        enddo
-      enddo
-!
-!     9. Update the sum of temperature tendencies and
+        enddo 
+      enddo 
+
+
+!     10. Update the sum of temperature tendencies and
 !        squares of tendencies.
-!      ---------------------------------------------------
-!
+!     ---------------------------------------------------
+
       if (ldstat) then
         do ik=1,knlev
           do i=kstart,kstop
@@ -1267,6 +1296,6 @@ if(lhook) call dr_hook('hlvcbr',0,zhook_handle)
           enddo
         enddo
       endif
-!
+
 if(lhook) call dr_hook('hlvcbr',1,zhook_handle)
 end subroutine hlvcbr

@@ -44,6 +44,7 @@ SUBROUTINE SUALTDH
 !     25/1/91
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud     : 20-Apr-2004 OpenMP improvements of DDH
+!        T.Kovacic    : 16-Mar-2007 Allocation of APFT  
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,6 +56,10 @@ USE YOMLDDH  , ONLY : LSDDH
 USE YOMMDDH  , ONLY : NDHIDH   ,NDHCS    ,NDHCV
 USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
 USE YOMOML   , ONLY : OML_MAX_THREADS
+USE YOMDIM,    ONLY : NPROMA, NFLEVG
+USE YOMPHFT,   ONLY : NAPHFT, APFT
+USE YOMARAR,   ONLY : LAROBU_ENABLE
+
 
 IMPLICIT NONE
 
@@ -73,6 +78,12 @@ IF (LLP) THEN
   WRITE (NULOUT,*) ' '
   WRITE (NULOUT,*) ' DDH * NDHCV = ',NDHCV,' NDHCS = ',NDHCS,&
    & ' NDHIDH = ',NDHIDH  
+ENDIF
+
+!   For DDH in AROME
+IF (LAROBU_ENABLE) THEN
+  ALLOCATE(APFT(NPROMA,0:NFLEVG,NAPHFT,ITHRMAX))
+  APFT(:,:,:,:)=0.0_JPRB
 ENDIF
 
 !     DECLARATIONS PROPREMENT DITES

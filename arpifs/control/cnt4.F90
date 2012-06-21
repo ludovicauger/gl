@@ -183,6 +183,7 @@ USE GMV_SUBS
 !                Modification in coupling calls (NFRCPL instead of NFRCO)
 !                M. Deque 05-07   Introduction of CORMASS2
 !   J.Berner     07-09-2006 new stochastic physics update 
+!   A. Alias     : Mar-2007 Mass Correction in ALADIN : CORMASS3B (M.Deque)
 ! End Modifications
 !----------------------------------------------------------------
 
@@ -274,6 +275,7 @@ END INTERFACE
 #include "chkobtim.intfb.h"
 #include "cprep4.intfb.h"
 #include "cormass2.intfb.h"
+#include "cormass3b.intfb.h"
 #include "dealmod.intfb.h"
 #include "dynfpos.intfb.h"
 #include "echkevo.intfb.h"
@@ -516,6 +518,14 @@ DO JSTEP=NSTAR2,ISTOP
     ENDIF
     IF(JSTEP /= 0.AND.NFRCORM < 0.AND.(MOD(JSTEP*TSTEP,ABS(NFRCORM)*3600._JPRB) == 0)) THEN
       CALL CORMASS2
+    ENDIF
+  ENDIF
+  IF(NFRCORM /= 0 .AND. LELAM) THEN
+    IF(JSTEP /= 0.AND.NFRCORM > 0.AND.(MOD(JSTEP,NFRCORM) == 0)) THEN
+      CALL CORMASS3B
+    ENDIF
+    IF(JSTEP /= 0.AND.NFRCORM < 0.AND.(MOD(JSTEP*TSTEP,ABS(NFRCORM)*3600._JPRB) == 0)) THEN
+      CALL CORMASS3B
     ENDIF
   ENDIF
 

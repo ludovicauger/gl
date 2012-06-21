@@ -60,8 +60,6 @@
   ! Molecular diffusivity
   REAL             , DIMENSION(SIZE(PTRAD,1),SIZE(HSV,1)) :: ZTOWNRB 
   ! snow quasi-laminar  resistance
-  REAL             , DIMENSION(SIZE(PTRAD,1),SIZE(HSV,1)) :: ZSNOWRC 
-  ! snow surface  resistance
   REAL             , DIMENSION(SIZE(PTRAD,1),SIZE(HSV,1)) :: ZTOWNRC 
   ! towm surface  resistance				 
 

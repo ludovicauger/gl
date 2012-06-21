@@ -56,10 +56,6 @@ LOGICAL, DIMENSION(720,360),   INTENT(OUT) :: OLATLONMASK ! mask where data are 
 !            ------------------------------
 !
 INTEGER                           :: JLON,JLAT! loop counters
-REAL, DIMENSION(720,360)          :: ZX_MASK  ! mask points X value
-REAL, DIMENSION(720,360)          :: ZY_MASK  ! mask points Y value
-INTEGER, DIMENSION(720,360)       :: ICOUNT1  ! counter
-INTEGER, DIMENSION(720,360)       :: ICOUNT2  ! counter
 REAL, DIMENSION(720,360)          :: ZLON_MASK! mask points longitudes
 REAL, DIMENSION(720,360)          :: ZLAT_MASK! mask points latitudes
 REAL                              :: ZLAT0    ! reference latitude

@@ -1,0 +1,65 @@
+!     ######spl
+      SUBROUTINE INIT_IO_SURF_TXT_n(HMASK,HACTION)
+!     ######################
+!
+!!****  *INIT_IO_SURF_TXT_n* Keep in memory the output files
+!!
+!!    PURPOSE
+!!    -------
+!
+!!
+!!**  IMPLICIT ARGUMENTS
+!!    ------------------
+!!      None 
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!!      P. Le Moigne 04/2004: distinguish in and out file name
+!!      P. Le Moigne 04/2006: special HACTION='GTMSK' to initialize
+!!                            a mask different of 'FULL ' in order 
+!!                            to read dimensions only.
+!
+!*       0.   DECLARATIONS
+!             ------------
+!
+!
+USE MODD_IO_SURF_TXT,ONLY:NMASK, NFULL, CMASK
+USE MODI_GET_LUOUT
+USE MODI_READ_SURF
+!
+IMPLICIT NONE
+!
+CHARACTER(LEN=6),  INTENT(IN)  :: HMASK    
+CHARACTER(LEN=5),  INTENT(IN)  :: HACTION    
+!
+INTEGER, DIMENSION(:),POINTER  :: IMASK
+INTEGER                        :: ILU,IRET, IL, ILUOUT
+!------------------------------------------------------------------------------
+!
+CALL GET_LUOUT('OFFLIN',ILUOUT)
+
+CALL READ_SURF('OFFLIN','DIM_FULL',ILU,IRET)
+
+IL = ILU
+
+CALL GET_TYPE_DIM_n(HMASK,IL)
+ALLOCATE(IMASK(IL))
+CALL GET_SURF_MASK_n(HMASK,IL,IMASK,ILU,ILUOUT)
+
+ALLOCATE(NMASK(SIZE(IMASK)))
+NMASK(:)=IMASK(:)
+DEALLOCATE(IMASK)
+!
+NFULL = ILU
+CMASK = HMASK
+!------------------------------------------------------------------------------
+!
+END SUBROUTINE INIT_IO_SURF_TXT_n

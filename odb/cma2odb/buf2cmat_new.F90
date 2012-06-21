@@ -51,9 +51,9 @@ USE YOMCOCTP , ONLY : NSYNOP   ,NSRSCD   ,NATSCD   ,NSHSCD   ,&
             &NTDROP   ,NMBTMP   ,NPILOT   ,NLDPCD   ,NSHPCD   ,&
             &NWPPCD   ,NSATEM   ,NSTMCD   ,NSTOVS   ,NSTRO3   ,&
             &NGTHRB   ,NGTHR1   ,NGTHR2   ,NSSMI    ,NPAOB    ,&
-            &NPABCD   ,NSCATT   ,NSCAT1   ,NSCAT2   ,NSCAT4   ,&
-            &NSCAT5   ,NEWPPCD  ,NMETAR   ,NPGPS    ,NLIMB    ,&
-            &NGPSRO
+            &NPABCD   ,NSCATT   ,NSCAT1   ,NSCAT2   ,NSCAT3   ,&
+            &NSCAT4   ,NSCAT5   ,NEWPPCD  ,NMETAR   ,NPGPS    ,&
+            &NLIMB    ,NGPSRO
 USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,&
             &NBLSSTH2 ,NBLSSTAS ,NBLSSTH3 ,NBOTSSUR ,NBSSSTD1 ,&
             &NBSSSTAS ,NBSSSTRS ,NBSSSTS1 ,NBSSSTS2 ,NBSSSTD2 ,&
@@ -66,7 +66,7 @@ USE YOMBOCTP , ONLY : NBOTLSUR ,NBLSSTSY ,NBLSSTH1 ,NBLSSTSA ,&
             &NBSOSTTW ,NBSOSTWO ,NBSOSTT1 ,NBSOSTT2 ,NBSOST86 ,&
             &NBSOST87 ,NBOTERS1 ,NBSSTHT5 ,NBUSSTTR ,NBUSSTRS ,&
             &NBSOST89 ,NBERST01 ,NBERST02 ,NBERST03 ,NBERST04 ,&
-            &NBERST05 ,NBOTPAOB ,NBPAST01 ,NBSSSTTR ,NBSSSTTI ,&
+            &NBERST05 ,NBERST06 ,NBOTPAOB ,NBPAST01 ,NBSSSTTR ,NBSSSTTI ,&
             &NBSSSTD1I,NBSSSTASI,NBSSSTRSI,NBSSSTS1I,NBSSSTS2I,&
             &NBSSSTD2I,NBSSSTD3I,NBUSSTWPE,NBSSTHT6 ,NBSOST189,&
             &NBMETAR  ,NBPGPS   ,NBGPSRO  ,NBSSST_SSMIS,NBSSST_AMSRE
@@ -562,7 +562,7 @@ ELSEIF(KBTYP == NBOTSATO)            THEN
 !*
 !-----------------------------------------------------------------------
 
-!        6.             ERS-1/SSMI/SCAT
+!        6.             ERS/SSMI/
 !                       ---------------
 
 ELSEIF(KBTYP == NBOTERS1)            THEN
@@ -576,7 +576,7 @@ ELSEIF(KBTYP == NBOTERS1)            THEN
   IF(KBSUBT == NBERST01)             THEN
     KCDTYP = NSCAT1
 
-!*          6.2         (12,122) - ERS-1
+!*          6.2         (12,122) - ERS-1/2
 
   ELSEIF(KBSUBT == NBERST02)        THEN
     KCDTYP = NSCAT2
@@ -591,12 +591,17 @@ ELSEIF(KBTYP == NBOTERS1)            THEN
   ELSEIF(KBSUBT == NBERST04)        THEN
     KCDTYP = NSCAT4
 
-!*          6.5         (12,137) - NSCAT
+!*          6.5         (12,137) - QSCAT
 
   ELSEIF(KBSUBT == NBERST05)        THEN
     KCDTYP = NSCAT5
 
-!*          6.6                  - NOT KNOWN BUFR SUBTYPE
+!*          6.6         (12,139) - ASCAT
+
+  ELSEIF(KBSUBT == NBERST06)        THEN
+    KCDTYP = NSCAT3
+
+!*          6.7                  - NOT KNOWN BUFR SUBTYPE
 
   ELSE
     WRITE(KOUT,'(''0ERROR IN SUBROUTINE BUF2CMAT_NEW'')')

@@ -572,7 +572,6 @@ INTEGER(KIND=JPIM) :: NCMRBLOC ! BITMAP bit1:blacklisted@STATUS_t
 
 !     WORD NO./ VARIABLE / TYPE /                MEANING               /
 !     --------  --------   ----                  -------
-!               NCMSCSAT     I     SATELLITE TRACK
 !               NCMSCCNO     I     CELL NO.
 !               NCMSCPFL     I     PRODUCT FLAG
 
@@ -730,7 +729,6 @@ INTEGER(KIND=JPIM) :: NCM1BCP14A        ! SATPRED pk9real:predictor_14@atovs_pre
 INTEGER(KIND=JPIM) :: NCM1BCP15A        ! SATPRED pk9real:predictor_15@atovs_pred
 INTEGER(KIND=JPIM) :: NCM1BCP16A        ! SATPRED pk9real:predictor_16@atovs_pred
 INTEGER(KIND=JPIM) :: NCM1BCPTS1(JPMXUP)! SATPRED pk9real:skintemp[$NMXUPD]@atovs_pred
-INTEGER(KIND=JPIM) :: NCMSCSAT          ! SATHDR pk9int:track@scatt
 INTEGER(KIND=JPIM) :: NCMSCCNO          ! SATHDR pk9int:cellno@scatt
 INTEGER(KIND=JPIM) :: NCMSCPFL          ! SATHDR pk9int:prodflag@scatt
 

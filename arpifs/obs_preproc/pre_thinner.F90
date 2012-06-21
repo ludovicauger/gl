@@ -60,6 +60,11 @@ SUBROUTINE PRE_THINNER(KLEN,KBOXNO,PBOXSZ,CD_MODE,&
 !     08/02/2005  CHRISTOPHE PAYAN  MF    use of QI1 for SATAM thinning if LMFSCREEN
 !     23/03/04  Matthew Szyndel   Add MTSAT and FY-2 thinning criteria
 !     01/2/05     A Collard ECMWF Thin for AIRS based on number of used channels 
+!     10/05/2007  C Payan MF  bug fixed : in case of several calls of this
+!           routine in the same loop (when KBOXNO=1), MDB_THINNINGKEY_AT_HDR
+!           reinitialized at RMDI (and the initial value removed). Now,
+!           initialisation only for "active" data.
+!     06/03/07  Paul Poli MF introduce thinning for GPSRO: 1 obs per model layer
 !
 !     ------------------------------------------------------------------
 
@@ -105,7 +110,7 @@ CHARACTER(LEN=8) :: CL_CDSENSOR
 
 LOGICAL, DIMENSION(KLEN) :: LL_ACTIVE,LL_TYPE
 LOGICAL :: LL_TOSS254,LL_JUST254,LLBGDEP,LLNUMUSED
-LOGICAL :: LL_ICLD, LL_SATOB
+LOGICAL :: LL_ICLD, LL_SATOB, LL_GPSRO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -142,6 +147,7 @@ ZTIME_UNIT=20._JPRB                 ! In minutes
 LL_TOSS254=.FALSE.
 LL_JUST254=.FALSE.
 LL_SATOB = (CD_MODE == 'SATOB' .OR. CD_MODE == 'SATAM')
+LL_GPSRO = (CD_MODE == 'GPSRO')
 
 IF(CD_MODE == 'STMCD') THEN
 ! Do nothing
@@ -173,6 +179,8 @@ ELSEIF(CD_MODE == 'SATAM') THEN
 ELSEIF(CD_MODE == 'SCATT') THEN
 ! Do nothing
 ELSEIF(CD_MODE == 'REO3') THEN
+! Do nothing
+ELSEIF(CD_MODE == 'GPSRO') THEN
 ! Do nothing
 ELSE
   WRITE(NULERR,'(''BAD THINNING MODE IN PRE_THINNER '',A5)') CD_MODE
@@ -268,6 +276,13 @@ OBS_LOOP1: DO JOBS = 1,ILEN
     IBOX(JOBS)=IBOX(JOBS)*100+IND_PRESS
   ENDIF
 
+!           1.3.6 FIND THE CLOSEST MODEL LEVEL
+
+  IF (LL_GPSRO) THEN
+    ZOBPPP = ROBODY(MLNKH2B(JOBS),MDB_SURFEMISS_AT_BODY)
+    IBOX(JOBS)=IBOX(JOBS)*100+INT(ZOBPPP,JPIM)
+  ENDIF
+
 ENDDO OBS_LOOP1
 
 ICOUNT=COUNT(LL_ACTIVE(1:ILEN))
@@ -293,15 +308,11 @@ ZKEY(:,:) = 0.0_JPRB
 
 !           3.1   LOOP OVER OBSERVATIONS
 
-IF(KBOXNO == 1 ) THEN
-  DO JOBS = 1, ILEN
-    ROBHDR(JOBS,MDB_THINNINGKEY_AT_HDR(1:JP_NUMTHBOX)) = RMDI
-  ENDDO
-ENDIF
 IACTIVE = 0
 DO JOBS = 1, ILEN
   IF(LL_ACTIVE(JOBS)) THEN
     IACTIVE = IACTIVE + 1
+    IF(KBOXNO == 1 ) ROBHDR(JOBS,MDB_THINNINGKEY_AT_HDR(1:JP_NUMTHBOX)) = RMDI
     ZKEY(IACTIVE,ijo) = JOBS
     ZKEY(IACTIVE,isq) = ROBHDR(JOBS,MDBONM)
   ENDIF
@@ -538,6 +549,18 @@ ELSEIF(CD_MODE == 'REO3') THEN
     IOBS = ZKEY(JACTIVE,ijo)
 
 !*          5.8.1 SORTING KEY
+    ZKEY(JACTIVE,ibx) = IBOX(IOBS)
+    ZKEY(JACTIVE,itm) = ITIME_UNITS(IOBS)
+  ENDDO
+
+!*          5.9   SORTING KEY - gpsro
+
+ELSEIF(CD_MODE == 'GPSRO') THEN
+  DO JACTIVE = 1,ICOUNT
+    IOBS = ZKEY(JACTIVE,ijo)
+
+!*          5.9.1 SORTING KEY
+
     ZKEY(JACTIVE,ibx) = IBOX(IOBS)
     ZKEY(JACTIVE,itm) = ITIME_UNITS(IOBS)
   ENDDO

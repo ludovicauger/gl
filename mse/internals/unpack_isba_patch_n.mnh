@@ -50,8 +50,12 @@ USE MODD_PACK_ISBA, ONLY : XP_Z0_O_Z0H, XP_EMIS, XP_Z0,                         
                            XP_CLAY, XP_SAND, XP_LAT,                                         &
                            XP_BIOMASSTR2_LAST,XP_BIOMASSTR2,XP_BIOMASS_LAST,                 &
                            XP_RESPBSTR,XP_RESPBSTR2,XP_CE_NITRO,XP_CF_NITRO,XP_CNA_NITRO,    &
-                           XP_BSL_INIT_NITRO,XP_BIOMASSTR_LAST
+                           XP_BSL_INIT_NITRO,XP_BIOMASSTR_LAST,                              &
+                           TP_SEED,TP_REAP,XP_IRRIG,XP_WATSUP,XP_LIRRIDAY,XP_THRESHOLD,      &
+                           XP_LIRRIGATE
 
+USE MODD_AGRI,     ONLY :  LAGRIP
+USE MODD_AGRI_n,   ONLY :  LIRRIDAY
 
 USE MODD_ISBA_n,   ONLY : TSNOW, XWR, XTG, XWG, XWGI, XRESA, XLAI, XAN, XPST, XANFM,  &
                           XLE, XANDAY, CPHOTO, XALBNIR, XALBVIS, XALBUV,              &
@@ -122,6 +126,10 @@ IF (NPATCH==1) THEN
      XBIOMASSTR_LAST (:,1)  =    XP_BIOMASSTR_LAST (:)
   END IF
   !
+  IF(LAGRIP .AND. (CPHOTO=='NIT' .OR. CPHOTO=='LAI' .OR. CPHOTO=='LST') ) THEN
+    LIRRIDAY (:,1)  =    XP_LIRRIDAY (:)
+  END IF
+  !
   IF (TSNOW%SCHEME=='3-L') THEN
      TSNOW%HEAT      (:, :, 1) = XP_SNOWHEAT   (:, :)
      TSNOW%EMIS      (:, 1)    = XP_SNOWEMIS   (:)
@@ -182,6 +190,13 @@ ELSE
       XBIOMASS_LAST   (JI, KPATCH)    = XP_BIOMASS_LAST   (JJ)
       XBIOMASSTR_LAST (JI, KPATCH)    = XP_BIOMASSTR_LAST (JJ)
     END DO
+  END IF
+  !
+  IF(LAGRIP .AND. (CPHOTO=='NIT' .OR. CPHOTO=='LAI' .OR. CPHOTO=='LST') ) THEN
+     DO JJ=1,KSIZE
+       JI                    =  KMASK             (JJ)
+       LIRRIDAY (JI,KPATCH)  =  XP_LIRRIDAY       (JJ)
+     END DO
   END IF
   !
   IF (TSNOW%SCHEME=='3-L') THEN
@@ -321,6 +336,14 @@ DEALLOCATE(XP_BIOMASSTR2_LAST)
 DEALLOCATE(XP_BIOMASSTR2   )
 DEALLOCATE(XP_BIOMASS_LAST )
 DEALLOCATE(XP_BIOMASSTR_LAST )
+!
+DEALLOCATE(TP_SEED)
+DEALLOCATE(TP_REAP)
+DEALLOCATE(XP_IRRIG)
+DEALLOCATE(XP_WATSUP)
+DEALLOCATE(XP_THRESHOLD)
+DEALLOCATE(XP_LIRRIDAY)
+DEALLOCATE(XP_LIRRIGATE)
 !
 !------------------------------------------------------------------
 !

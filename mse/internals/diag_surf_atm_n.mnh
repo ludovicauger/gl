@@ -30,8 +30,10 @@ USE MODD_SURF_ATM_n,     ONLY : XSEA, XTOWN, XNATURE, XWATER, TTIME,            
                                 NSIZE_SEA, NSIZE_TOWN, NSIZE_NATURE, NSIZE_WATER, &
                                 NDIM_SEA,  NDIM_TOWN,  NDIM_NATURE,  NDIM_WATER,  &
                                 NR_SEA, NR_TOWN, NR_NATURE, NR_WATER
+USE MODD_SURF_ATM_n,     ONLY : XZS
+USE MODD_SURF_ATM_SSO_n, ONLY : XMIN_ZS
 USE MODD_DATA_COVER_PAR, ONLY : NTILESFC
-USE MODD_DIAG_SURF_ATM_n,ONLY : N2M, LSURF_BUDGET, LCOEF,                      &
+USE MODD_DIAG_SURF_ATM_n,ONLY : N2M, L2M_MIN_ZS, LSURF_BUDGET, LCOEF,          &
                                 XRN_TILE, XH_TILE, XLE_TILE, XGFLUX_TILE,      &
                                 XRI_TILE, XCD_TILE, XCH_TILE, XCE_TILE,        &
                                 XT2M_TILE, XQ2M_TILE, XHU2M_TILE,              &
@@ -42,17 +44,21 @@ USE MODD_DIAG_SURF_ATM_n,ONLY : N2M, LSURF_BUDGET, LCOEF,                      &
                                 XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX,          &
                                 XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,            &
                                 XAVG_T2M, XAVG_Q2M, XAVG_HU2M,                 &
+                                XAVG_T2M_MIN_ZS,XAVG_Q2M_MIN_ZS,XAVG_HU2M_MIN_ZS, &
                                 XAVG_ZON10M, XAVG_MER10M,                      &
                                 XAVG_Z0, XAVG_Z0H,                             &
                                 XDIAG_UREF, XDIAG_ZREF,                        &
                                 XAVG_SWD, XAVG_SWU, XAVG_LWD, XAVG_LWU,        &
-                                XAVG_SWBD, XAVG_SWBU, XAVG_FMU, XAVG_FMV
+                                XAVG_SWBD, XAVG_SWBU, XAVG_FMU, XAVG_FMV,      &
+                                XPS, XRHOA
 !
 USE MODI_DIAG_NATURE_n 
 USE MODI_DIAG_SEA_n 
 USE MODI_DIAG_INLAND_WATER_n 
 USE MODI_DIAG_TOWN_n 
 USE MODI_AVERAGE_DIAG
+!
+USE MODI_FORCING_VERT_SHIFT
 !
 IMPLICIT NONE
 !
@@ -95,6 +101,9 @@ REAL, DIMENSION(:), ALLOCATABLE :: ZP_LWD      ! long wave incoming radiation (W
 REAL, DIMENSION(:), ALLOCATABLE :: ZP_LWU      ! long wave outgoing radiation (W/m2)
 REAL, DIMENSION(:), ALLOCATABLE :: ZP_FMU      ! zonal friction
 REAL, DIMENSION(:), ALLOCATABLE :: ZP_FMV      ! meridian friction 
+!
+REAL, DIMENSION(:), ALLOCATABLE :: ZPS         ! surface air pressure
+REAL, DIMENSION(:), ALLOCATABLE :: ZRHOA       ! surface air density
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZFRAC_TILE! fraction of each tile
 !-------------------------------------------------------------------------------------
@@ -236,7 +245,20 @@ CALL AVERAGE_DIAG(N2M, LSURF_BUDGET, LCOEF, ZFRAC_TILE,                &
                   XDIAG_UREF, XDIAG_ZREF,                              &
                   XAVG_SWD, XAVG_SWU, XAVG_SWBD, XAVG_SWBU,            &
                   XAVG_LWD, XAVG_LWU, XAVG_FMU, XAVG_FMV               )
-
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+! Quantities at 2 meters above the minimum orography of the grid mesh
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+!
+IF (L2M_MIN_ZS) THEN
+  ALLOCATE(ZPS  (SIZE(XSEA)))
+  ALLOCATE(ZRHOA(SIZE(XSEA)))
+  CALL FORCING_VERT_SHIFT(XZS,XMIN_ZS,XAVG_T2M,XAVG_Q2M,XPS,XRHOA, &
+                          XAVG_T2M_MIN_ZS,XAVG_Q2M_MIN_ZS,ZPS,ZRHOA)
+  XAVG_HU2M_MIN_ZS = XAVG_HU2M
+  DEALLOCATE(ZPS  )
+  DEALLOCATE(ZRHOA)
+END IF
 !
 DEALLOCATE(ZFRAC_TILE)
 !=======================================================================================

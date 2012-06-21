@@ -1,4 +1,6 @@
-!OCL  SCALAR
+#ifdef VPP
+!OCL SCALAR
+#endif
 SUBROUTINE SUSI(KULOUT)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -12,8 +14,6 @@ USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
  & VNORM    ,LSIDG    
 USE YOMCST   , ONLY : RD       
 USE YOMJG    , ONLY : SIBI
-
-#ifdef DOC
 
 !**** *SUSI*   - Initialize constants and control for the dynamics:
 !                NMI and semi-implicit scheme operators.
@@ -66,8 +66,6 @@ USE YOMJG    , ONLY : SIBI
 ! -------------
 !   Original : 08-Dec-2004
 !------------------------------------------------------------------------------
-
-#endif
 
 IMPLICIT NONE
 

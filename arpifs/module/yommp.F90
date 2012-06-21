@@ -100,6 +100,9 @@ INTEGER(KIND=JPIM) :: NBLKOUT
 
 !*    common block describing the partitioning of data
 
+!     Abbreviation DM-ARR stands for "DM distribution for arrival geometry"
+!     Abbreviation DM-DEP stands for "DM distribution for departure geometry"
+
 ! ----------------------------------------------------
 
 !  nprocm(0:ncmax) :  gives process which is responsible for Legendre
@@ -107,7 +110,10 @@ INTEGER(KIND=JPIM) :: NBLKOUT
 !             certain wave number m
 !  numprocfp(nfprgpg) : gives process which is responsible for FULL-POS
 !             horizontal interpolation point. This is only used in
-!             FULL-POS.
+!             FULL-POS (DM-ARR).
+!  numprocfp_dep(nfprgpg) : gives process which is responsible for FULL-POS
+!             horizontal interpolation point. This is only used in
+!             FULL-POS (DM-DEP).
 !  numpp(n_regions_ns) : the number of wave numbers each a-set is responsible
 !             for. As aspecial case NUMP = NUMPP(MYSETA).
 !  numxpp(n_regions_ns) : Similar to NUMPP() but for NXMAX.
@@ -327,6 +333,7 @@ INTEGER(KIND=JPIM),ALLOCATABLE:: NUMPP(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NUMXPP(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NPROCM(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NUMPROCFP(:)
+INTEGER(KIND=JPIM),ALLOCATABLE:: NUMPROCFP_DEP(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRMS(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NALLMS(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NPTRLS(:)

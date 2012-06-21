@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE CH_SHOW_CHEM(PCONC)
+      SUBROUTINE CH_SHOW_CHEM(PCONC, HNAMES)
 !!    #############################
 !!
 !!****  *CH_SHOW_CHEM*
@@ -34,13 +34,12 @@
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-USE MODD_CH_M9, ONLY: NEQ, CNAMES
 !!
 !!    EXPLICIT ARGUMENTS
 !!    ------------------
 IMPLICIT NONE
-!REAL, DIMENSION(NEQ), INTENT(IN) :: PCONC ! PCONC: concentration vector
 REAL, DIMENSION(:), INTENT(IN) :: PCONC ! PCONC: concentration vector
+CHARACTER(LEN=32), DIMENSION(:), INTENT(IN) :: HNAMES ! name of each species
 !
 !!    DECLARATION OF LOCAL VARIABLES
 !!    ------------------------------
@@ -49,8 +48,8 @@ INTEGER :: JI
 !!    EXECUTABLE STATEMENTS
 !!    ---------------------
 !
-DO JI = 1, NEQ
-  PRINT '(3A,E20.8)', "'", CNAMES(JI), "' ", PCONC(JI)
+DO JI = 1, SIZE(PCONC)
+  PRINT '(3A,E20.8)', "'", HNAMES(JI), "' ", PCONC(JI)
 ENDDO
 !
 END SUBROUTINE CH_SHOW_CHEM

@@ -7,6 +7,7 @@ SUBROUTINE SURFPBUF
 !     PURPOSE.
 !     --------
 !       READ OUTPUT CLIMATOLOGY, COPY GEOMETRY THEN FILL BUFFER
+!       DM-environment is the one of arrival geometry.
 
 !**   INTERFACE.
 !     ----------
@@ -26,11 +27,6 @@ SUBROUTINE SURFPBUF
 
 !     EXTERNALS.
 !     ----------
-!      Calls:
-!       - RDCLIMO,RDECCLIMO,SC2WRG
-!       - the DM processor communication routines
-!         ISNDGPFFP,IRCVGPFFP
-!       - MIOBUFR,MIOSREC
 
 !     REFERENCE.
 !     ----------
@@ -63,6 +59,7 @@ SUBROUTINE SURFPBUF
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        K. Yessad    : 31-01-2007 Cleanings + use DISGRIDFP.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,6 +78,10 @@ USE YOMCT0   , ONLY : NPROC    ,LARPEGEF ,LALLOPR
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN
 USE YOMFPEZO , ONLY : NFPEL    ,NFPROMEL ,NSTREFP  ,NFPEG    ,EFPGM    , &
  & EFPNORX  ,EFPNORY  ,NFPEX    ,NFPEBLKS  
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE YOMFPGIND, ONLY : NFPRGPIND,NFPRGPNUM
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -92,15 +93,20 @@ REAL(KIND=JPRB) :: ZFP(NFPROMA,NRFPOS)
 REAL(KIND=JPRB) :: ZFPE(NFPROMEL,NRFPOS)
 INTEGER(KIND=JPIM) :: IAFPIO(NFPVSO)
 LOGICAL :: LLMASK(NFPVSO)
+INTEGER(KIND=JPIM) :: IC_DISGRIDFP
 
 INTEGER(KIND=JPIM) :: IEND, JBLOC, ILAST, IOFF, IPARAM, &
  & IST, ISTRIN, JEPCT, JFIELD, JFLD, JFP  
+INTEGER(KIND=JPIM) :: INFG, INFL, INFD(NPROC), IFLDOFF(NPROC)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+#include "disgridfp.intfb.h"
 #include "ircvezon.intfb.h"
-#include "ircvgpffp.intfb.h"
+!obsolete #include "ircvgpffp.intfb.h"
 #include "isndezon.intfb.h"
-#include "isndgpffp.intfb.h"
+!obsolete #include "isndgpffp.intfb.h"
 #include "rdclimo.intfb.h"
 #include "rdecclimo.intfb.h"
 #include "sc2wrgfp.intfb.h"
@@ -108,18 +114,25 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SURFPBUF',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1. READ OR COMPUTE OUTPUT CLIMATOLOGY
 !           ----------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SURFPBUF',0,ZHOOK_HANDLE)
+! ky: IC_DISGRIDFP=2: call to DISGRIDFP, one call for all NFPVSO fields.
+!     IC_DISGRIDFP=1: call to DISGRIDFP, one call per field.
+IC_DISGRIDFP=1
+
 IF (NFPCLI <= 1) THEN
-!       so few fields
+  ! so few fields
   ISTRIN=1
 ELSE
-!       it is worth distributing       
+  ! it is worth distributing       
   ISTRIN=NSTRIN
   IF (LFPEZO) THEN
-!         bug in communications 
+    ! bug in communications 
     ISTRIN=1
   ENDIF
 ENDIF
@@ -134,7 +147,7 @@ IF (NFPVSO > 0) THEN
   ENDDO
 
   IF (MYPROC <= ISTRIN) THEN
-!         "input" processors read the global fields
+    ! "input" processors read the global fields
     IF (.NOT.LARPEGEF) THEN
       CALL RDECCLIMO(ZFIELDG,NFPRGPG,NFPVSO,MFPVSO,NFPCLI,LLMASK)
     ELSE
@@ -144,7 +157,7 @@ IF (NFPVSO > 0) THEN
   ENDIF
 
   IF (NPROC == 1) THEN
-!         Data transfers
+    ! Data transfers
     DO JFLD=1,NFPVSO
       ZFIELD(1:NFPRGPL,JFLD)=ZFIELDG(1:NFPRGPL,JFLD)
       IF (LFPEZO) THEN
@@ -152,40 +165,78 @@ IF (NFPVSO > 0) THEN
       ENDIF
     ENDDO
   ELSE
-!         Distributions from (fields) to (gridpoints) ; to be optimised
-!         Loop to send : 
-    DO JFIELD=1,NFPVSO
-      IPARAM=JFIELD+250
-      IF (IAFPIO(JFIELD) == MYPROC) THEN
-!             Send my fields to all processors
-        CALL ISNDGPFFP(ZFIELDG(1,JFIELD),ZFIELD(1,JFIELD),IPARAM,0)
-      ENDIF
-    ENDDO
-!         Loop to recieve : 
-    DO JFIELD=1,NFPVSO
-      IPARAM=JFIELD+250
-!           Recieve fields from "input" processors :  
-      CALL IRCVGPFFP(ZFIELD(1,JFIELD),ZFIELDG(1,JFIELD),&
-       & IPARAM,0,IAFPIO(JFIELD))  
-    ENDDO
 
-!   The two loops above will be replaced soon by the use of disgridfp : 
-    IF (.FALSE.) THEN
-!      CALL DISGRIDFP
+    IF (IC_DISGRIDFP == 2) THEN
+
+      ! One call of DISGRIDFP for all fields.
+      !  Probably more efficient than IC_DISGRIDFP=1.
+      !  Coding not yet complete.
+      INFG=NFPVSO
+      INFL=0
+      DO JFIELD=1,NFPVSO
+        IF (.NOT.LLMASK(JFIELD)) INFL=INFL+1
+      ENDDO
+      INFD(1:NPROC)=1 !! ky: not OK, I don't know what to put in!
+      IFLDOFF(1:NPROC)=0 !! ky: not OK, I don't know what to put in!
+      CALL DISGRIDFP(MTAGDISTGP,INFG,NFPRGPG,NFPRGPL,NFPRGPLX,INFL, &
+       & NFPRGPIND,NFPRGPNUM,INFD,IFLDOFF,ZFIELDG(1:NFPRGPG,1:NFPVSO), &
+       & ZFIELD(1:NFPRGPL,1:NFPVSO))
+
+    ELSEIF (IC_DISGRIDFP == 1) THEN
+
+      ! One call of DISGRIDFP per field.
+      INFG=1
+      IFLDOFF(1:NPROC)=0
+      DO JFIELD=1,NFPVSO
+        ! INFL is 1 when the current proc has read the field number JFIELD via
+        !  RDCLIMO/RDECCLIMO, 0 otherwise (if 0, DISGRIDFP only receives data)
+        IF (.NOT.LLMASK(JFIELD)) THEN
+          INFL=1
+        ELSE
+          INFL=0
+        ENDIF
+        ! INFD is 1 for the proc which reads the field number JFIELD via
+        !  RDCLIMO/RDECCLIMO, 0 otherwise.
+        INFD(1:NPROC)=0
+        INFD(IAFPIO(JFIELD))=1
+        CALL DISGRIDFP(MTAGDISTGP,INFG,NFPRGPG,NFPRGPL,NFPRGPLX,INFL, &
+         & NFPRGPIND,NFPRGPNUM,INFD,IFLDOFF,ZFIELDG(1,JFIELD),ZFIELD(1,JFIELD))
+      ENDDO
+
+    !obsolete ELSE
+
+     !obsolete  ! Distributions from (fields) to (gridpoints) ; to be optimised
+     !obsolete  !  (obsolescent calls to ISNDGPFFP and IRCVGPFFP).
+     !obsolete  ! Loop to send : 
+     !obsolete  DO JFIELD=1,NFPVSO
+     !obsolete    IPARAM=JFIELD+250
+     !obsolete    IF (IAFPIO(JFIELD) == MYPROC) THEN
+     !obsolete      ! Send my fields to all processors
+     !obsolete      CALL ISNDGPFFP(ZFIELDG(1,JFIELD),ZFIELD(1,JFIELD),IPARAM,0)
+     !obsolete    ENDIF
+     !obsolete  ENDDO
+     !obsolete  ! Loop to receive : 
+     !obsolete  DO JFIELD=1,NFPVSO
+     !obsolete    IPARAM=JFIELD+250
+     !obsolete    ! Recieve fields from "input" processors :  
+     !obsolete    CALL IRCVGPFFP(ZFIELD(1,JFIELD),ZFIELDG(1,JFIELD),&
+     !obsolete     & IPARAM,0,IAFPIO(JFIELD))  
+     !obsolete  ENDDO
+
     ENDIF
 
     IF (LFPEZO) THEN
       DO JFIELD=1,NFPVSO
         IPARAM=JFIELD+250
         IF (IAFPIO(JFIELD) == MYPROC) THEN
-!               Send my fields to  processors #1 to #NSTREFP
+          ! Send my fields to processors #1 to #NSTREFP
           CALL ISNDEZON(ZFIELDEG(1,JFIELD),ZFIELDE(1,JFIELD),IPARAM,0)
         ENDIF
       ENDDO
-!           Loop to recieve :
+      ! Loop to receive :
       DO JFIELD=1,NFPVSO
         IPARAM=JFIELD+250
-!       Procs 1 to NSTREFP receive fields from "input" procs:
+        ! Procs 1 to NSTREFP receive fields from "input" procs:
         CALL IRCVEZON(ZFIELDE(1,JFIELD),ZFIELDEG(1,JFIELD),&
          & IPARAM,0,IAFPIO(JFIELD))  
       ENDDO

@@ -122,6 +122,8 @@ USE YOEVDF   , ONLY : NVTYPES
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !      R. Brozkova : 05-10-31 Set forecast range in the file date.
+!      R. Brozkova: 28-07-06 allow the treatment of the upper-air only by
+!                            relaxing the LSM test via LLCONTROL switch
 ! -----------------------------------------------------------------
 #endif
 

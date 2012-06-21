@@ -25,7 +25,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
 USE YOMCOCTP, ONLY : NGTHRB, NSYNOP, NAIREP, NSATOB, &
- & NDRIBU, NTEMP, NPILOT, NSATEM, NSTB87, NTYPHO, NSCATT  
+ & NDRIBU, NTEMP, NPILOT, NSATEM, NSTB87, NTYPHO, NSCATT, &
+ & NLIMB, NGPSRO
 implicit none
 #include "bator_fonction.h"
 
@@ -62,6 +63,10 @@ boucle_obs : do jobs=1,INBOBS
     ZDATALOC(jobs,3) = itypspe     ! code producteur
   elseif ( icodmes == NTYPHO) then     ! (paob)
     ZDATALOC(jobs,3) = itypspe     ! code producteur
+  elseif (iotp == NSCATT ) then
+    ZDATALOC(jobs,3) = itypspe            ! code producteur
+  elseif ( iotp == NLIMB .and. icodmes == NGPSRO) then ! (gpsro)
+    ZDATALOC(jobs,4) = ZENTSUP(jobs,4) ! gpsro QC flag
   endif
 
 enddo boucle_obs

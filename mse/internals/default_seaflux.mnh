@@ -1,6 +1,6 @@
 !     ######spl
-      SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_FLUX,HSEA_ALB, &
-                                 OPWG, OPRECIP, OPWEBB)
+      SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_ALB,HSEA_FLUX, &
+                                 OPWG, OPRECIP, OPWEBB, KGRVWAVES)
 !     ########################################################################
 !
 !!****  *DEFAULT_SEAFLUX* - routine to set default values for the configuration for SEAFLUX scheme
@@ -51,6 +51,7 @@ CHARACTER(LEN=4),  INTENT(OUT) :: HSEA_ALB   ! type of sea albedo
 LOGICAL,           INTENT(OUT) :: OPWG       ! gustiness impact
 LOGICAL,           INTENT(OUT) :: OPRECIP    ! precipitation correction
 LOGICAL,           INTENT(OUT) :: OPWEBB     ! Webb correction
+INTEGER,           INTENT(OUT) :: KGRVWAVES  ! Wave gravity in roughness length
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -66,6 +67,8 @@ HSEA_ALB  = "TA96"
 OPWG    = .FALSE.
 OPRECIP = .FALSE. 
 OPWEBB  = .FALSE.
+!
+KGRVWAVES = 0
 !
 !-------------------------------------------------------------------------------
 !

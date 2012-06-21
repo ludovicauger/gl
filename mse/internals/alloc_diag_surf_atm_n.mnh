@@ -29,6 +29,8 @@ USE MODD_DIAG_SURF_ATM_n,ONLY : XRN_TILE, XH_TILE, XLE_TILE, XGFLUX_TILE,       
                                 XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,               &
                                 XAVG_T2M, XAVG_Q2M, XAVG_HU2M,                    &
                                 XAVG_ZON10M, XAVG_MER10M,                         &
+                                XAVG_T2M_MIN_ZS,XAVG_Q2M_MIN_ZS,XAVG_HU2M_MIN_ZS, &
+                                XPS,XRHOA,                                        &
                                 XAVG_Z0, XAVG_Z0H, XDIAG_UREF, XDIAG_ZREF,        &
                                 XAVG_SWD, XAVG_SWU, XAVG_LWD, XAVG_LWU,           &
                                 XAVG_SWBD, XAVG_SWBU, XAVG_FMU, XAVG_FMV
@@ -112,6 +114,11 @@ ALLOCATE(XAVG_Q2M    (SIZE(XSEA)))
 ALLOCATE(XAVG_HU2M   (SIZE(XSEA)))
 ALLOCATE(XAVG_ZON10M (SIZE(XSEA)))
 ALLOCATE(XAVG_MER10M (SIZE(XSEA)))
+ALLOCATE(XAVG_T2M_MIN_ZS    (SIZE(XSEA)))
+ALLOCATE(XAVG_Q2M_MIN_ZS    (SIZE(XSEA)))
+ALLOCATE(XAVG_HU2M_MIN_ZS   (SIZE(XSEA)))
+ALLOCATE(XPS                (SIZE(XSEA)))
+ALLOCATE(XRHOA              (SIZE(XSEA)))
 ALLOCATE(XAVG_Z0     (SIZE(XSEA)))
 ALLOCATE(XAVG_Z0H    (SIZE(XSEA)))
 ALLOCATE(XDIAG_UREF  (SIZE(XSEA)))
@@ -138,6 +145,11 @@ XAVG_Q2M     = XUNDEF
 XAVG_HU2M    = XUNDEF
 XAVG_ZON10M  = XUNDEF
 XAVG_MER10M  = XUNDEF
+XAVG_T2M_MIN_ZS     = XUNDEF
+XAVG_Q2M_MIN_ZS     = XUNDEF
+XAVG_HU2M_MIN_ZS    = XUNDEF
+XPS                 = XUNDEF
+XRHOA               = XUNDEF
 XAVG_Z0      = XUNDEF
 XAVG_Z0H     = XUNDEF
 XDIAG_UREF   = XUNDEF

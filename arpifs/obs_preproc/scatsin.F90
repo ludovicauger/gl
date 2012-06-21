@@ -42,7 +42,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMOBSET , ONLY : MTYPOB   ,MLNSET
-USE YOMCOCTP , ONLY :    NSCAT1   ,NSCAT2   ,NSCAT4   ,NSCAT5
+USE YOMCOCTP , ONLY :    NSCAT1   ,NSCAT2   ,NSCAT3   ,NSCAT4   ,NSCAT5
 USE YOMDB
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMLUN   , ONLY : NULOUT
@@ -61,6 +61,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "ersin.intfb.h"
+#include "ascatin.intfb.h"
 
 !-----------------------------------------------------------------------
 #include "openmp_obs.h"
@@ -91,9 +92,17 @@ SCAT_LOOP: DO JSCAT = 1, MLNSET(KSET)
 
     CALL ERSIN(ISCAT,&
      & IOBTYP,ICDTYP,IOBSQNO,ICDSQNO,&
-     & LLMESAGE,LLTAKEN,KNOSOL)  
+     & LLMESAGE,LLTAKEN)  
 
-!*         1.2          NSCAT
+!*         1.2          ASCAT
+
+  ELSEIF(ICDTYP  == NSCAT3  )         THEN
+
+    CALL ASCATIN(ISCAT,&
+     & IOBTYP,ICDTYP,IOBSQNO,ICDSQNO,&
+     & LLMESAGE,LLTAKEN)  
+
+!*         1.3          NSCAT
 
   ELSEIF(ICDTYP  == NSCAT4  )         THEN
 
@@ -101,7 +110,7 @@ SCAT_LOOP: DO JSCAT = 1, MLNSET(KSET)
 !               &IOBTYP,ICDTYP,IOBSQNO,ICDSQNO,&
 !               &LLMESAGE,LLTAKEN)
 
-!*         1.3          QSCAT
+!*         1.4          QSCAT
 
   ELSEIF(ICDTYP  == NSCAT5  )         THEN
 
@@ -109,7 +118,7 @@ SCAT_LOOP: DO JSCAT = 1, MLNSET(KSET)
 !               &IOBTYP,ICDTYP,IOBSQNO,ICDSQNO,&
 !               &LLMESAGE,LLTAKEN)
 
-!*          1.4         UNKNOWN SCAT CODETYPE
+!*          1.5         UNKNOWN SCAT CODETYPE
 
   ELSE
     WRITE(NULOUT,'(''0ERROR IN SUBROUTINE SCATSIN'')')
@@ -117,7 +126,7 @@ SCAT_LOOP: DO JSCAT = 1, MLNSET(KSET)
     CALL ABOR1('SUBROUTINE SCATSIN')
   ENDIF
 !*
-!           1.5         THE SET OF OBSERVATIONS
+!           1.6         THE SET OF OBSERVATIONS
 
 ENDDO SCAT_LOOP
 

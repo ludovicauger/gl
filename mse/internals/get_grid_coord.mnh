@@ -108,7 +108,15 @@ SELECT CASE (YGRID)
         ! initialization of continents)
         !
 !
-!*    4.      Other cases
+!*    4.      Gaussian grid
+!             -------------
+!
+      CASE ('GAUSS     ')
+        CALL GET_GRID_COORD_GAUSS(IGRID_PAR,IL,ZGRID_PAR,ZX,ZY)
+
+
+!
+!*    5.      Other cases
 !             -----------
 !
       CASE DEFAULT

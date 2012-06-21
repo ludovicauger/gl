@@ -59,8 +59,6 @@ TYPE (DATE_TIME),  INTENT(OUT) :: TPTIME      ! current date and time
 !
 INTEGER           :: ILUNAM         ! Logical unit of namelist file
 !
-CHARACTER(LEN=28) :: YNAMELIST      ! namelist file
-!
 LOGICAL           :: GFOUND         ! Return code when searching namelist
 !-------------------------------------------------------------------------------
 !

@@ -110,6 +110,7 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ)
 !     S. Healy        05/12/08 : 2d operator for GPSRO
 !     N. Bormann      05/12/08 : 2d operator for limb radiances
 !     R. El Khatib & NEC 01-Aug-2006 Vectorization
+!     P. Poli         07/03/07 : Extra outputs for GPSRO obs operator at MF
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -230,7 +231,8 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG) ::&
 
 !   Model U/V/T/Q/O3/CLW/CIW/CC at observation points, model levels
 REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,KHORIZ) ::&
- & ZUF5_2D,ZVF5_2D,ZTF5_2D,ZQF5_2D,ZO3F5_2D,ZCLWF5_2D,ZCIWF5_2D,ZCCF5_2D
+ & ZUF5_2D,ZVF5_2D,ZTF5_2D,ZQF5_2D,ZO3F5_2D,ZCLWF5_2D,ZCIWF5_2D,ZCCF5_2D,&
+ & ZCSWF5_2D, ZCRWF5_2D, ZCGWF5_2D
 
 
 !   Cp  R and  Kappa, at observation points
@@ -256,10 +258,20 @@ INTEGER(KIND=JPIM), DIMENSION(KDLEN,KDBDY) :: IVNMRQ,IVAR,IPNLV
 INTEGER(KIND=JPIM), DIMENSION(KDLEN) :: ICDTYP,ICMBDY,ICOUNT,ICOUNTX
 
 !   ZXPP    : Post-processed values, i.e. outputs from obs operators.
+!   ZXPPE1  : Post-processed values (extra output 1 from obs operators)
+!   ZXPPE2  : Post-processed values (extra output 2 from obs operators)
+!   ZXPPE3  : Post-processed values (extra output 3 from obs operators)
+!   IXPPE1  : Post-processed values (integer extra output from obs operators)
+!   LLXPPE1 : Post-processed values (logical extra output 1 from obs operators)
+!   LLXPPE2 : Post-processed values (logical extra output 2 from obs operators)
 !   ZXPPB   : Bias estimates for post-processed values
 !   ZVPOBS  : List of pressures/heights to interpolate to.
 !   ZVPOBS_L: Second list of (lower) pressures/heights to interpolate to.
 REAL(KIND=JPRB), ALLOCATABLE :: ZXPP(:,:,:),ZXPPB(:,:,:),ZVPOBS(:,:),ZVPOBS_L(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZXPPE1(:,:,:),ZXPPE2(:,:,:),ZXPPE3(:,:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IXPPE1(:,:,:)
+LOGICAL(KIND=JPIM), ALLOCATABLE :: LLXPPE1(:,:,:), LLXPPE2(:,:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZXPP_2D(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZEM5(:,:),ZPS5(:),ZT2M5(:),ZQ2M5(:),&
  & ZTQOPP5(:,:,:),ZPRES(:,:),ZTS5_REF(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZOMF(:,:)
@@ -277,7 +289,7 @@ INTEGER(KIND=JPIM) :: IVARL(JPMXVAR)
 INTEGER(KIND=JPIM) :: ILEN,IOBSTYPE,ICDTYP_TOVS,IGRP,IMXBDY,&
  & IIVNM,IBODY,INFO(1),IRET,&
  & IMXCOUNT,ISLCT,IBDY,IDF,IDFS,IPOSM,&
- & ICOEF,IDSTA_ACTIVE,ISENSOR,ITSLOT
+ & ICOEF,IDSTA_ACTIVE,ISENSOR,ITSLOT,IRETRTYPE
 INTEGER(KIND=JPIM) :: ISENSOR_GETDB
 INTEGER(KIND=JPIM) :: JOBS,JBODY,JVNM,JNLV,JLEV,JGRG
 INTEGER(KIND=JPIM) :: IJB, JB1, JB2, JB3, JB4
@@ -336,6 +348,8 @@ END INTERFACE
 #include "pppmer.intfb.h"
 #include "radtrb.intfb.h"
 #include "reflsim.intfb.h"
+#include "dopplsim.intfb.h"
+#include "reflsim_2dop.intfb.h"
 #include "rtl_hop_1d.intfb.h"
 #include "rtl_hop_2d.intfb.h"
 #include "writenn.intfb.h"
@@ -464,6 +478,7 @@ IF (KHORIZ > 1) THEN
     & ZPRESH5_2D,ZPRESF5_2D,ZGEOPH5_2D,ZGEOPF5_2D,&
     & ZPXP5_2D,ZPXPD5_2D,ZPXZ5_2D,ZPXZD5_2D,ZCP5_2D,ZRF5_2D,ZKAP5_2D,&
     & ZUF5_2D,ZVF5_2D,ZTF5_2D,ZQF5_2D,ZO3F5_2D,ZCLWF5_2D,ZCIWF5_2D,ZCCF5_2D,&
+    & ZCSWF5_2D, ZCRWF5_2D, ZCGWF5_2D,&
     & ZTSTAR5_2D,ZT05_2D,&
     & ZDELP5_2D,ZRDELP5_2D,ZLNPR5_2D,ZALPH5_2D,ZRTGR5_2D,&
     & ZRPRE5_2D,ZRPP5_2D)  
@@ -551,6 +566,7 @@ ENDIF
 !                 constitude the 'request' for PP-calculations, later.
 
 IVNMRQ(1:ILEN,1:IMXBDY)=0
+IPNLV(1:ILEN,1:IMXBDY)=0
 ZVERTP(1:ILEN,1:IMXBDY)=RMDI
 ZVERTP_L(1:ILEN,1:IMXBDY)=RMDI
 
@@ -717,6 +733,8 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 !                 TOVS may need emissivities (ZEM5) from the obs array.
 
   IDF=2
+! adding allocation for statistic inversion of reflectivity
+  ALLOCATE(ZXPP_2D(KDLEN,IMXCOUNT,IDF,KHORIZ))
   ALLOCATE(ZXPP(KDLEN,IMXCOUNT,IDF))
   ALLOCATE(ZVPOBS(KDLEN,IMXCOUNT))
   ZVPOBS(:,:)=RMDI
@@ -727,6 +745,14 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
   IF(LL_RAD_OP) THEN
     ALLOCATE(ZEM5(KDLEN,IMXCOUNT))
     ZEM5(1:ILEN,:)=1.0_JPRB
+  ENDIF
+  IF (LMFSCREEN) THEN
+     ALLOCATE(ZXPPE1(KDLEN,IMXCOUNT,IDF))
+     ALLOCATE(ZXPPE2(KDLEN,IMXCOUNT,IDF))
+     ALLOCATE(ZXPPE3(KDLEN,IMXCOUNT,IDF))
+     ALLOCATE(IXPPE1(KDLEN,IMXCOUNT,IDF))
+     ALLOCATE(LLXPPE1(KDLEN,IMXCOUNT,IDF))
+     ALLOCATE(LLXPPE2(KDLEN,IMXCOUNT,IDF))
   ENDIF
 
   DO JNLV=1,IMXCOUNT
@@ -995,8 +1021,30 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 !*           4.5.7 Radar reflectivity
 
   ELSEIF(CLV(JVNM) == 'RFL') THEN
-    CALL REFLSIM(KDLEN,ILEN,IMXCOUNT,ICOUNT,ZTF5,ZQF5,ZCLWF5,&
+
+   IF (KHORIZ == 1) THEN
+
+    CALL REFLSIM(KDLEN,KDBDY,ILEN,IMXCOUNT,ICOUNT,IPNLV,ZTF5,ZQF5,ZCLWF5,&
     & ZCIWF5,ZCSWF5,ZCRWF5,ZCGWF5,ZGEOPF5,IDF,ZXPP)
+
+   ELSE
+
+! call to the 2d_operator in order to inverse reflectivities
+
+       ZXPP(:,:,:)=0.0_JPRB
+       CALL REFLSIM_2DOP(KDLEN,KDBDY,ILEN,KHORIZ,IMXCOUNT,ICOUNT,&
+       &  IPNLV,ZTF5_2D,ZQF5_2D,&
+       &  ZCLWF5_2D, ZCIWF5_2D,ZCSWF5_2D,ZCRWF5_2D,ZCGWF5_2D,&
+       &  ZGEOPF5_2D,IDF,ZXPP_2D)
+
+      ZXPP(:,:,:)=ZXPP_2D(:,:,:,1)
+    ENDIF
+
+!*           4.5.7 bis Radar doppler wind
+
+  ELSEIF(CLV(JVNM) == 'DOW') THEN
+    CALL DOPPLSIM(KDLEN,KDBDY,ILEN,IMXCOUNT,ICOUNT,IPNLV,ZUF5,ZVF5,&
+    &   ZGEOPH5,IDF,ZXPP)
 
 !*          4.5.8 GPS Atmospheric Path Delay
   ELSEIF(CLV(JVNM) == 'APD') THEN
@@ -1019,9 +1067,29 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
     IF (KHORIZ == 1) THEN
 
-       CALL GPSRO_OP(KDLEN,KDBDY,IMXCOUNT,ILEN,IVNMRQ,&
-       &             ZPRESF5,ZTF5,ZQF5,ZGEOPF5,ZXPP)  
-    
+       IF (LMFSCREEN) THEN
+          CALL GPSRO_OP(KDLEN,KDBDY,IMXCOUNT,ILEN,IVNMRQ,&
+          &             ZPRESF5,ZTF5,ZQF5,ZGEOPF5,ZXPP, &
+          &             P_ZXPP_N=ZXPPE1,P_ZXPP_DNDZ=ZXPPE2,P_ZXPP_T=ZXPPE3, &
+          &             K_LEVM=IXPPE1,LD_QC_DNDZ=LLXPPE1,LD_QC_D2NDZ2=LLXPPE2)
+          DO JNLV = 1,IMXCOUNT
+             DO JOBS = 1,ILEN
+                IF (JNLV>ICOUNT(JOBS)) CYCLE
+                IBODY = MLNKH2B(JOBS) + (IPNLV(JOBS,JNLV)-1)
+                ROBODY(IBODY,MDB_CSR_PCLEAR_AT_BODY) = ZXPPE1(JOBS,JNLV,1)
+                ROBODY(IBODY,MDB_CSR_PCLOUDY_AT_BODY) = ZXPPE2(JOBS,JNLV,1)
+                ROBODY(IBODY,MDB_SURFEMISS_AT_BODY) = REAL(IXPPE1(JOBS,JNLV,1))
+                IRETRTYPE=ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR)
+                IF (.NOT.LLXPPE1(JOBS,JNLV,1)) IRETRTYPE=IBSET(IRETRTYPE,19)
+                IF (.NOT.LLXPPE2(JOBS,JNLV,1)) IRETRTYPE=IBSET(IRETRTYPE,20)
+                ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR)=IRETRTYPE
+                ROBODY(IBODY,MDBTBVTL) = ZXPPE3(JOBS,JNLV,1)
+             ENDDO
+          ENDDO
+       ELSE
+          CALL GPSRO_OP(KDLEN,KDBDY,IMXCOUNT,ILEN,IVNMRQ,&
+          &             ZPRESF5,ZTF5,ZQF5,ZGEOPF5,ZXPP)  
+       ENDIF   
     
     ELSE
  
@@ -1127,8 +1195,9 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 
 !*          3.8   DEALLOCATE
 
-  DEALLOCATE(ZXPP,ZVPOBS,ZVPOBS_L,ZORDIF)
+  DEALLOCATE(ZXPP_2D,ZXPP,ZVPOBS,ZVPOBS_L,ZORDIF)
   IF(LL_RAD_OP) DEALLOCATE(ZEM5)
+  IF(LMFSCREEN) DEALLOCATE(ZXPPE1,ZXPPE2,ZXPPE3,IXPPE1,LLXPPE1,LLXPPE2)
 
 ENDDO VNM_LOOP
 

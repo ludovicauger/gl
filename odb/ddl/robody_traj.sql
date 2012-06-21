@@ -32,6 +32,11 @@ CREATE VIEW robody_traj AS
          tcwv_fg, 
          biasctrl,                 // r/o 
          aux_1,                    // r/o
+         csr_pclear UPDATED,           // possibly updated
+         csr_pcloudy UPDATED,          // possibly updated
+         surfemiss UPDATED,            // possibly updated
+         tbvaluetl UPDATED,            // possibly updated
+         tbvaluead,                    // r/o
   FROM   timeslot_index, index, hdr, body, update[1:$NMXUPD], errstat
   WHERE	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
     AND  kset = $kset

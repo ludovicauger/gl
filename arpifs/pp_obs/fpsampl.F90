@@ -34,7 +34,7 @@ SUBROUTINE FPSAMPL(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,PBUF,PROW,KL0,LDONE,&
 !         KFPROMA  : length of the output row.
 !         KFLDBUF  : number of fields in input buffer
 !         LDONE    : Logical mask : signal fields (.TRUE.) already computed
-!         KBLOCK   : current NFPROMA-sized block
+!         KBLOCK   : current NFPROMA_DEP-sized block
 !        OUTPUT:
 !         PROW     : interpolated fields.
 !         LDSAMPL  : .TRUE. if sampling has been done
@@ -49,7 +49,7 @@ SUBROUTINE FPSAMPL(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,PBUF,PROW,KL0,LDONE,&
 
 !     EXTERNALS.
 !     ----------
-!      Calls FPINT12, FPINT4
+!      See below.
 
 !     REFERENCE.
 !     ----------
@@ -67,6 +67,7 @@ SUBROUTINE FPSAMPL(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,PBUF,PROW,KL0,LDONE,&
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
+!        K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
 !     --------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,7 +76,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMWFPDS  ,ONLY : NFPWIDE  ,LWSTD04  ,LWSTD12
 USE YOMMP     ,ONLY : NAFPB1
 USE YOMWFPB   ,ONLY : WSTD04   ,WSTD12
-USE YOMFPSC2  ,ONLY : NFPBLOFF
+USE YOMFPSC2  ,ONLY : NFPBLOFF_DEP
+
+!     --------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -90,6 +93,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KFPROMA,NFPWIDE+1)
 LOGICAL           ,INTENT(IN)    :: LDONE(KFIELDS) 
 LOGICAL           ,INTENT(OUT)   :: LDSAMPL(KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOCK
+
+!     --------------------------------------------------------------------
 !     IDER   : number of "boxes" for each field (for derivatives)
 !     LLMONO : .TRUE. for monotonic interpolations
 !     LLMNMX : .TRUE. to replace interpolations by the search of the 
@@ -102,20 +107,24 @@ INTEGER(KIND=JPIM) :: IBOX(KFPROMA), IDER(KFIELDS), IDMP(KFLDBUF)
 INTEGER(KIND=JPIM) :: IADD, JF, JFLD, JI, ISTB, IENB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     --------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "fpint12.intfb.h"
 #include "fpint4.intfb.h"
 
-!     ------------------------------------------------------------------
+!     --------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('FPSAMPL',0,ZHOOK_HANDLE)
+
+!     --------------------------------------------------------------------
 
 !*    1. BUFFER TRANSFER OR ACTUAL SAMPLING
 !        ----------------------------------
 
-IF (LHOOK) CALL DR_HOOK('FPSAMPL',0,ZHOOK_HANDLE)
-
 IF (NFPWIDE == 0) THEN
 
-! Buffer copy of all fields
+  ! Buffer copy of all fields
   DO JF = 1, KFIELDS
     IF (.NOT.LDONE(JF)) THEN
       IADD=NAFPB1*(JF-1)
@@ -127,14 +136,14 @@ IF (NFPWIDE == 0) THEN
 
 ELSE
 
-  ISTB=NFPBLOFF(KBLOCK)+1
-  IENB=NFPBLOFF(KBLOCK)+KGPEND-KGPST+1
-! No interpolations => :  
+  ISTB=NFPBLOFF_DEP(KBLOCK)+1
+  IENB=NFPBLOFF_DEP(KBLOCK)+KGPEND-KGPST+1
+  ! No interpolations => :  
   IDER(:)=1
   IBOX(:)=1
   IDMP(:)=0
   LLMONO(:)=.FALSE.
-! Search for the nearest point in all cases : 
+  ! Search for the nearest point in all cases : 
   LLMNMX(:)=.TRUE.
   IF (LWSTD04) THEN
     CALL FPINT4(KFIELDS,KGPST,KGPEND,KFPROMA,KFLDBUF,IDER,IDMP,LLMNMX,&

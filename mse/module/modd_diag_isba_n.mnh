@@ -37,7 +37,10 @@ TYPE DIAG_ISBA_t
   REAL    :: XDIAG_TSTEP  ! time step for diagnostics writing
 !
   INTEGER :: N2M          ! flag for 2 meters (and 10 meters) quantities
+  LOGICAL :: L2M_MIN_ZS   ! flag for 2 meters quantities evaluated on
+!                         ! the minimum orographyy of the grid      
   LOGICAL :: LSURF_BUDGET ! flag for surface energy budget
+  LOGICAL :: LRAD_BUDGET  ! flag for radiative energy budget
   LOGICAL :: LCOEF        ! flag for transfer coefficients
   LOGICAL :: LSURF_VARS   ! flag for surface variables
 !
@@ -72,6 +75,8 @@ TYPE DIAG_ISBA_t
                                                   ! for vegetation and snow    (m)
   REAL, POINTER, DIMENSION(:,:) :: XZ0H_WITH_SNOW ! roughness length for heat
                                                   ! for vegetation and snow    (m)
+  REAL, POINTER, DIMENSION(:,:) :: XZ0EFF         ! effective roughness length for heat
+                                                  ! for vegetation and snow    (m)
 !
 !* averaged variables
 !
@@ -102,6 +107,8 @@ TYPE DIAG_ISBA_t
                                                  ! for vegetation and snow    (m)
   REAL, POINTER, DIMENSION(:)   :: XAVG_Z0H      ! roughness length for heat
                                                  ! for vegetation and snow    (m)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_Z0EFF    ! effective roughness length for heat
+                                                 ! for vegetation and snow    (m)
 !------------------------------------------------------------------------------
 !
 
@@ -111,7 +118,9 @@ TYPE(DIAG_ISBA_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: DIAG_ISBA_MODEL
 
 REAL, POINTER :: XDIAG_TSTEP=>NULL()
 INTEGER, POINTER :: N2M=>NULL()
+LOGICAL, POINTER :: L2M_MIN_ZS=>NULL()
 LOGICAL, POINTER :: LSURF_BUDGET=>NULL()
+LOGICAL, POINTER :: LRAD_BUDGET=>NULL()
 LOGICAL, POINTER :: LCOEF=>NULL()
 LOGICAL, POINTER :: LSURF_VARS=>NULL()
 LOGICAL, POINTER :: LPGD=>NULL()
@@ -139,6 +148,7 @@ REAL, POINTER, DIMENSION(:,:) :: XFMU=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XFMV=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XZ0_WITH_SNOW=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XZ0H_WITH_SNOW=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XZ0EFF=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_RI=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_CD=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_CH=>NULL()
@@ -163,6 +173,7 @@ REAL, POINTER, DIMENSION(:)   :: XAVG_FMU=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_FMV=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_Z0=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_Z0H=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XAVG_Z0EFF=>NULL()
 
 CONTAINS
 
@@ -194,6 +205,7 @@ DIAG_ISBA_MODEL(KFROM)%XFMU=>XFMU
 DIAG_ISBA_MODEL(KFROM)%XFMV=>XFMV
 DIAG_ISBA_MODEL(KFROM)%XZ0_WITH_SNOW=>XZ0_WITH_SNOW
 DIAG_ISBA_MODEL(KFROM)%XZ0H_WITH_SNOW=>XZ0H_WITH_SNOW
+DIAG_ISBA_MODEL(KFROM)%XZ0EFF=>XZ0EFF
 DIAG_ISBA_MODEL(KFROM)%XAVG_RI=>XAVG_RI
 DIAG_ISBA_MODEL(KFROM)%XAVG_CD=>XAVG_CD
 DIAG_ISBA_MODEL(KFROM)%XAVG_CH=>XAVG_CH
@@ -218,11 +230,14 @@ DIAG_ISBA_MODEL(KFROM)%XAVG_FMU=>XAVG_FMU
 DIAG_ISBA_MODEL(KFROM)%XAVG_FMV=>XAVG_FMV
 DIAG_ISBA_MODEL(KFROM)%XAVG_Z0=>XAVG_Z0
 DIAG_ISBA_MODEL(KFROM)%XAVG_Z0H=>XAVG_Z0H
+DIAG_ISBA_MODEL(KFROM)%XAVG_Z0EFF=>XAVG_Z0EFF
 !
 ! Current model is set to model KTO
 XDIAG_TSTEP=>DIAG_ISBA_MODEL(KTO)%XDIAG_TSTEP
 N2M=>DIAG_ISBA_MODEL(KTO)%N2M
+L2M_MIN_ZS=>DIAG_ISBA_MODEL(KTO)%L2M_MIN_ZS
 LSURF_BUDGET=>DIAG_ISBA_MODEL(KTO)%LSURF_BUDGET
+LRAD_BUDGET=>DIAG_ISBA_MODEL(KTO)%LRAD_BUDGET
 LCOEF=>DIAG_ISBA_MODEL(KTO)%LCOEF
 LSURF_VARS=>DIAG_ISBA_MODEL(KTO)%LSURF_VARS
 LPGD=>DIAG_ISBA_MODEL(KTO)%LPGD
@@ -250,6 +265,7 @@ XFMU=>DIAG_ISBA_MODEL(KTO)%XFMU
 XFMV=>DIAG_ISBA_MODEL(KTO)%XFMV
 XZ0_WITH_SNOW=>DIAG_ISBA_MODEL(KTO)%XZ0_WITH_SNOW
 XZ0H_WITH_SNOW=>DIAG_ISBA_MODEL(KTO)%XZ0H_WITH_SNOW
+XZ0EFF=>DIAG_ISBA_MODEL(KTO)%XZ0EFF
 XAVG_RI=>DIAG_ISBA_MODEL(KTO)%XAVG_RI
 XAVG_CD=>DIAG_ISBA_MODEL(KTO)%XAVG_CD
 XAVG_CH=>DIAG_ISBA_MODEL(KTO)%XAVG_CH
@@ -274,6 +290,7 @@ XAVG_FMU=>DIAG_ISBA_MODEL(KTO)%XAVG_FMU
 XAVG_FMV=>DIAG_ISBA_MODEL(KTO)%XAVG_FMV
 XAVG_Z0=>DIAG_ISBA_MODEL(KTO)%XAVG_Z0
 XAVG_Z0H=>DIAG_ISBA_MODEL(KTO)%XAVG_Z0H
+XAVG_Z0EFF=>DIAG_ISBA_MODEL(KTO)%XAVG_Z0EFF
 
 END SUBROUTINE DIAG_ISBA_GOTO_MODEL
 

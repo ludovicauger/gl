@@ -93,4 +93,5 @@ REAL :: XCH_TUV_TUPDATE = 600. ! update frequency for TUV (in seconds)
 !
 LOGICAL :: LCH_SURFACE0D = .FALSE. ! switch to activate surface fluxes
 !
+CHARACTER(LEN=80) :: CCHEM_INPUT_FILE
 END MODULE MODD_CH_MODEL0D

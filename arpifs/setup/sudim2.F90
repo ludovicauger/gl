@@ -21,7 +21,7 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSUR   ,&
  & NDLUXG   ,NXMAX    ,NXPECG   ,NTMAX    ,&
  & NFPPYX   ,NFPPYE   ,NRLEVX   ,NPROMNH  ,LVOR     ,&
  & LADER    ,LUVDER   ,LSPT     ,&
- & NPROMVC  ,NPROMNH_GWADV  
+ & NPROMVC
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMCT0   , ONLY : NCONF    ,NPRTRV   ,&
@@ -40,8 +40,6 @@ USE YOMGRB   , ONLY : NGRBQ, NGRBO3, NGRBCLWC, NGRBCIWC, NGRBCC, &
 USE YOMCVER  , ONLY : LVSPLIP
 USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YL,YI,YA
 USE YOMDYNA  , ONLY : NVDVAR, LGWADV
-
-#ifdef DOC
 
 !**** *SUDIM2* - Setting up of the dimensioning of the model
 
@@ -244,10 +242,9 @@ USE YOMDYNA  , ONLY : NVDVAR, LGWADV
 !        Y.Tremolet    27-Jul-2004 Model error setup
 !        R.Engelen     20-Jul-2005 Add greenhouse gases
 !   20-Feb-2005 J. Vivoda     GWADV scheme for PC_FULL (d3,d4)
+!   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 ! End Modifications
 !-------------------------------------------------------------------------------
-
-#endif
 
 IMPLICIT NONE
 
@@ -277,7 +274,7 @@ LL2D=LLSHW.OR.LLVEQ
 IWIND =1
 IF(ANY(SPREAD(NCONF,1,2) == (/911,912/))) THEN
   IWIND =0
-ELSEIF (ANY(SPREAD(NCONF,1,2) == (/923,931/))) THEN
+ELSEIF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
   IWIND =0
 ENDIF
 !     KEEP TRACK OF THE NAMELIST WILL "NPROMA=NPROMB" BEFORE ADAPTING NPROMA
@@ -298,7 +295,7 @@ ELSEIF(ANY(SPREAD(NCONF,1,4) ==&
 ELSEIF(ANY(SPREAD(NCONF,1,2) == (/911,912/))) THEN
   IFD2DD=0
   IFD2DU=0
-ELSEIF (ANY(SPREAD(NCONF,1,2) == (/923,931/))) THEN
+ELSEIF (ANY(SPREAD(NCONF,1,3) == (/923,931,932/))) THEN
   IFD2DD=0
   IFD2DU=0
 ENDIF
@@ -367,14 +364,8 @@ ELSE
 ENDIF
 IF(LNHDYN) THEN
   NPROMNH=NPROMA
-  IF (LGWADV) THEN
-    NPROMNH_GWADV=NPROMA
-  ELSE
-    NPROMNH_GWADV=1
-  ENDIF
 ELSE
   NPROMNH=1
-  NPROMNH_GWADV=1
 ENDIF
 IF(LVERCOR) THEN
   NPROMVC=NPROMA
@@ -393,12 +384,11 @@ WRITE(UNIT=NULOUT,FMT='('' NDGLG ='',I6,'' NDGNH ='',I6,&
  & '' NDLUXG ='',I6,/,&
  & '' NPROMA='',I6,'' NPROMM='',I6,&
  & '' NPROMNH='',I6,/,&
- & '' NPROMNH_GWADV='',I6,/,&
  & '' NPROMB='',I6,'' NPROMC='',I6,'' NPROMVC='',I6 &
  & )')&
  & NDGLG ,NDGNH ,NDGSUR,NDGSAG,NDGENG,NDLON ,NDSUR1,NDLSUR,NDLSM,&
  & NDGUNG,NDGUXG,NDLUNG,NDLUXG,NPROMA,NPROMM,&
- & NPROMNH,NPROMNH_GWADV,NPROMB,NPROMC,NPROMVC  
+ & NPROMNH,NPROMB,NPROMC,NPROMVC  
 
 !     check that Eulerian scheme is not being used on linear grid
 

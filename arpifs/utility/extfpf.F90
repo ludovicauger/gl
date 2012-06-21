@@ -1,14 +1,6 @@
 SUBROUTINE EXTFPF(KNFG,KNFL,KFIELDS,PGPBUF,KLENGPB,KSTAGPB,KSTAF,PREALG,KFPD1,&
  & KNFD,KFLDOFF)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT
-USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPLX
-USE YOMCT0   , ONLY : NPROC
-USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
-#ifdef DOC
-
 !**** *EXTFPF*  - extracts 2-D fields from gridpoint post-processing file
 
 !     PURPOSE.
@@ -52,7 +44,6 @@ USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
 
 !     EXTERNALS.
 !     ----------
-!      Calls SC2RDG
 
 !     REFERENCE.
 !     ----------
@@ -74,16 +65,25 @@ USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
 !        R. El Khatib : 98-10-07 Simplified scanning
 !        R. El Khatib : 99-02-04 Remove KFLDPTP, cleanups
 !        R. El Khatib : 01-08-07 Pruning options
-!      R. El Khatib : 03-01-29 Remove SM aspects.
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
+!        R. El Khatib : 03-01-29 Remove SM aspects.
+!        R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
+!        K. Yessad    : 31-01-2007 Cleanings + adapt call to DIWRGRFP.
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT
+USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPLX
+USE YOMCT0   , ONLY : NPROC
+USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
+USE YOMTAG   , ONLY : MTAGDISTGP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-!     DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLENGPB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFPD1 
@@ -95,20 +95,28 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAF
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALG(KFPD1,KNFL) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZGFP(NFPROMA,KFIELDS), ZREALL(NFPRGPL,KNFG)
 
 INTEGER(KIND=JPIM) :: IEND, IFLD, IST, JBLOC, JFLD, JFP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "diwrgrfp.intfb.h"
 #include "sc2rdgfp.intfb.h"
 
 !     ------------------------------------------------------------------
 
-!*       2. COPY FROM LOCAL NFPROMA FORMAT TO LOCAL FIELD FORMAT
+IF (LHOOK) CALL DR_HOOK('EXTFPF',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!*       1. COPY FROM LOCAL NFPROMA FORMAT TO LOCAL FIELD FORMAT
 !           -----------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EXTFPF',0,ZHOOK_HANDLE)
 DO JBLOC=1,NFPBLOCS
   
   IST =NFPSTART(JBLOC)
@@ -127,11 +135,11 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-!*       3. DISTRIBUTE FIELDS TO "I/O" PROCESSORS
+!*       2. DISTRIBUTE FIELDS TO "I/O" PROCESSORS
 !           -------------------------------------
 
-CALL DIWRGRFP(PREALG,ZREALL,KNFG,KFPD1,NFPRGPL,NFPRGPLX,&
- & NFPRGPIND,NFPRGPNUM,KNFL,KNFD,KFLDOFF)  
+CALL DIWRGRFP(MTAGDISTGP,KNFG,KFPD1,NFPRGPL,NFPRGPLX,KNFL, &
+ & NFPRGPIND,NFPRGPNUM,KNFD,KFLDOFF,ZREALL,PREALG)
 
 !     ------------------------------------------------------------------
 

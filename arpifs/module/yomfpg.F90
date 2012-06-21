@@ -12,25 +12,33 @@ SAVE
 
 !*    Defining the output possibly transformed geometry
 !     When not precised variables are DM-global for distributed memory.
+!     Abbreviation DM-ARR stands for "DM distribution for arrival geometry"
+!     Abbreviation DM-DEP stands for "DM distribution for departure geometry"
 
 !========== FOR ALL KINDS OF OUTPUT (SUB)DOMAINS =========
 
-! NFPMAX  : (global) truncation order
-! NFPLEV  : (global) number of levels
-! FPVALH  : (global) "A" coefficients of vertical system
-! FPVBH   : (global) "B" coefficients of vertical system
-! RFPLA   : (local)  latitudes of the output points
-! RFPLO   : (local)  longitudes of the output points
-! RFPGM   : (local)  map factor (DM-local).
-! RFPNORX : (local)  meridional/along X component of compass matrix
-! RFPNORY : (local)  longitudinal/along Y component of compass matrix
-! NFPNUMD : (local)  subdomain index of the output points
-! NFPRGPG : (global) total number of output points where to interpolate
-! NFPRGPL : (local)  total number of output points where to interpolate
-! NFPRGPLX: (global) maximum value of NFPRGPL among all processors
-! LFPOSHOR: (global) .TRUE. for actual horizontal processing
-! LFPEZO  : (global) .TRUE. for actual biperiodicisation
-! LFPOSBUF: (global) .TRUE. to set up fullpos buffer (else : model-shaped buffer)
+! NFPMAX      : (global) truncation order
+! NFPLEV      : (global) number of levels
+! FPVALH      : (global) "A" coefficients of vertical system
+! FPVBH       : (global) "B" coefficients of vertical system
+! RFPLA       : (local)  latitudes of the output points (DM-ARR)
+! RFPLO       : (local)  longitudes of the output points (DM-ARR)
+! RFPLA_DEP   : (local)  latitudes of the output points (DM-DEP)
+! RFPLO_DEP   : (local)  longitudes of the output points (DM-DEP)
+! RFPGM       : (local)  map factor (DM-ARR)
+! RFPNORX     : (local)  meridional/along X component of compass matrix (DM-ARR)
+! RFPNORY     : (local)  longitudinal/along Y component of compass matrix (DM-ARR)
+! NFPNUMD_DEP : (local)  subdomain index of the output points (DM-DEP)
+! NFPRGPG     : (global) total number of output points where to interpolate
+! NFPRGPL     : (local)  total number of output points where to interpolate (DM-ARR)
+! NFPRGPLX    : (global) maximum value of NFPRGPL among all processors (DM-ARR)
+! NFPRGPL_DEP : (local)  total number of output points where to interpolate (DM-DEP)
+! NFPRGPLX_DEP: (global) maximum value of NFPRGPL among all processors (DM-DEP)
+! LFPOSHOR    : (global) .TRUE. for actual horizontal processing
+! LFPEZO      : (global) .TRUE. for actual biperiodicisation
+! LFPOSBUF    : (global) .TRUE. to set up fullpos buffer (else : model-shaped buffer)
+! LFPDISTRIB  : (global) .TRUE.: additional transposition between departure
+!               geometry and arrival geometry in FULL-POS.
 
 !========== FOR GAUSSIAN GRID AS OUTPUT ONLY =============
 
@@ -67,6 +75,8 @@ REAL(KIND=JPRB) :: FPVBH(0:JPOSLE)
 
 REAL(KIND=JPRB),ALLOCATABLE:: RFPLA(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPLO(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RFPLA_DEP(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RFPLO_DEP(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPMU(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPGM(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RFPNORX(:)
@@ -76,6 +86,8 @@ INTEGER(KIND=JPIM) :: NFPLEV
 INTEGER(KIND=JPIM) :: NFPRGPG
 INTEGER(KIND=JPIM) :: NFPRGPL
 INTEGER(KIND=JPIM) :: NFPRGPLX
+INTEGER(KIND=JPIM) :: NFPRGPL_DEP
+INTEGER(KIND=JPIM) :: NFPRGPLX_DEP
 INTEGER(KIND=JPIM) :: NFPHTYP
 INTEGER(KIND=JPIM) :: NFPTTYP
 INTEGER(KIND=JPIM) :: NMFPMAX
@@ -93,7 +105,8 @@ LOGICAL :: LFPMRT
 LOGICAL :: LFPOSHOR
 LOGICAL :: LFPEZO
 LOGICAL :: LFPOSBUF
-INTEGER(KIND=JPIM),ALLOCATABLE:: NFPNUMD(:)
+LOGICAL :: LFPDISTRIB
+INTEGER(KIND=JPIM),ALLOCATABLE:: NFPNUMD_DEP(:)
 
 !     ------------------------------------------------------------------
 END MODULE YOMFPG

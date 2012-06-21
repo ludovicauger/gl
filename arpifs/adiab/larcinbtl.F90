@@ -15,7 +15,6 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
  & PDLO5,PDLAT5,PCLA5,PDVER5,PVINTW5,&
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LARCINBTL - semi-LAgrangian scheme:(Interpolation)
 !                                            (tangent-linear version)
 
@@ -175,8 +174,8 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        D.Salmond     22-Dec-2003 Karim's Larcin cleaning
 !        Modified 05-01-19 by C. Temperton: cleaning.
+!        Modified 19-Mar-2007 K. Yessad: reorder according to LARCINB.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -298,17 +297,7 @@ IF(CDLOCK /= 'LARCINBTL') CALL ABOR1('LARCINBTL: BAD NUMBER OF ARGUMENTS!')
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-! * I[X]LAG:
-IVLAG=KXLAG(1)
-ITLAG=KXLAG(2)
-IWLAG=KXLAG(4)
-
-!     ------------------------------------------------------------------
-
-!*       2.    ORIGIN POINT INTERPOLATIONS.
-!              ----------------------------
-
-!*        2.0 Precompute functions for cubic interpolation:
+!*        1.1 Precompute functions for cubic interpolation:
 
 Z6_R=1.0_JPRB/6._JPRB
 DO JLEV=1,KFLEV
@@ -330,61 +319,105 @@ DO JLEV=1,KFLEV
   ENDDO
 ENDDO
 
-!*        2.1 Tridimensional interpolations for GMV variables.
+!*        1.2 Miscellaneous:
 
-! * Momentum equation.
+! * I[X]LAG:
+IVLAG=KXLAG(1)
+ITLAG=KXLAG(2)
+IWLAG=KXLAG(4)
+
+!     ------------------------------------------------------------------
+
+!*       2.    ORIGIN POINT INTERPOLATIONS FOR GMV VARIABLES.
+!              ----------------------------------------------
+
+! * U-Momentum equation:
+
+! --- part of the RHS requiring a "high order" interpolation:
+!     (LAITRE_GMV_TL = LAITRITL for the time being)
 CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
  & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
  & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
  & PUSL,PUSL5,PUF,PUF5)  
-CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
- & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
- & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
- & PVSL,PVSL5,PVF,PVF5)  
+
 IF(IWLAG == 3) THEN
+  ! --- save U in some cases:
   IF (LD2TLFF1) THEN
-    ! Interpolate U, V at the origin point and use PUFZ, PVFZ
+    ! Interpolate U at the origin point and use PUFZ
     ! to store the interpolated quantities.
     CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
      & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
      & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
      & PURL0,PURL05,PUFZ,PUFZ5)  
+  ELSE
+    ! Save PUF in case of refined treatment of
+    ! Coriolis term and lagged physics in 2TL scheme:
+    PUFZ(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
+    PUFZ5(KSTART:KPROF,1:KFLEV)=PUF5(KSTART:KPROF,1:KFLEV)
+  ENDIF
+
+  ! --- part of the RHS requiring a trilinear interpolation:
+  CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
+   & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
+   & PDLAT5,PDLO5(1,1,1),PDVER5,&
+   & PUSL2,PUSL25,ZUF,ZUF5)  
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KPROF
+      PUF(JROF,JLEV)=PUF(JROF,JLEV) +ZUF(JROF,JLEV)
+      PUF5(JROF,JLEV)=PUF5(JROF,JLEV) +ZUF5(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
+
+! * V-Momentum equation:
+
+! --- part of the RHS requiring a "high order" interpolation:
+!     (LAITRE_GMV_TL = LAITRITL for the time being)
+CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+ & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
+ & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
+ & PVSL,PVSL5,PVF,PVF5)  
+
+IF(IWLAG == 3) THEN
+  ! --- save V in some cases:
+  IF (LD2TLFF1) THEN
+    ! Interpolate V at the origin point and use PVFZ
+    ! to store the interpolated quantities.
     CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
      & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
      & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
      & PVRL0,PVRL05,PVFZ,PVFZ5)  
   ELSE
-    ! Save PUF,PVF in case of refined treatment of
+    ! Save PVF in case of refined treatment of
     ! Coriolis term and lagged physics in 2TL scheme:
-    PUFZ(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)
     PVFZ(KSTART:KPROF,1:KFLEV)=PVF(KSTART:KPROF,1:KFLEV)
-    PUFZ5(KSTART:KPROF,1:KFLEV)=PUF5(KSTART:KPROF,1:KFLEV)
     PVFZ5(KSTART:KPROF,1:KFLEV)=PVF5(KSTART:KPROF,1:KFLEV)
   ENDIF
-  CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-   & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-   & PDLAT5,PDLO5(1,1,1),PDVER5,&
-   & PUSL2,PUSL25,ZUF,ZUF5)  
+
+  ! --- part of the RHS requiring a trilinear interpolation:
   CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
    & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
    & PDLAT5,PDLO5(1,1,1),PDVER5,&
    & PVSL2,PVSL25,ZVF,ZVF5)  
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
-      PUF(JROF,JLEV)=PUF(JROF,JLEV) +ZUF(JROF,JLEV)
       PVF(JROF,JLEV)=PVF(JROF,JLEV) +ZVF(JROF,JLEV)
-      PUF5(JROF,JLEV)=PUF5(JROF,JLEV) +ZUF5(JROF,JLEV)
       PVF5(JROF,JLEV)=PVF5(JROF,JLEV) +ZVF5(JROF,JLEV)
     ENDDO
   ENDDO
 ENDIF
 
-! * Temperature equation.
+! * Temperature equation:
+
+! --- part of the RHS requiring a "high order" interpolation:
+!     (LAITRE_GMV_TL = LAITRITL for the time being)
 CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
  & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
  & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
  & PTSL,PTSL5,PTF,ZDUM5)  
+
 IF(ITLAG == 3) THEN
+  ! --- part of the RHS requiring a trilinear interpolation:
   CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
    & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
    & PDLAT5,PDLO5(1,1,1),PDVER5,&
@@ -396,10 +429,17 @@ IF(ITLAG == 3) THEN
   ENDDO
 ENDIF
 
-!*        2.2 Tridimensional interpolations for GFL variables.
-  
+!     ------------------------------------------------------------------
+
+!*       3.    ORIGIN POINT INTERPOLATIONS FOR GFL VARIABLES.
+!              ----------------------------------------------
+
+! * The interpolations are tri-dimensional ones.
+
 DO JGFL=1,YGFL%NUMFLDS
   IF(YGFLC(JGFL)%LADV) THEN
+    ! --- part of the RHS requiring a "high order" interpolation:
+    !     (LAITRE_GFL_TL = LAITRITL for the time being)
     CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
      & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
      & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
@@ -408,10 +448,17 @@ DO JGFL=1,YGFL%NUMFLDS
   ENDIF
 ENDDO
 
-!*        2.3 GMVS variables (continuity equation).
+!     ------------------------------------------------------------------
 
-!*        2.3.1 Tridimensional interpolations.
+!*       4.    ORIGIN POINT INTERPOLATIONS FOR GMVS VARIABLES.
+!              -----------------------------------------------
 
+! The interpolations are tri-dimensional and 2D ones.
+
+! * Continuity equation:
+
+! --- 3D part of the RHS requiring a "high order" interpolation:
+!     (LAITRE_GMV_TL = LAITRITL for the time being)
 IF(IVLAG == 2) THEN
   CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
    & KFLDX,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
@@ -419,6 +466,7 @@ IF(IVLAG == 2) THEN
    & PCSL,PCSL5,PCF,ZDUM5)  
 ENDIF
 
+! --- 3D part of the RHS requiring a trilinear interpolation:
 IF(IVLAG == 3) THEN
   CALL LAITLITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
    & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
@@ -426,8 +474,7 @@ IF(IVLAG == 3) THEN
    & PCSL,PCSL5,PCF,ZDUM5)  
 ENDIF
 
-!*        2.3.2 Bidimensional interpolations.
-
+! --- 2D part of the RHS requiring a "high order" interpolation:
 CALL LAIDDITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
  & PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,KLH0(1,1,0),&
  & PX,PX5,PDP,ZDUM5)  

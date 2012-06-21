@@ -45,8 +45,9 @@ SUBROUTINE ENDEPOS(KEBLOCK,CDCONF)
 !        R. El Khatib : 00-08-23 CFPVT0
 !        R. El Khatib : 00-08-18 derived type
 !        R. El Khatib : 01-03-26 change IKIND to prevent unexpected abort
-!    R. El Khatib : 03-04-17 Fullpos improvments
+!        R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad: 31-01-2007 Cleaning + adapt calls to FPCLIPHY and FPNILPHY
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,20 +62,26 @@ USE YOMFPDIM , ONLY : NFPBFOUT
 USE YOMRFPDS , ONLY : NRFPOS
 USE PTRFPB2  , ONLY : NFPVT0
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEBLOCK 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZROWE(NFPROMEL,NFPBFOUT) ! output fields
 REAL(KIND=JPRB), ALLOCATABLE :: ZCLI(:,:)   ! output climatology & geometry
 REAL(KIND=JPRB), ALLOCATABLE :: ZAUX(:,:)   ! auxilary surface fields
 
 LOGICAL :: LLAUX                   ! .T. if auxilary row at disposal
 LOGICAL :: LLINTER
-LOGICAL, ALLOCATABLE :: LL(:)
 
 INTEGER(KIND=JPIM) :: IEND, IST, IFPLAKE, IBLOC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "fpcliphy.intfb.h"
@@ -86,9 +93,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('ENDEPOS',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1. Preparations
 
-IF (LHOOK) CALL DR_HOOK('ENDEPOS',0,ZHOOK_HANDLE)
 IST =NEFPSTART(KEBLOCK)
 IEND=NEFPEND(KEBLOCK)
 
@@ -96,6 +106,7 @@ IEND=NEFPEND(KEBLOCK)
 IFPLAKE=NFPLAKE
 NFPLAKE=0
 IBLOC=0
+!     ------------------------------------------------------------------
 
 !*       2. Read fields, correct them and write back
 
@@ -112,12 +123,10 @@ CASE ('G')
   CALL SC2RDGFP(NFPROMEL,NFPBFOUT,GEFPBUF,NESTAGFP(KEBLOCK),IST,IEND,ZROWE)
   ALLOCATE(ZCLI(NFPROMEL,NRFPOS))
   ALLOCATE(ZAUX(NFPROMEL,NFPVT0))
-!   Use climatology if present
+  ! Use climatology if present
   IF (NFPCLI > 0) THEN
     CALL SC2RDGFP(NFPROMEL,NRFPOS,REFPBUF,NESTARFP(KEBLOCK),IST,IEND,ZCLI)
-    ALLOCATE(LL(NFPBFOUT))
-    CALL FPCLIPHY(NFPBFOUT,IST,IEND,ZROWE,NFPROMEL,LL,ZCLI,NRFPOS)
-    DEALLOCATE(LL)
+    CALL FPCLIPHY(NFPBFOUT,IST,IEND,NFPROMEL,NRFPOS,PCLI=ZCLI,PROW=ZROWE)
   ENDIF
   LLAUX=.FALSE.
   CALL FPCORPHY(IBLOC,IST,IEND,NFPROMEL,NFPBFOUT,ZROWE,NFPVT0,ZAUX,NRFPOS, &
@@ -131,20 +140,17 @@ CASE ('P')
   CALL SC2RDGFP(NFPROMEL,NFPBFOUT,HEFPBUF,NESTAHFP(KEBLOCK),IST,IEND,ZROWE)
   ALLOCATE(ZCLI(NFPROMEL,NRFPOS))
   ALLOCATE(ZAUX(NFPROMEL,NFPVT0))
-!   Use climatology if present
+  ! Use climatology if present
   IF (NFPCLI > 0) THEN
     CALL SC2RDGFP(NFPROMEL,NRFPOS,REFPBUF,NESTARFP(KEBLOCK),IST,IEND,ZCLI)
-    ALLOCATE(LL(NFPBFOUT))
-    CALL FPCLIPHY(NFPBFOUT,IST,IEND,ZROWE,NFPROMEL,LL,ZCLI,NRFPOS)
-    DEALLOCATE(LL)
+    CALL FPCLIPHY(NFPBFOUT,IST,IEND,NFPROMEL,NRFPOS,PCLI=ZCLI,PROW=ZROWE)
   ENDIF
-!   Use auxilary row if present
+  ! Use auxilary row if present
   IF (NFPVT0 > 0) THEN
     CALL SC2RDGFP(NFPROMEL,NFPVT0,GEFPBUF,NESTAGFP(KEBLOCK),IST,IEND,ZAUX)
-    ALLOCATE(LL(NFPBFOUT))
     LLINTER=.FALSE.
-    CALL FPNILPHY(NFPBFOUT,IST,IEND,ZROWE,NFPROMEL,LL,ZAUX,NFPVT0,LLINTER)
-    DEALLOCATE(LL)
+    CALL FPNILPHY(NFPBFOUT,IST,IEND,NFPROMEL,NFPVT0,LLINTER,PAUX=ZAUX, &
+     & PROW=ZROWE)
     LLAUX=.TRUE.
   ELSE
     LLAUX=.FALSE.
@@ -162,6 +168,7 @@ CASE DEFAULT
 END SELECT
 
 NFPLAKE=IFPLAKE
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ENDEPOS',1,ZHOOK_HANDLE)
 END SUBROUTINE ENDEPOS

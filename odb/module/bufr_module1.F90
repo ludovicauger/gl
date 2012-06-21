@@ -14,10 +14,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM), parameter :: kelem1=80000
 
 
-    INTEGER(KIND=JPIM), parameter :: kvals1=360000
-    INTEGER(KIND=JPIM), parameter :: kvals2=360000
-    INTEGER(KIND=JPIM), parameter :: kvals3=360000
-    INTEGER(KIND=JPIM), parameter :: kvals4=360000
+    INTEGER(KIND=JPIM), parameter :: kvals1=4096000
+    INTEGER(KIND=JPIM), parameter :: kvals2=4096000
+    INTEGER(KIND=JPIM), parameter :: kvals3=4096000
+    INTEGER(KIND=JPIM), parameter :: kvals4=4096000
 
     INTEGER(KIND=JPIM)    :: ktdlen1, ktdlen2, ktdlen3, ktdlen4
     INTEGER(KIND=JPIM)    :: ktdexl1, ktdexl2, ktdexl3, ktdexl4

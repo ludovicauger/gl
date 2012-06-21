@@ -1,15 +1,5 @@
 SUBROUTINE SUEFPBIP(LDAUX,LDBIP)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE PTRFPB2  , ONLY : NFPVT0
-USE YOMRFPDS , ONLY : NRFPOS
-USE YOMFPC   , ONLY : NFPCLI
-USE YOMFPDIM , ONLY : NFPBFOUT
-
-#ifdef DOC
-
 !**** *SUEFPBIP: Set up the list of fields to be biperiodicised
 
 !     Purpose.
@@ -26,13 +16,12 @@ USE YOMFPDIM , ONLY : NFPBFOUT
 !        LDAUX : .TRUE. if secondary buffer list to setup
 !        LDBIP  : .TRUE. if the field should be biperiodicised
 
-!     Implicit arguments :  See modules above
+!     Implicit arguments :  See modules below
 !     --------------------
 
 !     Method.
 !     -------
-!        Use the subroutines for post-processing of physical fields
-!        with one dummy word length for rows.
+!        Use the subroutines for post-processing of physical fields.
 
 !     Externals.
 !     ----------
@@ -54,62 +43,72 @@ USE YOMFPDIM , ONLY : NFPBFOUT
 !    R. El Khatib : 01-03-26 change IKIND to prevent unexpected abort
 !    R. El Khatib : 03-04-17 Fullpos improvments
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad: 31-01-2007 Cleaning + adapt calls to FPCLIPHY and FPNILPHY
 !     ------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE PTRFPB2  , ONLY : NFPVT0
+USE YOMRFPDS , ONLY : NRFPOS
+USE YOMFPC   , ONLY : NFPCLI
+USE YOMFPDIM , ONLY : NFPBFOUT
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDAUX 
 LOGICAL           ,INTENT(OUT)   :: LDBIP(NFPBFOUT) 
-REAL(KIND=JPRB), ALLOCATABLE :: ZROW(:,:), ZCLI(:,:), ZAUX(:,:)
+
+!     ------------------------------------------------------------------
+
 LOGICAL :: LLINTER
 LOGICAL :: LLCLI(NFPBFOUT), LLNIL(NFPBFOUT)
 
 INTEGER(KIND=JPIM) :: IEND, IPROMA, IST, J
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "fpcliphy.intfb.h"
 #include "fpnilphy.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUEFPBIP',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    SETUP DUMMY COMPUTATION ROWS
 !              ----------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUEFPBIP',0,ZHOOK_HANDLE)
 IPROMA=1
 IST=1
 IEND=1
 
 LDBIP (:)=.TRUE.
-ALLOCATE(ZROW(IPROMA,NFPBFOUT))
-ZROW(:,:)=0.0_JPRB
+
+!     ------------------------------------------------------------------
 
 !        2.    DECIDE WHICH FIELDS TO BIPERIODICISE
 !              ------------------------------------
 
 LLCLI (:)=.FALSE.
 IF (NFPCLI > 0) THEN
-  ALLOCATE(ZCLI(IPROMA,NRFPOS))
-  ZCLI(:,:)=0.0_JPRB
-  CALL FPCLIPHY(NFPBFOUT,IST,IEND,ZROW,IPROMA,LLCLI,ZCLI,NRFPOS)
-  DEALLOCATE(ZCLI)
+  CALL FPCLIPHY(NFPBFOUT,IST,IEND,IPROMA,NRFPOS,LDCLI=LLCLI)
 ENDIF
 
 LLNIL (:)=.FALSE.
 IF (.NOT.LDAUX .AND. NFPVT0 > 0) THEN
-  ALLOCATE(ZAUX(IPROMA,NFPVT0))
-  ZAUX(:,:)=0.0_JPRB
   LLINTER=.FALSE.
-  CALL FPNILPHY(NFPBFOUT,IST,IEND,ZROW,IPROMA,LLNIL,ZAUX,NFPVT0,LLINTER)
-  DEALLOCATE(ZAUX)
+  CALL FPNILPHY(NFPBFOUT,IST,IEND,IPROMA,NFPVT0,LLINTER,LDNIL=LLNIL)
 ENDIF
 
 DO J=1,NFPBFOUT
   LDBIP(J)=.NOT.(LLNIL(J).OR.LLCLI(J))
 ENDDO
 
-DEALLOCATE(ZROW)
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEFPBIP',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEFPBIP

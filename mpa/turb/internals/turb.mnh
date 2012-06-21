@@ -1,16 +1,17 @@
 !     ######spl
       SUBROUTINE TURB(KMI,KRR,KRRL,KRRI,HLBCX,HLBCY,KSPLIT,KMODEL_CL, &
                 OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
-                HTURBDIM,HTURBLEN,HTURBLEN_CL,HINST_SFU,PIMPL,        &
-                KTCOUNT, PTSTEP, HFMFILE,HLUOUT,                      &
+                HTURBDIM,HTURBLEN,HTOM,HTURBLEN_CL,HINST_SFU,PIMPL,   &
+                PTSTEP, HFMFILE,HLUOUT,                      &
                 PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,                         &
                 PDIRCOSXW,PDIRCOSYW,PDIRCOSZW,PCOSSLOPE,PSINSLOPE,    &
                 PRHODJ,PTHVREF,PRHODREF,                              &
                 PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
-                PPABSM,PUM,PVM,PWM,PTKEM,PEPSM,PSVM,PSRCM,            &
+                PPABSM,PUM,PVM,PWM,PTKEM,PSVM,PSRCM,                  &
+                PBL_DEPTH,PSBL_DEPTH,                                 &
                 PUT,PVT,PWT,PCEI,PCEI_MIN,PCEI_MAX,PCOEF_AMPL_SAT,    &
                 PTHLM,PRM,                                            &
-                PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PREPSS,PSIGS  )
+                PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,PRTKES,PSIGS         )
 !     #################################################################
 !
 !
@@ -107,8 +108,7 @@
 !!
 !!       MODD_CTURB : contains turbulence scheme constants
 !!                    XCMFS,XCED       to compute the dissipation mixing length
-!!                    XTKEMIN,XEPSMIN  minimum values for the TKE and its
-!!                                     dissipation
+!!                    XTKEMIN  minimum values for the TKE 
 !!                    XLINI,XLINF      to compute Bougeault-Lacarrere mixing 
 !!                                     length
 !!      Module MODD_BUDGET:
@@ -188,6 +188,7 @@
 !!                     Sept 2004 (M.Tomasini) Cloud Mixing length modification
 !!                                            following the instability 
 !!                                            criterium CEI calculated in modeln
+!!                     May   2006    Remove KEPS
 !!
 !! --------------------------------------------------------------------------
 !       
@@ -203,18 +204,20 @@ USE MODD_LES
 USE MODD_NSV
 !
 USE MODI_BL89
+USE MODI_TURB_VER
 !!MODIF AROME
 !!!USE MODI_ROTATE_WIND
-USE MODI_PRANDTL
-USE MODI_TURB_VER
 !!! MODIF AROME
-!USE MODI_TURB_HOR_SPLT 
+!USE MODI_TURB_HOR_SPLT
 USE MODI_TKE_EPS_SOURCES
 USE MODI_SHUMAN
 USE MODI_GRADIENT_M
 USE MODI_BUDGET
 USE MODI_LES_MEAN_SUBGRID
 USE MODI_RMC01
+USE MODI_GRADIENT_W
+USE MODI_TM06
+USE MODI_UPDATE_LM
 !
 USE MODE_SBL
 USE MODE_FMWRIT
@@ -246,13 +249,13 @@ LOGICAL,                INTENT(IN)   ::  ORMC01       ! switch for RMC01 lengths
 CHARACTER*4           , INTENT(IN)      ::  HTURBDIM  ! dimensionality of the 
                                  ! turbulence scheme
 CHARACTER*4           , INTENT(IN)   ::  HTURBLEN     ! kind of mixing length
+CHARACTER*4           , INTENT(IN)   ::  HTOM         ! kind of Third Order Moment
 CHARACTER*4           , INTENT(IN)   ::  HTURBLEN_CL  ! kind of cloud mixing length
 CHARACTER*1           , INTENT(IN)   ::  HINST_SFU    ! temporal location of the
                                                       ! surface friction flux
 REAL,                   INTENT(IN)   ::  PIMPL        ! degree of implicitness
-INTEGER,                INTENT(IN)   ::  KTCOUNT      ! number of the current
-                                                      ! timestep 
-REAL,                   INTENT(IN)   ::  PTSTEP       ! timestep
+REAL,                   INTENT(IN)   ::  PTSTEP       ! Double timestep except 
+                                                      ! for the first time step (single one)
 CHARACTER(LEN=*),       INTENT(IN)   ::  HFMFILE      ! Name of the output
                                                       ! FM-file
 CHARACTER(LEN=*),       INTENT(IN)   ::  HLUOUT       ! Output-listing name for
@@ -285,10 +288,11 @@ REAL, DIMENSION(:,:,:), INTENT(IN)      ::  PSFSV
 REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PPABSM      ! Pressure at time t-1
 REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PUM,PVM,PWM ! wind components
 REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PTKEM       ! TKE
-REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PEPSM       ! dissipation of TKE
 REAL, DIMENSION(:,:,:,:), INTENT(IN) ::  PSVM        ! passive scal. var.
 REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PSRCM       ! Second-order flux
                       ! s'rc'/2Sigma_s2 at time t-1 multiplied by Lambda_3
+REAL, DIMENSION(:,:),     INTENT(INOUT) :: PBL_DEPTH  ! BL height for TOMS
+REAL, DIMENSION(:,:),     INTENT(INOUT) :: PSBL_DEPTH ! SBL depth for RMC01
 !
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PUT,PVT,PWT ! Wind  at t
 !    variables for cloud mixing length
@@ -306,7 +310,7 @@ REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRM         ! water var.  where
 !
 ! sources of momentum, conservative potential temperature, Turb. Kin. Energy, 
 ! TKE dissipation
-REAL, DIMENSION(:,:,:),   INTENT(INOUT) ::  PRUS,PRVS,PRWS,PRTHLS,PRTKES,PREPSS
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) ::  PRUS,PRVS,PRWS,PRTHLS,PRTKES
 ! Source terms for all water kinds, PRRS(:,:,:,1) is used for the conservative
 ! mixing ratio
 REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRRS 
@@ -321,18 +325,19 @@ REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PSIGS
 !
 !       0.2  declaration of local variables
 !
-REAL, DIMENSION(SIZE(PSVM,1),SIZE(PSVM,2),SIZE(PSVM,3),SIZE(PSVM,4)):: ZPSI_SV
-            ! Turb. Schmidt numbers for scalars
 REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)) ::     &
           ZCP,                        &  ! Cp at t-1
+          ZEXN,                       &  ! EXN at t-1
+          ZT,                         &  ! T at t-1
           ZLOCPEXNM,                  &  ! Lv/Cp/EXNREF at t-1
           ZLM,                        &  ! Turbulent mixing length
           ZLEPS,                      &  ! Dissipative length
-          ZPHI3,ZPSI3,                &  ! Turb. Prandtl and Schmidt number 
           ZDP,ZTP, ZTRH,              &  ! Dynamic and Thermal Production of TKE
           ZATHETA,ZAMOIST,            &  ! coefficients for s = f (Thetal,Rnp)
           ZCOEF_DISS,                 &  ! 1/(Cph*Exner) for dissipative heating
-          ZFRAC_ICE                      ! ri fraction of rc+ri
+          ZFRAC_ICE,                  &  ! ri fraction of rc+ri
+          ZMWTH,ZMWR,ZMTH2,ZMR2,ZMTHR,&  ! 3rd order moments
+          ZFWTH,ZFWR,ZFTH2,ZFR2,ZFTHR    ! opposite of verticale derivate of 3rd order moments
 REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2)) ::  ZTAU11M,ZTAU12M,  &
                                                  ZTAU22M,ZTAU33M,  &
             ! tangential surface fluxes in the axes following the orography
@@ -350,11 +355,9 @@ REAL, DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2)) ::  ZTAU11M,ZTAU12M,  &
             ! in the Deardorff mixing length computation
 REAL, DIMENSION(:,:,:), ALLOCATABLE  :: &  
           ZLVOCPEXNM,ZLSOCPEXNM,      &  ! Lv/Cp/EXNREF and Ls/Cp/EXNREF at t-1
-          ZPHI3_ICE,ZPSI3_ICE,        &  ! Turb. Prandtl and Schmidt number 
           ZATHETA_ICE,ZAMOIST_ICE        ! coefficients for s = f (Thetal,Rnp)
 !
 REAL                :: ZEXPL        ! 1-PIMPL deg of expl.
-REAL                :: ZTSTEP       ! local timestep 
 REAL                :: ZRVORD       ! RV/RD
 !
 INTEGER             :: IKB,IKE      ! index value for the
@@ -377,7 +380,7 @@ REAL :: ZTIME1, ZTIME2
 !*      1.PRELIMINARIES
 !         -------------
 !
-!*      1.1 Set the internal domains, ZEXPL and ZTSTEP
+!*      1.1 Set the internal domains, ZEXPL 
 !
 !
 IKU=SIZE(PTHLM,3)          
@@ -392,11 +395,6 @@ ILENCH=10   !! provisory
 !        1.2 division of the time step to treat the first timestep in 
 !            case of cold start
 !
-IF ((CCONF=='START').AND.(KTCOUNT==1)) THEN
-  ZTSTEP=PTSTEP/2
-ELSE
-  ZTSTEP=PTSTEP
-END IF
 !
 !----------------------------------------------------------------------------
 !
@@ -437,18 +435,15 @@ SELECT CASE (HTURBLEN)
      ZLM(:,:,JK) = ( 0.5*(PZZ(:,:,JK)+PZZ(:,:,JK+1)) - PZZ(:,:,IKB) ) * PDIRCOSZW(:,:)
      ZLM(:,:,JK) = ZALPHA  * ZLM(:,:,JK) * ZL0 / ( ZL0 + ZALPHA*ZLM(:,:,JK) )
    END DO
-
+!
    ZLM(:,:,IKB-1) = ZLM(:,:,IKB)
    ZLM(:,:,IKE+1) = ZLM(:,:,IKE)
 !
-!*      2.5 K-epsilon mixing length
-!           -----------------------
-!
-  CASE ('KEPS')
-        ZLM(:,:,:) = XCED* (PTKEM(:,:,:)**1.5) / PEPSM(:,:,:)
 !
 !
 END SELECT
+!
+!
 !
 !*      2.6 Mixing length modification for cloud
 !           -----------------------
@@ -472,7 +467,15 @@ IF (ORMC01) THEN
     ZSFRV=0.
     ZLMO=LMO(ZUSTAR,PTHLM(:,:,IKB),ZRVM,PSFTH,ZSFRV)
   END IF
-  CALL RMC01(HTURBLEN,PZZ,PDXX,PDYY,PDZZ,PDIRCOSZW,ZLMO,ZLM,ZLEPS)
+  CALL RMC01(HTURBLEN,PZZ,PDXX,PDYY,PDZZ,PDIRCOSZW,PSBL_DEPTH,ZLMO,ZLM,ZLEPS)
+END IF
+!
+!*      2.9 Mixing length in external points (used if HTURBDIM="3DIM")
+!           ----------------------------------------------------------
+!
+IF (HTURBDIM=="3DIM") THEN
+!****FOR AROME****
+!  CALL UPDATE_LM(HLBCX,HLBCY,ZLM,ZLEPS)
 END IF
 !
 !----------------------------------------------------------------------------
@@ -495,11 +498,11 @@ END DO
 !
 !*      3.2 Exner function at t
 !
-ZDP(:,:,:) = (PPABSM(:,:,:)/XP00) ** (XRD/XCPD)
+ZEXN(:,:,:) = (PPABSM(:,:,:)/XP00) ** (XRD/XCPD)
 !
 !*      3.3 dissipative heating coeff a t
 !
-ZCOEF_DISS(:,:,:) = 1/(ZCP(:,:,:) * ZDP(:,:,:)) 
+ZCOEF_DISS(:,:,:) = 1/(ZCP(:,:,:) * ZEXN(:,:,:)) 
 !
 !
 ZFRAC_ICE(:,:,:) = 0.0
@@ -510,24 +513,20 @@ IF (KRRL >=1) THEN
 !
 !*      3.4 Temperature at t
 !
-  ZTP(:,:,:) =  PTHLM(:,:,:) * ZDP(:,:,:)
+  ZT(:,:,:) =  PTHLM(:,:,:) * ZEXN(:,:,:)
 !
 !*       3.5 Lv/Cph/Exn
 !
   IF ( KRRI >= 1 ) THEN 
     ALLOCATE(ZLVOCPEXNM(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)))
     ALLOCATE(ZLSOCPEXNM(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)))
-    ALLOCATE(ZPSI3_ICE(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)))
-    ALLOCATE(ZPHI3_ICE(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)))
     ALLOCATE(ZAMOIST_ICE(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)))
     ALLOCATE(ZATHETA_ICE(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)))
 !
-    ZLVOCPEXNM(:,:,:) = ZCP(:,:,:)
-    ZLSOCPEXNM(:,:,:) = ZCP(:,:,:)
-    CALL COMPUTE_FUNCTION_THERMO(XALPW,XBETAW,XGAMW,XLVTT,XCL,ZTP,ZDP, &
-                                 ZLVOCPEXNM,ZPSI3,ZPHI3,ZAMOIST,ZATHETA)
-    CALL COMPUTE_FUNCTION_THERMO(XALPI,XBETAI,XGAMI,XLSTT,XCI,ZTP,ZDP, &
-                 ZLSOCPEXNM,ZPSI3_ICE,ZPHI3_ICE,ZAMOIST_ICE,ZATHETA_ICE)
+    CALL COMPUTE_FUNCTION_THERMO(XALPW,XBETAW,XGAMW,XLVTT,XCL,ZT,ZEXN,ZCP, &
+                                 ZLVOCPEXNM,ZAMOIST,ZATHETA)
+    CALL COMPUTE_FUNCTION_THERMO(XALPI,XBETAI,XGAMI,XLSTT,XCI,ZT,ZEXN,ZCP, &
+                                 ZLSOCPEXNM,ZAMOIST_ICE,ZATHETA_ICE)
 !
     WHERE(PRM(:,:,:,2)+PRM(:,:,:,4)>0.0)
       ZFRAC_ICE(:,:,:) = PRM(:,:,:,4) / ( PRM(:,:,:,2)+PRM(:,:,:,4) )
@@ -535,18 +534,16 @@ IF (KRRL >=1) THEN
 !
     ZLOCPEXNM(:,:,:) = (1.0-ZFRAC_ICE(:,:,:))*ZLVOCPEXNM(:,:,:) &
                            +ZFRAC_ICE(:,:,:) *ZLSOCPEXNM(:,:,:)
-    ZPSI3(:,:,:) = (1.0-ZFRAC_ICE(:,:,:))*ZPSI3(:,:,:) &
-                       +ZFRAC_ICE(:,:,:) *ZPSI3_ICE(:,:,:)
-    ZPHI3(:,:,:) = (1.0-ZFRAC_ICE(:,:,:))*ZPHI3(:,:,:) &
-                       +ZFRAC_ICE(:,:,:) *ZPHI3_ICE(:,:,:)
     ZAMOIST(:,:,:) = (1.0-ZFRAC_ICE(:,:,:))*ZAMOIST(:,:,:) &
                          +ZFRAC_ICE(:,:,:) *ZAMOIST_ICE(:,:,:)
     ZATHETA(:,:,:) = (1.0-ZFRAC_ICE(:,:,:))*ZATHETA(:,:,:) &
                          +ZFRAC_ICE(:,:,:) *ZATHETA_ICE(:,:,:)
+
+    DEALLOCATE(ZAMOIST_ICE)
+    DEALLOCATE(ZATHETA_ICE)
   ELSE
-    ZLOCPEXNM(:,:,:) = ZCP(:,:,:)
-    CALL COMPUTE_FUNCTION_THERMO(XALPW,XBETAW,XGAMW,XLVTT,XCL,ZTP,ZDP, &
-                                 ZLOCPEXNM,ZPSI3,ZPHI3,ZAMOIST,ZATHETA)
+    CALL COMPUTE_FUNCTION_THERMO(XALPW,XBETAW,XGAMW,XLVTT,XCL,ZT,ZEXN,ZCP, &
+                                 ZLOCPEXNM,ZAMOIST,ZATHETA)
   END IF
 !
 !
@@ -586,21 +583,6 @@ IF ( KRRL >= 1 ) THEN
   END IF
 END IF
 !
-!
-!----------------------------------------------------------------------------
-!
-!*      4. TURBULENT PRANDTL AND SCHMIDT NUMBERS
-!          -------------------------------------
-!
-CALL PRANDTL(KRR,OCLOSE_OUT,OTURB_DIAG,               &
-             HTURBDIM,                                &
-             HFMFILE,HLUOUT,                          &
-             PDXX,PDYY,PDZZ,PDZX,PDZY,                &
-             PTHVREF,ZLOCPEXNM,ZATHETA,ZAMOIST,       &
-             ZLM,ZLEPS,PTKEM,PTHLM,PRM,PSVM,PSRCM,    &
-             ZFRAC_ICE,                               &
-             ZPHI3,ZPSI3,ZPSI_SV                      )
-!
 !----------------------------------------------------------------------------
 !
 !*      5. GO INTO THE AXES FOLLOWING THE SURFACE
@@ -612,13 +594,19 @@ CALL PRANDTL(KRR,OCLOSE_OUT,OTURB_DIAG,               &
 IF ( HINST_SFU == 'T' ) THEN
 !
 !
-!  CALL ROTATE_WIND(PUT,PVT,PWT,                       &
-!                   PDIRCOSXW, PDIRCOSYW, PDIRCOSZW,   &
-!                   PCOSSLOPE,PSINSLOPE,               &
-!                   PDXX,PDYY,PDZZ,                    &
-!                   ZUSLOPE,ZVSLOPE                    )
+!!!AJOUT AROME
+ZUSLOPE=PUM(:,:,1)
+ZVSLOPE=PVM(:,:,1)
+
+  IF (CPROGRAM/='AROME ') THEN
+!    CALL ROTATE_WIND(PUT,PVT,PWT,                       &
+!                     PDIRCOSXW, PDIRCOSYW, PDIRCOSZW,   &
+!                     PCOSSLOPE,PSINSLOPE,               &
+!                     PDXX,PDYY,PDZZ,                    &
+!                     ZUSLOPE,ZVSLOPE                    )
 !
-!  CALL UPDATE_ROTATE_WIND(ZUSLOPE,ZVSLOPE)
+!    CALL UPDATE_ROTATE_WIND(ZUSLOPE,ZVSLOPE)
+  END IF
 !
 !
 !*      5.2 compute the proportionality coefficient between wind and stress
@@ -629,29 +617,33 @@ IF ( HINST_SFU == 'T' ) THEN
 !
 !*      5.3 rotate the wind at time t-delta t
 !
-!  CALL ROTATE_WIND(PUM,PVM,PWM,                       &
-!                   PDIRCOSXW, PDIRCOSYW, PDIRCOSZW,   &
-!                   PCOSSLOPE,PSINSLOPE,               &
-!                   PDXX,PDYY,PDZZ,                    &
-!                   ZUSLOPE,ZVSLOPE                    )
+  IF (CPROGRAM/='AROME ') THEN
+!    CALL ROTATE_WIND(PUM,PVM,PWM,                       &
+!                     PDIRCOSXW, PDIRCOSYW, PDIRCOSZW,   &
+!                     PCOSSLOPE,PSINSLOPE,               &
+!                     PDXX,PDYY,PDZZ,                    &
+!                     ZUSLOPE,ZVSLOPE                    )
 !
-!  CALL UPDATE_ROTATE_WIND(ZUSLOPE,ZVSLOPE)
+!    CALL UPDATE_ROTATE_WIND(ZUSLOPE,ZVSLOPE)
+  END IF
 !
 ELSE
 !
 !*      5.4 rotate the wind at time t-delta t
 !
-!  CALL ROTATE_WIND(PUM,PVM,PWM,                       &
-!                   PDIRCOSXW, PDIRCOSYW, PDIRCOSZW,   &
-!                   PCOSSLOPE,PSINSLOPE,               &
-!                   PDXX,PDYY,PDZZ,                    &
-!                   ZUSLOPE,ZVSLOPE                    )
+  IF (CPROGRAM=='AROME ') THEN
+    ZUSLOPE=PUM(:,:,1)
+    ZVSLOPE=PVM(:,:,1)
+  ELSE
 !
-!!!AJOUT AROME
-ZUSLOPE=PUM(:,:,1)
-ZVSLOPE=PVM(:,:,1)
-
-!  CALL UPDATE_ROTATE_WIND(ZUSLOPE,ZVSLOPE)
+!    CALL ROTATE_WIND(PUM,PVM,PWM,                       &
+!                     PDIRCOSXW, PDIRCOSYW, PDIRCOSZW,   &
+!                     PCOSSLOPE,PSINSLOPE,               &
+!                     PDXX,PDYY,PDZZ,                    &
+!                     ZUSLOPE,ZVSLOPE                    )
+!
+!    CALL UPDATE_ROTATE_WIND(ZUSLOPE,ZVSLOPE)
+  END IF
 !
 !*      5.5 compute the proportionality coefficient between wind and stress
 !
@@ -671,6 +663,35 @@ ZTAU12M(:,:) =0.0
 ZTAU22M(:,:) =ZTAU11M(:,:)
 ZTAU33M(:,:) =ZTAU11M(:,:)
 !
+!*       5.7 third order terms in temperature and water fluxes and correlations
+!            ------------------------------------------------------------------
+!
+!
+ZMWTH = 0.     ! w'2th'
+ZMWR  = 0.     ! w'2r'
+ZMTH2 = 0.     ! w'th'2
+ZMR2  = 0.     ! w'r'2
+ZMTHR = 0.     ! w'th'r'
+
+IF (HTOM=='TM06') CALL TM06(IKB,PTHVREF,PBL_DEPTH,PZZ,PSFTH,ZMWTH,ZMTH2)
+!
+ZFWTH = -GZ_M_W(ZMWTH,PDZZ)    ! -d(w'2th' )/dz
+ZFWR  = -GZ_M_W(ZMWR, PDZZ)    ! -d(w'2r'  )/dz
+ZFTH2 = -GZ_W_M(ZMTH2,PDZZ)    ! -d(w'th'2 )/dz
+ZFR2  = -GZ_W_M(ZMR2, PDZZ)    ! -d(w'r'2  )/dz
+ZFTHR = -GZ_W_M(ZMTHR,PDZZ)    ! -d(w'th'r')/dz
+!
+ZFWTH(:,:,IKE:) = 0.
+ZFWTH(:,:,:IKB) = 0.
+ZFWR (:,:,IKE:) = 0.
+ZFWR (:,:,:IKB) = 0.
+ZFTH2(:,:,IKE:) = 0.
+ZFTH2(:,:,:IKB) = 0.
+ZFR2 (:,:,IKE:) = 0.
+ZFR2 (:,:,:IKB) = 0.
+ZFTHR(:,:,IKE:) = 0.
+ZFTHR(:,:,:IKB) = 0.
+!
 !----------------------------------------------------------------------------
 !
 !*      6. TURBULENT SOURCES
@@ -678,20 +699,23 @@ ZTAU33M(:,:) =ZTAU11M(:,:)
 !
 CALL TURB_VER(KRR, KRRL, KRRI,                           &
           OCLOSE_OUT,OTURB_FLX,                          &
-          HTURBDIM,PIMPL,ZEXPL,                          &
-          ZTSTEP,                                        &
+          HTURBDIM,HTOM,PIMPL,ZEXPL,                     &
+          PTSTEP,                                        &
           HFMFILE,HLUOUT,                                &
-          PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,            &
+          PDXX,PDYY,PDZZ,PDZX,PDZY,PDIRCOSZW,PZZ,        &
           PCOSSLOPE,PSINSLOPE,                           &
           PRHODJ,PTHVREF,                                &
           PSFTH,PSFRV,PSFSV,PSFTH,PSFRV,PSFSV,           &
           ZCDUEFF,ZTAU11M,ZTAU12M,ZTAU33M,               &
           PUM,PVM,PWM,ZUSLOPE,ZVSLOPE,PTHLM,PRM,PSVM,    &
-          PTKEM,ZLM,ZLEPS,ZPHI3,ZPSI3,ZPSI_SV,           &
+          PTKEM,ZLM,ZLEPS,                               &
           ZLOCPEXNM,ZATHETA,ZAMOIST,PSRCM,ZFRAC_ICE,     &
+          ZFWTH,ZFWR,ZFTH2,ZFR2,ZFTHR,PBL_DEPTH,         &
+          PSBL_DEPTH,ZLMO,                               &
           PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS,              &
           ZDP,ZTP,PSIGS                                  )
 !
+
 IF (LBUDGET_U) CALL BUDGET (PRUS,1,'VTURB_BU_RU')
 IF (LBUDGET_V) CALL BUDGET (PRVS,2,'VTURB_BU_RV')
 IF (LBUDGET_W) CALL BUDGET (PRWS,3,'VTURB_BU_RW')
@@ -724,22 +748,22 @@ IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'VTURB_BU_RRI')
 !
 IF (HTURBDIM=='3DIM') THEN
 !!!!MODIF AROME
-!  CALL TURB_HOR_SPLT(KSPLIT, KRR, KRRL, KRRI, ZTSTEP,          &
- !         HLBCX,HLBCY,                                         &
- !         OCLOSE_OUT,OTURB_FLX,OSUBG_COND,                     &
- !         HFMFILE,HLUOUT,                                      &
- !         PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,                        &
- !         PDIRCOSXW,PDIRCOSYW,PDIRCOSZW,                       &
- !         PCOSSLOPE,PSINSLOPE,                                 &
- !         PRHODJ,PTHVREF,                                      &
- !         PSFTH,PSFRV,PSFSV,                                   &
- !         ZCDUEFF,ZTAU11M,ZTAU12M,ZTAU22M,ZTAU33M,             &
- !         PUM,PVM,PWM,ZUSLOPE,ZVSLOPE,PTHLM,PRM,PSVM,          &
- !         PTKEM,ZLM,ZLEPS,                                     &
- !         ZLOCPEXNM,ZATHETA,ZAMOIST,PSRCM,ZFRAC_ICE,           &
- !         ZDP,ZTP,PSIGS,                                       &
- !         ZTRH,                                                &
- !         PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS                     )
+!  CALL TURB_HOR_SPLT(KSPLIT, KRR, KRRL, KRRI, PTSTEP,          &
+!          HLBCX,HLBCY,                                         &
+!          OCLOSE_OUT,OTURB_FLX,OSUBG_COND,                     &
+!          HFMFILE,HLUOUT,                                      &
+!          PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,                        &
+!          PDIRCOSXW,PDIRCOSYW,PDIRCOSZW,                       &
+!          PCOSSLOPE,PSINSLOPE,                                 &
+!          PRHODJ,PTHVREF,                                      &
+!          PSFTH,PSFRV,PSFSV,                                   &
+!          ZCDUEFF,ZTAU11M,ZTAU12M,ZTAU22M,ZTAU33M,             &
+!          PUM,PVM,PWM,ZUSLOPE,ZVSLOPE,PTHLM,PRM,PSVM,          &
+!          PTKEM,ZLM,ZLEPS,                                     &
+!          ZLOCPEXNM,ZATHETA,ZAMOIST,PSRCM,ZFRAC_ICE,           &
+!          ZDP,ZTP,PSIGS,                                       &
+!          ZTRH,                                                &
+!          PRUS,PRVS,PRWS,PRTHLS,PRRS,PRSVS                     )
 END IF
 !
 !
@@ -777,12 +801,12 @@ IF (LBUDGET_RI) CALL BUDGET (PRRS(:,:,:,4),9,'HTURB_BU_RRI')
 !*      7. EVOLUTION OF THE TKE AND ITS DISSIPATION 
 !          ----------------------------------------
 !
-CALL TKE_EPS_SOURCES(KMI,PTKEM,PEPSM,ZLM,ZLEPS,ZDP,ZTRH,             &
+CALL TKE_EPS_SOURCES(KMI,PTKEM,ZLM,ZLEPS,ZDP,ZTRH,                   &
                      PRHODJ,PDZZ,PDXX,PDYY,PDZX,PDZY,PZZ,            &
-                     ZTSTEP,PIMPL,ZEXPL,                             &
+                     PTSTEP,PIMPL,ZEXPL,                             &
                      HTURBLEN,HTURBDIM,                              &
                      HFMFILE,HLUOUT,OCLOSE_OUT,OTURB_DIAG,           &
-                     ZTP,PRTKES,PREPSS,PRTHLS,ZCOEF_DISS             )
+                     ZTP,PRTKES,PRTHLS,ZCOEF_DISS                    )
 IF (LBUDGET_TH)  THEN
   IF ( KRRI >= 1 .AND. KRRL >= 1 ) THEN
     CALL BUDGET (PRTHLS+ ZLVOCPEXNM * PRRS(:,:,:,2) + ZLSOCPEXNM * PRRS(:,:,:,4),4,'DISSH_BU_RTH')
@@ -807,29 +831,6 @@ IF ( OTURB_DIAG .AND. OCLOSE_OUT ) THEN
   IGRID   = 1
   CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZLM,IGRID,ILENCH,YCOMMENT,IRESP)
 !
-! stores the Turbulent Prandtl number
-! 
-  YRECFM  ='PHI3'
-  YCOMMENT='X_Y_Z_PHI3 (0)'
-  IGRID   = 4
-  CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZPHI3,IGRID,ILENCH,YCOMMENT,IRESP)
-!
-! stores the Turbulent Schmidt number
-! 
-  YRECFM  ='PSI3'
-  YCOMMENT='X_Y_Z_PSI3 (0)'
-  IGRID   = 4
-  CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZPSI3,IGRID,ILENCH,YCOMMENT,IRESP)
-!
-! stores the Turbulent Schmidt number for the scalar variables
-! 
-  DO JSV=1,NSV
-    WRITE(YRECFM, '("PSI_SV_",I3.3)') JSV
-    YCOMMENT='X_Y_Z_'//YRECFM//' (0)'
-    IGRID   = 4
-    CALL FMWRIT(HFMFILE,YRECFM,HLUOUT,'XY',ZPSI_SV(:,:,:,JSV),   &
-                IGRID,ILENCH,YCOMMENT,IRESP)
-  END DO
   IF (KRR /= 0) THEN
 !
 ! stores the conservative potential temperature
@@ -865,10 +866,6 @@ IF ( KRRL >= 1 ) THEN
 !
     DEALLOCATE(ZLVOCPEXNM)
     DEALLOCATE(ZLSOCPEXNM)
-    DEALLOCATE(ZPSI3_ICE)
-    DEALLOCATE(ZPHI3_ICE)
-    DEALLOCATE(ZAMOIST_ICE)
-    DEALLOCATE(ZATHETA_ICE)
   ELSE
     PRM(:,:,:,1)  = PRM(:,:,:,1)  - PRM(:,:,:,2) 
     PRRS(:,:,:,1) = PRRS(:,:,:,1) - PRRS(:,:,:,2)
@@ -892,23 +889,17 @@ IF (LLES_CALL) THEN
   CALL LES_MEAN_SUBGRID(PSFU,X_LES_UW0)
   CALL LES_MEAN_SUBGRID(PSFV,X_LES_VW0)
   CALL LES_MEAN_SUBGRID((PSFU*PSFU+PSFV*PSFV)**0.25,X_LES_USTAR)
-  CALL SECOND_MNH(ZTIME2)
-  XTIME_LES = XTIME_LES + ZTIME2 - ZTIME1
-!
 !----------------------------------------------------------------------------
 !
 !*     11. LES for 3rd order moments
 !          -------------------------
 !
-  CALL SECOND_MNH(ZTIME1)
-  ZLM=0.
-  CALL LES_MEAN_SUBGRID(ZLM,X_LES_SUBGRID_WP)
-  CALL LES_MEAN_SUBGRID(ZLM,X_LES_SUBGRID_W2Thl)
-  CALL LES_MEAN_SUBGRID(ZLM,X_LES_SUBGRID_WThl2)
+  CALL LES_MEAN_SUBGRID(ZMWTH,X_LES_SUBGRID_W2Thl)
+  CALL LES_MEAN_SUBGRID(ZMTH2,X_LES_SUBGRID_WThl2)
   IF (KRR>0) THEN
-    CALL LES_MEAN_SUBGRID(ZLM,X_LES_SUBGRID_W2Rt)
-    CALL LES_MEAN_SUBGRID(ZLM,X_LES_SUBGRID_WThlRt)
-    CALL LES_MEAN_SUBGRID(ZLM,X_LES_SUBGRID_WRt2)
+    CALL LES_MEAN_SUBGRID(ZMWR,X_LES_SUBGRID_W2Rt)
+    CALL LES_MEAN_SUBGRID(ZMTHR,X_LES_SUBGRID_WThlRt)
+    CALL LES_MEAN_SUBGRID(ZMR2,X_LES_SUBGRID_WRt2)
   END IF
 !
 !----------------------------------------------------------------------------
@@ -930,6 +921,19 @@ IF (LLES_CALL) THEN
     END DO
   END IF
 
+!----------------------------------------------------------------------------
+!
+!*     13. LES mixing end dissipative lengths, presso-correlations
+!          -------------------------------------------------------
+!
+  CALL LES_MEAN_SUBGRID(ZLM,X_LES_SUBGRID_LMix)
+  CALL LES_MEAN_SUBGRID(ZLEPS,X_LES_SUBGRID_LDiss)
+!
+!* presso-correlations for subgrid Tke are equal to zero.
+!
+  ZLM = 0.
+  CALL LES_MEAN_SUBGRID(ZLM,X_LES_SUBGRID_WP)
+!
   CALL SECOND_MNH(ZTIME2)
   XTIME_LES = XTIME_LES + ZTIME2 - ZTIME1
 END IF
@@ -940,8 +944,8 @@ CONTAINS
 !
 !
 !     ########################################################################
-      SUBROUTINE COMPUTE_FUNCTION_THERMO(PALP,PBETA,PGAM,PLTT,PC,PTP,PDP,    &
-                                         PLOCPEXN,PPSI3,PPHI3,PAMOIST,PATHETA)
+      SUBROUTINE COMPUTE_FUNCTION_THERMO(PALP,PBETA,PGAM,PLTT,PC,PT,PEXN,PCP,&
+                                         PLOCPEXN,PAMOIST,PATHETA            )
 !     ########################################################################
 !!
 !!****  *COMPUTE_FUNCTION_THERMO* routine to compute several thermo functions
@@ -966,14 +970,16 @@ IMPLICIT NONE
 !*       0.1   Declarations of dummy arguments 
 !
 REAL                                  :: PALP,PBETA,PGAM,PLTT,PC
-REAL, DIMENSION(:,:,:), INTENT(IN)    :: PTP,PDP
+REAL, DIMENSION(:,:,:), INTENT(IN)    :: PT,PEXN,PCP
 !
-REAL, DIMENSION(:,:,:), INTENT(INOUT) :: PLOCPEXN
-REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PPSI3,PPHI3,PAMOIST,PATHETA
+REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PLOCPEXN
+REAL, DIMENSION(:,:,:), INTENT(OUT)   :: PAMOIST,PATHETA
 ! 
 !*       0.2   Declarations of local variables
 !
 REAL                :: ZEPS         ! XMV / XMD
+REAL, DIMENSION(SIZE(PEXN,1),SIZE(PEXN,2),SIZE(PEXN,3)) :: ZRVSAT
+REAL, DIMENSION(SIZE(PEXN,1),SIZE(PEXN,2),SIZE(PEXN,3)) :: ZDRVSATDT
 !
 !-------------------------------------------------------------------------------
 !
@@ -981,42 +987,42 @@ REAL                :: ZEPS         ! XMV / XMD
 !
 !*       1.1 Lv/Cph at  t
 !
-  PLOCPEXN(:,:,:) = ( PLTT + (XCPV-PC) *  (PTP(:,:,:)-XTT) ) / PLOCPEXN(:,:,:)
+  PLOCPEXN(:,:,:) = ( PLTT + (XCPV-PC) *  (PT(:,:,:)-XTT) ) / PCP(:,:,:)
 !
 !*      1.2 Saturation vapor pressure at t
 !
-  PPSI3(:,:,:) =  EXP( PALP - PBETA/PTP(:,:,:) - PGAM*ALOG( PTP(:,:,:) ) )
+  ZRVSAT(:,:,:) =  EXP( PALP - PBETA/PT(:,:,:) - PGAM*ALOG( PT(:,:,:) ) )
 !
 !*      1.3 saturation  mixing ratio at t
 !
-  PPSI3(:,:,:) =  PPSI3(:,:,:) * ZEPS / ( PPABSM(:,:,:) - PPSI3(:,:,:) )
+  ZRVSAT(:,:,:) =  ZRVSAT(:,:,:) * ZEPS / ( PPABSM(:,:,:) - ZRVSAT(:,:,:) )
 !
 !*      1.4 compute the saturation mixing ratio derivative (rvs')
 !
-  PPHI3(:,:,:) = ( PBETA / PTP(:,:,:)  - PGAM ) / PTP(:,:,:)   &
-                 * PPSI3(:,:,:) * ( 1. + PPSI3(:,:,:) / ZEPS )
+  ZDRVSATDT(:,:,:) = ( PBETA / PT(:,:,:)  - PGAM ) / PT(:,:,:)   &
+                 * ZRVSAT(:,:,:) * ( 1. + ZRVSAT(:,:,:) / ZEPS )
 !
 !*      1.5 compute Amoist
 !
-  PAMOIST(:,:,:)=  0.5 / ( 1.0 + PPHI3(:,:,:) * PLOCPEXN(:,:,:) )
+  PAMOIST(:,:,:)=  0.5 / ( 1.0 + ZDRVSATDT(:,:,:) * PLOCPEXN(:,:,:) )
 !
 !*      1.6 compute Atheta
 !
-  PATHETA(:,:,:)= PAMOIST(:,:,:) * PDP(:,:,:) *                             &
-        ( ( PPSI3(:,:,:) - PRM(:,:,:,1) ) * PLOCPEXN(:,:,:) /               &
-          ( 1. + PPHI3(:,:,:) * PLOCPEXN(:,:,:) )           *               &
-          (                                                                 &
-           PPSI3(:,:,:) * (1. + PPSI3(:,:,:)/ZEPS)                          &
-                        * ( -2.*PBETA/PTP(:,:,:) + PGAM ) / PTP(:,:,:)**2   &
-          +PPHI3(:,:,:) * (1. + 2. * PPSI3(:,:,:)/ZEPS)                     &
-                        * ( PBETA/PTP(:,:,:) - PGAM ) / PTP(:,:,:)          &
-          )                                                                 &
-         - PPHI3(:,:,:)                                                     &
+  PATHETA(:,:,:)= PAMOIST(:,:,:) * PEXN(:,:,:) *                             &
+        ( ( ZRVSAT(:,:,:) - PRM(:,:,:,1) ) * PLOCPEXN(:,:,:) /               &
+          ( 1. + ZDRVSATDT(:,:,:) * PLOCPEXN(:,:,:) )        *               &
+          (                                                                  &
+           ZRVSAT(:,:,:) * (1. + ZRVSAT(:,:,:)/ZEPS)                         &
+                        * ( -2.*PBETA/PT(:,:,:) + PGAM ) / PT(:,:,:)**2      &
+          +ZDRVSATDT(:,:,:) * (1. + 2. * ZRVSAT(:,:,:)/ZEPS)                 &
+                        * ( PBETA/PT(:,:,:) - PGAM ) / PT(:,:,:)             &
+          )                                                                  &
+         - ZDRVSATDT(:,:,:)                                                  &
         )
 !
 !*      1.7 Lv/Cph/Exner at t-1
 !
-  PLOCPEXN(:,:,:) = PLOCPEXN(:,:,:) / PDP(:,:,:)
+  PLOCPEXN(:,:,:) = PLOCPEXN(:,:,:) / PEXN(:,:,:)
 !
 END SUBROUTINE COMPUTE_FUNCTION_THERMO
 !

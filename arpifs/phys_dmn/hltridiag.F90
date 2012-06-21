@@ -1,4 +1,6 @@
-!OPTIONS XOPT(NOEVAL)
+! Library:phys $Id: hltridiag.F90 5126 2007-05-11 16:21:54Z towil $
+!
+!options xopt(noeval)
 subroutine hltridiag(knhor,      knlev,     kstart,  &
      &               kstop,      pvarm,     pa,      &
      &               pc   ,      ptime,     pct,     &
@@ -32,46 +34,41 @@ subroutine hltridiag(knhor,      knlev,     kstart,  &
 !     1. Declarations. 
 !     ==================================================================
 !     1.1 MODULES USED  
-!
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-!
+
+use parkind1  ,only : jpim ,jprb
+use yomhook   ,only : lhook    ,dr_hook 
+
 !      1.2 ARGUMENT DECLARATIONS
-!     ------------------------------------------------------------------     
-      implicit none                                                           
-!                                                                             
+
+implicit none
+
 integer(kind=jpim),  intent(in)     ::   knhor
 integer(kind=jpim),  intent(in)     ::   knlev
 integer(kind=jpim),  intent(in)     ::   kstart
 integer(kind=jpim),  intent(in)     ::   kstop
-!
+
 real(kind=jprb)   ,  intent(in)     ::   ptime
 real(kind=jprb)   ,  intent(in)     ::   pct
-!
+
 real(kind=jprb)   ,  intent(in)     ::   pvarm(knhor,knlev)
 real(kind=jprb)   ,  intent(in)     ::   pa(knhor,knlev) 
 real(kind=jprb)   ,  intent(in)     ::   pc(knhor,knlev)
 real(kind=jprb)   ,  intent(in)     ::   psource(knhor,knlev)
-!
+
 real(kind=jprb)   ,  intent(out)    ::   pvarp(knhor,knlev)
-!
+
 real(kind=jprb)   ,  intent(inout)  ::   pzb(knhor,knlev)
 real(kind=jprb)   ,  intent(inout)  ::   pzy(knhor,knlev)
 real(kind=jprb)   ,  intent(inout)  ::   pzom(knhor,knlev) 
 real(kind=jprb)   ,  intent(inout)  ::   pbet(knhor)
-! 
-!
+
 !  1.3  OTHER DECLARATIONS 
-!  ------------------------- 
-!
+
 integer(kind=jpim)   ::   i, ik
-real(kind=jprb)      ::   ZHOOK_HANDLE
-!
-IF (LHOOK) CALL DR_HOOK('HLTRIDIAG',0,ZHOOK_HANDLE)
-!
-!  2.   Solution 
-!  -------------------------
-!
+real(kind=jprb)      ::   zhook_handle
+
+      if (lhook) call dr_hook('hltridiag',0,zhook_handle)
+
       do ik=knlev,1,-1
         do i=kstart,kstop
           pzy(i,ik)=pvarm(i,ik) + ptime*psource(i,ik)
@@ -79,12 +76,12 @@ IF (LHOOK) CALL DR_HOOK('HLTRIDIAG',0,ZHOOK_HANDLE)
           pzom(i,ik)=0.
         enddo
       enddo
-!
+
       do i=kstart,kstop
         pbet(i)=pzb(i,1)
         pvarp(i,1)=pzy(i,1)/pbet(i)
       enddo
-!
+
       do ik=2,knlev
         do i=kstart,kstop
           pzom(i,ik)=pct*pc(i,ik-1)/pbet(i)
@@ -92,13 +89,13 @@ IF (LHOOK) CALL DR_HOOK('HLTRIDIAG',0,ZHOOK_HANDLE)
           pvarp(i,ik)=(pzy(i,ik) -pct*pa(i,ik)*pvarp(i,ik-1))/pbet(i)
         enddo
       enddo
-!
+
       do ik=knlev-1,1,-1
         do i=kstart,kstop
           pvarp(i,ik)=pvarp(i,ik) -pzom(i,ik+1)*pvarp(i,ik+1)
         enddo
       enddo
-!
-!     ----------------------------------------------------------
-if (lhook) call dr_hook('hltridiag',1,zhook_handle)
+
+      if (lhook) call dr_hook('hltridiag',1,zhook_handle)
+
 end subroutine hltridiag

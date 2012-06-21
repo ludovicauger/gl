@@ -1,4 +1,4 @@
-      integer function get_opt(clopt,clarg)
+      integer function get_opt(clopt,clarg,llmpoff)
       use mpl_arg_mod
 C
 C     CRAY function
@@ -13,6 +13,7 @@ C
       character(len=*) clopt,clarg
       character(len=len(clarg)) copt
       character*1 copt1
+      logical llmpoff
       data iarg /1/
       save iarg
 c
@@ -21,7 +22,11 @@ c
 #ifdef T3D
       nbargs=IPXFARGC()
 #else
-      nbargs=mpl_iargc()
+      if (llmpoff) then
+        nbargs=iargc()
+      else
+        nbargs=mpl_iargc()
+      endif 
 #endif
 c si on a lu tous les arguments on sort ...
       if (iarg.gt.nbargs) then
@@ -32,7 +37,11 @@ c sinon on prend l'option en cours ...
 #ifdef T3D
       call PXFGETARG(iarg,copt,ilen,ierr)
 #else
-      call mpl_getarg(iarg,copt)
+      if (llmpoff) then
+        call getarg(iarg,copt)
+      else
+        call mpl_getarg(iarg,copt)
+      endif
 #endif
       copt1=copt(2:2)
 c si c'est pas une bonne option on sort ...
@@ -49,7 +58,11 @@ c cet argument est utilise dans getvarg
 #ifdef T3D
          call PXFGETARG(iarg+1,clarg,ilen,ierr)
 #else
-         call mpl_getarg(iarg+1,clarg)
+         if (llmpoff) then
+           call getarg(iarg+1,clarg)
+         else
+           call mpl_getarg(iarg+1,clarg)
+         endif
 #endif
          iarg=iarg+2
       endif

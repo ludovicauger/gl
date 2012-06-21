@@ -70,6 +70,7 @@ SUBROUTINE SUEGEO2
 !        Modified 03-08-25 by F. Vana: Geographical correction for SLHD
 !        R. El Khatib 04-07-22 Remove erroneous OMP directives
 !        A. Bogatchev 06-10-18 Replace MYSETB wtih MY_REGION_EW
+!        S. Ivatek-S. 07-04-10 Initialisation for NEC
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -97,7 +98,7 @@ USE YOMGC    , ONLY : RCORI    ,GEMU     ,GSQM2    ,GELAM    ,&
  & GELAT    ,GECLO    ,GESLO    ,GM       ,GOMVRL   ,&
  & GOMVRM   ,GNORDL   ,GNORDM   ,OROG     ,OROGL    ,&
  & OROGM    ,OROGLL   ,OROGMM   ,OROGLM   ,GAW, NGPLAT, &
- & NUNIQUEGP,RCORIC  
+ & NUNIQUEGP,RCORIC   ,GNORDLCL ,GNORDMCL ,GNORDMCM
 USE YOMMP    , ONLY :    MY_REGION_EW   ,NPTRLS   ,NSTA     ,&
  & NONL     ,MYLATS   ,NPTRFLOFF,&
  & MYSETW  
@@ -266,6 +267,12 @@ ALLOCATE(GAW (NGPTOT))
 WRITE(NULOUT,9990) 'GAW   ',SIZE(GAW   ),SHAPE(GAW   )
 ALLOCATE(NGPLAT (NGPTOT))
 WRITE(NULOUT,9990) 'NGPLAT   ',SIZE(NGPLAT   ),SHAPE(NGPLAT   )
+ALLOCATE(GNORDLCL (NGPTOT))
+WRITE(NULOUT,9990) 'GNORDLCL ',SIZE(GNORDLCL ),SHAPE(GNORDLCL )
+ALLOCATE(GNORDMCL (NGPTOT))
+WRITE(NULOUT,9990) 'GNORDMCL ',SIZE(GNORDMCL ),SHAPE(GNORDMCL )
+ALLOCATE(GNORDMCM (NGPTOT))
+WRITE(NULOUT,9990) 'GNORDMCM ',SIZE(GNORDMCM ),SHAPE(GNORDMCM )
 
 !*        ALLOCATE SPACE FOR AND INITIALIZE CURVATURE TERMS RATATH, RATATX
 !         ----------------------------------------------------------------

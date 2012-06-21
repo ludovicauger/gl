@@ -5,14 +5,15 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC    ,NPRTRW   ,NPRINTLEV,NPRTRV
-USE YOMDIM   , ONLY : NSPEC2
+USE YOMCT0   , ONLY : NPROC   ,NPRTRW   ,NPRINTLEV   ,NPRTRV   ,LELAM
+USE YOMDIM   , ONLY : NSPEC2   ,NMSMAX   ,NSMAX
+USE YEMDIM   , ONLY : NISNAX
+USE YEMLAP   , ONLY : NCPL4M
 USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,MYSETV   ,NPRCIDS
-USE YOMMPG   , ONLY : NPOSSP
+USE YOMMPG   , ONLY : NPOSSP   ,NDIM0G
 USE YOMTAG   , ONLY : MTAGDISTSP
 USE MPL_MODULE
 
-#ifdef DOC
 
 !**** *TRWVTOF*  - TRANSPOSE A WAVE-DISTRIBUTED SET OF FIELDS 
 !                  TO A FIELD-DISTRIBUTED SET OF SPECTRA
@@ -67,8 +68,8 @@ USE MPL_MODULE
 !        Modified : 00-09-01 by D.Dent : MPE to MPL conversion
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Ouaraini & R. El Khatib: 03-Oct-06: The received global spectral array is ordered in according to JM=0,1,2,3,4,...
 !     --------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDG 
@@ -81,6 +82,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPEC(KFLDSETL,NSPEC2)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPECG(KSIZEPK,KFLDIOL) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDD(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
+INTEGER(KIND=JPIM)               :: IDIM0GG1(0:NMSMAX)
+INTEGER(KIND=JPIM)               :: IDIM0GG2(0:NSMAX)
+REAL(KIND=JPRB)                  :: ZSPEC2(KSIZEPK)
+
 !     IFLDA      : absolute pointer of the field to be sent/received 
 !     ZBUF       : message
 
@@ -89,6 +94,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
 
 INTEGER(KIND=JPIM) :: IFLDA, IPROC, ILEN,ILENB, ISENDER, JSETV, ISPEC2, ITAG,&
  & ITAGR, JFLD, JROC, JSETW, JSP, IOFF, IFIELDS  
+INTEGER(KIND=JPIM) :: JN, JM, IPOS, ISP, ISPG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -156,6 +162,19 @@ ENDIF
 
 !*     2. "IO" PROCESSORS RECEIVE DATA
 !         ----------------------------
+IF (LELAM)  THEN
+  IPOS=1
+  DO JM=0,NMSMAX
+    IDIM0GG1(JM)=IPOS
+    IPOS=IPOS+NCPL4M(JM)
+  ENDDO
+ELSE
+  IPOS=1
+  DO JM=0,NSMAX
+    IDIM0GG2(JM)=IPOS
+    IPOS=IPOS+(NSMAX+1-JM)*2
+  ENDDO
+ENDIF
 
 IF (KFLDIOL > 0) THEN ! I should receive fields
   DO JSETV=1,NPRTRV
@@ -202,8 +221,34 @@ IF (KFLDIOL > 0) THEN ! I should receive fields
       ENDDO
     ENDIF
   ENDDO
+!
+  IF (LELAM)  THEN
+    DO JFLD=1,KFLDIOL
+      ZSPEC2=0.0_JPRB   ! Tableau intermediaire pour ne pas ecraser PSPECG
+      DO JM=0,NMSMAX
+        DO JN=0,NISNAX(JM)
+          ISP=NDIM0G(JM)+4*JN
+          ISPG=IDIM0GG1(JM)+4*JN
+          ZSPEC2(ISPG:ISPG+3)=PSPECG(ISP:ISP+3,JFLD)
+        ENDDO
+      ENDDO
+      PSPECG(:,JFLD)=ZSPEC2(:)
+    ENDDO
+  ELSE
+    DO JFLD=1,KFLDIOL
+      ZSPEC2=0.0_JPRB   ! Tableau intermediaire pour ne pas ecraser PSPECG
+      DO JM=0,NSMAX
+        DO JN=JM,NSMAX
+          ISP=NDIM0G(JM)+2*(JN-JM)
+          ISPG=IDIM0GG2(JM)+2*(JN-JM)
+          ZSPEC2(ISPG)=PSPECG(ISP,JFLD)
+          ZSPEC2(ISPG+1)=PSPECG(ISP+1,JFLD)
+        ENDDO
+      ENDDO
+      PSPECG(:,JFLD)=ZSPEC2(:)
+    ENDDO
+  ENDIF
 ENDIF
-
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TRWVTOF',1,ZHOOK_HANDLE)

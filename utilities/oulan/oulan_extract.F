@@ -904,7 +904,7 @@
                       IF ( NINIT.EQ.0 )
      &                OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
      &                      POSITION='APPEND',STATUS='UNKNOWN')
-                      IF ( ZLATS.LT.0. ) ZLATSP = 0.
+!                     IF ( ZLATS.LT.0. ) ZLATSP = 0.
                       IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
                          CALL EXT_TOVSHIRS_ECH(CL_CODPRO,
      &                        INBTHIRSE,INBTHIRSP,CLTYPM,INBWAG,ZLATBN,

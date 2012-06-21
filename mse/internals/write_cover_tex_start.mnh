@@ -69,14 +69,14 @@ IF (NTEX==0) RETURN
 !
 !* writing in the file
 !
-WRITE(NTEX,*) '\documentstyle[11pt]{report}'
-WRITE(NTEX,*) '\setlength{\textwidth}{18.0cm}'
-WRITE(NTEX,*) '\setlength{\textheight}{24.cm}'
-WRITE(NTEX,*) '\hoffset=-3.5cm'
-WRITE(NTEX,*) '\voffset=-3.cm'
+WRITE(NTEX,*) '\\documentstyle[11pt]{report}'
+WRITE(NTEX,*) '\\setlength{\\textwidth}{18.0cm}'
+WRITE(NTEX,*) '\\setlength{\\textheight}{24.cm}'
+WRITE(NTEX,*) '\\hoffset=-3.5cm'
+WRITE(NTEX,*) '\\voffset=-3.cm'
 WRITE(NTEX,*) '%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%'
-WRITE(NTEX,*) '\begin{document}'
-WRITE(NTEX,*) '{\footnotesize{'
+WRITE(NTEX,*) '\\begin{document}'
+WRITE(NTEX,*) '{\\footnotesize{'
 !
 !
 !-------------------------------------------------------------------------------

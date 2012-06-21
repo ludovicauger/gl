@@ -71,7 +71,6 @@ REAL,   DIMENSION(:,:),INTENT(INOUT)  :: PFIELD   ! pgd field on grid mesh.
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
-INTEGER                                     :: JK ! loop counter on second dimension of field
 INTEGER                                     :: IL ! number of points
 INTEGER                                     :: JD ! data point index
 INTEGER                                     :: JS ! loop counter on data points

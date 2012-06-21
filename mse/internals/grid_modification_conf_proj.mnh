@@ -76,11 +76,6 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZY1      ! Y conformal coordinate of grid m
 REAL, DIMENSION(:),   ALLOCATABLE :: ZDX1     ! X grid mesh size
 REAL, DIMENSION(:),   ALLOCATABLE :: ZDY1     ! Y grid mesh size
 !
-REAL, DIMENSION(:),   ALLOCATABLE :: ZXM1     ! X coordinate of center of mesh (IIMAX1   points)
-REAL, DIMENSION(:),   ALLOCATABLE :: ZYM1     ! Y coordinate of center of mesh (IJMAX1   points)
-REAL, DIMENSION(:),   ALLOCATABLE :: ZXHAT1   ! X coordinate of left side      (IIMAX1+1 points)
-REAL, DIMENSION(:),   ALLOCATABLE :: ZYHAT1   ! Y coordinate of bottom side    (IJMAX1+1 points)
-!
 !* new grid
 INTEGER                           :: IIMAX2   ! number of points in I direction
 INTEGER                           :: IJMAX2   ! number of points in J direction
@@ -89,17 +84,10 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZY2      ! Y conformal coordinate of grid m
 REAL, DIMENSION(:),   ALLOCATABLE :: ZDX2     ! X grid mesh size
 REAL, DIMENSION(:),   ALLOCATABLE :: ZDY2     ! Y grid mesh size
 !
-REAL, DIMENSION(:),   ALLOCATABLE :: ZXHAT2   ! X coordinate of left side      (IIMAX2 points)
-REAL, DIMENSION(:),   ALLOCATABLE :: ZYHAT2   ! Y coordinate of bottom side    (IJMAX2 points)
-!
 !* other variables
 LOGICAL :: GFOUND
 REAL, DIMENSION(:), POINTER       :: ZGRID_PAR
 !
-INTEGER     :: JL            ! loop counter
-INTEGER     :: JI,JJ         ! loop controls relatively to modified grid
-INTEGER     :: JIBOX,JJBOX   ! grid mesh relatively to initial grid
-REAL        :: ZCOEF         ! ponderation coefficient for linear interpolation
 !
 !*       0.3   Declarations of namelist
 !              ------------------------

@@ -1,0 +1,590 @@
+!     ######spl
+      MODULE MODE_GRIDTYPE_GAUSS
+!     ##########################
+!
+!############################################################################
+!############################################################################
+!############################################################################
+      IMPLICIT NONE
+CONTAINS
+!############################################################################
+!############################################################################
+!############################################################################
+!     ####################################################################
+      SUBROUTINE PUT_GRIDTYPE_GAUSS(PGRID_PAR,KNLATI, PLAPO,PLOPO,PCODIL,KNLOPA, &
+                                    KL,PLAT,PLON,PLAT_XY,PLON_XY                 )
+!     ####################################################################
+!
+!!****  *PUT_GRIDTYPE_GAUSS* - routine to store in PGRID_PAR the horizontal grid
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER,                    INTENT(IN) :: KNLATI ! number of pseudo-latitudes
+REAL,                       INTENT(IN) :: PLAPO  ! latitude of the rotated pole (deg)
+REAL,                       INTENT(IN) :: PLOPO  ! logitude of the rotated pole (rad)
+REAL,                       INTENT(IN) :: PCODIL ! stretching factor
+INTEGER, DIMENSION(KNLATI), INTENT(IN) :: KNLOPA ! number of pseudo-longitudes
+!                                                ! on each pseudo-latitude circle
+!                                                ! on pseudo-northern hemisphere
+!                                                ! (starting from the rotated pole)
+INTEGER,                    INTENT(IN) :: KL     ! number of points used
+REAL,   DIMENSION(:),       INTENT(IN) :: PLAT   ! latitudes of points
+REAL,   DIMENSION(:),       INTENT(IN) :: PLON   ! longitudes of points
+REAL,   DIMENSION(:),       INTENT(IN) :: PLAT_XY! pseudo-latitudes of points
+REAL,   DIMENSION(:),       INTENT(IN) :: PLON_XY! pseudo-longitudes of points
+
+!
+REAL, DIMENSION(:), POINTER :: PGRID_PAR         ! parameters defining this grid
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+!-------------------------------------------------------------------------------
+!
+ALLOCATE(PGRID_PAR(5+KNLATI+4*KL))
+PGRID_PAR(1) = KNLATI
+PGRID_PAR(2) = PLAPO
+PGRID_PAR(3) = PLOPO
+PGRID_PAR(4) = PCODIL
+PGRID_PAR(5:4+KNLATI)= KNLOPA(:)
+PGRID_PAR(5+KNLATI) = KL
+PGRID_PAR(6+KNLATI:5+KNLATI+KL) = PLAT(:)
+PGRID_PAR(6+KNLATI+KL:5+KNLATI+2*KL) = PLON(:)
+PGRID_PAR(6+KNLATI+2*KL:5+KNLATI+3*KL) = PLAT_XY(:)
+PGRID_PAR(6+KNLATI+3*KL:5+KNLATI+4*KL) = PLON_XY(:)
+!
+!-------------------------------------------------------------------------------
+END SUBROUTINE PUT_GRIDTYPE_GAUSS
+!############################################################################
+!############################################################################
+!############################################################################
+!     ####################################################################
+      SUBROUTINE GET_GRIDTYPE_GAUSS(PGRID_PAR,KNLATI,              &
+                                    PLAPO,PLOPO,PCODIL,KNLOPA,KL,  &
+                                    PLAT,PLON,PLAT_XY,PLON_XY      )
+!     ####################################################################
+!
+!!****  *GET_GRIDTYPE_GAUSS* - routine to get from PGRID_PAR the horizontal grid
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+REAL, DIMENSION(:), INTENT(IN) :: PGRID_PAR! parameters defining this grid
+INTEGER, INTENT(OUT), OPTIONAL :: KNLATI   ! number of pseudo-latitudes
+REAL,    INTENT(OUT), OPTIONAL :: PLAPO    ! latitude of the rotated pole (deg)
+REAL,    INTENT(OUT), OPTIONAL :: PLOPO    ! logitude of the rotated pole (deg)
+REAL,    INTENT(OUT), OPTIONAL :: PCODIL   ! stretching factor
+INTEGER, DIMENSION(:), INTENT(OUT), OPTIONAL :: KNLOPA ! number of pseudo-longitudes
+!                                                     ! on each pseudo-latitude circle
+!                                                     ! on pseudo-northern hemisphere
+!                                                     ! (starting from the rotated pole)
+INTEGER, INTENT(OUT), OPTIONAL :: KL   ! number of points
+REAL, DIMENSION(:), OPTIONAL, INTENT(OUT) :: PLAT    ! latitude
+REAL, DIMENSION(:), OPTIONAL, INTENT(OUT) :: PLON    ! longitude
+REAL, DIMENSION(:), OPTIONAL, INTENT(OUT) :: PLAT_XY ! pseudo-latitude
+REAL, DIMENSION(:), OPTIONAL, INTENT(OUT) :: PLON_XY ! pseudo-longitude
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: IL
+INTEGER :: INLATI
+!-------------------------------------------------------------------------------
+IF (PRESENT(KNLATI))  KNLATI = PGRID_PAR(1)
+IF (PRESENT(PLAPO))   PLAPO  = PGRID_PAR(2)
+IF (PRESENT(PLOPO))   PLOPO  = PGRID_PAR(3)
+IF (PRESENT(PCODIL))  PCODIL = PGRID_PAR(4)
+!
+INLATI = PGRID_PAR(1)
+!
+IF (PRESENT(KNLOPA)) THEN
+  KNLOPA(:) = PGRID_PAR(5:4+INLATI)
+END IF
+!
+IL    = PGRID_PAR(5+INLATI)
+!
+IF (PRESENT(KL)) THEN
+  KL = IL
+END IF
+!
+IF (PRESENT(PLAT)) THEN
+  IF (SIZE(PLAT)/=IL) THEN
+    STOP
+  END IF
+ PLAT(:) = PGRID_PAR(6+INLATI:5+INLATI+IL)
+END IF
+!
+IF (PRESENT(PLON)) THEN
+  IF (SIZE(PLON)/=IL) THEN
+    STOP
+  END IF
+ PLON(:) = PGRID_PAR(6+INLATI+IL:5+INLATI+2*IL)
+END IF
+!
+IF (PRESENT(PLAT_XY)) THEN
+  IF (SIZE(PLAT_XY)/=IL) THEN
+    STOP
+  END IF
+ PLAT_XY(:) = PGRID_PAR(6+INLATI+2*IL:5+INLATI+3*IL)
+END IF
+!
+IF (PRESENT(PLON_XY)) THEN
+  IF (SIZE(PLON_XY)/=IL) THEN
+    STOP
+  END IF
+ PLON_XY(:) = PGRID_PAR(6+INLATI+3*IL:5+INLATI+4*IL)
+END IF
+!-------------------------------------------------------------------------------
+END SUBROUTINE GET_GRIDTYPE_GAUSS
+!############################################################################
+!############################################################################
+!############################################################################
+!     ####################################################################
+      SUBROUTINE COMP_GRIDTYPE_GAUSS(KNLATI,KNLOPA,KL,PLAT_XY,PLON_XY)
+!     ####################################################################
+!
+!!****  *COMP_GRIDTYPE_GAUSS* - computes the gaussian grid
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    10/2006
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+IMPLICIT NONE
+!
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER,                    INTENT(IN):: KNLATI! number of pseudo-latitudes
+INTEGER, DIMENSION(KNLATI), INTENT(IN):: KNLOPA! number of pseudo-longitudes
+!                                              ! on each pseudo-latitude circle
+!                                              ! on pseudo-northern hemisphere
+!                                              ! (starting from the rotated pole)
+INTEGER,                   INTENT(IN) :: KL    ! number of points used
+REAL,   DIMENSION(:),      INTENT(OUT):: PLAT_XY ! pseudo-latitudes of points  (deg)
+REAL,   DIMENSION(:),      INTENT(OUT):: PLON_XY ! pseudo-longitudes of points (deg)
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JL ! point loop counter
+INTEGER :: JX ! longitude loop counter
+INTEGER :: JY ! latitude loop counter
+REAL                      :: ZNLATI
+REAL, DIMENSION(KNLATI)   :: ZNLOPA
+!-------------------------------------------------------------------------------
+!
+ZNLATI=FLOAT(KNLATI)
+ZNLOPA=FLOAT(KNLOPA)
+!
+JL=0
+!
+!* loop on latitudes (from north pole)
+DO JY=1,KNLATI
+!* loop on longitudes (from 0°, to the east)
+  DO JX=1,KNLOPA(JY)
+    JL=JL+1
+    PLAT_XY(JL) = 90. * (1.-(-1.+2.*JY)/ZNLATI)
+    PLON_XY(JL) = 360* (JX-1) / ZNLOPA(JY)
+  END DO
+END DO
+!
+!-------------------------------------------------------------------------------
+END SUBROUTINE COMP_GRIDTYPE_GAUSS
+!############################################################################
+!############################################################################
+!############################################################################
+!     ####################################################################
+      SUBROUTINE GAUSS_GRID_LIMITS(KNLATI,KNLOPA,PXINF,PXSUP,PYINF,PYSUP)
+!     ####################################################################
+!
+!!****  *COMP_GRIDTYPE_GAUSS* - computes the gaussian grid
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    10/2006
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+!
+IMPLICIT NONE
+!
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER,                   INTENT(IN) :: KNLATI! number of pseudo-latitudes
+INTEGER, DIMENSION(KNLATI),INTENT(IN) :: KNLOPA! number of pseudo-longitudes
+!                                              ! on each pseudo-latitude circle
+!                                              ! on pseudo-northern hemisphere
+!                                              ! (starting from the rotated pole)
+REAL,   DIMENSION(:),      INTENT(OUT):: PXINF ! minimum pseudo longitude of the grid point (deg)
+REAL,   DIMENSION(:),      INTENT(OUT):: PXSUP ! maximum pseudo longitude of the grid point (deg)
+REAL,   DIMENSION(:),      INTENT(OUT):: PYINF ! minimum pseudo latitude  of the grid point (deg)
+REAL,   DIMENSION(:),      INTENT(OUT):: PYSUP ! maximum pseudo latitude  of the grid point (deg)
+!
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: JL ! point loop counter
+INTEGER :: JX ! longitude loop counter
+INTEGER :: JY ! latitude loop counter
+REAL                      :: ZNLATI
+REAL, DIMENSION(KNLATI)   :: ZNLOPA
+!-------------------------------------------------------------------------------
+!
+ZNLATI=FLOAT(KNLATI)
+ZNLOPA=FLOAT(KNLOPA)
+!
+JL=0
+!
+!* loop on latitudes (from north pole)
+DO JY=1,KNLATI
+!* loop on longitudes (from 0°, to the east)
+  DO JX=1,KNLOPA(JY)
+    JL=JL+1
+    PYSUP  (JL) = 90. * (1.-(-2.+2.*JY)/ZNLATI)
+    PYINF  (JL) = 90. * (1.-(    2.*JY)/ZNLATI)
+    PXSUP  (JL) = 360.* (JX-0.5) / ZNLOPA(JY)
+    PXINF  (JL) = 360.* (JX-1.5) / ZNLOPA(JY)
+  END DO
+END DO
+!
+!-------------------------------------------------------------------------------
+END SUBROUTINE GAUSS_GRID_LIMITS
+!############################################################################
+!############################################################################
+!############################################################################
+  !        ####################################################################
+  SUBROUTINE LATLON_GAUSS(PLAPO,PLOPO,PCODIL, &
+                            PLAT_XY,PLON_XY,PLAT,PLON)
+    !      ####################################################################
+    !
+    !!****  *LATLON_GAUSS * - Routine to compute geographical coordinates from  
+    !!                        coordinates on a transform sphere
+    !!
+    !!     PURPOSE
+    !!     -------
+    !        This routine computes the latitude and longitude of
+    !      an array given in arpege model coordinates (rotated stretched) on real
+    !      coordinates
+    !
+    !
+    !!**   METHOD
+    !!     ------
+    !!       use of rotations routines (eggmrt) and streching conformal formulae 
+    !!       to pass from transform sphere (PLAT_XY, PLON_XY) to real sphere (PLAT,PLON)
+    !!
+    !!     EXTERNAL
+    !!     --------
+    !!       None
+    !!
+    !!     REFERENCE
+    !!     ---------
+    !!         Arpege DOC "Sphere Transphormee" Chapitre 7 version du 4/6/1991
+    !!         J-D Gril for GEO_GAUSS 2005
+    !!         J-D Gril Doc for EGGANGLES routines (new EGGX) 2005          
+    !!       
+    !!     AUTHOR
+    !!     ------
+    !!      J-D Gril
+    !!
+    !!     MODIFICATION
+    !!     ------------
+    !!       Original  10/2005
+    !
+    !-------------------------------------------------------------------------------
+    !
+    !*     0.     DECLARATIONS
+    !             ------------
+    !
+    USE MODE_GEO_GAUSS,ONLY : GAUSS_RT
+    USE MODE_EGGANGLES,ONLY : LOLA, ANGLE_DOMAIN
+    !
+    IMPLICIT NONE
+    !
+    !*     0.1    Declarations of arguments and results
+    !
+    REAL,                 INTENT(IN) :: PLOPO
+    REAL,                 INTENT(IN) :: PLAPO
+    REAL,                 INTENT(IN) :: PCODIL
+    REAL, DIMENSION(:),   INTENT(IN) :: PLAT_XY,PLON_XY
+
+    REAL, DIMENSION(:),   INTENT(OUT):: PLAT,PLON    
+    !
+    !*     0.2    Declarations of local variables
+    ! 
+    TYPE(LOLA)                          :: TZPOLE
+    TYPE(LOLA), DIMENSION(SIZE(PLAT))   :: TZPTCI,TZPTCO
+    !
+    REAL :: ZPI
+    REAL :: ZDR
+    !--------------------------------------------------------------------------------
+    !
+    !*     1.     Preliminary calculations
+    !             ------------------------
+    !
+    ZPI = 4.*ATAN(1.)
+    ZDR = ZPI / 180.
+    !
+    TZPTCI(:)%LON = ANGLE_DOMAIN(PLON_XY(:),DOM='0+',UNIT='D') * ZDR
+    TZPTCI(:)%LAT = PLAT_XY(:) * ZDR
+    TZPOLE%LON    = ANGLE_DOMAIN(PLOPO,DOM='0+',UNIT='D') * ZDR
+    TZPOLE%LAT    = PLAPO * ZDR
+    !
+    !-------------------------------------------------------------------------------
+    !
+    !*     2.    Calcul
+    !            ------
+    !
+    !
+    TZPTCO(:) = ANGLE_DOMAIN(GAUSS_RT(TZPTCI(:),TZPOLE,PCODIL),DOM='0+',UNIT='R')
+    TZPTCO(:) = GAUSS_RT(TZPTCI(:),TZPOLE,PCODIL)
+    !     
+    !---------------------------------------------------------------------------------
+    !
+    !*     3.      EXIT
+    !              ----
+    !
+    !
+    PLAT(:) = TZPTCO(:)%LAT / ZDR
+    PLON(:) = TZPTCO(:)%LON / ZDR
+    WHERE (ABS(PLON(:)-360.)<1.E-4) PLON(:) = 0.
+    RETURN
+    !---------------------------------------------------------------------------------
+  END SUBROUTINE LATLON_GAUSS
+  !---------------------------------------------------------------------------------
+  !############################################################################
+  !        ####################################################################
+  SUBROUTINE XY_GAUSS(PLAPO,PLOPO,PCODIL, &
+                            PLAT,PLON,PLAT_XY,PLON_XY)
+    !      ####################################################################
+    !
+    !!****  *LATLON_GAUSS * - Routine to compute coordinates on a transform sphere
+    !!                        from geographical coordinates            
+    !!
+    !!     PURPOSE
+    !!     -------
+    !        This routine computes the latitude and longitude a real coordinates 
+    !        given array to an arpege model coordinates (rotated stretched)
+    !
+    !
+    !
+    !!**   METHOD
+    !!     ------
+    !!       use of rotations routines (eggmrt) and streching conformal formulae 
+    !!       to pass from real sphere (PLAT,PLON) transform sphere (PLAT_XY, PLON_XY)
+    !!
+    !!     EXTERNAL
+    !!     --------
+    !!       None
+    !!
+    !!     REFERENCE
+    !!     ---------
+    !!         Arpege DOC "Sphere Transphormee" Chapitre 7 version du 4/6/1991
+    !!         J-D Gril for GEO_GAUSS 2005
+    !!         J-D Gril Doc for EGGANGLES routines (new EGGX) 2005        
+    !!       
+    !!     AUTHOR
+    !!     ------
+    !!      J-D Gril
+    !!
+    !!     MODIFICATION
+    !!     ------------
+    !!       Original  10/2005
+    !
+    !-------------------------------------------------------------------------------
+    !
+    !*     0.     DECLARATIONS
+    !             ------------
+    !
+    USE MODE_GEO_GAUSS,ONLY : GAUSS_TR
+    USE MODE_EGGANGLES,ONLY : LOLA, ANGLE_DOMAIN
+    !
+    IMPLICIT NONE
+    !
+    !*     0.1    Declarations of arguments and results
+    !
+    REAL,                 INTENT(IN) :: PLOPO
+    REAL,                 INTENT(IN) :: PLAPO
+    REAL,                 INTENT(IN) :: PCODIL
+    REAL, DIMENSION(:),   INTENT(IN) :: PLAT,PLON
+
+    REAL, DIMENSION(SIZE(PLAT)),   INTENT(OUT):: PLAT_XY,PLON_XY    
+    !
+    !*     0.2    Declarations of local variables
+    ! 
+    TYPE(LOLA)                          :: TZPOLE
+    TYPE(LOLA), DIMENSION(SIZE(PLAT))   :: TZPTCI,TZPTCO
+    !
+    REAL :: ZPI
+    REAL :: ZDR
+    !--------------------------------------------------------------------------------
+    !
+    !*     1.     Preliminary calculations
+    !             ------------------------
+    !
+    ZPI = 4.*ATAN(1.)
+    ZDR = ZPI / 180.
+    !
+    TZPTCI(:)%LON = ANGLE_DOMAIN(PLON(:),DOM='0+',UNIT='D') * ZDR
+    TZPTCI(:)%LAT = PLAT(:) * ZDR
+    TZPOLE%LON    = ANGLE_DOMAIN(PLOPO,DOM='0+',UNIT='D') * ZDR
+    TZPOLE%LAT    = PLAPO * ZDR
+    !
+    !
+    !-------------------------------------------------------------------------------
+    !
+    !*     2.    Calcul
+    !            ------
+    !
+    !
+    TZPTCO(:) = ANGLE_DOMAIN(GAUSS_TR(TZPTCI(:),TZPOLE,PCODIL),DOM='0+',UNIT='R')
+    !     
+    !---------------------------------------------------------------------------------
+    !
+    !*     3.      EXIT
+    !              ----
+    !
+    !
+    PLAT_XY(:) = TZPTCO(:)%LAT / ZDR
+    PLON_XY(:) = TZPTCO(:)%LON / ZDR
+
+    WHERE (ABS(PLON_XY(:)-360.)<1.E-4) PLON_XY(:) = 0.
+    RETURN
+    !---------------------------------------------------------------------------------
+  END SUBROUTINE XY_GAUSS
+  !---------------------------------------------------------------------------------
+  !############################################################################
+  !        ####################################################################
+  SUBROUTINE MAP_FACTOR_GAUSS(PLAPO,PLOPO,PCODIL, &
+                                 PLAT,PLON,PMAP)
+    !      ####################################################################
+    !
+    !!****  *MAP_FACTOR_GAUSS * - Routine to compute map factor for points
+    !!      in real sphere coordinates
+    !!
+    !!
+    !!     PURPOSE
+    !!     -------
+    !
+    !!     REFERENCE
+    !!     ---------
+    !!         Arpege DOC "Sphere Transphormee" Chapitre 7 version du 4/6/1991
+    !!         J-D Gril for GEO_GAUSS 2005
+    !!         J-D Gril Doc for EGGANGLES routines (new EGGX) 2005        
+    !!       
+    !!     AUTHOR
+    !!     ------
+    !!      J-D Gril
+    !!
+    !!     MODIFICATION
+    !!     ------------
+    !!       Original  10/2005
+    !!
+    !-------------------------------------------------------------------------------
+    !
+    !*     0.     DECLARATIONS
+    !             ------------
+    !
+    USE MODE_EGGANGLES,ONLY : LOLA, ANGLE_DOMAIN
+    USE MODE_GEO_GAUSS,ONLY : MAP_FAC
+    !
+    IMPLICIT NONE
+    !
+    !*     0.1    Declarations of arguments and results
+    !
+    REAL,                 INTENT(IN) :: PLAPO  ! latitude of  pole
+    REAL,                 INTENT(IN) :: PLOPO  ! longitude of pole
+    REAL,                 INTENT(IN) :: PCODIL ! coefficient of dilatation
+    REAL, DIMENSION(:),   INTENT(IN) :: PLAT   ! given geographic latitudes
+    REAL, DIMENSION(:),   INTENT(IN) :: PLON   ! given geographic longitudes    
+    ! 
+    REAL, DIMENSION(SIZE(PLAT)),   INTENT(OUT):: PMAP   ! map factor
+    !
+    !*     0.2    Declarations of local variables
+    ! 
+    ! 
+    TYPE(LOLA)                          :: TZPOLE
+    TYPE(LOLA), DIMENSION(SIZE(PLAT))   :: TZPTCI
+    !
+    REAL :: ZPI
+    REAL :: ZDR
+    !-------------------------------------------------------------------------------
+    !
+    !*     1.     PRELIMINARY CALCULATION
+    !             -----------------------
+    !
+    ZPI = 4.*ATAN(1.)
+    ZDR = ZPI / 180.
+    !
+    TZPTCI(:)%LON = ANGLE_DOMAIN(PLON(:),DOM='0+',UNIT='D') * ZDR
+    TZPTCI(:)%LAT = PLAT(:) * ZDR
+    TZPOLE%LON    = ANGLE_DOMAIN(PLOPO,DOM='0+',UNIT='D') * ZDR
+    TZPOLE%LAT    = PLAPO * ZDR
+    !    
+    !-------------------------------------------------------------------------------
+    !
+    !*     2.    Calcul
+    !            ------
+    !
+    PMAP(:) = MAP_FAC(TZPOLE,PCODIL,TZPTCI)
+    !
+    !-------------------------------------------------------------------------------
+  END SUBROUTINE MAP_FACTOR_GAUSS
+  !-------------------------------------------------------------------------------
+  !############################################################################
+!############################################################################
+!############################################################################
+!############################################################################
+
+END MODULE MODE_GRIDTYPE_GAUSS

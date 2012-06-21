@@ -48,13 +48,13 @@ SUBROUTINE GPHLUVAD(&
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   08-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
 !   21-Mar-2006 K. Yessad  debugging, rewrite according to the TL code.
+!   07-Mar-2007 K. Yessad  Remove LVERAVE_HLUV.
 ! End Modifications
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMDYN   , ONLY : LVERAVE_HLUV
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 !     ------------------------------------------------------------------
@@ -109,67 +109,21 @@ Z23=2.0_JPRB/3.0_JPRB
 
 !     ------------------------------------------------------------------
 
-!*    3. Bottom half levels: wind
+!*    3. Surface.
 
-!* NFLEVG:
 DO JROF=KSTART,KPROF
   PVT0(JROF,NFLEVG)=PVT0(JROF,NFLEVG)+PLHV0(JROF,NFLEVG)
   PUT0(JROF,NFLEVG)=PUT0(JROF,NFLEVG)+PLHU0(JROF,NFLEVG)
 ENDDO
 
-IF (LVERAVE_HLUV) THEN
-
-  DO JROF=KSTART,KPROF
-
-    !* NFLEVG-1:
-    PVT0(JROF,NFLEVG)=PVT0(JROF,NFLEVG)+PLHV0(JROF,NFLEVG-1)
-    PUT0(JROF,NFLEVG)=PUT0(JROF,NFLEVG)+PLHU0(JROF,NFLEVG-1)
-    PLHV0(JROF,NFLEVG-1)=PLHV0(JROF,NFLEVG-1)+Z23*PLHV0(JROF,NFLEVG-2)
-    PLHU0(JROF,NFLEVG-1)=PLHU0(JROF,NFLEVG-1)+Z23*PLHU0(JROF,NFLEVG-2)
-
-    !* NFLEVG-2:
-    PLHV0(JROF,NFLEVG-2)=PLHV0(JROF,NFLEVG-2)&
-     & +Z13*(PLHV0(JROF,NFLEVG-2)+PLHV0(JROF,NFLEVG-3))
-    PLHU0(JROF,NFLEVG-2)=PLHU0(JROF,NFLEVG-2)&
-     & +Z13*(PLHU0(JROF,NFLEVG-2)+PLHU0(JROF,NFLEVG-3))
-
-    !* NFLEVG-3:
-    PLHV0(JROF,NFLEVG-3)=PLHV0(JROF,NFLEVG-3)+Z23*PLHV0(JROF,NFLEVG-3)
-    PLHU0(JROF,NFLEVG-3)=PLHU0(JROF,NFLEVG-3)+Z23*PLHU0(JROF,NFLEVG-3)
-  ENDDO
-
-ENDIF
-
 !     ------------------------------------------------------------------
 
-!*    2. Top half levels: wind
+!*    2. Top.
 
-!* 0:
 DO JROF=KSTART,KPROF
   PVT0(JROF,1)=PVT0(JROF,1)+PLHV0(JROF,0)
   PUT0(JROF,1)=PUT0(JROF,1)+PLHU0(JROF,0)
 ENDDO
-
-IF (LVERAVE_HLUV) THEN
-
-  DO JROF=KSTART,KPROF
-
-    !* 1:
-    PVT0(JROF,1)=PVT0(JROF,1)+PLHV0(JROF,1)
-    PUT0(JROF,1)=PUT0(JROF,1)+PLHU0(JROF,1)
-    PLHV0(JROF,1)=PLHV0(JROF,1)+Z23*PLHV0(JROF,2)
-    PLHU0(JROF,1)=PLHU0(JROF,1)+Z23*PLHU0(JROF,2)
-
-    !* 2:
-    PLHV0(JROF,2)=PLHV0(JROF,2)+Z13*(PLHV0(JROF,2)+PLHV0(JROF,3))
-    PLHU0(JROF,2)=PLHU0(JROF,2)+Z13*(PLHU0(JROF,2)+PLHU0(JROF,3))
-
-    !* 3:
-    PLHV0(JROF,3)=PLHV0(JROF,3)+Z23*PLHV0(JROF,3)
-    PLHU0(JROF,3)=PLHU0(JROF,3)+Z23*PLHU0(JROF,3)
-  ENDDO
-
-ENDIF
 
 !     ------------------------------------------------------------------
 

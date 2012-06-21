@@ -8,7 +8,7 @@ USE YOMTAG   , ONLY : MTAGLM   ,&
  & MTAGSPNO ,MTAGSLAG ,MTAGTIDE ,&
  & MTAGRAD  ,MTAGRCBDY,MTAGRCLB ,MTAGRCLBI,&
  & MTAGPART ,MTAGDISTSP,&
- & MTAGDISTGP,MTAGMN   ,MTAGNM   ,&
+ & MTAGDISTGP,MTAGDISTGP_DEP,MTAGMN   ,MTAGNM   ,&
  & MTAGCAIN ,MTAGCOST ,MTAGGSUM ,MTAGGLOBSI,&
  & MTAGGLOBSR,MTAGOBSEQ,MTAGOBSEQAD,MTAGFCE  ,&
  & MTAGBDY  ,MTAGDDHRES,MTAGSIG  ,MTAGBRPR ,&
@@ -56,6 +56,8 @@ USE YOMTAG   , ONLY : MTAGLM   ,&
 !        Modified 00-09-01 by D. Dent  : tags restricted to less than 32767
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        K.Yessad      27-02-2007  Add MTAGDISTGP_DEP.
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -176,6 +178,7 @@ mtagdistsp = 10000
 ! Distribution of real grid point data
 
 mtagdistgp = 11000
+mtagdistgp_dep = 12000
 
 ! Building up of global observation tables (in MKGLOBSTAB)
 

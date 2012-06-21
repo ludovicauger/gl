@@ -547,6 +547,10 @@ CREATE TABLE atovs AS (
   iterno_conv_1dvar pk1int,             // 1D VAR NO. OF ITER. FOR CONVERGENCE
   failure_1dvar pk1int,                 // 1D VAR FAILURE INDICATOR
   landsea_obs pk1int,                   //  land/sea surface from obs report
+  mwemis_atlas[4] pk9real,              //  microwave emiss. from atlas under construction mean/std  - mean/std
+  mwemis_sat[2] pk9real,                //  microwave emissivity from satellite tbs  new/old
+  mwskin[2] pk9real,                    //  microwave skin temperature  new/old
+  mwatmo_trans pk9real,                 //  atmospheric transmissivity
 #endif //* ECMA *//
 #ifdef CCMA
   scanline pk1int,                      // SCAN LINE NUMBER                   
@@ -575,11 +579,11 @@ CREATE TABLE atovs_pred AS (
 
 #ifdef ECMA
 CREATE TABLE scatt AS (
-  track pk1int,                         // SATELLITE TRACK
-  cellno pk1int,                        // CELL NO.
-  prodflag pk1int,                      // PRODUCT FLAG
-  uwi_esa[2] pk1int,                    // UWI ESA FLAG (2 x actually 12 bit words)
-  scatt_body @LINK,  
+  cellno pk1int,                        // WAVE-VECTOR CELL NO.
+  nretr_amb pk1int,                     // NUMBER OF RETRIEVED AMBIGUITIES
+  prodflag pk1int,                      // ECMWF PRODUCT FLAG
+  wvc_qf pk1int,                        // ORIGINAL WIND VECTOR CELL QUALITY FLAG
+  scatt_body @LINK,
 );
 #endif //* ECMA *//
 
@@ -741,11 +745,16 @@ CREATE TABLE scatt_body AS (
   azimuth pk9real,                      // BEAM AZIMUTH ANGLE
   incidence pk9real,                    // BEAM INCIDENCE ANGLE
   Kp pk9real,                           // Kp (INSTRUMENT NOISE; Antenna Noise)
-  invresid[2] pk9real,  
-  dirskill pk9real,                     // DIRECTIONAL SKILL  
+  invresid pk9real,                     // WIND-INVERSION RESIDUAL
+  dirskill pk9real,                     // DIRECTIONAL SKILL
   mpc pk1int,                           // MISSING PACKET COUNTER
-  wvc_qf pk1int,                        // WIND VECTOR CELL QUALITY FLAG
-  nretr_amb pk1int,                     // NUMBER OF RETRIEVED AMBIGUITIES
+  Kp_qf pk1int,                         // ASCAT Kp QUALITY FLAG
+  sigma0_qf pk1int,                     // SIGMA 0 USABILITY FLAG
+  sigma0_sm pk9real,                    // EFFECTIVE SIGMA0 FOR SOIL MOISTURE
+  soilmoist_sd pk9real,                 // SOIL MOISTURE STD ERROR
+  soilmoist_cf  pk1int,                 // SOIL MOISTURE CORRECTION FLAG
+  soilmoist_pf  pk1int,                 // SOIL MOISTURE PROCESSING FLAG
+  land_fraction pk9real,                // ASCAT LAND FRACTION
 );
 #endif //* ECMA *//
 

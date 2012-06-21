@@ -223,10 +223,28 @@
 !  Saisie de la locomotive
 
         IOTP = NSYNOP
-        ZLAT = Z_DONNEES(12,JO)
-        ZLON = Z_DONNEES(13,JO)
-        WRITE (CLLAT(2:11),'(F10.5)') ZLAT
-        WRITE (CLLON(2:11),'(F10.5)') ZLON
+
+!   rejet de l'observation si coordonnees erronees
+
+	IF (Z_DONNEES(12,JO).LT.-90. .OR. Z_DONNEES(12,JO).GT.90. .OR.
+     &	   Z_DONNEES(13,JO).LT.-180. .OR. Z_DONNEES(13,JO).GT.180.) THEN
+           CYCLE OBS_BCLE
+	ELSE
+           ZLAT = Z_DONNEES(12,JO)
+           ZLON = Z_DONNEES(13,JO)
+           WRITE (CLLAT(2:11),'(F10.5)') ZLAT
+           WRITE (CLLON(2:11),'(F10.5)') ZLON
+	ENDIF
+
+!   rejet de l'observation si altitude erronee
+
+        IF ( Z_DONNEES(14,JO).EQ.RABSI ) THEN
+	   CYCLE OBS_BCLE
+	ELSE
+	   ZALT = Z_DONNEES(14,JO)
+	ENDIF
+	
+	
         IOCH    = 0
         ITYPSTA = 3
 
@@ -238,6 +256,11 @@
         IF (NINT(Z_DONNEES(25,JO)).NE.90) CYCLE OBS_BCLE
 
         CALL OULAN_CAROBS(IOTP,CDTYPM,ITYPSTA,I_BLACK,IZERO,ZLAT,IOCH)
+
+        IF (Z_DONNEES(7,JO).EQ.RABSI .OR. Z_DONNEES(8,JO).EQ.RABSI .OR.
+     &     Z_DONNEES(9,JO).EQ.RABSI .OR. Z_DONNEES(10,JO).EQ.RABSI .OR.
+     &     Z_DONNEES(11,JO).EQ.RABSI) CYCLE OBS_BCLE
+     
         IDAT = NINT( Z_DONNEES( 7,JO) ) * 10000  +
      &         NINT( Z_DONNEES( 8,JO) ) * 100    +
      &         NINT( Z_DONNEES( 9,JO) )
@@ -248,16 +271,26 @@
           IVALCL = NINT( Z_DONNEES(1,JO) )
           INOCL  = IVALCL / 1000
           ILNCL  = MOD( IVALCL , 1000 )
-          IF ( ILNCL.GE.8 ) THEN
-            CLINDIC(3:10) = CL_DONNEES(INOCL,JO)(1:8)
+          IPOSTIR = INDEX(CL_DONNEES(INOCL,JO),"-")
+          IF (ILNCL.LE.9 .AND. IPOSTIR .GT. 1) THEN
+            IPOSTIR = INDEX(CL_DONNEES(INOCL,JO),"-")
+            CLINDIC(3:2+IPOSTIR-1)=CL_DONNEES(INOCL,JO)(1:IPOSTIR-1)
+            CLINDIC(2+IPOSTIR:ILNCL+1)=CL_DONNEES(INOCL,JO)
+     &                                           (IPOSTIR+1:ILNCL)
           ELSE
-            CLINDIC(3:2+ILNCL) = CL_DONNEES(INOCL,JO)(1:ILNCL)
+            CLINDIC(3:10) = CL_DONNEES(INOCL,JO)(1:8)
+            write (NULOUT,*) "indic. ",CL_DONNEES(INOCL,JO)(1:ILNCL),
+     &                       " incorrect."  
           ENDIF
+!         IF ( ILNCL.GE.8 ) THEN
+!           CLINDIC(3:10) = CL_DONNEES(INOCL,JO)(1:8)
+!         ELSE
+!           CLINDIC(3:2+ILNCL) = CL_DONNEES(INOCL,JO)(1:ILNCL)
+!         ENDIF
 	ELSE
 	  CYCLE OBS_BCLE
         ENDIF
 
-        IF ( Z_DONNEES(14,JO).NE.RABSI ) ZALT = Z_DONNEES(14,JO)
 
         IRFL = ICQALT*10000 + ICQETM*1000 + ICQDAT*100 + ICQLON*10 +
      &         ICQLAT

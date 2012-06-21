@@ -78,6 +78,7 @@ SUBROUTINE AROEND_BUDGET(    LDFLUX, LDWARM, &
 !     Modifications.
 !     --------------
 !        Original :    05-04-28
+!        2007-03-16 T:Kovacic Corrected calcualtion of fluxes
 !
 !     ------------------------------------------------------------------
 
@@ -309,9 +310,8 @@ IF (LBU_ENABLE) THEN
           DO JPROC=4,NBUPROCNBR(JBUDG)
             DO JJ= 1, ILEV
               DO JI= KIDIA, KFDIA
-                ZBURU(JI,JJ,JPROC)= &
-                &  ZBURU(JI,JJ,JPROC)*ZRGDP(JI,JJ) &
-                &  - ZBURU  (JI,JJ-1,JPROC)
+                ZBURU(JI,JJ,JPROC)= ZBURU  (JI,JJ-1,JPROC)&
+                &  - ZBURU(JI,JJ,JPROC)*ZRGDP(JI,JJ)
               ENDDO
             ENDDO
           ENDDO
@@ -319,9 +319,8 @@ IF (LBU_ENABLE) THEN
           DO JPROC=4,NBUPROCNBR(JBUDG)
             DO JJ= 1, ILEV
               DO JI= KIDIA, KFDIA
-                ZBURV(JI,JJ,JPROC)= &
-                &  ZBURV(JI,JJ,JPROC)*ZRGDP(JI,JJ) &
-                &  - ZBURV  (JI,JJ-1,JPROC)
+                ZBURV(JI,JJ,JPROC)= ZBURV  (JI,JJ-1,JPROC)&
+                &  - ZBURV(JI,JJ,JPROC)*ZRGDP(JI,JJ)
               ENDDO
             ENDDO
           ENDDO
@@ -329,9 +328,8 @@ IF (LBU_ENABLE) THEN
           DO JPROC=4,NBUPROCNBR(JBUDG)
             DO JJ= 1, ILEV
               DO JI= KIDIA, KFDIA
-                ZBURW(JI,JJ,JPROC)= &
-                &  ZBURW(JI,JJ,JPROC)*ZRGDP(JI,JJ) &
-                &  - ZBURW  (JI,JJ-1,JPROC)
+                ZBURW(JI,JJ,JPROC)= ZBURW  (JI,JJ-1,JPROC)&
+                &  - ZBURW(JI,JJ,JPROC)*ZRGDP(JI,JJ)
               ENDDO
             ENDDO
           ENDDO
@@ -339,9 +337,8 @@ IF (LBU_ENABLE) THEN
           DO JPROC=4,NBUPROCNBR(JBUDG)
             DO JJ= 1, ILEV
               DO JI= KIDIA, KFDIA
-                ZBURTH(JI,JJ,JPROC)= &
-                &  ZBURTH(JI,JJ,JPROC)*ZRGDP(JI,JJ) &
-                &  - ZBURTH  (JI,JJ-1,JPROC)
+                ZBURTH(JI,JJ,JPROC)= ZBURTH  (JI,JJ-1,JPROC)&
+                &  - ZBURTH(JI,JJ,JPROC)*ZRGDP(JI,JJ)
               ENDDO
             ENDDO
           ENDDO
@@ -349,9 +346,8 @@ IF (LBU_ENABLE) THEN
           DO JPROC=4,NBUPROCNBR(JBUDG)
             DO JJ= 1, ILEV
               DO JI= KIDIA, KFDIA
-                ZBURTKE(JI,JJ,JPROC)= &
-                &  ZBURTKE(JI,JJ,JPROC)*ZRGDP(JI,JJ) &
-                &  - ZBURTKE  (JI,JJ-1,JPROC)
+                ZBURTKE(JI,JJ,JPROC)= ZBURTKE  (JI,JJ-1,JPROC)&
+                &  - ZBURTKE(JI,JJ,JPROC)*ZRGDP(JI,JJ)
               ENDDO
             ENDDO
           ENDDO
@@ -359,9 +355,8 @@ IF (LBU_ENABLE) THEN
           DO JPROC=4,NBUPROCNBR(JBUDG)
             DO JJ= 1, ILEV
               DO JI= KIDIA, KFDIA
-                ZBURRV(JI,JJ,JPROC)= &
-                &  ZBURRV(JI,JJ,JPROC)*ZRGDP(JI,JJ) &
-                &  - ZBURRV  (JI,JJ-1,JPROC)
+                ZBURRV(JI,JJ,JPROC)= ZBURRV  (JI,JJ-1,JPROC)&
+                &  - ZBURRV(JI,JJ,JPROC)*ZRGDP(JI,JJ)
               ENDDO
             ENDDO
           ENDDO
@@ -369,9 +364,8 @@ IF (LBU_ENABLE) THEN
           DO JPROC=4,NBUPROCNBR(JBUDG)
             DO JJ= 1, ILEV
               DO JI= KIDIA, KFDIA
-                ZBURRC(JI,JJ,JPROC)= &
-                &  ZBURRC(JI,JJ,JPROC)*ZRGDP(JI,JJ) &
-                &  - ZBURRC  (JI,JJ-1,JPROC)
+                ZBURRC(JI,JJ,JPROC)= ZBURRC  (JI,JJ-1,JPROC)&
+                &  - ZBURRC(JI,JJ,JPROC)*ZRGDP(JI,JJ)
               ENDDO
             ENDDO
           ENDDO
@@ -379,9 +373,8 @@ IF (LBU_ENABLE) THEN
           DO JPROC=4,NBUPROCNBR(JBUDG)
             DO JJ= 1, ILEV
               DO JI= KIDIA, KFDIA
-                ZBURRR(JI,JJ,JPROC)= &
-                &  ZBURRR(JI,JJ,JPROC)*ZRGDP(JI,JJ) &
-                &  - ZBURRR  (JI,JJ-1,JPROC)
+                ZBURRR(JI,JJ,JPROC)= ZBURRR  (JI,JJ-1,JPROC)&
+                &  - ZBURRR(JI,JJ,JPROC)*ZRGDP(JI,JJ)
               ENDDO
             ENDDO
           ENDDO
@@ -389,9 +382,8 @@ IF (LBU_ENABLE) THEN
           DO JPROC=4,NBUPROCNBR(JBUDG)
             DO JJ= 1, ILEV
               DO JI= KIDIA, KFDIA
-                ZBURRI(JI,JJ,JPROC)= &
-                &  ZBURRI(JI,JJ,JPROC)*ZRGDP(JI,JJ) &
-                &  - ZBURRI  (JI,JJ-1,JPROC)
+                ZBURRI(JI,JJ,JPROC)= ZBURRI  (JI,JJ-1,JPROC)&
+                &  - ZBURRI(JI,JJ,JPROC)*ZRGDP(JI,JJ)
               ENDDO
             ENDDO
           ENDDO
@@ -399,9 +391,8 @@ IF (LBU_ENABLE) THEN
           DO JPROC=4,NBUPROCNBR(JBUDG)
             DO JJ= 1, ILEV
               DO JI= KIDIA, KFDIA
-                ZBURRS(JI,JJ,JPROC)= &
-                &  ZBURRS(JI,JJ,JPROC)*ZRGDP(JI,JJ) &
-                &  - ZBURRS  (JI,JJ-1,JPROC)
+                ZBURRS(JI,JJ,JPROC)= ZBURRS  (JI,JJ-1,JPROC)&
+                &  - ZBURRS(JI,JJ,JPROC)*ZRGDP(JI,JJ)
               ENDDO
             ENDDO
           ENDDO
@@ -409,9 +400,8 @@ IF (LBU_ENABLE) THEN
           DO JPROC=4,NBUPROCNBR(JBUDG)
             DO JJ= 1, ILEV
               DO JI= KIDIA, KFDIA
-                ZBURRG(JI,JJ,JPROC)= &
-                &  ZBURRG(JI,JJ,JPROC)*ZRGDP(JI,JJ) &
-                &  - ZBURRG  (JI,JJ-1,JPROC)
+                ZBURRG(JI,JJ,JPROC)= ZBURRG  (JI,JJ-1,JPROC)&
+                &  - ZBURRG(JI,JJ,JPROC)*ZRGDP(JI,JJ)
               ENDDO
             ENDDO
           ENDDO

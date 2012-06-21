@@ -1,3 +1,5 @@
+! Library:phys $Id: hlnocondcv.F90 5126 2007-05-11 16:21:54Z towil $
+!
 !options xopt(noeval)
  subroutine hlnocondcv(                                     &
 !    integers and logicals  
@@ -38,50 +40,45 @@
 !     --------------
 !     First version for ALADIN/ARPEGE: 2004-0830
 !     ==============================================================
-!
+
 !     1. Declarations. 
 !     ==============================================================
+
 !     1.1 MODULES USED.
-!
+
 use parkind1  ,only : jpim,    jprb
 use yomhook   ,only : lhook,   dr_hook
-!
+
 !     1.2 OTHER DECLARATIONS 
-!     
-      implicit none                                                           
-!                                                                             
+     
+implicit none
+
 integer(kind=jpim),intent(in)     ::  kcall
 integer(kind=jpim),intent(in)     ::  knhor
 integer(kind=jpim),intent(in)     ::  knlev 
 integer(kind=jpim),intent(in)     ::  kstart
 integer(kind=jpim),intent(in)     ::  kstop
-!
+
 integer(kind=jpim),intent(inout)  ::  klabcv(knhor,knlev)
 integer(kind=jpim),intent(inout)  ::  klabc(knhor,knlev)
 integer(kind=jpim),intent(inout)  ::  klab(knhor,knlev)
-!
+
 integer(kind=jpim)                ::  jl, jk
-!
+
 real(kind=jprb)                   ::  zhook_handle 
-!
+
 if(lhook) call dr_hook('hlnocondcv',0,zhook_handle)
-!    ==============================================================
-!     1. Iniitalize arrays for use in other condensation 
-!        routines. 
-!     --------------------------------------------------------------
-! cbhs050308-b
-!     PRINT *, ' HLNOCONDCV was used' 
-! cbhs050308-e 
-!
-      do jk=1,knlev
-        do jl=kstart,kstop
-!        
-          klabcv(jl,jk)=4
-          klabc(jl,jk)=1
-          klab(jl,jk)=1
-        enddo 
-      enddo 
-!
-!     ==============================================================
+	
+! 1. Initialize arrays for use in other condensation routines
+
+do jk=1,knlev
+   do jl=kstart,kstop
+      klabcv(jl,jk)=4
+      klabc(jl,jk)=1
+      klab(jl,jk)=1
+   enddo
+enddo
+
 if (lhook) call dr_hook('hlnocondcv',1,zhook_handle)
+
 end subroutine hlnocondcv

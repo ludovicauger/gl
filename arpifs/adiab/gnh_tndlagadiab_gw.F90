@@ -9,12 +9,6 @@ SUBROUTINE GNH_TNDLAGADIAB_GW( &
  & PTNDGWH,PDBBC &
  & )  
 
-USE YOMCST   , ONLY : RG
-USE YOMCVER  , ONLY : LVERTFE
-USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-
-#ifdef DOC
 !**** *GNH_TNDLAGADIAB_GW* - Computation of the adiabatic contribution of
 !                            [D (gw) / Dt] in the NH model.
 
@@ -90,7 +84,14 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 !     --------------
 !        Original : 08-Dec-2004
 !     ------------------------------------------------------------------
-#endif
+
+USE YOMCST   , ONLY : RG
+USE YOMDYNA  , ONLY : LGWADV
+USE YOMCVER  , ONLY : LVERTFE
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -163,15 +164,17 @@ ENDDO
 !*       2.    COMPUTATION OF [D [gw]_surf / Dt]_adiab
 !              ---------------------------------------
 
-DO JROF=KSTART,KPROF
-  ZJACOB=POROGLL(JROF)*PUS(JROF)*PUS(JROF) &
-   & + POROGMM(JROF)*PVS(JROF)*PVS(JROF) &
-   & + 2.0_JPRB*POROGLM(JROF)*PUS(JROF)*PVS(JROF)
-  ZACUGF=PTNDUS(JROF)*POROGL(JROF)
-  ZACVGF=PTNDVS(JROF)*POROGM(JROF)
-  PTNDGWH(JROF,KFLEV)=ZACUGF+ZACVGF+ZJACOB
-  PDBBC(JROF)=-ZACUGF-ZACVGF-ZJACOB
-ENDDO
+IF (.NOT.LGWADV) THEN
+  DO JROF=KSTART,KPROF
+    ZJACOB=POROGLL(JROF)*PUS(JROF)*PUS(JROF) &
+     & + POROGMM(JROF)*PVS(JROF)*PVS(JROF) &
+     & + 2.0_JPRB*POROGLM(JROF)*PUS(JROF)*PVS(JROF)
+    ZACUGF=PTNDUS(JROF)*POROGL(JROF)
+    ZACVGF=PTNDVS(JROF)*POROGM(JROF)
+    PTNDGWH(JROF,KFLEV)=ZACUGF+ZACVGF+ZJACOB
+    PDBBC(JROF)=-ZACUGF-ZACVGF-ZJACOB
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 

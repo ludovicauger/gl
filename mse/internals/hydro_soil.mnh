@@ -59,6 +59,10 @@
 !!                  15/03/99 A. Boone soil ice modification: advance
 !!                           soil ice and liquid water, do budget checks
 !!                  25/01/00 A. Boone : fully implicit method for WG2, WG3
+!!                  05/03/07 A. Boone : changed drainage diagnostic computation for
+!!                                      single bulk-soil option...i.e. for
+!!                                      cases when HISBA=2-L or d2>=d3 (HISBA=3-L)
+!!                                      for tighter water budget closure 
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -245,7 +249,7 @@ PWG1(:) = (PWG1(:) - PTSTEP * (PC1(:) * (ZEG(:) - PPG(:)) / XRHOLW    &
 IF (HISBA=='2-L') THEN
 ! 
 !
-  PWG2(:) = ZWG2M(:) - PTSTEP*(ZEG(:) + ZETR(:) - PPG(:))   &
+   PWG2(:) = ZWG2M(:) - PTSTEP*(ZEG(:) + ZETR(:) - PPG(:))   &
               / (PD_G2(:) * XRHOLW)
 !
 ELSE
@@ -348,13 +352,16 @@ IF (HISBA=='2-L') THEN
 !
   ZWDRAIN(:)   = PWDRAIN(:) * MAX(0.0, MIN(ZWFC(:),PWG2(:))-XWGMIN)/(ZWFC(:)-XWGMIN)
 
-  ZDRAIN2(:) = -MAX( MIN(ZWDRAIN(:),PWG2(:)) , PWG2(:)-ZWFC(:) )*PC3(:)    &
+  ZDRAIN2(:) =  MAX( MIN(ZWDRAIN(:),PWG2(:)) , PWG2(:)-ZWFC(:) )*PC3(:)    &
                / (PD_G2(:)*XDAY) * PTSTEP
 !
 !                                      the deep-soil volumetric water content w2
 !                                      is modified consequently
 !
-  PWG2(:) = PWG2(:)  +  ZDRAIN2(:)
+  PWG2(:)    = PWG2(:) - ZDRAIN2(:)
+
+  PDRAIN(:)  = ZDRAIN2(:)*PD_G2(:)*XRHOLW/PTSTEP  ! Final output units: kg m-2 s-1
+
 !
 !
 !*       6.2    '3-L' ISBA version (with only 2 active layers)
@@ -367,29 +374,16 @@ ELSE
   WHERE (PD_G2(:) >= PD_G3(:))
     ZWDRAIN(:) = PWDRAIN(:) * MAX(0.0, MIN(ZWFC(:),PWG2(:))-XWGMIN)/(ZWFC(:)-XWGMIN)
 
-    ZDRAIN2(:) = -MAX( MIN(ZWDRAIN(:),PWG2(:)) , PWG2(:)-ZWFC(:) )*PC3(:)    &
+    ZDRAIN2(:) = MAX( MIN(ZWDRAIN(:),PWG2(:)) , PWG2(:)-ZWFC(:) )*PC3(:)    &
                  / (PD_G2(:)*XDAY) * PTSTEP
 
-    PWG2(:) = PWG2(:)  +  ZDRAIN2(:)
-    PWG3(:) = PWG2(:)
+    PWG2(:)    = PWG2(:) -  ZDRAIN2(:)
+    PWG3(:)    = PWG2(:)
+
+    PDRAIN(:)  = ZDRAIN2(:)*PD_G2(:)*XRHOLW/PTSTEP  ! Final output units: kg m-2 s-1
   END WHERE
 !
 END IF
-!
-!*       6.3    total drainage computation
-!               --------------------------
-!               Because the bulk-soil method (2-L) uses a mixed implicit-explicit
-!               time integration, drainage is computed as a residual of the water balance
-!               at each time step.
-!
-WHERE (PD_G2(:) >= PD_G3(:))
-!
-   PDRAIN(:) = - XRHOLW * PD_G2(:) * (PWG2(:) - ZWG2M(:)) / PTSTEP &
-               - ZEG(:) - ZETR(:) + PPG(:)
-!
-   PDRAIN(:) = MAX(0.0, PDRAIN(:))
-!
-END WHERE
 !
 !-------------------------------------------------------------------------------
 !

@@ -170,13 +170,12 @@ SUBROUTINE ELARMESTL(KASLB1,KPROMA,KSTART,KPROF,&
 !          PDVER5  - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTW5 - Vertical cubic interpolation weights.
-!  Since TL of POUT is also zero, it is not coded. It should not be anyway
-!        forgotten.
 !          POUT5   -  equal to zero if O inside the computational domain,
 !                     otherwise contains:
 !                     +1 increment if O is out of the C+I zone in x direction,
 !                     +2 increment if O is out of the C+I zone in y direction,
 !                     +4 increment if O is bellow or above the model atmosphere.
+!          (As derivatives of POUT are zero, its TL/AD is not coded.)
 ! -----------------------------------------------------------------------
 
 !        INPUT-TEST:
@@ -213,8 +212,7 @@ SUBROUTINE ELARMESTL(KASLB1,KPROMA,KSTART,KPROF,&
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
 USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
-USE YOMGEM    , ONLY : VBH
-USE YOMCT0    , ONLY : NCONF    ,LPC_NESC
+USE YOMCT0    , ONLY : LPC_NESC
 
 !     ------------------------------------------------------------------
 
@@ -426,7 +424,7 @@ DO JITER=1,KITER
           ZTXO=0.0_JPRB
         ENDIF
         IF (MOD(REAL(INT(POUT5(JROF,JLEV,1)/2.0_JPRB,JPIM),JPRB),2.0_JPRB) &
-	  & == 1.0_JPRB) THEN
+         & == 1.0_JPRB) THEN
           ZTYO=0.0_JPRB
         ENDIF
 
@@ -491,7 +489,7 @@ DO JITER=1,KITER
           ZTXO=0.0_JPRB
         ENDIF
         IF (MOD(REAL(INT(POUT5(JROF,JLEV,JITER)/2.0_JPRB,JPIM),JPRB), &
-	  & 2.0_JPRB) == 1.0_JPRB) THEN
+         & 2.0_JPRB) == 1.0_JPRB) THEN
           ZTYO=0.0_JPRB
         ENDIF
 

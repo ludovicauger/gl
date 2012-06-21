@@ -1,3 +1,5 @@
+! Library:phys $Id: hlcldia.F90 5126 2007-05-11 16:21:54Z towil $
+!
 !options xopt(noeval)
 subroutine hlcldia (                             &
 !     scalars and logicals 
@@ -33,27 +35,27 @@ subroutine hlcldia (                             &
 !
 !     ======================================================
 !     1. DECLARATIONS.
-! 
+ 
 !     1.1 MODULES USED:
-!
+
 use parkind1  ,only : jpim, jprb
 use yomhook   ,only : lhook, dr_hook
-!
+
 !     1.2 OTHER DECLARATIONS:
-!     
-      implicit none                                                           
-!                                                                             
+     
+implicit none
+
 ! Scalars 
-!
+
 integer(kind=jpim),intent(in)    ::  kcall    ! mode of call 
 integer(kind=jpim),intent(in)    ::  knhor    ! hor. loop dimension
 integer(kind=jpim),intent(in)    ::  knlev    ! number of vert. lev.
 integer(kind=jpim),intent(in)    ::  kstart   ! start index of loops
 integer(kind=jpim),intent(in)    ::  kstop    ! end index of loops 
 integer(kind=jpim),intent(in)    ::  kstep    ! step no. in forecast
-!
+
 ! Diagnostic variables 
-!
+
 real(kind=jprb),   intent(in)    ::  ptotcov(knhor,knlev)
 !                                    fractional cloud cover
 real(kind=jprb),   intent(in)    ::  pf(knhor,knlev)
@@ -65,10 +67,9 @@ real(kind=jprb),   intent(inout) ::  pclcm(knhor)
 real(kind=jprb),   intent(inout) ::  pclcl(knhor)
 real(kind=jprb),   intent(inout) ::  pclct(knhor)
 character(len=7)  ,intent(in)    ::  cdlock
-! 
-!========================================================================
-!     Other declarations  
-!
+ 
+! Other declarations  
+
 real(kind=jprb)      ::   zllow(knhor)
 real(kind=jprb)      ::   zsighig
 real(kind=jprb)      ::   zsigmed
@@ -78,9 +79,8 @@ real(kind=jprb)      ::   zhig
 real(kind=jprb)      ::   zmed
 real(kind=jprb)      ::   zlow
 real(kind=jprb)      ::   zvlow
-
 real(kind=jprb)      ::   zhook_handle
-!
+
 integer(kind=jpim)   ::   ikhig(knhor)
 integer(kind=jpim)   ::   ikmed(knhor)
 integer(kind=jpim)   ::   iklow(knhor)
@@ -90,19 +90,18 @@ integer(kind=jpim)   ::   indexm(knhor)
 integer(kind=jpim)   ::   indexl(knhor)
 integer(kind=jpim)   ::   indexvl(knhor)
 
-
 integer(kind=jpim)   ::   jl,  jk
-!
-if (lhook) call dr_hook('hlcldia',0,zhook_handle)
-! 
-!     ===================================================================   
+
+     if (lhook) call dr_hook('hlcldia',0,zhook_handle)
+ 
+!     ===================================================================
 !     1.  Initialization of pressure thesholds
-! 
+ 
       zsighig  =0.100_jprb
       zsigmed  =0.500_jprb
       zsiglow  =0.800_jprb 
       zsigvlow =0.980_jprb
-!
+
       do jl=kstart,kstop
         ikhig(jl)  =knlev
         ikmed(jl)  =knlev
@@ -118,67 +117,69 @@ if (lhook) call dr_hook('hlcldia',0,zhook_handle)
         pclct(jl)  =0.0_jprb 
         zllow(jl)  =0.0_jprb
       enddo 
-!
+
       do jk=knlev,1,-1  
         do jl=kstart,kstop
           zvlow = zsigvlow*phalf(jl,knlev)
           zlow  = zsiglow *phalf(jl,knlev)
-          zmed  = zsigmed *phalf(jl,knlev)
+	  zmed  = zsigmed *phalf(jl,knlev)
           zhig  = zsighig *phalf(jl,knlev)
-!
+
           if( (pf(jl,jk) < zvlow).and. (indexvl(jl) ==0) ) then 
             ikvlow(jl) =jk
             indexvl(jl)=1_jpim
-          endif
-!
+	  endif 
+
           if( (pf(jl,jk) < zlow).and. (indexl(jl) ==0) ) then
             iklow(jl) =jk
             indexl(jl)=1_jpim
-          endif
-!
+	  endif
+
           if( (pf(jl,jk) < zmed).and. (indexm(jl) ==0) ) then
             ikmed(jl) =jk
             indexm(jl)=1_jpim
           endif
-!
+
           if( (pf(jl,jk) < zhig).and. (indexh(jl) ==0) ) then
             ikhig(jl) =jk
             indexh(jl)=1_jpim
           endif
-!
-        enddo
+	enddo  
       enddo 
-!
-        do jl=kstart,kstop
-          do jk=ikhig(jl),ikmed(jl)-1 
-            pclch(jl)=max( pclch(jl), ptotcov(jl,jk) )
-          enddo 
-        enddo 
-        do jl=kstart,kstop
-          do jk=ikmed(jl),iklow(jl)-1
-            pclcm(jl)=max( pclcm(jl), ptotcov(jl,jk) )
-          enddo
+
+      do jl=kstart,kstop
+        do jk=ikhig(jl),ikmed(jl)-1 
+          pclch(jl)=max( pclch(jl), ptotcov(jl,jk) )
         enddo
-        do jl=kstart,kstop
-          do jk=iklow(jl),ikvlow(jl)-1
-            pclcl(jl)=max( pclcl(jl), ptotcov(jl,jk) )
-          enddo
+      enddo
+
+      do jl=kstart,kstop
+        do jk=ikmed(jl),iklow(jl)-1
+          pclcm(jl)=max( pclcm(jl), ptotcov(jl,jk) )
         enddo
-        do jl=kstart,kstop
-          do jk=ikvlow(jl),knlev
-            zllow(jl)=max( zllow(jl), ptotcov(jl,jk) )
-          enddo
+      enddo
+
+      do jl=kstart,kstop
+        do jk=iklow(jl),ikvlow(jl)-1
+          pclcl(jl)=max( pclcl(jl), ptotcov(jl,jk) )
         enddo
-!
-!       Finally compute total cloud cover from a random 
-!       overlap assumption:
-!
-        do jl=kstart,kstop
-          pclct(jl)=1.0_jprb - &
+      enddo
+
+      do jl=kstart,kstop
+        do jk=ikvlow(jl),knlev
+          zllow(jl)=max( zllow(jl), ptotcov(jl,jk) )
+        enddo
+      enddo
+
+!     Finally compute total cloud cover from a random 
+!     overlap assumption:
+
+      do jl=kstart,kstop
+        pclct(jl)=1.0_jprb - &
   &       (1.0_jprb -pclch(jl))*(1.0_jprb -pclcm(jl))*  &
   &       (1.0_jprb -pclcl(jl))*(1.0_jprb -zllow(jl))
-        enddo
+      enddo
 
-!  ======================================================
-if(lhook)  call dr_hook('hlcldia',1,zhook_handle)
+      if(lhook)  call dr_hook('hlcldia',1,zhook_handle)
+
 end subroutine hlcldia

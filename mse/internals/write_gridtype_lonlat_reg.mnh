@@ -57,7 +57,9 @@ REAL    :: ZLATMIN ! minimum latitude  (degrees)
 REAL    :: ZLATMAX ! maximum latitude  (degrees)
 INTEGER :: ILON    ! number of points in longitude
 INTEGER :: ILAT    ! number of points in latitude
-LOGICAL, DIMENSION(:), ALLOCATABLE :: GMASK
+INTEGER :: IL      ! number of points
+REAL, DIMENSION(:), ALLOCATABLE :: ZLON ! longitude of points
+REAL, DIMENSION(:), ALLOCATABLE :: ZLAT ! latitude  of points
 !
 CHARACTER(LEN=100)                :: YCOMMENT ! comment written in the file
 !---------------------------------------------------------------------------
@@ -65,11 +67,12 @@ CHARACTER(LEN=100)                :: YCOMMENT ! comment written in the file
 !*       1.    Grid parameters
 !              ---------------
 !
-CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX, &
-                             ZLATMIN,ZLATMAX,ILON,ILAT  )
+CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX,    &
+                             ZLATMIN,ZLATMAX,ILON,ILAT,IL  )
 !
-ALLOCATE(GMASK(ILON*ILAT))
-CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,OMASK=GMASK)
+ALLOCATE(ZLON(IL))
+ALLOCATE(ZLAT(IL))
+CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,PLON=ZLON,PLAT=ZLAT)
 !
 !---------------------------------------------------------------------------
 !
@@ -83,9 +86,11 @@ CALL WRITE_SURF(HPROGRAM,'LATMIN',ZLATMIN,KRESP,YCOMMENT)
 CALL WRITE_SURF(HPROGRAM,'LATMAX',ZLATMAX,KRESP,YCOMMENT)
 CALL WRITE_SURF(HPROGRAM,'NLON',ILON,KRESP,YCOMMENT)
 CALL WRITE_SURF(HPROGRAM,'NLAT',ILAT,KRESP,YCOMMENT)
-CALL WRITE_SURF(HPROGRAM,'LONLATMASK',GMASK,KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'REG_LON',ZLON,KRESP,YCOMMENT)
+CALL WRITE_SURF(HPROGRAM,'REG_LAT',ZLAT,KRESP,YCOMMENT)
 !---------------------------------------------------------------------------
-DEALLOCATE(GMASK)
+DEALLOCATE(ZLON)
+DEALLOCATE(ZLAT)
 !---------------------------------------------------------------------------
 !
 END SUBROUTINE WRITE_GRIDTYPE_LONLAT_REG

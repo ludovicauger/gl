@@ -1,3 +1,5 @@
+! Library:phys $Id: hlcondfc.F90 5126 2007-05-11 16:21:54Z towil $
+!
 !option xopt(noeval)
 subroutine hlcondfc (                                           &
 !     integers
@@ -34,23 +36,24 @@ subroutine hlcondfc (                                           &
 !
 !     ===========================================================
 !     1. DECLARATIONS.
-! 
+ 
 !     1.1 MODULES USED:
-!
+
 use parkind1  ,only : jpim ,jprb
 use yomhook   ,only : lhook,   dr_hook
 use yhlconst  ,only : cpair, gravit, ccpq
-!
+use yhloption, only : lhlorig
+
 !     1.2 ARGUMENT DECLARATIONS:
-!     
-      implicit none                                                           
-!                                                                             
+     
+implicit none
+
 integer(kind=jpim),intent(in)    ::  knhor
 integer(kind=jpim),intent(in)    ::  knlev
 integer(kind=jpim),intent(in)    ::  kstart
 integer(kind=jpim),intent(in)    ::  kstop
 integer(kind=jpim),intent(in)    ::  kstep
-!
+
 real(kind=jprb),   intent(in)    ::  pt(knhor,knlev)
 real(kind=jprb),   intent(in)    ::  pq(knhor,knlev)
 real(kind=jprb),   intent(inout) ::  pdtdtin(knhor,knlev)
@@ -62,8 +65,8 @@ real(kind=jprb),   intent(in)    ::  pdiftqn(knhor,0:knlev)
 real(kind=jprb),   intent(in)    ::  pdiftq(knhor,0:knlev)
 real(kind=jprb),   intent(in)    ::  pdifts(knhor,0:knlev)
 real(kind=jprb),   intent(in)    ::  pdpf(knhor,knlev)
-!
-! ------------------------------------------------------------
+
+
 !     1.3 Other declarations 
 
 real(kind=jprb)      :: zhook_handle
@@ -74,11 +77,9 @@ real(kind=jprb)      :: zrk1(knhor),zrk2(knhor)
 real(kind=jprb)      :: zdqcr
 real(kind=jprb)      :: zindica
 integer(kind=jpim)   :: jl,jk
-!
-!
-!     ==============================================================
+
       if(lhook) call dr_hook('hlcondfc',0,zhook_handle)
-!     ==============================================================   
+
 !     2.  Do the needed transformation related to the forcing of
 !         condensation processes due to dynamics and turbulence. 
 ! 
@@ -102,7 +103,7 @@ integer(kind=jpim)   :: jl,jk
      &  (-pdifts(jl,1) +cpair*ccpq*pt(jl,1)*pdiftq(jl,1))*gravit/  &
      &  (pdpf(jl,1)*(cpair*(1. + ccpq*pq(jl,1))))
       enddo 
-!
+
       do jk=2,knlev
         do jl=kstart,kstop
           zrk2(jl)=(pdifts(jl,jk-1) -cpair*ccpq*pt(jl,jk-1)* &
@@ -114,18 +115,18 @@ integer(kind=jpim)   :: jl,jk
      &    pdpf(jl,jk)  
         enddo
       enddo 
-!
-!     store saved value zrk1() from uppermost level
-!
+
+!     Store saved value zrk1() from uppermost level
+
       do jl=kstart,kstop
         zdifts(jl,1)=zrk1(jl)
       enddo 
-!
+
 !     Modify now humidity fluxes to tendies
-!
+
 !     Tendencies of specific humidity and cloud water
 !     due to turbulence.
-!
+
       do jk=1,knlev
         do jl=kstart,kstop
           zdiftql(jl,jk)=(-pdiftql(jl,jk) +pdiftql(jl,jk-1))*  &
@@ -134,7 +135,7 @@ integer(kind=jpim)   :: jl,jk
      &                  gravit/pdpf(jl,jk)
         enddo
       enddo
-!
+
 !     ===========================================================
 !     Moisture budget considerations:
 !     ----------------------------------------------------------- 
@@ -160,26 +161,33 @@ integer(kind=jpim)   :: jl,jk
 !     Moreover , the current output tendencies ( "pdcwdin", "pdicedin" 
 !     and "pdtdtin" ) are zero. This is because there are zero dynamics 
 !     input in the ALADIN system (December 2005).
-!
 !     The normal HIRLAM practice is to add both the 
 !     tendencies from dynamics and turbulence to achieve 
 !     preliminary updates of variables as input to condensation scheme. 
-!     The turbulence tendencies can be added ("zdiftql", "zdiftqn",
-!     "zdifts" ) but are currently put to zero through the indicator 
-!     switch "zindica" .    
-!     ---------------------------------------------------------------
-! 
-      zdqcr   = 1.0E-6_jprb
-      zindica = 0.0_jprb
+!     This has already been done in the input to the STRACO scheme.
+!     Hence there is no need to do it here. 
 !
+!     The turbulence tendencies can be added also in the ALADIN case
+!     ("zdiftql", "zdiftqn","zdifts" ) but are currently put to zero
+!     through the indicator switch "zindica". 
+!     ---------------------------------------------------------------
+ 
+      zdqcr   = 1.0E-5_jprb
+      zindica = 0.0_jprb
+
       do jk=1,knlev
         do jl=kstart,kstop 
           pdqdtin (jl,jk)  =  max( min( pdqdtin(jl,jk),zdqcr ),-zdqcr)
-          pdcwdin (jl,jk)  =  pdcwdin(jl,jk)  + zindica*zdiftql(jl,jk)
-          pdicedin(jl,jk)  =  pdicedin(jl,jk) + zindica*zdiftqn(jl,jk)
-          pdtdtin (jl,jk)  =  pdtdtin(jl,jk)  + zindica*zdifts(jl,jk)
+          if ( .not. lhlorig ) then 
+            pdcwdin (jl,jk)  =  pdcwdin(jl,jk)  + zindica*zdiftql(jl,jk)
+            pdicedin(jl,jk)  =  pdicedin(jl,jk) + zindica*zdiftqn(jl,jk)
+            pdtdtin (jl,jk)  =  pdtdtin(jl,jk)  + zindica*zdifts(jl,jk)
+          endif 
         enddo 
       enddo 
+
 !     ----------------------------------------------------------------
-if (lhook) call dr_hook('hlcondfc',1,zhook_handle)
+
+     if (lhook) call dr_hook('hlcondfc',1,zhook_handle)
+
 end subroutine hlcondfc

@@ -17,7 +17,10 @@ CREATE VIEW hretr_canari_robody AS
 #endif
          press UPDATED,
          pers_error,
-         repres_error
+         repres_error,
+         csr_pclear UPDATED,           // possibly updated
+         csr_pcloudy UPDATED,          // possibly updated
+         surfemiss UPDATED             // possibly updated
   FROM   index, hdr, body, errstat
   WHERE  kset = $kset
 ;

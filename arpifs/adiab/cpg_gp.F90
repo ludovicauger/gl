@@ -119,7 +119,7 @@ USE YOMLSFORC, ONLY : LSW_FRC
 !        KSTGLO    : global offset.
 !        LDLFSTEP  : .T.: first time-step?
 !        LDLDIAB   : .T. if complete physics is activated and predictor step.
-!        LDLSLPHY  : .T.: split physics activated.
+!        LDLSLPHY  : .T.: split physics activated. ! Argument NOT used
 !        LDLADNMI  : .T. if adiabatic NNMI iteration.
 !        PTE       : 1. or 0. according to different configurations.
 !        PGM       : mapping factor.
@@ -316,6 +316,8 @@ USE YOMLSFORC, ONLY : LSW_FRC
 !   06-Mar-2006 R. Zaaboul Add LMSE when reading PGPAR for Arome
 !   06-Jun-2006 S. Malardel: add vertical velocity forcing (CALL GPCTY_FORC)
 !   26-Oct-2006 A. Alias : Change in UPDSST arguments list
+!   17-Apr-2007 S.Ivatek-S: Over dimensioning of PGPAR to NGPAR+1 and PGPNH to
+!                NFGPNH+1, boundary checking problem if NGPAR=0 or NFGPNH=0 bf
 ! End Modifications
 !------------------------------------------------------------------
 #endif
@@ -416,9 +418,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCP9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWFT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCRSSA9F(NPROMVC,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPAR(NPROMA,NGPAR)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPAR(NPROMA,NGPAR+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTOBUF(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH(NPROMA,NFGPNH) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH(NPROMA,NFGPNH+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1S(NPROMA,YT1%NDIMS) 
@@ -612,7 +614,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
   IF( (NCURRENT_ITER > 0 .AND. LPC_FULL) .AND. LPC_XIDT )THEN
     ! JV restore M(t-dt) from ZGPNH  
-    CALL SC2RDG(GPNHBUF,1,KSTGLO,KSTC,KENDC,PGPNH)
+    CALL SC2RDG(GPNHBUF,1,KSTGLO,KSTC,KENDC,PGPNH(1:NPROMA,1:NFGPNH))
   ENDIF
 
 !*     1.1  TENDENCY COUPLING FOR SURFACE PRESSURE.
@@ -745,7 +747,7 @@ IF (NCURRENT_ITER == 0) THEN
 
   ! for AROME   
   IF ((LMPA.OR.LMSE).AND.NGPAR/=0) THEN
-    CALL SC2RDG(GPARBUF,KBL,KSTGLO,KSTC,KENDC,PGPAR)
+    CALL SC2RDG(GPARBUF,KBL,KSTGLO,KSTC,KENDC,PGPAR(1:NPROMA,1:NGPAR))
   ENDIF
 
 !*     1.7   SEMI-LAGRANGIAN MASS FIX.
@@ -794,7 +796,7 @@ ENDIF
 IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
 
   ! * get PGPNH:
-  CALL SC2RDG(GPNHBUF,KBL,KSTGLO,KSTC,KENDC,PGPNH)
+  CALL SC2RDG(GPNHBUF,KBL,KSTGLO,KSTC,KENDC,PGPNH(1:NPROMA,1:NFGPNH))
 
   IF (LTRAJNH) THEN
     ! * write trajectory:
@@ -1034,7 +1036,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 !*     3.1.11 COMPUTES MAX["(real wind)*(map factor)*(a/rs)"].
 
   IF (.NOT.LSLAG) THEN
-    PVMX(1:NFLEVG)=-999999._JPRB
+    PVMX(1:NFLEVG)=-999999.9_JPRB
 
     IF (LVERCOR) THEN
       DO JLEV=1,NFLEVG

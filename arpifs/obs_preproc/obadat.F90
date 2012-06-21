@@ -41,6 +41,7 @@ SUBROUTINE OBADAT
 !        E. Gerard     05/05/99 : LSSPASS can be .FALSE.
 !        S. Saarinen   19/06/02 : Call a new routine SUOBSADDR
 !        N. Bormann    23/12/04 : RARAD becomes LIMB
+!        C. Payan      13/04/07 : LMKCMARPL 2D array
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -181,7 +182,7 @@ ENDIF
 !*          1.1.4 FOR THE MOMENT  RE-RUN DOES NOT WORK IN SCREENING WITH MKCMARPL=true
 !                 ==> Need to fix this ASAP; for now re-run *FULL* MAKEODB
 
-IF (LSRERUN .AND. LSCREEN .AND. LMKCMARPL) THEN
+IF (LSRERUN .AND. LSCREEN .AND. ANY(LMKCMARPL)) THEN
   WRITE(NULERR,*) '*** ERROR: FOR THE MOMENT RE-RUN DOES NOT WORK IN SCREENING WITH MKCMARPL=true'
 !!  WRITE(NULERR,*) '           PLEASE RE-RERUN THE MAKEODB-family and RE-SUBMIT analysis job'
   WRITE(NULERR,*) '           PLEASE FORCE TO EXECUTE THE RESTARTODB-task and RE-SUBMIT the analysis job'

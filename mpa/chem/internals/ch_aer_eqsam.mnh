@@ -98,20 +98,17 @@ REAL, PARAMETER ::  ZMWAIR = 28.964         ! molecular weight for AIR
 INTEGER :: NCA,NCO,IOPT
 
 REAL,   ALLOCATABLE, DIMENSION(:,:)  :: ZYI, ZYO
-
-
+!
 !-----------------------------------------------------------------------------
 NCA=11  ! Number of INPUT
 NCO=35  ! Number of OUTPUT
 IOPT=1  ! Options for metastable, solids, hysteresis (metastable/solids) 
-
+!
 ALLOCATE(ZYI(SIZE(PAER,1), NCA))
 ALLOCATE(ZYO(SIZE(PAER,1), NCO))
 ZYI(:,:) =0.
 ZYO(:,:) =0.
-
  
-
       ZYI(:,1)=PTEMP(:)                                   ! T                      [K]
       ZYI(:,2)=PRH(:)                                     ! RH                     [0-1]
       ZYI(:,3)=PAER(:,2) / ZMWNH3 + PAER(:,6) / ZMWNH4    ! NH3  (g) + NH4+  (p)   [umol/m^3 air]
@@ -134,6 +131,5 @@ ZYO(:,:) =0.
 
 DEALLOCATE(ZYO)
 DEALLOCATE(ZYI)
-
-
+!
 END SUBROUTINE CH_AER_EQSAM

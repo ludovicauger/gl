@@ -9,7 +9,8 @@
                                        PVEGTYPE,PROOTFRAC,                 &
                                        PGMES,PBSLAI,PLAIMIN,PSEFOLD,PGC,   &
                                        PDMAX, PF2I, OSTRESS, PH_TREE,PRE25,&
-                                       PCE_NITRO, PCF_NITRO, PCNA_NITRO    )
+                                       PCE_NITRO, PCF_NITRO, PCNA_NITRO,   &
+                                       TPSEED, TPREAP, PWATSUP, PIRRIG     )
 !     ##############################################################
 !
 !!**** *CONVERT_COVER* convert surface cover classes into secondary 
@@ -60,10 +61,13 @@ USE MODD_DATA_COVER,     ONLY : XDATA_LAI, XDATA_H_TREE, XDATA_VEGTYPE, &
                                 XDATA_CNA_NITRO,                        &
                                 XDATA_GMES_ST, XDATA_BSLAI_ST,          &
                                 XDATA_SEFOLD_ST, XDATA_GC_ST,           &
-                                XDATA_DMAX_ST
+                                XDATA_DMAX_ST, XDATA_WATSUP,            &
+                                TDATA_SEED, TDATA_REAP,XDATA_IRRIG
 
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, JPCOVER
+USE MODD_DATA_COVER, ONLY : XDATA_NATURE
 USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_TYPE_DATE_SURF
 !
 USE MODI_AV_PGD
 USE MODI_SURF_PATCH
@@ -112,6 +116,12 @@ REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PH_TREE
 REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PCE_NITRO
 REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PCF_NITRO
 REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PCNA_NITRO
+!
+TYPE(DATE_TIME), DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: TPSEED
+TYPE(DATE_TIME), DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: TPREAP
+!
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PWATSUP
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PIRRIG
 !
 !*    0.2    Declaration of local variables
 !            ------------------------------
@@ -340,6 +350,42 @@ IF (PRESENT(OSTRESS)) THEN
     END WHERE
     DEALLOCATE(ZWORK)
   END IF
+END IF
+!
+IF (HPHOTO == 'LAI' .OR. HPHOTO == 'LST' .OR. HPHOTO == 'NIT')  THEN
+   !
+   ! date of seeding
+   ! ---------------
+   !
+   IF (PRESENT(TPSEED)) THEN
+     IF (SIZE(TPSEED)>0) &
+     CALL AV_PGD (TPSEED ,PCOVER ,TDATA_SEED(:,:),'VEG','MAJ',KDECADE=KDECADE)
+   END IF
+   !
+   ! date of reaping
+   ! ---------------
+   !
+   IF (PRESENT(TPREAP)) THEN
+     IF (SIZE(TPREAP)>0) &
+     CALL AV_PGD (TPREAP ,PCOVER ,TDATA_REAP(:,:),'VEG','MAJ',KDECADE=KDECADE)
+   END IF
+   !
+   ! fraction of irrigated surface
+   ! ---------------------------
+   !
+   IF (PRESENT(PIRRIG)) THEN
+     IF (SIZE(PIRRIG)>0) &
+     CALL AV_PGD (PIRRIG ,PCOVER ,XDATA_IRRIG(:,:),'VEG','ARI',KDECADE=KDECADE)
+   END IF
+   !
+   ! water supply for irrigation
+   ! ---------------------------
+   !
+   IF (PRESENT(PWATSUP)) THEN
+     IF (SIZE(PWATSUP)>0) &
+     CALL AV_PGD (PWATSUP ,PCOVER ,XDATA_WATSUP(:,:),'VEG','ARI',KDECADE=KDECADE)
+   END IF
+!
 END IF
 !
 !-------------------------------------------------------------------------------

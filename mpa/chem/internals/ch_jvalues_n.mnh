@@ -27,7 +27,6 @@
 !!    Original 05/03/97
 !!    C. Mari  20/03/01 3D version of J values + vectorisation
 !!    Modification   01/12/03  (Gazen)   change Chemical scheme interface
-!!    Modification   01/04/05  (Tulet)   update for arome
 !!
 !!------------------------------------------------------------------------------
 !!
@@ -51,7 +50,6 @@ INTEGER,                 INTENT(IN)  :: KRATES
 REAL, DIMENSION(KVECNPT,KRATES), INTENT(OUT) :: PRATES          
                                       ! photolysis rates 
 REAL,DIMENSION(:,:,:,:), INTENT(IN) :: PJVALUES    ! Tuv coefficients
-
 !!
 !!    LOCAL VARIABLES
 !!    ---------------
@@ -68,5 +66,4 @@ DO JI = 1, KRATES
  ENDDO
 ENDDO
 !
-
 END SUBROUTINE CH_JVALUES_n

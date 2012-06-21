@@ -87,6 +87,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Real(Kind=jprb) :: tstar
   Real(Kind=jprb) :: tstar_ad
   Real(Kind=jprb) :: radtotal
+  Real(Kind=jprb) :: coeffs_ff_bcs_chan
   Integer(Kind=jpim) :: chan,i,npol,ipol,ipz
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -97,23 +98,55 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT_AD',0,ZHOOK_HANDLE)
      ipol = polarisations(i, 1)
      npol = polarisations(i, 3)
      chan = channels(i)
+! Opt NEC
+     coeffs_ff_bcs_chan = 1.d0 / coeffs%ff_bcs(chan)
+
+
      !total
-     Do ipz = 1, npol
+! ipz=1
+     ! total radiance
+     ! T star for direct model
+     tstar = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(ipol      )
+     radtotal = rad%total(ipol      )
+     ! AD
+     tstar_ad = rad_ad%bt(ipol      ) * coeffs_ff_bcs_chan
+     rad_ad%total(ipol      ) = coeffs%planck1(chan) * tstar**2      /&
+                 & ( coeffs%planck2(chan) * radtotal *     &
+                    & ( radtotal + coeffs%planck1(chan) ) )&
+                 & * tstar_ad 
+
+     if ( npol .ge. 2 ) then
+! ipz=2
+     ! total radiance
+     ! T star for direct model
+     tstar = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(ipol+    1)
+     radtotal = rad%total(ipol+    1)
+     ! AD
+     tstar_ad = rad_ad%bt(ipol+    1) * coeffs_ff_bcs_chan
+     rad_ad%total(ipol+    1) = coeffs%planck1(chan) * tstar**2      /&
+                 & ( coeffs%planck2(chan) * radtotal *     &
+                    & ( radtotal + coeffs%planck1(chan) ) )&
+                 & * tstar_ad 
+     if ( npol .ge. 3 ) then
+
+     Do ipz = 3, npol
         ! total radiance
         ! T star for direct model
         tstar = coeffs%ff_bco(chan) + coeffs%ff_bcs(chan) * rad%bt(ipol+ipz-1)
         radtotal = rad%total(ipol+ipz-1)
-        if (ipz > 2) then
-           tstar = tstar + coeffs%ff_bcs(chan) * 0.5*(rad%bt(ipol) + rad%bt(ipol+1))
-           radtotal = radtotal + 0.5*(rad%total(ipol) + rad%total(ipol+1))
-        EndIf
+        tstar = tstar + coeffs%ff_bcs(chan) * 0.5*(rad%bt(ipol) + rad%bt(ipol+1))
+        radtotal = radtotal + 0.5*(rad%total(ipol) + rad%total(ipol+1))
         ! AD
-        tstar_ad = rad_ad%bt(ipol+ipz-1) / coeffs%ff_bcs(chan)
+        tstar_ad = rad_ad%bt(ipol+ipz-1) * coeffs_ff_bcs_chan
         rad_ad%total(ipol+ipz-1) = coeffs%planck1(chan) * tstar**2      /&
                     & ( coeffs%planck2(chan) * radtotal *     &
                        & ( radtotal + coeffs%planck1(chan) ) )&
                     & * tstar_ad 
      End Do
+
+    Endif 
+
+   Endif 
   End Do
 IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT_AD',1,ZHOOK_HANDLE)
 

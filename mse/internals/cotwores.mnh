@@ -252,7 +252,7 @@ ELSEIF(CRESPSL=='PRM') THEN
 
 !ZRSOIL(:) = 2.5E-7*2.**(0.1*(ZTSPC(:)-25.0))
 
-ZRSOIL(:) = PRE25(:)*2.**(0.1*(ZTSPC(:)-25.0))
+ZRSOIL(:) = PRE25(:)*2.**(0.1*(ZT2(:)-25.0))
 !
 END IF  
 

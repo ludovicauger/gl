@@ -19,7 +19,7 @@ CREATE VIEW robhdr AS
 	 obstype,                      // r/o
          codetype,                     // r/o
          insttype,                     // r/o
-         retrtype,                     // r/o
+         retrtype  UPDATED,            // r/o
          areatype,                     // r/o
 	 date, time,                   // r/o
          instspec,                     // r/o

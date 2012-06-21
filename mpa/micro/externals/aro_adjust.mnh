@@ -303,14 +303,16 @@ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA1_BU_RTH')
 !*       9.2    Perform the saturation adjustment over cloud ice and cloud water
 !
     ZZZ =  PZZF 
-    CALL ICE_ADJUST ( KRR, KTCOUNT, KMI, HFMFILE, HLUOUT, HRAD, HTURBDIM,    &
-                    OCLOSE_OUT, OSUBG_COND, OSIGMAS, PTSTEP,                 &
-                    PRHODJ, PEXNREF, PPABSM, PSIGS, PMFCONV, PPABSM, ZZZ,    &
-                    PRVT=PRT(:,:,:,1), PRCT=PRT(:,:,:,2), PRRT=PRT(:,:,:,3), &
-                    PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5), PRGT=PRT(:,:,:,6), &
-                    PRVS=PRS(:,:,:,1), PRCS=PRS(:,:,:,2), PRRS=PRS(:,:,:,3), &
-                    PRIS=PRS(:,:,:,4), PRSS=PRS(:,:,:,5), PRGS=PRS(:,:,:,6), &
-                    PTHS=PTHS, PSRCS=PSRCS, PCLDFR=PCLDFR                    )
+    CALL ICE_ADJUST ( KRR=KRR,KMI= KMI,HFMFILE= HFMFILE, HLUOUT= HLUOUT, &
+        & HRAD=HRAD, HTURBDIM=HTURBDIM,    &
+        & OCLOSE_OUT=OCLOSE_OUT, OSUBG_COND=OSUBG_COND, OSIGMAS=OSIGMAS, &
+        & PTSTEP=2*PTSTEP,PRHODJ=PRHODJ ,PEXNREF=PEXNREF, PPABSM=PPABSM,   &
+        & PSIGS=PSIGS, PMFCONV=PMFCONV, PPABST=PPABSM, PZZ=ZZZ,    &
+        & PRVT=PRT(:,:,:,1), PRCT=PRT(:,:,:,2),  PRVS=PRS(:,:,:,1), &
+        & PRCS=PRS(:,:,:,2), PTHS=PTHS,PSRCS=PSRCS, PCLDFR=PCLDFR, &
+        & PRRT=PRT(:,:,:,3), PRRS=PRS(:,:,:,3), PRIT=PRT(:,:,:,4), &
+        & PRIS=PRS(:,:,:,4), PRST=PRT(:,:,:,5), PRSS=PRS(:,:,:,5), &
+        & PRGT=PRT(:,:,:,6), PRGS=PRS(:,:,:,6) )
 !
 !-------------------------------------------------------------------------------
 !

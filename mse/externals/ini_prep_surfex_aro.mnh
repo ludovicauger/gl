@@ -1,10 +1,6 @@
-!-----------------------------------------------------------------
-!--------------- special set of characters for RCS information
-!-----------------------------------------------------------------
-! $Source: /home/malardel/BIB_AROME/LIB_47/SURFEX_MYMODIF/PREP_SURFEX/NEW_FOR_SURFEX_AROME/ini_prep_surfex_aro.f90,v $ $Revision: 1.3 $ $Date: 2005/04/01 07:44:50 $
-!-----------------------------------------------------------------
 !     #######################################################
-      SUBROUTINE INI_PREP_SURFEX_ARO
+      SUBROUTINE INI_PREP_SURFEX_ARO (PLAT0, PLON0, PRPK, PLAT1, PLON1, KNX,&
+&  KNY, PDELX, PDELY)  
 !     #######################################################
 !
 !!****  *INI_PREP_SURFEX_ARO* - routine to initialize things
@@ -35,6 +31,7 @@
 !!    -------------
 !!      Original    03/2005
 !!      Y. Seity    08/2006 Corrections for NEC prepsurfex (pbs LEN/=6)
+!!      Y. Seity    03/2007 Tests for geometry coherence
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -64,6 +61,16 @@ IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
+REAL, INTENT(IN) :: PLAT0
+REAL, INTENT(IN) :: PLON0
+REAL, INTENT(IN) :: PRPK
+REAL, INTENT(IN) :: PLAT1
+REAL, INTENT(IN) :: PLON1
+INTEGER, INTENT(IN) :: KNX
+INTEGER, INTENT(IN) :: KNY
+REAL, INTENT(IN) :: PDELX
+REAL, INTENT(IN) :: PDELY
+
 !
 !
 !*       0.2   Declarations of local variables
@@ -87,7 +94,8 @@ INTEGER            :: IDLUXG        ! lon dimension in buffer
 INTEGER            :: IDGUXG        ! lat dimension in buffer
 !
 INTEGER            :: IYEAR, IMONTH, IDAY
-REAL               :: ZTIME
+REAL               :: ZTIME, ZLON0, ZLAT0, ZRPK, ZDELX, ZDELY
+REAL, DIMENSION(:), ALLOCATABLE :: ZX, ZY
 !
 CHARACTER(LEN=28) :: HPGDFILE     ! name of the physiographic data file
 CHARACTER(LEN=28) :: CINIFILE ! re-declaration of this model variable for namelist
@@ -134,6 +142,20 @@ YRECFM='IMAX'
 CALL FMREAD(CFILE,YRECFM,COUT,ILEN,NIMAX,IGRID,ILENCH,YCOMMENT,IRESP)
 YRECFM='JMAX'
 CALL FMREAD(CFILE,YRECFM,COUT,ILEN,NJMAX,IGRID,ILENCH,YCOMMENT,IRESP)
+YRECFM='LAT0'
+CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ZLAT0,IGRID,ILENCH,YCOMMENT,IRESP)
+YRECFM='LON0'
+CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ZLON0,IGRID,ILENCH,YCOMMENT,IRESP)
+YRECFM='RPK'
+CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ZRPK,IGRID,ILENCH,YCOMMENT,IRESP)
+YRECFM='XHAT'
+ALLOCATE(ZX(NJMAX+2))
+ILEN=SIZE(ZX) 
+CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ZX,IGRID,ILENCH,YCOMMENT,IRESP)
+YRECFM='YHAT'
+ALLOCATE(ZY(NJMAX+2))
+ILEN=SIZE(ZY) 
+CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ZY,IGRID,ILENCH,YCOMMENT,IRESP)
 !
 !
 WRITE (NLUOUT,*) 'NIMAX=',NIMAX
@@ -239,6 +261,7 @@ IF (NJMAX /= IDGUXG) THEN
   WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique meridian dimensions are different - abort'
 STOP
 END IF
+
 !
 !
 !    Lecture version Meso-NH origine fichier PGD
@@ -303,6 +326,27 @@ CALL GOTO_SURFEX(NBLOCK)
 CALL INIT_PGD_SURF_ATM('AROME ','PRE',YATMFILE,YATMFILETYPE, &
                        IYEAR, IMONTH, &
                        IDAY, ZTIME          )
+
+!Verification de la compatibilte des LATITUDES et grilles
+!
+IF (PLAT0 /= ZLAT0) THEN
+  WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique LAT0 are different - abort'
+STOP
+END IF
+IF (PLON0 /= ZLON0) THEN
+  WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique LON0 are different - abort'
+STOP
+END IF
+ZDELX=ZX(2)-ZX(1)
+IF (PDELX /= ZDELX) THEN
+  WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique PDELX are different - abort'
+STOP
+END IF
+ZDELY=ZY(2)-ZY(1)
+IF (PDELY /= ZDELY) THEN
+  WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique PDELY are different - abort'
+STOP
+END IF
 !
 !-------------------------------------------------------------------------------
 !

@@ -6,7 +6,7 @@ INTERFACE
 !
  SUBROUTINE DIAG_INLINE_ISBA_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA,  &
                                 PHT, PHW, PCD, PCDN, PCH, PRI, PHU, PZ0, PZ0H, &
-                                PSFTH, PSFTQ, PSFZON, PSFMER, PQS,             &
+                                PZ0EFF, PSFTH, PSFTQ, PSFZON, PSFMER, PQS,     &
                                 PDIR_ALB, PSCA_ALB, PDIR_SW, PSCA_SW, PLW,     &
                                 PEMIS, PTRAD                                   )
 !
@@ -27,6 +27,7 @@ REAL, DIMENSION(:), INTENT(IN)       :: PRI      ! Richardson number
 REAL, DIMENSION(:), INTENT(IN)       :: PHU      ! near-surface humidity
 REAL, DIMENSION(:), INTENT(IN)       :: PZ0      ! roughness length for momentum
 REAL, DIMENSION(:), INTENT(IN)       :: PZ0H     ! roughness length for heat
+REAL, DIMENSION(:), INTENT(IN)       :: PZ0EFF   ! effective roughness length (z0+z0rel)
 REAL, DIMENSION(:), INTENT(IN)       :: PQS      ! humidity at surface 
 REAL, DIMENSION(:,:), INTENT(IN)     :: PDIR_ALB ! direct albedo for each spectral band
 REAL, DIMENSION(:,:), INTENT(IN)     :: PSCA_ALB ! diffuse albedo for each spectral band (-)

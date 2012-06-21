@@ -68,7 +68,7 @@ USE MODI_CH_METEO_TRANS
 USE MODI_CH_SET_RATES
 USE MODI_CH_SET_PHOTO_RATES
 USE MODI_CH_SOLVER_n
-USE MODI_CH_AER_SEDIMENTATION_n 
+USE MODI_CH_AER_SEDIM_n 
 USE MODI_CH_ORILAM
 USE MODI_CH_INI_ORILAM
 USE MODI_CH_AER_EQM_CORMASS
@@ -94,6 +94,7 @@ USE MODD_CH_MNHC_n, ONLY: NCH_SUBSTEPS
                   ! of lenght 2*PTSTEP using leapfrog), the timestep of the
                   ! solver will be calculated as
                   ! ZDTSOLVER = 2*PTSTEP/NCH_SUBSTEPS
+USE MODD_CH_MNHC_n, ONLY: CCH_SCHEME
 USE MODD_CH_MNHC_n, ONLY: LCH_INIT_FIELD
 USE MODD_CH_MNHC_n, ONLY: CCH_VEC_METHOD
 USE MODD_CH_SOLVER_n
@@ -327,11 +328,11 @@ ENDIF
 !*       2.5   sedimentation of aerosols tendency (ZXSEDA) 
 !
 IF ((LSEDIMAERO).AND.(KTCOUNT .GT. 1)) THEN
-CALL CH_AER_SEDIMENTATION_n(KTCOUNT,ZDTMONITOR,&
+CALL CH_AER_SEDIM_n(ZDTMONITOR,&
                            ZSVT(IIB:IIE,IJB:IJE,IKB:IKE,NSV_AERBEG:NSV_AEREND),&
                            PTHT(IIB:IIE,IJB:IJE,IKB:IKE), PRHODREF(IIB:IIE,IJB:IJE,IKB:IKE), &
                            PABST(IIB:IIE,IJB:IJE,IKB:IKE), ZVDEPAERO(IIB:IIE,IJB:IJE,:),&
-                           PZZ(IIB:IIE,IJB:IJE,IKB:IKE), 'START',&
+                           PZZ(IIB:IIE,IJB:IJE,IKB:IKE), &
                            ZXSEDA(IIB:IIE,IJB:IJE,IKB:IKE,:)) 
 END IF
 
@@ -527,7 +528,7 @@ END DO
 !
           CALL CH_INI_ORILAM(ZM, ZSIG0, ZRG0, ZN0, ZCTOTG, ZCTOTA, ZCCTOT,&
                                ZSEDA, ZOM, ZRHOP0, ZAERO, ZCHEM, ZRV, ZDENAIR, &
-                               ZPRESSURE, ZTEMP, ZRC, ZFRAC, ZMI)
+                               ZPRESSURE, ZTEMP, ZRC, ZFRAC, ZMI,CCH_SCHEME)
 !          
  END IF
 ZCHEM(:,JP_CH_H2SO4) =  ZAERO(:,JP_CH_SO4i) + ZAERO(:,JP_CH_SO4j)
@@ -575,7 +576,8 @@ IF (LORILAM) THEN
   CALL CH_ORILAM(ZAERO,ZCHEM, ZM, ZSIG0, ZRG0, ZN0,  ZCTOTG, ZCTOTA, ZCCTOT, &
                        ZDTMONITOR, ZSEDA, &
                        ZMU, ZLAMBDA, ZRHOP0, ZOM, ZSO4RAT,  &
-                       ZRV, ZDENAIR,ZPRESSURE, ZTEMP, ZRC, ZFRAC, ZMI)
+                       ZRV, ZDENAIR,ZPRESSURE, ZTEMP, ZRC, ZFRAC, ZMI,&
+                       ZTIME,CCH_SCHEME)
   ZNEWAERO(:,:) =  ZAERO(:,:)
 !
 !*       3.7   return result to MesoNH scalar variables

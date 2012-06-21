@@ -21,10 +21,10 @@
 !!    --------
 !!    None
 !!
-USE MODD_CH_AEROSOL, ONLY : JPMODE, NM0, NM3, NM6
-!!
+USE MODD_CH_AEROSOL, ONLY : XPI, JPMODE, NM0, NM3, NM6
+!
 IMPLICIT NONE
-!!
+!
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -43,18 +43,11 @@ REAL,   DIMENSION(:,:), INTENT(OUT) :: PSURF  ! aerosol surface
 REAL,   DIMENSION(SIZE(PM,1),JPMODE) :: ZSIG0, ZRG0, ZN0
 REAL,   DIMENSION(SIZE(PM,1),SIZE(PM,2)) :: ZM
 INTEGER :: JN
-REAL :: ZPI
-!UPG*PT2
-
 !
 !-------------------------------------------------------------------------------
 !
 !
-!
-!
-ZPI = 2.*ASIN(1.)
-
- DO JN=1, JPMODE
+DO JN=1, JPMODE
   ZM(:,NM0(JN)) = PM(:,NM0(JN)) ! 1/m3
   ZM(:,NM3(JN)) = PM(:,NM3(JN)) ! 
   ZM(:,NM6(JN)) = PM(:,NM6(JN)) 
@@ -65,13 +58,10 @@ ZPI = 2.*ASIN(1.)
 !
 ! Surface = Pi * M2 with M2 = N Rg**2 exp (2*(ln(sigma)**2))
 !
-  ! surface in m2 / cc (psurf will be convert into SI units in BASIC)
-  PSURF(:,JN) =  ZPI * ZN0(:,JN) * (ZRG0(:,JN))**2 * EXP(2.*ZSIG0(:,JN)**2)
+!surface in m2 / cc (psurf will be convert into SI units in BASIC)
+  PSURF(:,JN) =  XPI * ZN0(:,JN) * (ZRG0(:,JN))**2 * EXP(2.*ZSIG0(:,JN)**2)
 
-
- ENDDO
-
+ENDDO
 !
-
 !
 END SUBROUTINE CH_AER_SURF

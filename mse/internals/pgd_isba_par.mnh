@@ -159,7 +159,6 @@ CHARACTER(LEN=28), DIMENSION(NPATCH_MAX)             :: CFNAM_SEFOLD     ! e-fol
 CHARACTER(LEN=28), DIMENSION(NPATCH_MAX)             :: CFNAM_GC         ! cuticular conductance
 CHARACTER(LEN=28), DIMENSION(NPATCH_MAX)             :: CFNAM_DMAX       ! Dmax
 CHARACTER(LEN=28), DIMENSION(NPATCH_MAX)             :: CFNAM_F2I        ! F2I
-CHARACTER(LEN=28), DIMENSION(NPATCH_MAX)             :: CFNAM_STRESS     ! stress type
 CHARACTER(LEN=28), DIMENSION(NPATCH_MAX)             :: CFNAM_H_TREE     ! height of trees
 CHARACTER(LEN=28), DIMENSION(NPATCH_MAX)             :: CFNAM_RE25       ! soil respiration parameter
 CHARACTER(LEN=28), DIMENSION(NPATCH_MAX)             :: CFNAM_CE_NITRO   ! CE for nitrogen
@@ -197,7 +196,6 @@ CHARACTER(LEN=6), DIMENSION(NPATCH_MAX)             :: CFTYP_SEFOLD     ! e-fold
 CHARACTER(LEN=6), DIMENSION(NPATCH_MAX)             :: CFTYP_GC         ! cuticular conductance
 CHARACTER(LEN=6), DIMENSION(NPATCH_MAX)             :: CFTYP_DMAX       ! Dmax
 CHARACTER(LEN=6), DIMENSION(NPATCH_MAX)             :: CFTYP_F2I        ! F2I
-CHARACTER(LEN=6), DIMENSION(NPATCH_MAX)             :: CFTYP_STRESS     ! stress type
 CHARACTER(LEN=6), DIMENSION(NPATCH_MAX)             :: CFTYP_H_TREE     ! height of trees
 CHARACTER(LEN=6), DIMENSION(NPATCH_MAX)             :: CFTYP_RE25       ! soil respiration parameter
 CHARACTER(LEN=6), DIMENSION(NPATCH_MAX)             :: CFTYP_CE_NITRO   ! CE for nitrogen
@@ -220,7 +218,7 @@ NAMELIST/NAM_DATA_ISBA/NTIME, XUNIF_VEGTYPE, XUNIF_DG, XUNIF_ROOTFRAC,          
                        CFNAM_EMIS,                                                                &
                        CFNAM_VEGTYPE,CFNAM_ROOTFRAC,                                              &
                        CFNAM_GMES,CFNAM_BSLAI,CFNAM_LAIMIN,CFNAM_SEFOLD,CFNAM_GC,                 &
-                       CFNAM_DMAX,CFNAM_F2I, CFNAM_STRESS, CFNAM_H_TREE,CFNAM_RE25,               &
+                       CFNAM_DMAX,CFNAM_F2I, CFNAM_H_TREE,CFNAM_RE25,                             &
                        CFNAM_CE_NITRO,CFNAM_CF_NITRO,CFNAM_CNA_NITRO,                             &
                        CFTYP_VEG,CFTYP_LAI,CFTYP_RSMIN,CFTYP_GAMMA,CFTYP_WRMAX_CF,                &
                        CFTYP_RGL,CFTYP_CV,CFTYP_DG,CFTYP_Z0,CFTYP_Z0_O_Z0H,                       &
@@ -229,7 +227,7 @@ NAMELIST/NAM_DATA_ISBA/NTIME, XUNIF_VEGTYPE, XUNIF_DG, XUNIF_ROOTFRAC,          
                        CFTYP_EMIS,                                                                &
                        CFTYP_VEGTYPE,CFTYP_ROOTFRAC,                                              &
                        CFTYP_GMES,CFTYP_BSLAI,CFTYP_LAIMIN,CFTYP_SEFOLD,CFTYP_GC,                 &
-                       CFTYP_DMAX,CFTYP_F2I, CFTYP_STRESS, CFTYP_H_TREE,CFTYP_RE25,                &
+                       CFTYP_DMAX,CFTYP_F2I, CFTYP_H_TREE,CFTYP_RE25,                             &
                        CFTYP_CE_NITRO,CFTYP_CF_NITRO,CFTYP_CNA_NITRO
 
 !-------------------------------------------------------------------------------
@@ -300,7 +298,6 @@ CFNAM_SEFOLD      (:) = '                            '
 CFNAM_GC          (:) = '                            '
 CFNAM_DMAX        (:) = '                            '
 CFNAM_F2I         (:) = '                            '
-CFNAM_STRESS      (:) = '                            '
 CFNAM_H_TREE      (:) = '                            '
 CFNAM_RE25        (:) = '                            '
 CFNAM_CE_NITRO    (:) = '                            '
@@ -336,7 +333,6 @@ CFTYP_SEFOLD      (:) = '      '
 CFTYP_GC          (:) = '      '
 CFTYP_DMAX        (:) = '      '
 CFTYP_F2I         (:) = '      '
-CFTYP_STRESS      (:) = '      '
 CFTYP_H_TREE      (:) = '      '
 CFTYP_RE25        (:) = '      '
 CFTYP_CE_NITRO    (:) = '      '

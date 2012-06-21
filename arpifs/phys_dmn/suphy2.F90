@@ -52,6 +52,8 @@ SUBROUTINE SUPHY2(KULOUT)
 !        Modified by R. EL Khatib : 02-03-29 Control XMULAF<0 ; add LMULAF
 !        Modified by D. Banciu    : 02-12-09 Introduction of XDAMP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        E. Bazile    : 07-05-07 Allowed  XMULAF>=1 for TKE (LECT)
+!        F. Bouyssel  : 07-05-07 Remove control on XMULAF>0
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,6 +63,7 @@ USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMGEM   , ONLY : VALH     ,VBH
 USE YOMDIM   , ONLY : NFLEVG
+USE YOMPHY   , ONLY : LECT
 USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,XMUCVPP  ,LMULAF   ,&
  & XMULAF   ,XDAMP    ,HCLP     ,HTCLS    ,&
  & RIPBLC   ,&
@@ -159,11 +162,6 @@ WRITE(UNIT=KULOUT,FMT='('' XMUCVPP = '',E10.4,'' XMULAF = '',E10.4 &
 
 !*       5.    Control
 !              -------
-
-IF (XMULAF > 0.0_JPRB) THEN
-  WRITE(KULOUT,*) 'XMULAF SHOULD BE NEGATIVE'
-  CALL ABOR1('SUPHY2 : ABOR1 CALLED')
-ENDIF
 
 IF ((XDAMP /= 0.0_JPRB).AND.(XMUCVPP /= 0.0_JPRB)) THEN
   WRITE(UNIT=KULOUT,FMT='(A)') 'INCONSISTENCY BETWEEN XDAMP AND XMUCVPP !'

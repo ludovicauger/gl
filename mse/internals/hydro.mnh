@@ -13,7 +13,8 @@
                        PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PWFC,           &
                        PWWILT, PF2WGHT, PF2, PD_G, PPS,                   &
                        PWG, PWGI, PTG,                                    &
-                       PDRAIN, PRUNOFF                                    )
+                       PDRAIN, PRUNOFF,                                   &
+                       PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE   )
 !     #####################################################################
 !
 !!****  *HYDRO*  
@@ -68,7 +69,7 @@
 !*       0.     DECLARATIONS
 !               ------------
 !
-USE MODD_CSTS,      ONLY : XRHOLW
+USE MODD_CSTS,      ONLY : XRHOLW, XDAY
 USE MODD_ISBA_PAR,  ONLY : XWGMIN
 USE MODD_SURF_PAR,  ONLY : XUNDEF
 !
@@ -178,6 +179,12 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PDRAIN, PRUNOFF
 !                                      PRUNOFF = runoff  (kg/m2/s)
 !
 !
+REAL   ,DIMENSION(:),INTENT(IN)    :: PIRRIG
+REAL   ,DIMENSION(:),INTENT(IN)    :: PWATSUP
+REAL   ,DIMENSION(:),INTENT(IN)    :: PTHRESHOLD
+LOGICAL,DIMENSION(:),INTENT(INOUT) :: LIRRIDAY
+LOGICAL,DIMENSION(:),INTENT(IN)    :: LIRRIGATE
+!
 !
 !*      0.2    declarations of local variables
 !
@@ -216,6 +223,7 @@ REAL, DIMENSION(SIZE(PD_G,1)) :: ZWG2_AVG, ZWGI2_AVG, ZWSAT_AVG, ZWWILT_AVG, ZWF
 !                               values over the soil depth D2 (for calculating surface runoff)
 !
 REAL, DIMENSION(SIZE(PD_G,1)) :: ZDG, ZWG
+REAL,DIMENSION(SIZE(PRR))     :: ZRR
 !-------------------------------------------------------------------------------
 !
 !*       0.     Initialization:
@@ -286,13 +294,24 @@ ELSE
    ZWG(:) = XUNDEF
 END IF
 !
+!* irrigation
+!
+ZRR(:) = PRR(:)
+!
+IF (SIZE(LIRRIGATE)>0) THEN
+   WHERE (LIRRIGATE(:) .AND. PIRRIG(:)>0. .AND. PIRRIG(:) /= XUNDEF .AND. (PF2(:)<PTHRESHOLD(:)) )
+      ZRR(:) = PRR(:) + PWATSUP(:) / XDAY
+      LIRRIDAY(:) = .TRUE.
+   END WHERE
+ENDIF
+!
 !-------------------------------------------------------------------------------
 !
 !*       1.     EVOLUTION OF THE EQUIVALENT WATER CONTENT Wr
 !               --------------------------------------------
 !
 CALL HYDRO_VEG(PTSTEP,                                           &
-               PRR, ZLEV, ZLETR, PVEG, ZPSNV,                    &
+               ZRR, ZLEV, ZLETR, PVEG, ZPSNV,                    &
                PWR, PWRMAX, ZPG                                  )
 !
 !-------------------------------------------------------------------------------
@@ -419,10 +438,10 @@ IF (HISBA=='2-L' .OR. HISBA=='3-L') THEN
    IF (HISBA=='3-L') THEN
 
 !    runoff of third layer added to runoff of second layer
-     PRUNOFF(:) = PRUNOFF(:) + MAX( 0., PWG(:,3)-ZWSAT_AVG(:) )*   &
+     PRUNOFF(:) = PRUNOFF(:) + MAX( 0., ZWG(:)-ZWSAT_AVG(:) )*   &
                  (PD_G(:,3)-PD_G(:,2)) * XRHOLW / PTSTEP
-     PWG(:,3) = MIN( PWG(:,3), ZWSAT_AVG(:)           )
-     PWG(:,3) = MAX( PWG(:,3), XWGMIN                 )
+     PWG(:,3) = MIN( ZWG(:), ZWSAT_AVG(:)           )
+     PWG(:,3) = MAX( ZWG(:), XWGMIN                 )
    END IF
 ENDIF
 !

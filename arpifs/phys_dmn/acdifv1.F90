@@ -129,6 +129,7 @@ SUBROUTINE ACDIFV1 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !                 Calcul des flux de ql/qi (PDIFTQL/N) et utilisation en
 !                 entree de PKQROV/PKQLROV (J.F. Gueremy) - I. Zuurendonk
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        2007-05, Bug correction on antifibrillation - F. Bouyssel
 
 !-----------------------------------------------------------------------
 
@@ -367,7 +368,7 @@ ENDDO
 DO JLON=KIDIA,KFDIA
   ZELIM           =ZXURO(JLON,KLEV-1)*ZIPOI(JLON,KLEV)
   ZMUL            =1.0_JPRB/(1.0_JPRB+ZELIM*(1.0_JPRB-PCFAU(JLON,KLEV-1)))
-  PCFAU(JLON,KLEV)=-ZMUL*ZIPOI(JLON,KLEV)
+  PCFAU(JLON,KLEV)=-ZMUL*ZIPOI(JLON,KLEV)*PXDROV(JLON)
   PCFBU(JLON,KLEV)=ZMUL*(PU(JLON,KLEV)+ZELIM*PCFBU(JLON,KLEV-1))
   PCFBV(JLON,KLEV)=ZMUL*(PV(JLON,KLEV)+ZELIM*PCFBV(JLON,KLEV-1))
 ENDDO

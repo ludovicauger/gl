@@ -343,7 +343,7 @@ WRITE (NULOUT,812) RCZSY,RCZDR,RCZTP,RCZST,&
 
 !  - 6.4 -  initialisation de QAMCOK
 
-RCOEFK = 4._JPRB
+RCOEFK(:,:) = 4._JPRB
 
 RCOEFK(NSYNOP, JPPXZ)  = RCZSY
 RCOEFK(NDRIBU, JPPXZ)  = RCZDR
@@ -386,6 +386,11 @@ RCOEFK(NSYNOP, JPPXSN) = RCSNSY
 
 !  - 6.5 -  initialisation de QADOCK
 
+NMXGBA(:)=0
+NMXGQA(:)=0
+QDSTRA(:)=0.0_JPRB
+QDSTVA(:)=0.0_JPRB
+
 NMXGBA(1)=2500
 NMXGBA(2)=1000
 NMXGBA(3)=800
@@ -393,9 +398,6 @@ NMXGBA(4)=800
 NMXGBA(5)=800
 NMXGBA(6)=800
 NMXGBA(7)=800
-NMXGBA(8)=0
-NMXGBA(9)=0
-NMXGBA(10)=0
 
 NMXGQA(1)=10
 NMXGQA(2)=30
@@ -404,9 +406,6 @@ NMXGQA(4)=10
 NMXGQA(5)=6
 NMXGQA(6)=6
 NMXGQA(7)=5
-NMXGQA(8)=0
-NMXGQA(9)=0
-NMXGQA(10)=0
 
 QDSTRA(1)=1000000._JPRB
 QDSTRA(2)=1000000._JPRB
@@ -415,9 +414,6 @@ QDSTRA(4)=1000000._JPRB
 QDSTRA(5)=1200000._JPRB
 QDSTRA(6)=1200000._JPRB
 QDSTRA(7)=1000000._JPRB
-QDSTRA(8)=0.0_JPRB
-QDSTRA(9)=0.0_JPRB
-QDSTRA(10)=0.0_JPRB
 
 QDSTVA(1)=10000._JPRB
 QDSTVA(2)=10000._JPRB
@@ -426,9 +422,6 @@ QDSTVA(4)=10000._JPRB
 QDSTVA(5)=10000._JPRB
 QDSTVA(6)=10000._JPRB
 QDSTVA(7)=10000._JPRB
-QDSTVA(8)=0.0_JPRB
-QDSTVA(9)=0.0_JPRB
-QDSTVA(10)=0.0_JPRB
 
 MINMA(NAPS) = 30
 MINMA(NATT) =  5
@@ -441,7 +434,7 @@ MINMA(NASN) = 15
 MINMA(NAST) = 40
 
 QCORMIN(:) = 0.10_JPRB
-QDELPI(:) = 0._JPRB
+QDELPI(:) = 0.0_JPRB
 
 QDELPI(NAPS) = 3000._JPRB
 QDELPI(NATT) = 3000._JPRB
@@ -460,7 +453,8 @@ READ (NULNAM,NADOCK,ERR=729,END=731)
 
 !  - 6.7 -  impression partielle de QADOCK
 
-WRITE (NULOUT,815) NMXGQA(1:10),QDSTRA(1:10),QDSTVA(1:10),MINMA,QCORMIN,QDELPI
+WRITE (NULOUT,815) NMXGBA(1:7),NMXGQA(1:7),QDSTRA(1:7),QDSTVA(1:7),&
+ & MINMA,QCORMIN,QDELPI
 
 GOTO 800
 
@@ -635,10 +629,11 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 
 815 FORMAT(/,' Impression partielle de QADOCK ',/,&
  & ' ------------------------------ ',/,&
- & ' nombre max. d''obs par secteur (par type): tableau NMXGQA:',/,'   ',10I4,/,&
- & ' rayon de recherche des obs (par type): tableau QDSTRA:',/,'   ',10F9.0,/,&
- & ' distance max. de selection en pression (par type): tableau QDSTVA:',/,&
- & '   ',10F8.0,/,' taille maximale du systeme lineaire pour chaque',&
+ & ' nombre max. obs a extraire (type 1 a 7): tableau NMXGBA:',/,'   ',7I5,/,&
+ & ' nombre max. obs par secteur (type 1 a 7): tableau NMXGQA:',/,'   ',7I4,/,&
+ & ' rayon de recherche des obs (type 1 a 7): tableau QDSTRA:',/,'   ',7F9.0,/,&
+ & ' distance max. de selection en pression (type 1 a 7): tableau QDSTVA:',/,&
+ & '   ',7F8.0,/,' taille maximale du systeme lineaire pour chaque',&
  & ' predictant: tableau MINMA:',/,'   ',10I3,/,&
  & ' correlation minimale de selection (par predicteur): tableau QCORMIN:',/,&
  & '   ',10F6.2,/,&

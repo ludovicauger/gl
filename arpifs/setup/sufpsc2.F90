@@ -6,6 +6,11 @@ SUBROUTINE SUFPSC2
 !     --------
 !        TO SET UP MODULE YOMFPSC2 WHICH CONTAINS THE CONTROL PARAMETERS AND
 !        ARRAYS TO SCAN THE POST-PROCESSING BUFFERS PER ROW
+!        DM-features linked to arrival geometry.
+
+!        The following variables (in YOMFPSC2) are computed:
+!         NFPROMA
+!         NFPBLOCS, NFPSTART, NFPEND, NFPSORT, NFPBLOFF
 
 !**   INTERFACE.
 !     ----------
@@ -17,7 +22,7 @@ SUBROUTINE SUFPSC2
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
-!        See modules above.
+!        See modules below.
 
 !     METHOD.
 !     -------
@@ -25,7 +30,6 @@ SUBROUTINE SUFPSC2
 
 !     EXTERNALS.
 !     ----------
-!        BROADCINT, POSNAM.
 
 !     REFERENCE.
 !     ----------
@@ -52,114 +56,52 @@ SUBROUTINE SUFPSC2
 !      M.Hamrud     : 01-Oct-2003 CY28 Cleaning
 !      R. El Khatib : 23-may-2005 NFPBLOFF
 !      M. Jidane    : 19-04-2006  Correction of a bug in allocation of NFPBLOFF
+!      K. Yessad    : 27-Feb-2007 Adapt to arrival geometry, clean.
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMCT0   , ONLY : NPROC
 USE YOMDIM   , ONLY : NPROMA
-USE YOMFPG   , ONLY : NFPRGPL  ,NFPRGPG  ,LFPOSBUF
+USE YOMFPG   , ONLY : NFPRGPL  ,LFPOSBUF
 USE YOMFPSC2 , ONLY : NFPBLOCS ,NFPROMA  ,NFPSTART ,NFPEND   ,NFPSORT  ,NFPBLOFF
-USE YOMMP    , ONLY : MYPROC
-USE YOMTAG   , ONLY : MTAGPART
 USE YOMFPC   , ONLY : LTRACEFP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-#include "namfpsc2.h"
-
-! Rows lengths for each processor
-INTEGER(KIND=JPIM) :: ILENROWS(NPROC)
-! Number of active/idle proc. for pp. work
-INTEGER(KIND=JPIM) :: IACTIVG(1), IIDLEG(1)
-! Proc. of the smallest/biggest pp. row
-INTEGER(KIND=JPIM) :: IPROCN(1), IPROCX(1)
-
-! Size of the smallest/biggest pp. row 
-INTEGER(KIND=JPIM) :: ISMALLG, IBIGG
-! Mean size of active pp. rows
-INTEGER(KIND=JPIM) :: IMEAN
-
-INTEGER(KIND=JPIM) :: IDIM, IBLOC, IPROMA, IRANK, ITAG, J, JROC, IPROC
-
-REAL(KIND=JPRB) :: ZFILL(NPROC) ! Buffer fill-up ratio
-REAL(KIND=JPRB) :: ZWORK(NPROC) ! Working ratio
-REAL(KIND=JPRB) :: ZNUME(NPROC) ! For more statistics : numerator
-REAL(KIND=JPRB) :: ZDENO(NPROC) ! For more statistics : denominator
-
-REAL(KIND=JPRB) :: ZRFPRGPG     ! 1/NFPRGPG
+INTEGER(KIND=JPIM) :: IBLOC, IPROMA, IRANK, J
 
 CHARACTER(LEN=39) :: CLFMT='(1X,''ARRAY '',A10,'' ALLOCATED '',8I8)'
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "namfpsc2.h"
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUFPSC2',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1. COMPUTES SEGMENTATION 
 !           ---------------------
 
-IF (LHOOK) CALL DR_HOOK('SUFPSC2',0,ZHOOK_HANDLE)
 SELECT CASE (LFPOSBUF)
 
 CASE (.TRUE.)
 
-!        1.1 Statistics on the lengths of non-empty output rows
+  !      1.1 Read namelist & control
 
-!   Preinitialisation :
-  ILENROWS(:)=-999
-
-!   Fill my own row length :
-  ILENROWS(MYPROC)=NFPRGPL
-
-!   Broadcast my row length / gather the other rows lengths :
-  SELECT CASE (NPROC)
-  CASE (2:)
-    IDIM=1
-    DO JROC=1,NPROC
-      ITAG=MTAGPART+NPROC+JROC
-      IPROC=JROC
-      CALL BROADCINT(ILENROWS(IPROC),IDIM,IPROC,ITAG)
-    ENDDO
-  CASE(1)
-    CONTINUE
-  CASE DEFAULT
-    CALL ABOR1('SUFPSC2:ILLEGAL VALUE NPROC')
-  END SELECT   
-
-!   Number of active/idle processors :
-  IIDLEG(1)=COUNT(ILENROWS==0)
-  IACTIVG(1)=COUNT(ILENROWS>0)
-  IF (IIDLEG(1)+IACTIVG(1) /= NPROC) THEN
-    CALL ABOR1('SUFPSC2:ILLEGAL VALUE ILENROWS')
-  ENDIF
-
-!   Smallest and biggest rows :
-  IPROCN=MINLOC(ILENROWS)
-  IPROCX=MAXLOC(ILENROWS)
-  ISMALLG=ILENROWS(IPROCN(1))
-  IBIGG=ILENROWS(IPROCX(1))
-
-!   Mean value of active row lengths :
-  IMEAN=NINT(REAL(NFPRGPG,JPRB)/REAL(IACTIVG(1),JPRB))
-
-  IF (LTRACEFP) THEN
-    WRITE(UNIT=NULOUT,FMT='(A)') &
-     & ' SUFPSC2 : GLOBAL STATISTICS FOR ALL POST-PROCESSED POINTS :'  
-    WRITE(UNIT=NULOUT,FMT='('' MINIMUM SIZE OF ROWS = '',I6, &
-     & '' PROC # '',I4)') ISMALLG,IPROCN  
-    WRITE(UNIT=NULOUT,FMT='('' MAXIMUM SIZE OF ROWS = '',I6, &
-     & '' PROC # '',I4)') IBIGG,IPROCX  
-    WRITE(UNIT=NULOUT,FMT='('' MEAN SIZE OF ROWS '',I6)') IMEAN
-    WRITE(UNIT=NULOUT,FMT='('' NUMBER OF IDLE PROCESSORS = '',I3)') IIDLEG(1)
-  ENDIF
-
-!        1.2 Read namelist & control
-
-  NFPROMA=IMEAN
+  NFPROMA=NPROMA
   CALL POSNAM(NULNAM,'NAMFPSC2')
   READ(NULNAM,NAMFPSC2)
 
@@ -168,7 +110,7 @@ CASE (.TRUE.)
 
 CASE DEFAULT
 
-!   Use model-shaped buffer segmentation :
+  ! Use model-shaped buffer segmentation :
   NFPROMA=NPROMA
 
 END SELECT
@@ -224,27 +166,6 @@ ENDDO
 !            ----------------------
 
 IF (LTRACEFP) THEN
-
-  IF (LFPOSBUF) THEN
-!   More statistics : buffers fill-up ratio :
-    ZRFPRGPG=1.0_JPRB/REAL(NFPRGPG,JPRB)
-    DO JROC=1,NPROC
-      ZNUME(JROC)=100._JPRB*REAL(ILENROWS(JROC),JPRB)
-      ZWORK(JROC)=ZNUME(JROC)*ZRFPRGPG
-      ZDENO(JROC)=REAL(((ILENROWS(JROC)-1)/NFPROMA +1)*NFPROMA,JPRB)
-    ENDDO
-    DO JROC=1,NPROC
-      SELECT CASE (ILENROWS(JROC))
-      CASE (1:)
-        ZFILL(JROC)=ZNUME(JROC)/ZDENO(JROC)
-      CASE DEFAULT
-        ZFILL(JROC)=-999._JPRB
-      END SELECT
-    ENDDO
-    WRITE(NULOUT,*) ' (PROCESSOR  LENGHT  WORKING RATIO(%)  FILL-UP RATIO(%) )'
-    WRITE(NULOUT,'('' # '',4I8)') &
-     & (JROC,ILENROWS(JROC),NINT(ZWORK(JROC)),NINT(ZFILL(JROC)),JROC=1,NPROC)  
-  ENDIF
 
   WRITE(NULOUT,'(A)') ' '
   WRITE(NULOUT,'('' MODULE YOMFPSC2 '')')

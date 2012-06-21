@@ -1,13 +1,5 @@
-SUBROUTINE DISGRIDFP(PREALG,PREALL,KNFG,KDIMGP,KGPL,KGPLX,KGPIND,&
- & KGPD,KNFL,KNFD,KFLDOFF)  
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMMP    , ONLY : MYPROC   ,NPRCIDS
-USE YOMTAG   , ONLY : MTAGDISTGP
-USE YOMCT0   , ONLY : NPROC
-USE MPL_MODULE
+SUBROUTINE DISGRIDFP(KMTAGDISTGP,KNFG,KDIMGP,KGPL,KGPLX,KNFL, &
+ & KGPIND,KGPD,KNFD,KFLDOFF,PREALG,PREALL)
 
 !**** *DISGRIDFP* - Routine to send and receive all distributed output 
 !                  grid point fields for FULL-POS fields
@@ -23,17 +15,23 @@ USE MPL_MODULE
 
 !        Explicit arguments :
 !        --------------------
-!        PREALG : field-distributed gridpoints
-!        PREALL : gridpoint-distributed fields
+
+!        * INPUT:
+!        KMTAGDISTGP: tag for processor communication.
 !        KNFG   : global number of fields
 !        KDIMGP : first dimension of PREALG (over-dimensioning for gridpoints)
 !        KGPL   : number of gridpoints on the processor at output distribution
 !        KGPLX  : maximum number of gridpoints (taken among all processors)
-!        KGPIND : KGPIND(i,j)=k mean: i-th gridpoint on j-th processor is k-th global gp 
-!        KGPD   : number of gridpoints on each processor
 !        KNFL   : number of local fields on output distribution
+!        KGPIND : KGPIND(i,j)=k mean: i-th gridpoint on j-th processor is k-th
+!                 global gp 
+!        KGPD   : number of gridpoints on each processor
 !        KNFD   : number of fields on output distribution for each processor
 !        KFLDOFF: offset to the first local field for each processor
+!        PREALG : field-distributed gridpoints
+
+!        * OUTPUT:
+!        PREALL : gridpoint-distributed fields
 
 !        Implicit arguments :
 !        --------------------
@@ -60,20 +58,35 @@ USE MPL_MODULE
 !        R. El Khatib 99-02-16 Symetry with DIWRGRFP
 !        D.Dent     : 00-09-01  MPE to MPL conversion
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ----------------------------------------------------
+!        K.Yessad   : 31-Jan-2007: cleaning, tag becomes dummy argument.
+!     -------------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMMP    , ONLY : MYPROC   ,NPRCIDS
+USE YOMCT0   , ONLY : NPROC
+USE MPL_MODULE
+
+!     -------------------------------------------------------------------------
 
 IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMTAGDISTGP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIMGP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPL 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPLX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFL 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PREALG(KDIMGP,KNFL) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALL(KGPL,KNFG) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPIND(KGPLX,NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGPD(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNFD(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDOFF(NPROC) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PREALG(KDIMGP,KNFL)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREALL(KGPL,KNFG)
+
+!     -------------------------------------------------------------------------
+
 !     LLWAITRECV : .TRUE. if I wait for a message from processor JROC 
 !     LLGDONE    : .TRUE. when all messages have been received.
 !     ZBUF       : message
@@ -84,18 +97,23 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
 
 LOGICAL :: LLEXIST, LLGDONE, LLWAIT, LLWAITRECV(NPROC)
 
-INTEGER(KIND=JPIM) :: I, IFLD, ILEN, ILENB, IRCV,&
- & ITAG, JFLD, JJ, JROC  
+INTEGER(KIND=JPIM) :: I, IFLD, ILEN, ILENB, IRCV, ITAG, JFLD, JJ, JROC  
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     -------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
-!   -----------------------------------------------------
+!     -------------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('DISGRIDFP',0,ZHOOK_HANDLE)
+
+!     -------------------------------------------------------------------------
 
 !*     1. PREPARATIONS
 !         ------------
 
-IF (LHOOK) CALL DR_HOOK('DISGRIDFP',0,ZHOOK_HANDLE)
 IF (KNFL /= KNFD(MYPROC)) THEN
   CALL ABOR1('DISGRIDFP : INTERNAL ERROR KNFL/KNFD')
 ENDIF
@@ -106,6 +124,8 @@ IF (KGPLX < MAXVAL(KGPD)) THEN
   CALL ABOR1('DISGRIDFP : INTERNAL ERROR KGPLX/KGPD')
 ENDIF
 
+!     -------------------------------------------------------------------------
+
 !*     2. LOOP TO SEND FIELD-DISTRIBUTED GRIDPOINTS 
 !         -----------------------------------------
 
@@ -114,7 +134,7 @@ IF (KNFL > 0) THEN
   DO JROC = 1, NPROC
     IF (KGPD(JROC) > 0) THEN
       IF (JROC == MYPROC) THEN
-!             local contribution to PREALL : 
+        ! local contribution to PREALL : 
         DO JFLD=1,KNFL
           IFLD=KFLDOFF(MYPROC)+JFLD
           DO JJ=1,KGPL
@@ -122,14 +142,14 @@ IF (KNFL > 0) THEN
           ENDDO
         ENDDO
       ELSE
-!             Send the chunk of fields :                          
+        ! Send the chunk of fields :                          
         DO JFLD=1,KNFL
           DO JJ=1,KGPD(JROC)
             I=JJ+KGPD(JROC)*(JFLD-1)
             ZBUF(I)=PREALG(KGPIND(JJ,JROC),JFLD)
           ENDDO
         ENDDO
-        ITAG = MTAGDISTGP + MYPROC
+        ITAG = KMTAGDISTGP + MYPROC
         ILEN=KGPD(JROC)*KNFL
         CALL MPL_SEND(ZBUF(1:ILEN),KDEST=NPRCIDS(JROC),KTAG=ITAG, &
          & CDSTRING='DISGRIDFP:')  
@@ -139,12 +159,15 @@ IF (KNFL > 0) THEN
   DEALLOCATE(ZBUF)
 ENDIF
 
+!     -------------------------------------------------------------------------
+
 !*     3. LOOP TO RECEIVE GRIDPOINT-DISTRIBUTED FIELDS 
 !         --------------------------------------------
 
 IF (KGPL > 0) THEN
   ALLOCATE(ZBUF(KGPL*MAXVAL(KNFD)))
-  LLWAITRECV(:)=.TRUE. ; LLWAITRECV(MYPROC)=.FALSE.
+  LLWAITRECV(:)=.TRUE.
+  LLWAITRECV(MYPROC)=.FALSE.
   LLGDONE= .FALSE.
   LLWAIT = .FALSE.
   DO WHILE (.NOT.LLGDONE)
@@ -152,7 +175,7 @@ IF (KGPL > 0) THEN
     DO JROC = 1, NPROC
       IF (KNFD(JROC) > 0.AND.LLWAITRECV(JROC)) THEN
         IRCV = JROC
-        ITAG = MTAGDISTGP + IRCV
+        ITAG = KMTAGDISTGP + IRCV
         ILENB=KGPL*KNFD(JROC)
         CALL MPL_PROBE(KSOURCE=IRCV,KTAG=ITAG,LDWAIT=LLWAIT,LDFLAG=LLEXIST, &
          & CDSTRING='DISGRIDFP:')  
@@ -175,6 +198,8 @@ IF (KGPL > 0) THEN
   ENDDO
   DEALLOCATE(ZBUF)
 ENDIF
+
+!     -------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('DISGRIDFP',1,ZHOOK_HANDLE)
 END SUBROUTINE DISGRIDFP

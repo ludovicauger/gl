@@ -75,12 +75,12 @@ ZMD   = 28.9644E-3
 ZAVOGADRO = 6.0221367E+23
 ZDEN2MOL = 1E-6 * ZAVOGADRO  / ZMD
 !
-DO JMODE = 1, JPMODE_DST
+DO JMODE = 1, NMODE_DST
 
    !Get the dust mode we are talking about, MODE 2 is treated first, then mode 3, then 1
    !This index is only needed to get the right radius out of the XINIRADIUS array and the
    !right XINISIG out of the XINISIG-array
-   JMODEIDX = JDUSTORDER(JMODE)
+   JMODEIDX = JPDUSTORDER(JMODE)
    
    !Convert initial mass median radius to number median radius
    IF (CRGUNITD=="MASS") THEN

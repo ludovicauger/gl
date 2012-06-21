@@ -1,5 +1,5 @@
 !     ######spl
-     SUBROUTINE CH_AER_INIT_SOA
+     SUBROUTINE CH_AER_INIT_SOA(KOUT,KVERB)
 !!   ############################################################
 !!
 !!    PURPOSE
@@ -27,7 +27,6 @@ USE MODD_CH_AEROSOL
 USE MODD_CH_M9, ONLY : CNAMES, NEQ
 USE MODD_CH_MNHC_n, ONLY : CCH_SCHEME
 USE MODD_NSV, ONLY : NSV_CHEM
-USE MODI_CH_INIT_CCS
 !!
 IMPLICIT NONE
 !!
@@ -38,38 +37,40 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
+INTEGER, INTENT(IN)  :: KOUT, KVERB ! stdout output, verbosity level
+!
 !*      0.2    declarations local variables
 !
 INTEGER  :: JN
 !-------------------------------------------------------------------------------
 !
-
+!
 !*       1.     TRANSFER FROM GAS TO AEROSOL MODULE
 !               ------------------------------------
 !        1.1    initialisation 
-
+!
 ! Definition of gas chemical scheme
 CCH_SCHEME = "NONE"
-CALL CH_INIT_CCS(NEQ,6,6)
 DO JN=1, SIZE(CNAMES)
-  IF (TRIM(CNAMES(JN)) == "CO")  JP_CH_CO   = JN
+  IF (TRIM(CNAMES(JN)) .EQ. "CO")   JP_CH_CO   = JN
   IF (TRIM(CNAMES(JN)) .EQ. "ALKA") CCH_SCHEME = "RELACS"
   IF (TRIM(CNAMES(JN)) .EQ. "HC3")  CCH_SCHEME = "RACM"
   IF (TRIM(CNAMES(JN)) .EQ. "URG1") CCH_SCHEME = "RELACS2"
   IF (TRIM(CNAMES(JN)) .EQ. "UR21") CCH_SCHEME = "CACM"
 ENDDO
-IF (CCH_SCHEME == "RELACS2" .OR. CCH_SCHEME == "CACM") THEN
+IF (((TRIM(CORGANIC)=="MPMPO").OR.(TRIM(CORGANIC)=="PUN")).AND.&
+    ((CCH_SCHEME == "RELACS2" .OR. CCH_SCHEME == "CACM"))) THEN
     NSOA = 10
-ELSE
+ELSE 
     NSOA = 0 ! No SOA formation
 END IF
-
+!
 IF (ALLOCATED(CAERONAMES)) DEALLOCATE(CAERONAMES)
 NM6_AER = 0
 IF (LVARSIGI) NM6_AER = 1
 IF (LVARSIGJ) NM6_AER = NM6_AER + 1
 ALLOCATE(CAERONAMES((NSP+NSOA+NCARB+1)*JPMODE+NM6_AER))
-
+!
 ! Index gas scheme <=> Index Orilam
 JP_CH_SO4I = 1  
 JP_CH_SO4J = 2  
@@ -86,8 +87,6 @@ JP_CH_BCJ  = 12
 
 JP_CH_M0I = (NCARB + NSP + NSOA)*JPMODE +1
 JP_CH_M0J = (NCARB + NSP + NSOA)*JPMODE +2
-JP_CH_M6I = 0
-JP_CH_M6J = 0
 IF (LVARSIGI) JP_CH_M6I = (NCARB + NSP + NSOA)*JPMODE + 3
 IF ((LVARSIGI).AND.(LVARSIGJ)) THEN
    JP_CH_M6J = (NCARB + NSP + NSOA)*JPMODE + 4

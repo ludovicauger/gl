@@ -118,7 +118,7 @@ IF (LSURF_BUDGET) THEN
                                 PSFZON, PSFMER,                       &
                                 XRN, XH, XLE, XGFLUX,                 &
                                 XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, &
-                                XFMU, XFMV )
+                                XFMU, XFMV                            )
   !
 END IF
 !

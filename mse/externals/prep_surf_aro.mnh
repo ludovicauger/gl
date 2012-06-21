@@ -31,7 +31,7 @@
 !
 USE MODD_IO_SURF_ARO, ONLY : LCOUNTW, LWRITE, XGPGW, NGPTOT, NCOUNTW_TOT, &
                              NCOUNT_TAG, NCOUNTW, NGPTOTLS,               &
-                             LREAD, LCOUNTR, NCOUNTR_TOT, NCOUNTR
+                             LREAD, LCOUNTR, NCOUNTR_TOT, NCOUNTR, NBLOCK
 !
 !
 IMPLICIT NONE
@@ -50,6 +50,9 @@ CHARACTER(LEN=6)      :: YATMFILETYPE    ! type of the Atmospheric file
 !
 YATMFILE='                            '
 YATMFILETYPE='BUFFER'
+!
+NBLOCK=1
+CALL GOTO_SURFEX(NBLOCK)
 !
 CALL PREP_SURF_ATM('AROME ',YATMFILE,YATMFILETYPE)
 !

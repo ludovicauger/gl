@@ -88,7 +88,7 @@ TYPE CH_SOLVER_t
   REAL    :: XFAST     = 0.1   ! fast species, lifetime < XFAST * timestep
   INTEGER :: NQSSAITER = 1     ! number of iterations in QSSA
   REAL    :: XDTMIN    = 0.1   ! minimal allowed timestep for EXQSSA
-  REAL    :: XDTMAX    = 120.  ! maximal allowed timestep for EXQSSA
+  REAL    :: XDTMAX    = 30.   ! maximal allowed timestep for EXQSSA
   REAL    :: XDTFIRST  = 10.   ! timestep for first integration step of EXQSSA
 !
 END TYPE CH_SOLVER_t

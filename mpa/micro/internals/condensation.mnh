@@ -46,6 +46,8 @@
 !!    -------------
 !!      Original: 31.1.2002
 !!     modified : 21.3.2002
+!!     S.Malardel : 05.2006 : Correction sur le calcul de la fonction de
+!!                                         Bougeault F2
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -126,173 +128,161 @@ PCLDFR(:,:,:) = 0. ! Initialize values
 PSIGRC(:,:,:) = 0. ! Initialize values
 !
 !
+!-------------------------------------------------------------------------------
+! store total water mixing ratio
 DO JK=KKB,KKE
-DO JJ=KJB,KJE
-DO JI=KIB,KIE
-  ZTEMP  = PT(JI,JJ,JK)
-  !latent heat of vaporisation/sublimation
-  ZLV    = XLVTT + ( XCPV - XCL ) * ( ZTEMP - XTT )
-  ZLS    = XLSTT + ( XCPV - XCI ) * ( ZTEMP - XTT )
-!
-    !store temperature at saturation and total water mixing ratio
-  ZRT(JI,JJ,JK)   = PRV(JI,JJ,JK) + PRC(JI,JJ,JK) + PRI(JI,JJ,JK)
-  ZCPD            = XCPD + ZRT(JI,JJ,JK) * XCPV
-  ZTLK(JI,JJ,JK)  = ZTEMP - ZLV*PRC(JI,JJ,JK)/ZCPD - ZLS*PRI(JI,JJ,JK)/ZCPD
-END DO
-END DO
-END DO
-!
-!-------------------------------------------------------------------------------
-! Determine tropopause/inversion  height from minimum temperature
-! 
-ITPL(:,:)  = KIB+1
-ZTMIN(:,:) = 400.
-DO JK = KKB+1,KKE-1
-DO JJ=KJB,KJE
-DO JI=KIB,KIE
-  IF ( PT(JI,JJ,JK) < ZTMIN(JI,JJ) ) THEN
-    ZTMIN(JI,JJ) = PT(JI,JJ,JK)
-    ITPL(JI,JJ) = JK
-  ENDIF
-END DO
-END DO
-END DO
-! 
-! Set the mixing length scale - used for computing the "turbulent part" of Sigma_s
-! 
-ZL(:,:,KIB) = 20.
-DO JK = KKB+1,KKE
-DO JJ=KJB,KJE
-DO JI=KIB,KIE
-      ! free troposphere
-  ZL(JI,JJ,JK) = ZL0
-  ZZZ =  PZZ(JI,JJ,JK) -  PZZ(JI,JJ,KKB)
-  JKP = ITPL(JI,JJ)
-      ! approximate length for boundary-layer
-  IF ( ZL0 > ZZZ ) ZL(JI,JJ,JK) = ZZZ
-      ! gradual decrease of length-scale near and above tropopause
-  IF ( ZZZ > 0.9*(PZZ(JI,JJ,JKP)-PZZ(JI,JJ,KKB)) ) &
-        ZL(JI,JJ,JK) = .6 * ZL(JI,JJ,JK-1)
-END DO
-END DO
-END DO
-!-------------------------------------------------------------------------------
-!
-!
-DO JK=KKB+1,KKE-1
-  JKP=JK+1
-  JKM=JK-1
   DO JJ=KJB,KJE
-  DO JI=KIB,KIE
+    DO JI=KIB,KIE
+      ZRT(JI,JJ,JK)  = PRV(JI,JJ,JK) + PRC(JI,JJ,JK) + PRI(JI,JJ,JK)
+    END DO
+  END DO
+END DO
+!-------------------------------------------------------------------------------
+! Preliminary calculations needed for computing the "turbulent part" of Sigma_s
+IF ( .NOT. OSIGMAS ) THEN
+  DO JK=KKB,KKE
+    DO JJ=KJB,KJE
+      DO JI=KIB,KIE
+        ZTEMP  = PT(JI,JJ,JK)
+        ! latent heat of vaporisation/sublimation
+        ZLV    = XLVTT + ( XCPV - XCL ) * ( ZTEMP - XTT )
+        ZLS    = XLSTT + ( XCPV - XCI ) * ( ZTEMP - XTT )
+        ! store temperature at saturation
+        ZCPD           = XCPD + ZRT(JI,JJ,JK) * XCPV
+        ZTLK(JI,JJ,JK) = ZTEMP - ZLV*PRC(JI,JJ,JK)/ZCPD - ZLS*PRI(JI,JJ,JK)/ZCPD
+      END DO
+    END DO
+  END DO
+! Determine tropopause/inversion  height from minimum temperature
+  ITPL(:,:)  = KIB+1
+  ZTMIN(:,:) = 400.
+  DO JK = KKB+1,KKE-1
+    DO JJ=KJB,KJE
+      DO JI=KIB,KIE
+        IF ( PT(JI,JJ,JK) < ZTMIN(JI,JJ) ) THEN
+          ZTMIN(JI,JJ) = PT(JI,JJ,JK)
+          ITPL(JI,JJ) = JK
+        ENDIF
+      END DO
+    END DO
+  END DO
+! Set the mixing length scale
+  ZL(:,:,KKB) = 20.
+  DO JK = KKB+1,KKE
+    DO JJ=KJB,KJE
+      DO JI=KIB,KIE
+! free troposphere
+        ZL(JI,JJ,JK) = ZL0
+        ZZZ =  PZZ(JI,JJ,JK) -  PZZ(JI,JJ,KKB)
+        JKP = ITPL(JI,JJ)
+! approximate length for boundary-layer
+        IF ( ZL0 > ZZZ ) ZL(JI,JJ,JK) = ZZZ
+! gradual decrease of length-scale near and above tropopause
+        IF ( ZZZ > 0.9*(PZZ(JI,JJ,JKP)-PZZ(JI,JJ,KKB)) ) &
+             ZL(JI,JJ,JK) = .6 * ZL(JI,JJ,JK-1)
+      END DO
+    END DO
+  END DO
+END IF
+!-------------------------------------------------------------------------------
 !
-    !latent heats
-    ZTEMP  = PT(JI,JJ,JK)
-    !latent heat of vaporisation/sublimation
-    ZLV    = XLVTT + ( XCPV - XCL ) * ( ZTEMP - XTT )
-    ZLS    = XLSTT + ( XCPV - XCI ) * ( ZTEMP - XTT )
 !
-    ZCPD   = XCPD + ZRT(JI,JJ,JK) * XCPV
-    !temperature at saturation
-    ZTL    = ZTEMP - ZLV*PRC(JI,JJ,JK)/ZCPD - ZLS*PRI(JI,JJ,JK)/ZCPD
-    !saturated water vapor mixing ratio over liquid water
-    ZPV    = EXP( XALPW - XBETAW / ZTL - XGAMW * LOG( ZTL ) )
-    ZQSL   = XRD / XRV * ZPV / ( PPABS(JI,JJ,JK) - ZPV )
-!
-    !saturated water vapor mixing ratio over ice
-    ZPIV   = EXP( XALPI - XBETAI / ZTL - XGAMI * LOG( ZTL ) )
-    ZQSI   = XRD / XRV * ZPIV / ( PPABS(JI,JJ,JK) - ZPIV )
-!
-    !interpolate between liquid and solid as function of temperature
-    ZFRAC = ( 273.16 - ZTL ) / 20.  ! liquid/solid fraction
-    ZFRAC = MAX( 0., MIN(1., ZFRAC ) )
-    IF(.NOT. OUSERI) ZFRAC=0.
-    ZQSL = ( 1. - ZFRAC ) * ZQSL + ZFRAC * ZQSI
-    ZLV  = ( 1. - ZFRAC ) * ZLV  + ZFRAC * ZLS
-!
-    !coefficients a and b
-    ZAH  = ZLV * ZQSL / ( XRV * ZTL**2 )
-    ZA   = 1. / ( 1. + ZLV/ZCPD * ZAH )
-    ZB   = ZAH * ZA
-!
-    !parameterize Sigma_s with first_order closure
-    IF ( ZL0 > PZZ(JI,JJ,JK) ) THEN
-      ZLL = PZZ(JI,JJ,JK) ! approximate length for boundary-layer 
-    ELSE
-      ZLL = ZL0
-    ENDIF
-    ZLL = ZL(JI,JJ,JK)
-    DZZ    =  PZZ(JI,JJ,JKP) - PZZ(JI,JJ,JKM)
-    ZDRW   =  ZRT(JI,JJ,JKP) - ZRT(JI,JJ,JKM)
-    ZDTL   =  ZTLK(JI,JJ,JKP) - ZTLK(JI,JJ,JKM) + XG/ZCPD * DZZ
-!
-    IF( SIZE(PMFCONV) /= 0) THEN
-      ZSIG_CONV = ZCSIG_CONV * PMFCONV(JI,JJ,JK) / ZA ! standard deviation due to convection   
-    ELSE
-      ZSIG_CONV =0.
-    ENDIF
-    ZSIGMA =  SQRT( MAX( 1.E-25, ZCSIGMA * ZCSIGMA * ZLL*ZLL/(DZZ*DZZ)*(&
+DO JK=KKB,KKE
+  JKP=MIN(JK+1,KKE)
+  JKM=MAX(JK-1,KKB)
+  DO JJ=KJB,KJE
+    DO JI=KIB,KIE
+      ! latent heats
+      ZTEMP  = PT(JI,JJ,JK)
+! latent heat of vaporisation/sublimation
+      ZLV    = XLVTT + ( XCPV - XCL ) * ( ZTEMP - XTT )
+      ZLS    = XLSTT + ( XCPV - XCI ) * ( ZTEMP - XTT )
+
+      ZCPD   = XCPD + ZRT(JI,JJ,JK) * XCPV
+! temperature at saturation
+      ZTL    = ZTEMP - ZLV*PRC(JI,JJ,JK)/ZCPD - ZLS*PRI(JI,JJ,JK)/ZCPD
+! saturated water vapor mixing ratio over liquid water
+      ZPV    = EXP( XALPW - XBETAW / ZTL - XGAMW * LOG( ZTL ) )
+      ZQSL   = XRD / XRV * ZPV / ( PPABS(JI,JJ,JK) - ZPV )
+
+! saturated water vapor mixing ratio over ice
+      ZPIV   = EXP( XALPI - XBETAI / ZTL - XGAMI * LOG( ZTL ) )
+      ZQSI   = XRD / XRV * ZPIV / ( PPABS(JI,JJ,JK) - ZPIV )
+
+! interpolate between liquid and solid as function of temperature
+      ZFRAC = ( 273.16 - ZTL ) / 20.  ! liquid/solid fraction
+      ZFRAC = MAX( 0., MIN(1., ZFRAC ) )
+      IF(.NOT. OUSERI) ZFRAC=0.
+      ZQSL = ( 1. - ZFRAC ) * ZQSL + ZFRAC * ZQSI
+      ZLV  = ( 1. - ZFRAC ) * ZLV  + ZFRAC * ZLS
+
+! coefficients a and b
+      ZAH  = ZLV * ZQSL / ( XRV * ZTL**2 )
+      ZA   = 1. / ( 1. + ZLV/ZCPD * ZAH )
+      ZB   = ZAH * ZA
+
+      ZSBAR = ZA * ( ZRT(JI,JJ,JK) - ZQSL )
+
+! switch to take either present computed value of SIGMAS
+! or that of Meso-NH turbulence scheme
+      IF ( OSIGMAS ) THEN
+        ZSIGMA = 2*PSIGS(JI,JJ,JK)
+      ELSE
+! parameterize Sigma_s with first_order closure
+        DZZ    =  PZZ(JI,JJ,JKP) - PZZ(JI,JJ,JKM)
+        ZDRW   =  ZRT(JI,JJ,JKP) - ZRT(JI,JJ,JKM)
+        ZDTL   =  ZTLK(JI,JJ,JKP) - ZTLK(JI,JJ,JKM) + XG/ZCPD * DZZ
+        ZLL = ZL(JI,JJ,JK)
+! standard deviation due to convection   
+        ZSIG_CONV =0.
+        IF( SIZE(PMFCONV) /= 0) &
+             ZSIG_CONV = ZCSIG_CONV * PMFCONV(JI,JJ,JK) / ZA 
+! zsigma should be of order 4.e-4 in lowest 5 km of atmosphere
+        ZSIGMA =  SQRT( MAX( 1.E-25, ZCSIGMA * ZCSIGMA * ZLL*ZLL/(DZZ*DZZ)*(&
              ZA*ZA*ZDRW*ZDRW - 2.*ZA*ZB*ZDRW*ZDTL + ZB*ZB*ZDTL*ZDTL) + &
-                                   ZSIG_CONV * ZSIG_CONV ) )
-    !zsigma should be of order 4.e-4 in lowest 5 km of atmosphere
-!   
-    !normalized saturation deficit
-    ZSBAR = ZA * ( ZRT(JI,JJ,JK) - ZQSL )
-!
-    !switch to take either present computed value of SIGMAS
-    !or that of Meso-nh turbulence scheme
-    IF ( OSIGMAS ) ZSIGMA = 2*PSIGS(JI,JJ,JK)
-!
-!!!    ZSIGMA= MAX( 1.E-12, ZSIGMA )
+             ZSIG_CONV * ZSIG_CONV ) )
+      END IF
+      ZSIGMA= MAX( 1.E-6, ZSIGMA )
 
- ZSIGMA= MAX( 1.E-6, ZSIGMA )
+! normalized saturation deficit
+      ZQ1   = ZSBAR/ZSIGMA
 
-    ZQ1   = ZSBAR/ZSIGMA
-!
-    !cloud fraction
-    PCLDFR(JI,JJ,JK) = MAX( 0., MIN(1.,0.5+0.36*ATAN(1.55*ZQ1)) )
-!
-    !total condensate
-    IF (ZQ1 > 0. .AND. ZQ1 <= 2 ) THEN
-      ZCOND = EXP(-1.)+.66*ZQ1+.086*ZQ1*ZQ1
-    ELSE IF (ZQ1 > 2.) THEN
-      ZCOND = ZQ1
-    ELSE
-      ZCOND = EXP( 1.2*ZQ1-1. )
-    ENDIF
-    ZCOND = ZCOND * ZSIGMA
+! cloud fraction
+      PCLDFR(JI,JJ,JK) = MAX( 0., MIN(1.,0.5+0.36*ATAN(1.55*ZQ1)) )
 
+! total condensate
+      IF (ZQ1 > 0. .AND. ZQ1 <= 2 ) THEN
+        ZCOND = EXP(-1.)+.66*ZQ1+.086*ZQ1*ZQ1
+      ELSE IF (ZQ1 > 2.) THEN
+        ZCOND = ZQ1
+      ELSE
+        ZCOND = EXP( 1.2*ZQ1-1. )
+      ENDIF
+      ZCOND = ZCOND * ZSIGMA
 
-!   
-    IF ( ZCOND < 1.E-6 ) THEN
-      ZCOND = 0.
-      PCLDFR(JI,JJ,JK) = 0.
-    ENDIF
-!
-    PRC(JI,JJ,JK) = (1.-ZFRAC) * ZCOND ! liquid condensate
-    IF (OUSERI) THEN
+      IF ( ZCOND < 1.E-6 ) THEN
+        ZCOND = 0.
+        PCLDFR(JI,JJ,JK) = 0.
+      ENDIF
+
+      PRC(JI,JJ,JK) = (1.-ZFRAC) * ZCOND ! liquid condensate
       PRI(JI,JJ,JK) = ZFRAC * ZCOND   ! solid condensate
-    ENDIF
-!
-    ! s r_c/ sig_s^2
+
+! s r_c/ sig_s^2
 !    PSIGRC(JI,JJ,JK) = PCLDFR(JI,JJ,JK)  ! use simple Gaussian relation
 !
 !    multiply PSRCS by the lambda3 coefficient
 ! 
 !      PSIGRC(JI,JJ,JK) = 2.*PCLDFR(JI,JJ,JK) * MIN( 3. , MAX(1.,1.-ZQ1) )
-! in the 3D case lamda_3 = 1.
-        INQ1 = MIN( MAX(-22,FLOOR(2*ZQ1) ), 10)
-        ZINC = 2.*ZQ1 - INQ1
-        !     
-        PSIGRC(JI,JJ,JK) =  MIN(  1.,             &
-           (1. - ZINC ) * ZSRC_1D( INQ1 )         &
-         + ZINC         * ZSRC_1D( INQ1 + 1)      &
-                                )
+! in the 3D case lambda_3 = 1.
+      INQ1 = MIN( MAX(-22,FLOOR(2*ZQ1) ), 10)
+      ZINC = 2.*ZQ1 - INQ1
+      
+      PSIGRC(JI,JJ,JK) =  MIN(1.,(1.-ZINC)*ZSRC_1D(INQ1)+ZINC*ZSRC_1D(INQ1+1))
 
-        PSIGRC(JI,JJ,JK) = PSIGRC(JI,JJ,JK)* MIN( 3. , MAX(1.,1.-ZQ1) )
-
-!   
-!
-  END DO
+      PSIGRC(JI,JJ,JK) = PSIGRC(JI,JJ,JK)* MIN( 3. , MAX(1.,1.-ZQ1) )
+      
+    END DO
   END DO
 END DO
 !

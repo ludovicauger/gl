@@ -8,8 +8,8 @@ SUBROUTINE AROINI_NSV0(OUSECHEM,OORILAM,ODUST,KGFL,KGFL_EXT,&
 USE MODD_CH_M9 ,       ONLY : NEQ, CNAMES
 USE MODD_CH_M9_SCHEME, ONLY : I_NEQ=>NEQ, I_CNAMES=>CNAMES
 USE MODD_CH_AEROSOL
-USE MODD_DUST,         ONLY : LVARSIG, JPMODE_DST, CDUSTNAMES, CDUSTNAMES_INI,&
-                              JDUSTORDER
+USE MODD_DUST,         ONLY : LVARSIG, NMODE_DST, CDUSTNAMES, YPDUST_INI,&
+                              JPDUSTORDER
 USE MODI_CH_INIT_CCS
 USE MODI_CH_INIT_SCHEME
 
@@ -208,23 +208,23 @@ IF (ODUST) THEN
  I_NM6_DST = 0
  IF (LVARSIG) I_NM6_DST = 1
  KSV_DSTBEG = ISV+1
- KSV_DSTEND = ISV+JPMODE_DST*(2+I_NM6_DST)
+ KSV_DSTEND = ISV+NMODE_DST*(2+I_NM6_DST)
  ISV = KSV_DSTEND 
 
   IF(.NOT.ALLOCATED(CDUSTNAMES)) THEN
-     JMOMENTS = (KSV_DSTEND - KSV_DSTBEG +1 )/JPMODE_DST
-     ALLOCATE(CDUSTNAMES(JMOMENTS*JPMODE_DST))
+     JMOMENTS = (KSV_DSTEND - KSV_DSTBEG +1 )/NMODE_DST
+     ALLOCATE(CDUSTNAMES(JMOMENTS*NMODE_DST))
      !Loop on all dust modes
-     DO JMODE=1,JPMODE_DST  
+     DO JMODE=1,NMODE_DST  
         !Find which mode we are dealing with
-        JMODEIDX=JDUSTORDER(JMODE)
+        JMODEIDX=JPDUSTORDER(JMODE)
         DO JMOM=1,JMOMENTS
            !Find which number this is of the list of scalars
            JSV = (JMODE-1)*JMOMENTS + JMOM
            !Find what name this corresponds to, always 3 moments assumed in CDUSTNAMES_INI
            JSV_NAME = (JMODEIDX - 1)*3 + JMOM
            !Get the right CDUSTNAMES which should follow the list of scalars transported in XSVM/XSVT
-           CDUSTNAMES(JSV) = CDUSTNAMES_INI(JSV_NAME)
+           CDUSTNAMES(JSV) = YPDUST_INI(JSV_NAME)
         ENDDO ! Loop on moments
      ENDDO    ! Loop on dust modes
   END IF      !Check on allocated CDUSTNAMES already

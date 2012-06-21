@@ -19,7 +19,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST    ,ONLY : RPI                 !! Temporary fix !!
 
-#ifdef DOC
 !**** *LARMES5 - semi-LAgrangian scheme:
 !                Research of the MEdium point on the Sphere.
 !      Replaces old SLADJTR
@@ -168,8 +167,8 @@ USE YOMCST    ,ONLY : RPI                 !! Temporary fix !!
 !        Modified 05-01-14 by C. Temperton: transfer computations from
 !                                start of LAIDEP to end of LARMES.
 !        D.Salmond     08-Feb-2005 SLADJTR replaced by LARMES5
+!        F.Vana  09-Jan-2007 update of arguments for LARCINA
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -254,6 +253,7 @@ CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
 
 INTEGER(KIND=JPIM) :: IWISA
 INTEGER(KIND=JPIM) :: IXLAG(6)
+INTEGER(KIND=JPIM) :: IDEP(KPROMA,KFLEV)
 
 INTEGER(KIND=JPIM) :: IROT, JITER, JLEV, JROF, IDUM
 
@@ -448,7 +448,7 @@ DO JITER=1,KITER
      & PUF5(1,1,JITER),PVF5(1,1,JITER),PWF5(1,1,JITER),ZDUM,&
      & KL0(1,1,0,JITER),KLH0(1,1,0),PDLO5(1,1,0,JITER),&
      & PDLAT5(1,1,JITER),ZCLA,KLEV,PDVER5(1,1,JITER),ZVINTW,ZVINTWS,ZVINTDS,&
-     & ZDUM,ZDUM,&
+     & ZDUM,ZDUM,IDEP,&
      & 'LARCINA')
 
   ENDIF
@@ -462,9 +462,6 @@ ENDDO
 ! (Transferred from the start of LAIDEP)
 
 IF (.NOT.(LDSETTLS.OR.LDELTRA)) THEN
-
-  ! K.Y.: code for ldplane=T must go in elarmes5.F90
-  !       (currently not yet coded).
 
   ZVETAON=(1.0_JPRB-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
   ZVETAOX=(1.0_JPRB-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)

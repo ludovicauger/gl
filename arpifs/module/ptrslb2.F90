@@ -39,10 +39,6 @@ SAVE
 !     MSLB2VCVWEI  - SLB2-pointer for the weight used in the vertical integrals.
 !     MSLB2KAPPA   - SLB2-pointer for the KAPPA function controlling SLHD 
 !                    (valid at t0)
-!     MSLB2VWVTOPT1- SLB2-pointer for preliminary grid point quantity GWT1(:,0)
-!                    on the upper half level. Logically one would expect to find
-!                    this in GMVT1S buffer but this quantity is not supposed
-!                    to go into spectral transforms
 
 INTEGER(KIND=JPIM) :: MSLBUF2
 INTEGER(KIND=JPIM) :: MSLB2Y1
@@ -69,6 +65,5 @@ INTEGER(KIND=JPIM) :: MSLB2T15
 INTEGER(KIND=JPIM) :: MSLB2Q15
 INTEGER(KIND=JPIM) :: MSLB2VCVWEI
 INTEGER(KIND=JPIM) :: MSLB2KAPPA
-INTEGER(KIND=JPIM) :: MSLB2VWVTOPT1
 
 END MODULE PTRSLB2

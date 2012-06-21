@@ -1,4 +1,7 @@
+!option! -Nv -NO
+#ifdef VPP
 !OCL SCALAR
+#endif
 #ifdef RS6K
 @PROCESS NOOPTIMIZE
 #endif 
@@ -490,4 +493,3 @@ KA(:,13,16) = (/ &
 !     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SRTM_KGB25',1,ZHOOK_HANDLE)
 END SUBROUTINE SRTM_KGB25
-

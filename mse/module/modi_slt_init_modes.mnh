@@ -1,0 +1,24 @@
+!     ######spl
+      MODULE MODI_SLT_INIT_MODES
+!!    ################################ 
+!!
+INTERFACE
+!!
+SUBROUTINE SLT_INIT_MODES (KSLTEQ,KSV_SLTBEG,KSV_SLTEND,OVARSIG, KSLT_MDEBEG,KSLTMDE)
+
+IMPLICIT NONE
+!!
+
+INTEGER,                         INTENT(IN) :: KSLTEQ       ! number of sea salt variables
+INTEGER,                         INTENT(IN) :: KSV_SLTBEG   ! First number of sea salt tracer
+INTEGER,                         INTENT(IN) :: KSV_SLTEND   ! Last number of sea salt tracer
+LOGICAL,                         INTENT(IN) :: OVARSIG      ! type of standard deviation (fixed or variable)
+
+INTEGER,                         INTENT(OUT) :: KSLT_MDEBEG  ! Place in scalar list of sea saltmass in first mode
+INTEGER,                         INTENT(OUT) :: KSLTMDE     ! Number of sea salt modes
+!!
+END SUBROUTINE SLT_INIT_MODES
+!!
+END INTERFACE
+!!
+END MODULE MODI_SLT_INIT_MODES

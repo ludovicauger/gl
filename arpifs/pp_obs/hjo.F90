@@ -41,6 +41,7 @@ SUBROUTINE HJO(KDOBS,KDBDY,KSET,KCMBDY,KOBSTYPE,KCDTYP,&
 !     S. Healy        27/10/04 : Introduce GPSRO to JO tables
 !     Niels Bormann   23/12/04 : LIMBGRP-based JO table entries for LIMB obs
 !     S.Saarinen      18/08/06 : More vectorization by use of MBODYJOBS
+!     C.Payan         27/04/07 : 0.25_jprb replaced by WSCAT5_FAC in NSCAT5 case
 !  -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,7 +58,7 @@ USE YOMCOSJO , ONLY : LQSCATT  ,LVARQCG  ,LVARQC   ,NITERQC  ,&
  & NTCOBS_L ,NTCONM_L ,RTCNDP   ,RTCNDPHR ,NTCIXG_L ,&
  & LVARQC_RAD1C ,RAQC_RAD1C ,RLQC_RAD1C   ,&
  & JOT      ,NVAR_Z,NVAR_PS,NVAR_U,NVAR_RAD,&
- & LQVARQC  
+ & LQVARQC ,WSCAT5_FAC  
 USE YOMVAR   , ONLY : NITER    ,NSIM4D   ,NITER4D  ,NUPTRA   ,&
  & NSIM4DL  
 USE YOMOBSET , ONLY : MLNSET   ,MMXBDY   ,MTYPOB
@@ -351,8 +352,8 @@ IF(.NOT.LOBSC1) THEN
 
     IF(KOBSTYPE == NSCATT .AND. KCDTYP(JOBS) == NSCAT5) THEN
 !       Because QuikSCAT is used at 50 km res. the weights
-!       are reduced by a factor 4
-      ZOM1DEP(JOBS,JBODY)=ZOM1DEP(JOBS,JBODY)*0.25
+!       are reduced by a factor inited in defrun
+      ZOM1DEP(JOBS,JBODY)=ZOM1DEP(JOBS,JBODY)*WSCAT5_FAC
     ENDIF
     IF (LTESTADJ) THEN
       ROBODY(IBODY,MDBIOM0(NUPTRA+1))=0.0_JPRB
@@ -411,8 +412,8 @@ DO JBODY=1,IMXBDY
 
     IF(ZFJOS(JOBS,JBODY) /= RMDI) THEN
       IF(KOBSTYPE == NSCATT .AND. KCDTYP(JOBS) == NSCAT5) THEN
-!       Because QuikSCAT is used at 50 km res. the weights are reduced by a factor 4
-        ZFJOS(JOBS,JBODY)=ZFJOS(JOBS,JBODY)*0.25
+!       Because QuikSCAT is used at 50 km res. the weights are reduced by a factor
+        ZFJOS(JOBS,JBODY)=ZFJOS(JOBS,JBODY)*WSCAT5_FAC
       ENDIF
       IABNOB = ROBHDR(JOBS,MDB_ABNOB_AT_INDEX)
       FJOS(IABNOB) = FJOS(IABNOB) + ZFJOS(JOBS,JBODY)

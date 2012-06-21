@@ -1,5 +1,5 @@
 !     ######spl
-FUNCTION EMOIST(KRR,PTHLM,PRM,PLOCPEXNM,PAMOIST,PSRCM,PFRAC_ICE) RESULT(PEMOIST)
+FUNCTION EMOIST(KRR,KRRI,PTHLM,PRM,PLOCPEXNM,PAMOIST,PSRCM) RESULT(PEMOIST)
 !   ############################################################################
 !
 !      PURPOSE
@@ -42,7 +42,6 @@ FUNCTION EMOIST(KRR,PTHLM,PRM,PLOCPEXNM,PAMOIST,PSRCM,PFRAC_ICE) RESULT(PEMOIST)
 !!
 !!       J. Stein       Feb  28, 1996   optimization + Doctorization
 !!       J. Stein       Spet 15, 1996   Amoist previously computed
-!!       J.-P. Pinty    Feb  20, 2003   Add PFRAC_ICE
 !!       J.-P. Pinty    May  20, 2003   Improve EMOIST expression
 !! 
 !! ----------------------------------------------------------------------
@@ -57,6 +56,7 @@ IMPLICIT NONE
 !
 !
 INTEGER                              :: KRR        ! number of moist var.
+INTEGER                              :: KRRI       ! number of ice var.
 !
 REAL, DIMENSION(:,:,:),  INTENT(IN)  ::   PTHLM    ! Conservative pot. temperature
 REAL, DIMENSION(:,:,:,:), INTENT(IN) ::   PRM      ! Mixing ratios, where
@@ -65,11 +65,6 @@ REAL, DIMENSION(:,:,:),  INTENT(IN)  ::   PLOCPEXNM ! Lv(T)/Cp/Exner at time t-1
 REAL, DIMENSION(:,:,:),  INTENT(IN)  ::   PAMOIST   ! Amoist
 REAL, DIMENSION(:,:,:),  INTENT(IN)  ::   PSRCM     ! Normalized 2dn_order
                                                     ! moment s'r'c/2Sigma_s2
-!
-REAL, DIMENSION(:,:,:),  INTENT(IN), OPTIONAL ::   PFRAC_ICE
-                                                   ! Fraction of ri in the
-                                                   !   non-precipating
-                                                   !  "rc+ri" condensate
 !
 REAL,DIMENSION(SIZE(PTHLM,1),SIZE(PTHLM,2),SIZE(PTHLM,3)):: PEMOIST ! result
 !
@@ -97,7 +92,7 @@ ELSE                                                ! liquid water & ice present
   ZDELTA = (XRV/XRD) - 1.
   ZRW(:,:,:) = PRM(:,:,:,1)
 !
-  IF ( PRESENT(PFRAC_ICE) ) THEN  ! rc and ri case  
+  IF ( KRRI>0) THEN  ! rc and ri case  
     ZRW(:,:,:) = ZRW(:,:,:) + PRM(:,:,:,3)
     DO JRR=5,KRR
       ZRW(:,:,:) = ZRW(:,:,:) + PRM(:,:,:,JRR)

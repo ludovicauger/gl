@@ -72,6 +72,7 @@
 !       16/02/2006  rajout MOCAGE indice uv
 !       23/08/2006  rectification erreur MOcage sur TCCH4
 !       12/10/2006   rectification pour cobel (inversion)
+!       26/01/2007 rajout champs arome ( flux,refectivite,eau nuage..)
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -314,8 +315,9 @@
 !		Energie potentielle instantane convective
                  KSEC1(6)=160
                  KFCC=16
-          ELSEIF(CDSUFF.EQ.'CAPE.POS.F04') THEN
-!               Energie potentielle instantane convective Aladin trihoraire
+          ELSEIF(CDSUFF.EQ.'CAPE.POS.F04'.OR.
+     s           CDSUFF.EQ.'CAPE.POS.F00') THEN
+!           Energie potentielle instantane convective Aladin trihoraire et AROME
                  KSEC1(6)=160
                  KFCC=16
  	  ELSEIF(CDSUFF.EQ.'FLU.RAY.SOLA') THEN
@@ -475,6 +477,85 @@
 !         Diagnostic instantane de convergence d humidite
           KSEC1(6)=166
           KFCC=16
+          ELSEIF(CDSUFF.EQ.'RAYT SOLA DE')THEN
+!           Version descendante du flux net de radiation solaire
+               KSEC1(6)=105
+               KSEC1(1)=149
+               KFCC=16
+!              champs cumule depuis le depart ....
+               KSEC1(18)=4
+               KSEC1(17)=KSEC1(16)
+               KSEC1(16)=KHCTPI
+          ELSEIF(CDSUFF.EQ.'RAYT THER DE')THEN
+!           Version descendante du flux net de radiation thermique
+               KSEC1(6)=104
+               KSEC1(1)=149
+               KFCC=16
+!              champs cumule depuis le depart ....
+               KSEC1(18)=4
+               KSEC1(17)=KSEC1(16)
+               KSEC1(16)=KHCTPI
+          ELSEIF(CDSUFF.EQ.'ACCPLUIE')THEN
+!           quantite totale de precipitation liquide
+               KSEC1(6)=150
+               KSEC1(1)=2
+               KFCC=16
+!              champs cumule depuis le depart ....
+               KSEC1(18)=4
+               KSEC1(17)=KSEC1(16)
+               KSEC1(16)=KHCTPI
+          ELSEIF(CDSUFF.EQ.'INSPLUIE')THEN
+!           quantite totale de precipitation liquide
+               KSEC1(6)=150
+               KSEC1(1)=2
+               KFCC=16
+!              instantanee
+          ELSEIF(CDSUFF.EQ.'ACCNEIGE')THEN
+!           quantite totale de precipitation neigeuse 
+               KSEC1(6)=99
+               KFCC=16
+!              champs cumule depuis le depart ....
+               KSEC1(18)=4
+               KSEC1(17)=KSEC1(16)
+               KSEC1(16)=KHCTPI
+          ELSEIF(CDSUFF.EQ.'INSNEIGE')THEN
+!           quantite totale de precipitation neigeuse
+               KSEC1(6)=99
+               KFCC=16
+!                 instantanee
+          ELSEIF(CDSUFF.EQ.'ACCGRAUPEL')THEN
+!           quantite totale de precipitation sous forme Graupel (neige roulee)
+               KSEC1(6)=29
+               KSEC1(1)=159
+               KFCC=16
+!              champs cumule depuis le depart ....
+               KSEC1(18)=4
+               KSEC1(17)=KSEC1(16)
+               KSEC1(16)=KHCTPI
+          ELSEIF(CDSUFF.EQ.'INSGRAUPEL')THEN
+!           quantite totale de precipitation sous forme Graupel (neige roulee)
+               KSEC1(6)=29
+               KSEC1(1)=159
+!             instantanee
+          ELSEIF(CDSUFF.EQ.'ACCGRELE')THEN
+!           quantite totale de precipitation sous forme GRELE 
+               KSEC1(6)=30
+               KSEC1(1)=159
+               KFCC=16
+!              champs cumule depuis le depart ....
+               KSEC1(18)=4
+               KSEC1(17)=KSEC1(16)
+               KSEC1(16)=KHCTPI
+          ELSEIF(CDSUFF.EQ.'INSGRELE')THEN
+!           quantite totale de precipitation sous forme GRELE
+               KSEC1(6)=30
+               KSEC1(1)=159
+               KFCC=16
+!    instantanee
+          ELSEIF(CDSUFF.EQ.'VERT.VELOC')THEN
+!           Vitesse verticale en m s-1 
+               KSEC1(6)=40
+               KFCC=16
 	  ELSE
 !				Autres
           WRITE(*,*)' Champs sans reference grib ', CDNOMA
@@ -912,6 +993,55 @@
           KSEC1(1)=159
           KSEC1(6)= 28
           KFCC=12
+          ELSEIF(CDSUFF.EQ.'VERT.VELOC')THEN
+!           Vitesse verticale en m s-1 
+               KSEC1(6)=40
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'SIM_REFLEC')THEN
+!           bBz reflectivite  
+               KSEC1(6)=31
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'CLOUD_WATE')THEN
+!          Contenu en eau nuage 
+               KSEC1(6)=32
+               KSEC1(1)=159
+               KFCC=16          
+          ELSEIF(CDSUFF.EQ.'RAIN')THEN
+!          Contenu en eau de pluie du nuage 
+               KSEC1(6)=33
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'ICE_CRYSTA')THEN
+!          Contenu en eau sous forme de glace du nuage 
+               KSEC1(6)=247
+               KSEC1(1)=128
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'SNOW')THEN
+!          Contenu en eau sous forme de neige  du nuage 
+               KSEC1(6)=34
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'GRAUPEL')THEN
+!          Contenu en eau sous forme de graupel  du nuage 
+               KSEC1(6)=35
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'CLOUD_FRAC')THEN
+!          fraction de nuage contenu dans la maille  
+               KSEC1(6)=36
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'TKE')THEN
+!          energie cinetique turbulente 
+               KSEC1(6)=37
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'THETA_VIRT')THEN
+!          Temperature potentielle virtuelle 
+               KSEC1(6)=38
+               KSEC1(1)=159
+               KFCC=16
 	  ELSE
 !      			Autres
 	  KSEC1(6)=-999
@@ -1123,6 +1253,55 @@
           KSEC1(1)=159
           KSEC1(6)= 28
           KFCC=12
+          ELSEIF(CDSUFF.EQ.'VERT.VELOC')THEN
+!           Vitesse verticale en m s-1 
+               KSEC1(6)=40
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'SIM_REFLEC')THEN
+!           bBz reflectivite  
+               KSEC1(6)=31
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'CLOUD_WATE')THEN
+!          Contenu en eau nuage 
+               KSEC1(6)=32
+               KSEC1(1)=159
+               KFCC=16          
+          ELSEIF(CDSUFF.EQ.'RAIN')THEN
+!          Contenu en eau de pluie du nuage 
+               KSEC1(6)=33
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'ICE_CRYSTA')THEN
+!          Contenu en eau sous forme de glace du nuage 
+               KSEC1(6)=247
+               KSEC1(1)=128
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'SNOW')THEN
+!          Contenu en eau sous forme de neige  du nuage 
+               KSEC1(6)=34
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'GRAUPEL')THEN
+!          Contenu en eau sous forme de graupel  du nuage 
+               KSEC1(6)=35
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'CLOUD_FRAC')THEN
+!          fraction de nuage contenu dans la maille  
+               KSEC1(6)=36
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'TKE')THEN
+!          energie cinetique turbulente 
+               KSEC1(6)=37
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'THETA_VIRT')THEN
+!          Temperature potentielle virtuelle 
+               KSEC1(6)=38
+               KSEC1(1)=159
+               KFCC=16
 	  ELSE          	  
 !      			Autres
           WRITE(*,*)' Champs sans reference grib ', CDNOMA
@@ -1460,6 +1639,55 @@
            KSEC1(8)=0
            KSEC1(9)=0
            KFCC=16
+          ELSEIF(CDSUFF.EQ.'VERT.VELOC')THEN
+!           Vitesse verticale en m s-1 
+               KSEC1(6)=40
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'SIM_REFLEC')THEN
+!           bBz reflectivite  
+               KSEC1(6)=31
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'CLOUD_WATE')THEN
+!          Contenu en eau nuage 
+               KSEC1(6)=32
+               KSEC1(1)=159
+               KFCC=16          
+          ELSEIF(CDSUFF.EQ.'RAIN')THEN
+!          Contenu en eau de pluie du nuage 
+               KSEC1(6)=33
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'ICE_CRYSTA')THEN
+!          Contenu en eau sous forme de glace du nuage 
+               KSEC1(6)=247
+               KSEC1(1)=128
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'SNOW')THEN
+!          Contenu en eau sous forme de neige  du nuage 
+               KSEC1(6)=34
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'GRAUPEL')THEN
+!          Contenu en eau sous forme de graupel  du nuage 
+               KSEC1(6)=35
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'CLOUD_FRAC')THEN
+!          fraction de nuage contenu dans la maille  
+               KSEC1(6)=36
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'TKE')THEN
+!          energie cinetique turbulente 
+               KSEC1(6)=37
+               KSEC1(1)=159
+               KFCC=16
+          ELSEIF(CDSUFF.EQ.'THETA_VIRT')THEN
+!          Temperature potentielle virtuelle 
+               KSEC1(6)=38
+               KSEC1(1)=159
+               KFCC=16
           ELSE
 !        Autres champs non referencee
          WRITE(*,*)' Champs sans reference grib ', CDNOMA

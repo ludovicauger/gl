@@ -110,6 +110,7 @@ CHARACTER (LEN=10),SAVE :: CSPLIT ! kind of domain splitting for parallel distri
                                   !  "BSPLITTING","XSPLITTING","YSPLITTING"
 LOGICAL,SAVE      :: LLG         ! Logical to use lagrangian variables
 LOGICAL,SAVE      :: LINIT_LG    ! to reinitialize lagrangian variables
+CHARACTER (LEN=5),SAVE :: CINIT_LG ! to reinitialize LG variables at every output
 LOGICAL,SAVE      :: LNOMIXLG    ! to use turbulence for lagrangian variables
 !
 LOGICAL,SAVE      :: LNEUTRAL ! True if ref. theta field is uniform

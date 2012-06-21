@@ -48,7 +48,6 @@ CHARACTER(LEN=*), INTENT(OUT), OPTIONAL      :: HDSTYN      ! dust or not
 !*      0.2    declarations of local variables
 INTEGER :: JSV  !! loop on scalar variables
 CHARACTER(LEN=4) :: YRC1
-CHARACTER(LEN=2) :: YRC2
 !
 !-------------------------------------------------------------------------------
 
@@ -61,7 +60,6 @@ IF(PRESENT(HDSTYN))HDSTYN='N'
 
 DO JSV=1, SIZE(HSV)
   YRC1= HSV(JSV)(1:4)
-  YRC2 = HSV(JSV)(5:6)
   IF (HSV(JSV)(5:5) == '6') OVARSIG = .TRUE.
   IF (YRC1 == 'DSTM') THEN
      KDSTEQ = KDSTEQ + 1

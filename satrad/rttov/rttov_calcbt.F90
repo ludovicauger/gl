@@ -67,6 +67,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   !local variables:
   Real(Kind=jprb) :: tstore
   Real(Kind=jprb) :: radtotal, radclear
+  Real(Kind=jprb) :: coeffs_ff_bcs_chan
   Integer(Kind=jpim) :: chan,i,ipol,ipz,npol,signrad
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -79,23 +80,50 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT',0,ZHOOK_HANDLE)
      npol = polarisations(i, 3)
   !total
   !Note we must add average of 1st two elements of Stokes vector to differences in 3rd/4th before conversion and remove afterwards.
-     Do ipz = 1, npol
-        radtotal = rad%total(ipol+ipz-1)
-        if (ipz > 2) radtotal = radtotal + 0.5*(rad%total(ipol) + rad%total(ipol+1))
+
+! Opt NEC
+        coeffs_ff_bcs_chan = 1.d0 / coeffs%ff_bcs(chan)
+! ipz=1
+        radtotal = rad%total(ipol      )
         tstore = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/radtotal )
-        rad%bt(ipol+ipz-1) = ( tstore - coeffs%ff_bco(chan) ) / coeffs%ff_bcs(chan)
-        if (ipz > 2) then
-           rad%bt(ipol+ipz-1)    = rad%bt(ipol+ipz-1) - 0.5*(rad%bt(ipol) + rad%bt(ipol+1))
-        EndIf
+        rad%bt(ipol      ) = ( tstore - coeffs%ff_bco(chan) ) * coeffs_ff_bcs_chan
+   !clear
+        radclear = rad%clear(ipol      )
+        tstore = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/radclear )
+        rad%bt_clear(ipol      ) = ( tstore-coeffs%ff_bco(chan) ) * coeffs_ff_bcs_chan
+
+    if ( npol .ge. 2) then
+
+! ipz=2
+        radtotal = rad%total(ipol+1)
+        tstore = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/radtotal )
+        rad%bt(ipol+1) = ( tstore - coeffs%ff_bco(chan) ) * coeffs_ff_bcs_chan
+   !clear
+        radclear = rad%clear(ipol+1)
+        tstore = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/radclear )
+        rad%bt_clear(ipol+1) = ( tstore-coeffs%ff_bco(chan) ) * coeffs_ff_bcs_chan
+
+     if ( npol .ge. 3) then
+
+     Do ipz = 3, npol
+
+        radtotal = rad%total(ipol+ipz-1)
+        radtotal = radtotal + 0.5*(rad%total(ipol) + rad%total(ipol+1))
+        tstore = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/radtotal )
+        rad%bt(ipol+ipz-1) = ( tstore - coeffs%ff_bco(chan) ) * coeffs_ff_bcs_chan
+        rad%bt(ipol+ipz-1) = rad%bt(ipol+ipz-1) - 0.5*(rad%bt(ipol) + rad%bt(ipol+1))
    !clear
         radclear = rad%clear(ipol+ipz-1)
-        if (ipz > 2) radclear = radclear + 0.5*(rad%clear(ipol) + rad%clear(ipol+1))
+        radclear = radclear + 0.5*(rad%clear(ipol) + rad%clear(ipol+1))
         tstore = coeffs%planck2(chan) / Log( 1+coeffs%planck1(chan)/radclear )
-        rad%bt_clear(ipol+ipz-1) = ( tstore-coeffs%ff_bco(chan) ) / coeffs%ff_bcs(chan)
-        if (ipz > 2) then
-          rad%bt_clear(ipol+ipz-1) = rad%bt_clear(ipol+ipz-1) - 0.5*(rad%bt_clear(ipol) + rad%bt_clear(ipol+1))
-        EndIf
+        rad%bt_clear(ipol+ipz-1) = ( tstore-coeffs%ff_bco(chan) ) * coeffs_ff_bcs_chan
+        rad%bt_clear(ipol+ipz-1) = rad%bt_clear(ipol+ipz-1) - 0.5*(rad%bt_clear(ipol) + rad%bt_clear(ipol+1))
      End Do
+
+    Endif
+
+   Endif
+
   End Do
 IF (LHOOK) CALL DR_HOOK('RTTOV_CALCBT',1,ZHOOK_HANDLE)
 

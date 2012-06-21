@@ -7,6 +7,7 @@
 !  Modification:   
 !
 !	 09/07/2006  A. Trojakova : bf for msg_hr,amsua(chanel 13) and synop rh2m check
+!        07/03/2007  P. Poli : added blacklisting capability for GPSRO
 !
 !
 
@@ -44,6 +45,7 @@ const dropsonde = 135;
 const reo3 = 206;
 const metar = 140;
 const pgps = 110;
+const pgpsro = 250;
 
 ! SENSOR :
 const hirs = 0;
@@ -51,6 +53,7 @@ const msu = 1;
 const ssu = 2;
 const amsua = 3;
 const amsub = 4;
+const mhs = 15;
 const ssmi_sensor = 6;
 const vtpr1 = 7;
 const vtpr2 = 8;
@@ -165,6 +168,7 @@ const scat_cha = 4;
 !RLSMASK
 const tovsland = 0.01;
 const satobland = 0.0;
+const scattland = 0.1;
 
 !RETR_TYP for TOVS
 const cloudy = 8;
@@ -259,8 +263,10 @@ external obs_t is SPECIAL;         !11) = 'OBS_T'        ! Obs temperature at sa
 if (OBSTYP = synop) then
 
     if VARIAB in (u10m, v10m) then
-        if CODTYP in (11, 14, 16) then fail(CONSTANT); endif;
-        if (RLSMASK > 0.) then fail(CONSTANT); endif;
+        if (SPECIFIC > 0.0 ) then
+           if CODTYP in (11, 14, 16) then fail(CONSTANT); endif;
+           if (RLSMASK > 0.) then fail(CONSTANT); endif;
+         end if;
         if (STALT >= 0.) and (abs(STALT - MODORO) > 200.0) then fail(CONSTANT); endif;
     endif;
 
@@ -345,7 +351,8 @@ endif;
 
 if (OBSTYP = scatt) then
 
-    if (RLSMASK > 0.1) then fail(CONSTANT); endif;
+    if VARIAB notin (ambigv,ambigu) then fail(CONSTANT); endif;
+    if (RLSMASK > scattland) then fail(CONSTANT); endif;
 
 endif;
 
@@ -368,7 +375,7 @@ if (OBSTYP = satem) then
 
 !    AMSU-B selection -------------------------------------------------
 
-    if (SENSOR = amsub) then
+    if (SENSOR = amsub) or (SENSOR = mhs) then
 
         if FOV in (1,2,3,4,5,6,7,8,9,82,83,84,85,86,87,88,89,90)
           then fail(CONSTANT); endif;
@@ -386,7 +393,7 @@ if (OBSTYP = satem) then
             if (abs(WINCHAN_DEP) > 5.) then fail(CONSTANT);endif;
         endif;
 
-    endif;     ! SENSOR amsub
+    endif;     ! SENSOR amsub/mhs
 
 
 !      SSMI selection ----------------------------------------------------
@@ -587,5 +594,32 @@ if (OBSTYP = satob) then
     endif;
 
 endif;  ! SATOB
+
+!-------------------- GPSRO CONSTANT DATA SELECTION ------------------------
+
+if (OBSTYP = limb) and (CODTYP = pgpsro) then
+
+   ! flag suspicious observations
+   if (RETR_TYP >= 65536) then fail(CONSTANT); endif;
+
+   ! remove departures in excess of 10%
+   if (abs(FG_DEPARTURE / OBS_VALUE * 100.) > 10.) then fail(CONSTANT); endif;
+
+   ! latitude-dependent selection
+   if (abs(LAT) > 60.) then
+       if (PRESS_RL < 1000.) then fail(EXPERIMENTAL); endif;
+   else
+      if (abs(LAT) > 45.) then
+         if (PRESS_RL < 2000.) then fail(EXPERIMENTAL); endif;
+      else
+         if (abs(LAT) > 30.) then
+            if (PRESS_RL < 4000.) then fail(EXPERIMENTAL); endif;
+         else
+            if (PRESS_RL < 6000.) then fail(EXPERIMENTAL); endif;
+         endif;
+      endif;
+   endif;
+
+endif;  ! GPSRO
 
 !===========================================================================

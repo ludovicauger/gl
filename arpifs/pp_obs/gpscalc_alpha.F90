@@ -1,4 +1,4 @@
-SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ,K_LEVM)
+SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ,P_D2NDZ2,K_LEVM,LD_QC1,LD_QC2)
            
 !**** *gpscalc_alpha* - part of the GPSRO observation operator.
 !
@@ -9,12 +9,14 @@ SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ,
 !     -------
 !     It evaluates the bending angle integral
 !     as well as the refractivity and refractivity vertical gradient
+!     and the second order derivative d2N/dz2
 !     given an impact parameter.
 
 !**   INTERFACE
 !     ---------
 !
-!     CALL gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ)
+!     CALL gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N, &
+!                        P_DNDZ,P_D2NDZ2,K_LEVM,LD_QC1,LD_QC2
 !
 !     WHERE K_NOBS   =  number of observed bending angles 
 !           K_NLEV   =  number of full model levels
@@ -25,7 +27,12 @@ SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ,
 !           P_ALPHA  =  bending angles at impact parameter P_A
 !           P_N      =  refractivity at impact parameter P_A
 !           P_DNDZ   =  refrac. vertical gradient at impact parameter P_A
+!           P_D2NDZ2 =  2nd derivative of refractivity w.r.t hgt in the layer
 !           K_LEVM   =  number of the model layer where lies the obs
+!           LD_QC1   =  flag which indicates whether the 1st order derivative
+!                       of refrac. w.r.t. height stays within allowed bounds
+!           LD_QC2   =  flag which indicates whether the 2nd order derivative
+!                       of refrac. w.r.t. height stays within allowed bounds
 !
 !
 !     gpscalc_alpha is called from gpsro_op
@@ -45,6 +52,7 @@ SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ,
 !     -------------
 !     Sean Healy      2004/10/26 : Original
 !     Paul Poli       2006/09/12 : Added output of P_N, P_DNDZ, K_LEVM
+!     Paul Poli       2006/11/09 : Added output of P_D2NDZ2,LD_QC1,LD_QC2
 !     -------------------------------------------------------------------------
 
 
@@ -69,15 +77,19 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Z(K_NLEV)  ! geometric height
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ALPHA(K_NOBS) ! bending angle 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_N(K_NOBS) ! refractivity
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_DNDZ(K_NOBS) ! refrac. vertical gradient
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_D2NDZ2(K_NOBS) ! 2nd order derivative
 INTEGER(KIND=JPIM),INTENT(OUT)   :: K_LEVM(K_NOBS) ! model layer number
+LOGICAL           ,INTENT(OUT)   :: LD_QC1(K_NOBS), LD_QC2(K_NOBS)
 
 ! local variables
 
 INTEGER(KIND=JPIM) :: i,I_N,ibot,jbot,I_KBOT                ! counters
 REAL(KIND=JPRB) :: Z_KVAL(K_NLEV-1)                         ! decay rates
-REAL(KIND=JPRB) :: Z_LVAL(K_NLEV-1)                         ! dn/dz value
+REAL(KIND=JPRB) :: Z_LVAL(K_NLEV)                           ! dn/dz value
+REAL(KIND=JPRB) :: Z_MVAL(K_NLEV-1)                         ! d2n/dz2 value
 REAL(KIND=JPRB) :: Z_ROOT_2PIA                              ! sqrt(2*pi*a)
 REAL(KIND=JPRB) :: Z_REF_LOW                                ! lower refractivity value
+REAL(KIND=JPRB) :: Z_INDREF_LOW                             ! lower refractive index value
 REAL(KIND=JPRB) :: Z_NR_LOW                                 ! lower nr value
 REAL(KIND=JPRB) :: Z_TUP,Z_TLOW                             ! limits used in erf
 REAL(KIND=JPRB) :: gpserf                                   ! the error function    
@@ -123,13 +135,27 @@ DO i=jbot,K_NLEV-1
    
 ENDDO
 
+Z_LVAL(K_NLEV)=Z_LVAL(K_NLEV-1)
+
+! calculate the second order derivative
+
+DO i=jbot,K_NLEV-1
+
+  Z_MVAL(i) = (Z_LVAL(i+1)-Z_LVAL(i)) / &
+   & MAX(1.0_JPRB,(P_Z(i+1)-P_Z(i)))
+
+ENDDO
+
 ! now calculate the bending angle, refractivity and refractivity vertical
 ! gradient values
 
 P_ALPHA(:) = RMDI
 P_N(:)     = RMDI
 P_DNDZ(:)  = RMDI
+P_D2NDZ2(:)= RMDI
 K_LEVM(:)  = 0
+LD_QC1(:)  = .TRUE.
+LD_QC2(:)  = .TRUE.
 
 DO I_N=1,K_NOBS
 
@@ -157,9 +183,19 @@ DO I_N=1,K_NOBS
       
       Z_REF_LOW = P_REFRAC(ibot)*EXP(-Z_KVAL(ibot)*(P_A(I_N)-P_NR(ibot)))
       Z_NR_LOW = P_A(I_N)
-      P_DNDZ(I_N) = Z_LVAL(ibot)
+      Z_INDREF_LOW = 1.0_JPRB+1.0E-6_JPRB*Z_REF_LOW
+      P_DNDZ(I_N) = 1.0_JPRB / ( (P_NR(ibot+1)-P_NR(ibot))/ &
+          & (LOG(P_REFRAC(ibot+1)/P_REFRAC(ibot))*Z_REF_LOW* &
+          &  Z_INDREF_LOW) - &
+          & 1.0E-6_JPRB*P_A(I_N)/Z_INDREF_LOW/Z_INDREF_LOW )
+      P_D2NDZ2(I_N) = Z_MVAL(ibot)
       P_N(I_N)    = Z_REF_LOW
       K_LEVM(I_N) = ibot
+
+      LD_QC1(I_N) = LD_QC1(I_N).AND. &
+                 & (Z_LVAL(ibot)<-0.001E-3).AND. &
+                 & (Z_LVAL(ibot)/=RMDI).AND. &
+                 & (Z_LVAL(i)/=0.)
       
     ELSE 
       
@@ -168,6 +204,10 @@ DO I_N=1,K_NOBS
      
     ENDIF
 
+
+    LD_QC1(I_N) = LD_QC1(I_N).AND.(Z_LVAL(i)>-50.E-3)
+    LD_QC2(I_N) = LD_QC2(I_N).AND.(Z_MVAL(i)>=-100.E-6).AND. &
+              &  (Z_MVAL(i)<=100.E-6)
          
     Z_TUP = SQRT(Z_KVAL(i)*(P_NR(i+1)-P_A(I_N)))
           

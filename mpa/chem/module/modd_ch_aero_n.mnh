@@ -1,4 +1,4 @@
-!!     ######################
+!     ######spl
        MODULE MODD_CH_AERO_n
 !!     ######################
 !!
@@ -35,51 +35,51 @@ TYPE CH_AERO_t
 !
 !* normalisation parameters
 !
-  REAL, DIMENSION(:,:), POINTER :: XN0     ! Number concentration
-  REAL, DIMENSION(:,:), POINTER :: XRG0    ! Geometric mean size
-  REAL, DIMENSION(:,:), POINTER :: XSIG0   ! Dispersion ln(sigma)
-  REAL, DIMENSION(:,:,:,:), POINTER   :: XN3D      ! Number concentration
-  REAL, DIMENSION(:,:,:,:), POINTER   :: XRG3D     ! Geometric mean size
-  REAL, DIMENSION(:,:,:,:), POINTER   :: XSIG3D    ! dispersion (sigma)
-  REAL, DIMENSION(:,:,:,:), POINTER   :: XM3D      ! moments
-  REAL, DIMENSION(:,:,:,:), POINTER   :: XSEDA     ! sedimentation
-  REAL, DIMENSION(:,:,:),   POINTER   :: XVDEPAERO ! aerosol dry deposition
-  REAL, DIMENSION(:,:,:,:,:), POINTER :: XCTOTA3D  ! Total concentration of species
+  REAL, DIMENSION(:,:), POINTER :: XN0=>NULL()     ! Number concentration
+  REAL, DIMENSION(:,:), POINTER :: XRG0=>NULL()    ! Geometric mean size
+  REAL, DIMENSION(:,:), POINTER :: XSIG0=>NULL()   ! Dispersion ln(sigma)
+  REAL, DIMENSION(:,:,:,:), POINTER   :: XN3D=>NULL()      ! Number concentration
+  REAL, DIMENSION(:,:,:,:), POINTER   :: XRG3D=>NULL()     ! Geometric mean size
+  REAL, DIMENSION(:,:,:,:), POINTER   :: XSIG3D=>NULL()    ! dispersion (sigma)
+  REAL, DIMENSION(:,:,:,:), POINTER   :: XM3D=>NULL()      ! moments
+  REAL, DIMENSION(:,:,:,:), POINTER   :: XSEDA=>NULL()     ! sedimentation
+  REAL, DIMENSION(:,:,:),   POINTER   :: XVDEPAERO=>NULL() ! aerosol dry deposition
+  REAL, DIMENSION(:,:,:,:,:), POINTER :: XCTOTA3D=>NULL()  ! Total concentration of species
 !
-  REAL, DIMENSION(:,:,:), POINTER :: XFTEST
-  REAL, DIMENSION(:,:,:), POINTER :: XCTOTA ! Total concentration of species
+  REAL, DIMENSION(:,:,:), POINTER :: XFTEST=>NULL()
+  REAL, DIMENSION(:,:,:), POINTER :: XCTOTA=>NULL() ! Total concentration of species
                                                     ! (HNO3, ! H2SO4, NH3) present in
                                                     ! each of the aerosol mode (ug/m3)
-  REAL, DIMENSION(:,:,:), POINTER :: XCCTOT ! Composition of 3rd Moment (%)
-  REAL, DIMENSION(:,:),   POINTER :: XCTOTG ! Total concentration of volatile
+  REAL, DIMENSION(:,:,:), POINTER :: XCCTOT=>NULL() ! Composition of 3rd Moment (%)
+  REAL, DIMENSION(:,:),   POINTER :: XCTOTG=>NULL() ! Total concentration of volatile
                                                     ! species (HNO3, NH3) (ug/m3) in
                                                     ! the air	
-  REAL, DIMENSION(:,:,:,:), POINTER :: XFRAC ! Gas fraction into organic species
-  REAL, DIMENSION(:,:,:,:), POINTER :: XMI   ! Molar mass of aerosol species (g/mol)
-  REAL, DIMENSION(:,:), POINTER :: XRHOP0    ! Condensed phase density (kg/m3)
-  REAL, DIMENSION(:,:,:,:), POINTER :: XRHOP3D    ! Condensed phase density (kg/m3)
-  REAL, DIMENSION(:),   POINTER :: XLAMBDA  ! Mean free path of background
+  REAL, DIMENSION(:,:,:,:), POINTER :: XFRAC=>NULL() ! Gas fraction into organic species
+  REAL, DIMENSION(:,:,:,:), POINTER :: XMI=>NULL()   ! Molar mass of aerosol species (g/mol)
+  REAL, DIMENSION(:,:), POINTER :: XRHOP0=>NULL()    ! Condensed phase density (kg/m3)
+  REAL, DIMENSION(:,:,:,:), POINTER :: XRHOP3D=>NULL()    ! Condensed phase density (kg/m3)
+  REAL, DIMENSION(:),   POINTER :: XLAMBDA=>NULL()  ! Mean free path of background
                                               ! gas molecules
-  REAL, DIMENSION(:),   POINTER :: XMU      ! Gas viscosity (kg/(ms))
+  REAL, DIMENSION(:),   POINTER :: XMU=>NULL()      ! Gas viscosity (kg/(ms))
 !
 !--------------------------------------------------------------------------
 !
 !* Growth parameters
 !
-  REAL, DIMENSION(:,:), POINTER :: XOM
+  REAL, DIMENSION(:,:), POINTER :: XOM=>NULL()
 
 !
 !----------------------------------------------------------------------------
 !
 !* Nucleation/cond. growth parameters
 !
-  REAL, DIMENSION(:), POINTER :: XSO4RAT
+  REAL, DIMENSION(:), POINTER :: XSO4RAT=>NULL()
                                 ! Rate of gas phase production of
                                 ! sulfuric acid (molec./cm3/s)
 !
 !----------------------------------------------------------------------------
 !
-
+  LOGICAL       :: GSEDFIX = .TRUE. ! flag used in CH_AER_SEDIM_n routine
 !
 END TYPE CH_AERO_t
 
@@ -107,6 +107,7 @@ REAL, DIMENSION(:),   POINTER :: XLAMBDA=>NULL()
 REAL, DIMENSION(:),   POINTER :: XMU=>NULL()
 REAL, DIMENSION(:,:), POINTER :: XOM=>NULL()
 REAL, DIMENSION(:), POINTER :: XSO4RAT=>NULL()
+LOGICAL,            POINTER :: GSEDFIX=>NULL()
 
 CONTAINS
 
@@ -160,7 +161,7 @@ XLAMBDA=>CH_AERO_MODEL(KTO)%XLAMBDA
 XMU=>CH_AERO_MODEL(KTO)%XMU
 XOM=>CH_AERO_MODEL(KTO)%XOM
 XSO4RAT=>CH_AERO_MODEL(KTO)%XSO4RAT
-
+GSEDFIX=>CH_AERO_MODEL(KTO)%GSEDFIX
 END SUBROUTINE CH_AERO_GOTO_MODEL
 
 END MODULE MODD_CH_AERO_n

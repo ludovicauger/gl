@@ -59,7 +59,7 @@ SELECT CASE (HGRID)
 !*    1.      Conformal projection grid and regular lat/lon
 !             ---------------------------------------------
 !
-  CASE ('CONF PROJ ','LONLAT REG','CARTESIAN ')
+  CASE ('CONF PROJ ','LONLAT REG','CARTESIAN ','GAUSS     ')
     KGRID_PAR = 0
     ALLOCATE(PGRID_PAR(0))
     IF (HGRID=='CONF PROJ ')&
@@ -68,6 +68,8 @@ SELECT CASE (HGRID)
     CALL READ_NAM_GRIDTYPE_CARTESIAN(HPROGRAM,KGRID_PAR,KL,PGRID_PAR)
     IF (HGRID=='LONLAT REG')&
     CALL READ_NAM_GRIDTYPE_LONLAT_REG(HPROGRAM,KGRID_PAR,KL,PGRID_PAR)
+    IF (HGRID=='GAUSS     ')&
+    CALL READ_NAM_GRIDTYPE_GAUSS(HPROGRAM,KGRID_PAR,KL,PGRID_PAR)
     DEALLOCATE(PGRID_PAR)
     ALLOCATE(PGRID_PAR(KGRID_PAR))
     IF (HGRID=='CONF PROJ ')&
@@ -76,6 +78,8 @@ SELECT CASE (HGRID)
     CALL READ_NAM_GRIDTYPE_CARTESIAN(HPROGRAM,KGRID_PAR,KL,PGRID_PAR)
     IF (HGRID=='LONLAT REG')&
     CALL READ_NAM_GRIDTYPE_LONLAT_REG(HPROGRAM,KGRID_PAR,KL,PGRID_PAR)
+    IF (HGRID=='GAUSS     ')&
+    CALL READ_NAM_GRIDTYPE_GAUSS(HPROGRAM,KGRID_PAR,KL,PGRID_PAR)
         ! note that all points of the grid will be kept, whatever the surface
         ! type under consideration (e.g. sea points will be kept even for
         ! initialization of continents)

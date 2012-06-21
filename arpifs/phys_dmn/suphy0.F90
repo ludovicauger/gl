@@ -101,6 +101,9 @@ SUBROUTINE SUPHY0(KULOUT)
 !        M. Bellus  : 03-Oct-2006 : ALARO-0 phasing (defaults for prognostic
 !                                   convection, pTKE and PIL microphysics)
 !        A.Alias     : 2006-07   FEVAPC added for ACCVIMPGY (JF Gueremy)
+!        F.Bouyssel : 2007-05-21 Change writing format of some variables
+!        E. Bazile   : 2006-10   RTKFBCVPP added for LCVPPKF and GCVHMIN.
+!        A.Alias     : 2007-03   RLMLHx tuning for ACNEBR (P.Marquet)
 ! ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -137,7 +140,7 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & RQICRMAX ,RQICRMIN ,RACCEF   ,RRIMEF   ,RHCRIT1  ,RHCRIT2  ,&
  & RETAMIN  ,TFVR     ,TFVS     ,RAUTEFR  ,RAUTSBET ,GRHCMOD  ,&
  & RQICRT1  ,RQICRT2  ,RQICRSN  ,RQCRNS   ,RFACNSM  ,RAGGEF   ,&
- & RQLCV    ,RQICVMAX ,RQICVMIN ,RHEVAP   ,&
+ & RQLCV    ,RQICVMAX ,RQICVMIN ,REVASX   ,&
  & AGRE1    ,AGRERICR ,AJBUMIN  ,RCOFLM   ,&
  & A0ML_AU  ,A0ML_AT  ,A0ML_BU  ,A0ML_BT  ,VZIUSTAR0,&
  & TENTRVL  ,TRENTRV  ,UETEPS   ,UPRECLP  ,&
@@ -154,7 +157,7 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & TENTRD   ,RDPHIC   ,GWBFAUT  ,RWBF1    ,RWBF2    ,RAUITN   ,&
  & RAUITX   ,RAUIUSTE ,RSMDNEBX ,RSMDTX   ,NSMTPA   ,NSMTPB   ,&
  & SCLESPR  , SCLESPS , FSPRAIN , EFFCOLL,& 
- & FEVAPC
+ & FEVAPC   , RTKFBCVPP, GCVHMIN, RLMLH1   ,RLMLH2   ,RLMLH3
 
 
 IMPLICIT NONE
@@ -323,7 +326,7 @@ RQCRNS=0.03_JPRB
 RACCEF=1._JPRB
 RAGGEF=0.2_JPRB
 RRIMEF=1._JPRB
-RHEVAP=0.0_JPRB
+REVASX=0.0_JPRB
 RHCRIT1=0.5_JPRB
 RHCRIT2=0.91_JPRB
 RETAMIN=0.4_JPRB
@@ -402,6 +405,13 @@ ARSB2=3._JPRB*ARSCH*ARSC1/2.0_JPRB
 ACBRPHIM=2.2_JPRB
 ALMAVE=0._JPRB
 RICRET=0.195_JPRB
+GCVHMIN=0.0_JPRB
+
+!     ---------------------------
+!     For KFB CVPP d'AROME
+!     ---------------------------
+RTKFBCVPP=0.0_JPRB
+
 
 STTBMIN=SQRT(3._JPRB)
 ! A minimum value for the adimentional jump in boyancy : d(Theta)/Theta
@@ -424,7 +434,7 @@ NAJITER=30
 !     For Grenier (2000) top-PBL entrainment scheme :
 !     - - - - - - - - - - - - - - - - - - - - - - -
 AGRE1=0.16_JPRB
-AGRE2=15._JPRB
+AGRE2=0._JPRB
 AGREF=0.8_JPRB
 AGREKE=5.0_JPRB
 AGRERICR=50._JPRB
@@ -449,6 +459,11 @@ HCMIN=0.0_JPRB
 FQLIC=2.5_JPRB
 FNEBC=25.0_JPRB
 FEVAPC=3.5_JPRB
+
+!     For the "Lenderink & Holtslag" mixing Length : (ACNEBR)
+RLMLH1  = 0.4_JPRB
+RLMLH2  = 0.0_JPRB
+RLMLH3  = 0.0_JPRB
 
 !        1.2 Modify default values according to LECMWF
 
@@ -506,7 +521,7 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E11.4,'' AERCS3 = '',E11.4 &
  & ,'' HUCOE2 = '',E11.4,/&
  & ,'' TENTR = '',E11.4,'' TENTRX = '',E11.4 &
  & ,'' TUDGP = '',E11.4,'' TDDGP = '',E11.4 &
- & ,'' GRCVPP = '',E11.4 &
+ & ,'' GRCVPP = '',E11.4,'' RTKFBCVPP= '',E11.4,'' GCVHMIN= '',E11.4 &
  & )')&
  & AERCS1,AERCS3,AERCS5,ALMAV,ECMNP,EDB,EDC,EDD,EDK,ETACUT,EVAP,FONT,&
  & GWDAMP,GWDSE,GWDBC,GWDCD,GWDPROF,GWDVALI,&
@@ -516,7 +531,7 @@ WRITE(UNIT=KULOUT,FMT='('' AERCS1 = '',E11.4,'' AERCS3 = '',E11.4 &
  & TURB,TVF,TYM,QSMIN,QSSC,RPHI0,RPHIR,BEDIFV,SCO,USDMLT,&
  & GDDEVA,GDDSDE,GWDCCO,&
  & HUCOE2,&
- & TENTR,TENTRX,TUDGP,TDDGP,GRCVPP  
+ & TENTR,TENTRX,TUDGP,TDDGP,GRCVPP, RTKFBCVPP, GCVHMIN
 WRITE(UNIT=KULOUT,FMT='('' USUPRC = '',E11.4,'' USURIC = '',E11.4 &
  & ,'' QSNEBC = '',E11.4,'' QSNEBS = '',E11.4 &
  & ,'' QSSUSC = '',E11.4,'' QSSUSS = '',E11.4,'' QSSUSV = '',E11.4 &
@@ -552,8 +567,8 @@ WRITE(UNIT=KULOUT,FMT='('' A0ML_AU == '',E11.4,'' A0ML_AT == '',E11.4 &
 !     - - - - - - - -
 !     For TKE scheme :
 !     - - - - - - - -
-WRITE(UNIT=KULOUT,FMT='(&
- & '' ADISE   = '',E11.4,'' ADISI   = '',E11.4,/&
+WRITE(UNIT=KULOUT,FMT='('' ADISE   = '',E11.4,&
+ & '' ADISI   = '',E11.4,/&
  &,'' AECLS3  = '',E11.4,'' AECLS4  = '',E11.4,'' AKN     = '',E11.4,/&
  &,'' ALD     = '',E11.4,'' ALPHAE  = '',E11.4,'' ALPHAT  = '',E11.4,/&
  &,'' ECTMIN  = '',E11.4,'' UCWSTAR = '',E11.4,'' UDECT   = '',E11.4,/&
@@ -563,7 +578,7 @@ WRITE(UNIT=KULOUT,FMT='(&
  &,'' ARSB2   = '',E11.4,'' STTBMIN = '',E11.4,/&
  &,'' ACBRPHIM= '',E11.4,'' ALMAVE  = '',E11.4,'' RICRET  = '',E11.4,/&
  &,'' UETEPS  = '',E11.4,/&
- &,'' AJBUMIN = '',E11.4,'' RCOFLM  = '',E11.4,&
+ &,'' AJBUMIN = '',E11.4,'' RCOFLM  = '',E11.4 &
      &)')&
  &ADISE,ADISI,AECLS3,AECLS4,AKN,ALD,ALPHAE,ALPHAT,ECTMIN,UCWSTAR,UDECT,&
  &USHEARM,UPRETMIN,UPRETMAX,ARSCH,ARSCQ,ARSC1,ARSB2,STTBMIN,&
@@ -583,23 +598,23 @@ WRITE(UNIT=KULOUT,FMT='( '' RAUTEFR = '',E11.4   &
  &,'' RQLCV   = '',E11.4 &
  &,'' RQICVMIN= '',E11.4,'' RQICVMAX= '',E11.4,/ &
  &,'' RQICRT1 = '',E11.4,'' RQICRT2 = '',E11.4,/ &
- &,'' RQICRSN = '',E11.4,'' RACCEF  = '',F11.4,/ &
- &,'' RAGGEF  = '',F11.4,'' RRIMEF  = '',F11.4,/ &
- &,'' RHCRIT1 = '',F11.6,'' RHCRIT2 = '',F11.6,/ &
- &,'' RETAMIN = '',F11.6,'' RFACNSM = '',F11.6,/ &
- &,'' TFVR    = '',F11.6,'' TFVS    = '',F11.6,/ &
- &,'' GRHCMOD = '',F11.6,'' RHEVAP  = '',F11.6,/ &
+ &,'' RQICRSN = '',E11.4,'' RACCEF  = '',E11.4,/ &
+ &,'' RAGGEF  = '',E11.4,'' RRIMEF  = '',E11.4,/ &
+ &,'' RHCRIT1 = '',E11.4,'' RHCRIT2 = '',E11.4,/ &
+ &,'' RETAMIN = '',E11.4,'' RFACNSM = '',E11.4,/ &
+ &,'' TFVR    = '',E11.4,'' TFVS    = '',E11.4,/ &
+ &,'' GRHCMOD = '',E11.4,'' REVASX  = '',E11.4,/ &
  &    )') &
  &RAUTEFR,RAUTEFS,RAUTSBET,RNINTR,RNINTS,RQLCR,RQCRNS,RQICRMIN,RQICRMAX, &
  &RQLCV,RQICVMIN,RQICVMAX,RQICRT1,RQICRT2,RQICRSN,RACCEF,RAGGEF,RRIMEF, &
- &RHCRIT1,RHCRIT2,RETAMIN,RFACNSM,TFVR,TFVS,GRHCMOD,RHEVAP
+ &RHCRIT1,RHCRIT2,RETAMIN,RFACNSM,TFVR,TFVS,GRHCMOD,REVASX
 
 !     - - - - - - - - - - -
 !     For Grenier scheme :
 !     - - - - - - - - - - -
-WRITE(UNIT=KULOUT,FMT='(&
- & '' AGRE1   = '',E11.4,'' AGRE2   = '',E11.4,'' AGREF   = '',E11.4,/ &
- & ,'' AGRERICR= '',E11.4,'' AGREKE  = '',E11.4, &
+WRITE(UNIT=KULOUT,FMT='('' AGRE1   = '',E11.4, &
+ & '' AGRE2   = '',E11.4,'' AGREF   = '',E11.4, &
+ & '' AGRERICR= '',E11.4,'' AGREKE  = '',E11.4 &
  & )')&
  & AGRE1,    AGRE2,   AGREF,      AGRERICR, AGREKE
 
@@ -624,6 +639,13 @@ WRITE(UNIT=KULOUT,FMT='( '' ALFX    = '',E11.4  &
  & ALFX, TCTC, TVFC, GAMAP1, RKDN, VVN, VVX, FENTRT, &
  & HCMIN, FQLIC, FNEBC, FEVAPC
 
+!     - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+!     For the "Lenderink & Holtslag" mixing Length : (ACNEBR)
+!     - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+WRITE(UNIT=KULOUT,FMT='(&
+ & '' RLMLH1  = '',E10.4,'' RLMLH2  = '',E10.4,'' RLMLH3  = '',E10.4 &
+     &)')&
+   RLMLH1, RLMLH2, RLMLH3
 
 WRITE(UNIT=KULOUT,FMT='(''  Pseudo prognostic TKE scheme  '')')
 WRITE(UNIT=KULOUT,FMT='( '' NUPTKE = '',E11.4  &

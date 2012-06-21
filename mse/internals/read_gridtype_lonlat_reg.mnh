@@ -61,7 +61,8 @@ REAL    :: ZLATMIN ! minimum latitude  (degrees)
 REAL    :: ZLATMAX ! maximum latitude  (degrees)
 INTEGER :: ILON    ! number of points in longitude
 INTEGER :: ILAT    ! number of points in latitude
-LOGICAL, DIMENSION(:), ALLOCATABLE :: GMASK
+REAL, DIMENSION(KLU) :: ZLON ! longitudes
+REAL, DIMENSION(KLU) :: ZLAT ! latitudes
 !
 INTEGER :: ILUOUT
 !---------------------------------------------------------------------------
@@ -77,16 +78,16 @@ CALL READ_SURF(HPROGRAM,'LATMIN',ZLATMIN,KRESP)
 CALL READ_SURF(HPROGRAM,'LATMAX',ZLATMAX,KRESP)
 CALL READ_SURF(HPROGRAM,'NLON',ILON,KRESP)
 CALL READ_SURF(HPROGRAM,'NLAT',ILAT,KRESP)
-ALLOCATE(GMASK(ILON*ILAT))
-CALL READ_SURF(HPROGRAM,'LONLATMASK',GMASK,KRESP)
+CALL READ_SURF(HPROGRAM,'REG_LON',ZLON,KRESP)
+CALL READ_SURF(HPROGRAM,'REG_LAT',ZLAT,KRESP)
 !
 !---------------------------------------------------------------------------
 !
 !*       2.    All this information stored into pointer PGRID_PAR
 !              --------------------------------------------------
 !
-CALL PUT_GRIDTYPE_LONLAT_REG(ZGRID_PAR,ZLONMIN,ZLONMAX,       &
-                             ZLATMIN,ZLATMAX,ILON,ILAT,GMASK  )
+CALL PUT_GRIDTYPE_LONLAT_REG(ZGRID_PAR,ZLONMIN,ZLONMAX,               &
+                             ZLATMIN,ZLATMAX,ILON,ILAT,KLU,ZLON,ZLAT  )
 !
 !---------------------------------------------------------------------------
 IF (OREAD) THEN
@@ -105,7 +106,6 @@ ELSE
 END IF
 !
 DEALLOCATE(ZGRID_PAR)
-DEALLOCATE(GMASK)
 !---------------------------------------------------------------------------
 !
 END SUBROUTINE READ_GRIDTYPE_LONLAT_REG

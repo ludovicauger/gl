@@ -95,6 +95,14 @@ SAVE
 !     NVNUMB( 82)   I     GRG3: Carbon Monoxide
 !     NVNUMB( 83)   I     GRG4: Formaldehyde
 !     NVNUMB( 84)   I     GRG5: Ozone
+!     NVNUMB( 85)   I     Cloud optical depth  (COD) 
+!     NVNUMB( 86)   I     Ratio of fine mode to total aerosol optical depth at 0.55 microns (RAO) 
+!     NVNUMB( 87)   I     Aerosol reflectance multi-channel (RFA) 
+!     NVNUMB( 88)   I     Aerosol optical depth multi-channel (ODA)
+!     NVNUMB( 89)   I     RADAR RADIAL WIND
+!     NVNUMB( 90)   I     NORMALIZED SOIL MOISTURE (0-100%) 
+!     NVNUMB( 91)   I     SOIL MOISTURE 
+
 
 INTEGER(KIND=JPIM) :: NOVARIB  ,NVNUMAX
 INTEGER(KIND=JPIM) :: NVNUMB(JPMXVAR)

@@ -401,6 +401,14 @@ TYPE ISBA_t
   REAL                                  :: XOUT_TSTEP       ! ISBA output writing time step
 !-------------------------------------------------------------------------------
 !
+! - Irrigation, seeding and reaping
+!
+  TYPE (DATE_TIME), POINTER, DIMENSION(:,:)  :: TSEED          ! date of seeding
+  TYPE (DATE_TIME), POINTER, DIMENSION(:,:)  :: TREAP          ! date of reaping
+  REAL, POINTER, DIMENSION(:,:)         :: XWATSUP        ! water supply during irrigation process (mm)
+  REAL, POINTER, DIMENSION(:,:)         :: XIRRIG         ! flag for irrigation (irrigation if >0.)
+!-------------------------------------------------------------------------------
+!
 
 END TYPE ISBA_t
 
@@ -541,6 +549,10 @@ REAL, POINTER, DIMENSION(:,:)     :: XBIOMASSTR_LAST=>NULL()
 TYPE (DATE_TIME), POINTER :: TTIME=>NULL()
 REAL, POINTER :: XTSTEP=>NULL()
 REAL, POINTER :: XOUT_TSTEP=>NULL()
+TYPE (DATE_TIME), POINTER, DIMENSION(:,:) :: TSEED=>NULL()
+TYPE (DATE_TIME), POINTER, DIMENSION(:,:) :: TREAP=>NULL()
+REAL, POINTER, DIMENSION(:,:)        :: XWATSUP=>NULL()
+REAL, POINTER, DIMENSION(:,:)        :: XIRRIG=>NULL()
 
 CONTAINS
 
@@ -671,6 +683,8 @@ ISBA_MODEL(KFROM)%XBIOMASSTR2_LAST=>XBIOMASSTR2_LAST
 ISBA_MODEL(KFROM)%XBIOMASSTR2=>XBIOMASSTR2
 ISBA_MODEL(KFROM)%XBIOMASS_LAST=>XBIOMASS_LAST
 ISBA_MODEL(KFROM)%XBIOMASSTR_LAST=>XBIOMASSTR_LAST
+ISBA_MODEL(KFROM)%XWATSUP=>XWATSUP
+ISBA_MODEL(KFROM)%XIRRIG=>XIRRIG
 !
 ! Current model is set to model KTO
 CROUGH=>ISBA_MODEL(KTO)%CROUGH
@@ -817,6 +831,10 @@ XBIOMASSTR_LAST=>ISBA_MODEL(KTO)%XBIOMASSTR_LAST
 TTIME=>ISBA_MODEL(KTO)%TTIME
 XTSTEP=>ISBA_MODEL(KTO)%XTSTEP
 XOUT_TSTEP=>ISBA_MODEL(KTO)%XOUT_TSTEP
+TSEED=>ISBA_MODEL(KTO)%TSEED
+TREAP=>ISBA_MODEL(KTO)%TREAP
+XWATSUP=>ISBA_MODEL(KTO)%XWATSUP
+XIRRIG=>ISBA_MODEL(KTO)%XIRRIG
 
 END SUBROUTINE ISBA_GOTO_MODEL
 

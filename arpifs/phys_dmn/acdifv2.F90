@@ -130,6 +130,7 @@ SUBROUTINE ACDIFV2 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        2004-09: Supprimer calcul de PFRTH pour externalisation boucle
 !                 temporelle du schema de surface - I. Zuurendonk
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        2007-05, Bug correction on antifibrillation - F. Bouyssel
 
 !-----------------------------------------------------------------------
 
@@ -230,9 +231,9 @@ DO JLON=KIDIA,KFDIA
   PSTRTV(JLON,KLEV) = PFMDV(JLON)
 
   ZN1(JLON,KLEV)  =ZN1(JLON,KLEV)+&
-    &PXDROV(JLON)*PCFAU(JLON,KLEV)*PSTRTU(JLON,KLEV)
+    &PCFAU(JLON,KLEV)*PSTRTU(JLON,KLEV)
   ZN2(JLON,KLEV)  =ZN2(JLON,KLEV)+&
-    &PXDROV(JLON)*PCFAU(JLON,KLEV)*PSTRTV(JLON,KLEV)
+    &PCFAU(JLON,KLEV)*PSTRTV(JLON,KLEV)
 ENDDO
 
 !     SUBSTITUTION POUR UNE COUCHE STANDARD ET AU SOMMET.

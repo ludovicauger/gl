@@ -57,6 +57,7 @@ SUBROUTINE NEW_THINNER_NO_SQ(KLEN,KBOXNO,CD_MODE,&
 !     17/04/2002  CHRISTINA KOPKEN  ECMWF introduce thinning criteria for goesimg
 !     05/08/2004  ANTJE DETHOF ECMWF introduce thinning criteria for REO3 data
 !     01/2/05     A Collard ECMWF Thin for AIRS based on number of used channels 
+!     06/03/2007  PAUL POLI         MF    introduce thinning for GPSRO
 !
 !     ------------------------------------------------------------------
 
@@ -159,6 +160,8 @@ ELSEIF(CD_MODE == 'SATAM') THEN
 ELSEIF(CD_MODE == 'SCATT') THEN
 ! Do nothing
 ELSEIF(CD_MODE == 'REO3') THEN
+! Do nothing
+ELSEIF(CD_MODE == 'GPSRO') THEN
 ! Do nothing
 ELSE
   WRITE(NULERR,'(''BAD THINNING MODE IN NEW_THINNER_NO_SQ '',A5)') CD_MODE

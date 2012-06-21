@@ -44,6 +44,7 @@ PROGRAM PREGPSSOL
 !     -------------
 !     P.Poli      13072006 : Added option ll_timediff to select only
 !                            observation closest to central time
+!     P.Poli      03052007 : Increased nmaxs and nmax
  
 !     ------------------------------------------------------------------
 
@@ -57,7 +58,7 @@ PROGRAM PREGPSSOL
   logical :: ll_ALADIN, ll_timediff
 
   ! in the list of pre-selected stations
-  integer(KIND=JPIM), parameter :: nmaxs=2000,nmax=20000
+  integer(KIND=JPIM), parameter :: nmaxs=5000,nmax=30000
   integer(KIND=JPIM) :: ns
   character(len=8),  dimension(nmaxs)          :: statids
   real   (KIND=JPRB),dimension(nmaxs)          :: lats,lons,alts,dts, &
