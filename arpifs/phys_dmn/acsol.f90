@@ -2,7 +2,7 @@ SUBROUTINE ACSOL ( KIDIA,KFDIA,KLON,&
 !-----------------------------------------------------------------------
 ! - INPUT  1D
                    &PARG,PD2,PGZ0F,PGZ0RLF,PITM,PIVEG,&
-                   &PRHONS,PSAB,PSNS,PTS,PVEG0,PWP,PWPI,PWS,&
+                   &PRHONS,PSAB,PSNS,PTS,PVEG0,PWP,PWPI,PWS,PWSI,&
 ! - INPUT  LOGIQUE
                    &LDHMT,&
 ! - OUTPUT 1D .
@@ -59,6 +59,7 @@ SUBROUTINE ACSOL ( KIDIA,KFDIA,KLON,&
 ! PWP        : CONTENU EN EAU DU RESERVOIR PROFOND.
 ! PWPI       : CONTENU EN EAU GELEE DU RESERVOIR PROFOND.
 ! PWS        : CONTENU EN EAU DU RESERVOIR DE SURFACE.
+! PWSI       : CONTENU EN EAU GELEE DU RESERVOIR DE SURFACE.
 
 ! - 1D (GEOGRAPHIQUE) .
 
@@ -67,8 +68,7 @@ SUBROUTINE ACSOL ( KIDIA,KFDIA,KLON,&
 ! PGZ0F      : GRAVITE * LONGUEUR DE RUGOSITE.
 ! PGZ0RLF    : GRAVITE * LONGUEUR DE RUGOSITE DUE AU RELIEF.
 ! PITM       : INDICE TERRE/MER.
-! PIVEG      : TABLEAU PERMETTANT D'IDENTIFIER LE TYPE DE VEGETATION
-!              DANS CHAQUE MAILLE DU DOMAINE SIMULE.
+! PIVEG      : TYPE DE SURFACE (MER, BANQUISE OU GLACIER, TERRE).
 ! PSAB       : POURCENTAGE DE SABLE DANS LA MAILLE.
 ! PVEG0      : PROPORTION DE SOL COUVERT PAR LA VEGETATION.
 
@@ -110,7 +110,7 @@ SUBROUTINE ACSOL ( KIDIA,KFDIA,KLON,&
 
 !-----------------------------------------------------------------------
 
-!     Externes.
+!     Externes :  ACSOLW
 !     ---------
 
 !     Methode.
@@ -128,29 +128,29 @@ SUBROUTINE ACSOL ( KIDIA,KFDIA,KLON,&
 !                          controle des coefficients d'inertie (LIMC,LIMW)
 !     M. Deque   94/11/14  coefficient C3
 !     H.Douville 95/01/13 Calcul du coefficient thermique Ct
-!     D. Giard   95-09-08 ajout de Ts pour le calcul de C1-option phase vapeur 
-!     M. Deque   96-05-30 modification des fractions de neige                  
+!     D. Giard   95-09-08 ajout de Ts pour le calcul de C1-option phase vapeur
+!     M. Deque   96-05-30 modification des fractions de neige
 !     E. Bazile  97-05-30 C1-option phase vapeur en Gaussienne
 !     M. Deque   97-04-11 utilisation de NTVGLA pour reperer la glace
 !     D. Giard   97-06-09 suppression de PC2REF (refonte de l'analyse)
 !     J.M.Piriou 97-08-20 PZx variables > Zx, introduce CDLOCK.
 !     E. Bazile  97-11-25 Introduction du gel de l'eau du sol
+!     D. Giard   98-03-15 Appel a ACSOLW
 !-----------------------------------------------------------------------
 
 
 #include "tsmbkind.h"
 
-USE YOMPHY1  , ONLY : RCTVEG   ,EA       ,EC2REF   ,EWFC     ,&
-            &EWWILT   ,GA       ,GC1      ,GC1S1    ,GC1S2    ,&
-            &GC1S3    ,GC1S4    ,GC1Y1    ,GTSVAP   ,GC2      ,&
-            &GC2REF   ,GC3      ,GC31     ,GC32     ,GCONV    ,&
-            &GWFC     ,GWWILT   ,G1B      ,G1CGSAT  ,G1C1SAT  ,&
-            &G1P      ,G1WSAT   ,G2B      ,G2CGSAT  ,G2C1SAT  ,&
-            &G2P      ,G2WSAT   ,G3CGSAT  ,GSNC1    ,GSNC2    ,&
-            &RC1MAX   ,RCTGLA   ,RCGMAX   ,RD1      ,WCRIN    ,&
-            &WCRINC   ,WCRING   ,XCRINR   ,XCRINV   ,LIMC     ,&
-            &LIMW     ,LC1VAP   ,NTVGLA   ,NTVMER
-USE YOMPHY   , ONLY : LSNV     ,LFGEL
+USE YOMPHY1  , ONLY : RCTVEG   ,EA       ,EC2REF   ,GA       ,&
+            &GC1      ,GC1S1    ,GC1S2    ,GC1S3    ,GC1S4    ,&
+            &GC1Y1    ,GTSVAP   ,GC2      ,GC2REF   ,GC3      ,&
+            &GC31     ,GC32     ,GCONV    ,G1B      ,G1CGSAT  ,&
+            &G1C1SAT  ,G1P      ,G2B      ,G2CGSAT  ,G2C1SAT  ,&
+            &G2P      ,G3CGSAT  ,GSNC1    ,GSNC2    ,RC1MAX   ,&
+            &RCTGLA   ,RCGMAX   ,RD1      ,WCRIN    ,WCRINC   ,&
+            &WCRING   ,XCRINR   ,XCRINV   ,LIMC     ,LIMW     ,&
+            &LC1VAP   ,NTVGLA   ,NTVMER
+USE YOMPHY   , ONLY : LSNV     ,LFGEL    ,LFGELS
 USE YOMCST   , ONLY : RG       ,RTT
 
 
@@ -172,6 +172,7 @@ CHARACTER*7 CDLOCK
 REAL_B :: PARG(KLON),PD2(KLON),PGZ0F(KLON),PGZ0RLF(KLON)&
     &,PITM(KLON),PIVEG(KLON),PRHONS(KLON),PSAB(KLON),PSNS(KLON)&
     &,PTS(KLON),PVEG0(KLON),PWP(KLON),PWPI(KLON),PWS(KLON)&
+    &,PWSI(KLON)&
     &,PC1(KLON),PC2(KLON),PC3(KLON),PCG(KLON),PCN(KLON),PCT(KLON)&
     &,PNEIJG(KLON),PNEIJV(KLON)&
     &,PWFC(KLON),PWPMX(KLON),PWSEQ(KLON),PWSMX(KLON),PWWILT(KLON)
@@ -185,8 +186,8 @@ REAL_B :: Z1, Z2, ZA, ZARG, ZB, ZBWA, ZBWB, ZC1MAX,&
           &ZC1SAT, ZC1X2, ZC1Y2, ZC2REF, ZC3REF, ZCGSAT, &
           &ZCRIN, ZD1, ZD2, ZDELTA, ZEPS, ZEPS1, ZEPW, &
           &ZLYMY1, ZNEIJC, ZNEIJV, ZP, ZSAB, ZTS, ZTSVAR, &
-          &ZWP, ZWPI, ZWPSWS, ZWSSWS, ZZ0V, ZZA, ZZB, &
-          &ZZC
+          &ZWP, ZWPI, ZWPSWS, ZWS, ZWSSWS, ZZ0V, ZZA, &
+          &ZZB, ZZC
 
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
@@ -197,6 +198,7 @@ ZEPS=1.E-1_JPRB
 ZEPS1=1.E-5_JPRB
 ZEPW=1.E-2_JPRB
 ZTSVAR=MAX(_ZERO_,SIGN(_ONE_,GTSVAP))
+ZD1=RD1*GCONV
 
 !     ------------------------------------------------------------------
 !     I - CALCULS DES TENEURS EN EAU DU SOL CARACTERISTIQUES
@@ -204,22 +206,11 @@ ZTSVAR=MAX(_ZERO_,SIGN(_ONE_,GTSVAP))
 !         COMPUTING CHARACTERISTIC SOIL MOISTURES
 !         ---------------------------------------
 
-DO JLON=KIDIA,KFDIA
-  IF ( PITM(JLON) <= _HALF_ ) THEN
-    ZWSAT(JLON) = _ONE_
-    PWFC(JLON) = _ONE_
-    PWWILT(JLON) = _ZERO_
-  ELSE
-    ZSAB = MAX(ZEPS,PSAB(JLON))
-    ZARG = MAX(ZEPS,PARG(JLON))
-    ZWSAT(JLON) = G1WSAT*ZSAB+G2WSAT
-    PWFC(JLON) = GWFC*(ZARG**EWFC)
-    PWWILT(JLON) = GWWILT*(ZARG**EWWILT)
-  ENDIF
-ENDDO
-
-! ** SEULS WFC ET WWILT SONT NECESSAIRES AU CALCUL DES CHAMPS CLS **
-
+CALL ACSOLW ( KIDIA,KFDIA,KLON,&
+              &PARG,PD2,PITM,PIVEG,PSAB,&
+              &LDHMT,&
+              &PWFC,PWPMX,ZWSAT,PWSMX,PWWILT,&
+              &'ACSOLW ')
 IF (LDHMT) RETURN
 
 !     ------------------------------------------------------------------
@@ -243,20 +234,17 @@ DO JLON=KIDIA,KFDIA
   ZC2REF = GC2REF*(ZARG**EC2REF)
   ZC3REF = GC31*(ZARG**GC32)
 
-! **  WSMX , WPMX , WSEQ **
+! ** WSEQ **
 
   ZD2=PD2(JLON)*GCONV
-  ZD1=RD1*GCONV
 
   ZWP = PWP(JLON)/ZD2
-  ZWPSWS = MAX(ZEPW,ZWP/ZWSAT(JLON))
-  IF ( NINT(PIVEG(JLON)) == NTVGLA ) THEN
-    ZWSAT(JLON) = PWFC(JLON)
-    ZWPSWS = _ONE_
+  IF (LFGEL) THEN
+    ZWPSWS = MAX(ZEPW,ZWP/MAX(ZEPW,ZWSAT(JLON)-PWPI(JLON)/ZD2))
+  ELSE
+    ZWPSWS = MAX(ZEPW,ZWP/ZWSAT(JLON))
   ENDIF
-
-  PWPMX(JLON) = ZWSAT(JLON)*ZD2
-  PWSMX(JLON) = ZWSAT(JLON)*ZD1
+  IF ( NINT(PIVEG(JLON)) == NTVGLA ) ZWPSWS = _ONE_
   PWSEQ(JLON) = (ZWPSWS-ZA*(ZWPSWS**ZP)*(_ONE_-(ZWPSWS**(GC3*ZP))))&
    &* PWSMX(JLON)
 
@@ -290,7 +278,7 @@ DO JLON=KIDIA,KFDIA
 
 ! ** COEFFICIENTS THERMIQUES
 !    DU SOL NU CG, DE LA NEIGE CN ET DU MILIEU SOL-NEIGE-VEGETATION CT **
-! ** THERMICAL COEFFICIENTS 
+! ** THERMICAL COEFFICIENTS
 !    OF BARE SOIL CG, OF SNOW CN AND OF SOIL-SNOW-VEGETATION SYSTEM CT **
 
       ZBWB = GC1*ZB/LOG(GC2)
@@ -319,13 +307,18 @@ DO JLON=KIDIA,KFDIA
 ! ** COEFFICIENT HYDRAULIQUE C1 - HYDRAULIC COEFFICIENT C1 **
 
       ZBWA = GC1*ZB+_ONE_
-      ZWSSWS = MAX(ZEPW,PWS(JLON)/PWSMX(JLON))
+      IF (LFGELS) THEN
+        ZWS=PWS(JLON)+PWSI(JLON)
+      ELSE
+        ZWS=PWS(JLON)
+      ENDIF
+      ZWSSWS = MAX(ZEPW,ZWS/PWSMX(JLON))
       IF (LIMW.AND.(.NOT.LC1VAP))&
        &ZWSSWS = MAX(ZEPW,PWWILT(JLON)/ZWSAT(JLON),ZWSSWS)
       PC1(JLON) = ZC1SAT*RD1/(ZWSSWS**ZBWA)
       IF (LIMC.AND.(.NOT.LC1VAP))PC1(JLON) = MIN(RC1MAX*RD1,PC1(JLON))
 
-      IF (LC1VAP.AND.((PWS(JLON)/ZD1) < PWWILT(JLON))) THEN
+      IF (LC1VAP.AND.((ZWS/ZD1) < PWWILT(JLON))) THEN
         ZTS=ZTSVAR * MAX(RTT,PTS(JLON)) + (_ONE_-ZTSVAR) * (RTT-GTSVAP)
         ZC1MAX=(GC1S1*PWWILT(JLON)+GC1S2)*ZTS+ (GC1S3*PWWILT(JLON)+GC1S4)
         ZC1X2=PWWILT(JLON)*ZD1
@@ -339,11 +332,13 @@ DO JLON=KIDIA,KFDIA
         ZDELTA=MAX(_ZERO_,ZDELTA)
         Z1=(-ZZB-SQRT(ZDELTA))/(_TWO_*ZZA)
         Z2= Z1**2 / ZLYMY1
-        PC1(JLON)= ZC1MAX * RD1 * EXP(-(PWS(JLON)-Z1)**2/Z2)
+        PC1(JLON)= ZC1MAX * RD1 * EXP(-(ZWS-Z1)**2/Z2)
       ENDIF
 
 ! ** COEFFICIENTS HYDRAULIQUES C2, C3 - HYDRAULIC COEFFICIENTS C2, C3 **
-
+      IF (LFGEL) THEN
+        ZWP=ZWP+PWPI(JLON)/ZD2
+      ENDIF
       IF (LIMW) ZWP=MAX(PWWILT(JLON),ZWP)
       PC2(JLON)=MAX(_ZERO_,ZC2REF*ZWP/(ZWSAT(JLON)-ZWP+ZEPW))
       PC3(JLON)=ZC3REF/PD2(JLON)
@@ -357,19 +352,7 @@ DO JLON=KIDIA,KFDIA
       PC1(JLON) = _ZERO_
       PC2(JLON) = _ZERO_
       PC3(JLON) = _ZERO_
-
-! ** CAS DE LA BANQUISE EN MODE CLIMAT - SEA-ICE - (CLIMAT) **
-
-      IF ( NINT(10._JPRB*PIVEG(JLON)) == (10*NTVGLA+1) ) THEN
-        ZWSAT(JLON) = _ONE_
-        PWFC(JLON) = _ONE_
-        PWWILT(JLON) = _ZERO_
-        PWPMX(JLON) = ZD2
-        PWSMX(JLON) = ZD1
-        PWSEQ(JLON) = ZD1
-      ENDIF
     ENDIF
-
   ENDIF
 
 ENDDO

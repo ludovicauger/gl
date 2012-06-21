@@ -1,5 +1,5 @@
-      SUBROUTINE ESC2XDAD(KGL1,KGL2,LDDERR,PU,PV,PHV,PSV,PSP,
-     &                  PUL,PVL,PHVL,PSVL,PSPL)
+SUBROUTINE ESC2XDAD(KGL1,KGL2,LDDERR,PU,PV,PHV,PSV,PSP,&
+                  &PUL,PVL,PHVL,PSVL,PSPL)
 
 !**** *ESC2XDAD* - East-west derivatives - adjoint
 
@@ -47,23 +47,43 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NPROMAG  ,
-     &            LGRAQ    ,LADER    ,LUVDER
-      USE YOMGEM   , ONLY : NMEN
-      USE YEMGEO   , ONLY : EXWN
-      USE YOMSC2   , ONLY : NSTABUF
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL PU  (NPROMAG,NFLEVL)
-      REAL PV  (NPROMAG,NFLEVL)
-      REAL PSV (NPROMAG,NFLEVL,NFPASS)
-      REAL PHV (NPROMAG,NFLEVL,NFTHER)
-      REAL PSP (NPROMAG)
-      REAL PUL (NPROMAG,NFLEVL)
-      REAL PVL (NPROMAG,NFLEVL)
-      REAL PSVL(NPROMAG,NFLEVL,NFPASS)
-      REAL PHVL(NPROMAG,NFLEVL,NFTHER)
-      REAL PSPL(NPROMAG)
+USE YOMDIM   , ONLY : NFLEVL   ,NFTHER   ,NFPASS   ,NPROMAG  ,&
+            &LGRAQ    ,LADER    ,LUVDER
+USE YOMGEM   , ONLY : NMEN
+USE YEMGEO   , ONLY : EXWN
+USE YOMSC2   , ONLY : NSTABUF
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KGL1
+INTEGER_M :: KGL2
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDDERR
+
+
+REAL_B :: PU  (NPROMAG,NFLEVL)
+REAL_B :: PV  (NPROMAG,NFLEVL)
+REAL_B :: PSV (NPROMAG,NFLEVL,NFPASS)
+REAL_B :: PHV (NPROMAG,NFLEVL,NFTHER)
+REAL_B :: PSP (NPROMAG)
+REAL_B :: PUL (NPROMAG,NFLEVL)
+REAL_B :: PVL (NPROMAG,NFLEVL)
+REAL_B :: PSVL(NPROMAG,NFLEVL,NFPASS)
+REAL_B :: PHVL(NPROMAG,NFLEVL,NFTHER)
+REAL_B :: PSPL(NPROMAG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFTHER, II, IR, JGL, JLEV, JM, JV
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZIM
+
 
 !-----------------------------------------------------------------------
 
@@ -72,84 +92,84 @@
 
 
 
-      DO JGL=KGL1,KGL2
+DO JGL=KGL1,KGL2
 
-        IF (LUVDER.AND.LDDERR) THEN
+  IF (LUVDER.AND.LDDERR) THEN
 
 !*       1.1      U AND V.
 !        -----------------
 
 
-          DO JLEV=1,NFLEVL
-            DO JM=0,NMEN(JGL)
-              IR  = NSTABUF(JGL)+2*JM+1
-              II  = IR+1
-              ZIM = REAL(JM)*EXWN
-              PU(II,JLEV)=PU(II,JLEV)-ZIM*PUL(IR,JLEV)
-              PU(IR,JLEV)=PU(IR,JLEV)+ZIM*PUL(II,JLEV)
-              PV(II,JLEV)=PV(II,JLEV)-ZIM*PVL(IR,JLEV)
-              PV(IR,JLEV)=PV(IR,JLEV)+ZIM*PVL(II,JLEV)
-            ENDDO
-          ENDDO
-        ENDIF
+    DO JLEV=1,NFLEVL
+      DO JM=0,NMEN(JGL)
+        IR  = NSTABUF(JGL)+2*JM+1
+        II  = IR+1
+        ZIM = REAL(JM,JPRB)*EXWN
+        PU(II,JLEV)=PU(II,JLEV)-ZIM*PUL(IR,JLEV)
+        PU(IR,JLEV)=PU(IR,JLEV)+ZIM*PUL(II,JLEV)
+        PV(II,JLEV)=PV(II,JLEV)-ZIM*PVL(IR,JLEV)
+        PV(IR,JLEV)=PV(IR,JLEV)+ZIM*PVL(II,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
 
-        IF (LADER.AND.LDDERR) THEN
+  IF (LADER.AND.LDDERR) THEN
 
 !*       1.2   SURFACE PRESSURE.
 !        -----------------------
 
 
-          DO JM=0,NMEN(JGL)
-            IR  = NSTABUF(JGL)+2*JM+1
-            II  = IR+1
-            ZIM = REAL(JM)*EXWN
-            PSP(II)=PSP(II)-ZIM*PSPL(IR)
-            PSP(IR)=PSP(IR)+ZIM*PSPL(II)
-          ENDDO
+    DO JM=0,NMEN(JGL)
+      IR  = NSTABUF(JGL)+2*JM+1
+      II  = IR+1
+      ZIM = REAL(JM,JPRB)*EXWN
+      PSP(II)=PSP(II)-ZIM*PSPL(IR)
+      PSP(IR)=PSP(IR)+ZIM*PSPL(II)
+    ENDDO
 
 !*       1.3   PASSIV SCALAR VARIABLES.
 !        ------------------------------
 
 
-          DO JV=1,NFPASS
-            DO JLEV=1,NFLEVL
-              DO JM=0,NMEN(JGL)
-                IR  = NSTABUF(JGL)+2*JM+1
-                II  = IR+1
-                ZIM = REAL(JM)*EXWN
-                PSV(II,JLEV,JV)=PSV(II,JLEV,JV)-ZIM*PSVL(IR,JLEV,JV)
-                PSV(IR,JLEV,JV)=PSV(IR,JLEV,JV)+ZIM*PSVL(II,JLEV,JV)
-              ENDDO
-            ENDDO
-          ENDDO
+    DO JV=1,NFPASS
+      DO JLEV=1,NFLEVL
+        DO JM=0,NMEN(JGL)
+          IR  = NSTABUF(JGL)+2*JM+1
+          II  = IR+1
+          ZIM = REAL(JM,JPRB)*EXWN
+          PSV(II,JLEV,JV)=PSV(II,JLEV,JV)-ZIM*PSVL(IR,JLEV,JV)
+          PSV(IR,JLEV,JV)=PSV(IR,JLEV,JV)+ZIM*PSVL(II,JLEV,JV)
+        ENDDO
+      ENDDO
+    ENDDO
 
 !*       1.4   THERMO-DYNAMIC VARIABLES.
 !        -------------------------------
 
 
-          IF (LGRAQ) THEN
-            IFTHER=NFTHER
-          ELSE
-            IFTHER=MIN(1,NFTHER)
-          ENDIF
-          DO JV=1,IFTHER
-            DO JLEV=1,NFLEVL
-              DO JM=0,NMEN(JGL)
-                IR  = NSTABUF(JGL)+2*JM+1
-                II  = IR+1
-                ZIM = REAL(JM)*EXWN
-                PHV(II,JLEV,JV)=PHV(II,JLEV,JV)-ZIM*PHVL(IR,JLEV,JV)
-                PHV(IR,JLEV,JV)=PHV(IR,JLEV,JV)+ZIM*PHVL(II,JLEV,JV)
-              ENDDO
-            ENDDO
-          ENDDO
-        ENDIF
+    IF (LGRAQ) THEN
+      IFTHER=NFTHER
+    ELSE
+      IFTHER=MIN(1,NFTHER)
+    ENDIF
+    DO JV=1,IFTHER
+      DO JLEV=1,NFLEVL
+        DO JM=0,NMEN(JGL)
+          IR  = NSTABUF(JGL)+2*JM+1
+          II  = IR+1
+          ZIM = REAL(JM,JPRB)*EXWN
+          PHV(II,JLEV,JV)=PHV(II,JLEV,JV)-ZIM*PHVL(IR,JLEV,JV)
+          PHV(IR,JLEV,JV)=PHV(IR,JLEV,JV)+ZIM*PHVL(II,JLEV,JV)
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDIF
 
 !*       1.5   END OF MAIN LOOP OVER LATITUDES
 !        -------------------------------------
-      ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESC2XDAD
+RETURN
+END SUBROUTINE ESC2XDAD

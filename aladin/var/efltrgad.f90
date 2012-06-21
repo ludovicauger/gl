@@ -1,4 +1,4 @@
-      SUBROUTINE EFLTRGAD
+SUBROUTINE EFLTRGAD
 
 !**** *EFLTRGAD*    - HOUGH FILTER OF INCREMENTS
 
@@ -48,38 +48,53 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NUMP
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT
-      USE YOMLAP   , ONLY : NASM0    ,MYMS
-      USE YEMLAP   , ONLY : NESM0    ,NCPL4M   ,NESM0G   ,NESPZERO
-      USE YOMJG    , ONLY : LSUBFG   ,NFGGRAV  ,EPSBALM  ,EPSBALW
-      USE YOMNMIA  , ONLY : NVMODJB  ,NVMODJBPP,LTIDEDG  ,LINITER  ,
-     &            LNPROJ   ,LRPROJ   ,LGPROJ   ,LFLTBAL  ,LIFILT
-      USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMOJB
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NSPEC2   ,NUMP
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT
+USE YOMLAP   , ONLY : NASM0    ,MYMS
+USE YEMLAP   , ONLY : NESM0    ,NCPL4M   ,NESM0G   ,NESPZERO
+USE YOMJG    , ONLY : LSUBFG   ,NFGGRAV  ,EPSBALM  ,EPSBALW
+USE YOMNMIA  , ONLY : NVMODJB  ,NVMODJBPP,LTIDEDG  ,LINITER  ,&
+            &LNPROJ   ,LRPROJ   ,LGPROJ   ,LFLTBAL  ,LIFILT
+USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMOJB
 
 
-      REAL ZRVOR(NFLEVL,NSPEC2),ZRDIV(NFLEVL,NSPEC2)
-      REAL ZRT(NFLEVL,NSPEC2)
-      REAL ZGVOR(NFLEVL,NSPEC2),ZGDIV(NFLEVL,NSPEC2)
-      REAL ZGT(NFLEVL,NSPEC2)
-      REAL ZSP(NFLEVL,NSPEC2), ZSPSP(NSPEC2)
-      REAL ZBALGM(0:NSMAX),   ZBALGW(0:NSMAX)
+IMPLICIT NONE
+
+
+
+REAL_B :: ZRVOR(NFLEVL,NSPEC2),ZRDIV(NFLEVL,NSPEC2)
+REAL_B :: ZRT(NFLEVL,NSPEC2)
+REAL_B :: ZGVOR(NFLEVL,NSPEC2),ZGDIV(NFLEVL,NSPEC2)
+REAL_B :: ZGT(NFLEVL,NSPEC2)
+REAL_B :: ZSP(NFLEVL,NSPEC2), ZSPSP(NSPEC2)
+REAL_B :: ZBALGM(0:NSMAX),   ZBALGW(0:NSMAX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IGRAV0, IGRAV1, IGRAV2, IM, INM, INM2, INM4,&
+             &JLEV, JMLOC, JN, JN4
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFILT, LLGPROJ, LLNITER, LLNPROJ, LLRPROJ, LLTDEDG
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZBALR, ZBALU, ZGM, ZGW, ZR
+
 
 !     ------------------------------------------------------------------
 
 !*    6.    ADD THE FIRST GUESS FIELD -
 !           ---------------------------
 
-      IF (LSUBFG) CALL ADDFGSA
+IF (LSUBFG) CALL ADDFGSA
 
 !     ------------------------------------------------------------------
 
 !*    5.    Convert from P to T and ln(Ps)
 !           ------------------------------
 
-      CALL ECVARU2IAD
+CALL ECVARU2IAD
 
 !     ------------------------------------------------------------------
 
@@ -87,94 +102,94 @@
 !           appropriate weights
 !           ------------------------------------------------
 
-      IGRAV0 = NFGGRAV
-      IGRAV1 = NFGGRAV+1
-      IGRAV2 = NFGGRAV+2
-      ZBALU  = 1.0
-      ZBALR  = ZBALU
+IGRAV0 = NFGGRAV
+IGRAV1 = NFGGRAV+1
+IGRAV2 = NFGGRAV+2
+ZBALU  = _ONE_
+ZBALR  = ZBALU
 
 !*       4.01  SPECTRALLY VARYING EPSBAL
-      DO JN=0,NSMAX
-        ZBALGM(JN)  = SQRT(EPSBALM(JN)/(1.-EPSBALM(JN)))
-        ZBALGW(JN)  = SQRT(EPSBALW(JN)/(1.-EPSBALW(JN)))
-      ENDDO
+DO JN=0,NSMAX
+  ZBALGM(JN)  = SQRT(EPSBALM(JN)/(_ONE_-EPSBALM(JN)))
+  ZBALGW(JN)  = SQRT(EPSBALW(JN)/(_ONE_-EPSBALW(JN)))
+ENDDO
 
 ! Reset 'imaginary m=0 or n=0' components to 0
 
-      DO JMLOC=1,NUMP
-        IM=MYMS(JMLOC)
-        IF (IM.EQ.0) THEN
-          DO JN=0,2*(NSMAX+1)
-            INM=NESPZERO(JN)-NESM0G(0)+1
-            DO JLEV=1,NFLEVL
-              ZRT  (JLEV,INM)=0.0
-              ZGT  (JLEV,INM)=0.0
-              ZRDIV(JLEV,INM)=0.0
-              ZGDIV(JLEV,INM)=0.0
-              ZRVOR(JLEV,INM)=0.0
-              ZGVOR(JLEV,INM)=0.0
-            ENDDO
-          ENDDO
-        ELSE
-          INM2=NESM0(IM)+1
-          INM4=NESM0(IM)+3
-          DO JLEV=1,NFLEVL
-            ZRT  (JLEV,INM2)=0.0
-            ZGT  (JLEV,INM2)=0.0
-            ZRDIV(JLEV,INM2)=0.0
-            ZGDIV(JLEV,INM2)=0.0
-            ZRVOR(JLEV,INM2)=0.0
-            ZGVOR(JLEV,INM2)=0.0
-            ZRT  (JLEV,INM4)=0.0
-            ZGT  (JLEV,INM4)=0.0
-            ZRDIV(JLEV,INM4)=0.0
-            ZGDIV(JLEV,INM4)=0.0
-            ZRVOR(JLEV,INM4)=0.0
-            ZGVOR(JLEV,INM4)=0.0
-          ENDDO
-        ENDIF
+DO JMLOC=1,NUMP
+  IM=MYMS(JMLOC)
+  IF (IM == 0) THEN
+    DO JN=0,2*(NSMAX+1)
+      INM=NESPZERO(JN)-NESM0G(0)+1
+      DO JLEV=1,NFLEVL
+        ZRT  (JLEV,INM)=_ZERO_
+        ZGT  (JLEV,INM)=_ZERO_
+        ZRDIV(JLEV,INM)=_ZERO_
+        ZGDIV(JLEV,INM)=_ZERO_
+        ZRVOR(JLEV,INM)=_ZERO_
+        ZGVOR(JLEV,INM)=_ZERO_
       ENDDO
+    ENDDO
+  ELSE
+    INM2=NESM0(IM)+1
+    INM4=NESM0(IM)+3
+    DO JLEV=1,NFLEVL
+      ZRT  (JLEV,INM2)=_ZERO_
+      ZGT  (JLEV,INM2)=_ZERO_
+      ZRDIV(JLEV,INM2)=_ZERO_
+      ZGDIV(JLEV,INM2)=_ZERO_
+      ZRVOR(JLEV,INM2)=_ZERO_
+      ZGVOR(JLEV,INM2)=_ZERO_
+      ZRT  (JLEV,INM4)=_ZERO_
+      ZGT  (JLEV,INM4)=_ZERO_
+      ZRDIV(JLEV,INM4)=_ZERO_
+      ZGDIV(JLEV,INM4)=_ZERO_
+      ZRVOR(JLEV,INM4)=_ZERO_
+      ZGVOR(JLEV,INM4)=_ZERO_
+    ENDDO
+  ENDIF
+ENDDO
 
-      DO JMLOC=1,NUMP
-        IM=MYMS(JMLOC)
-        DO JN=0,NCPL4M(IM)-1
-          JN4=JN/4
-          IF (IM.EQ.0.AND.JN4.LE.IGRAV0) THEN
-            ZR=ZBALU
-            ZGM=ZBALU
-            ZGW=ZBALU
-          ELSEIF (IM.EQ.1.AND.JN4.LE.IGRAV1) THEN
-            ZR=ZBALU
-            ZGM=ZBALU
-            ZGW=ZBALU
-          ELSEIF (IM.EQ.2.AND.JN4.LE.IGRAV2) THEN
-            ZR=ZBALU
-            ZGM=ZBALU
-            ZGW=ZBALU
-          ELSE
-            ZR=ZBALR
-            ZGM=ZBALGM(JN4)
-            ZGW=ZBALGW(JN4)
-          ENDIF
-          INM=NESM0(IM)+JN
+DO JMLOC=1,NUMP
+  IM=MYMS(JMLOC)
+  DO JN=0,NCPL4M(IM)-1
+    JN4=JN/4
+    IF (IM == 0.AND.JN4 <= IGRAV0) THEN
+      ZR=ZBALU
+      ZGM=ZBALU
+      ZGW=ZBALU
+    ELSEIF (IM == 1.AND.JN4 <= IGRAV1) THEN
+      ZR=ZBALU
+      ZGM=ZBALU
+      ZGW=ZBALU
+    ELSEIF (IM == 2.AND.JN4 <= IGRAV2) THEN
+      ZR=ZBALU
+      ZGM=ZBALU
+      ZGW=ZBALU
+    ELSE
+      ZR=ZBALR
+      ZGM=ZBALGM(JN4)
+      ZGW=ZBALGW(JN4)
+    ENDIF
+    INM=NESM0(IM)+JN
 
 !*        Mass field P, DIVERGENCE FIELD, and VORTICITY FIELD
 
-          DO JLEV=1,NFLEVL
-            ZRT(JLEV,INM) =    ZR*SPT(JLEV,INM)
-            ZGT(JLEV,INM) =   ZGM*SPT(JLEV,INM)
-            SPT(JLEV,INM) = ZBALU*SPT(JLEV,INM)
+    DO JLEV=1,NFLEVL
+      ZRT(JLEV,INM) =    ZR*SPT(JLEV,INM)
+      ZGT(JLEV,INM) =   ZGM*SPT(JLEV,INM)
+      SPT(JLEV,INM) = ZBALU*SPT(JLEV,INM)
 
-            ZRDIV(JLEV,INM) =    ZR*SPDIV(JLEV,INM)
-            ZGDIV(JLEV,INM) =   ZGW*SPDIV(JLEV,INM)
-            SPDIV(JLEV,INM) = ZBALU*SPDIV(JLEV,INM)
+      ZRDIV(JLEV,INM) =    ZR*SPDIV(JLEV,INM)
+      ZGDIV(JLEV,INM) =   ZGW*SPDIV(JLEV,INM)
+      SPDIV(JLEV,INM) = ZBALU*SPDIV(JLEV,INM)
 
-            ZRVOR(JLEV,INM) =    ZR*SPVOR(JLEV,INM)
-            ZGVOR(JLEV,INM) =   ZGW*SPVOR(JLEV,INM)
-            SPVOR(JLEV,INM) = ZBALU*SPVOR(JLEV,INM)
-          ENDDO
-        ENDDO
-      ENDDO
+      ZRVOR(JLEV,INM) =    ZR*SPVOR(JLEV,INM)
+      ZGVOR(JLEV,INM) =   ZGW*SPVOR(JLEV,INM)
+      SPVOR(JLEV,INM) = ZBALU*SPVOR(JLEV,INM)
+    ENDDO
+  ENDDO
+ENDDO
 
 
 !     ------------------------------------------------------------------
@@ -184,43 +199,42 @@
 
 !*       3.1   Save original NMI settings
 !              --------------------------
-      LLNITER = LINITER
-      LLNPROJ = LNPROJ
-      LLRPROJ = LRPROJ
-      LLGPROJ = LGPROJ
-      LLTDEDG = LTIDEDG
-      LLFILT  = LIFILT
+LLNITER = LINITER
+LLNPROJ = LNPROJ
+LLRPROJ = LRPROJ
+LLGPROJ = LGPROJ
+LLTDEDG = LTIDEDG
+LLFILT  = LIFILT
 
 !*       3.2   SET SWITCHES FOR PROJECTION ONTO GRAVITY MODES
 !              ----------------------------------------------
-      LFLTBAL = .TRUE.
-      LINITER = .FALSE.
-      LNPROJ  = .TRUE.
-      LRPROJ  = LLRPROJ
-      LGPROJ  = LLGPROJ
-      LTIDEDG = .FALSE.
-      LIFILT  = .FALSE.
+LFLTBAL = .TRUE.
+LINITER = .FALSE.
+LNPROJ  = .TRUE.
+LRPROJ  = LLRPROJ
+LGPROJ  = LLGPROJ
+LTIDEDG = .FALSE.
+LIFILT  = .FALSE.
 
 !*       3.3   Split fields
 !              ------------
 
-      CALL SPX2RGAD(ZRVOR,ZRDIV,ZRT,ZGVOR,ZGDIV,ZGT,NVMODJB,NVMODJBPP,
-     &              NUMVMOJB)
+CALL SPX2RGAD(ZRVOR,ZRDIV,ZRT,ZGVOR,ZGDIV,ZGT,NVMODJB,NVMODJBPP,NUMVMOJB)
 
 !*       3.4   Restore original NMI settings
 !              -----------------------------
-      LFLTBAL = .FALSE.
-      LINITER = LLNITER
-      LNPROJ  = LLNPROJ
-      LTIDEDG = LLTDEDG
-      LIFILT  = LLFILT
+LFLTBAL = .FALSE.
+LINITER = LLNITER
+LNPROJ  = LLNPROJ
+LTIDEDG = LLTDEDG
+LIFILT  = LLFILT
 
 !    -------------------------------------------------------------
 
 !*    2.    CONVERT FROM TEMPERATURE AND ln(Ps) TO P
 !           ----------------------------------------
 
-      CALL CVARU2AD
+CALL CVARU2AD
 
 !     ------------------------------------------------------------------
 
@@ -234,9 +248,9 @@
 !*          COMPUTE THE DIFFERENCE BETWEEN THE FIRST GUESS (SP7)
 !*          AND CONTROL VARIABLE (SP3), RESULT IN SP3.
 
-      IF (LSUBFG) CALL TRJDIFSA
+IF (LSUBFG) CALL TRJDIFSA
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EFLTRGAD
+RETURN
+END SUBROUTINE EFLTRGAD

@@ -1,18 +1,18 @@
-      SUBROUTINE ESPOS(KM)
+SUBROUTINE ESPOS(KM)
 
 
-      USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNZ      ,CNT      ,
-     &            CNR      ,CNMSL
-      USE YOMDIM   , ONLY : NMSMAX   ,NSMAX
-      USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
-      USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM
-      USE YOMFP4   , ONLY : NSPAFP   ,NSPDFP   ,NGT0FPB  ,
-     &            NGT03FP
-      USE PTRFP4   , ONLY : NFLDAFP
-      USE YOMFPF   , ONLY : RFPBEL   ,RFPBEG   ,RFPBET   ,RFPBEP   ,
-     &            RFPBEH   ,RFPBED   ,LFPBEL   ,LFPBEG   ,LFPBET   ,
-     &            LFPBEP   ,LFPBEH   ,LFPBED
-      USE YEMLAP   , ONLY : NCPL4M   ,NESM0
+#include "tsmbkind.h"
+
+USE YOMAFN   , ONLY : CNAM3DS  ,CNAM2DS  ,CNZ      ,CNT      ,CNR      ,CNMSL
+USE YOMDIM   , ONLY : NMSMAX   ,NSMAX
+USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
+USE YOMFPC   , ONLY : CFPFMT   ,NFPDOM
+USE YOMFP4   , ONLY : NSPAFP   ,NSPDFP   ,NGT0FPB  ,NGT03FP
+USE PTRFP4   , ONLY : NFLDAFP
+USE YOMFPF   , ONLY : RFPBEL   ,RFPBEG   ,RFPBET   ,RFPBEP   ,&
+            &RFPBEH   ,RFPBED   ,LFPBEL   ,LFPBEG   ,LFPBET   ,&
+            &LFPBEP   ,LFPBEH   ,LFPBED
+USE YEMLAP   , ONLY : NCPL4M   ,NESM0
 
 #ifdef DOC
 
@@ -58,7 +58,24 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KM
+
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IADR, IEWRT, IN, JDOM, JF, JFLD, JM, JMPLUS
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLBEL
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZARG, ZB
+
 
 !     ------------------------------------------------------------------
 
@@ -66,71 +83,71 @@
 !              ------------
 
 
-      IEWRT=NCPL4M(KM)
+IEWRT=NCPL4M(KM)
 
 
 !*       3.    BELL-SHAPED FILTER
 !              ------------------
 
 
-      DO JFLD=1,NSPAFP
-        IF (JFLD.LE.NSPAFP-(NGT0FPB-NGT03FP)) THEN
-          IF(CNAM3DS(NFLDAFP(JFLD)).EQ.CNZ) THEN
-            LLBEL=LFPBEG
-            IF (LFPBEG) ZB=-0.5*RFPBEG
-          ELSEIF (CNAM3DS(NFLDAFP(JFLD)).EQ.CNT) THEN
-            LLBEL=LFPBET
-            IF (LFPBET) ZB=-0.5*RFPBET
-          ELSEIF (CNAM3DS(NFLDAFP(JFLD)).EQ.CNR) THEN
-            LLBEL=LFPBEH
-            IF (LFPBEH) ZB=-0.5*RFPBEH
-          ELSE
-            LLBEL=LFPBEL
-            IF (LFPBEL) ZB=-0.5*RFPBEL
-          ENDIF
-        ELSE
-          IF (CNAM2DS(NFLDAFP(JFLD)).EQ.CNMSL) THEN
-            LLBEL=LFPBEP
-            IF (LFPBEP) ZB=-0.5*RFPBEP
-          ELSE
-            LLBEL=LFPBEL                                
-            IF (LFPBEL) ZB=-0.5*RFPBEL
-          ENDIF
-        ENDIF
-        IF (LLBEL) THEN
-          DO JMPLUS=0,NCPL4M(KM)-1
-            IADR=NESM0(KM)+JMPLUS
-            IN=JMPLUS/4 
-            ZARG=REAL(KM)**2/REAL(NMSMAX)**2 +
-     &       REAL(IN)**2/REAL(NSMAX)**2
-            SPAFP(JFLD,IADR)=SPAFP(JFLD,IADR)*EXP(ZB*ZARG)
-          ENDDO
-        ENDIF
+DO JFLD=1,NSPAFP
+  IF (JFLD <= NSPAFP-(NGT0FPB-NGT03FP)) THEN
+    IF(CNAM3DS(NFLDAFP(JFLD)) == CNZ) THEN
+      LLBEL=LFPBEG
+      IF (LFPBEG) ZB=-_HALF_*RFPBEG
+    ELSEIF (CNAM3DS(NFLDAFP(JFLD)) == CNT) THEN
+      LLBEL=LFPBET
+      IF (LFPBET) ZB=-_HALF_*RFPBET
+    ELSEIF (CNAM3DS(NFLDAFP(JFLD)) == CNR) THEN
+      LLBEL=LFPBEH
+      IF (LFPBEH) ZB=-_HALF_*RFPBEH
+    ELSE
+      LLBEL=LFPBEL
+      IF (LFPBEL) ZB=-_HALF_*RFPBEL
+    ENDIF
+  ELSE
+    IF (CNAM2DS(NFLDAFP(JFLD)) == CNMSL) THEN
+      LLBEL=LFPBEP
+      IF (LFPBEP) ZB=-_HALF_*RFPBEP
+    ELSE
+      LLBEL=LFPBEL
+      IF (LFPBEL) ZB=-_HALF_*RFPBEL
+    ENDIF
+  ENDIF
+  IF (LLBEL) THEN
+    DO JMPLUS=0,NCPL4M(KM)-1
+      IADR=NESM0(KM)+JMPLUS
+      IN=JMPLUS/4
+      ZARG=REAL(KM,JPRB)**2/REAL(NMSMAX,JPRB)**2 +&
+       &REAL(IN,JPRB)**2/REAL(NSMAX,JPRB)**2
+      SPAFP(JFLD,IADR)=SPAFP(JFLD,IADR)*EXP(ZB*ZARG)
+    ENDDO
+  ENDIF
+ENDDO
+
+IF (LFPBED) THEN
+  ZB=-_HALF_*RFPBED
+  DO JFLD=1,NSPDFP
+    DO JMPLUS=0,NCPL4M(KM)-1
+      IADR=NESM0(KM)+JMPLUS
+      IN=JMPLUS/4
+      ZARG=REAL(KM,JPRB)**2/REAL(NMSMAX,JPRB)**2 +&
+       &REAL(IN,JPRB)**2/REAL(NSMAX,JPRB)**2
+      SPDFP(JFLD,IADR)=SPDFP(JFLD,IADR)*EXP(ZB*ZARG)
+    ENDDO
+  ENDDO
+ENDIF
+IF (NSPDFP > 0.AND.CFPFMT /= 'MODEL') THEN
+  DO JDOM=1,NFPDOM
+    DO JF=1,NSPDFP
+      DO JM=1,IEWRT
+        IADR=NESM0(KM)+JM-1
+        SPBFP((JF-1)*NFPDOM+JDOM,IADR)=SPDFP(JF,IADR)
       ENDDO
-
-      IF (LFPBED) THEN
-        ZB=-0.5*RFPBED
-        DO JFLD=1,NSPDFP
-          DO JMPLUS=0,NCPL4M(KM)-1
-            IADR=NESM0(KM)+JMPLUS
-            IN=JMPLUS/4
-            ZARG=REAL(KM)**2/REAL(NMSMAX)**2 +
-     &       REAL(IN)**2/REAL(NSMAX)**2         
-            SPDFP(JFLD,IADR)=SPDFP(JFLD,IADR)*EXP(ZB*ZARG)
-          ENDDO
-        ENDDO
-      ENDIF
-      IF (NSPDFP.GT.0.AND.CFPFMT.NE.'MODEL') THEN
-        DO JDOM=1,NFPDOM
-          DO JF=1,NSPDFP
-            DO JM=1,IEWRT
-              IADR=NESM0(KM)+JM-1
-              SPBFP((JF-1)*NFPDOM+JDOM,IADR)=SPDFP(JF,IADR)
-            ENDDO
-          ENDDO
-        ENDDO
-      ENDIF
+    ENDDO
+  ENDDO
+ENDIF
 
 
-      RETURN
-      END SUBROUTINE ESPOS
+RETURN
+END SUBROUTINE ESPOS

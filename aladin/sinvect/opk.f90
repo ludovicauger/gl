@@ -1,26 +1,28 @@
-      SUBROUTINE OPK(KDIM,PVAZIN,PVAZOUT)
+SUBROUTINE OPK(KDIM,PVAZIN,PVAZOUT)
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOBS     ,
-     &            LOBSC1   ,LOBSREF  ,LSIMOB
-      USE YOMCT1   , ONLY : N1HIS
-      USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,SCALP    ,SCALPSQRT
-      USE YOMVAR   , ONLY : NSIM4D
-      USE YOMLCZ   , ONLY : NLANCOUNT,NLANTYPE ,NWTRMIN0 ,NWTRMAX0 ,
-     &            NWTRMIN1 ,NWTRMAX1 ,LANCZOS  ,LOCNORM  ,LSPTRLC0 ,
-     &            LSPTRLC1 ,LNEWNORMT0
-      USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMJG    , ONLY : LSUBFG   ,LSTABAL
-      USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
-      USE YOMSKF   , ONLY : LSKF
-      USE YOMSP    , ONLY : SPQ
-      USE YEMCT0   , ONLY : NECRIPL  ,NECOTL   ,NECOAD
-      USE YEMECAIN 
-      USE YEM_LCZTOALD
-      USE YOM_DISTRIBUTED_VECTORS
-      USE SUB_SCAAS
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LOBS     ,&
+            &LOBSC1   ,LOBSREF  ,LSIMOB
+USE YOMCT1   , ONLY : N1HIS
+USE YOMCVA   , ONLY : NVAFRE   ,NVADIM   ,SCALP    ,SCALPSQRT
+USE YOMVAR   , ONLY : NSIM4D
+USE YOMLCZ   , ONLY : NLANCOUNT,NLANTYPE ,NWTRMIN0 ,NWTRMAX0 ,&
+            &NWTRMIN1 ,NWTRMAX1 ,LANCZOS  ,LOCNORM  ,LSPTRLC0 ,&
+            &LSPTRLC1 ,LNEWNORMT0
+USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2   ,NSTP
+USE YOMCT3   , ONLY : NSTEP
+USE YOMJG    , ONLY : LSUBFG   ,LSTABAL
+USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
+USE YOMSKF   , ONLY : LSKF
+USE YOMSP    , ONLY : SPQ
+USE YEMCT0   , ONLY : NECRIPL  ,NECOTL   ,NECOAD
+USE YEMECAIN
+USE YEM_LCZTOALD
+USE YOM_DISTRIBUTED_VECTORS
+USE SUB_SCAAS
 
 #ifdef DOC
 
@@ -76,56 +78,76 @@
 !        C. Fischer     : 98-04-23 Duplicate for Aladin (based on CY18T3)
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDIM
+
+
 !     ------------------------------------------------------------------
-      REAL ZVAZX(KDIM), ZVAZG(KDIM), PVAZIN(KDIM), PVAZOUT(KDIM)
-      TYPE (distributed_vector) :: ZVAZY,ZVAZH
-      REAL ZWEIGHTS(KDIM)
-!
+REAL_B :: ZVAZX(KDIM), ZVAZG(KDIM), PVAZIN(KDIM), PVAZOUT(KDIM)
+TYPE (distributed_vector) :: ZVAZY,ZVAZH
+REAL_B :: ZWEIGHTS(KDIM)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ILANTYPE, ITYPE, JN
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLSKF, LLTOUCHQ, LNOQ
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z, ZFACT, ZNORMV0, ZNORMV0LAN, ZNORMV1, ZNORMV2,&
+          &ZNORMV3, ZNORMV4, ZNORMV5, ZNORMV6, ZNORMV6LAN, &
+          &ZNORMV7, ZPI, ZTHETA1, ZTHETA2, ZTHETA3, &
+          &ZTHETA4
+
+
 !     ------------------------------------------------------------------
 
 !*    0. Variable initialization
 
-      ZNORMV0LAN=9999.
-      ZNORMV0=9999.
-      ZNORMV1=9999.
-      ZNORMV7=9999.
-      ZNORMV2=9999.
-      ZNORMV3=9999.
-      ZNORMV4=9999.
-      ZNORMV5=9999.
-      ZNORMV6=9999.
-      ZNORMV6LAN=9999.
-      ZTHETA1=9999.
-      ZTHETA2=9999.
-      ZTHETA3=9999.
-      ZTHETA4=9999.
+ZNORMV0LAN=9999._JPRB
+ZNORMV0=9999._JPRB
+ZNORMV1=9999._JPRB
+ZNORMV7=9999._JPRB
+ZNORMV2=9999._JPRB
+ZNORMV3=9999._JPRB
+ZNORMV4=9999._JPRB
+ZNORMV5=9999._JPRB
+ZNORMV6=9999._JPRB
+ZNORMV6LAN=9999._JPRB
+ZTHETA1=9999._JPRB
+ZTHETA2=9999._JPRB
+ZTHETA3=9999._JPRB
+ZTHETA4=9999._JPRB
 !     ------------------------------------------------------------------
 
 !*    1. Define the OPK operator for the Lanczos algorithm
 !     ----------------------------------------------
 
 
-      ZPI=2.*ASIN(1.)
-      ZFACT=180./ZPI
+ZPI=_TWO_*ASIN(_ONE_)
+ZFACT=180._JPRB/ZPI
 
 !     In case where no specific treatment of the lateral boundaries
 !     is foreseen, either in TL or AD model,
 !     force coupling at t0 (coupling at t+dt is then inconsistent)
 
-      IF (NECOTL.EQ.0.OR.NECOAD.EQ.0) THEN
-        NECRIPL=0
-      ENDIF
+IF (NECOTL == 0.OR.NECOAD == 0) THEN
+  NECRIPL=0
+ENDIF
 
 !     Update Lanczos counter
 
-      NLANCOUNT=NLANCOUNT+1
-      WRITE(NULOUT,'('' >> Sub OPK << '')')
-      WRITE(NULOUT,'('' - Lan counter= '',I5,'' - Int type= '',
-     &      I2)') NLANCOUNT,NLANTYPE
+NLANCOUNT=NLANCOUNT+1
+WRITE(NULOUT,'('' >> Sub OPK << '')')
+WRITE(NULOUT,'('' - Lan counter= '',I5,'' - Int type= '',&
+      &I2)') NLANCOUNT,NLANTYPE
 
 !     ------------------------------------------------------------------
-      IF(NLANTYPE.EQ.1) THEN
+IF(NLANTYPE == 1) THEN
 !     ------------------------------------------------------------------
 
 !     NLANTYPE=1: linear and adjoint integration with
@@ -159,189 +181,189 @@
 
 !     - norm control
 
-        ZNORMV0LAN=0.
-        DO JN=1,KDIM
-          ZNORMV0LAN=ZNORMV0LAN+PVAZIN(JN)*PVAZIN(JN)
-        ENDDO
+  ZNORMV0LAN=_ZERO_
+  DO JN=1,KDIM
+    ZNORMV0LAN=ZNORMV0LAN+PVAZIN(JN)*PVAZIN(JN)
+  ENDDO
 
 !     - from pseudo-variables to IFS-variables in complex space
 
-        DO JN=1,KDIM
-          IF(SCALPSQRT(JN).EQ.0) THEN
-            Z=0.
-          ELSE
-            Z=1./SCALPSQRT(JN) 
-          ENDIF
-          ZVAZX(JN)=PVAZIN(JN)*Z
-        ENDDO
+  DO JN=1,KDIM
+    IF(SCALPSQRT(JN) == 0) THEN
+      Z=_ZERO_
+    ELSE
+      Z=_ONE_/SCALPSQRT(JN)
+    ENDIF
+    ZVAZX(JN)=PVAZIN(JN)*Z
+  ENDDO
 
 !     - norm control
 
-        CALL SCAAS(KDIM,ZVAZX,ZVAZX,ZNORMV0)
+  CALL SCAAS(KDIM,ZVAZX,ZVAZX,ZNORMV0)
 
 !     - canonical inject
 
-        CALL ECAIN(ZVAZX)
+  CALL ECAIN(ZVAZX)
 
-!     - re-definition of norm at t0 
+!     - re-definition of norm at t0
 
-        IF (LNEWNORMT0) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ECHNORMTL(ZVAZX,ZVAZG)
-          CALL ECAIN(ZVAZG)
-        ENDIF
+  IF (LNEWNORMT0) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ECHNORMTL(ZVAZX,ZVAZG)
+    CALL ECAIN(ZVAZG)
+  ENDIF
 
 !     - spectral truncation
 
-        IF (LSPTRLC0) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL ECAIN(ZVAZG)
+  IF (LSPTRLC0) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
+    CALL ECAIN(ZVAZG)
 
 !     - norm control
 
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV7)
-        ENDIF
+    CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV7)
+  ENDIF
 
 !     - linear integration
 
-        N1HIS=0
-        CALL CNT3TL
-        N1HIS=1
+  N1HIS=0
+  CALL CNT3TL
+  N1HIS=1
 
 !     - norm control
 
-        CALL ECAININ(ZVAZG)
-        CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV2)
+  CALL ECAININ(ZVAZG)
+  CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV2)
 
 !     - call operator to localize the output field into a defined area
 !       in gg space
 
-        IF(LOCNORM) THEN
-          CALL LCNORTL
+  IF(LOCNORM) THEN
+    CALL LCNORTL
 
 !     - norm control
 
-          CALL ECAININ(ZVAZG)
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV3)
-        ENDIF
+    CALL ECAININ(ZVAZG)
+    CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV3)
+  ENDIF
 
 !     - spectral truncation
 
-        IF (LSPTRLC1) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL ECAIN(ZVAZG)
+  IF (LSPTRLC1) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
+    CALL ECAIN(ZVAZG)
 
 !     - norm control
 
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV4)
-        ENDIF
+    CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV4)
+  ENDIF
 
 !     - inv of canonical inj
 
-        CALL ECAININ(ZVAZG)
+  CALL ECAININ(ZVAZG)
 
 !     - norm control
 
-        CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV5)
+  CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV5)
 
 !     - adj of inverse of canonical injection
 
-        CALL ECAININAD(ZVAZG)
+  CALL ECAININAD(ZVAZG)
 
 !     - adj of spectral truncation
 
-        IF(LSPTRLC1) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL ECAIN(ZVAZG)
-        ENDIF
+  IF(LSPTRLC1) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
+    CALL ECAIN(ZVAZG)
+  ENDIF
 
 !     - adj of localization operator
 
-        IF(LOCNORM) CALL LCNORAD
+  IF(LOCNORM) CALL LCNORAD
 
 !     - adj of linear integration
 
-        N1HIS=0
-        CALL CNT3AD
-        N1HIS=1
+  N1HIS=0
+  CALL CNT3AD
+  N1HIS=1
 
 !     - adj of spectral truncation
 
-        IF(LSPTRLC0) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL ECAIN(ZVAZG)
-        ENDIF
+  IF(LSPTRLC0) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
+    CALL ECAIN(ZVAZG)
+  ENDIF
 
-!     - adj of re-definition of norm at t0 
+!     - adj of re-definition of norm at t0
 
-        IF (LNEWNORMT0) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ECHNORMAD(ZVAZX,ZVAZG)
-          CALL ECAIN(ZVAZG)
-        ENDIF
+  IF (LNEWNORMT0) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ECHNORMAD(ZVAZX,ZVAZG)
+    CALL ECAIN(ZVAZG)
+  ENDIF
 
 !     - adj of canonical injection
 
-        DO JN=1,KDIM
-          ZVAZG(JN)=0.
-        ENDDO
-        CALL ECAINAD(ZVAZG)
+  DO JN=1,KDIM
+    ZVAZG(JN)=_ZERO_
+  ENDDO
+  CALL ECAINAD(ZVAZG)
 
 !     - norm control
 
-        CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV6)
+  CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV6)
 
 !     - from IFS-variables to pseudo-variables
 
-        DO JN=1,KDIM
-          PVAZOUT(JN)=ZVAZG(JN)*SCALPSQRT(JN)
-        ENDDO
+  DO JN=1,KDIM
+    PVAZOUT(JN)=ZVAZG(JN)*SCALPSQRT(JN)
+  ENDDO
 
 !     - norm control
 
-        ZNORMV6LAN=0.
-        DO JN=1,KDIM
-          ZNORMV6LAN=ZNORMV6LAN+PVAZOUT(JN)*PVAZOUT(JN)
-        ENDDO
+  ZNORMV6LAN=_ZERO_
+  DO JN=1,KDIM
+    ZNORMV6LAN=ZNORMV6LAN+PVAZOUT(JN)*PVAZOUT(JN)
+  ENDDO
 
 !     - output the norm control
 
-        WRITE(NULOUT,'('' >> Sub OPK <<'')')
-        WRITE(NULOUT,'('' Norm2 V Lanczos: |V|2lan=<V;V> '')')
-        WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
+  WRITE(NULOUT,'('' >> Sub OPK <<'')')
+  WRITE(NULOUT,'('' Norm2 V Lanczos: |V|2lan=<V;V> '')')
+  WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
 !     WRITE(NULOUT,'('' Angle THETA between V1 and V2: '')')
 !     WRITE(NULOUT,'(''   THETA=ACOS( <V1;SCALP*V2>/(|V1|*|V2|) )'')')
-        WRITE(NULOUT,'('' V0: input vector '')')
-        WRITE(NULOUT,'('' V7: vector after ESPTRLCZTL (t=0) '')')
-        WRITE(NULOUT,'('' V2: vector after CNT3TL'')')
-        WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
-        WRITE(NULOUT,'('' V4: vector after ESPTRLCZTL (t=end) '')')
-        WRITE(NULOUT,'('' V5: vector before adj int '')')
-        WRITE(NULOUT,'('' V6: output vector '')')
+  WRITE(NULOUT,'('' V0: input vector '')')
+  WRITE(NULOUT,'('' V7: vector after ESPTRLCZTL (t=0) '')')
+  WRITE(NULOUT,'('' V2: vector after CNT3TL'')')
+  WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
+  WRITE(NULOUT,'('' V4: vector after ESPTRLCZTL (t=end) '')')
+  WRITE(NULOUT,'('' V5: vector before adj int '')')
+  WRITE(NULOUT,'('' V6: output vector '')')
 !     WRITE(NULOUT,'('' THETA1: angle between V1 and V0 '')')
 !     WRITE(NULOUT,'('' THETA2: angle between V2 and V0 '')')
 !     WRITE(NULOUT,'('' THETA3: angle between V3 and V0 '')')
 !     WRITE(NULOUT,'('' THETA4: angle between V3 and V1 '')')
-        WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
-        WRITE(NULOUT,'(''     |V0|2= '',E26.20)') ZNORMV0
-        WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
-        WRITE(NULOUT,'(''     |V2|2= '',E26.20)') ZNORMV2
-        WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
-        WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
-        WRITE(NULOUT,'(''     |V5|2= '',E26.20)') ZNORMV5
-        WRITE(NULOUT,'(''     |V6|2= '',E26.20)') ZNORMV6
-        WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
+  WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
+  WRITE(NULOUT,'(''     |V0|2= '',E26.20)') ZNORMV0
+  WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
+  WRITE(NULOUT,'(''     |V2|2= '',E26.20)') ZNORMV2
+  WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
+  WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
+  WRITE(NULOUT,'(''     |V5|2= '',E26.20)') ZNORMV5
+  WRITE(NULOUT,'(''     |V6|2= '',E26.20)') ZNORMV6
+  WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
 !     WRITE(NULOUT,'(''         THETA1= '',E26.20)') ZTHETA1
 !     WRITE(NULOUT,'(''         THETA2= '',E26.20)') ZTHETA2
 !     WRITE(NULOUT,'(''         THETA3= '',E26.20)') ZTHETA3
 !     WRITE(NULOUT,'(''         THETA4= '',E26.20)') ZTHETA4
 
 !     ------------------------------------------------------------------
-      ELSEIF(NLANTYPE.EQ.2) THEN
+ELSEIF(NLANTYPE == 2) THEN
 !     ------------------------------------------------------------------
 
 !     - NLANTYPE=2: linear and adjoint integration with covariance matrix
@@ -372,178 +394,178 @@
 
 !     - norm control
 
-        ZNORMV0LAN=0.
-        DO JN=1,KDIM
-          ZNORMV0LAN=ZNORMV0LAN+PVAZIN(JN)*PVAZIN(JN)
-        ENDDO
+  ZNORMV0LAN=_ZERO_
+  DO JN=1,KDIM
+    ZNORMV0LAN=ZNORMV0LAN+PVAZIN(JN)*PVAZIN(JN)
+  ENDDO
 
 !     - coord tranf from real to complex
 
-        ITYPE=1
-        CALL LCZTOALD (ITYPE,PVAZIN,ZVAZX)
+  ITYPE=1
+  CALL LCZTOALD (ITYPE,PVAZIN,ZVAZX)
 
 !     - canonical inject
 
-        CALL ECAIN(ZVAZX)
+  CALL ECAIN(ZVAZX)
 
 !     - coordinate transformation form the variables defined in the space
 !       where the pdf is isotropic, to model variables
 
-        LLTOUCHQ=.TRUE.
-        LNOQ=.TRUE.
-        CALL CVARU3I(LLTOUCHQ)
-        CALL ECVARU2I
+  LLTOUCHQ=.TRUE.
+  LNOQ=.TRUE.
+  CALL CVARU3I(LLTOUCHQ)
+  CALL ECVARU2I
 
 !     - norm control
 
-        CALL ECAININ (ZVAZX)
-        CALL SCAAS (KDIM,ZVAZX,ZVAZX,ZNORMV1)
+  CALL ECAININ (ZVAZX)
+  CALL SCAAS (KDIM,ZVAZX,ZVAZX,ZNORMV1)
 
 !     - spectral truncation
 
-        IF (LSPTRLC0) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL ECAIN(ZVAZG)
+  IF (LSPTRLC0) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
+    CALL ECAIN(ZVAZG)
 
 !     - norm control
 
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV7)
-        ENDIF
+    CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV7)
+  ENDIF
 
 !     - linear integration
 
-        N1HIS=0
-        CALL CNT3TL
-        N1HIS=1
+  N1HIS=0
+  CALL CNT3TL
+  N1HIS=1
 
 !     - norm control
 
-        CALL ECAININ (ZVAZX)
-        CALL SCAAS(KDIM,ZVAZX,ZVAZX,ZNORMV2)
+  CALL ECAININ (ZVAZX)
+  CALL SCAAS(KDIM,ZVAZX,ZVAZX,ZNORMV2)
 
 !     - call operator to localize the output field into a defined area
 !       in gg space
 
-        IF(LOCNORM) THEN
-          CALL LCNORTL
+  IF(LOCNORM) THEN
+    CALL LCNORTL
 
 !     - norm control
 
-          CALL ECAININ(ZVAZG)
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV3)
-        ENDIF
+    CALL ECAININ(ZVAZG)
+    CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV3)
+  ENDIF
 
 !     - spectral truncation
 
-        IF (LSPTRLC1) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL ECAIN(ZVAZG)
+  IF (LSPTRLC1) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
+    CALL ECAIN(ZVAZG)
 
 !     - norm control
 
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV4)
-        ENDIF
+    CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV4)
+  ENDIF
 
 !     - inv of canonical inj
 
-        CALL ECAININ(ZVAZG)
+  CALL ECAININ(ZVAZG)
 
 !     - norm control
 
-        CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV5)
+  CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV5)
 
 !     - adj of canonical injection
 
-        CALL ECAININAD(ZVAZG)
+  CALL ECAININAD(ZVAZG)
 
 !     - adj of spectral truncation
 
-        IF(LSPTRLC1) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL ECAIN(ZVAZG)
-        ENDIF
+  IF(LSPTRLC1) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
+    CALL ECAIN(ZVAZG)
+  ENDIF
 
 !     - adj of localization operator
 
-        IF(LOCNORM) CALL LCNORAD
+  IF(LOCNORM) CALL LCNORAD
 
 !     - adj of linear integration
 
-        N1HIS=0
-        CALL CNT3AD
-        N1HIS=1
+  N1HIS=0
+  CALL CNT3AD
+  N1HIS=1
 !        DO 231 JN=1,KDIM
 !        ZVAZG(JN)=0.
 !231     CONTINUE
 
 !     - adj of spectral truncation
 
-        IF(LSPTRLC0) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL ECAIN(ZVAZG)
-        ENDIF
+  IF(LSPTRLC0) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
+    CALL ECAIN(ZVAZG)
+  ENDIF
 
 !     - adj of coordinate transf
 
-        CALL ECVARU2IAD
-        LLTOUCHQ=.TRUE.
-        LNOQ=.TRUE.
-        CALL CVARU3IAD(LLTOUCHQ)
+  CALL ECVARU2IAD
+  LLTOUCHQ=.TRUE.
+  LNOQ=.TRUE.
+  CALL CVARU3IAD(LLTOUCHQ)
 
 !     - inv of canonical injection
 
-        CALL ECAININ(ZVAZX)
+  CALL ECAININ(ZVAZX)
 
 !     - adj of coord tranf from real to complex
 
-        ITYPE=1
-        CALL LCZTOALD (ITYPE,ZVAZX,PVAZOUT)
+  ITYPE=1
+  CALL LCZTOALD (ITYPE,ZVAZX,PVAZOUT)
 
 !     - norm control
 
-        ZNORMV6LAN=0.
-        DO JN=1,KDIM
-          ZNORMV6LAN=ZNORMV6LAN+PVAZOUT(JN)*PVAZOUT(JN)
-        ENDDO
+  ZNORMV6LAN=_ZERO_
+  DO JN=1,KDIM
+    ZNORMV6LAN=ZNORMV6LAN+PVAZOUT(JN)*PVAZOUT(JN)
+  ENDDO
 
 !     - Output the norm control
 
-        WRITE(NULOUT,'('' >> Sub OPK <<'')')
-        WRITE(NULOUT,'('' Norm2 V Lanczos: |V|2lan=<V;V> '')')
-        WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
+  WRITE(NULOUT,'('' >> Sub OPK <<'')')
+  WRITE(NULOUT,'('' Norm2 V Lanczos: |V|2lan=<V;V> '')')
+  WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
 !     WRITE(NULOUT,'('' Angle THETA between V1 and V2: '')')
 !     WRITE(NULOUT,'(''   THETA=ACOS( <V1;SCALP*V2>/(|V1|*|V2|) )'')')
-        WRITE(NULOUT,'('' V0: input vector '')')
-        WRITE(NULOUT,'('' V1: vector after coord transf'')')
-        WRITE(NULOUT,'('' V7: vector after ESPTRLCZTL (t=0) '')')
-        WRITE(NULOUT,'('' V2: vector after CNT3TL '')')
-        WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
-        WRITE(NULOUT,'('' V4: vector after ESPTRLCZTL (t=end) '')')
-        WRITE(NULOUT,'('' V5: vector before adj int '')')
-        WRITE(NULOUT,'('' V6: output vector '')')
+  WRITE(NULOUT,'('' V0: input vector '')')
+  WRITE(NULOUT,'('' V1: vector after coord transf'')')
+  WRITE(NULOUT,'('' V7: vector after ESPTRLCZTL (t=0) '')')
+  WRITE(NULOUT,'('' V2: vector after CNT3TL '')')
+  WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
+  WRITE(NULOUT,'('' V4: vector after ESPTRLCZTL (t=end) '')')
+  WRITE(NULOUT,'('' V5: vector before adj int '')')
+  WRITE(NULOUT,'('' V6: output vector '')')
 !     WRITE(NULOUT,'('' THETA1: angle between V1 and V0 '')')
 !     WRITE(NULOUT,'('' THETA2: angle between V2 and V0 '')')
 !     WRITE(NULOUT,'('' THETA3: angle between V3 and V0 '')')
 !     WRITE(NULOUT,'('' THETA4: angle between V3 and V1 '')')
-        WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
-        WRITE(NULOUT,'(''     |V1|2= '',E26.20)') ZNORMV1
-        WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
-        WRITE(NULOUT,'(''     |V2|2= '',E26.20)') ZNORMV2
-        WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
-        WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
-        WRITE(NULOUT,'(''     |V5|2= '',E26.20)') ZNORMV5
-        WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
+  WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
+  WRITE(NULOUT,'(''     |V1|2= '',E26.20)') ZNORMV1
+  WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
+  WRITE(NULOUT,'(''     |V2|2= '',E26.20)') ZNORMV2
+  WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
+  WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
+  WRITE(NULOUT,'(''     |V5|2= '',E26.20)') ZNORMV5
+  WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
 !     WRITE(NULOUT,'(''         THETA1= '',E26.20)') ZTHETA1
 !     WRITE(NULOUT,'(''         THETA2= '',E26.20)') ZTHETA2
 !     WRITE(NULOUT,'(''         THETA3= '',E26.20)') ZTHETA3
 !     WRITE(NULOUT,'(''         THETA4= '',E26.20)') ZTHETA4
 
 !     ------------------------------------------------------------------
-      ELSEIF(NLANTYPE.EQ.3) THEN
+ELSEIF(NLANTYPE == 3) THEN
 !     ------------------------------------------------------------------
 
 !     - NLANTYPE=3: covariance matrix eigenvectors with
@@ -571,149 +593,149 @@
 
 !     - norm control
 
-        ZNORMV0LAN=0.
-        DO JN=1,KDIM
-          ZNORMV0LAN=ZNORMV0LAN+PVAZIN(JN)*PVAZIN(JN)
-        ENDDO
+  ZNORMV0LAN=_ZERO_
+  DO JN=1,KDIM
+    ZNORMV0LAN=ZNORMV0LAN+PVAZIN(JN)*PVAZIN(JN)
+  ENDDO
 
 !     - coord tranf from real to complex
 
-        ITYPE=1
-        CALL LCZTOALD (ITYPE,PVAZIN,ZVAZX)
+  ITYPE=1
+  CALL LCZTOALD (ITYPE,PVAZIN,ZVAZX)
 
 !     - canonical inject
 
-        CALL ECAIN(ZVAZX)
+  CALL ECAIN(ZVAZX)
 
 !     - coordinate transformation form the variables defined in the space
 !       where the pdf is isotropic, to model variables
 
-        LLTOUCHQ=.TRUE.
-        LNOQ=.TRUE.
-        CALL CVARU3I(LLTOUCHQ)
-        CALL ECVARU2I
+  LLTOUCHQ=.TRUE.
+  LNOQ=.TRUE.
+  CALL CVARU3I(LLTOUCHQ)
+  CALL ECVARU2I
 
 !     - norm control
 
-        CALL ECAININ (ZVAZX)
-        CALL SCAAS (KDIM,ZVAZX,ZVAZX,ZNORMV1)
+  CALL ECAININ (ZVAZX)
+  CALL SCAAS (KDIM,ZVAZX,ZVAZX,ZNORMV1)
 
 !     - spectral truncation
 
-        IF (LSPTRLC0) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL ECAIN(ZVAZG)
+  IF (LSPTRLC0) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
+    CALL ECAIN(ZVAZG)
 
 !     - norm control
 
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV7)
-        ENDIF
+    CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV7)
+  ENDIF
 
 !     - call operator to localize the output field into a defined area
 !       in gg space
 
-        IF(LOCNORM) THEN
-          CALL LCNORTL
+  IF(LOCNORM) THEN
+    CALL LCNORTL
 
 !     - norm control
 
-          CALL ECAININ(ZVAZG)
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV3)
-        ENDIF
+    CALL ECAININ(ZVAZG)
+    CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV3)
+  ENDIF
 
 !     - spectral truncation
 
-        IF (LSPTRLC1) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL ECAIN(ZVAZG)
+  IF (LSPTRLC1) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
+    CALL ECAIN(ZVAZG)
 
 !     - norm control
 
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV4)
-        ENDIF
+    CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV4)
+  ENDIF
 
 !     - inv of canonical inj
 
-        CALL ECAININ(ZVAZG)
+  CALL ECAININ(ZVAZG)
 
 !     - norm control
 
-        CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV5)
+  CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV5)
 
 !     - adj of canonical injection
 
-        CALL ECAININAD(ZVAZG)
+  CALL ECAININAD(ZVAZG)
 
 !     - adj of spectral truncation
 
-        IF(LSPTRLC1) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL ECAIN(ZVAZG)
-        ENDIF
+  IF(LSPTRLC1) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
+    CALL ECAIN(ZVAZG)
+  ENDIF
 
 !     - adj of localization operator
 
-        IF(LOCNORM) CALL LCNORAD
+  IF(LOCNORM) CALL LCNORAD
 
 !     - adj of spectral truncation
 
-        IF(LSPTRLC0) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL ECAIN(ZVAZG)
-        ENDIF
+  IF(LSPTRLC0) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
+    CALL ECAIN(ZVAZG)
+  ENDIF
 
 !     - adj of coordinate transf
 
-        CALL ECVARU2IAD
-        LLTOUCHQ=.TRUE.
-        LNOQ=.TRUE.
-        CALL CVARU3IAD(LLTOUCHQ)
+  CALL ECVARU2IAD
+  LLTOUCHQ=.TRUE.
+  LNOQ=.TRUE.
+  CALL CVARU3IAD(LLTOUCHQ)
 
 !     - inv of canonical injection
 
-        CALL ECAININ(ZVAZX)
+  CALL ECAININ(ZVAZX)
 
 !     - adj of coord tranf from real to complex
 
-        ITYPE=1
-        CALL LCZTOALD (ITYPE,ZVAZX,PVAZOUT)
+  ITYPE=1
+  CALL LCZTOALD (ITYPE,ZVAZX,PVAZOUT)
 
 !     - norm control
 
-        ZNORMV6LAN=0.
-        DO JN=1,KDIM
-          ZNORMV6LAN=ZNORMV6LAN+PVAZOUT(JN)*PVAZOUT(JN)
-        ENDDO
+  ZNORMV6LAN=_ZERO_
+  DO JN=1,KDIM
+    ZNORMV6LAN=ZNORMV6LAN+PVAZOUT(JN)*PVAZOUT(JN)
+  ENDDO
 
 !     - Output the norm control
 
-        WRITE(NULOUT,'('' >> Sub OPK <<'')')
-        WRITE(NULOUT,'('' Norm2 V Lanczos: |V|2lan=<V;V> '')')
-        WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
+  WRITE(NULOUT,'('' >> Sub OPK <<'')')
+  WRITE(NULOUT,'('' Norm2 V Lanczos: |V|2lan=<V;V> '')')
+  WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
 !     WRITE(NULOUT,'('' Angle THETA between V1 and V2: '')')
 !     WRITE(NULOUT,'(''   THETA=ACOS( <V1;SCALP*V2>/(|V1|*|V2|) )'')')
-        WRITE(NULOUT,'('' V0: input vector '')')
-        WRITE(NULOUT,'('' V1: vector after coord trans'')')
-        WRITE(NULOUT,'('' V7: vector after ESPTRLCZTL (t=0) '')')
-        WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
-        WRITE(NULOUT,'('' V4: vector after ESPTRLCZTL (t=end) '')')
-        WRITE(NULOUT,'('' V5: vector before adj int '')')
-        WRITE(NULOUT,'('' V6: output vector '')')
+  WRITE(NULOUT,'('' V0: input vector '')')
+  WRITE(NULOUT,'('' V1: vector after coord trans'')')
+  WRITE(NULOUT,'('' V7: vector after ESPTRLCZTL (t=0) '')')
+  WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
+  WRITE(NULOUT,'('' V4: vector after ESPTRLCZTL (t=end) '')')
+  WRITE(NULOUT,'('' V5: vector before adj int '')')
+  WRITE(NULOUT,'('' V6: output vector '')')
 !     WRITE(NULOUT,'('' THETA1: angle between V1 and V0 '')')
 !     WRITE(NULOUT,'('' THETA2: angle between V2 and V0 '')')
 !     WRITE(NULOUT,'('' THETA3: angle between V3 and V0 '')')
 !     WRITE(NULOUT,'('' THETA4: angle between V3 and V1 '')')
-        WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
-        WRITE(NULOUT,'(''     |V1|2= '',E26.20)') ZNORMV1
-        WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
-        WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
-        WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
-        WRITE(NULOUT,'(''     |V5|2= '',E26.20)') ZNORMV5
-        WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
+  WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
+  WRITE(NULOUT,'(''     |V1|2= '',E26.20)') ZNORMV1
+  WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
+  WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
+  WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
+  WRITE(NULOUT,'(''     |V5|2= '',E26.20)') ZNORMV5
+  WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
 !     WRITE(NULOUT,'(''         THETA1= '',E26.20)') ZTHETA1
 !     WRITE(NULOUT,'(''         THETA2= '',E26.20)') ZTHETA2
 !     WRITE(NULOUT,'(''         THETA3= '',E26.20)') ZTHETA3
@@ -722,7 +744,7 @@
 !     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
-      ELSEIF(NLANTYPE.EQ.4) THEN
+ELSEIF(NLANTYPE == 4) THEN
 !     ------------------------------------------------------------------
 
 !     NLANTYPE=4: adaption of nlantype=1 to run in NCONF=131
@@ -759,200 +781,200 @@
 
 ! setting in 601
 
-      
-        L131TL=.FALSE.
-        LOBSTL=.FALSE.
-        LSIMOB=.TRUE.
-        LOBS=.FALSE.
+
+  L131TL=.FALSE.
+  LOBSTL=.FALSE.
+  LSIMOB=.TRUE.
+  LOBS=.FALSE.
 
 ! needed for nstar2 & nstop2 & nstp
 
-        CALL SU2YOM
+  CALL SU2YOM
 
-        WRITE(NULOUT,*) 'NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2 =',
-     &   NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2
+  WRITE(NULOUT,*) 'NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2 =',&
+   &NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2
 
-        NCONF=601
-        CALL SUESCAL
+  NCONF=601
+  CALL SUESCAL
 
 !----------------------------------------------------
 
-        ZNORMV0LAN=0.
-        DO JN=1,KDIM
-          ZNORMV0LAN=ZNORMV0LAN+PVAZIN(JN)*PVAZIN(JN)
-        ENDDO
+  ZNORMV0LAN=_ZERO_
+  DO JN=1,KDIM
+    ZNORMV0LAN=ZNORMV0LAN+PVAZIN(JN)*PVAZIN(JN)
+  ENDDO
 
 !     - from pseudo-variables to IFS-variables in complex space
 
-        DO JN=1,KDIM
-          IF(SCALPSQRT(JN).EQ.0) THEN
-            Z=0.
-          ELSE
-            Z=1./SCALPSQRT(JN) 
-          ENDIF
-          ZVAZX(JN)=PVAZIN(JN)*Z
-        ENDDO
+  DO JN=1,KDIM
+    IF(SCALPSQRT(JN) == 0) THEN
+      Z=_ZERO_
+    ELSE
+      Z=_ONE_/SCALPSQRT(JN)
+    ENDIF
+    ZVAZX(JN)=PVAZIN(JN)*Z
+  ENDDO
 
 !     - norm control
 
-        CALL SCAAS(KDIM,ZVAZX,ZVAZX,ZNORMV0)
+  CALL SCAAS(KDIM,ZVAZX,ZVAZX,ZNORMV0)
 
 !     - canonical inject
 
-        CALL ECAIN(ZVAZX)
+  CALL ECAIN(ZVAZX)
 
-!     - re-definition of norm at t0 
+!     - re-definition of norm at t0
 
-        IF (LNEWNORMT0) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ECHNORMTL(ZVAZX,ZVAZG)
-          CALL ECAIN(ZVAZG)
-        ENDIF
+  IF (LNEWNORMT0) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ECHNORMTL(ZVAZX,ZVAZG)
+    CALL ECAIN(ZVAZG)
+  ENDIF
 
 !     - spectral truncation
 
-        IF (LSPTRLC0) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL ECAIN(ZVAZG)
+  IF (LSPTRLC0) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
+    CALL ECAIN(ZVAZG)
 
 !     - norm control
 
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV7)
-        ENDIF
+    CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV7)
+  ENDIF
 
 !     - linear integration
 
-        N1HIS=0
-        CALL CNT3TL
-        N1HIS=1
+  N1HIS=0
+  CALL CNT3TL
+  N1HIS=1
 
 !     - norm control
 
-        CALL ECAININ(ZVAZG)
-        CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV2)
+  CALL ECAININ(ZVAZG)
+  CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV2)
 
 !     - call operator to localize the output field into a defined area
 !       in gg space
 
-        IF(LOCNORM) THEN
-          CALL LCNORTL
+  IF(LOCNORM) THEN
+    CALL LCNORTL
 
 !     - norm control
 
-          CALL ECAININ(ZVAZG)
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV3)
-        ENDIF
+    CALL ECAININ(ZVAZG)
+    CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV3)
+  ENDIF
 
 !     - spectral truncation
 
-        IF (LSPTRLC1) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL ECAIN(ZVAZG)
+  IF (LSPTRLC1) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
+    CALL ECAIN(ZVAZG)
 
 !     - norm control
 
-          CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV4)
-        ENDIF
+    CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV4)
+  ENDIF
 
 !     - inv of canonical inj
 
-        CALL ECAININ(ZVAZG)
+  CALL ECAININ(ZVAZG)
 
 !     - norm control
 
-        CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV5)
+  CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV5)
 
 !     - adj of inverse of canonical injection
 
-        CALL ECAININAD(ZVAZG)
+  CALL ECAININAD(ZVAZG)
 
 !     - adj of spectral truncation
 
-        IF(LSPTRLC1) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL ECAIN(ZVAZG)
-        ENDIF
+  IF(LSPTRLC1) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
+    CALL ECAIN(ZVAZG)
+  ENDIF
 
 !     - adj of localization operator
 
-        IF(LOCNORM) CALL LCNORAD
+  IF(LOCNORM) CALL LCNORAD
 
 !     - adj of linear integration
 
-        N1HIS=0
-        CALL CNT3AD
-        N1HIS=1
+  N1HIS=0
+  CALL CNT3AD
+  N1HIS=1
 
 !     - adj of spectral truncation
 
-        IF(LSPTRLC0) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL ECAIN(ZVAZG)
-        ENDIF
+  IF(LSPTRLC0) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
+    CALL ECAIN(ZVAZG)
+  ENDIF
 
-!     - adj of re-definition of norm at t0 
+!     - adj of re-definition of norm at t0
 
-        IF (LNEWNORMT0) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ECHNORMAD(ZVAZX,ZVAZG)
-          CALL ECAIN(ZVAZG)
-        ENDIF
+  IF (LNEWNORMT0) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ECHNORMAD(ZVAZX,ZVAZG)
+    CALL ECAIN(ZVAZG)
+  ENDIF
 
 !     - adj of canonical injection
 
-        DO JN=1,KDIM
-          ZVAZG(JN)=0.
-        ENDDO
-        CALL ECAINAD(ZVAZG)
+  DO JN=1,KDIM
+    ZVAZG(JN)=_ZERO_
+  ENDDO
+  CALL ECAINAD(ZVAZG)
 
 !     - norm control
 
-        CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV6)
+  CALL SCAAS(KDIM,ZVAZG,ZVAZG,ZNORMV6)
 
 !     - from IFS-variables to pseudo-variables
 
-        DO JN=1,KDIM
-          PVAZOUT(JN)=ZVAZG(JN)*SCALPSQRT(JN)
-        ENDDO
+  DO JN=1,KDIM
+    PVAZOUT(JN)=ZVAZG(JN)*SCALPSQRT(JN)
+  ENDDO
 
 !     - norm control
 
-        ZNORMV6LAN=0.
-        DO JN=1,KDIM
-          ZNORMV6LAN=ZNORMV6LAN+PVAZOUT(JN)*PVAZOUT(JN)
-        ENDDO
+  ZNORMV6LAN=_ZERO_
+  DO JN=1,KDIM
+    ZNORMV6LAN=ZNORMV6LAN+PVAZOUT(JN)*PVAZOUT(JN)
+  ENDDO
 
 !     - output the norm control
 
-        WRITE(NULOUT,'('' >> Sub OPK <<'')')
-        WRITE(NULOUT,'('' Norm2 V Lanczos: |V|2lan=<V;V> '')')
-        WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
+  WRITE(NULOUT,'('' >> Sub OPK <<'')')
+  WRITE(NULOUT,'('' Norm2 V Lanczos: |V|2lan=<V;V> '')')
+  WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
 !     WRITE(NULOUT,'('' Angle THETA between V1 and V2: '')')
 !     WRITE(NULOUT,'(''   THETA=ACOS( <V1;SCALP*V2>/(|V1|*|V2|) )'')')
-        WRITE(NULOUT,'('' V0: input vector '')')
-        WRITE(NULOUT,'('' V7: vector after ESPTRLCZTL (t=0) '')')
-        WRITE(NULOUT,'('' V2: vector after CNT3TL'')')
-        WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
-        WRITE(NULOUT,'('' V4: vector after ESPTRLCZTL (t=end) '')')
-        WRITE(NULOUT,'('' V5: vector before adj int '')')
-        WRITE(NULOUT,'('' V6: output vector '')')
+  WRITE(NULOUT,'('' V0: input vector '')')
+  WRITE(NULOUT,'('' V7: vector after ESPTRLCZTL (t=0) '')')
+  WRITE(NULOUT,'('' V2: vector after CNT3TL'')')
+  WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
+  WRITE(NULOUT,'('' V4: vector after ESPTRLCZTL (t=end) '')')
+  WRITE(NULOUT,'('' V5: vector before adj int '')')
+  WRITE(NULOUT,'('' V6: output vector '')')
 !     WRITE(NULOUT,'('' THETA1: angle between V1 and V0 '')')
 !     WRITE(NULOUT,'('' THETA2: angle between V2 and V0 '')')
 !     WRITE(NULOUT,'('' THETA3: angle between V3 and V0 '')')
 !     WRITE(NULOUT,'('' THETA4: angle between V3 and V1 '')')
-        WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
-        WRITE(NULOUT,'(''     |V0|2= '',E26.20)') ZNORMV0
-        WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
-        WRITE(NULOUT,'(''     |V2|2= '',E26.20)') ZNORMV2
-        WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
-        WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
-        WRITE(NULOUT,'(''     |V5|2= '',E26.20)') ZNORMV5
-        WRITE(NULOUT,'(''     |V6|2= '',E26.20)') ZNORMV6
-        WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
+  WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
+  WRITE(NULOUT,'(''     |V0|2= '',E26.20)') ZNORMV0
+  WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
+  WRITE(NULOUT,'(''     |V2|2= '',E26.20)') ZNORMV2
+  WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
+  WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
+  WRITE(NULOUT,'(''     |V5|2= '',E26.20)') ZNORMV5
+  WRITE(NULOUT,'(''     |V6|2= '',E26.20)') ZNORMV6
+  WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
 !     WRITE(NULOUT,'(''         THETA1= '',E26.20)') ZTHETA1
 !     WRITE(NULOUT,'(''         THETA2= '',E26.20)') ZTHETA2
 !     WRITE(NULOUT,'(''         THETA3= '',E26.20)') ZTHETA3
@@ -962,8 +984,8 @@
 
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
-      ELSEIF((NLANTYPE.EQ.5).or.(NLANTYPE.EQ.6).or.
-     &       (NLANTYPE.EQ.8).or.(NLANTYPE.EQ.9)) THEN
+ELSEIF((NLANTYPE == 5).or.(NLANTYPE == 6).or.&
+       &(NLANTYPE == 8).or.(NLANTYPE == 9)) THEN
 !     ------------------------------------------------------------------
 
 !     NLANTYPE=5/6: adaption of nlantype=1 to run in control space
@@ -996,72 +1018,72 @@
 !     - adj of can inj [ E(-1) ]
 !     - inverse of coord transformation [ E(1/2) ]
 
-        WRITE(NULOUT,*) 'VARIATIONAL LOGICALS BEFORE OPK'
+  WRITE(NULOUT,*) 'VARIATIONAL LOGICALS BEFORE OPK'
 
-        WRITE(NULOUT,'('' L131TL='',L1)') L131TL
-        WRITE(NULOUT,'('' LOBSTL='',L1)') LOBSTL
-        WRITE(NULOUT,'('' LSIMOB='',L1)') LSIMOB
-        WRITE(NULOUT,'('' LOBSREF='',L1)') LOBSREF
-        WRITE(NULOUT,'('' LOBSC1='',L1)') LOBSC1
-        WRITE(NULOUT,'('' LOBS='',L1)') LOBS
+  WRITE(NULOUT,'('' L131TL='',L1)') L131TL
+  WRITE(NULOUT,'('' LOBSTL='',L1)') LOBSTL
+  WRITE(NULOUT,'('' LSIMOB='',L1)') LSIMOB
+  WRITE(NULOUT,'('' LOBSREF='',L1)') LOBSREF
+  WRITE(NULOUT,'('' LOBSC1='',L1)') LOBSC1
+  WRITE(NULOUT,'('' LOBS='',L1)') LOBS
 
 ! setting in 601
 
-        L131TL=.FALSE.
-        LOBSTL=.FALSE.
-        LSIMOB=.TRUE.
-        LOBS=.FALSE.
+  L131TL=.FALSE.
+  LOBSTL=.FALSE.
+  LSIMOB=.TRUE.
+  LOBS=.FALSE.
 
 ! copy the energy inner product weights into ZWEIGHTS
 
-        NCONF=601
-        CALL SUESCAL
-        ZWEIGHTS(:) = SCALP(:)
+  NCONF=601
+  CALL SUESCAL
+  ZWEIGHTS(:) = SCALP(:)
 
 ! reset SCALP to the spectral inner product
 
-        NCONF=131
-        CALL SUESCAL
+  NCONF=131
+  CALL SUESCAL
 
 ! needed for nstar2 & nstop2 & nstp
 
-        CALL SU2YOM
+  CALL SU2YOM
 
-        WRITE(NULOUT,*) 'NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2 =',
-     &   NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2
+  WRITE(NULOUT,*) 'NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2 =',&
+   &NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2
 
 !     - norm control
 
-        ZNORMV0LAN = DOT_PRODUCT (PVAZIN(:),PVAZIN(:))
+  ZNORMV0LAN = DOT_PRODUCT (PVAZIN(:),PVAZIN(:))
 
 ! from Euclidean inner product to spectral inner product
 
 !cs        CALL LCZTOIFS(1,PVAZIN,ZVAZX)
-        CALL LCZTOALD(1,PVAZIN,ZVAZX)
-        ZNORMV0 = SUM(ZVAZX(:)*ZVAZX(:)*ZWEIGHTS(:))
+  CALL LCZTOALD(1,PVAZIN,ZVAZX)
+  ZNORMV0 = SUM(ZVAZX(:)*ZVAZX(:)*ZWEIGHTS(:))
 
 !     - canonical inject
 
-        CALL ECAIN(ZVAZX)
+  CALL ECAIN(ZVAZX)
 
 !     - zero specific humidity
 
-        SPQ(:,:) = 0.
+  SPQ(:,:) = _ZERO_
 
 ! from control to model variables
 
-        LSUBFG=.FALSE.    
-        CALL CHAVARIN
-        LSUBFG=.TRUE.
+  LSUBFG=.FALSE.
+  CALL CHAVARIN
+  LSUBFG=.TRUE.
 
 !     - spectral truncation
 
-        IF (LSPTRLC0) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL ECAIN(ZVAZG)
-          ZNORMV7 = SUM (ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
-        ENDIF
+  IF (LSPTRLC0) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
+    CALL ECAIN(ZVAZG)
+    ZNORMV7 = SUM (ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
+  ENDIF
 
 !     - extra projection
 
@@ -1069,73 +1091,73 @@
 
 !     - linear integration
 
-        N1HIS=0
-        NCONF=601
-        CALL CNT3TL
-        NCONF=131
-        N1HIS=1
+  N1HIS=0
+  NCONF=601
+  CALL CNT3TL
+  NCONF=131
+  N1HIS=1
 
-        CALL ECAININ(ZVAZG)
-        ZNORMV2 = SUM (ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
+  CALL ECAININ(ZVAZG)
+  ZNORMV2 = SUM (ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
 
 !     - call operator to localize the output field into a defined area
 !       in gg space
 
-        IF(LOCNORM) THEN
-          CALL LCNORTL
-          CALL ECAININ(ZVAZG)
-          ZNORMV3 = SUM (ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:)) 
-        ENDIF
+  IF(LOCNORM) THEN
+    CALL LCNORTL
+    CALL ECAININ(ZVAZG)
+    ZNORMV3 = SUM (ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
+  ENDIF
 
 !     - spectral truncation
 
-        IF (LSPTRLC1) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL ECAIN(ZVAZG)
-          ZNORMV4 = SUM (ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
-        ENDIF
+  IF (LSPTRLC1) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZTL(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
+    CALL ECAIN(ZVAZG)
+    ZNORMV4 = SUM (ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
+  ENDIF
 
 !     - inv of canonical inj
 
 !     - adj of inverse of canonical injection
 
-	IF(NLANTYPE.EQ.8 .OR. NLANTYPE.EQ.9) THEN
-          LSUBFG=.FALSE.
-          LLSKF=LSKF
-          LSKF=.FALSE.
-          CALL CHAVAR
-          CALL CHAVARAD
-          LSUBFG=.TRUE.
-          LSKF=LLSKF
-        ELSE
+  IF(NLANTYPE == 8.OR. NLANTYPE == 9) THEN
+    LSUBFG=.FALSE.
+    LLSKF=LSKF
+    LSKF=.FALSE.
+    CALL CHAVAR
+    CALL CHAVARAD
+    LSUBFG=.TRUE.
+    LSKF=LLSKF
+  ELSE
 !cs          CALL CAININ (ZVAZX)
 !cs          CALL LCZTOIFS (3,ZVAZX,ZVAZG)
-          CALL ECAININ (ZVAZX)
-	  CALL LCZTOALD (3,ZVAZX,ZVAZG)
-          ZVAZG(:) = ZVAZG(:)*ZWEIGHTS(:)
-          CALL ECAININAD(ZVAZG)
-        ENDIF
+    CALL ECAININ (ZVAZX)
+    CALL LCZTOALD (3,ZVAZX,ZVAZG)
+    ZVAZG(:) = ZVAZG(:)*ZWEIGHTS(:)
+    CALL ECAININAD(ZVAZG)
+  ENDIF
 
 !     - adj of spectral truncation
 
-        IF(LSPTRLC1) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
-          CALL ECAIN(ZVAZG)
-        ENDIF
+  IF(LSPTRLC1) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN1,NWTRMAX1)
+    CALL ECAIN(ZVAZG)
+  ENDIF
 
 !     - adj of localization operator
 
-        IF(LOCNORM) CALL LCNORAD
+  IF(LOCNORM) CALL LCNORAD
 
 !     - adj of linear integration
 
-        N1HIS=0
-        NCONF=601
-        CALL CNT3AD
-        NCONF=131
-        N1HIS=1
+  N1HIS=0
+  NCONF=601
+  CALL CNT3AD
+  NCONF=131
+  N1HIS=1
 
 !     - adjoint of extra projection
 
@@ -1143,69 +1165,69 @@
 
 !     - adj of spectral truncation
 
-        IF(LSPTRLC0) THEN
-          CALL ECAININ(ZVAZX)
-          CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
-          CALL ECAIN(ZVAZG)
-        ENDIF
+  IF(LSPTRLC0) THEN
+    CALL ECAININ(ZVAZX)
+    CALL ESPTRLCZAD(ZVAZX,ZVAZG,NWTRMIN0,NWTRMAX0)
+    CALL ECAIN(ZVAZG)
+  ENDIF
 
-        ZVAZG(:)=0.
-        CALL ECAINAD(ZVAZG)
-        ZNORMV6 = SUM(ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
+  ZVAZG(:)=_ZERO_
+  CALL ECAINAD(ZVAZG)
+  ZNORMV6 = SUM(ZVAZG(:)*ZVAZG(:)*ZWEIGHTS(:))
 
-        LSUBFG=.FALSE.
-        CALL CHAVARINAD
-        LSUBFG=.TRUE.
+  LSUBFG=.FALSE.
+  CALL CHAVARINAD
+  LSUBFG=.TRUE.
 
 !     - zero specific humidity
 
-        SPQ(:,:) = 0.
+  SPQ(:,:) = _ZERO_
 
 !     - adj of canonical injection
 
-        PVAZOUT(:) = 0.
-        CALL ECAINAD(ZVAZG)
+  PVAZOUT(:) = _ZERO_
+  CALL ECAINAD(ZVAZG)
 
 ! reset of some variational logicals to 131 setting
 
-        L131TL=.TRUE.
-        LOBSTL=.TRUE.
-        LSIMOB=.FALSE.
-        LOBS=.TRUE.
+  L131TL=.TRUE.
+  LOBSTL=.TRUE.
+  LSIMOB=.FALSE.
+  LOBS=.TRUE.
 
 ! back to Euclidean inner product space
 
-	ITYPE=2
+  ITYPE=2
 !cs        CALL LCZTOIFS(ITYPE,PVAZOUT,PVAZOUT)
-        CALL LCZTOALD(ITYPE,PVAZOUT,PVAZOUT)
-        ZNORMV6LAN = DOT_PRODUCT (PVAZOUT,PVAZOUT)
-       
+  CALL LCZTOALD(ITYPE,PVAZOUT,PVAZOUT)
+  ZNORMV6LAN = DOT_PRODUCT (PVAZOUT,PVAZOUT)
+
 !     - output the norm control
 
-        WRITE(NULOUT,'('' >> Sub OPK <<'')')
-        WRITE(NULOUT,'('' Norm2 V Lanczos: |V|2lan=<V;V> '')')
-        WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
+  WRITE(NULOUT,'('' >> Sub OPK <<'')')
+  WRITE(NULOUT,'('' Norm2 V Lanczos: |V|2lan=<V;V> '')')
+  WRITE(NULOUT,'('' Norm2 V: |V|2=<V;SCALP*V> '')')
 !     WRITE(NULOUT,'('' Angle THETA between V1 and V2: '')')
 !     WRITE(NULOUT,'(''   THETA=ACOS( <V1;SCALP*V2>/(|V1|*|V2|) )'')')
-        WRITE(NULOUT,'('' V0: input vector '')')
-        WRITE(NULOUT,'('' V7: vector after ESPTRLCZTL (t=0) '')')
-        WRITE(NULOUT,'('' V2: vector after CNT3TL'')')
-        WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
-        WRITE(NULOUT,'('' V4: vector after ESPTRLCZTL (t=end) '')')
-        WRITE(NULOUT,'('' V5: vector before adj int '')')
-        WRITE(NULOUT,'('' V6: output vector '')')
+  WRITE(NULOUT,'('' V0: input vector '')')
+  WRITE(NULOUT,'('' V7: vector after ESPTRLCZTL (t=0) '')')
+  WRITE(NULOUT,'('' V2: vector after CNT3TL'')')
+  WRITE(NULOUT,'('' V3: vector after LOCNORTL '')')
+  WRITE(NULOUT,'('' V4: vector after ESPTRLCZTL (t=end) '')')
+  WRITE(NULOUT,'('' V5: vector before adj int '')')
+  WRITE(NULOUT,'('' V6: output vector '')')
 !     WRITE(NULOUT,'('' THETA1: angle between V1 and V0 '')')
 !     WRITE(NULOUT,'('' THETA2: angle between V2 and V0 '')')
 !     WRITE(NULOUT,'('' THETA3: angle between V3 and V0 '')')
 !     WRITE(NULOUT,'('' THETA4: angle between V3 and V1 '')')
-        WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
-        WRITE(NULOUT,'(''     |V0|2= '',E26.20)') ZNORMV0
-        WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
-        WRITE(NULOUT,'(''     |V2|2= '',E26.20)') ZNORMV2
-        WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
-        WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
-        WRITE(NULOUT,'(''     |V6|2= '',E26.20)') ZNORMV6
-        WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
+  WRITE(NULOUT,'(''     |V0|2lan= '',E26.20)') ZNORMV0LAN
+  WRITE(NULOUT,'(''     |V0|2= '',E26.20)') ZNORMV0
+  WRITE(NULOUT,'(''     |V7|2= '',E26.20)') ZNORMV7
+  WRITE(NULOUT,'(''     |V2|2= '',E26.20)') ZNORMV2
+  WRITE(NULOUT,'(''     |V3|2= '',E26.20)') ZNORMV3
+  WRITE(NULOUT,'(''     |V4|2= '',E26.20)') ZNORMV4
+  WRITE(NULOUT,'(''     |V6|2= '',E26.20)') ZNORMV6
+  WRITE(NULOUT,'(''     |V6|2lan= '',E26.20)') ZNORMV6LAN
 !     WRITE(NULOUT,'(''         THETA1= '',E26.20)') ZTHETA1
 !     WRITE(NULOUT,'(''         THETA2= '',E26.20)') ZTHETA2
 !     WRITE(NULOUT,'(''         THETA3= '',E26.20)') ZTHETA3
@@ -1214,31 +1236,32 @@
 !     ------------------------------------------------------------------
 
 !     ------------------------------------------------------------------
-      ELSEIF(NLANTYPE.EQ.7) THEN
+ELSEIF(NLANTYPE == 7) THEN
 !     ------------------------------------------------------------------
 
-!  copy of opm(NLANTYPE=6): Hessian of 3D-Var 
+!  copy of opm(NLANTYPE=6): Hessian of 3D-Var
 
-        ILANTYPE=NLANTYPE
-        NLANTYPE=6
-        
-	CALL ALLOCATE_VECTOR (ZVAZY,KDIM)
-        CALL ALLOCATE_VECTOR (ZVAZH,KDIM)
-        
-        ZVAZY = PVAZIN(:)
-        CALL OPM(KDIM,ZVAZY,ZVAZH)
-        PVAZOUT(:) = ZVAZH
+  ILANTYPE=NLANTYPE
+  NLANTYPE=6
 
-        CALL DEALLOCATE_VECTOR (ZVAZY)
-        CALL DEALLOCATE_VECTOR (ZVAZH)
+  CALL ALLOCATE_VECTOR (ZVAZY,KDIM)
+  CALL ALLOCATE_VECTOR (ZVAZH,KDIM)
 
-        NLANTYPE=ILANTYPE
+  ZVAZY = PVAZIN(:)
+  CALL OPM(KDIM,ZVAZY,ZVAZH)
+  PVAZOUT(:) = ZVAZH
 
-      ENDIF
+  CALL DEALLOCATE_VECTOR (ZVAZY)
+  CALL DEALLOCATE_VECTOR (ZVAZH)
+
+  NLANTYPE=ILANTYPE
+
+ENDIF
 
 !     ------------------------------------------------------------------
-      NSIM4D=NSIM4D+1
+NSIM4D=NSIM4D+1
 !     -------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE OPK
+RETURN
+END SUBROUTINE OPK
 !     -------------------------------------------------------------------
+

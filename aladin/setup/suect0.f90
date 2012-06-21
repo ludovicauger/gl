@@ -1,4 +1,4 @@
-      SUBROUTINE SUECT0(KULOUT)
+SUBROUTINE SUECT0(KULOUT)
 
 !**** *SUECT0*   - Routine to initialize level 0 control common
 !                  for ALADIN, called after SUCT0
@@ -44,14 +44,23 @@
 !        Modified : 99-03-17 C. Fischer: initialize switch lwrelsg
 !     ------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULNAM
-      USE YOMCT0   , ONLY : NCONF    ,LNHDYN
-      USE YEMCT0   , ONLY : NLAM     ,NBICOU   ,NBICOT   ,NBICOQ   ,
-     &            NBICOP   ,NBICPD   ,NBICVD   ,NECRIPL  ,NGRSP    ,
-     &            LEIOLS   ,LQCPL    ,NECOAD   ,NECOTL   ,LE0COTA  ,
-     &            LEREADINI,LWRELSG
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULNAM
+USE YOMCT0   , ONLY : NCONF    ,LNHDYN
+USE YEMCT0   , ONLY : NLAM     ,NBICOU   ,NBICOT   ,NBICOQ   ,&
+            &NBICOP   ,NBICPD   ,NBICVD   ,NECRIPL  ,NGRSP    ,&
+            &LEIOLS   ,LQCPL    ,NECOAD   ,NECOTL   ,LE0COTA  ,&
+            &LEREADINI,LWRELSG
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KULOUT
+
+
 #include "nemct0.h"
 !      ----------------------------------------------------------------
 
@@ -59,64 +68,63 @@
 !              -------------------
 
 
-      LEIOLS=.FALSE.
-      NLAM=1
-      NBICOU = 1
-      NBICOT = 1
-      NBICOQ = 1
-      NBICOP = 1
-      NBICPD = 0
-      NBICVD = 0
-      NECRIPL= 1
-      NGRSP  = 0
-      LQCPL  = .FALSE.
+LEIOLS=.FALSE.
+NLAM=1
+NBICOU = 1
+NBICOT = 1
+NBICOQ = 1
+NBICOP = 1
+NBICPD = 0
+NBICVD = 0
+NECRIPL= 1
+NGRSP  = 0
+LQCPL  = .FALSE.
 
-      NECOAD = 0
-      NECOTL = 0
-      LE0COTA = .FALSE.
-      LEREADINI = .TRUE.
-      LWRELSG = .FALSE.
+NECOAD = 0
+NECOTL = 0
+LE0COTA = .FALSE.
+LEREADINI = .TRUE.
+LWRELSG = .FALSE.
 
-      IF (LNHDYN) THEN
-        NBICPD = 1
-        NBICVD = 1
-      ENDIF
+IF (LNHDYN) THEN
+  NBICPD = 1
+  NBICVD = 1
+ENDIF
 !      ----------------------------------------------------------------
 
 !*       3.    Modifies default values.
 !              ------------------------
 
 
-      CALL POSNAM(NULNAM,'NEMCT0') 
-      READ(NULNAM,NEMCT0)
+CALL POSNAM(NULNAM,'NEMCT0')
+READ(NULNAM,NEMCT0)
 !      -----------------------------------------------------------
 
 !*       4.    Print final values.
 !              -------------------
 
 
-      WRITE(UNIT=KULOUT,FMT='('' COMMON YEMCT0 '')')
-      WRITE(UNIT=KULOUT,FMT='('' LEIOLS = '',L2)') LEIOLS
-      WRITE(UNIT=KULOUT,FMT='('' NLAM   = '',I6)') NLAM
-      WRITE(KULOUT,*) ' == COUPLING SWITCHES == '
-      WRITE(KULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,
-     & ' NBICOQ = ',NBICOQ,' NBICOP = ',NBICOP
-      WRITE(KULOUT,*) ' NBICPD = ',NBICPD,' NBICVD = ',NBICVD,
-     & ' LQCPL = ',LQCPL
-      IF (NECRIPL.NE.0.AND.NECRIPL.NE.1.AND.NECRIPL.NE.2) THEN
-        WRITE(KULOUT,*) ' WRONG COUPLING OPTION ***NECRIPL***'
-        CALL ABOR1 ('SUECT0: ABOR1 CALLED')
-      ENDIF
-      IF ((LQCPL).AND.NCONF.EQ.701) THEN
-        WRITE(KULOUT,*) 'LQCPL=.T. NOT PREPARED FOR NCONF=701'
-        CALL ABOR1
-      ENDIF
-      WRITE(UNIT=KULOUT,FMT='('' NECRIPL = '',I2)') NECRIPL
-      WRITE(UNIT=KULOUT,FMT='('' NGRSP   = '',I2)') NGRSP
-      WRITE(KULOUT,*) ' == COUPLING SWITCHES IN TL/AD MODELS == '
-      WRITE(KULOUT,*) ' NECOAD = ',NECOAD,' NECOTL = ',NECOTL,
-     & ' LE0COTA = ',LE0COTA,' LWRELSG = ',LWRELSG
+WRITE(UNIT=KULOUT,FMT='('' COMMON YEMCT0 '')')
+WRITE(UNIT=KULOUT,FMT='('' LEIOLS = '',L2)') LEIOLS
+WRITE(UNIT=KULOUT,FMT='('' NLAM   = '',I6)') NLAM
+WRITE(KULOUT,*) ' == COUPLING SWITCHES == '
+WRITE(KULOUT,*) ' NBICOU = ',NBICOU,' NBICOT = ',NBICOT,&
+ &' NBICOQ = ',NBICOQ,' NBICOP = ',NBICOP
+WRITE(KULOUT,*) ' NBICPD = ',NBICPD,' NBICVD = ',NBICVD,' LQCPL = ',LQCPL
+IF (NECRIPL /= 0.AND.NECRIPL /= 1.AND.NECRIPL /= 2) THEN
+  WRITE(KULOUT,*) ' WRONG COUPLING OPTION ***NECRIPL***'
+  CALL ABOR1 ('SUECT0: ABOR1 CALLED')
+ENDIF
+IF ((LQCPL).AND.NCONF == 701) THEN
+  WRITE(KULOUT,*) 'LQCPL=.T. NOT PREPARED FOR NCONF=701'
+  CALL ABOR1
+ENDIF
+WRITE(UNIT=KULOUT,FMT='('' NECRIPL = '',I2)') NECRIPL
+WRITE(UNIT=KULOUT,FMT='('' NGRSP   = '',I2)') NGRSP
+WRITE(KULOUT,*) ' == COUPLING SWITCHES IN TL/AD MODELS == '
+WRITE(KULOUT,*) ' NECOAD = ',NECOAD,' NECOTL = ',NECOTL,&
+ &' LE0COTA = ',LE0COTA,' LWRELSG = ',LWRELSG
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUECT0
+RETURN
+END SUBROUTINE SUECT0

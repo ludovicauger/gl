@@ -1,4 +1,4 @@
-      SUBROUTINE ESPVDUVAD(CDCONF,KFLSUR,KFLEV,PVOR,PDIV,PU,PV)
+SUBROUTINE ESPVDUVAD(CDCONF,KFLSUR,KFLEV,PVOR,PDIV,PU,PV)
 
 !**** *ESPVDUVAD* - Calculation of u and v from vor and div in spectral space
 !                              - adjoint
@@ -56,48 +56,62 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEV    ,NSPEC2   ,NLEI2    ,NUMP
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YOMLAP   , ONLY : MYMS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEV    ,NSPEC2   ,NLEI2    ,NUMP
+USE YEMDIM   , ONLY : NDGLSUR
+USE YOMLAP   , ONLY : MYMS
 
 
-      REAL PVOR(KFLSUR,NSPEC2)
-      REAL PDIV(KFLSUR,NSPEC2)
-      REAL PU  (KFLSUR,NSPEC2)
-      REAL PV  (KFLSUR,NSPEC2)
+IMPLICIT NONE
 
-      REAL ZFFT(NDGLSUR,NLEI2)
 
-      CHARACTER*1 CDCONF
-      INTERFACE
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KFLSUR
+
+
+
+
+REAL_B :: PVOR(KFLSUR,NSPEC2)
+REAL_B :: PDIV(KFLSUR,NSPEC2)
+REAL_B :: PU  (KFLSUR,NSPEC2)
+REAL_B :: PV  (KFLSUR,NSPEC2)
+
+REAL_B :: ZFFT(NDGLSUR,NLEI2)
+
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDIV, IM, IU, IV, IVOR, JMLOC
+
+INTERFACE
 #include "eprfi1bad.h"
 #include "eupdspbad.h"
-      END INTERFACE
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
 !*       2.     SET TO ZERO THE LOCAL ARRAYS
 !              -----------------------------
 
-      IVOR=1
-      IDIV=2*KFLEV+1
+IVOR=1
+IDIV=2*KFLEV+1
 
-      DO JMLOC=1,NUMP
-        IM=MYMS(JMLOC)
+DO JMLOC=1,NUMP
+  IM=MYMS(JMLOC)
 
-        ZFFT=0.0
+  ZFFT=_ZERO_
 !     ------------------------------------------------------------------
 
 !*       4.    INTERFACE BETWEEN ZFFT AND PU/PV
 !              --------------------------------
 
 
-        IU=4*NFLEV+1
-        IV=6*NFLEV+1
-        CALL EUPDSPBAD(IM,1,KFLEV,ZFFT(1,IU),PU)
-        CALL EUPDSPBAD(IM,1,KFLEV,ZFFT(1,IV),PV)
+  IU=4*NFLEV+1
+  IV=6*NFLEV+1
+  CALL EUPDSPBAD(IM,1,KFLEV,ZFFT(1,IU),PU)
+  CALL EUPDSPBAD(IM,1,KFLEV,ZFFT(1,IV),PV)
 
 !     ------------------------------------------------------------------
 
@@ -107,16 +121,16 @@
 !              ----------------------------------
 
 
-        CALL ELSPC1AD(CDCONF,IM,ZFFT)
+  CALL ELSPC1AD(CDCONF,IM,ZFFT)
 
 
-        CALL EPRFI1BAD(IM,ZFFT(1,IVOR),PVOR,1,KFLEV)
-        CALL EPRFI1BAD(IM,ZFFT(1,IDIV),PDIV,1,KFLEV)
+  CALL EPRFI1BAD(IM,ZFFT(1,IVOR),PVOR,1,KFLEV)
+  CALL EPRFI1BAD(IM,ZFFT(1,IDIV),PDIV,1,KFLEV)
 
 
-      ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPVDUVAD
+RETURN
+END SUBROUTINE ESPVDUVAD

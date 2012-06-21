@@ -1,10 +1,10 @@
 !     ------------------------------------------------------------------
 !*    NAMELIST NEMCT0
-!
+
 !     ------------------------------------------------------------------
 NAMELIST/NEMCT0/LEIOLS,NBICOU,NBICOT,NBICOQ,NBICOP,&
                &NBICPD,NBICVD,NECRIPL,NGRSP,&
-               &NECOAD,NECOTL,LE0COTA
-!
+               &NECOAD,NECOTL,LE0COTA,LWRELSG
+
 !     ------------------------------------------------------------------
 

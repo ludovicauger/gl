@@ -1,13 +1,13 @@
-      SUBROUTINE EBECHFI(PPEPHI,PEPHI)
+SUBROUTINE EBECHFI(PPEPHI,PEPHI)
 !****--------------------------------------------------------------------------
-!****   EBECHFI : A BELL SHAPE FILTER (LISSAGE SUR L'HORIZONTALE) 
-!****   -------    
-!****  Auteurs :  S.ISSARA and R.AJJAJI  27/06/95  
+!****   EBECHFI : A BELL SHAPE FILTER (LISSAGE SUR L'HORIZONTALE)
+!****   -------
+!****  Auteurs :  S.ISSARA and R.AJJAJI  27/06/95
 !        Modified : 98-11-21 R. El Khatib set BACK NCPLM as global adresses
 !****--------------------------------------------------------------------------
 !  BUT : CETTE ROUTINE TRANSFORME LE CHAMP DES ECARTS-TYPES D'ERREUR DU GUESS
-!  ---   DE L'ESPACE EN POINTS DE GRILLE VERS L'ESPACE SPECTRAL, MULTIPLIE LE 
-!        CHAMP PAR UNE FONCTION GAUSSIENNE POUR TRONQUER LE SPECTRE, PUIS REALISE 
+!  ---   DE L'ESPACE EN POINTS DE GRILLE VERS L'ESPACE SPECTRAL, MULTIPLIE LE
+!        CHAMP PAR UNE FONCTION GAUSSIENNE POUR TRONQUER LE SPECTRE, PUIS REALISE
 !        LA TRANSFORMATION INVERSE VERS L'ESPACE EN POINTS DE GRILLE.
 
 !  ROUTINE APPELANTE :    *CAISSE*
@@ -16,34 +16,44 @@
 !  ---------------------
 !  ARGUMENT D'ENTREE :
 !  -----------------
-!     Explicite : - PPEPHI : CHAMP D'ECART-TYPE D'ERREUR DU GUESS AVANT LISSAGE 
-!     Implicite : aucun 
+!     Explicite : - PPEPHI : CHAMP D'ECART-TYPE D'ERREUR DU GUESS AVANT LISSAGE
+!     Implicite : aucun
 
 !  ARGUMENT DE SORTIE :
 !  ------------------
 !     Explicite : - PEPHI : CHAMP D'ECART-TYPE D'ERREUR DU GUESS APRES LISSAGE
-!                           SUR L'HORIZONTALE 
+!                           SUR L'HORIZONTALE
 !     Implicite : QASSET : ESIG : CHAMP D'ECART-TYPE D'ERREUR DU GUESS APRES
-!                                 LISSAGE SUR L'HORIZONTALE 
-!
+!                                 LISSAGE SUR L'HORIZONTALE
+
 !     Modifications.
 !     --------------
 !     98-12-04: phasing calls esperee/ereespe - L. Gerard
 !****--------------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NMSMAX   ,NSMAX    ,
-     &            NSEFRE   ,NUMP
-      USE YOMGEM   , ONLY : NBDYSZ
-      USE YEMLAP   , ONLY : NCPLM    ,NESM0
-      USE QASSET   , ONLY : ESIG
-      USE YOMLAP   , ONLY : MYMS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NMSMAX   ,NSMAX    ,NSEFRE   ,NUMP
+USE YOMGEM   , ONLY : NBDYSZ
+USE YEMLAP   , ONLY : NCPLM    ,NESM0
+USE QASSET   , ONLY : ESIG
+USE YOMLAP   , ONLY : MYMS
 
 
-      REAL ZZSPEC (NFLSUR,NSEFRE)
-      REAL PPEPHI(NBDYSZ,NFLEVG)
-      REAL PEPHI(NBDYSZ,NFLEVG)
+IMPLICIT NONE
+
+
+
+REAL_B :: ZZSPEC (NFLSUR,NSEFRE)
+REAL_B :: PPEPHI(NBDYSZ,NFLEVG)
+REAL_B :: PEPHI(NBDYSZ,NFLEVG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IEND, IM, INDEX, ISTART, JLEV, JMLOC, JN, JPG
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZARG, ZRBELL, ZTLUM
+
 
 !**----------------------------------------------------------------------------
 !**   1.    Quelques petits lissages sur SIGMA P.
@@ -53,39 +63,39 @@
 
 !******  passing from grid point space to spectral space
 
-      CALL EREESPESM(NFLSUR,NFLEVG,ZZSPEC,PPEPHI)
+CALL EREESPESM(NFLSUR,NFLEVG,ZZSPEC,PPEPHI)
 
 !******  Multiply by gaussian fonction to tronc the spectre
 
-      ZRBELL = -2*LOG(0.1)
+ZRBELL = -2*LOG(0.1_JPRB)
 
-      DO JMLOC = 1 , NUMP
-        IM = MYMS(JMLOC)
-        DO JN = 0 , NCPLM(IM)-1
-          ZARG = (REAL(JN)/REAL(NSMAX))**2 +
-     &     (REAL(IM)/REAL(NMSMAX))**2
-          ZTLUM = EXP(-ZRBELL*ZARG)
-          ISTART = NESM0(IM)+4*JN
-          IEND   = ISTART + 3
-          DO INDEX = ISTART, IEND
-            DO JLEV = 1 , NFLEVG
-              ZZSPEC(JLEV,INDEX) = ZZSPEC(JLEV,INDEX)*ZTLUM
-            ENDDO
-          ENDDO
-        ENDDO
+DO JMLOC = 1 , NUMP
+  IM = MYMS(JMLOC)
+  DO JN = 0 , NCPLM(IM)-1
+    ZARG = (REAL(JN,JPRB)/REAL(NSMAX,JPRB))**2 +&
+     &(REAL(IM,JPRB)/REAL(NMSMAX,JPRB))**2
+    ZTLUM = EXP(-ZRBELL*ZARG)
+    ISTART = NESM0(IM)+4*JN
+    IEND   = ISTART + 3
+    DO INDEX = ISTART, IEND
+      DO JLEV = 1 , NFLEVG
+        ZZSPEC(JLEV,INDEX) = ZZSPEC(JLEV,INDEX)*ZTLUM
       ENDDO
+    ENDDO
+  ENDDO
+ENDDO
 
 !******  return to grid point space
 
-      CALL ESPEREESM(NFLSUR,NFLEVG,ZZSPEC,PPEPHI)
+CALL ESPEREESM(NFLSUR,NFLEVG,ZZSPEC,PPEPHI)
 
-      DO JN = 1 , NFLEVG
-        DO JPG = 1 , NBDYSZ
-          ESIG(JN,JPG)  = PPEPHI(JPG,JN)
-          PEPHI(JPG,JN) = PPEPHI(JPG,JN)
-        ENDDO
-      ENDDO
+DO JN = 1 , NFLEVG
+  DO JPG = 1 , NBDYSZ
+    ESIG(JN,JPG)  = PPEPHI(JPG,JN)
+    PEPHI(JPG,JN) = PPEPHI(JPG,JN)
+  ENDDO
+ENDDO
 
 !-------------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE EBECHFI
+RETURN
+END SUBROUTINE EBECHFI

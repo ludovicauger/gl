@@ -1,7 +1,9 @@
-      SUBROUTINE EUPDSPB0AD(KM,KFIRST,KLAST,POA,PSPEC)
+SUBROUTINE EUPDSPB0AD(KM,KFIRST,KLAST,POA,PSPEC)
 
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YEMLAP   , ONLY : NCPL2M   ,NESM0G
+#include "tsmbkind.h"
+
+USE YEMDIM   , ONLY : NDGLSUR
+USE YEMLAP   , ONLY : NCPL2M   ,NESM0G
 
 #ifdef DOC
 
@@ -47,11 +49,17 @@
 !        Modified : 98-11-21 R. El Khatib Replace NCPL2MG by NCPL2M
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN)  :: KM,KFIRST,KLAST
-      REAL   ,INTENT(OUT) :: POA(NDGLSUR,2*(KLAST-KFIRST+1))
-      REAL   ,INTENT(IN)  :: PSPEC(:,:)
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN)  :: KM,KFIRST,KLAST
+REAL_B   ,INTENT(OUT) :: POA(NDGLSUR,2*(KLAST-KFIRST+1))
+REAL_B   ,INTENT(IN)  :: PSPEC(:,:)
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, INM, IR, JFLD, JN
+
 
 !     ------------------------------------------------------------------
 
@@ -62,20 +70,20 @@
 !*       1.    UPDATE SPECTRAL FIELDS.
 
 
-      DO JN=1,NCPL2M(KM),2
-        INM=NESM0G(KM)+(JN-1)*2
+DO JN=1,NCPL2M(KM),2
+  INM=NESM0G(KM)+(JN-1)*2
 !DIR$ IVDEP
-        DO JFLD=KFIRST,KLAST
-          IR=2*(JFLD-KFIRST)+1
-          II=IR+1
-          POA(JN,IR)    =PSPEC(JFLD,INM)
-          POA(JN+1,IR)  =PSPEC(JFLD,INM+1)
-          POA(JN,II)    =PSPEC(JFLD,INM+2)
-          POA(JN+1,II)  =PSPEC(JFLD,INM+3)
-        ENDDO
-      ENDDO
+  DO JFLD=KFIRST,KLAST
+    IR=2*(JFLD-KFIRST)+1
+    II=IR+1
+    POA(JN,IR)    =PSPEC(JFLD,INM)
+    POA(JN+1,IR)  =PSPEC(JFLD,INM+1)
+    POA(JN,II)    =PSPEC(JFLD,INM+2)
+    POA(JN+1,II)  =PSPEC(JFLD,INM+3)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EUPDSPB0AD
+RETURN
+END SUBROUTINE EUPDSPB0AD

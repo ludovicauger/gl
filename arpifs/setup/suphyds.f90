@@ -12,7 +12,7 @@ USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,&
             &NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVRADF   ,&
             &NVEXTR   ,NVXTR2   ,NVDIAG   ,NCRADF   ,NCEXTR   ,&
             &NVCLIX   ,NVCAN
-USE YOMPHY   , ONLY : LMPHYS   ,LSNV     ,LSOLV    ,LFGEL
+USE YOMPHY   , ONLY : LMPHYS   ,LSNV     ,LSOLV    ,LFGEL    ,LFGELS
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMGRB   , ONLY : NGRBZ    ,NGRBTCW  ,NGRBTCWV ,NGRBSTL1 ,&
             &NGRBSWL1 ,NGRBSD   ,NGRBLSP  ,NGRBCP   ,NGRBSF   ,&
@@ -103,6 +103,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !        C. Madeira   : 97-07-23 ISBA Fields in FULL-POS
 !        R. EL Khatib : 98-04-15 Move print out of NFLDPTP from SUGRIDASM/DM
 !        R. EL Khatib : 98-08-31 Adiabatic pp.
+!        E. Bazile    : 99-02-12 Surface Soil freezing (LFGELS).
 !     ------------------------------------------------------------------
 #endif
 
@@ -255,7 +256,7 @@ IF(.NOT.LECMWF.OR.LARPEGEF) THEN
   IF(LMPHYS .AND. LSOLV.AND.(NVRS >= 3)) THEN
     CRESVR(3) = 'SURFRESERV.INTERC'
     NRESVRGB(3) = NGRBSRC
-    IF(LFGEL.AND.(NVRS >= 4)) THEN
+    IF(LFGELS.AND.(NVRS >= 4)) THEN
       CRESVR(4) = 'SURFRESERV.GLACE'
       NRESVRGB(4) = -999
     ENDIF

@@ -1,9 +1,11 @@
-      SUBROUTINE EINTER2(PZ0,KLAT0,KLON0,KNCH,PZI,KLAT,KLON,KNPT,
-     &                   PDELX,PDELY,KPP,KNCO,KULOUT)
+SUBROUTINE EINTER2(PZ0,KLAT0,KLON0,KNCH,PZI,KLAT,KLON,KNPT,&
+                   &PDELX,PDELY,KPP,KNCO,KULOUT)
 
-      USE YEMCLI   , ONLY : NILCLI1  ,NJLCLI1
-      USE YOMCLI   , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY
-      USE YOMCST   , ONLY : RPI      ,RA
+#include "tsmbkind.h"
+
+USE YEMCLI   , ONLY : NILCLI1  ,NJLCLI1
+USE YOMCLI   , ONLY : LGLOBE   ,NGLOBX   ,NGLOBY
+USE YOMCST   , ONLY : RPI      ,RA
 
 !     PURPOSE.
 !     --------
@@ -57,173 +59,199 @@
 !        KPP   = size of the box
 !        KNCO  = KPP*KPP
 !     P. Le Moigne 98-06-11: coordinate transform in one go (call eggrvs)
-!      ---------------------------------------------------------------------- 
+!      ----------------------------------------------------------------------
 
-      IMPLICIT LOGICAL(L)
 
-      REAL PZI(KNPT,KNCH),PZ0(KLON0,KLAT0,KNCH)
-      REAL ZWGT12(KNCO,12),ZGM(KNCO*KLAT*KLON)
-      REAL ZGNORX(KNCO*KLAT*KLON),ZGNORY(KNCO*KLAT*KLON)
-      REAL ZXCO  (KNCO*KLAT*KLON),ZYCO  (KNCO*KLAT*KLON)
-      INTEGER IXX(KNCO),IYY(KNCO)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLAT
+INTEGER_M :: KLAT0
+INTEGER_M :: KLON
+INTEGER_M :: KLON0
+INTEGER_M :: KNCH
+INTEGER_M :: KNCO
+INTEGER_M :: KNPT
+INTEGER_M :: KPP
+INTEGER_M :: KULOUT
+
+!     DUMMY REAL SCALARS
+REAL_B :: PDELX
+REAL_B :: PDELY
+
+
+
+REAL_B :: PZI(KNPT,KNCH),PZ0(KLON0,KLAT0,KNCH)
+REAL_B :: ZWGT12(KNCO,12),ZGM(KNCO*KLAT*KLON)
+REAL_B :: ZGNORX(KNCO*KLAT*KLON),ZGNORY(KNCO*KLAT*KLON)
+REAL_B :: ZXCO  (KNCO*KLAT*KLON),ZYCO  (KNCO*KLAT*KLON)
+INTEGER_M :: IXX(KNCO),IYY(KNCO)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICO, II1, IJ1, IM, INDICE, IPAUT, IXM, IYM,&
+             &IZ, J, JCH, JFL, JI, JJ, JK, JL, JM
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCONO, ZCONO2, ZCX, ZCY, ZGX, ZGY, ZX, ZXX, ZY, ZYY
+
 
 !     1. Setting initial values to zero and extending the initial grid
 
-      DO JCH=1,KNCH
-        DO J=1,KNPT
-          PZI(J,JCH)=0.
-        ENDDO
-      ENDDO
+DO JCH=1,KNCH
+  DO J=1,KNPT
+    PZI(J,JCH)=_ZERO_
+  ENDDO
+ENDDO
 
-      IF (LGLOBE) THEN
-        II1=1
-        IJ1=1
-        ZGX=REAL(KLON0-4)
-        ZGY=REAL(KLAT0-4)
-      ELSE
-        II1=NILCLI1
-        IJ1=NJLCLI1
-        ZGX=REAL(NGLOBX)
-        ZGY=REAL(NGLOBY)
-      ENDIF 
+IF (LGLOBE) THEN
+  II1=1
+  IJ1=1
+  ZGX=REAL(KLON0-4,JPRB)
+  ZGY=REAL(KLAT0-4,JPRB)
+ELSE
+  II1=NILCLI1
+  IJ1=NJLCLI1
+  ZGX=REAL(NGLOBX,JPRB)
+  ZGY=REAL(NGLOBY,JPRB)
+ENDIF
 
-      IF ( LGLOBE .AND. ((KLON0-4-NGLOBX)*(KLAT0-4-NGLOBY).NE.0) )
-     &  WRITE(KULOUT,'('' EINTER2 : CAUTION !'',/,
-     &  '' EITHER YOU ARE USING OLD E923, OR'',
-     &  '' THERE IS A BUG IN THE SIZE OF DATASET (ARGUMENT 2 OR 3)'')')
+IF ( LGLOBE .AND. ((KLON0-4-NGLOBX)*(KLAT0-4-NGLOBY) /= 0) )&
+  &WRITE(KULOUT,'('' EINTER2 : CAUTION !'',/,&
+  &'' EITHER YOU ARE USING OLD E923, OR'',&
+  &'' THERE IS A BUG IN THE SIZE OF DATASET (ARGUMENT 2 OR 3)'')')
 
-      IF (LGLOBE) THEN
+IF (LGLOBE) THEN
 ! global dataset
-        IPAUT=(KLON0-4)/2
-        DO JFL=1,KNCH
-          DO JI=3,IPAUT+2
-            PZ0(JI,1,JFL)=PZ0(JI+IPAUT,4,JFL)
-            PZ0(JI+IPAUT,1,JFL)=PZ0(JI,4,JFL)
-            PZ0(JI,2,JFL)=PZ0(JI+IPAUT,3,JFL)
-            PZ0(JI+IPAUT,2,JFL)=PZ0(JI,3,JFL)
-            PZ0(JI,KLAT0,JFL)=PZ0(JI+IPAUT,KLAT0-3,JFL)
-            PZ0(JI+IPAUT,KLAT0,JFL)=PZ0(JI,KLAT0-3,JFL)
-            PZ0(JI,KLAT0-1,JFL)=PZ0(JI+IPAUT,KLAT0-2,JFL)
-            PZ0(JI+IPAUT,KLAT0-1,JFL)=PZ0(JI,KLAT0-2,JFL)
-          ENDDO
+  IPAUT=(KLON0-4)/2
+  DO JFL=1,KNCH
+    DO JI=3,IPAUT+2
+      PZ0(JI,1,JFL)=PZ0(JI+IPAUT,4,JFL)
+      PZ0(JI+IPAUT,1,JFL)=PZ0(JI,4,JFL)
+      PZ0(JI,2,JFL)=PZ0(JI+IPAUT,3,JFL)
+      PZ0(JI+IPAUT,2,JFL)=PZ0(JI,3,JFL)
+      PZ0(JI,KLAT0,JFL)=PZ0(JI+IPAUT,KLAT0-3,JFL)
+      PZ0(JI+IPAUT,KLAT0,JFL)=PZ0(JI,KLAT0-3,JFL)
+      PZ0(JI,KLAT0-1,JFL)=PZ0(JI+IPAUT,KLAT0-2,JFL)
+      PZ0(JI+IPAUT,KLAT0-1,JFL)=PZ0(JI,KLAT0-2,JFL)
+    ENDDO
 
-          DO JJ=1,KLAT0
-            PZ0(1,JJ,JFL)=PZ0(KLON0-3,JJ,JFL)
-            PZ0(2,JJ,JFL)=PZ0(KLON0-2,JJ,JFL)
-            PZ0(KLON0-1,JJ,JFL)=PZ0(3,JJ,JFL)
-            PZ0(KLON0,JJ,JFL)=PZ0(4,JJ,JFL)
-          ENDDO
-        ENDDO
-      ELSE
+    DO JJ=1,KLAT0
+      PZ0(1,JJ,JFL)=PZ0(KLON0-3,JJ,JFL)
+      PZ0(2,JJ,JFL)=PZ0(KLON0-2,JJ,JFL)
+      PZ0(KLON0-1,JJ,JFL)=PZ0(3,JJ,JFL)
+      PZ0(KLON0,JJ,JFL)=PZ0(4,JJ,JFL)
+    ENDDO
+  ENDDO
+ELSE
 ! non-global input grid: just duplicate border values into margins
-        DO JFL=1,KNCH
-          DO JI=3,KLON0-3
-            PZ0(JI,1,JFL)=PZ0(JI,3,JFL)
-            PZ0(JI,2,JFL)=PZ0(JI,3,JFL)
-            PZ0(JI,KLAT0-1,JFL)=PZ0(JI,KLAT0-2,JFL)
-            PZ0(JI,KLAT0,JFL)=PZ0(JI,KLAT0-2,JFL)
-          ENDDO
-          DO JJ=1,KLAT0
-            PZ0(1,JJ,JFL)=PZ0(3,JJ,JFL)
-            PZ0(2,JJ,JFL)=PZ0(3,JJ,JFL)
-            PZ0(KLON0-1,JJ,JFL)=PZ0(KLON0-2,JJ,JFL)
-            PZ0(KLON0,JJ,JFL)=PZ0(KLON0-2,JJ,JFL)
-          ENDDO
-        ENDDO
-      ENDIF
+  DO JFL=1,KNCH
+    DO JI=3,KLON0-3
+      PZ0(JI,1,JFL)=PZ0(JI,3,JFL)
+      PZ0(JI,2,JFL)=PZ0(JI,3,JFL)
+      PZ0(JI,KLAT0-1,JFL)=PZ0(JI,KLAT0-2,JFL)
+      PZ0(JI,KLAT0,JFL)=PZ0(JI,KLAT0-2,JFL)
+    ENDDO
+    DO JJ=1,KLAT0
+      PZ0(1,JJ,JFL)=PZ0(3,JJ,JFL)
+      PZ0(2,JJ,JFL)=PZ0(3,JJ,JFL)
+      PZ0(KLON0-1,JJ,JFL)=PZ0(KLON0-2,JJ,JFL)
+      PZ0(KLON0,JJ,JFL)=PZ0(KLON0-2,JJ,JFL)
+    ENDDO
+  ENDDO
+ENDIF
 
 !     2. Bulk summation.
 
-      ICO=KNCO*KLAT*KLON
-      INDICE=0
-      ZCONO=1./REAL(KPP)
-      DO JJ=1,KLAT
-        DO JI=1,KLON
+ICO=KNCO*KLAT*KLON
+INDICE=0
+ZCONO=_ONE_/REAL(KPP,JPRB)
+DO JJ=1,KLAT
+  DO JI=1,KLON
 
 !     Calculation of the coordinates of the points in the box
-          DO JL=1,KPP
-            DO JK=1,KPP
-              IZ=(JL-1)*KPP + JK + ((JI-1+(JJ-1)*KLON))*KPP*KPP
-              ZXCO(IZ)=(REAL(JI)-1.5)*PDELX
-     &                 +(REAL(JK)-0.5)*PDELX*ZCONO
-              ZYCO(IZ)=(REAL(JJ)-1.5)*PDELY
-     &                 +(REAL(JL)-0.5)*PDELY*ZCONO
-            ENDDO
-          ENDDO
-
-        ENDDO
+    DO JL=1,KPP
+      DO JK=1,KPP
+        IZ=(JL-1)*KPP + JK + ((JI-1+(JJ-1)*KLON))*KPP*KPP
+        ZXCO(IZ)=(REAL(JI,JPRB)-1.5_JPRB)*PDELX &
+         &+(REAL(JK,JPRB)-_HALF_)*PDELX*ZCONO
+        ZYCO(IZ)=(REAL(JJ,JPRB)-1.5_JPRB)*PDELY &
+         &+(REAL(JL,JPRB)-_HALF_)*PDELY*ZCONO
       ENDDO
+    ENDDO
+
+  ENDDO
+ENDDO
 
 !     Coordinate transform.
-      CALL EGGRVS(RPI,RA,PDELX,PDELY,ICO,1,ICO,KULOUT,
-     &            ZXCO,ZYCO,ZGM,ZGNORX,ZGNORY)
+CALL EGGRVS(RPI,RA,PDELX,PDELY,ICO,1,ICO,KULOUT,ZXCO,ZYCO,ZGM,ZGNORX,ZGNORY)
 
-      DO JJ=1,KLAT
-        DO JI=1,KLON
+DO JJ=1,KLAT
+  DO JI=1,KLON
 
 !     Loop in the box
-          DO JM=1,KNCO
+    DO JM=1,KNCO
 ! the interpolation values are localised.
-            IM=JM+(JI-1+(JJ-1)*KLON)*KNCO
-            ZX=MOD( ZGX/RPI/2.*ZXCO(IM) , ZGX )
-            IXX(JM)=INT( 3.5 + ZX - II1 )
-            ZXX=3.5 + ZX - II1 - IXX(JM)
-            ZCX=1.-ZXX
-            ZY=ZGY/RPI*(RPI/2.+ZYCO(IM))
-            IYY(JM)=INT( 3.5 + ZY - IJ1 )
-            ZYY=3.5 + ZY - IJ1 - IYY(JM)
-            ZCY=1.-ZYY
+      IM=JM+(JI-1+(JJ-1)*KLON)*KNCO
+      ZX=MOD( ZGX/RPI/_TWO_*ZXCO(IM) , ZGX )
+      IXX(JM)=INT( 3.5_JPRB + ZX - II1 )
+      ZXX=3.5_JPRB + ZX - II1 - IXX(JM)
+      ZCX=_ONE_-ZXX
+      ZY=ZGY/RPI*(RPI/_TWO_+ZYCO(IM))
+      IYY(JM)=INT( 3.5_JPRB + ZY - IJ1 )
+      ZYY=3.5_JPRB + ZY - IJ1 - IYY(JM)
+      ZCY=_ONE_-ZYY
 ! the linear interpolation weights are set (multiplied by 24 to save time).
-            ZWGT12(JM,1)=3.*(8.*ZXX*ZYY+ZXX*ZCX*(ZXX-ZCX+2.*ZYY)
-     &       +ZYY*ZCY*(ZYY-ZCY+2.*ZXX))
-            ZWGT12(JM,2)=3.*(8.*ZCX*ZYY+ZCX*ZXX*(ZCX-ZXX+2.*ZYY)
-     &       +ZYY*ZCY*(ZYY-ZCY+2.*ZCX))
-            ZWGT12(JM,3)=3.*(8.*ZCX*ZCY+ZCX*ZXX*(ZCX-ZXX+2.*ZCY)
-     &       +ZCY*ZYY*(ZCY-ZYY+2.*ZCX))
-            ZWGT12(JM,4)=3.*(8.*ZXX*ZCY+ZXX*ZCX*(ZXX-ZCX+2.*ZCY)
-     &       +ZCY*ZYY*(ZCY-ZYY+2.*ZXX))
-            ZWGT12(JM, 5)=ZXX*ZCX*(ZCX-ZXX-6.*ZYY)
-            ZWGT12(JM, 6)=ZYY*ZCY*(ZCY-ZYY-6.*ZXX)
-            ZWGT12(JM, 7)=ZYY*ZCY*(ZCY-ZYY-6.*ZCX)
-            ZWGT12(JM, 8)=ZCX*ZXX*(ZXX-ZCX-6.*ZYY)
-            ZWGT12(JM, 9)=ZCX*ZXX*(ZXX-ZCX-6.*ZCY)
-            ZWGT12(JM,10)=ZCY*ZYY*(ZYY-ZCY-6.*ZCX)
-            ZWGT12(JM,11)=ZCY*ZYY*(ZYY-ZCY-6.*ZXX)
-            ZWGT12(JM,12)=ZXX*ZCX*(ZCX-ZXX-6.*ZCY)
-          ENDDO
+      ZWGT12(JM,1)=3._JPRB*(8._JPRB*ZXX*ZYY+ZXX*ZCX*(ZXX-ZCX+_TWO_*ZYY)&
+       &+ZYY*ZCY*(ZYY-ZCY+_TWO_*ZXX))
+      ZWGT12(JM,2)=3._JPRB*(8._JPRB*ZCX*ZYY+ZCX*ZXX*(ZCX-ZXX+_TWO_*ZYY)&
+       &+ZYY*ZCY*(ZYY-ZCY+_TWO_*ZCX))
+      ZWGT12(JM,3)=3._JPRB*(8._JPRB*ZCX*ZCY+ZCX*ZXX*(ZCX-ZXX+_TWO_*ZCY)&
+       &+ZCY*ZYY*(ZCY-ZYY+_TWO_*ZCX))
+      ZWGT12(JM,4)=3._JPRB*(8._JPRB*ZXX*ZCY+ZXX*ZCX*(ZXX-ZCX+_TWO_*ZCY)&
+       &+ZCY*ZYY*(ZCY-ZYY+_TWO_*ZXX))
+      ZWGT12(JM, 5)=ZXX*ZCX*(ZCX-ZXX-6._JPRB*ZYY)
+      ZWGT12(JM, 6)=ZYY*ZCY*(ZCY-ZYY-6._JPRB*ZXX)
+      ZWGT12(JM, 7)=ZYY*ZCY*(ZCY-ZYY-6._JPRB*ZCX)
+      ZWGT12(JM, 8)=ZCX*ZXX*(ZXX-ZCX-6._JPRB*ZYY)
+      ZWGT12(JM, 9)=ZCX*ZXX*(ZXX-ZCX-6._JPRB*ZCY)
+      ZWGT12(JM,10)=ZCY*ZYY*(ZYY-ZCY-6._JPRB*ZCX)
+      ZWGT12(JM,11)=ZCY*ZYY*(ZYY-ZCY-6._JPRB*ZXX)
+      ZWGT12(JM,12)=ZXX*ZCX*(ZCX-ZXX-6._JPRB*ZCY)
+    ENDDO
 
-          INDICE=INDICE+1
-          DO JM=1,KNCO
-            IXM=IXX(JM)
-            IYM=IYY(JM)
-            DO JFL=1,KNCH
-              PZI(INDICE,JFL)=PZI(INDICE,JFL)+
-     &                       (ZWGT12(JM, 1)*PZ0(IXM+1,IYM+1,JFL)
-     &                       +ZWGT12(JM, 2)*PZ0(IXM  ,IYM+1,JFL)
-     &                       +ZWGT12(JM, 3)*PZ0(IXM  ,IYM  ,JFL)
-     &                       +ZWGT12(JM, 4)*PZ0(IXM+1,IYM  ,JFL)
-     &                       +ZWGT12(JM, 5)*PZ0(IXM+2,IYM+1,JFL)
-     &                       +ZWGT12(JM, 6)*PZ0(IXM+1,IYM+2,JFL)
-     &                       +ZWGT12(JM, 7)*PZ0(IXM  ,IYM+2,JFL)
-     &                       +ZWGT12(JM, 8)*PZ0(IXM-1,IYM+1,JFL)
-     &                       +ZWGT12(JM, 9)*PZ0(IXM-1,IYM  ,JFL)
-     &                       +ZWGT12(JM,10)*PZ0(IXM  ,IYM-1,JFL)
-     &                       +ZWGT12(JM,11)*PZ0(IXM+1,IYM-1,JFL)
-     &                       +ZWGT12(JM,12)*PZ0(IXM+2,IYM  ,JFL))
-            ENDDO
-          ENDDO
-
-        ENDDO
+    INDICE=INDICE+1
+    DO JM=1,KNCO
+      IXM=IXX(JM)
+      IYM=IYY(JM)
+      DO JFL=1,KNCH
+        PZI(INDICE,JFL)=PZI(INDICE,JFL)+&
+         &(ZWGT12(JM, 1)*PZ0(IXM+1,IYM+1,JFL)&
+         &+ZWGT12(JM, 2)*PZ0(IXM  ,IYM+1,JFL)&
+         &+ZWGT12(JM, 3)*PZ0(IXM  ,IYM  ,JFL)&
+         &+ZWGT12(JM, 4)*PZ0(IXM+1,IYM  ,JFL)&
+         &+ZWGT12(JM, 5)*PZ0(IXM+2,IYM+1,JFL)&
+         &+ZWGT12(JM, 6)*PZ0(IXM+1,IYM+2,JFL)&
+         &+ZWGT12(JM, 7)*PZ0(IXM  ,IYM+2,JFL)&
+         &+ZWGT12(JM, 8)*PZ0(IXM-1,IYM+1,JFL)&
+         &+ZWGT12(JM, 9)*PZ0(IXM-1,IYM  ,JFL)&
+         &+ZWGT12(JM,10)*PZ0(IXM  ,IYM-1,JFL)&
+         &+ZWGT12(JM,11)*PZ0(IXM+1,IYM-1,JFL)&
+         &+ZWGT12(JM,12)*PZ0(IXM+2,IYM  ,JFL))
       ENDDO
+    ENDDO
+
+  ENDDO
+ENDDO
 
 !     3. Normalisation.
 
-      ZCONO2=1./REAL(24*KNCO)
-      DO JFL=1,KNCH
-        DO J=1,KNPT
-          PZI(J,JFL)=PZI(J,JFL)*ZCONO2
-        ENDDO
-      ENDDO
+ZCONO2=_ONE_/REAL(24*KNCO,JPRB)
+DO JFL=1,KNCH
+  DO J=1,KNPT
+    PZI(J,JFL)=PZI(J,JFL)*ZCONO2
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE EINTER2
+RETURN
+END SUBROUTINE EINTER2

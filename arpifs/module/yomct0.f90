@@ -11,431 +11,520 @@ SAVE
 
 !*    Control variables for the job - constant within job
 
-!========== TECHNICAL SWITCHES ======================
+!========== TECHNICAL SWITCHES ================================================
 
-! LMLTSK  : .T. = with multitasking
-! LFDBOP  : .T. = fields data base utilized
-! LGRBOP  : .T. = output in GRIB (not ARPEGE)
-! LFBDAP  : .T. = diagnostics written on trajectory files
-! LCOORD  : .T. = model coordinates written on trajectory files
-! LNF     : .T. = start, .F. = restart
-! LNOR    : .T. = change of orography
-! LMPLOT  : .T. = plotting requested
-! LOUTPUT : .T. = diagnostic output requested on this PE
-! LMPDIAG : .T. = extensive message passing diagnostic output requested
-! LRETC   : .T. = reading transmission coefficients on file
-!                 for simplified physics.
-! LWRTC   : .T. = writing transmission coefficients on file.
-! NFRPLT  : plotting frequency
-! LARPEGEF: use ARPEGE files
-! LSMSSIG : .T. = send signals to SMS (ECMWF supervisor)
-! LFPOS   : .T. = use of Full-POS rather than POS
-! CFPNCF  : name of Full-POS control file (configuration 927)
-! LAGHIS  : .T. = lagged physics output on history files
-! LFPART2 : .T. = second part of interpolations for changing geometry
-!                  (configuration 927)
-! LCRAYPVP: .T. = running on CRAY PVP system (C90,YMP..)
-! LALLOPR : .T. = print information about all allocations/deallocations
-! NPRINTLEV:  0 = "basic prints', 1 = "more prints",2 = "debug prints"
-! LOPDIS  : .T. = calls OPDIS
-! NCONF   : configuration of the job
+! ----- configuration:
+! NCONF      : configuration of the job
 
-!     0-99  : INTEGRATION JOB
-!   100-199 : VARIATIONAL JOB
-!   200-299 : 2-D INTEGRATION JOB
-!   300-399 : KALMAN FILTER OR PREDICTABILITY MODEL
-!   400-499 : TEST OF THE ADJOINT
-!   500-599 : TEST OF THE TANGENT LINEAR MODEL
-!   600-699 : EIGENVALUE/VECTOR SOLVERS (TO BE ADDED)
-!   700-799 : OPTIMAL INTERPOLATION     (TO BE ADDED)
-!   900-999 : PREPARATION OF INITIAL CONDITION
+!                0- 99 : 3-D integration job
+!              100-199 : variational job
+!              200-299 : 2-D integration job
+!              300-349 : KALMAN filter
+!              350-399 : predictability model
+!              400-499 : test of the adjoint
+!              500-599 : test of the tangent linear model
+!              600-699 : eigenvalue/vector solvers
+!              700-799 : optimal interpolation
+!              800-899 : sensitivity
+!              900-999 : miscellaneous other configurations.
 
-!      1 : 3-D PRIMITIVE EQUATION MODEL
+!                    1 : 3-D primitive equation model
 
-!    101 : 4-D VAR WITH 3-D P.E. MODEL
-!    111 : 4-D VAR WITH 3-D P.E. TANGENT-LINEAR MODEL
-!    121 : 4-D VAR WITH SHALLOW-WATER MODEL
-!    122 : 4-D VAR WITH VORTICITY EQUATION MODEL
-!    123 : 4-D VAR WITH LINEAR GRAVITY WAVE MODEL
-!    131 : INCREMENTAL 4-D VAR
-!    151 : 3-D VAR
+!                  101 : 4-D VAR with 3-D P.E. model
+!                  121 : 4-D VAR with shallow-water model
+!                  122 : 4-D VAR with vorticity equation model
+!                  123 : 4-D VAR with linear gravity wave model
+!                  131 : incremental 4-D VAR/3-D VAR
+!                  151 : 3-D VAR with 3-D P.E. model
 
-!    201 : SHALLOW-WATER MODEL
-!    202 : VORTICITY EQUATION MODEL
-!    203 : LINEAR GRAVITY WAVE MODEL
+!                  201 : shallow-water model
+!                  202 : vorticity equation model
+!                  203 : linear gravity wave model
 
-!    301 : KALMAN FILTER WITH 3-D P.E. MODEL
-!    321 : KALMAN FILTER WITH SHALLOW-WATER MODEL
-!    322 : KALMAN FILTER WITH VORTICITY EQUATION MODEL
-!    323 : KALMAN FILTER WITH LINEAR GRAVITY WAVE MODEL
-!    351 : LOCAL PREDICTABILITY WITH 3-D P.E. MODEL
-!    371 : LOCAL PREDICTABILITY WITH SHALLOW-WATER MODEL
-!    372 : LOCAL PREDICTABILITY WITH VORTICITY EQUATION MODEL
-!    373 : LOCAL PREDICTABILITY WITH LINEAR GRAVITY WAVE MODEL
+!                  301 : KALMAN filter with 3-D P.E. model
+!                  321 : KALMAN filter with shallow-water model
+!                  322 : KALMAN filter with vorticity equation model
+!                  323 : KALMAN filter with linear gravity wave model
 
-!    401 : TEST OF ADJOINT WITH 3-D P.E. MODEL
-!    421 : TEST OF ADJOINT WITH SHALLOW-WATER MODEL
-!    422 : TEST OF ADJOINT WITH VORTICITY EQUATION MODEL
-!    423 : TEST OF ADJOINT WITH LINEAR GRAVITY WAVE MODEL
+!                  351 : local predictability with 3-D P.E. model
+!                  371 : local predictability with shallow-water model
+!                  372 : local predictability with vorticity equation model
+!                  373 : local predictability with linear gravity wave model
 
-!    501 : TEST OF TANGENT LINEAR WITH 3-D P.E. MODEL
-!    521 : TEST OF TANGENT LINEAR WITH SHALLOW-WATER MODEL
-!    522 : TEST OF TANGENT LINEAR WITH VORTICITY EQUATION MODEL
-!    523 : TEST OF TANGENT LINEAR WITH LINEAR GRAVITY WAVE MODEL
+!                  401 : test of adjoint with 3-D P.E. model
+!                  421 : test of adjoint with shallow-water model
+!                  422 : test of adjoint with vorticity equation model
+!                  423 : test of adjoint with linear gravity wave model
 
-!    6xx : EIGENVALUE/VECTOR SOLVER (currently 601,621,622,623).
+!                  501 : test of tangent linear with 3-D P.E. model
+!                  521 : test of tangent linear with shallow-water model
+!                  522 : test of tangent linear with vorticity equation model
+!                  523 : test of tangent linear with linear gravity wave model
 
-!    701 : OPTIMAL INTERPOLATION WITH *CANARI*
+!                  601 : eigenvalue/vector solver for 3-D P.E. model
+!                  621 : eigenvalue/vector solver for shallow-water model
+!                  622 : eigenvalue/vector solver for vorticity equation model
+!                  623 : eigenvalue/vector solver for linear gravity wave model
 
-!    801 : SENSITIVITY WITH 3-D P.E. MODEL
-!    821 : SENSITIVITY WITH SHALLOW-WATER MODEL
+!                  701 : optimal interpolation with CANARI
 
-!    9xx : SET UP INITIAL CONDITIONS (CPREP1, currently 901,902,921,922).
-!    911 : INITIALISATION OF DILATATION MATRIXES FOR SPECTRAL TRANSFORMATIONS.
-!    912 : INITIALISATION OF ROTATION MATRIXES FOR SPECTRAL TRANSFORMATIONS.
-!    923 : INITIALISATION OF CLIMATICAL FIELDS
-!    926 : CHANGE OF GEOMETRY
-!    927 : CHANGE OF GEOMETRY USING FULL-POS.
-!    951 : DIFFERENCE BETWEEN 2 MODEL STATES (CPREP2)
-!    952 : COMPUTE WIND AND GRIDPOINT FIELDS (CPREP3)
-!    953 : COMPUTE GRIDPOINT GRADIENT FIELDS (CPREPAD)
+!                  801 : sensitivity with 3-D P.E. model
 
-! NTASKS  : number of tasks for multitasking
-! NSPACE  : memory manager space for the model (NO LONGER USED!!)
-! NTRALO  : changes from 0 to 1 when trajectory is allocated.
-! NCYCLE  : cycle identifier
-! NFFTCR  : 1=USE OF ECLIB FFT (FFT991), 2=USE OF CRAY FFT (RFFTMLT).
-! LNEWFFT : true = use new routine FFT992 instead of FFT991
-! CNMEXP  : name of the experiment
-!           An experiment is identified by its name (16 characters)
-!           and its cycle (typically same experiment but without a bug)
-! CFCLASS  : class for use by FDB
-! CTYPE    : type for use by FDB
-! CFDIRLST : path of postprocessing listing file
-! CNPPATH  : directory of postprocessing namelist files
-! CNDISPP  : directory of display files
-! LIOLPOL  : .TRUE. IF IO ON LEGENDRE POLONMIALS
-! LIOFOU1  : .TRUE. IF IO FOR FIRST/SECOND SCAN FOURIER DATA
-! LIOFOU15 : .TRUE. IF IO FOR FIRST/SECOND SCAN FOURIER DATA (TRAJECTORY)
-! LIOFOU2  : .TRUE. IF IO FOR SECOND/THIRD SCAN FOURIER DATA
-! LIOTMDT  : .TRUE. IF IO FOR T-DT GRID-POINT DATA
-! LIODTND  : .TRUE. IF IO FOR DIABATIC TENDENCIES IN NMI
-! LIOGPP   : .TRUE. IF IO FOR SURFACE FIELDS
-! LIOGP5   : .TRUE. IF IO FOR SURFACE FIELDS (TRAJECTORY)
-! LIOCFU   : .TRUE. IF IO FOR CUM. DIAGNOSTICS
-! LIOXFU   : .TRUE. IF IO FOR INST. DIAGNOSTICS
-! LIOHOU   : .TRUE. IF IO FOR EXPL. NMI FILES
-! LIOPIN   : .TRUE. IF IO FOR IMPLICIT NMI HELP ARRAYS
-! LIOGAUX  : .TRUE. IF IO FOR UNFITED Full-POS DATA
-! LIOGPUA  : .TRUE. IF IO FOR UPPER AIR GRID-POINT FIELDS
-! LIOSPEC  : .TRUE. IF IO FOR SPECTRAL ARRAYS
-! LIOSPBUF : .TRUE. IF IO FOR SPECTRAL ARRAYS (INCR.VAR.)
+!                  901 : set up initial conditions (CPREP1)
+!                  903 : set up initial conditions (CPREP5)
+!                  911 : computes dilatation matrices for spectral space
+!                  912 : computes rotation matrices for spectral space
+!                  923 : initialisation of climatologic files
+!                  940 : corrects the dry surface pressure in an ARPEGE file
+!                        to keep total mass constant compared to a reference
+!                        ARPEGE file (CORMASS)
+!                  951 : difference between 2 model states (CPREP2)
+!                  952 : computes wind and gridpoint fields (CPREP3)
+!                  953 : computes gridpoint gradient fields (CPREPAD)
 
-!========== MODEL     SWITCHES ======================
+! ----- multitasking:
+! LMLTSK     : .T. = with multitasking
+! NTASKS     : number of tasks for multitasking
 
-! LSEPPH  : .TRUE. = physics to be done in separate step
-! LFROG   : .TRUE. = leap-frog (otherwise Matsuno)
-! LSLAG   : .TRUE. = semi-lagrangian on
-! LTWOTL  : .TRUE. if two-time-level semi-Lagrangian scheme will be used
-! LRFRIC  : .TRUE. = Rayleigh friction in zonal wind (for p < 1.1hPa)
-! LAPRXPK : APPROXIMATE DEFINITION OF FULL LEVELS, FOR CHEAPER GPPRE
-!           IF TRUE, FULL LEVELS ARE CALCULATED PK=(PK+1/2 + PK-1/2)*0.5
-!           IF FALSE (DEFAULT), PK IS CALC CONSISTENT WITH ALPHA IN GEOP. COMP.
-! NSTART  : first timestep of model
-! NSTOP   : last timestep of model
-! NTSPL   : time-splits (1 if leap-frog, 2 if Matsuno)
-! NQUAD   : 1 ====> GAUSS, 2 ====> LOBATTO as quadrature
-! L2DVE   : .T. if 2-D vorticity equation model (internal)
-! L2DGW   : .T. if 2-D linear gravity wave model (internal)
-! L2DSW   : .T. if 2-D shallow-water model (internal)
-! N2DINI  : 1 initialization for 2D with Haurwitz wave
-!         : 2 initialization for 2D with real fields
-! N3DINI  : 1 initialization for 3D with standard atmosphere
-!           (not available with cycles 12 and 13)
-!         : 0 initialization for 3D with real fields
-! NSPPR   : 0 no spectrum printed in spnorm
-!         : 1 spectrum are printed  (spectrum with respect to n)
-!         : 2 zonal spectrum are printed (spectrum with respect to m)
-!         : 3 both spectrum and zonal spectrum are printed
-! LMDYPP  : .T. = modern dynamical meteorology post-processing active
-! NFRPOS  : frequency of post-processing events (time-steps)
-! NFRISP  : frequency of isp (animation !) events (time-steps)
-! NFRCO   : frequency of coupled fields (time-steps)
-! NFRHIS  : frequency of history write_ups (time-steps)
-! NFRMASSCON:frequency of mass conservation fixup (time-steps)
-! NFRGDI  : frequency of grid-point space diagnostics
-! NFRSDI  : frequency of spectral space diagnostics
-! NFRDHFG : WRITE-UP FREQUENCY OF GLOBAL DDH
-! NFRDHFZ : WRITE-UP FREQUENCY OF ZONAL DDH
-! NFRDHFD : WRITE-UP FREQUENCY OF "LIMITED DOMAIN" DDH
-! NFRDHP  : write-up frequency of DDH files.
-! NPOSTS  : array containing postprocessing steps
-! NPISPS  : array containing isp (animation !) steps
-! NHISTS  : array containing history write-up steps
-! NMASSCONS:array containing mass conservation fixup steps
-! NGDITS  : array containing grid point diagnostics steps
-! NSDITS  : array containing spectral diagnostics steps
-! NDHFGTS : ARRAY CONTAINING WRITE OUT STEPS FOR GLOBAL DDH
-! NDHFZTS : ARRAY CONTAINING WRITE OUT STEPS FOR ZONAL MEANS DDH
-! NDHFDTS : ARRAY CONTAINING WRITE OUT STEPS FOR LIMITED AREAS DDH
-! NDHPTS  : Array containing write out steps for DDH.
-!     EXPLANATION :
-!     1) IF NXXXTS(0)=0 ACTION IF MOD(JSTEP,NFRXXX)=0
-!     2) IF NXXXTS(0)>0 NXXXTS(0) SIGNIFICANT NUMBERS IN
-! NXXXTS ARE THEN CONSIDERED AND :
-!       ACTION FOR JSTEP=NXXXTS(.)*NFRXXX
-!     3) IF NXXXTS(0)<0
-!       ACTION FOR JSTEP= (NXXXTS(.)/DELTAT)*NFRXXX
-! LVENIN  : .T.: NON INTERPOLATING VERTICAL SEMI-LAG SCHEME.
-!           .F.: INTERPOLATING VERTICAL SEMI-LAG SCHEME.
-! LREGETA : .T.: FOR THE INTERLAYER L, ETA(L)=L/NFLEV
-!           .F.: FOR THE INTERLAYER L, ETA(L)=A(L)/P0+B(L).
-! LSIDG   : .F.: Semi-implicit-scheme with reduced divergence.
-!           .T.: Semi-implicit scheme with not reduced divergence.
-! LSPRT   : .T.: if R*T/Rd "virtual temperature" as spectral variable
-! LNHDYN  : .T.: if non-hydrostatic dynamics is active
-! LCUD    : .F.: Conventional semi-lagrangian scheme.
-!           .T.: CUD-5 semi-lagrangian scheme.
-! LSITRIC : .T.: if "tridiagonal" solver is used for the vertically
-!           coupled semi-implicit equations
-! LRUBC   : .T.: if radiational upper boundary condition           
-! LVSLWBC : .T.: if new formulation of LowBC for vert. div.
+! ----- variables linked with diagnostics and outputs:
+! LMPLOT     : .T. = plotting requested
+! NFRPLT     : plotting frequency
+! LALLOPR    : .T. = print information about all allocations/deallocations
+! NPRINTLEV  : 0 = "basic prints'; 1 = "more prints"; 2 = "debug prints"
 
-!========== ASSIMILATION SWITCHES ======================
+! ----- type of file used:
+! LFDBOP     : .T. = fields data base utilized
+! LGRBOP     : .T. = output in GRIB (not ARPEGE)
+! LFBDAP     : .T. = diagnostics written on trajectory files
+! LCOORD     : .T. = model coordinates written on trajectory files
+! LARPEGEF   : .T. = use ARPEGE files
+! LAGHIS     : .T. = lagged physics output on history files
+! CNDISPP    : directory of display files
+
+! ----- variables linked to post-processing:
+! LFPOS      : .T. = use of Full-POS rather than POS
+! CFPNCF     : name of Full-POS control file (pseudo-configuration 927)
+! LFPART2    : .T. = second part of interpolations for changing geometry
+!              (pseudo-configuration 927)
+! CFDIRLST   : path of postprocessing listing file
+! CNPPATH    : directory of postprocessing namelist files
+
+! ----- type of Fourier transforms:
+! NFFTCR     : 1 = use of ECLIB FFT (FFT991), 2 = use of CRAY FFT (RFFTMLT).
+! LNEWFFT    : .T. = use new routine FFT992 instead of FFT991
+
+! ----- use of transmission coefficients stored in Fourier or spectral space:
+! LRETC      : .T. = reading spectral transmission coefficients on file
+!              for simplified physics.
+! LRETCFOU   : .T. = reading Fourier transmission coefficients on file
+!              for simplified physics.
+! LWRTC      : .T. = writing spectral transmission coefficients on file.
+! LWRTCFOU   : .T. = writing Fourier transmission coefficients on file.
+! LRFOUTCNORM: activates diagnostics on Fourier transmission coefficients.
+!              - LRFOUTCNORM(1)=.T.: global statistics.
+!              - LRFOUTCNORM(2)=.T.: statistics per latitude.
+!              - LRFOUTCNORM(3)=.T.: statistics per layer.
+!              - LRFOUTCNORM(4)=.T.: statistics per wavenumber.
+! LRGPTCNORM : activates diagnostics on grid-point transmission coefficients.
+!              - LRGPTCNORM(1)=.T.: global statistics.
+!              - LRGPTCNORM(2)=.T.: statistics per latitude.
+!              - LRGPTCNORM(3)=.T.: statistics per layer.
+
+! ----- IO scheme:
+! LIOLPOL    : .TRUE. if IO for Legendre polynomials
+! LIOFOU1    : .TRUE. if IO for first/second scan Fourier data
+! LIOFOU15   : .TRUE. if IO for first/second scan Fourier data (trajectory)
+! LIOFOU2    : .TRUE. if IO for second/third scan Fourier data
+! LIOTMDT    : .TRUE. if IO for t-dt grid-point data
+! LIODTND    : .TRUE. if IO for diabatic tendencies in NMI
+! LIOGPP     : .TRUE. if IO for surface fields
+! LIOGP5     : .TRUE. if IO for surface fields (trajectory)
+! LIOCFU     : .TRUE. if IO for CFU diagnostics
+! LIOXFU     : .TRUE. if IO for XFU diagnistics
+! LIOHOU     : .TRUE. if IO for explicit NMI files
+! LIOPIN     : .TRUE. if IO for implicit NMI help arrays
+! LIOGAUX    : .TRUE. if IO for unfitted FULL-POS data
+! LIOGPUA    : .TRUE. if IO for upper air grid-point fields
+! LIOSPEC    : .TRUE. if IO for spectral arrays
+! LIOSPBUF   : .TRUE. if IO for spectral arrays (incremental variational)
+! LIOSSU     : .TRUE. if IO for saving surface fields before post-processing
+! LIOSCF     : .TRUE. if IO for saving CFU fields before post-processing
+! LIOSXF     : .TRUE. if IO for saving XFU fields before post-processing
+! LIOSUA     : .TRUE. if IO for saving dynamical GP fields before post-proc.
+
+! ----- other variables:
+! LNF        : .T. = start, .F. = restart
+! LNOR       : .T. = change of orography
+! LSMSSIG    : .T. = send signals to SMS (ECMWF supervisor)
+! LCRAYPVP   : .T. = running on CRAY PVP system (C90,YMP..)
+! LOPDIS     : .T. = calls OPDIS
+! NSPACE     : memory manager space for the model (NO LONGER USED!!)
+! NTRALO     : changes from 0 to 1 when trajectory is allocated.
+! NCYCLE     : cycle identifier
+! CNMEXP     : name of the experiment
+!              An experiment is identified by its name (16 characters)
+!              and its cycle (typically same experiment but without a bug)
+! CFCLASS    : class for use by FDB
+! CTYPE      : type for use by FDB
+! LBACKG     : ???
+! LMINIM     : ???
+
+!========== MODEL SWITCHES ====================================================
+! Remark: this section containes some dynamical variables which cannot be
+!         put in NAMDYN because they are used in routines called before SUDYN
+!         and sometimes to allocate some arrays.
+
+! ----- physics:
+! LSEPPH    : .TRUE. = physics to be done in separate step
+
+! ----- advection scheme, semi-Lagrangian scheme:
+! LFROG     : .TRUE. = leap-frog (otherwise Matsuno)
+! NTSPL     : time-splits (1 if leap-frog, 2 if Matsuno)
+! LSLAG     : .TRUE. = semi-lagrangian on
+! LTWOTL    : .TRUE. if two-time-level semi-Lagrangian scheme will be used
+! LRDAORG   : .TRUE. if double averaging of orographic terms in SL scheme
+! LRFRIC    : .TRUE. = Rayleigh friction in zonal wind (for p < 9.9hPa)
+! LVENIN    : .T.: non interpolating vertical semi-Lagrangien scheme
+!             .F.: interpolating vertical semi-Lagrangien scheme
+! LCUD      : .F.: high-order horizontal interpolations are 12-points ones
+!                  in the semi-lagrangian scheme.
+!             .T.: high-order horizontal interpolations are CUD-5 ones 
+!                  (Hermite cubic with CUD-5 horizontal derivatives)
+!                  in the semi-lagrangian scheme.
+! LRADVTORO : in the SL scheme, refined computation of the origin point, then
+!             add a residual horizontal advection from 'O' (first position
+!             of the origin point where interpolations are done) to 'ON'
+!             (refined computation of the origin point).
+
+! ----- vertical discretisation, vertical boundaries:
+! LAPRXPK   : way of computing full-levels pressures in primitive equation
+!             hydrostatic model.
+!             .T.: full levels are computed by PK=(PK+1/2 + PK-1/2)*0.5
+!             .F.: full levels are computed by a more complicated formula
+!                  consistent with "alpha" in geopotential formula.
+! LREGETA   : .T.: for the interlayer L, ETA(L)=L/NFLEV
+!             .F.: for the interlayer L, ETA(L)=A(L)/P0+B(L)
+! LRUBC     : .T.: if radiational upper boundary condition
+! LVSLWBC   : .T.: if new formulation of lower boundary condition for vert. div.
+
+! ----- numbering of timesteps:
+! NSTART    : first timestep of model
+! NSTOP     : last timestep of model
+
+! ----- quadrature:
+! NQUAD     : 1 ====> GAUSS, 2 ====> LOBATTO as quadrature
+
+! ----- type of equations:
+! LNHDYN    : .T. if 3-D non-hydrostatic dynamics is active
+! L2DVE     : .T. if 2-D vorticity equation model (internal)
+! L2DGW     : .T. if 2-D linear gravity wave model (internal)
+! L2DSW     : .T. if 2-D shallow-water model (internal)
+
+! ----- way of computing initial state:
+! N2DINI    : 1 initialization for 2D with Haurwitz wave
+!           : 2 initialization for 2D with real fields
+! N3DINI    : 1 initialization for 3D with standard atmosphere
+!             (not available since cycle 12)
+!           : 0 initialization for 3D with real fields
+! LGPOROG   : .T. orography to be initialised from grid-point input
+
+! ----- semi-implicit scheme:
+! LSIDG     : .F.: Semi-implicit-scheme with reduced divergence.
+!             .T.: Semi-implicit scheme with not reduced divergence.
+! LSITRIC   : .T.: if "tridiagonal" solver is used for the vertically
+!             coupled semi-implicit equations
+
+! ----- horizontal diffusion scheme:
+! NOPGMR  : Order of the polynomial approximating (GM)**REXPDHU
+!           in the horizontal diffusion unified scheme.
+
+! ----- control of variables which are transformed in spectral space:
+! LSPRT     : .T.: if R*T/Rd "virtual temperature" as spectral variable
+
+! ----- diagnostics and frequencies:
+! NSPPR     : 0: no spectrum printed in spnorm; only global norms averaged
+!             on the vertical are printed
+!           : 1: no spectrum printed in spnorm; only global norms averaged
+!             on the vertical and global norms on each layer are printed
+!           : 2: both total wavenumber spectrum and zonal wavenumber spectrum
+!             are printed
+! LMDYPP    : .T. = modern dynamical meteorology post-processing active
+! NFRPOS    : frequency of post-processing events (time-steps)
+! NFRISP    : frequency of isp (animation !) events (time-steps)
+! NFRCO     : frequency of coupled fields (time-steps)
+! NFRHIS    : frequency of history write_ups (time-steps)
+! NFRMASSCON: frequency of mass conservation fixup (time-steps)
+! NFRGDI    : frequency of grid-point space diagnostics
+! NFRSDI    : frequency of spectral space diagnostics
+! NFRDHFG   : write-up frequency of global DDH
+! NFRDHFZ   : write-up frequency of zonal DDH
+! NFRDHFD   : write-up frequency of "limited domain" DDH
+! NFRDHP    : write-up frequency of DDH files
+! NPOSTS    : array containing postprocessing steps
+! NPISPS    : array containing isp (animation !) steps
+! NHISTS    : array containing history write-up steps
+! NMASSCONS : array containing mass conservation fixup steps
+! NGDITS    : array containing grid point diagnostics steps
+! NSDITS    : array containing spectral diagnostics steps
+! NDHFGTS   : array containing write out steps for global DDH
+! NDHFZTS   : array containing write out steps for zonal means DDH
+! NDHFDTS   : array containing write out steps for limited areas DDH
+! NDHPTS    : array containing write out steps for DDH
+! Explanation for N[XXX]TS:
+!             1) if N[XXX]TS(0)=0 action if MOD(JSTEP,NFR[XXX])=0
+!             2) if N[XXX]TS(0)>0 N[XXX]TS(0) significant numbers in 
+!                N[XXX]TS are then considered and:
+!                action for JSTEP=N[XXX]TS(.)*NFR[XXX]
+!             3) IF N[XXX]TS(0)<0
+!                action for JSTEP=(N[XXX]TS(.)/DELTAT)*NFR[XXX]
+
+!========== ASSIMILATION SWITCHES =============================================
 
 ! LNOBGON : .F. if eq. .T. no stop if unsuccessful reading of CMA files
-! LSIMUL  : .F. = FOR SUBSURFACE DATA REJECTION AND CHECK ON OROGRAPHIE IN
-!                 OBSERVATION SIMULATION. (DON'T MIX WITH LSIMOB!)
-! LCANARI : .T. = TERM TO CONTROL FRENCH OI
-! LCASIG  : .T. = INTERPOLATION OF THE MODEL ERRORS (FRENCH OI)
-! LGUESS  : .T. = TERM OF FIRST GUESS INCLUDED
-! LCVROSS : .T. = RESTRICT CONTRIBUTIONS TO GRADIENT TO THAT
-!                 OF ROSSBY MODES
-! LOBS    : .T. = TERM OF OBSERVATIONS INCLUDED
-! LSIMOB  : .T. = IF SIMULATED OBSERVATIONS
-! LOBSC1  : .T. = TERM OF OBSERVATIONS INCLUDED IN CONFIGURATION 1
-! LSCREEN : .T. = OBSERVATION SCREENING FOR VAR. ASS.
-! LOBSREF : .T. = COMPARISON TO OBS. FOR THE TRAJECTORY (NCONF=131)
-! LOBSIO  : .T. = IF I/O SCHEME FOR OBS.
-! LADJORO : .T. = IF INCREMENTS ARE INITIALISED (INCREMENTAL APPROACH ONLY).
-! LTRAJ   : .T. = IF TRAJECTORY IS SAVED ON FILE (FOR/IN ANOTHER JOB)
-! LTRAJGG : .T. = IF GRID-POINT TRAJECTORY IS NOT WRITTEN BUT TAKEN FROM SUGRIDF
-!*    Definition of the control variable of a variational job.
-
-! NCNTVAR= 1 ===> CONTROL VARIABLES ARE MODEL VARIABLES
-!        = 2 ===> CONTROL VARIABLES ARE NORMALIZED DEPARTURES OF
-!                 MODEL VARIABLES FROM THE BACKGROUND FIELD
-!        = 3 ===> ..........
-
-! NDISPL  : to print only once the mem. mapping in SUALLT
-! LOLDPP  : .T. use "old" p.p. of T,Q,U&V
-! NSTEPINI: initial step in hours for the initial conditions
+! LSIMUL  : .F. = for subsurface data rejection and check on orography in
+!                 observation simulation (don't mix with LSIMOB!)
+! LCANARI : .T. = term to control French OI
+! LCASIG  : .T. = interpolation of the model errors (French OI)
+! LGUESS  : .T. = term of first guess included
+! LCVROSS : .T. = restrict contributions to gradient to that of Rossby modes
+! LOBS    : .T. = term of observations included
+! LSIMOB  : .T. = if simulated observations
+! LOBSC1  : .T. = term of observations included in configuration 1
+! LSCREEN : .T. = observation screening for variational assimilation
+! LOBSREF : .T. = comparison to observation for the trajectory (NCONF=131)
+! LOBSIO  : .T. = if I/O scheme for observation
+! LADJORO : .T. = if increments are initialised (incremental approach only)
+! LTRAJ   : .T. = f trajectory is saved on file (for/in another job)
+! LTRAJGG : .T. = if grid-point trajectory is not written but taken from SUGRIDF
+! NCNTVAR : Definition of the control variable of a variational job.
+!           = 1 ===> control variables are model variables
+!           = 2 ===> control variables are normalized departures of
+!                    model variables from the background field
+!           = 3 ===> ..........
+! NDISPL  : To print only once the memory mapping in SUALLT
+! LOLDPP  : .T. use "old" p.p. of T,Q,U and V
+! NSTEPINI: Initial step in hours for the initial conditions
 !           at the beginning of 4D-Var trajectory (usually 3 hours).
 !           It is used to update the step while saving the FCs along
 !           the first trajectory.
 
-!========== ALADIN SWITCHES ============================
+!========== ALADIN SWITCHES ===================================================
 
 ! LELAM   : .T. = limited area model with coupling or fully biperiodic
 !                 model (torus)
 !           .F. = global model (sphere)
-
 ! LRPLANE : .T. = plane cartesian geometry
-
 !           .F. = spherical geometry
+! LBLEND  : .T. = ALADIN with spectral blending
+! NI0     : Low edge total wavenumber for spectral blending in ALADIN
+! NI1     : High edge total wavenumber for spectral blending in ALADIN
 
-
-! LBLEND:   .T. = ALADIN with spectral blending
-! NI0   :       = low edge total wavenumber for spectral blending in ALADIN
-! NI1   :       = high edge total wavenumber for spectral blending in ALADIN
-!========== DISTRIBUTED MEMORY SWITCHES ======================
+!========== DISTRIBUTED MEMORY SWITCHES =======================================
 
 ! LMESSP  : .T. = distributed memory message passing version used
 !           .F. = shared memory (macro tasked) version used
-! NMESSP  : 1 if LMESSP=.T.     0 if LMESSP=.F.
+! NMESSP  : 1 if LMESSP=.T.; 0 if LMESSP=.F.
 ! NPROC   : Total number of processors requested for this run
-!DOC NPRGPNS       Number of processors used during grid-point phase in North-South direction
-!DOC               (previously known as NPROCA)
-!DOC NPRGPEW       Number of processors used during grid-point phase in East-West direction
-!DOC               (previously known as NPROCB)
-!DOC NPRTRNS       Number of processors used during transform phase in North-South direction
-!DOC               (previously the same as NPROCA and now implemented such that NPRTRNS=NPTRW)
-!DOC NPRTRM        Number of processors used during spectral computations in meridional wave direction
-!DOC               (previously the same as NPROCA and now implemented such that NPRTRM=NPTRW)
-!DOC NPRTRN        Number of processors used during spectral computations in total wave direction
-!DOC               (previously the same as NPROCA and now implemented such that NPRTRN=NPTRV)
-!DOC NPRTRW        Number of processors used during transform phase in wave space
-!DOC               (previously the same as NPROCA)
-!DOC NPRTRV        Number of processors used during transform phase in vertical direction
-!DOC               (previously known as NPROCB)
-!DOC NPROCK        Number of processors to be used simultaneously
-!DOC               to execute NUMKF Kalman filter forecasts.
+! NPRGPNS : Number of processors used during grid-point phase in North-South
+!           direction (previously known as NPROCA)
+! NPRGPEW : Number of processors used during grid-point phase in East-West
+!           direction (previously known as NPROCB)
+! NPRTRNS : Number of processors used during transform phase in North-South
+!           direction (previously the same as NPROCA and now implemented
+!           such that NPRTRNS=NPTRW)
+! NPRTRM  : Number of processors used during spectral computations in
+!           meridional wave direction (previously the same as NPROCA
+!           and now implemented such that NPRTRM=NPTRW)
+! NPRTRN  : Number of processors used during spectral computations in total
+!           wave direction (previously the same as NPROCA and now implemented
+!           such that NPRTRN=NPTRV)
+! NPRTRW  : Number of processors used during transform phase in wave space
+!           (previously the same as NPROCA)
+! NPRTRV  : Number of processors used during transform phase in vertical
+!           direction (previously known as NPROCB)
+! NPROCK  : Number of processors to be used simultaneously
+!           to execute NUMKF Kalman filter forecasts.
 ! NPROCNPH: Number of processors used in recursive transposition (default=1)
+! LOUTPUT : .T. = diagnostic output requested on this PE
 ! NOUTPUT : 0 = No diagnostic output
 !           1 = Only diagnostic output from PE1 ( default )
 !           2 = Diagnostic output from all PEs into separate files
-! NINSTR1 : number of time steps instrumented
-! NINSTR2 : number of time steps instrumented
+! NINSTR1 : Number of time steps instrumented
+! NINSTR2 : Number of time steps instrumented
 ! LFAST   : .T. fastest possible run time (possibly at expense of extra memory)
 ! LREFOUT : .T. compare to reference run
 ! LREFGEN : .T. to generate reference file
-! LGPOROG : .T. orography to be initialised from grid-point input
+! LMPDIAG : .T. = extensive message passing diagnostic output requested
 
-!======== HORIZONTAL DIFFUSION =========================================
+!==============================================================================
 
-! NOPGMR: ORDER OF POLYNOMIAL APPROXIMATING (M**REXPDHU) IN UNIFIED
-!         HORIZONTAL DIFFUSION SCHEME.
-
+! * Parameters:
 INTEGER_M, PARAMETER :: JPNPST=240
-INTEGER_M :: NPOSTS(0:JPNPST)
-INTEGER_M :: NHISTS(0:JPNPST)
-INTEGER_M :: NPISPS(0:JPNPST)
-INTEGER_M :: NGDITS(0:JPNPST)
-INTEGER_M :: NSDITS(0:JPNPST)
-INTEGER_M :: NDHFGTS(0:JPNPST)
-INTEGER_M :: NDHFZTS(0:JPNPST)
-INTEGER_M :: NDHFDTS(0:JPNPST)
-INTEGER_M :: NDHPTS(0:JPNPST)
-INTEGER_M :: NMASSCONS(0:JPNPST)
-CHARACTER*16 CNMEXP
-CHARACTER*6 CFPNCF
-CHARACTER*2 CFCLASS
-CHARACTER*2 CTYPE
-CHARACTER*120 CNPPATH
-CHARACTER*120 CFDIRLST
-CHARACTER*120 CNDISPP
-INTEGER_M :: NFRPLT
+
+! * Technical switches:
 INTEGER_M :: NCONF
-INTEGER_M :: NTASKS
-INTEGER_M :: NSPACE
-INTEGER_M :: NTRALO
-INTEGER_M :: NCYCLE=191
-INTEGER_M :: NFFTCR
-INTEGER_M :: NSTART
-INTEGER_M :: NSTOP
-INTEGER_M :: NTSPL
-INTEGER_M :: NQUAD
-INTEGER_M :: N2DINI
-INTEGER_M :: NSPPR
-INTEGER_M :: NFRPOS
-INTEGER_M :: NFRISP
-INTEGER_M :: NFRHIS
-INTEGER_M :: N3DINI
-INTEGER_M :: NFRGDI
-INTEGER_M :: NFRSDI
-INTEGER_M :: NCNTVAR
-INTEGER_M :: NFRDHFG
-INTEGER_M :: NFRDHFZ
-INTEGER_M :: NFRDHFD
-INTEGER_M :: NFRDHP
-INTEGER_M :: NDISPL
-INTEGER_M :: NFRCO
-INTEGER_M :: NOPGMR
-INTEGER_M :: NPROC
-INTEGER_M :: NOUTPUT
-INTEGER_M :: NINSTR1
-INTEGER_M :: NINSTR2
-INTEGER_M :: NMESSP
-INTEGER_M :: NPROCNPH
-INTEGER_M :: NPRINTLEV
-INTEGER_M :: NI0
-INTEGER_M :: NI1
-INTEGER_M :: NFRMASSCON
-INTEGER_M :: NPRGPNS
-INTEGER_M :: NPRGPEW
-INTEGER_M :: NPRTRW
-INTEGER_M :: NPRTRNS
-INTEGER_M :: NPRTRM
-INTEGER_M :: NPRTRN
-INTEGER_M :: NPRTRV
-INTEGER_M :: NPROCK
-INTEGER_M :: NSTEPINI
-LOGICAL LCRAYPVP
 LOGICAL LMLTSK
-LOGICAL LNF
-LOGICAL LNOR
-LOGICAL LFDBOP
+INTEGER_M :: NTASKS
 LOGICAL LMPLOT
+INTEGER_M :: NFRPLT
+LOGICAL LALLOPR
+INTEGER_M :: NPRINTLEV
+LOGICAL LFDBOP
 LOGICAL LGRBOP
+LOGICAL LFBDAP
+LOGICAL LCOORD
+LOGICAL LARPEGEF
+LOGICAL LAGHIS
+CHARACTER*120 CNDISPP
+LOGICAL LFPOS
+CHARACTER*6 CFPNCF
+LOGICAL LFPART2
+CHARACTER*120 CFDIRLST
+CHARACTER*120 CNPPATH
+INTEGER_M :: NFFTCR
+LOGICAL LNEWFFT
+LOGICAL LRETC
+LOGICAL LRETCFOU
+LOGICAL LWRTC
+LOGICAL LWRTCFOU
+LOGICAL LRFOUTCNORM(4)
+LOGICAL LRGPTCNORM(3)
 LOGICAL LIOLPOL
 LOGICAL LIOFOU1
+LOGICAL LIOFOU15
 LOGICAL LIOFOU2
 LOGICAL LIOTMDT
 LOGICAL LIODTND
-LOGICAL LIOFOU15
 LOGICAL LIOGPP
 LOGICAL LIOGP5
 LOGICAL LIOCFU
 LOGICAL LIOXFU
 LOGICAL LIOHOU
 LOGICAL LIOPIN
-LOGICAL LIOGPUA
-LOGICAL LCOORD
-LOGICAL LARPEGEF
-LOGICAL LSMSSIG
-LOGICAL LSEPPH
-LOGICAL LFROG
-LOGICAL LSLAG
-LOGICAL LAPRXPK
-LOGICAL LTWOTL
-LOGICAL LFPOS
-LOGICAL LAGHIS
-LOGICAL LFPART2
 LOGICAL LIOGAUX
-LOGICAL LOPDIS
-LOGICAL LVENIN
-LOGICAL LREGETA
-LOGICAL LSPRT
-LOGICAL LNHDYN
-LOGICAL LCANARI
-LOGICAL LCASIG
-LOGICAL LRUBC
-LOGICAL LOLDPP
-LOGICAL LADJORO
-LOGICAL LTRAJ
-LOGICAL LTRAJGG
-LOGICAL LGUESS
-LOGICAL LCVROSS
-LOGICAL LOBS
-LOGICAL LOBSC1
-LOGICAL LOBSREF
-LOGICAL LOBSIO
-LOGICAL LSIMOB
-LOGICAL LSIMUL
-LOGICAL LMDYPP
-LOGICAL LELAM
-LOGICAL LRPLANE
-LOGICAL LFBDAP
-LOGICAL LSIDG
-LOGICAL LCUD
-LOGICAL LMESSP
+LOGICAL LIOGPUA
 LOGICAL LIOSPEC
 LOGICAL LIOSPBUF
-LOGICAL L2DVE
-LOGICAL L2DGW
-LOGICAL L2DSW
-LOGICAL LBACKG
-LOGICAL LMINIM
-LOGICAL LSCREEN
-LOGICAL LOUTPUT
-LOGICAL LREFOUT
 LOGICAL LIOSSU
 LOGICAL LIOSCF
 LOGICAL LIOSXF
 LOGICAL LIOSUA
-LOGICAL LGPOROG
+LOGICAL LNF
+LOGICAL LNOR
+LOGICAL LSMSSIG
+LOGICAL LCRAYPVP
+LOGICAL LOPDIS
+INTEGER_M :: NSPACE
+INTEGER_M :: NTRALO
+INTEGER_M :: NCYCLE=191
+CHARACTER*16 CNMEXP
+CHARACTER*2 CFCLASS
+CHARACTER*2 CTYPE
+LOGICAL LBACKG
+LOGICAL LMINIM
+
+! * Model switches:
+LOGICAL LSEPPH
+LOGICAL LFROG
+INTEGER_M :: NTSPL
+LOGICAL LSLAG
+LOGICAL LTWOTL
+LOGICAL LRDAORG
 LOGICAL LRFRIC
-LOGICAL LMPDIAG
-LOGICAL LALLOPR
-LOGICAL LSITRIC
-LOGICAL LNOBGON
-LOGICAL LBLEND
-LOGICAL LRETC
-LOGICAL LWRTC
+LOGICAL LVENIN
+LOGICAL LCUD
+LOGICAL LRADVTORO
+LOGICAL LAPRXPK
+LOGICAL LREGETA
+LOGICAL LRUBC
 LOGICAL LVSLWBC
-LOGICAL LREFGEN
-LOGICAL LNEWFFT
+INTEGER_M :: NSTART
+INTEGER_M :: NSTOP
+INTEGER_M :: NQUAD
+LOGICAL LNHDYN
+LOGICAL L2DVE
+LOGICAL L2DGW
+LOGICAL L2DSW
+INTEGER_M :: N2DINI
+INTEGER_M :: N3DINI
+LOGICAL LGPOROG
+LOGICAL LSIDG
+LOGICAL LSITRIC
+INTEGER_M :: NOPGMR
+LOGICAL LSPRT
+INTEGER_M :: NSPPR
+LOGICAL LMDYPP
+INTEGER_M :: NFRPOS
+INTEGER_M :: NFRISP
+INTEGER_M :: NFRCO
+INTEGER_M :: NFRHIS
+INTEGER_M :: NFRMASSCON
+INTEGER_M :: NFRGDI
+INTEGER_M :: NFRSDI
+INTEGER_M :: NFRDHFG
+INTEGER_M :: NFRDHFZ
+INTEGER_M :: NFRDHFD
+INTEGER_M :: NFRDHP
+INTEGER_M :: NPOSTS(0:JPNPST)
+INTEGER_M :: NPISPS(0:JPNPST)
+INTEGER_M :: NHISTS(0:JPNPST)
+INTEGER_M :: NMASSCONS(0:JPNPST)
+INTEGER_M :: NGDITS(0:JPNPST)
+INTEGER_M :: NSDITS(0:JPNPST)
+INTEGER_M :: NDHFGTS(0:JPNPST)
+INTEGER_M :: NDHFZTS(0:JPNPST)
+INTEGER_M :: NDHFDTS(0:JPNPST)
+INTEGER_M :: NDHPTS(0:JPNPST)
+
+! * Assimilation:
+LOGICAL LNOBGON
+LOGICAL LSIMUL
+LOGICAL LCANARI
+LOGICAL LCASIG
+LOGICAL LGUESS
+LOGICAL LCVROSS
+LOGICAL LOBS
+LOGICAL LSIMOB
+LOGICAL LOBSC1
+LOGICAL LSCREEN
+LOGICAL LOBSREF
+LOGICAL LOBSIO
+LOGICAL LADJORO
+LOGICAL LTRAJ
+LOGICAL LTRAJGG
+INTEGER_M :: NCNTVAR
+INTEGER_M :: NDISPL
+LOGICAL LOLDPP
+INTEGER_M :: NSTEPINI
+
+! * ALADIN:
+LOGICAL LELAM
+LOGICAL LRPLANE
+LOGICAL LBLEND
+INTEGER_M :: NI0
+INTEGER_M :: NI1
+
+! * Distributed memory:
+LOGICAL LMESSP
+INTEGER_M :: NMESSP
+INTEGER_M :: NPROC
+INTEGER_M :: NPRGPNS
+INTEGER_M :: NPRGPEW
+INTEGER_M :: NPRTRNS
+INTEGER_M :: NPRTRM
+INTEGER_M :: NPRTRN
+INTEGER_M :: NPRTRW
+INTEGER_M :: NPRTRV
+INTEGER_M :: NPROCK
+INTEGER_M :: NPROCNPH
+LOGICAL LOUTPUT
+INTEGER_M :: NOUTPUT
+INTEGER_M :: NINSTR1
+INTEGER_M :: NINSTR2
 LOGICAL LFAST
+LOGICAL LREFOUT
+LOGICAL LREFGEN
+LOGICAL LMPDIAG
 
 !     ------------------------------------------------------------------
 END MODULE YOMCT0

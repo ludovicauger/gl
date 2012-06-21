@@ -53,7 +53,7 @@ USE YOMFPEZO , ONLY : NFPEG
 !        940408 ORIGINAL
 !        9503   K.YESSAD    - Remove useless LCUD in dummy arguments of SUNMEN.
 !        9607   P.Le Moigne - Computation of NFPMAX and NMFPMAX protected.
-!        9702   R.ElKhatib,V.Casse - Rotation of winds + split into SUFPG1 
+!        9702   R.ElKhatib,V.Casse - Rotation of winds + split into SUFPG1
 !               and SUFPG2
 !        9703   K. YESSAD: parallelisation of FULL-POS.
 !        971024 C. Fischer - add DM computation of NUMPROCFP for Aladin
@@ -99,7 +99,7 @@ CALL SUFPG1(IFPRGP,LLSAME,LFPEZO)
 IF (LFPOS.AND.IFPRGP > 0) THEN
 
 
-!*       2. GLOBAL COORDINATES, MAP FACTOR AND RELATIVE COMPASS 
+!*       2. GLOBAL COORDINATES, MAP FACTOR AND RELATIVE COMPASS
 !           ---------------------------------------------------
 
   ALLOCATE(ZFPLA(IFPRGP))
@@ -109,9 +109,8 @@ IF (LFPOS.AND.IFPRGP > 0) THEN
   ALLOCATE(ZFPNORY(IFPRGP))
   CALL SUFPG2(IFPRGP,LLSAME,LFPOSHOR,ZFPLA,ZFPLO,ZFPGM,ZFPNORX,ZFPNORY)
 
-!       Use fullpos-shaped buffer for interpolations, biperiodicisations 
-!       or sampling :
-  LFPOSBUF=LFPOSHOR.OR.LFPEZO.OR.(.NOT.LLSAME)
+!       Use model-shaped buffer if input grid and output grid are exactly identical :
+  LFPOSBUF=(.NOT.LLSAME).OR.(LFPEZO.OR.NDOMFP == 0)
 
 !*       3. SELECT POINTS INSIDE THE GLOBAL MODEL DOMAIN & GLOBAL DIMENSIONS
 !           ----------------------------------------------------------------

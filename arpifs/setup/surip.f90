@@ -5,11 +5,12 @@ SUBROUTINE SURIP(KULOUT)
 
 USE YOMARG   , ONLY : NARGS    ,NUDATE   ,NUSSSS
 USE YOMLUN   , ONLY : NULNAM
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS   ,&
+USE YOMRIP   , ONLY : NINDAT    ,NSSSSS   ,NSTADD   ,NSTASS   ,&
             &RTIMST   ,RSTATI   ,RTIMTR   ,RHGMT    ,REQTIM   ,&
             &RSOVR    ,RDEASO   ,RDECLI   ,RWSOVR   ,RIP0     ,&
             &RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR   ,RDTSA    ,&
-            &RDTSA2   ,RDTS62   ,RDTS22   ,RTDT
+            &RDTSA2   ,RDTS62   ,RDTS22   ,RTDT     ,&
+            &RDECLU   ,RTMOLT   ,RIP0LU   ,RCODECLU ,RSIDECLU,RCOVSRLU,RSIVSRLU
 USE YOMCST   , ONLY : RDAY
 USE YOMCT0   , ONLY : LFPART2
 USE YOMCT0B  , ONLY : LECMWF
@@ -57,6 +58,7 @@ USE YOMCT0B  , ONLY : LECMWF
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !        Modified by R. El Khatib  :93-05-06 Set-up through command line
 !        Modified : 95-11-16 Ryad El Khatib (Fullpos LFPART2 without arguments)
+!        Modified : 99-04-19 J.M. Piriou (Moon radiation).
 !     ------------------------------------------------------------------
 #endif
 
@@ -118,6 +120,14 @@ RCODEC=_ZERO_
 RSIDEC=_ZERO_
 RCOVSR=_ZERO_
 RSIVSR=_ZERO_
+
+RDECLU=_ZERO_
+RTMOLT=_ZERO_
+RIP0LU=_ZERO_
+RCODECLU=_ZERO_
+RSIDECLU=_ZERO_
+RCOVSRLU=_ZERO_
+RSIVSRLU=_ZERO_
 
 RDTSA=_ZERO_
 RDTSA2=_ZERO_

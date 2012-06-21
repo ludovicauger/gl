@@ -77,7 +77,7 @@ USE YEMFPG   , ONLY : NFPLOC
 !     --------------
 !        ORIGINAL : 94-04-08
 !        Modified : 95-02-28 G. Radnoti ( aladin case+biperiodicization)
-!        Modified : 95-12-28 R. El Khatib ( mean value instead of 
+!        Modified : 95-12-28 R. El Khatib ( mean value instead of
 !                   biperiodicization for gridpoint fields)
 !        Modified : 96-02-07 R. El Khatib (no packing in intermediate file)
 !        Modified : 97-06-09 R. El Khatib (update file only if new one)
@@ -122,7 +122,7 @@ INTEGER_M :: IAUX3, IBF, ICHUNKS, ID, IEF, IFIELDST, IFIELM,&
              &IFLD, IFLDSCH, IFPCOD, IFPGRIB, IFPLEV, IINC, &
              &ILEN, ILEV, ILVMX, INBARI, INBARP, INBIT, &
              &INF, INIMES, IP, IREP, ISEC, ISPA2, ISPA3, &
-             &ISTEP, IUNTIN, J, JCH, JD, JF, JFLD, JLOC
+             &ISTEP, IUNTIN, JCH, JD, JF, JFLD, JLOC
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCFU, LLDYN, LLEXIST, LLPAR, LLPHY, LLUPPER, LLXFU
@@ -342,21 +342,8 @@ IDATEF(11) = 0
 
 DO JD=1,NFPDOM
   IF (IREC(JD) > 0) THEN
-    IF (LLOLD(JD)) THEN
-!           Test the existing date
-      CALL FADIES(IREP,IULFP(JD),IDATEF0)
-      DO J=1,11
-        IF (IDATEF0(J) /= IDATEF(J)) THEN
-          WRITE(NULOUT,*) 'DATES ARE DIFFERENT !!'
-          WRITE(NULOUT,*) 'DATE IN FILE  : ',IDATEF0
-          WRITE(NULOUT,*) 'DATE COMPUTED : ',IDATEF
-          CALL ABOR1(' WRHFPSM : ERROR IN DATE')
-        ENDIF
-      ENDDO
-    ELSE
 !           Write the date
-      CALL FANDAR(IREP,IULFP(JD),IDATEF)
-    ENDIF
+    CALL FANDAR(IREP,IULFP(JD),IDATEF)
   ENDIF
 ENDDO
 
@@ -370,7 +357,7 @@ ENDDO
 
 IF (LFPNORM) THEN
   WRITE(NULOUT,FMT='(''FULL-POS NORMS'')')
-  WRITE(NULOUT,FMT='(29X,3(6X,A7,9X))') 'AVERAGE','MINIMUM','MAXIMUM'
+  WRITE(NULOUT,FMT='(29X,3(6X,A7,9X))')'AVERAGE','MINIMUM','MAXIMUM'
 ENDIF
 
 !*       4.2 LOOP ON PACKETS OF FIELDS

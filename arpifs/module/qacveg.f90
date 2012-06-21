@@ -47,8 +47,8 @@ SAVE
 ! LSGOBS : activee si l'une des valeurs ci-dessus differe de la reference
 
 ! seuils sur la force du vent a 10m , la duree du jour , les precipitations,
-! ws/wfc
-!   V10MX , MINDJ , SPRECIP , SWFC
+! ws/wfc, evaporation en (mm/jour), presence de glace
+!   V10MX , MINDJ , SPRECIP , SWFC  , SEVAP, SICE
 
 ! cles et coefficients de reglage
 !     LIMVEG : activation de la limitation a wp > veg*wwilt
@@ -125,5 +125,7 @@ REAL_B :: RCLIMWS
 REAL_B :: RCLIMWP
 REAL_B :: RCLIMN
 REAL_B :: RCLIMV
+REAL_B :: SEVAP
+REAL_B :: SICE
 !****--------------------------------------------------------------------------
 END MODULE QACVEG

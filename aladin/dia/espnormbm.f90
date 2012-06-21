@@ -1,7 +1,9 @@
-      SUBROUTINE ESPNORMBM(PX,PSM,KLEV,PMET,KFLEV,KFLSUR)
+SUBROUTINE ESPNORMBM(PX,PSM,KLEV,PMET,KFLEV,KFLSUR)
 
-      USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NSPEC2
-      USE YOMMUL   , ONLY : M
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NSPEC2
+USE YOMMUL   , ONLY : M
 
 #ifdef DOC
 
@@ -51,28 +53,45 @@
 !                   98-06-26 P.Neytchev  Updating the call of ESPNORMB
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      REAL PX(KFLSUR,NSPEC2)
-      REAL PSM(KFLEV,0:NMSMAX)
-      REAL PMET(0:NSMAX)
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KFLSUR
+INTEGER_M :: KLEV
+
+
+REAL_B :: PX(KFLSUR,NSPEC2)
+REAL_B :: PSM(KFLEV,0:NMSMAX)
+REAL_B :: PMET(0:NSMAX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICOUNT, ILEV
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    CALL ESPNORMB.
 !              -------------
 
-      PSM=0.
- 100  CONTINUE
-      ICOUNT   =INCINT(M,1)
-      IF(ICOUNT.LE.NMSMAX) THEN
-        DO ILEV=1,KLEV
+PSM=_ZERO_
+100 CONTINUE
+ICOUNT   =INCINT(M,1)
+IF(ICOUNT <= NMSMAX) THEN
+  DO ILEV=1,KLEV
 !         CALL ESPNORMB(PX,ICOUNT,ILEV,PSM,PMET,KFLEV,KFLSUR)
-          CALL ESPNORMB(PX,ILEV,PSM,PMET,KFLEV,KFLSUR)
-        ENDDO
-        GO TO 100
-      ENDIF
+    CALL ESPNORMB(PX,ILEV,PSM,PMET,KFLEV,KFLSUR)
+  ENDDO
+  GO TO 100
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPNORMBM
+RETURN
+END SUBROUTINE ESPNORMBM

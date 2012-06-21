@@ -1,35 +1,36 @@
-SUBROUTINE PPOBSN(CDPAR,KSET,PALTI,POROG,&
+SUBROUTINE PPOBSN(KDLEN,CDPAR,KSET,PALTI,POROG,&
                   &PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,&
                   &PUPP,PVPP,PTPP,PHPP,PTSPP)
 !****-------------------------------------------------------------------
-!**** DK PPOBSN : CANARI SURFACE POST-PROCESSING FOR SNOW 
-!****    ------
-!****  AUTHOR :      B. URBAN 97-02-20
+!****   PPOBSN : CANARI SURFACE POST-PROCESSING FOR SNOW
+!****   ------
+!****   AUTHOR :      B. URBAN 97-02-20
 !****-------------------------------------------------------------------
 !***  PURPOSE : FIND OUT AN EQUIVALENT MODEL PARAMETER FOR A GIVEN OBSER
 !***  -------
 !**   INTERFACE
 !**   ---------
-!**   CALL PPOBSN(CDPAR,KSET,PALTI,POROG,
-!**  s            PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,
-!**  s            PUPP,PVPP,PTPP,PHPP,PTSPP)
+!**   CALL PPOBSN(KDLEN,CDPAR,KSET,PALTI,POROG,
+!**  &            PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,
+!**  &            PUPP,PVPP,PTPP,PHPP,PTSPP)
 
-!     WHERE CDPAR   : PARAMETER FOR POST-PROCESSING
-!           KSET    : OBS. SET NUMBER
-!           PALTI   : OBS. ALTITUDE
-!           POROG   : MODEL OROGRAPHY
-!           PRESH5  : HALF LEVEL PRESSURES
-!           PRESF5  : FULL LEVEL PRESSURES
-!           PUF5    : U AT MODEL FULL LEVELS
-!           PVF5    : V AT MODEL FULL LEVELS
-!           PTF5    : T AT MODEL FULL LEVELS
-!           PQF5    : Q AT MODEL FULL LEVELS
-!           PUPP    : U (POST-PROCESSED)
-!           PVPP    : V        "
-!           PTPP    : T        "
-!           PTSPP   : TS       "
-!           PHPP    : for snow height, snow
-!                     precipitation and rain precipitation
+!     WHERE KDLEN  : FIRST DIMENSION OF THE MODEL ARRAYS
+!           CDPAR  : PARAMETER FOR POST-PROCESSING
+!           KSET   : OBS. SET NUMBER
+!           PALTI  : OBS. ALTITUDE
+!           POROG  : MODEL OROGRAPHY
+!           PRESH5 : HALF LEVEL PRESSURES
+!           PRESF5 : FULL LEVEL PRESSURES
+!           PUF5   : U AT MODEL FULL LEVELS
+!           PVF5   : V AT MODEL FULL LEVELS
+!           PTF5   : T AT MODEL FULL LEVELS
+!           PQF5   : Q AT MODEL FULL LEVELS
+!           PUPP   : U (POST-PROCESSED)
+!           PVPP   : V        "
+!           PTPP   : T        "
+!           PTSPP  : TS       "
+!           PHPP   : for snow height, snow
+!                    precipitation and rain precipitation
 
 !     PPOBSN IS CALLED FOR SYNOP FROM SURFACEO
 
@@ -45,7 +46,6 @@ SUBROUTINE PPOBSN(CDPAR,KSET,PALTI,POROG,&
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMDIMO  , ONLY : NMXLEN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCST   , ONLY : RG       ,R        ,RD       ,RTT
 USE YOMSTA   , ONLY : RDTDZ1
@@ -62,6 +62,7 @@ IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
+INTEGER_M :: KDLEN
 INTEGER_M :: KSET
 
 
@@ -69,13 +70,13 @@ INTEGER_M :: KSET
 
 CHARACTER*3 CDPAR
 
-REAL_B :: PRESH5  (NMXLEN,0:NFLEVG ),PRESF5  (NMXLEN,  NFLEVG )
-REAL_B :: PUF5    (NMXLEN,0:NFLEVG ),PVF5    (NMXLEN,0:NFLEVG )
-REAL_B :: PTF5    (NMXLEN,0:NFLEVG ),PQF5    (NMXLEN,0:NFLEVG )
-REAL_B :: PUPP    (NMXLEN,  NMXNVO ),PVPP    (NMXLEN,  NMXNVO )
-REAL_B :: PTPP    (NMXLEN,  NMXNVO ),PHPP    (NMXLEN,  NMXNVO )
-REAL_B :: PALTI   (NMXLEN          ),POROG   (NMXLEN          )
-REAL_B :: PTSPP   (NMXLEN,  NMXNVO )
+REAL_B :: PRESH5  (KDLEN,0:NFLEVG ),PRESF5  (KDLEN,  NFLEVG )
+REAL_B :: PUF5    (KDLEN,0:NFLEVG ),PVF5    (KDLEN,0:NFLEVG )
+REAL_B :: PTF5    (KDLEN,0:NFLEVG ),PQF5    (KDLEN,0:NFLEVG )
+REAL_B :: PUPP    (KDLEN,  NMXNVO ),PVPP    (KDLEN,  NMXNVO )
+REAL_B :: PTPP    (KDLEN,  NMXNVO ),PHPP    (KDLEN,  NMXNVO )
+REAL_B :: PALTI   (KDLEN          ),POROG   (KDLEN          )
+REAL_B :: PTSPP   (KDLEN,  NMXNVO )
 
 !     ZSNS    : HAUTEUR DE NEIGE.
 !     ZRRRR   : PRECIPITATIONS LIQUIDES
@@ -83,9 +84,9 @@ REAL_B :: PTSPP   (NMXLEN,  NMXNVO )
 !     ZCCLITS : CLIMATOLOGIE DE TEMPERATURE DE SURFACE
 !     ZCCLISN : CLIMATOLOGIE DE NEIGE
 
-REAL_B :: ZSNS(NMXLEN)
-REAL_B :: ZRRSN(NMXLEN),        ZRRRR(NMXLEN)
-REAL_B :: ZCCLITS(NMXLEN),      ZCCLISN(NMXLEN)
+REAL_B :: ZSNS(KDLEN)
+REAL_B :: ZRRSN(KDLEN),        ZRRRR(KDLEN)
+REAL_B :: ZCCLITS(KDLEN),      ZCCLISN(KDLEN)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IABNOB, ILEN, IPOSM, IST, JROF
@@ -97,7 +98,6 @@ REAL_B :: ZDTDP, ZDTDZ, ZTCLIMA, ZTOBS
 !**---------------------------------------------------------------------
 !**  1.  REMPLISSAGE DES TABLEAUX LOCAUX
 !**      -------------------------------
-!**
 
 IST = 1
 ILEN = MLNSET(KSET)
@@ -114,7 +114,6 @@ ENDDO
 !**---------------------------------------------------------------------
 !**  - 2 - ANALYSE PROPREMENT DITE.
 !**        -----------------------
-!**
 
 DO JROF = IST , ILEN
 
@@ -137,7 +136,7 @@ DO JROF = IST , ILEN
       ZTOBS = PTF5(JROF,NFLEVG)+ ZDTDZ*(PALTI(JROF)-POROG(JROF)/RG)
 
 !  On calcule ici la valeur climatologique de la hauteur de neige au
-!  point d'observation. 
+!  point d'observation.
       ZTCLIMA = ZCCLITS(JROF)+ RDTDZ1*(PALTI(JROF)-POROG(JROF)/RG)
 
       PHPP(JROF,1) = _HALF_ * MAX(_ZERO_, RTT + 3.0_JPRB - ZTCLIMA)&

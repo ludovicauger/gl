@@ -1,4 +1,4 @@
-      SUBROUTINE EREESPAD(KFLSUR,KFLEV,PSPEC,PREEL,LGLOBAL)
+SUBROUTINE EREESPAD(KFLSUR,KFLEV,PSPEC,PREEL,LGLOBAL)
 
 !**** *EREESPAD* -Direct transform to spectral harmonics - adjoint
 
@@ -50,39 +50,56 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,
-     &            NDLSUR   ,NDLSM    ,NMSMAX   ,NSPEC2   ,NDSUR1
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YOMCT0   , ONLY : NFFTCR   ,LMESSP
-      USE YOMGEM   , ONLY : NLOEN    ,NMENG    ,NBDYSZG
-      USE YOMFFT   , ONLY : TRIGS    ,NFAX     ,NFFTW
-      USE YEMFFT   , ONLY : TRIGSE   ,NFAXE
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,&
+            &NDLSUR   ,NDLSM    ,NMSMAX   ,NSPEC2   ,NDSUR1
+USE YEMDIM   , ONLY : NDGLSUR
+USE YOMCT0   , ONLY : NFFTCR   ,LMESSP
+USE YOMGEM   , ONLY : NLOEN    ,NMENG    ,NBDYSZG
+USE YOMFFT   , ONLY : TRIGS    ,NFAX     ,NFFTW
+USE YEMFFT   , ONLY : TRIGSE   ,NFAXE
 
-      REAL PSPEC(KFLSUR,NSPEC2),PREEL(NBDYSZG,KFLEV)
-      REAL ZFFT(NDGLSUR,KFLEV*2)
-      REAL ZWORK(NDLSUR*NFFTW*NFFTCR)
-      REAL ZWORKE(NDGLSUR*NFFTW*NFFTCR)
-      INTEGER IGTAGP(NDGSAG:NDGENG)
 
-      INTERFACE
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KFLSUR
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LGLOBAL
+
+
+
+REAL_B :: PSPEC(KFLSUR,NSPEC2),PREEL(NBDYSZG,KFLEV)
+REAL_B :: ZFFT(NDGLSUR,KFLEV*2)
+REAL_B :: ZWORK(NDLSUR*NFFTW*NFFTCR)
+REAL_B :: ZWORKE(NDGLSUR*NFFTW*NFFTCR)
+INTEGER_M :: IGTAGP(NDGSAG:NDGENG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IGD, IMD, IROF, JFIE, JGL, JM
+
+
+INTERFACE
 #include "eupdspb0ad.h"
 #include "eprfib0ad.h"
-      END INTERFACE
+END INTERFACE
 !     ------------------------------------------------------------------
 !*       0.    Temporary special treatment for DM version
 
-      IF (LMESSP.AND..NOT.LGLOBAL) THEN
-        CALL EREESPEDM(KFLSUR,KFLEV,PSPEC,PREEL)
-        RETURN
-      ENDIF
+IF (LMESSP.AND..NOT.LGLOBAL) THEN
+  CALL EREESPEDM(KFLSUR,KFLEV,PSPEC,PREEL)
+  RETURN
+ENDIF
 
-      IROF=1
-      DO JGL=NDGSAG,NDGENG
-        IGTAGP(JGL)=IROF
-        IROF=IROF+NDLON+NDSUR1
-      ENDDO
+IROF=1
+DO JGL=NDGSAG,NDGENG
+  IGTAGP(JGL)=IROF
+  IROF=IROF+NDLON+NDSUR1
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -94,21 +111,20 @@
 
 
 
-      DO JM=0,NMSMAX
+DO JM=0,NMSMAX
 
-        ZFFT(1:NDGLSUR,1:KFLEV*2)=0.0
+  ZFFT(1:NDGLSUR,1:KFLEV*2)=_ZERO_
 
 
 !*      3.4.  INTERFACE BETWEEN THE WORKING ARRAYS AND THE SPECTRAL ARRAYS
 
 
-        CALL EUPDSPB0AD(JM,1,KFLEV,ZFFT,PSPEC)
+  CALL EUPDSPB0AD(JM,1,KFLEV,ZFFT,PSPEC)
 
 
 !*       3.3   THE TRANSFORM
 
-        CALL FFT99AD(ZFFT,ZWORKE,TRIGSE,NFAXE,1,NDGLSUR
-     &   ,NDGLG,KFLEV*2,-1)
+  CALL FFT99AD(ZFFT,ZWORKE,TRIGSE,NFAXE,1,NDGLSUR,NDGLG,KFLEV*2,-1)
 
 
 
@@ -117,35 +133,35 @@
 
 !     IMD=2*IM1,BECAUSE IN EPRFIB0 THE GRID-POINT ARRAY STARTS AT ZERO
 
-        IMD=2*JM
-        IGD=1
-        CALL EPRFIB0AD(KFLEV,JM,PREEL,ZFFT,IGTAGP)
+  IMD=2*JM
+  IGD=1
+  CALL EPRFIB0AD(KFLEV,JM,PREEL,ZFFT,IGTAGP)
 
 
-      ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
 !     2.    RESET TO 0 OUTSIDE TRUNCATION.
 !     ------------------------------------
 
-      DO JGL=1,NDGLG
-        DO JFIE=1,KFLEV
-          DO JM=2*(NMENG(JGL)+1)+1,NDLSM
-            PREEL(JM+IGTAGP(JGL),JFIE)=0.
-          ENDDO
-        ENDDO
-      ENDDO
+DO JGL=1,NDGLG
+  DO JFIE=1,KFLEV
+    DO JM=2*(NMENG(JGL)+1)+1,NDLSM
+      PREEL(JM+IGTAGP(JGL),JFIE)=_ZERO_
+    ENDDO
+  ENDDO
+ENDDO
 !     ------------------------------------------------------------------
 
 
 !*       1.    DIRECT FOURIER TRANSFORM ZONALLY
 !              ---------------------------------
 
-      DO JGL=1,NDGLG
-        CALL FFT99AD(PREEL(1+IGTAGP(JGL),1),ZWORK,TRIGS(1,JGL),
-     &   NFAX(1,JGL),1,NBDYSZG,NLOEN(JGL),KFLEV,-1)
-      ENDDO
+DO JGL=1,NDGLG
+  CALL FFT99AD(PREEL(1+IGTAGP(JGL),1),ZWORK,TRIGS(1,JGL),&
+   &NFAX(1,JGL),1,NBDYSZG,NLOEN(JGL),KFLEV,-1)
+ENDDO
 !     ------------------------------------------------------------------
-      RETURN
-      END SUBROUTINE EREESPAD
+RETURN
+END SUBROUTINE EREESPAD

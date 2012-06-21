@@ -78,7 +78,7 @@ IF (LECMWF) THEN
 ELSE
   NMAIMU=8
   NMADMU=8
-  NFFTW=640
+  NFFTW=1020
 ENDIF
 
 !     1.3 Allocate FAX and TRIGS to cover local latitude range

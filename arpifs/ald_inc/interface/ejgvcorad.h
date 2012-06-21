@@ -1,5 +1,5 @@
 SUBROUTINE EJGVCORAD(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
-                    &KSPSTA,KSPEND)
+                   &KSPSTA,KSPEND)
 
 !**** *EJGVCORAD*  - TRANSFORMATION OF MODEL FIELDS - ADJOINT
 
@@ -27,10 +27,11 @@ SUBROUTINE EJGVCORAD(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 !     METHOD.
 !     -------
 
+
 !     EXTERNALS.
 !     ----------
-!             *MXVA* = Matrix multiplication
-!                   should be replaced by SGEMV
+!             *MATMUL* = Fortran 90 intrinsic
+!             *MXVA*   = Matrix times vector
 
 !     REFERENCE.
 !     ----------
@@ -40,12 +41,13 @@ SUBROUTINE EJGVCORAD(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 !     AUTHOR.
 !     -------
 
-!        S. ISSARA     *CNRM/GMAP/EXT*  (based on jgvcorad.F)
+!        S. ISSARA  *CNRM/GMAP/EXT*    (based on JGVCORAD)
 
 !     MODIFICATIONS.
 !     --------------
-!     Modified: 97-06-16 G.Gregoric  phasing
-!     Modified: 98-05-04 M.Siroka  : phasing with CY18T1
+!     Original: 97-05-16
+!     Modified: 97-11-13 A. Horanyi: phasing with ARPEGE
+
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -61,12 +63,8 @@ USE YOMMP    , ONLY : MYSETV   ,NPTRSV
 
 IMPLICIT NONE
 
-
-#
 INTEGER_M,INTENT(IN) :: KSPSTA,KSPEND
 REAL_B,INTENT(INOUT) :: PSPVORG(:,:),PSPDIVG(:,:)
 REAL_B,INTENT(INOUT) :: PSPTG(:,:),PSPQG(:,:),PSPSPG(:)
-! === END OF INTERFACE BLOCK ===
+
 END SUBROUTINE EJGVCORAD
-
-

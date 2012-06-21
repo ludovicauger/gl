@@ -1,10 +1,12 @@
-      SUBROUTINE ESPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
+SUBROUTINE ESPAREORD(KFLEV,PSPFILE,PSPBUF,LD_FILE_TO_MODEL)
 
 
-      USE YOMDIM   , ONLY : NSMAX    ,NMSMAX    ,NSEFRE   ,NSPEC2G
-      USE YOMLAP   , ONLY : NSPINDX
-      USE YOMCT0   , ONLY : LMESSP
-      USE YOMMPG   , ONLY : NDIM0G
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSMAX    ,NMSMAX    ,NSEFRE   ,NSPEC2G
+USE YOMLAP   , ONLY : NSPINDX
+USE YOMCT0   , ONLY : LMESSP
+USE YOMMPG   , ONLY : NDIM0G
 
 #ifdef DOC
 
@@ -13,10 +15,9 @@
 
 !     Purpose.
 !     --------
-!           Reorder spectral data structure from file ordering to model ordering 
+!           Reorder spectral data structure from file ordering to model ordering
 !           or vice-versa.
 !           SM : model ordering is the global spectrum ordering used in the model.
-:           DM : model ordering is the ordering suitable for distribution.
 
 !**   Interface.
 !     ----------
@@ -55,60 +56,66 @@
 !        R. El Khatib : 98-02-13 : direct and reverse order ; DM aspect.
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
 
-      LOGICAL, INTENT(IN) :: LD_FILE_TO_MODEL
-      INTEGER, INTENT(IN) :: KFLEV
-      REAL, INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE),PSPBUF(KFLEV,NSPEC2G)
+IMPLICIT NONE
 
-      INTEGER ISNAX(0:NMSMAX),ISMAX(0:NSMAX)
+
+LOGICAL, INTENT(IN) :: LD_FILE_TO_MODEL
+INTEGER_M, INTENT(IN) :: KFLEV
+REAL_B, INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE),PSPBUF(KFLEV,NSPEC2G)
+
+INTEGER_M :: ISNAX(0:NMSMAX),ISMAX(0:NSMAX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFTM, II, ISP, JLEV, JM, JN, JSP
+
 !     ------------------------------------------------------------------
 
-!*       1.   Rearrange spectral data structure 
+!*       1.   Rearrange spectral data structure
 !             ---------------------------------
 
-      IF (LMESSP) THEN
+IF (LMESSP) THEN
 
-        CALL ELLIPS(NSMAX,NMSMAX,ISNAX,ISMAX)
-        DO JLEV=1,KFLEV
-          II=0
-          DO JN=0,NSMAX
-            DO JM=0,ISMAX(JN)
-              IF (LD_FILE_TO_MODEL) THEN
-                DO IFTM=0,3
-                  ISP=NDIM0G(JM)+4*JN+IFTM
-                  II=II+1
-                  PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
-                ENDDO
-              ELSE
-                DO IFTM=0,3
-                  ISP=NDIM0G(JM)+4*JN+IFTM
-                  II=II+1
-                  PSPFILE(JLEV,II)=PSPBUF(JLEV,ISP)
-                ENDDO
-              ENDIF 
-            ENDDO
+  CALL ELLIPS(NSMAX,NMSMAX,ISNAX,ISMAX)
+  DO JLEV=1,KFLEV
+    II=0
+    DO JN=0,NSMAX
+      DO JM=0,ISMAX(JN)
+        IF (LD_FILE_TO_MODEL) THEN
+          DO IFTM=0,3
+            ISP=NDIM0G(JM)+4*JN+IFTM
+            II=II+1
+            PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
           ENDDO
-        ENDDO
+        ELSE
+          DO IFTM=0,3
+            ISP=NDIM0G(JM)+4*JN+IFTM
+            II=II+1
+            PSPFILE(JLEV,II)=PSPBUF(JLEV,ISP)
+          ENDDO
+        ENDIF
+      ENDDO
+    ENDDO
+  ENDDO
 
-      ELSE
+ELSE
 
-        DO JLEV=1,KFLEV
-          IF (LD_FILE_TO_MODEL) THEN
-            DO JSP=1,NSEFRE
-              PSPBUF(JLEV,NSPINDX(JSP))=PSPFILE(JLEV,JSP)
-            ENDDO
-          ELSE
-            DO JSP=1,NSEFRE
-              PSPFILE(JLEV,JSP)=PSPBUF(JLEV,NSPINDX(JSP))
-            ENDDO
-          ENDIF
-        ENDDO
+  DO JLEV=1,KFLEV
+    IF (LD_FILE_TO_MODEL) THEN
+      DO JSP=1,NSEFRE
+        PSPBUF(JLEV,NSPINDX(JSP))=PSPFILE(JLEV,JSP)
+      ENDDO
+    ELSE
+      DO JSP=1,NSEFRE
+        PSPFILE(JLEV,JSP)=PSPBUF(JLEV,NSPINDX(JSP))
+      ENDDO
+    ENDIF
+  ENDDO
 
-      ENDIF
-     
+ENDIF
+
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPAREORD
+RETURN
+END SUBROUTINE ESPAREORD

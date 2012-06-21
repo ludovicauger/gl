@@ -44,14 +44,16 @@ SUBROUTINE SUPHMF(KULOUT)
 !     --------------
 !        Original : 91-06-15
 !        Modified 91-06-10 by A. Lasserre-Bigorry (call to SUTOPH)
+!        Modified 99-03-01 by D. Giard (call to VAL923 for 923 and 927)
 !     ------------------------------------------------------------------
 
 !*       1.    Call routines for specific physics' commons setup.
 !              --------------------------------------------------
 
-
-
 #include "tsmbkind.h"
+
+USE YOMPHY   , ONLY : LSOLV
+
 
 IMPLICIT NONE
 
@@ -64,6 +66,8 @@ CALL SUPHY1(KULOUT)
 CALL SUPHY2(KULOUT)
 CALL SUPHY3(KULOUT)
 CALL SUTOPH(KULOUT)
+
+CALL VAL923(LSOLV)
 
 !     ------------------------------------------------------------------
 

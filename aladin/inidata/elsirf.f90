@@ -1,4 +1,4 @@
-      SUBROUTINE ELSIRF(KFIC,LDFIRST)
+SUBROUTINE ELSIRF(KFIC,LDFIRST)
 
 !**** *ELSIRF* - Read data.
 !     Purpose : Read initial and lateral boundary data from compacted files.
@@ -47,117 +47,139 @@
 !        Modified : anonymous   99-02-11 (for canari, do not read 3D fields)
 !-----------------------------------------------------------------------
 
-      USE YEMOP    , ONLY : CEFNLSH
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,
-     &            SPO3     ,
-     &            SPW      ,SPS      ,SPSPD    ,SPSVD    ,SPSV     ,
-     &            SPSP     ,SPOR
-      USE YEMSP    , ONLY : SPUB     ,SPVB
-      USE YOMPHY   , ONLY : LREASUR
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : NCONF    ,LFPART2  ,LSPRT    ,LFBDAP   ,
-     &            LMESSP
-      USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
-      USE YOMXFU   , ONLY : LXFU     ,LREAXFU
-      USE YOMDIM   , ONLY : LGPUA
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YEMOP    , ONLY : CEFNLSH
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPQ      ,&
+            &SPO3     ,&
+            &SPW      ,SPS      ,SPSPD    ,SPSVD    ,SPSV     ,&
+            &SPSP     ,SPOR
+USE YEMSP    , ONLY : SPUB     ,SPVB
+USE YOMPHY   , ONLY : LREASUR
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NCONF    ,LFPART2  ,LSPRT    ,LFBDAP   ,LMESSP
+USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
+USE YOMXFU   , ONLY : LXFU     ,LREAXFU
+USE YOMDIM   , ONLY : LGPUA
+
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: ISHELL
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIC
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDFIRST
+
+
 
 
 
 !     PROVISIONAL SPECTRAL STATE VARIABLE
-      CHARACTER*3 CLE
-      LOGICAL LLEXIST
+CHARACTER*3 CLE
+LOGICAL LLEXIST
 
-      INTERFACE
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IEFLS, IFILE, IT
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LDINOR, LDSPOR, LLINOR, LLSPOR
+
+
+INTERFACE
 #include "suspec.h"
 #include "sugridf.h"
-      END INTERFACE
+END INTERFACE
 
 !----------------------------------------------------------------------
 
-      INQUIRE(FILE="atcp.alad",EXIST=LLEXIST)
-      IF (LLEXIST) THEN
-         IT=ISHELL("./atcp.alad")
-      ENDIF
+INQUIRE(FILE="atcp.alad",EXIST=LLEXIST)
+IF (LLEXIST) THEN
+  IT=ISHELL("./atcp.alad")
+ENDIF
 
 !*    1. Read the spectral fields :
 !        ------------------------
 
-      IF (LDFIRST) THEN
-        IFILE=0
-      ELSE
-        IFILE=9
-      ENDIF
+IF (LDFIRST) THEN
+  IFILE=0
+ELSE
+  IFILE=9
+ENDIF
 
-      IF (.NOT.(LDFIRST)) THEN
-        IEFLS=KFIC-1
+IF (.NOT.(LDFIRST)) THEN
+  IEFLS=KFIC-1
 !ms
 !ms  special LBC file for incremental DFI (-6h)
 !ms
-        IF ( IEFLS.EQ.-1 ) IEFLS=999
+  IF ( IEFLS == -1 ) IEFLS=999
 !ms
-        WRITE(CLE,'(I3.3)') IEFLS
-        CEFNLSH=CEFNLSH(1:13)//CLE
-      ENDIF
+  WRITE(CLE,'(I3.3)') IEFLS
+  CEFNLSH=CEFNLSH(1:13)//CLE
+ENDIF
 
-      IF (KFIC.NE.8.OR.NCONF.NE.701) THEN
-        IF (LFPART2) THEN
-          IF (LMESSP) THEN
-            CALL SPECFITADM
-          ELSE
-            CALL SPECFITASM
-          ENDIF
-        ENDIF
-        LLINOR=.TRUE.
-        CALL SUSPEC(LDFIRST,0,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,
-     &              SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,
-     &              LLINOR,LLSPOR)
-      ENDIF
+IF (KFIC /= 8.OR.NCONF /= 701) THEN
+  IF (LFPART2) THEN
+    IF (LMESSP) THEN
+      CALL SPECFITADM
+    ELSE
+      CALL SPECFITASM
+    ENDIF
+  ENDIF
+  LLINOR=.TRUE.
+  CALL SUSPEC(LDFIRST,0,SPVOR,SPDIV,SPT,SPQ,SPO3,SPW,SPS,&
+   &SPSPD,SPSVD,SPSV,SPSP,SPOR,SPUB,SPVB,&
+   &LLINOR,LLSPOR)
+ENDIF
 
 !*    2. Read gridpoint fields :
 !        ---------------------
 
-      IF (LREASUR.AND.LDFIRST) THEN
-        CALL SUGRIDF(LDFIRST,KFIC,SPOR,LDINOR,LDSPOR)
-      ENDIF
-      IF (LREACFU.AND.LCUMFU.AND.LDFIRST) THEN
-        IF (LFPART2) THEN
-          CALL SUGRCFU(5)
-        ELSE
-          IF(LFBDAP) THEN
-            CALL SUGRCFU(0)
-          ELSE
-            CALL SUGRCFU(6)
-          ENDIF
-        ENDIF
-      ENDIF
-      IF (LREAXFU.AND.LXFU.AND.LDFIRST) THEN
-        IF (LFPART2) THEN
-          CALL SUGRXFU(5)
-        ELSE
-          IF (LFBDAP) THEN
-            CALL SUGRXFU(0)
-          ELSE
-            CALL SUGRXFU(7)
-          ENDIF
-        ENDIF
-      ENDIF
+IF (LREASUR.AND.LDFIRST) THEN
+  CALL SUGRIDF(LDFIRST,KFIC,SPOR,LDINOR,LDSPOR)
+ENDIF
+IF (LREACFU.AND.LCUMFU.AND.LDFIRST) THEN
+  IF (LFPART2) THEN
+    CALL SUGRCFU(5)
+  ELSE
+    IF(LFBDAP) THEN
+      CALL SUGRCFU(0)
+    ELSE
+      CALL SUGRCFU(6)
+    ENDIF
+  ENDIF
+ENDIF
+IF (LREAXFU.AND.LXFU.AND.LDFIRST) THEN
+  IF (LFPART2) THEN
+    CALL SUGRXFU(5)
+  ELSE
+    IF (LFBDAP) THEN
+      CALL SUGRXFU(0)
+    ELSE
+      CALL SUGRXFU(7)
+    ENDIF
+  ENDIF
+ENDIF
 
 !*    3. Read gridpoint upper air fields
 !        -------------------------------
 
-      IF (LGPUA) THEN
-        CALL SUGRIDU(IFILE)
-      ENDIF
+IF (LGPUA) THEN
+  CALL SUGRIDU(IFILE)
+ENDIF
 
 !*    4. Compute spectral coefficients of 'TV'
 !        -------------------------------------
 
-      IF (LSPRT) THEN
-        call abor1('ELSIRF: LSPRT not yet implemented')
-        CALL ESPECRT
-      ENDIF
+IF (LSPRT) THEN
+  call abor1('ELSIRF: LSPRT not yet implemented')
+  CALL ESPECRT
+ENDIF
 
-      RETURN
-      END SUBROUTINE ELSIRF
+RETURN
+END SUBROUTINE ELSIRF

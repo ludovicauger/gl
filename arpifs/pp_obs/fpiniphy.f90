@@ -15,9 +15,10 @@ USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNSSW    ,&
             &CNAL     ,CNEMIS   ,CNSDOG   ,CNVEG    ,CNACOT   ,&
             &CNDPAT   ,CNIVEG   ,CNRSMIN  ,CNARG    ,CNSAB    ,&
             &CND2     ,CNLAI    ,CNZ0H    ,CNALSN   ,CNSNDE   ,&
-            &CNBSR    ,CNBAAL   ,CNHV     ,CNIC     ,CNFDSW
+            &CNBSR    ,CNBAAL   ,CNHV     ,CNIC     ,CNFDSW   ,&
+            &CNFSSW
 USE YOMFPC   , ONLY : CFPPHY   ,NFPPHY
-USE YOMPHY   , ONLY : LSNV     ,LSOLV    ,LFGEL
+USE YOMPHY   , ONLY : LSNV     ,LSOLV    ,LFGEL    ,LFGELS
 USE YOMDPHY  , ONLY : NVSG     ,NVSO     ,NVRS
 
 #ifdef DOC
@@ -61,6 +62,7 @@ USE YOMDPHY  , ONLY : NVSG     ,NVSO     ,NVRS
 !     --------------
 !        ORIGINAL : 94-04-08
 !        Modified : 96-02-07 R. El Khatib (ISBA Fields in FULL-POS)
+!        Modified : 99-03-15 D. Giard (superficial frozen water)
 !     ------------------------------------------------------------------
 #endif
 
@@ -117,6 +119,8 @@ DO JFLD=1,NFPPHY
    &(.NOT.(LSOLV.AND.NVRS >= 3)))&
    &.OR.(CFPPHY(JFLD) == CNFDSW .AND.&
    &(.NOT.(LSOLV.AND.LFGEL.AND.NVSO >= 3)))&
+   &.OR.(CFPPHY(JFLD) == CNFSSW .AND.&
+   &(.NOT.(LSOLV.AND.LFGELS.AND.NVRS >= 4)))&
    &) THEN
     IERR=IERR+1
     CLMARK=CFPPHY(JFLD)//' IS UNDEFINED !'

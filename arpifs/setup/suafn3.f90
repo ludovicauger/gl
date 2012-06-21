@@ -19,7 +19,7 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
             &CNVEG    ,CNLAN    ,CNACOT   ,CNDPAT   ,CNCLSP   ,&
             &CNCCP    ,CNCLSS   ,CNCCSF   ,CNCUSS   ,CNCVSS   ,&
             &CNCSSH   ,CNCSLH   ,CNCTSP   ,CNCTCC   ,CNCBLD   ,&
-            &CNCSSR   ,CNCSTR   ,CNCTSR   ,CNCTTR   ,CNCCCC   ,&
+            &CNCSSR   ,CNCSMR   ,CNCSTR   ,CNCTSR   ,CNCTTR   ,CNCCCC   ,&
             &CNCHCC   ,CNCMCC   ,CNCLCC   ,CNCUGW   ,CNCVGW   ,&
             &CNCE     ,CNCS     ,CNCLHE   ,CNCLHS   ,CNCC     ,&
             &CNCWS    ,CNCSNS   ,CNCQTO   ,CNCTO3   ,CNCTME   ,&
@@ -35,7 +35,7 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
             &CNXLSP   ,CNXCP    ,CNXLSS   ,CNXCSF   ,CNXSSR   ,&
             &CNXSTR   ,CNXTSR   ,CNXTTR   ,CNXUBL   ,CNXVBL   ,&
             &CNXTBL   ,CNXQBL   ,CNXGBL   ,CNXST    ,CNXDT    ,&
-            &CNXSW    ,CNXDW    ,CNXSNS   ,CNFDSW   ,&
+            &CNXSW    ,CNXDW    ,CNXSNS   ,CNFDSW   ,CNFSSW   ,&
             &MNAM3DS  ,MNAM2DS  ,MNAMPDS  ,&
             &NBZ      ,NBT      ,NBU      ,NBV      ,&
             &NBQ      ,NBR      ,NBS      ,NBVV     ,NBVOR    ,&
@@ -51,7 +51,7 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
             &NBVEG    ,NBLAN    ,NBACOT   ,NBDPAT   ,NBCLSP   ,&
             &NBCCP    ,NBCLSS   ,NBCCSF   ,NBCUSS   ,NBCVSS   ,&
             &NBCSSH   ,NBCSLH   ,NBCTSP   ,NBCTCC   ,NBCBLD   ,&
-            &NBCSSR   ,NBCSTR   ,NBCTSR   ,NBCTTR   ,NBCCCC   ,&
+            &NBCSSR   ,NBCSMR   ,NBCSTR   ,NBCTSR   ,NBCTTR   ,NBCCCC   ,&
             &NBCHCC   ,NBCMCC   ,NBCLCC   ,NBCUGW   ,NBCVGW   ,&
             &NBCE     ,NBCS     ,NBCLHE   ,NBCLHS   ,NBCC     ,&
             &NBCWS    ,NBCSNS   ,NBCQTO   ,NBCTO3   ,NBCTME   ,&
@@ -67,7 +67,7 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
             &NBXLSP   ,NBXCP    ,NBXLSS   ,NBXCSF   ,NBXSSR   ,&
             &NBXSTR   ,NBXTSR   ,NBXTTR   ,NBXUBL   ,NBXVBL   ,&
             &NBXTBL   ,NBXQBL   ,NBXGBL   ,NBXST    ,NBXDT    ,&
-            &NBXSW    ,NBXDW    ,NBXSNS   ,NBFDSW
+            &NBXSW    ,NBXDW    ,NBXSNS   ,NBFDSW   ,NBFSSW
 
 #ifdef DOC
 
@@ -91,7 +91,7 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
 
 !     METHOD.
 !     -------
-!        See documentation about FULL-POS. 
+!        See documentation about FULL-POS.
 
 !     EXTERNALS.
 !     ----------
@@ -107,6 +107,8 @@ USE YOMAFN   , ONLY : CNZ      ,CNT      ,CNU      ,CNV      ,&
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 98-04-08 from SUAFN
+!        D. Giard : 99-03-15 superficial frozen water
+!        1999-04-19, J.M. Piriou: Moon radiation.
 !     ------------------------------------------------------------------
 #endif
 
@@ -271,6 +273,9 @@ WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNDSW  = '',A16,''   NBDSW  = '',I2)')&
  &'Deep soil wetness',CNDSW,NBDSW
 WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNFSSW = '',A16,''   NBFSSW = '',I2)')&
+ &'Frozen superficial soil wetness',CNFSSW,NBFSSW
+WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNFDSW = '',A16,''   NBFDSW = '',I2)')&
  &'Frozen deep soil wetness',CNFDSW,NBFDSW
 WRITE(UNIT=NULOUT,FMT=&
@@ -350,6 +355,9 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNCSSR = '',A16,''   NBCSSR = '',I2)')&
  &'Surface solar radiation',CNCSSR,NBCSSR
+WRITE(UNIT=NULOUT,FMT=&
+ &'(1X,A45,'' : CNCSMR = '',A16,''   NBCSMR = '',I2)')&
+ &'Surface downward moon radiation',CNCSMR,NBCSMR
 WRITE(UNIT=NULOUT,FMT=&
  &'(1X,A45,'' : CNCSTR = '',A16,''   NBCSTR = '',I2)')&
  &'Surface Thermal radiation',CNCSTR,NBCSTR

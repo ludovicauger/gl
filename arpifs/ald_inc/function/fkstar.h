@@ -4,12 +4,11 @@
 
 REAL_B :: FKSTAR
 INTEGER_M :: KN, KM, KNSMAX, KNMSMAX
-INTEGER_M, PARAMETER :: JPKFKSTAR = KIND(FKSTAR)
 
-FKSTAR(KN,KM,KNSMAX,KNMSMAX)=INT(KNSMAX*SQRT((REAL(KN,JPKFKSTAR)&
-                               &/REAL(KNSMAX,JPKFKSTAR))**2 &
-                               &+(REAL(KM,JPKFKSTAR)&
-                               &/REAL(KNMSMAX,JPKFKSTAR))**2)&
+FKSTAR(KN,KM,KNSMAX,KNMSMAX)=INT(KNSMAX*SQRT((REAL(KN,JPRB)&
+                               &/REAL(KNSMAX,JPRB))**2 &
+                               &+(REAL(KM,JPRB)&
+                               &/REAL(KNMSMAX,JPRB))**2)&
                                &+ 0.49_JPRB)
 !     ------------------------------------------------------------------
 

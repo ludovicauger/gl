@@ -1,4 +1,4 @@
-      SUBROUTINE ELSIN(LDNMI,LDDFI)
+SUBROUTINE ELSIN(LDNMI,LDDFI)
 
 !**** *ELSIN* - LAM Initialization
 !     Purpose :  Initialize by NMI or Digital filters
@@ -32,13 +32,23 @@
 !     -------------
 !        Original : 92-07-16
 !        V. Ivanovici : 92-11-13
-!        Modified : 95-06-04  F90-LD 
+!        Modified : 95-06-04  F90-LD
 !        Modified : 97-07-10  Patrick Le Moigne: change call to edfi
 !----------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+
+
+IMPLICIT NONE
+
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDDFI
+LOGICAL LDNMI
+
+
 
 !----------------------------------------------------------------------
 
@@ -47,9 +57,9 @@
 
 
 
-      IF (LDNMI) THEN
-        WRITE(UNIT=NULOUT,FMT='(A)') 'NMI NOT YET IMPLENTED'
-      ENDIF
+IF (LDNMI) THEN
+  WRITE(UNIT=NULOUT,FMT='(A)') 'NMI NOT YET IMPLENTED'
+ENDIF
 !----------------------------------------------------------------------
 
 !*    2. Digital filters initialization call
@@ -57,8 +67,8 @@
 
 
 
-      IF (LDDFI) THEN
-        CALL EDFI
-      ENDIF
-      RETURN
-      END SUBROUTINE ELSIN
+IF (LDDFI) THEN
+  CALL EDFI
+ENDIF
+RETURN
+END SUBROUTINE ELSIN

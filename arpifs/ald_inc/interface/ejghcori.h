@@ -1,5 +1,5 @@
 SUBROUTINE EJGHCORI(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
-                   &KSPSTA,KSPEND,KNVALUE)
+                  &KSPSTA,KSPEND,KNVALUE)
 
 !**** *EJGHCORI*   - DIVISION OF NORMALISED BACKGROUND ERRORS
 !                   IN SPECTRAL SPACE, FOR A GIVEN ZONAL WAVENUMBER,
@@ -13,7 +13,7 @@ SUBROUTINE EJGHCORI(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
 !**   INTERFACE.
 !     ----------
 
-!        *CALL* *EJGHCORI(LDTOUQ,....)*
+!        *CALL* *EJGHCORI(...)*
 
 !        INPUT:
 !               LDTOUQ : .TRUE. The Q field may be modified
@@ -43,14 +43,15 @@ SUBROUTINE EJGHCORI(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
 !     AUTHOR.
 !     -------
 
-!        S. ISSARA         *CNRM/GMAP/EXT*     (based on jghcori.F)
+!        S. ISSARA     *CNRM/GMAP/EXT*  (based on JGHCORI)
+
 
 !     MODIFICATIONS.
 !     --------------
 
-!        ORIGINAL 97-05-20.
-!        Modified:97-06-16 G.Gregoric phasing
-!        Modified:98-05-04 M.Siroka : phasing with CY18T1
+!        ORIGINAL    97-05-20
+!        Modified    97-11-13  A. Horanyi:  Phasing with ARPEGE
+
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -68,7 +69,4 @@ LOGICAL,INTENT(IN) :: LDTOUQ
 INTEGER_M,INTENT(IN) :: KSPSTA,KSPEND,KNVALUE(:)
 REAL_B,INTENT(INOUT) :: PSPVOR(:,:),PSPDIV(:,:)
 REAL_B,INTENT(INOUT) :: PSPT(:,:),PSPQ(:,:),PSPSP(:)
-! === END OF INTERFACE BLOCK ===
 END SUBROUTINE EJGHCORI
-
-

@@ -1,7 +1,7 @@
-      SUBROUTINE EVERDIA(KPROMA,KSTART,KPROF
-     &    ,PUT0,PVT0,PDIVT0,PVVEL,PGPHL,PGPHM
-     &    ,PLNPR,PALPH,PRT0,PKAP
-     &    ,PVERD)
+SUBROUTINE EVERDIA(KPROMA,KSTART,KPROF &
+    &,PUT0,PVT0,PDIVT0,PVVEL,PGPHL,PGPHM &
+    &,PLNPR,PALPH,PRT0,PKAP &
+    &,PVERD)
 
 !**** *EVERDIA* - vertical divergence diagnostics in hydrostatic dynamics
 
@@ -43,46 +43,64 @@
 !             requires to check LVSLWBC
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YOMCT0   , ONLY : LVSLWBC
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMCT0   , ONLY : LVSLWBC
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
+
+
 
 
 !     ------------------------------------------------------------------
 
 !*       0.    ARGUMENTS.
 !              ----------
-      REAL PUT0  (KPROMA,NFLEVG), PVT0  (KPROMA,NFLEVG)
-      REAL PDIVT0(KPROMA,NFLEVG)
-      REAL PVVEL (KPROMA,NFLEVG)
+REAL_B :: PUT0  (KPROMA,NFLEVG), PVT0  (KPROMA,NFLEVG)
+REAL_B :: PDIVT0(KPROMA,NFLEVG)
+REAL_B :: PVVEL (KPROMA,NFLEVG)
 
-      REAL PGPHL (KPROMA,0:NFLEVG), PGPHM (KPROMA,0:NFLEVG)
+REAL_B :: PGPHL (KPROMA,0:NFLEVG), PGPHM (KPROMA,0:NFLEVG)
 
-      REAL PLNPR (KPROMA,NFLEVG), PALPH (KPROMA,NFLEVG)
-      REAL PRT0  (KPROMA,NFLEVG), PKAP  (KPROMA,NFLEVG)
+REAL_B :: PLNPR (KPROMA,NFLEVG), PALPH (KPROMA,NFLEVG)
+REAL_B :: PRT0  (KPROMA,NFLEVG), PKAP  (KPROMA,NFLEVG)
 
-      REAL PVERD (KPROMA,NFLEVG)
+REAL_B :: PVERD (KPROMA,NFLEVG)
 
-      REAL ZD3X0 (KPROMA,NFLEVG)
+REAL_B :: ZD3X0 (KPROMA,NFLEVG)
 
-      REAL ZOMG  (KPROMA,NFLEVG)
+REAL_B :: ZOMG  (KPROMA,NFLEVG)
 
-      REAL ZLHU  (KPROMA,0:NFLEVG), ZLHV(KPROMA,0:NFLEVG)
-      REAL ZWWW  (KPROMA,NFLEVG)
+REAL_B :: ZLHU  (KPROMA,0:NFLEVG), ZLHV(KPROMA,0:NFLEVG)
+REAL_B :: ZWWW  (KPROMA,NFLEVG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JROF
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCVCP, ZDELF0, ZDUM
+
 
 
 
 !     ------------------------------------------------------------------
-      CALL GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,ZWWW)
-!
+CALL GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,ZWWW)
+
 ! Use of GPHLUV with limited to 8 first args:
-      IF (LVSLWBC) CALL ABOR1('EVERDIA - LVSLWBC=.TRUE. NOT SUPPORTED')
-      ZDUM=0.
-      CALL GPHLUV(KPROMA,KSTART,KPROF,PUT0,PVT0,
-     &           ZLHU,ZLHV,ZWWW,
-     &           ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,
-     &           ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
+IF (LVSLWBC) CALL ABOR1('EVERDIA - LVSLWBC=.TRUE. NOT SUPPORTED')
+ZDUM=_ZERO_
+CALL GPHLUV(KPROMA,KSTART,KPROF,PUT0,PVT0,&
+           &ZLHU,ZLHV,ZWWW,&
+           &ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
+           &ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM)
 
 !*       1.    X - Term
 !              -----------------------------
@@ -91,22 +109,22 @@
 !*       1.2 Prepare 3 Dimensional Divergence
 
 
-      DO JLEV = 1, NFLEVG
-        DO JROF = KSTART, KPROF
+DO JLEV = 1, NFLEVG
+  DO JROF = KSTART, KPROF
 
-          ZDELF0 = PLNPR(JROF,JLEV)*PRT0(JROF,JLEV)
+    ZDELF0 = PLNPR(JROF,JLEV)*PRT0(JROF,JLEV)
 
 !* term X
 
-          ZD3X0(JROF,JLEV)=((ZLHU(JROF,JLEV)-PUT0(JROF,JLEV))
-     &     *PGPHL(JROF,JLEV)
-     &     +(ZLHV(JROF,JLEV)-PVT0(JROF,JLEV))*PGPHM(JROF,JLEV)
-     &     +(PUT0(JROF,JLEV)-ZLHU(JROF,JLEV-1))*PGPHL(JROF,JLEV-1)
-     &     +(PVT0(JROF,JLEV)-ZLHV(JROF,JLEV-1))*PGPHM(JROF,JLEV-1))
-     &     /ZDELF0
+    ZD3X0(JROF,JLEV)=((ZLHU(JROF,JLEV)-PUT0(JROF,JLEV))&
+     &*PGPHL(JROF,JLEV)&
+     &+(ZLHV(JROF,JLEV)-PVT0(JROF,JLEV))*PGPHM(JROF,JLEV)&
+     &+(PUT0(JROF,JLEV)-ZLHU(JROF,JLEV-1))*PGPHL(JROF,JLEV-1)&
+     &+(PVT0(JROF,JLEV)-ZLHV(JROF,JLEV-1))*PGPHM(JROF,JLEV-1))&
+     &/ZDELF0
 
-        ENDDO
-      ENDDO
+  ENDDO
+ENDDO
 
 
 !     ------------------------------------------------------------------
@@ -115,12 +133,12 @@
 !              ----------
 
 
-      DO JLEV=1,NFLEVG
-        DO JROF=KSTART,KPROF
-          ZCVCP = 1.-PKAP(JROF,JLEV)
-          ZOMG(JROF,JLEV)=(1.-PKAP(JROF,JLEV))*PVVEL(JROF,JLEV)
-        ENDDO
-      ENDDO
+DO JLEV=1,NFLEVG
+  DO JROF=KSTART,KPROF
+    ZCVCP = _ONE_-PKAP(JROF,JLEV)
+    ZOMG(JROF,JLEV)=(_ONE_-PKAP(JROF,JLEV))*PVVEL(JROF,JLEV)
+  ENDDO
+ENDDO
 
 
 !     ------------------------------------------------------------------
@@ -129,14 +147,13 @@
 !              ------------------
 
 
-      DO JLEV=1,NFLEVG
-        DO JROF=KSTART,KPROF
-          PVERD(JROF,JLEV)=-PDIVT0(JROF,JLEV)-ZD3X0(JROF,JLEV)
-     &     -ZOMG  (JROF,JLEV)
-        ENDDO
-      ENDDO
+DO JLEV=1,NFLEVG
+  DO JROF=KSTART,KPROF
+    PVERD(JROF,JLEV)=-PDIVT0(JROF,JLEV)-ZD3X0(JROF,JLEV)-ZOMG  (JROF,JLEV)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EVERDIA
+RETURN
+END SUBROUTINE EVERDIA

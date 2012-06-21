@@ -2,11 +2,12 @@
 SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
 !----------------------------------------------------------------------
 ! - INPUT 1D
-           &PTDTS, PTDTP, PTDWS, PTDWP, PTDWPI, PTDWL, PTDSNS,&
+           &PTDTS, PTDTP, PTDWS, PTDWSI,&
+           &PTDWP, PTDWPI, PTDWL, PTDSNS,&
            &PTDALBNS, PTDRHONS,&
-           &PTPCLI, PWPCLI, PITM, PIVEG, &
+           &PTPCLI, PWPCLI, PITM, PIVEG,&
 ! - IN/OUT 1D
-           &PTS1, PTP1, PWS1, PWP1, PWPI1, PWL1, PSNS1,&
+           &PTS1, PTP1, PWS1, PWSI1, PWP1, PWPI1, PWL1, PSNS1,&
            &PALBNS1, PRHONS1 )
 !****
 !     ------------------------------------------------------------------
@@ -27,8 +28,10 @@ SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
 !       PTDTS   (KPROMA): TENDANCE PHYSIQUE - TEMPERATURE DE SURFACE
 !       PTDTP(KPROMA,KCSS):  "     "        - TEMPERATURE PROFONDE
 !       PTDWS   (KPROMA):    "     "        - RESERVOIR D'EAU SUPERFICIEL
+!       PTDWSI  (KPROMA):    "     "        - RESERVOIR D'EAU SUPERFICIEL GELEE
+!                                       SI LSOLV ET LFGELS
 !       PTDWP   (KPROMA):    "     "        - RESERVOIR D'EAU PROFOND
-!       PTDWPI  (KPROMA):    "     "        - RESERVOIR D'EAU PROFOND GELE
+!       PTDWPI  (KPROMA):    "     "        - RESERVOIR D'EAU PROFOND GELEE
 !                                       SI LSOLV ET LFGEL
 !       PTDWL   (KPROMA):    "     "        - RESERVOIR D'EAU D'INTERCEPTION
 !                                       SI LSOLV
@@ -44,7 +47,8 @@ SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
 
 !     ARGUMENTS IMPLICITES
 !     --------------------
-!       INDICATEURS LOGIQUES    = COMMON /YOMPHY /: LSOLV,LNEIGE,LSNV,LFGEL
+!       INDICATEURS LOGIQUES    = COMMON /YOMPHY /: LSOLV,LNEIGE,LSNV,LFGEL,
+!                                                   LFGELS
 !       CONSTANTES UNIVERSELLES = COMMON /YOMCST /: RTT
 !       PROPRIETES DU SOL       = COMMON /YOMPHY1/: OMTPRO,OMWPRO,TMERGL
 !       CLIMAT                  = COMMON /YOMMCC/ : LMCCO2
@@ -52,7 +56,7 @@ SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
 
 !     SORTIES
 !     -------
-!       PTS1, PTP1, PWS1, PWP1, PWPI1, PWL1, PSNS1, PALBNS1, PRHONS1 :
+!       PTS1, PTP1, PWS1, PWSI1, PWP1, PWPI1, PWL1, PSNS1, PALBNS1, PRHONS1:
 !       CHAMPS DE SURFACE A FAIRE EVOLUER
 
 !     IMPROVISE PAR
@@ -67,6 +71,7 @@ SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
 !      Modified 97-04-11 by Michel Deque (test de banquise)
 !      Modified 97-06-06 by D. Giard     (correction du test sur NVCLIP)
 !      Modified 97-12-08 by E. Bazile    (Gel de l'eau du sol)
+!      Modified 99-01-04 by E. Bazile    (Gel de l'eau de surface)
 
 !     ------------------------------------------------------------------
 
@@ -74,7 +79,7 @@ SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
 
 USE YOMCST   , ONLY : RTT
 USE YOMDPHY  , ONLY : NVCLIP
-USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL
+USE YOMPHY   , ONLY : LNEIGE   ,LSNV     ,LSOLV    ,LFGEL    ,LFGELS
 USE YOMPHY1  , ONLY : ALBMAX   ,ALBMIN   ,OMTPRO   ,OMWPRO   ,&
             &RHOMAX   ,RHOMIN   ,NTVGLA
 USE YOMMCC   , ONLY : LMCC02
@@ -97,13 +102,13 @@ REAL_B :: PDT
 
 REAL_B :: PTDTS(KPROMA), PTDTP(KPROMA,KCSS)
 REAL_B :: PTDWS(KPROMA), PTDWP(KPROMA), PTDWL(KPROMA)
-REAL_B :: PTDWPI(KPROMA)
+REAL_B :: PTDWPI(KPROMA), PTDWSI(KPROMA)
 REAL_B :: PTDSNS(KPROMA), PTDALBNS(KPROMA), PTDRHONS(KPROMA)
 REAL_B :: PTPCLI(KPROMA), PWPCLI(KPROMA)
 REAL_B :: PITM(KPROMA), PIVEG(KPROMA)
 REAL_B :: PTS1(KPROMA), PTP1(KPROMA,KCSS)
 REAL_B :: PWS1(KPROMA), PWP1(KPROMA), PWL1(KPROMA)
-REAL_B :: PWPI1(KPROMA)
+REAL_B :: PWPI1(KPROMA), PWSI1(KPROMA)
 REAL_B :: PSNS1(KPROMA), PALBNS1(KPROMA), PRHONS1(KPROMA)
 
 !     LOCAL INTEGER SCALARS
@@ -165,6 +170,10 @@ IF (LSOLV) THEN
     IF (LFGEL) THEN
       PWPI1(JROF) = PWPI1(JROF) + PDT * PTDWPI(JROF)
       PWPI1(JROF) = MAX(_ZERO_,PWPI1(JROF))
+      IF (LFGELS) THEN
+        PWSI1(JROF) = PWSI1(JROF) + PDT * PTDWSI(JROF)
+        PWSI1(JROF) = MAX(_ZERO_,PWSI1(JROF))
+      ENDIF
     ENDIF
   ENDDO
 ELSE

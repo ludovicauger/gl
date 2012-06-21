@@ -1,17 +1,53 @@
 SUBROUTINE CPPHINP(KST,KEND &
                   &,PGEMU,PGELAM &
                   &,PUT0,PVT0,PQT0,PQT0L,PQT0M,PRDELP0,PEVEL0 &
-                  &,PMU0,PMU0M,PCVGQ)
+                  &,PMU0,PMU0LU,PMU0M,PCVGQ)
 
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM
-USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15
+USE YOMPHY   , ONLY : LMPHYS   ,LRAYFM   ,LRAYFM15, LRAYLU
 USE YOEPHY   , ONLY : LEPHYS
-USE YOMRIP   , ONLY : RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR
+USE YOMRIP   , ONLY : RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR &
+                   & ,RCODECLU ,RSIDECLU ,RCOVSRLU ,RSIVSRLU
 USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
 USE YOMRIP15 , ONLY : RCODECM15,RSIDECM15,RCOVSRM15,RSIVSRM15
 
+#ifdef DOC
+
+!**** *CPPHINP*  - ComPute PHysical INPut.
+
+!     Purpose.
+!     --------
+
+!**   Interface.
+!     ----------
+!        *CALL* *CPPHINP*
+
+!        Explicit arguments :
+!        --------------------
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+
+!     Modifications.
+!     --------------
+!        1999-04, J.M. Piriou: Moon radiation.
+!     ------------------------------------------------------------------
+#endif
 
 IMPLICIT NONE
 
@@ -31,6 +67,7 @@ REAL_B :: PQT0M  (NPROMA,NFLEVG)
 REAL_B :: PRDELP0(NPROMA,NFLEVG)
 REAL_B :: PEVEL0 (NPROMA,0:NFLEVG)
 REAL_B :: PMU0   (NPROMA)
+REAL_B :: PMU0LU (NPROMA)
 REAL_B :: PMU0M  (NPROMA)
 REAL_B :: PCVGQ  (NPROMM,NFLEVG)
 
@@ -49,6 +86,17 @@ DO JROF=KST,KEND
    &+RCODEC*RSIVSR*SQRT(_ONE_-PGEMU(JROF)**2)*SIN(PGELAM(JROF))&
    &,_ZERO_)
 ENDDO
+
+!*       Lunar astronomy.
+
+IF(LRAYLU) THEN
+  DO JROF=KST,KEND
+    PMU0LU(JROF)=MAX( RSIDECLU*PGEMU(JROF)&
+     &-RCODECLU*RCOVSRLU*SQRT(_ONE_-PGEMU(JROF)**2)*COS(PGELAM(JROF))&
+     &+RCODECLU*RSIVSRLU*SQRT(_ONE_-PGEMU(JROF)**2)*SIN(PGELAM(JROF))&
+     &,_ZERO_)
+  ENDDO
+ENDIF
 
 IF (LEPHYS.OR.(LMPHYS.AND.LRAYFM)) THEN
   DO JROF=KST,KEND
@@ -100,5 +148,3 @@ ENDDO
 
 RETURN
 END SUBROUTINE CPPHINP
-
-

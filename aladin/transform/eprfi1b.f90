@@ -1,7 +1,9 @@
-      SUBROUTINE EPRFI1B(KM,PFFT,PSPEC,KFIRST,KLAST)
+SUBROUTINE EPRFI1B(KM,PFFT,PSPEC,KFIRST,KLAST)
 
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YEMLAP   , ONLY : NCPL2M   ,NESM0
+#include "tsmbkind.h"
+
+USE YEMDIM   , ONLY : NDGLSUR
+USE YEMLAP   , ONLY : NCPL2M   ,NESM0
 
 #ifdef DOC
 
@@ -43,11 +45,17 @@
 !     --------------
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN) :: KM,KFIRST,KLAST
-      REAL PFFT(NDGLSUR,2*(KLAST-KFIRST+1))
-      REAL PSPEC(:,:)
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN) :: KM,KFIRST,KLAST
+REAL_B :: PFFT(NDGLSUR,2*(KLAST-KFIRST+1))
+REAL_B :: PSPEC(:,:)
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, INM, IR, JFLD, JN
+
 
 !     ------------------------------------------------------------------
 
@@ -55,19 +63,19 @@
 !              --------------------------------------------------
 
 
-      DO JN=1,NCPL2M(KM),2
-        INM=NESM0(KM)+2*(JN-1)
-        DO JFLD=KFIRST,KLAST
-          IR=2*(JFLD-KFIRST)+1
-          II=IR+1
-          PFFT(JN  ,IR)  =  PSPEC(JFLD,INM  )
-          PFFT(JN+1,IR)  =  PSPEC(JFLD,INM+1)
-          PFFT(JN  ,II)  =  PSPEC(JFLD,INM+2)
-          PFFT(JN+1,II)  =  PSPEC(JFLD,INM+3)
-        ENDDO
-      ENDDO
+DO JN=1,NCPL2M(KM),2
+  INM=NESM0(KM)+2*(JN-1)
+  DO JFLD=KFIRST,KLAST
+    IR=2*(JFLD-KFIRST)+1
+    II=IR+1
+    PFFT(JN  ,IR)  =  PSPEC(JFLD,INM  )
+    PFFT(JN+1,IR)  =  PSPEC(JFLD,INM+1)
+    PFFT(JN  ,II)  =  PSPEC(JFLD,INM+2)
+    PFFT(JN+1,II)  =  PSPEC(JFLD,INM+3)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EPRFI1B
+RETURN
+END SUBROUTINE EPRFI1B

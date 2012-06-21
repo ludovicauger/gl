@@ -1,7 +1,9 @@
-      SUBROUTINE ESPNORME(PX,PY,PU,PV,KLEV,PS,PAVE,PMET,KFLEV,KFLSUR)
+SUBROUTINE ESPNORME(PX,PY,PU,PV,KLEV,PS,PAVE,PMET,KFLEV,KFLSUR)
 
-      USE YOMDIM   , ONLY : NSPEC2
-      USE YEMDIM   , ONLY : NSECPL
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSPEC2
+USE YEMDIM   , ONLY : NSECPL
 
 #ifdef DOC
 
@@ -51,17 +53,33 @@
 !     --------------
 !        Original : 92-12-20
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!                   97-02-15 G. Radnoti  simplified norms for ALADIN 
+!                   97-02-15 G. Radnoti  simplified norms for ALADIN
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      REAL PX(KFLSUR,NSPEC2)
-      REAL PY(KFLSUR,NSPEC2)
-      REAL PU(KFLSUR),PV(KFLSUR)
-      REAL PS(KFLEV)
-      REAL ZS(KFLEV)
-      REAL PMET(NSECPL)
-      CHARACTER*8 CLINFO
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KFLSUR
+INTEGER_M :: KLEV
+
+!     DUMMY REAL SCALARS
+REAL_B :: PAVE
+
+
+REAL_B :: PX(KFLSUR,NSPEC2)
+REAL_B :: PY(KFLSUR,NSPEC2)
+REAL_B :: PU(KFLSUR),PV(KFLSUR)
+REAL_B :: PS(KFLEV)
+REAL_B :: ZS(KFLEV)
+REAL_B :: PMET(NSECPL)
+CHARACTER*8 CLINFO
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV
+
 
 !     ------------------------------------------------------------------
 
@@ -69,14 +87,13 @@
 !              --------------
 
 
-      CALL ESPNORMB(PX,KLEV,PS,PMET,KFLEV,KFLSUR)
+CALL ESPNORMB(PX,KLEV,PS,PMET,KFLEV,KFLSUR)
 
-      CALL ESPNORMB(PY,KLEV,ZS,PMET,KFLEV,KFLSUR)
+CALL ESPNORMB(PY,KLEV,ZS,PMET,KFLEV,KFLSUR)
 
-      DO JLEV=1,KLEV
-        PS(JLEV)=(PU(JLEV)*PU(JLEV)+PV(JLEV)*PV(JLEV)+
-     &   PS(JLEV)+ZS(JLEV))*.5
-      ENDDO
+DO JLEV=1,KLEV
+  PS(JLEV)=(PU(JLEV)*PU(JLEV)+PV(JLEV)*PV(JLEV)+PS(JLEV)+ZS(JLEV))*_HALF_
+ENDDO
 
 !     ------------------------------------------------------------------
 
@@ -84,13 +101,13 @@
 !              --------------------------
 
 
-      PAVE=0.
-      DO JLEV=1,KLEV
-        PAVE=PAVE+PS(JLEV)
-      ENDDO
-      PAVE=PAVE/REAL(KLEV)
+PAVE=_ZERO_
+DO JLEV=1,KLEV
+  PAVE=PAVE+PS(JLEV)
+ENDDO
+PAVE=PAVE/REAL(KLEV,JPRB)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPNORME
+RETURN
+END SUBROUTINE ESPNORME

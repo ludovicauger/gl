@@ -1,4 +1,4 @@
-      SUBROUTINE EGANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
+SUBROUTINE EGANISO(KPDG,P1,P2,P3,PGAMA,PTHETA)
 
 !     PURPOSE
 !     -------
@@ -44,15 +44,31 @@
 !     Modified 95-06-04  F90-LD
 !     E. Cordo 96-12-10: concerning ZSECUR in PTHETA and sign of P3
 !                        (GTOPT suplies -P3 in case of Aladin)
-!     --------------------------------------------------------- 
+!     ---------------------------------------------------------
 
 
-      USE YOMCST   , ONLY : RPI
-      USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
-      USE YOMGEM   , ONLY : NSTAGP
-      USE YOMGC    , ONLY : GNORDL   ,GNORDM
+#include "tsmbkind.h"
 
-      REAL P1(KPDG),P2(KPDG),P3(KPDG),PGAMA(KPDG),PTHETA(KPDG)
+USE YOMCST   , ONLY : RPI
+USE YOMDIM   , ONLY : NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
+USE YOMGEM   , ONLY : NSTAGP
+USE YOMGC    , ONLY : GNORDL   ,GNORDM
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KPDG
+
+REAL_B :: P1(KPDG),P2(KPDG),P3(KPDG),PGAMA(KPDG),PTHETA(KPDG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IPT, J, JI, JJ
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z, ZGAMA, ZP3, ZPHI, ZSECUR, ZZ
+
 
 
 !  1. PROCESSING
@@ -60,46 +76,45 @@
 
 
 
-      ZSECUR=1.E-15
+ZSECUR=1.E-15_JPRB
 
-      DO J=1,KPDG
-        P3(J)=-P3(J)
-        Z=P1(J)-P2(J)
-        ZZ=SQRT(Z**2+4*P3(J)**2)
-        IF (P3(J).EQ.0.) THEN
-          IF (Z.GE.0.) THEN
-            PTHETA(J)=0.
-          ELSE
-            PTHETA(J)=RPI*0.5
-          ENDIF
-        ELSE
-          ZP3=SIGN(1.,P3(J))*MAX(ZSECUR,ABS(P3(J)))
-          PTHETA(J)=ATAN((-Z+ZZ)/ZP3*0.5)
-        ENDIF
+DO J=1,KPDG
+  P3(J)=-P3(J)
+  Z=P1(J)-P2(J)
+  ZZ=SQRT(Z**2+4*P3(J)**2)
+  IF (P3(J) == _ZERO_) THEN
+    IF (Z >= _ZERO_) THEN
+      PTHETA(J)=_ZERO_
+    ELSE
+      PTHETA(J)=RPI*_HALF_
+    ENDIF
+  ELSE
+    ZP3=SIGN(_ONE_,P3(J))*MAX(ZSECUR,ABS(P3(J)))
+    PTHETA(J)=ATAN((-Z+ZZ)/ZP3*_HALF_)
+  ENDIF
 
-        ZGAMA=P1(J)+P2(J)+ZZ
-        IF (ZGAMA.EQ.0.) THEN
-          PGAMA(J)=1.
-        ELSE
-          PGAMA(J)=MIN(1.,MAX(0.,(P1(J)+P2(J)-ZZ)/
-     &     MAX(ZSECUR, ZGAMA)))
-        ENDIF
-      ENDDO
+  ZGAMA=P1(J)+P2(J)+ZZ
+  IF (ZGAMA == _ZERO_) THEN
+    PGAMA(J)=_ONE_
+  ELSE
+    PGAMA(J)=MIN(_ONE_,MAX(_ZERO_,(P1(J)+P2(J)-ZZ)/MAX(ZSECUR, ZGAMA)))
+  ENDIF
+ENDDO
 
 !   * Orientation with respect to the model grid
 
-      IPT=0
-      DO JJ=NDGUN,NDGUX
-        DO JI=NDLUN,NDLUX
-          IPT=IPT+1
-          IF(GNORDM(JI+NSTAGP(JJ)).EQ.0)THEN
-            ZPHI=RPI*.5
-          ELSE
-            ZPHI=-ATAN(GNORDL(JI+NSTAGP(JJ))/GNORDM(JI+NSTAGP(JJ)))
-          ENDIF
-          PTHETA(IPT)=PTHETA(IPT)+ZPHI
+IPT=0
+DO JJ=NDGUN,NDGUX
+  DO JI=NDLUN,NDLUX
+    IPT=IPT+1
+    IF(GNORDM(JI+NSTAGP(JJ)) == 0)THEN
+      ZPHI=RPI*_HALF_
+    ELSE
+      ZPHI=-ATAN(GNORDL(JI+NSTAGP(JJ))/GNORDM(JI+NSTAGP(JJ)))
+    ENDIF
+    PTHETA(IPT)=PTHETA(IPT)+ZPHI
 
-        ENDDO
-      ENDDO
-      RETURN
-      END SUBROUTINE EGANISO
+  ENDDO
+ENDDO
+RETURN
+END SUBROUTINE EGANISO

@@ -41,7 +41,7 @@ SUBROUTINE SUPP(CDPATH)
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !        Modified by D.Dent       : 93-10-27 PP directory listing and
 !                                   alternative namelist file
-!        Modified by C.Temperton    94-05-18 Spectral RT option      
+!        Modified by C.Temperton    94-05-18 Spectral RT option
 !        Modified by M.Hamrud     : 94-11-01 Remove "modern" p.p.
 !                                   add p.p. of extra 3-D fields,cleaning
 !        Modified by A. Untch     : 96-03 grid-point prognostic ozone
@@ -537,7 +537,11 @@ IF(LLFIRST) THEN
 !     UPDATE NSTROUT DEPENDING ON NOUTTYPE
 
   IF( NOUTTYPE == 1 )THEN
-    NSTROUT=1
+    IF (LECMWF) THEN
+      NSTROUT=1
+    ELSE
+      NSTROUT = MIN(NSTROUT,NPROC)
+    ENDIF
   ELSEIF( NOUTTYPE >= 2.AND. NOUTTYPE <= 6 )THEN
     NSTROUT = MIN(NSTROUT,NPROC)
     IF( NSTROUT == 0 )THEN

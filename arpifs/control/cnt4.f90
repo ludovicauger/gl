@@ -113,7 +113,7 @@ USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 !        Modified by C. Temperton 96-05-16: new semi-implicit solver
 !        D. GIARD  (MAY 1996): initial instantaneous fluxes
 !        M. TOLSTYKH  (OCT 1996): Fourier space horizontal diffusion
-!        M. DEQUE     (MAY 1997): Frozen FMR                        
+!        M. DEQUE     (MAY 1997): Frozen FMR
 !        96-12-09 M.Janiskova: Transmission coefficients for simpl.rad.sch.
 !        B. HANSEN    (APR 1997): Restart behaviour and wam coupling.
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
@@ -121,6 +121,7 @@ USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 !        R Buizza and L Isaksen 97-11-20:  Stochastic diabatic forcing
 !        R. El Khatib : 98-07-02 Write model time and program clock on stderr
 !        T. Bergot    98-08   : conf 601 and HISTS
+!        M. Zitouni : 99-02-15 ECHKEVOSM/ECHKEVODM
 #endif
 !     ------------------------------------------------------------------
 
@@ -469,7 +470,13 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 !*       3.64  Gridpoint evolution diagnostics
 
   LLECH= MOD( NINT(JSTEP*TSTEP) , NFRQCHK )  == 0
-  IF (LECHKEVO.AND.LLECH) CALL ECHKEVO(JSTEP,TSTEP)
+  IF (LECHKEVO.AND.LLECH) THEN
+    IF (LMESSP) THEN
+      CALL ECHKEVODM(JSTEP,TSTEP)
+    ELSE
+      CALL ECHKEVOSM(JSTEP,TSTEP)
+    ENDIF
+  ENDIF
 
 !*       3.65  Not-lagged Full-post-processing on physics and fluxes
 
@@ -588,7 +595,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
       ELSE
 !        The PL PP does not work in ECMWF 3D-Var minimisation.
 !        I will try to fix the problem sometime.../Erik
-        IF(NCONF == 101.OR. NCONF == 131.OR.NCONF/100 == 5) THEN
+        IF(NCONF == 101.OR.NCONF == 131.OR.NCONF/100 == 5) THEN
           write(NULOUT,*) ' CNT4 call to STEPO ',CLCONF,' avoided!!'
           CLCONF(1:1)='T'
         ELSE
@@ -860,7 +867,7 @@ DO JSTEP=NSTAR2,ISTOP+ILAG
 
 
   IF( (LFPOS.AND.((LLPLPP.OR.LLPLPP9).AND.LLAGHIS)).OR.&
-   &(LFPOS.AND.(LLPLPP.AND.LLAGPHY))) THEN 
+   &(LFPOS.AND.(LLPLPP.AND.LLAGPHY))) THEN
     IF (.NOT.((CFPFMT == 'GAUSS'.OR.CFPFMT == 'LELAM')&
      &.AND.LFPSPEC).AND..NOT.LFPART2) THEN
       IF(NPHYFPB+NCFUFPB+NXFUFPB > 0) THEN

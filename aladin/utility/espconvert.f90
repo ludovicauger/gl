@@ -1,9 +1,11 @@
-      SUBROUTINE ESPCONVERT(LDMODEL_TO_FILE)
+SUBROUTINE ESPCONVERT(LDMODEL_TO_FILE)
 
-      USE YOMCT0   , ONLY : LELAM
-      USE YOMSP    , ONLY : SPVOR    ,SPDIV
-      USE YEMSP    , ONLY : SPUB     ,SPVB
-      USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : LELAM
+USE YOMSP    , ONLY : SPVOR    ,SPDIV
+USE YEMSP    , ONLY : SPUB     ,SPVB
+USE YOMDIM   , ONLY : NSPEC2   ,NFLEVL   ,NFLSUR
 
 #ifdef DOC
 
@@ -13,7 +15,7 @@
 !     --------
 !        To convert model spectral fields into the fields actually written on file
 !        NH variables are scaled.
-!
+
 !**   Interface.
 !     ----------
 !        *CALL* *ESPCONVERT(LDMODEL_TO_FILE)
@@ -31,8 +33,8 @@
 !     -------
 !        See documentation
 
-!     Externals.    
-!     ----------    
+!     Externals.
+!     ----------
 !        EUVGEOVD - compute geographical wind from Vor, Div & mean wind
 !        EVDUVGEO - compute Vor, Div & mean wind from geographical wind
 
@@ -50,64 +52,69 @@
 !     ------------------------------------------------------------------
 #endif
 
-      LOGICAL,     INTENT(IN) :: LDMODEL_TO_FILE
 
-      REAL, ALLOCATABLE :: ZSPUGEO(:,:), ZSPVGEO(:,:)
-      REAL, ALLOCATABLE :: ZSPVOR (:,:), ZSPDIV (:,:)
-      REAL, ALLOCATABLE :: ZSPUB(:), ZSPVB(:)
+IMPLICIT NONE
+LOGICAL,     INTENT(IN) :: LDMODEL_TO_FILE
 
-      INTERFACE
+REAL_B, ALLOCATABLE :: ZSPUGEO(:,:), ZSPVGEO(:,:)
+REAL_B, ALLOCATABLE :: ZSPVOR (:,:), ZSPDIV (:,:)
+REAL_B, ALLOCATABLE :: ZSPUB(:), ZSPVB(:)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JJ, JLEV
+
+
+INTERFACE
 #include "evduvgeo.h"
 #include "euvgeovd.h"
-      END INTERFACE
+END INTERFACE
 !      -----------------------------------------------------------
 
 
-      IF (LDMODEL_TO_FILE) THEN
- 
+IF (LDMODEL_TO_FILE) THEN
+
 !*       1.    FROM MODEL FIELDS TO FILE
 !              -------------------------
 
-        ALLOCATE(ZSPUGEO(NFLSUR,NSPEC2))
-        ALLOCATE(ZSPVGEO(NFLSUR,NSPEC2)) 
-        CALL EVDUVGEO(NFLSUR,NFLEVL,SPVOR,SPDIV,SPUB,SPVB, 
-     &   ZSPUGEO,ZSPVGEO)
-        DO JLEV=1,NFLEVL
-          DO JJ=1,NSPEC2
-            SPVOR(JLEV,JJ)=ZSPUGEO(JLEV,JJ) ! overwrite SPVOR with U.GEO
-            SPDIV(JLEV,JJ)=ZSPVGEO(JLEV,JJ) ! overwrite SPDIV with V.GEO
-          ENDDO
-        ENDDO
-        DEALLOCATE(ZSPUGEO)
-        DEALLOCATE(ZSPVGEO)
+  ALLOCATE(ZSPUGEO(NFLSUR,NSPEC2))
+  ALLOCATE(ZSPVGEO(NFLSUR,NSPEC2))
+  CALL EVDUVGEO(NFLSUR,NFLEVL,SPVOR,SPDIV,SPUB,SPVB,ZSPUGEO,ZSPVGEO)
+  DO JLEV=1,NFLEVL
+    DO JJ=1,NSPEC2
+      SPVOR(JLEV,JJ)=ZSPUGEO(JLEV,JJ) ! overwrite SPVOR with U.GEO
+      SPDIV(JLEV,JJ)=ZSPVGEO(JLEV,JJ) ! overwrite SPDIV with V.GEO
+    ENDDO
+  ENDDO
+  DEALLOCATE(ZSPUGEO)
+  DEALLOCATE(ZSPVGEO)
 
-      ELSE
+ELSE
 
 !*       2.    FROM FILE FIELDS TO MODEL
 !              -------------------------
 
-        ALLOCATE(ZSPVOR(NFLSUR,NSPEC2))
-        ALLOCATE(ZSPDIV(NFLSUR,NSPEC2))
-        ALLOCATE(ZSPUB(NFLSUR))
-        ALLOCATE(ZSPVB(NFLSUR))
-        CALL EUVGEOVD(NFLSUR,NFLEVL,ZSPVOR,ZSPDIV,ZSPUB,ZSPVB,
-     &   SPVOR,SPDIV)                      ! SPVOR=U.GEO, SPDIV=V.GEO
-        DO JLEV=1,NFLEVL
-          DO JJ=1,NSPEC2
-            SPVOR(JLEV,JJ)=ZSPVOR(JLEV,JJ) ! overwrite U.GEO with VOR
-            SPDIV(JLEV,JJ)=ZSPDIV(JLEV,JJ) ! overwrite V.GEO with DIV 
-          ENDDO
-        ENDDO
-        SPUB(1:NFLEVL)=ZSPUB(1:NFLEVL)
-        SPVB(1:NFLEVL)=ZSPVB(1:NFLEVL)
-        DEALLOCATE(ZSPVOR)
-        DEALLOCATE(ZSPDIV)
-        DEALLOCATE(ZSPUB)
-        DEALLOCATE(ZSPVB)
+  ALLOCATE(ZSPVOR(NFLSUR,NSPEC2))
+  ALLOCATE(ZSPDIV(NFLSUR,NSPEC2))
+  ALLOCATE(ZSPUB(NFLSUR))
+  ALLOCATE(ZSPVB(NFLSUR))
+  CALL EUVGEOVD(NFLSUR,NFLEVL,ZSPVOR,ZSPDIV,ZSPUB,ZSPVB,&
+   &SPVOR,SPDIV)                      ! SPVOR=U.GEO, SPDIV=V.GEO
+  DO JLEV=1,NFLEVL
+    DO JJ=1,NSPEC2
+      SPVOR(JLEV,JJ)=ZSPVOR(JLEV,JJ) ! overwrite U.GEO with VOR
+      SPDIV(JLEV,JJ)=ZSPDIV(JLEV,JJ) ! overwrite V.GEO with DIV
+    ENDDO
+  ENDDO
+  SPUB(1:NFLEVL)=ZSPUB(1:NFLEVL)
+  SPVB(1:NFLEVL)=ZSPVB(1:NFLEVL)
+  DEALLOCATE(ZSPVOR)
+  DEALLOCATE(ZSPDIV)
+  DEALLOCATE(ZSPUB)
+  DEALLOCATE(ZSPVB)
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPCONVERT
+RETURN
+END SUBROUTINE ESPCONVERT

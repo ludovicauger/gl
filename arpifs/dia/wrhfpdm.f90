@@ -90,7 +90,7 @@ USE YEMFPG   , ONLY : NFPLOC
 !     --------------
 !        ORIGINAL : 94-04-08
 !        Modified : 95-02-28 G. Radnoti ( aladin case+biperiodicization)
-!        Modified : 95-12-28 R. El Khatib ( mean value instead of 
+!        Modified : 95-12-28 R. El Khatib ( mean value instead of
 !                   biperiodicization for gridpoint fields)
 !        Modified : 96-02-07 R. El Khatib (no packing in intermediate file)
 !        Modified : 97-06-09 R. El Khatib (update file only if new one)
@@ -104,7 +104,7 @@ USE YEMFPG   , ONLY : NFPLOC
 !           non polar values stored from element 1.
 !        Modified : 98-08-20 R. El Khatib (cleanups)
 !        Modified : 98-10-14 G. Radnoti (fusion with ezone through EXBIP)
-!                                  "  diminish superfluous overdimensioning of ZREAL 
+!                                  "  diminish superfluous overdimensioning of ZREAL
 !        Modified : 98-12-17 R. El Khatib (NFPINCR for aladin to arpege)
 !     ------------------------------------------------------------------
 #endif
@@ -127,7 +127,7 @@ CHARACTER CLP*1, CLTYPE*1, CLTYPRCV*1
 CHARACTER*(JPOSDIR+4+JPOSLEN+5) CLFPFN(NFPDOM)
 CHARACTER*(JPOSDIR+8+JPOSLEN+5) CLFIC(NFPDOM)
 !     CHARACTER*(JPOSDIR) CLFPFN(NFPDOM)
-!     CHARACTER*(JPOSDIR) CLFIC(NFPDOM)                    
+!     CHARACTER*(JPOSDIR) CLFIC(NFPDOM)
 CHARACTER CLFNISH*13,CLLEC*16
 CHARACTER CLPROC*3,  CLINC*4
 LOGICAL LLOLD(NFPDOM)
@@ -147,7 +147,7 @@ INTEGER_M :: IDATEF0(11)
 INTEGER_M :: INGRIB(NFPDOM),INBPDG(NFPDOM),INBCSP(NFPDOM)
 INTEGER_M :: ISTRON(NFPDOM),IPUILA(NFPDOM),IDMOPL(NFPDOM)
 
-!     Arrays for FULLPOS NORMS in case of NPROC .GT. 1       
+!     Arrays for FULLPOS NORMS in case of NPROC .GT. 1
 
 CHARACTER*1 CLFPTYPE(MAX(NPHYFPB+NCFUFPB+NXFUFPB,NDYNFPL),NFPDOM)
 INTEGER_M :: IFPFPLEV(MAX(NPHYFPB+NCFUFPB+NXFUFPB,NDYNFPL),NFPDOM)
@@ -161,7 +161,7 @@ INTEGER_M :: IAUX3, IBF, ICPRINT, ID, IDIMZVAL, IEF, IFIELDST,&
              &IFPLRCV, IINC, ILEN, ILEV, ILN2, ILN3, ILVMX, &
              &INBARI, INBARP, INBIT, INF, INFL, INIMES, &
              &IP, IREP, ISEC, ISPA2, ISPA3, ISTEP, IUNTIN, &
-             &J, JD, JF, JFLD
+             &JD, JF, JFLD
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCFU, LLDYN, LLEXIST, LLPAR, LLPHY, LLUPPER, LLXFU
@@ -403,21 +403,8 @@ IF (MYPROC <= NSTROUT) THEN
   IDATEF(11) = 0
   DO JD=1,NFPDOM
     IF (IREC(JD) > 0) THEN
-      IF (LLOLD(JD)) THEN
-!             Test the existing date
-        CALL FADIES(IREP,IULFP(JD),IDATEF0)
-        DO J=1,11
-          IF (IDATEF0(J) /= IDATEF(J)) THEN
-            WRITE(NULOUT,*) 'DATES ARE DIFFERENT !!'
-            WRITE(NULOUT,*) 'DATE IN FILE  : ',IDATEF0
-            WRITE(NULOUT,*) 'DATE COMPUTED : ',IDATEF
-            CALL ABOR1(' WRHFPDM : ERROR IN DATE')
-          ENDIF
-        ENDDO
-      ELSE
 !             Write the date
-        CALL FANDAR(IREP,IULFP(JD),IDATEF)
-      ENDIF
+      CALL FANDAR(IREP,IULFP(JD),IDATEF)
     ENDIF
   ENDDO
 

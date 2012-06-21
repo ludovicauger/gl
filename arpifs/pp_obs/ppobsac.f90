@@ -2,47 +2,48 @@ SUBROUTINE PPOBSAC(KDLEN,CDPAR,KSET,PALTI,POROG,&
                    &PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,&
                    &PUPP,PVPP,PTPP,PHPP,PTSPP)
 !****-------------------------------------------------------------------
-!**** DK PPOBSAC : CANARI SURFACE POST-PROCESSING
-!****    -------
-!****  AUTHOR :      P.MOLL 08-92, DG 05/94
+!****  PPOBSAC : CANARI SURFACE POST-PROCESSING
+!****  -------
+!****   AUTHOR :      P.MOLL 08-92, DG 05/94
 !****-------------------------------------------------------------------
 !***  PURPOSE : FIND OUT AN EQUIVALENT MODEL PARAMETER FOR A GIVEN OBSER
 !***  -------
 !**   INTERFACE
 !**   ---------
 !**   CALL PPOBSAC(KDLEN,CDPAR,KSET,PALTI,POROG,
-!**  I             PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,
-!**  O             PUPP,PVPP,PTPP,PHPP,PTSPP)
+!**  &             PRESH5,PRESF5,PUF5,PVF5,PTF5,PQF5,
+!**  &             PUPP,PVPP,PTPP,PHPP,PTSPP)
 
-!     WHERE KDLEN   : FIRST DIMENSION
-!           CDPAR   : PARAMETER FOR POST-PROCESSING
-!           KSET    : OBS. SET NUMBER
-!           PALTI   : OBS. ALTITUDE
-!           POROG   : MODEL OROGRAPHY
-!           PRESH5  : HALF LEVEL PRESSURES
-!           PRESF5  : FULL LEVEL PRESSURES
-!           PUF5    : U AT MODEL FULL LEVELS
-!           PVF5    : V AT MODEL FULL LEVELS
-!           PTF5    : T AT MODEL FULL LEVELS
-!           PQF5    : Q AT MODEL FULL LEVELS
-!           PUPP    : U (POST-PROCESSED)
-!           PVPP    : V        "
-!           PTPP    : T        "
-!           PTSPP   : TS       "
-!           PHPP    : RH       "  
+!     WHERE KDLEN  : FIRST DIMENSION
+!           CDPAR  : PARAMETER FOR POST-PROCESSING
+!           KSET   : OBS. SET NUMBER
+!           PALTI  : OBS. ALTITUDE
+!           POROG  : MODEL OROGRAPHY
+!           PRESH5 : HALF LEVEL PRESSURES
+!           PRESF5 : FULL LEVEL PRESSURES
+!           PUF5   : U AT MODEL FULL LEVELS
+!           PVF5   : V AT MODEL FULL LEVELS
+!           PTF5   : T AT MODEL FULL LEVELS
+!           PQF5   : Q AT MODEL FULL LEVELS
+!           PUPP   : U (POST-PROCESSED)
+!           PVPP   : V        "
+!           PTPP   : T        "
+!           PTSPP  : TS       "
+!           PHPP   : RH       "
 
 !     PPOBSAC IS CALLED FOR SYNOP AND DRIBU FROM SURFACEO
 
 !**   METHOD : CALL TO AN APPROPRIATE POST-PROCESSING ROUTINE
 !     ------
-!**   EXTERNALS : ACHMT  ACSOL
+!**   EXTERNALS : ACHMT  ACSOLW
 !     ---------
-!     MODIFIED 
+!     MODIFIED
 !     --------
 !     L. Isaksen  96-02-20 : NFLEV --> NFLEVG
 !     E.Andersson 97-11-14 : GOM-variables more flexible
 !     E.Andersson 98-06-11 : Pass dimension as argument
-!     V. Lorant  : 98-08-05  ZPCLS in ACHMT call
+!     V. Lorant   98-08-05 : ZPCLS in ACHMT call
+!     D. Giard    99-03-15 : ACSOLW called instead of ACSOL
 !****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -59,7 +60,7 @@ USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,MABNOB
 USE YOMCTOBS , ONLY : ECLSMA   ,ECVEGE   ,ECARG    ,ECSAB    ,ECHV     ,ECZ0H
 USE YOMGEM   , ONLY : VC       ,VDELB
 USE YOMPHY2  , ONLY : HTCLS    ,HVCLS
-USE YOMPHY   , ONLY : LSOLV
+USE YOMPHY   , ONLY : LSOLV    ,LFGELS
 USE YOMDPHY  , ONLY : NVCLIV
 USE YOMCMA   , ONLY : NMXNVO
 USE YOMCOCTP , ONLY : NSATEM
@@ -83,7 +84,7 @@ REAL_B :: PTSPP   (KDLEN,  NMXNVO )
 !     ZRDELP  : INVERSES DES QUANTITES PRECEDENTES.
 !     ZLNPR   : LOGARITHMES DE RAPPORT DE PRESSIONS.
 !     ZALPH   : COEFFICIENTS POUR L'HYDROSTATIQUE.
-!     ZRTGR   : 
+!     ZRTGR   :
 !     ZQI     : EAU GLACE.
 !     ZQL     : EAU LIQUIDE.
 !     ZES     : TENSION DE VAPEUR SATURANTE : inutile ici.
@@ -112,44 +113,39 @@ REAL_B :: ZRTGR(KDLEN,NFLEVG),  ZR(KDLEN,NFLEVG)
 REAL_B :: ZRPRES(KDLEN,NFLEVG), ZPRPP(KDLEN,NFLEVG)
 REAL_B :: ZCP(KDLEN,NFLEVG),    ZKAP(KDLEN,NFLEVG)
 REAL_B :: ZQI(KDLEN,NFLEVG),    ZQL(KDLEN,NFLEVG)
-REAL_B :: ZZ0(KDLEN),          ZZ0H(KDLEN)
-REAL_B :: ZSNS(KDLEN),         ZWP(KDLEN)
-REAL_B :: ZWPI(KDLEN)
-REAL_B :: ZTS(KDLEN),          ZVEG(KDLEN)
-REAL_B :: ZWS(KDLEN),          ZITM(KDLEN)
+REAL_B :: ZZ0(KDLEN),           ZZ0H(KDLEN)
+REAL_B :: ZSNS(KDLEN)
+REAL_B :: ZTS(KDLEN),           ZVEG(KDLEN)
+REAL_B :: ZWS(KDLEN),           ZITM(KDLEN)
 REAL_B :: ZPHIF(KDLEN,NFLEVG),  ZPHIH(KDLEN,0:NFLEVG)
-REAL_B :: ZQCLS(KDLEN),        ZTCLS(KDLEN)
-REAL_B :: ZUCLS(KDLEN),        ZVCLS(KDLEN)
-REAL_B :: ZWFC(KDLEN),         ZHV(KDLEN)
-REAL_B :: ZDPHIT(KDLEN),       ZDPHIV(KDLEN)
+REAL_B :: ZQCLS(KDLEN),         ZTCLS(KDLEN)
+REAL_B :: ZUCLS(KDLEN),         ZVCLS(KDLEN)
+REAL_B :: ZWFC(KDLEN),          ZHV(KDLEN)
+REAL_B :: ZDPHIT(KDLEN),        ZDPHIV(KDLEN)
 REAL_B :: ZNBVNO(KDLEN,0:NFLEVG)
-REAL_B :: ZCD(KDLEN),          ZCDN(KDLEN)
-REAL_B :: ZCDROV(KDLEN),       ZCH(KDLEN)
-REAL_B :: ZCHROV(KDLEN),       ZCPS(KDLEN)
-REAL_B :: ZDQSTS(KDLEN),       ZGWDCS(KDLEN)
-REAL_B :: ZGZ0(KDLEN),         ZNEIJ(KDLEN)
-REAL_B :: ZHQ(KDLEN),          ZHU(KDLEN)
-REAL_B :: ZQS(KDLEN),          ZQSATS(KDLEN)
-REAL_B :: ZRHCLS(KDLEN),       ZRS(KDLEN)
-REAL_B :: ZSTAB(KDLEN)
-REAL_B :: ZXDROV(KDLEN),       ZXHROV(KDLEN)
+REAL_B :: ZCD(KDLEN),           ZCDN(KDLEN)
+REAL_B :: ZCDROV(KDLEN),        ZCH(KDLEN)
+REAL_B :: ZCHROV(KDLEN),        ZCPS(KDLEN)
+REAL_B :: ZDQSTS(KDLEN),        ZGWDCS(KDLEN)
+REAL_B :: ZGZ0(KDLEN),          ZNEIJ(KDLEN)
+REAL_B :: ZHQ(KDLEN),           ZHU(KDLEN)
+REAL_B :: ZQS(KDLEN),           ZQSATS(KDLEN)
+REAL_B :: ZRHCLS(KDLEN),        ZRS(KDLEN)
+REAL_B :: ZSTAB(KDLEN),         ZPCLS(KDLEN)
+REAL_B :: ZXDROV(KDLEN),        ZXHROV(KDLEN)
 
-REAL_B :: ZARG  (KDLEN), ZSAB  (KDLEN)
-REAL_B :: ZC1   (KDLEN), ZC2   (KDLEN), ZC3   (KDLEN)
-REAL_B :: ZCG   (KDLEN), ZCN   (KDLEN), ZCT   (KDLEN)
-REAL_B :: ZD2   (KDLEN), ZGZ0F (KDLEN)
-REAL_B :: ZGZ0R (KDLEN), ZIVEG (KDLEN), ZRHONS(KDLEN)
+REAL_B :: ZARG  (KDLEN), ZSAB  (KDLEN), ZD2   (KDLEN)
+REAL_B :: ZGZ0R (KDLEN), ZIVEG (KDLEN), ZWSI  (KDLEN)
 REAL_B :: ZNEIJG(KDLEN), ZNEIJV(KDLEN), ZWPMX (KDLEN)
-REAL_B :: ZWSEQ (KDLEN), ZWSMX (KDLEN), ZWWILT(KDLEN)
+REAL_B :: ZWSAT (KDLEN), ZWSMX (KDLEN), ZWWILT(KDLEN)
 
-REAL_B :: ZRHMAX,ZRHMIN,ZINCR,ZPCLS
+REAL_B :: ZRHMAX,ZRHMIN,ZINCR
 INTEGER_M :: IST,ILEN,IOBSTYPE,IPOSM,JROF,IABNOB
 LOGICAL LLDCLS,LLDHMT,LLDZ0H
 
 !**---------------------------------------------------------------------
 !**  1.  PREPARATION DU CALCUL DES PARAMETRES AUX HAUTEURS METEOS.
 !**      --------------------------------------------------------
-!**
 
 IST = 1
 ILEN = MLNSET(KSET)
@@ -170,7 +166,8 @@ CALL GPXYB(KDLEN,IST,ILEN,NFLEVG,VDELB,VC,PRESH5,ZDELP,ZRDELP,&
 !  REMPLISSAGE DES TABLEAUX LOCAUX.
 
 DO JROF = IST , ILEN
-  IPOSM = MAPOMM(MABNOB(JROF,KSET))
+  IABNOB = MABNOB(JROF,KSET)
+  IPOSM = MAPOMM(IABNOB)
   ZDPHIT(JROF) = RG*HTCLS
   ZDPHIV(JROF) = RG*HVCLS
   ZPHIH(JROF,NFLEVG) = _ZERO_
@@ -178,8 +175,8 @@ DO JROF = IST , ILEN
   ZWS(JROF) = GOSWS(IPOSM)
   ZSNS(JROF)= GOSSN(IPOSM)
   ZZ0(JROF) = GOSZ0(IPOSM)
-  ZVEG(JROF)= ECVEGE(IPOSM)
-  ZITM(JROF)= ECLSMA(IPOSM)
+  ZVEG(JROF)= ECVEGE(IABNOB)
+  ZITM(JROF)= ECLSMA(IABNOB)
 ENDDO
 
 !  CALCUL DE R, CP ET KAPPA.
@@ -199,27 +196,25 @@ IF ( LSOLV ) THEN
   DO JROF = IST , ILEN
     IABNOB = MABNOB(JROF,KSET)
     ZARG(JROF) = ECARG(IABNOB)
-    ZSAB(JROF) = ECSAB(IABNOB)
+!          ZD2(JROF)  = 1.
+!          ZIVEG(JROF)= 0.
+!          ZSAB(JROF) = ECSAB(IABNOB)
     ZHV(JROF)  = ECHV (IABNOB)
     IF (LLDZ0H) ZZ0H(JROF) = ECZ0H(IABNOB)
+    IF (LFGELS) ZWSI(JROF) = ECSAB(IABNOB)
   ENDDO
-  CALL ACSOL(IST,ILEN,KDLEN,&
-   &ZARG,ZD2,ZGZ0F,ZGZ0R,ZITM,ZIVEG,&
-   &ZRHONS,ZSAB,ZSNS,ZTS,ZVEG,ZWP,ZWPI,ZWS,&
-   &LLDHMT,&
-   &ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,&
-   &ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,'ACSOL  ')
+  CALL ACSOLW(IST,ILEN,KDLEN,ZARG,ZD2,ZITM,ZIVEG,ZSAB,LLDHMT,&
+   &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,'ACSOLW ')
 ENDIF
 
 !**---------------------------------------------------------------------
 !**  - 2 - Appel pour le calcul des parametres aux hauteurs meteo.
 !**        ------------------------------------------------------
-!**
 
 CALL ACHMT(IST,ILEN,KDLEN,0,NFLEV,&
            &ZPHIH,ZPHIF,PRESH5,PRESF5,ZCP,PQF5(1,1),ZR,PTF5(1,1),&
            &PUF5(1,1),PVF5(1,1),ZDPHIT,ZDPHIV,ZZ0,ZZ0H,ZGZ0R,&
-           &ZHV,ZITM,ZNEIJG,ZNEIJV,ZSNS,ZTS,ZVEG,ZWFC,ZWS,&
+           &ZHV,ZITM,ZNEIJG,ZNEIJV,ZSNS,ZTS,ZVEG,ZWFC,ZWS,ZWSI,&
            &LLDCLS,LLDHMT,LLDZ0H,&
            &ZNBVNO,ZCD,ZCDN,ZCDROV,ZCH,ZCHROV,ZCPS,ZDQSTS,ZGWDCS,&
            &ZGZ0,ZHQ,ZHU,ZNEIJ,ZQCLS,ZQS,ZQSATS,ZRHCLS,ZRS,&
@@ -230,7 +225,6 @@ CALL ACHMT(IST,ILEN,KDLEN,0,NFLEV,&
 !**  - 3 - Stockage/initialisation des champs diagnostics
 !**        necessaires a l'analyse.
 !**        ----------------------------------------------
-!**
 
 ZRHMAX=_ONE_
 ZRHMIN=_ZERO_

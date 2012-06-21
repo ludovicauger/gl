@@ -1,4 +1,4 @@
-      SUBROUTINE ELINVM(CDCONF,PLPBUF,KLENB,KWORK)
+SUBROUTINE ELINVM(CDCONF,PLPBUF,KLENB,KWORK)
 
 !**** *ELINVM* - Multi-tasking interface to ELINV.
 
@@ -43,31 +43,50 @@
 !                              according to Arpege.
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGLG    ,NUMP
-      USE YOMMUL   , ONLY : M
-      USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
-      USE YOMLAP   , ONLY : MYMS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL PLPBUF(NBLIOLP,NIOBFLP)
-      REAL ZBUF(KLENB,NDGLG)
-      CHARACTER*1 CDCONF
+USE YOMDIM   , ONLY : NDGLG    ,NUMP
+USE YOMMUL   , ONLY : M
+USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
+USE YOMLAP   , ONLY : MYMS
+
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLENB
+INTEGER_M :: KWORK
+
+
+REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
+REAL_B :: ZBUF(KLENB,NDGLG)
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICOUNT, IM
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER PACKS OF MERIDIONAL WAVENUMBER
 !              -----------------------------------------
 
- 100  CONTINUE
-      ICOUNT=INCINT(M,1)
-      IF(ICOUNT.LE.NUMP) THEN
-        IM=MYMS(ICOUNT)
-        CALL ELINV(CDCONF,KWORK,IM,ICOUNT,PLPBUF,KLENB,ZBUF)
-        GO TO 100
-      ENDIF
+100 CONTINUE
+ICOUNT=INCINT(M,1)
+IF(ICOUNT <= NUMP) THEN
+  IM=MYMS(ICOUNT)
+  CALL ELINV(CDCONF,KWORK,IM,ICOUNT,PLPBUF,KLENB,ZBUF)
+  GO TO 100
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ELINVM
+RETURN
+END SUBROUTINE ELINVM
+
 

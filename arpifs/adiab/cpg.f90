@@ -159,23 +159,23 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
 ! PAC       : Curtis matrix for thermal radiation for clear sky
 ! PCOR      : correction for cloudiness for thermal radiation
 
-! PRAB3C    : clear-sky parallel/diffuse reflectivity.  ---    
+! PRAB3C    : clear-sky parallel/diffuse reflectivity.  ---
 ! PRAB4C    : clear-sky diffuse transmissivity.            | equivalent
 ! PRAB6C    : clear-sky diffuse reflectivity.              | coefficients
-! PRAB3N    : cloudy parallel/diffuse reflectivity.        | from bottom 
-! PRAB4N    : cloudy diffuse transmissivity.               | to given 
+! PRAB3N    : cloudy parallel/diffuse reflectivity.        | from bottom
+! PRAB4N    : cloudy diffuse transmissivity.               | to given
 ! PRAB6N    : cloudy diffuse reflectivity.              ---  level
 
 ! PRAT1C    : clear-sky parallel transmissivity.        ---
-! PRAT2C    : clear-sky parallel/diffuse transmissivity.   | 
-! PRAT3C    : clear-sky parallel/diffuse reflectivity.     | 
+! PRAT2C    : clear-sky parallel/diffuse transmissivity.   |
+! PRAT3C    : clear-sky parallel/diffuse reflectivity.     |
 ! PRAT4C    : clear-sky diffuse transmissivity.            | equivalent
 ! PRAT5C    : clear-sky diffuse reflectivity.              | coefficients
-! PRAT1N    : cloudy parallel transmissivity.              | from top 
-! PRAT2N    : cloudy parallel/diffuse transmissivity.      | to given 
+! PRAT1N    : cloudy parallel transmissivity.              | from top
+! PRAT2N    : cloudy parallel/diffuse transmissivity.      | to given
 ! PRAT3N    : cloudy parallel/diffuse reflectivity.        | level
 ! PRAT4N    : cloudy diffuse transmissivity.               |
-! PRAT5N    : cloudy diffuse reflectivity.              ---   
+! PRAT5N    : cloudy diffuse reflectivity.              ---
 
 !        Implicit arguments :
 !        --------------------
@@ -286,8 +286,8 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
 !      Modified 97-02    by J.M. Piriou: soil inertia to diagnostics.
 !      Modified 96-06-01 by Th. Lagarde : double physics for land/sea (update)
 !      Modified 96-07-03 by M. Deque :  nudging for surface variables
-!      Modified 97-03-10 by JPh. Piedelievre : call to CPCFU 
-!      Modified 97-05-10 by M. Deque : frozen FMR            
+!      Modified 97-03-10 by JPh. Piedelievre : call to CPCFU
+!      Modified 97-05-10 by M. Deque : frozen FMR
 !      Modified 96-11    by M. Janiskova: transmission coef. for simpl.
 !                                         radiation scheme
 !      Modified 97-07-11 by P. Le Moigne :
@@ -297,7 +297,7 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
 !      Modified 97-11-19 By E. Bazile: Soil freezing (LFGEL IF LSOLV)
 !      Modified 97-11-07 by R. EL Khatib (RT+derivatives computed in GPRT)
 !      Modified 98-01-05 by E. Holm: Ozone in Eulerian model (for assimilation)
-!      Modified 98-01-07 by M. Deque : nudging and PRCORI to APLPAR   
+!      Modified 98-01-07 by M. Deque : nudging and PRCORI to APLPAR
 !      Modified 98-05-26 by E. Holm: Order of ozone in call to LACDYN changed
 !      Modified 98-07-31 by K. YESSAD: cleanings.
 !        - Bug correction in CALL CPUTQY for liquid water/ice in SL.
@@ -309,8 +309,10 @@ USE PTRSLB2  , ONLY : MSLB2U1  ,MSLB2V1  ,MSLB2T1  ,MSLB2Q1  ,&
 !      Modified 98-09-01 by P. Le Moigne : LAM case, land sea mask value
 !                           in the extension zone (op only).
 !      Modified 98-10-21 by Z. Bencetic Klaic: control on NTOZ1D
+!      Modified 99-01-04 By E. Bazile: Surface Soil freezing.
 !      Modified 99-01-04 by P. Le Moigne : LAM case, land sea mask value
 !                           in the extension zone (op only).
+!      Modified 99-04-19 by J.M. Piriou: Moon radiation.
 !     ------------------------------------------------------------------
 #endif
 
@@ -438,7 +440,7 @@ REAL_B :: ZTENDQI(NPROMM,NFLEVG), ZTENDQL(NPROMM,NFLEVG)
 REAL_B :: ZTENDT (NPROMM,NFLEVG), ZTNDPS(NPROMM)
 REAL_B :: ZTDTS (NPROMM),ZTDTP (NPROMM,NCSS),ZTDWS (NPROMM)
 REAL_B :: ZTDWP (NPROMM),ZTDWL (NPROMM),ZTDSNS(NPROMM)
-REAL_B :: ZTDWPI(NPROMM)
+REAL_B :: ZTDWPI(NPROMM),ZTDWSI(NPROMM)
 REAL_B :: ZTDALBNS(NPROMA), ZTDRHONS(NPROMA)
 
 REAL_B :: ZDIVT9  (NPROMA,NFLEVG)
@@ -523,10 +525,10 @@ REAL_B :: ZRPRE9(NPROMA,  NFLEVG  ),ZRPP9(NPROMA,NFLEVG)
 ! ZGPHM  : (NPROMNH,0:NFLEVG  )
 ! ZGRAWL : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL w * g GRADIENT
 ! ZGRAWM : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL w * g GRADIENT
-! ZLHU0  : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL zonal wind    
-! ZLHV0  : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL meridional wind    
-! ZLHU9  : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL zonal wind at t- dt   
-! ZLHV9  : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL meridional wind at t-dt    
+! ZLHU0  : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL zonal wind
+! ZLHV0  : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL meridional wind
+! ZLHU9  : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL zonal wind at t- dt
+! ZLHV9  : (NPROMNH,0:NFLEVG  )   ; HALF-LEVEL meridional wind at t-dt
 
 REAL_B :: ZD3Y  (NPROMNH,  NFLEVG) ,ZWW0  (NPROMNH,  NFLEVG)
 REAL_B :: ZRRED0(NPROMNH,  NFLEVG) ,ZRTR0 (NPROMNH,  NFLEVG)
@@ -590,7 +592,7 @@ REAL_B :: ZPVO0(NPROMA,NFLEVG), ZTETA0(NPROMA,NFLEVG)
 ! ZMU0   : (NPROMA)         ; SOLAR ANGLE
 ! ZMU0M  : (NPROMA)         ; SOLAR ANGLE (mean between radiation steps)
 ! ZMMU0  : (NPROMA)         ; MEAN SOLAR ANGLE (for given day for simpl.
-!                             radiation scheme) 
+!                             radiation scheme)
 ! ZCVGQ : (NPROMA,NFLEVG)      ; CONVERGENCE of humidity
 ! ZKENE0 : (NPROMA,NFLEVG)      ; Kinetic energy by unit of mass time 0
 ! ZPRE0L  : (NPROMA)            ; E-O derivative of Ps ,time 0
@@ -663,15 +665,23 @@ REAL_B :: ZCH   (NPROMM), ZEMIS (NPROMM)
 REAL_B :: ZFCHSP(NPROMM,NCSS), ZFCLL (NPROMM,NTSSG+1)
 REAL_B :: ZFCLN (NPROMM,NTSSG+1), ZFCS  (NPROMM,NTSSG+1)
 REAL_B :: ZFEVL (NPROMM,NTSSG+1), ZFEVN (NPROMM,NTSSG+1)
+REAL_B :: ZFEVI (NPROMM,NTSSG+1)
 REAL_B :: ZFEVV (NPROMM), ZFLWSP(NPROMM), ZFTR  (NPROMM)
 REAL_B :: ZFRSODS(NPROMM),ZFRSOPS(NPROMM), ZFRTHDS(NPROMM)
 REAL_B :: ZFONTE(NPROMM), ZGZ0  (NPROMM) , ZFGEL(NPROMM)
+REAL_B :: ZFGELS(NPROMM)
 REAL_B :: ZNEIJ(NPROMM),  ZVEG(NPROMM)
 REAL_B :: ZQSATS(NPROMA), ZRUISL(NPROMM), ZRUISP(NPROMM)
 REAL_B :: ZRUISS(NPROMM), ZQS   (NPROMA), ZQS1  (NPROMM)
 
 !     --- 1D DIAGNOSTIC FIELDS, TOP FLUXES
 REAL_B :: ZFRSOPT(NPROMM)
+
+!     --- 1D DIAGNOSTIC FIELDS, MOON RADIATION.
+! ZFRSOLU  : (NPROMM)         ; DOWNWARD LUNAR FLUX AT SURFACE.
+REAL_B :: ZFRSOLU(NPROMM)
+! ZMU0LU   : (NPROMM)         ; LUNAR ANGLE.
+REAL_B :: ZMU0LU(NPROMM)
 
 !     --- DIAGNOSTIC FIELDS STATE OF SURFACE BOUNDARY LAYER ---
 REAL_B :: ZQCLS (NPROMM), ZTCLS (NPROMM)
@@ -719,9 +729,11 @@ REAL_B :: Z1C1(NPROMB),Z1C2(NPROMB)
 REAL_B :: Z1CT(NPROMB),Z1FCHSP(NPROMB,NCSS)
 REAL_B :: Z1FCLL(NPROMB,NTSSG+1),Z1FCLN(NPROMB,NTSSG+1)
 REAL_B :: Z1FCS(NPROMB,NTSSG+1),Z1FEVL(NPROMB,NTSSG+1)
+REAL_B :: Z1FEVI(NPROMB,NTSSG+1)
 REAL_B :: Z1FEVN(NPROMB,NTSSG+1),Z1FEVV(NPROMB)
 REAL_B :: Z1FTR(NPROMB),Z1FLWSP(NPROMB)
 REAL_B :: Z1FONTE(NPROMB),Z1VEG(NPROMB),Z1FGEL(NPROMB)
+REAL_B :: Z1FGELS(NPROMB)
 REAL_B :: Z1RUISL(NPROMB),Z1RUISP(NPROMB),Z1RUISS(NPROMB)
 
 !       APLPAR OUTPUT FOR OCEAN (PRELIMINARY CALL)
@@ -923,10 +935,10 @@ IF(.NOT.(ABS(RSTRET-_ONE_) < 1.E-14_JPRB.AND.NSTTYP == 1)) THEN
    &ZUT9,ZVT9,ZDIVT9,ZTT9L,ZTT9M,ZSPD9L,ZSPD9M,ZSVD9L,ZSVD9M,&
    &PUT0L,PVT0L,PVORT0,PQT0L,PQT0M,PO3T0L,PO3T0M,PLT0L,PLT0M,&
    &PIT0L,PIT0M,PSVT0L,PSVT0M,&
-   &ZVORT9,ZUT9L,ZVT9L)      
+   &ZVORT9,ZUT9L,ZVT9L)
 ENDIF
 
-!*       1.7 NUDGING 
+!*       1.7 NUDGING
 IF(LNUDG)THEN
   CALL UPDSST ( NPROMA, IST,IEND, NFNUDG, NCSS,&
    &XPNUDG,&
@@ -1034,7 +1046,7 @@ DO JLEV = 0, NFLEVG
   ENDDO
 ENDDO
 
-!*    2.6.2 Compute half-level winds for non-hydrostatic                 
+!*    2.6.2 Compute half-level winds for non-hydrostatic
 
 IF(LNHDYN) THEN
   CALL GPHLWI(NPROMA,IST,IEND,ZLNPR0,ZALPH0,ZWW0)
@@ -1176,8 +1188,8 @@ CALL GPINISLB(CDCONF,IST,IEND,LLADNMI,ZLS,ZLSAMV,ZTE &
  &,ZSPD9  ,ZSVD9   ,ZSVT9  ,ZSPT9 &
  &,ZRT0   ,ZVVEL0  ,ZPRE0F &
  &,PB2(1,MSLB2U1,IB2) ,PB2(1,MSLB2V1,IB2) ,PB2(1,MSLB2T1,IB2)&
- &,PB2(1,MSLB2Q1,IB2) ,PB2(1,MSLB2O31,IB2),PB2(1,MSLB2L1,IB2) &
- &,PB2(1,MSLB2I1,IB2), PB2(1,MSLB2A1,IB2) &
+ &,PB2(1,MSLB2Q1,IB2) ,PB2(1,MSLB2O31,IB2),PB2(1,MSLB2L1,IB2)&
+ &,PB2(1,MSLB2I1,IB2), PB2(1,MSLB2A1,IB2)&
  &,PB2(1,MSLB2PD1,IB2),PB2(1,MSLB2VD1,IB2),PB2(1,MSLB2SV1,IB2)&
  &,PB2(1,MSLB2SP1,IB2)&
  &,PB2(1,MSLB2U0,IB2) ,PB2(1,MSLB2V0,IB2) ,PB2(1,MSLB2T0,IB2)&
@@ -1224,7 +1236,7 @@ IF ((LLDIAB.OR.LSIMPH) .AND. .NOT.LLADNMI) THEN
   CALL CPPHINP(IST,IEND &
    &,PGEMU,PGELAM &
    &,PUT0,PVT0,PQT0,PQT0L,PQT0M,ZRDELP0,ZEVEL0 &
-   &,ZMU0,ZMU0M,ZCVGQ)
+   &,ZMU0,ZMU0LU,ZMU0M,ZCVGQ)
 
 ENDIF
 
@@ -1277,64 +1289,64 @@ IF (LLDIAB .AND. .NOT.LLADNMI) THEN
 
     CALL APLPAR ( IST    , IEND   , NPROMA ,&
      &1      , NFLEVG  , KGL1   , KGL2   , NFPASS , NVCLIA ,&
-     &NVCLIG , NVCLIS , NVCLIV , IOZONE , NVCLIN , NSTART , &
+     &NVCLIG , NVCLIS , NVCLIV , IOZONE , NVCLIN , NSTART ,&
      &NSTEP  ,&
      &NTSSG  , NCSS   , KWORK  ,&
      &ZPHI0  , ZPRE0  , ZPHIF0 , ZPRE0F , ZALPH0 , ZGP(1,&
      &MVVARG)   ,&
      &ZGP(1,MVVD2)    ,&
-     &ZDELP0(1,1),ZGP(1,MVVIVEG),ZGP(1,MVVLAI)   , ZLNPR0 , &
+     &ZDELP0(1,1),ZGP(1,MVVIVEG),ZGP(1,MVVLAI)   , ZLNPR0 ,&
      &ZRDELP0,&
      &ZGP(1,MVVRSMIN) , ZGP(1,MVVSAB  ) ,&
      &ZGP(1,MVVZ0H  ) , ZGP(1,MVAESEA ) , ZGP(1,MVAELAN ) ,&
      &ZGP(1,MVAEURB ) , ZGP(1,MVAEDES ) , PRCORI          ,&
      &ZGP(1,MVGCHSS ) , ZGP(1,MVGEVAP ) , ZGP(1,MVGICFR ) ,&
      &ZGP(1,MVGIRUP ) , ZGP(1,MVGSOUP ) , ZGP(1,MVGTAUX ) ,&
-     &ZGP(1,MVGTAUY ) , &
-     &PUT0   , PVT0   , PTT0   , PQT0   , PIT0   , PLT0   , &
+     &ZGP(1,MVGTAUY ) ,&
+     &PUT0   , PVT0   , PTT0   , PQT0   , PIT0   , PLT0   ,&
      &PSVT0  ,&
      &ZCP0   , ZCVGQ  , ZR0    , ZKOZO  , ZTSSG  ,&
      &ZGP(1,MVNNEBH ) , ZGP(1,MFSNNU0 ) ,&
      &ZGP(1,MFSNNU0+1), ZGP(1,MFSNNU0+2),&
      &ZGP(1,MTSLNU0 ) , ZGP(1,MTRENU0 ) , ZGP(1,MWRENU0+1) ,&
      &ZGP(1,MQLINU0 ) , ZGP(1,MQLINU0+NCSS), ZGP(1,MWRENU0 )  ,&
+     &ZGP(1,MWRENU0+2),&
      &ZGP(1,MVVHV)    , ZGP(1,MVPTPC),&
      &ZGP(1,MVPWPC  ) , PB2(1,MSLB2VVEL,IB2),&
      &ZGP(1,MVREMTD ) , ZGP(1,MVREMTU ) , ZGP(1,MVRTRSW ) ,&
      &PGECLO , PGESLO ,&
-     &ZGP(1,MVFALBF ) , ZGP(1,MVFALBSF) , ZGP(1,MVFEMISF) , &
-     &ZGP(1,MVFGETRL) , ZGP(1,MVFITM  ) , ZGP(1,MVFVEG  ) , &
+     &ZGP(1,MVFALBF ) , ZGP(1,MVFALBSF) , ZGP(1,MVFEMISF) ,&
+     &ZGP(1,MVFGETRL) , ZGP(1,MVFITM  ) , ZGP(1,MVFVEG  ) ,&
      &ZGP(1,MVFZ0F  ) , ZGP(1,MVFZ0RLF ),&
      &ZGP(1,MVFVRLAN) , ZGP(1,MVFVRLDI) ,&
-     &ZMU0   , ZMU0M  , PGEMU  , PWORK  , PGM    ,&
+     &ZMU0   , ZMU0LU , ZMU0M  , PGEMU  , PWORK  , PGM    ,&
      &PAC    , PCOR   , ZMMU0  ,&
      &PRAB3C , PRAB3N , PRAB4C , PRAB4N , PRAB6C , PRAB6N ,&
      &PRAT1C , PRAT1N , PRAT2C , PRAT2N , PRAT3C , PRAT3N ,&
-     &PRAT4C , PRAT4N , PRAT5C , PRAT5N,           &
-     &ZDIFCQ , ZDIFCQI, ZDIFCQL, ZDIFCS , ZDIFTQ , ZDIFTQI, &
+     &PRAT4C , PRAT4N , PRAT5C , PRAT5N,&
+     &ZDIFCQ , ZDIFCQI, ZDIFCQL, ZDIFCS , ZDIFTQ , ZDIFTQI,&
      &ZDIFTQL,&
-     &ZDIFTS , ZFCCQL , ZFCCQN , ZFCSQL , ZFCSQN , ZFCQNG , &
+     &ZDIFTS , ZFCCQL , ZFCCQN , ZFCSQL , ZFCSQN , ZFCQNG ,&
      &ZFCQING,&
-     &ZFCQLNG, ZFPLCL , ZFPLCN , ZFPLSL , ZFPLSN , ZFRSO  , &
+     &ZFCQLNG, ZFPLCL , ZFPLCN , ZFPLSL , ZFPLSN , ZFRSO  ,&
      &ZFRSOC ,&
-     &ZFRTH  , ZFRTHC , ZSTRCU , ZSTRCV , ZSTRDU , ZSTRDV , &
+     &ZFRTH  , ZFRTHC , ZSTRCU , ZSTRCV , ZSTRDU , ZSTRDV ,&
      &ZSTRTU ,&
-     &ZSTRTV , ZSTRMU , ZSTRMV , ZFRMH  , ZFCHOZ , ZCPS   , &
+     &ZSTRTV , ZSTRMU , ZSTRMV , ZFRMH  , ZFCHOZ , ZCPS   ,&
      &ZLHS   ,&
-     &ZRS    , ZLH    , ZLSCPE , ZNEB   , ZQICE  , ZQLI   , &
+     &ZRS    , ZLH    , ZLSCPE , ZNEB   , ZQICE  , ZQLI   ,&
      &ZQSAT  ,&
-     &ZQW    , ZRH    , ZTW    , ZALB   , ZCD    , ZCDN   , &
+     &ZQW    , ZRH    , ZTW    , ZALB   , ZCD    , ZCDN   ,&
      &ZCH    ,&
-     &ZC1    , ZC2    , ZCT    , ZEMIS  , ZFCHSP , ZFCLL  , &
+     &ZC1    , ZC2    , ZCT    , ZEMIS  , ZFCHSP , ZFCLL  ,&
      &ZFCLN  ,&
-     &ZFCS   , ZFEVL  , ZFEVN  , ZFEVV  , ZFTR   , ZFLWSP , &
-     &ZFONTE , ZFGEL ,&
-     &ZFRSODS, ZFRSOPS, ZFRSOPT, ZFRTHDS, ZGZ0   , ZNEIJ  , &
-     &ZVEG   ,&
-     &ZQS    ,&
-     &ZQSATS , ZRUISL , ZRUISP , ZRUISS , ZUCLS  , ZVCLS  , &
+     &ZFCS   , ZFEVI  , ZFEVL  , ZFEVN  , ZFEVV  , ZFTR   ,&
+     &ZFLWSP , ZFONTE , ZFGEL  , ZFGELS ,&
+     &ZFRSODS, ZFRSOPS, ZFRSOPT, ZFRSOLU, ZFRTHDS, &
+     &ZGZ0   , ZNEIJ  , ZVEG   , ZQS    ,&
+     &ZQSATS , ZRUISL , ZRUISP , ZRUISS , ZUCLS  , ZVCLS  ,&
      &ZTCLS  ,&
-     &ZQCLS  , ZRHCLS , ZCLCT  , ZCLCH  , ZCLCM  , ZCLCL  , &
+     &ZQCLS  , ZRHCLS , ZCLCT  , ZCLCH  , ZCLCM  , ZCLCL  ,&
      &ZCLCC  ,&
      &'APLPAR ' )
 
@@ -1345,18 +1357,18 @@ IF (LLDIAB .AND. .NOT.LLADNMI) THEN
 !              CALL TO PHYSICS TWICE FOR MIXED LAND/SEA POINTS
 
       CALL APL2PHY(IST   , IEND   , NPROMA ,&
-       &1      , NFLEVG  , KPROC  , KGL1   , KGL2   , NFPASS , &
+       &1      , NFLEVG  , KPROC  , KGL1   , KGL2   , NFPASS ,&
        &NVCLIA ,&
-       &NVCLIG , NVCLIS  , NVCLIV , IOZONE , NVCLIN , NSTART , &
+       &NVCLIG , NVCLIS  , NVCLIV , IOZONE , NVCLIN , NSTART ,&
        &NSTEP  ,&
        &NTSSG  , NCSS    , KWORK  ,&
 !---------------------------------------------------------------------
-       &ZGP(1,MVFCONT)  , ZGP(1,MVFSST)   , &
+       &ZGP(1,MVFCONT)  , ZGP(1,MVFSST)   ,&
 !---------------------------------------------------------------------
        &ZPHI9  , ZPRE9  , ZPHIF9 , ZPRE9F , ZALPH9 , ZGP(1,&
        &MVVARG)   ,&
        &ZGP(1,MVVD2)    ,&
-       &ZDELP9(1,1),ZGP(1,MVVIVEG),ZGP(1,MVVLAI)   , ZLNPR9 , &
+       &ZDELP9(1,1),ZGP(1,MVVIVEG),ZGP(1,MVVLAI)   , ZLNPR9 ,&
        &ZRDELP9,&
        &ZGP(1,MVVRSMIN) , ZGP(1,MVVSAB  ) ,&
        &ZGP(1,MVVZ0H )  , ZGP(1,MVAESEA ) , ZGP(1,MVAELAN ) ,&
@@ -1364,54 +1376,54 @@ IF (LLDIAB .AND. .NOT.LLADNMI) THEN
        &ZGP(1,MVGCHSS ) , ZGP(1,MVGEVAP ) , ZGP(1,MVGICFR ) ,&
        &ZGP(1,MVGIRUP ) , ZGP(1,MVGSOUP ) , ZGP(1,MVGTAUX ) ,&
        &ZGP(1,MVGTAUY ) ,&
-       &ZUT9   , ZVT9   , ZTT9   , ZQT9   , ZIT9   , ZLT9   , &
+       &ZUT9   , ZVT9   , ZTT9   , ZQT9   , ZIT9   , ZLT9   ,&
        &ZSVT9  ,&
        &ZCP9   , ZCVGQ  , ZR9    , ZKOZO  , ZTSSG  ,&
        &ZGP(1,MVNNEBH)  , ZGP(1,MFSNNU9)  ,&
        &ZGP(1,MFSNNU9+1), ZGP(1,MFSNNU9+2),&
        &ZGP(1,MTSLNU9)  , ZGP(1,MTRENU9)  ,ZGP(1,MWRENU9+1),&
        &ZGP(1,MQLINU9)  , ZGP(1,MQLINU9+NCSS), ZGP(1,MWRENU9)  ,&
+       &ZGP(1,MWRENU9+2),&
        &ZGP(1,MVVHV),ZGP(1,MVPTPC) ,&
        &ZGP(1,MVPWPC)   , PB2(1,MSLB2VVEL,IB2),&
        &ZGP(1,MVREMTD)  , ZGP(1,MVREMTU)  , ZGP(1,MVRTRSW)  ,&
        &PGECLO , PGESLO ,&
-       &ZGP(1,MVFALBF)  , ZGP(1,MVFALBSF) , ZGP(1,MVFEMISF) , &
-       &ZGP(1,MVFGETRL) , ZGP(1,MVFITM )  , ZGP(1,MVFVEG )  , &
+       &ZGP(1,MVFALBF)  , ZGP(1,MVFALBSF) , ZGP(1,MVFEMISF) ,&
+       &ZGP(1,MVFGETRL) , ZGP(1,MVFITM )  , ZGP(1,MVFVEG )  ,&
        &ZGP(1,MVFZ0F)   , ZGP(1,MVFZ0RLF ),&
        &ZGP(1,MVFVRLAN) , ZGP(1,MVFVRLDI) ,&
-       &ZMU0   , ZMU0M  , PGEMU  , PWORK  , PGM    ,&
+       &ZMU0   , ZMU0LU , ZMU0M  , PGEMU  , PWORK  , PGM    ,&
        &PAC    , PCOR   , ZMMU0  ,&
        &PRAB3C , PRAB3N , PRAB4C , PRAB4N , PRAB6C , PRAB6N ,&
        &PRAT1C , PRAT1N , PRAT2C , PRAT2N , PRAT3C , PRAT3N ,&
-       &PRAT4C , PRAT4N , PRAT5C , PRAT5N,           &
+       &PRAT4C , PRAT4N , PRAT5C , PRAT5N,&
 !---------------------------------------------------------------------
-       &ZDIFCQ , ZDIFCQI, ZDIFCQL, ZDIFCS , ZDIFTQ , ZDIFTQI, &
+       &ZDIFCQ , ZDIFCQI, ZDIFCQL, ZDIFCS , ZDIFTQ , ZDIFTQI,&
        &ZDIFTQL,&
-       &ZDIFTS , ZFCCQL , ZFCCQN , ZFCSQL , ZFCSQN , ZFCQNG , &
+       &ZDIFTS , ZFCCQL , ZFCCQN , ZFCSQL , ZFCSQN , ZFCQNG ,&
        &ZFCQING,&
-       &ZFCQLNG, ZFPLCL , ZFPLCN , ZFPLSL , ZFPLSN , ZFRSO  , &
+       &ZFCQLNG, ZFPLCL , ZFPLCN , ZFPLSL , ZFPLSN , ZFRSO  ,&
        &ZFRSOC ,&
-       &ZFRTH  , ZFRTHC , ZSTRCU , ZSTRCV , ZSTRDU , ZSTRDV , &
+       &ZFRTH  , ZFRTHC , ZSTRCU , ZSTRCV , ZSTRDU , ZSTRDV ,&
        &ZSTRTU ,&
-       &ZSTRTV , ZSTRMU , ZSTRMV , ZFRMH  , ZFCHOZ , ZCPS   , &
+       &ZSTRTV , ZSTRMU , ZSTRMV , ZFRMH  , ZFCHOZ , ZCPS   ,&
        &ZLHS   ,&
-       &ZRS    , ZLH    , ZLSCPE , ZNEB   , ZQICE  , ZQLI   , &
+       &ZRS    , ZLH    , ZLSCPE , ZNEB   , ZQICE  , ZQLI   ,&
        &ZQSAT  ,&
-       &ZQW    , ZRH    , ZTW    , ZALB   , ZCD    , ZCDN   , &
+       &ZQW    , ZRH    , ZTW    , ZALB   , ZCD    , ZCDN   ,&
        &ZCH    ,&
-       &ZC1    , ZC2    , ZCT    , ZEMIS  , ZFCHSP , ZFCLL  , &
+       &ZC1    , ZC2    , ZCT    , ZEMIS  , ZFCHSP , ZFCLL  ,&
        &ZFCLN  ,&
-       &ZFCS   , ZFEVL  , ZFEVN  , ZFEVV  , ZFTR   , ZFLWSP , &
-       &ZFONTE , ZFGEL ,&
-       &ZFRSODS, ZFRSOPS, ZFRSOPT, ZFRTHDS, ZGZ0   , ZNEIJ  , &
-       &ZVEG   ,&
-       &ZQS    ,&
-       &ZQSATS , ZRUISL , ZRUISP , ZRUISS , ZUCLS  , ZVCLS  , &
+       &ZFCS   , ZFEVI  , ZFEVL  , ZFEVN  , ZFEVV  , ZFTR   ,&
+       &ZFLWSP , ZFONTE , ZFGEL  , ZFGELS ,&
+       &ZFRSODS, ZFRSOPS, ZFRSOPT, ZFRSOLU, ZFRTHDS, ZGZ0   , &
+       &ZNEIJ  , ZVEG   , ZQS    ,&
+       &ZQSATS , ZRUISL , ZRUISP , ZRUISS , ZUCLS  , ZVCLS  ,&
        &ZTCLS  ,&
-       &ZQCLS  , ZRHCLS , ZCLCT  , ZCLCH  , ZCLCM  , ZCLCL  , &
+       &ZQCLS  , ZRHCLS , ZCLCT  , ZCLCH  , ZCLCM  , ZCLCL  ,&
        &ZCLCC  ,&
 !---------------------------------------------------------------------
-!   OCEAN COUPLING     
+!   OCEAN COUPLING
        &Z2FPLCL ,Z2FPLCN ,Z2FPLSL ,Z2FPLSN ,&
        &Z2FRSO  ,Z2FRTH  ,&
        &Z2STRDU ,Z2STRDV ,Z2STRTU ,Z2STRTV ,&
@@ -1424,9 +1436,9 @@ IF (LLDIAB .AND. .NOT.LLADNMI) THEN
        &Z1FPLCL ,Z1FPLCN ,Z1FPLSL ,Z1FPLSN ,Z1FRSO  ,Z1FRTH  ,&
        &Z1C1    ,Z1C2    ,Z1CT    ,Z1FCHSP ,Z1FCLL  ,Z1FCLN  ,&
        &Z1FCS   ,&
-       &Z1FEVL  ,Z1FEVN  ,Z1FEVV  ,Z1FTR   ,Z1FLWSP ,Z1FONTE ,&
-       &Z1FGEL  ,Z1VEG   ,&
-       &Z1RUISL ,Z1RUISP ,Z1RUISS ,'APL2PHY')  
+       &Z1FEVI  ,Z1FEVL  ,Z1FEVN  ,Z1FEVV  ,Z1FTR   ,Z1FLWSP ,&
+       &Z1FONTE , Z1FGEL , Z1FGELS,Z1VEG   ,&
+       &Z1RUISL ,Z1RUISP ,Z1RUISS ,'APL2PHY')
 
     ELSE
 
@@ -1444,26 +1456,27 @@ IF (LLDIAB .AND. .NOT.LLADNMI) THEN
        &ZGP(1,MVAEURB ) , ZGP(1,MVAEDES ) , PRCORI          ,&
        &ZGP(1,MVGCHSS ) , ZGP(1,MVGEVAP ) , ZGP(1,MVGICFR ) ,&
        &ZGP(1,MVGIRUP ) , ZGP(1,MVGSOUP ) , ZGP(1,MVGTAUX ) ,&
-       &ZGP(1,MVGTAUY ) , &
+       &ZGP(1,MVGTAUY ) ,&
        &ZUT9   , ZVT9   , ZTT9   , ZQT9   , ZIT9   , ZLT9   , ZSVT9  ,&
        &ZCP9   , ZCVGQ  , ZR9    , ZKOZO  , ZTSSG  ,&
        &ZGP(1,MVNNEBH)  , ZGP(1,MFSNNU9)  ,&
        &ZGP(1,MFSNNU9+1), ZGP(1,MFSNNU9+2),&
        &ZGP(1,MTSLNU9)  , ZGP(1,MTRENU9)  , ZGP(1,MWRENU9+1),&
        &ZGP(1,MQLINU9)  , ZGP(1,MQLINU9+NCSS), ZGP(1,MWRENU9)  ,&
+       &ZGP(1,MWRENU9+2),&
        &ZGP(1,MVVHV),ZGP(1,MVPTPC) ,&
        &ZGP(1,MVPWPC)   , PB2(1,MSLB2VVEL,IB2),&
        &ZGP(1,MVREMTD)  , ZGP(1,MVREMTU)  , ZGP(1,MVRTRSW)  ,&
        &PGECLO , PGESLO ,&
-       &ZGP(1,MVFALBF)  , ZGP(1,MVFALBSF) , ZGP(1,MVFEMISF) , &
-       &ZGP(1,MVFGETRL) , ZGP(1,MVFITM )  , ZGP(1,MVFVEG )  , &
+       &ZGP(1,MVFALBF)  , ZGP(1,MVFALBSF) , ZGP(1,MVFEMISF) ,&
+       &ZGP(1,MVFGETRL) , ZGP(1,MVFITM )  , ZGP(1,MVFVEG )  ,&
        &ZGP(1,MVFZ0F)   , ZGP(1,MVFZ0RLF ),&
        &ZGP(1,MVFVRLAN) , ZGP(1,MVFVRLDI) ,&
-       &ZMU0   , ZMU0M  , PGEMU  , PWORK  , PGM    ,&
+       &ZMU0   , ZMU0LU , ZMU0M  , PGEMU  , PWORK  , PGM    ,&
        &PAC    , PCOR   , ZMMU0  ,&
        &PRAB3C , PRAB3N , PRAB4C , PRAB4N , PRAB6C , PRAB6N ,&
        &PRAT1C , PRAT1N , PRAT2C , PRAT2N , PRAT3C , PRAT3N ,&
-       &PRAT4C , PRAT4N , PRAT5C , PRAT5N,           &
+       &PRAT4C , PRAT4N , PRAT5C , PRAT5N,&
        &ZDIFCQ , ZDIFCQI, ZDIFCQL, ZDIFCS , ZDIFTQ , ZDIFTQI, ZDIFTQL,&
        &ZDIFTS , ZFCCQL , ZFCCQN , ZFCSQL , ZFCSQN , ZFCQNG , ZFCQING,&
        &ZFCQLNG, ZFPLCL , ZFPLCN , ZFPLSL , ZFPLSN , ZFRSO  , ZFRSOC ,&
@@ -1472,9 +1485,10 @@ IF (LLDIAB .AND. .NOT.LLADNMI) THEN
        &ZRS    , ZLH    , ZLSCPE , ZNEB   , ZQICE  , ZQLI   , ZQSAT  ,&
        &ZQW    , ZRH    , ZTW    , ZALB   , ZCD    , ZCDN   , ZCH    ,&
        &ZC1    , ZC2    , ZCT    , ZEMIS  , ZFCHSP , ZFCLL  , ZFCLN  ,&
-       &ZFCS   , ZFEVL  , ZFEVN  , ZFEVV  , ZFTR   , ZFLWSP , ZFONTE ,&
-       &ZFGEL  , ZFRSODS, ZFRSOPS, ZFRSOPT, ZFRTHDS, ZGZ0   , ZNEIJ  , &
-       &ZVEG   , ZQS    ,&
+       &ZFCS   , ZFEVI  , ZFEVL  , ZFEVN  , ZFEVV  , ZFTR   , ZFLWSP ,&
+       &ZFONTE ,&
+       &ZFGEL  , ZFGELS , ZFRSODS, ZFRSOPS, ZFRSOPT, ZFRSOLU, ZFRTHDS,&
+       &ZGZ0   , ZNEIJ  , ZVEG   , ZQS    ,&
        &ZQSATS , ZRUISL , ZRUISP , ZRUISS , ZUCLS  , ZVCLS  , ZTCLS  ,&
        &ZQCLS  , ZRHCLS , ZCLCT  , ZCLCH  , ZCLCM  , ZCLCL  , ZCLCC  ,&
        &'APLPAR ' )
@@ -1650,18 +1664,20 @@ IF (LLDIAB.AND..NOT.LLADNMI) THEN
        &Z1FPLCL, Z1FPLSL, Z1FPLCN, Z1FPLSN,&
        &Z1FRSO, Z1FRTH,&
        &ZGP1(1,MFSNNU1+1),Z1CT, Z1C1, Z1C2,&
-       &Z1FCHSP, Z1FCLL, Z1FCLN, Z1FCS, Z1FEVL, Z1FEVN, &
-       &Z1FEVV, Z1FGEL, Z1FLWSP, Z1FONTE, Z1FTR,&
-       &ZGP(1,MVFITM), ZGP1(1,MFSNNU1+2), &
+       &Z1FCHSP, Z1FCLL, Z1FCLN, Z1FCS,&
+       &Z1FEVI ,Z1FEVL, Z1FEVN,&
+       &Z1FEVV, Z1FGEL, Z1FGELS, Z1FLWSP, Z1FONTE, Z1FTR,&
+       &ZGP(1,MVFITM), ZGP1(1,MFSNNU1+2),&
        &Z1RUISL, Z1RUISP, Z1RUISS, ZGP1(1,MFSNNU1), Z1VEG,&
-       &ZTDTS, ZTDTP, ZTDWS, ZTDWP, ZTDWPI, ZTDWL,&
+       &ZTDTS, ZTDTP, ZTDWS, ZTDWSI, ZTDWP, ZTDWPI, ZTDWL,&
        &ZTDSNS, ZTDALBNS, ZTDRHONS)
 
       CALL CPWTS ( NPROMA, IST,IEND, NCSS, ZDTPHY,&
-       &ZTDTS, ZTDTP, ZTDWS, ZTDWP, ZTDWPI, ZTDWL,&
+       &ZTDTS, ZTDTP, ZTDWS, ZTDWSI, ZTDWP, ZTDWPI, ZTDWL,&
        &ZTDSNS, ZTDALBNS, ZTDRHONS,&
        &ZGP(1,MVPTPC),ZGP(1,MVPWPC),ZGP(1,MVFITM),ZGP(1,MVVIVEG),&
        &ZGP1(1,MTRENU1),ZGP1(1,MTSLNU1),ZGP1(1,MWRENU1),&
+       &ZGP1(1,MWRENU1+2),&
        &ZGP1(1,MQLINU1),ZGP1(1,MQLINU1+NCSS),ZGP1(1,MWRENU1+1),&
        &ZGP1(1,MFSNNU1),ZGP1(1,MFSNNU1+1),ZGP1(1,MFSNNU1+2))
     ELSE
@@ -1669,18 +1685,20 @@ IF (LLDIAB.AND..NOT.LLADNMI) THEN
        &ZFPLCL, ZFPLSL, ZFPLCN, ZFPLSN,&
        &ZFRSO, ZFRTH,&
        &ZGP1(1,MFSNNU1+1),ZCT, ZC1, ZC2,&
-       &ZFCHSP, ZFCLL, ZFCLN, ZFCS, ZFEVL, ZFEVN, &
-       &ZFEVV, ZFGEL, ZFLWSP, ZFONTE, ZFTR,&
-       &ZGP(1,MVFITM), ZGP1(1,MFSNNU1+2), &
+       &ZFCHSP, ZFCLL, ZFCLN, ZFCS,&
+       &ZFEVI,ZFEVL, ZFEVN,&
+       &ZFEVV, ZFGEL, ZFGELS, ZFLWSP, ZFONTE, ZFTR,&
+       &ZGP(1,MVFITM), ZGP1(1,MFSNNU1+2),&
        &ZRUISL, ZRUISP, ZRUISS, ZGP1(1,MFSNNU1), ZVEG,&
-       &ZTDTS, ZTDTP, ZTDWS, ZTDWP, ZTDWPI, ZTDWL,&
+       &ZTDTS, ZTDTP, ZTDWS, ZTDWSI, ZTDWP, ZTDWPI, ZTDWL,&
        &ZTDSNS, ZTDALBNS, ZTDRHONS)
 
       CALL CPWTS ( NPROMA, IST,IEND, NCSS, ZDTPHY,&
-       &ZTDTS, ZTDTP, ZTDWS, ZTDWP, ZTDWPI, ZTDWL,&
+       &ZTDTS, ZTDTP, ZTDWS, ZTDWSI, ZTDWP, ZTDWPI, ZTDWL,&
        &ZTDSNS, ZTDALBNS, ZTDRHONS,&
        &ZGP(1,MVPTPC),ZGP(1,MVPWPC),ZGP(1,MVFITM),ZGP(1,MVVIVEG),&
        &ZGP1(1,MTRENU1),ZGP1(1,MTSLNU1),ZGP1(1,MWRENU1),&
+       &ZGP1(1,MWRENU1+2),&
        &ZGP1(1,MQLINU1),ZGP1(1,MQLINU1+NCSS),ZGP1(1,MWRENU1+1),&
        &ZGP1(1,MFSNNU1),ZGP1(1,MFSNNU1+1),ZGP1(1,MFSNNU1+2))
     ENDIF
@@ -1731,7 +1749,7 @@ IF (LSIMPH.AND..NOT.LLADNMI) THEN
      &PAC,PCOR,&
      &PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,&
      &PRAT1C,PRAT1N,PRAT2C,PRAT2N,PRAT3C,PRAT3N,&
-     &PRAT4C,PRAT4N,PRAT5C,PRAT5N,           &
+     &PRAT4C,PRAT4N,PRAT5C,PRAT5N,&
      &ZDIFCQ,ZDIFCS,ZDIFTQ,ZDIFTS,&
      &ZFCCQL,ZFCCQN,ZFCSQL,ZFCSQN,&
      &ZFPLCL,ZFPLCN,ZFPLSL,ZFPLSN,ZFRSO,ZFRTH,&
@@ -1762,7 +1780,7 @@ IF (LSIMPH.AND..NOT.LLADNMI) THEN
      &PAC,PCOR,&
      &PRAB3C,PRAB3N,PRAB4C,PRAB4N,PRAB6C,PRAB6N,&
      &PRAT1C,PRAT1N,PRAT2C,PRAT2N,PRAT3C,PRAT3N,&
-     &PRAT4C,PRAT4N,PRAT5C,PRAT5N,           &
+     &PRAT4C,PRAT4N,PRAT5C,PRAT5N,&
      &ZDIFCQ,ZDIFCS,ZDIFTQ,ZDIFTS,&
      &ZFCCQL,ZFCCQN,ZFCSQL,ZFCSQN,&
      &ZFPLCL,ZFPLCN,ZFPLSL,ZFPLSN,ZFRSO,ZFRTH,&
@@ -1840,7 +1858,7 @@ IF (LLDIAB.AND..NOT.LLADNMI) THEN
     ENDIF
     IF (LTWOTL) THEN
 !         This has also not been fixed for NDPSFI=1
-!              (ZPRE2,ZSDFI2,ZSDIV2 don't exist as arrays !) 
+!              (ZPRE2,ZSDFI2,ZSDIV2 don't exist as arrays !)
       CALL CPACTND0(IST,IEND,&
        &PB2(1,MSLB2U1,IB2),PB2(1,MSLB2V1,IB2),PB2(1,MSLB2T1,IB2),&
        &PB2(1,MSLB2Q1,IB2),PB2(1,MSLB2L1,IB2),PB2(1,MSLB2I1,IB2),&
@@ -2088,7 +2106,7 @@ ELSE
     CALL CPDYN(CDCONF &
      &,NPROMA,IST,IEND,ZDT &
      &,PB2(1,MSLB2U1,IB2) ,PB2(1,MSLB2V1,IB2) ,PB2(1,MSLB2T1,IB2)&
-     &,PB2(1,MSLB2Q1,IB2) ,PB2(1,MSLB2O31,IB2),PB2(1,MSLB2L1,IB2) &
+     &,PB2(1,MSLB2Q1,IB2) ,PB2(1,MSLB2O31,IB2),PB2(1,MSLB2L1,IB2)&
      &,PB2(1,MSLB2I1,IB2) ,PB2(1,MSLB2SP1,IB2),PB2(1,MSLB2PD1,IB2)&
      &,PB2(1,MSLB2VD1,IB2)&
      &,ZSDFI0,ZPRE0,ZEVEL0,PGM &
@@ -2303,7 +2321,7 @@ CALL GPINISLB9(IST,IEND,LLADNMI &
  &,ZUT9   ,ZVT9    ,ZTT9   ,ZQT9  ,ZO3T9 ,ZLT9  ,ZIT9 ,ZAT9 &
  &,ZSPT9 &
  &,PB2(1,MSLB2U9,IB2) ,PB2(1,MSLB2V9,IB2) ,PB2(1,MSLB2T9,IB2)&
- &,PB2(1,MSLB2Q9,IB2) ,PB2(1,MSLB2O39,IB2),PB2(1,MSLB2L9,IB2) &
+ &,PB2(1,MSLB2Q9,IB2) ,PB2(1,MSLB2O39,IB2),PB2(1,MSLB2L9,IB2)&
  &,PB2(1,MSLB2I9,IB2) ,PB2(1,MSLB2A9,IB2) ,PB2(1,MSLB2SP9,IB2)&
  &)
 
@@ -2383,7 +2401,7 @@ IF (.NOT.LAGPHY .AND. .NOT.LLADNMI) THEN
    &ZUT9,ZVT9,ZDIVT9,ZTT9L,ZTT9M,ZSPD9L,ZSPD9M,ZSVD9L,ZSVD9M,&
    &PUT0L,PVT0L,PVORT0,PQT0L,PQT0M,PO3T0L,PO3T0M,PLT0L,PLT0M,&
    &PIT0L,PIT0M,PSVT0L,PSVT0M,&
-   &ZVORT9,ZUT9L,ZVT9L)      
+   &ZVORT9,ZUT9L,ZVT9L)
 ENDIF
 
 IF (.NOT.LLADNMI.AND.(LLDIAB.OR.LSIMPH)) THEN
@@ -2419,8 +2437,8 @@ IF(LCUMFU.AND..NOT.LINITER.AND.CDCONF /= 'X'.AND..NOT.LAGPHY)THEN
    &PSVT0,PQT0,ZGP(1,MWRENU0),ZFEVL,ZFEVN,&
    &ZCLCT,ZCLCH,ZCLCM,ZCLCL,ZCLCC,&
    &ZFCLL,ZFCLN,ZFCS,ZFONTE,ZFCHSP,ZFLWSP,ZRUISS,&
-   &ZRUISP,ZFEVV,ZFTR,ZRUISL,&
-   &ZFRSODS,ZFRSOPS,ZFRSOPT,ZFRTHDS)
+   &ZRUISP,ZFEVV,ZFTR,ZRUISL,ZFGEL,ZFGELS,&
+   &ZFRSODS,ZFRSOPS,ZFRSOPT,ZFRSOLU,ZFRTHDS)
 ENDIF
 
 !*    9.5.1 CUMUL OF COUPLED FIELDS

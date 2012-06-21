@@ -1,7 +1,9 @@
-      SUBROUTINE EUPDSPB1(KM,POA,PSPEC)
+SUBROUTINE EUPDSPB1(KM,POA,PSPEC)
 
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YEMLAP   , ONLY : NCPL2M   ,NESM0
+#include "tsmbkind.h"
+
+USE YEMDIM   , ONLY : NDGLSUR
+USE YEMLAP   , ONLY : NCPL2M   ,NESM0
 
 #ifdef DOC
 
@@ -17,7 +19,7 @@
 !        CALL EUPDSPB(....)
 
 !        Explicit arguments :  KM - zonal wavenumber
-!        --------------------  
+!        --------------------
 !                              POA - work array
 !                              PSPEC - spectral array
 
@@ -43,11 +45,17 @@
 !        Original : 96-05-20
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN)    :: KM
-      REAL   ,INTENT(IN)    :: POA(NDGLSUR,2)
-      REAL   ,INTENT(OUT)   :: PSPEC(:)
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN)    :: KM
+REAL_B   ,INTENT(IN)    :: POA(NDGLSUR,2)
+REAL_B   ,INTENT(OUT)   :: PSPEC(:)
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, INM, IR, JN
+
 
 !     ------------------------------------------------------------------
 
@@ -72,17 +80,17 @@
 !*       1.    UPDATE SPECTRAL FIELDS.
 !              -----------------------
 
-      DO JN=1,NCPL2M(KM),2
-        INM=NESM0(KM)+(JN-1)*2
-        IR=1
-        II=IR+1
-        PSPEC(INM)  =POA(JN,IR)
-        PSPEC(INM+1)=POA(JN+1,IR)
-        PSPEC(INM+2)=POA(JN,II)
-        PSPEC(INM+3)=POA(JN+1,II)
-      ENDDO
+DO JN=1,NCPL2M(KM),2
+  INM=NESM0(KM)+(JN-1)*2
+  IR=1
+  II=IR+1
+  PSPEC(INM)  =POA(JN,IR)
+  PSPEC(INM+1)=POA(JN+1,IR)
+  PSPEC(INM+2)=POA(JN,II)
+  PSPEC(INM+3)=POA(JN+1,II)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EUPDSPB1
+RETURN
+END SUBROUTINE EUPDSPB1

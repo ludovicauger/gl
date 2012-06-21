@@ -1,10 +1,12 @@
-      SUBROUTINE EWRTSV (PVEIG,KDIM,KEIG)
+SUBROUTINE EWRTSV (PVEIG,KDIM,KEIG)
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMVAR   , ONLY : NSIM4D, LTWLCZ, LTWGRA
-      USE SUB_SCAAS
-      USE YEMECAIN , ONLY : ECAIN 
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMVAR   , ONLY : NSIM4D, LTWLCZ, LTWGRA
+USE SUB_SCAAS
+USE YEMECAIN , ONLY : ECAIN
 #ifdef DOC
 
 !**** *EWRTSV*
@@ -32,7 +34,7 @@
 
 !     Reference.
 !     ----------
-!        ???                                                
+!        ???
 
 !     Author.
 !     -------
@@ -44,26 +46,32 @@
 !        Original   : 98-05-13
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
-!     ------------------------------------------------------------------
-      REAL PVEIG(KDIM)
-      REAL ZNORM
-      INTEGER KDIM,KEIG
+
+IMPLICIT NONE
 
 !     ------------------------------------------------------------------
+REAL_B :: PVEIG(KDIM)
+REAL_B :: ZNORM
+INTEGER_M :: KDIM,KEIG
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLTWGRA
 
 
-      WRITE(NULOUT,'('' >> Sub EWRTSV <<'')')
-      WRITE(NULOUT,*) "EWRTSV : ecriture en fic ALADIN"
-      call SCAAS(KDIM,PVEIG,PVEIG,ZNORM)
-      write(nulout,*) "EWRTSV : norme initiale = ",znorm
-      call ECAIN(PVEIG)
-      LTWLCZ=.TRUE.
-      LLTWGRA=LTWGRA
-      LTWGRA=.FALSE.
-      NSIM4D=KEIG
-      call STEPO("A00000000")
-      LTWLCZ=.FALSE.
+!     ------------------------------------------------------------------
+
+
+WRITE(NULOUT,'('' >> Sub EWRTSV <<'')')
+WRITE(NULOUT,*) "EWRTSV : ecriture en fic ALADIN"
+call SCAAS(KDIM,PVEIG,PVEIG,ZNORM)
+write(nulout,*) "EWRTSV : norme initiale = ",znorm
+call ECAIN(PVEIG)
+LTWLCZ=.TRUE.
+LLTWGRA=LTWGRA
+LTWGRA=.FALSE.
+NSIM4D=KEIG
+call STEPO("A00000000")
+LTWLCZ=.FALSE.
 !     -----------------------------------------------------------------
-      RETURN
-      END SUBROUTINE EWRTSV
+RETURN
+END SUBROUTINE EWRTSV

@@ -9,14 +9,14 @@ USE YOMAFN   , ONLY : CNLSM    ,CNST     ,CNDST    ,CNCVGW   ,&
             &CNAL     ,CNEMIS   ,CNSDOG   ,CNVEG    ,CNSWL1   ,&
             &CNSWL2   ,CNSWL3   ,CNSWL4   ,CNSRC    ,CNASQ    ,&
             &CNCHAR   ,CNCLSP   ,CNCCP    ,CNCLSS   ,&
-            &CNCCSF   ,CNCSSR   ,CNCTSR   ,CNXTCC   ,CNX2T    ,&
+            &CNCCSF   ,CNCSSR   ,CNCSMR   ,CNCTSR   ,CNXTCC   ,CNX2T    ,&
             &CNX2RH   ,CNXCCC   ,CNXHCC   ,CNXMCC   ,CNXLCC   ,&
             &CNXX2T   ,CNXN2T   ,CNXLSP   ,CNXCP    ,CNXLSS   ,&
             &CNXCSF   ,CNXSSR   ,CNXTSR   ,CNIVEG   ,CNALSN   ,&
             &CNSNDE   ,CNFDSW   ,CNCUSS   ,CNCVSS   ,CNFIS    ,&
             &CNDPAT   ,CND2     ,CNARG    ,CNSAB    ,CNRSMIN  ,&
             &CNLAN    ,CNCDSW   ,CNCSSW   ,CNRDSW   ,CNBSR    ,&
-            &CNZ0H    ,CNLAI
+            &CNZ0H    ,CNLAI    ,CNFSSW   ,CNACOT
 USE YOMFPC   , ONLY : WSXO     ,WDXO     ,NFPCLI
 USE YOMCST   , ONLY : RG       ,RTT
 USE YOMSTA   , ONLY : RDTDZ1
@@ -25,22 +25,23 @@ USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMRFPDS , ONLY : MFPLSMO  ,MFPFISO  ,MFPCSTO  ,MFPCSWO  ,&
             &MFPSDO   ,MFPDSTO  ,MFPDSWO  ,MFPIVEGO ,MFPARGO  ,&
-            &MFPSABO  ,MFPD2O   ,MFPVEGO  ,MFPGZ0O  ,MFPBSRO
+            &MFPSABO  ,MFPD2O   ,MFPVEGO  ,MFPGZ0O  ,MFPBSRO  ,&
+            &MFPDEVO
 USE PTRFPB2  , ONLY : MATS0    ,MAHS0    ,MAFIS    ,MAACT    ,MASDO
 USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,&
             &SALBM    ,SEMIN    ,SEMIX    ,SEMIM    ,SDEPN    ,&
             &SDEPX    ,SARGN    ,SARGX    ,SSABN    ,SSABX    ,&
-            &SRSMN    ,SRSMX    ,SZZ0M
+            &SRSMN    ,SRSMX    ,SZZ0M    ,SZZ0N    ,STHER
 
 #ifdef DOC
 
-!**** *FPCORPHY*  - FULL-POS corrector on physical fields after 
+!**** *FPCORPHY*  - FULL-POS corrector on physical fields after
 !                   horizontal interpolations
 
 !     PURPOSE.
 !     --------
 !        To correct physical fields after the horizontal interpolations or
-!        biperiodicisations that may create overshoots, 
+!        biperiodicisations that may create overshoots,
 !        or to recover the requested fields after relative interpolations or
 !        biperiodicisations.
 
@@ -77,7 +78,7 @@ USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,&
 
 !     EXTERNALS.
 !     ----------
-!       FPHOR12
+!       FPHOR12 , ACSOLW
 
 !     REFERENCE.
 !     ----------
@@ -91,6 +92,10 @@ USE YOMCLI   , ONLY : SMASK    ,SZZ0N    ,SALBN    ,SALBX    ,&
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 98-09-07 from FPINTPHY
+!        Modified : 99-03-15 by D. Giard (Wdf,Hu,gZ0,Wsf,ACSOLW)
+!        R. El Khatib : hierarchic corrections to preserve from strange
+!                       data from climatology row
+!        1999-04-19, J.M. Piriou: Moon radiation.
 !     ------------------------------------------------------------------
 #endif
 
@@ -116,29 +121,40 @@ REAL_B,  INTENT(OUT) :: PROW(KFPROMA,KFLDROW)
 !     ZMAX  : maximum value of the field
 !     ZSEA  : field value over sea
 !     ZLSM  : land-sea mask
+!     ZRHS  : surface relative moisture
+!     ZTS   : surface temperature
+!     ZSTDV : standard deviation of orography
+!     ZD2   : soil depth
+!     ZARG  : Clay
+!     ZCLI  : working array
+!     ZALT  : altitude correction for temperature
+!     ZCSN  : climatology snow depth
+!     ZCSSW : climatology relative surface soil water content
+!     ZCDSW : climatology relative deep soil water content
+!     ZDTSGDZ: (1./g)*(dT/dz)
 
-REAL_B :: ZTT(KFPROMA), ZSCAL(KFPROMA), ZMIN(KFPROMA), ZMAX(KFPROMA)
-REAL_B :: ZSEA(KFPROMA), ZLSM (KFPROMA)
-
-!     ISBA arrays : 
+REAL_B :: ZTT (KFPROMA),ZSCAL(KFPROMA),ZMIN (KFPROMA),ZMAX  (KFPROMA)
+REAL_B :: ZSEA(KFPROMA),ZLSM (KFPROMA),ZCLI (KFPROMA),ZALT  (KFPROMA)
+REAL_B :: ZRHS(KFPROMA),ZTS  (KFPROMA),ZSTDV(KFPROMA),ZARG  (KFPROMA)
+REAL_B :: ZSAB(KFPROMA),ZIVG (KFPROMA),ZD2  (KFPROMA),ZWSMX (KFPROMA)
+REAL_B :: ZWFC(KFPROMA),ZWPMX(KFPROMA),ZWSAT(KFPROMA),ZWWILT(KFPROMA)
+REAL_B :: ZCSN(KFPROMA),ZCSSW(KFPROMA),ZCDSW(KFPROMA)
 CHARACTER CLLOCK*7
-REAL_B :: ZC1   (KFPROMA), ZC2   (KFPROMA), ZC3  (KFPROMA),&
-     &ZCG   (KFPROMA), ZCN   (KFPROMA), ZCT  (KFPROMA),&
-     &ZNEIJG(KFPROMA), ZNEIJV(KFPROMA), ZWFC (KFPROMA),&
-     &ZWPMX (KFPROMA), ZWSEQ (KFPROMA), ZWSMX(KFPROMA),&
-     &ZWWILT(KFPROMA), ZSNDE (KFPROMA), ZGEL (KFPROMA)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IAACT, IAFIS, IAHS0, IASDO, IATS0, ICOR, JF, JI
+INTEGER_M :: IAACT, IAARG, IAD2, IADSW, IAFIS, IAHS0,&
+             &IAIVG, IASAB, IASDO, IASSW, IATS0, ICOR, &
+             &JF, JI
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLHMT
+LOGICAL :: LLALT, LLARG, LLCDSW, LLCSN, LLCSSW, LLD2,&
+           &LLHMT, LLIVG, LLRHS, LLSAB, LLSM, LLSTDV, &
+           &LLTS, LLWX
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZD, ZDTSGDZ
 
 
-!     ZDTSGDZ: (1./g)*(dT/dz)
 
 !     ------------------------------------------------------------------
 
@@ -149,12 +165,18 @@ IF (NFPCLI > 1.AND.LEPHYS) THEN
   CALL ABOR1('FPCORPHY : NOT READY FOR NFPCLI > 1.AND.LEPHYS')
 ENDIF
 
-!     Search some fields in the working row itself : 
+!     Search some fields in the working row itself :
 IAFIS=-999
 IAACT=-999
 IASDO=-999
 IATS0=-999
 IAHS0=-999
+IAD2 =-999
+IAARG=-999
+IASAB=-999
+IAIVG=-999
+IASSW=-999
+IADSW=-999
 DO JF=1,KFIELDS
   IF (CDNAME(JF) == CNFIS) THEN
 !         Interpolated orography
@@ -171,400 +193,593 @@ DO JF=1,KFIELDS
   ELSEIF (CDNAME(JF) == 'SURFHUMI.RELATIV') THEN
 !         Surface relative moisture
     IAHS0=JF
+  ELSEIF (CDNAME(JF) == CND2) THEN
+!         Soil depth
+    IAD2 =JF
+  ELSEIF (CDNAME(JF) == CNARG) THEN
+!         Clay
+    IAARG=JF
+  ELSEIF (CDNAME(JF) == CNSAB) THEN
+!         Sand
+    IASAB=JF
+  ELSEIF (CDNAME(JF) == CNIVEG) THEN
+!         Index of vegetation
+    IAIVG=JF
+  ELSEIF (CDNAME(JF) == CNCSSW) THEN
+!         Proportion of surface water content
+    IASSW=JF
+  ELSEIF (CDNAME(JF) == CNCDSW) THEN
+!         Proportion of deep soil water content
+    IADSW=JF
   ENDIF
 ENDDO
 
-!     Setup constants extremas
-IF (LMPHYS) THEN
-  CALL VAL923(.TRUE.)
+!*       2. CORRECT MAIN CLIMATOLOGY CONSTANTS
+!           ----------------------------------
+
+!     search in clim row, then in working row and at last in auxilary row.
+
+!     2.1 Land-sea mask
+
+LLSM=.TRUE.
+IF (MFPLSMO > 0) THEN
+  ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
+ELSEIF (IAACT > 0) THEN
+  ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
+ELSEIF(LDUSE.AND.MAACT > 0) THEN
+  ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
+ELSE
+  LLSM=.FALSE.
+ENDIF
+IF (LLSM) THEN
+  IF (LMPHYS) THEN
+    ICOR=5
+    ZTT(KST:KEND)=SMASK
+    CALL FPHOR12(1,KST,KEND,ZLSM,1,KFPROMA,ICOR,ZSEA,ZCLI,ZMIN,&
+     &ZMAX,ZSCAL,ZTT)
+  ENDIF
+  IF (IAACT > 0) THEN
+    PROW(KST:KEND,IAACT)=ZLSM(KST:KEND)
+  ENDIF
 ENDIF
 
-!*       2. PRELIMINARY CORRECTIONS
-!           -----------------------
+!     2.2 Standard deviation of orography
 
-!     First : correct land-sea mask, surface temperature, relative 
-!     surface moisture and standart deviation of orography, 
-!     because these fields may be used to correct the other fields
+LLSTDV=.TRUE.
+IF (MFPDEVO > 0) THEN
+  ZSTDV(KST:KEND)=PCLI(KST:KEND,MFPDEVO)
+ELSEIF (IASDO > 0) THEN
+  ZSTDV(KST:KEND)=PROW(KST:KEND,IASDO)
+ELSEIF(LDUSE.AND.MASDO > 0) THEN
+  ZSTDV(KST:KEND)=PAUX(KST:KEND,MASDO)
+ELSE
+  LLSTDV=.FALSE.
+ENDIF
+IF (LLSTDV) THEN
+  IF (LMPHYS) THEN
+    ICOR=4
+    ZMIN(KST:KEND)=_ZERO_
+    CALL FPHOR12(1,KST,KEND,ZSTDV,1,KFPROMA,ICOR,ZSEA,ZLSM,ZMIN,&
+     &ZMAX,ZSCAL,ZTT)
+  ENDIF
+  IF (IASDO > 0) THEN
+    PROW(KST:KEND,IASDO)=ZSTDV(KST:KEND)
+  ENDIF
+ENDIF
 
-DO JF=1,KFIELDS
+!     2.3 Soil depth
 
-!       Security presets :
-  ZLSM (KST:KEND)=+10000._JPRB
-  ZSEA (KST:KEND)=-99999._JPRB
-  ZMIN (KST:KEND)=+99999._JPRB
-  ZMAX (KST:KEND)=-99999._JPRB
-  ZSCAL(KST:KEND)=+10000._JPRB
-  ZTT  (KST:KEND)=-99999._JPRB
+LLD2=.TRUE.
+IF (MFPD2O > 0) THEN
+  ZD2(KST:KEND)=PCLI(KST:KEND,MFPD2O)
+ELSEIF (IAD2 > 0) THEN
+  ZD2(KST:KEND)=PROW(KST:KEND,IAD2)
+ELSE
+  LLD2=.FALSE.
+ENDIF
+IF (LLD2) THEN
+  ICOR=8
+  ZMIN(KST:KEND)=SDEPN
+  ZMAX(KST:KEND)=SDEPX
+  ZSEA(KST:KEND)=SDEPX
+  IF (.NOT.LLSM) THEN
+    CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+  ENDIF
+  CALL FPHOR12(1,KST,KEND,ZD2,1,KFPROMA,ICOR,ZSEA,ZLSM,ZMIN,ZMAX,ZSCAL,ZTT)
+  IF (IAD2 > 0) THEN
+    PROW(KST:KEND,IAD2)=ZD2(KST:KEND)
+  ENDIF
+ENDIF
 
-  IF (CDNAME(JF) == CNST) THEN
-!         Surface temperature
-    IF (NFPCLI <= 1) THEN
-      IF (NFPCLI == 1) THEN
-!             Don't do altitude correction if ECMWF
-        IF (LMPHYS) THEN
-          ZDTSGDZ=RDTDZ1/RG
-          IF (LDUSE.AND.MAFIS > 0) THEN
-            DO JI=KST,KEND
-              PROW(JI,JF)=PROW(JI,JF)&
-               &+ZDTSGDZ*(PCLI(JI,MFPFISO)-PAUX(JI,MAFIS))
-            ENDDO
-          ELSEIF (IAFIS > 0) THEN
-            DO JI=KST,KEND
-              PROW(JI,JF)=PROW(JI,JF)&
-               &+ZDTSGDZ*(PCLI(JI,MFPFISO)-PROW(JI,IAFIS))
-            ENDDO
-          ELSE
-            CALL ABOR1('FPCORPHY : CANNOT FIND OROG.')
-          ENDIF
+!     2.4 Clay
+
+LLARG=.TRUE.
+IF (MFPARGO > 0) THEN
+  ZARG(KST:KEND)=PCLI(KST:KEND,MFPARGO)
+ELSEIF (IAARG > 0) THEN
+  ZARG(KST:KEND)=PROW(KST:KEND,IAARG)
+ELSE
+  LLARG=.FALSE.
+ENDIF
+IF (LLARG) THEN
+  ICOR=8
+  ZMIN(KST:KEND)=SARGN
+  ZMAX(KST:KEND)=SARGX
+  ZSEA(KST:KEND)=SARGN
+  IF (.NOT.LLSM) THEN
+    CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+  ENDIF
+  CALL FPHOR12(1,KST,KEND,ZARG,1,KFPROMA,ICOR,ZSEA,ZLSM,ZMIN,ZMAX,ZSCAL,ZTT)
+  IF (IAARG > 0) THEN
+    PROW(KST:KEND,IAARG)=ZARG(KST:KEND)
+  ENDIF
+ENDIF
+
+!     2.5 Sand
+
+LLSAB=.TRUE.
+IF (MFPSABO > 0) THEN
+  ZSAB(KST:KEND)=PCLI(KST:KEND,MFPSABO)
+ELSEIF (IASAB > 0) THEN
+  ZSAB(KST:KEND)=PROW(KST:KEND,IASAB)
+ELSE
+  LLSAB=.FALSE.
+ENDIF
+IF (LLSAB) THEN
+  ICOR=8
+  ZMIN(KST:KEND)=SSABN
+  ZMAX(KST:KEND)=SSABX
+  ZSEA(KST:KEND)=SSABN
+  IF (.NOT.LLSM) THEN
+    CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+  ENDIF
+  CALL FPHOR12(1,KST,KEND,ZSAB,1,KFPROMA,ICOR,ZSEA,ZLSM,ZMIN,ZMAX,ZSCAL,ZTT)
+  IF (IASAB > 0) THEN
+    PROW(KST:KEND,IASAB)=ZSAB(KST:KEND)
+  ENDIF
+ENDIF
+
+!     2.6 Index of vegetation
+
+LLIVG=.TRUE.
+IF (MFPIVEGO > 0) THEN
+  ZIVG(KST:KEND)=PCLI(KST:KEND,MFPIVEGO)
+ELSEIF (IAIVG > 0) THEN
+  ZIVG(KST:KEND)=PROW(KST:KEND,IAIVG)
+ELSE
+  LLIVG=.FALSE.
+ENDIF
+IF (LLIVG) THEN
+!       Security to pseudo-interpolations :
+  DO JI=KST,KEND
+    ZIVG(JI)=NINT(ZIVG(JI))
+  ENDDO
+  IF (IAIVG > 0) THEN
+    PROW(KST:KEND,IAIVG)=ZIVG(KST:KEND)
+  ENDIF
+ENDIF
+
+
+!*       3. CORRECT AUXILARY QUANTITIES
+!           ---------------------------
+
+!     3.1 Wsmax & Wpmax
+
+LLWX=.TRUE.
+IF (NFPCLI <= 2) THEN
+!       Wsmax is the max. value from input field (or namelist)
+  ZWSMX(KST:KEND)=WSXO
+  ZWPMX(KST:KEND)=WDXO
+ELSEIF (LLD2.AND.LLSAB.AND.LLARG.AND.LLIVG.AND.LLSM) THEN
+!       Wsmax is computed by ACSOLW (ISBA scheme)
+!       Computation is possible :
+  LLHMT=.FALSE.
+  CLLOCK='ACSOLW '
+  CALL ACSOLW(KST,KEND,KFPROMA,ZARG,ZD2,ZLSM,ZIVG,ZSAB,LLHMT,&
+   &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
+ELSE
+  LLWX=.FALSE.
+ENDIF
+
+!     3.2 Relative surface moisture
+
+LLRHS=.TRUE.
+IF (IAHS0 > 0) THEN
+  ZRHS(KST:KEND)=PROW(KST:KEND,IAHS0)
+ELSEIF(LDUSE.AND.MAHS0 > 0) THEN
+  ZRHS(KST:KEND)=PAUX(KST:KEND,MAHS0)
+ELSE
+  LLRHS=.FALSE.
+ENDIF
+IF (LLRHS) THEN
+  ZMIN(KST:KEND)=_ZERO_
+  ZMAX(KST:KEND)=_ONE_
+  ZSCAL(KST:KEND)=_ONE_
+  IF (LLSM) THEN
+    ICOR=3
+    CALL FPHOR12(1,KST,KEND,ZRHS,1,KFPROMA,ICOR,ZSEA,ZLSM,ZMIN,&
+     &ZMAX,ZSCAL,ZTT)
+  ELSE
+    CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+  ENDIF
+  IF (IAHS0 > 0) THEN
+    PROW(KST:KEND,IAHS0)=ZRHS(KST:KEND)
+  ENDIF
+ENDIF
+
+!     3.3 Altitude correction
+
+LLALT=.TRUE.
+IF (MFPFISO > 0) THEN
+  ZDTSGDZ=RDTDZ1/RG
+  IF (IAFIS > 0) THEN
+    DO JI=KST,KEND
+      ZALT(JI)=ZDTSGDZ*(PCLI(JI,MFPFISO)-PROW(JI,IAFIS))
+    ENDDO
+  ELSEIF (LDUSE.AND.MAFIS > 0) THEN
+    DO JI=KST,KEND
+      ZALT(JI)=ZDTSGDZ*(PCLI(JI,MFPFISO)-PROW(JI,MAFIS))
+    ENDDO
+  ELSE
+    LLALT=.FALSE.
+  ENDIF
+ELSE
+  LLALT=.FALSE.
+ENDIF
+
+!     3.4 Surface temperature
+
+LLTS=.TRUE.
+IF (IATS0 > 0) THEN
+  ZTS(KST:KEND)=PROW(KST:KEND,IATS0)
+ELSEIF(LDUSE.AND.MATS0 > 0) THEN
+  ZTS(KST:KEND)=PAUX(KST:KEND,MATS0)
+ELSE
+  LLTS=.FALSE.
+ENDIF
+IF (LLTS) THEN
+  IF (NFPCLI <= 1) THEN
+    IF (NFPCLI == 1) THEN
+!           Don't do altitude correction if ECMWF
+      IF (LMPHYS) THEN
+        IF (LLALT) THEN
+          ZTS(KST:KEND)=ZTS(KST:KEND)+ZALT(KST:KEND)
+        ELSE
+          CALL ABOR1('FPCORPHY : CAN T FIND ALTITUDE CORRECTION')
         ENDIF
       ENDIF
-    ELSEIF (NFPCLI >= 2) THEN
-!           Anomaly Ts-T*  => Ts
-      PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+PCLI(KST:KEND,MFPCSTO)
     ENDIF
-    ICOR=0
-  ELSEIF (CDNAME(JF) == CNSDOG) THEN
-!         Standard deviation of orography
-    IF (LMPHYS) THEN
-      ICOR=4
-      ZMIN(KST:KEND)=_ZERO_
-    ELSE
-      ICOR=0
-    ENDIF
-  ELSEIF (CDNAME(JF) == CNLSM) THEN
-!         Land-sea mask
-    IF (LMPHYS) THEN
-      ICOR=5
-      ZTT(KST:KEND)=SMASK
-    ELSE
-      ICOR=0
-    ENDIF
-  ELSE
-    ICOR=0
+  ELSEIF (NFPCLI >= 2) THEN
+!         Anomaly Ts-T*  => Ts
+    ZTS(KST:KEND)=ZTS(KST:KEND)+PCLI(KST:KEND,MFPCSTO)
   ENDIF
-
-  IF (ICOR /= 0) THEN
-    CALL FPHOR12(JF,KST,KEND,PROW,KFLDROW,KFPROMA,ICOR,ZSEA,ZLSM,&
-     &ZMIN,ZMAX,ZSCAL,ZTT)
-
+  ZMIN(KST:KEND)=_ZERO_
+  ICOR=4
+  CALL FPHOR12(1,KST,KEND,ZTS,1,KFPROMA,ICOR,ZSEA,ZLSM,ZMIN,ZMAX,ZSCAL,ZTT)
+  IF (IATS0 > 0) THEN
+    PROW(KST:KEND,IATS0)=ZTS(KST:KEND)
   ENDIF
+ENDIF
 
-ENDDO
+!     3.4 Climatology snow depth
 
-DO JF=1,KFIELDS
-
-!       Security presets :
-  ZLSM (KST:KEND)=+10000._JPRB
-  ZSEA (KST:KEND)=-99999._JPRB
-  ZMIN (KST:KEND)=+99999._JPRB
-  ZMAX (KST:KEND)=-99999._JPRB
-  ZSCAL(KST:KEND)=+10000._JPRB
-  ZTT  (KST:KEND)=-99999._JPRB
-
-  IF (CDNAME(JF) == 'SURFHUMI.RELATIV') THEN
-!         Relative surface moisture
-    ZMIN(KST:KEND)=_ZERO_
-    ZMAX(KST:KEND)=_ONE_
-    ZSCAL(KST:KEND)=_ONE_
-    IF (MFPLSMO > 0) THEN
-      ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
-    ELSEIF(LDUSE.AND.MAACT > 0) THEN
-      ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
-    ELSEIF (IAACT > 0) THEN
-      ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
-    ELSE
-      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
-    ENDIF
-    ICOR=3
-  ELSE
-    ICOR=0
-  ENDIF
-
-  IF (ICOR /= 0) THEN
-    CALL FPHOR12(JF,KST,KEND,PROW,KFLDROW,KFPROMA,ICOR,ZSEA,ZLSM,&
-     &ZMIN,ZMAX,ZSCAL,ZTT)
-
-  ENDIF
-
-ENDDO
-
-
-!*       3. CURRENT CORRECTIONS ON OTHER FIELDS
-!           -----------------------------------
-
-DO JF=1,KFIELDS
-
-!       Security presets :
-  ZLSM (KST:KEND)=+10000._JPRB
-  ZSEA (KST:KEND)=-99999._JPRB
-  ZMIN (KST:KEND)=+99999._JPRB
-  ZMAX (KST:KEND)=-99999._JPRB
-  ZSCAL(KST:KEND)=+10000._JPRB
-  ZTT  (KST:KEND)=-99999._JPRB
-
-  IF (CDNAME(JF) == CNDST) THEN
-!         Deep soil temperature
-    ICOR=1
-    ZSCAL(KST:KEND)=_ONE_
-    IF (MFPLSMO > 0) THEN
-      ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
-    ELSEIF(LDUSE.AND.MAACT > 0) THEN
-      ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
-    ELSEIF (IAACT > 0) THEN
-      ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
-    ELSE
-      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
-    ENDIF
-    IF (LDUSE.AND.MATS0 > 0) THEN
-      ZSEA(KST:KEND)=PAUX(KST:KEND,MATS0)
-    ELSEIF(IATS0 > 0) THEN
-      ZSEA(KST:KEND)=PROW(KST:KEND,IATS0)
-    ELSE
-      CALL ABOR1('FPCORPHY : CANNOT FIND SURF.TEMPERATURE')
-    ENDIF
-    IF (NFPCLI <= 1) THEN
-!           Anomaly Tp-Ts  => Tp
-      PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+ZSEA(KST:KEND)
-    ELSEIF (NFPCLI >= 2) THEN
-!           Anomaly Tp-T*  => Tp
-      PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+PCLI(KST:KEND,MFPDSTO)
-    ENDIF
-  ELSEIF (CDNAME(JF) == CNSSW) THEN
-!         Surface water content
-    IF (MFPLSMO > 0) THEN
-      ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
-    ELSEIF(LDUSE.AND.MAACT > 0) THEN
-      ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
-    ELSEIF (IAACT > 0) THEN
-      ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
-    ELSE
-      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
-    ENDIF
-    IF (NFPCLI <= 1) THEN
-!           Ws/Wsmax 
-!           Wsmax is the max. value from input field (or namelist)
-      ZSCAL(KST:KEND)=WSXO
-    ELSE
-!           Anomaly (Ws/Wsmax - Wsr)
-      PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+PCLI(KST:KEND,MFPCSWO)
-      IF (NFPCLI == 2) THEN
-!             Wsmax is the max. value from input field (or namelist)
-        ZSCAL(KST:KEND)=WSXO
-      ELSE
-!             Wsmax is computed by ACSOL (ISBA scheme)
-        LLHMT=.FALSE.
-        CLLOCK='ACSOL  '
-        ZSNDE(KST:KEND)=RHOMAX
-        ZGEL(KST:KEND)=_ZERO_ ! unuseful to compute Wsmax
-        ZSEA(KST:KEND)=_ZERO_ ! unuseful to compute Wsmax
-        CALL ACSOL(KST,KEND,KFPROMA,PCLI(1,MFPARGO),&
-         &PCLI(1,MFPD2O),PCLI(1,MFPGZ0O),PCLI(1,MFPBSRO),&
-         &ZLSM,PCLI(1,MFPIVEGO),ZSNDE,PCLI(1,MFPSABO),&
-         &PCLI(1,MFPSDO),ZSEA,PCLI(1,MFPVEGO),&
-         &PCLI(1,MFPDSWO),ZGEL,PCLI(1,MFPCSWO),LLHMT,ZC1,ZC2,ZC3,&
-         &ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,&
-         &CLLOCK)
-        ZSCAL(KST:KEND)=ZWSMX(KST:KEND)
-      ENDIF
-    ENDIF
-    ZMIN(KST:KEND)=_ZERO_
+IF (MFPSDO > 0) THEN
+  LLCSN=.TRUE.
+  IF (LLSM) THEN
     IF (LMPHYS) THEN
-      ZMAX(KST:KEND)=_ONE_
-      ICOR=3
-    ELSE
-      ICOR=-3
-    ENDIF
-  ELSEIF (CDNAME(JF) == CNSRC) THEN
-!         ECMWF extra fields : soil reservoir contents 
-    ICOR=7
-    IF (MFPLSMO > 0) THEN
-      ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
-    ELSEIF(LDUSE.AND.MAACT > 0) THEN
-      ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
-    ELSEIF (IAACT > 0) THEN
-      ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
-    ELSE
-      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
-    ENDIF
-    ZMIN(KST:KEND)=_ZERO_
-    ZSEA(KST:KEND)=_ZERO_
-  ELSEIF (CDNAME(JF) == CNCHAR) THEN
-!         ECMWF extra fields : Charnock parameter  
-!         => use option #7 by reversing land and sea roles : 
-    ICOR=7
-    IF (MFPLSMO > 0) THEN
-      ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
-    ELSEIF(LDUSE.AND.MAACT > 0) THEN
-      ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
-    ELSEIF (IAACT > 0) THEN
-      ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
-    ELSE
-      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
-    ENDIF
-    DO JI=KST,KEND
-      ZLSM(JI)=_ONE_-ZLSM(JI)
-    ENDDO
-    ZSEA(KST:KEND)=0.018_JPRB
-    ZMIN(KST:KEND)=0.005_JPRB
-  ELSEIF (CDNAME(JF) == CNDSW) THEN
-!         Deep soil water content
-    IF (MFPLSMO > 0) THEN
-      ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
-    ELSEIF(LDUSE.AND.MAACT > 0) THEN
-      ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
-    ELSEIF (IAACT > 0) THEN
-      ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
-    ELSE
-      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
-    ENDIF
-    IF (NFPCLI <= 1) THEN
-!           Wd/Wdmax
-!           Wsmax is the max. value from input field (or namelist)
-      ZSCAL(KST:KEND)=WDXO
-    ELSE
-!           Anomaly (Wd/Wdmax -Wdr)
-      PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+PCLI(KST:KEND,MFPDSWO)
-      IF(NFPCLI == 2)THEN
-!             Wsmax is the max. value from input field (or namelist)
-        ZSCAL(KST:KEND)=WDXO
-      ELSE
-!             Wdmax is computed by ACSOL (ISBA scheme)
-        LLHMT=.FALSE.
-        CLLOCK='ACSOL  '
-        ZSNDE(KST:KEND)=RHOMAX
-        ZGEL(KST:KEND)=_ZERO_ ! unuseful to compute Wsmax
-        ZSEA(KST:KEND)=_ZERO_ ! unuseful to compute Wsmax
-        CALL ACSOL(KST,KEND,KFPROMA,PCLI(1,MFPARGO),&
-         &PCLI(1,MFPD2O),PCLI(1,MFPGZ0O),PCLI(1,MFPBSRO),&
-         &ZLSM,PCLI(1,MFPIVEGO),ZSNDE,PCLI(1,MFPSABO),&
-         &PCLI(1,MFPSDO),ZSEA,PCLI(1,MFPVEGO),&
-         &PCLI(1,MFPDSWO),ZGEL,PCLI(1,MFPCSWO),LLHMT,ZC1,ZC2,ZC3,&
-         &ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,&
-         &CLLOCK)
-        ZSCAL(KST:KEND)=ZWPMX(KST:KEND)
-      ENDIF
-    ENDIF
-    ZMIN(KST:KEND)=_ZERO_
-    IF (LMPHYS) THEN
-      ICOR=3
-      ZMAX(KST:KEND)=_ONE_
-    ELSE
-      ICOR=-3
-    ENDIF
-  ELSEIF (CDNAME(JF) == CNFDSW) THEN
-!         Deep soil ice content
-    IF (LMPHYS) THEN
-      ZMIN(KST:KEND)=_ZERO_
-      ZMAX(KST:KEND)=GWPIMX
-      ICOR=6
-    ELSE
-      ICOR=0
-    ENDIF
-  ELSEIF (CDNAME(JF) == CNSWL1) THEN
-!         ECMWF extra fields SWL1
-    ZD=0.07_JPRB
-    ZMIN(KST:KEND)=_ZERO_
-    ZMAX(KST:KEND)=0.472_JPRB*ZD*1000._JPRB
-    ZSEA(KST:KEND)=_ZERO_
-    ICOR=8
-    IF (MFPLSMO > 0) THEN
-      ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
-    ELSEIF(LDUSE.AND.MAACT > 0) THEN
-      ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
-    ELSEIF (IAACT > 0) THEN
-      ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
-    ELSE
-      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
-    ENDIF
-  ELSEIF (CDNAME(JF) == CNSWL2) THEN
-!         ECMWF extra fields SWL2
-    ZD=0.21_JPRB
-    ZMIN(KST:KEND)=_ZERO_
-    ZMAX(KST:KEND)=0.472_JPRB*ZD*1000._JPRB
-    ZSEA(KST:KEND)=_ZERO_
-    ICOR=8
-    IF (MFPLSMO > 0) THEN
-      ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
-    ELSEIF(LDUSE.AND.MAACT > 0) THEN
-      ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
-    ELSEIF (IAACT > 0) THEN
-      ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
-    ELSE
-      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
-    ENDIF
-  ELSEIF (CDNAME(JF) == CNSWL3) THEN
-!         ECMWF extra fields SWL3
-    ZD=0.72_JPRB
-    ZMIN(KST:KEND)=_ZERO_
-    ZMAX(KST:KEND)=0.472_JPRB*ZD*1000._JPRB
-    ZSEA(KST:KEND)=_ZERO_
-    ICOR=8
-    IF (MFPLSMO > 0) THEN
-      ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
-    ELSEIF(LDUSE.AND.MAACT > 0) THEN
-      ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
-    ELSEIF (IAACT > 0) THEN
-      ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
-    ELSE
-      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
-    ENDIF
-  ELSEIF (CDNAME(JF) == CNSWL4) THEN
-!         ECMWF extra fields SWL4
-    ZD=1.89_JPRB
-    ZMIN(KST:KEND)=_ZERO_
-    ZMAX(KST:KEND)=0.472_JPRB*ZD*1000._JPRB
-    ZSEA(KST:KEND)=_ZERO_
-    ICOR=8
-    IF (MFPLSMO > 0) THEN
-      ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
-    ELSEIF(LDUSE.AND.MAACT > 0) THEN
-      ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
-    ELSEIF (IAACT > 0) THEN
-      ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
-    ELSE
-      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
-    ENDIF
-  ELSEIF (CDNAME(JF) == CNASQ) THEN
-!         Apparent surface humidity
-    ZMIN(KST:KEND)=_ZERO_
-    ZMAX(KST:KEND)=_ONE_
-    ICOR=0
-!!!!!!!!! Should be ICOR=6 ?
-  ELSEIF (CDNAME(JF) == CNSD) THEN
-!         Snow cover
-    IF (NFPCLI <= 1) THEN
-!           Absolute snow cover
-    ELSE
-!           Snow cover anomaly => Snow cover
-      PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+PCLI(KST:KEND,MFPSDO)
-    ENDIF
-    IF (LMPHYS) THEN
-      ICOR=2
-      IF (LDUSE.AND.MATS0 > 0) THEN
-        ZSEA(KST:KEND)=PAUX(KST:KEND,MATS0)
-      ELSEIF(IATS0 > 0) THEN
-        ZSEA(KST:KEND)=PROW(KST:KEND,IATS0)
+      IF (LLTS) THEN
+        ICOR=2
+        ZSEA(KST:KEND)=ZTS(KST:KEND)
+        ZTT(KST:KEND)=RTT
+        ZSCAL(KST:KEND)=_ONE_
       ELSE
         CALL ABOR1('FPCORPHY : CANNOT FIND SURF.TEMPERATURE')
       ENDIF
-      ZTT(KST:KEND)=RTT
-      ZSCAL(KST:KEND)=_ONE_
     ELSE
       ICOR=7
       ZSEA(KST:KEND)=_ZERO_
       ZMIN(KST:KEND)=_ZERO_
     ENDIF
-    IF (MFPLSMO > 0) THEN
-      ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
-    ELSEIF(LDUSE.AND.MAACT > 0) THEN
-      ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
-    ELSEIF (IAACT > 0) THEN
-      ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
+    ZCSN(KST:KEND)=PCLI(KST:KEND,MFPSDO)
+  ELSE
+    CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+  ENDIF
+  CALL FPHOR12(1,KST,KEND,ZCSN,1,KFPROMA,ICOR,ZSEA,ZLSM,ZMIN,ZMAX,ZSCAL,ZTT)
+ELSE
+  LLCSN=.FALSE.
+ENDIF
+
+!     3.5 Proportion of surface water content
+
+LLCSSW=.TRUE.
+IF (MFPCSWO > 0) THEN
+  ZCSSW(KST:KEND)=PCLI(KST:KEND,MFPCSWO)
+ELSEIF (IASSW > 0) THEN
+  ZCSSW(KST:KEND)=PROW(KST:KEND,IASSW)
+ELSE
+  LLCSSW=.FALSE.
+ENDIF
+IF (LLCSSW) THEN
+  IF (LMPHYS) THEN
+    IF (LLSM) THEN
+      ICOR=8
+      ZMIN(KST:KEND)=_ZERO_
+      ZMAX(KST:KEND)=_ONE_
+      ZSEA(KST:KEND)=_ONE_
     ELSE
       CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
     ENDIF
-  ELSEIF (CDNAME(JF) == CNAL) THEN
-!         Albedo
+    CALL FPHOR12(1,KST,KEND,ZCSSW,1,KFPROMA,ICOR,ZSEA,ZLSM,&
+     &ZMIN,ZMAX,ZSCAL,ZTT)
+  ENDIF
+ENDIF
+
+!     3.6 Proportion of deep soil water content
+
+LLCDSW=.TRUE.
+IF (MFPDSWO > 0) THEN
+  ZCDSW(KST:KEND)=PCLI(KST:KEND,MFPDSWO)
+ELSEIF (IADSW > 0) THEN
+  ZCDSW(KST:KEND)=PROW(KST:KEND,IADSW)
+ELSE
+  LLCDSW=.FALSE.
+ENDIF
+IF (LLCDSW) THEN
+  IF (LMPHYS) THEN
+    IF (LLSM) THEN
+      ICOR=8
+      ZMIN(KST:KEND)=_ZERO_
+      ZMAX(KST:KEND)=_ONE_
+      ZSEA(KST:KEND)=_ONE_
+    ELSE
+      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+    ENDIF
+    CALL FPHOR12(1,KST,KEND,ZCDSW,1,KFPROMA,ICOR,ZSEA,ZLSM,&
+     &ZMIN,ZMAX,ZSCAL,ZTT)
+  ENDIF
+ENDIF
+
+
+!*       4. CURRENT CORRECTIONS ON OTHER FIELDS
+!           -----------------------------------
+
+DO JF=1,KFIELDS
+
+!       Security presets :
+  ZSEA (KST:KEND)=-99999._JPRB
+  ZMIN (KST:KEND)=+99999._JPRB
+  ZMAX (KST:KEND)=-99999._JPRB
+  ZSCAL(KST:KEND)=+10000._JPRB
+  ZTT  (KST:KEND)=-99999._JPRB
+
+!     4.1 Deep soil temperature
+
+  IF (CDNAME(JF) == CNDST) THEN
+    IF (LLSM.AND.LLTS) THEN
+      ZSEA(KST:KEND)=ZTS(KST:KEND)
+      ICOR=1
+      ZSCAL(KST:KEND)=_ONE_
+      IF (NFPCLI <= 1) THEN
+!             Anomaly Tp-Ts  => Tp
+        PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+ZSEA(KST:KEND)
+      ELSEIF (NFPCLI >= 2) THEN
+!             Anomaly Tp-T*  => Tp
+        DO JI=KST,KEND
+          PROW(JI,JF)=PROW(JI,JF)+MAX(_ZERO_,PCLI(JI,MFPDSTO))
+        ENDDO
+      ENDIF
+    ELSE
+      CALL ABOR1('FPCORPHY : CAN T COMPUTE DEEP SOIL TEMP.')
+    ENDIF
+
+!     4.2 Surface water content
+
+  ELSEIF (CDNAME(JF) == CNSSW) THEN
+    IF (LLSM.AND.LLWX) THEN
+      ZSCAL(KST:KEND)=ZWSMX(KST:KEND)
+      IF (NFPCLI >= 2) THEN
+!             (Ws/Wsmax - Wsr) => Ws/Wsmax
+        IF (LLCSSW) THEN
+          PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+ZCSSW(KST:KEND)
+        ELSE
+          CALL ABOR1('FPCORPHY : CLIM.PROP. OF SURF.WATER CONTENT MISSING')
+        ENDIF
+      ENDIF
+      ZMIN(KST:KEND)=_ZERO_
+      IF (LMPHYS) THEN
+        ZMAX(KST:KEND)=_ONE_
+        ICOR=3
+      ELSE
+        ICOR=-3
+      ENDIF
+    ELSE
+      CALL ABOR1('FPCORPHY : CAN T COMPUTE WATER CONTENTS')
+    ENDIF
+
+!     4.3 Superficial soil ice content
+
+  ELSEIF (CDNAME(JF) == CNFSSW) THEN
+    IF (LMPHYS) THEN
+      IF (LLSM.AND.LLWX) THEN
+        ZSCAL(KST:KEND)=ZWSMX(KST:KEND)
+        ZMIN(KST:KEND)=_ZERO_
+        ZMAX(KST:KEND)=_ONE_
+        ZSEA(KST:KEND)=_ZERO_
+        ICOR=10
+      ELSE
+        CALL ABOR1('FPCORPHY : CAN T COMPUTE WATER CONTENTS')
+      ENDIF
+    ELSE
+      ICOR=0
+    ENDIF
+
+!     4.4 Deep soil water content
+
+  ELSEIF (CDNAME(JF) == CNDSW) THEN
+    IF (LLSM.AND.LLWX) THEN
+      ZSCAL(KST:KEND)=ZWPMX(KST:KEND)
+      IF (NFPCLI >= 2) THEN
+!             (Wp/Wpmax - Wpr) => Wp/Wpmax
+        IF (LLCDSW) THEN
+          PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+ZCDSW(KST:KEND)
+        ELSE
+          CALL ABOR1('FPCORPHY : CLIM.PROP. OF DEEP SOIL.WATER MISSING')
+        ENDIF
+      ENDIF
+      ZMIN(KST:KEND)=_ZERO_
+      IF (LMPHYS) THEN
+        ZMAX(KST:KEND)=_ONE_
+        ICOR=3
+      ELSE
+        ICOR=-3
+      ENDIF
+    ELSE
+      CALL ABOR1('FPCORPHY : CAN T COMPUTE WATER CONTENTS')
+    ENDIF
+
+!     4.5 Deep soil ice content
+
+  ELSEIF (CDNAME(JF) == CNFDSW) THEN
+    IF (LMPHYS) THEN
+      IF (LLSM.AND.LLWX) THEN
+        ZSCAL(KST:KEND)=ZWPMX(KST:KEND)
+        ZMIN(KST:KEND)=_ZERO_
+        ZMAX(KST:KEND)=MIN(_ONE_,GWPIMX/ZSCAL(KST:KEND))
+        ZSEA(KST:KEND)=_ZERO_
+        ICOR=10
+      ELSE
+        CALL ABOR1('FPCORPHY : CAN T COMPUTE WATER CONTENTS')
+      ENDIF
+    ELSE
+      ICOR=0
+    ENDIF
+
+!     4.6 ECMWF extra fields : soil reservoir contents
+
+  ELSEIF (CDNAME(JF) == CNSRC) THEN
+    IF (LLSM) THEN
+      ICOR=7
+      ZMIN(KST:KEND)=_ZERO_
+      ZSEA(KST:KEND)=_ZERO_
+    ELSE
+      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+    ENDIF
+
+!     4.7 ECMWF extra fields : Charnock parameter
+
+  ELSEIF (CDNAME(JF) == CNCHAR) THEN
+!         => use option #7 by reversing land and sea roles :
+    IF (LLSM) THEN
+      ICOR=7
+      DO JI=KST,KEND
+        ZCLI(JI)=_ONE_-ZLSM(JI)
+      ENDDO
+      ZSEA(KST:KEND)=0.018_JPRB
+      ZMIN(KST:KEND)=0.005_JPRB
+      CALL FPHOR12(JF,KST,KEND,PROW,KFLDROW,KFPROMA,ICOR,ZSEA,&
+       &ZCLI,ZMIN,ZMAX,ZSCAL,ZTT)
+      ICOR=0
+    ELSE
+      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+    ENDIF
+
+!     4.8 ECMWF extra fields SWL1
+
+  ELSEIF (CDNAME(JF) == CNSWL1) THEN
+    IF (LLSM) THEN
+      ICOR=8
+      ZD=0.07_JPRB
+      ZMIN(KST:KEND)=_ZERO_
+      ZMAX(KST:KEND)=0.472_JPRB*ZD*1000._JPRB
+      ZSEA(KST:KEND)=_ZERO_
+    ELSE
+      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+    ENDIF
+
+!     4.9 ECMWF extra fields SWL2
+
+  ELSEIF (CDNAME(JF) == CNSWL2) THEN
+    IF (LLSM) THEN
+      ICOR=8
+      ZD=0.21_JPRB
+      ZMIN(KST:KEND)=_ZERO_
+      ZMAX(KST:KEND)=0.472_JPRB*ZD*1000._JPRB
+      ZSEA(KST:KEND)=_ZERO_
+    ELSE
+      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+    ENDIF
+
+!     4.10 ECMWF extra fields SWL3
+
+  ELSEIF (CDNAME(JF) == CNSWL3) THEN
+    IF (LLSM) THEN
+      ICOR=8
+      ZD=0.72_JPRB
+      ZMIN(KST:KEND)=_ZERO_
+      ZMAX(KST:KEND)=0.472_JPRB*ZD*1000._JPRB
+      ZSEA(KST:KEND)=_ZERO_
+    ELSE
+      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+    ENDIF
+
+!     4.11 ECMWF extra fields SWL4
+
+  ELSEIF (CDNAME(JF) == CNSWL4) THEN
+    IF (LLSM) THEN
+      ICOR=8
+      ZD=1.89_JPRB
+      ZMIN(KST:KEND)=_ZERO_
+      ZMAX(KST:KEND)=0.472_JPRB*ZD*1000._JPRB
+      ZSEA(KST:KEND)=_ZERO_
+    ELSE
+      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+    ENDIF
+
+!     4.12 Apparent surface humidity
+
+  ELSEIF (CDNAME(JF) == CNASQ) THEN
+    IF (LLSM) THEN
+      ICOR=0
+!!!!!!!!!   Should be ICOR=6 ?
+      ZMIN(KST:KEND)=_ZERO_
+      ZMAX(KST:KEND)=_ONE_
+    ELSE
+      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+    ENDIF
+
+!     4.13 Snow cover
+
+  ELSEIF (CDNAME(JF) == CNSD) THEN
+    IF (LLSM) THEN
+      IF (LMPHYS) THEN
+        IF (LLTS) THEN
+          ICOR=2
+          ZSEA(KST:KEND)=ZTS(KST:KEND)
+          ZTT(KST:KEND)=RTT
+          ZSCAL(KST:KEND)=_ONE_
+        ELSE
+          CALL ABOR1('FPCORPHY : CANNOT FIND SURF.TEMPERATURE')
+        ENDIF
+      ELSE
+        ICOR=7
+        ZSEA(KST:KEND)=_ZERO_
+        ZMIN(KST:KEND)=_ZERO_
+      ENDIF
+    ELSE
+      CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+    ENDIF
+    IF (NFPCLI >= 2) THEN
+!           Snow cover anomaly => Snow cover
+      IF (LLCSN) THEN
+        PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+ZCSN(KST:KEND)
+      ELSE
+        CALL ABOR1('FPCORPHY : CANNOT FIND CLIM. SNOW DEPTH')
+      ENDIF
+    ENDIF
+
+!     4.14 Albedo
+
+  ELSEIF (CDNAME(JF) == CNAL.OR.CDNAME(JF) == 'SURFALBEDO.COMPL') THEN
     IF (LMPHYS) THEN
       ICOR=6
       ZMIN(KST:KEND)=SALBN
@@ -572,17 +787,10 @@ DO JF=1,KFIELDS
     ELSE
       ICOR=0
     ENDIF
-  ELSEIF (CDNAME(JF) == 'SURFALBEDO.COMPL') THEN
-!         Albedo complementaire
-    IF (LMPHYS) THEN
-      ICOR=6
-      ZMIN(KST:KEND)=SALBN
-      ZMAX(KST:KEND)=SALBX
-    ELSE
-      ICOR=0
-    ENDIF
+
+!     4.15 Emissivity
+
   ELSEIF (CDNAME(JF) == CNEMIS) THEN
-!         Emissivity
     IF (LMPHYS) THEN
       ICOR=6
       ZMIN(KST:KEND)=SEMIN
@@ -590,87 +798,87 @@ DO JF=1,KFIELDS
     ELSE
       ICOR=0
     ENDIF
-  ELSEIF (CDNAME(JF) == CNVEG) THEN
-!         Vegetation
+
+!     4.16 Vegetation
+
+  ELSEIF (CDNAME(JF) == CNVEG.OR.CDNAME(JF) == 'SURFPROP.VEG.MAX') THEN
     IF (LMPHYS) THEN
-      ICOR=6
-      ZMIN(KST:KEND)=_ZERO_
-      ZMAX(KST:KEND)=_ONE_
-    ELSE
-      ICOR=0
-    ENDIF
-  ELSEIF (CDNAME(JF) == CNSR.OR.CDNAME(JF) == CNBSR.OR.&
-   &CDNAME(JF) == CNZ0H) THEN
-!         Roughness lenth * g
-    IF (LMPHYS) THEN
-      IF (MFPLSMO > 0) THEN
-        ZLSM(KST:KEND)=PCLI(KST:KEND,MFPLSMO)
-      ELSEIF(LDUSE.AND.MAACT > 0) THEN
-        ZLSM(KST:KEND)=PAUX(KST:KEND,MAACT)
-      ELSEIF (IAACT > 0) THEN
-        ZLSM(KST:KEND)=PROW(KST:KEND,IAACT)
+      IF (LLSM) THEN
+        ICOR=8
+        ZMIN(KST:KEND)=_ZERO_
+        ZMAX(KST:KEND)=_ONE_
+        ZSEA(KST:KEND)=_ZERO_
       ELSE
         CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
       ENDIF
-      ICOR=7
-      ZMIN(KST:KEND)=_ZERO_
-      ZSEA(KST:KEND)=SZZ0M*RG
     ELSE
       ICOR=0
     ENDIF
-  ELSEIF (CDNAME(JF) == CND2) THEN
-!         Soil depth 
+
+!     4.17 Roughness lenth * g
+
+  ELSEIF (CDNAME(JF) == CNSR.OR.CDNAME(JF) == CNBSR) THEN
     IF (LMPHYS) THEN
-      ICOR=6
-      ZMIN(KST:KEND)=SDEPN
-      ZMAX(KST:KEND)=SDEPX
+      IF (LLSM) THEN
+        ICOR=7
+        ZMIN(KST:KEND)=SZZ0N*RG
+        ZSEA(KST:KEND)=SZZ0M*RG
+      ELSE
+        CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+      ENDIF
     ELSE
       ICOR=0
     ENDIF
-  ELSEIF (CDNAME(JF) == CNARG) THEN
-!         Clay
+
+!     4.18 Thermal roughness lenth * g
+
+  ELSEIF (CDNAME(JF) == CNZ0H) THEN
     IF (LMPHYS) THEN
-      ICOR=6
-      ZMIN(KST:KEND)=SARGN
-      ZMAX(KST:KEND)=SARGX
+      IF (LLSM) THEN
+        ICOR=7
+        ZMIN(KST:KEND)=STHER*SZZ0N*RG
+        ZSEA(KST:KEND)=SZZ0M*RG
+      ELSE
+        CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+      ENDIF
     ELSE
       ICOR=0
     ENDIF
-  ELSEIF (CDNAME(JF) == CNSAB) THEN
-!         Sand
+
+!     4.19 Leaf Area Index ; vegetation roughness lenth * g
+
+  ELSEIF (CDNAME(JF) == CNLAI.OR.CDNAME(JF) == 'SURFZ0VEG.FOIS.G') THEN
     IF (LMPHYS) THEN
-      ICOR=6
-      ZMIN(KST:KEND)=SSABN
-      ZMAX(KST:KEND)=SSABX
+      IF (LLSM) THEN
+        ICOR=7
+        ZMIN(KST:KEND)=_ZERO_
+        ZSEA(KST:KEND)=_ZERO_
+      ELSE
+        CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+      ENDIF
     ELSE
       ICOR=0
     ENDIF
-  ELSEIF (CDNAME(JF) == CNLAI) THEN
-!         Leaf Area Index
-    IF (LMPHYS) THEN
-      ICOR=4
-      ZMIN(KST:KEND)=_ZERO_
-    ELSE
-      ICOR=0
-    ENDIF
+
+!     4.20 Stomatal Minimum resistance
+
   ELSEIF (CDNAME(JF) == CNRSMIN) THEN
-!         Stomatal Minimum resistance
     IF (LMPHYS) THEN
-      ICOR=6
-      ZMIN(KST:KEND)=SRSMN
-      ZMAX(KST:KEND)=SRSMX
+      IF (LLSM) THEN
+        ICOR=8
+        ZMIN(KST:KEND)=SRSMN
+        ZMAX(KST:KEND)=SRSMX
+        ZSEA(KST:KEND)=SRSMX
+      ELSE
+        CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+      ENDIF
     ELSE
       ICOR=0
     ENDIF
-  ELSEIF (CDNAME(JF) == CNIVEG) THEN
-!         Index of vegetation
-!         Security to pseudo-interpolations :
-    DO JI=KST,KEND
-      PROW(JI,JF)=NINT(PROW(JI,JF))
-    ENDDO
-    ICOR=0
+
+!     4.21 Snow albedo
+
   ELSEIF (CDNAME(JF) == CNALSN) THEN
-!         Snow albedo
     IF (LMPHYS) THEN
       ICOR=6
       ZMIN(KST:KEND)=ALBMIN
@@ -678,8 +886,10 @@ DO JF=1,KFIELDS
     ELSE
       ICOR=0
     ENDIF
+
+!     4.22 Snow density
+
   ELSEIF (CDNAME(JF) == CNSNDE) THEN
-!         Snow density
     IF (LMPHYS) THEN
       ICOR=6
       ZMIN(KST:KEND)=RHOMIN
@@ -687,58 +897,28 @@ DO JF=1,KFIELDS
     ELSE
       ICOR=0
     ENDIF
-  ELSEIF (CDNAME(JF) == CNDPAT) THEN
-!         Direction of principal axis of topography
-    IF (LMPHYS) THEN
-      DO JI=KST,KEND
-        PROW(JI,JF)=ATAN(TAN(PROW(JI,JF)))
-      ENDDO
-    ENDIF
-    ICOR=0
-  ELSEIF (CDNAME(JF) == CNLAN) THEN
-!         Percentage of land
-    IF (LMPHYS) THEN
-      ICOR=6
-      ZMIN(KST:KEND)=_ZERO_
-      ZMAX(KST:KEND)=_ONE_
-    ELSE
-      ICOR=0
-    ENDIF
-  ELSEIF (CDNAME(JF) == 'SURFPROP.URBANIS') THEN
-!         Percentage urbanisation
-    IF (LMPHYS) THEN
-      ICOR=6
-      ZMIN(KST:KEND)=_ZERO_
-      ZMAX(KST:KEND)=_ONE_
-    ELSE
-      ICOR=0
-    ENDIF
-  ELSEIF (CDNAME(JF) == 'SURFEPAI.SOL.MAX') THEN
-    IF (LMPHYS) THEN
-      ICOR=6
-      ZMIN(KST:KEND)=SDEPN
-      ZMAX(KST:KEND)=SDEPX
-    ELSE
-      ICOR=0
-    ENDIF
-  ELSEIF (CDNAME(JF) == 'SURFPROP.VEG.MAX') THEN
-    IF (LMPHYS) THEN
-      ICOR=6
-      ZMIN(KST:KEND)=_ZERO_
-      ZMAX(KST:KEND)=_ONE_
-    ELSE
-      ICOR=0
-    ENDIF
-  ELSEIF (CDNAME(JF) == 'SURFZ0VEG.FOIS.G') THEN
+
+!     4.23 Anisotropy coefficient of topography
+
+  ELSEIF (CDNAME(JF) == CNACOT) THEN
     IF (LMPHYS) THEN
       ICOR=4
       ZMIN(KST:KEND)=_ZERO_
     ELSE
       ICOR=0
     ENDIF
-  ELSEIF (CDNAME(JF) == CNRDSW.OR.CDNAME(JF) == CNCSSW &
-   &.OR.CDNAME(JF) == CNCDSW) THEN
-!         Climatological proportion of water contents
+
+!     4.24 Direction of principal axis of topography
+
+  ELSEIF (CDNAME(JF) == CNDPAT) THEN
+    DO JI=KST,KEND
+      PROW(JI,JF)=ATAN(TAN(PROW(JI,JF)))
+    ENDDO
+    ICOR=0
+
+!     4.25 Percentage of land ; Percentage of urbanisation
+
+  ELSEIF (CDNAME(JF) == CNLAN.OR.CDNAME(JF) == 'SURFPROP.URBANIS') THEN
     IF (LMPHYS) THEN
       ICOR=6
       ZMIN(KST:KEND)=_ZERO_
@@ -746,91 +926,122 @@ DO JF=1,KFIELDS
     ELSE
       ICOR=0
     ENDIF
+
+!     4.26 Maximum soil depth
+
+  ELSEIF (CDNAME(JF) == 'SURFEPAI.SOL.MAX') THEN
+    IF (LMPHYS) THEN
+      ICOR=8
+      ZMIN(KST:KEND)=SDEPN
+      ZMAX(KST:KEND)=SDEPX
+      ZSEA(KST:KEND)=SDEPX
+      IF (.NOT.LLSM) THEN
+        CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+      ENDIF
+    ELSE
+      ICOR=0
+    ENDIF
+
+!     4.27 Relaxation deep soil wetness
+
+  ELSEIF (CDNAME(JF) == CNRDSW) THEN
+    IF (LMPHYS) THEN
+      IF (LLSM) THEN
+        ICOR=8
+        ZMIN(KST:KEND)=_ZERO_
+        ZMAX(KST:KEND)=_ONE_
+        ZSEA(KST:KEND)=_ONE_
+      ELSE
+        CALL ABOR1('FPCORPHY : CANNOT FIND LAND-SEA MASK')
+      ENDIF
+    ELSE
+      ICOR=0
+    ENDIF
+
+!     4.28 Components of vector anisotropy
+
   ELSEIF (CDNAME(JF) == 'SURF.U.ANISO.DIR'.OR.&
    &CDNAME(JF) == 'SURF.V.ANISO.DIR') THEN
-!         Components of vector anisotropy
-    IF (MFPSDO > 0) THEN
-      ZMIN(KST:KEND)=-PCLI(KST:KEND,MFPSDO)**2
-      ZMAX(KST:KEND)=+PCLI(KST:KEND,MFPSDO)**2
-    ELSEIF(LDUSE.AND.MASDO > 0) THEN
-      ZMIN(KST:KEND)=-PAUX(KST:KEND,MASDO)**2
-      ZMAX(KST:KEND)=+PAUX(KST:KEND,MASDO)**2
-    ELSEIF(IASDO > 0) THEN
-      ZMIN(KST:KEND)=-PROW(KST:KEND,IASDO)**2
-      ZMAX(KST:KEND)=+PROW(KST:KEND,IASDO)**2
+    IF (LLSTDV) THEN
+      ICOR=6
+      ZMIN(KST:KEND)=-ZSTDV(KST:KEND)**2
+      ZMAX(KST:KEND)=+ZSTDV(KST:KEND)**2
     ELSE
       CALL ABOR1('FPCORPHY : MISSING STD.DEV OF OROG.')
     ENDIF
-    ICOR=6
+
+!     4.29 Precipitations
+
   ELSEIF (CDNAME(JF) == CNCLSP.OR.CDNAME(JF) == CNCCP &
    &.OR.CDNAME(JF) == CNCLSS.OR.CDNAME(JF) == CNCCSF &
    &.OR.CDNAME(JF) == CNXLSP.OR.CDNAME(JF) == CNXCP &
    &.OR.CDNAME(JF) == CNXLSS.OR.CDNAME(JF) == CNXCSF) THEN
-!         Precipitations
     IF (LMPHYS) THEN
       ICOR=4
       ZMIN(KST:KEND)=_ZERO_
     ELSE
       ICOR=0
     ENDIF
+
+!     4.30 Solar or lunar fluxes
+
   ELSEIF (CDNAME(JF) == CNCSSR.OR.CDNAME(JF) == CNCTSR &
-   &.OR.CDNAME(JF) == CNXSSR.OR.CDNAME(JF) == CNXTSR) THEN
-!         solar flux
+   &.OR.CDNAME(JF) == CNXSSR.OR.CDNAME(JF) == CNXTSR &
+   &.OR.CDNAME(JF) == CNCSMR) THEN
     IF (LMPHYS) THEN
       ICOR=4
       ZMIN(KST:KEND)=_ZERO_
     ELSE
       ICOR=0
     ENDIF
+
+!     4.31 Extrema of temperature at 2 meters
+
   ELSEIF (CDNAME(JF) == CNXX2T.OR.CDNAME(JF) == CNXN2T) THEN
-!         Extrema of temperature at 2 meters
     IF (NFPCLI > 0) THEN
-      ZDTSGDZ=RDTDZ1/RG
-      IF (LDUSE.AND.MAFIS > 0) THEN
-        DO JI=KST,KEND
-          PROW(JI,JF)=PROW(JI,JF)+ZDTSGDZ*(PCLI(JI,MFPFISO)-PAUX(JI,MAFIS))
-        ENDDO
-      ELSEIF (IAFIS > 0) THEN
-        DO JI=KST,KEND
-          PROW(JI,JF)=PROW(JI,JF)+ZDTSGDZ*(PCLI(JI,MFPFISO)-PROW(JI,IAFIS))
-        ENDDO
+      IF (LLALT) THEN
+        PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+ZALT(KST:KEND)
       ELSE
-        CALL ABOR1('FPCORPHY : CANNOT FIND OROG.')
+        CALL ABOR1('FPCORPHY : CAN T FIND ALTITUDE CORRECTION')
       ENDIF
     ENDIF
     ZMIN(KST:KEND)=_ZERO_
     ICOR=4
+
+!     4.32 Temperature at 2 meters
+
   ELSEIF (CDNAME(JF) == CNX2T) THEN
 !         Anomaly T2m-Ts => T2m
-    IF (LDUSE.AND.MATS0 > 0) THEN
-      PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+PAUX(KST:KEND,MATS0)
-    ELSEIF(IATS0 > 0) THEN
-      PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+PROW(KST:KEND,IATS0)
+    IF (LLTS) THEN
+      PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+ZTS(KST:KEND)
     ELSE
       CALL ABOR1('FPCORPHY : CANNOT FIND SURF.TEMPERATURE')
     ENDIF
     ZMIN(KST:KEND)=_ZERO_
     ICOR=4
+
+!     4.33 Relative moisture at 2 meters
+
   ELSEIF (CDNAME(JF) == CNX2RH) THEN
 !         Anomaly HU2m-HUs => HU2m
-    IF (LDUSE.AND.MAHS0 > 0) THEN
-      PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+PAUX(KST:KEND,MAHS0)
-    ELSEIF(IAHS0 > 0) THEN
-      PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+PROW(KST:KEND,IAHS0)
+    IF (LLRHS) THEN
+      PROW(KST:KEND,JF)=PROW(KST:KEND,JF)+ZRHS(KST:KEND)
+      IF (LMPHYS) THEN
+        ICOR=6
+        ZMIN(KST:KEND)=_ZERO_
+        ZMAX(KST:KEND)=_ONE_
+      ELSE
+        ICOR=0
+      ENDIF
     ELSE
       CALL ABOR1('FPCORPHY : CANNOT FIND SURF. REL MOISTURE')
     ENDIF
-    IF (LMPHYS) THEN
-      ICOR=6
-      ZMIN(KST:KEND)=_ZERO_
-      ZMAX(KST:KEND)=_ONE_
-    ELSE
-      ICOR=0
-    ENDIF
+
+!     4.34 Cloudiness
+
   ELSEIF (CDNAME(JF) == CNXTCC.OR.CDNAME(JF) == CNXCCC &
    &.OR.CDNAME(JF) == CNXHCC.OR.CDNAME(JF) == CNXMCC &
    &.OR.CDNAME(JF) == CNXLCC) THEN
-!         Cloudiness
     IF (LMPHYS) THEN
       ICOR=6
       ZMIN(KST:KEND)=_ZERO_
@@ -845,7 +1056,6 @@ DO JF=1,KFIELDS
   IF (ICOR /= 0) THEN
     CALL FPHOR12(JF,KST,KEND,PROW,KFLDROW,KFPROMA,ICOR,ZSEA,ZLSM,&
      &ZMIN,ZMAX,ZSCAL,ZTT)
-
   ENDIF
 
 ENDDO

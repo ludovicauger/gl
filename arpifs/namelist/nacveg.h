@@ -1,6 +1,6 @@
 !****--------------------------------------------------------------------
 !**** NA NACVEG : Variables controlant l'analyse du contenu en eau du sol
-!**** ---------           associee au schema de surface ISBA             
+!**** ---------           associee au schema de surface ISBA
 !****  Auteur   : D. Giard  03/94 05/96
 !****       Mod : E. Bazile 01/97 Retrait du biais moyen
 !****             D. Giard  06/97 Differents rappels clim.
@@ -11,7 +11,9 @@
 !***  LIMVEG  : si wp >= veg*wwilt
 !***  MINDJ   : duree du jour minimale (heure)
 !***  V10MX   : seuil sur le module du vent (analyse) a 10m
-!***  SPRECIP : seuil sur les precipitations (prevues)
+!***  SPRECIP : seuil sur les precipitations (prevues) en mm
+!***  SEVAP   : seuil l'evaporation inst. en (mm/jour)
+!***  SICE    : seuil sur la quantite totale de glace (Kg/m2)
 !***  SWFC    : seuil sur ws/wfc (pas d'analyse de ws si ws > SWFC*wfc)
 !*** ponderations
 !***  LHUMID  : humidification seulement si wp < veg*wwilt
@@ -22,10 +24,10 @@
 !***  ANEBUL  : reduction maximale par la nebulosite
 !***  NNEBUL  : puissance de la nebulosite prise en compte
 !***            nebulosite moyenne neb <--> poids 1-ANEBUL*neb**NNEBUL
-!***  SNEIGT  : seuil sur la fraction de la maille recouverte de neige (T) 
-!***  NNEIGT  : coefficient de ponderation (T) 
-!***  SNEIGW  : seuil sur la fraction de la maille recouverte de neige (w) 
-!***  NNEIGW  : coefficient de ponderation (w) 
+!***  SNEIGT  : seuil sur la fraction de la maille recouverte de neige (T)
+!***  NNEIGT  : coefficient de ponderation (T)
+!***  SNEIGW  : seuil sur la fraction de la maille recouverte de neige (w)
+!***  NNEIGW  : coefficient de ponderation (w)
 !*** retrait du biais sur T2m et Hu2m
 !***  SCOEFT  : coefficient pour le retrait du biais de temperature
 !***  SCOEFH  : coefficient pour le retrait du biais d'humidite
@@ -40,10 +42,10 @@
 !***
 !***---------------------------------------------------------------------
 #endif
-NAMELIST / NACVEG / &
+NAMELIST / NACVEG /&
   &LIMVEG, LHUMID, LISSEW,&
   &MINDJ, V10MX, SPRECIP, SWFC, SIGT2MO, SIGH2MO, ANEBUL, NNEBUL,&
-  &SNEIGT, NNEIGT, SNEIGW, NNEIGW, SCOEFT, SCOEFH, &
-  &RCLIMTS, RCLIMTP, RCLIMWS, RCLIMWP, RCLIMN, RCLIMV
+  &SNEIGT, NNEIGT, SNEIGW, NNEIGW, SCOEFT, SCOEFH,&
+  &RCLIMTS, RCLIMTP, RCLIMWS, RCLIMWP, RCLIMN, RCLIMV,SEVAP,SICE
 
 

@@ -34,7 +34,7 @@ USE YOMGRB   , ONLY : NGRBZ    ,NGRBT    ,NGRBU    ,NGRBV    ,&
 
 !**** *SUAFN2*  - INITIALIZE ARPEGE FIELD DESCRIPTORS: DEFINE
 !                 ARRAYS PREVIOUSLY IN EQUIVALENCE WITH THE
-!                 QUANTITIES MOMPUTED IN SUAFN1. 
+!                 QUANTITIES MOMPUTED IN SUAFN1.
 
 !     PURPOSE.
 !     --------
@@ -66,7 +66,7 @@ USE YOMGRB   , ONLY : NGRBZ    ,NGRBT    ,NGRBU    ,NGRBV    ,&
 
 !     AUTHOR.
 !     -------
-!        K. YESSAD and J. NICOLAU 
+!        K. YESSAD and J. NICOLAU
 !        after routine SUAFN of RYAD EL KHATIB *METEO-FRANCE*
 
 !     MODIFICATIONS.
@@ -75,6 +75,8 @@ USE YOMGRB   , ONLY : NGRBZ    ,NGRBT    ,NGRBU    ,NGRBV    ,&
 !        Modified by K. YESSAD and R. EL KHATIB (97-10-21):
 !         - add NH and ISBA fields already introduced in AL07.
 !        R. El Khatib : 98-04-06 simplifications
+!        D. Giard     : 99-03-15 superficial frozen water
+!        J.M. Piriou  : 99-04-19 Moon radiation.
 !     ------------------------------------------------------------------
 #endif
 
@@ -424,6 +426,7 @@ CNAMPDS(119)=CNPSU28; NBITPDS(119)=NBPSU28 ; MNAMPDS(119)=116-13
 CNAMPDS(120)=CNPSU29; NBITPDS(120)=NBPSU29 ; MNAMPDS(120)=116-14
 CNAMPDS(121)=CNPSU30; NBITPDS(121)=NBPSU30 ; MNAMPDS(121)=116-15
 CNAMPDS(122)=CNFDSW ; NBITPDS(122)=NBFDSW  ; MNAMPDS(122)=-9999
+CNAMPDS(123)=CNFSSW ; NBITPDS(123)=NBFSSW  ; MNAMPDS(123)=-9999
 
 
 C1NAMP=' '
@@ -493,6 +496,7 @@ CNAMCDS(50)=CNCDRU ; NBITCDS(50)=NBCDRU
 CNAMCDS(51)=CNCIRU ; NBITCDS(51)=NBCIRU
 CNAMCDS(52)=CNCETP ; NBITCDS(52)=NBCETP
 CNAMCDS(53)=CNCTP  ; NBITCDS(53)=NBCTP
+CNAMCDS(54)=CNCSMR ; NBITCDS(54)=NBCSMR
 
 
 C1NAMC=' '

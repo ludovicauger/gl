@@ -146,7 +146,7 @@ DO JISERIES = 1,MNSERIES
   WRITE(NULOUT,*) 'ASSIGNED ',CLSAT,' SATELLITES',&
    &(MKSATID(JISERIES,JISATID),JISATID = 1, MNSATID(JISERIES))
   WRITE(NULOUT,*) 'ASSIGNED ',CLSAT,' SUBTYPES',&
-   &(MKSUBTYPE(JISERIES,JISUBTYPE),JISUBTYPE = 1, &
+   &(MKSUBTYPE(JISERIES,JISUBTYPE),JISUBTYPE = 1,&
    &MNSUBTYPE(JISERIES))
 ENDDO
 
@@ -154,30 +154,30 @@ ENDDO
 !*        constants for the radiative transfer code and calls
 !*        to routines to set satellite specific parameters
 !*        will handle multiple satellite series, satid's and
-!*        subtypes etc 
+!*        subtypes etc
 
-IF (LECMWF) THEN
+!--DP--      IF (LECMWF) THEN
 
-  IF (MNSERIES /= 0) THEN
+IF (MNSERIES /= 0) THEN
 
 ! The first two arguments should be removed from SUADVAR.
 ! Also the last one can be removed.
-    IF (LSCREEN)&
-     &CALL SUADVAR(IDUM,ZDUM,MSATDIM,MSUBDIM,MNSERIES,&
-     &MNSATID,MNSUBTYPE,MKSERIES,MKSATID,MKSUBTYPE,NJPPF)
+  IF (LSCREEN)&
+   &CALL SUADVAR(IDUM,ZDUM,MSATDIM,MSUBDIM,MNSERIES,&
+   &MNSATID,MNSUBTYPE,MKSERIES,MKSATID,MKSUBTYPE,NJPPF)
 
-    CALL RTSETUP
-
-  ELSE
-    WRITE(NULOUT,*)'SURAD: NO SATEMS IN CMA'
-  ENDIF
+  CALL RTSETUP
 
 ELSE
-  NJPPF=0
-  NLSAT=0
-  NMXTCH=0
-  NMXTCHU=0
+  WRITE(NULOUT,*)'SURAD: NO SATEMS IN CMA'
 ENDIF
+
+!--DP--      ELSE
+!--DP--        NJPPF=0
+!--DP--        NLSAT=0
+!--DP--        NMXTCH=0
+!--DP--        NMXTCHU=0
+!--DP--      ENDIF
 
 IF(.NOT.ALLOCATED(MNRCH)) THEN
   ALLOCATE(MNRCH(NMXSOBT,NMXAREA))

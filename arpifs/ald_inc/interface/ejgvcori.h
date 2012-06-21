@@ -1,5 +1,5 @@
 SUBROUTINE EJGVCORI(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
-                   &KSPSTA,KSPEND)
+                  &KSPSTA,KSPEND)
 
 !**** *EJGVCORI*    - TRANSFORMATION OF MODEL FIELDS
 
@@ -14,7 +14,7 @@ SUBROUTINE EJGVCORI(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 !**   INTERFACE.
 !     ----------
 
-!        *CALL* *EJGVCORI(....)*
+!        *CALL* *EJGVCORI(...)*
 
 !        PSPVORG Vorticity columns                      (input/output)
 !        PSPDIVG Divergence columns                     (input/output)
@@ -30,8 +30,8 @@ SUBROUTINE EJGVCORI(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 
 !     EXTERNALS.
 !     ----------
-!             *MXVA* = Matrix multiplication
-!                  should be replaced by SGEMV
+!             *MATMUL* = Fortran 90 intrinsic
+!             *MXVA*   = Matrix times Vector
 
 !     REFERENCE.
 !     ----------
@@ -41,13 +41,12 @@ SUBROUTINE EJGVCORI(PSPVORG,PSPDIVG,PSPTG,PSPQG,PSPSPG,&
 !     AUTHOR.
 !     -------
 
-!        S. ISSARA      *CNRM/GMAP/EXT*     (based on jgvcori.F)
+!        S. ISSARA  *CNRM/GMAP/EXT*
 
 !     MODIFICATIONS.
 !     --------------
 !     Original: 97-05-20
-!     Modified: 97-06-16 G.Gregoric : phasing
-!     Modified: 98-05-04 M.Siroka   : phasing with CY18T1
+!     Modified  97-11-13 A. Horanyi: phasing with ARPEGE
 
 !     ------------------------------------------------------------------
 
@@ -69,7 +68,4 @@ IMPLICIT NONE
 INTEGER_M,INTENT(IN) :: KSPSTA,KSPEND
 REAL_B,INTENT(INOUT) :: PSPVORG(:,:),PSPDIVG(:,:)
 REAL_B,INTENT(INOUT) :: PSPTG(:,:),PSPQG(:,:),PSPSPG(:)
-! === END OF INTERFACE BLOCK ===
 END SUBROUTINE EJGVCORI
-
-

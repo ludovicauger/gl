@@ -1,4 +1,4 @@
-      SUBROUTINE ESPCMAD(CDCONF)
+SUBROUTINE ESPCMAD(CDCONF)
 
 !**** *ESPCMAD* - Multi-tasking interface to ESPC.
 
@@ -34,33 +34,46 @@
 !     Modifications.
 !     --------------
 !        Original : 95-07-27
-!        Modified : 96-02-15 A. Horanyi multitasking along M 
+!        Modified : 96-02-15 A. Horanyi multitasking along M
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NUMP
-      USE YOMMUL   , ONLY : M
-      USE YOMLAP   , ONLY : MYMS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NUMP
+USE YOMMUL   , ONLY : M
+USE YOMLAP   , ONLY : MYMS
 
-      CHARACTER*1 CDCONF
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+
+
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICOUNT, IM
+
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER PACKS OF MERIDIONAL WAVENUMBER
 !              -----------------------------------------
 
- 100  CONTINUE
-      ICOUNT   =INCINT(M,1)
-      CALL GSTATS(36,0)
-      IF(ICOUNT .LE.NUMP) THEN
-        IM=MYMS(ICOUNT)
-        CALL ESPCAD(CDCONF,IM)
-        GO TO 100
-      ENDIF
-      CALL GSTATS(36,1)
+100 CONTINUE
+ICOUNT   =INCINT(M,1)
+CALL GSTATS(36,0)
+IF(ICOUNT  <= NUMP) THEN
+  IM=MYMS(ICOUNT)
+  CALL ESPCAD(CDCONF,IM)
+  GO TO 100
+ENDIF
+CALL GSTATS(36,1)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPCMAD
+RETURN
+END SUBROUTINE ESPCMAD
+
 

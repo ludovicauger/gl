@@ -12,8 +12,8 @@ SUBROUTINE CAEXCO
 !              computations in my processor.
 !              N.B. Does not yet work for NPROCB > 1.
 
-!     Externals.   
-!     ---------- 
+!     Externals.
+!     ----------
 
 !     Author.
 !     -------
@@ -21,8 +21,9 @@ SUBROUTINE CAEXCO
 
 !     Modifications.
 !     --------------
-!        Original   : 97-10-10
-!        Radi AJJAJI: 98-06-20 Implementation of Canari/Aladin case.
+!        Original    : 97-10-10
+!        Radi AJJAJI : 98-06-20 Implementation of Canari/Aladin case.
+!        Wafaa SADIKI: 99-03-01 Length of the analysis halo.
 !****-------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -31,8 +32,8 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR,LELAM
 USE YOMCST   , ONLY : RPI
 USE YOMANCS  , ONLY : RMDI
-USE YOMDIM   , ONLY : NDGLG    ,NDGENL   ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
-USE YEMGEO   , ONLY : ELAT1    ,ELAT2    ,ELON1    ,ELON2
+USE YOMDIM   , ONLY : NDGLG    ,NDGENL   ,NDGUN    ,NDGUX
+USE YEMGEO   , ONLY : ELAT1    ,ELAT2    ,ELON1    ,ELON2    ,EDELY
 USE YOMDIMO  , ONLY : NOBTOT   ,NOBTOTG  ,NOBTOTM
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,MYLATS
 USE YOMMPI   , ONLY : MINTET   ,MREALT
@@ -40,7 +41,7 @@ USE YOMLEG   , ONLY : RLATIG
 USE YOMOBA   , ONLY : ROBSAR   ,MOBDD1   ,MOBDD2
 USE YOMCMHDR , ONLY : NCMRLN   ,NCMOTP   ,NCMLAT   ,NCMSTD   ,&
             &NCMLON   ,NCMSID   ,NCMSID2  ,NCMSID3  ,NCMSID4  ,&
-            &NCMSID5  ,NCMSID6  ,NCMSID7  ,NCMSID8  ,NCMOCH   
+            &NCMSID5  ,NCMSID6  ,NCMSID7  ,NCMSID8  ,NCMOCH
 USE YOMGLOBS , ONLY : NOBTOTP  ,&
             &NTSLTOBP ,NSTAGLOBS,RLATOBS  ,RLONOBS  ,NPROCOBS
 USE YOMGLOBS1, ONLY : NOBSUSE  ,RTLAOBS  ,RTLOOBS  ,NADDROBS ,NLENGOBS
@@ -60,6 +61,7 @@ USE YOMDIMHA , ONLY : NOBSTOTHA,NOBSLENHA,NOBSMXLHA,NOBSTOTHA2,&
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
             &NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,NSCATT   ,&
             &NRARAD   ,NSTMCD   ,NGTHR1   ,NGTHR2   ,NGTHRB
+USE QADOCK   , ONLY : QHAANA
 
 
 IMPLICIT NONE
@@ -222,7 +224,7 @@ DEALLOCATE(IBUFR)
 
 !**---------------------------------------------------------------------
 !**     2.   FIND OUT WHICH OBSERVATIONS WILL BE USEFUL.
-!**          ------------------------------------------ 
+!**          ------------------------------------------
 
 !*      2.1  Case of QUALITY CONTROL: obs are distributed on the
 !*           real sphere, we have to build a halo around the obs
@@ -297,10 +299,10 @@ IF (LAEPDS.OR.LAEUVT.OR.LAEHUM.OR.LAET2M.OR.LAEH2M.OR.LAEV1M &
 
 ! computation of the width (angle on the transf. sphere) of the
 ! halo in the North and in the South
-    ZDISTN = 1500000._JPRB*ZSTREN
+    ZDISTN = QHAANA*ZSTREN
     ZDLATN = ZDISTN/RA
     ZLATN = MIN( ZLATN+ZDLATN , RPI*_HALF_ )
-    ZDISTS = 1500000._JPRB*ZSTRES
+    ZDISTS = QHAANA*ZSTRES
     ZDLATS = ZDISTS/RA
     ZLATS = MAX( ZLATS-ZDLATS , -RPI*_HALF_ )
     DO JOBS = 1 , NOBTOTG
@@ -323,22 +325,22 @@ IF (LAEPDS.OR.LAEUVT.OR.LAEHUM.OR.LAET2M.OR.LAEH2M.OR.LAEV1M &
       ZSTRES = _ZERO_
     ELSE
       ZLATS = REAL(IGLGS-1,JPRB)
-      ZSTRES = 5._JPRB
+      ZSTRES = QHAANA/EDELY
     ENDIF
     IF(IGLGN >= NDGUX) THEN
       ZLATN = REAL(NDGUX,JPRB)
       ZSTREN = _ZERO_
     ELSE
       ZLATN = REAL(IGLGN,JPRB)
-      ZSTREN = 5._JPRB
+      ZSTREN = QHAANA/EDELY
     ENDIF
     ZLATN=MIN(ZLATN+ZSTREN,REAL(NDGUX,JPRB))
     ZLATS=MAX(ZLATS-ZSTRES,REAL(NDGUN,JPRB))
     DO JOBS= 1 , NOBTOTG
       ZLAT = RTLAOBS (JOBS)
       ZLON = RTLOOBS (JOBS)
-      IF (ZLAT <= ZLATN.AND.ZLAT > ZLATS &
-       &.AND.ZLAT /= RMDI.AND.ZLON /= RMDI) THEN
+      IF (ZLAT <= ZLATN.AND.ZLAT > ZLATS.AND.&
+       &ZLAT /= RMDI.AND.ZLON /= RMDI) THEN
         LLMYAREAAN(JOBS) = .TRUE.
       ENDIF
     ENDDO

@@ -1,5 +1,4 @@
-      SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,
-     &                  POCE,PSPCM)
+SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PSPCM)
 
 !**** *ELISLAP*
 
@@ -47,12 +46,26 @@
 !        Ryad el Khatib 26 Mars 93 : value of ZPCO increased to 15000.
 !        L. Gerard       5/06/1997 : value of ZPC0 decreased to 4000 for LAM
 
-      USE YEMGEO   , ONLY : EDELX    ,EDELY
-      USE YOMDIM   , ONLY : NDGUN    ,NDLUN
-      USE YOMGEM   , ONLY : NSTAGP
-      USE YOMGC    , ONLY : GM
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMDIM   , ONLY : NDGUN    ,NDLUN
+USE YOMGEM   , ONLY : NSTAGP
+USE YOMGC    , ONLY : GM
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLATG
+INTEGER_M :: KLONG
+INTEGER_M :: KPDG
+
+!     DUMMY REAL SCALARS
+REAL_B :: PSPCM
+
+
 
 
 !     ZPCO = Characteristic length of the smoothing : if the mesh size is DX,
@@ -62,7 +75,14 @@
 !     former weight , its minimum value being about .25, so that in the high
 !     density area the smoothing acts as the previous 9-point smoothing.
 
-      REAL P(KPDG),ZWORK(KPDG),ZMASK(KPDG),POCE(KPDG)
+REAL_B :: P(KPDG),ZWORK(KPDG),ZMASK(KPDG),POCE(KPDG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IND, JI, JJ, JK
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZDELTA, ZDELX, ZDELY, ZPCO, ZRAX, ZRAY, ZSF
+
 
 !     ------------------------------------------------------------------
 !*
@@ -71,17 +91,17 @@
 
 
 
-      ZRAX=1.
-      ZRAY=1.
-      ZPCO=4000.
+ZRAX=_ONE_
+ZRAY=_ONE_
+ZPCO=4000._JPRB
 
 !     Working array = LOG(initial field) if the point is not over the ocean or
 !     sea ice
 
-      DO JK=1,KPDG
-        ZWORK(JK)=LOG(P(JK))
-        ZMASK(JK)=MAX(0.,SIGN(1.,PSPCM-POCE(JK)))
-      ENDDO
+DO JK=1,KPDG
+  ZWORK(JK)=LOG(P(JK))
+  ZMASK(JK)=MAX(_ZERO_,SIGN(_ONE_,PSPCM-POCE(JK)))
+ENDDO
 
 !     ------------------------------------------------------------------
 !*
@@ -90,27 +110,26 @@
 
 
 
-      DO JJ=2,KLATG-1
-        DO JI=2,KLONG-1
-          IND=(JJ-1)*KLONG+JI
-          ZSF=GM(JI+NDLUN-1+NSTAGP(JJ+NDGUN-1))**2*
-     &     MIN(ZPCO**2,0.25*(EDELX/
-     &     GM(JI+NDLUN-1+NSTAGP(JJ+NDGUN-1)))**2,
-     &     0.25*(EDELY/GM(JI+NDLUN-1+NSTAGP(JJ+NDGUN-1)))**2)
+DO JJ=2,KLATG-1
+  DO JI=2,KLONG-1
+    IND=(JJ-1)*KLONG+JI
+    ZSF=GM(JI+NDLUN-1+NSTAGP(JJ+NDGUN-1))**2*&
+     &MIN(ZPCO**2,0.25_JPRB*(EDELX/&
+     &GM(JI+NDLUN-1+NSTAGP(JJ+NDGUN-1)))**2,&
+     &0.25_JPRB*(EDELY/GM(JI+NDLUN-1+NSTAGP(JJ+NDGUN-1)))**2)
 !     Laplacian
-          ZDELX=EDELX
-          ZDELY=EDELY
-          ZDELTA=ZSF*((ZMASK(IND+1)*(ZWORK(IND+1)-ZWORK(IND))
-     &     +ZMASK(IND-1)*(ZWORK(IND-1)-ZWORK(IND)))/ZDELX**2
-     &     +(ZMASK(IND+KLONG)*(ZWORK(IND+KLONG)-ZWORK(IND))
-     &     +ZMASK(IND-KLONG)*(ZWORK(IND-KLONG)-ZWORK(IND)))/ZDELY**2)
+    ZDELX=EDELX
+    ZDELY=EDELY
+    ZDELTA=ZSF*((ZMASK(IND+1)*(ZWORK(IND+1)-ZWORK(IND))&
+     &+ZMASK(IND-1)*(ZWORK(IND-1)-ZWORK(IND)))/ZDELX**2 &
+     &+(ZMASK(IND+KLONG)*(ZWORK(IND+KLONG)-ZWORK(IND))&
+     &+ZMASK(IND-KLONG)*(ZWORK(IND-KLONG)-ZWORK(IND)))/ZDELY**2)
 
 !     Smoothing (only over continent)
-          P(IND)=ZWORK(IND)+ZDELTA
-     &     *MAX(0.,SIGN(1.,PSPCM-POCE(IND)))
+    P(IND)=ZWORK(IND)+ZDELTA*MAX(_ZERO_,SIGN(_ONE_,PSPCM-POCE(IND)))
 
-        ENDDO
-      ENDDO
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 !*
@@ -119,12 +138,12 @@
 
 
 
-      DO JJ=2,KLATG-1
-        DO JI=2,KLONG-1
-          IND=(JJ-1)*KLONG+JI
-          P(IND)=EXP(P(IND))
-        ENDDO
-      ENDDO
+DO JJ=2,KLATG-1
+  DO JI=2,KLONG-1
+    IND=(JJ-1)*KLONG+JI
+    P(IND)=EXP(P(IND))
+  ENDDO
+ENDDO
 
-      RETURN
-      END SUBROUTINE ELISLAP
+RETURN
+END SUBROUTINE ELISLAP

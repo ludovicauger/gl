@@ -27,7 +27,6 @@
 !  LAESTA  : .T. assimilation des statistiques
 !  LAEWIO  : .T. ecriture d'un fichier ARPEGE contenant les champs analyses
 !  LAERFO  : .T. recopie du fichier CMAFOC en fin d'analyse
-!  LAEOCH  : .T. recopie limitee aux obs. retenues via NACTDO
 !  LAEFCQ  : .T. creation du fichier utilise pour la reecriture des
 !                codes qualite dans la BDM
 !  LAEKAL  : .T. ecriture des statistiques pour C351 (ICMSHANALSTA3)
@@ -41,5 +40,5 @@ NAMELIST / NACTEX / LAEINC  , LAEOBS  , LAERH2Q , LAEOMF  ,&
                    &LAEHUM  , LAET2M  , LAEH2M  , LAEV1M  ,&
                    &LAESNM  , LAESST  , LAEICS  , LAECDS  ,&
                    &LAESTU  , LAESTA  , LAEWIO  , LAERFO  ,&
-                   &LAEOCH  , LAEFCQ  , LAEKAL  , NAEINC  ,&
+                   &LAEFCQ  , LAEKAL  , NAEINC  ,&
                    &LSONLY  , RCLIMCA , RCLISST , RLISWS

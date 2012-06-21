@@ -51,12 +51,13 @@ SUBROUTINE RDFPINC
 !     Lars Isaksen   : 96-05-05  Adapted for Message Passing
 !     Erik Andersson : 96-07-08  Fujitsu vectorisation
 !     Adrian Simmons : 96-11-25  No humidity increment if dry background
-!     J.-N. Thepaut  : 97-03-12  No humidity increment above 375 hPa
+!     J.-N. Thepaut  : 97-03-12  No humidity increment above 300 hPa
 !     F. Taillefer   : 98-03-28  Message Passing for MF
 !     F.Bouttier/M.Hortal 98-01-23 Shrink LADJORO constructs to ease maintenance
 !     E.Holm         : 98-06-28  Included grid-point ozone
 !     Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !          - removal of argument .FALSE. in 'CALL SPEREESM/DM'.
+!     V.Casse        : 99-02     modification suspqlim
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -85,11 +86,12 @@ REAL_B :: ZPA2(NSPEC2,NS2D)
 REAL_B :: ZFTDAT(NSPEC2)
 REAL_B, ALLOCATABLE :: ZZPA3(:,:,:,:), ZZPA2(:,:,:)
 REAL_B, ALLOCATABLE :: ZSQOLD(:,:), ZZSQOLD(:)
-REAL_B, ALLOCATABLE :: ZSQREF(:), ZSTREF(:), ZFQDAT(:)
-REAL_B, ALLOCATABLE :: ZSPGP0(:)
+REAL_B, ALLOCATABLE :: ZSTREF(:), ZSQREF(:), ZFQDAT(:)
+REAL_B, ALLOCATABLE :: ZDTREF(:), ZDQREF(:)
+REAL_B, ALLOCATABLE :: ZSPGP0(:), ZTMIN(:)
 
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: ILEVI, ITNMI, JGL, JLEV, KFIRST, KLAST
+INTEGER_M :: ILEVI, ITNMI, JGL, JJLEV, JLEV, KFIRST, KLAST
 
 !     LOCAL LOGICAL SCALARS
 LOGICAL :: LLCLDPIN, LLCOR, LLIMDRYQ, LLINMEM, LLREASUR, LLSPRT
@@ -149,16 +151,12 @@ IF(LGPQ.OR.LGPO3) THEN
   CALL CPGRIDF(NIOGAUX,NIOGPUA,NFGPUA,GPUABUF,GAUXBUF,&
    &NLENGUB,NSTAGUB,LIOGPUA,LIOGAUX,NPCKFGU,NEXPBGU)
 ELSEIF(LLCOR) THEN
+
+!*    COMPUTE THE CRITICAL LEVEL TO APPLY Q CORRECTION
+
   ILEVI=0
   ZPTEST=30000._JPRB
   ZPREF=100000._JPRB
-
-  ALLOCATE(ZSQREF(NSPEC2))
-  ALLOCATE(ZSTREF(NSPEC2))
-  ALLOCATE(ZZSQOLD(NSPEC2))
-  ALLOCATE(ZSQOLD(NFLSUR,NSPEC2))
-
-!*    COMPUTE THE CRITICAL LEVEL TO APPLY Q CORRECTION
 
   DO JLEV=0,NFLEVG
     IF((VAH(JLEV)+VBH(JLEV)*ZPREF) <= ZPTEST) THEN
@@ -166,10 +164,14 @@ ELSEIF(LLCOR) THEN
     ENDIF
   ENDDO
 
-!*    SAVE BG-HR OF HUMIDITY AS WELL AS THE REFERENCE
+  WRITE(NULOUT,*) 'RDFPINC: ILEVI = ', ILEVI
 
-  ZSQREF(:)=SPQ(ILEVI+1,:)
-  ZSQOLD(:,:)=SPQ(:,:)
+!*    SAVE BG-HR OF HUMIDITY
+
+  ALLOCATE(ZSQOLD(ILEVI+1,NSPEC2))
+  DO JLEV=1,ILEVI+1
+    ZSQOLD(JLEV,:)=SPQ(JLEV,:)
+  ENDDO
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -242,7 +244,7 @@ CALL SUINIF(6)
 WRITE(NULOUT,*) ' RDFPINC: NORMS OF LOW-RES BG'
 CALL SPNORM(0)
 
-!*    3.1.2 Subtract BG-LR from BG-HR 
+!*    3.1.2 Subtract BG-LR from BG-HR
 
 ZPA3(:,:,:)=ZPA3(:,:,:)-SPA3(:,:,:)
 IF (NPSP == 1) ZPA2(:,:)  =ZPA2(:,:)  -SPA2(:,:)
@@ -316,43 +318,67 @@ ELSE
 !*          ZSTREF CONTAINS THE REFERENCE LEVEL TEMPERATURE
 
   IF (LLCOR) THEN
-    ZSQREF(:)=SPQ(ILEVI+1,:)-ZSQREF(:)
-    ZSTREF(:)=SPT(ILEVI+1,:)
+    ALLOCATE(ZSTREF(NSPEC2))
+    ALLOCATE(ZSQREF(NSPEC2))
+
     ALLOCATE(ZSPGP0(NBDYSZ))
-    ALLOCATE(ZFQDAT(NSPEC2))
+    ALLOCATE(ZDTREF(NBDYSZ))
+    ALLOCATE(ZDQREF(NBDYSZ))
+
+    ZSTREF(:)=SPT(ILEVI+1,:)
+    ZSQREF(:)=SPQ(ILEVI+1,:)-ZSQOLD(ILEVI+1,:)
 
     IF (LMESSP) THEN
       CALL SPEREEDM(1,1,SPSP,ZSPGP0)
+      CALL SPEREEDM(1,1,ZSTREF,ZDTREF)
+      CALL SPEREEDM(1,1,ZSQREF,ZDQREF)
     ELSE
       CALL SPEREESM(1,1,SPSP,ZSPGP0)
+      CALL SPEREESM(1,1,ZSTREF,ZDTREF)
+      CALL SPEREESM(1,1,ZSQREF,ZDQREF)
       DO JGL=1,NDGL
         ZSPGP0(0+NSTAGP(JGL)) = ZSPGP0(NLOEN(JGL)+NSTAGP(JGL))
         ZSPGP0(NLOEN(JGL)+1+NSTAGP(JGL)) = ZSPGP0(1+NSTAGP(JGL))
         ZSPGP0(NLOEN(JGL)+2+NSTAGP(JGL)) = ZSPGP0(2+NSTAGP(JGL))
+        ZDTREF(0+NSTAGP(JGL)) = ZDTREF(NLOEN(JGL)+NSTAGP(JGL))
+        ZDTREF(NLOEN(JGL)+1+NSTAGP(JGL)) = ZDTREF(1+NSTAGP(JGL))
+        ZDTREF(NLOEN(JGL)+2+NSTAGP(JGL)) = ZDTREF(2+NSTAGP(JGL))
+        ZDQREF(0+NSTAGP(JGL)) = ZDQREF(NLOEN(JGL)+NSTAGP(JGL))
+        ZDQREF(NLOEN(JGL)+1+NSTAGP(JGL)) = ZDQREF(1+NSTAGP(JGL))
+        ZDQREF(NLOEN(JGL)+2+NSTAGP(JGL)) = ZDQREF(2+NSTAGP(JGL))
       ENDDO
     ENDIF
 
-    DO JLEV=1,NFLEVG
+    DEALLOCATE(ZSQREF)
+    DEALLOCATE(ZSTREF)
+    ALLOCATE(ZFQDAT(NSPEC2))
+    ALLOCATE(ZZSQOLD(NSPEC2))
+    ALLOCATE(ZTMIN(NBDYSZ))
+
+!* ATTENTION la boucle doit etre dans ce sens !!!
+    DO JLEV=NFLEVG,1,-1
       ZFTDAT(:)=SPT(JLEV,:)
       ZFQDAT(:)=SPQ(JLEV,:)
-      ZZSQOLD(:)=ZSQOLD(JLEV,:)
+      JJLEV = MIN(JLEV, ILEVI+1)
+      ZZSQOLD(:)=ZSQOLD(JJLEV,:)
 
 !*    4.3   Modify spectral q so that RH is between 0 and 1 (+ smoothing above 375).
 
       IF (LMESSP) THEN
-        CALL SUSPQLIMDM(ZFTDAT,ZFQDAT,ZSPGP0,ZSQREF,&
-         &ZSTREF,ZZSQOLD,JLEV,ILEVI)
+        CALL SUSPQLIMDM(ZFTDAT,ZFQDAT,ZSPGP0,ZDQREF,&
+         &ZDTREF,ZZSQOLD,JLEV,ILEVI,ZTMIN)
       ELSE
-        CALL SUSPQLIMSM(ZFTDAT,ZFQDAT,ZSPGP0,ZSQREF,&
-         &ZSTREF,ZZSQOLD,JLEV,ILEVI)
+        CALL SUSPQLIMSM(ZFTDAT,ZFQDAT,ZSPGP0,ZDQREF,&
+         &ZDTREF,ZZSQOLD,JLEV,ILEVI,ZTMIN)
       ENDIF
       SPQ(JLEV,:)=ZFQDAT(:)
     ENDDO
-    DEALLOCATE(ZSPGP0)
+
     DEALLOCATE(ZFQDAT)
+    DEALLOCATE(ZSPGP0)
+    DEALLOCATE(ZDQREF)
+    DEALLOCATE(ZDTREF)
     DEALLOCATE(ZZSQOLD)
-    DEALLOCATE(ZSQREF)
-    DEALLOCATE(ZSTREF)
   ENDIF
 ENDIF
 
@@ -381,8 +407,8 @@ ENDIF
 
 !     ------------------------------------------------------------------
 !*    6.    SUM-UP BG-HR + NMITL(delta X)
-!                = BG-HR + NMI(BG-HR + delta X)-NMI(BG-HR) 
-!           (i.e. we linearize in the vicinity of BG-HR)    
+!                = BG-HR + NMI(BG-HR + delta X)-NMI(BG-HR)
+!           (i.e. we linearize in the vicinity of BG-HR)
 !           ----------------------------------------------
 
 !*    6.1   READ NMI(BG-HR)

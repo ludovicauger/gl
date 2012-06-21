@@ -1,12 +1,17 @@
-      SUBROUTINE ELSIN0TA
+SUBROUTINE ELSIN0TA
 
 !**** *ELSIN0TA* - Initialize the coupling gridpoint buffer to 0
+!                  and set up properly coupling parameters for AD model
 
 !     Purpose : In the cases where the coupling routines are formally
 !     -------   needed, but where the coupling information itself is
 !               devoted to be lost, this routine nullifies the GT3BUF array
 !               The routine is called at control level 4 as a substitute to
 !               the "true" routine ELSRW (TL and AD models, eg.)
+
+!               Furthermore, elsin0ta recomputes timestep dependent
+!               coupling parameters for the simple Davies relaxation
+!               (inspired from elsrw)
 
 !**   Interface :
 !     ----------
@@ -31,38 +36,97 @@
 !        Original : 98-11-20
 !----------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NCONF
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMLUN   , ONLY : NULOUT
-      USE YEMGT3B  , ONLY : GT3BUF
-      USE YEMCT0   , ONLY : NECOAD,   NECOTL   ,LE0COTA
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMCT0   , ONLY : NCONF   ,NSTOP
+USE YOMCT2   , ONLY : NSTAR2
+USE YOMCT3   , ONLY : NSTEP
+USE YEMCT3   , ONLY : EWB1    ,EWB2    ,NETLS1  ,NETLS2   ,LESWLS
+USE YEMDYN   , ONLY : NEFRCL
+USE YOMINI   , ONLY : NEINI   ,LBIAS
+USE YOMDFI   , ONLY : NEDFI
+USE YOMLUN   , ONLY : NULOUT
+USE YEMGT3B  , ONLY : GT3BUF
+USE YEMCT0   , ONLY : LQCPL   ,NECOAD  ,NECOTL  ,LE0COTA
 
-      IF (.NOT.ALLOCATED(GT3BUF)) THEN
-        WRITE(NULOUT,*) 'THE ATTEMPT WAS MADE TO NULLIFY ARRAY GT3BUF ',
-     &   'WHICH IS NOT YET ALLOCATED'
-        CALL ABOR1('ELSIN0TA: GT3BUF NOT ALLOCATED')
-      ENDIF
 
-      IF ((NECOAD.GE.1).OR.(NECOTL.GE.1)) THEN
-        WRITE(NULOUT,*) ' --- WARNING IN ELSIN0TA --- '
-        WRITE(NULOUT,*) 'THE CHOICE FOR THE COUPLING IN TL/AD MODELS ',
-     &   'MIGHT NOT BE CONSISTENT WITH LE0COTA=',LE0COTA
-      ENDIF
+IMPLICIT NONE
 
-      LLCONF=(NCONF.EQ.401).OR.(NCONF.EQ.501).OR.(NCONF.EQ.601).OR.
-     &       (NCONF.EQ.801).OR.(NCONF/100.EQ.1)
 
-      IF (.NOT.LLCONF) THEN
-        WRITE(NULOUT,*) 'THE CONFIGURATION ',NCONF,' SHOULD NOT USE ',
-     &   'THE ROUTINE ELSIN0TA'
-        CALL ABOR1('ELSIN0TA: BAD CONFIGURATION')
-      ENDIF
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLCONF, LLSWAP
 
-      GT3BUF(:) = 0.
 
-      WRITE(NULOUT,*) ' NSTEP = ',NSTEP,' --- GT3BUF PUT TO ZERO'
+!*   1. Test logical switches to prevent unforeseen use
+!       -----------------------------------------------
 
-      RETURN
-      END SUBROUTINE ELSIN0TA
+IF (LE0COTA.AND.(.NOT.ALLOCATED(GT3BUF))) THEN
+  WRITE(NULOUT,*) 'THE ATTEMPT WAS MADE TO NULLIFY ARRAY GT3BUF ',&
+   &'WHICH IS NOT YET ALLOCATED'
+  CALL ABOR1('ELSIN0TA: GT3BUF NOT ALLOCATED')
+ENDIF
+
+IF ((NECOAD >= 1).OR.(NECOTL >= 1)) THEN
+  WRITE(NULOUT,*) ' --- WARNING IN ELSIN0TA --- '
+  WRITE(NULOUT,*) 'THE CHOICE FOR THE COUPLING IN TL/AD MODELS ',&
+   &'MIGHT NOT BE CONSISTENT WITH LE0COTA=',LE0COTA
+ENDIF
+
+LLCONF=(NCONF == 401).OR.(NCONF == 501).OR.(NCONF == 601).OR.&
+       &(NCONF == 801).OR.(NCONF/100 == 1)
+
+IF (.NOT.LLCONF) THEN
+  WRITE(NULOUT,*) 'THE CONFIGURATION ',NCONF,' SHOULD NOT USE ',&
+   &'THE ROUTINE ELSIN0TA'
+  CALL ABOR1('ELSIN0TA: BAD CONFIGURATION')
+ENDIF
+
+IF (LQCPL) THEN
+  WRITE(NULOUT,*) 'ERROR IN ELSIN0TA: LQCPL NOT IMPLEMENTED'
+  CALL ABOR1('ELSIN0TA: LQCPL=TRUE')
+ENDIF
+
+IF (LBIAS) THEN
+  WRITE(NULOUT,*) 'ERROR IN ELSIN0TA: LBIAS NOT IMPLEMENTED'
+  CALL ABOR1('ELSIN0TA: LBIAS=TRUE')
+ENDIF
+
+IF (NEINI == 2.AND.NEDFI == 6) THEN
+  WRITE(NULOUT,*) 'WARNING IN ELSIN0TA: DFI COUPLING WEIGHTS',&
+   &' EWB1/EWB2 AND TL/AD WEIGHTS WILL BE DIFFERENT'
+ENDIF
+
+!*   2. Setup time dependent coupling parameters
+!       ----------------------------------------
+
+!       First time step
+IF (NSTEP == NSTAR2) THEN
+  NETLS1=NSTEP
+  NETLS2=NETLS1+NEFRCL
+ENDIF
+!       Swapping time step
+LLSWAP=((NSTEP == NETLS2).AND.(NSTEP /= NSTOP))
+IF (LLSWAP) THEN
+  NETLS1=NETLS2
+  NETLS2=NETLS1+NEFRCL
+  LESWLS=.NOT.LESWLS
+ENDIF
+!       Compute the weights EWB1 and EWB2
+IF((NSTEP == NSTOP).AND.(NSTEP == NETLS2))THEN
+  EWB1=_ZERO_
+  EWB2=_ONE_
+ELSE
+  EWB1=REAL(NETLS2-NSTEP,JPRB)/REAL(NEFRCL,JPRB)
+  EWB2=REAL(NSTEP-NETLS1,JPRB)/REAL(NEFRCL,JPRB)
+ENDIF
+
+!*   3. Set gt3buf to zero (no perturbation - no sensitivity on LBC)
+!       ------------------
+
+IF (LE0COTA) THEN
+  GT3BUF(:) = _ZERO_
+  WRITE(NULOUT,*) ' NSTEP = ',NSTEP,' --- GT3BUF SET TO ZERO'
+ENDIF
+
+RETURN
+END SUBROUTINE ELSIN0TA

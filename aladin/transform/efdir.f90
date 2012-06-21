@@ -1,4 +1,4 @@
-      SUBROUTINE EFDIR(KM,KFC,PFFT,PWORK,KWORK)
+SUBROUTINE EFDIR(KM,KFC,PFFT,PWORK,KWORK)
 
 !**** *EFDIR* - Direct Fourier transform
 
@@ -46,23 +46,33 @@
 !                              according to Arpege.
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGLG
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YEMFFT   , ONLY : TRIGSE   ,NFAXE
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGLG
+USE YEMDIM   , ONLY : NDGLSUR
+USE YEMFFT   , ONLY : TRIGSE   ,NFAXE
 
-      REAL PWORK(KWORK)
-      REAL PFFT (NDGLSUR,KFC)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFC
+INTEGER_M :: KM
+INTEGER_M :: KWORK
+
+
+
+REAL_B :: PWORK(KWORK)
+REAL_B :: PFFT (NDGLSUR,KFC)
 
 !*    1. CALL THE FFT-S
 !     -------------------
 
 
-      CALL FFT99(PFFT,PWORK,TRIGSE,NFAXE,1,NDGLSUR,NDGLG,
-     & KFC,-1)
+CALL FFT99(PFFT,PWORK,TRIGSE,NFAXE,1,NDGLSUR,NDGLG,KFC,-1)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EFDIR
+RETURN
+END SUBROUTINE EFDIR

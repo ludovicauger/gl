@@ -1,4 +1,4 @@
-      SUBROUTINE EPRFIAD(CDCONF,KM,KMLOC,LDIO,PFFT,KLENB,PBUF)
+SUBROUTINE EPRFIAD(CDCONF,KM,KMLOC,LDIO,PFFT,KLENB,PBUF)
 
 !**** *EPRFIAD* - Interface between Fourier buffers and temporary
 !                          working array - adjoint
@@ -22,13 +22,13 @@
 !                 PBUF            : IO buffer
 
 
-!        Implicit arguments :  
+!        Implicit arguments :
 !        --------------------
 
 !     Method.
 !     -------
 
-!     Externals.   MIOCWRIT   - MIO package complex write routine 
+!     Externals.   MIOCWRIT   - MIO package complex write routine
 !     ----------   EPRFIBAD   - basic interface routine
 
 !     Reference.
@@ -46,75 +46,91 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGLG    ,NFLEVL   ,NG3D1N   ,NLED2
-      USE YOMCT0   , ONLY : LMESSP
-      USE YOMPPW   , ONLY : NG3D1P   ,NG3D1M
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YOMGT0B  , ONLY : GT0BUF   ,NSTAGT0B ,NSTAGT1B
-      USE YOMIOS   , ONLY : NTABDTCA ,NTABDTCB ,NTABDTCC ,NTABDTCP ,
-     &            NIOFOU1  ,NBLFOU
-      USE YOMFP4   , ONLY : NGT1FP
-      USE YOMMP    , ONLY : NPSP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGLG    ,NFLEVL   ,NG3D1N   ,NLED2
+USE YOMCT0   , ONLY : LMESSP
+USE YOMPPW   , ONLY : NG3D1P   ,NG3D1M
+USE YEMDIM   , ONLY : NDGLSUR
+USE YOMGT0B  , ONLY : GT0BUF   ,NSTAGT0B ,NSTAGT1B
+USE YOMIOS   , ONLY : NTABDTCA ,NTABDTCB ,NTABDTCC ,NTABDTCP ,&
+            &NIOFOU1  ,NBLFOU
+USE YOMFP4   , ONLY : NGT1FP
+USE YOMMP    , ONLY : NPSP
 
-      REAL PFFT(NDGLSUR,NLED2)
-      REAL PBUF(KLENB,NDGLG)
 
-      CHARACTER*1 CDCONF
+IMPLICIT NONE
 
-      INTERFACE
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLENB
+INTEGER_M :: KM
+INTEGER_M :: KMLOC
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDIO
+
+
+
+REAL_B :: PFFT(NDGLSUR,NLED2)
+REAL_B :: PBUF(KLENB,NDGLG)
+
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFLDS, ITBLEN, IVARS
+
+
+INTERFACE
 #include "eprfibad.h"
-      END INTERFACE
+END INTERFACE
 !     ------------------------------------------------------------------
 
 !*    2.  EXTRACT FIELDS FROM TIME T+1
 !         ----------------------------
 
-      IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'T'.OR.CDCONF.EQ.'G') THEN
-        IVARS=NG3D1N
-        IFLDS=NFLEVL*IVARS+NPSP
-      ELSEIF (CDCONF.EQ.'B') THEN
-        IVARS=NG3D1P
-        IFLDS=NFLEVL*IVARS+NPSP
-      ELSEIF (CDCONF.EQ.'C') THEN
-        IVARS=NG3D1M
-        IFLDS=NFLEVL*IVARS+NPSP
-      ELSEIF (CDCONF.EQ.'P') THEN
-        IFLDS=NGT1FP
-      ELSE
-        IVARS=0
-        IFLDS=NFLEVL*IVARS+NPSP
-      ENDIF
+IF (CDCONF == 'A'.OR.CDCONF == 'T'.OR.CDCONF == 'G') THEN
+  IVARS=NG3D1N
+  IFLDS=NFLEVL*IVARS+NPSP
+ELSEIF (CDCONF == 'B') THEN
+  IVARS=NG3D1P
+  IFLDS=NFLEVL*IVARS+NPSP
+ELSEIF (CDCONF == 'C') THEN
+  IVARS=NG3D1M
+  IFLDS=NFLEVL*IVARS+NPSP
+ELSEIF (CDCONF == 'P') THEN
+  IFLDS=NGT1FP
+ELSE
+  IVARS=0
+  IFLDS=NFLEVL*IVARS+NPSP
+ENDIF
 
-      IF (LMESSP) THEN
-        CALL EPRFIBAD(LDIO,IFLDS,NSTAGT1B,KLENB,KM,KMLOC,PFFT,GT0BUF
-     &   ,PBUF)
-      ELSE
-        CALL EPRFIBAD(LDIO,IFLDS,NSTAGT0B,KLENB,KM,KMLOC,PFFT,GT0BUF
-     &   ,PBUF)
-      ENDIF
+IF (LMESSP) THEN
+  CALL EPRFIBAD(LDIO,IFLDS,NSTAGT1B,KLENB,KM,KMLOC,PFFT,GT0BUF,PBUF)
+ELSE
+  CALL EPRFIBAD(LDIO,IFLDS,NSTAGT0B,KLENB,KM,KMLOC,PFFT,GT0BUF,PBUF)
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*    1.    READ IN BUFFER (AD)
 !           -------------------
-      IF(LDIO) THEN
-        ITBLEN=NBLFOU*NDGLG
-        IF (CDCONF.EQ.'A' .OR. CDCONF.EQ.'T' .OR. CDCONF.EQ.'G') THEN
-          CALL MIOCWRIT(NIOFOU1,NTABDTCA(1,KM),ITBLEN,PBUF)
-        ELSEIF(CDCONF.EQ.'B') THEN
-          CALL MIOCWRIT(NIOFOU1,NTABDTCB(1,KM),ITBLEN,PBUF)
-        ELSEIF(CDCONF.EQ.'C') THEN
-          CALL MIOCWRIT(NIOFOU1,NTABDTCC(1,KM),ITBLEN,PBUF)
-        ELSEIF(CDCONF.EQ.'P') THEN
-          CALL MIOCWRIT(NIOFOU1,NTABDTCP(1,KM),ITBLEN,PBUF)
-        ELSE
-          CALL ABOR1(' EPRFIAD - UNKNOWN CONFIGURATION ')
-        ENDIF
-      ENDIF
+IF(LDIO) THEN
+  ITBLEN=NBLFOU*NDGLG
+  IF (CDCONF == 'A' .OR. CDCONF == 'T' .OR. CDCONF == 'G') THEN
+    CALL MIOCWRIT(NIOFOU1,NTABDTCA(1,KM),ITBLEN,PBUF)
+  ELSEIF(CDCONF == 'B') THEN
+    CALL MIOCWRIT(NIOFOU1,NTABDTCB(1,KM),ITBLEN,PBUF)
+  ELSEIF(CDCONF == 'C') THEN
+    CALL MIOCWRIT(NIOFOU1,NTABDTCC(1,KM),ITBLEN,PBUF)
+  ELSEIF(CDCONF == 'P') THEN
+    CALL MIOCWRIT(NIOFOU1,NTABDTCP(1,KM),ITBLEN,PBUF)
+  ELSE
+    CALL ABOR1(' EPRFIAD - UNKNOWN CONFIGURATION ')
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EPRFIAD
+RETURN
+END SUBROUTINE EPRFIAD

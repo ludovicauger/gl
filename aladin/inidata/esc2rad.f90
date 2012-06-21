@@ -1,4 +1,4 @@
-      SUBROUTINE ESC2RAD(KTIMLEV,LDIO,KDGL,KFIELDS,PLSGA,KPROMA)
+SUBROUTINE ESC2RAD(KTIMLEV,LDIO,KDGL,KFIELDS,PLSGA,KPROMA)
 
 
 !**** *ESC2RAD* - Write in Large scale gridpoint array ( I/O file or buffer)
@@ -6,7 +6,7 @@
 !     Purpose : Write in Large scale gridpoint array ( I/O file or buffer)
 !     -------   Project linearly in time the sensitivity to the Large Scale
 !                forcing that is stored in PLSGA
-!
+
 !               Funny enough, this "time"-projection of the instantaneous
 !               gradient with respect to the lateral boundaries is not
 !               recommended in the Gustafsson paper (without much details).
@@ -30,7 +30,7 @@
 !                       KFIELDS - number of horizontal fields in PLSGA (input)
 !                       PLSGA -  "local to a task" array (output)
 !                       KPROMA - grid point buffer size
-!
+
 !              Implicit arguments :  A few ...
 !              -------------------
 !     Method.
@@ -52,29 +52,51 @@
 !                   after the cleaned esc2r from cycle AL09
 !----------------------------------------------------------------------
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMDIM   , ONLY : NDGSAL
-      USE YEMCT3   , ONLY : EWB1     ,EWB2     ,LESWLS
-      USE YOMCT0   , ONLY : NCONF
-      USE YEMGT3B  , ONLY : NBZONLW  ,NBZONLE  ,NELOEN   ,NBZONC   ,
-     &            NEDLST   ,GT3BUF
-      USE YEMDYN   , ONLY : NEFRCL
-      USE YOMDYN   , ONLY : TSTEP
-      USE YOMINI   , ONLY : LBIAS
-      USE YEMCT0   , ONLY : LQCPL
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NDGSAL
+USE YEMCT3   , ONLY : EWB1     ,EWB2     ,LESWLS
+USE YOMCT0   , ONLY : NCONF
+USE YEMGT3B  , ONLY : NBZONLW  ,NBZONLE  ,NELOEN   ,NBZONC   ,&
+            &NEDLST   ,GT3BUF
+USE YEMDYN   , ONLY : NEFRCL
+USE YOMDYN   , ONLY : TSTEP
+USE YOMINI   , ONLY : LBIAS
+USE YEMCT0   , ONLY : LQCPL
 
-      REAL PLSGA(KPROMA,KFIELDS)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KDGL
+INTEGER_M :: KFIELDS
+INTEGER_M :: KPROMA
+INTEGER_M :: KTIMLEV
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDIO
+
+
+
+REAL_B :: PLSGA(KPROMA,KFIELDS)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICST, IGT3, IROF, ISTART, ISTART1, ISTART2, JFLD, JGL, JJ
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZINC, ZWB1, ZWB2
+
 
 !----------------------------------------------------------------------
 
 !*     1. Initialize
 !        -----------
 
-      IGT3=0
-      ICST=0
-      IROF=0
+IGT3=0
+ICST=0
+IROF=0
 
 !----------------------------------------------------------------------
 
@@ -82,127 +104,129 @@
 !        --------------------------
 
 
-      IF ( NCONF.NE.701 ) THEN
-        IF (LQCPL) THEN
-          IF (KTIMLEV.EQ.0)THEN
-            ZWB2=EWB2
-          ELSE
-            IF (TSTEP.GT.0.0) THEN
-              ZWB2=EWB2+1
-            ELSE
-              ZWB2=EWB2-1
-            ENDIF
-          ENDIF
-          ZWB1=ZWB2**2
-        ELSE
-          IF (KTIMLEV.EQ.0) THEN
-            ZWB1=EWB1
-            ZWB2=EWB2
-          ELSE
+IF ( NCONF /= 701 ) THEN
+  IF (LQCPL) THEN
+    IF (KTIMLEV == 0)THEN
+      ZWB2=EWB2
+    ELSE
+      IF (TSTEP > _ZERO_) THEN
+        ZWB2=EWB2+1
+      ELSE
+        ZWB2=EWB2-1
+      ENDIF
+    ENDIF
+    ZWB1=ZWB2**2
+  ELSE
+    IF (KTIMLEV == 0) THEN
+      ZWB1=EWB1
+      ZWB2=EWB2
+    ELSE
 !        *** KTIMLEV = 1 ***
-            IF (TSTEP.GT.0.0) THEN
-              ZINC=1./REAL(NEFRCL)
-            ELSE
-              ZINC=-1./REAL(NEFRCL)
-            ENDIF
+      IF (TSTEP > _ZERO_) THEN
+        ZINC=_ONE_/REAL(NEFRCL,JPRB)
+      ELSE
+        ZINC=-_ONE_/REAL(NEFRCL,JPRB)
+      ENDIF
 !ms
 !ms  IF INCREMENTAL DFI => extrapolation forward => ZINC vice versa
 !ms
-            IF (LBIAS) ZINC=-1.*ZINC
+      IF (LBIAS) ZINC=-_ONE_*ZINC
 !ms
-            ZWB1=EWB1-ZINC
-            ZWB2=EWB2+ZINC
-          ENDIF
-        ENDIF
-      ENDIF
+      ZWB1=EWB1-ZINC
+      ZWB2=EWB2+ZINC
+    ENDIF
+  ENDIF
+ENDIF
 
-      IGT3=0
-      DO JGL=NDGSAL,KDGL-1
-        DO JJ=1,NBZONLW(JGL)
-          IGT3=IGT3+1
-        ENDDO
-        DO JJ=1,NBZONLE(JGL)
-          IGT3=IGT3+1
-        ENDDO
-        DO JJ=1,NELOEN(JGL)
-          IGT3=IGT3+1
-        ENDDO
-      ENDDO
-      IGT3=IGT3*KFIELDS
+IGT3=0
+DO JGL=NDGSAL,KDGL-1
+  DO JJ=1,NBZONLW(JGL)
+    IGT3=IGT3+1
+  ENDDO
+  DO JJ=1,NBZONLE(JGL)
+    IGT3=IGT3+1
+  ENDDO
+  DO JJ=1,NELOEN(JGL)
+    IGT3=IGT3+1
+  ENDDO
+ENDDO
+IGT3=IGT3*KFIELDS
 
-      IF (.NOT.LDIO) THEN
-        IF (LQCPL) THEN
-          ISTART =NEDLST*KFIELDS
-        ELSE
-          IF (LESWLS) THEN
-            ISTART1=NEDLST*KFIELDS
-            ISTART2=0
-          ELSE
-            ISTART2=NEDLST*KFIELDS
-            ISTART1=0
-          ENDIF
-        ENDIF
+IF (.NOT.LDIO) THEN
+  IF (LQCPL) THEN
+    ISTART =NEDLST*KFIELDS
+  ELSE
+    IF (LESWLS) THEN
+      ISTART1=NEDLST*KFIELDS
+      ISTART2=0
+    ELSE
+      ISTART2=NEDLST*KFIELDS
+      ISTART1=0
+    ENDIF
+  ENDIF
 
-        DO JFLD=1,KFIELDS
-          DO JJ=1,NBZONLW(KDGL)
-            IGT3=IGT3+1
-            IROF=IROF+1
-            IF ( NCONF.EQ.701 ) THEN
-              GT3BUF(ISTART2+ICST+IGT3)=PLSGA(IROF,JFLD)
-            ELSE
-              if (LQCPL) THEN
-                GT3BUF(ISTART+ICST+IGT3)=ZWB1*PLSGA(IROF,JFLD)
-                GT3BUF(2*ISTART+ICST+IGT3)=ZWB2*PLSGA(IROF,JFLD)
-                GT3BUF(ICST+IGT3)=PLSGA(IROF,JFLD)
-              ELSE
-                GT3BUF(ISTART1+ICST+IGT3)=ZWB1*PLSGA(IROF,JFLD)
-                GT3BUF(ISTART2+ICST+IGT3)=ZWB2*PLSGA(IROF,JFLD)
-              ENDIF
-            ENDIF
-          ENDDO
-!cf
-          DO JJ=1,NBZONLE(KDGL)
-            IGT3=IGT3+1
-            IROF=IROF+1
-            IF ( NCONF.EQ.701 ) THEN
-              GT3BUF(ISTART2+ICST+IGT3)=PLSGA(IROF,JFLD)
-            ELSE
-              IF (LQCPL) THEN
-                GT3BUF(ISTART+ICST+IGT3)=ZWB1*PLSGA(IROF,JFLD)
-                GT3BUF(2*ISTART+ICST+IGT3)=ZWB2*PLSGA(IROF,JFLD)
-                GT3BUF(ICST+IGT3)=PLSGA(IROF,JFLD)
-              ELSE
-                GT3BUF(ISTART1+ICST+IGT3)=ZWB1*PLSGA(IROF,JFLD)
-                GT3BUF(ISTART2+ICST+IGT3)=ZWB2*PLSGA(IROF,JFLD)
-              ENDIF
-            ENDIF
-          ENDDO
-          DO JJ=1,NELOEN(KDGL)
-            IGT3=IGT3+1
-            IROF=IROF+1
-            IF ( NCONF.EQ.701 ) THEN
-              GT3BUF(ISTART2+ICST+IGT3)=PLSGA(IROF,JFLD)
-            ELSE
-              IF (LQCPL) THEN
-                GT3BUF(ISTART+ICST+IGT3)=ZWB1*PLSGA(IROF,JFLD)
-                GT3BUF(2*ISTART+ICST+IGT3)=ZWB2*PLSGA(IROF,JFLD)
-                GT3BUF(ICST+IGT3)=PLSGA(IROF,JFLD)
-              ELSE
-                GT3BUF(ISTART1+ICST+IGT3)=ZWB1*PLSGA(IROF,JFLD)
-                GT3BUF(ISTART2+ICST+IGT3)=ZWB2*PLSGA(IROF,JFLD)
-              ENDIF
-            ENDIF
-          ENDDO
-          IROF=0
-        ENDDO
-        ICST=IGT3
+  DO JFLD=1,KFIELDS
+    DO JJ=1,NBZONLW(KDGL)
+      IGT3=IGT3+1
+      IROF=IROF+1
+      IF ( NCONF == 701 ) THEN
+        GT3BUF(ISTART2+ICST+IGT3)=PLSGA(IROF,JFLD)
       ELSE
-
-        WRITE(NULOUT,*) ' LDIO = TRUE IS NOT IMPLEMENTED IN ',
-     &   'ESC2RAD  --  CHECK YOUR LEIOLS NAMELIST PARAMETER'
-        CALL ABOR1('ESC2RAD: NO IO ON LARGE SCALE FIELDS')
-
+        if (LQCPL) THEN
+          GT3BUF(ISTART+ICST+IGT3)=ZWB1*PLSGA(IROF,JFLD)
+          GT3BUF(2*ISTART+ICST+IGT3)=ZWB2*PLSGA(IROF,JFLD)
+          GT3BUF(ICST+IGT3)=PLSGA(IROF,JFLD)
+        ELSE
+          GT3BUF(ISTART1+ICST+IGT3)=ZWB1*PLSGA(IROF,JFLD)
+          GT3BUF(ISTART2+ICST+IGT3)=ZWB2*PLSGA(IROF,JFLD)
+        ENDIF
       ENDIF
+    ENDDO
+    DO JJ=1,NBZONC(KDGL)
+      IROF=IROF+1
+    ENDDO
+    DO JJ=1,NBZONLE(KDGL)
+      IGT3=IGT3+1
+      IROF=IROF+1
+      IF ( NCONF == 701 ) THEN
+        GT3BUF(ISTART2+ICST+IGT3)=PLSGA(IROF,JFLD)
+      ELSE
+        IF (LQCPL) THEN
+          GT3BUF(ISTART+ICST+IGT3)=ZWB1*PLSGA(IROF,JFLD)
+          GT3BUF(2*ISTART+ICST+IGT3)=ZWB2*PLSGA(IROF,JFLD)
+          GT3BUF(ICST+IGT3)=PLSGA(IROF,JFLD)
+        ELSE
+          GT3BUF(ISTART1+ICST+IGT3)=ZWB1*PLSGA(IROF,JFLD)
+          GT3BUF(ISTART2+ICST+IGT3)=ZWB2*PLSGA(IROF,JFLD)
+        ENDIF
+      ENDIF
+    ENDDO
+    DO JJ=1,NELOEN(KDGL)
+      IGT3=IGT3+1
+      IROF=IROF+1
+      IF ( NCONF == 701 ) THEN
+        GT3BUF(ISTART2+ICST+IGT3)=PLSGA(IROF,JFLD)
+      ELSE
+        IF (LQCPL) THEN
+          GT3BUF(ISTART+ICST+IGT3)=ZWB1*PLSGA(IROF,JFLD)
+          GT3BUF(2*ISTART+ICST+IGT3)=ZWB2*PLSGA(IROF,JFLD)
+          GT3BUF(ICST+IGT3)=PLSGA(IROF,JFLD)
+        ELSE
+          GT3BUF(ISTART1+ICST+IGT3)=ZWB1*PLSGA(IROF,JFLD)
+          GT3BUF(ISTART2+ICST+IGT3)=ZWB2*PLSGA(IROF,JFLD)
+        ENDIF
+      ENDIF
+    ENDDO
+    IROF=0
+  ENDDO
+  ICST=IGT3
+ELSE
 
-      RETURN
-      END SUBROUTINE ESC2RAD
+  WRITE(NULOUT,*) ' LDIO = TRUE IS NOT IMPLEMENTED IN ',&
+   &'ESC2RAD  --  CHECK YOUR LEIOLS NAMELIST PARAMETER'
+  CALL ABOR1('ESC2RAD: NO IO ON LARGE SCALE FIELDS')
+
+ENDIF
+
+RETURN
+END SUBROUTINE ESC2RAD

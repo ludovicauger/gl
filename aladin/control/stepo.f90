@@ -1,34 +1,36 @@
-      SUBROUTINE STEPO(CDCONF)
+SUBROUTINE STEPO(CDCONF)
 
 
-      USE PARDIM   , ONLY : JPMXLE
-      USE YOMDIM   , ONLY : NDGL     ,NFGPUA   ,NFLSUR   ,NSPEC2   ,
-     &            NSAUX    ,NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPDYNB  ,
-     &            NFLEVL
-      USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
-      USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-      USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,
-     &            LCRAYPVP ,LFPOS    ,LOPDIS   ,LCANARI  ,LOBS     ,
-     &            LOBSC1   ,LOBSREF  ,LOBSIO   ,LMESSP   ,LELAM    ,
-     &            LNHDYN   ,LRUBC
-      USE YOMCT0B  , ONLY : LECMWF
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMMUL   , ONLY : M
-      USE YOMLDDH  , ONLY : LSDDH    ,LHDVRF   ,LHDOUFG  ,LHDOUFZ  ,
-     &            LHDOUFD  ,LHDOUP
-      USE YOMECTAB , ONLY : NTSLPT   ,NTSLOTNO
-      USE YOMCUN   , ONLY : CMAFILES
-      USE YOMSP    , ONLY : SPA3     ,SPAUX
-      USE YOMFPC   , ONLY : CFPFMT
-      USE YOMFP4   , ONLY : NDYNFPB
-      USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF
-      USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF
-      USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
-      USE YOMAUXB  , ONLY : NLENAUXB ,GAUXBUF
-      USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
-      USE YOMTEND  , ONLY : NTNDPNT
-      USE YOMDYN   , ONLY : NSITER
-      USE YEMSP    , ONLY : SPA1     ,SPUB     ,SPVB
+#include "tsmbkind.h"
+
+USE PARDIM   , ONLY : JPMXLE
+USE YOMDIM   , ONLY : NDGL     ,NFGPUA   ,NFLSUR   ,NSPEC2   ,&
+            &NSAUX    ,NFPSPA   ,NFPSPD   ,NFPSPB   ,NFPDYNB  ,&
+            &NFLEVL
+USE YOMLUN   , ONLY : NULOUT   ,NCMAFL
+USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
+            &LCRAYPVP ,LFPOS    ,LOPDIS   ,LCANARI  ,LOBS     ,&
+            &LOBSC1   ,LOBSREF  ,LOBSIO   ,LMESSP   ,LELAM    ,&
+            &LNHDYN   ,LRUBC
+USE YOMCT0B  , ONLY : LECMWF
+USE YOMCT3   , ONLY : NSTEP
+USE YOMMUL   , ONLY : M
+USE YOMLDDH  , ONLY : LSDDH    ,LHDVRF   ,LHDOUFG  ,LHDOUFZ  ,&
+            &LHDOUFD  ,LHDOUP
+USE YOMECTAB , ONLY : NTSLPT   ,NTSLOTNO
+USE YOMCUN   , ONLY : CMAFILES
+USE YOMSP    , ONLY : SPA3     ,SPAUX
+USE YOMFPC   , ONLY : CFPFMT
+USE YOMFP4   , ONLY : NDYNFPB
+USE YOMDFPB  , ONLY : NLENDFPBL,GDFPBUF
+USE YOMAFPB  , ONLY : NLENAFPBL,AFPBUF
+USE YOMFPSP  , ONLY : SPAFP    ,SPBFP    ,SPDFP
+USE YOMAUXB  , ONLY : NLENAUXB ,GAUXBUF
+USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
+USE YOMTEND  , ONLY : NTNDPNT
+USE YOMDYN   , ONLY : NSITER
+USE YEMSP    , ONLY : SPA1     ,SPUB     ,SPVB
 
 #ifdef DOC
 
@@ -128,13 +130,25 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
 
-      INTERFACE
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IADDRC, IJUM
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFGAT, LLHFP, LLVPP
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCT, ZJUM, ZVT, ZWT
+
+
+INTERFACE
 #include "user_clock.h"
-      END INTERFACE
+END INTERFACE
 
-      CHARACTER*9 CDCONF
+CHARACTER*9 CDCONF
 
 !   1 : configuration of IOPACK     IO
 !   2 : configuration of LTINV      inverse Legendre transform
@@ -146,330 +160,314 @@
 !   8 : configuration of LTDIR      direct Legendre transform
 !   9 : configuration of SPC        spectral space computations
 
-      INTEGER GETHWM
-      LOGICAL    :: LLRESP=.FALSE.
+INTEGER_M :: GETHWM
+LOGICAL    :: LLRESP=.FALSE.
 
-C !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-C
-      COMMON/UVSEJF/ RMEANU(JPMXLE), RMEANV(JPMXLE)
-C
-C !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
- 
 !      -----------------------------------------------------------
 
 !*       0.    VARIOUS INITIALIZATION
 !              ----------------------
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZWT,PTOTAL_CP=ZCT,
-     +                PVECTOR_CP=ZVT)
-      ZCT=ZCT-RSTART
-      ZVT=ZVT-RVSTART
-      ZWT=ZWT-RTIMEF
-      RSTART=RSTART+ZCT
-      RVSTART=RVSTART+ZVT
-      RTIMEF=RTIMEF+ZWT
-      IF(NCONF/100.NE.3)THEN
-        ZJUM=10.**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1))))+1)
-        IJUM=NINT(MAX(ZJUM/100.,1.))
-        IF(NSTEP-NSTART.LE.10.OR.MOD(NSTEP,IJUM).EQ.0.OR.NCONF.EQ.1)THEN
-          IF(LCRAYPVP) THEN
-            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPO   '',A9,4F8.3)')
-     &       NSTEP,CDCONF,ZVT,ZCT,ZWT,ZCT/ZWT
-          ELSE
-            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPO   '',A9,4F8.3,I12)')
-     &       NSTEP,CDCONF,ZVT,ZCT,ZWT,ZCT/ZWT,GETHWM()
-          ENDIF
-        ENDIF
-      ENDIF
+CALL USER_CLOCK(PELAPSED_TIME=ZWT,PTOTAL_CP=ZCT,PVECTOR_CP=ZVT)
+ZCT=ZCT-RSTART
+ZVT=ZVT-RVSTART
+ZWT=ZWT-RTIMEF
+RSTART=RSTART+ZCT
+RVSTART=RVSTART+ZVT
+RTIMEF=RTIMEF+ZWT
+IF(NCONF/100 /= 3)THEN
+  ZJUM=10._JPRB**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1),JPRB)))+1)
+  IJUM=NINT(MAX(ZJUM/100._JPRB,_ONE_))
+  IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0.OR.NCONF == 1)THEN
+    IF(LCRAYPVP) THEN
+      WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPO   '',A9,4F8.3)')&
+       &NSTEP,CDCONF,ZVT,ZCT,ZWT,ZCT/ZWT
+    ELSE
+      WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPO   '',A9,4F8.3,I12)')&
+       &NSTEP,CDCONF,ZVT,ZCT,ZWT,ZCT/ZWT,GETHWM()
+    ENDIF
+  ENDIF
+ENDIF
 
-      IF (LOPDIS) THEN
-        CALL OPDIS(CDCONF,'STEPO   ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
-      ENDIF
+IF (LOPDIS) THEN
+  CALL OPDIS(CDCONF,'STEPO   ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
+ENDIF
 
-      LLVPP=(CDCONF(5:5).EQ.'B').OR.(CDCONF(5:5).EQ.'H')
-     &  .OR.(CDCONF(5:5).EQ.'V').OR.(CDCONF(5:5).EQ.'T')
-     &  .OR.(CDCONF(5:5).EQ.'S').OR.(CDCONF(5:5).EQ.'M')
-     &  .OR.(CDCONF(5:5).EQ.'Y').OR.(CDCONF(5:5).EQ.'L')
-      LLHFP=(CDCONF(5:5).EQ.'A').OR.(CDCONF(5:5).EQ.'Z')
-     &  .OR.(CDCONF(5:5).EQ.'E')
-      LLFGAT=(NCONF.EQ.1).AND.(NSTOP.LE.1).AND.(NTSLOTNO.GT.1)
-     &       .AND.LOBSC1
+LLVPP=(CDCONF(5:5) == 'B').OR.(CDCONF(5:5) == 'H')&
+  &.OR.(CDCONF(5:5) == 'V').OR.(CDCONF(5:5) == 'T')&
+  &.OR.(CDCONF(5:5) == 'S').OR.(CDCONF(5:5) == 'M')&
+  &.OR.(CDCONF(5:5) == 'Y').OR.(CDCONF(5:5) == 'L')
+LLHFP=(CDCONF(5:5) == 'A').OR.(CDCONF(5:5) == 'Z').OR.(CDCONF(5:5) == 'E')
+LLFGAT=(NCONF == 1).AND.(NSTOP <= 1).AND.(NTSLOTNO > 1).AND.LOBSC1
 
 !     ------------------------------------------------------------------
 
 !*       1.    IO (TRAJECTORY,POST-PROC.,RESTART)
 !              ----------------------------------
 
-      IF(CDCONF(1:1).NE.'0')THEN
-        CALL IOPACK(CDCONF(1:1))
-      ENDIF
+IF(CDCONF(1:1) /= '0')THEN
+  CALL IOPACK(CDCONF(1:1))
+ENDIF
 
-      IF (ALLOCATED(SPAUX)) THEN
-        DEALLOCATE(SPAUX)
-        IF (LALLOPR) WRITE(NULOUT,9991) 'SPAUX    '
-      ENDIF
-      IF (CFPFMT.EQ.'MODEL'.AND.ALLOCATED(SPDFP)) THEN
-        DEALLOCATE(SPDFP)
-        IF (LALLOPR) WRITE(NULOUT,9991) 'SPDFP    '
-      ENDIF
-      IF (ALLOCATED(GDFPBUF)) THEN
-        DEALLOCATE(GDFPBUF)  
-        IF (LALLOPR) WRITE(NULOUT,9991) 'GDFPBUF  '
-      ENDIF
+IF (ALLOCATED(SPAUX)) THEN
+  DEALLOCATE(SPAUX)
+  IF (LALLOPR) WRITE(NULOUT,9991) 'SPAUX    '
+ENDIF
+IF (CFPFMT == 'MODEL'.AND.ALLOCATED(SPDFP)) THEN
+  DEALLOCATE(SPDFP)
+  IF (LALLOPR) WRITE(NULOUT,9991) 'SPDFP    '
+ENDIF
+IF (ALLOCATED(GDFPBUF)) THEN
+  DEALLOCATE(GDFPBUF)
+  IF (LALLOPR) WRITE(NULOUT,9991) 'GDFPBUF  '
+ENDIF
 
 !     Prepare for post-processing
-      IF (LFPOS.OR.LLVPP.OR.LLRESP) THEN
-        CALL PRESPFPOS(CDCONF(2:2),LLVPP,LLHFP,LLRESP)
-      ENDIF
+IF (LFPOS.OR.LLVPP.OR.LLRESP) THEN
+  CALL PRESPFPOS(CDCONF(2:2),LLVPP,LLHFP,LLRESP)
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       2.    INVERSE LEGENDRE TRANSFORMS.
 !              ----------------------------
 
-      IF (ALLOCATED(SPBFP).AND.(CDCONF(2:2).NE.'P')) THEN
-        DEALLOCATE (SPBFP)
-        IF (LALLOPR) WRITE(NULOUT,9991) 'SPBFP    '
-      ENDIF
-      IF (ALLOCATED(SPAFP).AND.(CDCONF(2:2).NE.'P')) THEN
-        DEALLOCATE (SPAFP)
-        IF (LALLOPR) WRITE(NULOUT,9991) 'SPAFP    '
-      ENDIF
+IF (ALLOCATED(SPBFP).AND.(CDCONF(2:2) /= 'P')) THEN
+  DEALLOCATE (SPBFP)
+  IF (LALLOPR) WRITE(NULOUT,9991) 'SPBFP    '
+ENDIF
+IF (ALLOCATED(SPAFP).AND.(CDCONF(2:2) /= 'P')) THEN
+  DEALLOCATE (SPAFP)
+  IF (LALLOPR) WRITE(NULOUT,9991) 'SPAFP    '
+ENDIF
 
-      IF(CDCONF(2:2).NE.'0') THEN
-        IF (.NOT.LELAM) THEN
-          CALL LTINVH(CDCONF(2:2))
-        ELSE
-          CALL ELINVH(CDCONF(2:2))
-        ENDIF
-      ENDIF
+IF(CDCONF(2:2) /= '0') THEN
+  IF (.NOT.LELAM) THEN
+    CALL LTINVH(CDCONF(2:2))
+  ELSE
+    CALL ELINVH(CDCONF(2:2))
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       3.   FOURIER TRANSFORMS  AND GRIDPOINT COMPUTATIONS.
 !             -----------------------------------------------
 
-      IF(CDCONF(3:7).NE.'00000') THEN
+IF(CDCONF(3:7) /= '00000') THEN
 
-        NTNDPNT=0
+  NTNDPNT=0
 
-        IF(ALLOCATED(SPBFP)) THEN
-          DEALLOCATE(SPBFP)  
-          IF (LALLOPR) WRITE(NULOUT,9991) 'SPBFP    '
-        ENDIF
-        IF(ALLOCATED(SPAFP)) THEN
-          DEALLOCATE(SPAFP)  
-          IF (LALLOPR) WRITE(NULOUT,9991) 'SPAFP    '
-        ENDIF
+  IF(ALLOCATED(SPBFP)) THEN
+    DEALLOCATE(SPBFP)
+    IF (LALLOPR) WRITE(NULOUT,9991) 'SPBFP    '
+  ENDIF
+  IF(ALLOCATED(SPAFP)) THEN
+    DEALLOCATE(SPAFP)
+    IF (LALLOPR) WRITE(NULOUT,9991) 'SPAFP    '
+  ENDIF
 
-        IF((NCONF.EQ.1).AND.(ALLOCATED(SPA3)).AND..NOT.LLFGAT) THEN
-          DEALLOCATE(SPA3)   
-          IF (LALLOPR) WRITE(NULOUT,9991) 'SPA3     '
-        ENDIF    
+  IF((NCONF == 1).AND.(ALLOCATED(SPA3)).AND..NOT.LLFGAT) THEN
+    DEALLOCATE(SPA3)
+    IF (LALLOPR) WRITE(NULOUT,9991) 'SPA3     '
+  ENDIF
 
-        IF (LLVPP) THEN
-          IF (NLENAUXB.GT.0.AND..NOT.ALLOCATED(GAUXBUF)) THEN
-            ALLOCATE(GAUXBUF(NLENAUXB))
-            IF (LALLOPR) WRITE(NULOUT,9990) 'GAUXBUF  ',
-     &         SIZE(GAUXBUF),SHAPE(GAUXBUF)
-          ENDIF 
-          IF (CDCONF(5:5).EQ.'L'.OR.CDCONF(5:5).EQ.'Y') THEN
-            IF (NFPDYNB.LT.NDYNFPB) THEN
-              CALL ABOR1('OVERFLOW IS EXPECTED ON GDFPBUF !')
-            ENDIF
-            IF (NLENDFPBL.GT.0.AND..NOT.ALLOCATED(GDFPBUF)) THEN
-              ALLOCATE(GDFPBUF(NLENDFPBL))
-              IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',
-     &           SIZE(GDFPBUF),SHAPE(GDFPBUF)
-            ENDIF
-          ENDIF
-        ENDIF
-        IF (LLHFP) THEN
-          IF (NFPDYNB.LT.NDYNFPB) THEN
-            CALL ABOR1('OVERFLOW IS EXPECTED ON GDFPBUF !')
-          ENDIF
-          IF (NLENDFPBL.GT.0.AND..NOT.ALLOCATED(GDFPBUF)) THEN
-            ALLOCATE(GDFPBUF(NLENDFPBL))
-            IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',
-     &         SIZE(GDFPBUF),SHAPE(GDFPBUF)
-          ENDIF
-          IF (CDCONF(5:5).EQ.'Z'.OR.CDCONF(5:5).EQ.'E') THEN
-            IF (NLENAFPBL.GT.0.AND..NOT.ALLOCATED(AFPBUF)) THEN
-              ALLOCATE(AFPBUF(NLENAFPBL))
-              IF (LALLOPR) WRITE(NULOUT,9990) 'AFPBUF   ',
-     &           SIZE(AFPBUF),SHAPE(AFPBUF)
-            ENDIF
-          ENDIF
-        ENDIF
-
-        CALL SCAN2H(CDCONF)
-
-        IF (LLHFP.AND.ALLOCATED(GAUXBUF)) THEN
-          DEALLOCATE(GAUXBUF)
-          IF (LALLOPR) WRITE(NULOUT,9991) 'GAUXBUF  '
-        ENDIF
-        IF (CDCONF(5:5).EQ.'L'.OR.CDCONF(5:5).EQ.'Y') THEN
-          IF (NLENAFPBL.GT.0) THEN
-            DEALLOCATE(AFPBUF)
-            IF (LALLOPR) WRITE(NULOUT,9991) 'AFPBUF  '
-          ENDIF
-        ENDIF
-
+  IF (LLVPP) THEN
+    IF (NLENAUXB > 0.AND..NOT.ALLOCATED(GAUXBUF)) THEN
+      ALLOCATE(GAUXBUF(NLENAUXB))
+      IF (LALLOPR) WRITE(NULOUT,9990) 'GAUXBUF  ',&
+       &SIZE(GAUXBUF),SHAPE(GAUXBUF)
+    ENDIF
+    IF (CDCONF(5:5) == 'L'.OR.CDCONF(5:5) == 'Y') THEN
+      IF (NFPDYNB < NDYNFPB) THEN
+        CALL ABOR1('OVERFLOW IS EXPECTED ON GDFPBUF !')
       ENDIF
+      IF (NLENDFPBL > 0.AND..NOT.ALLOCATED(GDFPBUF)) THEN
+        ALLOCATE(GDFPBUF(NLENDFPBL))
+        IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',&
+         &SIZE(GDFPBUF),SHAPE(GDFPBUF)
+      ENDIF
+    ENDIF
+  ENDIF
+  IF (LLHFP) THEN
+    IF (NFPDYNB < NDYNFPB) THEN
+      CALL ABOR1('OVERFLOW IS EXPECTED ON GDFPBUF !')
+    ENDIF
+    IF (NLENDFPBL > 0.AND..NOT.ALLOCATED(GDFPBUF)) THEN
+      ALLOCATE(GDFPBUF(NLENDFPBL))
+      IF (LALLOPR) WRITE(NULOUT,9990) 'GDFPBUF  ',&
+       &SIZE(GDFPBUF),SHAPE(GDFPBUF)
+    ENDIF
+    IF (CDCONF(5:5) == 'Z'.OR.CDCONF(5:5) == 'E') THEN
+      IF (NLENAFPBL > 0.AND..NOT.ALLOCATED(AFPBUF)) THEN
+        ALLOCATE(AFPBUF(NLENAFPBL))
+        IF (LALLOPR) WRITE(NULOUT,9990) 'AFPBUF   ',&
+         &SIZE(AFPBUF),SHAPE(AFPBUF)
+      ENDIF
+    ENDIF
+  ENDIF
+
+  CALL SCAN2H(CDCONF)
+
+  IF (LLHFP.AND.ALLOCATED(GAUXBUF)) THEN
+    DEALLOCATE(GAUXBUF)
+    IF (LALLOPR) WRITE(NULOUT,9991) 'GAUXBUF  '
+  ENDIF
+  IF (CDCONF(5:5) == 'L'.OR.CDCONF(5:5) == 'Y') THEN
+    IF (NLENAFPBL > 0) THEN
+      DEALLOCATE(AFPBUF)
+      IF (LALLOPR) WRITE(NULOUT,9991) 'AFPBUF  '
+    ENDIF
+  ENDIF
+
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       4.    JO COMPUTATION
 !              --------------
 
-      IF(LOBS.AND.(CDCONF(6:6).EQ.'C'.OR.CDCONF(6:6).EQ.'V')
-     &       .AND..NOT.(LOBSREF.AND.L131TL.AND.LOBSTL)
-     &       .AND..NOT.(LMESSP.AND.LOBSC1.OR.(
-     &        (NCONF.EQ.131).AND.(LOBSREF)))) THEN
+IF(LOBS.AND.(CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'V')&
+       &.AND..NOT.(LOBSREF.AND.L131TL.AND.LOBSTL)&
+       &.AND..NOT.(LMESSP.AND.LOBSC1.OR.(&
+        &(NCONF == 131).AND.(LOBSREF)))) THEN
 
 !       Decide on whether to do direct and/or adjoint Jo computations
-        IF (LCANARI) THEN
-          CALL OBSV('DI')
-        ELSEIF (LOBSC1.OR.((NCONF.EQ.131).AND.(LOBSREF))) THEN
-          CALL OBSV('DI')
-        ELSEIF ((NCONF.EQ.101).OR.(NCONF.EQ.151)) THEN
-          CALL OBSV('DA')
-        ELSEIF ((NCONF.EQ.131).AND..NOT.LOBSREF) THEN
-          IF (L131TL) THEN
-            CALL OBSVAD
-          ELSE
-            IF (.NOT.LOBSTL) THEN
-              CALL OBSV('DA')
-            ELSE
-              CALL ABOR1('STEPO ERROR : TL OBS OPER NEEDS TL MODEL')
-            ENDIF
-          ENDIF
-        ELSE
-          CALL ABOR1('STEPO ERROR : UNKNOWN WAY TO USE OBSERVATIONS')
-        ENDIF
-
-        IF(LOBSIO.AND..NOT.LCANARI) THEN
-          WRITE(NULOUT,'('' ** WRITE-OUT OBS. (CMA) '')')
-          WRITE(NULOUT,'(''    FILE UNIT NO.: '',I4)')
-     &          NCMAFL  (NTSLOTNO)
-          WRITE(NULOUT,'(''    FILE NAME    : '',A)')
-     &          CMAFILES(NTSLOTNO)
-          IADDRC=NTSLPT(NTSLOTNO)+1
-          CALL WRITEOBA(NCMAFL(NTSLOTNO),CMAFILES(NTSLOTNO),
-     &                  NTSLOTNO,IADDRC)
-        ELSEIF(.NOT.LCANARI) THEN
-          CALL UPDOBS(NTSLOTNO)
-        ENDIF
+  IF (LCANARI) THEN
+    CALL OBSV('DI')
+  ELSEIF (LOBSC1.OR.((NCONF == 131).AND.(LOBSREF))) THEN
+    CALL OBSV('DI')
+  ELSEIF ((NCONF == 101).OR.(NCONF == 151)) THEN
+    CALL OBSV('DA')
+  ELSEIF ((NCONF == 131).AND..NOT.LOBSREF) THEN
+    IF (L131TL) THEN
+      CALL OBSVAD
+    ELSE
+      IF (.NOT.LOBSTL) THEN
+        CALL OBSV('DA')
+      ELSE
+        CALL ABOR1('STEPO ERROR : TL OBS OPER NEEDS TL MODEL')
       ENDIF
+    ENDIF
+  ELSE
+    CALL ABOR1('STEPO ERROR : UNKNOWN WAY TO USE OBSERVATIONS')
+  ENDIF
+
+  IF(LOBSIO.AND..NOT.LCANARI) THEN
+    WRITE(NULOUT,'('' ** WRITE-OUT OBS. (CMA) '')')
+    WRITE(NULOUT,'(''    FILE UNIT NO.: '',I4)')NCMAFL  (NTSLOTNO)
+    WRITE(NULOUT,'(''    FILE NAME    : '',A)')CMAFILES(NTSLOTNO)
+    IADDRC=NTSLPT(NTSLOTNO)+1
+    CALL WRITEOBA(NCMAFL(NTSLOTNO),CMAFILES(NTSLOTNO),NTSLOTNO,IADDRC)
+  ELSEIF(.NOT.LCANARI) THEN
+    CALL UPDOBS(NTSLOTNO)
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       5.    DIAGNOSTICS.
 !              ------------
 
-      IF (CDCONF(4:4).NE.'0') THEN
+IF (CDCONF(4:4) /= '0') THEN
 
-        IF (NCONF.EQ.1.AND.CDCONF(4:4).NE.'E'.AND.CDCONF(4:4).NE.'M'
-     &       .AND.CDCONF(4:4).NE.'X')
-     &    THEN
-          CALL ZODIA
-          IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) THEN
-            CALL POSDDH
-          ENDIF
-          IF ( LSDDH .AND. LHDVRF ) THEN
-            CALL CPCUVDH
-          ENDIF
-        ENDIF
+  IF (NCONF == 1.AND.CDCONF(4:4) /= 'E'.AND.CDCONF(4:4) /= 'M'&
+   &.AND.CDCONF(4:4) /= 'X')&
+   &THEN
+    CALL ZODIA
+    IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) THEN
+      CALL POSDDH
+    ENDIF
+    IF ( LSDDH .AND. LHDVRF ) THEN
+      CALL CPCUVDH
+    ENDIF
+  ENDIF
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       8.    DIRECT LEGENDRE TRANSFORMS.
 !              ---------------------------
 
-      IF(CDCONF(8:8).NE.'0')THEN
-        IF (CDCONF(8:8).EQ.'P')THEN
-          IF(.NOT.ALLOCATED(SPAFP)) THEN
-            ALLOCATE(SPAFP(NFPSPA,NSPEC2)) 
-            IF (LALLOPR) WRITE(NULOUT,9990) 'SPAFP    ',SIZE(SPAFP),
-     &         SHAPE(SPAFP)
-          ENDIF
-          IF(.NOT.ALLOCATED(SPDFP)) THEN
-            ALLOCATE(SPDFP(NFPSPD,NSPEC2))
-            IF (LALLOPR) WRITE(NULOUT,9990) 'SPDFP    ',SIZE(SPDFP),
-     &         SHAPE(SPDFP)
-          ENDIF
-        ELSE
-          IF(NCONF.EQ.1.AND..NOT.ALLOCATED(SPA3)) THEN
-            CALL SUALSPA
-          ENDIF
-          IF (CDCONF(8:8).EQ.'B' .OR. CDCONF(8:8).EQ.'C') THEN
-            IF(.NOT.ALLOCATED(SPAUX)) THEN
-              ALLOCATE(SPAUX(NFLSUR,NSPEC2,NSAUX))
-              IF (LALLOPR) WRITE(NULOUT,9990) 'SPAUX    ',
-     &           SIZE(SPAUX),SHAPE(SPAUX)
-            ENDIF
-          ENDIF
-        ENDIF
-
-        IF (.NOT.LELAM) THEN
-          CALL LTDIRH(CDCONF(8:8))
-        ELSE
-          CALL ELDIRH(CDCONF(8:8))
-        ENDIF
+IF(CDCONF(8:8) /= '0')THEN
+  IF (CDCONF(8:8) == 'P')THEN
+    IF(.NOT.ALLOCATED(SPAFP)) THEN
+      ALLOCATE(SPAFP(NFPSPA,NSPEC2))
+      IF (LALLOPR) WRITE(NULOUT,9990) 'SPAFP    ',SIZE(SPAFP),SHAPE(SPAFP)
+    ENDIF
+    IF(.NOT.ALLOCATED(SPDFP)) THEN
+      ALLOCATE(SPDFP(NFPSPD,NSPEC2))
+      IF (LALLOPR) WRITE(NULOUT,9990) 'SPDFP    ',SIZE(SPDFP),SHAPE(SPDFP)
+    ENDIF
+  ELSE
+    IF(NCONF == 1.AND..NOT.ALLOCATED(SPA3)) THEN
+      CALL SUALSPA
+    ENDIF
+    IF (CDCONF(8:8) == 'B' .OR. CDCONF(8:8) == 'C') THEN
+      IF(.NOT.ALLOCATED(SPAUX)) THEN
+        ALLOCATE(SPAUX(NFLSUR,NSPEC2,NSAUX))
+        IF (LALLOPR) WRITE(NULOUT,9990) 'SPAUX    ',SIZE(SPAUX),SHAPE(SPAUX)
       ENDIF
+    ENDIF
+  ENDIF
+
+  IF (.NOT.LELAM) THEN
+    CALL LTDIRH(CDCONF(8:8))
+  ELSE
+    CALL ELDIRH(CDCONF(8:8))
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       9.    SPECTRAL COMPUTATIONS.
 !              ----------------------
 
-      IF(CDCONF(9:9).NE.'0')THEN
-        IF (CFPFMT.NE.'MODEL') THEN
-          IF ((CDCONF(9:9).EQ.'P').AND.(NFPSPD.GT.0)) THEN
+IF(CDCONF(9:9) /= '0')THEN
+  IF (CFPFMT /= 'MODEL') THEN
+    IF ((CDCONF(9:9) == 'P').AND.(NFPSPD > 0)) THEN
 !           IF (LFPFIL) THEN
 !             CALL FPFILTER
 !           ENDIF
-            IF (NFPSPB.GT.0.AND..NOT.ALLOCATED(SPBFP)) THEN
-              ALLOCATE(SPBFP(NFPSPB,NSPEC2))
-              IF (LALLOPR) WRITE(NULOUT,9990) 'SPBFP    ',
-     &           SIZE(SPBFP),SHAPE(SPBFP)
-            ENDIF
-          ENDIF
-        ENDIF
+      IF (NFPSPB > 0.AND..NOT.ALLOCATED(SPBFP)) THEN
+        ALLOCATE(SPBFP(NFPSPB,NSPEC2))
+        IF (LALLOPR) WRITE(NULOUT,9990) 'SPBFP    ',SIZE(SPBFP),SHAPE(SPBFP)
+      ENDIF
+    ENDIF
+  ENDIF
 
-        IF (.NOT.LELAM) THEN
-          CALL SPCH(CDCONF(9:9))
-        ELSE
+  IF (.NOT.LELAM) THEN
+    CALL SPCH(CDCONF(9:9))
+  ELSE
 !*      iteration of S.-I. solver if required
-          IF ((LNHDYN.OR.LRUBC).AND.(NSITER.GT.0)) THEN
-            IF (CDCONF(9:9).EQ.'N') THEN
-              CALL ESPAWR
-            ELSEIF (CDCONF(4:4).EQ.'N') THEN
-              CALL ESPAY(CDCONF(9:9))
-            ENDIF
-          ENDIF
-!*      standard spectral computations 
-          CALL ESPCH(CDCONF(9:9))
-        ENDIF
+    IF ((LNHDYN.OR.LRUBC).AND.(NSITER > 0)) THEN
+      IF (CDCONF(9:9) == 'N') THEN
+        CALL ESPAWR
+      ELSEIF (CDCONF(4:4) == 'N') THEN
+        CALL ESPAY(CDCONF(9:9))
+      ENDIF
+    ENDIF
+!*      standard spectral computations
+    CALL ESPCH(CDCONF(9:9))
+  ENDIF
 
-        IF (ALLOCATED(SPDFP).AND.CFPFMT.NE.'MODEL') THEN
-          DEALLOCATE (SPDFP)
-          IF (LALLOPR) WRITE(NULOUT,9991) 'SPDFP    '
-        ENDIF           
+  IF (ALLOCATED(SPDFP).AND.CFPFMT /= 'MODEL') THEN
+    DEALLOCATE (SPDFP)
+    IF (LALLOPR) WRITE(NULOUT,9991) 'SPDFP    '
+  ENDIF
 !       IF (CFPFMT.NE.'MODEL') THEN
 !         IF ((CDCONF(9:9).EQ.'P').AND.(NFPSPD.GT.0).AND.LFPFIL) THEN
 !           DEALLOCATE(RFPMAT)
 !           IF (LALLOPR) WRITE(NULOUT,9991) 'RFPMAT   '
 !         ENDIF
 !       ENDIF
-      ENDIF
+ENDIF
 
- 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
- 9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+9991 FORMAT(1X,'ARRAY ',A10,' DEALLOCATED ')
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE STEPO
+RETURN
+END SUBROUTINE STEPO

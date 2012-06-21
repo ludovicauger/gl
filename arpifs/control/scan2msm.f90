@@ -20,8 +20,7 @@ SUBROUTINE SCAN2MSM (CDCONF,KWORK,KDIM2FP1,PSLBUF1,PSLBUF2,&
 !     -------
 
 !     Externals.   SC2CGAP - compute pointers for gridpoint array
-!     ----------   
-!                  SC2CGAPTC - compute pointers for gridpoint array
+!     ----------   SC2CGAPTC - compute pointers for gridpoint array
 !                              corresponding to radiation coefficients
 !                  FTINVH  - inverse Fourier tranform
 !                  CPG     - non-lagged part of grid point computations
@@ -75,8 +74,8 @@ SUBROUTINE SCAN2MSM (CDCONF,KWORK,KDIM2FP1,PSLBUF1,PSLBUF2,&
 !        97-12-18 E. Holm     Ozone included in assimilation/Eulerian model
 !        98-07-31 K. YESSAD   Removal of useless RSQM2 in 'CALL CPG'.
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
-!        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
-!        - removal of false comments about calls to SC2GTP.
+!          - removal of LRPOLE in YOMCT0 and code under LRPOLE.
+!          - removal of false comments about calls to SC2GTP.
 !        98-08-27 R.El Khatib cleanup adiabatic pp
 !        98-10-08 R.El Khatib remove useless ISTGLO while calling ENDVPOS or HPOSLAG
 
@@ -408,7 +407,7 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
 
       IOFF=NSTAGP(NSLBCT(1,IMLAT))
       IF (CDCONF(6:6)  ==  'C') THEN
-        CALL COBS(ISTROW,IENDROW,1,IDUM,1,.FALSE.,POBBUF1 &
+        CALL COBS(ISTROW,IENDROW,1,IDUM,1,.FALSE.,KOBB1,POBBUF1 &
          &,GNORDL(IOFF),GNORDM(IOFF),ESIG(1,IOFF)&
          &,GM(IOFF),OROG(IOFF),RCORI(IOFF)&
          &,ZGT1(1,IUT1),ZGT1(1,IVT1)&
@@ -426,7 +425,8 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
                &,ZGT0(1,IQT0),ZGT0(1,ITT0)&
                &,ZGT0(1,ISPT0))
             ENDIF
-            CALL COBS(ISTROW,IENDROW,1,IDUM,1,.FALSE.,POBBUF1 &
+            CALL COBS(ISTROW,IENDROW,1,IDUM,1,.FALSE.,KOBB1 &
+             &,POBBUF1 &
              &,GNORDL(IOFF),GNORDM(IOFF),ESIG(1,IOFF)&
              &,GM(IOFF),OROG(IOFF),RCORI(IOFF)&
              &,ZGT0(1,IUT0),ZGT0(1,IVT0)&
@@ -444,7 +444,8 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
                &,ZGT5(1,IQT5),ZGT5(1,ITT5)&
                &,ZGT5(1,ISPT5))
             ENDIF
-            CALL COBS(ISTROW,IENDROW,1,IDUM,1,.FALSE.,POBBUF1 &
+            CALL COBS(ISTROW,IENDROW,1,IDUM,1,.FALSE.,KOBB1 &
+             &,POBBUF1 &
              &,GNORDL(IOFF),GNORDM(IOFF),ESIG(1,IOFF)&
              &,GM(IOFF),OROG(IOFF),RCORI(IOFF)&
              &,ZGT5(1,IUT5),ZGT5(1,IVT5)&
@@ -481,7 +482,7 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
 !*       3.3.4 LAGGED PART OF COMPUTATIONS.
 
       IF (LOBS.AND.IENDROWL >= NDGUN.AND.ISTROWL <= NDGUX) THEN
-        CALL COBSLAG(ISTROWL,IENDROWL,NPROMA,.FALSE.,POBBUF1)
+        CALL COBSLAG(ISTROWL,IENDROWL,NPROMA,.FALSE.,KOBB1,POBBUF1)
       ENDIF
     ENDIF
   ENDIF
@@ -506,10 +507,10 @@ IF (IMLAT <= NSLBR) THEN
          &,ZGT0(1,IVORT0),ZGT0(1,IDIVT0),ZGT0(1,IUT0)&
          &,ZGT0(1,IVT0)  ,ZGT0(1,ITT0)  ,ZGT0(1,IQT0)&
          &,ZGT0(1,IO3T0) ,ZGT0(1,ILT0)  ,ZGT0(1,IIT0)&
-         &,ZGT0(1,ISPD0),ZGT0(1,ISVD0)  ,ZGT0(1,ISVT0) &
+         &,ZGT0(1,ISPD0) ,ZGT0(1,ISVD0) ,ZGT0(1,ISVT0)&
          &,ZGT0(1,ISPT0)&
          &,ZGT0(1,IUT0L) ,ZGT0(1,IVT0L) ,ZGT0(1,ITT0L)&
-         &,ZGT0(1,IQT0L) ,ZGT0(1,IO3T0L),ZGT0(1,ILT0L) &
+         &,ZGT0(1,IQT0L) ,ZGT0(1,IO3T0L),ZGT0(1,ILT0L)&
          &,ZGT0(1,IIT0L) ,ZGT0(1,ISPD0L),ZGT0(1,ISVD0L)&
          &,ZGT0(1,ISVT0L),ZGT0(1,ISPT0L)&
          &,ZGT0(1,ITT0M) ,ZGT0(1,IQT0M) ,ZGT0(1,IO3T0M)&
@@ -524,9 +525,7 @@ IF (IMLAT <= NSLBR) THEN
          &,ZGTC(1,IRAT5C),ZGTC(1,IRAT1N)&
          &,ZGTC(1,IRAT2N),ZGTC(1,IRAT3N)&
          &,ZGTC(1,IRAT4N),ZGTC(1,IRAT5N)&
-         &,ZGTC(1,ICOR),ZGTC(1,IAC))
-
-
+         &,ZGTC(1,ICOR)  ,ZGTC(1,IAC))
 
       ELSE
         CALL CPG2(CDCONF(4:4),ISTROW,IENDROW,IDUM,1 &
@@ -604,9 +603,9 @@ IF (CDCONF(4:4) /= '0') THEN
          &,RINDX(IOFF),RINDY(IOFF),GAW(IOFF),RSTOPHU(IOFF)&
          &,RSTOPHV(IOFF),RSTOPHT(IOFF),RSTOPHQ(IOFF)&
          &,ZGT1(1,IUT1) ,ZGT1(1,IVT1) ,ZGT1(1,ITT1)&
-         &,ZGT1(1,IQT1) ,ZGT1(1,IO3T1),ZGT1(1,ILT1) &
+         &,ZGT1(1,IQT1) ,ZGT1(1,IO3T1),ZGT1(1,ILT1)&
          &,ZGT1(1,IIT1) ,ZGT1(1,ISPD1),ZGT1(1,ISVD1)&
-         &,ZGT1(1,ISVT1),ZGT1(1,ISPT1),ZGT1(1,IAT1) &
+         &,ZGT1(1,ISVT1),ZGT1(1,ISPT1),ZGT1(1,IAT1)&
          &,ZGT1(1,IVVELPP), ZGT1(1,ITPP))
       ELSE
         CALL CPG2LAG(CDCONF(4:4),ISTROWL,IENDROWL,IDUM,1 &
@@ -858,7 +857,7 @@ IF (LLJGNR) THEN
          &,ZGT1(1,IVORT1),ZGT1(1,IDIVT1)&
          &,ZGT1(1,ITT1),ZGT1(1,IQT1)&
          &,ZGT1(1,IO3T1),ZGT1(1,ISVT1)&
-         &,ZGT1(1,ISPT1)) 
+         &,ZGT1(1,ISPT1))
       ELSEIF (CDCONF(6:6) == 'X') THEN
         CALL JGNRI (ISTROWL,IENDROWL,IDUM,1 &
          &,GEMU(IOFF),MAPMOCV(IOFF)&
@@ -869,7 +868,7 @@ IF (LLJGNR) THEN
          &,ZGT1(1,IVORT1),ZGT1(1,IDIVT1)&
          &,ZGT1(1,ITT1),ZGT1(1,IQT1)&
          &,ZGT1(1,IO3T1),ZGT1(1,ISVT1)&
-         &,ZGT1(1,ISPT1)) 
+         &,ZGT1(1,ISPT1))
       ELSE
         CALL ABOR1 ('SCAN2MSM: INVALID VALUE FOR CDCONF(6:6)')
       ENDIF

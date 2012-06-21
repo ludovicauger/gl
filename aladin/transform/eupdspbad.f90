@@ -1,7 +1,9 @@
-      SUBROUTINE EUPDSPBAD(KM,KFIRST,KLAST,POA,PSPEC)
+SUBROUTINE EUPDSPBAD(KM,KFIRST,KLAST,POA,PSPEC)
 
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YEMLAP   , ONLY : NCPL2M   ,NESM0
+#include "tsmbkind.h"
+
+USE YEMDIM   , ONLY : NDGLSUR
+USE YEMLAP   , ONLY : NCPL2M   ,NESM0
 
 #ifdef DOC
 
@@ -16,7 +18,7 @@
 !     ----------
 !        CALL EUPDSPBAD(KM,KFIRST,KLAST,POA,PSPEC)
 
-!        Explicit arguments :  
+!        Explicit arguments :
 !        --------------------  KM - zonal wavenumber
 !                              KFIRST - first field
 !                              KLAST  - last field
@@ -45,11 +47,17 @@
 !        Original : 96-08-12
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      INTEGER,INTENT(IN)  :: KM,KFIRST,KLAST
-      REAL   ,INTENT(IN)  :: PSPEC(:,:)
-      REAL   ,INTENT(OUT) :: POA(NDGLSUR,2*(KLAST-KFIRST+1))
+
+IMPLICIT NONE
+
+INTEGER_M,INTENT(IN)  :: KM,KFIRST,KLAST
+REAL_B   ,INTENT(IN)  :: PSPEC(:,:)
+REAL_B   ,INTENT(OUT) :: POA(NDGLSUR,2*(KLAST-KFIRST+1))
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: II, INM, IR, JFLD, JN
+
 !PLMHA  NDGLL ---> NDGL also in the interface eupdspb.h and eupdspb1.h
 
 !     ------------------------------------------------------------------
@@ -68,21 +76,21 @@
 !*       1.    UPDATE SPECTRAL FIELDS.
 !              -----------------------
 
-      DO JN=1,NCPL2M(KM),2
-        INM=NESM0(KM)+(JN-1)*2
+DO JN=1,NCPL2M(KM),2
+  INM=NESM0(KM)+(JN-1)*2
 !DIR$ IVDEP
 !OCL NOVREC
-        DO JFLD=KFIRST,KLAST
-          IR=2*(JFLD-KFIRST)+1
-          II=IR+1
-          POA(JN  ,IR) = PSPEC(JFLD,INM  )
-          POA(JN+1,IR) = PSPEC(JFLD,INM+1)
-          POA(JN  ,II) = PSPEC(JFLD,INM+2)
-          POA(JN+1,II) = PSPEC(JFLD,INM+3)
-        ENDDO
-      ENDDO
+  DO JFLD=KFIRST,KLAST
+    IR=2*(JFLD-KFIRST)+1
+    II=IR+1
+    POA(JN  ,IR) = PSPEC(JFLD,INM  )
+    POA(JN+1,IR) = PSPEC(JFLD,INM+1)
+    POA(JN  ,II) = PSPEC(JFLD,INM+2)
+    POA(JN+1,II) = PSPEC(JFLD,INM+3)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EUPDSPBAD
+RETURN
+END SUBROUTINE EUPDSPBAD

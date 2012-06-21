@@ -8,15 +8,16 @@ USE YOMDIM   , ONLY : NSPEC2   ,NDGLG    ,NUMP
 USE YOMGEM   , ONLY : NGPTOT   ,NBDYSZ   ,NSTAGP   ,NLOENG
 USE YOMGC    , ONLY : GM
 USE YEMDIM   , ONLY : NDGLSUR
+USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 
-!**** *EUVGEOVD*  - Compute spectral Vor, Div & real mean wind 
+!**** *EUVGEOVD*  - Compute spectral Vor, Div & real mean wind
 !                   from spectral Vor, Div & real mean wind.
 !                   WARNING : in output, PU,PV are changed into reduced wind !
 !     Purpose.
 !     --------
-!
+
 !**   Interface.
 !     ----------
 !        *CALL* *EUVGEOVD(KFLSUR,KLEV,PVOR,PDIV,PMEANU,PMEANV,PU,PV)
@@ -41,8 +42,8 @@ USE YEMDIM   , ONLY : NDGLSUR
 !     -------
 !        See documentation
 
-!     Externals.    
-!     ----------    
+!     Externals.
+!     ----------
 
 !     Reference.
 !     ----------

@@ -15,7 +15,7 @@ USE YOMAFN   , ONLY : CNCLSP   ,CNCCP    ,CNCLSS   ,CNCCSF   ,&
             &CNCCVV   ,CNCCVQ   ,CNCCVS   ,CNCTUQ   ,CNCTUS   ,&
             &CNCSOC   ,CNCTHC   ,CNCSOP   ,CNCTOP   ,CNCSOD   ,&
             &CNCTHD   ,CNCFON   ,CNCCHS   ,CNCEAS   ,CNCSRU   ,&
-            &CNCDRU   ,CNCIRU   ,CNCETP   ,CNCTP
+            &CNCDRU   ,CNCIRU   ,CNCETP   ,CNCTP    ,CNCSMR
 USE YOMFPC   , ONLY : CFPCFU   ,NFPCFU
 USE YOMCFU   , ONLY : NFRRC    ,LCUMFU   ,LREACFU  ,LSTRD    ,&
             &LSTRC    ,LSTRT    ,LFPLC    ,LFPLS    ,LFR      ,&
@@ -61,6 +61,7 @@ USE YOMCFU   , ONLY : NFRRC    ,LCUMFU   ,LREACFU  ,LSTRD    ,&
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-04-08
+!        Modified 99-04-19 by J.M. Piriou: Moon radiation.
 !     ------------------------------------------------------------------
 #endif
 
@@ -187,6 +188,8 @@ IF (NFPCFU > 0) THEN
     ELSEIF (CFPCFU(JFLD) == CNCSOD) THEN
       LRAYS=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCTHD) THEN
+      LRAYS=.TRUE.
+    ELSEIF (CFPCFU(JFLD) == CNCSMR) THEN
       LRAYS=.TRUE.
     ELSEIF (CFPCFU(JFLD) == CNCFON) THEN
       LFSOIL=.TRUE.

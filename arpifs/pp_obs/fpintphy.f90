@@ -11,7 +11,7 @@ USE YOMAFN   , ONLY : CNXX2T   ,CNXN2T   ,CNGFIS   ,CNSDOG   ,&
             &CNXTCC   ,CNCC     ,CNXC     ,CNCCCC   ,CNXCCC   ,&
             &CNCHCC   ,CNXHCC   ,CNCMCC   ,CNXMCC   ,CNCLCC   ,&
             &CNXLCC   ,CNXUBL   ,CNXVBL   ,CNXTBL   ,CNXQBL   ,&
-            &CNXGBL   ,CNCTSP   ,CNCSSR   ,CNXSSR   ,CNCSTR   ,&
+            &CNXGBL   ,CNCTSP   ,CNCSSR   ,CNCSMR   ,CNXSSR   ,CNCSTR   ,&
             &CNXSTR   ,CNCTSR   ,CNXTSR   ,CNCTTR   ,CNXTTR   ,&
             &CNCSOC   ,CNCTHC   ,CNCSOP   ,CNCTOP   ,CNCSOD   ,&
             &CNCTHD   ,CNCSSH   ,CNCSLH   ,CNCLHE   ,CNCLHS   ,&
@@ -95,6 +95,7 @@ USE YOMAFN   , ONLY : CNXX2T   ,CNXN2T   ,CNGFIS   ,CNSDOG   ,&
 !                                              in FULL-POS)
 !        Modified : 97-12-16 by Dominique Giard (frozen deep soil water)
 !        Modified : 98-09-03 by R. El Khatib (split to FPINT12/FPCLIPHY/FPCORPHY)
+!        Modified : 99-04-19 by J.M. Piriou (Moon radiation)
 !     ------------------------------------------------------------------
 #endif
 
@@ -191,6 +192,7 @@ DO JF=1,KFIELDS
     LLLSM(JF)=.FALSE.
   ELSEIF (CDNAM(JF) == CNCSSR.OR.CDNAM(JF) == CNXSSR.OR.&
    &CDNAM(JF) == CNCSTR.OR.CDNAM(JF) == CNXSTR.OR.&
+   &CDNAM(JF) == CNCSMR.OR.&
    &CDNAM(JF) == CNCTSR.OR.CDNAM(JF) == CNXTSR.OR.&
    &CDNAM(JF) == CNCTTR.OR.CDNAM(JF) == CNXTTR.OR.&
    &CDNAM(JF) == CNCSOC.OR.CDNAM(JF) == CNCTHC.OR.&

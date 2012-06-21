@@ -4,7 +4,7 @@ SUBROUTINE SUCFU(KULOUT)
 
 !     PURPOSE.
 !     --------
-!        SET DEFAULT VALUES, THEN READS NAMELIST NAMCFU AND 
+!        SET DEFAULT VALUES, THEN READS NAMELIST NAMCFU AND
 !        INITIALIZE POINTERS
 
 !**   INTERFACE.
@@ -35,17 +35,19 @@ SUBROUTINE SUCFU(KULOUT)
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 91-05-23
-!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled 
+!        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled
 !                                   by LECMWF
 !        Modified: 93-03-29 by C. Dreveton (liquid and solid humidity)
 !        Modified: 93-08-18 by R. El Khatib (partial cloudiness)
 !        Modified: 94-03-03 by R. El Khatib (LREACFU)
 !        Modified BY E. BAZILE   11/02/94 (Surface Fluxes)
-!        Modified: 94-06-16 by R. El Khatib (Modify default values for 
+!        Modified: 94-06-16 by R. El Khatib (Modify default values for
 !                  Full-POS)
 !        Modified: 95-04 by Ph. Dandin - FMR scheme with MF physics.
 !        Modified: 97-05 by M. Deque   - frozen FMR
 !        Modified: 97-08 by D. Giard - case LFSOIL and LSOLV
+!        Modified: 99-02 by E. Bazile - Soil freezing.
+!        Modified: 99-04 by J.M. Piriou - Moon radiation.
 !-----------------------------------------------------------------------
 
 #include "tsmbkind.h"
@@ -58,7 +60,8 @@ USE YOMCFU   , ONLY : JPFUST   ,NCFUTS   ,NFRRC    ,NFRCFU   ,&
             &LAMIP    ,LRAYS    ,LNEBTT   ,LFSF     ,LFSOIL   ,&
             &LNEBPAR  ,LTSTRD   ,LTSTRC   ,LTSTRT   ,LTFPLC   ,&
             &LTFPLS   ,LTFR     ,LTNEB
-USE YOMPHY   , ONLY : LCONDWT  ,LNEIGE   ,LOZONE   ,LRAYFM   ,LRAYFM15 ,LSOLV
+USE YOMPHY   , ONLY : LCONDWT  ,LNEIGE   ,LOZONE   ,LRAYFM   ,&
+            &LRAYFM15 ,LSOLV    ,LFGEL    ,LFGELS
 USE PTRGFU   , ONLY : MSTRDU   ,MSTRDV   ,MSTRCU   ,MSTRCV   ,&
             &MFDICQ   ,MFDICS   ,MSTRTU   ,MSTRTV   ,MFDITQ   ,&
             &MFDITS   ,MFPLCL   ,MFPLSL   ,MFPLCN   ,MFPLSN   ,&
@@ -66,11 +69,11 @@ USE PTRGFU   , ONLY : MSTRDU   ,MSTRDV   ,MSTRCU   ,MSTRCV   ,&
             &MFRTH    ,MFNEB    ,MWS      ,MSNS     ,MQTOT    ,&
             &MFNEBT   ,MOZONT   ,MSPRES   ,MFCL     ,MFCS     ,&
             &MFDISH   ,MFTOPH   ,MQICE    ,MQLI     ,MFRSOC   ,&
-            &MFRTHC   ,MFRSOPS  ,MFRSOPT  ,MFRSODS  ,MFRTHDS  ,&
+            &MFRTHC   ,MFRSOPS  ,MFRSOPT  ,MFRSOLU  ,MFRSODS  ,MFRTHDS  ,&
             &MFCLL    ,MFCLN    ,MFEVL    ,MFEVN    ,MFONTE   ,&
             &MFCHSP   ,MFEVV    ,MFLWSP   ,MFTR     ,MRUISL   ,&
             &MRUISP   ,MRUISS   ,MNEBCON  ,MNEBHAU  ,MNEBMOY  ,&
-            &MNEBBAS
+            &MNEBBAS  ,MFGEL    ,MFGELS
 USE YOMCT0   , ONLY : LFPOS
 USE YOMCT0B  , ONLY : LECMWF
 
@@ -180,7 +183,7 @@ INDEF=-9999999
 !JL   ILEP=NPROMA
 !JL   ILEP2=NPROMA*2
 !JL
-!JL   Version Fortran 90 
+!JL   Version Fortran 90
 IPT=1
 ILEPT=NFLEVG+1
 ILEPQ=NFLEVG
@@ -382,10 +385,25 @@ IF(LFSOIL.AND.LSOLV) THEN
   IPT=IPT+ILEN
   MRUISL=IPT
   IPT=IPT+ILEN
+  IF (LFGEL) THEN
+    MFGEL=IPT
+    IPT=IPT+ILEN
+    IF (LFGELS) THEN
+      MFGELS=IPT
+      IPT=IPT+ILEN
+    ELSE
+      MFGELS=INDEF
+    ENDIF
+  ELSE
+    MFGEL =INDEF
+    MFGELS=INDEF
+  ENDIF
 ELSE
   MFEVV =INDEF
   MFTR  =INDEF
   MRUISL=INDEF
+  MFGEL =INDEF
+  MFGELS=INDEF
 ENDIF
 IF(LFSF.OR.LAMIP)THEN
   ILEN=ILEP
@@ -447,12 +465,14 @@ IF(LRAYS) THEN
   MFRSOPT=IPT+1*ILEN
   MFRSODS=IPT+2*ILEN
   MFRTHDS=IPT+3*ILEN
-  IPT=IPT+4*ILEN
+  MFRSOLU=IPT+4*ILEN
+  IPT=IPT+5*ILEN
 ELSE
   MFRSOPS=INDEF
   MFRSOPT=INDEF
   MFRSODS=INDEF
   MFRTHDS=INDEF
+  MFRSOLU=INDEF
 ENDIF
 IF(LNEBPAR) THEN
   ILEN=ILEP

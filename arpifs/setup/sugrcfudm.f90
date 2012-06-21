@@ -11,7 +11,7 @@ SUBROUTINE SUGRCFUDM(KFILE)
 !        *CALL* *SUGRCFUDM(....*
 
 !        Explicit arguments : KFILE - indicator for which file is to be read
-!        ------------------   
+!        ------------------
 
 !        Implicit arguments :
 !        ------------------
@@ -23,7 +23,7 @@ SUBROUTINE SUGRCFUDM(KFILE)
 !     Externals.
 !     ----------
 !            OPENFA
-!            DISGRID             
+!            DISGRID
 
 
 !     Reference.
@@ -39,6 +39,8 @@ SUBROUTINE SUGRCFUDM(KFILE)
 !     --------------
 !        Original : 97-12-05
 !        Modified : 98-01-05 D. Giard (soil fluxes)
+!        Modified : 99-02-12 E. Bazile (Frozen fluxes)
+!        Modified : 99-04-19 J.M. Piriou (Moon radiation)
 !     ------------------------------------------------------------------
 
 
@@ -54,8 +56,8 @@ USE YOMCFU   , ONLY : NFRRC    ,LSTRD    ,LSTRC    ,LTNEB    ,&
             &LSTRT    ,LFPLC    ,LFPLS    ,LFR      ,LNEB     ,&
             &LAMIP    ,LRAYS    ,LNEBTT   ,LFSF     ,LFSOIL   ,&
             &LNEBPAR  ,LTSTRD   ,LTSTRC   ,LTSTRT   ,LTFPLC   ,&
-            &LTFPLS   ,LTFR     ,NFDCFU  
-USE YOMPHY   , ONLY : LNEIGE   ,LSOLV    ,LOZONE
+            &LTFPLS   ,LTFR     ,NFDCFU
+USE YOMPHY   , ONLY : LNEIGE   ,LSOLV    ,LOZONE   ,LFGEL    ,LFGELS
 USE YOMDIF   , ONLY : CFIELD   ,CXREF
 USE YOMIOS   , ONLY : NIOCFU   ,NBLIOCF  ,NIOBFCF  ,NPCKFCF  ,NEXPBCF
 USE YOMSC2   , ONLY : NSLBCT   ,NSTABUF  ,NCIST    ,NCIEND   ,NLATPBF  ,NSLBR
@@ -435,6 +437,8 @@ IF (LFSOIL) THEN
   ISTLOOP=90
   IF (LSOLV) THEN
     IENDLOOP=97
+    IF (LFGEL)  IENDLOOP=IENDLOOP+1
+    IF (LFGELS) IENDLOOP=IENDLOOP+1
   ELSE
     IENDLOOP=94
   ENDIF
@@ -595,6 +599,24 @@ IF(LRAYS) THEN
       CALL ABOR1('SUGRCFUDM : ABOR1 CALLED')
     ENDIF
   ENDDO
+  ISTLOOP=48
+  IENDLOOP=48
+  DO JV=ISTLOOP,IENDLOOP
+    IFIELD=IFIELD+1
+    INUM=INUM+1
+    IF (INUM <= MAXFIELD.AND.IFIELD <= NFDCFU) THEN
+      IFLD(INUM)=IFIELD
+      IF (NAGDIO(1,INUM) == MYPROC) THEN
+        CALL RDFUFA(IUNTIN,CXREF(JV),CFIELD(JV),IDEB,IFIN,&
+         &INDEX,ZFIELDBUF,0,1,-9,.FALSE.,.TRUE.)
+        CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+        ZFIELD(1:NGPTOT,IFIELD)=ZFIELDBUF(1:NGPTOT)
+      ENDIF
+    ELSE
+      WRITE(NULOUT,*) ' INCOMING OVERFLOW !'
+      CALL ABOR1('SUGRCFUDM : ABOR1 CALLED')
+    ENDIF
+  ENDDO
 ENDIF
 
 
@@ -697,7 +719,7 @@ DO JSTGLO=1,NGPTOT,NPROMA
 
   CALL SC2WRG(NPROMA,IPCT,NFDCFU,NIOCFU,NDGSA,GFUBUF,&
    &NLENGFUB,NSTAGFUB(IPCT),JSTGLO,LIOCFU,IST,IEND,&
-   &NPCKFCF,NEXPBCF,ZGFU)  
+   &NPCKFCF,NEXPBCF,ZGFU)
 
 ENDDO
 

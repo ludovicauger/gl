@@ -1,4 +1,4 @@
-      SUBROUTINE ESPDXDYAD(KFLSUR,KFLEV,PSPR,PSPDX,PSPDY)
+SUBROUTINE ESPDXDYAD(KFLSUR,KFLEV,PSPR,PSPDX,PSPDY)
 
 !**** *ESPDXDYAD - Calculation of X and Y derivatives of a spectral field
 !                              - adjoint
@@ -47,33 +47,49 @@
 !     Modifications.
 !     --------------
 !        Original : 95-08-11
-!        Modified : 96-08-13 A. Horanyi: rewrite transforms 
+!        Modified : 96-08-13 A. Horanyi: rewrite transforms
 !                            according to ARPEGE (based on ESPDXDY)
 !        Modified : 98-11-21 R. El Khatib Replace NCPL2MG by NCPL2M
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NMSMAX   ,
-     &            NSPEC2G
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YEMGEO   , ONLY : EXWN
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NMSMAX   ,NSPEC2G
+USE YEMDIM   , ONLY : NDGLSUR
+USE YEMGEO   , ONLY : EXWN
 
 
-      REAL PSPR (KFLSUR,NSPEC2G)
-      REAL PSPDX(KFLSUR,NSPEC2G)
-      REAL PSPDY(KFLSUR,NSPEC2G)
+IMPLICIT NONE
 
-      REAL ZFFR(NDGLSUR,KFLEV*2)
-      REAL ZFFDX(NDGLSUR,KFLEV*2)
-      REAL ZFFDY(NDGLSUR,KFLEV*2)
 
-      INTEGER IGTAGP(NDGSAG:NDGENG)
-      INTERFACE
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KFLSUR
+
+
+
+
+REAL_B :: PSPR (KFLSUR,NSPEC2G)
+REAL_B :: PSPDX(KFLSUR,NSPEC2G)
+REAL_B :: PSPDY(KFLSUR,NSPEC2G)
+
+REAL_B :: ZFFR(NDGLSUR,KFLEV*2)
+REAL_B :: ZFFDX(NDGLSUR,KFLEV*2)
+REAL_B :: ZFFDY(NDGLSUR,KFLEV*2)
+
+INTEGER_M :: IGTAGP(NDGSAG:NDGENG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IJI, IJR, ISTA, JF, JL, JM
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZIM
+
+INTERFACE
 #include "eprfi1b0ad.h"
 #include "eupdspb0ad.h"
-      END INTERFACE
+END INTERFACE
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
 
@@ -82,14 +98,14 @@
 
 
 
-      DO JM=0,NMSMAX
+DO JM=0,NMSMAX
 
-        ZFFR =0.0
-        ZFFDX=0.0
-        ZFFDY=0.0
+  ZFFR =_ZERO_
+  ZFFDX=_ZERO_
+  ZFFDY=_ZERO_
 
-        CALL EUPDSPB0AD(JM,1,KFLEV,ZFFDX,PSPDX)
-        CALL EUPDSPB0AD(JM,1,KFLEV,ZFFDY,PSPDY)
+  CALL EUPDSPB0AD(JM,1,KFLEV,ZFFDX,PSPDX)
+  CALL EUPDSPB0AD(JM,1,KFLEV,ZFFDY,PSPDY)
 
 !     ------------------------------------------------------------------
 
@@ -97,34 +113,34 @@
 !              --------------
 
 
-        CALL ESPNSDAD(JM,KFLEV,ZFFR,ZFFDY)
+  CALL ESPNSDAD(JM,KFLEV,ZFFR,ZFFDY)
 !     ------------------------------------------------------------------
 !     ------------------------------------------------------------------
 
 !*       2.     X- DERIVATIVE
 !              --------------
 
-        ISTA=0
+  ISTA=0
 
-        ZIM=REAL(JM)*EXWN
-        DO JF=1,KFLEV
-          IJR=2*(JF-1)+1
-          IJI=IJR+1
-          DO JL=1,NDGLG
-            ZFFR(JL,ISTA+IJI)=-ZIM*ZFFDX(JL,ISTA+IJR)
-            ZFFR(JL,ISTA+IJR)= ZIM*ZFFDX(JL,ISTA+IJI)
-          ENDDO
-        ENDDO
+  ZIM=REAL(JM,JPRB)*EXWN
+  DO JF=1,KFLEV
+    IJR=2*(JF-1)+1
+    IJI=IJR+1
+    DO JL=1,NDGLG
+      ZFFR(JL,ISTA+IJI)=-ZIM*ZFFDX(JL,ISTA+IJR)
+      ZFFR(JL,ISTA+IJR)= ZIM*ZFFDX(JL,ISTA+IJI)
+    ENDDO
+  ENDDO
 !     ------------------------------------------------------------------
 
 !*       1.     INTERFACE SPECTRAL/WORKING ARRAYS
 !              ----------------------------------
 
 
-        CALL EPRFI1B0AD(JM,ZFFR,PSPR,1,KFLEV)
+  CALL EPRFI1B0AD(JM,ZFFR,PSPR,1,KFLEV)
 
-      ENDDO
+ENDDO
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPDXDYAD
+RETURN
+END SUBROUTINE ESPDXDYAD

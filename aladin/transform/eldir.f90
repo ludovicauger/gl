@@ -1,4 +1,4 @@
-      SUBROUTINE ELDIR(CDCONF,KWORK,KM,KMLOC,PLPBUF,KLENB,PBUF)
+SUBROUTINE ELDIR(CDCONF,KWORK,KM,KMLOC,PLPBUF,KLENB,PBUF)
 
 !**** *ELDIR* - Control of direct meridional FOURIER transform step
 
@@ -51,78 +51,93 @@
 !                              according to Arpege.
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGLG    ,NFLEVL   ,NG3D1N   ,NLED2    ,
-     &            NLED5
-      USE YOMPPW   , ONLY : NG3D1P   ,NG3D1M
-      USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YOMCT0   , ONLY : LIOFOU1
-      USE YOMFP4   , ONLY : NGT1FP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGLG    ,NFLEVL   ,NG3D1N   ,NLED2    ,NLED5
+USE YOMPPW   , ONLY : NG3D1P   ,NG3D1M
+USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
+USE YEMDIM   , ONLY : NDGLSUR
+USE YOMCT0   , ONLY : LIOFOU1
+USE YOMFP4   , ONLY : NGT1FP
 
-      REAL ZWORK(KWORK)
-      REAL ZFFT(NDGLSUR,NLED2)
-      REAL ZVODI(NDGLSUR,NLED5)
-      REAL PBUF(KLENB,NDGLG)
-      REAL PLPBUF(NBLIOLP,NIOBFLP)
 
-      CHARACTER*1 CDCONF
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLENB
+INTEGER_M :: KM
+INTEGER_M :: KMLOC
+INTEGER_M :: KWORK
+
+
+
+REAL_B :: ZWORK(KWORK)
+REAL_B :: ZFFT(NDGLSUR,NLED2)
+REAL_B :: ZVODI(NDGLSUR,NLED5)
+REAL_B :: PBUF(KLENB,NDGLG)
+REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
+
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFC
+
 
 !     ------------------------------------------------------------------
 
 !*       O.    SET TO ZERO THE LOCAL ARRAYS
 !              ----------------------------
 
-      ZFFT=0.0
-      ZWORK=0.
-      ZVODI=0.
+ZFFT=_ZERO_
+ZWORK=_ZERO_
+ZVODI=_ZERO_
 
 !     ------------------------------------------------------------------
 
 !*       1.    PREPARE WORK ARRAYS
 !              -------------------
 
-      CALL EPRFI(CDCONF,KM,KMLOC,LIOFOU1,ZFFT,KLENB,PBUF)
+CALL EPRFI(CDCONF,KM,KMLOC,LIOFOU1,ZFFT,KLENB,PBUF)
 
 !     ------------------------------------------------------------------
 
 !*       2.    DIRECT FOURIER TRANSFORM MERIDIONALLY
 !              -------------------------------------
 
-      IF (CDCONF.EQ.'A'.OR.CDCONF.EQ.'T'.OR.CDCONF.EQ.'G') THEN
-        IFC=NG3D1N*2*NFLEVL+2
-      ELSEIF (CDCONF.EQ.'B') THEN
-        IFC=NG3D1P*2*NFLEVL+2
-      ELSEIF (CDCONF.EQ.'C') THEN
-        IFC=NG3D1M*2*NFLEVL+2
-      ELSEIF (CDCONF.EQ.'P') THEN
-        IFC=2*NGT1FP
-      ELSE
-        CALL ABOR1('ELDIR - UNKNOWN CONFIGURATION')
-      ENDIF
+IF (CDCONF == 'A'.OR.CDCONF == 'T'.OR.CDCONF == 'G') THEN
+  IFC=NG3D1N*2*NFLEVL+2
+ELSEIF (CDCONF == 'B') THEN
+  IFC=NG3D1P*2*NFLEVL+2
+ELSEIF (CDCONF == 'C') THEN
+  IFC=NG3D1M*2*NFLEVL+2
+ELSEIF (CDCONF == 'P') THEN
+  IFC=2*NGT1FP
+ELSE
+  CALL ABOR1('ELDIR - UNKNOWN CONFIGURATION')
+ENDIF
 
-      CALL EFDIR(KM,IFC,ZFFT,ZWORK,KWORK)
+CALL EFDIR(KM,IFC,ZFFT,ZWORK,KWORK)
 
 !     ------------------------------------------------------------------
 
 !*       3.    CALCULATION OF VOR AND DIV FROM U AND V
 !              -----------------------------------------
 
-      CALL ELDSPC2(CDCONF,NFLEVL,KM,KMLOC,ZFFT,ZVODI)
+CALL ELDSPC2(CDCONF,NFLEVL,KM,KMLOC,ZFFT,ZVODI)
 
 !     ------------------------------------------------------------------
 
 !*       4.    UPDATE SPECTRAL ARRAYS
 !              ----------------------
 
-      IF (CDCONF.EQ.'P') THEN
-        CALL EUPDSPFP(KM,ZFFT,ZVODI)
-      ELSE
-        CALL EUPDSP(CDCONF,KM,ZFFT,ZVODI)
-      ENDIF
+IF (CDCONF == 'P') THEN
+  CALL EUPDSPFP(KM,ZFFT,ZVODI)
+ELSE
+  CALL EUPDSP(CDCONF,KM,ZFFT,ZVODI)
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ELDIR
+RETURN
+END SUBROUTINE ELDIR

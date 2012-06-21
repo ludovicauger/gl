@@ -1,7 +1,9 @@
-      SUBROUTINE ESPNORMBL(PX,KLEV,PS,PAVE,PMET,KFLEV,KFLSUR)
+SUBROUTINE ESPNORMBL(PX,KLEV,PS,PAVE,PMET,KFLEV,KFLSUR)
 
-      USE YOMDIM   , ONLY : NSPEC2
-      USE YEMDIM   , ONLY : NSECPL
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSPEC2
+USE YEMDIM   , ONLY : NSECPL
 
 #ifdef DOC
 
@@ -51,33 +53,49 @@
 !                   97-02-15 G. Radnoti simplified norms for ALADIN
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      REAL PX(KFLSUR,NSPEC2)
-      REAL PS(KFLEV)
-      REAL PMET(NSECPL)
-      CHARACTER*8 CLINFO
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KFLSUR
+INTEGER_M :: KLEV
+
+!     DUMMY REAL SCALARS
+REAL_B :: PAVE
+
+
+REAL_B :: PX(KFLSUR,NSPEC2)
+REAL_B :: PS(KFLEV)
+REAL_B :: PMET(NSECPL)
+CHARACTER*8 CLINFO
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    Call ESPNORMB.
 !              --------------
 
-      CALL ESPNORMB(PX,KLEV,PS,PMET,KFLEV,KFLSUR)
+CALL ESPNORMB(PX,KLEV,PS,PMET,KFLEV,KFLSUR)
 
 !     ------------------------------------------------------------------
 
 !*       2.    Computes final norms and vertical average.
 !              ------------------------------------------
 
-      PAVE=0 
-      DO JLEV=1,KLEV
-        PS(JLEV)=SQRT(PS(JLEV))
-        PAVE=PAVE+PS(JLEV)
-      ENDDO
-      PAVE=PAVE/REAL(KLEV)
+PAVE=0
+DO JLEV=1,KLEV
+  PS(JLEV)=SQRT(PS(JLEV))
+  PAVE=PAVE+PS(JLEV)
+ENDDO
+PAVE=PAVE/REAL(KLEV,JPRB)
 
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPNORMBL
+RETURN
+END SUBROUTINE ESPNORMBL

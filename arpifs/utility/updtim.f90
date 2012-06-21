@@ -10,7 +10,8 @@ USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS   ,&
             &RTIMST   ,RSTATI   ,RTIMTR   ,RHGMT    ,REQTIM   ,&
             &RSOVR    ,RDEASO   ,RDECLI   ,RWSOVR   ,RIP0     ,&
             &RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR   ,RDTSA    ,&
-            &RDTSA2   ,RDTS62   ,RDTS22   ,RTDT
+            &RDTSA2   ,RDTS62   ,RDTS22   ,RTDT     ,RTMOLT   ,&
+            &RSIVSRLU ,RCOVSRLU ,RDECLU   ,RSIDECLU ,RCODECLU
 USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM    ,&
             &RA       ,RI0      ,RV       ,RCPV     ,RETV     ,&
             &RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
@@ -18,7 +19,7 @@ USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM    ,&
             &RGAMS    ,RALPD    ,RBETD    ,RGAMD
 USE YOMDPHY  , ONLY : NVSF     ,NVCLIP   ,NVCLIV   ,NVCLIA   ,&
             &NVCLIG   ,NVCLIU   ,NTSSG
-USE YOMPHY   , ONLY : LMPHYS   ,LOZONE   ,LRAYFM   ,LSOLV    ,LRAYFM15
+USE YOMPHY   , ONLY : LMPHYS   ,LOZONE   ,LRAYFM   ,LSOLV    ,LRAYFM15, LRAYLU
 USE YOMMCC   , ONLY : LMCC01   ,LMCC03   ,LMCCEC
 USE YOMNMIA  , ONLY : LACUMTND
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG
@@ -85,6 +86,7 @@ USE YOMRIP15 , ONLY : RIP0M15  ,RCODECM15,RSIDECM15,RCOVSRM15,RSIVSRM15
 !        Modified M. Deque: 98-03-04 nudging fields (UPDNUDSM) and frozen FMR
 !        Modified by Pedro Viterbo: 97-10 Add LDCLUPD, to help update of
 !                                        SST for ECMWF long runs
+!        Modified by J.M. Piriou: 99-04 Moon radiation
 !     ------------------------------------------------------------------
 #endif
 
@@ -148,6 +150,21 @@ RSIDEC=SIN(RDECLI)
 
 RCOVSR=COS(RWSOVR)
 RSIVSR=SIN(RWSOVR)
+
+
+! MOON LOCATION COMPUTATIONS.
+
+IF(LRAYLU) THEN
+
+  CALL UPDMOON
+
+  RCODECLU=COS(RDECLU)
+  RSIDECLU=SIN(RDECLU)
+
+  RCOVSRLU=COS(RTMOLT)
+  RSIVSRLU=SIN(RTMOLT)
+
+ENDIF
 
 RDTSA=_HALF_*PTDT/RA
 RDTSA2=RDTSA**2

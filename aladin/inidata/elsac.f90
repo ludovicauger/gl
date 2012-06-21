@@ -1,4 +1,4 @@
-      SUBROUTINE ELSAC
+SUBROUTINE ELSAC
 
 !**** *ELSAC* - LAM Initialization
 !     Purpose :  Read initial and lateral boundary data
@@ -44,16 +44,26 @@
 !----------------------------------------------------------------------
 
 
-      USE YEMDIM   , ONLY : LECOBI
-      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LFPOS  ,
-     &                      LCANARI
-      USE YEMCT3   , ONLY : LESWLS
-      USE QACTEX   , ONLY : LSONLY
-      USE YOMLUN   , ONLY : NULOUT   ,NEFLS    ,NEFLSS
-      USE YOMINI   , ONLY : NEINI    ,LBIAS
-      USE YEMCT0   , ONLY : LQCPL    ,NDD01    ,LEREADINI
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YEMDIM   , ONLY : LECOBI
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LFPOS  ,LCANARI
+USE YEMCT3   , ONLY : LESWLS
+USE QACTEX   , ONLY : LSONLY
+USE YOMLUN   , ONLY : NULOUT   ,NEFLS    ,NEFLSS
+USE YOMINI   , ONLY : NEINI    ,LBIAS
+USE YEMCT0   , ONLY : LQCPL    ,NDD01    ,LEREADINI
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IECLS, IEFLS, IFIC, ISTEP, JFIC
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLCOPY_3_TO_7, LLEDF, LLENMI, LLFIRST, LLINIT, LLREAD_INITIAL_DATA
+
 
 !----------------------------------------------------------------------
 
@@ -61,57 +71,54 @@
 !    -------------------------------------------------------
 
 
-      IF (LECOBI) THEN
-        IEFLS=NEFLSS
-        NEFLSS=NEFLS
-      ENDIF
+IF (LECOBI) THEN
+  IEFLS=NEFLSS
+  NEFLSS=NEFLS
+ENDIF
 
-      LLCOPY_3_TO_7=.FALSE.
-      IF ((NCONF.EQ.501).AND.(.NOT.LEREADINI)) THEN
-        CALL SP3TO7
-        LLCOPY_3_TO_7=.TRUE.
-      ENDIF
+LLCOPY_3_TO_7=.FALSE.
+IF ((NCONF == 501).AND.(.NOT.LEREADINI)) THEN
+  CALL SP3TO7
+  LLCOPY_3_TO_7=.TRUE.
+ENDIF
 !----------------------------------------------------------------------
 !*    2. Compute the number of initial and boundary data files
 !        and initialize some logicals
 !    -----------------------------------------------------
 
-      ISTEP=1
+ISTEP=1
 
-      IF (LECOBI.AND..NOT.LFPART2.AND.
-     & (NSTOP.NE.0.OR.NEINI.NE.0) ) THEN
+IF (LECOBI.AND..NOT.LFPART2.AND.(NSTOP /= 0.OR.NEINI /= 0) ) THEN
 !ms
 !ms  if LBIAS I have to read LBC for date & date-6h (for this in loop JFIC=0)
 !ms
-        IF ( LBIAS ) THEN
-          IFIC=0
-          ISTEP=-1
-        ELSE
-          IFIC=2
-        ENDIF
-      ELSEIF (LECOBI .AND. NCONF .EQ. 701) THEN
-        IFIC=1
-      ELSE
-        IFIC=0
-      ENDIF
+  IF ( LBIAS ) THEN
+    IFIC=0
+    ISTEP=-1
+  ELSE
+    IFIC=2
+  ENDIF
+ELSEIF (LECOBI .AND. NCONF  ==  701) THEN
+  IFIC=1
+ELSE
+  IFIC=0
+ENDIF
 
-      IF (NEINI.EQ.2) THEN
-        LLEDF=.TRUE.
-        LLENMI=.FALSE.
-      ELSE
-        IF (NEINI.EQ.1) THEN
-          LLEDF=.FALSE.
-          LLENMI=.TRUE.
-        ELSE
-          LLEDF=.FALSE.
-          LLENMI=.FALSE.
-        ENDIF
-      ENDIF
+IF (NEINI == 2) THEN
+  LLEDF=.TRUE.
+  LLENMI=.FALSE.
+ELSE
+  IF (NEINI == 1) THEN
+    LLEDF=.FALSE.
+    LLENMI=.TRUE.
+  ELSE
+    LLEDF=.FALSE.
+    LLENMI=.FALSE.
+  ENDIF
+ENDIF
 
-      WRITE(UNIT=NULOUT,FMT='(''NMI on INITIAL FIELDS : '',L3)')
-     &   LLENMI
-      WRITE(UNIT=NULOUT,FMT='(''D.F. on INITIAL FIELDS : '',L3)')
-     &   LLEDF
+WRITE(UNIT=NULOUT,FMT='(''NMI on INITIAL FIELDS : '',L3)')LLENMI
+WRITE(UNIT=NULOUT,FMT='(''D.F. on INITIAL FIELDS : '',L3)')LLEDF
 !----------------------------------------------------------------------
 
 
@@ -119,68 +126,68 @@
 !    ------------------------------------------------
 
 
-      LLFIRST=.FALSE.
-      NEFLSS=IEFLS
-      NDD01=0
+LLFIRST=.FALSE.
+NEFLSS=IEFLS
+NDD01=0
 !ms
-      DO JFIC=1,IFIC,ISTEP
+DO JFIC=1,IFIC,ISTEP
 
-        CALL ELSIRF(JFIC,LLFIRST)
+  CALL ELSIRF(JFIC,LLFIRST)
 
-        IF (JFIC.EQ.1) THEN
-          LESWLS=.TRUE.
-        ELSE
-          LESWLS=.FALSE.
-        ENDIF
-        IECLS=NEFLS+JFIC-1
+  IF (JFIC == 1) THEN
+    LESWLS=.TRUE.
+  ELSE
+    LESWLS=.FALSE.
+  ENDIF
+  IECLS=NEFLS+JFIC-1
 
 !*  ndd01 indikates the part of gt3buf, where 0 and T lbc will bi written
 
-        IF (LQCPL.AND.(IFIC.EQ.2)) THEN
-          NDD01=JFIC
-        ENDIF
-        CALL ELSRWBUF
-        NDD01=0
+  IF (LQCPL.AND.(IFIC == 2)) THEN
+    NDD01=JFIC
+  ENDIF
+  CALL ELSRWBUF
+  NDD01=0
 
-      ENDDO
+ENDDO
 
-      NEFLSS=NEFLS 
+NEFLSS=NEFLS
 !----------------------------------------------------------------------
 !*    4. Initial state :
 !    -------------------
 
-      LLFIRST=.TRUE.
-      LLREAD_INITIAL_DATA=(NCONF.NE.501).OR.LEREADINI
+LLFIRST=.TRUE.
+LLREAD_INITIAL_DATA=(NCONF /= 501).OR.LEREADINI
 
-      IF (LLREAD_INITIAL_DATA) THEN
-        CALL ELSIRF(1,LLFIRST)
-        IF (NCONF.EQ.501) LEREADINI=.FALSE.
-      ENDIF
-      IF (LCANARI.AND.LSONLY) CALL ELSIRF(8,LLFIRST)
+IF (LLREAD_INITIAL_DATA) THEN
+  CALL ELSIRF(1,LLFIRST)
+  IF (NCONF == 501) LEREADINI=.FALSE.
+ENDIF
+IF (LCANARI.AND.LSONLY) CALL ELSIRF(8,LLFIRST)
 
 !*********** temporarly fix ************
-      IF (LFPOS) CALL SU3FPOS
+IF (LFPOS) CALL SU3FPOS
 !****************************************
 
 !*         4.1 Initialisation of initial conditions:
 !              -------------------------------------
 
-      LLINIT=((LLEDF).OR.(LLENMI).AND..NOT.LFPART2)
-      IF (LLINIT) THEN
-        CALL ELSIN(LLENMI,LLEDF)
-      ENDIF
+LLINIT=((LLEDF).OR.(LLENMI).AND..NOT.LFPART2)
+IF (LLINIT) THEN
+  CALL ELSIN(LLENMI,LLEDF)
+ENDIF
 !----------------------------------------------------------------------
 !*    5. Restore coupling values needed for classical temporal loop
 !    -----------------------------------------------------------
 
 
-      IF(LECOBI) THEN
-        NEFLSS=IEFLS
-      ENDIF
+IF(LECOBI) THEN
+  NEFLSS=IEFLS
+ENDIF
 
-      IF ((NCONF.EQ.501).AND.LLCOPY_3_TO_7) THEN
-        CALL SP7TO3
-      ENDIF
+IF ((NCONF == 501).AND.LLCOPY_3_TO_7) THEN
+  CALL SP7TO3
+ENDIF
 
-      RETURN
-      END SUBROUTINE ELSAC
+RETURN
+END SUBROUTINE ELSAC

@@ -44,7 +44,6 @@ MODULE YEMECAIN
 !                    97-06-05 M. Janiskova: Message passing option added
 !                    98-06-13 C. Soci: collected routines into a module
 !                    98-09-03 C. Fischer: AL09
-!                    98-09-03 C. Fischer: AL09
 !                    98-12-11 C.Fischer: for AL10, some convergence to yomcain
 !     ------------------------------------------------------------------
 #endif
@@ -167,6 +166,14 @@ IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
     ENDIF
   ENDDO
 
+  DO JFIE=1,NS3D
+    DO JLEV=1,NFLEVG
+      DO JNM=0,2*(NSMAX+NMSMAX+1)
+        ZSPA3(JLEV,NESPZERO(JNM),JFIE)=_ZERO_
+      ENDDO
+    ENDDO
+  ENDDO
+
 !     ------------------------------------------------------------------
 
 !     4.    2-D FIELDS.
@@ -185,6 +192,12 @@ IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
         ENDDO
       ENDIF
     ENDIF
+  ENDDO
+
+  DO JFIE=1,NS2D
+    DO JNM=0,2*(NSMAX+NMSMAX+1)
+      ZSPA2(NESPZERO(JNM),JFIE)=_ZERO_
+    ENDDO
   ENDDO
 
 !     ------------------------------------------------------------------
@@ -207,7 +220,7 @@ IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
 !     5.2   CHECK NVADIM
 
   IF(I /= NVADIM)THEN
-    WRITE(NULOUT,FMT='('' ERROR ECAIN '',2I6)')I,NVADIM
+    WRITE(NULOUT,FMT='('' ERROR ECAIN '',2I9)')I,NVADIM
     CALL ABOR1
   ENDIF
 !     ------------------------------------------------------------------
@@ -349,7 +362,7 @@ IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
 !     4.2   CHECK NVADIM
 
   IF(I /= NVADIM)THEN
-    WRITE(NULOUT,FMT='('' ERROR ECAININ '',2I6)')I,NVADIM
+    WRITE(NULOUT,FMT='('' ERROR ECAININ '',2I9)')I,NVADIM
     CALL ABOR1
   ENDIF
 
@@ -447,7 +460,7 @@ IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
 !     4.2   CHECK NVADIM
 
   IF(I /= NVADIM)THEN
-    WRITE(NULOUT,FMT='('' ERROR ECAINAD '',2I6)')I,NVADIM
+    WRITE(NULOUT,FMT='('' ERROR ECAINAD '',2I9)')I,NVADIM
     CALL ABOR1
   ENDIF
 
@@ -514,6 +527,14 @@ IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
     ENDIF
   ENDDO
 
+  DO JFIE=1,NS3D
+    DO JLEV=1,NFLEVG
+      DO JNM=0,2*(NSMAX+NMSMAX+1)
+        ZSPA3(JLEV,NESPZERO(JNM),JFIE)=_ZERO_
+      ENDDO
+    ENDDO
+  ENDDO
+
 !     ------------------------------------------------------------------
 
 !     2.    2-D FIELDS.
@@ -532,6 +553,12 @@ IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
         ENDDO
       ENDIF
     ENDIF
+  ENDDO
+
+  DO JFIE=1,NS2D
+    DO JNM=0,2*(NSMAX+NMSMAX+1)
+      ZSPA2(NESPZERO(JNM),JFIE)=_ZERO_
+    ENDDO
   ENDDO
 
 !     ------------------------------------------------------------------
@@ -555,7 +582,7 @@ IF (NCONF/100 /= 1.AND.NCONF /= 801) THEN
 !     3.2   CHECK NVADIM
 
   IF(I /= NVADIM)THEN
-    WRITE(NULOUT,FMT='('' ERROR ECAININAD '',2I6)')I,NVADIM
+    WRITE(NULOUT,FMT='('' ERROR ECAININAD '',2I9)')I,NVADIM
     CALL ABOR1
   ENDIF
 !     ------------------------------------------------------------------

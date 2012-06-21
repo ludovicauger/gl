@@ -47,7 +47,7 @@ USE QAGPSF   , ONLY : RSGHUM   ,RSGPHI
 !*         F. TAILLEFER : le fichier des statistiques assimilees est
 !*            12/10/95    desormais en coordonnees spectrales (et non plus
 !*                        en points de grille).
-!*         Y.Bouteloup : 25/12/95 Recuperation d'ecarts types utiles 
+!*         Y.Bouteloup : 25/12/95 Recuperation d'ecarts types utiles
 !*                       en previsibilite
 !*         D. Giard    : 97-12-15 , call to EREESPESM
 !****--------------------------------------------------------------------------
@@ -97,16 +97,16 @@ ENDDO
 IF ( .NOT. LELAM ) THEN
   CALL REESPESM(NFLSUR,NFLEVG,ZICH1,ZCH1)
   CALL REESPESM(NFLSUR,NFLEVG,ZICH2,ZCH2)
-  DO JN = 1 , NFLEVG
-    DO JNSP = 1 , NSEFRE
-      ZSCH1(JN,JNSP) = ZICH1(JN,NSPINDX(JNSP))
-      ZSCH2(JN,JNSP) = ZICH2(JN,NSPINDX(JNSP))
-    ENDDO
-  ENDDO
 ELSE
-  CALL EREESPESM(NFLSUR,NFLEVG,ZSCH1,ZCH1)
-  CALL EREESPESM(NFLSUR,NFLEVG,ZSCH2,ZCH2)
+  CALL EREESPESM(NFLSUR,NFLEVG,ZICH1,ZCH1)
+  CALL EREESPESM(NFLSUR,NFLEVG,ZICH2,ZCH2)
 ENDIF
+DO JN = 1 , NFLEVG
+  DO JNSP = 1 , NSEFRE
+    ZSCH1(JN,JNSP) = ZICH1(JN,NSPINDX(JNSP))
+    ZSCH2(JN,JNSP) = ZICH2(JN,NSPINDX(JNSP))
+  ENDDO
+ENDDO
 
 !*    3.2.  Alimentation fichier
 

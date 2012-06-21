@@ -19,6 +19,8 @@ SAVE
 !     * MSLB1U9   : pointer for U-wind eqn term to be interpolated at O.
 !     * MSLB1V9   : pointer for V-wind eqn term to be interpolated at O.
 !     * MSLB1T9   : pointer for T eqn term to be interpolated at O.
+!     * MSLB1DAT9 : pointer for additional T-eqn term to be interpolated at O 
+!                   for double sp.averaged orography.
 !     * MSLB1Q9   : pointer for q eqn term to be interpolated at O.
 !     * MSLB1O39  : pointer for g.p. ozon eqn term to be interpolated at O.
 !     * MSLB1L9   : pointer for liq water eqn term to be interpolated at O.
@@ -48,6 +50,8 @@ SAVE
 !     * MSLB1VD0  : pointer for dcha eqn term to be interpolated at M or O
 !                   according to NVDLAG.
 !     * MSLB1C9   : pointer for 3D continuity eqn term to be interpolated at O.
+!     * MSLB1DAC9 : pointer for additional 3D cont eqn term to be interpolated 
+!                   at O for doubly sp.averaged orography.
 !     * MSLB1SP9  : pointer for 2D continuity eqn term to be interpolated at O.
 !     * MSLB1SP0  : pointer for 2D continuity eqn term to be interpolated at 
 !                   M or O according to NVLAG.
@@ -108,6 +112,7 @@ INTEGER_M :: MSLBUF1
 INTEGER_M :: MSLB1U9
 INTEGER_M :: MSLB1V9
 INTEGER_M :: MSLB1T9
+INTEGER_M :: MSLB1DAT9
 INTEGER_M :: MSLB1Q9
 INTEGER_M :: MSLB1O39
 INTEGER_M :: MSLB1L9
@@ -129,6 +134,7 @@ INTEGER_M :: MSLB1Q0
 INTEGER_M :: MSLB1PD0
 INTEGER_M :: MSLB1VD0
 INTEGER_M :: MSLB1C9
+INTEGER_M :: MSLB1DAC9
 INTEGER_M :: MSLB1SP9
 INTEGER_M :: MSLB1SP0
 INTEGER_M :: MSLB1C0

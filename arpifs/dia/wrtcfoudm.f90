@@ -1,0 +1,490 @@
+SUBROUTINE WRTCFOUDM
+
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : LRFOUTCNORM
+USE YOMDIM   , ONLY : NTCMAX   ,NDGLG    ,NFLEVG
+USE YOMFOUTC , ONLY : RFORAB3C ,RFORAB4C ,RFORAB6C ,RFORAB3N ,&
+           &RFORAB4N ,RFORAB6N ,RFORAT1C ,RFORAT2C ,RFORAT3C ,&
+           &RFORAT4C ,RFORAT5C ,RFORAT1N ,RFORAT2N ,RFORAT3N ,&
+           &RFORAT4N ,RFORAT5N ,RFOCOR   ,RFOAC
+USE YOMLUN   , ONLY : NTCSR    ,NULOUT
+USE YOMMP    , ONLY : MYSETA   ,MYPROC   ,NFRSTLAT ,NLSTLAT
+USE YOMTAG   , ONLY : MTAGDISTFO
+
+#ifdef DOC
+
+!**** *WRTCFOUDM*   - WRITES FOURIER COEFFICIENTS OF TRANSMISSION COEFFICIENTS
+!                     ON A LFI FILE. DISTRIBUTED MEMORY CODE.
+
+!     Purpose.
+!     --------
+
+!**   Interface.
+!     ----------
+!        *CALL* *WRTCFOUDM(.....)*
+
+!        Explicit arguments :
+!        --------------------
+!        none
+
+!        Implicit arguments :
+!        --------------------
+
+!     Externals.
+!     ----------
+!       Calls some LFI routines.
+!       Calls SET2PE.
+!       Calls DIWRFOU.
+!       Calls FOUTCNORM.
+
+!     Reference.
+!     ----------
+
+!     Author.
+!     -------
+!        K. YESSAD (CNRM/GMAP). 
+
+!     Modifications.
+!     --------------
+!        Original : FEB 1999
+
+!     ------------------------------------------------------------------
+#endif
+
+      IMPLICIT NONE
+
+! * LOCAL INTEGER:
+INTEGER_M :: IDIMG
+INTEGER_M :: IDIML
+INTEGER_M :: IFLEVG
+INTEGER_M :: IIOPROC
+INTEGER_M :: ILEN
+INTEGER_M :: ILENAC
+INTEGER_M :: IFACTFOUTC
+INTEGER_M :: INAR
+INTEGER_M :: INARFIELDS
+INTEGER_M :: INARFRAME
+INTEGER_M :: INARI
+INTEGER_M :: INDGLL
+INTEGER_M :: INIMES
+INTEGER_M :: INUMF
+INTEGER_M :: IREP
+INTEGER_M :: IRP
+
+! * LOCAL LOGICAL:
+LOGICAL :: LLFOUTCNORM
+LOGICAL :: LLIMST
+LOGICAL :: LLIOPROC
+
+! * LOCAL REAL:
+REAL_B :: ZFORAB3CG(NFLEVG,0:2*NTCMAX,NDGLG) 
+REAL_B :: ZFORAB4CG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFORAB6CG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFORAB3NG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFORAB4NG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFORAB6NG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFORAT1CG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFORAT2CG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFORAT3CG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFORAT4CG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFORAT5CG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFORAT1NG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFORAT2NG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFORAT3NG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFORAT4NG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFORAT5NG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFOCORG(NFLEVG,0:2*NTCMAX,NDGLG)
+REAL_B :: ZFOACG((NFLEVG+1)*(NFLEVG+1),0:2*NTCMAX,NDGLG)
+REAL_B :: ZFOTC(17*NFLEVG+(NFLEVG+1)*(NFLEVG+1),0:2*NTCMAX,NDGLG)
+
+! ------------------------------------------------------------------
+
+! 1/ Preliminary initialisations:
+
+IRP=0
+INARI=0
+INARFRAME=3
+INARFIELDS=18
+INAR=INARFRAME+INARFIELDS
+IFACTFOUTC=1
+LLIMST=.FALSE.
+INIMES=1
+CALL SET2PE(IIOPROC,1,1,0,0)
+LLIOPROC=(IIOPROC == MYPROC)
+INDGLL=NLSTLAT(MYSETA)+1-NFRSTLAT(MYSETA)
+IDIML=(17*NFLEVG+(NFLEVG+1)*(NFLEVG+1))*(2*NTCMAX+1)*INDGLL
+IDIMG=(17*NFLEVG+(NFLEVG+1)*(NFLEVG+1))*(2*NTCMAX+1)*NDGLG
+
+! ------------------------------------------------------------------
+
+! 2/ Opens file:
+
+IF (LLIOPROC) THEN
+  CALL LFIAFM(IRP,NTCSR,IFACTFOUTC)
+  CALL LFIOUV(IRP,NTCSR,.TRUE.,'FOUTC','NEW',.TRUE.,LLIMST,INIMES,INAR,INARI)
+ENDIF
+
+! ------------------------------------------------------------------
+
+! 3/ Writes frame:
+
+IF (LLIOPROC) THEN
+  CALL LFIINTECR(IRP,NTCSR,'NTCMAX',NTCMAX,1)
+  CALL LFIINTECR(IRP,NTCSR,'NDGLG',NDGLG,1)
+  CALL LFIINTECR(IRP,NTCSR,'NFLEVG',NFLEVG,1)
+ENDIF
+
+! ------------------------------------------------------------------
+
+! 4/ Memory transfer before processor communications:
+
+INUMF=0
+
+! * clear-sky parallel/diffuse reflectivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAB3C(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * clear-sky diffuse transmissivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAB4C(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * clear-sky diffuse reflectivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAB6C(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * cloudy parallel/diffuse reflectivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAB3N(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * cloudy diffuse transmissivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAB4N(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * cloudy diffuse reflectivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAB6N(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * clear-sky parallel transmissivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAT1C(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * clear-sky parallel/diffuse transmissivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAT2C(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * clear-sky parallel/diffuse reflectivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAT3C(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * clear-sky diffuse transmissivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAT4C(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * clear-sky diffuse reflectivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAT5C(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * cloudy parallel transmissivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAT1N(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * cloudy parallel/diffuse transmissivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAT2N(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * cloudy parallel/diffuse reflectivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAT3N(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * cloudy diffuse transmissivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAT4N(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * cloudy diffuse reflectivity.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFORAT5N(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * correction for cloudiness for thermal radiation.
+ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFOCOR(1:NFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+NFLEVG
+
+! * Curtis matrix for thermal radiation for clear sky.
+IFLEVG=(NFLEVG+1)*(NFLEVG+1)
+ZFOTC(INUMF+1:INUMF+IFLEVG,0:2*NTCMAX,1:INDGLL)= &
+ &RFOAC(1:IFLEVG,0:2*NTCMAX,1:INDGLL)
+INUMF=INUMF+(NFLEVG+1)*(NFLEVG+1)
+
+! ------------------------------------------------------------------
+
+! 5/ Processor communications:
+
+! * All procs other than IIOPROC send data towards IIOPROC.
+CALL DIWRFOU(NTCMAX,INDGLL,NDGLG,NDGLG,INUMF,0,MTAGDISTFO,0,IIOPROC,IDIML,ZFOTC)
+
+! * Proc IIOPROC receives data from the other procs.
+IF (LLIOPROC) THEN
+  CALL DIWRFOU(NTCMAX,INDGLL,NDGLG,NDGLG,INUMF,1 &
+   &,MTAGDISTFO,0,IIOPROC,IDIMG,ZFOTC)
+ENDIF
+
+! ------------------------------------------------------------------
+
+! 6/ Memory transfer after processor communications:
+
+IF (LLIOPROC) THEN
+
+  INUMF=0
+
+! * clear-sky parallel/diffuse reflectivity.
+  ZFORAB3CG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * clear-sky diffuse transmissivity.
+  ZFORAB4CG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * clear-sky diffuse reflectivity.
+  ZFORAB6CG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * cloudy parallel/diffuse reflectivity.
+  ZFORAB3NG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * cloudy diffuse transmissivity.
+  ZFORAB4NG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * cloudy diffuse reflectivity.
+  ZFORAB6NG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * clear-sky parallel transmissivity.
+  ZFORAT1CG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * clear-sky parallel/diffuse transmissivity.
+  ZFORAT2CG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * clear-sky parallel/diffuse reflectivity.
+  ZFORAT3CG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * clear-sky diffuse transmissivity.
+  ZFORAT4CG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * clear-sky diffuse reflectivity.
+  ZFORAT5CG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * cloudy parallel transmissivity.
+  ZFORAT1NG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * cloudy parallel/diffuse transmissivity.
+  ZFORAT2NG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * cloudy parallel/diffuse reflectivity.
+  ZFORAT3NG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * cloudy diffuse transmissivity.
+  ZFORAT4NG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * cloudy diffuse reflectivity.
+  ZFORAT5NG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * correction for cloudiness for thermal radiation.
+  ZFOCORG(1:NFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+NFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+NFLEVG
+
+! * Curtis matrix for thermal radiation for clear sky.
+  IFLEVG=(NFLEVG+1)*(NFLEVG+1)
+  ZFOACG(1:IFLEVG,0:2*NTCMAX,1:NDGLG)= &
+   &ZFOTC(INUMF+1:INUMF+IFLEVG,0:2*NTCMAX,1:NDGLG)
+  INUMF=INUMF+(NFLEVG+1)*(NFLEVG+1)
+
+ENDIF
+
+! ------------------------------------------------------------------
+
+! 7/ Writes fields:
+
+IF (LLIOPROC) THEN
+
+  ILEN=NDGLG*(1+2*NTCMAX)*NFLEVG
+  ILENAC=NDGLG*(1+2*NTCMAX)*(NFLEVG+1)*(NFLEVG+1)
+  IREP=0
+
+! * clear-sky parallel/diffuse reflectivity.
+  CALL LFIECR(IREP,NTCSR,'RAB3C',ZFORAB3CG,ILEN)
+
+! * clear-sky diffuse transmissivity.
+  CALL LFIECR(IREP,NTCSR,'RAB4C',ZFORAB4CG,ILEN)
+
+! * clear-sky diffuse reflectivity.
+  CALL LFIECR(IREP,NTCSR,'RAB6C',ZFORAB6CG,ILEN)
+
+! * cloudy parallel/diffuse reflectivity.
+  CALL LFIECR(IREP,NTCSR,'RAB3N',ZFORAB3NG,ILEN)
+
+! * cloudy diffuse transmissivity.
+  CALL LFIECR(IREP,NTCSR,'RAB4N',ZFORAB4NG,ILEN)
+
+! * cloudy diffuse reflectivity.
+  CALL LFIECR(IREP,NTCSR,'RAB6N',ZFORAB6NG,ILEN)
+
+! * clear-sky parallel transmissivity.
+  CALL LFIECR(IREP,NTCSR,'RAT1C',ZFORAT1CG,ILEN)
+
+! * clear-sky parallel/diffuse transmissivity.
+  CALL LFIECR(IREP,NTCSR,'RAT2C',ZFORAT2CG,ILEN)
+
+! * clear-sky parallel/diffuse reflectivity.
+  CALL LFIECR(IREP,NTCSR,'RAT3C',ZFORAT3CG,ILEN)
+
+! * clear-sky diffuse transmissivity.
+  CALL LFIECR(IREP,NTCSR,'RAT4C',ZFORAT4CG,ILEN)
+
+! * clear-sky diffuse reflectivity.
+  CALL LFIECR(IREP,NTCSR,'RAT5C',ZFORAT5CG,ILEN)
+
+! * cloudy parallel transmissivity.
+  CALL LFIECR(IREP,NTCSR,'RAT1N',ZFORAT1NG,ILEN)
+
+! * cloudy parallel/diffuse transmissivity.
+  CALL LFIECR(IREP,NTCSR,'RAT2N',ZFORAT2NG,ILEN)
+
+! * cloudy parallel/diffuse reflectivity.
+  CALL LFIECR(IREP,NTCSR,'RAT3N',ZFORAT3NG,ILEN)
+
+! * cloudy diffuse transmissivity.
+  CALL LFIECR(IREP,NTCSR,'RAT4N',ZFORAT4NG,ILEN)
+
+! * cloudy diffuse reflectivity.
+  CALL LFIECR(IREP,NTCSR,'RAT5N',ZFORAT5NG,ILEN)
+
+! * correction for cloudiness for thermal radiation.
+  CALL LFIECR(IREP,NTCSR,'COR',ZFOCORG,ILEN)
+
+! * Curtis matrix for thermal radiation for clear sky.
+  CALL LFIECR(IREP,NTCSR,'AC',ZFOACG,ILENAC)
+
+ENDIF
+
+! ------------------------------------------------------------------
+
+! 8/ Closes file:
+
+IF (LLIOPROC) CALL LFIFER(IRP,NTCSR,'KEEP')
+
+! ------------------------------------------------------------------
+
+! 9/ Statistics:
+
+LLFOUTCNORM=LRFOUTCNORM(1).OR.LRFOUTCNORM(2).OR. &
+ &LRFOUTCNORM(3).OR.LRFOUTCNORM(4)
+
+IF (LLIOPROC.AND.LLFOUTCNORM) THEN
+
+! * clear-sky parallel/diffuse reflectivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAB3C',ZFORAB3CG)
+
+! * clear-sky diffuse transmissivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAB4C',ZFORAB4CG)
+
+! * clear-sky diffuse reflectivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAB6C',ZFORAB6CG)
+
+! * cloudy parallel/diffuse reflectivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAB3N',ZFORAB3NG)
+
+! * cloudy diffuse transmissivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAB4N',ZFORAB4NG)
+
+! * cloudy diffuse reflectivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAB6N',ZFORAB6NG)
+
+! * clear-sky parallel transmissivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAT1C',ZFORAT1CG)
+
+! * clear-sky parallel/diffuse transmissivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAT2C',ZFORAT2CG)
+
+! * clear-sky parallel/diffuse reflectivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAT3C',ZFORAT3CG)
+
+! * clear-sky diffuse transmissivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAT4C',ZFORAT4CG)
+
+! * clear-sky diffuse reflectivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAT5C',ZFORAT5CG)
+
+! * cloudy parallel transmissivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAT1N',ZFORAT1NG)
+
+! * cloudy parallel/diffuse transmissivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAT2N',ZFORAT2NG)
+
+! * cloudy parallel/diffuse reflectivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAT3N',ZFORAT3NG)
+
+! * cloudy diffuse transmissivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAT4N',ZFORAT4NG)
+
+! * cloudy diffuse reflectivity.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'RAT5N',ZFORAT5NG)
+
+! * correction for cloudiness for thermal radiation.
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,NFLEVG,NDGLG,NTCMAX,'COR  ',ZFOCORG)
+
+! * Curtis matrix for thermal radiation for clear sky.
+  IFLEVG=(NFLEVG+1)*(NFLEVG+1)
+  CALL FOUTCNORM(LRFOUTCNORM,NULOUT,IFLEVG,NDGLG,NTCMAX,'AC   ',ZFOACG)
+
+ENDIF
+
+! ------------------------------------------------------------------
+
+RETURN
+END SUBROUTINE WRTCFOUDM

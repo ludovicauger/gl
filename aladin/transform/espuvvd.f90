@@ -1,4 +1,4 @@
-      SUBROUTINE ESPUVVD(CDCONF,KFLSUR,KFLEV,PVOR,PDIV,PU,PV)
+SUBROUTINE ESPUVVD(CDCONF,KFLSUR,KFLEV,PVOR,PDIV,PU,PV)
 
 !**** *ESPUVVD - Calculation of VOR and DIV from U and V in spectral space
 
@@ -50,66 +50,81 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NSPEC2   ,NLED2    ,NLED5    ,NUMP
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YOMLAP   , ONLY : MYMS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-
-      REAL PVOR(KFLSUR,NSPEC2)
-      REAL PDIV(KFLSUR,NSPEC2)
-      REAL PU  (KFLSUR,NSPEC2)
-      REAL PV  (KFLSUR,NSPEC2)
-      REAL PUM(KFLEV)
-      REAL PVM(KFLEV)
+USE YOMDIM   , ONLY : NSPEC2   ,NLED2    ,NLED5    ,NUMP
+USE YEMDIM   , ONLY : NDGLSUR
+USE YOMLAP   , ONLY : MYMS
 
 
-      REAL ZFFT(NDGLSUR,NLED2)
-      REAL ZVODI(NDGLSUR,NLED5)
+IMPLICIT NONE
 
-      CHARACTER*1 CDCONF
 
-      INTERFACE
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KFLSUR
+
+
+
+REAL_B :: PVOR(KFLSUR,NSPEC2)
+REAL_B :: PDIV(KFLSUR,NSPEC2)
+REAL_B :: PU  (KFLSUR,NSPEC2)
+REAL_B :: PV  (KFLSUR,NSPEC2)
+REAL_B :: PUM(KFLEV)
+REAL_B :: PVM(KFLEV)
+
+CHARACTER*1 CDCONF
+
+
+! === END OF INTERFACE BLOCK ===
+REAL_B :: ZFFT(NDGLSUR,NLED2)
+REAL_B :: ZVODI(NDGLSUR,NLED5)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDIV, IFIRST, ILAST, IU, IV, IVOR, JM, JMLOC
+
+
+INTERFACE
 #include "eprfi1b.h"
 #include "eupdspb.h"
-      END INTERFACE
+END INTERFACE
 !     ------------------------------------------------------------------
 
 !*       1.     SET TO ZERO THE LOCAL ARRAY
 !              ----------------------------
 
-      ZFFT=0.
-      ZVODI=0.  
+ZFFT=_ZERO_
+ZVODI=_ZERO_
 
 !     ------------------------------------------------------------------
 
 !*       2.     INTERFACE FROM PU/PV TO ZFFT
 !              -----------------------------
 
-      DO JMLOC=1,NUMP
-        JM=MYMS(JMLOC)
+DO JMLOC=1,NUMP
+  JM=MYMS(JMLOC)
 
-        IFIRST=1
-        ILAST=KFLEV
-        IU=1
-        IV=2*KFLEV+1
-        CALL EPRFI1B(JM,ZFFT(1,IU),PU,IFIRST,ILAST)
-        CALL EPRFI1B(JM,ZFFT(1,IV),PV,IFIRST,ILAST)
-        CALL ELDSPC2(CDCONF,KFLEV,JM,JMLOC,ZFFT,ZVODI)
+  IFIRST=1
+  ILAST=KFLEV
+  IU=1
+  IV=2*KFLEV+1
+  CALL EPRFI1B(JM,ZFFT(1,IU),PU,IFIRST,ILAST)
+  CALL EPRFI1B(JM,ZFFT(1,IV),PV,IFIRST,ILAST)
+  CALL ELDSPC2(CDCONF,KFLEV,JM,JMLOC,ZFFT,ZVODI)
 !     ------------------------------------------------------------------
 
 !*       3.     CALCULATION OF VOR AND DIV FROM U AND V
 !              -----------------------------------------
 
-        IVOR=1
-        IDIV=2*KFLEV+1
+  IVOR=1
+  IDIV=2*KFLEV+1
 
-        CALL EUPDSPB(JM,1,KFLEV,ZVODI(1,IVOR),PVOR)
-        CALL EUPDSPB(JM,1,KFLEV,ZVODI(1,IDIV),PDIV)
+  CALL EUPDSPB(JM,1,KFLEV,ZVODI(1,IVOR),PVOR)
+  CALL EUPDSPB(JM,1,KFLEV,ZVODI(1,IDIV),PDIV)
 
-      ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPUVVD
+RETURN
+END SUBROUTINE ESPUVVD

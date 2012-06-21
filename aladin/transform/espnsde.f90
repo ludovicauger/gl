@@ -1,9 +1,11 @@
-      SUBROUTINE ESPNSDE(KM,KFIELD,PF,PNSD)
+SUBROUTINE ESPNSDE(KM,KFIELD,PF,PNSD)
 
 
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YEMLAP   , ONLY : NCPL2M
-      USE YEMGEO   , ONLY : EYWN
+#include "tsmbkind.h"
+
+USE YEMDIM   , ONLY : NDGLSUR
+USE YEMLAP   , ONLY : NCPL2M
+USE YEMGEO   , ONLY : EYWN
 
 #ifdef DOC
 
@@ -45,8 +47,23 @@
 !        Original : 96-05-20
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      REAL PF(NDGLSUR,2*KFIELD),PNSD(NDGLSUR,2*KFIELD)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KM
+
+
+REAL_B :: PF(NDGLSUR,2*KFIELD),PNSD(NDGLSUR,2*KFIELD)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IN, JF, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZIN
+
 
 
 !     ------------------------------------------------------------------
@@ -55,16 +72,16 @@
 !              -------------------------------
 
 
-      DO JN=1,NCPL2M(KM),2
-        IN=(JN-1)/2
-        ZIN=REAL(IN)*EYWN
-        DO JF=1,2*KFIELD
-          PNSD(JN  ,JF) = -ZIN*PF(JN+1,JF)
-          PNSD(JN+1,JF) =  ZIN*PF(JN,JF)
-        ENDDO
-      ENDDO
+DO JN=1,NCPL2M(KM),2
+  IN=(JN-1)/2
+  ZIN=REAL(IN,JPRB)*EYWN
+  DO JF=1,2*KFIELD
+    PNSD(JN  ,JF) = -ZIN*PF(JN+1,JF)
+    PNSD(JN+1,JF) =  ZIN*PF(JN,JF)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPNSDE
+RETURN
+END SUBROUTINE ESPNSDE

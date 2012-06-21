@@ -1,4 +1,4 @@
-      SUBROUTINE ESPAWR
+SUBROUTINE ESPAWR
 
 !**** *ESPAWR* - Write SPAx tables to the SPABCx tables
 !     Purpose :  It saves the original content of SPAx temporarily
@@ -32,23 +32,27 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
-      USE YOMSP    , ONLY : SPA3     ,SPA2
-      USE YEMSP    , ONLY : SPA1
-      USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
+USE YOMSP    , ONLY : SPA3     ,SPA2
+USE YEMSP    , ONLY : SPA1
+USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC
+
+
+IMPLICIT NONE
+
 
 !----------------------------------------------------------------------
 
 !*    1. Allocate SPA3BC, SPA2BC, SPA1BC
 !    -----------------------------------
 
-      ALLOCATE(SPA3BC(NFLSUR,NSPEC2,NS3D))
+ALLOCATE(SPA3BC(NFLSUR,NSPEC2,NS3D))
 
-      ALLOCATE(SPA2BC(NSPEC2,NS2D))
+ALLOCATE(SPA2BC(NSPEC2,NS2D))
 
-      ALLOCATE(SPA1BC(NFLSUR,2))
+ALLOCATE(SPA1BC(NFLSUR,2))
 
 
 !----------------------------------------------------------------------
@@ -57,11 +61,11 @@
 !    -----------------------------------------------------
 
 
-      SPA3BC(:,:,:) = SPA3(:,:,:)
+SPA3BC(:,:,:) = SPA3(:,:,:)
 
-      SPA2BC(:,:) = SPA2(:,:)
+SPA2BC(:,:) = SPA2(:,:)
 
-      SPA1BC(:,:) = SPA1(:,:)
+SPA1BC(:,:) = SPA1(:,:)
 
-      RETURN
-      END SUBROUTINE ESPAWR
+RETURN
+END SUBROUTINE ESPAWR

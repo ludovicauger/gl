@@ -1,4 +1,4 @@
-      SUBROUTINE ELDIRM(CDCONF,PLPBUF,KLENB,KWORK)
+SUBROUTINE ELDIRM(CDCONF,PLPBUF,KLENB,KWORK)
 
 !**** *ELDIRM* - Multi-tasking interface to ELDIR.
 
@@ -44,16 +44,34 @@
 !                              according to Arpege.
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NUMP
-      USE YOMLAP   , ONLY : MYMS
-      USE YOMMUL   , ONLY : M
-      USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGL     ,NUMP
+USE YOMLAP   , ONLY : MYMS
+USE YOMMUL   , ONLY : M
+USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
 
-      REAL PLPBUF(NBLIOLP,NIOBFLP)
-      REAL ZBUF(KLENB,NDGL)
-      CHARACTER*1 CDCONF
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLENB
+INTEGER_M :: KWORK
+
+
+
+REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
+REAL_B :: ZBUF(KLENB,NDGL)
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICOUNT, IM
+
 
 
 !     ------------------------------------------------------------------
@@ -61,14 +79,14 @@
 !*       1.    LOOP OVER MERIDIONAL WAVENUMBER M
 !              ---------------------------------
 
-      DO
-        ICOUNT=INCINT(M,1)
-        IF(ICOUNT > NUMP) EXIT
-        IM=MYMS(ICOUNT)
-        CALL ELDIR(CDCONF,KWORK,IM,ICOUNT,PLPBUF,KLENB,ZBUF)
-      ENDDO
+DO
+  ICOUNT=INCINT(M,1)
+  IF(ICOUNT > NUMP) EXIT
+  IM=MYMS(ICOUNT)
+  CALL ELDIR(CDCONF,KWORK,IM,ICOUNT,PLPBUF,KLENB,ZBUF)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ELDIRM
+RETURN
+END SUBROUTINE ELDIRM

@@ -1,5 +1,4 @@
-      SUBROUTINE EPRFIBAD(LDIO,KFIELD,KSTAB,KLENB,KM,KMLOC,PFFT
-     &                   ,PGPB,PBUF)
+SUBROUTINE EPRFIBAD(LDIO,KFIELD,KSTAB,KLENB,KM,KMLOC,PFFT,PGPB,PBUF)
 
 !**** *EPRFIBAD* - Interface between the Fourier buffers and the temporary
 !                         working array of FFT - adjoint
@@ -47,57 +46,67 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NDGLG    ,NSTALB   ,NSTAUB
-      USE YOMCT0   , ONLY : LMESSP
-      USE YOMMP    , ONLY : NPROCL
-      USE YOMGT0B  , ONLY : NSTAGT1B ,NPNTGTB1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGLG    ,NSTALB   ,NSTAUB
+USE YOMCT0   , ONLY : LMESSP
+USE YOMMP    , ONLY : NPROCL
+USE YOMGT0B  , ONLY : NSTAGT1B ,NPNTGTB1
+
+
+IMPLICIT NONE
 
 
 
-      LOGICAL,INTENT(IN)  :: LDIO
-      INTEGER,INTENT(IN)  :: KFIELD,KLENB,KM,KMLOC
-      INTEGER,INTENT(IN)  :: KSTAB(NSTALB:NSTAUB)
-      REAL   ,INTENT(IN)  :: PFFT(:,:)
-      REAL   ,INTENT(IN)  :: PBUF(:,:)
-      REAL   ,INTENT(OUT) :: PGPB(:)
+
+LOGICAL,INTENT(IN)  :: LDIO
+INTEGER_M,INTENT(IN)  :: KFIELD,KLENB,KM,KMLOC
+INTEGER_M,INTENT(IN)  :: KSTAB(NSTALB:NSTAUB)
+REAL_B   ,INTENT(IN)  :: PFFT(:,:)
+REAL_B   ,INTENT(IN)  :: PBUF(:,:)
+REAL_B   ,INTENT(OUT) :: PGPB(:)
+
+! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IJI, IJR, IOFF, IPROC, ISTAN, JF, JGL
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    INTERFACE BETWEEN THE WORKING ARRAY AND THE FOURIER BUFFER
 !              ----------------------------------------------------------
-      IF (LDIO) THEN
-        CALL ABOR1(' EPRFIBAD : IO not yet coded ')
-      ENDIF
+IF (LDIO) THEN
+  CALL ABOR1(' EPRFIBAD : IO not yet coded ')
+ENDIF
 
-      IF (.NOT.LMESSP) THEN
-        IOFF=KLENB*KM
+IF (.NOT.LMESSP) THEN
+  IOFF=KLENB*KM
 
-        DO JGL=1,NDGLG
-          DO JF =1,KFIELD
-            IJR = 2*(JF-1)+1
-            IJI = IJR+1
+  DO JGL=1,NDGLG
+    DO JF =1,KFIELD
+      IJR = 2*(JF-1)+1
+      IJI = IJR+1
 !DIR$ IVDEP
 !OCL NOVREC
-            PGPB(KSTAB(JGL)+IOFF+IJR) =  PFFT(JGL,IJR) 
-            PGPB(KSTAB(JGL)+IOFF+IJI) =  PFFT(JGL,IJI) 
-          ENDDO
-        ENDDO
+      PGPB(KSTAB(JGL)+IOFF+IJR) =  PFFT(JGL,IJR)
+      PGPB(KSTAB(JGL)+IOFF+IJI) =  PFFT(JGL,IJI)
+    ENDDO
+  ENDDO
 
-      ELSE   ! MESSAGE PASSING VERSION
-        DO JF =1,KFIELD
-          IJR = 2*(JF-1)+1
-          IJI = IJR+1
-          DO JGL=1,NDGLG
-            IPROC=NPROCL(JGL)
-            ISTAN=(NSTAGT1B(IPROC)+NPNTGTB1(KMLOC,JGL))*KFIELD
-            PGPB(ISTAN+IJR) = PFFT(JGL,IJR)
-            PGPB(ISTAN+IJI) = PFFT(JGL,IJI)
-          ENDDO
-        ENDDO
-      ENDIF
+ELSE   ! MESSAGE PASSING VERSION
+  DO JF =1,KFIELD
+    IJR = 2*(JF-1)+1
+    IJI = IJR+1
+    DO JGL=1,NDGLG
+      IPROC=NPROCL(JGL)
+      ISTAN=(NSTAGT1B(IPROC)+NPNTGTB1(KMLOC,JGL))*KFIELD
+      PGPB(ISTAN+IJR) = PFFT(JGL,IJR)
+      PGPB(ISTAN+IJI) = PFFT(JGL,IJI)
+    ENDDO
+  ENDDO
+ENDIF
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EPRFIBAD
+RETURN
+END SUBROUTINE EPRFIBAD

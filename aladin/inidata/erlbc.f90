@@ -1,4 +1,4 @@
-      SUBROUTINE ERLBC(KFILE)
+SUBROUTINE ERLBC(KFILE)
 
 !**** *ERLBC* - Read LBC
 !     Purpose :  read lateral boundary data and write them to the
@@ -34,49 +34,62 @@
 !----------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
-      USE YOMSP    , ONLY : SPA3     ,SPA2
-      USE YEMSP    , ONLY : SPA1
-      USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2   ,NS3D     ,NS2D
+USE YOMSP    , ONLY : SPA3     ,SPA2
+USE YEMSP    , ONLY : SPA1
+USE YEMSPBC  , ONLY : SPA3BC   ,SPA2BC   ,SPA1BC
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFILE
+
+
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLFIRST
+
 
 !----------------------------------------------------------------------
 !*    1. Allocate SPA3BC, SPA2BC, SPA1BC
 !    -----------------------------------
-      ALLOCATE(SPA3BC(NFLSUR,NSPEC2,NS3D))
-      ALLOCATE(SPA2BC(NSPEC2,NS2D))
-      ALLOCATE(SPA1BC(NFLEVG,2))
+ALLOCATE(SPA3BC(NFLSUR,NSPEC2,NS3D))
+ALLOCATE(SPA2BC(NSPEC2,NS2D))
+ALLOCATE(SPA1BC(NFLEVG,2))
 
 !----------------------------------------------------------------------
 !*    2. Save the content of SPA3, SPA2, SPA1:
 !    -----------------------------------------------------
 
-      SPA3BC = SPA3
-      SPA2BC = SPA2
-      SPA1BC = SPA1
+SPA3BC = SPA3
+SPA2BC = SPA2
+SPA1BC = SPA1
 
 !----------------------------------------------------------------------
 !*    3. Read and write boundary file
 !    --------------------------------
 
-      LLFIRST=.FALSE.
+LLFIRST=.FALSE.
 
-      CALL ELSIRF(KFILE,LLFIRST)
+CALL ELSIRF(KFILE,LLFIRST)
 
-      CALL ELSRWBUF
+CALL ELSRWBUF
 
 !----------------------------------------------------------------------
 !*    4. Restore common SPA3, SPA2, SPA1
 !    -----------------------------------
 
-      SPA3 = SPA3BC
-      SPA2 = SPA2BC
-      SPA1 = SPA1BC
+SPA3 = SPA3BC
+SPA2 = SPA2BC
+SPA1 = SPA1BC
 
-      DEALLOCATE(SPA3BC)
-      DEALLOCATE(SPA2BC)
-      DEALLOCATE(SPA1BC)
+DEALLOCATE(SPA3BC)
+DEALLOCATE(SPA2BC)
+DEALLOCATE(SPA1BC)
 
-      RETURN
-      END SUBROUTINE ERLBC
+RETURN
+END SUBROUTINE ERLBC

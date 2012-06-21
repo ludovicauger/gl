@@ -9,8 +9,8 @@ SUBROUTINE FPHOR12(KFLD,KST,KEND,PROW,KFLDROW,KFPROMA,KORR,PSEA,&
 
 !     PURPOSE.
 !     --------
-!        Correct each point of a row, according to a rule defined by 
-!        KORR : 
+!        Correct each point of a row, according to a rule defined by
+!        KORR :
 !        - option 1 is usually for deep soil temperature :
 !                   over sea, the output field is reset to an other given
 !                   field (surface temperature usualy)
@@ -34,10 +34,18 @@ SUBROUTINE FPHOR12(KFLD,KST,KEND,PROW,KFLDROW,KFPROMA,KORR,PSEA,&
 !        - option 7 is usually for ECMWF skin reservoir contents,snow depth :
 !                   The output field is filtered in order to remain above
 !                   a minimum value over land and set to a fixed value over sea
-!        - option 8 is usually for constant fields or ECMWF soil wetness : 
+!        - option 8 is usually for constant fields or ECMWF soil wetness :
 !                   The output field is filtered in order to remain between
-!                   a minimum value and a maximum value over land, and set to 
+!                   a minimum value and a maximum value over land, and set to
 !                   a fixed value over sea.
+!        - option 9 is usually for normed and reduced fields :
+!                   The output field is filtered in order to remain between
+!                   a minimum value and a maximum value, then a scaling factor
+!                   is applied.
+!        - option 10 is as option 9 but considering the land-sea mask :
+!                   The output field is filtered in order to remain between
+!                   a minimum value and a maximum value, it is reset to a fixed
+!                   value over sea, then a scaling factor is applied.
 
 
 !**   INTERFACE.
@@ -54,10 +62,10 @@ SUBROUTINE FPHOR12(KFLD,KST,KEND,PROW,KFLDROW,KFPROMA,KORR,PSEA,&
 !         KFLDROW: total number of fields in row.
 !         KFPROMA: length of the output row.
 !         KORR   : kind of correction to perform after interpolations.
-!         PSEA   : auxilary field value on sea
+!         PSEA   : auxilary (scaled) field value on sea
 !         PLSM   : land-sea mask.
-!         PMIN   : minimum value of the field in output.
-!         PMAX   : maximum value of the field in output.
+!         PMIN   : minimum value of the (scaled) field in output.
+!         PMAX   : maximum value of the (scaled) field in output.
 !         PSCAL  : scaling factor.
 !         PTT    : threshold.
 
@@ -92,9 +100,11 @@ SUBROUTINE FPHOR12(KFLD,KST,KEND,PROW,KFLDROW,KFPROMA,KORR,PSEA,&
 !         - rewriting in a way more consistent with routine LAIDDI,
 !           using array KL0, prior to parallelisation.
 !         - parallelisation of FULL-POS.
-!         - some cleaning. 
+!         - some cleaning.
 !        R. El Khatib 98-02-13 PMIN and PMAX as arrays
 !        R. El Khatib 98-09-02 substantial rewrite
+!        P. Le Moigne 99-02-19 option KCOR=9 for Wpi
+!        D. Giard     99-02-26 option KCOR=10
 !     ------------------------------------------------------------------
 #endif
 
@@ -159,6 +169,16 @@ ELSEIF (KORR == 8) THEN
     PROW(JFP,KFLD)=PLSM(JFP)*&
      &MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))&
      &+ (_ONE_-PLSM(JFP))*PSEA(JFP)
+  ENDDO
+ELSEIF (KORR == 9) THEN
+  DO JFP=KST,KEND
+    PROW(JFP,KFLD)=PSCAL(JFP)*MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
+  ENDDO
+ELSEIF (KORR == 10) THEN
+  DO JFP=KST,KEND
+    PROW(JFP,KFLD)=MIN(PMAX(JFP),MAX(PMIN(JFP),PROW(JFP,KFLD)))
+    PROW(JFP,KFLD)=PSCAL(JFP)*&
+     &(PLSM(JFP)*PROW(JFP,KFLD) + (_ONE_-PLSM(JFP))*PSEA(JFP))
   ENDDO
 ELSE
   CALL ABOR1(' FPHOR12 : INTERNAL ERROR ON KORR')

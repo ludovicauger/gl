@@ -1,5 +1,5 @@
-      SUBROUTINE EJGHCORI(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,
-     &                   KSPSTA,KSPEND,KNVALUE)
+SUBROUTINE EJGHCORI(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
+                   &KSPSTA,KSPEND,KNVALUE)
 
 !**** *EJGHCORI*   - DIVISION OF NORMALISED BACKGROUND ERRORS
 !                   IN SPECTRAL SPACE, FOR A GIVEN ZONAL WAVENUMBER,
@@ -19,7 +19,7 @@
 !               LDTOUQ : .TRUE. The Q field may be modified
 !                        .FALSE. The Q field is not touched
 !               PSPVOR : Vorticity
-!               PSPDIV : Divergence 
+!               PSPDIV : Divergence
 !               PSPT   : Temperature
 !               PSPQ   : Humidity
 !               PSPSP  : Surface Pressure
@@ -54,18 +54,26 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX   ,NMSMAX
-      USE YOMJG    , ONLY : LNOQ     ,LSTABAL  ,FGSCNM
-      USE YOMMP    , ONLY : MYLEVS
-      USE YEMLAP   , ONLY : MVALUE
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX   ,NMSMAX
+USE YOMJG    , ONLY : LNOQ     ,LSTABAL  ,FGSCNM
+USE YOMMP    , ONLY : MYLEVS
+USE YEMLAP   , ONLY : MVALUE
 
-      LOGICAL,INTENT(IN) :: LDTOUQ
-      INTEGER,INTENT(IN) :: KSPSTA,KSPEND,KNVALUE(:)
-      REAL,INTENT(INOUT) :: PSPVOR(:,:),PSPDIV(:,:)
-      REAL,INTENT(INOUT) :: PSPT(:,:),PSPQ(:,:),PSPSP(:)
+
+IMPLICIT NONE
+
+
+LOGICAL,INTENT(IN) :: LDTOUQ
+INTEGER_M,INTENT(IN) :: KSPSTA,KSPEND,KNVALUE(:)
+REAL_B,INTENT(INOUT) :: PSPVOR(:,:),PSPDIV(:,:)
+REAL_B,INTENT(INOUT) :: PSPT(:,:),PSPQ(:,:),PSPSP(:)
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IKSTAR, ILV, IM, IN, JLV, JNM
+
 
 #include "fkstar.h"
 
@@ -74,31 +82,31 @@
 !*    1.    DIVISION BY SQRT OF HORIZONTAL INVERSE CORRELATIONS
 !           ---------------------------------------------------
 
-      DO JLV=1,NFLEVL
-        ILV=MYLEVS(JLV)
-        DO JNM=KSPSTA,KSPEND
-          IN=KNVALUE(JNM)
-          IM= MVALUE(JNM)
-          IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-          PSPVOR(JLV,JNM) = PSPVOR(JLV,JNM)/FGSCNM(ILV,IKSTAR)
-          PSPDIV(JLV,JNM) = PSPDIV(JLV,JNM)/FGSCNM(ILV+NFLEVG,IKSTAR)
-          PSPT(JLV,JNM)   = PSPT(JLV,JNM)  /FGSCNM(ILV+2*NFLEVG,IKSTAR)
-          IF (LDTOUQ .AND. .NOT.LNOQ) THEN
-            PSPQ(JLV,JNM) = PSPQ(JLV,JNM)/FGSCNM(ILV+3*NFLEVG,IKSTAR)
-          ENDIF  
-        ENDDO
-      ENDDO
+DO JLV=1,NFLEVL
+  ILV=MYLEVS(JLV)
+  DO JNM=KSPSTA,KSPEND
+    IN=KNVALUE(JNM)
+    IM= MVALUE(JNM)
+    IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
+    PSPVOR(JLV,JNM) = PSPVOR(JLV,JNM)/FGSCNM(ILV,IKSTAR)
+    PSPDIV(JLV,JNM) = PSPDIV(JLV,JNM)/FGSCNM(ILV+NFLEVG,IKSTAR)
+    PSPT(JLV,JNM)   = PSPT(JLV,JNM)  /FGSCNM(ILV+2*NFLEVG,IKSTAR)
+    IF (LDTOUQ .AND. .NOT.LNOQ) THEN
+      PSPQ(JLV,JNM) = PSPQ(JLV,JNM)/FGSCNM(ILV+3*NFLEVG,IKSTAR)
+    ENDIF
+  ENDDO
+ENDDO
 
-      IF (LSTABAL) THEN
-        DO JNM=KSPSTA,KSPEND
-          IN= KNVALUE(JNM)
-          IM= MVALUE(JNM)
-          IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-          PSPSP(JNM) = PSPSP(JNM)/FGSCNM(1+5*NFLEVG,IKSTAR)
-        ENDDO
-      ENDIF
+IF (LSTABAL) THEN
+  DO JNM=KSPSTA,KSPEND
+    IN= KNVALUE(JNM)
+    IM= MVALUE(JNM)
+    IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
+    PSPSP(JNM) = PSPSP(JNM)/FGSCNM(1+5*NFLEVG,IKSTAR)
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EJGHCORI
+RETURN
+END SUBROUTINE EJGHCORI

@@ -4,10 +4,11 @@ SUBROUTINE EVDUVGEO(KFLSUR,KLEV,PVOR,PDIV,PMEANU,PMEANV,PU,PV)
 #include "tsmbkind.h"
 
 USE YOMLAP   , ONLY : MYMS
-USE YOMDIM   , ONLY : NSPEC2   ,NDGLG    ,NUMP     ,NLEI2
+USE YOMDIM   , ONLY : NSPEC2   ,NDGLG    ,NUMP
 USE YOMGEM   , ONLY : NGPTOT   ,NBDYSZ   ,NSTAGP   ,NLOENG
 USE YOMGC    , ONLY : GM
 USE YEMDIM   , ONLY : NDGLSUR
+USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 
@@ -15,10 +16,10 @@ USE YEMDIM   , ONLY : NDGLSUR
 
 !     Purpose.
 !     --------
-!
+
 !**   Interface.
 !     ----------
-!        *CALL* *EVDUVGEO(LDMODEL_TO_FILE)
+!        *CALL* *EVDUVGEO(KFLSUR,KLEV,PVOR,PDIV,PMEANU,PMEANV,PU,PV)
 
 !        Explicit arguments :
 !        --------------------
@@ -40,8 +41,8 @@ USE YEMDIM   , ONLY : NDGLSUR
 !     -------
 !        See documentation
 
-!     Externals.    
-!     ----------    
+!     Externals.
+!     ----------
 
 !     Reference.
 !     ----------

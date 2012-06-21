@@ -253,6 +253,9 @@ SAVE
 ! LCUTRA  : T/F: Cubic/Linear interpolations for the wind quantity used in
 !           the algorithm of research trajectory
 !           (currently available for 2D model only).
+! RWTORO  : when computing the refined position of the origin point
+!           (options LRADVTORO or L2TLFF), the new wind used is:
+!           0.5*RWTORO*(V(F)+V(O)) + (1-RWTORO)*V(M)
 
 ! * Uncentering factor in the semi-Lagrangian scheme:
 ! VESL    : first order uncentering factor applied to non linear and linear
@@ -308,6 +311,15 @@ SAVE
 !           continuity equation for 2D model.
 ! RCMSLP0 : Real for tuning of the Tanguay/Ritchie correction in SL continuity
 !           and temperature equations for 3D model.
+
+! * Controls the intensity of the residual horizontal advection when
+!   using the LRADVTORO option in the SL scheme, to avoid instability.
+! VCFLTORO: undimensioned threshold defining the CFL criterion for the
+!           LRADVTORO option.
+! VMAXTORO: in the SL scheme with refined computation of the origin point
+!           + residual advection (lradvtoro=.true.), maxumum value authorized
+!           for the module of the advection wind in order to respect the
+!           CFL criterion.
 
 ! LADVAMV : if TRUE advect "additional moisture vars" else not
 
@@ -451,6 +463,7 @@ REAL_B :: VETAOX
 LOGICAL LSETTLS
 LOGICAL LELTRA
 LOGICAL LCUTRA
+REAL_B :: RWTORO
 REAL_B :: VESL
 REAL_B :: XIDT
 LOGICAL LVADL
@@ -479,6 +492,9 @@ LOGICAL L2TLFF
 
 LOGICAL LEVGO
 REAL_B :: RCMSLP0
+
+REAL_B,ALLOCATABLE:: VMAXTORO(:)
+REAL_B :: VCFLTORO
 
 LOGICAL LADVAMV
 

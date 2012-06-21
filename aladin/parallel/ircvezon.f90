@@ -1,11 +1,11 @@
-      SUBROUTINE IRCVEZON(PRCV,PFLD,KPARAM,KLEVEL,KRCV)
+SUBROUTINE IRCVEZON(PRCV,PFLD,KPARAM,KLEVEL,KRCV)
 
 !**** *ircvgpf * - Routine to receive a distributed grid point field
 !                  EZONE Dimensioning
 
 !     Purpose.
 !     --------
-! receive this processors part of a distributed input grid point field 
+! receive this processors part of a distributed input grid point field
 ! as per the NSTREFP distribution.
 
 !**   Interface.
@@ -44,33 +44,48 @@
 !        Original : 98-09-09
 !     ------------------------------------------------------------------
 
-      USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
-      USE YOMTAG   , ONLY : MTAGDISTGP
-      USE YOMMPI   , ONLY : MREALT
-      USE YOMCT0   , ONLY : NPROC
-      USE YOMFPG   , ONLY : NFPLEV   
-      USE YOMFPEZO, ONLY : NFPEL, NFPEX, NSTREFP
-      IMPLICIT LOGICAL (L)
+#include "tsmbkind.h"
 
-      REAL PRCV (NFPEL)
-      REAL PFLD (NFPEX)
+USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE YOMMPI   , ONLY : MREALT
+USE YOMCT0   , ONLY : NPROC
+USE YOMFPG   , ONLY : NFPLEV
+USE YOMFPEZO, ONLY : NFPEL, NFPEX, NSTREFP
 
-      IF( NFPEL.GT.0.AND. MYPROC.LE.NSTREFP )THEN
-        ITAG=MTAGDISTGP+(KPARAM*NFPLEV+KLEVEL)*NSTREFP+MYPROC
-        IF( NSTREFP.GT.1 )THEN
-          CALL MPE_RECV(PRCV,NFPEL,MREALT,NPRCIDS(KRCV),ITAG,
-     &                  0,0,0,ILEN,ISENDER,ITAGR,IERR)
-          IF( IERR.LT.0 ) CALL ABOR1(' IRCVEZON:ERROR IN MPE_RECV')
-        ELSE
-          ILEN=NFPEL
-          DO J=1,ILEN
-            PRCV(J)=PFLD(J)
-          ENDDO
-        ENDIF
-        IF( ILEN.NE.NFPEL )THEN
-          CALL ABOR1(' IRCVEZON: INVALID RECEIVE MESSAGE LENGTH')
-        ENDIF
-      ENDIF
+IMPLICIT NONE
 
-      RETURN
-      END SUBROUTINE IRCVEZON
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEVEL
+INTEGER_M :: KPARAM
+INTEGER_M :: KRCV
+
+
+
+REAL_B :: PRCV (NFPEL)
+REAL_B :: PFLD (NFPEX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IERR, ILEN, ISENDER, ITAG, ITAGR, J
+
+
+IF( NFPEL > 0.AND. MYPROC <= NSTREFP )THEN
+  ITAG=MTAGDISTGP+(KPARAM*NFPLEV+KLEVEL)*NSTREFP+MYPROC
+  IF( NSTREFP > 1 )THEN
+    CALL MPE_RECV(PRCV,NFPEL,MREALT,NPRCIDS(KRCV),ITAG,&
+     &0,0,0,ILEN,ISENDER,ITAGR,IERR)
+    IF( IERR < 0 ) CALL ABOR1(' IRCVEZON:ERROR IN MPE_RECV')
+  ELSE
+    ILEN=NFPEL
+    DO J=1,ILEN
+      PRCV(J)=PFLD(J)
+    ENDDO
+  ENDIF
+  IF( ILEN /= NFPEL )THEN
+    CALL ABOR1(' IRCVEZON: INVALID RECEIVE MESSAGE LENGTH')
+  ENDIF
+ENDIF
+
+RETURN
+END SUBROUTINE IRCVEZON

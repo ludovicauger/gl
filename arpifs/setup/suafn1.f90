@@ -53,6 +53,8 @@ USE YOMAFN
 !        R. El Khatib : 98-04-06 simplifications
 !        R. El Khatib : 98-04-06 Do not pack orography by default
 !        C. Fischer : 98-09-10 change name of passive scalars
+!        D. Giard   : 99-03-15 superficial frozen water
+!        J.M. Piriou: 99-04-19 Moon radiation.
 !     ------------------------------------------------------------------
 #endif
 
@@ -145,6 +147,7 @@ IF (LECMWF) THEN
   CNRDST ='INTSURFTEMPERATU' ; NBRDST =24
   CNSSW  ='SURFRESERV.EAU  ' ; NBSSW  =24
   CNDSW  ='PROFRESERV.EAU  ' ; NBDSW  =24
+  CNFSSW ='????????????????' ; NBFSSW =24
   CNFDSW ='????????????????' ; NBFDSW =24
   CNRDSW ='RELAPROP.RMAX.EA' ; NBRDSW =24
   CNCSSW ='SURFPROP.RMAX.EA' ; NBCSSW =24
@@ -338,6 +341,7 @@ ELSE
   CNRDST ='INTSURFTEMPERATU' ; NBRDST =24
   CNSSW  ='SURFRESERV.EAU  ' ; NBSSW  =24
   CNDSW  ='PROFRESERV.EAU  ' ; NBDSW  =24
+  CNFSSW ='SURFRESERV.GLACE' ; NBFSSW =24
   CNFDSW ='PROFRESERV.GLACE' ; NBFDSW =24
   CNRDSW ='RELAPROP.RMAX.EA' ; NBRDSW =24
   CNCSSW ='SURFPROP.RMAX.EA' ; NBCSSW =24
@@ -471,6 +475,7 @@ CNCSLH='SURFCHAL LATENTE'  ; NBCSLH=24
 CNCTSP='SURFPRESSION SOL'  ; NBCTSP=24
 CNCTCC='ATMONEBUL.TOTALE'  ; NBCTCC=24
 CNCBLD='SURFDISSIP SURF '  ; NBCBLD=24
+CNCSMR='SURFRAYT.LUNE.DE'  ; NBCSMR=24
 CNCSSR='SURFFLU.RAY.SOLA'  ; NBCSSR=24
 CNCSTR='SURFFLU.RAY.THER'  ; NBCSTR=24
 CNCTSR='SOMMFLU.RAY.SOLA'  ; NBCTSR=24

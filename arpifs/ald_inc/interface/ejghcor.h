@@ -1,5 +1,5 @@
 SUBROUTINE EJGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
-                  &KSPSTA,KSPEND,KNVALUE)
+                 &KSPSTA,KSPEND,KNVALUE)
 
 !**** *EJGHCOR*    - MULTIPLICATION OF NORMALISED BACKGROUND ERRORS
 !                   IN SPECTRAL SPACE,
@@ -13,7 +13,7 @@ SUBROUTINE EJGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
 !**   INTERFACE.
 !     ----------
 
-!        *CALL* *EJGHCOR(LDTOUQ.....)*
+!        *CALL* *EJGHCOR(...)*
 
 !        INPUT:
 !               LDTOUQ : .TRUE. The Q field may be modified
@@ -30,8 +30,10 @@ SUBROUTINE EJGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
 !     METHOD.
 !     -------
 
+
 !     EXTERNALS.
 !     ----------
+
 
 !     REFERENCE.
 !     ----------
@@ -41,21 +43,22 @@ SUBROUTINE EJGHCOR(LDTOUQ,PSPVOR,PSPDIV,PSPT,PSPQ,PSPSP,&
 !     AUTHOR.
 !     -------
 
-!        S. ISSARA      *CNRM/GMAP/EXT* (based on jghcor)
+!        S. ISSARA    *CNRM/GMAP/EXT*
 
 !     MODIFICATIONS.
 !     --------------
 
-!        ORIGINAL  97-05-09.
-!        Modified: 97-06-16  G.Gregoric phasing
-!        Modified: 98-05-04  M.Siroka : phasing with CY18T1
+!        ORIGINAL 97-05-09
+!        Modified: 97-11-12 A. Horanyi   phasing with ARPEGE
 !     ------------------------------------------------------------------
+
 #include "tsmbkind.h"
 
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX   ,NMSMAX
 USE YOMJG    , ONLY : LNOQ     ,LSTABAL  ,FGSCNM
 USE YOMMP    , ONLY : MYLEVS
 USE YEMLAP   , ONLY : MVALUE
+
 
 IMPLICIT NONE
 
@@ -64,7 +67,4 @@ LOGICAL,INTENT(IN) :: LDTOUQ
 INTEGER_M,INTENT(IN) :: KSPSTA,KSPEND,KNVALUE(:)
 REAL_B,INTENT(INOUT) :: PSPVOR(:,:),PSPDIV(:,:)
 REAL_B,INTENT(INOUT) :: PSPT(:,:),PSPQ(:,:),PSPSP(:)
-! === END OF INTERFACE BLOCK ===
 END SUBROUTINE EJGHCOR
-
-

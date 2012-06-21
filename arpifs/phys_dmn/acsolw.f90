@@ -1,0 +1,192 @@
+SUBROUTINE ACSOLW ( KIDIA,KFDIA,KLON,&
+!-----------------------------------------------------------------------
+! - INPUT  1D
+                    &PARG,PD2,PITM,PIVEG,PSAB,&
+! - INPUT  LOGIQUE
+                    &LDHMT,&
+! - OUTPUT 1D .
+                    &PWFC,PWPMX,PWSAT,PWSMX,PWWILT,&
+! - LOCK ARGUMENTS .
+                    &CDLOCK)
+
+
+!**** *ACSOLW  * - DETERMINATION DES CONTENUS EN EAU CARACTERISTIQUES DU SOL
+
+!     Sujet.
+!     ------
+
+!     - ROUTINE DE CALCUL INTERMEDIAIRE.
+!       DETERMINATION DES CONTENUS EN EAU CARACTERISTIQUES DU SOL.
+
+!    SUR MER      (PITM=0. , PIVEG=NTVMER    )
+!       wwilt=0.        wfc=1.        wsat=1.
+!    SUR BANQUISE (PITM=1. , PIVEG=NTVGLA*1.1) (MODE CLIMAT SEULEMENT)
+!       wwilt=0.        wfc=1.        wsat=1.
+!    SUR GLACIER  (PITM=1. , PIVEG=NTVGLA    )
+!       wwilt=f1(arg)   wfc=f2(arg)   wsat=wfc
+!    SUR TERRE    (PITM=1. , AUTRES PIVEG    )
+!       wwilt=f1(arg)   wfc=f2(arg)   wsat=f3(sab)
+
+!**   Interface.
+!     ----------
+!        *CALL* *ACSOLW*
+
+!-----------------------------------------------------------------------
+! WARNING: THE ENGLISH VERSION OF VARIABLES' NAMES IS TO BE READ IN THE
+!          "APLPAR" CODE.
+!-----------------------------------------------------------------------
+
+! -   ARGUMENTS D'ENTREE.
+!     -------------------
+
+! - NOM DES PARAMETRES DE DIMENSIONNEMENT DE LA PHYSIQUE.
+
+! KIDIA      : INDICE DE DEPART DES BOUCLES VECTORISEES SUR L'HORIZONT..
+! KFDIA      : INDICE DE FIN DES BOUCLES VECTORISEES SUR L'HORIZONTALE.
+! KLON       : DIMENSION HORIZONTALE DES TABLEAUX.
+
+! - NOM DES CLES LOGIQUES
+
+! LDHMT      : CALCULS REDUITS (POUR L'ANALYSE OU FULL-POS)
+!              SEULS LES TABLEAUX (*) SONT UTILISES/CALCULES EN E/S
+
+! - NOM DES VARIABLES DE LA PHYSIQUE (PAR ORDRE ALPHABETIQUE DANS CHAQUE
+!   CATEGORIE).
+
+! - 1D (GEOGRAPHIQUE) .
+
+! PARG (*)   : POURCENTAGE D'ARGILE DANS LA MAILLE.
+! PD2        : EPAISSEUR DU RESERVOIR PROFOND.
+! PITM (*)   : INDICE TERRE/MER.
+! PIVEG      : TYPE DE SURFACE (MER, BANQUISE OU GLACIER, TERRE).
+! PSAB       : POURCENTAGE DE SABLE DANS LA MAILLE.
+
+!-----------------------------------------------------------------------
+
+! -   ARGUMENTS DE SORTIE.
+!     --------------------
+
+! - NOM DES VARIABLES DE LA PHYSIQUE (PAR ORDRE ALPHABETIQUE DANS CHAQUE
+!   CATEGORIE).
+
+! - 1D (DIAGNOSTIQUE) .
+
+! PWFC   (*) : TENEUR EN EAU A LA CAPACITE AUX CHAMPS.
+! PWPMX      : TENEUR EN EAU MAXIMALE DU RESERVOIR PROFOND.
+! PWSAT      : TENEUR EN EAU A LA SATURATION
+! PWSMX      : TENEUR EN EAU MAXIMALE DU RESERVOIR DE SURFACE.
+! PWWILT (*) : TENEUR EN EAU CORRESPONDANT AU POINT DE FLETRISSEMENT.
+
+!-----------------------------------------------------------------------
+
+! -   ARGUMENTS IMPLICITES.
+!     ---------------------
+
+! COMMON/YOMPHY1/
+
+!-----------------------------------------------------------------------
+
+!     Externes.
+!     ---------
+
+!     Methode.
+!     --------
+
+!     Auteur.
+!     -------
+!        99-02, D. Giard, d'apres ACSOL
+
+!     Modifications.
+!     --------------
+!-----------------------------------------------------------------------
+
+#include "tsmbkind.h"
+
+USE YOMPHY1  , ONLY : EWFC     ,EWWILT   ,GCONV    ,GWFC     ,&
+            &GWWILT   ,G1WSAT   ,G2WSAT   ,RD1      ,NTVGLA
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFDIA
+INTEGER_M :: KIDIA
+INTEGER_M :: KLON
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDHMT
+
+
+
+CHARACTER*7 CDLOCK
+REAL_B :: PARG(KLON),PITM(KLON),PSAB(KLON),PIVEG(KLON),PD2(KLON)
+REAL_B :: PWWILT(KLON),PWFC(KLON),PWSAT(KLON),PWPMX(KLON),PWSMX(KLON)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLON
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZARG, ZEPS, ZSAB
+
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF(CDLOCK /= 'ACSOLW ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+
+ZEPS=1.E-1_JPRB
+
+!     ------------------------------------------------------------------
+!     I - CALCULS REDUITS DANS LE CAS LDHMT=.TRUE.
+!         ----------------------------------------
+!         REDUCED COMPUTATIONS IN CASE LDHMT=.T.
+!         --------------------------------------
+
+! ** WFC , WWILT **
+
+DO JLON=KIDIA,KFDIA
+  IF ( PITM(JLON) <= _HALF_ ) THEN
+    PWWILT(JLON) = _ZERO_
+    PWFC  (JLON) = _ONE_
+  ELSE
+    ZARG = MAX(ZEPS,PARG(JLON))
+    PWWILT(JLON) = GWWILT*(ZARG**EWWILT)
+    PWFC  (JLON) = GWFC*(ZARG**EWFC)
+  ENDIF
+ENDDO
+
+IF (LDHMT) RETURN
+
+!     ------------------------------------------------------------------
+!     II - CALCUL DES AUTRES CHAMPS
+!          ------------------------
+!          COMPUTING OTHER FIELDS
+!          ----------------------
+
+DO JLON=KIDIA,KFDIA
+
+! ** CAS DE LA BANQUISE EN MODE CLIMAT - SEA-ICE - (CLIMAT) **
+
+  IF ( NINT(10._JPRB*PIVEG(JLON)) == (10*NTVGLA+1) ) THEN
+    PWWILT(JLON) = _ZERO_
+    PWFC  (JLON) = _ONE_
+  ENDIF
+
+! ** WSAT **
+
+  IF ( PITM(JLON) <= _HALF_ .OR. NINT(PIVEG(JLON)) == NTVGLA ) THEN
+    PWSAT(JLON) = PWFC(JLON)
+  ELSE
+    ZSAB = MAX(ZEPS,PSAB(JLON))
+    PWSAT(JLON) = G1WSAT*ZSAB+G2WSAT
+  ENDIF
+
+! **  WSMX , WPMX **
+
+  PWPMX(JLON) = PWSAT(JLON)*PD2(JLON)*GCONV
+  PWSMX(JLON) = PWSAT(JLON)*RD1*GCONV
+
+ENDDO
+
+RETURN
+END SUBROUTINE ACSOLW

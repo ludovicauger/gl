@@ -6,15 +6,16 @@ SUBROUTINE CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,PGP,PGELAT,PGELAM,PGEMU)
 !****      Mod : E. Bazile 01/97 Soustraction du biais moyen de temperature
 !****                            et/ou d'humidite pour les increments utilises
 !****                            pour l'analyse de l'eau du sol
+!****      Mod : D. Giard  03/99 ACSOL -> ACSOLW
 !****-------------------------------------------------------------------
 !**  BUT : INITIALISE LES CHAMPS DE SURFACE PROGNOSTIQUES
 !**  ---
 !**  SEQUENCE D'APPEL :
-!**  ---------------- 
+!**  ----------------
 !**        CALL CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,PGP,PGELAT,PGELAM,PGEMU)
 
 !**  ARGUMENTS D'ENTREE :
-!**  ------------------ 
+!**  ------------------
 !**        - IMPLICITE - COMMONS  YOMDPHY YOMCST YOMPHY YOMPHY1
 !**                               QACLIM  QACTEX YOMDAG QACVEG
 !**                               PTRGPD  PTRGP0 .
@@ -36,11 +37,11 @@ SUBROUTINE CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,PGP,PGELAT,PGELAM,PGEMU)
 !**                     - YOMPHY - CLES DE LA PHYSIQUE.
 !**                     - YOMDAG - DATE, ECHEANCE ET TYPE DE L'EBAUCHE.
 !**                     - YOMPHY1- CONSTANTES PHYSIQUES DU SOL.
-!**                     - QACLIM - CLEF D'EXISTENCE DES CHAMPS CLIM.          
+!**                     - QACLIM - CLEF D'EXISTENCE DES CHAMPS CLIM.
 !**                     - QACTEX - CLES DE L'ANALYSE.
 !**                     - QACVEG - CONTROLE DE L'ANALYSE DE SURFACE AVEC ISBA.
 
-!**  EXTERNES : FCTVEG - ACSOL - TSL
+!**  EXTERNES : FCTVEG - ACSOLW - TSL
 !**  --------
 
 !**  ALGORITHME : - INITIALISE LA TEMPERATURE DE SURFACE.
@@ -54,7 +55,7 @@ SUBROUTINE CACSTS(KPROMA,KNBPT,KTASK,PT2INC,PH2INC,PGP,PGELAT,PGELAM,PGEMU)
 
 USE YOMDPHY  , ONLY : NGP      ,NCSS
 USE YOMCST   , ONLY : RPI      ,RTT
-USE YOMPHY   , ONLY : LSOLV    ,LSNV     ,LFGEL
+USE YOMPHY   , ONLY : LSOLV    ,LFGEL
 USE YOMPHY1  , ONLY : SODELX   ,GCONV    ,RD1      ,RTINER   ,&
             &WCRIN    ,WPMX     ,WSMX     ,NTVGLA
 USE YOMDAG   , ONLY : NECHGU
@@ -70,7 +71,7 @@ USE QACVEG   , ONLY : VGAT1    ,VGAT2    ,VGAT3    ,VGAH1    ,&
             &SIGT2MO  ,SIGH2MO  ,ANEBUL   ,NNEBUL   ,SNEIGT   ,&
             &NNEIGT   ,SNEIGW   ,NNEIGW   ,SCOEFT   ,SCOEFH   ,&
             &RCLIMTS  ,RCLIMTP  ,RCLIMWS  ,RCLIMWP  ,RCLIMN   ,&
-            &RCLIMV
+            &RCLIMV   ,SEVAP    ,SICE
 USE PTRGP0   , ONLY : MXTRP20  ,MTSLNU0  ,MQLINU0  ,MFSNNU0  ,&
             &MTRENU0  ,MWRENU0  ,MCANRI0
 USE PTRGPD   , ONLY : MVFZ0F   ,MVFITM   ,MVFVEG   ,MVVIVEG  ,&
@@ -92,20 +93,17 @@ REAL_B :: PGP (KPROMA,NGP), PGEMU(KNBPT)
 REAL_B :: PT2INC(KNBPT), PH2INC(KNBPT), PGELAM(KNBPT), PGELAT(KNBPT)
 REAL_B :: ZITS(KNBPT), ZITP(KNBPT), ZIWS(KNBPT), ZIWP(KNBPT)
 REAL_B :: ZIVEG(KPROMA), ZWFC(KPROMA), ZWWILT(KPROMA)
-REAL_B :: ZWSMX(KPROMA), ZWPMX(KPROMA), ZWPI(KPROMA)
-REAL_B :: ZC1(KPROMA), ZC2(KPROMA), ZC3(KPROMA)
-REAL_B :: ZCG(KPROMA), ZCN(KPROMA), ZCT(KPROMA), ZGZ0R(KPROMA)
-REAL_B :: ZNEIJG(KPROMA), ZNEIJV(KPROMA), ZRHON(KPROMA), ZWSEQ(KPROMA)
+REAL_B :: ZWSMX(KPROMA), ZWPMX(KPROMA), ZWPI(KPROMA), ZWSAT(KPROMA)
 
 !     LOCAL INTEGER SCALARS
 INTEGER_M :: IDJ, IH, JROF
 
 !     LOCAL LOGICAL SCALARS
-LOGICAL :: LLDHMT, LLLACW, LLSNV
+LOGICAL :: LLDHMT, LLLACW
 
 !     LOCAL REAL SCALARS
 REAL_B :: ZCLIM, ZCLIMCA, ZCOEF, ZCWPH, ZCWPT, ZCWSH,&
-          &ZCWST, ZDW, ZECHGU, ZEPEV, ZEPS, ZEPW, ZGEL, &
+          &ZCWST, ZDW, ZECHGU, ZEPS, ZEPW, ZEVAP, ZGEL, &
           &ZH2D, ZHEFF, ZHSA, ZHSP, ZLAISRS, ZMSN, ZNEIG, &
           &ZPDN, ZPDS, ZPDT, ZPRECIP, ZSNA, ZSNC, ZT2D, &
           &ZTEFF, ZTINER, ZTPC, ZTSC, ZV10M, ZVEG, ZWP, &
@@ -125,28 +123,24 @@ REAL_B :: ZCLIM, ZCLIMCA, ZCOEF, ZCWPH, ZCWPT, ZCWSH,&
 ZEPS   = 1.E-13_JPRB
 ZEPW   = 1.E-3_JPRB
 ZECHGU = REAL(NECHGU,JPRB) * 3600._JPRB
-!*    Seuil d'evaporation min. pour analyse de W (0.01 mm/jour)
-ZEPEV  = -0.01_JPRB / 86400._JPRB
+!*    Seuil d'evaporation min. pour analyse de W (SEVAP en mm/jour)
+ZEVAP  = -SEVAP / 86400._JPRB
 
 !*   1.2  Initialisation des variables intermediaires
 
 IF ( LSOLV ) THEN
   DO JROF = 1 , KNBPT
     ZIVEG(JROF) = ANINT(PGP(JROF,MVVIVEG))
-    ZWPI (JROF) = _ZERO_
+    IF (LFGEL) THEN
+      ZWPI(JROF) = PGP(JROF,MQLINU0+NCSS)
+    ELSE
+      ZWPI (JROF) = _ZERO_
+    ENDIF
   ENDDO
   LLDHMT = .FALSE.
-  LLSNV  = LSNV
-  LSNV   = .FALSE.
-  CALL ACSOL(1,KNBPT,KPROMA,&
-   &PGP(1,MVVARG),PGP(1,MVVD2),PGP(1,MVFZ0F),ZGZ0R,&
-   &PGP(1,MVFITM),ZIVEG,ZRHON,PGP(1,MVVSAB),&
-   &PGP(1,MFSNNU0),PGP(1,MTRENU0),PGP(1,MVFVEG),&
-   &PGP(1,MQLINU0),ZWPI,PGP(1,MWRENU0),&
-   &LLDHMT,&
-   &ZC1, ZC2, ZC3, ZCG, ZCN, ZCT, ZNEIJG, ZNEIJV,&
-   &ZWFC, ZWPMX, ZWSEQ, ZWSMX, ZWWILT,'ACSOL  ')
-  LSNV  = LLSNV
+  CALL ACSOLW(1,KNBPT,KPROMA,PGP(1,MVVARG),PGP(1,MVVD2),&
+   &PGP(1,MVFITM),ZIVEG,PGP(1,MVVSAB),LLDHMT,&
+   &ZWFC, ZWPMX, ZWSAT, ZWSMX, ZWWILT,'ACSOLW ')
 ENDIF
 
 !*   1.3  Diagnostics sur les champs du guess
@@ -172,6 +166,7 @@ DO JROF = 1 , KNBPT
   ZITP(JROF) = PGP(JROF,MTSLNU0)
   ZIWS(JROF) = PGP(JROF,MWRENU0)
   ZIWP(JROF) = PGP(JROF,MQLINU0)
+  ZWPI(JROF) = _ZERO_
   ZVEG       = PGP(JROF,MVFVEG)
   ZNEIG      = MAX(_ZERO_,PGP(JROF,MFSNNU0)/(PGP(JROF,MFSNNU0)+WCRIN))
   IH = 0
@@ -196,7 +191,8 @@ DO JROF = 1 , KNBPT
         LLLACW =      NINT(ZIVEG(JROF)) /= NTVGLA &
          &.AND. IH > 0.AND. IDJ >= MINDJ &
          &.AND. ZV10M < V10MX .AND. ZPRECIP <= SPRECIP &
-         &.AND. PGP(JROF,MXTRP20+5) < ZEPEV
+         &.AND. PGP(JROF,MXTRP20+5) < ZEVAP &
+         &.AND. ZWPI(JROF) <= SICE
       ELSE
         LLLACW = .TRUE.
       ENDIF
@@ -271,14 +267,14 @@ DO JROF = 1 , KNBPT
             ZPDS= (_ONE_- MIN(ZNEIG,SNEIGW)/SNEIGW)**NNEIGW
           ENDIF
 
-! calcul des increments bruts pour ws=Ws/ds/ro, wp=Wp/dp/ro 
+! calcul des increments bruts pour ws=Ws/ds/ro, wp=Wp/dp/ro
 ! coefficients finaux
           ZCWST = ZCWST * ZDW * ZZT * ZPDN * ZPDS
           ZCWSH = ZCWSH * ZDW * ZZH * ZPDN * ZPDS
           ZCWPT = ZCWPT * ZDW * ZZT * ZPDN * ZPDS
           ZCWPH = ZCWPH * ZDW * ZZH * ZPDN * ZPDS
 ! limitation eventuelle des increments de T2m et H2m
-! limitation de la valeur absolue des increments 
+! limitation de la valeur absolue des increments
           IF (SIGT2MO < _ZERO_) ZT2D=MAX(SIGT2MO,MIN(-SIGT2MO,ZT2D))
           IF (SIGH2MO < _ZERO_) ZH2D=MAX(SIGH2MO,MIN(-SIGH2MO,ZH2D))
 ! retrait du biais moyen
@@ -439,7 +435,6 @@ DO JROF = 1 , KNBPT
     ZCLIMCA = RCLIMWP * ZCLIM
     ZCLIMCA = ZCLIMCA* ZVEG + MIN(_ONE_,RCLIMV*ZCLIMCA)* (_ONE_-ZVEG)
     IF ( LSOLV .AND. LFGEL ) THEN
-      ZWPI(JROF) = PGP(JROF,MQLINU0+NCSS)
       ZWP = PGP(JROF,MQLINU0)
       ZGEL = ZWPI(JROF) / MAX(ZWP+ZWPI(JROF),ZEPS)
       ZWPC = ZWPC * (_ONE_ - MAX(_ZERO_,MIN(_ONE_,ZGEL)))

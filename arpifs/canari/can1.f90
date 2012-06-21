@@ -29,8 +29,9 @@ SUBROUTINE CAN1
 !    - SPNORM : impression des normes des champs spectraux
 !    - ABOR1  : arret si erreur d'execution
 
-!  COMMON utilises : YOMCT0 - YOMCT3 - YOMLUN
-!  ---------------        
+!  COMMON utilises : YOMCT0 - YOMCT3 - YOMLUN - YOMCMA - YOMMP - YOMMPI -
+!  ---------------   YOMTAG - YOMDAG
+
 !  Algorithme :  - controle de la configuration
 !  ----------    - initialisation des COMMON et autres variables
 !                - chargement des observations
@@ -41,17 +42,23 @@ SUBROUTINE CAN1
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LMESSP
+USE YOMCT0   , ONLY : NCONF    ,LELAM    ,LMESSP   ,NPROC
 USE YOMCT3   , ONLY : NSTEP    ,NSPLI
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCMA   , ONLY : LECFIO
+USE YOMMP    , ONLY : NSTRIN   ,MYPROC   ,NPRCIDS
+USE YOMMPI   , ONLY : MINTET
+USE YOMTAG   , ONLY : MTAGGLOBSI
+USE YOMDAG
 
 
 IMPLICIT NONE
 
 
+INTEGER_M :: IBUFR(4), IBUFS(4)
+
 !     LOCAL INTEGER SCALARS
-INTEGER_M :: IKFILE
+INTEGER_M :: IERR, IKFILE, ILREC, IRECVID, ITAG, JP
 
 
 !-----------------------------------------------------------------------
@@ -114,6 +121,28 @@ IF ( LMESSP .AND. LECFIO ) CALL CAEXCO
 !         ---------------------------
 
 CALL CASINO
+
+! Mise a jour common YOMDAG selon nb de processeurs de lecture
+IF (NSTRIN < NPROC) THEN
+  IF (MYPROC == 1) THEN
+    IBUFR(1)=NDATGU
+    IBUFR(2)=NRESGU
+    IBUFR(3)=NECHGU
+    IBUFR(4)=NTYPGU
+    DO JP = NSTRIN+1,NPROC
+      ITAG=MTAGGLOBSI+JP
+      CALL MPE_SEND(IBUFR,4,MINTET,NPRCIDS(JP),ITAG,0,0,0,IERR)
+    ENDDO
+  ENDIF
+  IF (MYPROC > NSTRIN) THEN
+    ITAG=MTAGGLOBSI+MYPROC
+    CALL MPE_RECV(IBUFS,4,MINTET,NPRCIDS(1),ITAG,0,0,0,ILREC,IRECVID,ITAG,IERR)
+    NDATGU=IBUFS(1)
+    NRESGU=IBUFS(2)
+    NECHGU=IBUFS(3)
+    NTYPGU=IBUFS(4)
+  ENDIF
+ENDIF
 
 !--------------------------------------------------------------------
 !  - 8 -  LANCEMENT DE L'ANALYSE

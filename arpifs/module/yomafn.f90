@@ -124,7 +124,8 @@ CHARACTER*16 CNDST   ; INTEGER :: NBDST   !Deep soil temperature
 CHARACTER*16 CNRDST  ; INTEGER :: NBRDST  !INTERPOLATED surface temperature
 CHARACTER*16 CNSSW   ; INTEGER :: NBSSW   !Surface soil wetness
 CHARACTER*16 CNDSW   ; INTEGER :: NBDSW   !Deep soil wetness
-CHARACTER*16 CNFDSW  ; INTEGER :: NBFDSW  !Relaxation deep soil wetness
+CHARACTER*16 CNFSSW  ; INTEGER :: NBFSSW  !Frozen superficial soil wetness
+CHARACTER*16 CNFDSW  ; INTEGER :: NBFDSW  !Frozen deep soil wetness
 CHARACTER*16 CNRDSW  ; INTEGER :: NBRDSW  !Climatological relative surface soil wetness
 CHARACTER*16 CNCSSW  ; INTEGER :: NBCSSW  !Climatological relative deep soil wetness
 CHARACTER*16 CNCDSW  ; INTEGER :: NBCDSW  !Snow depth
@@ -259,6 +260,7 @@ CHARACTER*16 CNCSLH  ; INTEGER :: NBCSLH  !Surface Latent Heat Flux
 CHARACTER*16 CNCTSP  ; INTEGER :: NBCTSP  !Tendency of Surface pressure
 CHARACTER*16 CNCTCC  ; INTEGER :: NBCTCC  !Total Cloud cover
 CHARACTER*16 CNCBLD  ; INTEGER :: NBCBLD  !Boundary Layer Dissipation
+CHARACTER*16 CNCSMR  ; INTEGER :: NBCSMR  !Surface downward moon radiation
 CHARACTER*16 CNCSSR  ; INTEGER :: NBCSSR  !Surface solar radiation
 CHARACTER*16 CNCSTR  ; INTEGER :: NBCSTR  !Surface Thermal radiation
 CHARACTER*16 CNCTSR  ; INTEGER :: NBCTSR  !Top Solar radiation

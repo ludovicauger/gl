@@ -74,6 +74,7 @@ USE YOMARG   , ONLY : NARGS    ,UGEMU    ,UBETA    ,USTRET
 !        Modified : 98-07-07  R. El Khatib (Move computation of NFPD1 to SUFPG)
 !        Modified : 98-10-01  R. El Khatib (Move computation of NFPSIZEG to SUFPG1)
 !        Modified : 98-10-01  R. El Khatib (Remove NFPGP)
+!        Modified : 98-11-27 P. Le Moigne (bug correction)
 !        Modified : 99-01-14  R. El Khatib (Remove tests out of object)
 !     ------------------------------------------------------------------
 #endif
@@ -440,6 +441,20 @@ ELSE
       RLATS(J)=19.20_JPRB
       RLONW(J)=-19.80_JPRB
       RLONE(J)=5.85_JPRB
+    ELSEIF (CFPDOM(J) == 'OCINDIEN15') THEN
+      NLAT(J)=67
+      NLON(J)=89
+      RLATN(J)=33._JPRB
+      RLATS(J)=-66._JPRB
+      RLONW(J)=_ZERO_
+      RLONE(J)=132._JPRB
+    ELSEIF (CFPDOM(J) == 'REUNION05') THEN
+      NLAT(J)=61
+      NLON(J)=141
+      RLATN(J)=-5._JPRB
+      RLATS(J)=-35._JPRB
+      RLONW(J)=30._JPRB
+      RLONE(J)=100._JPRB
     ELSE
       IF (LELAM) THEN
         IF (NDOMFP == 0) THEN
@@ -580,13 +595,13 @@ DO J=1, NFPDOM
      &'' OUT OF [-90.,90.]'')') J, RLATS(J)
     WRITE(NULERR,*) CL
   ENDIF
-  IF ((RLONW(J) < (-360._JPRB-ZEPS)).OR.(RLONW(J) > (360._JPRB+ZEPS))) THEN
+  IF ((RLONW(J) < (-360._JPRB-ZEPS)).OR.(RLONW(J) > (360._JPRB+ZEPS)))THEN
     IERR=IERR+1
     WRITE(UNIT=CL,FMT='('' RLONW('',I2,'') = '',F6.1,&
      &'' OUT OF [-360.,360.]'')') J, RLONW(J)
     WRITE(NULERR,*) CL
   ENDIF
-  IF ((RLONE(J) < (-360._JPRB-ZEPS)).OR.(RLONE(J) > (360._JPRB+ZEPS))) THEN
+  IF ((RLONE(J) < (-360._JPRB-ZEPS)).OR.(RLONE(J) > (360._JPRB+ZEPS)))THEN
     IERR=IERR+1
     WRITE(UNIT=CL,FMT='('' RLONE('',I2,'') = '',F6.1,&
      &'' OUT OF [-360.,360.]'')') J, RLONE(J)

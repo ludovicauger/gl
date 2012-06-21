@@ -1,12 +1,14 @@
-      SUBROUTINE STEPOAD(CDCONF)
+SUBROUTINE STEPOAD(CDCONF)
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-      USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LCRAYPVP ,
-     &            LOPDIS   ,LOBS     ,LOBSREF  ,LMESSP   ,LELAM
-      USE YOMCT3   , ONLY : NSTEP
-      USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LCRAYPVP ,&
+            &LOPDIS   ,LOBS     ,LOBSREF  ,LMESSP   ,LELAM
+USE YOMCT3   , ONLY : NSTEP
+USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 
 #ifdef DOC
 
@@ -70,15 +72,24 @@
 !        Modified : 98-06-09 P. LeMoigne  - Phasing with CY19 of Arpege/Ifs
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
 
-      INTERFACE
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IJUM
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCT, ZJUM, ZVT, ZWT
+
+
+INTERFACE
 #include "user_clock.h"
-      END INTERFACE
+END INTERFACE
 
-      CHARACTER*9 CDCONF
-      CHARACTER*65 CLDAYF
-      CHARACTER*8 CLINFO
+CHARACTER*9 CDCONF
+CHARACTER*65 CLDAYF
+CHARACTER*8 CLINFO
 
 !     ------------------------------------------------------------------
 
@@ -86,97 +97,97 @@
 !              ----------------------
 
 
-      CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
-      ZCT=ZCT-RSTART
-      ZVT=ZVT-RVSTART
-      ZWT=ZWT-RTIMEF
-      RSTART=RSTART+ZCT
-      RVSTART=RVSTART+ZVT
-      RTIMEF=RTIMEF+ZWT
-      IF(NCONF/100.NE.3)THEN
-        ZJUM=10.**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1))))+1)
-        IJUM=NINT(MAX(ZJUM/100.,1.))
-        IF(NSTEP-NSTART.LE.10.OR.MOD(NSTEP,IJUM).EQ.0)THEN
-          IF(LCRAYPVP) THEN
-            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9,4F8.3)')
-     &       NSTEP,CDCONF,ZVT,ZCT,ZWT,ZCT/ZWT
-          ELSE
-            WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9,3F8.3)')
-     &       NSTEP,CDCONF,ZVT,ZCT,ZWT
-          ENDIF
-        ENDIF
-      ENDIF
+CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
+ZCT=ZCT-RSTART
+ZVT=ZVT-RVSTART
+ZWT=ZWT-RTIMEF
+RSTART=RSTART+ZCT
+RVSTART=RVSTART+ZVT
+RTIMEF=RTIMEF+ZWT
+IF(NCONF/100 /= 3)THEN
+  ZJUM=10._JPRB**(INT(LOG10(REAL(MAX(NSTOP-NSTART,1),JPRB)))+1)
+  IJUM=NINT(MAX(ZJUM/100._JPRB,_ONE_))
+  IF(NSTEP-NSTART <= 10.OR.MOD(NSTEP,IJUM) == 0)THEN
+    IF(LCRAYPVP) THEN
+      WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9,4F8.3)')&
+       &NSTEP,CDCONF,ZVT,ZCT,ZWT,ZCT/ZWT
+    ELSE
+      WRITE(NULOUT,'('' NSTEP ='',I6,'' STEPOAD '',A9,3F8.3)')&
+       &NSTEP,CDCONF,ZVT,ZCT,ZWT
+    ENDIF
+  ENDIF
+ENDIF
 
-      IF (LOPDIS) THEN
-        CALL OPDIS(CDCONF,'STEPOAD ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
-      ENDIF
+IF (LOPDIS) THEN
+  CALL OPDIS(CDCONF,'STEPOAD ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       1.    WRITES TRAJECTORY.
 !              ------------------
 
-      IF(CDCONF(1:1).NE.'0')THEN
-        CALL IOPACK(CDCONF(1:1))
-      ENDIF
+IF(CDCONF(1:1) /= '0')THEN
+  CALL IOPACK(CDCONF(1:1))
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       9.    SPECTRAL COMPUTATIONS.
 !              ----------------------
 
-      IF(CDCONF(9:9).NE.'0')THEN
-        IF (.NOT.LELAM) THEN
-          CALL SPCHAD(CDCONF(9:9))
-        ELSE
-          CALL ESPCHAD(CDCONF(9:9))
-        ENDIF
-      ENDIF
+IF(CDCONF(9:9) /= '0')THEN
+  IF (.NOT.LELAM) THEN
+    CALL SPCHAD(CDCONF(9:9))
+  ELSE
+    CALL ESPCHAD(CDCONF(9:9))
+  ENDIF
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       8.    DIRECT LEGENDRE TRANSFORMS.
 !              ---------------------------
 
-      IF(CDCONF(8:8).NE.'0')THEN
-        IF (.NOT.LELAM) THEN
-          CALL LTDIRHAD(CDCONF(8:8))
-        ELSE
-          CALL ELDIRHAD(CDCONF(8:8))
-        ENDIF
-      ENDIF
+IF(CDCONF(8:8) /= '0')THEN
+  IF (.NOT.LELAM) THEN
+    CALL LTDIRHAD(CDCONF(8:8))
+  ELSE
+    CALL ELDIRHAD(CDCONF(8:8))
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       4.    JO COMPUTATION
 !              --------------
-      IF(LOBS.AND.CDCONF(6:6).EQ.'V'.AND.L131TL.AND.LOBSTL
-     &       .AND..NOT.LOBSREF.AND.LMESSP) THEN
-        IF(.NOT.LMESSP) THEN
-          CALL OBSVAD
-        ENDIF
-      ENDIF
+IF(LOBS.AND.CDCONF(6:6) == 'V'.AND.L131TL.AND.LOBSTL &
+       &.AND..NOT.LOBSREF.AND.LMESSP) THEN
+  IF(.NOT.LMESSP) THEN
+    CALL OBSVAD
+  ENDIF
+ENDIF
 !     ------------------------------------------------------------------
 
 !*       3.   FOURIER TRANSFORMS  AND GRIDPOINT COMPUTATIONS.
 !             -----------------------------------------------
 
-      IF(CDCONF(3:7).NE.'00000') THEN
-        CALL SCAN2HAD(CDCONF)
-      ENDIF
+IF(CDCONF(3:7) /= '00000') THEN
+  CALL SCAN2HAD(CDCONF)
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       2.    INVERSE LEGENDRE TRANSFORMS.
 !              ----------------------------
 
-      IF(CDCONF(2:2).NE.'0')THEN
-        IF (.NOT.LELAM) THEN
-          CALL LTINVHAD(CDCONF(2:2))
-        ELSE
-          CALL ELINVHAD(CDCONF(2:2))
-        ENDIF
-      ENDIF
+IF(CDCONF(2:2) /= '0')THEN
+  IF (.NOT.LELAM) THEN
+    CALL LTINVHAD(CDCONF(2:2))
+  ELSE
+    CALL ELINVHAD(CDCONF(2:2))
+  ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE STEPOAD
+RETURN
+END SUBROUTINE STEPOAD

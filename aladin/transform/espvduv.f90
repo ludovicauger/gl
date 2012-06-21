@@ -1,4 +1,4 @@
-      SUBROUTINE ESPVDUV(CDCONF,KFLSUR,KFLEV,PVOR,PDIV,PU,PV)
+SUBROUTINE ESPVDUV(CDCONF,KFLSUR,KFLEV,PVOR,PDIV,PU,PV)
 
 !**** *ESPVDUV* - Calculation of u and v from vor and div in spectral space
 
@@ -51,27 +51,43 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NFLEV    ,NSPEC2   ,NLEI2    ,NUMP
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YOMLAP   , ONLY : MYMS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NFLEV    ,NSPEC2   ,NLEI2    ,NUMP
+USE YEMDIM   , ONLY : NDGLSUR
+USE YOMLAP   , ONLY : MYMS
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KFLSUR
 
 
 
-      REAL PVOR(KFLSUR,NSPEC2)
-      REAL PDIV(KFLSUR,NSPEC2)
-      REAL PU  (KFLSUR,NSPEC2)
-      REAL PV  (KFLSUR,NSPEC2)
 
-      REAL ZFFT(NDGLSUR,NLEI2)
 
-      CHARACTER*1 CDCONF
+REAL_B :: PVOR(KFLSUR,NSPEC2)
+REAL_B :: PDIV(KFLSUR,NSPEC2)
+REAL_B :: PU  (KFLSUR,NSPEC2)
+REAL_B :: PV  (KFLSUR,NSPEC2)
 
-      INTERFACE
+CHARACTER*1 CDCONF
+
+
+! === END OF INTERFACE BLOCK ===
+REAL_B :: ZFFT(NDGLSUR,NLEI2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDIV, IFLEV, IFLSUR, IM, IU, IV, IVOR, JMLOC
+
+
+INTERFACE
 #include "eprfi1b.h"
 #include "eupdspb.h"
-      END INTERFACE
+END INTERFACE
 
 !     ------------------------------------------------------------------
 
@@ -81,7 +97,7 @@
 
 !*       2.     SET TO ZERO THE LOCAL ARRAYS
 !              -----------------------------
-      ZFFT=0
+ZFFT=0
 
 !     ------------------------------------------------------------------
 
@@ -89,20 +105,20 @@
 
 !PLM  boucle sur M comme espuvvd.F, a voir
 
-      IFLSUR=KFLSUR
-      IFLEV=KFLEV
-      IVOR=1
-      IDIV=2*KFLEV+1
+IFLSUR=KFLSUR
+IFLEV=KFLEV
+IVOR=1
+IDIV=2*KFLEV+1
 
-      DO JMLOC=1,NUMP
-        IM=MYMS(JMLOC)
+DO JMLOC=1,NUMP
+  IM=MYMS(JMLOC)
 
-        ZFFT(1:NDGLSUR,1:NLEI2)=0.0
+  ZFFT(1:NDGLSUR,1:NLEI2)=_ZERO_
 
-        CALL EPRFI1B(IM,ZFFT(1,IVOR),PVOR,1,IFLEV)
-        CALL EPRFI1B(IM,ZFFT(1,IDIV),PDIV,1,IFLEV)
+  CALL EPRFI1B(IM,ZFFT(1,IVOR),PVOR,1,IFLEV)
+  CALL EPRFI1B(IM,ZFFT(1,IDIV),PDIV,1,IFLEV)
 
-        CALL ELSPC1(CDCONF,IM,ZFFT)
+  CALL ELSPC1(CDCONF,IM,ZFFT)
 
 !     ------------------------------------------------------------------
 
@@ -110,13 +126,13 @@
 !              --------------------------------
 
 
-        IU=4*NFLEV+1
-        IV=6*NFLEV+1
-        CALL EUPDSPB(IM,1,IFLEV,ZFFT(1,IU),PU)
-        CALL EUPDSPB(IM,1,IFLEV,ZFFT(1,IV),PV)
+  IU=4*NFLEV+1
+  IV=6*NFLEV+1
+  CALL EUPDSPB(IM,1,IFLEV,ZFFT(1,IU),PU)
+  CALL EUPDSPB(IM,1,IFLEV,ZFFT(1,IV),PV)
 
-      ENDDO
+ENDDO
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPVDUV
+RETURN
+END SUBROUTINE ESPVDUV

@@ -1,4 +1,4 @@
-      SUBROUTINE EPRFIB0(KFLEV,KM,PREEL,PFFT,KSTAGP)
+SUBROUTINE EPRFIB0(KFLEV,KM,PREEL,PFFT,KSTAGP)
 
 !**** *EPRFIB0* - Interface between gridpoint array and the temporary
 !                     working array of the meridional FFT
@@ -42,13 +42,28 @@
 !        Original : 92-02-06
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG
-      USE YOMGEM   , ONLY : NBDYSZG
-      USE YEMDIM   , ONLY : NDGLSUR
+#include "tsmbkind.h"
 
-      REAL PREEL(NBDYSZG,KFLEV)
-      REAL PFFT(NDGLSUR,2*KFLEV)
-      INTEGER KM, KSTAGP(NDGSAG:NDGENG)
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG
+USE YOMGEM   , ONLY : NBDYSZG
+USE YEMDIM   , ONLY : NDGLSUR
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+
+REAL_B :: PREEL(NBDYSZG,KFLEV)
+REAL_B :: PFFT(NDGLSUR,2*KFLEV)
+INTEGER_M :: KM, KSTAGP(NDGSAG:NDGENG)
+
+! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JF, JGL, JLEV
+
 
 !     ------------------------------------------------------------------
 
@@ -56,15 +71,15 @@
 !              ------------------------------------------------
 
 
-      DO JLEV  =1,KFLEV
-        JF=2*(JLEV-1)+1
-        DO JGL   =1,NDGLG
-          PFFT(JGL,JF)=PREEL(1+2*KM+KSTAGP(JGL),JLEV)
-          PFFT(JGL,JF+1)=PREEL(2+2*KM+KSTAGP(JGL),JLEV)
-        ENDDO
-      ENDDO
+DO JLEV  =1,KFLEV
+  JF=2*(JLEV-1)+1
+  DO JGL   =1,NDGLG
+    PFFT(JGL,JF)=PREEL(1+2*KM+KSTAGP(JGL),JLEV)
+    PFFT(JGL,JF+1)=PREEL(2+2*KM+KSTAGP(JGL),JLEV)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EPRFIB0
+RETURN
+END SUBROUTINE EPRFIB0

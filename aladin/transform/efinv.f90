@@ -1,4 +1,4 @@
-      SUBROUTINE EFINV(KM,KFC,PWORK,KWORK,PFFT)
+SUBROUTINE EFINV(KM,KFC,PWORK,KWORK,PFFT)
 
 !**** *EFINV* - Inverse Fourier transform
 
@@ -47,15 +47,26 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NDGLG
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YEMFFT   , ONLY : TRIGSE   ,NFAXE
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGLG
+USE YEMDIM   , ONLY : NDGLSUR
+USE YEMFFT   , ONLY : TRIGSE   ,NFAXE
 
 
-      REAL PWORK(KWORK)
-      REAL PFFT(NDGLSUR,KFC)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFC
+INTEGER_M :: KM
+INTEGER_M :: KWORK
+
+
+
+
+REAL_B :: PWORK(KWORK)
+REAL_B :: PFFT(NDGLSUR,KFC)
 
 !     ------------------------------------------------------------------
 
@@ -63,9 +74,9 @@
 !      -------------
 
 
-      CALL FFT99(PFFT,PWORK,TRIGSE,NFAXE,1,NDGLSUR,NDGLG,KFC,1)
+CALL FFT99(PFFT,PWORK,TRIGSE,NFAXE,1,NDGLSUR,NDGLG,KFC,1)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EFINV
+RETURN
+END SUBROUTINE EFINV

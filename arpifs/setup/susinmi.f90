@@ -10,7 +10,7 @@ USE YOMCT0   , ONLY : LSIDG
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,&
             &SITLAH   ,SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,&
             &SIMI     ,SIVP     ,NORMV    ,REFGEO   ,SIPR     ,&
-            &SITR     ,SITIME   ,VNORM
+            &SITR     ,SITIME   ,VNORM    ,RWTORO   ,VCFLTORO
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMNMIA  , ONLY : LCONMO
 

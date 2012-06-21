@@ -1,16 +1,17 @@
-      SUBROUTINE INCFPEZO(PFIELDE,PFIELDEG,KFLDSL,
-     &   KNUMFL)
-      USE YOMCT0 ,  ONLY : NPROC, LMESSP
-      USE YOMFPD ,  ONLY : NLON, NLAT, NFPLUX, NFPGUX
-      USE YOMFPEZO, ONLY : NFPEL, NFPEG, NFPROMEL, NSTREFP, NFPEX
+SUBROUTINE INCFPEZO(PFIELDE,PFIELDEG,KFLDSL,KNUMFL)
+#include "tsmbkind.h"
+
+USE YOMCT0 ,  ONLY : NPROC, LMESSP
+USE YOMFPD ,  ONLY : NLON, NLAT, NFPLUX, NFPGUX
+USE YOMFPEZO, ONLY : NFPEL, NFPEG, NFPROMEL, NSTREFP, NFPEX
 #ifdef DOC
-!**** *INCFPEZO* -  copy ezone arrays from 
+!**** *INCFPEZO* -  copy ezone arrays from
 !       c+i+e arrays  (used only by DM version)
 
 !        EXPLICIT ARGUMENTS
 !        ------------------
-! PFIELDEG: local according to gridpoints, global according to fields 
-! PFIELDE:  opposite of PFIELDEG 
+! PFIELDEG: local according to gridpoints, global according to fields
+! PFIELDE:  opposite of PFIELDEG
 ! KFLDSL: Number of local fields
 ! KNUMFL: real number of fields in buffer/workfile
 !     METHOD.
@@ -30,30 +31,43 @@
 
 #endif
 
-    
-      IMPLICIT LOGICAL(L)
-      REAL PFIELDE(NFPEG,KFLDSL)
-      REAL PFIELDEG(NFPEL,KNUMFL)
-            
-      INTEGER IFPRGPNUM(NPROC) 
-      INTEGER,ALLOCATABLE :: IFPRGPIND(:,:)      
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLDSL
+INTEGER_M :: KNUMFL
+
+
+REAL_B :: PFIELDE(NFPEG,KFLDSL)
+REAL_B :: PFIELDEG(NFPEL,KNUMFL)
+
+INTEGER_M :: IFPRGPNUM(NPROC)
+INTEGER_M,ALLOCATABLE :: IFPRGPIND(:,:)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFPEL, IMOD, ISUM, J, JPROC
+
 ! Go from field-by-field distribution to point-by-point distribution
-               IFPEL=NFPEG/NSTREFP
-               IMOD=MOD(NFPEG,NSTREFP)
-               ISUM=0
-               IFPRGPNUM(:)=0
-               ALLOCATE(IFPRGPIND(NFPEX,NPROC))
-               IFPRGPIND(:,:)=-999
-               DO JPROC=1,NSTREFP
-                IFPRGPNUM(JPROC)=IFPEL+MIN(1,IMOD/JPROC)
-                DO J=1,IFPRGPNUM(JPROC)
-                 IFPRGPIND(J,JPROC)=ISUM+J
-                ENDDO
-                ISUM=ISUM+IFPEL+MIN(1,IMOD/JPROC)
-               ENDDO
-               CALL DISGRIDFP(PFIELDE,PFIELDEG,KNUMFL,
-     &         NFPEG,NFPEL,NFPEX,IFPRGPIND,IFPRGPNUM,KFLDSL,NSTREFP)
-               DEALLOCATE(IFPRGPIND)
-      RETURN
-      END                            
-      
+IFPEL=NFPEG/NSTREFP
+IMOD=MOD(NFPEG,NSTREFP)
+ISUM=0
+IFPRGPNUM(:)=0
+ALLOCATE(IFPRGPIND(NFPEX,NPROC))
+IFPRGPIND(:,:)=-999
+DO JPROC=1,NSTREFP
+  IFPRGPNUM(JPROC)=IFPEL+MIN(1,IMOD/JPROC)
+  DO J=1,IFPRGPNUM(JPROC)
+    IFPRGPIND(J,JPROC)=ISUM+J
+  ENDDO
+  ISUM=ISUM+IFPEL+MIN(1,IMOD/JPROC)
+ENDDO
+CALL DISGRIDFP(PFIELDE,PFIELDEG,KNUMFL,&
+         &NFPEG,NFPEL,NFPEX,IFPRGPIND,IFPRGPNUM,KFLDSL,NSTREFP)
+DEALLOCATE(IFPRGPIND)
+RETURN
+END SUBROUTINE INCFPEZO
+
+

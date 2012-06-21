@@ -70,7 +70,7 @@ USE YOMMCC   , ONLY : N923     ,LMCC01   ,LMCC02   ,LMCC03   ,&
             &LMCC17   ,LMCC18   ,LMCC19   ,LMCC20   ,LN923
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LGWDC    ,LNEBCO   ,&
             &LNEBN    ,LNEBT    ,LOZONE   ,LRAYFM   ,LRAYFM15 ,&
-            &LSNV     ,LSOLV    ,LFGEL    ,LNEBR
+            &LSNV     ,LSOLV    ,LFGEL    ,LNEBR    ,LFGELS
 USE YOMPHYDS , ONLY : JPVOC    ,JPVSO    ,JPVEG    ,JPVSC    ,&
             &JPVSG    ,JPVRS    ,JPVXP    ,JPCOC    ,JPCSV    ,&
             &JPCSN    ,JPCXP    ,JPVSF    ,JPVCLIP  ,JPVDIAG  ,&
@@ -109,7 +109,6 @@ USE YOPHLC   , ONLY : LSPHLC
 !        Explicit arguments :
 !        --------------------
 
-
 !        Implicit arguments :
 !        --------------------
 !           Common YOMDIM
@@ -124,6 +123,7 @@ USE YOPHLC   , ONLY : LSPHLC
 !        SUDIMO - DIMENSIONS OF OBS. RELATED ARRAYS
 !        SUDIMG - DIMENSIONS OF JG. RELATED ARRAYS
 !        SUFPDIM- DIMENSIONS OF Full-POS RELATED ARRAYS
+
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -178,14 +178,14 @@ USE YOPHLC   , ONLY : LSPHLC
 !      Modified by R. EL Khatib : 94-03-03 More Full-POS implementation
 !      Modified by C. Temperton  :94-05-18 Spectral RT option
 !      Modified by M. Hamrud    : 94-04-09 Upper air gridpoint fields
-!      Modified by J. N Thepaut : 94-07-14 number of surf fields for TL 
+!      Modified by J. N Thepaut : 94-07-14 number of surf fields for TL
 !                                 incremental.
 !      Modified by R. EL Khatib : 94-11-10 Non-hydrostatic dynamics
-!      Modified by M. Tolstykh  : 94-08-31 CUD interpolation in 
+!      Modified by M. Tolstykh  : 94-08-31 CUD interpolation in
 !                                 semi-Lag scheme
 !      Modified by Ph. Dandin   : 94-11-17 FMR scheme with MF physics
 !      Modified by C. Temperton : 95-02-06 Two-time-level scheme
-!      Modified by G. Radnoti   : 95-01-23 NDGSUR for ALADIN full-pos 
+!      Modified by G. Radnoti   : 95-01-23 NDGSUR for ALADIN full-pos
 !                                 as well
 !      Modified by M. Deque     : 95-04-26 ice coupler
 !      Modified by K. Yessad    : 95-05-05 Add new variable NOSIHEG.
@@ -199,23 +199,23 @@ USE YOPHLC   , ONLY : LSPHLC
 !        - rewritting according to F90 norms.
 !      Modified by R. EL Khatib : 95-11-16 Fullpos LFPART2 without command line
 !      Modified by M. Deque     : 95-11-27 2nd call to APLPAR (NPROMB)
-!      Modified by N. Wedi      : 95-12-10 FULL_POS in LECMWF mode 
-!      Modified L. Isaksen      : 96-02-20 Remove NFLSURL,NFLSURG 
+!      Modified by N. Wedi      : 95-12-10 FULL_POS in LECMWF mode
+!      Modified L. Isaksen      : 96-02-20 Remove NFLSURL,NFLSURG
 !                                          Introduce NFLEVLMX
 !      Modified by A. Untch     : 96-03 grid-point prognostic ozone (EC)
 !      Modified by C. Temperton : 96-10-23 Check semi-Lag is being used
 !                                          on linear grid
-!      Modified by F. Rabier    : 96-10 dimensioning for conf 801 
+!      Modified by F. Rabier    : 96-10 dimensioning for conf 801
 !      Modified by K. YESSAD    : 96-04-03 NDGSUR=5 instead of 6 for CUD5.
 !      Modified by R. EL Khatib : 96-05-13 NDLSUR/NDSUR1 for "under-linear" grid
 !      Modified by T. Lagarde   : 96-06-01 2nd call to APLPAR (NPROMC)
 !      Modified by M. Deque     : 96-07-01 Nudging (NVCLIU)
-!      Modified by R. EL Khatib : 96-07-30 NFGPNH : number of gridpoint NH 
+!      Modified by R. EL Khatib : 96-07-30 NFGPNH : number of gridpoint NH
 !        fields moved from aladin to Arpege/Ifs
-!      Modified by J.M. Piriou  : 97-02-28 initialization of NVCLIN in case of 
+!      Modified by J.M. Piriou  : 97-02-28 initialization of NVCLIN in case of
 !                                 LNEBN
 !      Modified OCT 1996 by K. YESSAD: removal of variable uncentering.
-!      Modified MAY 1997 by M. DEQUE : frozen FMR                      
+!      Modified MAY 1997 by M. DEQUE : frozen FMR
 !      Modified by M. Janiskova : 95-12-12 set physics dimensioning for
 !                                 simpl.phys.par.
 !      Modified SEPT 1996 by K. YESSAD:
@@ -223,7 +223,7 @@ USE YOPHLC   , ONLY : LSPHLC
 !      Modified by G. Hello : 97-08 dimensioning for conf 801 MF.
 !      Modified by J. Bidlot    : 97-06-12 implement wave fields
 !      Modified by E.Andersson  : 97-11-17 Flexible GOM arrays.
-!      Modified by E.Holm       : 98-01-08 Include spectral ozone switch 
+!      Modified by E.Holm       : 98-01-08 Include spectral ozone switch
 !                                          for data assimilation
 !      Modified by C. Temperton : 98-01-19 2TL SL scheme for SWE.
 !      Modified by C. Temperton : 98-03-04 Fix for TL/AD of SWE.
@@ -233,7 +233,7 @@ USE YOPHLC   , ONLY : LSPHLC
 !      Modified by J.M. Piriou  : 97-12-22 dimensioning NVCLIN after NAMDIM read.
 !      Modified by J.M. Piriou  : 97-12-23 dimensioning NVCLIN independent from LNOINI.
 !      Modified by M. Deque     : 98-02-20 NVCLIN when LNEBR AND LNEBCO
-!      Modified by V. Lorant    : 98-08-05 NVCLIN whith mixing length  
+!      Modified by V. Lorant    : 98-08-05 NVCLIN whith mixing length
 !                                 NVCLIS variables stored as 1d fields (NTOZ1D)
 !      Modified by T. Bergot  : 98-08 dimensioning for conf 601 MF.
 !      Modified by K. YESSAD    : 98-08-07 : rewrite the computation of NG3D9 and
@@ -241,13 +241,13 @@ USE YOPHLC   , ONLY : LSPHLC
 !        - removal of LRPOLE in YOMCT0.
 !        - removal of code under LRPOLE.
 !       NG2D9 in a more readable way for 3D and 2D models, make this part of
-!       code consistent with the number of t-dt variables read/written in 
+!       code consistent with the number of t-dt variables read/written in
 !       SC2RDT9/SC2WRT9 (and probably correct some bugs).
 !      Modified by R. El Khatib : 98-08-31 Adiabatic pp.
 !      Modified by Z. Bencetic Klaic: 98-10-20 switch for ozone coefficients (LOZSP);
 !      Modified by R. El Khatib : 98-11-03 IPROM2 in namelist replaces NPROMA if fullpos LFPART2
+!      Modified by E. Bazile    : 99-01-04 Surface soil freezing (NVRS=4)
 !     ------------------------------------------------------------------
-
 #endif
 
 
@@ -276,7 +276,6 @@ REAL_B :: ZEPS
 
 
 !     ------------------------------------------------------------------
-
 !*       1. SET DEFAULT VALUES AND MODIFY THEM.
 !           -----------------------------------
 
@@ -322,7 +321,6 @@ NMSMAX =NSMAX
 NSMIN = 21
 NXMAX = 1
 NPMAX = NSMAX
-
 
 NPH0=1
 NPH5=1
@@ -703,7 +701,6 @@ ENDIF
 !     KEEP TRACK OF THE NAMELIST WILL "NPROMA=NPROMB" BEFORE ADAPTING NPROMA
 LLAEQB=(NPROMA == NPROMB)
 
-
 !*       1.3 ADAPT DIMENSIONS TO THE CONFIGURATION.
 
 WRITE(UNIT=NULOUT,FMT='('' SUDIM PRINTOUTS'',//)')
@@ -930,7 +927,6 @@ IF (LRAYFM.OR.LRAYFM15) THEN
   NCRADF=NFLEVG+1
 ENDIF
 
-
 IF (LFPART2) THEN
   NVCLIX=0
   NVSF=NVSF+1
@@ -964,7 +960,7 @@ IF (LOZONE) THEN
   ENDIF
 ENDIF
 IF (.NOT.LECMWF .AND.&
-     &(NCONF == 1.OR.NCONF == 801.OR.NCONF == 601) &
+     &(NCONF == 1.OR.NCONF == 801.OR.NCONF == 601)&
     &.AND. (LMPHYS.AND.LNEBT.AND.LNEBCO)&
     &.AND. (NVCLIN < 3)) THEN
   CALL ABOR1('SUDIM: LNEBCO INCONSISTENT WITH YOMDPHY')
@@ -972,13 +968,13 @@ ENDIF
 IF (.NOT.LECMWF .AND.&
      &(NCONF == 1.OR.NCONF == 801.OR.NCONF == 601)&
     &.AND. (LMPHYS.AND.LNEBR.AND.LNEBCO)&
-    &.AND. (NVCLIN < NFLEVG+4)) THEN   
+    &.AND. (NVCLIN < NFLEVG+4)) THEN
   WRITE(NULOUT,FMT='('' LNEBCO INCONSISTENT WITH YOMDPHY '')')
   CALL ABOR1('SUDIM: ABOR1 CALLED')
 ENDIF
 IF (.NOT.LECMWF .AND. (NCONF == 1.OR.NCONF == 801)&
     &.AND. (LMPHYS.AND.LNEBR.AND.LNEBCO)&
-    &.AND. (NVCLIN < NFLEVG+5)) THEN   
+    &.AND. (NVCLIN < NFLEVG+5)) THEN
   WRITE(NULOUT,FMT='('' LNEBCO INCONSISTENT WITH YOMDPHY '')')
   CALL ABOR1('SUDIM: ABOR1 CALLED')
 ENDIF
@@ -1000,8 +996,14 @@ IF (LSOLV.AND.NCONF /= 923) THEN
   IF ( NVCLIV < 7.OR.NCSS < 1.OR.NVSO < 2.OR.NVRS < 3 ) THEN
     CALL ABOR1('SUDIM: LSOLV INCONSISTENT WITH YOMDPHY ')
   ENDIF
-  IF( LFGEL.AND.(NVSO < 3)) THEN
+  IF (LFGEL.AND.(NVSO < 3)) THEN
     CALL ABOR1('SUDIM: LFGEL INCONSISTENT WITH YOMDPHY ')
+  ENDIF
+  IF (LFGELS.AND.(.NOT.LFGEL)) THEN
+    CALL ABOR1('SUDIM: LFGELS INCONSISTENT WITH LFGEL  ')
+  ENDIF
+  IF (LFGELS.AND.(NVRS < 4)) THEN
+    CALL ABOR1('SUDIM: LFGELS INCONSISTENT WITH NVRS   ')
   ENDIF
   IF (LSNV) THEN
     IF (NVSG < 3.OR.NVSF < 10) THEN
@@ -1084,7 +1086,6 @@ WRITE(NULOUT,*) ' NPH0 = ',NPH0,' NPH9 = ',NPH9 &
 NCMAX = MAX(NCMAX,NSMAX)
 IF (LELAM) NCMAX = MAX(NCMAX,NMSMAX)
 NTMAX = MAX(NTMAX,NSMAX)
-
 
 IF (LLNMI) THEN
 
@@ -1234,10 +1235,7 @@ IF(LEPHYS.AND.LEPCLD) THEN
   ENDIF
 ENDIF
 
-
-
 !     ------------------------------------------------------------------
-
 !*       2. Initialize collocation grid dimensioning.
 !           -----------------------------------------
 
@@ -1270,13 +1268,13 @@ ELSE
   ELSE
     IDGSURSL=0
   ENDIF
-!       * IDGSUROBS: number of extra-latitudes needed for obs interpolations. 
+!       * IDGSUROBS: number of extra-latitudes needed for obs interpolations.
   IF (.NOT.LSIMOB.OR.NCONF/100 == 3) THEN
     IDGSUROBS=2
   ELSE
     IDGSUROBS=0
   ENDIF
-!       * IDGSURFPOS: number of extra-latitudes needed for FULL-POS 
+!       * IDGSURFPOS: number of extra-latitudes needed for FULL-POS
 !         interpolations.
   IF (LFPOS) THEN
     IDGSURFPOS=2
@@ -1350,7 +1348,7 @@ ELSE
   NPROMNH=1
 ENDIF
 NDLSM=NDLSUR-1
-!     RESTORE THE NAMELIST WILL "NPROMA=NPROMB"      
+!     RESTORE THE NAMELIST WILL "NPROMA=NPROMB"
 IF(LLAEQB)NPROMB=NPROMA
 WRITE(NULOUT,'('' COLLOCATION GRID DIMENSIONING '')')
 WRITE(UNIT=NULOUT,FMT='('' NDGL  ='',I6,'' NDGNH ='',I6,&
@@ -1390,10 +1388,10 @@ IF(.NOT.LFPOS) THEN
     CALL ABOR1('SUDIM:SEMI-LAG SHOULD BE USED ON LINEAR GRID')
   ENDIF
 ENDIF
-!     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
 !*       3. Initialize the number of fields in model
-!        -------------------------------------------
+!           ----------------------------------------
 
 NFTHER=0
 NFGPNH=0
@@ -1458,7 +1456,6 @@ LGOMO3 =LGOMO3.AND. (LGPO3.OR.LSPO3)
 LGOMCLW=LGOMCLW .AND. (LGPL.OR.LSPL)
 LGOMCIW=LGOMCIW .AND. (LGPI.OR.LSPI)
 LGOMCC =LGOMCC  .AND. (LGPA.OR.LSPA)
-
 
 LGSMQ  =LGSMQ   .AND. (LGPQ.OR.LSPQ)
 LGSMO3 =LGSMO3.AND. (LGPO3.OR.LSPO3)
@@ -1539,8 +1536,8 @@ WRITE(UNIT=NULOUT,FMT='(&
 WRITE(UNIT=NULOUT,FMT='('' NFLPFLPSUR='',I6)')NFLPFLPSUR
 WRITE(UNIT=NULOUT,FMT='('' NFPPYX='',I6,'' NFPPYE='',I6)')NFPPYX,NFPPYE
 WRITE(UNIT=NULOUT,FMT='('' NRLEVX='',I10,'' NRLATX ='',I11)')NRLEVX,NRLATX
-!     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
 !*       4. Initialize the number of fields in Full Post-processing
 !           -------------------------------------------------------
 
@@ -1576,9 +1573,8 @@ WRITE(UNIT=NULOUT,FMT='('' NFPAVEC = '',I4 &
    &NFPAVEC,NFPBVEC,NFPASCA,NFPBSCA,NFPLEI,NFPLED,NFPXLEV
 
 !     ------------------------------------------------------------------
-
 !*       5. Initialize grid point array dimensioning.
-!        -------------------------------------------
+!           ----------------------------------------
 
 IFPP2T3=0
 IF(NCONF == 701) THEN
@@ -1604,6 +1600,12 @@ IF(NCONF == 701) THEN
 
   NFLILT0=0
   NFLILT5=0
+
+  IF (LMESSP) THEN
+    NFLILT0=NG3D1*NFLEVL+NG2D1
+    NG3D0=NG3D1
+    NG2D0=NG2D1
+  ENDIF
 
 ELSEIF(NCONF == 911.OR.NCONF == 912) THEN
 
@@ -1795,7 +1797,7 @@ WRITE(UNIT=NULOUT,FMT='(&
 WRITE(UNIT=NULOUT,FMT='(&
         &'' LGPUA ='',L2,'' LGPQ  ='',L2,'' LGPL  ='',L2,&
         &'' LGPI  ='',L2,'' LGPA ='',L2,'' LGPO3 ='',L2)')&
-  &LGPUA,LGPQ,LGPL,LGPI,LGPA,LGPO3 
+  &LGPUA,LGPQ,LGPL,LGPI,LGPA,LGPO3
 WRITE(UNIT=NULOUT,FMT='('' LGPQIN ='',L2,'' LCLDPIN  ='',L2)')LGPQIN,LCLDPIN
 WRITE(UNIT=NULOUT,FMT='(&
         &'' LSPQ  ='',L2,'' LSPO3  ='',L2,'' LSPL  ='',L2,&
@@ -1807,7 +1809,6 @@ WRITE(UNIT=NULOUT,FMT='('' NFTC1 = '',I6,'' NFTC2 = '',I6,&
   &NFTC1,NFTC2,NGTC
 
 !     ------------------------------------------------------------------
-
 !*       6. Initialize Laplace space dimensioning.
 !           --------------------------------------
 
@@ -1876,8 +1877,8 @@ WRITE(NULOUT,'('' NCMAX ='',I6,&
  &NCMAX ,NXMAX ,NXPECG ,NTMAX
 WRITE(NULOUT,'('' NPSURF '')')
 WRITE(UNIT=NULOUT,FMT='(20(1X,I4))')(NPSURF(JJ),JJ=1,NPRTRV)
-!     ------------------------------------------------------------------
 
+!     ------------------------------------------------------------------
 !*       7. Initialize Legendre transform dimensioning.
 !           -------------------------------------------
 
@@ -1942,19 +1943,17 @@ WRITE(UNIT=NULOUT,FMT='(&
  &'' NLEDTC2 ='',I6,'' NLEDTC3 ='',I6,&
  &'' NLEDTC4 ='',I6)')&
  &NLEDTC2 ,NLEDTC3 ,NLEDTC4
+
 !     ------------------------------------------------------------------
-
-
 !*       17. Initialize first guess dimensioning.
-!           -------------------------------------
+!            -----------------------------------
 
 CALL SUDIMG(NULOUT)
 
 !     ------------------------------------------------------------------
-
 !*       18. Initialize dimension variables for semi-implicit and
 !            horizontal diffusion scheme.
-!           -----------------------------------------------------
+!            ----------------------------------------------------
 
 IF (NOPGMR == 0) THEN
   NDIMDHU=1
@@ -1965,6 +1964,5 @@ ENDIF
 WRITE (NULOUT,'(A,I4)') ' NDIMDHU=',NDIMDHU
 
 !     ------------------------------------------------------------------
-
 RETURN
 END SUBROUTINE SUDIM

@@ -17,7 +17,7 @@ NAMELIST/NAMDYN/TSTEP ,REPS1 ,REPS2 ,RKROMA,REPSP1,REPSM1,REPSM2 &
        &,RSTRETE,REXPDHU,RPRESCR,SLEVDHU,SLEVDHU2,NSREFDHU &
        &,RCMSLP0,RTEMRB &
        &,LHVSV,VETAON,VETAOX &
-       &,LMASPRT
+       &,LMASPRT,VCFLTORO,RWTORO
 
 !     ------------------------------------------------------------------
 

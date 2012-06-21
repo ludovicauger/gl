@@ -1,11 +1,11 @@
-      SUBROUTINE ISNDEZON(PSND,PFLD,KPARAM,KLEVEL)
+SUBROUTINE ISNDEZON(PSND,PFLD,KPARAM,KLEVEL)
 
 !**** *isndgpf * - Routine to distribute an input grid point field
-!                  EZONE dimensions 
+!                  EZONE dimensions
 
 !     Purpose.
 !     --------
-! distribute and send an input grid point field to the required processors, 
+! distribute and send an input grid point field to the required processors,
 ! as per the NSTREFP distribution.
 
 !**   Interface.
@@ -43,47 +43,60 @@
 !        Original : 97-07-28
 !     ------------------------------------------------------------------
 
-      USE YOMMP    , ONLY : NPRCIDS  
-      USE YOMTAG   , ONLY : MTAGDISTGP
-      USE YOMMPI   , ONLY : MREALT
-      USE YOMFPG   , ONLY : NFPLEV  
-      USE YOMFPEZO , ONLY : NFPEG, NFPEX, NSTREFP, NFPSTAE 
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMMP    , ONLY : NPRCIDS
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE YOMMPI   , ONLY : MREALT
+USE YOMFPG   , ONLY : NFPLEV
+USE YOMFPEZO , ONLY : NFPEG, NFPEX, NSTREFP, NFPSTAE
 
-      REAL PSND (NFPEG)
-      REAL PFLD (NFPEX)    
 
-      DO J=1,NSTREFP
-          IF( NSTREFP.GT.1 ) THEN
-            ISND=J
-            ITAG=MTAGDISTGP+(KPARAM*NFPLEV+KLEVEL)*NSTREFP+ISND
-            ILEN=0
-            IST=NFPSTAE(J)
-            IF (J.LT.NSTREFP) THEN
-                 IEND=NFPSTAE(J+1) - 1
-            ELSE
-                 IEND=NFPEG
-            ENDIF              
-            DO JJ=1,NFPEG
-              IF( JJ.GE.IST.AND.JJ.LE.IEND ) THEN
-                ILEN=ILEN+1
-                PFLD(ILEN)=PSND(JJ)
-              ENDIF
-            ENDDO
+IMPLICIT NONE
 
-            IF( ILEN.GT.0 )THEN
-              CALL MPE_SEND(PFLD,ILEN,MREALT,NPRCIDS(ISND),
-     &                      ITAG,0,0,0,IERR)
-              IF( IERR.LT.0 )THEN
-                CALL ABOR1(' ISNDEZON:ERROR IN MPE_SEND')
-              ENDIF
-            ENDIF
-          ELSE
-            DO JJ=1,NFPEG
-              PFLD(JJ)=PSND(JJ)
-            ENDDO
-          ENDIF        
-      ENDDO
-      RETURN
-      END SUBROUTINE ISNDEZON
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEVEL
+INTEGER_M :: KPARAM
+
+
+
+REAL_B :: PSND (NFPEG)
+REAL_B :: PFLD (NFPEX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IEND, IERR, ILEN, ISND, IST, ITAG, J, JJ
+
+
+DO J=1,NSTREFP
+  IF( NSTREFP > 1 ) THEN
+    ISND=J
+    ITAG=MTAGDISTGP+(KPARAM*NFPLEV+KLEVEL)*NSTREFP+ISND
+    ILEN=0
+    IST=NFPSTAE(J)
+    IF (J < NSTREFP) THEN
+      IEND=NFPSTAE(J+1) - 1
+    ELSE
+      IEND=NFPEG
+    ENDIF
+    DO JJ=1,NFPEG
+      IF( JJ >= IST.AND.JJ <= IEND ) THEN
+        ILEN=ILEN+1
+        PFLD(ILEN)=PSND(JJ)
+      ENDIF
+    ENDDO
+
+    IF( ILEN > 0 )THEN
+      CALL MPE_SEND(PFLD,ILEN,MREALT,NPRCIDS(ISND),ITAG,0,0,0,IERR)
+      IF( IERR < 0 )THEN
+        CALL ABOR1(' ISNDEZON:ERROR IN MPE_SEND')
+      ENDIF
+    ENDIF
+  ELSE
+    DO JJ=1,NFPEG
+      PFLD(JJ)=PSND(JJ)
+    ENDDO
+  ENDIF
+ENDDO
+RETURN
+END SUBROUTINE ISNDEZON

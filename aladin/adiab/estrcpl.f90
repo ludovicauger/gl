@@ -1,17 +1,17 @@
-      SUBROUTINE ESTRCPL(KST,KEND,KSTC,KENDC,KSTGLO,KPCT,PE3Y)
+SUBROUTINE ESTRCPL(KST,KEND,KSTC,KENDC,KSTGLO,KPCT,PE3Y)
 
-!**** *ESTRCPL* - Copy of stranger "Y" - lagged part if SL scheme 
+!**** *ESTRCPL* - Copy of stranger "Y" - lagged part if SL scheme
 
 !     Purpose.
 !     --------
-!          The "Y" term is ready in CPGLAG if SL, copy of it to GPNH bufr 
+!          The "Y" term is ready in CPGLAG if SL, copy of it to GPNH bufr
 !**   Interface.
 !     ----------
 
-!        Explicit arguments :  KST    : start of work      
-!        --------------------  KEND   : end of work       
-!                              KSTC   : starting index of the buffer             
-!                              KENDC  : ending index of the buffer             
+!        Explicit arguments :  KST    : start of work
+!        --------------------  KEND   : end of work
+!                              KSTC   : starting index of the buffer
+!                              KENDC  : ending index of the buffer
 !                              KSTGLO : global offset in message passing v.
 !                              KPCT   : working packet
 !                              PE3Y   : stranger Y
@@ -45,31 +45,52 @@
 !        --------------
 
 
-      USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA   ,NFGPNH
-      USE YEMIOS   , ONLY : NIOGPNH  ,NPCKFGN  ,NEXPBGN
-      USE YEMGNHB  , ONLY : NLENGNB  ,GPNHBUF  ,NSTAGNB
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGSA    ,NFLEVG   ,NPROMA   ,NFGPNH
+USE YEMIOS   , ONLY : NIOGPNH  ,NPCKFGN  ,NEXPBGN
+USE YEMGNHB  , ONLY : NLENGNB  ,GPNHBUF  ,NSTAGNB
 
 
-      REAL PE3Y (NPROMA,NFLEVG)
+IMPLICIT NONE
 
-      REAL ZGPNH(NPROMA,NFGPNH)
 
-      INTERFACE
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KEND
+INTEGER_M :: KENDC
+INTEGER_M :: KPCT
+INTEGER_M :: KST
+INTEGER_M :: KSTC
+INTEGER_M :: KSTGLO
+
+
+
+
+REAL_B :: PE3Y (NPROMA,NFLEVG)
+
+REAL_B :: ZGPNH(NPROMA,NFGPNH)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IGPNH, JLEV, JROF
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLIOGPN
+
+
+INTERFACE
 #include "sc2rdg.h"
 #include "sc2wrg.h"
-      END INTERFACE
+END INTERFACE
 !     ------------------------------------------------------------------
 
 !     1. Read in GPNH buffer
 
-      IGPNH= 1
-      LLIOGPN = .FALSE.
+IGPNH= 1
+LLIOGPN = .FALSE.
 
-      CALL SC2RDG(NPROMA,KPCT,NFGPNH,NIOGPNH,NDGSA
-     & ,GPNHBUF,NLENGNB,NSTAGNB(KPCT),KSTGLO,LLIOGPN
-     & ,KSTC,KENDC,NPCKFGN,NEXPBGN,ZGPNH(1,IGPNH))
+CALL SC2RDG(NPROMA,KPCT,NFGPNH,NIOGPNH,NDGSA &
+ &,GPNHBUF,NLENGNB,NSTAGNB(KPCT),KSTGLO,LLIOGPN &
+ &,KSTC,KENDC,NPCKFGN,NEXPBGN,ZGPNH(1,IGPNH))
 
 !     ------------------------------------------------------------------
 
@@ -79,21 +100,21 @@
 !            that Y-term is within GPNH as the first field. To be more
 !            general one should write ZGPNH(JROF,JLEV+IGP3Y-1)=...
 
-      DO JLEV=1,NFLEVG
-        DO JROF=KST,KEND
-          ZGPNH(JROF,JLEV)=PE3Y(JROF,JLEV)
-        ENDDO
-      ENDDO
+DO JLEV=1,NFLEVG
+  DO JROF=KST,KEND
+    ZGPNH(JROF,JLEV)=PE3Y(JROF,JLEV)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
 !     3. Write out GPNH
 
-      CALL SC2WRG(NPROMA,KPCT,NFGPNH,NIOGPNH,NDGSA
-     & ,GPNHBUF,NLENGNB,NSTAGNB(KPCT),KSTGLO,LLIOGPN
-     & ,KSTC,KENDC,NPCKFGN,NEXPBGN,ZGPNH(1,IGPNH))
+CALL SC2WRG(NPROMA,KPCT,NFGPNH,NIOGPNH,NDGSA &
+ &,GPNHBUF,NLENGNB,NSTAGNB(KPCT),KSTGLO,LLIOGPN &
+ &,KSTC,KENDC,NPCKFGN,NEXPBGN,ZGPNH(1,IGPNH))
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESTRCPL
+RETURN
+END SUBROUTINE ESTRCPL

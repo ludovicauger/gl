@@ -62,15 +62,22 @@ SUBROUTINE SUEMPLAT(KMEDIAP,KRESTM,KDGSA,KDGL,KPROCA,KMYSETA,&
 !     --------------
 !        Original : 95-10-01
 !        David Dent:97-06-02 parameters KFRSTLAT etc added
-!        J.Boutahar:98-07-06 Phasing with CY19 of Arpege
+!        JF. Estrade:97-11-13 Adaptation to ALADIN case
+!        J.Boutahar: 98-07-06  phasing with CY19
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGSA
+USE YOMCT0   , ONLY : NPRINTLEV,LOUTPUT  ,LELAM
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGSAG   ,NDGUXG
+USE YOMGEM   , ONLY : NLOENG
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 
 
 IMPLICIT NONE
+
+#include "nempar.h"
+
 INTEGER_M         :: KMEDIAP
 INTEGER_M         :: KRESTM
 INTEGER_M         :: KDGSA

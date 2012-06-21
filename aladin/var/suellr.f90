@@ -1,4 +1,4 @@
-      SUBROUTINE SUELLR
+SUBROUTINE SUELLR
 
 !**** *SUALLT * - Allocate additional space for first guess.
 
@@ -43,26 +43,34 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMCT0   , ONLY : NCONF
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMDIM   , ONLY : NFLEVL
-      USE YEMSP    , ONLY : SP7A1    ,SP7UB    ,SP7VB
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMCT0   , ONLY : NCONF
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NFLEVL
+USE YEMSP    , ONLY : SP7A1    ,SP7UB    ,SP7VB
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICONF
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    ALLOCATE SPACE FOR ARRAYS.
 !              --------------------------
 
-      ICONF=NCONF/100
-      ALLOCATE(SP7A1(NFLEVL,2))
-      WRITE(NULOUT,9990) 'SP7A1    ',SIZE(SP7A1    ),SHAPE(SP7A1    )
-      SP7UB => SP7A1(1:NFLEVL,1)
-      SP7VB => SP7A1(1:NFLEVL,2)
- 
-!     ------------------------------------------------------------------
- 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)     
+ICONF=NCONF/100
+ALLOCATE(SP7A1(NFLEVL,2))
+WRITE(NULOUT,9990) 'SP7A1    ',SIZE(SP7A1    ),SHAPE(SP7A1    )
+SP7UB => SP7A1(1:NFLEVL,1)
+SP7VB => SP7A1(1:NFLEVL,2)
 
-      RETURN
-      END SUBROUTINE SUELLR
+!     ------------------------------------------------------------------
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+RETURN
+END SUBROUTINE SUELLR

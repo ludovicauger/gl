@@ -1,4 +1,4 @@
-      SUBROUTINE ESPUVVDAD(CDCONF,KFLSUR,KFLEV,PVOR,PDIV,PU,PV)
+SUBROUTINE ESPUVVDAD(CDCONF,KFLSUR,KFLEV,PVOR,PDIV,PU,PV)
 
 !**** *ESPUVVDAD - Calculation of VOR and DIV from U and V in spectral space
 !                             - adjoint
@@ -56,28 +56,42 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NSPEC2   ,NLED2    ,NLED5    ,NUMP
-      USE YEMDIM   , ONLY : NDGLSUR
-      USE YOMLAP   , ONLY : MYMS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NSPEC2   ,NLED2    ,NLED5    ,NUMP
+USE YEMDIM   , ONLY : NDGLSUR
+USE YOMLAP   , ONLY : MYMS
+
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KFLSUR
 
 
 
-      REAL PVOR(KFLSUR,NSPEC2)
-      REAL PDIV(KFLSUR,NSPEC2)
-      REAL PU  (KFLSUR,NSPEC2)
-      REAL PV  (KFLSUR,NSPEC2)
 
-      REAL ZFFT(NDGLSUR,NLED2)
-      REAL ZVODI(NDGLSUR,NLED5)
 
-      CHARACTER*1 CDCONF
+REAL_B :: PVOR(KFLSUR,NSPEC2)
+REAL_B :: PDIV(KFLSUR,NSPEC2)
+REAL_B :: PU  (KFLSUR,NSPEC2)
+REAL_B :: PV  (KFLSUR,NSPEC2)
 
-      INTERFACE
+REAL_B :: ZFFT(NDGLSUR,NLED2)
+REAL_B :: ZVODI(NDGLSUR,NLED5)
+
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IDIV, IFIRST, ILAST, IU, IV, IVOR, KM, KMLOC
+
+
+INTERFACE
 #include "eprfi1bad.h"
 #include "eupdspbad.h"
-      END INTERFACE
+END INTERFACE
 
 
 !     ------------------------------------------------------------------
@@ -85,23 +99,23 @@
 !*       1.     SET TO ZERO THE LOCAL ARRAY
 !              ----------------------------
 
-      ZFFT=0.0
-      ZVODI=0.0
+ZFFT=_ZERO_
+ZVODI=_ZERO_
 
 !              -----------------------------
 
-      IVOR=1
-      IDIV=2*KFLEV+1
+IVOR=1
+IDIV=2*KFLEV+1
 
-      DO KMLOC=1,NUMP
-        KM=MYMS(KMLOC)
+DO KMLOC=1,NUMP
+  KM=MYMS(KMLOC)
 
 !*       3.    INTERFACE BETWEEN ZFFT AND PVOR/PDIV
 !              -------------------------------------
 
 
-        CALL EUPDSPBAD(KM,1,KFLEV,ZVODI(1,IVOR),PVOR)
-        CALL EUPDSPBAD(KM,1,KFLEV,ZVODI(1,IDIV),PDIV)
+  CALL EUPDSPBAD(KM,1,KFLEV,ZVODI(1,IVOR),PVOR)
+  CALL EUPDSPBAD(KM,1,KFLEV,ZVODI(1,IDIV),PDIV)
 
 !     ------------------------------------------------------------------
 
@@ -110,20 +124,20 @@
 !*       2.     INTERFACE FROM PU/PV TO ZFFT
 !              -----------------------------
 
-        CALL ELDSPC2AD(CDCONF,KFLEV,KM,KMLOC,ZFFT,ZVODI)
+  CALL ELDSPC2AD(CDCONF,KFLEV,KM,KMLOC,ZFFT,ZVODI)
 
-        IFIRST=1
-        ILAST=KFLEV
-        IU=1
-        IV=2*KFLEV+1
+  IFIRST=1
+  ILAST=KFLEV
+  IU=1
+  IV=2*KFLEV+1
 
-        CALL EPRFI1BAD(KM,ZFFT(1,IU),PU,IFIRST,ILAST)
-        CALL EPRFI1BAD(KM,ZFFT(1,IV),PV,IFIRST,ILAST)
+  CALL EPRFI1BAD(KM,ZFFT(1,IU),PU,IFIRST,ILAST)
+  CALL EPRFI1BAD(KM,ZFFT(1,IV),PV,IFIRST,ILAST)
 
 
-      ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPUVVDAD
+RETURN
+END SUBROUTINE ESPUVVDAD

@@ -42,7 +42,7 @@ SAVE
 !   NGRSP: level of spectral packing for history files
 !            0: no packing
 !            1: not implemented!!!!
-!            2: standard packing 
+!            2: standard packing
 
 !       LQCPL : Logical option, if TRUE, then LBC are intrpolated
 !               quadratic, if FALSE, then linear
@@ -67,6 +67,10 @@ SAVE
 !           FALSE if the relaxation is towards a predefined forcing
 !  LEREADINI: TRUE if initial historical file has to be read
 !             (used for E501, E801 - not a namelist parameter)
+!  LWRELSG: TRUE if the gradient with respect to the large scale
+!                coupling data has to be written into a file
+!                (gradient to gt3buf, therefore the file will contain
+!                series of horizontal gridpoint fields)
 
 #endif
 
@@ -88,6 +92,7 @@ INTEGER_M :: NECOAD
 INTEGER_M :: NECOTL
 LOGICAL LE0COTA
 LOGICAL LEREADINI
+LOGICAL LWRELSG
 
 !     ------------------------------------------------------------------
 END MODULE YEMCT0

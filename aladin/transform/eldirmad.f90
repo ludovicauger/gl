@@ -1,4 +1,4 @@
-      SUBROUTINE ELDIRMAD(CDCONF,PLPBUF,KLENB,KWORK)
+SUBROUTINE ELDIRMAD(CDCONF,PLPBUF,KLENB,KWORK)
 
 !**** *ELDIRMAD* - Multi-tasking interface to ELDIRAD.
 
@@ -44,16 +44,34 @@
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGL     ,NUMP
-      USE YOMLAP   , ONLY : MYMS
-      USE YOMMUL   , ONLY : M
-      USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGL     ,NUMP
+USE YOMLAP   , ONLY : MYMS
+USE YOMMUL   , ONLY : M
+USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
 
-      REAL PLPBUF(NBLIOLP,NIOBFLP)
-      REAL ZBUF(KLENB,NDGL)
-      CHARACTER*1 CDCONF
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLENB
+INTEGER_M :: KWORK
+
+
+
+REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
+REAL_B :: ZBUF(KLENB,NDGL)
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICOUNT, IM
+
 
 
 !     ------------------------------------------------------------------
@@ -61,16 +79,17 @@
 !*       1.    LOOP OVER MERIDIONAL WAVENUMBER M
 !              ---------------------------------
 
- 100  CONTINUE
-      ICOUNT=INCINT(M,1)
-      IF(ICOUNT.LE.NUMP) THEN
-        IM=MYMS(ICOUNT)
-        CALL ELDIRAD(CDCONF,KWORK,IM,ICOUNT,PLPBUF,KLENB,ZBUF)
-        GO TO 100
-      ENDIF
+100 CONTINUE
+ICOUNT=INCINT(M,1)
+IF(ICOUNT <= NUMP) THEN
+  IM=MYMS(ICOUNT)
+  CALL ELDIRAD(CDCONF,KWORK,IM,ICOUNT,PLPBUF,KLENB,ZBUF)
+  GO TO 100
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ELDIRMAD
+RETURN
+END SUBROUTINE ELDIRMAD
+
 

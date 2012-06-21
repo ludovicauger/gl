@@ -45,7 +45,7 @@ USE YOMGFUB  , ONLY : NLENGFUB ,GFUBUF   ,NSTAGFUB
 USE PTRGFU   , ONLY : MSTRDU   ,MSTRDV   ,MSTRCU   ,MSTRCV   ,&
             &MFDICQ   ,MFDICS   ,MSTRTU   ,MSTRTV   ,MFDITQ   ,&
             &MFDITS   ,MFPLCL   ,MFPLSL   ,MFPLCN   ,MFPLSN   ,&
-            &MFRSO    ,MFRTH    ,MFNEB    ,MWS      ,MSNS     ,&
+            &MFRSO    ,MFRSOLU  ,MFRTH    ,MFNEB    ,MWS      ,MSNS     ,&
             &MQTOT    ,MFNEBT   ,MOZONT   ,MSPRES   ,MFCL     ,&
             &MFCS     ,MFDISH   ,MFTOPH   ,MQICE    ,MQLI     ,&
             &MFRSOC   ,MFRTHC   ,MFRSOPS  ,MFRSOPT  ,MFRSODS  ,&
@@ -107,9 +107,9 @@ USE YOMAFN   , ONLY : CNAMPDS  ,CNAMCDS  ,CNAMXDS  ,CNLSM    ,&
             &CNXDW    ,CNXSNS   ,CNBAAL   ,CNBSR    ,CNSNDE   ,&
             &CNALSN   ,CNIC     ,CNZ0H    ,CNHV     ,CNLAI    ,&
             &CND2     ,CNSAB    ,CNARG    ,CNRSMIN  ,CNIVEG   ,&
-            &CNFDSW   ,CNAM3DS  ,CNAM2DS  ,CNSP     ,CNSU1    ,&
-            &CNSU2    ,CNU      ,CNV      ,CNSTD    ,CNSHD    ,&
-            &CNVOR    ,CNDIV    ,CNABS
+            &CNFSSW   ,CNFDSW   ,CNAM3DS  ,CNAM2DS  ,CNSP     ,&
+            &CNSU1    ,CNSU2    ,CNU      ,CNV      ,CNSTD    ,&
+            &CNSHD    ,CNVOR    ,CNDIV    ,CNABS    ,CNCSMR
 USE YOMFPC   , ONLY : NFPDOM   ,NFPCLI   ,&
             &WSXI     ,WDXI     ,RFPCORR  ,RFPCSAB  ,RFPCD2
 USE YOMFP4   , ONLY : NAUX3FP  ,NGT03FP
@@ -123,6 +123,7 @@ USE YOMCST   , ONLY : RPI      ,RG
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMDYN   , ONLY : NLOSP
 USE YOMFPG   , ONLY : LFPOSHOR
+USE YOMPHY1  , ONLY : GCONV    ,RD1
 
 #ifdef DOC
 
@@ -163,8 +164,8 @@ USE YOMFPG   , ONLY : LFPOSHOR
 !          PARFP1 : parity for interpolation buffer PFPBUF1.
 !                   1=scalar; -1=vector.
 !          PARFP2 : parity for interpolation buffer PFPBUF2.
-!          PFPBUF1: interpolation buffer containing the fields to interpolate  
-!          PFPBUF2: interpolation buffer containing auxillary surface fields 
+!          PFPBUF1: interpolation buffer containing the fields to interpolate
+!          PFPBUF2: interpolation buffer containing auxillary surface fields
 !                   to interpolate.
 
 !        IMPLICIT ARGUMENTS
@@ -178,7 +179,7 @@ USE YOMFPG   , ONLY : LFPOSHOR
 !     EXTERNALS.
 !     ----------
 !     MGETBUF,EXTMERB,EXTPOLB,INIPEX if SM
-!     SC2RDG,CVLANISO 
+!     SC2RDG,CVLANISO,ACSOLW
 
 !     REFERENCE.
 !     ----------
@@ -194,13 +195,13 @@ USE YOMFPG   , ONLY : LFPOSHOR
 !        ORIGINAL : 94-04-08
 !        Modified : 95-11-22 R. El Khatib (no poles rows)
 !        Modified : 96-02-07 R. El Khatib (use NLOSP )
-!        Modified : 96-02-07 R. El Khatib (interpolate Hollman wind times 
+!        Modified : 96-02-07 R. El Khatib (interpolate Hollman wind times
 !                   map factor).
 !        Modified FEB 1997 by K. YESSAD:
 !         - PFPBUF1 and PFPBUF2 dimensioned with NPROMA, remove KPROMH.
 !         - parallelisation of FULL-POS.
 !        Modified OCT 1997 by K. YESSAD: correction of false comments
-!           and bad phasing features. 
+!           and bad phasing features.
 !        Modified : 96-02-07 R. El Khatib (interpolate Hollman wind times map factor)
 !        Modified : 97-07-29 Cristina Madeira (ISBA Fields in FULL-POS)
 !        Modified : 97-10-01 by Adam Dziedzic (ISBA schema Douville Fields in FULL-POS)
@@ -212,6 +213,8 @@ USE YOMFPG   , ONLY : LFPOSHOR
 !        Modified 98-08-10 by K. YESSAD: removal of LRPOLE option.
 !         - removal of LRPOLE in YOMCT0 and in 'CALL INIPEX'.
 !        Modified : 98-09-10 by R. El Khatib CVLANISO ; full case LFPOSHOR=.F.
+!        Modified : 99-03-15 by D. Giard (Wdf,Hu,Wsf,ACSOLW)
+!        Modified : 99-04-19 by J.M. Piriou (Moon radiation).
 !     ------------------------------------------------------------------
 #endif
 
@@ -243,9 +246,7 @@ REAL_B :: ZGPP(NPROMA,NGP)
 REAL_B :: ZGFU(NPROMA,NFDCFU)
 REAL_B :: ZXFU(NPROMA,NFDXFU)
 REAL_B :: ZDIF(NPROMA)
-REAL_B :: ZC1(NPROMA),ZC2(NPROMA),ZC3(NPROMA),ZCG(NPROMA),&
-     &ZCN(NPROMA),ZCT(NPROMA),ZNEIJG(NPROMA),ZNEIJV(NPROMA),&
-     &ZWFC(NPROMA),ZWPMX(NPROMA),ZWSEQ(NPROMA),ZWSMX(NPROMA),&
+REAL_B :: ZWFC(NPROMA),ZWPMX(NPROMA),ZWSAT(NPROMA),ZWSMX(NPROMA),&
      &ZWWILT(NPROMA)
 REAL_B :: ZDUMM(NPROMA)
 CHARACTER  CL2FIELD*16, CL3FIELD*12
@@ -493,7 +494,7 @@ IF (KFLDAUX > 0) THEN
     IFLD=IFLD+1
     IF (CL2FIELD == CNSP.AND.NLOSP == 1) THEN
       IF (LFPOSHOR) THEN
-!             Interpolate Log(Ps) rather than Ps : 
+!             Interpolate Log(Ps) rather than Ps :
         DO JROF=IST,IEND
           PFPBUF1(JROF,IFLD,IB1)=LOG(ZAUX(JROF,JFLD))
         ENDDO
@@ -501,7 +502,7 @@ IF (KFLDAUX > 0) THEN
         PFPBUF1(IST:IEND,IFLD,IB1)=ZAUX(IST:IEND,JFLD)
       ENDIF
     ELSEIF(CL2FIELD == CNSU1.OR.CL2FIELD == CNSU2) THEN
-!           ICAO jet wind : 
+!           ICAO jet wind :
       IF (LFPOSHOR) THEN
         PFPBUF1(IST:IEND,IFLD,IB1)=ZAUX(IST:IEND,JFLD)*PGM(IST:IEND)
       ELSE
@@ -520,7 +521,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       5. COPY PHYSICAL FIELDS AND AUXILARY SURFACE FIELDS 
+!*       5. COPY PHYSICAL FIELDS AND AUXILARY SURFACE FIELDS
 !           FROM MODEL ARRAYS/WORKFILES TO BUFFER PFPBUF1.
 !           ------------------------------------------------
 
@@ -549,7 +550,7 @@ IF (NGP > 0.AND.(KFLDPHY > 0.OR.KFLDXFU > 0.OR.LLBUF2)) THEN
       WRITE (NULOUT,FMT='(&
        &'' TOO MUCH DIFFERENCE >> RERUN CONFIGURATION 923 '',&
        &''OR INCREASE RFPCORR IN NAMELIST NAMFPC '')')
-      CALL ABOR1 (' HPOS: SOURCE AND MODEL OROGRAPHIES MISMATCH ')
+      CALL ABOR1(' HPOS: SOURCE AND MODEL OROGRAPHIES MISMATCH ')
     ENDIF
   ENDIF
   IF (NFPCLI >= 3) THEN
@@ -566,7 +567,7 @@ IF (NGP > 0.AND.(KFLDPHY > 0.OR.KFLDXFU > 0.OR.LLBUF2)) THEN
       WRITE (NULOUT,FMT='(&
        &'' TOO MUCH DIFFERENCE >> RERUN CONFIGURATION 923 '',&
        &''OR INCREASE RFPCSAB IN NAMELIST NAMFPC '')')
-      CALL ABOR1 (' HPOS: SOURCE AND MODEL SAND MISMATCH ')
+      CALL ABOR1(' HPOS: SOURCE AND MODEL SAND MISMATCH ')
     ENDIF
     DO JROF=IST,IEND
       ZDIF(JROF)=ABS(ZGPP(JROF,MVVD2)-ZGPP (JROF,MVXD2))
@@ -581,7 +582,7 @@ IF (NGP > 0.AND.(KFLDPHY > 0.OR.KFLDXFU > 0.OR.LLBUF2)) THEN
       WRITE (NULOUT,FMT='(&
        &'' TOO MUCH DIFFERENCE >> RERUN CONFIGURATION 923 '',&
        &''OR INCREASE RFPCD2 IN NAMELIST NAMFPC '')')
-      CALL ABOR1 (' HPOS: SOURCE AND MODEL SOIL DEPTH MISMATCH ')
+      CALL ABOR1(' HPOS: SOURCE AND MODEL SOIL DEPTH MISMATCH ')
     ENDIF
   ENDIF
 
@@ -620,19 +621,19 @@ IF (KFLDPHY > 0) THEN
 !           Interpolation of skin temp.
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MTRENU0)
     ELSEIF (CL2FIELD == CNSTL1 ) THEN
-!           Interpolation of TsLev1            
+!           Interpolation of TsLev1
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MSOILB0)
     ELSEIF (CL2FIELD == CNSTL2 ) THEN
-!           Interpolation of TsLev2            
+!           Interpolation of TsLev2
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MSOILB0+1)
     ELSEIF (CL2FIELD == CNSTL3 ) THEN
-!           Interpolation of TsLev3            
+!           Interpolation of TsLev3
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MSOILB0+2)
     ELSEIF (CL2FIELD == CNSTL4 ) THEN
-!           Interpolation of TsLev4            
+!           Interpolation of TsLev4
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MSOILB0+3)
     ELSEIF (CL2FIELD == CNSRC ) THEN
-!           Interpolation of SRC               
+!           Interpolation of SRC
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MWRENU0)
     ELSEIF (CL2FIELD == CNSWL1 ) THEN
 !           Interpolation of SWLev1
@@ -641,10 +642,10 @@ IF (KFLDPHY > 0) THEN
 !           Interpolation of SWLev2
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MQLINU0+1)
     ELSEIF (CL2FIELD == CNSWL3 ) THEN
-!           Interpolation of SWLev3         
+!           Interpolation of SWLev3
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MQLINU0+2)
     ELSEIF (CL2FIELD == CNSWL4 ) THEN
-!           Interpolation of SWLev4         
+!           Interpolation of SWLev4
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MQLINU0+3)
     ELSEIF (CL2FIELD == CNDST) THEN
       IF (NFPCLI == 0.AND..NOT.LFPOSHOR) THEN
@@ -678,16 +679,10 @@ IF (KFLDPHY > 0) THEN
       ELSE
 !              ISBA option
         LLHMT=.FALSE.
-        CLLOCK='ACSOL  '
-        CALL ACSOL(IST,IEND,NPROMA,&
-         &ZGPP(1,MVVARG),ZGPP(1,MVVD2),ZGPP(1,MVFZ0F),&
-         &ZDUMM,ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),&
-         &ZGPP(1,MFSNNU0+2),ZGPP(1,MVVSAB),ZGPP(1,MFSNNU0),&
-         &ZGPP(1,MTRENU0),ZGPP(1,MVFVEG),&
-         &ZGPP(1,MQLINU0),ZGPP(1,MQLINU0+NCSS),ZGPP(1,MWRENU0),&
-         &LLHMT,&
-         &ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,&
-         &ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
+        CLLOCK='ACSOLW '
+        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
+         &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
+         &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
 !              Interpolation of the anomaly of Ws/Wsmax
         DO JROF=IST,IEND
           PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MWRENU0)&
@@ -712,25 +707,46 @@ IF (KFLDPHY > 0) THEN
       ELSE
 !              ISBA option
         LLHMT=.FALSE.
-        CLLOCK='ACSOL  '
-        CALL ACSOL(IST,IEND,NPROMA,&
-         &ZGPP(1,MVVARG),ZGPP(1,MVVD2),ZGPP(1,MVFZ0F),&
-         &ZDUMM,ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),&
-         &ZGPP(1,MFSNNU0+2),ZGPP(1,MVVSAB),ZGPP(1,MFSNNU0),&
-         &ZGPP(1,MTRENU0),ZGPP(1,MVFVEG),&
-         &ZGPP(1,MQLINU0),ZGPP(1,MQLINU0+NCSS),ZGPP(1,MWRENU0),&
-         &LLHMT,&
-         &ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,&
-         &ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
+        CLLOCK='ACSOLW '
+        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
+         &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
+         &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
 !              Interpolation of the anomaly of Wd/Wdmax
         DO JROF=IST,IEND
           PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MQLINU0)&
            &/ZWPMX(JROF)-ZGPP(JROF,MVXPWP)
         ENDDO
       ENDIF
+    ELSEIF (CL2FIELD == CNFSSW) THEN
+      IF (NFPCLI <= 2) THEN
+        PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MWRENU0+2)
+      ELSE
+!              ISBA option
+        LLHMT=.FALSE.
+        CLLOCK='ACSOLW '
+        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
+         &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
+         &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
+!             Interpolation of Wsf/Wsmax
+        DO JROF=IST,IEND
+          PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MWRENU0+2)/ZWSMX(JROF)
+        ENDDO
+      ENDIF
     ELSEIF (CL2FIELD == CNFDSW) THEN
-!           Interpolation of Wdf
-      PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MQLINU0+NCSS)
+      IF (NFPCLI <= 2) THEN
+        PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MQLINU0+NCSS)
+      ELSE
+!              ISBA option
+        LLHMT=.FALSE.
+        CLLOCK='ACSOLW '
+        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
+         &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
+         &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
+!             Interpolation of Wdf/Wdmax
+        DO JROF=IST,IEND
+          PFPBUF1(JROF,IFLD,IB1)=ZGPP(JROF,MQLINU0+NCSS)/ZWPMX(JROF)
+        ENDDO
+      ENDIF
     ELSEIF (CL2FIELD == CNCSSW) THEN
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGPP(IST:IEND,MVXWSC)
     ELSEIF (CL2FIELD == CNCDSW) THEN
@@ -824,8 +840,8 @@ IF (KFLDPHY > 0) THEN
       PARFP1(IFLD)=-_ONE_
     ELSEIF (CL2FIELD == 'SURFHUMI.RELATIV') THEN
 !           Relative surface moisture
-      Z1SWSX=_ONE_/WSXI
       IF(NFPCLI <= 2) THEN
+        Z1SWSX=_ONE_/WSXI
         DO JROF=IST,IEND
           PFPBUF2(JROF,JFLD,IB1)=&
            &_HALF_*(_ONE_-COS(RPI*ZGPP(JROF,MWRENU0)*Z1SWSX))
@@ -833,19 +849,14 @@ IF (KFLDPHY > 0) THEN
       ELSE
 !             ISBA option
         LLHMT=.TRUE.
-        CLLOCK='ACSOL  '
-        CALL ACSOL(IST,IEND,NPROMA,&
-         &ZGPP(1,MVVARG),ZGPP(1,MVVD2),ZGPP(1,MVFZ0F),&
-         &ZDUMM,ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),&
-         &ZGPP(1,MFSNNU0+2),ZGPP(1,MVVSAB),ZGPP(1,MFSNNU0),&
-         &ZGPP(1,MTRENU0),ZGPP(1,MVFVEG),&
-         &ZGPP(1,MQLINU0),ZGPP(1,MQLINU0+NCSS),ZGPP(1,MWRENU0),&
-         &LLHMT,&
-         &ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,&
-         &ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
+        CLLOCK='ACSOLW '
+        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
+         &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
+         &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
         DO JROF=IST,IEND
+          Z1SWSX=_ONE_/(ZWFC(JROF)*GCONV*RD1)
           PFPBUF2(JROF,JFLD,IB1)=&
-           &_HALF_*(_ONE_-COS(RPI*MIN(ZGPP(JROF,MWRENU0)/ZWFC(JROF),_ONE_)))
+           &_HALF_*(_ONE_-COS(RPI*MIN(ZGPP(JROF,MWRENU0)*Z1SWSX,_ONE_)))
         ENDDO
       ENDIF
 
@@ -997,8 +1008,8 @@ IF (LLBUF2) THEN
       PFPBUF2(IST:IEND,JFLD,IB2)=ZGPP(IST:IEND,ITS0)
     ELSEIF (JFLD == MAHS0) THEN
 !           Relative surface moisture
-      Z1SWSX=_ONE_/WSXI
       IF(NFPCLI <= 2) THEN
+        Z1SWSX=_ONE_/WSXI
         DO JROF=IST,IEND
           PFPBUF2(JROF,JFLD,IB2)=&
            &_HALF_*(_ONE_-COS(RPI*ZGPP(JROF,MWRENU0)*Z1SWSX))
@@ -1006,30 +1017,25 @@ IF (LLBUF2) THEN
       ELSE
 !             ISBA option
         LLHMT=.TRUE.
-        CLLOCK='ACSOL  '
-        CALL ACSOL(IST,IEND,NPROMA,&
-         &ZGPP(1,MVVARG),ZGPP(1,MVVD2),ZGPP(1,MVFZ0F),&
-         &ZDUMM,ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),&
-         &ZGPP(1,MFSNNU0+2),ZGPP(1,MVVSAB),ZGPP(1,MFSNNU0),&
-         &ZGPP(1,MTRENU0),ZGPP(1,MVFVEG),&
-         &ZGPP(1,MQLINU0),ZGPP(1,MQLINU0+NCSS),ZGPP(1,MWRENU0),&
-         &LLHMT,&
-         &ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,&
-         &ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
+        CLLOCK='ACSOLW '
+        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
+         &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
+         &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
         DO JROF=IST,IEND
+          Z1SWSX=_ONE_/(ZWFC(JROF)*GCONV*RD1)
           PFPBUF2(JROF,JFLD,IB2)=&
-           &_HALF_*(_ONE_-COS(RPI*MIN(ZGPP(JROF,MWRENU0)/ZWFC(JROF),_ONE_)))
+           &_HALF_*(_ONE_-COS(RPI*MIN(ZGPP(JROF,MWRENU0)*Z1SWSX,_ONE_)))
         ENDDO
       ENDIF
     ELSEIF (JFLD == MASDO) THEN
 !           Standard deviation of orography (times g)
       PFPBUF2(IST:IEND,JFLD,IB2)=ZGPP(IST:IEND,MVFGETRL)
     ELSEIF (JFLD == MADOU) THEN
-!           first component of vector 
-!              (sigma**2)*(1-gamma)/(1+gamma) * (cos(2*alpha),sin(2*alpha))  
-!           where sigma = standard deviation of orography    
-!                 gamma = Anisotropy coefficient of topography    
-!                 alpha = Direction of the principal axis of the topography 
+!           first component of vector
+!              (sigma**2)*(1-gamma)/(1+gamma) * (cos(2*alpha),sin(2*alpha))
+!           where sigma = standard deviation of orography
+!                 gamma = Anisotropy coefficient of topography
+!                 alpha = Direction of the principal axis of the topography
       LLCONV=.TRUE.
       LLU=.TRUE.
       LLV=.FALSE.
@@ -1038,10 +1044,10 @@ IF (LLBUF2) THEN
        &ZDUMM,ZGPP(1,MVFGETRL))
       PARFP2(JFLD)=-_ONE_
     ELSEIF (JFLD == MADOV) THEN
-!           Second component of vector 
-!              (sigma**2)*(1-gamma)/(1+gamma) * (cos(2*alpha),sin(2*alpha))  
-!           where sigma = standard deviation of orography     
-!                 gamma = Anisotropy coefficient of topography    
+!           Second component of vector
+!              (sigma**2)*(1-gamma)/(1+gamma) * (cos(2*alpha),sin(2*alpha))
+!           where sigma = standard deviation of orography
+!                 gamma = Anisotropy coefficient of topography
 !                 alpha = Direction of the principal axis of the topography
       LLCONV=.TRUE.
       LLU=.FALSE.
@@ -1144,6 +1150,8 @@ IF (KFLDCFU > 0) THEN
       PARFP1(IFLD)=-_ONE_
     ELSEIF (CL2FIELD == CNCSSH) THEN
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGFU(IST:IEND,MFCS)
+    ELSEIF (CL2FIELD == CNCSMR) THEN
+      PFPBUF1(IST:IEND,IFLD,IB1)=ZGFU(IST:IEND,MFRSOLU)
     ELSEIF (CL2FIELD == CNCSLH) THEN
       PFPBUF1(IST:IEND,IFLD,IB1)=ZGFU(IST:IEND,MFCL)
     ELSEIF (CL2FIELD == CNCTSP) THEN
@@ -1376,28 +1384,23 @@ IF (KFLDXFU > 0) THEN
       PFPBUF1(IST:IEND,IFLD,IB1)=ZXFU(IST:IEND,MXQCLS)
     ELSEIF (CL2FIELD == CNX2RH.AND.LHMTO) THEN
 !           Interpolation of HU2m-HUs rather than HU2m
-      Z1SWSX=_ONE_/WSXI
       IF(NFPCLI <= 2) THEN
+        Z1SWSX=_ONE_/WSXI
         DO JROF=IST,IEND
           PFPBUF1(JROF,IFLD,IB1)=ZXFU(JROF,MXRHCLS)-&
-           &_HALF_*(_ONE_-COS(RPI*ZGPP (JROF,MWRENU0)*Z1SWSX))
+           &_HALF_*(_ONE_-COS(RPI*ZGPP(JROF,MWRENU0)*Z1SWSX))
         ENDDO
       ELSE
 !              ISBA option
         LLHMT=.TRUE.
-        CLLOCK='ACSOL  '
-        CALL ACSOL(IST,IEND,NPROMA,&
-         &ZGPP(1,MVVARG),ZGPP(1,MVVD2),ZGPP(1,MVFZ0F),&
-         &ZDUMM,ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),&
-         &ZGPP(1,MFSNNU0+2),ZGPP(1,MVVSAB),ZGPP(1,MFSNNU0),&
-         &ZGPP(1,MTRENU0),ZGPP(1,MVFVEG),&
-         &ZGPP(1,MQLINU0),ZGPP(1,MQLINU0+NCSS),ZGPP(1,MWRENU0),&
-         &LLHMT,&
-         &ZC1,ZC2,ZC3,ZCG,ZCN,ZCT,ZNEIJG,ZNEIJV,&
-         &ZWFC,ZWPMX,ZWSEQ,ZWSMX,ZWWILT,CLLOCK)
+        CLLOCK='ACSOLW '
+        CALL ACSOLW(IST,IEND,NPROMA,ZGPP(1,MVVARG),ZGPP(1,MVVD2),&
+         &ZGPP(1,MVFITM),ZGPP(1,MVVIVEG),ZGPP(1,MVVSAB),LLHMT,&
+         &ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,CLLOCK)
         DO JROF=IST,IEND
+          Z1SWSX=_ONE_/(ZWFC(JROF)*GCONV*RD1)
           PFPBUF1(JROF,IFLD,IB1)=ZXFU(JROF,MXRHCLS)-&
-           &_HALF_*(_ONE_-COS(RPI*MIN(ZGPP(JROF,MWRENU0)/ZWFC(JROF),_ONE_)))
+           &_HALF_*(_ONE_-COS(RPI*MIN(ZGPP(JROF,MWRENU0)*Z1SWSX,_ONE_)))
         ENDDO
       ENDIF
     ELSEIF (CL2FIELD == CNXCCC) THEN

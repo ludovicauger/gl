@@ -1,14 +1,15 @@
-      SUBROUTINE EBALADS(LDADD,PNOR,KFIELD,KFLSUR,KUMP,
-     &                  KMSMAX,KESM0,KSPEC2,PVOR,PZ)
+SUBROUTINE EBALADS(LDADD,PNOR,KFIELD,KFLSUR,KUMP,KMSMAX,KESM0,KSPEC2,PVOR,PZ)
 
 
-      USE YOMCST   , ONLY : ROMEGA
-      USE YOMLAP   , ONLY : MYMS
-      USE YEMLAP   , ONLY : NCPL4M  ,NPME   ,RLEPINM
-      USE YEMGEO   , ONLY : ERPK
+#include "tsmbkind.h"
+
+USE YOMCST   , ONLY : ROMEGA
+USE YOMLAP   , ONLY : MYMS
+USE YEMLAP   , ONLY : NCPL4M  ,NPME   ,RLEPINM
+USE YEMGEO   , ONLY : ERPK
 
 
-!**** *BALADS*  - Selfadjoint linear balance equation (constant f) 
+!**** *BALADS*  - Selfadjoint linear balance equation (constant f)
 !                              for ALADIN
 
 !     Purpose.
@@ -47,13 +48,13 @@
 !       WARNING: the mean height PZ(KESM0(0)) is set to zero regardless
 !          of LDADD. One should set it to 5560m for z500 field.
 !          (In the adjoint, the mean vorticity gradient is always zero.)
-!       Method. 
+!       Method.
 !       solve phi=f*lepin.vor
 
 !    Remark:   Is it OK in ALADIN to overwrite mean wind??????
 !    -------
-!
-!
+
+
 
 !     Externals.
 !     ----------
@@ -71,47 +72,64 @@
 
 !     Modifications.
 !     --------------
-!        Original : 97-06-27 
+!        Original : 97-06-27
 !        Modified : 97-11-13 A. Horanyi  phasing with ARPEGE
 !        Modified : 98-11-21 R. El Khatib set BACK NCPLM, NPME as global adresses
 !     ------------------------------------------------------------------
 
-      IMPLICIT LOGICAL(L)
-      LOGICAL LDADD
-      REAL PNOR
-      REAL PVOR(KFLSUR,KSPEC2),PZ(KFLSUR,KSPEC2)
-      INTEGER KESM0(0:KMSMAX)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KFLSUR
+INTEGER_M :: KMSMAX
+INTEGER_M :: KSPEC2
+INTEGER_M :: KUMP
+
+
+LOGICAL LDADD
+REAL_B :: PNOR
+REAL_B :: PVOR(KFLSUR,KSPEC2),PZ(KFLSUR,KSPEC2)
+INTEGER_M :: KESM0(0:KMSMAX)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IM, INM, JF, JMLOC, JN, JNM
+
+!     LOCAL REAL SCALARS
+REAL_B :: RCCOR
+
 !     -----------------------------------------------------------------
 
 !*    1. SOLVE LINEAR BALANCE EQUATION.
 !        ------------------------------
 
-      DO JF=1,KFIELD
-        IF (.NOT.LDADD) THEN
-          DO JNM=1,KSPEC2
-            PZ(JF,JNM)=0.
-          ENDDO
-        ENDIF
-!
+DO JF=1,KFIELD
+  IF (.NOT.LDADD) THEN
+    DO JNM=1,KSPEC2
+      PZ(JF,JNM)=_ZERO_
+    ENDDO
+  ENDIF
+
 !      The mean is always zero
-!
 
-        PZ(JF,KESM0(0))=0.
-!
+
+  PZ(JF,KESM0(0))=_ZERO_
+
 !      Balance vorticity (s-1) ---> geopotential height (m)
-!
 
-        RCCOR=2.0*ROMEGA*ERPK
 
-        DO JMLOC=1,KUMP 
-          IM=MYMS(JMLOC)
-          DO JN=0,NCPL4M(IM)-1
-             INM=KESM0(IM)+JN
-             PZ(JF,INM)=PZ(JF,INM)+RCCOR*RLEPINM(NPME(IM)+JN/4)*
-     &                   PVOR(JF,INM)*PNOR
-          ENDDO
-        ENDDO      
-!
-      ENDDO
-      RETURN
-      END SUBROUTINE EBALADS
+  RCCOR=_TWO_*ROMEGA*ERPK
+
+  DO JMLOC=1,KUMP
+    IM=MYMS(JMLOC)
+    DO JN=0,NCPL4M(IM)-1
+      INM=KESM0(IM)+JN
+      PZ(JF,INM)=PZ(JF,INM)+RCCOR*RLEPINM(NPME(IM)+JN/4)*PVOR(JF,INM)*PNOR
+    ENDDO
+  ENDDO
+
+ENDDO
+RETURN
+END SUBROUTINE EBALADS

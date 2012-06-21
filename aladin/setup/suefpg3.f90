@@ -1,11 +1,13 @@
-      SUBROUTINE SUEFPG3(KGP,PLA,PLO,PGM,PNORX,PNORY,KFPRGPG,LDPOSHOR)
+SUBROUTINE SUEFPG3(KGP,PLA,PLO,PGM,PNORX,PNORY,KFPRGPG,LDPOSHOR)
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMDIM   , ONLY : NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG
-      USE YEMGEO   , ONLY : EDELX    ,EDELY
-      USE YOMFPC   , ONLY : CFPFMT
-      USE YEMFPG   , ONLY : NFPLOC
-      USE YOMCT0   , ONLY : LALLOPR
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG
+USE YEMGEO   , ONLY : EDELX    ,EDELY
+USE YOMFPC   , ONLY : CFPFMT
+USE YEMFPG   , ONLY : NFPLOC
+USE YOMCT0   , ONLY : LALLOPR
 
 #ifdef DOC
 
@@ -21,15 +23,15 @@
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!         INPUT : 
+!         INPUT :
 !         KGP : number of points on the complete output grid(s)
-!         OUTPUT : 
+!         OUTPUT :
 !         KFPRGPG  : number of output points inside the model area
-!         INPUT/OUTPUT : 
+!         INPUT/OUTPUT :
 !         PLA, PLO,    : latitudes, longitudes,
 !         PGM,         : map factor,
-!         PNORX, PNORY : compass 
-!                        computed on the complete output grid(s), then only on the 
+!         PNORX, PNORY : compass
+!                        computed on the complete output grid(s), then only on the
 !                        points inside the model area.
 !         LDPOSHOR     : true if actual interpolations
 
@@ -61,101 +63,110 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
 
-      LOGICAL, INTENT(IN) :: LDPOSHOR
-      INTEGER, INTENT(IN) :: KGP
+IMPLICIT NONE
 
-      REAL, INTENT(INOUT) :: PLA(KGP), PLO(KGP), PGM(KGP)
-      REAL, INTENT(INOUT) :: PNORX(KGP), PNORY(KGP)
 
-      INTEGER, INTENT(OUT) :: KFPRGPG
+LOGICAL, INTENT(IN) :: LDPOSHOR
+INTEGER_M, INTENT(IN) :: KGP
 
-      LOGICAL LLFPIN(KGP)
+REAL_B, INTENT(INOUT) :: PLA(KGP), PLO(KGP), PGM(KGP)
+REAL_B, INTENT(INOUT) :: PNORX(KGP), PNORY(KGP)
+
+INTEGER_M, INTENT(OUT) :: KFPRGPG
+
+LOGICAL LLFPIN(KGP)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IERRMAX, INUM, IP, IROW, IW, JI
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZXMAX, ZXMIN, ZYMAX, ZYMIN
+
 
 !-----------------------------------------------------------------------
-!
+
 !     1. SELECT POINTS
 !        -------------
 
-      IF (LDPOSHOR) THEN
-        IW=12
-        IF (IW.EQ.4) THEN
-          IROW=0
-        ELSE
-          IROW=1
-        ENDIF
-        ZXMAX=REAL(NDLUXG-NDLUNG-IROW)*EDELX
-        ZYMAX=REAL(NDGUXG-NDGUNG-IROW)*EDELY
-        ZXMIN=REAL(NDLUNG-1+IROW)*EDELX
-        ZYMIN=REAL(NDGUNG-1+IROW)*EDELY
-        KFPRGPG=0
-        DO JI=1, KGP
-          IF (PLA(JI).LT.ZYMIN.OR.PLA(JI).GT.ZYMAX.OR.
-     &        PLO(JI).LT.ZXMIN.OR.PLO(JI).GT.ZXMAX    ) THEN
-            LLFPIN(JI)=.FALSE.
-          ELSE
-            LLFPIN(JI)=.TRUE.
-            KFPRGPG=KFPRGPG+1
-          ENDIF
-        ENDDO
-      ELSE
-        LLFPIN(:)=.TRUE.
-        KFPRGPG=KGP
-      ENDIF 
+IF (LDPOSHOR) THEN
+  IW=12
+  IF (IW == 4) THEN
+    IROW=0
+  ELSE
+    IROW=1
+  ENDIF
+  ZXMAX=REAL(NDLUXG-NDLUNG-IROW,JPRB)*EDELX
+  ZYMAX=REAL(NDGUXG-NDGUNG-IROW,JPRB)*EDELY
+  ZXMIN=REAL(NDLUNG-1+IROW,JPRB)*EDELX
+  ZYMIN=REAL(NDGUNG-1+IROW,JPRB)*EDELY
+  KFPRGPG=0
+  DO JI=1, KGP
+    IF (PLA(JI) < ZYMIN.OR.PLA(JI) > ZYMAX.OR.&
+     &PLO(JI) < ZXMIN.OR.PLO(JI) > ZXMAX    ) THEN
+      LLFPIN(JI)=.FALSE.
+    ELSE
+      LLFPIN(JI)=.TRUE.
+      KFPRGPG=KFPRGPG+1
+    ENDIF
+  ENDDO
+ELSE
+  LLFPIN(:)=.TRUE.
+  KFPRGPG=KGP
+ENDIF
 
 
 !     2. ARRAY TRANSFER OR ABORT
 !        -----------------------
 
-      IF (CFPFMT.EQ.'GAUSS') THEN
-        IF (KFPRGPG.GT.0) THEN
+IF (CFPFMT == 'GAUSS') THEN
+  IF (KFPRGPG > 0) THEN
 !         Select points and locate them
-          ALLOCATE(NFPLOC(KFPRGPG))
-          IF (LALLOPR) THEN
-            WRITE(NULOUT,9990) 'NFPLOC',SIZE(NFPLOC),SHAPE(NFPLOC)
-          ENDIF
-          IP=0
-          DO JI=1, KGP
-            IF (LLFPIN(JI)) THEN
-              IP=IP+1
-              PLA(IP)  = PLA(JI)
-              PLO(IP)  = PLO(JI)
-              PGM(IP)  = PGM(JI)
-              PNORX(IP)= PNORX(JI)
-              PNORY(IP)= PNORY(JI)
-              NFPLOC(IP)=JI
-            ENDIF
-          ENDDO
-        ELSE
-          WRITE(NULOUT,*) 'NO POINTS INSIDE THE MODEL'
-          CALL ABOR1('SUEFPG3 : ABOR1 CALLED')
-        ENDIF
-      ELSE
-        IF (KFPRGPG.NE.KGP) THEN
+    ALLOCATE(NFPLOC(KFPRGPG))
+    IF (LALLOPR) THEN
+      WRITE(NULOUT,9990) 'NFPLOC',SIZE(NFPLOC),SHAPE(NFPLOC)
+    ENDIF
+    IP=0
+    DO JI=1, KGP
+      IF (LLFPIN(JI)) THEN
+        IP=IP+1
+        PLA(IP)  = PLA(JI)
+        PLO(IP)  = PLO(JI)
+        PGM(IP)  = PGM(JI)
+        PNORX(IP)= PNORX(JI)
+        PNORY(IP)= PNORY(JI)
+        NFPLOC(IP)=JI
+      ENDIF
+    ENDDO
+  ELSE
+    WRITE(NULOUT,*) 'NO POINTS INSIDE THE MODEL'
+    CALL ABOR1('SUEFPG3 : ABOR1 CALLED')
+  ENDIF
+ELSE
+  IF (KFPRGPG /= KGP) THEN
 !         There are points out of the model area
-          WRITE(NULOUT,*) ' X MIN = 0., X MAX = ', ZXMAX
-          WRITE(NULOUT,*) ' Y MIN = 0., Y MAX = ', ZYMAX
-          INUM=1
-          IERRMAX=10
-          DO JI=1, KGP
-            IF (.NOT.LLFPIN(JI)) THEN
-              WRITE(NULOUT,*) ' INDEX, X, Y = ', JI,PLO(JI),PLA(JI)
-              INUM=INUM+1
-              IF (INUM.GT.IERRMAX) THEN
-                WRITE(NULOUT,*) '  ETC ...'
-                EXIT
-              ENDIF
-            ENDIF
-          ENDDO
-          WRITE(NULOUT,*) 'SUEFPG3 : THERE ARE POINTS OUT OF THE DOMAIN'
-          WRITE(NULOUT,*) '        OR TOO NEAR OF THE DOMAIN BORDER'
-          CALL ABOR1('SUEFPG3 : ABOR1 CALLED') 
+    WRITE(NULOUT,*) ' X MIN = 0., X MAX = ', ZXMAX
+    WRITE(NULOUT,*) ' Y MIN = 0., Y MAX = ', ZYMAX
+    INUM=1
+    IERRMAX=10
+    DO JI=1, KGP
+      IF (.NOT.LLFPIN(JI)) THEN
+        WRITE(NULOUT,*) ' INDEX, X, Y = ', JI,PLO(JI),PLA(JI)
+        INUM=INUM+1
+        IF (INUM > IERRMAX) THEN
+          WRITE(NULOUT,*) '  ETC ...'
+          EXIT
         ENDIF
       ENDIF
+    ENDDO
+    WRITE(NULOUT,*) 'SUEFPG3 : THERE ARE POINTS OUT OF THE DOMAIN'
+    WRITE(NULOUT,*) '        OR TOO NEAR OF THE DOMAIN BORDER'
+    CALL ABOR1('SUEFPG3 : ABOR1 CALLED')
+  ENDIF
+ENDIF
 
 ! ---------------------------------------------------------------------
- 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
-      RETURN
-      END SUBROUTINE SUEFPG3
+RETURN
+END SUBROUTINE SUEFPG3

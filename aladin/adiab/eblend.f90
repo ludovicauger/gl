@@ -1,4 +1,4 @@
-      SUBROUTINE EBLEND(KLEVSUR,KLEV,PSP,PSPBL)
+SUBROUTINE EBLEND(KLEVSUR,KLEV,PSP,PSPBL)
 
 !**** *EBLEND*  - Routine to couple in spectral space
 
@@ -10,8 +10,8 @@
 !        *CALL* *EBLEND(.....)*
 
 !        Explicit arguments :
-!       KLEVSUR: first dimension of arrays  
-!          KLEV: effective value of first dimension    
+!       KLEVSUR: first dimension of arrays
+!          KLEV: effective value of first dimension
 !           PSP: input arpege field (from e927), output blended field
 !         PSPBL: input aladin forecast spectral field ("guess")
 
@@ -33,7 +33,7 @@
 
 !     Author.
 !     -------
-!        G. Radnoti LACE 
+!        G. Radnoti LACE
 !     Modifications.
 !     --------------
 !        Original : 15/11/1996
@@ -42,46 +42,59 @@
 !        Modified : 98-11-21 R. El Khatib set BACK NCPLM as global adresses
 
 
-      USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NSPEC2   ,NUMP
-      USE YOMLAP   , ONLY : MYMS
-      USE YEMLAP   , ONLY : NCPLM
-      USE YOMCT0   , ONLY : NI0      ,NI1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NMSMAX   ,NSMAX    ,NSPEC2   ,NUMP
+USE YOMLAP   , ONLY : MYMS
+USE YEMLAP   , ONLY : NCPLM
+USE YOMCT0   , ONLY : NI0      ,NI1
 
-      REAL,INTENT(INOUT) :: PSP(KLEVSUR,NSPEC2),PSPBL(KLEVSUR,NSPEC2)
 
-      DO JLEV=1,KLEV
-        IFRE=1
-        DO JMLOC=1, NUMP
-          IM=MYMS(JMLOC)
-          DO  JN=0,NCPLM(IM)-1
-            ZTWN=REAL(NMSMAX)*SQRT(REAL(IM*IM)/REAL(NMSMAX*NMSMAX) +
-     &       REAL(JN*JN)/REAL(NSMAX*NSMAX)) 
-            IF (ZTWN.LT.REAL(NI0)) THEN
-              ZALP=0.
-            ELSEIF (ZTWN.GT.REAL(NI1)) THEN
-              ZALP=1.
-            ELSE
-              Z1=ZTWN-REAL(NI0)+1
-              ZMAX=REAL(NI1-NI0+2)
-              ZALP=3.*Z1*Z1/(ZMAX*ZMAX) - 2.*Z1*Z1/(ZMAX*ZMAX) 
-            ENDIF
-            PSP(JLEV,IFRE)=(1.-ZALP)*PSP(JLEV,IFRE)+ZALP*PSPBL(JLEV,
-     &       IFRE)
-            IFRE=IFRE+1
-            PSP(JLEV,IFRE)=(1.-ZALP)*PSP(JLEV,IFRE)+ZALP*PSPBL(JLEV,
-     &       IFRE)
-            IFRE=IFRE+1        
-            PSP(JLEV,IFRE)=(1.-ZALP)*PSP(JLEV,IFRE)+ZALP*PSPBL(JLEV,
-     &       IFRE)
-            IFRE=IFRE+1
-            PSP(JLEV,IFRE)=(1.-ZALP)*PSP(JLEV,IFRE)+ZALP*PSPBL(JLEV,
-     &       IFRE)
-            IFRE=IFRE+1 
-          ENDDO  !JN
-        ENDDO  !JMLOC
-      ENDDO  !JLEV
+IMPLICIT NONE
 
-      RETURN
-      END SUBROUTINE EBLEND
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLEV
+INTEGER_M :: KLEVSUR
+
+
+
+REAL_B,INTENT(INOUT) :: PSP(KLEVSUR,NSPEC2),PSPBL(KLEVSUR,NSPEC2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IFRE, IM, JLEV, JMLOC, JN
+
+!     LOCAL REAL SCALARS
+REAL_B :: Z1, ZALP, ZMAX, ZTWN
+
+
+DO JLEV=1,KLEV
+  IFRE=1
+  DO JMLOC=1, NUMP
+    IM=MYMS(JMLOC)
+    DO  JN=0,NCPLM(IM)-1
+      ZTWN=REAL(NMSMAX,JPRB)*SQRT(REAL(IM*IM,JPRB)/REAL(NMSMAX*NMSMAX,JPRB) +&
+       &REAL(JN*JN,JPRB)/REAL(NSMAX*NSMAX,JPRB))
+      IF (ZTWN < REAL(NI0,JPRB)) THEN
+        ZALP=_ZERO_
+      ELSEIF (ZTWN > REAL(NI1,JPRB)) THEN
+        ZALP=_ONE_
+      ELSE
+        Z1=ZTWN-REAL(NI0,JPRB)+1
+        ZMAX=REAL(NI1-NI0+2,JPRB)
+        ZALP=3._JPRB*Z1*Z1/(ZMAX*ZMAX) - _TWO_*Z1*Z1/(ZMAX*ZMAX)
+      ENDIF
+      PSP(JLEV,IFRE)=(_ONE_-ZALP)*PSP(JLEV,IFRE)+ZALP*PSPBL(JLEV,IFRE)
+      IFRE=IFRE+1
+      PSP(JLEV,IFRE)=(_ONE_-ZALP)*PSP(JLEV,IFRE)+ZALP*PSPBL(JLEV,IFRE)
+      IFRE=IFRE+1
+      PSP(JLEV,IFRE)=(_ONE_-ZALP)*PSP(JLEV,IFRE)+ZALP*PSPBL(JLEV,IFRE)
+      IFRE=IFRE+1
+      PSP(JLEV,IFRE)=(_ONE_-ZALP)*PSP(JLEV,IFRE)+ZALP*PSPBL(JLEV,IFRE)
+      IFRE=IFRE+1
+    ENDDO  !JN
+  ENDDO  !JMLOC
+ENDDO  !JLEV
+
+RETURN
+END SUBROUTINE EBLEND

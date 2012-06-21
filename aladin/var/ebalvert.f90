@@ -1,11 +1,11 @@
-      SUBROUTINE EBALVERT(PSPZZP)
+SUBROUTINE EBALVERT(PSPZZP)
 
 !      EBALVERT - Recombine balanced and unbalanced fields
 
 !     Purpose. transform from unbal div and unbal (T,ps) to full fields
 !     --------
 
-!     Arguments. 
+!     Arguments.
 !     ----------
 !        Input : PSPZZP(NFLEV,NSPEC2) - balanced P values from EBALSTAT
 
@@ -37,7 +37,7 @@
 
 !     Author. Maria SIROKA (based on balvert, ecvaru2i + L. Berre's
 !     -------               documentation)
-!     
+
 
 !     Modifications.
 !     --------------
@@ -45,89 +45,97 @@
 !        Modified : 98-06-22 M. Siroka : change call of TRMTOS, TRSTOM
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2  ,
-     &                      NSMAX    ,NMSMAX
-      USE YOMLAP   , ONLY : NVALUE
-      USE YEMLAP   , ONLY : MVALUE
-      USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPSP    ,SPQ
-      USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM
-      USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLEVG   ,NFLSUR   ,NSPEC2  ,NSMAX    ,NMSMAX
+USE YOMLAP   , ONLY : NVALUE
+USE YEMLAP   , ONLY : MVALUE
+USE YOMSP    , ONLY : SPDIV    ,SPT      ,SPSP    ,SPQ
+USE YOMJG    , ONLY : STPS     ,SDIV     ,SHUM
+USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
 
-      INTERFACE
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IBUFLEN, IKSTAR, IM, IN, JSP
+
+
+INTERFACE
 #include "trmtos.h"
 #include "trstom.h"
-      END INTERFACE
-#include "fkstar.h"
+END INTERFACE
 
-      REAL,INTENT(IN) :: PSPZZP(NFLSUR,NSPEC2)
-      REAL ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZHUM(NFLEVG)
-      REAL ZIN(2*NFLEVG),ZIH(3*NFLEVG+1)
-      REAL ZSZPG(NFLEVG,NSPEC2V)
-      REAL ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
-      REAL ZSDIVG(NFLEVG,NSPEC2V),ZSHUMG(NFLEVG,NSPEC2V)
-      REAL ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
+REAL_B,INTENT(IN) :: PSPZZP(NFLSUR,NSPEC2)
+REAL_B :: ZTPS(NFLEVG+1),ZDIV(NFLEVG),ZHUM(NFLEVG)
+REAL_B :: ZIN(2*NFLEVG),ZIH(3*NFLEVG+1)
+REAL_B :: ZSZPG(NFLEVG,NSPEC2V)
+REAL_B :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
+REAL_B :: ZSDIVG(NFLEVG,NSPEC2V),ZSHUMG(NFLEVG,NSPEC2V)
+REAL_B :: ZDUMG(NFLEVG,NSPEC2V), ZDUML(NFLSUR,NSPEC2)
+
+#include "fkstar.h"
 !     ------------------------------------------------------------------
 
 !     1.    Transpose data to vertical columns
 !           ----------------------------------
 
-      IBUFLEN=MAX((5*NFLSUR+1)*NSPEC2,(5*NFLEVG+1)*NSPEC2V)
-      ZDUML=0.
-      CALL TRMTOS(PSPZZP,SPDIV, SPT,  SPQ,   ZDUML,SPSP,
-     &            ZSZPG, ZSDIVG,ZSPTG,ZSHUMG,ZDUMG,ZSPSPG,
-     &            IBUFLEN,1,.FALSE.)
-!
+IBUFLEN=MAX((5*NFLSUR+1)*NSPEC2,(5*NFLEVG+1)*NSPEC2V)
+ZDUML=_ZERO_
+CALL TRMTOS(PSPZZP,SPDIV, SPT,  SPQ,   ZDUML,SPSP,&
+            &ZSZPG, ZSDIVG,ZSPTG,ZSHUMG,ZDUMG,ZSPSPG,&
+            &IBUFLEN,1,.FALSE.)
+
 !  2.    Convert from P and unbalanced fields to full fields
 !        ---------------------------------------------------
 
-      DO JSP=1,NSPEC2V
-        IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
-        IM=MVALUE(JSP+NPTRSV(MYSETN)-1)
-        IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
-!
-!  2.1  humidity
-!
-        ZIH(1:NFLEVG)            = ZSZPG(1:NFLEVG,JSP)
-        ZIH(NFLEVG+1:2*NFLEVG)   = ZSDIVG(1:NFLEVG,JSP)
-        ZIH(2*NFLEVG+1:3*NFLEVG) = ZSPTG(1:NFLEVG,JSP)
-        ZIH(3*NFLEVG+1)          = ZSPSPG(JSP)
-        CALL MXMAOP(SHUM(1,1,IKSTAR),1,NFLEVG,
-     &              ZIH,1,3*NFLEVG+1,
-     &              ZHUM,1,NFLEVG,
-     &              NFLEVG,3*NFLEVG+1,1)
-        ZSHUMG(1:NFLEVG,JSP) = ZSHUMG(1:NFLEVG,JSP)+ZHUM(1:NFLEVG) 
-!
-!  2.2  T,ps
-!
-        ZIN(1:NFLEVG)          = ZSZPG(1:NFLEVG,JSP)
-        ZIN(NFLEVG+1:2*NFLEVG) = ZSDIVG(1:NFLEVG,JSP)
-        CALL MXMAOP(STPS(1,1,IKSTAR),1,NFLEVG+1,
-     &              ZIN,1,2*NFLEVG,
-     &              ZTPS,1,NFLEVG+1,
-     &              NFLEVG+1,2*NFLEVG,1)
-        ZSPTG(1:NFLEVG,JSP) = ZSPTG(1:NFLEVG,JSP)+ZTPS(1:NFLEVG)
-        ZSPSPG(JSP)         = ZSPSPG(JSP)+ZTPS(NFLEVG+1)
-!
-!  2.3  divergence
-!
-        CALL MXMAOP(SDIV(1,1,IKSTAR),1,NFLEVG,
-     &              ZSZPG(1,JSP),1,NFLEVG,
-     &              ZDIV,1,NFLEVG,
-     &              NFLEVG,NFLEVG,1)
-        ZSDIVG(1:NFLEVG,JSP) = ZSDIVG(1:NFLEVG,JSP)+ZDIV(1:NFLEVG)
+DO JSP=1,NSPEC2V
+  IN=NVALUE(JSP+NPTRSV(MYSETN)-1)
+  IM=MVALUE(JSP+NPTRSV(MYSETN)-1)
+  IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
 
-      ENDDO
+!  2.1  humidity
+
+  ZIH(1:NFLEVG)            = ZSZPG(1:NFLEVG,JSP)
+  ZIH(NFLEVG+1:2*NFLEVG)   = ZSDIVG(1:NFLEVG,JSP)
+  ZIH(2*NFLEVG+1:3*NFLEVG) = ZSPTG(1:NFLEVG,JSP)
+  ZIH(3*NFLEVG+1)          = ZSPSPG(JSP)
+  CALL MXMAOP(SHUM(1,1,IKSTAR),1,NFLEVG,&
+   &ZIH,1,3*NFLEVG+1,&
+   &ZHUM,1,NFLEVG,&
+   &NFLEVG,3*NFLEVG+1,1)
+  ZSHUMG(1:NFLEVG,JSP) = ZSHUMG(1:NFLEVG,JSP)+ZHUM(1:NFLEVG)
+
+!  2.2  T,ps
+
+  ZIN(1:NFLEVG)          = ZSZPG(1:NFLEVG,JSP)
+  ZIN(NFLEVG+1:2*NFLEVG) = ZSDIVG(1:NFLEVG,JSP)
+  CALL MXMAOP(STPS(1,1,IKSTAR),1,NFLEVG+1,&
+   &ZIN,1,2*NFLEVG,&
+   &ZTPS,1,NFLEVG+1,&
+   &NFLEVG+1,2*NFLEVG,1)
+  ZSPTG(1:NFLEVG,JSP) = ZSPTG(1:NFLEVG,JSP)+ZTPS(1:NFLEVG)
+  ZSPSPG(JSP)         = ZSPSPG(JSP)+ZTPS(NFLEVG+1)
+
+!  2.3  divergence
+
+  CALL MXMAOP(SDIV(1,1,IKSTAR),1,NFLEVG,&
+   &ZSZPG(1,JSP),1,NFLEVG,&
+   &ZDIV,1,NFLEVG,&
+   &NFLEVG,NFLEVG,1)
+  ZSDIVG(1:NFLEVG,JSP) = ZSDIVG(1:NFLEVG,JSP)+ZDIV(1:NFLEVG)
+
+ENDDO
 
 !  3.   Transpose data from vertical columns back to level structure
 !       ------------------------------------------------------------
 
-      CALL TRSTOM(ZSZPG,ZSDIVG,ZSPTG,ZSHUMG,ZDUMG,ZSPSPG,
-     &            ZDUML,SPDIV, SPT,  SPQ,   ZDUML,SPSP,
-     &            IBUFLEN,1,.FALSE.,.FALSE.)
+CALL TRSTOM(ZSZPG,ZSDIVG,ZSPTG,ZSHUMG,ZDUMG,ZSPSPG,&
+            &ZDUML,SPDIV, SPT,  SPQ,   ZDUML,SPSP,&
+            &IBUFLEN,1,.FALSE.,.FALSE.)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EBALVERT
+RETURN
+END SUBROUTINE EBALVERT

@@ -1,19 +1,21 @@
-      SUBROUTINE CNT3
+SUBROUTINE CNT3
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LNF      ,
-     &            LFPOS    ,LGUESS   ,LOBSC1   ,LOBSREF  ,LELAM
-      USE YOMSENS  , ONLY : NGNMI    ,LOROCTV
-      USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,
-     &            LNPROJ   ,LIFILT
-      USE YOMJG    , ONLY : LJGBAL   ,LJGFLT   ,LSTABAL
-      USE YOMINI   , ONLY : NEINI
-      USE YOMFPC   , ONLY : LFPBACK
-      USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-      USE YOMDYN   , ONLY : SIPR     ,SITR
-      USE YOMVAR   , ONLY : LTEST
-      USE YOMVFP   , ONLY : LREFFP   ,LARCHFP
-      USE YOMMP    , ONLY : NUMVMO
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LNF      ,&
+            &LFPOS    ,LGUESS   ,LOBSC1   ,LOBSREF  ,LELAM
+USE YOMSENS  , ONLY : NGNMI    ,LOROCTV
+USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
+            &LNPROJ   ,LIFILT
+USE YOMJG    , ONLY : LJGBAL   ,LJGFLT   ,LSTABAL
+USE YOMINI   , ONLY : NEINI
+USE YOMFPC   , ONLY : LFPBACK
+USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
+USE YOMDYN   , ONLY : SIPR     ,SITR
+USE YOMVAR   , ONLY : LTEST
+USE YOMVFP   , ONLY : LREFFP   ,LARCHFP
+USE YOMMP    , ONLY : NUMVMO
 
 #ifdef DOC
 
@@ -72,93 +74,102 @@
 !        Modified : 95-10-30 M.Hamrud     - Changed CLCONF
 !        Modified : 95-09-25 J-N Thepaut  - write spec traj with FullPos
 !        Modified : 97-11-06 P. Le Moigne - Phasing with CY19 of Arpege/Ifs
-!        Modified : 97-10-02 D. Dent      - replace SECOND with USER_CLOCK 
+!        Modified : 97-10-02 D. Dent      - replace SECOND with USER_CLOCK
 !        Modified : 98-04-20 M. Siroka    - new JB => do not call EFLTRG
 !        Modified : 98-06-09 C. Fischer   - Read coupling data in E601
 !        Modified : 98-12-02 C. Fischer   - Read coupling data in E401 and E501
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL(L)
 
-      INTERFACE
+IMPLICIT NONE
+
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LLOVER
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZCT, ZVT, ZWT
+
+
+INTERFACE
 #include "user_clock.h"
-      END INTERFACE
+END INTERFACE
 
-      CHARACTER*9 CLCONF
+CHARACTER*9 CLCONF
 !      -----------------------------------------------------------
 
 !*       1.    Initialize LEVEL 3 COMMONS.
 !              ---------------------------
 
-      WRITE(UNIT=NULOUT,FMT='('' START CNT3'')')
-      CALL SU3YOM
+WRITE(UNIT=NULOUT,FMT='('' START CNT3'')')
+CALL SU3YOM
 !      -----------------------------------------------------------
 
 !*       2.    RESTART.
 !              --------
 
-      IF(NCONF.EQ.1) THEN
-!  ** OPDIS IS CALLED HERE ONLY TO AVOID MEMORY FRAGMENTAION **       
-        CLCONF='000000000'
-        CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
-        ZCT=ZCT-RSTART
-        ZVT=ZVT-RVSTART
-        ZWT=ZWT-RTIMEF
-        CALL OPDIS(CLCONF,'CNT3    ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
-        CALL SUALSPA
-      ENDIF
+IF(NCONF == 1) THEN
+!  ** OPDIS IS CALLED HERE ONLY TO AVOID MEMORY FRAGMENTAION **
+  CLCONF='000000000'
+  CALL USER_CLOCK(PELAPSED_TIME=ZWT,PVECTOR_CP=ZVT,PTOTAL_CP=ZCT)
+  ZCT=ZCT-RSTART
+  ZVT=ZVT-RVSTART
+  ZWT=ZWT-RTIMEF
+  CALL OPDIS(CLCONF,'CNT3    ',ZCT,ZVT,ZWT,RSTART,RVSTART,RTIMEF)
+  CALL SUALSPA
+ENDIF
 
-      IF (.NOT.LELAM) THEN
+IF (.NOT.LELAM) THEN
 
-        IF (NCONF.EQ.1.AND..NOT.LFPART2) THEN
-          CALL RERESF
-        ELSE
-          LNF=.TRUE.
-        ENDIF
+  IF (NCONF == 1.AND..NOT.LFPART2) THEN
+    CALL RERESF
+  ELSE
+    LNF=.TRUE.
+  ENDIF
 !      -----------------------------------------------------------
 
 !*       3.    START.
 !              ------
 
-        IF(LNF) THEN
-          CALL CSTA
-        ENDIF
+  IF(LNF) THEN
+    CALL CSTA
+  ENDIF
 
 
 !*       3.1  INITIALIZE CLIMATOLOGY FOR HORIZONTAL POST-PROCESSING
 !             -----------------------------------------------------
 
-        IF(LFPOS)THEN
-          CALL SU3FPOS
-        ENDIF
+  IF(LFPOS)THEN
+    CALL SU3FPOS
+  ENDIF
 
 !*       3.2   Update spectral array.
 !              ----------------------
 
-        IF (.NOT.LFPART2) THEN
-  
-          IF(LOBSC1) THEN
-            CALL UPSPEC
-            IF(LFPOS.AND.LARCHFP .AND. .NOT.LREFFP) THEN
-              RETURN
-            ENDIF
-          ENDIF
+  IF (.NOT.LFPART2) THEN
+
+    IF(LOBSC1) THEN
+      CALL UPSPEC
+      IF(LFPOS.AND.LARCHFP .AND. .NOT.LREFFP) THEN
+        RETURN
+      ENDIF
+    ENDIF
 
 !*       3.3  INITIALIZE OROGRAPHY AS CONTROL VARIABLE
 !             -----------------------------------------
 
-          IF(LOROCTV)THEN
-            CALL SUORCTV
-          ENDIF
+    IF(LOROCTV)THEN
+      CALL SUORCTV
+    ENDIF
 
-        ENDIF
+  ENDIF
 
 !      -----------------------------------------------------------
 
 !*       4.    FILTERING
 !              ---------
 
-        IF (.NOT.LFPART2) THEN
+  IF (.NOT.LFPART2) THEN
 
 !*       4.1   Jc COMPUTATION.
 !              ---------------
@@ -167,33 +178,33 @@
 !*       4.2   NORMAL MODE INITIALIZATION.
 !              ---------------------------
 
-          IF(LNF.AND.NGNMI.NE.1) THEN
-            CALL SPNORM(0)
-            IF (LNMIRQ) THEN
-              IF (LSTDNMI) THEN
-                CALL CNMI
-              ELSE
-                LIFILT=.FALSE.
-                CALL CMAC
-              ENDIF
-            ELSEIF (LNPROJ) THEN
-              CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
-            ENDIF
-          ENDIF
+    IF(LNF.AND.NGNMI /= 1) THEN
+      CALL SPNORM(0)
+      IF (LNMIRQ) THEN
+        IF (LSTDNMI) THEN
+          CALL CNMI
+        ELSE
+          LIFILT=.FALSE.
+          CALL CMAC
+        ENDIF
+      ELSEIF (LNPROJ) THEN
+        CALL FLTMODE(NVMOD,NVMODPP,NUMVMO)
+      ENDIF
+    ENDIF
 
 !*       4.3   HOUGH FILTERING OF INCREMENTS
 !              -----------------------------
 
-          IF ( (NCONF.EQ.101.OR.NCONF.EQ.131.OR.NCONF.EQ.151)
-     &     .AND.LGUESS.AND.LJGBAL.AND.LJGFLT.AND.LOBSREF.AND.
-     &     .NOT.LSTABAL) THEN
-            WRITE(NULOUT,*) ' HOUGH FILTER OF INCREMENTS'
-            WRITE(NULOUT,*) ' X before filtering'
-            CALL SPNORM(0)
-            CALL FLTRG
-            WRITE(NULOUT,*) ' X after filtering'
-            CALL SPNORM(0)
-          ENDIF
+    IF ( (NCONF == 101.OR.NCONF == 131.OR.NCONF == 151)&
+     &.AND.LGUESS.AND.LJGBAL.AND.LJGFLT.AND.LOBSREF.AND.&
+     &.NOT.LSTABAL) THEN
+      WRITE(NULOUT,*) ' HOUGH FILTER OF INCREMENTS'
+      WRITE(NULOUT,*) ' X before filtering'
+      CALL SPNORM(0)
+      CALL FLTRG
+      WRITE(NULOUT,*) ' X after filtering'
+      CALL SPNORM(0)
+    ENDIF
 
 !*       4.4   Jg COMPUTATION.
 !              ---------------
@@ -204,17 +215,17 @@
 !*       4.5   DIGITAL FILTER INITIALIZATION
 !              -----------------------------
 
-          IF (LNF.AND.(NEINI.EQ.2.OR.NEINI.EQ.4)) CALL EDFI
+    IF (LNF.AND.(NEINI == 2.OR.NEINI == 4)) CALL EDFI
 !      -----------------------------------------------------------
 
 !*       4.6   CLOSING MATRIX FILES (if needed)
 !              --------------------------------
 
-          CALL MATCLOSE(1)
+    CALL MATCLOSE(1)
 
-        ENDIF
+  ENDIF
 
-              ELSE
+ELSE
 
 !*       4.7   LAM INITIALIZATION
 !              ------------------
@@ -226,80 +237,80 @@
 !         ENDIF
 !***********************************************
 
-        IF (NCONF/100.EQ.0.OR.NCONF/100.EQ.2.OR.NCONF.EQ.801.OR.
-     &      NCONF.EQ.501.OR.NCONF.EQ.401.OR.
-     &      NCONF.EQ.601) THEN
-          IF(LTEST.AND.NCONF.EQ.801) CALL SWAP37
-          CALL ELSAC
-          IF(LTEST.AND.NCONF.EQ.801) CALL SWAP73
-        ENDIF
+  IF (NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 801.OR.&
+   &NCONF == 501.OR.NCONF == 401.OR.&
+   &NCONF == 601) THEN
+    IF(LTEST.AND.NCONF == 801) CALL SWAP37
+    CALL ELSAC
+    IF(LTEST.AND.NCONF == 801) CALL SWAP73
+  ENDIF
 
 !              filtering in case of LAM conf. 131
 
-        IF ( (NCONF.EQ.131)
-     &   .AND.LGUESS.AND.LJGBAL.AND.LJGFLT.AND.LOBSREF.AND.
-     &   .NOT.LSTABAL) THEN
-          WRITE(NULOUT,*) ' FILTER OF INCREMENTS - LAM'
-          WRITE(NULOUT,*) ' X before filtering'
-          CALL ESPNORMSM(0)
+  IF ( (NCONF == 131)&
+   &.AND.LGUESS.AND.LJGBAL.AND.LJGFLT.AND.LOBSREF.AND.&
+   &.NOT.LSTABAL) THEN
+    WRITE(NULOUT,*) ' FILTER OF INCREMENTS - LAM'
+    WRITE(NULOUT,*) ' X before filtering'
+    CALL ESPNORMSM(0)
 !      filtering is not checked yet !!!!!!!
-          WRITE(NULOUT,*) ' filtering not implemented yet!!!!'
-          CALL EFLTRG
-          WRITE(NULOUT,*) ' X after filtering'
-          CALL ESPNORMSM(0)
-        ENDIF
-      ENDIF
+    WRITE(NULOUT,*) ' filtering not implemented yet!!!!'
+    CALL EFLTRG
+    WRITE(NULOUT,*) ' X after filtering'
+    CALL ESPNORMSM(0)
+  ENDIF
+ENDIF
 
 !      -----------------------------------------------------------
 
 !*       5.    INTEGRATION.
 !              ------------
 
-      IF (.NOT.LFPART2) THEN
+IF (.NOT.LFPART2) THEN
 
 ! Deallocate arrays only used in normal mode initialization
 
-        IF (NCONF/100.EQ.0.AND.NGNMI.NE.1) THEN
-          CALL DEALNMI
-        ENDIF 
+  IF (NCONF/100 == 0.AND.NGNMI /= 1) THEN
+    CALL DEALNMI
+  ENDIF
 
 ! Recompute semi-implicit and vertical normal modes with standard values
 
-        IF (NCONF/100.EQ.1.AND.NSTOP.GT.0) THEN
-          SITR=300.
-          SIPR=80000.
-          CALL SUSINMI(NULOUT)
-        ENDIF
-        CALL CNT4
+  IF (NCONF/100 == 1.AND.NSTOP > 0) THEN
+    SITR=300._JPRB
+    SIPR=80000._JPRB
+    CALL SUSINMI(NULOUT)
+  ENDIF
+  CALL CNT4
 
 ! Recompute semi-implicit and vertical normal modes with Var values
 
-        IF (NCONF/100.EQ.1.AND.NSTOP.GT.0) THEN
-          SITR=270.
-          SIPR=100000.
-          CALL SUSINMI(NULOUT)
-        ENDIF
-      ELSE
-        CALL SU4FPOS(.TRUE.,.FALSE.,.FALSE.,0)
-        CLCONF(1:1)='0'
-        CALL CPREP4(CLCONF,LFPBACK,LLOVER)
-      ENDIF
+  IF (NCONF/100 == 1.AND.NSTOP > 0) THEN
+    SITR=270._JPRB
+    SIPR=100000._JPRB
+    CALL SUSINMI(NULOUT)
+  ENDIF
+ELSE
+  CALL SU4FPOS(.TRUE.,.FALSE.,.FALSE.,0)
+  CLCONF(1:1)='0'
+  CALL CPREP4(CLCONF,LFPBACK,LLOVER)
+ENDIF
 !      ---------------------------------------------------------
 
 !*       6.    NORMAL MODE POST-INITIALIZATION (case 8xx job)
 !              ----------------------------------------------
 
-      IF (.NOT.LFPART2) THEN
-        IF(NGNMI.EQ.1)THEN
-          IF (LNMIRQ) THEN
-            CALL CNMI
-          ENDIF
-        ENDIF
-      ENDIF
+IF (.NOT.LFPART2) THEN
+  IF(NGNMI == 1)THEN
+    IF (LNMIRQ) THEN
+      CALL CNMI
+    ENDIF
+  ENDIF
+ENDIF
 
-      WRITE(UNIT=NULOUT,FMT='('' END CNT3'')')
+WRITE(UNIT=NULOUT,FMT='('' END CNT3'')')
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE CNT3
+RETURN
+END SUBROUTINE CNT3

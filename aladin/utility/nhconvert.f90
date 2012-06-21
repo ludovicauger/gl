@@ -1,9 +1,11 @@
-      SUBROUTINE NHCONVERT(LDMODEL_TO_FILE)
+SUBROUTINE NHCONVERT(LDMODEL_TO_FILE)
 
-      USE YOMSP    , ONLY : SPSPD    ,SPSVD
-      USE YOMLAP   , ONLY : NVALUE   ,RLAPIN   ,RLAPDI
-      USE YOMDYN   , ONLY : SITLAF   ,SIDPHI
-      USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
+#include "tsmbkind.h"
+
+USE YOMSP    , ONLY : SPSPD    ,SPSVD
+USE YOMLAP   , ONLY : NVALUE   ,RLAPIN   ,RLAPDI
+USE YOMDYN   , ONLY : SITLAF   ,SIDPHI
+USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
 
 #ifdef DOC
 
@@ -11,10 +13,10 @@
 
 !     Purpose.
 !     --------
-!        To convert model spectral fields into the fields actually written on file, 
+!        To convert model spectral fields into the fields actually written on file,
 !        and vice-versa.
 !        NH variables are scaled in model, unscaled in file.
-!
+
 !**   Interface.
 !     ----------
 !        *CALL* *NHCONVERT(LDMODEL_TO_FILE)
@@ -27,14 +29,14 @@
 
 !        Implicit arguments :
 !        --------------------
-!        
+
 
 !     Method.
 !     -------
 !        See documentation
 
-!     Externals.    
-!     ----------    
+!     Externals.
+!     ----------
 
 !     Reference.
 !     ----------
@@ -50,38 +52,44 @@
 !     ------------------------------------------------------------------
 #endif
 
-      LOGICAL,     INTENT(IN) :: LDMODEL_TO_FILE
+
+IMPLICIT NONE
+LOGICAL,     INTENT(IN) :: LDMODEL_TO_FILE
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JJ, JLEV
+
 
 !      -----------------------------------------------------------
 
 
-      IF (LDMODEL_TO_FILE) THEN
- 
+IF (LDMODEL_TO_FILE) THEN
+
 !*       1.    FROM MODEL FIELDS TO FILE
 !              -------------------------
 
-        DO JLEV=1,NFLEVL
-          DO JJ=1,NSPEC2
-            SPSPD(JLEV,JJ)=SPSPD(JLEV,JJ)*SITLAF(JLEV)
-            SPSVD(JLEV,JJ)=SPSVD(JLEV,JJ)*SIDPHI(JLEV)
-          ENDDO
-        ENDDO
+  DO JLEV=1,NFLEVL
+    DO JJ=1,NSPEC2
+      SPSPD(JLEV,JJ)=SPSPD(JLEV,JJ)*SITLAF(JLEV)
+      SPSVD(JLEV,JJ)=SPSVD(JLEV,JJ)*SIDPHI(JLEV)
+    ENDDO
+  ENDDO
 
-      ELSE
+ELSE
 
 !*       2.    FROM FILE FIELDS TO MODEL
 !              -------------------------
 
-        DO JLEV=1,NFLEVL
-          DO JJ=1,NSPEC2
-            SPSPD(JLEV,JJ)=SPSPD(JLEV,JJ)/SITLAF(JLEV)
-            SPSVD(JLEV,JJ)=SPSVD(JLEV,JJ)/SIDPHI(JLEV)
-          ENDDO
-        ENDDO
+  DO JLEV=1,NFLEVL
+    DO JJ=1,NSPEC2
+      SPSPD(JLEV,JJ)=SPSPD(JLEV,JJ)/SITLAF(JLEV)
+      SPSVD(JLEV,JJ)=SPSVD(JLEV,JJ)/SIDPHI(JLEV)
+    ENDDO
+  ENDDO
 
-      ENDIF
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE NHCONVERT
+RETURN
+END SUBROUTINE NHCONVERT

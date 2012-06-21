@@ -1,12 +1,10 @@
-      SUBROUTINE EBALSTAT(KFLEV,KSMAX,KESM0,KSPEC2,
-     &                    PVOR,PDIV,PHUM,
-     &                    PZZP,PFACT)
+SUBROUTINE EBALSTAT(KFLEV,KSMAX,KESM0,KSPEC2,PVOR,PDIV,PHUM,PZZP,PFACT)
 
 !**** *BALSTAT*  - statistical linear balance equation
 
 !     Purpose.
 !     --------
-!           vorticity to equivalent perturbation height (p) and 
+!           vorticity to equivalent perturbation height (p) and
 !           divergence conversion
 !           using statistical balance equation
 
@@ -20,10 +18,10 @@
 !        KSMAX truncation n of spectral arrays
 !        KESM0(0:KSMAX) index of spectral array coeff (n,m) for each m
 !        KSPEC2 dimension of spectral arrays=nspec2
-!        PVOR(KFLEV,KSPEC2) total vorticity 
+!        PVOR(KFLEV,KSPEC2) total vorticity
 !        PDIV(KFLEV,KSPEC2) total divergence
 !        PHUM(KFLEV,KSPEC2) total humidity
-!        PFACT(KSPEC2) balance equation coefficients 
+!        PFACT(KSPEC2) balance equation coefficients
 
 !      Output:
 !        PZZP(KFLEV,KSPEC2)       horizontal linear balance results
@@ -55,45 +53,53 @@
 
 !     Modifications.
 !     --------------
-!        Original : 98-06-24 M. Siroka 
+!        Original : 98-06-24 M. Siroka
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLSUR   ,NUMP
-      USE YOMLAP   , ONLY : MYMS
-      USE YEMLAP   , ONLY : NCPL4M
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLSUR   ,NUMP
+USE YOMLAP   , ONLY : MYMS
+USE YEMLAP   , ONLY : NCPL4M
 
-      INTEGER,INTENT(IN) :: KFLEV,KSMAX,KESM0(0:KSMAX),KSPEC2
-      REAL,INTENT(INOUT) :: PVOR(NFLSUR,KSPEC2)
-      REAL,INTENT(INOUT) :: PDIV(NFLSUR,KSPEC2)
-      REAL,INTENT(INOUT) :: PHUM(NFLSUR,KSPEC2)
-      REAL,INTENT(IN) :: PFACT(KSPEC2) 
-      REAL,INTENT(OUT) ::  PZZP(NFLSUR,KSPEC2)
+
+IMPLICIT NONE
+
+
+INTEGER_M,INTENT(IN) :: KFLEV,KSMAX,KESM0(0:KSMAX),KSPEC2
+REAL_B,INTENT(INOUT) :: PVOR(NFLSUR,KSPEC2)
+REAL_B,INTENT(INOUT) :: PDIV(NFLSUR,KSPEC2)
+REAL_B,INTENT(INOUT) :: PHUM(NFLSUR,KSPEC2)
+REAL_B,INTENT(IN) :: PFACT(KSPEC2)
+REAL_B,INTENT(OUT) ::  PZZP(NFLSUR,KSPEC2)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INM, JM, JMLOC, JN
+
 
 !     ------------------------------------------------------------------
 
 !      1. Solve balance equation.
 
-      PZZP(:,:)=0.
+PZZP(:,:)=_ZERO_
 
 !           1.1 statistical balance, step 1
 
 !ms  it should be enough through NSPEC2, but to keep in touch with
 !    L. Berre's calculations, I'll rather do it through jm loop
-!
+
 !ms      DO INM=1,KSPEC2
 !ms        PZZP(:,INM)=PFACT(INM)*PVOR(:,INM)
 !ms      ENDDO
 
-         DO JMLOC=1,NUMP
-           JM=MYMS(JMLOC)
-           DO JN=0,NCPL4M(JM)-1
-             INM=KESM0(JM)+JN
-             PZZP(:,INM)=PFACT(INM)*PVOR(:,INM)
-           ENDDO
-         ENDDO
+DO JMLOC=1,NUMP
+  JM=MYMS(JMLOC)
+  DO JN=0,NCPL4M(JM)-1
+    INM=KESM0(JM)+JN
+    PZZP(:,INM)=PFACT(INM)*PVOR(:,INM)
+  ENDDO
+ENDDO
 
 !     ----------------------------
-      RETURN
-      END SUBROUTINE EBALSTAT
+RETURN
+END SUBROUTINE EBALSTAT

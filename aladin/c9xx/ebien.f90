@@ -1,9 +1,11 @@
-      SUBROUTINE EBIEN (KREP,KNUM,CDPREF,KNIVAU,CDSUFF,PS,KULOUT)
+SUBROUTINE EBIEN (KREP,KNUM,CDPREF,KNIVAU,CDSUFF,PS,KULOUT)
 
 
-      USE YEMGEO   , ONLY : LBIPX    ,LBIPY
-      USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,
-     &            NDLSM    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
+#include "tsmbkind.h"
+
+USE YEMGEO   , ONLY : LBIPX    ,LBIPY
+USE YOMDIM   , ONLY : NDGL     ,NDGSA    ,NDGEN    ,NDLON    ,&
+            &NDLSM    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
 
 #ifdef DOC
 !**** *EBIEN*
@@ -11,7 +13,7 @@
 !     PURPOSE
 !     -------
 !     Biperiodicize LAM (C+I) field PS and call FAIENC
-!     Biperiodicisation d'un champs C+I 
+!     Biperiodicisation d'un champs C+I
 !                       et stockage pt de grille (C+I+E)
 
 !**   INTERFACE
@@ -49,64 +51,80 @@
 !---------------------------------------------------------------------
 ! ARGUMENTS
 !---------------------------------------------------------------------
-      REAL PS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
-      CHARACTER CDPREF*(*), CDSUFF*(*)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KNIVAU
+INTEGER_M :: KNUM
+INTEGER_M :: KREP
+INTEGER_M :: KULOUT
+
+REAL_B :: PS((NDGUX-NDGUN+1)*(NDLUX-NDLUN+1))
+CHARACTER CDPREF*(*), CDSUFF*(*)
 !---------------------------------------------------------------------
 ! LOCALS
 !---------------------------------------------------------------------
-      REAL ZWR(NDLON*NDGL),ZWP(0:NDLSM,NDGSA:NDGEN)
-      LOGICAL LLCOSP
+REAL_B :: ZWR(NDLON*NDGL),ZWP(0:NDLSM,NDGSA:NDGEN)
+LOGICAL LLCOSP
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INDEX, INX, INY, J, JJ, JX, JY
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZMAXI, ZMINI
+
 !---------------------------------------------------------------------
 !* Initializations
 
-      LLCOSP=.FALSE.
-      ZMAXI= -1E30
-      ZMINI=  1E30
+LLCOSP=.FALSE.
+ZMAXI= -1E30_JPRB
+ZMINI=  1E30_JPRB
 
-      DO J=1,NDGL*NDLON
-        ZWR(J)= 0.
-      ENDDO
+DO J=1,NDGL*NDLON
+  ZWR(J)= _ZERO_
+ENDDO
 
-      DO JJ=NDGSA,NDGEN
-        DO J=0,NDLSM
-          ZWP(J,JJ)= 0.
-        ENDDO
-      ENDDO
+DO JJ=NDGSA,NDGEN
+  DO J=0,NDLSM
+    ZWP(J,JJ)= _ZERO_
+  ENDDO
+ENDDO
 
 !* Transfert
 
-      INDEX=0
-      INY=NDGUX-NDGUN+1
-      INX=NDLUX-NDLUN+1
-      DO JY=1,INY
-        DO JX=1,INX
-          ZWP(JX+NDLUN-1,JY+NDGUN-1)=PS(INDEX+JX)
-          IF(ZMAXI.LT.PS(INDEX+JX)) ZMAXI=PS(INDEX+JX)
-          IF(ZMINI.GT.PS(INDEX+JX)) ZMINI=PS(INDEX+JX)
-        ENDDO
-        INDEX=INDEX+INX
-      ENDDO
+INDEX=0
+INY=NDGUX-NDGUN+1
+INX=NDLUX-NDLUN+1
+DO JY=1,INY
+  DO JX=1,INX
+    ZWP(JX+NDLUN-1,JY+NDGUN-1)=PS(INDEX+JX)
+    IF(ZMAXI < PS(INDEX+JX)) ZMAXI=PS(INDEX+JX)
+    IF(ZMINI > PS(INDEX+JX)) ZMINI=PS(INDEX+JX)
+  ENDDO
+  INDEX=INDEX+INX
+ENDDO
 
-      WRITE(KULOUT,*) ' EBIEN: SAVING ',CDPREF,CDSUFF
-      WRITE(KULOUT,*) ' => MAXIMUM VALUE: ',ZMAXI,
-     &                ' MINIMUM VALUE: ',ZMINI
+WRITE(KULOUT,*) ' EBIEN: SAVING ',CDPREF,CDSUFF
+WRITE(KULOUT,*) ' => MAXIMUM VALUE: ',ZMAXI,' MINIMUM VALUE: ',ZMINI
 
 !* Biperiodicization.
 
-      CALL ETIBIHI(NDLUN,NDLON,NDGUN,NDGL,1,NDLUX,NDGUX,0,NDLSM,
-     &             NDGSA,NDGEN,ZWP,LBIPX,LBIPY,KULOUT)
+CALL ETIBIHI(NDLUN,NDLON,NDGUN,NDGL,1,NDLUX,NDGUX,0,NDLSM,&
+             &NDGSA,NDGEN,ZWP,LBIPX,LBIPY,KULOUT)
 
-      INDEX=0
-      DO JY=1,NDGL
-        DO JX=1,NDLON
-          ZWR(INDEX+JX)=ZWP(JX,JY)
-        ENDDO
-        INDEX=INDEX+NDLON
-      ENDDO
+INDEX=0
+DO JY=1,NDGL
+  DO JX=1,NDLON
+    ZWR(INDEX+JX)=ZWP(JX,JY)
+  ENDDO
+  INDEX=INDEX+NDLON
+ENDDO
 
 !* Writing
 
-      CALL FAIENC(KREP,KNUM,CDPREF,KNIVAU,CDSUFF,ZWR,LLCOSP)
+CALL FAIENC(KREP,KNUM,CDPREF,KNIVAU,CDSUFF,ZWR,LLCOSP)
 
-      RETURN
-      END SUBROUTINE EBIEN
+RETURN
+END SUBROUTINE EBIEN

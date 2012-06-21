@@ -1,4 +1,4 @@
-      SUBROUTINE SUESPE0
+SUBROUTINE SUESPE0
 
 !**** *SUESPE0*  - Initialize the spectral mean to 0. for ALADIN
 
@@ -39,10 +39,18 @@
 
 !      -----------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NFLEVG
-      USE YEMSP    , ONLY : SPA1
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL(L)
+USE YOMDIM   , ONLY : NFLEVG
+USE YEMSP    , ONLY : SPA1
+
+
+IMPLICIT NONE
+
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JVAR
+
 
 !      -----------------------------------------------------------------
 
@@ -50,14 +58,14 @@
 !              --------------------------------
 
 
-      DO JVAR=1,2
-        DO JLEV=1,NFLEVG
-          SPA1(JLEV,JVAR)=0.
-        ENDDO
-      ENDDO
+DO JVAR=1,2
+  DO JLEV=1,NFLEVG
+    SPA1(JLEV,JVAR)=_ZERO_
+  ENDDO
+ENDDO
 
 
 !      -----------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SUESPE0
+RETURN
+END SUBROUTINE SUESPE0

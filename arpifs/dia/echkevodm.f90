@@ -1,0 +1,595 @@
+SUBROUTINE ECHKEVODM(KSTEP,PSTEP)
+
+
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NFLEV    ,NFTHER   ,&
+            &NFPASS   ,NFLSUR   ,NSPEC2   ,NDGLL    ,NUMP     ,&
+            &NDGLG    ,NDGENL
+USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
+USE YOMCT0   , ONLY : CNMEXP   ,NSTOP    ,LELAM    ,NPROC    ,NPRGPNS
+USE YOMCT2   , ONLY : NSTAR2
+USE YOMOP    , ONLY : CNMCA
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMDYN   , ONLY : NLOSP
+USE YOMGEM   , ONLY : NLOEN    ,NSTAGP   ,NBDYSZ   ,NLOENG   ,&
+            &NGPTOT   ,NGPTOTMX
+USE YOMGC    , ONLY : GELAM    ,GELAT    ,GM       ,GNORDL   ,GNORDM
+USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,SPSV     ,SPSP
+USE YOMCHK   , ONLY : LECHKTND ,LECHKPS  ,NXCHK    ,NYCHK    ,&
+            &NNFCHK   ,TENDCHK  ,NFRQCHK  ,NFLDCHK  ,NGPCHK   ,&
+            &NLENCHK  ,NGRPO
+USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NFRSTLAT ,NLSTLAT  ,&
+            &MYSETB   ,NSTA     ,NONL     ,MYLATS   ,NPTRFLOFF
+USE YOMMPG   , ONLY : NPOSSP
+USE YEMLAP   , ONLY : NESM0    ,NCPL2M
+USE YOMLAP   , ONLY : MYMS
+USE YOMTAG   , ONLY : MTAGDISTGP
+USE YOMMPI   , ONLY : MREALT
+
+#ifdef DOC
+
+!**** *ECHKEVODM*  Writes certain gridpoint values and horizontal RMS tendencies
+!                to file for diagnostics. (works from global spectral arrays)
+
+!     Purpose.
+!     --------
+!     Time evolution diagnostics
+
+!**   Interface.
+!     ----------
+!        *CALL* *ECHKEVODM(KSTEP,PSTEP)*
+
+!        Explicit arguments :
+!        --------------------
+!        KSTEP: current step
+!        PSTEP: timestep
+
+!        Implicit arguments :
+!        --------------------
+!        None
+
+!     Method.
+!     -------
+
+!     Externals.
+!     ----------
+!       SPEREESM/ESPEREEDM, SPEUVSM/ESPVDDUV : inverse spectral transforms
+!       EINTFAC : Aladin interface routine
+
+!     Reference.
+!     ----------
+!       ARPEGE/ALADIN DOCUMENTATION
+
+!     Author.
+!     -------
+!       Meriem Zitouni
+
+!     Modifications.
+!     --------------
+!        Original : 98-11-23
+!                   based on echkevosm from cycle AL09
+!     ------------------------------------------------------------------
+#endif
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KSTEP
+
+!     DUMMY REAL SCALARS
+REAL_B :: PSTEP
+
+
+REAL_B :: ZDIAG(NLENCHK),ZGEOM(5*NGPCHK+1),ZGEOML(5*NGPCHK+1)
+REAL_B :: ZDIAGL(NLENCHK+1),PREAL(NLENCHK+1)
+REAL_B :: ZSPEC(NSPEC2),ZSPVOR(NSPEC2),ZSPDIV(NSPEC2),ZSPDUMY(NSPEC2)
+REAL_B :: ZREEL(NBDYSZ),ZREDUMY(NBDYSZ)
+REAL_B :: ZUVM(NFLEV,2)
+INTEGER_M :: IDATEF(11),IDOC(7+NFLDCHK+2*NGPCHK)
+INTEGER_M :: IYCHK(NGPCHK),IXCHK(NGPCHK)
+CHARACTER CLFNAM*16,CLF1*5,CLF2*4,CLF3*7,CLNOMA*16,CLNSTEP*4
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IENDLAT, IENDLON, IERR, IFLD, IGLG, IGPCHK,&
+             &IGPCHK2, IGPCHKK, IGPCHKL, ILENR, ILEV, ILLCHK, &
+             &ILLPCHK, ILOSP, IM, IN, INBARI, INBARP, IND, &
+             &INIMES, INM, INN, INNR, INR, INUML, INZ, &
+             &IOMASTER, IREP, ISENDER, ISTLAT, ISTLON, &
+             &ITAG, ITAGR, ITYP, J, JF, JGL, JLON, JN, &
+             &JPROC, JSE
+
+!     LOCAL LOGICAL SCALARS
+LOGICAL :: LDONE, LEXIST, LLCHKL, LLCOP, LLSPR, LWAIT
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZSUMA, ZSUMR
+
+
+!           0. Initial set up of local arrays
+!              ------------------------------
+
+
+DO J=1,NLENCHK
+  ZDIAG(J)= _ZERO_
+  ZDIAGL(J)=_ZERO_
+ENDDO
+
+INUML=KSTEP+1
+IOMASTER = 1
+IGPCHK = 0
+IGPCHKL=0
+IYCHK(:) = -999
+IXCHK(:) = -999
+LLCHKL = .FALSE.
+ZGEOM(:) = -999._JPRB
+ZGEOML(:) = -999._JPRB
+ISTLAT=1
+IENDLAT=NDGENL
+
+WRITE(NULOUT,*)' ECHKEVODM**ECHKEVODM**ECHKEVODM '
+
+DO J = 1,NGPCHK
+  DO JGL=ISTLAT,IENDLAT
+    IGLG=MYLATS(JGL)
+    IF (NYCHK(J) == IGLG) THEN
+      IGPCHK = IGPCHK + 1
+      IYCHK(IGPCHK) = NYCHK(J) - MYLATS(ISTLAT) + 1
+      IXCHK(IGPCHK) = NXCHK(J)
+      LLCHKL = .TRUE.
+    ENDIF
+  ENDDO
+ENDDO
+ZDIAGL(NLENCHK+1)=REAL(IGPCHK,JPRB)
+!           1. Open output file at initial time step
+!              -------------------------------------
+
+IF (KSTEP == NSTAR2) THEN
+
+  IF (MYPROC == IOMASTER) THEN
+
+! Open file
+    INIMES = 1
+    INBARP = NSTOP+4
+    INBARI = 0
+    CLF1= 'ICMSH'
+    CLF2= CNMEXP(1:4)
+    CLF3= 'CHKOUT2'
+    WRITE(CLFNAM,'(A5,A4,A7)') CLF1,CLF2,CLF3
+    CALL FAITOU(IREP,NULUSR3,.TRUE.,CLFNAM,'UNKNOWN',&
+     &.TRUE.,.TRUE.,INIMES,INBARP,INBARI,CNMCA)
+! Date
+    IDATEF(1) = NINDAT/10000
+    IDATEF(2) = (NINDAT-10000*IDATEF(1))/100
+    IDATEF(3) = NINDAT-10000*IDATEF(1)-100*IDATEF(2)
+    IDATEF(4) = NSSSSS/3600
+    IDATEF(5) = 0
+    IDATEF(6) = 1
+    IDATEF(7) = 0
+    IDATEF(8) = 0
+    IDATEF(9) = 1
+    IDATEF(10)= 0
+    IDATEF(11)= 0
+    CALL FANDAR(IREP,NULUSR3,IDATEF)
+! Required diagnostics
+    IDOC(1)= NFRQCHK
+    IDOC(2)= NFLDCHK
+    IDOC(3)= NGPCHK
+    IDOC(4)= NFLEV
+    IDOC(5)= NFTHER
+    IDOC(6)= NFPASS
+!C check conversion from ln(Ps) to Ps
+    ILOSP= NLOSP
+    IF (LECHKPS) ILOSP= 1
+    IDOC(7)= ILOSP
+    LECHKPS= LECHKPS .AND. ILOSP > NLOSP
+!C fields and gridpoints
+    DO JF=1,NFLDCHK
+      IDOC(JF+7)= NNFCHK(JF)
+    ENDDO
+    DO J=1,NGPCHK
+      IDOC(2*J-1+7+NFLDCHK)= NXCHK(J)
+      IDOC(2*J  +7+NFLDCHK)= NYCHK(J)
+    ENDDO
+    CLNOMA='REDOCU0000000000'
+    CALL FAISAN(IREP,NULUSR3,CLNOMA,IDOC,7+NFLDCHK+2*NGPCHK)
+! Time-step
+    CLNOMA='RESTEP0000000000'
+    CALL FAISAN(IREP,NULUSR3,CLNOMA,PSTEP,1)
+
+  ENDIF
+
+! Local computation
+! Geometry
+
+  IF (LLCHKL) THEN
+
+    DO J=1,IGPCHK
+      INR=1
+      DO JGL=ISTLAT,IENDLAT
+        ISTLON=NSTA(NPTRFLOFF+JGL,MYSETB)
+        IENDLON=NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
+        DO JLON=ISTLON,IENDLON
+          IF (IYCHK(J) == JGL.AND.IXCHK(J) == JLON) THEN
+            ZGEOML(J         )= GELAM (INR)
+            ZGEOML(J+  NGPCHK)= GELAT (INR)
+            ZGEOML(J+2*NGPCHK)= GM    (INR)
+            ZGEOML(J+3*NGPCHK)= GNORDL(INR)
+            ZGEOML(J+4*NGPCHK)= GNORDM(INR)
+          ENDIF
+          INR=INR+1
+        ENDDO
+      ENDDO
+    ENDDO
+    ZGEOML(5*NGPCHK+1)=REAL(IGPCHK,JPRB)
+
+
+    ITAG=MTAGDISTGP+INUML*IOMASTER*NPROC+MYPROC
+
+    IF (MYPROC /= IOMASTER) THEN
+
+      CALL MPE_SEND(ZGEOML,5*NGPCHK+1,MREALT,IOMASTER,ITAG,0,0,0,IERR)
+
+      IF (IERR < 0) CALL ABOR1('ECHKEVODM: ERROR IN MPE_SEND')
+
+    ELSE
+
+      DO J = 1,IGPCHK
+        ZGEOM(J) = ZGEOML(J)
+        ZGEOM(J+  NGPCHK) = ZGEOML(J+  NGPCHK)
+        ZGEOM(J+2*NGPCHK) = ZGEOML(J+2*NGPCHK)
+        ZGEOM(J+3*NGPCHK) = ZGEOML(J+3*NGPCHK)
+        ZGEOM(J+4*NGPCHK) = ZGEOML(J+4*NGPCHK)
+      ENDDO
+      ZGEOM(5*NGPCHK+1) = NGPCHK
+      IGPCHKL=IGPCHK
+    ENDIF
+
+  ENDIF
+
+
+  IF (MYPROC == IOMASTER) THEN
+
+    DO JPROC = 1,NPRGPNS
+
+!        IF (JPROC.NE.IOMASTER) THEN
+
+      ITAG=MTAGDISTGP+INUML*IOMASTER*NPROC+JPROC
+
+      LWAIT=.FALSE.
+      CALL MPE_PROBE(JPROC,ITAG,0,LWAIT,LEXIST,IERR)
+      IF (LEXIST) THEN
+
+        ILLCHK=5*NGPCHK+1
+        CALL MPE_RECV(ZGEOML,ILLCHK,MREALT,JPROC,ITAG,&
+         &0,0,0,ILENR,ISENDER,ITAGR,IERR)
+        IF (IERR < 0) CALL ABOR1('ECHKEVODM:ERROR IN MPR_RECV')
+        IF (ILENR /= (5*NGPCHK+1))CALL ABOR1('ECHKEVODM:LENGTH ERROR')
+        IGPCHKK=INT(ZGEOML(5*NGPCHK+1))
+
+!        ENDIF
+
+        DO J=1,IGPCHKK
+
+          ZGEOM(J+IGPCHKL         ) = ZGEOML(J)
+          ZGEOM(J+IGPCHKL+  NGPCHK) = ZGEOML(J+  NGPCHK)
+          ZGEOM(J+IGPCHKL+2*NGPCHK) = ZGEOML(J+2*NGPCHK)
+          ZGEOM(J+IGPCHKL+3*NGPCHK) = ZGEOML(J+3*NGPCHK)
+          ZGEOM(J+IGPCHKL+4*NGPCHK) = ZGEOML(J+4*NGPCHK)
+
+        ENDDO
+      ENDIF
+      IGPCHKL=IGPCHKK+IGPCHKL
+    ENDDO
+
+
+    CLNOMA='REGEOM0000000000'
+    CALL FAISAN(IREP,NULUSR3,CLNOMA,ZGEOM,5*NGPCHK+1)
+
+    DO JGL=1,NDGLG
+      NGRPO = NGRPO + NLOENG(JGL)
+    ENDDO
+  ENDIF
+
+ENDIF
+!              Loop over 2d fields
+!              -------------------
+
+DO JF=1,NFLDCHK
+
+  LLCOP= .FALSE.
+  LLSPR= .FALSE.
+
+!           2. Copy required spectral fields
+!              -----------------------------
+
+  IFLD= NNFCHK(JF)
+  ILEV= MOD(IFLD,NFLEV)
+  ITYP= 1 + (IFLD-1)/NFLEV
+  IF (ILEV == 0) ILEV= NFLEV
+
+! vorticity:
+  IF (ITYP == 1) THEN
+    LLCOP= .TRUE.
+    LLSPR= .TRUE.
+    IND=1
+    DO JSE=1,NUMP
+      IM=MYMS(JSE)
+      DO JN=1,NCPL2M(IM)
+        INM=NESM0(IM)+(JN-1)*2
+        ZSPEC(IND)= SPVOR(ILEV,INM)
+        ZSPEC(IND+1)= SPVOR(ILEV,INM+1)
+        IND=IND+2
+      ENDDO
+    ENDDO
+
+! divergence:
+  ELSEIF (ITYP == 2) THEN
+    LLCOP= .TRUE.
+    LLSPR= .TRUE.
+    IND=1
+    DO JSE=1,NUMP
+      IM=MYMS(JSE)
+      DO JN=1,NCPL2M(IM)
+        INM=NESM0(IM)+(JN-1)*2
+        ZSPEC(IND)= SPDIV(ILEV,INM)
+        ZSPEC(IND+1)= SPDIV(ILEV,INM+1)
+        IND=IND+2
+      ENDDO
+    ENDDO
+
+! u:
+  ELSEIF (ITYP == 3) THEN
+    IF (LELAM) THEN
+      LLCOP= .TRUE.
+      LLSPR= .TRUE.
+      IND=1
+      DO JSE=1,NUMP
+        IM=MYMS(JSE)
+        DO JN=1,NCPL2M(IM)
+          INM=NESM0(IM)+(JN-1)*2
+          ZSPVOR(IND)= SPVOR(ILEV,INM)
+          ZSPVOR(IND+1)= SPVOR(ILEV,INM+1)
+          ZSPDIV(IND)= SPDIV(ILEV,INM)
+          ZSPDIV(IND+1)= SPDIV(ILEV,INM+1)
+          IND=IND+2
+        ENDDO
+      ENDDO
+      CALL ESPVDUV('A',1,1,ZSPVOR,ZSPDIV,ZSPEC,ZSPDUMY)
+    ELSE
+      LLCOP=.TRUE.
+      CALL SPEUVSM(SPVOR(ILEV,1),SPDIV(ILEV,1),ZREEL,ZREDUMY,NFLSUR,1,1)
+    ENDIF
+
+! v:
+  ELSEIF (ITYP == 4) THEN
+    IF (LELAM) THEN
+      LLCOP= .TRUE.
+      LLSPR= .TRUE.
+      IND=1
+      DO JSE=1,NUMP
+        IM=MYMS(JSE)
+        DO JN=1,NCPL2M(IM)
+          INM=NESM0(IM)+(JN-1)*2
+          ZSPVOR(IND)= SPVOR(ILEV,INM)
+          ZSPVOR(IND+1)= SPVOR(ILEV,INM+1)
+          ZSPDIV(IND)= SPDIV(ILEV,INM)
+          ZSPDIV(IND+1)= SPDIV(ILEV,INM+1)
+          IND=IND+2
+        ENDDO
+      ENDDO
+      CALL ESPVDUV('A',1,1,ZSPVOR,ZSPDIV,ZSPDUMY,ZSPEC)
+    ELSE
+      LLCOP= .TRUE.
+      CALL SPEUVSM(SPVOR(ILEV,1),SPDIV(ILEV,1),ZREDUMY,ZREEL,NFLSUR,1,1)
+    ENDIF
+
+! thermodynamic variables:
+  ELSEIF (ITYP <= (4+NFTHER)) THEN
+    LLCOP= .TRUE.
+    LLSPR= .TRUE.
+    IND=1
+    DO JSE=1,NUMP
+      IM=MYMS(JSE)
+      DO JN=1,NCPL2M(IM)
+        INM=NESM0(IM)+(JN-1)*2
+        ZSPEC(IND)= SPHV(ILEV,INM,ITYP-4)
+        ZSPEC(IND+1)= SPHV(ILEV,INM+1,ITYP-4)
+        IND=IND+2
+      ENDDO
+    ENDDO
+
+! passive scalars:
+  ELSEIF (ITYP <= (4+NFTHER+NFPASS)) THEN
+    LLCOP= .TRUE.
+    LLSPR= .TRUE.
+    IND=1
+    DO JSE=1,NUMP
+      IM=MYMS(JSE)
+      DO JN=1,NCPL2M(IM)
+        INM=NESM0(IM)+(JN-1)*2
+        ZSPEC(IND)= SPSV(ILEV,INM,ITYP-4-NFTHER)
+        ZSPEC(IND+1)= SPSV(ILEV,INM+1,ITYP-4-NFTHER)
+        IND=IND+2
+      ENDDO
+    ENDDO
+
+! surface pressure:
+  ELSEIF (IFLD == 1+(4+NFTHER+NFPASS)*NFLEV) THEN
+    LLCOP= .TRUE.
+    LLSPR= .TRUE.
+    IND=1
+    DO JSE=1,NUMP
+      IM=MYMS(JSE)
+      DO JN=1,NCPL2M(IM)
+        INM=NESM0(IM)+(JN-1)*2
+        ZSPEC(IND)= SPSP(INM)
+        ZSPEC(IND+1)= SPSP(INM+1)
+        IND=IND+2
+      ENDDO
+    ENDDO
+  ENDIF
+
+!           3. Inverse spectral transform
+
+  IF (LLSPR) THEN
+    IF (LELAM) THEN
+      CALL ESPEREEDM(1,1,ZSPEC,ZREEL)
+    ELSE
+      CALL SPEREESM(1,1,ZSPEC,ZREEL,.FALSE.)
+    ENDIF
+  ENDIF
+
+! from ln(Ps) to Ps, if required
+  IF (IFLD == 1+(4+NFTHER+NFPASS)*NFLEV .AND. LECHKPS) THEN
+    IN=1
+    DO JGL=ISTLAT,IENDLAT
+      ISTLON=NSTA(NPTRFLOFF+JGL,MYSETB)
+      IENDLON=NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
+      DO JLON=ISTLON,IENDLON
+        ZREEL(IN)= EXP(ZREEL(IN))
+        IN=IN+1
+      ENDDO
+    ENDDO
+  ENDIF
+
+  IF  (LLCOP) THEN
+
+!           4. Pick up gridpoint values
+!              ------------------------
+
+    IF (LLCHKL) THEN
+
+      DO J=1,IGPCHK
+        INN=1
+        DO JGL=ISTLAT,IENDLAT
+          ISTLON=NSTA(NPTRFLOFF+JGL,MYSETB)
+          IENDLON=NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
+          DO JLON=ISTLON,IENDLON
+            IF (IYCHK(J) == JGL.AND.IXCHK(J) == JLON) THEN
+              IND= 2*NFLDCHK + (JF-1)*NGPCHK + J
+              ZDIAGL(IND)= ZREEL(INN)
+              WRITE(0,*)'PICK UP GRIDPOINT VALUES ',MYPROC
+              WRITE(0,*)'IND= ',IND,' ZDIAGL(IND)= ',ZDIAGL(IND)
+              WRITE(0,*)'INN= ',INN,' ZREEL(INN)=  ',ZREEL(INN)
+            ENDIF
+            INN=INN+1
+          ENDDO
+        ENDDO
+      ENDDO
+    ENDIF
+
+!           5. Global tendency diagnostics
+!              ---------------------------
+
+!   1/ ROOT-MEAN-SQUARE TENDENCY  2/ MEAN ABSOLUTE TENDENCY
+
+    ZSUMR= _ZERO_
+    ZSUMA= _ZERO_
+    IF (LECHKTND) THEN
+      INNR=1
+      DO JGL=ISTLAT,IENDLAT
+        ISTLON=NSTA(NPTRFLOFF+JGL,MYSETB)
+        IENDLON=NSTA(NPTRFLOFF+JGL,MYSETB)+NONL(NPTRFLOFF+JGL,MYSETB)-1
+        DO JLON=ISTLON,IENDLON
+          INZ= (JF-1)*NDGENL*NDLON + (JGL-1)*NDLON + JLON
+          IF (KSTEP > 0) THEN
+            ZSUMR= ZSUMR +    (ZREEL(INNR)-TENDCHK(INZ))**2
+            ZSUMA= ZSUMA + ABS(ZREEL(INNR)-TENDCHK(INZ))
+          ENDIF
+          TENDCHK(INZ)= ZREEL(INNR)
+          INNR=INNR+1
+        ENDDO
+      ENDDO
+    ENDIF
+    IND= 2*JF-1
+    ZDIAGL(IND  )=ZSUMR
+    ZDIAGL(IND+1)=ZSUMA
+
+  ENDIF
+ENDDO
+
+IGPCHKL=0
+INUML=INUML+1
+ITAG=MTAGDISTGP+INUML*IOMASTER*NPROC+MYPROC
+IF (MYPROC /= IOMASTER) THEN
+
+  CALL MPE_SEND(ZDIAGL,NLENCHK+1,MREALT,IOMASTER,ITAG,0,0,0,IERR)
+  WRITE(0,*) 'SEND ',NLENCHK+1,IOMASTER,ITAG
+  IF (IERR < 0) CALL ABOR1('ECHKEVODM:ERROR IN MPE_SEND')
+ELSE
+  DO JF=1,NFLDCHK
+    IF (LLCHKL) THEN
+      DO J=1,IGPCHK
+        IND=2*NFLDCHK+(JF-1)*NGPCHK+J
+        ZDIAG(IND)=ZDIAGL(IND)
+        WRITE(0,*)'MYPROC= ',MYPROC
+        WRITE(0,*)'IND=',IND,' ZDIAG= ',ZDIAG(IND)
+        WRITE(0,*)'            ZDIAGL= ',ZDIAGL(IND)
+      ENDDO
+    ENDIF
+    IN=2*JF-1
+    ZDIAG(IN)=ZDIAG(IN)+ZDIAGL(IN)
+    ZDIAG(IN+1)=ZDIAG(IN+1)+ZDIAGL(IN+1)
+  ENDDO
+  IGPCHKL=IGPCHKL+IGPCHK
+ENDIF
+
+IF (MYPROC == IOMASTER) THEN
+  DO JPROC=1,NPRGPNS
+    LDONE=.FALSE.
+    WRITE(0,*)'JPROC=',JPROC
+    DO WHILE (.NOT. LDONE .AND. JPROC /= IOMASTER)
+      ITAG=MTAGDISTGP+INUML*IOMASTER*NPROC+JPROC
+      LWAIT=.FALSE.
+      CALL MPE_PROBE(JPROC,ITAG,0,LWAIT,LEXIST,IERR)
+      IF (LEXIST) THEN
+        LDONE=.TRUE.
+        ILLPCHK=NLENCHK+1
+        CALL MPE_RECV(PREAL,ILLPCHK,MREALT,JPROC,ITAG,&
+         &0,0,0,ILENR,ISENDER,ITAGR,IERR)
+        WRITE(0,*)'RECV ',ILLPCHK,JPROC,ITAG
+        WRITE(0,*)'RECV SEND',ILENR,ISENDER,ITAGR
+        IF(IERR < 0)CALL ABOR1('ECHKEVODM:ERROR IN MPE_RECV')
+        IF (ILENR /= (NLENCHK+1))CALL ABOR1('ECHKEVODM:LENGTH ERROR')
+        IGPCHK2=INT(PREAL(NLENCHK+1))
+
+        DO JF=1,NFLDCHK
+          IF (IGPCHK2 /= 0) THEN
+            DO J=1,IGPCHK2
+              IND=2*NFLDCHK+(JF-1)*NGPCHK+J
+              ZDIAG(IND+IGPCHKL)=PREAL(IND)
+              WRITE(0,*)'IND+IGPCHKL= ',IND+IGPCHKL,' ZDIAG= ',ZDIAG(IND)
+              WRITE(0,*)'IND         = ',IND,'         PREAL= ',PREAL(IND)
+            ENDDO
+          ENDIF
+          IN=2*JF-1
+          ZDIAG(IN)=ZDIAG(IN)+PREAL(IN)
+          ZDIAG(IN+1)=ZDIAG(IN+1)+PREAL(IN+1)
+        ENDDO
+        IGPCHKL=IGPCHKL+IGPCHK2
+      ELSE
+        LDONE=.FALSE.
+      ENDIF
+    ENDDO
+  ENDDO
+
+  DO INN=1,2*NFLDCHK,2
+    ZDIAG(INN  )= SQRT(ZDIAG(INN)/REAL(NGRPO,JPRB))
+    ZDIAG(INN+1)= ZDIAG(INN+1)/REAL(NGRPO,JPRB)
+  ENDDO
+
+!           6. Write out for diagnostics
+!              -------------------------
+
+
+  WRITE(CLNSTEP,'(I4)') KSTEP
+  CLNOMA='RE'//CLNSTEP//'0000000000'
+  CALL FAISAN(IREP,NULUSR3,CLNOMA,ZDIAG,NLENCHK)
+  IF (KSTEP == NSTOP) CALL FAIRME(IREP,NULUSR3,'UNKNOWN')
+
+ENDIF
+
+RETURN
+END SUBROUTINE ECHKEVODM

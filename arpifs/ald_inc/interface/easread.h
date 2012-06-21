@@ -1,19 +1,30 @@
 SUBROUTINE EASREAD(CDCONF,LDIO,KM,KMLOC,KSTAB,PFFT,&
                             &PGPB,KLENGPB,KLENB,PBUF,LDTRAJ)
-!ifdef DOC
-!
+
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGLG    ,NFLEVL   ,NFTHER   ,NFPASS   ,&
+           &NLEI2    ,LVOR     ,LGRAQ    ,LADER
+USE YEMDIM   , ONLY : NDGLSUR
+USE YOMIOS   , ONLY : NTABITB  ,NTABITD  ,NTABITB5 ,NTABITD5 ,&
+           &NTABITP  ,NIOFOU1  ,NBLFOU   ,NIOFOU15
+USE YOMFP4   , ONLY : NGT0FPB
+USE YOMVPOS  , ONLY : NLEVUMOM ,LFIT3
+
+#ifdef DOC
+
 !**** *EASREAD* - Interface between the temporary working arrays and
 !                      the Fourier buffers  - adjoint
-!
+
 !     Purpose.
 !     --------
 !        To do an interface between the temporary working arrays of the
 !        meridional FFT and the Fourier buffers
-!
+
 !**   Interface.
 !     ----------
 !       *CALL* *EASREAD(.....)
-!
+
 !        Explicit arguments :
 !        --------------------
 !                              CDCONF : configuration of work
@@ -27,39 +38,34 @@ SUBROUTINE EASREAD(CDCONF,LDIO,KM,KMLOC,KSTAB,PFFT,&
 !                              KLENB  : first dimension of IO buffer
 !                              PBUF   : IO buffer
 !                              LDTRAJ : .TRUE., if trajectory
-!
-!
+
+
 !        Implicit arguments :  The grid point buffers of the model
 !        --------------------
-!
+
 !     Method.
 !     -------
-!
+
 !     Externals.   EASREBAD - basic interface routine
 !     ----------
-!
+
 !     Reference.
 !     ----------
 !        ARPEGE/ALADIN documentation on TL and AD
-!
+
 !     Author.
 !     -------
 !        Andras Horanyi CNRM/GMAP/EXT
-!
+
 !     Modifications.
 !     --------------
 !        Original : 95-07-27
 !        Modified : 96-08-12 A. Horanyi: rewrite transforms
 !                            according to ARPEGE (based on EASRE)
-!      
-!     ------------------------------------------------------------------
-!endif
-!
-#include "tsmbkind.h"
 
-USE YOMDIM   , ONLY : NDGLG    ,NLEI2
-USE YEMDIM   , ONLY : NDGLSUR
-!
+!     ------------------------------------------------------------------
+#endif
+
 
 IMPLICIT NONE
 
@@ -74,14 +80,13 @@ INTEGER_M :: KMLOC
 LOGICAL LDIO
 LOGICAL LDTRAJ
 
+
+
+
 CHARACTER*1 CDCONF
 REAL_B :: PFFT(NDGLSUR,NLEI2)
 REAL_B :: PGPB(:)
 INTEGER_M :: KSTAB(:)
-!
+
 REAL_B :: PBUF(KLENB,NDGLG)
-LOGICAL LDIO
-LOGICAL LDTRAJ
-! === END OF INTERFACE BLOCK ===
-!
 END SUBROUTINE EASREAD

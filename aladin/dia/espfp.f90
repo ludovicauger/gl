@@ -1,8 +1,10 @@
-      SUBROUTINE ESPFP
+SUBROUTINE ESPFP
 
 
-      USE YOMLUN   , ONLY : NULOUT
-      USE YOMCT0   , ONLY : LMESSP
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LMESSP
 
 #ifdef DOC
 
@@ -44,22 +46,23 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
+
 
 !     ------------------------------------------------------------------
 
 !*       1. MONITORING
 !           ----------
 
-      WRITE(NULOUT,
-     &  FMT='(''ESPFP MONITOR ACTIVATED'')')
+WRITE(NULOUT,FMT='(''ESPFP MONITOR ACTIVATED'')')
 
-      IF (LMESSP) THEN
-        CALL ESPFPDM
-      ELSE
-        CALL ESPFPSM
-      ENDIF
+IF (LMESSP) THEN
+  CALL ESPFPDM
+ELSE
+  CALL ESPFPSM
+ENDIF
 
 
-      RETURN
-      END SUBROUTINE ESPFP
+RETURN
+END SUBROUTINE ESPFP

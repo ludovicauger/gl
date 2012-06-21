@@ -1,4 +1,4 @@
-      SUBROUTINE ELINVMAD(CDCONF,PLPBUF,KLENB,KWORK)
+SUBROUTINE ELINVMAD(CDCONF,PLPBUF,KLENB,KWORK)
 
 !**** *ELINVMAD* - Multi-tasking interface to ELINVAD - adjoint
 
@@ -11,8 +11,8 @@
 !     ----------
 !        *CALL* *ELINVMAD(CDCONF,PLPBUF,KLENB,KWORK)
 
-!        Explicit arguments :   
-!        --------------------  CDCONF: configuration                             
+!        Explicit arguments :
+!        --------------------  CDCONF: configuration
 !                              PLPBUF: IO buffer for the FFT
 !                              KLENB : length of IO buffer
 !                              KWORK : size of the work  array for FFT99
@@ -37,35 +37,53 @@
 !     Modifications.
 !     --------------
 !        Original : 95-07-27
-!        Modified : 96-08-12 A. Horanyi: rewrite transforms 
+!        Modified : 96-08-12 A. Horanyi: rewrite transforms
 !                            according to ARPEGE (based on ELINVM)
 
 !     ------------------------------------------------------------------
 
-      USE YOMDIM   , ONLY : NDGLG    ,NUMP
-      USE YOMMUL   , ONLY : M
-      USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
-      USE YOMLAP   , ONLY : MYMS
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
-      REAL PLPBUF(NBLIOLP,NIOBFLP)
-      REAL ZBUF(KLENB,NDGLG)
-      CHARACTER*1 CDCONF
+USE YOMDIM   , ONLY : NDGLG    ,NUMP
+USE YOMMUL   , ONLY : M
+USE YOMIOS   , ONLY : NBLIOLP  ,NIOBFLP
+USE YOMLAP   , ONLY : MYMS
+
+
+IMPLICIT NONE
+
+!     EXTERNAL INTEGER FUNCTIONS
+INTEGER_M, EXTERNAL :: INCINT
+
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KLENB
+INTEGER_M :: KWORK
+
+
+REAL_B :: PLPBUF(NBLIOLP,NIOBFLP)
+REAL_B :: ZBUF(KLENB,NDGLG)
+CHARACTER*1 CDCONF
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: ICOUNT, IM
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER PACKS OF MERIDIONAL WAVENUMBER
 !              -----------------------------------------
 
- 100  CONTINUE
-      ICOUNT=INCINT(M,1)
-      IF(ICOUNT.LE.NUMP) THEN
-        IM=MYMS(ICOUNT)
-        CALL ELINVAD(CDCONF,KWORK,IM,ICOUNT,PLPBUF,KLENB,ZBUF)
-        GO TO 100
-      ENDIF
+100 CONTINUE
+ICOUNT=INCINT(M,1)
+IF(ICOUNT <= NUMP) THEN
+  IM=MYMS(ICOUNT)
+  CALL ELINVAD(CDCONF,KWORK,IM,ICOUNT,PLPBUF,KLENB,ZBUF)
+  GO TO 100
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ELINVMAD
+RETURN
+END SUBROUTINE ELINVMAD

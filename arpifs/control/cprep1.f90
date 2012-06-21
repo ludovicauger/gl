@@ -27,6 +27,7 @@ USE YOMMARS  , ONLY : JPFILN   ,CLFILN   ,IYY      ,IMM      ,&
             &IDD      ,IHH      ,INN      ,ITUI     ,IP1      ,&
             &IP2      ,ITRI
 USE YOMMSC   , ONLY : NINTLEN
+USE YOMPHY1  , ONLY : WSMX,WPMX
 
 #ifdef DOC
 
@@ -92,6 +93,10 @@ USE YOMMSC   , ONLY : NINTLEN
 !  - use only the DM-global variables NDGLG, NDGSAG, NDGENG, NLOENG.
 !  - some optimisations using NGPTOTG rather than (NDLON,NDGLG).
 !  - ZFAGG and ZFAGGA have been redimensioned with NGPTOTG.
+! Modified 98-11-20 by P. Saez and J.M. Piriou:
+!     debug an error in soil wetness computations.
+! Modified 98-12-02 by P. Saez and J.M. Piriou:
+!     introduce 134 GRIB parameter (SURFACE PRESSURE).
 ! -----------------------------------------------------------------
 #endif
 
@@ -99,9 +104,10 @@ USE YOMMSC   , ONLY : NINTLEN
 IMPLICIT NONE
 
 
+
 #include "nammars.h"
 
-CHARACTER CLPREF*4,CLSUFF*16,CLFAFILN*16
+CHARACTER CLPREF*4,CLSUFF*16
 INTEGER_M :: IDATEF(11)
 INTEGER_M :: IGRIB(MAX(2*NSPEC,NDLON*(NDGLG+2)))
 INTEGER_M :: ISEC0(2),ISEC1(60),ISEC2(22+(NDGENG-NDGSAG+1))
@@ -135,8 +141,11 @@ LOGICAL :: LL160, LL161, LL162, LL3DMOD, LLFIRAR, LLGRB190,&
            &LLGRB191, LLGRB192, LLGRB193, LLGRIBLAF, &
            &LLINPFS, LLOUTFS, LLOUTSPEC, LLSCAL, LLWRIF
 
+!     LOCAL CHARACTER SCALARS
+CHARACTER*8 :: CLFAFILN
+
 !     LOCAL REAL SCALARS
-REAL_B :: ZD1, ZD2, ZD3, ZD4, ZGOL, ZMAX, ZMEA, ZMIN, ZSCALE, ZVAL
+REAL_B :: ZD1, ZD2, ZD3, ZD4, ZERR, ZGOL, ZMAX, ZMEA, ZMIN, ZSCALE, ZVAL
 
 
 
@@ -438,7 +447,7 @@ DO JFILN=1,JPFILN
       CLPREF='S'
       INIVEAU=ILEVEL
       CLSUFF='HUMI.SPECIFI'
-    ELSEIF(IPARAM == 152) THEN
+    ELSEIF(IPARAM == 152.OR.IPARAM == 134) THEN
 
 ! Log(surface pressure).
 
@@ -736,27 +745,76 @@ DO JFILN=1,JPFILN
     ZD2=0.21_JPRB
     ZD3=0.72_JPRB
     ZD4=1.89_JPRB
+    ZERR=-99999._JPRB
     IF(IPARAM == NGRBSWL1) THEN
       LLSCAL=.TRUE.
-      ZSCALE=1000.0_JPRB
+      ZSCALE=WSMX/ZD1
     ELSEIF(IPARAM == NGRBSD  ) THEN
       LLSCAL=.TRUE.
       ZSCALE=1000.0_JPRB
     ELSEIF(IPARAM == NGRBSWL2) THEN
       LLSCAL=.TRUE.
-      ZSCALE=1000.0_JPRB*ZD2/ZD1
+      ZSCALE=WPMX/ZD1
     ELSEIF(IPARAM == NGRBSR  ) THEN
       LLSCAL=.TRUE.
       ZSCALE=RG
     ELSEIF(IPARAM == NGRBSWL3) THEN
+      !
+      !
+      ! Le code n'est pas a ce jour compatible
+      ! Le code n'est pas a ce jour compatible
+      ! avec l'utilisation des reservoirs
+      ! avec l'utilisation des reservoirs
+      ! CEP > 2.
+      ! CEP > 2.
+      ! On met donc une valeur negative
+      ! On met donc une valeur negative
+      ! dans le reservoir de sortie en tant
+      ! dans le reservoir de sortie en tant
+      ! que garde-fou pour l'utilisateur.
+      ! que garde-fou pour l'utilisateur.
+      !
+      !
+      ! Ceci sera modifie lors de la prochaine
+      ! Ceci sera modifie lors de la prochaine
+      ! version C901 compatible avec le schema
+      ! version C901 compatible avec le schema
+      ! de sol ISBA.
+      ! de sol ISBA.
+      !
+      !
       LLSCAL=.TRUE.
-      ZSCALE=1000.0_JPRB*ZD3/ZD1
+      ZSCALE=ZERR/ZD1
     ELSEIF(IPARAM == NGRBSRC ) THEN
       LLSCAL=.TRUE.
       ZSCALE=1000.0_JPRB
     ELSEIF(IPARAM == NGRBSWL4) THEN
+      !
+      !
+      ! Le code n'est pas a ce jour compatible
+      ! Le code n'est pas a ce jour compatible
+      ! avec l'utilisation des reservoirs
+      ! avec l'utilisation des reservoirs
+      ! CEP > 2.
+      ! CEP > 2.
+      ! On met donc une valeur negative
+      ! On met donc une valeur negative
+      ! dans le reservoir de sortie en tant
+      ! dans le reservoir de sortie en tant
+      ! que garde-fou pour l'utilisateur.
+      ! que garde-fou pour l'utilisateur.
+      !
+      !
+      ! Ceci sera modifie lors de la prochaine
+      ! Ceci sera modifie lors de la prochaine
+      ! version C901 compatible avec le schema
+      ! version C901 compatible avec le schema
+      ! de sol ISBA.
+      ! de sol ISBA.
+      !
+      !
       LLSCAL=.TRUE.
-      ZSCALE=1000.0_JPRB*ZD4/ZD1
+      ZSCALE=ZERR/ZD1
     ELSEIF(IPARAM == NGRBSDOR) THEN
       LLSCAL=.TRUE.
       ZSCALE=RG

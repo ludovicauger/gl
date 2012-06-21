@@ -1,4 +1,4 @@
-      SUBROUTINE EASREB0AD(KFLEV,KM,PREEL,PFFT,KSTAGP)
+SUBROUTINE EASREB0AD(KFLEV,KM,PREEL,PFFT,KSTAGP)
 
 !**** *EASREB0AD* - Interface between a grid point array and the temporary
 !                         working array of FFT - adjoint
@@ -45,30 +45,44 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG
-      USE YOMGEM   , ONLY : NBDYSZG
-      USE YEMDIM   , ONLY : NDGLSUR
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG
+USE YOMGEM   , ONLY : NBDYSZG
+USE YEMDIM   , ONLY : NDGLSUR
 
 
-      REAL PREEL(NBDYSZG,KFLEV)
-      REAL PFFT(NDGLSUR,KFLEV*2)
-      INTEGER KSTAGP(NDGSAG:NDGENG)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KM
+
+
+
+
+REAL_B :: PREEL(NBDYSZG,KFLEV)
+REAL_B :: PFFT(NDGLSUR,KFLEV*2)
+INTEGER_M :: KSTAGP(NDGSAG:NDGENG)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JF, JGL, JLEV
+
 
 !     ------------------------------------------------------------------
 !*       1.    INTERFACE BETWEEN THE WORKING ARRAY AND THE GRIDPOINT ARRAY
 !              ---------------------------------------------------------
 
-      DO JLEV  =1,KFLEV
-        JF=2*(JLEV-1)+1
-        DO JGL   =1,NDGLG
-          PFFT(JGL,JF  )= PREEL(1+2*KM+KSTAGP(JGL),JLEV)
-          PFFT(JGL,JF+1)= PREEL(2+2*KM+KSTAGP(JGL),JLEV)
-        ENDDO
-      ENDDO
+DO JLEV  =1,KFLEV
+  JF=2*(JLEV-1)+1
+  DO JGL   =1,NDGLG
+    PFFT(JGL,JF  )= PREEL(1+2*KM+KSTAGP(JGL),JLEV)
+    PFFT(JGL,JF+1)= PREEL(2+2*KM+KSTAGP(JGL),JLEV)
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EASREB0AD
+RETURN
+END SUBROUTINE EASREB0AD

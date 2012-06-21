@@ -44,12 +44,17 @@ SUBROUTINE SUPERT(KDIR,PERTUR,PVAL)
 !     E.Holm       98-05-19 : Make perturbations identical for each field
 !                             to avoid inconsistency when testing with
 !                             varying number of fields in the control variable
+!     C.Fischer    99-03-04 : Not without relationship to E Holm's comment,
+!                             provide scaled perturbations for the mean wind
+!                             in Aladin
 !     ------------------------------------------------------------------
 
 #include "tsmbkind.h"
 
 USE YOMCVA   , ONLY : NVADIM   ,SCALP    ,SCALPSQRT,NVAFRE ,NVA3D    ,NVA2D
 USE YOMDIM   , ONLY : NFLEVL   ,NS3D     ,NS2D
+USE YOMCT0   , ONLY : LELAM
+USE YEMCVA   , ONLY : NVA1D
 
 
 IMPLICIT NONE
@@ -62,9 +67,10 @@ INTEGER_M :: KDIR
 REAL_B :: PVAL
 
 
-INTEGER_M :: J, IOFF, JFIE
+INTEGER_M :: J, IOFF, JFIE, JLEV
 REAL_B :: PERTUR(NVADIM)
 REAL_B :: ZRAND2(NVAFRE), ZRAND3(NVAFRE*NFLEVL)
+REAL_B :: ZRAND1(2*NFLEVL)
 !     ------------------------------------------------------------------
 
 !        1. Initialize 3D-perturbation.
@@ -102,6 +108,28 @@ DO JFIE=1,NS2D
   ENDIF
 ENDDO
 
+!        3. Initialize Mean wind-perturbation.
+!        ------------------------------------
+
+IF (LELAM) THEN
+
+  CALL RANDOM_NUMBER(ZRAND1)
+  J=0
+  DO JFIE=1,2
+    DO JLEV=1,NFLEVL
+      IF(NVA1D(JFIE,JLEV) == 1)THEN
+        J=J+1
+        IF(SCALP(IOFF+J) <= _ZERO_)THEN
+          PERTUR(IOFF+J)=_ZERO_
+        ELSE
+          PERTUR(IOFF+J)=PVAL/SCALPSQRT(IOFF+J)*(_ONE_-_TWO_*ZRAND1(J))
+        ENDIF
+      ENDIF
+    ENDDO
+  ENDDO
+  IOFF = IOFF+J
+
+ENDIF
 !     ------------------------------------------------------------------
 
 RETURN

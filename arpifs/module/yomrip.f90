@@ -22,11 +22,17 @@ SAVE
 
 !     RHGMT  : GMT TIME OF THE MODEL  (BETWEEN 0 AND 86400)
 !     REQTIM : EQUATION OF TIME
+
+!     ------------------------------------------------------------------
+
+!*    Sun related variables (updated in UPDTIM)
 !     RSOVR  : TRUE SOLAR TIME (GMT+EQUATION OF TIME)
 
 !     RDEASO : DISTANCE EARTH-SUN
 !     RDECLI : DECLINATION
 !     RWSOVR : IN RADIANS, TRUE SOLAR TIME (GMT+EQUATION OF TIME)
+!              THIS ANGLE IS ALSO PI - (LONGITUDE OF THE POINT
+!              WHERE THE SUN IS AT ZENITH)
 !     RIP0   : I0 WEIGHTED BY THE DISTANCE EARTH-SUN
 
 !     RCODEC : COSINE OF THE DECLINATION
@@ -34,6 +40,27 @@ SAVE
 
 !     RCOVSR : COSINE OF TRUE SOLAR TIME
 !     RSIVSR :   SINE OF TRUE SOLAR TIME
+
+
+!     ------------------------------------------------------------------
+
+!*    Moon related variables (updated in UPDTIM)
+
+!     RDECLU : LUNAR DECLINATION
+!     RTMOLT : IN RADIANS, TRUE LUNAR TIME (GMT+EQUATION OF TIME)
+!              THIS ANGLE IS ALSO PI - (LONGITUDE OF THE POINT
+!              WHERE THE MOON IS AT ZENITH)
+!     RIP0LU : LUNAR I0 (DOWNWARD TOA LUNAR FLUX)
+
+!     RCODECLU : COSINE OF THE LUNAR DECLINATION
+!     RSIDECLU :   SINE OF THE LUNAR DECLINATION
+
+!     RCOVSRLU : COSINE OF TRUE LUNAR TIME
+!     RSIVSRLU :   SINE OF TRUE LUNAR TIME
+
+!     ------------------------------------------------------------------
+
+!*    Time step related variables
 
 !     RDTSA  : TDT  /RA
 !     RDTSA2 : RDTSA**2
@@ -66,5 +93,12 @@ REAL_B :: RDTSA2
 REAL_B :: RDTS62
 REAL_B :: RDTS22
 REAL_B :: RTDT
+REAL_B :: RDECLU
+REAL_B :: RTMOLT
+REAL_B :: RIP0LU
+REAL_B :: RCODECLU
+REAL_B :: RSIDECLU
+REAL_B :: RCOVSRLU
+REAL_B :: RSIVSRLU
 !     ------------------------------------------------------------------
 END MODULE YOMRIP

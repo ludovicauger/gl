@@ -1,7 +1,9 @@
-      SUBROUTINE ESPNORMBE(PX,PY,PSK,KLEV,PS,PAVE,PMET,KFLEV,KFLSUR)
+SUBROUTINE ESPNORMBE(PX,PY,PSK,KLEV,PS,PAVE,PMET,KFLEV,KFLSUR)
 
-      USE YOMDIM   , ONLY : NSMAX    ,NSPEC2
-      USE YEMDIM   , ONLY : NSECPL
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSMAX    ,NSPEC2
+USE YEMDIM   , ONLY : NSECPL
 
 #ifdef DOC
 
@@ -53,14 +55,30 @@
 !                   98-06-26 P.Neytchev  Updating call of ESPNORMB
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      REAL PX(KFLSUR,NSPEC2)
-      REAL PY(KFLSUR,NSPEC2)
-      REAL PSK(KFLEV,NSMAX)
-      REAL ZSN(KFLEV,NSMAX)
-      REAL PS(KFLEV)
-      REAL PMET(NSECPL)
-      CHARACTER*8 CLINFO
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KFLSUR
+INTEGER_M :: KLEV
+
+!     DUMMY REAL SCALARS
+REAL_B :: PAVE
+
+
+REAL_B :: PX(KFLSUR,NSPEC2)
+REAL_B :: PY(KFLSUR,NSPEC2)
+REAL_B :: PSK(KFLEV,NSMAX)
+REAL_B :: ZSN(KFLEV,NSMAX)
+REAL_B :: PS(KFLEV)
+REAL_B :: PMET(NSECPL)
+CHARACTER*8 CLINFO
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, KK
+
 
 !     ------------------------------------------------------------------
 
@@ -69,37 +87,37 @@
 
 
 !     CALL ESPNORMB(PX,PSK,KLEV,PMET,KFLEV,KFLSUR)
-      CALL ESPNORMB(PX,KLEV,PSK,PMET,KFLEV,KFLSUR)
+CALL ESPNORMB(PX,KLEV,PSK,PMET,KFLEV,KFLSUR)
 
 !     CALL ESPNORMB(PY,ZSN,KLEV,PMET,KFLEV,KFLSUR)
-      CALL ESPNORMB(PY,KLEV,ZSN,PMET,KFLEV,KFLSUR)
+CALL ESPNORMB(PY,KLEV,ZSN,PMET,KFLEV,KFLSUR)
 
-      DO JLEV=1,KLEV
-        DO KK=1,NSMAX
-          PSK(JLEV,KK)=(PSK(JLEV,KK)+ZSN(JLEV,KK))*.5
-        ENDDO
-      ENDDO
+DO JLEV=1,KLEV
+  DO KK=1,NSMAX
+    PSK(JLEV,KK)=(PSK(JLEV,KK)+ZSN(JLEV,KK))*_HALF_
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 
 !*       2.    Computes norm.
 !              --------------
 
-      DO JLEV=1,KLEV
-        PS(JLEV)=0.
-        DO KK=NSMAX,1,-1
-          PS(JLEV)=PS(JLEV)+PSK(JLEV,KK)
-        ENDDO
-        PS(JLEV)=PS(JLEV)/(NSMAX)
-      ENDDO
+DO JLEV=1,KLEV
+  PS(JLEV)=_ZERO_
+  DO KK=NSMAX,1,-1
+    PS(JLEV)=PS(JLEV)+PSK(JLEV,KK)
+  ENDDO
+  PS(JLEV)=PS(JLEV)/(NSMAX)
+ENDDO
 
-      PAVE=0.
-      DO JLEV=1,KLEV
-        PAVE=PAVE+PS(JLEV)
-      ENDDO
-      PAVE=PAVE/REAL(KLEV)
+PAVE=_ZERO_
+DO JLEV=1,KLEV
+  PAVE=PAVE+PS(JLEV)
+ENDDO
+PAVE=PAVE/REAL(KLEV,JPRB)
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPNORMBE
+RETURN
+END SUBROUTINE ESPNORMBE

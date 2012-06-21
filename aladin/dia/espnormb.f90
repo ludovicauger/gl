@@ -1,7 +1,9 @@
-      SUBROUTINE ESPNORMB(PX,KLEV,PS,PMET,KFLEV,KFLSUR)
+SUBROUTINE ESPNORMB(PX,KLEV,PS,PMET,KFLEV,KFLSUR)
 
-      USE YOMDIM   , ONLY : NSPEC2
-      USE YEMDIM   , ONLY : NSECPL
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NSPEC2
+USE YEMDIM   , ONLY : NSECPL
 
 #ifdef DOC
 
@@ -47,14 +49,27 @@
 !     --------------
 !        Original : 92-12-20
 !        Modified : 95-06-06 L.Isaksen   Reordering of spectral arrays
-!                   97-02-15 simplified norms for ALADIN 
+!                   97-02-15 simplified norms for ALADIN
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
-      REAL PX(KFLSUR,NSPEC2)
-      REAL PS(KFLEV)
-      REAL PMET(NSECPL)
-      CHARACTER*8 CLINFO
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KFLSUR
+INTEGER_M :: KLEV
+
+
+REAL_B :: PX(KFLSUR,NSPEC2)
+REAL_B :: PS(KFLEV)
+REAL_B :: PMET(NSECPL)
+CHARACTER*8 CLINFO
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: I, JLEV, JSPEC
+
 
 !     ------------------------------------------------------------------
 
@@ -67,17 +82,16 @@
 !*       2.    Computes norm.
 !              --------------
 
-      DO JLEV=1,KLEV
-        PS(JLEV)=0.
-        DO JSPEC=1,NSPEC2
-          I=1+(JSPEC-1)/4
-          PS(JLEV)=PS(JLEV)+
-     &     PX(JLEV,JSPEC)*PX(JLEV,JSPEC)*PMET(I)
-        ENDDO
-      ENDDO       
+DO JLEV=1,KLEV
+  PS(JLEV)=_ZERO_
+  DO JSPEC=1,NSPEC2
+    I=1+(JSPEC-1)/4
+    PS(JLEV)=PS(JLEV)+PX(JLEV,JSPEC)*PX(JLEV,JSPEC)*PMET(I)
+  ENDDO
+ENDDO
 
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPNORMB
+RETURN
+END SUBROUTINE ESPNORMB

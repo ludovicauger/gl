@@ -41,7 +41,8 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIALPH   ,SILNPR   ,&
             &LQMHT    ,LQMP     ,LQMHP    ,LQMQ     ,LQMHQ    ,&
             &LQMV     ,LQMHV    ,LQMPD    ,LQMHPD   ,LQMVD    ,&
             &LQMHVD   ,LEVGO    ,L2TLFF   ,&
-            &LHVSV    ,LSETTLS  ,LELTRA   ,LCUTRA   ,RTEMRB
+            &LHVSV    ,LSETTLS  ,LELTRA   ,LCUTRA   ,RTEMRB   ,&
+            &RWTORO   ,VCFLTORO
 USE YOMCST   , ONLY : RG       ,R        ,RD
 USE YOMJG    , ONLY : LSTABAL  ,LJBENER  ,SIBI
 USE YOMNMIA  , ONLY : LCONMO
@@ -213,7 +214,7 @@ USE YOMINI   , ONLY : NEINI
 !            - 3D model (LSETTLS = T or F for RHS equations).
 !            - 2D model with LSETTLS = T for RHS equations.
 !        C. Temperton : 99-01-05 : NVLAG=2 for SWE model
-
+!        R. El Khatib : 99-05-21 default value of BETADT = 1. always. 
 !     ------------------------------------------------------------------
 
 #endif
@@ -530,10 +531,11 @@ BETAZQ=_ZERO_
 REFGEO=100000._JPRB
 RCMSLP0=_ONE_
 
+BETADT=_ONE_
+
 IF (LECMWF) THEN
   LLN2HYD=.TRUE.
   NLOSP=0
-  BETADT=_ONE_
   IF (LL2D) THEN
     XIDT=_ZERO_
     LELTRA=LTWOTL
@@ -592,12 +594,10 @@ ELSE
   NITMP=2
   IF (LSLAG) THEN
     NLOSP=0
-    BETADT=_ONE_
     VESL=0.1_JPRB
     LEVGO=.TRUE.
   ELSE
     NLOSP=1
-    BETADT=0.75_JPRB
     VESL=_ZERO_
     LEVGO=.FALSE.
   ENDIF
@@ -946,13 +946,12 @@ ELSE
 
 ENDIF
 
-!     Check settings of BETADT and XIDT.
+!     Check settings of XIDT.
 !     Reset VESL to zero when XIDT is non zero.
 IF (LL2D) THEN
   XIDT=_ZERO_
 ELSE
   IF (LSLAG.AND.LTWOTL) THEN
-    BETADT=_ONE_
     IF (XIDT > _ZERO_) THEN
       WRITE(NULOUT,*) ' SUDYN: NON-ZERO XIDT IS REQUESTED,',&
        &' SO VESL IS RESET TO ZERO.'

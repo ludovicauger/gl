@@ -54,6 +54,8 @@ USE YOMCT0B  , ONLY : LECMWF
 !        Modified : 93-08-18 : partial cloudiness and pbl temerature extrema
 !        Modified : 94-06-06 : Cleaning (other cumulated fluxes on the surface)(
 !        Modified : 94-10-07 : EB and DG (instantaneous surface fluxes)
+!        Modified : 99-02-12 : E. Bazile (Flux de gel).
+!        Modified : 99-04-19 : J.M. Piriou: Moon radiation.
 !     ------------------------------------------------------------------
 #endif
 
@@ -155,7 +157,8 @@ CFIELD(44)='FL.COND.L.CONV  '
 CFIELD(45)='FL.COND.N.CONV  '
 CFIELD(46)='FL.COND.L.GECH  '
 CFIELD(47)='FL.COND.N.GECH  '
-CFIELD(48)='                '
+CXREF (48)='SURF'
+CFIELD(48)='RAYT.LUNE.DE    '
 CFIELD(49)='                '
 CFIELD(50)='                '
 
@@ -241,6 +244,10 @@ CXREF(96)='SURF'
 CFIELD(96)='TRANSPIRATION   '
 CXREF(97)='SURF'
 CFIELD(97)='RUISS. INTERCEPT'
+CXREF(98)='PROF'
+CFIELD(98)='FLUX DE GEL     '
+CXREF(99)='SURF'
+CFIELD(99)='FLUX DE GEL     '
 
 !     OTHER INSTANTANEOUS FLUXES ON THE SURFACE
 
@@ -293,5 +300,3 @@ WRITE(NULOUT,*) 'LWIND=',LWIND,' NNORM=',NNORM
 
 RETURN
 END SUBROUTINE SUDIF
-
-

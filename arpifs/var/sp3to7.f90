@@ -1,0 +1,69 @@
+SUBROUTINE SP3TO7
+
+!**** *SP3TO7* - Routine to copy SP3 spectral array to SP7 arrays
+
+!     Purpose.
+!     --------
+
+!**   Interface.
+!     ----------
+!        *CALL* *SP3TO7*
+
+!        Explicit arguments :
+!        --------------------
+
+!        Implicit arguments :
+!        --------------------
+
+!     Method.
+!     -------
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!        none
+
+!     Author.
+!     -------
+!        C. Fischer    * Meteo-France / CNRM / GMAP *
+
+!     Modifications.
+!     --------------
+!        Original : 98-12-02
+
+
+#include "tsmbkind.h"
+
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SP7A3    ,SP7A2
+USE YOMCT0   , ONLY : LELAM
+USE YEMSP    , ONLY : SPA1     ,SP7A1
+
+
+IMPLICIT NONE
+
+
+!     ------------------------------------------------------------------
+
+!*    1.    COPY SPECTRAL ARRAYS
+!           --------------------
+
+!     3-D FIELDS
+SP7A3(:,:,:) = SPA3(:,:,:)
+
+!     2-D FIELDS
+SP7A2(:,:) = SPA2(:,:)
+
+!     1-D FIELDS
+IF (LELAM) THEN
+  SP7A1(:,:) = SPA1(:,:)
+ENDIF
+
+!     ------------------------------------------------------------------
+
+RETURN
+END SUBROUTINE SP3TO7
+
+
+

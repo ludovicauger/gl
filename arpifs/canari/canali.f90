@@ -48,8 +48,8 @@ USE QACTEX   , ONLY : LAEINC   ,LAEOBS   ,LAERH2Q  ,LAEOMF   ,&
             &LAEOMN   ,LAECHK   ,LAEPDS   ,LAEUVT   ,LAEHUM   ,&
             &LAET2M   ,LAEH2M   ,LAEV1M   ,LAESNM   ,LAESST   ,&
             &LAEICS   ,LAECDS   ,LAESTU   ,LAESTA   ,LAEWIO   ,&
-            &LAERFO   ,LAEOCH   ,LAEFCQ   ,LAEKAL   ,&
-            &LSONLY   ,NAEINC   ,RCLIMCA  ,RCLISST  ,RLISWS
+            &LAERFO   ,LAEFCQ   ,LAEKAL   ,LSONLY   ,&
+            &NAEINC   ,RCLIMCA  ,RCLISST  ,RLISWS
 USE YOMOBS   , ONLY : NOBSHOR  ,NSUSDO
 USE YOMDPHY  , ONLY : NVCAN
 USE QACOBS   , ONLY : OBNLAT   ,OBSLAT   ,OBWLON   ,OBELON
@@ -71,7 +71,8 @@ USE QAMCOK   , ONLY : RCOEFK
 USE QAGPSF   , ONLY : RCAPER
 USE QAPREX   , ONLY : JPANAL   ,NAPS     ,NATT     ,NAUV     ,&
             &NAHU     ,NAT2     ,NAH2     ,NAV1     ,NASN     ,NAST
-USE QADOCK   , ONLY : NMXGBA   ,NMXGQA   ,QDSTRA   ,QDSTVA   ,MINMA
+USE QADOCK   , ONLY : NMXGBA   ,NMXGQA   ,QDSTRA   ,QDSTVA   ,&
+            &MINMA    ,QHAANA
 
 
 IMPLICIT NONE
@@ -141,7 +142,6 @@ LAESTA  = .FALSE.
 LAEKAL  = .FALSE.
 LAEWIO  = .FALSE.
 LAERFO  = .FALSE.
-LAEOCH  = .FALSE.
 LAEFCQ  = .FALSE.
 LSONLY  = .FALSE.
 NAEINC  = 0
@@ -157,11 +157,10 @@ READ (NULNAM,NACTEX,ERR=703,END=715)
 !  - 2.3 -  impression de NACTEX
 
 WRITE (NULOUT,802) LAEINC , LAEOBS , LAERH2Q, LAEOMF , LAEOMN ,&
-                   &LAECHK , LAEPDS , LAEUVT , LAEHUM , LAET2M , &
+                   &LAECHK , LAEPDS , LAEUVT , LAEHUM , LAET2M ,&
                    &LAEH2M , LAEV1M , LAESNM
-WRITE (NULOUT,803) LAESST , LAEICS , LAECDS , LAESTU ,&
-                   &LAESTA , LAEKAL , LAEWIO , LAERFO ,&
-                   &LAEOCH , LAEFCQ , LSONLY ,&
+WRITE (NULOUT,803) LAESST , LAEICS , LAECDS , LAESTU ,LAESTA ,&
+                   &LAEKAL , LAEWIO , LAERFO , LAEFCQ , LSONLY ,&
                    &NAEINC , RCLIMCA, RCLISST, RLISWS
 
 !  - 2.4 -  Initialisation de ce qu'il faut pour extraire des
@@ -522,6 +521,12 @@ MINMA(NAV1) = 15
 MINMA(NASN) = 15
 MINMA(NAST) = 40
 
+IF (LELAM) THEN
+  QHAANA=500000._JPRB
+ELSE
+  QHAANA=1500000._JPRB
+ENDIF
+
 !  - 6.5 -  lecture namelist NADOCK
 
 CALL POSNAM(NULNAM,'NADOCK')
@@ -536,6 +541,9 @@ WRITE(NULOUT,*)&
   &'Size of linear system for each predictant '//&
   &'(array MINMA from CD QADOCK)'
 WRITE(NULOUT,'(9I3)') (MINMA(JJ),JJ=1,JPANAL)
+WRITE(NULOUT,*)
+WRITE(NULOUT,*)'Length of the halo for analysis part : ',QHAANA,' km'
+WRITE(NULOUT,*)
 
 GOTO 800
 
@@ -631,7 +639,6 @@ CALL ABOR1(' ** Pb dans CANALI - fin fich. sans NADOCK ** ')
 &' LAEKAL  = ecriture des statistiques pour C351  :   .',L1,'.',/,&
 &' LAEWIO  = ecriture du fichier resultat         :   .',L1,'.',/,&
 &' LAERFO  = recopie du fichier CMAFOC            :   .',L1,'.',/,&
-&' LAEOCH  = recopie des obs. retenues            :   .',L1,'.',/,&
 &' LAEFCQ  = creation fichier pour codes qualite  :   .',L1,'.',/,&
 &' LSONLY =  assimilation de surface uniquement   :   .',L1,'.',/,&
 &' NAEINC  = 0-->OMF, 1-->OMF+FC1, 2-->OMN        :   ',I1,/,&

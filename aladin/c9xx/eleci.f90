@@ -1,8 +1,9 @@
-      SUBROUTINE ELECI (KREP,KNUM,CDPREF,KNIVAU,CDSUFF,PS,KULOUT)
+SUBROUTINE ELECI (KREP,KNUM,CDPREF,KNIVAU,CDSUFF,PS,KULOUT)
 
 
-      USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,
-     &            NDLUN    ,NDLUX
+#include "tsmbkind.h"
+
+USE YOMDIM   , ONLY : NDGL     ,NDLON    ,NDGUN    ,NDGUX    ,NDLUN    ,NDLUX
 
 #ifdef DOC
 !**** *ELECI*
@@ -49,36 +50,50 @@
 !---------------------------------------------------------------------
 ! ARGUMENTS
 !---------------------------------------------------------------------
-      REAL PS((NDLUX-NDLUN+1)*(NDGUX-NDGUN+1))
-      CHARACTER CDPREF*(*), CDSUFF*(*)
+
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KNIVAU
+INTEGER_M :: KNUM
+INTEGER_M :: KREP
+INTEGER_M :: KULOUT
+
+REAL_B :: PS((NDLUX-NDLUN+1)*(NDGUX-NDGUN+1))
+CHARACTER CDPREF*(*), CDSUFF*(*)
 !---------------------------------------------------------------------
 ! LOCALS
 !---------------------------------------------------------------------
-      REAL ZEXT(NDGL*NDLON)
-      LOGICAL LLCOSP
+REAL_B :: ZEXT(NDGL*NDLON)
+LOGICAL LLCOSP
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: INC, INDEX1, INDEX2, INX, INY, ISHFT, JX, JY
+
 !---------------------------------------------------------------------
-      LLCOSP=.FALSE.
-      CALL FACILE(KREP,KNUM,CDPREF,KNIVAU,CDSUFF,ZEXT,LLCOSP)
-      if (KREP.NE.0) RETURN
+LLCOSP=.FALSE.
+CALL FACILE(KREP,KNUM,CDPREF,KNIVAU,CDSUFF,ZEXT,LLCOSP)
+if (KREP /= 0) RETURN
 !c
 !c maybe check that the original field is in C+I+E:
 !c should  call echien? to check KDOM=INIP(2)
 !c
-!c I am not convinced by the separation of ishft: 
+!c I am not convinced by the separation of ishft:
 !c      anyway it is normally 0
-      ISHFT=NDLUN-1
-      INC=NDLON
-      INY=NDGUX-NDGUN+1
-      INX=NDLUX-NDLUN+1
+ISHFT=NDLUN-1
+INC=NDLON
+INY=NDGUX-NDGUN+1
+INX=NDLUX-NDLUN+1
 ! extract C+I zone:
-      INDEX1=0
-      INDEX2=0
-      DO JY= 1, INY
-        DO JX= 1, INX
-          PS(JX+INDEX1)=ZEXT(JX+ISHFT+INDEX2)
-        ENDDO
-        INDEX1= INDEX1+INX
-        INDEX2= INDEX2+INC
-      ENDDO
-      RETURN
-      END SUBROUTINE ELECI
+INDEX1=0
+INDEX2=0
+DO JY= 1, INY
+  DO JX= 1, INX
+    PS(JX+INDEX1)=ZEXT(JX+ISHFT+INDEX2)
+  ENDDO
+  INDEX1= INDEX1+INX
+  INDEX2= INDEX2+INC
+ENDDO
+RETURN
+END SUBROUTINE ELECI

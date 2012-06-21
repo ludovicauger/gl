@@ -18,7 +18,7 @@ USE YOMPHY   , ONLY : NBITER   ,NDPSFI   ,LMPHYS   ,LREASUR  ,&
             &LTDRME   ,LTDRO    ,LTDROV   ,LTHMT    ,LTNEBC   ,&
             &LTNEBR   ,LTNEBT   ,LTOZONE  ,LTPLUIE  ,LTPLUIS  ,&
             &LTRANEB  ,LTRADIN  ,LTSOL    ,LTSUP    ,LTTQSAT  ,&
-            &LTVEG
+            &LTVEG    ,LRAYLU   ,LRAYPL   ,LFGELS
 USE YOEPHY   , ONLY : NDBUG    ,LEPHYS   ,LEOCON   ,LEAERO   ,&
             &LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
             &LEOZOC   ,LEQNGT   ,LERADC   ,LERADI   ,LERADS   ,&
@@ -108,7 +108,9 @@ USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LIOTRPS  ,LSMOOTHD ,&
 !        Modified by M. Deque     : 98-01-05 Cleaning of NDPSFI
 !        Modified by C. Jakob     : 98-04    Methane oxidation
 !        Modified by T. Bergot    : 98-08  Full MF physics set-up for 601
+!        Modified by E.Bazile     : 99-02-12 Superficial soil freezing (LFGELS)
 !        Modified by L. Gerard    : 98-12-07 LSRCON
+!        Modified by J.M. Piriou  : 99-04-19 Moon radiation
 !     ------------------------------------------------------------------
 #endif
 
@@ -165,6 +167,8 @@ LNEBR=.FALSE.
 LNEBT=.FALSE.
 LOZONE=.FALSE.
 LRAY=.FALSE.
+LRAYLU=.FALSE.
+LRAYPL=.TRUE.
 LRAYFM=.FALSE.
 LRAYFM15=.FALSE.
 LRRMES=.FALSE.
@@ -172,6 +176,7 @@ LSFHYD=.FALSE.
 LSNV=.FALSE.
 LSOLV=.FALSE.
 LFGEL=.FALSE.
+LFGELS=.FALSE.
 LSRCON=.FALSE.
 LSTRA=.FALSE.
 LSTRAS=.FALSE.
@@ -205,7 +210,7 @@ LTVEG=.FALSE.
 NBITER=2
 NDPSFI=0
 
-!*    1.1.2  Set default values for simplified physical parametrization 
+!*    1.1.2  Set default values for simplified physical parametrization
 !            of Meteo-France
 !     -----------------------------------------------------------------
 
@@ -426,6 +431,8 @@ ELSE
     LTHERMO=.TRUE.
     LVDIF=.TRUE.
     LRAY=.TRUE.
+    LRAYLU=.TRUE.
+    LRAYPL=.TRUE.
     LGWD=.TRUE.
     LCVRA=.TRUE.
     LSTRA=.TRUE.
@@ -505,14 +512,15 @@ WRITE(UNIT=KULOUT,FMT='('' LANALYS = '',L5,'' LCVRA = '',L5 &
      &,'' LVDIF = '',L5,'' LNEBCO = '',L5,'' LNEBT = '',L5,/&
      &,'' LRRMES = '',L5,'' LOZONE = '',L5,'' LNEBR = '',L5,/&
      &,'' LSNV = '',L5,'' LSOLV = '',L5,'' LFGEL = '',L5,/&
+     &,'' LFGELS = '',L5,/&
      &,'' LNEBN = '',L5,'' LSTRAS = '',L5,'' LSUCV = '',L5,/&
      &,'' LSUST   = '',L5,'' LGWDC  = '',L5,'' LRAYFM = '',L5 &
-     &,'' LRAYFM15= '',L5 &
+     &,'' LRAYFM15= '',L5,'' LRAYLU  = '',L5,'' LRAYPL = '',L5 &
      &)')&
  &LANALYS,LCVRA,LGWD,LHMTO,LRAY,LSFHYD,LSTRA,LTHERMO,LVDIF,LNEBCO,&
- &LNEBT,LRRMES,LOZONE,LNEBR,LSNV,LSOLV,LFGEL,&
+ &LNEBT,LRRMES,LOZONE,LNEBR,LSNV,LSOLV,LFGEL,LFGELS,&
  &LNEBN,LSTRAS,LSUCV,LSUST,LGWDC,&
- &LRAYFM,LRAYFM15
+ &LRAYFM,LRAYFM15,LRAYLU,LRAYPL
 WRITE(UNIT=KULOUT,FMT='('' LTNEBR = '',L5,'' LTCOEFK = '',L5 &
      &,'' LTCVIMP = '',L5,'' LTDIFUS = '',L5,'' LTDRAG = '',L5 &
      &,'' LTDRO = '',L5,'' LTPLUIS = '',L5,'' LTPLUIE = '',L5,/&

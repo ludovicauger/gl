@@ -1,5 +1,4 @@
-      SUBROUTINE EASREBAD(LDIO,KFIELD,KSTAB,KLENB,KLENGPB,KM,KMLOC,  
-     &                                     PFFT,PGPB,PBUF)
+SUBROUTINE EASREBAD(LDIO,KFIELD,KSTAB,KLENB,KLENGPB,KM,KMLOC,PFFT,PGPB,PBUF)
 
 !**** *EASREBAD* - Interface between the Fourier buffers and the temporary
 !                         working array of FFT - adjoint
@@ -22,7 +21,7 @@
 !                              KM      - zonal wavenumber
 !                              PFFT    - temporary working array of the
 !                                           meridional FFT
-!                              PGPB    - Fourier space buffer 
+!                              PGPB    - Fourier space buffer
 !                              PBUF    - IO buffer
 
 !        Implicit arguments :  None
@@ -51,55 +50,75 @@
 !     ------------------------------------------------------------------
 
 
-      USE YOMDIM   , ONLY : NDGLG
-      USE YOMCT0   , ONLY : LMESSP
-      USE YOMMP    , ONLY : NPROCL
-      USE YOMGT0B  , ONLY : NPNTGTB1
-      USE YEMDIM   , ONLY : NDGLSUR
+#include "tsmbkind.h"
 
-      IMPLICIT LOGICAL (L)
+USE YOMDIM   , ONLY : NDGLG
+USE YOMCT0   , ONLY : LMESSP
+USE YOMMP    , ONLY : NPROCL
+USE YOMGT0B  , ONLY : NPNTGTB1
+USE YEMDIM   , ONLY : NDGLSUR
 
 
-      REAL PGPB(:)
-      REAL PFFT(NDGLSUR,2*KFIELD)
-      REAL PBUF(KLENB,NDGLG)
-      INTEGER KSTAB(:)
+IMPLICIT NONE
+
+
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFIELD
+INTEGER_M :: KLENB
+INTEGER_M :: KLENGPB
+INTEGER_M :: KM
+INTEGER_M :: KMLOC
+
+!     DUMMY LOGICAL SCALARS
+LOGICAL LDIO
+
+
+
+
+REAL_B :: PGPB(:)
+REAL_B :: PFFT(NDGLSUR,2*KFIELD)
+REAL_B :: PBUF(KLENB,NDGLG)
+INTEGER_M :: KSTAB(:)
 ! === END OF INTERFACE BLOCK ===
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IOFF, IPROC, ISTAN, JFLD, JGL
+
 
 !     ------------------------------------------------------------------
 !*       1.    INTERFACE BETWEEN THE WORKING ARRAY AND THE FOURIER BUFFER
 !              ----------------------------------------------------------
 
-      IF (.NOT.LMESSP) THEN   ! NOT MESSAGE PASSING VERSION
+IF (.NOT.LMESSP) THEN   ! NOT MESSAGE PASSING VERSION
 
-        IF (.NOT.LDIO) THEN
-          IOFF=KLENB*KM
-          DO JGL   =1,NDGLG
-            DO JFLD  =1,2*KFIELD
-              PFFT(JGL,JFLD)= PGPB(KSTAB(JGL)+IOFF+JFLD)
-            ENDDO
-          ENDDO
-        ELSE
-          DO JGL   =1,NDGLG
-            DO JFLD  =1,2*KFIELD
-              PFFT(JGL,JFLD)= PBUF(JFLD,JGL)
-            ENDDO
-          ENDDO
-        ENDIF
+  IF (.NOT.LDIO) THEN
+    IOFF=KLENB*KM
+    DO JGL   =1,NDGLG
+      DO JFLD  =1,2*KFIELD
+        PFFT(JGL,JFLD)= PGPB(KSTAB(JGL)+IOFF+JFLD)
+      ENDDO
+    ENDDO
+  ELSE
+    DO JGL   =1,NDGLG
+      DO JFLD  =1,2*KFIELD
+        PFFT(JGL,JFLD)= PBUF(JFLD,JGL)
+      ENDDO
+    ENDDO
+  ENDIF
 
-      ELSE   ! MESSAGE PASSING VERSION
+ELSE   ! MESSAGE PASSING VERSION
 
-        DO JFLD  =1,2*KFIELD
-          DO JGL=1,NDGLG
-            IPROC=NPROCL(JGL)
-            ISTAN=(KSTAB(IPROC)+NPNTGTB1(KMLOC,JGL))*2*KFIELD
-            PFFT(JGL,JFLD)=PGPB(ISTAN+JFLD)
-          ENDDO
-        ENDDO
+  DO JFLD  =1,2*KFIELD
+    DO JGL=1,NDGLG
+      IPROC=NPROCL(JGL)
+      ISTAN=(KSTAB(IPROC)+NPNTGTB1(KMLOC,JGL))*2*KFIELD
+      PFFT(JGL,JFLD)=PGPB(ISTAN+JFLD)
+    ENDDO
+  ENDDO
 
-      ENDIF   ! MESSAGE PASSING VERSION
+ENDIF   ! MESSAGE PASSING VERSION
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EASREBAD
+RETURN
+END SUBROUTINE EASREBAD

@@ -9,7 +9,6 @@ SUBROUTINE SUALCAN
 
 #include "tsmbkind.h"
 
-USE YOMCT0   , ONLY : NCONF
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMGEM   , ONLY : NBDYSZ
@@ -24,8 +23,6 @@ IMPLICIT NONE
 !**---------------------------------------------------------------------
 !**      1.    ALLOCATE SPACE FOR ARRAYS.
 !**            -------------------------
-
-IF (NCONF/100 /= 7) RETURN
 
 ALLOCATE(QCAOBS(2,NOBTOT))
 ALLOCATE(QCAGUE(2,NBDYSZ))

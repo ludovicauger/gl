@@ -1,10 +1,11 @@
-      SUBROUTINE SU0YOMA
+SUBROUTINE SU0YOMA
 
 
-      USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-      USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-      USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,
-     &                      LMINIM   ,LELAM    ,NPROC
+#include "tsmbkind.h"
+
+USE YOMLUN   , ONLY : NULOUT   ,NULNAM
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
+USE YOMCT0   , ONLY : LFPART2  ,NPRINTLEV,LOBS     ,LMINIM   ,LELAM    ,NPROC
 
 #ifdef DOC
 
@@ -103,149 +104,155 @@
 !     ------------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
-      CHARACTER*35 CLINE
+
+IMPLICIT NONE
+
+CHARACTER*35 CLINE
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: IERR
+
 !     ------------------------------------------------------------------
-      CLINE='----------------------------------'
+CLINE='----------------------------------'
 
 
 !*    Determine if message passing or shared memory version is used
-      IF( .NOT.LFPART2 ) THEN
-        CALL SUMPINI(NULNAM)
-      ELSE
-        IF( NPROC.GT.1 )THEN
-          CALL MPE_BARRIER(IERR)
-          IF( IERR.NE.0 )THEN
-            CALL ABOR1(' SU0YOMA: ERROR IN MPE_BARRIER')
-          ENDIF
-        ENDIF
-      ENDIF
+IF( .NOT.LFPART2 ) THEN
+  CALL SUMPINI(NULNAM)
+ELSE
+  IF( NPROC > 1 )THEN
+    CALL MPE_BARRIER(IERR)
+    IF( IERR /= 0 )THEN
+      CALL ABOR1(' SU0YOMA: ERROR IN MPE_BARRIER')
+    ENDIF
+  ENDIF
+ENDIF
 
 !*    Initialize YOMLUN
-      CALL SULUN(NULOUT)
-      WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
+CALL SULUN(NULOUT)
+WRITE(NULOUT,*) '--- End of logical units setup ------',CLINE
 
 !*    Initialize machine-specific constants
-      WRITE(NULOUT,*) '--- Set up machine-specific constants',CLINE
-      CALL SUMSC(NULOUT)
+WRITE(NULOUT,*) '--- Set up machine-specific constants',CLINE
+CALL SUMSC(NULOUT)
 
 !*    Get command line arguments
-      WRITE(NULOUT,*) '--- Set up command line arguments ---',CLINE
-      CALL SUARG
+WRITE(NULOUT,*) '--- Set up command line arguments ---',CLINE
+CALL SUARG
 
 !*    Initialize level 0 control common
-      WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
-      CALL SUCT0(NULOUT)
-      IF (LELAM)  CALL SUECT0(NULOUT)
+WRITE(NULOUT,*) '--- Set up control common 0 ---------',CLINE
+CALL SUCT0(NULOUT)
+IF (LELAM)  CALL SUECT0(NULOUT)
 
 !*    Initialize message passing interface
-      WRITE(NULOUT,*) '--- Set up message passing interface ',CLINE
-      CALL SUMP0(NULOUT,NULNAM)
+WRITE(NULOUT,*) '--- Set up message passing interface ',CLINE
+CALL SUMP0(NULOUT,NULNAM)
 
 !*    Initialize control of variational assimilation
-      WRITE(NULOUT,*) '---- Set up variational assimilation ',CLINE
-      CALL SUVAR(NULOUT)
+WRITE(NULOUT,*) '---- Set up variational assimilation ',CLINE
+CALL SUVAR(NULOUT)
 
 !*    Initialize Arpege field names and descriptors
-      WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE
-      CALL SUAFN
+WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE
+CALL SUAFN
 
 !*    Initialize model time
-      WRITE(NULOUT,*) '------ Set up model time ------------',CLINE
-      CALL SURIP(NULOUT)
+WRITE(NULOUT,*) '------ Set up model time ------------',CLINE
+CALL SURIP(NULOUT)
 
 !*    Initialize control of NMI and DFI
-      WRITE(NULOUT,*) '------ Set up NMI/DFI initialization ',CLINE
-      CALL SUEINI
-      CALL SUNMI
+WRITE(NULOUT,*) '------ Set up NMI/DFI initialization ',CLINE
+CALL SUEINI
+CALL SUNMI
 
 !*    Initialize constants
-      WRITE(NULOUT,*) '------ Set up constants -------------',CLINE
-      CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)
+WRITE(NULOUT,*) '------ Set up constants -------------',CLINE
+CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)
 
 !*    Initialize control of physical parameterizations
-      WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
-      CALL SU0PHY(NULOUT)
+WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
+CALL SU0PHY(NULOUT)
 
 !*    Initialize control of the adjoint physics
-      WRITE(NULOUT,*) '------ Set up adjoint physics -------',CLINE
-      CALL SUTRAJP
+WRITE(NULOUT,*) '------ Set up adjoint physics -------',CLINE
+CALL SUTRAJP
 
 !*    Initialize computer time
-      WRITE(NULOUT,*) '------ Set up computer time ---------',CLINE
-      CALL SUTIM(NULOUT)
+WRITE(NULOUT,*) '------ Set up computer time ---------',CLINE
+CALL SUTIM(NULOUT)
 
 !*    Initialize rwrk path names
-      WRITE(NULOUT,*) '------ Set up rwrk path names -------',CLINE
-      CALL SUVWRK(NULOUT)
+WRITE(NULOUT,*) '------ Set up rwrk path names -------',CLINE
+CALL SUVWRK(NULOUT)
 
 !*    Initialize full post processing (scientif. and techn. options)
-      WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
-      CALL SUFPC
+WRITE(NULOUT,*) '------ Set up F-post processing options ',CLINE
+CALL SUFPC
 
 !*    Initialize Nudging
-      WRITE(NULOUT,*) '------ Set up Nudging ',CLINE
-      CALL SUNUD(NULOUT)
+WRITE(NULOUT,*) '------ Set up Nudging ',CLINE
+CALL SUNUD(NULOUT)
 
 !*    Initialize dimensions
-      WRITE(NULOUT,*) '------ Set up array dimensions  ------',CLINE
-      CALL SUDIM
-      IF(LELAM) CALL SUEDIM
+WRITE(NULOUT,*) '------ Set up array dimensions  ------',CLINE
+CALL SUDIM
+IF(LELAM) CALL SUEDIM
 
 !*    Setup observation array format
-      IF (LOBS) THEN
-        WRITE(NULOUT,*) '------ Set up observation format ---',CLINE
-        CALL SUOAF
-      ENDIF
+IF (LOBS) THEN
+  WRITE(NULOUT,*) '------ Set up observation format ---',CLINE
+  CALL SUOAF
+ENDIF
 
 !*    Initialize DDH (Horizontal domains diagnostics)
-      WRITE(NULOUT,*) '------ Set up DDH diagnostics --------',CLINE
-      CALL SUNDDH
+WRITE(NULOUT,*) '------ Set up DDH diagnostics --------',CLINE
+CALL SUNDDH
 
 !*    Initialize full post processing (horizontal domains)
-      WRITE(NULOUT,*) '------ Set up F-post processing domains ',CLINE
-      CALL SUFPD
+WRITE(NULOUT,*) '------ Set up F-post processing domains ',CLINE
+CALL SUFPD
 
 !*    Initialize minimisation I/O scheme if necessary
-      IF (LMINIM) THEN
-        WRITE(NULOUT,*) '------ Set up minimization I/O -------',CLINE
-        CALL SUIOMI(NULOUT)
-      ENDIF
+IF (LMINIM) THEN
+  WRITE(NULOUT,*) '------ Set up minimization I/O -------',CLINE
+  CALL SUIOMI(NULOUT)
+ENDIF
 
 !*    Initialize zonal-mean diagnostics
-      WRITE(NULOUT,*) '------ Set up zonal-mean diagnostics ---',CLINE
-      CALL SUZDI
+WRITE(NULOUT,*) '------ Set up zonal-mean diagnostics ---',CLINE
+CALL SUZDI
 
 !*    Initialize gridpoint evolution diagnostics
-      WRITE(NULOUT,*) '------ Set up gridpoint diagnostics ----',CLINE
-      CALL SUECHK
+WRITE(NULOUT,*) '------ Set up gridpoint diagnostics ----',CLINE
+CALL SUECHK
 
 !*    Initialize cost-function
-      WRITE(NULOUT,*) '------ Set up cost function ------------',CLINE
-      CALL SUYOCOS
+WRITE(NULOUT,*) '------ Set up cost function ------------',CLINE
+CALL SUYOCOS
 
 !*    Initialize Jb parameters
-      WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
-      CALL SUJB
+WRITE(NULOUT,*) '------ Set up Jb parameters ------------',CLINE
+CALL SUJB
 
 !*    Initialize switches for cumulated fluxes
-      WRITE(NULOUT,*) '------ Set up cumulated fluxes diags ---',CLINE
-      CALL SUCFU(NULOUT)
+WRITE(NULOUT,*) '------ Set up cumulated fluxes diags ---',CLINE
+CALL SUCFU(NULOUT)
 
 !*    Initialize switches for instantaneous fluxes
-      WRITE(NULOUT,*) '------ Set up instantaneous fluxes diags ',CLINE
-      CALL SUXFU(NULOUT)
+WRITE(NULOUT,*) '------ Set up instantaneous fluxes diags ',CLINE
+CALL SUXFU(NULOUT)
 
 !*    Initialize relative pointers for physics arrays
-      WRITE(NULOUT,*) '------ Set up physics array pointers ---',CLINE
-      CALL SUGPPRP
+WRITE(NULOUT,*) '------ Set up physics array pointers ---',CLINE
+CALL SUGPPRP
 
 !*    Allocate grid point and spectral arrays
-      WRITE(NULOUT,*) '------ Set up : array allocations ------',CLINE
-      CALL SUALLO
-      IF(LELAM) CALL SUELLO
+WRITE(NULOUT,*) '------ Set up : array allocations ------',CLINE
+CALL SUALLO
+IF(LELAM) CALL SUELLO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE SU0YOMA
+RETURN
+END SUBROUTINE SU0YOMA

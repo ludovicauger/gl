@@ -1,11 +1,13 @@
-      SUBROUTINE EGPHI  (KPROMA,KSTART,KPROF ,KFLEV,PVC   ,PVBH
-     &                  ,PRT   ,PRTL  ,PRTM  ,PREL ,PREM
-     &                  ,PRPRE ,PRPP  ,PLNPR ,PALPH,POROGL,POROGM
-     &                  ,PGPHL ,PGPHM
-     &                  )
+SUBROUTINE EGPHI  (KPROMA,KSTART,KPROF ,KFLEV,PVC   ,PVBH &
+                  &,PRT   ,PRTL  ,PRTM  ,PREL ,PREM &
+                  &,PRPRE ,PRPP  ,PLNPR ,PALPH,POROGL,POROGM &
+                  &,PGPHL ,PGPHM &
+                  &)
 
 
-      USE YOMDYN   , ONLY : NDLNPR
+#include "tsmbkind.h"
+
+USE YOMDYN   , ONLY : NDLNPR
 
 #ifdef DOC
 !**** *EGPHI* - Computation of half-level gradient of geopotential
@@ -69,68 +71,83 @@
 !                            of the other approximation of d (ln p).
 !     ------------------------------------------------------------------
 #endif
-      IMPLICIT LOGICAL (L)
+
+IMPLICIT NONE
 
 
-      REAL PVC          (KFLEV)  , PVBH         (0:KFLEV)
-      REAL PRT   (KPROMA,KFLEV)
-      REAL PRTL  (KPROMA,KFLEV)  , PRTM  (KPROMA,  KFLEV)
-      REAL PREL  (KPROMA)        , PREM  (KPROMA)
-      REAL PRPRE (KPROMA,KFLEV)  , PRPP  (KPROMA,  KFLEV)
-      REAL PLNPR (KPROMA,KFLEV)  , PALPH (KPROMA,  KFLEV)
-      REAL POROGL(KPROMA)        , POROGM(KPROMA)
+!     DUMMY INTEGER SCALARS
+INTEGER_M :: KFLEV
+INTEGER_M :: KPROF
+INTEGER_M :: KPROMA
+INTEGER_M :: KSTART
 
-      REAL PGPHL (KPROMA,0:KFLEV), PGPHM(KPROMA,0:KFLEV)
+
+
+
+REAL_B :: PVC          (KFLEV)  , PVBH         (0:KFLEV)
+REAL_B :: PRT   (KPROMA,KFLEV)
+REAL_B :: PRTL  (KPROMA,KFLEV)  , PRTM  (KPROMA,  KFLEV)
+REAL_B :: PREL  (KPROMA)        , PREM  (KPROMA)
+REAL_B :: PRPRE (KPROMA,KFLEV)  , PRPP  (KPROMA,  KFLEV)
+REAL_B :: PLNPR (KPROMA,KFLEV)  , PALPH (KPROMA,  KFLEV)
+REAL_B :: POROGL(KPROMA)        , POROGM(KPROMA)
+
+REAL_B :: PGPHL (KPROMA,0:KFLEV), PGPHM(KPROMA,0:KFLEV)
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JLEV, JROF
+
+!     LOCAL REAL SCALARS
+REAL_B :: ZGT
+
 
 !     ------------------------------------------------------------------
 
 !*       1.    SUMMATION OF GRAD(PHI)
 !              ----------------------
 
-      DO JROF=KSTART,KPROF
-        PGPHL(JROF,KFLEV)=POROGL(JROF)
-        PGPHM(JROF,KFLEV)=POROGM(JROF)
-      ENDDO
+DO JROF=KSTART,KPROF
+  PGPHL(JROF,KFLEV)=POROGL(JROF)
+  PGPHM(JROF,KFLEV)=POROGM(JROF)
+ENDDO
 
-      IF(NDLNPR.EQ.0) THEN
+IF(NDLNPR == 0) THEN
 
-        DO JLEV=KFLEV,2,-1
-          DO JROF=KSTART,KPROF
-            ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)
-            PGPHL(JROF,JLEV-1)= PGPHL(JROF,JLEV)
-     &       +PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)
-     &       -ZGT*PREL(JROF)
-            PGPHM(JROF,JLEV-1)= PGPHM(JROF,JLEV)
-     &       +PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)
-     &       -ZGT*PREM(JROF)
-          ENDDO
-        ENDDO
+  DO JLEV=KFLEV,2,-1
+    DO JROF=KSTART,KPROF
+      ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)
+      PGPHL(JROF,JLEV-1)= PGPHL(JROF,JLEV)&
+       &+PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+       &-ZGT*PREL(JROF)
+      PGPHM(JROF,JLEV-1)= PGPHM(JROF,JLEV)&
+       &+PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+       &-ZGT*PREM(JROF)
+    ENDDO
+  ENDDO
 
-      ELSEIF(NDLNPR.EQ.1) THEN
+ELSEIF(NDLNPR == 1) THEN
 
-        DO JLEV=KFLEV,2,-1
-          DO JROF=KSTART,KPROF
-            ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)*(1.+0.5*
-     &       PLNPR(JROF,JLEV)-PALPH(JROF,JLEV))
-            PGPHL(JROF,JLEV-1)= PGPHL(JROF,JLEV)
-     &       +PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)
-     &       -ZGT*PREL(JROF)
-            PGPHM(JROF,JLEV-1)= PGPHM(JROF,JLEV)
-     &       +PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)
-     &       -ZGT*PREM(JROF)
-          ENDDO
-        ENDDO
+  DO JLEV=KFLEV,2,-1
+    DO JROF=KSTART,KPROF
+      ZGT=PRT(JROF,JLEV)*PVC(JLEV)*PRPP(JROF,JLEV)*(_ONE_+_HALF_*&
+       &PLNPR(JROF,JLEV)-PALPH(JROF,JLEV))
+      PGPHL(JROF,JLEV-1)= PGPHL(JROF,JLEV)&
+       &+PLNPR(JROF,JLEV)*PRTL(JROF,JLEV)&
+       &-ZGT*PREL(JROF)
+      PGPHM(JROF,JLEV-1)= PGPHM(JROF,JLEV)&
+       &+PLNPR(JROF,JLEV)*PRTM(JROF,JLEV)&
+       &-ZGT*PREM(JROF)
+    ENDDO
+  ENDDO
 
-      ENDIF
+ENDIF
 
-      DO JROF=KSTART,KPROF
-        PGPHL(JROF,0)= PGPHL(JROF,1)
-     &   +PLNPR(JROF,1)*PRTL(JROF,1)
-        PGPHM(JROF,0)= PGPHM(JROF,1)
-     &   +PLNPR(JROF,1)*PRTM(JROF,1)
-      ENDDO
+DO JROF=KSTART,KPROF
+  PGPHL(JROF,0)= PGPHL(JROF,1)+PLNPR(JROF,1)*PRTL(JROF,1)
+  PGPHM(JROF,0)= PGPHM(JROF,1)+PLNPR(JROF,1)*PRTM(JROF,1)
+ENDDO
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE EGPHI
+RETURN
+END SUBROUTINE EGPHI

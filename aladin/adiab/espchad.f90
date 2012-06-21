@@ -1,8 +1,10 @@
-      SUBROUTINE ESPCHAD(CDCONF)
+SUBROUTINE ESPCHAD(CDCONF)
 
 
-      USE YOMCT0   , ONLY : NTASKS   ,LMLTSK
-      USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
+#include "tsmbkind.h"
+
+USE YOMCT0   , ONLY : NTASKS   ,LMLTSK
+USE YOMMUL   , ONLY : NTSKCA   ,M        ,NSTKSZ   ,NSTKINC
 
 #ifdef DOC
 
@@ -44,15 +46,21 @@
 !     Modifications.
 !     --------------
 !        Original : 95-07-27
-!        Modified : 96-02-15 Multitasking along M       
+!        Modified : 96-02-15 Multitasking along M
 !     -----------------------------------------------------------------
 #endif
 
-      IMPLICIT LOGICAL(L)
+
+IMPLICIT NONE
 
 
-      CHARACTER*1 CDCONF
-      EXTERNAL ESPCMAD
+
+CHARACTER*1 CDCONF
+EXTERNAL ESPCMAD
+
+!     LOCAL INTEGER SCALARS
+INTEGER_M :: JROC
+
 !     ------------------------------------------------------------------
 
 !*       1.    CALL SPECTRAL COMPUTAIONS.
@@ -61,25 +69,25 @@
 
 !        1.0  Spectral computations multitasked on N
 
-      M=0
-      IF(LMLTSK) THEN
-        DO JROC=1,NTASKS-1
-          NTSKCA(3,JROC)=JROC
-          NTSKCA(5,JROC)=NSTKSZ
-          NTSKCA(7,JROC)=NSTKINC
-          CALL TSKSTART(NTSKCA(1,JROC),ESPCMAD,CDCONF)
-        ENDDO
+M=0
+IF(LMLTSK) THEN
+  DO JROC=1,NTASKS-1
+    NTSKCA(3,JROC)=JROC
+    NTSKCA(5,JROC)=NSTKSZ
+    NTSKCA(7,JROC)=NSTKINC
+    CALL TSKSTART(NTSKCA(1,JROC),ESPCMAD,CDCONF)
+  ENDDO
 
-        CALL ESPCMAD(CDCONF)
+  CALL ESPCMAD(CDCONF)
 
-        DO JROC=1,NTASKS-1
-          CALL TSKWAIT(NTSKCA(1,JROC))
-        ENDDO
-      ELSE
-        CALL ESPCMAD(CDCONF)
-      ENDIF
+  DO JROC=1,NTASKS-1
+    CALL TSKWAIT(NTSKCA(1,JROC))
+  ENDDO
+ELSE
+  CALL ESPCMAD(CDCONF)
+ENDIF
 
 !     ------------------------------------------------------------------
 
-      RETURN
-      END SUBROUTINE ESPCHAD
+RETURN
+END SUBROUTINE ESPCHAD
